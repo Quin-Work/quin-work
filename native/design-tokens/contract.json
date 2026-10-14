@@ -1,0 +1,361 @@
+{
+  "colors": {
+    "background": {
+      "dark": {
+        "alpha": 1,
+        "blue": 23,
+        "green": 23,
+        "red": 23
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 250,
+        "green": 250,
+        "red": 250
+      }
+    },
+    "foreground": {
+      "dark": {
+        "alpha": 1,
+        "blue": 229,
+        "green": 229,
+        "red": 229
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 64,
+        "green": 64,
+        "red": 64
+      }
+    },
+    "foreground-subtle": {
+      "dark": {
+        "alpha": 0.6,
+        "blue": 229,
+        "green": 229,
+        "red": 229
+      },
+      "light": {
+        "alpha": 0.6,
+        "blue": 64,
+        "green": 64,
+        "red": 64
+      }
+    },
+    "foreground-subtlest": {
+      "dark": {
+        "alpha": 0.3,
+        "blue": 229,
+        "green": 229,
+        "red": 229
+      },
+      "light": {
+        "alpha": 0.4,
+        "blue": 64,
+        "green": 64,
+        "red": 64
+      }
+    },
+    "card": {
+      "dark": {
+        "alpha": 1,
+        "blue": 38,
+        "green": 38,
+        "red": 38
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 255,
+        "green": 255,
+        "red": 255
+      }
+    },
+    "card-border": {
+      "dark": {
+        "alpha": 0.1,
+        "blue": 250,
+        "green": 250,
+        "red": 250
+      },
+      "light": {
+        "alpha": 0.1,
+        "blue": 10,
+        "green": 10,
+        "red": 10
+      }
+    },
+    "card-selected": {
+      "dark": {
+        "alpha": 1,
+        "blue": 64,
+        "green": 64,
+        "red": 64
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 229,
+        "green": 229,
+        "red": 229
+      }
+    },
+    "popover": {
+      "dark": {
+        "alpha": 1,
+        "blue": 38,
+        "green": 38,
+        "red": 38
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 255,
+        "green": 255,
+        "red": 255
+      }
+    },
+    "popover-foreground": {
+      "dark": {
+        "alpha": 1,
+        "blue": 229,
+        "green": 229,
+        "red": 229
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 64,
+        "green": 64,
+        "red": 64
+      }
+    },
+    "surface": {
+      "dark": {
+        "alpha": 0.04,
+        "blue": 255,
+        "green": 255,
+        "red": 255
+      },
+      "light": {
+        "alpha": 0.03,
+        "blue": 10,
+        "green": 10,
+        "red": 10
+      }
+    },
+    "surface-hover": {
+      "dark": {
+        "alpha": 0.1,
+        "blue": 255,
+        "green": 255,
+        "red": 255
+      },
+      "light": {
+        "alpha": 0.08,
+        "blue": 10,
+        "green": 10,
+        "red": 10
+      }
+    },
+    "border": {
+      "dark": {
+        "alpha": 0.1,
+        "blue": 250,
+        "green": 250,
+        "red": 250
+      },
+      "light": {
+        "alpha": 0.1,
+        "blue": 10,
+        "green": 10,
+        "red": 10
+      }
+    },
+    "border-hover": {
+      "dark": {
+        "alpha": 0.3,
+        "blue": 250,
+        "green": 250,
+        "red": 250
+      },
+      "light": {
+        "alpha": 0.2,
+        "blue": 10,
+        "green": 10,
+        "red": 10
+      }
+    },
+    "primary": {
+      "dark": {
+        "alpha": 1,
+        "blue": 250,
+        "green": 250,
+        "red": 250
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 10,
+        "green": 10,
+        "red": 10
+      }
+    },
+    "primary-foreground": {
+      "dark": {
+        "alpha": 1,
+        "blue": 10,
+        "green": 10,
+        "red": 10
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 250,
+        "green": 250,
+        "red": 250
+      }
+    },
+    "accent": {
+      "dark": {
+        "alpha": 0.5,
+        "blue": 74,
+        "green": 47,
+        "red": 5
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 255,
+        "green": 249,
+        "red": 240
+      }
+    },
+    "hover": {
+      "dark": {
+        "alpha": 0.1,
+        "blue": 255,
+        "green": 255,
+        "red": 255
+      },
+      "light": {
+        "alpha": 0.08,
+        "blue": 10,
+        "green": 10,
+        "red": 10
+      }
+    },
+    "selected": {
+      "dark": {
+        "alpha": 0.1,
+        "blue": 255,
+        "green": 255,
+        "red": 255
+      },
+      "light": {
+        "alpha": 0.08,
+        "blue": 10,
+        "green": 10,
+        "red": 10
+      }
+    },
+    "header": {
+      "dark": {
+        "alpha": 1,
+        "blue": 23,
+        "green": 23,
+        "red": 23
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 250,
+        "green": 250,
+        "red": 250
+      }
+    },
+    "panel": {
+      "dark": {
+        "alpha": 1,
+        "blue": 23,
+        "green": 23,
+        "red": 23
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 250,
+        "green": 250,
+        "red": 250
+      }
+    },
+    "sidebar": {
+      "dark": {
+        "alpha": 1,
+        "blue": 26,
+        "green": 26,
+        "red": 26
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 245,
+        "green": 245,
+        "red": 245
+      }
+    },
+    "brand": {
+      "dark": {
+        "alpha": 1,
+        "blue": 244,
+        "green": 166,
+        "red": 0
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 255,
+        "green": 188,
+        "red": 0
+      }
+    },
+    "find-highlight": {
+      "dark": {
+        "alpha": 1,
+        "blue": 18,
+        "green": 63,
+        "red": 113
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 138,
+        "green": 230,
+        "red": 253
+      }
+    },
+    "find-highlight-active": {
+      "dark": {
+        "alpha": 1,
+        "blue": 7,
+        "green": 98,
+        "red": 161
+      },
+      "light": {
+        "alpha": 1,
+        "blue": 21,
+        "green": 204,
+        "red": 250
+      }
+    }
+  },
+  "fonts": {
+    "mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", monospace",
+    "sans": "ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'"
+  },
+  "radius": {
+    "xs": 2,
+    "sm": 4,
+    "md": 6,
+    "lg": 8,
+    "xl": 12,
+    "2xl": 16
+  },
+  "text": {
+    "xl": 18,
+    "lg": 16,
+    "base": 14,
+    "caption": 13,
+    "sm": 12,
+    "xs": 10,
+    "2xs": 9
+  }
+}

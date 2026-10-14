@@ -1,0 +1,218 @@
+import { useEffect, useState } from "react";
+import { IdentitySettingsSection } from "@/settings/IdentitySettingsSection.js";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Input } from "@/components/ui/input.js";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.js";
+import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { PluginOutputStyleOption } from "@/hooks/usePluginOutputStyles.js";
+import type { IServiceAccessor } from "@luan/services";
+
+/**
+ * 个性化（对齐 WorkBuddy）：回复风格 / 欢迎语 / 自定义指令 / 称呼与身份 / 人设 / 长期记忆。
+ *
+ * 称呼与身份沿用 IdentitySettingsSection（identityService 权威存储）；其余偏好是
+ * 本机轻量配置（localStorage，`luan-personalization-prefs`），后续接入系统提示词组装。
+ */
+
+const STORAGE_KEY = "luan-personalization-prefs";
+
+const REPLY_STYLES = [
+  "default",
+  "professional",
+  "friendly",
+  "blunt",
+  "imaginative",
+  "efficient",
+  "sarcastic",
+  "coaching",
+] as const;
+
+type ReplyStyle = (typeof REPLY_STYLES)[number];
+
+interface PersonalizationPrefs {
+  readonly replyStyle: ReplyStyle;
+  readonly greeting: string;
+  readonly customInstructions: string;
+  readonly persona: string;
+  readonly longTermMemory: string;
+}
+
+const DEFAULT_PREFS: PersonalizationPrefs = {
+  replyStyle: "default",
+  greeting: "",
+  customInstructions: "",
+  persona: "",
+  longTermMemory: "",
+};
+
+function readPrefs(): PersonalizationPrefs {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return DEFAULT_PREFS;
+    return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<PersonalizationPrefs>) };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+function writePrefs(prefs: PersonalizationPrefs): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // 隐私模式下 localStorage 可能被禁：静默降级为会话内生效。
+  }
+}
+
+const TEXT_LIMIT = 1500;
+
+export function PersonalizationSection(input: {
+  readonly identityService: IServiceAccessor["identityService"];
+  readonly pluginOutputStyles: readonly PluginOutputStyleOption[];
+  readonly settingsPersona?: { assistantName?: string; userName?: string } | undefined;
+  readonly outputStyleRef: string | undefined;
+  readonly onOutputStyleRefChange: (next: string | undefined) => Promise<void>;
+}) {
+  const { intl } = useLuanIntl();
+  const [prefs, setPrefs] = useState<PersonalizationPrefs>(() => readPrefs());
+
+  useEffect(() => {
+    writePrefs(prefs);
+  }, [prefs]);
+
+  const update = (patch: Partial<PersonalizationPrefs>): void =>
+    setPrefs((current) => ({ ...current, ...patch }));
+
+  const textArea = (
+    key: keyof PersonalizationPrefs,
+    placeholder: string,
+    rows: number,
+    labelId?: string,
+  ) => (
+    <div>
+      {labelId === undefined || labelId === "" ? null : (
+        <div className="mb-1.5 text-ui-base font-medium text-foreground">{intl.formatMessage({ id: labelId })}</div>
+      )}
+      <textarea
+        className="w-full resize-y rounded-lg border border-border bg-surface p-3 text-ui-sm text-foreground outline-none placeholder:text-foreground-subtlest focus:border-brand"
+        maxLength={TEXT_LIMIT}
+        placeholder={placeholder}
+        rows={rows}
+        value={prefs[key]}
+        onChange={(event) => update({ [key]: event.target.value } as Partial<PersonalizationPrefs>)}
+      />
+      <div className="mt-1 text-end text-ui-xs text-foreground-subtlest">
+        {`${prefs[key].length} / ${TEXT_LIMIT}`}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-6" data-personalization-section="true">
+      <Card>
+        <CardHeader>
+          <CardTitle>{intl.formatMessage({ id: "personalization.replyStyle" })}</CardTitle>
+          <CardDescription>
+            {intl.formatMessage({ id: "personalization.replyStyle.description" })}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Select
+            onValueChange={(value) => update({ replyStyle: value as ReplyStyle })}
+            value={prefs.replyStyle}
+          >
+            <SelectTrigger className="h-9 w-56 text-ui-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {REPLY_STYLES.map((style) => (
+                <SelectItem key={style} value={style}>
+                  {intl.formatMessage({ id: `personalization.style.${style}` })}
+                  <span className="ms-2 block text-ui-xs text-foreground-subtlest">
+                    {intl.formatMessage({ id: `personalization.style.${style}.hint` })}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="mt-4">
+            <div className="mb-1.5 text-ui-base font-medium text-foreground">
+              {intl.formatMessage({ id: "personalization.greeting" })}
+            </div>
+            <Input
+              className="h-9 text-ui-sm"
+              placeholder={intl.formatMessage({ id: "personalization.greeting.placeholder" })}
+              value={prefs.greeting}
+              onChange={(event) => update({ greeting: event.target.value })}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{intl.formatMessage({ id: "personalization.customInstructions" })}</CardTitle>
+          <CardDescription>
+            {intl.formatMessage({ id: "personalization.customInstructions.description" })}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {textArea(
+            "customInstructions",
+            intl.formatMessage({ id: "personalization.customInstructions.placeholder" }),
+            5,
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{intl.formatMessage({ id: "personalization.identity" })}</CardTitle>
+          <CardDescription>
+            {intl.formatMessage({ id: "personalization.identity.description" })}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <IdentitySettingsSection
+            identityService={input.identityService}
+            pluginOutputStyles={input.pluginOutputStyles}
+            settingsPersona={input.settingsPersona}
+            outputStyleRef={input.outputStyleRef}
+            onOutputStyleRefChange={input.onOutputStyleRefChange}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{intl.formatMessage({ id: "personalization.persona" })}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {textArea(
+            "persona",
+            intl.formatMessage({ id: "personalization.persona.placeholder" }),
+            4,
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{intl.formatMessage({ id: "personalization.longTermMemory" })}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {textArea(
+            "longTermMemory",
+            intl.formatMessage({ id: "personalization.longTermMemory.placeholder" }),
+            3,
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

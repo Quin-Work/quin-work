@@ -1,0 +1,87 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Luan Desktop: Main",
+      "type": "pwa-node",
+      "request": "attach",
+      "port": 9231,
+      "preLaunchTask": "luan: start electron (debug)",
+      "restart": true,
+      "timeout": 30000,
+      "outFiles": [
+        "${workspaceFolder}/packages/desktop/out/**/*.js"
+      ],
+      "resolveSourceMapLocations": [
+        "${workspaceFolder}/packages/desktop/out/**/*.js",
+        "!**/node_modules/**"
+      ],
+      "skipFiles": [
+        "<node_internals>/**"
+      ],
+      "autoAttachChildProcesses": true,
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Luan Desktop: Main (with host inspect)",
+      "type": "pwa-node",
+      "request": "attach",
+      "port": 9231,
+      "preLaunchTask": "luan: start electron (debug with host inspect)",
+      "restart": true,
+      "timeout": 30000,
+      "outFiles": [
+        "${workspaceFolder}/packages/desktop/out/**/*.js"
+      ],
+      "resolveSourceMapLocations": [
+        "${workspaceFolder}/packages/desktop/out/**/*.js",
+        "!**/node_modules/**"
+      ],
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
+      "name": "Luan Desktop: Renderer",
+      "type": "pwa-chrome",
+      "request": "attach",
+      "port": 9229,
+      "webRoot": "${workspaceFolder}/packages/desktop/src/renderer",
+      "timeout": 30000
+    },
+    {
+      "name": "Luan Desktop: Host",
+      "type": "pwa-node",
+      "request": "attach",
+      "port": 9230,
+      "restart": true,
+      "timeout": 30000,
+      "skipFiles": [
+        "<node_internals>/**"
+      ],
+      "outFiles": [
+        "${workspaceFolder}/packages/desktop/out/**/*.js"
+      ],
+      "resolveSourceMapLocations": [
+        "${workspaceFolder}/packages/desktop/out/**/*.js",
+        "!**/node_modules/**"
+      ]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Luan Desktop: F5",
+      "configurations": ["Luan Desktop: Main", "Luan Desktop: Renderer"],
+      "stopAll": true
+    },
+    {
+      "name": "Luan Desktop: F5 (with host inspect)",
+      "configurations": [
+        "Luan Desktop: Main (with host inspect)",
+        "Luan Desktop: Renderer",
+        "Luan Desktop: Host"
+      ],
+      "stopAll": true
+    }
+  ]
+}

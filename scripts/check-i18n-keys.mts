@@ -1,0 +1,347 @@
+/**
+ * i18n 键对齐校验（PRD-Luan-Work.md FR-9.1，P0）。
+ *
+ *   pnpm i18n:check
+ *
+ * 四类问题一律失败：**缺键、多键、空值、占位符不一致**。前三类是 PRD 点名的；
+ * 第四类是同源问题——翻译漏掉 `{count}` 这类占位符，界面会把参数原样漏出来，
+ * 而「键都在」的检查完全发现不了它。
+ *
+ * 为什么用 tsx 跑：两套 catalog 都是 TypeScript 模块（UI 侧是 `Record<string,string>`，
+ * CLI 侧是嵌套对象且**含函数**），只有真的 import 进来才是精确的——按文本正则数键会在
+ * 多行字符串、转义引号和函数值上出错，而这类检查一旦误报就会被绕过。
+ *
+ * 「声明为空」是显式白名单而不是放行规则：每个条目都要写原因，并且**必须仍然是空的**
+ * ——一旦有人补上内容，检查会因「白名单过期」失败，逼着把它删掉。这样白名单只会变短。
+ */
+
+import { fileURLToPath } from "node:url";
+import { dirname, join, relative, resolve } from "node:path";
+import { selfTest as workflowSelfTest } from "./i18nWorkflow.mts";
+
+interface CatalogPair {
+  label: string;
+  locales: Array<{ locale: string; modulePath: string; exportName?: string }>;
+}
+
+const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+const CATALOGS: readonly CatalogPair[] = [
+  {
+    label: "UI",
+    locales: [
+      { locale: "en-US", modulePath: "packages/ui/src/i18n/locales/en-US.ts" },
+      { locale: "zh-CN", modulePath: "packages/ui/src/i18n/locales/zh-CN.ts" },
+    ],
+  },
+  {
+    label: "CLI",
+    locales: [
+      {
+        locale: "en-US",
+        exportName: "enUS",
+        modulePath: "apps/luan-cli/packages/i18n/src/locales/en-US.ts",
+      },
+      {
+        locale: "zh-CN",
+        exportName: "zhCN",
+        modulePath: "apps/luan-cli/packages/i18n/src/locales/zh-CN.ts",
+      },
+    ],
+  },
+];
+
+/**
+ * 声明为「**该语言下**就是空」的键，必须带原因。
+ *
+ * 判据是**语言差异**而不是疏忽：像「起」「分钟」这类量词后缀在英文里不存在，
+ * 英文侧留空是正确实现（`Detail.tsx` 甚至在渲染时用 `.filter(Boolean).join(" ")` 显式处理了空值）。
+ * 我不会为了「非空」去编一句英文文案——那是在没有设计依据的情况下改产品措辞。
+ *
+ * 因此白名单是 `catalog → locale → key` 三级：同一次检查里 en 是参考语言、zh 是目标语言，
+ * 「按键声明」会立刻在另一侧误报（这三个键在中文里恰恰是有内容的）。
+ */
+const DECLARED_EMPTY: Readonly<
+  Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>
+> = {
+  UI: {
+    "en-US": {
+      "automations.form.schedule.minuteSuffix": "量词后缀：中文为「分钟」，英文由上下文表达",
+      "chat.empty.description.afterWorkspace": "句子尾段：英文无需尾段，中文为「项目新建任务」",
+      "feedback.submit.bug.supplementalDescription":
+        "两语皆空且当前无静态引用：保留待用，删除需先确认没有动态键构造",
+      "settings.modelProvider.codingPlan.purchase.fromPriceSuffix":
+        "价格后缀：中文为「起」，英文由 “from” 语序表达",
+    },
+    "zh-CN": {
+      "feedback.submit.bug.supplementalDescription":
+        "同上：两语皆空、无静态引用。空值渲染为「无内容」，而删键会走缺键回落——两者行为不同，先不动。",
+    },
+  },
+};
+
+/** 嵌套 catalog 摊平成点号路径；叶子可以是 string / function / 其它标量。 */
+export function flattenCatalog(value: unknown, prefix = ""): Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return { [prefix]: value };
+  }
+  const flat: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    Object.assign(flat, flattenCatalog(entry, prefix ? `${prefix}.${key}` : key));
+  }
+  return flat;
+}
+
+function placeholdersOf(value: unknown): string[] {
+  if (typeof value !== "string") return [];
+  return [...value.matchAll(/\{(\w+)\}/gu)].map((match) => match[1] as string).sort();
+}
+
+export interface CatalogIssue {
+  code: "missing" | "extra" | "empty" | "placeholder-mismatch" | "stale-declared-empty";
+  detail: string;
+  key: string;
+  locale: string;
+}
+
+export interface CompareOptions {
+  /** 目标语言里声明为空的键。 */
+  declaredEmpty?: Readonly<Record<string, string>> | undefined;
+  /** 参考语言里声明为空的键（例如英文的量词后缀本就为空）。 */
+  declaredEmptyReference?: Readonly<Record<string, string>> | undefined;
+  referenceLocale: string;
+}
+
+/**
+ * 比较两个 locale 的摊平结果。**参考语言固定为 en-US**：它是源语言，
+ * 「其它语言缺键」与「其它语言多出键」的处置不同，而缺键才是真正会露出英文兜底的那种。
+ */
+export function compareCatalogs(
+  reference: Record<string, unknown>,
+  target: Record<string, unknown>,
+  options: CompareOptions,
+): CatalogIssue[] {
+  const issues: CatalogIssue[] = [];
+  const declaredEmpty = options.declaredEmpty ?? {};
+  const declaredEmptyReference = options.declaredEmptyReference ?? {};
+
+  for (const key of Object.keys(reference)) {
+    if (!(key in target)) {
+      issues.push({
+        code: "missing",
+        detail: "目标语言缺少此键",
+        key,
+        locale: options.referenceLocale,
+      });
+    }
+  }
+  for (const key of Object.keys(target)) {
+    if (!(key in reference)) {
+      issues.push({
+        code: "extra",
+        detail: "目标语言多出此键（参考语言里没有）",
+        key,
+        locale: options.referenceLocale,
+      });
+    }
+  }
+  for (const [key, value] of Object.entries(target)) {
+    if (typeof value !== "string") continue;
+    if (value.trim() !== "") {
+      // 白名单过期：键已经不为空，就必须从 DECLARED_EMPTY 里删掉。
+      if (key in declaredEmpty) {
+        issues.push({
+          code: "stale-declared-empty",
+          detail: `白名单声明此键为空，但已有内容：${declaredEmpty[key] as string}`,
+          key,
+          locale: options.referenceLocale,
+        });
+      }
+      continue;
+    }
+    if (!(key in declaredEmpty)) {
+      issues.push({
+        code: "empty",
+        detail: "值为空白（未声明为例外）",
+        key,
+        locale: options.referenceLocale,
+      });
+    }
+  }
+  for (const [key, value] of Object.entries(reference)) {
+    if (typeof value !== "string") continue;
+    if (value.trim() !== "") {
+      if (key in declaredEmptyReference) {
+        issues.push({
+          code: "stale-declared-empty",
+          detail: `白名单声明参考语言此键为空，但已有内容：${declaredEmptyReference[key] as string}`,
+          key,
+          locale: "en-US",
+        });
+      }
+      continue;
+    }
+    if (!(key in declaredEmptyReference)) {
+      issues.push({
+        code: "empty",
+        detail: "参考语言值为空白（未声明为例外）",
+        key,
+        locale: "en-US",
+      });
+    }
+  }
+  for (const key of Object.keys(reference)) {
+    if (!(key in target)) continue;
+    const expected = placeholdersOf(reference[key]).join(",");
+    const actual = placeholdersOf(target[key]).join(",");
+    if (expected !== actual) {
+      issues.push({
+        code: "placeholder-mismatch",
+        detail: `占位符不一致：参考=[${expected}] 目标=[${actual}]`,
+        key,
+        locale: options.referenceLocale,
+      });
+    }
+  }
+  return issues;
+}
+
+/**
+ * 自检：用微型样例证明**比较器真的会失败**。
+ *
+ * PRD 的验收项写的是「故意删一个键必须让 CI 失败」——最忠实的做法就是在这里故意删一个键，
+ * 断言它被报出来。没有这一段，一个永远返回空数组的比较器（或写错的文件路径）会让整条门禁
+ * 变成摆设，而这正是「校验进 CI」最典型的失效方式。
+ */
+export function selfTest(): string[] {
+  const failures: string[] = [];
+  const reference = { a: "A {x}", b: "", c: "C" };
+  const declared = { b: "样例：声明为空" };
+
+  const cases: Array<{
+    expected: CatalogIssue["code"];
+    name: string;
+    target: Record<string, unknown>;
+  }> = [
+    // 故意的：目标语言里没有 c。
+    { expected: "missing", name: "删掉一个键", target: { a: "A {x}", b: "" } },
+    { expected: "extra", name: "多出一个键", target: { a: "A {x}", b: "", c: "C", d: "D" } },
+    { expected: "empty", name: "出现未声明的空值", target: { a: "A {x}", b: "", c: " ", d: "D" } },
+    { expected: "placeholder-mismatch", name: "漏掉占位符", target: { a: "A", b: "", c: "C" } },
+    {
+      expected: "stale-declared-empty",
+      name: "白名单过期（声明为空的键有内容了）",
+      target: { a: "A {x}", b: "B", c: "C" },
+    },
+  ];
+
+  for (const testCase of cases) {
+    const issues = compareCatalogs(reference, testCase.target, {
+      declaredEmpty: declared,
+      referenceLocale: "xx-XX",
+    });
+    if (!issues.some((issue) => issue.code === testCase.expected)) {
+      failures.push(
+        `${testCase.name}：期望报出 ${testCase.expected}，实际 ${JSON.stringify(issues)}`,
+      );
+    }
+  }
+
+  const clean = compareCatalogs(
+    { a: "A {x}", b: "" },
+    { a: "A {x}", b: "" },
+    {
+      declaredEmpty: { b: "样例" },
+      declaredEmptyReference: { b: "样例" },
+      referenceLocale: "xx-XX",
+    },
+  );
+  if (clean.length > 0) failures.push(`干净样例不该报错，实际 ${JSON.stringify(clean)}`);
+
+  // 反向样例：同一个键在参考语言为空、目标语言有内容——这是合法情形，不该报错。
+  const asymmetric = compareCatalogs(
+    { a: "A {x}", b: "" },
+    { a: "A {x}", b: "有内容" },
+    {
+      declaredEmptyReference: { b: "英文侧本就为空" },
+      referenceLocale: "xx-XX",
+    },
+  );
+  if (asymmetric.length > 0) {
+    failures.push(`按语言声明的空值不该在另一侧误报，实际 ${JSON.stringify(asymmetric)}`);
+  }
+
+  return failures;
+}
+
+async function loadCatalog(pair: CatalogPair, locale: string): Promise<Record<string, unknown>> {
+  const entry = pair.locales.find((candidate) => candidate.locale === locale);
+  if (!entry) throw new Error(`catalog ${pair.label} 缺少 ${locale} 的声明`);
+  const absolute = join(rootDir, entry.modulePath);
+  const loaded = (await import(`file://${absolute.replace(/\\/gu, "/")}`)) as Record<
+    string,
+    unknown
+  >;
+  const value = entry.exportName ? loaded[entry.exportName] : loaded["default"];
+  if (value === undefined) {
+    throw new Error(`${relative(rootDir, absolute)} 未导出 ${entry.exportName ?? "default"}`);
+  }
+  return flattenCatalog(value);
+}
+
+async function main(): Promise<number> {
+  // 两个自检一起跑：比较器（本文件）与翻译工作流的导入器（i18nWorkflow）。
+  // 工作流的自检只在 export/import 时才被它自己触发，而 CI 从不执行那两个命令——
+  // 把它挂在这里，导入器的任何行为回归都会在门禁里现形，而不是等到有人真的导入译文。
+  const selfTestFailures = [...selfTest(), ...workflowSelfTest()];
+  if (selfTestFailures.length > 0) {
+    console.error("i18n 自检失败（工具本身不可信，后面的结果也不算数）：");
+    for (const failure of selfTestFailures) console.error(`  - ${failure}`);
+    return 1;
+  }
+
+  let total = 0;
+  for (const pair of CATALOGS) {
+    const reference = await loadCatalog(pair, "en-US");
+    const issues: CatalogIssue[] = [];
+    for (const entry of pair.locales) {
+      if (entry.locale === "en-US") continue;
+      const target = await loadCatalog(pair, entry.locale);
+      issues.push(
+        ...compareCatalogs(reference, target, {
+          declaredEmpty: DECLARED_EMPTY[pair.label]?.[entry.locale] ?? {},
+          declaredEmptyReference: DECLARED_EMPTY[pair.label]?.["en-US"] ?? {},
+          referenceLocale: entry.locale,
+        }),
+      );
+    }
+    total += issues.length;
+    const size = Object.keys(reference).length;
+    if (issues.length === 0) {
+      console.log(`✓ ${pair.label}：${size} 个键，${pair.locales.length} 个语言完全对齐`);
+      continue;
+    }
+    console.error(`✗ ${pair.label}：${size} 个键，发现 ${issues.length} 个问题`);
+    for (const issue of issues) {
+      console.error(`  [${issue.code}] ${issue.locale} ${issue.key} — ${issue.detail}`);
+    }
+  }
+
+  if (total > 0) {
+    console.error(
+      `\n共 ${total} 个问题。修法：补键、删多余键、或（语言差异导致本就该为空时）把键加进本脚本的 DECLARED_EMPTY 并写明原因。`,
+    );
+    return 1;
+  }
+  return 0;
+}
+
+// 只有被直接执行时才跑真实检查；被 import（例如将来的测试）时只暴露上面这些。
+const invokedPath = process.argv[1] ? resolve(process.argv[1]) : undefined;
+if (invokedPath && invokedPath === fileURLToPath(import.meta.url)) {
+  const code = await main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
+  });
+  process.exitCode = code;
+}

@@ -1,0 +1,60 @@
+// knip 配置（FR-13.4 的静态门禁之一）。
+//
+// 只有**能保持绿色**的类别进 CI（`knip:check`）：files / unresolved / devDependencies / binaries。
+// 其余类别各自的理由见 scripts/knip-check.mjs 的注释——它们要么是平台/动态依赖（knip 静态看不出用法），
+// 要么是公开 API 面（未使用的导出/类型在应用型仓库里是常态）。
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "tags": [
+    "-lintignore"
+  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        ".release-it.mjs",
+        ".vscode/*.mjs",
+        "scripts/**/*.mjs",
+        "scripts/**/*.mts",
+        "scripts/**/*.cjs",
+      ],
+    },
+    "packages/desktop": {
+      "entry": [
+        "electron-builder.config.js",
+        "scripts/*.mjs",
+        "scripts/*.d.mts",
+        "src/renderer/*.html",
+        "src/renderer/*.d.ts",
+        "src/renderer/cuaPermissionPanel.ts",
+        "src/renderer/src/resource-manager.tsx",
+        "src/scheduler/*.d.ts",
+        "src/scheduler/schedulerProtocol.ts",
+      ],
+    },
+    "packages/server": { "entry": ["src/entry-stdio.ts"] },
+    "packages/services": { "entry": ["src/storage/module.ts", "src/cua/windowsDevHelperEntry.ts"] },
+    // 治理清单与公开契约：`module.ts` 是给架构脚本读的声明，`contract.ts` 是跨模块入口，
+    // 两者都不被普通 import 引用，但它们的有无由 `pnpm architecture:check` 判定（不是死代码）。
+    "packages/identity": { "entry": ["src/module.ts", "src/contract.ts"] },
+    "packages/collab": { "entry": ["src/module.ts", "src/contract.ts"] },
+    "packages/model-option-map": { "entry": ["src/module.ts", "src/contract.ts"] },
+    "packages/rpc": { "entry": ["src/module.ts", "src/contract.ts"] },
+    "packages/client": { "entry": ["src/module.ts", "src/contract.ts"] },
+    "packages/provider-node": { "entry": ["src/module.ts", "src/contract.ts"] },
+    "packages/web": { "entry": ["public/sw.js"] },
+    "packages/luan-cua": { "entry": ["windows/*.cjs"] },
+    "packages/theme-gallery": { "entry": ["app.js", "styles.css", "scripts/*.mjs"] },
+    "packages/luan-server-cli": { "entry": ["scripts/*.mjs"] },
+    "apps/luan-cli": { "entry": ["probe-provider.mts", "scripts/*.mjs"] },
+    "apps/luan-cli/packages/browser-use-plugin": { "entry": ["src/browser-client.ts"] },
+    "apps/luan-cli/packages/node-repl-host": { "entry": ["dist-types/*.d.ts"] },
+  },
+  // `.agents/**` 是技能文档与示例（不是应用代码）；`components/**` 是 UI 基础组件库，按需被各页面引用。
+  // 内容型官方插件目录由 agent 运行时按插件清单加载（skills/commands/scripts 不经 import 引用），
+  // 与 .agents 同性质，不参与 workspace 依赖图；browser-use / node-repl-host 保有各自 workspace 条目。
+  "ignore": [
+    ".agents/**",
+    "packages/ui/src/components/**",
+    "apps/luan-cli/packages/{android-emulator,documents,image-search,ios-simulator,luan-cua,luan-guide,pdf,plugin-creator,presentations,restore-legacy-sessions,skill-creator,spreadsheets}-plugin/**",
+  ],
+}

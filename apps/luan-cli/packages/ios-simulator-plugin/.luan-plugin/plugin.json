@@ -1,0 +1,42 @@
+{
+  "name": "ios-simulator",
+  "version": "0.1.0",
+  "description": "Provides iOS development workflows and simulator automation for Luan.",
+  "author": {
+    "name": "Luan Work"
+  },
+  "license": "MIT",
+  "skills": "skills",
+  "commands": "commands",
+  "mcpServers": {
+    "ios-simulator": {
+      "command": "C:\\Program Files\\Luan\\Luan.exe",
+      "args": [
+        "C:\\Program Files\\Luan\\resources\\glm\\luan.cjs",
+        "__luan-plugin-host",
+        "C:\\Users\\Aut-Design\\.luan\\cli\\plugins\\cache\\zcode-plugins-official\\ios-simulator\\0.1.0\\dist\\mcp\\server.js"
+      ],
+      "cwd": "${LUAN_PROJECT_DIR}",
+      "env": {
+        "IOS_SIM_PACKAGE_ROOT": "${LUAN_PLUGIN_ROOT}",
+        "IOS_SIM_PLUGIN_DATA": "${LUAN_PLUGIN_DATA}",
+        "IOS_SIM_DEFAULT_DEVICE": "${user_config.default_device}",
+        "IOS_SIM_UI_BACKEND": "${user_config.ui_backend}",
+        "ELECTRON_RUN_AS_NODE": "1",
+        "LUAN_PLUGIN_ID": "ios-simulator@zcode-plugins-official"
+      }
+    }
+  },
+  "userConfig": {
+    "default_device": {
+      "type": "string",
+      "default": "iPhone 16",
+      "description": "Preferred simulator device name."
+    },
+    "ui_backend": {
+      "type": "string",
+      "default": "auto",
+      "description": "UI interaction backend: auto, idb, xcodebuildmcp, or none."
+    }
+  }
+}

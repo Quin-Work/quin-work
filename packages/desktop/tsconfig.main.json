@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "strict": true,
+    // rootDir 取 src 而非 src/main：tsc 的逐文件产物落到 out/main/main/**，
+    // 与 tsup 的 out/main/index.js 分开，避免两边互相覆盖同一个入口文件。
+    "outDir": "out/main",
+    "rootDir": "src",
+    "lib": ["es2025"]
+  },
+  "include": ["src/main", "src/shared/armsRumShared.ts"],
+  // main 直接依赖 shared 和 services；把引用补齐后，desktop 子工程也能稳定复用上游声明产物。
+  // scheduler 一并在列：desktopCronScheduler 消费 schedulerProtocol 的类型，不再直接编译其源码。
+  // guestRuntime 一并在列：访客页运行时函数需要 dom 类型，不能并进 main 的 lib。
+  "references": [
+    { "path": "../identity" },
+    { "path": "../shared" },
+    { "path": "../services" },
+    { "path": "./tsconfig.scheduler.json" },
+    { "path": "./tsconfig.guestRuntime.json" }
+  ]
+}

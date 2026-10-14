@@ -1,0 +1,4 @@
+# pre-push 门禁：push 前跑一遍与 CI 同口径的静态检查。
+# 如果太慢可以临时 `git push --no-verify`，但不要养成习惯——CI 会抓，但那时已经浪费了一轮 review。
+echo "running pre-push checks..."
+pnpm verify:pre-push

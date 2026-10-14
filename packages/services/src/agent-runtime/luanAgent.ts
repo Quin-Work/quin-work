@@ -1,0 +1,1043 @@
+import type {
+  BackgroundBashOutputResult,
+  SessionDebugSnapshot,
+  LuanSessionContentProfile,
+  AppUsageCostExportRequest,
+  AppUsageCostExportResult,
+  AppUsageCostRecostRequest,
+  AppUsageCostRecostResult,
+  AppUsageRange,
+  AppUsageSnapshot,
+  LuanTaskTokenUsageResult,
+  DynamicWorkflowMode,
+} from "@luan/shared";
+/* eslint-disable max-lines -- Luan agent service 接口集中声明 protocol/session/workspace 方法，拆分会增加 service descriptor 迁移成本。 */
+import type { Event, IDisposable } from "@luan/rpc";
+import { ServiceChannels } from "@luan/shared";
+import type { LuanAutomation, LuanAutomationRun } from "@luan/shared";
+import type {
+  LuanStorageStartupState,
+  LuanDeliveryKind,
+  LuanAgentMcpServer,
+  LuanBackgroundTurnAttribution,
+  TraceId,
+  LuanSessionCompactResult,
+  LuanSessionGoalAction,
+  LuanSessionGoalResult,
+  LuanMessageWithParts,
+  ModelSelection,
+  LuanSessionImportHistory,
+  LuanPermissionRequestParams,
+  AgentLaneResourceSample,
+  LuanMcpTelemetryEvent,
+  LuanMcpResourceSample,
+  LuanToolExecResource,
+  LuanProcessChildProcess,
+  LuanMcpListResult,
+  LuanPluginsListResult,
+  LuanPluginsOverviewResult,
+  LuanPluginsMarketplaceMutationResult,
+  LuanPluginsInstallResult,
+  LuanPluginsReferenceCatalogResult,
+  LuanSkillsReferenceCatalogResult,
+  LuanMcpReadResourceResult,
+  LuanMcpUiCallToolResult,
+  LuanMcpUiCancelCallResult,
+  LuanMcpUiReadResourceResult,
+  LuanMcpUiListResourcesResult,
+  LuanMcpUiAppToolAcceptedResult,
+  LuanMcpUiRegisterAppToolsResult,
+  LuanMcpUiUnregisterAppToolsResult,
+  LuanMcpUiListResourceTemplatesResult,
+  LuanPluginsListUiSurfacesResult,
+  LuanWorkflowsDeleteResult,
+  LuanWorkflowsForRunResult,
+  LuanWorkflowsGetResult,
+  LuanWorkflowsListResult,
+  LuanWorkflowsMoveResult,
+  LuanWorkflowsRunsResult,
+  LuanWorkflowsSaveResult,
+  LuanWorkflowsUpdateMetaResult,
+  LuanPluginsUninstallResult,
+  LuanPluginsRestoreBuiltinResult,
+  LuanPluginsConfigureResult,
+  LuanPluginsDescribeResult,
+  LuanPluginsValidateResult,
+  LuanPluginsSetEnabledResult,
+  LuanPluginsSetHookTrustResult,
+  LuanPluginsCancelOperationResult,
+  LuanPluginOperationProgressNotification,
+  LuanProviderRuntimeHeadersRequestParams,
+  LuanProviderRuntimeHeadersCancelled,
+  LuanProviderTestModelConnectivityParams,
+  LuanProviderDiscoverModelsResult,
+  LuanProviderTestModelConnectivityResult,
+  LuanUserInputRequestParams,
+  LuanUserInputResponse,
+  LuanSessionEvent,
+  LuanSessionInfo,
+  LuanSessionMode,
+  LuanSessionPersistence,
+  LuanSessionSendResult,
+  LuanSessionRequestRuntimePreferencesParams,
+  LuanSessionRuntimePreferencesResult,
+  LuanSessionStateSnapshot,
+  LuanSessionSubagentsResult,
+  LuanStateUpdatedNotification,
+  LuanTaskClientMode,
+  LuanBrowserAmbientContext,
+  LuanWorkspacePresentation,
+  LuanWorkspaceGenerateTextResult,
+  LuanWorkspaceGenerateTextParams,
+  LuanWorkspaceHookTrustGrantResult,
+  LuanAutomationBotDeliveryTarget,
+} from "@luan/shared";
+import type {
+  ClientHello,
+  CommandAck,
+  CommandEnvelope,
+  CommandKey,
+  CommandsQueryResult,
+  ConversationTopicWireCandidate,
+  ConversationTelemetryFact,
+  CuaPermissionObservation,
+  ConversationRowTarget,
+  HelloMessage,
+  SessionsIndexTopicWireCandidate,
+  V4AttachmentBeginResult,
+  V4AttachmentChunkResult,
+  V4AttachmentCommitResult,
+  V4AttachmentPreviewSourceResult,
+  V4AttachmentReadResult,
+  V4ConversationAttachmentReadResult,
+  V4ConversationAttachmentStatResult,
+  V4ConnectionFlowState,
+  V4ConversationFileChangesResult,
+  V4ConversationFileRewindPreviewResult,
+  V4ConversationPlansResult,
+  V4ConversationWorkflowRunEventsResult,
+  V4ConversationWorkflowRunArtifactDataResult,
+  V4ConversationWorkflowRunArtifactReadResult,
+  V4ConversationWorkflowRunArtifactsResult,
+  V4ConversationWorkflowRunNodeResultResult,
+  V4ConversationWorkflowRunWorkspaceResult,
+  V4ConversationWorkflowRunsResult,
+  V4ConversationRowsRangeResult,
+  V4ConversationResyncResult,
+  V4ConversationSubscribeResult,
+  V4SessionsIndexSubscribeResult,
+  V4WorkspaceConfigSubscribeResult,
+  WorkspaceConfigTopicWireCandidate,
+} from "@luan/shared/luan-protocol-v4";
+import { createServiceDescriptor } from "../descriptors.js";
+
+export * from "./luanAgentPluginParams.js";
+export * from "./luanAgentWorkflowParams.js";
+import type {
+  LuanAgentAddPluginMarketplaceParams,
+  LuanAgentAutomationIdParams,
+  LuanAgentCancelPluginOperationParams,
+  LuanAgentConfigurePluginParams,
+  LuanAgentResetPluginConfigParams,
+  LuanAgentCreateAutomationParams,
+  LuanAgentDeleteAutomationRunParams,
+  LuanAgentDescribePluginParams,
+  LuanAgentInstallPluginParams,
+  LuanAgentListMcpServerStatusesParams,
+  LuanAgentPluginViewParams,
+  LuanAgentPluginReferenceCatalogParams,
+  LuanAgentSkillReferenceCatalogParams,
+  LuanAgentReadMcpResourceParams,
+  LuanAgentReadMcpResourceForUiParams,
+  LuanAgentListMcpResourcesForUiParams,
+  LuanAgentAppToolCallForUiParams,
+  LuanAgentAppToolInstanceForUiParams,
+  LuanAgentRegisterAppToolsForUiParams,
+  LuanAgentResolveAppToolCallForUiParams,
+  LuanAgentMcpResourceSubscriptionForUiParams,
+  LuanAgentCallMcpToolForUiParams,
+  LuanAgentCancelMcpToolCallForUiParams,
+  LuanAgentResolveSuggestedPluginReferenceParams,
+  LuanAgentRemovePluginMarketplaceParams,
+  LuanAgentRestoreBuiltinPluginParams,
+  LuanAgentSetPluginEnabledParams,
+  LuanAgentSetPluginHookTrustParams,
+  LuanAgentSetAutomationEnabledParams,
+  LuanAgentUninstallPluginParams,
+  LuanAgentUpdatePluginMarketplaceParams,
+  LuanAgentUpdatePluginParams,
+  LuanAgentUpdateAutomationParams,
+  LuanAgentValidatePluginParams,
+  LuanAgentWorkspaceTarget,
+} from "./luanAgentPluginParams.js";
+import type {
+  LuanAgentDeleteSavedWorkflowParams,
+  LuanAgentFindSavedWorkflowForRunParams,
+  LuanAgentGetSavedWorkflowParams,
+  LuanAgentListSavedWorkflowRunsParams,
+  LuanAgentListSavedWorkflowsParams,
+  LuanAgentMoveSavedWorkflowParams,
+  LuanAgentSaveSavedWorkflowFromRunParams,
+  LuanAgentUpdateSavedWorkflowMetaParams,
+} from "./luanAgentWorkflowParams.js";
+
+export interface LuanAgentSessionTarget extends LuanAgentWorkspaceTarget {
+  sessionId: string;
+}
+
+export interface LuanAgentResumeSessionParams extends LuanAgentSessionTarget {
+  model?: ModelSelection;
+  thoughtLevel?: string;
+  mcpServers?: LuanAgentMcpServer[];
+  // 冷恢复会重建 runtime，工具面隔离必须和 create 保持同一安全边界（CUA 只放行 luan-cua 工具、
+  // 禁 Bash 等）。否则 resume 后模型可见工具面/执行权限会比创建时更宽。
+  toolAllowlist?: string[];
+  toolDenylist?: string[];
+}
+
+export interface LuanAgentInitializeResult {
+  available: boolean;
+  workspaceKey: string;
+  protocolName?: string;
+  protocolVersion?: number;
+  transportKind?: "stdio" | "websocket";
+  reason?: string;
+  reasonCode?: "provider_not_ready";
+}
+
+export interface LuanAgentRunAutomationNowResult {
+  status: "queued" | "duplicate";
+}
+
+export interface LuanAgentWorkspaceRuntimeIdentity {
+  generation: number;
+  identity: string;
+  processId?: number;
+  workspaceKey: string;
+}
+
+export const LUAN_AGENT_RUNTIME_UNAVAILABLE_CODE = "LUAN_AGENT_RUNTIME_UNAVAILABLE";
+
+export type LuanAgentRuntimePolicy = "start-if-needed" | "existing-only";
+
+export interface LuanAgentRuntimeLifecycleEvent extends LuanAgentWorkspaceTarget {
+  workspaceKey: string;
+  runtimeIdentity: LuanAgentWorkspaceRuntimeIdentity;
+  state: "available" | "unavailable";
+}
+
+export type LuanAgentCuaPermissionObservation = CuaPermissionObservation & LuanAgentWorkspaceTarget;
+
+export interface LuanAgentCreateSessionParams extends LuanAgentWorkspaceTarget {
+  sessionId?: string;
+  sessionTraceId?: TraceId;
+  parentSessionId?: string;
+  mode?: LuanSessionMode;
+  model?: ModelSelection;
+  persistence?: LuanSessionPersistence;
+  thoughtLevel?: string;
+  /** automation 执行会话关闭模型二次命名，保持首条用户 query 作为稳定标题。 */
+  titleGenerationEnabled?: boolean;
+  mcpServers?: LuanAgentMcpServer[];
+  toolAllowlist?: string[];
+  toolDenylist?: string[];
+  importedHistory?: LuanSessionImportHistory;
+}
+
+export interface LuanAgentListSessionsParams extends LuanAgentWorkspaceTarget {
+  sessionIds?: string[];
+  runtimePolicy?: LuanAgentRuntimePolicy;
+  includeArchived?: boolean;
+  limit?: number;
+}
+
+export interface LuanAgentListSessionSubagentsParams extends LuanAgentSessionTarget {
+  endedCursor?: string;
+  endedLimit?: number;
+  /** 远程 workspace 的宿主连接身份；只用于选择现有 Host，不进入 CLI wire query。 */
+  remoteSessionId?: string;
+}
+
+export interface LuanAgentAppUsageParams {
+  range: AppUsageRange;
+  timeZone?: string;
+}
+
+/** 历史成本重算（PRD-Luan-Work.md FR-10.4）；请求/结果形状归属 shared 的用量模块。 */
+export type LuanAgentAppUsageRecostParams = AppUsageCostRecostRequest;
+export type LuanAgentAppUsageRecostResult = AppUsageCostRecostResult;
+
+/** 成本明细导出（PRD-Luan-Work.md FR-10.11 / FR-10.12）：内容有界，超出由 truncated 标出。 */
+export type LuanAgentAppUsageExportParams = AppUsageCostExportRequest;
+export type LuanAgentAppUsageExportResult = AppUsageCostExportResult;
+
+/** 端点模型探测（FR-3.3）：与连通性测试同一套 workspace 目标。 */
+export interface LuanAgentDiscoverProviderModelsParams extends LuanAgentWorkspaceTarget {
+  providerId: string;
+  protocol?: "openai-models" | "ollama-tags";
+  signal?: AbortSignal;
+}
+
+export interface LuanAgentTaskTokenUsageParams extends LuanAgentSessionTarget {}
+
+export interface LuanAgentReadSessionParams extends LuanAgentSessionTarget {
+  deliveryKind?: LuanDeliveryKind;
+  messageLimit?: number;
+  afterSeq?: number;
+  /** 被动索引/观察者只能读取现有 runtime，禁止为了读快照拉起 session。 */
+  runtimePolicy?: LuanAgentRuntimePolicy;
+  /** "index" 仅供 task index：返回剥离大载荷的同结构 snapshot，禁止回写 UI 状态。 */
+  contentProfile?: LuanSessionContentProfile;
+}
+
+export interface LuanAgentReadSessionMessagesParams extends LuanAgentSessionTarget {
+  afterMessageId?: string;
+  limit?: number;
+}
+
+export interface LuanAgentReadSessionEventsParams extends LuanAgentSessionTarget {
+  afterSeq?: number;
+  limit?: number;
+}
+
+export type LuanAgentReadWorkspacePresentationParams = LuanAgentWorkspaceTarget;
+
+export interface LuanAgentGrantWorkspaceHookTrustParams extends LuanAgentWorkspaceTarget {
+  bundleDigest: string;
+  hookDeclarationDigest: string;
+}
+
+export interface LuanAgentSendPromptParamsBase extends LuanAgentSessionTarget {
+  modelSelection?: ModelSelection;
+  modelExecution?: import("@luan/shared/luan-protocol-v4").CommandPayloadMap["sendText"]["modelExecution"];
+  inputId?: string;
+  queryId?: string;
+  messageId?: string;
+  sessionTraceId?: TraceId;
+  content: string;
+  attachments?: Record<string, unknown>[];
+  /** provider-only 的当前 IAB 状态；UI/session persistence 仍使用 content 原文。 */
+  browserAmbientContext?: LuanBrowserAmbientContext;
+  clientMode?: LuanTaskClientMode;
+  expectedRevision?: number;
+  expectedProviderRevision?: string;
+  runtimeProviderHeaders?: Record<string, string>;
+  toolDenylist?: string[];
+  /** Bot 来源 turn 的稳定回推地址；只在当前 turn 内供 CronCreate 读取。 */
+  botDeliveryTarget?: LuanAutomationBotDeliveryTarget;
+}
+
+export type LuanAgentSendPromptParams = LuanAgentSendPromptParamsBase &
+  LuanBackgroundTurnAttribution;
+
+export interface LuanAgentCompactParams extends LuanAgentSessionTarget {
+  inputId?: string;
+  instructions?: string;
+  expectedRevision?: number;
+}
+
+export interface LuanAgentGoalParams extends LuanAgentSessionTarget {
+  inputId?: string;
+  action: LuanSessionGoalAction;
+  objective?: string;
+  expectedRevision?: number;
+}
+
+export interface LuanAgentSetModelParams extends LuanAgentSessionTarget {
+  model: ModelSelection;
+  expectedRevision?: number;
+  persistAsWorkspaceLastUsed?: boolean;
+}
+
+export interface LuanAgentSetThoughtLevelParams extends LuanAgentSessionTarget {
+  thoughtLevel?: string;
+  expectedRevision?: number;
+  persistAsWorkspaceLastUsed?: boolean;
+}
+
+export interface LuanAgentSetModeParams extends LuanAgentSessionTarget {
+  mode: LuanSessionMode;
+  expectedRevision?: number;
+}
+
+export interface LuanAgentGenerateWorkspaceTextParams extends LuanAgentWorkspaceTarget {
+  selection: LuanWorkspaceGenerateTextParams["selection"];
+  prompt?: string;
+  messages?: LuanWorkspaceGenerateTextParams["messages"];
+  tools?: LuanWorkspaceGenerateTextParams["tools"];
+  querySource: string;
+  maxOutputTokens?: number;
+  signal?: AbortSignal;
+  /**
+   * 协议层 RPC 超时。thinking 模型的长请求会超过协议 client 默认的
+   * 3 分钟；调用方必须把自身 deadline 透传到这里，否则默认超时先触发、
+   * 还会被 onRequestTimeout 误判 stale 杀进程。
+   */
+  requestTimeoutMs?: number;
+}
+
+export interface LuanAgentTestModelConnectivityParams extends LuanAgentWorkspaceTarget {
+  selection: LuanProviderTestModelConnectivityParams["selection"];
+  signal?: AbortSignal;
+}
+
+// 合并时曾混用 Agent 完整鉴权响应；UI 只能回传请求校验，账号鉴权必须由 Host 合成。
+export type ProviderRuntimeHeadersUiResponse =
+  | { headersApplied: true; runtimeProviderHeaders: Record<string, string>; errorMessage?: string }
+  | { headersApplied: false; errorMessage?: string };
+
+export interface LuanAgentRespondProviderRuntimeHeadersParams extends LuanAgentSessionTarget {
+  requestId: string;
+  response: ProviderRuntimeHeadersUiResponse;
+}
+
+export interface LuanAgentSessionRuntimePreferencesRequest extends LuanSessionRequestRuntimePreferencesParams {
+  requestId: string;
+}
+
+export interface LuanAgentRespondSessionRuntimePreferencesParams {
+  requestId: string;
+  resolution:
+    | { status: "resolved"; preferences: LuanSessionRuntimePreferencesResult }
+    | { status: "failed"; message: string };
+}
+
+export interface LuanAgentSessionSubscribeParams extends LuanAgentSessionTarget {
+  deliveryKind: LuanDeliveryKind;
+  afterSeq?: number;
+  includeSnapshot?: boolean;
+  eventCoalescing?: {
+    mode: "background-summary";
+    intervalMs?: number;
+  };
+}
+
+// ── v4 conversation 通道（竖切）──
+// host 只做转发：subscribe/unsubscribe/command 透传给 CLI v4 gateway，
+// v4/conversation/frame 通知按 workspace fan-out 给 renderer。
+
+export interface LuanAgentConversationSubscribeParams extends LuanAgentSessionTarget {
+  /** 水位不变量：仅当客户端真持有该时刻一致状态才允许带。 */
+  base?: { logEpoch: string; seq: number };
+  visibility?: "foreground" | "background";
+}
+
+export interface LuanAgentConversationUnsubscribeParams extends LuanAgentWorkspaceTarget {
+  subscriptionId: string;
+  runtimePolicy?: LuanAgentRuntimePolicy;
+}
+
+export interface LuanAgentConversationResyncParams extends LuanAgentWorkspaceTarget {
+  subscriptionId: string;
+  base: { logEpoch: string; seq: number } | null;
+  forceSnapshot?: boolean;
+  runtimePolicy?: LuanAgentRuntimePolicy;
+}
+
+/** 行分页 query（rows/range）：按游标向上取一窗历史行。 */
+export interface LuanAgentConversationRowsRangeParams extends LuanAgentSessionTarget {
+  /** 取 rowId < beforeRowId 的行；缺省 = 从当前尾部向前。 */
+  beforeRowId?: number;
+  /** 1..rowsRangeMaxLimit（200）。 */
+  limit: number;
+}
+
+/** 当前有效分支里的终态 ExitPlanMode 目录。 */
+export type LuanAgentConversationPlansParams = LuanAgentSessionTarget;
+
+/** workflow run 的事件日志分页（详情页审计面）；cursor = journal sequence。 */
+export interface LuanAgentConversationWorkflowRunEventsParams extends LuanAgentSessionTarget {
+  runId: string;
+  afterSequence?: number;
+  limit?: number;
+}
+
+/** dwf run 的枚举（重启后的发现查询）。 */
+export interface LuanAgentConversationWorkflowRunsParams extends LuanAgentSessionTarget {
+  limit?: number;
+}
+
+// ── dwf 用户面产物──
+// ⚠ 术语：artifact = 脚本经 `artifact.*` 发布给**用户**看的产出（文件 / markdown / 预置看板），
+// 不是 run 的顶层返回值（引擎内部对后者的同名叫法）。
+
+/** 产物清单；UI 冷恢复与中枢详情的 durable 读法。 */
+export interface LuanAgentConversationWorkflowRunArtifactsParams extends LuanAgentSessionTarget {
+  runId: string;
+}
+
+/** 预置看板的取数面；cursor = journal sequence（严格大于）。 */
+export interface LuanAgentConversationWorkflowRunArtifactDataParams extends LuanAgentSessionTarget {
+  runId: string;
+  artifactId: string;
+  afterSequence?: number;
+  limit?: number;
+}
+
+/** 内容产物的字节，一次一块（≤ 512 KiB，形状逐字照 attachmentRead）。 */
+export interface LuanAgentConversationWorkflowRunArtifactReadParams extends LuanAgentSessionTarget {
+  runId: string;
+  artifactId: string;
+  version: number;
+  offset: number;
+  limit: number;
+}
+
+// ── dwf 工作区 transcript──
+/** 轻行清单：一个 run 的 files.* / git.* / world.run 行，不带正文。 */
+export interface LuanAgentConversationWorkflowRunWorkspaceParams extends LuanAgentSessionTarget {
+  runId: string;
+}
+
+/** 一个工作区节点的正文，按 maxBytes 保形有界化（缺省与上限在 CLI 网关侧）。 */
+export interface LuanAgentConversationWorkflowRunNodeResultParams extends LuanAgentSessionTarget {
+  runId: string;
+  siteId: string;
+  ordinal: number;
+  maxBytes?: number;
+}
+
+export interface LuanAgentBackgroundBashOutputParams extends LuanAgentSessionTarget {
+  workId: string;
+}
+
+export interface LuanAgentConversationFileChangesParams extends LuanAgentSessionTarget {
+  target: ConversationRowTarget;
+  baseRevision: number;
+  baseLogEpoch: string;
+}
+
+export interface LuanAgentConversationFileRewindPreviewParams extends LuanAgentSessionTarget {
+  target: ConversationRowTarget;
+  baseRevision: number;
+  baseLogEpoch: string;
+}
+
+export interface LuanAgentConversationCommandParams extends LuanAgentWorkspaceTarget {
+  envelope: CommandEnvelope;
+  /** 仅 host 内部用于 Browser Use runtime 边界，不进入 v4 wire envelope。 */
+  clientMode?: LuanTaskClientMode;
+}
+
+export interface LuanAgentCommandsQueryParams extends LuanAgentWorkspaceTarget {
+  clock?: true;
+  commands: CommandKey[];
+}
+
+/** UI 不携带 connectionId；connection scope 以 trusted carrier 注入 wire identity。 */
+export interface LuanAgentAttachmentBeginParams extends LuanAgentSessionTarget {
+  uploadId: string;
+  fileName: string;
+  mime: string;
+  totalBytes: number;
+  totalChunks: number;
+  checksum: string;
+}
+
+export interface LuanAgentAttachmentChunkParams extends LuanAgentSessionTarget {
+  uploadId: string;
+  chunkIndex: number;
+  dataBase64: string;
+}
+
+export interface LuanAgentAttachmentTerminalParams extends LuanAgentSessionTarget {
+  uploadId: string;
+}
+
+export interface LuanAgentAttachmentReadParams extends LuanAgentSessionTarget {
+  ref: string;
+  target?: ConversationRowTarget;
+  attachmentIndex?: number;
+  offset: number;
+  limit: number;
+}
+
+export interface LuanAgentConversationAttachmentReadParams extends LuanAgentSessionTarget {
+  ref: string;
+  target: ConversationRowTarget;
+  attachmentIndex: number;
+  offset: number;
+  limit: number;
+}
+
+export interface LuanAgentConversationAttachmentStatParams extends LuanAgentSessionTarget {
+  ref: string;
+  target: ConversationRowTarget;
+  attachmentIndex: number;
+}
+
+export interface LuanAgentAttachmentPreviewSourceParams extends LuanAgentSessionTarget {
+  ref: string;
+  target?: ConversationRowTarget;
+  attachmentIndex?: number;
+}
+
+/** host scope 内部 transport 控制面；connectionId 只能经 trusted carrier 注入。 */
+export interface LuanAgentConnectionFlowParams extends LuanAgentWorkspaceTarget {
+  state: V4ConnectionFlowState;
+}
+
+/** sessions-index：workspace 级列表订阅（无 sessionId 维度）。 */
+export interface LuanAgentSessionsIndexSubscribeParams extends LuanAgentWorkspaceTarget {
+  base?: { logEpoch: string; seq: number };
+  visibility?: "foreground" | "background";
+  /**
+   * 订阅者作用域后缀：CLI 侧重订阅替换按 (connectionId, topic) 判定，
+   * host 进程内多个独立消费者（renderer 侧栏 / task-index syncer）订阅同一 topic 时
+   * 必须用不同 connectionId，否则互相替换对方的订阅代际。缺省共享 host 连接 id。
+   */
+  subscriberScope?: string;
+  /**
+   * task-list 等被动观察者必须使用 existing-only；runtime 不存在时返回稳定 unavailable，
+   * 禁止为了建立列表订阅而启动 Agent。缺省保持显式会话入口的旧行为。
+   */
+  runtimePolicy?: LuanAgentRuntimePolicy;
+}
+
+/** workspace-config：workspace 级配置目录订阅（config options + slash 目录）。 */
+export interface LuanAgentWorkspaceConfigSubscribeParams extends LuanAgentWorkspaceTarget {
+  base?: { logEpoch: string; seq: number };
+  visibility?: "foreground" | "background";
+  subscriberScope?: string;
+  runtimePolicy?: LuanAgentRuntimePolicy;
+}
+
+export type LuanAgentServiceEvent =
+  | { type: "session.event"; event: LuanSessionEvent }
+  | { type: "state.updated"; notification: LuanStateUpdatedNotification }
+  | { type: "permission.request"; request: LuanPermissionRequestParams }
+  | { type: "userInput.request"; request: LuanUserInputRequestParams }
+  | {
+      type: "userInput.response";
+      requestId: string;
+      response: LuanUserInputResponse;
+    }
+  | { type: "providerRuntimeHeaders.request"; request: LuanProviderRuntimeHeadersRequestParams }
+  | { type: "snapshot"; snapshot: LuanSessionStateSnapshot };
+
+export interface LuanAgentAppRuntimePreferences {
+  askUserQuestionAutoResolutionEnabled: boolean;
+  /** FR-3.7：模型 I/O 落盘总开关；省缺时由 `modelIoFullRetentionEnabled` 兜底。 */
+  modelIoPersistEnabled?: boolean;
+  modelIoFullRetentionEnabled?: boolean;
+}
+
+export interface LuanAgentLocalRuntimeChildProcesses {
+  pid: number;
+  provider: string;
+  workspacePath: string;
+  lane?: string;
+  children: LuanProcessChildProcess[];
+}
+
+export interface LuanAgentStorageStartupSnapshot {
+  generation: number;
+  state: LuanStorageStartupState | null;
+}
+
+export interface ILuanAgentService {
+  /** 控制面不需要账号或模型，且不发送普通协议请求。 */
+  prepareStorage(params: LuanAgentWorkspaceTarget): Promise<void>;
+  getStorageStartupState(
+    params: LuanAgentWorkspaceTarget,
+  ): Promise<LuanAgentStorageStartupSnapshot | null>;
+  onDynamicStorageStartupState(
+    params: LuanAgentWorkspaceTarget,
+  ): Event<LuanAgentStorageStartupSnapshot>;
+  initialize(params: LuanAgentWorkspaceTarget): Promise<LuanAgentInitializeResult>;
+  /**
+   * 同步 App 全局运行时偏好到所有已活动 workspace；不得为此启动空闲 Agent。
+   */
+  syncAppRuntimePreferences(preferences: LuanAgentAppRuntimePreferences): Promise<void>;
+  /**
+   * 动态工作流用户选择变化的信号（docs/dynamic-workflow/launch.md「The user's choice」）：Host 重新计算
+   * 生效模式并串行重发 workspace/updateDynamicWorkflowPolicy。有本机设置权威的 Host 以设置文件为准；
+   * desktop-attached remote Host 以传入值为准（缺席 = 跟随服务端）。不得为此启动空闲 Agent。
+   */
+  syncDynamicWorkflowUserMode(params: { mode?: DynamicWorkflowMode }): Promise<void>;
+  getWorkspaceRuntimeIdentity(
+    params: LuanAgentWorkspaceTarget,
+  ): Promise<LuanAgentWorkspaceRuntimeIdentity>;
+  createSession(params: LuanAgentCreateSessionParams): Promise<LuanSessionStateSnapshot>;
+  resumeSession(params: LuanAgentResumeSessionParams): Promise<LuanSessionStateSnapshot>;
+  listSessions(params: LuanAgentListSessionsParams): Promise<LuanSessionInfo[]>;
+  listSessionSubagents(
+    params: LuanAgentListSessionSubagentsParams,
+  ): Promise<LuanSessionSubagentsResult>;
+  getAppUsageStats(params: LuanAgentAppUsageParams): Promise<AppUsageSnapshot>;
+  /** 用当前价格表重算历史成本；`apply` 缺省 false（只出计划）。 */
+  recostAppUsageStats(
+    params: LuanAgentAppUsageRecostParams,
+  ): Promise<LuanAgentAppUsageRecostResult>;
+  /** 导出成本明细（只读）；内容有界，`truncated` 表示可能还有更早的记录。 */
+  exportAppUsageStats(
+    params: LuanAgentAppUsageExportParams,
+  ): Promise<LuanAgentAppUsageExportResult>;
+  getTaskTokenUsage(params: LuanAgentTaskTokenUsageParams): Promise<LuanTaskTokenUsageResult>;
+  readSession(params: LuanAgentReadSessionParams): Promise<LuanSessionStateSnapshot>;
+  readSessionMessages(params: LuanAgentReadSessionMessagesParams): Promise<LuanMessageWithParts[]>;
+  readSessionDebug(params: LuanAgentSessionTarget): Promise<SessionDebugSnapshot>;
+  readSessionEvents(params: LuanAgentReadSessionEventsParams): Promise<LuanSessionEvent[]>;
+  readWorkspacePresentation(
+    params: LuanAgentReadWorkspacePresentationParams,
+  ): Promise<LuanWorkspacePresentation>;
+  /** 无 task/session 的 Settings 预信任；Agent 会重新发现并校验 canonical snapshot。 */
+  grantWorkspaceHookTrust(
+    params: LuanAgentGrantWorkspaceHookTrustParams,
+  ): Promise<LuanWorkspaceHookTrustGrantResult>;
+  listMcpServerStatuses(params: LuanAgentListMcpServerStatusesParams): Promise<LuanMcpListResult>;
+  listPlugins(params: LuanAgentPluginViewParams): Promise<LuanPluginsListResult>;
+  /**
+   * Plugin 对话引用 catalog：session-scoped 只读投影。
+   * 走 workspace 级 agent client（session 记录只存在于该进程），不走独立插件管理进程。
+   */
+  getPluginReferenceCatalog(
+    params: LuanAgentPluginReferenceCatalogParams,
+  ): Promise<LuanPluginsReferenceCatalogResult>;
+  /** Composer Skill 引用 catalog；带 sessionId 时读取该 runtime 的冻结快照。 */
+  getSkillReferenceCatalog(
+    params: LuanAgentSkillReferenceCatalogParams,
+  ): Promise<LuanSkillsReferenceCatalogResult>;
+  /** 插件 UI：读取插件 MCP 的 `ui://` 资源；走 session 所在 workspace agent 进程。 */
+  openMcpUiInstance(
+    params: import("../plugin-ui-bridge/contract.js").PluginUiPrepareSandboxParams & {
+      accountContext?: string;
+    },
+  ): Promise<import("@luan/shared/mcp-apps").McpAppInstance>;
+  validateMcpUiInstance(
+    params: import("../plugin-ui-bridge/contract.js").PluginUiPluginScope,
+  ): Promise<void>;
+  recycleMcpUiInstance(
+    params: import("../plugin-ui-bridge/contract.js").PluginUiPluginScope,
+  ): Promise<boolean>;
+  closeMcpUiInstance(
+    params: import("../plugin-ui-bridge/contract.js").PluginUiPluginScope,
+  ): Promise<void>;
+  readMcpResource(params: LuanAgentReadMcpResourceParams): Promise<LuanMcpReadResourceResult>;
+  /** 插件 UI：UI 发起的工具调用；复用既有权限审批，不产生 transcript row。 */
+  sampleMcpApp(
+    params: import("../plugin-ui-bridge/samplingContract.js").PluginUiSamplingParams,
+  ): Promise<import("@luan/shared/mcp-apps").McpAppsSamplingResult>;
+  cancelMcpAppSampling(
+    params: import("../plugin-ui-bridge/samplingContract.js").PluginUiCancelSamplingParams,
+  ): Promise<{ cancelled: boolean }>;
+  callMcpToolForUi(params: LuanAgentCallMcpToolForUiParams): Promise<LuanMcpUiCallToolResult>;
+  /** 插件 UI 取消带 callId 的进行中 UI 工具调用；agent 侧 abort 到 MCP client。 */
+  cancelMcpToolCallForUi(
+    params: LuanAgentCancelMcpToolCallForUiParams,
+  ): Promise<LuanMcpUiCancelCallResult>;
+  /** 插件 UI 页面发起的 `resources/read`，agent 侧限同插件服务器、8 MiB、mimeType 白名单。 */
+  readMcpResourceForUi(
+    params: LuanAgentReadMcpResourceForUiParams,
+  ): Promise<LuanMcpUiReadResourceResult>;
+  /** 插件 UI 页面发起的 resources/list、resources/templates/list、subscribe、unsubscribe 代理。 */
+  listMcpResourcesForUi(
+    params: LuanAgentListMcpResourcesForUiParams,
+  ): Promise<LuanMcpUiListResourcesResult>;
+  listMcpResourceTemplatesForUi(
+    params: LuanAgentListMcpResourcesForUiParams,
+  ): Promise<LuanMcpUiListResourceTemplatesResult>;
+  subscribeMcpResourceForUi(params: LuanAgentMcpResourceSubscriptionForUiParams): Promise<void>;
+  unsubscribeMcpResourceForUi(params: LuanAgentMcpResourceSubscriptionForUiParams): Promise<void>;
+  /** App-Provided Tools：页面工具登记 / 注销与模型调用的认领 / 回传（信箱投递走 v4 live 增量）。 */
+  registerAppToolsForUi(
+    params: LuanAgentRegisterAppToolsForUiParams,
+  ): Promise<LuanMcpUiRegisterAppToolsResult>;
+  unregisterAppToolsForUi(
+    params: LuanAgentAppToolInstanceForUiParams,
+  ): Promise<LuanMcpUiUnregisterAppToolsResult>;
+  claimAppToolCallForUi(
+    params: LuanAgentAppToolCallForUiParams,
+  ): Promise<LuanMcpUiAppToolAcceptedResult>;
+  resolveAppToolCallForUi(
+    params: LuanAgentResolveAppToolCallForUiParams,
+  ): Promise<LuanMcpUiAppToolAcceptedResult>;
+  /** 插件 UI 工作区级面板入口（已启用插件清单 `ui.surfaces[]`）。 */
+  listPluginUiSurfaces(
+    params: LuanAgentWorkspaceTarget,
+  ): Promise<LuanPluginsListUiSurfacesResult>;
+  // 已保存工作流的 GUI 中枢：workspace 级、无会话，每次调用现扫 `<cwd>/.luan/workflows/`。
+  // 全局档传 `scope: "global"`：带 workspace 就用它当载体，不带则由 services 层自选本机载体运行时。
+  listSavedWorkflows(params: LuanAgentListSavedWorkflowsParams): Promise<LuanWorkflowsListResult>;
+  getSavedWorkflow(params: LuanAgentGetSavedWorkflowParams): Promise<LuanWorkflowsGetResult>;
+  updateSavedWorkflowMeta(
+    params: LuanAgentUpdateSavedWorkflowMetaParams,
+  ): Promise<LuanWorkflowsUpdateMetaResult>;
+  deleteSavedWorkflow(
+    params: LuanAgentDeleteSavedWorkflowParams,
+  ): Promise<LuanWorkflowsDeleteResult>;
+  listSavedWorkflowRuns(
+    params: LuanAgentListSavedWorkflowRunsParams,
+  ): Promise<LuanWorkflowsRunsResult>;
+  // 在项目档 / 全局档之间移动同名文件：
+  // `workspace` 是载体（移到项目传目标项目、移到全局传源项目），`to` 是落点档；不覆盖已存在的目标。
+  moveSavedWorkflow(params: LuanAgentMoveSavedWorkflowParams): Promise<LuanWorkflowsMoveResult>;
+  // 完成卡的「直接保存」（docs/dynamic-workflow/transcript-and-notifications.md）：按 runId 从
+  // journal 取这次 run 实际跑过的脚本落盘，不经模型回合。两者都必带 workspace（journal 在那里）。
+  saveSavedWorkflowFromRun(
+    params: LuanAgentSaveSavedWorkflowFromRunParams,
+  ): Promise<LuanWorkflowsSaveResult>;
+  /** 这次 run 对应哪个已保存工作流（推导，不记忆）；顺带回 run 的实参供「再次运行」预填。 */
+  findSavedWorkflowForRun(
+    params: LuanAgentFindSavedWorkflowForRunParams,
+  ): Promise<LuanWorkflowsForRunResult>;
+  resolveSuggestedPluginReference(
+    params: LuanAgentResolveSuggestedPluginReferenceParams,
+  ): Promise<import("@luan/shared").LuanPluginsResolveSuggestedReferenceResult>;
+  /** 推荐项 Plugin 首次本地检查缺失后的 operation-scoped 刷新进度。 */
+  onDynamicPluginOperationProgress(
+    operationId: string,
+  ): Event<LuanPluginOperationProgressNotification>;
+  getPluginsOverview(params: LuanAgentPluginViewParams): Promise<LuanPluginsOverviewResult>;
+  /**
+   * 资源管理器：枚举本 Host 内全部本地 Agent 进程（含 plugin / mcp-status 泳道），
+   * 并向每个存活 runtime 请求 `process/childProcesses`；单个 runtime 失败只让它的 children 为空。
+   */
+  collectLocalRuntimeChildProcesses(
+    signal?: AbortSignal,
+  ): Promise<LuanAgentLocalRuntimeChildProcesses[]>;
+  addPluginMarketplace(
+    params: LuanAgentAddPluginMarketplaceParams,
+  ): Promise<LuanPluginsMarketplaceMutationResult>;
+  removePluginMarketplace(
+    params: LuanAgentRemovePluginMarketplaceParams,
+  ): Promise<LuanPluginsMarketplaceMutationResult>;
+  updatePluginMarketplace(
+    params: LuanAgentUpdatePluginMarketplaceParams,
+  ): Promise<LuanPluginsMarketplaceMutationResult>;
+  installPlugin(params: LuanAgentInstallPluginParams): Promise<LuanPluginsInstallResult>;
+  cancelPluginOperation(
+    params: LuanAgentCancelPluginOperationParams,
+  ): Promise<LuanPluginsCancelOperationResult>;
+  uninstallPlugin(params: LuanAgentUninstallPluginParams): Promise<LuanPluginsUninstallResult>;
+  updatePlugin(params: LuanAgentUpdatePluginParams): Promise<LuanPluginsInstallResult>;
+  restoreBuiltinPlugin(
+    params: LuanAgentRestoreBuiltinPluginParams,
+  ): Promise<LuanPluginsRestoreBuiltinResult>;
+  configurePlugin(params: LuanAgentConfigurePluginParams): Promise<LuanPluginsConfigureResult>;
+  resetPluginConfig(params: LuanAgentResetPluginConfigParams): Promise<LuanPluginsConfigureResult>;
+  validatePlugin(params: LuanAgentValidatePluginParams): Promise<LuanPluginsValidateResult>;
+  describePlugin(params: LuanAgentDescribePluginParams): Promise<LuanPluginsDescribeResult>;
+  setPluginEnabled(params: LuanAgentSetPluginEnabledParams): Promise<LuanPluginsSetEnabledResult>;
+  /** FR-6.12：授权/撤销某插件的 hook 执行；结果带回将要执行的命令清单。 */
+  setPluginHookTrust(
+    params: LuanAgentSetPluginHookTrustParams,
+  ): Promise<LuanPluginsSetHookTrustResult>;
+  // ---- 定时任务(automation)管理 ----
+  listAutomations(params: LuanAgentWorkspaceTarget): Promise<LuanAutomation[]>;
+  listAllAutomations(): Promise<LuanAutomation[]>;
+  createAutomation(params: LuanAgentCreateAutomationParams): Promise<LuanAutomation>;
+  updateAutomation(params: LuanAgentUpdateAutomationParams): Promise<LuanAutomation | null>;
+  deleteAutomation(params: LuanAgentAutomationIdParams): Promise<void>;
+  setAutomationEnabled(params: LuanAgentSetAutomationEnabledParams): Promise<void>;
+  restartAutomation(params: LuanAgentAutomationIdParams): Promise<void>;
+  runAutomationNow(params: LuanAgentAutomationIdParams): Promise<LuanAgentRunAutomationNowResult>;
+  listAutomationRuns(params: LuanAgentAutomationIdParams): Promise<LuanAutomationRun[]>;
+  deleteAutomationRun(params: LuanAgentDeleteAutomationRunParams): Promise<void>;
+  generateWorkspaceText(
+    params: LuanAgentGenerateWorkspaceTextParams,
+  ): Promise<LuanWorkspaceGenerateTextResult>;
+  testModelConnectivity(
+    params: LuanAgentTestModelConnectivityParams,
+  ): Promise<LuanProviderTestModelConnectivityResult>;
+  /** 探测端点上有哪些模型（FR-3.3）：只读，不写入任何配置。 */
+  discoverProviderModels(
+    params: LuanAgentDiscoverProviderModelsParams,
+  ): Promise<LuanProviderDiscoverModelsResult>;
+  /**
+   * @deprecated：send 主路径已收敛 v4 sendText 命令。仅剩两个消费点——
+   * adapter 带附件输入回退（待附件命令面落地后移除）与 luanSessionService
+   * pass-through；新代码禁止回用。
+   */
+  sendPrompt(params: LuanAgentSendPromptParams): Promise<LuanSessionSendResult>;
+  compactSession(params: LuanAgentCompactParams): Promise<LuanSessionCompactResult>;
+  goalSession(params: LuanAgentGoalParams): Promise<LuanSessionGoalResult>;
+  closeSession(
+    params: LuanAgentSessionTarget & { expectedPersistence?: "deferred" | "immediate" },
+  ): Promise<boolean>;
+  setModel(params: LuanAgentSetModelParams): Promise<LuanSessionStateSnapshot>;
+  setThoughtLevel(params: LuanAgentSetThoughtLevelParams): Promise<LuanSessionStateSnapshot>;
+  setMode(params: LuanAgentSetModeParams): Promise<LuanSessionStateSnapshot>;
+  respondProviderRuntimeHeaders(
+    params: LuanAgentRespondProviderRuntimeHeadersParams,
+  ): Promise<void>;
+  respondSessionRuntimePreferences(
+    params: LuanAgentRespondSessionRuntimePreferencesParams,
+  ): Promise<void>;
+  /**
+   * v4 UI 的 Start Plan runtime-auth bridge 只需要本地 pending request 事件，
+   * 不能为此额外打开旧 `session/subscribe`，否则会把旧 replay/continuous 读路径
+   * 重新带回 v4 pane。
+   */
+  onDynamicProviderRuntimeHeadersRequest(
+    params: LuanAgentSessionTarget,
+  ): Event<LuanProviderRuntimeHeadersRequestParams>;
+  /**
+   * Start Plan runtime headers 的 workspace 级订阅入口（生产应答方使用）。
+   * Bug 原因（2026-08-16 web 远控卡死）：session 级入口只随桌面 pane 挂载订阅，
+   * web 远控新建会话在桌面没有 pane、web 端无应答方，请求校验请求滞留 pending，
+   * 任务永久「工作中」。桌面窗口用本入口为每个打开的 workspace tab 维持常驻应答方；
+   * 订阅时先注册 live listener 再按 workspaceKey 前缀补投 pending，与 session 级同语义。
+   */
+  onDynamicWorkspaceProviderRuntimeHeadersRequest(
+    params: LuanAgentWorkspaceTarget,
+  ): Event<LuanProviderRuntimeHeadersRequestParams>;
+  /** 只投递本 workspace 的校验取消，不属于 conversation stream。 */
+  onDynamicWorkspaceProviderRuntimeHeadersCancelled(
+    params: LuanAgentWorkspaceTarget,
+  ): Event<LuanProviderRuntimeHeadersCancelled>;
+  onDynamicSessionRuntimePreferencesRequest(): Event<LuanAgentSessionRuntimePreferencesRequest>;
+  /**
+   * CLI 进程级资源样本，带 services 打的 lane 标签（CLI 自己不知道 lane）。
+   * 使用 dynamic event 避免 RPC 服务在无人订阅时缓冲周期事件；
+   * 该事件不属于 session/conversation continuous 或 replayable 状态。
+   */
+  onDynamicProcessResourceSample(): Event<AgentLaneResourceSample>;
+  /** MCP 进程生命周期与低频内存事件，仅供可信 Host relay 上报 ARMS。 */
+  onDynamicMcpTelemetry(): Event<LuanMcpTelemetryEvent>;
+  /** MCP 进程树资源事实，只供可信 Host 汇总上报。 */
+  onDynamicMcpResourceSamples(): Event<LuanMcpResourceSample[]>;
+  /** Bash 完成事实，仅可信 Host 资源旁路订阅。 */
+  onDynamicToolExecResource(): Event<LuanToolExecResource>;
+  /**
+   * @deprecated 旧协议订阅面（session/subscribe + session/event + state.updated）。
+   * task-index syncer 已迁 v4 sessions-index/workspace-config 帧；
+   * 仅剩 luanTaskServiceAdapter.onDynamicTaskEvent（replayable 读路径）消费。
+   * 写路径已收敛 v4 命令面；本订阅是读路径投影源。
+   */
+  onDynamicSessionEvent(params: LuanAgentSessionSubscribeParams): Event<LuanAgentServiceEvent>;
+  // ── v4 conversation 通道（竖切）──
+  /** RPC attachment 建立后先读取 host 可信 hello。 */
+  helloConversationV4(): Promise<HelloMessage>;
+  /** hello 校验后回送 clientHello；metadata 不能覆盖 connection mode/profile。 */
+  initializeConversationV4(clientHello: ClientHello): Promise<void>;
+  /** 仅供 trusted host relay/facade；terminal RPC caller 必须被 connection scope 拒绝。 */
+  setConnectionFlowStateV4(params: LuanAgentConnectionFlowParams): Promise<void>;
+  subscribeConversationV4(
+    params: LuanAgentConversationSubscribeParams,
+  ): Promise<V4ConversationSubscribeResult>;
+  resyncConversationV4(
+    params: LuanAgentConversationResyncParams,
+  ): Promise<V4ConversationResyncResult>;
+  unsubscribeConversationV4(params: LuanAgentConversationUnsubscribeParams): Promise<void>;
+  /** rows/range 行分页 query（loadOlder 游标向上补历史）。 */
+  conversationRowsRangeV4(
+    params: LuanAgentConversationRowsRangeParams,
+  ): Promise<V4ConversationRowsRangeResult>;
+  conversationPlansV4(params: LuanAgentConversationPlansParams): Promise<V4ConversationPlansResult>;
+  /** workflow run 事件日志分页；与 plans 同族（只读、无状态、超时重发安全）。 */
+  conversationWorkflowRunEventsV4(
+    params: LuanAgentConversationWorkflowRunEventsParams,
+  ): Promise<V4ConversationWorkflowRunEventsResult>;
+  /** workflow run 枚举；journal-backed 的重启后发现面。 */
+  conversationWorkflowRunsV4(
+    params: LuanAgentConversationWorkflowRunsParams,
+  ): Promise<V4ConversationWorkflowRunsResult>;
+  /** workflow run 的用户面产物清单；与 plans 同族（只读、无状态、超时重发安全）。 */
+  conversationWorkflowRunArtifactsV4(
+    params: LuanAgentConversationWorkflowRunArtifactsParams,
+  ): Promise<V4ConversationWorkflowRunArtifactsResult>;
+  /** 预置看板的条目分页；hook 以 itemCount 变化为信号增量拉取。 */
+  conversationWorkflowRunArtifactDataV4(
+    params: LuanAgentConversationWorkflowRunArtifactDataParams,
+  ): Promise<V4ConversationWorkflowRunArtifactDataResult>;
+  /** 内容产物的字节，一次一块；授权在 CLI 侧（journal 行才是取字节的依据）。 */
+  conversationWorkflowRunArtifactReadV4(
+    params: LuanAgentConversationWorkflowRunArtifactReadParams,
+  ): Promise<V4ConversationWorkflowRunArtifactReadResult>;
+  /** dwf 工作区 transcript 的清单。 */
+  conversationWorkflowRunWorkspaceV4(
+    params: LuanAgentConversationWorkflowRunWorkspaceParams,
+  ): Promise<V4ConversationWorkflowRunWorkspaceResult>;
+  /** 一个工作区节点的有界正文。 */
+  conversationWorkflowRunNodeResultV4(
+    params: LuanAgentConversationWorkflowRunNodeResultParams,
+  ): Promise<V4ConversationWorkflowRunNodeResultResult>;
+  backgroundBashOutputV4(
+    params: LuanAgentBackgroundBashOutputParams,
+  ): Promise<BackgroundBashOutputResult>;
+  conversationFileChangesV4(
+    params: LuanAgentConversationFileChangesParams,
+  ): Promise<V4ConversationFileChangesResult>;
+  conversationFileRewindPreviewV4(
+    params: LuanAgentConversationFileRewindPreviewParams,
+  ): Promise<V4ConversationFileRewindPreviewResult>;
+  sendConversationCommandV4(params: LuanAgentConversationCommandParams): Promise<CommandAck>;
+  queryConversationCommandsV4(params: LuanAgentCommandsQueryParams): Promise<CommandsQueryResult>;
+  attachmentBeginV4(params: LuanAgentAttachmentBeginParams): Promise<V4AttachmentBeginResult>;
+  attachmentChunkV4(params: LuanAgentAttachmentChunkParams): Promise<V4AttachmentChunkResult>;
+  attachmentCommitV4(params: LuanAgentAttachmentTerminalParams): Promise<V4AttachmentCommitResult>;
+  attachmentAbortV4(params: LuanAgentAttachmentTerminalParams): Promise<void>;
+  /** Desktop local 已发送视频 source query；远端与 Web 返回 chunked。 */
+  attachmentPreviewSourceV4(
+    params: LuanAgentAttachmentPreviewSourceParams,
+  ): Promise<V4AttachmentPreviewSourceResult>;
+  /** 已发送 image/video 只读分块查询；connection scope 注入可信 workspace 连接。 */
+  attachmentReadV4(params: LuanAgentAttachmentReadParams): Promise<V4AttachmentReadResult>;
+  /** Share 读取 userInput 附件，允许 text/plain 等非媒体类型。 */
+  conversationAttachmentReadV4(
+    params: LuanAgentConversationAttachmentReadParams,
+  ): Promise<V4ConversationAttachmentReadResult>;
+  /** Share 选择阶段只读 userInput 附件元数据，不读取完整内容。 */
+  conversationAttachmentStatV4(
+    params: LuanAgentConversationAttachmentStatParams,
+  ): Promise<V4ConversationAttachmentStatResult>;
+  /** workspace 级下行帧流（v4/conversation/frame），renderer 侧按 topic 自行路由。 */
+  onDynamicConversationFrame(
+    params: LuanAgentWorkspaceTarget,
+  ): Event<ConversationTopicWireCandidate>;
+  /** workspace 级 live telemetry 事实；connection facade 仅向可信 desktop-continuous 下游暴露。 */
+  onDynamicLocalTtftFacts(
+    params: LuanAgentWorkspaceTarget,
+  ): Event<import("@luan/shared").LocalTtftFacts>;
+  onDynamicConversationTelemetryFact(
+    params: LuanAgentWorkspaceTarget,
+  ): Event<ConversationTelemetryFact>;
+  /** 当前窗口全部本地 live task 的 CUA 权限观察；历史、远程与 replayable 不在此事件面。 */
+  onDynamicCuaPermissionObservation(): Event<LuanAgentCuaPermissionObservation>;
+  // ── sessions-index 通道（列表活性）──
+  subscribeSessionsIndexV4(
+    params: LuanAgentSessionsIndexSubscribeParams,
+  ): Promise<V4SessionsIndexSubscribeResult>;
+  resyncSessionsIndexV4(
+    params: LuanAgentConversationResyncParams,
+  ): Promise<V4ConversationResyncResult>;
+  unsubscribeSessionsIndexV4(params: LuanAgentConversationUnsubscribeParams): Promise<void>;
+  /** workspace 级 sessions-index 下行帧流（与 conversation 同一通知，按 topic 前缀分流）。 */
+  onDynamicSessionsIndexFrame(
+    params: LuanAgentWorkspaceTarget,
+  ): Event<SessionsIndexTopicWireCandidate>;
+  // ── workspace-config 通道（配置目录活性；task-index syncer 消费）──
+  subscribeWorkspaceConfigV4(
+    params: LuanAgentWorkspaceConfigSubscribeParams,
+  ): Promise<V4WorkspaceConfigSubscribeResult>;
+  resyncWorkspaceConfigV4(
+    params: LuanAgentConversationResyncParams,
+  ): Promise<V4ConversationResyncResult>;
+  unsubscribeWorkspaceConfigV4(params: LuanAgentConversationUnsubscribeParams): Promise<void>;
+  /** workspace 级 workspace-config 下行帧流（与 conversation 同一通知，按 topic 前缀分流）。 */
+  onDynamicWorkspaceConfigFrame(
+    params: LuanAgentWorkspaceTarget,
+  ): Event<WorkspaceConfigTopicWireCandidate>;
+  /**
+   * （CLI 重连重订）：agent 进程换代通知（超时回收/崩溃后重新拉起）。
+   * v4 订阅活在 CLI 进程内存，进程换代即失效；订阅方（task-index syncer 等）
+   * 收到后必须对该 workspaceKey 重发 subscribe，否则帧流静默中断。
+   */
+  onAgentRuntimeRestarted(listener: (event: { workspaceKey: string }) => void): IDisposable;
+  /**
+   * Agent client 在 service 内完成登记后发布 available，当前 client 关闭后发布 unavailable。
+   * 这是被动 observer attach/detach 的唯一生命周期信号，不表达用户使用租约。
+   */
+  onAgentRuntimeLifecycle?: (
+    listener: (event: LuanAgentRuntimeLifecycleEvent) => void,
+  ) => IDisposable;
+  /** 当前 desktop-local CUA turn 是否仍在执行，用于 Helper recovery 避免中途回收 Agent。 */
+  hasActiveCuaOperationTurn(): boolean;
+  disposeWorkspace(params: LuanAgentWorkspaceTarget): Promise<void>;
+  disposeAll(): void;
+}
+
+export const ILuanAgentService = createServiceDescriptor<ILuanAgentService>(
+  ServiceChannels.LuanAgent,
+);

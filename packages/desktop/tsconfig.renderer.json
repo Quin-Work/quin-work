@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "strict": true,
+    "outDir": "out/renderer",
+    "rootDir": "src/renderer",
+    "lib": ["es2025", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "noEmit": true
+  },
+  "include": ["src/renderer"],
+  // renderer 直接 import 了 shared；把它补进 references，避免 renderer 单独检查时再走源码回退路径。
+  // preload 一并在列：renderer 的 window.luan 声明从 preload 的类型导数，需要它的声明产物。
+  "references": [
+    { "path": "../identity" },
+    { "path": "../shared" },
+    { "path": "../ui" },
+    { "path": "../client" },
+    { "path": "./tsconfig.preload.json" }
+  ]
+}

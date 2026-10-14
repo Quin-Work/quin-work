@@ -1,0 +1,48 @@
+name: 功能建议
+description: 提出一个新能力或改进（先描述问题，而不是直接给方案）
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决的问题
+      description: 现在的工作流里哪一步卡住了？谁在什么场景下会遇到？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你设想的做法
+      description: 有具体方案就写；没有也可以只写期望的结果
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 你试过的替代做法
+      description: 现有的绕行方式、其它工具里的对应能力、为什么不够用
+    validations:
+      required: false
+  - type: dropdown
+    id: surface
+    attributes:
+      label: 主要影响哪个入口
+      options:
+        - 桌面端（Electron）
+        - Web 界面
+        - 终端 Agent CLI（luan）
+        - 自托管服务端（Docker / Helm）
+        - 插件 / 扩展
+        - 全平台
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: 与本项目的既有约束
+      description: 下面几条是本仓库的硬约束，勾选表示你的建议与它们相容
+      options:
+        - label: 建议不需要引入新的第三方依赖（或已在正文说明为什么必须引入）
+          required: false
+        - label: 建议在自托管、离线环境下也能工作（或已在正文说明为什么不能）
+          required: false

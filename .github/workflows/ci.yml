@@ -1,0 +1,124 @@
+name: CI
+
+# PRD-Luan-Work.md FR-13.4：CI 必过项 = 品牌残留门禁 + typecheck + lint + 单测 + 其余静态门禁
+#（i18n 键齐、HTML 注入点、协作房间 id、区域格式、逻辑方向类名）。
+# knip 已进门禁，但只跑**能长期保持绿色**的类别（见下面 `pnpm knip:check` 那一步的注释）。
+# 品牌门禁单独成 job 且最先跑：它是硬要求的自动化保障，且不依赖任何依赖安装，失败最快、成本最低。
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # CI 只做静态检查与单测，不需要 Electron 二进制；
+  # 跳过下载可显著缩短安装时间，并避免上游网络抖动造成的假失败。
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
+jobs:
+  brand:
+    name: Brand residual gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Reject legacy brand references
+        run: node scripts/check-brand-residuals.mjs
+
+  verify:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # 仓库通过 packageManager 字段锁定 pnpm 版本；corepack 保证 CI 与本地一致。
+      - name: Enable pinned pnpm
+        run: corepack enable
+
+      - name: Install workspace dependencies
+        run: pnpm install
+
+      - name: Typecheck (root workspace)
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      # CLI 是嵌套工作区（自带 turbo 配置），必须先构建其内部包，
+      # 否则 `@luan/tui` 等包没有 dist，CLI 的类型检查会误报大量模块找不到。
+      - name: Build CLI workspace
+        working-directory: apps/luan-cli
+        run: ../../node_modules/.bin/turbo run build
+
+      - name: Typecheck (CLI workspace)
+        working-directory: apps/luan-cli/packages/cli
+        run: pnpm typecheck
+
+      # 根级聚合测试：pnpm -r 会同时覆盖根工作区（packages/provider）与嵌套的 CLI 工作区。
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Architecture policy check
+        run: pnpm architecture:check
+
+      # FR-13.4 的其余必过项：这些脚本此前只在 `verify:pre-push` 里跑，
+      # 而 CI 一个都没跑——"本地记得跑"不是保障，CI 才是。
+      # 全是静态检查（不需要构建产物），因此放在 typecheck/lint 同一批，失败得也快。
+      - name: i18n key parity
+        run: pnpm i18n:check
+
+      - name: HTML injection sinks
+        run: pnpm sinks:check
+
+      - name: Collab room ids
+        run: pnpm collab-roomids:check
+
+      # FR-13.9：社区文件（贡献指南、安全策略、行为准则、issue/PR 模板、docs 索引）必须在位、
+      # 不是空壳，且 docs/ 下没有孤儿文档——这些是对外承诺的入口，坏了评审里看不出来。
+      - name: Community files
+        run: pnpm community:check
+
+      - name: Locale formats
+        run: pnpm locale-formats:check
+
+      - name: Logical direction classes
+        run: pnpm logical-direction:check
+
+      # FR-8.25：三端令牌生成物与 `packages/ui/src/styles.css` 必须逐字节一致。
+      # 改了配色忘了重跑生成、或有人手改生成物，在这里当场失败（否则三端颜色会悄悄和 Web 不一样）。
+      - name: Native design tokens drift
+        run: pnpm native:tokens:check
+
+      # FR-8.20：三端协议模型与 zod schema 必须逐字节一致（改协议忘了重跑生成，在这里失败）。
+      - name: Native protocol drift
+        run: pnpm native:protocol:check
+
+      # FR-8.24：三端照着实现的一致性向量必须与参考实现一致（参考实现在 packages/shared）。
+      - name: Native client SDK vectors drift
+        run: pnpm native:sdk:check
+
+      # FR-13.4 的最后一条静态门禁。只跑**能长期保持绿色**的类别：
+      #   files（有文件没人 import）、unresolved（import 解析不到）、binaries（脚本缺可执行文件）、
+      #   optionalPeerDependencies / enumMembers / catalog。
+      # 不进门的类别与理由（`pnpm knip` 仍然给出完整报告）：
+      #   - dependencies / devDependencies：平台与动态依赖（`@lydell/node-pty-*`、`ssh2`、
+      #     `playwright-core`、`tailwindcss` 由配置引用）knip 静态看不出用法；
+      #   - unlisted：需要往各自 package.json 补声明，而**本环境离线**加不了依赖
+      #     （`ERR_PNPM_NO_OFFLINE_META`）——清单见 IMPLEMENTATION-STATUS 第 447 节；
+      #   - exports / types：应用型仓库的公开 API 面本来就是超集，全绿没有意义；
+      #   - duplicates：改名留下的**有意别名**（`luanTaskGoalSchema` 等）。
+      - name: Knip (files, unresolved, binaries…)
+        run: pnpm knip:check
+
+      # FR-4.14 的"官方集成移除后无残留引用"：白名单之外的出现即失败；
+      # 白名单条目变陈旧（文件删了忘了清）也失败——那份清单同时是移除进度表。
+      - name: Official integration residue
+        run: pnpm official:check

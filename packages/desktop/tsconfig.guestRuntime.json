@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // 访客页运行时函数需要 dom 类型；main 的 lib 故意不含 dom（见本目录源码注释），
+    // 所以单独建一个工程，main 通过 project reference 消费它的声明产物。
+    "outDir": "out/guest-runtime",
+    "rootDir": "src/guestRuntime",
+    "lib": ["es2025", "dom", "dom.iterable"]
+  },
+  "include": ["src/guestRuntime"]
+}

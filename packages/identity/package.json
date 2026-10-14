@@ -1,0 +1,27 @@
+{
+  "name": "@luan/identity",
+  "version": "0.1.0",
+  "private": true,
+  "description": "称呼与身份（PRD-Luan-Work.md FR-19）：身份文件读写、四要素解析、行为白名单与硬底线、软策略扫描",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./behavior": "./src/behavior.ts",
+    "./documents": "./src/documents.ts",
+    "./resolve": "./src/resolve.ts",
+    "./scan": "./src/scan.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node ../../node_modules/tsx/dist/cli.mjs --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@luan/shared": "workspace:*",
+    "yaml": "^2.9.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

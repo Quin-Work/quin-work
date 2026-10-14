@@ -1,0 +1,44 @@
+{
+  "name": "@luan/chatbot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "聊天机器人基座（PRD-Luan-Work.md FR-16）：平台无关的收发契约 + 路由 + Telegram / Discord / 飞书 / Lark / 钉钉 / 企业微信 / Teams / WhatsApp 适配器",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./discord": "./src/discord/adapter.ts",
+    "./discord/client": "./src/discord/client.ts",
+    "./discord/gateway": "./src/discord/gateway.ts",
+    "./dingtalk": "./src/dingtalk/adapter.ts",
+    "./dingtalk/client": "./src/dingtalk/client.ts",
+    "./dingtalk/stream-connection": "./src/dingtalk/stream-connection.ts",
+    "./feishu": "./src/feishu/adapter.ts",
+    "./feishu/client": "./src/feishu/client.ts",
+    "./feishu/long-connection": "./src/feishu/long-connection.ts",
+    "./feishu/socket": "./src/feishu/socket.ts",
+    "./callback/http-endpoint": "./src/callback/http-endpoint.ts",
+    "./webhook": "./src/webhook.ts",
+    "./teams": "./src/teams/adapter.ts",
+    "./teams/callback-server": "./src/teams/callback-server.ts",
+    "./teams/client": "./src/teams/client.ts",
+    "./telegram": "./src/telegram/adapter.ts",
+    "./wecom": "./src/wecom/adapter.ts",
+    "./wecom/callback-server": "./src/wecom/callback-server.ts",
+    "./wecom/client": "./src/wecom/client.ts",
+    "./wecom/crypto": "./src/wecom/crypto.ts",
+    "./wecom/xml": "./src/wecom/xml.ts",
+    "./whatsapp": "./src/whatsapp/adapter.ts",
+    "./whatsapp/callback-server": "./src/whatsapp/callback-server.ts",
+    "./whatsapp/client": "./src/whatsapp/client.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src --no-ignore",
+    "test": "node ../../../../node_modules/tsx/dist/cli.mjs --test test/*.test.ts"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

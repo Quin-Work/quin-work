@@ -1,0 +1,16 @@
+{
+  "packages/ui/src/app-shell/BackgroundBashOutputSidePane.tsx": 1,
+  "packages/ui/src/browser-use/ResponsiveBrowserResizeHandles.tsx": 1,
+  "packages/ui/src/components/ai-elements/conversation.tsx": 1,
+  "packages/ui/src/components/ai-elements/image-preview-dialog.tsx": 1,
+  "packages/ui/src/components/ui/alert-dialog.tsx": 1,
+  "packages/ui/src/components/ui/dialog.tsx": 1,
+  "packages/ui/src/components/ui/toast.tsx": 2,
+  "packages/ui/src/ModelTrajectoryExpandedContent.tsx": 1,
+  "packages/ui/src/quickpick/TaskFindDialog.tsx": 2,
+  "packages/ui/src/ToolCallBlocks/renderers/switch-mode.tsx": 1,
+  "packages/ui/src/v4/ConversationDraftEmptyState.tsx": 1,
+  "packages/ui/src/v4/ConversationStatusPanel.tsx": 2,
+  "packages/ui/src/v4/ConversationTimeline.tsx": 2,
+  "packages/ui/src/v4/ConversationTurnNavigator.tsx": 1
+}

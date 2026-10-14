@@ -1,0 +1,9 @@
+{
+  "name": "restore-legacy-sessions",
+  "version": "0.1.0",
+  "description": "Select and restore legacy ACP-era Luan sessions into the new Luan task and session store.",
+  "author": { "name": "Luan Work" },
+  "license": "MIT",
+  "skills": "skills",
+  "commands": "commands"
+}

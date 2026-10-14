@@ -1,0 +1,147 @@
+{
+  "schemas": [
+    {
+      "name": "ConversationRowTarget",
+      "type": {
+        "fields": [
+          {
+            "name": "rowId",
+            "optional": false,
+            "type": {
+              "integer": true,
+              "kind": "number"
+            }
+          },
+          {
+            "name": "entityId",
+            "optional": false,
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "kind": "object",
+        "strict": true
+      }
+    },
+    {
+      "name": "StreamablePath",
+      "type": {
+        "enumValues": [
+          "text",
+          "inputText",
+          "output.text",
+          "summaryText"
+        ],
+        "kind": "string"
+      }
+    },
+    {
+      "name": "HostCapabilities",
+      "type": {
+        "fields": [
+          {
+            "name": "nativeDialogs",
+            "optional": false,
+            "type": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "localTerminal",
+            "optional": false,
+            "type": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "binaryFrames",
+            "optional": false,
+            "type": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "compression",
+            "optional": false,
+            "type": {
+              "enumValues": [
+                "none",
+                "permessage-deflate"
+              ],
+              "kind": "string"
+            }
+          },
+          {
+            "name": "workspaceHookReview",
+            "optional": true,
+            "type": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "independentPlanState",
+            "optional": true,
+            "type": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "workflowRunDeltas",
+            "optional": true,
+            "type": {
+              "kind": "boolean"
+            }
+          }
+        ],
+        "kind": "object",
+        "strict": false
+      }
+    },
+    {
+      "name": "AttachmentRef",
+      "type": {
+        "fields": [
+          {
+            "name": "ref",
+            "optional": false,
+            "type": {
+              "kind": "string"
+            }
+          },
+          {
+            "name": "fileName",
+            "optional": false,
+            "type": {
+              "kind": "string"
+            }
+          },
+          {
+            "name": "mime",
+            "optional": false,
+            "type": {
+              "kind": "string"
+            }
+          },
+          {
+            "name": "bytes",
+            "optional": false,
+            "type": {
+              "integer": false,
+              "kind": "number"
+            }
+          },
+          {
+            "name": "previewRef",
+            "optional": true,
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "kind": "object",
+        "strict": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# 空白 issue 关掉：bug 与功能建议都有模板，模板会问到"复现步骤/验证边界"这类必须回答的信息。
+blank_issues_enabled: false
+# 下面两条只指向**官网**：仓库的公开地址尚未确定时，写死一个 github.com/<org>/<repo> 链接
+# 会得到一个 404 的私有渠道入口——比没有入口更糟。仓库地址确定后请换成仓库内的
+# `security/advisories/new` 与 `blob/main/CONTRIBUTING.md`。
+contact_links:
+  - name: 安全问题（私有披露）
+    url: https://www.luanwork.com
+    about: 漏洞、凭据泄漏、绕过权限等问题请走私有渠道，不要开公开 issue。渠道与支持范围见 SECURITY.md
+  - name: 行为准则投诉
+    url: https://www.luanwork.com
+    about: 骚扰、歧视等行为问题请私下报告，不要开公开 issue。处理流程见 CODE_OF_CONDUCT.md

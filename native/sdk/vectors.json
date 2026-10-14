@@ -1,0 +1,508 @@
+{
+  "note": "三端按 steps 驱动自己的实现，再逐字段比对 expect（expect 由参考实现现场跑出，不是手写）。",
+  "vectors": [
+    {
+      "expect": {
+        "commands": [],
+        "needsResync": false,
+        "phase": "live",
+        "rows": [
+          {
+            "rowId": 1,
+            "text": "hello world"
+          },
+          {
+            "rowId": 2,
+            "text": "next"
+          }
+        ],
+        "seq": 12
+      },
+      "name": "快照之后的连续帧：按序应用并推进游标",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "rows": [
+            {
+              "rowId": 1,
+              "text": "hello"
+            }
+          ],
+          "seq": 10,
+          "subscriptionId": "s1"
+        },
+        {
+          "deltas": [
+            {
+              "op": "row.delta",
+              "append": " world",
+              "path": "text",
+              "rowId": 1
+            }
+          ],
+          "fromSeq": 10,
+          "kind": "frame",
+          "logEpoch": "e1",
+          "subscriptionId": "s1",
+          "toSeq": 11
+        },
+        {
+          "deltas": [
+            {
+              "op": "row.appended",
+              "row": {
+                "rowId": 2,
+                "text": "next"
+              }
+            }
+          ],
+          "fromSeq": 11,
+          "kind": "frame",
+          "logEpoch": "e1",
+          "subscriptionId": "s1",
+          "toSeq": 12
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [],
+        "needsResync": true,
+        "phase": "idle",
+        "rows": [],
+        "seq": null
+      },
+      "name": "没有快照就来帧：不猜状态，进入待重同步",
+      "steps": [
+        {
+          "deltas": [
+            {
+              "op": "row.appended",
+              "row": {
+                "rowId": 1,
+                "text": "x"
+              }
+            }
+          ],
+          "fromSeq": 0,
+          "kind": "frame",
+          "logEpoch": "e1",
+          "subscriptionId": "s1",
+          "toSeq": 1
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [],
+        "needsResync": true,
+        "phase": "resyncing",
+        "rows": [
+          {
+            "rowId": 1,
+            "text": "a"
+          }
+        ],
+        "seq": 5
+      },
+      "name": "丢帧（fromSeq 跳了）：不应用并请求重同步",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "rows": [
+            {
+              "rowId": 1,
+              "text": "a"
+            }
+          ],
+          "seq": 5,
+          "subscriptionId": "s1"
+        },
+        {
+          "deltas": [
+            {
+              "op": "row.appended",
+              "row": {
+                "rowId": 2,
+                "text": "b"
+              }
+            }
+          ],
+          "fromSeq": 7,
+          "kind": "frame",
+          "logEpoch": "e1",
+          "subscriptionId": "s1",
+          "toSeq": 8
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [],
+        "needsResync": true,
+        "phase": "resyncing",
+        "rows": [
+          {
+            "rowId": 1,
+            "text": "a"
+          }
+        ],
+        "seq": 5
+      },
+      "name": "换 epoch（Host 重启）：旧游标失效，必须重新快照",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "rows": [
+            {
+              "rowId": 1,
+              "text": "a"
+            }
+          ],
+          "seq": 5,
+          "subscriptionId": "s1"
+        },
+        {
+          "deltas": [
+            {
+              "op": "row.appended",
+              "row": {
+                "rowId": 2,
+                "text": "b"
+              }
+            }
+          ],
+          "fromSeq": 5,
+          "kind": "frame",
+          "logEpoch": "e2",
+          "subscriptionId": "s1",
+          "toSeq": 6
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [],
+        "needsResync": true,
+        "phase": "resyncing",
+        "rows": [
+          {
+            "rowId": 1,
+            "text": "hello world"
+          }
+        ],
+        "seq": 11
+      },
+      "name": "断线 → 重连后先收到旧帧（早于快照水位）：必须丢弃，不能重复追加",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "rows": [
+            {
+              "rowId": 1,
+              "text": "hello"
+            }
+          ],
+          "seq": 10,
+          "subscriptionId": "s1"
+        },
+        {
+          "deltas": [
+            {
+              "op": "row.delta",
+              "append": " world",
+              "path": "text",
+              "rowId": 1
+            }
+          ],
+          "fromSeq": 10,
+          "kind": "frame",
+          "logEpoch": "e1",
+          "subscriptionId": "s1",
+          "toSeq": 11
+        },
+        {
+          "kind": "disconnect"
+        },
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "rows": [
+            {
+              "rowId": 1,
+              "text": "hello world"
+            }
+          ],
+          "seq": 11,
+          "subscriptionId": "s1"
+        },
+        {
+          "deltas": [
+            {
+              "op": "row.delta",
+              "append": " world",
+              "path": "text",
+              "rowId": 1
+            }
+          ],
+          "fromSeq": 10,
+          "kind": "frame",
+          "logEpoch": "e1",
+          "subscriptionId": "s1",
+          "toSeq": 11
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [],
+        "needsResync": true,
+        "phase": "live",
+        "rows": [
+          {
+            "rowId": 1,
+            "text": "a"
+          }
+        ],
+        "seq": 2
+      },
+      "name": "流式追加落在未知行上：进入待重同步（不凭空造一行）",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "rows": [
+            {
+              "rowId": 1,
+              "text": "a"
+            }
+          ],
+          "seq": 1,
+          "subscriptionId": "s1"
+        },
+        {
+          "deltas": [
+            {
+              "op": "row.delta",
+              "append": "ghost",
+              "path": "text",
+              "rowId": 99
+            }
+          ],
+          "fromSeq": 1,
+          "kind": "frame",
+          "logEpoch": "e1",
+          "subscriptionId": "s1",
+          "toSeq": 2
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [],
+        "needsResync": false,
+        "phase": "live",
+        "rows": [
+          {
+            "rowId": 1,
+            "text": "a"
+          }
+        ],
+        "seq": 4
+      },
+      "name": "edit/retry：删除该行及之后所有行",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "rows": [
+            {
+              "rowId": 1,
+              "text": "a"
+            },
+            {
+              "rowId": 2,
+              "text": "b"
+            },
+            {
+              "rowId": 3,
+              "text": "c"
+            }
+          ],
+          "seq": 3,
+          "subscriptionId": "s1"
+        },
+        {
+          "deltas": [
+            {
+              "fromRowId": 2,
+              "op": "row.removed"
+            }
+          ],
+          "fromSeq": 3,
+          "kind": "frame",
+          "logEpoch": "e1",
+          "subscriptionId": "s1",
+          "toSeq": 4
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [],
+        "needsResync": false,
+        "phase": "live",
+        "rows": [
+          {
+            "rowId": 1,
+            "text": "new"
+          }
+        ],
+        "seq": 2
+      },
+      "name": "同一行被 upsert：整行替换（不是追加）",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "rows": [
+            {
+              "rowId": 1,
+              "text": "old"
+            }
+          ],
+          "seq": 1,
+          "subscriptionId": "s1"
+        },
+        {
+          "deltas": [
+            {
+              "op": "row.upserted",
+              "row": {
+                "rowId": 1,
+                "text": "new"
+              }
+            }
+          ],
+          "fromSeq": 1,
+          "kind": "frame",
+          "logEpoch": "e1",
+          "subscriptionId": "s1",
+          "toSeq": 2
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [
+          {
+            "commandId": "c1",
+            "deduplicated": 1
+          },
+          {
+            "commandId": "c1",
+            "deduplicated": 1
+          }
+        ],
+        "needsResync": true,
+        "phase": "resyncing",
+        "rows": [],
+        "seq": 0
+      },
+      "name": "命令重发（同 id）：幂等，不产生第二条挂起项",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "seq": 0,
+          "subscriptionId": "s1"
+        },
+        {
+          "commandId": "c1",
+          "kind": "submit-command"
+        },
+        {
+          "kind": "disconnect"
+        },
+        {
+          "commandId": "c1",
+          "kind": "submit-command"
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [
+          {
+            "commandId": "c1",
+            "deduplicated": 0
+          },
+          {
+            "commandId": "c1",
+            "deduplicated": 0
+          }
+        ],
+        "needsResync": false,
+        "phase": "live",
+        "rows": [],
+        "seq": 0
+      },
+      "name": "命令回执后重复提交：视为新命令（前一条已结算）",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "seq": 0,
+          "subscriptionId": "s1"
+        },
+        {
+          "commandId": "c1",
+          "kind": "submit-command"
+        },
+        {
+          "commandId": "c1",
+          "kind": "settle-command"
+        },
+        {
+          "commandId": "c1",
+          "kind": "submit-command"
+        }
+      ]
+    },
+    {
+      "expect": {
+        "commands": [],
+        "needsResync": true,
+        "phase": "resyncing",
+        "rows": [],
+        "seq": 0
+      },
+      "name": "审批重发（同 requestId）：只保留一个待回执",
+      "steps": [
+        {
+          "kind": "snapshot",
+          "logEpoch": "e1",
+          "seq": 0,
+          "subscriptionId": "s1"
+        },
+        {
+          "decision": "allow-once",
+          "kind": "approval",
+          "requestId": "a1"
+        },
+        {
+          "kind": "disconnect"
+        },
+        {
+          "decision": "deny",
+          "kind": "approval",
+          "requestId": "a1"
+        }
+      ]
+    }
+  ]
+}

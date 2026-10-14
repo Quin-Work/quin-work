@@ -1,0 +1,73 @@
+# Luan Work 自托管编排（PRD-Luan-Work.md FR-4.11）。
+#
+#   docker compose up -d
+#
+# 起步只需这一条：凭据在首次启动时自动生成到数据卷里，日志只提示路径、不打印凭据本身。
+# 一键脚本（scripts/self-host.sh）在此之上做了「起服务 → 等健康 → 打印取凭据的路径」的收尾。
+#
+# 常用变体见文件末尾的 TLS 段注释（反代终止 TLS / 原生证书两种都支持）。
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: luan-work/server:local
+    # PID 1 由 init 接管回收僵尸进程；服务自身已处理 SIGTERM 优雅停机。
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${LUAN_HTTP_PORT:-8787}:8787"
+    environment:
+      # 端口必须与容器内 LUAN_SERVER_PORT 一致（镜像默认 8787）。
+      LUAN_SERVER_PORT: "8787"
+      LUAN_SERVER_HOST: "0.0.0.0"
+      # 分享链接的对外基址：部署在域名/反代之后时必填，否则链接会带容器内的主机名。
+      LUAN_SHARE_BASE_URL: "${LUAN_SHARE_BASE_URL:-}"
+      # 反代场景必须显式声明信任来源，否则限流键退化成「整条链路一个键」（FR-4.5）。
+      LUAN_SERVER_TRUSTED_PROXIES: "${LUAN_SERVER_TRUSTED_PROXIES:-}"
+      # 原生 TLS（二选一：要么在这里给证书，要么在反代终止 TLS）。
+      LUAN_SERVER_TLS_CERT: "${LUAN_SERVER_TLS_CERT:-}"
+      LUAN_SERVER_TLS_KEY: "${LUAN_SERVER_TLS_KEY:-}"
+      # 固定凭据（可选）：不设则首次启动自动生成到卷里，更安全。
+      LUAN_SERVER_AUTH_TOKEN: "${LUAN_SERVER_AUTH_TOKEN:-}"
+    volumes:
+      # 全部持久化状态都在这一个目录（凭据、账号库、审计日志、分享与制品、任务索引）。
+      # 默认是命名卷 `luan-data`；把 LUAN_DATA_DIR 设成路径（如 /srv/luan-data）即变成
+      # 绑定挂载——自托管场景要备份时，一个目录比一个卷直观得多（scripts/self-host.sh --data-dir）。
+      - ${LUAN_DATA_DIR:-luan-data}:/data
+    # 想要更严的隔离时打开：根文件系统只读，只留一个 tmpfs 给临时文件。
+    # read_only: true
+    # tmpfs:
+    #   - /tmp
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8787/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  luan-data:
+
+# ---------------------------------------------------------------------------
+# TLS / 反代（FR-4.5）
+#
+# A. 反代终止 TLS（推荐）：把证书放在反向代理上，并在这里声明信任来源，
+#    否则限流会按对端地址聚合：
+#      LUAN_SERVER_TRUSTED_PROXIES=172.16.0.0/12
+#    同时给对外基址，保证分享/预览链接指向外部域名：
+#      LUAN_SHARE_BASE_URL=https://work.example.com
+#
+# B. 容器内原生 TLS：把证书挂进容器并指向它们（半配置——只给证书或只给私钥——会让启动失败）：
+#      LUAN_SERVER_TLS_CERT=/certs/fullchain.pem
+#      LUAN_SERVER_TLS_KEY=/certs/privkey.pem
+#    volumes:
+#      - ./certs:/certs:ro
+# ---------------------------------------------------------------------------

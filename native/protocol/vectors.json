@@ -1,0 +1,163 @@
+{
+  "note": "由 scripts/build-native-protocol.mts 生成；期望结论已由 zod 现场复核。",
+  "vectors": [
+    {
+      "accepted": true,
+      "json": {
+        "entityId": "row-1",
+        "rowId": 0
+      },
+      "name": "最小合法行目标（rowId 可以为 0）",
+      "schema": "ConversationRowTarget",
+      "shapeAccepted": true
+    },
+    {
+      "accepted": false,
+      "errorPath": "rowId",
+      "json": {
+        "entityId": "row-1",
+        "rowId": -1
+      },
+      "name": "rowId 为负要被拒",
+      "schema": "ConversationRowTarget",
+      "shapeAccepted": true
+    },
+    {
+      "accepted": false,
+      "errorPath": "rowId",
+      "json": {
+        "entityId": "row-1",
+        "rowId": "3"
+      },
+      "name": "rowId 传字符串（旧客户端常见的宽容写法）要被拒",
+      "schema": "ConversationRowTarget",
+      "shapeAccepted": false
+    },
+    {
+      "accepted": false,
+      "errorPath": "entityId",
+      "json": {
+        "entityId": 3,
+        "rowId": 1
+      },
+      "name": "entityId 不是字符串要被拒",
+      "schema": "ConversationRowTarget",
+      "shapeAccepted": false
+    },
+    {
+      "accepted": true,
+      "json": {
+        "binaryFrames": false,
+        "compression": "none",
+        "extra": "ignored",
+        "localTerminal": true,
+        "nativeDialogs": true
+      },
+      "name": "非 strict 的 schema：多余字段被忽略（前向兼容）",
+      "schema": "HostCapabilities",
+      "shapeAccepted": true
+    },
+    {
+      "accepted": false,
+      "errorPath": "",
+      "json": {
+        "entityId": "row-1",
+        "extra": "ignored",
+        "rowId": 2
+      },
+      "name": "strict 的 schema：多余字段被拒（宿主口径，真相源如此）",
+      "schema": "ConversationRowTarget",
+      "shapeAccepted": true
+    },
+    {
+      "accepted": true,
+      "json": "output.text",
+      "name": "合法流式路径",
+      "schema": "StreamablePath",
+      "shapeAccepted": true
+    },
+    {
+      "accepted": false,
+      "errorPath": "",
+      "json": "output_text",
+      "name": "流式路径写错（下划线）要被拒",
+      "schema": "StreamablePath",
+      "shapeAccepted": false
+    },
+    {
+      "accepted": true,
+      "json": {
+        "binaryFrames": false,
+        "compression": "none",
+        "localTerminal": true,
+        "nativeDialogs": true
+      },
+      "name": "最小合法握手能力（可选字段全缺）",
+      "schema": "HostCapabilities",
+      "shapeAccepted": true
+    },
+    {
+      "accepted": false,
+      "errorPath": "compression",
+      "json": {
+        "binaryFrames": false,
+        "compression": "gzip",
+        "localTerminal": true,
+        "nativeDialogs": true
+      },
+      "name": "压缩算法不在枚举里要被拒",
+      "schema": "HostCapabilities",
+      "shapeAccepted": false
+    },
+    {
+      "accepted": false,
+      "errorPath": "nativeDialogs",
+      "json": {
+        "binaryFrames": false,
+        "compression": "none",
+        "localTerminal": true
+      },
+      "name": "缺必填能力位要被拒",
+      "schema": "HostCapabilities",
+      "shapeAccepted": false
+    },
+    {
+      "accepted": false,
+      "errorPath": "workspaceHookReview",
+      "json": {
+        "binaryFrames": false,
+        "compression": "none",
+        "localTerminal": true,
+        "nativeDialogs": true,
+        "workspaceHookReview": "yes"
+      },
+      "name": "可选位给了错类型也要被拒（可空 ≠ 任意类型）",
+      "schema": "HostCapabilities",
+      "shapeAccepted": false
+    },
+    {
+      "accepted": true,
+      "json": {
+        "bytes": 1024,
+        "fileName": "a.txt",
+        "mime": "text/plain",
+        "ref": "blob:1"
+      },
+      "name": "最小合法附件引用（previewRef 可缺）",
+      "schema": "AttachmentRef",
+      "shapeAccepted": true
+    },
+    {
+      "accepted": false,
+      "errorPath": "fileName",
+      "json": {
+        "bytes": 1024,
+        "mime": "text/plain",
+        "ref": "blob:1"
+      },
+      "name": "缺 fileName 要被拒",
+      "schema": "AttachmentRef",
+      "shapeAccepted": false
+    }
+  ]
+}

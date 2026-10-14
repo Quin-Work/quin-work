@@ -1,0 +1,272 @@
+import {
+  Monitor,
+  Moon,
+  Settings,
+  Settings2,
+  Package,
+  Bot,
+  Palette,
+  Sun,
+  AudioLines,
+  BarChart3,
+  Server,
+  Terminal,
+  AlarmClock,
+  Anchor,
+  Brain,
+  Blocks,
+  Globe2,
+  Cable,
+  Sparkles,
+  WandSparkles,
+  Keyboard,
+  Smartphone,
+  Archive,
+  FileSearch,
+  Import,
+  ShieldCheck,
+  UsersIcon,
+  UserRoundPen,
+} from "lucide-react";
+import { isSettingsSectionEnabled, type SettingsSectionId } from "@/lib/settingsNavigation.js";
+import type { Theme } from "@/useTheme.js";
+
+export const THEME_MODES: Array<{
+  mode: Theme;
+  icon: typeof Sun;
+}> = [
+  { mode: "system", icon: Monitor },
+  { mode: "zai-dark", icon: Moon },
+  { mode: "zai-light", icon: Sun },
+];
+
+export type SettingsSectionGroupId = "basics" | "agentCapabilities" | "dataAndStats";
+
+interface SettingsSectionDefinition {
+  id: SettingsSectionId;
+  icon: typeof Settings;
+  titleId: string;
+  contentTitleId?: string;
+  titleBadgeId?: string;
+  groupId: SettingsSectionGroupId;
+}
+
+const BASE_SETTINGS_SECTION_GROUPS: Array<{
+  id: SettingsSectionGroupId;
+  titleId: string;
+}> = [
+  { id: "basics", titleId: "settings.sidebar.group.basics" },
+  {
+    id: "agentCapabilities",
+    titleId: "settings.sidebar.group.agentCapabilities",
+  },
+  { id: "dataAndStats", titleId: "settings.sidebar.group.dataAndStats" },
+];
+
+const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
+  {
+    id: "general",
+    icon: Settings2,
+    titleId: "settings.systemTitle",
+    groupId: "basics",
+  },
+  {
+    // 团队与成员（FR-5.1 / FR-5.2）：与「自托管权益」共用同一实例的地址与令牌，
+    // 但它是协作面（人、邀请、项目），不是数据面，所以放在基础设置里紧邻「通用」。
+    id: "teams",
+    icon: UsersIcon,
+    titleId: "settings.teams.title",
+    groupId: "basics",
+  },
+  {
+    id: "appearance",
+    icon: Palette,
+    titleId: "settings.appearanceTitle",
+    groupId: "basics",
+  },
+  {
+    // 个性化（对齐 WorkBuddy）：回复风格 / 欢迎语 / 自定义指令 / 称呼与身份 / 人设 / 长期记忆。
+    id: "personalization",
+    icon: UserRoundPen,
+    titleId: "settings.personalization.title",
+    groupId: "basics",
+  },
+  {
+    id: "modelProvider",
+    icon: Package,
+    titleId: "settings.modelProviderTitle",
+    groupId: "basics",
+  },
+  {
+    // 语音（FR-14）：转写/朗读服务商、识别语言、全局热键与"转写完发不发送"。
+    // 这些配置与「通用」的两项（语言、窗口体验）不是一类，独立成项才找得到；
+    // 紧挨「模型服务商」是因为它列出的候选取自那里的「语音转写 / 语音合成」能力勾选。
+    id: "voice",
+    icon: AudioLines,
+    titleId: "settings.voice.title",
+    groupId: "basics",
+  },
+  {
+    id: "memory",
+    icon: Brain,
+    titleId: "settings.memory",
+    groupId: "agentCapabilities",
+  },
+  {
+    id: "subagents",
+    icon: Bot,
+    titleId: "settings.subagents.title",
+    groupId: "agentCapabilities",
+  },
+  {
+    id: "plugin",
+    icon: Blocks,
+    titleId: "settings.plugins.title",
+    groupId: "agentCapabilities",
+  },
+  {
+    id: "mcp",
+    icon: Cable,
+    titleId: "settings.mcpTitle",
+    groupId: "agentCapabilities",
+  },
+  {
+    id: "skill",
+    icon: WandSparkles,
+    titleId: "settings.skills.title",
+    groupId: "agentCapabilities",
+  },
+  {
+    id: "commands",
+    icon: Terminal,
+    titleId: "settings.commands.title",
+    groupId: "agentCapabilities",
+  },
+  {
+    id: "automations",
+    icon: AlarmClock,
+    titleId: "settings.automations.title",
+    titleBadgeId: "settings.automations.betaBadge",
+    groupId: "agentCapabilities",
+  },
+  {
+    id: "hooks",
+    icon: Anchor,
+    titleId: "settings.hooks.title",
+    groupId: "agentCapabilities",
+  },
+  {
+    id: "browser",
+    icon: Globe2,
+    titleId: "settings.browser.title",
+    groupId: "basics",
+  },
+  // 电脑控制紧跟「浏览器」：两者都是给 Agent 用的本机操控入口，
+  // 放在基础设置里让用户在同一处理解「控制浏览器 / 控制整台电脑」的关系。
+  {
+    id: "computerUse",
+    icon: Monitor,
+    titleId: "settings.computerUse.title",
+    groupId: "basics",
+  },
+  // 键盘快捷键紧跟「电脑控制」：同属本机操控/效率配置，收纳在基础设置尾部。
+  {
+    id: "shortcuts",
+    icon: Keyboard,
+    titleId: "settings.shortcuts.title",
+    groupId: "basics",
+  },
+  // 移动端（FR-8）：手机扫码 + Bot Channel 两个远控入口都从设置进入；侧栏 footer 不再放重复入口。
+  {
+    id: "mobile",
+    icon: Smartphone,
+    titleId: "settings.mobile.title",
+    groupId: "basics",
+  },
+  // 归档管理：归档任务的管理面（搜索/恢复/永久删除），收在基础设置尾部。
+  {
+    id: "archived",
+    icon: Archive,
+    titleId: "settings.archived.title",
+    groupId: "basics",
+  },
+  // 工作区搜索范围（.luanignore）：面向所有用户的基础工作区行为配置，收在基础设置末尾。
+  {
+    id: "workspaceFileSearch",
+    icon: FileSearch,
+    titleId: "settings.workspaceFileSearch.title",
+    groupId: "basics",
+  },
+  {
+    id: "usage",
+    icon: BarChart3,
+    titleId: "settings.usageTitle",
+    groupId: "dataAndStats",
+  },
+  {
+    // FR-4.15 的接口位：套餐/额度看板的数据源（自托管）。空态时给配置引导。
+    id: "selfHostedEntitlement",
+    icon: Server,
+    titleId: "settings.selfHostedEntitlement.title",
+    groupId: "dataAndStats",
+  },
+  {
+    // PRD 3.8 入口②：设置页「数据」分节里的一次性导入，必须常驻可发现，
+    // 不能只靠引导流程的分节意图跳转（那样用户无法「随时可再执行」）。
+    id: "dataImport",
+    icon: Import,
+    titleId: "settings.dataImport.title",
+    groupId: "dataAndStats",
+  },
+  {
+    // FR-3.9：这台机器往外发过什么、有没有被拦（只记主机名，进程内、不落盘）。
+    id: "privacy",
+    icon: ShieldCheck,
+    titleId: "settings.privacy.title",
+    groupId: "dataAndStats",
+  },
+];
+
+// 兼容既有只读消费者：默认配置代表不带桌面平台能力的 Web 视图；
+// macOS/Windows/Linux 必须继续通过 createSettingsPageConfig 动态加入 Computer Use。
+export const SETTINGS_SECTIONS = BASE_SETTINGS_SECTIONS.filter(
+  (section) => section.id !== "computerUse" && isSettingsSectionEnabled(section.id),
+);
+
+export interface SettingsPageConfigOptions {
+  isDesktop?: boolean;
+  isMacDesktop?: boolean;
+  isWindowsDesktop?: boolean;
+}
+
+export function createSettingsPageConfig({
+  isDesktop = false,
+  isMacDesktop = false,
+  isWindowsDesktop = false,
+}: SettingsPageConfigOptions = {}) {
+  const showComputerUse = isDesktop || isMacDesktop || isWindowsDesktop;
+  const settingsSections = BASE_SETTINGS_SECTIONS.filter((section) => {
+    if (section.id === "computerUse" && !showComputerUse) return false;
+    return isSettingsSectionEnabled(section.id);
+  });
+  const settingsSectionGroups = BASE_SETTINGS_SECTION_GROUPS.map((group) => ({
+    ...group,
+    sections: settingsSections.filter((section) => section.groupId === group.id),
+  })).filter((group) => group.sections.length > 0);
+
+  return { settingsSectionGroups, settingsSections };
+}
+
+export function resolveSettingsSectionForPlatform(
+  section: SettingsSectionId,
+  visibleSections: ReadonlyArray<Pick<SettingsSectionDefinition, "id">>,
+  fallbackSection: SettingsSectionId = "general",
+): SettingsSectionId {
+  if (visibleSections.some((candidate) => candidate.id === section)) return section;
+  if (visibleSections.some((candidate) => candidate.id === fallbackSection)) {
+    return fallbackSection;
+  }
+  return visibleSections[0]?.id ?? "general";
+}
+
+export type { SettingsSectionId };

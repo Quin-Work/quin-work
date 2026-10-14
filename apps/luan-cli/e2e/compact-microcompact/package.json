@@ -1,0 +1,11 @@
+{
+  "name": "luan-compact-microcompact-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dry-run": "node run.mjs --dry-run",
+    "e2e": "node run.mjs",
+    "docker:build": "docker build -f Dockerfile -t luan-compact-microcompact ../..",
+    "docker:e2e": "docker run --rm -e LUAN_API_KEY luan-compact-microcompact"
+  }
+}
