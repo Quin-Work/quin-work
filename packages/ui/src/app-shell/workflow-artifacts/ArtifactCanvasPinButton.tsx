@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { PinIcon, PinOffIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   canvasPinTargetFromWorkflowArtifact,
   workflowArtifactCanvasItemId,
@@ -39,7 +39,7 @@ export function ArtifactCanvasPinButton({
   /** 产出它的会话（FR-20.17 的「按来源会话」筛选用）。 */
   sessionId: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { pinnedIds, toggle } = useCanvasPinArtifact(scopeKey);
   const pinned = pinnedIds.has(workflowArtifactCanvasItemId(runId, artifact.id));
   const label = intl.formatMessage({

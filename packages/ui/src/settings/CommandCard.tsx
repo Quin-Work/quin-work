@@ -1,20 +1,20 @@
 import { Terminal } from "lucide-react";
-import type { UserCommand, LuanCommand } from "@luan/shared";
-import { isPluginCommand, isUserCommand } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { UserCommand, QuinCommand } from "@quin/shared";
+import { isPluginCommand, isUserCommand } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { Switch } from "@/components/ui/switch.js";
 import { settingsResourceRowInteraction } from "@/settings/settingsResourceRowInteraction.js";
 import { PluginStoreAvatar } from "@/settings/PluginStoreAvatar.js";
 import type { StorePluginItem } from "@/settings/pluginStoreListing.js";
 
-export function isEditableUserCommand(command: LuanCommand): command is UserCommand {
-  return isUserCommand(command) && command.location.source === "luan";
+export function isEditableUserCommand(command: QuinCommand): command is UserCommand {
+  return isUserCommand(command) && command.location.source === "quin";
 }
 
 interface CommandCardProps {
-  command: LuanCommand;
-  onEdit?: (command: LuanCommand) => void;
-  onToggle?: (command: LuanCommand, enabled: boolean) => void;
+  command: QuinCommand;
+  onEdit?: (command: QuinCommand) => void;
+  onToggle?: (command: QuinCommand, enabled: boolean) => void;
   isOperating?: boolean;
   pluginIconItem?: Pick<StorePluginItem, "name" | "listing">;
 }
@@ -26,7 +26,7 @@ export function CommandCard({
   isOperating,
   pluginIconItem,
 }: CommandCardProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const canEdit = isEditableUserCommand(command);
   const editable = canEdit && Boolean(onEdit) && !isOperating;
 

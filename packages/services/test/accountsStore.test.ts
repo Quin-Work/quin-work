@@ -11,10 +11,10 @@ import {
   normalizeAccountLogin,
   prepareAccountsDatabasePath,
   type AccountsStore,
-} from "@luan/services/node";
+} from "@quin/services/node";
 
 /**
- * 本地账号仓库契约（PRD-Luan-Work.md FR-4.2，P0）。
+ * 本地账号仓库契约（PRD-Quin-Work.md FR-4.2，P0）。
  *
  * 这一层承担三件「错了很难发现」的事：
  *   ① 唯一性——规范化写错就会出现 `Alice` 与 `alice` 两个账号，或大小写不同的邮箱各自可注册；
@@ -27,7 +27,7 @@ import {
 const PASSWORD = "correct horse battery staple";
 
 async function withStore<T>(run: (store: AccountsStore) => Promise<T> | T): Promise<T> {
-  const directory = await mkdtemp(join(tmpdir(), "luan-accounts-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-accounts-"));
   const store = createAccountsStore({ path: join(directory, "accounts.db") });
   try {
     return await run(store);
@@ -176,7 +176,7 @@ test("用户被删除后，其会话不再可解析（不会指向已消失的�
 });
 
 test("禁用标记为 1 的用户不能登录，且既有会话立即失效", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "luan-accounts-disabled-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-accounts-disabled-"));
   const path = join(directory, "accounts.db");
   try {
     const store = createAccountsStore({ path });
@@ -306,7 +306,7 @@ test("默认会话 TTL 是一个明确的常量", () => {
 // -----------------------------------------------
 
 test("数据落盘：重开同一个库仍能登录", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "luan-accounts-persist-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-accounts-persist-"));
   const path = join(directory, "accounts.db");
   try {
     await prepareAccountsDatabasePath(path);
@@ -335,7 +335,7 @@ test("数据落盘：重开同一个库仍能登录", async () => {
 });
 
 test("重复打开同一个库不会重复建表或丢数据", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "luan-accounts-idempotent-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-accounts-idempotent-"));
   const path = join(directory, "accounts.db");
   try {
     for (let index = 0; index < 3; index += 1) {
@@ -364,7 +364,7 @@ test(":memory: 库可直接使用（测试与临时场景）", async () => {
 });
 
 test("口径与 FR-4.6 一致：会话令牌用 sha256 存摘要，库里没有明文令牌", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "luan-accounts-tokenhash-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-accounts-tokenhash-"));
   const path = join(directory, "accounts.db");
   try {
     const store = createAccountsStore({ path });

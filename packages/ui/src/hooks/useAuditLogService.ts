@@ -1,7 +1,7 @@
 import { useServices } from "./useServices.js";
 
 /**
- * 审计事件查询服务（PRD-Luan-Work.md FR-4.7；PRD 2237 行要求查看器是 Side Pane tab）。
+ * 审计事件查询服务（PRD-Quin-Work.md FR-4.7；PRD 2237 行要求查看器是 Side Pane tab）。
  *
  * 只有**真的建了审计文件**的宿主注册这个 channel（桌面本地 Host 与自托管 Server Core；
  * 远端 workspace 的 Host、Web、以及没有 ServiceProvider 的纯渲染测试都拿不到）。

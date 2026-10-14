@@ -1,11 +1,11 @@
-import type { ProjectMemoryFileSummary } from "@luan/services";
+import type { ProjectMemoryFileSummary } from "@quin/services";
 import {
   TID_SETTINGS_MEMORY_CONFIDENCE_ITEM,
   TID_SETTINGS_MEMORY_CONFIDENCE_SELECT,
   TID_SETTINGS_MEMORY_EXPIRES_AT_INPUT,
   TID_SETTINGS_MEMORY_INVALIDATED_SWITCH,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Input } from "@/components/ui/input.js";
 import {
   Select,
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select.js";
 import { Separator } from "@/components/ui/separator.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   formatMemoryExpiryDate,
   MEMORY_CONFIDENCE_LEVELS,
@@ -28,7 +28,7 @@ import {
 import { SettingsRow } from "@/settings/SettingsPageParts.js";
 
 /**
- * 记忆条目的生命周期字段（PRD-Luan-Work.md FR-18.M3）：失效标记、过期时间、置信度。
+ * 记忆条目的生命周期字段（PRD-Quin-Work.md FR-18.M3）：失效标记、过期时间、置信度。
  *
  * 抽成独立组件的理由很实际：载体 `MemoryEntryDetail` 已经贴着行数上限，
  * 而这三行是**纯呈现 + 一次回调**——界面需要知道的一切都在 `file` 里，
@@ -53,7 +53,7 @@ export function MemoryEntryLifecycleRows({
   disabled?: boolean;
   onApplyLifecycle: (patch: MemoryLifecyclePatch) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <>

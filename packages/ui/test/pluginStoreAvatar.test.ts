@@ -19,8 +19,8 @@ describe("PluginStoreAvatar", () => {
         }),
       );
 
-    expect(render(`${name}@luan-plugins-official`)).toContain(assetName);
-    expect(render(`${name}@luan-plugins-official`)).not.toContain(staleIcon);
+    expect(render(`${name}@quin-plugins-official`)).toContain(assetName);
+    expect(render(`${name}@quin-plugins-official`)).not.toContain(staleIcon);
     expect(render(`${name}@personal`)).toContain(staleIcon);
   });
 
@@ -32,8 +32,8 @@ describe("PluginStoreAvatar", () => {
           item: { id, name: "plugin-creator", listing: { icon } },
         }),
       );
-    expect(render("plugin-creator@luan-plugins-official")).toContain("plugin-creator.png");
-    expect(render("plugin-creator@luan-plugins-official")).not.toContain(icon);
+    expect(render("plugin-creator@quin-plugins-official")).toContain("plugin-creator.png");
+    expect(render("plugin-creator@quin-plugins-official")).not.toContain(icon);
     expect(render("plugin-creator@personal")).toContain(icon);
   });
 

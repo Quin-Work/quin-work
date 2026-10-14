@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { describeRecostState } from "../src/settings/usage-stats/appUsageRecostViewModel.js";
-import type { AppUsageCostRecostResult } from "@luan/shared";
+import type { AppUsageCostRecostResult } from "@quin/shared";
 
 /**
- * "重新计算历史成本"的展示口径（PRD-Luan-Work.md FR-10.4）。
+ * "重新计算历史成本"的展示口径（PRD-Quin-Work.md FR-10.4）。
  *
  * 钉三件用户能看见的判断：
  *   ① **没有要改的行**必须是结论（说"账本与价格表一致"），不能继续要求确认；

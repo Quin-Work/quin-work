@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { QueueItem, QueueState } from "@luan/shared/luan-protocol-v4";
+import type { QueueItem, QueueState } from "@quin/shared/quin-protocol-v4";
 import { projectPendingGuideQueue } from "@/v4/pendingGuideProjection.js";
 
 function queueItem(

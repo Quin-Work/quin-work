@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  LUAN_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
+  QUIN_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
   type IMcpSyncService,
-} from "@luan/services";
+} from "@quin/services";
 import {
   buildMcpOAuthAuthorizationStatusRefreshOptions,
   buildPluginMcpServerStatusListKey,
@@ -237,7 +237,7 @@ describe("McpSettingsSection status list", () => {
     const mergeServerStatusSnapshots = vi.fn();
     const listWorkspaceMcpServerStatuses = vi.fn(async () => {
       throw Object.assign(new Error("status-only unsupported"), {
-        code: LUAN_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
+        code: QUIN_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
       });
     });
     const mcpSyncService = {
@@ -327,7 +327,7 @@ describe("McpSettingsSection status list", () => {
     currentWorkspaceKey = "ssh://dev/remote/workspace-b";
     rejectWorkspaceA(
       Object.assign(new Error("status-only unsupported"), {
-        code: LUAN_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
+        code: QUIN_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
       }),
     );
 
@@ -574,12 +574,12 @@ describe("McpSettingsSection status list", () => {
 
   it("status list key changes for enable toggles but ignores display status", () => {
     const baseServer = {
-      id: "luanagentmcp-global-broken",
+      id: "quinagentmcp-global-broken",
       name: "broken",
       config: { type: "stdio" as const, command: "missing-mcp-command" },
       enabled: true,
       status: "unknown" as const,
-      source: "luanagentmcp" as const,
+      source: "quinagentmcp" as const,
       scope: "user" as const,
     };
 
@@ -597,12 +597,12 @@ describe("McpSettingsSection status list", () => {
 
   it("tracks pending OAuth authorization as a refresh trigger", () => {
     const pendingServer = {
-      id: "luanagentmcp-global-figma",
+      id: "quinagentmcp-global-figma",
       name: "figma",
       config: { type: "http" as const, url: "https://mcp.example.test/mcp" },
       enabled: true,
       status: "connecting" as const,
-      source: "luanagentmcp" as const,
+      source: "quinagentmcp" as const,
       scope: "user" as const,
       authorization: {
         authorizationUrl: "https://auth.example.test/authorize?state=state_test",
@@ -612,7 +612,7 @@ describe("McpSettingsSection status list", () => {
     };
 
     expect(buildPendingMcpOAuthAuthorizationRefreshKey([pendingServer])).toBe(
-      "luanagentmcp-global-figma:2026-07-08T00:00:00.000Z",
+      "quinagentmcp-global-figma:2026-07-08T00:00:00.000Z",
     );
     expect(
       buildPendingMcpOAuthAuthorizationRefreshKey([
@@ -666,16 +666,16 @@ describe("McpSettingsSection status list", () => {
       buildMcpOAuthAuthorizationStatusRefreshServers(
         [
           {
-            id: "luanagentmcp-global-figma",
+            id: "quinagentmcp-global-figma",
             name: "figma",
             config: { type: "http" as const, url: "https://mcp.example.test/mcp" },
             enabled: true,
             status: "connecting" as const,
-            source: "luanagentmcp" as const,
+            source: "quinagentmcp" as const,
             scope: "user" as const,
           },
           {
-            id: "luanagentmcp-global-everything",
+            id: "quinagentmcp-global-everything",
             name: "everything",
             config: {
               type: "stdio" as const,
@@ -684,7 +684,7 @@ describe("McpSettingsSection status list", () => {
             },
             enabled: true,
             status: "connected" as const,
-            source: "luanagentmcp" as const,
+            source: "quinagentmcp" as const,
             scope: "user" as const,
           },
         ],
@@ -764,8 +764,8 @@ describe("McpSettingsSection status list", () => {
           commandRootCount: 0,
           declaredMcpServerNames: ["canva"],
           enabled: true,
-          id: "canva@luan-plugins-official",
-          marketplace: "luan-plugins-official",
+          id: "canva@quin-plugins-official",
+          marketplace: "quin-plugins-official",
           mcpServerNames: ["plugin:canva:canva"],
           name: "canva",
           rootPath: "/plugins/canva",
@@ -773,15 +773,15 @@ describe("McpSettingsSection status list", () => {
           source: "official",
         },
       ]),
-    ).toBe("canva@luan-plugins-official:enabled:canva:plugin:canva:canva");
+    ).toBe("canva@quin-plugins-official:enabled:canva:plugin:canva:canva");
     expect(
       buildPluginMcpServerStatusListKey([
         {
           commandRootCount: 0,
           declaredMcpServerNames: ["canva"],
           enabled: false,
-          id: "canva@luan-plugins-official",
-          marketplace: "luan-plugins-official",
+          id: "canva@quin-plugins-official",
+          marketplace: "quin-plugins-official",
           mcpServerNames: ["plugin:canva:canva"],
           name: "canva",
           rootPath: "/plugins/canva",

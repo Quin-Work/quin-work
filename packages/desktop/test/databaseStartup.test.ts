@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyDatabaseStartupError } from "@luan/shared";
+import { classifyDatabaseStartupError } from "@quin/shared";
 import { DatabaseStartupCoordinator } from "../src/host/databaseStartupCoordinator.js";
 
 describe("global database startup", () => {

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   backgroundResultOriginMetaSchema,
   workflowNotificationMetaSchema,
-} from "../src/luan-protocol-v4/rows.js";
+} from "../src/quin-protocol-v4/rows.js";
 
 const terminal = (overrides: Record<string, unknown> = {}) => ({
   kind: "terminal" as const,

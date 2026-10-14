@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RemoteTarget } from "@luan/shared";
+import type { RemoteTarget } from "@quin/shared";
 import {
   WindowRemoteConnectionUnavailableError,
   createWindowRemoteConnectionRegistry,

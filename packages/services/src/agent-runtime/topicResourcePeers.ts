@@ -1,7 +1,7 @@
-import type { IChannel } from "@luan/rpc";
-import { luanTopicResourceRelayRequestSchema } from "@luan/shared";
-import type { ILuanAgentService } from "./luanAgent.js";
-import { readTrustedLuanAgentV4Connection } from "./luanAgentConnectionScope.js";
+import type { IChannel } from "@quin/rpc";
+import { quinTopicResourceRelayRequestSchema } from "@quin/shared";
+import type { IQuinAgentService } from "./quinAgent.js";
+import { readTrustedQuinAgentV4Connection } from "./quinAgentConnectionScope.js";
 
 interface Peer {
   channel: IChannel;
@@ -15,7 +15,7 @@ export function createTopicResourcePeers() {
   const key = (identity: string, session: string) => JSON.stringify([identity.trim(), session]);
   return {
     getChannel(value: unknown): IChannel {
-      const request = luanTopicResourceRelayRequestSchema.parse(value);
+      const request = quinTopicResourceRelayRequestSchema.parse(value);
       const peer = owners.get(key(request.workspaceIdentity, request.remoteSessionId));
       if (!peer || peer.closed) throw new Error("Topic resource source peer unavailable");
       return peer.channel;
@@ -26,7 +26,7 @@ export function createTopicResourcePeers() {
         // 断连后只停止登记；旧 facade 仍需通过 base 完成 unsubscribe/flow cleanup。
         if (peer.closed) return;
         // 公共参数不能声明来源；只有连接 facade 写入的可信 carrier 可以登记返回路由。
-        if (!readTrustedLuanAgentV4Connection(value)) return;
+        if (!readTrustedQuinAgentV4Connection(value)) return;
         const request = value as Record<string, unknown>;
         if (request.remoteSessionId === undefined) return;
         if (
@@ -47,7 +47,7 @@ export function createTopicResourcePeers() {
         peer.routes.set(request.remoteSessionId, route);
       };
       return {
-        wrapAgent(base: ILuanAgentService): ILuanAgentService {
+        wrapAgent(base: IQuinAgentService): IQuinAgentService {
           return new Proxy(base, {
             get(target, property) {
               const value = Reflect.get(target, property, target);

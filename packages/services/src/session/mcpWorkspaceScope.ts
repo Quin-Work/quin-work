@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { normalize } from "node:path";
-import type { LuanAgentMcpServer } from "@luan/shared";
+import type { QuinAgentMcpServer } from "@quin/shared";
 
 function normalizePathForCompare(value: string): string {
   const normalized = normalize(value.trim()).replace(/[\\/]+$/, "");
@@ -8,8 +8,8 @@ function normalizePathForCompare(value: string): string {
 }
 
 function isFilesystemServer(
-  server: LuanAgentMcpServer,
-): server is Extract<LuanAgentMcpServer, { command: string }> {
+  server: QuinAgentMcpServer,
+): server is Extract<QuinAgentMcpServer, { command: string }> {
   return (
     "command" in server &&
     server.name === "filesystem" &&
@@ -18,9 +18,9 @@ function isFilesystemServer(
 }
 
 export function appendWorkspaceToFilesystemMcpServers(
-  mcpServers: LuanAgentMcpServer[] | undefined,
+  mcpServers: QuinAgentMcpServer[] | undefined,
   workspacePath: string,
-): LuanAgentMcpServer[] | undefined {
+): QuinAgentMcpServer[] | undefined {
   if (!mcpServers || mcpServers.length === 0) {
     return mcpServers;
   }

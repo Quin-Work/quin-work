@@ -10,7 +10,7 @@ import {
   type BotsConfigFile,
   type BotConfig,
   type BotGroupDelivery,
-} from "@luan/shared";
+} from "@quin/shared";
 
 interface ChannelReplyDependencies {
   readState(): Promise<BotsStateFile>;

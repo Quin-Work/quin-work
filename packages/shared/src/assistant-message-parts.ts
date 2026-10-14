@@ -1,4 +1,4 @@
-export type LuanAssistantMessagePart =
+export type QuinAssistantMessagePart =
   | {
       type: "content";
       content: string;
@@ -13,8 +13,8 @@ export type LuanAssistantMessagePart =
     };
 
 export function appendAssistantMessagePart(
-  parts: readonly LuanAssistantMessagePart[] | undefined,
-  nextPart: LuanAssistantMessagePart,
+  parts: readonly QuinAssistantMessagePart[] | undefined,
+  nextPart: QuinAssistantMessagePart,
 ) {
   const currentParts = parts ?? [];
   const lastPart = currentParts[currentParts.length - 1];
@@ -39,7 +39,7 @@ export function appendAssistantMessagePart(
   return [...currentParts, nextPart];
 }
 
-export function getLatestAssistantContentPart(parts: readonly LuanAssistantMessagePart[]) {
+export function getLatestAssistantContentPart(parts: readonly QuinAssistantMessagePart[]) {
   for (let index = parts.length - 1; index >= 0; index -= 1) {
     const part = parts[index];
     if (part?.type === "content") {
@@ -49,6 +49,6 @@ export function getLatestAssistantContentPart(parts: readonly LuanAssistantMessa
   return null;
 }
 
-export function getLatestAssistantContentText(parts: readonly LuanAssistantMessagePart[]) {
+export function getLatestAssistantContentText(parts: readonly QuinAssistantMessagePart[]) {
   return getLatestAssistantContentPart(parts)?.content ?? "";
 }

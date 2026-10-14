@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import type { MobilePairingStatus } from "@luan/shared";
+import type { MobilePairingStatus } from "@quin/shared";
 import { Copy, Link2, RefreshCw, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 export function MobilePairingPane({
@@ -17,7 +17,7 @@ export function MobilePairingPane({
   /** 复制成功后的回调：toast 由弹窗层统一渲染（对齐参考稿的顶部提示）。 */
   onCopied: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const pairing = platform.mobilePairing;
   const [status, setStatus] = useState<MobilePairingStatus>({ state: "idle" });

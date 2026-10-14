@@ -1,8 +1,8 @@
-import type { LuanEnv } from "@luan/shared";
+import type { QuinEnv } from "@quin/shared";
 
 export function resolveMarketingTouchPollIntervalMs(
   isProductionBuild: boolean,
-  env: LuanEnv,
+  env: QuinEnv,
 ): number {
   return isProductionBuild && env === "production" ? 10 * 60_000 : 30_000;
 }

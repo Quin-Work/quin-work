@@ -1,5 +1,5 @@
 export const OPENROUTER_ATTRIBUTION_HEADERS = {
-  "X-OpenRouter-Title": "Luan",
+  "X-OpenRouter-Title": "Quin",
   "X-OpenRouter-Categories": "programming-app",
 } as const;
 

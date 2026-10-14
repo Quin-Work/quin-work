@@ -5,14 +5,14 @@ import {
   TID_V4_TURN_NAVIGATOR_ITEM,
   TID_V4_TURN_NAVIGATOR_TOOLTIP,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { cn } from "@/components/lib/utils.js";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   buildConversationTurnNavigatorItems,
   resolveConversationTurnNavigatorActiveUnitIndex,
@@ -61,7 +61,7 @@ function ConversationTurnNavigatorImpl({
   isHydratingDirectory = false,
   onJumpToQuery,
 }: ConversationTurnNavigatorProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const prefersReducedMotion = usePrefersReducedMotion();
   const [interactionItemIndex, setInteractionItemIndex] = useState<number | undefined>(
     undefined,

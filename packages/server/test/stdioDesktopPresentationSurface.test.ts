@@ -1,28 +1,28 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { IModelSelectionService, ILuanAgentService } from "@luan/services";
+import { IModelSelectionService, IQuinAgentService } from "@quin/services";
 import {
   disposeServiceResourcesAndWait,
-  resolveDefaultLuanAgentCommand,
+  resolveDefaultQuinAgentCommand,
   setDataBaseDir,
-  type LuanAgentCommand,
-  type LuanAgentCommandResolverContext,
-} from "@luan/services/node";
+  type QuinAgentCommand,
+  type QuinAgentCommandResolverContext,
+} from "@quin/services/node";
 import {
   SERVICE_AUTHORITY_MODE_ENV,
-  LUAN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
-  LUAN_REMOTE_HTTP_PROXY_ENV_KEY,
-  LUAN_REMOTE_NO_PROXY_ENV_KEY,
-  LUAN_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY,
-} from "@luan/shared";
+  QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
+  QUIN_REMOTE_HTTP_PROXY_ENV_KEY,
+  QUIN_REMOTE_NO_PROXY_ENV_KEY,
+  QUIN_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY,
+} from "@quin/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStdioServices, resolveRemoteAgentNetworkFromEnv } from "../src/stdioServices.js";
 
 const originalHome = process.env.HOME;
-const originalCommand = process.env.LUAN_AGENT_SERVER_COMMAND;
-const originalArgsJson = process.env.LUAN_AGENT_SERVER_ARGS_JSON;
-const originalDesktopContextPromptEnabled = process.env[LUAN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV];
+const originalCommand = process.env.QUIN_AGENT_SERVER_COMMAND;
+const originalArgsJson = process.env.QUIN_AGENT_SERVER_ARGS_JSON;
+const originalDesktopContextPromptEnabled = process.env[QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV];
 
 function restoreEnv(name: string, value: string | undefined): void {
   if (value === undefined) {
@@ -38,9 +38,9 @@ describe("stdio Desktop presentation surface", () => {
   afterEach(async () => {
     setDataBaseDir(null);
     restoreEnv("HOME", originalHome);
-    restoreEnv("LUAN_AGENT_SERVER_COMMAND", originalCommand);
-    restoreEnv("LUAN_AGENT_SERVER_ARGS_JSON", originalArgsJson);
-    restoreEnv(LUAN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV, originalDesktopContextPromptEnabled);
+    restoreEnv("QUIN_AGENT_SERVER_COMMAND", originalCommand);
+    restoreEnv("QUIN_AGENT_SERVER_ARGS_JSON", originalArgsJson);
+    restoreEnv(QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV, originalDesktopContextPromptEnabled);
     vi.restoreAllMocks();
     await Promise.all(
       tempHomes.splice(0).map((home) => rm(home, { recursive: true, force: true })),
@@ -50,15 +50,15 @@ describe("stdio Desktop presentation surface", () => {
   it("只从 Host 权威标记读取一次性 WSL Agent 网络配置", () => {
     expect(
       resolveRemoteAgentNetworkFromEnv({
-        [LUAN_REMOTE_HTTP_PROXY_ENV_KEY]: " http://172.21.240.1:7890 ",
-        [LUAN_REMOTE_NO_PROXY_ENV_KEY]: " localhost,127.0.0.1 ",
+        [QUIN_REMOTE_HTTP_PROXY_ENV_KEY]: " http://172.21.240.1:7890 ",
+        [QUIN_REMOTE_NO_PROXY_ENV_KEY]: " localhost,127.0.0.1 ",
       }),
     ).toBeUndefined();
     expect(
       resolveRemoteAgentNetworkFromEnv({
-        [LUAN_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY]: "1",
-        [LUAN_REMOTE_HTTP_PROXY_ENV_KEY]: " http://172.21.240.1:7890 ",
-        [LUAN_REMOTE_NO_PROXY_ENV_KEY]: " localhost,127.0.0.1 ",
+        [QUIN_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY]: "1",
+        [QUIN_REMOTE_HTTP_PROXY_ENV_KEY]: " http://172.21.240.1:7890 ",
+        [QUIN_REMOTE_NO_PROXY_ENV_KEY]: " localhost,127.0.0.1 ",
       }),
     ).toEqual({
       httpProxy: "http://172.21.240.1:7890",
@@ -67,23 +67,23 @@ describe("stdio Desktop presentation surface", () => {
   });
 
   it("让 Desktop attached remote authority 贯穿 stdio 装配并生成 Desktop Agent 命令", async () => {
-    const home = await mkdtemp(join(tmpdir(), "luan-stdio-desktop-surface-"));
+    const home = await mkdtemp(join(tmpdir(), "quin-stdio-desktop-surface-"));
     tempHomes.push(home);
     process.env.HOME = home;
     setDataBaseDir(home);
-    // Bugfix: 开发机可能导出 LUAN_DESKTOP_CONTEXT_PROMPT_ENABLED=0（如本机 Luan Work 安装的 shell 集成），
+    // Bugfix: 开发机可能导出 QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED=0（如本机 Quin Work 安装的 shell 集成），
     // 会把 desktop-attached-remote 推导出的 presentationSurface 灭成 undefined，
     // 让「surface 贯穿装配」断言变成环境敏感；显式置 1 恢复用例封闭性。
-    process.env[LUAN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV] = "1";
-    process.env.LUAN_AGENT_SERVER_COMMAND = process.execPath;
-    process.env.LUAN_AGENT_SERVER_ARGS_JSON = JSON.stringify([
-      "luan.cjs",
+    process.env[QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV] = "1";
+    process.env.QUIN_AGENT_SERVER_COMMAND = process.execPath;
+    process.env.QUIN_AGENT_SERVER_ARGS_JSON = JSON.stringify([
+      "quin.cjs",
       "app-server",
       "--stdio",
     ]);
-    const luanBuiltinProviderConfigFilePath = join(home, "luan-builtin.json");
-    const personalConfigFilePath = join(home, ".luan", "v2", "provider_config.json");
-    await mkdir(join(home, ".luan", "v2"), { recursive: true });
+    const quinBuiltinProviderConfigFilePath = join(home, "quin-builtin.json");
+    const personalConfigFilePath = join(home, ".quin", "v2", "provider_config.json");
+    await mkdir(join(home, ".quin", "v2"), { recursive: true });
     await writeFile(
       personalConfigFilePath,
       JSON.stringify({
@@ -110,7 +110,7 @@ describe("stdio Desktop presentation surface", () => {
       "utf8",
     );
     await writeFile(
-      luanBuiltinProviderConfigFilePath,
+      quinBuiltinProviderConfigFilePath,
       JSON.stringify({
         schemaVersion: 1,
         revision: 1,
@@ -179,9 +179,9 @@ describe("stdio Desktop presentation surface", () => {
       "utf8",
     );
 
-    let resolvedCommand: LuanAgentCommand | null = null;
-    const commandResolver = vi.fn((context: LuanAgentCommandResolverContext) => {
-      resolvedCommand = resolveDefaultLuanAgentCommand(context);
+    let resolvedCommand: QuinAgentCommand | null = null;
+    const commandResolver = vi.fn((context: QuinAgentCommandResolverContext) => {
+      resolvedCommand = resolveDefaultQuinAgentCommand(context);
       // 集成测试只验证入口装配与最终命令，不启动长驻 Agent 子进程。
       return null;
     });
@@ -189,8 +189,8 @@ describe("stdio Desktop presentation surface", () => {
       env: {
         [SERVICE_AUTHORITY_MODE_ENV]: "desktop-attached-remote",
       },
-      luanBuiltinProviderConfigFilePath,
-      luanAgentCommandResolver: commandResolver,
+      quinBuiltinProviderConfigFilePath,
+      quinAgentCommandResolver: commandResolver,
     });
 
     try {
@@ -206,13 +206,13 @@ describe("stdio Desktop presentation surface", () => {
         },
       );
       await expect(
-        bootstrap.services.get(ILuanAgentService).initialize({
+        bootstrap.services.get(IQuinAgentService).initialize({
           workspaceIdentity: "ssh://host/workspace/project",
           workspacePath: "/workspace/project",
         }),
       ).resolves.toMatchObject({
         available: false,
-        reason: expect.stringContaining("Luan Work agent server command is not configured"),
+        reason: expect.stringContaining("Quin Work agent server command is not configured"),
       });
 
       expect(bootstrap.authorityModeParseResult.mode).toBe("desktop-attached-remote");
@@ -225,7 +225,7 @@ describe("stdio Desktop presentation surface", () => {
         }),
       );
       expect(resolvedCommand).toEqual({
-        args: ["luan.cjs", "app-server", "--stdio", "--surface", "desktop"],
+        args: ["quin.cjs", "app-server", "--stdio", "--surface", "desktop"],
         command: process.execPath,
         cwd: "/workspace/project",
       });

@@ -1,20 +1,20 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ILegacyTaskService } from "@luan/services";
+import type { ILegacyTaskService } from "@quin/services";
 import {
-  resolveWorkspaceProviderConfigLuanService,
+  resolveWorkspaceProviderConfigQuinService,
   useWorkspaceProviderConfigFile,
 } from "@/hooks/useWorkspaceProviderConfigFile.js";
 
-const { stableWorkspaceLuanService } = vi.hoisted(() => ({
-  stableWorkspaceLuanService: {
+const { stableWorkspaceQuinService } = vi.hoisted(() => ({
+  stableWorkspaceQuinService: {
     getWorkspaceProviderConfigFile: vi.fn(),
   },
 }));
 
-vi.mock("@/hooks/useLuanTaskService.js", () => ({
-  useLuanTaskService: () => stableWorkspaceLuanService,
+vi.mock("@/hooks/useQuinTaskService.js", () => ({
+  useQuinTaskService: () => stableWorkspaceQuinService,
 }));
 
 vi.mock("@/hooks/useResolvedRemoteWorkspaceSessionId.js", () => ({
@@ -27,7 +27,7 @@ vi.mock("@/store/remoteWorkspaceSessionStore.js", () => ({
   ) => selector({ baseServices: null }),
 }));
 
-function createMockLuanService(tag: string): ILegacyTaskService {
+function createMockQuinService(tag: string): ILegacyTaskService {
   return {
     // 这里只需要 identity 区分，不会真的调用方法。
     __tag: tag,
@@ -101,49 +101,49 @@ function installMinimalDom() {
   return createMinimalElement(documentMock);
 }
 
-describe("resolveWorkspaceProviderConfigLuanService", () => {
+describe("resolveWorkspaceProviderConfigQuinService", () => {
   afterEach(() => {
-    stableWorkspaceLuanService.getWorkspaceProviderConfigFile.mockReset();
+    stableWorkspaceQuinService.getWorkspaceProviderConfigFile.mockReset();
     delete (globalThis as { document?: unknown }).document;
     delete (globalThis as { window?: unknown }).window;
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown }).IS_REACT_ACT_ENVIRONMENT;
   });
 
-  it("workspace 作用域始终使用 workspace Luan Work session service", () => {
-    const workspaceLuanService = createMockLuanService("workspace");
-    const baseLuanService = createMockLuanService("base");
+  it("workspace 作用域始终使用 workspace Quin Work session service", () => {
+    const workspaceQuinService = createMockQuinService("workspace");
+    const baseQuinService = createMockQuinService("base");
 
-    const resolved = resolveWorkspaceProviderConfigLuanService({
+    const resolved = resolveWorkspaceProviderConfigQuinService({
       configuredServiceScope: "workspace",
-      workspaceLuanService,
-      baseLuanService,
+      workspaceQuinService,
+      baseQuinService,
       remoteSessionId: "remote-session-1",
     });
 
-    expect(resolved).toBe(workspaceLuanService);
+    expect(resolved).toBe(workspaceQuinService);
   });
 
-  it("base 作用域优先使用 base Luan Work session service", () => {
-    const workspaceLuanService = createMockLuanService("workspace");
-    const baseLuanService = createMockLuanService("base");
+  it("base 作用域优先使用 base Quin Work session service", () => {
+    const workspaceQuinService = createMockQuinService("workspace");
+    const baseQuinService = createMockQuinService("base");
 
-    const resolved = resolveWorkspaceProviderConfigLuanService({
+    const resolved = resolveWorkspaceProviderConfigQuinService({
       configuredServiceScope: "base",
-      workspaceLuanService,
-      baseLuanService,
+      workspaceQuinService,
+      baseQuinService,
       remoteSessionId: "remote-session-1",
     });
 
-    expect(resolved).toBe(baseLuanService);
+    expect(resolved).toBe(baseQuinService);
   });
 
   it("base 作用域在远程会话且 base service 缺失时返回 null，避免误回退远程路径", () => {
-    const workspaceLuanService = createMockLuanService("workspace");
+    const workspaceQuinService = createMockQuinService("workspace");
 
-    const resolved = resolveWorkspaceProviderConfigLuanService({
+    const resolved = resolveWorkspaceProviderConfigQuinService({
       configuredServiceScope: "base",
-      workspaceLuanService,
-      baseLuanService: null,
+      workspaceQuinService,
+      baseQuinService: null,
       remoteSessionId: "remote-session-1",
     });
 
@@ -151,16 +151,16 @@ describe("resolveWorkspaceProviderConfigLuanService", () => {
   });
 
   it("base 作用域在本地会话且 base service 缺失时回退 workspace service", () => {
-    const workspaceLuanService = createMockLuanService("workspace");
+    const workspaceQuinService = createMockQuinService("workspace");
 
-    const resolved = resolveWorkspaceProviderConfigLuanService({
+    const resolved = resolveWorkspaceProviderConfigQuinService({
       configuredServiceScope: "base",
-      workspaceLuanService,
-      baseLuanService: null,
+      workspaceQuinService,
+      baseQuinService: null,
       remoteSessionId: null,
     });
 
-    expect(resolved).toBe(workspaceLuanService);
+    expect(resolved).toBe(workspaceQuinService);
   });
 
   it("memoizes the returned provider config object across parent rerenders when fields are unchanged", () => {

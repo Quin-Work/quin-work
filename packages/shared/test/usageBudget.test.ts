@@ -8,7 +8,7 @@ import {
 } from "../src/usage-budget.js";
 
 /**
- * 预算判定（PRD-Luan-Work.md FR-10.6）。
+ * 预算判定（PRD-Quin-Work.md FR-10.6）。
  *
  * 判定结果是界面上"还剩多少钱"的唯一来源，所以这里钉的是几条**不能含糊**的口径：
  *   ① 花费未知时是 `unknown`，不是 `ok`；

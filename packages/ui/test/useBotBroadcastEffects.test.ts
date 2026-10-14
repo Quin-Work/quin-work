@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { LuanConfigOption } from "@luan/shared";
+import type { QuinConfigOption } from "@quin/shared";
 import {
   shouldRefreshBotTaskList,
   shouldMirrorBotTaskStreamToStore,
@@ -27,7 +27,7 @@ describe("useBotBroadcastEffects", () => {
     ).toBe(true);
   });
 
-  it("keeps skipping active local bot stream to avoid duplicate normal Luan Work Agent subscription writes", () => {
+  it("keeps skipping active local bot stream to avoid duplicate normal Quin Work Agent subscription writes", () => {
     expect(
       shouldMirrorBotTaskStreamToStore({
         activeTaskId: "task-1",
@@ -37,7 +37,7 @@ describe("useBotBroadcastEffects", () => {
   });
 
   it("syncs bot config options through the task config bucket", () => {
-    const configOptions: LuanConfigOption[] = [
+    const configOptions: QuinConfigOption[] = [
       {
         id: "runtime_mode",
         category: "mode",
@@ -49,19 +49,19 @@ describe("useBotBroadcastEffects", () => {
         ],
       },
     ];
-    const luanSessionStore = {
+    const quinSessionStore = {
       setTaskConfigOptions: vi.fn(),
     };
 
     syncBotTaskConfigOptionsToStore({
-      luanSessionStore,
+      quinSessionStore,
       workspacePath: "/repo",
       workspaceIdentity: "ssh://host/repo",
       taskId: "task-1",
       configOptions,
     });
 
-    expect(luanSessionStore.setTaskConfigOptions).toHaveBeenCalledWith(
+    expect(quinSessionStore.setTaskConfigOptions).toHaveBeenCalledWith(
       "/repo",
       "task-1",
       configOptions,

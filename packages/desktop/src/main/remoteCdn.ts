@@ -1,17 +1,17 @@
-import { LUAN_VERSION, type LuanEnv } from "@luan/shared";
+import { QUIN_VERSION, type QuinEnv } from "@quin/shared";
 
-declare const __LUAN_REMOTE_CDN_RELEASE_ROOTS__: readonly string[] | undefined;
+declare const __QUIN_REMOTE_CDN_RELEASE_ROOTS__: readonly string[] | undefined;
 
-// Luan 的官方发布根。上游硬编码的 codegeex/z.ai 域名对 Luan 部署不适用；
+// Quin 的官方发布根。上游硬编码的 codegeex/z.ai 域名对 Quin 部署不适用；
 // 目前国内外共用同一 CDN，保留双根结构以便将来按地域拆分。
 const REMOTE_CDN_RELEASE_ROOTS = {
-  domestic: "https://cdn.luanwork.com/luan/electron/releases",
-  overseas: "https://cdn.luanwork.com/luan/electron/releases",
+  domestic: "https://cdn.quinwork.com/quin/electron/releases",
+  overseas: "https://cdn.quinwork.com/quin/electron/releases",
 } as const;
 const TEST_REMOTE_CDN_RELEASE_ROOT = "http://intranet.example.invalid:12345/ssh-remote-assets";
 
 export interface ResolveRemoteCdnOptions {
-  env?: LuanEnv;
+  env?: QuinEnv;
   locale?: string;
   timeZone?: string;
   overrideBaseUrl?: string;
@@ -53,16 +53,16 @@ export function resolveRemoteCdnBaseUrls(options: ResolveRemoteCdnOptions = {}):
   const orderedReleaseRoots = shouldPreferDomesticRemoteCdn(options)
     ? [REMOTE_CDN_RELEASE_ROOTS.domestic, REMOTE_CDN_RELEASE_ROOTS.overseas]
     : [REMOTE_CDN_RELEASE_ROOTS.overseas, REMOTE_CDN_RELEASE_ROOTS.domestic];
-  const version = options.version ?? LUAN_VERSION;
+  const version = options.version ?? QUIN_VERSION;
 
   if (options.env === "test") {
     return [`${TEST_REMOTE_CDN_RELEASE_ROOT}/${version}`];
   }
 
   const configuredReleaseRoots =
-    typeof __LUAN_REMOTE_CDN_RELEASE_ROOTS__ === "undefined"
+    typeof __QUIN_REMOTE_CDN_RELEASE_ROOTS__ === "undefined"
       ? []
-      : __LUAN_REMOTE_CDN_RELEASE_ROOTS__;
+      : __QUIN_REMOTE_CDN_RELEASE_ROOTS__;
   if (configuredReleaseRoots.length > 0) {
     // Bugfix：remote runtime 的 manifest/components 下载根不能继续写死旧 CDN。
     // 构建期按 CI 的 CDN_DOMAIN/OSS_PATH_PREFIX 注入有序列表，切换时只改 CI 变量。
@@ -71,11 +71,11 @@ export function resolveRemoteCdnBaseUrls(options: ResolveRemoteCdnOptions = {}):
     );
   }
 
-  // 部署方运行时覆盖入口（.env.example 的 LUAN_CDN_BASE_URL）：配置后不再区分
+  // 部署方运行时覆盖入口（.env.example 的 QUIN_CDN_BASE_URL）：配置后不再区分
   // 国内外双根，统一指向该实例的发布根。优先级低于构建期注入，高于内置默认根。
-  const envReleaseRoot = process.env.LUAN_CDN_BASE_URL?.trim();
+  const envReleaseRoot = process.env.QUIN_CDN_BASE_URL?.trim();
   if (envReleaseRoot) {
-    return [`${normalizeBaseUrl(envReleaseRoot)}/luan/electron/releases/${version}`];
+    return [`${normalizeBaseUrl(envReleaseRoot)}/quin/electron/releases/${version}`];
   }
 
   return orderedReleaseRoots.map((releaseRoot) => `${releaseRoot}/${version}`);

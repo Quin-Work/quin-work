@@ -1,11 +1,11 @@
 import {
   DEFAULT_FEEDBACK_TICKET_FRAMEWORK,
-  type LuanProvider,
+  type QuinProvider,
   type FeedbackTicketFramework,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export function inferFeedbackFrameworkFromAgentProvider(
-  _provider: LuanProvider | null | undefined,
+  _provider: QuinProvider | null | undefined,
 ): FeedbackTicketFramework {
   return DEFAULT_FEEDBACK_TICKET_FRAMEWORK;
 }

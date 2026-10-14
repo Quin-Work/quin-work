@@ -6,26 +6,26 @@ import { applyComposerPermissionGrant } from "@/v4/composer/composerPermissionGr
 // Workspace presentation 水合只提供 mode 与 slash commands；模型候选、能力和首选值
 // 统一来自目标 Host ModelSelectionView。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LUAN_AGENT_PROVIDER, resolveExecutionState } from "@luan/shared";
+import { QUIN_AGENT_PROVIDER, resolveExecutionState } from "@quin/shared";
 import { applyComposerPlanTransition } from "@/v4/composer/composerPlanTransition.js";
 import type {
-  LuanConfigOption,
+  QuinConfigOption,
   ModelSelection,
-  LuanProvider,
-  LuanSlashCommand,
-} from "@luan/shared";
-import type { SessionConfigState } from "@luan/shared/luan-protocol-v4";
-import type { IModelSelectionService } from "@luan/services";
-import { completeNewModelSelection } from "@luan/provider";
+  QuinProvider,
+  QuinSlashCommand,
+} from "@quin/shared";
+import type { SessionConfigState } from "@quin/shared/quin-protocol-v4";
+import type { IModelSelectionService } from "@quin/services";
+import { completeNewModelSelection } from "@quin/provider";
 import {
   useModelSelectionServiceView,
   type ModelSelectionRead,
 } from "@/hooks/useModelSelectionView.js";
-import { submissionModeSchema } from "@luan/shared/luan-protocol-v4";
-import { prepareWorkspaceWithLuanSessionService } from "@/hooks/useWorkspacePrepare.js";
-import { useLuanSessionService } from "@/hooks/useLuanSessionService.js";
+import { submissionModeSchema } from "@quin/shared/quin-protocol-v4";
+import { prepareWorkspaceWithQuinSessionService } from "@/hooks/useWorkspacePrepare.js";
+import { useQuinSessionService } from "@/hooks/useQuinSessionService.js";
 import { useSettings } from "@/hooks/useSettingService.js";
-import { parseModelPickerValue } from "@/lib/luanSessionProjection.js";
+import { parseModelPickerValue } from "@/lib/quinSessionProjection.js";
 import { initializeNewTaskDraft } from "@/v4/composer/newTaskDraft.js";
 import {
   clearV4ComposerDraft,
@@ -36,7 +36,7 @@ import {
 } from "@/v4/composer/composerDraftStore.js";
 import { resolveAppFollowupMode } from "@/v4/composer/followupModeSettings.js";
 import { logger } from "@/logger.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 
 /** 目录水合单飞（per workspaceKey）：draft、已有 session 和严格模式双挂载共享一次 RPC。 */
 const workspaceCatalogHydrationFlights = new Map<string, Promise<void>>();
@@ -62,9 +62,9 @@ export function applyDraftModelSelection(
 }
 
 export function shouldHydrateWorkspaceCatalog(params: {
-  configOptions: readonly LuanConfigOption[];
+  configOptions: readonly QuinConfigOption[];
   sessionId: string | null;
-  slashCommands: readonly LuanSlashCommand[];
+  slashCommands: readonly QuinSlashCommand[];
 }): boolean {
   const hasModePresentation = params.configOptions.some(
     (option) => option.category === "mode" && option.type === "select",
@@ -102,7 +102,7 @@ export interface DraftConfigControl {
 export function useDraftConfigControl(params: {
   workspacePath: string;
   workspaceIdentity?: string;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   /** 会话切换读取对应 scope；已有空选择也必须保留。 */
   sessionId: string | null;
   /** 仅匹配当前 Session 的首份投影可用作初始化；null 表示还没恢复完成。 */
@@ -121,8 +121,8 @@ export function useDraftConfigControl(params: {
     modelSelectionService,
   } = params;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
-  const displayProvider = provider ?? LUAN_AGENT_PROVIDER;
-  const luanSessionService = useLuanSessionService(workspacePath, null, workspaceIdentity);
+  const displayProvider = provider ?? QUIN_AGENT_PROVIDER;
+  const quinSessionService = useQuinSessionService(workspacePath, null, workspaceIdentity);
   const { settings: sharedSettings } = useSettings();
   const appFollowupMode = resolveAppFollowupMode(sharedSettings);
   const scopeId = sessionId ?? V4_DRAFT_SCOPE_ROOT;
@@ -324,7 +324,7 @@ export function useDraftConfigControl(params: {
   // 目录已 ready（reload/广播/上次水合写过）则跳过；否则读取最小 workspace presentation。
   useEffect(() => {
     const isDraft = sessionId === null;
-    const store = useLuanSessionStore.getState();
+    const store = useQuinSessionStore.getState();
     const workspaceState = store.getWorkspaceState(workspacePath, workspaceIdentity);
     if (!agentStartupAllowed) {
       // V4 目录水合曾在无模型时直接进入 RPC，虽然 Host 不会启动 CLI，
@@ -360,11 +360,11 @@ export function useDraftConfigControl(params: {
     }
 
     store.setConfigOptionsStatus(workspacePath, "loading", workspaceIdentity);
-    const flight = prepareWorkspaceWithLuanSessionService({
+    const flight = prepareWorkspaceWithQuinSessionService({
       workspacePath,
       workspaceIdentity,
       provider: displayProvider,
-      luanSessionService,
+      quinSessionService,
     })
       .then((prepareResult) => {
         const baseOptions = prepareResult.configOptions ?? [];
@@ -378,7 +378,7 @@ export function useDraftConfigControl(params: {
           ),
           workspaceKey,
         });
-        const latest = useLuanSessionStore.getState();
+        const latest = useQuinSessionStore.getState();
         latest.setConfigOptions(workspacePath, baseOptions, workspaceIdentity);
         latest.setConfigOptionsStatus(workspacePath, "ready", workspaceIdentity);
         latest.setSlashCommands(
@@ -388,7 +388,7 @@ export function useDraftConfigControl(params: {
         );
       })
       .catch((error) => {
-        useLuanSessionStore
+        useQuinSessionStore
           .getState()
           .setConfigOptionsStatus(workspacePath, "error", workspaceIdentity);
         logger.warn(`[v4-workspace-catalog] workspace 目录水合失败: ${String(error)}`);
@@ -404,7 +404,7 @@ export function useDraftConfigControl(params: {
     workspaceIdentity,
     workspaceKey,
     workspacePath,
-    luanSessionService,
+    quinSessionService,
   ]);
 
   const handleDraftSelectModel = useCallback(

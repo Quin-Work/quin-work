@@ -1,5 +1,5 @@
 import type { SettingsDirectoryLocation } from "./settings-source.js";
-import type { WorkspaceHookReviewTrustState } from "./luan-protocol-v4/workspace-hook-review.js";
+import type { WorkspaceHookReviewTrustState } from "./quin-protocol-v4/workspace-hook-review.js";
 
 export type HookEvent =
   | "SessionStart"
@@ -81,7 +81,7 @@ export interface ToolCallHookMeta {
   hookFeedback?: string;
   hookStderr?: string;
   /** Skill-related metadata */
-  "luan/isSkill"?: boolean;
-  "luan/skillName"?: string;
+  "quin/isSkill"?: boolean;
+  "quin/skillName"?: string;
   [key: string]: unknown;
 }

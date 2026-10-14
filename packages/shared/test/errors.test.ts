@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   isOpenCodeRuntimeCrashError,
-  isLuanFileLockTimeoutError,
+  isQuinFileLockTimeoutError,
   normalizeUnknownError,
-  LUAN_FILE_LOCK_TIMEOUT_ERROR_CODE,
+  QUIN_FILE_LOCK_TIMEOUT_ERROR_CODE,
 } from "../src/errors.js";
 
 describe("normalizeUnknownError", () => {
@@ -38,25 +38,25 @@ describe("normalizeUnknownError", () => {
 describe("isOpenCodeRuntimeCrashError", () => {
   it("matches Bun crash signatures", () => {
     expect(isOpenCodeRuntimeCrashError("oh no: Bun has crashed. Segmentation fault")).toBe(true);
-    expect(isOpenCodeRuntimeCrashError("[Luan Work Agent] opencode runtime 崩溃 (code=3221226505)")).toBe(true);
+    expect(isOpenCodeRuntimeCrashError("[Quin Work Agent] opencode runtime 崩溃 (code=3221226505)")).toBe(true);
   });
 
   it("does not match generic connection failures", () => {
-    expect(isOpenCodeRuntimeCrashError("Luan Work Agent connection closed")).toBe(false);
+    expect(isOpenCodeRuntimeCrashError("Quin Work Agent connection closed")).toBe(false);
   });
 });
 
-describe("isLuanFileLockTimeoutError", () => {
+describe("isQuinFileLockTimeoutError", () => {
   it("matches direct and RPC-wrapped timeout codes", () => {
-    expect(isLuanFileLockTimeoutError({ code: LUAN_FILE_LOCK_TIMEOUT_ERROR_CODE })).toBe(true);
+    expect(isQuinFileLockTimeoutError({ code: QUIN_FILE_LOCK_TIMEOUT_ERROR_CODE })).toBe(true);
     expect(
-      isLuanFileLockTimeoutError({
-        error: { code: LUAN_FILE_LOCK_TIMEOUT_ERROR_CODE, message: "lock timeout" },
+      isQuinFileLockTimeoutError({
+        error: { code: QUIN_FILE_LOCK_TIMEOUT_ERROR_CODE, message: "lock timeout" },
       }),
     ).toBe(true);
   });
 
   it("does not classify legacy EEXIST as the explicit timeout code", () => {
-    expect(isLuanFileLockTimeoutError({ code: "EEXIST" })).toBe(false);
+    expect(isQuinFileLockTimeoutError({ code: "EEXIST" })).toBe(false);
   });
 });

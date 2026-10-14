@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-export const REWARDS_PARTITION = "persist:luan-rewards";
-export const REWARDS_CONTEXT_EVENT = "luan-rewards-context";
+export const REWARDS_PARTITION = "persist:quin-rewards";
+export const REWARDS_CONTEXT_EVENT = "quin-rewards-context";
 export const rewardsContextSchema = z.object({
   theme: z.enum(["zai-light", "zai-dark"]),
   locale: z.enum(["zh-CN", "en-US"]),
@@ -21,7 +21,7 @@ export function isTrustedRewardsUrl(
     const url = new URL(value);
     if (url.username || url.password) return false;
     const trusted =
-      ["https://www.luanwork.com", "https://www.luanwork.com"].includes(url.origin) ||
+      ["https://www.quinwork.com", "https://www.quinwork.com"].includes(url.origin) ||
       (options.dev === true && url.origin === "http://localhost:3000") ||
       (options.e2e === true &&
         url.protocol === "http:" &&
@@ -51,7 +51,7 @@ export function resolveRewardsOrigin(options: {
   } catch {
     // 配置值非法时回到受信任的环境地址，不让菜单点击直接抛异常。
   }
-  return options.env === "test" ? "https://www.luanwork.com" : "https://www.luanwork.com";
+  return options.env === "test" ? "https://www.quinwork.com" : "https://www.quinwork.com";
 }
 
 export function buildRewardsUrl(

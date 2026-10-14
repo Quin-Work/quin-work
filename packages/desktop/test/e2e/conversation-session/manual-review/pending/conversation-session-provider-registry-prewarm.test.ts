@@ -1,4 +1,4 @@
-import { encodeCustomModelValue } from "@luan/shared";
+import { encodeCustomModelValue } from "@quin/shared";
 import { clearAppData } from "../../../helpers/desktop-app.js";
 import {
   assertUpstreamRequestCapture,

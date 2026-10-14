@@ -1,4 +1,4 @@
-import type { BotGroupInputProgress, BotGroupInputStatus } from "@luan/shared";
+import type { BotGroupInputProgress, BotGroupInputStatus } from "@quin/shared";
 
 const rank = (state: BotGroupInputStatus) =>
   state === "waiting" ? 0 : state === "working" ? 1 : 2;

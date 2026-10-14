@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { atomicWriteText } from "../fs/atomicFileUtils.js";
-import { getLuanDataRootDir } from "../paths.js";
+import { getQuinDataRootDir } from "../paths.js";
 import {
   isSafeLibrarySegment,
   normalizeLibraryExtension,
@@ -25,7 +25,7 @@ import { extractLibraryText } from "./textExtract.js";
  * 修订写入即不可变：内容哈希进文件名，重复快照同内容幂等。
  */
 
-export const LIBRARY_DIR_ENV = "LUAN_LIBRARY_DIR";
+export const LIBRARY_DIR_ENV = "QUIN_LIBRARY_DIR";
 const INDEX_VERSION = 1;
 
 interface LibraryIndex {
@@ -81,7 +81,7 @@ export interface LibraryStore {
 }
 
 export function createLibraryStore(options: LibraryStoreOptions = {}): LibraryStore {
-  const rootDir = options.dataRootDir ?? getLuanDataRootDir();
+  const rootDir = options.dataRootDir ?? getQuinDataRootDir();
   const env = options.env ?? process.env;
   const libraryDir =
     env[LIBRARY_DIR_ENV]?.trim() || join(rootDir, "library");

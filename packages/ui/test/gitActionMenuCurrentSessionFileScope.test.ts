@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type {
   GitRepositorySummary,
-  LuanTaskChangeSummary,
-} from "@luan/shared";
+  QuinTaskChangeSummary,
+} from "@quin/shared";
 import type { GitBranchCommitPreviewFile } from "@/git-branch-switcher/display.js";
 import {
   filterCommitPreviewFilesByCurrentSession,
@@ -39,7 +39,7 @@ function createChange(
   };
 }
 
-function createSummary(path: string): LuanTaskChangeSummary {
+function createSummary(path: string): QuinTaskChangeSummary {
   return {
     fileCount: 1,
     added: 1,

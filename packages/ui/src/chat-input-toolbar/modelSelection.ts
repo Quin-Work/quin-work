@@ -1,5 +1,5 @@
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
-import { decodeCustomModelValue } from "@/lib/luanCustomModelValue.js";
+import { decodeCustomModelValue } from "@/lib/quinCustomModelValue.js";
 
 export function shouldShowManageModelsAction(
   onManageModels?: () => void,

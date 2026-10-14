@@ -42,15 +42,15 @@ import type {
   EnterpriseCodingPlanPricingRequest,
   EnterpriseCodingPlanPricingResponse,
   StartPlanPreviewConfig,
-  LuanModelContextBudgetStrategy,
+  QuinModelContextBudgetStrategy,
   ForceUpdateConfig,
   ManualClaimPlanPreviewSnapshot,
   ManualClaimPlanClaimRequest,
   ManualClaimPlanClaimResult,
   DynamicWorkflowClientConfig,
-} from "@luan/shared";
-import type { ModelSelectionView } from "@luan/provider";
-import { ServiceChannels } from "@luan/shared";
+} from "@quin/shared";
+import type { ModelSelectionView } from "@quin/provider";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface OffPeakClientConfig {
@@ -77,7 +77,7 @@ export interface ICodingPlanSubscriptionService {
     forceRefresh?: boolean;
   }): Promise<DynamicWorkflowClientConfig>;
   /** 兼容接口：固定返回 preflight-v1，不读取远端配置或缓存。 */
-  getModelContextBudgetStrategy(): Promise<LuanModelContextBudgetStrategy>;
+  getModelContextBudgetStrategy(): Promise<QuinModelContextBudgetStrategy>;
   getBillingDiscount(): Promise<CodingPlanBillingDiscountConfig | undefined>;
   getRequestVerificationConfig(): Promise<RequestVerificationConfig | null>;
   getForceUpdateConfig(): Promise<ForceUpdateConfig | null>;

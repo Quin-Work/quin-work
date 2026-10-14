@@ -1,10 +1,10 @@
 import { createRoot } from "react-dom/client";
-import { channelContentText, type ChannelContentPart } from "@luan/shared";
+import { channelContentText, type ChannelContentPart } from "@quin/shared";
 import { ConversationUserInputBubble } from "@/v4/ConversationUserInputBubble.js";
 import { BotTopicPreparationList } from "@/v4/BotTopicPreparation.js";
 import { ConversationQueuePanel } from "@/v4/ConversationQueuePanel.js";
-import type { QueueState } from "@luan/shared/luan-protocol-v4";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import type { QueueState } from "@quin/shared/quin-protocol-v4";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import "@/styles.css";
 const theme = new URLSearchParams(location.search).get("theme");
@@ -46,7 +46,7 @@ const queue = {
   revision: 1,
 } as unknown as QueueState;
 createRoot(document.getElementById("root")!).render(
-  <LuanIntlProvider initialLocale="zh-CN">
+  <QuinIntlProvider initialLocale="zh-CN">
     <TooltipProvider>
       <main className="min-h-screen bg-background p-6 text-foreground">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
@@ -71,5 +71,5 @@ createRoot(document.getElementById("root")!).render(
         </div>
       </main>
     </TooltipProvider>
-  </LuanIntlProvider>,
+  </QuinIntlProvider>,
 );

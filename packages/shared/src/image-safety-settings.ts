@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * 本地生成内容过滤的设置（PRD-Luan-Work.md FR-15.10）。
+ * 本地生成内容过滤的设置（PRD-Quin-Work.md FR-15.10）。
  *
  * 这个开关**默认关闭**，且必须与"分类器地址"一起呈现：只给一个开关而没地方填地址，用户开了之后
  * 只会得到"已开启但没有配置分类器"的拒绝（`local-image-safety.ts` 的 fail-closed），
@@ -15,7 +15,7 @@ export const imageSafetySettingsSchema = z
     /** 是否在保存产物之前做内容过滤。默认关闭（结构体缺席即关闭）。 */
     enabled: z.boolean(),
     /**
-     * 本地审核服务地址。协议见 `@luan/shared` 的 `IMAGE_SAFETY_CLASSIFIER_*`：
+     * 本地审核服务地址。协议见 `@quin/shared` 的 `IMAGE_SAFETY_CLASSIFIER_*`：
      * `POST <url>` 收 `{ imageBase64, mimeType }`，回 `{ blocked, reason?, score? }`。
      * 故意只支持这一种**我们自己定义的**形状：与其猜某个厂商的端点格式，
      * 不如让任何本地服务用 20 行适配。

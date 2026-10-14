@@ -18,7 +18,7 @@ import { ClientSceneLucideIcon } from "@/components/ClientSceneLucideIcon.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   resolveDraftSuggestedPromptText,
   type DraftSuggestedPromptItem,
@@ -183,7 +183,7 @@ export function ConversationDraftSuggestedPrompts({
   refreshDisabled = false,
   pluginActionPopover,
 }: ConversationDraftSuggestedPromptsProps) {
-  const { locale, intl } = useLuanIntl();
+  const { locale, intl } = useQuinIntl();
   const [confirmClose, setConfirmClose] = useState(false);
 
   if (items.length === 0) return null;
@@ -318,10 +318,10 @@ export function ConversationDraftSuggestedPrompts({
                   title={label}
                   disabled={!onSelect || disabled}
                   onClick={onSelect ? () => onSelect(item) : undefined}
-                  className="luan-draft-prompt-waterfall h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-lg px-3 text-start text-ui-caption font-normal leading-4.5 text-foreground"
+                  className="quin-draft-prompt-waterfall h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-lg px-3 text-start text-ui-caption font-normal leading-4.5 text-foreground"
                   style={
                     {
-                      "--luan-draft-prompt-waterfall-delay": `${index * 65}ms`,
+                      "--quin-draft-prompt-waterfall-delay": `${index * 65}ms`,
                     } as CSSProperties
                   }
                 >

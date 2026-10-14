@@ -96,7 +96,7 @@ app
     let htmlReads = 0;
     session
       .fromPartition(handle.partition)
-      .webRequest.onCompleted({ urls: ["luan-sandbox://*/*"] }, (event) => {
+      .webRequest.onCompleted({ urls: ["quin-sandbox://*/*"] }, (event) => {
         if (event.url.includes("/index.html")) htmlReads++;
       });
     ipcMain.handle("fixture-handle", () => {

@@ -12,7 +12,7 @@ import {
 } from "../src/notifications/webPushEncryption.js";
 
 /**
- * Web Push 载荷加密对照 **RFC 8291 附录 A 的官方测试向量**（PRD-Luan-Work.md FR-8 的推送部分）。
+ * Web Push 载荷加密对照 **RFC 8291 附录 A 的官方测试向量**（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 为什么这一层非要有向量测试：推送加密的错误几乎全是"静默"的——派生错了照样算出一段密文、
  * 照样能 POST 出去，推送服务或浏览器只是默默丢掉/解密失败，开发者能看到的最多是

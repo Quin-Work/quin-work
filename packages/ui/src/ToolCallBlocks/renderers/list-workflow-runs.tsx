@@ -1,6 +1,6 @@
 import { History } from "lucide-react";
 import { useMemo } from "react";
-import type { ToolCallListWorkflowRunsDisplay } from "@luan/shared/luan-protocol-v4";
+import type { ToolCallListWorkflowRunsDisplay } from "@quin/shared/quin-protocol-v4";
 import {
   RUN_STATUS_DOT,
   RUN_STATUS_TEXT,
@@ -8,7 +8,7 @@ import {
   workflowRunStopReasonMessageId,
 } from "@/components/workflow-graph/run-status-presentation.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import {
   formatWorkflowTimestamp,
@@ -29,7 +29,7 @@ const LIST_WORKFLOW_RUNS_TOOL_ICON = <History className="size-4 shrink-0 text-fo
  * 行尾给警示标注——「可能已中断」是读面标注不是状态改写，卡片上同样只标注。
  */
 export function ListWorkflowRunsToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { toolCall } = context.toolCallNode;
 
   const display = readToolResultDisplay(toolCall.raw);
@@ -127,7 +127,7 @@ export function ListWorkflowRunsToolCallBlock(context: ToolCallBlockRenderContex
 }
 
 function ListWorkflowRunsBody({ runs }: { runs: ToolCallListWorkflowRunsDisplay["runs"] }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const ownSessionLabel = intl.formatMessage({ id: "chat.toolCall.workflow.listRuns.ownSession" });
   const interruptedLabel = intl.formatMessage({

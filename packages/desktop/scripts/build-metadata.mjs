@@ -35,7 +35,7 @@ function findPackageDir(packageName, startDirs) {
   throw new Error(`Unable to find package directory for ${packageName}`);
 }
 
-const desktopDir = findPackageDir("@luan/desktop", [
+const desktopDir = findPackageDir("@quin/desktop", [
   moduleDir,
   resolve(moduleDir, ".."),
   process.cwd(),
@@ -75,7 +75,7 @@ function resolveCommitId() {
       .toString()
       .trim();
   } catch {
-    return process.env.LUAN_COMMIT ?? "unknown";
+    return process.env.QUIN_COMMIT ?? "unknown";
   }
 }
 

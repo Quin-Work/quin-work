@@ -1,7 +1,7 @@
 /* oxlint-disable eslint(max-lines) -- Browser Plugin、Chrome 数据导入与清理共享同一平台状态机，拆分会扩大 pending/失败回收边界。 */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
-import type { ChromeBrowserDataImportResult } from "@luan/shared";
+import type { ChromeBrowserDataImportResult } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   AlertDialog,
@@ -17,9 +17,9 @@ import { Switch } from "@/components/ui/switch.js";
 import { toast } from "@/components/ui/toast.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useLuanSessionService } from "@/hooks/useLuanSessionService.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
-import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/luanDraftSkillInvalidation.js";
+import { useQuinSessionService } from "@/hooks/useQuinSessionService.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/quinDraftSkillInvalidation.js";
 import { logger } from "@/logger.js";
 import { startUserAction } from "@/lib/userActionTelemetry.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
@@ -79,10 +79,10 @@ export function BrowserSettingsSection({
   embeddedBrowserAllowInsecureCertificates = false,
   onEmbeddedBrowserAllowInsecureCertificatesChange = async () => {},
 }: BrowserSettingsSectionProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const { pluginManagementService, skillsService } = useServices();
-  const luanSessionService = useLuanSessionService(
+  const quinSessionService = useQuinSessionService(
     workspacePath ?? undefined,
     undefined,
     workspaceIdentity,
@@ -120,7 +120,7 @@ export function BrowserSettingsSection({
 
   const refreshAfterPluginChange = useCallback(async () => {
     await invalidateDeferredDraftSessionForSkillChange({
-      luanSessionService,
+      quinSessionService,
       workspacePath,
       workspaceIdentity: normalizedWorkspaceIdentity ?? undefined,
       reason: "settings-browser-use-plugin-enabled",
@@ -139,7 +139,7 @@ export function BrowserSettingsSection({
     skillStoreWorkspacePath,
     skillsService,
     workspacePath,
-    luanSessionService,
+    quinSessionService,
   ]);
 
   const handleBrowserEnabledChange = useCallback(

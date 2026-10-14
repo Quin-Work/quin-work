@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { groupTaskTimelineItems, resolveTaskTimelineGroupKey } from "@/lib/taskTimelineGroups.js";
 
 function localTimestamp(
@@ -14,12 +14,12 @@ function localTimestamp(
   return new Date(year, month - 1, day, hour, minute).getTime();
 }
 
-function createTask(taskId: string, createdAt: number, updatedAt = createdAt): LuanTaskMeta {
+function createTask(taskId: string, createdAt: number, updatedAt = createdAt): QuinTaskMeta {
   return {
     taskId,
     traceId: `trace-${taskId}`,
     title: taskId,
-    workspacePath: "/tmp/luan-task-timeline",
+    workspacePath: "/tmp/quin-task-timeline",
     createdAt,
     updatedAt,
     mode: "default",

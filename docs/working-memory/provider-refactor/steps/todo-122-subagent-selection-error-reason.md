@@ -50,9 +50,9 @@
 
 ## 代码入口
 
-- `apps/luan-cli/packages/core/src/runtime/helpers/subagent-selection.ts`
-- `apps/luan-cli/packages/core/src/errors/error-payload.ts`
-- `apps/luan-cli/packages/core/src/tool/executor/errors.ts`
-- `apps/luan-cli/packages/core/src/subagent/runner.ts`
-- `apps/luan-cli/packages/adapters/src/logging/serialize.ts`
+- `apps/quin-cli/packages/core/src/runtime/helpers/subagent-selection.ts`
+- `apps/quin-cli/packages/core/src/errors/error-payload.ts`
+- `apps/quin-cli/packages/core/src/tool/executor/errors.ts`
+- `apps/quin-cli/packages/core/src/subagent/runner.ts`
+- `apps/quin-cli/packages/adapters/src/logging/serialize.ts`
 - `packages/ui/src/ToolCallBlocks/ToolLayout.tsx`

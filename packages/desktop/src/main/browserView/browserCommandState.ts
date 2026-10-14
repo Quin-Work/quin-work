@@ -1,4 +1,4 @@
-import type { BrowserPageState } from "@luan/shared";
+import type { BrowserPageState } from "@quin/shared";
 import type { ControlledViewWebContents } from "./browserCommandTypes.js";
 
 /**

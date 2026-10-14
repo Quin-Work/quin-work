@@ -12,11 +12,11 @@ import {
   resolveMessageStreamdownMode,
 } from "@/components/ai-elements/message.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: (selector: (state: unknown) => unknown) =>
+  useOptionalQuinStore: () => null,
+  useQuinStore: (selector: (state: unknown) => unknown) =>
     selector({
       codePreviewSettings: {
         darkTheme: "github-dark",
@@ -45,7 +45,7 @@ describe("resolveMessageStreamdownMode", () => {
   it("invalidates memoized artifact images when their session or reader changes", () => {
     const readAttachment = vi.fn();
     const base = {
-      children: "![CUA](luan-artifact://session-1/shot)",
+      children: "![CUA](quin-artifact://session-1/shot)",
       sessionId: "session-1",
       readAttachment,
     };
@@ -165,26 +165,26 @@ describe("resolveMessageStreamdownMode", () => {
   it("Assistant citation 使用现有文件链接渲染，普通文件名仍保持原文", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
           {
-            renderLuanFileCitations: true,
+            renderQuinFileCitations: true,
             workspacePath: "/workspace",
             onOpenFileLink: vi.fn(),
           },
           [
             "普通文件 report.pdf。",
-            ':luan-file-citation{path="docs/年度 报告.pdf" purpose="output" page_number=2}',
-            ':::luan-file-citation{path="docs/论文.pdf" purpose="source"}',
+            ':quin-file-citation{path="docs/年度 报告.pdf" purpose="output" page_number=2}',
+            ':::quin-file-citation{path="docs/论文.pdf" purpose="source"}',
           ].join("\n\n"),
         ),
       ),
     );
 
     expect(html).toContain("普通文件 report.pdf");
-    expect(html).not.toContain(":luan-file-citation");
+    expect(html).not.toContain(":quin-file-citation");
     expect(html).toContain("<button");
     expect(html).toContain('title="/workspace/docs/年度 报告.pdf"');
     expect(html).toContain('title="/workspace/docs/论文.pdf"');
@@ -194,17 +194,17 @@ describe("resolveMessageStreamdownMode", () => {
   it("citation 和 Markdown 文件链接支持智能引号且不污染路径", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
           {
-            renderLuanFileCitations: true,
+            renderQuinFileCitations: true,
             workspacePath: "/workspace",
             onOpenFileLink: vi.fn(),
           },
           [
-            '规划完成。已生成 ：:luan-file-citation{path=“/workspace/冰岛 行程.pdf” purpose="output"}',
+            '规划完成。已生成 ：:quin-file-citation{path=“/workspace/冰岛 行程.pdf” purpose="output"}',
             "[说明](‘docs/说明.md’)",
           ].join("\n\n"),
         ),
@@ -221,7 +221,7 @@ describe("resolveMessageStreamdownMode", () => {
   it("正文文件链接由文字提供真实基线，图标独立居中，并仅在 hover 显示虚线下划线", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
@@ -255,12 +255,12 @@ describe("resolveMessageStreamdownMode", () => {
   it("正文公网链接与文件链接使用相同的浏览器式链接交互", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
           { onOpenExternalUrl: vi.fn() },
-          "[Luan Work](https://luan-ai.com)",
+          "[Quin Work](https://quin-ai.com)",
         ),
       ),
     );
@@ -275,36 +275,36 @@ describe("resolveMessageStreamdownMode", () => {
   it("streaming 时隐藏未闭合 citation，异常换行后的正文仍可见", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
           {
-            renderLuanFileCitations: true,
+            renderQuinFileCitations: true,
             streaming: true,
             workspacePath: "/workspace",
             onOpenFileLink: vi.fn(),
           },
-          '正文\n::luan-file-citation{path="docs/report.pdf"',
+          '正文\n::quin-file-citation{path="docs/report.pdf"',
         ),
       ),
     );
     expect(html).toContain("正文");
-    expect(html).not.toContain("::luan-file-citation");
+    expect(html).not.toContain("::quin-file-citation");
 
     const malformedHtml = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
           {
-            renderLuanFileCitations: true,
+            renderQuinFileCitations: true,
             streaming: true,
             workspacePath: "/workspace",
             onOpenFileLink: vi.fn(),
           },
-          '正文\n::luan-file-citation{path="docs/report.pdf"\n后续说明仍然可见',
+          '正文\n::quin-file-citation{path="docs/report.pdf"\n后续说明仍然可见',
         ),
       ),
     );
@@ -317,16 +317,16 @@ describe("resolveMessageStreamdownMode", () => {
   ])("Assistant citation 的 Windows %s 通过 harden 后仍可点击", (_case, path, resolvedPath) => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
           {
-            renderLuanFileCitations: true,
+            renderQuinFileCitations: true,
             workspacePath: "C:\\workspace",
             onOpenFileLink: vi.fn(),
           },
-          `::luan-file-citation{path="${path}" purpose="output"}`,
+          `::quin-file-citation{path="${path}" purpose="output"}`,
         ),
       ),
     );
@@ -337,12 +337,12 @@ describe("resolveMessageStreamdownMode", () => {
   });
 
   it("越界 citation 保持原文且不生成文件链接", () => {
-    const directive = '::luan-file-citation{path="foo/../../private.pdf"}';
+    const directive = '::quin-file-citation{path="foo/../../private.pdf"}';
     const html = renderToStaticMarkup(
       createElement(
         MessageResponse,
         {
-          renderLuanFileCitations: true,
+          renderQuinFileCitations: true,
           workspacePath: "/workspace",
           onOpenFileLink: vi.fn(),
         },
@@ -350,16 +350,16 @@ describe("resolveMessageStreamdownMode", () => {
       ),
     );
 
-    expect(html).toContain("::luan-file-citation");
+    expect(html).toContain("::quin-file-citation");
     expect(html).not.toContain('title="/workspace/foo/../../private.pdf"');
   });
 
   it("citation 不解析代码节点，并保留 Streamdown 默认 GFM 表格", () => {
-    const directive = '::luan-file-citation{path="docs/report.pdf"}';
-    const compatibilityDirective = ':luan-file-citation{path="docs/legacy.pdf"}';
+    const directive = '::quin-file-citation{path="docs/report.pdf"}';
+    const compatibilityDirective = ':quin-file-citation{path="docs/legacy.pdf"}';
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           TooltipProvider,
@@ -367,7 +367,7 @@ describe("resolveMessageStreamdownMode", () => {
           createElement(
             MessageResponse,
             {
-              renderLuanFileCitations: true,
+              renderQuinFileCitations: true,
               workspacePath: "/workspace",
               onOpenFileLink: vi.fn(),
             },
@@ -384,8 +384,8 @@ describe("resolveMessageStreamdownMode", () => {
       ),
     );
 
-    expect(html).toContain("::luan-file-citation");
-    expect(html).toContain(":luan-file-citation");
+    expect(html).toContain("::quin-file-citation");
+    expect(html).toContain(":quin-file-citation");
     expect(html).toContain("<table");
     expect(html).not.toContain('title="/workspace/docs/report.pdf"');
     expect(html).not.toContain('title="/workspace/docs/legacy.pdf"');
@@ -403,7 +403,7 @@ describe("resolveMessageStreamdownMode", () => {
   ])("Windows 绝对 Markdown 链接（%s）通过 harden 后仍可点击", (_case, markdown, path) => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
@@ -424,7 +424,7 @@ describe("resolveMessageStreamdownMode", () => {
   it("UNC workspace 中 Windows 绝对 Markdown 链接通过 harden 后仍可点击", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
@@ -449,7 +449,7 @@ describe("resolveMessageStreamdownMode", () => {
   ])("Windows 绝对 Markdown 图片（%s）通过 harden 后保留本地路径", (_case, markdown) => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(MessageResponse, { workspacePath: "C:\\workspace" }, markdown),
       ),
@@ -463,7 +463,7 @@ describe("resolveMessageStreamdownMode", () => {
   it("UNC workspace 中 Windows 绝对 Markdown 图片通过 harden 后保留本地路径", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
@@ -481,7 +481,7 @@ describe("resolveMessageStreamdownMode", () => {
   it("正文裸文件名保持普通文本且 GFM 表格正常渲染", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           TooltipProvider,
@@ -630,7 +630,7 @@ describe("resolveMessageStreamdownMode", () => {
   it("rewrites assistant artifact images before Streamdown hardening", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,
@@ -642,14 +642,14 @@ describe("resolveMessageStreamdownMode", () => {
               mediaType: "image/png",
             }),
           },
-          "![CUA](luan-artifact://session-1/shot)",
+          "![CUA](quin-artifact://session-1/shot)",
         ),
       ),
     );
 
     expect(html).toContain('data-markdown-local-image="loading"');
     expect(html).not.toContain("Image blocked");
-    expect(html).not.toContain("luan-artifact://");
+    expect(html).not.toContain("quin-artifact://");
   });
 
   it("keeps paired currency dollars as text", () => {
@@ -698,7 +698,7 @@ describe("resolveMessageStreamdownMode", () => {
     ) as { dependencies?: Record<string, string> };
 
     expect(styles).toContain('@import "katex/dist/katex.min.css";');
-    // Bugfix: styles.css 作为 @luan/ui 的公开入口会被 web/desktop 直接构建，
+    // Bugfix: styles.css 作为 @quin/ui 的公开入口会被 web/desktop 直接构建，
     // 不能依赖 pnpm hoist 偶然把间接依赖 katex 放到根 node_modules。
     expect(packageJson.dependencies?.katex).toBeTruthy();
   });
@@ -715,7 +715,7 @@ it("通用模式回答保留代码容器和复制入口，锁定换行入口且�
   const render = (forceCodeWrap: boolean) =>
     renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           TooltipProvider,

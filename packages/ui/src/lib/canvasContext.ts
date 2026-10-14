@@ -1,5 +1,5 @@
 /**
- * 画布 → 会话的「加入对话上下文」（PRD-Luan-Work.md FR-20.27 / FR-20.24 的批量那一项）。
+ * 画布 → 会话的「加入对话上下文」（PRD-Quin-Work.md FR-20.27 / FR-20.24 的批量那一项）。
  *
  * 走的是一条**已有的**管线：像"粘贴文本"那样，把引用落成一个临时文本附件
  * （`platform.createTempTextAttachment` → `addPreparedAttachments`）。这样做的理由：
@@ -14,7 +14,7 @@
  * 句柄优先用工作区路径（agent 能直接读），其次用产物 uri（agent 走附件读链路）。
  */
 
-export const CANVAS_ADD_TO_CHAT_EVENT = "luan:canvas-add-to-chat";
+export const CANVAS_ADD_TO_CHAT_EVENT = "quin:canvas-add-to-chat";
 
 export interface CanvasContextItem {
   /** 条目在画布上的标题（用户看到的名字，可能被重命名过）。 */
@@ -23,7 +23,7 @@ export interface CanvasContextItem {
   readonly kindLabel: string;
   /** 工作区内的绝对路径（有就用它）。 */
   readonly path?: string;
-  /** 产物 uri（`luan-artifact://…`）。 */
+  /** 产物 uri（`quin-artifact://…`）。 */
   readonly uri?: string;
 }
 

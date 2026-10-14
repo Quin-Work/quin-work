@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from "react";
 import {
   EmbeddedBrowserWebviewChannels,
   type EmbeddedBrowserWheelBoundaryPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 import { logger } from "@/logger.js";
 
 function validatedDelta(value: unknown): number {

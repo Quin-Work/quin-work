@@ -1,27 +1,27 @@
 import {
   ApiError,
-  DEFAULT_LUAN_ENDPOINT_ORIGIN,
-  normalizeLuanEndpointOrigin,
-  rewriteLuanEndpointUrl,
+  DEFAULT_QUIN_ENDPOINT_ORIGIN,
+  normalizeQuinEndpointOrigin,
+  rewriteQuinEndpointUrl,
   type ApiClient,
   type ApiRequestInit,
-} from "@luan/shared";
+} from "@quin/shared";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
-import { buildLuanSourceHeaders } from "../sourceHeaders.js";
+import { buildQuinSourceHeaders } from "../sourceHeaders.js";
 import { withRequestIdHeader } from "./requestIdHeaders.js";
 
 const log = createServiceLogger("node-api-client");
 
 interface NodeApiClientOptions {
   fetchImpl?: typeof fetch;
-  onLuanJwtInvalid?: (input: string | URL, headers: Headers) => void;
-  isLuanJwtRequest?: (input: string | URL, headers: Headers) => boolean | Promise<boolean>;
+  onQuinJwtInvalid?: (input: string | URL, headers: Headers) => void;
+  isQuinJwtRequest?: (input: string | URL, headers: Headers) => boolean | Promise<boolean>;
   isBusinessUnauthorizedRequest?: (
     input: string | URL,
     headers: Headers,
   ) => boolean | Promise<boolean>;
   businessUnauthorizedObservationTimeoutMs?: number;
-  resolveLuanEndpointOrigin?: () => Promise<string> | string;
+  resolveQuinEndpointOrigin?: () => Promise<string> | string;
 }
 
 const DEFAULT_BUSINESS_UNAUTHORIZED_OBSERVATION_TIMEOUT_MS = 1000;
@@ -113,24 +113,24 @@ function readHeaderKeys(headers: RequestInit["headers"] | undefined): string[] {
 
 function isRequestForEndpoint(input: string | URL, endpointOrigin: string): boolean {
   try {
-    return new URL(resolveUrl(input)).origin === normalizeLuanEndpointOrigin(endpointOrigin);
+    return new URL(resolveUrl(input)).origin === normalizeQuinEndpointOrigin(endpointOrigin);
   } catch {
     return false;
   }
 }
 
-function withLuanEndpointHeaders(
+function withQuinEndpointHeaders(
   headers: RequestInit["headers"] | undefined,
   endpointOrigin: string,
 ): RequestInit["headers"] {
-  const next = new Headers(buildLuanSourceHeaders());
+  const next = new Headers(buildQuinSourceHeaders());
   if (headers) {
     new Headers(headers).forEach((value, key) => {
       next.set(key, value);
     });
   }
 
-  if (next.get("HTTP-Referer") === DEFAULT_LUAN_ENDPOINT_ORIGIN) {
+  if (next.get("HTTP-Referer") === DEFAULT_QUIN_ENDPOINT_ORIGIN) {
     next.set("HTTP-Referer", endpointOrigin);
   }
   return next;
@@ -145,36 +145,36 @@ function resolveRequestHeaders(
     return headers;
   }
 
-  // Luan 后端请求以前只有部分业务路径手动补来源头。
+  // Quin 后端请求以前只有部分业务路径手动补来源头。
   // 统一在 ApiClient 出口按 endpoint origin 注入，避免 OAuth/config/billing/snapshot 等链路遗漏。
-  return withLuanEndpointHeaders(headers, endpointOrigin);
+  return withQuinEndpointHeaders(headers, endpointOrigin);
 }
 
 export class NodeApiClient implements ApiClient {
   private readonly fetchImpl?: typeof fetch;
-  private readonly resolveLuanEndpointOrigin?: () => Promise<string> | string;
-  private readonly onLuanJwtInvalid?: (input: string | URL, headers: Headers) => void;
-  private readonly isLuanJwtRequest?: NodeApiClientOptions["isLuanJwtRequest"];
+  private readonly resolveQuinEndpointOrigin?: () => Promise<string> | string;
+  private readonly onQuinJwtInvalid?: (input: string | URL, headers: Headers) => void;
+  private readonly isQuinJwtRequest?: NodeApiClientOptions["isQuinJwtRequest"];
   private readonly isBusinessUnauthorizedRequest?: NodeApiClientOptions["isBusinessUnauthorizedRequest"];
   private readonly businessUnauthorizedObservationTimeoutMs: number;
 
   constructor(options: NodeApiClientOptions = {}) {
     this.fetchImpl = options.fetchImpl;
-    this.onLuanJwtInvalid = options.onLuanJwtInvalid;
-    this.isLuanJwtRequest = options.isLuanJwtRequest;
+    this.onQuinJwtInvalid = options.onQuinJwtInvalid;
+    this.isQuinJwtRequest = options.isQuinJwtRequest;
     this.isBusinessUnauthorizedRequest = options.isBusinessUnauthorizedRequest;
     this.businessUnauthorizedObservationTimeoutMs =
       options.businessUnauthorizedObservationTimeoutMs ??
       DEFAULT_BUSINESS_UNAUTHORIZED_OBSERVATION_TIMEOUT_MS;
-    this.resolveLuanEndpointOrigin = options.resolveLuanEndpointOrigin;
+    this.resolveQuinEndpointOrigin = options.resolveQuinEndpointOrigin;
   }
 
   async request(input: string | URL, init?: ApiRequestInit): Promise<Response> {
-    const endpointOrigin = this.resolveLuanEndpointOrigin
-      ? await this.resolveLuanEndpointOrigin()
+    const endpointOrigin = this.resolveQuinEndpointOrigin
+      ? await this.resolveQuinEndpointOrigin()
       : undefined;
-    const activeEndpointOrigin = endpointOrigin ?? DEFAULT_LUAN_ENDPOINT_ORIGIN;
-    const requestInput = rewriteLuanEndpointUrl(input, activeEndpointOrigin);
+    const activeEndpointOrigin = endpointOrigin ?? DEFAULT_QUIN_ENDPOINT_ORIGIN;
+    const requestInput = rewriteQuinEndpointUrl(input, activeEndpointOrigin);
     const url = resolveUrl(requestInput);
     const method = resolveMethod(init);
     const timeoutMs = init?.timeoutMs;
@@ -203,7 +203,7 @@ export class NodeApiClient implements ApiClient {
       );
       if (isRequestForEndpoint(requestInput, activeEndpointOrigin)) {
         // 调试说明：这里只记录 header key，避免 Authorization / token 等敏感值落盘。
-        log.debug(undefined, "luan endpoint request headers prepared", {
+        log.debug(undefined, "quin endpoint request headers prepared", {
           headerKeys: readHeaderKeys(requestHeaders),
           method,
           url,
@@ -214,15 +214,15 @@ export class NodeApiClient implements ApiClient {
         headers: requestHeaders,
         ...(signal ? { signal } : {}),
       });
-      if ((response.status === 401 || response.status === 200) && this.onLuanJwtInvalid) {
+      if ((response.status === 401 || response.status === 200) && this.onQuinJwtInvalid) {
         try {
           const requestHeadersForObservation = new Headers(requestHeaders);
-          const isCurrentLuanJwtRequest = await this.isLuanJwtRequest?.(
+          const isCurrentQuinJwtRequest = await this.isQuinJwtRequest?.(
             requestInput,
             requestHeadersForObservation,
           );
           if (
-            isCurrentLuanJwtRequest &&
+            isCurrentQuinJwtRequest &&
             (response.status === 401 ||
               ((await this.isBusinessUnauthorizedRequest?.(
                 requestInput,
@@ -233,10 +233,10 @@ export class NodeApiClient implements ApiClient {
                   this.businessUnauthorizedObservationTimeoutMs,
                 ))))
           ) {
-            this.onLuanJwtInvalid(requestInput, requestHeadersForObservation);
+            this.onQuinJwtInvalid(requestInput, requestHeadersForObservation);
           }
         } catch (error) {
-          log.warn("luan jwt invalid response observation failed", { error });
+          log.warn("quin jwt invalid response observation failed", { error });
         }
       }
       return response;

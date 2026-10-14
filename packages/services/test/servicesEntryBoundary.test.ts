@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 describe("services package entry boundaries", () => {
   it("keeps conversation-share runtime implementations out of the browser-safe root entry", async () => {
-    const browserSafeEntry = await import("@luan/services");
+    const browserSafeEntry = await import("@quin/services");
 
     expect(browserSafeEntry.IConversationShareService).toBeDefined();
     expect(browserSafeEntry.ConversationShareServiceError).toBeDefined();
@@ -11,17 +11,17 @@ describe("services package entry boundaries", () => {
   });
 
   it("exposes conversation-share runtime implementations from the node entry", async () => {
-    const nodeEntry = await import("@luan/services/node");
+    const nodeEntry = await import("@quin/services/node");
 
     expect(nodeEntry.ConversationShareService).toBeDefined();
     expect(nodeEntry.ConversationShareHttpClient).toBeDefined();
   });
 
   it("keeps the conversation-share test double out of both published entries", async () => {
-    // Mock 只服务单测；一旦被 re-export 就会随 @luan/services 进入桌面端产物。
+    // Mock 只服务单测；一旦被 re-export 就会随 @quin/services 进入桌面端产物。
     const [browserSafeEntry, nodeEntry] = await Promise.all([
-      import("@luan/services"),
-      import("@luan/services/node"),
+      import("@quin/services"),
+      import("@quin/services/node"),
     ]);
 
     expect(browserSafeEntry).not.toHaveProperty("ConversationShareMockApiClient");

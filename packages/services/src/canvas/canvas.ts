@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { boardSnapshotSchema } from "./boardSnapshot.js";
-import { ServiceChannels } from "@luan/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 /**
- * 无限画布的数据模型（PRD-Luan-Work.md FR-20.1 ~ FR-20.5）。
+ * 无限画布的数据模型（PRD-Quin-Work.md FR-20.1 ~ FR-20.5）。
  *
  * 两条设计决定值得说清楚，因为它们决定了后面所有代码的形状：
  *
@@ -15,7 +15,7 @@ import { createServiceDescriptor } from "../descriptors.js";
  *    「源码视图 + 新窗口打开」，而不是"尝试 iframe 然后失败"。状态写在数据里，
  *    渲染层不需要猜当前环境能不能沙箱。
  *
- * 画布本身不存"节点内容"：图片、视频、产物都只存**引用**（`luan-artifact://` 或绝对路径）。
+ * 画布本身不存"节点内容"：图片、视频、产物都只存**引用**（`quin-artifact://` 或绝对路径）。
  * 把二进制塞进画布文档会让它变成几 MB 的 JSON，列表、diff、手改全部变得不可用。
  */
 
@@ -271,11 +271,11 @@ export function createEmptyCanvasDocument(input: {
 }
 
 /**
- * 无限画布的服务契约（PRD-Luan-Work.md FR-20.3 / 20.4）。
+ * 无限画布的服务契约（PRD-Quin-Work.md FR-20.3 / 20.4）。
  *
  * **契约必须住在这个文件里**，而不是 `canvasService.ts`：根 `index.ts` 只允许导出
  * 「descriptor + 类型 + 纯模型」，而 `canvasService.ts` 会 import 落盘层
- * （→ `fs/atomicFileUtils` → `node:timers/promises`）。渲染层经 `@luan/services`
+ * （→ `fs/atomicFileUtils` → `node:timers/promises`）。渲染层经 `@quin/services`
  * 拉进那条链的话，**整个应用会黑屏**（仓库里已有先例，index.ts 里写着这条注释）。
  *
  * 方法刻意保持"文档级"（整份读、整份写）：画布编辑在渲染层是连续交互（拖动、框选、对齐），

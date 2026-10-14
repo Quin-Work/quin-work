@@ -3,7 +3,7 @@ import type {
   BrowserViewScreenshotSurfacePreparePayload,
   BrowserViewScreenshotSurfaceReleasePayload,
   BrowserViewSurfaceScaleMode,
-} from "@luan/shared";
+} from "@quin/shared";
 
 const VIEWPORT_TOLERANCE_PX = 1;
 

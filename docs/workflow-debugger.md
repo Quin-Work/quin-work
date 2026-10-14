@@ -1,10 +1,10 @@
 # Workflow Debugger
 
-Workflow Debugger is a lightweight side-pane tool for inspecting Luan Work Agent workflow runs.
+Workflow Debugger is a lightweight side-pane tool for inspecting Quin Work Agent workflow runs.
 
 ## Scope
 
-The default workflow kind is `expert`, while the Luan Work task service/types accept arbitrary non-empty workflow kinds and optional `definitionId` values from newer Luan Work agents. The panel is intentionally debugging-oriented and shows:
+The default workflow kind is `expert`, while the Quin Work task service/types accept arbitrary non-empty workflow kinds and optional `definitionId` values from newer Quin Work agents. The panel is intentionally debugging-oriented and shows:
 
 - workflow run list for the active workspace
 - selected run snapshot
@@ -13,24 +13,24 @@ The default workflow kind is `expert`, while the Luan Work task service/types ac
 - activity to child session mapping
 - recent workflow events
 
-## Luan Work Integration
+## Quin Work Integration
 
-The renderer never reads `~/.luan/cli/workflows` directly. It calls `ILuanTaskService`, which currently exposes the shared `IWorkflowService` shape.
+The renderer never reads `~/.quin/cli/workflows` directly. It calls `IQuinTaskService`, which currently exposes the shared `IWorkflowService` shape.
 
-Current branch status: the UI and shared `LuanWorkflow*` types are still present, but the Luan Work task service adapter only returns empty workflow data and marks mutating workflow operations unsupported. The intended agent extension methods remain:
+Current branch status: the UI and shared `QuinWorkflow*` types are still present, but the Quin Work task service adapter only returns empty workflow data and marks mutating workflow operations unsupported. The intended agent extension methods remain:
 
-- `luan.dev/workflow/start`
-- `luan.dev/workflow/list`
-- `luan.dev/workflow/get`
-- `luan.dev/workflow/cancel`
+- `quin.dev/workflow/start`
+- `quin.dev/workflow/list`
+- `quin.dev/workflow/get`
+- `quin.dev/workflow/cancel`
 
 Live updates are delivered through the extension notification:
 
-- `luan.dev/workflow/event`
+- `quin.dev/workflow/event`
 
-When workflow transport is reconnected, the adapter must map that notification into a workspace event with type `workspace_workflow_event`, preserving `kind`, `nodeId`, and small structured `payload` fields. Preserving these fields is required for incremental scheduler/frontier updates from `luan-cli`; older clients that dropped them had to reload the full snapshot to understand node movement.
+When workflow transport is reconnected, the adapter must map that notification into a workspace event with type `workspace_workflow_event`, preserving `kind`, `nodeId`, and small structured `payload` fields. Preserving these fields is required for incremental scheduler/frontier updates from `quin-cli`; older clients that dropped them had to reload the full snapshot to understand node movement.
 
-The graph view uses the `snapshot.graph` payload returned by `luan.dev/workflow/get`.
+The graph view uses the `snapshot.graph` payload returned by `quin.dev/workflow/get`.
 When the response also includes `scheduler`, the graph view prefers that derived server state and falls back to local graph derivation for older agents.
 It derives:
 

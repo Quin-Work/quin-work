@@ -18,7 +18,7 @@ import {
 } from "../src/evolution/index.js";
 
 /**
- * 进化的硬边界与回滚（PRD-Luan-Work.md FR-18.E5 / E7）。
+ * 进化的硬边界与回滚（PRD-Quin-Work.md FR-18.E5 / E7）。
  *
  * 这一组断言的分量比其他任何一组都重：进化是**会自动写文件的**能力，
  * 一旦边界写错，它就能改程序代码。所以这里的用例是"攻击面清单"，
@@ -52,7 +52,7 @@ function proposal(overrides: Partial<EvolutionProposal> = {}): EvolutionProposal
 }
 
 async function withRoot<T>(run: (rootDir: string) => Promise<T>): Promise<T> {
-  const rootDir = await mkdtemp(join(tmpdir(), "luan-evolution-"));
+  const rootDir = await mkdtemp(join(tmpdir(), "quin-evolution-"));
   try {
     return await run(rootDir);
   } finally {
@@ -86,7 +86,7 @@ test("边界：白名单内的路径按目录判定种类，AGENTS.md 单独成�
     ["skills/release/SKILL.md", "skill"],
     [".agents/skills/foo.md", "skill"],
     ["agents/reviewer.md", "subagent-profile"],
-    [".luan/workflows/release.md", "workflow-template"],
+    [".quin/workflows/release.md", "workflow-template"],
     ["prompts/tone.md", "prompt-snippet"],
   ];
   for (const [targetPath, kind] of allowed) {

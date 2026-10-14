@@ -1,11 +1,11 @@
 import { parentPort, workerData } from "node:worker_threads";
 import { z } from "zod";
-import { prepareTasksIndexStorage } from "@luan/services/storage-startup";
+import { prepareTasksIndexStorage } from "@quin/services/storage-startup";
 import {
   classifyDatabaseStartupError,
   databaseStartupErrorDetails,
   databaseMigrationFactsSchema,
-} from "@luan/shared";
+} from "@quin/shared";
 
 const data = z
   .object({ path: z.string().min(1) })

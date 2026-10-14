@@ -20,7 +20,7 @@ import {
   TID_CRON_CREATE_OPEN,
   TID_V4_FEEDBACK_DISLIKE,
   TID_V4_FORK,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,

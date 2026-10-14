@@ -6,8 +6,8 @@ import type {
   PluginMarketplaceSummary,
   PluginScope,
   PluginsCapability,
-} from "@luan/shared";
-import type { IPluginsService } from "@luan/services";
+} from "@quin/shared";
+import type { IPluginsService } from "@quin/services";
 import { logger } from "@/logger.js";
 
 function buildPluginOperationId(

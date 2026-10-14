@@ -50,7 +50,7 @@ export type {
   ConversationShareTurnPreflightResult,
   PublishTextConversationInput,
 } from "./conversation-share/conversationShare.js";
-// Conversation share 的具体实现依赖 Node 文件系统，只能从 @luan/services/node 引入；
+// Conversation share 的具体实现依赖 Node 文件系统，只能从 @quin/services/node 引入；
 // 根入口必须保持 browser-safe，避免 renderer 解析到 node:* 模块。
 export {
   createConversationTelemetryService,
@@ -91,11 +91,11 @@ export type {
   OnboardingRecordServiceFactory,
 } from "./onboarding/onboardingRecord.js";
 // 这里只能导出 descriptor 和类型。根 index 会被 renderer 经 value import 拉进浏览器包，
-// 若 value 导出 createOnboardingRecordService，会连带 fs/atomicFileUtils → @luan/shared/node →
+// 若 value 导出 createOnboardingRecordService，会连带 fs/atomicFileUtils → @quin/shared/node →
 // node:timers/promises 整条 Node 链进浏览器，模块加载直接抛错导致整个应用黑屏。
 // 工厂函数由 host 侧（node.ts）与测试从实现文件路径直接导入，与 createSettingService 同惯例。
 
-// Host 出网记录（FR-3.9 隐私仪表盘的数据面）：同样只导出 descriptor（类型走 @luan/shared）。
+// Host 出网记录（FR-3.9 隐私仪表盘的数据面）：同样只导出 descriptor（类型走 @quin/shared）。
 export { INetworkActivityService } from "./network/networkActivity.js";
 
 // 工具产物清单（FR-20 画布）：同样只导出 descriptor（实现走 node.ts 直连）。
@@ -117,8 +117,8 @@ export type {
   BroadcastMessage,
 } from "./broadcast/broadcast.js";
 
-// Luan task wrapper service — task 列表/置顶/归档等 app 侧包装状态入口。
-export { ILuanTaskService } from "./session/luanTaskService.js";
+// Quin task wrapper service — task 列表/置顶/归档等 app 侧包装状态入口。
+export { IQuinTaskService } from "./session/quinTaskService.js";
 // Coding Plan 订阅服务（上游 v3.15.1）：desktop 远端连接装配依赖。
 export {
   ICodingPlanSubscriptionService,
@@ -126,33 +126,33 @@ export {
 } from "./coding-plan-subscription/codingPlanSubscription.js";
 export { createCodingPlanSubscriptionService } from "./coding-plan-subscription/codingPlanSubscriptionService.js";
 export type {
-  LuanArchivedTaskDeletionResult,
-  LuanModelTrajectory,
-  LuanModelTrajectoryCallSource,
-  LuanModelTrajectoryCallSourceKind,
-  LuanModelTrajectoryContentPart,
-  LuanModelTrajectoryMessage,
-  LuanModelTrajectoryRecord,
-  LuanModelTrajectoryUsage,
-  LuanTaskListKind,
-  LuanTaskListQuery,
-  LuanTaskListResult,
-  LuanTaskListSortBy,
-  LuanTaskListWorkspaceScope,
-  LuanTaskReadyOutcome,
-  LuanGroupedTaskRef,
-  LuanGroupedTaskView,
-  LuanGroupedTaskViewNode,
-  LuanGroupedTaskViewOrderInput,
-  LuanGroupedTaskViewQuery,
-  LuanGroupedTaskViewStructure,
-  LuanGroupedTaskViewStructureMember,
-  LuanGroupedTaskViewStructureTopOrder,
-  LuanGroupedTaskViewTopLevelNodeRef,
-  LuanTaskGroup,
-  LuanTaskGroupColor,
-} from "./session/luanTaskService.js";
-export type { LuanTaskListItem } from "./session/luanTaskListTypes.js";
+  QuinArchivedTaskDeletionResult,
+  QuinModelTrajectory,
+  QuinModelTrajectoryCallSource,
+  QuinModelTrajectoryCallSourceKind,
+  QuinModelTrajectoryContentPart,
+  QuinModelTrajectoryMessage,
+  QuinModelTrajectoryRecord,
+  QuinModelTrajectoryUsage,
+  QuinTaskListKind,
+  QuinTaskListQuery,
+  QuinTaskListResult,
+  QuinTaskListSortBy,
+  QuinTaskListWorkspaceScope,
+  QuinTaskReadyOutcome,
+  QuinGroupedTaskRef,
+  QuinGroupedTaskView,
+  QuinGroupedTaskViewNode,
+  QuinGroupedTaskViewOrderInput,
+  QuinGroupedTaskViewQuery,
+  QuinGroupedTaskViewStructure,
+  QuinGroupedTaskViewStructureMember,
+  QuinGroupedTaskViewStructureTopOrder,
+  QuinGroupedTaskViewTopLevelNodeRef,
+  QuinTaskGroup,
+  QuinTaskGroupColor,
+} from "./session/quinTaskService.js";
+export type { QuinTaskListItem } from "./session/quinTaskListTypes.js";
 
 export { IWindowControllerService } from "./window-controller/windowController.js";
 export type {
@@ -162,69 +162,69 @@ export type {
   WindowHostControllerTaskListResult,
 } from "./window-controller/windowController.js";
 
-// Luan agent service — ILuanAgentService is both a type (interface) and value (descriptor)
+// Quin agent service — IQuinAgentService is both a type (interface) and value (descriptor)
 export {
-  ILuanAgentService,
-  type LuanAgentLocalRuntimeChildProcesses,
-  LUAN_AGENT_RUNTIME_UNAVAILABLE_CODE,
-} from "./agent-runtime/luanAgent.js";
+  IQuinAgentService,
+  type QuinAgentLocalRuntimeChildProcesses,
+  QUIN_AGENT_RUNTIME_UNAVAILABLE_CODE,
+} from "./agent-runtime/quinAgent.js";
 export {
-  isLuanAgentMcpStatusModeUnsupportedError,
-  LUAN_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
-  LuanAgentMcpStatusModeUnsupportedError,
-} from "./agent-runtime/luanAgentErrors.js";
+  isQuinAgentMcpStatusModeUnsupportedError,
+  QUIN_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
+  QuinAgentMcpStatusModeUnsupportedError,
+} from "./agent-runtime/quinAgentErrors.js";
 export {
-  createLuanAgentConnectionScope,
-  readTrustedLuanAgentV4Connection,
-} from "./agent-runtime/luanAgentConnectionScope.js";
+  createQuinAgentConnectionScope,
+  readTrustedQuinAgentV4Connection,
+} from "./agent-runtime/quinAgentConnectionScope.js";
 export type {
-  LuanAgentConnectionScope,
-  LuanAgentV4ClientMode,
-  LuanAgentV4ConnectionContext,
-} from "./agent-runtime/luanAgentConnectionScope.js";
+  QuinAgentConnectionScope,
+  QuinAgentV4ClientMode,
+  QuinAgentV4ConnectionContext,
+} from "./agent-runtime/quinAgentConnectionScope.js";
 export type {
-  LuanAgentAttachmentBeginParams,
-  LuanAgentAttachmentChunkParams,
-  LuanAgentAttachmentTerminalParams,
-  LuanAgentCreateSessionParams,
-  LuanAgentCuaPermissionObservation,
-  LuanAgentInitializeResult,
-  LuanAgentStorageStartupSnapshot,
-  LuanAgentRuntimeLifecycleEvent,
-  LuanAgentRuntimePolicy,
-  LuanAgentReadSessionParams,
-  LuanAgentRespondProviderRuntimeHeadersParams,
-  LuanAgentResumeSessionParams,
-  LuanAgentRunAutomationNowResult,
-  LuanAgentSavedWorkflowTarget,
-  LuanAgentSendPromptParams,
-  LuanAgentServiceEvent,
-  LuanAgentSessionSubscribeParams,
-  LuanAgentSessionTarget,
-  LuanAgentSetModeParams,
-  LuanAgentSetModelParams,
-  LuanAgentSetThoughtLevelParams,
-  LuanAgentWorkspaceTarget,
-} from "./agent-runtime/luanAgent.js";
+  QuinAgentAttachmentBeginParams,
+  QuinAgentAttachmentChunkParams,
+  QuinAgentAttachmentTerminalParams,
+  QuinAgentCreateSessionParams,
+  QuinAgentCuaPermissionObservation,
+  QuinAgentInitializeResult,
+  QuinAgentStorageStartupSnapshot,
+  QuinAgentRuntimeLifecycleEvent,
+  QuinAgentRuntimePolicy,
+  QuinAgentReadSessionParams,
+  QuinAgentRespondProviderRuntimeHeadersParams,
+  QuinAgentResumeSessionParams,
+  QuinAgentRunAutomationNowResult,
+  QuinAgentSavedWorkflowTarget,
+  QuinAgentSendPromptParams,
+  QuinAgentServiceEvent,
+  QuinAgentSessionSubscribeParams,
+  QuinAgentSessionTarget,
+  QuinAgentSetModeParams,
+  QuinAgentSetModelParams,
+  QuinAgentSetThoughtLevelParams,
+  QuinAgentWorkspaceTarget,
+} from "./agent-runtime/quinAgent.js";
 
-// Luan session service — app-facing session facade without Luan Agent naming.
-export { ILuanSessionService } from "./session-runtime/luanSession.js";
+// Quin session service — app-facing session facade without Quin Agent naming.
+export { IQuinSessionService } from "./session-runtime/quinSession.js";
 export type {
-  LuanSessionCreateParams,
-  LuanSessionEventsParams,
-  LuanSessionInitializeResult,
-  LuanSessionListParams,
-  LuanSessionMessagesParams,
-  LuanSessionReadParams,
-  LuanSessionResumeParams,
-  LuanSessionServiceEvent,
-  LuanSessionSetModeParams,
-  LuanSessionSetModelParams,
-  LuanSessionSetThoughtLevelParams,
-  LuanSessionSubscribeParams,
-  LuanTaskTarget,
-  LuanSessionWorkspaceTarget,
-} from "./session-runtime/luanSession.js";
+  QuinSessionCreateParams,
+  QuinSessionEventsParams,
+  QuinSessionInitializeResult,
+  QuinSessionListParams,
+  QuinSessionMessagesParams,
+  QuinSessionReadParams,
+  QuinSessionResumeParams,
+  QuinSessionServiceEvent,
+  QuinSessionSetModeParams,
+  QuinSessionSetModelParams,
+  QuinSessionSetThoughtLevelParams,
+  QuinSessionSubscribeParams,
+  QuinTaskTarget,
+  QuinSessionWorkspaceTarget,
+} from "./session-runtime/quinSession.js";
 
 // Bots service — IBotsService is both a type (interface) and value (descriptor).
 export { IBotsService } from "./bots/bots.js";
@@ -261,7 +261,7 @@ export type {
 } from "./canvas/canvas.js";
 
 // 资料库—— ILibraryService 既是类型（接口）也是值（descriptor）。
-// 注意：createLibraryService 是 node 实现（依赖 fs / @luan/shared/node），与 canvas 等所有
+// 注意：createLibraryService 是 node 实现（依赖 fs / @quin/shared/node），与 canvas 等所有
 // 实现工厂一样**只从 ./node.ts 的 node 入口导出**——放进本 barrel 会把 node 模块链
 // （node:timers/promises 顶层 import）拉进浏览器渲染层，模块求值即抛错导致整页白屏。
 export { ILibraryService } from "./library/library.js";
@@ -334,7 +334,7 @@ export { IOAuthService } from "./oauth/oauth.js";
 // UsageStats service — IUsageStatsService is both a type (interface) and value (descriptor)
 export { IUsageStatsService } from "./usage-stats/usageStats.js";
 
-// Storage（资源管理器「存储」tab）：数据类型在 @luan/shared；这里只导出服务接口与卷分组纯函数
+// Storage（资源管理器「存储」tab）：数据类型在 @quin/shared；这里只导出服务接口与卷分组纯函数
 export type { IStorageService } from "./storage/contract.js";
 
 // 本机功能灰度面（闲时任务 / 动态工作流）：官方灰度开关下线后的替代口径，同样压进子 barrel 控行数。
@@ -382,7 +382,7 @@ export type {
 
 // Plugins service — IPluginsService is both a type (interface) and value (descriptor)
 export { IPluginsService } from "./plugins/plugins.js";
-// 设置页插件管理薄服务（UI 平台能力面不再直触 luanAgentService）
+// 设置页插件管理薄服务（UI 平台能力面不再直触 quinAgentService）
 export { IPluginManagementService } from "./plugins/pluginManagement.js";
 
 // Subagents service — ISubagentsService is both a type (interface) and value (descriptor)
@@ -418,7 +418,7 @@ export type {
   FeedbackTicketStatus,
   FeedbackTicketSummary,
   FeedbackTicketType,
-} from "@luan/shared";
+} from "@quin/shared";
 
 // 插件 UI 桥：描述符、参数类型与工厂；App-Provided Tools 另有独立描述符。
 export {
@@ -474,7 +474,7 @@ export {
   toCefLines,
 } from "./audit/cef.js";
 export type { CefSerializeOptions } from "./audit/cef.js";
-// 追加式审计存储依赖 Node 文件系统，只能从 @luan/services/node 引入；
+// 追加式审计存储依赖 Node 文件系统，只能从 @quin/services/node 引入；
 // 根入口必须保持 browser-safe，避免 renderer 解析到 node:* 模块。
 export {
   DEFAULT_BASE_COOLDOWN_MS,
@@ -511,7 +511,7 @@ export type { WorkspaceAccess } from "./accounts/acl.js";
 // 因此这里不会把 `teamRepo.ts` 的 `node:crypto` 依赖带进 renderer。
 export type { Project, TeamRepository } from "./accounts/teamRepo.js";
 
-// 团队角色：纯逻辑，渲染进程也可用（仓库实现留在 @luan/services/node）。
+// 团队角色：纯逻辑，渲染进程也可用（仓库实现留在 @quin/services/node）。
 export { TEAM_ROLES, hasAtLeastTeamRole, isTeamRole } from "./accounts/teamRoles.js";
 export type { TeamRole } from "./accounts/teamRoles.js";
 
@@ -537,7 +537,7 @@ export {
 export type { HostCapabilityStore, HostCapabilityStoreOptions } from "./http/hostCapability.js";
 // 通知（推送）：**不在根入口导出**——它们依赖 node:crypto / node:fs，
 // 而根入口会被 UI 打进浏览器包（见 ui 的"浏览器图不许含 Node 内置模块"测试）。
-// 需要它们的服务端/Host 从 `@luan/services/notifications` 子路径取。
+// 需要它们的服务端/Host 从 `@quin/services/notifications` 子路径取。
 export type {
   SendWebPushInput,
   WebPushFailureReason,

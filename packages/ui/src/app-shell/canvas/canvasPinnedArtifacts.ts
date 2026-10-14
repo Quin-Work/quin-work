@@ -15,7 +15,7 @@ import type { CanvasDocNodeKind } from "./canvasArtifactItem.js";
  *   到上限时**丢最旧的**并在 UI 上提示（这里只如实截断，不假装成功）。
  */
 
-const PINNED_ARTIFACTS_KEY_PREFIX = "luan-canvas-pinned:";
+const PINNED_ARTIFACTS_KEY_PREFIX = "quin-canvas-pinned:";
 export const MAX_PINNED_ARTIFACTS = 200;
 
 export interface CanvasPinnedArtifact {

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { Check, Globe, Info, Lock, UserRoundPen } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export type ConversationSharePermission = "private" | "link-viewer" | "link-editor";
 
@@ -34,7 +34,7 @@ export function ConversationSharePermissionPicker({
   disabled?: boolean;
   variant?: "default" | "compact";
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const compact = variant === "compact";
 
   return (

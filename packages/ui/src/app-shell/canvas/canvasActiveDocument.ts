@@ -1,5 +1,5 @@
 /**
- * "上次看的是哪张画布"的记住（PRD-Luan-Work.md FR-20.3）。
+ * "上次看的是哪张画布"的记住（PRD-Quin-Work.md FR-20.3）。
  *
  * 三条刻意的取舍：
  * - **存本地（localStorage）而不是存画布文档或 tab 模型**：这说的是"这台机器上的这个视图
@@ -10,7 +10,7 @@
  *   而不是让画布打不开——这与 `canvasStore` 的坏数据策略一致。
  */
 
-const ACTIVE_CANVAS_KEY_PREFIX = "luan-canvas-active:";
+const ACTIVE_CANVAS_KEY_PREFIX = "quin-canvas-active:";
 
 export interface ActiveCanvasStorage {
   getItem(key: string): string | null;

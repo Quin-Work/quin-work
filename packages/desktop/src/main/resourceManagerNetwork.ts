@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ipcMain, session, webContents, type BrowserWindow, type UtilityProcess } from "electron";
-import { HostMessageTypes, PlatformChannels, type NetworkCaptureBatch } from "@luan/shared";
-import { createNodeNetworkCapture } from "@luan/shared/node";
+import { HostMessageTypes, PlatformChannels, type NetworkCaptureBatch } from "@quin/shared";
+import { createNodeNetworkCapture } from "@quin/shared/node";
 import { NetworkCaptureBuffer } from "./networkCaptureBuffer.js";
 import { subscribeBeforeRequest } from "./observeBeforeRequest.js";
 
@@ -38,8 +38,8 @@ export function startResourceManagerNetwork(
   // 只订阅 App 拥有的 session；内置浏览器/录屏的独立 session 不进入采集。
   const sessions = [
     session.defaultSession,
-    session.fromPartition("persist:luan-coding-plan"),
-    session.fromPartition("persist:luan-rewards"),
+    session.fromPartition("persist:quin-coding-plan"),
+    session.fromPartition("persist:quin-rewards"),
   ];
   for (const appSession of sessions) {
     disposers.push(

@@ -1,5 +1,5 @@
 {
-  "name": "@luan/provider",
+  "name": "@quin/provider",
   "private": true,
   "type": "module",
   "exports": {
@@ -12,8 +12,8 @@
     "lint": "oxlint"
   },
   "dependencies": {
-    "@luan/model-option-map": "workspace:*",
-    "@luan/shared": "workspace:*",
+    "@quin/model-option-map": "workspace:*",
+    "@quin/shared": "workspace:*",
     "zod": "4.6.5"
   },
   "devDependencies": {

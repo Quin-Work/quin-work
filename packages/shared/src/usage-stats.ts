@@ -4,7 +4,7 @@ import { z } from "zod";
 // 额度类型拆在 usage-quota.ts，见该文件头部说明；这里 re-export 保持既有 import 路径不变。
 export * from "./usage-quota.js";
 import type { UsageMcpQuotaSnapshot, UsageQuotaSnapshot } from "./usage-quota.js";
-import type { LuanAccountAccess, LuanProviderAccountAccess } from "./luan-protocol/index.js";
+import type { QuinAccountAccess, QuinProviderAccountAccess } from "./quin-protocol/index.js";
 
 export const ESTIMATED_TOKEN_CHAR_DIVISOR = 3;
 
@@ -21,7 +21,7 @@ export interface UsageStatsRequest {
   /** 设置页可传入用户当前选中的 Z.AI / BigModel 来源，避免两边都配置时只隐式读取第一家。 */
   preferredProviderId?: string;
   /** Registry 静态访问类别，或调用边界已解析的动态账号访问上下文。 */
-  accountAccess?: LuanProviderAccountAccess | LuanAccountAccess;
+  accountAccess?: QuinProviderAccountAccess | QuinAccountAccess;
   /** 指定来源的场景必须命中 preferredProviderId,否则不允许回退到其它 provider 或本地聚合。 */
   requirePreferredProvider?: boolean;
   /** 是否允许 host 环境变量覆盖 provider key。默认允许,显式 provider 场景可关闭。 */
@@ -40,7 +40,7 @@ export interface CodingPlanUsageRequest {
   customEndDate?: string | null;
   preferredProviderId: string;
   /** Registry 静态访问类别，或本次 Team 查询绑定的动态账号访问上下文。 */
-  accountAccess: LuanProviderAccountAccess | LuanAccountAccess;
+  accountAccess: QuinProviderAccountAccess | QuinAccountAccess;
   timeZone?: string;
 }
 
@@ -54,7 +54,7 @@ export interface CodingPlanRegularTpsRequest {
    * 猜测账号。Provider 重构后 Coding Plan 授权统一由 accountAccess 解析（Team scope 也内含
    * 其中），缺失时 resolveAuthorization 必定返回 null，节省时间会静默不展示。
    */
-  accountAccess: LuanProviderAccountAccess | LuanAccountAccess;
+  accountAccess: QuinProviderAccountAccess | QuinAccountAccess;
   timeZone?: string;
 }
 
@@ -66,7 +66,7 @@ export interface UsageEntitlementRequest {
   /** 聊天输入区可传入当前选中的内置供应商,确保 BigModel/Z.AI 用量跟随模型选择。 */
   preferredProviderId?: string;
   /** 指定 Account Provider 的静态访问类别，或调用边界已解析的动态账号访问上下文。 */
-  accountAccess?: LuanProviderAccountAccess | LuanAccountAccess;
+  accountAccess?: QuinProviderAccountAccess | QuinAccountAccess;
   /** 当前模型已明确选中该内置供应商时，即使供应商列表里被隐藏也允许读取其 key。 */
   allowDisabledPreferredProvider?: boolean;
   /** 指定来源的场景必须命中 preferredProviderId,否则不允许回退到其它 provider。 */
@@ -93,7 +93,7 @@ export interface UsageEntitlementSnapshot {
   subscription: UsageEntitlementSubscription | null;
   quota: UsageQuotaSnapshot | null;
   /**
-   * Luan 官方 Server MCP 的调用额度（`/api/v1/mcp/usage`）。
+   * Quin 官方 Server MCP 的调用额度（`/api/v1/mcp/usage`）。
    * 与 quota 同一份快照下发，是为了继承 entitlement 已有的缓存 / in-flight 合并 / TTL 策略；
    * 拉取失败、未开通 Coding Plan、或该额度不属于本次查询的连接时一律为 null（可选数据面）。
    */
@@ -334,7 +334,7 @@ export interface AppUsageRequest {
 }
 
 /**
- * 历史成本重算的请求（PRD-Luan-Work.md FR-10.4）。
+ * 历史成本重算的请求（PRD-Quin-Work.md FR-10.4）。
  *
  * `apply` 缺省 false：**缺省只出计划**。重算会改写历史金额（不可逆），
  * 因此"要不要写"必须由调用方显式说，而不是由缺省值替他决定。
@@ -561,9 +561,9 @@ export interface UsageStatsModelUsage {
 }
 
 /**
- * 成本明细导出的请求（PRD-Luan-Work.md FR-10.11）。
+ * 成本明细导出的请求（PRD-Quin-Work.md FR-10.11）。
  *
- * 与 CLI 的 `luan usage export` 是同一个动作，区别只在**上限由谁定**：
+ * 与 CLI 的 `quin usage export` 是同一个动作，区别只在**上限由谁定**：
  * 界面走协议，受单帧大小限制（见 `USAGE_EXPORT_UI_MAX_ROWS`），
  * 所以这里不暴露"导多少行"给调用方，服务端按协议上限裁定。
  */

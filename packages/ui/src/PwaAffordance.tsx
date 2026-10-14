@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
- * PWA 的两条应用级提示（PRD-Luan-Work.md FR-8.2 / FR-8.4）：**可安装**、**有新版本**。
+ * PWA 的两条应用级提示（PRD-Quin-Work.md FR-8.2 / FR-8.4）：**可安装**、**有新版本**。
  *
  * 为什么两条合并成一个组件：它们是同一类东西——"浏览器侧有一条状态变了，要问用户一下"，
  * 位置、样式、出现时机都该一致；分成两个组件必然在同一个角落叠出两个条。
@@ -63,7 +63,7 @@ export function usePwaAffordanceCopy(build: {
   readonly primaryId: string;
   readonly titleId: string;
 }): PwaAffordanceCopy {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return {
     description: intl.formatMessage({ id: build.descriptionId }),
     dismissLabel: intl.formatMessage({ id: build.dismissId }),

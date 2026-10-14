@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { IServiceAccessor, ProviderSettingsView } from "@luan/services";
-import type { IPlatformService } from "@luan/shared";
+import type { IServiceAccessor, ProviderSettingsView } from "@quin/services";
+import type { IPlatformService } from "@quin/shared";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { connectProviderSettingsSnapshot } from "@/lib/providerSettingsSnapshot.js";

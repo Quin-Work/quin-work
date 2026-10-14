@@ -12,7 +12,7 @@ import {
   ProviderConfigService,
   ProviderTemplateMap,
   parseProviderTemplateMap,
-} from "@luan/provider";
+} from "@quin/provider";
 import { NodePersonalProviderConfigRepository } from "../src/personal-provider-config-repository.js";
 import { encodeProviderConfigFile } from "../src/provider-config-file-codec.js";
 import { NodeModelSelectionConfigRepository } from "../src/model-selection-config-repository.js";
@@ -41,7 +41,7 @@ function service(
 ) {
   return new ProviderConfigService({
     personalRepository: repo,
-    luanBuiltinSource: {
+    quinBuiltinSource: {
       read: async () => ({
         revision: "builtin",
         providers: ProviderConfigMap.empty(),

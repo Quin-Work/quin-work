@@ -17,27 +17,27 @@ vi.mock("react-dom/client", () => ({
   createRoot: createRootMock,
 }));
 
-vi.mock("@luan/ui", () => ({
+vi.mock("@quin/ui", () => ({
   AppErrorBoundary: ({ children }: { children: unknown }) => children,
   Root: () => null,
-  LuanIntlProvider: ({ children }: { children: unknown }) => children,
+  QuinIntlProvider: ({ children }: { children: unknown }) => children,
   registerBaseWorkspaceServices: vi.fn(),
   registerRemoteWorkspaceSession: vi.fn(),
   playTaskNotificationSound: vi.fn(() => Promise.resolve()),
 }));
 
-vi.mock("@luan/client", () => ({
+vi.mock("@quin/client", () => ({
   connectViaMessagePort: vi.fn(() => ({
     settingService: {},
   })),
 }));
 
-// 模拟 window.luan
+// 模拟 window.quin
 vi.stubGlobal("window", {
   ...globalThis.window,
   location: { search: "" },
   matchMedia: () => ({ matches: true }),
-  luan: {
+  quin: {
     selectDirectory: vi.fn(),
     activateOrSetWorkspace: vi.fn(),
     connectRemote: vi.fn(),
@@ -106,7 +106,7 @@ describe("renderer main.tsx 防重复 createRoot", () => {
       "utf-8",
     );
 
-    expect(source).toContain("window.luan.onOpenWorkspace?.(handler) ?? (() => {})");
+    expect(source).toContain("window.quin.onOpenWorkspace?.(handler) ?? (() => {})");
   });
 
   it("remote workspace service port 早于 base ServicePort 时会暂存并在 base ready 后 flush", () => {

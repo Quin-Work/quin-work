@@ -1,4 +1,4 @@
-import type { UsageQuotaLimit } from "@luan/shared";
+import type { UsageQuotaLimit } from "@quin/shared";
 import { StartPlanBalanceCard } from "@/settings/model-provider-section/StartPlanBalanceCard.js";
 
 export function StartPlanQuotaStatusCard({

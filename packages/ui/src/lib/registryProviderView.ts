@@ -1,4 +1,4 @@
-import type { ModelSelectionView } from "@luan/services";
+import type { ModelSelectionView } from "@quin/services";
 
 export function resolveProviderLabel(
   providerId: string | undefined,

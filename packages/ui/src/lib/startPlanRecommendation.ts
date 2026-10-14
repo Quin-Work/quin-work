@@ -1,12 +1,12 @@
 import { USAGE_ENTITLEMENT_ACCESS_REFRESH_MS } from "@/lib/usageEntitlementRefreshPolicy.js";
-import { validateModelSelectionOptions, type ModelSelectionView } from "@luan/provider";
+import { validateModelSelectionOptions, type ModelSelectionView } from "@quin/provider";
 import {
   isBuiltinModelProviderId,
   isStartPlanModelProviderId,
   resolveModelProviderFamilySpecByProviderId,
   type ModelSelection,
   type UsageEntitlementSnapshot,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   bucketMatchesModel,
   bucketRemainingRatio,

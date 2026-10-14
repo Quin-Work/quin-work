@@ -1,16 +1,16 @@
 import { fork as nodeFork, type ForkOptions } from "node:child_process";
 
-import { mintBrokerSocketPath, probeHelperHealth, type HelperHealth } from "@luan/cua/broker";
+import { mintBrokerSocketPath, probeHelperHealth, type HelperHealth } from "@quin/cua/broker";
 // Contract constants are single-sourced from the producer package: locally re-declared literals here had drifted risk — a rename in the
 // producer would silently orphan these. Kept as aliases for existing callers.
-import { HELPER_ADDON_ENV, WINDOWS_DEV_CONTROL_PROTOCOL } from "@luan/cua/broker/server";
+import { HELPER_ADDON_ENV, WINDOWS_DEV_CONTROL_PROTOCOL } from "@quin/cua/broker/server";
 
 import type { ServiceLogger } from "#src/logger/serviceLogger.js";
 import type { WindowsCuaRuntime } from "#src/cua-permission-broker/windowsCuaDevRuntime.js";
 import type { CuaActionAuditInput } from "#src/audit/cuaActionAudit.js";
 import { resolveCuaSandboxRestriction } from "./cuaSandboxPolicy.js";
 import { parseHelperTargetApp } from "./cuaHelperAuditMessages.js";
-import type { SandboxPresetName } from "@luan/shared";
+import type { SandboxPresetName } from "@quin/shared";
 
 export const CONTROL_PROTOCOL = WINDOWS_DEV_CONTROL_PROTOCOL;
 export const ADDON_ENV = HELPER_ADDON_ENV;
@@ -202,7 +202,7 @@ export type WindowsDevHelperControlMessage =
   | { protocol: typeof CONTROL_PROTOCOL; type: "error"; message: string };
 
 /**
- * Parse a `luan-cua-windows-dev/v1` control message from the helper child.
+ * Parse a `quin-cua-windows-dev/v1` control message from the helper child.
  *
  * "transport_ready" means the named pipe is bound and authenticated, while
  * "ready" remains the full health handshake. "error" is the helper's OWN startup-failure

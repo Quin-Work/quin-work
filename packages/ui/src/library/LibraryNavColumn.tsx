@@ -14,8 +14,8 @@ import {
   Table,
   Trash2,
 } from "lucide-react";
-import type { LibraryEntry, LibraryItem, LibraryTree } from "@luan/services";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { LibraryEntry, LibraryItem, LibraryTree } from "@quin/services";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { Input } from "@/components/ui/input.js";
 import {
   DropdownMenu,
@@ -106,7 +106,7 @@ export function LibraryNavColumn({
   onMove,
   onPreview,
 }: LibraryNavColumnProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [treeCollapsed, setTreeCollapsed] = useState(false);
 
   const navRows: Array<{

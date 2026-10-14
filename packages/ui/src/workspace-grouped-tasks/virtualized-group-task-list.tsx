@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { GroupedTaskItem } from "@/workspace-grouped-tasks/task-item.js";
 import { taskKey } from "@/workspace-grouped-tasks/ids.js";
 import {
@@ -60,23 +60,23 @@ export function VirtualizedGroupedTaskList({
   activeDragTaskKey,
   tooltipsDisabled,
 }: {
-  tasks: LuanTaskMeta[];
+  tasks: QuinTaskMeta[];
   groupId: string;
   groups: TaskGroupMenuItem[];
   activeWorkspacePath: string;
   activeWorkspaceIdentity?: string;
   activeTaskId: string | null;
   mobileActiveTaskKey?: string | null;
-  getTaskRemoteSessionId: (task: LuanTaskMeta) => string | undefined;
-  getTaskWorkspaceLabel: (task: LuanTaskMeta) => string;
+  getTaskRemoteSessionId: (task: QuinTaskMeta) => string | undefined;
+  getTaskWorkspaceLabel: (task: QuinTaskMeta) => string;
   onSelectTask: (workspacePath: string, taskId: string, workspaceIdentity?: string) => void;
-  onCloseTask: (task: LuanTaskMeta) => void;
-  onOpenFileTree?: (task: LuanTaskMeta) => void;
-  onMoveTaskToGroup: (task: LuanTaskMeta, groupId: string | null) => void;
-  onMoveTaskToTop: (task: LuanTaskMeta) => void;
-  onStartRenameTask: (task: LuanTaskMeta) => void;
-  onArchiveTask: (task: LuanTaskMeta) => void;
-  onMarkTaskAsUnread: (task: LuanTaskMeta) => void;
+  onCloseTask: (task: QuinTaskMeta) => void;
+  onOpenFileTree?: (task: QuinTaskMeta) => void;
+  onMoveTaskToGroup: (task: QuinTaskMeta, groupId: string | null) => void;
+  onMoveTaskToTop: (task: QuinTaskMeta) => void;
+  onStartRenameTask: (task: QuinTaskMeta) => void;
+  onArchiveTask: (task: QuinTaskMeta) => void;
+  onMarkTaskAsUnread: (task: QuinTaskMeta) => void;
   activeDragTaskKey?: string | null;
   tooltipsDisabled?: boolean;
 }) {
@@ -151,7 +151,7 @@ export function VirtualizedGroupedTaskList({
   const measureElement = rowVirtualizer.measureElement;
 
   const renderTask = useCallback(
-    (task: LuanTaskMeta) => (
+    (task: QuinTaskMeta) => (
       <GroupedTaskItem
         key={taskKey(task)}
         task={task}

@@ -5,7 +5,7 @@ import {
   DEFAULT_ASSISTANT_NAME,
   type UserPersonaAutonomy,
   type UserPersonaTone,
-} from "@luan/shared/persona";
+} from "@quin/shared/persona";
 import {
   applyIdentityFrontmatterPatch,
   identityTemplate,
@@ -28,8 +28,8 @@ import {
 } from "./storeWatch.js";
 export type { IdentityWatchHandle } from "./storeWatch.js";
 
-/** 身份目录的环境变量覆盖（PRD-Luan-Work.md FR-19.6）。相对路径按进程工作目录解析。 */
-export const IDENTITY_DIR_ENV = "LUAN_IDENTITY_DIR";
+/** 身份目录的环境变量覆盖（PRD-Quin-Work.md FR-19.6）。相对路径按进程工作目录解析。 */
+export const IDENTITY_DIR_ENV = "QUIN_IDENTITY_DIR";
 
 export class IdentityStoreError extends Error {
   constructor(message: string) {
@@ -50,7 +50,7 @@ export function resolveIdentityDirectory(options: {
 }
 
 export interface IdentityStore {
-  /** 身份目录（`LUAN_IDENTITY_DIR` 优先，否则 `<dataRootDir>/identity`）。 */
+  /** 身份目录（`QUIN_IDENTITY_DIR` 优先，否则 `<dataRootDir>/identity`）。 */
   directory(): string;
   /** 读三个文件。**不写盘**：看一眼设置不该改磁盘。缺失的文件是 `null`。 */
   read(): Promise<IdentityFileContents>;
@@ -106,7 +106,7 @@ interface IdentityOverlayInput {
 }
 
 export interface CreateIdentityStoreOptions {
-  /** Luan 数据根目录（`getLuanDataRootDir()`，即 `~/.luan`）；身份目录在它下面的 `identity/`。 */
+  /** Quin 数据根目录（`getQuinDataRootDir()`，即 `~/.quin`）；身份目录在它下面的 `identity/`。 */
   readonly dataRootDir: string;
   readonly env?: NodeJS.ProcessEnv;
   /** 外部变更的去抖窗口，默认 200ms。 */

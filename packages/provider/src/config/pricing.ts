@@ -1,21 +1,21 @@
-import { computeTextCostParts } from "@luan/shared/model-pricing";
-import type { CapabilityPricing, CapabilityUsage } from "@luan/shared/model-pricing";
+import { computeTextCostParts } from "@quin/shared/model-pricing";
+import type { CapabilityPricing, CapabilityUsage } from "@quin/shared/model-pricing";
 import type { ProviderCapability } from "./provider-data-schema.js";
 
 /**
- * 按能力算成本（PRD-Luan-Work.md FR-3.16 / FR-10）。
+ * 按能力算成本（PRD-Quin-Work.md FR-3.16 / FR-10）。
  *
- * 价格表的**数据合同**在 `@luan/shared/model-pricing`（模型配置在 shared）；这里只放计算。
+ * 价格表的**数据合同**在 `@quin/shared/model-pricing`（模型配置在 shared）；这里只放计算。
  */
 
-export type { CapabilityPricing, CapabilityUsage } from "@luan/shared/model-pricing";
+export type { CapabilityPricing, CapabilityUsage } from "@quin/shared/model-pricing";
 
 export type CapabilityCostResult =
   | { capability: ProviderCapability; cost: number; ok: true; unit: string }
   | { ok: false; reason: "missing-price" | "missing-usage" };
 
 function textCost(price: NonNullable<CapabilityPricing["text"]>, usage: CapabilityUsage): number {
-  // 分项算术在 `@luan/shared/model-pricing`（运行时按分列写账本，需要同一份实现）。
+  // 分项算术在 `@quin/shared/model-pricing`（运行时按分列写账本，需要同一份实现）。
   return computeTextCostParts(price, usage).total;
 }
 
@@ -98,7 +98,7 @@ export function computeCapabilityCost(input: {
 }
 
 /**
- * 该能力在价格表里的**单价**（PRD-Luan-Work.md FR-10.7 的"最便宜"要一个可比的数）。
+ * 该能力在价格表里的**单价**（PRD-Quin-Work.md FR-10.7 的"最便宜"要一个可比的数）。
  *
  * 为什么是"单价"而不是"某次调用的总价"：路由要在**没有请求**的时候就排序，
  * 而总价依赖这次用了多少。同一能力内单位相同（文本按 token、图像按张、视频按秒、

@@ -5,7 +5,7 @@ import {
   TID_TASK_SETTINGS_BUTTON,
   TID_WORKSPACE_ITEM,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,

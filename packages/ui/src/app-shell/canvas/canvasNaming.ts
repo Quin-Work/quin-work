@@ -2,7 +2,7 @@
  * 画布名（显示名 / 新建画布的默认名）的推导。
  *
  * 为什么需要这一层：画布的 `scopeKey` 是**会话或工作区身份**，而工作区身份在本地就是一条绝对路径
- * （`C:\Users\...\.luan\workspace\default`）。把它直接当画布名，界面上就会出现一串被截断的路径
+ * （`C:\Users\...\.quin\workspace\default`）。把它直接当画布名，界面上就会出现一串被截断的路径
  * （`C:\Users\Aut-Design\.lua…`），导出文件名还会被转义成 `C--Users-Aut-Design-...-2026-09-23.md`。
  *
  * 三条规则：

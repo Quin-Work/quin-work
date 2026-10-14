@@ -3,7 +3,7 @@ import type {
   FeedbackTicketModule,
   FeedbackTicketSeverity,
   FeedbackTicketType,
-} from "@luan/shared";
+} from "@quin/shared";
 
 type FeedbackTab = "submit" | "tickets";
 

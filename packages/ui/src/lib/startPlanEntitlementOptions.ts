@@ -1,5 +1,5 @@
-import type { ProviderSettingsView } from "@luan/services";
-import { resolveModelProviderFamilySpecByProviderId } from "@luan/shared";
+import type { ProviderSettingsView } from "@quin/services";
+import { resolveModelProviderFamilySpecByProviderId } from "@quin/shared";
 import type { UseUsageEntitlementOptions } from "@/hooks/useUsageEntitlement.js";
 import { resolveAccountProviderInspectionAccess } from "@/lib/accountProviderAccess.js";
 import { buildUsageEntitlementCacheKey } from "@/lib/usageEntitlementCache.js";

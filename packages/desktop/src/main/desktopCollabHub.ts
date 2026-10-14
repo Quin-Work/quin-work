@@ -7,12 +7,12 @@ import {
   parseCollabFrame,
   type CollabHubSession,
   type CollabPersistenceWriter,
-} from "@luan/collab";
+} from "@quin/collab";
 import { ipcMain, webContents as electronWebContents, type WebContents } from "electron";
-import { PlatformChannels } from "@luan/shared";
+import { PlatformChannels } from "@quin/shared";
 
 /**
- * 桌面端协作 hub（PRD-Luan-Work.md FR-5）：**主进程当本机的房间服务**。
+ * 桌面端协作 hub（PRD-Quin-Work.md FR-5）：**主进程当本机的房间服务**。
  *
  * 为什么不起一个本地 WebSocket 服务：桌面端多个窗口在同一个 Electron 实例里，
  * 主进程转发就是最短路径——不开端口、不引入新的鉴权面（端口一旦打开，本机任何进程都能连），
@@ -121,7 +121,7 @@ function sessionIdOf(webContentsId: number): string {
 /**
  * 桌面端的快照落盘（FR-5.13 的单一写者）：**先写临时文件再 rename**，
  * 文件名用房间 id 的 sha256（roomId 里有 `:`、`/`、Windows 反斜杠，直接当文件名会失败或造成路径穿越）。
- * 与服务端同一套做法，但不共享代码：桌面端不依赖 `@luan/server`，而且这里的根目录来自 app storage。
+ * 与服务端同一套做法，但不共享代码：桌面端不依赖 `@quin/server`，而且这里的根目录来自 app storage。
  */
 function createDesktopCollabPersistence(
   rootDir: string,

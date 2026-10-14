@@ -279,10 +279,10 @@ function signalPosixProcesses(pids: number[], signal: NodeJS.Signals) {
 }
 
 function collectCurrentE2EProcessTreePids(rootPids: number[] = []) {
-  const homeDir = process.env.LUAN_E2E_HOME_DIR?.trim();
-  const runId = process.env.LUAN_E2E_RUN_ID?.trim();
+  const homeDir = process.env.QUIN_E2E_HOME_DIR?.trim();
+  const runId = process.env.QUIN_E2E_RUN_ID?.trim();
   if (!homeDir || !runId) {
-    throw new Error("Electron reload 缺少 LUAN_E2E_HOME_DIR 或 LUAN_E2E_RUN_ID");
+    throw new Error("Electron reload 缺少 QUIN_E2E_HOME_DIR 或 QUIN_E2E_RUN_ID");
   }
   return listE2EProcessTreePids({
     currentPid: process.pid,

@@ -7,8 +7,8 @@ import {
   MarkdownImage,
   normalizeConsecutiveMarkdownImageBlocks,
 } from "@/components/ai-elements/markdown-image.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
-import { rewriteMarkdownArtifactImageSources } from "@luan/shared";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+import { rewriteMarkdownArtifactImageSources } from "@quin/shared";
 import { sanitizeImageSourceForLog } from "@/components/ai-elements/image-preview-dialog.js";
 import {
   imageThumbnailClassName,
@@ -19,7 +19,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("artifact-backed Markdown images", () => {
   it("reads an authorized session artifact instead of passing its custom URI to img", async () => {
-    const ref = "luan-artifact://session-1/cua-shot";
+    const ref = "quin-artifact://session-1/cua-shot";
     const rewritten = rewriteMarkdownArtifactImageSources(`![shot](${ref})`);
     const src = rewritten.match(/!\[shot\]\(([^)]+)\)/u)?.[1] ?? "";
     const readAttachment = vi.fn().mockResolvedValue({
@@ -31,7 +31,7 @@ describe("artifact-backed Markdown images", () => {
 
     const rendered = render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(MarkdownImage, {
           alt: "shot",
@@ -46,7 +46,7 @@ describe("artifact-backed Markdown images", () => {
       expect(rendered.container.querySelector("img")?.getAttribute("src")).toBe("blob:cua-shot"),
     );
     expect(readAttachment).toHaveBeenCalledWith({ sessionId: "session-1", ref });
-    expect(rendered.container.innerHTML).not.toContain("luan-artifact://");
+    expect(rendered.container.innerHTML).not.toContain("quin-artifact://");
     rendered.unmount();
     expect(revoke).toHaveBeenCalledWith("blob:cua-shot");
   });

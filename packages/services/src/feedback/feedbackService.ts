@@ -1,9 +1,9 @@
 import { basename, join } from "node:path";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 
-import type { ApiClient, FeedbackDeviceInfo } from "@luan/shared";
-import { buildRuntimeLuanApiUrl, LUAN_BUILD_TIME, LUAN_COMMIT, LUAN_VERSION } from "@luan/shared";
-import { Emitter } from "@luan/rpc";
+import type { ApiClient, FeedbackDeviceInfo } from "@quin/shared";
+import { buildRuntimeQuinApiUrl, QUIN_BUILD_TIME, QUIN_COMMIT, QUIN_VERSION } from "@quin/shared";
+import { Emitter } from "@quin/rpc";
 import { arch, platform, release, type as osType } from "node:os";
 
 import type { ICredentialService } from "../credential/credential.js";
@@ -14,7 +14,7 @@ import { cleanupLogArchive, prepareCompactLogArchive } from "./compactLogArchive
 import { getFeedbackAttachmentDir } from "../paths.js";
 import { FeedbackLocalTicketStore } from "#src/feedback/feedbackLocalTicketStore.js";
 
-const LUAN_JWT_TOKEN_KEY = "luanjwttoken";
+const QUIN_JWT_TOKEN_KEY = "quinjwttoken";
 
 export interface CreateFeedbackServiceOptions {
   credentialService: ICredentialService;
@@ -34,16 +34,16 @@ export interface CreateFeedbackServiceOptions {
 function resolveApiBaseUrl(explicit?: string): string {
   return (
     explicit?.trim() ||
-    process.env.LUAN_FEEDBACK_API_BASE?.trim() ||
-    buildRuntimeLuanApiUrl(process.env, "/api/v1")
+    process.env.QUIN_FEEDBACK_API_BASE?.trim() ||
+    buildRuntimeQuinApiUrl(process.env, "/api/v1")
   );
 }
 
 function buildDeviceSnapshot(): FeedbackDeviceInfo {
   return {
-    appVersion: LUAN_VERSION,
-    buildCommitId: LUAN_COMMIT,
-    buildTime: LUAN_BUILD_TIME,
+    appVersion: QUIN_VERSION,
+    buildCommitId: QUIN_COMMIT,
+    buildTime: QUIN_BUILD_TIME,
     nodeVersion: process.version,
     osType: osType(),
     osPlatform: platform(),
@@ -68,12 +68,12 @@ export function createFeedbackService(options: CreateFeedbackServiceOptions): IF
     return deviceMid;
   }
 
-  async function getLuanJwtToken(): Promise<string | undefined> {
-    return (await options.credentialService.load(LUAN_JWT_TOKEN_KEY))?.trim() || undefined;
+  async function getQuinJwtToken(): Promise<string | undefined> {
+    return (await options.credentialService.load(QUIN_JWT_TOKEN_KEY))?.trim() || undefined;
   }
 
-  async function hasLuanJwtToken(): Promise<boolean> {
-    return Boolean(await getLuanJwtToken());
+  async function hasQuinJwtToken(): Promise<boolean> {
+    return Boolean(await getQuinJwtToken());
   }
 
   const httpClient = new FeedbackHttpClient({
@@ -87,7 +87,7 @@ export function createFeedbackService(options: CreateFeedbackServiceOptions): IF
       if (deviceMid) {
         headers["X-Device-Mid"] = deviceMid;
       }
-      const jwtToken = await getLuanJwtToken();
+      const jwtToken = await getQuinJwtToken();
       if (jwtToken) {
         headers.Authorization = `Bearer ${jwtToken}`;
       }
@@ -133,7 +133,7 @@ export function createFeedbackService(options: CreateFeedbackServiceOptions): IF
             signal: controller.signal,
           },
         );
-        if (!(await hasLuanJwtToken())) {
+        if (!(await hasQuinJwtToken())) {
           await localTicketStore.upsert(requireHostDeviceMid(), ticket);
         }
         return ticket;
@@ -149,7 +149,7 @@ export function createFeedbackService(options: CreateFeedbackServiceOptions): IF
       activeCreateControllers.get(key)?.abort();
     },
     list: async (query) => {
-      if (await hasLuanJwtToken()) {
+      if (await hasQuinJwtToken()) {
         return httpClient.list(query);
       }
       const items = await localTicketStore.list(requireHostDeviceMid(), query);

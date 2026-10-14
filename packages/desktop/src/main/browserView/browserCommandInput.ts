@@ -1,4 +1,4 @@
-import type { BrowserKeyModifier, BrowserMouseButton } from "@luan/shared";
+import type { BrowserKeyModifier, BrowserMouseButton } from "@quin/shared";
 import { RESOLVE_SCRIPT } from "./browserCommandScripts.js";
 import type { BrowserPoint, ControlledView } from "./browserCommandTypes.js";
 

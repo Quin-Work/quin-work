@@ -1,27 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
-import type { GitDiffResult, GitFileChange, LuanWorkspaceGenerateTextParams } from "@luan/shared";
+import type { GitDiffResult, GitFileChange, QuinWorkspaceGenerateTextParams } from "@quin/shared";
 
-type LuanSelection = LuanWorkspaceGenerateTextParams["selection"];
+type QuinSelection = QuinWorkspaceGenerateTextParams["selection"];
 import {
   GitCommitMessageGenerationError,
   GitCommitMessageGenerator,
 } from "../src/git/gitCommitMessageGenerator.js";
 
-const DEFAULT_SELECTION: LuanSelection = {
+const DEFAULT_SELECTION: QuinSelection = {
   providerId: "openai-compatible",
   modelId: "test-model",
 };
 
 function createTextGenerator(responseText: string) {
   return {
-    generateText: vi.fn(async (params: { selection: LuanSelection }) => ({
+    generateText: vi.fn(async (params: { selection: QuinSelection }) => ({
       text: responseText,
       selection: params.selection,
     })),
   };
 }
 
-function createGenerator(params: { responseText: string; selection?: LuanSelection }): {
+function createGenerator(params: { responseText: string; selection?: QuinSelection }): {
   generator: GitCommitMessageGenerator;
   textGenerator: ReturnType<typeof createTextGenerator>;
 } {
@@ -98,7 +98,7 @@ describe("GitCommitMessageGenerator", () => {
   });
 
   it("preserves the complete selected model until the auxiliary execution boundary", async () => {
-    const selectedSelection: LuanSelection = {
+    const selectedSelection: QuinSelection = {
       providerId: "openai-compatible",
       modelId: "deepseek-v4-flash",
       options: { reasoningLevel: "max" },

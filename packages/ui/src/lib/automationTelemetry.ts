@@ -4,10 +4,10 @@ import {
   sanitizeTelemetryErrorMessage,
   type IPlatformService,
   type ModelSelection,
-  type LuanAutomation,
-} from "@luan/shared";
-import type { ProviderSettingsView } from "@luan/services";
-import { isApiKeyAccess } from "@luan/provider";
+  type QuinAutomation,
+} from "@quin/shared";
+import type { ProviderSettingsView } from "@quin/services";
+import { isApiKeyAccess } from "@quin/provider";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 import { legacyTelemetryProviderId } from "@/lib/providerTelemetryIdentity.js";
 
@@ -135,7 +135,7 @@ export function reportAutomationActionClick(
   params: {
     action: "run_now" | "delete";
     source: "list" | "editor";
-    automation: LuanAutomation;
+    automation: QuinAutomation;
     providerSettingsView: ProviderSettingsView | null;
   },
 ): Promise<void> {

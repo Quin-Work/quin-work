@@ -26,9 +26,9 @@
 可选环境变量：
 
 - `PORT`（默认 `3850`）
-- `LUAN_INTRANET_PROBE_PATH`（默认 `/api/intranet/probe`）
-- `LUAN_INTRANET_PROBE_MARKER`（默认 `luan-intranet`）
-- `LUAN_INTRANET_PROBE_TOKEN`（可选，配置后客户端需带 `x-luan-intranet-token`）
+- `QUIN_INTRANET_PROBE_PATH`（默认 `/api/intranet/probe`）
+- `QUIN_INTRANET_PROBE_MARKER`（默认 `quin-intranet`）
+- `QUIN_INTRANET_PROBE_TOKEN`（可选，配置后客户端需带 `x-quin-intranet-token`）
 
 ## 客户端
 
@@ -40,7 +40,7 @@ const result = await services.systemService.probeIntranet({
     {
       kind: "service",
       url: "http://10.0.0.100:3850/api/intranet/probe",
-      expectedMarker: "luan-intranet",
+      expectedMarker: "quin-intranet",
       // token: "可选",
     },
   ],

@@ -1,8 +1,8 @@
-import { ProviderConfig } from "@luan/provider";
+import { ProviderConfig } from "@quin/provider";
 import {
   NodePersonalProviderConfigRepository,
   NodeModelSelectionConfigRepository,
-} from "@luan/provider-node";
+} from "@quin/provider-node";
 
 const [filePath, role] = process.argv.slice(2);
 if (!filePath || (role !== "provider" && role !== "default"))

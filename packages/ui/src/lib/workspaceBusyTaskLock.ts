@@ -1,14 +1,14 @@
-import type { LuanProvider, LuanTaskRuntimeStatus } from "@luan/shared";
+import type { QuinProvider, QuinTaskRuntimeStatus } from "@quin/shared";
 
-function isBusyTaskRuntimeStatus(status: LuanTaskRuntimeStatus): boolean {
+function isBusyTaskRuntimeStatus(status: QuinTaskRuntimeStatus): boolean {
   return status === "creating" || status === "restoring" || status === "streaming";
 }
 
 function buildTaskProviderByTaskId(
-  optimisticTaskMetaByTaskId: Record<string, { provider?: LuanProvider }>,
-  taskListCache?: Array<{ taskId: string; provider?: LuanProvider }> | null,
-): Record<string, LuanProvider | undefined> {
-  const providerByTaskId: Record<string, LuanProvider | undefined> = {};
+  optimisticTaskMetaByTaskId: Record<string, { provider?: QuinProvider }>,
+  taskListCache?: Array<{ taskId: string; provider?: QuinProvider }> | null,
+): Record<string, QuinProvider | undefined> {
+  const providerByTaskId: Record<string, QuinProvider | undefined> = {};
 
   for (const task of taskListCache ?? []) {
     if (!task.provider) {
@@ -28,10 +28,10 @@ function buildTaskProviderByTaskId(
 }
 
 export function hasBusyTaskInWorkspaceProvider(
-  selectedProvider: LuanProvider,
-  taskRuntimeByTaskId: Record<string, { status: LuanTaskRuntimeStatus; provider?: LuanProvider }>,
-  optimisticTaskMetaByTaskId: Record<string, { provider?: LuanProvider }>,
-  taskListCache?: Array<{ taskId: string; provider?: LuanProvider }> | null,
+  selectedProvider: QuinProvider,
+  taskRuntimeByTaskId: Record<string, { status: QuinTaskRuntimeStatus; provider?: QuinProvider }>,
+  optimisticTaskMetaByTaskId: Record<string, { provider?: QuinProvider }>,
+  taskListCache?: Array<{ taskId: string; provider?: QuinProvider }> | null,
   activeTaskId?: string | null,
 ): boolean {
   const providerByTaskId = buildTaskProviderByTaskId(optimisticTaskMetaByTaskId, taskListCache);

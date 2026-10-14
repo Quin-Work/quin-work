@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { CodingPlanResetStatusSnapshot, CodingPlanResetType } from "@luan/shared";
+import type { CodingPlanResetStatusSnapshot, CodingPlanResetType } from "@quin/shared";
 import {
   CODING_PLAN_QUOTA_RESET_AUTOMATIC_PROCESSING_MS,
   CODING_PLAN_QUOTA_RESET_DONE_DISPLAY_MS,

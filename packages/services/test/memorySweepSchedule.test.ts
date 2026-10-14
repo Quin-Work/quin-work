@@ -15,7 +15,7 @@ import {
 import type { IMemoryService, ProjectMemoryWorkspaceSummary } from "../src/memory/memory.js";
 
 /**
- * 记忆巡检的定时调度（PRD-Luan-Work.md FR-18.M3）。
+ * 记忆巡检的定时调度（PRD-Quin-Work.md FR-18.M3）。
  *
  * 三条必须钉住的边界：
  * ① **只出报告，绝不删除**；② 留痕是追加式 NDJSON 且半截行不致命；
@@ -195,7 +195,7 @@ test("单个文件读失败只跳过那一条，不让整次巡检失败", async
 });
 
 test("留痕：NDJSON 追加（不覆盖），读回时新的在前，半截行跳过", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "luan-sweep-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-sweep-"));
   try {
     const journalPath = join(dir, "sweep-journal.jsonl");
     const first = {

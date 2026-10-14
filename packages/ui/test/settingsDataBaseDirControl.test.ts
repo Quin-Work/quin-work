@@ -92,7 +92,7 @@ vi.mock("@/settings/SettingsPageParts.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => {
         const messages: Record<string, string> = {
@@ -135,10 +135,10 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
           "settings.toolGroupingTerminalDescription": "desc",
           "settings.toolGroupingChanges": "分组文件更改",
           "settings.toolGroupingChangesDescription": "desc",
-          "settings.luanInteractionBehavior": "交互行为",
-          "settings.luanInteractionBehaviorDescription": "desc",
-          "settings.luanInteractionBehavior.option.queue": "队列",
-          "settings.luanInteractionBehavior.option.guide": "引导",
+          "settings.quinInteractionBehavior": "交互行为",
+          "settings.quinInteractionBehaviorDescription": "desc",
+          "settings.quinInteractionBehavior.option.queue": "队列",
+          "settings.quinInteractionBehavior.option.guide": "引导",
           "settings.askUserQuestionAutoResolution": "提问自动继续",
           "settings.askUserQuestionAutoResolutionDescription":
             EXPECTED_ASK_AUTO_RESOLUTION_DESCRIPTION_ZH,
@@ -206,7 +206,7 @@ async function renderGeneralSection(
       toolGroupingExploreEnabled: true,
       toolGroupingTerminalEnabled: true,
       toolGroupingChangesEnabled: false,
-      luanInteractionBehavior: "queue",
+      quinInteractionBehavior: "queue",
       askUserQuestionAutoResolutionEnabled: true,
       modelIoFullRetentionEnabled: false,
       onDataBaseDirChange: vi.fn(async () => {}),
@@ -226,7 +226,7 @@ async function renderGeneralSection(
       onToolGroupingExploreEnabledChange: vi.fn(async () => {}),
       onToolGroupingTerminalEnabledChange: vi.fn(async () => {}),
       onToolGroupingChangesEnabledChange: vi.fn(async () => {}),
-      onLuanInteractionBehaviorChange: vi.fn(async () => {}),
+      onQuinInteractionBehaviorChange: vi.fn(async () => {}),
       onAskUserQuestionAutoResolutionEnabledChange: vi.fn(async () => {}),
       onModelIoFullRetentionEnabledChange: vi.fn(async () => {}),
       onOptimizeAgentExperienceEnabledChange: vi.fn(async () => {}),

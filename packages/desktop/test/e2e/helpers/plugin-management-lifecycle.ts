@@ -8,12 +8,12 @@ import {
   TID_SETTINGS_SECTION_NAV,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-  type LuanPluginsInstallResult,
-  type LuanPluginsListResult,
-  type LuanPluginsMarketplaceMutationResult,
-  type LuanPluginsOverviewResult,
-  type LuanPluginsReferenceCatalogResult,
-} from "@luan/shared";
+  type QuinPluginsInstallResult,
+  type QuinPluginsListResult,
+  type QuinPluginsMarketplaceMutationResult,
+  type QuinPluginsOverviewResult,
+  type QuinPluginsReferenceCatalogResult,
+} from "@quin/shared";
 import {
   DEFAULT_WORKSPACE,
   clickTestIdByDom,
@@ -73,8 +73,8 @@ export function requirePluginManualReview(): void {
   const runningPendingSpec = process.argv.some((arg) =>
     arg.replaceAll("\\", "/").includes("/plugins/manual-review/"),
   );
-  if (runningPendingSpec && process.env.LUAN_E2E_MANUAL_REVIEW !== "1") {
-    throw new Error("Plugin lifecycle pending specs require LUAN_E2E_MANUAL_REVIEW=1");
+  if (runningPendingSpec && process.env.QUIN_E2E_MANUAL_REVIEW !== "1") {
+    throw new Error("Plugin lifecycle pending specs require QUIN_E2E_MANUAL_REVIEW=1");
   }
 }
 
@@ -146,7 +146,7 @@ export async function corruptLifecycleMarketplaceManifest(
 function lifecycleManagedPluginRoot(homeDir: string): string {
   return join(
     homeDir,
-    ".luan",
+    ".quin",
     "cli",
     "plugins",
     "marketplaces",
@@ -160,7 +160,7 @@ export async function createInvalidOfficialCollisionFixture(): Promise<string> {
   const { homeDir } = getE2EAppDataPaths();
   const root = join(homeDir, "fixtures", "plugin-official-name-collision");
   await writeJson(join(root, ".claude-plugin", "marketplace.json"), {
-    name: "luan-plugins-official",
+    name: "quin-plugins-official",
     plugins: [],
   });
   return root;
@@ -169,7 +169,7 @@ export async function createInvalidOfficialCollisionFixture(): Promise<string> {
 export async function seedInlineLifecyclePlugin(): Promise<string> {
   const { homeDir } = getE2EAppDataPaths();
   const root = join(homeDir, "fixtures", PLUGIN_INLINE_NAME);
-  await writeJson(join(root, ".luan-plugin", "plugin.json"), {
+  await writeJson(join(root, ".quin-plugin", "plugin.json"), {
     name: PLUGIN_INLINE_NAME,
     version: "1.0.0",
     description: "E2E inline plugin lifecycle smoke fixture",
@@ -203,7 +203,7 @@ export async function seedInlineLifecyclePlugin(): Promise<string> {
     ].join("\n"),
   );
 
-  const configPath = join(homeDir, ".luan", "cli", "config.json");
+  const configPath = join(homeDir, ".quin", "cli", "config.json");
   const config = await readJsonRecord(configPath);
   const plugins = isRecord(config.plugins) ? config.plugins : {};
   const enabledPlugins = isRecord(plugins.enabledPlugins) ? plugins.enabledPlugins : {};
@@ -298,7 +298,7 @@ export async function selectPluginSettingsScope(scope: "user" | "workspace"): Pr
           await browser.execute(() => {
             const tabStore = (
               window as typeof window & {
-                __luanTabStoreE2E?: {
+                __quinTabStoreE2E?: {
                   getState?: () => {
                     activeWorkspacePath?: string | null;
                     activeWorkspaceIdentity?: string | null;
@@ -306,7 +306,7 @@ export async function selectPluginSettingsScope(scope: "user" | "workspace"): Pr
                   };
                 };
               }
-            ).__luanTabStoreE2E;
+            ).__quinTabStoreE2E;
             const state = tabStore?.getState?.();
             return {
               activeWorkspacePath: state?.activeWorkspacePath ?? null,
@@ -767,7 +767,7 @@ export async function restartPluginLifecycleApp(): Promise<void> {
 export async function getPluginOverview(
   workspacePath = DEFAULT_WORKSPACE,
   configScope?: "user" | "workspace",
-): Promise<LuanPluginsOverviewResult> {
+): Promise<QuinPluginsOverviewResult> {
   return callPluginTestAction("getPluginsOverview", {
     workspacePath,
     ...(configScope ? { configScope } : {}),
@@ -777,7 +777,7 @@ export async function getPluginOverview(
 export async function addMarketplaceSourceThroughAgent(
   source: string,
   workspacePath = DEFAULT_WORKSPACE,
-): Promise<LuanPluginsMarketplaceMutationResult> {
+): Promise<QuinPluginsMarketplaceMutationResult> {
   return callPluginTestAction("addPluginMarketplace", {
     source,
     workspacePath,
@@ -787,7 +787,7 @@ export async function addMarketplaceSourceThroughAgent(
 export async function updateMarketplaceThroughAgent(
   marketplace: string,
   workspacePath = DEFAULT_WORKSPACE,
-): Promise<LuanPluginsMarketplaceMutationResult> {
+): Promise<QuinPluginsMarketplaceMutationResult> {
   return callPluginTestAction("updatePluginMarketplace", {
     marketplace,
     workspacePath,
@@ -798,7 +798,7 @@ export async function installMarketplacePluginThroughAgent(
   pluginName: string,
   marketplace: string,
   workspacePath = DEFAULT_WORKSPACE,
-): Promise<LuanPluginsInstallResult> {
+): Promise<QuinPluginsInstallResult> {
   return callPluginTestAction("installPlugin", {
     marketplace,
     pluginName,
@@ -811,7 +811,7 @@ export async function getPluginList(
   workspacePath = DEFAULT_WORKSPACE,
   workspaceIdentity?: string,
   configScope?: "user" | "workspace",
-): Promise<LuanPluginsListResult> {
+): Promise<QuinPluginsListResult> {
   return callPluginTestAction("listPlugins", {
     workspacePath,
     ...(workspaceIdentity ? { workspaceIdentity } : {}),
@@ -825,7 +825,7 @@ export async function getPluginReferenceCatalog(
     workspaceIdentity?: string;
     workspacePath?: string;
   } = {},
-): Promise<LuanPluginsReferenceCatalogResult> {
+): Promise<QuinPluginsReferenceCatalogResult> {
   return callPluginTestAction("getPluginReferenceCatalog", {
     workspacePath: options.workspacePath ?? DEFAULT_WORKSPACE,
     ...(options.workspaceIdentity ? { workspaceIdentity: options.workspaceIdentity } : {}),
@@ -834,7 +834,7 @@ export async function getPluginReferenceCatalog(
 }
 
 export async function waitUntilPluginOverview(
-  predicate: (overview: LuanPluginsOverviewResult) => boolean,
+  predicate: (overview: QuinPluginsOverviewResult) => boolean,
   timeoutMsg: string,
   timeout = 30000,
 ): Promise<void> {
@@ -845,7 +845,7 @@ export async function waitUntilPluginOverview(
 }
 
 export async function waitUntilPluginList(
-  predicate: (list: LuanPluginsListResult) => boolean,
+  predicate: (list: QuinPluginsListResult) => boolean,
   timeoutMsg: string,
   timeout = 30000,
 ): Promise<void> {
@@ -864,7 +864,7 @@ export async function waitForPluginDraftRuntimeInvalidation(
       browser.execute((path) => {
         const store = (
           window as typeof window & {
-            __luanSessionStoreE2E?: {
+            __quinSessionStoreE2E?: {
               getState: () => {
                 getWorkspaceState: (workspacePath: string) => {
                   draftSessionId: string | null;
@@ -872,7 +872,7 @@ export async function waitForPluginDraftRuntimeInvalidation(
               };
             };
           }
-        ).__luanSessionStoreE2E;
+        ).__quinSessionStoreE2E;
         return store?.getState().getWorkspaceState(path).draftSessionId === null;
       }, workspacePath),
     {
@@ -884,7 +884,7 @@ export async function waitForPluginDraftRuntimeInvalidation(
 
 export async function readPluginConfigOptions(): Promise<Record<string, unknown>> {
   const config = await readJsonRecord(
-    join(getE2EAppDataPaths().homeDir, ".luan", "cli", "config.json"),
+    join(getE2EAppDataPaths().homeDir, ".quin", "cli", "config.json"),
   );
   const plugins = isRecord(config.plugins) ? config.plugins : {};
   const options = isRecord(plugins.options) ? plugins.options : {};
@@ -892,7 +892,7 @@ export async function readPluginConfigOptions(): Promise<Record<string, unknown>
 }
 
 export function pluginStoragePath(...segments: string[]): string {
-  return join(getE2EAppDataPaths().homeDir, ".luan", "cli", "plugins", ...segments);
+  return join(getE2EAppDataPaths().homeDir, ".quin", "cli", "plugins", ...segments);
 }
 
 export function pluginDataPath(pluginId: string): string {
@@ -1002,11 +1002,11 @@ async function callPluginTestAction<T>(
 }
 
 async function writeLifecyclePlugin(pluginRoot: string, version: string): Promise<void> {
-  await writeJson(join(pluginRoot, ".luan-plugin", "plugin.json"), {
+  await writeJson(join(pluginRoot, ".quin-plugin", "plugin.json"), {
     name: PLUGIN_LIFECYCLE_NAME,
     version,
     description: `E2E plugin management lifecycle fixture ${version}`,
-    author: { name: "Luan Work E2E" },
+    author: { name: "Quin Work E2E" },
     homepage: "https://example.com/e2e-plugin-lifecycle",
     commands: "commands",
     agents: "agents",
@@ -1016,7 +1016,7 @@ async function writeLifecyclePlugin(pluginRoot: string, version: string): Promis
       lifecycle: {
         type: "stdio",
         command: "node",
-        args: ["${LUAN_PLUGIN_ROOT}/server.mjs", version],
+        args: ["${QUIN_PLUGIN_ROOT}/server.mjs", version],
       },
     },
     userConfig: {
@@ -1069,7 +1069,7 @@ async function writeLifecyclePlugin(pluginRoot: string, version: string): Promis
 }
 
 async function writeSimplePlugin(pluginRoot: string, index: number): Promise<void> {
-  await writeJson(join(pluginRoot, ".luan-plugin", "plugin.json"), {
+  await writeJson(join(pluginRoot, ".quin-plugin", "plugin.json"), {
     name: `e2e-lifecycle-extra-${index}`,
     version: "1.0.0",
     description: `E2E lifecycle category expansion plugin ${index}`,
@@ -1104,7 +1104,7 @@ async function writeMarketplaceManifest(marketplaceRoot: string, version: string
         description: `Deterministic plugin lifecycle fixture ${version}`,
         description_i18n: { "zh-CN": `确定性插件生命周期测试 ${version}` },
         category: "productivity",
-        author: { name: "Luan Work E2E", url: "https://example.com" },
+        author: { name: "Quin Work E2E", url: "https://example.com" },
         homepage: "https://example.com/e2e-plugin-lifecycle",
         privacyPolicy: "https://example.com/privacy",
         termsOfService: "https://example.com/terms",

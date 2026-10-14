@@ -14,9 +14,9 @@
 | `SS` | `packages/services/test/subagentsService.test.ts`                                                                                      |
 | `SU` | `packages/ui/test/subagentsSection.test.ts`                                                                                            |
 | `TC` | `packages/ui/test/thoughtLevelCycleControlSelectionValue.test.ts`                                                                      |
-| `SC` | `apps/luan-cli/packages/core/tests/subagent-explore.test.ts`、`apps/luan-cli/packages/core/tests/subagent-profile.test.ts`           |
-| `BT` | `apps/luan-cli/packages/bootstrap/tests/subagents.test.ts`、`apps/luan-cli/packages/bootstrap/tests/runtime-config.test.ts`          |
-| `RM` | `apps/luan-cli/packages/bootstrap/tests/runtime-model-metadata.test.ts`                                                               |
+| `SC` | `apps/quin-cli/packages/core/tests/subagent-explore.test.ts`、`apps/quin-cli/packages/core/tests/subagent-profile.test.ts`           |
+| `BT` | `apps/quin-cli/packages/bootstrap/tests/subagents.test.ts`、`apps/quin-cli/packages/bootstrap/tests/runtime-config.test.ts`          |
+| `RM` | `apps/quin-cli/packages/bootstrap/tests/runtime-model-metadata.test.ts`                                                               |
 
 ## 覆盖清单
 

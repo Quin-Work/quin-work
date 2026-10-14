@@ -1,4 +1,4 @@
-import type { LuanSlashCommand } from "@luan/shared";
+import type { QuinSlashCommand } from "@quin/shared";
 
 const WHITESPACE_RE = /\s/;
 
@@ -52,9 +52,9 @@ export function extractActiveSlashQuery(textBeforeCursor: string): string | null
 }
 
 export function filterSlashCommands(
-  commands: LuanSlashCommand[],
+  commands: QuinSlashCommand[],
   query: string | null,
-): LuanSlashCommand[] {
+): QuinSlashCommand[] {
   if (query === null) {
     return [];
   }
@@ -81,7 +81,7 @@ export function filterSlashCommands(
 
       return { command, score: bestScore };
     })
-    .filter((item): item is { command: LuanSlashCommand; score: number } => item !== null)
+    .filter((item): item is { command: QuinSlashCommand; score: number } => item !== null)
     .sort((left, right) => {
       if (left.score !== right.score) {
         return left.score - right.score;

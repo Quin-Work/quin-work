@@ -4,7 +4,7 @@ import {
   TID_SETTINGS_SECTION_NAV,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   DEFAULT_WORKSPACE,
   clearAppData,
@@ -162,7 +162,7 @@ async function waitForToolBlock() {
 }
 
 async function ensureQueueInteractionBehavior() {
-  if ((await readSettings()).luanInteractionBehavior === "queue") {
+  if ((await readSettings()).quinInteractionBehavior === "queue") {
     return;
   }
 
@@ -182,7 +182,7 @@ async function ensureQueueInteractionBehavior() {
   await clickInteractionBehaviorSelect();
   await clickInteractionBehaviorQueueOption();
 
-  await browser.waitUntil(async () => (await readSettings()).luanInteractionBehavior === "queue", {
+  await browser.waitUntil(async () => (await readSettings()).quinInteractionBehavior === "queue", {
     timeout: 15000,
     timeoutMsg: "turn steer: 交互行为没有保存为 queue",
   });

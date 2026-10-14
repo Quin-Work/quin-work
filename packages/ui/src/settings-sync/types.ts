@@ -3,7 +3,7 @@ import type {
   SettingsSyncCategory,
   SettingsSyncDiscoveryResult,
   SettingsSyncImportResult,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export type SettingsSyncUiStep = "selection" | "importing" | "complete";
 

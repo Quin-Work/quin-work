@@ -14,7 +14,7 @@ import {
 } from "../src/documents.js";
 
 /**
- * 身份文档的 frontmatter 读写（PRD-Luan-Work.md FR-19.6）。
+ * 身份文档的 frontmatter 读写（PRD-Quin-Work.md FR-19.6）。
  *
  * 两条必须守住的约定：
  * 1. **未知键与注释保留**：用户会自己往 frontmatter 里加字段，保存一次就清掉等于禁止手写；
@@ -22,12 +22,12 @@ import {
  */
 
 test("解析 frontmatter 与正文，正文里的分隔线不影响解析", () => {
-  const content = ["---", "name: 鸾", "---", "", "自我介绍", "", "---", "", "第二次分隔线"].join(
+  const content = ["---", "name: 小囊", "---", "", "自我介绍", "", "---", "", "第二次分隔线"].join(
     "\n",
   );
   const parsed = parseIdentityDocument(content);
 
-  assert.equal(parsed.frontmatter.name, "鸾");
+  assert.equal(parsed.frontmatter.name, "小囊");
   assert.equal(parsed.hasFrontmatter, true);
   assert.ok(parsed.body.includes("第二次分隔线"));
   assert.equal(readIdentityBody(content).trim(), "自我介绍\n\n---\n\n第二次分隔线");
@@ -71,8 +71,8 @@ test("空 frontmatter 也能被识别（手写文件常见的第一版）", () =
   // 空 frontmatter 的闭合标志前面本来就没有换行，所以它后面那两个换行都留在正文里。
   assert.equal(parsed.body, "\n\n正文\n");
 
-  const next = applyIdentityFrontmatterPatch("---\n---\n\n正文\n", { name: "鸾" });
-  assert.ok(next.includes("name: 鸾"));
+  const next = applyIdentityFrontmatterPatch("---\n---\n\n正文\n", { name: "小囊" });
+  assert.ok(next.includes("name: 小囊"));
   // 空 frontmatter 的闭合标志前面本来就没有换行，所以它后面那两个换行都留在正文里。
   assert.equal(parseIdentityDocument(next).body, "\n\n正文\n");
 });
@@ -87,25 +87,25 @@ test("把值设为 null 会删掉该键，而不是留一个空值", () => {
 });
 
 test("patch 里值为 undefined 表示不动这一项", () => {
-  const content = ["---", "name: 鸾", "---", "", "正文"].join("\n");
+  const content = ["---", "name: 小囊", "---", "", "正文"].join("\n");
   const next = applyIdentityFrontmatterPatch(content, { name: undefined });
 
   assert.equal(next, content);
 });
 
 test("CRLF 文件写回还是 CRLF", () => {
-  const content = "---\r\nname: 鸾\r\n---\r\n\r\n正文\r\n";
-  const next = applyIdentityFrontmatterPatch(content, { name: "小鸾" });
+  const content = "---\r\nname: 小囊\r\n---\r\n\r\n正文\r\n";
+  const next = applyIdentityFrontmatterPatch(content, { name: "小小囊" });
 
   assert.ok(next.includes("\r\n"));
   assert.ok(!/[^\r]\n/.test(next.replace(/\r\n/g, "\r\n")));
-  assert.equal(next.includes("name: 小鸾"), true);
+  assert.equal(next.includes("name: 小小囊"), true);
 });
 
 test("frontmatter 有语法错误时拒绝改写（不能把用户原文换成我们的版本）", () => {
   const broken = ["---", "name: [未闭合", "---", "", "正文"].join("\n");
 
-  assert.throws(() => applyIdentityFrontmatterPatch(broken, { name: "鸾" }), IdentityDocumentError);
+  assert.throws(() => applyIdentityFrontmatterPatch(broken, { name: "小囊" }), IdentityDocumentError);
 });
 
 test("frontmatter 不是键值对时按无 frontmatter 处理并给出说明", () => {
@@ -155,8 +155,8 @@ test("字段读取：空字符串按未配置，非布尔值给出警告", () =>
 });
 
 test("三个模板都能被自己的解析器读回去（模板不能自相矛盾）", () => {
-  const assistantName = readAssistantName(identityTemplate("鸾"));
-  assert.deepEqual(assistantName.fields, { name: "鸾" });
+  const assistantName = readAssistantName(identityTemplate("小囊"));
+  assert.deepEqual(assistantName.fields, { name: "小囊" });
   assert.deepEqual(assistantName.warnings, []);
 
   const soul = readSoulFields(soulTemplate());

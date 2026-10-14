@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { BotContextState } from "@luan/shared";
+import type { BotContextState } from "@quin/shared";
 import { useServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 

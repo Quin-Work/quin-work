@@ -8,9 +8,9 @@ import {
   ISettingService,
   ICredentialService,
   IBroadcastService,
-  ILuanTaskService,
-  ILuanAgentService,
-  ILuanSessionService,
+  IQuinTaskService,
+  IQuinAgentService,
+  IQuinSessionService,
   IFileWatcherService,
   IOAuthService,
   ICodingPlanSubscriptionService,
@@ -26,7 +26,7 @@ import {
   ISettingsSyncService,
   IPromptAttachmentTransferService,
   type IServiceAccessor,
-} from "@luan/services";
+} from "@quin/services";
 import {
   createSettingService,
   createBroadcastService,
@@ -37,8 +37,8 @@ import {
   createClientScenesService,
   createSettingsSyncService,
   createMediaPreviewService,
-} from "@luan/services/node";
-import type { ApiClient } from "@luan/shared";
+} from "@quin/services/node";
+import type { ApiClient } from "@quin/shared";
 
 export function createRemoteConnectionServiceCollection(params: {
   clientConfigService: IClientConfigService;
@@ -46,8 +46,8 @@ export function createRemoteConnectionServiceCollection(params: {
   parentPort: Parameters<typeof createBroadcastService>[0];
   credentialService: ICredentialService;
   apiClient: ApiClient;
-  remoteLuanTaskService: ILuanTaskService;
-  remoteLuanSessionService: ILuanSessionService;
+  remoteQuinTaskService: IQuinTaskService;
+  remoteQuinSessionService: IQuinSessionService;
   promptAttachmentTransferService: IPromptAttachmentTransferService;
 }): ServiceCollection {
   const handleOAuthProviderLogout = createOAuthProviderLogoutHandler({
@@ -72,9 +72,9 @@ export function createRemoteConnectionServiceCollection(params: {
       .register(ISettingService, createSettingService())
       .register(ICredentialService, params.credentialService)
       .register(IBroadcastService, createBroadcastService(params.parentPort))
-      .register(ILuanTaskService, params.remoteLuanTaskService)
-      .register(ILuanAgentService, params.connectionServices.luanAgentService)
-      .register(ILuanSessionService, params.remoteLuanSessionService)
+      .register(IQuinTaskService, params.remoteQuinTaskService)
+      .register(IQuinAgentService, params.connectionServices.quinAgentService)
+      .register(IQuinSessionService, params.remoteQuinSessionService)
       .register(IPromptAttachmentTransferService, params.promptAttachmentTransferService)
       .register(IFileWatcherService, params.connectionServices.fileWatcherService)
       .register(

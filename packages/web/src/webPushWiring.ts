@@ -1,5 +1,5 @@
 /**
- * Web 端的推送接线（PRD-Luan-Work.md FR-8 的推送部分）：
+ * Web 端的推送接线（PRD-Quin-Work.md FR-8 的推送部分）：
  * 把「浏览器订阅流程」与「服务端两个端点」接起来，供设置页的通知开关调用。
  *
  * 三件被刻意收在这里的事：
@@ -18,7 +18,7 @@ import {
   WEB_PUSH_NOTIFY_PATH,
   WEB_PUSH_PUBLIC_KEY_PATH,
   WEB_PUSH_SUBSCRIPTIONS_PATH,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   createBrowserWebPushEnvironment,
   isWebPushSupported,
@@ -117,10 +117,10 @@ export function createWebPushWiring(input: CreateWebPushWiringInput = {}): WebPu
         });
         if (!response.ok) {
           // 只留痕：通知是增强能力，失败不该打断任务生命周期回调。
-          console.warn("[luan-web-push]", "notify_fanout_failed", `HTTP ${response.status}`);
+          console.warn("[quin-web-push]", "notify_fanout_failed", `HTTP ${response.status}`);
         }
       } catch (error) {
-        console.warn("[luan-web-push]", "notify_fanout_failed", error);
+        console.warn("[quin-web-push]", "notify_fanout_failed", error);
       }
     },
 

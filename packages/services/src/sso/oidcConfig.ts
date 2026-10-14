@@ -1,5 +1,5 @@
 /**
- * OIDC 配置解析（PRD-Luan-Work.md FR-9.8 的第一刀）。
+ * OIDC 配置解析（PRD-Quin-Work.md FR-9.8 的第一刀）。
  *
  * 这一层只做「把环境变量变成**已验证**的配置对象」，不做任何网络请求——发现文档的获取与
  * 缓存、令牌交换、路由都在后续切片里。这样切分的原因很实际：SSO 出错时最难查的不是
@@ -14,12 +14,12 @@
  *      的形式出现在很远的地方。
  */
 
-export const OIDC_ISSUER_ENV = "LUAN_OIDC_ISSUER";
-export const OIDC_CLIENT_ID_ENV = "LUAN_OIDC_CLIENT_ID";
-export const OIDC_CLIENT_SECRET_ENV = "LUAN_OIDC_CLIENT_SECRET";
-export const OIDC_SCOPES_ENV = "LUAN_OIDC_SCOPES";
+export const OIDC_ISSUER_ENV = "QUIN_OIDC_ISSUER";
+export const OIDC_CLIENT_ID_ENV = "QUIN_OIDC_CLIENT_ID";
+export const OIDC_CLIENT_SECRET_ENV = "QUIN_OIDC_CLIENT_SECRET";
+export const OIDC_SCOPES_ENV = "QUIN_OIDC_SCOPES";
 /** 显式指定回调地址；缺省由请求的 origin 推导（反向代理部署下必须显式给）。 */
-export const OIDC_REDIRECT_URL_ENV = "LUAN_OIDC_REDIRECT_URL";
+export const OIDC_REDIRECT_URL_ENV = "QUIN_OIDC_REDIRECT_URL";
 /**
  * 首次 SSO 登录时是否自动开户（默认**开启**）。
  *
@@ -28,7 +28,7 @@ export const OIDC_REDIRECT_URL_ENV = "LUAN_OIDC_REDIRECT_URL";
  * 口令是随机不可用值。设 `false` 则退化成 fail-closed：「IdP 里有的人」也得先在实例里存在，
  * 适合"目录比实例大得多，只放行少数人"的部署。
  */
-export const OIDC_AUTO_PROVISION_ENV = "LUAN_OIDC_AUTO_PROVISION";
+export const OIDC_AUTO_PROVISION_ENV = "QUIN_OIDC_AUTO_PROVISION";
 
 /** 默认 scope：`openid` 必需，`email` 用来匹配本地账号（见下一张切片的账号映射）。 */
 export const OIDC_DEFAULT_SCOPES: readonly string[] = ["openid", "email", "profile"];

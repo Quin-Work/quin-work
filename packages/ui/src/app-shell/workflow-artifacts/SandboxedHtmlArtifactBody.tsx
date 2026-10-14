@@ -2,10 +2,10 @@ import { useState } from "react";
 import { CodeBlock } from "@/components/ai-elements/code-block.js";
 import { Button } from "@/components/ui/button.js";
 import { HTML_ARTIFACT_IFRAME_SANDBOX } from "@/app-shell/workflow-artifacts/htmlArtifactSandbox.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
- * HTML 产物的沙箱渲染（PRD-Luan-Work.md FR-6.15 / NFR-S14）。
+ * HTML 产物的沙箱渲染（PRD-Quin-Work.md FR-6.15 / NFR-S14）。
  *
  * 在此之前，HTML 产物**故意不 iframe**（见 `WorkflowArtifactBody` 的文件头）：
  * renderer 没有 CSP 时，`allow-scripts allow-same-origin` 的 sandbox 组合等价于逃逸。
@@ -22,7 +22,7 @@ export function SandboxedHtmlArtifactBody({
   html: string;
   onOpenBrowserUrl?: (url: string) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [showSource, setShowSource] = useState(false);
 
   return (

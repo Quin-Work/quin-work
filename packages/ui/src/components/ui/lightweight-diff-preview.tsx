@@ -1,6 +1,6 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   getPatchPreviewLineContent,
   parseTruncatedMarkerOmittedLineCount,
@@ -117,7 +117,7 @@ export function LightweightDiffPreview({
   renderLineContent,
   ...props
 }: LightweightDiffPreviewProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <div

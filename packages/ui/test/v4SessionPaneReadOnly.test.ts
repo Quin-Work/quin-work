@@ -3,8 +3,8 @@ import { createElement, type ReactNode } from "react";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ConversationSnapshot } from "@luan/shared/luan-protocol-v4";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import type { ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { SessionPane } from "@/v4/SessionPane.js";
 import type { ConversationShareSelectionDraft } from "@/store/conversationShareSelectionStore.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
@@ -77,7 +77,7 @@ vi.mock("@/v4/V4ConversationContext.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useLuanStoreWithDefault: (_selector: unknown, fallback: unknown) => fallback,
+  useQuinStoreWithDefault: (_selector: unknown, fallback: unknown) => fallback,
 }));
 
 vi.mock("@/hooks/useSettingService.js", () => ({
@@ -85,7 +85,7 @@ vi.mock("@/hooks/useSettingService.js", () => ({
     error: null,
     loading: false,
     refresh: vi.fn(async () => {}),
-    settings: { luanInteractionBehavior: "queue" },
+    settings: { quinInteractionBehavior: "queue" },
     update: vi.fn(async () => {}),
   }),
 }));
@@ -93,10 +93,10 @@ vi.mock("@/hooks/useSettingService.js", () => ({
 vi.mock("@/hooks/useServices.js", () => ({
   useOptionalServices: () => null,
   useServices: () => ({
-    luanSessionService: {
+    quinSessionService: {
       updateProviderRegistry: vi.fn(),
     },
-    luanTaskService: {
+    quinTaskService: {
       restartWorkspaceProcess: vi.fn(),
     },
   }),
@@ -273,7 +273,7 @@ function renderReadOnlyPane({
 
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(SessionPane, {
         allowWorkspaceFileRewind,
@@ -431,7 +431,7 @@ describe("SessionPane 分享模式接线", () => {
     };
     return renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(SessionPane, {
           paneId: "pane-1",

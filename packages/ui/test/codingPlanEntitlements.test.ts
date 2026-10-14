@@ -4,8 +4,8 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ProviderSettingsView } from "@luan/services";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import type { ProviderSettingsView } from "@quin/services";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import {
   resolveCodingPlanProviderFingerprintAutoRefresh,
   useCodingPlanAccessRefresh,

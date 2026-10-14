@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { LuanContextCompactionTimelineMeta } from "@luan/shared";
+import type { QuinContextCompactionTimelineMeta } from "@quin/shared";
 import {
   isRunningContextCompactionTimeline,
   shouldContextCompactionTimelineCompleteTask,
 } from "../src/lib/contextCompactionRuntime.js";
 
 function createTimeline(
-  overrides: Partial<LuanContextCompactionTimelineMeta>,
-): LuanContextCompactionTimelineMeta {
+  overrides: Partial<QuinContextCompactionTimelineMeta>,
+): QuinContextCompactionTimelineMeta {
   return {
     version: 1,
     kind: "synthetic",

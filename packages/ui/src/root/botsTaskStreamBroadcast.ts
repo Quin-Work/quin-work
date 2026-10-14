@@ -1,18 +1,18 @@
 import {
   BOT_TASK_STREAM_BROADCAST_CHANNEL,
-  type LuanStreamEvent,
+  type QuinStreamEvent,
   type BotTaskStreamBroadcastPayload,
-} from "@luan/shared";
-import type { BroadcastMessage } from "@luan/services";
+} from "@quin/shared";
+import type { BroadcastMessage } from "@quin/services";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import type { WindowTabState } from "@/store/tabStore.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 
-function isLuanStreamEvent(value: unknown): value is LuanStreamEvent {
+function isQuinStreamEvent(value: unknown): value is QuinStreamEvent {
   if (typeof value !== "object" || value === null) {
     return false;
   }
-  const event = value as Partial<LuanStreamEvent>;
+  const event = value as Partial<QuinStreamEvent>;
   return typeof event.type === "string" && typeof event.taskId === "string";
 }
 
@@ -29,7 +29,7 @@ function isBotTaskStreamBroadcastPayload(
     typeof value.updatedAt === "number" &&
     (value.workspaceIdentity === undefined ||
       typeof value.workspaceIdentity === "string") &&
-    isLuanStreamEvent(value.event) &&
+    isQuinStreamEvent(value.event) &&
     value.event.taskId === value.taskId
   );
 }

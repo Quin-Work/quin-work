@@ -11,7 +11,7 @@ import {
 } from "../src/evolution/evolution.js";
 
 /**
- * 进化的应用内服务（PRD-Luan-Work.md FR-18.E4 / E11 的读侧与操作侧）。
+ * 进化的应用内服务（PRD-Quin-Work.md FR-18.E4 / E11 的读侧与操作侧）。
  *
  * 这一层的价值是"界面与命令行得到同一结论"，所以断言集中在**它没有另搞一套判断**：
  * 回放门槛照旧、journal 照旧、越界与不存在的路径一律拒绝。
@@ -34,7 +34,7 @@ function proposalFile(overrides: Record<string, unknown> = {}): string {
 }
 
 async function withWorkspace<T>(run: (paths: { workspacePath: string }) => Promise<T>): Promise<T> {
-  const dir = await mkdtemp(join(tmpdir(), "luan-evolution-service-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-evolution-service-"));
   try {
     await writeFile(join(dir, "AGENTS.md"), "# AGENTS.md\n\n原有规则。\n", "utf-8");
     await mkdir(join(dir, ".evolution", "proposals"), { recursive: true });

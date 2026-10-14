@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { ConversationShareAccessMode } from "@luan/shared";
-import type { ConversationShareFailureIssue } from "@luan/services";
+import type { ConversationShareAccessMode } from "@quin/shared";
+import type { ConversationShareFailureIssue } from "@quin/services";
 
 export type ConversationShareScope = "all" | "partial";
 export type ConversationShareSelectionView = "selection" | "timeline";
@@ -106,7 +106,7 @@ export const DEFAULT_CONVERSATION_SHARE_DOCK_STATE: ConversationShareDockState =
   attempt: null,
 });
 
-const SESSION_SWITCH_REOPEN_KEY = "__luanConversationShareReopenAfterTaskSwitch";
+const SESSION_SWITCH_REOPEN_KEY = "__quinConversationShareReopenAfterTaskSwitch";
 
 type ConversationShareWindow = Window & Partial<Record<typeof SESSION_SWITCH_REOPEN_KEY, boolean>>;
 

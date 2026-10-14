@@ -3,7 +3,7 @@ import test from "node:test";
 import { normalizeSettingsPatch } from "../src/setting/normalizeSettingsPatch.js";
 
 /**
- * 语音设置（PRD-Luan-Work.md FR-14）在设置补丁上的归一化。
+ * 语音设置（PRD-Quin-Work.md FR-14）在设置补丁上的归一化。
  *
  * 为什么这一层必须管：`setting.json` 里存成空串时，命令载荷会带着空串过协议，
  * 而 `transcribeVoice` 的 `language` / `providerId` 都是**非空串** schema——

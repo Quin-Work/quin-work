@@ -1,4 +1,4 @@
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -30,7 +30,7 @@ export function GroupedTaskContextMenuContent({
   onOpenTaskFeedback,
   disabledReason,
 }: {
-  task: LuanTaskMeta;
+  task: QuinTaskMeta;
   currentGroupId?: string;
   groups: TaskGroupMenuItem[];
   intl: {
@@ -40,11 +40,11 @@ export function GroupedTaskContextMenuContent({
   taskSessionFile: { loading: boolean; path: string | null };
   taskNativeSessionLogFile: { loading: boolean; path: string | null };
   providerConfigFile: { loading: boolean; path: string | null };
-  onMoveTaskToGroup: (task: LuanTaskMeta, groupId: string | null) => void;
-  onMoveTaskToTop: (task: LuanTaskMeta) => void;
-  onStartRenameTask: (task: LuanTaskMeta) => void;
-  onArchiveTask: (task: LuanTaskMeta) => void;
-  onMarkTaskAsUnread: (task: LuanTaskMeta) => void;
+  onMoveTaskToGroup: (task: QuinTaskMeta, groupId: string | null) => void;
+  onMoveTaskToTop: (task: QuinTaskMeta) => void;
+  onStartRenameTask: (task: QuinTaskMeta) => void;
+  onArchiveTask: (task: QuinTaskMeta) => void;
+  onMarkTaskAsUnread: (task: QuinTaskMeta) => void;
   onOpenTaskPathInFileManager: () => void;
   onCopyText: (label: string, text: string | null) => void;
   onOpenProviderConfig: () => void;

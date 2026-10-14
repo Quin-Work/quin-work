@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { InternalChannels, PlatformChannels, type RemoteTarget } from "@luan/shared";
+import { InternalChannels, PlatformChannels, type RemoteTarget } from "@quin/shared";
 import { isAllowedExternalOpenUrl } from "../src/main/desktopMainIpcRemote.js";
 
 type IpcHandler = (...args: unknown[]) => unknown;
@@ -190,7 +190,7 @@ describe("remote workspace connect IPC", () => {
     const returnTo = encodeURIComponent(
       "https://other-origin.example/coding-plan?provider=zai&embedded=app",
     );
-    const callbackUrl = `https://www.luanwork.com/coding-plan/payment/callback?channel=paypal&status=return&returnTo=${returnTo}`;
+    const callbackUrl = `https://www.quinwork.com/coding-plan/payment/callback?channel=paypal&status=return&returnTo=${returnTo}`;
     listener?.({ sender }, callbackUrl);
 
     expect(sender.loadURL).not.toHaveBeenCalled();

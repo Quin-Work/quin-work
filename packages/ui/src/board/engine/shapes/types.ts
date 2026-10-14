@@ -114,7 +114,7 @@ export interface BoardAssetRecord {
   readonly h: number;
 }
 
-/** 画板记录：形状或资产（store 层还接受 `"artifact"`——Luan 的产物节点覆盖层）。 */
+/** 画板记录：形状或资产（store 层还接受 `"artifact"`——Quin 的产物节点覆盖层）。 */
 export type BoardTypedRecord = BoardShapeRecord | BoardAssetRecord;
 
 /** 宽记录 → 形状记录的**唯一收窄出口**：store 层的记录是宽类型，形状层全走这里。 */

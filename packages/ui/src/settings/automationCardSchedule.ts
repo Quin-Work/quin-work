@@ -1,4 +1,4 @@
-import type { LuanAutomationScheduleRule } from "@luan/shared";
+import type { QuinAutomationScheduleRule } from "@quin/shared";
 import {
   describeCron,
   describeCronBuilder,
@@ -6,7 +6,7 @@ import {
   type IntlLike,
 } from "@/settings/automationFormat.js";
 
-function scheduleRuleToBuilder(rule: LuanAutomationScheduleRule): CronBuilderState {
+function scheduleRuleToBuilder(rule: QuinAutomationScheduleRule): CronBuilderState {
   return {
     frequency: "custom",
     hour: rule.hour,
@@ -27,7 +27,7 @@ function scheduleRuleToBuilder(rule: LuanAutomationScheduleRule): CronBuilderSta
 export function describeAutomationCardSchedule(
   automation: {
     cronExpr: string;
-    scheduleRule?: LuanAutomationScheduleRule;
+    scheduleRule?: QuinAutomationScheduleRule;
     recurring?: boolean;
     maxRuns?: number;
   },

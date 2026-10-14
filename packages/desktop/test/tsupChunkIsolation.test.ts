@@ -65,16 +65,16 @@ describe("desktop tsup chunk isolation", () => {
     expect(getExternal("host")).toContain("yaml");
   });
 
-  it("main/host/scheduler 应内联 CUA producer，安装包不能依赖被排除的 @luan node_modules", () => {
+  it("main/host/scheduler 应内联 CUA producer，安装包不能依赖被排除的 @quin node_modules", () => {
     for (const configName of ["main", "host", "scheduler"]) {
-      expect(getNoExternal(configName)).toContain("@luan/cua");
+      expect(getNoExternal(configName)).toContain("@quin/cua");
     }
   });
 
   it("main/host/scheduler 应内联 Provider workspace 包，Electron 不能直接加载 TypeScript 源码", () => {
     for (const configName of ["main", "host", "scheduler"]) {
-      expect(getNoExternal(configName)).toContain("@luan/provider");
-      expect(getNoExternal(configName)).toContain("@luan/provider-node");
+      expect(getNoExternal(configName)).toContain("@quin/provider");
+      expect(getNoExternal(configName)).toContain("@quin/provider-node");
     }
   });
 
@@ -98,7 +98,7 @@ describe("desktop tsup chunk isolation", () => {
     expect(
       resolveDesktopTsupBundleSecurityOptions({
         NODE_ENV: "production",
-        LUAN_E2E_COVERAGE: "1",
+        QUIN_E2E_COVERAGE: "1",
       }),
     ).toEqual({
       keepNames: false,
@@ -110,19 +110,19 @@ describe("desktop tsup chunk isolation", () => {
   it("remote runtime CDN 根应可由 CI 的 CDN_DOMAIN/OSS_PATH_PREFIX 多值注入", () => {
     expect(
       resolveBuildRemoteCdnReleaseRoots({
-        CDN_DOMAIN: "cdn-zcode.z.ai,cdn.luan-ai.com",
-        OSS_PATH_PREFIX: "luan/electron/releases",
+        CDN_DOMAIN: "cdn-zcode.z.ai,cdn.quin-ai.com",
+        OSS_PATH_PREFIX: "quin/electron/releases",
       }),
     ).toEqual([
       "https://cdn-zcode.z.ai/zcode/electron/releases",
-      "https://cdn.luan-ai.com/luan/electron/releases",
+      "https://cdn.quin-ai.com/quin/electron/releases",
     ]);
   });
 
   it("remote runtime CDN 根的路径前缀数量不匹配时应失败", () => {
     expect(() =>
       resolveBuildRemoteCdnReleaseRoots({
-        CDN_DOMAIN: "cdn-zcode.z.ai,cdn.luan-ai.com",
+        CDN_DOMAIN: "cdn-zcode.z.ai,cdn.quin-ai.com",
         OSS_PATH_PREFIX: "new-prefix,old-prefix,extra-prefix",
       }),
     ).toThrow("OSS_PATH_PREFIX must contain one value or match CDN_DOMAIN count");
@@ -131,31 +131,31 @@ describe("desktop tsup chunk isolation", () => {
   it("正式安装包 Agent OTLP 配置应映射为 Main 使用的标准环境字段", () => {
     expect(
       resolveBuildPackagedAgentTelemetryEnv({
-        LUAN_ENV: "production",
-        LUAN_PACKAGED_AGENT_OTEL_ENDPOINT: "https://arms.example.com/otlp",
-        LUAN_PACKAGED_AGENT_OTEL_HEADERS: "x-arms-license-key=write-only",
-        LUAN_PACKAGED_AGENT_OTEL_SERVICE_NAME: "luan-cli-agent",
+        QUIN_ENV: "production",
+        QUIN_PACKAGED_AGENT_OTEL_ENDPOINT: "https://arms.example.com/otlp",
+        QUIN_PACKAGED_AGENT_OTEL_HEADERS: "x-arms-license-key=write-only",
+        QUIN_PACKAGED_AGENT_OTEL_SERVICE_NAME: "quin-cli-agent",
       }),
     ).toEqual({
       OTEL_EXPORTER_OTLP_ENDPOINT: "https://arms.example.com/otlp",
       OTEL_EXPORTER_OTLP_HEADERS: "x-arms-license-key=write-only",
-      OTEL_SERVICE_NAME: "luan-cli-agent",
-      LUAN_TELEMETRY_RUNTIME_DISTRIBUTION: "packaged",
+      OTEL_SERVICE_NAME: "quin-cli-agent",
+      QUIN_TELEMETRY_RUNTIME_DISTRIBUTION: "packaged",
     });
   });
 
   it("正式安装包 Agent OTLP 配置不完整或生产环境使用 HTTP 时应阻止构建", () => {
     expect(() =>
       resolveBuildPackagedAgentTelemetryEnv({
-        LUAN_ENV: "production",
-        LUAN_PACKAGED_AGENT_OTEL_ENDPOINT: "https://arms.example.com/otlp",
+        QUIN_ENV: "production",
+        QUIN_PACKAGED_AGENT_OTEL_ENDPOINT: "https://arms.example.com/otlp",
       }),
     ).toThrow("must be configured together");
     expect(() =>
       resolveBuildPackagedAgentTelemetryEnv({
-        LUAN_ENV: "production",
-        LUAN_PACKAGED_AGENT_OTEL_ENDPOINT: "http://arms.example.com/otlp",
-        LUAN_PACKAGED_AGENT_OTEL_HEADERS: "x-arms-license-key=write-only",
+        QUIN_ENV: "production",
+        QUIN_PACKAGED_AGENT_OTEL_ENDPOINT: "http://arms.example.com/otlp",
+        QUIN_PACKAGED_AGENT_OTEL_HEADERS: "x-arms-license-key=write-only",
       }),
     ).toThrow("must use HTTPS in production");
   });
@@ -177,19 +177,19 @@ describe("desktop tsup chunk isolation", () => {
   });
 
   it("安装包身份与后端环境作为两个编译期常量注入每个 bundle", () => {
-    // 打包后的应用不能依赖机器环境变量：LUAN_PREVIEW_IDENTITY 在构建时折叠成 __LUAN_PRODUCT_FLAVOR__。
+    // 打包后的应用不能依赖机器环境变量：QUIN_PREVIEW_IDENTITY 在构建时折叠成 __QUIN_PRODUCT_FLAVOR__。
     for (const entry of ["main", "host", "preload"] as const) {
       const defines = getDefines(entry);
-      expect(defines).toHaveProperty("__LUAN_ENV__");
-      expect(defines).toHaveProperty("__LUAN_PRODUCT_FLAVOR__");
-      expect(["\"production\"", "\"preview\""]).toContain(defines.__LUAN_PRODUCT_FLAVOR__);
+      expect(defines).toHaveProperty("__QUIN_ENV__");
+      expect(defines).toHaveProperty("__QUIN_PRODUCT_FLAVOR__");
+      expect(["\"production\"", "\"preview\""]).toContain(defines.__QUIN_PRODUCT_FLAVOR__);
     }
   });
 
   it("Agent OTLP 部署默认值只应编译进 Main bundle", () => {
-    expect(getDefines("main")).toHaveProperty("__LUAN_PACKAGED_AGENT_TELEMETRY_ENV__");
-    expect(getDefines("host")).not.toHaveProperty("__LUAN_PACKAGED_AGENT_TELEMETRY_ENV__");
-    expect(getDefines("preload")).not.toHaveProperty("__LUAN_PACKAGED_AGENT_TELEMETRY_ENV__");
+    expect(getDefines("main")).toHaveProperty("__QUIN_PACKAGED_AGENT_TELEMETRY_ENV__");
+    expect(getDefines("host")).not.toHaveProperty("__QUIN_PACKAGED_AGENT_TELEMETRY_ENV__");
+    expect(getDefines("preload")).not.toHaveProperty("__QUIN_PACKAGED_AGENT_TELEMETRY_ENV__");
   });
 
   it("所有 tsup 子构建都应关闭 esbuild legal comments 输出", () => {

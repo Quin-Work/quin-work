@@ -1,4 +1,4 @@
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 
 /**
  * transcript 和 custom provider 的安全 code/message 证据集中在这里判定：

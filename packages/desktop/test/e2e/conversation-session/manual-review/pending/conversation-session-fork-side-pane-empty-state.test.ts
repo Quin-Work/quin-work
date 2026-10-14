@@ -1,4 +1,4 @@
-import { TID_V4_COMPOSER_INPUT, TID_V4_SESSION_PANE } from "@luan/shared";
+import { TID_V4_COMPOSER_INPUT, TID_V4_SESSION_PANE } from "@quin/shared";
 import { clearAppData } from "../../../helpers/desktop-app.js";
 import {
   clickFirstV4Fork,
@@ -206,13 +206,13 @@ async function setComposerText(
           const bridge = (
             input as
               | (HTMLElement & {
-                  __luanLexicalInputE2E?: {
+                  __quinLexicalInputE2E?: {
                     getText: () => string;
                     setText: (value: string) => void;
                   };
                 })
               | undefined
-          )?.__luanLexicalInputE2E;
+          )?.__quinLexicalInputE2E;
           if (!bridge) return false;
           bridge.setText(nextText);
           return bridge.getText() === nextText;
@@ -238,10 +238,10 @@ async function readComposerText(paneTestId: string): Promise<string | null> {
         (
           input as
             | (HTMLElement & {
-                __luanLexicalInputE2E?: { getText: () => string };
+                __quinLexicalInputE2E?: { getText: () => string };
               })
             | undefined
-        )?.__luanLexicalInputE2E?.getText() ?? null
+        )?.__quinLexicalInputE2E?.getText() ?? null
       );
     },
     paneTestId,

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { countWorkspaceUnreadTasks } from "@/lib/unreadTaskCount.js";
-import { getTaskMeta, getTaskUnreadIndicator } from "@/store/luanSessionStore.js";
-import { getDefaultWorkspaceState } from "@/store/luanSessionStoreTypes.js";
+import { getTaskMeta, getTaskUnreadIndicator } from "@/store/quinSessionStore.js";
+import { getDefaultWorkspaceState } from "@/store/quinSessionStoreTypes.js";
 
-function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTaskMeta(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     taskId: "task-unread",
     traceId: "trace-unread",

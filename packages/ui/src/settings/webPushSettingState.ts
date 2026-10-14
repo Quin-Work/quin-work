@@ -1,4 +1,4 @@
-import type { WebPushFailureReason, WebPushToggleResult } from "@luan/shared";
+import type { WebPushFailureReason, WebPushToggleResult } from "@quin/shared";
 
 /**
  * 设置页「浏览器推送」开关的**决策逻辑**（与渲染分离，便于用 node:test 直接测）。

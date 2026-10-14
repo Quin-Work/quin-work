@@ -1,4 +1,4 @@
-import { PlatformChannels } from "@luan/shared";
+import { PlatformChannels } from "@quin/shared";
 import { contextBridge, ipcRenderer } from "electron";
 import { installPluginSandboxHostBridge } from "../../src/preload/pluginSandbox/hostBridge.js";
 installPluginSandboxHostBridge();

@@ -5,7 +5,7 @@ import {
   isStartPlanModelProviderId,
   testId,
   type ProviderFamilyConnectionSelectionSettings,
-} from "@luan/shared";
+} from "@quin/shared";
 import { InfoIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {
@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { connectionSelectionMatchesNavigationItem } from "@/settings/model-provider-section/useModelProviderNavigation.js";
 import { resolveModelProviderNavLogo } from "@/settings/model-provider-section/utils.js";
 import { ProviderLogo } from "./ProviderLogo.js";
@@ -111,7 +111,7 @@ export function ProviderFamilyPlanModeSwitch({
   connectionSelections?: ProviderFamilyConnectionSelectionSettings;
   onSelectNavItem?: (item: ModelProviderNavItem) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   if (!selectedNavItem || !onSelectNavItem) {
     return null;
   }

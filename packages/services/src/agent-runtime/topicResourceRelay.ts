@@ -1,27 +1,27 @@
 import { createHash } from "node:crypto";
 import {
   TOPIC_RESOURCE_RELAY_CHUNK_BYTES,
-  luanTopicResourceRelayRequestSchema,
-  luanTopicResourceRelayKeySchema,
-  luanTopicResourceRelayChunkRequestSchema,
-  luanTopicResourceRelayMetadataSchema,
-  type LuanTopicResourceRelayRequest,
-  type LuanPromptAttachment,
-} from "@luan/shared";
-import { PROTOCOL_V4_LIMITS } from "@luan/shared/luan-protocol-v4";
+  quinTopicResourceRelayRequestSchema,
+  quinTopicResourceRelayKeySchema,
+  quinTopicResourceRelayChunkRequestSchema,
+  quinTopicResourceRelayMetadataSchema,
+  type QuinTopicResourceRelayRequest,
+  type QuinPromptAttachment,
+} from "@quin/shared";
+import { PROTOCOL_V4_LIMITS } from "@quin/shared/quin-protocol-v4";
 
 export interface TopicResourceRelayDependencies {
   reply?(
-    request: import("@luan/shared").ChannelReplyHostRequest,
-  ): Promise<import("@luan/shared").ChannelReplyResult>;
-  validate(request: LuanTopicResourceRelayRequest, signal: AbortSignal): Promise<void>;
+    request: import("@quin/shared").ChannelReplyHostRequest,
+  ): Promise<import("@quin/shared").ChannelReplyResult>;
+  validate(request: QuinTopicResourceRelayRequest, signal: AbortSignal): Promise<void>;
   read(
-    request: LuanTopicResourceRelayRequest,
+    request: QuinTopicResourceRelayRequest,
     signal: AbortSignal,
-  ): Promise<LuanPromptAttachment>;
+  ): Promise<QuinPromptAttachment>;
 }
 interface Transfer {
-  request: LuanTopicResourceRelayRequest;
+  request: QuinTopicResourceRelayRequest;
   controller: AbortController;
   timer: ReturnType<typeof setTimeout>;
   data?: Buffer;
@@ -41,7 +41,7 @@ export function createTopicResourceRelay(deps: TopicResourceRelayDependencies) {
     entry.data = undefined;
   };
   const lookup = (value: unknown) => {
-    const key = luanTopicResourceRelayKeySchema.parse(value);
+    const key = quinTopicResourceRelayKeySchema.parse(value);
     const entry = transfers.get(key.requestId);
     if (disposed || !entry || entry.request.taskId !== key.taskId)
       throw new Error("Topic resource transfer unavailable");
@@ -50,7 +50,7 @@ export function createTopicResourceRelay(deps: TopicResourceRelayDependencies) {
   };
   return {
     async begin(value: unknown) {
-      const request = luanTopicResourceRelayRequestSchema.parse(value);
+      const request = quinTopicResourceRelayRequestSchema.parse(value);
       if (disposed) throw new Error("Topic resource connection closed");
       if (transfers.has(request.requestId))
         throw new Error("Topic resource request already active");
@@ -75,7 +75,7 @@ export function createTopicResourceRelay(deps: TopicResourceRelayDependencies) {
           throw new Error("Topic resource exceeds transfer limit");
         const data = Buffer.from(encoded, "base64");
         if (data.toString("base64") !== encoded) throw new Error("Invalid topic resource encoding");
-        const metadata = luanTopicResourceRelayMetadataSchema.parse({
+        const metadata = quinTopicResourceRelayMetadataSchema.parse({
           fileName: attachment.filename,
           mime: attachment.mimeType,
           bytes: data.length,
@@ -92,7 +92,7 @@ export function createTopicResourceRelay(deps: TopicResourceRelayDependencies) {
       }
     },
     async chunk(value: unknown) {
-      const { index, ...key } = luanTopicResourceRelayChunkRequestSchema.parse(value);
+      const { index, ...key } = quinTopicResourceRelayChunkRequestSchema.parse(value);
       const entry = lookup(key);
       try {
         await deps.validate(entry.request, entry.controller.signal);
@@ -125,7 +125,7 @@ export function createTopicResourceRelay(deps: TopicResourceRelayDependencies) {
       }
     },
     cancel(value: unknown) {
-      const key = luanTopicResourceRelayKeySchema.parse(value);
+      const key = quinTopicResourceRelayKeySchema.parse(value);
       if (transfers.get(key.requestId)?.request.taskId !== key.taskId) return false;
       release(key.requestId);
       return true;

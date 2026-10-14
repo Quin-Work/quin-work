@@ -1,13 +1,13 @@
 import { ChevronLeft, Clock3, ListChecks } from "lucide-react";
-import type { FeedbackTicketDetail } from "@luan/shared";
-import type { IFeedbackService } from "@luan/services";
+import type { FeedbackTicketDetail } from "@quin/shared";
+import type { IFeedbackService } from "@quin/services";
 import { Button } from "@/components/ui/button.js";
 import { FeedbackProgress } from "@/feedback/feedbackProgress.js";
 import { FeedbackSupplementComposer } from "@/feedback/FeedbackSupplementComposer.js";
 import { FeedbackTimeline, getFeedbackTimelineItems } from "@/feedback/feedbackTimeline.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { formatRelativeTime } from "@/feedback/feedbackUserView.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function FeedbackProcessView({
   ticket,
@@ -20,7 +20,7 @@ export function FeedbackProcessView({
   onBack: () => void;
   onRefresh: () => Promise<void>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const formatMessage = intl.formatMessage;
   const timelineItems = getFeedbackTimelineItems(ticket.events ?? [], ticket.comments, formatMessage);

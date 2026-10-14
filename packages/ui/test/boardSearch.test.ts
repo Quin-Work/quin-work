@@ -34,7 +34,7 @@ function storeWith(): BoardStore {
   store.put({
     id: "shape:text",
     typeName: "shape",
-    props: { text: "Hello Luan" },
+    props: { text: "Hello Quin" },
     rot: 0,
     type: "text",
     x: 0,
@@ -57,7 +57,7 @@ function storeWith(): BoardStore {
 test("可搜文本：产物看标题，形状看 text / label，都没有就是空串", () => {
   const store = storeWith();
   assert.equal(searchableTextOf(store.get("artifact:b")!), "会议纪要 2026");
-  assert.equal(searchableTextOf(store.get("shape:text")!), "Hello Luan");
+  assert.equal(searchableTextOf(store.get("shape:text")!), "Hello Quin");
   assert.equal(searchableTextOf(store.get("shape:geo")!), "矩形 A");
   assert.equal(searchableTextOf({ id: "asset:x", typeName: "asset", z: 0 }), "");
   assert.equal(searchableTextOf({ id: "artifact:x", typeName: "artifact", z: 0 }), "");
@@ -67,7 +67,7 @@ test("命中：大小写不敏感、去首尾空白，结果按 id 排序（顺�
   const store = storeWith();
   assert.deepEqual(findBoardMatches(store, "会议纪要"), ["artifact:a", "artifact:b"]);
   assert.deepEqual(findBoardMatches(store, "  会议纪要  "), ["artifact:a", "artifact:b"]);
-  assert.deepEqual(findBoardMatches(store, "hello luan"), ["shape:text"]);
+  assert.deepEqual(findBoardMatches(store, "hello quin"), ["shape:text"]);
   assert.deepEqual(findBoardMatches(store, "矩形"), ["shape:geo"]);
   assert.deepEqual(findBoardMatches(store, "不存在的东西"), []);
 });

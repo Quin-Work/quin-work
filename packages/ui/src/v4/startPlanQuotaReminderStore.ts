@@ -1,6 +1,6 @@
 import { logger } from "@/logger.js";
 
-const PREFIX = "luan:start-plan-reminder:v1:";
+const PREFIX = "quin:start-plan-reminder:v1:";
 interface RecordEntry {
   expiresAt: number;
   owner: object | null;

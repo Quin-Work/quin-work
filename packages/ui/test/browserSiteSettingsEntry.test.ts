@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BrowserSiteSettingsEntry } from "@/browser-use/BrowserSiteSettingsEntry.js";
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
+  useQuinIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
 }));
 beforeEach(() => {
   vi.resetAllMocks();

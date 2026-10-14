@@ -14,7 +14,7 @@ function digTextContent(bytes) {
 }
 
 const source = new URL(
-  "../../../apps/luan-cli/packages/visualize-plugin/skills/visualize/assets/",
+  "../../../apps/quin-cli/packages/visualize-plugin/skills/visualize/assets/",
   import.meta.url,
 );
 

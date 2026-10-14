@@ -1,14 +1,14 @@
 /* eslint-disable max-lines -- Hooks 页面聚合 Scope、插件投影、搜索与配置写入流程。 */
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
-import type { Hook, HookConfig, LuanInstalledPluginSummary, LuanPluginInfo } from "@luan/shared";
+import type { Hook, HookConfig, QuinInstalledPluginSummary, QuinPluginInfo } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
-import { useLuanSessionService } from "@/hooks/useLuanSessionService.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
-import { invalidateDeferredDraftSessionForRuntimeChange } from "@/lib/luanDraftSkillInvalidation.js";
+import { useQuinSessionService } from "@/hooks/useQuinSessionService.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { invalidateDeferredDraftSessionForRuntimeChange } from "@/lib/quinDraftSkillInvalidation.js";
 import { useHooksStore } from "@/store/hooksStore.js";
 import { usePluginManagementStore } from "@/store/pluginManagementStore.js";
 import { HookForm } from "./HookForm.js";
@@ -44,19 +44,19 @@ interface HooksSectionProps {
 function isEditableHook(hook: Hook): boolean {
   // workspace-hook-trust：运行时 discovery 会下发 editable 标志（工作区 Hook 在
   // runtime 侧不可直接改配置），优先尊重；本地 Settings 发现路径无该标志时回退旧规则。
-  return hook.editable ?? (!hook.location || hook.location.source === "luan");
+  return hook.editable ?? (!hook.location || hook.location.source === "quin");
 }
 
-// workspace-hook-trust：editable=false 且 source=luan 的行是「上游/祖先 luan.json
+// workspace-hook-trust：editable=false 且 source=quin 的行是「上游/祖先 quin.json
 // 里的只读工作区 Hook」。它们不是外部格式兼容导入源，塞进 Legacy 会让 Import 按钮
-// 必然失败（importHook 拒绝 source=luan），也违反「只读但可逐条 Trust」的约定。
+// 必然失败（importHook 拒绝 source=quin），也违反「只读但可逐条 Trust」的约定。
 // 这类行应留在 Installed 分组，由信任状态门控 Switch，走行内 Trust 流程。
-export function isReadOnlyLuanHook(hook: Hook): boolean {
-  return hook.editable === false && (hook.location?.source ?? "luan") === "luan";
+export function isReadOnlyQuinHook(hook: Hook): boolean {
+  return hook.editable === false && (hook.location?.source ?? "quin") === "quin";
 }
 
 function isInCompatibilitySection(hook: Hook): boolean {
-  return !isEditableHook(hook) && !isReadOnlyLuanHook(hook);
+  return !isEditableHook(hook) && !isReadOnlyQuinHook(hook);
 }
 
 /**
@@ -102,10 +102,10 @@ export function resolveLatestReviewScopeTarget(
 
 function buildPluginHookRows(
   plugins: readonly Pick<
-    LuanPluginInfo,
+    QuinPluginInfo,
     "enabled" | "hookDetails" | "hookTrusted" | "id" | "name"
   >[],
-  installedPlugins: readonly Pick<LuanInstalledPluginSummary, "id" | "scope">[],
+  installedPlugins: readonly Pick<QuinInstalledPluginSummary, "id" | "scope">[],
   scopeMetadataKnown: boolean,
 ): PluginHookRow[] {
   const scopeByPluginId = new Map(installedPlugins.map((plugin) => [plugin.id, plugin.scope] as const));
@@ -130,7 +130,7 @@ export function filterPluginHooksByScope(pluginHooks: readonly PluginHookRow[], 
 }
 
 export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionProps) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const confirmDialog = useConfirmDialog();
   const hooksState = useHooksStore();
   const plugins = usePluginManagementStore((state) => state.plugins);
@@ -178,7 +178,7 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
   // Scope 切到另一个远程 workspace 后，路径已切换但 hooks/plugin 服务仍来自
   // 当前激活 workspace。这里让服务 host 与 target 身份同源，等待连接时不发送越界 RPC。
   const { hooksService, pluginManagementService } = targetServiceResolution.services;
-  const luanSessionService = useLuanSessionService(
+  const quinSessionService = useQuinSessionService(
     targetWorkspacePath ?? undefined,
     undefined,
     targetWorkspaceIdentity,
@@ -198,7 +198,7 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
   const editableHooks = useMemo(
     () =>
       hooksState.hooks.filter(
-        (hook) => (isEditableHook(hook) || isReadOnlyLuanHook(hook)) && (hook.location?.scope ?? "user") === activeScope,
+        (hook) => (isEditableHook(hook) || isReadOnlyQuinHook(hook)) && (hook.location?.scope ?? "user") === activeScope,
       ),
     [activeScope, hooksState.hooks],
   );
@@ -338,10 +338,10 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
         reason,
         workspaceIdentity: targetWorkspaceIdentity,
         workspacePath: targetWorkspacePath,
-        luanSessionService,
+        quinSessionService,
       });
     },
-    [targetWorkspaceIdentity, targetWorkspacePath, luanSessionService],
+    [targetWorkspaceIdentity, targetWorkspacePath, quinSessionService],
   );
 
   const handleSaveHook = useCallback(

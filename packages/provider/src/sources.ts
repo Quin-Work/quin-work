@@ -14,19 +14,19 @@ export interface ProviderSource<TSnapshot> {
 
 export interface ProviderConfigSnapshot {
   readonly revision: string;
-  readonly luanBuiltinRevision: string;
+  readonly quinBuiltinRevision: string;
   readonly personalRevision: string;
-  readonly luanBuiltinProviders: ProviderConfigMap;
-  readonly luanBuiltinProviderTemplates: ProviderTemplateMap;
+  readonly quinBuiltinProviders: ProviderConfigMap;
+  readonly quinBuiltinProviderTemplates: ProviderTemplateMap;
   readonly personalProviders: ProviderConfigMap;
-  readonly luanBuiltinModelRules: ModelConfigRules;
+  readonly quinBuiltinModelRules: ModelConfigRules;
   readonly personalModels: ModelConfigRules;
   readonly personalProviderOrder?: readonly string[];
 }
 
 export interface AccountProviderConfigSnapshot {
   readonly revision: string;
-  readonly basedOnLuanBuiltinRevision: string;
+  readonly basedOnQuinBuiltinRevision: string;
   readonly providers: ProviderConfigMap;
   readonly states?: AccountProviderStates;
 }
@@ -36,7 +36,7 @@ export function createFailClosedAccountProviderConfigSnapshot(
   config: ProviderConfigSnapshot,
 ): AccountProviderConfigSnapshot {
   const unentitledProviders = new ProviderConfigMap(
-    config.luanBuiltinProviders.entries().flatMap(([providerId, provider]) =>
+    config.quinBuiltinProviders.entries().flatMap(([providerId, provider]) =>
       provider.access?.type === "zhipu-account"
         ? ([
             [
@@ -49,17 +49,17 @@ export function createFailClosedAccountProviderConfigSnapshot(
         : [],
     ),
   );
-  return createAccountProviderConfigSnapshot(config.luanBuiltinRevision, unentitledProviders);
+  return createAccountProviderConfigSnapshot(config.quinBuiltinRevision, unentitledProviders);
 }
 
 export function createAccountProviderConfigSnapshot(
-  basedOnLuanBuiltinRevision: string,
+  basedOnQuinBuiltinRevision: string,
   providers: ProviderConfigMap,
   states?: AccountProviderStates,
 ): AccountProviderConfigSnapshot {
   return Object.freeze({
-    revision: `account:${JSON.stringify([basedOnLuanBuiltinRevision, providers.toJSON(), states])}`,
-    basedOnLuanBuiltinRevision,
+    revision: `account:${JSON.stringify([basedOnQuinBuiltinRevision, providers.toJSON(), states])}`,
+    basedOnQuinBuiltinRevision,
     providers,
     ...(states ? { states } : {}),
   });
@@ -67,7 +67,7 @@ export function createAccountProviderConfigSnapshot(
 
 const EMPTY_ACCOUNT_PROVIDER_CONFIG_SNAPSHOT: AccountProviderConfigSnapshot = Object.freeze({
   revision: "empty-account-config-v1",
-  basedOnLuanBuiltinRevision: "uninitialized",
+  basedOnQuinBuiltinRevision: "uninitialized",
   providers: ProviderConfigMap.empty(),
 });
 
@@ -103,7 +103,7 @@ function freezeAccountProviderConfigSnapshot(
 ): AccountProviderConfigSnapshot {
   return Object.freeze({
     revision: snapshot.revision,
-    basedOnLuanBuiltinRevision: snapshot.basedOnLuanBuiltinRevision,
+    basedOnQuinBuiltinRevision: snapshot.basedOnQuinBuiltinRevision,
     providers: snapshot.providers,
     ...(snapshot.states ? { states: snapshot.states } : {}),
   });

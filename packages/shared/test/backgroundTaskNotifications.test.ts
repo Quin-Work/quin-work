@@ -1,27 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
-  parseLuanBackgroundTaskNotificationText,
-  luanBackgroundTaskNotificationToolUpdateStatus,
+  parseQuinBackgroundTaskNotificationText,
+  quinBackgroundTaskNotificationToolUpdateStatus,
 } from "../src/background-task-notifications.js";
 
 describe("background task notifications", () => {
   it("preserves stopped task-notification status and normalizes killed to stopped", () => {
-    expect(luanBackgroundTaskNotificationToolUpdateStatus("stopped")).toBe("stopped");
-    expect(luanBackgroundTaskNotificationToolUpdateStatus("killed")).toBe("stopped");
+    expect(quinBackgroundTaskNotificationToolUpdateStatus("stopped")).toBe("stopped");
+    expect(quinBackgroundTaskNotificationToolUpdateStatus("killed")).toBe("stopped");
   });
 
   it("normalizes terminal task-notification status", () => {
-    expect(luanBackgroundTaskNotificationToolUpdateStatus("completed")).toBe("completed");
-    expect(luanBackgroundTaskNotificationToolUpdateStatus("failed")).toBe("failed");
-    expect(luanBackgroundTaskNotificationToolUpdateStatus("lost")).toBe("failed");
-    expect(luanBackgroundTaskNotificationToolUpdateStatus("unexpected")).toBe("completed");
-    expect(luanBackgroundTaskNotificationToolUpdateStatus(undefined)).toBe("completed");
+    expect(quinBackgroundTaskNotificationToolUpdateStatus("completed")).toBe("completed");
+    expect(quinBackgroundTaskNotificationToolUpdateStatus("failed")).toBe("failed");
+    expect(quinBackgroundTaskNotificationToolUpdateStatus("lost")).toBe("failed");
+    expect(quinBackgroundTaskNotificationToolUpdateStatus("unexpected")).toBe("completed");
+    expect(quinBackgroundTaskNotificationToolUpdateStatus(undefined)).toBe("completed");
   });
 
   it("parses failed notification error and decodes XML entities exactly once", () => {
     const providerMessage = "429 & retry; literal &amp; marker";
     const summary = `Agent general-purpose task "Review" failed. ${providerMessage}`;
-    const parsed = parseLuanBackgroundTaskNotificationText(
+    const parsed = parseQuinBackgroundTaskNotificationText(
       [
         "<task-notification>",
         "<task-id>agent_429</task-id>",

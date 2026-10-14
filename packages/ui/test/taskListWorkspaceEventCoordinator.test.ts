@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { LuanTaskMeta, LuanWorkspaceTaskListChanged } from "@luan/shared";
+import type { QuinTaskMeta, QuinWorkspaceTaskListChanged } from "@quin/shared";
 import {
   clearTaskListWorkspaceEventCoordinatorForTest,
   handleTaskListWorkspaceEventCacheSync,
@@ -9,11 +9,11 @@ import {
   buildTaskWorkspaceKey,
 } from "@/lib/taskQueryCache.js";
 import { useTaskQueryCacheStore } from "@/store/taskQueryCacheStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 
 const WORKSPACE_PATH = "/repo/event-coordinator";
 
-function createTask(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTask(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     createdAt: 1,
     mode: "default",
@@ -42,7 +42,7 @@ function taskIdsFor(queryKey: string): string[] {
   return result?.taskKeys.map((taskKey) => cacheState.taskMetaByEntityKey[taskKey]?.taskId ?? "") ?? [];
 }
 
-function createDeleteEvent(taskId: string): LuanWorkspaceTaskListChanged {
+function createDeleteEvent(taskId: string): QuinWorkspaceTaskListChanged {
   return {
     reason: "task_deleted",
     taskId,
@@ -59,7 +59,7 @@ function titleFor(taskId: string): string | undefined {
 afterEach(() => {
   clearTaskListWorkspaceEventCoordinatorForTest();
   useTaskQueryCacheStore.getState().clearAll();
-  useLuanSessionStore.setState({ workspaces: {} });
+  useQuinSessionStore.setState({ workspaces: {} });
 });
 
 describe("taskListWorkspaceEventCoordinator", () => {
@@ -137,7 +137,7 @@ describe("taskListWorkspaceEventCoordinator", () => {
       queryKey: "archived-archive-once",
       total: 0,
     });
-    const event: LuanWorkspaceTaskListChanged = {
+    const event: QuinWorkspaceTaskListChanged = {
       reason: "task_archived",
       taskId: "archive-once",
       taskMeta: task,
@@ -178,14 +178,14 @@ describe("taskListWorkspaceEventCoordinator", () => {
       queryKey: "active-meta-updates",
       total: 1,
     });
-    const firstEvent: LuanWorkspaceTaskListChanged = {
+    const firstEvent: QuinWorkspaceTaskListChanged = {
       reason: "task_meta_changed",
       taskId: "meta-updates",
       taskMeta: { ...task, title: "second title" },
       type: "workspace_task_list_changed",
       workspacePath: WORKSPACE_PATH,
     };
-    const secondEvent: LuanWorkspaceTaskListChanged = {
+    const secondEvent: QuinWorkspaceTaskListChanged = {
       ...firstEvent,
       taskMeta: { ...task, title: "third title latest" },
     };

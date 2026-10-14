@@ -1,5 +1,5 @@
 /**
- * Web Push 的客户端订阅（PRD-Luan-Work.md FR-8 的推送部分）。
+ * Web Push 的客户端订阅（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 浏览器侧的流程是固定四步，每一步都有各自的失败方式，所以这里把**浏览器 API 全部放在注入端口后面**
  * （`WebPushEnvironment`），逻辑本身在 Node 里就能单测——本机没有浏览器通知权限可用，
@@ -23,7 +23,7 @@
  * 而这类错误在开发机上（Node 侧测试）是完全看不出来的。
  */
 
-import type { WebPushFailureReason } from "@luan/shared";
+import type { WebPushFailureReason } from "@quin/shared";
 
 /** 浏览器 `PushSubscription.toJSON()` 里我们真正要用的字段。 */
 export interface WebPushSubscriptionJson {
@@ -63,7 +63,7 @@ export interface WebPushEnvironment {
     subscribe(options: WebPushSubscribeOptions): Promise<WebPushSubscriptionLike>;
   };
   readonly requestPermission: () => Promise<NotificationPermission>;
-  /** 把订阅登记到服务端（Luan 的宿主/自托管服务端）。 */
+  /** 把订阅登记到服务端（Quin 的宿主/自托管服务端）。 */
   readonly register: (subscription: WebPushSubscriptionJson) => Promise<void>;
 }
 

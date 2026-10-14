@@ -9,7 +9,7 @@ describe("BotsRepo", () => {
   let tempDir: string | null = null;
 
   beforeEach(() => {
-    tempDir = mkdtempSync(join(tmpdir(), "luan-bots-repo-"));
+    tempDir = mkdtempSync(join(tmpdir(), "quin-bots-repo-"));
     setDataBaseDir(tempDir);
   });
 
@@ -22,7 +22,7 @@ describe("BotsRepo", () => {
   });
 
   it("reads legacy bot-state.json but writes bot-state.v3.json", async () => {
-    const dataDir = join(tempDir!, ".luan", "v2");
+    const dataDir = join(tempDir!, ".quin", "v2");
     mkdirSync(dataDir, { recursive: true });
     writeFileSync(
       join(dataDir, "bot-state.json"),

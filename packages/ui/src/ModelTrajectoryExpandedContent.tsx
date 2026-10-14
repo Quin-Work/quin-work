@@ -1,10 +1,10 @@
-import type { LuanModelTrajectoryMessage } from "@luan/services";
+import type { QuinModelTrajectoryMessage } from "@quin/services";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
-import type { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { ContentPartView } from "@/ModelTrajectoryPaneDetails.js";
 import {
   trajectoryToolCallInputs,
@@ -13,7 +13,7 @@ import {
   trajectoryToolOutputs,
 } from "@/ModelTrajectoryToolPayload.js";
 
-type IntlShape = ReturnType<typeof useLuanIntl>["intl"];
+type IntlShape = ReturnType<typeof useQuinIntl>["intl"];
 
 export function TrajectoryExpandedContent({
   message,
@@ -22,7 +22,7 @@ export function TrajectoryExpandedContent({
   searchRevealed,
   intl,
 }: {
-  message: LuanModelTrajectoryMessage;
+  message: QuinModelTrajectoryMessage;
   role: "system" | "user" | "assistant" | "tool";
   open: boolean;
   searchRevealed: boolean;

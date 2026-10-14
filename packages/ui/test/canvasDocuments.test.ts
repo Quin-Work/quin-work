@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { CanvasDocument, CanvasDocumentSummary } from "@luan/services";
+import type { CanvasDocument, CanvasDocumentSummary } from "@quin/services";
 import {
   activeCanvasStorageKey,
   readActiveCanvasId,
@@ -15,7 +15,7 @@ import {
 } from "../src/app-shell/canvas/canvasDocuments.js";
 
 /**
- * 多画布列表的状态变换（PRD-Luan-Work.md FR-20.3）。
+ * 多画布列表的状态变换（PRD-Quin-Work.md FR-20.3）。
  *
  * 这一层解决的是"改完本地要立刻一致"：新建/重命名/删除之后列表必须**马上**对，
  * 而又不能把服务返回的事实丢掉（服务是权威）。顺带把排序规则钉住——
@@ -40,7 +40,7 @@ const document = (id: string, name: string, updatedAt: string, nodeCount = 0): C
   id,
   name,
   nodes: Array.from({ length: nodeCount }, (_, index) => ({
-    artifactUri: `luan-artifact://s/${index}`,
+    artifactUri: `quin-artifact://s/${index}`,
     fit: "contain" as const,
     height: 10,
     id: `n${index}`,
@@ -126,7 +126,7 @@ test("记住上次看的画布：按 scopeKey 分区、坏数据当没记住、�
   writeActiveCanvasId(storage, "sess_2", "canvas-9");
   assert.equal(readActiveCanvasId(storage, "sess_1"), "canvas-2");
   assert.equal(readActiveCanvasId(storage, "sess_2"), "canvas-9", "不同 scope 互不覆盖");
-  assert.equal(activeCanvasStorageKey("sess_1"), "luan-canvas-active:sess_1");
+  assert.equal(activeCanvasStorageKey("sess_1"), "quin-canvas-active:sess_1");
 
   // 非法 id（不是白名单字符，例如别的代码写进去的路径）当没记住：传给服务只会被拒，而用户看到的是"打不开"。
   data[activeCanvasStorageKey("sess_3")] = "../escape";

@@ -1,10 +1,10 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
-import type { IServiceAccessor } from "@luan/services";
-import type { IPlatformService } from "@luan/shared";
-import type { ConversationTelemetryFact } from "@luan/shared/luan-protocol-v4";
+import { Emitter } from "@quin/rpc";
+import type { IServiceAccessor } from "@quin/services";
+import type { IPlatformService } from "@quin/shared";
+import type { ConversationTelemetryFact } from "@quin/shared/quin-protocol-v4";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import {
   ConversationTelemetryWorkspaceAttachment,
@@ -97,7 +97,7 @@ function createServices(): ServiceHarness {
   const onFact = vi.fn(() => facts.event);
   return {
     services: {
-      luanAgentService: {
+      quinAgentService: {
         onDynamicConversationTelemetryFact: onFact,
       },
     } as unknown as IServiceAccessor,

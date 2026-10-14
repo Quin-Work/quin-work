@@ -1,6 +1,6 @@
 import { createHash, webcrypto } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { PROTOCOL_V4_LIMITS } from "@luan/shared/luan-protocol-v4";
+import { PROTOCOL_V4_LIMITS } from "@quin/shared/quin-protocol-v4";
 import {
   ATTACHMENT_UPLOAD_CHUNK_BYTES,
   measureAttachmentChannelRequestBytes,
@@ -32,7 +32,7 @@ function agent(overrides: Partial<AttachmentUploadAgent> = {}): AttachmentUpload
       uploadId: params.uploadId,
       nextChunkIndex: params.chunkIndex + 1,
     })),
-    attachmentCommitV4: vi.fn(async () => ({ ref: "luan-artifact://upload/one" })),
+    attachmentCommitV4: vi.fn(async () => ({ ref: "quin-artifact://upload/one" })),
     attachmentAbortV4: vi.fn(async () => {}),
     ...overrides,
   };
@@ -51,7 +51,7 @@ describe("v4 attachment upload transaction", () => {
         },
         input(bytes),
       ),
-    ).resolves.toEqual({ ref: "luan-artifact://upload/one" });
+    ).resolves.toEqual({ ref: "quin-artifact://upload/one" });
 
     const expectedChunks = Math.ceil(bytes.byteLength / ATTACHMENT_UPLOAD_CHUNK_BYTES);
     expect(service.attachmentChunkV4).toHaveBeenCalledTimes(expectedChunks);
@@ -115,7 +115,7 @@ describe("v4 attachment upload transaction", () => {
         uploadId: params.uploadId,
         state: "committed" as const,
         nextChunkIndex: 1,
-        ref: "luan-artifact://upload/existing",
+        ref: "quin-artifact://upload/existing",
       })),
     });
     await expect(
@@ -124,7 +124,7 @@ describe("v4 attachment upload transaction", () => {
         { workspacePath: "/workspace" },
         input(Buffer.from("already there")),
       ),
-    ).resolves.toEqual({ ref: "luan-artifact://upload/existing" });
+    ).resolves.toEqual({ ref: "quin-artifact://upload/existing" });
     expect(service.attachmentChunkV4).not.toHaveBeenCalled();
     expect(service.attachmentCommitV4).not.toHaveBeenCalled();
   });

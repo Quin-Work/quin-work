@@ -1,9 +1,9 @@
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
 import { buildStartPlanEntitlementOptions } from "@/lib/startPlanEntitlementOptions.js";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { BUILTIN_MODEL_PROVIDER_IDS, isStartPlanModelProviderId } from "@luan/shared";
-import type { IUsageStatsService } from "@luan/services";
-import type { SessionErrorInfo, SessionPhase } from "@luan/shared/luan-protocol-v4";
+import { BUILTIN_MODEL_PROVIDER_IDS, isStartPlanModelProviderId } from "@quin/shared";
+import type { IUsageStatsService } from "@quin/services";
+import type { SessionErrorInfo, SessionPhase } from "@quin/shared/quin-protocol-v4";
 import { useUsageEntitlementWithService } from "@/hooks/useUsageEntitlement.js";
 import {
   resolveGlmQuotaBannerBusinessCode,

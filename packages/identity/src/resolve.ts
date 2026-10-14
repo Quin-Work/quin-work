@@ -3,7 +3,7 @@ import {
   type UserPersona,
   type UserPersonaAutonomy,
   type UserPersonaTone,
-} from "@luan/shared/persona";
+} from "@quin/shared/persona";
 import {
   type BehaviorParseResult,
   type DroppedBehaviorEntry,
@@ -21,7 +21,7 @@ import {
 import { type IdentityScanHit, scanIdentitySections } from "./scan.js";
 
 /**
- * 把三个身份文件 + 设置页的显式值解析成一份**唯一的**身份快照（PRD-Luan-Work.md FR-19）。
+ * 把三个身份文件 + 设置页的显式值解析成一份**唯一的**身份快照（PRD-Quin-Work.md FR-19）。
  *
  * 优先级是字段级的（FR-19.25）：**设置页显式设置 > 身份文件 > 默认值**。
  * 之所以强调"字段级"：用户可能在设置页只填了称呼，而人设来自文件；
@@ -186,7 +186,7 @@ function resolveAssistantName(
   const setting = fromSetting?.trim();
   if (setting) return { value: setting, source: "setting" };
   if (fromFile) return { value: fromFile, source: "file" };
-  // 助手名有默认值「鸾」：产品自己的名字不算"编造"（FR-19.1）。
+  // 助手名有默认值「小囊」：产品自己的名字不算"编造"（FR-19.1）。
   return { value: DEFAULT_ASSISTANT_NAME, source: "default" };
 }
 

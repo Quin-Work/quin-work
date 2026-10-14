@@ -1,4 +1,4 @@
-import type { ArmsCustomEventPayload, IPlatformService } from "@luan/shared";
+import type { ArmsCustomEventPayload, IPlatformService } from "@quin/shared";
 import { logger } from "@/logger.js";
 
 // Composer 发送漏斗埋点的 ARMS 出口。

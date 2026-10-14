@@ -1,18 +1,18 @@
-import type { ApiClient } from "@luan/shared";
+import type { ApiClient } from "@quin/shared";
 import {
   buildImagesGenerationsBody,
   buildImagesGenerationsUrl,
   IMAGES_GENERATIONS_EMPTY_MESSAGE,
   parseImagesGenerationsPayload,
-} from "@luan/shared/image-generation";
-import type { CapabilityPricing } from "@luan/shared/model-pricing";
-import { computeCapabilityCost } from "@luan/provider";
-import type { ProviderId } from "@luan/provider";
+} from "@quin/shared/image-generation";
+import type { CapabilityPricing } from "@quin/shared/model-pricing";
+import { computeCapabilityCost } from "@quin/provider";
+import type { ProviderId } from "@quin/provider";
 import { readApiJson } from "#src/providers/api/apiJson.js";
-import type { CapabilityRouting } from "@luan/provider";
+import type { CapabilityRouting } from "@quin/provider";
 
 /**
- * 图像生成（PRD-Luan-Work.md FR-15.1，以及 FR-15.9 的成本归集）。
+ * 图像生成（PRD-Quin-Work.md FR-15.1，以及 FR-15.9 的成本归集）。
  *
  * 这一层只做三件事：**选 provider**（按 FR-3.15 的能力路由）、**调用 OpenAI 兼容的
  * `/images/generations`**、**把成本算出来**。产物落盘、工具注册、进度与取消属于上层

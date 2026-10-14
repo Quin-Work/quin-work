@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ApiClient, ApiRequestInit } from "@luan/shared";
+import type { ApiClient, ApiRequestInit } from "@quin/shared";
 import {
   createCapabilityRouting,
   ProviderApiConfig,
   ProviderConfig,
   ProviderConfigMap,
-} from "@luan/provider";
+} from "@quin/provider";
 import { createImageGenerationService } from "../src/generation/imageGenerationService.js";
 
 /**
- * 图像生成（PRD-Luan-Work.md FR-15.1 / FR-15.9 / FR-15.12）。
+ * 图像生成（PRD-Quin-Work.md FR-15.1 / FR-15.9 / FR-15.12）。
  *
  * 三条契约：
  * 1. **选谁由能力路由决定**，调用方只说"我要一张图"（它不该知道端点长什么样）；

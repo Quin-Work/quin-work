@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { LuanConfigOption } from "@luan/shared";
+import type { QuinConfigOption } from "@quin/shared";
 import { projectSessionConfigToTaskConfigOptions } from "@/v4/composer/sessionConfigTaskCache.js";
 
-const OPTIONS: LuanConfigOption[] = [
+const OPTIONS: QuinConfigOption[] = [
   {
     id: "model",
     name: "Model",

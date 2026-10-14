@@ -7,9 +7,9 @@ import test from "node:test";
 import { createIdentityService } from "../src/identity/identityService.js";
 
 /**
- * 称呼与身份的 Host 服务面（PRD-Luan-Work.md FR-19.6 / 19.7 / 19.9 / 19.25）。
+ * 称呼与身份的 Host 服务面（PRD-Quin-Work.md FR-19.6 / 19.7 / 19.9 / 19.25）。
  *
- * 这一层要证明的是"**搬运**没搬丢东西"：文件真相来自 `@luan/identity`，
+ * 这一层要证明的是"**搬运**没搬丢东西"：文件真相来自 `@quin/identity`，
  * 服务只负责路径解析、写完回读与订阅转发。所以每个用例都真的落到临时目录上。
  */
 
@@ -19,7 +19,7 @@ async function makeService(): Promise<{
   root: string;
   service: ReturnType<typeof createIdentityService>;
 }> {
-  const root = await mkdtemp(join(tmpdir(), "luan-identity-service-"));
+  const root = await mkdtemp(join(tmpdir(), "quin-identity-service-"));
   const service = createIdentityService({ dataRootDir: root, env: {} });
   return { root, service };
 }
@@ -31,7 +31,7 @@ test("读身份不建文件；目录落在 <dataRootDir>/identity", async () => 
 
     assert.equal(view.directory, join(root, "identity"));
     assert.deepEqual(view.files, { identity: null, soul: null, user: null });
-    assert.equal(view.snapshot.assistantName, "鸾");
+    assert.equal(view.snapshot.assistantName, "小囊");
     assert.equal(view.snapshot.assistantNameSource, "default");
     assert.equal(view.snapshot.userAddress, undefined);
     await assert.rejects(readdir(join(root, "identity")), /ENOENT/);
@@ -45,7 +45,7 @@ test("ensureIdentityFiles 补齐三个文件，第二次调用不再新建", asy
   try {
     const first = await service.ensureIdentityFiles();
     assert.deepEqual([...first.created].sort(), [...FILES].sort());
-    assert.equal(first.view.snapshot.assistantName, "鸾");
+    assert.equal(first.view.snapshot.assistantName, "小囊");
 
     const second = await service.ensureIdentityFiles();
     assert.deepEqual(second.created, []);
@@ -59,12 +59,12 @@ test("写入三类文件后立刻回读，来源标成 file", async () => {
   const { root, service } = await makeService();
   try {
     const identity = await service.writeIdentity({
-      assistantName: "小鸾",
-      introduction: "我是小鸾。",
+      assistantName: "小小囊",
+      introduction: "我是小小囊。",
     });
-    assert.equal(identity.view.snapshot.assistantName, "小鸾");
+    assert.equal(identity.view.snapshot.assistantName, "小小囊");
     assert.equal(identity.view.snapshot.assistantNameSource, "file");
-    assert.equal(identity.view.snapshot.selfIntroduction, "我是小鸾。");
+    assert.equal(identity.view.snapshot.selfIntroduction, "我是小小囊。");
 
     const soul = await service.writeSoul({ name: "深夜模式", prompt: "少寒暄，多给结论。" });
     assert.equal(soul.view.snapshot.soul?.name, "深夜模式");
@@ -152,10 +152,10 @@ test("工具优先序只在给出可用工具时才保留（FR-19.21）", async 
 
 test("导出带走已有文件，导入可只补缺失", async () => {
   const { root, service } = await makeService();
-  const target = await mkdtemp(join(tmpdir(), "luan-identity-export-"));
-  const fresh = await mkdtemp(join(tmpdir(), "luan-identity-fresh-"));
+  const target = await mkdtemp(join(tmpdir(), "quin-identity-export-"));
+  const fresh = await mkdtemp(join(tmpdir(), "quin-identity-fresh-"));
   try {
-    await service.writeIdentity({ assistantName: "鸾", introduction: "介绍" });
+    await service.writeIdentity({ assistantName: "小囊", introduction: "介绍" });
     await service.writeUser({ address: "老板" });
 
     const exported = await service.exportIdentity({ targetDirectory: target });
@@ -211,13 +211,13 @@ test("外部改文件触发事件，退订之后不再触发", async () => {
   }
 });
 
-test("LUAN_IDENTITY_DIR 覆盖身份目录（自定义路径的用户）", async () => {
-  const root = await mkdtemp(join(tmpdir(), "luan-identity-service-"));
-  const custom = await mkdtemp(join(tmpdir(), "luan-identity-custom-"));
+test("QUIN_IDENTITY_DIR 覆盖身份目录（自定义路径的用户）", async () => {
+  const root = await mkdtemp(join(tmpdir(), "quin-identity-service-"));
+  const custom = await mkdtemp(join(tmpdir(), "quin-identity-custom-"));
   try {
     const service = createIdentityService({
       dataRootDir: root,
-      env: { LUAN_IDENTITY_DIR: custom },
+      env: { QUIN_IDENTITY_DIR: custom },
     });
     const view = await service.readIdentity();
 

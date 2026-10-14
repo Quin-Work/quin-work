@@ -7,7 +7,7 @@ import type {
   HookEvent,
   SettingsDirectoryLocation,
   SettingsDirectorySource,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   buildWorkspaceHookBundleSnapshot,
   createWorkspaceHookSourceInput,
@@ -17,22 +17,22 @@ import {
   type WorkspaceHookBundleSnapshotData,
   type WorkspaceHookSourceInput,
   type WorkspaceHooksConfig,
-} from "@luan/shared/workspace-hook-discovery";
-import { parseWorkspaceHookTrustStoreContent } from "@luan/shared/workspace-hook-trust-store-file";
+} from "@quin/shared/workspace-hook-discovery";
+import { parseWorkspaceHookTrustStoreContent } from "@quin/shared/workspace-hook-trust-store-file";
 import { createServiceLogger, type ServiceLogger } from "#src/logger/serviceLogger.js";
 import type { IHooksService } from "./hooks.js";
 import { atomicWriteWorkspaceHookConfig } from "./workspaceHookConfigMutation.js";
 import {
   fromLegacyHooksConfig,
   fromProjectSnapshot,
-  fromUserLuanSource,
+  fromUserQuinSource,
   resolveNextRootEnabled,
-  toLuanHooksEvents,
+  toQuinHooksEvents,
   type LegacyHooksConfig,
 } from "./workspaceHookSettingsModel.js";
 
 const SETTINGS_FILE = "settings.json";
-const LUAN_CONFIG_FILE = "config.json";
+const QUIN_CONFIG_FILE = "config.json";
 const HOOK_EVENTS: readonly HookEvent[] = [
   "SessionStart",
   "UserPromptSubmit",
@@ -43,7 +43,7 @@ const HOOK_EVENTS: readonly HookEvent[] = [
   "Stop",
 ];
 
-interface LuanConfigFile {
+interface QuinConfigFile {
   hooks?: WorkspaceHooksConfig;
   [key: string]: unknown;
 }
@@ -55,8 +55,8 @@ function resolveUserHomeDir(): string {
 
 function getRootDir(source: SettingsDirectorySource, workspacePath?: string): string {
   const baseDir = workspacePath ?? resolveUserHomeDir();
-  if (source === "luan") {
-    return workspacePath ? join(baseDir, ".luan") : join(baseDir, ".luan", "cli");
+  if (source === "quin") {
+    return workspacePath ? join(baseDir, ".quin") : join(baseDir, ".quin", "cli");
   }
   return join(baseDir, source === "agents" ? ".agents" : ".claude");
 }
@@ -64,7 +64,7 @@ function getRootDir(source: SettingsDirectorySource, workspacePath?: string): st
 function getConfigPath(source: SettingsDirectorySource, workspacePath?: string): string {
   return join(
     getRootDir(source, workspacePath),
-    source === "luan" ? LUAN_CONFIG_FILE : SETTINGS_FILE,
+    source === "quin" ? QUIN_CONFIG_FILE : SETTINGS_FILE,
   );
 }
 
@@ -102,8 +102,8 @@ async function readJsonFile<T>(filePath: string): Promise<T | null> {
   }
 }
 
-async function readUserLuanSource(): Promise<WorkspaceHookSourceInput | undefined> {
-  const path = getConfigPath("luan");
+async function readUserQuinSource(): Promise<WorkspaceHookSourceInput | undefined> {
+  const path = getConfigPath("quin");
   const config = await readJsonFile<Record<string, unknown>>(path);
   const parsed = workspaceHooksConfigSchema.safeParse(config?.hooks);
   if (!parsed.success) return undefined;
@@ -155,7 +155,7 @@ async function readPersistentWorkspaceHookTrustDigests(
   workspaceIdentity: string,
   logger: ServiceLogger,
 ): Promise<{ digests: Set<string>; corrupt: boolean }> {
-  const userConfig = (await readJsonFile<Record<string, unknown>>(getConfigPath("luan"))) ?? {};
+  const userConfig = (await readJsonFile<Record<string, unknown>>(getConfigPath("quin"))) ?? {};
   const storage = isRecord(userConfig.storage) ? userConfig.storage : {};
   const configured = typeof storage.dir === "string" ? storage.dir.trim() : "";
   const home = resolveUserHomeDir();
@@ -165,7 +165,7 @@ async function readPersistentWorkspaceHookTrustDigests(
       : isAbsolute(configured)
         ? resolve(configured)
         : resolve(home, configured)
-    : join(home, ".luan");
+    : join(home, ".quin");
   const trustFilePath = join(storageRoot, "security", "workspace-hook-trust-v1.json");
 
   // 异步读取 + ENOENT 区分：不用 existsSync 预检——同步调用会阻塞服务
@@ -226,7 +226,7 @@ async function loadHooksImpl(
   const workspaceIdentity = params.workspaceIdentity?.trim() || workspacePath;
   const [{ sources: projectSources }, userSource] = await Promise.all([
     readWorkspaceHookProjectSources({ workingDirectory: workspacePath }),
-    readUserLuanSource(),
+    readUserQuinSource(),
   ]);
   const runtimeRoot = resolveWorkspaceHookRuntimeRoot([
     userSource?.hooks,
@@ -250,11 +250,11 @@ async function loadHooksImpl(
     }),
     ...(await loadLegacyHooksFromLocation("agents", workspacePath)),
     ...(await loadLegacyHooksFromLocation("claude", workspacePath)),
-    ...fromUserLuanSource({
+    ...fromUserQuinSource({
       source: userSource,
       runtimeRoot,
       workspacePath,
-      location: buildLocation("luan"),
+      location: buildLocation("quin"),
     }),
     ...(await loadLegacyHooksFromLocation("agents")),
     ...(await loadLegacyHooksFromLocation("claude")),
@@ -267,19 +267,19 @@ async function loadHooksImpl(
   };
 }
 
-async function writeLuanHooksConfig(
+async function writeQuinHooksConfig(
   workspacePath: string | undefined,
   hooks: Hook[],
 ): Promise<void> {
-  const configPath = getConfigPath("luan", workspacePath);
-  const existingConfig = (await readJsonFile<LuanConfigFile>(configPath)) ?? {};
+  const configPath = getConfigPath("quin", workspacePath);
+  const existingConfig = (await readJsonFile<QuinConfigFile>(configPath)) ?? {};
   const enabled = resolveNextRootEnabled(existingConfig.hooks?.enabled, hooks);
   await atomicWriteWorkspaceHookConfig(configPath, {
     ...existingConfig,
     hooks: {
       ...existingConfig.hooks,
       ...(enabled !== undefined ? { enabled } : {}),
-      events: toLuanHooksEvents(hooks),
+      events: toQuinHooksEvents(hooks),
     },
   });
 }
@@ -289,22 +289,22 @@ async function saveHooksImpl(params: {
   workspacePath: string;
   hooks: Hook[];
 }): Promise<void> {
-  const currentProjectConfigPath = resolve(params.workspacePath, ".luan", "config.json");
+  const currentProjectConfigPath = resolve(params.workspacePath, ".quin", "config.json");
   const userHooks = params.hooks.filter(
     (hook) =>
       hook.editable !== false &&
-      (!hook.location || (hook.location.source === "luan" && hook.location.scope === "user")),
+      (!hook.location || (hook.location.source === "quin" && hook.location.scope === "user")),
   );
   const projectHooks = params.hooks.filter(
     (hook) =>
       hook.editable !== false &&
-      hook.location?.source === "luan" &&
+      hook.location?.source === "quin" &&
       hook.location.scope === "project" &&
       (!hook.configuredState ||
         resolve(hook.configuredState.sourcePath) === currentProjectConfigPath),
   );
-  await writeLuanHooksConfig(undefined, userHooks);
-  await writeLuanHooksConfig(params.workspacePath, projectHooks);
+  await writeQuinHooksConfig(undefined, userHooks);
+  await writeQuinHooksConfig(params.workspacePath, projectHooks);
 }
 
 export function createHooksService(

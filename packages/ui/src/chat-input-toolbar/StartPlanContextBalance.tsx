@@ -1,13 +1,13 @@
 import { CodingPlanEntryButton } from "@/settings/CodingPlanEntryButton.js";
 import { Loader2Icon, RocketIcon } from "lucide-react";
-import type { UsageEntitlementSnapshot, UsageQuotaLimit } from "@luan/shared";
+import type { UsageEntitlementSnapshot, UsageQuotaLimit } from "@quin/shared";
 import { cn } from "@/components/lib/utils.js";
 import {
   CodingPlanBillingDiscountBadgePill,
   CodingPlanBillingDiscountInfoDialog,
   useCodingPlanBillingDiscount,
 } from "@/CodingPlanBillingDiscount.js";
-import type { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { getContextQuotaMeterGridClass } from "@/chat-input-toolbar/contextQuotaMeterGrid.js";
 import { formatStartPlanBucketResetTime } from "@/lib/codingPlanQuotaPresentation.js";
 import { formatQuotaModelDisplayName } from "@/settings/model-provider-section/quotaModelDisplayName.js";
@@ -130,7 +130,7 @@ export function ChatStartPlanBalancePanel({
   separated = false,
 }: {
   config: ChatStartPlanBalanceConfig;
-  intl: ReturnType<typeof useLuanIntl>["intl"];
+  intl: ReturnType<typeof useQuinIntl>["intl"];
   locale: string;
   separated?: boolean;
 }) {

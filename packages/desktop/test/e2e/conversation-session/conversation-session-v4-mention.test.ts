@@ -13,7 +13,7 @@ import {
   getE2EAppDataPaths,
   setInputValueByTestIdDom,
 } from "../helpers/desktop-app.js";
-import { TID_CHAT_ATTACHMENT_BUTTON, TID_V4_COMPOSER_INPUT } from "@luan/shared";
+import { TID_CHAT_ATTACHMENT_BUTTON, TID_V4_COMPOSER_INPUT } from "@quin/shared";
 import {
   clickV4SlashOption,
   getV4ComposerText,
@@ -31,7 +31,7 @@ import {
 const SESSION_SKILL_NAME = "e2e-session-skill-catalog";
 const SESSION_SKILL_DIRECTORY = join(
   getE2EAppDataPaths().workspace,
-  ".luan",
+  ".quin",
   "skills",
   SESSION_SKILL_NAME,
 );

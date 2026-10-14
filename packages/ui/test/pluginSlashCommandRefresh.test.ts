@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { LuanCommand, LuanSlashCommand } from "@luan/shared";
+import type { QuinCommand, QuinSlashCommand } from "@quin/shared";
 import { mergeSlashCommandsAfterCommandRefresh } from "../src/settings/pluginSlashCommandRefresh.js";
 
 function makePluginCommand(
-  overrides: Partial<Extract<LuanCommand, { source: "plugin" }>>,
-): Extract<LuanCommand, { source: "plugin" }> {
+  overrides: Partial<Extract<QuinCommand, { source: "plugin" }>>,
+): Extract<QuinCommand, { source: "plugin" }> {
   return {
     id: "plugin:team-market:hello-world:hello:/remote/commands/hello.md",
     name: "hello",
@@ -23,7 +23,7 @@ function makePluginCommand(
 
 describe("plugin slash command refresh", () => {
   it("keeps builtin slash commands while replacing refreshed custom commands", () => {
-    const current: LuanSlashCommand[] = [
+    const current: QuinSlashCommand[] = [
       {
         name: "compact",
         description: "Compact",

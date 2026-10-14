@@ -1,4 +1,4 @@
-import type { IDisposable, Event } from "@luan/rpc";
+import type { IDisposable, Event } from "@quin/rpc";
 
 export interface RemoteEnvironment {
   platform: string; // "linux" | "darwin"

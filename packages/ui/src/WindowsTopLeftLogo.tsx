@@ -1,5 +1,5 @@
 import { cn } from "@/components/lib/utils.js";
-import appLogoUrl from "@/assets/luan-mark.png";
+import appLogoUrl from "@/assets/quin-mark.png";
 
 export function WindowsTopLeftLogo({
   className,
@@ -21,7 +21,7 @@ export function WindowsTopLeftLogo({
     >
       <img
         src={appLogoUrl}
-        alt="Luan"
+        alt="Quin"
         className={cn("pointer-events-none size-5 select-none", imageClassName)}
         draggable={false}
       />

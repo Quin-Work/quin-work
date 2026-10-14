@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PluginSandboxCaptureRequest } from "@luan/shared/mcp-apps";
+import type { PluginSandboxCaptureRequest } from "@quin/shared/mcp-apps";
 
 const dimension = z.number().finite().positive().max(16_384);
 export const sandboxCaptureSchema = z

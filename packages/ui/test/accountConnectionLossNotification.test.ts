@@ -16,7 +16,7 @@ vi.mock("@/root/accountConnectionLossSuggestion.js", () => ({
   prepareAccountConnectionSwitch: mocks.prepare,
 }));
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
+  useQuinIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
 }));
 afterEach(() => {
   cleanup();

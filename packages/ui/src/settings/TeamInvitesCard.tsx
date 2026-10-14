@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { TeamRole } from "@luan/services";
+import type { TeamRole } from "@quin/services";
 import { MailPlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import type { SelfHostedTeams } from "@/hooks/useSelfHostedTeams.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import {
   MAX_INVITE_EXPIRY_DAYS,
@@ -40,7 +40,7 @@ import {
  * - **次数与天数在提交前就地校验**：非法输入禁用按钮并说明原因，而不是把它发给服务端换一个 400。
  */
 export function TeamInvitesCard({ teams }: { teams: SelfHostedTeams }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const confirmDialog = useConfirmDialog();
   const [role, setRole] = useState<TeamWritableRole>("member");
   const [email, setEmail] = useState("");

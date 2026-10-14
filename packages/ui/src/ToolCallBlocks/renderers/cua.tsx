@@ -1,8 +1,8 @@
 /* oxlint-disable eslint(max-lines) -- summary 与同源 detail 投影暂集中维护，本次 review fix 不扩大重构范围。 */
 import { type ReactNode, useCallback, useMemo } from "react";
-import type { ApplicationIconRequest } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
-import { isLuanCuaToolName } from "@/lib/cuaPermissionAction.js";
+import type { ApplicationIconRequest } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { isQuinCuaToolName } from "@/lib/cuaPermissionAction.js";
 import { ToolLayout } from "@/ToolCallBlocks/ToolLayout.js";
 import { readCuaActionDetail } from "@/ToolCallBlocks/renderers/cuaActionDetail.js";
 import { buildCuaAccessDetails } from "@/ToolCallBlocks/renderers/cuaAccessDetails.js";
@@ -55,7 +55,7 @@ function readCuaToolName(value: string | null | undefined): string | null {
   if (!normalized.includes("computer_use")) return null;
   // action = 最后一个 "__" 之后的段。兼容两种命名：
   //   feat:        mcp__computer_use__<action>
-  //   main namesp: mcp__plugin_luan_cua_computer_use__<action>
+  //   main namesp: mcp__plugin_quin_cua_computer_use__<action>
   // 都取尾部 <action>（get_app_state / left_click / type ...）。
   const lastSep = normalized.lastIndexOf("__");
   const shortName = lastSep >= 0 ? normalized.slice(lastSep + 2) : normalized;
@@ -332,7 +332,7 @@ function buildCuaDetailsModel(
 export function isCuaToolCall(
   toolCall: ToolCallBlockRenderContext["toolCallNode"]["toolCall"],
 ): boolean {
-  return collectToolNames(toolCall).some(isLuanCuaToolName);
+  return collectToolNames(toolCall).some(isQuinCuaToolName);
 }
 
 export interface CuaSummaryPresentation {
@@ -346,7 +346,7 @@ export interface CuaSummaryPresentation {
   failureText?: string;
 }
 
-type CuaIntl = ReturnType<typeof useLuanIntl>["intl"];
+type CuaIntl = ReturnType<typeof useQuinIntl>["intl"];
 
 export function buildCuaSummaryPresentation(
   toolCall: ToolCallBlockRenderContext["toolCallNode"]["toolCall"],
@@ -449,7 +449,7 @@ export function buildCuaSummaryPresentation(
 }
 
 export function CuaToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { toolCall } = context.toolCallNode;
   const summary = buildCuaSummaryPresentation(toolCall, intl, {
     fallbackErrorText: context.errorText,

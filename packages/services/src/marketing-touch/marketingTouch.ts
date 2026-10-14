@@ -1,4 +1,4 @@
-import { ServiceChannels, type MarketingTouchSnapshot } from "@luan/shared";
+import { ServiceChannels, type MarketingTouchSnapshot } from "@quin/shared";
 import { createServiceDescriptor } from "#src/descriptors.js";
 
 export interface IMarketingTouchService {

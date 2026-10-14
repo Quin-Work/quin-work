@@ -1,8 +1,8 @@
-import type { LuanPromptAttachment } from "@luan/shared";
+import type { QuinPromptAttachment } from "@quin/shared";
 
 export function deriveSessionTitle(
   content: string,
-  attachments: readonly LuanPromptAttachment[],
+  attachments: readonly QuinPromptAttachment[],
 ): string {
   if (content.length > 0) {
     return truncateTitle(content);

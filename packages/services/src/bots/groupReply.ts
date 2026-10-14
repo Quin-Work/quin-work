@@ -1,4 +1,4 @@
-import type { BotOutboundMessage } from "@luan/shared";
+import type { BotOutboundMessage } from "@quin/shared";
 
 type ReplyTarget = Pick<BotOutboundMessage, "replyToMessageId" | "threadId" | "rootMessageId">;
 

@@ -1,7 +1,7 @@
-const ARTIFACT_IMAGE_RENDER_PREFIX = "/__luan_artifact_image__/";
+const ARTIFACT_IMAGE_RENDER_PREFIX = "/__quin_artifact_image__/";
 const FENCE_PATTERN = /^( {0,3})(`{3,}|~{3,})(.*)$/u;
 const ARTIFACT_IMAGE_PATTERN =
-  /!\[[^\]\n]*\]\(\s*(?:<)?(luan-artifact:\/\/[^\s)>]+)(?:>)?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/gu;
+  /!\[[^\]\n]*\]\(\s*(?:<)?(quin-artifact:\/\/[^\s)>]+)(?:>)?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/gu;
 
 function mapOutsideMarkdownFences(markdown: string, transform: (line: string) => string): string {
   let activeMarker: "`" | "~" | null = null;
@@ -51,7 +51,7 @@ export function decodeMarkdownArtifactImageSource(source: string): string | null
   if (!source.startsWith(ARTIFACT_IMAGE_RENDER_PREFIX)) return null;
   try {
     const ref = decodeURIComponent(source.slice(ARTIFACT_IMAGE_RENDER_PREFIX.length));
-    return ref.startsWith("luan-artifact://") ? ref : null;
+    return ref.startsWith("quin-artifact://") ? ref : null;
   } catch {
     return null;
   }

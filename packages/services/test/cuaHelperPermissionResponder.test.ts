@@ -20,7 +20,7 @@ const request = (over: Record<string, unknown> = {}) => ({
   isReadOnly: false,
   method: "list_windows",
   params: {},
-  protocol: "luan-cua-windows-dev/v1",
+  protocol: "quin-cua-windows-dev/v1",
   type: "permission_request",
   ...over,
 });
@@ -38,7 +38,7 @@ test("解析：字段提取；缺 id/method 当成坏消息；别的类型不归
   // 返回 null 会被当成坏消息把这一代判死——CUA 就永远起不来。
   for (const type of ["ready", "transport_ready", "error"]) {
     assert.equal(
-      parseHelperPermissionRequest({ protocol: "luan-cua-windows-dev/v1", type }),
+      parseHelperPermissionRequest({ protocol: "quin-cua-windows-dev/v1", type }),
       "ignore",
       `${type} 不该被当成权限询问，也不该被当成坏消息`,
     );
@@ -142,7 +142,7 @@ test("答复形状：允许时不带 reason；拒绝时必须带原因（用户�
   assert.deepEqual(buildHelperPermissionResponse({ allowed: true, id: "p1" }), {
     allowed: true,
     id: "p1",
-    protocol: "luan-cua-windows-dev/v1",
+    protocol: "quin-cua-windows-dev/v1",
     type: "permission_response",
   });
   const denied = buildHelperPermissionResponse({ allowed: false, id: "p2", reason: "没有授权" });
@@ -154,7 +154,7 @@ test("回归：ready 消息必须继续走 ready 分支（曾经差点把它当�
   // 三种合法控制消息都返回 "ignore"，只有真正的 permission_request 才被拦下来回答。
   const ready = parseHelperPermissionRequest({
     pid: 1,
-    protocol: "luan-cua-windows-dev/v1",
+    protocol: "quin-cua-windows-dev/v1",
     socketPath: "s",
     type: "ready",
   });
@@ -162,7 +162,7 @@ test("回归：ready 消息必须继续走 ready 分支（曾经差点把它当�
   // 而坏掉的 permission_request（缺 id）返回 null —— 这才是"坏消息"。
   assert.equal(
     parseHelperPermissionRequest({
-      protocol: "luan-cua-windows-dev/v1",
+      protocol: "quin-cua-windows-dev/v1",
       type: "permission_request",
     }),
     null,
@@ -222,7 +222,7 @@ test("带 targetApp 的询问能被解析出来（Helper → 宿主这一跳的�
     isReadOnly: false,
     method: "click",
     params: { x: 1, y: 2 },
-    protocol: "luan-cua-windows-dev/v1",
+    protocol: "quin-cua-windows-dev/v1",
     targetApp: { exePath: String.raw`C:\Apps\Editor.exe`, name: "Editor", processId: 42 },
     type: "permission_request",
   });
@@ -238,7 +238,7 @@ test("带 targetApp 的询问能被解析出来（Helper → 宿主这一跳的�
     id: "p2",
     isReadOnly: false,
     method: "click",
-    protocol: "luan-cua-windows-dev/v1",
+    protocol: "quin-cua-windows-dev/v1",
     targetApp: { exePath: "", name: "x", processId: 0 },
     type: "permission_request",
   });

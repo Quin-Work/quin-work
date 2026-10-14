@@ -8,14 +8,14 @@ import { parse as parseYaml } from "yaml";
 import { normalizeFeatureBoundaryGraph } from "./src/data/featureBoundaryGraphSource.js";
 
 const STDIO_TRAFFIC_API_PATH = "/api/dev/stdio-traffic";
-const STDIO_TRAFFIC_LOG_DIR = join(homedir(), ".luan", "v2", "dev", "stdio-traffic");
+const STDIO_TRAFFIC_LOG_DIR = join(homedir(), ".quin", "v2", "dev", "stdio-traffic");
 const MAX_TAIL_BYTES = 2 * 1024 * 1024;
 const DEFAULT_RECORD_LIMIT = 300;
-const FEATURE_BOUNDARY_GRAPH_MODULE_ID = "virtual:luan-feature-boundary-graph";
+const FEATURE_BOUNDARY_GRAPH_MODULE_ID = "virtual:quin-feature-boundary-graph";
 const FEATURE_BOUNDARY_GRAPH_RESOLVED_ID = `\0${FEATURE_BOUNDARY_GRAPH_MODULE_ID}`;
 const FEATURE_BOUNDARY_GRAPH_SOURCE_PATH = resolve(
   __dirname,
-  "../../.agents/skills/feature-boundary-planner/references/luan-feature-graph.yaml",
+  "../../.agents/skills/feature-boundary-planner/references/quin-feature-graph.yaml",
 );
 
 interface StdioTrafficFile {
@@ -134,7 +134,7 @@ async function buildFeatureBoundaryGraphModule() {
 function featureBoundaryGraphPlugin(): Plugin {
   let moduleSource = "";
   return {
-    name: "luan-dev-docs-feature-boundary-graph",
+    name: "quin-dev-docs-feature-boundary-graph",
     configureServer(server) {
       server.watcher.add(FEATURE_BOUNDARY_GRAPH_SOURCE_PATH);
     },
@@ -193,7 +193,7 @@ function parseRecordLines(lines: string[]) {
 
 function stdioTrafficApiPlugin(): Plugin {
   return {
-    name: "luan-dev-docs-stdio-traffic-api",
+    name: "quin-dev-docs-stdio-traffic-api",
     configureServer(server) {
       server.middlewares.use(STDIO_TRAFFIC_API_PATH, async (request, response) => {
         try {

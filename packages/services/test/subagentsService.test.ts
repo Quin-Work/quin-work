@@ -15,7 +15,7 @@ import { createSubagentsService } from "../src/subagents/subagentsService.js";
 
 const tempRoots: string[] = [];
 
-async function makeTempHome(prefix = "luan-subagents-home-"): Promise<string> {
+async function makeTempHome(prefix = "quin-subagents-home-"): Promise<string> {
   const home = await mkdtemp(join(tmpdir(), prefix));
   tempRoots.push(home);
   return home;
@@ -31,19 +31,19 @@ async function writeOfficialPluginFixture(
 ): Promise<string> {
   const root = join(
     home,
-    ".luan",
+    ".quin",
     "cli",
     "plugins",
     "cache",
-    "luan-plugins-official",
+    "quin-plugins-official",
     pluginName,
     version,
   );
-  await mkdir(join(home, ".luan", "cli", "plugins"), { recursive: true });
-  await mkdir(join(root, ".luan-plugin"), { recursive: true });
+  await mkdir(join(home, ".quin", "cli", "plugins"), { recursive: true });
+  await mkdir(join(root, ".quin-plugin"), { recursive: true });
   await mkdir(join(root, "agents"), { recursive: true });
   await writeFile(
-    join(root, ".luan-plugin", "plugin.json"),
+    join(root, ".quin-plugin", "plugin.json"),
     JSON.stringify({ name: pluginName, version }),
     "utf8",
   );
@@ -76,8 +76,8 @@ describe("subagent markdown helpers", () => {
     const home = await makeTempHome();
     const workspacePath = join(home, "workspace");
     for (const [scope, root] of [
-      ["user", join(home, ".luan", "agents")],
-      ["project", join(workspacePath, ".luan", "agents")],
+      ["user", join(home, ".quin", "agents")],
+      ["project", join(workspacePath, ".quin", "agents")],
     ] as const) {
       await mkdir(join(root, "nested"), { recursive: true });
       for (const nested of [false, true]) {
@@ -113,14 +113,14 @@ describe("subagent markdown helpers", () => {
 
   it("lists built-in official plugin agents from the official cache without an install record", async () => {
     // Bug 根因：discoverPluginAgents 只读 installed_plugins.json，内置官方插件由 CLI seed 到
-    // cache/luan-plugins-official 且没有安装记录，documents:visual-judge 在 Settings 永远不可见。
+    // cache/quin-plugins-official 且没有安装记录，documents:visual-judge 在 Settings 永远不可见。
     const home = await makeTempHome();
     const workspacePath = join(home, "workspace");
     const oldRoot = await writeOfficialPluginFixture(home, "documents", "0.1.9", "visual-judge");
     const newRoot = await writeOfficialPluginFixture(home, "documents", "0.1.10", "visual-judge");
     const invalidRoot = await writeOfficialPluginFixture(home, "documents", "99.0", "visual-judge");
     await writeFile(
-      join(invalidRoot, ".luan-plugin", "plugin.json"),
+      join(invalidRoot, ".quin-plugin", "plugin.json"),
       JSON.stringify({ name: "wrong" }),
     );
     await writeOfficialPluginFixture(home, "documents", "99.0.backup-1", "visual-judge");
@@ -131,10 +131,10 @@ describe("subagent markdown helpers", () => {
     // browser-use 默认启用，但被用户「卸载」进入 suppressedBuiltins，同样不能贡献 agent。
     await writeOfficialPluginFixture(home, "browser-use", "0.5.0", "browser-auditor");
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: {
-          suppressedBuiltins: ["browser-use@luan-plugins-official"],
+          suppressedBuiltins: ["browser-use@quin-plugins-official"],
         },
       }),
       "utf8",
@@ -145,8 +145,8 @@ describe("subagent markdown helpers", () => {
 
     expect(result.pluginAgents.map((agent) => agent.name)).toEqual(["documents:visual-judge"]);
     expect(result.pluginAgents[0]).toMatchObject({
-      id: "plugin:documents@luan-plugins-official:visual-judge",
-      pluginId: "documents@luan-plugins-official",
+      id: "plugin:documents@quin-plugins-official:visual-judge",
+      pluginId: "documents@quin-plugins-official",
       pluginName: "documents",
       // 多版本缓存共存时取数字感知最新的版本目录，而不是字典序首项。
       path: join(newRoot, "agents", "visual-judge.md"),
@@ -158,11 +158,11 @@ describe("subagent markdown helpers", () => {
       result.agents.filter((agent) => agent.source === "plugin").map((agent) => agent.name),
     ).toEqual(["documents:visual-judge", "visual-judge"]);
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: {
-          enabledPlugins: { "documents@luan-plugins-official": false },
-          suppressedBuiltins: ["browser-use@luan-plugins-official"],
+          enabledPlugins: { "documents@quin-plugins-official": false },
+          suppressedBuiltins: ["browser-use@quin-plugins-official"],
         },
       }),
     );
@@ -173,8 +173,8 @@ describe("subagent markdown helpers", () => {
     const home = await makeTempHome();
     const workspacePath = join(home, "workspace");
     await writeOfficialPluginFixture(home, "documents", "0.1.4", "visual-judge");
-    const projectPath = join(workspacePath, ".luan", "agents", "project.md");
-    await mkdir(join(workspacePath, ".luan", "agents"), { recursive: true });
+    const projectPath = join(workspacePath, ".quin", "agents", "project.md");
+    await mkdir(join(workspacePath, ".quin", "agents"), { recursive: true });
     const projectContent =
       "---\nname: project\nmodel: builtin:zai-coding-plan/GLM-5.3\n---\nProject.";
     await writeFile(projectPath, projectContent);
@@ -193,10 +193,10 @@ describe("subagent markdown helpers", () => {
     const workspacePath = join(home, "workspace");
     await writeOfficialPluginFixture(home, "documents", "0.1.4", "visual-judge");
     const installedRoot = join(home, "installed", "documents");
-    await mkdir(join(installedRoot, ".luan-plugin"), { recursive: true });
+    await mkdir(join(installedRoot, ".quin-plugin"), { recursive: true });
     await mkdir(join(installedRoot, "agents"), { recursive: true });
     await writeFile(
-      join(installedRoot, ".luan-plugin", "plugin.json"),
+      join(installedRoot, ".quin-plugin", "plugin.json"),
       JSON.stringify({ name: "documents" }),
       "utf8",
     );
@@ -206,14 +206,14 @@ describe("subagent markdown helpers", () => {
       "utf8",
     );
     await writeFile(
-      join(home, ".luan", "cli", "plugins", "installed_plugins.json"),
+      join(home, ".quin", "cli", "plugins", "installed_plugins.json"),
       JSON.stringify({
         version: 1,
         plugins: [
           {
-            id: "documents@luan-plugins-official",
+            id: "documents@quin-plugins-official",
             name: "documents",
-            marketplace: "luan-plugins-official",
+            marketplace: "quin-plugins-official",
             version: "9.9.9",
             installPath: installedRoot,
             scope: "user",
@@ -223,9 +223,9 @@ describe("subagent markdown helpers", () => {
       "utf8",
     );
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
-        plugins: { enabledPlugins: { "documents@luan-plugins-official": true } },
+        plugins: { enabledPlugins: { "documents@quin-plugins-official": true } },
       }),
       "utf8",
     );
@@ -237,19 +237,19 @@ describe("subagent markdown helpers", () => {
       join(installedRoot, "agents", "visual-judge.md"),
     ]);
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: {
-          enabledPlugins: { "documents@luan-plugins-official": true },
-          suppressedBuiltins: ["documents@luan-plugins-official"],
+          enabledPlugins: { "documents@quin-plugins-official": true },
+          suppressedBuiltins: ["documents@quin-plugins-official"],
         },
       }),
     );
     expect((await service.list({ workspacePath, provider: "glm" })).pluginAgents).toEqual([]);
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
-        plugins: { enabledPlugins: { "documents@luan-plugins-official": false } },
+        plugins: { enabledPlugins: { "documents@quin-plugins-official": false } },
       }),
     );
     expect((await service.list({ workspacePath, provider: "glm" })).pluginAgents).toEqual([]);
@@ -258,15 +258,15 @@ describe("subagent markdown helpers", () => {
   it("插件覆盖按稳定身份原子保存，别名一致，清除后回到未修改的插件默认", async () => {
     const home = await makeTempHome();
     const pluginRoot = join(home, "installed", "fixture");
-    const pluginStorage = join(home, ".luan", "cli", "plugins");
+    const pluginStorage = join(home, ".quin", "cli", "plugins");
     const pluginId = "fixture@personal";
     const agentId = "plugin:fixture@personal:visual-judge";
     const path = join(pluginRoot, "agents", "visual-judge.md");
     await mkdir(join(pluginRoot, "agents"), { recursive: true });
-    await mkdir(join(pluginRoot, ".luan-plugin"), { recursive: true });
+    await mkdir(join(pluginRoot, ".quin-plugin"), { recursive: true });
     await mkdir(pluginStorage, { recursive: true });
     await writeFile(
-      join(pluginRoot, ".luan-plugin", "plugin.json"),
+      join(pluginRoot, ".quin-plugin", "plugin.json"),
       JSON.stringify({ name: "fixture" }),
     );
     const markdown =
@@ -280,7 +280,7 @@ describe("subagent markdown helpers", () => {
       }),
     );
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: { enabledPlugins: { [pluginId]: true } },
       }),
@@ -541,9 +541,9 @@ describe("subagent storage roots", () => {
   it("uses runtime storage.dir agents root for user subagents", async () => {
     const home = await makeTempHome();
     const storageRoot = join(home, "custom-storage");
-    await mkdir(join(home, ".luan", "cli"), { recursive: true });
+    await mkdir(join(home, ".quin", "cli"), { recursive: true });
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({ storage: { dir: storageRoot } }),
       "utf8",
     );
@@ -562,7 +562,7 @@ describe("createSubagentsService", () => {
     const home = await makeTempHome();
     const userRoot = await resolveUserSubagentRoot({ homeDir: home });
     const workspacePath = join(home, "workspace");
-    const projectRoot = join(workspacePath, ".luan", "agents");
+    const projectRoot = join(workspacePath, ".quin", "agents");
     await mkdir(userRoot, { recursive: true });
     await mkdir(projectRoot, { recursive: true });
     const content =
@@ -599,7 +599,7 @@ describe("createSubagentsService", () => {
   it("损坏的 Subagent state 不阻塞整个会话启动，也不覆盖原文件", async () => {
     const home = await makeTempHome();
     const path = await resolveSubagentStateFile({ homeDir: home });
-    await mkdir(join(home, ".luan", "v2"), { recursive: true });
+    await mkdir(join(home, ".quin", "v2"), { recursive: true });
     const original = '{"builtInModelOverrides":';
     await writeFile(path, original);
     await expect(
@@ -611,7 +611,7 @@ describe("createSubagentsService", () => {
   it("启动准备将旧内置选择落盘，让独立 Agent loader 不必等待用户编辑", async () => {
     const home = await makeTempHome();
     const statePath = await resolveSubagentStateFile({ homeDir: home });
-    await mkdir(join(home, ".luan", "v2"), { recursive: true });
+    await mkdir(join(home, ".quin", "v2"), { recursive: true });
     const legacy = {
       builtInModelOverrides: { Explore: "custom:builtin%3Azai-coding-plan:GLM-5.3-Flash" },
       builtInThoughtLevelOverrides: { Explore: "high" },
@@ -639,7 +639,7 @@ describe("createSubagentsService", () => {
   it("并发启动导入与新版手动清空，写队列保留用户结果", async () => {
     const home = await makeTempHome();
     const statePath = await resolveSubagentStateFile({ homeDir: home });
-    await mkdir(join(home, ".luan", "v2"), { recursive: true });
+    await mkdir(join(home, ".quin", "v2"), { recursive: true });
     await writeFile(
       statePath,
       JSON.stringify({ builtInModelOverrides: { Explore: "custom:builtin%3Azai-coding-plan:m" } }),
@@ -658,7 +658,7 @@ describe("createSubagentsService", () => {
   it("旧内置模型覆盖导入并随正常保存固定；旧字段仅保留供回滚", async () => {
     const home = await makeTempHome();
     const statePath = await resolveSubagentStateFile({ homeDir: home });
-    await mkdir(join(home, ".luan", "v2"), { recursive: true });
+    await mkdir(join(home, ".quin", "v2"), { recursive: true });
     const legacy = {
       builtInModelOverrides: { Explore: "custom:builtin%3Azai-coding-plan:GLM-5.3-Flash" },
       builtInThoughtLevelOverrides: { Explore: "high" },
@@ -810,10 +810,10 @@ describe("createSubagentsService", () => {
   it("settings user-only list hides workspace agents but keeps built-ins and user agents", async () => {
     const home = await makeTempHome();
     const workspacePath = join(home, "workspace");
-    await mkdir(join(home, ".luan", "agents"), { recursive: true });
-    await mkdir(join(workspacePath, ".luan", "agents"), { recursive: true });
+    await mkdir(join(home, ".quin", "agents"), { recursive: true });
+    await mkdir(join(workspacePath, ".quin", "agents"), { recursive: true });
     await writeFile(
-      join(home, ".luan", "agents", "code-reviewer.md"),
+      join(home, ".quin", "agents", "code-reviewer.md"),
       serializeSubagentMarkdown({
         name: "code-reviewer",
         description: "提交前审查代码",
@@ -822,7 +822,7 @@ describe("createSubagentsService", () => {
       "utf8",
     );
     await writeFile(
-      join(workspacePath, ".luan", "agents", "workspace-reviewer.md"),
+      join(workspacePath, ".quin", "agents", "workspace-reviewer.md"),
       serializeSubagentMarkdown({
         name: "workspace-reviewer",
         description: "工作区审查",
@@ -870,7 +870,7 @@ describe("createSubagentsService", () => {
     const workspacePath = join(home, "workspace");
     const pluginRoot = join(
       home,
-      ".luan",
+      ".quin",
       "cli",
       "plugins",
       "cache",
@@ -878,11 +878,11 @@ describe("createSubagentsService", () => {
       "feature-dev",
       "0.0.0",
     );
-    await mkdir(join(home, ".luan", "cli", "plugins"), { recursive: true });
+    await mkdir(join(home, ".quin", "cli", "plugins"), { recursive: true });
     await mkdir(join(pluginRoot, ".claude-plugin"), { recursive: true });
     await mkdir(join(pluginRoot, "agents"), { recursive: true });
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: {
           enabledPlugins: {
@@ -893,7 +893,7 @@ describe("createSubagentsService", () => {
       "utf8",
     );
     await writeFile(
-      join(home, ".luan", "cli", "plugins", "installed_plugins.json"),
+      join(home, ".quin", "cli", "plugins", "installed_plugins.json"),
       JSON.stringify({
         version: 1,
         plugins: [
@@ -946,7 +946,7 @@ tools:
 
   it("lists built-in official plugin agents from the official cache without an install record", async () => {
     // Bug 根因：discoverPluginAgents 只读 installed_plugins.json，内置官方插件由 CLI seed 到
-    // cache/luan-plugins-official 且没有安装记录，documents:visual-judge 在 Settings 永远不可见。
+    // cache/quin-plugins-official 且没有安装记录，documents:visual-judge 在 Settings 永远不可见。
     const home = await makeTempHome();
     const workspacePath = join(home, "workspace");
     const oldRoot = await writeOfficialPluginFixture(home, "documents", "0.1.2", "visual-judge");
@@ -958,10 +958,10 @@ tools:
     // browser-use 默认启用，但被用户「卸载」进入 suppressedBuiltins，同样不能贡献 agent。
     await writeOfficialPluginFixture(home, "browser-use", "0.5.0", "browser-auditor");
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         plugins: {
-          suppressedBuiltins: ["browser-use@luan-plugins-official"],
+          suppressedBuiltins: ["browser-use@quin-plugins-official"],
         },
       }),
       "utf8",
@@ -972,8 +972,8 @@ tools:
 
     expect(result.pluginAgents.map((agent) => agent.name)).toEqual(["documents:visual-judge"]);
     expect(result.pluginAgents[0]).toMatchObject({
-      id: "plugin:documents@luan-plugins-official:visual-judge",
-      pluginId: "documents@luan-plugins-official",
+      id: "plugin:documents@quin-plugins-official:visual-judge",
+      pluginId: "documents@quin-plugins-official",
       pluginName: "documents",
       // 多版本缓存共存时取数字感知最新的版本目录，而不是字典序首项。
       path: join(newRoot, "agents", "visual-judge.md"),
@@ -991,10 +991,10 @@ tools:
     const workspacePath = join(home, "workspace");
     await writeOfficialPluginFixture(home, "documents", "0.1.4", "visual-judge");
     const installedRoot = join(home, "installed", "documents");
-    await mkdir(join(installedRoot, ".luan-plugin"), { recursive: true });
+    await mkdir(join(installedRoot, ".quin-plugin"), { recursive: true });
     await mkdir(join(installedRoot, "agents"), { recursive: true });
     await writeFile(
-      join(installedRoot, ".luan-plugin", "plugin.json"),
+      join(installedRoot, ".quin-plugin", "plugin.json"),
       JSON.stringify({ name: "documents" }),
       "utf8",
     );
@@ -1004,14 +1004,14 @@ tools:
       "utf8",
     );
     await writeFile(
-      join(home, ".luan", "cli", "plugins", "installed_plugins.json"),
+      join(home, ".quin", "cli", "plugins", "installed_plugins.json"),
       JSON.stringify({
         version: 1,
         plugins: [
           {
-            id: "documents@luan-plugins-official",
+            id: "documents@quin-plugins-official",
             name: "documents",
-            marketplace: "luan-plugins-official",
+            marketplace: "quin-plugins-official",
             version: "9.9.9",
             installPath: installedRoot,
             scope: "user",
@@ -1021,9 +1021,9 @@ tools:
       "utf8",
     );
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
-        plugins: { enabledPlugins: { "documents@luan-plugins-official": true } },
+        plugins: { enabledPlugins: { "documents@quin-plugins-official": true } },
       }),
       "utf8",
     );
@@ -1042,7 +1042,7 @@ tools:
     const pluginRoot = await writeOfficialPluginFixture(home, "documents", "0.1.4", "visual-judge", {
       model: "custom:custom-openai:gpt-5.4",
     });
-    const agentId = "plugin:documents@luan-plugins-official:visual-judge";
+    const agentId = "plugin:documents@quin-plugins-official:visual-judge";
     const service = createSubagentsService({ homeDir: home, isDesktopRuntime: true });
 
     const before = await service.list({ workspacePath, provider: "glm" });
@@ -1107,7 +1107,7 @@ tools:
       },
     });
 
-    expect(result.agent.path).toBe(join(home, ".luan", "agents", "code-reviewer.md"));
+    expect(result.agent.path).toBe(join(home, ".quin", "agents", "code-reviewer.md"));
     await expect(readFile(result.agent.path, "utf8")).resolves.toContain("你是严格的代码审查员。");
   });
 
@@ -1133,7 +1133,7 @@ tools:
     expect(created.agent).toMatchObject({
       scope: "workspace",
       projectPath: workspacePath,
-      path: join(workspacePath, ".luan", "agents", "workspace-reviewer.md"),
+      path: join(workspacePath, ".quin", "agents", "workspace-reviewer.md"),
     });
 
     const updated = await service.updateAgent({
@@ -1151,7 +1151,7 @@ tools:
     });
     expect(updated.agent.scope).toBe("workspace");
     expect(updated.agent.path).toBe(
-      join(workspacePath, ".luan", "agents", "workspace-reviewer-v2.md"),
+      join(workspacePath, ".quin", "agents", "workspace-reviewer-v2.md"),
     );
     await expect(readFile(updated.agent.path, "utf8")).resolves.toContain(
       "Review workspace changes carefully.",

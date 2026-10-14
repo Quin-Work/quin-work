@@ -1,4 +1,4 @@
-import type { IProviderSettingsService, ProviderSettingsView } from "@luan/services";
+import type { IProviderSettingsService, ProviderSettingsView } from "@quin/services";
 import type { ProviderOrderView } from "@/lib/modelProviderOrdering.js";
 
 export async function persistProviderDisplayOrder(params: {

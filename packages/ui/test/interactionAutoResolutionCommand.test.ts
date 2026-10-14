@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CommandEnvelope } from "@luan/shared/luan-protocol-v4";
+import type { CommandEnvelope } from "@quin/shared/quin-protocol-v4";
 import { sendInteractionAutoResolutionSnooze } from "../src/v4/interactionAutoResolutionCommand.js";
 
 describe("sendInteractionAutoResolutionSnooze", () => {

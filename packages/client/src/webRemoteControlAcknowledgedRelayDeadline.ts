@@ -1,4 +1,4 @@
-import type { WebRemoteControlRpcTransportFault } from "@luan/shared";
+import type { WebRemoteControlRpcTransportFault } from "@quin/shared";
 
 interface PendingDeadlineEntry {
   queuedAt: number;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { EvolutionWorkspaceState, IEvolutionService } from "@luan/services";
+import type { EvolutionWorkspaceState, IEvolutionService } from "@quin/services";
 import {
   TID_SETTINGS_EVOLUTION_APPLY,
   TID_SETTINGS_EVOLUTION_FORCE_APPLY,
@@ -10,18 +10,18 @@ import {
   TID_SETTINGS_EVOLUTION_REVERT,
   TID_SETTINGS_EVOLUTION_RUNS,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { Spinner } from "@/components/ui/spinner.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { normalizeEvolutionAutoCycleIntervalHoursInput } from "@/lib/evolutionAutoCycleIntervalInput.js";
 
 /**
- * 进化面板（PRD-Luan-Work.md FR-18.E4 的审批界面 / FR-18.E11 的可见性）。
+ * 进化面板（PRD-Quin-Work.md FR-18.E4 的审批界面 / FR-18.E11 的可见性）。
  *
  * 三件事按重要性排序：
  *
@@ -52,7 +52,7 @@ export function EvolutionSettingsSection({
   autoCycleIntervalHours?: number | undefined;
   onAutoCycleIntervalHoursChange?: ((hours: number) => void) | undefined;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [workspacePath, setWorkspacePath] = useState(initialWorkspacePath);
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [state, setState] = useState<EvolutionWorkspaceState | undefined>(undefined);

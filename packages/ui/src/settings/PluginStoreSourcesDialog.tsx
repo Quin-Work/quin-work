@@ -1,10 +1,10 @@
 import { AlertTriangle, Loader2, RefreshCw, Trash2 } from "lucide-react";
-import type { LuanPluginMarketplaceSummary } from "@luan/shared";
-import { CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@luan/shared";
+import type { QuinPluginMarketplaceSummary } from "@quin/shared";
+import { CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { resolveMarketplaceDisplayName } from "@/settings/pluginSourceLabel.js";
 import {
   isPublicStoreMarketplaceId,
@@ -13,7 +13,7 @@ import {
 import { DEFAULT_MARKETPLACE_ID } from "@/settings/recommendedPlugins.js";
 
 // 官方市场不可移除：移除后启动时会被重新补种，只会造成「删了又回来」的困惑。
-function isRemovableMarketplace(marketplace: LuanPluginMarketplaceSummary): boolean {
+function isRemovableMarketplace(marketplace: QuinPluginMarketplaceSummary): boolean {
   if (isPublicStoreMarketplaceId(marketplace.id)) return false;
   if (marketplace.id === DEFAULT_MARKETPLACE_ID) return false;
   return true;
@@ -22,9 +22,9 @@ function isRemovableMarketplace(marketplace: LuanPluginMarketplaceSummary): bool
 export function PluginStoreSourceRefreshFailure({
   failure,
 }: {
-  failure: NonNullable<LuanPluginMarketplaceSummary["refreshFailure"]>;
+  failure: NonNullable<QuinPluginMarketplaceSummary["refreshFailure"]>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   return (
     <div
@@ -54,12 +54,12 @@ export function PluginStoreSourcesDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  marketplaces: LuanPluginMarketplaceSummary[];
+  marketplaces: QuinPluginMarketplaceSummary[];
   onUpdateMarketplace: (marketplace: string) => void;
   onRemoveMarketplace: (marketplace: string) => void;
   operationId: string | null;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const claudeCodePlugins = intl.formatMessage({
     id: "settings.plugins.marketplace.claudeCodePlugins",

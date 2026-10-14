@@ -1,7 +1,7 @@
 import ipaddr from "ipaddr.js";
 
 /**
- * 客户端地址与请求协议的解析（PRD-Luan-Work.md FR-4.5，P0「声明式信任反代」）。
+ * 客户端地址与请求协议的解析（PRD-Quin-Work.md FR-4.5，P0「声明式信任反代」）。
  *
  * 这件事的全部复杂度都在**一个安全判断**上：`X-Forwarded-*` 是客户端可以随意伪造的头。
  * 只有当我们确实知道「请求经过了哪些自己人」时，才允许相信它里面的一部分。
@@ -10,7 +10,7 @@ import ipaddr from "ipaddr.js";
  * （`trustedProxies` 固定地址/CIDR，或 `trustedHops` 跳数），否则一律回落到 socket 对端地址。
  * 这条默认让「忘记配置」的后果是「限流退化成全局」，而不是「攻击者用一个头伪造身份」。
  *
- * 依赖 `ipaddr.js@1.9.1`：与 `@luan/core` 用的是同一个已固定在 lockfile 里的版本，
+ * 依赖 `ipaddr.js@1.9.1`：与 `@quin/core` 用的是同一个已固定在 lockfile 里的版本，
  * 没有引入新的供应链条目。自己写 IPv6 的 CIDR 比较是这类代码最常见的出错点。
  */
 

@@ -13,7 +13,7 @@ import {
 } from "../src/v4/composer/voiceRecording.js";
 
 /**
- * 语音输入的浏览器侧纯逻辑（PRD-Luan-Work.md FR-14「语音输入」）。
+ * 语音输入的浏览器侧纯逻辑（PRD-Quin-Work.md FR-14「语音输入」）。
  *
  * MediaRecorder 与 getUserMedia 只有在真机上才能验；能在这里钉住的是**边界与映射**：
  * 带参数的媒体类型要能落到白名单扩展名、字节上限要与协议侧同一个数字、

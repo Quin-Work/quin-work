@@ -1,10 +1,10 @@
-import type { ServerRemoteHostCapability } from "@luan/shared";
+import type { ServerRemoteHostCapability } from "@quin/shared";
 
 /**
- * 短期、一次性的 desktop host capability（PRD-Luan-Work.md FR-12 第二刀）。
+ * 短期、一次性的 desktop host capability（PRD-Quin-Work.md FR-12 第二刀）。
  *
- * `packages/server` 与 `packages/luan-server-cli` 曾各有一份**功能等价**的实现，
- * 后者的注释写着「依赖边界禁止从 `@luan/server` 的入口导入实现，因此在新包内保留一份」。
+ * `packages/server` 与 `packages/quin-server-cli` 曾各有一份**功能等价**的实现，
+ * 后者的注释写着「依赖边界禁止从 `@quin/server` 的入口导入实现，因此在新包内保留一份」。
  * 那个理由在当时成立——但它同时意味着**两处语义必须靠人记得同步**。
  * 放到共享包里，两个 server 都能从同一条依赖方向引入，重复的理由就消失了。
  *

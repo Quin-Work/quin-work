@@ -1,10 +1,10 @@
 import { memo, useMemo } from "react";
 import { ActivityIcon, BotIcon, SquareTerminalIcon, Workflow } from "lucide-react";
-import { TID_V4_COMPOSER_BACKGROUND_WORK_TRIGGER } from "@luan/shared";
-import type { BackgroundWorkSummary } from "@luan/shared/luan-protocol-v4";
+import { TID_V4_COMPOSER_BACKGROUND_WORK_TRIGGER } from "@quin/shared";
+import type { BackgroundWorkSummary } from "@quin/shared/quin-protocol-v4";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export interface ComposerBackgroundWorkCounts {
   bashCount: number;
@@ -56,7 +56,7 @@ function ConversationBackgroundWorkTriggerImpl({
   onOpen,
   openTarget = "panel",
 }: ConversationBackgroundWorkTriggerProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const counts = useMemo(
     () =>
       getComposerBackgroundWorkCounts(backgroundWorks, runningSubagentCount),

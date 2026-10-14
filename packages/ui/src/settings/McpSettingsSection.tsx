@@ -3,7 +3,7 @@
  * MCP Settings Section
  *
  * Manages MCP server configuration in the settings page.
- * Supports the unified Luan Agent MCP source backed by settings directories.
+ * Supports the unified Quin Agent MCP source backed by settings directories.
  */
 import {
   useCallback,
@@ -13,28 +13,28 @@ import {
   useState,
 } from "react";
 import {
-  convertToLuanAgentMcpServer,
+  convertToQuinAgentMcpServer,
   TID_MCP_OPEN_AUTHORIZATION_BUTTON,
   TID_PLUGIN_MCP_SERVER_ROW,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import type {
   RemoteTarget,
-  LuanAvailablePluginSummary,
-  LuanAgentMcpServer,
-  LuanMcpListMode,
-  LuanMcpServer,
-  LuanMcpServerStatusSnapshot,
-  LuanPluginInfo,
-} from "@luan/shared";
+  QuinAvailablePluginSummary,
+  QuinAgentMcpServer,
+  QuinMcpListMode,
+  QuinMcpServer,
+  QuinMcpServerStatusSnapshot,
+  QuinPluginInfo,
+} from "@quin/shared";
 import {
-  isLuanAgentMcpStatusModeUnsupportedError,
+  isQuinAgentMcpStatusModeUnsupportedError,
   type IMcpSyncService,
-} from "@luan/services";
+} from "@quin/services";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { logger } from "@/logger.js";
 import { McpServerForm } from "@/settings/McpServerForm.js";
@@ -88,7 +88,7 @@ import { SettingsSegmentedTabs } from "@/settings/SettingsSegmentedTabs.js";
 import { formatRemoteSkillSyncTarget } from "@/settings/RemoteSkillSyncDialog.js";
 import { selectPluginsForScope } from "@/settings/pluginCapabilityProjection.js";
 
-const DEFAULT_MCP_SOURCE: ServerScope = "luanagentmcp";
+const DEFAULT_MCP_SOURCE: ServerScope = "quinagentmcp";
 const MCP_OAUTH_AUTHORIZATION_STATUS_REFRESH_MS = 1_000;
 const MCP_OAUTH_AUTHORIZATION_STATUS_REFRESH_DURATION_MS = 5 * 60_000;
 const MCP_OAUTH_AUTHORIZATION_FOLLOWUP_REFRESH_ATTEMPTS = 10;
@@ -123,24 +123,24 @@ export async function refreshMcpServerStatusList({
   workspacePath,
   mcpSyncService,
 }: {
-  beginServerStatusListRefresh: (mode?: LuanMcpListMode) => number;
+  beginServerStatusListRefresh: (mode?: QuinMcpListMode) => number;
   markServerStatusListRefreshFailed?: (
     error: string,
     requestEpoch: number,
-    mode?: LuanMcpListMode,
+    mode?: QuinMcpListMode,
   ) => void;
   mergeServerStatusSnapshots: (
-    statuses: Record<string, LuanMcpServerStatusSnapshot>,
+    statuses: Record<string, QuinMcpServerStatusSnapshot>,
     requestEpoch: number,
-    mode?: LuanMcpListMode,
+    mode?: QuinMcpListMode,
   ) => void;
   getCurrentWorkspaceKey: () => string;
-  mode?: LuanMcpListMode;
-  mcpServers?: LuanAgentMcpServer[];
+  mode?: QuinMcpListMode;
+  mcpServers?: QuinAgentMcpServer[];
   requestedWorkspaceKey: string;
   workspaceIdentity?: string;
   workspacePath: string;
-  // mcp/list 收敛到 IMcpSyncService——UI 不直接触达 luanAgentService。
+  // mcp/list 收敛到 IMcpSyncService——UI 不直接触达 quinAgentService。
   mcpSyncService: Pick<IMcpSyncService, "listWorkspaceMcpServerStatuses">;
 }): Promise<McpServerStatusListRefreshOutcome> {
   if (
@@ -169,7 +169,7 @@ export async function refreshMcpServerStatusList({
     }
     if (
       refreshMode === "status" &&
-      isLuanAgentMcpStatusModeUnsupportedError(error)
+      isQuinAgentMcpStatusModeUnsupportedError(error)
     ) {
       return "status-mode-unsupported";
     }
@@ -183,7 +183,7 @@ export async function refreshMcpServerStatusList({
 }
 
 export interface McpOAuthAuthorizationPendingRefresh {
-  mcpServers: LuanAgentMcpServer[];
+  mcpServers: QuinAgentMcpServer[];
   pendingKey: string;
   workspaceKey: string;
 }
@@ -204,7 +204,7 @@ export function transitionMcpAutoStatusListRefreshKey(
 }
 
 export interface McpOAuthAuthorizationFollowupRefresh {
-  mcpServers: LuanAgentMcpServer[];
+  mcpServers: QuinAgentMcpServer[];
   refreshKey: string;
   workspaceKey: string;
 }
@@ -219,7 +219,7 @@ export function transitionMcpOAuthAuthorizationPendingRefresh({
 }: {
   activeWorkspaceKey: string;
   existingFollowup?: McpOAuthAuthorizationFollowupRefresh | null;
-  mcpServers: LuanAgentMcpServer[];
+  mcpServers: QuinAgentMcpServer[];
   now?: () => number;
   pendingKey: string;
   previous: McpOAuthAuthorizationPendingRefresh | null;
@@ -336,9 +336,9 @@ export function createMcpStatusListRefreshQueue(): McpStatusListRefreshQueue {
 }
 
 export function buildMcpOAuthAuthorizationStatusRefreshServers(
-  servers: LuanMcpServer[],
-  statusSnapshots: Record<string, LuanMcpServerStatusSnapshot> = {},
-): LuanAgentMcpServer[] {
+  servers: QuinMcpServer[],
+  statusSnapshots: Record<string, QuinMcpServerStatusSnapshot> = {},
+): QuinAgentMcpServer[] {
   const pendingSnapshotNames = new Set(
     Object.entries(statusSnapshots)
       .filter(([, snapshot]) =>
@@ -346,11 +346,11 @@ export function buildMcpOAuthAuthorizationStatusRefreshServers(
       )
       .map(([serverName]) => serverName),
   );
-  const result: LuanAgentMcpServer[] = [];
+  const result: QuinAgentMcpServer[] = [];
   const seenNames = new Set<string>();
 
   for (const server of servers) {
-    if (server.source !== "luanagentmcp" || !server.enabled) {
+    if (server.source !== "quinagentmcp" || !server.enabled) {
       continue;
     }
     const hasPendingAuthorization =
@@ -359,25 +359,25 @@ export function buildMcpOAuthAuthorizationStatusRefreshServers(
     if (!hasPendingAuthorization || seenNames.has(server.name)) {
       continue;
     }
-    const luanAgentServer = convertToLuanAgentMcpServer(
+    const quinAgentServer = convertToQuinAgentMcpServer(
       server.name,
       server.config,
     );
-    if (!luanAgentServer) {
+    if (!quinAgentServer) {
       continue;
     }
     seenNames.add(server.name);
-    result.push(luanAgentServer);
+    result.push(quinAgentServer);
   }
 
   return result;
 }
 
 export function buildMcpOAuthAuthorizationStatusRefreshOptions(
-  mcpServers: LuanAgentMcpServer[],
+  mcpServers: QuinAgentMcpServer[],
 ): {
   mode: "status";
-  mcpServers: LuanAgentMcpServer[];
+  mcpServers: QuinAgentMcpServer[];
 } {
   return {
     // OAuth pending/follow-up/focus 刷新只读运行态，不能让 pending 子集进入 connect replace 路径。
@@ -386,9 +386,9 @@ export function buildMcpOAuthAuthorizationStatusRefreshOptions(
   };
 }
 
-export function buildMcpServerStatusListKey(servers: LuanMcpServer[]): string {
+export function buildMcpServerStatusListKey(servers: QuinMcpServer[]): string {
   return servers
-    .filter((server) => server.source === "luanagentmcp")
+    .filter((server) => server.source === "quinagentmcp")
     .map((server) => {
       const enabledKey = server.enabled ? "enabled" : "disabled";
       return `${server.id}:${enabledKey}:${JSON.stringify(server.config)}`;
@@ -397,7 +397,7 @@ export function buildMcpServerStatusListKey(servers: LuanMcpServer[]): string {
 }
 
 export function buildPluginMcpServerStatusListKey(
-  plugins: LuanPluginInfo[],
+  plugins: QuinPluginInfo[],
 ): string {
   return plugins
     .map((plugin) => {
@@ -432,13 +432,13 @@ export function shouldShowPluginMcpServersInMcpSettings(
 }
 
 export function buildPendingMcpOAuthAuthorizationRefreshKey(
-  servers: LuanMcpServer[],
-  statusSnapshots: Record<string, LuanMcpServerStatusSnapshot> = {},
+  servers: QuinMcpServer[],
+  statusSnapshots: Record<string, QuinMcpServerStatusSnapshot> = {},
 ): string {
   const localPendingKeys = servers
     .filter(
       (server) =>
-        server.source === "luanagentmcp" &&
+        server.source === "quinagentmcp" &&
         server.enabled &&
         Boolean(server.authorization?.authorizationUrl),
     )
@@ -462,11 +462,11 @@ function PluginMcpServerList({
   items: PluginMcpServerItem[];
   pluginListingById: ReadonlyMap<
     string,
-    LuanAvailablePluginSummary["listing"]
+    QuinAvailablePluginSummary["listing"]
   >;
   onOpenAuthorization?: (item: PluginMcpServerItem) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const openAuthorizationLabel = intl.formatMessage({
     id: "settings.mcp.oauth.openAuthorization",
   });
@@ -629,7 +629,7 @@ export function McpSettingsSection({
   onOpenPluginStore,
   showMarketplaceBreadcrumb = false,
 }: McpSettingsSectionProps) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const confirmDialog = useConfirmDialog();
   const services = useWorkspaceServices(
     workspacePath,
@@ -709,7 +709,7 @@ export function McpSettingsSection({
 
   const [showForm, setShowForm] = useState(false);
   const [formScopeKey, setFormScopeKey] = useState(parentScopeKey);
-  const [editingServer, setEditingServer] = useState<LuanMcpServer | null>(
+  const [editingServer, setEditingServer] = useState<QuinMcpServer | null>(
     null,
   );
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -823,8 +823,8 @@ export function McpSettingsSection({
   const lastAutoStatusListRefreshKeyRef = useRef("");
   const requestMcpServerStatusList = useCallback(
     async (options?: {
-      mcpServers?: LuanAgentMcpServer[];
-      mode?: LuanMcpListMode;
+      mcpServers?: QuinAgentMcpServer[];
+      mode?: QuinMcpListMode;
       trigger?: McpStatusListRefreshTrigger;
     }) => {
       const trigger = options?.trigger ?? "auto";
@@ -864,7 +864,7 @@ export function McpSettingsSection({
       // skipReason 已经覆盖了这个分支，这里只为类型收窄。
       if (!requestedWorkspacePath) return;
       const requestedMcpServers =
-        options?.mcpServers ?? useMcpStore.getState().getEnabledMcpServersForLuan("luan");
+        options?.mcpServers ?? useMcpStore.getState().getEnabledMcpServersForQuin("quin");
       await statusListRefreshQueueRef.current?.request(async () => {
         if (!isRequestCurrent()) {
           return;
@@ -1406,7 +1406,7 @@ export function McpSettingsSection({
     void requestMcpServerStatusList();
   }
 
-  async function handleSave(form: FormState, prev?: LuanMcpServer) {
+  async function handleSave(form: FormState, prev?: QuinMcpServer) {
     if (!activeWorkspacePath) {
       return;
     }
@@ -1448,7 +1448,7 @@ export function McpSettingsSection({
     onFormScopeKeyChange?.(null);
   }
 
-  async function handleDelete(server: LuanMcpServer) {
+  async function handleDelete(server: QuinMcpServer) {
     const confirmed = await confirmDialog({
       title: intl.formatMessage(
         { id: "settings.mcp.deleteConfirmTitle" },
@@ -1474,7 +1474,7 @@ export function McpSettingsSection({
     onFormScopeKeyChange?.(null);
   }
 
-  function handleEdit(server: LuanMcpServer) {
+  function handleEdit(server: QuinMcpServer) {
     const ownerWorkspace = workspaceTabs.find(
       (tab) => tab.workspacePath === server.projectPath,
     );
@@ -1499,7 +1499,7 @@ export function McpSettingsSection({
     setShowForm(true);
   }
 
-  function handleOpenAuthorization(server: LuanMcpServer) {
+  function handleOpenAuthorization(server: QuinMcpServer) {
     const authorizationUrl = server.authorization?.authorizationUrl;
     if (!authorizationUrl) {
       return;

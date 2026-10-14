@@ -8,7 +8,7 @@ import {
   type GlobalNoticeStorage,
 } from "@/global-notice/globalNoticeStore.js";
 import { GlobalNoticeSurface } from "@/global-notice/GlobalNoticeSurface.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 function memoryStorage(): GlobalNoticeStorage {
   const values = new Map<string, string>();
@@ -68,7 +68,7 @@ describe("GlobalNoticeSurface", () => {
 
     const { container } = render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(GlobalNoticeSurface, { store }),
       ),

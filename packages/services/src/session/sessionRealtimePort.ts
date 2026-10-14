@@ -10,7 +10,7 @@ import type {
   TaskRunLeaseTarget,
   TaskStreamMirrorPublishOp,
   TaskStreamMirrorTarget,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export interface SessionRealtimePort {
   readonly hostId: string;

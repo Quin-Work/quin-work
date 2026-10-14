@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
-import { CollabRoom, awarenessFrame, encodeCollabFrame } from "@luan/collab";
+import { CollabRoom, awarenessFrame, encodeCollabFrame } from "@quin/collab";
 import { encodeAwarenessUpdate } from "y-protocols/awareness";
 import {
   resetCollabSessionForTests,
@@ -8,7 +8,7 @@ import {
 } from "../src/collab/collabSessionStore.js";
 
 /**
- * 协作会话的 UI 接线（PRD-Luan-Work.md FR-5.5 / FR-5.10）。
+ * 协作会话的 UI 接线（PRD-Quin-Work.md FR-5.5 / FR-5.10）。
  *
  * 断言的是**产品语义**而不是实现细节：端点缺失要说"不可用"、同一房间不重建连接、
  * 在线者名单来自 awareness、离开要断开。socket 全部是假的，所以这些断言不依赖网络与时间。

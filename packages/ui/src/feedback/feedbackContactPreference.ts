@@ -1,4 +1,4 @@
-const FEEDBACK_CONTACT_STORAGE_KEY = "luan.feedback.contact";
+const FEEDBACK_CONTACT_STORAGE_KEY = "quin.feedback.contact";
 
 function getStorage(): Storage | null {
   try {

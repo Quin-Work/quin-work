@@ -1,7 +1,7 @@
 import { useRef } from "react";
-import type { LuanAccountAccess, LuanProviderAccountAccess } from "@luan/shared";
+import type { QuinAccountAccess, QuinProviderAccountAccess } from "@quin/shared";
 
-type StableAccountAccess = LuanProviderAccountAccess | LuanAccountAccess;
+type StableAccountAccess = QuinProviderAccountAccess | QuinAccountAccess;
 
 /** Schema 解析会为同一份 Account Access 生成新对象；hook 依赖必须按配置值稳定。 */
 export function useStableAccountAccess(

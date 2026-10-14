@@ -8,7 +8,7 @@ import { atomicWriteWorkspaceHookConfig } from "../src/hooks/workspaceHookConfig
 const roots: string[] = [];
 
 function makeRoot(): string {
-  const root = mkdtempSync(join(tmpdir(), "luan-hook-settings-phase1-"));
+  const root = mkdtempSync(join(tmpdir(), "quin-hook-settings-phase1-"));
   roots.push(root);
   return root;
 }
@@ -39,21 +39,21 @@ describe("workspace hook Settings/Runtime discovery alignment", () => {
     expect(grantWorkspaceHookTrust).toHaveBeenCalledWith(target);
   });
 
-  it("Settings 使用权威 snapshot，祖先/luan.json 只读且 compatibility rows 不进入 snapshot", async () => {
+  it("Settings 使用权威 snapshot，祖先/quin.json 只读且 compatibility rows 不进入 snapshot", async () => {
     const home = makeRoot();
     const repo = join(makeRoot(), "repo");
     const workspace = join(repo, "packages", "app");
     mkdirSync(join(repo, ".git"), { recursive: true });
     mkdirSync(workspace, { recursive: true });
-    writeJson(join(repo, "luan.json"), {
+    writeJson(join(repo, "quin.json"), {
       hooks: {
         enabled: true,
         events: {
-          Stop: [{ hooks: [{ type: "command", command: "echo luan-json" }] }],
+          Stop: [{ hooks: [{ type: "command", command: "echo quin-json" }] }],
         },
       },
     });
-    writeJson(join(workspace, ".luan", "config.json"), {
+    writeJson(join(workspace, ".quin", "config.json"), {
       hooks: {
         enabled: true,
         events: {
@@ -85,12 +85,12 @@ describe("workspace hook Settings/Runtime discovery alignment", () => {
       true,
     ]);
 
-    const projectLuanHooks = loaded.hooks.filter(
-      (hook) => hook.location?.source === "luan" && hook.location.scope === "project",
+    const projectQuinHooks = loaded.hooks.filter(
+      (hook) => hook.location?.source === "quin" && hook.location.scope === "project",
     );
-    expect(projectLuanHooks).toHaveLength(2);
-    expect(projectLuanHooks.map((hook) => hook.editable)).toEqual([false, true]);
-    expect(projectLuanHooks.every((hook) => Boolean(hook.workspaceHook))).toBe(true);
+    expect(projectQuinHooks).toHaveLength(2);
+    expect(projectQuinHooks.map((hook) => hook.editable)).toEqual([false, true]);
+    expect(projectQuinHooks.every((hook) => Boolean(hook.workspaceHook))).toBe(true);
 
     const compatibility = loaded.hooks.find((hook) => hook.location?.source === "agents");
     expect(compatibility).toMatchObject({ enabled: false, editable: false });
@@ -100,20 +100,20 @@ describe("workspace hook Settings/Runtime discovery alignment", () => {
       workspacePath: workspace,
       hooks: loaded.hooks,
     });
-    const savedCurrent = JSON.parse(readFileSync(join(workspace, ".luan", "config.json"), "utf8"));
+    const savedCurrent = JSON.parse(readFileSync(join(workspace, ".quin", "config.json"), "utf8"));
     expect(savedCurrent.hooks.events.SessionStart).toHaveLength(1);
     expect(savedCurrent.hooks.events.Stop).toBeUndefined();
-    expect(readFileSync(join(repo, "luan.json"), "utf8")).toContain("echo luan-json");
+    expect(readFileSync(join(repo, "quin.json"), "utf8")).toContain("echo quin-json");
   });
 
   it("Settings 只读 discovery 叠加 exact persistent Trust record", async () => {
     const home = makeRoot();
     const workspace = makeRoot();
     mkdirSync(join(workspace, ".git"));
-    writeJson(join(home, ".luan", "cli", "config.json"), {
+    writeJson(join(home, ".quin", "cli", "config.json"), {
       hooks: { enabled: true },
     });
-    writeJson(join(workspace, ".luan", "config.json"), {
+    writeJson(join(workspace, ".quin", "config.json"), {
       hooks: {
         enabled: true,
         events: {
@@ -132,7 +132,7 @@ describe("workspace hook Settings/Runtime discovery alignment", () => {
     // 修复原因：CR-01 后 trust store 使用完整 strict schema（单源在 shared 的
     // workspace-hook-trust-store-file.ts），record 必须包含全部必填字段；旧用例只写
     // identity+digest 恰好依赖了被修复的局部校验 bug，会被 fail-closed 判为 invalid。
-    writeJson(join(home, ".luan", "security", "workspace-hook-trust-v1.json"), {
+    writeJson(join(home, ".quin", "security", "workspace-hook-trust-v1.json"), {
       schemaVersion: 1,
       records: [
         {
@@ -143,7 +143,7 @@ describe("workspace hook Settings/Runtime discovery alignment", () => {
           grantedAt: "2026-08-17T09:00:00.000Z",
           eventAtGrant: "Stop",
           displayCommandAtGrant: "echo trust",
-          sourcePathAtGrant: ".luan/config.json",
+          sourcePathAtGrant: ".quin/config.json",
         },
       ],
     });
@@ -158,7 +158,7 @@ describe("workspace hook Settings/Runtime discovery alignment", () => {
     const home = makeRoot();
     const workspace = makeRoot();
     mkdirSync(join(workspace, ".git"));
-    writeJson(join(workspace, ".luan", "config.json"), {
+    writeJson(join(workspace, ".quin", "config.json"), {
       hooks: {
         events: {
           SessionStart: [{ hooks: [{ type: "command", command: "echo missing-enabled" }] }],
@@ -180,7 +180,7 @@ describe("workspace hook Settings/Runtime discovery alignment", () => {
       },
     });
 
-    writeJson(join(home, ".luan", "cli", "config.json"), {
+    writeJson(join(home, ".quin", "cli", "config.json"), {
       hooks: { enabled: true, events: {} },
     });
     const enabled = await service.loadHooks({ workspacePath: workspace });
@@ -200,7 +200,7 @@ describe("workspace hook Settings/Runtime discovery alignment", () => {
 describe("workspace hook config atomic mutation", () => {
   it("temp file flush/close 后 atomic rename 成功提交完整 JSON", async () => {
     const root = makeRoot();
-    const path = join(root, ".luan", "config.json");
+    const path = join(root, ".quin", "config.json");
     await atomicWriteWorkspaceHookConfig(path, {
       hooks: { enabled: true, events: {} },
     });
@@ -211,7 +211,7 @@ describe("workspace hook config atomic mutation", () => {
 
   it("rename 前失败时保留原文件且清理 temp file", async () => {
     const root = makeRoot();
-    const path = join(root, ".luan", "config.json");
+    const path = join(root, ".quin", "config.json");
     writeJson(path, { hooks: { enabled: false, events: {} } });
 
     await expect(
@@ -229,7 +229,7 @@ describe("workspace hook config atomic mutation", () => {
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({
       hooks: { enabled: false, events: {} },
     });
-    const entries = (await import("node:fs/promises")).readdir(join(root, ".luan"));
+    const entries = (await import("node:fs/promises")).readdir(join(root, ".quin"));
     await expect(entries).resolves.toEqual(["config.json"]);
   });
 });

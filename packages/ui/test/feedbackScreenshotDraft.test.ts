@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { IPlatformService, WindowScreenshotResult } from "@luan/shared";
+import type { IPlatformService, WindowScreenshotResult } from "@quin/shared";
 import { captureFeedbackScreenshotDraft } from "@/feedback/feedbackScreenshotDraft.js";
 
 const screenshot: WindowScreenshotResult = {
   dataBase64: "base64-image",
-  filename: "luan-error-2026-06-17.png",
+  filename: "quin-error-2026-06-17.png",
   contentType: "image/png",
   size: 12,
 };

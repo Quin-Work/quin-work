@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ILuanAgentService } from "@luan/services";
+import type { IQuinAgentService } from "@quin/services";
 import {
   AUTOMATION_CREATE_LIMIT,
   AUTOMATION_CREATE_LIMIT_ERROR_CODE,
-  type LuanAutomation,
-} from "@luan/shared";
+  type QuinAutomation,
+} from "@quin/shared";
 import { useAutomationManagementStore } from "@/store/automationManagementStore.js";
 
-function makeAutomation(index: number): LuanAutomation {
+function makeAutomation(index: number): QuinAutomation {
   const statuses = ["active", "paused", "completed", "failed"] as const;
   return {
     automationId: `automation-${index}`,
@@ -39,7 +39,7 @@ describe("automationManagementStore create limit", () => {
   it("全状态任务合计达到 20 条后不发送创建 RPC", async () => {
     const agentService = {
       createAutomation: vi.fn(),
-    } as unknown as ILuanAgentService;
+    } as unknown as IQuinAgentService;
     useAutomationManagementStore.setState({
       workspacePath: "/tmp/ws",
       workspaceIdentity: null,

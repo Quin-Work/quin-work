@@ -1,5 +1,5 @@
-import type { AppSettings } from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
+import type { AppSettings } from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface ISettingService {

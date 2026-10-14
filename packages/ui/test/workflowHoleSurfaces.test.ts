@@ -5,9 +5,9 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { WorkflowRunState } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import type { WorkflowCausalityGraphData } from "@/components/workflow-graph/types.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 vi.mock("@/ControlHintTooltip.js", () => ({
   ControlHintTooltip: ({ children }: { children?: ReactNode }) => children,
@@ -54,7 +54,7 @@ const H2 = "hole#a0000002"; // 评判
 const H11 = "hole#a0000011"; // 挑选（在 H1 的体里）
 
 function html(node: ReactNode, locale: "zh-CN" | "en-US" = "zh-CN"): string {
-  return renderToStaticMarkup(createElement(LuanIntlProvider, { initialLocale: locale }, node));
+  return renderToStaticMarkup(createElement(QuinIntlProvider, { initialLocale: locale }, node));
 }
 
 const OPEN: WorkflowCausalityGraphData = {

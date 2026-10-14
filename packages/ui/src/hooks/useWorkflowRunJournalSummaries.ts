@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { V4ConversationWorkflowRunSummary } from "@luan/shared/luan-protocol-v4";
+import type { V4ConversationWorkflowRunSummary } from "@quin/shared/quin-protocol-v4";
 import { logger } from "@/logger.js";
 import { useV4Conversation } from "@/v4/V4ConversationContext.js";
 

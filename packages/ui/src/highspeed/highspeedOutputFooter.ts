@@ -1,4 +1,4 @@
-import type { HighspeedMessageMeta } from "@luan/shared";
+import type { HighspeedMessageMeta } from "@quin/shared";
 import { calculateHighspeedSavedDurationMs } from "@/highspeed/highspeedSavedTime.js";
 import type { HighspeedShareMetrics } from "@/highspeed/highspeedTurnStore.js";
 

@@ -1,12 +1,12 @@
-import { PERMISSION_FULL_ACCESS_OPTION_ID } from "@luan/shared/luan-protocol-v4";
-import type { LuanPermissionOption } from "@luan/shared";
+import { PERMISSION_FULL_ACCESS_OPTION_ID } from "@quin/shared/quin-protocol-v4";
+import type { QuinPermissionOption } from "@quin/shared";
 
 export {
   getPermissionRequestPreview,
   type PermissionRequestFileChange,
   type PermissionRequestPreview,
   type PermissionRequestScope,
-} from "@luan/shared";
+} from "@quin/shared";
 
 type PermissionOptionDisplayKind =
   | "allowOnce"
@@ -53,7 +53,7 @@ export function getPermissionOptionDisplayKind(kind: string): PermissionOptionDi
 }
 
 export function shouldPreferPermissionOptionName(
-  option: Pick<LuanPermissionOption, "kind" | "name">,
+  option: Pick<QuinPermissionOption, "kind" | "name">,
 ): boolean {
   const normalizedName = normalizeInlineText(option.name).toLowerCase();
   if (normalizedName.length === 0) {
@@ -84,8 +84,8 @@ function getPermissionOptionSortPriority(kind: string): number {
 }
 
 export function sortPermissionOptions(
-  options: readonly LuanPermissionOption[],
-): LuanPermissionOption[] {
+  options: readonly QuinPermissionOption[],
+): QuinPermissionOption[] {
   return options
     .map((option, index) => ({ option, index }))
     .sort((left, right) => {

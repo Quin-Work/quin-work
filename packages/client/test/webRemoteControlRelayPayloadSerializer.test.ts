@@ -3,7 +3,7 @@ import {
   WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS,
   encodeWebRemoteControlRpcTransportMessage,
   type WebRemoteControlAppPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 import { WebRemoteControlRelayPayloadSerializer } from "../src/webRemoteControlRelayPayloadSerializer.js";
 
 describe("WebRemoteControlRelayPayloadSerializer", () => {
@@ -27,12 +27,12 @@ describe("WebRemoteControlRelayPayloadSerializer", () => {
   it("distinguishes a permanent oversize envelope from a bounded payload", () => {
     const serializer = new WebRemoteControlRelayPayloadSerializer();
     const bounded: WebRemoteControlAppPayload = {
-      luan_type: "app-error",
+      quin_type: "app-error",
       reason: "unexpected-error",
       error: "中文🙂bounded",
     };
     const oversize: WebRemoteControlAppPayload = {
-      luan_type: "app-error",
+      quin_type: "app-error",
       reason: "unexpected-error",
       error: "x".repeat(WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS.maxPhysicalFrameBytes),
     };

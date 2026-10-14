@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 import { logger } from "@/logger.js";
 import { resolveTheme, type Theme } from "@/useTheme.js";
 

@@ -1,6 +1,6 @@
 import { ProtocolError } from "@modelcontextprotocol/client";
-import type { IPluginUiSamplingService, PluginUiPluginScope } from "@luan/services";
-import { mcpAppsSamplingParamsSchema } from "@luan/shared/mcp-apps";
+import type { IPluginUiSamplingService, PluginUiPluginScope } from "@quin/services";
+import { mcpAppsSamplingParamsSchema } from "@quin/shared/mcp-apps";
 import type { PluginUiHostBridge } from "./pluginUiHostBridge.js";
 
 export function createPluginUiSampling(deps: {

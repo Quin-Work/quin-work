@@ -7,7 +7,7 @@ import {
   sanitizeTelemetryEventDetail,
   type BuiltinModelProviderId,
   type IPlatformService,
-} from "@luan/shared";
+} from "@quin/shared";
 import { logger } from "@/logger.js";
 
 export function resolveProviderTelemetryLabel(providerId: string): string {

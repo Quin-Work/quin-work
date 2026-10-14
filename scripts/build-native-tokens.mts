@@ -1,5 +1,5 @@
 /**
- * 设计令牌 codegen 的入口（PRD-Luan-Work.md FR-8.22）。
+ * 设计令牌 codegen 的入口（PRD-Quin-Work.md FR-8.22）。
  *
  * 用法（.mts 走 tsx，见 package.json 的 `native:tokens`）：
  *   pnpm native:tokens          # 生成（写盘）
@@ -23,9 +23,9 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outputRoot = join(repoRoot, "native", "design-tokens");
 
 const TARGETS = [
-  { file: "swift/LuanTokens.swift", render: renderSwift },
-  { file: "kotlin/LuanTokens.kt", render: renderKotlin },
-  { file: "arkts/LuanTokens.ets", render: renderArkTs },
+  { file: "swift/QuinTokens.swift", render: renderSwift },
+  { file: "kotlin/QuinTokens.kt", render: renderKotlin },
+  { file: "arkts/QuinTokens.ets", render: renderArkTs },
 ];
 
 /** 机器可读的同源快照：漂移检测与"三端是否同源"的单一凭据。 */

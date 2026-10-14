@@ -18,7 +18,7 @@ import {
   TID_AUTOMATIONS_OPEN,
   TID_CRON_CREATE_CARD,
   TID_CRON_CREATE_OPEN,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,
@@ -192,7 +192,7 @@ interface AutomationRecord {
 }
 
 function automationDatabasePath(): string {
-  return join(homedir(), ".luan", "v2", "tasks-index.sqlite");
+  return join(homedir(), ".quin", "v2", "tasks-index.sqlite");
 }
 
 function readAutomationRecordById(

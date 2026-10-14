@@ -39,7 +39,7 @@ function columnNames(path: string, table: string): string[] {
 }
 
 test("v5 库升到 v6：补出 teams.archived_at，老团队仍是「在用」，重复打开不报错", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "luan-accounts-v6-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-accounts-v6-"));
   const path = join(directory, "accounts.db");
   try {
     // 手工造一个「v5 之前」的库：V1+V2 建出 users/teams/team_members/projects，

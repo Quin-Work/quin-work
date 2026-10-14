@@ -1,0 +1,8 @@
+{
+  "name": "@quin/plugin-creator-plugin",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Built-in Quin plugin authoring skill and scaffolding helpers.",
+  "license": "MIT",
+  "type": "module"
+}

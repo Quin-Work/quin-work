@@ -81,8 +81,8 @@ test("折叠占位路径是单个省略号字符 U+2026，不是三个点", () =
 });
 
 test("同 deviceId 的根合并为一组：key 带 dev 前缀，bytes 求和，组内保持输入顺序", () => {
-  const first = root("/home/u/.luan", 300, { id: "home", deviceId: "662", fileCount: 3 });
-  const second = root("/data/.luan", 50, { id: "dataBaseDir", deviceId: "662", fileCount: 1 });
+  const first = root("/home/u/.quin", 300, { id: "home", deviceId: "662", fileCount: 3 });
+  const second = root("/data/.quin", 50, { id: "dataBaseDir", deviceId: "662", fileCount: 1 });
 
   const groups = groupStorageRootsByVolume([first, second]);
 
@@ -91,7 +91,7 @@ test("同 deviceId 的根合并为一组：key 带 dev 前缀，bytes 求和，�
   assert.equal(groups[0]?.bytes, 350);
   assert.deepEqual(
     groups[0]?.roots.map((item) => item.path),
-    ["/home/u/.luan", "/data/.luan"],
+    ["/home/u/.quin", "/data/.quin"],
   );
 });
 
@@ -110,15 +110,15 @@ test("同 deviceId 但 mountPoint 不同的根仍合并，组的 volume 取组�
 });
 
 test("探测失败的根各自成一组：key 带 path 前缀，volume 为 null", () => {
-  const failedA = root("/vol-a/.luan", 900, { deviceId: null });
-  const failedB = root("/vol-b/.luan", 30, { id: "dataBaseDir", deviceId: null });
+  const failedA = root("/vol-a/.quin", 900, { deviceId: null });
+  const failedB = root("/vol-b/.quin", 30, { id: "dataBaseDir", deviceId: null });
 
   const groups = groupStorageRootsByVolume([failedA, failedB]);
 
   assert.equal(groups.length, 2);
   assert.deepEqual(groups.map((group) => group.key).sort(), [
-    "path:/vol-a/.luan",
-    "path:/vol-b/.luan",
+    "path:/vol-a/.quin",
+    "path:/vol-b/.quin",
   ]);
   for (const group of groups) {
     assert.equal(group.volume, null);
@@ -144,9 +144,9 @@ test("空输入得到空分组，不抛错也不补空组", () => {
 });
 
 test("分组不改动入参数组，也不改动入参对象", () => {
-  const first = root("/home/u/.luan", 300, { deviceId: "1", fileCount: 3 });
-  const second = root("/data/.luan", 50, { id: "dataBaseDir", deviceId: "1" });
-  const failed = root("/vol/.luan", 900, { id: "dataBaseDir", deviceId: null });
+  const first = root("/home/u/.quin", 300, { deviceId: "1", fileCount: 3 });
+  const second = root("/data/.quin", 50, { id: "dataBaseDir", deviceId: "1" });
+  const failed = root("/vol/.quin", 900, { id: "dataBaseDir", deviceId: null });
   const roots = [first, second, failed];
   const snapshot = structuredClone(roots);
 
@@ -155,7 +155,7 @@ test("分组不改动入参数组，也不改动入参对象", () => {
   assert.deepEqual(roots, snapshot);
   assert.deepEqual(
     roots.map((item) => item.path),
-    ["/home/u/.luan", "/data/.luan", "/vol/.luan"],
+    ["/home/u/.quin", "/data/.quin", "/vol/.quin"],
   );
   assert.equal(first.bytes, 300);
   assert.equal(first.volume?.mountPoint, DEFAULT_MOUNT_POINT);
@@ -179,19 +179,19 @@ test("负例：path 前缀与 dev 前缀是两个命名空间，路径字符串�
 });
 
 test("负例：探测失败的根不会被计入任何同卷组，即使另一个根报告的是同一个 deviceId", () => {
-  const healthy = root("/data/.luan", 700, { deviceId: "5" });
-  const healthyPeer = root("/home/u/.luan", 300, { deviceId: "5" });
+  const healthy = root("/data/.quin", 700, { deviceId: "5" });
+  const healthyPeer = root("/home/u/.quin", 300, { deviceId: "5" });
   assert.equal(groupStorageRootsByVolume([healthy, healthyPeer])[0]?.bytes, 1_000);
 
-  const failed = root("/vol/.luan", 900, { id: "dataBaseDir", deviceId: null });
+  const failed = root("/vol/.quin", 900, { id: "dataBaseDir", deviceId: null });
 
   const groups = groupStorageRootsByVolume([healthy, healthyPeer, failed]);
 
   assert.deepEqual(
     groups.map((group) => group.key),
-    ["dev:5", "path:/vol/.luan"],
+    ["dev:5", "path:/vol/.quin"],
   );
   assert.equal(groups[0]?.bytes, 1_000);
   assert.equal(groups[1]?.roots.length, 1);
-  assert.equal(groups[1]?.roots[0]?.path, "/vol/.luan");
+  assert.equal(groups[1]?.roots[0]?.path, "/vol/.quin");
 });

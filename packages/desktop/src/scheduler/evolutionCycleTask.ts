@@ -2,11 +2,11 @@ import {
   createEvolutionCycleScheduler,
   createSettingServiceWithMigrations,
   readLastEvolutionCycleAtMs,
-  resolveDefaultLuanAgentCommand,
+  resolveDefaultQuinAgentCommand,
   resolveEvolutionAutoCycleIntervalHours,
   runEvolutionProposeOnce,
   type EvolutionCycleScheduler,
-} from "@luan/services/node";
+} from "@quin/services/node";
 
 /**
  * 自动进化的**接线**（PRD FR-18.E9：可配置周期自动跑一轮）。
@@ -17,7 +17,7 @@ import {
  *
  * 三条刻意的取舍：
  * - **跑 CLI 而不是在宿主里重写一遍**：生成候选要模型，而那套编排（含 headless prompt 与凭据）在 agent 侧
- *   （`luan evolution propose --via-agent`）。宿主与 agent 是两个独立打包单元，照搬一份只会得到两份会漂移的实现；
+ *   （`quin evolution propose --via-agent`）。宿主与 agent 是两个独立打包单元，照搬一份只会得到两份会漂移的实现；
  *   注：`evolution cycle` 自己**不发**模型请求（要 `--response`），本地对真 CLI 验过，所以这里用 `propose`；
  * - **候选工作区取"最近打开过的项目"**：进化是工作区级资产，而"哪些工作区值得看"最可靠的信号
  *   就是用户最近用过哪些（设置里的 `recentProjects`）。只取前若干个，避免一次 tick 扫穿磁盘；
@@ -49,14 +49,14 @@ async function runOnce(
   workspacePath: string,
   logger: EvolutionCycleTaskLogger,
 ): Promise<{ queuedProposalCount: number }> {
-  const command = resolveDefaultLuanAgentCommand({
+  const command = resolveDefaultQuinAgentCommand({
     presentationSurface: "desktop",
     workspaceKey: workspacePath,
     workspacePath,
   });
   if (command === null) {
     // 找不到 agent 命令时如实报，不当成"跑了但没产出"。
-    throw new Error("找不到 Luan Agent 命令，无法跑进化周期");
+    throw new Error("找不到 Quin Agent 命令，无法跑进化周期");
   }
   const outcome = await runEvolutionProposeOnce({ command, input: { workspacePath } });
   if (!outcome.ok) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ResourceUsageProcess } from "@luan/shared";
+import type { ResourceUsageProcess } from "@quin/shared";
 import {
   formatBytes,
   formatPercent,

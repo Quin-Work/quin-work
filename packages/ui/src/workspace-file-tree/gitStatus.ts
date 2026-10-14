@@ -1,4 +1,4 @@
-import type { IGitService } from "@luan/services";
+import type { IGitService } from "@quin/services";
 import {
   buildWorkspaceFileGitStatusByPath,
   isWorkspaceFileTreeGitStatusAvailable,

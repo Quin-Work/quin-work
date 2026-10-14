@@ -1,5 +1,5 @@
-import type { OAuthProviderId } from "@luan/shared";
-import { BIGMODEL_PROVIDER_ID, ZAI_PROVIDER_ID } from "@luan/shared";
+import type { OAuthProviderId } from "@quin/shared";
+import { BIGMODEL_PROVIDER_ID, ZAI_PROVIDER_ID } from "@quin/shared";
 import { LogInIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import bigModelIcon from "@/assets/provider-icons/logo-bigmodel.svg";

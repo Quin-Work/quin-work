@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { PluginUiSurfaceEntry } from "@luan/services";
+import type { PluginUiSurfaceEntry } from "@quin/services";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 import { usePluginStore } from "@/store/pluginStore.js";

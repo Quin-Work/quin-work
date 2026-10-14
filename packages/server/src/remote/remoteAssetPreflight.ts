@@ -1,5 +1,5 @@
-import type { IRemoteBackend, StdioStream } from "@luan/server/remote/backend.js";
-import { waitForClose } from "@luan/server/remote/deployShared.js";
+import type { IRemoteBackend, StdioStream } from "@quin/server/remote/backend.js";
+import { waitForClose } from "@quin/server/remote/deployShared.js";
 
 export type RemoteDownloadTool = "curl" | "wget";
 export type RemoteSha256Tool = "sha256sum" | "shasum" | "openssl";
@@ -32,17 +32,17 @@ export async function detectRemoteAssetTools(
 
   if (!download) {
     throw new Error(
-      "远端服务器缺少 curl 或 wget，无法直接下载 Luan 远程资源。请安装 curl/wget，或切回“本地下载后上传”。",
+      "远端服务器缺少 curl 或 wget，无法直接下载 Quin 远程资源。请安装 curl/wget，或切回“本地下载后上传”。",
     );
   }
   if (!tar) {
     throw new Error(
-      "远端服务器缺少 tar，无法解压 Luan 远程资源。请安装 tar，或切回“本地下载后上传”。",
+      "远端服务器缺少 tar，无法解压 Quin 远程资源。请安装 tar，或切回“本地下载后上传”。",
     );
   }
   if (!sha256) {
     throw new Error(
-      "远端服务器缺少 sha256sum、shasum 或 openssl，无法校验 Luan 远程资源。请安装其中一个校验工具，或切回“本地下载后上传”。",
+      "远端服务器缺少 sha256sum、shasum 或 openssl，无法校验 Quin 远程资源。请安装其中一个校验工具，或切回“本地下载后上传”。",
     );
   }
 

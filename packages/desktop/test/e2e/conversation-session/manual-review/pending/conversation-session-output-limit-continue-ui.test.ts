@@ -1,4 +1,4 @@
-import { TID_V4_TIMELINE } from "@luan/shared";
+import { TID_V4_TIMELINE } from "@quin/shared";
 import { clearAppData } from "../../../helpers/desktop-app.js";
 import {
   countUpstreamRequests,
@@ -126,6 +126,6 @@ function readContinueTurnSnapshot(): Promise<ContinueTurnSnapshot> {
 }
 
 function readManualReviewHoldMs(): number {
-  const parsed = Number(process.env.LUAN_E2E_MANUAL_REVIEW_HOLD_MS ?? "0");
+  const parsed = Number(process.env.QUIN_E2E_MANUAL_REVIEW_HOLD_MS ?? "0");
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
 }

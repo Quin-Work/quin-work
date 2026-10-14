@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import type { WorkspaceTabState } from "../src/store/tabStore.js";
 import {
   resolveTaskFileTreeTarget,
   resolveTaskFileTreeTargetFromTabs,
 } from "../src/lib/taskFileTreeTarget.js";
 
-function task(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function task(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     taskId: "task-1",
     workspacePath: "/work/repo",
     createdAt: 1,
     updatedAt: 1,
     ...overrides,
-  } as LuanTaskMeta;
+  } as QuinTaskMeta;
 }
 
 function tab(overrides: Partial<WorkspaceTabState> = {}): WorkspaceTabState {

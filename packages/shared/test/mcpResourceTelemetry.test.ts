@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostResponseMessageSchema, luanMcpResourceSamplesSchema } from "@luan/shared";
+import { hostResponseMessageSchema, quinMcpResourceSamplesSchema } from "@quin/shared";
 
 const sample = {
   mcpId: "builtin:node_repl",
@@ -50,7 +50,7 @@ describe("MCP 资源通知边界", () => {
   });
 
   it("接受资源数组与 Host 转发，拒绝隐私字段和非法资源数值", () => {
-    expect(luanMcpResourceSamplesSchema.parse([sample])).toEqual([sample]);
+    expect(quinMcpResourceSamplesSchema.parse([sample])).toEqual([sample]);
     expect(
       hostResponseMessageSchema.safeParse({
         type: "mcp-resource-samples",
@@ -68,7 +68,7 @@ describe("MCP 资源通知边界", () => {
       { logicalCpuCount: 0 },
       { rssKbTotal: Infinity },
     ]) {
-      expect(luanMcpResourceSamplesSchema.safeParse([{ ...sample, ...extra }]).success).toBe(
+      expect(quinMcpResourceSamplesSchema.safeParse([{ ...sample, ...extra }]).success).toBe(
         false,
       );
     }

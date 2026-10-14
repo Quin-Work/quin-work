@@ -1,4 +1,4 @@
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 import type { RequestSecurityWorkspaceTab } from "@/request-security.js";
 export function RequestSecurityHost() {
   return null;

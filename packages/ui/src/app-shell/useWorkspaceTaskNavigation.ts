@@ -11,7 +11,7 @@ import {
 import { shouldBlockTaskSelectionDuringModelRestart } from "@/lib/taskSwitchGuard.js";
 import { logger } from "@/logger.js";
 import { toast } from "@/components/ui/toast.js";
-import { getVisibleTaskMetas, useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { getVisibleTaskMetas, useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { buildTaskEntityKey, buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import {
   markTaskQueryCacheScopesStale,
@@ -55,13 +55,13 @@ export function useWorkspaceTaskNavigation({
   // 发起，再由 Host Controller 路由，不能把本地路径送进旧 remote scope。
   const baseServices = useBaseWorkspaceServices();
   const tabStoreApi = useTabStoreApi();
-  const setActiveTaskId = useLuanSessionStore((s) => s.setActiveTaskId);
-  const taskNavHistory = useLuanSessionStore((s) => s.taskNavHistory);
-  const taskNavPushAutomations = useLuanSessionStore((s) => s.taskNavPushAutomations);
-  const taskNavPushPluginStore = useLuanSessionStore((s) => s.taskNavPushPluginStore);
-  const taskNavGoBack = useLuanSessionStore((s) => s.taskNavGoBack);
-  const taskNavGoForward = useLuanSessionStore((s) => s.taskNavGoForward);
-  const removeTaskFromNavHistory = useLuanSessionStore((s) => s.removeTaskFromNavHistory);
+  const setActiveTaskId = useQuinSessionStore((s) => s.setActiveTaskId);
+  const taskNavHistory = useQuinSessionStore((s) => s.taskNavHistory);
+  const taskNavPushAutomations = useQuinSessionStore((s) => s.taskNavPushAutomations);
+  const taskNavPushPluginStore = useQuinSessionStore((s) => s.taskNavPushPluginStore);
+  const taskNavGoBack = useQuinSessionStore((s) => s.taskNavGoBack);
+  const taskNavGoForward = useQuinSessionStore((s) => s.taskNavGoForward);
+  const removeTaskFromNavHistory = useQuinSessionStore((s) => s.removeTaskFromNavHistory);
 
   const handleSelectTask = useCallback(
     (
@@ -70,7 +70,7 @@ export function useWorkspaceTaskNavigation({
       targetWorkspaceIdentityHint?: string,
       selectedRowUnreadAt?: number,
     ) => {
-      const targetWorkspaceState = useLuanSessionStore
+      const targetWorkspaceState = useQuinSessionStore
         .getState()
         .getWorkspaceState(targetWorkspacePath, targetWorkspaceIdentityHint);
       if (
@@ -165,7 +165,7 @@ export function useWorkspaceTaskNavigation({
             `[App] 选择 task 时跳过未读持久化，远程 workspace 未连接 workspace=${targetWorkspacePath} taskId=${taskId}`,
           );
         } else {
-          void targetServices.luanTaskService
+          void targetServices.quinTaskService
             .setTaskUnread({
               ...targetTask,
               unread: false,
@@ -225,7 +225,7 @@ export function useWorkspaceTaskNavigation({
   }, [onNavigateToPluginStore, taskNavPushPluginStore, workspaceAbsPath, workspaceIdentity]);
 
   const handleTaskNavBack = useCallback(() => {
-    const currentWorkspaceState = useLuanSessionStore
+    const currentWorkspaceState = useQuinSessionStore
       .getState()
       .getWorkspaceState(workspaceAbsPath);
     if (
@@ -277,7 +277,7 @@ export function useWorkspaceTaskNavigation({
         onNavigateToPluginStore?.(currentEntry);
         return;
       }
-      const navWorkspaceState = useLuanSessionStore
+      const navWorkspaceState = useQuinSessionStore
         .getState()
         .getWorkspaceState(currentEntry.workspacePath, currentEntry.workspaceIdentity);
       const exists = taskNavigationTargetExists({
@@ -312,7 +312,7 @@ export function useWorkspaceTaskNavigation({
   ]);
 
   const handleTaskNavForward = useCallback(() => {
-    const currentWorkspaceState = useLuanSessionStore
+    const currentWorkspaceState = useQuinSessionStore
       .getState()
       .getWorkspaceState(workspaceAbsPath);
     if (
@@ -363,7 +363,7 @@ export function useWorkspaceTaskNavigation({
         onNavigateToPluginStore?.(currentEntry);
         return;
       }
-      const navWorkspaceState = useLuanSessionStore
+      const navWorkspaceState = useQuinSessionStore
         .getState()
         .getWorkspaceState(currentEntry.workspacePath, currentEntry.workspaceIdentity);
       const exists = taskNavigationTargetExists({
@@ -398,7 +398,7 @@ export function useWorkspaceTaskNavigation({
 
   const canGoBack = navCanGoBack(taskNavHistory);
   const canGoForward = navCanGoForward(taskNavHistory);
-  const currentWorkspaceState = useLuanSessionStore.getState().getWorkspaceState(workspaceAbsPath);
+  const currentWorkspaceState = useQuinSessionStore.getState().getWorkspaceState(workspaceAbsPath);
   const isTaskSwitchLockedByModelRestart = shouldBlockTaskSelectionDuringModelRestart(
     currentWorkspaceState.modelSwitchPending,
     currentWorkspaceState.modelSwitchStage,

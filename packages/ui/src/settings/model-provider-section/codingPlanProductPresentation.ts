@@ -1,7 +1,7 @@
 import type {
   CodingPlanCardCopyItem,
   CodingPlanProductPreviewPayment,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export function normalizeCodingPlanCardCopyItems(
   items: unknown,

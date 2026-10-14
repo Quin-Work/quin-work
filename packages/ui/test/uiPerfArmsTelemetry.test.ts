@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ArmsCustomEventPayload } from "@luan/shared";
+import type { ArmsCustomEventPayload } from "@quin/shared";
 import {
   INPUT_LAG_REPORT_THRESHOLD_MS,
   INPUT_LAG_SANITY_MAX_MS,

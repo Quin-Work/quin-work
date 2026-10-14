@@ -5,7 +5,7 @@ import {
   InternalChannels,
   databaseStartupControlSchema,
   type DatabaseStartupState,
-} from "@luan/shared";
+} from "@quin/shared";
 
 let localStorageReady = false;
 let quit: (() => void) | undefined;

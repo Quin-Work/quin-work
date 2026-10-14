@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
-import type { ProviderSettingsView } from "@luan/services";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
+import type { ProviderSettingsView } from "@quin/services";
 import {
   resolveManualClaimPlanStartUsingTarget,
   type ManualClaimPlanStartUsingTarget,

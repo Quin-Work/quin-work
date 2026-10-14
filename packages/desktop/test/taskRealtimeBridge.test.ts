@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
-import { HostMessageTypes } from "@luan/shared";
+import { HostMessageTypes } from "@quin/shared";
 import {
   createTaskRealtimeBridge,
   createTaskRealtimeBridgeForHostInit,
@@ -151,7 +151,7 @@ describe("taskRealtimeBridge", () => {
         {
           type: HostMessageTypes.InitLocal,
           hostId: "host-b",
-          luanBuiltinProviderConfigFilePath: "/repo/config/provider/luan-builtin.json",
+          quinBuiltinProviderConfigFilePath: "/repo/config/provider/quin-builtin.json",
         },
         parentPort,
       )?.hostId,
@@ -165,7 +165,7 @@ describe("taskRealtimeBridge", () => {
         type: HostMessageTypes.InitLocal,
         hostId: "host-relay",
         deliveryKind: "relay_bridge",
-        luanBuiltinProviderConfigFilePath: "/repo/config/provider/luan-builtin.json",
+        quinBuiltinProviderConfigFilePath: "/repo/config/provider/quin-builtin.json",
       },
       parentPort,
     );

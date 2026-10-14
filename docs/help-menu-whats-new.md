@@ -1,7 +1,7 @@
 # Help Menu What's New
 
 - Desktop 帮助菜单新增 `What's New` / `更新日志` 入口。
-- 链接由主进程按当前应用语言统一分流：`zh-CN` 打开 `https://www.luanwork.com/cn/changelog`，其他语言打开 `https://www.luanwork.com/en/changelog`。
+- 链接由主进程按当前应用语言统一分流：`zh-CN` 打开 `https://www.quinwork.com/cn/changelog`，其他语言打开 `https://www.quinwork.com/en/changelog`。
 - 菜单文案走 `packages/shared/src/desktopMenu.ts`，点击行为走 `DesktopCommandIds.OpenChangelog -> desktopCommandHandlers.openChangelog`，避免 URL 规则散落在菜单模板里。
 
 ## Workspace / Settings 问号菜单

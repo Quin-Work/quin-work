@@ -1,4 +1,4 @@
-import type { GitRepositorySummary, SystemInfo } from "@luan/shared";
+import type { GitRepositorySummary, SystemInfo } from "@quin/shared";
 
 export interface GitAutoRefreshWatchPath {
   path: string;

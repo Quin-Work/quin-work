@@ -1,7 +1,7 @@
-import type { NetworkActivityEntry } from "@luan/shared";
+import type { NetworkActivityEntry } from "@quin/shared";
 
 /**
- * 出网记录的**展示聚合**（PRD-Luan-Work.md FR-3.9 设置页那一层）。
+ * 出网记录的**展示聚合**（PRD-Quin-Work.md FR-3.9 设置页那一层）。
  *
  * 为什么按 host 聚合而不是原样列出 200 条：用户的问题是"这台机器在跟谁说话"，
  * 答案的粒度是**目标**而不是**请求**——同一个 host 连着发 30 次是"一个目标"，

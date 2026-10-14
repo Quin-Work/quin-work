@@ -9,11 +9,11 @@ import { join } from "node:path";
 import {
   DEFAULT_LOCALE,
   type Locale,
-  LUAN_BUILD_TIME,
-  LUAN_COMMIT,
-  LUAN_ENV,
-  LUAN_VERSION,
-} from "@luan/shared";
+  QUIN_BUILD_TIME,
+  QUIN_COMMIT,
+  QUIN_ENV,
+  QUIN_VERSION,
+} from "@quin/shared";
 import { createCustomAboutDialogHtml } from "./aboutWindow.js";
 
 interface DesktopBuildMetadata {
@@ -56,7 +56,7 @@ interface AboutSnapshotOptions {
   };
 }
 
-const ABOUT_APPLICATION_NAME = "Luan Work";
+const ABOUT_APPLICATION_NAME = "Quin Work";
 // 自定义 About 内容本体是 256x280；原生窗口如果同尺寸会让内容贴满透明窗口边界。
 // 这里给 BrowserWindow 额外留出背景呼吸空间，避免正式 About 看起来比 demo 更局促。
 const ABOUT_WINDOW_WIDTH = 256;
@@ -72,18 +72,18 @@ const ABOUT_MESSAGES: Record<
   }
 > = {
   "zh-CN": {
-    aboutTitle: "关于 Luan Work",
+    aboutTitle: "关于 Quin Work",
     versionLabel: "版本",
     okButtonLabel: "确定",
     optimizedForAppleSilicon: "已针对 Apple Silicon 优化。",
-    copyright: (year) => `版权所有 © ${year} Luan Work。`,
+    copyright: (year) => `版权所有 © ${year} Quin Work。`,
   },
   "en-US": {
-    aboutTitle: "About Luan Work",
+    aboutTitle: "About Quin Work",
     versionLabel: "version",
     okButtonLabel: "OK",
     optimizedForAppleSilicon: "Optimized for Apple Silicon.",
-    copyright: (year) => `Copyright © ${year} Luan Work.`,
+    copyright: (year) => `Copyright © ${year} Quin Work.`,
   },
 };
 
@@ -154,10 +154,10 @@ export function createAboutSnapshot(options: AboutSnapshotOptions = {}): AboutSn
   };
 
   return {
-    appVersion: normalizeValue(options.appVersion ?? buildMetadata?.appVersion ?? LUAN_VERSION),
-    buildCommitId: normalizeValue(buildMetadata?.buildCommitId ?? LUAN_COMMIT),
-    buildTime: normalizeValue(buildMetadata?.buildTime ?? LUAN_BUILD_TIME),
-    environment: normalizeValue(options.environment ?? LUAN_ENV),
+    appVersion: normalizeValue(options.appVersion ?? buildMetadata?.appVersion ?? QUIN_VERSION),
+    buildCommitId: normalizeValue(buildMetadata?.buildCommitId ?? QUIN_COMMIT),
+    buildTime: normalizeValue(buildMetadata?.buildTime ?? QUIN_BUILD_TIME),
+    environment: normalizeValue(options.environment ?? QUIN_ENV),
     electronVersion: normalizeValue(runtimeVersions.electron),
     electronBuilderVersion: resolveElectronBuilderVersion(buildMetadata),
     chromiumVersion: normalizeValue(runtimeVersions.chrome),

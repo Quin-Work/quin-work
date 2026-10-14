@@ -1,4 +1,4 @@
-import type { ProviderProvisioningTrigger } from "@luan/shared";
+import type { ProviderProvisioningTrigger } from "@quin/shared";
 
 type ExecuteSync = (trigger: ProviderProvisioningTrigger) => Promise<void>;
 

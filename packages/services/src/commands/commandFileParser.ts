@@ -1,4 +1,4 @@
-import type { CommandConfig } from "@luan/shared";
+import type { CommandConfig } from "@quin/shared";
 
 export type CommandFileFormat = "markdown";
 

@@ -13,7 +13,7 @@ const enUS: Record<string, string> = {
   "startPlan.recommendation.dismiss": "Don’t show again",
   "occupationOnboarding.stepMode": "UI mode",
   "occupationOnboarding.modeTitle": "Choose your UI mode",
-  "occupationOnboarding.modeDescription": "How would you like Luan Work to show its work?",
+  "occupationOnboarding.modeDescription": "How would you like Quin Work to show its work?",
   "occupationOnboarding.coding": "Coding mode",
   "occupationOnboarding.codingDescription":
     "I want to see code, command output, and change details throughout the development process.",
@@ -70,7 +70,7 @@ const enUS: Record<string, string> = {
   "occupationOnboarding.migrationDescription": "Migrate conversation history from Claude Code",
   "occupationOnboarding.memory": "Enable Workspace Memory",
   "occupationOnboarding.memoryDescription":
-    "Let Luan Work remember your preferences and work context.",
+    "Let Quin Work remember your preferences and work context.",
   "occupationOnboarding.suggestions": "Enable proactive task suggestions",
   "occupationOnboarding.suggestionsDescription":
     "Show suggestions in new conversations. Click to fill the composer.",
@@ -78,22 +78,22 @@ const enUS: Record<string, string> = {
   "occupationOnboarding.telemetry": "Send anonymous usage statistics",
   "occupationOnboarding.telemetryDescription":
     "Off by default. When enabled, only anonymous feature-usage counters are sent, to tell which features are actually used. Your conversations, files and credentials are never included. You can turn it off anytime in Settings.",
-  "startup.global.silent": "Starting Luan Work",
+  "startup.global.silent": "Starting Quin Work",
   "startup.global.upgrading": "Upgrading local data",
   "startup.global.initializing": "Initializing local data",
   "startup.global.waiting": "Waiting for database preparation",
   "startup.global.saving": "Saving updates",
   "startup.global.finishing": "Finishing startup",
   "startup.global.servicesFailed":
-    "Local data is ready, but app services failed to start. Copy the diagnostics, then exit and reopen Luan Work.",
+    "Local data is ready, but app services failed to start. Copy the diagnostics, then exit and reopen Quin Work.",
   "startup.global.starting": "Preparing local data",
   "startup.global.preparing_host_storage": "Preparing task index",
   "startup.global.preparing_session_storage": "Preparing chat history",
-  "startup.global.starting_services": "Starting Luan Work",
+  "startup.global.starting_services": "Starting Quin Work",
   "startup.global.ready": "Local data is ready",
   "startup.global.failed": "Startup preparation failed",
   "startup.global.help":
-    "Luan Work will open when preparation finishes. Large histories may take longer. Please keep the app running.",
+    "Quin Work will open when preparation finishes. Large histories may take longer. Please keep the app running.",
   "startup.global.diagnostic": "Diagnostic ID",
   "startup.global.copy": "Copy diagnostics",
   "startup.global.exit": "Exit",
@@ -114,15 +114,15 @@ const enUS: Record<string, string> = {
   "startup.global.error.open_failed":
     "The database could not be opened. Check that the data directory exists and is accessible, then retry.",
   "startup.global.error.lock_timeout":
-    "Waiting for the database write lock timed out. Another Luan Work or CLI process may be updating data. Retry after it finishes.",
+    "Waiting for the database write lock timed out. Another Quin Work or CLI process may be updating data. Retry after it finishes.",
   "startup.global.error.sql_failed":
     "Preparation did not finish. Copy the diagnostics and check the logs. Resolve the issue, then retry manually. The app will not retry automatically.",
   "startup.global.error.startup_status_timeout":
-    "No startup status was received. Exit and reopen Luan Work. If it fails again, provide the diagnostics to support.",
+    "No startup status was received. Exit and reopen Quin Work. If it fails again, provide the diagnostics to support.",
   "startup.global.error.transport_closed":
-    "The preparation process exited or disconnected. Exit and reopen Luan Work to check the migration records again.",
+    "The preparation process exited or disconnected. Exit and reopen Quin Work to check the migration records again.",
   "startup.global.error.unsupported_runtime":
-    "The configured Agent does not support storage preparation. Restore the bundled Agent, then reopen Luan Work.",
+    "The configured Agent does not support storage preparation. Restore the bundled Agent, then reopen Quin Work.",
 
   "startup.database.checking": "Checking history",
   "startup.database.waiting_for_lock": "Waiting for another window to prepare data",
@@ -222,7 +222,7 @@ const enUS: Record<string, string> = {
   "chat.composer.voice.error.unsupported":
     "Voice input is unavailable: this environment cannot record audio.",
   "chat.composer.voice.error.permissionDenied":
-    "Microphone access was denied. Allow Luan Work to use the microphone in your system settings, then try again.",
+    "Microphone access was denied. Allow Quin Work to use the microphone in your system settings, then try again.",
     "chat.composer.voice.error.noDevice": "No microphone found. Please connect a device and try again.",
 "chat.composer.voice.error.noAudio":
     "No audio was recorded. Check your microphone and try again.",
@@ -253,7 +253,7 @@ const enUS: Record<string, string> = {
   "offPeak.chatCreated.queued": "Queued for idle-time compute",
   "offPeak.chatCreated.queuedAt": "#{position} in queue",
   "offPeak.chatCreated.open": "Go to idle-time tasks",
-  "cua.confirmation.title": "Luan wants to control your computer",
+  "cua.confirmation.title": "Quin wants to control your computer",
   "cua.confirmation.unknownAction": "(this action cannot be described in one line)",
   "cua.confirmation.hint":
     "Allow once affects only this action. Always allow adds the app to the allowed list in Settings, where you can revoke it anytime.",
@@ -302,7 +302,7 @@ const enUS: Record<string, string> = {
     "The current sandbox tier includes **read-only**: Computer Use write actions (clicks, typing) are rejected outright — even for allowed apps. The tier is a session-level hard boundary; the grant table cannot override it.",
   "settings.computerUse.sandboxBlocksProcess":
     "The current sandbox tier is **strict** (includes no-process): launching new apps is rejected outright.",
-  "pwa.install.title": "Install Luan Work",
+  "pwa.install.title": "Install Quin Work",
   "pwa.install.description":
     "Install it as an app to open it from your desktop and read what you have already loaded while offline.",
   "pwa.install.action": "Install",
@@ -313,7 +313,7 @@ const enUS: Record<string, string> = {
   "pwa.update.action": "Refresh",
   "pwa.update.dismiss": "Later",
   "settings.computerUse.disabledToast":
-    "Computer Use is disabled. Existing conversations require a Luan Work restart to take effect.",
+    "Computer Use is disabled. Existing conversations require a Quin Work restart to take effect.",
   "settings.modelProvider.connectionUnavailableNotice": "The current plan is unavailable.",
   "settings.modelProvider.switchConnection": "Switch to “{connection}”",
   "settings.modelProvider.connectionSuggestionStale":
@@ -425,7 +425,7 @@ const enUS: Record<string, string> = {
   "manualClaimPlan.claim.share.copyImageSucceeded": "Image copied",
   "manualClaimPlan.claim.share.actionFailed": "Share action failed. Please try again.",
   "manualClaimPlan.claim.share.twitterText":
-    "I claimed {subtitle} on Luan Work. Download and install Luan Work to claim yours. https://www.luanwork.com",
+    "I claimed {subtitle} on Quin Work. Download and install Quin Work to claim yours. https://www.quinwork.com",
   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X post text",
   // Common
   "common.loading": "Loading...",
@@ -452,7 +452,7 @@ const enUS: Record<string, string> = {
   "conversationShare.permission.linkViewerHint": "Cannot import and continue",
   "conversationShare.permission.linkViewerSummary": "Link holders can view",
   "conversationShare.permission.linkEditor": "Anyone with the link can import and continue",
-  "conversationShare.permission.linkEditorHint": "Import into Luan Work",
+  "conversationShare.permission.linkEditorHint": "Import into Quin Work",
   "conversationShare.permission.linkEditorSummary": "Link holders can import and continue",
   "conversationShare.permission.privateSummary": "Only me",
   "conversationShare.openLink": "Open share page",
@@ -687,7 +687,7 @@ const enUS: Record<string, string> = {
   "conversationShare.import.committing": "Creating the shared conversation",
   "conversationShare.import.complete": "Share import complete",
   "conversationShare.import.loginRequired":
-    "This share cannot be imported anonymously. Sign in to Luan Work and try again",
+    "This share cannot be imported anonymously. Sign in to Quin Work and try again",
   "conversationShare.import.notFound": "The share is unavailable for this account",
   "conversationShare.import.expired": "The share expired. Ask the author to create a new one",
   "conversationShare.import.integrityFailed": "Share file verification failed; import stopped",
@@ -811,7 +811,7 @@ const enUS: Record<string, string> = {
   "confirmDialog.projectRemoveDescription":
     "Project “{projectName}” will be removed from the sidebar, but files on disk will remain untouched.",
   "bots.title": "Bots",
-  "bots.description": "Connect external chats and webhooks to Luan bots.",
+  "bots.description": "Connect external chats and webhooks to Quin bots.",
   "bots.listTitle": "Bots",
   "bots.addBot": "New bot",
   "bots.addBinding": "Add binding",
@@ -865,9 +865,9 @@ const enUS: Record<string, string> = {
   "bots.setup.guide.weixin.create.1":
     "Start Weixin QR login, scan the QR code with Weixin, then confirm on your phone.",
   "bots.setup.guide.weixin.create.2":
-    "Luan saves the bot_token returned by iLink automatically; after scanning, send any message to the bot in Weixin to activate the chat.",
+    "Quin saves the bot_token returned by iLink automatically; after scanning, send any message to the bot in Weixin to activate the chat.",
   "bots.setup.guide.weixin.create.3":
-    "Luan uses a built-in iLink client: `/ilink/bot/getupdates` for long polling and `/ilink/bot/sendmessage` for replies.",
+    "Quin uses a built-in iLink client: `/ilink/bot/getupdates` for long polling and `/ilink/bot/sendmessage` for replies.",
   "bots.setup.guide.weixin.bind.1": "Open the Weixin direct chat you want to bind.",
   "bots.setup.guide.weixin.bind.2": "Send {command}.",
   "bots.setup.guide.weixin.bind.3":
@@ -884,17 +884,17 @@ const enUS: Record<string, string> = {
   "bots.setup.guide.feishu.bind.3":
     "Return here after the bind succeeds to finish the workspace and CLI defaults.",
   "bots.setup.guide.webhook.create.1":
-    "Webhook mode does not require a native bot in the third-party product; your integration only needs to POST messages to Luan.",
+    "Webhook mode does not require a native bot in the third-party product; your integration only needs to POST messages to Quin.",
   "bots.setup.guide.webhook.create.2":
     "Set a shared secret first; add an outbound webhook URL as well if you want asynchronous replies pushed back.",
   "bots.setup.guide.webhook.create.3":
     "Keep one stable userId per external user so binding and future context resolve to the same person.",
   "bots.setup.guide.webhook.bind.1":
-    "POST a private-message callback to Luan's `/api/bots/webhook` endpoint.",
+    "POST a private-message callback to Quin's `/api/bots/webhook` endpoint.",
   "bots.setup.guide.webhook.bind.2":
     'The payload should at least include this botId, a stable userId, `chatType: "private"`, and set text to {command}.',
   "bots.setup.guide.webhook.bind.3":
-    "If the bot uses a secret, also send `x-luan-bot-secret`; then return here after the bind succeeds.",
+    "If the bot uses a secret, also send `x-quin-bot-secret`; then return here after the bind succeeds.",
   "bots.setup.footer.choose": "Choose a supported bot to continue.",
   "bots.setup.footer.create": "Connectivity must pass before binding.",
   "bots.setup.testSuccess": "Connectivity test passed",
@@ -1029,7 +1029,7 @@ const enUS: Record<string, string> = {
   "bots.runtime.telegramLongPollingStarting": "Telegram long polling is starting.",
   "bots.runtime.telegramLongPollingStopped": "Telegram long polling is stopped.",
   "bots.runtime.telegramLongPollingHandledElsewhere":
-    "Telegram long polling is handled by another Luan window.",
+    "Telegram long polling is handled by another Quin window.",
   "bots.runtime.telegramTokenMissing": "Telegram bot credential is missing.",
   "bots.runtime.telegramPollingFailedRetrying": "Telegram polling failed; retrying.",
   "bots.runtime.feishuWebSocketStarting": "Feishu WebSocket is starting.",
@@ -1117,14 +1117,14 @@ const enUS: Record<string, string> = {
   "bots.deleteFailed": "Failed to delete bot: {error}",
 
   // Welcome / Login
-  "welcome.title": "Welcome to Luan Work",
+  "welcome.title": "Welcome to Quin Work",
   "welcome.username": "Username",
   "welcome.password": "Password",
   "welcome.login": "Login",
   "welcome.loggingIn": "Logging in...",
   "welcome.loginFailed": "Login failed",
-  "login.title": "Welcome to Luan Work",
-  "login.description": "Start using Luan Work",
+  "login.title": "Welcome to Quin Work",
+  "login.description": "Start using Quin Work",
   "login.oauth.activeProviderHint":
     "Current active provider: {provider}. Signing in again replaces the current identity.",
   "login.oauth.loadingProviders": "Loading account providers...",
@@ -1167,7 +1167,7 @@ const enUS: Record<string, string> = {
   "app.currentTheme": "Current: {theme}",
   "app.login": "Connect",
   "app.logout": "Disconnect",
-  "logout.confirm.title": "Disconnect and restart Luan Work?",
+  "logout.confirm.title": "Disconnect and restart Quin Work?",
   "logout.confirm.descriptionWithRunningSessions":
     "{count} session(s) are currently running. Disconnecting will interrupt them and restart the app.",
   "logout.confirm.descriptionDefault":
@@ -1404,7 +1404,7 @@ const enUS: Record<string, string> = {
   "modelTrajectory.refresh": "Refresh",
   "modelTrajectory.close": "Close",
   "modelTrajectory.loading": "Loading trajectory…",
-  "modelTrajectory.empty": "No model calls recorded (only Luan Work Agent writes model-io)",
+  "modelTrajectory.empty": "No model calls recorded (only Quin Work Agent writes model-io)",
   "modelTrajectory.error": "Failed to load trajectory",
   "modelTrajectory.truncatedNotice": "Too many records, showing the most recent calls",
   "modelTrajectory.summaryCalls": "{count} calls",
@@ -1875,14 +1875,14 @@ const enUS: Record<string, string> = {
   "titleBar.menu.view.actualSize": "Actual size",
   "titleBar.menu.view.zoomIn": "Zoom in",
   "titleBar.menu.view.zoomOut": "Zoom out",
-  "titleBar.menu.help.about": "About Luan Work",
+  "titleBar.menu.help.about": "About Quin Work",
   "titleBar.menu.help.checkForUpdates": "Check for updates",
   "titleBar.menu.help.feedback": "Feedback",
   "sidebar.menu.community": "Community",
   "titleBar.menu.help.exportLogs": "Export logs",
   "titleBar.menu.help.toggleDevTools": "Toggle developer tools",
   "titleBar.menu.help.resourceManager": "Resource manager",
-  "titleBar.menu.help.toggleLuanStdioTap": "Capture agent stdio traffic",
+  "titleBar.menu.help.toggleQuinStdioTap": "Capture agent stdio traffic",
   "titleBar.menu.help.clearAllData": "Clear all data",
 
   // Directory browser
@@ -1928,7 +1928,7 @@ const enUS: Record<string, string> = {
   "update.toast.ready": "v{version} downloaded, restart to install",
   "update.toast.devSkipped": "Updates are disabled in dev builds",
   "update.toast.error": "Update check failed: {error}",
-  "forceUpdate.title": "Update Luan Work to continue",
+  "forceUpdate.title": "Update Quin Work to continue",
   "forceUpdate.description":
     "Your current version v{currentVersion} is below the minimum supported version v{minimalVersion}. Update first before continuing with this client.",
   "forceUpdate.currentVersion": "Current version",
@@ -2012,7 +2012,7 @@ const enUS: Record<string, string> = {
   "workspaceSidebar.notConnected": "Not connected",
   "workspaceSidebar.empty": "No workspaces yet. Open a workspace to get started.",
   "workspaceSidebar.unavailableLocalDirectory":
-    "The workspace directory does not exist or cannot be accessed. You can only view history for now. Restore the directory and restart Luan Work to continue.",
+    "The workspace directory does not exist or cannot be accessed. You can only view history for now. Restore the directory and restart Quin Work to continue.",
   "workspaceSidebar.showSidebar": "Toggle sidebar",
   "workspaceSidebar.hideSidebar": "Toggle sidebar",
   "workspaceSidebar.toggleSidebar": "Toggle sidebar",
@@ -2055,7 +2055,7 @@ const enUS: Record<string, string> = {
   "ssh.assetInstallMode.local-download-upload": "Download locally, then upload",
   "ssh.assetInstallMode.remote-download": "Download on remote server",
   "ssh.assetInstallModeDescription":
-    "Remote server download reduces upload waiting, but the server must reach the Luan Work CDN and have download, extract, and checksum tools.",
+    "Remote server download reduces upload waiting, but the server must reach the Quin Work CDN and have download, extract, and checksum tools.",
   "ssh.password": "Password",
   "ssh.passwordPlaceholder": "Enter your SSH password",
   "ssh.privateKey": "Private key",
@@ -2301,7 +2301,7 @@ const enUS: Record<string, string> = {
   "webRemoteControl.taskStatus.running": "Running",
   "webRemoteControl.taskStatus.completed": "Done",
   "webRemoteControl.taskStatus.error": "Error",
-  "webRemoteControl.mobileHome.title": "Luan Work remote control",
+  "webRemoteControl.mobileHome.title": "Quin Work remote control",
   "webRemoteControl.mobileHome.connected": "Connected to this desktop window",
   "webRemoteControl.mobileHome.notice":
     "This connection can view the projects, tasks, and sessions currently open on this device. If the QR code expires, return to desktop and connect again.",
@@ -2346,7 +2346,7 @@ const enUS: Record<string, string> = {
   "remote.kind.wsl": "WSL",
   "remote.kind.docker": "Docker",
   "remote.kind.ssh.wizardDescription": "Remote host",
-  "remote.kind.server.wizardDescription": "Running Luan Work service",
+  "remote.kind.server.wizardDescription": "Running Quin Work service",
   "remote.kind.wsl.wizardDescription": "Windows Subsystem for Linux",
   "remote.kind.docker.wizardDescription": "Local container",
   "remote.connect": "Connect",
@@ -2374,7 +2374,7 @@ const enUS: Record<string, string> = {
   "remote.log.requestingSession": "Requesting the host process to create a remote session...",
   "remote.log.sessionReady":
     "Remote session created successfully. You can choose a directory next.",
-  "server.description": "Connect to an already running Luan Work server.",
+  "server.description": "Connect to an already running Quin Work server.",
   "server.url": "Server URL",
   "server.urlPlaceholder": "e.g. https://studio.example.com:3030",
   "server.name": "Display name",
@@ -2561,7 +2561,7 @@ const enUS: Record<string, string> = {
   "chat.changeSummary.reverted": "Undone",
   "chat.changeSummary.rewindDialog.title": "Undo file changes",
   "chat.changeSummary.rewindDialog.description":
-    "Luan Work checks current file content again before writing. If another process changed a file, no files will be written.",
+    "Quin Work checks current file content again before writing. If another process changed a file, no files will be written.",
   "chat.changeSummary.rewindDialog.loading": "Checking reversible files…",
   "chat.changeSummary.rewindDialog.safeTitle": "Safe to undo {count}",
   "chat.changeSummary.rewindDialog.unsafeTitle": "Unsafe to undo {count}",
@@ -2733,7 +2733,7 @@ const enUS: Record<string, string> = {
     "When launching the built-in terminal, inherit login shell environment, proxy, Kubernetes variables, and local terminal font when possible.",
   "settings.terminalFontFamily": "Terminal font",
   "settings.terminalFontFamilyDescription":
-    "Leave blank to auto-detect system terminal settings; set a value to override the Luan Work terminal font.",
+    "Leave blank to auto-detect system terminal settings; set a value to override the Quin Work terminal font.",
   "settings.terminalFontFamilyPlaceholder": "Leave blank to inherit, e.g. MesloLGS NF, monospace",
   "settings.integratedTerminalShell": "Integrated terminal shell",
   "settings.integratedTerminalShellDescription":
@@ -3089,7 +3089,7 @@ const enUS: Record<string, string> = {
     "Local image generation needs one more step: export the workflow from ComfyUI with「Save (API Format)」and drop it at the path above (no restart needed).",
   "settings.imageSafety.title": "Generated content filter",
   "settings.imageSafety.description":
-    "Local image generation goes through no upstream moderation, so this is a machine-local safety net. Judgement is delegated to the local review service you point at — Luan only decides when to call it and refuses to generate when it cannot. No keyword-list style checks are built in.",
+    "Local image generation goes through no upstream moderation, so this is a machine-local safety net. Judgement is delegated to the local review service you point at — Quin only decides when to call it and refuses to generate when it cannot. No keyword-list style checks are built in.",
   "settings.imageSafety.enabled": "Enable content filter",
   "settings.imageSafety.enabledHint":
     "Every generated image is sent to the review service before it is saved; if any image is blocked, nothing from this run is saved.",
@@ -3137,7 +3137,7 @@ const enUS: Record<string, string> = {
   "settings.voice.destination.providers":
     "Your recording will be uploaded to one of your configured transcription providers: {labels}.",
   "settings.voice.destinationFact":
-    "While transcribing, the recording is briefly written to the .luan/voice/ folder inside your workspace and deleted as soon as transcription ends, whether it succeeds or fails. Luan Work keeps no copy and relays nothing.",
+    "While transcribing, the recording is briefly written to the .quin/voice/ folder inside your workspace and deleted as soon as transcription ends, whether it succeeds or fails. Quin Work keeps no copy and relays nothing.",
   "settings.voice.language": "Spoken language",
   "settings.voice.languageHint":
     "Auto-detection misreads short phrases (e.g. “make it two columns”); pinning your usual language is more reliable.",
@@ -3186,8 +3186,8 @@ const enUS: Record<string, string> = {
     "How it names itself and addresses you, plus tone and working style. Saved to the agent config and applied from the next session.",
   "settings.persona.assistantName": "Assistant name",
   "settings.persona.assistantNameHint":
-    "The name it uses to introduce itself. Leave empty to use the default, Luan.",
-  "settings.persona.assistantNamePlaceholder": "e.g. Luan Work",
+    "The name it uses to introduce itself. Leave empty to use the default, Quin.",
+  "settings.persona.assistantNamePlaceholder": "e.g. Quin Work",
   "settings.persona.userName": "How it addresses you",
   "settings.persona.userNameHint": "What it calls you in conversation. Leave empty to skip.",
   "settings.persona.userNamePlaceholder": "e.g. boss",
@@ -3350,7 +3350,7 @@ const enUS: Record<string, string> = {
   "settings.memory.editor.confidence.medium": "Medium",
   "settings.memory.editor.confidence.high": "High",
   "settings.memory.editor.indexReadOnly":
-    "Luan Work maintains MEMORY.md automatically, so it cannot be edited or deleted here.",
+    "Quin Work maintains MEMORY.md automatically, so it cannot be edited or deleted here.",
   "settings.memory.editor.conflict":
     "The file changed on disk (memory extraction may have written it). Reload before saving.",
   "settings.memory.editor.reload": "Reload",
@@ -3449,11 +3449,11 @@ const enUS: Record<string, string> = {
   "settings.toolGroupingChanges": "Group file changes",
   "settings.toolGroupingChangesDescription":
     "Group consecutive Write, Edit, and ApplyPatch calls into a Changes section.",
-  "settings.luanInteractionBehavior": "Interaction behavior",
-  "settings.luanInteractionBehaviorDescription":
-    "While Luan Work is running, add follow-up actions to the queue or guide them to run after the next tool call.",
-  "settings.luanInteractionBehavior.option.queue": "Queue",
-  "settings.luanInteractionBehavior.option.guide": "Guide",
+  "settings.quinInteractionBehavior": "Interaction behavior",
+  "settings.quinInteractionBehaviorDescription":
+    "While Quin Work is running, add follow-up actions to the queue or guide them to run after the next tool call.",
+  "settings.quinInteractionBehavior.option.queue": "Queue",
+  "settings.quinInteractionBehavior.option.guide": "Guide",
   "settings.askUserQuestionAutoResolution": "Automatically continue questions",
   "settings.askUserQuestionAutoResolutionDescription":
     "When enabled, Agent questions automatically continue after 5 minutes without an answer. When disabled, current and future questions wait for your response.",
@@ -3491,14 +3491,14 @@ const enUS: Record<string, string> = {
   "settings.taskAutoArchiveDays.option.30": "Archive after 30 days",
   "settings.dataBaseDir": "Data storage path",
   "settings.dataBaseDirDescription":
-    "Root directory for app data (defaults to user home directory). Existing data will be copied to the new location. The .luan/v2 suffix cannot be changed.",
+    "Root directory for app data (defaults to user home directory). Existing data will be copied to the new location. The .quin/v2 suffix cannot be changed.",
   "settings.dataBaseDirPlaceholder": "Default: user home directory",
   "settings.dataBaseDirBrowse": "Choose folder",
   "settings.dataBaseDirSave": "Save",
   "settings.dataBaseDirCopying": "Copying data, please do not close the app...",
   "settings.dataBaseDirCopyFailed": "Data copy failed. Path was not changed.",
   "settings.dataBaseDirForbiddenInstallDir":
-    "The data directory cannot be the Luan Work installation folder on Windows. Choose a folder outside the app install location.",
+    "The data directory cannot be the Quin Work installation folder on Windows. Choose a folder outside the app install location.",
   "settings.dataBaseDirRestartRequired": "Data saved. Please restart the app to take effect.",
   "settings.locale.system": "System default",
   "settings.locale.zh-CN": "中文简体",
@@ -3514,7 +3514,7 @@ const enUS: Record<string, string> = {
   "settings.migration.title": "Migration",
   "settings.migration.sectionTitle": "Claude History Migration",
   "settings.migration.sectionDescription":
-    "Scan native Claude Code history on this machine, optionally filter by workspace and activity window, then import the selected sessions into their matching Luan Work task lists.",
+    "Scan native Claude Code history on this machine, optionally filter by workspace and activity window, then import the selected sessions into their matching Quin Work task lists.",
   "settings.migration.badge.localOnly": "Local Claude records",
   "settings.migration.badge.manualOnly": "Manual only",
   "settings.migration.currentWorkspace": "Current workspace",
@@ -3660,14 +3660,14 @@ const enUS: Record<string, string> = {
   "settings.usageTitle": "Usage stats",
   "settings.usageDescription":
     "Review rough activity and model usage aggregated from local sessions.",
-  "resourceManager.storage.summaryTotal": "Total used by Luan Work",
+  "resourceManager.storage.summaryTotal": "Total used by Quin Work",
   "resourceManager.storage.scanning": "Calculating…",
   "resourceManager.storage.lastScanned": "Last calculated {time}",
   "resourceManager.storage.idle": "Not calculated yet",
   "resourceManager.storage.failed": "Calculation failed",
   "resourceManager.storage.rescan": "Recalculate",
   "resourceManager.storage.disk": "Disk",
-  "resourceManager.storage.diskUsage": "Luan Work uses {used}",
+  "resourceManager.storage.diskUsage": "Quin Work uses {used}",
   "resourceManager.storage.diskFree": "{free} free of {total}",
   "resourceManager.storage.diskUnknown": "Disk capacity unavailable",
   "resourceManager.storage.roots": "Data directories",
@@ -3735,7 +3735,7 @@ const enUS: Record<string, string> = {
   "settings.embeddedBrowserAllowInsecureCertificatesSavedHint":
     "Certificate setting saved. Restart the app to take effect.",
   "settings.browser.data.section": "Browser data",
-  "settings.browser.desktopOnly": "Browser data can only be managed in the Luan Work desktop app.",
+  "settings.browser.desktopOnly": "Browser data can only be managed in the Quin Work desktop app.",
   "settings.browser.import.title": "Import Chrome sign-in state",
   "settings.browser.import.description":
     "Bring your Chrome sign-in state into the built-in browser once, so the AI can open sites you are already signed in to and work more smoothly.",
@@ -3753,13 +3753,13 @@ const enUS: Record<string, string> = {
   "settings.browser.import.elevationCancelled":
     "Windows administrator access was canceled. No cookies were imported.",
   "settings.browser.import.helperVerificationFailed":
-    "Luan Work could not verify its Windows secure import component. Reinstall or update Luan Work before importing cookies.",
+    "Quin Work could not verify its Windows secure import component. Reinstall or update Quin Work before importing cookies.",
   "settings.browser.import.appBoundFailed":
     "Windows could not unlock Chrome's App-Bound cookies. No cookies were imported.",
   "settings.browser.import.adminConfirmTitle":
     "Allow administrator access to import Chrome cookies?",
   "settings.browser.import.adminConfirmDescription":
-    "Chrome protects cookies with App-Bound encryption on Windows. For this import only, Luan Work will request administrator access, start a temporary system service, and delete it immediately afterward. Chrome passwords are never read or imported.",
+    "Chrome protects cookies with App-Bound encryption on Windows. For this import only, Quin Work will request administrator access, start a temporary system service, and delete it immediately afterward. Chrome passwords are never read or imported.",
   "settings.browser.import.adminConsent":
     "I confirm administrator access for this cookie import only",
   "settings.browser.import.adminConfirmAction": "Continue and request access",
@@ -3818,7 +3818,7 @@ const enUS: Record<string, string> = {
   "settings.previewBadge.dark": "Dark",
   "settings.modelProviderTitle": "Model settings",
   "settings.mcpTitle": "MCP",
-  "settings.mcp.description": "Manage MCP server configurations used by Luan Work Agent.",
+  "settings.mcp.description": "Manage MCP server configurations used by Quin Work Agent.",
   "settings.mcp.create.open": "Add MCP server",
   "settings.mcp.import.open": "Import MCP servers from external agents",
   "settings.mcp.import.action": "Import",
@@ -3895,7 +3895,7 @@ const enUS: Record<string, string> = {
     "This plugin MCP server is loaded but not currently connected.",
   "settings.mcp.host.active": "Host built-in",
   "settings.mcp.host.activeDescription":
-    "Luan Work provides this MCP server for the {pluginName} plugin. Its runtime identity is managed by the host.",
+    "Quin Work provides this MCP server for the {pluginName} plugin. Its runtime identity is managed by the host.",
   "settings.mcp.plugin.disabled": "Plugin disabled",
   "settings.mcp.plugin.disabledDescription":
     "This MCP server is built into a plugin. Enable the plugin to load it.",
@@ -3907,7 +3907,7 @@ const enUS: Record<string, string> = {
     "Open authorization to finish connecting this plugin MCP server.",
   "settings.mcp.oauth.openAuthorization": "Open authorization",
   "settings.mcp.statusOnlyUnsupported":
-    "This Luan Work Agent cannot refresh OAuth status. Upgrade or restart Luan Work, then reopen MCP settings to run a full refresh.",
+    "This Quin Work Agent cannot refresh OAuth status. Upgrade or restart Quin Work, then reopen MCP settings to run a full refresh.",
   "settings.mcp.refreshFailed": "Failed to refresh MCP status: {error}",
   "settings.mcp.status.toolCount": "{count} tools",
   "settings.mcp.status.connectedReason": "Connected and available.",
@@ -3934,7 +3934,7 @@ const enUS: Record<string, string> = {
   "settings.mcp.failure.official_origin_untrusted":
     "The MCP server URL failed the security check. The connection was blocked.",
   "settings.mcp.failure.not_authenticated":
-    "You are not signed in. Sign in to Luan Work to use this MCP server.",
+    "You are not signed in. Sign in to Quin Work to use this MCP server.",
   "settings.mcp.failure.coding_plan_required":
     "This account has no Coding Plan. Purchase or configure a Coding Plan to use this MCP server.",
   "settings.mcp.failure.server_not_found":
@@ -4004,7 +4004,7 @@ const enUS: Record<string, string> = {
   "settings.mcpServers.import.targetLabel": "Import target",
   "settings.mcpServers.import.target.global": "Import to Global",
   "settings.mcpServers.import.target.project": "Import to Project",
-  "settings.mcpServers.import.importing": "Importing MCP servers into Luan Work",
+  "settings.mcpServers.import.importing": "Importing MCP servers into Quin Work",
   "settings.mcpServers.import.imported": "Imported",
   "settings.mcpServers.import.skipped": "Skipped",
   "settings.mcpServers.import.failed": "Failed",
@@ -4140,7 +4140,7 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.startPlan.highlight.trial.label": "Trial period",
   "settings.modelProvider.startPlan.highlight.trial.value": "5 calendar days",
   "settings.modelProvider.startPlan.highlight.trial.description":
-    "Timing starts after signing in to Luan Work 3.x.",
+    "Timing starts after signing in to Quin Work 3.x.",
   "settings.modelProvider.startPlan.highlight.quota.label": "Daily quota",
   "settings.modelProvider.startPlan.highlight.quota.value": "3M tokens daily",
   "settings.modelProvider.startPlan.highlight.quota.description":
@@ -4150,7 +4150,7 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.startPlan.highlight.metering.description":
     "Metered only after using platform GLM flagship models.",
   "settings.modelProvider.startPlan.compatibility":
-    "Supports BYOK and BYOA. Base URL, API format, and API Key are maintained by Luan Work automatically.",
+    "Supports BYOK and BYOA. Base URL, API format, and API Key are maintained by Quin Work automatically.",
   "settings.modelProvider.codingPlan.title": "{provider} - Coding Plan",
   "settings.modelProvider.codingPlan.webview.title": "Upgrade Plan",
   "settings.modelProvider.codingPlan.webview.authInjectFailed":
@@ -4287,7 +4287,7 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle":
     "Assign members to your team plan",
   "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
-    "Add yourself or other members on the BigModel team plan management page. Once assigned, the team quota will be available in Luan Work.",
+    "Add yourself or other members on the BigModel team plan management page. Once assigned, the team quota will be available in Quin Work.",
   "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "Manage team plan",
   "settings.modelProvider.codingPlan.manage": "Manage",
   "settings.modelProvider.planCard.codingPlan": "Coding Plan",
@@ -4670,7 +4670,7 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.resetForm": "Reset form",
   "settings.modelProvider.fieldHelp": "About {field}",
   "settings.modelProvider.help.contextWindow":
-    "The context capacity the model can process at once, in tokens. Luan Work uses this to manage context.\nDo not exceed the model's actual limit.",
+    "The context capacity the model can process at once, in tokens. Quin Work uses this to manage context.\nDo not exceed the model's actual limit.",
   "settings.modelProvider.help.maxOutputTokens":
     "The maximum number of tokens a single model request may generate.\nDo not exceed the model's actual limit.",
   "settings.modelProvider.help.inputModalities":
@@ -4686,7 +4686,7 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.help.advanced":
     "**MFJS tool schema**: Enables Moonshot Flavored JSON Schema compatibility, commonly used by Moonshot's Kimi model API. Enable only when the model API requires this format.",
   "settings.modelProvider.help.followRecommendedConfig":
-    "Matches recommended configuration using the model ID, Base URL, and API format. Luan Work continually updates recommendations and automatically syncs them to you.\nWhen you manually change a setting, that setting becomes manually managed and stops following recommendation updates; other settings remain managed by smart configuration.",
+    "Matches recommended configuration using the model ID, Base URL, and API format. Quin Work continually updates recommendations and automatically syncs them to you.\nWhen you manually change a setting, that setting becomes manually managed and stops following recommendation updates; other settings remain managed by smart configuration.",
   "settings.modelProvider.modelDefaultsLoaded": "Smart configuration matched for this model",
   "settings.modelProvider.modelConfigIncomplete": "Model configuration is incomplete",
   "settings.modelProvider.models": "Model list",
@@ -4801,7 +4801,7 @@ const enUS: Record<string, string> = {
   "settings.usage.sourceProvider": "Source: {provider}",
   "settings.usage.billingBanner.title": "{provider} Coding Plan",
   "settings.usage.billingBanner.description":
-    "Connect your {provider} account to query Coding Plan entitlement, then keep coding in Luan Work after purchase or setup.",
+    "Connect your {provider} account to query Coding Plan entitlement, then keep coding in Quin Work after purchase or setup.",
   "settings.usage.billingBanner.compactDescription":
     "Connect your {provider} account to sync usage.",
   "settings.usage.billingBanner.buy": "Buy Coding Plan",
@@ -4860,7 +4860,7 @@ const enUS: Record<string, string> = {
   "settings.usage.entitlementFiveHourUsage": "5-hour remaining",
   "settings.usage.entitlementWeeklyUsage": "Weekly remaining",
   "settings.usage.entitlementMonthlyMcpUsage": "Tool calls",
-  "settings.usage.entitlementServerMcpUsage": "Luan Work MCP",
+  "settings.usage.entitlementServerMcpUsage": "Quin Work MCP",
   "settings.usage.entitlementResetAt": "Resets {time}",
   "settings.usage.entitlementUsageDetails": "Tool usage detail",
   "settings.usage.entitlementPromptCap": "5-hour prompt pool",
@@ -4916,10 +4916,10 @@ const enUS: Record<string, string> = {
   "sidebar.usage.plan.fiveHour": "5 hours",
   "sidebar.usage.plan.weekly": "Weekly",
   "sidebar.usage.plan.toolCalls": "Tool calls",
-  "sidebar.usage.plan.mcp": "Luan Work MCP",
-  "sidebar.usage.plan.luanMcp": "Luan Work MCP",
-  "sidebar.usage.plan.luanMcpDescription":
-    "Daily aggregate quota for Luan Work built-in plugin MCPs",
+  "sidebar.usage.plan.mcp": "Quin Work MCP",
+  "sidebar.usage.plan.quinMcp": "Quin Work MCP",
+  "sidebar.usage.plan.quinMcpDescription":
+    "Daily aggregate quota for Quin Work built-in plugin MCPs",
   "chat.planUsage.title": "Plan usage",
   "chat.planUsage.titleWithPlan": "{plan} Plan usage",
   "chat.planUsage.providerFallback": "Current provider",
@@ -5115,7 +5115,7 @@ const enUS: Record<string, string> = {
   "settings.skills.delete.title": "Delete skill",
   "settings.skills.delete.description":
     'Delete "{name}"? This removes the skill folder from disk and cannot be undone.',
-  "settings.skills.agent.glm": "Luan Work Agent",
+  "settings.skills.agent.glm": "Quin Work Agent",
   "settings.skills.agent.unknown": "Unknown source",
   "settings.skills.create.open": "New skill",
   "settings.skills.create.taskCreateFailed":
@@ -5156,10 +5156,10 @@ const enUS: Record<string, string> = {
   "settings.skills.import.mode.copy": "Copy",
   "settings.skills.import.mode.symlink": "Symlink",
   "settings.skills.import.mode.copy.description":
-    "Copy the full skill directory into Luan Work. Later changes in the external agent directory will not sync automatically.",
+    "Copy the full skill directory into Quin Work. Later changes in the external agent directory will not sync automatically.",
   "settings.skills.import.mode.symlink.description":
-    "Create a directory link to the external agent skill. Luan Work follows later source changes, but the skill depends on that source path remaining available.",
-  "settings.skills.import.importing": "Importing skills into Luan Work",
+    "Create a directory link to the external agent skill. Quin Work follows later source changes, but the skill depends on that source path remaining available.",
+  "settings.skills.import.importing": "Importing skills into Quin Work",
   "settings.skills.import.imported": "Imported",
   "settings.skills.import.skipped": "Skipped",
   "settings.skills.import.failed": "Failed",
@@ -5235,7 +5235,7 @@ const enUS: Record<string, string> = {
   "settings.skills.diagnostics.code.skill_not_found": "Skill not found",
   "settings.subagents.title": "Subagents",
   "settings.subagents.description":
-    "Manage user-level subagent Markdown files consumed by Luan Work Agent.",
+    "Manage user-level subagent Markdown files consumed by Quin Work Agent.",
   "settings.subagents.workspaceScopeUnsupported":
     "Workspace-level creation or editing is unsupported",
   "settings.subagents.searchPlaceholder": "Search subagents...",
@@ -5333,7 +5333,7 @@ const enUS: Record<string, string> = {
   "settings.pluginManaged.modifyInPlugin": "Registered by a plugin. Edit it in the plugin.",
     "settings.personalization.title": "Personalization",
   "personalization.replyStyle": "Reply style",
-  "personalization.replyStyle.description": "Choose the default tone of Luan Work replies",
+  "personalization.replyStyle.description": "Choose the default tone of Quin Work replies",
   "personalization.style.default": "Default",
   "personalization.style.default.hint": "No particular style",
   "personalization.style.professional": "Professional",
@@ -5353,14 +5353,14 @@ const enUS: Record<string, string> = {
   "personalization.greeting": "Loading greeting",
   "personalization.greeting.placeholder": "A friendly line while the conversation loads",
   "personalization.customInstructions": "Custom instructions",
-  "personalization.customInstructions.description": "Set a few rules for Luan Work — applied to every task",
+  "personalization.customInstructions.description": "Set a few rules for Quin Work — applied to every task",
   "personalization.customInstructions.placeholderLabel": "Custom instructions",
   "personalization.customInstructions.placeholder": "e.g. answer with the conclusion first…",
   "personalization.identity": "Naming & identity",
-  "personalization.identity.description": "How Luan Work addresses you, and its own name",
-  "personalization.persona": "Luan Work persona",
-  "personalization.persona.placeholder": "Describe the persona and character of Luan Work…",
-  "personalization.longTermMemory": "Luan Work long-term memory",
+  "personalization.identity.description": "How Quin Work addresses you, and its own name",
+  "personalization.persona": "Quin Work persona",
+  "personalization.persona.placeholder": "Describe the persona and character of Quin Work…",
+  "personalization.longTermMemory": "Quin Work long-term memory",
   "personalization.longTermMemory.placeholder": "Empty — click to edit",
 "settings.plugins.title": "Plugins",
   "settings.plugin.scope.user": "User",
@@ -5412,7 +5412,7 @@ const enUS: Record<string, string> = {
   "settings.plugins.description":
     "Enable or disable installed plugins. Plugins bundle skills, commands, hooks, and MCP servers.",
   "settings.plugins.store.subtitle":
-    "Extend Luan Work with skills, commands, and MCP servers from plugins",
+    "Extend Quin Work with skills, commands, and MCP servers from plugins",
   "settings.plugins.store.searchPlaceholder": "Search plugins",
   "settings.plugins.store.searchResults": "Search results ({count})",
   "settings.plugins.store.searchEmpty": "No plugins match your search",
@@ -5623,10 +5623,10 @@ const enUS: Record<string, string> = {
   "settings.plugins.import.mode.copy": "Copy",
   "settings.plugins.import.mode.symlink": "Symlink",
   "settings.plugins.import.mode.copy.description":
-    "Copy the full plugin directory into Luan Work and register it in plugins.dirs. Later changes in the external agent directory will not sync automatically.",
+    "Copy the full plugin directory into Quin Work and register it in plugins.dirs. Later changes in the external agent directory will not sync automatically.",
   "settings.plugins.import.mode.symlink.description":
-    "Create a directory link to the external agent plugin and register it in plugins.dirs. Luan Work follows later source changes, but the plugin depends on that source path remaining available.",
-  "settings.plugins.import.importing": "Importing plugins into Luan Work",
+    "Create a directory link to the external agent plugin and register it in plugins.dirs. Quin Work follows later source changes, but the plugin depends on that source path remaining available.",
+  "settings.plugins.import.importing": "Importing plugins into Quin Work",
   "settings.plugins.import.imported": "Imported",
   "settings.plugins.import.skipped": "Skipped",
   "settings.plugins.import.failed": "Failed",
@@ -5635,9 +5635,9 @@ const enUS: Record<string, string> = {
   "settings.plugins.import.finish": "Done",
   "settings.commands.title": "Commands",
   "settings.commands.description":
-    "Manage Luan Work Agent .md command files. Commands can be invoked with /command-name in chat.",
+    "Manage Quin Work Agent .md command files. Commands can be invoked with /command-name in chat.",
   "settings.commands.sourceFilterLabel": "Source filter",
-  "settings.commands.source.luanAgent": "Luan Work Agent",
+  "settings.commands.source.quinAgent": "Quin Work Agent",
   "settings.commands.add": "New",
   "settings.commands.addNew": "New command",
   "settings.commands.addDescription":
@@ -5697,10 +5697,10 @@ const enUS: Record<string, string> = {
   "settings.commands.import.mode.copy": "Copy",
   "settings.commands.import.mode.symlink": "Symlink",
   "settings.commands.import.mode.copy.description":
-    "Copy the command file into Luan Work. Later changes in the external agent file will not sync automatically.",
+    "Copy the command file into Quin Work. Later changes in the external agent file will not sync automatically.",
   "settings.commands.import.mode.symlink.description":
-    "Create a file link to the external agent command. Luan Work follows later source changes, but the command depends on that source path remaining available.",
-  "settings.commands.import.importing": "Importing commands into Luan Work",
+    "Create a file link to the external agent command. Quin Work follows later source changes, but the command depends on that source path remaining available.",
+  "settings.commands.import.importing": "Importing commands into Quin Work",
   "settings.commands.import.imported": "Imported",
   "settings.commands.import.skipped": "Skipped",
   "settings.commands.import.failed": "Failed",
@@ -5727,9 +5727,9 @@ const enUS: Record<string, string> = {
   "settings.hooks.title": "Hooks",
   "settings.workspaceFileSearch.title": "Workspace Search Scope",
   "settings.workspaceFileSearch.description":
-    "Edit .luanignore rules (gitignore syntax) that scope workspace file search. Takes effect on the next search after saving.",
+    "Edit .quinignore rules (gitignore syntax) that scope workspace file search. Takes effect on the next search after saving.",
   "settings.workspaceFileSearch.templateHint":
-    ".luanignore does not exist yet: the content below is the initial preview (.gitignore copy + default exclusions); it is written to the workspace only after saving.",
+    ".quinignore does not exist yet: the content below is the initial preview (.gitignore copy + default exclusions); it is written to the workspace only after saving.",
   "settings.workspaceFileSearch.editorLabel": "Workspace search ignore rules editor",
   "settings.workspaceFileSearch.save": "Save",
   "settings.workspaceFileSearch.saved": "Saved; effective on the next search",
@@ -5740,7 +5740,7 @@ const enUS: Record<string, string> = {
   "settings.workspaceFileSearch.transformFailed":
     "Failed to apply the section operation; check the logs",
   "settings.workspaceFileSearch.reveal": "Reveal file location",
-  "settings.workspaceFileSearch.revealHint": "Save first; .luanignore lives at the workspace root",
+  "settings.workspaceFileSearch.revealHint": "Save first; .quinignore lives at the workspace root",
   "settings.workspaceFileSearch.unsaved": "Unsaved changes",
   "settings.workspaceFileSearch.noWorkspace":
     "No workspace is open, so search ignore rules cannot be configured.",
@@ -5796,7 +5796,7 @@ const enUS: Record<string, string> = {
   "settings.hooks.customJson": "Custom fields JSON",
   "settings.hooks.customJsonObjectError": "Custom fields must be a JSON object.",
   "settings.hooks.customJsonParseError": "Custom fields JSON parsing failed.",
-  "settings.plugins.luanOnly": "Luan Work Agent only",
+  "settings.plugins.quinOnly": "Quin Work Agent only",
   "settingsSync.dialog.title": "Import Settings",
   "settingsSync.dialog.description":
     "Only missing items will be imported. Existing settings will be skipped automatically.",
@@ -5805,8 +5805,8 @@ const enUS: Record<string, string> = {
   "settingsSync.action.rescanning": "Scanning...",
   "settingsSync.action.importSelected": "Import selected",
   "settingsSync.action.importing": "Importing...",
-  "settingsSync.action.finish": "Start using Luan Work",
-  "settingsSync.agent.luan": "Luan Work Agent",
+  "settingsSync.action.finish": "Start using Quin Work",
+  "settingsSync.agent.quin": "Quin Work Agent",
   "settingsSync.agent.claudeCode": "Claude Code",
   "settingsSync.agent.codexCli": "Codex CLI",
   "settingsSync.agent.openCode": "OpenCode",
@@ -5855,17 +5855,17 @@ const enUS: Record<string, string> = {
   "settingsSync.discovery.description":
     "Importable agent settings are no longer scanned automatically.",
   "settingsSync.discovery.helper":
-    "Only missing items will be imported and your current Luan Work settings will not be overwritten.",
+    "Only missing items will be imported and your current Quin Work settings will not be overwritten.",
   "settingsSync.discovery.agentCount": "Agents found: {count}",
   "settingsSync.discovery.categoryCount": "Categories found: {count}",
   "settingsSync.discovery.error": "Scan failed: {error}",
   "settingsSync.discovery.continue": "Continue",
-  "onboarding.dialog.title": "Welcome to Luan Work",
+  "onboarding.dialog.title": "Welcome to Quin Work",
   "onboarding.dialog.description": "Choose how to start your first session.",
   "onboarding.wizard.label": "Migration guide",
   "onboarding.welcome.eyebrow": "First run setup",
-  "onboarding.welcome.title": "Welcome to Luan Work",
-  "onboarding.welcome.start": "Start Luan Work",
+  "onboarding.welcome.title": "Welcome to Quin Work",
+  "onboarding.welcome.start": "Start Quin Work",
   "onboarding.welcome.migrate": "Migration Guide",
   "onboarding.welcome.helper":
     "Import existing tool settings now, or skip and continue later from Settings.",
@@ -5892,7 +5892,7 @@ const enUS: Record<string, string> = {
     "Import selected commands from external agents before the final migration.",
   "onboarding.stepDescription.agentSettings": "Choose which agents' providers to bring in.",
   "onboarding.stepDescription.migration":
-    "Start migration and wait while Luan Work imports your selections.",
+    "Start migration and wait while Quin Work imports your selections.",
   "onboarding.sessions.empty":
     "No workspaces yet. Scan local history, then pick workspaces to migrate.",
   "onboarding.sessions.count": "{count} sessions",
@@ -5911,7 +5911,7 @@ const enUS: Record<string, string> = {
   "onboarding.agentsFile.error": "Could not check AGENTS.md migration status: {error}",
   "onboarding.agentsFile.confirmTitle": "Overwrite default AGENTS.md?",
   "onboarding.agentsFile.confirmDescription":
-    "Luan Work will copy {source} to {target}.\nIf the target file already exists, the Luan Work default AGENTS configuration will be overwritten.",
+    "Quin Work will copy {source} to {target}.\nIf the target file already exists, the Quin Work default AGENTS configuration will be overwritten.",
   "onboarding.agentsFile.confirmAction": "Overwrite and migrate",
   "onboarding.finish.summary.label.imported": "Imported",
   "onboarding.finish.summary.label.skipped": "Skipped",
@@ -5993,8 +5993,8 @@ const enUS: Record<string, string> = {
   "chat.emptyResult.description":
     "This task finished without any chat content. It may have been stopped before the model produced a response.",
   "chat.placeholder.newTask":
-    "Ask Luan Work anything, @ to add context, / for commands or capabilities",
-  "chat.placeholder.newTaskMobile": "Ask Luan Work anything…",
+    "Ask Quin Work anything, @ to add context, / for commands or capabilities",
+  "chat.placeholder.newTaskMobile": "Ask Quin Work anything…",
   "chat.placeholder.followUpAsk": "Ask for follow-up changes",
   "chat.placeholder.followUpQueue": "Keep typing to queue follow-up changes",
   "chat.placeholder.loading": "Initializing task...",
@@ -6265,7 +6265,7 @@ const enUS: Record<string, string> = {
   "chat.compact.duplicateBlocked": "A compaction is already running or queued.",
   "chat.modelSwitch.contextWindowGuard.title": "Compress context before switching models",
   "chat.modelSwitch.contextWindowGuard.description":
-    "This conversation has used {used} tokens, which exceeds {modelName}'s available context of {target} tokens after reserving maximum output.\nCompress the current conversation with the current model first. If the compressed context fits, Luan Work will continue switching models.",
+    "This conversation has used {used} tokens, which exceeds {modelName}'s available context of {target} tokens after reserving maximum output.\nCompress the current conversation with the current model first. If the compressed context fits, Quin Work will continue switching models.",
   "chat.modelSwitch.contextWindowGuard.compress": "Compress",
   "chat.modelSwitch.contextWindowGuard.runningBlocked":
     "This conversation has used more context than the target model's available context after reserving maximum output. The conversation must be compressed before switching models, but the current task is still running and context compression cannot run now. Wait for the task to finish, then switch models again.",
@@ -6278,11 +6278,11 @@ const enUS: Record<string, string> = {
     "Computer Use is idle — it will start automatically on first use",
   "chat.toolbar.computerUse.tooltip.starting": "Enabling Computer Use plugin…",
   "chat.toolbar.computerUse.tooltip.ready":
-    "Computer Use ready — just describe what you want Luan Work to do",
+    "Computer Use ready — just describe what you want Quin Work to do",
   "chat.toolbar.computerUse.tooltip.permissionRequired":
     "Missing macOS permissions — click to grant",
   "chat.toolbar.computerUse.tooltip.error":
-    "Computer Use enablement failed. Please restart Luan Work app and retry, or ask Luan Work to investigate the logs",
+    "Computer Use enablement failed. Please restart Quin Work app and retry, or ask Quin Work to investigate the logs",
   "chat.toolbar.computerUse.tooltip.sessionBusy":
     "A conversation is running. Computer Use can't be toggled right now — try again after it finishes.",
   "chat.toolbar.mode.description":
@@ -6628,7 +6628,7 @@ const enUS: Record<string, string> = {
     "Could not reach the local agent; global workflows are unavailable.",
   "workflows.hub.empty.title": "No saved workflows in your open projects yet",
   "workflows.hub.empty.hint":
-    "Design a workflow with Luan Work in chat, then have it save the workflow to a project once it works. Projects that aren't open don't appear here.",
+    "Design a workflow with Quin Work in chat, then have it save the workflow to a project once it works. Projects that aren't open don't appear here.",
   "workflows.hub.noWorkspace": "Open a workspace to see its workflows.",
   "workflows.hub.loadError": "Could not read workflows: {error}",
   "workflows.hub.invalid": "{count} files could not be read",
@@ -6691,7 +6691,7 @@ const enUS: Record<string, string> = {
   "workflows.hub.detail.description": "Description",
   "workflows.hub.detail.whenToUse": "When to use",
   "workflows.hub.detail.whenToUse.help":
-    "A routing hint for Luan Work: when this workflow is the right pick.",
+    "A routing hint for Quin Work: when this workflow is the right pick.",
   "workflows.hub.detail.args": "Arguments",
   "workflows.hub.detail.args.name": "Name",
   "workflows.hub.detail.args.type": "Type",
@@ -6712,7 +6712,7 @@ const enUS: Record<string, string> = {
   "workflows.hub.detail.meta.descriptionRequired": "Description is required",
   "workflows.hub.detail.script": "Script",
   "workflows.hub.detail.script.note":
-    "The script is read-only. To change it, revise it with Luan Work in chat and save a new version.",
+    "The script is read-only. To change it, revise it with Quin Work in chat and save a new version.",
   "workflows.hub.detail.script.copy": "Copy script",
   "workflows.hub.detail.loadError": "Could not read this workflow: {reason}",
   "workflows.hub.detail.notFound": "This workflow is no longer in the project.",
@@ -6897,7 +6897,7 @@ const enUS: Record<string, string> = {
   // 「配置」弹层（docs/dynamic-workflow/presentation.md「The settings popover」）：改子代理模型与最大并发数，
   // 应用即一次 GUI 修订（新 run 接着跑，旧 run 停下，已完成的步骤作缓存带过去）。
   // 完成卡与 run 侧板上的「保存 / 再次运行」（docs/dynamic-workflow/transcript-and-notifications.md
-  // 「Saving the run, and running it again」）。两条路：交给 Luan Work 提炼，或按原样直接写下去。
+  // 「Saving the run, and running it again」）。两条路：交给 Quin Work 提炼，或按原样直接写下去。
   "chat.toolCall.workflow.saveRun.action": "Save",
   "chat.toolCall.workflow.saveRun.runAgain": "Run again",
   "chat.toolCall.workflow.saveRun.starting": "Starting…",
@@ -6906,10 +6906,10 @@ const enUS: Record<string, string> = {
   "chat.toolCall.workflow.saveRun.announce.project": "Saved to the project",
   "chat.toolCall.workflow.saveRun.announce.global": "Saved as a global workflow",
   "chat.toolCall.workflow.saveRun.title": "Save workflow",
-  "chat.toolCall.workflow.saveRun.lead": "Let Luan Work refine and save it",
+  "chat.toolCall.workflow.saveRun.lead": "Let Quin Work refine and save it",
   "chat.toolCall.workflow.saveRun.lead.hint":
-    "Luan Work distills a reusable workflow for you, then asks you to confirm.",
-  "chat.toolCall.workflow.saveRun.lead.sending": "Handed to Luan Work…",
+    "Quin Work distills a reusable workflow for you, then asks you to confirm.",
+  "chat.toolCall.workflow.saveRun.lead.sending": "Handed to Quin Work…",
   "chat.toolCall.workflow.saveRun.lead.unsupported": "This agent cannot save directly.",
   "chat.toolCall.workflow.saveRun.or": "or save it as is",
   "chat.toolCall.workflow.saveRun.name": "Name",
@@ -7013,7 +7013,7 @@ const enUS: Record<string, string> = {
   "chat.toolCall.workflow.run.artifacts.nextVersion": "Next version",
   "chat.toolCall.workflow.run.artifacts.open": "Open artifact",
   // 动作。「下载」（存到用户挑的位置）仍缺席；「作为文件打开」
-  // 落的是宿主 ~/.luan/tmp 下的副本，不是用户挑的位置。
+  // 落的是宿主 ~/.quin/tmp 下的副本，不是用户挑的位置。
   "chat.toolCall.workflow.run.artifacts.reveal": "Reveal in workspace",
   "chat.toolCall.workflow.run.artifacts.copy": "Copy",
   "chat.toolCall.workflow.run.artifacts.copied": "Copied",
@@ -7276,7 +7276,7 @@ const enUS: Record<string, string> = {
   "chat.slash.subagents.title": "Agents",
   "chat.slash.subagents.empty": "No matching agents",
   "chat.slash.emptyUnavailable":
-    "No slash commands have been broadcast for the current Luan Work Agent session",
+    "No slash commands have been broadcast for the current Quin Work Agent session",
   "chat.slash.emptyResults": "No matching slash commands",
   // Errors
   "chat.error.connectionLost": "Connection to agent lost",
@@ -7320,9 +7320,9 @@ const enUS: Record<string, string> = {
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "The current model request concurrency limit has been reached. Switch models to continue your current task.",
   "chat.quota.mcp.quotaExhausted":
-    'Luan Work MCP "{server}" has used up today\'s quota. It resets tomorrow.',
+    'Quin Work MCP "{server}" has used up today\'s quota. It resets tomorrow.',
   "chat.quota.mcp.codingPlanRequired":
-    'No Luan Work MCP "{server}" quota. Sign in or get a Coding Plan to use it.',
+    'No Quin Work MCP "{server}" quota. Sign in or get a Coding Plan to use it.',
   "chat.quota.providerLimited":
     "The current account quota or plan limit has been reached. Upgrade or adjust the plan to continue.",
   "chat.quota.action.upgrade": "Upgrade",
@@ -7498,47 +7498,47 @@ const enUS: Record<string, string> = {
   "planTool.guidance.enterMode": "Entered plan mode",
   "chat.permission.switchMode.placeholder": "Implementation plan",
 
-  // Luan Work Agent
-  "luan.unavailable": "AI agent not available",
-  "luan.initFailed": "Failed to start AI agent",
-  "luan.error.TASK_OWNED_BY_OTHER_HOST": "This task is already running in another connected view.",
-  "luan.error.STALE_TASK_OWNER_COMMAND": "This action belongs to an older run and was ignored.",
-  "luan.error.NO_ACTIVE_TASK_OWNER": "No active task owner is available for this action.",
-  "luan.error.OWNER_COMMAND_FAILED": "The task owner could not complete this action.",
-  "luan.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
+  // Quin Work Agent
+  "quin.unavailable": "AI agent not available",
+  "quin.initFailed": "Failed to start AI agent",
+  "quin.error.TASK_OWNED_BY_OTHER_HOST": "This task is already running in another connected view.",
+  "quin.error.STALE_TASK_OWNER_COMMAND": "This action belongs to an older run and was ignored.",
+  "quin.error.NO_ACTIVE_TASK_OWNER": "No active task owner is available for this action.",
+  "quin.error.OWNER_COMMAND_FAILED": "The task owner could not complete this action.",
+  "quin.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
     "Current attachments are too large for one request. Remove or compress attachments and try again.",
-  "luan.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
+  "quin.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
     "Current image attachments are too large. Remove or compress images and try again.",
-  "luan.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE":
+  "quin.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE":
     "Current video attachments are too large. Remove or compress videos and try again.",
-  "luan.error.LUAN_RUNTIME_MODEL_UNAVAILABLE":
+  "quin.error.QUIN_RUNTIME_MODEL_UNAVAILABLE":
     "The current model is no longer available. Select an available model from the current model list to continue.",
-  "luan.error.LUAN_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
+  "quin.error.QUIN_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
     "The current model is unavailable. Check whether the current account has been added to the project member list.",
-  "luan.error.CLAUDE_UNKNOWN_COMMAND":
+  "quin.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code does not recognize {command}. Check the command name, or switch to an Agent/skill that supports it and try again.",
-  "luan.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":
+  "quin.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":
     "Claude Code does not recognize {command} (args: {args}). Check the command name, or switch to an Agent/skill that supports it and try again.",
-  "luan.error.providerBusiness.1006": "Your login session has expired. Please sign in again.",
-  "luan.error.providerBusiness.1005":
+  "quin.error.providerBusiness.1006": "Your login session has expired. Please sign in again.",
+  "quin.error.providerBusiness.1005":
     "Today's free plan quota has been used up. Upgrade to continue now, or wait for the quota to reset.",
-  "luan.error.providerBusiness.3006":
+  "quin.error.providerBusiness.3006":
     "The current model is not included in this plan. Switch to an allowed model and try again.",
-  "luan.error.providerBusiness.3002":
+  "quin.error.providerBusiness.3002":
     "You're sending requests too quickly. Please try again later.",
-  "luan.error.providerBusiness.3001":
+  "quin.error.providerBusiness.3001":
     "The request parameters are invalid. Check the input and try again.",
-  "luan.error.providerBusiness.3008":
+  "quin.error.providerBusiness.3008":
     "The system is busy. Please switch models, upgrade your account, or try again later.",
-  "luan.error.providerBusiness.3009":
+  "quin.error.providerBusiness.3009":
     "The system is busy. Please switch models, upgrade your account, or try again later.",
-  "luan.error.providerBusiness.3010":
+  "quin.error.providerBusiness.3010":
     "The system is busy. Please switch models, upgrade your account, or try again later.",
-  "luan.error.providerBusiness.3102":
+  "quin.error.providerBusiness.3102":
     "This run exceeded the maximum single-run time. Create a new off-peak task to continue.",
-  "luan.error.providerBusiness.2007":
+  "quin.error.providerBusiness.2007":
     "The upstream service is temporarily unavailable. Please try again later.",
-  "luan.error.providerBusiness.429": "You're sending requests too quickly. Please try again later.",
+  "quin.error.providerBusiness.429": "You're sending requests too quickly. Please try again later.",
 
   // Debug info bar
   "debugInfo.taskId": "Task ID",
@@ -7569,7 +7569,7 @@ const enUS: Record<string, string> = {
   "resourceManager.network.empty": "Waiting for new network requests…",
   "resourceManager.network.noMatches": "No matching requests",
   "resourceManager.storage": "Storage",
-  "resourceManager.appUsage": "Luan Work",
+  "resourceManager.appUsage": "Quin Work",
   "resourceManager.systemUsage": "System",
   "resourceManager.category.base": "Base services",
   "resourceManager.category.builtinPlugin": "Built-in plugins",
@@ -7813,7 +7813,7 @@ const enUS: Record<string, string> = {
   "feedback.submit.template.section.errorSummaryLine": "Error Summary: {message}",
   "feedback.submit.template.section.errorDetail": "Error Details",
   "feedback.submit.template.section.errorTraceId": "TraceID: {traceId}",
-  "feedback.submit.template.section.copyErrorHeading": "Luan Work Error Info",
+  "feedback.submit.template.section.copyErrorHeading": "Quin Work Error Info",
   "feedback.submit.template.section.notProvided": "Not provided",
   "feedback.submit.template.section.remoteLogEmpty": "No connection logs captured",
   "feedback.submit.template.section.taskFeedbackTitle": "Feedback about task: {title}",
@@ -7973,7 +7973,7 @@ const enUS: Record<string, string> = {
   "automations.statusFilter.completed": "Completed",
   "automations.statusFilter.failed": "Failed",
   "automations.statusFilter.empty": "No tasks match this filter",
-  "offPeak.keepAwakeBanner": "Keep your computer awake while Luan Work is running a chat.",
+  "offPeak.keepAwakeBanner": "Keep your computer awake while Quin Work is running a chat.",
   "offPeak.sectionTitle": "Idle-time tasks",
   "offPeak.createButton": "Create idle-time task",
   "offPeak.templates.sectionTitle": "Idle-time task template",
@@ -8030,7 +8030,7 @@ const enUS: Record<string, string> = {
   "offPeak.form.titlePlaceholder": "e.g. Nightly refactor",
   "offPeak.form.instructionsLabel": "Instructions",
   "offPeak.form.instructionsPlaceholder":
-    "Describe a task Luan Work can work on in the background, including the expected result and any constraints…",
+    "Describe a task Quin Work can work on in the background, including the expected result and any constraints…",
   "offPeak.form.permissionWarning":
     "Idle-time runs are unattended. Actions that need confirmation will pause the task until you respond.",
   "offPeak.form.modelLabel": "Model",
@@ -8225,9 +8225,9 @@ const enUS: Record<string, string> = {
   "automations.runs.nextPage": "Next",
   // CUA (Computer Use)
   "chat.cuaReadiness.toolsNotLoaded":
-    "Luan Work Computer Use is still preparing — its tools aren't loaded yet ({count} loaded). Grant the permissions below; tools appear once the helper is ready.",
+    "Quin Work Computer Use is still preparing — its tools aren't loaded yet ({count} loaded). Grant the permissions below; tools appear once the helper is ready.",
   "chat.cuaReadiness.toolsPreparing":
-    "Luan Work Computer Use is still preparing — its tools aren't loaded yet. Grant the permissions below; tools appear once the helper is ready.",
+    "Quin Work Computer Use is still preparing — its tools aren't loaded yet. Grant the permissions below; tools appear once the helper is ready.",
   "chat.toolCall.cua.requestAccess": "Check Computer Use access",
   "chat.toolCall.cua.appName": "Computer Use",
   "chat.toolCall.cua.group.completedLabel": "Computer Use",
@@ -8355,9 +8355,9 @@ const enUS: Record<string, string> = {
   "cuaPermission.modal.restartButton": "Restart Helper",
   "cuaPermission.modal.restarting": "Restarting Helper…",
   "cuaPermission.modal.restartFailed": "Couldn't restart Helper: {error}",
-  "cuaPermission.modal.relaunchAppButton": "Restart Luan Work",
+  "cuaPermission.modal.relaunchAppButton": "Restart Quin Work",
   "cuaPermission.modal.relaunchAppHint":
-    "Still not working after restarting Helper? Restart Luan Work to fully reload the Helper process.",
+    "Still not working after restarting Helper? Restart Quin Work to fully reload the Helper process.",
   "cuaPermission.status.granted": "Granted",
   "cuaPermission.status.missing": "Missing",
   "cuaPermission.status.unknown": "Unknown",
@@ -8371,7 +8371,7 @@ const enUS: Record<string, string> = {
   "cuaPermission.tools.agentUpdateRequired":
     "The connected Agent is too old for a safe readiness check. Update or restart it, then check again.",
   "cuaPermission.tools.untrustedRuntime":
-    "Computer Use tools were found, but they did not come from the verified Luan Work plugin. Review the plugin installation, then check again.",
+    "Computer Use tools were found, but they did not come from the verified Quin Work plugin. Review the plugin installation, then check again.",
   "cuaPermission.perm.accessibility": "Accessibility",
   "cuaPermission.perm.accessibility.purpose": "Read/drive UI elements + synthesize input",
   "cuaPermission.perm.screenRecording": "Screen Recording",
@@ -8382,7 +8382,7 @@ const enUS: Record<string, string> = {
     "Please upgrade macOS before using it. Permission setup cannot be completed on older versions.",
   "cuaPermission.ready": "Permissions ready",
   "cuaPermission.ready.sessionValidationHint":
-    "Luan Work will verify the Computer Use tools against the exact session when your first session starts.",
+    "Quin Work will verify the Computer Use tools against the exact session when your first session starts.",
   "settings.computerUse.title": "Computer Use",
   "settings.computerUse.toggleLabel": "Enable Computer Use",
   "settings.computerUse.toggleDescription":
@@ -8408,7 +8408,7 @@ const enUS: Record<string, string> = {
   "scheduledPreview.addSchedule": "Add schedule",
   "settings.identity.title": "Name & identity",
   "settings.identity.description":
-    "These are the identity files (~/.luan/identity/*.md): the assistant's name, how it addresses you, its persona and your working relationship. Edit them in any editor — changes take effect immediately; values set explicitly in settings take precedence.",
+    "These are the identity files (~/.quin/identity/*.md): the assistant's name, how it addresses you, its persona and your working relationship. Edit them in any editor — changes take effect immediately; values set explicitly in settings take precedence.",
   "settings.identity.loading": "Loading identity files…",
   "settings.identity.effective": "Currently in effect",
   "settings.identity.effectiveHint":
@@ -8424,8 +8424,8 @@ const enUS: Record<string, string> = {
     "A name or form of address filled in the section above overrides the same field in the identity files. Clear that section to rely on the files alone.",
   "settings.identity.assistantName": "Assistant name",
   "settings.identity.assistantNameHint":
-    "Written to IDENTITY.md as name. Empty falls back to the built-in Luan.",
-  "settings.identity.assistantNamePlaceholder": "e.g. Luan",
+    "Written to IDENTITY.md as name. Empty falls back to the built-in Quin.",
+  "settings.identity.assistantNamePlaceholder": "e.g. Quin",
   "settings.identity.userAddress": "How it addresses you",
   "settings.identity.userAddressHint":
     "Written to USER.md as address. Empty means no form of address is used — none is invented.",
@@ -8553,7 +8553,7 @@ const enUS: Record<string, string> = {
   "settings.usage.textCost.export.kind.media": "Media usage",
   "settings.usage.textCost.export.done": "Exported {count} row(s) to a file.",
   "settings.usage.textCost.export.truncated":
-    "This export hit its limit; earlier records may be missing. Use the CLI (luan usage export) for the full detail.",
+    "This export hit its limit; earlier records may be missing. Use the CLI (quin usage export) for the full detail.",
   "settings.usage.textCost.export.failed": "Export failed: {message}",
   "settings.usage.textCost.export.unsupported":
     "This host cannot save files (web / remote), so export is unavailable.",
@@ -8591,7 +8591,7 @@ const enUS: Record<string, string> = {
   "settings.sandbox.preset.strict.detail":
     "Read-only + no network + no processes. Only the read-only part is actually enforced today.",
   "settings.sandbox.enforcement":
-    "Only the filesystem axis is actually enforced today (tool-level refusal). Run `luan doctor` to see this machine's full verdict and the reasons.",
+    "Only the filesystem axis is actually enforced today (tool-level refusal). Run `quin doctor` to see this machine's full verdict and the reasons.",
   "settings.sandbox.osSandbox.title": "OS sandbox (workspace copy)",
   "settings.sandbox.osSandbox.detail":
     "When enabled, the session runs inside a sandboxed workspace copy: commands use a restricted token and cannot write outside the copy. Two things to know: changes stay in the copy and are not merged back into your workspace, and this currently works on Windows only (enabling it elsewhere makes startup fail).",
@@ -8758,13 +8758,13 @@ const enUS: Record<string, string> = {
   "globalNotice.highspeed.textCopied": "Share text copied",
   "globalNotice.highspeed.textCopyFailed": "Could not copy share text. Try again.",
   "globalNotice.highspeed.copyImage": "Copy image",
-  "globalNotice.highspeed.badge": "Luan Work & Coding Plan Exclusive Benefits",
+  "globalNotice.highspeed.badge": "Quin Work & Coding Plan Exclusive Benefits",
   "globalNotice.highspeed.standardTaskSpeed": "Standard generation speed",
   "globalNotice.highspeed.relativeTaskDuration": "Relative generation time",
   "globalNotice.highspeed.speedSummary": "HighSpeed · {duration}",
   "globalNotice.highspeed.lessWaiting": "{percent}% less waiting",
   "globalNotice.highspeed.copySummary":
-    "I used the Luan Work Highspeed card and saved {duration}s. Give it a try. Download Luan Work https://www.luanwork.com",
+    "I used the Quin Work Highspeed card and saved {duration}s. Give it a try. Download Quin Work https://www.quinwork.com",
   "globalNotice.highspeed.imageSummary": "{tokens} tokens · {duration}s saved",
   "globalNotice.highspeed.close": "Close Highspeed share card",
   ...requestSecurityMessagesEnUS,

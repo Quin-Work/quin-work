@@ -1,5 +1,5 @@
-import type { IServiceAccessor } from "@luan/services";
-import type { EnterpriseCodingPlanPricingProduct, ProviderFamilyDomain } from "@luan/shared";
+import type { IServiceAccessor } from "@quin/services";
+import type { EnterpriseCodingPlanPricingProduct, ProviderFamilyDomain } from "@quin/shared";
 import { unavailableCodingPlanProductList } from "@/lib/codingPlanPurchaseUnavailable.js";
 
 type EnterprisePricingProductsResult =

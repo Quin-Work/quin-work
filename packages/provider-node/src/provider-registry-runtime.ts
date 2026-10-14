@@ -4,7 +4,7 @@ import {
   createFailClosedAccountProviderConfigSnapshot,
   type AccountProviderConfigSnapshot,
   type ProviderSource,
-} from "@luan/provider";
+} from "@quin/provider";
 import {
   NodeProviderConfigRuntime,
   type NodeProviderConfigRuntimeOptions,
@@ -43,7 +43,7 @@ export class NodeProviderRegistryRuntime {
     await this.#configRuntime.start();
     if (this.#accountSource instanceof MutableAccountProviderConfigSource) {
       const account = await this.#accountSource.read();
-      if (account.basedOnLuanBuiltinRevision === "uninitialized") {
+      if (account.basedOnQuinBuiltinRevision === "uninitialized") {
         this.#accountSource.replace(
           createFailClosedAccountProviderConfigSnapshot(await this.configService.read()),
           "initial-fail-closed",
@@ -57,8 +57,8 @@ export class NodeProviderRegistryRuntime {
     return this.#configRuntime.personalRepository;
   }
 
-  onDidCheckLuanBuiltin(listener: () => Promise<void>): () => void {
-    return this.#configRuntime.onDidCheckLuanBuiltin(listener);
+  onDidCheckQuinBuiltin(listener: () => Promise<void>): () => void {
+    return this.#configRuntime.onDidCheckQuinBuiltin(listener);
   }
 
   dispose(): void {

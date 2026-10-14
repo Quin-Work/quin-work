@@ -3,13 +3,13 @@ import { createElement } from "react";
 import { render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MessageResponse } from "@/components/ai-elements/message.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 afterEach(() => vi.restoreAllMocks());
 
 describe("MessageResponse artifact session changes", () => {
   it("releases the old image and reads through the new session context", async () => {
-    const ref = "luan-artifact://session-a/cua-shot";
+    const ref = "quin-artifact://session-a/cua-shot";
     const markdown = `![shot](${ref})`;
     const readSessionA = vi.fn().mockResolvedValue({
       bytes: new Uint8Array([1]),
@@ -26,7 +26,7 @@ describe("MessageResponse artifact session changes", () => {
 
     const renderMessage = (sessionId: string, readAttachment: typeof readSessionA) =>
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           MessageResponse,

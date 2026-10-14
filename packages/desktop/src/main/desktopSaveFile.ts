@@ -5,8 +5,8 @@ import { BlockList } from "node:net";
 import type { LookupFunction } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import type { SaveFileRequest, SaveFileResult } from "@luan/shared";
-import { PlatformChannels } from "@luan/shared";
+import type { SaveFileRequest, SaveFileResult } from "@quin/shared";
+import { PlatformChannels } from "@quin/shared";
 import { BrowserWindow, dialog, ipcMain } from "electron";
 import { Agent, fetch as undiciFetch } from "undici";
 
@@ -140,7 +140,7 @@ async function downloadRemoteFile(
   destinationPath: string,
 ): Promise<void> {
   const controller = new AbortController();
-  const temporaryDirectory = await mkdtemp(join(tmpdir(), "luan-save-file-"));
+  const temporaryDirectory = await mkdtemp(join(tmpdir(), "quin-save-file-"));
   const temporaryPath = join(temporaryDirectory, "download");
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let file: Awaited<ReturnType<typeof open>> | null = null;

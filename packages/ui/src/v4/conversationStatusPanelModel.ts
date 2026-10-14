@@ -1,4 +1,4 @@
-import type { GitRepositorySummary } from "@luan/shared";
+import type { GitRepositorySummary } from "@quin/shared";
 import type {
   BackgroundWorkSummary,
   GoalState,
@@ -6,12 +6,12 @@ import type {
   RunningSubagentSummary,
   ToolCallRow,
   WorkflowRunState,
-} from "@luan/shared/luan-protocol-v4";
-import type { SessionWorkflowPhaseSummary } from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
+import type { SessionWorkflowPhaseSummary } from "@quin/shared/quin-protocol-v4";
 import {
   deriveSessionWorkflowPhases,
   workflowRunStepCounts,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { extractPlanToolCallContent, getPlanDirectoryTitle } from "@/lib/planToolCall.js";
 import { workflowRunParallelPhaseLabel } from "@/lib/workflowRunLine.js";
 
@@ -254,7 +254,7 @@ function buildRunningWorkflowRuns(
     if (run.status !== "pending" && run.status !== "running") continue;
     const work = workflowWorkByWorkId.get(run.runId);
     if (work) joinedWorkIds.add(run.runId);
-    // 计数与聊天紧凑卡同源（唯一实现在 @luan/shared 的 workflowRunStepCounts：表内 + 表外）。
+    // 计数与聊天紧凑卡同源（唯一实现在 @quin/shared 的 workflowRunStepCounts：表内 + 表外）。
     const steps = workflowRunStepCounts(run);
     rows.push({
       runId: run.runId,

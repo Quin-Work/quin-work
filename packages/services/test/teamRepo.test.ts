@@ -10,10 +10,10 @@ import {
   hasAtLeastTeamRole,
   isTeamRole,
   type AccountsStore,
-} from "@luan/services/node";
+} from "@quin/services/node";
 
 /**
- * 多租户模型契约（PRD-Luan-Work.md FR-4.3，P0「Team → Project → Member/Role」）。
+ * 多租户模型契约（PRD-Quin-Work.md FR-4.3，P0「Team → Project → Member/Role」）。
  *
  * 两件事最容易写错，且都不会报错：
  *   ① **两级权威混同**——把服务器管理员当成团队管理员，等于为了运维授予的账号权限
@@ -26,7 +26,7 @@ import {
 const PASSWORD = "correct horse battery staple";
 
 async function withStore<T>(run: (store: AccountsStore) => Promise<T> | T): Promise<T> {
-  const directory = await mkdtemp(join(tmpdir(), "luan-teams-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-teams-"));
   const store = createAccountsStore({ path: join(directory, "accounts.db") });
   try {
     return await run(store);
@@ -232,7 +232,7 @@ test("移除成员：不存在的成员返回 false 而不是抛错", async () =
 });
 
 test("未知角色按最低权限处理，不猜", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "luan-teams-unknown-role-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-teams-unknown-role-"));
   const path = join(directory, "accounts.db");
   const { createRequire } = await import("node:module");
   const { DatabaseSync } = createRequire(import.meta.url)(
@@ -335,7 +335,7 @@ test("项目角色继承团队角色", async () => {
 // -----------------------------------------------
 
 test("重启后团队/成员/项目都还在（schema v2 迁移可重复执行）", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "luan-teams-persist-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-teams-persist-"));
   const path = join(directory, "accounts.db");
   try {
     const first = createAccountsStore({ path });

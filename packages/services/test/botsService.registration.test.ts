@@ -34,7 +34,7 @@ describe("botsService registration", () => {
       pollDomain: "feishu",
     });
     expect(result.qrUrl).toContain("from=sdk");
-    expect(result.qrUrl).toContain("source=node-sdk%2Fluan");
+    expect(result.qrUrl).toContain("source=node-sdk%2Fquin");
     expect(result.qrUrl).toContain("tp=sdk");
   });
 
@@ -70,7 +70,7 @@ describe("botsService registration", () => {
       pollDomain: "feishu",
     });
     expect(result.qrUrl).toBe(
-      "https://open.feishu.cn/page/launcher?user_code=LARK&from=sdk&source=node-sdk%2Fluan&tp=sdk",
+      "https://open.feishu.cn/page/launcher?user_code=LARK&from=sdk&source=node-sdk%2Fquin&tp=sdk",
     );
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
       "https://accounts.feishu.cn/oauth/v1/app/registration",
@@ -182,7 +182,7 @@ describe("botsService registration", () => {
           code: 0,
           data: {
             app: {
-              app_name: "Luan Work Assistant",
+              app_name: "Quin Work Assistant",
             },
           },
         }));
@@ -212,8 +212,8 @@ describe("botsService registration", () => {
       credentialValue: "secret",
     });
 
-    expect(saved.name).toBe("Luan Work Assistant");
-    expect((await repo.readConfig()).bots[0]?.name).toBe("Luan Work Assistant");
+    expect(saved.name).toBe("Quin Work Assistant");
+    expect((await repo.readConfig()).bots[0]?.name).toBe("Quin Work Assistant");
     expect(fetchMock).toHaveBeenCalledTimes(3);
     service.disposeAll();
   });

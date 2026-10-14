@@ -1,8 +1,8 @@
-import type { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { ToolCallBlockRenderContext } from "@/ToolCallBlocks/shared.js";
 import { isSubagentColor } from "@/lib/subagentColors.js";
 
-type AgentIntl = ReturnType<typeof useLuanIntl>["intl"];
+type AgentIntl = ReturnType<typeof useQuinIntl>["intl"];
 type AgentToolCall = ToolCallBlockRenderContext["toolCallNode"]["toolCall"];
 const DEFAULT_AGENT_TYPE_LABEL = "general-purpose";
 
@@ -93,7 +93,7 @@ function readRecordFromUnknown(value: unknown): Record<string, unknown> | null {
 
 function readCodexSubagentNickname(toolCall: AgentToolCall): string | undefined {
   const rawNickname =
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "luan", "nickname"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "quin", "nickname"]) ??
     readStringFromNestedRecord(toolCall.raw, ["nickname"]);
   if (rawNickname) {
     return rawNickname;
@@ -153,9 +153,9 @@ export function getAgentKindLabel(
   const inputRecord = isPlainRecord(toolCall.input) ? toolCall.input : null;
   const rawRecord = isPlainRecord(toolCall.raw) ? toolCall.raw : null;
   const rawName =
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "luan", "agentType"]) ??
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "luan", "agent_type"]) ??
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "luan", "subagent_type"]);
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "quin", "agentType"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "quin", "agent_type"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "quin", "subagent_type"]);
 
   // 流式 input 的半截 JSON 暂时读不到 subagent_type，若一读不到就按“模型省略字段”
   // 回退 general-purpose，首帧会误报、之后再跳成真实类型。只有 inputPreviewComplete 明确为 true
@@ -177,7 +177,7 @@ export function getAgentColor(toolCall: AgentToolCall) {
   const outputRecord = readRecordFromUnknown(toolCall.output);
   const inputRecord = isPlainRecord(toolCall.input) ? toolCall.input : null;
   const rawColor =
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "luan", "color"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "quin", "color"]) ??
     readStringFromNestedRecord(toolCall.raw, ["color"]) ??
     readAgentColorFromRecord(inputRecord) ??
     readAgentColorFromRecord(outputRecord);
@@ -192,12 +192,12 @@ function readAgentColorFromRecord(value: Record<string, unknown> | null): string
 export function readBackgroundAgentInfo(toolCall: AgentToolCall) {
   const raw = isPlainRecord(toolCall.raw) ? toolCall.raw : null;
   const meta = raw && isPlainRecord(raw._meta) ? raw._meta : null;
-  const luan = meta && isPlainRecord(meta.luan) ? meta.luan : null;
-  const luanBackgroundAgent =
-    luan && isPlainRecord(luan.backgroundAgent) ? luan.backgroundAgent : null;
+  const quin = meta && isPlainRecord(meta.quin) ? meta.quin : null;
+  const quinBackgroundAgent =
+    quin && isPlainRecord(quin.backgroundAgent) ? quin.backgroundAgent : null;
   const taskNotification =
-    luan && isPlainRecord(luan.taskNotification) ? luan.taskNotification : null;
-  const backgroundAgent = luanBackgroundAgent;
+    quin && isPlainRecord(quin.taskNotification) ? quin.taskNotification : null;
+  const backgroundAgent = quinBackgroundAgent;
   const input = isPlainRecord(toolCall.input) ? toolCall.input : null;
   const outputText = readTextFromUnknown(toolCall.output);
   const outputFile =
@@ -214,8 +214,8 @@ export function readBackgroundAgentInfo(toolCall: AgentToolCall) {
 
 export function getAgentActivityContent(toolCall: AgentToolCall) {
   const taskNotificationResult =
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "luan", "taskNotification", "result"]) ??
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "luan", "taskNotification", "summary"]);
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "quin", "taskNotification", "result"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "quin", "taskNotification", "summary"]);
   if (taskNotificationResult) {
     // background Agent 的 output_file 是完整 sidechain transcript，
     // task-notification result 才是适合用户阅读的完成摘要。优先展示摘要，避免展开后被 JSONL 淹没。

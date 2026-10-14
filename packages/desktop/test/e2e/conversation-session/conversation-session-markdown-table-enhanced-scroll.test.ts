@@ -1,4 +1,4 @@
-import { TID_V4_TIMELINE } from "@luan/shared";
+import { TID_V4_TIMELINE } from "@quin/shared";
 import { DEFAULT_WORKSPACE, waitForWorkspaceApp } from "../helpers/desktop-app.js";
 import { restartWithSeededOpenAIProviders } from "../helpers/custom-openai-provider.js";
 import {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "@luan/ui";
+import { Button } from "@quin/ui";
 import {
   probeSessionLogin,
   readSsoStatus,
@@ -19,7 +19,7 @@ import { getWebSessionLoginCopy, resolveWebAuthLocale } from "./webAuthLocale.js
  * （WebSocket、Service Worker、推送订阅）都带上新身份重新握手，避免"界面看起来登进去了、
  * 底层连接还是匿名的"这类半吊子状态。
  *
- * 输入框用原生 `<input>` 而不是 `@luan/ui` 的表单组件：那些组件没有从包入口导出
+ * 输入框用原生 `<input>` 而不是 `@quin/ui` 的表单组件：那些组件没有从包入口导出
  * （`packages/ui/src/index.ts` 只导出 Button 等少数几个），Web 侧按其既有做法使用同一套
  * Tailwind token 手写，避免为了两个输入框去扩大公共导出面。
  */
@@ -91,22 +91,22 @@ export function SessionLoginPage({ client, onAuthenticated, sso }: SessionLoginP
         <p className="mt-2 text-ui-xs leading-6 text-foreground-subtle">{copy.description}</p>
 
         <form className="mt-5 space-y-3" onSubmit={(event) => void onSubmit(event)}>
-          <label className="block text-ui-xs text-foreground-subtle" htmlFor="luan-session-username">
+          <label className="block text-ui-xs text-foreground-subtle" htmlFor="quin-session-username">
             {copy.usernameLabel}
             <input
               autoComplete="username"
               className={`mt-1 ${INPUT_CLASS}`}
-              id="luan-session-username"
+              id="quin-session-username"
               onChange={(event) => setUsernameOrEmail(event.target.value)}
               value={usernameOrEmail}
             />
           </label>
-          <label className="block text-ui-xs text-foreground-subtle" htmlFor="luan-session-password">
+          <label className="block text-ui-xs text-foreground-subtle" htmlFor="quin-session-password">
             {copy.passwordLabel}
             <input
               autoComplete="current-password"
               className={`mt-1 ${INPUT_CLASS}`}
-              id="luan-session-password"
+              id="quin-session-password"
               onChange={(event) => setPassword(event.target.value)}
               type="password"
               value={password}

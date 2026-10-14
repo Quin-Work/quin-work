@@ -1,4 +1,4 @@
-import type { BotInboundMessage } from "@luan/shared";
+import type { BotInboundMessage } from "@quin/shared";
 
 export type TopicPreparationStatus = "preparing" | "waitingStop" | "failed";
 

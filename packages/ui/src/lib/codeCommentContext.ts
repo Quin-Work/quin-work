@@ -1,5 +1,5 @@
-export const CODE_COMMENT_ADD_TO_CHAT_EVENT = "luan:code-comment-add-to-chat";
-export const CODE_COMMENT_REMOVE_FROM_CHAT_EVENT = "luan:code-comment-remove-from-chat";
+export const CODE_COMMENT_ADD_TO_CHAT_EVENT = "quin:code-comment-add-to-chat";
+export const CODE_COMMENT_REMOVE_FROM_CHAT_EVENT = "quin:code-comment-remove-from-chat";
 export const CODE_COMMENT_REMOVE_BROADCAST_CHANNEL = "code-comment:remove-from-chat";
 export const CODE_COMMENT_PREVIEW_RESTORE_BROADCAST_CHANNEL = "code-comment:restore-preview";
 

@@ -5,7 +5,7 @@ import type {
   BotInboundMessage,
   BotOutboundMessage,
   SelectionPrompt,
-} from "@luan/shared";
+} from "@quin/shared";
 import { BOT_MENU_COMMAND_ORDER } from "../commandOrder.js";
 import type { BotProviderAdapter } from "./types.js";
 import { fetchBotProvider, fetchBotProviderJson } from "#src/bots/providers/providerRequest.js";

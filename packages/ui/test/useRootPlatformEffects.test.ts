@@ -29,14 +29,14 @@ describe("buildWebRemoteControlWorkspaceTargets", () => {
           createWorkspaceTab({
             id: "conversation",
             label: "default",
-            workspacePath: "/Users/demo/.luan/workspace/default",
+            workspacePath: "/Users/demo/.quin/workspace/default",
             workspacePurpose: "conversation",
           }),
         ],
       }),
     ).toEqual([
       {
-        workspacePath: "/Users/demo/.luan/workspace/default",
+        workspacePath: "/Users/demo/.quin/workspace/default",
         label: "default",
         kind: "local",
         workspacePurpose: "conversation",
@@ -109,9 +109,9 @@ describe("buildConnectedRemoteWorkspaceSessionTargets", () => {
             id: "remote-connected",
             label: "Remote Connected",
             workspacePath: "/root",
-            workspaceIdentity: "remote:docker:luan-ssh-container:/root",
+            workspaceIdentity: "remote:docker:quin-ssh-container:/root",
             remoteSessionId: "remote-session-1",
-            remoteTarget: { kind: "docker", container: "luan-ssh-container" },
+            remoteTarget: { kind: "docker", container: "quin-ssh-container" },
           }),
           createWorkspaceTab({
             id: "remote-placeholder",
@@ -133,7 +133,7 @@ describe("buildConnectedRemoteWorkspaceSessionTargets", () => {
         label: "Remote Connected",
         kind: "remote",
         connectionState: "connected",
-        workspaceIdentity: "remote:docker:luan-ssh-container:/root",
+        workspaceIdentity: "remote:docker:quin-ssh-container:/root",
         remoteSessionId: "remote-session-1",
       },
     ]);

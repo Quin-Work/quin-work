@@ -1,14 +1,14 @@
 import type {
-  LuanPermissionOption,
-  LuanPermissionRequest,
-  LuanPermissionResponse,
-  LuanElicitationRequest,
-} from "@luan/shared";
+  QuinPermissionOption,
+  QuinPermissionRequest,
+  QuinPermissionResponse,
+  QuinElicitationRequest,
+} from "@quin/shared";
 import type {
   PendingInteraction,
   PermissionRequestPayload,
   UserInputRequestPayload,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 
 const LEGACY_PERMISSION_RULE_INPUT_KEYS = [
   "command",
@@ -21,7 +21,7 @@ const LEGACY_PERMISSION_RULE_INPUT_KEYS = [
 function permissionKindToResponse(
   kind: string,
   payload: PermissionRequestPayload,
-): LuanPermissionResponse {
+): QuinPermissionResponse {
   if (kind === "deny" || kind === "rejectOnce" || kind === "rejectAlways") {
     return { decision: "deny" };
   }
@@ -54,16 +54,16 @@ function permissionKindToResponse(
   return { decision: "allow" };
 }
 
-/** v4 permission payload → 旧 PermissionDialog 可消费的 LuanPermissionRequest。 */
+/** v4 permission payload → 旧 PermissionDialog 可消费的 QuinPermissionRequest。 */
 export function pendingPermissionToLegacyRequest(
   sessionId: string,
   interaction: PendingInteraction & { payload: PermissionRequestPayload },
-): LuanPermissionRequest {
+): QuinPermissionRequest {
   const { payload } = interaction;
   const advertisedOptions = payload.fullAccessOption
     ? [...payload.options, payload.fullAccessOption]
     : payload.options;
-  const options: LuanPermissionOption[] = advertisedOptions.map((option) => ({
+  const options: QuinPermissionOption[] = advertisedOptions.map((option) => ({
     optionId: option.optionId,
     kind: option.kind,
     name: option.label,
@@ -116,7 +116,7 @@ export function pendingUserInputToViewModel(
 export function pendingUserInputToElicitationRequest(
   sessionId: string,
   interaction: PendingInteraction & { payload: UserInputRequestPayload },
-): LuanElicitationRequest | null {
+): QuinElicitationRequest | null {
   const { payload } = interaction;
   if (!payload.questions || payload.questions.length === 0) {
     return null;

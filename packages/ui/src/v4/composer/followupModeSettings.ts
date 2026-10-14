@@ -1,11 +1,11 @@
-import type { AppSettings } from "@luan/shared";
-import type { InputRouting, SessionConfigState } from "@luan/shared/luan-protocol-v4";
+import type { AppSettings } from "@quin/shared";
+import type { InputRouting, SessionConfigState } from "@quin/shared/quin-protocol-v4";
 
 export function resolveAppFollowupMode(
   settings: AppSettings | null | undefined,
 ): SessionConfigState["followupMode"] | null {
   if (!settings) return null;
-  return settings.luanInteractionBehavior === "guide" ? "guide" : "queue";
+  return settings.quinInteractionBehavior === "guide" ? "guide" : "queue";
 }
 
 export function resolveOppositeFollowupDelivery(

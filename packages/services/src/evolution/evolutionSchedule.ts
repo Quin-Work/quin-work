@@ -1,4 +1,4 @@
-import { readEvolutionCycleRuns, type EvolutionCycleRun } from "@luan/shared/evolution";
+import { readEvolutionCycleRuns, type EvolutionCycleRun } from "@quin/shared/evolution";
 
 /**
  * 自动进化的**周期调度语义**（PRD FR-18.E9「可配置周期自动跑一轮」/ E11「用户可关闭自动进化」）。

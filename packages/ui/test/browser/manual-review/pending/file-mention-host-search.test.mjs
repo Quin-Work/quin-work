@@ -19,8 +19,8 @@ let server;
 let browser;
 let origin;
 before(async () => {
-  workspace = await mkdtemp(join(tmpdir(), "luan-mfh-browser-"));
-  await writeFile(join(workspace, ".luanignore"), "");
+  workspace = await mkdtemp(join(tmpdir(), "quin-mfh-browser-"));
+  await writeFile(join(workspace, ".quinignore"), "");
   await Promise.all(
     Array.from({ length: 1200 }, (_, index) =>
       writeFile(join(workspace, `MFH_BULK_${index}.ts`), ""),
@@ -126,7 +126,7 @@ for (const [width, locale, theme] of [
     assert.match(await editor.innerText(), /MFH_BULK_1199.ts/);
     assert.match(await editor.innerText(), /continue/);
     assert.deepEqual(errors, []);
-    const artifacts = join(tmpdir(), "luan-file-mention-host-search");
+    const artifacts = join(tmpdir(), "quin-file-mention-host-search");
     await mkdir(artifacts, { recursive: true });
     await page.screenshot({ path: join(artifacts, `${width}-${theme}.png`), fullPage: true });
     await page.close();

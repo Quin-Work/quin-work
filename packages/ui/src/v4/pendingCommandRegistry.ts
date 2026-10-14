@@ -6,7 +6,7 @@ import type {
   CommandsQueryParams,
   CommandsQueryResult,
   ConversationSnapshot,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import type { PendingCommandClientContext } from "@/v4/pendingCommandWorkspace.js";
 import {
   pendingCommandReplayFor,
@@ -15,7 +15,7 @@ import {
 export type { PendingCommandReplay } from "@/v4/pendingCommandReplay.js";
 
 export const PENDING_COMMAND_TTL_MS = 24 * 60 * 60 * 1_000;
-const STORAGE_KEY = "luan-v4-pending-commands:v1";
+const STORAGE_KEY = "quin-v4-pending-commands:v1";
 
 interface StorageLike {
   getItem(key: string): string | null;

@@ -11,39 +11,39 @@ describe("Markdown artifact image references", () => {
     expect(
       extractMarkdownArtifactImageRefs(
         [
-          "![first](luan-artifact://session/a)",
-          "[download](luan-artifact://session/not-an-image)",
-          '![again](<luan-artifact://session/a> "preview")',
-          "![second](luan-artifact://session/b 'title')",
+          "![first](quin-artifact://session/a)",
+          "[download](quin-artifact://session/not-an-image)",
+          '![again](<quin-artifact://session/a> "preview")',
+          "![second](quin-artifact://session/b 'title')",
         ].join("\n"),
       ),
-    ).toEqual(["luan-artifact://session/a", "luan-artifact://session/b"]);
+    ).toEqual(["quin-artifact://session/a", "quin-artifact://session/b"]);
   });
 
   it("does not authorize image-looking text inside fenced code", () => {
     expect(
       extractMarkdownArtifactImageRefs(
-        "```md\n![secret](luan-artifact://session/secret)\n```\n![ok](luan-artifact://session/ok)",
+        "```md\n![secret](quin-artifact://session/secret)\n```\n![ok](quin-artifact://session/ok)",
       ),
-    ).toEqual(["luan-artifact://session/ok"]);
+    ).toEqual(["quin-artifact://session/ok"]);
   });
 
   it("rewrites artifact image destinations to a harden-safe relative source", () => {
     const rewritten = rewriteMarkdownArtifactImageSources(
-      "before ![shot](luan-artifact://session/shot-1) after",
+      "before ![shot](quin-artifact://session/shot-1) after",
     );
-    expect(rewritten).not.toContain("luan-artifact://");
+    expect(rewritten).not.toContain("quin-artifact://");
     const source = rewritten.match(/!\[shot\]\(([^)]+)\)/u)?.[1];
     expect(source).toBeTruthy();
-    expect(decodeMarkdownArtifactImageSource(source ?? "")).toBe("luan-artifact://session/shot-1");
+    expect(decodeMarkdownArtifactImageSource(source ?? "")).toBe("quin-artifact://session/shot-1");
   });
 
   it("leaves normal images, links, and fenced examples unchanged", () => {
     const markdown = [
       "![web](https://example.com/image.png)",
-      "[artifact](luan-artifact://session/file)",
+      "[artifact](quin-artifact://session/file)",
       "```md",
-      "![example](luan-artifact://session/example)",
+      "![example](quin-artifact://session/example)",
       "```",
     ].join("\n");
     expect(rewriteMarkdownArtifactImageSources(markdown)).toBe(markdown);

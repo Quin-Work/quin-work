@@ -1,14 +1,14 @@
-import { Emitter } from "@luan/rpc";
+import { Emitter } from "@quin/rpc";
 import type {
   IWindowControllerService,
   WindowHostControllerFrame,
   WindowHostControllerTaskListResult,
-} from "@luan/services";
+} from "@quin/services";
 import {
   CONTROLLER_TASKS_INDEX_TOPIC,
   CONTROLLER_WORKSPACES_TOPIC,
   type WindowHostControllerTaskRow,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { describe, expect, it, vi } from "vitest";
 import { getWindowControllerTaskListRegistry } from "@/v4/windowControllerTaskListRegistry.js";
 

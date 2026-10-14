@@ -3,8 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, posix } from "node:path";
-import type { RemoteAssetInstallMode } from "@luan/shared";
-import type { IRemoteBackend, StdioStream } from "@luan/server/remote/backend.js";
+import type { RemoteAssetInstallMode } from "@quin/shared";
+import type { IRemoteBackend, StdioStream } from "@quin/server/remote/backend.js";
 import {
   REMOTE_BASE,
   buildRemoteExecutableReplaceCommand,
@@ -14,14 +14,14 @@ import {
   type DeployLoggers,
   type RemoteAssetDeployOptions,
   waitForClose,
-} from "@luan/server/remote/deployShared.js";
-import { quotePosixPathArg, quotePosixShellArg } from "@luan/server/remote/posixShell.js";
+} from "@quin/server/remote/deployShared.js";
+import { quotePosixPathArg, quotePosixShellArg } from "@quin/server/remote/posixShell.js";
 import {
   buildComponentArtifactUrlCandidates,
   buildReleaseAssetUrlCandidates,
   buildReleaseBaseCandidates,
   resolveRemoteCdnBaseUrls,
-} from "@luan/server/remote/remoteAssetCdn.js";
+} from "@quin/server/remote/remoteAssetCdn.js";
 import {
   ensureRemoteReleaseDirFromCdn,
   buildRemoteAssetManifestFileCandidates,
@@ -33,17 +33,17 @@ import {
   type RemoteAssetManifest,
   type RemoteAssetManifestComponent,
   type RemoteAssetManifestRef,
-} from "@luan/server/remote/remoteAssetCache.js";
-import { createTarGzArchive } from "@luan/server/remote/localTarGz.js";
+} from "@quin/server/remote/remoteAssetCache.js";
+import { createTarGzArchive } from "@quin/server/remote/localTarGz.js";
 import type {
   RemoteAssetTools,
   RemoteDownloadTool,
   RemoteSha256Tool,
-} from "@luan/server/remote/remoteAssetPreflight.js";
+} from "@quin/server/remote/remoteAssetPreflight.js";
 import {
   resolveRemoteAssetFetch,
   type RemoteAssetNetworkPort,
-} from "@luan/server/remote/remoteAssetNetwork.js";
+} from "@quin/server/remote/remoteAssetNetwork.js";
 
 export interface RemoteAssetInstaller {
   readonly mode: RemoteAssetInstallMode;
@@ -87,7 +87,7 @@ function buildStaleRemoteStagingCleanupCommand(parentDir: string, patterns: stri
     `for candidate in ${candidateExpressions.join(" ")}; do`,
     'test -e "$candidate" || continue',
     // SSH 取消会先释放旧 backend，不能再用旧凭据立即 cleanup。
-    // 新连接只回收超过 24 小时的 Luan owner staging，避免误删当前 owner 或正常时长内的活跃部署。
+    // 新连接只回收超过 24 小时的 Quin owner staging，避免误删当前 owner 或正常时长内的活跃部署。
     'find "$candidate" -prune -mtime +0 -exec rm -rf {} + 2>/dev/null || true',
     "done",
   ].join("\n");
@@ -429,7 +429,7 @@ export class LocalUploadAssetInstaller implements RemoteAssetInstaller {
     );
     const localTarPath = join(
       tmpdir(),
-      `luan-remote-${params.componentId}-${Date.now()}-${randomUUID()}.tar.gz`,
+      `quin-remote-${params.componentId}-${Date.now()}-${randomUUID()}.tar.gz`,
     );
     await createTarGzArchive(localTarPath, [
       { sourcePath: localPath, archivePath: basename(localPath) },

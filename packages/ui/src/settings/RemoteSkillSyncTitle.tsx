@@ -2,10 +2,10 @@ import { useState } from "react";
 import { AlertCircleIcon } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { DialogTitle } from "@/components/ui/dialog.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function RemoteSkillSyncTitle() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [warningTooltipOpen, setWarningTooltipOpen] = useState(false);
   const warningTitle = intl.formatMessage({
     id: "settings.skills.remoteSync.warningTitle",

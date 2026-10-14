@@ -4,12 +4,12 @@ import {
   DEFAULT_HOST_CAPABILITY_TTL_MS,
   createHostCapabilityStore,
   createHostCapabilityValue,
-} from "@luan/services";
+} from "@quin/services";
 
 /**
- * 短期一次性 host capability 契约（PRD-Luan-Work.md FR-12 第二刀）。
+ * 短期一次性 host capability 契约（PRD-Quin-Work.md FR-12 第二刀）。
  *
- * 这段逻辑此前在 `packages/server` 与 `packages/luan-server-cli` 各有一份，
+ * 这段逻辑此前在 `packages/server` 与 `packages/quin-server-cli` 各有一份，
  * 靠人工同步语义。收敛后只剩一份，因此这里的断言同时是两个 server 的契约。
  *
  * 它守的是一个**提权入口**：capability 换取的是 trusted-host role，

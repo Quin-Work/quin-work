@@ -51,9 +51,9 @@ export const DEFAULT_E2E_DESKTOP_BUILD_INPUTS = [
   "tsconfig.base.json",
   "packages/desktop/scripts/build-metadata.mjs",
   "scripts/builtin-provider-config.mjs",
-  "config/provider/luan-builtin.json",
-  "config/provider/luan-builtin.test.json",
-  "packages/provider-node/src/luan-builtin-release.ts",
+  "config/provider/quin-builtin.json",
+  "config/provider/quin-builtin.test.json",
+  "packages/provider-node/src/quin-builtin-release.ts",
   "packages/desktop/scripts/run-production-build.mjs",
   "packages/desktop/tsconfig.json",
   "packages/desktop/tsconfig.host.json",
@@ -79,25 +79,25 @@ export const E2E_DESKTOP_BUILD_ENV_NAMES = [
   "VITE_REWARDS_WEBVIEW_ORIGIN",
   "VITE_ZAI_OAUTH_CLIENT_ID",
   "VITE_ZAI_OAUTH_ORIGIN",
-  "VITE_LUAN_BASE_URL",
-  "VITE_LUAN_E2E_STORE_BRIDGE",
-  "VITE_LUAN_ENDPOINT_ORIGIN",
+  "VITE_QUIN_BASE_URL",
+  "VITE_QUIN_E2E_STORE_BRIDGE",
+  "VITE_QUIN_ENDPOINT_ORIGIN",
   "ZAI_BUSINESS_BASE_URL",
   "ZAI_BUSINESS_LOGIN_URL",
   "ZAI_OAUTH_CLIENT_ID",
   "ZAI_OAUTH_ORIGIN",
-  "LUAN_BASE_URL",
-  "LUAN_COMMIT",
-  "LUAN_CUA_HELPER_BUILD_ID",
-  "LUAN_ENDPOINT_ORIGIN",
-  "LUAN_ENV",
-  "LUAN_E2E_COVERAGE",
-  "LUAN_E2E_KEEP_BUILD_CACHE",
-  "LUAN_PACKAGED_AGENT_OTEL_ENDPOINT",
-  "LUAN_PACKAGED_AGENT_OTEL_HEADERS",
-  "LUAN_PACKAGED_AGENT_OTEL_SERVICE_NAME",
-  "LUAN_PRODUCTION_BASE_URL",
-  "LUAN_TEST_BASE_URL",
+  "QUIN_BASE_URL",
+  "QUIN_COMMIT",
+  "QUIN_CUA_HELPER_BUILD_ID",
+  "QUIN_ENDPOINT_ORIGIN",
+  "QUIN_ENV",
+  "QUIN_E2E_COVERAGE",
+  "QUIN_E2E_KEEP_BUILD_CACHE",
+  "QUIN_PACKAGED_AGENT_OTEL_ENDPOINT",
+  "QUIN_PACKAGED_AGENT_OTEL_HEADERS",
+  "QUIN_PACKAGED_AGENT_OTEL_SERVICE_NAME",
+  "QUIN_PRODUCTION_BASE_URL",
+  "QUIN_TEST_BASE_URL",
 ];
 
 const WORKSPACE_DEPENDENCY_FIELDS = [
@@ -147,7 +147,7 @@ export function createE2EDesktopBuildFingerprint({
 }
 
 export function resolveE2EDesktopBuildInputPaths({
-  entryPackageName = "@luan/desktop",
+  entryPackageName = "@quin/desktop",
   repoRoot = REPO_ROOT,
 } = {}) {
   const workspacePackages = readWorkspacePackages(repoRoot);
@@ -177,7 +177,7 @@ export function resolveE2EDesktopBuildInputPaths({
     }
   }
 
-  // Bug 根因：手写输入目录遗漏了 tsup noExternal 内联的 @luan/server，导致同一
+  // Bug 根因：手写输入目录遗漏了 tsup noExternal 内联的 @quin/server，导致同一
   // HEAD 下修改 server 仍可能命中旧 bundle。依赖图作为权威输入，新增 workspace
   // 依赖时无需再同步维护缓存白名单。
   return [...new Set([...DEFAULT_E2E_DESKTOP_BUILD_INPUTS, ...packageInputPaths])].sort();
@@ -252,7 +252,7 @@ export function ensureE2EDesktopBuild({
     // Bug 根因：两个 full runner 会在锁外同时观察 miss，随后递归清理并重写同一个
     // packages/desktop/out。fingerprint 与 cache hit 必须在获得共享写锁后重新计算和检查。
     const fingerprint = createE2EDesktopBuildFingerprint({ ...fingerprintOptions, env });
-    const forceBuild = env.LUAN_E2E_FORCE_DESKTOP_BUILD === "1";
+    const forceBuild = env.QUIN_E2E_FORCE_DESKTOP_BUILD === "1";
     if (
       !forceBuild &&
       isE2EDesktopBuildCacheHit({
@@ -272,7 +272,7 @@ export function ensureE2EDesktopBuild({
     if (buildDesktop) {
       buildDesktop();
     } else {
-      execFileSync("pnpm", ["--filter", "@luan/desktop", "build:no-runtime-assets"], {
+      execFileSync("pnpm", ["--filter", "@quin/desktop", "build:no-runtime-assets"], {
         cwd: REPO_ROOT,
         env,
         shell: process.platform === "win32",

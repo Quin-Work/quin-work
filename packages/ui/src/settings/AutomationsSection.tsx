@@ -23,9 +23,9 @@ import {
   TID_OFFPEAK_TAB,
   isAutomationCreateLimitError,
   resolveWorkspaceKey,
-  type LuanAutomation,
-  type LuanOffPeakTask,
-} from "@luan/shared";
+  type QuinAutomation,
+  type QuinOffPeakTask,
+} from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   DropdownMenu,
@@ -39,7 +39,7 @@ import { toast as showToast, type ToastOptions } from "@/components/ui/toast.js"
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { AutomationScheduledTemplateIcon } from "@/settings/AutomationScheduledTemplateIcon.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useServices } from "@/hooks/useServices.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
@@ -190,7 +190,7 @@ function OffPeakCreateButton({
   greyTooltip?: string;
   onCreate: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   // disabled 按钮 pointer-events-none，tooltip 必须挂在外层可指针元素上。
   const button = (
     <Button
@@ -230,9 +230,9 @@ export interface AutomationDraft {
 type AutomationsView =
   | { mode: "list" }
   | { mode: "create"; draft: AutomationDraft | null }
-  | { mode: "edit"; automation: LuanAutomation }
+  | { mode: "edit"; automation: QuinAutomation }
   | { mode: "offpeak-create"; draft?: OffPeakCreateDraft }
-  | { mode: "offpeak-edit"; task: LuanOffPeakTask };
+  | { mode: "offpeak-edit"; task: QuinOffPeakTask };
 
 /** 主视图标签页：Scheduled 常驻，Idle-time 受灰度控制（D31）；不设 All 混排视图。 */
 export type AutomationsTab = "scheduled" | "idle";
@@ -312,12 +312,12 @@ function automationPromptSummary(prompt: string): string {
 }
 
 export function canRestartAutomation(
-  automation: Pick<LuanAutomation, "lifecycleStatus">,
+  automation: Pick<QuinAutomation, "lifecycleStatus">,
 ): boolean {
   return automation.lifecycleStatus === "failed";
 }
 
-export function canToggleAutomation(automation: Pick<LuanAutomation, "lifecycleStatus">): boolean {
+export function canToggleAutomation(automation: Pick<QuinAutomation, "lifecycleStatus">): boolean {
   return automation.lifecycleStatus !== "completed" && automation.lifecycleStatus !== "failed";
 }
 
@@ -343,19 +343,19 @@ export function getAutomationCreateErrorToastId(error: unknown): string {
 }
 
 export function resolveAutomationDetailTarget(
-  automations: readonly LuanAutomation[],
+  automations: readonly QuinAutomation[],
   automationId?: string | null,
-): LuanAutomation | null {
+): QuinAutomation | null {
   const targetId = automationId?.trim();
   if (!targetId) return null;
   return automations.find((automation) => automation.automationId === targetId) ?? null;
 }
 
 export function resolveAutomationDetailNavigation(
-  automations: readonly LuanAutomation[],
+  automations: readonly QuinAutomation[],
   automationId: string | null | undefined,
   listReady: boolean,
-): { status: "pending" } | { status: "missing" } | { status: "found"; target: LuanAutomation } {
+): { status: "pending" } | { status: "missing" } | { status: "found"; target: QuinAutomation } {
   if (!automationId?.trim() || !listReady) return { status: "pending" };
   const target = resolveAutomationDetailTarget(automations, automationId);
   return target ? { status: "found", target } : { status: "missing" };
@@ -368,7 +368,7 @@ export function isOffPeakDetailNavigationId(automationId: string | null | undefi
 
 /** D49：闲时轮尾卡跳转的并行解析路径；与 cron 的 resolveAutomationDetailNavigation 对称。 */
 export function resolveOffPeakDetailNavigation(
-  tasks: readonly LuanOffPeakTask[],
+  tasks: readonly QuinOffPeakTask[],
   offPeakTaskId: string | null | undefined,
   listReady: boolean,
   listError: string | null = null,
@@ -376,7 +376,7 @@ export function resolveOffPeakDetailNavigation(
   | { status: "pending" }
   | { status: "unavailable" }
   | { status: "missing" }
-  | { status: "found"; target: LuanOffPeakTask } {
+  | { status: "found"; target: QuinOffPeakTask } {
   const targetId = offPeakTaskId?.trim();
   if (!targetId || !listReady) return { status: "pending" };
   // review：store.refresh 吞错保留旧列表；列表不可信时不能做 found/missing 终审。
@@ -386,15 +386,15 @@ export function resolveOffPeakDetailNavigation(
 }
 
 interface AutomationActionsMenuProps {
-  automation: LuanAutomation;
+  automation: QuinAutomation;
   busy: boolean;
   canRestart: boolean;
   canToggle: boolean;
-  onRunNow: (automation: LuanAutomation) => void;
-  onEdit: (automation: LuanAutomation) => void;
-  onToggle: (automation: LuanAutomation, enabled: boolean) => void;
-  onRestart: (automation: LuanAutomation) => void;
-  onDelete: (automation: LuanAutomation) => void;
+  onRunNow: (automation: QuinAutomation) => void;
+  onEdit: (automation: QuinAutomation) => void;
+  onToggle: (automation: QuinAutomation, enabled: boolean) => void;
+  onRestart: (automation: QuinAutomation) => void;
+  onDelete: (automation: QuinAutomation) => void;
 }
 
 function AutomationActionsMenu({
@@ -408,7 +408,7 @@ function AutomationActionsMenu({
   onRestart,
   onDelete,
 }: AutomationActionsMenuProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -505,7 +505,7 @@ function AutomationActionsMenu({
 
 /** 状态筛选命中 0 条时的占位；复用闲时空态卡的描边样式，文案与「还没有任务」区分开。 */
 function AutomationStatusFilterEmpty() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <div className="rounded-[10px] border border-card-border px-3 py-3 text-ui-base text-foreground-subtle">
       {intl.formatMessage({ id: "automations.statusFilter.empty" })}
@@ -527,9 +527,9 @@ export function AutomationsSection({
   onOpenWorkflowConsumed,
   onOpenSession,
 }: AutomationsSectionProps) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const platform = usePlatform();
-  const { clientScenesService, offPeakTaskService, luanAgentService } = useServices();
+  const { clientScenesService, offPeakTaskService, quinAgentService } = useServices();
   const confirmDialog = useConfirmDialog();
   const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
   const providerSettingsRead = useProviderSettingsView();
@@ -710,14 +710,14 @@ export function AutomationsSection({
     void initialize({
       workspacePath,
       workspaceIdentity,
-      agentService: luanAgentService,
+      agentService: quinAgentService,
     }).then(() => {
       if (!disposed) setLoadedWorkspaceKey(workspaceKey);
     });
     return () => {
       disposed = true;
     };
-  }, [workspacePath, workspaceIdentity, luanAgentService, initialize]);
+  }, [workspacePath, workspaceIdentity, quinAgentService, initialize]);
 
   useEffect(() => {
     const nextTab = resolveAutomationTabAfterOffPeakChange(tab, offPeakVisible);
@@ -811,7 +811,7 @@ export function AutomationsSection({
     setRefreshing(true);
     try {
       await Promise.all([
-        refresh(luanAgentService),
+        refresh(quinAgentService),
         offPeakRefresh(offPeakTaskService),
         ...(offPeakGrayEnabled ? [offPeakRefreshCodingPlanSupport(offPeakTaskService)] : []),
       ]);
@@ -825,7 +825,7 @@ export function AutomationsSection({
     offPeakRefreshCodingPlanSupport,
     offPeakTaskService,
     refresh,
-    luanAgentService,
+    quinAgentService,
   ]);
 
   // New task 页模板卡跳转过来：消费预填草稿 → 切 idle tab + 打开创建表单预填。
@@ -1029,7 +1029,7 @@ export function AutomationsSection({
       workspaceIdentity: targetIdentity,
     }: AutomationEditSubmit) => {
       if (view.mode === "edit") {
-        const ok = await updateAutomation(view.automation.automationId, input, luanAgentService);
+        const ok = await updateAutomation(view.automation.automationId, input, quinAgentService);
         if (!ok) {
           toast(
             intl.formatMessage({
@@ -1051,7 +1051,7 @@ export function AutomationsSection({
           workspacePath: targetPath,
           workspaceIdentity: targetIdentity,
         },
-        luanAgentService,
+        quinAgentService,
       );
       void reportAutomationCreateResult(platform, {
         automationId: created?.automationId,
@@ -1085,13 +1085,13 @@ export function AutomationsSection({
       showAutomationCreateLimitToast,
       updateAutomation,
       view,
-      luanAgentService,
+      quinAgentService,
     ],
   );
 
   const handleToggle = useCallback(
-    async (automation: LuanAutomation, enabled: boolean) => {
-      await setEnabled(automation.automationId, enabled, luanAgentService);
+    async (automation: QuinAutomation, enabled: boolean) => {
+      await setEnabled(automation.automationId, enabled, quinAgentService);
       const message = useAutomationManagementStore.getState().error;
       if (message) toast(intl.formatMessage({ id: getAutomationActionErrorToastId("toggle") }));
       else {
@@ -1112,12 +1112,12 @@ export function AutomationsSection({
         setNow(Date.now());
       }
     },
-    [intl, setEnabled, luanAgentService],
+    [intl, setEnabled, quinAgentService],
   );
 
   const handleRestart = useCallback(
-    async (automation: LuanAutomation) => {
-      await restartAutomation(automation.automationId, luanAgentService);
+    async (automation: QuinAutomation) => {
+      await restartAutomation(automation.automationId, quinAgentService);
       const message = useAutomationManagementStore.getState().error;
       if (message)
         toast(
@@ -1127,11 +1127,11 @@ export function AutomationsSection({
         );
       else setNow(Date.now());
     },
-    [intl, restartAutomation, luanAgentService],
+    [intl, restartAutomation, quinAgentService],
   );
 
   const handleRunNow = useCallback(
-    async (automation: LuanAutomation, source: "list" | "editor" = "list") => {
+    async (automation: QuinAutomation, source: "list" | "editor" = "list") => {
       logger.debug("[automations] 立即运行交互开始", {
         automationId: automation.automationId,
         source,
@@ -1142,14 +1142,14 @@ export function AutomationsSection({
         automation,
         providerSettingsView,
       });
-      const result = await runAutomationNow(automation.automationId, luanAgentService);
+      const result = await runAutomationNow(automation.automationId, quinAgentService);
       logger.debug("[automations] 立即运行交互结束", {
         automationId: automation.automationId,
         source,
         result,
       });
       if (result === "queued") {
-        await loadRuns(automation.automationId, luanAgentService, true);
+        await loadRuns(automation.automationId, quinAgentService, true);
         const latestSessionId = useAutomationManagementStore
           .getState()
           .runsCache[automation.automationId]?.runs?.find(
@@ -1194,12 +1194,12 @@ export function AutomationsSection({
       platform,
       providerSettingsView,
       runAutomationNow,
-      luanAgentService,
+      quinAgentService,
     ],
   );
 
   const handleDelete = useCallback(
-    async (automation: LuanAutomation, source: "list" | "editor" = "list") => {
+    async (automation: QuinAutomation, source: "list" | "editor" = "list") => {
       const confirmed = await confirmDialog({
         presentation: "automation-confirmation",
         title: intl.formatMessage({ id: "automations.delete.title" }),
@@ -1220,7 +1220,7 @@ export function AutomationsSection({
         automation,
         providerSettingsView,
       });
-      await deleteAutomation(automation.automationId, luanAgentService);
+      await deleteAutomation(automation.automationId, quinAgentService);
       const message = useAutomationManagementStore.getState().error;
       if (message) toast(intl.formatMessage({ id: getAutomationActionErrorToastId("delete") }));
       // 若在编辑该任务的整页,删除后回列表。
@@ -1230,11 +1230,11 @@ export function AutomationsSection({
           : prev,
       );
     },
-    [confirmDialog, deleteAutomation, intl, platform, providerSettingsView, luanAgentService],
+    [confirmDialog, deleteAutomation, intl, platform, providerSettingsView, quinAgentService],
   );
 
   const handleOffPeakOpenSession = useCallback(
-    (task: LuanOffPeakTask) => {
+    (task: QuinOffPeakTask) => {
       if (!task.sessionId || !onOpenSession) return;
       onOpenSession({
         sessionId: task.sessionId,
@@ -1245,14 +1245,14 @@ export function AutomationsSection({
     [onOpenSession],
   );
 
-  const handleOffPeakOpen = useCallback((task: LuanOffPeakTask) => {
+  const handleOffPeakOpen = useCallback((task: QuinOffPeakTask) => {
     // 有 session 的卡片主点击不能直接跳会话：会使 Settings/History
     // 无法稳定到达。卡片主路径始终进入任务详情，会话只保留为显式次级动作。
     setView({ mode: "offpeak-edit", task });
   }, []);
 
   const handleOffPeakCancel = useCallback(
-    async (task: LuanOffPeakTask) => {
+    async (task: QuinOffPeakTask) => {
       const confirmed = await confirmDialog({
         title: intl.formatMessage({ id: "offPeak.cancel.title" }),
         description: intl.formatMessage(
@@ -1270,7 +1270,7 @@ export function AutomationsSection({
   );
 
   const handleOffPeakDelete = useCallback(
-    async (task: LuanOffPeakTask) => {
+    async (task: QuinOffPeakTask) => {
       const confirmed = await confirmDialog({
         title: intl.formatMessage({ id: "offPeak.delete.title" }),
         description: intl.formatMessage({ id: "offPeak.delete.description" }),
@@ -1290,7 +1290,7 @@ export function AutomationsSection({
   );
 
   const handleOffPeakDeleteHistory = useCallback(
-    async (task: LuanOffPeakTask) => {
+    async (task: QuinOffPeakTask) => {
       await offPeakDeleteHistory(task.offPeakTaskId, offPeakTaskService);
       const message = useOffPeakTaskStore.getState().error;
       if (message) toast(message);
@@ -1438,11 +1438,11 @@ export function AutomationsSection({
           runsEntry={view.mode === "edit" ? runsCache[view.automation.automationId] : undefined}
           onLoadRuns={() => {
             if (view.mode === "edit")
-              void loadRuns(view.automation.automationId, luanAgentService, true);
+              void loadRuns(view.automation.automationId, quinAgentService, true);
           }}
           onDeleteRun={(runId) => {
             if (view.mode === "edit") {
-              void deleteRun(view.automation.automationId, runId, luanAgentService);
+              void deleteRun(view.automation.automationId, runId, quinAgentService);
             }
           }}
           onOpenSession={

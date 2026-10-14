@@ -12,11 +12,11 @@ import {
   type ReactNode,
 } from "react";
 import { useStore } from "zustand";
-import type { IBroadcastService } from "@luan/services";
-import { createLuanStore, type LuanStore, type LuanState } from "./index.js";
+import type { IBroadcastService } from "@quin/services";
+import { createQuinStore, type QuinStore, type QuinState } from "./index.js";
 
 // 导出 Context 供测试直接注入已构造的 store 实例（如跨窗口广播抑制用例）。
-export const StoreContext = createContext<LuanStore | null>(null);
+export const StoreContext = createContext<QuinStore | null>(null);
 
 export function StoreProvider({
   broadcastService,
@@ -28,9 +28,9 @@ export function StoreProvider({
   children: ReactNode;
 }) {
   // 只在首次渲染时创建 store，避免 HMR 重复订阅
-  const storeRef = useRef<LuanStore | null>(null);
+  const storeRef = useRef<QuinStore | null>(null);
   if (!storeRef.current) {
-    storeRef.current = createLuanStore(broadcastService, {
+    storeRef.current = createQuinStore(broadcastService, {
       initialIsRestoringOAuthSession,
     });
   }
@@ -42,13 +42,13 @@ export function StoreProvider({
  * 消费 Zustand store 的 hook
  *
  * 用法：
- *   const theme = useLuanStore(s => s.theme);
- *   const setTheme = useLuanStore(s => s.setTheme);
+ *   const theme = useQuinStore(s => s.theme);
+ *   const setTheme = useQuinStore(s => s.setTheme);
  */
-export function useLuanStore<T>(selector: (state: LuanState) => T): T {
-  const store = useOptionalLuanStore();
+export function useQuinStore<T>(selector: (state: QuinState) => T): T {
+  const store = useOptionalQuinStore();
   if (!store) {
-    throw new Error("useLuanStore 必须在 StoreProvider 内使用");
+    throw new Error("useQuinStore 必须在 StoreProvider 内使用");
   }
   return useStore(store, selector);
 }
@@ -59,12 +59,12 @@ export function useLuanStore<T>(selector: (state: LuanState) => T): T {
  * 使用场景：组件链路会出现在没有 store 的宿主里（上游的对话行测试、内嵌视图），
  * 这些组件需要按「没有 store」降级（例如协作功能直接不可用），而不是把整棵树炸掉。
  */
-export function useOptionalLuanStore(): LuanStore | null {
+export function useOptionalQuinStore(): QuinStore | null {
   return useContext(StoreContext);
 }
 
 /**
- * 带默认值的容错版 useLuanStore（store 耦合剥离配套）。
+ * 带默认值的容错版 useQuinStore（store 耦合剥离配套）。
  *
  * 使用场景：宿主组件（PermissionDialog / 各 markdown 弹窗等）负责从 store 取
  * theme / codePreviewSettings，再通过 props 注入纯展示组件。这些宿主在单测里常被
@@ -73,7 +73,7 @@ export function useOptionalLuanStore(): LuanStore | null {
  *
  * 注意：selector 返回值与 defaultValue 都必须引用稳定，否则会造成无限重渲染。
  */
-export function useLuanStoreWithDefault<T>(selector: (state: LuanState) => T, defaultValue: T): T {
+export function useQuinStoreWithDefault<T>(selector: (state: QuinState) => T, defaultValue: T): T {
   const store = useContext(StoreContext);
   const subscribe = useCallback(
     (onStoreChange: () => void) => (store ? store.subscribe(onStoreChange) : () => {}),

@@ -9,8 +9,8 @@ import {
   TID_MODEL_PROVIDER_NAV_ITEM,
   TID_MODEL_PROVIDER_TEMPLATE_ITEM,
   testId,
-} from "@luan/shared";
-import type { ProviderApiType } from "@luan/provider";
+} from "@quin/shared";
+import type { ProviderApiType } from "@quin/provider";
 import {
   clickTestIdByDom,
   clickTestIdByWebDriver,

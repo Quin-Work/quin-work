@@ -1,5 +1,5 @@
-import type { OutputStyle, OutputStyleConfig } from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
+import type { OutputStyle, OutputStyleConfig } from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface IOutputStyleService {

@@ -79,7 +79,7 @@ export type BrowserTabResidencyState =
   | "restoring";
 
 /** 仅用于创建尚未提交首个 navigation entry 的 residency restore guest。 */
-export const BROWSER_VIEW_RESTORE_BOOTSTRAP_URL = "luan-browser-restore://pending";
+export const BROWSER_VIEW_RESTORE_BOOTSTRAP_URL = "quin-browser-restore://pending";
 
 /** Renderer 上报 tab shell 的展示事实；windowId 必须由 main 绑定可信 IPC sender。 */
 export interface BrowserViewResidencyReportPayload {
@@ -117,7 +117,7 @@ export interface BrowserViewCloseTabRequest {
   sessionId: string;
 }
 
-export const LOCAL_MEDIA_PREVIEW_SCHEME = "luan-media";
+export const LOCAL_MEDIA_PREVIEW_SCHEME = "quin-media";
 
 export function buildLocalMediaPreviewUrl(path: string): string {
   const url = new URL(`${LOCAL_MEDIA_PREVIEW_SCHEME}://local/preview`);
@@ -366,7 +366,7 @@ export interface SSHConfigAliasOption {
   source?: string;
 }
 
-export interface LuanStdioTapDevState {
+export interface QuinStdioTapDevState {
   enabled: boolean;
   visible: boolean;
   logDir: string;
@@ -713,11 +713,11 @@ export const DesktopCommandIds = {
   ExportLogs: "exportLogs",
   ToggleDevTools: "toggleDevTools",
   OpenResourceManager: "openResourceManager",
-  ToggleLuanStdioTapDevProxy: "toggleLuanStdioTapDevProxy",
-  SetLuanEndpointProduction: "setLuanEndpointProduction",
-  SetLuanEndpointTest: "setLuanEndpointTest",
-  SetLuanEndpointCustom: "setLuanEndpointCustom",
-  ResetLuanEndpoint: "resetLuanEndpoint",
+  ToggleQuinStdioTapDevProxy: "toggleQuinStdioTapDevProxy",
+  SetQuinEndpointProduction: "setQuinEndpointProduction",
+  SetQuinEndpointTest: "setQuinEndpointTest",
+  SetQuinEndpointCustom: "setQuinEndpointCustom",
+  ResetQuinEndpoint: "resetQuinEndpoint",
   ClearAllData: "clearAllData",
   ClearCodingPlanWebviewStorage: "clearCodingPlanWebviewStorage",
   GetCuaOsSupport: "getCuaOsSupport",
@@ -739,7 +739,7 @@ export type CuaOsSupport =
   | { kind: "not-applicable" };
 
 /**
- * 平台操作接口 —— 替代直接访问 window.luan
+ * 平台操作接口 —— 替代直接访问 window.quin
  *
  * 定义需要宿主环境（Electron main / Web server）参与的操作。
  * Desktop 和 Web 各自提供不同的实现，UI 层通过此接口统一消费。
@@ -786,7 +786,7 @@ export interface IPlatformService {
   createLocalMediaPreviewUrl?(path: string): string;
 
   /**
-   * 在宿主 ~/.luan 临时目录创建文本附件文件。
+   * 在宿主 ~/.quin 临时目录创建文本附件文件。
    * 手机远控必须通过 shared-host/platform proxy 写到桌面宿主，避免大文本进入 prompt payload。
    */
   createTempTextAttachment?(
@@ -828,7 +828,7 @@ export interface IPlatformService {
   writeClipboardText?(text: string): Promise<boolean>;
 
   /**
-   * 为皮肤壁纸路径登记本机媒体白名单并返回规范化路径（luan-media:// 只服务已登记文件）。
+   * 为皮肤壁纸路径登记本机媒体白名单并返回规范化路径（quin-media:// 只服务已登记文件）。
    * 只有 Desktop 实现；壁纸每次应用前都要调用（登记有 30 分钟 TTL）。
    */
   authorizeSkinMedia?(path: string): Promise<string>;
@@ -881,7 +881,7 @@ export interface IPlatformService {
   isDockerAvailable(): Promise<boolean>;
 
   /**
-   * Web Push（PRD-Luan-Work.md FR-8）。**只有 Web/PWA 端实现**：桌面端有自己的系统通知通道，
+   * Web Push（PRD-Quin-Work.md FR-8）。**只有 Web/PWA 端实现**：桌面端有自己的系统通知通道，
    * 浏览器推送在桌面壳里没有意义。缺席时设置页不渲染那一行，而不是渲染一个点了没反应的开关。
    */
   webPush?: import("./web-push.js").WebPushPlatformCapability | undefined;
@@ -914,7 +914,7 @@ export interface IPlatformService {
   openExternal(url: string): void;
 
   /**
-   * 协同房间端点（PRD-Luan-Work.md FR-5）。
+   * 协同房间端点（PRD-Quin-Work.md FR-5）。
    *
    * 返回 null 表示"这个宿主现在没有协作端点"（例如本地桌面还没起来服务端），
    * UI 据此显示"协作未启用"而不是转圈等一个永远不会连上的地址。
@@ -960,7 +960,7 @@ export interface IPlatformService {
   /** 使用系统默认应用打开本地文件；普通 Web 平台返回 unsupported。 */
   openExternalFile?(path: string): Promise<{ success: boolean; error?: string }>;
 
-  /** 打开 Luan Computer Use 的完整权限引导。Desktop only。 */
+  /** 打开 Quin Computer Use 的完整权限引导。Desktop only。 */
   openCuaPermissionOnboarding?(
     options?: OpenCuaPermissionOnboardingOptions,
   ): Promise<CuaAccessibilitySettingsResult>;
@@ -990,7 +990,7 @@ export interface IPlatformService {
    */
   onPaymentCallback(callback: (url: string) => void): () => void;
 
-  /** 注册 `luan://share/import?code=...` 导入意图。 */
+  /** 注册 `quin://share/import?code=...` 导入意图。 */
   onShareImport?(callback: (payload: { shareCode: string }) => void): () => void;
 
   /** 通知 main process renderer 已就绪，触发缓存的冷启动 deep link 转发 */
@@ -1055,7 +1055,7 @@ export interface IPlatformService {
   setShortcutRecordingActive?(active: boolean): void;
 
   /**
-   * 语音输入全局热键（PRD-Luan-Work.md FR-14.14 ③）。
+   * 语音输入全局热键（PRD-Quin-Work.md FR-14.14 ③）。
    *
    * 这是**唯一需要 OS 级按键接管**的能力：注册成功后，即使应用未聚焦，按下这组键也会
    * 触发 `onVoiceHotkeyTriggered`。因此：
@@ -1203,7 +1203,7 @@ export interface IPlatformService {
   /** 注册用户点击系统通知后跳转到对应任务的回调，返回 disposer */
   onTaskNotificationClick(handler: (taskId: string) => void): () => void;
 
-  /** 导出日志：打包 ~/.luan/v2 及外部 agent 日志为 zip 并在系统文件浏览器中显示 */
+  /** 导出日志：打包 ~/.quin/v2 及外部 agent 日志为 zip 并在系统文件浏览器中显示 */
   exportLogs(): Promise<{ success: boolean; path?: string; error?: string }>;
 
   /** 截取当前窗口，用于错误反馈携带现场画面；Web fallback 可返回 null */
@@ -1293,7 +1293,7 @@ export interface IPlatformService {
   }>;
 
   /** 开发环境 stdio tap proxy 开关状态；非桌面平台可不实现 */
-  getLuanStdioTapDevState?(): Promise<LuanStdioTapDevState>;
+  getQuinStdioTapDevState?(): Promise<QuinStdioTapDevState>;
 
   /** 是否为本地开发运行形态；桌面端用 !app.isPackaged 注入，Web 端可省略。 */
   isLocalDevelopmentRuntime?: boolean;

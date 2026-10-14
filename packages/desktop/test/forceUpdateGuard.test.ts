@@ -130,7 +130,7 @@ vi.mock("electron", () => {
   return {
     BrowserWindow,
     app: {
-      getAppPath: vi.fn(() => "/Applications/Luan Work.app/Contents/Resources/app.asar"),
+      getAppPath: vi.fn(() => "/Applications/Quin Work.app/Contents/Resources/app.asar"),
       quit: electronMocks.appQuitMock,
     },
     nativeTheme: {
@@ -255,9 +255,9 @@ describe("forceUpdateGuard", () => {
       "../src/main/forceUpdateGuard.js"
     );
 
-    const url = new URL(resolveForceUpdateClientConfigUrl("https://www.luanwork.com"));
+    const url = new URL(resolveForceUpdateClientConfigUrl("https://www.quinwork.com"));
 
-    expect(url.origin).toBe("https://www.luanwork.com");
+    expect(url.origin).toBe("https://www.quinwork.com");
     expect(url.pathname).toBe("/api/v1/client/configs");
     expect(url.searchParams.get("app_version")).toBeTruthy();
     expect(url.searchParams.get("platform")).toBe(`${process.platform}-${process.arch}`);
@@ -492,14 +492,14 @@ describe("forceUpdateGuard", () => {
     const result = await maybeBlockStartupForForceUpdate({
       locale: "en-US",
       logger: createLogger(),
-      endpointOrigin: "https://www.luanwork.com",
+      endpointOrigin: "https://www.quinwork.com",
       fetchRemoteConfig: async () => ({
         forceUpdate: { minimalVersion: "999.0.0" },
       }),
     });
 
     expect(result.blocked).toBe(true);
-    expect(electronMocks.shellOpenExternalMock).toHaveBeenCalledWith("https://www.luanwork.com/en");
+    expect(electronMocks.shellOpenExternalMock).toHaveBeenCalledWith("https://www.quinwork.com/en");
     expect(electronMocks.appQuitMock).toHaveBeenCalled();
   });
 

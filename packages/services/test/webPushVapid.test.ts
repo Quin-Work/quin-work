@@ -13,7 +13,7 @@ import {
 } from "../src/notifications/webPushVapid.js";
 
 /**
- * VAPID 签名（RFC 8292）。PRD-Luan-Work.md FR-8 的推送部分。
+ * VAPID 签名（RFC 8292）。PRD-Quin-Work.md FR-8 的推送部分。
  *
  * 为什么这些断言值得存在：VAPID 错了的表现是**推送服务回 401/403**，而本地测试若无其事——
  * 尤其是"aud 传了整条 endpoint"和"exp 超过 24 小时"这两种，都是"自己看着合理、推送服务一律拒收"。
@@ -171,7 +171,7 @@ test("subject 只接受 mailto: 或 https: URI", () => {
     () => buildVapidJwt({ ...base, subject: "push@example.com" }),
     /mailto: 或 https:/u,
   );
-  assert.doesNotThrow(() => buildVapidJwt({ ...base, subject: "https://luanwork.com/contact" }));
+  assert.doesNotThrow(() => buildVapidJwt({ ...base, subject: "https://quinwork.com/contact" }));
 });
 
 test("签名密钥必须是 65 字节未压缩点（k 参数要按 X9.62 传，不能塞 JWK）", () => {

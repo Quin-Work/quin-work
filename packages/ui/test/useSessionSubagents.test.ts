@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { LuanSessionEndedSubagent } from "@luan/shared";
+import type { QuinSessionEndedSubagent } from "@quin/shared";
 import {
   mergeEndedSubagentPages,
   resolveEndedSubagentRefreshTargetCount,
 } from "@/hooks/useSessionSubagents.js";
 
-function ended(childSessionId: string, endedAt: number): LuanSessionEndedSubagent {
+function ended(childSessionId: string, endedAt: number): QuinSessionEndedSubagent {
   return {
     childSessionId,
     subagentType: "Explore",

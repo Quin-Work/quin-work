@@ -3,7 +3,7 @@ import { installRequestSecurityDiagnostics } from "./request-security-edition/in
 import "./desktopEarlyDataBaseDirBootstrap.js";
 import "./desktopEarlyChromiumHardwareAccelerationBootstrap.js";
 import { powerSaveBlocker } from "electron";
-import { ensurePrivateLuanDataDirectories } from "@luan/services/node";
+import { ensurePrivateQuinDataDirectories } from "@quin/services/node";
 import {
   onLocalDatabaseStartupReady,
   configureDatabaseStartupQuit,
@@ -52,26 +52,26 @@ import {
   getConversationWorkspaceDir,
   normalizeRuntimeProcessEnv,
   setDataBaseDir,
-} from "@luan/services/node";
+} from "@quin/services/node";
 import {
   desktopMenuMessageIds,
   type Locale,
   type AppSettings,
   type AppSettingsPatch,
   PlatformChannels,
-  LUAN_ENV,
-  LUAN_PRODUCT_FLAVOR,
-  LUAN_AUTO_UPDATE_ENABLED,
-  DEFAULT_LUAN_ENDPOINT_ORIGIN,
+  QUIN_ENV,
+  QUIN_PRODUCT_FLAVOR,
+  QUIN_AUTO_UPDATE_ENABLED,
+  DEFAULT_QUIN_ENDPOINT_ORIGIN,
   DEFAULT_LOCALE,
-  TEST_LUAN_ENDPOINT_ORIGIN,
-  LUAN_VERSION,
-  buildLuanEndpointUrls,
+  TEST_QUIN_ENDPOINT_ORIGIN,
+  QUIN_VERSION,
+  buildQuinEndpointUrls,
   resolveWebRemoteControlRelayWsUrl,
-  resolveLuanEndpointOrigin,
+  resolveQuinEndpointOrigin,
   type UpdateStatePayload,
   HostMessageTypes,
-} from "@luan/shared";
+} from "@quin/shared";
 import { logger, webRemoteControlRelayLogger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
 import {
@@ -116,7 +116,7 @@ import {
   getDesktopMenuLabel as getDesktopMenuLabelByLocale,
   rebuildApplicationMenu,
   resolveSystemApplicationLocale,
-  updateLuanStdioTapDevMenuState,
+  updateQuinStdioTapDevMenuState,
 } from "./desktopApplicationMenu.js";
 import { applyAppIcon } from "./desktopWindowChrome.js";
 import { ensureWindowsDevTaskbarShortcut } from "./desktopDevTaskbarShortcut.js";
@@ -140,7 +140,7 @@ import {
   syncApplicationUnreadBadge,
   handleDesktopWindowCloseRequest,
 } from "./desktopWindowLifecycle.js";
-import { resolveLuanBuiltinProviderConfigFilePath } from "./desktopProviderConfig.js";
+import { resolveQuinBuiltinProviderConfigFilePath } from "./desktopProviderConfig.js";
 import {
   getCredentialsDir,
   isDockerDaemonAvailable,
@@ -150,7 +150,7 @@ import {
   loadHostProcessEnvFromLocalFiles,
   resolveBundledGlmBinaryPath,
   resolveRemoteAssetDirs,
-  resolveLuanEndpointEnvBaseOrigin,
+  resolveQuinEndpointEnvBaseOrigin,
   desktopRuntimeEnv,
   runtimeApplicationName,
   runtimeHomePath,
@@ -224,9 +224,9 @@ registerLocalMediaPreviewScheme(protocol, [PLUGIN_SANDBOX_PRIVILEGED_SCHEME]);
 const localMediaPreviewPathRegistry = createLocalMediaPreviewPathRegistry();
 
 // e2e 由 Chromedriver 管理远程调试端口；如果这里继续固定到 9229，
-// 会和开发态已打开的 Luan Dev 抢端口，导致 WebDriver session 创建前白屏超时。
+// 会和开发态已打开的 Quin Dev 抢端口，导致 WebDriver session 创建前白屏超时。
 // 仅本地开发运行默认开启远程调试端口，并允许 e2e 通过环境变量交给 Chromedriver 接管。
-if (!app.isPackaged && process.env.LUAN_DISABLE_FIXED_REMOTE_DEBUGGING_PORT !== "1") {
+if (!app.isPackaged && process.env.QUIN_DISABLE_FIXED_REMOTE_DEBUGGING_PORT !== "1") {
   app.commandLine.appendSwitch("remote-debugging-port", "9229");
 }
 
@@ -511,7 +511,7 @@ async function runBrowserCommandOnView(params: {
 let currentDesktopZoomLevel = 0;
 let currentDesktopWindowSize: DesktopWindowSize | undefined;
 const preloadPath = join(import.meta.dirname, "../preload/index.cjs");
-const settingsFile = join(homedir(), ".luan", "v2", "setting.json");
+const settingsFile = join(homedir(), ".quin", "v2", "setting.json");
 let activeAppShutdownPolicy = resolveAppShutdownPolicy("normal", process.platform);
 let activeAppShutdownKind: AppShutdownKind | null = null;
 const WINDOWS_AGENT_FORCE_KILL_TIMEOUT_MS = 2_000;
@@ -646,11 +646,11 @@ const mainSettingService = createSettingService();
 const webRemoteControlCredentialService = createCredentialService();
 const appLaunchGate = createAppLaunchGate();
 const appLaunchCoordinator = createAppLaunchCoordinator(appLaunchGate);
-async function resolveCurrentLuanEndpointOrigin() {
-  return resolveLuanEndpointOrigin({
-    env: LUAN_ENV,
-    envBaseOrigin: resolveLuanEndpointEnvBaseOrigin(hostProcessLocalEnv),
-    overrideOrigin: (await mainSettingService.get()).luanEndpointOrigin,
+async function resolveCurrentQuinEndpointOrigin() {
+  return resolveQuinEndpointOrigin({
+    env: QUIN_ENV,
+    envBaseOrigin: resolveQuinEndpointEnvBaseOrigin(hostProcessLocalEnv),
+    overrideOrigin: (await mainSettingService.get()).quinEndpointOrigin,
   });
 }
 let desktopContextPromptRollout: ReturnType<typeof createDesktopContextPromptRollout> | undefined;
@@ -701,7 +701,7 @@ function awaitFirstHostSpawnDecision(): Promise<void> {
 }
 app.on("browser-window-focus", (_event, win) => {
   rebuildMenu();
-  // 设置/更新等无 Host 的 Luan 窗口也算前台：router 会先把旧 workspace Host 清成 null，
+  // 设置/更新等无 Host 的 Quin 窗口也算前台：router 会先把旧 workspace Host 清成 null，
   // 再把无 Host 的新窗口事实静默丢弃，避免旧会话 PiP 继续显示。
   cuaPipFocusRouter.focusWindow(resolveCuaPipWindowKey(win));
 });
@@ -731,28 +731,28 @@ const webRemoteControlSharedHostAttachments = createWebRemoteControlSharedHostAt
 const deviceMid = ensureDesktopDeviceMidSync();
 // 帮助配置是公开读取，不能复用下面附带账号鉴权的灰度响应缓存。
 const readHelpConfig = createDesktopHelpConfigReader({
-  appVersion: LUAN_VERSION || app.getVersion(),
+  appVersion: QUIN_VERSION || app.getVersion(),
   deviceMid,
-  resolveEndpointOrigin: resolveCurrentLuanEndpointOrigin,
+  resolveEndpointOrigin: resolveCurrentQuinEndpointOrigin,
 });
 // 同一个 /api/v1/client/configs fetcher 供两个灰度 rollout 共用（请求参数与鉴权完全一致，
 // 各自独立缓存/去重，服务端按 data.configs.<key> 区分功能）。
 const electronClientConfigsFetcher = createElectronDesktopContextPromptConfigFetcher({
-  appVersion: LUAN_VERSION || app.getVersion(),
+  appVersion: QUIN_VERSION || app.getVersion(),
   deviceMid,
-  resolveEndpointOrigin: resolveCurrentLuanEndpointOrigin,
+  resolveEndpointOrigin: resolveCurrentQuinEndpointOrigin,
 });
 desktopContextPromptRollout = createDesktopContextPromptRollout({
   fetchConfig: electronClientConfigsFetcher,
   logger,
 });
-const webRemoteControlAppVersion = LUAN_VERSION || app.getVersion();
-const defaultLuanEndpointUrls = buildLuanEndpointUrls(DEFAULT_LUAN_ENDPOINT_ORIGIN, {
+const webRemoteControlAppVersion = QUIN_VERSION || app.getVersion();
+const defaultQuinEndpointUrls = buildQuinEndpointUrls(DEFAULT_QUIN_ENDPOINT_ORIGIN, {
   appVersion: webRemoteControlAppVersion,
 });
 const webRemoteControlRelayWsEnvOverride =
-  process.env["LUAN_WEB_REMOTE_CONTROL_RELAY_WS_URL"]?.trim();
-const webRemoteControlUrlEnvOverride = process.env["LUAN_WEB_REMOTE_CONTROL_URL"]?.trim();
+  process.env["QUIN_WEB_REMOTE_CONTROL_RELAY_WS_URL"]?.trim();
+const webRemoteControlUrlEnvOverride = process.env["QUIN_WEB_REMOTE_CONTROL_URL"]?.trim();
 
 function extractOpenWorkspacePathFromDeepLinkUrl(url: string): string | null {
   try {
@@ -778,7 +778,7 @@ let startupOpenWorkspaceRequest: ExplicitStartupWorkspaceRequest | null =
 
 const webRemoteControlManager = createWebRemoteControlManager({
   getEndpointUrls: async () => {
-    const derived = buildLuanEndpointUrls(await resolveCurrentLuanEndpointOrigin(), {
+    const derived = buildQuinEndpointUrls(await resolveCurrentQuinEndpointOrigin(), {
       appVersion: webRemoteControlAppVersion,
     });
     return {
@@ -791,10 +791,10 @@ const webRemoteControlManager = createWebRemoteControlManager({
     };
   },
   relayWsUrl: resolveWebRemoteControlRelayWsUrl({
-    endpointOrigin: DEFAULT_LUAN_ENDPOINT_ORIGIN,
+    endpointOrigin: DEFAULT_QUIN_ENDPOINT_ORIGIN,
     overrideUrl: webRemoteControlRelayWsEnvOverride,
   }),
-  mobileRemoteControlUrl: webRemoteControlUrlEnvOverride || defaultLuanEndpointUrls.remoteUrl,
+  mobileRemoteControlUrl: webRemoteControlUrlEnvOverride || defaultQuinEndpointUrls.remoteUrl,
   deviceMid,
   deviceName: hostname(),
   appVersion: webRemoteControlAppVersion,
@@ -1065,7 +1065,7 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
     })
     .finally(() => {
       // before-quit 是同步事件。只发 Dispose 就继续退出 main 的话，
-      // host 还没等到 agent 进程树的 SIGTERM/SIGKILL 兜底完成就被带走，luan-cli 会被 init 接管成残留进程。
+      // host 还没等到 agent 进程树的 SIGTERM/SIGKILL 兜底完成就被带走，quin-cli 会被 init 接管成残留进程。
       // 这里先拦截第一次退出，等待 host 清理完成后再放行第二次 app.quit。
       hasPreparedAppQuit = true;
       appQuitPreparationInFlight = null;
@@ -1076,7 +1076,7 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
 
 function exitPreparedApp(reason: string): never | void {
   logger.info(`[app-quit] exiting prepared app (${reason})`);
-  if (process.env.LUAN_E2E_RUN_ID?.trim()) {
+  if (process.env.QUIN_E2E_RUN_ID?.trim()) {
     flushMainE2ECoverage((error) => {
       logger.warn("[e2e-coverage] main coverage flush failed", error);
     });
@@ -1285,12 +1285,12 @@ async function prepareWindowsProcessesForUpdateInstall() {
 
 function shouldConfirmAppQuit() {
   // 开发环境里的普通会话经常需要重启 Electron，只在 production 下拦截，避免打断调试。
-  return LUAN_ENV === "production" && getRunningAgentSessionCount() > 0;
+  return QUIN_ENV === "production" && getRunningAgentSessionCount() > 0;
 }
 
 function confirmAppQuit(originWindow?: BrowserWindow | null) {
   if (!shouldConfirmAppQuit()) {
-    logger.info(`[app-quit] quit confirmation skipped in ${LUAN_ENV}`);
+    logger.info(`[app-quit] quit confirmation skipped in ${QUIN_ENV}`);
     return true;
   }
 
@@ -1335,14 +1335,14 @@ async function executeDesktopCommandForApp(
     command,
     senderWindow,
     logger,
-    updateLuanStdioTapDevMenuState,
+    updateQuinStdioTapDevMenuState,
     onDesktopZoomChanged: (zoomLevel) => {
       currentDesktopZoomLevel = clampDesktopZoomLevel(zoomLevel);
       rebuildMenu();
     },
     settingService: mainSettingService,
-    onLuanEndpointChanged: handleLuanEndpointChanged,
-    luanEndpointEnvBaseOrigin: resolveLuanEndpointEnvBaseOrigin(hostProcessLocalEnv),
+    onQuinEndpointChanged: handleQuinEndpointChanged,
+    quinEndpointEnvBaseOrigin: resolveQuinEndpointEnvBaseOrigin(hostProcessLocalEnv),
     onRelaunchApp: async () => {
       await prepareAppQuit("desktop-command-relaunch");
       app.relaunch();
@@ -1353,21 +1353,21 @@ async function executeDesktopCommandForApp(
   });
 }
 
-async function resolveLuanEndpointSelection(): Promise<"production" | "test" | "custom"> {
-  if (LUAN_ENV === "production") {
+async function resolveQuinEndpointSelection(): Promise<"production" | "test" | "custom"> {
+  if (QUIN_ENV === "production") {
     return "production";
   }
-  const origin = await resolveCurrentLuanEndpointOrigin();
-  if (origin === DEFAULT_LUAN_ENDPOINT_ORIGIN) {
+  const origin = await resolveCurrentQuinEndpointOrigin();
+  if (origin === DEFAULT_QUIN_ENDPOINT_ORIGIN) {
     return "production";
   }
-  if (origin === TEST_LUAN_ENDPOINT_ORIGIN) {
+  if (origin === TEST_QUIN_ENDPOINT_ORIGIN) {
     return "test";
   }
   return "custom";
 }
 
-async function handleLuanEndpointChanged() {
+async function handleQuinEndpointChanged() {
   rebuildMenu();
   for (const win of getApplicationWindowsExcludingCuaIndicator()) {
     await webRemoteControlManagerRef.current?.suspend(win.id, "endpoint-changed");
@@ -1409,11 +1409,11 @@ function resetShortcutRecordingForWebContents(webContentsId: number) {
 }
 
 function rebuildMenu() {
-  void Promise.all([resolveLuanEndpointSelection(), mainSettingService.get()]).then(
-    ([luanEndpointSelection, settings]) => {
+  void Promise.all([resolveQuinEndpointSelection(), mainSettingService.get()]).then(
+    ([quinEndpointSelection, settings]) => {
       rebuildApplicationMenu({
         currentApplicationLocale,
-        luanEndpointSelection,
+        quinEndpointSelection,
         executeDesktopCommand: executeDesktopCommandForApp,
         currentZoomLevel: resolveFocusedDesktopZoomLevel(),
         // 菜单 accelerator 跟随用户快捷键设置（shortcutBindings 用户覆盖）
@@ -1695,7 +1695,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
         label,
         {
           ...initMessage,
-          luanBuiltinProviderConfigFilePath: resolveLuanBuiltinProviderConfigFilePath(),
+          quinBuiltinProviderConfigFilePath: resolveQuinBuiltinProviderConfigFilePath(),
         },
         {
           hostProcessLocalEnv,
@@ -1923,7 +1923,7 @@ app.whenReady().then(async () => {
   installLocalMediaPreviewProtocol(session.defaultSession.protocol, {
     isPathAuthorized: localMediaPreviewPathRegistry.isAuthorized,
   });
-  // 插件 UI 沙箱：注册表 + renderer 可调 IPC；scheme 的 privileged 注册已随 luan-media 在 ready 前完成。
+  // 插件 UI 沙箱：注册表 + renderer 可调 IPC；scheme 的 privileged 注册已随 quin-media 在 ready 前完成。
   installPluginSandboxHost({
     preloadPath: join(import.meta.dirname, "../preload/pluginSandbox.cjs"),
     rendererDir: join(import.meta.dirname, "../renderer"),
@@ -1934,10 +1934,10 @@ app.whenReady().then(async () => {
       : {}),
     logger: console,
     // e2e L05（配额）：只在 e2e run 里允许缩小注册表容量。
-    ...(process.env.LUAN_E2E_RUN_ID?.trim() &&
-    Number.isInteger(Number(process.env.LUAN_E2E_PLUGIN_SANDBOX_MAX_ENTRIES)) &&
-    Number(process.env.LUAN_E2E_PLUGIN_SANDBOX_MAX_ENTRIES) > 0
-      ? { registryMaxEntries: Number(process.env.LUAN_E2E_PLUGIN_SANDBOX_MAX_ENTRIES) }
+    ...(process.env.QUIN_E2E_RUN_ID?.trim() &&
+    Number.isInteger(Number(process.env.QUIN_E2E_PLUGIN_SANDBOX_MAX_ENTRIES)) &&
+    Number(process.env.QUIN_E2E_PLUGIN_SANDBOX_MAX_ENTRIES) > 0
+      ? { registryMaxEntries: Number(process.env.QUIN_E2E_PLUGIN_SANDBOX_MAX_ENTRIES) }
       : {}),
   });
   // Electron 的 net.request 只能在 app ready 后使用；灰度请求仍是旁路预热，不阻塞首个 Host。
@@ -2017,15 +2017,15 @@ app.whenReady().then(async () => {
 
   if (process.platform === "win32") {
     // 打包态必须与 NSIS 快捷方式使用同一 AUMID，否则 Shell 把它们当成不同应用。
-    // 开发态用独立 AUMID（`com.luanwork.app.dev`），并配一个同 AUMID 的开始菜单
+    // 开发态用独立 AUMID（`com.quinwork.app.dev`），并配一个同 AUMID 的开始菜单
     // 快捷方式——Windows 11 的任务栏只按 AUMID/exe 归属渲染按钮，未注册快捷方式时
     // 会回退成 electron.exe 的默认图标（Electron 原子）与名字（"Electron"）。
     app.setAppUserModelId(
-      resolveWindowsAppUserModelIdForFlavor(LUAN_PRODUCT_FLAVOR, { isPackaged: app.isPackaged }),
+      resolveWindowsAppUserModelIdForFlavor(QUIN_PRODUCT_FLAVOR, { isPackaged: app.isPackaged }),
     );
     ensureWindowsDevTaskbarShortcut({
       appPath: app.getAppPath(),
-      appUserModelId: resolveWindowsAppUserModelIdForFlavor(LUAN_PRODUCT_FLAVOR, {
+      appUserModelId: resolveWindowsAppUserModelIdForFlavor(QUIN_PRODUCT_FLAVOR, {
         isPackaged: false,
       }),
       iconPath: iconPath,
@@ -2057,7 +2057,7 @@ app.whenReady().then(async () => {
     logger.warn("[desktop-network] Chromium network policy bootstrap failed:", error);
   }
   try {
-    // 渲染层 CSP（FR-6.11）：默认 report-only，违规只报到控制台；要收紧用 LUAN_CSP_MODE=enforce。
+    // 渲染层 CSP（FR-6.11）：默认 report-only，违规只报到控制台；要收紧用 QUIN_CSP_MODE=enforce。
     applyDesktopContentSecurityPolicy(session.defaultSession, { logger });
   } catch (error) {
     logger.warn("[desktop-csp] content security policy install failed:", error);
@@ -2086,11 +2086,11 @@ app.whenReady().then(async () => {
   logWindowsBundledRuntimeIntegrityDiagnostic();
 
   // 启动自动更新检查（后台执行，不阻塞主界面）
-  // Preview 身份无论连接哪个后端都不自动更新：stable feed 上只分发正式 Luan Work 安装包，
+  // Preview 身份无论连接哪个后端都不自动更新：stable feed 上只分发正式 Quin Work 安装包，
   // 不向 Preview 渠道提供更新。构建期未启用自动更新时同样不更新
   // （见 docs/desktop/build-time-optional-capabilities.md）。
   void initAutoUpdater({
-    enabled: LUAN_PRODUCT_FLAVOR === "production" && LUAN_AUTO_UPDATE_ENABLED,
+    enabled: QUIN_PRODUCT_FLAVOR === "production" && QUIN_AUTO_UPDATE_ENABLED,
     onBeforeQuitAndInstall: async () => {
       await prepareAppQuit("auto-update quitAndInstall", "update-install");
       if (process.platform === "win32") {
@@ -2100,7 +2100,7 @@ app.whenReady().then(async () => {
     settingService: mainSettingService,
     locale: currentApplicationLocale,
     deviceMid,
-    resolveEndpointOrigin: resolveCurrentLuanEndpointOrigin,
+    resolveEndpointOrigin: resolveCurrentQuinEndpointOrigin,
     updateFeedSource: resolveUpdateFeedSourceFromStartupConfig({
       argv: process.argv,
       env: process.env,
@@ -2310,30 +2310,30 @@ app.whenReady().then(async () => {
   });
 
   // FR-3.10：数据目录权限收紧到 0700（Windows 上 chmod 对目录不生效，那里只保证存在）。
-  await ensurePrivateLuanDataDirectories();
+  await ensurePrivateQuinDataDirectories();
 
   // 遥测移除后不再有 ARMS/数仓上报初始化；崩溃本地归档（appCrashCaptureBootstrap）
   // 在模块加载时已启动，导日志、崩溃 dump 与性能 UI 采集不受影响。
 
   // 本地未打包 dev 构建（app.isPackaged === false）必须跳过远端强制升级 gate。
-  // 原因：force-update gate 只看 LUAN_ENV === "production"，但 dev 构建（如 dev:desktop:cua
+  // 原因：force-update gate 只看 QUIN_ENV === "production"，但 dev 构建（如 dev:desktop:cua
   // 连真实后端测 computer use）虽指向 production 后端，版本号却滞后于线上 release（feature
   // 分支不 bump 版本），会被 release minimalVersion 误判为"需强制升级"而启动秒退。force-update
   // 是面向打包发布客户端的安全门，对未打包 dev 运行时无意义。打包版 app.isPackaged === true，
   // gate 照常生效，对真实用户零影响。
   const skipForceUpdateForLocalDevRuntime = !app.isPackaged;
   const forceUpdateGuardResult =
-    LUAN_PRODUCT_FLAVOR === "production" && !skipForceUpdateForLocalDevRuntime
+    QUIN_PRODUCT_FLAVOR === "production" && !skipForceUpdateForLocalDevRuntime
       ? await maybeBlockStartupForForceUpdate({
           locale: currentApplicationLocale,
           logger,
-          endpointOrigin: await resolveCurrentLuanEndpointOrigin(),
+          endpointOrigin: await resolveCurrentQuinEndpointOrigin(),
           onBlocked: () => {
             forceUpdateMainWindowCreationBlocked = true;
           },
         })
       : { blocked: false };
-  if (LUAN_PRODUCT_FLAVOR !== "production") {
+  if (QUIN_PRODUCT_FLAVOR !== "production") {
     logger.info("[force-update] Preview 跳过远端强制升级检查");
   } else if (skipForceUpdateForLocalDevRuntime) {
     logger.info("[force-update] 本地 dev 构建（未打包）跳过远端强制升级检查");

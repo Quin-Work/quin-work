@@ -1,7 +1,7 @@
 "use client";
 
-import type { FileMediaPreview } from "@luan/shared";
-import { decodeMarkdownArtifactImageSource } from "@luan/shared";
+import type { FileMediaPreview } from "@quin/shared";
+import { decodeMarkdownArtifactImageSource } from "@quin/shared";
 import { ImageIcon, ImageOffIcon } from "lucide-react";
 import { Children, isValidElement } from "react";
 import type { ComponentProps, MouseEvent } from "react";
@@ -18,7 +18,7 @@ import {
 } from "@/components/ai-elements/image-thumbnail-gallery.js";
 import { cn } from "@/components/lib/utils.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { isImagePreviewPath } from "@/lib/codeViewer.js";
 import { resolveMarkdownFileLink } from "@/lib/markdownFileLink.js";
 import { logger } from "@/logger.js";
@@ -152,7 +152,7 @@ export function MarkdownImage({
   workspaceHomePath,
   ...props
 }: MarkdownImageProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const services = useOptionalServices();
   const resolvedSrc = typeof src === "string" ? src : "";
   const artifactRef = useMemo(() => decodeMarkdownArtifactImageSource(resolvedSrc), [resolvedSrc]);

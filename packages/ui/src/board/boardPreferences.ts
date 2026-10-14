@@ -9,14 +9,14 @@ import type { BoardGridId } from "./engine/index.js";
 /**
  * 画板的本地偏好：背景样式、主题模式、拖动吸附。
  *
- * 与引擎开关（`luan:board-engine`）同一套做法：存在 localStorage，读失败或值不认识就按默认，
+ * 与引擎开关（`quin:board-engine`）同一套做法：存在 localStorage，读失败或值不认识就按默认，
  * **不抛错、不留半截状态**——画布打不开比"背景回到圆点"严重得多。
  * 偏好属于"这台机器上的这个面板"，不进 Host 文档（那是别人共享的画布内容）。
  */
 
-export const BOARD_BACKGROUND_STORAGE_KEY = "luan:board-background";
-export const BOARD_SNAP_STORAGE_KEY = "luan:board-snap";
-export const BOARD_THEME_STORAGE_KEY = "luan:board-theme";
+export const BOARD_BACKGROUND_STORAGE_KEY = "quin:board-background";
+export const BOARD_SNAP_STORAGE_KEY = "quin:board-snap";
+export const BOARD_THEME_STORAGE_KEY = "quin:board-theme";
 
 export type BoardPreferenceKey =
   | typeof BOARD_BACKGROUND_STORAGE_KEY

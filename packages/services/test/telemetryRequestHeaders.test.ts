@@ -35,7 +35,7 @@ it("adds every public header and re-reads authorization on retry and logout", as
     osVersion: "24.0",
     releaseChannel: "test",
     randomUUID: () => "device-1",
-    resolveLuanEndpointOrigin: () => "https://www.luanwork.com",
+    resolveQuinEndpointOrigin: () => "https://www.quinwork.com",
     sleep: async () => {
       token = "Bearer second";
     },
@@ -44,10 +44,10 @@ it("adds every public header and re-reads authorization on retry and logout", as
   expect(fetchImpl.mock.calls[0]?.[1]?.redirect).toBe("error");
   expect(fetchImpl.mock.calls[0]?.[1]?.headers).toEqual({
     "Content-Type": "application/json",
-    "User-Agent": "Luan Work/1.2.3",
-    "HTTP-Referer": "https://www.luanwork.com",
+    "User-Agent": "Quin Work/1.2.3",
+    "HTTP-Referer": "https://www.quinwork.com",
     "X-Title": "Z Code@electron",
-    "X-Luan Work-App-Version": "1.2.3",
+    "X-Quin Work-App-Version": "1.2.3",
     "X-Platform": "darwin-arm64",
     "X-Release-Channel": "test",
     "X-Client-Language": "zh-CN",
@@ -76,12 +76,12 @@ it.each(["zai", "bigmodel"])(
     const values: Record<string, string> = {
       "oauth:active_provider": provider,
       [`oauth:${provider}:user_info`]: '{"id":"u1"}',
-      luanjwttoken: "jwt-1",
+      quinjwttoken: "jwt-1",
     };
     const load = vi.fn(async (key: string) => values[key] ?? null);
     const authorization = createTelemetryAuthorizationLoader({ load });
     expect(await authorization("u1")).toBe("Bearer jwt-1");
-    values.luanjwttoken = "jwt-2";
+    values.quinjwttoken = "jwt-2";
     expect(await authorization("u1")).toBe("Bearer jwt-2");
     expect(await authorization("other-user")).toBeNull();
     delete values["oauth:active_provider"];

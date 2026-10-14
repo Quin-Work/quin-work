@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { toolCallDisplaySchema, toolOutputSchema } from "../src/luan-protocol-v4/toolDisplay.js";
-import { v4ConversationWorkflowRunSummarySchema } from "../src/luan-protocol-v4/transport.js";
-import { readWorkflowRunStopReason } from "../src/luan-protocol-v4/workflow-runs-lineage.js";
+import { toolCallDisplaySchema, toolOutputSchema } from "../src/quin-protocol-v4/toolDisplay.js";
+import { v4ConversationWorkflowRunSummarySchema } from "../src/quin-protocol-v4/transport.js";
+import { readWorkflowRunStopReason } from "../src/quin-protocol-v4/workflow-runs-lineage.js";
 import {
   WORKFLOW_RUN_OBSERVATION_STATUSES,
   WORKFLOW_RUN_STOP_REASONS,
@@ -12,10 +12,10 @@ import {
   toolCallListWorkflowRunsDisplaySchema,
   toolCallResumeWorkflowRunDisplaySchema,
   toolCallSavedWorkflowListDisplaySchema,
-} from "../src/luan-protocol-v4/workflow-observation-display.js";
+} from "../src/quin-protocol-v4/workflow-observation-display.js";
 
 /**
- * 观察类工作流工具卡（`packages/shared/src/luan-protocol-v4/workflow-observation-display.ts`）的
+ * 观察类工作流工具卡（`packages/shared/src/quin-protocol-v4/workflow-observation-display.ts`）的
  * 可观察契约。
  *
  * 这个模块没有可执行逻辑，运行时面就是六个 `kind` 的 zod schema 加两份词表常量，但它们卡在一条
@@ -167,7 +167,7 @@ function savedWorkflowRow(overrides: Record<string, unknown> = {}): Record<strin
   return {
     name: "夜间回归",
     scope: "workspace",
-    path: ".luan/workflows/night.md",
+    path: ".quin/workflows/night.md",
     argNames: [],
     ...overrides,
   };
@@ -179,8 +179,8 @@ function savedListDisplay(overrides: Record<string, unknown> = {}): Record<strin
 
 function modelRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    id: "luan-fast",
-    providerId: "luan",
+    id: "quin-fast",
+    providerId: "quin",
     modelId: "fast",
     reasoningLevels: [],
     ...overrides,
@@ -780,7 +780,7 @@ test("saved_workflow_list：invalid 可缺席，每行的 name 与 path 不得�
           argNames: times(32, () => "arg"),
         }),
       ],
-      invalid: [{ path: ".luan/workflows/broken.md", reason: "r".repeat(1_024) }],
+      invalid: [{ path: ".quin/workflows/broken.md", reason: "r".repeat(1_024) }],
       truncated: false,
     }),
     "上限临界值",
@@ -789,7 +789,7 @@ test("saved_workflow_list：invalid 可缺席，每行的 name 与 path 不得�
   assertPasses(schema, savedListDisplay({ invalid: [] }), "空的 invalid");
   assertPasses(
     schema,
-    savedListDisplay({ invalid: [{ path: ".luan/workflows/broken.md" }] }),
+    savedListDisplay({ invalid: [{ path: ".quin/workflows/broken.md" }] }),
     "invalid 少原因",
   );
   assertRejected(
@@ -870,7 +870,7 @@ test("list_models：100 行上限，id / providerId / modelId 三者都不得为
   const schema = toolCallListModelsDisplaySchema;
   assertPasses(schema, listModelsDisplay(), "基准一行");
   assertPasses(schema, listModelsDisplay({ models: [] }), "空目录");
-  assertPasses(schema, listModelsDisplay({ current: "luan-fast" }), "带当前模型");
+  assertPasses(schema, listModelsDisplay({ current: "quin-fast" }), "带当前模型");
   assertPasses(
     schema,
     listModelsDisplay({

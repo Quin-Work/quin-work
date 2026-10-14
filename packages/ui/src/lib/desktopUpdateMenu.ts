@@ -1,8 +1,8 @@
-import { LUAN_PRODUCT_FLAVOR, type LuanProductFlavor, type UpdateStatePayload } from "@luan/shared";
+import { QUIN_PRODUCT_FLAVOR, type QuinProductFlavor, type UpdateStatePayload } from "@quin/shared";
 
 // 更新入口跟随产品身份而不是后端环境：Preview 身份（含生产后端的 Preview）禁用更新器。
 export function shouldShowDesktopUpdateEntry(
-  flavor: LuanProductFlavor = LUAN_PRODUCT_FLAVOR,
+  flavor: QuinProductFlavor = QUIN_PRODUCT_FLAVOR,
 ): boolean {
   return flavor === "production";
 }

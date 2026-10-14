@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { ExecuteGroupToolCallBlock } from "@/ToolCallBlocks/renderers/execute-group.js";
 
 function renderExecuteGroup(
@@ -11,7 +11,7 @@ function renderExecuteGroup(
 ) {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: locale },
       createElement(ExecuteGroupToolCallBlock, {
         toolCallNode: {

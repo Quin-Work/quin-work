@@ -1,9 +1,9 @@
-import type { IServiceAccessor } from "@luan/services";
+import type { IServiceAccessor } from "@quin/services";
 import {
   type ProviderFamilyDomain,
   resolveModelProviderFamilyIdByProviderId,
   resolveProviderFamilyDomainFromOAuthProvider,
-} from "@luan/shared";
+} from "@quin/shared";
 import { logger } from "@/logger.js";
 
 function inferProviderFamilyDomainFromSelection(

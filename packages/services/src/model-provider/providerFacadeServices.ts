@@ -1,5 +1,5 @@
-import type { Event } from "@luan/rpc";
-import { ServiceChannels } from "@luan/shared";
+import type { Event } from "@quin/rpc";
+import { ServiceChannels } from "@quin/shared";
 import {
   type ModelConfigObject,
   type ModelId,
@@ -15,9 +15,9 @@ import {
   type ProviderSettingsView,
   type ResolveModelConfigInput,
   type SavePersonalModelDraftInput,
-} from "@luan/provider";
+} from "@quin/provider";
 import { createServiceDescriptor } from "../descriptors.js";
-import type { ModelConnectivityResult } from "@luan/shared";
+import type { ModelConnectivityResult } from "@quin/shared";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 
 export type {
@@ -25,7 +25,7 @@ export type {
   ModelSelectionView,
   ModelSelectionViewInput,
   ProviderSettingsView,
-} from "@luan/provider";
+} from "@quin/provider";
 
 export interface IProviderSettingsService {
   readonly onDidChange: Event<ProviderSettingsView>;

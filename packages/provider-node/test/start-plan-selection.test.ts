@@ -7,8 +7,8 @@ import {
   ProviderConfig,
   ProviderConfigMap,
   ZhipuAccountAccessConfig,
-} from "@luan/provider";
-import { BUILTIN_MODEL_PROVIDER_IDS as ids } from "@luan/shared";
+} from "@quin/provider";
+import { BUILTIN_MODEL_PROVIDER_IDS as ids } from "@quin/shared";
 import { expect, it } from "vitest";
 import { NodeProviderRegistryRuntime } from "../src/index.js";
 import { createNodeModelSelectionFacade } from "../src/model-selection-facade.js";
@@ -18,8 +18,8 @@ it("Host/Worker 共用 facade：Start 与付费并存，Start 不映射或迁移
   let available = true;
   let account!: AccountProviderService;
   const runtime = new NodeProviderRegistryRuntime({
-    luanBuiltinFilePath: fileURLToPath(
-      new URL("../../../config/provider/luan-builtin.json", import.meta.url),
+    quinBuiltinFilePath: fileURLToPath(
+      new URL("../../../config/provider/quin-builtin.json", import.meta.url),
     ),
     personalFilePath: join(root, "personal.json"),
     personalPollingIntervalMs: false,

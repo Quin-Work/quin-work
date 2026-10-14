@@ -3,7 +3,7 @@
  * 打 Windows Computer Use Helper 工件（PRD FR-7）。
  *
  * 为什么要有这一步：宿主 fork 的是**产线契约里的 entry 文件**（`package.json` 的
- * `luanCuaRuntime.windows.entry`），而不是源码。helper 的实现住在 `@luan/services`（TypeScript），
+ * `quinCuaRuntime.windows.entry`），而不是源码。helper 的实现住在 `@quin/services`（TypeScript），
  * 而宿主 fork 出来的子进程是**纯 Node**（`ELECTRON_RUN_AS_NODE`，没有 TS loader），
  * 所以必须在构建期把它打成一份 JS。
  *
@@ -21,15 +21,15 @@ import { fileURLToPath } from "node:url";
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Helper 入口的产线路径（宿主 fork 的就是它）。 */
-export const helperEntryPath = path.join(repoRoot, "packages/luan-cua/windows/helper-entry.cjs");
+export const helperEntryPath = path.join(repoRoot, "packages/quin-cua/windows/helper-entry.cjs");
 
-/** 把 `@luan/services` 里的 Helper 打成纯 Node 可跑的 CJS 入口；返回字节与 sha256。 */
+/** 把 `@quin/services` 里的 Helper 打成纯 Node 可跑的 CJS 入口；返回字节与 sha256。 */
 export async function buildHelperEntry(outFile = helperEntryPath) {
   await build({
     banner: {
       js: [
         "// 本文件由 scripts/build-cua-helper.mjs 生成——不要手改。",
-        "// 它把 @luan/services 里的 Windows Computer Use Helper 打包成纯 Node 可跑的入口。",
+        "// 它把 @quin/services 里的 Windows Computer Use Helper 打包成纯 Node 可跑的入口。",
       ].join("\n"),
     },
     bundle: true,

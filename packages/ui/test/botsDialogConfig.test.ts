@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BotConfig } from "@luan/shared";
-import { ALL_BOT_WORKSPACES } from "@luan/shared";
+import type { BotConfig } from "@quin/shared";
+import { ALL_BOT_WORKSPACES } from "@quin/shared";
 import {
   BOT_PROVIDERS,
   BOT_REPLY_GRANULARITIES,

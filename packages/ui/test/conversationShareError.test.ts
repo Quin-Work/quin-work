@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ConversationShareFailureIssue } from "@luan/services";
+import type { ConversationShareFailureIssue } from "@quin/services";
 import {
   formatConversationShareAllowedArtifacts,
   formatConversationShareArtifactType,

@@ -5,7 +5,7 @@ import {
   TID_LOGIN_USE_API_KEY_BUTTON,
   TID_TASK_ITEM,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,
@@ -50,7 +50,7 @@ windowsDescribe("Windows Agent 指标采集 main process 门禁", () => {
     await waitForDefaultWorkspaceReady(30000);
     await waitForSeededHistory();
 
-    const runtimeLogDir = process.env.LUAN_E2E_RUNTIME_LOG_DIR?.trim();
+    const runtimeLogDir = process.env.QUIN_E2E_RUNTIME_LOG_DIR?.trim();
     if (!runtimeLogDir) {
       throw new Error("当前 E2E worker 没有配置 desktop runtime log 目录");
     }

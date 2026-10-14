@@ -10,20 +10,20 @@
 | `packages/desktop`         | Electron `main` / `host` / `renderer`（另有 `preload`、`scheduler`、`guestRuntime`）：窗口与原生操作、进程调度、消息转发（main）；窗口级 Host 与业务装配（host）；界面（renderer） | Main **不承载 task/session 业务状态**；Renderer 不直接调 Repo/Service 实现 |
 | `packages/web`             | Web 客户端（React + Vite）：登录、分享预览、PWA                                                                                                                                    | 服务端逻辑；本地 workspace 能力                                            |
 | `packages/server`          | HTTP/WS 服务与远程连接：远程 workspace 的部署、握手与通道                                                                                                                          | 独立服务端的进程生命周期管理                                               |
-| `packages/luan-server-cli` | 独立 Server 的启动/停止/升级与 `server-core`（鉴权、分享、团队、审计、SSO/SCIM、权益）                                                                                             | 桌面端窗口与 UI                                                            |
-| `packages/ui`              | 共享 React 组件、hooks 与 Zustand store；平台差异通过注入处理                                                                                                                      | 不直接调用 `window.luan`（走 `IPlatformService`），不持有服务端事实        |
+| `packages/quin-server-cli` | 独立 Server 的启动/停止/升级与 `server-core`（鉴权、分享、团队、审计、SSO/SCIM、权益）                                                                                             | 桌面端窗口与 UI                                                            |
+| `packages/ui`              | 共享 React 组件、hooks 与 Zustand store；平台差异通过注入处理                                                                                                                      | 不直接调用 `window.quin`（走 `IPlatformService`），不持有服务端事实        |
 | `packages/services`        | 业务服务与持久化（会话、账号、存储、Provider 等）                                                                                                                                  | 不依赖 UI；不引用 Runtime 具体实现                                         |
 | `packages/rpc`             | IPC 通信抽象（channel、protocol、序列化、代理通道）                                                                                                                                | 业务语义                                                                   |
-| `packages/shared`          | 共享协议与类型（含 `luan-protocol`、`luan-protocol-v4` 的 zod schema）                                                                                                             | 不依赖上层实现包                                                           |
+| `packages/shared`          | 共享协议与类型（含 `quin-protocol`、`quin-protocol-v4` 的 zod schema）                                                                                                             | 不依赖上层实现包                                                           |
 | `packages/client`          | Agent 客户端 SDK（MessagePort / WebSocket 传输）                                                                                                                                   | 界面与持久化                                                               |
-| `apps/luan-cli`            | Agent CLI、TUI、运行时与工具（自带嵌套工作区的 turbo 配置）                                                                                                                        | 桌面端窗口与打包                                                           |
+| `apps/quin-cli`            | Agent CLI、TUI、运行时与工具（自带嵌套工作区的 turbo 配置）                                                                                                                        | 桌面端窗口与打包                                                           |
 
 依赖方向是单向的：跨包导入走公开入口，不深引实现细节，也不允许成环。
 
 ## 二、协议边界
 
 - Desktop app 与 Agent 通过 **stdio** 通信，协议定义在
-  [packages/shared/src/luan-protocol/index.ts](../packages/shared/src/luan-protocol/index.ts)。
+  [packages/shared/src/quin-protocol/index.ts](../packages/shared/src/quin-protocol/index.ts)。
   改协议必须**同时**更新严格类型与运行时校验——只改一侧的结果是"某端某字段总是空"，
   没有任何人会报 bug。
 - 三端生成物各有**唯一真相源**：协议模型来自 `packages/shared` 的 zod schema，设计令牌来自
@@ -55,7 +55,7 @@
 | `desktop-continuous`    | 桌面端实时链路      | 连续、低延迟，可信任 relay         |
 | `web-remote-replayable` | 手机/Web 可恢复链路 | 快照是唯一重置点，断档只降级不静默 |
 
-两者的区分在协议里是 `clientMode` 枚举（`packages/shared/src/luan-protocol-v4/transport.ts`），
+两者的区分在协议里是 `clientMode` 枚举（`packages/shared/src/quin-protocol-v4/transport.ts`），
 不是实现细节——服务端会据此决定哪些能力对普通 Web 客户端不可见。
 
 ## 四、workspaceIdentity 与 workspacePath

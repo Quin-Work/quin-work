@@ -18,9 +18,9 @@ import {
 } from "../src/model-provider-family.js";
 import { BUILTIN_MODEL_PROVIDER_IDS } from "../src/model-provider-types.js";
 import {
-  DEFAULT_LUAN_ENDPOINT_ORIGIN,
+  DEFAULT_QUIN_ENDPOINT_ORIGIN,
   buildBigModelCodingPlanPersonalManageUrl,
-} from "../src/luanEndpoint.js";
+} from "../src/quinEndpoint.js";
 
 /**
  * 模型供应商家族（zai / bigmodel 的对称化映射）。
@@ -371,12 +371,12 @@ test("Team 套餐管理页：挂在本家族根域下，且不是个人版页面
   // Team 入口不能落到个人版页面上（否则用户被带进错误的套餐上下文）。
   // 个人管理页已不再指向官方域名：它用部署自己的 origin 拼路径（未配置时为平台默认域）。
   assert.equal(
-    buildBigModelCodingPlanPersonalManageUrl({ LUAN_ENV: "test" }),
-    `${DEFAULT_LUAN_ENDPOINT_ORIGIN}/coding-plan/personal/overview`,
+    buildBigModelCodingPlanPersonalManageUrl({ QUIN_ENV: "test" }),
+    `${DEFAULT_QUIN_ENDPOINT_ORIGIN}/coding-plan/personal/overview`,
   );
   assert.notEqual(
     getModelProviderFamilySpec("bigmodel").teamCodingPlanManageUrl,
-    buildBigModelCodingPlanPersonalManageUrl({ LUAN_ENV: "test" }),
+    buildBigModelCodingPlanPersonalManageUrl({ QUIN_ENV: "test" }),
   );
 });
 

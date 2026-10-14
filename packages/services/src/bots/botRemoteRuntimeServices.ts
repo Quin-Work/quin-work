@@ -4,19 +4,19 @@ import {
   ProxyChannel,
   type MessagePortLike,
   type MessagePortPayload,
-} from "@luan/rpc";
+} from "@quin/rpc";
 import {
-  ILuanTaskService,
-  type ILuanTaskService as ILuanTaskServiceShape,
-} from "#src/session/luanTaskService.js";
+  IQuinTaskService,
+  type IQuinTaskService as IQuinTaskServiceShape,
+} from "#src/session/quinTaskService.js";
 import {
-  ILuanAgentService,
-  type ILuanAgentService as ILuanAgentServiceShape,
-} from "#src/agent-runtime/luanAgent.js";
+  IQuinAgentService,
+  type IQuinAgentService as IQuinAgentServiceShape,
+} from "#src/agent-runtime/quinAgent.js";
 import {
-  ILuanSessionService,
-  type ILuanSessionService as ILuanSessionServiceShape,
-} from "#src/session-runtime/luanSession.js";
+  IQuinSessionService,
+  type IQuinSessionService as IQuinSessionServiceShape,
+} from "#src/session-runtime/quinSession.js";
 import {
   IModelSelectionService,
   type IModelSelectionService as IModelSelectionServiceShape,
@@ -67,9 +67,9 @@ function toMessagePortLike(port: PortLike): MessagePortLike {
 }
 
 export interface RemoteBotWorkspaceRuntimeServices {
-  luanAgentService: ILuanAgentServiceShape;
-  luanTaskService: ILuanTaskServiceShape;
-  luanSessionService: ILuanSessionServiceShape;
+  quinAgentService: IQuinAgentServiceShape;
+  quinTaskService: IQuinTaskServiceShape;
+  quinSessionService: IQuinSessionServiceShape;
   modelSelectionService: IModelSelectionServiceShape;
 }
 
@@ -79,14 +79,14 @@ export function createRemoteRuntimeServicesFromPort(
   const protocol = new MessagePortProtocol(toMessagePortLike(port as PortLike));
   const client = new ChannelClient(protocol);
   return {
-    luanAgentService: ProxyChannel.toService<ILuanAgentServiceShape>(
-      client.getChannel(ILuanAgentService.channelName),
+    quinAgentService: ProxyChannel.toService<IQuinAgentServiceShape>(
+      client.getChannel(IQuinAgentService.channelName),
     ),
-    luanTaskService: ProxyChannel.toService<ILuanTaskServiceShape>(
-      client.getChannel(ILuanTaskService.channelName),
+    quinTaskService: ProxyChannel.toService<IQuinTaskServiceShape>(
+      client.getChannel(IQuinTaskService.channelName),
     ),
-    luanSessionService: ProxyChannel.toService<ILuanSessionServiceShape>(
-      client.getChannel(ILuanSessionService.channelName),
+    quinSessionService: ProxyChannel.toService<IQuinSessionServiceShape>(
+      client.getChannel(IQuinSessionService.channelName),
     ),
     modelSelectionService: ProxyChannel.toService<IModelSelectionServiceShape>(
       client.getChannel(IModelSelectionService.channelName),

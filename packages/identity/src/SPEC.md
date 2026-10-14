@@ -1,4 +1,4 @@
-# @luan/identity —— 称呼与身份（PRD-Luan-Work.md FR-19）
+# @quin/identity —— 称呼与身份（PRD-Quin-Work.md FR-19）
 
 ## 为什么有这个包
 
@@ -18,7 +18,7 @@ PRD 的结论是「零件齐全、没有装配」：身份段（`identity.ts`）
 
 ## 文件与格式（FR-19.6）
 
-目录：`LUAN_IDENTITY_DIR` 优先，否则 `<dataRootDir>/identity`（即 `~/.luan/identity/`）。
+目录：`QUIN_IDENTITY_DIR` 优先，否则 `<dataRootDir>/identity`（即 `~/.quin/identity/`）。
 三个文件同名同义沿用参考对象，用户已有认知：
 
 | 文件          | frontmatter                                                                            | 正文                                                    |
@@ -37,7 +37,7 @@ PRD 的结论是「零件齐全、没有装配」：身份段（`identity.ts`）
 
 ## 默认值与"不编造"（FR-19.1 / FR-19.2）
 
-- 助手名默认「鸾」（`DEFAULT_ASSISTANT_NAME`）：这是产品自己的名字，给默认值不叫编造。
+- 助手名默认「小囊」（`DEFAULT_ASSISTANT_NAME`）：这是产品自己的名字，给默认值不叫编造。
 - **对你的称呼默认空**，且解析结果用 `undefined` 表示"没配"，**绝不填占位符**。
   消费方拿到 `undefined` 时不得自己补一个称呼。
 - `allowAssistantToAddressUser` 默认 `true`，但它只管"能不能用**已配置的**称呼开头"，
@@ -116,11 +116,11 @@ N7② 已经允许人设影响行为，拒绝加载只会让用户学会绕过�
 
 ## 消费方一：CLI 注入（FR-19.11 / 19.14）
 
-`apps/luan-cli` 不自己读身份文件，也不做优先级判断——它只拿本包解析出的内容，按下面三条接线：
+`apps/quin-cli` 不自己读身份文件，也不做优先级判断——它只拿本包解析出的内容，按下面三条接线：
 
 | 落点                                          | 内容                                                           | 优先级                     |
 | --------------------------------------------- | -------------------------------------------------------------- | -------------------------- |
-| 身份段（`context/sections/identity.ts`）      | 助手名进 intro 行；`IDENTITY.md` 正文附在安全行之后            | 设置页 > 文件 > 默认「鸾」 |
+| 身份段（`context/sections/identity.ts`）      | 助手名进 intro 行；`IDENTITY.md` 正文附在安全行之后            | 设置页 > 文件 > 默认「小囊」 |
 | 输出风格段（`dynamic-sections.ts`，既有机制） | `SOUL.md` 的 `name` + 正文；**仅在用户没显式配输出风格时**顶上 | 显式配置 > 文件            |
 | `persona` 段（`buildUserPersonaContent`）     | 称呼、语气、行为策略                                           | 设置页 > 文件              |
 
@@ -133,7 +133,7 @@ N7② 已经允许人设影响行为，拒绝加载只会让用户学会绕过�
    建文件是设置页 `ensureIdentityFiles()` 的事。
 2. **不编造称呼**：`USER.md` 没写 `address` 时，`personaFromFiles` 里就没有 `userName`。
 
-CLI 与桌面端共享同一个身份目录（`<dataRoot>/identity`，即 `~/.luan/identity`）；
+CLI 与桌面端共享同一个身份目录（`<dataRoot>/identity`，即 `~/.quin/identity`）；
 CLI 拿到的 `cliStorageRoot` 是 `<dataRoot>/cli`，所以取父目录（`resolveIdentityRootFromCliStorage`）。
 
 ### 消费方二：meta_user 段（FR-19.12）与子代理继承（FR-19.14）

@@ -1,7 +1,7 @@
-// 桌面侧的凭据密钥（PRD-Luan-Work.md FR-6.13）
+// 桌面侧的凭据密钥（PRD-Quin-Work.md FR-6.13）
 // ============================================================
 // 桌面（main）持有用户真正在用的凭据：模型 API key。它们的加密密钥过去同样来自
-// `luan-credential-fallback:<平台>:<home>:<用户名>`——**能读到文件的人也能算出密钥**。
+// `quin-credential-fallback:<平台>:<home>:<用户名>`——**能读到文件的人也能算出密钥**。
 //
 // Electron 自带 `safeStorage`：Windows 走 DPAPI、macOS 走 Keychain、Linux 走 libsecret/ kwallet。
 // 它不提供"存一个字符串"的接口，只提供"用一个只有本机本用户能解的密钥加密/解密字符串"，
@@ -11,7 +11,7 @@
 // 三条纪律：
 // 1. **可用性优先如实**：`safeStorage.isEncryptionAvailable()` 为 false（Linux 上没装
 //    keyring 后端是常见情况）时返回 `undefined`，让调用方走既有的回退路径并**告知用户**；
-// 2. **不覆盖显式配置**：环境变量已有 `LUAN_CREDENTIAL_SECRET` 时直接尊重它；
+// 2. **不覆盖显式配置**：环境变量已有 `QUIN_CREDENTIAL_SECRET` 时直接尊重它；
 // 3. **失败不致命**：读/写/解密任一环节失败都退回 `undefined`——凭据读不出来比"密钥弱"更糟。
 
 import { randomBytes } from "node:crypto";
@@ -38,7 +38,7 @@ export interface DesktopCredentialSecretOptions {
 }
 
 export interface DesktopCredentialSecretResult {
-  /** 交给 `LUAN_CREDENTIAL_SECRET` 的值；`undefined` = 用不了 safeStorage，走回退。 */
+  /** 交给 `QUIN_CREDENTIAL_SECRET` 的值；`undefined` = 用不了 safeStorage，走回退。 */
   readonly secret: string | undefined;
   readonly source: "env" | "safe-storage" | "unavailable";
 }
@@ -51,7 +51,7 @@ export interface DesktopCredentialSecretResult {
 export function resolveDesktopCredentialSecret(
   options: DesktopCredentialSecretOptions,
 ): DesktopCredentialSecretResult {
-  const configured = options.env?.["LUAN_CREDENTIAL_SECRET"]?.trim();
+  const configured = options.env?.["QUIN_CREDENTIAL_SECRET"]?.trim();
   if (configured) return { secret: configured, source: "env" };
 
   const storage = options.safeStorage;

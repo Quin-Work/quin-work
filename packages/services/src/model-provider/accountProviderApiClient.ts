@@ -1,4 +1,4 @@
-import { type ApiClient } from "@luan/shared";
+import { type ApiClient } from "@quin/shared";
 import { readApiJson } from "../providers/api/apiJson.js";
 import type { RemoteEnvelope } from "./accountProviderApiTypes.js";
 

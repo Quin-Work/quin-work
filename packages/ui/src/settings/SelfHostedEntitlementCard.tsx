@@ -1,6 +1,6 @@
 import { ServerIcon } from "lucide-react";
 import { useSelfHostedEntitlement } from "@/hooks/useSelfHostedEntitlement.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 
 /**
@@ -13,7 +13,7 @@ import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js"
  * 三态与设置分节同一套口径：面缺失 / 未配置 / 读不到，**绝不显示 0**。
  */
 export function SelfHostedEntitlementCard() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { available, loading, snapshot } = useSelfHostedEntitlement();
 
   if (!available) return null;

@@ -5,12 +5,12 @@ import { GenUiMessageResponse } from "../../../ui/src/gen-ui/components/GenUiMes
 import { ServiceProvider } from "../../../ui/src/hooks/useServices.js";
 import { PlatformProvider } from "../../../ui/src/hooks/usePlatform.js";
 import { TabStoreProvider } from "../../../ui/src/store/TabStoreProvider.js";
-import { LuanIntlProvider } from "../../../ui/src/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "../../../ui/src/i18n/IntlProvider.js";
 import { useRemoteWorkspaceSessionStore } from "../../../ui/src/store/remoteWorkspaceSessionStore.js";
 import { registerPluginUiSessionActions } from "../../../ui/src/plugin-ui/hostPrimitives.js";
-import type { IServiceAccessor } from "@luan/services";
-import type { GenUiStateChange } from "@luan/shared/gen-ui";
-import type { PluginSandboxPortsEvent } from "@luan/shared/mcp-apps";
+import type { IServiceAccessor } from "@quin/services";
+import type { GenUiStateChange } from "@quin/shared/gen-ui";
+import type { PluginSandboxPortsEvent } from "@quin/shared/mcp-apps";
 const harness = (window as any).harness;
 const ports = new Set<(event: PluginSandboxPortsEvent) => void>();
 const states = new Set<(event: GenUiStateChange) => void>();
@@ -30,7 +30,7 @@ window.setTimeout = ((run: () => void, ms?: number, ...args: unknown[]) => {
   return nativeSetTimeout(run, ms, ...args);
 }) as typeof window.setTimeout;
 window.addEventListener("message", (event) => {
-  if (event.data?.type === "luan:plugin-sandbox-ports")
+  if (event.data?.type === "quin:plugin-sandbox-ports")
     for (const handler of ports) handler({ ...event.data, port: event.ports[0] });
   if (event.data?.type === "fixture-notification")
     for (const handler of states) handler(event.data.payload);
@@ -65,7 +65,7 @@ void (async () => {
   );
   const base = {
     genUiService: service,
-    luanTaskService: {
+    quinTaskService: {
       onDynamicWorkspaceEvent: () => (listener: (event: unknown) => void) => {
         taskListeners.add(listener);
         return { dispose: () => taskListeners.delete(listener) };
@@ -101,12 +101,12 @@ void (async () => {
       opened.push(url);
     },
     pluginSandbox: {
-      supportsRetainedMove: window.luanPluginSandbox?.supportsRetainedMove,
-      copyImage: (request) => window.luanPluginSandbox!.copyImage!(request),
+      supportsRetainedMove: window.quinPluginSandbox?.supportsRetainedMove,
+      copyImage: (request) => window.quinPluginSandbox!.copyImage!(request),
       getOwnerWebContentsId: () => harness.owner(),
       disposeSandbox: (id: string, init: number) => harness.dispose(id, init),
       async consumeUserGesture(sandboxId: string) {
-        const allowed = await window.luanPluginSandbox!.consumeUserGesture(sandboxId);
+        const allowed = await window.quinPluginSandbox!.consumeUserGesture(sandboxId);
         gesturePending = true;
         await gestureGate?.promise;
         gesturePending = false;
@@ -127,7 +127,7 @@ void (async () => {
   let compact = false;
   const renderReply = (phase: "streaming" | "complete" | "hidden") =>
     reactRoot.render(
-      <LuanIntlProvider initialLocale="en-US">
+      <QuinIntlProvider initialLocale="en-US">
         <TabStoreProvider>
           <ServiceProvider services={remote}>
             <PlatformProvider platform={platform as never}>
@@ -161,7 +161,7 @@ void (async () => {
             </PlatformProvider>
           </ServiceProvider>
         </TabStoreProvider>
-      </LuanIntlProvider>,
+      </QuinIntlProvider>,
     );
   flushSync(() => renderReply("streaming"));
   Object.assign(window, {

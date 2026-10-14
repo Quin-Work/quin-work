@@ -1,5 +1,5 @@
 import { FolderSearch, Loader2, TriangleAlert } from "lucide-react";
-import type { ImportConflictMode } from "@luan/shared/legacy-import";
+import type { ImportConflictMode } from "@quin/shared/legacy-import";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
@@ -15,13 +15,13 @@ import {
 } from "@/components/ui/select.js";
 import { useLegacyDataImport } from "@/hooks/useLegacyDataImport.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 const CONFLICT_MODES: readonly ImportConflictMode[] = ["skip", "merge", "overwrite"];
 const REPORT_PREVIEW_LIMIT = 20;
 
 /**
- * 设置页「数据」分节里的旧数据一次性导入（PRD-Luan-Work.md 3.8 入口②）。
+ * 设置页「数据」分节里的旧数据一次性导入（PRD-Quin-Work.md 3.8 入口②）。
  * 与同分节的 Claude 迁移并列；重活在同名 hook 与服务侧，本组件只管表单与报告呈现。
  */
 export function LegacyImportSection({
@@ -31,7 +31,7 @@ export function LegacyImportSection({
   workspacePath: string | null;
   workspaceIdentity?: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const {
     defaults,
     sourceDirInput,

@@ -7,13 +7,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 
 /**
- * 「导出成本明细」（PRD-Luan-Work.md FR-10.11）的界面入口。
+ * 「导出成本明细」（PRD-Quin-Work.md FR-10.11）的界面入口。
  *
  * 三条判断：
  *
@@ -26,7 +26,7 @@ import { logger } from "@/logger.js";
  */
 
 export function UsageCostExportButton() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { usageStatsService } = useServices();
   const platform = usePlatform();
   // 两份明细分开导（单位不同，不并表）：用户按要核对的账本来选。
@@ -55,7 +55,7 @@ export function UsageCostExportButton() {
       const result = await usageStatsService.exportAppUsageCost({ format: "csv", kind });
       const saved = await saveFile({
         data: new TextEncoder().encode(result.content).buffer as ArrayBuffer,
-        suggestedName: `luan-usage-${kind === "media" ? "media-" : ""}${new Date().toISOString().slice(0, 10)}.csv`,
+        suggestedName: `quin-usage-${kind === "media" ? "media-" : ""}${new Date().toISOString().slice(0, 10)}.csv`,
       });
       if (saved.canceled === true) {
         // 用户取消不是失败：回到初始态，不弹错误。

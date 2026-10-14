@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { LuanProvider } from "@luan/shared";
+import type { QuinProvider } from "@quin/shared";
 import { logger } from "@/logger.js";
 import { shouldEnableWorkspaceRpc } from "@/lib/workspaceRpcAvailability.js";
-import { useLuanTaskService } from "@/hooks/useLuanTaskService.js";
+import { useQuinTaskService } from "@/hooks/useQuinTaskService.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { useResolvedRemoteWorkspaceSessionId } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
-import type { ILuanTaskService } from "@luan/services";
+import type { IQuinTaskService } from "@quin/services";
 
 interface WorkspaceProviderConfigFileState {
   path: string | null;
@@ -38,38 +38,38 @@ const INITIAL_STATE: WorkspaceProviderConfigFileState = {
 
 type WorkspaceProviderConfigServiceScope = "workspace" | "base";
 
-export function resolveWorkspaceProviderConfigLuanService(params: {
+export function resolveWorkspaceProviderConfigQuinService(params: {
   configuredServiceScope: WorkspaceProviderConfigServiceScope;
-  workspaceLuanService: ILuanTaskService;
-  baseLuanService: ILuanTaskService | null;
+  workspaceQuinService: IQuinTaskService;
+  baseQuinService: IQuinTaskService | null;
   remoteSessionId: string | null;
-}): ILuanTaskService | null {
+}): IQuinTaskService | null {
   if (params.configuredServiceScope === "workspace") {
-    return params.workspaceLuanService;
+    return params.workspaceQuinService;
   }
 
-  if (params.baseLuanService) {
-    return params.baseLuanService;
+  if (params.baseQuinService) {
+    return params.baseQuinService;
   }
 
-  // Bugfix: 远程 workspace 下如果误回退到 workspaceLuanService，
+  // Bugfix: 远程 workspace 下如果误回退到 workspaceQuinService，
   // “前往配置”会读到远端绝对路径（如 /root/...），本机无法正确打开。
-  // 这里在远程会话里严格要求 baseLuanService，就绪前先等待，不再冒险走错误 fallback。
+  // 这里在远程会话里严格要求 baseQuinService，就绪前先等待，不再冒险走错误 fallback。
   if (params.remoteSessionId) {
     return null;
   }
 
-  return params.workspaceLuanService;
+  return params.workspaceQuinService;
 }
 
 /**
  * 读取当前 workspace + provider 的主配置文件路径。
  *
- * 统一通过 luanTaskService 获取路径规则，避免 UI 层拼接 provider 配置路径。
+ * 统一通过 quinTaskService 获取路径规则，避免 UI 层拼接 provider 配置路径。
  */
 export function useWorkspaceProviderConfigFile(
   workspacePath: string,
-  provider: LuanProvider,
+  provider: QuinProvider,
   preferredRemoteSessionId?: string | null,
   workspaceIdentity?: string,
   options?: {
@@ -77,7 +77,7 @@ export function useWorkspaceProviderConfigFile(
     enabled?: boolean;
   },
 ) {
-  const workspaceLuanService = useLuanTaskService(
+  const workspaceQuinService = useQuinTaskService(
     workspacePath,
     preferredRemoteSessionId,
     workspaceIdentity,
@@ -89,23 +89,23 @@ export function useWorkspaceProviderConfigFile(
     preferredRemoteSessionId,
     workspaceIdentity,
   );
-  const baseLuanService = useRemoteWorkspaceSessionStore(
-    (state) => state.baseServices?.luanTaskService ?? null,
+  const baseQuinService = useRemoteWorkspaceSessionStore(
+    (state) => state.baseServices?.quinTaskService ?? null,
   );
   const workspaceRpcEnabled = shouldEnableWorkspaceRpc({
     workspaceIdentity,
     remoteSessionId,
   });
-  const luanTaskService = resolveWorkspaceProviderConfigLuanService({
+  const quinTaskService = resolveWorkspaceProviderConfigQuinService({
     configuredServiceScope,
-    workspaceLuanService,
-    baseLuanService,
+    workspaceQuinService,
+    baseQuinService,
     remoteSessionId,
   });
-  const luanServiceScope =
+  const quinServiceScope =
     configuredServiceScope === "base"
       ? "base"
-      : remoteSessionId && workspaceLuanService !== baseLuanService
+      : remoteSessionId && workspaceQuinService !== baseQuinService
         ? "remote"
         : "base";
   const [state, setState] =
@@ -123,7 +123,7 @@ export function useWorkspaceProviderConfigFile(
     if (!workspacePath || !enabled || !workspaceRpcEnabled) {
       requestVersionRef.current += 1;
       // Bugfix: 恢复断连远端 workspace 时，provider 配置路径读取不能抢在 remote session
-      // 绑定前访问断连代理，否则会把 LUAN_REMOTE_WORKSPACE_DISCONNECTED 记录成配置读取失败。
+      // 绑定前访问断连代理，否则会把 QUIN_REMOTE_WORKSPACE_DISCONNECTED 记录成配置读取失败。
       setState({
         path: null,
         exists: false,
@@ -135,7 +135,7 @@ export function useWorkspaceProviderConfigFile(
       };
     }
 
-    if (!luanTaskService) {
+    if (!quinTaskService) {
       requestVersionRef.current += 1;
       setState({
         path: null,
@@ -161,10 +161,10 @@ export function useWorkspaceProviderConfigFile(
     });
 
     logger.info(
-      `[useWorkspaceProviderConfigFile] 开始读取 provider 配置路径 workspace=${workspacePath} provider=${provider} scope=${luanServiceScope} session=${remoteSessionId ?? "none"}`,
+      `[useWorkspaceProviderConfigFile] 开始读取 provider 配置路径 workspace=${workspacePath} provider=${provider} scope=${quinServiceScope} session=${remoteSessionId ?? "none"}`,
     );
 
-    void luanTaskService
+    void quinTaskService
       .getWorkspaceProviderConfigFile({
         workspacePath,
         ...(workspaceIdentity ? { workspaceIdentity } : {}),
@@ -176,7 +176,7 @@ export function useWorkspaceProviderConfigFile(
         }
 
         logger.info(
-          `[useWorkspaceProviderConfigFile] 读取 provider 配置路径成功 workspace=${workspacePath} provider=${provider} scope=${luanServiceScope} session=${remoteSessionId ?? "none"} exists=${result.exists} path=${result.path}`,
+          `[useWorkspaceProviderConfigFile] 读取 provider 配置路径成功 workspace=${workspacePath} provider=${provider} scope=${quinServiceScope} session=${remoteSessionId ?? "none"} exists=${result.exists} path=${result.path}`,
         );
 
         setState({
@@ -195,7 +195,7 @@ export function useWorkspaceProviderConfigFile(
         logger.warn("[useWorkspaceProviderConfigFile] 读取 provider 配置路径失败", {
           workspacePath,
           provider,
-          scope: luanServiceScope,
+          scope: quinServiceScope,
           remoteSessionId,
           error: message,
         });
@@ -211,8 +211,8 @@ export function useWorkspaceProviderConfigFile(
       disposed = true;
     };
   }, [
-    luanTaskService,
-    luanServiceScope,
+    quinTaskService,
+    quinServiceScope,
     enabled,
     provider,
     refreshVersion,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  type LuanCommand,
+  type QuinCommand,
   type PluginCommand,
   type UserCommand,
   isPluginCommand,
@@ -21,7 +21,7 @@ import {
  * `filter` 或三元分派），所以断言盯的是三件事：
  *
  * 1. **合法样本先过关**：完整 user / plugin 命令各自只被自己的判别器接受；
- * 2. **互斥且穷尽**：任何一条 `LuanCommand` 恰好命中一个判别器，
+ * 2. **互斥且穷尽**：任何一条 `QuinCommand` 恰好命中一个判别器，
  *    否则分派会漏掉或重复计数；
  * 3. **判别式只看 `source`**：其余字段残缺、大小写变体、陌生来源、
  *    空值各自的真实结果（含抛错）都钉住，避免调用方把它当校验器用。
@@ -34,14 +34,14 @@ const userCommand: UserCommand = {
   name: "review",
   prompt: "/review",
   content: "# review",
-  filePath: "/home/me/.luan/commands/review.md",
+  filePath: "/home/me/.quin/commands/review.md",
   description: "审查当前改动",
   argumentHint: "[path]",
-  agentSource: "luanAgent",
+  agentSource: "quinAgent",
   location: {
-    source: "luan",
+    source: "quin",
     scope: "user",
-    directoryPath: "/home/me/.luan/commands",
+    directoryPath: "/home/me/.quin/commands",
   },
   enabled: true,
   scope: "global",
@@ -54,7 +54,7 @@ const pluginCommand: PluginCommand = {
   name: "ops:deploy",
   prompt: "/ops:deploy",
   content: "# deploy",
-  filePath: "/home/me/.luan/plugins/ops/commands/deploy.md",
+  filePath: "/home/me/.quin/plugins/ops/commands/deploy.md",
   description: "部署到预发",
   argumentHint: "[env]",
   enabled: true,
@@ -73,7 +73,7 @@ test("合法基准样本：完整的用户命令与插件命令分别被自己�
 });
 
 test("判别器互斥且穷尽：同一条命令恰好命中一个判别器", () => {
-  const commands: LuanCommand[] = [
+  const commands: QuinCommand[] = [
     userCommand,
     { ...userCommand, id: "user-command-disabled", enabled: false },
     { ...userCommand, id: "user-command-project", scope: "project", projectPath: "/repo" },
@@ -100,16 +100,16 @@ test("判别器互斥且穷尽：同一条命令恰好命中一个判别器", ()
 
 test("判别只依据 source 判别式，其余字段残缺不影响判定", () => {
   // 只有判别式的对象（缺 name/prompt/content/filePath 等）仍被判为对应类型。
-  assert.equal(isUserCommand({ source: "user" } as unknown as LuanCommand), true);
-  assert.equal(isPluginCommand({ source: "plugin" } as unknown as LuanCommand), true);
+  assert.equal(isUserCommand({ source: "user" } as unknown as QuinCommand), true);
+  assert.equal(isPluginCommand({ source: "plugin" } as unknown as QuinCommand), true);
 
   // 反过来，字段齐全但 source 换掉时，判定跟着 source 走而不是跟着字段走：
   // plugin 形状 + source=user 即为用户命令，user 形状 + source=plugin 即为插件命令。
-  const pluginShapedWithUserSource = { ...pluginCommand, source: "user" } as unknown as LuanCommand;
+  const pluginShapedWithUserSource = { ...pluginCommand, source: "user" } as unknown as QuinCommand;
   assert.equal(isUserCommand(pluginShapedWithUserSource), true);
   assert.equal(isPluginCommand(pluginShapedWithUserSource), false);
 
-  const userShapedWithPluginSource = { ...userCommand, source: "plugin" } as unknown as LuanCommand;
+  const userShapedWithPluginSource = { ...userCommand, source: "plugin" } as unknown as QuinCommand;
   assert.equal(isPluginCommand(userShapedWithPluginSource), true);
   assert.equal(isUserCommand(userShapedWithPluginSource), false);
 });
@@ -119,8 +119,8 @@ test("负例：未知 source 两个判别器都不接受，且原因是 source �
   // 先证明同结构的合法输入能通过，否则下面的 false 可能来自别的原因。
   assert.equal(isUserCommand(baseline), true);
 
-  for (const source of ["USER", "User", "users", "luan", "plugin ", ""]) {
-    const candidate = { ...userCommand, source } as unknown as LuanCommand;
+  for (const source of ["USER", "User", "users", "quin", "plugin ", ""]) {
+    const candidate = { ...userCommand, source } as unknown as QuinCommand;
     assert.equal(isUserCommand(candidate), false, `source=${source} 不该被判为用户命令`);
     assert.equal(isPluginCommand(candidate), false, `source=${source} 不该被判为插件命令`);
   }
@@ -128,8 +128,8 @@ test("负例：未知 source 两个判别器都不接受，且原因是 source �
 
 test("空值不兜底：null 与 undefined 直接抛 TypeError，调用方不能盲 filter", () => {
   for (const value of [null, undefined]) {
-    assert.throws(() => isUserCommand(value as unknown as LuanCommand), TypeError);
-    assert.throws(() => isPluginCommand(value as unknown as LuanCommand), TypeError);
+    assert.throws(() => isUserCommand(value as unknown as QuinCommand), TypeError);
+    assert.throws(() => isPluginCommand(value as unknown as QuinCommand), TypeError);
   }
 });
 

@@ -1,9 +1,9 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ChannelClient, ChannelServer, createQueuePair } from "@luan/rpc";
+import { ChannelClient, ChannelServer, createQueuePair } from "@quin/rpc";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import { accountProviderCredentialKey } from "../src/model-provider/accountProviderCredentialKey.js";
 
 const originalHome = process.env.HOME;
@@ -11,13 +11,13 @@ const tempHomes: string[] = [];
 const RETIRED_ZAPI_PROVIDER_ID = "builtin:zapi";
 
 function makeTempHome(): string {
-  const home = mkdtempSync(join(tmpdir(), "luan-local-services-remote-authority-"));
+  const home = mkdtempSync(join(tmpdir(), "quin-local-services-remote-authority-"));
   tempHomes.push(home);
   return home;
 }
 
 function writeLegacyZapiConfig(home: string): void {
-  const configDir = join(home, ".luan", "v2");
+  const configDir = join(home, ".quin", "v2");
   mkdirSync(configDir, { recursive: true });
   writeFileSync(
     join(configDir, "config.json"),
@@ -50,10 +50,10 @@ function writeLegacyZapiConfig(home: string): void {
   );
 }
 
-function writeLuanBuiltinProviderConfig(home: string): string {
-  const configDir = join(home, ".luan", "provider-test");
+function writeQuinBuiltinProviderConfig(home: string): string {
+  const configDir = join(home, ".quin", "provider-test");
   mkdirSync(configDir, { recursive: true });
-  const filePath = join(configDir, "luanBuiltin.json");
+  const filePath = join(configDir, "quinBuiltin.json");
   writeFileSync(
     filePath,
     JSON.stringify({
@@ -110,7 +110,7 @@ describe("createLocalServices remote authority", () => {
     const [{ createLocalServices, disposeServiceResources }, { IModelSelectionService }] =
       await Promise.all([import("../src/node.js"), import("../src/index.js")]);
     const services = createLocalServices({
-      luanBuiltinProviderConfigFilePath: writeLuanBuiltinProviderConfig(home),
+      quinBuiltinProviderConfigFilePath: writeQuinBuiltinProviderConfig(home),
       serviceAuthorityMode: "desktop-attached-remote",
     });
 
@@ -134,7 +134,7 @@ describe("createLocalServices remote authority", () => {
 
     const { createLocalServices, disposeServiceResources } = await import("../src/node.js");
     const services = createLocalServices({
-      luanBuiltinProviderConfigFilePath: writeLuanBuiltinProviderConfig(home),
+      quinBuiltinProviderConfigFilePath: writeQuinBuiltinProviderConfig(home),
       serviceAuthorityMode: "desktop-attached-remote",
     });
 
@@ -152,7 +152,7 @@ describe("createLocalServices remote authority", () => {
   it("provider runtime services do not refresh legacy model presets on startup", async () => {
     const home = makeTempHome();
     process.env.HOME = home;
-    const luanBuiltinProviderConfigFilePath = writeLuanBuiltinProviderConfig(home);
+    const quinBuiltinProviderConfigFilePath = writeQuinBuiltinProviderConfig(home);
     const fetchImpl = vi.fn(
       async () =>
         new Response(JSON.stringify({ code: 0, data: { configs: {} } }), {
@@ -163,7 +163,7 @@ describe("createLocalServices remote authority", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(fetchImpl);
 
     const { createLocalServices, disposeServiceResources } = await import("../src/node.js");
-    const services = createLocalServices({ luanBuiltinProviderConfigFilePath });
+    const services = createLocalServices({ quinBuiltinProviderConfigFilePath });
 
     try {
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -178,19 +178,19 @@ describe("createLocalServices remote authority", () => {
   it("desktop-attached remote 使用远端 Registry 的就绪状态，不等待 Desktop 推送", async () => {
     const home = makeTempHome();
     process.env.HOME = home;
-    const luanBuiltinProviderConfigFilePath = writeLuanBuiltinProviderConfig(home);
+    const quinBuiltinProviderConfigFilePath = writeQuinBuiltinProviderConfig(home);
     const commandResolver = vi.fn(() => null);
-    const [{ createLocalServices, disposeServiceResources }, { ILuanAgentService }] =
+    const [{ createLocalServices, disposeServiceResources }, { IQuinAgentService }] =
       await Promise.all([import("../src/node.js"), import("../src/index.js")]);
     const services = createLocalServices({
-      luanBuiltinProviderConfigFilePath,
+      quinBuiltinProviderConfigFilePath,
       serviceAuthorityMode: "desktop-attached-remote",
-      luanAgentCommandResolver: commandResolver,
+      quinAgentCommandResolver: commandResolver,
     });
 
     try {
       await expect(
-        services.get(ILuanAgentService).initialize({ workspacePath: "/remote/workspace" }),
+        services.get(IQuinAgentService).initialize({ workspacePath: "/remote/workspace" }),
       ).resolves.toMatchObject({ available: false });
       expect(commandResolver).not.toHaveBeenCalled();
     } finally {
@@ -204,11 +204,11 @@ describe("createLocalServices remote authority", () => {
     const { createLocalServices, disposeServiceResources } = await import("../src/node.js");
     const { IProviderProvisioningTargetService } = await import("../src/index.js");
     const remoteServices = createLocalServices({
-      luanBuiltinProviderConfigFilePath: writeLuanBuiltinProviderConfig(home),
+      quinBuiltinProviderConfigFilePath: writeQuinBuiltinProviderConfig(home),
       serviceAuthorityMode: "desktop-attached-remote",
     });
     const localServices = createLocalServices({
-      luanBuiltinProviderConfigFilePath: writeLuanBuiltinProviderConfig(home),
+      quinBuiltinProviderConfigFilePath: writeQuinBuiltinProviderConfig(home),
       serviceAuthorityMode: "desktop-local",
     });
 
@@ -224,12 +224,12 @@ describe("createLocalServices remote authority", () => {
   it("只在本进程成功持久化 Provisioning Source 事实后通知 Host", async () => {
     const home = makeTempHome();
     process.env.HOME = home;
-    mkdirSync(join(home, ".luan", "v2"), { recursive: true });
+    mkdirSync(join(home, ".quin", "v2"), { recursive: true });
     const onProviderProvisioningSourceChanged = vi.fn();
     const [{ createLocalServices, disposeServiceResources }, serviceDescriptors] =
       await Promise.all([import("../src/node.js"), import("../src/index.js")]);
     const services = createLocalServices({
-      luanBuiltinProviderConfigFilePath: writeLuanBuiltinProviderConfig(home),
+      quinBuiltinProviderConfigFilePath: writeQuinBuiltinProviderConfig(home),
       onProviderProvisioningSourceChanged,
     });
 
@@ -271,7 +271,7 @@ describe("createLocalServices remote authority", () => {
           organizations: [{ organizationId: "org", projects: [{ projectId: "project" }] }],
         };
       } else if (url.endsWith("/api_keys")) {
-        data = [{ apiKey: "key-id", name: "luan-api-key" }];
+        data = [{ apiKey: "key-id", name: "quin-api-key" }];
       } else if (url.endsWith("/api_keys/key-id/access_tokens")) {
         data = {
           accessToken: "current-project-token",
@@ -294,7 +294,7 @@ describe("createLocalServices remote authority", () => {
     } = await import("../src/node.js");
     const { ICredentialService, ISettingService } = await import("../src/index.js");
     const services = createLocalServices({
-      luanBuiltinProviderConfigFilePath: writeLuanBuiltinProviderConfig(home),
+      quinBuiltinProviderConfigFilePath: writeQuinBuiltinProviderConfig(home),
       serviceAuthorityMode: "desktop-attached-remote",
       hostApiNetworkTransport: {
         fetch: fetchToken,
@@ -307,7 +307,7 @@ describe("createLocalServices remote authority", () => {
       const accountRequestAuthService = getAccountRequestAuthService(services);
       expect(accountRequestAuthService).toBeDefined();
       expect(getOffPeakRequestAuthBuilder(services)).toBeTypeOf("function");
-      const { ProxyChannel } = await import("@luan/rpc");
+      const { ProxyChannel } = await import("@quin/rpc");
       const exposeService = vi.spyOn(ProxyChannel, "fromService");
       const registerChannel = vi.fn();
       services.exposeOnChannelServer({ registerChannel });
@@ -404,7 +404,7 @@ describe("createLocalServices remote authority", () => {
     const [{ createLocalServices, disposeServiceResources }, { IPluginSyncService }] =
       await Promise.all([import("../src/node.js"), import("../src/index.js")]);
     const services = createLocalServices({
-      luanBuiltinProviderConfigFilePath: writeLuanBuiltinProviderConfig(home),
+      quinBuiltinProviderConfigFilePath: writeQuinBuiltinProviderConfig(home),
       serviceAuthorityMode: "desktop-attached-remote",
     });
     const [clientProtocol, serverProtocol] = createQueuePair();

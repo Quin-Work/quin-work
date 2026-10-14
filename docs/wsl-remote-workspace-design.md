@@ -2,7 +2,7 @@
 
 ## 背景
 
-当前 Luan Work 支持 SSH 和 Docker 远程连接。本文档记录 WSL（Windows Subsystem for Linux）支持的实现方案。
+当前 Quin Work 支持 SSH 和 Docker 远程连接。本文档记录 WSL（Windows Subsystem for Linux）支持的实现方案。
 
 ## 实现状态
 
@@ -24,12 +24,12 @@
 | 连接方式 | TCP 网络协议，ssh2 库 | 本地子进程，wsl.exe |
 | 认证 | 密码/私钥/SSH Agent | Windows 用户身份（无需认证） |
 | 文件系统 | SFTP / exec pipe | Windows 路径映射 `\\wsl$\Distro` |
-| 部署路径 | 远程 `~/.luan/server` | WSL 路径 `/home/user/.luan/server` |
+| 部署路径 | 远程 `~/.quin/server` | WSL 路径 `/home/user/.quin/server` |
 
 ## 当前释放生命周期
 
 WSL 使用 window-scoped pooled Remote Host：同一窗口、同一 normalized distro/user 的 logical workspace
-session 共享一个 Host、一个 `wsl.exe` server launcher 和一个 `luan-server`。每个 session 仍保留独立
+session 共享一个 Host、一个 `wsl.exe` server launcher 和一个 `quin-server`。每个 session 仍保留独立
 `remoteSessionId`、attachment 和 `workspaceKey`。最小化、隐藏到托盘、renderer reload、手机 `/remote`
 attachment 断开都不直接销毁 Host。
 
@@ -52,7 +52,7 @@ attachment 断开都不直接销毁 Host。
 ```
 
 释放过程禁止调用 `wsl --terminate` 或 `wsl --shutdown`。WSL distro 可能仍显示 Running，这是发行版级
-运行状态，不代表 Luan Work 的 Host、`wsl.exe` 或远端 `luan-server` 仍被持有。任何 fallback 只能作用于
+运行状态，不代表 Quin Work 的 Host、`wsl.exe` 或远端 `quin-server` 仍被持有。任何 fallback 只能作用于
 当前 backend 明确 spawn 的子进程，不能按进程名扫描或终止用户在同一 distro 中的其他任务。
 
 Main 的 Remote Host 集合包含 WSL/SSH shared Host、Docker/Server dedicated Host 和 Bot remote runtime。
@@ -81,12 +81,12 @@ packages/server/src/remote/
 // packages/server/src/remote/wsl-backend.ts
 import { spawn, execSync } from "node:child_process";
 import { createReadStream } from "node:fs";
-import { Emitter } from "@luan/rpc";
+import { Emitter } from "@quin/rpc";
 import type {
   IRemoteBackend,
   RemoteEnvironment,
   StdioStream,
-} from "@luan/server/remote/backend.js";
+} from "@quin/server/remote/backend.js";
 
 export interface WSLBackendOptions {
   distribution?: string;  // WSL 分发版名称，如 "Ubuntu"
@@ -216,8 +216,8 @@ export function createRemoteBackend(options: RemoteConnectOptions): IRemoteBacke
 ### 1. WSL 路径转换
 
 WSL 有两种访问方式：
-- WSL 内部路径：`/home/user/.luan`
-- Windows 访问 WSL：`\\wsl$\Ubuntu\home\user\.luan`
+- WSL 内部路径：`/home/user/.quin`
+- Windows 访问 WSL：`\\wsl$\Ubuntu\home\user\.quin`
 
 但为了保持与 SSH 的一致性，建议使用 WSL 内部路径。
 
@@ -227,15 +227,15 @@ WSL 有两种访问方式：
 - 小文件：`wsl.exe --exec cat` + stdin pipe
 - 大文件：考虑 `wsl.exe cp` 或直接写 `\\wsl$\Distro` 路径
 
-### 3. 部署 luan-server
+### 3. 部署 quin-server
 
 与 SSH 完全相同：
 ```bash
 # SSH
-ssh user@host "LUAN_SERVER_RUNTIME_ROOT=~/.luan/server ~/.luan/server/node ..."
+ssh user@host "QUIN_SERVER_RUNTIME_ROOT=~/.quin/server ~/.quin/server/node ..."
 
 # WSL
-wsl.exe --exec bash -c "LUAN_SERVER_RUNTIME_ROOT=~/.luan/server ~/.luan/server/node ..."
+wsl.exe --exec bash -c "QUIN_SERVER_RUNTIME_ROOT=~/.quin/server ~/.quin/server/node ..."
 ```
 
 ### 4. 检测可用 WSL 分发版

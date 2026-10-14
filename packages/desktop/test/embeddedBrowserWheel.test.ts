@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EmbeddedBrowserWebviewChannels } from "@luan/shared";
+import { EmbeddedBrowserWebviewChannels } from "@quin/shared";
 import { installEmbeddedBrowserWheelForwarding } from "../src/preload/embeddedBrowserWheel.js";
 
 function setScrollGeometry(

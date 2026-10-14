@@ -1,8 +1,8 @@
-import { TID_PLUGIN_UI_CONTRIBUTIONS, testId } from "@luan/shared";
-import type { LuanInstalledPluginSummary } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { TID_PLUGIN_UI_CONTRIBUTIONS, testId } from "@quin/shared";
+import type { QuinInstalledPluginSummary } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
-type PluginUiContributions = NonNullable<LuanInstalledPluginSummary["ui"]>;
+type PluginUiContributions = NonNullable<QuinInstalledPluginSummary["ui"]>;
 
 /**
  * 插件声明的只读 UI 贡献（FR-11）。
@@ -16,7 +16,7 @@ export function PluginUiContributionsList({
 }: {
   contributions: PluginUiContributions;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const sections = contributions.settingsSections;
   if (sections.length === 0) return null;
   return (

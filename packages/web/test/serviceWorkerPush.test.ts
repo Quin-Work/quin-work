@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 
 /**
- * Service Worker 的推送行为（PRD-Luan-Work.md FR-8 的推送部分）。
+ * Service Worker 的推送行为（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 为什么要**真的执行** `sw.js`：`pwa.test.ts` 只断言源码里有 `addEventListener("push")` 这类字样，
  * 那证明不了"畸形载荷也会出通知"或"点击会聚焦已有窗口"。这里把 `sw.js` 放进一个有桩 `self`
@@ -99,17 +99,17 @@ test("push：按约定的载荷出通知（title/body/tag/data 都带过去）",
         JSON.stringify({
           body: "会话已完成",
           data: { sessionId: "s-1", url: "/session/s-1" },
-          tag: "luan-session-s-1",
-          title: "Luan Work",
+          tag: "quin-session-s-1",
+          title: "Quin Work",
         }),
     },
   });
 
   assert.equal(sw.notifications.length, 1);
   const notification = sw.notifications[0]!;
-  assert.equal(notification.title, "Luan Work");
+  assert.equal(notification.title, "Quin Work");
   assert.equal(notification.options.body, "会话已完成");
-  assert.equal(notification.options.tag, "luan-session-s-1");
+  assert.equal(notification.options.tag, "quin-session-s-1");
   assert.deepEqual(notification.options.data, { sessionId: "s-1", url: "/session/s-1" });
 });
 
@@ -117,14 +117,14 @@ test("push：畸形载荷也必须出通知（静默失败会被当成 agent 挂
   const malformed = loadServiceWorker();
   await malformed.push({ data: { text: () => "这不是 JSON" } });
   assert.equal(malformed.notifications.length, 1, "解析失败仍要出通知");
-  assert.equal(malformed.notifications[0]!.title, "Luan Work");
+  assert.equal(malformed.notifications[0]!.title, "Quin Work");
   assert.match(String(malformed.notifications[0]!.options.body), /这不是 JSON/u, "读得出来就当正文用");
 
   const empty = loadServiceWorker();
   await empty.push({});
   assert.equal(empty.notifications.length, 1, "连 data 都没有也要出通知");
-  assert.equal(empty.notifications[0]!.title, "Luan Work");
-  assert.match(String(empty.notifications[0]!.options.body), /打开 Luan Work/u, "兜底文案要能读懂");
+  assert.equal(empty.notifications[0]!.title, "Quin Work");
+  assert.match(String(empty.notifications[0]!.options.body), /打开 Quin Work/u, "兜底文案要能读懂");
 });
 
 test("notificationclick：聚焦已有窗口并跳转（不开第二个窗口）", async () => {
@@ -164,9 +164,9 @@ test("push：结构化载荷（只有 kind）由 SW 按浏览器语言出文案"
   const zh = loadServiceWorker({ language: "zh-CN" });
   await zh.push({ data: { text: () => JSON.stringify({ data: { url: "/" }, kind: "task-finished" }) } });
   assert.equal(zh.notifications.length, 1);
-  assert.equal(zh.notifications[0]!.title, "Luan Work");
+  assert.equal(zh.notifications[0]!.title, "Quin Work");
   assert.match(String(zh.notifications[0]!.options.body), /任务已结束/u);
-  assert.equal(zh.notifications[0]!.options.tag, "luan-task-finished", "同一类通知应当互相替换");
+  assert.equal(zh.notifications[0]!.options.tag, "quin-task-finished", "同一类通知应当互相替换");
 
   const en = loadServiceWorker({ language: "en-GB" });
   await en.push({ data: { text: () => JSON.stringify({ kind: "task-finished" }) } });
@@ -178,7 +178,7 @@ test("push：自带文案优先于 kind（渲染层已经有 i18n 与上下文�
   await sw.push({
     data: {
       text: () =>
-        JSON.stringify({ body: "会话「重构登录」已完成", kind: "task-finished", title: "Luan Work" }),
+        JSON.stringify({ body: "会话「重构登录」已完成", kind: "task-finished", title: "Quin Work" }),
     },
   });
   assert.equal(sw.notifications[0]!.options.body, "会话「重构登录」已完成");
@@ -188,6 +188,6 @@ test("push：不认识的 kind 不会变成空通知（回落通用文案）", a
   const sw = loadServiceWorker({ language: "zh-CN" });
   await sw.push({ data: { text: () => JSON.stringify({ kind: "未来的新事件" }) } });
   assert.equal(sw.notifications.length, 1);
-  assert.equal(sw.notifications[0]!.title, "Luan Work");
+  assert.equal(sw.notifications[0]!.title, "Quin Work");
   assert.ok(String(sw.notifications[0]!.options.body).length > 0, "正文不能为空");
 });

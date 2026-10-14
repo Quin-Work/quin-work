@@ -4,13 +4,13 @@ import {
   desktopMenuMessageIds,
   getDesktopMenuMessage,
   isValidShortcutBinding,
-  LUAN_ENV,
-  LUAN_PRODUCT_FLAVOR,
+  QUIN_ENV,
+  QUIN_PRODUCT_FLAVOR,
   resolveLocaleFromLanguageTag,
   type DesktopCommandId,
   type Locale,
-} from "@luan/shared";
-import { readLuanStdioTapDevState } from "@luan/services/node";
+} from "@quin/shared";
+import { readQuinStdioTapDevState } from "@quin/services/node";
 import { CHECK_FOR_UPDATE_MENU_ID, setAutoUpdaterMenuLocale } from "./autoUpdater.js";
 import {
   DESKTOP_ZOOM_MAX_LEVEL,
@@ -18,12 +18,12 @@ import {
   clampDesktopZoomLevel,
 } from "./desktopZoom.js";
 import {
-  HELP_TOGGLE_LUAN_STDIO_TAP_MENU_ID,
+  HELP_TOGGLE_QUIN_STDIO_TAP_MENU_ID,
   HELP_TOGGLE_DEV_TOOLS_MENU_ID,
 } from "./desktopCommandHandlers.js";
 
-export const HELP_LUAN_ENDPOINT_PRODUCTION_MENU_ID = "help.luan-endpoint.production";
-export const HELP_LUAN_ENDPOINT_TEST_MENU_ID = "help.luan-endpoint.test";
+export const HELP_QUIN_ENDPOINT_PRODUCTION_MENU_ID = "help.quin-endpoint.production";
+export const HELP_QUIN_ENDPOINT_TEST_MENU_ID = "help.quin-endpoint.test";
 
 export function getDesktopMenuLabel(
   locale: Locale,
@@ -39,13 +39,13 @@ export function resolveSystemApplicationLocale(): Locale {
   return resolveLocaleFromLanguageTag(systemLocale);
 }
 
-export function updateLuanStdioTapDevMenuState() {
+export function updateQuinStdioTapDevMenuState() {
   const menu = Menu.getApplicationMenu();
-  const item = menu?.getMenuItemById(HELP_TOGGLE_LUAN_STDIO_TAP_MENU_ID);
+  const item = menu?.getMenuItemById(HELP_TOGGLE_QUIN_STDIO_TAP_MENU_ID);
   if (!item) {
     return;
   }
-  const state = readLuanStdioTapDevState();
+  const state = readQuinStdioTapDevState();
   item.checked = state.enabled;
   item.visible = state.visible;
 }
@@ -84,7 +84,7 @@ function resolveMenuAccelerator(
 
 function buildApplicationMenuTemplate(options: {
   currentApplicationLocale: Locale;
-  luanEndpointSelection?: "production" | "test" | "custom";
+  quinEndpointSelection?: "production" | "test" | "custom";
   executeDesktopCommand: (
     command: DesktopCommandId,
     senderWindow?: BrowserWindow | null,
@@ -98,7 +98,7 @@ function buildApplicationMenuTemplate(options: {
     getDesktopMenuLabel(options.currentApplicationLocale, id);
   const getAppLabel = (id: (typeof desktopMenuMessageIds)[keyof typeof desktopMenuMessageIds]) =>
     getLabel(id).replaceAll("{appName}", app.name);
-  const stdioTapState = readLuanStdioTapDevState();
+  const stdioTapState = readQuinStdioTapDevState();
   const isLocalDevelopmentRuntime = !app.isPackaged;
   const currentZoomLevel = clampDesktopZoomLevel(options.currentZoomLevel ?? 0);
   const canResetZoom = currentZoomLevel !== 0;
@@ -120,7 +120,7 @@ function buildApplicationMenuTemplate(options: {
                 click: () => void options.executeDesktopCommand(DesktopCommandIds.ShowAbout),
               },
               // 更新入口跟随产品身份：Preview 禁用更新器，生产后端的 Preview 也不例外。
-              ...(LUAN_PRODUCT_FLAVOR === "production"
+              ...(QUIN_PRODUCT_FLAVOR === "production"
                 ? [
                     {
                       id: CHECK_FOR_UPDATE_MENU_ID,
@@ -261,7 +261,7 @@ function buildApplicationMenuTemplate(options: {
                 label: getLabel(desktopMenuMessageIds.helpAbout),
                 click: () => void options.executeDesktopCommand(DesktopCommandIds.ShowAbout),
               },
-              ...(LUAN_PRODUCT_FLAVOR === "production"
+              ...(QUIN_PRODUCT_FLAVOR === "production"
                 ? [
                     {
                       id: CHECK_FOR_UPDATE_MENU_ID,
@@ -282,49 +282,49 @@ function buildApplicationMenuTemplate(options: {
         ...(isLocalDevelopmentRuntime && stdioTapState.visible
           ? [
               {
-                id: HELP_TOGGLE_LUAN_STDIO_TAP_MENU_ID,
-                label: getLabel(desktopMenuMessageIds.helpToggleLuanStdioTap),
+                id: HELP_TOGGLE_QUIN_STDIO_TAP_MENU_ID,
+                label: getLabel(desktopMenuMessageIds.helpToggleQuinStdioTap),
                 type: "checkbox" as const,
                 checked: stdioTapState.enabled,
                 click: () =>
-                  void options.executeDesktopCommand(DesktopCommandIds.ToggleLuanStdioTapDevProxy),
+                  void options.executeDesktopCommand(DesktopCommandIds.ToggleQuinStdioTapDevProxy),
               },
               { type: "separator" as const },
             ]
           : []),
-        ...(LUAN_ENV === "test"
+        ...(QUIN_ENV === "test"
           ? [
               {
-                label: getLabel(desktopMenuMessageIds.helpLuanEndpoint),
+                label: getLabel(desktopMenuMessageIds.helpQuinEndpoint),
                 submenu: [
                   {
-                    id: HELP_LUAN_ENDPOINT_PRODUCTION_MENU_ID,
-                    label: getLabel(desktopMenuMessageIds.helpLuanEndpointProduction),
+                    id: HELP_QUIN_ENDPOINT_PRODUCTION_MENU_ID,
+                    label: getLabel(desktopMenuMessageIds.helpQuinEndpointProduction),
                     type: "radio" as const,
-                    checked: (options.luanEndpointSelection ?? "production") === "production",
+                    checked: (options.quinEndpointSelection ?? "production") === "production",
                     click: () =>
                       void options.executeDesktopCommand(
-                        DesktopCommandIds.SetLuanEndpointProduction,
+                        DesktopCommandIds.SetQuinEndpointProduction,
                       ),
                   },
                   {
-                    id: HELP_LUAN_ENDPOINT_TEST_MENU_ID,
-                    label: getLabel(desktopMenuMessageIds.helpLuanEndpointTest),
+                    id: HELP_QUIN_ENDPOINT_TEST_MENU_ID,
+                    label: getLabel(desktopMenuMessageIds.helpQuinEndpointTest),
                     type: "radio" as const,
-                    checked: options.luanEndpointSelection === "test",
+                    checked: options.quinEndpointSelection === "test",
                     click: () =>
-                      void options.executeDesktopCommand(DesktopCommandIds.SetLuanEndpointTest),
+                      void options.executeDesktopCommand(DesktopCommandIds.SetQuinEndpointTest),
                   },
                   { type: "separator" as const },
                   {
-                    label: getLabel(desktopMenuMessageIds.helpLuanEndpointCustom),
+                    label: getLabel(desktopMenuMessageIds.helpQuinEndpointCustom),
                     click: () =>
-                      void options.executeDesktopCommand(DesktopCommandIds.SetLuanEndpointCustom),
+                      void options.executeDesktopCommand(DesktopCommandIds.SetQuinEndpointCustom),
                   },
                   {
-                    label: getLabel(desktopMenuMessageIds.helpLuanEndpointReset),
+                    label: getLabel(desktopMenuMessageIds.helpQuinEndpointReset),
                     click: () =>
-                      void options.executeDesktopCommand(DesktopCommandIds.ResetLuanEndpoint),
+                      void options.executeDesktopCommand(DesktopCommandIds.ResetQuinEndpoint),
                   },
                 ],
               },
@@ -363,7 +363,7 @@ function buildApplicationMenuTemplate(options: {
 
 export function rebuildApplicationMenu(options: {
   currentApplicationLocale: Locale;
-  luanEndpointSelection?: "production" | "test" | "custom";
+  quinEndpointSelection?: "production" | "test" | "custom";
   executeDesktopCommand: (
     command: DesktopCommandId,
     senderWindow?: BrowserWindow | null,
@@ -377,7 +377,7 @@ export function rebuildApplicationMenu(options: {
     Menu.buildFromTemplate(
       buildApplicationMenuTemplate({
         currentApplicationLocale: options.currentApplicationLocale,
-        luanEndpointSelection: options.luanEndpointSelection,
+        quinEndpointSelection: options.quinEndpointSelection,
         executeDesktopCommand: options.executeDesktopCommand,
         currentZoomLevel: options.currentZoomLevel,
         shortcutBindings: options.shortcutBindings,
@@ -387,6 +387,6 @@ export function rebuildApplicationMenu(options: {
   );
   setAutoUpdaterMenuLocale(options.currentApplicationLocale);
   if (!app.isPackaged) {
-    updateLuanStdioTapDevMenuState();
+    updateQuinStdioTapDevMenuState();
   }
 }

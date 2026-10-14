@@ -1,4 +1,4 @@
-import type { ModelConnectivityResult } from "@luan/shared";
+import type { ModelConnectivityResult } from "@quin/shared";
 import type { ModelDiscoveryDetails } from "./providerFacadeServices.js";
 import type { ProviderSettingsConnectivityTester } from "./providerFacadeServices.js";
 

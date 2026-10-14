@@ -10,13 +10,13 @@ describe("custom OpenAI Provider E2E seed", () => {
   });
 
   it("只写版本化 Personal Config，不再制造旧 Provider 事实来源", async () => {
-    const homeDir = await mkdtemp(join(tmpdir(), "luan-provider-seed-"));
-    const cliConfigFile = join(homeDir, ".luan", "cli", "config.json");
+    const homeDir = await mkdtemp(join(tmpdir(), "quin-provider-seed-"));
+    const cliConfigFile = join(homeDir, ".quin", "cli", "config.json");
     await writeFileWithParents(
       cliConfigFile,
       JSON.stringify({ mcp: { example: { command: "example" } } }),
     );
-    vi.stubEnv("LUAN_E2E_HOME_DIR", homeDir);
+    vi.stubEnv("QUIN_E2E_HOME_DIR", homeDir);
     vi.stubEnv("E2E_PROVIDER_RUNTIME_BASE_URL", "http://127.0.0.1:43123");
 
     const { seedCustomOpenAIChatCompletionsProvider } =
@@ -29,7 +29,7 @@ describe("custom OpenAI Provider E2E seed", () => {
     });
 
     const personalConfig = JSON.parse(
-      await readFile(join(homeDir, ".luan", "v2", "provider_config.json"), "utf-8"),
+      await readFile(join(homeDir, ".quin", "v2", "provider_config.json"), "utf-8"),
     ) as { config: { modelConfigRules: unknown } };
     expect(personalConfig).toMatchObject({
       schemaVersion: 1,
@@ -68,7 +68,7 @@ describe("custom OpenAI Provider E2E seed", () => {
       }),
     );
 
-    await expect(stat(join(homeDir, ".luan", "v2", "model-providers.json"))).rejects.toMatchObject(
+    await expect(stat(join(homeDir, ".quin", "v2", "model-providers.json"))).rejects.toMatchObject(
       { code: "ENOENT" },
     );
     expect(JSON.parse(await readFile(cliConfigFile, "utf-8"))).toEqual({
@@ -95,9 +95,9 @@ describe("custom OpenAI Provider E2E seed", () => {
   });
 
   it("E2E 诊断不再读取旧 Provider Store", async () => {
-    const homeDir = await mkdtemp(join(tmpdir(), "luan-provider-read-"));
+    const homeDir = await mkdtemp(join(tmpdir(), "quin-provider-read-"));
     await writeFileWithParents(
-      join(homeDir, ".luan", "v2", "model-providers.json"),
+      join(homeDir, ".quin", "v2", "model-providers.json"),
       JSON.stringify([
         {
           id: "legacy-provider",
@@ -106,7 +106,7 @@ describe("custom OpenAI Provider E2E seed", () => {
         },
       ]),
     );
-    vi.stubEnv("LUAN_E2E_HOME_DIR", homeDir);
+    vi.stubEnv("QUIN_E2E_HOME_DIR", homeDir);
 
     const { readModelProviders } = await import("./e2e/helpers/desktop-app.js");
     expect(await readModelProviders()).toEqual([]);

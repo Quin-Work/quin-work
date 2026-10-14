@@ -1,16 +1,16 @@
-import type { ISkillsService } from "@luan/services";
+import type { ISkillsService } from "@quin/services";
 import {
-  normalizeAgentProviderToLuanAgent,
-  LUAN_AGENT_PROVIDER,
-  type LuanProvider,
-} from "@luan/shared";
+  normalizeAgentProviderToQuinAgent,
+  QUIN_AGENT_PROVIDER,
+  type QuinProvider,
+} from "@quin/shared";
 import { useSkillStore } from "@/store/skillStore.js";
 
 export async function refreshSharedSkillStoreForWorkspace(params: {
   workspacePath: string | null | undefined;
   workspaceIdentity?: string | null;
   skillsService: ISkillsService;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
 }): Promise<void> {
   const workspacePath = params.workspacePath;
   if (!workspacePath) {
@@ -18,8 +18,8 @@ export async function refreshSharedSkillStoreForWorkspace(params: {
   }
   const skillStore = useSkillStore.getState();
   const normalizedWorkspaceIdentity = params.workspaceIdentity?.trim() || null;
-  const normalizedProvider = normalizeAgentProviderToLuanAgent(
-    params.provider ?? LUAN_AGENT_PROVIDER,
+  const normalizedProvider = normalizeAgentProviderToQuinAgent(
+    params.provider ?? QUIN_AGENT_PROVIDER,
   );
   const refreshes: Promise<void>[] = [];
 
@@ -28,7 +28,7 @@ export async function refreshSharedSkillStoreForWorkspace(params: {
     skillStore.workspaceIdentity === normalizedWorkspaceIdentity &&
     skillStore.loadedWorkspacePath === workspacePath &&
     skillStore.loadedWorkspaceIdentity === normalizedWorkspaceIdentity &&
-    normalizeAgentProviderToLuanAgent(skillStore.provider) === normalizedProvider &&
+    normalizeAgentProviderToQuinAgent(skillStore.provider) === normalizedProvider &&
     skillStore.loadedProvider === normalizedProvider
   ) {
     refreshes.push(

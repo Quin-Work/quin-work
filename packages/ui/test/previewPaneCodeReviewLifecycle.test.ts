@@ -2,7 +2,7 @@
 import { createElement } from "react";
 import { render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 const mocks = vi.hoisted(() => {
   const fileService = {
@@ -50,8 +50,8 @@ vi.mock("@/hooks/useFileContextActions.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: <T,>(selector: (state: Record<string, unknown>) => T) =>
+  useOptionalQuinStore: () => null,
+  useQuinStore: <T,>(selector: (state: Record<string, unknown>) => T) =>
     selector({
       codePreviewSettings: {
         darkTheme: "github-dark",
@@ -84,7 +84,7 @@ describe("PreviewPane code-review lifecycle", () => {
     const { PreviewPane } = await import("@/PreviewPane.js");
     const view = render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(PreviewPane, {
           onClose: vi.fn(),

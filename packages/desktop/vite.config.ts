@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { resolveLuanEndpointOrigin } from "@luan/shared/luanEndpoint";
+import { resolveQuinEndpointOrigin } from "@quin/shared/quinEndpoint";
 import { pdfJsCMapsPlugin } from "../ui/vite/pdfJsCMapsPlugin.js";
 import { getBuildMetadata } from "./scripts/build-metadata.mjs";
 import { resolveDesktopProductFlavor } from "./scripts/desktop-product-identity.mjs";
@@ -56,7 +56,7 @@ export const desktopRendererDependencyAliases = {
   "lucide-react": resolveInstalledPackageRoot("lucide-react"),
 } as const;
 
-function resolveLuanEnv(value: string | undefined): "test" | "production" {
+function resolveQuinEnv(value: string | undefined): "test" | "production" {
   return value?.trim().toLowerCase() === "production" ? "production" : "test";
 }
 
@@ -82,7 +82,7 @@ function createE2EUIRendererCoveragePlugin(repoRoot: string): Plugin {
   );
 
   return {
-    name: "luan:e2e-ui-source-coverage",
+    name: "quin:e2e-ui-source-coverage",
     enforce: "pre",
     transform(sourceCode, id, options) {
       if (options?.ssr || id.startsWith("\0")) {
@@ -151,25 +151,25 @@ function stripViteRequestQuery(id: string) {
 }
 
 export default defineConfig(({ mode }) => {
-  // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 LUAN_ENV。
+  // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 QUIN_ENV。
   const env = loadEnv(mode, "../..", "");
   const repoRoot = resolve(__dirname, "../..");
-  const luanEnv = resolveLuanEnv(env.LUAN_ENV);
+  const quinEnv = resolveQuinEnv(env.QUIN_ENV);
   // 安装包身份与后端环境分轴；renderer 用它决定是否展示更新入口。
-  const luanProductFlavor = resolveDesktopProductFlavor({
+  const quinProductFlavor = resolveDesktopProductFlavor({
     ...process.env,
     ...env,
-    LUAN_ENV: luanEnv,
+    QUIN_ENV: quinEnv,
   });
-  const e2eCoverageEnabled = env.LUAN_E2E_COVERAGE === "1" || process.env.LUAN_E2E_COVERAGE === "1";
+  const e2eCoverageEnabled = env.QUIN_E2E_COVERAGE === "1" || process.env.QUIN_E2E_COVERAGE === "1";
   const e2eStoreBridgeEnabled =
-    env.VITE_LUAN_E2E_STORE_BRIDGE === "1" || process.env.VITE_LUAN_E2E_STORE_BRIDGE === "1";
-  const luanEndpointOrigin = resolveLuanEndpointOrigin({
-    env: luanEnv,
+    env.VITE_QUIN_E2E_STORE_BRIDGE === "1" || process.env.VITE_QUIN_E2E_STORE_BRIDGE === "1";
+  const quinEndpointOrigin = resolveQuinEndpointOrigin({
+    env: quinEnv,
     envBaseOrigin:
-      env.LUAN_BASE_URL ??
-      env.LUAN_ENDPOINT_ORIGIN ??
-      (luanEnv === "production" ? env.LUAN_PRODUCTION_BASE_URL : env.LUAN_TEST_BASE_URL),
+      env.QUIN_BASE_URL ??
+      env.QUIN_ENDPOINT_ORIGIN ??
+      (quinEnv === "production" ? env.QUIN_PRODUCTION_BASE_URL : env.QUIN_TEST_BASE_URL),
   });
   const codingPlanWebviewOrigin =
     env.VITE_CODING_PLAN_WEBVIEW_ORIGIN ?? process.env.VITE_CODING_PLAN_WEBVIEW_ORIGIN ?? "";
@@ -203,20 +203,20 @@ export default defineConfig(({ mode }) => {
     // 会黑屏。127.0.0.1 恒定可达，与 dev.mjs 的探测顺序（127.0.0.1 优先）配套。
     server: { host: "127.0.0.1", port: 5174, strictPort: true },
     define: {
-      __LUAN_VERSION__: JSON.stringify(buildMetadata.appVersion),
-      __LUAN_COMMIT__: JSON.stringify(buildMetadata.buildCommitId),
-      __LUAN_BUILD_TIME__: JSON.stringify(buildMetadata.buildTime),
-      __LUAN_ENV__: JSON.stringify(luanEnv),
-      __LUAN_PRODUCT_FLAVOR__: JSON.stringify(luanProductFlavor),
+      __QUIN_VERSION__: JSON.stringify(buildMetadata.appVersion),
+      __QUIN_COMMIT__: JSON.stringify(buildMetadata.buildCommitId),
+      __QUIN_BUILD_TIME__: JSON.stringify(buildMetadata.buildTime),
+      __QUIN_ENV__: JSON.stringify(quinEnv),
+      __QUIN_PRODUCT_FLAVOR__: JSON.stringify(quinProductFlavor),
       ...buildTimeConfigDefines,
-      __LUAN_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(mode !== "production"),
-      "import.meta.env.VITE_LUAN_BASE_URL": JSON.stringify(luanEndpointOrigin),
-      // 兼容旧 renderer 读取名；新代码统一读 VITE_LUAN_BASE_URL。
-      "import.meta.env.VITE_LUAN_ENDPOINT_ORIGIN": JSON.stringify(luanEndpointOrigin),
+      __QUIN_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(mode !== "production"),
+      "import.meta.env.VITE_QUIN_BASE_URL": JSON.stringify(quinEndpointOrigin),
+      // 兼容旧 renderer 读取名；新代码统一读 VITE_QUIN_BASE_URL。
+      "import.meta.env.VITE_QUIN_ENDPOINT_ORIGIN": JSON.stringify(quinEndpointOrigin),
       "import.meta.env.VITE_CODING_PLAN_WEBVIEW_ORIGIN": JSON.stringify(codingPlanWebviewOrigin),
       "import.meta.env.VITE_REWARDS_WEBVIEW_ORIGIN": JSON.stringify(env.VITE_REWARDS_WEBVIEW_ORIGIN ?? process.env.VITE_REWARDS_WEBVIEW_ORIGIN ?? ""),
-      // Bugfix: E2E store bridge 只能由 WDIO 专用变量打开，避免把 LUAN_ENV=test 产品环境误当成测试运行态。
-      "import.meta.env.VITE_LUAN_E2E_STORE_BRIDGE": JSON.stringify(
+      // Bugfix: E2E store bridge 只能由 WDIO 专用变量打开，避免把 QUIN_ENV=test 产品环境误当成测试运行态。
+      "import.meta.env.VITE_QUIN_E2E_STORE_BRIDGE": JSON.stringify(
         e2eStoreBridgeEnabled ? "1" : "",
       ),
     },
@@ -242,7 +242,7 @@ export default defineConfig(({ mode }) => {
           index: resolve(__dirname, "src/renderer/index.html"),
           "resource-manager": resolve(__dirname, "src/renderer/resource-manager.html"),
           "cua-permission-panel": resolve(__dirname, "src/renderer/cua-permission-panel.html"),
-          // 插件 UI 沙箱的受信 shell，经 luan-sandbox:// 提供
+          // 插件 UI 沙箱的受信 shell，经 quin-sandbox:// 提供
           "plugin-sandbox": resolve(__dirname, "src/renderer/plugin-sandbox.html"),
         },
       },

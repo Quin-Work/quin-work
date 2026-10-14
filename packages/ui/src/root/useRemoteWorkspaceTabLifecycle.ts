@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 import { logger } from "@/logger.js";
 import {
   bindRemoteWorkspaceIdentity,

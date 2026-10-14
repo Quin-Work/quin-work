@@ -1,4 +1,4 @@
-# Luan Work 文档索引
+# Quin Work 文档索引
 
 本目录放**面向使用者与部署方**的说明。面向贡献者的约定在仓库根目录：
 [CONTRIBUTING.md](../CONTRIBUTING.md)（环境与命令）、[AGENTS.md](../AGENTS.md)（实现约定）、

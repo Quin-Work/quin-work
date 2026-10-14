@@ -1,4 +1,4 @@
-import type { ClientSceneConfig, ClientSceneItem } from "@luan/services";
+import type { ClientSceneConfig, ClientSceneItem } from "@quin/services";
 import type { AutomationScheduledTemplateIconName } from "@/settings/AutomationScheduledTemplateIcon.js";
 import type { OffPeakTemplateIconName } from "@/settings/OffPeakTemplateIcon.js";
 import { canVisualizeCronInAutomationEditor } from "@/settings/automationFormat.js";

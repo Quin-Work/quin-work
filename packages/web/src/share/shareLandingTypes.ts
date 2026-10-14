@@ -1,4 +1,4 @@
-import type { ConversationSharePreview } from "@luan/shared";
+import type { ConversationSharePreview } from "@quin/shared";
 
 /**
  * 分享落地页共享的两个类型（从 `ConversationShareLandingPage.tsx` 抽出来）。

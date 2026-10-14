@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { VoiceGlobalHotkeyRegistration } from "@luan/shared";
+import type { VoiceGlobalHotkeyRegistration } from "@quin/shared";
 import {
   createVoiceGlobalHotkeyController,
   type VoiceGlobalHotkeyRegistry,
 } from "../src/main/voiceGlobalHotkeyController.js";
 
 /**
- * main 侧全局热键注册表（PRD-Luan-Work.md FR-14.14 ③）。
+ * main 侧全局热键注册表（PRD-Quin-Work.md FR-14.14 ③）。
  *
  * 为什么值得单测：真实行为分两条——「main 只在被要求时注册」与「三类结果如实回报」——
  * 而**真桌面端才能验证**（`globalShortcut` 只能在 Electron 里跑）。把注册器与投递函数

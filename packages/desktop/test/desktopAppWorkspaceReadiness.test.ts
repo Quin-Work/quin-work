@@ -6,10 +6,10 @@ import {
   TID_WORKSPACE_ITEM,
   TID_WORKSPACE_PATH,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { probeWorkspaceAppState } from "./e2e/helpers/desktop-app.js";
 
-const PROJECT_PATH = "/Users/dev/Code/z-code/.e2e-home/LuanProject";
+const PROJECT_PATH = "/Users/dev/Code/z-code/.e2e-home/QuinProject";
 
 function probe(expectedPath = PROJECT_PATH) {
   return probeWorkspaceAppState({
@@ -54,7 +54,7 @@ describe("desktop e2e workspace readiness probe", () => {
   });
 
   it("matches a Windows workspace item without CSS escaping the path", () => {
-    const windowsPath = String.raw`C:\gitlab-runner\builds\project\packages\desktop\.e2e-home\LuanProject`;
+    const windowsPath = String.raw`C:\gitlab-runner\builds\project\packages\desktop\.e2e-home\QuinProject`;
     appendTestId(testId(TID_WORKSPACE_ITEM, windowsPath));
     appendTestId(`${TID_V4_SESSION_PANE}-pane-1`);
 
@@ -65,7 +65,7 @@ describe("desktop e2e workspace readiness probe", () => {
     appendTestId(TID_COMPOSER_WORKSPACE_TRIGGER);
     appendTestId(`${TID_V4_SESSION_PANE}-pane-1`);
 
-    expect(probe("/Users/dev/.luan/workspace/default")).toBe("ready");
+    expect(probe("/Users/dev/.quin/workspace/default")).toBe("ready");
   });
 
   it("keeps waiting while neither the workspace nor onboarding is rendered", () => {

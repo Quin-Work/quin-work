@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AgentSummary } from "@luan/shared";
-import type { ISubagentsService } from "@luan/services";
+import type { AgentSummary } from "@quin/shared";
+import type { ISubagentsService } from "@quin/services";
 import {
   refreshLoadedSubagentsStoreForWorkspace,
   useSubagentsStore,

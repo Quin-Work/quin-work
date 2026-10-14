@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  LUAN_TOOL_ENV_PASSTHROUGH_ENV_KEY,
-  readLuanToolEnvPassthroughEnv,
-} from "@luan/shared";
+  QUIN_TOOL_ENV_PASSTHROUGH_ENV_KEY,
+  readQuinToolEnvPassthroughEnv,
+} from "@quin/shared";
 import {
   buildLoginShellEnvPatch,
   buildRuntimeProcessEnvPatch,
@@ -40,8 +40,8 @@ describe("runtimeCommandEnv", () => {
     expect(patch.HTTP_PROXY).toBeUndefined();
     expect(patch.NODE_ENV).toBeUndefined();
     expect(patch.NODE_EXTRA_CA_CERTS).toBeUndefined();
-    expect(patch[LUAN_TOOL_ENV_PASSTHROUGH_ENV_KEY]).toBeDefined();
-    expect(readLuanToolEnvPassthroughEnv(patch)).toMatchObject({
+    expect(patch[QUIN_TOOL_ENV_PASSTHROUGH_ENV_KEY]).toBeDefined();
+    expect(readQuinToolEnvPassthroughEnv(patch)).toMatchObject({
       HTTP_PROXY: "http://shell-proxy:8080",
       NODE_EXTRA_CA_CERTS: "/tmp/shell-ca.pem",
       npm_config_proxy: "http://npm-proxy:8080",
@@ -67,13 +67,13 @@ describe("runtimeCommandEnv", () => {
 
   it("keeps user commands ahead of bundled runtime tools on PATH", () => {
     process.env.VITEST = "1";
-    const root = mkdtempSync(join(tmpdir(), "luan-runtime-tool-path-order-"));
+    const root = mkdtempSync(join(tmpdir(), "quin-runtime-tool-path-order-"));
     const systemBin = join(root, "system-bin");
     const binarySuffix = process.platform === "win32" ? ".exe" : "";
     const runtimeBinaries = {
-      LUAN_BFS_BINARY: join(root, "runtime", "bfs", `bfs${binarySuffix}`),
-      LUAN_RG_BINARY: join(root, "runtime", "ripgrep", `rg${binarySuffix}`),
-      LUAN_UGREP_BINARY: join(root, "runtime", "ugrep", `ugrep${binarySuffix}`),
+      QUIN_BFS_BINARY: join(root, "runtime", "bfs", `bfs${binarySuffix}`),
+      QUIN_RG_BINARY: join(root, "runtime", "ripgrep", `rg${binarySuffix}`),
+      QUIN_UGREP_BINARY: join(root, "runtime", "ugrep", `ugrep${binarySuffix}`),
     } as const;
 
     try {
@@ -175,7 +175,7 @@ describe("runtimeCommandEnv", () => {
     });
     expect(patch.HTTP_PROXY).toBeUndefined();
     expect(patch.NODE_OPTIONS).toBeUndefined();
-    const passthrough = readLuanToolEnvPassthroughEnv(patch);
+    const passthrough = readQuinToolEnvPassthroughEnv(patch);
     expect(passthrough).toMatchObject({
       HTTP_PROXY: "http://shell-proxy:8080",
     });
@@ -186,11 +186,11 @@ describe("runtimeCommandEnv", () => {
     const executeShell = vi.fn(async () =>
       [
         "shell startup chatter",
-        "__LUAN_LOGIN_ENV_START__\0",
+        "__QUIN_LOGIN_ENV_START__\0",
         "PATH=/Users/dev/.local/bin:/usr/bin:/bin\0",
         "FNM_DIR=/Users/dev/.fnm\0",
         "HTTP_PROXY=http://shell-proxy:8080\0",
-        "__LUAN_LOGIN_ENV_END__\0",
+        "__QUIN_LOGIN_ENV_END__\0",
       ].join(""),
     );
 
@@ -239,7 +239,7 @@ describe("runtimeCommandEnv", () => {
   it.runIf(process.platform !== "win32")(
     "kills the login-shell process group when a descendant keeps stdio open",
     async () => {
-      const root = mkdtempSync(join(tmpdir(), "luan-login-shell-deadline-"));
+      const root = mkdtempSync(join(tmpdir(), "quin-login-shell-deadline-"));
       const shellPath = join(root, "shell-with-background-child.sh");
       try {
         writeFileSync(
@@ -279,7 +279,7 @@ describe("runtimeCommandEnv", () => {
     expect(captureSnapshot).toHaveBeenCalledTimes(1);
     expect(patch.PATH?.split(delimiter)[0]).toBe("/Users/dev/.local/bin");
     expect(patch.FNM_DIR).toBe("/Users/dev/.fnm");
-    expect(readLuanToolEnvPassthroughEnv(patch)).toMatchObject({
+    expect(readQuinToolEnvPassthroughEnv(patch)).toMatchObject({
       HTTP_PROXY: "http://shell-proxy:8080",
     });
   });

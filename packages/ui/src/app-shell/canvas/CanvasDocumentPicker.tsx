@@ -18,12 +18,12 @@ import {
   SelectValue,
 } from "@/components/ui/select.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { CanvasDocumentsState } from "@/app-shell/canvas/useCanvasDocuments.js";
 import { resolveCanvasEntryLabel } from "@/app-shell/canvas/canvasNaming.js";
 
 /**
- * 画布切换条（PRD-Luan-Work.md FR-20.3）——**行模式逐字对齐 Quickdraw 官方**
+ * 画布切换条（PRD-Quin-Work.md FR-20.3）——**行模式逐字对齐 Quickdraw 官方**
  * （apps/app 的文档切换：[📁 列表][+ 新建][名称 pill ▾]，列表行 = 圆点 + 名称 + 删除 ×）。
  *
  * 刻意的选择：
@@ -49,7 +49,7 @@ export function CanvasDocumentPicker({
   layout = "row",
   onSelect,
 }: CanvasDocumentPickerProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [draftName, setDraftName] = useState("");

@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TID_V4_COMPOSER_INPUT } from "@luan/shared";
+import { TID_V4_COMPOSER_INPUT } from "@quin/shared";
 
 const captured = vi.hoisted(() => ({
   contentProps: null as Record<string, unknown> | null,
@@ -42,12 +42,12 @@ vi.mock("@/components/ui/dropdown-menu.js", () => {
 
 vi.mock("@/lib/pickerFocus.js", () => ({ isCoarseTouchDevice: () => false }));
 
-vi.mock("@/hooks/useLuanConfig.js", () => ({
+vi.mock("@/hooks/useQuinConfig.js", () => ({
   useToolbarConfigOptions: () => ({ configOptions: [] }),
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },

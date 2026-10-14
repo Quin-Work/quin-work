@@ -13,7 +13,7 @@ import {
   TID_V4_QUEUE_ITEM_DELETE,
   TID_V4_QUEUE_ITEM_EDIT,
   TID_V4_QUEUE_ITEM_SEND_NOW,
-} from "@luan/shared";
+} from "@quin/shared";
 import { clickTestIdByDom, setInputValueByTestIdDom } from "./desktop-app.js";
 
 export interface QueueItemSnapshot {

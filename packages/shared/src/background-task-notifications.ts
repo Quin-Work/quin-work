@@ -1,8 +1,8 @@
-import type { LuanMessageWithParts } from "./luan-protocol-legacy-types.js";
-import { textFromLuanMessageParts } from "./luan-protocol-legacy-types.js";
-import type { LuanStreamEvent } from "./luan-task-types-core.js";
+import type { QuinMessageWithParts } from "./quin-protocol-legacy-types.js";
+import { textFromQuinMessageParts } from "./quin-protocol-legacy-types.js";
+import type { QuinStreamEvent } from "./quin-task-types-core.js";
 
-export interface LuanBackgroundTaskNotificationInfo {
+export interface QuinBackgroundTaskNotificationInfo {
   error?: string;
   outputFile?: string;
   result?: string;
@@ -11,9 +11,9 @@ export interface LuanBackgroundTaskNotificationInfo {
   taskId?: string;
 }
 
-export function parseLuanBackgroundTaskNotificationText(
+export function parseQuinBackgroundTaskNotificationText(
   text: string | undefined,
-): { notification: LuanBackgroundTaskNotificationInfo; toolUseId: string } | null {
+): { notification: QuinBackgroundTaskNotificationInfo; toolUseId: string } | null {
   const trimmed = text?.trim();
   if (!trimmed?.startsWith("<task-notification>")) {
     return null;
@@ -35,15 +35,15 @@ export function parseLuanBackgroundTaskNotificationText(
   };
 }
 
-export function collectLuanBackgroundTaskNotificationsByToolUseId(
-  messages: readonly LuanMessageWithParts[],
-): Map<string, LuanBackgroundTaskNotificationInfo> {
-  const notifications = new Map<string, LuanBackgroundTaskNotificationInfo>();
+export function collectQuinBackgroundTaskNotificationsByToolUseId(
+  messages: readonly QuinMessageWithParts[],
+): Map<string, QuinBackgroundTaskNotificationInfo> {
+  const notifications = new Map<string, QuinBackgroundTaskNotificationInfo>();
   for (const message of messages) {
     if (message.info.role !== "user") {
       continue;
     }
-    const parsed = parseLuanBackgroundTaskNotificationText(textFromLuanMessageParts(message.parts));
+    const parsed = parseQuinBackgroundTaskNotificationText(textFromQuinMessageParts(message.parts));
     if (!parsed) {
       continue;
     }
@@ -52,10 +52,10 @@ export function collectLuanBackgroundTaskNotificationsByToolUseId(
   return notifications;
 }
 
-export function luanBackgroundTaskNotificationToolUpdateStatus(
+export function quinBackgroundTaskNotificationToolUpdateStatus(
   status: string | undefined,
 ): Extract<
-  Extract<LuanStreamEvent, { type: "tool_call_update" }>["status"],
+  Extract<QuinStreamEvent, { type: "tool_call_update" }>["status"],
   "completed" | "failed" | "stopped"
 > {
   if (status === "failed" || status === "lost") {
@@ -68,22 +68,22 @@ export function luanBackgroundTaskNotificationToolUpdateStatus(
   return "completed";
 }
 
-export function attachLuanBackgroundTaskNotificationToRaw(
+export function attachQuinBackgroundTaskNotificationToRaw(
   raw: unknown,
-  notification: LuanBackgroundTaskNotificationInfo | undefined,
+  notification: QuinBackgroundTaskNotificationInfo | undefined,
 ): unknown {
   if (!notification) {
     return raw;
   }
   const record = asPlainRecord(raw);
   const meta = asPlainRecord(record._meta);
-  const luan = asPlainRecord(meta.luan);
+  const quin = asPlainRecord(meta.quin);
   return {
     ...record,
     _meta: {
       ...meta,
-      luan: {
-        ...luan,
+      quin: {
+        ...quin,
         taskNotification: notification,
       },
     },

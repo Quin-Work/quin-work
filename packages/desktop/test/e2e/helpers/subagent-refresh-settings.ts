@@ -16,7 +16,7 @@ import {
   TID_TASK_SETTINGS_BUTTON,
   encodeCustomModelValue,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clickTestIdByDom,
   waitForTestIdByDom,
@@ -172,7 +172,7 @@ async function selectProfileModel(profile: Pick<RefreshProfile, "provider" | "mo
 
 async function submitProfile(name: string, previousName?: string, workspacePath?: string) {
   const root = workspacePath
-    ? join(workspacePath, ".luan", "agents")
+    ? join(workspacePath, ".quin", "agents")
     : join(getE2EAppDataPaths().storageRoot, "agents");
   const exists = await stat(root).then(
     () => true,

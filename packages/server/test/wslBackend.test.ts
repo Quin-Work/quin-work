@@ -17,7 +17,7 @@ vi.mock("node:child_process", () => ({
   spawn: mocks.spawn,
 }));
 
-vi.mock("@luan/server/remote/wsl-detect.js", () => ({
+vi.mock("@quin/server/remote/wsl-detect.js", () => ({
   isWSLAvailable: mocks.isWSLAvailable,
   listWSLDistros: mocks.listWSLDistros,
 }));
@@ -181,7 +181,7 @@ describe("buildWslArgs", () => {
 
     await backend.disposeAndWait();
 
-    await expect(backend.exec("luan-server")).rejects.toThrow("WSL backend 已释放");
+    await expect(backend.exec("quin-server")).rejects.toThrow("WSL backend 已释放");
     expect(mocks.spawn).not.toHaveBeenCalled();
   });
 
@@ -196,7 +196,7 @@ describe("buildWslArgs", () => {
         }),
     );
 
-    const executing = backend.exec("luan-server");
+    const executing = backend.exec("quin-server");
     await vi.waitFor(() => expect(mocks.isWSLAvailable).toHaveBeenCalledTimes(2));
     await backend.disposeAndWait();
     resumeDiscovery(true);
@@ -215,7 +215,7 @@ describe("buildWslArgs", () => {
       });
       const backend = new WSLBackend({ kind: "wsl", distro: "Ubuntu-24.04" });
 
-      await backend.exec("luan-server");
+      await backend.exec("quin-server");
       vi.useFakeTimers();
       usingFakeTimers = true;
       const disposing = backend.disposeAndWait({ graceTimeoutMs: 300, killWaitTimeoutMs: 100 });
@@ -241,7 +241,7 @@ describe("buildWslArgs", () => {
     });
     const backend = new WSLBackend({ kind: "wsl", distro: "Ubuntu-24.04" });
 
-    await backend.exec("luan-server");
+    await backend.exec("quin-server");
     await backend.disposeAndWait({ graceTimeoutMs: 300, killWaitTimeoutMs: 100 });
 
     expect(child.kill).not.toHaveBeenCalled();
@@ -454,7 +454,7 @@ describe("buildWslArgs", () => {
     const backend = new WSLBackend({ kind: "wsl", distro: "Ubuntu-24.04" });
     const progress: Array<{ uploadedBytes: number; totalBytes: number }> = [];
 
-    await backend.upload(localPath, "~/.luan/tmp/attachment.bin", {
+    await backend.upload(localPath, "~/.quin/tmp/attachment.bin", {
       onProgress: (event) => progress.push(event),
     });
 
@@ -468,7 +468,7 @@ describe("buildWslArgs", () => {
         "--",
         "bash",
         "-lc",
-        "mkdir -p '/home/tester/.luan/tmp' && cat > '/home/tester/.luan/tmp/attachment.bin'",
+        "mkdir -p '/home/tester/.quin/tmp' && cat > '/home/tester/.quin/tmp/attachment.bin'",
       ],
       expect.any(Object),
     );
@@ -487,7 +487,7 @@ describe("buildWslArgs", () => {
     controller.abort();
 
     await expect(
-      backend.upload(localPath, "~/.luan/tmp/attachment.bin", {
+      backend.upload(localPath, "~/.quin/tmp/attachment.bin", {
         signal: controller.signal,
       }),
     ).rejects.toMatchObject({ name: "AbortError" });

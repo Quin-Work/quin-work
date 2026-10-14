@@ -5,17 +5,17 @@
 //   1. 这次 run 对应哪个已保存工作流（推导，缓存在 workflowRunSavedStore）；
 //   2. 「直接保存」= `workflows/save`（按 runId 取脚本，无模型回合）；
 //   3. 「再次运行」= 中枢那台启动器（`useSavedWorkflowLauncher`），实参取这次 run 跑过的那份。
-// 「让 Luan Work 帮我提炼保存」不在这里：它只是把一条用户消息交回宿主发出去（卡在会话里、侧板在父
+// 「让 Quin Work 帮我提炼保存」不在这里：它只是把一条用户消息交回宿主发出去（卡在会话里、侧板在父
 // 会话里），宿主各有各的发送路径。
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   resolveWorkspaceKey,
-  type LuanSavedWorkflowEntry,
-  type LuanSavedWorkflowMeta,
-  type LuanSavedWorkflowScope,
-  type LuanWorkflowsForRunCandidate,
-  type LuanWorkflowsSaveResult,
-} from "@luan/shared";
+  type QuinSavedWorkflowEntry,
+  type QuinSavedWorkflowMeta,
+  type QuinSavedWorkflowScope,
+  type QuinWorkflowsForRunCandidate,
+  type QuinWorkflowsSaveResult,
+} from "@quin/shared";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import {
   selectWorkflowRunSavedState,
@@ -38,15 +38,15 @@ export interface WorkflowRunSaveTarget {
 export interface WorkflowRunSaveHost extends WorkflowRunSaveTarget {
   runId: string;
   /** 转写自对话的候选（`buildWorkflowSaveCandidatesByRunId`）。 */
-  candidates?: readonly LuanWorkflowsForRunCandidate[];
+  candidates?: readonly QuinWorkflowsForRunCandidate[];
   /** 启动成功后切到新会话；缺席即宿主不会导航（手机远控首页、静态渲染）。 */
   onNavigateToRun?: (target: SavedWorkflowLaunchTarget, sessionId: string) => void;
 }
 
 export interface WorkflowRunSaveSubmit {
   name: string;
-  scope: LuanSavedWorkflowScope;
-  meta: LuanSavedWorkflowMeta;
+  scope: QuinSavedWorkflowScope;
+  meta: QuinSavedWorkflowMeta;
   overwrite?: boolean;
 }
 
@@ -54,23 +54,23 @@ export interface WorkflowRunSaveController {
   /** 这次 run 的已保存工作流（推导）。`undefined` = 还没查回来。 */
   saved: WorkflowRunSavedState | undefined;
   /** 已保存的那一份；缺席即没有。 */
-  entry: LuanSavedWorkflowEntry | undefined;
+  entry: QuinSavedWorkflowEntry | undefined;
   /** 这次 run 跑过的实参，给「再次运行」的实参窗做预填。 */
   runArgs: Record<string, unknown> | undefined;
-  /** 老 agent 没有 `workflows/save`：弹层只留 Luan Work 那条路。 */
+  /** 老 agent 没有 `workflows/save`：弹层只留 Quin Work 那条路。 */
   directSaveUnsupported: boolean;
   /** 远程项目不给全局档：`~` 在 agent 机器上，中枢从不读它。 */
   scopeLocked: boolean;
   saving: boolean;
-  save: (input: WorkflowRunSaveSubmit) => Promise<LuanWorkflowsSaveResult>;
+  save: (input: WorkflowRunSaveSubmit) => Promise<QuinWorkflowsSaveResult>;
   /** 名字是否已被占用（弹层输入时的前置探测）；查不动时按「不占用」处理，最终裁决在 agent。 */
-  checkNameTaken: (name: string, scope: LuanSavedWorkflowScope) => Promise<boolean>;
+  checkNameTaken: (name: string, scope: QuinSavedWorkflowScope) => Promise<boolean>;
   launching: boolean;
   launchError: SavedWorkflowLaunchError | null;
   clearLaunchError: () => void;
   /** 「再次运行」：按 entry 启动；实参缺省用这次 run 跑过的那份。 */
   launch: (
-    entry: LuanSavedWorkflowEntry,
+    entry: QuinSavedWorkflowEntry,
     args: Record<string, unknown>,
     target?: WorkflowRunSaveTarget,
   ) => Promise<{ ok: true } | { ok: false; error: SavedWorkflowLaunchError }>;
@@ -84,7 +84,7 @@ export function useWorkflowRunSave(host: WorkflowRunSaveHost): WorkflowRunSaveCo
     host.workspaceIdentity,
   );
   const { rpcReady, services } = resolution;
-  const agentService = services.luanAgentService;
+  const agentService = services.quinAgentService;
   const isRemote = resolution.isRemoteTarget;
 
   const target = useMemo<WorkflowRunSaveTarget>(
@@ -159,7 +159,7 @@ export function useWorkflowRunSave(host: WorkflowRunSaveHost): WorkflowRunSaveCo
   );
 
   const checkNameTaken = useCallback(
-    async (name: string, scope: LuanSavedWorkflowScope) => {
+    async (name: string, scope: QuinSavedWorkflowScope) => {
       try {
         const result = await agentService.getSavedWorkflow({ ...target, name, scope });
         return result.ok;
@@ -177,7 +177,7 @@ export function useWorkflowRunSave(host: WorkflowRunSaveHost): WorkflowRunSaveCo
   });
   const launch = useCallback(
     async (
-      entry: LuanSavedWorkflowEntry,
+      entry: QuinSavedWorkflowEntry,
       args: Record<string, unknown>,
       launchTarget?: WorkflowRunSaveTarget,
     ) => {

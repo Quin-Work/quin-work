@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { HostMessageTypes, HostResponseTypes } from "@luan/shared";
+import { HostMessageTypes, HostResponseTypes } from "@quin/shared";
 import { createBotRemoteWorkspaceService } from "../src/bots/botRemoteWorkspaceBridge.js";
 
 type ParentPortListener = (event: { data: unknown; ports?: unknown[] }) => void;
@@ -81,14 +81,14 @@ class RuntimePortMock {
 }
 
 function createBridge(port: ParentPortMock, autoResolutionEnabled = true) {
-  const remoteLuanSessionService = {
+  const remoteQuinSessionService = {
     updateProviderRegistry: vi.fn(async () => ({
       workspaceState: {},
       status: "applied",
       providerCount: 0,
     })),
   };
-  const remoteLuanAgentService = {
+  const remoteQuinAgentService = {
     syncAppRuntimePreferences: vi.fn(async () => undefined),
   };
   const remoteModelSelectionService = {
@@ -121,17 +121,17 @@ function createBridge(port: ParentPortMock, autoResolutionEnabled = true) {
       load: vi.fn(async () => null),
     } as never,
     createRuntimeServicesFromPort: vi.fn(() => ({
-      luanAgentService: remoteLuanAgentService,
-      luanTaskService: {},
-      luanSessionService: remoteLuanSessionService,
+      quinAgentService: remoteQuinAgentService,
+      quinTaskService: {},
+      quinSessionService: remoteQuinSessionService,
       modelSelectionService: remoteModelSelectionService,
     })) as never,
   });
   return {
     bridge,
-    remoteLuanAgentService,
+    remoteQuinAgentService,
     remoteModelSelectionService,
-    remoteLuanSessionService,
+    remoteQuinSessionService,
   };
 }
 
@@ -176,7 +176,7 @@ describe("createBotRemoteWorkspaceService", () => {
       workspaceIdentity: "remote:docker:demo:/workspace/link",
     };
 
-    await expect(bridge.getLuanTaskService(target)).resolves.toBeTruthy();
+    await expect(bridge.getQuinTaskService(target)).resolves.toBeTruthy();
     await expect(bridge.getModelSelectionService(target)).resolves.toBeTruthy();
 
     expect(runtimePortRequestCount(port)).toBe(1);
@@ -195,32 +195,32 @@ describe("createBotRemoteWorkspaceService", () => {
 
   it("validates the remote registry without injecting Desktop provider facts", async () => {
     const port = new ParentPortMock();
-    const { bridge, remoteModelSelectionService, remoteLuanSessionService } = createBridge(port);
+    const { bridge, remoteModelSelectionService, remoteQuinSessionService } = createBridge(port);
     const target = {
       workspacePath: "/workspace/link",
       workspaceIdentity: "remote:docker:demo:/workspace/link",
     };
 
-    await bridge.getLuanTaskService(target);
+    await bridge.getQuinTaskService(target);
     await bridge.getModelSelectionService(target);
 
     expect(runtimePortRequestCount(port)).toBe(1);
     expect(remoteModelSelectionService.getView).toHaveBeenCalledTimes(1);
-    expect(remoteLuanSessionService.updateProviderRegistry).not.toHaveBeenCalled();
+    expect(remoteQuinSessionService.updateProviderRegistry).not.toHaveBeenCalled();
   });
 
   it("applies the app preference before exposing a new remote Bot runtime", async () => {
     const port = new ParentPortMock();
-    const { bridge, remoteLuanAgentService } = createBridge(port, false);
+    const { bridge, remoteQuinAgentService } = createBridge(port, false);
     const target = {
       workspacePath: "/workspace/link",
       workspaceIdentity: "remote:docker:demo:/workspace/link",
     };
 
-    await bridge.getLuanTaskService(target);
+    await bridge.getQuinTaskService(target);
 
     // settings 未配置 modelIoFullRetentionEnabled 时按默认关闭（=== true → false）下发
-    expect(remoteLuanAgentService.syncAppRuntimePreferences).toHaveBeenCalledWith({
+    expect(remoteQuinAgentService.syncAppRuntimePreferences).toHaveBeenCalledWith({
       askUserQuestionAutoResolutionEnabled: false,
       modelIoFullRetentionEnabled: false,
     });
@@ -228,7 +228,7 @@ describe("createBotRemoteWorkspaceService", () => {
 
   it("syncs only cached remote Bot runtimes without spawning another runtime", async () => {
     const port = new ParentPortMock();
-    const { bridge, remoteLuanAgentService } = createBridge(port);
+    const { bridge, remoteQuinAgentService } = createBridge(port);
     const target = {
       workspacePath: "/workspace/link",
       workspaceIdentity: "remote:docker:demo:/workspace/link",
@@ -239,14 +239,14 @@ describe("createBotRemoteWorkspaceService", () => {
     });
     expect(runtimePortRequestCount(port)).toBe(0);
 
-    await bridge.getLuanTaskService(target);
-    remoteLuanAgentService.syncAppRuntimePreferences.mockClear();
+    await bridge.getQuinTaskService(target);
+    remoteQuinAgentService.syncAppRuntimePreferences.mockClear();
     await bridge.syncAppRuntimePreferences({
       askUserQuestionAutoResolutionEnabled: false,
     });
 
     expect(runtimePortRequestCount(port)).toBe(1);
-    expect(remoteLuanAgentService.syncAppRuntimePreferences).toHaveBeenCalledWith({
+    expect(remoteQuinAgentService.syncAppRuntimePreferences).toHaveBeenCalledWith({
       askUserQuestionAutoResolutionEnabled: false,
     });
   });

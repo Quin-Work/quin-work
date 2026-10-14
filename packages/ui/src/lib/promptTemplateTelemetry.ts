@@ -1,4 +1,4 @@
-import type { IPlatformService, TelemetryEventPayload } from "@luan/shared";
+import type { IPlatformService, TelemetryEventPayload } from "@quin/shared";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 
 export const PROMPT_TEMPLATE_CLICK_EVENT_NAME = "prompt_template_ck";

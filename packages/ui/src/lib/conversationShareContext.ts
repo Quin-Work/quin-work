@@ -1,5 +1,5 @@
 const SHARE_CONTEXT_BLOCK_PATTERN =
-  /(?:\n\n)?# luan-share-context:\n```luan-share-context\n([\s\S]*?)\n```\s*$/u;
+  /(?:\n\n)?# quin-share-context:\n```quin-share-context\n([\s\S]*?)\n```\s*$/u;
 
 export interface ConversationShareContextReference {
   contextId: string;

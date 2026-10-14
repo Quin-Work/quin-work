@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { TID_CHAT_CONTEXT_USAGE_TRIGGER } from "@luan/shared";
+import { TID_CHAT_CONTEXT_USAGE_TRIGGER } from "@quin/shared";
 import type {
   E2ENetworkCaptureArtifact,
   E2ENetworkCaptureRecord,

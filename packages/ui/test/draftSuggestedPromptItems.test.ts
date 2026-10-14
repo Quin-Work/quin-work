@@ -1,4 +1,4 @@
-import type { ClientSceneConfig, ClientSceneItem } from "@luan/services";
+import type { ClientSceneConfig, ClientSceneItem } from "@quin/services";
 import { describe, expect, it } from "vitest";
 import {
   mapClientScenesToDraftSuggestedPromptItems,
@@ -23,7 +23,7 @@ function createItem(
 
 function createScene(promptItems: ClientSceneItem[]): ClientSceneConfig {
   return {
-    namespace: "luan",
+    namespace: "quin",
     scene: "draft-suggestion",
     options: {
       prompts: {
@@ -45,8 +45,8 @@ function createScene(promptItems: ClientSceneItem[]): ClientSceneConfig {
             id: "document-skills",
             type: "plugin",
             contents: {
-              cn: "document-skills@luan-plugins-official",
-              en: "document-skills@luan-plugins-official",
+              cn: "document-skills@quin-plugins-official",
+              en: "document-skills@quin-plugins-official",
             },
             labels: { cn: "文档技能", en: "Document skills" },
           }),
@@ -92,7 +92,7 @@ describe("draft suggested prompt Client Scenes mapping", () => {
           en: "Create a PDF from the workspace",
         },
         plugin: {
-          stableId: "document-skills@luan-plugins-official",
+          stableId: "document-skills@quin-plugins-official",
           label: { cn: "文档技能", en: "Document skills" },
         },
       },

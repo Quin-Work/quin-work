@@ -1,6 +1,6 @@
 import { CopyIcon, Redo2Icon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
  * 画板左侧竖排栏（对齐 Quickdraw 官方左上角动作组）：撤销 / 重做 / 副本 / 删除选中。
@@ -18,7 +18,7 @@ export function BoardActionRail(input: {
   readonly onRedo: () => void;
   readonly onUndo: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const iconButton = "size-8 rounded-lg p-0";
 
   return (

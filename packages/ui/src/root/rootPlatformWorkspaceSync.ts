@@ -1,4 +1,4 @@
-import type { WebRemoteControlWorkspaceTarget } from "@luan/shared";
+import type { WebRemoteControlWorkspaceTarget } from "@quin/shared";
 import { isWorkspaceTab, type WindowTabState } from "@/store/tabStore.js";
 
 export function buildWebRemoteControlWorkspaceTargets({

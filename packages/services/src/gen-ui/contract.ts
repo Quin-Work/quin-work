@@ -1,4 +1,4 @@
-import type { Event } from "@luan/rpc";
+import type { Event } from "@quin/rpc";
 import type {
   GenUiDocument,
   GenUiScope,
@@ -6,8 +6,8 @@ import type {
   GenUiStateEntry,
   GenUiStateTarget,
   GenUiWidgetState,
-} from "@luan/shared/gen-ui";
-import type { PluginSandboxHandle } from "@luan/shared/mcp-apps";
+} from "@quin/shared/gen-ui";
+import type { PluginSandboxHandle } from "@quin/shared/mcp-apps";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface GenUiPrepareParams extends GenUiStateTarget {

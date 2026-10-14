@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import type { SkinInputGlowSettings } from "@luan/shared";
-import { SKIN_GLOW_PALETTES } from "@luan/shared";
+import type { SkinInputGlowSettings } from "@quin/shared";
+import { SKIN_GLOW_PALETTES } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
@@ -16,7 +16,7 @@ import {
 import { Switch } from "@/components/ui/switch.js";
 import { SkinAmbientEdgeStates } from "@/settings/SkinAmbientEdgeStates.js";
 import { SkinSlider } from "@/settings/SkinSettingsSection.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useMemo, useState } from "react";
 
 /**
@@ -35,7 +35,7 @@ export function SkinAmbientEdgeCard({
   };
   patchGlow: (patch: Partial<SkinInputGlowSettings>) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [expanded, setExpanded] = useState(false);
   const presets = useMemo(() => Object.keys(glow.userPresets ?? {}), [glow.userPresets]);
 

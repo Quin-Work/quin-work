@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { IPlatformService, TaskNotificationPayload } from "@luan/shared";
-import type { ConversationSnapshot, SessionSummary } from "@luan/shared/luan-protocol-v4";
+import type { IPlatformService, TaskNotificationPayload } from "@quin/shared";
+import type { ConversationSnapshot, SessionSummary } from "@quin/shared/quin-protocol-v4";
 import { useServices } from "@/hooks/useServices.js";
 import type { IntlInstance } from "@/i18n/index.js";
 import { logger } from "@/logger.js";
@@ -94,7 +94,7 @@ export function useWorkspaceTerminalTaskNotifications({
   platform,
   formatMessage,
 }: WorkspaceTerminalTaskNotificationsParams): void {
-  const { luanAgentService } = useServices();
+  const { quinAgentService } = useServices();
   const workspaceIdentity = trimOptional(rawWorkspaceIdentity);
   const endpointKey = trimOptional(rawEndpointKey);
   const workspaceKey = workspaceIdentity ?? workspacePath;
@@ -135,7 +135,7 @@ export function useWorkspaceTerminalTaskNotifications({
       ...(workspaceIdentity ? { workspaceIdentity } : {}),
       ...(endpointKey ? { endpointKey } : {}),
     };
-    const store = acquireSessionsIndex(registryScope, luanAgentService);
+    const store = acquireSessionsIndex(registryScope, quinAgentService);
     const syncState = () => {
       setIndexState({
         signature,
@@ -159,7 +159,7 @@ export function useWorkspaceTerminalTaskNotifications({
     workspaceIdentity,
     workspaceKey,
     workspacePath,
-    luanAgentService,
+    quinAgentService,
   ]);
 
   useEffect(() => {

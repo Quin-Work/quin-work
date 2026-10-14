@@ -6,7 +6,7 @@ import {
 } from "../src/evolution/index.js";
 
 /**
- * 进化生成的 Dynamic Workflow 脚本（PRD-Luan-Work.md FR-18.E8 的可落地方向）。
+ * 进化生成的 Dynamic Workflow 脚本（PRD-Quin-Work.md FR-18.E8 的可落地方向）。
  *
  * 这里断言的是**结构不变式**，而不是"跑一遍"（跑一遍要模型与 workflow 运行时）：
  * 脚本必须能被运行时解析出 meta、必须只依赖 workflow 暴露的那几个全局、
@@ -42,7 +42,7 @@ test("只用 workflow 暴露的全局：agent / phase / args（没有本地步�
   );
   assert.deepEqual(globals, ["agent(", "phase(", "args"]);
 
-  // 明确不出现写文件/dangerous 调用：写入留给 luan evolution propose 的校验路径。
+  // 明确不出现写文件/dangerous 调用：写入留给 quin evolution propose 的校验路径。
   for (const forbidden of ["writeFile", "fs.", "child_process", "shell", "bash("]) {
     assert.ok(
       !EVOLUTION_GENERATE_WORKFLOW_SCRIPT.includes(forbidden),

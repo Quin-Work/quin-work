@@ -9,7 +9,7 @@
  * - **生产（`app.isPackaged`）**：界面右键不弹任何原生菜单——右键就该没有东西，
  *   而不是弹一个带英文调试项的菜单；
  * - **开发**：保留文本编辑菜单（复制/粘贴/全选，方便本地验证文案），
- *   但不默认带 `Inspect Element`，只有 `LUAN_DEV_CONTEXT_MENU_INSPECT=1` 时才出现。
+ *   但不默认带 `Inspect Element`，只有 `QUIN_DEV_CONTEXT_MENU_INSPECT=1` 时才出现。
  */
 export function shouldShowDesktopContextMenu(input: {
   readonly hasMenuItems: boolean;

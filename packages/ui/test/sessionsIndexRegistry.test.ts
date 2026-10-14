@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
-import type { IServiceAccessor } from "@luan/services";
+import { Emitter } from "@quin/rpc";
+import type { IServiceAccessor } from "@quin/services";
 import type {
   SessionSummary,
   SessionsIndexTopicFrame,
   SessionsIndexTopicWireFrame,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
   acquireSessionsIndex,
   buildSessionsIndexEntryKey,
@@ -409,7 +409,7 @@ describe("sessionsIndexRegistry", () => {
     const register = (agentService: SessionsIndexAgentService) =>
       registerRemoteWorkspaceSession({
         sessionId: scope.endpointKey,
-        services: { luanAgentService: agentService } as unknown as IServiceAccessor,
+        services: { quinAgentService: agentService } as unknown as IServiceAccessor,
       });
     register(firstService);
     register(staleMiddleService);

@@ -5,7 +5,7 @@ import {
 } from "./capability-latency.js";
 
 /**
- * 能力延迟账本的落盘与恢复（PRD-Luan-Work.md FR-10.7 的 `fastest`）。
+ * 能力延迟账本的落盘与恢复（PRD-Quin-Work.md FR-10.7 的 `fastest`）。
  *
  * 为什么需要它：账本原本只活在进程内，重启即空——而 `fastest` 要攒够样本（默认 3 条）
  * 才敢下结论，于是**每次重启都要重新冷启动**，用户体感就是"这个策略时灵时不灵"。

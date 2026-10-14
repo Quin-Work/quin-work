@@ -14,7 +14,7 @@ vi.mock("electron", () => ({
   app: {
     getLocale: vi.fn(() => envMock.locale),
     getPreferredSystemLanguages: vi.fn(() => envMock.preferredSystemLanguages),
-    name: "Luan Work",
+    name: "Quin Work",
     get isPackaged() {
       return envMock.isPackaged;
     },
@@ -28,8 +28,8 @@ vi.mock("electron", () => ({
 }));
 
 // Bugfix: 这个用例只验证菜单模板，不能通过 importActual 拉完整 shared/services/main 依赖。
-// 全量 pre-push 并发时真实依赖加载会撞 5s 超时，并让 LUAN_ENV 的模块缓存污染后续断言。
-vi.mock("@luan/shared", () => ({
+// 全量 pre-push 并发时真实依赖加载会撞 5s 超时，并让 QUIN_ENV 的模块缓存污染后续断言。
+vi.mock("@quin/shared", () => ({
   DesktopCommandIds: {
     NewTask: "newTask",
     OpenWorkspace: "openWorkspace",
@@ -46,11 +46,11 @@ vi.mock("@luan/shared", () => ({
     ExportLogs: "exportLogs",
     ToggleDevTools: "toggleDevTools",
     OpenResourceManager: "openResourceManager",
-    ToggleLuanStdioTapDevProxy: "toggleLuanStdioTapDevProxy",
-    SetLuanEndpointProduction: "setLuanEndpointProduction",
-    SetLuanEndpointTest: "setLuanEndpointTest",
-    SetLuanEndpointCustom: "setLuanEndpointCustom",
-    ResetLuanEndpoint: "resetLuanEndpoint",
+    ToggleQuinStdioTapDevProxy: "toggleQuinStdioTapDevProxy",
+    SetQuinEndpointProduction: "setQuinEndpointProduction",
+    SetQuinEndpointTest: "setQuinEndpointTest",
+    SetQuinEndpointCustom: "setQuinEndpointCustom",
+    ResetQuinEndpoint: "resetQuinEndpoint",
     ClearAllData: "clearAllData",
   },
   desktopMenuMessageIds: {
@@ -85,30 +85,30 @@ vi.mock("@luan/shared", () => ({
     helpCheckForUpdates: "titleBar.menu.help.checkForUpdates",
     helpToggleDevTools: "titleBar.menu.help.toggleDevTools",
     helpResourceManager: "titleBar.menu.help.resourceManager",
-    helpToggleLuanStdioTap: "titleBar.menu.help.toggleLuanStdioTap",
-    helpLuanEndpoint: "titleBar.menu.help.luanEndpoint",
-    helpLuanEndpointProduction: "titleBar.menu.help.luanEndpoint.production",
-    helpLuanEndpointTest: "titleBar.menu.help.luanEndpoint.test",
-    helpLuanEndpointCustom: "titleBar.menu.help.luanEndpoint.custom",
-    helpLuanEndpointReset: "titleBar.menu.help.luanEndpoint.reset",
+    helpToggleQuinStdioTap: "titleBar.menu.help.toggleQuinStdioTap",
+    helpQuinEndpoint: "titleBar.menu.help.quinEndpoint",
+    helpQuinEndpointProduction: "titleBar.menu.help.quinEndpoint.production",
+    helpQuinEndpointTest: "titleBar.menu.help.quinEndpoint.test",
+    helpQuinEndpointCustom: "titleBar.menu.help.quinEndpoint.custom",
+    helpQuinEndpointReset: "titleBar.menu.help.quinEndpoint.reset",
     helpFeedback: "titleBar.menu.help.feedback",
     helpExportLogs: "titleBar.menu.help.exportLogs",
     helpClearAllData: "titleBar.menu.help.clearAllData",
   },
-  get LUAN_ENV() {
+  get QUIN_ENV() {
     return envMock.value;
   },
   // 身份跟随后端环境的旧单轴语义：test → preview，production → production。
-  get LUAN_PRODUCT_FLAVOR() {
+  get QUIN_PRODUCT_FLAVOR() {
     return envMock.value === "production" ? "production" : "preview";
   },
   getDesktopMenuMessage: (_locale: string, id: string) => {
     const enLabels: Record<string, string> = {
-      "titleBar.menu.help.luanEndpoint": "Luan Work Endpoint",
-      "titleBar.menu.help.luanEndpoint.production": "Production (default)",
-      "titleBar.menu.help.luanEndpoint.test": "Test",
-      "titleBar.menu.help.luanEndpoint.custom": "Custom...",
-      "titleBar.menu.help.luanEndpoint.reset": "Reset to Default",
+      "titleBar.menu.help.quinEndpoint": "Quin Work Endpoint",
+      "titleBar.menu.help.quinEndpoint.production": "Production (default)",
+      "titleBar.menu.help.quinEndpoint.test": "Test",
+      "titleBar.menu.help.quinEndpoint.custom": "Custom...",
+      "titleBar.menu.help.quinEndpoint.reset": "Reset to Default",
     };
     const zhLabels: Record<string, string> = {
       "titleBar.menu.file": "文件",
@@ -155,13 +155,13 @@ vi.mock("../src/main/autoUpdater.js", () => ({
 
 vi.mock("../src/main/desktopCommandHandlers.js", () => ({
   HELP_TOGGLE_DEV_TOOLS_MENU_ID: "help.toggle-dev-tools",
-  HELP_TOGGLE_LUAN_STDIO_TAP_MENU_ID: "help.toggle-luan-stdio-tap",
+  HELP_TOGGLE_QUIN_STDIO_TAP_MENU_ID: "help.toggle-quin-stdio-tap",
   PERF_START_MENU_ID: "help.performance.start-recording",
   PERF_STOP_MENU_ID: "help.performance.stop-recording",
 }));
 
-vi.mock("@luan/services/node", () => ({
-  readLuanStdioTapDevState: vi.fn(() => ({ enabled: false, visible: false })),
+vi.mock("@quin/services/node", () => ({
+  readQuinStdioTapDevState: vi.fn(() => ({ enabled: false, visible: false })),
 }));
 
 describe("desktopApplicationMenu endpoint submenu", () => {
@@ -187,19 +187,19 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
   it("test 环境显示 endpoint 子菜单并标记当前 test 选项", async () => {
     envMock.value = "test";
-    const { HELP_LUAN_ENDPOINT_TEST_MENU_ID, rebuildApplicationMenu } =
+    const { HELP_QUIN_ENDPOINT_TEST_MENU_ID, rebuildApplicationMenu } =
       await import("../src/main/desktopApplicationMenu.js");
 
     rebuildApplicationMenu({
       currentApplicationLocale: "en-US",
-      luanEndpointSelection: "test",
+      quinEndpointSelection: "test",
       executeDesktopCommand: vi.fn(),
     });
 
     const template = buildFromTemplateMock.mock
       .calls[0]?.[0] as Electron.MenuItemConstructorOptions[];
-    const endpointItem = findMenuItem(template, "Luan Work Endpoint");
-    const testItem = findMenuItem(template, undefined, HELP_LUAN_ENDPOINT_TEST_MENU_ID);
+    const endpointItem = findMenuItem(template, "Quin Work Endpoint");
+    const testItem = findMenuItem(template, undefined, HELP_QUIN_ENDPOINT_TEST_MENU_ID);
     expect(endpointItem).toBeTruthy();
     expect(testItem?.checked).toBe(true);
   });
@@ -210,13 +210,13 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
     rebuildApplicationMenu({
       currentApplicationLocale: "en-US",
-      luanEndpointSelection: "test",
+      quinEndpointSelection: "test",
       executeDesktopCommand: vi.fn(),
     });
 
     const template = buildFromTemplateMock.mock
       .calls[0]?.[0] as Electron.MenuItemConstructorOptions[];
-    expect(findMenuItem(template, "Luan Work Endpoint")).toBeUndefined();
+    expect(findMenuItem(template, "Quin Work Endpoint")).toBeUndefined();
   });
 
   it("Preview 隐藏更新入口，生产版继续显示", async () => {
@@ -250,7 +250,7 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
     rebuildApplicationMenu({
       currentApplicationLocale: "en-US",
-      luanEndpointSelection: "production",
+      quinEndpointSelection: "production",
       executeDesktopCommand: vi.fn(),
     });
 
@@ -267,7 +267,7 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
     rebuildApplicationMenu({
       currentApplicationLocale: "en-US",
-      luanEndpointSelection: "production",
+      quinEndpointSelection: "production",
       executeDesktopCommand: vi.fn(),
     });
 
@@ -282,7 +282,7 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
     rebuildApplicationMenu({
       currentApplicationLocale: "en-US",
-      luanEndpointSelection: "production",
+      quinEndpointSelection: "production",
       executeDesktopCommand,
     });
 
@@ -302,7 +302,7 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
     rebuildApplicationMenu({
       currentApplicationLocale: "zh-CN",
-      luanEndpointSelection: "production",
+      quinEndpointSelection: "production",
       executeDesktopCommand: vi.fn(),
     });
 
@@ -317,7 +317,7 @@ describe("desktopApplicationMenu endpoint submenu", () => {
     expect(findMenuItem(template, "粘贴")?.role).toBe("paste");
     expect(findMenuItem(template, "最小化")?.role).toBe("minimize");
     if (process.platform === "darwin") {
-      expect(findMenuItem(template, "隐藏 Luan Work")?.role).toBe("hide");
+      expect(findMenuItem(template, "隐藏 Quin Work")?.role).toBe("hide");
     }
   });
 
@@ -327,7 +327,7 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
     rebuildApplicationMenu({
       currentApplicationLocale: "en-US",
-      luanEndpointSelection: "production",
+      quinEndpointSelection: "production",
       executeDesktopCommand,
       currentZoomLevel: 1,
     });
@@ -387,7 +387,7 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
     rebuildApplicationMenu({
       currentApplicationLocale: "en-US",
-      luanEndpointSelection: "production",
+      quinEndpointSelection: "production",
       executeDesktopCommand,
       currentZoomLevel: 0,
     });
@@ -400,7 +400,7 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
     rebuildApplicationMenu({
       currentApplicationLocale: "en-US",
-      luanEndpointSelection: "production",
+      quinEndpointSelection: "production",
       executeDesktopCommand,
       currentZoomLevel: 5,
     });
@@ -416,7 +416,7 @@ describe("desktopApplicationMenu endpoint submenu", () => {
 
     rebuildApplicationMenu({
       currentApplicationLocale: "en-US",
-      luanEndpointSelection: "production",
+      quinEndpointSelection: "production",
       executeDesktopCommand,
       currentZoomLevel: -3,
     });

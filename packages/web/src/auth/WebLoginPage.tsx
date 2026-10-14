@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@luan/ui";
+import { Button } from "@quin/ui";
 import { getWebAuthCopy } from "./webAuthLocale.js";
 
 interface WebLoginPageProps {

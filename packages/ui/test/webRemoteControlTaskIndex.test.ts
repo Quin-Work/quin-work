@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import * as webRemoteControlTaskIndexModule from "@/lib/webRemoteControlTaskIndex.js";
 import {
   applyWebRemoteControlTaskMembershipUpdate,
@@ -23,7 +23,7 @@ function createTab(overrides: Partial<WorkspaceTabState>): WorkspaceTabState {
   };
 }
 
-function createTask(overrides: Partial<LuanTaskMeta>): LuanTaskMeta {
+function createTask(overrides: Partial<QuinTaskMeta>): QuinTaskMeta {
   return {
     taskId: overrides.taskId ?? "task-default",
     traceId: "trace-default",

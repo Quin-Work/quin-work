@@ -29,7 +29,7 @@ describe("resolveRootWorkspaceShellTarget", () => {
       activeWorkspaceTab: null,
       activeWorkspacePath: remoteWorkspaceTab.workspacePath,
       activeWorkspaceIdentity: remoteWorkspaceIdentity,
-      workspaceTabs: [{ workspacePath: "D:\\luan\\other-local" }, remoteWorkspaceTab],
+      workspaceTabs: [{ workspacePath: "D:\\quin\\other-local" }, remoteWorkspaceTab],
     });
 
     // Settings 覆盖 workspace 时，外壳目标必须与被覆盖的 workspace tab 完全一致；
@@ -97,13 +97,13 @@ describe("resolveRootWorkspaceShellTarget", () => {
   it("keeps a local workspace local while settings is active", () => {
     const target = resolveRootWorkspaceShellTarget({
       activeWorkspaceTab: null,
-      activeWorkspacePath: "D:\\luan\\workspace",
+      activeWorkspacePath: "D:\\quin\\workspace",
       activeWorkspaceIdentity: null,
-      workspaceTabs: [{ workspacePath: "D:\\luan\\workspace" }, remoteWorkspaceTab],
+      workspaceTabs: [{ workspacePath: "D:\\quin\\workspace" }, remoteWorkspaceTab],
     });
 
     expect(target).toEqual({
-      workspaceShellPath: "D:\\luan\\workspace",
+      workspaceShellPath: "D:\\quin\\workspace",
       workspaceIdentity: undefined,
       workspaceRemoteSessionId: undefined,
     });

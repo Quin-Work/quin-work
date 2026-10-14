@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Emitter } from "@luan/rpc";
-import { groupStorageRootsByVolume, STORAGE_CATEGORY_IDS } from "@luan/shared";
+import { Emitter } from "@quin/rpc";
+import { groupStorageRootsByVolume, STORAGE_CATEGORY_IDS } from "@quin/shared";
 import {
   type IStorageService,
   type StorageRootUsage,
@@ -11,7 +11,7 @@ import { useStorageSection } from "./contract.example.js";
 function root(overrides: Partial<StorageRootUsage>): StorageRootUsage {
   return {
     id: "home",
-    path: "/home/u/.luan",
+    path: "/home/u/.quin",
     volume: null,
     bytes: 0,
     fileCount: 0,
@@ -30,12 +30,12 @@ describe("storage contract", () => {
     const volume = { deviceId: "1", mountPoint: "/", totalBytes: 100, freeBytes: 10 };
     const groups = groupStorageRootsByVolume([
       root({ id: "home", bytes: 5, volume }),
-      root({ id: "dataBaseDir", path: "/data/.luan", bytes: 7, volume }),
-      root({ id: "dataBaseDir", path: "/x/.luan", bytes: 1 }),
+      root({ id: "dataBaseDir", path: "/data/.quin", bytes: 7, volume }),
+      root({ id: "dataBaseDir", path: "/x/.quin", bytes: 1 }),
     ]);
     expect(groups.map((group) => [group.key, group.bytes, group.roots.length])).toEqual([
       ["dev:1", 12, 2],
-      ["path:/x/.luan", 1, 1],
+      ["path:/x/.quin", 1, 1],
     ]);
   });
 

@@ -1,23 +1,23 @@
 /* eslint-disable max-lines -- Bot service 的共享测试桩集中维护协议、任务和模型 registry 能力。 */
 import { afterEach, vi } from "vitest";
 import type {
-  LuanConfigOption,
+  QuinConfigOption,
   BotsConfigFile,
   BotsStateFile,
   Locale,
   ModelSelection,
-  LuanTaskMode,
-  LuanSessionSettingsState,
-} from "@luan/shared";
+  QuinTaskMode,
+  QuinSessionSettingsState,
+} from "@quin/shared";
 import {
-  LUAN_MODEL_REASONING_SEPARATOR,
-  LUAN_PROTOCOL_NAME,
-  LUAN_PROTOCOL_VERSION,
+  QUIN_MODEL_REASONING_SEPARATOR,
+  QUIN_PROTOCOL_NAME,
+  QUIN_PROTOCOL_VERSION,
   botsConfigFileSchema,
-} from "@luan/shared";
+} from "@quin/shared";
 export { botsConfigFileSchema };
-import type { ILuanSessionService } from "../src/luan-session/luanSession.js";
-import type { ILuanTaskService } from "../src/session/luanTaskService.js";
+import type { IQuinSessionService } from "../src/quin-session/quinSession.js";
+import type { IQuinTaskService } from "../src/session/quinTaskService.js";
 import type { IBroadcastService } from "../src/broadcast/broadcast.js";
 import type { ICredentialService } from "../src/credential/credential.js";
 import type { ISettingService } from "../src/setting/setting.js";
@@ -59,7 +59,7 @@ export function createMemoryRepo(config: BotsConfigFile, state?: BotsStateFile) 
   };
 }
 
-export function createLegacyTaskService(): ILuanTaskService {
+export function createLegacyTaskService(): IQuinTaskService {
   return {
     listTasks: vi.fn(async () => []),
     listDeletedTaskIds: vi.fn(async () => []),
@@ -116,7 +116,7 @@ export function createLegacyTaskService(): ILuanTaskService {
     respondElicitation: vi.fn(async () => true),
     stopGeneration: vi.fn(async () => undefined),
     onDynamicStreamEvent: vi.fn(() => () => ({ dispose() {} })),
-  } as unknown as ILuanTaskService;
+  } as unknown as IQuinTaskService;
 }
 
 export function createCredentialService(values: Record<string, string> = {}): ICredentialService {
@@ -206,7 +206,7 @@ function parseModelSelectionForTest(value: string): ModelSelection {
   }
   const providerId = value.slice(0, separatorIndex);
   const rawModelId = value.slice(separatorIndex + 1);
-  const reasoningSeparatorIndex = rawModelId.indexOf(LUAN_MODEL_REASONING_SEPARATOR);
+  const reasoningSeparatorIndex = rawModelId.indexOf(QUIN_MODEL_REASONING_SEPARATOR);
   if (reasoningSeparatorIndex <= 0 || reasoningSeparatorIndex >= rawModelId.length - 1) {
     return { providerId, modelId: rawModelId };
   }
@@ -217,7 +217,7 @@ function parseModelSelectionForTest(value: string): ModelSelection {
   };
 }
 
-function normalizeLuanModeForTest(value: unknown): LuanTaskMode {
+function normalizeQuinModeForTest(value: unknown): QuinTaskMode {
   switch (value) {
     case "plan":
     case "build":
@@ -235,18 +235,18 @@ function normalizeLuanModeForTest(value: unknown): LuanTaskMode {
 }
 
 function readSelectOption(
-  configOptions: readonly LuanConfigOption[],
+  configOptions: readonly QuinConfigOption[],
   category: string,
-): (LuanConfigOption & { type: "select" }) | undefined {
+): (QuinConfigOption & { type: "select" }) | undefined {
   return configOptions.find(
-    (option): option is LuanConfigOption & { type: "select" } =>
+    (option): option is QuinConfigOption & { type: "select" } =>
       option.type === "select" && (option.category === category || option.id === category),
   );
 }
 
-export function createLuanSessionSettingsFromConfigOptions(
-  configOptions: readonly LuanConfigOption[] = [],
-): LuanSessionSettingsState {
+export function createQuinSessionSettingsFromConfigOptions(
+  configOptions: readonly QuinConfigOption[] = [],
+): QuinSessionSettingsState {
   const modelOption = readSelectOption(configOptions, "model");
   const currentModelValue =
     typeof modelOption?.currentValue === "string"
@@ -283,17 +283,17 @@ export function createLuanSessionSettingsFromConfigOptions(
         })) ?? [],
     },
     mode: {
-      current: normalizeLuanModeForTest(modeOption?.currentValue),
+      current: normalizeQuinModeForTest(modeOption?.currentValue),
     },
     permission: {
-      mode: normalizeLuanModeForTest(modeOption?.currentValue),
+      mode: normalizeQuinModeForTest(modeOption?.currentValue),
     },
   };
 }
 
-function createLuanWorkspaceState(
-  settings: LuanSessionSettingsState = createLuanSessionSettingsFromConfigOptions(),
-): LuanWorkspaceStateSnapshot {
+function createQuinWorkspaceState(
+  settings: QuinSessionSettingsState = createQuinSessionSettingsFromConfigOptions(),
+): QuinWorkspaceStateSnapshot {
   return {
     workspace: {
       workspacePath: "/tmp/workspace",
@@ -304,16 +304,16 @@ function createLuanWorkspaceState(
   };
 }
 
-export function createLuanSessionService(
-  settings: LuanSessionSettingsState = createLuanSessionSettingsFromConfigOptions(),
-): ILuanSessionService {
-  const workspaceState = createLuanWorkspaceState(settings);
+export function createQuinSessionService(
+  settings: QuinSessionSettingsState = createQuinSessionSettingsFromConfigOptions(),
+): IQuinSessionService {
+  const workspaceState = createQuinWorkspaceState(settings);
   return {
     initializeWorkspace: vi.fn(async () => ({
       available: true,
       workspaceKey: workspaceState.workspace.workspaceKey,
-      protocolName: LUAN_PROTOCOL_NAME,
-      protocolVersion: LUAN_PROTOCOL_VERSION,
+      protocolName: QUIN_PROTOCOL_NAME,
+      protocolVersion: QUIN_PROTOCOL_VERSION,
       transportKind: "stdio",
     })),
     readWorkspacePresentation: vi.fn(async () => ({
@@ -325,28 +325,28 @@ export function createLuanSessionService(
       applied: true,
       revision: "test-provider-registry",
     })),
-  } as unknown as ILuanSessionService;
+  } as unknown as IQuinSessionService;
 }
 
 export function createBotsService(
   deps: Omit<
     Parameters<typeof createBotsServiceImpl>[0],
-    "luanSessionService" | "luanTaskService"
+    "quinSessionService" | "quinTaskService"
   > & {
-    luanTaskService?: ILuanTaskService;
-    /** 旧测试名保留为别名；真实注入的是 Luan Work task service。 */
-    legacyTaskService?: ILuanTaskService;
-    luanSessionService?: ILuanSessionService;
+    quinTaskService?: IQuinTaskService;
+    /** 旧测试名保留为别名；真实注入的是 Quin Work task service。 */
+    legacyTaskService?: IQuinTaskService;
+    quinSessionService?: IQuinSessionService;
   },
 ): ReturnType<typeof createBotsServiceImpl> {
   const {
     legacyTaskService,
-    luanTaskService: providedLuanTaskService,
-    luanSessionService: _providedLuanSessionService,
+    quinTaskService: providedQuinTaskService,
+    quinSessionService: _providedQuinSessionService,
     ...rest
   } = deps;
-  const luanTaskService =
-    providedLuanTaskService ?? legacyTaskService ?? createLegacyTaskService();
+  const quinTaskService =
+    providedQuinTaskService ?? legacyTaskService ?? createLegacyTaskService();
   const modelSelectionService =
     deps.modelSelectionService ??
     createModelSelectionService([{ id: "glm", name: "GLM", models: ["default"] }]);
@@ -365,12 +365,12 @@ export function createBotsService(
     remoteWorkspaceService: {
       isConnected: vi.fn(async () => true),
       ensureConnected: vi.fn(async () => ({ ok: true })),
-      getLuanTaskService: vi.fn(async () => luanTaskService),
+      getQuinTaskService: vi.fn(async () => quinTaskService),
       getModelSelectionService: vi.fn(async () => modelSelectionService),
     },
     modelSelectionService,
     ...rest,
-    luanTaskService,
+    quinTaskService,
   });
 }
 

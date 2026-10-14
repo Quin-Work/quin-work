@@ -1,11 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 import { NewTaskButtonGroup } from "@/NewTaskButtonGroup.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { formatCommandShortcutLabel } from "@/lib/keyboardShortcuts.js";
 import { TabStoreProvider } from "@/store/TabStoreProvider.js";
 import { createSettingsTestServices } from "./lib/settingsTestServices.js";
@@ -21,7 +21,7 @@ function renderNewTaskButtonGroup() {
         PlatformProvider,
         { platform: {} as unknown as IPlatformService },
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "zh-CN" },
           createElement(
             TabStoreProvider,

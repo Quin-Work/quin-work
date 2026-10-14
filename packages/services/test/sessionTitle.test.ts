@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { LuanPromptAttachment } from "@luan/shared";
+import type { QuinPromptAttachment } from "@quin/shared";
 import { deriveSessionTitle } from "../src/session/sessionTitle.js";
 
 /**
@@ -11,13 +11,13 @@ import { deriveSessionTitle } from "../src/session/sessionTitle.js";
  * **兜底顺序**（文本 → 附件文件名 → 空标题）。
  */
 
-const imageAttachment = (filename: string): LuanPromptAttachment => ({
+const imageAttachment = (filename: string): QuinPromptAttachment => ({
   kind: "image",
   filename,
   mimeType: "image/png",
 });
 
-const pdfAttachment = (filename: string): LuanPromptAttachment => ({
+const pdfAttachment = (filename: string): QuinPromptAttachment => ({
   kind: "pdf",
   filename,
   mimeType: "application/pdf",

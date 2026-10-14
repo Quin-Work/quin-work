@@ -8,8 +8,8 @@ import {
   type BotCommandPolicy,
   type BotsConfigFile,
   type BotProvider,
-} from "@luan/shared";
-export { BOT_BIND_CODE_TTL_MS } from "@luan/shared";
+} from "@quin/shared";
+export { BOT_BIND_CODE_TTL_MS } from "@quin/shared";
 
 // 回滚兼容：旧 App 对 Options 严格解析，旧文件仅作升级前快照，不得持续回写。
 export const BOTS_CONFIG_FILE = "bot-config.v3.json";

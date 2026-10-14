@@ -17,7 +17,7 @@ export const WORKSPACE_HOOK_EVENT_NAMES = [
 ] as const;
 
 export type WorkspaceHookEventName = (typeof WORKSPACE_HOOK_EVENT_NAMES)[number];
-export type WorkspaceHookConfigFileKind = "luan.json" | ".luan/config.json" | "explicit";
+export type WorkspaceHookConfigFileKind = "quin.json" | ".quin/config.json" | "explicit";
 
 const positiveNumberSchema = z.number().finite().positive();
 
@@ -173,8 +173,8 @@ export function resolveWorkspaceHookConfiguredGates(input: {
  */
 function buildWorkspaceHookCandidatePaths(directories: readonly string[]): string[] {
   return directories.flatMap((directory) => [
-    join(directory, "luan.json"),
-    join(directory, ".luan", "config.json"),
+    join(directory, "quin.json"),
+    join(directory, ".quin", "config.json"),
   ]);
 }
 
@@ -232,17 +232,17 @@ export function createWorkspaceHookSourceInput(input: {
   const configDirectory = dirname(canonicalPath);
   return {
     canonicalPath,
-    baseDir: basename(configDirectory) === ".luan" ? dirname(configDirectory) : configDirectory,
+    baseDir: basename(configDirectory) === ".quin" ? dirname(configDirectory) : configDirectory,
     discoveryOrder: input.discoveryOrder,
     configFileKind: explicitProjectConfig
       ? "explicit"
-      : basename(canonicalPath) === "luan.json"
-        ? "luan.json"
-        : ".luan/config.json",
+      : basename(canonicalPath) === "quin.json"
+        ? "quin.json"
+        : ".quin/config.json",
     explicitProjectConfig,
     editable:
       !explicitProjectConfig &&
-      canonicalPath === resolve(input.workingDirectory, ".luan", "config.json"),
+      canonicalPath === resolve(input.workingDirectory, ".quin", "config.json"),
     hooks: input.hooks,
   };
 }

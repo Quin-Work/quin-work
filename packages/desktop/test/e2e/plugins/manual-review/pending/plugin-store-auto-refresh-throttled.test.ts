@@ -1,5 +1,5 @@
 import { clearAppData, clickTestIdByDom } from "../../../helpers/desktop-app.js";
-import { TID_SETTINGS_BACK_BUTTON } from "@luan/shared";
+import { TID_SETTINGS_BACK_BUTTON } from "@quin/shared";
 import {
   PLUGIN_CDN_ZIP_ID,
   PLUGIN_CDN_ZIP_MARKETPLACE_ID,

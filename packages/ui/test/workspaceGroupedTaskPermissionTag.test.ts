@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { GroupedTaskRow } from "@/workspace-grouped-tasks/task-row.js";
 import { attachTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }, values?: Record<string, string>) => {
         const messages: Record<string, string> = {
@@ -54,7 +54,7 @@ vi.mock("@/useTaskListItemContextActions.js", () => ({
   }),
 }));
 
-function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTaskMeta(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     taskId: "grouped-task-permission",
     traceId: "trace-grouped-task-permission",
@@ -70,7 +70,7 @@ function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
 
 function renderGroupedTaskRow(
   params: {
-    task?: Partial<LuanTaskMeta>;
+    task?: Partial<QuinTaskMeta>;
     unreadAt?: number;
     permissionCount?: number;
     userInputCount?: number;

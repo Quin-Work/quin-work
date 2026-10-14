@@ -6,10 +6,10 @@ import type {
   ConversationSharePreview,
   ConversationShareRecord,
   Locale,
-} from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
-import type { ConversationRow } from "@luan/shared/luan-protocol-v4";
-import { Event as RpcEvent, type Event } from "@luan/rpc";
+} from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
+import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
+import { Event as RpcEvent, type Event } from "@quin/rpc";
 
 import { createServiceDescriptor } from "../descriptors.js";
 import type { ConversationShareClientErrorKind } from "./conversationShareHttpClient.js";

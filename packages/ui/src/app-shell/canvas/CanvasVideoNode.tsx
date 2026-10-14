@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { useToolArtifactVideoLoader } from "@/hooks/useToolArtifactVideoLoader.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   CANVAS_VIDEO_REASON_MESSAGE_IDS,
   type CanvasVideoUnavailableReason,
@@ -10,7 +10,7 @@ import {
 import { logger } from "@/logger.js";
 
 /**
- * 画布上的视频节点（PRD-Luan-Work.md FR-20.7）。
+ * 画布上的视频节点（PRD-Quin-Work.md FR-20.7）。
  *
  * 三条硬要求都落在这一处：
  * - **默认不自动播放**：只有用户点了播放按钮才 `play()`；
@@ -23,7 +23,7 @@ import { logger } from "@/logger.js";
  */
 
 export interface CanvasVideoNodeProps {
-  /** 产物 uri（`luan-artifact://…`）。 */
+  /** 产物 uri（`quin-artifact://…`）。 */
   uri: string;
   /** 缩略图下方的说明（种类 · 时间）。 */
   caption: string;
@@ -51,7 +51,7 @@ export interface CanvasVideoPlayerProps {
  * **播放这件事**：状态机（准备中 / 可播 / 拿不到，以及为什么拿不到）+ 不自动播放的覆盖层。
  */
 export function CanvasVideoPlayer({ caption, load, sourceKey }: CanvasVideoPlayerProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<VideoState>({ kind: "loading" });
   const [started, setStarted] = useState(false);

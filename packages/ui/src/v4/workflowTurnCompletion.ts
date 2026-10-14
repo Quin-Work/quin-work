@@ -1,4 +1,4 @@
-import type { TurnHeaderRow, WorkflowNotificationMeta } from "@luan/shared/luan-protocol-v4";
+import type { TurnHeaderRow, WorkflowNotificationMeta } from "@quin/shared/quin-protocol-v4";
 import type { WorkflowRunCardSummary } from "@/ToolCallBlocks/fileSummaryTypes.js";
 
 /**

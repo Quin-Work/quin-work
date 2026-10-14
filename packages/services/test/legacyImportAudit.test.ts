@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ImportReport } from "@luan/shared/legacy-import";
+import type { ImportReport } from "@quin/shared/legacy-import";
 import { AuditEventClass, AuditOutcome, type AuditEvent } from "../src/audit/events.js";
 import {
   buildLegacyImportAuditEvent,
@@ -11,10 +11,10 @@ function report(overrides: Partial<ImportReport> = {}): ImportReport {
   return {
     dryRun: false,
     sourceDir: "/tmp/example-legacy",
-    targetDir: "/tmp/example-luan",
+    targetDir: "/tmp/example-quin",
     conflictMode: "skip",
     credentialsIncluded: false,
-    snapshotDir: "/tmp/example-luan/.import-snapshots/2026-01-01",
+    snapshotDir: "/tmp/example-quin/.import-snapshots/2026-01-01",
     copiedCount: 5,
     skippedCount: 4,
     failedCount: 0,
@@ -31,7 +31,7 @@ test("成功导入记一条 destructive_tool/succeeded 事件，目标目录是 
 
   assert.equal(event.class, AuditEventClass.DestructiveTool);
   assert.equal(event.outcome, AuditOutcome.Succeeded);
-  assert.equal(event.target, "/tmp/example-luan");
+  assert.equal(event.target, "/tmp/example-quin");
   assert.equal(event.detail?.copiedCount, 5);
   assert.equal(event.detail?.skippedCount, 4);
   assert.equal(event.detail?.failedCount, 0);

@@ -26,7 +26,7 @@ import {
   shouldBareEnterFallThroughToNewline,
 } from "@/shortcuts/composerShortcuts.js";
 import { useEffectiveShortcutBindings } from "@/shortcuts/useShortcutBindings.js";
-import type { CollabRoom } from "@luan/collab";
+import type { CollabRoom } from "@quin/collab";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin";
@@ -68,7 +68,7 @@ import { recordInputLag } from "./lib/uiPerfArmsTelemetry.js";
 import { navigatePromptHistory } from "./lib/promptHistory.js";
 import { resolveMobileInputTextSizeClassName } from "@/lib/mobileTextInput.js";
 import type { MentionItemData } from "@/mentions/mentionTypes.js";
-import type { ComposerMentionPrefill } from "@/store/luanSessionStoreTypes.js";
+import type { ComposerMentionPrefill } from "@/store/quinSessionStoreTypes.js";
 
 /** 旧 useChatComposer 已删；粘贴事件收口为最小结构类型（ClipboardEvent 结构兼容）。 */
 export interface ChatComposerPasteEvent {
@@ -935,9 +935,9 @@ function E2ELexicalInputBridgePlugin({ inputTestId }: { inputTestId?: string }) 
     const detachBridge = (input: HTMLElement | null) => {
       if (
         input &&
-        (input as { __luanLexicalInputE2E?: typeof bridge }).__luanLexicalInputE2E === bridge
+        (input as { __quinLexicalInputE2E?: typeof bridge }).__quinLexicalInputE2E === bridge
       ) {
-        delete (input as { __luanLexicalInputE2E?: typeof bridge }).__luanLexicalInputE2E;
+        delete (input as { __quinLexicalInputE2E?: typeof bridge }).__quinLexicalInputE2E;
       }
       input?.removeAttribute("data-e2e-lexical-bridge");
     };
@@ -952,7 +952,7 @@ function E2ELexicalInputBridgePlugin({ inputTestId }: { inputTestId?: string }) 
 
       // E2E 需要驱动真实 Lexical state；只改 DOM contenteditable 会绕过 editor update，
       // 容易把文本误打到主输入框，导致测试结论和产品行为脱节。
-      Object.defineProperty(input, "__luanLexicalInputE2E", {
+      Object.defineProperty(input, "__quinLexicalInputE2E", {
         configurable: true,
         value: bridge,
       });

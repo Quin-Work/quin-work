@@ -4,21 +4,21 @@ import {
   AUTOMATION_CREATE_LIMIT,
   AUTOMATION_CREATE_LIMIT_ERROR_CODE,
   isAutomationCreateLimitError,
-  type LuanAutomation,
-  type LuanAutomationRun,
-  type LuanAutomationScheduleRule,
+  type QuinAutomation,
+  type QuinAutomationRun,
+  type QuinAutomationScheduleRule,
   type ModelSelection,
-} from "@luan/shared";
-import type { ILuanAgentService } from "@luan/services";
+} from "@quin/shared";
+import type { IQuinAgentService } from "@quin/services";
 import { logger } from "@/logger.js";
 
-// 定时任务(automation)管理 store：走 luan-agent RPC（列表 / 创建 / 编辑 / 启停 / 重跑 / 删除 + 运行历史）。
+// 定时任务(automation)管理 store：走 quin-agent RPC（列表 / 创建 / 编辑 / 启停 / 重跑 / 删除 + 运行历史）。
 // 与 pluginManagementStore 同一范式：按 workspace 缓存，切换时后台刷新避免闪烁。
 
 /** 单条 automation 的运行历史缓存（按 automationId 记 loading/data/error）。 */
 export interface AutomationRunsEntry {
   status: "loading" | "loaded" | "error";
-  runs?: LuanAutomationRun[];
+  runs?: QuinAutomationRun[];
   error?: string;
 }
 
@@ -33,7 +33,7 @@ export interface CreateAutomationInput {
   recurring?: boolean;
   maxRuns?: number;
   endAt?: number;
-  scheduleRule?: LuanAutomationScheduleRule;
+  scheduleRule?: QuinAutomationScheduleRule;
   // 目标项目;缺省用 store 当前列表所在项目。创建整页可在项目下拉里改。
   workspacePath?: string;
   workspaceIdentity?: string;
@@ -48,14 +48,14 @@ export interface UpdateAutomationInput {
   recurring?: boolean;
   maxRuns?: number | null;
   endAt?: number | null;
-  scheduleRule?: LuanAutomationScheduleRule | null;
+  scheduleRule?: QuinAutomationScheduleRule | null;
   scheduleEditedByUser?: boolean;
 }
 
 export interface AutomationManagementState {
   workspacePath: string | null;
   workspaceIdentity: string | null;
-  automations: LuanAutomation[];
+  automations: QuinAutomation[];
   loading: boolean;
   error: string | null;
   // 正在进行的写操作标记，用于禁用对应按钮（如 `automation:delete:<id>`）。
@@ -64,39 +64,39 @@ export interface AutomationManagementState {
   initialize: (params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    agentService: ILuanAgentService;
+    agentService: IQuinAgentService;
   }) => Promise<void>;
-  refresh: (agentService: ILuanAgentService) => Promise<void>;
+  refresh: (agentService: IQuinAgentService) => Promise<void>;
   createAutomation: (
     input: CreateAutomationInput,
-    agentService: ILuanAgentService,
-  ) => Promise<LuanAutomation | null>;
+    agentService: IQuinAgentService,
+  ) => Promise<QuinAutomation | null>;
   updateAutomation: (
     automationId: string,
     input: UpdateAutomationInput,
-    agentService: ILuanAgentService,
+    agentService: IQuinAgentService,
   ) => Promise<boolean>;
-  deleteAutomation: (automationId: string, agentService: ILuanAgentService) => Promise<void>;
+  deleteAutomation: (automationId: string, agentService: IQuinAgentService) => Promise<void>;
   setEnabled: (
     automationId: string,
     enabled: boolean,
-    agentService: ILuanAgentService,
+    agentService: IQuinAgentService,
   ) => Promise<void>;
-  restartAutomation: (automationId: string, agentService: ILuanAgentService) => Promise<void>;
+  restartAutomation: (automationId: string, agentService: IQuinAgentService) => Promise<void>;
   /** 立即运行一次；queued / duplicate / failed 均由调用方 toast。 */
   runAutomationNow: (
     automationId: string,
-    agentService: ILuanAgentService,
+    agentService: IQuinAgentService,
   ) => Promise<AutomationRunNowResult>;
   loadRuns: (
     automationId: string,
-    agentService: ILuanAgentService,
+    agentService: IQuinAgentService,
     force?: boolean,
   ) => Promise<void>;
   deleteRun: (
     automationId: string,
     runId: string,
-    agentService: ILuanAgentService,
+    agentService: IQuinAgentService,
   ) => Promise<void>;
 }
 
@@ -134,7 +134,7 @@ async function loadInto(
   params: {
     workspacePath: string;
     workspaceIdentity: string | null;
-    agentService: ILuanAgentService;
+    agentService: IQuinAgentService;
     requestId: number;
   },
 ): Promise<void> {

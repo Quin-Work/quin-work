@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
-import type { SessionSummary } from "@luan/shared/luan-protocol-v4";
+import type { QuinTaskMeta } from "@quin/shared";
+import type { SessionSummary } from "@quin/shared/quin-protocol-v4";
 import { mapSessionSummaryToTaskMeta } from "@/v4/mapSessionSummaryToTaskMeta.js";
 import { getTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 
@@ -104,7 +104,7 @@ describe("mapSessionSummaryToTaskMeta", () => {
       titleOverridden: true,
       provider: "claude",
       mode: "plan",
-    } as unknown as LuanTaskMeta;
+    } as unknown as QuinTaskMeta;
     const meta = mapSessionSummaryToTaskMeta(
       summary({ title: "Fork of 项目代码Bug排查", titleSource: "generated" }),
       { workspacePath: "/ws", previous },
@@ -121,7 +121,7 @@ describe("mapSessionSummaryToTaskMeta", () => {
       title: "旧 task-index 标题",
       titleOverridden: true,
       mode: "plan",
-    } as unknown as LuanTaskMeta;
+    } as unknown as QuinTaskMeta;
     const meta = mapSessionSummaryToTaskMeta(
       summary({ title: "新的自定义标题", titleSource: "custom" }),
       { workspacePath: "/ws", previous },

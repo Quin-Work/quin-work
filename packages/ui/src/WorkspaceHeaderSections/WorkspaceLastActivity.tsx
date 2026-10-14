@@ -1,11 +1,11 @@
 import { Clock } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { LuanTaskMeta } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { QuinTaskMeta } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { getTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 
-export function WorkspaceLastActivity({ task }: { task: LuanTaskMeta | null }) {
-  const { intl } = useLuanIntl();
+export function WorkspaceLastActivity({ task }: { task: QuinTaskMeta | null }) {
+  const { intl } = useQuinIntl();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);

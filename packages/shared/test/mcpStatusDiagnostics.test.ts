@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   MCP_SERVER_FAILURE_KINDS,
-  luanMcpServerStatusSnapshotSchema,
-} from "../src/luan-protocol/index.js";
+  quinMcpServerStatusSnapshotSchema,
+} from "../src/quin-protocol/index.js";
 
 describe("MCP status diagnostics protocol", () => {
   it("accepts structured failure diagnostics and keeps legacy snapshots compatible", () => {
     expect(
-      luanMcpServerStatusSnapshotSchema.parse({
+      quinMcpServerStatusSnapshotSchema.parse({
         error: "raw sdk error",
         failureKind: "server_unavailable",
         serverRequestId: "20260822000000abcdef1234567890abcd",
@@ -22,7 +22,7 @@ describe("MCP status diagnostics protocol", () => {
     });
 
     expect(
-      luanMcpServerStatusSnapshotSchema.parse({
+      quinMcpServerStatusSnapshotSchema.parse({
         status: "connected",
         toolCount: 3,
         transport: "stdio",
@@ -55,7 +55,7 @@ describe("MCP status diagnostics protocol", () => {
     ]);
 
     expect(
-      luanMcpServerStatusSnapshotSchema.safeParse({
+      quinMcpServerStatusSnapshotSchema.safeParse({
         serverRequestId: "",
         status: "failed",
         toolCount: 0,

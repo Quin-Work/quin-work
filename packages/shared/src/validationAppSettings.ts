@@ -4,9 +4,9 @@ import type { AppSettings } from "./protocol.js";
 import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
 import { wslUserSchema } from "./wslUserValidation.js";
-import { LUAN_ENABLED_AGENT_PROVIDERS } from "./luan-agent-policy.js";
+import { QUIN_ENABLED_AGENT_PROVIDERS } from "./quin-agent-policy.js";
 import { DYNAMIC_WORKFLOW_MODES } from "./dynamic-workflow-feature.js";
-import { normalizeLuanEndpointOrigin } from "./luanEndpoint.js";
+import { normalizeQuinEndpointOrigin } from "./quinEndpoint.js";
 import {
   DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   embeddedBrowserViewportPreferenceSchema,
@@ -53,7 +53,7 @@ const nonEmptyStringSchema = z.string().trim().min(1);
 
 export const localeSchema = z.enum(["zh-CN", "en-US"]);
 export const localePreferenceSchema = z.enum(["system", "zh-CN", "en-US"]);
-const luanInteractionBehaviorSchema = z.enum(["queue", "guide"]);
+const quinInteractionBehaviorSchema = z.enum(["queue", "guide"]);
 // launch.md「The user's choice」：读文件时未知取值（降级后读到新版本写的值）按「跟随」处理，
 // 不能让一个偏好字段把整份设置读坏。
 const dynamicWorkflowModeSettingSchema = z.enum(DYNAMIC_WORKFLOW_MODES).optional().catch(undefined);
@@ -77,9 +77,9 @@ export const integratedTerminalShellSelectionSchema = z.discriminatedUnion("mode
   }),
 ]);
 const enabledBuiltinAgentCliProvidersSchema = z
-  // 兼容旧 settings：历史列表可能残留三方 CLI provider，解析后统一归一为 Luan Work Agent。
+  // 兼容旧 settings：历史列表可能残留三方 CLI provider，解析后统一归一为 Quin Work Agent。
   .array(z.enum(["claude", "opencode", "gemini", "codex", "glm"]))
-  .transform(() => [...LUAN_ENABLED_AGENT_PROVIDERS]);
+  .transform(() => [...QUIN_ENABLED_AGENT_PROVIDERS]);
 const providerFamilyDomainSchema = z.enum(["zai", "bigmodel"]);
 
 export const postUpdateReleaseNotesPayloadSchema = z.object({
@@ -162,7 +162,7 @@ const webRemoteControlLastEnabledContextSchema = z.object({
   workspaceIdentity: nonEmptyStringSchema.optional(),
   initialTaskId: nonEmptyStringSchema.optional(),
 });
-const luanEndpointOriginSchema = z.preprocess((value) => {
+const quinEndpointOriginSchema = z.preprocess((value) => {
   if (typeof value !== "string") {
     return undefined;
   }
@@ -171,25 +171,25 @@ const luanEndpointOriginSchema = z.preprocess((value) => {
     return undefined;
   }
   try {
-    return normalizeLuanEndpointOrigin(trimmed);
+    return normalizeQuinEndpointOrigin(trimmed);
   } catch {
     return undefined;
   }
 }, z.string().optional());
 
-function sanitizeLuanEndpointOrigin(value: unknown): unknown {
+function sanitizeQuinEndpointOrigin(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return value;
   }
   const raw = value as Record<string, unknown>;
-  if (!("luanEndpointOrigin" in raw)) {
+  if (!("quinEndpointOrigin" in raw)) {
     return value;
   }
-  const parsed = luanEndpointOriginSchema.safeParse(raw.luanEndpointOrigin);
+  const parsed = quinEndpointOriginSchema.safeParse(raw.quinEndpointOrigin);
   if (parsed.success && typeof parsed.data === "string") {
-    return { ...raw, luanEndpointOrigin: parsed.data };
+    return { ...raw, quinEndpointOrigin: parsed.data };
   }
-  const { luanEndpointOrigin: _luanEndpointOrigin, ...next } = raw;
+  const { quinEndpointOrigin: _quinEndpointOrigin, ...next } = raw;
   // 非生产 endpoint override 是开发辅助字段，坏值只丢弃该字段，不能拖垮整个 settings 读取。
   return next;
 }
@@ -309,12 +309,12 @@ function migrateLegacyBuiltinAgentCliProviders(value: unknown): unknown {
     enabledBuiltinAgentCliProviders?: unknown;
   };
 
-  // Bugfix: 单 Luan Work Agent 迁移后，旧 setting.json 可能还保存已移除的第三方 CLI provider
+  // Bugfix: 单 Quin Work Agent 迁移后，旧 setting.json 可能还保存已移除的第三方 CLI provider
   // 的启用状态。若这些值继续进入 UI / bot 的 provider 选项，会和 server 侧唯一 glm 状态打架。
-  // 这里在 schema 入口统一归一到 Luan Work Agent，让核心 provider 状态只有一个事实源。
+  // 这里在 schema 入口统一归一到 Quin Work Agent，让核心 provider 状态只有一个事实源。
   return {
     ...raw,
-    enabledBuiltinAgentCliProviders: [...LUAN_ENABLED_AGENT_PROVIDERS],
+    enabledBuiltinAgentCliProviders: [...QUIN_ENABLED_AGENT_PROVIDERS],
   };
 }
 
@@ -612,7 +612,7 @@ const appSettingsObjectSchema = z.object({
   imageSafety: imageSafetySettingsSchema.optional(),
   /**
    * 沙箱档位（FR-6.5）：设置与 agent 配置同样分属两个文件，靠 personaSync 搬运。
-   * 名字取自 `@luan/shared` 的同一份词典——两处各写一遍名字的后果是
+   * 名字取自 `@quin/shared` 的同一份词典——两处各写一遍名字的后果是
    * "设置里能选、agent 侧不认识 → 静默忽略"，用户以为设了其实没设。
    */
   sandbox: sandboxSettingsSchema.optional(),
@@ -639,13 +639,13 @@ const appSettingsObjectSchema = z.object({
   toolGroupingExploreEnabled: z.boolean().default(true),
   toolGroupingTerminalEnabled: z.boolean().default(true),
   toolGroupingChangesEnabled: z.boolean().default(false),
-  luanInteractionBehavior: luanInteractionBehaviorSchema.default("queue"),
+  quinInteractionBehavior: quinInteractionBehaviorSchema.default("queue"),
   askUserQuestionAutoResolutionEnabled: z.boolean().default(true),
   modelIoPersistEnabled: z.boolean().default(false),
   modelIoFullRetentionEnabled: z.boolean().default(false),
   dynamicWorkflowMode: dynamicWorkflowModeSettingSchema,
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.default([
-    ...LUAN_ENABLED_AGENT_PROVIDERS,
+    ...QUIN_ENABLED_AGENT_PROVIDERS,
   ]),
   startPlanRecommendationDismissed: z.boolean().default(false),
   providerFamilyConnectionSelections: providerFamilyConnectionSelectionSettingsSchema.default({}),
@@ -681,7 +681,7 @@ const appSettingsObjectSchema = z.object({
   settingsSyncFirstRunPromptHandled: z.boolean().optional(),
   webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
   webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
-  luanEndpointOrigin: luanEndpointOriginSchema.optional(),
+  quinEndpointOrigin: quinEndpointOriginSchema.optional(),
 });
 
 export const appSettingsSchema = z.preprocess(
@@ -691,7 +691,7 @@ export const appSettingsSchema = z.preprocess(
         migrateMessageStreamShowReasoningDefault(
           migrateCloseToTrayOnWindowsDefault(
             migrateLegacyLocalePreference(
-              sanitizeLuanEndpointOrigin(
+              sanitizeQuinEndpointOrigin(
                 migrateLegacyWorkspaceSession(migrateLegacyBuiltinAgentCliProviders(value)),
               ),
             ),
@@ -759,7 +759,7 @@ export const appSettingsPatchSchema = z.object({
   toolGroupingExploreEnabled: z.boolean().optional(),
   toolGroupingTerminalEnabled: z.boolean().optional(),
   toolGroupingChangesEnabled: z.boolean().optional(),
-  luanInteractionBehavior: luanInteractionBehaviorSchema.optional(),
+  quinInteractionBehavior: quinInteractionBehaviorSchema.optional(),
   askUserQuestionAutoResolutionEnabled: z.boolean().optional(),
   modelIoPersistEnabled: z.boolean().optional(),
   modelIoFullRetentionEnabled: z.boolean().optional(),
@@ -807,7 +807,7 @@ export const appSettingsPatchSchema = z.object({
   settingsSyncFirstRunPromptHandled: z.boolean().optional(),
   webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
   webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
-  luanEndpointOrigin: luanEndpointOriginSchema.optional(),
+  quinEndpointOrigin: quinEndpointOriginSchema.optional(),
 });
 
 /** SyncAppSettings 的 IPC 载荷类型；main 侧用它替代原来的 unknown 契约。 */

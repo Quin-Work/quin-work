@@ -79,7 +79,7 @@ describe("chatPrepareError", () => {
           code: "model_config_missing",
         },
         message:
-          "Model config is missing. Create ~/.luan/cli/config.json with an explicit model provider before running Luan Work.",
+          "Model config is missing. Create ~/.quin/cli/config.json with an explicit model provider before running Quin Work.",
       },
       {
         workspacePath: "/repo/demo",
@@ -88,20 +88,20 @@ describe("chatPrepareError", () => {
         attempt: 5,
         maxAttempts: 5,
         displayMessage:
-          "Model config is missing. Create ~/.luan/cli/config.json with an explicit model provider before running Luan Work.",
+          "Model config is missing. Create ~/.quin/cli/config.json with an explicit model provider before running Quin Work.",
       },
     );
 
     expect(uiError).toMatchObject({
       code: "model_config_missing",
       message:
-        "Model config is missing. Create ~/.luan/cli/config.json with an explicit model provider before running Luan Work.",
+        "Model config is missing. Create ~/.quin/cli/config.json with an explicit model provider before running Quin Work.",
     });
   });
 
   it("workspace failed 缓存短路时复用结构化错误 code", () => {
     const message =
-      "Model config is missing. Create ~/.luan/cli/config.json with an explicit model provider before running Luan Work.";
+      "Model config is missing. Create ~/.quin/cli/config.json with an explicit model provider before running Quin Work.";
     const cachedError = buildWorkspacePrepareUiError(
       {
         code: -32603,

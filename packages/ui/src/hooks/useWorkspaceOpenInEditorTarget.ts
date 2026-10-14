@@ -1,4 +1,4 @@
-import { createOpenInEditorRemoteTarget } from "@luan/shared";
+import { createOpenInEditorRemoteTarget } from "@quin/shared";
 import { useMemo } from "react";
 import { useOptionalTabStore } from "@/store/TabStoreProvider.js";
 import {

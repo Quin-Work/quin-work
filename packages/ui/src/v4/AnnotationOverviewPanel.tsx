@@ -1,4 +1,4 @@
-// 会话级批注总览（PRD-Luan-Work.md FR-5.11）。
+// 会话级批注总览（PRD-Quin-Work.md FR-5.11）。
 //
 // 消息行上只能就地看到"这一条有哪些批注"；"这段会话一共有哪些待办批注"要有一个总览，
 // 否则协作时得逐条消息翻。这一层刻意做得很薄：
@@ -18,10 +18,10 @@ import {
   collectTimelineAnnotations,
   countAllOpenAnnotations,
   type TimelineAnnotation,
-} from "@luan/shared";
-import { TID_V4_ANNOTATION_OVERVIEW } from "@luan/shared";
+} from "@quin/shared";
+import { TID_V4_ANNOTATION_OVERVIEW } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useTimelineAnnotations } from "@/collab/useTimelineAnnotations.js";
 import { formatMessageTimeLabel } from "@/v4/messageTimeLabel.js";
@@ -37,7 +37,7 @@ export function AnnotationOverviewPanel({
   workspaceIdentity,
   workspacePath,
 }: AnnotationOverviewPanelProps) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   // 批注需要设备 id 署名；本面板也会在没有平台上下文的宿主（测试/内嵌视图）里渲染。
   // hook 必须无条件调用，所以缺设备 id 时先用占位 id 建 hook，再在渲染前整体返回 null。
   const platform = useOptionalPlatform();
@@ -129,7 +129,7 @@ function AnnotationOverviewItem({
   onRemove: () => void;
   onToggleResolved: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const timeLabel = formatMessageTimeLabel(annotation.createdAtMs, locale, intl);
   const author = isSelf
     ? intl.formatMessage({ id: "chat.annotation.overview.self" })

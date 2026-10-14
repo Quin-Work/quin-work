@@ -6,8 +6,8 @@ import {
   APP_RUNTIME_PREFERENCES_CHANGED_BROADCAST_CHANNEL,
   CUA_APP_GRANTS_CHANGED_CHANNEL,
   type AppSettings,
-} from "@luan/shared";
-import type { ISettingService } from "@luan/services";
+} from "@quin/shared";
+import type { ISettingService } from "@quin/services";
 import { useServices } from "./useServices.js";
 import { usePlatform } from "./usePlatform.js";
 
@@ -110,7 +110,7 @@ async function refreshSettingsStore(settingService: ISettingService | undefined)
 
 /** 获取和更新应用设置 */
 export function useSettings() {
-  const { botsService, broadcastService, settingService, luanAgentService } = useServices();
+  const { botsService, broadcastService, settingService, quinAgentService } = useServices();
   const platform = usePlatform();
   const settingsStore = getSettingsStore(settingService);
   const [snapshot, setSnapshot] = useState<SettingsSnapshot>(settingsStore.snapshot);
@@ -171,7 +171,7 @@ export function useSettings() {
             settingsStore.snapshot.settings?.modelIoFullRetentionEnabled === true,
         };
         const syncResults = await Promise.allSettled([
-          luanAgentService.syncAppRuntimePreferences(preferences),
+          quinAgentService.syncAppRuntimePreferences(preferences),
           botsService.syncAppRuntimePreferences(preferences),
         ]);
         const syncError = syncResults.find(
@@ -191,7 +191,7 @@ export function useSettings() {
       broadcastService,
       settingService,
       settingsStore,
-      luanAgentService,
+      quinAgentService,
       platform,
       refresh,
     ],

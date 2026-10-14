@@ -5,35 +5,35 @@ import {
   BUILTIN_MODEL_PROVIDER_IDS,
   createUuid,
   type OAuthProviderId,
-  LUAN_ENV,
+  QUIN_ENV,
   ZAI_PROVIDER_ID,
   type BuiltinModelProviderId,
   type UsageQuotaLimit,
   type UsageEntitlementSubscriptionDetail,
   type UsageEntitlementSnapshot,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
 import { getProviderFormLabel } from "@/lib/providerSettingsFormTypes.js";
-import { RENDERER_LUAN_ENDPOINT_URLS } from "@/lib/rendererLuanEndpoint.js";
+import { RENDERER_QUIN_ENDPOINT_URLS } from "@/lib/rendererQuinEndpoint.js";
 
 export function generateId(): string {
   return createUuid();
 }
 
 export const PRESET_SUBSCRIPTION_TIMEOUT_MS = 2 * 60 * 1000;
-export const BIGMODEL_REGISTRATION_URL = buildBigModelApiUrl({ LUAN_ENV }, "/login");
+export const BIGMODEL_REGISTRATION_URL = buildBigModelApiUrl({ QUIN_ENV }, "/login");
 /**
  * Coding Plan 的"管理/订阅"入口。
  *
  * 官方订阅页已随 D3 切断：这里的基址由 `buildBigModelCodingPlanPersonalManageUrl` 从**部署自己的**
- * origin 推导（`LUAN_BASE_URL`），路径仍是同一个接口位——自托管计费接口接上之后不用再改 UI。
+ * origin 推导（`QUIN_BASE_URL`），路径仍是同一个接口位——自托管计费接口接上之后不用再改 UI。
  * 功能族不同（Z.ai / BigModel）也共用它：**用户要管理的是这份部署上的订阅**，不是官方站上的。
  */
 const CODING_PLAN_PERSONAL_MANAGE_URL = buildBigModelCodingPlanPersonalManageUrl({
-  LUAN_ENV,
-  // 必须带上**渲染层**解析出来的实例 origin：只给 LUAN_ENV 会落到平台默认域，
+  QUIN_ENV,
+  // 必须带上**渲染层**解析出来的实例 origin：只给 QUIN_ENV 会落到平台默认域，
   // 自托管用户点"管理"会被带到别人的站点上。
-  LUAN_BASE_URL: RENDERER_LUAN_ENDPOINT_URLS.origin,
+  QUIN_BASE_URL: RENDERER_QUIN_ENDPOINT_URLS.origin,
 });
 
 export interface PresetProviderSpec {

@@ -1,9 +1,9 @@
 import { requestSecurityClientConfig } from "./request-security-edition/index.js";
-/* eslint-disable max-lines -- E2E fixture server 需要集中维护 Luan Work client config 与 BigModel 购买接口响应 */
+/* eslint-disable max-lines -- E2E fixture server 需要集中维护 Quin Work client config 与 BigModel 购买接口响应 */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import { createMarketingTouchFixture } from "./marketing-touch-fixture.js";
 import { rewardsWebsiteFixture } from "./rewards-website-fixture.js";
 
@@ -258,7 +258,7 @@ async function handleRequest(
 
   if (
     request.method === "GET" &&
-    url.pathname === "/api/v1/luan-plan/billing/preview" &&
+    url.pathname === "/api/v1/quin-plan/billing/preview" &&
     state.scenario === "manual-claim-experience"
   ) {
     sendJson(response, {
@@ -271,7 +271,7 @@ async function handleRequest(
           : [
               {
                 plan_id: "weekend-plan-e2e",
-                name: "Luan Work Weekend Build",
+                name: "Quin Work Weekend Build",
                 description: "Deterministic manual claim fixture",
                 priority: 100,
                 entitlements: [
@@ -295,7 +295,7 @@ async function handleRequest(
 
   if (
     request.method === "POST" &&
-    url.pathname === "/api/v1/luan-plan/billing/claim" &&
+    url.pathname === "/api/v1/quin-plan/billing/claim" &&
     state.scenario === "manual-claim-experience"
   ) {
     if (state.manualClaimShouldFail) {
@@ -363,7 +363,7 @@ async function handleRequest(
 
   if (
     request.method === "GET" &&
-    url.pathname === "/api/v1/luan-plan/billing/balance" &&
+    url.pathname === "/api/v1/quin-plan/billing/balance" &&
     (state.scenario === "manual-claim-experience" || state.scenario === "webview-refresh-provider")
   ) {
     // Bug 原因：领取 fixture 只 mock 了旧 quota 接口；当前 Start 可用性以
@@ -432,7 +432,7 @@ async function handleRequest(
           plans: [
             {
               plan_id: "weekend-plan-e2e",
-              name: "Luan Work Weekend Build",
+              name: "Quin Work Weekend Build",
               status: "active",
               starts_at: nowSeconds,
               ends_at: nowSeconds + 86_400,
@@ -527,11 +527,11 @@ async function handleRequest(
       code: 200,
       data: !state.purchaseCompleted
         ? request.method === "GET"
-          ? [{ name: "luan", apiKey: "bigmodel-personal-api-key" }]
-          : { name: "luan", apiKey: "bigmodel-personal-api-key" }
+          ? [{ name: "quin", apiKey: "bigmodel-personal-api-key" }]
+          : { name: "quin", apiKey: "bigmodel-personal-api-key" }
         : request.method === "GET"
-          ? [{ name: "luan", apiKey: "bigmodel-webview-refreshed-key" }]
-          : { name: "luan", apiKey: "bigmodel-webview-refreshed-key" },
+          ? [{ name: "quin", apiKey: "bigmodel-webview-refreshed-key" }]
+          : { name: "quin", apiKey: "bigmodel-webview-refreshed-key" },
     });
     return;
   }
@@ -543,7 +543,7 @@ async function handleRequest(
     )
   ) {
     const body = await readJsonBody<{ clientType?: string }>(request);
-    if (body.clientType !== "luan" || !request.headers.authorization?.startsWith("Bearer ")) {
+    if (body.clientType !== "quin" || !request.headers.authorization?.startsWith("Bearer ")) {
       sendJson(response, { code: 400, msg: "invalid_token_request" });
       return;
     }
@@ -635,7 +635,7 @@ function createCodingPlanUpgradeMockState(
 
 function buildManualClaimStartPlanBalance(claimed: boolean, newBucketReady: boolean) {
   const nowSeconds = Math.floor(Date.now() / 1_000);
-  const oldPlanId = "luan-v3-start-plan";
+  const oldPlanId = "quin-v3-start-plan";
   const newPlanId = "weekend-plan-e2e";
   const oldPlan = {
     ends_at: nowSeconds + 4 * 86_400,
@@ -646,7 +646,7 @@ function buildManualClaimStartPlanBalance(claimed: boolean, newBucketReady: bool
         show_name: "GLM-5-Turbo",
       },
     ],
-    name: "Luan Work V3 Start Plan",
+    name: "Quin Work V3 Start Plan",
     plan_id: oldPlanId,
     starts_at: nowSeconds - 86_400,
     status: "active",
@@ -672,7 +672,7 @@ function buildManualClaimStartPlanBalance(claimed: boolean, newBucketReady: bool
         show_name: "GLM-5.3-Flash",
       },
     ],
-    name: "Luan Work Weekend Build",
+    name: "Quin Work Weekend Build",
     plan_id: newPlanId,
     starts_at: nowSeconds - 60,
     status: "active",
@@ -842,7 +842,7 @@ function buildCodingPlanWebviewFixtureHtml(scenario: CodingPlanUpgradeMockScenar
           method: "POST",
           keepalive: true
         });
-        window.luanBridge.notifyPurchaseComplete({
+        window.quinBridge.notifyPurchaseComplete({
           provider: "bigmodel",
           timestamp: Date.now()
         });

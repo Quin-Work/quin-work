@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 vi.mock("@/hooks/usePlatform.js", () => ({
   usePlatform: () => ({
@@ -20,8 +20,8 @@ vi.mock("@/hooks/useWorkspaceServices.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: <T,>(selector: (state: Record<string, unknown>) => T) =>
+  useOptionalQuinStore: () => null,
+  useQuinStore: <T,>(selector: (state: Record<string, unknown>) => T) =>
     selector({
       codePreviewSettings: {
         darkTheme: "github-dark",
@@ -55,7 +55,7 @@ async function renderPreviewPane(renderHeavyContent: boolean) {
 
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "en-US" },
       createElement(PreviewPane, {
         onClose: vi.fn(),

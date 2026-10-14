@@ -18,7 +18,7 @@ import {
 } from "../src/model-config.js";
 
 /**
- * 模型配置的数据合同（PRD-Luan-Work.md FR-3.16）。
+ * 模型配置的数据合同（PRD-Quin-Work.md FR-3.16）。
  *
  * 这个模块里没有可调用的函数，只有一对 schema：`complete*` 是**完整形状**（每个键必填，
  * Provider 侧组合完成后校验），其余是 **sparse 形状**（每个键 `nullable().optional()`，

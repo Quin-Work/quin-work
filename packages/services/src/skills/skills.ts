@@ -1,17 +1,17 @@
-import type { LuanProvider, SkillsPromptContext, SkillsListResult } from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
+import type { QuinProvider, SkillsPromptContext, SkillsListResult } from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface ISkillsService {
   list(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    provider?: LuanProvider;
+    provider?: QuinProvider;
   }): Promise<SkillsListResult>;
   setEnabled(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    provider?: LuanProvider;
+    provider?: QuinProvider;
     scope?: "workspace" | "user" | "plugin";
     skillId: string;
     enabled: boolean;
@@ -19,16 +19,16 @@ export interface ISkillsService {
   buildPromptContext(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    provider?: LuanProvider;
+    provider?: QuinProvider;
     prompt: string;
   }): Promise<SkillsPromptContext>;
-  /** 将指定 skill 复制到通用目录（.luan/skills），成功后返回新 skill 的路径。 */
+  /** 将指定 skill 复制到通用目录（.quin/skills），成功后返回新 skill 的路径。 */
   copyToCommon(params: {
     workspacePath: string;
     workspaceIdentity?: string;
     skillId: string;
   }): Promise<{ newPath: string }>;
-  /** 从通用目录中移除指定 skill（仅当 skill 位于 .luan/skills 时有效）。 */
+  /** 从通用目录中移除指定 skill（仅当 skill 位于 .quin/skills 时有效）。 */
   removeFromCommon(params: {
     workspacePath: string;
     workspaceIdentity?: string;
@@ -36,7 +36,7 @@ export interface ISkillsService {
   }): Promise<void>;
   /**
    * 删除本地技能（仅 workspace/user 作用域；plugin 作用域拒绝）。
-   * 删除技能所在目录，仅允许命中 .luan/skills 或 .agents/skills 根，越界则拒绝。
+   * 删除技能所在目录，仅允许命中 .quin/skills 或 .agents/skills 根，越界则拒绝。
    */
   deleteSkill(params: {
     workspacePath: string;

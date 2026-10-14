@@ -1,4 +1,4 @@
-// 输入框旁的「生成图像」入口（PRD-Luan-Work.md FR-15 的 **GUI 侧入口**）。
+// 输入框旁的「生成图像」入口（PRD-Quin-Work.md FR-15 的 **GUI 侧入口**）。
 //
 // 为什么是按钮 + 小弹层，而不是斜杠命令：斜杠命令来自 agent 的命令目录，
 // 而这条动作**不经过模型**——它直接走宿主里那条与 generate_image 工具同一个
@@ -9,17 +9,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ImageIcon, LoaderIcon } from "lucide-react";
-import type { CommandAck, V4GenerateImagePayload } from "@luan/shared/luan-protocol-v4";
+import type { CommandAck, V4GenerateImagePayload } from "@quin/shared/quin-protocol-v4";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.js";
 import { toast } from "@/components/ui/toast.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { logger } from "@/logger.js";
-import { GENERATE_IMAGE_COMMAND_MAX_COUNT } from "@luan/shared/luan-protocol-v4";
+import { GENERATE_IMAGE_COMMAND_MAX_COUNT } from "@quin/shared/quin-protocol-v4";
 import {
   resolveGenerateImageOutcome,
   type GenerateImageOutcome,
@@ -30,7 +30,7 @@ export interface GenerateImageControlProps {
   /** 生成命令（宿主注入；缺省时入口不渲染——没有命令通路就没有这个入口）。 */
   generate: (payload: V4GenerateImagePayload) => Promise<CommandAck>;
   /**
-   * 按产物 id 读回图片字节（宿主注入：它把 id 拼成 `luan-artifact://…` 再走附件读链路）。
+   * 按产物 id 读回图片字节（宿主注入：它把 id 拼成 `quin-artifact://…` 再走附件读链路）。
    * 缺省时生成仍然可用，只是结果只报数量不显示图——不假装读得到。
    */
   readArtifactImage?: (
@@ -46,7 +46,7 @@ function GeneratedImageThumb({
   artifactId: string;
   readArtifactImage: NonNullable<GenerateImageControlProps["readArtifactImage"]>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -106,7 +106,7 @@ export function GenerateImageControl({
   generate,
   readArtifactImage,
 }: GenerateImageControlProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState("");

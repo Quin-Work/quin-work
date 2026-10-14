@@ -1,9 +1,9 @@
-import { ServiceChannels } from "@luan/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 import type { AuditEvent, AuditEventClass } from "./events.js";
 
 /**
- * 审计日志的**查看面**（PRD-Luan-Work.md FR-4.7，P0；PRD 2237 行要求它是 Side Pane tab）。
+ * 审计日志的**查看面**（PRD-Quin-Work.md FR-4.7，P0；PRD 2237 行要求它是 Side Pane tab）。
  *
  * 三条刻意的边界：
  *

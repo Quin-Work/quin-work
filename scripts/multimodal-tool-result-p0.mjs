@@ -4,8 +4,8 @@ import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { renderMarkerPng } from "./multimodal-marker-png.mjs";
 
-const MODEL = process.env.LUAN_MODEL?.trim() || "glm-x-preview-f";
-const BASE_URL = (process.env.LUAN_BASE_URL?.trim() || "https://open.bigmodel.cn/api/anthropic")
+const MODEL = process.env.QUIN_MODEL?.trim() || "glm-x-preview-f";
+const BASE_URL = (process.env.QUIN_BASE_URL?.trim() || "https://open.bigmodel.cn/api/anthropic")
   .replace(/\/+$/u, "")
   .replace(/\/v1$/u, "");
 const ENDPOINT = `${BASE_URL}/v1/messages`;

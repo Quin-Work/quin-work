@@ -1,9 +1,9 @@
 import { act, createElement, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConversationSnapshot } from "@luan/shared/luan-protocol-v4";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import type { ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { pendingCommandRegistry, type PendingCommandEntry } from "@/v4/pendingCommandRegistry.js";
 import { SessionPane } from "@/v4/SessionPane.js";
 import { useModelSelectionServiceView } from "@/hooks/useModelSelectionView.js";
@@ -158,10 +158,10 @@ const servicesMock = vi.hoisted(() => ({
     onDidChange: vi.fn(() => ({ dispose: vi.fn() })),
     validate: vi.fn(),
   },
-  luanSessionService: {
+  quinSessionService: {
     updateProviderRegistry: vi.fn(),
   },
-  luanTaskService: {
+  quinTaskService: {
     restartWorkspaceProcess: vi.fn(),
   },
 }));
@@ -203,12 +203,12 @@ vi.mock("@/v4/V4ConversationContext.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useLuanStoreWithDefault: (_selector: unknown, fallback: unknown) => fallback,
+  useQuinStoreWithDefault: (_selector: unknown, fallback: unknown) => fallback,
 }));
 
 vi.mock("@/hooks/useSettingService.js", () => ({
   useSettings: () => ({
-    settings: { luanInteractionBehavior: "queue" },
+    settings: { quinInteractionBehavior: "queue" },
     loading: false,
     error: null,
     update: vi.fn(async () => {}),
@@ -514,7 +514,7 @@ function renderPane(root: Root, sessionId: string | null): void {
   act(() => {
     root.render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(SessionPane, {
           paneId: "workspace-main",
@@ -570,7 +570,7 @@ describe("SessionPane composer continuity", () => {
   it.each(["group", "project", "session"] as const)(
     "%s 首发只在 accepted 后报告，打开和后续发送不报告",
     async (source) => {
-      const store = useLuanSessionStore.getState();
+      const store = useQuinSessionStore.getState();
       store.startDraft("/workspace", undefined, undefined, { createSource: source });
       const root = createRoot(installMinimalDom());
       mountedRoots.push(root);
@@ -770,7 +770,7 @@ describe("SessionPane composer continuity", () => {
     act(() => {
       root.render(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "zh-CN" },
           createElement(SessionPane, {
             paneId: "workspace-main",
@@ -792,7 +792,7 @@ describe("SessionPane composer continuity", () => {
     act(() => {
       root.render(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "zh-CN" },
           createElement(SessionPane, {
             paneId: "workspace-main",

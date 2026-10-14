@@ -3,14 +3,14 @@ import {
   ApiError,
   BIGMODEL_PROVIDER_ID,
   CREDENTIAL_DECRYPT_ERROR_CODE,
-  LUAN_VERSION,
+  QUIN_VERSION,
   ZAI_PROVIDER_ID,
   type ApiClient,
   type OAuthProviderId,
   type OAuthProviderMeta,
   type OAuthTokenSet,
   type OAuthUserProfile,
-} from "@luan/shared";
+} from "@quin/shared";
 import { BIGMODEL_OAUTH_PROVIDER_CONFIG } from "../src/oauth/providers/bigmodelProviderConfig.js";
 import { ZAI_OAUTH_PROVIDER_CONFIG } from "../src/oauth/providers/zaiProviderConfig.js";
 import { ZaiProviderAdapter } from "../src/oauth/providers/zaiProviderAdapter.js";
@@ -23,26 +23,26 @@ import { AccountProviderApiKeyResolver } from "../src/model-provider/accountProv
 import { createAccountProjectTokenClient } from "../src/model-provider/accountProjectTokenClient.js";
 import { resolveAccountTeamPlanRuntimeApiKey } from "../src/model-provider/accountProviderTeamPlanRequestKey.js";
 
-const DESKTOP_OAUTH_CALLBACK_URI = "luan://oauth/callback";
+const DESKTOP_OAUTH_CALLBACK_URI = "quin://oauth/callback";
 
 function buildDesktopOAuthLoginRedirectUri(origin: string): string {
   const url = new URL("/app/oauth/login", origin);
   url.searchParams.set("redirect", DESKTOP_OAUTH_CALLBACK_URI);
-  url.searchParams.set("app_version", LUAN_VERSION);
+  url.searchParams.set("app_version", QUIN_VERSION);
   return url.toString();
 }
 
 const PRODUCTION_DESKTOP_OAUTH_LOGIN_REDIRECT_URI =
-  buildDesktopOAuthLoginRedirectUri("https://www.luanwork.com/");
+  buildDesktopOAuthLoginRedirectUri("https://www.quinwork.com/");
 const TEST_DESKTOP_OAUTH_LOGIN_REDIRECT_URI = buildDesktopOAuthLoginRedirectUri(
-  "https://www.luanwork.com/",
+  "https://www.quinwork.com/",
 );
 
 // Windows 机器上设置了 ZAI_TEST_OAUTH_ORIGIN 等环境变量，会覆盖测试预期的 test 端点值
 // 过滤掉这些可能污染测试的环境变量
 const OAUTH_ENV_KEYS_TO_OMIT = new Set([
-  "LUAN_ENV",
-  "LUAN_ENDPOINT_ORIGIN",
+  "QUIN_ENV",
+  "QUIN_ENDPOINT_ORIGIN",
   "ZAI_TEST_OAUTH_ORIGIN",
   "ZAI_PRODUCTION_OAUTH_ORIGIN",
   "ZAI_OAUTH_ORIGIN",
@@ -55,9 +55,9 @@ const OAUTH_ENV_KEYS_TO_OMIT = new Set([
   "ZAI_TEST_BUSINESS_BASE_URL",
   "ZAI_PRODUCTION_BUSINESS_BASE_URL",
   "ZAI_BUSINESS_BASE_URL",
-  "LUAN_TEST_BASE_URL",
-  "LUAN_PRODUCTION_BASE_URL",
-  "LUAN_BASE_URL",
+  "QUIN_TEST_BASE_URL",
+  "QUIN_PRODUCTION_BASE_URL",
+  "QUIN_BASE_URL",
 ]);
 const cleanProcessEnv = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => !OAUTH_ENV_KEYS_TO_OMIT.has(key)),
@@ -83,7 +83,7 @@ const OAUTH_SESSION_CREDENTIAL_KEYS = [
   "oauth:zai:access_token",
   "oauth:zai:refresh_token",
   "oauth:zai:user_info",
-  "luanjwttoken",
+  "quinjwttoken",
 ] as const;
 
 function expectDeletedOAuthSessionCredentials(
@@ -149,8 +149,8 @@ function createUnsignedJwt(payload: Record<string, unknown>): string {
   return `${encode({ alg: "none", typ: "JWT" })}.${encode(payload)}.`;
 }
 
-function createBigModelLuanTokenResponse(
-  token = "bigmodel-luan-jwt",
+function createBigModelQuinTokenResponse(
+  token = "bigmodel-quin-jwt",
   accessToken = "bigmodel-business-access-token",
 ): Response {
   return new Response(
@@ -204,7 +204,7 @@ describe("oauthService", () => {
             msg: "",
             data: {
               authorize_url:
-                "https://chat.z.ai/api/oauth/authorize?client_id=luan&redirect_uri=https%3A%2F%2Fluan.z.ai%2Fapi%2Fv1%2Foauth%2Fcli%2Fcallback&state=flow-state&response_type=code",
+                "https://chat.z.ai/api/oauth/authorize?client_id=quin&redirect_uri=https%3A%2F%2Fquin.z.ai%2Fapi%2Fv1%2Foauth%2Fcli%2Fcallback&state=flow-state&response_type=code",
               expires_at: 2_000_000_300,
               flow_id: "flow-1",
               poll_interval_sec: 2,
@@ -221,7 +221,7 @@ describe("oauthService", () => {
             msg: "",
             data: {
               status: "ready",
-              token: "luan-jwt",
+              token: "quin-jwt",
               user: {
                 user_id: "user-1",
                 name: "Edward",
@@ -263,7 +263,7 @@ describe("oauthService", () => {
               }
             : [
                 {
-                  name: team ? "luan-team-api-key" : "luan-api-key",
+                  name: team ? "quin-team-api-key" : "quin-api-key",
                   apiKey: "key",
                   keyType: 2,
                 },
@@ -285,9 +285,9 @@ describe("oauthService", () => {
     const result = await service.pollPendingOAuth();
 
     expect(authorizeUrl.searchParams.get("state")).toBe(started.state);
-    expect(redirectUrl.origin + redirectUrl.pathname).toBe("https://www.luanwork.com/app/oauth/login");
-    expect(redirectUrl.searchParams.get("redirect")).toBe("luan://oauth/callback");
-    expect(redirectUrl.searchParams.get("app_version")).toBe(LUAN_VERSION);
+    expect(redirectUrl.origin + redirectUrl.pathname).toBe("https://www.quinwork.com/app/oauth/login");
+    expect(redirectUrl.searchParams.get("redirect")).toBe("quin://oauth/callback");
+    expect(redirectUrl.searchParams.get("app_version")).toBe(QUIN_VERSION);
     expect(result).toEqual({
       kind: "session",
       provider: ZAI_PROVIDER_ID,
@@ -305,7 +305,7 @@ describe("oauthService", () => {
       Authorization: initAuthorization,
     });
     expect(credentialStore.get("oauth:zai:access_token")).toBe("zai-business-token");
-    expect(credentialStore.get("luanjwttoken")).toBe("luan-jwt");
+    expect(credentialStore.get("quinjwttoken")).toBe("quin-jwt");
     const apiClient = createMockApiClient(mockFetch);
     const tokenClient = createAccountProjectTokenClient(apiClient, credentialServiceStub);
     const persistedToken = (await credentialServiceStub.load("oauth:zai:access_token"))!;
@@ -336,14 +336,14 @@ describe("oauthService", () => {
       "/api/biz/v1/organization/org/projects/project/api_keys/key/access_tokens",
     ]);
     await expect(
-      service.handleCallback(`luan://oauth/callback?state=${started.state}&code=late-code`),
+      service.handleCallback(`quin://oauth/callback?state=${started.state}&code=late-code`),
     ).resolves.toEqual({ kind: "duplicate", provider: ZAI_PROVIDER_ID });
     await expect(
-      service.handleCallback("luan://oauth/callback?state=different-state&code=late-code"),
+      service.handleCallback("quin://oauth/callback?state=different-state&code=late-code"),
     ).rejects.toThrow("OAuth state 不匹配或已过期");
     now += 30_000;
     await expect(
-      service.handleCallback(`luan://oauth/callback?state=${started.state}&code=too-late-code`),
+      service.handleCallback(`quin://oauth/callback?state=${started.state}&code=too-late-code`),
     ).rejects.toThrow("OAuth state 不匹配或已过期");
     await expect(service.pollPendingOAuth()).resolves.toBeNull();
     expect(mockFetch).toHaveBeenCalledTimes(6);
@@ -365,7 +365,7 @@ describe("oauthService", () => {
               code: 0,
               data: {
                 authorize_url:
-                  "https://bigmodel.cn/login?appId=luan&redirect=https%3A%2F%2Fluan.z.ai%2Fapi%2Fv1%2Foauth%2Fcli%2Fcallback%2Fbigmodel&state=bigmodel-flow",
+                  "https://bigmodel.cn/login?appId=quin&redirect=https%3A%2F%2Fquin.z.ai%2Fapi%2Fv1%2Foauth%2Fcli%2Fcallback%2Fbigmodel&state=bigmodel-flow",
                 expires_at: 2_000_000_300,
                 flow_id: "bigmodel-flow-1",
                 poll_interval_sec: 2,
@@ -380,7 +380,7 @@ describe("oauthService", () => {
             code: 0,
             data: {
               status: "ready",
-              token: "bigmodel-luan-jwt",
+              token: "bigmodel-quin-jwt",
               user: { user_id: "bigmodel-user", name: "BigModel User" },
               bigmodel: bigmodelTokenData,
             },
@@ -402,9 +402,9 @@ describe("oauthService", () => {
         provider: BIGMODEL_PROVIDER_ID,
       });
       expect(authorizeUrl.origin + authorizeUrl.pathname).toBe("https://bigmodel.cn/login");
-      expect(redirectUrl.origin + redirectUrl.pathname).toBe("https://www.luanwork.com/app/oauth/login");
-      expect(redirectUrl.searchParams.get("redirect")).toBe("luan://oauth/callback");
-      expect(redirectUrl.searchParams.get("app_version")).toBe(LUAN_VERSION);
+      expect(redirectUrl.origin + redirectUrl.pathname).toBe("https://www.quinwork.com/app/oauth/login");
+      expect(redirectUrl.searchParams.get("redirect")).toBe("quin://oauth/callback");
+      expect(redirectUrl.searchParams.get("app_version")).toBe(QUIN_VERSION);
       expect(result).toEqual({
         kind: "session",
         provider: BIGMODEL_PROVIDER_ID,
@@ -416,7 +416,7 @@ describe("oauthService", () => {
       });
       expect(credentialStore.get("oauth:bigmodel:access_token")).toBe("bigmodel-business-token");
       expect(credentialStore.get("oauth:bigmodel:refresh_token")).toBe("bigmodel-refresh");
-      expect(credentialStore.get("luanjwttoken")).toBe("bigmodel-luan-jwt");
+      expect(credentialStore.get("quinjwttoken")).toBe("bigmodel-quin-jwt");
       expect(started.provider).toBe(BIGMODEL_PROVIDER_ID);
     },
   );
@@ -465,7 +465,7 @@ describe("oauthService", () => {
     await vi.advanceTimersByTimeAsync(5_000);
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?state=${started.state}&code=late-code`),
+      service.handleCallback(`quin://oauth/callback?state=${started.state}&code=late-code`),
     ).rejects.toThrow("OAuth state 不匹配或已过期");
     expect(exchangeToken).not.toHaveBeenCalled();
     expect(credentialStore.get("oauth:zai:access_token")).toBe("existing-token");
@@ -794,7 +794,7 @@ describe("oauthService", () => {
               code: 0,
               data: {
                 status: "ready",
-                token: "luan-jwt",
+                token: "quin-jwt",
                 user: { user_id: "user-1", name: "Edward" },
                 zai: { access_token: "zai-oauth-token" },
               },
@@ -846,7 +846,7 @@ describe("oauthService", () => {
             code: 0,
             data: {
               status: "ready",
-              token: "luan-jwt",
+              token: "quin-jwt",
               user: { user_id: "user-1", name: "Edward" },
               zai: { access_token: "zai-oauth-token" },
             },
@@ -910,7 +910,7 @@ describe("oauthService", () => {
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
     await service.handleCallback(
-      `luan://oauth/callback?state=${state}&channel_id=douyin&utm_source=wechat`,
+      `quin://oauth/callback?state=${state}&channel_id=douyin&utm_source=wechat`,
     );
 
     const repo = new OAuthCredentialRepo(credentialServiceStub);
@@ -1000,7 +1000,7 @@ describe("oauthService", () => {
       env: {
         ...cleanProcessEnv,
         BIGMODEL_OAUTH_APP_SECRET: "unit-test-secret",
-        LUAN_ENV: "test",
+        QUIN_ENV: "test",
         ZAI_OAUTH_CLIENT_ID: "client_P8X5CMWmlaRO9gyO-KSqtg",
         ZAI_OAUTH_ORIGIN: "https://chat.z.ai/",
       },
@@ -1016,12 +1016,12 @@ describe("oauthService", () => {
     expect(parsed.searchParams.get("client_id")).toBe("client_P8X5CMWmlaRO9gyO-KSqtg");
   });
 
-  it("uses test luan website OAuth login redirect for BigModel in test environment", async () => {
+  it("uses test quin website OAuth login redirect for BigModel in test environment", async () => {
     const service = createBigModelService({
       env: {
         ...cleanProcessEnv,
         BIGMODEL_OAUTH_APP_SECRET: "unit-test-secret",
-        LUAN_ENV: "test",
+        QUIN_ENV: "test",
       },
     });
 
@@ -1031,12 +1031,12 @@ describe("oauthService", () => {
     expect(parsed.searchParams.get("redirect")).toBe(TEST_DESKTOP_OAUTH_LOGIN_REDIRECT_URI);
   });
 
-  it("uses bigmodel.cn to build BigModel authorize URL when LUAN_ENV=test", async () => {
+  it("uses bigmodel.cn to build BigModel authorize URL when QUIN_ENV=test", async () => {
     const service = createBigModelService({
       env: {
         ...cleanProcessEnv,
         BIGMODEL_OAUTH_APP_SECRET: "unit-test-secret",
-        LUAN_ENV: "test",
+        QUIN_ENV: "test",
       },
     });
 
@@ -1046,12 +1046,12 @@ describe("oauthService", () => {
     expect(parsed.origin + parsed.pathname).toBe("https://bigmodel.cn/login");
   });
 
-  it("uses production bigmodel.cn to build BigModel authorize URL when LUAN_ENV=production", async () => {
+  it("uses production bigmodel.cn to build BigModel authorize URL when QUIN_ENV=production", async () => {
     const service = createBigModelService({
       env: {
         ...process.env,
         BIGMODEL_OAUTH_APP_SECRET: "unit-test-secret",
-        LUAN_ENV: "production",
+        QUIN_ENV: "production",
       },
     });
 
@@ -1070,7 +1070,7 @@ describe("oauthService", () => {
 
     await expect(
       service.handleCallback(
-        `luan://oauth/callback?state=${state}&channel_id=google_ads&utm_source=google`,
+        `quin://oauth/callback?state=${state}&channel_id=google_ads&utm_source=google`,
       ),
     ).resolves.toEqual({
       kind: "attribution",
@@ -1086,18 +1086,18 @@ describe("oauthService", () => {
 
     await expect(
       service.handleCallback(
-        `luan://oauth/callback?state=${state}&channel_id=duplicate&utm_source=duplicate`,
+        `quin://oauth/callback?state=${state}&channel_id=duplicate&utm_source=duplicate`,
       ),
     ).rejects.toThrow("OAuth 归因回调已处理");
     expect(await credentialServiceStub.load("oauth:login_attribution")).toBe(
       JSON.stringify({ channel_id: "google_ads", utm_source: "google" }),
     );
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse());
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse());
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?authCode=auth-code-001&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?authCode=auth-code-001&state=${state}`),
     ).resolves.toMatchObject({
       kind: "session",
       provider: BIGMODEL_PROVIDER_ID,
@@ -1110,13 +1110,13 @@ describe("oauthService", () => {
     });
     const first = await service.startOAuth(BIGMODEL_PROVIDER_ID);
     await service.handleCallback(
-      `luan://oauth/callback?state=${first.state}&channel_id=google_ads`,
+      `quin://oauth/callback?state=${first.state}&channel_id=google_ads`,
     );
 
     const second = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?authCode=old-code&state=${first.state}`),
+      service.handleCallback(`quin://oauth/callback?authCode=old-code&state=${first.state}`),
     ).rejects.toThrow("OAuth state 不匹配或已过期");
     expect(second.state).not.toBe(first.state);
     await service.cancelPending();
@@ -1128,22 +1128,22 @@ describe("oauthService", () => {
       apiClient: createMockApiClient(vi.fn<typeof fetch>()),
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
-    await service.handleCallback(`luan://oauth/callback?state=${state}&channel_id=google_ads`);
+    await service.handleCallback(`quin://oauth/callback?state=${state}&channel_id=google_ads`);
 
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?authCode=late-code&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?authCode=late-code&state=${state}`),
     ).rejects.toThrow("OAuth state 不匹配或已过期");
   });
 
   // Windows 机器上设置了 ZAI_TEST_OAUTH_ORIGIN 等环境变量，会覆盖测试预期的 test 端点值
-  it("uses testZAI endpoints from runtime LUAN_ENV without explicit origin overrides", async () => {
+  it("uses testZAI endpoints from runtime QUIN_ENV without explicit origin overrides", async () => {
     const service = createBigModelService({
       env: {
         ...cleanProcessEnv,
         BIGMODEL_OAUTH_APP_SECRET: "unit-test-secret",
-        LUAN_ENV: "test",
+        QUIN_ENV: "test",
       },
     });
 
@@ -1169,7 +1169,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "luan_backend_jwt",
+            token: "quin_backend_jwt",
             zai: {
               access_token: "zai_oauth_access_token",
             },
@@ -1187,7 +1187,7 @@ describe("oauthService", () => {
     );
     fetchMock.mockResolvedValueOnce(createZaiBusinessLoginResponse());
     const result = await service.handleCallback(
-      `luan://oauth/callback?code=zai-code-001&state=${state}&channel_id=google_ads&utm_source=google&utm_campaign=brand_search`,
+      `quin://oauth/callback?code=zai-code-001&state=${state}&channel_id=google_ads&utm_source=google&utm_campaign=brand_search`,
     );
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -1227,7 +1227,7 @@ describe("oauthService", () => {
       "zai_business_access_token",
     );
     expect(await credentialServiceStub.load("oauth:zai:refresh_token")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBe("luan_backend_jwt");
+    expect(await credentialServiceStub.load("quinjwttoken")).toBe("quin_backend_jwt");
     expect(await credentialServiceStub.load("oauth:login_attribution")).toBe(
       JSON.stringify({
         channel_id: "google_ads",
@@ -1246,14 +1246,14 @@ describe("oauthService", () => {
     expect(await credentialServiceStub.load("oauth:active_provider")).toBe(ZAI_PROVIDER_ID);
   });
 
-  it("uses LUAN_BASE_URL for zai backend token exchange", async () => {
+  it("uses QUIN_BASE_URL for zai backend token exchange", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const service = createBigModelService({
       apiClient: createMockApiClient(fetchMock),
       env: {
         ...process.env,
         BIGMODEL_OAUTH_APP_SECRET: "unit-test-secret",
-        LUAN_BASE_URL: "https://www.luanwork.com",
+        QUIN_BASE_URL: "https://www.quinwork.com",
       },
     });
     const { state } = await service.startOAuth(ZAI_PROVIDER_ID);
@@ -1264,7 +1264,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "luan_backend_jwt",
+            token: "quin_backend_jwt",
             zai: { access_token: "zai_oauth_access_token" },
             user: { user_id: "zai-u-001", email: "user@example.com" },
           },
@@ -1274,11 +1274,11 @@ describe("oauthService", () => {
     );
     fetchMock.mockResolvedValueOnce(createZaiBusinessLoginResponse());
 
-    await service.handleCallback(`luan://oauth/callback?code=zai-code-001&state=${state}`);
+    await service.handleCallback(`quin://oauth/callback?code=zai-code-001&state=${state}`);
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "https://www.luanwork.com/api/v1/oauth/token",
+      "https://www.quinwork.com/api/v1/oauth/token",
       expect.objectContaining({ method: "POST" }),
     );
   });
@@ -1301,7 +1301,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "luan_backend_jwt",
+            token: "quin_backend_jwt",
             zai: { access_token: "zai_oauth_access_token" },
             user: { user_id: "zai-u-001", email: "user@example.com" },
           },
@@ -1311,7 +1311,7 @@ describe("oauthService", () => {
     );
     fetchMock.mockResolvedValueOnce(createZaiBusinessLoginResponse());
 
-    await service.handleCallback(`luan://oauth/callback?code=zai-code-001&state=${state}`);
+    await service.handleCallback(`quin://oauth/callback?code=zai-code-001&state=${state}`);
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
@@ -1333,7 +1333,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "luan_backend_jwt",
+            token: "quin_backend_jwt",
             zai: {
               access_token: "zai_oauth_access_token",
             },
@@ -1351,7 +1351,7 @@ describe("oauthService", () => {
     fetchMock.mockResolvedValueOnce(createZaiBusinessLoginResponse());
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?code=zai-code-001&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?code=zai-code-001&state=${state}`),
     ).resolves.toEqual({
       kind: "session",
       provider: ZAI_PROVIDER_ID,
@@ -1379,7 +1379,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "luan_backend_jwt",
+            token: "quin_backend_jwt",
             zai: {
               access_token: "zai_oauth_access_token",
             },
@@ -1397,7 +1397,7 @@ describe("oauthService", () => {
     fetchMock.mockResolvedValueOnce(createZaiBusinessLoginResponse());
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?code=zai-code-002&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?code=zai-code-002&state=${state}`),
     ).resolves.toEqual({
       kind: "session",
       provider: ZAI_PROVIDER_ID,
@@ -1429,7 +1429,7 @@ describe("oauthService", () => {
     );
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?code=bad-code&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?code=bad-code&state=${state}`),
     ).rejects.toThrow(/invalid oauth code/);
 
     expect(await credentialServiceStub.load("oauth:zai:access_token")).toBeNull();
@@ -1449,7 +1449,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "luan_backend_jwt",
+            token: "quin_backend_jwt",
             zai: {},
             expires_in: 86400,
             user: {
@@ -1463,11 +1463,11 @@ describe("oauthService", () => {
     );
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?code=zai-code-001&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?code=zai-code-001&state=${state}`),
     ).rejects.toThrow(/data.zai.access_token/);
 
     expect(await credentialServiceStub.load("oauth:zai:access_token")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBeNull();
+    expect(await credentialServiceStub.load("quinjwttoken")).toBeNull();
     expect(await credentialServiceStub.load("oauth:active_provider")).toBeNull();
   });
 
@@ -1498,11 +1498,11 @@ describe("oauthService", () => {
     );
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?code=zai-code-001&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?code=zai-code-001&state=${state}`),
     ).rejects.toThrow(/data.token/);
 
     expect(await credentialServiceStub.load("oauth:zai:access_token")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBeNull();
+    expect(await credentialServiceStub.load("quinjwttoken")).toBeNull();
     expect(await credentialServiceStub.load("oauth:active_provider")).toBeNull();
   });
 
@@ -1519,7 +1519,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "luan_backend_jwt",
+            token: "quin_backend_jwt",
             zai: {
               access_token: "zai_oauth_access_token",
             },
@@ -1541,7 +1541,7 @@ describe("oauthService", () => {
     );
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?code=zai-code-003&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?code=zai-code-003&state=${state}`),
     ).resolves.toEqual({
       kind: "session",
       provider: ZAI_PROVIDER_ID,
@@ -1584,7 +1584,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "luan_backend_jwt",
+            token: "quin_backend_jwt",
             zai: {
               access_token: "zai_oauth_access_token",
             },
@@ -1608,7 +1608,7 @@ describe("oauthService", () => {
       ),
     ).resolves.toEqual({
       accessToken: "zai_business_access_token",
-      luanJwtToken: "luan_backend_jwt",
+      quinJwtToken: "quin_backend_jwt",
       expiresAt: now + 86400 * 1000,
     });
   });
@@ -1631,7 +1631,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "luan_backend_jwt",
+            token: "quin_backend_jwt",
             zai: {
               access_token: "zai_oauth_access_token",
             },
@@ -1812,23 +1812,23 @@ describe("oauthService", () => {
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse());
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse());
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
     const result = await service.handleCallback(
-      `luan://oauth/callback?authCode=auth-code-001&state=${state}&utm_source=google`,
+      `quin://oauth/callback?authCode=auth-code-001&state=${state}&utm_source=google`,
     );
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "https://www.luanwork.com/api/v1/oauth/token",
+      "https://www.quinwork.com/api/v1/oauth/token",
       expect.objectContaining({ method: "POST", headers: { "Content-Type": "application/json" } }),
     );
-    const luanTokenCall = fetchMock.mock.calls[0];
-    if (!luanTokenCall) {
-      throw new Error("missing luan token call");
+    const quinTokenCall = fetchMock.mock.calls[0];
+    if (!quinTokenCall) {
+      throw new Error("missing quin token call");
     }
-    const luanTokenInit = luanTokenCall[1] as RequestInit;
-    expect(JSON.parse(String(luanTokenInit.body))).toEqual({
+    const quinTokenInit = quinTokenCall[1] as RequestInit;
+    expect(JSON.parse(String(quinTokenInit.body))).toEqual({
       provider: BIGMODEL_PROVIDER_ID,
       code: "auth-code-001",
       redirect_uri: PRODUCTION_DESKTOP_OAUTH_LOGIN_REDIRECT_URI,
@@ -1861,14 +1861,14 @@ describe("oauthService", () => {
       "bigmodel-business-access-token",
     );
     expect(await credentialServiceStub.load("oauth:bigmodel:refresh_token")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBe("bigmodel-luan-jwt");
+    expect(await credentialServiceStub.load("quinjwttoken")).toBe("bigmodel-quin-jwt");
     expect(await credentialServiceStub.load("oauth:login_attribution")).toBe(
       JSON.stringify({ utm_source: "google" }),
     );
     expect(await credentialServiceStub.load("oauth:bigmodel:user_info")).toBe(
       JSON.stringify({
         ...result.userInfo,
-        rawProfile: { luanProfileSchemaVersion: 2 },
+        rawProfile: { quinProfileSchemaVersion: 2 },
       }),
     );
     expect(await credentialServiceStub.load("oauth:active_provider")).toBe(BIGMODEL_PROVIDER_ID);
@@ -1884,13 +1884,13 @@ describe("oauthService", () => {
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse());
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse());
     fetchMock.mockResolvedValueOnce(
       createBigModelUserInfoResponse("Nickname User", "bigmodel-u-001", "Customer User"),
     );
 
     const result = await service.handleCallback(
-      `luan://oauth/callback?authCode=auth-code-001&state=${state}`,
+      `quin://oauth/callback?authCode=auth-code-001&state=${state}`,
     );
 
     expect(result.userInfo).toEqual({
@@ -1901,7 +1901,7 @@ describe("oauthService", () => {
     expect(await credentialServiceStub.load("oauth:bigmodel:user_info")).toBe(
       JSON.stringify({
         ...result.userInfo,
-        rawProfile: { luanProfileSchemaVersion: 2 },
+        rawProfile: { quinProfileSchemaVersion: 2 },
       }),
     );
   });
@@ -1916,13 +1916,13 @@ describe("oauthService", () => {
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse());
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse());
     fetchMock.mockResolvedValueOnce(
       createBigModelUserInfoResponse("Nickname User", "bigmodel-u-001", customerName),
     );
 
     const result = await service.handleCallback(
-      `luan://oauth/callback?authCode=auth-code-001&state=${state}`,
+      `quin://oauth/callback?authCode=auth-code-001&state=${state}`,
     );
 
     expect(result.userInfo).toEqual({
@@ -1939,13 +1939,13 @@ describe("oauthService", () => {
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse());
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse());
     fetchMock.mockResolvedValueOnce(
       createBigModelUserInfoResponse("Nickname User", "bigmodel-u-001", 123),
     );
 
     const result = await service.handleCallback(
-      `luan://oauth/callback?authCode=auth-code-001&state=${state}`,
+      `quin://oauth/callback?authCode=auth-code-001&state=${state}`,
     );
 
     expect(result.userInfo).toEqual({
@@ -1962,13 +1962,13 @@ describe("oauthService", () => {
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse());
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse());
     fetchMock.mockResolvedValueOnce(
       createBigModelUserInfoResponse({ value: "Nickname User" }, "bigmodel-u-001", 123),
     );
 
     const result = await service.handleCallback(
-      `luan://oauth/callback?authCode=auth-code-001&state=${state}`,
+      `quin://oauth/callback?authCode=auth-code-001&state=${state}`,
     );
 
     expect(result.userInfo).toEqual({
@@ -1978,31 +1978,31 @@ describe("oauthService", () => {
     });
   });
 
-  it("uses LUAN_BASE_URL for bigmodel backend token exchange", async () => {
+  it("uses QUIN_BASE_URL for bigmodel backend token exchange", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const service = createBigModelService({
       apiClient: createMockApiClient(fetchMock),
       env: {
         ...process.env,
         BIGMODEL_OAUTH_APP_SECRET: "unit-test-secret",
-        LUAN_BASE_URL: "https://www.luanwork.com",
+        QUIN_BASE_URL: "https://www.quinwork.com",
       },
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse());
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse());
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
 
-    await service.handleCallback(`luan://oauth/callback?authCode=auth-code-001&state=${state}`);
+    await service.handleCallback(`quin://oauth/callback?authCode=auth-code-001&state=${state}`);
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "https://www.luanwork.com/api/v1/oauth/token",
+      "https://www.quinwork.com/api/v1/oauth/token",
       expect.objectContaining({ method: "POST" }),
     );
   });
 
-  // Windows 机器上设置了 LUAN_TEST_BASE_URL 等环境变量，会覆盖测试预期的 test 端点值
+  // Windows 机器上设置了 QUIN_TEST_BASE_URL 等环境变量，会覆盖测试预期的 test 端点值
   it("uses test product endpoints for bigmodel token exchange and userinfo", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const service = createBigModelService({
@@ -2010,19 +2010,19 @@ describe("oauthService", () => {
       env: {
         ...cleanProcessEnv,
         BIGMODEL_OAUTH_APP_SECRET: "unit-test-secret",
-        LUAN_ENV: "test",
+        QUIN_ENV: "test",
       },
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse());
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse());
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
 
-    await service.handleCallback(`luan://oauth/callback?authCode=auth-code-001&state=${state}`);
+    await service.handleCallback(`quin://oauth/callback?authCode=auth-code-001&state=${state}`);
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "https://www.luanwork.com/api/v1/oauth/token",
+      "https://www.quinwork.com/api/v1/oauth/token",
       expect.objectContaining({ method: "POST" }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
@@ -2032,7 +2032,7 @@ describe("oauthService", () => {
     );
   });
 
-  it("bigmodel luan token 非 2xx 时中止登录并记录后端 msg", async () => {
+  it("bigmodel quin token 非 2xx 时中止登录并记录后端 msg", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const service = createBigModelService({
@@ -2045,25 +2045,25 @@ describe("oauthService", () => {
         status: 500,
         headers: {
           "Content-Type": "application/json",
-          "x-request-id": "req-luan-500",
+          "x-request-id": "req-quin-500",
         },
       }),
     );
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?authCode=auth-code-500&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?authCode=auth-code-500&state=${state}`),
     ).rejects.toMatchObject<ApiError>({
       name: "ApiError",
       method: "POST",
       status: 500,
-      url: "https://www.luanwork.com/api/v1/oauth/token",
+      url: "https://www.quinwork.com/api/v1/oauth/token",
       message: "http error",
     });
 
     expect(await credentialServiceStub.load("oauth:bigmodel:access_token")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBeNull();
+    expect(await credentialServiceStub.load("quinjwttoken")).toBeNull();
     expect(JSON.stringify(consoleWarnSpy.mock.calls)).toContain("http error");
-    expect(JSON.stringify(consoleWarnSpy.mock.calls)).toContain("req-luan-500");
+    expect(JSON.stringify(consoleWarnSpy.mock.calls)).toContain("req-quin-500");
   });
 
   it("keeps polling available when deep-link token exchange fails", async () => {
@@ -2117,9 +2117,9 @@ describe("oauthService", () => {
             state: new URL(url).searchParams.get("state") ?? "",
           }),
           exchangeToken: async () => exchangeStarted,
-          normalizePolledTokenSet: async ({ accessToken, luanJwtToken }) => ({
+          normalizePolledTokenSet: async ({ accessToken, quinJwtToken }) => ({
             accessToken,
-            luanJwtToken,
+            quinJwtToken,
           }),
           normalizeError: (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
         },
@@ -2129,7 +2129,7 @@ describe("oauthService", () => {
 
     const started = await service.startOAuthWithPolling(BIGMODEL_PROVIDER_ID);
     const deepLink = service.handleCallback(
-      `luan://oauth/callback?state=${started.state}&code=deep-link-code`,
+      `quin://oauth/callback?state=${started.state}&code=deep-link-code`,
     );
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     rejectExchange(new Error("deep-link exchange failed"));
@@ -2167,13 +2167,13 @@ describe("oauthService", () => {
       ],
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
-    const callback = service.handleCallback(`luan://oauth/callback?state=${state}&code=late`);
+    const callback = service.handleCallback(`quin://oauth/callback?state=${state}&code=late`);
     await Promise.resolve();
     await service.cancelPending();
     resolveExchange({ accessToken: "cancelled-token" });
     await expect(callback).resolves.toBeNull();
     expect(await credentialServiceStub.load("oauth:active_provider")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBeNull();
+    expect(await credentialServiceStub.load("quinjwttoken")).toBeNull();
   });
 
   it("clears the opposite OAuth provider when switching App login provider", async () => {
@@ -2191,15 +2191,15 @@ describe("oauthService", () => {
         displayName: "ZAI Old",
       }),
     );
-    await credentialServiceStub.save("luanjwttoken", "old-luan-jwt");
+    await credentialServiceStub.save("quinjwttoken", "old-quin-jwt");
 
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
     fetchMock.mockResolvedValueOnce(
-      createBigModelLuanTokenResponse("new-bigmodel-luan-jwt", "new-bigmodel-business-token"),
+      createBigModelQuinTokenResponse("new-bigmodel-quin-jwt", "new-bigmodel-business-token"),
     );
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
 
-    await service.handleCallback(`luan://oauth/callback?authCode=switch-code&state=${state}`);
+    await service.handleCallback(`quin://oauth/callback?authCode=switch-code&state=${state}`);
 
     expect(await credentialServiceStub.load("oauth:active_provider")).toBe(BIGMODEL_PROVIDER_ID);
     expect(await credentialServiceStub.load("oauth:bigmodel:access_token")).toBe(
@@ -2207,10 +2207,10 @@ describe("oauthService", () => {
     );
     expect(await credentialServiceStub.load("oauth:zai:access_token")).toBeNull();
     expect(await credentialServiceStub.load("oauth:zai:user_info")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBe("new-bigmodel-luan-jwt");
+    expect(await credentialServiceStub.load("quinjwttoken")).toBe("new-bigmodel-quin-jwt");
   });
 
-  it("BigModel luan token 响应缺少 token 时中止登录", async () => {
+  it("BigModel quin token 响应缺少 token 时中止登录", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const service = createBigModelService({
       apiClient: createMockApiClient(fetchMock),
@@ -2228,13 +2228,13 @@ describe("oauthService", () => {
     );
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?authCode=auth-code-missing&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?authCode=auth-code-missing&state=${state}`),
     ).rejects.toThrow(/缺少 data.token/);
     expect(await credentialServiceStub.load("oauth:bigmodel:access_token")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBeNull();
+    expect(await credentialServiceStub.load("quinjwttoken")).toBeNull();
   });
 
-  it("BigModel luan token 业务失败时透出 msg", async () => {
+  it("BigModel quin token 业务失败时透出 msg", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const service = createBigModelService({
       apiClient: createMockApiClient(fetchMock),
@@ -2253,7 +2253,7 @@ describe("oauthService", () => {
     );
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?authCode=auth-code-expired&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?authCode=auth-code-expired&state=${state}`),
     ).rejects.toThrow(/authCode 已过期/);
     expect(await credentialServiceStub.load("oauth:bigmodel:access_token")).toBeNull();
   });
@@ -2265,15 +2265,15 @@ describe("oauthService", () => {
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse("code-field-luan-jwt"));
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse("code-field-quin-jwt"));
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
 
-    await service.handleCallback(`luan://oauth/callback?code=oauth-code-002&state=${state}`);
+    await service.handleCallback(`quin://oauth/callback?code=oauth-code-002&state=${state}`);
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "https://www.luanwork.com/api/v1/oauth/token",
+      "https://www.quinwork.com/api/v1/oauth/token",
       expect.objectContaining({ method: "POST", headers: { "Content-Type": "application/json" } }),
     );
     const tokenCall = fetchMock.mock.calls[0];
@@ -2287,7 +2287,7 @@ describe("oauthService", () => {
       redirect_uri: PRODUCTION_DESKTOP_OAUTH_LOGIN_REDIRECT_URI,
       state,
     });
-    expect(await credentialServiceStub.load("luanjwttoken")).toBe("code-field-luan-jwt");
+    expect(await credentialServiceStub.load("quinjwttoken")).toBe("code-field-quin-jwt");
   });
 
   it("App OAuth 入口切换 active provider", async () => {
@@ -2309,15 +2309,15 @@ describe("oauthService", () => {
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
     fetchMock.mockResolvedValueOnce(
-      createBigModelLuanTokenResponse(
-        "subscription-luan-jwt",
+      createBigModelQuinTokenResponse(
+        "subscription-quin-jwt",
         "subscription-business-access-token",
       ),
     );
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
 
     const result = await service.handleCallback(
-      `luan://oauth/callback?authCode=subscription-code-001&state=${state}`,
+      `quin://oauth/callback?authCode=subscription-code-001&state=${state}`,
     );
 
     expect(result).toEqual({
@@ -2334,20 +2334,20 @@ describe("oauthService", () => {
       "subscription-business-access-token",
     );
     expect(await credentialServiceStub.load("oauth:bigmodel:refresh_token")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBe("subscription-luan-jwt");
+    expect(await credentialServiceStub.load("quinjwttoken")).toBe("subscription-quin-jwt");
     expect(await credentialServiceStub.load("oauth:bigmodel:user_info")).toBe(
       JSON.stringify({
         id: "bigmodel-u-001",
         username: "BigModel User",
         displayName: "BigModel User",
-        rawProfile: { luanProfileSchemaVersion: 2 },
+        rawProfile: { quinProfileSchemaVersion: 2 },
       }),
     );
     expect(await credentialServiceStub.load("oauth:active_provider")).toBe(BIGMODEL_PROVIDER_ID);
     expect(await credentialServiceStub.load("oauth:zai:user_info")).toBeNull();
   });
 
-  it("BigModel luan token body 不携带 appSecret", async () => {
+  it("BigModel quin token body 不携带 appSecret", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const service = createBigModelService({
       apiClient: createMockApiClient(fetchMock),
@@ -2355,9 +2355,9 @@ describe("oauthService", () => {
     });
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse());
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse());
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
-    await service.handleCallback(`luan://oauth/callback?authCode=auth-code-004&state=${state}`);
+    await service.handleCallback(`quin://oauth/callback?authCode=auth-code-004&state=${state}`);
 
     const tokenCall = fetchMock.mock.calls[0];
     if (!tokenCall) {
@@ -2378,13 +2378,13 @@ describe("oauthService", () => {
     const second = await service.startOAuth(BIGMODEL_PROVIDER_ID);
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?authCode=first&state=${first.state}`),
+      service.handleCallback(`quin://oauth/callback?authCode=first&state=${first.state}`),
     ).rejects.toThrow(/state/);
 
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse("token-2"));
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse("token-2"));
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
     await expect(
-      service.handleCallback(`luan://oauth/callback?authCode=second&state=${second.state}`),
+      service.handleCallback(`quin://oauth/callback?authCode=second&state=${second.state}`),
     ).resolves.toEqual({
       kind: "session",
       provider: BIGMODEL_PROVIDER_ID,
@@ -2535,7 +2535,7 @@ describe("oauthService", () => {
             enabled: true,
             order: 9,
           },
-          redirectUri: "luan://custom-auth/callback",
+          redirectUri: "quin://custom-auth/callback",
           parseCallbackParams: () => ({ code: "", state: "" }),
           buildAuthorizeUrl: () => "https://example.com/auth",
           exchangeToken: async () => ({ accessToken: "unused" }),
@@ -2610,7 +2610,7 @@ describe("oauthService", () => {
       id: "u-cached-001",
       username: "CachedNick",
       displayName: "CachedNick",
-      rawProfile: { luanProfileSchemaVersion: 2 },
+      rawProfile: { quinProfileSchemaVersion: 2 },
     };
 
     await credentialServiceStub.save("oauth:active_provider", BIGMODEL_PROVIDER_ID);
@@ -2635,7 +2635,7 @@ describe("oauthService", () => {
       id: "u-cached-001",
       username: "FutureName",
       displayName: "FutureName",
-      rawProfile: { luanProfileSchemaVersion: 3, futureField: "keep" },
+      rawProfile: { quinProfileSchemaVersion: 3, futureField: "keep" },
     };
 
     await credentialServiceStub.save("oauth:active_provider", BIGMODEL_PROVIDER_ID);
@@ -2695,7 +2695,7 @@ describe("oauthService", () => {
           id: "bigmodel-u-001",
           username: "Account Center Name",
           displayName: "Account Center Name",
-          rawProfile: { luanProfileSchemaVersion: 2 },
+          rawProfile: { quinProfileSchemaVersion: 2 },
         }),
       );
     });
@@ -2732,7 +2732,7 @@ describe("oauthService", () => {
       expect(await credentialServiceStub.load("oauth:bigmodel:user_info")).toBe(
         JSON.stringify({
           ...cachedUser,
-          rawProfile: { luanProfileSchemaVersion: 2 },
+          rawProfile: { quinProfileSchemaVersion: 2 },
         }),
       );
     });
@@ -2742,7 +2742,7 @@ describe("oauthService", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("keeps legacy cached bigmodel profile when access token is polluted by luan jwt", async () => {
+  it("keeps legacy cached bigmodel profile when access token is polluted by quin jwt", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const service = createBigModelService({
       apiClient: createMockApiClient(fetchMock),
@@ -2755,8 +2755,8 @@ describe("oauthService", () => {
     };
 
     await credentialServiceStub.save("oauth:active_provider", BIGMODEL_PROVIDER_ID);
-    await credentialServiceStub.save("oauth:bigmodel:access_token", "polluted-luan-jwt");
-    await credentialServiceStub.save("luanjwttoken", "polluted-luan-jwt");
+    await credentialServiceStub.save("oauth:bigmodel:access_token", "polluted-quin-jwt");
+    await credentialServiceStub.save("quinjwttoken", "polluted-quin-jwt");
     await credentialServiceStub.save("oauth:bigmodel:user_info", JSON.stringify(cachedUser));
 
     await expect(service.restoreCachedSession()).resolves.toEqual(cachedUser);
@@ -2767,7 +2767,7 @@ describe("oauthService", () => {
       expect(await credentialServiceStub.load("oauth:bigmodel:user_info")).toBe(
         JSON.stringify({
           ...cachedUser,
-          rawProfile: { luanProfileSchemaVersion: 2 },
+          rawProfile: { quinProfileSchemaVersion: 2 },
         }),
       );
     });
@@ -2806,11 +2806,11 @@ describe("oauthService", () => {
         (await credentialServiceStub.load("oauth:bigmodel:user_info")) ?? "{}",
       ) as OAuthUserProfile;
       retryAfter =
-        typeof stored.rawProfile?.luanProfileMigrationRetryAfter === "number"
-          ? stored.rawProfile.luanProfileMigrationRetryAfter
+        typeof stored.rawProfile?.quinProfileMigrationRetryAfter === "number"
+          ? stored.rawProfile.quinProfileMigrationRetryAfter
           : 0;
       expect(retryAfter).toBeGreaterThan(now);
-      expect(stored.rawProfile?.luanProfileSchemaVersion).toBeUndefined();
+      expect(stored.rawProfile?.quinProfileSchemaVersion).toBeUndefined();
     });
 
     fetchMock.mockClear();
@@ -2829,7 +2829,7 @@ describe("oauthService", () => {
           id: "bigmodel-u-001",
           username: "Account Center Name",
           displayName: "Account Center Name",
-          rawProfile: { luanProfileSchemaVersion: 2 },
+          rawProfile: { quinProfileSchemaVersion: 2 },
         }),
       );
     });
@@ -2898,7 +2898,7 @@ describe("oauthService", () => {
     await credentialServiceStub.delete("oauth:bigmodel:user_info");
     await credentialServiceStub.save("oauth:active_provider", ZAI_PROVIDER_ID);
     await credentialServiceStub.save("oauth:zai:access_token", "zai-session-token");
-    await credentialServiceStub.save("luanjwttoken", "zai-luan-jwt");
+    await credentialServiceStub.save("quinjwttoken", "zai-quin-jwt");
     await credentialServiceStub.save("oauth:zai:user_info", JSON.stringify(zaiUserInfo));
 
     const loadSpy = vi.spyOn(credentialServiceStub, "load");
@@ -3000,7 +3000,7 @@ describe("oauthService", () => {
           code: 0,
           msg: "",
           data: {
-            token: "zai-luan-jwt",
+            token: "zai-quin-jwt",
             zai: { access_token: "zai-oauth-token" },
             user: { user_id: "zai-u-001", email: "zai@example.com" },
           },
@@ -3010,7 +3010,7 @@ describe("oauthService", () => {
     );
     zaiFetchMock.mockResolvedValueOnce(createZaiBusinessLoginResponse("zai-business-token"));
 
-    await zaiService.handleCallback(`luan://zai-auth/callback?code=zai-code&state=${state}`);
+    await zaiService.handleCallback(`quin://zai-auth/callback?code=zai-code&state=${state}`);
     releaseTokenLoad();
 
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -3083,7 +3083,7 @@ describe("oauthService", () => {
 
     await credentialServiceStub.save("oauth:active_provider", ZAI_PROVIDER_ID);
     await credentialServiceStub.save("oauth:zai:access_token", "zai-session-token");
-    await credentialServiceStub.save("luanjwttoken", "luan_backend_jwt");
+    await credentialServiceStub.save("quinjwttoken", "quin_backend_jwt");
     await credentialServiceStub.save(
       "oauth:zai:user_info",
       JSON.stringify({
@@ -3103,7 +3103,7 @@ describe("oauthService", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("invalidates an expired luan JWT and requests reauthentication", async () => {
+  it("invalidates an expired quin JWT and requests reauthentication", async () => {
     const onProviderLogout = vi.fn(async () => {
       throw new Error("derived provider cleanup failed");
     });
@@ -3114,7 +3114,7 @@ describe("oauthService", () => {
 
     await credentialServiceStub.save("oauth:active_provider", ZAI_PROVIDER_ID);
     await credentialServiceStub.save("oauth:zai:access_token", "zai-session-token");
-    await credentialServiceStub.save("luanjwttoken", createUnsignedJwt({ exp: 1_000 }));
+    await credentialServiceStub.save("quinjwttoken", createUnsignedJwt({ exp: 1_000 }));
     await credentialServiceStub.save(
       "oauth:zai:user_info",
       JSON.stringify({ user_id: "zai-u-cached", name: "Ada" }),
@@ -3127,7 +3127,7 @@ describe("oauthService", () => {
     expect(await credentialServiceStub.load("oauth:active_provider")).toBeNull();
     expect(await credentialServiceStub.load("oauth:zai:access_token")).toBeNull();
     expect(await credentialServiceStub.load("oauth:zai:user_info")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBeNull();
+    expect(await credentialServiceStub.load("quinjwttoken")).toBeNull();
     expect(onProviderLogout).toHaveBeenCalledWith(ZAI_PROVIDER_ID, "zai-u-cached");
   });
 
@@ -3138,7 +3138,7 @@ describe("oauthService", () => {
     const expiredJwtReadStarted = new Promise<void>((resolve) => {
       const originalLoad = credentialServiceStub.load;
       vi.spyOn(credentialServiceStub, "load").mockImplementation(async (key) => {
-        if (key !== "luanjwttoken" || didBlockExpiredJwtRead) {
+        if (key !== "quinjwttoken" || didBlockExpiredJwtRead) {
           return originalLoad(key);
         }
         didBlockExpiredJwtRead = true;
@@ -3158,7 +3158,7 @@ describe("oauthService", () => {
 
     await credentialServiceStub.save("oauth:active_provider", BIGMODEL_PROVIDER_ID);
     await credentialServiceStub.save("oauth:bigmodel:access_token", "old-token");
-    await credentialServiceStub.save("luanjwttoken", expiredJwt);
+    await credentialServiceStub.save("quinjwttoken", expiredJwt);
     await credentialServiceStub.save(
       "oauth:bigmodel:user_info",
       JSON.stringify({ id: "old-user", username: "Old", displayName: "Old" }),
@@ -3167,15 +3167,15 @@ describe("oauthService", () => {
     const restorePromise = service.restoreCachedSessionState();
     await expiredJwtReadStarted;
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
-    fetchMock.mockResolvedValueOnce(createBigModelLuanTokenResponse("new-luan-jwt", "new-token"));
+    fetchMock.mockResolvedValueOnce(createBigModelQuinTokenResponse("new-quin-jwt", "new-token"));
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
-    await service.handleCallback(`luan://oauth/callback?authCode=new-login&state=${state}`);
+    await service.handleCallback(`quin://oauth/callback?authCode=new-login&state=${state}`);
     releaseExpiredJwtRead();
 
     await expect(restorePromise).resolves.toMatchObject({ status: "authenticated" });
     expect(await credentialServiceStub.load("oauth:active_provider")).toBe(BIGMODEL_PROVIDER_ID);
     expect(await credentialServiceStub.load("oauth:bigmodel:access_token")).toBe("new-token");
-    expect(await credentialServiceStub.load("luanjwttoken")).toBe("new-luan-jwt");
+    expect(await credentialServiceStub.load("quinjwttoken")).toBe("new-quin-jwt");
   });
 
   it("does not clear a newly selected provider while another provider restore is expiring", async () => {
@@ -3185,7 +3185,7 @@ describe("oauthService", () => {
     const expiredJwtReadStarted = new Promise<void>((resolve) => {
       const originalLoad = credentialServiceStub.load;
       vi.spyOn(credentialServiceStub, "load").mockImplementation(async (key) => {
-        if (key !== "luanjwttoken" || didBlockExpiredJwtRead) {
+        if (key !== "quinjwttoken" || didBlockExpiredJwtRead) {
           return originalLoad(key);
         }
         didBlockExpiredJwtRead = true;
@@ -3205,7 +3205,7 @@ describe("oauthService", () => {
 
     await credentialServiceStub.save("oauth:active_provider", ZAI_PROVIDER_ID);
     await credentialServiceStub.save("oauth:zai:access_token", "old-zai-token");
-    await credentialServiceStub.save("luanjwttoken", expiredJwt);
+    await credentialServiceStub.save("quinjwttoken", expiredJwt);
     await credentialServiceStub.save(
       "oauth:zai:user_info",
       JSON.stringify({ user_id: "old-zai-user", name: "Old ZAI" }),
@@ -3215,10 +3215,10 @@ describe("oauthService", () => {
     await expiredJwtReadStarted;
     const { state } = await service.startOAuth(BIGMODEL_PROVIDER_ID);
     fetchMock.mockResolvedValueOnce(
-      createBigModelLuanTokenResponse("new-bigmodel-jwt", "new-bigmodel-token"),
+      createBigModelQuinTokenResponse("new-bigmodel-jwt", "new-bigmodel-token"),
     );
     fetchMock.mockResolvedValueOnce(createBigModelUserInfoResponse());
-    await service.handleCallback(`luan://oauth/callback?authCode=switch-login&state=${state}`);
+    await service.handleCallback(`quin://oauth/callback?authCode=switch-login&state=${state}`);
     releaseExpiredJwtRead();
 
     await expect(restorePromise).resolves.toMatchObject({ status: "authenticated" });
@@ -3226,15 +3226,15 @@ describe("oauthService", () => {
     expect(await credentialServiceStub.load("oauth:bigmodel:access_token")).toBe(
       "new-bigmodel-token",
     );
-    expect(await credentialServiceStub.load("luanjwttoken")).toBe("new-bigmodel-jwt");
+    expect(await credentialServiceStub.load("quinjwttoken")).toBe("new-bigmodel-jwt");
   });
 
-  it("restores an authenticated cached session when luan JWT is not expired", async () => {
+  it("restores an authenticated cached session when quin JWT is not expired", async () => {
     const service = createBigModelService({ now: () => 1_000_000 });
 
     await credentialServiceStub.save("oauth:active_provider", ZAI_PROVIDER_ID);
     await credentialServiceStub.save("oauth:zai:access_token", "zai-session-token");
-    await credentialServiceStub.save("luanjwttoken", createUnsignedJwt({ exp: 2_000 }));
+    await credentialServiceStub.save("quinjwttoken", createUnsignedJwt({ exp: 2_000 }));
     await credentialServiceStub.save(
       "oauth:zai:user_info",
       JSON.stringify({ user_id: "zai-u-cached", name: "Ada" }),
@@ -3250,12 +3250,12 @@ describe("oauthService", () => {
     });
   });
 
-  it("invalidates an expired BigModel luan JWT before cached profile migration", async () => {
+  it("invalidates an expired BigModel quin JWT before cached profile migration", async () => {
     const service = createBigModelService({ now: () => 2_000_000 });
 
     await credentialServiceStub.save("oauth:active_provider", BIGMODEL_PROVIDER_ID);
     await credentialServiceStub.save("oauth:bigmodel:access_token", "bigmodel-session-token");
-    await credentialServiceStub.save("luanjwttoken", createUnsignedJwt({ exp: 1_000 }));
+    await credentialServiceStub.save("quinjwttoken", createUnsignedJwt({ exp: 1_000 }));
     await credentialServiceStub.save(
       "oauth:bigmodel:user_info",
       JSON.stringify({ id: "bigmodel-u-cached", username: "Ada", displayName: "Ada" }),
@@ -3267,10 +3267,10 @@ describe("oauthService", () => {
     });
     expect(await credentialServiceStub.load("oauth:active_provider")).toBeNull();
     expect(await credentialServiceStub.load("oauth:bigmodel:user_info")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBeNull();
+    expect(await credentialServiceStub.load("quinjwttoken")).toBeNull();
   });
 
-  it("returns null when restoring zai session without luanjwttoken", async () => {
+  it("returns null when restoring zai session without quinjwttoken", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const service = createBigModelService({
       apiClient: createMockApiClient(fetchMock),
@@ -3414,7 +3414,7 @@ describe("oauthService", () => {
       "oauth:zai:user_info",
       JSON.stringify({ user_id: "account-a", name: "Ada" }),
     );
-    await credentialServiceStub.save("luanjwttoken", "zai-jwt");
+    await credentialServiceStub.save("quinjwttoken", "zai-jwt");
     await credentialServiceStub.save(
       "oauth:login_attribution",
       JSON.stringify({ channel_id: "google_ads" }),
@@ -3426,7 +3426,7 @@ describe("oauthService", () => {
     expect(await credentialServiceStub.load("oauth:zai:access_token")).toBeNull();
     expect(await credentialServiceStub.load("oauth:zai:refresh_token")).toBeNull();
     expect(await credentialServiceStub.load("oauth:zai:user_info")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBeNull();
+    expect(await credentialServiceStub.load("quinjwttoken")).toBeNull();
     expect(await credentialServiceStub.load("oauth:login_attribution")).toBe(
       JSON.stringify({ channel_id: "google_ads" }),
     );
@@ -3444,7 +3444,7 @@ describe("oauthService", () => {
       "oauth:bigmodel:user_info",
       JSON.stringify({ id: "account-b", username: "Ada", displayName: "Ada" }),
     );
-    await credentialServiceStub.save("luanjwttoken", "bigmodel-jwt");
+    await credentialServiceStub.save("quinjwttoken", "bigmodel-jwt");
 
     await service.logout(BIGMODEL_PROVIDER_ID);
 
@@ -3452,7 +3452,7 @@ describe("oauthService", () => {
     expect(await credentialServiceStub.load("oauth:bigmodel:access_token")).toBeNull();
     expect(await credentialServiceStub.load("oauth:bigmodel:refresh_token")).toBeNull();
     expect(await credentialServiceStub.load("oauth:bigmodel:user_info")).toBeNull();
-    expect(await credentialServiceStub.load("luanjwttoken")).toBeNull();
+    expect(await credentialServiceStub.load("quinjwttoken")).toBeNull();
     expect(onProviderLogout).toHaveBeenCalledWith(BIGMODEL_PROVIDER_ID, "account-b");
   });
 
@@ -3480,7 +3480,7 @@ describe("oauthService", () => {
     await expect(service.refreshToken()).rejects.toThrow(/请重新登录/);
   });
 
-  it("bigmodel luan token 非 2xx 时会抛出统一的 ApiError", async () => {
+  it("bigmodel quin token 非 2xx 时会抛出统一的 ApiError", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const service = createBigModelService({
       apiClient: createMockApiClient(fetchMock),
@@ -3495,12 +3495,12 @@ describe("oauthService", () => {
     );
 
     await expect(
-      service.handleCallback(`luan://oauth/callback?authCode=auth-code-401&state=${state}`),
+      service.handleCallback(`quin://oauth/callback?authCode=auth-code-401&state=${state}`),
     ).rejects.toMatchObject<ApiError>({
       name: "ApiError",
       method: "POST",
       status: 401,
-      url: "https://www.luanwork.com/api/v1/oauth/token",
+      url: "https://www.quinwork.com/api/v1/oauth/token",
       message: "Unauthorized",
     });
   });

@@ -7,7 +7,7 @@ import {
 } from "../src/plugin-ui-contributions.js";
 
 /**
- * 插件的声明式 UI 贡献（PRD-Luan-Work.md FR-11：插件此前没有 UI 扩展点）。
+ * 插件的声明式 UI 贡献（PRD-Quin-Work.md FR-11：插件此前没有 UI 扩展点）。
  *
  * 唯一不能破的约束是"插件不能往界面塞代码"，所以这里的断言几乎全是**拒绝**：
  * 非数据形态、超限、控制字符、id 不合法/重复，都必须进 issues 而不是被渲染出来。
@@ -24,7 +24,7 @@ const validManifest = {
           { label: "版本", value: "1.2.3" },
         ],
         title: "Demo 插件",
-        description: "这个插件把本地服务接进 Luan Work。",
+        description: "这个插件把本地服务接进 Quin Work。",
       },
     ],
   },

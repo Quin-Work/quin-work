@@ -11,14 +11,14 @@ import { useOnboardingRecordService } from "@/hooks/useOnboardingRecordService.j
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useEffectiveShortcutBindings } from "@/shortcuts/useShortcutBindings.js";
 import { matchesShortcutBinding } from "@/shortcuts/bindings.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { Button } from "@/components/ui/button.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 import type { InterfaceMode } from "@/lib/interfaceMode.js";
 import { logger } from "@/logger.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
-import type { OnboardingRecordEntry } from "@luan/shared";
+import type { OnboardingRecordEntry } from "@quin/shared";
 
 /** 追加本地引导记录（userId 由 host 补全）；channel 缺失挂起时 5 秒超时按写失败处理。 */
 async function appendOnboardingRecord(
@@ -51,20 +51,20 @@ export function OccupationOnboarding({
   const platform = usePlatform();
   const onboardingRecord = useOnboardingRecordService();
   const shortcutBindings = useEffectiveShortcutBindings();
-  const requested = useLuanStore((state) => state.newUserOnboardingOpen);
-  const setRequested = useLuanStore((state) => state.setNewUserOnboardingOpen);
+  const requested = useQuinStore((state) => state.newUserOnboardingOpen);
+  const setRequested = useQuinStore((state) => state.setNewUserOnboardingOpen);
   // 登录态变化（useRootOAuthEffects 登录成功后 setUser）时按 userId 重新判定是否触发引导。
-  const userId = useLuanStore((state) => state.user?.id) ?? null;
-  const { intl } = useLuanIntl();
+  const userId = useQuinStore((state) => state.user?.id) ?? null;
+  const { intl } = useQuinIntl();
   const t = (key: string) => intl.formatMessage({ id: `occupationOnboarding.${key}` });
   const [occupation, setOccupation] = useState<OccupationValue | null>("developer");
-  const savedInterfaceMode = useLuanStore((state) => state.interfaceMode);
-  const setInterfaceMode = useLuanStore((state) => state.setInterfaceMode);
+  const savedInterfaceMode = useQuinStore((state) => state.interfaceMode);
+  const setInterfaceMode = useQuinStore((state) => state.setInterfaceMode);
   // mode 为 null 表示模式页被"跳过"（跳过是显式答案，记录里保留 null 而非兜底值）。
   const [mode, setMode] = useState<InterfaceMode | null>(savedInterfaceMode);
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const preferences = step === 2;
-  const requestOnboardingDialog = useLuanStore((state) => state.requestOnboardingDialog);
+  const requestOnboardingDialog = useQuinStore((state) => state.requestOnboardingDialog);
   const [migration, setMigration] = useState(false);
   const [memory, setMemory] = useState(savedInterfaceMode === "office");
   // FR-3.6：遥测**默认关闭**，首次运行在这里显式问一次（不是默认勾上让别人去取消）。

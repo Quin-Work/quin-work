@@ -387,7 +387,7 @@ describe("export logs archive", () => {
     });
   });
 
-  it("导出日志时应额外带上 luan-cli 用户日志", async () => {
+  it("导出日志时应额外带上 quin-cli 用户日志", async () => {
     const originalHome = process.env["HOME"];
     try {
       await withTempDir(async (tempDir) => {
@@ -399,11 +399,11 @@ describe("export logs archive", () => {
           await import("@desktop/main/exportLogs.js");
 
         const sourceDir = join(tempDir, "source");
-        const luanCliLogDir = join(fakeHome, ".luan", "cli", "log");
+        const quinCliLogDir = join(fakeHome, ".quin", "cli", "log");
         await mkdir(join(sourceDir, "logs"), { recursive: true });
-        await mkdir(luanCliLogDir, { recursive: true });
+        await mkdir(quinCliLogDir, { recursive: true });
         await writeFile(join(sourceDir, "logs", "main.log"), "main-log", "utf-8");
-        await writeFile(join(luanCliLogDir, "agent.log"), "luan-cli-agent-log", "utf-8");
+        await writeFile(join(quinCliLogDir, "agent.log"), "quin-cli-agent-log", "utf-8");
 
         const artifacts = await createLogArchiveArtifacts(sourceDir);
         const zipPath = join(tempDir, "logs-with-external-agents.zip");
@@ -411,7 +411,7 @@ describe("export logs archive", () => {
 
         const entries = await readZipEntries(zipPath);
         expect(entries.get("logs/main.log")).toBe("main-log");
-        expect(entries.get(".luan/cli/log/agent.log")).toBe("luan-cli-agent-log");
+        expect(entries.get(".quin/cli/log/agent.log")).toBe("quin-cli-agent-log");
       });
     } finally {
       if (originalHome == null) {
@@ -423,7 +423,7 @@ describe("export logs archive", () => {
     }
   });
 
-  it("导出日志应带上 luan-cli 的 config.json、rollout 且排除 debug 目录", async () => {
+  it("导出日志应带上 quin-cli 的 config.json、rollout 且排除 debug 目录", async () => {
     const originalHome = process.env["HOME"];
     try {
       await withTempDir(async (tempDir) => {
@@ -435,13 +435,13 @@ describe("export logs archive", () => {
           await import("@desktop/main/exportLogs.js");
 
         const sourceDir = join(tempDir, "source");
-        const luanCliDir = join(fakeHome, ".luan", "cli");
-        const rolloutDir = join(luanCliDir, "rollout");
-        const debugDir = join(luanCliDir, "debug");
+        const quinCliDir = join(fakeHome, ".quin", "cli");
+        const rolloutDir = join(quinCliDir, "rollout");
+        const debugDir = join(quinCliDir, "debug");
         await mkdir(join(sourceDir, "logs"), { recursive: true });
         await mkdir(rolloutDir, { recursive: true });
         await mkdir(debugDir, { recursive: true });
-        await writeFile(join(luanCliDir, "config.json"), '{"model":"glm"}', "utf-8");
+        await writeFile(join(quinCliDir, "config.json"), '{"model":"glm"}', "utf-8");
         await writeFile(join(rolloutDir, "model-io-recent.jsonl"), "rollout-recent", "utf-8");
         await writeFile(join(debugDir, "model-io-old.jsonl"), "debug-old", "utf-8");
         // 故意把 rollout 文件改成远超 3 天窗口的旧时间，验证 rollout 不参与时间过滤。
@@ -454,9 +454,9 @@ describe("export logs archive", () => {
         await writeLogArchiveZip(zipPath, artifacts, createWriteZipTestOptions(tempDir));
 
         const entries = await readZipEntries(zipPath);
-        expect(entries.get(".luan/cli/config.json")).toBe('{"model":"glm"}');
-        expect(entries.get(".luan/cli/rollout/model-io-recent.jsonl")).toBe("rollout-recent");
-        expect(entries.has(".luan/cli/debug/model-io-old.jsonl")).toBe(false);
+        expect(entries.get(".quin/cli/config.json")).toBe('{"model":"glm"}');
+        expect(entries.get(".quin/cli/rollout/model-io-recent.jsonl")).toBe("rollout-recent");
+        expect(entries.has(".quin/cli/debug/model-io-old.jsonl")).toBe(false);
       });
     } finally {
       if (originalHome == null) {
@@ -471,7 +471,7 @@ describe("export logs archive", () => {
   it("导出日志应带上 Computer Use Helper 诊断日志但绝不带 .tokens 凭据", async () => {
     // Bugfix 取证：一次真实反馈日志包里 grep "background keyboard begin rejected" 命中 0，
     // 而那次会话 begin 确实被拒两次 —— Helper 的结构化诊断写在
-    // ~/.luan/computer-use/run/*.sock.exit.log，既不在 app data 也不在 ~/.luan/cli 下。
+    // ~/.quin/computer-use/run/*.sock.exit.log，既不在 app data 也不在 ~/.quin/cli 下。
     const originalHome = process.env["HOME"];
     try {
       await withTempDir(async (tempDir) => {
@@ -483,13 +483,13 @@ describe("export logs archive", () => {
           await import("@desktop/main/exportLogs.js");
 
         const sourceDir = join(tempDir, "source");
-        const runDir = join(fakeHome, ".luan", "computer-use", "run");
+        const runDir = join(fakeHome, ".quin", "computer-use", "run");
         const tokenDir = join(runDir, ".tokens");
         await mkdir(join(sourceDir, "logs"), { recursive: true });
         await mkdir(tokenDir, { recursive: true });
         await writeFile(
           join(runDir, "standalone-abc123.sock.exit.log"),
-          '{"scope":"luan-cua-helper","level":"warn","event":"macOS background keyboard begin rejected"}',
+          '{"scope":"quin-cua-helper","level":"warn","event":"macOS background keyboard begin rejected"}',
           "utf-8",
         );
         // 同目录下的 broker 凭据：反馈包会被用户转发出去，绝不能带。
@@ -505,11 +505,11 @@ describe("export logs archive", () => {
         await writeLogArchiveZip(zipPath, artifacts, createWriteZipTestOptions(tempDir));
 
         const entries = await readZipEntries(zipPath);
-        expect(entries.get(".luan/computer-use/run/standalone-abc123.sock.exit.log")).toContain(
+        expect(entries.get(".quin/computer-use/run/standalone-abc123.sock.exit.log")).toContain(
           "begin rejected",
         );
-        expect(entries.has(".luan/computer-use/run/.tokens/broker.token")).toBe(false);
-        expect(entries.has(".luan/computer-use/run/standalone-abc123.sock")).toBe(false);
+        expect(entries.has(".quin/computer-use/run/.tokens/broker.token")).toBe(false);
+        expect(entries.has(".quin/computer-use/run/standalone-abc123.sock")).toBe(false);
         // 防呆：凭据内容不得以任何路径出现在包里。
         expect([...entries.values()].join("\n")).not.toContain("super-secret-token");
       });
@@ -536,15 +536,15 @@ describe("export logs archive", () => {
 
         const sourceDir = join(tempDir, "source");
         const feedbackLogDir = join(tempDir, "feedback-logs");
-        const luanCliDir = join(fakeHome, ".luan", "cli");
+        const quinCliDir = join(fakeHome, ".quin", "cli");
         await mkdir(join(sourceDir, "logs"), { recursive: true });
         await mkdir(join(sourceDir, "agent-config", "codex", "workspace-a"), {
           recursive: true,
         });
         await mkdir(join(sourceDir, "certs"), { recursive: true });
-        await mkdir(join(luanCliDir, "log"), { recursive: true });
-        await mkdir(join(luanCliDir, "rollout"), { recursive: true });
-        await mkdir(join(luanCliDir, "debug"), { recursive: true });
+        await mkdir(join(quinCliDir, "log"), { recursive: true });
+        await mkdir(join(quinCliDir, "rollout"), { recursive: true });
+        await mkdir(join(quinCliDir, "debug"), { recursive: true });
 
         await writeFile(join(sourceDir, "logs", "main.log"), "main-log", "utf-8");
         await writeFile(join(sourceDir, "credentials.json"), '{"token":"app-secret"}', "utf-8");
@@ -554,9 +554,9 @@ describe("export logs archive", () => {
           "utf-8",
         );
         await writeFile(join(sourceDir, "certs", "app-ca.pem"), "certificate-state", "utf-8");
-        await writeFile(join(luanCliDir, "log", "agent.log"), "agent-log", "utf-8");
+        await writeFile(join(quinCliDir, "log", "agent.log"), "agent-log", "utf-8");
         await writeFile(
-          join(luanCliDir, "config.json"),
+          join(quinCliDir, "config.json"),
           JSON.stringify({
             model: "glm",
             apiKey: "config-secret",
@@ -570,18 +570,18 @@ describe("export logs archive", () => {
           }),
           "utf-8",
         );
-        await writeFile(join(luanCliDir, "rollout", "trace.jsonl"), "rollout-today", "utf-8");
-        await writeFile(join(luanCliDir, "rollout", "old-trace.jsonl"), "rollout-old", "utf-8");
-        await writeFile(join(luanCliDir, "debug", "trace.jsonl"), "debug", "utf-8");
+        await writeFile(join(quinCliDir, "rollout", "trace.jsonl"), "rollout-today", "utf-8");
+        await writeFile(join(quinCliDir, "rollout", "old-trace.jsonl"), "rollout-old", "utf-8");
+        await writeFile(join(quinCliDir, "debug", "trace.jsonl"), "debug", "utf-8");
 
         const progressEvents: Array<{ processedBytes: number; totalBytes: number }> = [];
         const feedbackDate = new Date("2026-06-15T01:02:03");
         await utimes(join(sourceDir, "logs", "main.log"), feedbackDate, feedbackDate);
-        await utimes(join(luanCliDir, "log", "agent.log"), feedbackDate, feedbackDate);
-        await utimes(join(luanCliDir, "rollout", "trace.jsonl"), feedbackDate, feedbackDate);
+        await utimes(join(quinCliDir, "log", "agent.log"), feedbackDate, feedbackDate);
+        await utimes(join(quinCliDir, "rollout", "trace.jsonl"), feedbackDate, feedbackDate);
         const oldRolloutDate = new Date("2026-06-14T23:59:59");
         await utimes(
-          join(luanCliDir, "rollout", "old-trace.jsonl"),
+          join(quinCliDir, "rollout", "old-trace.jsonl"),
           oldRolloutDate,
           oldRolloutDate,
         );
@@ -605,8 +605,8 @@ describe("export logs archive", () => {
         expect(entries.has("credentials.json")).toBe(false);
         expect(entries.has("agent-config/codex/workspace-a/config.toml")).toBe(false);
         expect(entries.has("certs/app-ca.pem")).toBe(false);
-        expect(entries.get(".luan/cli/log/agent.log")).toBe("agent-log");
-        const configEntry = entries.get(".luan/cli/config.json");
+        expect(entries.get(".quin/cli/log/agent.log")).toBe("agent-log");
+        const configEntry = entries.get(".quin/cli/config.json");
         expect(configEntry).toContain('"model":"glm"');
         expect(configEntry).toContain('"enabledPlugins"');
         expect(configEntry).toContain('"example-plugin@example":true');
@@ -614,9 +614,9 @@ describe("export logs archive", () => {
         expect(configEntry).not.toContain("plugin-secret");
         expect(configEntry).not.toContain('"options"');
         expect(configEntry).toContain('"locale":"zh-CN"');
-        expect(entries.get(".luan/cli/rollout/trace.jsonl")).toBe("rollout-today");
-        expect(entries.has(".luan/cli/rollout/old-trace.jsonl")).toBe(false);
-        expect(entries.has(".luan/cli/debug/trace.jsonl")).toBe(false);
+        expect(entries.get(".quin/cli/rollout/trace.jsonl")).toBe("rollout-today");
+        expect(entries.has(".quin/cli/rollout/old-trace.jsonl")).toBe(false);
+        expect(entries.has(".quin/cli/debug/trace.jsonl")).toBe(false);
       });
     } finally {
       if (originalHome == null) {
@@ -677,13 +677,13 @@ describe("export logs archive", () => {
           oldTime,
         );
         await writeTimedFile(
-          join(fakeHome, ".luan", "cli", "log", "recent.log"),
-          "recent-luan-cli-log",
+          join(fakeHome, ".quin", "cli", "log", "recent.log"),
+          "recent-quin-cli-log",
           recentTime,
         );
         await writeTimedFile(
-          join(fakeHome, ".luan", "cli", "log", "old.log"),
-          "old-luan-cli-log",
+          join(fakeHome, ".quin", "cli", "log", "old.log"),
+          "old-quin-cli-log",
           oldTime,
         );
 
@@ -693,7 +693,7 @@ describe("export logs archive", () => {
         const archivePaths = artifacts.files.map((file) => file.archivePath);
 
         expect(archivePaths).toEqual(
-          expect.arrayContaining(["logs/recent.log", ".luan/cli/log/recent.log"]),
+          expect.arrayContaining(["logs/recent.log", ".quin/cli/log/recent.log"]),
         );
         expect(archivePaths).not.toContain("logs/old.log");
         expect(archivePaths).not.toContain("agent-config/codex/workspace-a/sessions/recent.jsonl");
@@ -702,7 +702,7 @@ describe("export logs archive", () => {
         expect(archivePaths).not.toContain("agent-config/claude/workspace-a/debug/old.txt");
         expect(archivePaths).not.toContain("sessions/recent.json");
         expect(archivePaths).not.toContain("sessions/old.json");
-        expect(archivePaths).not.toContain(".luan/cli/log/old.log");
+        expect(archivePaths).not.toContain(".quin/cli/log/old.log");
       });
     } finally {
       if (originalHome == null) {
@@ -1062,7 +1062,7 @@ describe("export logs archive", () => {
       const result = await exportLogs({
         ...createExportLogTestDirs(tempDir),
         now: () => new Date("2026-04-20T01:02:03"),
-        getLuanDataDir: () => sourceDir,
+        getQuinDataDir: () => sourceDir,
         createLogArchiveArtifacts: async () => {
           await rm(transientFile, { force: true });
           return {
@@ -1137,7 +1137,7 @@ describe("export logs archive", () => {
       });
 
       try {
-        // Bugfix: exportLogs 会额外扫描 ~/.luan/cli/log。
+        // Bugfix: exportLogs 会额外扫描 ~/.quin/cli/log。
         // 这里如果沿用真实 HOME，测试耗时会被本机调试日志体积放大，full suite 下容易踩到默认 5s 超时。
         // 固定到临时 HOME 后，测试只验证“不可读目录应被跳过”这一条行为，避免环境耦合导致的随机超时。
         process.env["HOME"] = fakeHome;
@@ -1145,7 +1145,7 @@ describe("export logs archive", () => {
         const result = await exportLogs({
           ...createExportLogTestDirs(tempDir),
           now: () => new Date("2026-04-20T01:02:03"),
-          getLuanDataDir: () => sourceDir,
+          getQuinDataDir: () => sourceDir,
         });
 
         expect(result.success).toBe(true);
@@ -1211,7 +1211,7 @@ describe("export logs archive", () => {
         const result = await exportLogs({
           ...createExportLogTestDirs(tempDir),
           now: () => new Date("2026-04-20T01:02:03"),
-          getLuanDataDir: () => sourceDir,
+          getQuinDataDir: () => sourceDir,
           createLogArchiveArtifacts: async () => ({
             files: [
               { absolutePath: stableFile, archivePath: "logs/stable.log" },
@@ -1265,7 +1265,7 @@ describe("export logs archive", () => {
       const result = await exportLogs({
         ...createExportLogTestDirs(tempDir),
         now: () => new Date("2026-04-20T01:02:03"),
-        getLuanDataDir: () => sourceDir,
+        getQuinDataDir: () => sourceDir,
         createLogArchiveArtifacts: async () => ({
           files: [{ absolutePath: sourceFile, archivePath: "logs/main.log" }],
           aboutContent: "about-fallback",

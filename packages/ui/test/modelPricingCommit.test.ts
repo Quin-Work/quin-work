@@ -7,7 +7,7 @@ import {
 } from "../src/settings/model-provider-section/ProviderModelMetadata.js";
 
 /**
- * 模型价格进个人配置的**提交路径**（PRD-Luan-Work.md FR-3.16）。
+ * 模型价格进个人配置的**提交路径**（PRD-Quin-Work.md FR-3.16）。
  *
  * 这一类功能的失败形态是静默的：界面填了价、点保存、重开设置又空了——因为价格没进
  * 手动配置白名单（`manualModelConfigSchema`）或被稀疏化逻辑丢掉。所以这里断言的是

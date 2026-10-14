@@ -1,6 +1,6 @@
-import type { LuanPersistedMessage, LuanTaskPersistStatus } from "@luan/shared";
+import type { QuinPersistedMessage, QuinTaskPersistStatus } from "@quin/shared";
 
-/** 导入来源身份：外部原生 CLI（Claude Code），与 agent runtime 的 LuanProvider 无关。 */
+/** 导入来源身份：外部原生 CLI（Claude Code），与 agent runtime 的 QuinProvider 无关。 */
 export type ClaudeNativeImportSourceProvider = "claude";
 
 export interface ClaudeNativeImportedSessionSource {
@@ -12,7 +12,7 @@ export interface ClaudeNativeImportedSessionSource {
   updatedAt: number;
   title?: string;
   model?: string;
-  status?: LuanTaskPersistStatus;
+  status?: QuinTaskPersistStatus;
   migrationSource?: "claudeCode";
-  messages: LuanPersistedMessage[];
+  messages: QuinPersistedMessage[];
 }

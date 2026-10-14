@@ -1,4 +1,4 @@
-import { TID_V4_EDIT_SUBMIT, TID_V4_ROW_ATTACHMENTS, testId } from "@luan/shared";
+import { TID_V4_EDIT_SUBMIT, TID_V4_ROW_ATTACHMENTS, testId } from "@quin/shared";
 import { clearAppData, clickTestIdByDom } from "../helpers/desktop-app.js";
 import {
   beginFirstV4UserQueryEdit,
@@ -144,13 +144,13 @@ async function dispatchComposerContexts(): Promise<void> {
   const dispatched = await browser.execute(() => {
     const tabState = (
       window as typeof window & {
-        __luanTabStoreE2E?: { getState(): { activeWorkspacePath?: string } };
+        __quinTabStoreE2E?: { getState(): { activeWorkspacePath?: string } };
       }
-    ).__luanTabStoreE2E?.getState();
+    ).__quinTabStoreE2E?.getState();
     const workspacePath = tabState?.activeWorkspacePath;
     if (!workspacePath) return false;
     window.dispatchEvent(
-      new CustomEvent("luan:code-comment-add-to-chat", {
+      new CustomEvent("quin:code-comment-add-to-chat", {
         cancelable: true,
         detail: {
           id: "e2e-comment",
@@ -165,7 +165,7 @@ async function dispatchComposerContexts(): Promise<void> {
       }),
     );
     window.dispatchEvent(
-      new CustomEvent("luan:web-element-context-add-to-chat", {
+      new CustomEvent("quin:web-element-context-add-to-chat", {
         detail: {
           id: "e2e-web",
           workspacePath,
@@ -178,7 +178,7 @@ async function dispatchComposerContexts(): Promise<void> {
       }),
     );
     window.dispatchEvent(
-      new CustomEvent("luan:pptx-element-reference-add-to-chat", {
+      new CustomEvent("quin:pptx-element-reference-add-to-chat", {
         detail: {
           id: "e2e-pptx",
           workspacePath,

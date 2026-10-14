@@ -141,7 +141,7 @@ describe("ChannelServer + ChannelClient", () => {
     });
 
     const reason = Object.assign(new Error("remote connection closed"), {
-      code: "LUAN_REMOTE_WORKSPACE_DISCONNECTED",
+      code: "QUIN_REMOTE_WORKSPACE_DISCONNECTED",
     });
     client.dispose(reason);
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { conversationRowSchema } from "../src/luan-protocol-v4/rows.js";
+import { conversationRowSchema } from "../src/quin-protocol-v4/rows.js";
 import {
   CONVERSATION_SHARE_SCHEMA_VERSION,
   conversationShareAccessModeSchema,
@@ -73,7 +73,7 @@ const ARTIFACT_DESCRIPTOR = {
   producer_product_turn_id: "turn-1",
   artifact_version: 1,
   state: "current",
-  ref: "luan-artifact://share/abc123",
+  ref: "quin-artifact://share/abc123",
   artifact_type: "md",
   display_name: "季度报告.md",
   extension: "md",
@@ -206,7 +206,7 @@ test("回链改写：同语言幂等，来回改写回到原链接", () => {
 test("版本：本端常量是 1，判定只设上界（版本 0 与负数也算支持）", () => {
   assert.equal(CONVERSATION_SHARE_SCHEMA_VERSION, 1);
   assert.equal(isConversationShareSchemaVersionSupported(CONVERSATION_SHARE_SCHEMA_VERSION), true);
-  // 比本端更新必须拒，调用方据此提示「请升级 Luan」而不是通用契约错误
+  // 比本端更新必须拒，调用方据此提示「请升级 Quin」而不是通用契约错误
   assert.equal(
     isConversationShareSchemaVersionSupported(CONVERSATION_SHARE_SCHEMA_VERSION + 1),
     false,
@@ -312,8 +312,8 @@ test("结果物描述符：ref 只能是分享引用，版本号与尺寸有下�
   );
   for (const [label, patch] of [
     ["本地文件路径冒充引用", { ref: "file:///C:/Users/me/report.md" }],
-    ["非分享命名空间的引用", { ref: "luan-artifact://local/abc123" }],
-    ["缺少 id 段的分享引用", { ref: "luan-artifact://share/" }],
+    ["非分享命名空间的引用", { ref: "quin-artifact://local/abc123" }],
+    ["缺少 id 段的分享引用", { ref: "quin-artifact://share/" }],
     ["结果物版本号为 0", { artifact_version: 0 }],
     ["字节数为负", { size_bytes: -1 }],
     ["结果物类型超出枚举", { artifact_type: "video" }],

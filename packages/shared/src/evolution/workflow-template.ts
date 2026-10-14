@@ -1,5 +1,5 @@
 /**
- * 进化生成的 **Dynamic Workflow 脚本**（PRD-Luan-Work.md FR-18.E8 的可落地方向）。
+ * 进化生成的 **Dynamic Workflow 脚本**（PRD-Quin-Work.md FR-18.E8 的可落地方向）。
  *
  * 为什么只把"生成"这一步做成 workflow：
  *
@@ -18,7 +18,7 @@
  * ```
  *
  * 脚本里的 agent 被要求**只读**：跑信号命令、读现有资产、产出提案 JSON；写盘仍由
- * `luan evolution propose --response <file>` 完成——那里的校验与落盘是同一套（越界/缺字段一律拒绝）。
+ * `quin evolution propose --response <file>` 完成——那里的校验与落盘是同一套（越界/缺字段一律拒绝）。
  */
 
 export const EVOLUTION_GENERATE_WORKFLOW_NAME = "evolution-generate";
@@ -30,7 +30,7 @@ export const EVOLUTION_GENERATE_WORKFLOW_SCRIPT = `export const meta = {
   whenToUse: "When the user asks to improve skills / AGENTS.md rules from recent failures.",
   phases: [
     { title: "signals", detail: "Read evolution signals for the window (read-only)." },
-    { title: "propose", detail: "Produce proposals JSON that luan evolution propose will validate." },
+    { title: "propose", detail: "Produce proposals JSON that quin evolution propose will validate." },
   ],
 };
 
@@ -42,7 +42,7 @@ phase("signals");
 const signals = await agent(
   [
     "Run the command below and return its raw JSON output only (no prose):",
-    \`luan evolution signals --days \${days} --json\`,
+    \`quin evolution signals --days \${days} --json\`,
     "If the command is unavailable, reply with the single word: UNAVAILABLE.",
   ].join("\\n"),
   { label: "evolution signals", phase: "signals" },
@@ -55,7 +55,7 @@ if (signals === "UNAVAILABLE") {
 phase("propose");
 const proposals = await agent(
   [
-    "You are the evolution candidate generator for Luan Work.",
+    "You are the evolution candidate generator for Quin Work.",
     \`Workspace root: \${root}\`,
     "Constraints (proposals that break them are rejected by the program, not by review):",
     "- Only edit Markdown declarative assets: AGENTS.md, skills/**, .agents/skills/**, agents/**, workflows/**, prompts/**.",

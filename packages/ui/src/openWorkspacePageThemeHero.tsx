@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { cn } from "@/components/lib/utils.js";
 
 /**
- * 欢迎页 / 引导页的主视觉（Luan Work 版）。
+ * 欢迎页 / 引导页的主视觉（Quin Work 版）。
  *
  * 这一版**不再写死任何一家的品牌蓝**：底色与光晕全部取自主题 token
- * （`--color-background` / `--color-brand`，见 `styles.css` 的 `.luan-hero-panel` /
- * `.luan-hero-aurora`）。两条收益：
+ * （`--color-background` / `--color-brand`，见 `styles.css` 的 `.quin-hero-panel` /
+ * `.quin-hero-aurora`）。两条收益：
  *
  * 1. **跟随主题**：用户换主题包（FR-19/N5）或切明暗时，主视觉跟着换——不会出现
  *    "主题换了、欢迎页还是原来那套蓝"；
@@ -39,14 +39,14 @@ interface ThemeHeroPalette {
  */
 export function useResolvedThemeHeroPalette(): ThemeHeroPalette {
   return {
-    aurora: "luan-hero-aurora",
+    aurora: "quin-hero-aurora",
     description: "text-foreground-subtle",
     glowPrimary: "bg-[color-mix(in_oklab,var(--color-brand)_22%,transparent)] blur-3xl",
     glowSecondary: "bg-[color-mix(in_oklab,var(--color-brand)_14%,transparent)] blur-3xl",
     heading: "text-foreground",
     meshBase: "color-mix(in oklab, var(--color-brand) 8%, var(--color-background))",
     meshLight: "color-mix(in oklab, var(--color-brand) 26%, var(--color-background))",
-    panel: "luan-hero-panel",
+    panel: "quin-hero-panel",
   };
 }
 

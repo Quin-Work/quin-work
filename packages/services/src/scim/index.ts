@@ -1,7 +1,7 @@
 /**
- * SCIM 的对外入口（PRD-Luan-Work.md FR-9）。
+ * SCIM 的对外入口（PRD-Quin-Work.md FR-9）。
  *
- * 单独子路径（`@luan/services/scim`）而不是根入口：这一层用 `node:crypto` 生成一次性口令，
+ * 单独子路径（`@quin/services/scim`）而不是根入口：这一层用 `node:crypto` 生成一次性口令，
  * 而根入口会被 UI 打进浏览器包（见前面"共享 barrel 会不会进浏览器图"那条教训）。
  */
 

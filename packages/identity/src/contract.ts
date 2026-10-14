@@ -1,5 +1,5 @@
 /**
- * identity 模块的公开契约（PRD-Luan-Work.md FR-12.5 / 12.12）。
+ * identity 模块的公开契约（PRD-Quin-Work.md FR-12.5 / 12.12）。
  *
  * **跨模块只允许从这里 import**：其余文件（`documents.ts`、`store.ts` 的实现细节、
  * `scan.ts` 的规则表…）属于模块内部，直接引用会绕过治理（`forbidDeepImports` 按 publicEntrypoints 判定）。

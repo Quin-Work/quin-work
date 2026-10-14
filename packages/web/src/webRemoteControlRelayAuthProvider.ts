@@ -1,4 +1,4 @@
-import type { WebRemoteControlRelayRole } from "@luan/shared";
+import type { WebRemoteControlRelayRole } from "@quin/shared";
 
 function base64UrlNoPadding(bytes: Uint8Array): string {
   const base64 = btoa(String.fromCharCode(...bytes));

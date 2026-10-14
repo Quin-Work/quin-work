@@ -127,12 +127,12 @@ export function resolveRipgrepDownloadPlan({
 
 export async function downloadRipgrepBinary({
   version = LEGACY_REMOTE_RIPGREP_VERSION,
-  targetPlatform = process.env.LUAN_TARGET_OS || process.platform,
-  targetArch = process.env.LUAN_TARGET_ARCH || process.arch,
-  localPlatform = process.env.LUAN_TARGET_OS || process.platform,
-  localArch = process.env.LUAN_TARGET_ARCH || process.arch,
+  targetPlatform = process.env.QUIN_TARGET_OS || process.platform,
+  targetArch = process.env.QUIN_TARGET_ARCH || process.arch,
+  localPlatform = process.env.QUIN_TARGET_OS || process.platform,
+  localArch = process.env.QUIN_TARGET_ARCH || process.arch,
   packageVersion = require(join(repoRoot, "package.json")).version,
-  forceRemoteOutput = process.env.LUAN_FORCE_REMOTE_MOCK_CDN === "1",
+  forceRemoteOutput = process.env.QUIN_FORCE_REMOTE_MOCK_CDN === "1",
   outputDir,
   env = process.env,
 } = {}) {
@@ -178,8 +178,8 @@ export async function downloadRipgrepBinary({
 async function main() {
   await downloadRipgrepBinary({
     version: RIPGREP_VERSION,
-    targetPlatform: process.argv[3] || process.env.LUAN_TARGET_OS || process.platform,
-    targetArch: process.argv[4] || process.env.LUAN_TARGET_ARCH || process.arch,
+    targetPlatform: process.argv[3] || process.env.QUIN_TARGET_OS || process.platform,
+    targetArch: process.argv[4] || process.env.QUIN_TARGET_ARCH || process.arch,
   });
 }
 

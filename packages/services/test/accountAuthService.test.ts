@@ -3,17 +3,17 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { AuditEventClass, AuditOutcome, createAuthThrottle, type AuditEvent } from "@luan/services";
+import { AuditEventClass, AuditOutcome, createAuthThrottle, type AuditEvent } from "@quin/services";
 import {
   MIN_PASSWORD_LENGTH,
   createAccountAuthService,
   createAccountsStore,
   type AccountAuthService,
   type AccountsStore,
-} from "@luan/services/node";
+} from "@quin/services/node";
 
 /**
- * 账号认证服务契约（PRD-Luan-Work.md FR-4.2，P0）。
+ * 账号认证服务契约（PRD-Quin-Work.md FR-4.2，P0）。
  *
  * 这一层的价值在于「三件事必须同时发生」：登录成功要发会话、失败要计数、两种结果都要留痕。
  * 漏掉任何一个都不会报错，只会静默失效——所以这里逐条验证三者确实一起工作。
@@ -32,7 +32,7 @@ async function withAuth<T>(
   run: (harness: Harness) => Promise<T> | T,
   options: { throttle?: Parameters<typeof createAuthThrottle>[0]; failAudit?: boolean } = {},
 ): Promise<T> {
-  const directory = await mkdtemp(join(tmpdir(), "luan-account-auth-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-account-auth-"));
   const store = createAccountsStore({ path: join(directory, "accounts.db") });
   const audit: AuditEvent[] = [];
   const auth = createAccountAuthService({
@@ -498,7 +498,7 @@ test("改角色：不存在的用户 not_found，非法角色 invalid（都不�
 
 test("审计写入失败不得让登录失败，但要交给观察点", async () => {
   const failures: unknown[] = [];
-  const directory = await mkdtemp(join(tmpdir(), "luan-account-auth-auditfail-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-account-auth-auditfail-"));
   const store = createAccountsStore({ path: join(directory, "accounts.db") });
   const auth = createAccountAuthService({
     appendAudit: () => Promise.reject(new Error("audit sink down")),

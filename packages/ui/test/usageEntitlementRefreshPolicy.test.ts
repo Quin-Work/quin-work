@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { IUsageStatsService } from "@luan/services";
-import type { UsageEntitlementSnapshot } from "@luan/shared";
+import type { IUsageStatsService } from "@quin/services";
+import type { UsageEntitlementSnapshot } from "@quin/shared";
 import {
   USAGE_ENTITLEMENT_ACCESS_REFRESH_MS,
   beginSharedEntitlementRequest,

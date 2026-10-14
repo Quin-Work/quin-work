@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import type { WebRemoteControlRelayRole } from "@luan/shared";
+import type { WebRemoteControlRelayRole } from "@quin/shared";
 
 export interface WebRemoteControlRelayAuthProvider {
   createPassword(): string;

@@ -1,4 +1,4 @@
-import { permissionRequestPayloadSchema } from "@luan/shared/luan-protocol-v4";
+import { permissionRequestPayloadSchema } from "@quin/shared/quin-protocol-v4";
 import { describe, expect, it } from "vitest";
 import {
   pendingUserInputToElicitationRequest,

@@ -9,7 +9,7 @@ import type {
   GitPushResult,
   GitRepositorySummary,
   GitWorkspaceRepositoryInfo,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export interface GitLineStat {
   added: number;

@@ -4,8 +4,8 @@ import {
   type McpUiHostContext,
 } from "@modelcontextprotocol/ext-apps/app-bridge";
 import { z } from "zod";
-import type { IGenUiService } from "@luan/services";
-import type { PluginSandboxPlatformPort, PluginSandboxHandle } from "@luan/shared/mcp-apps";
+import type { IGenUiService } from "@quin/services";
+import type { PluginSandboxPlatformPort, PluginSandboxHandle } from "@quin/shared/mcp-apps";
 import {
   GEN_UI_STATE_METHOD,
   GEN_UI_FOLLOW_UP_METHOD,
@@ -19,7 +19,7 @@ import {
   genUiTweakMessageSchema,
   genUiTweakResultSchema,
   type GenUiTweakValues,
-} from "@luan/shared/gen-ui";
+} from "@quin/shared/gen-ui";
 import {
   createPluginUiPagePlane,
   createPluginUiMessagePortTransport,
@@ -118,8 +118,8 @@ export function createGenUiPage(input: GenUiPageInput): GenUiPage {
     // SDK 持有上一份上下文用于差异比较，不能与可写投影共享同一对象。
     const active = new AppBridge(
       null,
-      { name: "luan-gen-ui", version: "1" },
-      { openLinks: {}, experimental: { "luan/gen-ui": {} } },
+      { name: "quin-gen-ui", version: "1" },
+      { openLinks: {}, experimental: { "quin/gen-ui": {} } },
       { hostContext: { ...context } },
     );
     bridge = active;

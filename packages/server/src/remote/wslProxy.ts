@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { quotePosixShellArg } from "@luan/server/remote/posixShell.js";
+import { quotePosixShellArg } from "@quin/server/remote/posixShell.js";
 
 const LOOPBACK_IPV4_PREFIX = "127.";
 const LINK_LOCAL_IPV4_PREFIX = "169.254.";

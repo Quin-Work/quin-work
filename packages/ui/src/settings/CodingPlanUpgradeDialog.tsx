@@ -29,7 +29,7 @@ interface CodingPlanUpgradeDialogProps {
   onReopen?: (target: CodingPlanUpgradeDialogTarget) => void;
 }
 
-// 完成刷新：官网页通过 window.luanBridge.notifyPurchaseComplete 回传购买成功后调用。
+// 完成刷新：官网页通过 window.quinBridge.notifyPurchaseComplete 回传购买成功后调用。
 async function refreshCodingPlanUpgradeCompletion(params: {
   refreshCodingPlanEntitlements: () => Promise<unknown> | unknown;
   refreshProviderState: () => Promise<unknown> | unknown;

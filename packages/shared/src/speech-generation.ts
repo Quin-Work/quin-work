@@ -3,7 +3,7 @@ import { z } from "zod";
 import { mediaUsageSchema } from "./media-usage.js";
 
 /**
- * 语音合成（TTS）的契约与 provider 载荷映射（PRD-Luan-Work.md FR-14.5 / FR-14.7）。
+ * 语音合成（TTS）的契约与 provider 载荷映射（PRD-Quin-Work.md FR-14.5 / FR-14.7）。
  *
  * 与图像/视频的差别在**回包形态**：`/audio/speech` 回的是**原始音频字节**，不是 JSON。
  * 所以这里没有"解析 data[].b64_json"那一步——字节直接进 artifact，

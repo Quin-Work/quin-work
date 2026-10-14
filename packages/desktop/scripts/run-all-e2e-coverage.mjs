@@ -57,8 +57,8 @@ export function createAllE2ECoverageRunPlan({
     ],
     env: {
       ...env,
-      LUAN_E2E_COVERAGE: "1",
-      LUAN_E2E_MANUAL_REVIEW: "1",
+      QUIN_E2E_COVERAGE: "1",
+      QUIN_E2E_MANUAL_REVIEW: "1",
     },
     notes: upstreamReady
       ? []

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 
-import type { BotsConfigFile, BotsStateFile, LuanStreamEvent } from "@luan/shared";
-import { createBotsService } from "@luan/services/node";
+import type { BotsConfigFile, BotsStateFile, QuinStreamEvent } from "@quin/shared";
+import { createBotsService } from "@quin/services/node";
 import { createBotModelSelectionView } from "./helpers/bots-service-harness.js";
 import { resolveE2ERuntimePath } from "../helpers/e2e-runtime-paths.js";
 
@@ -12,7 +12,7 @@ type LifecycleFixture = {
   classification: "synthetic";
   syntheticReason: string;
   prompt: string;
-  events: Array<Record<string, unknown> & { type: LuanStreamEvent["type"] }>;
+  events: Array<Record<string, unknown> & { type: QuinStreamEvent["type"] }>;
   expectedTimeline: string[];
   forbiddenCardMarkers: string[];
 };
@@ -52,10 +52,10 @@ describe("BOT-E2E-SC-01 Feishu streaming card lifecycle", () => {
     const sendPromptCalls: unknown[] = [];
     const subscriptions: Array<{
       params: Record<string, unknown>;
-      listener: (event: LuanStreamEvent) => Promise<void> | void;
+      listener: (event: QuinStreamEvent) => Promise<void> | void;
     }> = [];
 
-    const luanTaskService = {
+    const quinTaskService = {
       listTasks: async () => [],
       createTask: async (params: unknown) => {
         createTaskCalls.push(params);
@@ -98,7 +98,7 @@ describe("BOT-E2E-SC-01 Feishu streaming card lifecycle", () => {
       stopGeneration: async () => undefined,
       onDynamicTaskEvent:
         (params: Record<string, unknown>) =>
-        (listener: (event: LuanStreamEvent) => Promise<void> | void) => {
+        (listener: (event: QuinStreamEvent) => Promise<void> | void) => {
           subscriptions.push({ params, listener });
           return { dispose() {} };
         },
@@ -111,7 +111,7 @@ describe("BOT-E2E-SC-01 Feishu streaming card lifecycle", () => {
         save: async () => undefined,
         delete: async () => undefined,
       },
-      luanTaskService,
+      quinTaskService,
       settingService: {
         get: async () => ({
           locale: "zh-CN",
@@ -174,7 +174,7 @@ describe("BOT-E2E-SC-01 Feishu streaming card lifecycle", () => {
         ...fixture.events[index],
         taskId: "task-e2e-bot-streaming-card",
         traceId: `trace-e2e-bot-${index}`,
-      } as LuanStreamEvent;
+      } as QuinStreamEvent;
       await listener?.(event);
     }
 

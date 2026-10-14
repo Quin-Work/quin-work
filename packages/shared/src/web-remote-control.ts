@@ -12,8 +12,8 @@ import type {
   MigrateLegacyCommonMcpResult,
   SaveCliMcpToUserDirectoryRequest,
 } from "./mcp.js";
-import type { LuanProvider } from "./luan-task-types-core.js";
-import type { SessionWorkflowActivity } from "./luan-protocol-v4/sessions-index-workflow-activity.js";
+import type { QuinProvider } from "./quin-task-types-core.js";
+import type { SessionWorkflowActivity } from "./quin-protocol-v4/sessions-index-workflow-activity.js";
 import type { WebRemoteControlRpcTransportPayload } from "./web-remote-control-rpc-transport.js";
 import type { WorkspacePurpose } from "./workspacePurpose.js";
 
@@ -97,7 +97,7 @@ export interface WebRemoteControlMobileDeviceInfo extends WebRemoteControlRelayD
 }
 
 export type WebRemoteControlRelayRole = "device" | "terminal";
-// Bugfix: luan-remote-hub 当前只会把配对状态表示为 waiting/matched；
+// Bugfix: quin-remote-hub 当前只会把配对状态表示为 waiting/matched；
 // KICKED、WRONG_PARAM 等是 error code，不是 pair_status。这里收窄共享类型，
 // 避免客户端把不存在的 rejected/kicked 配对状态误判成桌面端 WS 需要关闭。
 export type WebRemoteControlRelayPairStatus = "waiting" | "matched";
@@ -250,7 +250,7 @@ export function resolveWebRemoteControlRoutePathFromBaseUrl(baseUrl: string): st
   let pathname = "/";
 
   try {
-    pathname = new URL(rawBaseUrl, "https://luan.invalid").pathname;
+    pathname = new URL(rawBaseUrl, "https://quin.invalid").pathname;
   } catch {
     pathname = rawBaseUrl.startsWith("/") ? rawBaseUrl : `/${rawBaseUrl}`;
   }
@@ -526,36 +526,36 @@ export type WebRemoteControlExternalWorkspaceBridge =
   | WebRemoteControlExternalRemoteWorkspaceBridge;
 
 export interface WebRemoteControlBootstrapRequestPayload {
-  luan_type: "bootstrap-request";
+  quin_type: "bootstrap-request";
   requestId: string;
 }
 
 export interface WebRemoteControlBootstrapResponsePayload {
-  luan_type: "bootstrap-response";
+  quin_type: "bootstrap-response";
   requestId: string;
   success: true;
   result: WebRemoteControlWindowBootstrapResult;
 }
 
 export interface WebRemoteControlWorkspaceListRequestPayload {
-  luan_type: "workspace-list-request";
+  quin_type: "workspace-list-request";
   requestId: string;
 }
 
 export interface WebRemoteControlWorkspaceListResponsePayload {
-  luan_type: "workspace-list-response";
+  quin_type: "workspace-list-response";
   requestId: string;
   success: true;
   result: WebRemoteControlWorkspaceListResult;
 }
 
 export interface WebRemoteControlWorkspaceListUpdatedPayload {
-  luan_type: "workspace-list-updated";
+  quin_type: "workspace-list-updated";
   result: WebRemoteControlWorkspaceListResult;
 }
 
 export interface WebRemoteControlWorkspaceBridgeOpenPayload {
-  luan_type: "workspace-bridge-open";
+  quin_type: "workspace-bridge-open";
   requestId: string;
   bridgeSessionId: string;
   bridgeGeneration?: number;
@@ -565,7 +565,7 @@ export interface WebRemoteControlWorkspaceBridgeOpenPayload {
 }
 
 export interface WebRemoteControlWorkspaceBridgeReadyPayload {
-  luan_type: "workspace-bridge-ready";
+  quin_type: "workspace-bridge-ready";
   requestId: string;
   bridgeSessionId: string;
   bridgeGeneration?: number;
@@ -574,7 +574,7 @@ export interface WebRemoteControlWorkspaceBridgeReadyPayload {
 }
 
 export interface WebRemoteControlWorkspaceBridgeErrorPayload {
-  luan_type: "workspace-bridge-error";
+  quin_type: "workspace-bridge-error";
   requestId: string;
   bridgeSessionId?: string;
   bridgeGeneration?: number;
@@ -584,20 +584,20 @@ export interface WebRemoteControlWorkspaceBridgeErrorPayload {
 }
 
 export interface WebRemoteControlWorkspaceReconnectRequestPayload {
-  luan_type: "workspace-reconnect-request";
+  quin_type: "workspace-reconnect-request";
   requestId: string;
   workspaceKey: string;
 }
 
 export type WebRemoteControlWorkspaceReconnectResponsePayload =
   | {
-      luan_type: "workspace-reconnect-response";
+      quin_type: "workspace-reconnect-response";
       requestId: string;
       workspaceKey: string;
       success: true;
     }
   | {
-      luan_type: "workspace-reconnect-response";
+      quin_type: "workspace-reconnect-response";
       requestId: string;
       workspaceKey: string;
       success: false;
@@ -605,14 +605,14 @@ export type WebRemoteControlWorkspaceReconnectResponsePayload =
     };
 
 export interface WebRemoteControlMobileViewStatePayload {
-  luan_type: "mobile-view-state-update";
+  quin_type: "mobile-view-state-update";
   viewState: WebRemoteControlMobileViewState;
   deviceInfo?: WebRemoteControlMobileDeviceInfo;
 }
 
 export type WebRemoteControlPlatformRequestPayload = {
   [K in WebRemoteControlPlatformMethod]: {
-    luan_type: "platform-request";
+    quin_type: "platform-request";
     requestId: string;
     method: K;
     args?: WebRemoteControlPlatformMethodArgsMap[K];
@@ -622,7 +622,7 @@ export type WebRemoteControlPlatformRequestPayload = {
 export type WebRemoteControlPlatformResponsePayload =
   | {
       [K in WebRemoteControlPlatformMethod]: {
-        luan_type: "platform-response";
+        quin_type: "platform-response";
         requestId: string;
         method: K;
         success: true;
@@ -630,7 +630,7 @@ export type WebRemoteControlPlatformResponsePayload =
       };
     }[WebRemoteControlPlatformMethod]
   | {
-      luan_type: "platform-response";
+      quin_type: "platform-response";
       requestId: string;
       method: WebRemoteControlPlatformMethod;
       success: false;
@@ -639,7 +639,7 @@ export type WebRemoteControlPlatformResponsePayload =
 
 /** @deprecated 仅供 legacy adapter 单测/迁移使用；production parser 自 04D-3 起拒绝。 */
 export interface WebRemoteControlRpcFramePayload {
-  luan_type: "rpc-frame";
+  quin_type: "rpc-frame";
   bridgeSessionId: string;
   bridgeGeneration?: number;
   recoveryId?: string;
@@ -648,7 +648,7 @@ export interface WebRemoteControlRpcFramePayload {
 }
 
 export interface WebRemoteControlBridgeDegradedPayload {
-  luan_type: "bridge-degraded";
+  quin_type: "bridge-degraded";
   bridgeSessionId: string;
   bridgeGeneration?: number;
   recoveryId?: string;
@@ -659,7 +659,7 @@ export interface WebRemoteControlBridgeDegradedPayload {
 }
 
 export interface WebRemoteControlAppErrorPayload {
-  luan_type: "app-error";
+  quin_type: "app-error";
   requestId?: string;
   bridgeSessionId?: string;
   reason: WebRemoteControlFailureReason;
@@ -676,7 +676,7 @@ export type WebRemoteControlMobileDiagnosticEvent =
   | "failure";
 
 export interface WebRemoteControlMobileDiagnosticPayload {
-  luan_type: "mobile-diagnostic";
+  quin_type: "mobile-diagnostic";
   event: WebRemoteControlMobileDiagnosticEvent;
   timestamp: number;
   state?: string;
@@ -694,7 +694,7 @@ export interface WebRemoteControlMobileDiagnosticPayload {
 }
 
 export type WebRemoteControlAppPayload =
-  | { luan_type: "telemetry-report"; event: MobileSessionCreateTelemetry }
+  | { quin_type: "telemetry-report"; event: MobileSessionCreateTelemetry }
   | WebRemoteControlBootstrapRequestPayload
   | WebRemoteControlBootstrapResponsePayload
   | WebRemoteControlWorkspaceListRequestPayload
@@ -754,7 +754,7 @@ export interface WebRemoteControlTaskTarget {
   workspaceKind: "local" | "remote";
   createdAt: number;
   updatedAt: number;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   unreadAt?: number;
   displayStatus?: WebRemoteControlTaskDisplayStatus;
   // 会话挂着后台工作（动态工作流 run / 后台 bash / 分离子代理）。只参与列表运行层排序，

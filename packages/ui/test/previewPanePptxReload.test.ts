@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { Emitter } from "@luan/rpc";
-import type { FileWatchEvent } from "@luan/shared";
+import { Emitter } from "@quin/rpc";
+import type { FileWatchEvent } from "@quin/shared";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 const h = vi.hoisted(() => ({
   currentByte: 1,
@@ -56,8 +56,8 @@ vi.mock("@/hooks/useWorkspaceOpenInEditorTarget.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: <T,>(selector: (state: Record<string, unknown>) => T) =>
+  useOptionalQuinStore: () => null,
+  useQuinStore: <T,>(selector: (state: Record<string, unknown>) => T) =>
     selector({
       codePreviewSettings: {
         darkTheme: "github-dark",
@@ -112,7 +112,7 @@ describe("PreviewPane PPTX file reload", () => {
     const { PreviewPane } = await import("@/PreviewPane.js");
     const view = render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(PreviewPane, {
           onClose: vi.fn(),

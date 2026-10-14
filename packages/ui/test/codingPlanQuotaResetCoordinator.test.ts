@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { IUsageStatsService } from "@luan/services";
-import type { CodingPlanResetScopeRequest } from "@luan/shared";
+import type { IUsageStatsService } from "@quin/services";
+import type { CodingPlanResetScopeRequest } from "@quin/shared";
 import {
   requestCodingPlanResetOpportunityWhenDue,
   subscribeCodingPlanQuotaResetPolling,

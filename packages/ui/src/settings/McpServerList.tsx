@@ -3,11 +3,11 @@ import {
   TID_MCP_SERVER_ROW,
   testId,
   type McpServerStatus,
-  type LuanMcpServer,
-} from "@luan/shared";
+  type QuinMcpServer,
+} from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { settingsResourceRowInteraction } from "@/settings/settingsResourceRowInteraction.js";
 import { SettingsScopeBadge } from "@/settings/SettingsScopeBadge.js";
@@ -68,17 +68,17 @@ function McpServerItem({
   onOpenAuthorization,
   hideMetadata,
 }: {
-  server: LuanMcpServer;
-  onEdit: (server: LuanMcpServer) => void;
+  server: QuinMcpServer;
+  onEdit: (server: QuinMcpServer) => void;
   onToggle: (id: string, enabled: boolean) => void;
-  onOpenAuthorization?: (server: LuanMcpServer) => void;
+  onOpenAuthorization?: (server: QuinMcpServer) => void;
   hideMetadata: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const typeLabel = server.config.command
     ? "stdio"
     : (server.config.type ?? (server.config.url ? "http" : "?"));
-  const canEdit = !server.location || server.location.source === "luan";
+  const canEdit = !server.location || server.location.source === "quin";
   const canOpenAuthorization = Boolean(server.authorization?.authorizationUrl);
   const openAuthorizationLabel = intl.formatMessage({
     id: "settings.mcp.oauth.openAuthorization",
@@ -175,16 +175,16 @@ export function McpServerList({
   emptyDescription,
   hideMetadata = false,
 }: {
-  servers: LuanMcpServer[];
+  servers: QuinMcpServer[];
   onCreate: () => void;
-  onEdit: (server: LuanMcpServer) => void;
+  onEdit: (server: QuinMcpServer) => void;
   onToggle: (id: string, enabled: boolean) => void;
-  onOpenAuthorization?: (server: LuanMcpServer) => void;
+  onOpenAuthorization?: (server: QuinMcpServer) => void;
   emptyTitle: string;
   emptyDescription: string;
   hideMetadata?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   if (servers.length === 0) {
     return (

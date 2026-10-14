@@ -26,7 +26,7 @@ const root = createRoot(document.getElementById("root")!);
 const webAuthService = createWebAuthService();
 
 function resolveThemePreference(): Theme {
-  const saved = localStorage.getItem("luan-theme");
+  const saved = localStorage.getItem("quin-theme");
   return resolveWebRemoteControlInitialTheme({ storedTheme: saved, defaultTheme: "zai-light" });
 }
 
@@ -58,7 +58,7 @@ function renderCallback(): void {
 async function renderShare(): Promise<void> {
   const locale = resolveConversationShareRouteLocale(window.location.pathname);
   document.documentElement.lang = locale;
-  document.title = locale === "zh-CN" ? "Luan Work 会话分享" : "Luan Work Conversation Share";
+  document.title = locale === "zh-CN" ? "Quin Work 会话分享" : "Quin Work Conversation Share";
 
   const shareCode = resolveConversationShareCodeFromPath(window.location.pathname);
   if (!shareCode) {
@@ -72,7 +72,7 @@ async function renderShare(): Promise<void> {
   }
 
   const endpointOrigin =
-    import.meta.env.VITE_LUAN_BASE_URL?.trim().replace(/\/+$/u, "") || window.location.origin;
+    import.meta.env.VITE_QUIN_BASE_URL?.trim().replace(/\/+$/u, "") || window.location.origin;
   const mockMode =
     import.meta.env.DEV && import.meta.env.VITE_CONVERSATION_SHARE_PREVIEW_MOCK === "true";
   const client = mockMode
@@ -81,7 +81,7 @@ async function renderShare(): Promise<void> {
       ).MockConversationSharePreviewClient()
     : new ConversationSharePreviewClient({ baseUrl: `${endpointOrigin}/api/v1` });
   const getMockToken = () =>
-    mockMode && window.sessionStorage.getItem("luan:share:mock-auth") === "owner"
+    mockMode && window.sessionStorage.getItem("quin:share:mock-auth") === "owner"
       ? "mock-owner-token"
       : null;
 
@@ -89,10 +89,10 @@ async function renderShare(): Promise<void> {
     <ConversationShareLandingLoader
       shareCode={shareCode}
       client={client}
-      getAccessToken={() => getMockToken() ?? webAuthService.getLuanJwtToken()}
+      getAccessToken={() => getMockToken() ?? webAuthService.getQuinJwtToken()}
       onLogin={(provider) => {
         if (mockMode) {
-          window.sessionStorage.setItem("luan:share:mock-auth", "owner");
+          window.sessionStorage.setItem("quin:share:mock-auth", "owner");
           window.location.reload();
           return;
         }
@@ -104,7 +104,7 @@ async function renderShare(): Promise<void> {
         });
       }}
       onLogout={() => {
-        if (mockMode) window.sessionStorage.removeItem("luan:share:mock-auth");
+        if (mockMode) window.sessionStorage.removeItem("quin:share:mock-auth");
         void webAuthService.logout();
         window.location.reload();
       }}

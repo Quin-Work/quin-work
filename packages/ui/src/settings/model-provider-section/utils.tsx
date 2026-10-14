@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { type BuiltinModelProviderId, type OAuthProviderId } from "@luan/shared";
+import { type BuiltinModelProviderId, type OAuthProviderId } from "@quin/shared";
 import { PackageIcon } from "lucide-react";
 import { ProviderLogo } from "./ProviderLogo.js";
 import {

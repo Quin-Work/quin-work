@@ -4,9 +4,9 @@ import {
   TID_RESOURCE_MANAGER_STORAGE_DISK_CARD,
   TID_RESOURCE_MANAGER_STORAGE_ROOT,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { formatBytes } from "@/resource-manager/resourceUsageView.js";
 import { storageCategoryTitleId, type StorageLegendItem } from "./storageCategoryPresentation.js";
 
@@ -25,7 +25,7 @@ export function StorageDiskCard({
   selectable: boolean;
   onSelect: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const label =
     group.volume?.mountPoint ?? intl.formatMessage({ id: "resourceManager.storage.disk" });
   const body = (

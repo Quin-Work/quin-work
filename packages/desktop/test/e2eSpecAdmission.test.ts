@@ -16,9 +16,9 @@ describe("desktop E2E environment-gated formal spec admission", () => {
 
   it("keeps explicit SSH runs fail-closed and admits configured default runs", () => {
     const env = {
-      LUAN_E2E_SSH_HOST: "ssh.example.test",
-      LUAN_E2E_SSH_USERNAME: "root",
-      LUAN_E2E_SSH_PASSWORD: "secret-from-test-env",
+      QUIN_E2E_SSH_HOST: "ssh.example.test",
+      QUIN_E2E_SSH_USERNAME: "root",
+      QUIN_E2E_SSH_PASSWORD: "secret-from-test-env",
     };
     expect(hasRequiredSshE2EEnvironment(env)).toBe(true);
     expect(resolveEnvironmentGatedFormalSpecExcludes({ env, targeted: false })).toEqual([]);

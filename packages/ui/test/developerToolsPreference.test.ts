@@ -33,14 +33,14 @@ describe("developerToolsPreference", () => {
     expect(
       readDeveloperToolsEnabled(
         createStorage({
-          "luan:developer-tools:enabled": "1",
+          "quin:developer-tools:enabled": "1",
         }),
       ),
     ).toBe(true);
     expect(
       readDeveloperToolsEnabled(
         createStorage({
-          "luan:token-debug:enabled": "debug",
+          "quin:token-debug:enabled": "debug",
         }),
       ),
     ).toBe(true);

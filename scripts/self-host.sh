@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# Luan Work 一键自托管（PRD-Luan-Work.md FR-4.11）。
+# Quin Work 一键自托管（PRD-Quin-Work.md FR-4.11）。
 #
 #   ./scripts/self-host.sh              # 构建并启动，等到健康后打印访问方式
 #   ./scripts/self-host.sh --port 9000  # 换宿主端口
-#   ./scripts/self-host.sh --data-dir /srv/luan-data   # 数据落到可见目录，便于备份
+#   ./scripts/self-host.sh --data-dir /srv/quin-data   # 数据落到可见目录，便于备份
 #   ./scripts/self-host.sh --logs       # 跟踪日志
 #   ./scripts/self-host.sh --down       # 停止（保留数据）
 #
@@ -63,26 +63,26 @@ docker compose version >/dev/null 2>&1 || {
 # .env.self-host 只放部署参数；凭据**不进**这个文件（它由服务端自己管理）。
 if [[ ! -f "$env_file" ]]; then
   {
-    echo "# Luan Work 自托管参数（由 scripts/self-host.sh 生成，可按需手改）"
-    echo "LUAN_HTTP_PORT=${port:-8787}"
-    [[ -n "$data_dir" ]] && echo "LUAN_DATA_DIR=$data_dir"
-    [[ -n "$share_base_url" ]] && echo "LUAN_SHARE_BASE_URL=$share_base_url"
+    echo "# Quin Work 自托管参数（由 scripts/self-host.sh 生成，可按需手改）"
+    echo "QUIN_HTTP_PORT=${port:-8787}"
+    [[ -n "$data_dir" ]] && echo "QUIN_DATA_DIR=$data_dir"
+    [[ -n "$share_base_url" ]] && echo "QUIN_SHARE_BASE_URL=$share_base_url"
   } >"$env_file"
   chmod 600 "$env_file"
 elif [[ -n "$port" || -n "$data_dir" || -n "$share_base_url" ]]; then
   # 命令行显式给了参数就覆盖既有条目，而不是悄悄忽略。
-  [[ -n "$port" ]] && sed -i.bak -e "/^LUAN_HTTP_PORT=/d" -e "\$a\\
-LUAN_HTTP_PORT=$port" "$env_file" && rm -f "$env_file.bak"
-  [[ -n "$share_base_url" ]] && sed -i.bak -e "/^LUAN_SHARE_BASE_URL=/d" -e "\$a\\
-LUAN_SHARE_BASE_URL=$share_base_url" "$env_file" && rm -f "$env_file.bak"
-  [[ -n "$data_dir" ]] && sed -i.bak -e "/^LUAN_DATA_DIR=/d" -e "\$a\\
-LUAN_DATA_DIR=$data_dir" "$env_file" && rm -f "$env_file.bak"
+  [[ -n "$port" ]] && sed -i.bak -e "/^QUIN_HTTP_PORT=/d" -e "\$a\\
+QUIN_HTTP_PORT=$port" "$env_file" && rm -f "$env_file.bak"
+  [[ -n "$share_base_url" ]] && sed -i.bak -e "/^QUIN_SHARE_BASE_URL=/d" -e "\$a\\
+QUIN_SHARE_BASE_URL=$share_base_url" "$env_file" && rm -f "$env_file.bak"
+  [[ -n "$data_dir" ]] && sed -i.bak -e "/^QUIN_DATA_DIR=/d" -e "\$a\\
+QUIN_DATA_DIR=$data_dir" "$env_file" && rm -f "$env_file.bak"
 fi
 
 case "$action" in
   down)
     "${compose[@]}" down
-    echo "已停止。数据仍保留在数据目录里（LUAN_DATA_DIR）或命名卷 luan-data 中。"
+    echo "已停止。数据仍保留在数据目录里（QUIN_DATA_DIR）或命名卷 quin-data 中。"
     exit 0
     ;;
   logs)
@@ -93,7 +93,7 @@ esac
 # 首次会构建镜像（自包含的两个 JS 文件，见 Dockerfile）；后续是秒级启动。
 "${compose[@]}" up -d --build
 
-http_port=$(grep -E '^LUAN_HTTP_PORT=' "$env_file" | tail -1 | cut -d= -f2)
+http_port=$(grep -E '^QUIN_HTTP_PORT=' "$env_file" | tail -1 | cut -d= -f2)
 http_port="${http_port:-8787}"
 container_id=$("${compose[@]}" ps -q server)
 
@@ -126,19 +126,19 @@ if [[ -z "$ready" ]]; then
   exit 1
 fi
 
-# 数据目录：默认命名卷，设了 LUAN_DATA_DIR 就是绑定挂载——取凭据的路径两者不同。
-if grep -qE '^LUAN_DATA_DIR=' "$env_file"; then
-  data_path=$(grep -E '^LUAN_DATA_DIR=' "$env_file" | tail -1 | cut -d= -f2)
-  credential_path="$data_path/.luan/v2/server-admin-token.txt"
+# 数据目录：默认命名卷，设了 QUIN_DATA_DIR 就是绑定挂载——取凭据的路径两者不同。
+if grep -qE '^QUIN_DATA_DIR=' "$env_file"; then
+  data_path=$(grep -E '^QUIN_DATA_DIR=' "$env_file" | tail -1 | cut -d= -f2)
+  credential_path="$data_path/.quin/v2/server-admin-token.txt"
   backup_hint="备份：直接打包 $data_path"
 else
-  credential_path="<数据卷 luan-data>/.luan/v2/server-admin-token.txt"
-  backup_hint="查看卷位置：docker volume inspect luan-data"
+  credential_path="<数据卷 quin-data>/.quin/v2/server-admin-token.txt"
+  backup_hint="查看卷位置：docker volume inspect quin-data"
 fi
 
 cat <<EOF
 
-Luan Work 已启动。
+Quin Work 已启动。
 
   服务地址    http://127.0.0.1:${http_port}
   健康探针    http://127.0.0.1:${http_port}/healthz
@@ -147,7 +147,7 @@ Luan Work 已启动。
 
 取凭据（只打印路径，凭据本身不落终端）：
 
-  docker compose --env-file .env.self-host exec server cat /data/.luan/v2/server-admin-token.txt
+  docker compose --env-file .env.self-host exec server cat /data/.quin/v2/server-admin-token.txt
 
 拿到后以 http://127.0.0.1:${http_port}/api/server-info?token=<凭据> 访问一次即可换成 cookie；
 之后按需删除数据目录里的明文凭据文件（库里只保留 sha256，或执行

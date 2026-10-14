@@ -1,4 +1,4 @@
-export { LuanIntlProvider, useLuanIntl } from "./IntlProvider.js";
+export { QuinIntlProvider, useQuinIntl } from "./IntlProvider.js";
 export type { IntlInstance } from "./IntlProvider.js";
 export { LocaleSwitcher } from "./LocaleSwitcher.js";
 export { createLocaleFormatters, useLocaleFormatters } from "./formatters.js";

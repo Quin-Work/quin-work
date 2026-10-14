@@ -1,4 +1,4 @@
-import type { Locale, PostUpdateReleaseNotesPayload } from "@luan/shared";
+import type { Locale, PostUpdateReleaseNotesPayload } from "@quin/shared";
 
 export type LocalizedUpdateReleaseNotes = {
   title: string;

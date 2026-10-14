@@ -6,9 +6,9 @@
 // 工具路径发起的 run 没有——它的来历是转写里那一行 CreateWorkflow。只读，无动作。
 
 import { Fragment, memo } from "react";
-import type { WorkflowLaunchMeta } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowLaunchMeta } from "@quin/shared/quin-protocol-v4";
 import { workflowSettingsProvenanceRows } from "@/components/workflow-timeline/workflowSettingsChange.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 
 /** 实参值：字符串原样，其余 `JSON.stringify`（与实参窗 / 通知同一条归一化）。 */
@@ -31,7 +31,7 @@ export const WorkflowRunProvenance = memo(function WorkflowRunProvenance({
   /** 启动轮 / 设置轮的 startedAt；缺席即不写时刻。 */
   startedAt?: number;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const amend = meta.amend;
   const caption = intl.formatMessage({

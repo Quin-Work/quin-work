@@ -1,5 +1,5 @@
-import type { Memory, MemoryConfig } from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
+import type { Memory, MemoryConfig } from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export const PROJECT_MEMORY_PREVIEW_LIMIT_EXCEEDED_ERROR_CODE =
@@ -16,7 +16,7 @@ export const PROJECT_MEMORY_TYPES = ["user", "feedback", "project", "reference"]
 export type ProjectMemoryType = (typeof PROJECT_MEMORY_TYPES)[number];
 
 /**
- * 记忆条目的 frontmatter 元数据（PRD-Luan-Work.md FR-18.M4）。
+ * 记忆条目的 frontmatter 元数据（PRD-Quin-Work.md FR-18.M4）。
  *
  * `pinned` / `ignored` 是用户对检索结果的**人工修正**手段：
  * - `pinned`：固定，**每轮都注入**，不参与打分竞争（用户知道这条重要，不该被关键词漏掉）；

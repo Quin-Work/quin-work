@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ConversationSnapshot } from "@luan/shared/luan-protocol-v4";
+import type { ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
 import {
   applyExternalTextInsertRequestToComposer,
   applyComposerRestoreRequestToComposer,
@@ -214,12 +214,12 @@ describe("v4 queue edit extraction", () => {
 
   it("插件安装完成后把唯一 chip 前置到编辑器当前正文而不回放旧 prompt", () => {
     const mention = {
-      id: "plugin:document-skills@luan-plugins-official",
+      id: "plugin:document-skills@quin-plugins-official",
       category: "plugins" as const,
       label: "文档技能",
-      value: "document-skills@luan-plugins-official",
-      markdown: "[@文档技能](plugin://document-skills@luan-plugins-official)",
-      data: { pluginId: "document-skills@luan-plugins-official" },
+      value: "document-skills@quin-plugins-official",
+      markdown: "[@文档技能](plugin://document-skills@quin-plugins-official)",
+      data: { pluginId: "document-skills@quin-plugins-official" },
     };
     const inputApi = {
       getMarkdown: vi.fn(

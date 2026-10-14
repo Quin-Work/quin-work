@@ -11,10 +11,10 @@ import {
   workflowRunWorkspaceNodeSchema,
   workflowRunWorkspaceNodeStatusSchema,
   workflowRunWorkspaceNodeSummarySchema,
-} from "../src/luan-protocol-v4/workflow-workspace.js";
+} from "../src/quin-protocol-v4/workflow-workspace.js";
 
 /**
- * 工作区 transcript（`packages/shared/src/luan-protocol-v4/workflow-workspace.ts`）的可观察契约。
+ * 工作区 transcript（`packages/shared/src/quin-protocol-v4/workflow-workspace.ts`）的可观察契约。
  *
  * 这个模块没有可执行逻辑，运行时面就是几个 zod schema——两条只读 v4 query 的线上闸门、
  * 以及侧板工具卡片的行形状。断言按三层：
@@ -142,8 +142,8 @@ test("op 的上界按 Unicode 码点计，不是字节也不是 UTF-16 码元", 
   const withOp = (op: string) => workflowRunWorkspaceNodeSchema.safeParse(legacyNode({ op }));
   assert.equal(withOp("git-changed-files").success, true, "基准样本必须合法");
   // 32 个汉字 = 96 字节，仍然合法：上界不是字节数。
-  assert.equal(withOp("鸾".repeat(32)).success, true, "32 个码点的汉字合法");
-  assert.deepEqual(failureReasons(withOp("鸾".repeat(33))), ["op:too_big"]);
+  assert.equal(withOp("小囊".repeat(32)).success, true, "32 个码点的汉字合法");
+  assert.deepEqual(failureReasons(withOp("小囊".repeat(33))), ["op:too_big"]);
   // 32 个码元对 = 64 个 UTF-16 码元，也合法：上界不是码元数。
   assert.equal(withOp("🦢".repeat(32)).success, true, "32 个码点的 emoji 合法");
   assert.deepEqual(failureReasons(withOp("🦢".repeat(33))), ["op:too_big"]);

@@ -14,13 +14,13 @@ const { stageThirdPartyNotices } = await import(
 const rootPackageJsonPath = resolve(import.meta.dirname, "../../package.json");
 const { version } = JSON.parse(readFileSync(rootPackageJsonPath, "utf-8"));
 
-const { environment: luanEnv, content: luanBuiltinProviderConfigJson } =
+const { environment: quinEnv, content: quinBuiltinProviderConfigJson } =
   await loadBuiltinProviderConfig();
 
 export const SERVER_HTTP_DEFINES = {
-  __LUAN_VERSION__: JSON.stringify(version),
-  __LUAN_ENV__: JSON.stringify(luanEnv),
-  __LUAN_BUILTIN_PROVIDER_CONFIG_JSON__: JSON.stringify(luanBuiltinProviderConfigJson),
+  __QUIN_VERSION__: JSON.stringify(version),
+  __QUIN_ENV__: JSON.stringify(quinEnv),
+  __QUIN_BUILTIN_PROVIDER_CONFIG_JSON__: JSON.stringify(quinBuiltinProviderConfigJson),
 };
 
 function createSharedDefines() {
@@ -64,16 +64,16 @@ export default defineConfig({
   target: "node22",
   // workspace 包的 exports 指向 .ts 源码，node 运行时无法直接加载，需要 bundle 进来
   noExternal: [
-    "@luan/shared",
-    "@luan/rpc",
-    "@luan/services",
-    "@luan/services/node",
-    "@luan/client",
+    "@quin/shared",
+    "@quin/rpc",
+    "@quin/services",
+    "@quin/services/node",
+    "@quin/client",
     // 漏掉它会让构建通过、启动即崩：collab 包（/ws/collab 的路由与房间注册表在这里）的
     // exports 指向 .ts 源码，外置后 Node 去加载 `packages/collab/src/index.ts`，
     // 而它 import 的 `./client.js` 在源码目录里并不存在 → ERR_MODULE_NOT_FOUND。
     // 与桌面端那次 noExternal 漏项是同一类问题（见 IMPLEMENTATION-STATUS 四·补一百四十九）。
-    "@luan/collab",
+    "@quin/collab",
   ],
   // ssh2 / node-pty 含 .node native addon，不能被 esbuild 处理。
   // undici / axios 这类 CJS 依赖被内联进 ESM bundle 后，运行时会走到

@@ -2,10 +2,10 @@ import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 /**
- * 记忆巡检的**留痕**（PRD-Luan-Work.md FR-18.M3）。
+ * 记忆巡检的**留痕**（PRD-Quin-Work.md FR-18.M3）。
  *
  * 与进化 journal 同一套惯例（NDJSON、一行一事件、读时跳过半截行），
- * 放在 `@luan/shared` 的理由也一样：**桌面端与 CLI 都要读它，而 CLI 不该依赖服务层**
+ * 放在 `@quin/shared` 的理由也一样：**桌面端与 CLI 都要读它，而 CLI 不该依赖服务层**
  * （那会把 sqlite / pty 之类整套图拉进 CLI 的包）。
  *
  * 内容**只是一份报告**：定时巡检从不删除任何记忆，删除始终由人触发。

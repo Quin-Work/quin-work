@@ -147,7 +147,7 @@ test("类型与严重度选项：取值即后端入参，label 是中文展示�
   });
 });
 
-test("框架 sentinel：未指定用 none 占位而非空串，默认框架是 luan-agent 且只出现在提交项里", () => {
+test("框架 sentinel：未指定用 none 占位而非空串，默认框架是 quin-agent 且只出现在提交项里", () => {
   // 基准：默认框架本身是合法可选值。
   assert.equal(
     FEEDBACK_TICKET_FRAMEWORK_OPTIONS.some(
@@ -165,14 +165,14 @@ test("框架 sentinel：未指定用 none 占位而非空串，默认框架是 l
   assert.equal(FEEDBACK_FRAMEWORK_NONE.trim(), FEEDBACK_FRAMEWORK_NONE);
 
   assert.deepEqual(FEEDBACK_TICKET_FRAMEWORK_OPTIONS, [
-    { value: "luan-agent", label: "Luan Agent" },
+    { value: "quin-agent", label: "Quin Agent" },
   ]);
   assert.deepEqual(FEEDBACK_TICKET_FRAMEWORKS, [
     { value: "none", label: "未指定" },
-    { value: "luan-agent", label: "Luan Agent" },
+    { value: "quin-agent", label: "Quin Agent" },
   ]);
 
-  assert.equal(DEFAULT_FEEDBACK_TICKET_FRAMEWORK, "luan-agent");
+  assert.equal(DEFAULT_FEEDBACK_TICKET_FRAMEWORK, "quin-agent");
   assert.equal(FEEDBACK_TICKET_FRAMEWORK_OPTIONS[0]?.value, DEFAULT_FEEDBACK_TICKET_FRAMEWORK);
 
   // 管理端列表 = sentinel 置顶 + 提交用列表；顺序固定，且只多出「未指定」这一项。
@@ -204,7 +204,7 @@ test("取值严格相等：空白、大小写与近似串都不算合法选项�
   assert.equal(moduleValues.includes("Plugin / MCP"), true);
   assert.equal(typeValues.includes("feature"), true);
   assert.equal(severityValues.includes("P3-低"), true);
-  assert.equal(frameworkValues.includes("luan-agent"), true);
+  assert.equal(frameworkValues.includes("quin-agent"), true);
 
   // 空串 / 纯空白一律不能作为选项值：前者会让 Radix Select 抛错，后者会变成隐形的第四种严重度。
   for (const values of [moduleValues, typeValues, severityValues, frameworkValues]) {
@@ -250,7 +250,7 @@ test("取值严格相等：空白、大小写与近似串都不算合法选项�
     );
   }
 
-  for (const rejected of ["", "luan_agent", "Luan Agent", "LUAN-AGENT", "luan-agent "]) {
+  for (const rejected of ["", "quin_agent", "Quin Agent", "QUIN-AGENT", "quin-agent "]) {
     assert.equal(
       frameworkValues.includes(rejected),
       false,

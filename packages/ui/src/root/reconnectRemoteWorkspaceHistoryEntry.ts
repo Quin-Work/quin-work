@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { IPlatformService, RemoteWorkspaceSessionEntry } from "@luan/shared";
-import { stripRemoteTargetSecrets } from "@luan/shared";
-import type { IServiceAccessor } from "@luan/services";
+import type { IPlatformService, RemoteWorkspaceSessionEntry } from "@quin/shared";
+import { stripRemoteTargetSecrets } from "@quin/shared";
+import type { IServiceAccessor } from "@quin/services";
 import { toast } from "@/components/ui/toast.js";
 import {
   buildRemoteWorkspaceSessionMutation,

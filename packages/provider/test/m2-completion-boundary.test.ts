@@ -11,29 +11,29 @@ const productionRoots = [
   "packages/ui/src",
   "packages/desktop/src",
   "packages/shared/src",
-  "apps/luan-cli/packages/adapters/src",
-  "apps/luan-cli/packages/bootstrap/src",
-  "apps/luan-cli/packages/cli/src",
-  "apps/luan-cli/packages/contracts/src",
-  "apps/luan-cli/packages/core/src",
-  "apps/luan-cli/packages/tui/src",
+  "apps/quin-cli/packages/adapters/src",
+  "apps/quin-cli/packages/bootstrap/src",
+  "apps/quin-cli/packages/cli/src",
+  "apps/quin-cli/packages/contracts/src",
+  "apps/quin-cli/packages/core/src",
+  "apps/quin-cli/packages/tui/src",
 ] as const;
 
 const legacyDtoOwners = new Set([
   "packages/services/src/model-provider/legacyModelProviderSerialized.ts",
-  "packages/services/src/model-provider/legacyLuanConfigProviderReader.ts",
+  "packages/services/src/model-provider/legacyQuinConfigProviderReader.ts",
   "packages/services/src/model-provider/legacyPersonalProviderConfigImporter.ts",
   "packages/services/src/model-provider/providerConfigRuntime.ts",
 ]);
 const legacyDtoTestOwners = new Set([
-  "packages/services/test/legacyLuanConfigProviderReader.test.ts",
+  "packages/services/test/legacyQuinConfigProviderReader.test.ts",
   "packages/services/test/legacyPersonalProviderConfigImporter.test.ts",
   "packages/services/test/providerConfigRuntime.test.ts",
   "packages/ui/test/providerSettingsFormBoundary.test.ts",
 ]);
 const legacyApiFormatOwners = new Set([
   "packages/services/src/model-provider/legacyModelProviderSerialized.ts",
-  "packages/services/src/model-provider/legacyLuanConfigProviderReader.ts",
+  "packages/services/src/model-provider/legacyQuinConfigProviderReader.ts",
 ]);
 const testRoots = [
   "packages/desktop/test",
@@ -75,7 +75,7 @@ describe("M2 completion boundary", () => {
   });
 
   it.each([
-    "LuanProviderRegistrySnapshot",
+    "QuinProviderRegistrySnapshot",
     "workspace/updateProviderRegistry",
     "RuntimeModelOverlayManager",
     "ModelProviderService",
@@ -84,7 +84,7 @@ describe("M2 completion boundary", () => {
     "workspaceModelCatalogs",
     "workspaceModelMirror",
     "setModelCatalogOverlay",
-    "LuanWorkspaceModelCatalogState",
+    "QuinWorkspaceModelCatalogState",
     "setProviderRuntimeHeaders",
     "session/updateRuntimeModelConfig",
     "hasProcessProviderRegistry",

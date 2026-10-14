@@ -3,14 +3,14 @@ import type {
   McpServerStatus,
   SkillSummary,
   UserCommand,
-  LuanCommand,
-  LuanMcpServer,
-  LuanMcpServerStatusSnapshot,
-  LuanPluginInfo,
-  LuanPluginComponentKind,
-  LuanPluginsDescribeResult,
-} from "@luan/shared";
-import { isPluginCommand, isUserCommand, LUAN_COMMAND_AGENT_SOURCE } from "@luan/shared";
+  QuinCommand,
+  QuinMcpServer,
+  QuinMcpServerStatusSnapshot,
+  QuinPluginInfo,
+  QuinPluginComponentKind,
+  QuinPluginsDescribeResult,
+} from "@quin/shared";
+import { isPluginCommand, isUserCommand, QUIN_COMMAND_AGENT_SOURCE } from "@quin/shared";
 import type { PluginComponentDisplayGroup } from "@/settings/PluginComponentGroups.js";
 
 export interface ResourceGroups<TLocal, TPlugin> {
@@ -19,7 +19,7 @@ export interface ResourceGroups<TLocal, TPlugin> {
 }
 
 /** 详情分组的展示顺序，与 describeResultToDisplayGroups / buildInstalledPluginDisplayGroups 一致。 */
-const COMPONENT_KIND_ORDER: LuanPluginComponentKind[] = [
+const COMPONENT_KIND_ORDER: QuinPluginComponentKind[] = [
   "agent",
   "command",
   "skill",
@@ -34,9 +34,9 @@ const COMPONENT_KIND_ORDER: LuanPluginComponentKind[] = [
  * 省略空分组。数量取 items.length（describe 已是权威枚举）。
  */
 export function describeResultToDisplayGroups(
-  result: LuanPluginsDescribeResult,
+  result: QuinPluginsDescribeResult,
 ): PluginComponentDisplayGroup[] {
-  const byKind = new Map<LuanPluginComponentKind, PluginComponentDisplayGroup>();
+  const byKind = new Map<QuinPluginComponentKind, PluginComponentDisplayGroup>();
   for (const group of result.components) {
     if (group.items.length === 0) continue;
     byKind.set(group.kind, {
@@ -63,9 +63,9 @@ export function describeResultToDisplayGroups(
  * 这里直接用它，彻底去掉脆弱的 join。
  */
 export function buildInstalledPluginDisplayGroups(
-  plugin: LuanPluginInfo,
+  plugin: QuinPluginInfo,
 ): PluginComponentDisplayGroup[] {
-  const byKind = new Map<LuanPluginComponentKind, PluginComponentDisplayGroup>();
+  const byKind = new Map<QuinPluginComponentKind, PluginComponentDisplayGroup>();
   for (const group of plugin.components ?? []) {
     if (group.items.length === 0) continue;
     byKind.set(group.kind, {
@@ -84,9 +84,9 @@ export function buildInstalledPluginDisplayGroups(
 
 export interface PluginMcpServerItem {
   active: boolean;
-  authorization?: LuanMcpServerStatusSnapshot["authorization"];
+  authorization?: QuinMcpServerStatusSnapshot["authorization"];
   error?: string;
-  failureKind?: LuanMcpServerStatusSnapshot["failureKind"];
+  failureKind?: QuinMcpServerStatusSnapshot["failureKind"];
   id: string;
   hostProvided?: boolean;
   name: string;
@@ -176,7 +176,7 @@ export function groupSkillsByPlugin(
 }
 
 export function groupCommandsByPlugin(
-  commands: LuanCommand[],
+  commands: QuinCommand[],
   query: string,
 ): ResourceGroups<UserCommand, PluginCommand> {
   const local: UserCommand[] = [];
@@ -184,7 +184,7 @@ export function groupCommandsByPlugin(
   for (const command of commands) {
     if (
       isUserCommand(command) &&
-      command.agentSource === LUAN_COMMAND_AGENT_SOURCE &&
+      command.agentSource === QUIN_COMMAND_AGENT_SOURCE &&
       normalizedQueryMatches(query, [command.name, command.description, command.prompt])
     ) {
       local.push(command);
@@ -205,9 +205,9 @@ export function groupCommandsByPlugin(
   return { local, plugin };
 }
 
-export function filterLocalMcpServers(servers: LuanMcpServer[], query: string): LuanMcpServer[] {
+export function filterLocalMcpServers(servers: QuinMcpServer[], query: string): QuinMcpServer[] {
   return servers.filter((server) => {
-    if (server.source !== "luanagentmcp") {
+    if (server.source !== "quinagentmcp") {
       return false;
     }
     return normalizedQueryMatches(query, [server.name, server.config.url, server.config.command]);
@@ -215,9 +215,9 @@ export function filterLocalMcpServers(servers: LuanMcpServer[], query: string): 
 }
 
 export function buildPluginMcpServerItems(
-  plugins: LuanPluginInfo[],
+  plugins: QuinPluginInfo[],
   query: string,
-  statusSnapshots: Record<string, LuanMcpServerStatusSnapshot> = {},
+  statusSnapshots: Record<string, QuinMcpServerStatusSnapshot> = {},
 ): PluginMcpServerItem[] {
   return plugins.flatMap((plugin) => {
     const hostNames = new Set(plugin.hostMcpServerNames ?? []);
@@ -270,14 +270,14 @@ export function buildPluginMcpServerItems(
   });
 }
 
-function toPluginMcpServerDisplayName(plugin: LuanPluginInfo, serverName: string): string {
+function toPluginMcpServerDisplayName(plugin: QuinPluginInfo, serverName: string): string {
   const namespacePrefix = `plugin:${plugin.name}:`;
   return serverName.startsWith(namespacePrefix)
     ? serverName.slice(namespacePrefix.length)
     : serverName;
 }
 
-function resolvePluginMcpRuntimeServerName(plugin: LuanPluginInfo, displayName: string): string {
+function resolvePluginMcpRuntimeServerName(plugin: QuinPluginInfo, displayName: string): string {
   const activeName = plugin.mcpServerNames.find(
     (serverName) =>
       serverName === displayName ||
@@ -287,7 +287,7 @@ function resolvePluginMcpRuntimeServerName(plugin: LuanPluginInfo, displayName: 
 }
 
 function mapPluginRuntimeStatus(
-  snapshot: LuanMcpServerStatusSnapshot | undefined,
+  snapshot: QuinMcpServerStatusSnapshot | undefined,
 ): Pick<
   PluginMcpServerItem,
   "authorization" | "error" | "failureKind" | "serverRequestId" | "status" | "toolCount"

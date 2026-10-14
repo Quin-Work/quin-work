@@ -1,5 +1,5 @@
-import type { ConversationRow, ToolCallRow } from "@luan/shared/luan-protocol-v4";
-import type { OfficialMcpToolErrorCode } from "@luan/shared";
+import type { ConversationRow, ToolCallRow } from "@quin/shared/quin-protocol-v4";
+import type { OfficialMcpToolErrorCode } from "@quin/shared";
 
 /**
  * 官方 Server MCP 本次会话内被判定不可用的事实（额度耗尽 / 无 Coding Plan）。

@@ -4,11 +4,11 @@ import { act, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
-import type { ModelSelectionView } from "@luan/services";
-import type { TimelineMarkerRow } from "@luan/shared/luan-protocol-v4";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
+import type { ModelSelectionView } from "@quin/services";
+import type { TimelineMarkerRow } from "@quin/shared/quin-protocol-v4";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { ConversationRowView } from "@/v4/ConversationRowView.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 
@@ -28,7 +28,7 @@ function currentContext(): ConversationRowRenderContext {
 function renderMarker(row: TimelineMarkerRow, locale: "en-US" | "zh-CN" = "zh-CN"): string {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: locale },
       createElement(ConversationRowView, { context: currentContext(), row }),
     ),
@@ -225,7 +225,7 @@ describe("ConversationRowView timeline marker contract", () => {
     };
     const view = render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(ConversationRowView, { context: currentContext(), row }),
       ),
@@ -241,7 +241,7 @@ describe("ConversationRowView timeline marker contract", () => {
       ]);
       view.rerender(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "zh-CN" },
           createElement(ConversationRowView, { context: currentContext(), row: { ...row } }),
         ),

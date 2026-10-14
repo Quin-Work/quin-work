@@ -1,12 +1,12 @@
-import type { AppUsageMediaUsage } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { AppUsageMediaUsage } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   buildMediaCostRows,
   summarizeComputedCost,
 } from "@/settings/usage-stats/appUsageMediaCostViewModel.js";
 
 /**
- * 用量面板里的"成本与媒体用量"（PRD-Luan-Work.md FR-10.12）。
+ * 用量面板里的"成本与媒体用量"（PRD-Quin-Work.md FR-10.12）。
  *
  * 为什么不显示一个"总花费"就完事：账本里有三类数字——**已计算成本**、**未计算的调用次数**、
  * **各单位的用量**。只显示一个总额，用户会把"已算出的那部分"当成全部（漏掉未计算的那些），
@@ -34,7 +34,7 @@ export function AppUsageMediaCostSection({
   costAmount: number | null;
   costUnknownCount: number;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const summary = summarizeComputedCost({ costAmount, costUnknownCount, locale });
   const rows = buildMediaCostRows(media, locale);
 

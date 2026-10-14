@@ -21,7 +21,7 @@ import { useBoardNodeListExport } from "./useBoardNodeListExport.js";
 import { useBoardRecordActions } from "./useBoardRecordActions.js";
 import { useBoardSnapshotSave } from "./useBoardSnapshotSave.js";
 import type { CanvasArtifactItem } from "@/app-shell/canvas/canvasArtifactItem.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { dispatchCanvasAddToChat } from "@/lib/canvasContext.js";
 import { BoardActionRail } from "@/board/BoardActionRail.js";
 import { useBoardAppearance } from "@/board/useBoardAppearance.js";
@@ -33,7 +33,7 @@ import { useBoardImageInsert } from "@/board/useBoardImageInsert.js";
 import type { BoardCanvasPersistence } from "./useBoardCanvasPersistence.js";
 
 /**
- * 画板宿主（Quickdraw 引擎 × Luan 产物节点）。
+ * 画板宿主（Quickdraw 引擎 × Quin 产物节点）。
  * 官方对齐的 chrome：顶部居中文档胶囊、左侧竖排动作栏（垂直居中）、底部 dock + ⋮ 菜单。
  */
 
@@ -58,7 +58,7 @@ export function BoardCanvasHost({
   workspaceIdentity,
   workspacePath,
 }: BoardCanvasHostProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const label = (id: string) => intl.formatMessage({ id });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);

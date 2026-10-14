@@ -2,8 +2,8 @@ import type {
   BotConfig,
   BotProvider,
   BotReplyGranularity,
-} from "@luan/shared";
-import { getSupportedBotReplyGranularities } from "@luan/shared";
+} from "@quin/shared";
+import { getSupportedBotReplyGranularities } from "@quin/shared";
 
 export type BotProviderEntryId = BotProvider | "dingding";
 

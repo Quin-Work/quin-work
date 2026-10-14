@@ -1,4 +1,4 @@
-import type { RemoteWorkspaceSessionEntry } from "@luan/shared";
+import type { RemoteWorkspaceSessionEntry } from "@quin/shared";
 
 interface SshConnectionHistorySuggestions {
   hosts: string[];

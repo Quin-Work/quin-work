@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isAuditEvent, sanitizeAuditDetail, type AuditEvent, type AuditEventClass } from "./events.js";
 
 /**
- * 追加式审计日志（PRD-Luan-Work.md FR-4.7，P0；NFR-S8）。
+ * 追加式审计日志（PRD-Quin-Work.md FR-4.7，P0；NFR-S8）。
  *
  * 三条不可协商的性质：
  *   ① **只追加**。接口里没有 update / delete / truncate；写盘用 `appendFile`，

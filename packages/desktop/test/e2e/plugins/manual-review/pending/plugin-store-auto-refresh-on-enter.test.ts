@@ -1,5 +1,5 @@
 import { clearAppData, clickTestIdByDom } from "../../../helpers/desktop-app.js";
-import { TID_SETTINGS_BACK_BUTTON } from "@luan/shared";
+import { TID_SETTINGS_BACK_BUTTON } from "@quin/shared";
 import {
   PLUGIN_CDN_ZIP_MARKETPLACE_ID,
   PLUGIN_STORE_AUTO_REFRESH_STALE_LAST_UPDATED,
@@ -16,9 +16,9 @@ import {
 
 // 真打公网 CDN：与 PLM-LC-007b 一致，刷新等待 180s。
 // 运行方式（2026-09-08 本机验证通过）：
-//   LUAN_E2E_MANUAL_REVIEW=1 LUAN_E2E_MANUAL_REVIEW_HOLD_MS=180000 \
+//   QUIN_E2E_MANUAL_REVIEW=1 QUIN_E2E_MANUAL_REVIEW_HOLD_MS=180000 \
 //   E2E_PROVIDER_REPLAY_FIXTURE_PATH=packages/desktop/test/e2e/fixtures/upstream/common.json \
-//   pnpm --filter @luan/desktop test:e2e:serial -- --spec <本文件>
+//   pnpm --filter @quin/desktop test:e2e:serial -- --spec <本文件>
 // - manual-review 默认 capture 模式会给 agent 挂 MITM 抓包代理，agent 的市场 fetch 不认其 CA，
 //   官方市场刷新会以 "unable to get local issuer certificate" 失败；显式 replay fixture 让 worker
 //   恢复直连即可。

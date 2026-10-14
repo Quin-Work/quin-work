@@ -13,7 +13,7 @@ import {
 } from "../src/usage-export.js";
 
 /**
- * 成本明细导出（PRD-Luan-Work.md FR-10.11）。
+ * 成本明细导出（PRD-Quin-Work.md FR-10.11）。
  *
  * 这份文件会被用户拿去记账，所以三条口径必须钉死：
  *   ① **未知是空单元格，不是 0**（写 0 会被 Excel 加进合计——FR-10.10 要防的正是这个）；

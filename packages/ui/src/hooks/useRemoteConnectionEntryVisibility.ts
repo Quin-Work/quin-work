@@ -1,7 +1,7 @@
-import type { LuanEnv } from "@luan/shared";
+import type { QuinEnv } from "@quin/shared";
 
 export function shouldShowRemoteConnectionEntry(params: {
-  env: LuanEnv;
+  env: QuinEnv;
   isIntranet: boolean;
 }): boolean {
   void params;

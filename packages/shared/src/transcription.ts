@@ -3,7 +3,7 @@ import { z } from "zod";
 import { mediaUsageSchema } from "./media-usage.js";
 
 /**
- * 语音转写（STT）的契约与 provider 载荷映射（PRD-Luan-Work.md FR-14.1 / FR-14.3）。
+ * 语音转写（STT）的契约与 provider 载荷映射（PRD-Quin-Work.md FR-14.1 / FR-14.3）。
  *
  * 与 TTS 的三点差别，每一点都对应一处实现选择：
  * 1. **要读本地文件**：转写的输入是音频文件。文件读取是外部副作用，必须收敛在端口里，

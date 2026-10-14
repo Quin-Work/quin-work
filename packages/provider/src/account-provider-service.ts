@@ -155,9 +155,9 @@ export class AccountProviderService implements ProviderSource<AccountProviderCon
       let config: ProviderConfigSnapshot | undefined;
       try {
         config = await this.#configSource.read();
-        const configuredProviders = config.luanBuiltinProviders;
+        const configuredProviders = config.quinBuiltinProviders;
         const { providers, states } = await this.#resolve({
-          configRevision: config.luanBuiltinRevision,
+          configRevision: config.quinBuiltinRevision,
           configuredProviders,
           previousProviders: latest?.providers ?? ProviderConfigMap.empty(),
           previousStates: latest?.states,
@@ -172,14 +172,14 @@ export class AccountProviderService implements ProviderSource<AccountProviderCon
         this.#assertNotDisposed();
         if (
           this.#pendingReasons.size > 0 ||
-          currentConfig.luanBuiltinRevision !== config.luanBuiltinRevision
+          currentConfig.quinBuiltinRevision !== config.quinBuiltinRevision
         ) {
           this.#pendingReasons.add("superseded-resolution");
           continue;
         }
-        const basedOnLuanBuiltinRevision = config.luanBuiltinRevision;
+        const basedOnQuinBuiltinRevision = config.quinBuiltinRevision;
         const next = createAccountProviderConfigSnapshot(
-          basedOnLuanBuiltinRevision,
+          basedOnQuinBuiltinRevision,
           providers,
           states,
         );

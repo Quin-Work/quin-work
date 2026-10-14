@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { encodeCustomModelValue, type LuanAutomation } from "@luan/shared";
+import { encodeCustomModelValue, type QuinAutomation } from "@quin/shared";
 import {
   buildV4ConversationPromptTelemetryExtraDetail,
   resolveLegacyRuntimeModelValue,
@@ -50,7 +50,7 @@ describe("Provider 埋点旧口径", () => {
       await reportAutomationActionClick(platform, {
         action: "run_now",
         source: "list",
-        automation: { automationId: "automation", modelSelection } as LuanAutomation,
+        automation: { automationId: "automation", modelSelection } as QuinAutomation,
         providerSettingsView: null,
       });
       expect(platform.reportTelemetryEvent).toHaveBeenCalledTimes(3);

@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import type { WSLDistro } from "@luan/shared";
-export type { WSLDistro } from "@luan/shared";
+import type { WSLDistro } from "@quin/shared";
+export type { WSLDistro } from "@quin/shared";
 
 const WSL_COMMAND = "wsl.exe";
 const WSL_EXEC_MAX_BUFFER = 8 * 1024 * 1024;

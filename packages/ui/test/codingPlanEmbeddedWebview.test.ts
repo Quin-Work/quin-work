@@ -6,10 +6,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
-  DEFAULT_LUAN_ENDPOINT_ORIGIN,
+  DEFAULT_QUIN_ENDPOINT_ORIGIN,
   isTrustedCodingPlanWebviewOrigin,
-} from "@luan/shared";
-import { CodingPlanWebviewChannels, type CodingPlanPurchaseCompletePayload } from "@luan/shared";
+} from "@quin/shared";
+import { CodingPlanWebviewChannels, type CodingPlanPurchaseCompletePayload } from "@quin/shared";
 import {
   buildCodingPlanEmbeddedWebviewUrl,
   buildCodingPlanEmbeddedReportContext,
@@ -41,7 +41,7 @@ vi.mock("@/hooks/usePlatform.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -50,7 +50,7 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useLuanStoreWithDefault: (
+  useQuinStoreWithDefault: (
     selector: (state: { theme: string; user: { id: string } | null }) => unknown,
   ) =>
     selector({
@@ -71,7 +71,7 @@ describe("coding plan embedded webview bridge", () => {
 
   it("exposes the purchase-complete channel and payload type", () => {
     // 频道名固定，两端（App preload + 官网通过注入的 bridge）共享
-    expect(CodingPlanWebviewChannels.PurchaseComplete).toBe("luan:coding-plan-purchase-complete");
+    expect(CodingPlanWebviewChannels.PurchaseComplete).toBe("quin:coding-plan-purchase-complete");
     // payload 类型仅做编译期校验：provider 限定 zai/bigmodel，timestamp 为 number
     const payload: CodingPlanPurchaseCompletePayload = {
       provider: "zai",
@@ -84,7 +84,7 @@ describe("coding plan embedded webview bridge", () => {
   it("builds the website URL with app embedded marker and no telemetry query", () => {
     const url = new URL(
       buildCodingPlanEmbeddedWebviewUrl({
-        origin: "https://www.luanwork.com",
+        origin: "https://www.quinwork.com",
         provider: "bigmodel",
         audience: "team",
         teamPlanKey: "team-plan-a",
@@ -92,7 +92,7 @@ describe("coding plan embedded webview bridge", () => {
       }),
     );
 
-    expect(url.origin).toBe("https://www.luanwork.com");
+    expect(url.origin).toBe("https://www.quinwork.com");
     expect(url.pathname).toBe("/coding-plan");
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       provider: "bigmodel",
@@ -157,7 +157,7 @@ describe("coding plan embedded webview bridge", () => {
 
   it("preserves entry ownership in window, storage and ready events on reinjection", () => {
     const ready = vi.fn();
-    window.addEventListener("luan-coding-plan-auth-ready", ready);
+    window.addEventListener("quin-coding-plan-auth-ready", ready);
     try {
       const reportContext = {
         purchase_funnel_id: "funnel-app",
@@ -171,9 +171,9 @@ describe("coding plan embedded webview bridge", () => {
       window.eval(script);
       window.eval(script);
       expect(
-        (window as unknown as { __luanReportContext__: unknown }).__luanReportContext__,
+        (window as unknown as { __quinReportContext__: unknown }).__quinReportContext__,
       ).toEqual(reportContext);
-      expect(JSON.parse(localStorage.getItem("luan:coding-plan:report-context") || "{}")).toEqual(
+      expect(JSON.parse(localStorage.getItem("quin:coding-plan:report-context") || "{}")).toEqual(
         reportContext,
       );
       expect(ready).toHaveBeenCalledTimes(2);
@@ -181,7 +181,7 @@ describe("coding plan embedded webview bridge", () => {
         expect((event as CustomEvent).detail.reportContext).toEqual(reportContext);
       }
     } finally {
-      window.removeEventListener("luan-coding-plan-auth-ready", ready);
+      window.removeEventListener("quin-coding-plan-auth-ready", ready);
       window.eval(createCodingPlanCredentialClearScript());
     }
   });
@@ -190,37 +190,37 @@ describe("coding plan embedded webview bridge", () => {
     expect(
       resolveCodingPlanEmbeddedOrigin({
         dev: true,
-        endpointOrigin: "https://www.luanwork.com",
-        luanEnv: "test",
+        endpointOrigin: "https://www.quinwork.com",
+        quinEnv: "test",
       }),
     ).toBe("http://localhost:3000");
     expect(
       resolveCodingPlanEmbeddedOrigin({
         dev: true,
-        endpointOrigin: "https://www.luanwork.com",
-        luanEnv: "production",
+        endpointOrigin: "https://www.quinwork.com",
+        quinEnv: "production",
       }),
-    ).toBe("https://www.luanwork.com");
+    ).toBe("https://www.quinwork.com");
     expect(
       resolveCodingPlanEmbeddedOrigin({
         dev: false,
-        endpointOrigin: "https://www.luanwork.com",
-        luanEnv: "production",
+        endpointOrigin: "https://www.quinwork.com",
+        quinEnv: "production",
       }),
-    ).toBe("https://www.luanwork.com");
+    ).toBe("https://www.quinwork.com");
     expect(
       resolveCodingPlanEmbeddedOrigin({
         dev: true,
-        endpointOrigin: "https://www.luanwork.com",
-        luanEnv: "test",
+        endpointOrigin: "https://www.quinwork.com",
+        quinEnv: "test",
         overrideOrigin: "https://example.test/path",
       }),
     ).toBe("http://localhost:3000");
   });
 
   it("only trusts official coding plan origins unless the E2E bridge enables loopback mocks", () => {
-    expect(isTrustedCodingPlanWebviewOrigin("https://www.luanwork.com")).toBe(true);
-    expect(isTrustedCodingPlanWebviewOrigin("https://www.luanwork.com")).toBe(true);
+    expect(isTrustedCodingPlanWebviewOrigin("https://www.quinwork.com")).toBe(true);
+    expect(isTrustedCodingPlanWebviewOrigin("https://www.quinwork.com")).toBe(true);
     expect(isTrustedCodingPlanWebviewOrigin("http://localhost:3000")).toBe(true);
     expect(isTrustedCodingPlanWebviewOrigin("https://evil.example")).toBe(false);
     expect(isTrustedCodingPlanWebviewOrigin("http://127.0.0.1:4555")).toBe(false);
@@ -259,7 +259,7 @@ describe("coding plan embedded webview bridge", () => {
         endpointOrigin: "https://untrusted.example",
         overrideOrigin: "https://evil.example/path",
       }),
-    ).toBe(DEFAULT_LUAN_ENDPOINT_ORIGIN);
+    ).toBe(DEFAULT_QUIN_ENDPOINT_ORIGIN);
     expect(
       resolveCodingPlanEmbeddedOrigin({
         dev: false,
@@ -287,7 +287,7 @@ describe("coding plan embedded webview bridge", () => {
       locale: "en-US",
       credentials: {
         zaiAccessToken: "zai-business-token",
-        luanJwtToken: "luan-jwt",
+        quinJwtToken: "quin-jwt",
       },
       reportContext: {
         purchase_funnel_id: "funnel-app",
@@ -298,47 +298,47 @@ describe("coding plan embedded webview bridge", () => {
     });
 
     expect(script).toContain('localStorage.setItem("oauth:zai:access_token"');
-    expect(script).toContain('localStorage.setItem("luanjwttoken"');
-    expect(script).toContain("luan-coding-plan-auth-ready");
+    expect(script).toContain('localStorage.setItem("quinjwttoken"');
+    expect(script).toContain("quin-coding-plan-auth-ready");
     expect(script).toContain('"provider":"zai"');
-    expect(script).toContain("window.__luanReportContext__");
-    expect(script).toContain("luan:coding-plan:report-context");
+    expect(script).toContain("window.__quinReportContext__");
+    expect(script).toContain("quin:coding-plan:report-context");
     expect(script).toContain('"purchase_funnel_id":"funnel-app"');
     expect(script).toContain('"device_mid":"device-mid-test"');
     expect(script).toContain('"user_id":"user-1"');
     expect(script).toContain('"app_version":"9.8.7"');
-    expect(script).toContain("reportContext: luanReportContext");
+    expect(script).toContain("reportContext: quinReportContext");
     expect(script).toContain('document.documentElement.classList.toggle("dark"');
-    expect(script).toContain('localStorage.setItem("luan-theme", luanTheme)');
+    expect(script).toContain('localStorage.setItem("quin-theme", quinTheme)');
     expect(script).toContain('localStorage.removeItem("oauth:bigmodel:access_token")');
   });
 
-  it("injects the luan JWT for the bigmodel provider so the website can query Start Plan balance", () => {
-    // 修复原因：BigModel 分支此前显式清空 luanjwttoken，官网内嵌页查不到
-    // billing/balance（该接口只认 luan JWT），Start Plan 卡被误判为「已过期」。
+  it("injects the quin JWT for the bigmodel provider so the website can query Start Plan balance", () => {
+    // 修复原因：BigModel 分支此前显式清空 quinjwttoken，官网内嵌页查不到
+    // billing/balance（该接口只认 quin JWT），Start Plan 卡被误判为「已过期」。
     const script = createCodingPlanAuthInjectionScript({
       provider: "bigmodel",
       theme: "zai-light",
       locale: "zh-CN",
       credentials: {
         bigmodelAccessToken: "bigmodel-business-token",
-        luanJwtToken: "luan-jwt",
+        quinJwtToken: "quin-jwt",
       },
     });
 
     expect(script).toContain('localStorage.setItem("oauth:bigmodel:access_token"');
-    expect(script).toContain('localStorage.setItem("luanjwttoken"');
+    expect(script).toContain('localStorage.setItem("quinjwttoken"');
     expect(script).toContain('localStorage.removeItem("oauth:zai:access_token")');
   });
 
-  it("loads the luan JWT credential key for both website providers", () => {
+  it("loads the quin JWT credential key for both website providers", () => {
     expect(getCodingPlanCredentialKeys("zai")).toEqual([
       "oauth:zai:access_token",
-      "luanjwttoken",
+      "quinjwttoken",
     ]);
     expect(getCodingPlanCredentialKeys("bigmodel")).toEqual([
       "oauth:bigmodel:access_token",
-      "luanjwttoken",
+      "quinjwttoken",
     ]);
   });
 
@@ -346,17 +346,17 @@ describe("coding plan embedded webview bridge", () => {
     const script = createCodingPlanCredentialClearScript();
 
     expect(script).toContain("oauth:zai:access_token");
-    expect(script).toContain("luanjwttoken");
+    expect(script).toContain("quinjwttoken");
     expect(script).toContain("oauth:bigmodel:access_token");
     expect(script).toContain("localStorage.removeItem(key)");
-    expect(script).toContain("luan:coding-plan:report-context");
-    expect(script).toContain("delete window.__luanReportContext__");
+    expect(script).toContain("quin:coding-plan:report-context");
+    expect(script).toContain("delete window.__quinReportContext__");
   });
 
   it("injects a guest-page scrollbar hiding style without disabling scroll", () => {
     const script = createCodingPlanScrollbarHideScript();
 
-    expect(script).toContain("luan-coding-plan-hide-scrollbar");
+    expect(script).toContain("quin-coding-plan-hide-scrollbar");
     expect(script).toContain("scrollbar-width: none");
     expect(script).toContain("::-webkit-scrollbar");
     expect(script).toContain("display: none");
@@ -366,19 +366,19 @@ describe("coding plan embedded webview bridge", () => {
   it("only injects credentials on the current trusted embedded coding plan page", () => {
     expect(
       isTrustedCodingPlanEmbeddedWebviewUrl(
-        "https://www.luanwork.com/coding-plan?provider=zai&embedded=app",
+        "https://www.quinwork.com/coding-plan?provider=zai&embedded=app",
       ),
     ).toBe(true);
     expect(
       isTrustedCodingPlanEmbeddedWebviewUrl(
-        "https://www.luanwork.com/cn/coding-plan?provider=zai&embedded=app",
+        "https://www.quinwork.com/cn/coding-plan?provider=zai&embedded=app",
       ),
     ).toBe(true);
     expect(isTrustedCodingPlanEmbeddedWebviewUrl("https://pay.example/checkout?embedded=app")).toBe(
       false,
     );
     expect(
-      isTrustedCodingPlanEmbeddedWebviewUrl("https://www.luanwork.com/coding-plan?provider=zai"),
+      isTrustedCodingPlanEmbeddedWebviewUrl("https://www.quinwork.com/coding-plan?provider=zai"),
     ).toBe(false);
   });
 
@@ -510,7 +510,7 @@ describe("coding plan embedded webview bridge", () => {
       "utf8",
     );
 
-    // 完成回传协议：官网页通过 window.luanBridge.notifyPurchaseComplete
+    // 完成回传协议：官网页通过 window.quinBridge.notifyPurchaseComplete
     // → preload ipcRenderer.sendToHost(PurchaseComplete 频道)
     // → host renderer webview.addEventListener("ipc-message")
     // → onPurchaseCompleteRef.current?.() → CodingPlanUpgradeDialog 刷新+关闭
@@ -533,7 +533,7 @@ describe("coding plan embedded webview bridge", () => {
     );
 
     expect(source).toContain("getReportContext()");
-    expect(source).toContain("__luanReportContext__");
+    expect(source).toContain("__quinReportContext__");
     expect(source).toContain("REPORT_CONTEXT_VAR");
     expect(source).toContain("return value as CodingPlanReportContext");
   });

@@ -1,1 +1,1 @@
-export { prepareWorkspaceWithLuanSessionService } from "@/hooks/workspacePrepareRpc.js";
+export { prepareWorkspaceWithQuinSessionService } from "@/hooks/workspacePrepareRpc.js";

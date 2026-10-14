@@ -3,12 +3,12 @@
 // 先让 Host 重发策略，再重读快照；首次读到的值只是基线，不发信号。多次变化按顺序串行。
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ILocalFeatureConfigService } from "@luan/services";
+import type { ILocalFeatureConfigService } from "@quin/services";
 import {
   applyDynamicWorkflowUserMode,
   createDynamicWorkflowClientConfig,
   type DynamicWorkflowMode,
-} from "@luan/shared";
+} from "@quin/shared";
 import { useDynamicWorkflowUserModeSync } from "@/hooks/useDynamicWorkflowAvailability.js";
 import {
   resetDynamicWorkflowAvailabilityStoreForTests,
@@ -24,12 +24,12 @@ const OFFER = createDynamicWorkflowClientConfig("alwaysOn", "remote");
 function setup() {
   const events: string[] = [];
   let currentChoice: DynamicWorkflowMode | undefined;
-  const luanAgentService = {
+  const quinAgentService = {
     syncDynamicWorkflowUserMode: vi.fn(async (params: { mode?: DynamicWorkflowMode }) => {
       events.push(`sync:${params.mode ?? "follow"}`);
     }),
   };
-  // Luan 侧「提供」来源是本地特性配置服务（接口方法同名），参数名随 hook 签名。
+  // Quin 侧「提供」来源是本地特性配置服务（接口方法同名），参数名随 hook 签名。
   const localFeatureConfigService = {
     getDynamicWorkflowClientConfig: vi.fn(async () => {
       events.push("reload");
@@ -41,13 +41,13 @@ function setup() {
       currentChoice = props.userMode;
       useDynamicWorkflowUserModeSync({
         ...props,
-        luanAgentService,
+        quinAgentService,
         localFeatureConfigService,
       });
     },
     { initialProps: { settingsLoaded: false, userMode: undefined } },
   );
-  return { events, hook, luanAgentService };
+  return { events, hook, quinAgentService };
 }
 
 describe("useDynamicWorkflowUserModeSync（DWG-22）", () => {
@@ -94,8 +94,8 @@ describe("useDynamicWorkflowUserModeSync（DWG-22）", () => {
   });
 
   it("Host 同步失败也会重读快照（快照以 Host 当前结果为准）", async () => {
-    const { events, hook, luanAgentService } = setup();
-    luanAgentService.syncDynamicWorkflowUserMode.mockRejectedValueOnce(new Error("host gone"));
+    const { events, hook, quinAgentService } = setup();
+    quinAgentService.syncDynamicWorkflowUserMode.mockRejectedValueOnce(new Error("host gone"));
     hook.rerender({ settingsLoaded: true, userMode: undefined });
     hook.rerender({ settingsLoaded: true, userMode: "disabled" });
     await waitFor(() => expect(events).toEqual(["reload"]));

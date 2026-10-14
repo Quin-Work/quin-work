@@ -3,8 +3,8 @@ import { AddressInfo } from "node:net";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { ServiceCollection } from "@luan/services";
-import { SERVER_REMOTE_PROTOCOL_VERSION } from "@luan/shared";
+import { ServiceCollection } from "@quin/services";
+import { SERVER_REMOTE_PROTOCOL_VERSION } from "@quin/shared";
 import { createHttpServer } from "../src/http.js";
 
 describe("server info HTTP endpoint", () => {
@@ -37,7 +37,7 @@ describe("server info HTTP endpoint", () => {
       name: "Studio Server",
       workspaces: [
         {
-          path: "/srv/luan/project",
+          path: "/srv/quin/project",
           label: "project",
         },
       ],
@@ -56,7 +56,7 @@ describe("server info HTTP endpoint", () => {
       authRequired: false,
       workspaces: [
         {
-          path: "/srv/luan/project",
+          path: "/srv/quin/project",
           label: "project",
         },
       ],
@@ -81,11 +81,11 @@ describe("server info HTTP endpoint", () => {
 
     const accepted = await fetch(`${baseUrl}/api/server-info?token=secret-token`);
     expect(accepted.status).toBe(200);
-    expect(accepted.headers.get("set-cookie")).toContain("luan_lite_token=");
+    expect(accepted.headers.get("set-cookie")).toContain("quin_lite_token=");
 
     const cookieAccepted = await fetch(`${baseUrl}/api/server-info`, {
       headers: {
-        cookie: "luan_lite_token=secret-token",
+        cookie: "quin_lite_token=secret-token",
       },
     });
     expect(cookieAccepted.status).toBe(200);
@@ -106,7 +106,7 @@ describe("server info HTTP endpoint", () => {
   });
 
   it("serves static web files with SPA fallback", async () => {
-    const staticRoot = await mkdtemp(join(tmpdir(), "luan-lite-static-"));
+    const staticRoot = await mkdtemp(join(tmpdir(), "quin-lite-static-"));
     tempDirs.push(staticRoot);
     await writeFile(join(staticRoot, "index.html"), "<html>lite</html>", "utf8");
     await writeFile(join(staticRoot, "app.js"), "console.log('lite');", "utf8");

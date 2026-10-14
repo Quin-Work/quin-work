@@ -2,7 +2,7 @@ import {
   TID_CHAT_COMPACT_MARKER,
   TID_CHAT_INPUT,
   TID_CHAT_MESSAGES,
-} from "@luan/shared";
+} from "@quin/shared";
 import { UPSTREAM_MODEL } from "../../../helpers/upstream-provider.js";
 import {
   assertUpstreamRequestCapture,

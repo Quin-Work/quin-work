@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
 
@@ -58,7 +58,7 @@ interface Anchor {
 }
 
 export function LibraryCodeBlockToolbar({ editor }: { editor: Editor }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [hoverAnchor, setHoverAnchor] = useState<Anchor | null>(null);
   const [caretAnchor, setCaretAnchor] = useState<Anchor | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);

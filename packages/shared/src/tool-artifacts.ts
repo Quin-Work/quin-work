@@ -1,7 +1,7 @@
 /**
- * 工具产物（tool artifact）的**落盘布局与引用格式**（PRD-Luan-Work.md FR-20 的产物清单要用）。
+ * 工具产物（tool artifact）的**落盘布局与引用格式**（PRD-Quin-Work.md FR-20 的产物清单要用）。
  *
- * 为什么这几行要住在 `@luan/shared`：同一份约定有**两个进程**要遵守——
+ * 为什么这几行要住在 `@quin/shared`：同一份约定有**两个进程**要遵守——
  * 1. **写**：Agent 运行时（CLI）的 store 往 `<data>/cli/artifacts/<sessionId>/<toolCallId>-<artifactId><ext>` 写；
  * 2. **列**：窗口 Host 想给画布一份"这个会话有哪些图"，只能按同一份布局去读目录。
  *
@@ -44,9 +44,9 @@ export function parseToolArtifactFileName(fileName: string): string | null {
   return match?.[1] ?? null;
 }
 
-/** 引用格式：`luan-artifact://<sessionId>/<artifactId>`（会话作用域，读取方按它回读字节）。 */
+/** 引用格式：`quin-artifact://<sessionId>/<artifactId>`（会话作用域，读取方按它回读字节）。 */
 export function buildToolArtifactUri(sessionId: string, artifactId: string): string {
-  return `luan-artifact://${encodeURIComponent(sessionId)}/${encodeURIComponent(artifactId)}`;
+  return `quin-artifact://${encodeURIComponent(sessionId)}/${encodeURIComponent(artifactId)}`;
 }
 
 /** 校验一个 id 是不是产物 id（读方拿到外部输入时用它挡住路径与垃圾）。 */

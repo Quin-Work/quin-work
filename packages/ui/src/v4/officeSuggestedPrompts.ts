@@ -23,7 +23,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Review recent changes in this repository and highlight what matters.",
     },
     plugin: {
-      stableId: "github@luan-plugins-official",
+      stableId: "github@quin-plugins-official",
       label: {
         cn: "GitHub",
         en: "github",
@@ -43,7 +43,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Review this branch and find issues to fix before submitting a merge request.",
     },
     plugin: {
-      stableId: "gitlab@luan-plugins-official",
+      stableId: "gitlab@quin-plugins-official",
       label: {
         cn: "GitLab",
         en: "gitlab",
@@ -63,7 +63,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Scan this project for security issues and prioritize high-risk fixes.",
     },
     plugin: {
-      stableId: "mimosa@luan-plugins-official",
+      stableId: "mimosa@quin-plugins-official",
       label: {
         cn: "代码安全防护",
         en: "mimosa",
@@ -83,7 +83,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Build a to-do mini program with sign-in and data storage.",
     },
     plugin: {
-      stableId: "cloudbase-skills@luan-plugins-official",
+      stableId: "cloudbase-skills@quin-plugins-official",
       label: {
         cn: "CloudBase",
         en: "cloudbase-skills",
@@ -103,7 +103,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Recreate my website recording as an interactive page.",
     },
     plugin: {
-      stableId: "video2code@luan-plugins-official",
+      stableId: "video2code@quin-plugins-official",
       label: {
         cn: "Video2Code",
         en: "video2code",
@@ -123,7 +123,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Check my local website for layout and interaction issues.",
     },
     plugin: {
-      stableId: "browser-use@luan-plugins-official",
+      stableId: "browser-use@quin-plugins-official",
       label: {
         cn: "浏览器操作",
         en: "browser-use",
@@ -143,7 +143,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Review yesterday’s Lark work records and list today’s follow-ups.",
     },
     plugin: {
-      stableId: "lark-cli@luan-plugins-official",
+      stableId: "lark-cli@quin-plugins-official",
       label: {
         cn: "飞书 CLI",
         en: "lark-cli",
@@ -163,7 +163,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Summarize attendance at my most recent Tencent Meeting.",
     },
     plugin: {
-      stableId: "tencent-meeting-cli@luan-plugins-official",
+      stableId: "tencent-meeting-cli@quin-plugins-official",
       label: {
         cn: "腾讯会议 CLI",
         en: "tencent-meeting-cli",
@@ -183,7 +183,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Review today’s WeCom calendar and to-dos and organize my work.",
     },
     plugin: {
-      stableId: "wecom-cli@luan-plugins-official",
+      stableId: "wecom-cli@quin-plugins-official",
       label: {
         cn: "企业微信 CLI",
         en: "wecom-cli",
@@ -203,7 +203,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Turn my notes into a clearly formatted Word document.",
     },
     plugin: {
-      stableId: "documents@luan-plugins-official",
+      stableId: "documents@quin-plugins-official",
       label: {
         cn: "Word文档",
         en: "documents",
@@ -223,7 +223,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Analyze this Excel file, identify key trends and create charts.",
     },
     plugin: {
-      stableId: "spreadsheets@luan-plugins-official",
+      stableId: "spreadsheets@quin-plugins-official",
       label: {
         cn: "电子表格",
         en: "spreadsheets",
@@ -243,7 +243,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Edit this long video into a one-minute highlight reel with subtitles.",
     },
     plugin: {
-      stableId: "video-agent-kit@luan-plugins-official",
+      stableId: "video-agent-kit@quin-plugins-official",
       label: {
         cn: "Video Agent Kit",
         en: "video-agent-kit",
@@ -263,7 +263,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Perform due diligence on this company, focusing on relationships and business risks.",
     },
     plugin: {
-      stableId: "vet-companies@luan-plugins-official",
+      stableId: "vet-companies@quin-plugins-official",
       label: {
         cn: "企业尽调",
         en: "vet-companies",
@@ -283,7 +283,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Use this income and expense data to forecast cash flow for the next 13 weeks.",
     },
     plugin: {
-      stableId: "run-fpa@luan-plugins-official",
+      stableId: "run-fpa@quin-plugins-official",
       label: {
         cn: "经营分析",
         en: "run-fpa",
@@ -303,7 +303,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Summarize today’s watchlist performance and notable announcements.",
     },
     plugin: {
-      stableId: "watch-positions@luan-plugins-official",
+      stableId: "watch-positions@quin-plugins-official",
       label: {
         cn: "持仓跟踪",
         en: "watch-positions",
@@ -323,7 +323,7 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
       en: "Turn my recurring workflow into a reusable skill.",
     },
     plugin: {
-      stableId: "skill-creator@luan-plugins-official",
+      stableId: "skill-creator@quin-plugins-official",
       label: {
         cn: "技能创建器",
         en: "skill-creator",
@@ -333,20 +333,20 @@ export const officeSuggestedPrompts: RecommendedPrompt[] = [
   {
     id: "official-16",
     category: "utility",
-    iconUrl: "https://cdn-zcode.z.ai/zcode/official-plugin/assets/luan-guide/icon.png",
+    iconUrl: "https://cdn-zcode.z.ai/zcode/official-plugin/assets/quin-guide/icon.png",
     label: {
-      cn: "帮我检查当前的 Luan Work 配置，看看有哪些可以调整",
-      en: "Review my Luan Work configuration and suggest useful adjustments.",
+      cn: "帮我检查当前的 Quin Work 配置，看看有哪些可以调整",
+      en: "Review my Quin Work configuration and suggest useful adjustments.",
     },
     prompt: {
-      cn: "帮我检查当前的 Luan Work 配置，看看有哪些可以调整",
-      en: "Review my Luan Work configuration and suggest useful adjustments.",
+      cn: "帮我检查当前的 Quin Work 配置，看看有哪些可以调整",
+      en: "Review my Quin Work configuration and suggest useful adjustments.",
     },
     plugin: {
-      stableId: "luan-guide@luan-plugins-official",
+      stableId: "quin-guide@quin-plugins-official",
       label: {
-        cn: "Luan Work 使用指南",
-        en: "luan-guide",
+        cn: "Quin Work 使用指南",
+        en: "quin-guide",
       },
     },
   },

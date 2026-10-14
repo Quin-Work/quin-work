@@ -30,7 +30,7 @@ export async function listPdfJsCMapAssets(): Promise<PdfJsCMapAsset[]> {
 
 export function pdfJsCMapsPlugin(): Plugin {
   return {
-    name: "luan:pdfjs-cmaps",
+    name: "quin:pdfjs-cmaps",
     async buildStart() {
       for (const asset of await listPdfJsCMapAssets()) {
         this.emitFile({

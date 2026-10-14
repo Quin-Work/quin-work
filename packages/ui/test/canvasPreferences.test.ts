@@ -9,7 +9,7 @@ import {
 } from "../src/app-shell/canvas/canvasPreferences.js";
 
 /**
- * 画布本地偏好（PRD-Luan-Work.md FR-20.20 的"可开关"）。
+ * 画布本地偏好（PRD-Quin-Work.md FR-20.20 的"可开关"）。
  *
  * 三条要钉住的：
  * 1. **默认吸附开、网格关**：网格关是因为画布现在没有画网格——看不见的网格吸附只会让人以为拖不准；

@@ -42,7 +42,7 @@ describe("botsService config", () => {
             activeTaskId: null,
             updatedAt: 1,
             draftOptions: {
-              provider: "luan",
+              provider: "quin",
               modelSelection: {
                 providerId: "target",
                 modelId: "old",
@@ -398,7 +398,7 @@ describe("botsService config", () => {
             activeTaskId: null,
             updatedAt: 1,
             draftOptions: {
-              provider: "luan",
+              provider: "quin",
               modelSelection: {
                 providerId: "local-only",
                 modelId: "m",
@@ -427,7 +427,7 @@ describe("botsService config", () => {
       remoteWorkspaceService: {
         isConnected: vi.fn(async () => true),
         ensureConnected: vi.fn(async () => ({ ok: true })),
-        getLuanTaskService: vi.fn(async () => f.createLegacyTaskService()),
+        getQuinTaskService: vi.fn(async () => f.createLegacyTaskService()),
         getModelSelectionService: getRemote,
       },
       credentialService: f.createCredentialService({ "secret-1": "secret" }),

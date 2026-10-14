@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FeedbackTicketDetail } from "@luan/shared";
-import type { IFeedbackService } from "@luan/services";
+import type { FeedbackTicketDetail } from "@quin/shared";
+import type { IFeedbackService } from "@quin/services";
 
 function createTicket(id: string): FeedbackTicketDetail {
   return {
@@ -45,11 +45,11 @@ describe("TicketDetailView issue copy state", () => {
     const React = await import("react");
     const { renderToStaticMarkup } = await import("react-dom/server");
     const { TicketDetailView } = await import("@/feedback/TicketDetail.js");
-    const { LuanIntlProvider } = await import("@/i18n/IntlProvider.js");
+    const { QuinIntlProvider } = await import("@/i18n/IntlProvider.js");
 
     renderToStaticMarkup(
       React.createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         React.createElement(TicketDetailView, {
           ticket: createTicket("ticket-1"),

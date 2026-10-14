@@ -4,7 +4,7 @@ import type {
   GitBranchMutationResult,
   GitFileChange,
   GitHeadRefType,
-} from "@luan/shared";
+} from "@quin/shared";
 
 interface GitDirtySectionLike {
   changes: Array<{

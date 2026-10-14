@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { MonitorSmartphone } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { WebRemoteControlDialog } from "@/WebRemoteControlDialog.js";
 
@@ -19,7 +19,7 @@ export function MobileRemoteControlSection({
   workspacePath?: string;
   workspaceIdentity?: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {

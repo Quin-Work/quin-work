@@ -1,5 +1,5 @@
 /**
- * 画布的本地偏好（PRD-Luan-Work.md FR-20.20 的"可开关"）。
+ * 画布的本地偏好（PRD-Quin-Work.md FR-20.20 的"可开关"）。
  *
  * 与"上次看哪张画布"（`canvasActiveDocument.ts`）同类，但**不按 scope 分区**：
  * "要不要吸附"是这台机器上这个人的习惯，不该因为这个会话那个会话而变。
@@ -10,7 +10,7 @@
  * - **坏数据一律回默认**：读不出来就按默认值走，不让画布因为这个打不开。
  */
 
-const CANVAS_PREFERENCES_KEY = "luan-canvas-preferences";
+const CANVAS_PREFERENCES_KEY = "quin-canvas-preferences";
 
 /** 网格步长（内容单位）的上界：再大就已经不是"网格"而是"分格"了。 */
 const MAX_GRID_SIZE = 256;

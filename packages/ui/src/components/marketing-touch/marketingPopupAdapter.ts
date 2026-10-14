@@ -1,5 +1,5 @@
 import { additionalRequestModalSelectors } from "@/request-security-edition/errors.js";
-import { isStartPlanModelProviderId, type MarketingPopup } from "@luan/shared";
+import { isStartPlanModelProviderId, type MarketingPopup } from "@quin/shared";
 import type {
   CloudContentDialogPayload,
   CloudDialogHero,

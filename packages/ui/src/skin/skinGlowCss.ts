@@ -1,7 +1,7 @@
-import type { SkinInputGlowSettings, SkinSettings } from "@luan/shared";
+import type { SkinInputGlowSettings, SkinSettings } from "@quin/shared";
 
 const GLOW_PALETTE_FALLBACK = ["#38D9E8", "#5B8CFF", "#A78BFA"];
-const GLOW_CLASS = "luan-skin-glow-host";
+const GLOW_CLASS = "quin-skin-glow-host";
 
 /** 氛围灯 CSS 构建：渐变生成、亮度（含夜间窗口）与完整样式表。由 skinGlowEngine 调用。 */
 export function glowEnabled(s: SkinSettings | undefined): boolean {
@@ -68,7 +68,7 @@ export function glowGradient(g: Required<Omit<SkinInputGlowSettings, "userPreset
       mixColors(c0, "#ffffff", 0.25) + " 95%",
       head + " 100%",
     ];
-    return `conic-gradient(from var(--luan-glow-angle),${segs.join(",")})`;
+    return `conic-gradient(from var(--quin-glow-angle),${segs.join(",")})`;
   }
   const segs: string[] = [];
   for (let i = 0; i < n; i += 1) {
@@ -81,11 +81,11 @@ export function glowGradient(g: Required<Omit<SkinInputGlowSettings, "userPreset
     segs.push(`${cur} ${(start + seg * 0.7).toFixed(1)}%`);
     segs.push(`${rgbaStr(cur, valleyAlpha)} ${(start + seg).toFixed(1)}%`);
   }
-  return `conic-gradient(from var(--luan-glow-angle),${segs.join(",")})`;
+  return `conic-gradient(from var(--quin-glow-angle),${segs.join(",")})`;
 }
 
 export function glowStateGradient(color: string): string {
-  return `conic-gradient(from var(--luan-glow-angle),${color}55,${color},${color}88,${color}55)`;
+  return `conic-gradient(from var(--quin-glow-angle),${color}55,${color},${color}88,${color}55)`;
 }
 
 function glowInNightWindow(night: { from?: string; to?: string }): boolean {
@@ -120,96 +120,96 @@ export function buildGlowCss(
   const dir = g.direction;
   const anim =
     dir === "ccw"
-      ? "luan-glow-spin-rev var(--luan-glow-t) linear infinite"
+      ? "quin-glow-spin-rev var(--quin-glow-t) linear infinite"
       : dir === "alt"
-        ? "luan-glow-spin var(--luan-glow-t) ease-in-out infinite alternate"
-        : "luan-glow-spin var(--luan-glow-t) linear infinite";
+        ? "quin-glow-spin var(--quin-glow-t) ease-in-out infinite alternate"
+        : "quin-glow-spin var(--quin-glow-t) linear infinite";
   const breatheStyle = g.breatheStyle || "dim";
   const breatheSuffix =
     g.breatheAmp > 0
       ? breatheStyle === "glow"
-        ? ",luan-glow-breathe-glow var(--luan-glow-bt) ease-in-out infinite"
-        : ",luan-glow-ambient-breathe var(--luan-glow-bt) ease-in-out infinite"
+        ? ",quin-glow-breathe-glow var(--quin-glow-bt) ease-in-out infinite"
+        : ",quin-glow-ambient-breathe var(--quin-glow-bt) ease-in-out infinite"
       : "";
   const glowBlurBase = Math.max(4, g.glowBlur || 10) * (0.5 + (g.breatheAmp || 0.3) * 2);
 
   return (
     // @property 注册自定义属性后 Chromium 才能对其做关键帧插值（角度/长度），实现 GPU 合成流光
-    "@property --luan-glow-angle{syntax:'<angle>';inherits:false;initial-value:0deg}" +
-    "@property --luan-glow-hue{syntax:'<angle>';inherits:false;initial-value:0deg}" +
-    "@property --luan-glow-bblur{syntax:'<length>';inherits:false;initial-value:0px}" +
-    "@keyframes luan-glow-spin{0%{--luan-glow-angle:0deg}100%{--luan-glow-angle:360deg}}" +
-    "@keyframes luan-glow-spin-rev{0%{--luan-glow-angle:360deg}100%{--luan-glow-angle:0deg}}" +
-    "@keyframes luan-glow-breathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7)}}" +
-    "@keyframes luan-glow-ambient-breathe{0%,100%{opacity:calc(var(--luan-glow-b)/100)}50%{opacity:calc(var(--luan-glow-b)/100*var(--luan-glow-ba))}}" +
-    "@keyframes luan-glow-send{0%{filter:brightness(1)}25%{filter:brightness(2.4)}100%{filter:brightness(1)}}" +
-    "@keyframes luan-glow-bloom{0%{filter:brightness(1)}35%{filter:brightness(1.9)}100%{filter:brightness(1)}}" +
-    "@keyframes luan-glow-err{0%,100%{filter:brightness(1)}50%{filter:brightness(2.1)}}" +
-    "@keyframes luan-glow-breathe-glow{0%,100%{--luan-glow-bblur:0px}50%{--luan-glow-bblur:" +
+    "@property --quin-glow-angle{syntax:'<angle>';inherits:false;initial-value:0deg}" +
+    "@property --quin-glow-hue{syntax:'<angle>';inherits:false;initial-value:0deg}" +
+    "@property --quin-glow-bblur{syntax:'<length>';inherits:false;initial-value:0px}" +
+    "@keyframes quin-glow-spin{0%{--quin-glow-angle:0deg}100%{--quin-glow-angle:360deg}}" +
+    "@keyframes quin-glow-spin-rev{0%{--quin-glow-angle:360deg}100%{--quin-glow-angle:0deg}}" +
+    "@keyframes quin-glow-breathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7)}}" +
+    "@keyframes quin-glow-ambient-breathe{0%,100%{opacity:calc(var(--quin-glow-b)/100)}50%{opacity:calc(var(--quin-glow-b)/100*var(--quin-glow-ba))}}" +
+    "@keyframes quin-glow-send{0%{filter:brightness(1)}25%{filter:brightness(2.4)}100%{filter:brightness(1)}}" +
+    "@keyframes quin-glow-bloom{0%{filter:brightness(1)}35%{filter:brightness(1.9)}100%{filter:brightness(1)}}" +
+    "@keyframes quin-glow-err{0%,100%{filter:brightness(1)}50%{filter:brightness(2.1)}}" +
+    "@keyframes quin-glow-breathe-glow{0%,100%{--quin-glow-bblur:0px}50%{--quin-glow-bblur:" +
     Math.round(glowBlurBase) +
     "px}}" +
-    // 失焦/隐藏暂停（pauseOnHide）：JS 给 host 打 data-luan-paused
-    `.${GLOW_CLASS}[data-luan-paused]::before,.${GLOW_CLASS}[data-luan-paused]::after{animation-play-state:paused !important}` +
+    // 失焦/隐藏暂停（pauseOnHide）：JS 给 host 打 data-quin-paused
+    `.${GLOW_CLASS}[data-quin-paused]::before,.${GLOW_CLASS}[data-quin-paused]::after{animation-play-state:paused !important}` +
     `.${GLOW_CLASS}{transition:box-shadow .6s ease}` +
     // 不强制 position:relative（Slate 编辑器内部定位链对 position 敏感）；
     // 宿主本来没有定位时才由 JS 补（data 标记，可完整回滚）。
     `.${GLOW_CLASS}{` +
-    "--luan-glow-r:18px;" +
-    "--luan-glow-grad:" + glowGradient(g) + ";" +
-    `--luan-glow-t:${g.period}s;` +
-    `--luan-glow-w:${g.trackWidth}px;` +
-    `--luan-glow-b:${glowEffectiveBrightness(g)};` +
-    `--luan-glow-gblur:${g.glowBlur}px;` +
-    `--luan-glow-gb:${g.glowOpacity};` +
-    `--luan-glow-fb:${g.states.focus?.on ? g.states.focus.boost ?? 0 : 0};` +
-    `--luan-glow-dim:${g.states.blur?.on ? g.states.blur.dim ?? 0 : 0};` +
-    `--luan-glow-ease:${g.easing};` +
-    `--luan-glow-odur:${g.states.send?.dur ?? 0.8}s;` +
-    `--luan-glow-en:${g.states.error?.pulses ?? 2};` +
-    `--luan-glow-ba:${1 + g.breatheAmp};` +
-    `--luan-glow-bt:${g.breathePeriod}s;` +
+    "--quin-glow-r:18px;" +
+    "--quin-glow-grad:" + glowGradient(g) + ";" +
+    `--quin-glow-t:${g.period}s;` +
+    `--quin-glow-w:${g.trackWidth}px;` +
+    `--quin-glow-b:${glowEffectiveBrightness(g)};` +
+    `--quin-glow-gblur:${g.glowBlur}px;` +
+    `--quin-glow-gb:${g.glowOpacity};` +
+    `--quin-glow-fb:${g.states.focus?.on ? g.states.focus.boost ?? 0 : 0};` +
+    `--quin-glow-dim:${g.states.blur?.on ? g.states.blur.dim ?? 0 : 0};` +
+    `--quin-glow-ease:${g.easing};` +
+    `--quin-glow-odur:${g.states.send?.dur ?? 0.8}s;` +
+    `--quin-glow-en:${g.states.error?.pulses ?? 2};` +
+    `--quin-glow-ba:${1 + g.breatheAmp};` +
+    `--quin-glow-bt:${g.breathePeriod}s;` +
     "}" +
     // 伪元素圆角不 inherit：内层输入框是 rounded-2xl，光轨 18px 近似贴合
-    `.${GLOW_CLASS}::before,.${GLOW_CLASS}::after{content:\"\";position:absolute;pointer-events:none;border-radius:var(--luan-glow-r)}` +
+    `.${GLOW_CLASS}::before,.${GLOW_CLASS}::after{content:\"\";position:absolute;pointer-events:none;border-radius:var(--quin-glow-r)}` +
     // 光芯：细环（mask 挖出环形，conic 渐变随角度旋转）
     `.${GLOW_CLASS}::before{` +
-    "inset:calc(var(--luan-glow-w) * -1 - 1px);padding:var(--luan-glow-w);" +
-    "background:var(--luan-glow-grad);" +
+    "inset:calc(var(--quin-glow-w) * -1 - 1px);padding:var(--quin-glow-w);" +
+    "background:var(--quin-glow-grad);" +
     "-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);" +
     "-webkit-mask-composite:xor;" +
     "mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);" +
     "mask-composite:exclude;" +
-    "opacity:calc(var(--luan-glow-b)/100);" +
-    `animation:${anim}${g.breatheAmp > 0 && breatheStyle === "dim" ? ",luan-glow-ambient-breathe var(--luan-glow-bt) ease-in-out infinite" : ""};z-index:1}` +
+    "opacity:calc(var(--quin-glow-b)/100);" +
+    `animation:${anim}${g.breatheAmp > 0 && breatheStyle === "dim" ? ",quin-glow-ambient-breathe var(--quin-glow-bt) ease-in-out infinite" : ""};z-index:1}` +
     // 光晕：外层模糊扩散。必须同样做 ring mask 只画环形带，否则模糊矩形会糊住编辑器内容
     `.${GLOW_CLASS}::after{` +
-    "inset:calc(var(--luan-glow-w) * -1 - var(--luan-glow-gblur) - 1px);" +
-    "padding:calc(var(--luan-glow-w) + var(--luan-glow-gblur));" +
-    "background:var(--luan-glow-grad);" +
+    "inset:calc(var(--quin-glow-w) * -1 - var(--quin-glow-gblur) - 1px);" +
+    "padding:calc(var(--quin-glow-w) + var(--quin-glow-gblur));" +
+    "background:var(--quin-glow-grad);" +
     "-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);" +
     "-webkit-mask-composite:xor;" +
     "mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);" +
     "mask-composite:exclude;" +
-    "filter:blur(calc(var(--luan-glow-gblur) + var(--luan-glow-bblur)));" +
-    "opacity:calc(var(--luan-glow-gb)/100*var(--luan-glow-b)/40);" +
+    "filter:blur(calc(var(--quin-glow-gblur) + var(--quin-glow-bblur)));" +
+    "opacity:calc(var(--quin-glow-gb)/100*var(--quin-glow-b)/40);" +
     `animation:${anim}${breatheSuffix};z-index:-1}` +
     // 聚焦增强 / 失焦降亮
-    `.${GLOW_CLASS}[data-luan-focus]::before{opacity:calc((var(--luan-glow-b) + var(--luan-glow-fb))/100)}` +
-    `.${GLOW_CLASS}[data-luan-focus]::after{opacity:calc(var(--luan-glow-gb)/100*(var(--luan-glow-b) + var(--luan-glow-fb))/40)}` +
-    `.${GLOW_CLASS}[data-luan-blur]::before{opacity:calc(var(--luan-glow-b)*(100 - var(--luan-glow-dim))/10000)}` +
-    `.${GLOW_CLASS}[data-luan-blur]::after{opacity:calc(var(--luan-glow-gb)/100*var(--luan-glow-b)*(100 - var(--luan-glow-dim))/4000)}` +
+    `.${GLOW_CLASS}[data-quin-focus]::before{opacity:calc((var(--quin-glow-b) + var(--quin-glow-fb))/100)}` +
+    `.${GLOW_CLASS}[data-quin-focus]::after{opacity:calc(var(--quin-glow-gb)/100*(var(--quin-glow-b) + var(--quin-glow-fb))/40)}` +
+    `.${GLOW_CLASS}[data-quin-blur]::before{opacity:calc(var(--quin-glow-b)*(100 - var(--quin-glow-dim))/10000)}` +
+    `.${GLOW_CLASS}[data-quin-blur]::after{opacity:calc(var(--quin-glow-gb)/100*var(--quin-glow-b)*(100 - var(--quin-glow-dim))/4000)}` +
     // 生成中：flow 变速流光 / breath 呼吸 / static 定亮
-    `.${GLOW_CLASS}[data-luan-state='working'][data-luan-wmode='breath']::before{animation:${anim},luan-glow-breathe calc(var(--luan-glow-wt,5)*1s) var(--luan-glow-ease) infinite}` +
-    `.${GLOW_CLASS}[data-luan-state='working'][data-luan-wmode='static']::before{filter:brightness(1.4)}` +
-    // 一次性事件：send 扫光 / done 扩散 / error 脉冲（颜色由 JS 临时改 --luan-glow-grad）
-    `.${GLOW_CLASS}[data-luan-once='send']::before{animation:${anim},luan-glow-send var(--luan-glow-odur) ease-out 1}` +
-    `.${GLOW_CLASS}[data-luan-once='done']::before{animation:${anim},luan-glow-bloom var(--luan-glow-odur) var(--luan-glow-ease) 1}` +
-    `.${GLOW_CLASS}[data-luan-once='error']::before{animation:${anim},luan-glow-err calc(var(--luan-glow-odur)/var(--luan-glow-en)) ease-in-out var(--luan-glow-en)}` +
+    `.${GLOW_CLASS}[data-quin-state='working'][data-quin-wmode='breath']::before{animation:${anim},quin-glow-breathe calc(var(--quin-glow-wt,5)*1s) var(--quin-glow-ease) infinite}` +
+    `.${GLOW_CLASS}[data-quin-state='working'][data-quin-wmode='static']::before{filter:brightness(1.4)}` +
+    // 一次性事件：send 扫光 / done 扩散 / error 脉冲（颜色由 JS 临时改 --quin-glow-grad）
+    `.${GLOW_CLASS}[data-quin-once='send']::before{animation:${anim},quin-glow-send var(--quin-glow-odur) ease-out 1}` +
+    `.${GLOW_CLASS}[data-quin-once='done']::before{animation:${anim},quin-glow-bloom var(--quin-glow-odur) var(--quin-glow-ease) 1}` +
+    `.${GLOW_CLASS}[data-quin-once='error']::before{animation:${anim},quin-glow-err calc(var(--quin-glow-odur)/var(--quin-glow-en)) ease-in-out var(--quin-glow-en)}` +
     // 全谱色相循环（hue-rotate 只动 filter，不重排）
     (g.hueCycle
-      ? `@keyframes luan-glow-hue{0%{--luan-glow-hue:0deg}100%{--luan-glow-hue:${g.hueRange}deg}}` +
-        `.${GLOW_CLASS}::before{animation:${anim},luan-glow-hue ${g.period * 2}s ease-in-out infinite alternate;filter:hue-rotate(var(--luan-glow-hue))}` +
-        `.${GLOW_CLASS}::after{animation:${anim},luan-glow-hue ${g.period * 2}s ease-in-out infinite alternate;filter:blur(var(--luan-glow-gblur)) hue-rotate(var(--luan-glow-hue))}`
+      ? `@keyframes quin-glow-hue{0%{--quin-glow-hue:0deg}100%{--quin-glow-hue:${g.hueRange}deg}}` +
+        `.${GLOW_CLASS}::before{animation:${anim},quin-glow-hue ${g.period * 2}s ease-in-out infinite alternate;filter:hue-rotate(var(--quin-glow-hue))}` +
+        `.${GLOW_CLASS}::after{animation:${anim},quin-glow-hue ${g.period * 2}s ease-in-out infinite alternate;filter:blur(var(--quin-glow-gblur)) hue-rotate(var(--quin-glow-hue))}`
       : "") +
     // 无障碍：系统要求减少动态时冻结为静态渐变
     "@media (prefers-reduced-motion:reduce){" +

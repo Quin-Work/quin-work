@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "luan: tsup watch (debug)",
+      "label": "quin: tsup watch (debug)",
       "type": "process",
       "command": "node",
       "args": [
@@ -15,7 +15,7 @@
       "presentation": {
         "reveal": "always",
         "panel": "dedicated",
-        "group": "luan-debug"
+        "group": "quin-debug"
       },
       "problemMatcher": {
         "owner": "custom",
@@ -31,7 +31,7 @@
       }
     },
     {
-      "label": "luan: vite dev",
+      "label": "quin: vite dev",
       "type": "process",
       "command": "node",
       "args": [
@@ -44,7 +44,7 @@
       "presentation": {
         "reveal": "always",
         "panel": "dedicated",
-        "group": "luan-debug"
+        "group": "quin-debug"
       },
       "problemMatcher": {
         "owner": "custom",
@@ -60,15 +60,15 @@
       }
     },
     {
-      "label": "luan: prepare desktop debug",
+      "label": "quin: prepare desktop debug",
       "dependsOn": [
-        "luan: tsup watch (debug)",
-        "luan: vite dev"
+        "quin: tsup watch (debug)",
+        "quin: vite dev"
       ],
       "dependsOrder": "parallel"
     },
     {
-      "label": "luan: start electron (debug)",
+      "label": "quin: start electron (debug)",
       "type": "process",
       "command": "node",
       "args": [
@@ -79,12 +79,12 @@
       },
       "isBackground": true,
       "dependsOn": [
-        "luan: prepare desktop debug"
+        "quin: prepare desktop debug"
       ],
       "presentation": {
         "reveal": "always",
         "panel": "dedicated",
-        "group": "luan-debug"
+        "group": "quin-debug"
       },
       "problemMatcher": {
         "owner": "custom",
@@ -100,7 +100,7 @@
       }
     },
     {
-      "label": "luan: start electron (debug with host inspect)",
+      "label": "quin: start electron (debug with host inspect)",
       "type": "process",
       "command": "node",
       "args": [
@@ -112,12 +112,12 @@
       },
       "isBackground": true,
       "dependsOn": [
-        "luan: prepare desktop debug"
+        "quin: prepare desktop debug"
       ],
       "presentation": {
         "reveal": "always",
         "panel": "dedicated",
-        "group": "luan-debug"
+        "group": "quin-debug"
       },
       "problemMatcher": {
         "owner": "custom",

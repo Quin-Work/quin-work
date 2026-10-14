@@ -3,7 +3,7 @@ import { FolderPlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import type { SelfHostedTeams } from "@/hooks/useSelfHostedTeams.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { canManageTeam } from "@/settings/teamSettingsPresentation.js";
 
@@ -16,7 +16,7 @@ import { canManageTeam } from "@/settings/teamSettingsPresentation.js";
  * 建项目需要 `manage_team`（服务端就是按这个权限判的），因此只有 owner 看得到输入框。
  */
 export function TeamProjectsCard({ teams }: { teams: SelfHostedTeams }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [name, setName] = useState("");
   const [workspacePath, setWorkspacePath] = useState("");
 

@@ -214,11 +214,11 @@ describe("app settings", () => {
       releaseDate: "2026-06-23T13:48:54.438Z",
       releaseNotesByLocale: {
         "zh-CN": {
-          title: "Luan Work v3.1.4",
+          title: "Quin Work v3.1.4",
           markdown: "## 新功能\n- 中文说明",
         },
         "en-US": {
-          title: "Luan Work v3.1.4",
+          title: "Quin Work v3.1.4",
           markdown: "## New Features\n- English notes",
         },
       },

@@ -1,8 +1,8 @@
 import { useState, useCallback, useMemo, useRef } from "react";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
-import type { ModelConnectivityResult } from "@luan/shared";
-import type { ModelDiscoveryResult } from "@luan/services";
-import type { ProviderSettingsView } from "@luan/services";
+import type { ModelConnectivityResult } from "@quin/shared";
+import type { ModelDiscoveryResult } from "@quin/services";
+import type { ProviderSettingsView } from "@quin/services";
 import { useServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 import { useProviderSettingsServiceView } from "@/hooks/useProviderSettingsView.js";

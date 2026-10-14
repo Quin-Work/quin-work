@@ -6,13 +6,13 @@ import { basename, join, win32 } from "node:path";
 import { homedir } from "node:os";
 import {
   DATA_BASE_DIR_FORBIDDEN_WINDOWS_INSTALL_DIR_ERROR_CODE,
-  LUAN_AGENT_RUNTIME,
-} from "@luan/shared";
-import { ensureOwnerOnlyDirectory } from "@luan/shared/node";
+  QUIN_AGENT_RUNTIME,
+} from "@quin/shared";
+import { ensureOwnerOnlyDirectory } from "@quin/shared/node";
 
 let _dataBaseDir: string | null = null;
-export const LUAN_WINDOWS_APP_INSTALL_DIR_ENV = "LUAN_WINDOWS_APP_INSTALL_DIR";
-const envDataBaseDir = process.env.LUAN_DATA_BASE_DIR?.trim() || null;
+export const QUIN_WINDOWS_APP_INSTALL_DIR_ENV = "QUIN_WINDOWS_APP_INSTALL_DIR";
+const envDataBaseDir = process.env.QUIN_DATA_BASE_DIR?.trim() || null;
 const defaultDataBaseDir = process.env.HOME?.trim() || homedir();
 
 export interface DataBaseDirTargetValidationOptions {
@@ -34,7 +34,7 @@ export function setDataBaseDir(dir: string | null): void {
   _dataBaseDir = dir?.trim() || null;
 }
 
-/** Get the current base directory. Priority: setDataBaseDir() > env LUAN_DATA_BASE_DIR > homedir(). */
+/** Get the current base directory. Priority: setDataBaseDir() > env QUIN_DATA_BASE_DIR > homedir(). */
 export function getDataBaseDir(): string {
   if (_dataBaseDir) return _dataBaseDir;
   if (envDataBaseDir) return envDataBaseDir;
@@ -43,32 +43,32 @@ export function getDataBaseDir(): string {
   return defaultDataBaseDir;
 }
 
-/** {dataBaseDir}/.luan */
-export function getLuanDataRootDir(): string {
-  return join(getDataBaseDir(), ".luan");
+/** {dataBaseDir}/.quin */
+export function getQuinDataRootDir(): string {
+  return join(getDataBaseDir(), ".quin");
 }
 
-/** 非项目对话共享的真实工作目录；默认 ~/.luan/workspace/default。 */
+/** 非项目对话共享的真实工作目录；默认 ~/.quin/workspace/default。 */
 export function getConversationWorkspaceDir(): string {
-  return join(getLuanDataRootDir(), "workspace", "default");
+  return join(getQuinDataRootDir(), "workspace", "default");
 }
 
 /**
- * 启动时把数据目录权限收紧到 0700（PRD-Luan-Work.md FR-3.10）。
+ * 启动时把数据目录权限收紧到 0700（PRD-Quin-Work.md FR-3.10）。
  *
- * 覆盖的是**我们自己拥有的**那几层：`~/.luan` 与 `~/.luan/v2`（账号库、设置、审计、崩溃记录都在这两棵里）。
+ * 覆盖的是**我们自己拥有的**那几层：`~/.quin` 与 `~/.quin/v2`（账号库、设置、审计、崩溃记录都在这两棵里）。
  * 不递归整棵树：会话工作区（`workspace/`）里是用户项目的副本，收紧它们的权限会改变用户对自己文件的预期。
  *
  * Windows 上 chmod 对目录不生效（见 `ensureOwnerOnlyDirectory`），那里只保证目录存在。
  */
-export async function ensurePrivateLuanDataDirectories(): Promise<void> {
-  await ensureOwnerOnlyDirectory(getLuanDataRootDir());
+export async function ensurePrivateQuinDataDirectories(): Promise<void> {
+  await ensureOwnerOnlyDirectory(getQuinDataRootDir());
   await ensureOwnerOnlyDirectory(getAppConfigDir());
 }
 
-/** {dataBaseDir}/.luan/v2 */
+/** {dataBaseDir}/.quin/v2 */
 export function getAppConfigDir(): string {
-  return join(getLuanDataRootDir(), "v2");
+  return join(getQuinDataRootDir(), "v2");
 }
 
 function readEnvValue(env: Record<string, string | undefined>, key: string): string | undefined {
@@ -129,11 +129,11 @@ function collectWindowsForbiddenAppInstallDirs(
   const localAppData = readEnvValue(env, "LOCALAPPDATA");
   const candidates = [
     options.appInstallDir,
-    readEnvValue(env, LUAN_WINDOWS_APP_INSTALL_DIR_ENV),
-    programFiles ? win32.join(programFiles, "Luan") : null,
-    programFilesX86 ? win32.join(programFilesX86, "Luan") : null,
-    programW6432 ? win32.join(programW6432, "Luan") : null,
-    localAppData ? win32.join(localAppData, "Programs", "Luan") : null,
+    readEnvValue(env, QUIN_WINDOWS_APP_INSTALL_DIR_ENV),
+    programFiles ? win32.join(programFiles, "Quin") : null,
+    programFilesX86 ? win32.join(programFilesX86, "Quin") : null,
+    programW6432 ? win32.join(programW6432, "Quin") : null,
+    localAppData ? win32.join(localAppData, "Programs", "Quin") : null,
   ];
   const seen = new Set<string>();
   const result: string[] = [];
@@ -176,15 +176,15 @@ export function validateDataBaseDirTarget(
 }
 
 export function getExportLogStageDir(): string {
-  return join(getLuanDataRootDir(), "export-log-stage");
+  return join(getQuinDataRootDir(), "export-log-stage");
 }
 
 export function getExportLogDir(): string {
-  return join(getLuanDataRootDir(), "export-log");
+  return join(getQuinDataRootDir(), "export-log");
 }
 
 export function getFeedbackRootDir(): string {
-  return join(getLuanDataRootDir(), "feedback");
+  return join(getQuinDataRootDir(), "feedback");
 }
 
 export function getFeedbackAttachmentDir(): string {
@@ -196,10 +196,10 @@ export function getFeedbackLogArchiveDir(): string {
 }
 
 export function getGitCheckpointIndexRootDir(): string {
-  return join(getLuanDataRootDir(), "git-checkpoint-index");
+  return join(getQuinDataRootDir(), "git-checkpoint-index");
 }
 
-/** ~/.luan/v2/tasks-index.sqlite */
+/** ~/.quin/v2/tasks-index.sqlite */
 export function getTasksIndexDatabasePath(): string {
   return join(getAppConfigDir(), "tasks-index.sqlite");
 }
@@ -209,7 +209,7 @@ function getWorkspaceKey(workspacePath: string, workspaceIdentity?: string): str
   return workspaceIdentity?.trim() || workspacePath;
 }
 
-/** 与 Luan session 持久化一致：使用 workspaceKey 的 SHA-256 前 12 位 */
+/** 与 Quin session 持久化一致：使用 workspaceKey 的 SHA-256 前 12 位 */
 export function getWorkspaceHash(workspacePath: string, workspaceIdentity?: string): string {
   return createHash("sha256")
     .update(getWorkspaceKey(workspacePath, workspaceIdentity))
@@ -217,12 +217,12 @@ export function getWorkspaceHash(workspacePath: string, workspaceIdentity?: stri
     .slice(0, 12);
 }
 
-/** ~/.luan/v2/sessions/{workspaceHash} */
+/** ~/.quin/v2/sessions/{workspaceHash} */
 function getTaskSessionDir(workspacePath: string, workspaceIdentity?: string): string {
   return join(getAppConfigDir(), "sessions", getWorkspaceHash(workspacePath, workspaceIdentity));
 }
 
-/** ~/.luan/v2/sessions/{workspaceHash}/{taskId}.json */
+/** ~/.quin/v2/sessions/{workspaceHash}/{taskId}.json */
 export function getLegacyTaskSessionSnapshotPath(
   workspacePath: string,
   taskId: string,
@@ -231,7 +231,7 @@ export function getLegacyTaskSessionSnapshotPath(
   return join(getTaskSessionDir(workspacePath, workspaceIdentity), `${taskId}.json`);
 }
 
-/** ~/.luan/v2/sessions/{workspaceHash}/{taskId}.deleted.json */
+/** ~/.quin/v2/sessions/{workspaceHash}/{taskId}.deleted.json */
 export function getLegacyDeletedTaskSessionSnapshotPath(
   workspacePath: string,
   taskId: string,
@@ -241,24 +241,24 @@ export function getLegacyDeletedTaskSessionSnapshotPath(
 }
 
 /**
- * GLM（唯一 agent provider）的配置目录：~/.luan/cli。
- * Bugfix：GLM 配置改为直接读写新版 luan-cli 的全局配置目录，不做 workspace 隔离，
+ * GLM（唯一 agent provider）的配置目录：~/.quin/cli。
+ * Bugfix：GLM 配置改为直接读写新版 quin-cli 的全局配置目录，不做 workspace 隔离，
  * 避免同机不同工作区配置漂移。
  */
 export function getProviderWorkspaceConfigDir(): string {
-  return LUAN_AGENT_RUNTIME.nativeConfigDir
-    ? join(getDataBaseDir(), LUAN_AGENT_RUNTIME.nativeConfigDir)
-    : join(getDataBaseDir(), ".luan", "cli");
+  return QUIN_AGENT_RUNTIME.nativeConfigDir
+    ? join(getDataBaseDir(), QUIN_AGENT_RUNTIME.nativeConfigDir)
+    : join(getDataBaseDir(), ".quin", "cli");
 }
 
 /**
- * Copy the .luan/v2 data directory from one base dir to another.
+ * Copy the .quin/v2 data directory from one base dir to another.
  * Excludes setting.json and its transient atomic-write siblings — bootstrap
  * state must only live at the default homedir location.
  */
 export async function copyDataDirectory(oldBaseDir: string, newBaseDir: string): Promise<void> {
-  const oldDir = join(oldBaseDir, ".luan", "v2");
-  const newDir = join(newBaseDir, ".luan", "v2");
+  const oldDir = join(oldBaseDir, ".quin", "v2");
+  const newDir = join(newBaseDir, ".quin", "v2");
   await cp(oldDir, newDir, {
     recursive: true,
     force: false,

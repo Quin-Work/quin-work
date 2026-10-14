@@ -19,20 +19,20 @@ vi.mock("node:child_process", () => ({
   spawn: mocks.spawn,
 }));
 
-vi.mock("@luan/server/remote/docker-detect.js", () => ({
+vi.mock("@quin/server/remote/docker-detect.js", () => ({
   isDockerAvailable: mocks.isDockerAvailable,
   listDockerContainers: mocks.listDockerContainers,
   resolveDockerCommand: mocks.resolveDockerCommand,
 }));
 
-import { DockerBackend } from "@luan/server/remote/docker-backend.js";
+import { DockerBackend } from "@quin/server/remote/docker-backend.js";
 
 const RESOLVED_DOCKER_COMMAND = "/resolved/bin/docker";
 
 function createBackend(): DockerBackend {
   return new DockerBackend({
     kind: "docker",
-    container: "luan-dev",
+    container: "quin-dev",
   });
 }
 
@@ -80,7 +80,7 @@ describe("DockerBackend docker command resolution", () => {
       {
         id: "abc123",
         image: "ubuntu:24.04",
-        name: "luan-dev",
+        name: "quin-dev",
         state: "running",
         status: "Up 2 minutes",
       },
@@ -106,13 +106,13 @@ describe("DockerBackend docker command resolution", () => {
 
     expect(mocks.execFile).toHaveBeenCalledWith(
       RESOLVED_DOCKER_COMMAND,
-      ["exec", "-i", "luan-dev", "sh", "-lc", "printf %s ~"],
+      ["exec", "-i", "quin-dev", "sh", "-lc", "printf %s ~"],
       expect.any(Object),
       expect.any(Function),
     );
     expect(mocks.spawn).toHaveBeenCalledWith(
       RESOLVED_DOCKER_COMMAND,
-      ["exec", "-i", "luan-dev", "sh", "-lc", "printf ok"],
+      ["exec", "-i", "quin-dev", "sh", "-lc", "printf ok"],
       expect.any(Object),
     );
   });
@@ -126,11 +126,11 @@ describe("DockerBackend docker command resolution", () => {
     });
     const backend = createBackend();
 
-    await backend.upload(fileURLToPath(import.meta.url), "~/.luan/server/server.tgz");
+    await backend.upload(fileURLToPath(import.meta.url), "~/.quin/server/server.tgz");
 
     expect(mocks.spawn).toHaveBeenCalledWith(
       RESOLVED_DOCKER_COMMAND,
-      ["exec", "-i", "luan-dev", "sh", "-lc", "cat > '/root/.luan/server/server.tgz'"],
+      ["exec", "-i", "quin-dev", "sh", "-lc", "cat > '/root/.quin/server/server.tgz'"],
       expect.any(Object),
     );
     expect(mocks.execFile.mock.calls.some((call) => (call[1] as string[])[0] === "cp")).toBe(false);
@@ -174,13 +174,13 @@ describe("DockerBackend docker command resolution", () => {
     const backend = createBackend();
     const progress: Array<{ uploadedBytes: number; totalBytes: number }> = [];
 
-    await backend.upload(localPath, "~/.luan/tmp/attachment.bin", {
+    await backend.upload(localPath, "~/.quin/tmp/attachment.bin", {
       onProgress: (event) => progress.push(event),
     });
 
     expect(mocks.spawn).toHaveBeenCalledWith(
       RESOLVED_DOCKER_COMMAND,
-      ["exec", "-i", "luan-dev", "sh", "-lc", "cat > '/root/.luan/tmp/attachment.bin'"],
+      ["exec", "-i", "quin-dev", "sh", "-lc", "cat > '/root/.quin/tmp/attachment.bin'"],
       expect.any(Object),
     );
     expect(progress.at(-1)).toEqual({

@@ -1,4 +1,4 @@
-import type { BotCommandPolicy } from "@luan/shared";
+import type { BotCommandPolicy } from "@quin/shared";
 const BOT_POLICY_COMMAND_ORDER = [
   "status",
   "new",

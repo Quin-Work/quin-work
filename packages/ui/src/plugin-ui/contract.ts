@@ -4,9 +4,9 @@ import type {
   McpToolUiCsp,
   PluginSandboxHandle,
   PluginUiScopeRef,
-} from "@luan/shared/mcp-apps";
-import { buildPluginSandboxScopeId } from "@luan/shared/mcp-apps";
-import type { AttachmentRef, ConversationInputSource } from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/mcp-apps";
+import { buildPluginSandboxScopeId } from "@quin/shared/mcp-apps";
+import type { AttachmentRef, ConversationInputSource } from "@quin/shared/quin-protocol-v4";
 import type { ReactNode } from "react";
 import type { PluginUiImageBlock } from "./domain/pluginUiImageBlocks.js";
 

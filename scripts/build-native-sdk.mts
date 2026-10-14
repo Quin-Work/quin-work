@@ -1,5 +1,5 @@
 /**
- * 原生客户端 SDK 一致性向量的生成入口（PRD-Luan-Work.md FR-8.24）。
+ * 原生客户端 SDK 一致性向量的生成入口（PRD-Quin-Work.md FR-8.24）。
  *
  * 用法：
  *   pnpm native:sdk         # 生成（写盘）

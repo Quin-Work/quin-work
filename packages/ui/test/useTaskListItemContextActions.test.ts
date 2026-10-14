@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LuanProvider } from "@luan/shared";
+import type { QuinProvider } from "@quin/shared";
 import {
   resolveProviderConfigOpenTargetPath,
   useTaskListItemContextActions,
@@ -84,7 +84,7 @@ function HookProbe({
   workspacePath: string;
   remoteSessionId?: string;
   workspaceIdentity?: string;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   loadProviderConfig?: boolean;
 }) {
   latestResult = useTaskListItemContextActions({

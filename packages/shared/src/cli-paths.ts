@@ -1,7 +1,7 @@
 /**
  * 本机目录约定（跨进程共用的**唯一一份**）。
  *
- * 为什么必须放在这里：同一批路径现在有两个读取方——**agent**（apps/luan-cli：造沙箱副本、读工作流模板、
+ * 为什么必须放在这里：同一批路径现在有两个读取方——**agent**（apps/quin-cli：造沙箱副本、读工作流模板、
  * 读托管策略）与 **界面进程**（要显示"有几份副本""模板放哪了"）。两边各写一遍字符串，
  * 表现就是"设置页说缺模板、agent 却读到了"，而这类不一致从任何一边看都像是对方有 bug。
  *
@@ -30,7 +30,7 @@ export const COMFY_VIDEO_WORKFLOW_FILE_NAME = "video-workflow.json";
 
 /** 托管策略的平台默认位置（管理员可写、普通用户不可写）。 */
 export const MANAGED_POLICY_PATHS = {
-  darwin: "/Library/Application Support/Luan/managed-policy.json",
-  linux: "/etc/luan/managed-policy.json",
-  win32: "C:\\ProgramData\\Luan\\managed-policy.json",
+  darwin: "/Library/Application Support/Quin/managed-policy.json",
+  linux: "/etc/quin/managed-policy.json",
+  win32: "C:\\ProgramData\\Quin\\managed-policy.json",
 } as const;

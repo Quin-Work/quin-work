@@ -1,11 +1,11 @@
-import type { Event } from "@luan/rpc";
+import type { Event } from "@quin/rpc";
 import type {
   GenUiScope,
   GenUiStateChange,
   GenUiStateEntry,
   GenUiStateTarget,
   GenUiWidgetState,
-} from "@luan/shared/gen-ui";
+} from "@quin/shared/gen-ui";
 export interface GenUiStateStorage {
   get(target: GenUiStateTarget): Promise<GenUiWidgetState | null>;
   set(target: GenUiStateTarget, state: GenUiWidgetState): Promise<void>;

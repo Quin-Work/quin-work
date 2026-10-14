@@ -1,11 +1,11 @@
-import { Emitter } from "@luan/rpc";
+import { Emitter } from "@quin/rpc";
 import {
   HostResponseTypes,
   HostMessageTypes,
   broadcastMessageSchema,
   hostBroadcastClaimResultMessageSchema,
   hostBroadcastEnvelopeSchema,
-} from "@luan/shared";
+} from "@quin/shared";
 import type {
   BroadcastClaimAcquireResult,
   BroadcastClaimLease,

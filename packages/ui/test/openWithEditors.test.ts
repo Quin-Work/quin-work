@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EditorInfo } from "@luan/shared";
+import type { EditorInfo } from "@quin/shared";
 import { isFileManagerOpenTarget, sortInstalledEditorsForOpenWith } from "@/lib/openWithEditors.js";
 
 function makeEditor(id: string): EditorInfo {

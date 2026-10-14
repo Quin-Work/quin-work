@@ -4,19 +4,19 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
-import type { IServiceAccessor, LuanTaskListKind } from "@luan/services";
-import type { LuanTaskMeta } from "@luan/shared";
+import { Emitter } from "@quin/rpc";
+import type { IServiceAccessor, QuinTaskListKind } from "@quin/services";
+import type { QuinTaskMeta } from "@quin/shared";
 import type {
   SessionsIndexTopicFrame,
   SessionsIndexTopicWireFrame,
   SessionSummary,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { useTaskQueryCacheStore } from "@/store/taskQueryCacheStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 
 function createSession(overrides: Partial<SessionSummary> = {}): SessionSummary {
@@ -42,7 +42,7 @@ function createWorkspaceTab(): WorkspaceTabState {
   };
 }
 
-function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTaskMeta(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     createdAt: 1,
     mode: "default",
@@ -52,7 +52,7 @@ function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
     updatedAt: 2,
     workspacePath: "/workspace",
     ...overrides,
-  } as LuanTaskMeta;
+  } as QuinTaskMeta;
 }
 
 function createMinimalElement(ownerDocument: Document, tagName = "div") {
@@ -165,15 +165,15 @@ function physicalFrame(
 }
 
 interface HarnessOptions {
-  kind: LuanTaskListKind;
+  kind: QuinTaskListKind;
   expanded?: boolean;
   searchQuery?: string;
   sessions: SessionSummary[];
   pinnedIds?: string[];
   archivedTaskIds?: string[];
-  activeTaskMetas?: LuanTaskMeta[];
-  archivedTaskMetas?: LuanTaskMeta[];
-  pinnedTaskMetas?: LuanTaskMeta[];
+  activeTaskMetas?: QuinTaskMeta[];
+  archivedTaskMetas?: QuinTaskMeta[];
+  pinnedTaskMetas?: QuinTaskMeta[];
 }
 
 function v4Handshake() {
@@ -232,7 +232,7 @@ async function renderHarness(options: HarnessOptions) {
       createTaskMeta({ taskId, title: taskId, traceId: `trace-${taskId}` }),
     );
   const controllerFrames = new Emitter<never>();
-  const controllerListTaskList = vi.fn(async (params: { kind: LuanTaskListKind; search?: string; limit?: number }) => {
+  const controllerListTaskList = vi.fn(async (params: { kind: QuinTaskListKind; search?: string; limit?: number }) => {
     if (params.search) {
       return listTaskList();
     }
@@ -282,7 +282,7 @@ async function renderHarness(options: HarnessOptions) {
       unsubscribeControllerV4: vi.fn(async () => {}),
       onDynamicControllerFrame: () => controllerFrames.event,
     },
-    luanTaskService: {
+    quinTaskService: {
       listTaskList,
       listPinnedTaskIds: vi.fn(async () => options.pinnedIds ?? []),
       listArchivedTasks: vi.fn(async () => archivedTaskMetas),
@@ -290,7 +290,7 @@ async function renderHarness(options: HarnessOptions) {
       listPinnedTasks: vi.fn(async () => pinnedTaskMetas),
       onDynamicWorkspaceEvent: () => () => ({ dispose() {} }),
     },
-    luanAgentService: {
+    quinAgentService: {
       ...v4Handshake(),
       subscribeSessionsIndexV4: vi.fn(async () => {
         const initial = snapshotFrame(options.sessions);
@@ -349,7 +349,7 @@ describe("useGlobalTaskList tasks-index 行 + sessions-index detail", () => {
       sessionIdByWorkspaceIdentity: {},
       sessionIdByWorkspacePath: {},
     });
-    useLuanSessionStore.setState({ workspaces: {} });
+    useQuinSessionStore.setState({ workspaces: {} });
     delete (globalThis as { document?: unknown }).document;
     delete (globalThis as { window?: unknown }).window;
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown }).IS_REACT_ACT_ENVIRONMENT;

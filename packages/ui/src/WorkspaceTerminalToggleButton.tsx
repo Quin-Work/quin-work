@@ -1,9 +1,9 @@
-import { TID_TERMINAL_TOGGLE } from "@luan/shared";
+import { TID_TERMINAL_TOGGLE } from "@quin/shared";
 import { SquareTerminalIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { WINDOWS_CAPTION_CONTROL_CLASS } from "@/windowCaptionControls.js";
 import { runUserAction } from "@/lib/userActionTelemetry.js";
@@ -20,7 +20,7 @@ export function WorkspaceTerminalToggleButton({
   disabledReason?: string;
   useWindowsCaptionSpacing?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const isOfficeMode = useIsOfficeMode();
   const label = intl.formatMessage({ id: "terminal.toggle" });
   // 展示 label 从快捷键生效表取，用户改键后 tooltip 跟随更新

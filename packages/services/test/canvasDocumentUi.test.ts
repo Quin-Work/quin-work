@@ -7,7 +7,7 @@ import {
 } from "../src/canvas/canvas.js";
 
 /**
- * 画布文档的两处**后加**字段（PRD-Luan-Work.md FR-20.14 / FR-20.4）。
+ * 画布文档的两处**后加**字段（PRD-Quin-Work.md FR-20.14 / FR-20.4）。
  *
  * 加它们是因为界面态要落进文档（见 `packages/ui/src/app-shell/canvas/canvasDocMapping.ts`）：
  * 节点标题的本地覆盖、以及"隐藏名单 + 副本关系"这一节界面态。两条约束必须被钉住：
@@ -42,7 +42,7 @@ test("节点标题覆盖与界面态都能落盘，并逐字读回", () => {
     baseDocument({
       nodes: [
         {
-          artifactUri: "luan-artifact://s/1",
+          artifactUri: "quin-artifact://s/1",
           fit: "contain",
           height: 50,
           id: "n1",

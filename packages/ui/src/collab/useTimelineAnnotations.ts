@@ -4,22 +4,22 @@ import {
   CollabClient,
   type CollabClientStatus,
   type CollabSocketFactory,
-} from "@luan/collab/client";
+} from "@quin/collab/client";
 import { resolveCollabRoomId } from "@/collab/resolveCollabRoomId.js";
-import { CollabRoom } from "@luan/collab/room";
+import { CollabRoom } from "@quin/collab/room";
 
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
-import { useOptionalLuanStore } from "@/store/StoreProvider.js";
+import { useOptionalQuinStore } from "@/store/StoreProvider.js";
 import { isCollabEnabledForUser } from "@/collab/collabAccessGate.js";
 import { logger } from "@/logger.js";
 import {
   createTimelineAnnotationsSync,
   type TimelineAnnotationsSync,
 } from "@/collab/timelineAnnotations.js";
-import type { TimelineAnnotation } from "@luan/shared";
+import type { TimelineAnnotation } from "@quin/shared";
 
 /**
- * 时间线批注的房间与订阅（PRD-Luan-Work.md FR-5.11）。
+ * 时间线批注的房间与订阅（PRD-Quin-Work.md FR-5.11）。
  *
  * 这里**没有复用** composer 那个会话 store：它是"一个窗口一个房间"的形状（`room` 单例），
  * 而批注要的是"同一窗口里另开一个 `timeline` 房间"。硬塞进去会把已验证的 store 改成多房间，
@@ -97,7 +97,7 @@ export function useTimelineAnnotations(input: {
   // 协作准入（用户裁决，同 composer 房间）：登录了账号才进房间；未登录 = 本地模式。
   // 没有 StoreProvider 的宿主（上游对话行测试、内嵌视图）里协作直接按未开启处理：
   // 账号态读不到不等于「已登录」，fail-closed 才能保证不误进房间。
-  const optionalStore = useOptionalLuanStore();
+  const optionalStore = useOptionalQuinStore();
   const accountSignedIn = isCollabEnabledForUser(
     optionalStore ? optionalStore.getState().user : null,
   );

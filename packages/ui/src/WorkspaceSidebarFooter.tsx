@@ -1,5 +1,5 @@
 /* oxlint-disable eslint(max-lines) -- footer 聚合账户、主题、模式和快捷键菜单。 */
-import type { Locale, UserInfo } from "@luan/shared";
+import type { Locale, UserInfo } from "@quin/shared";
 import { memo, useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   DesktopCommandIds,
@@ -7,7 +7,7 @@ import {
   TID_LOGIN_TRIGGER,
   TID_LOGOUT_BUTTON,
   TID_TASK_SETTINGS_BUTTON,
-} from "@luan/shared";
+} from "@quin/shared";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar.js";
 import { cn } from "@/components/lib/utils.js";
@@ -44,9 +44,9 @@ import {
 } from "lucide-react";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useOpenRewards } from "@/rewards/RewardsProvider.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 import { normalizeInterfaceMode } from "@/lib/interfaceMode.js";
 import type { Theme } from "@/useTheme.js";
 import {
@@ -69,12 +69,12 @@ function getSidebarProfileName(user?: UserInfo | null): string {
     return username;
   }
 
-  return "Luan";
+  return "Quin";
 }
 
 function getSidebarProfileBadge(
   user: UserInfo | null | undefined,
-  formatMessage: ReturnType<typeof useLuanIntl>["intl"]["formatMessage"],
+  formatMessage: ReturnType<typeof useQuinIntl>["intl"]["formatMessage"],
 ): string {
   if (user) {
     return getSidebarProfileName(user);
@@ -125,15 +125,15 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   banner?: ReactNode;
   className?: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const openRewards = useOpenRewards();
-  const interfaceMode = useLuanStore((state) => state.interfaceMode);
-  const setInterfaceMode = useLuanStore((state) => state.setInterfaceMode);
+  const interfaceMode = useQuinStore((state) => state.interfaceMode);
+  const setInterfaceMode = useQuinStore((state) => state.setInterfaceMode);
   const zoomInShortcutLabel = useShortcutCommandLabel("zoomIn");
   const zoomOutShortcutLabel = useShortcutCommandLabel("zoomOut");
   const resetZoomShortcutLabel = useShortcutCommandLabel("resetZoom");
-  const isRestoringOAuthSession = useLuanStore((state) => state.isRestoringOAuthSession);
+  const isRestoringOAuthSession = useQuinStore((state) => state.isRestoringOAuthSession);
   const profileBadge = getSidebarProfileBadge(user, intl.formatMessage);
   const avatarFallbackText = getAvatarFallbackText(user);
   const avatarKey = user?.avatarUrl ?? user?.id ?? "guest";

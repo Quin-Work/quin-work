@@ -1,5 +1,5 @@
-import type { IFileService } from "@luan/services";
-import { WORKSPACE_FILE_ENTRIES_CHUNK_SIZE } from "@luan/shared/workspaceFileEntriesCodec";
+import type { IFileService } from "@quin/services";
+import { WORKSPACE_FILE_ENTRIES_CHUNK_SIZE } from "@quin/shared/workspaceFileEntriesCodec";
 
 /**
  * 分块拉取 workspace 文件索引的列式 packed 字符串。

@@ -1,4 +1,4 @@
-import type { BrowserCommand, BrowserCommandResult } from "@luan/shared";
+import type { BrowserCommand, BrowserCommandResult } from "@quin/shared";
 import {
   handleCheck,
   handleClick,

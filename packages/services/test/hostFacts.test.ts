@@ -9,21 +9,21 @@ import {
   COMFY_WORKFLOW_RELATIVE_DIRECTORY,
   SANDBOX_COPIES_DEFAULT_TTL_MS,
   SANDBOX_COPIES_RELATIVE_DIRECTORY,
-} from "@luan/shared";
+} from "@quin/shared";
 import { readHostFacts } from "../src/host-facts.js";
 
 /**
  * 宿主事实的只读读取（给界面用）。
  *
  * 这层存在的理由只有一个：界面要显示"沙箱副本有几份/多少空间""本地工作流模板放哪了"，
- * 而这两件事只有本机进程读得到。**路径与默认期限来自 `@luan/shared` 的同一份约定**——
+ * 而这两件事只有本机进程读得到。**路径与默认期限来自 `@quin/shared` 的同一份约定**——
  * 这条用例顺带把"两边字符串一致"钉住（约定本身在 shared 的 cli-paths.ts）。
  */
 
 const DAY = 24 * 60 * 60 * 1000;
 
 function makeRoot(): string {
-  return mkdtempSync(join(tmpdir(), "luan-host-facts-"));
+  return mkdtempSync(join(tmpdir(), "quin-host-facts-"));
 }
 
 test("沙箱副本：只统计符合命名规则的目录，过期数按 shared 的默认期限算", () => {
@@ -95,7 +95,7 @@ test("没有存储根时不猜路径：返回零值而不是抛错（界面不�
 });
 
 test("存储根不存在（还没初始化过）：同样是零值，不抛", () => {
-  const facts = readHostFacts({ storageRoot: join(tmpdir(), "luan-host-facts-missing-root") });
+  const facts = readHostFacts({ storageRoot: join(tmpdir(), "quin-host-facts-missing-root") });
   assert.equal(facts.sandboxCopies.count, 0);
   assert.equal(facts.workflows.video.exists, false);
 });

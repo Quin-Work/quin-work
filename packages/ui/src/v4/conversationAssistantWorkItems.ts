@@ -1,4 +1,4 @@
-import type { SubagentRow, ToolCallRow } from "@luan/shared/luan-protocol-v4";
+import type { SubagentRow, ToolCallRow } from "@quin/shared/quin-protocol-v4";
 import {
   isExecuteToolCall,
   isExploreToolCall,

@@ -7,10 +7,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { buildRewardsUrl, resolveRewardsOrigin, LUAN_ENV } from "@luan/shared";
+import { buildRewardsUrl, resolveRewardsOrigin, QUIN_ENV } from "@quin/shared";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 import { resolveTheme } from "@/useTheme.js";
 import { RewardsWebview } from "@/rewards/RewardsWebview.js";
 import { logger } from "@/logger.js";
@@ -26,11 +26,11 @@ export function RewardsProvider({
 }) {
   const [opened, setOpened] = useState(false);
   const platform = usePlatform();
-  const { locale } = useLuanIntl();
-  const theme = useLuanStore((s) => s.theme);
-  const user = useLuanStore((s) => s.user);
-  const loginAttempt = useLuanStore((s) => s.loginEntryAttempt);
-  const requestLogin = useLuanStore((s) => s.requestLoginEntry);
+  const { locale } = useQuinIntl();
+  const theme = useQuinStore((s) => s.theme);
+  const user = useQuinStore((s) => s.user);
+  const loginAttempt = useQuinStore((s) => s.loginEntryAttempt);
+  const requestLogin = useQuinStore((s) => s.requestLoginEntry);
   // 登录后营销实例会重建；续接意图由窗口级 Provider 持有，不能挂在旧 controller 上。
   const pendingLogin = useRef<number | null>(null);
   const openPage = useCallback(async () => {
@@ -38,7 +38,7 @@ export function RewardsProvider({
     else
       await platform.openExternal(
         buildRewardsUrl(
-          resolveRewardsOrigin({ env: LUAN_ENV }),
+          resolveRewardsOrigin({ env: QUIN_ENV }),
           locale,
           resolveTheme(theme) === "dark" ? "zai-dark" : "zai-light",
         ),

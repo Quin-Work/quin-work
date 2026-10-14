@@ -1,16 +1,16 @@
-import type { LuanProvider } from "@luan/shared";
-import { selectWorkspaceLuanState, useLuanSessionStore } from "@/store/luanSessionStore.js";
-import type { WorkspaceLuanUIState } from "@/store/luanSessionStoreTypes.js";
+import type { QuinProvider } from "@quin/shared";
+import { selectWorkspaceQuinState, useQuinSessionStore } from "@/store/quinSessionStore.js";
+import type { WorkspaceQuinUIState } from "@/store/quinSessionStoreTypes.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 
 export function resolveChatViewActiveTaskProvider(
   taskId: string | null,
   workspaceState: Pick<
-    WorkspaceLuanUIState,
+    WorkspaceQuinUIState,
     "selectedProvider" | "taskListCache" | "optimisticTaskListByTaskId"
   >,
-): LuanProvider {
+): QuinProvider {
   if (!taskId) {
     return workspaceState.selectedProvider;
   }
@@ -47,8 +47,8 @@ export function useChatViewActiveTaskProvider(
   });
   const resolvedWorkspaceIdentity = workspaceIdentity ?? activeTabWorkspaceIdentity;
 
-  return useLuanSessionStore((state) => {
-    const workspaceState = selectWorkspaceLuanState(
+  return useQuinSessionStore((state) => {
+    const workspaceState = selectWorkspaceQuinState(
       state,
       workspacePath,
       resolvedWorkspaceIdentity,

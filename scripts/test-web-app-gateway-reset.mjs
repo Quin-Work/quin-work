@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 const repoRoot = resolve(import.meta.dirname, "..");
 const startScript = join(repoRoot, "docker/web-app/start.mjs");
 
-const tempDir = await mkdtemp(join(tmpdir(), "luan-web-app-gateway-reset-"));
+const tempDir = await mkdtemp(join(tmpdir(), "quin-web-app-gateway-reset-"));
 const dataDir = join(tempDir, "data");
 const workspaceDir = join(tempDir, "workspace");
 const webDistDir = join(tempDir, "web");
@@ -26,7 +26,7 @@ try {
   await mkdir(dataDir, { recursive: true });
   await mkdir(workspaceDir, { recursive: true });
   await mkdir(webDistDir, { recursive: true });
-  await writeFile(join(webDistDir, "index.html"), "<!doctype html><html><body>Luan Work test</body></html>\n");
+  await writeFile(join(webDistDir, "index.html"), "<!doctype html><html><body>Quin Work test</body></html>\n");
   await writeFile(agentEntry, "module.exports = {};\n");
   await writeFile(
     injectResetEntry,
@@ -42,7 +42,7 @@ try {
     backendEntry,
     `import { createServer } from "node:http";
 
-const startDelayMs = Number(process.env.LUAN_TEST_BACKEND_START_DELAY_MS || 0);
+const startDelayMs = Number(process.env.QUIN_TEST_BACKEND_START_DELAY_MS || 0);
 
 setTimeout(() => {
   const server = createServer((req, res) => {
@@ -74,14 +74,14 @@ setTimeout(() => {
       ...process.env,
       NODE_OPTIONS: appendNodeImport(process.env.NODE_OPTIONS, injectResetEntry),
       PORT: String(publicPort),
-      LUAN_BACKEND_PORT: String(backendPort),
-      LUAN_DATA_BASE_DIR: dataDir,
-      LUAN_SERVER_ENTRY: backendEntry,
-      LUAN_AGENT_ENTRY: agentEntry,
-      LUAN_SERVER_WORKSPACE: workspaceDir,
-      LUAN_STORAGE_DIR: join(dataDir, ".luan"),
-      LUAN_TEST_BACKEND_START_DELAY_MS: "1000",
-      LUAN_WEB_DIST_DIR: webDistDir,
+      QUIN_BACKEND_PORT: String(backendPort),
+      QUIN_DATA_BASE_DIR: dataDir,
+      QUIN_SERVER_ENTRY: backendEntry,
+      QUIN_AGENT_ENTRY: agentEntry,
+      QUIN_SERVER_WORKSPACE: workspaceDir,
+      QUIN_STORAGE_DIR: join(dataDir, ".quin"),
+      QUIN_TEST_BACKEND_START_DELAY_MS: "1000",
+      QUIN_WEB_DIST_DIR: webDistDir,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

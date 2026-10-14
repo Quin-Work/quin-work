@@ -12,7 +12,7 @@ import {
   ProviderTemplate,
   ProviderTemplateMap,
   parseProviderTemplateMap,
-  parseLuanBuiltinModelConfigRules,
+  parseQuinBuiltinModelConfigRules,
   resolveProviderTemplateName,
 } from "../src/index.js";
 
@@ -122,11 +122,11 @@ describe("Provider Template", () => {
       },
     ]);
     const resolution = new ProviderConfigResolver().resolve({
-      luanBuiltinProviders: ProviderConfigMap.empty(),
-      luanBuiltinProviderTemplates: new ProviderTemplateMap([["deepseek", template]]),
+      quinBuiltinProviders: ProviderConfigMap.empty(),
+      quinBuiltinProviderTemplates: new ProviderTemplateMap([["deepseek", template]]),
       accountProviders: ProviderConfigMap.empty(),
       personalProviders,
-      luanBuiltinModelRules: rules,
+      quinBuiltinModelRules: rules,
       personalModels: ModelConfigRules.empty(),
     });
 
@@ -141,7 +141,7 @@ describe("Provider Template", () => {
   });
 
   it("Built-in Rule 固定按 match、template-model、provider-model 排序", () => {
-    const rules = parseLuanBuiltinModelConfigRules({
+    const rules = parseQuinBuiltinModelConfigRules({
       modelRules: [{ modelMatch: ".*", config: { enabled: false } }],
       modelApiRules: [],
       providerSiteRules: [],
@@ -170,7 +170,7 @@ describe("Provider Template", () => {
   });
 
   it("Built-in 分组按 model、model+api、site、template、provider 顺序叠加", () => {
-    const rules = parseLuanBuiltinModelConfigRules({
+    const rules = parseQuinBuiltinModelConfigRules({
       modelRules: [
         { modelMatch: ".*", config: { enabled: false } },
         { modelMatch: ".*GLM-5\\.3.*", config: { enabled: true } },

@@ -47,8 +47,8 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import type { Locale, RemoteTarget, UserInfo, LuanTaskMeta } from "@luan/shared";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import type { Locale, RemoteTarget, UserInfo, QuinTaskMeta } from "@quin/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import {
   TID_CONVERSATION_NEW_TASK,
   TID_CONVERSATION_SECTION,
@@ -57,8 +57,8 @@ import {
   TID_PROJECT_SECTION,
   TID_SIDEBAR,
   TID_WORKSPACE_LIST,
-} from "@luan/shared";
-import { resolveWebRemoteControlWorkspaceKey } from "@luan/shared";
+} from "@quin/shared";
+import { resolveWebRemoteControlWorkspaceKey } from "@quin/shared";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
@@ -72,11 +72,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { NewTaskButtonGroup } from "@/NewTaskButtonGroup.js";
-import { selectWorkspaceLuanState, useLuanSessionStore } from "@/store/luanSessionStore.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { selectWorkspaceQuinState, useQuinSessionStore } from "@/store/quinSessionStore.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import { isWorkspaceReadOnly, isWorkspaceTab, type WorkspaceTabState } from "@/store/tabStore.js";
 import { useWorkspaceTaskLists } from "@/hooks/useWorkspaceTaskLists.js";
@@ -176,7 +176,7 @@ interface SidebarFileTreeTarget {
 
 // 流式 task 事件会让 sidebar 父级频繁刷新；缺任务分组时如果传新的 []
 // 会让 memo 的 workspace 行误判 taskItems 变化，穿透到 TaskList/TaskListItem 重渲染。
-const EMPTY_WORKSPACE_TASK_ITEMS: LuanTaskMeta[] = [];
+const EMPTY_WORKSPACE_TASK_ITEMS: QuinTaskMeta[] = [];
 // WorkspaceSidebar 是 memo 组件，默认参数里的 {} 每次调用都会创建新引用；
 // 缺省远程重连日志时必须复用同一个对象，避免浅比较被默认值打穿。
 const EMPTY_RECONNECTING_REMOTE_WORKSPACE_LOGS_BY_WORKSPACE_KEY: Record<
@@ -332,7 +332,7 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   onWebRemoteTaskOpen?: (options: { crossWorkspace: boolean }) => void;
   onWebRemoteTaskSwitchingChange?: (switching: boolean) => void;
 }) {
-  const { intl, localePreference, setLocalePreference } = useLuanIntl();
+  const { intl, localePreference, setLocalePreference } = useQuinIntl();
   const handleTaskRowSelect = useCallback(
     (
       targetWorkspacePath: string,
@@ -353,7 +353,7 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     [onSelectTask],
   );
   const webRemoteControlFeatureEnabled = useWebRemoteControlFeatureEnabled();
-  const bumpTaskListVersion = useLuanSessionStore((state) => state.bumpTaskListVersion);
+  const bumpTaskListVersion = useQuinSessionStore((state) => state.bumpTaskListVersion);
   const workspaceIdentity = useTabStore((state) => {
     if (!state.activeTabId) {
       return undefined;
@@ -374,7 +374,7 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
         id: "workspaceSidebar.unavailableLocalDirectory",
       })
     : undefined;
-  const setTheme = useLuanStore((state) => state.setTheme);
+  const setTheme = useQuinStore((state) => state.setTheme);
   const commandCenterShortcutLabel = useShortcutCommandLabel("openCommandCenter");
   const tabs = useTabStore((state) => state.tabs);
   const activateTab = useTabStore((state) => state.activateTab);
@@ -872,12 +872,12 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   const handleOpenAutomationsMain = useCallback(() => {
     onOpenAutomations?.();
   }, [onOpenAutomations]);
-  const activeTaskId = useLuanSessionStore(
+  const activeTaskId = useQuinSessionStore(
     (state) =>
       // Web 远程控制从全局 task 入口进入远端 workspace 时，会先按
       // workspaceIdentity 写入 activeTaskId；如果侧栏仍然只读 path-only 桶，
       // 当前任务高亮会丢失，也会把后续选择误判成未激活。
-      selectWorkspaceLuanState(state, workspacePath, workspaceIdentity).activeTaskId,
+      selectWorkspaceQuinState(state, workspacePath, workspaceIdentity).activeTaskId,
   );
 
   useEffect(() => {

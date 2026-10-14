@@ -1,7 +1,7 @@
-import type { AuditEvent, AuditEventClass } from "@luan/services";
+import type { AuditEvent, AuditEventClass } from "@quin/services";
 
 /**
- * 审计查看器的纯逻辑（PRD-Luan-Work.md FR-4.7 的展示面）。
+ * 审计查看器的纯逻辑（PRD-Quin-Work.md FR-4.7 的展示面）。
  *
  * 抽出来的理由与画布那边一致：这几条判断最容易写错，而它们完全不需要 DOM 就能断言。
  * 尤其"空态说哪句话"——把"读不到"说成"没有事件"，等于告诉用户"系统里什么都没发生过"。

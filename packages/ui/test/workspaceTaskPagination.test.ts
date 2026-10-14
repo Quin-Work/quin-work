@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import {
   buildTaskEntityKey,
   buildTaskListCacheDescriptor,
@@ -20,7 +20,7 @@ import {
 const WORKSPACE_PATH = "/workspace";
 const WORKSPACE_KEY = buildTaskWorkspaceKey(WORKSPACE_PATH);
 
-function createTask(index: number): LuanTaskMeta {
+function createTask(index: number): QuinTaskMeta {
   return {
     createdAt: 100 - index,
     mode: "default",
@@ -34,9 +34,9 @@ function createTask(index: number): LuanTaskMeta {
 }
 
 function createCachedResult(
-  tasks: LuanTaskMeta[],
+  tasks: QuinTaskMeta[],
   total: number,
-  allTasks: LuanTaskMeta[],
+  allTasks: QuinTaskMeta[],
 ): CachedTaskListResult {
   const descriptor = buildTaskListCacheDescriptor({
     kind: "workspace",
@@ -64,8 +64,8 @@ function createCachedResult(
 }
 
 function buildDisplayGroup(params: {
-  allTasks: LuanTaskMeta[];
-  cachedTasks?: LuanTaskMeta[];
+  allTasks: QuinTaskMeta[];
+  cachedTasks?: QuinTaskMeta[];
   previousGroup?: WorkspaceTaskListGroup;
   taskUnreadOverlayByEntityKey?: Record<string, number | null>;
   visibleLimit: number;

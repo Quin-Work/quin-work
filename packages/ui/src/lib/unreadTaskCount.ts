@@ -1,11 +1,11 @@
-import { getVisibleTaskMetas } from "@/store/luanSessionStoreSelectors.js";
-import type { WorkspaceLuanUIState } from "@/store/luanSessionStoreTypes.js";
+import { getVisibleTaskMetas } from "@/store/quinSessionStoreSelectors.js";
+import type { WorkspaceQuinUIState } from "@/store/quinSessionStoreTypes.js";
 
 type WorkspaceUnreadState = Pick<
-  WorkspaceLuanUIState,
+  WorkspaceQuinUIState,
   "optimisticTaskListByTaskId" | "taskListCache"
 > &
-  Partial<Pick<WorkspaceLuanUIState, "taskUnreadByTaskId">>;
+  Partial<Pick<WorkspaceQuinUIState, "taskUnreadByTaskId">>;
 
 export function countWorkspaceUnreadTasks(workspace: WorkspaceUnreadState): number {
   const visibleTasks = getVisibleTaskMetas(workspace);

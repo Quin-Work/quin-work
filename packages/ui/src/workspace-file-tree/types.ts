@@ -1,5 +1,5 @@
-import type { EditorInfo, OpenInEditorRemoteTarget } from "@luan/shared";
-import type { IDisposable } from "@luan/rpc";
+import type { EditorInfo, OpenInEditorRemoteTarget } from "@quin/shared";
+import type { IDisposable } from "@quin/rpc";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type { WorkspaceFileGitStatus, WorkspaceFileTreeRow } from "@/workspace-file-tree/model.js";
 

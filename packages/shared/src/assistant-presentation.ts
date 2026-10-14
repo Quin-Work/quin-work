@@ -1,9 +1,9 @@
 import {
   getLatestAssistantContentPart,
-  type LuanAssistantMessagePart,
+  type QuinAssistantMessagePart,
 } from "./assistant-message-parts.js";
 
-export interface LuanAssistantPresentationToolCall {
+export interface QuinAssistantPresentationToolCall {
   toolId: string;
   parentToolUseId?: string | null;
   kind: string;
@@ -15,7 +15,7 @@ export interface LuanAssistantPresentationToolCall {
   raw?: unknown;
 }
 
-export type LuanAssistantPresentationBlock =
+export type QuinAssistantPresentationBlock =
   | {
       type: "content";
       content: string;
@@ -26,21 +26,21 @@ export type LuanAssistantPresentationBlock =
     }
   | {
       type: "tool-call";
-      toolCall: LuanAssistantPresentationToolCall;
+      toolCall: QuinAssistantPresentationToolCall;
     };
 
-export interface LuanAssistantPresentation {
-  messageParts: LuanAssistantMessagePart[];
-  blocks: LuanAssistantPresentationBlock[];
-  latestPart: Extract<LuanAssistantPresentationBlock, { type: "content" }> | null;
-  historyBlocks: LuanAssistantPresentationBlock[];
+export interface QuinAssistantPresentation {
+  messageParts: QuinAssistantMessagePart[];
+  blocks: QuinAssistantPresentationBlock[];
+  latestPart: Extract<QuinAssistantPresentationBlock, { type: "content" }> | null;
+  historyBlocks: QuinAssistantPresentationBlock[];
 }
 
-export interface BuildLuanAssistantPresentationOptions {
+export interface BuildQuinAssistantPresentationOptions {
   content: string;
   thought?: string;
-  toolCalls?: readonly LuanAssistantPresentationToolCall[];
-  parts?: readonly LuanAssistantMessagePart[];
+  toolCalls?: readonly QuinAssistantPresentationToolCall[];
+  parts?: readonly QuinAssistantMessagePart[];
   streaming?: boolean;
   interrupted?: boolean;
   settling?: boolean;
@@ -50,7 +50,7 @@ function buildFallbackAssistantParts({
   content,
   thought,
   toolCalls,
-}: Pick<BuildLuanAssistantPresentationOptions, "content" | "thought" | "toolCalls">) {
+}: Pick<BuildQuinAssistantPresentationOptions, "content" | "thought" | "toolCalls">) {
   const rootToolCalls = (toolCalls ?? []).filter((toolCall) => {
     const parentToolUseId = toolCall.parentToolUseId ?? null;
     return (
@@ -73,7 +73,7 @@ function buildFallbackAssistantParts({
   ];
 }
 
-export function buildLuanAssistantPresentation({
+export function buildQuinAssistantPresentation({
   content,
   thought,
   toolCalls = [],
@@ -81,14 +81,14 @@ export function buildLuanAssistantPresentation({
   streaming = false,
   interrupted = false,
   settling = false,
-}: BuildLuanAssistantPresentationOptions): LuanAssistantPresentation {
+}: BuildQuinAssistantPresentationOptions): QuinAssistantPresentation {
   const messageParts =
     parts && parts.length > 0
       ? [...parts]
       : buildFallbackAssistantParts({ content, thought, toolCalls });
   const toolCallById = new Map(toolCalls.map((toolCall) => [toolCall.toolId, toolCall]));
   const renderedToolCallIds = new Set<string>();
-  const blocks: LuanAssistantPresentationBlock[] = [];
+  const blocks: QuinAssistantPresentationBlock[] = [];
 
   for (const part of messageParts) {
     if (part.type === "content") {
@@ -122,12 +122,12 @@ export function buildLuanAssistantPresentation({
       : getLatestAssistantContentPart(
           blocks
             .filter(
-              (block): block is Extract<LuanAssistantPresentationBlock, { type: "content" }> =>
+              (block): block is Extract<QuinAssistantPresentationBlock, { type: "content" }> =>
                 block.type === "content",
             )
             .map((block) => ({ type: "content", content: block.content })),
         );
-  let latestPart: Extract<LuanAssistantPresentationBlock, { type: "content" }> | null = null;
+  let latestPart: Extract<QuinAssistantPresentationBlock, { type: "content" }> | null = null;
   let latestBlockIndex = -1;
   if (latestContentPart) {
     latestBlockIndex = blocks.findLastIndex(
@@ -135,7 +135,7 @@ export function buildLuanAssistantPresentation({
     );
     latestPart =
       latestBlockIndex >= 0
-        ? (blocks[latestBlockIndex] as Extract<LuanAssistantPresentationBlock, { type: "content" }>)
+        ? (blocks[latestBlockIndex] as Extract<QuinAssistantPresentationBlock, { type: "content" }>)
         : null;
   }
 

@@ -3,13 +3,13 @@ import {
   providerProvisioningErrorCodeSchema,
   type ProviderProvisioningResult,
   type ProviderProvisioningErrorCode,
-} from "@luan/shared";
-import type { IProviderProvisioningTargetService, IServiceAccessor } from "@luan/services";
+} from "@quin/shared";
+import type { IProviderProvisioningTargetService, IServiceAccessor } from "@quin/services";
 import {
   getProviderProvisioningSource,
   type ProviderProvisioningSource,
-} from "@luan/services/node";
-import type { ServiceCollection } from "@luan/services";
+} from "@quin/services/node";
+import type { ServiceCollection } from "@quin/services";
 
 export interface RemoteProviderProvisioningExecutor {
   syncLocalToRemote(): Promise<ProviderProvisioningResult>;

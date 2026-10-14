@@ -1,7 +1,7 @@
 /* 闲时任务编辑页顶栏动作菜单：Save 右侧「⋯」→ 按状态给 暂停/继续 + 删除。
    与列表卡片菜单同义，供编辑页内直接操作；queued→暂停、paused→继续，终态只留删除。
    样式与定时任务编辑页顶栏菜单同源。 */
-import { TID_OFFPEAK_CARD_MENU, type LuanOffPeakTask } from "@luan/shared";
+import { TID_OFFPEAK_CARD_MENU, type QuinOffPeakTask } from "@quin/shared";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,7 +15,7 @@ import {
   AutomationPauseActionIcon,
   AutomationTrashIcon,
 } from "@/settings/AutomationDesignPrimitives.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function OffPeakEditActionsMenu({
   task,
@@ -23,12 +23,12 @@ export function OffPeakEditActionsMenu({
   onContinue,
   onDelete,
 }: {
-  task: LuanOffPeakTask;
-  onPause?: (task: LuanOffPeakTask) => void;
-  onContinue?: (task: LuanOffPeakTask) => void;
-  onDelete?: (task: LuanOffPeakTask) => void;
+  task: QuinOffPeakTask;
+  onPause?: (task: QuinOffPeakTask) => void;
+  onContinue?: (task: QuinOffPeakTask) => void;
+  onDelete?: (task: QuinOffPeakTask) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

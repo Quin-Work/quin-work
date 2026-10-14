@@ -6,12 +6,12 @@
  */
 import { memo } from "react";
 import { MonitorCogIcon } from "lucide-react";
-import { TID_V4_COMPOSER_CUA_ENTRY } from "@luan/shared";
+import { TID_V4_COMPOSER_CUA_ENTRY } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   supportsLocalMacCuaPermissionOnboarding,
   supportsLocalWindowsCuaEntry,
@@ -45,7 +45,7 @@ function V4ComposerCuaEntryImpl(props: V4ComposerCuaEntryProps) {
 }
 
 function V4ComposerCuaEntryMounted(props: V4ComposerCuaEntryProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { view, onActivate } = useCuaComposerEntry(props);
   const label = intl.formatMessage({ id: "chat.toolbar.computerUse.label" });
 

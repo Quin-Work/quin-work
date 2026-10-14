@@ -1,4 +1,4 @@
-import type { FeedbackTicketEvent, FeedbackTicketStatus } from "@luan/shared";
+import type { FeedbackTicketEvent, FeedbackTicketStatus } from "@quin/shared";
 import {
   FEEDBACK_STATUS_MESSAGE_IDS,
   formatFeedbackStatusLabel,

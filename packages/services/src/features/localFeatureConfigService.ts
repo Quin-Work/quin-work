@@ -8,12 +8,12 @@
  */
 import {
   DEFAULT_DYNAMIC_WORKFLOW_MODE,
-  LUAN_DYNAMIC_WORKFLOW_MODE_ENV,
+  QUIN_DYNAMIC_WORKFLOW_MODE_ENV,
   createDynamicWorkflowClientConfig,
   normalizeDynamicWorkflowMode,
   type DynamicWorkflowClientConfig,
-} from "@luan/shared";
-import type { ModelSelectionView } from "@luan/provider";
+} from "@quin/shared";
+import type { ModelSelectionView } from "@quin/provider";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 import { readBoolean } from "../oauth/runtimeEnv.js";
 import type { ILocalFeatureConfigService, OffPeakClientConfig } from "./localFeatureConfig.js";
@@ -22,7 +22,7 @@ import type { ILocalFeatureConfigService, OffPeakClientConfig } from "./localFea
  * 闲时任务曝光开关的环境变量。取值容差与 `readBoolean` 一致（`0`/`false`/空白为假，
  * 其余非空为真），未设 = 关闭。
  */
-export const LUAN_OFF_PEAK_TASKS_ENV = "LUAN_OFF_PEAK_TASKS";
+export const QUIN_OFF_PEAK_TASKS_ENV = "QUIN_OFF_PEAK_TASKS";
 
 const EMPTY_MODEL_SELECTION_VIEW: ModelSelectionView = Object.freeze({
   revision: 0,
@@ -61,7 +61,7 @@ export function createLocalFeatureConfigService(
       // 与旧口径同一道闸门：曝光开关为真 **且** 白名单非空才算可用——
       // 空白名单放行只会得到一个建不出任务的入口。
       const enabled =
-        readBoolean(options.env, LUAN_OFF_PEAK_TASKS_ENV, false) &&
+        readBoolean(options.env, QUIN_OFF_PEAK_TASKS_ENV, false) &&
         modelSelectionView.providers.some((provider) => provider.models.length > 0);
       return { enabled, modelSelectionView };
     },
@@ -69,7 +69,7 @@ export function createLocalFeatureConfigService(
     getDynamicWorkflowClientConfig(): Promise<DynamicWorkflowClientConfig> {
       // 判据（normalize）与快照构造都留在 shared，这里不复述取值域：合法值 → override，
       // 未设或非法 → 缺省值 default（都不当异常处理）。
-      const mode = normalizeDynamicWorkflowMode(options.env[LUAN_DYNAMIC_WORKFLOW_MODE_ENV]);
+      const mode = normalizeDynamicWorkflowMode(options.env[QUIN_DYNAMIC_WORKFLOW_MODE_ENV]);
       return Promise.resolve(
         mode
           ? createDynamicWorkflowClientConfig(mode, "override")

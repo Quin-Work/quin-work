@@ -1,18 +1,18 @@
-import type { ILuanAgentService } from "@luan/services";
+import type { IQuinAgentService } from "@quin/services";
 import {
   attributeHostProcessTree,
   createProcessResourceSampler,
   createProcessResourceTableReader,
   type ProcessResourceSampler,
-} from "@luan/services/node";
+} from "@quin/services/node";
 import {
   HostResponseTypes,
   type HostResourceUsageSnapshotRequestMessage,
   type HostResourceUsageSnapshotResultResponse,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export interface CreateHostResourceUsageResponderOptions {
-  getAgentService: () => Pick<ILuanAgentService, "collectLocalRuntimeChildProcesses"> | undefined;
+  getAgentService: () => Pick<IQuinAgentService, "collectLocalRuntimeChildProcesses"> | undefined;
   postMessage: (message: HostResourceUsageSnapshotResultResponse) => void;
   hostPid?: number;
   sampler?: ProcessResourceSampler;

@@ -1,4 +1,4 @@
-import type { WorkflowRunState } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import { laneRefsById, type LaneRef } from "@/components/workflow-graph/lane-name.js";
 import {
   collapseStatuses,

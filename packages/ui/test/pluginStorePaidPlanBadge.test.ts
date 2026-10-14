@@ -16,9 +16,9 @@ vi.mock("@/ControlHintTooltip.js", () => ({
 // 见 docs/plugin-marketplace-ui-ux.md「降级矩阵」。
 function makeItem(requiresPaidPlan: boolean | undefined): StorePluginItem {
   return {
-    id: "pro-plugin@luan-plugins-official",
+    id: "pro-plugin@quin-plugins-official",
     name: "pro-plugin",
-    marketplace: "luan-plugins-official",
+    marketplace: "quin-plugins-official",
     installed: false,
     restorable: false,
     orphaned: false,
@@ -44,10 +44,10 @@ async function renderCard(
   locale: "en-US" | "zh-CN" = "en-US",
 ): Promise<string> {
   const { PluginStoreCard } = await import("../src/settings/PluginStoreCard.js");
-  const { LuanIntlProvider } = await import("@/i18n/IntlProvider.js");
+  const { QuinIntlProvider } = await import("@/i18n/IntlProvider.js");
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: locale },
       createElement(PluginStoreCard, { item, actions, locale }),
     ),
@@ -56,10 +56,10 @@ async function renderCard(
 
 async function renderDetail(item: StorePluginItem): Promise<string> {
   const { PluginStoreDetailView } = await import("../src/settings/PluginStoreDetailView.js");
-  const { LuanIntlProvider } = await import("@/i18n/IntlProvider.js");
+  const { QuinIntlProvider } = await import("@/i18n/IntlProvider.js");
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "en-US" },
       createElement(PluginStoreDetailView, {
         item,

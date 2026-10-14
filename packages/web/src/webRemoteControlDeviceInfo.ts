@@ -1,4 +1,4 @@
-import type { WebRemoteControlMobileDeviceInfo } from "@luan/shared";
+import type { WebRemoteControlMobileDeviceInfo } from "@quin/shared";
 
 interface NavigatorLike {
   userAgent?: string;

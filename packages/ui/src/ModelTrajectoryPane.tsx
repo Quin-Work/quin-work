@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { useModelTrajectory } from "@/hooks/useModelTrajectory.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
@@ -50,7 +50,7 @@ export function ModelTrajectoryPane({
   workspaceIdentity?: string;
   onClose?: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const platform = usePlatform();
   const { loading, data, error, refresh } = useModelTrajectory(

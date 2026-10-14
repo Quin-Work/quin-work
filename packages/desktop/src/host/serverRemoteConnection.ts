@@ -1,5 +1,5 @@
 import { WebSocket, type RawData } from "ws";
-import { connectViaProtocol } from "@luan/client";
+import { connectViaProtocol } from "@quin/client";
 import {
   Emitter,
   SocketProtocol,
@@ -7,16 +7,16 @@ import {
   ChannelServer,
   type IServerChannel,
   type ISocket,
-} from "@luan/rpc";
-import type { IServiceAccessor } from "@luan/services";
+} from "@quin/rpc";
+import type { IServiceAccessor } from "@quin/services";
 import {
-  LUAN_RPC_HOST_CAPABILITY_HEADER,
+  QUIN_RPC_HOST_CAPABILITY_HEADER,
   TOPIC_RESOURCE_RELAY_CHANNEL,
   serverRemoteHostCapabilitySchema,
   serverRemoteInfoSchema,
   type ServerConnectOptions,
   type ServerRemoteInfo,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export interface ServerRemoteEndpoints {
   infoUrl: string;
@@ -213,7 +213,7 @@ function connectNodeWebSocket(
     const socket = new WebSocket(authenticatedUrl(wsUrl, target), {
       headers: {
         ...(token ? { authorization: `Bearer ${token}` } : {}),
-        [LUAN_RPC_HOST_CAPABILITY_HEADER]: capability,
+        [QUIN_RPC_HOST_CAPABILITY_HEADER]: capability,
       },
     });
     let settled = false;

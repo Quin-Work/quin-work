@@ -117,25 +117,25 @@ let electronCommand = existsSync(electronBinary) ? electronBinary : "electron";
 
 if (process.platform === "darwin" && existsSync(electronBinary)) {
   // macOS 命令行启动的 raw Electron 没有 CFBundleURLTypes，LaunchServices 会把
-  // luan:// 交给一个没有项目入口的 Electron 默认壳。给本地启动副本补齐产品
+  // quin:// 交给一个没有项目入口的 Electron 默认壳。给本地启动副本补齐产品
   // Info.plist 后，线上 Share 页面无需感知 Dev，仍可把链接投递给已运行的 Dev 实例。
   const electronPackageJsonPath = require.resolve("electron/package.json");
   const electronPackage = JSON.parse(await readFile(electronPackageJsonPath, "utf8"));
   const electronAppPath = resolve(electronBinary, "../../..");
   const devBundle = await prepareDevElectronAppBundle({
     electronAppPath,
-    runtimeRoot: resolve(root, "../../.luan-runtime/desktop-dev"),
+    runtimeRoot: resolve(root, "../../.quin-runtime/desktop-dev"),
     electronVersion: electronPackage.version,
     arch: process.arch,
   });
   electronCommand = devBundle.executablePath;
-  console.log(`[dev] Prepared macOS Luan Dev bundle: ${devBundle.appPath}`);
+  console.log(`[dev] Prepared macOS Quin Dev bundle: ${devBundle.appPath}`);
 }
 
 // GPU 合成黑屏防御（本机实测：渲染层 DOM/截图全部正常、窗口 visible 有焦点，
-// 但屏幕呈现全黑——典型 GPU 合成故障）。设置 LUAN_DEV_DISABLE_GPU=1 时以软件
+// 但屏幕呈现全黑——典型 GPU 合成故障）。设置 QUIN_DEV_DISABLE_GPU=1 时以软件
 // 合成启动（dev 下性能可接受）；正常环境不要开启，避免动画/画布性能损失。
-const extraElectronArgs = process.env.LUAN_DEV_DISABLE_GPU === "1" ? ["--disable-gpu"] : [];
+const extraElectronArgs = process.env.QUIN_DEV_DISABLE_GPU === "1" ? ["--disable-gpu"] : [];
 
 const electron = spawn(electronCommand, [...extraElectronArgs, "."], {
   cwd: root,

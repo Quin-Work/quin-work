@@ -20,19 +20,19 @@ export function buildAgentTelemetrySpawnEnv(
   const userId = input.userId?.trim();
   return {
     ...input.telemetryEnv,
-    ...(deviceMid ? { LUAN_TELEMETRY_DEVICE_MID: deviceMid } : {}),
+    ...(deviceMid ? { QUIN_TELEMETRY_DEVICE_MID: deviceMid } : {}),
     ...(userId
       ? {
-          LUAN_TELEMETRY_IDENTITY_STATE: "authenticated",
+          QUIN_TELEMETRY_IDENTITY_STATE: "authenticated",
           // Desktop 原始账号只在 Host 凭据边界可见；Agent 仅收到不可读的 subject，
           // Trace 可以按用户关联，但不会上传账号、邮箱或登录名。
-          LUAN_TELEMETRY_USER_SUBJECT_ID: createHash("sha256")
+          QUIN_TELEMETRY_USER_SUBJECT_ID: createHash("sha256")
             .update(userId)
             .digest("hex"),
         }
       : {
-          LUAN_TELEMETRY_IDENTITY_STATE: deviceMid ? "anonymous" : "unknown",
+          QUIN_TELEMETRY_IDENTITY_STATE: deviceMid ? "anonymous" : "unknown",
         }),
-    LUAN_TELEMETRY_RUNTIME_SURFACE: input.runtimeSurface,
+    QUIN_TELEMETRY_RUNTIME_SURFACE: input.runtimeSurface,
   };
 }

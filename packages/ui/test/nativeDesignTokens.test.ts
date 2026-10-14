@@ -129,7 +129,7 @@ test("ArkUI 的颜色是 #AARRGGBB（与 CSS 相反）：转错了三端颜色�
   const contract = JSON.parse(await readFile(join(tokensRoot, "contract.json"), "utf8")) as {
     colors: Record<string, { dark: { alpha: number; blue: number; green: number; red: number } }>;
   };
-  const arkts = await readFile(join(tokensRoot, "arkts/LuanTokens.ets"), "utf8");
+  const arkts = await readFile(join(tokensRoot, "arkts/QuinTokens.ets"), "utf8");
 
   const border = contract.colors.border?.dark;
   assert.ok(border !== undefined);

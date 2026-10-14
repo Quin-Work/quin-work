@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { SESSION_LOGIN_PATHS, type SessionLoginFetch } from "../src/auth/sessionLogin.js";
 import { WebAuthService } from "../src/auth/webAuthService.js";
-import { createWebLuanAuthConfig } from "../src/auth/webLuanAuth.js";
+import { createWebQuinAuthConfig } from "../src/auth/webQuinAuth.js";
 
 /**
  * 自托管 Web 登录服务（FR-4.15）。
@@ -12,7 +12,7 @@ import { createWebLuanAuthConfig } from "../src/auth/webLuanAuth.js";
  *   ② **回调页只核实会话**，不再换令牌——令牌交换在实例服务端完成，浏览器只拿 HttpOnly cookie。
  */
 
-const CONFIG = createWebLuanAuthConfig({ VITE_LUAN_BASE_URL: "https://work.example.com" });
+const CONFIG = createWebQuinAuthConfig({ VITE_QUIN_BASE_URL: "https://work.example.com" });
 
 interface StubFetch {
   readonly calls: string[];
@@ -144,7 +144,7 @@ test("无会话探测：网络不通按未登录处理，不把网络故障混�
   const service = new WebAuthService({ config: CONFIG, fetch: stub.fetch, runtime, storage });
 
   assert.equal(await service.restoreCachedSession(), null);
-  assert.equal(service.getLuanJwtToken(), null, "会话是 HttpOnly cookie，脚本里没有 bearer 令牌");
+  assert.equal(service.getQuinJwtToken(), null, "会话是 HttpOnly cookie，脚本里没有 bearer 令牌");
 });
 
 test("退出登录：POST 到实例的登出端点；失败不抛错（不把页面卡住）", async () => {

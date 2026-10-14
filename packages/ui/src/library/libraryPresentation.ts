@@ -6,7 +6,7 @@ import {
   PresentationIcon,
   type LucideIcon,
 } from "lucide-react";
-import type { LibraryEntry, LibraryFolder, LibraryItem, LibraryTree } from "@luan/services";
+import type { LibraryEntry, LibraryFolder, LibraryItem, LibraryTree } from "@quin/services";
 
 /**
  * 资料库展示层的纯函数（图标、排序、分组）。不发 IO、不持状态——

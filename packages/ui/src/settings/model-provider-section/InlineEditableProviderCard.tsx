@@ -1,5 +1,5 @@
 /* oxlint-disable eslint(max-lines) -- provider 卡片同时承载名称、连接、鉴权、模型和映射编辑；本阶段先维持单组件，后续再按表单域拆分。 */
-import type { ModelDiscoveryDetails, ModelDiscoveryResult } from "@luan/services";
+import type { ModelDiscoveryDetails, ModelDiscoveryResult } from "@quin/services";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   getProviderFormApiKey,
@@ -7,15 +7,15 @@ import {
   type ProviderSettingsFormProvider,
   type ProviderSettingsFormModel,
 } from "@/lib/providerSettingsFormTypes.js";
-import type { ModelConnectivityResult } from "@luan/shared";
+import type { ModelConnectivityResult } from "@quin/shared";
 import {
   isApiKeyAccess,
   type ProviderApiType,
   type ProviderCapability,
   type SavePersonalModelDraftInput,
-} from "@luan/provider";
+} from "@quin/provider";
 import { logger } from "@/logger.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { Switch } from "@/components/ui/switch.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
@@ -190,7 +190,7 @@ export function InlineEditableProviderCard({
   headerActionsVisible?: boolean;
   settingsRevision?: number;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { dismissFeedback, showFeedback } = useProviderDetailFeedback();
   const [editingName, setEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(getProviderFormLabel(provider));

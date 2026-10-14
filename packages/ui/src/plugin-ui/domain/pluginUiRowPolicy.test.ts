@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ToolCallRow } from "@luan/shared/luan-protocol-v4";
+import type { ToolCallRow } from "@quin/shared/quin-protocol-v4";
 import { deriveLogicalUiInstances } from "./pluginUiInstancePolicy.js";
 import { isPluginUiPinnedToolRow } from "./pluginUiRowPolicy.js";
 

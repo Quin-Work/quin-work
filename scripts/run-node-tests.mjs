@@ -3,7 +3,7 @@
  * 只跑 node:test 版测试的小工具。
  *
  * 背景：合并上游 v3.15.1 后，同一个 `test/` 目录里混着两套 harness —— 上游新增/迁移的
- * 用例用 vitest（由仓库根 `pnpm test:unit` 的 vitest projects 覆盖），Luan 既有的用例
+ * 用例用 vitest（由仓库根 `pnpm test:unit` 的 vitest projects 覆盖），Quin 既有的用例
  * 用 node:test（由各包的 `test` 脚本覆盖）。用 `node --test test/*.test.ts` 通配会把
  * vitest 文件也交给 node 的测试运行器，加载时直接抛错。
  *

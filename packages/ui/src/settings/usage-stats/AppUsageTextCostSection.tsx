@@ -1,5 +1,5 @@
-import type { AppUsageModelUsage } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { AppUsageModelUsage } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   buildTextCostRows,
   hasTextCostContent,
@@ -9,7 +9,7 @@ import { UsageCostExportButton } from "@/settings/usage-stats/UsageCostExportBut
 import { summarizeComputedCost } from "@/settings/usage-stats/appUsageMediaCostViewModel.js";
 
 /**
- * 用量面板里的"文本成本"（PRD-Luan-Work.md FR-10.5，与 FR-10.12 的媒体成本并列）。
+ * 用量面板里的"文本成本"（PRD-Quin-Work.md FR-10.5，与 FR-10.12 的媒体成本并列）。
  *
  * 为什么与媒体成本分成两节而不是合成一个"总花费"：
  * 两者**口径相同但来源不同**（模型账本 vs 工具账本），合起来会让"哪一类在花钱"彻底看不见；
@@ -34,7 +34,7 @@ export function AppUsageTextCostSection({
   /** 传了就渲染"重新计算历史成本"（FR-10.4）：写成功后由它刷新面板快照。 */
   onRecosted?: () => void | Promise<void>;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const summary = summarizeComputedCost({
     costAmount: costTotal ?? null,
     costUnknownCount: costUnknownCount ?? 0,

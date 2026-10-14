@@ -1,11 +1,11 @@
-import type { ConnectionFlowControl, Event, IMessagePassingProtocol } from "@luan/rpc";
+import type { ConnectionFlowControl, Event, IMessagePassingProtocol } from "@quin/rpc";
 import {
   WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS,
   type WebRemoteControlRpcTransportFault,
   type WebRemoteControlRpcTransportFramePayload,
   type WebRemoteControlRpcTransportIdentity,
   type WebRemoteControlRpcTransportPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export const ACKNOWLEDGED_WEB_REMOTE_CONTROL_RELAY_LIMITS = {
   saturationHighWaterMarkBytes: 1024 * 1024,
@@ -77,7 +77,7 @@ export function rawIdentityMatches(
 
 export function isRawTransportCandidate(candidate: unknown): boolean {
   if (typeof candidate !== "object" || candidate === null) return false;
-  const type = (candidate as { luan_type?: unknown }).luan_type;
+  const type = (candidate as { quin_type?: unknown }).quin_type;
   return type === "rpc-frame" || type === "rpc-frame-ack";
 }
 

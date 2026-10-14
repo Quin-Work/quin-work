@@ -1,4 +1,4 @@
-import { NodePersonalProviderConfigRepository } from "@luan/provider-node";
+import { NodePersonalProviderConfigRepository } from "@quin/provider-node";
 import {
   TID_MODEL_PROVIDER_ADD_PROVIDER_BUTTON,
   TID_MODEL_PROVIDER_TEMPLATE_ITEM,
@@ -9,7 +9,7 @@ import {
   TID_SETTINGS_SECTION_NAV,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,

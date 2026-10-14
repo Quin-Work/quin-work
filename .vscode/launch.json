@@ -2,11 +2,11 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Luan Desktop: Main",
+      "name": "Quin Desktop: Main",
       "type": "pwa-node",
       "request": "attach",
       "port": 9231,
-      "preLaunchTask": "luan: start electron (debug)",
+      "preLaunchTask": "quin: start electron (debug)",
       "restart": true,
       "timeout": 30000,
       "outFiles": [
@@ -23,11 +23,11 @@
       "console": "integratedTerminal"
     },
     {
-      "name": "Luan Desktop: Main (with host inspect)",
+      "name": "Quin Desktop: Main (with host inspect)",
       "type": "pwa-node",
       "request": "attach",
       "port": 9231,
-      "preLaunchTask": "luan: start electron (debug with host inspect)",
+      "preLaunchTask": "quin: start electron (debug with host inspect)",
       "restart": true,
       "timeout": 30000,
       "outFiles": [
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "name": "Luan Desktop: Renderer",
+      "name": "Quin Desktop: Renderer",
       "type": "pwa-chrome",
       "request": "attach",
       "port": 9229,
@@ -50,7 +50,7 @@
       "timeout": 30000
     },
     {
-      "name": "Luan Desktop: Host",
+      "name": "Quin Desktop: Host",
       "type": "pwa-node",
       "request": "attach",
       "port": 9230,
@@ -70,16 +70,16 @@
   ],
   "compounds": [
     {
-      "name": "Luan Desktop: F5",
-      "configurations": ["Luan Desktop: Main", "Luan Desktop: Renderer"],
+      "name": "Quin Desktop: F5",
+      "configurations": ["Quin Desktop: Main", "Quin Desktop: Renderer"],
       "stopAll": true
     },
     {
-      "name": "Luan Desktop: F5 (with host inspect)",
+      "name": "Quin Desktop: F5 (with host inspect)",
       "configurations": [
-        "Luan Desktop: Main (with host inspect)",
-        "Luan Desktop: Renderer",
-        "Luan Desktop: Host"
+        "Quin Desktop: Main (with host inspect)",
+        "Quin Desktop: Renderer",
+        "Quin Desktop: Host"
       ],
       "stopAll": true
     }

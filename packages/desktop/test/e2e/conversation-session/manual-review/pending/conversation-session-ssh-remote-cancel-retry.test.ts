@@ -3,7 +3,7 @@ import {
   TID_SSH_DIALOG,
   buildRemoteWorkspaceIdentity,
   type RemoteTarget,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,

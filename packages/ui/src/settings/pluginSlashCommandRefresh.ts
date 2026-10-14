@@ -1,4 +1,4 @@
-import type { LuanCommand, LuanSlashCommand } from "@luan/shared";
+import type { QuinCommand, QuinSlashCommand } from "@quin/shared";
 
 function normalizeSlashCommandName(name: string): string {
   return name.trim().replace(/^\/+/, "");
@@ -8,7 +8,7 @@ function slashCommandKey(name: string): string {
   return normalizeSlashCommandName(name).toLowerCase();
 }
 
-function commandToSlashCommand(command: LuanCommand): LuanSlashCommand | null {
+function commandToSlashCommand(command: QuinCommand): QuinSlashCommand | null {
   if (!command.enabled) {
     return null;
   }
@@ -27,14 +27,14 @@ function commandToSlashCommand(command: LuanCommand): LuanSlashCommand | null {
 }
 
 export function mergeSlashCommandsAfterCommandRefresh(
-  currentSlashCommands: readonly LuanSlashCommand[],
-  refreshedCommands: readonly LuanCommand[],
-): LuanSlashCommand[] {
+  currentSlashCommands: readonly QuinSlashCommand[],
+  refreshedCommands: readonly QuinCommand[],
+): QuinSlashCommand[] {
   const preservedCommands = currentSlashCommands.filter((command) => command.source !== "custom");
   const preservedNames = new Set(
     preservedCommands.map((command) => slashCommandKey(command.name)).filter(Boolean),
   );
-  const customCommands: LuanSlashCommand[] = [];
+  const customCommands: QuinSlashCommand[] = [];
   const seenCustomNames = new Set<string>();
 
   for (const command of refreshedCommands) {

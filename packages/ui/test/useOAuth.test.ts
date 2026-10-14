@@ -6,7 +6,7 @@ import {
   CREDENTIAL_DECRYPT_ERROR_CODE,
   type OAuthProviderId,
   type OAuthProviderMeta,
-} from "@luan/shared";
+} from "@quin/shared";
 import { useOAuth } from "@/hooks/useOAuth.js";
 
 const mocks = vi.hoisted(() => ({
@@ -41,14 +41,14 @@ vi.mock("@/hooks/usePlatform.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: (
+  useOptionalQuinStore: () => null,
+  useQuinStore: (
     selector: (state: { setOAuthPollingActive: typeof mocks.setOAuthPollingActive }) => unknown,
   ) => selector({ setOAuthPollingActive: mocks.setOAuthPollingActive }),
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: (descriptor: { id: string }) => descriptor.id,
     },

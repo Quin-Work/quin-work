@@ -1,5 +1,5 @@
-import type { BroadcastClaimLease, BroadcastMessage, IBroadcastService } from "@luan/services";
-import type { CodingPlanResetType } from "@luan/shared";
+import type { BroadcastClaimLease, BroadcastMessage, IBroadcastService } from "@quin/services";
+import type { CodingPlanResetType } from "@quin/shared";
 import type {
   CodingPlanQuotaResetUiEntries,
   CodingPlanQuotaResetUiEntry,

@@ -1,9 +1,9 @@
 import { isTeamRole, type TeamRole } from "../accounts/teamRoles.js";
 
 /**
- * 团队接口的响应视图与解析（PRD-Luan-Work.md FR-5.1 / FR-5.2 的客户端一半）。
+ * 团队接口的响应视图与解析（PRD-Quin-Work.md FR-5.1 / FR-5.2 的客户端一半）。
  *
- * 为什么不直接复用 `@luan/services/node` 里的仓储类型：客户端拿到的是 JSON，
+ * 为什么不直接复用 `@quin/services/node` 里的仓储类型：客户端拿到的是 JSON，
  * 要逐个字段校验**未知输入**（自托管实例可能比客户端落后一个版本），
  * 而仓储类型保证的是"库里存了什么"。共用一份类型会把这两种保证混成一种，
  * 结果是形状不对时服务端信任客户端、客户端信任服务端，谁都不校验。

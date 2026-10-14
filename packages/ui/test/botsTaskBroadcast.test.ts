@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOT_TASK_BROADCAST_CHANNEL } from "@luan/shared";
+import { BOT_TASK_BROADCAST_CHANNEL } from "@quin/shared";
 import {
   resolveBotTaskBroadcastRefresh,
   resolveBotTaskBroadcastRuntimeStatus,

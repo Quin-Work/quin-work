@@ -1,10 +1,10 @@
-// 语音转写之后「插进输入框」还是「替你发出去」（PRD-Luan-Work.md FR-14.17 / FR-14.28）。
+// 语音转写之后「插进输入框」还是「替你发出去」（PRD-Quin-Work.md FR-14.17 / FR-14.28）。
 //
 // 决策与执行分家：这个文件只有**纯函数**，不碰编辑器也不碰命令通路。
 // 这样三档的行为（以及默认值、空转写的兜底）可以在 node:test 里钉死，
 // 而真机上"确实发出去了没有"由 composer 与命令层的 ACK 决定。
 
-import { resolveVoiceAutoSendMode } from "@luan/shared";
+import { resolveVoiceAutoSendMode } from "@quin/shared";
 
 /**
  * 转写结果要做的事。

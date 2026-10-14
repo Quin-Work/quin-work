@@ -8,7 +8,7 @@ import { IDENTITY_FILE_NAME, SOUL_FILE_NAME, USER_FILE_NAME } from "../src/types
 import { createIdentityStore, IDENTITY_DIR_ENV, resolveIdentityDirectory } from "../src/store.js";
 
 /**
- * 身份文件目录：读写、补齐、监听、导入导出（PRD-Luan-Work.md FR-19.6 / 19.7 / 19.9）。
+ * 身份文件目录：读写、补齐、监听、导入导出（PRD-Quin-Work.md FR-19.6 / 19.7 / 19.9）。
  *
  * 全部真写盘（临时目录）。三条边界最要紧：
  * 1. `read()` **不建文件**：看一眼设置不该改磁盘；
@@ -20,7 +20,7 @@ async function makeWorkspace(): Promise<{
   readonly root: string;
   readonly store: ReturnType<typeof createIdentityStore>;
 }> {
-  const root = await mkdtemp(join(tmpdir(), "luan-identity-"));
+  const root = await mkdtemp(join(tmpdir(), "quin-identity-"));
   const store = createIdentityStore({ dataRootDir: root, env: {}, debounceMs: 20 });
   return { root, store };
 }
@@ -70,7 +70,7 @@ test("read 不建文件，ensure 按模板补齐且不覆盖已有内容", async
 test("写入后读回：frontmatter 与正文都对得上", async () => {
   const { root, store } = await makeWorkspace();
   try {
-    await store.writeIdentity({ assistantName: "小鸾", introduction: "我是小鸾。" });
+    await store.writeIdentity({ assistantName: "小小囊", introduction: "我是小小囊。" });
     await store.writeSoul({
       name: "深夜模式",
       prompt: "少寒暄，多给结论。",
@@ -83,8 +83,8 @@ test("写入后读回：frontmatter 与正文都对得上", async () => {
     });
 
     const files = await store.read();
-    assert.ok(files.identity?.includes("name: 小鸾"));
-    assert.ok(files.identity?.includes("我是小鸾。"));
+    assert.ok(files.identity?.includes("name: 小小囊"));
+    assert.ok(files.identity?.includes("我是小小囊。"));
     assert.ok(files.soul?.includes("name: 深夜模式"));
     assert.ok(files.soul?.includes("少寒暄，多给结论。"));
     assert.ok(files.soul?.includes("verbosity: terse"));
@@ -154,24 +154,24 @@ test("外部编辑触发一次回调；自己写入不触发", async () => {
 
 test("导出带走存在的文件，导入能填回来（并跳过坏文件）", async () => {
   const { root, store } = await makeWorkspace();
-  const target = await mkdtemp(join(tmpdir(), "luan-identity-export-"));
-  const broken = await mkdtemp(join(tmpdir(), "luan-identity-broken-"));
+  const target = await mkdtemp(join(tmpdir(), "quin-identity-export-"));
+  const broken = await mkdtemp(join(tmpdir(), "quin-identity-broken-"));
   try {
-    await store.writeIdentity({ assistantName: "鸾", introduction: "介绍" });
+    await store.writeIdentity({ assistantName: "小囊", introduction: "介绍" });
     await store.writeUser({ address: "老板" });
 
     const exported = await store.exportTo(target);
     assert.deepEqual([...exported].sort(), [IDENTITY_FILE_NAME, USER_FILE_NAME].sort());
 
     // 目标目录里的文件能被导入回来：换个空 store 验证。
-    const freshRoot = await mkdtemp(join(tmpdir(), "luan-identity-fresh-"));
+    const freshRoot = await mkdtemp(join(tmpdir(), "quin-identity-fresh-"));
     const fresh = createIdentityStore({ dataRootDir: freshRoot, env: {} });
     const result = await fresh.importFrom(target);
     assert.deepEqual([...result.imported].sort(), [IDENTITY_FILE_NAME, USER_FILE_NAME].sort());
     // SOUL.md 在来源里不存在：如实报告跳过了它，而不是假装"整次导入成功"。
     assert.deepEqual(result.skipped, [`${SOUL_FILE_NAME}：源文件不存在或不是普通文件`]);
     const snapshot = await fresh.snapshot();
-    assert.equal(snapshot.assistantName, "鸾");
+    assert.equal(snapshot.assistantName, "小囊");
     assert.equal(snapshot.userAddress, "老板");
     await rm(freshRoot, { recursive: true, force: true });
 
@@ -220,7 +220,7 @@ test("snapshot 走文件 + 设置页覆盖，且 setting 优先", async () => {
 
 test("非普通文件（目录 / 符号链接）既不被当作身份文件读，也拒绝被写", async (t) => {
   const { root, store } = await makeWorkspace();
-  const outside = await mkdtemp(join(tmpdir(), "luan-identity-outside-"));
+  const outside = await mkdtemp(join(tmpdir(), "quin-identity-outside-"));
   try {
     await store.ensure();
 

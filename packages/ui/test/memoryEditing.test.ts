@@ -11,7 +11,7 @@ import {
 } from "../src/settings/memoryEditing.js";
 
 /**
- * 记忆编辑界面的判断规则（PRD-Luan-Work.md FR-18.M4 的 UI 一半）。
+ * 记忆编辑界面的判断规则（PRD-Quin-Work.md FR-18.M4 的 UI 一半）。
  *
  * 这些规则决定了按钮能不能点、要不要弹提示。它们没有组件渲染测试，所以必须在这里锁住：
  * 一条"注定被服务端拒绝的保存"和一条"其实可以保存"的差别，用户是能感觉到的。

@@ -14,7 +14,7 @@ import {
   TID_SETTINGS_SECTION_NAV,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,
@@ -104,7 +104,7 @@ async function createOffPeakTask() {
 }
 
 async function waitForOffPeakRequest(): Promise<OffPeakRequestRecord[]> {
-  const port = Number(process.env.LUAN_OFFPEAK_MOCK_PORT ?? "45197");
+  const port = Number(process.env.QUIN_OFFPEAK_MOCK_PORT ?? "45197");
   let records: OffPeakRequestRecord[] = [];
   await browser.waitUntil(
     async () => {

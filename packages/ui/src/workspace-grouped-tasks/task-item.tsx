@@ -1,10 +1,10 @@
 import { memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import type { UniqueIdentifier } from "@dnd-kit/core";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { MessageCirclePlus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { GroupedTaskRow } from "@/workspace-grouped-tasks/task-row.js";
 import type { TaskGroupMenuItem } from "@/workspace-grouped-tasks/shared.js";
 
@@ -15,7 +15,7 @@ export function EmptyGroupDropZone({
   groupId: string;
   onCreateTask: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const droppable = useDroppable({
     id: `group-empty-drop:${groupId}`,
     data: {
@@ -70,7 +70,7 @@ function GroupedTaskItemComponent({
   dragOverlay,
   tooltipsDisabled,
 }: {
-  task: LuanTaskMeta;
+  task: QuinTaskMeta;
   groupId?: string;
   groups: TaskGroupMenuItem[];
   remoteSessionId?: string;
@@ -80,13 +80,13 @@ function GroupedTaskItemComponent({
   mobileActiveTaskKey?: string | null;
   workspaceLabel: string;
   onSelectTask: (workspacePath: string, taskId: string, workspaceIdentity?: string) => void;
-  onCloseTask: (task: LuanTaskMeta) => void;
-  onOpenFileTree?: (task: LuanTaskMeta) => void;
-  onMoveTaskToGroup: (task: LuanTaskMeta, groupId: string | null) => void;
-  onMoveTaskToTop: (task: LuanTaskMeta) => void;
-  onStartRenameTask: (task: LuanTaskMeta) => void;
-  onArchiveTask: (task: LuanTaskMeta) => void;
-  onMarkTaskAsUnread: (task: LuanTaskMeta) => void;
+  onCloseTask: (task: QuinTaskMeta) => void;
+  onOpenFileTree?: (task: QuinTaskMeta) => void;
+  onMoveTaskToGroup: (task: QuinTaskMeta, groupId: string | null) => void;
+  onMoveTaskToTop: (task: QuinTaskMeta) => void;
+  onStartRenameTask: (task: QuinTaskMeta) => void;
+  onArchiveTask: (task: QuinTaskMeta) => void;
+  onMarkTaskAsUnread: (task: QuinTaskMeta) => void;
   dragId?: UniqueIdentifier;
   dragging?: boolean;
   dragOverlay?: boolean;

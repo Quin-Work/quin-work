@@ -5,7 +5,7 @@ import {
 } from "../../../helpers/desktop-app.js";
 import {
   connectSSHWorkspaceAndSendFirstTurn,
-  listRemoteLuanServerPids,
+  listRemoteQuinServerPids,
   prepareSSHLifecycle,
   readTaskRowInWorkspace,
   reconnectSSHWorkspace,
@@ -19,7 +19,7 @@ import { readHostProcesses, waitForRemoteTab } from "../../../helpers/ssh-remote
 
 const CASE_MARKER = "E2E_SSH_P0_SERVER_FAULT";
 
-describe(`${CASE_MARKER}: SSH luan-server fault and grouped reconnect`, () => {
+describe(`${CASE_MARKER}: SSH quin-server fault and grouped reconnect`, () => {
   let provider: SSHLifecycleProvider | null = null;
 
   after(async () => {
@@ -29,12 +29,12 @@ describe(`${CASE_MARKER}: SSH luan-server fault and grouped reconnect`, () => {
     await clearAppData();
   });
 
-  it("SSH-P0-LIFE-02 只终止本 case 新建的 luan-server 后，重连 A 恢复 A/B", async function () {
+  it("SSH-P0-LIFE-02 只终止本 case 新建的 quin-server 后，重连 A 恢复 A/B", async function () {
     this.timeout(35 * 60_000);
     const prepared = await prepareSSHLifecycle(CASE_MARKER);
     provider = prepared.provider;
     const [workspaceA, workspaceB] = prepared.config.workspacePaths;
-    const serverPidsBefore = await listRemoteLuanServerPids(prepared.config);
+    const serverPidsBefore = await listRemoteQuinServerPids(prepared.config);
     const taskA = await connectSSHWorkspaceAndSendFirstTurn({
       caseMarker: CASE_MARKER,
       config: prepared.config,
@@ -50,7 +50,7 @@ describe(`${CASE_MARKER}: SSH luan-server fault and grouped reconnect`, () => {
       workspacePath: workspaceB,
     });
     const hostBeforeFault = await readHostProcesses();
-    expect(await listRemoteLuanServerPids(prepared.config)).toEqual(
+    expect(await listRemoteQuinServerPids(prepared.config)).toEqual(
       expect.arrayContaining(serverPidsBefore),
     );
 

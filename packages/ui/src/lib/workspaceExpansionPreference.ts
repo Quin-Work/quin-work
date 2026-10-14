@@ -3,7 +3,7 @@ interface StorageLike {
   setItem(key: string, value: string): void;
 }
 
-export const WORKSPACE_EXPANSION_STORAGE_KEY = "luan-workspace-expansion";
+export const WORKSPACE_EXPANSION_STORAGE_KEY = "quin-workspace-expansion";
 
 function getBrowserStorage(): StorageLike | null {
   if (typeof window === "undefined") {

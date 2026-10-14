@@ -1,4 +1,4 @@
-type LuanUserQuestionAnswers = Record<string, unknown>;
+type QuinUserQuestionAnswers = Record<string, unknown>;
 
 type AskUserQuestionType = "single" | "multiple";
 
@@ -20,7 +20,7 @@ interface AskUserQuestionItem {
 
 interface AskUserQuestionData {
   questions: AskUserQuestionItem[];
-  answers?: LuanUserQuestionAnswers;
+  answers?: QuinUserQuestionAnswers;
 }
 
 interface AskUserQuestionAnswerDraft {
@@ -106,11 +106,11 @@ function readQuestions(input: unknown): unknown[] {
   if (Array.isArray(questions)) {
     return questions;
   }
-  // Luan Agent 的单题输入与交互请求的多题输入共用展示管线。
+  // Quin Agent 的单题输入与交互请求的多题输入共用展示管线。
   return typeof input.question === "string" && Array.isArray(input.options) ? [input] : [];
 }
 
-function readAnswers(input: unknown): LuanUserQuestionAnswers | undefined {
+function readAnswers(input: unknown): QuinUserQuestionAnswers | undefined {
   if (!isPlainRecord(input)) {
     return undefined;
   }
@@ -118,12 +118,12 @@ function readAnswers(input: unknown): LuanUserQuestionAnswers | undefined {
   return isPlainRecord(answers) ? answers : undefined;
 }
 
-function parseClaudeAskUserQuestionOutput(output: unknown): LuanUserQuestionAnswers | undefined {
+function parseClaudeAskUserQuestionOutput(output: unknown): QuinUserQuestionAnswers | undefined {
   if (typeof output !== "string" || output.trim().length === 0) {
     return undefined;
   }
 
-  const answers: LuanUserQuestionAnswers = {};
+  const answers: QuinUserQuestionAnswers = {};
   const answerPattern = /"([^"]+)"="([^"]*)"/g;
   for (const match of output.matchAll(answerPattern)) {
     const question = match[1]?.trim();
@@ -151,7 +151,7 @@ function parseJsonRecord(output: unknown): Record<string, unknown> | undefined {
   }
 }
 
-function readNestedAskUserQuestionAnswers(input: unknown): LuanUserQuestionAnswers | undefined {
+function readNestedAskUserQuestionAnswers(input: unknown): QuinUserQuestionAnswers | undefined {
   const directTextAnswers = parseClaudeAskUserQuestionOutput(input);
   if (directTextAnswers) {
     return directTextAnswers;
@@ -194,10 +194,10 @@ function readNestedAskUserQuestionAnswers(input: unknown): LuanUserQuestionAnswe
   return readNestedAskUserQuestionAnswers(record.output);
 }
 
-function parseLuanAskUserQuestionOutput(
+function parseQuinAskUserQuestionOutput(
   output: unknown,
   input: unknown,
-): LuanUserQuestionAnswers | undefined {
+): QuinUserQuestionAnswers | undefined {
   const outputRecord = parseJsonRecord(output);
   if (!outputRecord) {
     return undefined;
@@ -314,7 +314,7 @@ export function readAskUserQuestionAnswers(value: {
   input?: unknown;
   output?: unknown;
   raw?: unknown;
-}): LuanUserQuestionAnswers | undefined {
+}): QuinUserQuestionAnswers | undefined {
   const nestedOutputAnswers = readNestedAskUserQuestionAnswers(value.output);
   if (nestedOutputAnswers) {
     return nestedOutputAnswers;
@@ -326,12 +326,12 @@ export function readAskUserQuestionAnswers(value: {
   if (parsedOutputAnswers) {
     return parsedOutputAnswers;
   }
-  const parsedLuanOutputAnswers = parseLuanAskUserQuestionOutput(
+  const parsedQuinOutputAnswers = parseQuinAskUserQuestionOutput(
     value.output,
     readAskUserQuestionInput(value),
   );
-  if (parsedLuanOutputAnswers) {
-    return parsedLuanOutputAnswers;
+  if (parsedQuinOutputAnswers) {
+    return parsedQuinOutputAnswers;
   }
   if (isPlainRecord(value.input) && isPlainRecord(value.input.answers)) {
     return value.input.answers;
@@ -345,12 +345,12 @@ export function readAskUserQuestionAnswers(value: {
     if (parsedRawOutputAnswers) {
       return parsedRawOutputAnswers;
     }
-    const parsedRawLuanOutputAnswers = parseLuanAskUserQuestionOutput(
+    const parsedRawQuinOutputAnswers = parseQuinAskUserQuestionOutput(
       value.raw.rawOutput,
       readAskUserQuestionInput(value),
     );
-    if (parsedRawLuanOutputAnswers) {
-      return parsedRawLuanOutputAnswers;
+    if (parsedRawQuinOutputAnswers) {
+      return parsedRawQuinOutputAnswers;
     }
     const nestedRawAnswers = readNestedAskUserQuestionAnswers(value.raw.output);
     if (nestedRawAnswers) {
@@ -360,12 +360,12 @@ export function readAskUserQuestionAnswers(value: {
     if (parsedRawAnswers) {
       return parsedRawAnswers;
     }
-    const parsedRawLuanAnswers = parseLuanAskUserQuestionOutput(
+    const parsedRawQuinAnswers = parseQuinAskUserQuestionOutput(
       value.raw.output,
       readAskUserQuestionInput(value),
     );
-    if (parsedRawLuanAnswers) {
-      return parsedRawLuanAnswers;
+    if (parsedRawQuinAnswers) {
+      return parsedRawQuinAnswers;
     }
     const nestedRawContentAnswers = readNestedAskUserQuestionAnswers(value.raw.content);
     if (nestedRawContentAnswers) {
@@ -377,7 +377,7 @@ export function readAskUserQuestionAnswers(value: {
 
 export function getAskUserQuestionAnswerText(
   question: AskUserQuestionItem,
-  answers: LuanUserQuestionAnswers | undefined,
+  answers: QuinUserQuestionAnswers | undefined,
   noAnswerText: string,
 ) {
   const value = answers?.[question.question] ?? answers?.[question.id];

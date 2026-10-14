@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ICodingPlanSubscriptionService, IOffPeakTaskService } from "@luan/services";
+import type { ICodingPlanSubscriptionService, IOffPeakTaskService } from "@quin/services";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
   type OffPeakTaskCreateResult,
-  type LuanOffPeakTask,
-} from "@luan/shared";
+  type QuinOffPeakTask,
+} from "@quin/shared";
 import {
   isCurrentOffPeakCodingPlanSupported,
   isOffPeakQuotaError,
@@ -30,7 +30,7 @@ const createdTask = {
   queuedAt: 1,
   createdAt: 1,
   updatedAt: 1,
-} satisfies LuanOffPeakTask;
+} satisfies QuinOffPeakTask;
 
 const successResult = {
   ok: true,

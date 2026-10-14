@@ -1,14 +1,14 @@
 import { useEffect, useMemo } from "react";
-import type { UserInfo } from "@luan/shared";
+import type { UserInfo } from "@quin/shared";
 import { isCollabEnabledForUser } from "@/collab/collabAccessGate.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
-import type { CollabSocketFactory } from "@luan/collab";
+import { useQuinStore } from "@/store/StoreProvider.js";
+import type { CollabSocketFactory } from "@quin/collab";
 import { resolveCollabRoomId } from "@/collab/resolveCollabRoomId.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useCollabSessionStore, type CollabTransport } from "@/collab/collabSessionStore.js";
 
 /**
- * 把某个 UI 位置接进协作房间（PRD-Luan-Work.md FR-5.5 / FR-5.10 的接线）。
+ * 把某个 UI 位置接进协作房间（PRD-Quin-Work.md FR-5.5 / FR-5.10 的接线）。
  *
  * 挂载即进入房间、卸载即离开：协作是"人在这个界面上"的属性，不是一个需要用户显式开关的模式。
  * 端点的可用性由平台决定（`IPlatformService.resolveCollabEndpoint`）：
@@ -29,7 +29,7 @@ export function useCollabComposerRoom(input: {
 }): void {
   const platform = usePlatform();
   // 协作准入（用户裁决）：登录了账号才进房间；未登录 = 本地模式，连 socket 都不建。
-  const collabEnabled = isCollabEnabledForUser(useLuanStore((state) => state.user));
+  const collabEnabled = isCollabEnabledForUser(useQuinStore((state) => state.user));
   // 宿主二选一：能开进程内 socket 的（桌面）优先，否则用 URL（Web）。
   //
   // **必须 memo**：这个对象是下面那个 effect 的依赖，而它每次 render 都是新身份 ——

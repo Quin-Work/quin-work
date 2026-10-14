@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createClientConfigService } from "../src/client-config/clientConfigService.js";
-import type { ApiClient } from "@luan/shared";
+import type { ApiClient } from "@quin/shared";
 
 const order = {
   code: { categoryOrder: ["developer-tools"] },

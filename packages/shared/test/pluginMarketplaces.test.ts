@@ -5,8 +5,8 @@ describe("DEFAULT_PLUGIN_MARKETPLACES", () => {
   it("includes the official CDN marketplace and the Claude official marketplace", () => {
     expect(DEFAULT_PLUGIN_MARKETPLACES).toEqual([
       expect.objectContaining({
-        id: "luan-plugins-official",
-        name: "luan-plugins-official",
+        id: "quin-plugins-official",
+        name: "quin-plugins-official",
         pluginCount: 0,
         source: "https://cdn-zcode.z.ai/zcode/official-plugin/marketplace.json",
       }),
@@ -19,9 +19,9 @@ describe("DEFAULT_PLUGIN_MARKETPLACES", () => {
     ]);
   });
 
-  it("classifies only the Luan Work-operated channels as public store marketplaces", () => {
-    expect(isPublicStoreMarketplaceId("luan-plugins-official")).toBe(true);
-    expect(isPublicStoreMarketplaceId("luan-plugins")).toBe(false);
+  it("classifies only the Quin Work-operated channels as public store marketplaces", () => {
+    expect(isPublicStoreMarketplaceId("quin-plugins-official")).toBe(true);
+    expect(isPublicStoreMarketplaceId("quin-plugins")).toBe(false);
     // Claude 官方市场受信但不属于「公开」分段（归个人），见 CONTEXT.md 术语表。
     expect(isPublicStoreMarketplaceId("claude-plugins-official")).toBe(false);
     expect(isPublicStoreMarketplaceId("inline")).toBe(false);

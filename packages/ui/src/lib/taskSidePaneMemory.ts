@@ -1,4 +1,4 @@
-import type { GitChangeSourceId } from "@luan/shared";
+import type { GitChangeSourceId } from "@quin/shared";
 import {
   normalizeWorkspaceSidePaneState,
   type WorkspaceSidePaneState,

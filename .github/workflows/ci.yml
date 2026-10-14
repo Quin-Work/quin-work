@@ -1,6 +1,6 @@
 name: CI
 
-# PRD-Luan-Work.md FR-13.4：CI 必过项 = 品牌残留门禁 + typecheck + lint + 单测 + 其余静态门禁
+# PRD-Quin-Work.md FR-13.4：CI 必过项 = 品牌残留门禁 + typecheck + lint + 单测 + 其余静态门禁
 #（i18n 键齐、HTML 注入点、协作房间 id、区域格式、逻辑方向类名）。
 # knip 已进门禁，但只跑**能长期保持绿色**的类别（见下面 `pnpm knip:check` 那一步的注释）。
 # 品牌门禁单独成 job 且最先跑：它是硬要求的自动化保障，且不依赖任何依赖安装，失败最快、成本最低。
@@ -53,13 +53,13 @@ jobs:
         run: pnpm lint
 
       # CLI 是嵌套工作区（自带 turbo 配置），必须先构建其内部包，
-      # 否则 `@luan/tui` 等包没有 dist，CLI 的类型检查会误报大量模块找不到。
+      # 否则 `@quin/tui` 等包没有 dist，CLI 的类型检查会误报大量模块找不到。
       - name: Build CLI workspace
-        working-directory: apps/luan-cli
+        working-directory: apps/quin-cli
         run: ../../node_modules/.bin/turbo run build
 
       - name: Typecheck (CLI workspace)
-        working-directory: apps/luan-cli/packages/cli
+        working-directory: apps/quin-cli/packages/cli
         run: pnpm typecheck
 
       # 根级聚合测试：pnpm -r 会同时覆盖根工作区（packages/provider）与嵌套的 CLI 工作区。
@@ -114,7 +114,7 @@ jobs:
       #   - unlisted：需要往各自 package.json 补声明，而**本环境离线**加不了依赖
       #     （`ERR_PNPM_NO_OFFLINE_META`）——清单见 IMPLEMENTATION-STATUS 第 447 节；
       #   - exports / types：应用型仓库的公开 API 面本来就是超集，全绿没有意义；
-      #   - duplicates：改名留下的**有意别名**（`luanTaskGoalSchema` 等）。
+      #   - duplicates：改名留下的**有意别名**（`quinTaskGoalSchema` 等）。
       - name: Knip (files, unresolved, binaries…)
         run: pnpm knip:check
 

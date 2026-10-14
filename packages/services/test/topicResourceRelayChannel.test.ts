@@ -1,5 +1,5 @@
-import { ChannelClient, ChannelServer, createQueuePair } from "@luan/rpc";
-import { TOPIC_RESOURCE_RELAY_CHANNEL } from "@luan/shared";
+import { ChannelClient, ChannelServer, createQueuePair } from "@quin/rpc";
+import { TOPIC_RESOURCE_RELAY_CHANNEL } from "@quin/shared";
 import { describe, expect, it } from "vitest";
 import { createTopicResourceRelayChannel } from "../src/agent-runtime/topicResourceRelayChannel.js";
 import { readTopicResourceFromRelay } from "../src/agent-runtime/topicResourceRelayClient.js";

@@ -60,7 +60,7 @@ vi.mock("@/components/ui/dropdown-menu.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => {
         const messages: Record<string, string> = {
@@ -318,8 +318,8 @@ describe("RemoteSyncActions", () => {
     capturedSkillDialogProps.length = 0;
     capturedMcpDialogProps.length = 0;
     capturedPluginDialogProps.length = 0;
-    const localLuanAgentService = {};
-    const remoteLuanAgentService = {};
+    const localQuinAgentService = {};
+    const remoteQuinAgentService = {};
 
     renderToStaticMarkup(
       createElement(RemoteSyncDialogs, {
@@ -338,8 +338,8 @@ describe("RemoteSyncActions", () => {
         remoteMcpSyncService: {} as never,
         localPluginSyncService: {} as never,
         remotePluginSyncService: {} as never,
-        localLuanAgentService: localLuanAgentService as never,
-        remoteLuanAgentService: remoteLuanAgentService as never,
+        localQuinAgentService: localQuinAgentService as never,
+        remoteQuinAgentService: remoteQuinAgentService as never,
         remoteTarget: {
           kind: "ssh",
           host: "localhost",
@@ -365,8 +365,8 @@ describe("RemoteSyncActions", () => {
     expect(capturedMcpDialogProps[0]?.workspacePath).toBe("/root/folder1");
     expect(capturedPluginDialogProps[0]?.workspacePath).toBe("/root/folder1");
     expect(capturedPluginDialogProps[0]?.localWorkspacePath).toBe("/Users/me/folder1");
-    expect(capturedPluginDialogProps[0]?.localLuanAgentService).toBe(localLuanAgentService);
-    expect(capturedPluginDialogProps[0]?.remoteLuanAgentService).toBe(remoteLuanAgentService);
+    expect(capturedPluginDialogProps[0]?.localQuinAgentService).toBe(localQuinAgentService);
+    expect(capturedPluginDialogProps[0]?.remoteQuinAgentService).toBe(remoteQuinAgentService);
     expect(capturedMcpDialogProps[0]?.localWorkspacePath).toBe("/Users/me/folder1");
     expect(capturedSkillDialogProps[0]?.workspaceIdentity).toBe(
       "remote:ssh:localhost:2223:root:/root/folder1",

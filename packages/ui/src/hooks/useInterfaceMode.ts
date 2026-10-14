@@ -1,5 +1,5 @@
-import { useLuanStoreWithDefault } from "@/store/StoreProvider.js";
+import { useQuinStoreWithDefault } from "@/store/StoreProvider.js";
 
 export function useIsOfficeMode(): boolean {
-  return useLuanStoreWithDefault((state) => state.interfaceMode === "office", false);
+  return useQuinStoreWithDefault((state) => state.interfaceMode === "office", false);
 }

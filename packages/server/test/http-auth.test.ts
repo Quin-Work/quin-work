@@ -5,21 +5,21 @@ import test from "node:test";
 import { createHttpServer } from "../src/http.js";
 
 /**
- * 服务端鉴权契约测试（PRD-Luan-Work.md FR-4.13，P0）。
+ * 服务端鉴权契约测试（PRD-Quin-Work.md FR-4.13，P0）。
  *
  * 为什么这层必须测：`/api/server-info` 的 `authRequired` 是**客户端行为的前置输入**——
  * 它为 true 时客户端才会索要凭据。如果它和 middleware 是否真的装上分叉，故障是
  * 双重静默的：用户以为自己受保护，服务端实际放行一切。
  *
- * 历史 bug（PRD 1016 行点名）：`http.ts` 读 `LUAN_SERVER_TOKEN` 决定是否宣称需要鉴权，
- * 而真正的闸门 `entry-http.ts` 读 `LUAN_SERVER_AUTH_TOKEN`。
+ * 历史 bug（PRD 1016 行点名）：`http.ts` 读 `QUIN_SERVER_TOKEN` 决定是否宣称需要鉴权，
+ * 而真正的闸门 `entry-http.ts` 读 `QUIN_SERVER_AUTH_TOKEN`。
  *
  * 这里的断言全部针对**两个方向的一致性**，而不只是「某个变量生效」。
  */
 
-const TOKEN_ENV = "LUAN_SERVER_AUTH_TOKEN";
+const TOKEN_ENV = "QUIN_SERVER_AUTH_TOKEN";
 /** 已废弃的旧名。保留断言是为了防止它被重新引入。 */
-const LEGACY_TOKEN_ENV = "LUAN_SERVER_TOKEN";
+const LEGACY_TOKEN_ENV = "QUIN_SERVER_TOKEN";
 
 interface RunningServer {
   base: string;
@@ -173,7 +173,7 @@ test("凭据可经 query 传入并落成 cookie，后续请求无需再带 query
 
       const setCookie = response.headers.get("set-cookie");
       assert.ok(setCookie, "首次凭据校验通过后必须下发 cookie");
-      assert.match(setCookie, /luan_lite_token=/);
+      assert.match(setCookie, /quin_lite_token=/);
       assert.match(setCookie, /HttpOnly/);
 
       const cookie = setCookie.split(";")[0] ?? "";

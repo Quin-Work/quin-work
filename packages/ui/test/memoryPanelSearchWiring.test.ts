@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 
 /**
- * 记忆面板两处缺口在**接线层**的约束（PRD-Luan-Work.md FR-18.M4）。
+ * 记忆面板两处缺口在**接线层**的约束（PRD-Quin-Work.md FR-18.M4）。
  *
  * 纯规则在 `memorySearch.test.ts` / `memorySessionJump.test.ts` 里锁住了；这里补的是
  * 那些测试碰不到的部分：组件有没有真的用上它们、有没有偷偷退回"只按文件名过滤"、
@@ -37,7 +37,7 @@ test("正文读取复用详情页同一条读取能力，不另写读盘逻辑",
   const hook = read("src/settings/useMemoryContentSearch.ts");
 
   assert.match(hook, /service\.readProjectMemoryFile\(/u, "只能走 IMemoryService 的读取方法");
-  assert.equal(/readFileSync|node:fs|window\.luan/u.test(hook), false, "不得绕过服务层自己读文件");
+  assert.equal(/readFileSync|node:fs|window\.quin/u.test(hook), false, "不得绕过服务层自己读文件");
 });
 
 test("详情页保留复制入口，跳转只在结论为 jump 时出现", () => {

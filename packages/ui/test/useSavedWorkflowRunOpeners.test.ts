@@ -8,7 +8,7 @@
 // 工具行），所以老行缺 toolCallId 时「查看实例」关闭而产物 chip 仍然可点。
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LuanSavedWorkflowRun } from "@luan/shared";
+import type { QuinSavedWorkflowRun } from "@quin/shared";
 import {
   useSavedWorkflowRunOpeners,
   type SavedWorkflowRunOpenTarget,
@@ -22,7 +22,7 @@ const TARGET: SavedWorkflowRunOpenTarget = {
   workspaceIdentity: "ssh://host/repo",
 };
 
-function run(overrides: Partial<LuanSavedWorkflowRun> = {}): LuanSavedWorkflowRun {
+function run(overrides: Partial<QuinSavedWorkflowRun> = {}): QuinSavedWorkflowRun {
   return {
     runId: "r-1",
     name: "release-check",

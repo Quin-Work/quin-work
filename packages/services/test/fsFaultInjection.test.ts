@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  LUAN_E2E_FS_FAULTS_ALLOW_ENV,
-  LUAN_E2E_FS_FAULTS_ENV,
+  QUIN_E2E_FS_FAULTS_ALLOW_ENV,
+  QUIN_E2E_FS_FAULTS_ENV,
   createFsFaultInjector,
   getProcessFsFaultInjector,
   isInjectedFsFaultError,
@@ -20,12 +20,12 @@ import {
  * - **可识别**：注入故障必须能被 `isInjectedFsFaultError` 与真实 IO 错误区分开——atomicFileUtils
  *   靠这个判定决定 rename 失败是否重试，判错会把一次注入变成多次写入；
  * - **配额记账**：`maxMatches` 决定同一条规则放行几次，未命中的调用不消耗配额；
- * - **环境门禁**：生产环境残留 `LUAN_E2E_FS_FAULTS` 不得影响真实读写。
+ * - **环境门禁**：生产环境残留 `QUIN_E2E_FS_FAULTS` 不得影响真实读写。
  */
 
 const WINDOWS_PATH = "C:\\app\\config\\settings\\x.json";
 
-const FAULT_ENV_KEYS = [LUAN_E2E_FS_FAULTS_ENV, LUAN_E2E_FS_FAULTS_ALLOW_ENV, "LUAN_ENV"] as const;
+const FAULT_ENV_KEYS = [QUIN_E2E_FS_FAULTS_ENV, QUIN_E2E_FS_FAULTS_ALLOW_ENV, "QUIN_ENV"] as const;
 type FaultEnvKey = (typeof FAULT_ENV_KEYS)[number];
 
 function withFaultEnv(values: Partial<Record<FaultEnvKey, string>>, run: () => void): void {
@@ -70,7 +70,7 @@ function thrownFault(run: () => void): {
 } {
   const error = thrownBy(run);
   assert.ok(isInjectedFsFaultError(error), "抛出的异常应被识别为注入故障");
-  return { code: error.code, id: error.luanFsFaultId, path: error.path, syscall: error.syscall };
+  return { code: error.code, id: error.quinFsFaultId, path: error.path, syscall: error.syscall };
 }
 
 test("主路径：没有规则时注入器关闭，调用是安全的空操作", () => {
@@ -94,7 +94,7 @@ test("主路径：命中时抛出携带 code、path、syscall 与故障 id 的�
   assert.equal(error.code, "EACCES");
   assert.equal(error.path, "/data/a.json");
   assert.equal(error.syscall, "readFile");
-  assert.equal(error.luanFsFaultId, "rule-1");
+  assert.equal(error.quinFsFaultId, "rule-1");
   assert.equal(error.message, "Injected fs fault EACCES for readFile: /data/a.json");
 });
 
@@ -275,9 +275,9 @@ test("边界：pathRegex 作用在归一化后的路径上", () => {
 test("边界：isInjectedFsFaultError 只认结构化标记，真实 IO 错误不被误判", () => {
   assert.equal(isInjectedFsFaultError(undefined), false);
   assert.equal(isInjectedFsFaultError(null), false);
-  assert.equal(isInjectedFsFaultError("luanFsFaultId"), false);
-  assert.equal(isInjectedFsFaultError({ luanFsFaultId: 1 }), false);
-  assert.equal(isInjectedFsFaultError({ luanFsFaultId: "x" }), true);
+  assert.equal(isInjectedFsFaultError("quinFsFaultId"), false);
+  assert.equal(isInjectedFsFaultError({ quinFsFaultId: 1 }), false);
+  assert.equal(isInjectedFsFaultError({ quinFsFaultId: "x" }), true);
 
   // 真实 rename 失败同样带 code/path/syscall，但必须与注入故障区分开（否则会被当成可重试错误反复重试）。
   const realError = Object.assign(new Error("real rename failed"), {
@@ -371,7 +371,7 @@ test("负例：环境变量解析只做 JSON、数组与对象形状校验，字
   ]);
   assert.deepEqual(parseFsFaultRulesFromEnvValue("[]"), []);
 
-  assert.throws(() => parseFsFaultRulesFromEnvValue("{"), /Invalid LUAN_E2E_FS_FAULTS: /);
+  assert.throws(() => parseFsFaultRulesFromEnvValue("{"), /Invalid QUIN_E2E_FS_FAULTS: /);
   assert.throws(() => parseFsFaultRulesFromEnvValue('{"id":"a"}'), /expected a JSON array/);
   assert.throws(() => parseFsFaultRulesFromEnvValue("null"), /expected a JSON array/);
   assert.throws(
@@ -395,20 +395,20 @@ test("主路径：未处于 test 环境且未显式放行时，残留的故障�
   // 基准：同一份规则文本确实能建出启用的注入器，所以下面的 false 只能来自门禁，而非规则本身不合法。
   assert.equal(createFsFaultInjector(parseFsFaultRulesFromEnvValue(rules)).isEnabled(), true);
 
-  withFaultEnv({ [LUAN_E2E_FS_FAULTS_ENV]: rules, LUAN_ENV: "production" }, () => {
+  withFaultEnv({ [QUIN_E2E_FS_FAULTS_ENV]: rules, QUIN_ENV: "production" }, () => {
     assert.equal(getProcessFsFaultInjector().isEnabled(), false);
     assert.doesNotThrow(() => maybeThrowInjectedFsFault({ operation: "readFile", path: "/any" }));
   });
 
-  withFaultEnv({ [LUAN_E2E_FS_FAULTS_ENV]: rules }, () => {
+  withFaultEnv({ [QUIN_E2E_FS_FAULTS_ENV]: rules }, () => {
     assert.equal(getProcessFsFaultInjector().isEnabled(), false);
   });
 
   withFaultEnv(
     {
-      [LUAN_E2E_FS_FAULTS_ENV]: rules,
-      LUAN_ENV: "production",
-      [LUAN_E2E_FS_FAULTS_ALLOW_ENV]: "true",
+      [QUIN_E2E_FS_FAULTS_ENV]: rules,
+      QUIN_ENV: "production",
+      [QUIN_E2E_FS_FAULTS_ALLOW_ENV]: "true",
     },
     () => {
       assert.equal(getProcessFsFaultInjector().isEnabled(), false);
@@ -419,7 +419,7 @@ test("主路径：未处于 test 环境且未显式放行时，残留的故障�
 test("主路径：test 环境或显式放行时启用，进程级入口同步抛出", () => {
   const rules = '[{"id":"rule-env","code":"EIO"}]';
 
-  withFaultEnv({ [LUAN_E2E_FS_FAULTS_ENV]: rules, LUAN_ENV: "test" }, () => {
+  withFaultEnv({ [QUIN_E2E_FS_FAULTS_ENV]: rules, QUIN_ENV: "test" }, () => {
     assert.equal(getProcessFsFaultInjector().isEnabled(), true);
     const fault = thrownFault(() =>
       maybeThrowInjectedFsFault({ operation: "readFile", path: "/any" }),
@@ -430,9 +430,9 @@ test("主路径：test 环境或显式放行时启用，进程级入口同步抛
 
   withFaultEnv(
     {
-      [LUAN_E2E_FS_FAULTS_ENV]: rules,
-      LUAN_ENV: "production",
-      [LUAN_E2E_FS_FAULTS_ALLOW_ENV]: "1",
+      [QUIN_E2E_FS_FAULTS_ENV]: rules,
+      QUIN_ENV: "production",
+      [QUIN_E2E_FS_FAULTS_ALLOW_ENV]: "1",
     },
     () => {
       assert.equal(getProcessFsFaultInjector().isEnabled(), true);
@@ -440,29 +440,29 @@ test("主路径：test 环境或显式放行时启用，进程级入口同步抛
   );
 
   // 空白串等同未配置；空数组解析成功但没有任何规则。
-  withFaultEnv({ [LUAN_E2E_FS_FAULTS_ENV]: "   ", LUAN_ENV: "test" }, () => {
+  withFaultEnv({ [QUIN_E2E_FS_FAULTS_ENV]: "   ", QUIN_ENV: "test" }, () => {
     assert.equal(getProcessFsFaultInjector().isEnabled(), false);
   });
-  withFaultEnv({ [LUAN_E2E_FS_FAULTS_ENV]: "[]", LUAN_ENV: "test" }, () => {
+  withFaultEnv({ [QUIN_E2E_FS_FAULTS_ENV]: "[]", QUIN_ENV: "test" }, () => {
     assert.equal(getProcessFsFaultInjector().isEnabled(), false);
   });
 });
 
 test("负例：门禁放行但环境变量不是合法 JSON 数组时，取进程注入器即失败", () => {
-  withFaultEnv({ [LUAN_E2E_FS_FAULTS_ENV]: "{", LUAN_ENV: "test" }, () => {
-    assert.throws(() => getProcessFsFaultInjector(), /Invalid LUAN_E2E_FS_FAULTS: /);
+  withFaultEnv({ [QUIN_E2E_FS_FAULTS_ENV]: "{", QUIN_ENV: "test" }, () => {
+    assert.throws(() => getProcessFsFaultInjector(), /Invalid QUIN_E2E_FS_FAULTS: /);
   });
 });
 
 test("边界：进程注入器是记忆化单例，测试替身优先，reset 后按当前环境重新解析", () => {
   withFaultEnv(
-    { [LUAN_E2E_FS_FAULTS_ENV]: '[{"id":"rule-env","code":"EIO"}]', LUAN_ENV: "test" },
+    { [QUIN_E2E_FS_FAULTS_ENV]: '[{"id":"rule-env","code":"EIO"}]', QUIN_ENV: "test" },
     () => {
       const first = getProcessFsFaultInjector();
       assert.equal(getProcessFsFaultInjector(), first);
 
       // 首次解析后环境变量改动不再生效，避免同进程内行为漂移。
-      process.env[LUAN_E2E_FS_FAULTS_ENV] =
+      process.env[QUIN_E2E_FS_FAULTS_ENV] =
         '[{"id":"rule-env","code":"EIO"},{"id":"rule-env-2","code":"EIO"}]';
       assert.equal(getProcessFsFaultInjector(), first);
 
@@ -474,7 +474,7 @@ test("边界：进程注入器是记忆化单例，测试替身优先，reset �
       setFsFaultInjectorForTests(null);
       assert.equal(getProcessFsFaultInjector(), first);
 
-      process.env[LUAN_E2E_FS_FAULTS_ENV] = "[]";
+      process.env[QUIN_E2E_FS_FAULTS_ENV] = "[]";
       assert.equal(getProcessFsFaultInjector(), first);
       resetProcessFsFaultInjectorForTests();
       assert.equal(getProcessFsFaultInjector().isEnabled(), false);

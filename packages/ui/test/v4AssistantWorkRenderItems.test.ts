@@ -4,7 +4,7 @@ import type {
   ReasoningRow,
   SubagentRow,
   ToolCallRow,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { buildAssistantWorkRenderItems } from "@/v4/conversationAssistantWorkItems.js";
 
 const SHOW_ALL_REASONING = { messageStreamShowReasoning: true } as const;

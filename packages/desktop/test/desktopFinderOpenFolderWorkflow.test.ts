@@ -26,8 +26,8 @@ describe("desktopFinderOpenFolderWorkflow", () => {
     });
 
     const infoPlist = readInfoPlist(homeDir);
-    expect(infoPlist).toContain("<string>在Luan Work中打开</string>");
-    expect(infoPlist).not.toContain("<string>Open in Luan Work</string>");
+    expect(infoPlist).toContain("<string>在Quin Work中打开</string>");
+    expect(infoPlist).not.toContain("<string>Open in Quin Work</string>");
     expect(refreshServicesIndex).toHaveBeenCalledTimes(1);
   });
 
@@ -44,8 +44,8 @@ describe("desktopFinderOpenFolderWorkflow", () => {
     });
 
     const infoPlist = readInfoPlist(homeDir);
-    expect(infoPlist).toContain("<string>Open in Luan Work</string>");
-    expect(infoPlist).not.toContain("<string>在Luan Work中打开</string>");
+    expect(infoPlist).toContain("<string>Open in Quin Work</string>");
+    expect(infoPlist).not.toContain("<string>在Quin Work中打开</string>");
     expect(infoPlist).toContain("<string>5</string>");
     expect(refreshServicesIndex).toHaveBeenCalledTimes(1);
   });
@@ -67,14 +67,14 @@ describe("desktopFinderOpenFolderWorkflow", () => {
 });
 
 function createTempHome(): string {
-  const dir = mkdtempSync(join(tmpdir(), "luan-finder-workflow-"));
+  const dir = mkdtempSync(join(tmpdir(), "quin-finder-workflow-"));
   tempDirs.push(dir);
   return dir;
 }
 
 function readInfoPlist(homeDir: string): string {
   return readFileSync(
-    join(homeDir, "Library", "Services", "Open in Luan Work.workflow", "Contents", "Info.plist"),
+    join(homeDir, "Library", "Services", "Open in Quin Work.workflow", "Contents", "Info.plist"),
     "utf8",
   );
 }

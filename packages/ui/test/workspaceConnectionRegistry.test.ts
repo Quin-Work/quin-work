@@ -1,13 +1,13 @@
 // 分屏二期：conversation 连接注册表单测（引用计数 / keep-warm / agentService 换代）。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
-import type { IServiceAccessor } from "@luan/services";
+import { Emitter } from "@quin/rpc";
+import type { IServiceAccessor } from "@quin/services";
 import type {
   ConversationRow,
   ConversationSnapshot,
   ConversationTopicFrame,
   ConversationTopicWireFrame,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
   WORKSPACE_CONNECTION_KEEP_WARM_MS,
   acquireWorkspaceConnection,
@@ -489,7 +489,7 @@ describe("workspaceConnectionRegistry", () => {
     const register = (agentService: WorkspaceConnectionAgentService) =>
       registerRemoteWorkspaceSession({
         sessionId: scope.remoteSessionId,
-        services: { luanAgentService: agentService } as unknown as IServiceAccessor,
+        services: { quinAgentService: agentService } as unknown as IServiceAccessor,
       });
     register(firstService);
     register(staleMiddleService);

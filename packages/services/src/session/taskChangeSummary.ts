@@ -1,10 +1,10 @@
 import type {
-  LuanPersistedFileChange,
-  LuanTaskChangeSummary,
-  LuanTaskChangedFileSummary,
-  LuanTaskMeta,
-} from "@luan/shared";
-import { computeLineChangeStat } from "@luan/shared";
+  QuinPersistedFileChange,
+  QuinTaskChangeSummary,
+  QuinTaskChangedFileSummary,
+  QuinTaskMeta,
+} from "@quin/shared";
+import { computeLineChangeStat } from "@quin/shared";
 
 interface AggregatedFileChange {
   path: string;
@@ -19,9 +19,9 @@ interface AggregatedFileChange {
  * 每个轮次独立计算 diff，用于在每条 assistant 消息下方显示该轮的文件改动。
  */
 export function buildPerTurnChangeSummaries(
-  fileChanges: readonly LuanPersistedFileChange[] | undefined,
-): Map<number, LuanTaskChangeSummary> {
-  const result = new Map<number, LuanTaskChangeSummary>();
+  fileChanges: readonly QuinPersistedFileChange[] | undefined,
+): Map<number, QuinTaskChangeSummary> {
+  const result = new Map<number, QuinTaskChangeSummary>();
   if (!fileChanges || fileChanges.length === 0) {
     return result;
   }
@@ -53,7 +53,7 @@ export function buildPerTurnChangeSummaries(
 
     let added = 0;
     let removed = 0;
-    const files: LuanTaskChangedFileSummary[] = Array.from(turnFileMap.entries())
+    const files: QuinTaskChangedFileSummary[] = Array.from(turnFileMap.entries())
       .map(([path, file]) => {
         const fileStat = computeLineChangeStat(file.beforeContent, file.afterContent);
         added += fileStat.added;
@@ -80,8 +80,8 @@ export function buildPerTurnChangeSummaries(
 }
 
 export function buildTaskChangeSummary(
-  fileChanges: readonly LuanPersistedFileChange[] | undefined,
-): LuanTaskChangeSummary | undefined {
+  fileChanges: readonly QuinPersistedFileChange[] | undefined,
+): QuinTaskChangeSummary | undefined {
   if (!fileChanges || fileChanges.length === 0) {
     return undefined;
   }
@@ -114,7 +114,7 @@ export function buildTaskChangeSummary(
 
   let added = 0;
   let removed = 0;
-  const files: LuanTaskChangedFileSummary[] = Array.from(changedFileMap.values())
+  const files: QuinTaskChangedFileSummary[] = Array.from(changedFileMap.values())
     .map((file) => {
       const fileStat = computeLineChangeStat(file.originalContent, file.finalContent);
       added += fileStat.added;

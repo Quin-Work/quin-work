@@ -1,6 +1,6 @@
 import { Check, LoaderCircle } from "lucide-react";
-import type { BotConfig, BotWorkspaceRef } from "@luan/shared";
-import { ALL_BOT_WORKSPACES } from "@luan/shared";
+import type { BotConfig, BotWorkspaceRef } from "@quin/shared";
+import { ALL_BOT_WORKSPACES } from "@quin/shared";
 import {
   Select,
   SelectContent,
@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsRow } from "@/settings/SettingsPageParts.js";
 import { cn } from "@/components/lib/utils.js";
 import { isAllWorkspacesAllowed } from "./shared.js";
@@ -31,7 +31,7 @@ export function WorkspaceAccessCard({
     checked: boolean,
   ) => Promise<void>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const allAllowed = isAllWorkspacesAllowed(bot.allowedWorkspaces);
   const allowedCount = allAllowed
     ? workspaceRefs.length

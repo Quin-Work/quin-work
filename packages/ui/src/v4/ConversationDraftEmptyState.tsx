@@ -1,13 +1,13 @@
 /**
- * 草稿态空态问候：时间问候语 + Luan Logo。
+ * 草稿态空态问候：时间问候语 + Quin Logo。
  * 自旧版 ChatView/ChatViewEmptyState.tsx 恢复（该组件随旧 ChatView 删除，
  * i18n key `chat.empty.greeting.*` 一直保留）；边界时刻自动换档逻辑保真。
  * 手机远控复用同一组件，但继续保留 20px 紧凑标题；桌面草稿首页才按标题自身宽度适配。
  */
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
-import darkEmptyStateLogoUrl from "@/assets/luan-mark.png";
+import darkEmptyStateLogoUrl from "@/assets/quin-mark.png";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { logger } from "@/logger.js";
 
@@ -94,7 +94,7 @@ export function ConversationDraftEmptyState({
   className?: string;
   compactForRemoteControl?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const isOfficeMode = useIsOfficeMode();
   const [greetingDate, setGreetingDate] = useState(() => new Date());
   const [greetingFontSizePx, setGreetingFontSizePx] = useState(
@@ -203,7 +203,7 @@ export function ConversationDraftEmptyState({
        * 这样问候语与输入框的位置一个像素都不动，而 Logo 不会再压住文字。
        *
        * 为什么不能再当居中水印：原设计的水印是浅色线框 `Z.svg`，压在文字下只增一层底纹；
-       * 换成实心彩色 `luan-mark.png` 后同一位置会把标题糊掉。尺寸也从 `min(72vw,25rem)`
+       * 换成实心彩色 `quin-mark.png` 后同一位置会把标题糊掉。尺寸也从 `min(72vw,25rem)`
        * 收到 `min(42vw,11rem)`（深色方图在 5:4 框内由 `object-contain` 等比收口，不变形）。
        */}
       <div
@@ -213,7 +213,7 @@ export function ConversationDraftEmptyState({
           "-translate-x-1/2 text-foreground-subtlest",
         )}
       >
-        <LuanEmptyStateLogo className="h-full w-full" />
+        <QuinEmptyStateLogo className="h-full w-full" />
       </div>
       <p
         ref={greetingContainerRef}
@@ -243,7 +243,7 @@ export function ConversationDraftEmptyState({
   );
 }
 
-function LuanEmptyStateLogo({ className }: { className?: string }) {
+function QuinEmptyStateLogo({ className }: { className?: string }) {
   return (
     <>
       {/* 修复原因：夜间资源已自带渐变和透明度，公共容器叠加遮罩会让它重复变淡；渐隐效果只属于浅色线框。 */}

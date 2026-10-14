@@ -3,7 +3,7 @@ import { readdir, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 
 /**
- * 一次性导入（PRD-Luan-Work.md 3.8）的「计划层」：白名单、替换表，以及
+ * 一次性导入（PRD-Quin-Work.md 3.8）的「计划层」：白名单、替换表，以及
  * 「源目录里有哪些条目要导入、各自多大」的计算。不碰目标目录，纯只读源。
  *
  * 与 `run.ts` 的分工：本文件决定「导入什么」，`run.ts` 决定「怎么落盘」。
@@ -65,20 +65,20 @@ export const BINARY_EXTENSIONS = new Set([
 /** 文本文件内的标识替换表，顺序敏感（长 token 在前）。 */
 export const TEXT_SUBSTITUTIONS: ReadonlyArray<readonly [string, string]> = [
   // 官方市场 id 已与 ZCode 对齐为同一字面量（用户要求保留该源标识），导入内容里的
-  // <name>@zcode-plugins-official 引用就是 Luan 的在用 id：先用占位符保护，
-  // 避免被下方通用 zcode→luan 规则改写成失效链接，最后再还原。
-  ["zcode-plugins-official", "\u0000LUAN_OFFICIAL_MKT\u0000"],
-  ["zcode-plugin-seed", "luan-plugin-seed"],
-  ["zcode-artifact://", "luan-artifact://"],
-  ["zcodejwttoken", "luanjwttoken"],
-  [".zcode-plugin", ".luan-plugin"],
-  ["ZCODE_", "LUAN_"],
-  ["ZCode Protocol", "Luan Protocol"],
-  ["zcode://", "luan://"],
-  ["zcode", "luan"],
-  ["ZCode", "Luan"],
-  ["ZCODE", "LUAN"],
-  ["\u0000LUAN_OFFICIAL_MKT\u0000", "zcode-plugins-official"],
+  // <name>@zcode-plugins-official 引用就是 Quin 的在用 id：先用占位符保护，
+  // 避免被下方通用 zcode→quin 规则改写成失效链接，最后再还原。
+  ["zcode-plugins-official", "\u0000QUIN_OFFICIAL_MKT\u0000"],
+  ["zcode-plugin-seed", "quin-plugin-seed"],
+  ["zcode-artifact://", "quin-artifact://"],
+  ["zcodejwttoken", "quinjwttoken"],
+  [".zcode-plugin", ".quin-plugin"],
+  ["ZCODE_", "QUIN_"],
+  ["ZCode Protocol", "Quin Protocol"],
+  ["zcode://", "quin://"],
+  ["zcode", "quin"],
+  ["ZCode", "Quin"],
+  ["ZCODE", "QUIN"],
+  ["\u0000QUIN_OFFICIAL_MKT\u0000", "zcode-plugins-official"],
 ];
 
 export interface PlanEntry {

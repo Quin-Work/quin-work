@@ -1,18 +1,18 @@
 import { Check, Download, Loader2, TriangleAlert } from "lucide-react";
 import type {
-  LuanImportSessionsResult,
-  LuanImportableSessionCandidate,
-  LuanImportedSessionSkippedItem,
-} from "@luan/shared";
+  QuinImportSessionsResult,
+  QuinImportableSessionCandidate,
+  QuinImportedSessionSkippedItem,
+} from "@quin/shared";
 import type { ClaudeSessionMigrationSupportState } from "@/hooks/useClaudeSessionMigration.js";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
 
-function getKnownReasonLabel(intl: ReturnType<typeof useLuanIntl>["intl"], reason: string): string {
+function getKnownReasonLabel(intl: ReturnType<typeof useQuinIntl>["intl"], reason: string): string {
   if (reason === "session_not_found_or_workspace_mismatch") {
     return intl.formatMessage({
       id: "settings.migration.reason.session_not_found_or_workspace_mismatch",
@@ -27,9 +27,9 @@ function ImportIssuesList({
   items,
 }: {
   title: string;
-  items: LuanImportedSessionSkippedItem[];
+  items: QuinImportedSessionSkippedItem[];
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   if (items.length === 0) {
     return null;
@@ -80,11 +80,11 @@ export function MigrationCandidatesCard({
   onImportSelected,
 }: {
   supportState: ClaudeSessionMigrationSupportState;
-  candidates: LuanImportableSessionCandidate[];
+  candidates: QuinImportableSessionCandidate[];
   selectedSessionIds: string[];
   selectedCount: number;
   importError: string | null;
-  lastImportResult: LuanImportSessionsResult | null;
+  lastImportResult: QuinImportSessionsResult | null;
   isImporting: boolean;
   dateTimeFormatter: Intl.DateTimeFormat;
   onToggleSelection: (sessionId: string) => void;
@@ -92,7 +92,7 @@ export function MigrationCandidatesCard({
   onClearSelection: () => void;
   onImportSelected: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <Card className="border border-border bg-card py-0 shadow-none">

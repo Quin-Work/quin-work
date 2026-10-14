@@ -1,8 +1,8 @@
 import { PanelLeftOpen } from "lucide-react";
-import appLogoUrl from "@/assets/luan-mark.png";
+import appLogoUrl from "@/assets/quin-mark.png";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function WorkspaceSidebarCollapsedRail({
   onToggleSidebar,
@@ -11,7 +11,7 @@ export function WorkspaceSidebarCollapsedRail({
   onToggleSidebar: () => void;
   toggleSidebarShortcutLabel?: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <aside className="flex h-full flex-col overflow-hidden border-e border-border bg-background-alt">
@@ -34,7 +34,7 @@ export function WorkspaceSidebarCollapsedRail({
             >
               <img
                 src={appLogoUrl}
-                alt="Luan"
+                alt="Quin"
                 className="size-5 transition-opacity group-hover:opacity-0"
                 draggable={false}
               />

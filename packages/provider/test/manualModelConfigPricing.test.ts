@@ -6,7 +6,7 @@ import {
 } from "../src/config/manual-model-config.js";
 
 /**
- * 价格进"个人手动配置"白名单（PRD-Luan-Work.md FR-3.16）。
+ * 价格进"个人手动配置"白名单（PRD-Quin-Work.md FR-3.16）。
  *
  * 手动配置只冻结**产品明确开放**的叶子，其余字段一律被 `extractManualModelConfig` 丢掉。
  * 这条规则的好处是"用户乱填的字段不会进持久层"，代价是**新开放的字段必须显式加进白名单**——

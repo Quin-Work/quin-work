@@ -3,7 +3,7 @@ import type { ProviderId } from "./config/ids.js";
 import type { CapabilityAttemptResult } from "./capability-fallback.js";
 
 /**
- * 能力级实测延迟账本（PRD-Luan-Work.md FR-10.7 的 `fastest` 策略）。
+ * 能力级实测延迟账本（PRD-Quin-Work.md FR-10.7 的 `fastest` 策略）。
  *
  * ## 为什么需要它
  *

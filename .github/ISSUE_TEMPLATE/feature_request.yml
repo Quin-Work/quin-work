@@ -30,7 +30,7 @@ body:
       options:
         - 桌面端（Electron）
         - Web 界面
-        - 终端 Agent CLI（luan）
+        - 终端 Agent CLI（quin）
         - 自托管服务端（Docker / Helm）
         - 插件 / 扩展
         - 全平台

@@ -15,7 +15,7 @@ import {
  *
  * 这一层最怕两件事，用例主要就盯它们：
  * ① **命令注入**——要输入的文本、应用路径都来自模型/用户，一旦被拼进脚本文本，
- *    `'; Remove-Item -Recurse ~; '` 就是任意命令执行。所以动态值一律 base64 后经 `$luanArgN` 传入；
+ *    `'; Remove-Item -Recurse ~; '` 就是任意命令执行。所以动态值一律 base64 后经 `$quinArgN` 传入；
  * ② **"看起来成功"**——非零退出、SendInput 返回 0 都必须变成异常，不能静默当作点过了。
  */
 
@@ -45,15 +45,15 @@ test("参数编码：动态值只以 base64 形式出现，绝不出现在脚本
   // 整条命令是 base64（UTF-16LE）：解出来之后，敌意值只以 base64 片段出现。
   const decoded = Buffer.from(encodedArg, "base64").toString("utf16le");
   assert.equal(decoded.includes(hostile), false, "原始文本绝不能出现在脚本里");
-  assert.match(decoded, /luanArg0=\[Text\.Encoding\]::UTF8\.GetString/u);
+  assert.match(decoded, /quinArg0=\[Text\.Encoding\]::UTF8\.GetString/u);
   assert.match(decoded, /FromBase64String/u);
 });
 
 test("参数编码：值里带引号/分号/换行都不会改变脚本结构", () => {
-  const args = buildEncodedPowerShellArgs("Write-Output $luanArg0;", ["a\nb;c'd\"e"]);
+  const args = buildEncodedPowerShellArgs("Write-Output $quinArg0;", ["a\nb;c'd\"e"]);
   const decoded = Buffer.from(args.at(-1) ?? "", "base64").toString("utf16le");
-  // 脚本部分后面紧跟着的原始文本应只有 `Write-Output $luanArg0;`
-  assert.match(decoded, /Write-Output \$luanArg0;$/u);
+  // 脚本部分后面紧跟着的原始文本应只有 `Write-Output $quinArg0;`
+  assert.match(decoded, /Write-Output \$quinArg0;$/u);
 });
 
 test("窗口列表解析：TSV 逐列还原，坏行跳过，标题里的制表符不丢", () => {
@@ -126,13 +126,13 @@ test("拖拽脚本分步移动（一次跳变会被很多应用当瞬移忽略�
 
   const script = calls[0]?.script ?? "";
   assert.match(script, /1\.\.12 \| ForEach-Object/u);
-  assert.match(script, /Luan-Flags 0x0002 0;/u, "按下左键");
-  assert.match(script, /Luan-Flags 0 0x0004;/u, "松开左键");
+  assert.match(script, /Quin-Flags 0x0002 0;/u, "按下左键");
+  assert.match(script, /Quin-Flags 0 0x0004;/u, "松开左键");
 });
 
 test("截图屏蔽（FR-7.8）：脚本先枚举密码框、再涂黑、**最后才存盘**", async () => {
   const calls: RecordedCall[] = [];
-  // 真脚本会把 PNG 写到 $luanArg0；这里替它把文件写出来，好让上层读到 masked=2 的效果。
+  // 真脚本会把 PNG 写到 $quinArg0；这里替它把文件写出来，好让上层读到 masked=2 的效果。
   const runner = async (input: { script: string; values: readonly string[] }) => {
     calls.push({ script: input.script, values: input.values });
     await writeFile(input.values[0] ?? "", Buffer.from("png"));

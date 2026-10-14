@@ -1,5 +1,5 @@
 /**
- * SCIM 2.0 的**用户资源映射与解析**（PRD-Luan-Work.md FR-9 的 SCIM 部分）。
+ * SCIM 2.0 的**用户资源映射与解析**（PRD-Quin-Work.md FR-9 的 SCIM 部分）。
  *
  * 为什么单独一层：SCIM 是"企业目录（Okta / Entra ID）来管账号"的协议，映射写错会**直接改账号**：
  * 把 `active: false` 理解成无关字段、或者把 `userName` 大小写当敏感，都会造成"目录说停用了、

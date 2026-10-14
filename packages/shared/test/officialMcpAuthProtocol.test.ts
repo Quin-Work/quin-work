@@ -2,33 +2,33 @@
    请求侧不得携带任何秘密；响应侧失败原因必须可枚举且无自由文本。 */
 import { describe, expect, it } from "vitest";
 import {
-  luanOfficialMcpAuthHeadersRequestParamsSchema,
-  luanOfficialMcpAuthHeadersResponseSchema,
-  luanProtocolMethods,
-} from "../src/luan-protocol/index.js";
+  quinOfficialMcpAuthHeadersRequestParamsSchema,
+  quinOfficialMcpAuthHeadersResponseSchema,
+  quinProtocolMethods,
+} from "../src/quin-protocol/index.js";
 
 const VALID_REQUEST = {
   mcpKey: "image-search",
-  pluginId: "luan-tools@luan-plugins-official",
+  pluginId: "quin-tools@quin-plugins-official",
   requestId: "mcp-auth-1",
-  targetOrigin: "https://mcp.luan.example",
+  targetOrigin: "https://mcp.quin.example",
   workspace: { workspaceKey: "local:/repo", workspacePath: "/repo" },
 };
 
 describe("official mcp auth headers protocol", () => {
   it("registers the reverse request under the interaction namespace", () => {
-    expect(luanProtocolMethods.interactionRequestOfficialMcpAuthHeaders).toBe(
+    expect(quinProtocolMethods.interactionRequestOfficialMcpAuthHeaders).toBe(
       "interaction/requestOfficialMcpAuthHeaders",
     );
   });
 
   it("accepts a minimal request and a remote workspace identity", () => {
-    expect(luanOfficialMcpAuthHeadersRequestParamsSchema.parse(VALID_REQUEST)).toMatchObject({
+    expect(quinOfficialMcpAuthHeadersRequestParamsSchema.parse(VALID_REQUEST)).toMatchObject({
       mcpKey: "image-search",
-      targetOrigin: "https://mcp.luan.example",
+      targetOrigin: "https://mcp.quin.example",
     });
     expect(
-      luanOfficialMcpAuthHeadersRequestParamsSchema.safeParse({
+      quinOfficialMcpAuthHeadersRequestParamsSchema.safeParse({
         ...VALID_REQUEST,
         workspace: {
           workspaceIdentity: "ssh:host/repo",
@@ -46,7 +46,7 @@ describe("official mcp auth headers protocol", () => {
       { codingPlanApiKey: "leaked" },
     ]) {
       expect(
-        luanOfficialMcpAuthHeadersRequestParamsSchema.safeParse({ ...VALID_REQUEST, ...extra })
+        quinOfficialMcpAuthHeadersRequestParamsSchema.safeParse({ ...VALID_REQUEST, ...extra })
           .success,
       ).toBe(false);
     }
@@ -55,7 +55,7 @@ describe("official mcp auth headers protocol", () => {
   it("requires every identifying field to be a non-empty string", () => {
     for (const field of ["mcpKey", "pluginId", "requestId", "targetOrigin"]) {
       expect(
-        luanOfficialMcpAuthHeadersRequestParamsSchema.safeParse({
+        quinOfficialMcpAuthHeadersRequestParamsSchema.safeParse({
           ...VALID_REQUEST,
           [field]: "",
         }).success,
@@ -65,14 +65,14 @@ describe("official mcp auth headers protocol", () => {
 
   it("accepts both response branches", () => {
     expect(
-      luanOfficialMcpAuthHeadersResponseSchema.parse({
+      quinOfficialMcpAuthHeadersResponseSchema.parse({
         headers: { Authorization: "Bearer jwt", "Bigmodel-Target-Type": "TEAM" },
         ok: true,
       }),
     ).toMatchObject({ ok: true });
     for (const reason of ["official_auth_unavailable", "official_auth_plan_required"]) {
       expect(
-        luanOfficialMcpAuthHeadersResponseSchema.parse({ ok: false, reason }),
+        quinOfficialMcpAuthHeadersResponseSchema.parse({ ok: false, reason }),
       ).toMatchObject({ ok: false, reason });
     }
   });
@@ -87,7 +87,7 @@ describe("official mcp auth headers protocol", () => {
       { ok: true },
     ];
     for (const value of invalid) {
-      expect(luanOfficialMcpAuthHeadersResponseSchema.safeParse(value).success).toBe(false);
+      expect(quinOfficialMcpAuthHeadersResponseSchema.safeParse(value).success).toBe(false);
     }
   });
 });

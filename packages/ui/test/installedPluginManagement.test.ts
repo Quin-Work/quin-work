@@ -2,16 +2,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type {
-  LuanPluginDiagnostic,
-  LuanPluginInfo,
-  LuanPluginUserConfigOption,
-} from "@luan/shared";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+  QuinPluginDiagnostic,
+  QuinPluginInfo,
+  QuinPluginUserConfigOption,
+} from "@quin/shared";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { InstalledPluginDetailPanel } from "../src/settings/InstalledPluginManagement.js";
 
 describe("InstalledPluginDetailPanel", () => {
   it("renders plugin hook event, matcher, and command details", () => {
-    const plugin: LuanPluginInfo = {
+    const plugin: QuinPluginInfo = {
       id: "ralph-loop@claude-plugins-official",
       name: "ralph-loop",
       enabled: true,
@@ -36,18 +36,18 @@ describe("InstalledPluginDetailPanel", () => {
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(InstalledPluginDetailPanel, {
           getPluginOptionValue: (
-            _plugin: LuanPluginInfo,
+            _plugin: QuinPluginInfo,
             _key: string,
-            option: LuanPluginUserConfigOption,
+            option: QuinPluginUserConfigOption,
           ) => option.default ?? "",
           onSavePluginOptions: () => {},
           operationId: null,
           plugin,
-          renderPluginSource: (target: LuanPluginInfo) => target.marketplace,
+          renderPluginSource: (target: QuinPluginInfo) => target.marketplace,
           setPluginOptionDraft: () => {},
         }),
       ),
@@ -68,13 +68,13 @@ describe("InstalledPluginDetailPanel", () => {
     }));
 
     for (const enabled of [true, false]) {
-      const plugin: LuanPluginInfo = {
-        id: "superpowers@luan-plugins-official",
+      const plugin: QuinPluginInfo = {
+        id: "superpowers@quin-plugins-official",
         name: "superpowers",
         version: "5.1.0",
         enabled,
         source: "official",
-        marketplace: "luan-plugins-official",
+        marketplace: "quin-plugins-official",
         // 停用时 CLI 的 skillCount 为 0，但 components 仍完整。
         skillCount: enabled ? 14 : 0,
         skillRootCount: enabled ? 1 : 0,
@@ -88,18 +88,18 @@ describe("InstalledPluginDetailPanel", () => {
 
       const html = renderToStaticMarkup(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "zh-CN" },
           createElement(InstalledPluginDetailPanel, {
             getPluginOptionValue: (
-              _plugin: LuanPluginInfo,
+              _plugin: QuinPluginInfo,
               _key: string,
-              option: LuanPluginUserConfigOption,
+              option: QuinPluginUserConfigOption,
             ) => option.default ?? "",
             onSavePluginOptions: () => {},
             operationId: null,
             plugin,
-            renderPluginSource: (target: LuanPluginInfo) => target.marketplace,
+            renderPluginSource: (target: QuinPluginInfo) => target.marketplace,
             setPluginOptionDraft: () => {},
           }),
         ),
@@ -117,7 +117,7 @@ describe("InstalledPluginDetailPanel", () => {
 
   it("renders warning diagnostics scoped to the plugin and hides them when none match", () => {
     // Bugfix（静默失败）回归：声明的技能路径扫描为空等 warning 此前在 UI 无渲染位置。
-    const plugin: LuanPluginInfo = {
+    const plugin: QuinPluginInfo = {
       id: "mattpocock-skills@claude-plugins-official",
       name: "mattpocock-skills",
       enabled: true,
@@ -133,22 +133,22 @@ describe("InstalledPluginDetailPanel", () => {
       components: [],
     };
 
-    const renderPanel = (diagnostics: LuanPluginDiagnostic[]) =>
+    const renderPanel = (diagnostics: QuinPluginDiagnostic[]) =>
       renderToStaticMarkup(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "zh-CN" },
           createElement(InstalledPluginDetailPanel, {
             diagnostics,
             getPluginOptionValue: (
-              _plugin: LuanPluginInfo,
+              _plugin: QuinPluginInfo,
               _key: string,
-              option: LuanPluginUserConfigOption,
+              option: QuinPluginUserConfigOption,
             ) => option.default ?? "",
             onSavePluginOptions: () => {},
             operationId: null,
             plugin,
-            renderPluginSource: (target: LuanPluginInfo) => target.marketplace,
+            renderPluginSource: (target: QuinPluginInfo) => target.marketplace,
             setPluginOptionDraft: () => {},
           }),
         ),
@@ -186,13 +186,13 @@ describe("InstalledPluginDetailPanel", () => {
 
   it("renders a details empty state for a plugin that declares no components", () => {
     // 真正无组件的插件给出诚实空态，不留白。
-    const plugin: LuanPluginInfo = {
-      id: "empty-plugin@luan-plugins-official",
+    const plugin: QuinPluginInfo = {
+      id: "empty-plugin@quin-plugins-official",
       name: "empty-plugin",
       version: "0.1.0",
       enabled: false,
       source: "cache",
-      marketplace: "luan-plugins-official",
+      marketplace: "quin-plugins-official",
       skillCount: 0,
       skillRootCount: 0,
       commandRootCount: 0,
@@ -205,18 +205,18 @@ describe("InstalledPluginDetailPanel", () => {
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(InstalledPluginDetailPanel, {
           getPluginOptionValue: (
-            _plugin: LuanPluginInfo,
+            _plugin: QuinPluginInfo,
             _key: string,
-            option: LuanPluginUserConfigOption,
+            option: QuinPluginUserConfigOption,
           ) => option.default ?? "",
           onSavePluginOptions: () => {},
           operationId: null,
           plugin,
-          renderPluginSource: (target: LuanPluginInfo) => target.marketplace,
+          renderPluginSource: (target: QuinPluginInfo) => target.marketplace,
           setPluginOptionDraft: () => {},
         }),
       ),

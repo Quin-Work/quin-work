@@ -1,5 +1,5 @@
 /**
- * 称呼与身份（PRD-Luan-Work.md N7 / FR-19.1）。
+ * 称呼与身份（PRD-Quin-Work.md N7 / FR-19.1）。
  *
  * 放在 shared 而不是 CLI 的 context 目录里：这段文本有**两个消费方**——
  * 1. CLI runtime 把它作为稳定 system 段注入（`context/sections/user-persona.ts`）；
@@ -13,7 +13,7 @@
  *   所以它必须落成"何时必须停下来问"这类可执行规则，而不是"请更主动一些"这种无法验收的形容词。
  *
  * **两个名字的默认值刻意不对称**（FR-19.1 / FR-19.2）：
- * - 助手名有默认值"Luan"：它是产品自己的名字，给一个默认不叫"编造"，而是"这个助手本来就有名字"；
+ * - 助手名有默认值"Quin"：它是产品自己的名字，给一个默认不叫"编造"，而是"这个助手本来就有名字"；
  * - 用户称呼**没有**默认值：未配置时整段不出现对用户的称呼，因为凭空给用户安一个称呼是
  *   "擅自编造称呼"——PRD 明确禁止。
  *
@@ -23,8 +23,8 @@
 export type UserPersonaTone = "concise" | "formal" | "neutral" | "playful" | "warm";
 export type UserPersonaAutonomy = "act-first" | "ask-first" | "balanced";
 
-/** FR-19.1：助手名可配置，**默认「Luan」**。 */
-export const DEFAULT_ASSISTANT_NAME = "Luan";
+/** FR-19.1：助手名可配置，**默认「Quin」**。 */
+export const DEFAULT_ASSISTANT_NAME = "Quin";
 
 export const USER_PERSONA_TONES: readonly UserPersonaTone[] = [
   "neutral",
@@ -41,7 +41,7 @@ export const USER_PERSONA_AUTONOMIES: readonly UserPersonaAutonomy[] = [
 ];
 
 export interface UserPersona {
-  /** 助手自称（例如 "Luan Work"）。 */
+  /** 助手自称（例如 "Quin Work"）。 */
   assistantName?: string;
   /** 对用户的称呼（例如 "老板"）。 */
   userName?: string;

@@ -6,7 +6,7 @@ import {
    sqlite schema、状态机守卫写入与调度认领，稳定后再按读写职责拆分。 */
 /* off-peak 任务仓库：off_peak_tasks 的 sqlite schema、状态机守卫写入与调度认领。
    与 automation 共用 tasks-index.sqlite 与 Repo 模式，但表/状态机/常量全部独立，
-   禁止往 automations 表或 LuanAutomation 类型上加字段。 */
+   禁止往 automations 表或 QuinAutomation 类型上加字段。 */
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
@@ -15,12 +15,12 @@ import {
   OFF_PEAK_TERMINAL_STATUSES,
   modelSelectionSchema,
   resolveWorkspaceKey,
-  type LuanOffPeakTask,
-  type LuanOffPeakTaskCreateParams,
-  type LuanOffPeakTaskStatus,
-  type LuanTaskMode,
+  type QuinOffPeakTask,
+  type QuinOffPeakTaskCreateParams,
+  type QuinOffPeakTaskStatus,
+  type QuinTaskMode,
   type ModelSelection,
-} from "@luan/shared";
+} from "@quin/shared";
 import { getTasksIndexDatabasePath } from "#src/paths.js";
 import { runTasksDatabaseMigrations } from "#src/session/tasksDatabase/migrations.js";
 
@@ -39,7 +39,7 @@ const TERMINAL_SQL_LIST = OFF_PEAK_TERMINAL_STATUSES.map((s) => `'${s}'`).join("
  * claimDue 的产物：认领时已按行过滤掉缺 Selection 的历史记录，
  * 所以这里 modelSelection 一定在——把该不变式写进类型，调用方不必再判空。
  */
-export type ClaimedOffPeakTask = LuanOffPeakTask & { modelSelection: ModelSelection };
+export type ClaimedOffPeakTask = QuinOffPeakTask & { modelSelection: ModelSelection };
 
 interface OffPeakTaskRow {
   off_peak_task_id: string;
@@ -77,7 +77,7 @@ interface OffPeakTaskRow {
   updated_at: number;
 }
 
-function rowToTask(row: OffPeakTaskRow): LuanOffPeakTask {
+function rowToTask(row: OffPeakTaskRow): QuinOffPeakTask {
   const modelSelection = readOffPeakModelSelection(row);
   return {
     offPeakTaskId: row.off_peak_task_id,
@@ -87,7 +87,7 @@ function rowToTask(row: OffPeakTaskRow): LuanOffPeakTask {
     sessionId: row.session_id ?? undefined,
     ...(row.session_title ? { sessionTitle: row.session_title } : {}),
     prompt: row.prompt,
-    permissionMode: row.permission_mode as LuanTaskMode,
+    permissionMode: row.permission_mode as QuinTaskMode,
     ...(modelSelection ? { modelSelection } : {}),
     ...(!modelSelection
       ? {
@@ -99,7 +99,7 @@ function rowToTask(row: OffPeakTaskRow): LuanOffPeakTask {
     workspaceKey: row.workspace_key,
     workspacePath: row.workspace_path,
     workspaceIdentity: row.workspace_identity ?? undefined,
-    status: row.status as LuanOffPeakTaskStatus,
+    status: row.status as QuinOffPeakTaskStatus,
     queuedAt: row.queued_at,
     startedAt: row.started_at ?? undefined,
     endedAt: row.ended_at ?? undefined,
@@ -116,7 +116,7 @@ function rowToTask(row: OffPeakTaskRow): LuanOffPeakTask {
   };
 }
 
-function readOffPeakModelSelection(row: OffPeakTaskRow): LuanOffPeakTask["modelSelection"] | null {
+function readOffPeakModelSelection(row: OffPeakTaskRow): QuinOffPeakTask["modelSelection"] | null {
   if (row.model_selection) {
     try {
       const parsed = modelSelectionSchema.safeParse(JSON.parse(row.model_selection));
@@ -130,7 +130,7 @@ function readOffPeakModelSelection(row: OffPeakTaskRow): LuanOffPeakTask["modelS
 }
 
 function serializeOffPeakModelSelection(
-  selection: NonNullable<LuanOffPeakTask["modelSelection"]>,
+  selection: NonNullable<QuinOffPeakTask["modelSelection"]>,
 ): string {
   const options = selection.options;
   return JSON.stringify(
@@ -259,7 +259,7 @@ export class OffPeakTaskRepo {
    * 取号结果经 options 一并写入；mock 先行阶段允许不带服务端字段。
    */
   async create(
-    params: LuanOffPeakTaskCreateParams,
+    params: QuinOffPeakTaskCreateParams,
     options?: {
       /** 测试注入用；缺省 Date.now()。 */
       now?: number;
@@ -271,7 +271,7 @@ export class OffPeakTaskRepo {
       /** 取号即 ready（低峰空闲时服务端可直接晋级）时随建随派。 */
       schedulable?: boolean;
     },
-  ): Promise<LuanOffPeakTask> {
+  ): Promise<QuinOffPeakTask> {
     await this.ensureReady();
     const now = options?.now ?? Date.now();
     const offPeakTaskId = options?.offPeakTaskId ?? `offpeak-${randomUUID()}`;
@@ -321,7 +321,7 @@ export class OffPeakTaskRepo {
   async list(scope?: {
     workspacePath?: string;
     workspaceIdentity?: string;
-  }): Promise<LuanOffPeakTask[]> {
+  }): Promise<QuinOffPeakTask[]> {
     await this.ensureReady();
     const workspaceKey = scope?.workspacePath
       ? resolveWorkspaceKey({
@@ -346,7 +346,7 @@ export class OffPeakTaskRepo {
     return rows.map(rowToTask);
   }
 
-  async get(offPeakTaskId: string): Promise<LuanOffPeakTask | null> {
+  async get(offPeakTaskId: string): Promise<QuinOffPeakTask | null> {
     await this.ensureReady();
     const row = this.getRow(offPeakTaskId);
     return row ? rowToTask(row) : null;
@@ -358,9 +358,9 @@ export class OffPeakTaskRepo {
    */
   async invalidateModelSelection(
     offPeakTaskId: string,
-    modelSelection: NonNullable<LuanOffPeakTask["modelSelection"]>,
+    modelSelection: NonNullable<QuinOffPeakTask["modelSelection"]>,
     options?: { now?: number },
-  ): Promise<LuanOffPeakTask | null> {
+  ): Promise<QuinOffPeakTask | null> {
     await this.ensureReady();
     const db = this.getDatabase();
     db.exec("BEGIN IMMEDIATE");
@@ -416,7 +416,7 @@ export class OffPeakTaskRepo {
   async markHistoryDeleted(
     offPeakTaskId: string,
     options?: { now?: number },
-  ): Promise<LuanOffPeakTask | null> {
+  ): Promise<QuinOffPeakTask | null> {
     await this.ensureReady();
     const row = this.getRow(offPeakTaskId);
     if (!row || row.started_at === null) return row ? rowToTask(row) : null;
@@ -476,10 +476,10 @@ export class OffPeakTaskRepo {
       title?: string;
       prompt?: string;
       permissionMode?: string;
-      modelSelection?: LuanOffPeakTask["modelSelection"] | null;
+      modelSelection?: QuinOffPeakTask["modelSelection"] | null;
     },
     options?: { now?: number },
-  ): Promise<LuanOffPeakTask | null> {
+  ): Promise<QuinOffPeakTask | null> {
     await this.ensureReady();
     const row = this.getRow(offPeakTaskId);
     if (!row) return null;
@@ -613,7 +613,7 @@ export class OffPeakTaskRepo {
       sessionId?: string;
       serverTicketId?: string;
     },
-  ): Promise<LuanOffPeakTask | null> {
+  ): Promise<QuinOffPeakTask | null> {
     await this.ensureReady();
     const res = this.getDatabase()
       .prepare(
@@ -653,7 +653,7 @@ export class OffPeakTaskRepo {
       /** scheduler 派发阶段的确定性错误；存在时原子累计一次派发尝试并留 last_error。 */
       dispatchError?: string;
     },
-  ): Promise<LuanOffPeakTask | null> {
+  ): Promise<QuinOffPeakTask | null> {
     await this.ensureReady();
     const res = this.getDatabase()
       .prepare(
@@ -691,7 +691,7 @@ export class OffPeakTaskRepo {
     offPeakTaskId: string,
     paused: boolean,
     options?: { now?: number },
-  ): Promise<LuanOffPeakTask | null> {
+  ): Promise<QuinOffPeakTask | null> {
     await this.ensureReady();
     const res = this.getDatabase()
       .prepare(
@@ -774,7 +774,7 @@ export class OffPeakTaskRepo {
   async requeueForContinuation(
     offPeakTaskId: string,
     options?: { now?: number },
-  ): Promise<LuanOffPeakTask | null> {
+  ): Promise<QuinOffPeakTask | null> {
     await this.ensureReady();
     const res = this.getDatabase()
       .prepare(
@@ -789,7 +789,7 @@ export class OffPeakTaskRepo {
   }
 
   /** 全部非终态任务（offPeakTaskSync 轮询输入：有非终态才轮）。 */
-  async listNonTerminal(): Promise<LuanOffPeakTask[]> {
+  async listNonTerminal(): Promise<QuinOffPeakTask[]> {
     await this.ensureReady();
     const rows = this.getDatabase()
       .prepare(
@@ -816,7 +816,7 @@ export class OffPeakTaskRepo {
   }
 
   /** 未核销的终态任务：poll 周期捎带补报 + host 启动扫描（不新增计时器）。 */
-  async listUnsettledTerminal(): Promise<LuanOffPeakTask[]> {
+  async listUnsettledTerminal(): Promise<QuinOffPeakTask[]> {
     await this.ensureReady();
     const rows = this.getDatabase()
       .prepare(

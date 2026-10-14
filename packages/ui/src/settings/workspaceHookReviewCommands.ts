@@ -2,8 +2,8 @@ import type {
   CommandPayloadMap,
   CommandType,
   WorkspaceHookReviewRequestPayload,
-} from "@luan/shared/luan-protocol-v4";
-import type { Hook } from "@luan/shared";
+} from "@quin/shared/quin-protocol-v4";
+import type { Hook } from "@quin/shared";
 import {
   findWorkspaceHookCommandBinding,
   findWorkspaceHookReviewBindingForItem,

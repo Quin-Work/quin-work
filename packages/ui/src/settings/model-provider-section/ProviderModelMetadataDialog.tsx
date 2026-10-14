@@ -10,8 +10,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog.js";
 import { Input } from "@/components/ui/input.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
-import type { ModelConfigObject } from "@luan/provider";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import type { ModelConfigObject } from "@quin/provider";
 import type {
   ProviderModelDraftValues,
   ProviderModelDraftCommitResult,
@@ -81,7 +81,7 @@ export function ProviderModelMetadataDialog({
   modelDefaultsLoaded?: boolean;
   onModelIdBlur?: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [validationAttempt, setValidationAttempt] = useState(0);
   const commit = async () => {
     const result = await onCommit();

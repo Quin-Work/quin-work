@@ -1,17 +1,17 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import type {
-  LuanPersistedFileChange,
-  LuanTaskChangeSummary,
-  LuanTurnFileState,
-} from "@luan/shared";
-import { TID_CHAT_CHANGE_SUMMARY_TOGGLE_FILES_BUTTON, testId } from "@luan/shared";
+  QuinPersistedFileChange,
+  QuinTaskChangeSummary,
+  QuinTurnFileState,
+} from "@quin/shared";
+import { TID_CHAT_CHANGE_SUMMARY_TOGGLE_FILES_BUTTON, testId } from "@quin/shared";
 import { ChevronRightIcon, Undo2 } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import { FileDisplayInline } from "@/lib/fileDisplay.js";
 import { buildTurnChangeSummary, toWorkspaceRelativePath } from "@/lib/taskChangeSummary.js";
@@ -30,13 +30,13 @@ export {
 } from "@/messageChangeSummaryPreview.js";
 
 interface MessageChangeSummaryPanelProps {
-  summary: LuanTaskChangeSummary;
+  summary: QuinTaskChangeSummary;
   workspacePath: string;
   workspaceIdentity?: string;
   workspaceRemoteSessionId?: string;
-  changeDetails?: LuanPersistedFileChange | null;
+  changeDetails?: QuinPersistedFileChange | null;
   readonlyDiffPatchesByPath?: ReadonlyMap<string, string>;
-  fileState?: LuanTurnFileState;
+  fileState?: QuinTurnFileState;
   messageId?: string;
   compactForRemoteControl?: boolean;
   animationDelayMs?: number;
@@ -61,7 +61,7 @@ export function MessageChangeSummaryPanel({
   onToggleFiles,
   onOpenCodeViewer,
 }: MessageChangeSummaryPanelProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [isFileListOpen, setIsFileListOpen] = useState(false);
 
   const turnSummary = useMemo(() => {
@@ -105,11 +105,11 @@ export function MessageChangeSummaryPanel({
       onOpenChange={setIsFileListOpen}
       // Bugfix: 历史消息里的文件卡会等二次校验后再出现；
       // summary 如果没有同样的渐入，会在文件卡稳定前后显得像突兀跳出。
-      data-luan-stream-animate="true"
+      data-quin-stream-animate="true"
       className="overflow-hidden rounded-xl border border-border bg-card shadow-none"
       style={
         {
-          "--luan-stream-animation-delay": `${animationDelayMs}ms`,
+          "--quin-stream-animation-delay": `${animationDelayMs}ms`,
         } as CSSProperties
       }
     >

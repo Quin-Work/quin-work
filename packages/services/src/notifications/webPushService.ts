@@ -1,5 +1,5 @@
 /**
- * 推送服务端编排（PRD-Luan-Work.md FR-8 的推送部分）：把"订阅列表 + VAPID 密钥 + 发送器"
+ * 推送服务端编排（PRD-Quin-Work.md FR-8 的推送部分）：把"订阅列表 + VAPID 密钥 + 发送器"
  * 拼成一个宿主可直接用的能力。
  *
  * 它只做三件业务决策，其余全部委托给下层（规范实现都在 `webPushEncryption` / `webPushVapid` /

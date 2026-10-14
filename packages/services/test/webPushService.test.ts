@@ -9,7 +9,7 @@ import { generateVapidKeys } from "../src/notifications/webPushVapid.js";
 import { decryptForTest } from "./helpers/webPushDecrypt.js";
 
 /**
- * 推送服务端编排（PRD-Luan-Work.md FR-8 的推送部分）。
+ * 推送服务端编排（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 这里钉的是**业务决策**（规范实现已在各自模块里有向量测试）：
  * `410/404` 必须当场删订阅（否则每次通知都对死订阅白试一次）、限流/服务端错误要**保留**订阅、
@@ -104,7 +104,7 @@ test("发送：成功的计入 delivered，410 的当场删掉，其余失败保
   service.register(dead.subscription);
   service.register(limited.subscription);
 
-  const summary = await service.send({ payload: JSON.stringify({ title: "Luan Work" }), subject: "mailto:a@b.c" });
+  const summary = await service.send({ payload: JSON.stringify({ title: "Quin Work" }), subject: "mailto:a@b.c" });
 
   assert.deepEqual(summary, { delivered: 1, droppedExpired: 1, failed: 1, skippedExpired: 0 });
   const endpoints = store.list().map((entry) => entry.endpoint).sort();
@@ -120,8 +120,8 @@ test("发送：收件人能真正解开（这条才是「通知发得出去」�
   const { service, stub } = serviceWith({});
   service.register(browser.subscription);
 
-  const payload = JSON.stringify({ body: "会话已完成", tag: "luan-session-s1", title: "Luan Work" });
-  await service.send({ payload, subject: "mailto:push@luanwork.com" });
+  const payload = JSON.stringify({ body: "会话已完成", tag: "quin-session-s1", title: "Quin Work" });
+  await service.send({ payload, subject: "mailto:push@quinwork.com" });
 
   assert.equal(stub.calls.length, 1);
   const decrypted = decryptForTest({

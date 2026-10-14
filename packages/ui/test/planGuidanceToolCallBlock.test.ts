@@ -1,9 +1,9 @@
-import type { IBroadcastService, IServiceAccessor } from "@luan/services";
+import type { IBroadcastService, IServiceAccessor } from "@quin/services";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ServiceProvider } from "@/hooks/useServices.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { StoreProvider } from "@/store/StoreProvider.js";
 import { PlanGuidanceToolCallBlock } from "../src/ToolCallBlocks/renderers/plan-guidance.js";
 
@@ -58,7 +58,7 @@ function renderPlanGuidanceBlock(
 ) {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(
         ServiceProvider,

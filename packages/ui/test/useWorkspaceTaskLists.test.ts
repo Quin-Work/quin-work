@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { mergeWorkspaceTaskListItemsWithOptimistic } from "@/hooks/workspaceTaskListOptimisticOverlay.js";
 import { attachTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 import {
@@ -10,8 +10,8 @@ import {
 function createTask(
   taskId: string,
   updatedAt: number,
-  patch: Partial<LuanTaskMeta> = {},
-): LuanTaskMeta {
+  patch: Partial<QuinTaskMeta> = {},
+): QuinTaskMeta {
   return {
     taskId,
     traceId: `trace-${taskId}`,
@@ -28,8 +28,8 @@ function createTask(
 function createSessionTask(
   taskId: string,
   lastActivityAt: number,
-  patch: Partial<LuanTaskMeta> = {},
-): LuanTaskMeta {
+  patch: Partial<QuinTaskMeta> = {},
+): QuinTaskMeta {
   return attachTaskListRowActivity(createTask(taskId, lastActivityAt, patch), {
     phase: "completedSuccess",
     lastActivityAt,

@@ -157,7 +157,7 @@ describe("conversation share public-page bundle boundary", () => {
           'import type { OpenSplitButtonTarget } from "@/OpenSplitButton.js";',
           'export type { OpenSplitButtonTarget } from "@/OpenSplitButton.js";',
           'import { TooltipProvider } from "@/components/ui/tooltip.js";',
-          'const x = await import("@luan/shared");',
+          'const x = await import("@quin/shared");',
         ].join("\n"),
         sourceDir,
       );

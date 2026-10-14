@@ -3,13 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { FeedbackTimeline } from "@/feedback/feedbackTimeline.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
-import type { FeedbackTicketEvent } from "@luan/shared";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+import type { FeedbackTicketEvent } from "@quin/shared";
 
 function renderTimeline(events: FeedbackTicketEvent[], locale: "zh-CN" | "en-US" = "en-US") {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: locale },
       createElement(FeedbackTimeline, {
         events,

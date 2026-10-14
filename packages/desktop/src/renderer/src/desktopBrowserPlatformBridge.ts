@@ -1,4 +1,4 @@
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 
 type DesktopBrowserPlatformBridge = Pick<
   IPlatformService,
@@ -29,38 +29,38 @@ type DesktopBrowserPlatformBridge = Pick<
 export const desktopBrowserPlatformBridge = {
   // IPlatformService 为了让 Web/手机端共用，把入参声明成 unknown（见 platform.ts 的说明）；
   // 桌面端是唯一能拿到宿主路径的实现，这里才确定它来自拖拽的 File，故在边界处收窄。
-  getPathForFile: (file) => window.luan.getPathForFile?.(file as File) ?? null,
+  getPathForFile: (file) => window.quin.getPathForFile?.(file as File) ?? null,
   saveFile: (payload) =>
-    window.luan.saveFile?.(payload) ?? Promise.resolve({ success: false, error: "not_supported" }),
+    window.quin.saveFile?.(payload) ?? Promise.resolve({ success: false, error: "not_supported" }),
   // 条件定义而非兜底返回失败：UI 靠方法是否存在做能力检测，旧 preload 下必须保持 undefined
-  printPageToPdf: window.luan.printPageToPdf ? () => window.luan.printPageToPdf!() : undefined,
-  onBrowserViewReady: (handler) => window.luan.onBrowserViewReady?.(handler) ?? (() => {}),
-  onBrowserViewOperation: (handler) => window.luan.onBrowserViewOperation?.(handler) ?? (() => {}),
+  printPageToPdf: window.quin.printPageToPdf ? () => window.quin.printPageToPdf!() : undefined,
+  onBrowserViewReady: (handler) => window.quin.onBrowserViewReady?.(handler) ?? (() => {}),
+  onBrowserViewOperation: (handler) => window.quin.onBrowserViewOperation?.(handler) ?? (() => {}),
   onBrowserViewViewportChanged: (handler) =>
-    window.luan.onBrowserViewViewportChanged?.(handler) ?? (() => {}),
+    window.quin.onBrowserViewViewportChanged?.(handler) ?? (() => {}),
   onBrowserViewVisibility: (handler) =>
-    window.luan.onBrowserViewVisibility?.(handler) ?? (() => {}),
-  onBrowserViewCloseTab: (handler) => window.luan.onBrowserViewCloseTab?.(handler) ?? (() => {}),
-  onBrowserViewSuspend: (handler) => window.luan.onBrowserViewSuspend?.(handler) ?? (() => {}),
-  onBrowserViewRestore: (handler) => window.luan.onBrowserViewRestore?.(handler) ?? (() => {}),
+    window.quin.onBrowserViewVisibility?.(handler) ?? (() => {}),
+  onBrowserViewCloseTab: (handler) => window.quin.onBrowserViewCloseTab?.(handler) ?? (() => {}),
+  onBrowserViewSuspend: (handler) => window.quin.onBrowserViewSuspend?.(handler) ?? (() => {}),
+  onBrowserViewRestore: (handler) => window.quin.onBrowserViewRestore?.(handler) ?? (() => {}),
   browserViewAttachGuest: (payload) =>
-    window.luan.browserViewAttachGuest?.(payload) ??
+    window.quin.browserViewAttachGuest?.(payload) ??
     Promise.resolve({ ok: false, reason: "not-found", recoveryRequested: false }),
   browserViewDetachGuest: (payload) =>
-    window.luan.browserViewDetachGuest?.(payload) ?? Promise.resolve(false),
-  browserViewCloseTab: (payload) => window.luan.browserViewCloseTab?.(payload) ?? Promise.resolve(),
+    window.quin.browserViewDetachGuest?.(payload) ?? Promise.resolve(false),
+  browserViewCloseTab: (payload) => window.quin.browserViewCloseTab?.(payload) ?? Promise.resolve(),
   browserViewReportResidency: (payload) =>
-    window.luan.browserViewReportResidency?.(payload) ?? Promise.resolve(),
+    window.quin.browserViewReportResidency?.(payload) ?? Promise.resolve(),
   browserViewSuspendReady: (payload) =>
-    window.luan.browserViewSuspendReady?.(payload) ?? Promise.resolve(),
+    window.quin.browserViewSuspendReady?.(payload) ?? Promise.resolve(),
   browserViewEnsureResident: (payload) =>
-    window.luan.browserViewEnsureResident?.(payload) ?? Promise.resolve(),
+    window.quin.browserViewEnsureResident?.(payload) ?? Promise.resolve(),
   browserViewRestoreTabs: (payload) =>
-    window.luan.browserViewRestoreTabs?.(payload) ?? Promise.resolve([]),
+    window.quin.browserViewRestoreTabs?.(payload) ?? Promise.resolve([]),
   browserViewUpdateViewport: (payload) =>
-    window.luan.browserViewUpdateViewport?.(payload) ?? Promise.resolve(),
+    window.quin.browserViewUpdateViewport?.(payload) ?? Promise.resolve(),
   importChromeBrowserData: (options) =>
-    window.luan.importChromeBrowserData?.(options) ??
+    window.quin.importChromeBrowserData?.(options) ??
     Promise.resolve({
       success: false,
       cookies: { imported: 0, skipped: 0, failed: 0 },
@@ -73,6 +73,6 @@ export const desktopBrowserPlatformBridge = {
       error: "unsupported",
     }),
   clearEmbeddedBrowserData: (mode) =>
-    window.luan.clearEmbeddedBrowserData?.(mode) ??
+    window.quin.clearEmbeddedBrowserData?.(mode) ??
     Promise.resolve({ success: false, error: "unsupported" }),
 } satisfies DesktopBrowserPlatformBridge;

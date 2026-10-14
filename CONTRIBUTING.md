@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你愿意为 Luan Work 花时间。本文只讲**怎么改得进来**：环境、命令、约定、提交前的验证。
+感谢你愿意为 Quin Work 花时间。本文只讲**怎么改得进来**：环境、命令、约定、提交前的验证。
 产品规则与实现细节见 [AGENTS.md](AGENTS.md)，界面规范见 [DESIGN.md](DESIGN.md)，
 插件领域词汇见 [CONTEXT.md](CONTEXT.md)。
 
@@ -35,8 +35,8 @@ pnpm install --frozen-lockfile
 
 ### 桌面端有一条容易踩的坑
 
-`packages/desktop` 在开发模式下**只**从 `packages/desktop/bundled-agents/<platform>-<arch>/<agent>/luan.cjs`
-解析 Agent 二进制，没有 `cli/dist/` 兜底。改了 `apps/luan-cli` 之后必须先重跑：
+`packages/desktop` 在开发模式下**只**从 `packages/desktop/bundled-agents/<platform>-<arch>/<agent>/quin.cjs`
+解析 Agent 二进制，没有 `cli/dist/` 兜底。改了 `apps/quin-cli` 之后必须先重跑：
 
 ```bash
 node scripts/build-desktop-agent-cli.mjs

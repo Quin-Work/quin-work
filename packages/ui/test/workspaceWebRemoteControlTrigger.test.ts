@@ -44,7 +44,7 @@ vi.mock("@/components/ui/lucide.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -92,7 +92,7 @@ async function renderTriggerWithEnv(
   },
 ) {
   vi.resetModules();
-  vi.doMock("@luan/shared", () => ({ LUAN_ENV: env }));
+  vi.doMock("@quin/shared", () => ({ QUIN_ENV: env }));
 
   const { WorkspaceWebRemoteControlTrigger } =
     await import("../src/WorkspaceWebRemoteControlTrigger.js");

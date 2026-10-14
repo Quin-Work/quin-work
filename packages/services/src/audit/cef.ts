@@ -1,7 +1,7 @@
 import { type AuditEvent, type AuditOutcome } from "./events.js";
 
 /**
- * 审计事件的 CEF 序列化（PRD-Luan-Work.md FR-9.10：导出 JSONL + CEF）。
+ * 审计事件的 CEF 序列化（PRD-Quin-Work.md FR-9.10：导出 JSONL + CEF）。
  *
  * CEF（Common Event Format）是 SIEM 的通用摄入格式：一行一个事件，形如
  * `CEF:0|厂商|产品|版本|签名ID|名称|严重度|扩展键值对`。自托管实例的常见诉求是
@@ -15,8 +15,8 @@ import { type AuditEvent, type AuditOutcome } from "./events.js";
  *   否则 SIEM 会把一条事件切成两条。
  */
 
-export const CEF_DEVICE_VENDOR = "Luan";
-export const CEF_DEVICE_PRODUCT = "Luan Work";
+export const CEF_DEVICE_VENDOR = "Quin";
+export const CEF_DEVICE_PRODUCT = "Quin Work";
 /** 用户可显式覆盖；默认与产品版本解耦，避免版本变化被 SIEM 当作格式变化。 */
 export const CEF_DEFAULT_DEVICE_VERSION = "1";
 

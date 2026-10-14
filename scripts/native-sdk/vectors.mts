@@ -1,5 +1,5 @@
 /**
- * 原生客户端 SDK 的**一致性向量**（PRD-Luan-Work.md FR-8.24）。
+ * 原生客户端 SDK 的**一致性向量**（PRD-Quin-Work.md FR-8.24）。
  *
  * 三端要照着 `packages/shared/src/nativeClientSdk.ts` 的参考实现端口，
  * 就得有一批"输入一样、结论必须一样"的场景。场景是**手写**的（人挑边界：
@@ -17,7 +17,7 @@ import {
   createReplayableSession,
   type ReplayableSession,
 } from "../../packages/shared/src/nativeClientSdk.js";
-import type { ConversationDelta } from "../../packages/shared/src/luan-protocol-v4/delta.js";
+import type { ConversationDelta } from "../../packages/shared/src/quin-protocol-v4/delta.js";
 
 export type SdkStep =
   | {

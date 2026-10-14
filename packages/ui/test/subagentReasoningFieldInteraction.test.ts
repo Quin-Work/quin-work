@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { LuanConfigOption } from "@luan/shared";
+import type { QuinConfigOption } from "@quin/shared";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import {
   SubagentReasoningField,
@@ -30,7 +30,7 @@ const intl = {
   },
 };
 
-const option: LuanConfigOption = {
+const option: QuinConfigOption = {
   id: "thought_level",
   category: "thought_level",
   type: "select",

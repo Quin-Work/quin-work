@@ -2,9 +2,9 @@
 
 ## Background
 
-Luan Work uses a cross-platform primary shortcut concept for workspace-level commands such as command center, task find, sidebar, terminal, side pane, and navigation. The label layer already displays macOS shortcuts with Command and Windows/Linux shortcuts with Ctrl, but the runtime matching used to accept both `metaKey` and `ctrlKey` on every platform.
+Quin Work uses a cross-platform primary shortcut concept for workspace-level commands such as command center, task find, sidebar, terminal, side pane, and navigation. The label layer already displays macOS shortcuts with Command and Windows/Linux shortcuts with Ctrl, but the runtime matching used to accept both `metaKey` and `ctrlKey` on every platform.
 
-On macOS this makes `Ctrl+F`, `Ctrl+B`, `Ctrl+K`, and related Emacs-style editing shortcuts trigger Luan Work workspace commands instead of reaching the focused text editor or system text binding.
+On macOS this makes `Ctrl+F`, `Ctrl+B`, `Ctrl+K`, and related Emacs-style editing shortcuts trigger Quin Work workspace commands instead of reaching the focused text editor or system text binding.
 
 ## Spec
 

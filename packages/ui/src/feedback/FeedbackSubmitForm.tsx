@@ -10,7 +10,7 @@ import {
   type FeedbackTicketModule,
   type FeedbackTicketSeverity,
   type FeedbackTicketType,
-} from "@luan/shared";
+} from "@quin/shared";
 import { toast } from "@/components/ui/toast.js";
 import { FeedbackErrorTip } from "@/feedback/feedbackBadges.js";
 import { readFeedbackContactPreference } from "@/feedback/feedbackContactPreference.js";
@@ -47,11 +47,11 @@ import {
   DEFAULT_FEEDBACK_TYPE,
   startSimplifiedFeedbackSubmission,
 } from "@/feedback/feedbackSubmitSubmission.js";
-import type { IFeedbackService } from "@luan/services";
-import type { IPlatformService } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { IFeedbackService } from "@quin/services";
+import type { IPlatformService } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
-import { selectWorkspaceLuanState, useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { selectWorkspaceQuinState, useQuinSessionStore } from "@/store/quinSessionStore.js";
 
 export { SubmitProgressView } from "@/feedback/FeedbackSubmitProgressView.js";
 export { readCurrentAgentModelContext } from "@/feedback/feedbackSubmitModelContext.js";
@@ -89,7 +89,7 @@ export function FeedbackSubmitForm({
   onViewTickets: () => void;
   onCancel: () => void;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const formatMessage = useCallback(
     (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values),
     [intl],
@@ -397,13 +397,13 @@ function useActiveFeedbackModelContext(): FeedbackAgentModelContext {
   const activeWorkspaceIdentity = useTabStore(
     (state) => state.activeWorkspaceIdentity ?? undefined,
   );
-  const workspaceLuanState = useLuanSessionStore((state) =>
+  const workspaceQuinState = useQuinSessionStore((state) =>
     activeWorkspacePath
-      ? selectWorkspaceLuanState(state, activeWorkspacePath, activeWorkspaceIdentity)
+      ? selectWorkspaceQuinState(state, activeWorkspacePath, activeWorkspaceIdentity)
       : null,
   );
   return useMemo(
-    () => readCurrentAgentModelContext(workspaceLuanState?.configOptions),
-    [workspaceLuanState?.configOptions],
+    () => readCurrentAgentModelContext(workspaceQuinState?.configOptions),
+    [workspaceQuinState?.configOptions],
   );
 }

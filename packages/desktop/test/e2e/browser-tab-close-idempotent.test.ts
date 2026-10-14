@@ -45,9 +45,9 @@ async function requestCloseTabViaIpc(tabId: string): Promise<CloseTabProbeResult
   return browser.execute(async (targetTabId) => {
     const bridge = (
       window as unknown as {
-        luan?: { browserViewCloseTab?: (payload: Record<string, unknown>) => Promise<void> };
+        quin?: { browserViewCloseTab?: (payload: Record<string, unknown>) => Promise<void> };
       }
-    ).luan;
+    ).quin;
     if (!bridge?.browserViewCloseTab) {
       return { ok: false, message: "preload 没有暴露 browserViewCloseTab" };
     }

@@ -20,46 +20,46 @@
 - 生产安装包不再包含 `remote-assets`
 - 生产态 remote 资源通过 CDN 的 `manifest-<platform-arch>.json` 与跨版本 `components/...` 分发
 - 首次 remote 连接时会按 manifest 下载缺失组件，解压到本地 component cache，并组装到 `remoteCacheDir/releases/<version>/<platform-arch>/`；后续命中缓存不重复下载
-- `LUAN_ENV=production` 时默认内置两组官方 CDN：
-  - 国内：`https://cdn.codegeex.cn/luan/electron/releases/<version>`
+- `QUIN_ENV=production` 时默认内置两组官方 CDN：
+  - 国内：`https://cdn.codegeex.cn/quin/electron/releases/<version>`
   - 海外：`https://cdn-zcode.z.ai/zcode/electron/releases/<version>`
 - CI 若配置 `CDN_DOMAIN` / `OSS_PATH_PREFIX`，生产包会在构建期把这些变量展开为 remote CDN 候选列表。
-  `CDN_DOMAIN` 的仓库默认值统一为 `cdn-zcode.z.ai`，覆盖 CI 全局变量、CDN URL 前缀校验、OSS 上传 URL 生成和 CDN 预热脚本；默认发布路径仍为 `luan/electron/releases`。显式配置单域名或多域名列表时，继续按配置顺序解析 bucket、路径和预热账号。
+  `CDN_DOMAIN` 的仓库默认值统一为 `cdn-zcode.z.ai`，覆盖 CI 全局变量、CDN URL 前缀校验、OSS 上传 URL 生成和 CDN 预热脚本；默认发布路径仍为 `quin/electron/releases`。显式配置单域名或多域名列表时，继续按配置顺序解析 bucket、路径和预热账号。
   迁移期可使用逗号列表让 `3.1.3` 优先新 CDN、保留旧 CDN 兜底；切换完成后把 CI 变量收敛为单个新 CDN 即可。
 - 默认优先级按“应用语言 + 本地时区”决定：
   - `locale` 为中文，且时区处于 UTC+8：优先国内 CDN，海外 CDN 作为备选
   - 其他情况：优先海外 CDN，国内 CDN 作为备选
 - 如果构建期注入了 `CDN_DOMAIN` 列表，则按 CI 列表顺序使用，不再按语言/时区重排。
-- `LUAN_ENV=test` 时默认使用内网测试资源根：
+- `QUIN_ENV=test` 时默认使用内网测试资源根：
   `http://intranet.example.invalid:12345/ssh-remote-assets/<version>`。该目录由 CI 的
   `build:remote:assets` job 在测试环境构建时从 `mock-cdn/releases/<version>/manifest-*.json`
   与 `mock-cdn/components/` 同步生成，目录下直接包含 `manifest-*.json` 和 `components/`。
 - `remoteCdnBaseUrl` 仍可通过环境变量覆盖；一旦显式设置，就只使用该自定义基址，不再套用
-  `LUAN_ENV` 默认值或 production 地区分流
-- SSH 远端服务器下载模式会在远端 `~/.luan/server/asset-cache/` 下缓存已校验并解压的组件；最终安装路径仍是 `~/.luan/server/` 下的现有 runtime、server、agent 和 tools 目录。
+  `QUIN_ENV` 默认值或 production 地区分流
+- SSH 远端服务器下载模式会在远端 `~/.quin/server/asset-cache/` 下缓存已校验并解压的组件；最终安装路径仍是 `~/.quin/server/` 下的现有 runtime、server、agent 和 tools 目录。
 
 ## 开发态切换公网 CDN
 
 - 开发态默认仍使用 `mock-cdn/releases/<version>/...`
-- 若要在开发态强制走公网 CDN，可设置环境变量：`LUAN_DEV_REMOTE_ASSET_USE_CDN=1`
+- 若要在开发态强制走公网 CDN，可设置环境变量：`QUIN_DEV_REMOTE_ASSET_USE_CDN=1`
 - 开启后，remote deploy 不再读取 `mock-cdn`，会直接进入 CDN 下载 + 本地缓存链路
-- 未设置 `LUAN_REMOTE_ASSET_CDN_BASE_URL` 时，仍按上面的地区分流规则生成“主 CDN + 备选 CDN”候选列表
-- 可配合 `LUAN_REMOTE_ASSET_CDN_BASE_URL` 指向自定义 CDN 基址
-- 可设置 `LUAN_REMOTE_ASSET_CACHE_DIR` 覆盖 remote cache 目录；例如 dev 启动时指向正式版 `~/Library/Application Support/Luan Work/remote-assets-cache`，只复用 remote 资源缓存，不切换 Electron `userData`
+- 未设置 `QUIN_REMOTE_ASSET_CDN_BASE_URL` 时，仍按上面的地区分流规则生成“主 CDN + 备选 CDN”候选列表
+- 可配合 `QUIN_REMOTE_ASSET_CDN_BASE_URL` 指向自定义 CDN 基址
+- 可设置 `QUIN_REMOTE_ASSET_CACHE_DIR` 覆盖 remote cache 目录；例如 dev 启动时指向正式版 `~/Library/Application Support/Quin Work/remote-assets-cache`，只复用 remote 资源缓存，不切换 Electron `userData`
 - 上述 remote asset 环境变量可从 shell 传入，也可写在仓库根目录或 `packages/desktop` 下的 `.env.local`；shell 环境变量优先级更高
 - 若要一键启动“desktop dev + 生产态 remote SSH 下载/cache 链路”，使用 `pnpm dev:desktop:remote-prod`
 
 ## agent 准备链路
 
-当前 desktop 与 remote 默认都使用编译后的 `luan.cjs`，不再按平台下载内嵌 Node 的原生
-`luan-agent`：
+当前 desktop 与 remote 默认都使用编译后的 `quin.cjs`，不再按平台下载内嵌 Node 的原生
+`quin-agent`：
 
-1. `scripts/build-desktop-agent-cli.mjs` 构建 `apps/luan-cli/packages/cli/dist/luan.cjs`，并构建、校验
+1. `scripts/build-desktop-agent-cli.mjs` 构建 `apps/quin-cli/packages/cli/dist/quin.cjs`，并构建、校验
    CUA 等 Dev 必需的官方插件 runtime。`pnpm dev:desktop` 在 `pre-dev` 后执行该脚本，开发态 resolver
    优先直接使用 workspace 内的 bundle。
-2. 桌面打包的 `prepare:agent-bundle` 将 `luan.cjs` 和官方插件 seed 资源写入
+2. 桌面打包的 `prepare:agent-bundle` 将 `quin.cjs` 和官方插件 seed 资源写入
    `packages/desktop/bundled-agents/<platform>/glm/`，再由 electron-builder 复制到安装包。
-3. remote 资产的 `prepare-prebuilds.mjs` 复用同一份 `luan.cjs`，写入各平台
+3. remote 资产的 `prepare-prebuilds.mjs` 复用同一份 `quin.cjs`，写入各平台
    `packages/desktop/mock-cdn/releases/<version>/glm/<platform>/` 后产出 component artifact；远端使用已部署的
    Node 执行该 bundle。
 
@@ -69,24 +69,24 @@ remote 资产准备链路。
 这样做的原因：
 
 - release generator 不再准备三方 agent runtime
-- 让 desktop、web、remote deploy 都消费同一份 Luan Work Agent 资源结构
+- 让 desktop、web、remote deploy 都消费同一份 Quin Work Agent 资源结构
 - 避免把开发态 `node_modules`、跨平台 native、调试符号和缓存直接带进安装包
 
 ### 开发态 SSH agent 覆盖
 
-`pnpm dev:desktop` 会先构建 `apps/luan-cli/packages/cli/dist/luan.cjs`。在
+`pnpm dev:desktop` 会先构建 `apps/quin-cli/packages/cli/dist/quin.cjs`。在
 本地开发运行且该文件存在时，SSH remote deploy 的 `glm` 组件不再使用
-mock-cdn / CDN 里的 `luan-agent` native binary，而是把本地 `luan.cjs` 上传到远端
-`~/.luan/server/agents/glm/luan.cjs`，并生成一个可执行的
-`~/.luan/server/agents/glm/luan-agent` wrapper。wrapper 使用远端已部署的
-`~/.luan/server/node` 启动这份 bundle，因此 agent 仍运行在目标 SSH 机器内，文件、
+mock-cdn / CDN 里的 `quin-agent` native binary，而是把本地 `quin.cjs` 上传到远端
+`~/.quin/server/agents/glm/quin.cjs`，并生成一个可执行的
+`~/.quin/server/agents/glm/quin-agent` wrapper。wrapper 使用远端已部署的
+`~/.quin/server/node` 启动这份 bundle，因此 agent 仍运行在目标 SSH 机器内，文件、
 Git、terminal cwd 都保持远端语义。
 
 远端同时写入 `.dev-version` 内容 hash；只有该标记匹配、必要资源完整且远端
-`luan.cjs` 的实际 SHA-256 与本地一致时才跳过重复上传。发布包或另一客户端覆盖
+`quin.cjs` 的实际 SHA-256 与本地一致时才跳过重复上传。发布包或另一客户端覆盖
 bundle 但残留开发标记时，必须重新上传；无法校验实际内容也按需重新部署。
 生产态不启用该覆盖，仍严格使用 manifest/component 资源。开发时如需临时关闭覆盖，可设置
-`LUAN_REMOTE_DEV_AGENT_BUNDLE=0`。
+`QUIN_REMOTE_DEV_AGENT_BUNDLE=0`。
 
 ## 哪些资源允许跨平台但禁止进包
 
@@ -139,4 +139,4 @@ asar 内容审计必须由 Node 直接调用项目锁定版本的 `@electron/asa
 获取待解析输出，避免 workspace engine warning 等 pnpm 诊断信息混入 stdout 后被误判为 asar 条目。
 
 `pnpm-workspace.yaml#supportedArchitectures` 只控制工作区安装阶段允许准备哪些平台依赖，不能作为安装包
-资源边界。最终安装包资源集合必须由 `LUAN_TARGET_OS` / `LUAN_TARGET_ARCH` 决定。
+资源边界。最终安装包资源集合必须由 `QUIN_TARGET_OS` / `QUIN_TARGET_ARCH` 决定。

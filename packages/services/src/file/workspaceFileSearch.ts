@@ -1,11 +1,11 @@
 import { setImmediate } from "node:timers/promises";
-import type { WorkspaceFileEntry } from "@luan/shared";
-import { unpackWorkspaceFileEntries } from "@luan/shared/workspaceFileEntriesCodec";
+import type { WorkspaceFileEntry } from "@quin/shared";
+import { unpackWorkspaceFileEntries } from "@quin/shared/workspaceFileEntriesCodec";
 import {
   filterWorkspaceFileSearchCandidates,
   mapWorkspaceFileEntriesToSearchCandidates,
   type WorkspaceFileSearchCandidate,
-} from "@luan/shared/workspaceFileSearch";
+} from "@quin/shared/workspaceFileSearch";
 
 /** 分批解码已有 packed 索引，防止把 Renderer 的长任务简单搬到共享 Host。 */
 export async function buildHostFileSearchCandidates(packed: string, rootPath: string) {

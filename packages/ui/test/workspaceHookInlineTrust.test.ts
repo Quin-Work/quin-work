@@ -1,5 +1,5 @@
-import type { CommandAck, CommandEnvelope } from "@luan/shared/luan-protocol-v4";
-import type { Hook } from "@luan/shared";
+import type { CommandAck, CommandEnvelope } from "@quin/shared/quin-protocol-v4";
+import type { Hook } from "@quin/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trustWorkspaceHookWithReview } from "@/settings/workspaceHookReviewCommands.js";
 import {
@@ -26,7 +26,7 @@ function workspaceHook(): Hook {
       declarationEnabled: false,
       runtimeHooksEnabled: true,
       configuredEnabled: false,
-      sourcePath: ".luan/config.json",
+      sourcePath: ".quin/config.json",
       trustState: "pending_trust",
     },
   };
@@ -60,7 +60,7 @@ function reviewBinding(
           type: "command",
           displayName: "SessionStart",
           displayCommand: "echo project",
-          sourcePath: ".luan/config.json",
+          sourcePath: ".quin/config.json",
           resolvedTimeoutMs: 60_000,
           resolvedMaxOutputBytes: 32_768,
           executionMode: "foreground",

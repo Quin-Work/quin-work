@@ -30,7 +30,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 import { createMemoryService } from "../src/memory/memoryService.js";
 import { PROJECT_MEMORY_FILE_CHANGED_ERROR_CODE } from "../src/memory/memory.js";
-import { getLuanDataRootDir, setDataBaseDir } from "../src/paths.js";
+import { getQuinDataRootDir, setDataBaseDir } from "../src/paths.js";
 
 let tempDir: string;
 const actualFs =
@@ -46,7 +46,7 @@ function createNotFoundError(path: string): NodeJS.ErrnoException {
 }
 
 function projectsRoot(): string {
-  return join(getLuanDataRootDir(), "cli", "memories", "projects");
+  return join(getQuinDataRootDir(), "cli", "memories", "projects");
 }
 
 function workspaceMemoryRoot(workspaceId: string): string {
@@ -75,7 +75,7 @@ beforeEach(async () => {
   fsMocks.open.mockImplementation(actualFs.open);
   fsMocks.readdir.mockReset();
   fsMocks.readdir.mockImplementation(actualFs.readdir);
-  tempDir = await mkdtemp(join(tmpdir(), "luan-project-memory-service-"));
+  tempDir = await mkdtemp(join(tmpdir(), "quin-project-memory-service-"));
   setDataBaseDir(tempDir);
 });
 

@@ -1,13 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { z } from "zod";
-import { GEN_UI_OUTPUT_DIRECTORY } from "@luan/shared/node";
+import { GEN_UI_OUTPUT_DIRECTORY } from "@quin/shared/node";
 import {
   GEN_UI_STATIC_DOMAINS,
   buildGenUiScopeKey,
   genUiStateTargetSchema,
-} from "@luan/shared/gen-ui";
-import type { PluginSandboxHandle, PluginSandboxRegisterInput } from "@luan/shared/mcp-apps";
+} from "@quin/shared/gen-ui";
+import type { PluginSandboxHandle, PluginSandboxRegisterInput } from "@quin/shared/mcp-apps";
 import type { IGenUiService } from "../contract.js";
 import { getAppConfigDir } from "../../paths.js";
 import { assertGenUiFragment, readGenUiDocument } from "./files.js";
@@ -59,7 +59,7 @@ export function createGenUiService(
         workspaceIdentity: input.workspaceIdentity,
         sessionId: input.sessionId,
         scopeId: input.instanceKey,
-        html: `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--__LUAN_GEN_UI_STYLES__--><script type="application/json" id="luan-gen-ui-initial-state">${initial}</script><script src="__LUAN_GEN_UI_RUNTIME__"></script></head><body>${input.html}<!--__LUAN_GEN_UI_INNER_KIT__--></body></html>`,
+        html: `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--__QUIN_GEN_UI_STYLES__--><script type="application/json" id="quin-gen-ui-initial-state">${initial}</script><script src="__QUIN_GEN_UI_RUNTIME__"></script></head><body>${input.html}<!--__QUIN_GEN_UI_INNER_KIT__--></body></html>`,
         csp: {
           connectDomains: [],
           resourceDomains: GEN_UI_STATIC_DOMAINS.map((host) => `https://${host}`),

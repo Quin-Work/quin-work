@@ -17,7 +17,7 @@ import type {
   SaveCliMcpToUserDirectoryRequest,
   SettingsDirectoryLocation,
   SettingsDirectorySource,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { IMcpSyncService } from "./mcpSync.js";
 import { checkRemoteSyncDirectoryWriteAccess } from "../remote-sync/remoteSyncWriteAccess.js";
 
@@ -40,11 +40,11 @@ interface UserMcpRecord {
   path: string;
 }
 
-const LUAN_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
-  source: "luan",
-  directorySource: "luan",
-  userConfigDirSegments: [".luan", "cli"],
-  workspaceConfigDirSegments: [".luan"],
+const QUIN_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
+  source: "quin",
+  directorySource: "quin",
+  userConfigDirSegments: [".quin", "cli"],
+  workspaceConfigDirSegments: [".quin"],
   fileName: "config.json",
   configKeyName: "mcp.servers",
 };
@@ -65,7 +65,7 @@ const ENABLED_KEY = "enabled";
 const LEGACY_ENABLE_KEY = "enable";
 const SECRET_CONFIG_FILE_MODE = 0o600;
 const DIRECTORY_MCP_DESCRIPTORS: readonly DirectoryMcpDescriptor[] = [
-  LUAN_MCP_DESCRIPTOR,
+  QUIN_MCP_DESCRIPTOR,
   AGENTS_MCP_DESCRIPTOR,
 ];
 
@@ -142,7 +142,7 @@ export function createMcpSyncService(
       };
     },
     async checkRemoteUserMcpWriteAccess() {
-      return checkRemoteSyncDirectoryWriteAccess(dirname(getUserLuanMcpConfigPath()));
+      return checkRemoteSyncDirectoryWriteAccess(dirname(getUserQuinMcpConfigPath()));
     },
     async importMcpServers(params) {
       if (params.overwrite) {
@@ -181,8 +181,8 @@ function buildUserConfigPath(descriptor: DirectoryMcpDescriptor): string {
   return buildDirectoryConfigPath(descriptor, "user");
 }
 
-function getUserLuanMcpConfigPath(): string {
-  return buildUserConfigPath(LUAN_MCP_DESCRIPTOR);
+function getUserQuinMcpConfigPath(): string {
+  return buildUserConfigPath(QUIN_MCP_DESCRIPTOR);
 }
 
 function buildDirectoryMcpLocation(
@@ -214,9 +214,9 @@ function findDescriptorByLocation(
 }
 
 async function collectEffectiveUserMcpRecords(): Promise<UserMcpRecord[]> {
-  const luanRecords = await readUserMcpRecordsFromFile(LUAN_MCP_DESCRIPTOR);
-  if (luanRecords.length > 0) {
-    return sortMcpRecords(luanRecords);
+  const quinRecords = await readUserMcpRecordsFromFile(QUIN_MCP_DESCRIPTOR);
+  if (quinRecords.length > 0) {
+    return sortMcpRecords(quinRecords);
   }
   return sortMcpRecords(
     await readUserMcpRecordsFromFile(AGENTS_MCP_DESCRIPTOR),
@@ -270,7 +270,7 @@ async function saveMcpToUserDirectory(
     const location =
       payload.location ??
       buildDirectoryMcpLocation(
-        LUAN_MCP_DESCRIPTOR,
+        QUIN_MCP_DESCRIPTOR,
         scope,
         payload.projectPath,
       );
@@ -288,7 +288,7 @@ async function saveMcpToUserDirectory(
     ? "workspace"
     : "user";
   const existingServers = await readDirectoryServersFromFile(
-    LUAN_MCP_DESCRIPTOR,
+    QUIN_MCP_DESCRIPTOR,
     scope,
     payload.projectPath,
   );
@@ -308,7 +308,7 @@ async function saveMcpToUserDirectory(
     delete nextServers[payload.name];
   }
 
-  await writeLuanServersToFile(scope, nextServers, payload.projectPath);
+  await writeQuinServersToFile(scope, nextServers, payload.projectPath);
 }
 
 function sortMcpRecords(records: UserMcpRecord[]): UserMcpRecord[] {
@@ -319,9 +319,9 @@ async function readDirectoryServersFromPreferredSources(
   scope: Exclude<McpScope, "common">,
   workspacePath?: string,
 ): Promise<NativeMcpServerRecord[]> {
-  const luanServers = await readDirectoryServersFromFile(LUAN_MCP_DESCRIPTOR, scope, workspacePath);
-  if (luanServers.length > 0) {
-    return luanServers;
+  const quinServers = await readDirectoryServersFromFile(QUIN_MCP_DESCRIPTOR, scope, workspacePath);
+  if (quinServers.length > 0) {
+    return quinServers;
   }
   return readDirectoryServersFromFile(
     AGENTS_MCP_DESCRIPTOR,
@@ -347,7 +347,7 @@ async function readDirectoryServersFromFile(
   );
   const location = buildDirectoryMcpLocation(descriptor, scope, workspacePath);
   return Object.entries(serverMap).map(([name, config]) => ({
-    source: "luanagentmcp",
+    source: "quinagentmcp",
     scope,
     name,
     config: config as McpServerConfig,
@@ -361,31 +361,31 @@ async function readDirectoryServersFromFile(
   }));
 }
 
-async function writeLuanServersToFile(
+async function writeQuinServersToFile(
   scope: Exclude<McpScope, "common">,
   servers: Record<string, Record<string, unknown>>,
   workspacePath?: string,
 ): Promise<void> {
   const filePath = buildDirectoryConfigPath(
-    LUAN_MCP_DESCRIPTOR,
+    QUIN_MCP_DESCRIPTOR,
     scope,
     workspacePath,
   );
   const current = (await readJsonObject(filePath)) ?? {};
   const next = writeServerMapToJson(
     current,
-    LUAN_MCP_DESCRIPTOR.configKeyName,
+    QUIN_MCP_DESCRIPTOR.configKeyName,
     servers,
   );
   await writeTextAtomic(filePath, `${JSON.stringify(next, null, 2)}\n`);
 }
 
 async function readUserCliConfig(): Promise<Record<string, unknown>> {
-  return (await readJsonObject(getUserLuanMcpConfigPath())) ?? {};
+  return (await readJsonObject(getUserQuinMcpConfigPath())) ?? {};
 }
 
 async function writeUserCliConfig(config: Record<string, unknown>): Promise<void> {
-  await writeTextAtomic(getUserLuanMcpConfigPath(), `${JSON.stringify(config, null, 2)}\n`);
+  await writeTextAtomic(getUserQuinMcpConfigPath(), `${JSON.stringify(config, null, 2)}\n`);
 }
 
 function removeLegacyMcpEnabledOverride(
@@ -637,11 +637,11 @@ async function importMcpServers(params: {
   localWorkspacePath?: string;
   remoteWorkspacePath?: string;
 }): Promise<McpSyncImportResult> {
-  const targetPath = getUserLuanMcpConfigPath();
+  const targetPath = getUserQuinMcpConfigPath();
   const current = (await readJsonObject(targetPath)) ?? {};
   const targetServers = readServerMapFromJson(
     current,
-    LUAN_MCP_DESCRIPTOR.configKeyName,
+    QUIN_MCP_DESCRIPTOR.configKeyName,
   );
   const existingByName = await collectEffectiveUserMcpRecordByName();
   const results: McpSyncImportResult["results"] = [];
@@ -681,7 +681,7 @@ async function importMcpServers(params: {
         name: server.name,
         config: rewrittenConfig,
         enabled: server.enabled,
-        source: "luan",
+        source: "quin",
         path: targetPath,
       });
       results.push({ name: server.name, status: "synced", path: targetPath });
@@ -699,7 +699,7 @@ async function importMcpServers(params: {
   if (changed) {
     await writeTextAtomic(
       targetPath,
-      `${JSON.stringify(writeServerMapToJson(current, LUAN_MCP_DESCRIPTOR.configKeyName, targetServers), null, 2)}\n`,
+      `${JSON.stringify(writeServerMapToJson(current, QUIN_MCP_DESCRIPTOR.configKeyName, targetServers), null, 2)}\n`,
     );
   }
 

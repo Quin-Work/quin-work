@@ -2,7 +2,7 @@ import type {
   GitCommitGraphCommit,
   GitCommitGraphRef,
   GitCommitGraphRefKind,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   createGitGraphLayoutModel,
   type BranchLineSeed,

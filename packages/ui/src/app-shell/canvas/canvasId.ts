@@ -1,5 +1,5 @@
 /**
- * 画布的标识推导（PRD-Luan-Work.md FR-20.3 / 20.4）。
+ * 画布的标识推导（PRD-Quin-Work.md FR-20.3 / 20.4）。
  *
  * 画布文档的 id 与目录名都过白名单（`CANVAS_ID_PATTERN`：字母数字与 `._-`，且以字母数字开头），
  * 而界面的 `scopeKey` 是会话 id 或工作区身份——**可能带 `/`、`:`、中文**。
@@ -14,7 +14,7 @@
  * - **长度受限**：白名单上界是 64，超长时截断可读前缀、保留哈希。
  */
 
-/** 与 `@luan/shared` 的短哈希同一套做法：非加密用途，稳定即可。 */
+/** 与 `@quin/shared` 的短哈希同一套做法：非加密用途，稳定即可。 */
 export function hashCanvasScopeKey(scopeKey: string): string {
   let hash = 2166136261;
   for (const char of scopeKey) {

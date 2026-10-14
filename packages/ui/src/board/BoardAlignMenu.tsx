@@ -5,7 +5,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { BoardAlignMode, BoardDistributeAxis } from "./boardArrange.js";
 
 /**
@@ -42,7 +42,7 @@ export interface BoardAlignMenuProps {
 }
 
 export function BoardAlignMenu(props: BoardAlignMenuProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const label = (id: string): string => intl.formatMessage({ id });
   return (
     <DropdownMenuSub>

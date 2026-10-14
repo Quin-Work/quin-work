@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import type { IChannelClient } from "@luan/rpc";
+import type { IChannelClient } from "@quin/rpc";
 import { RemoteServiceAccess } from "./remoteServiceAccess.js";
 it("connects the renderer sampling accessor to the host sampling RPC channel", async () => {
   const call = vi.fn(async (..._args: unknown[]) => ({ cancelled: false }));

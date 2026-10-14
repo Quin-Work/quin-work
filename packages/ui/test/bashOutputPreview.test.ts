@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { toolCallRowToLegacyNode } from "../src/v4/toolCallRowAdapter.js";
-import type { ToolCallRow } from "@luan/shared/luan-protocol-v4";
+import type { ToolCallRow } from "@quin/shared/quin-protocol-v4";
 import { ExecuteToolCallBlock } from "../src/ToolCallBlocks/renderers/execute.js";
 
 describe("Bash bounded output preview", () => {
@@ -31,7 +31,7 @@ describe("Bash bounded output preview", () => {
       } as ToolCallRow);
       const html = renderToStaticMarkup(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "zh-CN" },
           createElement(ExecuteToolCallBlock, {
             toolCallNode,
@@ -84,7 +84,7 @@ describe("Bash final output content", () => {
     } as ToolCallRow;
     return renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(ExecuteToolCallBlock, {
           toolCallNode: toolCallRowToLegacyNode(row),

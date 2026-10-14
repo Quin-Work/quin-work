@@ -5,16 +5,16 @@
 // task-realtime.ts 保留旧协议兼容接口；本文件集中定义对应的运行时 schema。
 
 import { z } from "zod";
-import type { LuanTaskMigrationSource, LuanTaskMode } from "./luan-task-types-core.js";
-import { legacyLuanProviderSchema } from "./luan-agent-policy.js";
-import { luanPermissionResponseSchema } from "./luan-protocol-legacy-types.js";
+import type { QuinTaskMigrationSource, QuinTaskMode } from "./quin-task-types-core.js";
+import { legacyQuinProviderSchema } from "./quin-agent-policy.js";
+import { quinPermissionResponseSchema } from "./quin-protocol-legacy-types.js";
 // merge 冲突解决：两侧分别在相邻行新增独立 import（本分支 hook trust review
 // 决策 schema、staging telemetry error attribution schema），二者无语义交集，均保留。
-import { workspaceHookReviewDecisionSchema } from "./luan-protocol-v4/workspace-hook-review.js";
-import { errorAttributionSchema } from "./luan-protocol-v4/snapshot.js";
+import { workspaceHookReviewDecisionSchema } from "./quin-protocol-v4/workspace-hook-review.js";
+import { errorAttributionSchema } from "./quin-protocol-v4/snapshot.js";
 
 const nonEmptyString = z.string().trim().min(1);
-const luanTaskModeRealtimeValues = [
+const quinTaskModeRealtimeValues = [
   "default",
   "yolo",
   "guarded",
@@ -26,11 +26,11 @@ const luanTaskModeRealtimeValues = [
   "bypassPermissions",
   "autoEdit",
   "build",
-] as const satisfies readonly LuanTaskMode[];
-const luanTaskMigrationSourceRealtimeValues = [
+] as const satisfies readonly QuinTaskMode[];
+const quinTaskMigrationSourceRealtimeValues = [
   "claudeCode",
-] as const satisfies readonly LuanTaskMigrationSource[];
-const luanTaskChangeSummaryRealtimeSchema = z
+] as const satisfies readonly QuinTaskMigrationSource[];
+const quinTaskChangeSummaryRealtimeSchema = z
   .object({
     fileCount: z.number().int().nonnegative(),
     added: z.number().int().nonnegative(),
@@ -58,13 +58,13 @@ const taskMetaRealtimeSchema = z.object({
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
   // realtime deliver 的运行时 schema 之前把 mode 放宽成 string，
-  // schema 推导类型因此无法回到 LuanTaskMeta，host typecheck 也就无法覆盖这条链路。
-  mode: z.enum(luanTaskModeRealtimeValues),
+  // schema 推导类型因此无法回到 QuinTaskMeta，host typecheck 也就无法覆盖这条链路。
+  mode: z.enum(quinTaskModeRealtimeValues),
   model: z.string().optional(),
   runtimeEpoch: z.number().int().nonnegative().optional(),
   // relay payload 可能由旧版本桌面投影；历史 provider 值在此归一为 glm。
-  provider: legacyLuanProviderSchema.optional(),
-  migrationSource: z.enum(luanTaskMigrationSourceRealtimeValues).optional(),
+  provider: legacyQuinProviderSchema.optional(),
+  migrationSource: z.enum(quinTaskMigrationSourceRealtimeValues).optional(),
   forkedFromTaskId: nonEmptyString.optional(),
   unreadAt: z.number().int().nonnegative().optional(),
   status: z.enum(["running", "completed", "error"]).optional(),
@@ -79,7 +79,7 @@ const taskMetaRealtimeSchema = z.object({
       attribution: errorAttributionSchema.optional(),
     })
     .optional(),
-  changeSummary: luanTaskChangeSummaryRealtimeSchema.optional(),
+  changeSummary: quinTaskChangeSummaryRealtimeSchema.optional(),
 });
 export function resolveWorkspaceKey(params: {
   workspacePath: string;
@@ -164,7 +164,7 @@ export const workspaceTaskListInvalidatedEventSchema = taskRealtimeInvalidationB
     taskMeta: taskMetaRealtimeSchema.optional(),
   })
   .strict();
-const luanPromptAttachmentSchema = z.discriminatedUnion("kind", [
+const quinPromptAttachmentSchema = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("image"),
@@ -229,7 +229,7 @@ const taskStreamMirrorUserMessagePublishOpSchema = z
     kind: z.literal("user_message"),
     messageId: nonEmptyString,
     content: z.string(),
-    attachments: z.array(luanPromptAttachmentSchema).optional(),
+    attachments: z.array(quinPromptAttachmentSchema).optional(),
     timestamp: z.number().finite(),
   })
   .strict();
@@ -334,7 +334,7 @@ const taskRespondPermissionOwnerCommandRequestSchema = taskOwnerCommandBaseSchem
     type: z.literal("respond_permission"),
     permissionRequestId: nonEmptyString,
     optionId: nonEmptyString,
-    response: luanPermissionResponseSchema,
+    response: quinPermissionResponseSchema,
   })
   .strict();
 const taskRespondElicitationOwnerCommandRequestSchema = taskOwnerCommandBaseSchema
@@ -366,7 +366,7 @@ const taskRespondWorkspaceHookReviewOwnerCommandRequestSchema = taskOwnerCommand
       });
     }
   });
-const luanTaskRuntimeCommandBaseSchema = z
+const quinTaskRuntimeCommandBaseSchema = z
   .object({
     commandId: nonEmptyString,
     taskId: nonEmptyString,
@@ -382,12 +382,12 @@ const luanTaskRuntimeCommandBaseSchema = z
     error: z.string().optional(),
   })
   .strict();
-const luanTaskRuntimeCommandSchema = z.discriminatedUnion("type", [
-  luanTaskRuntimeCommandBaseSchema
+const quinTaskRuntimeCommandSchema = z.discriminatedUnion("type", [
+  quinTaskRuntimeCommandBaseSchema
     .extend({
       type: z.literal("send_prompt"),
       content: z.string(),
-      attachments: z.array(luanPromptAttachmentSchema).optional(),
+      attachments: z.array(quinPromptAttachmentSchema).optional(),
       automationId: nonEmptyString.optional(),
     })
     .strict(),
@@ -395,7 +395,7 @@ const luanTaskRuntimeCommandSchema = z.discriminatedUnion("type", [
 const taskEnqueueCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema
   .extend({
     type: z.literal("enqueue_task_command"),
-    taskCommand: luanTaskRuntimeCommandSchema,
+    taskCommand: quinTaskRuntimeCommandSchema,
   })
   .strict();
 const taskPromoteCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema
@@ -476,7 +476,7 @@ export const taskOwnerCommandResultSchema = z.discriminatedUnion("success", [
     .object({
       commandRequestId: nonEmptyString,
       success: z.literal(true),
-      taskCommand: luanTaskRuntimeCommandSchema.optional(),
+      taskCommand: quinTaskRuntimeCommandSchema.optional(),
     })
     .strict(),
   z

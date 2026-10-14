@@ -4,7 +4,7 @@ import { resolveInitialModelSelection } from "../src/model-selection-config.js";
 import type { ProviderRegistryView } from "../src/registry.js";
 
 /**
- * 全新草稿的初始推荐（PRD-Luan-Work.md FR-10.9）。
+ * 全新草稿的初始推荐（PRD-Quin-Work.md FR-10.9）。
  *
  * 「检测到可用本地模型时默认走本地」在这里的落法是：**没有显式默认时**先扫本地 provider。
  * 三条要钉住的判断：

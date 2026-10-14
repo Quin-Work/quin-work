@@ -7,8 +7,8 @@
 
 import { Fragment } from "react";
 import { SlidersHorizontalIcon } from "lucide-react";
-import type { WorkflowSettingsAmendMeta } from "@luan/shared/luan-protocol-v4";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { WorkflowSettingsAmendMeta } from "@quin/shared/quin-protocol-v4";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { workflowSettingsChangeSegments } from "./workflowSettingsChange.js";
 
@@ -23,7 +23,7 @@ export function WorkflowSettingsChangeRow({
   /** providerId → provider 名（与卡上的模型段同一个查找）；缺席退回裸 modelId。 */
   providerName?: (providerId: string) => string | undefined;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const segments = workflowSettingsChangeSegments(amend, {
     formatMessage: intl.formatMessage.bind(intl),

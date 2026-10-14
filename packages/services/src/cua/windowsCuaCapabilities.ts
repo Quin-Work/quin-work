@@ -36,7 +36,7 @@ import {
  *
  * **安全上的三条硬规则**（这一层最容易出事，所以写在最前面）：
  * 1. **绝不拼接动态值进脚本文本**：所有来自调用方的字符串（要输入的文本、应用名、剪贴板内容）
- *    都先 base64 编码成 `$luanArgN`，脚本只引用变量。这是仓库既有做法
+ *    都先 base64 编码成 `$quinArgN`，脚本只引用变量。这是仓库既有做法
  *    （`packages/desktop/scripts/powershell-command.mjs` 的 `createEncodedPowerShellArgs`）——
  *    否则一句 `a'; Remove-Item -Recurse ~; '` 就是命令注入；
  * 2. **数字参数一律先做数值校验**（坐标、按键次数、滚动量）：不是数字就不执行；
@@ -173,7 +173,7 @@ export function buildEncodedPowerShellArgs(
   const bindings = values
     .map(
       (value, index) =>
-        `$luanArg${index}=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(value, "utf8").toString("base64")}'));`,
+        `$quinArg${index}=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(value, "utf8").toString("base64")}'));`,
     )
     .join("");
   const encoded = Buffer.from(`${bindings}${script}`, "utf16le").toString("base64");
@@ -291,7 +291,7 @@ export function createWindowsCuaCapabilities(
     },
 
     async screenshot() {
-      const dir = await mkdtemp(join(options.tempRoot ?? tmpdir(), "luan-cua-shot-"));
+      const dir = await mkdtemp(join(options.tempRoot ?? tmpdir(), "quin-cua-shot-"));
       const file = join(dir, "shot.png");
       try {
         // 路径通过编码值传入（不拼进脚本）：临时目录在 Windows 上常含空格与反斜杠。

@@ -1,4 +1,4 @@
-import type { AssistantTextRow } from "@luan/shared/luan-protocol-v4";
+import type { AssistantTextRow } from "@quin/shared/quin-protocol-v4";
 import {
   buildAssistantPreviewCards,
   type AssistantPreviewCard,

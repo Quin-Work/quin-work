@@ -3,20 +3,20 @@ import type {
   IntegratedTerminalShellOption,
   IntegratedTerminalShellSelection,
   LocalePreference,
-  LuanInteractionBehavior,
-} from "@luan/shared";
+  QuinInteractionBehavior,
+} from "@quin/shared";
 import {
   TID_SETTINGS_ASK_USER_QUESTION_AUTO_RESOLUTION_SWITCH,
   TID_SETTINGS_MODEL_IO_PERSIST_SWITCH,
   TID_SETTINGS_NATIVE_SEARCH_SWITCH,
-} from "@luan/shared";
+} from "@quin/shared";
 import { useState, useCallback, useEffect } from "react";
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 import {
   TID_SETTINGS_LOCALE_SELECT_ITEM,
   TID_SETTINGS_LOCALE_SELECT_TRIGGER,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   Select,
   SelectContent,
@@ -29,7 +29,7 @@ import { Input } from "@/components/ui/input.js";
 import { Button } from "@/components/ui/button.js";
 import { SettingsBadge, SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { DataBaseDirControl } from "@/settings/DataBaseDirControl.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { ProactiveSuggestionsSetting } from "@/settings/ProactiveSuggestionsSetting.js";
 import { WebPushSettingRow } from "@/settings/WebPushSettingRow.js";
@@ -41,12 +41,12 @@ import {
   type SettingsSectionId,
 } from "@/settings/settingsPageConfig.js";
 
-export type { Locale, LocalePreference } from "@luan/shared";
+export type { Locale, LocalePreference } from "@quin/shared";
 export { type SettingsSectionId };
 export { createSettingsPageConfig, resolveSettingsSectionForPlatform };
 
 const TASK_AUTO_ARCHIVE_DAY_OPTIONS = [3, 7, 14, 30] as const;
-const LUAN_INTERACTION_BEHAVIOR_OPTIONS: readonly LuanInteractionBehavior[] = ["queue", "guide"];
+const QUIN_INTERACTION_BEHAVIOR_OPTIONS: readonly QuinInteractionBehavior[] = ["queue", "guide"];
 
 export function GeneralSectionContent({
   localePreference,
@@ -87,7 +87,7 @@ export function GeneralSectionContent({
   toolGroupingExploreEnabled,
   toolGroupingTerminalEnabled,
   toolGroupingChangesEnabled,
-  luanInteractionBehavior,
+  quinInteractionBehavior,
   askUserQuestionAutoResolutionEnabled = true,
   modelIoFullRetentionEnabled = false,
   modelIoPersistEnabled = false,
@@ -115,7 +115,7 @@ export function GeneralSectionContent({
   onToolGroupingExploreEnabledChange,
   onToolGroupingTerminalEnabledChange,
   onToolGroupingChangesEnabledChange,
-  onLuanInteractionBehaviorChange,
+  onQuinInteractionBehaviorChange,
   onAskUserQuestionAutoResolutionEnabledChange = async () => {},
   onModelIoFullRetentionEnabledChange = async () => {},
   onModelIoPersistEnabledChange = async () => {},
@@ -169,7 +169,7 @@ export function GeneralSectionContent({
   toolGroupingExploreEnabled: boolean;
   toolGroupingTerminalEnabled: boolean;
   toolGroupingChangesEnabled: boolean;
-  luanInteractionBehavior: LuanInteractionBehavior;
+  quinInteractionBehavior: QuinInteractionBehavior;
   askUserQuestionAutoResolutionEnabled?: boolean;
   modelIoFullRetentionEnabled?: boolean;
   modelIoPersistEnabled?: boolean;
@@ -197,13 +197,13 @@ export function GeneralSectionContent({
   onToolGroupingExploreEnabledChange: (enabled: boolean) => Promise<void>;
   onToolGroupingTerminalEnabledChange: (enabled: boolean) => Promise<void>;
   onToolGroupingChangesEnabledChange: (enabled: boolean) => Promise<void>;
-  onLuanInteractionBehaviorChange: (behavior: LuanInteractionBehavior) => Promise<void>;
+  onQuinInteractionBehaviorChange: (behavior: QuinInteractionBehavior) => Promise<void>;
   onAskUserQuestionAutoResolutionEnabledChange?: (enabled: boolean) => Promise<void>;
   onModelIoFullRetentionEnabledChange?: (enabled: boolean) => Promise<void>;
   onModelIoPersistEnabledChange?: (enabled: boolean) => Promise<void>;
   onOpenOnboardingDialog: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const hasServices = Boolean(useOptionalServices());
   // 部分 SSR 单测会用精简 props 直接渲染本组件，新增终端设置项后旧 helper 未必同步传值。
   // 这里把运行时缺省值兜到“继承系统 profile”，避免 undefined.trim() 把无关测试打断。
@@ -793,25 +793,25 @@ export function GeneralSectionContent({
 
       <SettingsGroupCard>
         <SettingsRow
-          label={intl.formatMessage({ id: "settings.luanInteractionBehavior" })}
+          label={intl.formatMessage({ id: "settings.quinInteractionBehavior" })}
           description={intl.formatMessage({
-            id: "settings.luanInteractionBehaviorDescription",
+            id: "settings.quinInteractionBehaviorDescription",
           })}
           control={
             <Select
-              value={luanInteractionBehavior}
+              value={quinInteractionBehavior}
               onValueChange={(value) => {
-                void onLuanInteractionBehaviorChange(value as LuanInteractionBehavior);
+                void onQuinInteractionBehaviorChange(value as QuinInteractionBehavior);
               }}
             >
               <SelectTrigger size="lg" className="w-[260px] min-w-0 justify-between">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {LUAN_INTERACTION_BEHAVIOR_OPTIONS.map((behavior) => (
+                {QUIN_INTERACTION_BEHAVIOR_OPTIONS.map((behavior) => (
                   <SelectItem key={behavior} value={behavior}>
                     {intl.formatMessage({
-                      id: `settings.luanInteractionBehavior.option.${behavior}`,
+                      id: `settings.quinInteractionBehavior.option.${behavior}`,
                     })}
                   </SelectItem>
                 ))}
@@ -1030,7 +1030,7 @@ export function GeneralSectionContent({
 }
 
 export function GeneralSectionHeader({ localePreference }: { localePreference: LocalePreference }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <div className="mt-4 flex flex-wrap gap-2">

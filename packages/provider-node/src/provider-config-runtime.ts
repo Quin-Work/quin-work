@@ -2,46 +2,46 @@ import {
   ProviderConfigService,
   type ProviderConfigLayerSnapshot,
   type ProviderConfigLayerUpdate,
-} from "@luan/provider";
-import { NodeLuanBuiltinProviderConfigSource } from "./luan-builtin-provider-config-source.js";
+} from "@quin/provider";
+import { NodeQuinBuiltinProviderConfigSource } from "./quin-builtin-provider-config-source.js";
 import {
-  EndpointScopedLuanBuiltinSource,
-  type EndpointScopedLuanBuiltinSourceOptions,
-} from "./endpoint-scoped-luan-builtin-source.js";
+  EndpointScopedQuinBuiltinSource,
+  type EndpointScopedQuinBuiltinSourceOptions,
+} from "./endpoint-scoped-quin-builtin-source.js";
 import {
-  LuanBuiltinRemoteSynchronizer,
-  type LuanBuiltinRemoteSynchronizerOptions,
-  type LuanBuiltinRefreshResult,
-} from "./luan-builtin-remote-synchronizer.js";
+  QuinBuiltinRemoteSynchronizer,
+  type QuinBuiltinRemoteSynchronizerOptions,
+  type QuinBuiltinRefreshResult,
+} from "./quin-builtin-remote-synchronizer.js";
 import {
   NodePersonalProviderConfigRepository,
   type PersonalProviderConfigRecoveryEvent,
 } from "./personal-provider-config-repository.js";
 
 export interface NodeProviderConfigRuntimeOptions {
-  readonly luanBuiltinFilePath: string;
-  readonly luanBuiltinActiveFilePath?: string;
-  readonly luanBuiltinRemote?: Omit<LuanBuiltinRemoteSynchronizerOptions, "source">;
-  readonly luanBuiltinEnvironment?: Omit<EndpointScopedLuanBuiltinSourceOptions, "bundledFilePath">;
-  readonly onLuanBuiltinRefreshError?: (error: unknown) => void;
+  readonly quinBuiltinFilePath: string;
+  readonly quinBuiltinActiveFilePath?: string;
+  readonly quinBuiltinRemote?: Omit<QuinBuiltinRemoteSynchronizerOptions, "source">;
+  readonly quinBuiltinEnvironment?: Omit<EndpointScopedQuinBuiltinSourceOptions, "bundledFilePath">;
+  readonly onQuinBuiltinRefreshError?: (error: unknown) => void;
   readonly onPersonalConfigRecovery?: (event: PersonalProviderConfigRecoveryEvent) => void;
   readonly onPersonalConfigPollingError?: (error: unknown) => void;
   readonly personalFilePath: string;
   readonly personalPollingIntervalMs?: number | false;
   readonly importLegacy?: (
-    luanBuiltin: ProviderConfigLayerSnapshot,
+    quinBuiltin: ProviderConfigLayerSnapshot,
   ) => Promise<ProviderConfigLayerUpdate | null>;
   readonly watch?: boolean;
 }
 
-/** 组装一个 Node.js 进程内共享的 Luan Built-in/Personal Config 运行边界。 */
+/** 组装一个 Node.js 进程内共享的 Quin Built-in/Personal Config 运行边界。 */
 export class NodeProviderConfigRuntime {
   readonly configService: ProviderConfigService;
-  readonly #luanBuiltinSource:
-    | NodeLuanBuiltinProviderConfigSource
-    | EndpointScopedLuanBuiltinSource;
+  readonly #quinBuiltinSource:
+    | NodeQuinBuiltinProviderConfigSource
+    | EndpointScopedQuinBuiltinSource;
   readonly #personalRepository: NodePersonalProviderConfigRepository;
-  readonly #remoteSynchronizer?: LuanBuiltinRemoteSynchronizer;
+  readonly #remoteSynchronizer?: QuinBuiltinRemoteSynchronizer;
   readonly #onRemoteRefreshError?: (error: unknown) => void;
   #startPromise: Promise<void> | null = null;
   #disposed = false;
@@ -50,25 +50,25 @@ export class NodeProviderConfigRuntime {
   #checkInFlight: Promise<void> | null = null;
 
   constructor(options: NodeProviderConfigRuntimeOptions) {
-    this.#luanBuiltinSource = options.luanBuiltinEnvironment
-      ? new EndpointScopedLuanBuiltinSource({
-          bundledFilePath: options.luanBuiltinFilePath,
-          ...options.luanBuiltinEnvironment,
+    this.#quinBuiltinSource = options.quinBuiltinEnvironment
+      ? new EndpointScopedQuinBuiltinSource({
+          bundledFilePath: options.quinBuiltinFilePath,
+          ...options.quinBuiltinEnvironment,
         })
-      : new NodeLuanBuiltinProviderConfigSource({
-          bundledFilePath: options.luanBuiltinFilePath,
-          activeFilePath: options.luanBuiltinActiveFilePath,
+      : new NodeQuinBuiltinProviderConfigSource({
+          bundledFilePath: options.quinBuiltinFilePath,
+          activeFilePath: options.quinBuiltinActiveFilePath,
           watch: options.watch,
         });
     this.#remoteSynchronizer =
-      options.luanBuiltinRemote &&
-      this.#luanBuiltinSource instanceof NodeLuanBuiltinProviderConfigSource
-        ? new LuanBuiltinRemoteSynchronizer({
-            source: this.#luanBuiltinSource,
-            ...options.luanBuiltinRemote,
+      options.quinBuiltinRemote &&
+      this.#quinBuiltinSource instanceof NodeQuinBuiltinProviderConfigSource
+        ? new QuinBuiltinRemoteSynchronizer({
+            source: this.#quinBuiltinSource,
+            ...options.quinBuiltinRemote,
           })
         : undefined;
-    this.#onRemoteRefreshError = options.onLuanBuiltinRefreshError;
+    this.#onRemoteRefreshError = options.onQuinBuiltinRefreshError;
     this.#personalRepository = new NodePersonalProviderConfigRepository({
       filePath: options.personalFilePath,
       onRecovery: options.onPersonalConfigRecovery,
@@ -76,28 +76,28 @@ export class NodeProviderConfigRuntime {
       pollingIntervalMs: options.personalPollingIntervalMs,
       ...(options.importLegacy
         ? {
-            importLegacy: async () => options.importLegacy!(await this.#luanBuiltinSource.read()),
+            importLegacy: async () => options.importLegacy!(await this.#quinBuiltinSource.read()),
           }
         : {}),
     });
     this.configService = new ProviderConfigService({
-      luanBuiltinSource: this.#luanBuiltinSource,
+      quinBuiltinSource: this.#quinBuiltinSource,
       personalRepository: this.#personalRepository,
     });
   }
 
-  resolveLuanBuiltinActiveFilePath(): Promise<string> {
-    return this.#luanBuiltinSource instanceof NodeLuanBuiltinProviderConfigSource
-      ? Promise.resolve(this.#luanBuiltinSource.activeFilePath)
-      : this.#luanBuiltinSource.resolveActiveFilePath();
+  resolveQuinBuiltinActiveFilePath(): Promise<string> {
+    return this.#quinBuiltinSource instanceof NodeQuinBuiltinProviderConfigSource
+      ? Promise.resolve(this.#quinBuiltinSource.activeFilePath)
+      : this.#quinBuiltinSource.resolveActiveFilePath();
   }
 
-  get personalRepository(): import("@luan/provider").PersonalProviderConfigRepository {
+  get personalRepository(): import("@quin/provider").PersonalProviderConfigRepository {
     return this.#personalRepository;
   }
 
   /** Environment 同一周期检查中恢复未对齐依赖，不被下载 TTL 或失败挡住。 */
-  onDidCheckLuanBuiltin(listener: () => Promise<void>): () => void {
+  onDidCheckQuinBuiltin(listener: () => Promise<void>): () => void {
     this.#checkListeners.add(listener);
     return () => this.#checkListeners.delete(listener);
   }
@@ -111,7 +111,7 @@ export class NodeProviderConfigRuntime {
       // Managed Worker 无下载配置也无恢复 owner，不建立周期任务。
       if (
         this.#remoteSynchronizer ||
-        this.#luanBuiltinSource instanceof EndpointScopedLuanBuiltinSource ||
+        this.#quinBuiltinSource instanceof EndpointScopedQuinBuiltinSource ||
         this.#checkListeners.size > 0
       ) {
         this.#checkTimer = setInterval(() => {
@@ -127,10 +127,10 @@ export class NodeProviderConfigRuntime {
     return startPromise;
   }
 
-  refreshLuanBuiltin(options?: { readonly force?: boolean }): Promise<LuanBuiltinRefreshResult> {
+  refreshQuinBuiltin(options?: { readonly force?: boolean }): Promise<QuinBuiltinRefreshResult> {
     if (this.#disposed) return Promise.resolve("disposed");
-    if (this.#luanBuiltinSource instanceof EndpointScopedLuanBuiltinSource) {
-      return this.#luanBuiltinSource.refresh(options);
+    if (this.#quinBuiltinSource instanceof EndpointScopedQuinBuiltinSource) {
+      return this.#quinBuiltinSource.refresh(options);
     }
     return this.#remoteSynchronizer?.refresh(options) ?? Promise.resolve("skipped");
   }
@@ -139,7 +139,7 @@ export class NodeProviderConfigRuntime {
     if (this.#disposed) return Promise.resolve();
     if (this.#checkInFlight) return this.#checkInFlight;
     const check = Promise.allSettled([
-      this.refreshLuanBuiltin(),
+      this.refreshQuinBuiltin(),
       ...[...this.#checkListeners].map((listener) => Promise.resolve().then(listener)),
     ])
       .then((results) => {
@@ -163,7 +163,7 @@ export class NodeProviderConfigRuntime {
     this.#remoteSynchronizer?.dispose();
     this.configService.dispose();
     this.#personalRepository.dispose();
-    this.#luanBuiltinSource.dispose();
+    this.#quinBuiltinSource.dispose();
   }
 }
 

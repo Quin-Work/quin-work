@@ -1,4 +1,4 @@
-import type { UsageEntitlementSnapshot, UsageQuotaLimit } from "@luan/shared";
+import type { UsageEntitlementSnapshot, UsageQuotaLimit } from "@quin/shared";
 
 export type CodingPlanQuotaResetFormat = "date" | "dateTime" | "adaptive";
 

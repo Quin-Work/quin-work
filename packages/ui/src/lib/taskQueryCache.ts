@@ -1,18 +1,18 @@
 import type {
-  LuanTaskListKind,
-  LuanTaskListSortBy,
-  LuanTaskListWorkspaceScope,
-} from "@luan/services";
-import type { LuanTaskMeta } from "@luan/shared";
-import { resolveWorkspaceStateKey } from "@/store/luanSessionStoreSelectors.js";
+  QuinTaskListKind,
+  QuinTaskListSortBy,
+  QuinTaskListWorkspaceScope,
+} from "@quin/services";
+import type { QuinTaskMeta } from "@quin/shared";
+import { resolveWorkspaceStateKey } from "@/store/quinSessionStoreSelectors.js";
 
 export type TaskEntityKey = string;
 export type TaskListCacheKey = string;
-export type TaskListQueryKind = LuanTaskListKind | "workspace";
+export type TaskListQueryKind = QuinTaskListKind | "workspace";
 
 export interface TaskListCacheDescriptor {
   kind: TaskListQueryKind;
-  sortBy: LuanTaskListSortBy;
+  sortBy: QuinTaskListSortBy;
   search: string;
   expanded: boolean;
   visibleLimit: number | null;
@@ -41,14 +41,14 @@ export function buildTaskWorkspaceKey(workspacePath: string, workspaceIdentity?:
   return resolveWorkspaceStateKey(workspacePath, workspaceIdentity);
 }
 
-export function buildTaskEntityKey(task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">): TaskEntityKey {
+export function buildTaskEntityKey(task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">): TaskEntityKey {
   return `${buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity)}::${task.taskId}`;
 }
 
 export function normalizeTaskListWorkspaceScopes(
-  scopes: LuanTaskListWorkspaceScope[],
-): LuanTaskListWorkspaceScope[] {
-  const uniqueScopes = new Map<string, LuanTaskListWorkspaceScope>();
+  scopes: QuinTaskListWorkspaceScope[],
+): QuinTaskListWorkspaceScope[] {
+  const uniqueScopes = new Map<string, QuinTaskListWorkspaceScope>();
 
   for (const scope of scopes) {
     const workspaceKey = buildTaskWorkspaceKey(scope.workspacePath, scope.workspaceIdentity);
@@ -69,8 +69,8 @@ function normalizeTaskListSearch(search?: string): string {
 
 export function buildTaskListCacheDescriptor(params: {
   kind: TaskListQueryKind;
-  workspaceScopes: LuanTaskListWorkspaceScope[];
-  sortBy: LuanTaskListSortBy;
+  workspaceScopes: QuinTaskListWorkspaceScope[];
+  sortBy: QuinTaskListSortBy;
   search?: string;
   expanded: boolean;
   visibleLimit?: number | null;

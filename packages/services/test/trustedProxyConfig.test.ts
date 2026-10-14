@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseTrustedProxyConfig } from "@luan/services";
+import { parseTrustedProxyConfig } from "@quin/services";
 
 /**
- * 可信代理配置解析契约（PRD-Luan-Work.md FR-4.5，P0）。
+ * 可信代理配置解析契约（PRD-Quin-Work.md FR-4.5，P0）。
  *
  * 核心要求是 **fail loud**：一个写错的 CIDR 如果被静默跳过，表现是
  * 「按文档配了可信代理，但来源地址始终是代理地址」——限流退化成全局，而日志里一条错误都没有。

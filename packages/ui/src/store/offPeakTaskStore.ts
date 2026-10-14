@@ -5,14 +5,14 @@ import {
   type OffPeakCodingPlanSupport,
   type OffPeakTaskCreateResult,
   type OffPeakTakeNumberAvailability,
-  type LuanOffPeakTask,
+  type QuinOffPeakTask,
   type ModelSelection,
-} from "@luan/shared";
+} from "@quin/shared";
 import type {
   ILocalFeatureConfigService,
   IOffPeakTaskService,
   OffPeakClientConfig,
-} from "@luan/services";
+} from "@quin/services";
 import { logger } from "@/logger.js";
 
 // 闲时任务管理 store（与 automationManagementStore 独立）：走 IOffPeakTaskService RPC。
@@ -49,7 +49,7 @@ export interface OffPeakCreateDraft {
 export type OffPeakTakeNumberAvailabilityStatus = "idle" | "loading" | "ready" | "error";
 
 interface OffPeakTaskState {
-  tasks: LuanOffPeakTask[];
+  tasks: QuinOffPeakTask[];
   loading: boolean;
   error: string | null;
   operationId: string | null;
@@ -178,7 +178,7 @@ export const useOffPeakTaskStore = create<OffPeakTaskState>((set, get) => ({
       }),
       offPeakTaskService.list().catch((error) => {
         logger.warn("[off-peak] list failed", toErrorMessage(error));
-        return [] as LuanOffPeakTask[];
+        return [] as QuinOffPeakTask[];
       }),
     ]).then(([grayConfig, tasks]) => {
       set({ grayConfig, tasks });

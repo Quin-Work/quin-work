@@ -3,10 +3,10 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LuanPermissionRequest } from "@luan/shared";
-import type { ConversationSnapshot } from "@luan/shared/luan-protocol-v4";
+import type { QuinPermissionRequest } from "@quin/shared";
+import type { ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
 import { PermissionDialog } from "@/PermissionDialog.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { V4InteractionDialogs } from "@/v4/V4InteractionDialogs.js";
 
 vi.mock("@/v4/V4ConversationContext.js", () => ({
@@ -82,7 +82,7 @@ describe("PermissionDialog focus", () => {
     vi.unstubAllGlobals();
   });
 
-  const request: LuanPermissionRequest = {
+  const request: QuinPermissionRequest = {
     type: "permission_request",
     taskId: "task-focus",
     traceId: "trace-focus",
@@ -113,7 +113,7 @@ describe("PermissionDialog focus", () => {
     const onRespond = vi.fn();
     const view = render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(PermissionDialog, {
           request: {
@@ -288,7 +288,7 @@ describe("PermissionDialog focus", () => {
 
     render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(PermissionDialog, {
           request: {
@@ -338,7 +338,7 @@ describe("PermissionDialog focus", () => {
     installAnimationFrameController();
     const renderDialog = (interactionId: string) =>
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(V4InteractionDialogs, {
           sessionId: "task-focus",

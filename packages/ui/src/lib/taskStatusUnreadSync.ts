@@ -1,5 +1,5 @@
-import type { ILuanTaskService } from "@luan/services";
-import type { LuanTaskMeta, LuanWorkspaceTaskListChanged } from "@luan/shared";
+import type { IQuinTaskService } from "@quin/services";
+import type { QuinTaskMeta, QuinWorkspaceTaskListChanged } from "@quin/shared";
 import { buildTaskEntityKey, buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import {
   markTaskQueryCacheScopesStale,
@@ -8,21 +8,21 @@ import {
   setTaskQueryCacheUnreadOverlay,
   useTaskQueryCacheStore,
 } from "@/store/taskQueryCacheStore.js";
-import { getTaskUnreadIndicator, useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { getTaskUnreadIndicator, useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { bumpTaskListMembershipVersion } from "@/v4/taskListMembershipVersion.js";
 import { logger } from "@/logger.js";
 
-type TaskUnreadService = Pick<ILuanTaskService, "setTaskUnread">;
+type TaskUnreadService = Pick<IQuinTaskService, "setTaskUnread">;
 
 const STATUS_UNREAD_DEDUPE_WINDOW_MS = 1_000;
 const STATUS_UNREAD_DEDUPE_MAX_KEYS = 256;
 const recentStatusUnreadAtByKey = new Map<string, number>();
 
-function isTerminalTaskStatus(status: LuanTaskMeta["status"]): boolean {
+function isTerminalTaskStatus(status: QuinTaskMeta["status"]): boolean {
   return status === "completed" || status === "error";
 }
 
-function buildStatusUnreadKey(event: LuanWorkspaceTaskListChanged, taskId: string): string {
+function buildStatusUnreadKey(event: QuinWorkspaceTaskListChanged, taskId: string): string {
   const workspaceKey = buildTaskWorkspaceKey(event.workspacePath, event.workspaceIdentity);
   return [workspaceKey, taskId, event.taskMeta?.status ?? "", event.taskMeta?.updatedAt ?? ""].join(
     "::",
@@ -52,7 +52,7 @@ function shouldSkipRecentStatusUnread(key: string): boolean {
 export function shouldMarkStatusEventTaskUnread(params: {
   activeTaskId: string | null;
   activeWorkspace: { workspacePath: string; workspaceIdentity?: string };
-  event: LuanWorkspaceTaskListChanged;
+  event: QuinWorkspaceTaskListChanged;
 }): boolean {
   const taskId = params.event.taskId ?? params.event.taskMeta?.taskId;
   const isEventWorkspaceActive =
@@ -71,7 +71,7 @@ export function shouldMarkStatusEventTaskUnread(params: {
 
 export function syncTaskUnreadFromStatusWorkspaceEvent(params: {
   activeWorkspace: { workspacePath: string; workspaceIdentity?: string };
-  event: LuanWorkspaceTaskListChanged;
+  event: QuinWorkspaceTaskListChanged;
   service: TaskUnreadService;
 }): void {
   const { event, service } = params;
@@ -84,7 +84,7 @@ export function syncTaskUnreadFromStatusWorkspaceEvent(params: {
     return;
   }
 
-  const store = useLuanSessionStore.getState();
+  const store = useQuinSessionStore.getState();
   const workspaceState = store.getWorkspaceState(event.workspacePath, event.workspaceIdentity);
   if (
     !shouldMarkStatusEventTaskUnread({

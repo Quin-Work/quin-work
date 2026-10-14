@@ -1,5 +1,5 @@
 import { readFile, rm } from "node:fs/promises";
-import { TID_PREVIEW_PANE } from "@luan/shared";
+import { TID_PREVIEW_PANE } from "@quin/shared";
 import { clearAppData, seedSettings } from "../../../helpers/desktop-app.js";
 import {
   toggleLatestConversationToolGroup,

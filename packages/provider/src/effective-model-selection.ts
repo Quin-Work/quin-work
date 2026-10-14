@@ -1,6 +1,6 @@
 import type { AccountProviderStates } from "./account-provider-state.js";
-import type { EffectiveModelSelectionResult } from "@luan/shared/model-selection";
-export type { EffectiveModelSelectionResult } from "@luan/shared/model-selection";
+import type { EffectiveModelSelectionResult } from "@quin/shared/model-selection";
+export type { EffectiveModelSelectionResult } from "@quin/shared/model-selection";
 import {
   validateModelSelectionOptions,
   type ModelSelection,

@@ -1,4 +1,4 @@
-import type { ArmsCustomEventPayload } from "@luan/shared";
+import type { ArmsCustomEventPayload } from "@quin/shared";
 import { logger } from "@/logger.js";
 
 export const SESSION_OPEN_ARMS_GROUP = "ui_perf";

@@ -1,5 +1,5 @@
 import { updateModelDraft } from "@/settings/model-provider-section/ProviderModelDraftState.js";
-import { extractManualModelConfig } from "@luan/provider";
+import { extractManualModelConfig } from "@quin/provider";
 import { describe, expect, it } from "vitest";
 import type {
   ProviderSettingsFormModel,

@@ -11,7 +11,7 @@ import {
   type HostApiNetworkPolicyOptions,
   type NetworkActivityReason,
   type NetworkPolicy,
-} from "@luan/shared";
+} from "@quin/shared";
 
 /**
  * 同一份出网策略只建一次：它无状态，但每请求重建会让 allowlist 的规范化反复发生。
@@ -55,10 +55,10 @@ export function resolveHostNetworkPolicyOptions(
   settings: HostNetworkPolicySettings | undefined,
   env: Record<string, string | undefined> = process.env,
 ): HostApiNetworkPolicyOptions {
-  const offline = settings?.offlineMode === true || parseOfflineFlag(env["LUAN_OFFLINE"]);
+  const offline = settings?.offlineMode === true || parseOfflineFlag(env["QUIN_OFFLINE"]);
   const allowlist = [
     ...parseNetworkAllowlist(settings?.networkAllowlist),
-    ...parseNetworkAllowlist(env["LUAN_NETWORK_ALLOWLIST"]),
+    ...parseNetworkAllowlist(env["QUIN_NETWORK_ALLOWLIST"]),
   ];
   return { ...(allowlist.length > 0 ? { networkAllowlist: allowlist } : {}), offline };
 }
@@ -191,7 +191,7 @@ export function createHostApiNetworkTransport(
     // 两处各判一次迟早出现"拦了但没记"或反过来（那正是隐私仪表盘最不能出的错）。
     const recordActivity = (allowed: boolean, reason: NetworkActivityReason) => {
       const host = describeNetworkHost(requestUrl);
-      // 非 http(s)（file: / data: / luan-artifact:）不出网，不记。
+      // 非 http(s)（file: / data: / quin-artifact:）不出网，不记。
       if (!host) return;
       getNetworkActivityLog().record({
         atMs: Date.now(),

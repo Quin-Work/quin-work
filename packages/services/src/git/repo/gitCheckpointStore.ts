@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getAppConfigDir, getWorkspaceHash } from "../../paths.js";
-import type { GitCheckpointMeta } from "@luan/shared";
+import type { GitCheckpointMeta } from "@quin/shared";
 
 function isGitCheckpointMeta(value: unknown): value is GitCheckpointMeta {
   if (typeof value !== "object" || value === null) {

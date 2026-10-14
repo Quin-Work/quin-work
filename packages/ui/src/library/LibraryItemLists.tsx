@@ -1,5 +1,5 @@
-import type { LibraryItem, LibrarySearchHit } from "@luan/services";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { LibraryItem, LibrarySearchHit } from "@quin/services";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   resolveLibraryEntryIcon,
   resolveLibraryEntryIconColor,
@@ -8,7 +8,7 @@ import {
 /** 资料库列表的纯展示件：搜索命中（名称 + snippet）、最近使用与空态提示。 */
 
 export function LibraryEmptyHint({ textId }: { textId: string }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <p className="px-3 py-6 text-center text-ui-sm text-foreground-subtle">
       {intl.formatMessage({ id: textId })}

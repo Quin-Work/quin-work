@@ -5,7 +5,7 @@ import {
   ProviderConfig,
   ProviderConfigMap,
   extractManualModelConfig,
-} from "@luan/provider";
+} from "@quin/provider";
 import {
   decodeProviderConfigFile,
   encodeProviderConfigFile,

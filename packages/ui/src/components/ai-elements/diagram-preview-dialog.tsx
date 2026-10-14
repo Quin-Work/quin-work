@@ -22,7 +22,7 @@ import {
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { sanitizeSvgForInjection } from "@/lib/sanitizeHtmlSinks.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   fitDiagramToViewport,
   panDiagram,
@@ -318,7 +318,7 @@ export function DiagramPreviewDialog({
   svg,
   title,
 }: DiagramPreviewDialogProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   // FR-6.10：这个对话框的 svg 目前没有生产者（`mermaidPreviewSvg` 从未被置为非 null），
   // 但**接上它的那一天不能靠"记得先净化"**——净化放在这里，谁接上都是安全的。
   // 净化后为空（含净化器缺席）时退回空串，而不是把原样内容插进 DOM。

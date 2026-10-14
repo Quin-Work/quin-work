@@ -1,4 +1,4 @@
-import type { DatabaseMigrationFacts } from "@luan/shared";
+import type { DatabaseMigrationFacts } from "@quin/shared";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { createRequire } from "node:module";

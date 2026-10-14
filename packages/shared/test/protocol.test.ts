@@ -185,12 +185,12 @@ test("远程目标判别联合覆盖 ssh/wsl/docker 三种 kind", () => {
       port: 2222,
       sshConfigAlias: "prod",
       privateKeyPath: "~/.ssh/id_ed25519",
-      passwordCredentialKey: "luan:ssh:cred",
-      privateKeyPassphraseCredentialKey: "luan:ssh:pass",
+      passwordCredentialKey: "quin:ssh:cred",
+      privateKeyPassphraseCredentialKey: "quin:ssh:pass",
     },
     { kind: "wsl" },
     { kind: "wsl", distro: "Ubuntu", user: "dev" },
-    { kind: "docker", container: "luan-dev" },
+    { kind: "docker", container: "quin-dev" },
   ];
 
   for (const target of targets) {
@@ -288,15 +288,15 @@ test("启动恢复的越界索引被夹到两端，没有任何本地条目时�
 });
 
 test("SSH 快照的凭据引用不进共享身份键", () => {
-  const base = sshTarget({ passwordCredentialKey: "luan:ssh:cred-aaa" });
+  const base = sshTarget({ passwordCredentialKey: "quin:ssh:cred-aaa" });
   assert.equal(
     buildSshRemoteHostKey(base),
-    buildSshRemoteHostKey(sshTarget({ passwordCredentialKey: "luan:ssh:cred-bbb" })),
+    buildSshRemoteHostKey(sshTarget({ passwordCredentialKey: "quin:ssh:cred-bbb" })),
     "凭据键名只是 credentialService 的引用，不能因为换了键名就换一个 Host 身份",
   );
   assert.equal(
     buildSshRemoteHostKey(base),
-    buildSshRemoteHostKey({ ...base, privateKeyPassphraseCredentialKey: "luan:ssh:pass-1" }),
+    buildSshRemoteHostKey({ ...base, privateKeyPassphraseCredentialKey: "quin:ssh:pass-1" }),
     "私钥口令引用同样只用于建连",
   );
 
@@ -381,12 +381,12 @@ test("设置里的其它判别式联合同样只接受协议声明的取值", ()
 
   for (const behavior of ["queue", "guide"]) {
     assert.equal(
-      appSettingsPatchSchema.safeParse({ luanInteractionBehavior: behavior }).success,
+      appSettingsPatchSchema.safeParse({ quinInteractionBehavior: behavior }).success,
       true,
     );
   }
   assert.equal(
-    appSettingsPatchSchema.safeParse({ luanInteractionBehavior: "interrupt" }).success,
+    appSettingsPatchSchema.safeParse({ quinInteractionBehavior: "interrupt" }).success,
     false,
   );
 

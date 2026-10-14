@@ -1,12 +1,12 @@
 import { Loader2Icon } from "lucide-react";
 import { useState } from "react";
-import type { ModelDiscoveryDetails, ModelDiscoveryResult } from "@luan/services";
+import type { ModelDiscoveryDetails, ModelDiscoveryResult } from "@quin/services";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 
 /**
- * 「探测模型」（PRD-Luan-Work.md FR-3.3）：问一次端点有哪些模型，并支持把它们加入列表。
+ * 「探测模型」（PRD-Quin-Work.md FR-3.3）：问一次端点有哪些模型，并支持把它们加入列表。
  *
  * 三条判断：
  *
@@ -28,7 +28,7 @@ export function ProviderModelDiscovery({
   /** 导入一个探测到的模型；`details` 是它的权威能力（FR-3.4，可能没有）。 */
   onImport: (modelId: string, details?: ModelDiscoveryDetails) => Promise<void>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const [state, setState] = useState<
     | { kind: "idle" }

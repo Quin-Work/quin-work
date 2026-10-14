@@ -5,7 +5,7 @@ import {
   BOARD_SNAPSHOT_MAX_RECORDS,
   boardSnapshotSchema,
 } from "../src/canvas/boardSnapshot.js";
-import { BOARD_SNAPSHOT_VERSION, fromBoardSnapshot, toBoardSnapshot } from "@luan/shared";
+import { BOARD_SNAPSHOT_VERSION, fromBoardSnapshot, toBoardSnapshot } from "@quin/shared";
 import { canvasDocumentUiSchema } from "../src/canvas/canvas.js";
 
 /**

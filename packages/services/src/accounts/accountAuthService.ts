@@ -16,7 +16,7 @@ import {
 import type { AccountRole, AccountSession, AccountUser, AccountsStore } from "./userRepo.js";
 
 /**
- * 账号认证服务（PRD-Luan-Work.md FR-4.2，P0）。
+ * 账号认证服务（PRD-Quin-Work.md FR-4.2，P0）。
  *
  * 把「账号仓库 + 限流 + 审计」三件事收在**一个入口**里，原因是它们必须同时发生：
  * 少接限流就是可爆破的登录入口；少接审计就是「谁在什么时候登录过」无从追溯。

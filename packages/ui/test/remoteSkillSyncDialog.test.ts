@@ -4,8 +4,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { createElement, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SKILL_SYNC_SIZE_LIMIT_ERROR_CODE } from "@luan/shared";
-import type { ISkillSyncService } from "@luan/services";
+import { SKILL_SYNC_SIZE_LIMIT_ERROR_CODE } from "@quin/shared";
+import type { ISkillSyncService } from "@quin/services";
 import {
   buildRemoteSkillSyncRows,
   filterRemoteSkillSyncRows,
@@ -91,7 +91,7 @@ vi.mock("@/components/ui/dialog.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => {
+  useQuinIntl: () => {
     const locale = remoteSkillSyncIntlMockState.locale;
     return {
       intl: {
@@ -157,7 +157,7 @@ function createSkillSyncServiceStub(): ISkillSyncService {
     })),
     checkRemoteUserSkillWriteAccess: vi.fn(async () => ({
       ok: true,
-      path: "/home/dev/.luan/skills",
+      path: "/home/dev/.quin/skills",
     })),
     importSkillsArchive: vi.fn(async () => ({ results: [] })),
   };
@@ -214,7 +214,7 @@ describe("RemoteSkillSyncDialog helpers", () => {
           name: "review",
           directoryName: "review",
           description: "Review code",
-          path: "/Users/me/.luan/skills/review/SKILL.md",
+          path: "/Users/me/.quin/skills/review/SKILL.md",
           sizeBytes: 128,
         },
         {
@@ -222,7 +222,7 @@ describe("RemoteSkillSyncDialog helpers", () => {
           name: "docs",
           directoryName: "docs",
           description: "Write docs",
-          path: "/Users/me/.luan/skills/docs/SKILL.md",
+          path: "/Users/me/.quin/skills/docs/SKILL.md",
           sizeBytes: 64,
         },
       ],
@@ -307,7 +307,7 @@ describe("RemoteSkillSyncDialog helpers", () => {
           name: "review",
           directoryName: "review",
           description: "Review code",
-          path: "/Users/me/.luan/skills/review/SKILL.md",
+          path: "/Users/me/.quin/skills/review/SKILL.md",
           sizeBytes: 128,
         },
         {
@@ -315,7 +315,7 @@ describe("RemoteSkillSyncDialog helpers", () => {
           name: "docs",
           directoryName: "docs",
           description: "Write docs",
-          path: "/Users/me/.luan/skills/docs/SKILL.md",
+          path: "/Users/me/.quin/skills/docs/SKILL.md",
           sizeBytes: 64,
         },
       ],

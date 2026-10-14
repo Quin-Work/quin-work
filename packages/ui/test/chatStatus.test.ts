@@ -23,7 +23,7 @@ describe("deriveChatComposerStatusFromTaskRuntime", () => {
 });
 
 describe("getChatSubmitLabelId", () => {
-  it("returns preparing while workspace Luan Work Agent is still initializing", () => {
+  it("returns preparing while workspace Quin Work Agent is still initializing", () => {
     expect(getChatSubmitLabelId("submitting", "initializing", "idle")).toBe("chat.preparing");
   });
 

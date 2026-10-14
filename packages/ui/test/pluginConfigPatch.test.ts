@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LuanPluginInfo } from "@luan/shared";
+import type { QuinPluginInfo } from "@quin/shared";
 import { buildPluginConfigPatch } from "../src/settings/pluginConfigPatch.js";
 
 const plugin = {
@@ -18,7 +18,7 @@ const plugin = {
     enabled: true,
     retries: 3,
   },
-} as LuanPluginInfo;
+} as QuinPluginInfo;
 
 describe("plugin config patch", () => {
   it("没有显式 draft 时返回空 patch", () => {

@@ -1,5 +1,5 @@
-import type { ToolProgress } from "@luan/shared/luan-protocol-v4";
-import { toolProgressSchema } from "@luan/shared/luan-protocol-v4";
+import type { ToolProgress } from "@quin/shared/quin-protocol-v4";
+import { toolProgressSchema } from "@quin/shared/quin-protocol-v4";
 
 export const TID_TOOL_CALL_PROGRESS = "tool-call-progress";
 

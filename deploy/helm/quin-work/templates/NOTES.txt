@@ -1,0 +1,34 @@
+Quin Work 已安装到命名空间 {{ .Release.Namespace }}。
+
+1) 取服务器凭据（首次安装时生成，升级会复用同一份）
+
+   kubectl -n {{ .Release.Namespace }} get secret {{ include "quin-work.secretName" . }} \
+     -o jsonpath='{.data.QUIN_SERVER_AUTH_TOKEN}' | base64 -d
+
+   用它以 `?token=<凭据>` 打开一次服务端地址即可换成 cookie（共享凭据只认 query 与 cookie，
+   `/shares/*` 的写端点额外接受 `Authorization: Bearer`，那是分享客户端的传输方式）。
+
+2) 访问
+
+{{- if .Values.ingress.enabled }}
+{{- range $host := .Values.ingress.hosts }}
+   https://{{ $host.host }}/healthz
+{{- end }}
+{{- else }}
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "quin-work.fullname" . }} 8787:{{ .Values.service.port }}
+   然后访问 http://127.0.0.1:8787/healthz
+{{- end }}
+
+   探针路径 `/healthz` 是匿名的（k8s 探针不带凭据）；`/api/*` 与 `/ws` 始终需要凭据。
+
+3) 部署在域名/反代之后时（重要）
+
+   - 设置分享基址，否则分享链接会带集群内主机名：
+       --set shareBaseUrl=https://your.domain
+   - 声明信任的反代来源，否则限流键会退化成「整条链路一个键」：
+       --set trustedProxies=10.0.0.0/8
+
+4) 多副本
+
+   本 chart 固定单副本：状态全在本地卷、服务端无多实例协调层。
+   需要横向扩展时先做共享存储与同步层（PRD-Quin-Work.md 的 FR-5），不要只调 replicaCount。

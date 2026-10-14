@@ -1,5 +1,5 @@
-import type { Event } from "@luan/rpc";
-import { ServiceChannels } from "@luan/shared";
+import type { Event } from "@quin/rpc";
+import { ServiceChannels } from "@quin/shared";
 import type {
   AddressStyle,
   BehaviorDropReason,
@@ -8,15 +8,15 @@ import type {
   IdentityScanHit,
   IdentitySnapshot,
   IdentityWarning,
-} from "@luan/identity";
+} from "@quin/identity";
 import { createServiceDescriptor } from "../descriptors.js";
 
 /**
- * 称呼与身份的服务面（PRD-Luan-Work.md FR-19）。
+ * 称呼与身份的服务面（PRD-Quin-Work.md FR-19）。
  *
- * 这一层只做两件事：**把 `@luan/identity` 的文件真相搬到 Host 侧**，
+ * 这一层只做两件事：**把 `@quin/identity` 的文件真相搬到 Host 侧**，
  * 以及**让桌面端 / Web / Bot 走同一条读写路径**。业务规则（默认值、白名单、硬底线、
- * 优先级）都在 `@luan/identity` 里，这里不复制一份——两份规则最后一定会漂移。
+ * 优先级）都在 `@quin/identity` 里，这里不复制一份——两份规则最后一定会漂移。
  *
  * 三个方法各自对应一个文件，是刻意的：设置页的保存按钮不会"顺手"改到用户没在编辑的文件。
  */
@@ -108,7 +108,7 @@ export const IIdentityService = createServiceDescriptor<IIdentityService>(Servic
 
 /**
  * 行为策略被丢弃 / 钳制的项要能出现在 UI 上（FR-19.24：人设改变行为必须用户知情）。
- * 这些类型从 `@luan/identity` 转出来，避免 UI 直接依赖那个包。
+ * 这些类型从 `@quin/identity` 转出来，避免 UI 直接依赖那个包。
  */
 export type {
   AddressStyle,

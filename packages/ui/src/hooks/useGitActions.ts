@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
-import type { GitChangeSourceId } from "@luan/shared";
+import type { GitChangeSourceId } from "@quin/shared";
 import { toast } from "@/components/ui/toast.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 export function useGitActions(options: { workspacePath: string }) {
   const { workspacePath } = options;
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   const announcePlaceholder = useCallback(

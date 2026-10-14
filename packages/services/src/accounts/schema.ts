@@ -1,5 +1,5 @@
 /**
- * 本地账号库的 schema（PRD-Luan-Work.md FR-4.2，P0）。
+ * 本地账号库的 schema（PRD-Quin-Work.md FR-4.2，P0）。
  *
  * 0001 是初始版本；**发布后不得再改这一份声明**——后续变更一律新增 migration，
  * 与 `session/tasksDatabase/schema-v1.ts` 的约定一致（冻结历史列声明，
@@ -61,7 +61,7 @@ export const ACCOUNTS_SCHEMA_V1 = `
 `;
 
 /**
- * 0002：多租户模型（PRD-Luan-Work.md FR-4.3，P0「Team → Project → Member/Role」）。
+ * 0002：多租户模型（PRD-Quin-Work.md FR-4.3，P0「Team → Project → Member/Role」）。
  *
  * 单独一份声明而不是改写 0001：0001 已经发布，改动它会让已应用迁移的 checksum 对不上。
  * 与 `session/tasksDatabase/schema-v1.ts` 的约定一致——**冻结历史，只新增**。
@@ -114,7 +114,7 @@ export const ACCOUNTS_SCHEMA_V2 = `
 `;
 
 /**
- * 0003：项目补上工作区**路径**（PRD-Luan-Work.md FR-4.4，P0）。
+ * 0003：项目补上工作区**路径**（PRD-Quin-Work.md FR-4.4，P0）。
  *
  * 0002 只存了 `workspace_identity`——它能回答「这个工作区属于哪个项目」，
  * 但 `ServerRemoteWorkspaceInfo` 的 `path` 是**必填**字段，客户端要靠它去打开工作区。
@@ -127,7 +127,7 @@ export const ACCOUNTS_SCHEMA_V3 = `
 `;
 
 /**
- * 0004：邀请码（PRD-Luan-Work.md FR-5.2，P0「成员与角色…邀请（邮件链接 + 邀请码）」）。
+ * 0004：邀请码（PRD-Quin-Work.md FR-5.2，P0「成员与角色…邀请（邮件链接 + 邀请码）」）。
  *
  * **只存码的哈希**，与账号会话令牌同一口径：库被读走时，拿到的摘要不能直接用来加团队。
  * 明文只在创建时返回一次，由管理员自己转达——这也是没有 SMTP 配置时的诚实做法

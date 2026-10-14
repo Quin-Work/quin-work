@@ -1,4 +1,4 @@
-export const SERVICE_AUTHORITY_MODE_ENV = "LUAN_SERVICE_AUTHORITY_MODE";
+export const SERVICE_AUTHORITY_MODE_ENV = "QUIN_SERVICE_AUTHORITY_MODE";
 
 export const serviceAuthorityModes = [
   "desktop-local",

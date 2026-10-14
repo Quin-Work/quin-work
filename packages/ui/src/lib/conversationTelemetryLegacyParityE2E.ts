@@ -1,11 +1,11 @@
 /* eslint-disable max-lines -- 旧版临时驱动必须逐项翻译统一场景，并通过旧 production builder/reporter 发到最终出口。 */
 import {
   type IPlatformService,
-  type LuanContextCompactionTimelineMeta,
-  type LuanProvider,
-  type LuanStreamEvent,
-  type LuanUsage,
-} from "@luan/shared";
+  type QuinContextCompactionTimelineMeta,
+  type QuinProvider,
+  type QuinStreamEvent,
+  type QuinUsage,
+} from "@quin/shared";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 import { reportChatErrorBannerTelemetry } from "@/lib/chatErrorBannerTelemetry.js";
 import {
@@ -57,7 +57,7 @@ interface LegacyLifecycle {
   active: boolean;
   turnId?: string;
   startedTools: Set<string>;
-  terminalUsage?: LuanUsage;
+  terminalUsage?: QuinUsage;
   lastErrorMessage?: string;
 }
 
@@ -84,7 +84,7 @@ interface LegacyScenarioResult {
 
 declare global {
   interface Window {
-    __luanConversationTelemetryParityE2E?: {
+    __quinConversationTelemetryParityE2E?: {
       variant: "current" | "legacy";
       run(caseId: string): Promise<LegacyScenarioResult>;
     };
@@ -100,10 +100,10 @@ export function installLegacyConversationTelemetryParityE2EBridge(input: {
     variant: "legacy" as const,
     run: (caseId: string) => runLegacyScenario(input.platform, caseId),
   };
-  window.__luanConversationTelemetryParityE2E = bridge;
+  window.__quinConversationTelemetryParityE2E = bridge;
   return () => {
-    if (window.__luanConversationTelemetryParityE2E === bridge) {
-      delete window.__luanConversationTelemetryParityE2E;
+    if (window.__quinConversationTelemetryParityE2E === bridge) {
+      delete window.__quinConversationTelemetryParityE2E;
     }
   };
 }
@@ -283,7 +283,7 @@ async function applyLegacyOperation(input: {
         inputId: operation.commandId,
         content: "",
         ...(operation.parentToolCallId ? { parentToolUseId: operation.parentToolCallId } : {}),
-      } as Extract<LuanStreamEvent, { type: "agent_thought_chunk" | "agent_message_chunk" }>;
+      } as Extract<QuinStreamEvent, { type: "agent_thought_chunk" | "agent_message_chunk" }>;
       await reportFinalizedSteps(
         input.platform,
         lifecycle,
@@ -354,7 +354,7 @@ async function applyLegacyOperation(input: {
               kind: operation.toolName,
               title: "",
               raw: {},
-            } as Extract<LuanStreamEvent, { type: "tool_call" }>)
+            } as Extract<QuinStreamEvent, { type: "tool_call" }>)
           : ({
               type: "tool_call_update",
               taskId: operation.sessionId,
@@ -372,7 +372,7 @@ async function applyLegacyOperation(input: {
               kind: operation.toolName,
               error: operation.errorMessage,
               raw: {},
-            } as Extract<LuanStreamEvent, { type: "tool_call_update" }>);
+            } as Extract<QuinStreamEvent, { type: "tool_call_update" }>);
       await reportFinalizedSteps(
         input.platform,
         lifecycle,
@@ -448,7 +448,7 @@ async function applyLegacyOperation(input: {
               traceId: operation.eventId,
               inputId: operation.commandId,
               stopReason: "complete",
-            } as Extract<LuanStreamEvent, { type: "task_complete" }>)
+            } as Extract<QuinStreamEvent, { type: "task_complete" }>)
           : ({
               type: "task_error",
               taskId: operation.sessionId,
@@ -457,7 +457,7 @@ async function applyLegacyOperation(input: {
               error:
                 operation.errorMessage ?? lifecycle.lastErrorMessage ?? operation.errorCode ?? "",
               code: operation.errorCode,
-            } as Extract<LuanStreamEvent, { type: "task_error" }>);
+            } as Extract<QuinStreamEvent, { type: "task_error" }>);
       await reportFinalizedSteps(
         input.platform,
         lifecycle,
@@ -505,7 +505,7 @@ async function applyLegacyOperation(input: {
       const dedupeKey = `${operation.sessionId}\u0000${operation.operationId}\u0000context_compaction`;
       if (!remember(scope.compactionKeys, dedupeKey) || !isForeground(scope, operation.sessionId))
         return;
-      const timeline: LuanContextCompactionTimelineMeta = {
+      const timeline: QuinContextCompactionTimelineMeta = {
         version: 1,
         kind: "synthetic",
         type: "context_compaction",
@@ -524,7 +524,7 @@ async function applyLegacyOperation(input: {
       };
       const detail = buildCompactionTelemetryExtraDetail({
         timeline,
-        provider: "glm" as LuanProvider,
+        provider: "glm" as QuinProvider,
         modelName: operation.modelName,
       });
       if (detail) {
@@ -710,7 +710,7 @@ async function reportLegacyEvent(
 
 function toNetworkEvent(
   operation: Extract<ConversationTelemetryParityOperation, { kind: "model.status" }>,
-): Extract<LuanStreamEvent, { type: "task_network_debug_status" }> {
+): Extract<QuinStreamEvent, { type: "task_network_debug_status" }> {
   return {
     type: "task_network_debug_status",
     taskId: operation.sessionId,
@@ -735,7 +735,7 @@ function toNetworkEvent(
     nextAttempt: operation.nextAttempt,
     idleMs: operation.idleMs,
     timeoutMs: operation.timeoutMs,
-  } as Extract<LuanStreamEvent, { type: "task_network_debug_status" }>;
+  } as Extract<QuinStreamEvent, { type: "task_network_debug_status" }>;
 }
 
 function activeLifecycle(scope: LegacyScope, commandId: string): LegacyLifecycle | undefined {
@@ -767,7 +767,7 @@ function remember(set: Set<string>, key: string): boolean {
   return true;
 }
 
-function mergeUsage(left: LuanUsage | undefined, right: LuanUsage): LuanUsage {
+function mergeUsage(left: QuinUsage | undefined, right: QuinUsage): QuinUsage {
   if (!left) return right;
   return {
     inputTokens: left.inputTokens + right.inputTokens,

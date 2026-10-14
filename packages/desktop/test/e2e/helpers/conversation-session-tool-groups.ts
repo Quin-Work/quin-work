@@ -1,4 +1,4 @@
-import { TID_TOOL_SUMMARY_TRIGGER } from "@luan/shared";
+import { TID_TOOL_SUMMARY_TRIGGER } from "@quin/shared";
 
 export type ConversationToolGroupName =
   | "Explore"

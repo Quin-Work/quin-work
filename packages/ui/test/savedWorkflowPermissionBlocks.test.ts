@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { LuanPermissionRequest } from "@luan/shared";
+import type { QuinPermissionRequest } from "@quin/shared";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 // 与 workflowPermissionBlock.test.ts 同一组桩：CodeBlock 换成可断言的 <pre>。时间线是纯 DOM，
 // 不需要桩。
@@ -22,7 +22,7 @@ import { PermissionDialog } from "@/PermissionDialog.js";
 
 const SCRIPT =
   'const x = 1;\nconst r = await agent("a").ask<string>("检查 " + String(args.target));';
-const SAVED_PATH = "/workspace/.luan/workflows/release-check.dwf.ts";
+const SAVED_PATH = "/workspace/.quin/workflows/release-check.dwf.ts";
 // CLI 侧的 ask reason 是协议诊断文案，两个确认窗都必须不展示它。
 const SAVE_CLI_REASON = "saveWorkflow.confirmation: user must confirm writing the workflow file";
 
@@ -48,7 +48,7 @@ const STANDARD_OPTIONS = [
   { optionId: "deny", kind: "deny", name: "Deny", response: { decision: "deny" } },
 ];
 
-function buildRunRequest(overrides: Partial<LuanPermissionRequest> = {}): LuanPermissionRequest {
+function buildRunRequest(overrides: Partial<QuinPermissionRequest> = {}): QuinPermissionRequest {
   return {
     type: "permission_request",
     taskId: "task-1",
@@ -67,11 +67,11 @@ function buildRunRequest(overrides: Partial<LuanPermissionRequest> = {}): LuanPe
     },
     raw: { name: "Release check", script: SCRIPT },
     ...overrides,
-  } as LuanPermissionRequest;
+  } as QuinPermissionRequest;
 }
 
 /** saved 源启动：归一化入参在 `script` 之外多一个 `saved`，display 形状一个字节没变。 */
-function buildSavedRunRequest(saved: Record<string, unknown> = {}): LuanPermissionRequest {
+function buildSavedRunRequest(saved: Record<string, unknown> = {}): QuinPermissionRequest {
   return buildRunRequest({
     raw: {
       name: "Release check",
@@ -87,7 +87,7 @@ function buildSavedRunRequest(saved: Record<string, unknown> = {}): LuanPermissi
   });
 }
 
-function buildSaveRequest(overrides: Record<string, unknown> = {}): LuanPermissionRequest {
+function buildSaveRequest(overrides: Record<string, unknown> = {}): QuinPermissionRequest {
   return {
     type: "permission_request",
     taskId: "task-1",
@@ -112,17 +112,17 @@ function buildSaveRequest(overrides: Record<string, unknown> = {}): LuanPermissi
       scope: "project",
       ...overrides,
     },
-  } as LuanPermissionRequest;
+  } as QuinPermissionRequest;
 }
 
 function renderDialog(
-  request: LuanPermissionRequest,
+  request: QuinPermissionRequest,
   locale: "en-US" | "zh-CN" = "en-US",
   onRespond: (requestId: string, option: unknown) => void = () => {},
 ) {
   return render(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: locale },
       createElement(PermissionDialog, { request, onRespond, workspacePath: "/workspace" }),
     ),
@@ -317,7 +317,7 @@ describe("SaveWorkflowPermissionBlock", () => {
     renderDialog({
       ...buildSaveRequest(),
       raw: { name: "release-check" },
-    } as LuanPermissionRequest);
+    } as QuinPermissionRequest);
 
     expect(screen.getByText("Save this workflow to the project?")).toBeTruthy();
     expect(screen.getByText("release-check")).toBeTruthy();

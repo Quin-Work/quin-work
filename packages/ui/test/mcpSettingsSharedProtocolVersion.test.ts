@@ -5,15 +5,15 @@ import {
   jsonDraftToForm,
   serverToForm,
 } from "@/settings/mcpSettingsShared.js";
-import type { LuanMcpServer } from "@luan/shared";
+import type { QuinMcpServer } from "@quin/shared";
 
 describe("mcp settings shared protocolVersion round-trip", () => {
   it("preserves a configured protocolVersion across serverToForm -> formToConfig", () => {
-    const server: LuanMcpServer = {
+    const server: QuinMcpServer = {
       config: { protocolVersion: "legacy", type: "http", url: "https://mcp.example.com/mcp" },
       name: "feishu",
       scope: "user",
-    } as LuanMcpServer;
+    } as QuinMcpServer;
     const form = serverToForm(server);
     expect(form.protocolVersion).toBe("legacy");
     expect(formToConfig(form)).toMatchObject({ protocolVersion: "legacy", type: "http" });
@@ -42,7 +42,7 @@ describe("mcp settings shared protocolVersion round-trip", () => {
       config: { protocolVersion: "invalid", type: "http", url: "https://mcp.example.com/mcp" },
       name: "feishu",
       scope: "user",
-    } as unknown as LuanMcpServer;
+    } as unknown as QuinMcpServer;
     expect(serverToForm(server).protocolVersion).toBe("");
 
     const draft = jsonDraftToForm(

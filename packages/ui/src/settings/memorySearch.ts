@@ -1,9 +1,9 @@
-import type { ProjectMemoryFileSummary } from "@luan/services";
+import type { ProjectMemoryFileSummary } from "@quin/services";
 import type { IntlInstance } from "@/i18n/IntlProvider.js";
 import { memoryBodyWithoutFrontmatter } from "@/settings/memoryEditing.js";
 
 /**
- * 记忆面板的**搜索规则**（PRD-Luan-Work.md FR-18.M4 的「搜索」）。
+ * 记忆面板的**搜索规则**（PRD-Quin-Work.md FR-18.M4 的「搜索」）。
  *
  * 抽成纯函数的理由与 `memoryEditing.ts` 相同：这套 UI 没有组件渲染测试，
  * 凡是"哪条会出现、为什么出现、有没有漏搜"的规则都要落在可单测的地方。

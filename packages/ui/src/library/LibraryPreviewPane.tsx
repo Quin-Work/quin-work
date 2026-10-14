@@ -8,7 +8,7 @@ import {
   Link2Icon,
   ListPlus,
 } from "lucide-react";
-import type { LibraryItem } from "@luan/services";
+import type { LibraryItem } from "@quin/services";
 import { Button } from "@/components/ui/button.js";
 import {
   Dialog,
@@ -24,7 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { dispatchLibraryAddToTask } from "@/library/libraryTaskBridge.js";
 import { LibraryMarkdownEditor } from "@/library/LibraryMarkdownEditor.js";
@@ -66,7 +66,7 @@ export function LibraryPreviewPane({
   onOpenInBrowser,
   assetBridge,
 }: LibraryPreviewPaneProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [text, setText] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);

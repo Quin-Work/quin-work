@@ -1,9 +1,9 @@
 import { FileText } from "lucide-react";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { formatBytes } from "@/feedback/feedbackSubmissionJob.js";
 
 /**
- * 文件卡片节点（PRD-Luan-Work.md FR-20.11）。
+ * 文件卡片节点（PRD-Quin-Work.md FR-20.11）。
  *
  * 非可视文件（代码、二进制、压缩包）在画布上**不该假装成图片**：以前它们会走 `<img>`，
  * 结果是一张坏图。这里改成一个卡片——图标、文件名、类型、大小、来源，够看清"这是什么"，
@@ -46,7 +46,7 @@ export function CanvasFileCard({
   path,
   sizeBytes,
 }: CanvasFileCardProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const extension = name.includes(".") ? name.split(".").pop()?.toLowerCase() ?? "" : "";
   const details = [
     // 类型优先显示 MIME 的主类型（`text/plain` → `text`）；没有 MIME 就用扩展名。

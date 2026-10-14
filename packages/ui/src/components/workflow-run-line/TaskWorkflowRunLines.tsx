@@ -7,8 +7,8 @@ import { Workflow } from "lucide-react";
 import type {
   SessionWorkflowActivity,
   SessionWorkflowRunSummary,
-} from "@luan/shared/luan-protocol-v4";
-import { isSessionWorkflowRunLive } from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
+import { isSessionWorkflowRunLive } from "@quin/shared/quin-protocol-v4";
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import {

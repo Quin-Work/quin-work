@@ -13,7 +13,7 @@ import {
 let tempRoot = "";
 
 beforeEach(async () => {
-  tempRoot = await mkdtemp(join(tmpdir(), "luan-chrome-discovery-test-"));
+  tempRoot = await mkdtemp(join(tmpdir(), "quin-chrome-discovery-test-"));
 });
 
 afterEach(async () => {
@@ -219,7 +219,7 @@ describe("chromeProfileDiscovery", () => {
   it("忽略 Electron/Chrome 的 crashpad 与 helper 子进程", () => {
     expect(
       parseRunningChromeInstallations([
-        "/Applications/Luan Work.app/Contents/Frameworks/Electron Framework.framework/Helpers/chrome_crashpad_handler --user-data-dir=/tmp/luan",
+        "/Applications/Quin Work.app/Contents/Frameworks/Electron Framework.framework/Helpers/chrome_crashpad_handler --user-data-dir=/tmp/quin",
       ]),
     ).toEqual([]);
   });

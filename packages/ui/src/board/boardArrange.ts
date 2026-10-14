@@ -1,7 +1,7 @@
 import { boundsUnion, type BoardBounds } from "./engine/index.js";
 
 /**
- * 画板的排布（PRD-Luan-Work.md FR-20.19 / 20.21）：对齐、分布、整理。
+ * 画板的排布（PRD-Quin-Work.md FR-20.19 / 20.21）：对齐、分布、整理。
  *
  * 与旧画布（2026-09 已删除，见 board/SPEC.md 与备份包）的 `alignItems` / `distributeItems` /
  * `tidyCanvasItems` **同一套语义**：基准取选区包围盒、外侧两项不动、

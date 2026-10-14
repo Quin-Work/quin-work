@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { WebPushFailureReason } from "@luan/shared";
+import type { WebPushFailureReason } from "@quin/shared";
 // 两个语言包都是 default 导出（见 locales/*.ts 末尾）。
 import enUS from "../src/i18n/locales/en-US.js";
 import zhCN from "../src/i18n/locales/zh-CN.js";
 import { WEB_PUSH_FAILURE_MESSAGE_IDS, applyWebPushToggle } from "../src/settings/webPushSettingState.js";
 
 /**
- * 设置页「浏览器推送」开关的决策逻辑（PRD-Luan-Work.md FR-8 的推送部分）。
+ * 设置页「浏览器推送」开关的决策逻辑（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 两条最容易出错、且错了会误导用户的规则在这里钉死：
  *   ① **失败必须回到浏览器真实状态**（乐观显示"已开启"会让用户以为能收到通知）；

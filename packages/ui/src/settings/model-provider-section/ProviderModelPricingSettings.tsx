@@ -1,7 +1,7 @@
-import type { CapabilityPricing } from "@luan/shared/model-pricing";
+import type { CapabilityPricing } from "@quin/shared/model-pricing";
 import { Input } from "@/components/ui/input.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/index.js";
+import { useQuinIntl } from "@/i18n/index.js";
 import { TECHNICAL_INPUT_ATTRIBUTES } from "@/lib/technicalInputAttributes.js";
 import { ModelConfigHelp } from "@/settings/model-provider-section/ModelConfigHelp.js";
 import {
@@ -15,7 +15,7 @@ import { ModelSettingsGroup } from "@/settings/model-provider-section/ProviderMo
 import { modelEditorControlStyle } from "@/settings/model-provider-section/modelEditorControlStyle.js";
 
 /**
- * 模型价格编辑（PRD-Luan-Work.md FR-3.16 / FR-10）。
+ * 模型价格编辑（PRD-Quin-Work.md FR-3.16 / FR-10）。
  *
  * 为什么按能力分组而不是一个大输入框：**计量单位逐能力不同**——文本按百万 token、
  * 图像按张、视频按秒、语音按分钟或千字符。塞进一个"价格"字段，用户填的 1 到底是
@@ -42,7 +42,7 @@ export function ProviderModelPricingSettings({
   overridden: boolean;
   onDraftChange: (patch: { pricingValues: ProviderModelPricingDraft }) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const inheritedDraft = createProviderModelPricingDraft(inheritedPricing);
   const fieldLabel = (key: ProviderModelPriceFieldKey) =>
     intl.formatMessage({ id: `settings.modelProvider.pricing.field.${key}` });

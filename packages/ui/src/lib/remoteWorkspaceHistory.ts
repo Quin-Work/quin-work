@@ -5,8 +5,8 @@ import type {
   RemoteTarget,
   RemoteTargetSnapshot,
   RemoteWorkspaceSessionEntry,
-} from "@luan/shared";
-import { buildServerRemoteWorkspaceIdentity } from "@luan/shared";
+} from "@quin/shared";
+import { buildServerRemoteWorkspaceIdentity } from "@quin/shared";
 import type { WindowTabState } from "@/store/tabStore.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 

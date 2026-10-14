@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ConversationSnapshot, ConversationTopicFrame } from "@luan/shared/luan-protocol-v4";
+import type { ConversationSnapshot, ConversationTopicFrame } from "@quin/shared/quin-protocol-v4";
 import {
   readBotGroupRuntimeSnapshot,
   waitBotGroupExecutionEnd,

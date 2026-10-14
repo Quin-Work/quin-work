@@ -5,18 +5,18 @@ import type {
   CommandSetEnabledParams,
   CommandUpdateParams,
   UserCommand,
-  LuanCommand,
-} from "@luan/shared";
-import type { ICommandsService } from "@luan/services";
+  QuinCommand,
+} from "@quin/shared";
+import type { ICommandsService } from "@quin/services";
 
 interface CommandsStoreState {
   workspacePath: string | null;
   workspaceIdentity: string | null;
   loadedWorkspacePath: string | null;
   loadedWorkspaceIdentity: string | null;
-  commands: LuanCommand[];
+  commands: QuinCommand[];
   userCommands: UserCommand[];
-  pluginCommands: LuanCommand[];
+  pluginCommands: QuinCommand[];
   capability: { userScopeAvailable: boolean };
   loading: boolean;
   error: string | null;

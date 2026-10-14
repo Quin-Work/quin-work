@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { RemoteConnectionRuntimeLog } from "@luan/shared";
+import type { RemoteConnectionRuntimeLog } from "@quin/shared";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 

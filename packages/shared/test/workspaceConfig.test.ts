@@ -9,10 +9,10 @@ import {
   workspaceConfigStateSchema,
   workspaceConfigTopic,
   workspaceSlashCommandSchema,
-} from "../src/luan-protocol-v4/workspace-config.js";
+} from "../src/quin-protocol-v4/workspace-config.js";
 
 /**
- * workspace 级配置目录 topic（`packages/shared/src/luan-protocol-v4/workspace-config.ts`）的可观察契约。
+ * workspace 级配置目录 topic（`packages/shared/src/quin-protocol-v4/workspace-config.ts`）的可观察契约。
  *
  * 模块本身没有业务逻辑：两个 topic key 构造/解析函数 + 一组 zod schema——它们是配置目录
  * 与 slash 目录在 host 与 UI 之间的唯一线上闸门。断言按三层：

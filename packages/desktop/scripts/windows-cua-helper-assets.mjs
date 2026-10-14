@@ -16,7 +16,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { collectRuntimeModuleClosureEntries } from "./runtime-dependency-closure.mjs";
 import { resolveSharpRuntimePackageNames } from "./sharp-package-assets.mjs";
 
-const EXPECTED_PACKAGE_NAME = "@luan/cua";
+const EXPECTED_PACKAGE_NAME = "@quin/cua";
 const RUNTIME_MANIFEST = "runtime-manifest.json";
 const MODULE_TYPE_PACKAGE_JSON = "package.json";
 const REMOVE_DIRECTORY_OPTIONS = {
@@ -274,9 +274,9 @@ function resolveCanonicalPackagedArtifact(root, artifact, label) {
 }
 
 // 2026-08-18：把「契约不满足」拆成逐条可读的判定。原来十一个条件挤在一个 if 里、只抛一句
-// "invalid luanCuaRuntime Windows artifact path contract"，看不出是 producer 少给了契约、
+// "invalid quinCuaRuntime Windows artifact path contract"，看不出是 producer 少给了契约、
 // 还是仓库读错了目录。本次审计正是被这条报错误导：node_modules 停在改 pin 之前的旧提交
-// （git 依赖改 pin 不会自动重装），旧包没有 luanCuaRuntime，于是被误读成 producer 回归。
+// （git 依赖改 pin 不会自动重装），旧包没有 quinCuaRuntime，于是被误读成 producer 回归。
 // 报错必须自证：谁（包名@版本）、在哪（源目录）、缺哪一条。
 function describeRuntimeContractViolation(packageJson) {
   if (!isPlainRecord(packageJson)) return "source package.json is not a JSON object";
@@ -286,30 +286,30 @@ function describeRuntimeContractViolation(packageJson) {
   if (!isNonEmptyTrimmedString(packageJson.version)) {
     return `invalid package version ${JSON.stringify(packageJson.version)}`;
   }
-  const contract = packageJson.luanCuaRuntime;
+  const contract = packageJson.quinCuaRuntime;
   if (contract === undefined) {
-    return "luanCuaRuntime is missing — the producer package does not publish a Windows runtime contract";
+    return "quinCuaRuntime is missing — the producer package does not publish a Windows runtime contract";
   }
-  if (!isPlainRecord(contract)) return "luanCuaRuntime is not a JSON object";
+  if (!isPlainRecord(contract)) return "quinCuaRuntime is not a JSON object";
   if (!hasExactKeys(contract, ["schema", "windows"])) {
-    return `luanCuaRuntime must have exactly the keys {schema, windows}, got {${Object.keys(contract).join(", ")}}`;
+    return `quinCuaRuntime must have exactly the keys {schema, windows}, got {${Object.keys(contract).join(", ")}}`;
   }
   if (contract.schema !== 1) {
-    return `luanCuaRuntime.schema must be 1, got ${JSON.stringify(contract.schema)}`;
+    return `quinCuaRuntime.schema must be 1, got ${JSON.stringify(contract.schema)}`;
   }
   const windowsContract = contract.windows;
-  if (!isPlainRecord(windowsContract)) return "luanCuaRuntime.windows is not a JSON object";
+  if (!isPlainRecord(windowsContract)) return "quinCuaRuntime.windows is not a JSON object";
   if (!hasExactKeys(windowsContract, ["entry", "nativeAddon"])) {
-    return `luanCuaRuntime.windows must have exactly the keys {entry, nativeAddon}, got {${Object.keys(windowsContract).join(", ")}}`;
+    return `quinCuaRuntime.windows must have exactly the keys {entry, nativeAddon}, got {${Object.keys(windowsContract).join(", ")}}`;
   }
   if (!isCanonicalRelativeArtifactPath(windowsContract.entry)) {
-    return `luanCuaRuntime.windows.entry is not a canonical relative artifact path: ${JSON.stringify(windowsContract.entry)}`;
+    return `quinCuaRuntime.windows.entry is not a canonical relative artifact path: ${JSON.stringify(windowsContract.entry)}`;
   }
   if (!isCanonicalRelativeArtifactPath(windowsContract.nativeAddon)) {
-    return `luanCuaRuntime.windows.nativeAddon is not a canonical relative artifact path: ${JSON.stringify(windowsContract.nativeAddon)}`;
+    return `quinCuaRuntime.windows.nativeAddon is not a canonical relative artifact path: ${JSON.stringify(windowsContract.nativeAddon)}`;
   }
   if (windowsContract.entry === windowsContract.nativeAddon) {
-    return "luanCuaRuntime.windows.entry and luanCuaRuntime.windows.nativeAddon must differ";
+    return "quinCuaRuntime.windows.entry and quinCuaRuntime.windows.nativeAddon must differ";
   }
   return undefined;
 }
@@ -321,10 +321,10 @@ function readProducerRuntimeContract(packageJson, sourceRoot) {
       ? `${String(packageJson.name)}@${String(packageJson.version)}`
       : "<unreadable package.json>";
     throw new Error(
-      `[windows-cua-helper-assets] invalid luanCuaRuntime Windows artifact path contract in ${identity} (${sourceRoot}): ${violation}`,
+      `[windows-cua-helper-assets] invalid quinCuaRuntime Windows artifact path contract in ${identity} (${sourceRoot}): ${violation}`,
     );
   }
-  const windowsContract = packageJson.luanCuaRuntime.windows;
+  const windowsContract = packageJson.quinCuaRuntime.windows;
   return {
     packageVersion: packageJson.version,
     entry: windowsContract.entry,
@@ -722,8 +722,8 @@ export async function resolveWindowsCuaHelperSourceRoot({
   if (explicitRoot) {
     if (!isAbsolute(explicitRoot)) {
       const variableName = explicitRuntimePackageDir
-        ? "LUAN_CUA_HELPER_RUNTIME_PACKAGE_DIR"
-        : "LUAN_CUA_DEV_ROOT";
+        ? "QUIN_CUA_HELPER_RUNTIME_PACKAGE_DIR"
+        : "QUIN_CUA_DEV_ROOT";
       throw new Error(`[windows-cua-helper-assets] ${variableName} must be absolute`);
     }
     return realpath(explicitRoot);
@@ -751,7 +751,7 @@ export async function resolveWindowsCuaHelperSourceRoot({
     );
   }
 
-  const packagePathSegments = ["node_modules", "@luan", "luan-cua"];
+  const packagePathSegments = ["node_modules", "@quin", "quin-cua"];
   const packageCandidates = [
     resolve(servicesPackageRoot, ...packagePathSegments),
     resolve(workspaceRoot, ...packagePathSegments),
@@ -837,19 +837,19 @@ export async function prepareWindowsCuaHelperAssets({
       `[windows-cua-helper-assets] invalid package version: ${String(packageJson.version)}`,
     );
   }
-  // 根因：消费端固定版本号和 artifact 目录会让生产者每次独立发版都必须同步改 Luan Work。
+  // 根因：消费端固定版本号和 artifact 目录会让生产者每次独立发版都必须同步改 Quin Work。
   // package.json 的严格契约才是兼容边界；version 只作为安装产物的来源追踪信息。
   const producerContract = readProducerRuntimeContract(packageJson, sourceRoot);
 
   const entryPath = resolveCanonicalPackagedArtifact(
     sourceRoot,
     producerContract.entry,
-    "luanCuaRuntime.windows.entry",
+    "quinCuaRuntime.windows.entry",
   );
   const addonPath = resolveCanonicalPackagedArtifact(
     sourceRoot,
     producerContract.addon,
-    "luanCuaRuntime.windows.nativeAddon",
+    "quinCuaRuntime.windows.nativeAddon",
   );
   const [entryBytes, addonBytes] = await Promise.all([
     readRegularFileSnapshot(entryPath, "entry", {
@@ -963,7 +963,7 @@ export async function prepareWindowsCuaHelperAssets({
     // package.json 都会禁用探测，fork 将以 SyntaxError exit 1 变成 broker_unavailable。
     // 在运行时根落一份显式 module 声明，让 entry 的模块类型不依赖探测、不受外部目录影响。
     const moduleTypePackageJson = {
-      name: "@luan/luan-cua-helper-runtime",
+      name: "@quin/quin-cua-helper-runtime",
       version: producerContract.packageVersion,
       type: "module",
       private: true,

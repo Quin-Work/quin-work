@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Anchor, Download, ShieldCheck } from "lucide-react";
-import type { Hook, PluginHookDetail, PluginScope } from "@luan/shared";
+import type { Hook, PluginHookDetail, PluginScope } from "@quin/shared";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { PluginInstallEmptyState } from "@/settings/PluginInstallEmptyState.js";
 import { PluginStoreAvatar } from "@/settings/PluginStoreAvatar.js";
 import type { StorePluginItem } from "@/settings/pluginStoreListing.js";
@@ -112,7 +112,7 @@ export function HooksList({
   installedEmptyTitle?: string;
   showInstalledSection?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const groupedSections = groupHookSections(editableHooks, compatibilityHooks, pluginHooks);
   const sections: HookSection[] =
     showInstalledSection && editableHooks.length === 0
@@ -275,13 +275,13 @@ function ConfiguredHookRow({
   onEdit: (hook: Hook) => void;
   onTrust?: (hook: Hook) => Promise<void>;
   onToggle: (hook: Hook, enabled: boolean) => Promise<void>;
-  /** 上游/祖先 luan.json 的只读工作区 Hook：不可编辑、不可 toggle，但仍可逐条 Trust。 */
+  /** 上游/祖先 quin.json 的只读工作区 Hook：不可编辑、不可 toggle，但仍可逐条 Trust。 */
   readOnly?: boolean;
   requiresTrust: boolean;
   trustActionAvailable: boolean;
   trusting: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <HookItemFrame
       testId="configured-hook-row"
@@ -306,7 +306,7 @@ function ConfiguredHookRow({
           ) : null}
           {/* workspace-hook-trust：未通过信任审核的工作区 Hook 禁止直接启用，
               Switch 强制关闭并禁用，引导用户先完成 Trust 审核流程。
-              只读行（上游 luan.json）的 Switch 始终禁用：信任后展示真实配置状态，
+              只读行（上游 quin.json）的 Switch 始终禁用：信任后展示真实配置状态，
               但启用/禁用必须去源文件改，Settings 不提供写入口。 */}
           <Switch
             checked={requiresTrust ? false : hook.enabled}
@@ -331,7 +331,7 @@ function CompatibilityHookRow({
   hook: Hook;
   onImport: (hook: Hook) => Promise<void>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <HookItemFrame
       actions={
@@ -347,7 +347,7 @@ function CompatibilityHookRow({
 }
 
 function PluginHookItem({ hook }: { hook: PluginHookRow }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <HookItemFrame testId="plugin-hook-row" pluginIconItem={hook.pluginIconItem}>
       <HookContent
@@ -366,7 +366,7 @@ function PluginHookItem({ hook }: { hook: PluginHookRow }) {
 }
 
 /**
- * 插件 hook 的授权入口（PRD-Luan-Work.md FR-6.12）。
+ * 插件 hook 的授权入口（PRD-Quin-Work.md FR-6.12）。
  *
  * 放在**分组标题右侧**而不是每个 hook 一行：授权是**按插件**给的（配置里就是一张
  * pluginId → boolean 的表），逐个 hook 给按钮会让人以为可以只授权其中一条。
@@ -384,7 +384,7 @@ function PluginHookTrustAction({
   pending: boolean;
   trust: ReturnType<typeof resolvePluginHookTrustView>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   if (trust.action === "none") return null;
   // 已授权时只在**有交互入口**时显示撤销按钮：没有回调（只读装配）就不该出现按钮。
   if (trust.action === "revoke" && !onToggle) return null;

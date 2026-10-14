@@ -5,18 +5,18 @@ import { resolveStorageRoots } from "../src/storage/adapters/rootsResolver.js";
 describe("resolveStorageRoots", () => {
   it("returns only the home root when the data base dir is the home dir", () => {
     expect(resolveStorageRoots({ homeDir: "/Users/u", dataBaseDir: "/Users/u/" })).toEqual([
-      { id: "home", path: join(resolve("/Users/u"), ".luan"), hasCustomDataBaseDir: false },
+      { id: "home", path: join(resolve("/Users/u"), ".quin"), hasCustomDataBaseDir: false },
     ]);
   });
 
   it("adds the custom data base dir root and flags the home root as having a stale v2 copy", () => {
     expect(
-      resolveStorageRoots({ homeDir: "/Users/u", dataBaseDir: "/Volumes/Data/luan" }),
+      resolveStorageRoots({ homeDir: "/Users/u", dataBaseDir: "/Volumes/Data/quin" }),
     ).toEqual([
-      { id: "home", path: join(resolve("/Users/u"), ".luan"), hasCustomDataBaseDir: true },
+      { id: "home", path: join(resolve("/Users/u"), ".quin"), hasCustomDataBaseDir: true },
       {
         id: "dataBaseDir",
-        path: join(resolve("/Volumes/Data/luan"), ".luan"),
+        path: join(resolve("/Volumes/Data/quin"), ".quin"),
         hasCustomDataBaseDir: true,
       },
     ]);

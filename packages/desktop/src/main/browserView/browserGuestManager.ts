@@ -24,7 +24,7 @@ import {
   type BrowserViewResidencyTransitionPayload,
   type BrowserViewRestoredTabShell,
   type BrowserViewportSize,
-} from "@luan/shared";
+} from "@quin/shared";
 import { executeBrowserCommandOnView, type ControlledView } from "./browserCommandExecutor.js";
 import { executeIabPlaywrightLocator } from "./browserPlaywrightLocatorExecutor.js";
 import { recordBrowserVideo, type BrowserWebmRecorderFactory } from "./browserVideoRecorder.js";
@@ -563,7 +563,7 @@ export class BrowserGuestManager {
     }
     if (guest.getType() !== "webview") {
       // fromId 接受进程内任意 WebContents id；若 renderer 误传主窗口 id，后续
-      // CDP/Runtime 输入会直接操作 Luan composer。IAB 只允许真实 <webview> guest fail closed。
+      // CDP/Runtime 输入会直接操作 Quin composer。IAB 只允许真实 <webview> guest fail closed。
       this.log?.(
         `[browser-use] attachGuest rejected tabId=${tabId} id=${webContentsId} reason=not-webview type=${guest.getType()}`,
       );
@@ -2464,7 +2464,7 @@ export class BrowserGuestManager {
 
   private async installRecordingCursorOverlay(guest: GuestWebContents): Promise<void> {
     await guest.executeJavaScript(`(() => {
-      const id = "__luan_browser_recording_cursor";
+      const id = "__quin_browser_recording_cursor";
       document.getElementById(id)?.remove();
       const cursor = document.createElement("div");
       cursor.id = id;
@@ -2481,16 +2481,16 @@ export class BrowserGuestManager {
       const up = () => {
         cursor.style.transform = "translate(-50%,-50%) scale(1)";
       };
-      window["__luanBrowserRecordingCursorCleanup"]?.();
+      window["__quinBrowserRecordingCursorCleanup"]?.();
       window.addEventListener("mousemove", move, true);
       window.addEventListener("mousedown", down, true);
       window.addEventListener("mouseup", up, true);
-      window["__luanBrowserRecordingCursorCleanup"] = () => {
+      window["__quinBrowserRecordingCursorCleanup"] = () => {
         window.removeEventListener("mousemove", move, true);
         window.removeEventListener("mousedown", down, true);
         window.removeEventListener("mouseup", up, true);
         cursor.remove();
-        delete window["__luanBrowserRecordingCursorCleanup"];
+        delete window["__quinBrowserRecordingCursorCleanup"];
       };
     })()`);
   }
@@ -2498,7 +2498,7 @@ export class BrowserGuestManager {
   private async removeRecordingCursorOverlay(guest: GuestWebContents): Promise<void> {
     if (guest.isDestroyed()) return;
     await guest
-      .executeJavaScript('window["__luanBrowserRecordingCursorCleanup"]?.()')
+      .executeJavaScript('window["__quinBrowserRecordingCursorCleanup"]?.()')
       .catch(() => undefined);
   }
 
@@ -2762,7 +2762,7 @@ export class BrowserGuestManager {
     context: InternalExecutionContext,
     keep: Map<string, "handoff" | "deliverable">,
   ): void {
-    // 产品语义：IAB tab 在当前 Luan 进程内默认持久。keep 是状态标记集合，不是清理白名单；
+    // 产品语义：IAB tab 在当前 Quin 进程内默认持久。keep 是状态标记集合，不是清理白名单；
     // 遗漏的 tab 不能当成临时页关闭：模型未显式 close 时用户页面会在 turn end 消失。
     for (const tab of this.tabs.values()) {
       if (!sameScope(tab.owner, context)) continue;

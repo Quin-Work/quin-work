@@ -1,5 +1,5 @@
 /**
- * 全局热键的 React 接线（PRD-Luan-Work.md FR-14.14 ③）。
+ * 全局热键的 React 接线（PRD-Quin-Work.md FR-14.14 ③）。
  *
  * 分工刻意收得很窄：
  * - `useVoiceGlobalHotkeyBridge` **只挂一次**（Root）：把平台能力与设置接到运行态上。
@@ -14,7 +14,7 @@ import type {
   IPlatformService,
   VoiceGlobalHotkeySettings,
   VoiceGlobalHotkeyTriggeredPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   configureVoiceGlobalHotkeyPort,
   getVoiceGlobalHotkeyState,

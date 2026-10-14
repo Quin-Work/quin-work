@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { IBroadcastService } from "@luan/services";
+import type { IBroadcastService } from "@quin/services";
 import { INTERFACE_MODE_STORAGE_KEY, normalizeInterfaceMode } from "@/lib/interfaceMode.js";
-import { createLuanStore } from "@/store/index.js";
+import { createQuinStore } from "@/store/index.js";
 
 describe("界面模式偏好", () => {
   beforeEach(() => localStorage.clear());
@@ -36,7 +36,7 @@ describe("界面模式偏好", () => {
       },
     };
     localStorage.setItem(INTERFACE_MODE_STORAGE_KEY, "office");
-    const store = createLuanStore(service);
+    const store = createQuinStore(service);
     expect(store.getState().interfaceMode).toBe("office");
     store.getState().setCodePreviewSettings({ wrapLongLines: false });
     store.getState().setInterfaceMode("coding");

@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { TID_V4_USER_INPUT_DIALOG } from "@luan/shared";
-import type { ConversationSnapshot } from "@luan/shared/luan-protocol-v4";
-import { LuanIntlProvider } from "../src/i18n/IntlProvider.js";
+import { TID_V4_USER_INPUT_DIALOG } from "@quin/shared";
+import type { ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
+import { QuinIntlProvider } from "../src/i18n/IntlProvider.js";
 import {
   buildV4ElicitationProgressKey,
   createInteractionAutoResolutionIntentTracker,
@@ -104,7 +104,7 @@ describe("V4InteractionDialogs", () => {
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(V4InteractionDialogs, {
           sessionId: "sess-1",
@@ -175,7 +175,7 @@ describe("V4InteractionDialogs", () => {
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(V4InteractionDialogs, {
           sessionId: "sess-1",
@@ -223,7 +223,7 @@ describe("V4InteractionDialogs", () => {
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(V4InteractionDialogs, {
           sessionId: "sess-1",

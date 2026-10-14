@@ -39,12 +39,12 @@ describe("automation project boundaries", () => {
     const tabs = [
       workspaceTab({
         id: "conversation-default",
-        workspacePath: "/Users/test/.luan/workspace/default",
+        workspacePath: "/Users/test/.quin/workspace/default",
         workspacePurpose: "conversation",
       }),
       workspaceTab({
         id: "conversation-test-default",
-        workspacePath: "/private/tmp/test/.luan/workspace/default",
+        workspacePath: "/private/tmp/test/.quin/workspace/default",
         workspacePurpose: "conversation",
       }),
       workspaceTab({
@@ -63,7 +63,7 @@ describe("automation project boundaries", () => {
       }),
     ).toEqual([
       {
-        workspacePath: "/Users/test/.luan/workspace/default",
+        workspacePath: "/Users/test/.quin/workspace/default",
         label: "default",
         workspacePurpose: "conversation",
       },

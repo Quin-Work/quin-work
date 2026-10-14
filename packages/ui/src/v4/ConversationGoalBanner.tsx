@@ -1,7 +1,7 @@
 import { memo } from "react";
-import { TID_V4_GOAL_BANNER } from "@luan/shared";
-import type { GoalState } from "@luan/shared/luan-protocol-v4";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { TID_V4_GOAL_BANNER } from "@quin/shared";
+import type { GoalState } from "@quin/shared/quin-protocol-v4";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export interface ConversationGoalBannerProps {
   goal: GoalState;
@@ -12,7 +12,7 @@ export interface ConversationGoalBannerProps {
  * memo：goal 不变时不随 SessionPane 其他状态重渲染。
  */
 function ConversationGoalBannerImpl({ goal }: ConversationGoalBannerProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <div
       data-testid={TID_V4_GOAL_BANNER}

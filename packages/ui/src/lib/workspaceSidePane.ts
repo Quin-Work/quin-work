@@ -3,7 +3,7 @@ import {
   createUuid,
   type BrowserTabResidencyState,
   type BrowserViewRestoredTabShell,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { PluginUiSidePaneTab } from "@/plugin-ui/contract.js";
 import { inferMediaPreview, isPptxPreviewPath, type CodeViewerSource } from "@/lib/codeViewer.js";
 import { normalizeCodeViewerSource } from "@/lib/codeViewerSource.js";
@@ -81,7 +81,7 @@ export interface WhiteboardSidePaneTab {
 }
 
 /**
- * 无限画布（PRD-Luan-Work.md FR-15.10）。
+ * 无限画布（PRD-Quin-Work.md FR-15.10）。
  *
  * `scopeKey` 是"哪张画布"：每个会话一张，位置与视口都按它隔离存储
  * （见 app-shell/canvas/canvasStore.ts），所以这里必须带上它。
@@ -97,7 +97,7 @@ export interface CanvasSidePaneTab {
 }
 
 /**
- * 审计日志查看器（PRD-Luan-Work.md FR-4.7；PRD 2237 行要求它是 Side Pane tab）。
+ * 审计日志查看器（PRD-Quin-Work.md FR-4.7；PRD 2237 行要求它是 Side Pane tab）。
  *
  * 与画布不同，它**不带 scopeKey**：审计文件在 `<configDir>/audit`，
  * 是整台机器的落盘留存物，不按会话分片。所以 tab id 固定，开第二次只会激活同一个 tab，

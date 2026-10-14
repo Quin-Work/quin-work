@@ -10,9 +10,9 @@ import { cleanup, render } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { WorkflowRunState } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import type { WorkflowRunCardSummary } from "@/ToolCallBlocks/shared.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { resolveWorkflowResumeHandler } from "@/v4/workflowResumeGate.js";
 
 vi.mock("@/components/ai-elements/code-block.js", () => ({
@@ -86,7 +86,7 @@ function renderCard(
 ) {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(CreateWorkflowToolCallBlock, {
         toolCallNode: {
@@ -130,7 +130,7 @@ function renderCard(
 function renderDigest(onResume: (() => void) | undefined) {
   return render(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(WorkflowRunDigest, {
         graph: GRAPH as unknown as WorkflowRunDigestProps["graph"],

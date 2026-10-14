@@ -1,11 +1,11 @@
 import { PassThrough } from "node:stream";
 
-import type { IDisposable, Event } from "@luan/rpc";
+import type { IDisposable, Event } from "@quin/rpc";
 import type {
   IRemoteBackend,
   StdioStream,
-} from "@luan/server/remote/backend.js";
-import { detectRemoteAssetTools } from "@luan/server/remote/remoteAssetPreflight.js";
+} from "@quin/server/remote/backend.js";
+import { detectRemoteAssetTools } from "@quin/server/remote/remoteAssetPreflight.js";
 import { describe, expect, it } from "vitest";
 
 interface PreflightBackendOptions {

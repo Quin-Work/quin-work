@@ -1,4 +1,4 @@
-import type { LuanTaskRuntimeStatus } from "@luan/shared";
+import type { QuinTaskRuntimeStatus } from "@quin/shared";
 
 type ChatPlaceholderMessageKey =
   | "chat.placeholder.newTask"
@@ -28,7 +28,7 @@ export function resolveChatPlaceholderKey(options: {
 
 export function shouldDeferChatPlaceholder(options: {
   hasBoundTask: boolean;
-  taskStatus: LuanTaskRuntimeStatus;
+  taskStatus: QuinTaskRuntimeStatus;
 }): boolean {
   const { hasBoundTask, taskStatus } = options;
 

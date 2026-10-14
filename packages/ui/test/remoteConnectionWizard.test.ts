@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeRemoteResourcePackageSelection } from "@luan/shared";
+import { normalizeRemoteResourcePackageSelection } from "@quin/shared";
 import {
   buildRemoteTarget,
   withDefaultRemoteResourcePackages,
@@ -226,7 +226,7 @@ describe("buildRemoteTarget", () => {
       privateKeyPassphrase: "",
       wslDistro: "",
       dockerContainer: "",
-      serverUrl: " https://studio.example.com/luan/ ",
+      serverUrl: " https://studio.example.com/quin/ ",
       serverName: " Studio ",
       serverToken: " secret-token ",
       serverWorkspacePath: " /srv/project ",
@@ -235,7 +235,7 @@ describe("buildRemoteTarget", () => {
     expect(result).toEqual({
       target: {
         kind: "server",
-        url: "https://studio.example.com/luan/",
+        url: "https://studio.example.com/quin/",
         name: "Studio",
         token: "secret-token",
         workspacePath: "/srv/project",

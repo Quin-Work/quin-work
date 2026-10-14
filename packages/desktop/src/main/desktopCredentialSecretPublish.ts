@@ -1,11 +1,11 @@
-// Electron 侧的凭据密钥接线（PRD-Luan-Work.md FR-6.13）
+// Electron 侧的凭据密钥接线（PRD-Quin-Work.md FR-6.13）
 // ============================================================
-// 逻辑（三条路径、失败回退、首次生成）在 `@luan/services` 的
+// 逻辑（三条路径、失败回退、首次生成）在 `@quin/services` 的
 // `resolveDesktopCredentialSecret` 里，那里有单测；这个文件只做两件事：
 // 把 Electron 的 `safeStorage` 与真实文件 IO 交进去，并把结果写进**宿主进程的环境**。
 //
 // 为什么落点是环境变量而不是把密钥传成参数：宿主的凭据服务（`createCredentialService`）
-// 与 agent 子进程都读 `LUAN_CREDENTIAL_SECRET`——它本来就是"用户显式提供密钥"的官方入口
+// 与 agent 子进程都读 `QUIN_CREDENTIAL_SECRET`——它本来就是"用户显式提供密钥"的官方入口
 // （自托管方一直这么用）。桌面侧只是把同一入口接到 safeStorage 保护的随机密钥上，
 // 于是**不需要改任何构造点**，两条链路同时受益。
 //
@@ -21,7 +21,7 @@ import {
   resolveDesktopCredentialSecret,
   type DesktopCredentialSecretResult,
   type SecretFileIo,
-} from "@luan/services/node";
+} from "@quin/services/node";
 
 /** 只容忍"文件不存在/读不动"：别的错误交给上游（读不动就当作没有，见解析逻辑）。 */
 const nodeFileIo: SecretFileIo = {
@@ -53,7 +53,7 @@ export function publishDesktopCredentialSecret(keyFilePath: string): DesktopCred
     safeStorage: safeStorage.isEncryptionAvailable() ? safeStorage : undefined,
   });
   if (cached.secret) {
-    process.env["LUAN_CREDENTIAL_SECRET"] = cached.secret;
+    process.env["QUIN_CREDENTIAL_SECRET"] = cached.secret;
   }
   return cached;
 }

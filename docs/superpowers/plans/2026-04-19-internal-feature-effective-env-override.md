@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add runtime env overrides for internal-only feature gates so development builds can simulate production internet conditions without changing global `LUAN_ENV` behavior.
+**Goal:** Add runtime env overrides for internal-only feature gates so development builds can simulate production internet conditions without changing global `QUIN_ENV` behavior.
 
-**Architecture:** Introduce a small shared runtime-override parser that computes the effective env/network only for internal-only feature gates. Reuse that parser from both the UI gate hook and the service-side ZAPI gate, while leaving all existing raw `LUAN_ENV` consumers untouched.
+**Architecture:** Introduce a small shared runtime-override parser that computes the effective env/network only for internal-only feature gates. Reuse that parser from both the UI gate hook and the service-side ZAPI gate, while leaving all existing raw `QUIN_ENV` consumers untouched.
 
 **Tech Stack:** TypeScript, Vitest, shared/ui/services packages, pnpm, oxlint, tsc build mode
 
@@ -45,12 +45,12 @@ describe("internalOnlyFeatureRuntimeEnv", () => {
     });
   });
 
-  it("maps LUAN_SIMULATE_PUBLIC_PROD to production internet", () => {
+  it("maps QUIN_SIMULATE_PUBLIC_PROD to production internet", () => {
     expect(
       resolveInternalOnlyFeatureGateState({
         rawEnv: "development",
         probedIsIntranet: true,
-        env: { LUAN_SIMULATE_PUBLIC_PROD: "1" },
+        env: { QUIN_SIMULATE_PUBLIC_PROD: "1" },
       }),
     ).toEqual({
       env: "production",
@@ -65,9 +65,9 @@ describe("internalOnlyFeatureRuntimeEnv", () => {
         rawEnv: "development",
         probedIsIntranet: false,
         env: {
-          LUAN_SIMULATE_PUBLIC_PROD: "true",
-          LUAN_EFFECTIVE_ENV: "production",
-          LUAN_NETWORK_ENV: "intranet",
+          QUIN_SIMULATE_PUBLIC_PROD: "true",
+          QUIN_EFFECTIVE_ENV: "production",
+          QUIN_NETWORK_ENV: "intranet",
         },
       }),
     ).toEqual({
@@ -83,7 +83,7 @@ describe("internalOnlyFeatureRuntimeEnv", () => {
         rawEnv: "development",
         probedIsIntranet: true,
         env: {
-          LUAN_EFFECTIVE_ENV: "production",
+          QUIN_EFFECTIVE_ENV: "production",
         },
       }),
     ).toEqual({
@@ -104,17 +104,17 @@ Expected: FAIL with module-not-found or missing export errors for `internalOnlyF
 - [ ] **Step 3: Implement the runtime override parser**
 
 ```ts
-import type { LuanEnv } from "./env.js";
+import type { QuinEnv } from "./env.js";
 
 export type InternalOnlyFeatureNetworkEnv = "auto" | "intranet" | "internet";
 
 export interface InternalOnlyFeatureRuntimeOverrides {
-  effectiveEnv?: LuanEnv;
+  effectiveEnv?: QuinEnv;
   networkEnv: InternalOnlyFeatureNetworkEnv;
 }
 
 export interface InternalOnlyFeatureGateState {
-  env: LuanEnv;
+  env: QuinEnv;
   isIntranet: boolean;
   shouldProbe: boolean;
 }
@@ -128,7 +128,7 @@ function isTruthyEnvFlag(value: string | undefined): boolean {
   return normalized === "1" || normalized === "true";
 }
 
-function normalizeEffectiveEnv(value: string | undefined): LuanEnv | undefined {
+function normalizeEffectiveEnv(value: string | undefined): QuinEnv | undefined {
   const normalized = value?.trim().toLowerCase();
   return normalized === "development" || normalized === "production"
     ? normalized
@@ -149,8 +149,8 @@ function normalizeNetworkEnv(
 export function resolveInternalOnlyFeatureRuntimeOverrides(
   env: NodeJS.ProcessEnv = {},
 ): InternalOnlyFeatureRuntimeOverrides {
-  const explicitEffectiveEnv = normalizeEffectiveEnv(env.LUAN_EFFECTIVE_ENV);
-  const explicitNetworkEnv = normalizeNetworkEnv(env.LUAN_NETWORK_ENV);
+  const explicitEffectiveEnv = normalizeEffectiveEnv(env.QUIN_EFFECTIVE_ENV);
+  const explicitNetworkEnv = normalizeNetworkEnv(env.QUIN_NETWORK_ENV);
 
   if (explicitEffectiveEnv || explicitNetworkEnv) {
     return {
@@ -159,7 +159,7 @@ export function resolveInternalOnlyFeatureRuntimeOverrides(
     };
   }
 
-  if (isTruthyEnvFlag(env.LUAN_SIMULATE_PUBLIC_PROD)) {
+  if (isTruthyEnvFlag(env.QUIN_SIMULATE_PUBLIC_PROD)) {
     return {
       effectiveEnv: "production",
       networkEnv: "internet",
@@ -173,7 +173,7 @@ export function resolveInternalOnlyFeatureRuntimeOverrides(
 }
 
 export function resolveInternalOnlyFeatureGateState(params: {
-  rawEnv: LuanEnv;
+  rawEnv: QuinEnv;
   probedIsIntranet: boolean;
   env?: NodeJS.ProcessEnv;
 }): InternalOnlyFeatureGateState {
@@ -267,14 +267,14 @@ Expected: PASS. This protects the existing pure gate behavior before the hook in
 import {
   INTERNAL_ONLY_FEATURE_INTRANET_PROBE_REQUEST,
   resolveInternalOnlyFeatureGateState,
-  LUAN_ENV,
+  QUIN_ENV,
   shouldEnableInternalOnlyFeature,
-} from "@luan/shared";
+} from "@quin/shared";
 import { useIntranetProbe } from "@/hooks/useSystemService.js";
 
 export function useInternalOnlyFeatureVisibility(): boolean {
   const gateState = resolveInternalOnlyFeatureGateState({
-    rawEnv: LUAN_ENV,
+    rawEnv: QUIN_ENV,
     probedIsIntranet: false,
     env: typeof process !== "undefined" ? process.env : {},
   });
@@ -288,7 +288,7 @@ export function useInternalOnlyFeatureVisibility(): boolean {
   );
 
   const effectiveGateState = resolveInternalOnlyFeatureGateState({
-    rawEnv: LUAN_ENV,
+    rawEnv: QUIN_ENV,
     probedIsIntranet: gateState.shouldProbe ? isIntranet : gateState.isIntranet,
     env: typeof process !== "undefined" ? process.env : {},
   });
@@ -340,14 +340,14 @@ it("非内网场景会隐藏 ZAPI 且跳过 ZAPI 模型拉取", async () => {
 Add a focused integration helper test around the service-side gate if needed:
 
 ```ts
-import { resolveInternalOnlyFeatureGateState } from "@luan/shared";
+import { resolveInternalOnlyFeatureGateState } from "@quin/shared";
 
 it("simulate public prod maps to production internet for service-side gate", () => {
   expect(
     resolveInternalOnlyFeatureGateState({
       rawEnv: "development",
       probedIsIntranet: true,
-      env: { LUAN_SIMULATE_PUBLIC_PROD: "1" },
+      env: { QUIN_SIMULATE_PUBLIC_PROD: "1" },
     }),
   ).toMatchObject({
     env: "production",
@@ -370,8 +370,8 @@ import {
   INTERNAL_ONLY_FEATURE_INTRANET_PROBE_REQUEST,
   resolveInternalOnlyFeatureGateState,
   shouldEnableInternalOnlyFeature,
-  LUAN_ENV,
-} from "@luan/shared";
+  QUIN_ENV,
+} from "@quin/shared";
 
 const isZapiAllowed = async (): Promise<boolean> => {
   if (internalOnlyFeatureVisibilityPromise) {
@@ -380,7 +380,7 @@ const isZapiAllowed = async (): Promise<boolean> => {
 
   internalOnlyFeatureVisibilityPromise = (async () => {
     const initialGateState = resolveInternalOnlyFeatureGateState({
-      rawEnv: LUAN_ENV,
+      rawEnv: QUIN_ENV,
       probedIsIntranet: false,
       env: process.env,
     });
@@ -397,7 +397,7 @@ const isZapiAllowed = async (): Promise<boolean> => {
         INTERNAL_ONLY_FEATURE_INTRANET_PROBE_REQUEST,
       );
       const finalGateState = resolveInternalOnlyFeatureGateState({
-        rawEnv: LUAN_ENV,
+        rawEnv: QUIN_ENV,
         probedIsIntranet: probeResult.isIntranet,
         env: process.env,
       });

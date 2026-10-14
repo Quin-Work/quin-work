@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { IMemoryService } from "@luan/services";
+import type { IMemoryService } from "@quin/services";
 import {
   normalizeMemorySearchQuery,
   planMemoryContentReads,
@@ -11,7 +11,7 @@ import {
 } from "@/settings/memorySearch.js";
 
 /**
- * 记忆面板的正文搜索取数（PRD-Luan-Work.md FR-18.M4）。
+ * 记忆面板的正文搜索取数（PRD-Quin-Work.md FR-18.M4）。
  *
  * 纯规则都在 `memorySearch.ts`（可单测），这里只做"按规则读盘 + 记住结果"。
  * 单独立一个 hook 是因为**读取策略本身就是要解释的东西**，埋进组件的 JSX 里就说不清了：

@@ -1,5 +1,5 @@
 /**
- * 全局热键在 main 侧的注册表（PRD-Luan-Work.md FR-14.14 ③）。
+ * 全局热键在 main 侧的注册表（PRD-Quin-Work.md FR-14.14 ③）。
  *
  * 三条纪律，对应三个真实故障：
  *
@@ -17,7 +17,7 @@ import {
   VOICE_GLOBAL_HOTKEY_UNREGISTERED,
   resolveVoiceGlobalHotkeyAccelerator,
   type VoiceGlobalHotkeyRegistration,
-} from "@luan/shared";
+} from "@quin/shared";
 
 /** Electron `globalShortcut` 里本项目真正用到的面（便于注入假实现）。 */
 export interface VoiceGlobalHotkeyRegistry {

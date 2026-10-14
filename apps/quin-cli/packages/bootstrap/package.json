@@ -1,0 +1,52 @@
+{
+  "name": "@quin/bootstrap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./v4-replay": {
+      "types": "./dist/quin-protocol-v4/replay.d.ts",
+      "import": "./dist/quin-protocol-v4/replay.js"
+    },
+    "./app/paths": "./dist/app/paths.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "node ../../scripts/clean-dist.mjs",
+    "test": "vitest tests",
+    "test:fault-matrix": "QUIN_FAULT_MATRIX=full vitest run tests/workflow-fault-matrix tests/fault-matrix-harness.test.ts tests/fake-provider-server.test.ts",
+    "coverage": "vitest run tests --coverage",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src",
+    "lint:fix": "oxlint --write src",
+    "test": "node ../../../../node_modules/tsx/dist/cli.mjs --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@quin/adapters": "workspace:*",
+    "@quin/contracts": "workspace:*",
+    "@quin/core": "workspace:*",
+    "@quin/dynamic-workflow": "workspace:*",
+    "@quin/dynamic-workflow-runtime": "workspace:*",
+    "@quin/formal-proof": "workspace:*",
+    "@quin/i18n": "workspace:*",
+    "@quin/identity": "workspace:*",
+    "@quin/provider": "workspace:*",
+    "@quin/provider-node": "workspace:*",
+    "@quin/shared": "workspace:*",
+    "@quin/telemetry": "workspace:*",
+    "diff": "^9.0.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/yazl": "^3.3.1",
+    "@quin/formal-proof": "workspace:*",
+    "yazl": "^3.3.1"
+  }
+}

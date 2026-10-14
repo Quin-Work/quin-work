@@ -79,8 +79,8 @@ vi.mock("@/hooks/useConfirmDialog.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: (selector: (state: { theme: string }) => unknown) =>
+  useOptionalQuinStore: () => null,
+  useQuinStore: (selector: (state: { theme: string }) => unknown) =>
     selector({ theme: "zai-dark" }),
 }));
 
@@ -91,7 +91,7 @@ const intlMock = vi.hoisted(() => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => intlMock,
+  useQuinIntl: () => intlMock,
 }));
 
 vi.mock("@/logger.js", () => ({

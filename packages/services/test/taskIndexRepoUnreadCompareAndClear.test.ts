@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Worker } from "node:worker_threads";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { getTasksIndexDatabasePath, setDataBaseDir } from "#src/paths.js";
 import { TaskIndexRepo } from "#src/session/taskIndexRepo.js";
 
@@ -13,7 +13,7 @@ let repo: TaskIndexRepo;
 let tempDir: string;
 
 beforeEach(async () => {
-  tempDir = await mkdtemp(join(tmpdir(), "luan-task-index-unread-cas-"));
+  tempDir = await mkdtemp(join(tmpdir(), "quin-task-index-unread-cas-"));
   setDataBaseDir(tempDir);
   repo = new TaskIndexRepo();
 });
@@ -26,7 +26,7 @@ afterEach(async () => {
   await rm(tempDir, { recursive: true, force: true });
 });
 
-function createTask(unreadAt: number): LuanTaskMeta {
+function createTask(unreadAt: number): QuinTaskMeta {
   return {
     taskId: "task-1",
     traceId: "trace-task-1",

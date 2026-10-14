@@ -1,4 +1,4 @@
-import type { McpServerConfig, McpTestResult } from "@luan/shared";
+import type { McpServerConfig, McpTestResult } from "@quin/shared";
 
 const MCP_PROBE_TIMEOUT_MS = 5000;
 

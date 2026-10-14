@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
-import { IMAGE_SAFETY_DEFAULT_THRESHOLD, type ImageSafetySettings } from "@luan/shared";
+import { IMAGE_SAFETY_DEFAULT_THRESHOLD, type ImageSafetySettings } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   imageSafetyDraftFrom,
   imageSafetySettingsFrom,
@@ -12,7 +12,7 @@ import {
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 
 /**
- * 本地生成内容过滤（PRD-Luan-Work.md FR-15.10）。
+ * 本地生成内容过滤（PRD-Quin-Work.md FR-15.10）。
  *
  * 这一屏刻意把**开关与地址放在一起**：只给开关而没地方填地址，用户打开之后只会得到
  * "已开启但没有配置分类器"的拒绝（那是正确但令人困惑的体验，见 `local-image-safety.ts` 的 fail-closed）。
@@ -29,7 +29,7 @@ export function ImageSafetySettingsSection({
   initialSettings: ImageSafetySettings | undefined;
   onSave: (next: ImageSafetySettings) => Promise<void>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [draft, setDraft] = useState<ImageSafetyDraft>(() => imageSafetyDraftFrom(initialSettings));
   const [status, setStatus] = useState<"error" | "idle" | "saved">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

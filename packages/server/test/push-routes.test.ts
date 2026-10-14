@@ -11,16 +11,16 @@ import {
   WEB_PUSH_SUBSCRIPTIONS_PATH,
   webPushNotifySchema,
   webPushSubscriptionSchema,
-} from "@luan/shared";
-import { isTokenProtectedPath } from "@luan/services";
-// 数据目录必须用 `setDataBaseDir` 而不是设 `LUAN_DATA_BASE_DIR`：`paths.ts` 在**模块加载时**
+} from "@quin/shared";
+import { isTokenProtectedPath } from "@quin/services";
+// 数据目录必须用 `setDataBaseDir` 而不是设 `QUIN_DATA_BASE_DIR`：`paths.ts` 在**模块加载时**
 // 就把环境变量读进常量了，测试里再改 env 完全无效——那会让"看起来隔离"的测试把文件写到
-// 用户真实的家目录（本仓库踩过：测试往 `~/.luan/v2/` 写了 web-push-*.json）。
-import { setDataBaseDir } from "@luan/services/node";
+// 用户真实的家目录（本仓库踩过：测试往 `~/.quin/v2/` 写了 web-push-*.json）。
+import { setDataBaseDir } from "@quin/services/node";
 import { createHttpServer } from "../src/http.js";
 
 /**
- * 推送端点的线路契约（PRD-Luan-Work.md FR-8 的推送部分）。
+ * 推送端点的线路契约（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 走**真实 HTTP 服务器**而不是 `app.request`：这些断言的另一半价值在于"这些端点确实挂在
  * `/api/*` 后面"——也就是**鉴权覆盖**。`/api/*` 的令牌中间件装在 `createHttpServer` 里，
@@ -52,7 +52,7 @@ async function withServer(input: {
   readonly dataDir?: string | undefined;
   readonly env?: Record<string, string | undefined>;
 }): Promise<Running> {
-  const dataDir = input.dataDir ?? mkdtempSync(join(tmpdir(), "luan-push-"));
+  const dataDir = input.dataDir ?? mkdtempSync(join(tmpdir(), "quin-push-"));
   const saved = new Map<string, string | undefined>();
   for (const [key, value] of Object.entries(input.env ?? {})) {
     saved.set(key, process.env[key]);
@@ -155,7 +155,7 @@ test("登记：合法请求 204 并落盘；畸形请求 400 且不破坏已有�
     });
     assert.equal(registered.status, 204);
 
-    const file = join(running.dataDir, ".luan", "v2", "web-push-subscriptions.json");
+    const file = join(running.dataDir, ".quin", "v2", "web-push-subscriptions.json");
     const persisted = JSON.parse(readFileSync(file, "utf8")) as { subscriptions: unknown[] };
     assert.equal(persisted.subscriptions.length, 1, "登记必须真的落盘");
 
@@ -205,7 +205,7 @@ test("注销：幂等（不存在也 204），且真的从存储里删掉", asyn
     });
     assert.equal(again.status, 204, "重复注销不该报错（用户点了两次关闭通知）");
 
-    const file = join(running.dataDir, ".luan", "v2", "web-push-subscriptions.json");
+    const file = join(running.dataDir, ".quin", "v2", "web-push-subscriptions.json");
     const persisted = JSON.parse(readFileSync(file, "utf8")) as { subscriptions: unknown[] };
     assert.deepEqual(persisted.subscriptions, []);
   } finally {
@@ -263,7 +263,7 @@ test("扇出：没有订阅时返回全零统计（不是报错，也不是沉�
   const running = await withServer(OPEN_SERVER);
   try {
     const response = await fetch(`${running.base}${WEB_PUSH_NOTIFY_PATH}`, {
-      body: JSON.stringify({ body: "任务已结束", title: "Luan Work" }),
+      body: JSON.stringify({ body: "任务已结束", title: "Quin Work" }),
       headers: { "content-type": "application/json" },
       method: "POST",
     });
@@ -282,7 +282,7 @@ test("扇出：没有订阅时返回全零统计（不是报错，也不是沉�
 test("扇出：请求体不合法时 400（宁可拒掉，也不发一条没有标题的通知）", async () => {
   const running = await withServer(OPEN_SERVER);
   try {
-    for (const body of [{ title: "Luan Work" }, { body: "x" }, { body: "x", extra: 1, title: "t" }]) {
+    for (const body of [{ title: "Quin Work" }, { body: "x" }, { body: "x", extra: 1, title: "t" }]) {
       const response = await fetch(`${running.base}${WEB_PUSH_NOTIFY_PATH}`, {
         body: JSON.stringify(body),
         headers: { "content-type": "application/json" },

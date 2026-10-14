@@ -1,8 +1,8 @@
-import type { SkillSyncImportResult } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { SkillSyncImportResult } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function RemoteSkillSyncResultList({ result }: { result: SkillSyncImportResult | null }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   if (!result) {
     return null;
   }

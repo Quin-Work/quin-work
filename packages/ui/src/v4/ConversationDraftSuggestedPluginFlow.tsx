@@ -1,13 +1,13 @@
 import {
-  LUAN_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-  type LuanPluginsResolveSuggestedReferenceResult,
-} from "@luan/shared";
+  QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID,
+  type QuinPluginsResolveSuggestedReferenceResult,
+} from "@quin/shared";
 
 export interface DraftSuggestedPluginFlow {
   anchorItemId: string;
   operationId: string;
   plugin: { stableId: string; label: string };
-  result?: LuanPluginsResolveSuggestedReferenceResult;
+  result?: QuinPluginsResolveSuggestedReferenceResult;
   stage: "checking" | "missing" | "disabled" | "unavailable";
 }
 
@@ -40,12 +40,12 @@ export async function trackDraftSuggestedPluginOperation<T>(
 }
 
 export function resolveDraftSuggestedPluginFlowStage(
-  result: LuanPluginsResolveSuggestedReferenceResult,
+  result: QuinPluginsResolveSuggestedReferenceResult,
 ): DraftSuggestedPluginFlow["stage"] {
   const { status } = result;
   if (
     (status === "ready" || status === "disabled" || status === "missing") &&
-    (result.marketplace !== LUAN_OFFICIAL_PLUGIN_MARKETPLACE_ID ||
+    (result.marketplace !== QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID ||
       result.sourceTrust !== "official" ||
       !result.pluginName)
   ) {

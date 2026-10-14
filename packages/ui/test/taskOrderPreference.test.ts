@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import {
   persistTaskOrder,
   pruneTaskOrder,
@@ -7,7 +7,7 @@ import {
   sortTasksByOrder,
 } from "../src/lib/taskOrderPreference.js";
 
-function createTask(taskId: string, updatedAt: number): LuanTaskMeta {
+function createTask(taskId: string, updatedAt: number): QuinTaskMeta {
   return {
     taskId,
     workspacePath: "/tmp/workspace-sort",

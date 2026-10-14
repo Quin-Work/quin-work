@@ -6,9 +6,9 @@ import {
   ProviderApiConfig,
   ProviderConfig,
   type ProviderApiType,
-} from "@luan/provider";
-import { NodePersonalProviderConfigRepository } from "@luan/provider-node";
-import type { ModelSelection } from "@luan/shared/model-selection";
+} from "@quin/provider";
+import { NodePersonalProviderConfigRepository } from "@quin/provider-node";
+import type { ModelSelection } from "@quin/shared/model-selection";
 
 const DEFAULT_CONTEXT_WINDOW = 200_000;
 const DEFAULT_MAX_OUTPUT_TOKENS = 32_000;
@@ -64,7 +64,7 @@ export async function seedPersonalProviderConfig(
   file: string,
   provider: PersonalProviderConfigSeed,
 ) {
-  // 固定 account:* Provider 的 Access 由 Luan Work Built-in Config 所有；测试只需把
+  // 固定 account:* Provider 的 Access 由 Quin Work Built-in Config 所有；测试只需把
   // endpoint/model 事实切到 replay，不得在 Personal Config 再写 ApiKey Access，
   // 否则正式 schema 会拒绝“个人层覆盖计划 Access”的非法组合。
   const access = provider.id.startsWith("account:")

@@ -3,15 +3,15 @@ import {
   TID_CHAT_THOUGHT_LEVEL_SELECT_ITEM,
   TID_CHAT_THOUGHT_LEVEL_SELECT_TRIGGER,
   testId,
-  type LuanConfigOption,
-  type LuanProvider,
-} from "@luan/shared";
+  type QuinConfigOption,
+  type QuinProvider,
+} from "@quin/shared";
 import { BrainIcon, ChevronDownIcon } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select.js";
-import type { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   isCoarseTouchDevice,
   shouldRestoreChatInputFocusAfterPickerClose,
@@ -50,10 +50,10 @@ export function ThoughtLevelCycleControl({
   composerCollapsePriority?: number;
   interactionMode?: ThoughtLevelInteractionMode;
   indicatorClassName?: string;
-  intl: ReturnType<typeof useLuanIntl>["intl"];
+  intl: ReturnType<typeof useQuinIntl>["intl"];
   labelVisibilityClassName?: string;
-  option: LuanConfigOption;
-  provider?: LuanProvider;
+  option: QuinConfigOption;
+  provider?: QuinProvider;
   showInvalidCurrentValue?: boolean;
   restoreFocusSelector?: string | null;
   shortcutLabel?: string;

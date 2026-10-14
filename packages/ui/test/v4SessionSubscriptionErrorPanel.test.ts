@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { SessionSubscriptionErrorPanel } from "@/v4/SessionSubscriptionErrorPanel.js";
 
 const screenshot = {
@@ -23,7 +23,7 @@ const platform = {
 function renderPanel() {
   return render(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(
         PlatformProvider,
@@ -31,7 +31,7 @@ function renderPanel() {
         createElement(SessionSubscriptionErrorPanel, {
           error: "EPERM: operation not permitted",
           sessionId: "session-1",
-          workspacePath: "F:\\Luan_data",
+          workspacePath: "F:\\Quin_data",
           onReconnect: vi.fn(),
         }),
       ),
@@ -83,7 +83,7 @@ describe("SessionSubscriptionErrorPanel", () => {
     );
     expect(useFeedbackStore.getState().submitDraft?.description).toContain("任务 ID: session-1");
     expect(useFeedbackStore.getState().submitDraft?.description).toContain(
-      "工作区: F:\\Luan_data",
+      "工作区: F:\\Quin_data",
     );
   });
 });

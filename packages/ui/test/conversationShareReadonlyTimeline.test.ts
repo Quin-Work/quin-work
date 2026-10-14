@@ -88,7 +88,7 @@ const buildArtifactRow = (rowId: number, artifactVersionId: string) => ({
   mimeType: "application/pdf",
   sizeBytes: 172_974,
   sha256: "a".repeat(64),
-  ref: `luan-artifact://share/${artifactVersionId}`,
+  ref: `quin-artifact://share/${artifactVersionId}`,
   state: "current" as const,
 });
 
@@ -122,8 +122,8 @@ describe("ConversationShareReadonlyTimeline", () => {
         ...rows[1],
         attachments: [
           {
-            ref: "luan-artifact://share/share-input-text-1",
-            previewRef: "luan-artifact://share/share-input-text-1",
+            ref: "quin-artifact://share/share-input-text-1",
+            previewRef: "quin-artifact://share/share-input-text-1",
             fileName: "pasted-text.txt",
             mime: "text/plain",
             bytes: 245_760,
@@ -195,7 +195,7 @@ describe("ConversationShareReadonlyTimeline", () => {
           "",
           "| 项目 | 内容 |",
           "| --- | --- |",
-          "| 公司 | **Luan Work** |",
+          "| 公司 | **Quin Work** |",
           "",
           "```ts",
           "const answer = 42;",
@@ -343,7 +343,7 @@ describe("ConversationShareReadonlyTimeline", () => {
         mimeType: "application/pdf",
         sizeBytes: 172_974,
         sha256: "a".repeat(64),
-        ref: "luan-artifact://share/artifact-1",
+        ref: "quin-artifact://share/artifact-1",
         state: "current" as const,
       },
     ];
@@ -392,7 +392,7 @@ describe("ConversationShareReadonlyTimeline", () => {
         mimeType: "application/pdf",
         sizeBytes: 172_974,
         sha256: "a".repeat(64),
-        ref: "luan-artifact://share/artifact-1",
+        ref: "quin-artifact://share/artifact-1",
         state: "current" as const,
       },
     ];
@@ -402,7 +402,7 @@ describe("ConversationShareReadonlyTimeline", () => {
         locale: "zh-CN",
         workspacePath: "/workspace",
         artifactWorkspaceRelativePaths: new Map([
-          ["artifact-1", ".luan-share/share-1/shared-artifacts/晨报.pdf"],
+          ["artifact-1", ".quin-share/share-1/shared-artifacts/晨报.pdf"],
         ]),
         onOpenCodeViewer: () => undefined,
         artifactOpenAction: StubArtifactOpenAction,
@@ -411,18 +411,18 @@ describe("ConversationShareReadonlyTimeline", () => {
 
     expect(html).toContain('data-open-split-button="true"');
     expect(html).toContain(
-      'data-target-path="/workspace/.luan-share/share-1/shared-artifacts/晨报.pdf"',
+      'data-target-path="/workspace/.quin-share/share-1/shared-artifacts/晨报.pdf"',
     );
     expect(openActionProps.values).toHaveLength(1);
     expect(openActionProps.values[0]?.target).toMatchObject({
       type: "file",
-      path: "/workspace/.luan-share/share-1/shared-artifacts/晨报.pdf",
+      path: "/workspace/.quin-share/share-1/shared-artifacts/晨报.pdf",
       title: "晨报.pdf",
       label: "晨报.pdf",
       previewSource: {
         type: "file",
         title: "晨报.pdf",
-        path: "/workspace/.luan-share/share-1/shared-artifacts/晨报.pdf",
+        path: "/workspace/.quin-share/share-1/shared-artifacts/晨报.pdf",
         workspacePath: "/workspace",
       },
     });
@@ -440,7 +440,7 @@ describe("ConversationShareReadonlyTimeline", () => {
         locale: "zh-CN",
         workspacePath: "/workspace",
         artifactWorkspaceRelativePaths: new Map([
-          ["artifact-1", ".luan-share/share-1/shared-artifacts/晨报.pdf"],
+          ["artifact-1", ".quin-share/share-1/shared-artifacts/晨报.pdf"],
         ]),
         onOpenCodeViewer: () => undefined,
       }),
@@ -470,7 +470,7 @@ describe("ConversationShareReadonlyTimeline", () => {
         mimeType: "application/pdf",
         sizeBytes: 172_974,
         sha256: "a".repeat(64),
-        ref: "luan-artifact://share/artifact-1",
+        ref: "quin-artifact://share/artifact-1",
         state: "current" as const,
       },
     ];
@@ -537,15 +537,15 @@ describe("ConversationShareReadonlyTimeline", () => {
         workspacePath: "/workspace",
         artifactWorkspaceRelativePaths: new Map([
           // 嵌套子目录：5 段。
-          ["artifact-1", ".luan-share/share-1/shared-artifacts/sub/a.pdf"],
+          ["artifact-1", ".quin-share/share-1/shared-artifacts/sub/a.pdf"],
           // 浅路径：3 段。
-          ["artifact-2", ".luan-share/share-1/a.pdf"],
+          ["artifact-2", ".quin-share/share-1/a.pdf"],
           // 4 段但第 2 段是 ..：等价于跳出本 share 目录。
-          ["artifact-3", ".luan-share/../shared-artifacts/a.pdf"],
+          ["artifact-3", ".quin-share/../shared-artifacts/a.pdf"],
           // 4 段但文件名是 .：不是合法产物文件。
-          ["artifact-4", ".luan-share/share-1/shared-artifacts/."],
+          ["artifact-4", ".quin-share/share-1/shared-artifacts/."],
           // 反斜杠分隔不能绕过段校验。
-          ["artifact-5", ".luan-share\\share-1\\shared-artifacts\\a.pdf\\..\\b.pdf"],
+          ["artifact-5", ".quin-share\\share-1\\shared-artifacts\\a.pdf\\..\\b.pdf"],
         ]),
         onOpenCodeViewer: () => undefined,
         artifactOpenAction: StubArtifactOpenAction,
@@ -571,7 +571,7 @@ describe("ConversationShareReadonlyTimeline", () => {
         workspacePath: "/workspace",
         artifactUrls: new Map([["artifact-1", "https://example.invalid/a.pdf"]]),
         artifactWorkspaceRelativePaths: new Map([
-          ["artifact-1", ".luan-share/share-1/shared-artifacts/晨报.pdf"],
+          ["artifact-1", ".quin-share/share-1/shared-artifacts/晨报.pdf"],
         ]),
         onOpenCodeViewer: () => undefined,
         artifactOpenAction: StubArtifactOpenAction,

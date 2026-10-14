@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type IMemoryService, type ProjectMemoryWorkspaceSummary } from "@luan/services";
-import { TID_SETTINGS_MEMORY_SWITCH } from "@luan/shared";
+import { type IMemoryService, type ProjectMemoryWorkspaceSummary } from "@quin/services";
+import { TID_SETTINGS_MEMORY_SWITCH } from "@quin/shared";
 import { runUserAction, runUserActionAsync } from "@/lib/userActionTelemetry.js";
 import { Input } from "@/components/ui/input.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { getPathLeaf } from "@/lib/path.js";
 import {
   MemorySettingsViewer,
@@ -17,7 +17,7 @@ import {
   resolveMemoryWorkspaceIdForName,
 } from "@/settings/memorySessionJump.js";
 import { normalizeMemorySweepIntervalHoursInput } from "@/lib/memorySweepIntervalInput.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 
 type MemoryCatalogService = Pick<IMemoryService, "listProjectMemories"> & MemoryEntryDetailService;
 
@@ -77,8 +77,8 @@ export function MemorySettingsSection({
   sweepIntervalHours?: number;
   workspaceDisplayNames?: readonly string[];
 }) {
-  const { intl } = useLuanIntl();
-  const setActiveTaskId = useLuanSessionStore((state) => state.setActiveTaskId);
+  const { intl } = useQuinIntl();
+  const setActiveTaskId = useQuinSessionStore((state) => state.setActiveTaskId);
   const catalogRequestIdRef = useRef(0);
   const [catalogState, setCatalogState] = useState<MemoryViewerLoadingState>("idle");
   const [catalogError, setCatalogError] = useState<string | null>(null);

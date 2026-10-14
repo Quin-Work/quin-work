@@ -2,8 +2,8 @@ import { act, createElement, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
-import type { ProviderSettingsView } from "@luan/services";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
+import type { ProviderSettingsView } from "@quin/services";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { V4ComposerModelControls } from "@/v4/composer/V4ComposerToolbar.js";
 import type { ModelConfigSelect } from "@/ModelConfigSelect.js";
@@ -177,7 +177,7 @@ vi.mock("@/hooks/useUsageEntitlement.js", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useLuanConfig.js", () => ({
+vi.mock("@/hooks/useQuinConfig.js", () => ({
   useToolbarConfigOptions: () => ({
     configOptions: mocks.configOptions,
     loading: false,
@@ -186,7 +186,7 @@ vi.mock("@/hooks/useLuanConfig.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -509,7 +509,7 @@ describe("V4ComposerModelControls recovery", () => {
       /title="chat.highspeed.remainingTime"[^>]*data-highspeed-countdown="true"/,
     );
     expect(html).toMatch(/data-highspeed-countdown-value="true"[^>]*@max-xl\/composer:hidden/);
-    expect(html).not.toContain("animate-luan-alarm-ring");
+    expect(html).not.toContain("animate-quin-alarm-ring");
     expect(html).not.toMatch(/data-highspeed-countdown="true"[^>]*text-icon-purple/);
   });
 

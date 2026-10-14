@@ -1,4 +1,4 @@
-import type { UserInfo } from "@luan/shared";
+import type { UserInfo } from "@quin/shared";
 
 /**
  * 协作准入闸门（用户裁决，2026-09-24）：**登录了账号才有协同**。

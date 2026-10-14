@@ -5,7 +5,7 @@ import {
   TID_CHAT_MESSAGE_EDIT_SUBMIT,
   TID_CHAT_USER_MESSAGE,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { clickTestIdByDom } from "./desktop-app.js";
 
 export interface EditButtonSnapshot {
@@ -24,7 +24,7 @@ type LexicalInputE2EBridge = {
 };
 
 type LexicalInputE2EElement = HTMLElement & {
-  __luanLexicalInputE2E?: LexicalInputE2EBridge;
+  __quinLexicalInputE2E?: LexicalInputE2EBridge;
 };
 
 export async function waitForEditButtonForUserContaining(
@@ -217,7 +217,7 @@ function getEditInputDiagnostics(testIdValue: string) {
     return {
       bridgeAttr: input?.getAttribute("data-e2e-lexical-bridge") ?? null,
       bridgeProperty: Boolean(
-        (input as LexicalInputE2EElement | null)?.__luanLexicalInputE2E,
+        (input as LexicalInputE2EElement | null)?.__quinLexicalInputE2E,
       ),
       contentEditable: input?.getAttribute("contenteditable") ?? null,
       exists: Boolean(input),
@@ -233,7 +233,7 @@ async function waitForEditInputInitializers(testIdValue: string) {
     const input = document.querySelector<LexicalInputE2EElement>(
       `[data-testid="${inputTestId}"]`,
     );
-    input?.__luanLexicalInputE2E?.focus();
+    input?.__quinLexicalInputE2E?.focus();
     // 修复原因：UserMessage 和 ChatPromptEditor 都会在 RAF 回填 initialValue。
     // 等两帧后再模拟用户输入，避免刚写入的新文本被初始化回填覆盖。
     requestAnimationFrame(() => {
@@ -259,7 +259,7 @@ async function replaceContentEditableTextByDom(testIdValue: string, text: string
         const latestInput = document.querySelector<LexicalInputE2EElement>(
           `[data-testid="${inputTestId}"]`,
         );
-        const latestBridge = latestInput?.__luanLexicalInputE2E;
+        const latestBridge = latestInput?.__quinLexicalInputE2E;
         return (
           latestBridge?.getText() ??
           latestInput?.innerText ??
@@ -270,7 +270,7 @@ async function replaceContentEditableTextByDom(testIdValue: string, text: string
           .trim();
       };
 
-      const bridge = input.__luanLexicalInputE2E;
+      const bridge = input.__quinLexicalInputE2E;
       if (bridge) {
         bridge.focus();
         bridge.setText("");
@@ -281,7 +281,7 @@ async function replaceContentEditableTextByDom(testIdValue: string, text: string
           const latestInput = document.querySelector<LexicalInputE2EElement>(
             `[data-testid="${inputTestId}"]`,
           );
-          const latestBridge = latestInput?.__luanLexicalInputE2E;
+          const latestBridge = latestInput?.__quinLexicalInputE2E;
           if (!latestBridge) {
             done({
               actual: "",

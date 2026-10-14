@@ -1,6 +1,6 @@
-import type { IBroadcastService } from "@luan/services";
+import type { IBroadcastService } from "@quin/services";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createLuanStore } from "@/store/index.js";
+import { createQuinStore } from "@/store/index.js";
 
 const localStorageState = new Map<string, string>();
 
@@ -37,19 +37,19 @@ const mockBroadcastService: IBroadcastService = {
   onMessage: () => ({ dispose: () => {} }),
 };
 
-describe("createLuanStore global state", () => {
+describe("createQuinStore global state", () => {
   beforeEach(() => {
     localStorageState.clear();
   });
 
   it("默认不处于 OAuth 启动恢复中", () => {
-    const store = createLuanStore(mockBroadcastService);
+    const store = createQuinStore(mockBroadcastService);
 
     expect(store.getState().isRestoringOAuthSession).toBe(false);
   });
 
   it("支持在首次渲染前把 OAuth 恢复态初始化为 pending", () => {
-    const store = createLuanStore(mockBroadcastService, {
+    const store = createQuinStore(mockBroadcastService, {
       initialIsRestoringOAuthSession: true,
     });
 
@@ -57,7 +57,7 @@ describe("createLuanStore global state", () => {
   });
 
   it("支持请求统一登录入口直接进入指定 provider 的登录流程", () => {
-    const store = createLuanStore(mockBroadcastService);
+    const store = createQuinStore(mockBroadcastService);
 
     const requestId = store.getState().requestLoginEntry("zai");
 
@@ -80,7 +80,7 @@ describe("createLuanStore global state", () => {
   });
 
   it("登录尝试取消后不会被旧请求或后续新请求误更新", () => {
-    const store = createLuanStore(mockBroadcastService);
+    const store = createQuinStore(mockBroadcastService);
     const cancelledId = store.getState().requestLoginEntry("zai");
     store.getState().markLoginEntryAttemptStatus(cancelledId, "cancelled");
     const currentId = store.getState().requestLoginEntry("bigmodel");
@@ -95,7 +95,7 @@ describe("createLuanStore global state", () => {
   });
 
   it("只在用户从未登录进入登录态时推进鉴权会话序号", () => {
-    const store = createLuanStore(mockBroadcastService);
+    const store = createQuinStore(mockBroadcastService);
     const user = { id: "user-1", username: "tester", displayName: "Tester" };
 
     store.getState().setUser(user);
@@ -111,7 +111,7 @@ describe("createLuanStore global state", () => {
   });
 
   it("同一自动完成历史保留首次鉴权会话且拒绝旧会话回写", () => {
-    const store = createLuanStore(mockBroadcastService);
+    const store = createQuinStore(mockBroadcastService);
     const user = { id: "user-1", username: "tester", displayName: "Tester" };
     const firstCompletedAt = Date.now() - 10_000;
     const secondCompletedAt = Date.now() - 1_000;
@@ -186,7 +186,7 @@ describe("createLuanStore global state", () => {
   });
 
   it("记录最近一次 OAuth 成功的平台", () => {
-    const store = createLuanStore(mockBroadcastService);
+    const store = createQuinStore(mockBroadcastService);
 
     store.getState().markOAuthSuccess("zai");
 
@@ -195,16 +195,16 @@ describe("createLuanStore global state", () => {
   });
 
   it("性能模式默认关闭，并持久化用户选择", () => {
-    const store = createLuanStore(mockBroadcastService);
+    const store = createQuinStore(mockBroadcastService);
 
     expect(store.getState().performanceMode).toBe(false);
 
     store.getState().setPerformanceMode(true);
 
     expect(store.getState().performanceMode).toBe(true);
-    expect(localStorageState.get("luan-performance-mode")).toBe("true");
+    expect(localStorageState.get("quin-performance-mode")).toBe("true");
     expect(
-      createLuanStore(mockBroadcastService).getState().performanceMode,
+      createQuinStore(mockBroadcastService).getState().performanceMode,
     ).toBe(true);
   });
 });

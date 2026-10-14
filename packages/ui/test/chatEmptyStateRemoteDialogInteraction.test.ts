@@ -8,7 +8,7 @@ vi.mock("@/hooks/useRemoteConnectionEntryVisibility.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },

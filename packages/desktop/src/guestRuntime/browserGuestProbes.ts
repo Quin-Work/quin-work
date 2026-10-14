@@ -60,7 +60,7 @@ export function elementInfoRuntime(options: {
 }
 
 export function overlayRuntime(options: { x: number; y: number; remove?: boolean }): void {
-  const id = "__luan-playwright-element-screenshot-overlay";
+  const id = "__quin-playwright-element-screenshot-overlay";
   document.getElementById(id)?.remove();
   if (options.remove) return;
   const root = document.createElement("div");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { UsageEntitlementSnapshot, UsageQuotaLimit } from "@luan/shared";
+import type { UsageEntitlementSnapshot, UsageQuotaLimit } from "@quin/shared";
 import type { CodingPlanUsageRemainingState } from "@/CodingPlanUsageRemainingPanel.js";
 import { resolveChatCodingPlanResetOpportunityBadge } from "@/chat-input-toolbar/codingPlanResetOpportunityBadge.js";
 import { buildCodingPlanQuotaResetDialogConfig } from "@/components/coding-plan-quota-reset/buildCodingPlanQuotaResetDialogConfig.js";

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import appIconUrl from "@/assets/luan-app-icon.png";
+import appIconUrl from "@/assets/quin-app-icon.png";
 import { cn } from "@/components/lib/utils.js";
 
 interface RootStartupLoadingProps {
@@ -19,14 +19,14 @@ export function RootStartupLoading({ label, children, busy = true }: RootStartup
       aria-label={label}
       data-testid="root-startup-loading"
     >
-      <LuanStartupLogoBadge />
+      <QuinStartupLogoBadge />
       {children}
     </div>
   );
 }
 
 /** 初始化与引导共用品牌图标：直接用「蓝紫渐变 + 黑底」应用图标，不再套浅色渐变外壳。 */
-export function LuanStartupLogoBadge({ animated = true }: { animated?: boolean }) {
+export function QuinStartupLogoBadge({ animated = true }: { animated?: boolean }) {
   return (
     <img
       src={appIconUrl}
@@ -36,7 +36,7 @@ export function LuanStartupLogoBadge({ animated = true }: { animated?: boolean }
       className={cn(
         "size-24 shrink-0 object-contain",
         // 动效保持低戏剧性：仅透明度脉冲，不做位移或缩放。
-        animated && "motion-safe:animate-[luan-brand-pulse_1.5s_ease-in-out_infinite]",
+        animated && "motion-safe:animate-[quin-brand-pulse_1.5s_ease-in-out_infinite]",
       )}
     />
   );

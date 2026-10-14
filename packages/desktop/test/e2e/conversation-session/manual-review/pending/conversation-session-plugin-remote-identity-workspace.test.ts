@@ -205,16 +205,16 @@ async function seedRemoteFixture(
   const command = [
     "set -eu",
     `rm -rf -- ${quoteShell(workspacePath)}`,
-    `mkdir -p -- ${quoteShell(posix.join(pluginRoot, ".luan-plugin"))}`,
+    `mkdir -p -- ${quoteShell(posix.join(pluginRoot, ".quin-plugin"))}`,
     `mkdir -p -- ${quoteShell(posix.join(pluginRoot, "skills", "identity"))}`,
-    `mkdir -p -- ${quoteShell(posix.join(workspacePath, ".luan"))}`,
+    `mkdir -p -- ${quoteShell(posix.join(workspacePath, ".quin"))}`,
     writeBase64Command(
-      posix.join(pluginRoot, ".luan-plugin", "plugin.json"),
+      posix.join(pluginRoot, ".quin-plugin", "plugin.json"),
       `${JSON.stringify(manifest, null, 2)}\n`,
     ),
     writeBase64Command(posix.join(pluginRoot, "skills", "identity", "SKILL.md"), skill),
     writeBase64Command(
-      posix.join(workspacePath, ".luan", "config.json"),
+      posix.join(workspacePath, ".quin", "config.json"),
       `${JSON.stringify(config, null, 2)}\n`,
     ),
   ].join(" && ");
@@ -229,7 +229,7 @@ async function readRemoteWorkspaceConfig(
 ): Promise<string> {
   const result = await runSSHCommand(
     target,
-    `cat -- ${quoteShell(posix.join(workspacePath, ".luan", "config.json"))}`,
+    `cat -- ${quoteShell(posix.join(workspacePath, ".quin", "config.json"))}`,
   );
   expect(result.code).toBe(0);
   return result.stdout;

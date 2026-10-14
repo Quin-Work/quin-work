@@ -1,8 +1,8 @@
 import {
   TID_SETTINGS_BACK_BUTTON,
   TID_V4_COMPOSER_INPUT,
-  type LuanPluginComponentKind,
-} from "@luan/shared";
+  type QuinPluginComponentKind,
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,
@@ -67,7 +67,7 @@ describe("PLM-LC-003 Personal Source 插件主生命周期 E2E", () => {
       "command",
       "agent",
       "hook",
-    ] satisfies LuanPluginComponentKind[]) {
+    ] satisfies QuinPluginComponentKind[]) {
       await waitForPluginControl("plugin-store-component-section", { componentKind: kind }, 30000);
     }
     await capturePluginManualReview("PLM-LC-003", "uninstalled-five-components");
@@ -110,20 +110,20 @@ describe("PLM-LC-003 Personal Source 插件主生命周期 E2E", () => {
         }
         const store = (
           window as typeof window & {
-            __luanSessionStoreE2E?: {
+            __quinSessionStoreE2E?: {
               getState: () => { workspaces: Record<string, ComposerEvidenceWorkspace> };
             };
           }
-        ).__luanSessionStoreE2E;
+        ).__quinSessionStoreE2E;
         const state = store?.getState();
         return {
           composers: Array.from(
             document.querySelectorAll<
-              HTMLElement & { __luanLexicalInputE2E?: { getText: () => string } }
+              HTMLElement & { __quinLexicalInputE2E?: { getText: () => string } }
             >('[data-testid="v4-composer-input"]'),
           ).map(
             (element) =>
-              element.__luanLexicalInputE2E?.getText() ??
+              element.__quinLexicalInputE2E?.getText() ??
               element.innerText ??
               element.textContent ??
               "",

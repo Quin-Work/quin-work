@@ -1,4 +1,4 @@
-import type { ProviderSettingsView } from "@luan/services";
+import type { ProviderSettingsView } from "@quin/services";
 
 export interface ManualClaimPlanStartUsingTarget {
   readonly providerExecutable?: boolean;

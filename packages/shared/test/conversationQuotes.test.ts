@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conversationQuotesSchema } from "../src/conversationSelection.js";
-import { conversationInputIntentSchema } from "../src/luan-protocol-v4/input-intent.js";
+import { conversationInputIntentSchema } from "../src/quin-protocol-v4/input-intent.js";
 
 const quotes = [
   {

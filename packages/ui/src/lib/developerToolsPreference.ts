@@ -1,6 +1,6 @@
 export const DEVELOPER_TOOLS_STORAGE_KEYS = [
-  "luan:developer-tools:enabled",
-  "luan:token-debug:enabled",
+  "quin:developer-tools:enabled",
+  "quin:token-debug:enabled",
 ] as const;
 
 const DISABLED_VALUES = new Set(["0", "false", "off", "no"]);

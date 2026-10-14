@@ -1,17 +1,17 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { LuanGroupedTaskViewNode } from "@luan/services";
-import { CRON_DEFAULT_GROUP_ID } from "@luan/shared";
+import type { QuinGroupedTaskViewNode } from "@quin/services";
+import { CRON_DEFAULT_GROUP_ID } from "@quin/shared";
 import { describe, expect, it } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { GroupDragOverlay } from "@/workspace-grouped-tasks/group-drag-overlay.js";
 
-type GroupNode = Extract<LuanGroupedTaskViewNode, { type: "group" }>;
+type GroupNode = Extract<QuinGroupedTaskViewNode, { type: "group" }>;
 
 function renderOverlay(node: GroupNode) {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(GroupDragOverlay, { node }),
     ),

@@ -1,5 +1,5 @@
-import type { CuaPermissionKind } from "@luan/shared";
-import type { CuaPermissionStatus } from "@luan/services";
+import type { CuaPermissionKind } from "@quin/shared";
+import type { CuaPermissionStatus } from "@quin/services";
 
 function isActionablePermissionState(state: CuaPermissionStatus["accessibility"]): boolean {
   return state === "denied" || state === "stale";

@@ -49,8 +49,8 @@ describe("detectArchitectureMismatch", () => {
 
 describe("resolveArchitectureDownloadUrl", () => {
   it("按语言分流到官网下载页", () => {
-    expect(resolveArchitectureDownloadUrl("zh-CN")).toBe("https://www.luanwork.com/cn");
-    expect(resolveArchitectureDownloadUrl("en-US")).toBe("https://www.luanwork.com/en");
+    expect(resolveArchitectureDownloadUrl("zh-CN")).toBe("https://www.quinwork.com/cn");
+    expect(resolveArchitectureDownloadUrl("en-US")).toBe("https://www.quinwork.com/en");
   });
 });
 

@@ -215,7 +215,7 @@ test("画布条目编成可钉记录：句柄照抄；条目已不在清单里�
       mimeType: "image/png",
       sizeBytes: 10,
       sourceSessionId: "session-1",
-      uri: "luan-artifact://artifact-1",
+      uri: "quin-artifact://artifact-1",
     },
   };
   assert.deepEqual(canvasPinTargetFromCanvasItem({ id: "tool-1", item }), {
@@ -226,7 +226,7 @@ test("画布条目编成可钉记录：句柄照抄；条目已不在清单里�
     sizeBytes: 10,
     sourceSessionId: "session-1",
     title: "图表",
-    uri: "luan-artifact://artifact-1",
+    uri: "quin-artifact://artifact-1",
   });
 
   assert.deepEqual(canvasPinTargetFromCanvasItem({ id: "gone-1" }), {

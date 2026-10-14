@@ -2,7 +2,7 @@ import { CheckIcon, MinusIcon, XIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog.js";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export type RemoteWizardStep = "kind" | "settings" | "connecting" | "directory";
 
@@ -35,7 +35,7 @@ function getStepIndex(step: RemoteWizardStep): number {
 }
 
 export function RemoteConnectionWizardSidebar({ currentStep }: { currentStep: RemoteWizardStep }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const currentIndex = getStepIndex(currentStep);
 
   return (
@@ -146,7 +146,7 @@ export function RemoteConnectionWizardHeader({
   onMinimize?: () => void;
   onClose?: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <div className="space-y-2">

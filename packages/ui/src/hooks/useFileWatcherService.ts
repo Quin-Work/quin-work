@@ -5,8 +5,8 @@
  * 目录内容变更时自动 refresh，无需手动刷新。
  */
 import { useState, useEffect, useCallback } from "react";
-import type { FileEntry } from "@luan/shared";
-import type { IDisposable } from "@luan/rpc";
+import type { FileEntry } from "@quin/shared";
+import type { IDisposable } from "@quin/rpc";
 import { useServices } from "./useServices.js";
 import { logger } from "@/logger.js";
 

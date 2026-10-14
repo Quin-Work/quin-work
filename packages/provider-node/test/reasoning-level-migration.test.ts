@@ -12,14 +12,14 @@ import {
   createRegistryProviderConfig,
   type ModelSelection,
   type ProviderRegistryServiceSnapshot,
-} from "@luan/provider";
-import { NodeLuanBuiltinProviderConfigSource } from "../src/index.js";
+} from "@quin/provider";
+import { NodeQuinBuiltinProviderConfigSource } from "../src/index.js";
 import { createNodeModelSelectionFacade } from "../src/model-selection-facade.js";
 import { legacyReasoningLevelRenames } from "../src/legacy-reasoning-level-renames.js";
 
-const source = new NodeLuanBuiltinProviderConfigSource({
+const source = new NodeQuinBuiltinProviderConfigSource({
   bundledFilePath: fileURLToPath(
-    new URL("../../../config/provider/luan-builtin.json", import.meta.url),
+    new URL("../../../config/provider/quin-builtin.json", import.meta.url),
   ),
   watch: false,
 });
@@ -32,17 +32,17 @@ afterAll(() => source.dispose());
 function view(modelId: string, level: string, personalModels = ModelConfigRules.empty()) {
   const config = {
     revision: "c",
-    luanBuiltinRevision: "b",
+    quinBuiltinRevision: "b",
     personalRevision: "p",
-    luanBuiltinProviders: builtin.providers,
-    luanBuiltinProviderTemplates: builtin.templates,
+    quinBuiltinProviders: builtin.providers,
+    quinBuiltinProviderTemplates: builtin.templates,
     personalProviders: ProviderConfigMap.empty(),
-    luanBuiltinModelRules: builtin.models,
+    quinBuiltinModelRules: builtin.models,
     personalModels,
   };
   const account = {
     revision: "a",
-    basedOnLuanBuiltinRevision: "b",
+    basedOnQuinBuiltinRevision: "b",
     providers: new ProviderConfigMap([
       [
         "account:bigmodel-individual-coding-plan",

@@ -6,7 +6,7 @@ import {
   FolderOutputIcon,
   Trash2Icon,
 } from "lucide-react";
-import type { LibraryEntry } from "@luan/services";
+import type { LibraryEntry } from "@quin/services";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import {

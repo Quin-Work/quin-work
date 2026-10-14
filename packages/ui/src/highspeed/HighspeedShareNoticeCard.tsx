@@ -7,7 +7,7 @@ import shareDialogNoiseUrl from "@/assets/highspeed/share-dialog-noise.png";
 import shareDialogNoiseLightUrl from "@/assets/highspeed/share-dialog-noise-light.png";
 import zaiLogoUrl from "@/assets/highspeed/zai-logo.png";
 import { Button } from "@/components/ui/button.js";
-import { LuanWordmarkLogo } from "@/components/ui/LuanAboutLogo.js";
+import { QuinWordmarkLogo } from "@/components/ui/QuinAboutLogo.js";
 import {
   Dialog,
   DialogClose,
@@ -27,7 +27,7 @@ import {
   resolveHighspeedShareNoticeMetrics,
 } from "@/highspeed/highspeedShare.js";
 import { calculateHighspeedSavedDurationMs } from "@/highspeed/highspeedSavedTime.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 
 export function HighspeedShareNoticeCard({
@@ -37,7 +37,7 @@ export function HighspeedShareNoticeCard({
   notice: GlobalNoticeEnvelope;
   onDismiss: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [open, setOpen] = useState(false);
   const payload = isHighspeedShareNoticePayload(notice.payload) ? notice.payload : null;
   if (!payload) return null;
@@ -74,8 +74,8 @@ export function HighspeedShareNoticeCard({
             data-highspeed-card-background="dark"
           />
           <div className="highspeed-sidebar-share-card__content">
-            <div className="highspeed-sidebar-share-card__title" role="img" aria-label="Luan Work">
-              <LuanWordmarkLogo className="highspeed-sidebar-share-card__wordmark" />
+            <div className="highspeed-sidebar-share-card__title" role="img" aria-label="Quin Work">
+              <QuinWordmarkLogo className="highspeed-sidebar-share-card__wordmark" />
             </div>
             <Button
               type="button"
@@ -152,7 +152,7 @@ export function HighspeedShareDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const prefersReducedMotion = useReducedMotion();
   const speedup = highspeedSpeedup(metrics);
   const savedDurationMs = metrics.savedDurationMs ?? calculateHighspeedSavedDurationMs(metrics);

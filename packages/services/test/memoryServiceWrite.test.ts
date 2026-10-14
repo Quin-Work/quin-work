@@ -9,10 +9,10 @@ import {
   PROJECT_MEMORY_INDEX_PROTECTED_ERROR_CODE,
   type ProjectMemoryMetadata,
 } from "../src/memory/memory.js";
-import { getLuanDataRootDir, setDataBaseDir } from "../src/paths.js";
+import { getQuinDataRootDir, setDataBaseDir } from "../src/paths.js";
 
 /**
- * 记忆条目的**写入侧**（PRD-Luan-Work.md FR-18.M4：编辑 / 删除 / 固定 / 忽略）。
+ * 记忆条目的**写入侧**（PRD-Quin-Work.md FR-18.M4：编辑 / 删除 / 固定 / 忽略）。
  *
  * 这里守的是一组"能不能被绕过"的性质，而不是功能有没有按钮：
  *
@@ -27,11 +27,11 @@ const WORKSPACE_ID = "demo-0123456789abcdef";
 async function withMemoryDir(
   run: (paths: { memoryRoot: string; workspaceId: string }) => Promise<void>,
 ): Promise<void> {
-  const dir = await mkdtemp(join(tmpdir(), "luan-memory-write-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-memory-write-"));
   setDataBaseDir(dir);
   try {
     const memoryRoot = join(
-      getLuanDataRootDir(),
+      getQuinDataRootDir(),
       "cli",
       "memories",
       "projects",

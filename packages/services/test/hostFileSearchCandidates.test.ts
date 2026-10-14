@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { WorkspaceFileEntry } from "@luan/shared";
-import { packWorkspaceFileEntries } from "@luan/shared/workspaceFileEntriesCodec";
+import type { WorkspaceFileEntry } from "@quin/shared";
+import { packWorkspaceFileEntries } from "@quin/shared/workspaceFileEntriesCodec";
 import {
   filterWorkspaceFileSearchCandidates,
   mapWorkspaceFileEntriesToSearchCandidates,
-} from "@luan/shared/workspaceFileSearch";
+} from "@quin/shared/workspaceFileSearch";
 import {
   buildHostFileSearchCandidates,
   searchHostFileCandidates,

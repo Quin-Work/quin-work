@@ -15,8 +15,8 @@ const mocks = vi.hoisted(() => ({
   invalidateDraftRuntime: vi.fn(),
 }));
 
-vi.mock("@/store/luanSessionStore.js", () => ({
-  useLuanSessionStore: {
+vi.mock("@/store/quinSessionStore.js", () => ({
+  useQuinSessionStore: {
     getState: () => ({ invalidateDraftRuntime: mocks.invalidateDraftRuntime }),
   },
 }));

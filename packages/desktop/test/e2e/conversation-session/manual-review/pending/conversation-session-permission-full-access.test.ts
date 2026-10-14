@@ -69,9 +69,9 @@ describe("PA158 审批完全访问", () => {
       'button[role="option"][aria-label="完全访问"],button[role="option"][aria-label="Full access"]',
     );
     await fullAccess.waitForDisplayed();
-    if (process.env.LUAN_E2E_ARTIFACT_DIR) {
+    if (process.env.QUIN_E2E_ARTIFACT_DIR) {
       await browser.saveScreenshot(
-        join(process.env.LUAN_E2E_ARTIFACT_DIR, "permission-full-access.png"),
+        join(process.env.QUIN_E2E_ARTIFACT_DIR, "permission-full-access.png"),
       );
     }
     await fullAccess.click();

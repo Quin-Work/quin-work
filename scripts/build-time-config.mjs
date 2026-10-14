@@ -39,18 +39,18 @@ export async function resolveBuildTimeConfig(
 ) {
   const defaults = await readPrivateDefaults(defaultsPath);
   return {
-    armsRumEndpoint: pickValue(env, defaults, "LUAN_ARMS_RUM_ENDPOINT"),
-    telemetryReportEndpoint: pickValue(env, defaults, "LUAN_TELEMETRY_REPORT_ENDPOINT"),
+    armsRumEndpoint: pickValue(env, defaults, "QUIN_ARMS_RUM_ENDPOINT"),
+    telemetryReportEndpoint: pickValue(env, defaults, "QUIN_TELEMETRY_REPORT_ENDPOINT"),
     autoUpdateEnabled: ENABLED_VALUES.has(
-      pickValue(env, defaults, "LUAN_AUTO_UPDATE").toLowerCase(),
+      pickValue(env, defaults, "QUIN_AUTO_UPDATE").toLowerCase(),
     ),
   };
 }
 
 export function createBuildTimeConfigDefines(config) {
   return {
-    __LUAN_ARMS_RUM_ENDPOINT__: JSON.stringify(config.armsRumEndpoint),
-    __LUAN_TELEMETRY_REPORT_ENDPOINT__: JSON.stringify(config.telemetryReportEndpoint),
-    __LUAN_AUTO_UPDATE_ENABLED__: JSON.stringify(config.autoUpdateEnabled),
+    __QUIN_ARMS_RUM_ENDPOINT__: JSON.stringify(config.armsRumEndpoint),
+    __QUIN_TELEMETRY_REPORT_ENDPOINT__: JSON.stringify(config.telemetryReportEndpoint),
+    __QUIN_AUTO_UPDATE_ENABLED__: JSON.stringify(config.autoUpdateEnabled),
   };
 }

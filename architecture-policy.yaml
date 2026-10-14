@@ -3,7 +3,7 @@ version: 1
 # 存量模块先标记为 legacy；新模块或完成迁移的模块设置 managed: true。
 modules:
   # FR-12.12：传输层底座，零外部依赖；被 services/desktop/client 反复引用。
-  # 注意 deep-import 的口径：治理脚本只解析相对路径导入（`@luan/rpc` 这类包名不参与判定），
+  # 注意 deep-import 的口径：治理脚本只解析相对路径导入（`@quin/rpc` 这类包名不参与判定），
   # 所以公开入口约束的是包内与相对导入，不是"所有调用方都会被拦住"。
   - id: rpc
     roots: [packages/rpc/src]
@@ -72,8 +72,8 @@ modules:
   - id: server
     roots: [packages/server/src]
     managed: false
-  - id: luan-server-cli
-    roots: [packages/luan-server-cli/src]
+  - id: quin-server-cli
+    roots: [packages/quin-server-cli/src]
     managed: false
   - id: ui
     roots: [packages/ui/src]
@@ -93,8 +93,8 @@ modules:
   - id: e2e-report
     roots: [packages/e2e-report/src]
     managed: false
-  - id: luan-cli
-    roots: [apps/luan-cli]
+  - id: quin-cli
+    roots: [apps/quin-cli]
     managed: false
 
   - id: gen-ui-protocol
@@ -147,13 +147,13 @@ modules:
       domain: "."
     owner: plugin
   - id: mcp-ui
-    roots: [apps/luan-cli/packages/bootstrap/src/luan-protocol/mcp-ui]
+    roots: [apps/quin-cli/packages/bootstrap/src/quin-protocol/mcp-ui]
     managed: true
-    requires: [luan-cli, shared, mcp-apps-protocol]
+    requires: [quin-cli, shared, mcp-apps-protocol]
     publicEntrypoints:
       [
-        apps/luan-cli/packages/bootstrap/src/luan-protocol/mcp-ui/index.ts,
-        apps/luan-cli/packages/bootstrap/src/luan-protocol/mcp-ui/contract.ts,
+        apps/quin-cli/packages/bootstrap/src/quin-protocol/mcp-ui/index.ts,
+        apps/quin-cli/packages/bootstrap/src/quin-protocol/mcp-ui/contract.ts,
       ]
     layers:
       app: "."

@@ -1,5 +1,5 @@
-import type { ModelSelection } from "@luan/shared";
-import type { IModelSelectionService } from "@luan/services";
+import type { ModelSelection } from "@quin/shared";
+import type { IModelSelectionService } from "@quin/services";
 
 /** 在 Automation Select 转为一次 Submission 的边界固定模型身份。 */
 export async function resolveAutomationSubmissionModelSelection(params: {

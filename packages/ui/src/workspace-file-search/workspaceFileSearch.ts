@@ -1,1 +1,1 @@
-export * from "@luan/shared/workspaceFileSearch";
+export * from "@quin/shared/workspaceFileSearch";

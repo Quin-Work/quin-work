@@ -17,7 +17,7 @@ import type { BoardGridId } from "./engine/index.js";
 import type { BoardToolId } from "./engine/editor/tools.js";
 
 /**
- * 画板顶栏与工具条的**纯模型**（PRD-Luan-Work.md 画板面板布局）。
+ * 画板顶栏与工具条的**纯模型**（PRD-Quin-Work.md 画板面板布局）。
  *
  * 工具清单、背景样式清单、主题模式与"实际用哪个明暗"的算法都放这里，理由与 engine 的纯决策层相同：
  * 规则要能在没有 DOM 的用例里成立，组件只负责把它们摆到屏幕上。

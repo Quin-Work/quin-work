@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 把「应用用量」面板的数据源从「本地 session JSON 文件 + 字符估算」整条替换为 luan agent SQLite 库（`model_usage` / `turn_usage` / `tool_usage`）的真实统计，并新增真实 token 拆分、可靠性指标、工具使用区块。
+**Goal:** 把「应用用量」面板的数据源从「本地 session JSON 文件 + 字符估算」整条替换为 quin agent SQLite 库（`model_usage` / `turn_usage` / `tool_usage`）的真实统计，并新增真实 token 拆分、可靠性指标、工具使用区块。
 
-**Architecture:** agent 子进程内用 SQL 聚合（adapters repo）→ 纯函数 builder 组装快照（bootstrap）→ 新增 Luan Work Protocol 方法 `usage/stats`（shared schema + bootstrap handler）→ 宿主 `usageStatsService` 经 `luanAgentService` 走协议取数（packages/services）→ UI 重绘 4 个区块（packages/ui）。聚合放在 agent 侧，天然受 30 天保留期约束。
+**Architecture:** agent 子进程内用 SQL 聚合（adapters repo）→ 纯函数 builder 组装快照（bootstrap）→ 新增 Quin Work Protocol 方法 `usage/stats`（shared schema + bootstrap handler）→ 宿主 `usageStatsService` 经 `quinAgentService` 走协议取数（packages/services）→ UI 重绘 4 个区块（packages/ui）。聚合放在 agent 侧，天然受 30 天保留期约束。
 
 **Tech Stack:** TypeScript, Node.js `node:sqlite` (`DatabaseSync`), zod, React, vitest, lucide-react, recharts。
 
@@ -17,7 +17,7 @@
 - 新时间范围类型：`AppUsageRange = "7d" | "30d"`（App Usage 专用，**不复用** `UsageStatsRange`，后者仍服务 Coding Plan/monitor 路径）。
 - 新协议方法常量名：`usageStats`，方法字符串 `"usage/stats"`。
 - agent 侧只读聚合端口方法：`UsageStorePort.queryAppUsage(input: AppUsageQueryInput): Promise<AppUsageQueryResult>`。
-- 纯函数 builder：`buildAppUsageSnapshot(result, opts): AppUsageSnapshot`，位于 `apps/luan-cli/packages/bootstrap/src/luan-protocol/usage-stats-builder.ts`。
+- 纯函数 builder：`buildAppUsageSnapshot(result, opts): AppUsageSnapshot`，位于 `apps/quin-cli/packages/bootstrap/src/quin-protocol/usage-stats-builder.ts`。
 - 时区按「固定偏移」归日：`tzOffsetMs`（由 handler 用 Intl 计算并下传），`dayIndex = floor((started_at + tzOffsetMs) / 86400000)`。DST 边界有微小误差，可接受（注释里写明）。
 
 ## 文件结构图（创建 / 修改）
@@ -26,22 +26,22 @@
 - Modify `packages/shared/src/usage-stats.ts` — 删字符估算类型，新增 App Usage zod schema + 类型 + `AppUsageRange`。
 
 **Phase 1 — agent 读层**
-- Modify `apps/luan-cli/packages/contracts/src/interfaces/session-store.port.ts` — 新增 `AppUsageQueryInput` / `AppUsageQueryResult` 等 raw 类型 + `queryAppUsage` 端口方法。
-- Modify `apps/luan-cli/packages/adapters/src/storage/session-store/repositories/usage.ts` — 新增 `queryAppUsage(db, input)` 的 SQL 聚合。
-- Modify `apps/luan-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts` — 代理 `queryAppUsage`。
-- Test `apps/luan-cli/packages/adapters/tests/usage-query.test.ts` — repo 聚合断言。
+- Modify `apps/quin-cli/packages/contracts/src/interfaces/session-store.port.ts` — 新增 `AppUsageQueryInput` / `AppUsageQueryResult` 等 raw 类型 + `queryAppUsage` 端口方法。
+- Modify `apps/quin-cli/packages/adapters/src/storage/session-store/repositories/usage.ts` — 新增 `queryAppUsage(db, input)` 的 SQL 聚合。
+- Modify `apps/quin-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts` — 代理 `queryAppUsage`。
+- Test `apps/quin-cli/packages/adapters/tests/usage-query.test.ts` — repo 聚合断言。
 
 **Phase 2 — builder + 协议**
-- Create `apps/luan-cli/packages/bootstrap/src/luan-protocol/usage-stats-builder.ts` — 纯函数 builder + `tzOffsetMs` 助手。
-- Test `apps/luan-cli/packages/bootstrap/tests/usage-stats-builder.test.ts`。
-- Modify `packages/shared/src/luan-protocol/index.ts` — 注册 `usageStats` 方法 + 入参/结果 schema。
-- Modify `apps/luan-cli/packages/bootstrap/src/luan-protocol/server-operations.ts` — `usageStats` handler。
-- Modify `apps/luan-cli/packages/bootstrap/src/luan-protocol/server.ts` — dispatch case。
-- Modify `packages/services/src/luan-agent/luanAgentService.ts` (+ 其类型/接口文件) — `getAppUsageStats` 方法。
+- Create `apps/quin-cli/packages/bootstrap/src/quin-protocol/usage-stats-builder.ts` — 纯函数 builder + `tzOffsetMs` 助手。
+- Test `apps/quin-cli/packages/bootstrap/tests/usage-stats-builder.test.ts`。
+- Modify `packages/shared/src/quin-protocol/index.ts` — 注册 `usageStats` 方法 + 入参/结果 schema。
+- Modify `apps/quin-cli/packages/bootstrap/src/quin-protocol/server-operations.ts` — `usageStats` handler。
+- Modify `apps/quin-cli/packages/bootstrap/src/quin-protocol/server.ts` — dispatch case。
+- Modify `packages/services/src/quin-agent/quinAgentService.ts` (+ 其类型/接口文件) — `getAppUsageStats` 方法。
 
 **Phase 3 — 宿主服务**
 - Modify `packages/services/src/usage-stats/usageStatsService.ts` — 重写 `getAppUsageSnapshot` 走协议。
-- Modify `packages/desktop/src/host/remoteWorkspaceServiceCollection.ts` — 注入 `luanAgentService`。
+- Modify `packages/desktop/src/host/remoteWorkspaceServiceCollection.ts` — 注入 `quinAgentService`。
 - Delete `packages/services/src/usage-stats/usageStatsAggregator.ts`、`repo/sessionUsageRepo.ts`、`usageStatsSeries.ts`（若存在）。
 - Modify `packages/services/src/usage-stats/usageStats.ts` — `getAppUsageSnapshot` 入参类型改 `AppUsageRequest`（range: AppUsageRange）。
 
@@ -209,7 +209,7 @@ git commit -m "feat(usage): add app usage db-backed DTO schemas"
 ### Task 1: contracts 增加 raw 查询类型与端口方法
 
 **Files:**
-- Modify: `apps/luan-cli/packages/contracts/src/interfaces/session-store.port.ts`
+- Modify: `apps/quin-cli/packages/contracts/src/interfaces/session-store.port.ts`
 
 - [ ] **Step 1: 在 `UsageStorePort` 之前插入 raw 查询类型**
 
@@ -303,13 +303,13 @@ export interface UsageStorePort {
 
 - [ ] **Step 3: 编译验证**
 
-Run: `cd apps/luan-cli/packages/contracts && npx tsc --noEmit`
+Run: `cd apps/quin-cli/packages/contracts && npx tsc --noEmit`
 Expected: PASS（实现类 `SqliteSessionStore` 未实现新方法的报错会在它的包里出现，不在 contracts 包内，本步 PASS）。
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add apps/luan-cli/packages/contracts/src/interfaces/session-store.port.ts
+git add apps/quin-cli/packages/contracts/src/interfaces/session-store.port.ts
 git commit -m "feat(contracts): add app usage read port + raw query types"
 ```
 
@@ -318,13 +318,13 @@ git commit -m "feat(contracts): add app usage read port + raw query types"
 ### Task 2: adapters 实现 SQL 聚合 + 代理（先写测试）
 
 **Files:**
-- Test: `apps/luan-cli/packages/adapters/tests/usage-query.test.ts`
-- Modify: `apps/luan-cli/packages/adapters/src/storage/session-store/repositories/usage.ts`
-- Modify: `apps/luan-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts`
+- Test: `apps/quin-cli/packages/adapters/tests/usage-query.test.ts`
+- Modify: `apps/quin-cli/packages/adapters/src/storage/session-store/repositories/usage.ts`
+- Modify: `apps/quin-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts`
 
 - [ ] **Step 1: 写失败测试**
 
-创建 `apps/luan-cli/packages/adapters/tests/usage-query.test.ts`：
+创建 `apps/quin-cli/packages/adapters/tests/usage-query.test.ts`：
 
 ```typescript
 import { mkdtemp, rm } from "node:fs/promises";
@@ -337,14 +337,14 @@ import {
   createToolCallId,
   createTraceId,
   createTurnId,
-} from "@luan/contracts";
+} from "@quin/contracts";
 import { createSqliteSessionStore } from "../src/storage/index.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
 describe("queryAppUsage", () => {
   it("aggregates tokens, tools, and per-day buckets within range", async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), "luan-usage-query-"));
+    const tempRoot = await mkdtemp(join(tmpdir(), "quin-usage-query-"));
     const dbPath = join(tempRoot, "session.sqlite");
     const store = createSqliteSessionStore({ dbPath });
     const sessionID = createSessionId("uq");
@@ -462,12 +462,12 @@ describe("queryAppUsage", () => {
 
 - [ ] **Step 2: 运行确认失败**
 
-Run: `cd apps/luan-cli && npx vitest run packages/adapters/tests/usage-query.test.ts`
+Run: `cd apps/quin-cli && npx vitest run packages/adapters/tests/usage-query.test.ts`
 Expected: FAIL（`store.queryAppUsage is not a function`）。
 
 - [ ] **Step 3: 在 repo 实现 `queryAppUsage`**
 
-在 `apps/luan-cli/packages/adapters/src/storage/session-store/repositories/usage.ts` 末尾（`function integer` 之前）加：
+在 `apps/quin-cli/packages/adapters/src/storage/session-store/repositories/usage.ts` 末尾（`function integer` 之前）加：
 
 ```typescript
 import type {
@@ -477,7 +477,7 @@ import type {
   AppUsageDayModelRow,
   AppUsageModelRow,
   AppUsageToolRow,
-} from "@luan/contracts";
+} from "@quin/contracts";
 
 // 说明：按本地日归桶用固定偏移 tzOffsetMs，dayIndex = floor((started_at + off)/DAY)。
 // DST 跨日边界存在最多 1 小时误差，对用量统计可接受。
@@ -672,12 +672,12 @@ export async function queryAppUsage(
 
 - [ ] **Step 4: 在 sqlite-session-store 代理新方法**
 
-在 `apps/luan-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts` 的 usage 代理段（约 203-217 行，`pruneUsage` 之后）加：
+在 `apps/quin-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts` 的 usage 代理段（约 203-217 行，`pruneUsage` 之后）加：
 
 ```typescript
 async queryAppUsage(
-  input: import("@luan/contracts").AppUsageQueryInput,
-): Promise<import("@luan/contracts").AppUsageQueryResult> {
+  input: import("@quin/contracts").AppUsageQueryInput,
+): Promise<import("@quin/contracts").AppUsageQueryResult> {
   return usageRepository.queryAppUsage(this.db, input);
 }
 ```
@@ -686,15 +686,15 @@ async queryAppUsage(
 
 - [ ] **Step 5: 运行测试至通过**
 
-Run: `cd apps/luan-cli && npx vitest run packages/adapters/tests/usage-query.test.ts`
+Run: `cd apps/quin-cli && npx vitest run packages/adapters/tests/usage-query.test.ts`
 Expected: PASS。
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add apps/luan-cli/packages/adapters/src/storage/session-store/repositories/usage.ts \
-        apps/luan-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts \
-        apps/luan-cli/packages/adapters/tests/usage-query.test.ts
+git add apps/quin-cli/packages/adapters/src/storage/session-store/repositories/usage.ts \
+        apps/quin-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts \
+        apps/quin-cli/packages/adapters/tests/usage-query.test.ts
 git commit -m "feat(adapters): aggregate app usage from sqlite usage tables"
 ```
 
@@ -705,20 +705,20 @@ git commit -m "feat(adapters): aggregate app usage from sqlite usage tables"
 ### Task 3: 纯函数 builder（先写测试）
 
 **Files:**
-- Test: `apps/luan-cli/packages/bootstrap/tests/usage-stats-builder.test.ts`
-- Create: `apps/luan-cli/packages/bootstrap/src/luan-protocol/usage-stats-builder.ts`
+- Test: `apps/quin-cli/packages/bootstrap/tests/usage-stats-builder.test.ts`
+- Create: `apps/quin-cli/packages/bootstrap/src/quin-protocol/usage-stats-builder.ts`
 
 - [ ] **Step 1: 写失败测试**
 
-创建 `apps/luan-cli/packages/bootstrap/tests/usage-stats-builder.test.ts`：
+创建 `apps/quin-cli/packages/bootstrap/tests/usage-stats-builder.test.ts`：
 
 ```typescript
 import { describe, expect, it } from "vitest";
-import type { AppUsageQueryResult } from "@luan/contracts";
+import type { AppUsageQueryResult } from "@quin/contracts";
 import {
   buildAppUsageSnapshot,
   resolveTzOffsetMs,
-} from "../src/luan-protocol/usage-stats-builder.js";
+} from "../src/quin-protocol/usage-stats-builder.js";
 
 const DAY = 86_400_000;
 
@@ -825,22 +825,22 @@ describe("buildAppUsageSnapshot", () => {
 
 - [ ] **Step 2: 运行确认失败**
 
-Run: `cd apps/luan-cli && npx vitest run packages/bootstrap/tests/usage-stats-builder.test.ts`
+Run: `cd apps/quin-cli && npx vitest run packages/bootstrap/tests/usage-stats-builder.test.ts`
 Expected: FAIL（模块不存在）。
 
 - [ ] **Step 3: 实现 builder**
 
-创建 `apps/luan-cli/packages/bootstrap/src/luan-protocol/usage-stats-builder.ts`：
+创建 `apps/quin-cli/packages/bootstrap/src/quin-protocol/usage-stats-builder.ts`：
 
 ```typescript
-import type { AppUsageQueryResult } from "@luan/contracts";
+import type { AppUsageQueryResult } from "@quin/contracts";
 import type {
   AppUsageHeatmap,
   AppUsageHeatmapCell,
   AppUsageHeatmapWeek,
   AppUsageRange,
   AppUsageSnapshot,
-} from "@luan/shared";
+} from "@quin/shared";
 
 const DAY_MS = 86_400_000;
 
@@ -1041,14 +1041,14 @@ export function buildAppUsageSnapshot(
 
 - [ ] **Step 4: 运行测试至通过**
 
-Run: `cd apps/luan-cli && npx vitest run packages/bootstrap/tests/usage-stats-builder.test.ts`
+Run: `cd apps/quin-cli && npx vitest run packages/bootstrap/tests/usage-stats-builder.test.ts`
 Expected: PASS。
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add apps/luan-cli/packages/bootstrap/src/luan-protocol/usage-stats-builder.ts \
-        apps/luan-cli/packages/bootstrap/tests/usage-stats-builder.test.ts
+git add apps/quin-cli/packages/bootstrap/src/quin-protocol/usage-stats-builder.ts \
+        apps/quin-cli/packages/bootstrap/tests/usage-stats-builder.test.ts
 git commit -m "feat(bootstrap): pure app usage snapshot builder"
 ```
 
@@ -1057,58 +1057,58 @@ git commit -m "feat(bootstrap): pure app usage snapshot builder"
 ### Task 4: 协议方法 `usage/stats`（schema + handler + dispatch + 宿主 agentService）
 
 **Files:**
-- Modify: `packages/shared/src/luan-protocol/index.ts`
-- Modify: `apps/luan-cli/packages/bootstrap/src/luan-protocol/server-operations.ts`
-- Modify: `apps/luan-cli/packages/bootstrap/src/luan-protocol/server.ts`
-- Modify: `packages/services/src/luan-agent/luanAgentService.ts`（及其参数/接口类型定义文件）
+- Modify: `packages/shared/src/quin-protocol/index.ts`
+- Modify: `apps/quin-cli/packages/bootstrap/src/quin-protocol/server-operations.ts`
+- Modify: `apps/quin-cli/packages/bootstrap/src/quin-protocol/server.ts`
+- Modify: `packages/services/src/quin-agent/quinAgentService.ts`（及其参数/接口类型定义文件）
 
 - [ ] **Step 1: 在 shared 协议文件加方法与 schema**
 
-在 `packages/shared/src/luan-protocol/index.ts`：
+在 `packages/shared/src/quin-protocol/index.ts`：
 
-(a) `luanProtocolMethods` 对象（约第 1687 行）内，在 `promptEnhance` 行附近加一项：
+(a) `quinProtocolMethods` 对象（约第 1687 行）内，在 `promptEnhance` 行附近加一项：
 
 ```typescript
   usageStats: "usage/stats",
 ```
 
-(b) 在 schema 定义区（与 `luanSessionListParamsSchema` 同段，约第 1255 行附近）加入参 schema，并引用 Task 0 的 `appUsageSnapshotSchema`：
+(b) 在 schema 定义区（与 `quinSessionListParamsSchema` 同段，约第 1255 行附近）加入参 schema，并引用 Task 0 的 `appUsageSnapshotSchema`：
 
 ```typescript
 import { appUsageSnapshotSchema, APP_USAGE_RANGES } from "../usage-stats.js";
 
-export const luanUsageStatsParamsSchema = z
+export const quinUsageStatsParamsSchema = z
   .object({
     range: z.enum(APP_USAGE_RANGES),
     timeZone: z.string().optional(),
   })
   .strict();
-export type LuanUsageStatsParams = z.infer<typeof luanUsageStatsParamsSchema>;
+export type QuinUsageStatsParams = z.infer<typeof quinUsageStatsParamsSchema>;
 
-export const luanUsageStatsResultSchema = appUsageSnapshotSchema;
-export type LuanUsageStatsResult = z.infer<typeof luanUsageStatsResultSchema>;
+export const quinUsageStatsResultSchema = appUsageSnapshotSchema;
+export type QuinUsageStatsResult = z.infer<typeof quinUsageStatsResultSchema>;
 ```
 
 > 若 `index.ts` 已从 `../usage-stats.js` 导入其它符号，合并到同一条 import。
 
-(c) 在方法→schema 契约映射对象（约第 1731 行，`[luanProtocolMethods.sessionList]: {...}` 同款）加：
+(c) 在方法→schema 契约映射对象（约第 1731 行，`[quinProtocolMethods.sessionList]: {...}` 同款）加：
 
 ```typescript
-[luanProtocolMethods.usageStats]: {
-  params: luanUsageStatsParamsSchema,
-  result: luanUsageStatsResultSchema,
+[quinProtocolMethods.usageStats]: {
+  params: quinUsageStatsParamsSchema,
+  result: quinUsageStatsResultSchema,
 },
 ```
 
 - [ ] **Step 2: 写 handler**
 
-在 `apps/luan-cli/packages/bootstrap/src/luan-protocol/server-operations.ts`，仿 `listSessions`（约第 114 行）加：
+在 `apps/quin-cli/packages/bootstrap/src/quin-protocol/server-operations.ts`，仿 `listSessions`（约第 114 行）加：
 
 ```typescript
 import {
-  luanUsageStatsParamsSchema,
+  quinUsageStatsParamsSchema,
   // ...已有 import
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   buildAppUsageSnapshot,
   resolveTzOffsetMs,
@@ -1117,10 +1117,10 @@ import {
 const APP_USAGE_RANGE_DAYS: Record<string, number> = { "7d": 7, "30d": 30 };
 
 export async function getUsageStats(
-  context: LuanProtocolAgentServerContext,
+  context: QuinProtocolAgentServerContext,
   rawParams: unknown,
 ) {
-  const params = parseParams(luanUsageStatsParamsSchema, rawParams ?? {});
+  const params = parseParams(quinUsageStatsParamsSchema, rawParams ?? {});
   const timeZone = params.timeZone ?? "UTC";
   const until = Date.now();
   const tzOffsetMs = resolveTzOffsetMs(timeZone, until);
@@ -1169,63 +1169,63 @@ export async function getUsageStats(
 
 - [ ] **Step 3: 在 dispatch switch 加 case**
 
-在 `apps/luan-cli/packages/bootstrap/src/luan-protocol/server.ts` 的 `dispatchRequest` switch（约第 99 行）内，仿 `sessionList` 加：
+在 `apps/quin-cli/packages/bootstrap/src/quin-protocol/server.ts` 的 `dispatchRequest` switch（约第 99 行）内，仿 `sessionList` 加：
 
 ```typescript
-    case luanProtocolMethods.usageStats:
+    case quinProtocolMethods.usageStats:
       return await getUsageStats(this.context, request.params);
 ```
 
 并在该文件顶部从 `./server-operations.js` 的具名 import 中加入 `getUsageStats`。
 
-- [ ] **Step 4: 宿主 luanAgentService 加 `getAppUsageStats`**
+- [ ] **Step 4: 宿主 quinAgentService 加 `getAppUsageStats`**
 
-在 `packages/services/src/luan-agent/luanAgentService.ts`，仿 `listSessions`（约第 382 行）加方法：
+在 `packages/services/src/quin-agent/quinAgentService.ts`，仿 `listSessions`（约第 382 行）加方法：
 
 ```typescript
-async getAppUsageStats(params: LuanAgentAppUsageParams) {
+async getAppUsageStats(params: QuinAgentAppUsageParams) {
   const client = await getClient(params);
   return client.request(
-    luanProtocolMethods.usageStats,
+    quinProtocolMethods.usageStats,
     { range: params.range, timeZone: params.timeZone },
-    luanUsageStatsResultSchema,
+    quinUsageStatsResultSchema,
   );
 },
 ```
 
-在该文件顶部 import 加 `luanUsageStatsResultSchema`（来自 `@luan/shared`）。
+在该文件顶部 import 加 `quinUsageStatsResultSchema`（来自 `@quin/shared`）。
 
-定义参数类型 `LuanAgentAppUsageParams`（放在该 service 现有参数类型旁，复用其 `LuanAgentWorkspaceTarget` 基类）：
+定义参数类型 `QuinAgentAppUsageParams`（放在该 service 现有参数类型旁，复用其 `QuinAgentWorkspaceTarget` 基类）：
 
 ```typescript
-export interface LuanAgentAppUsageParams extends LuanAgentWorkspaceTarget {
+export interface QuinAgentAppUsageParams extends QuinAgentWorkspaceTarget {
   range: AppUsageRange;
   timeZone?: string;
 }
 ```
 
-并在 `ILuanAgentService` 接口（该 service 的接口声明文件）加：
+并在 `IQuinAgentService` 接口（该 service 的接口声明文件）加：
 
 ```typescript
-getAppUsageStats(params: LuanAgentAppUsageParams): Promise<AppUsageSnapshot>;
+getAppUsageStats(params: QuinAgentAppUsageParams): Promise<AppUsageSnapshot>;
 ```
 
-> `AppUsageRange` / `AppUsageSnapshot` 从 `@luan/shared` 导入。
+> `AppUsageRange` / `AppUsageSnapshot` 从 `@quin/shared` 导入。
 
-> **架构说明（实现者必读）**：usage 表位于全局 session 库（`~/.luan/sessions/default.db`），任意 workspace 的 agent client 查询到的都是全应用范围数据。`getAppUsageStats` 沿用 `getClient(params)` 拿到当前活动 workspace 的 client 即可；它需要一个 `LuanAgentWorkspaceTarget`。宿主服务（Task 5）会传入当前活动 workspace 目标，与其它 `luanAgentService` 调用一致。
+> **架构说明（实现者必读）**：usage 表位于全局 session 库（`~/.quin/sessions/default.db`），任意 workspace 的 agent client 查询到的都是全应用范围数据。`getAppUsageStats` 沿用 `getClient(params)` 拿到当前活动 workspace 的 client 即可；它需要一个 `QuinAgentWorkspaceTarget`。宿主服务（Task 5）会传入当前活动 workspace 目标，与其它 `quinAgentService` 调用一致。
 
 - [ ] **Step 5: 类型编译验证**
 
-Run: `cd /Users/dev/workspace/z-code && npx tsc --noEmit -p packages/shared && npx tsc --noEmit -p apps/luan-cli/packages/bootstrap`
+Run: `cd /Users/dev/workspace/z-code && npx tsc --noEmit -p packages/shared && npx tsc --noEmit -p apps/quin-cli/packages/bootstrap`
 Expected: PASS。
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add packages/shared/src/luan-protocol/index.ts \
-        apps/luan-cli/packages/bootstrap/src/luan-protocol/server-operations.ts \
-        apps/luan-cli/packages/bootstrap/src/luan-protocol/server.ts \
-        packages/services/src/luan-agent/luanAgentService.ts
+git add packages/shared/src/quin-protocol/index.ts \
+        apps/quin-cli/packages/bootstrap/src/quin-protocol/server-operations.ts \
+        apps/quin-cli/packages/bootstrap/src/quin-protocol/server.ts \
+        packages/services/src/quin-agent/quinAgentService.ts
 git commit -m "feat(protocol): add usage/stats method end to end"
 ```
 
@@ -1243,13 +1243,13 @@ git commit -m "feat(protocol): add usage/stats method end to end"
 
 - [ ] **Step 1: 更新接口入参类型**
 
-`packages/services/src/usage-stats/usageStats.ts` 第 15 行 `getAppUsageSnapshot` 的入参 `AppUsageRequest` 现已是新类型（range: AppUsageRange，Task 0 已改）。确认该文件 import 的 `AppUsageRequest` / `AppUsageSnapshot` 来自 `@luan/shared` 的新定义即可，无需改签名文字。
+`packages/services/src/usage-stats/usageStats.ts` 第 15 行 `getAppUsageSnapshot` 的入参 `AppUsageRequest` 现已是新类型（range: AppUsageRange，Task 0 已改）。确认该文件 import 的 `AppUsageRequest` / `AppUsageSnapshot` 来自 `@quin/shared` 的新定义即可，无需改签名文字。
 
 - [ ] **Step 2: 改 `createUsageStatsService` 依赖与方法体**
 
 `packages/services/src/usage-stats/usageStatsService.ts`：
 
-(a) 依赖接口加 `luanAgentService`：
+(a) 依赖接口加 `quinAgentService`：
 
 ```typescript
 interface UsageStatsServiceDependencies {
@@ -1257,16 +1257,16 @@ interface UsageStatsServiceDependencies {
   modelProviderService: IModelProviderService;
   credentialService?: Pick<ICredentialService, "load">;
   env?: NodeJS.ProcessEnv;
-  luanAgentService: Pick<ILuanAgentService, "getAppUsageStats">;
+  quinAgentService: Pick<IQuinAgentService, "getAppUsageStats">;
   /** 解析当前活动 workspace 目标（与其它 agent 调用一致）。 */
-  resolveActiveWorkspaceTarget: () => LuanAgentWorkspaceTarget;
+  resolveActiveWorkspaceTarget: () => QuinAgentWorkspaceTarget;
 }
 ```
 
 (b) 顶部 import：
 
 ```typescript
-import type { ILuanAgentService, LuanAgentWorkspaceTarget } from "../luan-agent/luanAgentService.js";
+import type { IQuinAgentService, QuinAgentWorkspaceTarget } from "../quin-agent/quinAgentService.js";
 ```
 
 (c) 重写 `getAppUsageSnapshot`（替换第 45-52 行）：
@@ -1274,9 +1274,9 @@ import type { ILuanAgentService, LuanAgentWorkspaceTarget } from "../luan-agent/
 ```typescript
 async getAppUsageSnapshot(request: AppUsageRequest): Promise<AppUsageSnapshot> {
   // App Usage 现读取 agent 数据库真实统计（model_usage/turn_usage/tool_usage），
-  // 经 Luan Work Protocol usage/stats 取回。不再读本地 session JSON 估算。
+  // 经 Quin Work Protocol usage/stats 取回。不再读本地 session JSON 估算。
   const target = dependencies.resolveActiveWorkspaceTarget();
-  return dependencies.luanAgentService.getAppUsageStats({
+  return dependencies.quinAgentService.getAppUsageStats({
     ...target,
     range: request.range,
     timeZone: request.timeZone,
@@ -1307,13 +1307,13 @@ git rm packages/services/src/usage-stats/usageStatsAggregator.ts \
           apiClient: localApiClient,
           modelProviderService: localModelProviderService,
           credentialService: localCredentialService,
-          luanAgentService: params.connectionServices.luanAgentService,
+          quinAgentService: params.connectionServices.quinAgentService,
           resolveActiveWorkspaceTarget: params.resolveActiveWorkspaceTarget,
         }),
       )
 ```
 
-> `params.resolveActiveWorkspaceTarget` 若当前 params 未提供：在 `createRemoteWorkspaceServiceCollection` 的入参里加该函数，由调用方（已持有当前 workspace 上下文处）传入。沿用 `buildWorkspaceRef` / 现有 workspace target 构造逻辑——搜索本文件其它 `params.connectionServices.luanAgentService` 的调用上游，确认 workspace 目标来源后接入。
+> `params.resolveActiveWorkspaceTarget` 若当前 params 未提供：在 `createRemoteWorkspaceServiceCollection` 的入参里加该函数，由调用方（已持有当前 workspace 上下文处）传入。沿用 `buildWorkspaceRef` / 现有 workspace target 构造逻辑——搜索本文件其它 `params.connectionServices.quinAgentService` 的调用上游，确认 workspace 目标来源后接入。
 
 - [ ] **Step 5: 编译验证**
 
@@ -1345,13 +1345,13 @@ git commit -m "feat(services): app usage reads agent db via protocol; drop local
 在 `usageStatsUiParts.tsx` 找到 `RANGE_OPTIONS` 定义，改为：
 
 ```typescript
-import type { AppUsageRange } from "@luan/shared";
+import type { AppUsageRange } from "@quin/shared";
 export const RANGE_OPTIONS: AppUsageRange[] = ["7d", "30d"];
 ```
 
 - [ ] **Step 2: `useAppUsageStats` 形参类型改 `AppUsageRange`**
 
-`packages/ui/src/hooks/useUsageStats.ts`：把 `useAppUsageStats(range: UsageStatsRange)`（第 163 行）改为 `range: AppUsageRange`，并在顶部 import 加 `AppUsageRange`（来自 `@luan/shared`）。`useUsageStats` / `useCodingPlanUsageStats` 保持 `UsageStatsRange` / `CodingPlanUsageRange` 不动。
+`packages/ui/src/hooks/useUsageStats.ts`：把 `useAppUsageStats(range: UsageStatsRange)`（第 163 行）改为 `range: AppUsageRange`，并在顶部 import 加 `AppUsageRange`（来自 `@quin/shared`）。`useUsageStats` / `useCodingPlanUsageStats` 保持 `UsageStatsRange` / `CodingPlanUsageRange` 不动。
 
 - [ ] **Step 3: 面板默认值与 tabs 类型**
 
@@ -1503,7 +1503,7 @@ git commit -m "feat(ui): real-token summary cards for app usage"
 - [ ] **Step 1: `UsageHeatmap` props 与单元格字段适配**
 
 `usageStatsUiParts.tsx` 中 `UsageHeatmap` 组件：
-- props `weeks` 类型从 `UsageStatsHeatmapWeek[]` 改为 `AppUsageHeatmapWeek[]`（import 自 `@luan/shared`）。
+- props `weeks` 类型从 `UsageStatsHeatmapWeek[]` 改为 `AppUsageHeatmapWeek[]`（import 自 `@quin/shared`）。
 - 单元格 tooltip 与配色：用 `cell.totalTokens`（替换原 `totalEstimatedTokens`/`activityScore`），tooltip 文案改用新 i18n：
 
 ```tsx
@@ -1580,7 +1580,7 @@ git commit -m "feat(ui): real-token trend and model ranking"
 
 ```tsx
 function AppUsageToolUsageSection({ snapshot }: { snapshot: AppUsageSnapshot }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const tools = snapshot.tools;
   const maxCalls = tools.reduce((m, t) => Math.max(m, t.callCount), 0);
 
@@ -1737,7 +1737,7 @@ Expected: 无业务代码命中（仅 spec/plan 文档或 Coding Plan monitor �
 
 ## 自检（计划 vs spec）
 
-- **数据流（Luan Work Protocol）**：Task 1-5 覆盖 contracts→adapters→bootstrap handler→shared schema→host service 全链路。✓
+- **数据流（Quin Work Protocol）**：Task 1-5 覆盖 contracts→adapters→bootstrap handler→shared schema→host service 全链路。✓
 - **删除字符估算管线**：Task 0（类型）+ Task 5（删文件/引用）。✓
 - **概要 8 卡（真实 token/缓存命中/会话/轮次/工具/错误率/TTFT/最常用模型）**：Task 7。✓
 - **30 天热力图**：Task 3（builder weeks）+ Task 8（UI）。✓

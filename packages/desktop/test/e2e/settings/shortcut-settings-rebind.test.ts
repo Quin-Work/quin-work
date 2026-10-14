@@ -7,7 +7,7 @@ import {
   TID_SIDEBAR,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   DEFAULT_WORKSPACE,
   clearAppData,

@@ -4,9 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFile } from "node:fs/promises";
-import type { AppUsageRange, AppUsageSnapshot } from "@luan/shared";
-import type { IServiceAccessor } from "@luan/services";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import type { AppUsageRange, AppUsageSnapshot } from "@quin/shared";
+import type { IServiceAccessor } from "@quin/services";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import {
   AppUsageLifetimeSummaryStrip,
@@ -119,7 +119,7 @@ describe("AppUsageLifetimeSummaryStrip", () => {
   it("renders all-time app usage metrics independent of the selected range", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(AppUsageLifetimeSummaryStrip, {
           snapshot: createSnapshot(),
@@ -159,7 +159,7 @@ describe("AppUsageLifetimeSummaryStrip", () => {
       createElement(
         ServiceProvider,
         { services: createServices() },
-        createElement(LuanIntlProvider, { initialLocale: "zh-CN" }, createElement(AppUsagePanel)),
+        createElement(QuinIntlProvider, { initialLocale: "zh-CN" }, createElement(AppUsagePanel)),
       ),
     );
 

@@ -9,7 +9,7 @@ import {
 } from "../src/capability-latency-persistence.js";
 
 /**
- * 延迟账本的落盘与恢复（PRD-Luan-Work.md FR-10.7）。
+ * 延迟账本的落盘与恢复（PRD-Quin-Work.md FR-10.7）。
  *
  * 这一层的错法都是"静默地污染路由"：
  *   ① 把三个月前的样本当成今天的事实（provider 换过、网络换过）；
@@ -111,7 +111,7 @@ test("落盘格式是人能读的 JSON：能直接看出是哪家、几次、多
 });
 
 /**
- * 定期落盘器的排期与关闭前 flush（PRD-Luan-Work.md FR-10.7）。
+ * 定期落盘器的排期与关闭前 flush（PRD-Quin-Work.md FR-10.7）。
  *
  * 为什么要单独钉这一层：`schedule()` + `flush()` 是**跨进程生命周期**的约定——
  * 采样随时发生、写盘按批延后、退出前补写一次。少了最后那一步，丢的是"最近几秒"的样本，

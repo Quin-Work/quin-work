@@ -29,15 +29,15 @@ model_attempt
 ### 1.2 Canonical Attribute
 
 ```text
-luan.<span_name>.<property>
-luan.execution.<property>
-luan.telemetry.<property>
-luan.runtime.<property>
-luan.device.<property>
+quin.<span_name>.<property>
+quin.execution.<property>
+quin.telemetry.<property>
+quin.runtime.<property>
+quin.device.<property>
 ```
 
-Span Attribute 使用下划线 Span Name，例如 `luan.model_attempt.requested_model`。Metric 名称使用
-OTel 风格的点分域，例如 `luan.model.attempt.duration`。二者用途不同，不要机械互换。
+Span Attribute 使用下划线 Span Name，例如 `quin.model_attempt.requested_model`。Metric 名称使用
+OTel 风格的点分域，例如 `quin.model.attempt.duration`。二者用途不同，不要机械互换。
 
 约定：
 
@@ -69,21 +69,21 @@ Writer 方法是字段入口，Runtime 内的显式 Key 是输出映射。
 
 | 字段                             | 类型    | 含义与来源                                                           |
 | -------------------------------- | ------- | -------------------------------------------------------------------- |
-| `service.name`                   | string  | 默认 `luan-cli-agent`，可由受控 OTEL 配置覆盖                       |
-| `service.version`                | string? | CLI bundle 实际内置版本，来自 `apps/luan-cli/package.json` 构建注入 |
+| `service.name`                   | string  | 默认 `quin-cli-agent`，可由受控 OTEL 配置覆盖                       |
+| `service.version`                | string? | CLI bundle 实际内置版本，来自 `apps/quin-cli/package.json` 构建注入 |
 | `service.instance.id`            | string  | 每个 CLI 进程随机实例 ID                                             |
 | `deployment.environment.name`    | string? | 产品环境                                                             |
 | `process.runtime.name`           | string  | `nodejs`                                                             |
 | `process.runtime.version`        | string  | Node 版本                                                            |
 | `os.type`                        | string  | Node `process.platform`                                              |
 | `host.arch`                      | string  | 归一化 CPU 架构                                                      |
-| `luan.telemetry.schema_owner`   | string  | 固定 `cli`                                                           |
-| `luan.telemetry.schema_version` | integer | 当前为 `5`                                                           |
-| `luan.product.version`          | string? | Desktop/产品构建版本                                                 |
-| `luan.build.commit_id`          | string? | 可信构建 Commit                                                      |
-| `luan.runtime.surface`          | enum    | `standalone_cli` / `desktop_local_host` / `remote_workspace_host`    |
-| `luan.runtime.distribution`     | enum    | `source` / `development_bundle` / `packaged` / `unknown`             |
-| `luan.device.installation_id`   | string? | 持久化随机安装假名，不是硬件 ID                                      |
+| `quin.telemetry.schema_owner`   | string  | 固定 `cli`                                                           |
+| `quin.telemetry.schema_version` | integer | 当前为 `5`                                                           |
+| `quin.product.version`          | string? | Desktop/产品构建版本                                                 |
+| `quin.build.commit_id`          | string? | 可信构建 Commit                                                      |
+| `quin.runtime.surface`          | enum    | `standalone_cli` / `desktop_local_host` / `remote_workspace_host`    |
+| `quin.runtime.distribution`     | enum    | `source` / `development_bundle` / `packaged` / `unknown`             |
+| `quin.device.installation_id`   | string? | 持久化随机安装假名，不是硬件 ID                                      |
 
 ### 2.2 Metric Resource
 
@@ -91,7 +91,7 @@ Metric 保留服务、版本、环境、Runtime、平台和构建字段，但省
 
 ```text
 service.instance.id
-luan.device.installation_id
+quin.device.installation_id
 ```
 
 原因是它们会进入 Metric Series 身份，导致每个安装和进程产生独立时序。Metric Exporter 使用
@@ -104,20 +104,20 @@ DELTA Temporality，适配大量短生命周期 CLI 生产者。
 
 | 字段                                | 类型    | 含义                                                               | 主要出现位置                        |
 | ----------------------------------- | ------- | ------------------------------------------------------------------ | ----------------------------------- |
-| `luan.execution.session_id`        | string? | 当前 Session                                                       | Turn、Detached、Call、Attempt       |
-| `luan.execution.parent_session_id` | string? | Child 的父 Session                                                 | 同上                                |
-| `luan.execution.turn_id`           | string? | 当前 Turn                                                          | 有 Turn Context 的所有关键 Span     |
-| `luan.execution.parent_turn_id`    | string? | Child 的父 Turn                                                    | Turn、Detached、Call、Attempt       |
-| `luan.execution.query_id`          | string? | 请求级 Query ID                                                    | Turn、Detached、Call、Attempt       |
-| `luan.execution.actor_kind`        | enum?   | `main` / `subagent` / `workflow_child`                             | Turn、Tool、Detached、Call、Attempt |
-| `luan.execution.agent_name`        | string? | 受控 Agent 名称                                                    | Turn                                |
-| `luan.execution.identity_state`    | enum?   | `authenticated` / `anonymous` / `unknown`                          | Turn                                |
-| `luan.execution.user_subject_id`   | string? | 受控用户主体 ID                                                    | Turn                                |
-| `luan.execution.launch_surface`    | enum?   | `desktop` / `standalone_cli` / `web_remote` / `automation` / `bot` | 有 Execution Context 的 Span        |
-| `luan.execution.tool_call_id`      | string? | Tool Call 关联 ID                                                  | Tool、Command、工具内 Call/Attempt  |
-| `luan.execution.logical_call_id`   | string? | 逻辑模型调用 ID                                                    | Call、Attempt                       |
-| `luan.execution.model_operation`   | enum?   | Attempt 的父 Call Operation 快照                                   | Attempt                             |
-| `luan.execution.model_role`        | string? | Attempt 的父 Call Model Role 快照                                  | Attempt                             |
+| `quin.execution.session_id`        | string? | 当前 Session                                                       | Turn、Detached、Call、Attempt       |
+| `quin.execution.parent_session_id` | string? | Child 的父 Session                                                 | 同上                                |
+| `quin.execution.turn_id`           | string? | 当前 Turn                                                          | 有 Turn Context 的所有关键 Span     |
+| `quin.execution.parent_turn_id`    | string? | Child 的父 Turn                                                    | Turn、Detached、Call、Attempt       |
+| `quin.execution.query_id`          | string? | 请求级 Query ID                                                    | Turn、Detached、Call、Attempt       |
+| `quin.execution.actor_kind`        | enum?   | `main` / `subagent` / `workflow_child`                             | Turn、Tool、Detached、Call、Attempt |
+| `quin.execution.agent_name`        | string? | 受控 Agent 名称                                                    | Turn                                |
+| `quin.execution.identity_state`    | enum?   | `authenticated` / `anonymous` / `unknown`                          | Turn                                |
+| `quin.execution.user_subject_id`   | string? | 受控用户主体 ID                                                    | Turn                                |
+| `quin.execution.launch_surface`    | enum?   | `desktop` / `standalone_cli` / `web_remote` / `automation` / `bot` | 有 Execution Context 的 Span        |
+| `quin.execution.tool_call_id`      | string? | Tool Call 关联 ID                                                  | Tool、Command、工具内 Call/Attempt  |
+| `quin.execution.logical_call_id`   | string? | 逻辑模型调用 ID                                                    | Call、Attempt                       |
+| `quin.execution.model_operation`   | enum?   | Attempt 的父 Call Operation 快照                                   | Attempt                             |
+| `quin.execution.model_role`        | string? | Attempt 的父 Call Model Role 快照                                  | Attempt                             |
 
 `user_subject_id` 当前不是 Hash 字段；调用方只能注入经过产品身份边界确认的主体 ID。安装 ID 和
 用户主体 ID 都禁止作为 Metric Label。
@@ -127,14 +127,14 @@ DELTA Temporality，适配大量短生命周期 CLI 生产者。
 每个业务 Span 使用自己的前缀继承同一组生命周期语义。例如 `model_attempt` 产生：
 
 ```text
-luan.model_attempt.outcome
-luan.model_attempt.failure_stage
-luan.model_attempt.error_category
-luan.model_attempt.error_type
-luan.model_attempt.error_code
-luan.model_attempt.error_message
-luan.model_attempt.cancel_reason
-luan.model_attempt.abandon_reason
+quin.model_attempt.outcome
+quin.model_attempt.failure_stage
+quin.model_attempt.error_category
+quin.model_attempt.error_type
+quin.model_attempt.error_code
+quin.model_attempt.error_message
+quin.model_attempt.cancel_reason
+quin.model_attempt.abandon_reason
 ```
 
 | Property         | 类型    | 写入条件         | 含义                                 |
@@ -171,9 +171,9 @@ Parent：主 Turn 为 Root；前台 Child Agent 可为 Tool Child；后台 Child
 
 | 专属字段                        | 类型    | 含义                                                         |
 | ------------------------------- | ------- | ------------------------------------------------------------ |
-| `luan.agent_turn.turn_number`  | integer | Session 内 Turn 序号                                         |
-| `luan.agent_turn.input_source` | enum?   | `user` 或受控 Synthetic Message Source                       |
-| `luan.agent_turn.result_type`  | enum?   | `assistant_message` / `tool_request` / `no_output` / `other` |
+| `quin.agent_turn.turn_number`  | integer | Session 内 Turn 序号                                         |
+| `quin.agent_turn.input_source` | enum?   | `user` 或受控 Synthetic Message Source                       |
+| `quin.agent_turn.result_type`  | enum?   | `assistant_message` / `tool_request` / `no_output` / `other` |
 
 ```text
 outcome       = completed | failed | cancelled | abandoned
@@ -188,9 +188,9 @@ Parent：`agent_turn`。
 
 | 专属字段                           | 类型    | 含义                         |
 | ---------------------------------- | ------- | ---------------------------- |
-| `luan.agent_step.step_id`         | string  | Step 对应消息/执行 ID        |
-| `luan.agent_step.step_index`      | integer | Turn 内从 0 开始的 Step 序号 |
-| `luan.agent_step.terminal_reason` | enum?   | 正常结束原因                 |
+| `quin.agent_step.step_id`         | string  | Step 对应消息/执行 ID        |
+| `quin.agent_step.step_index`      | integer | Turn 内从 0 开始的 Step 序号 |
+| `quin.agent_step.terminal_reason` | enum?   | 正常结束原因                 |
 
 ```text
 terminal_reason =
@@ -206,11 +206,11 @@ Parent：通常为 `agent_step`；工具内部模型调用和命令均为它的 
 
 | 专属字段                                        | 类型     | 含义                                                        |
 | ----------------------------------------------- | -------- | ----------------------------------------------------------- |
-| `luan.tool_execution.tool_name`                | string   | Tool Registry 中的受控名称                                  |
-| `luan.tool_execution.permission_decision`      | enum?    | `granted` / `denied` / `not_required`                       |
-| `luan.tool_execution.permission_denial_reason` | enum?    | `user_denied` / `policy_denied` / `unavailable` / `unknown` |
-| `luan.tool_execution.output_bytes`             | number?  | Tool 结果序列化后的大小，不含正文                           |
-| `luan.tool_execution.output_truncated`         | boolean? | 输出是否被截断；未知时省略                                  |
+| `quin.tool_execution.tool_name`                | string   | Tool Registry 中的受控名称                                  |
+| `quin.tool_execution.permission_decision`      | enum?    | `granted` / `denied` / `not_required`                       |
+| `quin.tool_execution.permission_denial_reason` | enum?    | `user_denied` / `policy_denied` / `unavailable` / `unknown` |
+| `quin.tool_execution.output_bytes`             | number?  | Tool 结果序列化后的大小，不含正文                           |
+| `quin.tool_execution.output_truncated`         | boolean? | 输出是否被截断；未知时省略                                  |
 
 ```text
 outcome = completed | denied | failed | cancelled | abandoned
@@ -231,16 +231,16 @@ Parent：`tool_execution`。只有实际启动 OS 进程才创建，不适用于
 
 | 专属字段                                  | 类型     | 含义                                                   |
 | ----------------------------------------- | -------- | ------------------------------------------------------ |
-| `luan.command_execution.safe_name`       | string   | Allowlist 命令族，例如 `git.status`，不是原始命令      |
-| `luan.command_execution.category`        | enum     | 命令类别                                               |
-| `luan.command_execution.command_count`   | integer  | Pipeline 中命令数量                                    |
-| `luan.command_execution.shell_kind`      | enum?    | `bash` / `zsh` / `sh` / `powershell` / `cmd` / `other` |
-| `luan.command_execution.sandboxed`       | boolean  | 是否在 Sandbox 中执行                                  |
-| `luan.command_execution.first_output_ms` | number?  | 首次输出耗时，毫秒                                     |
-| `luan.command_execution.exit_code`       | integer? | OS 进程退出码；未产生退出码时省略                      |
-| `luan.command_execution.signal`          | string?  | 终止 Signal 的受控标识                                 |
-| `luan.command_execution.output_bytes`    | number?  | 输出字节数，不含正文                                   |
-| `luan.command_execution.timed_out`       | boolean? | 是否明确超时                                           |
+| `quin.command_execution.safe_name`       | string   | Allowlist 命令族，例如 `git.status`，不是原始命令      |
+| `quin.command_execution.category`        | enum     | 命令类别                                               |
+| `quin.command_execution.command_count`   | integer  | Pipeline 中命令数量                                    |
+| `quin.command_execution.shell_kind`      | enum?    | `bash` / `zsh` / `sh` / `powershell` / `cmd` / `other` |
+| `quin.command_execution.sandboxed`       | boolean  | 是否在 Sandbox 中执行                                  |
+| `quin.command_execution.first_output_ms` | number?  | 首次输出耗时，毫秒                                     |
+| `quin.command_execution.exit_code`       | integer? | OS 进程退出码；未产生退出码时省略                      |
+| `quin.command_execution.signal`          | string?  | 终止 Signal 的受控标识                                 |
+| `quin.command_execution.output_bytes`    | number?  | 输出字节数，不含正文                                   |
+| `quin.command_execution.timed_out`       | boolean? | 是否明确超时                                           |
 
 ```text
 category = shell | git | package_manager | build | test | file | network | other
@@ -262,18 +262,18 @@ Parent：当前 Turn；通常与触发它的 Step 同属 Turn，但不是 Step �
 
 | 专属字段                                                  | 类型     | 含义                            |
 | --------------------------------------------------------- | -------- | ------------------------------- |
-| `luan.context_compaction.trigger`                        | enum     | Contracts 中的 `CompactTrigger` |
-| `luan.context_compaction.phase`                          | enum     | Contracts 中的 `CompactPhase`   |
-| `luan.context_compaction.model_mode`                     | enum     | `streaming` / `non_streaming`   |
-| `luan.context_compaction.outer_attempt`                  | integer? | 外层恢复尝试序号                |
-| `luan.context_compaction.max_attempts`                   | integer? | 外层最大尝试数                  |
-| `luan.context_compaction.triggering_step_index`          | integer? | 触发压缩的 Step 序号            |
-| `luan.context_compaction.recovered_from_logical_call_id` | string?  | 恢复来源 Call ID                |
-| `luan.context_compaction.input_tokens`                   | number?  | Auto / Reactive 触发压缩时的当前 provider-visible 上下文 Token |
-| `luan.context_compaction.output_tokens`                  | number?  | 压缩输出 Token                  |
-| `luan.context_compaction.policy_context_window_tokens`   | number?  | Auto / Reactive 本次执行模型使用的策略上下文窗口 |
-| `luan.context_compaction.threshold_tokens`               | number?  | Auto Compact 本次决策使用的触发阈值；其他触发类型可省略 |
-| `luan.context_compaction.token_source`                   | enum?    | `estimate` / `provider_usage`；说明 `input_tokens` 的来源 |
+| `quin.context_compaction.trigger`                        | enum     | Contracts 中的 `CompactTrigger` |
+| `quin.context_compaction.phase`                          | enum     | Contracts 中的 `CompactPhase`   |
+| `quin.context_compaction.model_mode`                     | enum     | `streaming` / `non_streaming`   |
+| `quin.context_compaction.outer_attempt`                  | integer? | 外层恢复尝试序号                |
+| `quin.context_compaction.max_attempts`                   | integer? | 外层最大尝试数                  |
+| `quin.context_compaction.triggering_step_index`          | integer? | 触发压缩的 Step 序号            |
+| `quin.context_compaction.recovered_from_logical_call_id` | string?  | 恢复来源 Call ID                |
+| `quin.context_compaction.input_tokens`                   | number?  | Auto / Reactive 触发压缩时的当前 provider-visible 上下文 Token |
+| `quin.context_compaction.output_tokens`                  | number?  | 压缩输出 Token                  |
+| `quin.context_compaction.policy_context_window_tokens`   | number?  | Auto / Reactive 本次执行模型使用的策略上下文窗口 |
+| `quin.context_compaction.threshold_tokens`               | number?  | Auto Compact 本次决策使用的触发阈值；其他触发类型可省略 |
+| `quin.context_compaction.token_source`                   | enum?    | `estimate` / `provider_usage`；说明 `input_tokens` 的来源 |
 
 ```text
 outcome = completed | discarded | failed | cancelled | abandoned
@@ -294,14 +294,14 @@ provider-visible 消息：优先使用最近一次 Provider Usage 并叠加快�
 
 | 专属字段                                  | 类型     | 含义                                                          |
 | ----------------------------------------- | -------- | ------------------------------------------------------------- |
-| `luan.detached_operation.operation`      | enum     | 第 10.1 节操作类型                                            |
-| `luan.detached_operation.execution_kind` | enum     | `foreground` / `queued` / `background`                        |
-| `luan.detached_operation.trigger`        | enum     | `user` / `turn` / `tool` / `scheduler` / `recovery` / `other` |
-| `luan.detached_operation.target_kind`    | enum?    | `session` / `goal` / `workspace` / `project_memory` / `other` |
-| `luan.detached_operation.goal_iteration` | integer? | Goal 迭代序号                                                 |
-| `luan.detached_operation.chunk_index`    | integer? | Chunk 序号                                                    |
-| `luan.detached_operation.chunk_count`    | integer? | Chunk 总数                                                    |
-| `luan.detached_operation.result_type`    | enum?    | `text` / `boolean` / `metadata` / `other`                     |
+| `quin.detached_operation.operation`      | enum     | 第 10.1 节操作类型                                            |
+| `quin.detached_operation.execution_kind` | enum     | `foreground` / `queued` / `background`                        |
+| `quin.detached_operation.trigger`        | enum     | `user` / `turn` / `tool` / `scheduler` / `recovery` / `other` |
+| `quin.detached_operation.target_kind`    | enum?    | `session` / `goal` / `workspace` / `project_memory` / `other` |
+| `quin.detached_operation.goal_iteration` | integer? | Goal 迭代序号                                                 |
+| `quin.detached_operation.chunk_index`    | integer? | Chunk 序号                                                    |
+| `quin.detached_operation.chunk_count`    | integer? | Chunk 总数                                                    |
+| `quin.detached_operation.result_type`    | enum?    | `text` / `boolean` / `metadata` / `other`                     |
 
 ```text
 outcome = completed | failed | cancelled | abandoned
@@ -329,7 +329,7 @@ failure_stage = schedule | execute | commit | unhandled
 `agent_step` 和 `context_compaction` 也属于 `AgentTelemetryOperation`，但有专属父 Span，不作为
 Detached Start 的 operation。
 
-“入口类别”只帮助理解 Operation，不是 `luan.execution.actor_kind`。后者只描述执行该操作的
+“入口类别”只帮助理解 Operation，不是 `quin.execution.actor_kind`。后者只描述执行该操作的
 Agent Runtime：`main/subagent/workflow_child`。
 
 ## 11. `model_call`
@@ -339,18 +339,18 @@ Call 包含一个或多个物理 Attempt。
 
 | 专属字段                                             | 类型     | 含义                                                             |
 | ---------------------------------------------------- | -------- | ---------------------------------------------------------------- |
-| `luan.model_call.operation`                         | enum     | 模型调用的业务用途                                               |
-| `luan.model_call.streaming`                         | boolean  | 逻辑调用是否请求流式模式                                         |
-| `luan.model_call.model_role`                        | string?  | 主模型、快速模型等受控角色                                       |
-| `luan.model_call.requested_provider_id`             | string   | 解析后的 Provider 配置 ID                                        |
-| `luan.model_call.requested_model`                   | string   | 用户/调用方请求的 Model                                          |
-| `luan.model_call.call_cause`                        | enum     | `initial` / `continuation` / `fallback_replacement` / `recovery` |
-| `luan.model_call.previous_logical_call_id`          | string?  | 非 initial 调用的前序逻辑 ID                                     |
-| `luan.model_call.reasoning_capability`              | enum     | `supported` / `unsupported` / `unknown`                          |
-| `luan.model_call.reasoning_requested_state`         | enum     | `enabled` / `disabled` / `provider_default` / `unknown`          |
-| `luan.model_call.reasoning_requested_control`       | enum     | 控制方式，见下方                                                 |
-| `luan.model_call.reasoning_requested_level`         | string?  | 请求的 effort/level 原值                                         |
-| `luan.model_call.reasoning_requested_budget_tokens` | integer? | 请求的思考预算                                                   |
+| `quin.model_call.operation`                         | enum     | 模型调用的业务用途                                               |
+| `quin.model_call.streaming`                         | boolean  | 逻辑调用是否请求流式模式                                         |
+| `quin.model_call.model_role`                        | string?  | 主模型、快速模型等受控角色                                       |
+| `quin.model_call.requested_provider_id`             | string   | 解析后的 Provider 配置 ID                                        |
+| `quin.model_call.requested_model`                   | string   | 用户/调用方请求的 Model                                          |
+| `quin.model_call.call_cause`                        | enum     | `initial` / `continuation` / `fallback_replacement` / `recovery` |
+| `quin.model_call.previous_logical_call_id`          | string?  | 非 initial 调用的前序逻辑 ID                                     |
+| `quin.model_call.reasoning_capability`              | enum     | `supported` / `unsupported` / `unknown`                          |
+| `quin.model_call.reasoning_requested_state`         | enum     | `enabled` / `disabled` / `provider_default` / `unknown`          |
+| `quin.model_call.reasoning_requested_control`       | enum     | 控制方式，见下方                                                 |
+| `quin.model_call.reasoning_requested_level`         | string?  | 请求的 effort/level 原值                                         |
+| `quin.model_call.reasoning_requested_budget_tokens` | integer? | 请求的思考预算                                                   |
 
 ```text
 reasoning control =
@@ -371,26 +371,26 @@ Parent：`model_call`。SpanKind：`CLIENT`。一个 Attempt 对应一次真实 
 
 | 字段                                      | 类型    | 含义                                                                           |
 | ----------------------------------------- | ------- | ------------------------------------------------------------------------------ |
-| `luan.model_attempt.request_id`          | string  | Luan Work 物理请求 ID                                                              |
-| `luan.model_attempt.attempt_number`      | integer | 从 1 开始的 Attempt 序号                                                       |
-| `luan.model_attempt.max_attempts`        | integer | 当前策略最大尝试数                                                             |
-| `luan.model_attempt.attempt_cause`       | enum    | `initial` / `retry` / `fallback`                                               |
-| `luan.model_attempt.previous_request_id` | string? | Retry/Fallback 的前序请求 ID                                                   |
-| `luan.model_attempt.retry_delay_ms`      | number? | 本 Attempt 前等待时间                                                          |
-| `luan.model_attempt.transport`           | enum    | Adapter 的真实 Transport，如 `sse` / `json`                                    |
-| `luan.model_attempt.api_operation`       | enum    | `messages` / `chat_completions` / `responses` / `generate_content` / `unknown` |
+| `quin.model_attempt.request_id`          | string  | Quin Work 物理请求 ID                                                              |
+| `quin.model_attempt.attempt_number`      | integer | 从 1 开始的 Attempt 序号                                                       |
+| `quin.model_attempt.max_attempts`        | integer | 当前策略最大尝试数                                                             |
+| `quin.model_attempt.attempt_cause`       | enum    | `initial` / `retry` / `fallback`                                               |
+| `quin.model_attempt.previous_request_id` | string? | Retry/Fallback 的前序请求 ID                                                   |
+| `quin.model_attempt.retry_delay_ms`      | number? | 本 Attempt 前等待时间                                                          |
+| `quin.model_attempt.transport`           | enum    | Adapter 的真实 Transport，如 `sse` / `json`                                    |
+| `quin.model_attempt.api_operation`       | enum    | `messages` / `chat_completions` / `responses` / `generate_content` / `unknown` |
 
 ### 12.2 Provider、Endpoint 与 Model
 
 | 字段                                      | 类型    | 含义                                    |
 | ----------------------------------------- | ------- | --------------------------------------- |
-| `luan.model_attempt.provider_id`         | string  | 用户配置/路由实例 ID                    |
-| `luan.model_attempt.provider_kind`       | enum    | 协议/厂商类型，如 `anthropic`、`openai` |
-| `luan.model_attempt.provider_origin`     | string? | 清洗后的 `scheme://host[:port]`         |
-| `luan.model_attempt.provider_route`      | string? | 清洗后的 Path，不含 Query/Fragment      |
-| `luan.model_attempt.requested_model`     | string  | 该 Attempt 实际请求的 Model             |
-| `luan.model_attempt.response_model`      | string? | Provider 响应返回的 Model               |
-| `luan.model_attempt.provider_request_id` | string? | Provider 返回的请求 ID                  |
+| `quin.model_attempt.provider_id`         | string  | 用户配置/路由实例 ID                    |
+| `quin.model_attempt.provider_kind`       | enum    | 协议/厂商类型，如 `anthropic`、`openai` |
+| `quin.model_attempt.provider_origin`     | string? | 清洗后的 `scheme://host[:port]`         |
+| `quin.model_attempt.provider_route`      | string? | 清洗后的 Path，不含 Query/Fragment      |
+| `quin.model_attempt.requested_model`     | string  | 该 Attempt 实际请求的 Model             |
+| `quin.model_attempt.response_model`      | string? | Provider 响应返回的 Model               |
+| `quin.model_attempt.provider_request_id` | string? | Provider 返回的请求 ID                  |
 
 `provider_id` 与 `provider_kind` 不同：同一种 OpenAI 兼容协议可以有多个用户配置实例；Origin
 描述真正请求到的服务位置。Origin 缺失表示 Adapter 没提供或 Base URL 无法安全解析，不是
@@ -402,15 +402,15 @@ Attempt 重复 Call 的请求 Reasoning，是为了 Provider/Model 物理请求�
 后的 Effective 值：
 
 ```text
-luan.model_attempt.reasoning_capability
-luan.model_attempt.reasoning_requested_state
-luan.model_attempt.reasoning_requested_control
-luan.model_attempt.reasoning_requested_level
-luan.model_attempt.reasoning_requested_budget_tokens
-luan.model_attempt.reasoning_effective_state
-luan.model_attempt.reasoning_effective_control
-luan.model_attempt.reasoning_effective_level
-luan.model_attempt.reasoning_effective_budget_tokens
+quin.model_attempt.reasoning_capability
+quin.model_attempt.reasoning_requested_state
+quin.model_attempt.reasoning_requested_control
+quin.model_attempt.reasoning_requested_level
+quin.model_attempt.reasoning_requested_budget_tokens
+quin.model_attempt.reasoning_effective_state
+quin.model_attempt.reasoning_effective_control
+quin.model_attempt.reasoning_effective_level
+quin.model_attempt.reasoning_effective_budget_tokens
 ```
 
 Requested 表示进入 Provider Adapter 的意图；Effective 表示 Adapter/Provider 最终采用的事实。
@@ -420,16 +420,16 @@ Requested 表示进入 Provider Adapter 的意图；Effective 表示 Adapter/Pro
 
 | 字段                                                  | 类型    | 含义                                                                               |
 | ----------------------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `luan.model_attempt.input_tokens`                    | number? | Provider Usage 输入 Token                                                          |
-| `luan.model_attempt.output_tokens`                   | number? | Provider Usage 输出 Token                                                          |
-| `luan.model_attempt.reasoning_tokens`                | number? | Provider Usage Reasoning Token                                                     |
-| `luan.model_attempt.cache_read_tokens`               | number? | Provider 报告的 Cache Read Token                                                   |
-| `luan.model_attempt.cache_write_tokens`              | number? | Provider 报告的 Cache Write Token                                                  |
-| `luan.model_attempt.finish_reason`                   | string? | Provider 原始有界结束原因                                                          |
-| `luan.model_attempt.stream_output_committed`         | boolean | 终态时流输出是否已提交给业务消费者；当前 Status Sink 对缺失旧事件值按 false 归一化 |
-| `luan.model_attempt.time_to_first_provider_event_ms` | number? | 首个 Provider Event 耗时                                                           |
-| `luan.model_attempt.time_to_first_content_ms`        | number? | 首个有效内容耗时                                                                   |
-| `luan.model_attempt.time_to_first_text_ms`           | number? | 首段文本耗时                                                                       |
+| `quin.model_attempt.input_tokens`                    | number? | Provider Usage 输入 Token                                                          |
+| `quin.model_attempt.output_tokens`                   | number? | Provider Usage 输出 Token                                                          |
+| `quin.model_attempt.reasoning_tokens`                | number? | Provider Usage Reasoning Token                                                     |
+| `quin.model_attempt.cache_read_tokens`               | number? | Provider 报告的 Cache Read Token                                                   |
+| `quin.model_attempt.cache_write_tokens`              | number? | Provider 报告的 Cache Write Token                                                  |
+| `quin.model_attempt.finish_reason`                   | string? | Provider 原始有界结束原因                                                          |
+| `quin.model_attempt.stream_output_committed`         | boolean | 终态时流输出是否已提交给业务消费者；当前 Status Sink 对缺失旧事件值按 false 归一化 |
+| `quin.model_attempt.time_to_first_provider_event_ms` | number? | 首个 Provider Event 耗时                                                           |
+| `quin.model_attempt.time_to_first_content_ms`        | number? | 首个有效内容耗时                                                                   |
+| `quin.model_attempt.time_to_first_text_ms`           | number? | 首段文本耗时                                                                       |
 
 Token Setter 接收累计值，Metric 内部只记录单调增量；回退值比已记录值小时忽略，避免重复计数。
 “是否命中缓存”不创造布尔摘要：Provider 返回 `cache_read_tokens > 0` 即可表达原始事实；没返回
@@ -439,10 +439,10 @@ Usage 时保持缺失。
 
 | 字段                                         | 类型     | 含义                                                           |
 | -------------------------------------------- | -------- | -------------------------------------------------------------- |
-| `luan.model_attempt.http_status_code`       | integer? | Provider HTTP 状态，例如 429/500；当前由失败 Status Event 提供 |
-| `luan.model_attempt.provider_error_code`    | string?  | Provider Response 中的原始错误码                               |
-| `luan.model_attempt.provider_error_message` | string?  | Provider Response 原始错误信息，经脱敏和截断                   |
-| `luan.model_attempt.retry_after_ms`         | number?  | Provider 指示的重试等待                                        |
+| `quin.model_attempt.http_status_code`       | integer? | Provider HTTP 状态，例如 429/500；当前由失败 Status Event 提供 |
+| `quin.model_attempt.provider_error_code`    | string?  | Provider Response 中的原始错误码                               |
+| `quin.model_attempt.provider_error_message` | string?  | Provider Response 原始错误信息，经脱敏和截断                   |
+| `quin.model_attempt.retry_after_ms`         | number?  | Provider 指示的重试等待                                        |
 
 Lifecycle 的 `error_code/error_message` 表示终止该 Span 的 Error（当前 Adapter 通常传入原始
 Transport/SDK Error；仅缺失 Error 对象时由 Status 事实构造）；`provider_error_*` 表示 Provider
@@ -485,7 +485,7 @@ Canonical 字段始终先写，兼容字段由独立 Adapter 从同一已清洗�
 | Lifecycle Error Type    | `error.type`                         | exact，首次认领 Error 时写    |
 | Lifecycle Error Message | `error.message`                      | exact，已脱敏                 |
 
-兼容字段不构成第二套内部 Schema。内部查询优先使用 `luan.*`。
+兼容字段不构成第二套内部 Schema。内部查询优先使用 `quin.*`。
 
 ## 14. Event 目录
 
@@ -508,24 +508,24 @@ Canonical 字段始终先写，兼容字段由独立 Adapter 从同一已清洗�
 
 | Instrument                                         | 类型      | 含义                           | 允许 Label                                                                            |
 | -------------------------------------------------- | --------- | ------------------------------ | ------------------------------------------------------------------------------------- |
-| `luan.agent.turn.duration`                        | Histogram | Turn 终态耗时/流量             | outcome、error_category、actor_kind、input_source、launch_surface                     |
-| `luan.agent.step.duration`                        | Histogram | Step 终态耗时/流量             | outcome、error_category、actor_kind、terminal_reason                                  |
-| `luan.tool.execution.duration`                    | Histogram | Tool 终态耗时/流量             | outcome、error_category、tool_name                                                    |
-| `luan.command.execution.duration`                 | Histogram | Command 终态耗时/流量          | outcome、error_category、command_category、command_safe_name                          |
-| `luan.context.compaction.duration`                | Histogram | Compaction 终态耗时/流量       | outcome、error_category、trigger、model_mode                                          |
-| `luan.detached.operation.duration`                | Histogram | Detached 终态耗时/流量         | outcome、error_category、operation、execution_kind                                    |
-| `luan.model.call.duration`                        | Histogram | Logical Call 终态耗时/流量     | outcome、error_category、model_operation、model_role、call_cause                      |
-| `luan.model.attempt.duration`                     | Histogram | Provider Attempt 终态耗时/流量 | outcome、error_category、provider_kind、model、transport、model_operation、model_role |
-| `luan.model.call.attempts`                        | Histogram | 每个 Call 的 Attempt 数        | 上述 Call Label + retry_state                                                         |
-| `luan.model.attempt.tokens`                       | Counter   | Provider Token 增量            | provider_kind、model、transport、model_operation、model_role、token_type              |
-| `luan.model.attempt.time_to_first_provider_event` | Histogram | TTF Provider Event             | Attempt Label                                                                         |
-| `luan.model.attempt.time_to_first_content`        | Histogram | TTFC                           | Attempt Label                                                                         |
-| `luan.model.attempt.time_to_first_text`           | Histogram | TTFT                           | Attempt Label                                                                         |
-| `luan.model.attempt.stream_stall.count`           | Counter   | 流停顿次数                     | Attempt Label                                                                         |
-| `luan.model.attempt.stream_max_idle`              | Histogram | 每 Attempt 最大停顿            | Attempt Label                                                                         |
-| `luan.command.execution.time_to_first_output`     | Histogram | Command 首次输出               | Command Label                                                                         |
-| `luan.telemetry.creation_drop.count`              | Counter   | Writer 创建前被容量保护拒绝    | span_name、drop_reason                                                                |
-| `luan.telemetry.abandoned.count`                  | Counter   | 非正常收口 Span                | span_name、abandon_reason                                                             |
+| `quin.agent.turn.duration`                        | Histogram | Turn 终态耗时/流量             | outcome、error_category、actor_kind、input_source、launch_surface                     |
+| `quin.agent.step.duration`                        | Histogram | Step 终态耗时/流量             | outcome、error_category、actor_kind、terminal_reason                                  |
+| `quin.tool.execution.duration`                    | Histogram | Tool 终态耗时/流量             | outcome、error_category、tool_name                                                    |
+| `quin.command.execution.duration`                 | Histogram | Command 终态耗时/流量          | outcome、error_category、command_category、command_safe_name                          |
+| `quin.context.compaction.duration`                | Histogram | Compaction 终态耗时/流量       | outcome、error_category、trigger、model_mode                                          |
+| `quin.detached.operation.duration`                | Histogram | Detached 终态耗时/流量         | outcome、error_category、operation、execution_kind                                    |
+| `quin.model.call.duration`                        | Histogram | Logical Call 终态耗时/流量     | outcome、error_category、model_operation、model_role、call_cause                      |
+| `quin.model.attempt.duration`                     | Histogram | Provider Attempt 终态耗时/流量 | outcome、error_category、provider_kind、model、transport、model_operation、model_role |
+| `quin.model.call.attempts`                        | Histogram | 每个 Call 的 Attempt 数        | 上述 Call Label + retry_state                                                         |
+| `quin.model.attempt.tokens`                       | Counter   | Provider Token 增量            | provider_kind、model、transport、model_operation、model_role、token_type              |
+| `quin.model.attempt.time_to_first_provider_event` | Histogram | TTF Provider Event             | Attempt Label                                                                         |
+| `quin.model.attempt.time_to_first_content`        | Histogram | TTFC                           | Attempt Label                                                                         |
+| `quin.model.attempt.time_to_first_text`           | Histogram | TTFT                           | Attempt Label                                                                         |
+| `quin.model.attempt.stream_stall.count`           | Counter   | 流停顿次数                     | Attempt Label                                                                         |
+| `quin.model.attempt.stream_max_idle`              | Histogram | 每 Attempt 最大停顿            | Attempt Label                                                                         |
+| `quin.command.execution.time_to_first_output`     | Histogram | Command 首次输出               | Command Label                                                                         |
+| `quin.telemetry.creation_drop.count`              | Counter   | Writer 创建前被容量保护拒绝    | span_name、drop_reason                                                                |
+| `quin.telemetry.abandoned.count`                  | Counter   | 非正常收口 Span                | span_name、abandon_reason                                                             |
 
 ```text
 token_type = input | output | reasoning | cache_read | cache_write
@@ -549,13 +549,13 @@ Model ID 是允许的受控例外，保留原始值并由每个 View 的 250 Ser
 
 | Instrument Pattern                                                                                      | Boundaries                                                                              |
 | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `luan.agent.turn.duration`                                                                             | `0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600`                                               |
-| `luan.model.*.duration`                                                                                | `0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120`                                              |
-| `luan.agent.step.duration` / `luan.context.compaction.duration` / `luan.detached.operation.duration` | `0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300, 600` |
-| `luan.tool.execution.duration`                                                                         | `0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5, 30, 120, 300`                                |
-| `luan.command.execution.duration`                                                                      | `0.01, 0.05, 0.1, 0.5, 1, 5, 30, 120, 300, 600`                                         |
-| `luan.*.time_to_first_*`                                                                               | `0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120`                                              |
-| `luan.model.call.attempts`                                                                             | `1, 2, 3, 4, 5, 8, 13`                                                                  |
+| `quin.agent.turn.duration`                                                                             | `0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600`                                               |
+| `quin.model.*.duration`                                                                                | `0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120`                                              |
+| `quin.agent.step.duration` / `quin.context.compaction.duration` / `quin.detached.operation.duration` | `0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300, 600` |
+| `quin.tool.execution.duration`                                                                         | `0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5, 30, 120, 300`                                |
+| `quin.command.execution.duration`                                                                      | `0.01, 0.05, 0.1, 0.5, 1, 5, 30, 120, 300, 600`                                         |
+| `quin.*.time_to_first_*`                                                                               | `0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120`                                              |
+| `quin.model.call.attempts`                                                                             | `1, 2, 3, 4, 5, 8, 13`                                                                  |
 
 所有显式 View 的 Series 基数上限为 250。未匹配这些 View 的 Histogram 使用当前 OTel SDK 默认
 Aggregation；若为它们新增 SLO，必须先显式定义 Bucket 并同步更新本表。

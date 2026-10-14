@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  isLuanAgentProvider,
-  LUAN_AGENT_PROVIDER,
-  type LuanProvider,
-} from "@luan/shared";
-import type { IModelSelectionService, ModelSelectionView } from "@luan/services";
+  isQuinAgentProvider,
+  QUIN_AGENT_PROVIDER,
+  type QuinProvider,
+} from "@quin/shared";
+import type { IModelSelectionService, ModelSelectionView } from "@quin/services";
 import {
   buildModelConfigMissingUiError,
   type ModelConfigMissingUiError,
@@ -48,7 +48,7 @@ export function resolveModelSelectionReadinessStatus(
 export function useDraftModelReadinessGate(params: {
   workspacePath: string;
   workspaceIdentity?: string;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   sessionId: string | null;
   modelSelectionService: Pick<IModelSelectionService, "getView" | "onDidChange">;
 }): DraftModelReadinessGate {
@@ -60,8 +60,8 @@ export function useDraftModelReadinessGate(params: {
     modelSelectionService,
   } = params;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
-  const displayProvider = provider ?? LUAN_AGENT_PROVIDER;
-  const enabled = sessionId === null && isLuanAgentProvider(displayProvider);
+  const displayProvider = provider ?? QUIN_AGENT_PROVIDER;
+  const enabled = sessionId === null && isQuinAgentProvider(displayProvider);
   const gateKey = `${workspaceKey}\u0000${displayProvider}`;
   const [state, setState] = useState<DraftModelReadinessState>(() => ({
     gateKey,

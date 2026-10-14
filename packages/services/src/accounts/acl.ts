@@ -1,7 +1,7 @@
 import type { Project, TeamRepository, TeamRole } from "./teamRepo.js";
 
 /**
- * 团队资源的访问判定（PRD-Luan-Work.md FR-4.4，P0）。
+ * 团队资源的访问判定（PRD-Quin-Work.md FR-4.4，P0）。
  *
  * 这一层是把 FR-4.3 的**角色模型**接到请求路径上的唯一入口。做法上刻意只用
  * 「角色 → 权限」的**纯映射**加一次仓库查询，不引入策略引擎：规则少且稳定时，

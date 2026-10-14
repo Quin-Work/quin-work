@@ -5,8 +5,8 @@ import {
   broadcastMessageSchema,
   formatZodError,
   hostResponseMessageSchema,
-} from "@luan/shared";
-import type { BroadcastMessage } from "@luan/services";
+} from "@quin/shared";
+import type { BroadcastMessage } from "@quin/services";
 import { logger } from "./logger.js";
 
 /**

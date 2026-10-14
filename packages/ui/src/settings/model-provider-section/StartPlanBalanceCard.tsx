@@ -2,8 +2,8 @@ import { Loader2Icon } from "lucide-react";
 import type {
   UsageEntitlementSubscriptionDetail,
   UsageQuotaLimit,
-} from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+} from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { formatStartPlanBucketResetTime } from "@/lib/codingPlanQuotaPresentation.js";
 import { formatStartPlanExpireDate } from "./CodingPlanStatusMeta.js";
 import { formatQuotaModelDisplayName } from "./quotaModelDisplayName.js";
@@ -19,7 +19,7 @@ export function StartPlanBalanceCard({
   expireTime?: string | null;
   embedded?: boolean;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const visibleLimits = limits.filter((limit) => {
     const total = resolveLimitTotal(limit);
     const remaining = resolveLimitRemaining(limit);
@@ -172,7 +172,7 @@ function formatStartPlanBalanceExpireTimeLabel({
   locale,
 }: {
   expireTime?: string | null;
-  intl: ReturnType<typeof useLuanIntl>["intl"];
+  intl: ReturnType<typeof useQuinIntl>["intl"];
   locale: string;
 }): string | null {
   const normalizedExpireTime = expireTime?.trim();

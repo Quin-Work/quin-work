@@ -5,7 +5,7 @@ import {
   TID_CHAT_MODEL_SELECT_TRIGGER,
   encodeCustomModelValue,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByWebDriver,

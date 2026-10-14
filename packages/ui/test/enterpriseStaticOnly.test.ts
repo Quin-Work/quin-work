@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 const mocks = vi.hoisted(() => ({
   state: null as any,
   getStaticTeamProducts: vi.fn(),

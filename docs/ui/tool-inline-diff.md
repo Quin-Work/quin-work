@@ -35,6 +35,6 @@
 
 ## 后续可扩展
 
-- 把 diff 结构化类型补到 `@luan/shared`
-- services 层统一解析 Luan Work 标准 `toolContent`
+- 把 diff 结构化类型补到 `@quin/shared`
+- services 层统一解析 Quin Work 标准 `toolContent`
 - 增加 side-by-side diff 和 location follow-along

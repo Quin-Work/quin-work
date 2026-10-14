@@ -4,13 +4,13 @@ import type {
   SkinSettings,
   SkinStatusColorSettings,
   SkinZoneKey,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   DEFAULT_SKIN_SETTINGS,
   DEFAULT_SKIN_GLOW_SETTINGS,
   DEFAULT_SKIN_STATUS_COLORS,
   skinSettingsSchema,
-} from "@luan/shared";
+} from "@quin/shared";
 import { SKIN_ZONES, isSkinVideoPath } from "@/skin/skinEngine.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent } from "@/components/ui/card.js";
@@ -27,7 +27,7 @@ import {
 import { Switch } from "@/components/ui/switch.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useSettings } from "@/hooks/useSettingService.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { SkinAmbientEdgeCard } from "@/settings/SkinAmbientEdgeCard.js";
 
@@ -55,7 +55,7 @@ function hexToRgbTriplet(hex: string): string {
 }
 
 export function SkinSettingsSection() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const { settings, update } = useSettings();
 

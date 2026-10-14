@@ -3,7 +3,7 @@ import { z } from "zod";
 export { fromBase64, toBase64 } from "./base64.js";
 
 /**
- * CRDT 协同的线协议（PRD-Luan-Work.md FR-5：`luan:collab:*`）。
+ * CRDT 协同的线协议（PRD-Quin-Work.md FR-5：`quin:collab:*`）。
  *
  * 为什么先定义协议而不是直接接 Yjs：
  * - 房间服务、桌面 Host、Web 客户端、未来的原生端要**互相对话**，先把帧形状钉住，
@@ -22,7 +22,7 @@ export const COLLAB_PROTOCOL_VERSION = 1;
  * 房间标识：`<workspace>:<kind>:<id>`，例如 `ssh%3A%2F%2Fbox:file:src/app.ts`。
  *
  * **workspace 段必须转义**（`encodeURIComponent`）：它可能是 Windows 盘符路径
- * （`D:\projects\Luan`）、带空格的路径或 `ssh://box` 这类身份串——里面既会有冒号也会有空格，
+ * （`D:\projects\Quin`）、带空格的路径或 `ssh://box` 这类身份串——里面既会有冒号也会有空格，
  * 直接拼进 id 会让"第一个冒号"不再是分隔符。转义后首段永远不含冒号与空白，
  * 而 `:kind:` 与"其余全是 id"这条约定保持原样。
  *

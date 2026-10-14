@@ -47,9 +47,9 @@ function configSnapshot(
 ): ProviderConfigSnapshot {
   return {
     revision,
-    luanBuiltinRevision: revision,
+    quinBuiltinRevision: revision,
     personalRevision: "personal-1",
-    luanBuiltinProviders: new ProviderConfigMap([
+    quinBuiltinProviders: new ProviderConfigMap([
       [
         "account-plan",
         createAccountProviderConfig({
@@ -69,7 +69,7 @@ function configSnapshot(
       ],
     ]),
     personalProviders: ProviderConfigMap.empty(),
-    luanBuiltinModelRules: ModelConfigRules.empty(),
+    quinBuiltinModelRules: ModelConfigRules.empty(),
     personalModels: ModelConfigRules.empty(),
   };
 }
@@ -83,7 +83,7 @@ describe("AccountProviderService", () => {
     await service.read();
     const published: string[] = [];
     service.onDidChange(() => {
-      void service.read().then((snapshot) => published.push(snapshot.basedOnLuanBuiltinRevision));
+      void service.read().then((snapshot) => published.push(snapshot.basedOnQuinBuiltinRevision));
     });
     resolve.mockImplementationOnce(async () => {
       await new Promise<void>((done) => {
@@ -98,11 +98,11 @@ describe("AccountProviderService", () => {
     configSource.emit("builtin-update");
     release();
     await pending;
-    expect((await service.read()).basedOnLuanBuiltinRevision).toBe("config-3");
+    expect((await service.read()).basedOnQuinBuiltinRevision).toBe("config-3");
     expect(published).toEqual(["config-3"]);
     service.dispose();
   });
-  it("只从 Luan Work Built-in Provider Config 解析 Account Provider Config", async () => {
+  it("只从 Quin Work Built-in Provider Config 解析 Account Provider Config", async () => {
     const configSource = new MutableConfigSource(configSnapshot("config-1", ["model-a"]));
     const resolve = vi.fn(async ({ configuredProviders, reasons }) => {
       expect(reasons).toEqual(["start"]);
@@ -134,7 +134,7 @@ describe("AccountProviderService", () => {
         access: { type: "zhipu-account", entitled: true },
       },
     });
-    expect(snapshot.basedOnLuanBuiltinRevision).toBe("config-1");
+    expect(snapshot.basedOnQuinBuiltinRevision).toBe("config-1");
     service.dispose();
   });
 
@@ -215,7 +215,7 @@ describe("AccountProviderService", () => {
       });
     });
     expect(changed).toHaveBeenCalledWith("config:personal-saved");
-    expect((await service.read()).basedOnLuanBuiltinRevision).toBe("config-2");
+    expect((await service.read()).basedOnQuinBuiltinRevision).toBe("config-2");
     service.dispose();
   });
 
@@ -243,7 +243,7 @@ describe("AccountProviderService", () => {
     configSource.emit("remote-updated");
 
     await vi.waitFor(async () =>
-      expect((await service.read()).basedOnLuanBuiltinRevision).toBe("builtin-2"),
+      expect((await service.read()).basedOnQuinBuiltinRevision).toBe("builtin-2"),
     );
     expect((await service.read()).revision).not.toBe(initial.revision);
     expect(changed).toHaveBeenCalledOnce();
@@ -335,7 +335,7 @@ describe("AccountProviderService", () => {
     const offPeakProviderId = "account:zai-offpeak-idle-plan";
     const configSource = new MutableConfigSource({
       ...initial,
-      luanBuiltinProviders: initial.luanBuiltinProviders.set(
+      quinBuiltinProviders: initial.quinBuiltinProviders.set(
         offPeakProviderId,
         new ProviderConfig({
           group: "zai-family",
@@ -356,7 +356,7 @@ describe("AccountProviderService", () => {
     service.onDidRefreshError(refreshError);
 
     await expect(service.read()).resolves.toMatchObject({
-      basedOnLuanBuiltinRevision: "config-1",
+      basedOnQuinBuiltinRevision: "config-1",
       providers: expect.any(ProviderConfigMap),
     });
     expect((await service.read()).providers.get("account-plan")?.access).toMatchObject({
@@ -379,7 +379,7 @@ describe("AccountProviderService", () => {
     const offPeakProviderId = "account:zai-offpeak-idle-plan";
     const configSource = new MutableConfigSource({
       ...initial,
-      luanBuiltinProviders: initial.luanBuiltinProviders.set(
+      quinBuiltinProviders: initial.quinBuiltinProviders.set(
         offPeakProviderId,
         new ProviderConfig({
           group: "zai-family",

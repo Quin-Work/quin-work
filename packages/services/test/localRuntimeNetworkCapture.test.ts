@@ -1,13 +1,13 @@
-import { Emitter } from "@luan/rpc";
+import { Emitter } from "@quin/rpc";
 import { expect, it, vi } from "vitest";
 import { LocalRuntimeNetworkCapture } from "../src/agent-runtime/localRuntimeNetworkCapture.js";
-import type { LuanProtocolClient } from "../src/agent-runtime/luanProtocolClient.js";
-import type { LuanProtocolNotification } from "@luan/shared";
+import type { QuinProtocolClient } from "../src/agent-runtime/quinProtocolClient.js";
+import type { QuinProtocolNotification } from "@quin/shared";
 
 it("已有和新本地 CLI 继承启停，旧批次隔离，不注册的 remote 不控制", () => {
   const registry = new LocalRuntimeNetworkCapture();
   const makeClient = () => {
-    const events = new Emitter<LuanProtocolNotification>();
+    const events = new Emitter<QuinProtocolNotification>();
     const notify = vi.fn(async () => {});
     return {
       events,
@@ -16,7 +16,7 @@ it("已有和新本地 CLI 继承启停，旧批次隔离，不注册的 remote 
         onNotification: events.event,
         notify,
         isDisposed: false,
-      } as unknown as LuanProtocolClient,
+      } as unknown as QuinProtocolClient,
     };
   };
   const a = makeClient(),

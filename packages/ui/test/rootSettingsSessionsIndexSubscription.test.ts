@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
+import { Emitter } from "@quin/rpc";
 import type {
   SessionSummary,
   SessionsIndexTopicFrame,
   SessionsIndexTopicWireFrame,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { resolveRootWorkspaceShellTarget } from "@/root/rootWorkspaceShellTarget.js";
 import {
   acquireSessionsIndex,

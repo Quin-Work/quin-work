@@ -1,8 +1,8 @@
 /* 官方 MCP 信任判定（spec §5.1 / §5.2）。
  *
- * 规则：目标 origin 等于当前 Luan Work API origin（https）。
+ * 规则：目标 origin 等于当前 Quin Work API origin（https）。
  *
- * 2026-08 决策变更：移除了「pluginId 必须以 `@luan-plugins-official` 结尾」这道检查。
+ * 2026-08 决策变更：移除了「pluginId 必须以 `@quin-plugins-official` 结尾」这道检查。
  * 它会让官方插件在发布到官方 marketplace 之前无法对真实端点自测（本地装的插件 id 是
  * `@inline` 或 `@<本地 marketplace>`），而 dev loopback 开关只放开 http loopback、救不了
  * https 端点。因此这里的承重项只剩 **origin 相等**（防外泄）。
@@ -13,28 +13,28 @@ import {
   isOfficialMcpOriginTrusted,
 } from "../src/official-mcp-auth.js";
 
-const OFFICIAL_PLUGIN = "luan-tools@luan-plugins-official";
-const LUAN_ORIGIN = "https://www.luanwork.com";
+const OFFICIAL_PLUGIN = "quin-tools@quin-plugins-official";
+const QUIN_ORIGIN = "https://www.quinwork.com";
 
 function check(input: {
   devTrustedOriginsRaw?: string;
   origin: string;
   pluginId?: string;
-  luanApiOrigin?: string | undefined;
+  quinApiOrigin?: string | undefined;
 }) {
   return isOfficialMcpOriginTrusted({
     devTrustedOriginsRaw: input.devTrustedOriginsRaw,
     origin: input.origin,
     pluginId: input.pluginId ?? OFFICIAL_PLUGIN,
-    luanApiOrigin: "luanApiOrigin" in input ? input.luanApiOrigin : LUAN_ORIGIN,
+    quinApiOrigin: "quinApiOrigin" in input ? input.quinApiOrigin : QUIN_ORIGIN,
   });
 }
 
 describe("isOfficialMcpOriginTrusted", () => {
-  it("trusts the current Luan Work API origin", () => {
-    expect(check({ origin: LUAN_ORIGIN })).toEqual({ detail: "ok", trusted: true });
+  it("trusts the current Quin Work API origin", () => {
+    expect(check({ origin: QUIN_ORIGIN })).toEqual({ detail: "ok", trusted: true });
     // 带路径的 URL 归一化到同一 origin（真实端点形态：POST /api/v1/mcp/server/:mcp_group）
-    expect(check({ origin: `${LUAN_ORIGIN}/api/v1/mcp/server/image_search` })).toMatchObject({
+    expect(check({ origin: `${QUIN_ORIGIN}/api/v1/mcp/server/image_search` })).toMatchObject({
       trusted: true,
     });
   });
@@ -42,18 +42,18 @@ describe("isOfficialMcpOriginTrusted", () => {
   it("accepts any plugin id at the correct origin", () => {
     // pluginId 不再参与判定：inline、本地 marketplace、第三方一律按 origin 判断。
     for (const pluginId of [
-      "official-tools@luan-plugins-local",
+      "official-tools@quin-plugins-local",
       "dev-official-mcp@inline",
       "evil@third-party",
-      "luan-tools",
+      "quin-tools",
     ]) {
-      expect(check({ origin: LUAN_ORIGIN, pluginId })).toEqual({ detail: "ok", trusted: true });
+      expect(check({ origin: QUIN_ORIGIN, pluginId })).toEqual({ detail: "ok", trusted: true });
     }
   });
 
   it("still rejects those same plugins at a wrong origin", () => {
     // 移除 marketplace 检查后，origin 是唯一屏障——必须确认它没被一起放松。
-    for (const pluginId of ["evil@third-party", "official-tools@luan-plugins-local"]) {
+    for (const pluginId of ["evil@third-party", "official-tools@quin-plugins-local"]) {
       expect(check({ origin: "https://attacker.example", pluginId })).toEqual({
         detail: "origin_mismatch",
         trusted: false,
@@ -61,12 +61,12 @@ describe("isOfficialMcpOriginTrusted", () => {
     }
   });
 
-  it("rejects any origin other than the resolved Luan Work API origin", () => {
+  it("rejects any origin other than the resolved Quin Work API origin", () => {
     for (const origin of [
       "https://attacker.example",
-      "https://www.luanwork.com.attacker.example",
-      "https://evil-luan.z.ai",
-      `${LUAN_ORIGIN}:8443`,
+      "https://www.quinwork.com.attacker.example",
+      "https://evil-quin.z.ai",
+      `${QUIN_ORIGIN}:8443`,
     ]) {
       expect(check({ origin })).toEqual({ detail: "origin_mismatch", trusted: false });
     }
@@ -74,23 +74,23 @@ describe("isOfficialMcpOriginTrusted", () => {
 
   it("rejects http even when the host matches", () => {
     // origin 相等是承重项，但仍必须是 https——明文会让凭证在链路上暴露
-    expect(check({ origin: "http://luan.z.ai" })).toMatchObject({ trusted: false });
+    expect(check({ origin: "http://quin.z.ai" })).toMatchObject({ trusted: false });
   });
 
   it("rejects credential-bearing URLs on either side", () => {
-    expect(check({ origin: `https://user:pass@luan.z.ai` })).toMatchObject({ trusted: false });
+    expect(check({ origin: `https://user:pass@quin.z.ai` })).toMatchObject({ trusted: false });
     expect(
-      check({ origin: LUAN_ORIGIN, luanApiOrigin: "https://user:pass@luan.z.ai" }),
+      check({ origin: QUIN_ORIGIN, quinApiOrigin: "https://user:pass@quin.z.ai" }),
     ).toMatchObject({ trusted: false });
   });
 
-  it("fails closed when the Luan Work API origin cannot be resolved", () => {
-    expect(check({ origin: LUAN_ORIGIN, luanApiOrigin: undefined })).toEqual({
-      detail: "luan_origin_unresolved",
+  it("fails closed when the Quin Work API origin cannot be resolved", () => {
+    expect(check({ origin: QUIN_ORIGIN, quinApiOrigin: undefined })).toEqual({
+      detail: "quin_origin_unresolved",
       trusted: false,
     });
-    expect(check({ origin: LUAN_ORIGIN, luanApiOrigin: "not-a-url" })).toEqual({
-      detail: "luan_origin_unresolved",
+    expect(check({ origin: QUIN_ORIGIN, quinApiOrigin: "not-a-url" })).toEqual({
+      detail: "quin_origin_unresolved",
       trusted: false,
     });
   });
@@ -99,7 +99,7 @@ describe("isOfficialMcpOriginTrusted", () => {
     expect(check({ origin: "" })).toEqual({ detail: "invalid_input", trusted: false });
     expect(check({ origin: "not-a-url" })).toMatchObject({ trusted: false });
     // 空 pluginId 不再是拒绝理由，但空 origin 是
-    expect(check({ origin: LUAN_ORIGIN, pluginId: "" })).toMatchObject({ trusted: true });
+    expect(check({ origin: QUIN_ORIGIN, pluginId: "" })).toMatchObject({ trusted: true });
   });
 
   describe("dev loopback switch", () => {
@@ -153,32 +153,32 @@ describe("isOfficialMcpOriginTrusted", () => {
 });
 
 describe("createOfficialMcpTrustedOriginRegistry", () => {
-  it("resolves the Luan Work API origin per call, so environment switches are picked up", async () => {
-    let origin = LUAN_ORIGIN;
+  it("resolves the Quin Work API origin per call, so environment switches are picked up", async () => {
+    let origin = QUIN_ORIGIN;
     const registry = createOfficialMcpTrustedOriginRegistry({
-      resolveLuanApiOrigin: () => origin,
+      resolveQuinApiOrigin: () => origin,
     });
     await expect(
       registry.isTrusted({
         mcpKey: "image-search",
-        origin: LUAN_ORIGIN,
+        origin: QUIN_ORIGIN,
         pluginId: OFFICIAL_PLUGIN,
       }),
     ).resolves.toMatchObject({ trusted: true });
 
     // 切到 test 环境域名后，旧 origin 立即不再可信
-    origin = "https://luan-test.z.ai";
+    origin = "https://quin-test.z.ai";
     await expect(
       registry.isTrusted({
         mcpKey: "image-search",
-        origin: LUAN_ORIGIN,
+        origin: QUIN_ORIGIN,
         pluginId: OFFICIAL_PLUGIN,
       }),
     ).resolves.toMatchObject({ trusted: false });
     await expect(
       registry.isTrusted({
         mcpKey: "image-search",
-        origin: "https://luan-test.z.ai",
+        origin: "https://quin-test.z.ai",
         pluginId: OFFICIAL_PLUGIN,
       }),
     ).resolves.toMatchObject({ trusted: true });
@@ -186,27 +186,27 @@ describe("createOfficialMcpTrustedOriginRegistry", () => {
 
   it("fails closed when the origin resolver throws", async () => {
     const registry = createOfficialMcpTrustedOriginRegistry({
-      resolveLuanApiOrigin: () => {
+      resolveQuinApiOrigin: () => {
         throw new Error("settings unavailable");
       },
     });
     await expect(
       registry.isTrusted({
         mcpKey: "image-search",
-        origin: LUAN_ORIGIN,
+        origin: QUIN_ORIGIN,
         pluginId: OFFICIAL_PLUGIN,
       }),
-    ).resolves.toEqual({ detail: "luan_origin_unresolved", trusted: false });
+    ).resolves.toEqual({ detail: "quin_origin_unresolved", trusted: false });
   });
 
   it("awaits an async origin resolver", async () => {
     const registry = createOfficialMcpTrustedOriginRegistry({
-      resolveLuanApiOrigin: async () => LUAN_ORIGIN,
+      resolveQuinApiOrigin: async () => QUIN_ORIGIN,
     });
     await expect(
       registry.isTrusted({
         mcpKey: "image-search",
-        origin: LUAN_ORIGIN,
+        origin: QUIN_ORIGIN,
         pluginId: OFFICIAL_PLUGIN,
       }),
     ).resolves.toMatchObject({ trusted: true });
@@ -214,11 +214,11 @@ describe("createOfficialMcpTrustedOriginRegistry", () => {
 
   it("ignores mcpKey entirely (no per-key allowlist any more)", async () => {
     const registry = createOfficialMcpTrustedOriginRegistry({
-      resolveLuanApiOrigin: () => LUAN_ORIGIN,
+      resolveQuinApiOrigin: () => QUIN_ORIGIN,
     });
     for (const mcpKey of ["image-search", "brand-new-mcp", ""]) {
       await expect(
-        registry.isTrusted({ mcpKey, origin: LUAN_ORIGIN, pluginId: OFFICIAL_PLUGIN }),
+        registry.isTrusted({ mcpKey, origin: QUIN_ORIGIN, pluginId: OFFICIAL_PLUGIN }),
       ).resolves.toMatchObject({ trusted: true });
     }
   });

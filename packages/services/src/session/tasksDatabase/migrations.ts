@@ -1,4 +1,4 @@
-import { databaseMigrationIdSchema, type DatabaseMigrationFacts } from "@luan/shared";
+import { databaseMigrationIdSchema, type DatabaseMigrationFacts } from "@quin/shared";
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { IProviderSettingsService, ProviderSettingsView } from "@luan/services";
+import type { IProviderSettingsService, ProviderSettingsView } from "@quin/services";
 import {
   connectProviderSettingsSnapshot,
   getProviderSettingsSnapshot,

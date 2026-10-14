@@ -1,7 +1,7 @@
-import { type ImageSafetySettings } from "@luan/shared";
+import { type ImageSafetySettings } from "@quin/shared";
 
 /**
- * 生成内容过滤设置的**草稿转换**（PRD-Luan-Work.md FR-15.10）。
+ * 生成内容过滤设置的**草稿转换**（PRD-Quin-Work.md FR-15.10）。
  *
  * 抽成纯函数是为了能被测：设置界面的组件本身要跑在浏览器里（本仓库的 UI 用例不做组件渲染），
  * 而这里的边界——"开着但没填地址""阈值留空""越界阈值""地址前后空格"——恰恰是最容易出错的部分。

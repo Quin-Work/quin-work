@@ -19,13 +19,13 @@ import type {
   DropAnimation,
 } from "@dnd-kit/core";
 import type {
-  LuanGroupedTaskView,
-  LuanTaskGroupColor,
-} from "@luan/services";
-import { OFF_PEAK_DEFAULT_GROUP_ID, type LuanTaskMeta } from "@luan/shared";
+  QuinGroupedTaskView,
+  QuinTaskGroupColor,
+} from "@quin/services";
+import { OFF_PEAK_DEFAULT_GROUP_ID, type QuinTaskMeta } from "@quin/shared";
 import { createPortal } from "react-dom";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
 import {
   shouldHideGroupedTaskContent,
@@ -38,9 +38,9 @@ import { resolveTaskFileTreeTargetFromTabs } from "@/lib/taskFileTreeTarget.js";
 import { toast } from "@/components/ui/toast.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import {
-  selectWorkspaceLuanState,
-  useLuanSessionStore,
-} from "@/store/luanSessionStore.js";
+  selectWorkspaceQuinState,
+  useQuinSessionStore,
+} from "@/store/quinSessionStore.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { buildWorkspaceServiceLookup } from "@/lib/workspaceServiceResolver.js";
 import { applyTaskQueryCacheMutation } from "@/store/taskQueryCacheStore.js";
@@ -226,10 +226,10 @@ const groupedTaskCollisionDetection: CollisionDetection = (args) => {
 };
 
 function getGroupedTaskOverTaskPreviewView(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   event: DragOverEvent,
   position: GroupedTaskDragDirectionPosition,
-): LuanGroupedTaskView {
+): QuinGroupedTaskView {
   const activeTaskKey = getGroupedTaskDragTaskKey(event.active.data.current);
   const overTaskKey = getGroupedTaskDragTaskKey(event.over?.data.current);
   if (!activeTaskKey || !overTaskKey || activeTaskKey === overTaskKey) {
@@ -243,10 +243,10 @@ function getGroupedTaskOverTaskPreviewView(
 }
 
 function getGroupedTaskOverCollapsedGroupPreviewView(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   event: DragOverEvent,
   position: GroupedTaskDragDirectionPosition,
-): LuanGroupedTaskView {
+): QuinGroupedTaskView {
   const activeTaskKey = getGroupedTaskDragTaskKey(event.active.data.current);
   const overGroupId = getGroupedTaskCollapsedOverGroupId(
     event.over?.data.current,
@@ -262,10 +262,10 @@ function getGroupedTaskOverCollapsedGroupPreviewView(
 }
 
 function getGroupedTaskOverGroupHeaderPreviewView(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   event: DragOverEvent,
   position: GroupedTaskDragDirectionPosition,
-): LuanGroupedTaskView {
+): QuinGroupedTaskView {
   const activeTaskKey = getGroupedTaskDragTaskKey(event.active.data.current);
   const overGroupId = getGroupedTaskHeaderOverGroupId(event.over?.data.current);
   if (!activeTaskKey || !overGroupId) {
@@ -285,10 +285,10 @@ function getGroupedTaskOverGroupHeaderPreviewView(
 }
 
 function getGroupedTaskOverGroupFooterPreviewView(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   event: DragOverEvent,
   position: GroupedTaskDragDirectionPosition,
-): LuanGroupedTaskView {
+): QuinGroupedTaskView {
   const activeTaskKey = getGroupedTaskDragTaskKey(event.active.data.current);
   const overGroupId = getGroupedTaskFooterOverGroupId(event.over?.data.current);
   if (!activeTaskKey || !overGroupId) {
@@ -308,9 +308,9 @@ function getGroupedTaskOverGroupFooterPreviewView(
 }
 
 function getGroupedTaskOverEmptyDropZonePreviewView(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   event: DragOverEvent,
-): LuanGroupedTaskView {
+): QuinGroupedTaskView {
   const activeTaskKey = getGroupedTaskDragTaskKey(event.active.data.current);
   const overGroupId = getGroupedTaskEmptyOverGroupId(event.over?.data.current);
   if (!activeTaskKey || !overGroupId) {
@@ -323,10 +323,10 @@ function getGroupedTaskOverEmptyDropZonePreviewView(
 }
 
 function getGroupedGroupOverGroupPreviewView(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   event: DragOverEvent,
   position: GroupedTaskDragDirectionPosition,
-): LuanGroupedTaskView {
+): QuinGroupedTaskView {
   const activeGroupId = getGroupedTaskDragGroupId(event.active.data.current);
   const overGroupId = getGroupedGroupOverGroupId(event.over?.data.current);
   if (!activeGroupId || !overGroupId || activeGroupId === overGroupId) {
@@ -340,10 +340,10 @@ function getGroupedGroupOverGroupPreviewView(
 }
 
 function getGroupedGroupOverTaskPreviewView(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   event: DragOverEvent,
   position: GroupedTaskDragDirectionPosition,
-): LuanGroupedTaskView {
+): QuinGroupedTaskView {
   const activeGroupId = getGroupedTaskDragGroupId(event.active.data.current);
   const overTaskKey = getGroupedTaskDragTaskKey(event.over?.data.current);
   if (!activeGroupId || !overTaskKey) {
@@ -356,7 +356,7 @@ function getGroupedGroupOverTaskPreviewView(
   });
 }
 
-function getGroupedTaskViewSignature(view: LuanGroupedTaskView): string {
+function getGroupedTaskViewSignature(view: QuinGroupedTaskView): string {
   return view.nodes
     .map((node) =>
       node.type === "task"
@@ -615,7 +615,7 @@ export function WorkspaceGroupedTasksSection({
   /** 闲时系统分组的「+」/右键新建路由到 Automations 主视图。 */
   onOpenAutomations?: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const baseServices = useBaseWorkspaceServices();
   const sessionsById = useRemoteWorkspaceSessionStore(
     (state) => state.sessionsById,
@@ -643,32 +643,32 @@ export function WorkspaceGroupedTasksSection({
       ),
     [baseServices, serviceResolverState, workspaceTabs],
   );
-  const removeTaskState = useLuanSessionStore(
+  const removeTaskState = useQuinSessionStore(
     (state) => state.removeTaskState,
   );
-  const upsertOptimisticTaskListItem = useLuanSessionStore(
+  const upsertOptimisticTaskListItem = useQuinSessionStore(
     (state) => state.upsertOptimisticTaskListItem,
   );
-  const setTaskUnreadIndicator = useLuanSessionStore(
+  const setTaskUnreadIndicator = useQuinSessionStore(
     (state) => state.setTaskUnreadIndicator,
   );
-  const groupedDraftTask = useLuanSessionStore(
+  const groupedDraftTask = useQuinSessionStore(
     (state) =>
-      selectWorkspaceLuanState(
+      selectWorkspaceQuinState(
         state,
         activeWorkspacePath,
         activeWorkspaceIdentity,
       ).groupedDraftTask,
   );
-  const groupedDraftFocusVersion = useLuanSessionStore(
+  const groupedDraftFocusVersion = useQuinSessionStore(
     (state) =>
-      selectWorkspaceLuanState(
+      selectWorkspaceQuinState(
         state,
         activeWorkspacePath,
         activeWorkspaceIdentity,
       ).draftFocusVersion,
   );
-  const clearGroupedDraftTask = useLuanSessionStore(
+  const clearGroupedDraftTask = useQuinSessionStore(
     (state) => state.clearGroupedDraftTask,
   );
   const {
@@ -712,8 +712,8 @@ export function WorkspaceGroupedTasksSection({
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const groupMenuItemsRef = useRef<TaskGroupMenuItem[]>([]);
   const groupIdsRef = useRef<string[]>([]);
-  const dragOriginViewRef = useRef<LuanGroupedTaskView | null>(null);
-  const dragPreviewViewRef = useRef<LuanGroupedTaskView | null>(null);
+  const dragOriginViewRef = useRef<QuinGroupedTaskView | null>(null);
+  const dragPreviewViewRef = useRef<QuinGroupedTaskView | null>(null);
   const lastDragOverEventRef = useRef<DragOverEvent | null>(null);
   const createDraftContextRef = useRef({
     activeTaskId,
@@ -955,7 +955,7 @@ export function WorkspaceGroupedTasksSection({
   );
 
   const getTaskWorkspaceLabel = useCallback(
-    (task: LuanTaskMeta) => {
+    (task: QuinTaskMeta) => {
       const tab = workspaceTabByKey.get(
         buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity),
       );
@@ -985,7 +985,7 @@ export function WorkspaceGroupedTasksSection({
   }, [activeWorkspaceIdentity, activeWorkspacePath, intl, workspaceTabByKey]);
 
   const getTaskRemoteSessionId = useCallback(
-    (task: LuanTaskMeta) =>
+    (task: QuinTaskMeta) =>
       workspaceServiceLookup.get(
         buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity),
       )?.remoteSessionId,
@@ -993,7 +993,7 @@ export function WorkspaceGroupedTasksSection({
   );
 
   const handleOpenTaskFileTree = useCallback(
-    (task: LuanTaskMeta) => {
+    (task: QuinTaskMeta) => {
       const target = resolveTaskFileTreeTargetFromTabs(task, workspaceTabs);
       if (!onOpenFileTree || !target) {
         return;
@@ -1048,13 +1048,13 @@ export function WorkspaceGroupedTasksSection({
     setRenameDraft("");
   }, []);
 
-  const handleStartRenameTask = useCallback((task: LuanTaskMeta) => {
+  const handleStartRenameTask = useCallback((task: QuinTaskMeta) => {
     setRenamingTaskKey(taskKey(task));
     setRenameDraft(task.title ?? "");
   }, []);
 
   const handleMoveTaskToGroup = useCallback(
-    (task: LuanTaskMeta, groupId: string | null) => {
+    (task: QuinTaskMeta, groupId: string | null) => {
       // archivingTaskKeys 过滤后的 view 只用于渲染；若拿它计算并持久化排序，
       // 归档请求失败前的任意结构变更都会把被隐藏任务从权威分组中永久删除。
       const nextView = moveTaskByMenu(authoritativeView, task, groupId);
@@ -1069,7 +1069,7 @@ export function WorkspaceGroupedTasksSection({
   );
 
   const handleMoveTaskToTop = useCallback(
-    (task: LuanTaskMeta) => {
+    (task: QuinTaskMeta) => {
       const nextView = moveTaskToTopByMenu(authoritativeView, task);
       if (nextView === authoritativeView) {
         return;
@@ -1106,7 +1106,7 @@ export function WorkspaceGroupedTasksSection({
     }
 
     try {
-      const meta = await workspaceServices.services.luanTaskService.renameTask(
+      const meta = await workspaceServices.services.quinTaskService.renameTask(
         {
           taskId: task.taskId,
           workspacePath: task.workspacePath,
@@ -1150,7 +1150,7 @@ export function WorkspaceGroupedTasksSection({
   ]);
 
   const handleMarkTaskAsUnread = useCallback(
-    (task: LuanTaskMeta) => {
+    (task: QuinTaskMeta) => {
       const workspaceServices = workspaceServiceLookup.get(
         buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity),
       );
@@ -1158,7 +1158,7 @@ export function WorkspaceGroupedTasksSection({
         return;
       }
 
-      void workspaceServices.services.luanTaskService
+      void workspaceServices.services.quinTaskService
         .setTaskUnread({
           taskId: task.taskId,
           workspacePath: task.workspacePath,
@@ -1201,7 +1201,7 @@ export function WorkspaceGroupedTasksSection({
   );
 
   const handleCloseTask = useCallback(
-    (task: LuanTaskMeta) => {
+    (task: QuinTaskMeta) => {
       const workspaceServices = workspaceServiceLookup.get(
         buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity),
       );
@@ -1217,7 +1217,7 @@ export function WorkspaceGroupedTasksSection({
         return new Set(current).add(closingTaskKey);
       });
 
-      void workspaceServices.services.luanTaskService
+      void workspaceServices.services.quinTaskService
         .archiveTask({
           taskId: task.taskId,
           workspacePath: task.workspacePath,
@@ -1282,7 +1282,7 @@ export function WorkspaceGroupedTasksSection({
   );
 
   const handleUpdateGroupColor = useCallback(
-    (groupId: string, color: LuanTaskGroupColor) => {
+    (groupId: string, color: QuinTaskGroupColor) => {
       void updateGroupColor(groupId, color).catch(() => {
         toast(intl.formatMessage({ id: "taskGroup.colorFailed" }));
       });
@@ -1308,7 +1308,7 @@ export function WorkspaceGroupedTasksSection({
   }, []);
 
   const setViewWithGroupedTaskAnimation = useCallback(
-    (nextView: LuanGroupedTaskView) => {
+    (nextView: QuinGroupedTaskView) => {
       const previousRects = collectGroupedTaskLayoutRects(
         groupedSectionRootRef.current,
       );
@@ -1392,7 +1392,7 @@ export function WorkspaceGroupedTasksSection({
       const activeTask = findTaskInGroupedView(view, nextActiveTaskKey);
       if (activeTask) {
         workbenchDragPayloadRef.current = {
-          kind: "luan/session",
+          kind: "quin/session",
           workspacePath: activeTask.workspacePath,
           workspaceIdentity: activeTask.workspaceIdentity,
           remoteSessionId: getTaskRemoteSessionId(activeTask),
@@ -1709,7 +1709,7 @@ export function WorkspaceGroupedTasksSection({
   ]);
 
   const renderTopLevelNode = useCallback(
-    (node: LuanGroupedTaskView["nodes"][number]) =>
+    (node: QuinGroupedTaskView["nodes"][number]) =>
       node.type === "group" ? (
         <div
           key={node.group.id}

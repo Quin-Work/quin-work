@@ -1,25 +1,25 @@
 /**
  * Renderer 端日志工具
- * 通过 IPC 将日志传到 main 进程统一写入 ~/.luan/v2/logs/YYYY-MM-DD.log
+ * 通过 IPC 将日志传到 main 进程统一写入 ~/.quin/v2/logs/YYYY-MM-DD.log
  * 同时保留 console 输出方便开发调试
  */
-import { formatLogPrefix } from "@luan/shared";
+import { formatLogPrefix } from "@quin/shared";
 import { isRendererProductionBuild } from "./rendererLoggingEnv.js";
 
 export const logger = {
   info(...args: unknown[]) {
     if (isRendererProductionBuild()) return;
     console.log(formatLogPrefix("renderer"), ...args);
-    window.luan?.log("info", args);
+    window.quin?.log("info", args);
   },
   warn(...args: unknown[]) {
     if (isRendererProductionBuild()) return;
     console.warn(formatLogPrefix("renderer"), ...args);
-    window.luan?.log("warn", args);
+    window.quin?.log("warn", args);
   },
   error(...args: unknown[]) {
     if (isRendererProductionBuild()) return;
     console.error(formatLogPrefix("renderer"), ...args);
-    window.luan?.log("error", args);
+    window.quin?.log("error", args);
   },
 };

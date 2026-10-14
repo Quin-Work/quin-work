@@ -19,8 +19,8 @@ import {
   TID_OFFPEAK_CARD,
   TID_OFFPEAK_CARD_SESSION,
   TID_OFFPEAK_CARD_MENU,
-  type LuanOffPeakTask,
-} from "@luan/shared";
+  type QuinOffPeakTask,
+} from "@quin/shared";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import {
   AutomationCancelActionIcon,
@@ -50,21 +50,21 @@ import {
 } from "@/settings/offPeakUiPresentation.js";
 
 interface OffPeakTaskListProps {
-  tasks: readonly LuanOffPeakTask[];
+  tasks: readonly QuinOffPeakTask[];
   busyOperationId: string | null;
-  onOpen: (task: LuanOffPeakTask) => void;
-  onPause: (task: LuanOffPeakTask) => void;
-  onContinue: (task: LuanOffPeakTask) => void;
-  onCancel: (task: LuanOffPeakTask) => void;
-  onDelete: (task: LuanOffPeakTask) => void;
-  onOpenSession: (task: LuanOffPeakTask) => void;
+  onOpen: (task: QuinOffPeakTask) => void;
+  onPause: (task: QuinOffPeakTask) => void;
+  onContinue: (task: QuinOffPeakTask) => void;
+  onCancel: (task: QuinOffPeakTask) => void;
+  onDelete: (task: QuinOffPeakTask) => void;
+  onOpenSession: (task: QuinOffPeakTask) => void;
 }
 
 // 按状态分组会让任务在运行和终态切换时跳位，破坏用户对已有卡片位置的预期；
 // 列表只按不可变的创建时间倒序，状态变化不再影响顺序。
 export function sortOffPeakTasksByCreatedAt(
-  tasks: readonly LuanOffPeakTask[],
-): LuanOffPeakTask[] {
+  tasks: readonly QuinOffPeakTask[],
+): QuinOffPeakTask[] {
   return [...tasks].sort((a, b) => b.createdAt - a.createdAt);
 }
 
@@ -155,7 +155,7 @@ export function OffPeakTaskList({
   onDelete,
   onOpenSession,
 }: OffPeakTaskListProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const sorted = sortOffPeakTasksByCreatedAt(tasks);
 
   if (sorted.length === 0) {

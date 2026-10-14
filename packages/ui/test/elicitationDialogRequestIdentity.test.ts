@@ -1,4 +1,4 @@
-import type { LuanElicitationRequest } from "@luan/shared";
+import type { QuinElicitationRequest } from "@quin/shared";
 import { act, createElement, forwardRef, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -57,14 +57,14 @@ vi.mock("@/InteractionRequestOriginBadge.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
   }),
 }));
 
-function createRequest(requestId: string): LuanElicitationRequest {
+function createRequest(requestId: string): QuinElicitationRequest {
   return {
     type: "elicitation_request",
     taskId: "task-1",
@@ -93,7 +93,7 @@ function createRequest(requestId: string): LuanElicitationRequest {
   };
 }
 
-function createSingleQuestionRequest(requestId: string): LuanElicitationRequest {
+function createSingleQuestionRequest(requestId: string): QuinElicitationRequest {
   return {
     type: "elicitation_request",
     taskId: "task-1",
@@ -111,7 +111,7 @@ function createSingleQuestionRequest(requestId: string): LuanElicitationRequest 
   };
 }
 
-function createPlanApprovalRequest(requestId: string): LuanElicitationRequest {
+function createPlanApprovalRequest(requestId: string): QuinElicitationRequest {
   return {
     type: "elicitation_request",
     taskId: "task-1",

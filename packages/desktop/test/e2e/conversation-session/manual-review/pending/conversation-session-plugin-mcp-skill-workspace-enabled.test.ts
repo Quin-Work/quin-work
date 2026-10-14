@@ -1,4 +1,4 @@
-import { TID_SETTINGS_BACK_BUTTON } from "@luan/shared";
+import { TID_SETTINGS_BACK_BUTTON } from "@quin/shared";
 import { clearAppData, clickTestIdByDom, DEFAULT_WORKSPACE } from "../../../helpers/desktop-app.js";
 import {
   getPluginList,

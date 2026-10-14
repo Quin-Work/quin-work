@@ -1,5 +1,5 @@
-export const LUAN_E2E_FS_FAULTS_ENV = "LUAN_E2E_FS_FAULTS";
-export const LUAN_E2E_FS_FAULTS_ALLOW_ENV = "LUAN_E2E_FS_FAULTS_ALLOW";
+export const QUIN_E2E_FS_FAULTS_ENV = "QUIN_E2E_FS_FAULTS";
+export const QUIN_E2E_FS_FAULTS_ALLOW_ENV = "QUIN_E2E_FS_FAULTS_ALLOW";
 
 export type FsFaultOperation =
   | "any"
@@ -42,7 +42,7 @@ export interface FsFaultHit {
 }
 
 export interface InjectedFsFaultError extends NodeJS.ErrnoException {
-  luanFsFaultId: string;
+  quinFsFaultId: string;
 }
 
 export interface FsFaultInjector {
@@ -204,7 +204,7 @@ export function createInjectedFsFaultError(input: {
   error.code = input.code;
   error.path = input.path;
   error.syscall = input.operation;
-  error.luanFsFaultId = input.id;
+  error.quinFsFaultId = input.id;
   return error;
 }
 
@@ -212,8 +212,8 @@ export function isInjectedFsFaultError(error: unknown): error is InjectedFsFault
   return (
     typeof error === "object" &&
     error !== null &&
-    "luanFsFaultId" in error &&
-    typeof (error as { luanFsFaultId?: unknown }).luanFsFaultId === "string"
+    "quinFsFaultId" in error &&
+    typeof (error as { quinFsFaultId?: unknown }).quinFsFaultId === "string"
   );
 }
 
@@ -274,14 +274,14 @@ export function parseFsFaultRulesFromEnvValue(rawValue: string): FsFaultRuleConf
     parsed = JSON.parse(rawValue);
   } catch (error) {
     throw new Error(
-      `Invalid ${LUAN_E2E_FS_FAULTS_ENV}: ${
+      `Invalid ${QUIN_E2E_FS_FAULTS_ENV}: ${
         error instanceof Error ? error.message : String(error)
       }`,
     );
   }
 
   if (!Array.isArray(parsed)) {
-    throw new Error(`Invalid ${LUAN_E2E_FS_FAULTS_ENV}: expected a JSON array`);
+    throw new Error(`Invalid ${QUIN_E2E_FS_FAULTS_ENV}: expected a JSON array`);
   }
   return parsed.map((value, index) => {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -294,13 +294,13 @@ export function parseFsFaultRulesFromEnvValue(rawValue: string): FsFaultRuleConf
 export function createFsFaultInjectorFromEnv(
   env: Record<string, string | undefined> = process.env,
 ): FsFaultInjector {
-  const rawValue = env[LUAN_E2E_FS_FAULTS_ENV]?.trim();
+  const rawValue = env[QUIN_E2E_FS_FAULTS_ENV]?.trim();
   if (!rawValue) {
     return createFsFaultInjector();
   }
 
   // 测试故障注入必须默认被生产环境隔离，避免用户机器残留环境变量后误伤真实配置和会话落盘。
-  if (env.LUAN_ENV !== "test" && env[LUAN_E2E_FS_FAULTS_ALLOW_ENV] !== "1") {
+  if (env.QUIN_ENV !== "test" && env[QUIN_E2E_FS_FAULTS_ALLOW_ENV] !== "1") {
     return createFsFaultInjector();
   }
 

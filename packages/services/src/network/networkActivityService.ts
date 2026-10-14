@@ -1,4 +1,4 @@
-import { getNetworkActivityLog } from "@luan/shared";
+import { getNetworkActivityLog } from "@quin/shared";
 import type { INetworkActivityService } from "./networkActivity.js";
 
 /**

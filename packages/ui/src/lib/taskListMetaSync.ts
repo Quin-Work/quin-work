@@ -1,9 +1,9 @@
-import type { InputId, LuanProvider, LuanTaskMeta } from "@luan/shared";
-import { getTaskMeta, resolveWorkspaceStateKey, useLuanSessionStore } from "@/store/luanSessionStore.js";
+import type { InputId, QuinProvider, QuinTaskMeta } from "@quin/shared";
+import { getTaskMeta, resolveWorkspaceStateKey, useQuinSessionStore } from "@/store/quinSessionStore.js";
 import {
   mergeTaskMetaCandidates,
   mergeTaskWithOptimisticMeta,
-} from "@/lib/luanTaskMetaMerge.js";
+} from "@/lib/quinTaskMetaMerge.js";
 import {
   applyTaskQueryCacheMutation,
   removeTaskFromTaskQueryCaches,
@@ -79,7 +79,7 @@ function membershipForWorkspaceEventReason(
   }
 }
 
-function sortTasksByUpdatedAt(tasks: readonly LuanTaskMeta[]): LuanTaskMeta[] {
+function sortTasksByUpdatedAt(tasks: readonly QuinTaskMeta[]): QuinTaskMeta[] {
   return [...tasks].sort((left, right) => {
     if (right.updatedAt !== left.updatedAt) {
       return right.updatedAt - left.updatedAt;
@@ -94,14 +94,14 @@ function sortTasksByUpdatedAt(tasks: readonly LuanTaskMeta[]): LuanTaskMeta[] {
 export function syncTaskMetaToTaskCaches(params: {
   workspacePath: string;
   workspaceIdentity?: string;
-  task: LuanTaskMeta;
+  task: QuinTaskMeta;
   membership?: TaskListMembershipState;
   forceInsertMembership?: boolean;
   ensureInWorkspaceTaskCache?: boolean;
   preserveListMembership?: boolean;
   applyQueryCacheMutation?: boolean;
 }): void {
-  const store = useLuanSessionStore.getState();
+  const store = useQuinSessionStore.getState();
   const workspaceState = store.getWorkspaceState(params.workspacePath, params.workspaceIdentity);
   const previousTask = getTaskMeta(workspaceState, params.task.taskId);
   const queryTask = useTaskQueryCacheStore.getState().taskMetaByEntityKey[
@@ -171,7 +171,7 @@ export function syncTaskMetaToTaskCaches(params: {
 export function syncTaskMembershipEventToTaskCaches(params: {
   workspacePath: string;
   workspaceIdentity?: string;
-  task: LuanTaskMeta;
+  task: QuinTaskMeta;
   reason: "task_archived" | "task_unarchived" | "task_pinned" | "task_unpinned";
 }): void {
   const previousMembership =
@@ -204,7 +204,7 @@ export function removeTaskFromTaskCaches(params: {
   workspaceIdentity?: string;
   taskId: string;
 }): boolean {
-  const store = useLuanSessionStore.getState();
+  const store = useQuinSessionStore.getState();
   const workspaceState = store.getWorkspaceState(params.workspacePath, params.workspaceIdentity);
   if (workspaceState.taskListCache) {
     store.setTaskListCache(
@@ -221,9 +221,9 @@ export function patchTaskMetaInTaskCaches(params: {
   workspacePath: string;
   workspaceIdentity?: string;
   taskId: string;
-  patch: (task: LuanTaskMeta) => Partial<LuanTaskMeta>;
-}): LuanTaskMeta | null {
-  const store = useLuanSessionStore.getState();
+  patch: (task: QuinTaskMeta) => Partial<QuinTaskMeta>;
+}): QuinTaskMeta | null {
+  const store = useQuinSessionStore.getState();
   const workspaceState = store.getWorkspaceState(params.workspacePath, params.workspaceIdentity);
   const identityWorkspaceState = params.workspaceIdentity
     ? store.workspaces[resolveWorkspaceStateKey(params.workspacePath, params.workspaceIdentity)]
@@ -274,7 +274,7 @@ export function patchTaskMetaInTaskCaches(params: {
 export function insertTaskIntoTaskCaches(params: {
   workspacePath: string;
   workspaceIdentity?: string;
-  task: LuanTaskMeta;
+  task: QuinTaskMeta;
   membership: TaskListMembershipState;
 }): void {
   // Bugfix: 新建/fork/远控 shared-host 创建 task 都应走同一条“无 -> 有”成员变更。
@@ -295,11 +295,11 @@ export function insertTaskIntoTaskCaches(params: {
 export function initializeBackgroundTaskInTaskCaches(params: {
   workspacePath: string;
   workspaceIdentity?: string;
-  task: LuanTaskMeta;
-  provider: LuanProvider;
+  task: QuinTaskMeta;
+  provider: QuinProvider;
   activeInputId: InputId;
 }): void {
-  const store = useLuanSessionStore.getState();
+  const store = useQuinSessionStore.getState();
   const workspaceState = store.getWorkspaceState(params.workspacePath, params.workspaceIdentity);
   const previousTask = getTaskMeta(workspaceState, params.task.taskId);
   const task = previousTask

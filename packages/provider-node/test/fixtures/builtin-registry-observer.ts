@@ -1,10 +1,10 @@
-import { AccountProviderService, ProviderConfigMap } from "@luan/provider";
+import { AccountProviderService, ProviderConfigMap } from "@quin/provider";
 import { NodeProviderRegistryRuntime } from "../../src/provider-registry-runtime.js";
 
 // 真实子进程只消费共享文件，模拟不拥有下载器的 Worker；Account 使用本地可控事实。
 let account!: AccountProviderService;
 const runtime = new NodeProviderRegistryRuntime({
-  luanBuiltinFilePath: process.argv[2]!,
+  quinBuiltinFilePath: process.argv[2]!,
   personalFilePath: process.argv[3]!,
   personalPollingIntervalMs: false,
   createAccountSource(configSource) {
@@ -19,8 +19,8 @@ function report() {
   const snapshot = runtime.registryService.getSnapshot()!;
   process.send?.({
     pid: process.pid,
-    builtin: snapshot.config.luanBuiltinRevision,
-    account: snapshot.account.basedOnLuanBuiltinRevision,
+    builtin: snapshot.config.quinBuiltinRevision,
+    account: snapshot.account.basedOnQuinBuiltinRevision,
   });
 }
 runtime.registryService.onDidChange(report);

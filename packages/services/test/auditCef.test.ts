@@ -6,10 +6,10 @@ import {
   buildAuditEvent,
   auditEventToCef,
   toCefLines,
-} from "@luan/services";
+} from "@quin/services";
 
 /**
- * CEF 序列化（PRD-Luan-Work.md FR-9.10）。
+ * CEF 序列化（PRD-Quin-Work.md FR-9.10）。
  *
  * 断言的重点是**转义**：CEF 一行一个事件、用 `|` 分头部、用 `k=v` 分扩展，转义错了
  * 不是「显示难看」，而是 SIEM 把一条事件解析成两条、或把后面所有键值对推歪。
@@ -59,7 +59,7 @@ test("头部形状：CEF:0|厂商|产品|版本|签名ID|名称|严重度|扩展
   );
 
   assert.equal(line.split("|").length, 8, "头字段必须是固定的 8 段");
-  assert.match(line, /^CEF:0\|Luan\|Luan Work\|1\|share\|created\|4\|/u);
+  assert.match(line, /^CEF:0\|Quin\|Quin Work\|1\|share\|created\|4\|/u);
   assert.match(line, /rt=1789992000000/u);
   assert.match(line, /suser=user-1/u);
   assert.match(line, /externalId=share-code-1/u);

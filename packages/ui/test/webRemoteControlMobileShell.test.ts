@@ -11,10 +11,10 @@ import { persistWebRemoteControlMobileTaskHomePreferences } from "@/WebRemoteCon
 import type {
   WebRemoteControlTaskTarget,
   WebRemoteControlWorkspaceListResult,
-} from "@luan/shared";
+} from "@quin/shared";
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -30,8 +30,8 @@ vi.mock("@/logger.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: (selector: (state: { theme: string; setTheme: (theme: string) => void }) => unknown) =>
+  useOptionalQuinStore: () => null,
+  useQuinStore: (selector: (state: { theme: string; setTheme: (theme: string) => void }) => unknown) =>
     selector({ theme: "dark", setTheme: vi.fn() }),
 }));
 
@@ -215,7 +215,7 @@ describe("WebRemoteControlMobileShell", () => {
   it("restores chat from browser history state after refreshing on the chat page", () => {
     vi.stubGlobal("window", {
       history: {
-        state: { luanMobilePage: "chat" },
+        state: { quinMobilePage: "chat" },
         back: vi.fn(),
         pushState: vi.fn(),
       },
@@ -354,8 +354,8 @@ describe("WebRemoteControlMobileShell", () => {
   });
 
   it("recognizes only the mobile chat browser history state", () => {
-    expect(isWebRemoteControlMobileChatHistoryState({ luanMobilePage: "chat" })).toBe(true);
-    expect(isWebRemoteControlMobileChatHistoryState({ luanMobilePage: "home" })).toBe(false);
+    expect(isWebRemoteControlMobileChatHistoryState({ quinMobilePage: "chat" })).toBe(true);
+    expect(isWebRemoteControlMobileChatHistoryState({ quinMobilePage: "home" })).toBe(false);
     expect(isWebRemoteControlMobileChatHistoryState(null)).toBe(false);
   });
 });

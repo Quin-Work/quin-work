@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { resolveEvolutionRoot } from "./apply.js";
 
 /**
- * 进化周期（PRD-Luan-Work.md FR-18.E8 / E9 / E11 的编排层）。
+ * 进化周期（PRD-Quin-Work.md FR-18.E8 / E9 / E11 的编排层）。
  *
  * **一处必须说清的偏差**：PRD 要求"进化引擎用 Dynamic Workflow 实现"。
  * 本文件是**代码里的确定性编排**，不是 DWF 的 script workflow。理由与差距都写在这里：
@@ -12,7 +12,7 @@ import { resolveEvolutionRoot } from "./apply.js";
  * - 交付到的性质：**每一步都有记录**（谁、何时、依据、结果）、**可中断**（步与步之间落盘）、
  *   **可续跑**（`--resume` 从第一个未完成的步骤继续）、**只读优先**（生成之外的步骤都不改工作区资产）；
  * - 没交付的：DWF 的 DSL 级重放与并发调度。要用上它，需要把这几步表达成 script workflow 的节点
- *   （`apps/luan-cli/packages/bootstrap/src/app/script-workflow-*`），那是独立的一刀；
+ *   （`apps/quin-cli/packages/bootstrap/src/app/script-workflow-*`），那是独立的一刀；
  * - 因此**不要把这里的"可续跑"当成 E8 完成**：它是同性质的最小实现，DWF 化仍待做。
  *
  * 周期的五步是固定的（顺序也固定），因为审批链的可读性依赖于"每次都看同样几行"：

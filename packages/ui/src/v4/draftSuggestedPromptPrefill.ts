@@ -1,6 +1,6 @@
-import type { LuanPluginReferenceCatalogEntry } from "@luan/shared";
+import type { QuinPluginReferenceCatalogEntry } from "@quin/shared";
 import { buildPluginMentionMarkdown } from "@/mentions/mentionMarkdown.js";
-import type { ComposerMentionPrefill } from "@/store/luanSessionStoreTypes.js";
+import type { ComposerMentionPrefill } from "@/store/quinSessionStoreTypes.js";
 
 export interface DraftSuggestedPromptPluginReference {
   stableId: string;
@@ -39,7 +39,7 @@ export async function buildDraftSuggestedPromptPrefill({
 }: {
   prompt: string;
   plugin?: DraftSuggestedPromptPluginReference;
-  loadPluginCatalog: () => Promise<readonly LuanPluginReferenceCatalogEntry[]>;
+  loadPluginCatalog: () => Promise<readonly QuinPluginReferenceCatalogEntry[]>;
   onCatalogError?: (error: unknown) => void;
 }): Promise<DraftSuggestedPromptPrefill> {
   const text = prompt.trim();
@@ -47,7 +47,7 @@ export async function buildDraftSuggestedPromptPrefill({
     return { text };
   }
 
-  let catalog: readonly LuanPluginReferenceCatalogEntry[];
+  let catalog: readonly QuinPluginReferenceCatalogEntry[];
   try {
     catalog = await loadPluginCatalog();
   } catch (error) {

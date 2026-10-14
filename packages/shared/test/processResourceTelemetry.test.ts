@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ARMS_CUSTOM_EVENT_PROPERTY_LIMIT,
-  LUAN_CLI_RESOURCE_SAMPLE_INTERVAL_MS,
+  QUIN_CLI_RESOURCE_SAMPLE_INTERVAL_MS,
   PERF_PROCESS_WINDOW_PROPERTY_KEYS,
   PERF_SYSTEM_WINDOW_PROPERTY_KEYS,
   PERF_TOOL_EXEC_RESOURCE_PROPERTY_KEYS,
@@ -74,7 +74,7 @@ test("事件名、角色枚举与属性数上限是写死的上报契约", () =>
 });
 
 test("CLI 采样周期：60 秒，是 CLI 定时器与 main 侧过期判据的共同基数", () => {
-  assert.equal(LUAN_CLI_RESOURCE_SAMPLE_INTERVAL_MS, 60_000);
+  assert.equal(QUIN_CLI_RESOURCE_SAMPLE_INTERVAL_MS, 60_000);
 });
 
 test("泳道映射角色：缺省与 chat 归 cli_chat，其余控制面 swimlane 归 cli_aux", () => {

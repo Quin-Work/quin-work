@@ -3,12 +3,12 @@ import test from "node:test";
 
 import * as Y from "yjs";
 
-import { timelineAssignmentId, timelineMarkId } from "@luan/shared";
+import { timelineAssignmentId, timelineMarkId } from "@quin/shared";
 
 import { createTimelineAnnotationsSync } from "../src/collab/timelineAnnotations.js";
 
 /**
- * 指派与标记（PRD-Luan-Work.md FR-5.11 的后两个词）。
+ * 指派与标记（PRD-Quin-Work.md FR-5.11 的后两个词）。
  *
  * 这两个动作与"批注"不同：**同一个目标上只能有一个**。所以它们的 id 是确定的
  * （`assign:<目标>` / `mark:<目标>`），后写的一方覆盖前一方；取消就是删掉那个键。

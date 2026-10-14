@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { GitChangeSourceId } from "@luan/shared";
+import type { GitChangeSourceId } from "@quin/shared";
 import {
   buildTaskSidePaneMemoryKey,
   readTaskSidePaneMemoryState,

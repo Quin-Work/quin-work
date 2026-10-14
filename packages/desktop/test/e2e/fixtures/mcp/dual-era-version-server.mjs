@@ -6,7 +6,7 @@ import { dirname } from "node:path";
 
 const requireFromBrowserUse = createRequire(
   new URL(
-    "../../../../../../apps/luan-cli/packages/browser-use-plugin/package.json",
+    "../../../../../../apps/quin-cli/packages/browser-use-plugin/package.json",
     import.meta.url,
   ),
 );

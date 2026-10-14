@@ -9,7 +9,7 @@ import {
   TID_V4_COMPOSER_INPUT,
   TID_V4_SESSION_PANE,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   DEFAULT_WORKSPACE,
   clearAppData,

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import type { ILibraryService, LibraryEntry, LibraryItem, LibraryTree } from "@luan/services";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { ILibraryService, LibraryEntry, LibraryItem, LibraryTree } from "@quin/services";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { toast } from "@/components/ui/toast.js";
 import { dispatchLibraryAddToTask } from "@/library/libraryTaskBridge.js";
@@ -23,7 +23,7 @@ interface UseLibraryActionsOptions {
 
 export function useLibraryActions(options: UseLibraryActionsOptions) {
   const { library, tree, confirm, openPreview, refresh, onPreviewInvalidated } = options;
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   const handleDelete = useCallback(
     async (entry: LibraryEntry) => {

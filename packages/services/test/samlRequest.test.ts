@@ -9,10 +9,10 @@ import {
   buildSpMetadata,
   createSamlRequestId,
   escapeXmlText,
-} from "@luan/services/sso";
+} from "@quin/services/sso";
 
 /**
- * SAML 的 SP 侧构造（PRD-Luan-Work.md FR-9.8 生成部分）。
+ * SAML 的 SP 侧构造（PRD-Quin-Work.md FR-9.8 生成部分）。
  *
  * 这组用例守的是**管理员照着填进 IdP 的那些值**：元数据、AuthnRequest、两种绑定。
  * 生成错了的症状是"IdP 说请求无法解析"或"断言回传到了错的地址"，而排查成本很高；

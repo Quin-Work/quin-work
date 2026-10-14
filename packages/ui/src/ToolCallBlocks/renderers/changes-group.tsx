@@ -1,6 +1,6 @@
 import { PencilIcon } from "lucide-react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { getFileDisplayPath } from "@/lib/fileDisplay.js";
 import { ToolCallBlock } from "@/ToolCallBlocks.js";
 import { ToolLayout } from "@/ToolCallBlocks/ToolLayout.js";
@@ -158,7 +158,7 @@ function ResponsiveFileChipList({
 }
 
 export function ChangesGroupToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { toolCall, childToolCalls } = context.toolCallNode;
   const childSummaries = useMemo(
     () =>

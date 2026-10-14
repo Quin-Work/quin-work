@@ -1,5 +1,5 @@
-import type { IUsageStatsService } from "@luan/services";
-import type { CodingPlanResetOpportunityResult, CodingPlanResetScopeRequest } from "@luan/shared";
+import type { IUsageStatsService } from "@quin/services";
+import type { CodingPlanResetOpportunityResult, CodingPlanResetScopeRequest } from "@quin/shared";
 import { logger } from "@/logger.js";
 
 const STATUS_POLL_INTERVAL_MS = 5 * 60_000;

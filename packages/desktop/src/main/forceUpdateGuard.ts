@@ -1,16 +1,16 @@
 import {
-  DEFAULT_LUAN_ENDPOINT_ORIGIN,
-  LUAN_VERSION,
-  buildLuanEndpointUrls,
+  DEFAULT_QUIN_ENDPOINT_ORIGIN,
+  QUIN_VERSION,
+  buildQuinEndpointUrls,
   getForceUpdateMinimalVersionFromConfig,
   resolveForceUpdateRequirement,
   type ForceUpdateRequirement,
   type Locale,
-} from "@luan/shared";
+} from "@quin/shared";
 import { requestForceAutoUpdate, type ForceAutoUpdateState } from "./autoUpdater.js";
 import { showForceUpdatePrompt } from "./forceUpdatePrompt.js";
 
-const LUAN_CLIENT_CONFIG_API_PATH = "/api/v1/client/configs";
+const QUIN_CLIENT_CONFIG_API_PATH = "/api/v1/client/configs";
 const FORCE_UPDATE_CONFIG_REQUEST_TIMEOUT_MS = 10_000;
 const FORCE_UPDATE_CONFIG_MAX_RESPONSE_BYTES = 1024 * 1024;
 
@@ -43,12 +43,12 @@ export interface ForceUpdateGuardOptions {
 }
 
 export function resolveForceUpdateClientConfigUrl(
-  endpointOrigin = DEFAULT_LUAN_ENDPOINT_ORIGIN,
+  endpointOrigin = DEFAULT_QUIN_ENDPOINT_ORIGIN,
 ): string {
   const url = new URL(
-    `${buildLuanEndpointUrls(endpointOrigin).origin}${LUAN_CLIENT_CONFIG_API_PATH}`,
+    `${buildQuinEndpointUrls(endpointOrigin).origin}${QUIN_CLIENT_CONFIG_API_PATH}`,
   );
-  url.searchParams.set("app_version", LUAN_VERSION);
+  url.searchParams.set("app_version", QUIN_VERSION);
   url.searchParams.set("platform", `${process.platform}-${process.arch}`);
   return url.toString();
 }
@@ -66,7 +66,7 @@ function getForceUpdateMinimalVersionFromClientConfig(config: unknown): string |
   };
   if (typeof envelope.code === "number" && envelope.code !== 0) {
     // /client/configs 与服务层一样只有 code=0 才可信，避免错误 envelope 携带旧 data 时误触发启动强更。
-    throw new Error(`Luan client config failed: ${envelope.code}`);
+    throw new Error(`Quin client config failed: ${envelope.code}`);
   }
   return getForceUpdateMinimalVersionFromConfig(envelope.data?.configs);
 }
@@ -154,7 +154,7 @@ export async function resolveDesktopForceUpdateRequirement(options: {
 }): Promise<ForceUpdateRequirement | null> {
   const resolveFromConfig = (config: unknown) =>
     resolveForceUpdateRequirement({
-      currentVersion: LUAN_VERSION,
+      currentVersion: QUIN_VERSION,
       forceUpdate: {
         minimalVersion:
           getForceUpdateMinimalVersionFromClientConfig(config) ??
@@ -183,9 +183,9 @@ export async function resolveDesktopForceUpdateRequirement(options: {
 
 export function resolveForceUpdateDownloadUrl(
   locale: Locale,
-  endpointOrigin = DEFAULT_LUAN_ENDPOINT_ORIGIN,
+  endpointOrigin = DEFAULT_QUIN_ENDPOINT_ORIGIN,
 ): string {
-  const origin = buildLuanEndpointUrls(endpointOrigin).origin;
+  const origin = buildQuinEndpointUrls(endpointOrigin).origin;
   return locale === "zh-CN" ? `${origin}/cn` : `${origin}/en`;
 }
 
@@ -195,7 +195,7 @@ export function formatForceUpdateDialogText(
 ): ForceUpdateDialogText {
   if (locale === "zh-CN") {
     return {
-      title: "需要升级 Luan",
+      title: "需要升级 Quin",
       message: "当前版本无法继续使用",
       detail: `当前版本：v${requirement.currentVersion}\n最低可用版本：v${requirement.minimalVersion}`,
       autoUpdateButton: "自动升级",
@@ -205,7 +205,7 @@ export function formatForceUpdateDialogText(
   }
 
   return {
-    title: "Update Luan",
+    title: "Update Quin",
     message: "The current version can no longer be used",
     detail: `Current version: v${requirement.currentVersion}\nMinimum supported version: v${requirement.minimalVersion}`,
     autoUpdateButton: "Auto update",

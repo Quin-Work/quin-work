@@ -1,5 +1,5 @@
-import type { WindowHostAttachmentScope } from "@luan/shared";
-import type { LuanAgentV4ClientMode } from "@luan/services";
+import type { WindowHostAttachmentScope } from "@quin/shared";
+import type { QuinAgentV4ClientMode } from "@quin/services";
 
 export interface WindowHostAttachmentPort {
   once(event: "close", listener: () => void): unknown;
@@ -18,7 +18,7 @@ export interface WindowHostResolvedAttachmentScope<TServices, TCapabilities = ne
 export interface WindowHostExposeAttachmentParams<TServices, TPort, TCapabilities = never> {
   requestId: string;
   attachmentId: string;
-  clientMode: LuanAgentV4ClientMode;
+  clientMode: QuinAgentV4ClientMode;
   scope: WindowHostAttachmentScope;
   services: TServices;
   generation: number;
@@ -57,7 +57,7 @@ export function createWindowHostAttachmentRegistry<
   function attach(params: {
     requestId: string;
     attachmentId: string;
-    clientMode: LuanAgentV4ClientMode;
+    clientMode: QuinAgentV4ClientMode;
     scope: WindowHostAttachmentScope;
     port: TPort;
   }): void {

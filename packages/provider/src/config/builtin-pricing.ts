@@ -1,5 +1,5 @@
 /**
- * 内置参考价（PRD-Luan-Work.md FR-10 的成本追踪）。
+ * 内置参考价（PRD-Quin-Work.md FR-10 的成本追踪）。
  *
  * 为什么需要它：成本账本的价格来自模型配置（用户填的），而**没人会去手填价**，
  * 于是报表里永远只有"未知"。给一份内置参考价，成本开箱就有数；用户填的价仍然优先。
@@ -10,7 +10,7 @@
  *    查不到官方页就不写——把猜来的数字写进产品，比留空更糟（用户会拿它做决策）。
  * 2. **只作为兜底**：用户配置的价、以及内置目录（远程 catalog）里的价都优先于这里。
  * 3. **币种是 USD**（按官方页面的原始币种），而 `CapabilityPricing` 刻意没有币种字段
- *    （见 `@luan/shared/model-pricing` 的说明：部署方用什么货币是部署方的事）。
+ *    （见 `@quin/shared/model-pricing` 的说明：部署方用什么货币是部署方的事）。
  *    所以币种写在 `source` 里，界面沿用既有口径——不在这里发明第二套币种语义。
  *
  * **已知不精确之处（写在条目里，不藏）**：
@@ -19,7 +19,7 @@
  * - 缓存写入（cache write）在本仓库的价格表里没有独立字段，按普通输入价计。
  */
 
-import type { CapabilityPricing } from "@luan/shared/model-pricing";
+import type { CapabilityPricing } from "@quin/shared/model-pricing";
 
 /** 这份内置价的核对日期（与每条 `asOf` 一致，便于一处替换）。 */
 export const BUILTIN_PRICING_AS_OF = "2026-09-23";

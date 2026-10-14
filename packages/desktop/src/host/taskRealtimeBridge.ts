@@ -1,4 +1,4 @@
-import type { SessionRealtimePort } from "@luan/services";
+import type { SessionRealtimePort } from "@quin/services";
 import {
   type TaskRealtimeHostDeliveryKind,
   createUuid,
@@ -10,7 +10,7 @@ import {
   HostMessageTypes,
   HostResponseTypes,
   hostIncomingMessageSchema,
-} from "@luan/shared";
+} from "@quin/shared";
 
 interface ParentPortLike {
   postMessage(message: unknown): void;

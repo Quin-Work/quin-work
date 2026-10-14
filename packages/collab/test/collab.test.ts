@@ -19,7 +19,7 @@ import {
 } from "../src/index.js";
 
 /**
- * CRDT 协同（PRD-Luan-Work.md FR-5）。
+ * CRDT 协同（PRD-Quin-Work.md FR-5）。
  *
  * 这些断言是**协同语义的可执行规格**：收敛、离线合并、非法帧隔离、在线状态过期、单一写者。
  * 用一个 `Y.Text` 当"共享文档"，两个房间当两个人——所有交互都通过帧（base64）走，
@@ -336,7 +336,7 @@ test("applyAwarenessUpdate 从 y-protocols 直接可用（避免自建 presence 
 test("协议：Windows 盘符、带空格的路径、ssh 身份都能构造并原样解析回来", () => {
   const backslash = String.fromCharCode(92);
   const cases: Array<{ kind: "timeline" | "file"; resourceId: string; workspace: string }> = [
-    { kind: "timeline", resourceId: "01J8Z0-session", workspace: `D:${backslash}projects${backslash}Luan` },
+    { kind: "timeline", resourceId: "01J8Z0-session", workspace: `D:${backslash}projects${backslash}Quin` },
     { kind: "file", resourceId: "src/app.ts", workspace: "/Users/x/My Project" },
     { kind: "file", resourceId: "src/app.ts", workspace: "ssh://box" },
     { kind: "timeline", resourceId: "sess-1", workspace: "local" },
@@ -382,7 +382,7 @@ test("协议：id 段可以含冒号（Windows 文件路径就是这么用的）
 
 test("房间构造：Windows 路径的工作区不再是崩溃输入（2026-09-22 真机事故）", () => {
   const backslash = String.fromCharCode(92);
-  const workspace = `D:${backslash}projects${backslash}Luan`;
+  const workspace = `D:${backslash}projects${backslash}Quin`;
   // 真机上是 composer 房间先炸的：workspace 直接拼进 id → 校验失败 → 渲染期抛错 → 整块界面被错误边界接管。
   const roomId = buildCollabRoomId({ kind: "composer", resourceId: "draft", workspace });
   const room = new CollabRoom({ clientId: 1, roomId, user: { id: "a" } });

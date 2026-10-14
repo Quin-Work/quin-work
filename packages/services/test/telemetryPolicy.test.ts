@@ -3,7 +3,7 @@ import test from "node:test";
 import { isTelemetryEnabled, resolveTelemetryEnabled } from "../src/telemetry/telemetryPolicy.js";
 
 /**
- * 遥测启用的运行期判定（PRD-Luan-Work.md FR-3.6：默认关闭 + 设置页开关 + 显式同意）。
+ * 遥测启用的运行期判定（PRD-Quin-Work.md FR-3.6：默认关闭 + 设置页开关 + 显式同意）。
  *
  * 这条判定的重要性在于它**决定要不要往外发数据**。所以三条边界都要钉住：
  * 1. 端点是前提——编译产物不内嵌端点，没配就不该初始化 SDK；

@@ -58,7 +58,7 @@ vi.mock("@/components/ui/input.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -85,9 +85,9 @@ async function renderMenu(
   vi.doMock("@/hooks/useRemoteConnectionEntryVisibility.js", () => ({
     useRemoteConnectionEntryVisibility: () => showRemoteConnectionEntry,
   }));
-  vi.doMock("@luan/shared", async () => {
-    const actual = await vi.importActual<typeof import("@luan/shared")>(
-      "@luan/shared"
+  vi.doMock("@quin/shared", async () => {
+    const actual = await vi.importActual<typeof import("@quin/shared")>(
+      "@quin/shared"
     );
     return {
       ...actual,
@@ -289,8 +289,8 @@ describe("ChatEmptyWorkspacePreviewMenu", () => {
       getScratchWorkspaceNameErrorKind,
     } = await import("../src/ChatEmptyState.js");
 
-    expect(getScratchWorkspaceLocationHint("")).toBe("~/LuanProject/");
-    expect(getScratchWorkspaceLocationHint("demo")).toBe("~/LuanProject/demo");
+    expect(getScratchWorkspaceLocationHint("")).toBe("~/QuinProject/");
+    expect(getScratchWorkspaceLocationHint("demo")).toBe("~/QuinProject/demo");
     expect(getScratchWorkspaceNameErrorKind("")).toBe("required");
     expect(getScratchWorkspaceNameErrorKind("bad/name")).toBe("separator");
     expect(getScratchWorkspaceNameErrorKind("bad\\name")).toBe("separator");
@@ -317,10 +317,10 @@ describe("ChatEmptyWorkspacePreviewMenu", () => {
     >;
     const html = renderToStaticMarkup(
       createElement(Menu, {
-        workspacePath: "/Users/tester/.luan/workspace/default",
+        workspacePath: "/Users/tester/.quin/workspace/default",
         workspaceTabs: [
           {
-            workspacePath: "/Users/tester/.luan/workspace/default",
+            workspacePath: "/Users/tester/.quin/workspace/default",
             label: "default",
             workspacePurpose: "conversation",
           },
@@ -350,7 +350,7 @@ describe("ChatEmptyWorkspacePreviewMenu", () => {
         workspacePath: "/Users/tester/project",
         workspaceTabs: [
           {
-            workspacePath: "/Users/tester/.luan/workspace/default",
+            workspacePath: "/Users/tester/.quin/workspace/default",
             label: "default",
             workspacePurpose: "conversation",
           },

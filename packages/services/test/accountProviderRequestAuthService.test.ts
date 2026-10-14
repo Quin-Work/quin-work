@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS, type LuanProviderAccountAccess } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS, type QuinProviderAccountAccess } from "@quin/shared";
 import {
   AccountRequestCredentialUnavailableError,
   createAccountProviderRequestAuthService,
@@ -7,19 +7,19 @@ import {
 
 function createService(overrides: Record<string, unknown> = {}) {
   return createAccountProviderRequestAuthService({
-    resolveCurrentAccountAccess: vi.fn(async (access: LuanProviderAccountAccess) => ({
+    resolveCurrentAccountAccess: vi.fn(async (access: QuinProviderAccountAccess) => ({
       type: "zhipu-account" as const,
       family: access.accountType,
       planKind: access.mode === "off-peak" ? ("individual-coding-plan" as const) : access.mode,
     })),
-    loadOAuthTokenSet: vi.fn(async () => ({ accessToken: "oauth", luanJwtToken: "jwt" })),
+    loadOAuthTokenSet: vi.fn(async () => ({ accessToken: "oauth", quinJwtToken: "jwt" })),
     loadIndividualPlanMaterial: vi.fn(async () => null),
     resolveTeamPlanMaterial: vi.fn(async () => null),
     ...overrides,
   } as never);
 }
 
-function individualAccess(): LuanProviderAccountAccess {
+function individualAccess(): QuinProviderAccountAccess {
   return {
     type: "zhipu-account",
     accountType: "zai",
@@ -28,8 +28,8 @@ function individualAccess(): LuanProviderAccountAccess {
 }
 
 describe("AccountProviderRequestAuthService", () => {
-  it("reads the provider-specific luan jwt for start plan requests", async () => {
-    const loadOAuthTokenSet = vi.fn(async () => ({ luanJwtToken: "zai-luan-jwt" }));
+  it("reads the provider-specific quin jwt for start plan requests", async () => {
+    const loadOAuthTokenSet = vi.fn(async () => ({ quinJwtToken: "zai-quin-jwt" }));
     const service = createService({ loadOAuthTokenSet });
     await expect(
       service.resolveCurrent({
@@ -41,7 +41,7 @@ describe("AccountProviderRequestAuthService", () => {
         },
         reason: "model-request",
       }),
-    ).resolves.toEqual({ apiKey: "zai-luan-jwt" });
+    ).resolves.toEqual({ apiKey: "zai-quin-jwt" });
     expect(loadOAuthTokenSet).toHaveBeenCalledWith("zai");
   });
 

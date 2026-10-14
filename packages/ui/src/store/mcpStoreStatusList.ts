@@ -1,14 +1,14 @@
-import type { McpServerStatus, LuanMcpServer, LuanMcpServerStatusSnapshot } from "@luan/shared";
+import type { McpServerStatus, QuinMcpServer, QuinMcpServerStatusSnapshot } from "@quin/shared";
 
 type MappedMcpServerStatus = {
-  authorization?: LuanMcpServerStatusSnapshot["authorization"];
+  authorization?: QuinMcpServerStatusSnapshot["authorization"];
   error?: string;
-  failureKind?: LuanMcpServerStatusSnapshot["failureKind"];
+  failureKind?: QuinMcpServerStatusSnapshot["failureKind"];
   serverRequestId?: string;
   status: McpServerStatus;
 };
 
-function mapRuntimeStatusToUi(snapshot: LuanMcpServerStatusSnapshot): MappedMcpServerStatus {
+function mapRuntimeStatusToUi(snapshot: QuinMcpServerStatusSnapshot): MappedMcpServerStatus {
   switch (snapshot.status) {
     case "connected":
     case "connecting":
@@ -44,13 +44,13 @@ function mapRuntimeStatusToUi(snapshot: LuanMcpServerStatusSnapshot): MappedMcpS
 }
 
 export function mergeMcpServerStatusSnapshots(
-  servers: LuanMcpServer[],
-  statuses: Record<string, LuanMcpServerStatusSnapshot>,
+  servers: QuinMcpServer[],
+  statuses: Record<string, QuinMcpServerStatusSnapshot>,
   options: { markMissingConnectingAsError?: boolean } = {},
-): LuanMcpServer[] {
+): QuinMcpServer[] {
   const markMissingConnectingAsError = options.markMissingConnectingAsError ?? true;
   return servers.map((server) => {
-    if (server.source !== "luanagentmcp") {
+    if (server.source !== "quinagentmcp") {
       return server;
     }
     const snapshot = statuses[server.name];

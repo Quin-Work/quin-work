@@ -46,7 +46,7 @@
         "lastUserMessageIncludes": ["E2E_PLUGIN_REFERENCE"],
         "bodyIncludes": [
           "<plugin_reference>",
-          "skill-creator@luan-plugins-official"
+          "skill-creator@quin-plugins-official"
         ],
         "bodyExcludes": [
           "Generate a concise title",

@@ -160,7 +160,7 @@ test("SSO 入口是整页跳转地址：baseUrl 前缀与斜杠都要处理对�
     "https://team.example.com/api/auth/oidc/start",
   );
   assert.equal(
-    ssoStartUrl({ baseUrl: "https://team.example.com/luan", fetch: stubFetch({}).fetch }),
-    "https://team.example.com/luan/api/auth/oidc/start",
+    ssoStartUrl({ baseUrl: "https://team.example.com/quin", fetch: stubFetch({}).fetch }),
+    "https://team.example.com/quin/api/auth/oidc/start",
   );
 });

@@ -1,7 +1,7 @@
-import type { UsageBudgetSpend } from "@luan/shared";
+import type { UsageBudgetSpend } from "@quin/shared";
 
 /**
- * 预算要用的"已经花了多少"（PRD-Luan-Work.md FR-10.6）。
+ * 预算要用的"已经花了多少"（PRD-Quin-Work.md FR-10.6）。
  *
  * 数据来自用量快照的**逐日成本**（`dailyModelUsage[].costTotal`），而不是面板当前选中区间
  * 的总额——日/月预算必须按自然日/自然月切，跟随面板的 7 天/30 天会让同一个预算

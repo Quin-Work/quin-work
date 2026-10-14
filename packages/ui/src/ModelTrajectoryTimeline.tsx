@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, type RefObject } from "react";
-import type { LuanModelTrajectoryRecord } from "@luan/services";
+import type { QuinModelTrajectoryRecord } from "@quin/services";
 import {
   type TrajectorySearchMatch,
   type TrajectorySearchTimelineItem,
@@ -141,7 +141,7 @@ export function ModelTrajectoryTimeline({
   );
 }
 
-export function resolveTrajectoryTimelineItems(records: LuanModelTrajectoryRecord[]) {
+export function resolveTrajectoryTimelineItems(records: QuinModelTrajectoryRecord[]) {
   let previousConversationMessageCount = 0;
 
   return records.map((record, index) => {
@@ -165,11 +165,11 @@ export function resolveTrajectoryInputMessages({
   index,
   previousConversationMessageCount,
 }: {
-  record: LuanModelTrajectoryRecord;
+  record: QuinModelTrajectoryRecord;
   index: number;
   previousConversationMessageCount: number;
 }): {
-  inputMessages: LuanModelTrajectoryRecord["request"]["messages"];
+  inputMessages: QuinModelTrajectoryRecord["request"]["messages"];
   nextConversationMessageCount: number;
 } {
   const messages = record.request.messages;
@@ -192,16 +192,16 @@ export function resolveTrajectoryInputMessages({
   };
 }
 
-function shouldUseConversationDelta(record: LuanModelTrajectoryRecord): boolean {
+function shouldUseConversationDelta(record: QuinModelTrajectoryRecord): boolean {
   const kind = record.callSource?.kind;
   return kind === undefined || kind === "main" || kind === "subagent";
 }
 
 function computeDeltaMessages(
-  messages: LuanModelTrajectoryRecord["request"]["messages"],
+  messages: QuinModelTrajectoryRecord["request"]["messages"],
   previousMessageCount: number,
   index: number,
-): LuanModelTrajectoryRecord["request"]["messages"] {
+): QuinModelTrajectoryRecord["request"]["messages"] {
   if (index === 0) return messages;
   if (messages.length > previousMessageCount) return messages.slice(previousMessageCount);
   if (messages.length < previousMessageCount) return messages;

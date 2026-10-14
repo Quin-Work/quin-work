@@ -1,5 +1,5 @@
-import type { PrintPageToPdfResult } from "@luan/shared";
-import { PlatformChannels } from "@luan/shared";
+import type { PrintPageToPdfResult } from "@quin/shared";
+import { PlatformChannels } from "@quin/shared";
 import { ipcMain } from "electron";
 
 /** 同一 webContents 的打印请求串行化，防止重复触发 Chromium 打印管线 */

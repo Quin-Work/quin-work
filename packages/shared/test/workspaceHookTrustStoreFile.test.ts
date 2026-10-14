@@ -29,7 +29,7 @@ function record(overrides: Record<string, unknown> = {}): Record<string, unknown
     eventAtGrant: "PreToolUse",
     grantedAt: "2026-01-02T03:04:05.000Z",
     hookDeclarationDigest: DIGEST,
-    sourcePathAtGrant: ".luan/config.json",
+    sourcePathAtGrant: ".quin/config.json",
     workspaceIdentity: "/ws/project",
     ...overrides,
   };

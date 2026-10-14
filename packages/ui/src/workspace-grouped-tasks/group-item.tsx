@@ -9,8 +9,8 @@ import {
 } from "react";
 import type { KeyboardEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import type { LuanGroupedTaskViewNode, LuanTaskGroupColor } from "@luan/services";
-import { CRON_DEFAULT_GROUP_ID, OFF_PEAK_DEFAULT_GROUP_ID, type LuanTaskMeta } from "@luan/shared";
+import type { QuinGroupedTaskViewNode, QuinTaskGroupColor } from "@quin/services";
+import { CRON_DEFAULT_GROUP_ID, OFF_PEAK_DEFAULT_GROUP_ID, type QuinTaskMeta } from "@quin/shared";
 import { ChevronDownIcon, ChevronRightIcon, MessageCirclePlus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
@@ -33,7 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
 import { EmptyGroupDropZone } from "@/workspace-grouped-tasks/task-item.js";
@@ -87,21 +87,21 @@ export function GroupItem({
   activeDragGroupId,
   tooltipsDisabled,
 }: {
-  node: Extract<LuanGroupedTaskViewNode, { type: "group" }>;
+  node: Extract<QuinGroupedTaskViewNode, { type: "group" }>;
   groups: TaskGroupMenuItem[];
   activeWorkspacePath: string;
   activeWorkspaceIdentity?: string;
   activeTaskId: string | null;
   mobileActiveTaskKey?: string | null;
-  getTaskRemoteSessionId: (task: LuanTaskMeta) => string | undefined;
-  getTaskWorkspaceLabel: (task: LuanTaskMeta) => string;
+  getTaskRemoteSessionId: (task: QuinTaskMeta) => string | undefined;
+  getTaskWorkspaceLabel: (task: QuinTaskMeta) => string;
   onSelectTask: (
     workspacePath: string,
     taskId: string,
     workspaceIdentity?: string,
   ) => void;
-  onCloseTask: (task: LuanTaskMeta) => void;
-  onOpenFileTree?: (task: LuanTaskMeta) => void;
+  onCloseTask: (task: QuinTaskMeta) => void;
+  onOpenFileTree?: (task: QuinTaskMeta) => void;
   onCreateTask: () => void;
   hasDraftTask?: boolean;
   draftTaskActive?: boolean;
@@ -109,13 +109,13 @@ export function GroupItem({
   onSelectDraftTask?: () => void;
   onCloseDraftTask?: () => void;
   onRenameGroup: (groupId: string, title: string) => void;
-  onUpdateGroupColor: (groupId: string, color: LuanTaskGroupColor) => void;
+  onUpdateGroupColor: (groupId: string, color: QuinTaskGroupColor) => void;
   onUngroupGroup: (groupId: string) => void;
-  onMoveTaskToGroup: (task: LuanTaskMeta, groupId: string | null) => void;
-  onMoveTaskToTop: (task: LuanTaskMeta) => void;
-  onStartRenameTask: (task: LuanTaskMeta) => void;
-  onArchiveTask: (task: LuanTaskMeta) => void;
-  onMarkTaskAsUnread: (task: LuanTaskMeta) => void;
+  onMoveTaskToGroup: (task: QuinTaskMeta, groupId: string | null) => void;
+  onMoveTaskToTop: (task: QuinTaskMeta) => void;
+  onStartRenameTask: (task: QuinTaskMeta) => void;
+  onArchiveTask: (task: QuinTaskMeta) => void;
+  onMarkTaskAsUnread: (task: QuinTaskMeta) => void;
   newGroupSetup: boolean;
   onNewGroupSetupStarted: (groupId: string) => void;
   collapsed: boolean;
@@ -124,7 +124,7 @@ export function GroupItem({
   activeDragGroupId?: string | null;
   tooltipsDisabled?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState(node.group.title);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
@@ -431,7 +431,7 @@ export function GroupItem({
 
   const handleGroupColorChange = useCallback(
     (color: string) => {
-      onUpdateGroupColor(node.group.id, color as LuanTaskGroupColor);
+      onUpdateGroupColor(node.group.id, color as QuinTaskGroupColor);
     },
     [node.group.id, onUpdateGroupColor],
   );

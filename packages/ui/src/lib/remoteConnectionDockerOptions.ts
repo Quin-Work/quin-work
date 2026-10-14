@@ -1,4 +1,4 @@
-import type { DockerContainerInfo, IPlatformService } from "@luan/shared";
+import type { DockerContainerInfo, IPlatformService } from "@quin/shared";
 
 type DockerOptionsPlatform = Pick<
   IPlatformService,

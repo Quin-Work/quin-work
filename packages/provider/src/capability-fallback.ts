@@ -3,7 +3,7 @@ import type { ProviderCapability } from "./config/provider-data-schema.js";
 import type { ProviderId } from "./config/ids.js";
 
 /**
- * 能力降级链的执行者（PRD-Luan-Work.md FR-10.8）。
+ * 能力降级链的执行者（PRD-Quin-Work.md FR-10.8）。
  *
  * 链本身（`createCapabilityRouting`）早就会给出**有序降级序**，但在此之前没有人按它重试：
  * 端口取到链首就调用一次，失败即失败。这里补上"失败后按配置顺序换下一个"这一半。

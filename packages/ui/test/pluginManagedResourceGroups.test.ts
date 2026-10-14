@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type {
   SkillSummary,
-  LuanCommand,
-  LuanMcpServer,
-  LuanPluginComponentGroup,
-  LuanPluginInfo,
-} from "@luan/shared";
+  QuinCommand,
+  QuinMcpServer,
+  QuinPluginComponentGroup,
+  QuinPluginInfo,
+} from "@quin/shared";
 import {
   buildInstalledPluginDisplayGroups,
   buildPluginMcpServerItems,
@@ -68,7 +68,7 @@ describe("pluginManagedResourceGroups", () => {
         enabled: true,
         id: "local",
         name: "local-review",
-        path: "/workspace/.luan/skills/local-review/SKILL.md",
+        path: "/workspace/.quin/skills/local-review/SKILL.md",
         scope: "workspace",
       },
       {
@@ -77,7 +77,7 @@ describe("pluginManagedResourceGroups", () => {
         enabled: true,
         id: "plugin",
         name: "ios-dev",
-        path: "/home/.luan/cli/plugins/cache/luan-plugins-official/ios/0.1.0/skills/ios-dev/SKILL.md",
+        path: "/home/.quin/cli/plugins/cache/quin-plugins-official/ios/0.1.0/skills/ios-dev/SKILL.md",
         pluginName: "ios-simulator",
         scope: "plugin",
       },
@@ -90,18 +90,18 @@ describe("pluginManagedResourceGroups", () => {
   });
 
   it("groups user and plugin commands separately", () => {
-    const commands: LuanCommand[] = [
+    const commands: QuinCommand[] = [
       {
-        agentSource: "luanAgent",
+        agentSource: "quinAgent",
         content: "local",
         description: "local command",
         enabled: true,
-        filePath: "/home/.luan/commands/review.md",
-        id: "luanAgent:luan:global:/review",
+        filePath: "/home/.quin/commands/review.md",
+        id: "quinAgent:quin:global:/review",
         location: {
-          directoryPath: "/home/.luan/commands",
+          directoryPath: "/home/.quin/commands",
           scope: "user",
-          source: "luan",
+          source: "quin",
         },
         name: "/review",
         prompt: "local",
@@ -112,11 +112,11 @@ describe("pluginManagedResourceGroups", () => {
         content: "plugin",
         description: "plugin command",
         enabled: true,
-        filePath: "/home/.luan/cli/plugins/cache/plugin/commands/ios-dev.md",
-        id: "plugin:luan-plugins-official:ios-simulator:/ios-dev",
+        filePath: "/home/.quin/cli/plugins/cache/plugin/commands/ios-dev.md",
+        id: "plugin:quin-plugins-official:ios-simulator:/ios-dev",
         name: "/ios-dev",
         pluginEnabled: true,
-        pluginMarketplace: "luan-plugins-official",
+        pluginMarketplace: "quin-plugins-official",
         pluginName: "ios-simulator",
         prompt: "plugin",
         scope: "global",
@@ -131,14 +131,14 @@ describe("pluginManagedResourceGroups", () => {
   });
 
   it("builds plugin MCP items from enabled plugin metadata", () => {
-    const servers: LuanMcpServer[] = [
+    const servers: QuinMcpServer[] = [
       {
         config: { command: "npx", type: "stdio" },
         enabled: true,
-        id: "luanagentmcp-global-memory",
+        id: "quinagentmcp-global-memory",
         name: "memory",
         scope: "user",
-        source: "luanagentmcp",
+        source: "quinagentmcp",
       },
       {
         config: { command: "npx", type: "stdio" },
@@ -149,13 +149,13 @@ describe("pluginManagedResourceGroups", () => {
         source: "codexclimcp",
       },
     ];
-    const plugins: LuanPluginInfo[] = [
+    const plugins: QuinPluginInfo[] = [
       {
         commandRootCount: 0,
         declaredMcpServerNames: ["ios-simulator", "ios-helper"],
         enabled: false,
-        id: "ios-simulator@luan-plugins-official",
-        marketplace: "luan-plugins-official",
+        id: "ios-simulator@quin-plugins-official",
+        marketplace: "quin-plugins-official",
         mcpServerNames: [],
         name: "ios-simulator",
         rootPath: "/plugins/ios-simulator",
@@ -170,21 +170,21 @@ describe("pluginManagedResourceGroups", () => {
     expect(buildPluginMcpServerItems(plugins, "IoS")).toEqual([
       {
         active: false,
-        id: "ios-simulator@luan-plugins-official:ios-simulator",
+        id: "ios-simulator@quin-plugins-official:ios-simulator",
         name: "ios-simulator",
         pluginEnabled: false,
-        pluginId: "ios-simulator@luan-plugins-official",
-        pluginMarketplace: "luan-plugins-official",
+        pluginId: "ios-simulator@quin-plugins-official",
+        pluginMarketplace: "quin-plugins-official",
         pluginName: "ios-simulator",
         runtimeServerName: "plugin:ios-simulator:ios-simulator",
       },
       {
         active: false,
-        id: "ios-simulator@luan-plugins-official:ios-helper",
+        id: "ios-simulator@quin-plugins-official:ios-helper",
         name: "ios-helper",
         pluginEnabled: false,
-        pluginId: "ios-simulator@luan-plugins-official",
-        pluginMarketplace: "luan-plugins-official",
+        pluginId: "ios-simulator@quin-plugins-official",
+        pluginMarketplace: "quin-plugins-official",
         pluginName: "ios-simulator",
         runtimeServerName: "plugin:ios-simulator:ios-helper",
       },
@@ -192,7 +192,7 @@ describe("pluginManagedResourceGroups", () => {
   });
 
   it("marks plugin MCP items active when runtime server names are namespaced", () => {
-    const plugins: LuanPluginInfo[] = [
+    const plugins: QuinPluginInfo[] = [
       {
         commandRootCount: 0,
         declaredMcpServerNames: ["chrome-devtools"],
@@ -222,14 +222,14 @@ describe("pluginManagedResourceGroups", () => {
   });
 
   it("maps Browser host MCP metadata to the unprefixed node_repl runtime", () => {
-    const plugins: LuanPluginInfo[] = [
+    const plugins: QuinPluginInfo[] = [
       {
         commandRootCount: 0,
         declaredMcpServerNames: [],
         enabled: false,
         hostMcpServerNames: ["node_repl"],
-        id: "browser-use@luan-plugins-official",
-        marketplace: "luan-plugins-official",
+        id: "browser-use@quin-plugins-official",
+        marketplace: "quin-plugins-official",
         mcpServerNames: [],
         name: "browser-use",
         rootPath: "/plugins/browser-use",
@@ -253,11 +253,11 @@ describe("pluginManagedResourceGroups", () => {
         authorization: undefined,
         error: undefined,
         hostProvided: true,
-        id: "browser-use@luan-plugins-official:node_repl",
+        id: "browser-use@quin-plugins-official:node_repl",
         name: "node_repl",
         pluginEnabled: false,
-        pluginId: "browser-use@luan-plugins-official",
-        pluginMarketplace: "luan-plugins-official",
+        pluginId: "browser-use@quin-plugins-official",
+        pluginMarketplace: "quin-plugins-official",
         pluginName: "browser-use",
         runtimeServerName: "node_repl",
         status: "connected",
@@ -267,13 +267,13 @@ describe("pluginManagedResourceGroups", () => {
   });
 
   it("attaches plugin MCP OAuth authorization from runtime status snapshots", () => {
-    const plugins: LuanPluginInfo[] = [
+    const plugins: QuinPluginInfo[] = [
       {
         commandRootCount: 0,
         declaredMcpServerNames: ["canva"],
         enabled: true,
-        id: "canva@luan-plugins-official",
-        marketplace: "luan-plugins-official",
+        id: "canva@quin-plugins-official",
+        marketplace: "quin-plugins-official",
         mcpServerNames: ["plugin:canva:canva"],
         name: "canva",
         rootPath: "/plugins/canva",
@@ -305,11 +305,11 @@ describe("pluginManagedResourceGroups", () => {
           type: "oauth_authorization_code",
         },
         error: undefined,
-        id: "canva@luan-plugins-official:canva",
+        id: "canva@quin-plugins-official:canva",
         name: "canva",
         pluginEnabled: true,
-        pluginId: "canva@luan-plugins-official",
-        pluginMarketplace: "luan-plugins-official",
+        pluginId: "canva@quin-plugins-official",
+        pluginMarketplace: "quin-plugins-official",
         pluginName: "canva",
         runtimeServerName: "plugin:canva:canva",
         status: "connecting",
@@ -319,13 +319,13 @@ describe("pluginManagedResourceGroups", () => {
   });
 
   it("ignores stale plugin MCP runtime authorization when plugin is disabled", () => {
-    const plugins: LuanPluginInfo[] = [
+    const plugins: QuinPluginInfo[] = [
       {
         commandRootCount: 0,
         declaredMcpServerNames: ["canva"],
         enabled: false,
-        id: "canva@luan-plugins-official",
-        marketplace: "luan-plugins-official",
+        id: "canva@quin-plugins-official",
+        marketplace: "quin-plugins-official",
         mcpServerNames: ["plugin:canva:canva"],
         name: "canva",
         rootPath: "/plugins/canva",
@@ -351,11 +351,11 @@ describe("pluginManagedResourceGroups", () => {
     ).toEqual([
       {
         active: true,
-        id: "canva@luan-plugins-official:canva",
+        id: "canva@quin-plugins-official:canva",
         name: "canva",
         pluginEnabled: false,
-        pluginId: "canva@luan-plugins-official",
-        pluginMarketplace: "luan-plugins-official",
+        pluginId: "canva@quin-plugins-official",
+        pluginMarketplace: "quin-plugins-official",
         pluginName: "canva",
         runtimeServerName: "plugin:canva:canva",
       },
@@ -363,7 +363,7 @@ describe("pluginManagedResourceGroups", () => {
   });
 
   describe("buildInstalledPluginDisplayGroups", () => {
-    function makeComponents(): LuanPluginComponentGroup[] {
+    function makeComponents(): QuinPluginComponentGroup[] {
       return [
         {
           kind: "skill",
@@ -373,12 +373,12 @@ describe("pluginManagedResourceGroups", () => {
       ];
     }
 
-    function makePlugin(overrides: Partial<LuanPluginInfo> = {}): LuanPluginInfo {
+    function makePlugin(overrides: Partial<QuinPluginInfo> = {}): QuinPluginInfo {
       return {
         commandRootCount: 0,
         enabled: true,
-        id: "superpowers@luan-plugins-official",
-        marketplace: "luan-plugins-official",
+        id: "superpowers@quin-plugins-official",
+        marketplace: "quin-plugins-official",
         mcpServerNames: [],
         name: "superpowers",
         rootPath: "/cache/superpowers",

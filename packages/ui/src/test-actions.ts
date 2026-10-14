@@ -1,6 +1,6 @@
 import type { TaskChatMessage as ChatMessage } from "@/lib/taskChatMessageTypes.js";
 import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
-import type { IBotsService, ILuanAgentService, ILuanTaskService } from "@luan/services";
+import type { IBotsService, IQuinAgentService, IQuinTaskService } from "@quin/services";
 import type { TaskListE2EActions } from "@/lib/taskListE2EActions.js";
 import { useEffect } from "react";
 
@@ -19,7 +19,7 @@ export interface TestActions extends TaskListE2EActions {
   /** 受控 E2E 输入走真实 Host Bot 服务与 CLI admission，不伪造队列投影。 */
   sendBotMessage: IBotsService["handleInboundMessage"];
   /** 受控材料夹具走真实任务服务、上传与 CLI 队列，不注入 UI row。 */
-  submitBotGroupInput: NonNullable<ILuanTaskService["submitBotGroupInput"]>;
+  submitBotGroupInput: NonNullable<IQuinTaskService["submitBotGroupInput"]>;
   /** 获取当前主题 */
   getTheme: () => string;
   /** 设置主题 */
@@ -32,18 +32,18 @@ export interface TestActions extends TaskListE2EActions {
   setChatMessages: (messages: ChatMessage[]) => void;
   /** 获取当前 mock 消息数量 */
   getChatMessageCount: () => number;
-  /** E2E 通过真实 luanAgentService 拉取插件 overview */
-  getPluginsOverview: ILuanAgentService["getPluginsOverview"];
-  /** E2E 通过真实 luanAgentService 添加 marketplace */
-  addPluginMarketplace: ILuanAgentService["addPluginMarketplace"];
-  /** E2E 通过真实 luanAgentService 刷新 marketplace */
-  updatePluginMarketplace: ILuanAgentService["updatePluginMarketplace"];
-  /** E2E 通过真实 luanAgentService 安装 marketplace plugin */
-  installPlugin: ILuanAgentService["installPlugin"];
-  /** E2E 通过真实 luanAgentService 触发插件 discover */
-  listPlugins: ILuanAgentService["listPlugins"];
-  /** E2E 通过真实 luanAgentService 查询 Workspace/Session Plugin catalog */
-  getPluginReferenceCatalog: ILuanAgentService["getPluginReferenceCatalog"];
+  /** E2E 通过真实 quinAgentService 拉取插件 overview */
+  getPluginsOverview: IQuinAgentService["getPluginsOverview"];
+  /** E2E 通过真实 quinAgentService 添加 marketplace */
+  addPluginMarketplace: IQuinAgentService["addPluginMarketplace"];
+  /** E2E 通过真实 quinAgentService 刷新 marketplace */
+  updatePluginMarketplace: IQuinAgentService["updatePluginMarketplace"];
+  /** E2E 通过真实 quinAgentService 安装 marketplace plugin */
+  installPlugin: IQuinAgentService["installPlugin"];
+  /** E2E 通过真实 quinAgentService 触发插件 discover */
+  listPlugins: IQuinAgentService["listPlugins"];
+  /** E2E 通过真实 quinAgentService 查询 Workspace/Session Plugin catalog */
+  getPluginReferenceCatalog: IQuinAgentService["getPluginReferenceCatalog"];
 }
 
 declare global {

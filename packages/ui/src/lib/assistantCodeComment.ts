@@ -130,12 +130,12 @@ export function projectAssistantCodeComments(
     } else {
       const prefixStart = findAssistantDirectivePrefixStart(
         content,
-        [CODE_COMMENT_DIRECTIVE_NAME, "luan-file-citation"],
+        [CODE_COMMENT_DIRECTIVE_NAME, "quin-file-citation"],
         protectedRanges,
         {
-          minimumSingleColonPrefixLength: ":luan".length,
-          singleColonDirectiveNames: ["luan-file-citation"],
-          tripleColonDirectiveNames: ["luan-file-citation"],
+          minimumSingleColonPrefixLength: ":quin".length,
+          singleColonDirectiveNames: ["quin-file-citation"],
+          tripleColonDirectiveNames: ["quin-file-citation"],
         },
       );
       if (prefixStart !== null) {

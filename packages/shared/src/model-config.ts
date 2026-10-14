@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { capabilityPricingDataSchema } from "./model-pricing.js";
-import { compileModelOptionMap } from "@luan/model-option-map";
+import { compileModelOptionMap } from "@quin/model-option-map";
 import { sparseShape } from "./config-schema.js";
 
 function optionMapSchema(variableName: "reasoningLevel" | "maxOutputTokens") {

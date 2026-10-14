@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { AppSettings } from "@luan/shared";
+import type { AppSettings } from "@quin/shared";
 import type { useOnboardingRecordService } from "@/hooks/useOnboardingRecordService.js";
 import { logger } from "@/logger.js";
 

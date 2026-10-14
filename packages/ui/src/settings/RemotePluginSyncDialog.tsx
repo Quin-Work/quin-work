@@ -14,13 +14,13 @@ import type {
   PluginSyncImportResult,
   PluginSyncRemoteStatus,
   RemoteTarget,
-  LuanPluginOptionValue,
-  LuanPluginInfo,
-  LuanPluginMarketplaceSummary,
-  LuanPluginUserConfigOption,
-  LuanPluginsOverviewResult,
-} from "@luan/shared";
-import type { IPluginSyncService, ILuanAgentService } from "@luan/services";
+  QuinPluginOptionValue,
+  QuinPluginInfo,
+  QuinPluginMarketplaceSummary,
+  QuinPluginUserConfigOption,
+  QuinPluginsOverviewResult,
+} from "@quin/shared";
+import type { IPluginSyncService, IQuinAgentService } from "@quin/services";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
@@ -35,7 +35,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { formatRemoteSkillSyncTarget } from "@/settings/RemoteSkillSyncDialog.js";
 import {
   isRemoteSyncPreflightTimeoutError,
@@ -53,12 +53,12 @@ type Step = RemotePluginSyncDialogStep;
 type RemotePluginSyncKind = "inline" | "marketplace";
 
 interface RemotePluginSyncPluginOptions {
-  configuredOptions: Record<string, LuanPluginOptionValue>;
-  userConfig: Record<string, LuanPluginUserConfigOption>;
+  configuredOptions: Record<string, QuinPluginOptionValue>;
+  userConfig: Record<string, QuinPluginUserConfigOption>;
 }
 
 type RemotePluginSyncAgentService = Pick<
-  ILuanAgentService,
+  IQuinAgentService,
   | "addPluginMarketplace"
   | "cancelPluginOperation"
   | "configurePlugin"
@@ -171,8 +171,8 @@ interface RemotePluginSyncDialogProps {
   onOpenChange: (open: boolean) => void;
   localPluginSyncService: IPluginSyncService;
   remotePluginSyncService: IPluginSyncService;
-  localLuanAgentService?: RemotePluginSyncAgentService | null;
-  remoteLuanAgentService?: RemotePluginSyncAgentService | null;
+  localQuinAgentService?: RemotePluginSyncAgentService | null;
+  remoteQuinAgentService?: RemotePluginSyncAgentService | null;
   remoteTarget: RemoteTarget;
   localWorkspacePath?: string;
   workspacePath: string;
@@ -270,8 +270,8 @@ export function shouldAllowRemotePluginSyncDialogOpenChange(
 }
 
 export function buildMarketplaceRemotePluginSyncCandidates(
-  overview: LuanPluginsOverviewResult,
-  plugins: readonly LuanPluginInfo[],
+  overview: QuinPluginsOverviewResult,
+  plugins: readonly QuinPluginInfo[],
 ): RemotePluginSyncCandidate[] {
   const pluginInfoById = new Map(plugins.map((plugin) => [plugin.id, plugin]));
   const marketplaceSourceById = new Map(
@@ -311,7 +311,7 @@ export function buildMarketplaceRemotePluginSyncCandidates(
 
 export function buildMarketplaceRemotePluginStatuses(
   candidates: readonly RemotePluginSyncCandidate[],
-  remoteOverview: LuanPluginsOverviewResult,
+  remoteOverview: QuinPluginsOverviewResult,
 ): RemotePluginSyncCandidateStatus[] {
   const installedById = new Map(
     remoteOverview.installedPlugins.map((plugin) => [plugin.id, plugin]),
@@ -331,12 +331,12 @@ export function buildMarketplaceRemotePluginStatuses(
   });
 }
 
-function componentTypesFromPluginInfo(plugin: LuanPluginInfo | undefined): string[] {
+function componentTypesFromPluginInfo(plugin: QuinPluginInfo | undefined): string[] {
   return plugin?.components?.map((component) => component.kind) ?? [];
 }
 
 function buildRemotePluginSyncPluginOptions(
-  plugin: LuanPluginInfo | undefined,
+  plugin: QuinPluginInfo | undefined,
 ): RemotePluginSyncPluginOptions | undefined {
   const configuredOptions = plugin?.configuredOptions ?? {};
   if (Object.keys(configuredOptions).length === 0) {
@@ -350,7 +350,7 @@ function buildRemotePluginSyncPluginOptions(
 
 function applyPluginInfoToRemoteSyncCandidate(
   candidate: RemotePluginSyncCandidate,
-  plugin: LuanPluginInfo | undefined,
+  plugin: QuinPluginInfo | undefined,
 ): RemotePluginSyncCandidate {
   const pluginOptions = buildRemotePluginSyncPluginOptions(plugin);
   return pluginOptions ? { ...candidate, pluginOptions } : candidate;
@@ -358,7 +358,7 @@ function applyPluginInfoToRemoteSyncCandidate(
 
 function enrichRemotePluginSyncCandidatesWithPluginInfo(
   candidates: readonly RemotePluginSyncCandidate[],
-  plugins: readonly LuanPluginInfo[],
+  plugins: readonly QuinPluginInfo[],
 ): RemotePluginSyncCandidate[] {
   const pluginInfoById = new Map(plugins.map((plugin) => [plugin.id, plugin]));
   return candidates.map((candidate) =>
@@ -386,7 +386,7 @@ function summarizeLocalPluginOptionsForDisplay(
 }
 
 function serializeMarketplaceSourceInput(
-  marketplace: LuanPluginMarketplaceSummary,
+  marketplace: QuinPluginMarketplaceSummary,
 ): string | undefined {
   const source = marketplace.source;
   const sourceKind = typeof source.source === "string" ? source.source : "";
@@ -407,7 +407,7 @@ function serializeMarketplaceSourceInput(
 }
 
 function buildMarketplaceSourceSyncInfo(
-  marketplace: LuanPluginMarketplaceSummary,
+  marketplace: QuinPluginMarketplaceSummary,
 ): Pick<
   NonNullable<RemotePluginSyncCandidate["marketplacePlugin"]>,
   "marketplaceSourceArchive" | "marketplaceSourceInput"
@@ -432,11 +432,11 @@ function buildMarketplaceSourceSyncInfo(
 async function loadRemotePluginSyncCandidates(params: {
   localPluginSyncService: IPluginSyncService;
   localWorkspacePath: string;
-  localLuanAgentService?: RemotePluginSyncAgentService | null;
+  localQuinAgentService?: RemotePluginSyncAgentService | null;
   remotePluginSyncService: IPluginSyncService;
   remoteWorkspaceIdentity?: string;
   remoteWorkspacePath: string;
-  remoteLuanAgentService?: RemotePluginSyncAgentService | null;
+  remoteQuinAgentService?: RemotePluginSyncAgentService | null;
 }): Promise<{
   candidates: RemotePluginSyncCandidate[];
   statuses: RemotePluginSyncCandidateStatus[];
@@ -459,18 +459,18 @@ async function loadRemotePluginSyncCandidates(params: {
     ...(row.reason ? { reason: row.reason } : {}),
   }));
 
-  if (!params.localLuanAgentService || !params.remoteLuanAgentService) {
+  if (!params.localQuinAgentService || !params.remoteQuinAgentService) {
     return { candidates: inlineCandidates, statuses: inlineStatuses };
   }
 
   const [localOverview, localPluginsResult, remoteOverview] = await Promise.all([
-    params.localLuanAgentService.getPluginsOverview({
+    params.localQuinAgentService.getPluginsOverview({
       workspacePath: params.localWorkspacePath,
     }),
-    params.localLuanAgentService.listPlugins({
+    params.localQuinAgentService.listPlugins({
       workspacePath: params.localWorkspacePath,
     }),
-    params.remoteLuanAgentService.getPluginsOverview({
+    params.remoteQuinAgentService.getPluginsOverview({
       workspacePath: params.remoteWorkspacePath,
       ...(params.remoteWorkspaceIdentity
         ? { workspaceIdentity: params.remoteWorkspaceIdentity }
@@ -622,14 +622,14 @@ async function awaitRemotePluginSyncStep<T>(
   }
 }
 
-function isPathPluginOption(option: LuanPluginUserConfigOption | undefined): boolean {
+function isPathPluginOption(option: QuinPluginUserConfigOption | undefined): boolean {
   return option?.type === "file" || option?.type === "directory";
 }
 
 function isPortablePluginOptionValue(
-  value: LuanPluginOptionValue,
-  localOption: LuanPluginUserConfigOption | undefined,
-  remoteOption: LuanPluginUserConfigOption | undefined,
+  value: QuinPluginOptionValue,
+  localOption: QuinPluginUserConfigOption | undefined,
+  remoteOption: QuinPluginUserConfigOption | undefined,
 ): boolean {
   if (!localOption || !remoteOption) {
     return false;
@@ -649,9 +649,9 @@ function isPortablePluginOptionValue(
 
 function buildPortablePluginOptionsSyncPlan(
   localOptions: RemotePluginSyncPluginOptions,
-  remotePlugin: LuanPluginInfo,
-): { options: Record<string, LuanPluginOptionValue>; skippedCount: number } {
-  const options: Record<string, LuanPluginOptionValue> = {};
+  remotePlugin: QuinPluginInfo,
+): { options: Record<string, QuinPluginOptionValue>; skippedCount: number } {
+  const options: Record<string, QuinPluginOptionValue> = {};
   let skippedCount = 0;
   for (const [key, value] of Object.entries(localOptions.configuredOptions)) {
     if (
@@ -670,8 +670,8 @@ function buildPortablePluginOptionsSyncPlan(
 }
 
 function arePluginOptionsEqual(
-  left: Record<string, LuanPluginOptionValue>,
-  right: Record<string, LuanPluginOptionValue>,
+  left: Record<string, QuinPluginOptionValue>,
+  right: Record<string, QuinPluginOptionValue>,
 ): boolean {
   const leftEntries = Object.entries(left);
   if (leftEntries.length !== Object.keys(right).length) {
@@ -685,7 +685,7 @@ async function syncPortablePluginOptions(
     onItemProgress?: (event: RemotePluginSyncProgressEvent) => void;
     remoteWorkspaceIdentity?: string;
     remoteWorkspacePath: string;
-    remoteLuanAgentService?: RemotePluginSyncAgentService | null;
+    remoteQuinAgentService?: RemotePluginSyncAgentService | null;
     signal?: AbortSignal;
     stopControl?: RemotePluginSyncStopControl;
   },
@@ -695,8 +695,8 @@ async function syncPortablePluginOptions(
   if (!localOptions || Object.keys(localOptions.configuredOptions).length === 0) {
     return;
   }
-  const remoteLuanAgentService = params.remoteLuanAgentService;
-  if (!remoteLuanAgentService) {
+  const remoteQuinAgentService = params.remoteQuinAgentService;
+  if (!remoteQuinAgentService) {
     emitRemotePluginSyncProgress(
       params,
       row,
@@ -715,7 +715,7 @@ async function syncPortablePluginOptions(
     params,
     row,
     `RPC plugins/list for options ${row.candidate.pluginId}`,
-    () => remoteLuanAgentService.listPlugins(workspace),
+    () => remoteQuinAgentService.listPlugins(workspace),
   );
   const remotePlugin = remotePlugins.plugins.find(
     (plugin) => plugin.id === row.candidate.pluginId,
@@ -765,7 +765,7 @@ async function syncPortablePluginOptions(
     params,
     row,
     `RPC plugins/configure ${portableCount} portable option(s) for ${row.candidate.pluginId}`,
-    () => remoteLuanAgentService.configurePlugin({
+    () => remoteQuinAgentService.configurePlugin({
       ...workspace,
       options: mergedOptions,
       pluginId: row.candidate.pluginId,
@@ -780,7 +780,7 @@ export async function syncSelectedRemotePlugins(params: {
   remotePluginSyncService: IPluginSyncService;
   remoteWorkspaceIdentity?: string;
   remoteWorkspacePath: string;
-  remoteLuanAgentService?: RemotePluginSyncAgentService | null;
+  remoteQuinAgentService?: RemotePluginSyncAgentService | null;
   rows: readonly RemotePluginSyncRow[];
   signal?: AbortSignal;
   stopControl?: RemotePluginSyncStopControl;
@@ -870,7 +870,7 @@ async function syncMarketplaceRemotePlugin(
     remotePluginSyncService: IPluginSyncService;
     remoteWorkspaceIdentity?: string;
     remoteWorkspacePath: string;
-    remoteLuanAgentService?: RemotePluginSyncAgentService | null;
+    remoteQuinAgentService?: RemotePluginSyncAgentService | null;
     selectedMarketplacePluginNames: ReadonlyMap<string, string[]>;
     signal?: AbortSignal;
     stopControl?: RemotePluginSyncStopControl;
@@ -882,10 +882,10 @@ async function syncMarketplaceRemotePlugin(
   const directoryName = `${candidate.marketplace}/${candidate.name}`;
   try {
     throwIfRemotePluginSyncStopped(params, row);
-    if (!params.remoteLuanAgentService || !marketplacePlugin) {
+    if (!params.remoteQuinAgentService || !marketplacePlugin) {
       throw new Error("remote plugin install service is not available");
     }
-    const remoteLuanAgentService = params.remoteLuanAgentService;
+    const remoteQuinAgentService = params.remoteQuinAgentService;
     const workspace = {
       workspacePath: params.remoteWorkspacePath,
       ...(params.remoteWorkspaceIdentity
@@ -901,7 +901,7 @@ async function syncMarketplaceRemotePlugin(
           localPluginSyncService: params.localPluginSyncService,
           onItemProgress: params.onItemProgress,
           remotePluginSyncService: params.remotePluginSyncService,
-          remoteLuanAgentService,
+          remoteQuinAgentService,
           selectedMarketplacePluginNames: params.selectedMarketplacePluginNames,
           signal: params.signal,
           stopControl: params.stopControl,
@@ -915,7 +915,7 @@ async function syncMarketplaceRemotePlugin(
       params,
       row,
       `RPC plugins/install ${candidate.pluginId}`,
-      (operationId) => remoteLuanAgentService.installPlugin({
+      (operationId) => remoteQuinAgentService.installPlugin({
         ...workspace,
         marketplace: candidate.marketplace,
         operationId,
@@ -938,7 +938,7 @@ async function syncMarketplaceRemotePlugin(
       params,
       row,
       `RPC plugins/setEnabled enabled=${String(candidate.enabled)} for ${candidate.pluginId}`,
-      () => remoteLuanAgentService.setPluginEnabled({
+      () => remoteQuinAgentService.setPluginEnabled({
         ...workspace,
         enabled: candidate.enabled,
         pluginId: candidate.pluginId,
@@ -991,7 +991,7 @@ async function prepareRemoteMarketplaceSource(
     localPluginSyncService: IPluginSyncService;
     onItemProgress?: (event: RemotePluginSyncProgressEvent) => void;
     remotePluginSyncService: IPluginSyncService;
-    remoteLuanAgentService: RemotePluginSyncAgentService;
+    remoteQuinAgentService: RemotePluginSyncAgentService;
     selectedMarketplacePluginNames: ReadonlyMap<string, string[]>;
     signal?: AbortSignal;
     stopControl?: RemotePluginSyncStopControl;
@@ -1010,7 +1010,7 @@ async function prepareRemoteMarketplaceSource(
       params,
       row,
       `RPC plugins/marketplace/add ${candidate.marketplace} from ${marketplaceSourceInput}`,
-      (operationId) => params.remoteLuanAgentService.addPluginMarketplace({
+      (operationId) => params.remoteQuinAgentService.addPluginMarketplace({
         ...workspace,
         operationId,
         source: marketplaceSourceInput,
@@ -1048,7 +1048,7 @@ async function prepareRemoteMarketplaceSource(
     params,
     row,
     `RPC plugins/marketplace/add mirrored ${candidate.marketplace} from ${imported.path}`,
-    (operationId) => params.remoteLuanAgentService.addPluginMarketplace({
+    (operationId) => params.remoteQuinAgentService.addPluginMarketplace({
       ...workspace,
       operationId,
       source: imported.path,
@@ -1076,7 +1076,7 @@ function formatInstallError(
 }
 
 function RemotePluginSyncTitle() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [warningTooltipOpen, setWarningTooltipOpen] = useState(false);
   const warningTitle = intl.formatMessage({
     id: "settings.plugins.remoteSync.warningTitle",
@@ -1117,7 +1117,7 @@ function RemotePluginSyncExistingFilterCheckbox({
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <label className="inline-flex h-6 cursor-pointer items-center gap-2 rounded-md px-1 text-ui-base text-foreground-subtle hover:text-foreground">
@@ -1143,7 +1143,7 @@ function RemotePluginSyncTargetRow({
   showExistingFilter: boolean;
   onShowExistingRemotePluginsChange: (checked: boolean) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1176,7 +1176,7 @@ function RemotePluginSyncBulkSelectionCheckbox({
   onSelectAll: () => void;
   onClearAll: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const inputRef = useRef<HTMLInputElement>(null);
   const disabled = totalSelectable === 0;
   const checked = totalSelectable > 0 && selectedCount >= totalSelectable;
@@ -1226,7 +1226,7 @@ function RemotePluginSyncSelectionList({
   emptyMessageId?: string;
   onToggle: (pluginId: string, checked: boolean) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   if (rows.length === 0) {
     return (
@@ -1335,7 +1335,7 @@ function RemotePluginSyncStatusBadge({
 }: {
   status: RemotePluginSyncProgressStatus;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const label = intl.formatMessage({ id: `settings.plugins.remoteSync.${status}` });
   const icon =
     status === "synced" ? (
@@ -1372,7 +1372,7 @@ function RemotePluginSyncLogHoverCard({
 }: {
   logs: readonly string[];
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const shownLogs = logs.length > 0 ? logs : ["Queued plugin sync"];
 
   return (
@@ -1412,7 +1412,7 @@ function RemotePluginSyncProgressList({
   rows: readonly RemotePluginSyncRow[];
   onStop: (candidateId: string) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   if (rows.length === 0) {
     return (
@@ -1524,7 +1524,7 @@ function RemotePluginSyncResultList({
 }: {
   result: RemotePluginSyncRunResult | null;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const items = result?.results ?? [];
 
   if (items.length === 0) {
@@ -1566,16 +1566,16 @@ function RemotePluginSyncResultList({
 }
 
 export function RemotePluginSyncDialog(props: RemotePluginSyncDialogProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const {
     localPluginSyncService,
     localWorkspacePath,
-    localLuanAgentService,
+    localQuinAgentService,
     onOpenChange,
     onSynced,
     open,
     remotePluginSyncService,
-    remoteLuanAgentService,
+    remoteQuinAgentService,
     remoteTarget,
     workspacePath,
     workspaceIdentity,
@@ -1620,11 +1620,11 @@ export function RemotePluginSyncDialog(props: RemotePluginSyncDialogProps) {
         const { candidates, statuses } = await loadRemotePluginSyncCandidates({
           localPluginSyncService,
           localWorkspacePath: localWorkspacePath ?? workspacePath,
-          localLuanAgentService,
+          localQuinAgentService,
           remotePluginSyncService,
           remoteWorkspaceIdentity: workspaceIdentity,
           remoteWorkspacePath: workspacePath,
-          remoteLuanAgentService,
+          remoteQuinAgentService,
         });
         if (cancelled) {
           return;
@@ -1652,10 +1652,10 @@ export function RemotePluginSyncDialog(props: RemotePluginSyncDialogProps) {
   }, [
     localPluginSyncService,
     localWorkspacePath,
-    localLuanAgentService,
+    localQuinAgentService,
     open,
     remotePluginSyncService,
-    remoteLuanAgentService,
+    remoteQuinAgentService,
     workspaceIdentity,
     workspacePath,
   ]);
@@ -1828,15 +1828,15 @@ export function RemotePluginSyncDialog(props: RemotePluginSyncDialogProps) {
         remotePluginSyncService,
         remoteWorkspaceIdentity: workspaceIdentity,
         remoteWorkspacePath: workspacePath,
-        remoteLuanAgentService,
+        remoteQuinAgentService,
         rows: selectedRows,
         signal: syncAbortController.signal,
         stopControl: {
           cancelOperation: async (operationId) => {
-            if (!remoteLuanAgentService?.cancelPluginOperation) {
+            if (!remoteQuinAgentService?.cancelPluginOperation) {
               return;
             }
-            await remoteLuanAgentService.cancelPluginOperation({ operationId });
+            await remoteQuinAgentService.cancelPluginOperation({ operationId });
           },
           isStopped: (candidateId) => stopRequestedRef.current.has(candidateId),
           waitForStop: (candidateId) => {

@@ -1,7 +1,7 @@
 import {
   WORKFLOW_HOLE_SITE_ID_PATTERN,
   type WorkflowRunState,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import type { WorkflowCausalityGraphData } from "@/components/workflow-graph/types.js";
 import type { TimelineRail, TimelineStation, WorkflowTimelineModel } from "./timeline-model.js";
 

@@ -10,13 +10,13 @@ import { DatabaseSync } from "node:sqlite";
 const require = createRequire(import.meta.url);
 const desktop = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(desktop, "../..");
-const output = await mkdtemp(join(tmpdir(), "luan-mcp-host-e2e-"));
+const output = await mkdtemp(join(tmpdir(), "quin-mcp-host-e2e-"));
 const fixture = join(desktop, "scripts/mcp-apps-host-fixture");
-const showcaseServer = process.env.LUAN_SHOWCASE_SERVER;
+const showcaseServer = process.env.QUIN_SHOWCASE_SERVER;
 if (process.argv.includes("--showcase-only")) {
   if (!showcaseServer)
     throw new Error(
-      "Set LUAN_SHOWCASE_SERVER to the built Showcase dist/server.mjs from luan-plugins",
+      "Set QUIN_SHOWCASE_SERVER to the built Showcase dist/server.mjs from quin-plugins",
     );
   await access(showcaseServer);
 }
@@ -50,9 +50,9 @@ if (
         "pnpm",
         [
           "--dir",
-          join(root, "apps/luan-cli"),
+          join(root, "apps/quin-cli"),
           "--filter",
-          `@luan/${name}`,
+          `@quin/${name}`,
           name === "cli" ? "build:desktop-agent" : "build",
         ],
         { stdio: "inherit" },
@@ -70,7 +70,7 @@ const alias = {
   "@": join(root, "packages/ui/src"),
   ...Object.fromEntries(
     Object.entries(sharedExports).map(([key, value]) => [
-      key === "." ? "@luan/shared" : `@luan/shared/${key.slice(2)}`,
+      key === "." ? "@quin/shared" : `@quin/shared/${key.slice(2)}`,
       resolve(shared, "..", value),
     ]),
   ),
@@ -213,7 +213,7 @@ for (const mode of modes) {
             output,
             join(output, `${mode}-profile`),
             process.execPath,
-            join(root, "apps/luan-cli/packages/cli/dist/luan.cjs"),
+            join(root, "apps/quin-cli/packages/cli/dist/quin.cjs"),
             showcaseServer ?? "",
           ]
         : mode === "managed-empty"

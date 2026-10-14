@@ -7,20 +7,20 @@ import {
   ModelPropertiesConfig,
   ProviderApiConfig,
   ProviderConfig,
-} from "@luan/provider";
+} from "@quin/provider";
 import {
   NodePersonalProviderConfigRepository,
   NodeProviderRegistryRuntime,
   createNodeModelSelectionFacade,
-} from "@luan/provider-node";
+} from "@quin/provider-node";
 import {
-  createLuanAgentService,
-  createLuanTaskServiceAdapter,
+  createQuinAgentService,
+  createQuinTaskServiceAdapter,
   getDataBaseDir,
   setDataBaseDir,
-} from "@luan/services/node";
+} from "@quin/services/node";
 import { TaskIndexRepo } from "../../../../services/src/session/taskIndexRepo.js";
-import { createLuanTaskIndexSyncer } from "../../../../services/src/agent-runtime/luanTaskIndexSyncer.js";
+import { createQuinTaskIndexSyncer } from "../../../../services/src/agent-runtime/quinTaskIndexSyncer.js";
 import { getE2EAppDataPaths } from "./desktop-app.js";
 import {
   createBotsServiceHarness,
@@ -47,7 +47,7 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
     if (errors.length) throw new AggregateError(errors, "Bot worker fixture cleanup failed");
   };
   try {
-    const personalFilePath = join(home, ".luan/v2/provider_config.json");
+    const personalFilePath = join(home, ".quin/v2/provider_config.json");
     const modelSelection = {
       providerId: "e2e-bot-worker",
       modelId: "e2e-bot-model",
@@ -86,10 +86,10 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
       ),
     }));
     personal.dispose();
-    const builtin = resolve("../../config/provider/luan-builtin.json");
+    const builtin = resolve("../../config/provider/quin-builtin.json");
     const runtime = new NodeProviderRegistryRuntime({
       personalFilePath,
-      luanBuiltinFilePath: builtin,
+      quinBuiltinFilePath: builtin,
       watch: false,
       personalPollingIntervalMs: false,
     });
@@ -134,21 +134,21 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
     });
     const reverseReplies: unknown[] = [];
     const reverseResources: unknown[] = [];
-    const agent = createLuanAgentService({
+    const agent = createQuinAgentService({
       commandResolver: () => ({
         command: process.execPath,
         args: [
-          resolve("../../apps/luan-cli/packages/cli/dist/luan.cjs"),
+          resolve("../../apps/quin-cli/packages/cli/dist/quin.cjs"),
           "app-server",
           "--stdio",
         ],
         env: {
           HOME: home,
           USERPROFILE: home,
-          LUAN_DATA_BASE_DIR: home,
-          LUAN_RUNTIME_ENV: "development",
-          LUAN_BUILTIN_PROVIDER_CONFIG_FILE: builtin,
-          LUAN_PERSONAL_PROVIDER_CONFIG_FILE: personalFilePath,
+          QUIN_DATA_BASE_DIR: home,
+          QUIN_RUNTIME_ENV: "development",
+          QUIN_BUILTIN_PROVIDER_CONFIG_FILE: builtin,
+          QUIN_PERSONAL_PROVIDER_CONFIG_FILE: personalFilePath,
         },
       }),
       modelSelectionReadinessSource: modelSelectionService,
@@ -201,15 +201,15 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
     }
     const repo = new TaskIndexRepo();
     cleanup.push(() => repo.close());
-    const syncer = createLuanTaskIndexSyncer({ agentService: agent, taskIndexRepo: repo });
+    const syncer = createQuinTaskIndexSyncer({ agentService: agent, taskIndexRepo: repo });
     cleanup.push(() => syncer.disposeAll());
     cleanup.push(() => bot.service.disposeAllAndWait());
-    const task = createLuanTaskServiceAdapter({
-      luanAgentService: agent,
+    const task = createQuinTaskServiceAdapter({
+      quinAgentService: agent,
       taskIndexRepo: repo,
       taskIndexSyncer: syncer,
     });
-    Object.assign(bot.luanTaskService, task);
+    Object.assign(bot.quinTaskService, task);
     return {
       home,
       workspacePath,

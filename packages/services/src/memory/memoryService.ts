@@ -1,5 +1,5 @@
 /* oxlint-disable eslint(max-lines) -- 记忆服务门面：用户/项目记忆、生命周期与合并导出同处一个契约实现，合并上游 v3.15.1 记忆接口后超过 400 行。 */
-import type { Memory, MemoryConfig } from "@luan/shared";
+import type { Memory, MemoryConfig } from "@quin/shared";
 import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -385,7 +385,7 @@ export function createMemoryService(): IMemoryService {
     }
 
     const header = [
-      "# Luan Work project memory export",
+      "# Quin Work project memory export",
       "",
       `- workspace: ${params.workspaceId}`,
       `- entries: ${sections.length}`,
@@ -399,7 +399,7 @@ export function createMemoryService(): IMemoryService {
       content: sections.length === 0 ? header : `${header}${sections.join("\n\n---\n\n")}\n`,
       entryCount: sections.length,
       // 文件名带上工作区标签，避免用户把两个工作区的导出覆盖成同一份。
-      fileName: `luan-memory-${resolveWorkspaceLabel(params.workspaceId)}-${new Date()
+      fileName: `quin-memory-${resolveWorkspaceLabel(params.workspaceId)}-${new Date()
         .toISOString()
         .slice(0, 10)}.md`,
     };

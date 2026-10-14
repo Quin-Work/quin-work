@@ -1,5 +1,5 @@
 import { release as readPlatformRelease } from "node:os";
-import type { DesktopWindowChromeState } from "@luan/shared";
+import type { DesktopWindowChromeState } from "@quin/shared";
 
 const WINDOWS_11_FIRST_BUILD = 22000;
 

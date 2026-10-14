@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "luan-android"
+rootProject.name = "quin-android"
 include(":app")

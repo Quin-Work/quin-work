@@ -1,5 +1,5 @@
-import type { LuanConfigOption } from "@luan/shared";
-import type { ModelSelectionView } from "@luan/services";
+import type { QuinConfigOption } from "@quin/shared";
+import type { ModelSelectionView } from "@quin/services";
 
 /** 从 Registry 的 ModelConfig Option Specs 读取思考档位。 */
 export function resolveModelThoughtOption(params: {
@@ -8,7 +8,7 @@ export function resolveModelThoughtOption(params: {
   modelId: string;
   currentValue?: string;
   formatLevelName?: (level: string) => string;
-}): LuanConfigOption | null {
+}): QuinConfigOption | null {
   const provider = params.modelSelectionView.providers.find(
     (candidate) => candidate.providerId === params.providerId,
   );

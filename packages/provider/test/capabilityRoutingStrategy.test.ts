@@ -10,7 +10,7 @@ import {
 import type { ProviderCapability } from "../src/config/provider-data-schema.js";
 
 /**
- * 成本感知路由（PRD-Luan-Work.md FR-10.7：同能力选最便宜，策略可选）。
+ * 成本感知路由（PRD-Quin-Work.md FR-10.7：同能力选最便宜，策略可选）。
  *
  * 三条要钉住的判断：
  *   ① `cheapest` 按单价升序，**没有价格的排在有价者之后**（未知不是便宜）；
@@ -177,7 +177,7 @@ test("createCapabilityPriceLookup：取该 provider 该能力下最便宜的模�
 });
 
 /**
- * 内置参考价接进"最便宜"（PRD-Luan-Work.md FR-10：成本追踪 + `cheapest` 策略）。
+ * 内置参考价接进"最便宜"（PRD-Quin-Work.md FR-10：成本追踪 + `cheapest` 策略）。
  *
  * 没有这一步，`cheapest` 在"用户没填价"时**完全排不了序**（表现是策略选了却按原顺序走，
  * 而且不报错）。接上之后仍要守住同一条优先级：**用户/目录配置 > 内置参考价**。

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "@luan/ui";
+import { Button } from "@quin/ui";
 import type { WebAuthCallbackResult, WebAuthService } from "./webAuthService.js";
 import { getWebAuthCopy } from "./webAuthLocale.js";
 

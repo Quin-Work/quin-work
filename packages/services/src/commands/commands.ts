@@ -6,8 +6,8 @@ import type {
   CommandSetEnabledParams,
   CommandAgentSource,
   UserCommand,
-} from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
+} from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface ICommandsService {

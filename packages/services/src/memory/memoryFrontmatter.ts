@@ -6,7 +6,7 @@ import {
 } from "./memory.js";
 
 /**
- * 记忆文件的 frontmatter 读写（PRD-Luan-Work.md FR-18.M4）。
+ * 记忆文件的 frontmatter 读写（PRD-Quin-Work.md FR-18.M4）。
  *
  * 形态与 core 侧写入的记忆文件一致：`name` / `description` 在顶层，
  * `metadata` 映射里放 `type`、`node_type`、`originSessionId`，以及这里的 `pinned` / `ignored`。

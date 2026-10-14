@@ -1,4 +1,4 @@
-import type { CommandAck, CommandEnvelope } from "@luan/shared/luan-protocol-v4";
+import type { CommandAck, CommandEnvelope } from "@quin/shared/quin-protocol-v4";
 import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
 
 interface DelayPlan {
@@ -15,9 +15,9 @@ export async function sendWithConversationDelayE2E(
   const host =
     typeof window === "undefined"
       ? undefined
-      : (window as Window & { __luanTransportDelayE2E?: DelayPlan });
+      : (window as Window & { __quinTransportDelayE2E?: DelayPlan });
   const plan =
-    shouldExposeE2EStoreBridge() && envelope.ttft ? host?.__luanTransportDelayE2E : undefined;
+    shouldExposeE2EStoreBridge() && envelope.ttft ? host?.__quinTransportDelayE2E : undefined;
   if (!plan || plan.consumed) return send();
   plan.consumed = true;
   const delay = (ms: number) =>

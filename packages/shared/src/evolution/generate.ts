@@ -7,7 +7,7 @@ import {
 } from "./proposal.js";
 
 /**
- * 候选产物生成（PRD-Luan-Work.md FR-18.E2）里**能确定的那一半**。
+ * 候选产物生成（PRD-Quin-Work.md FR-18.E2）里**能确定的那一半**。
  *
  * 进化最容易失控的地方不是"想不出建议"，而是"想出一堆没人看得懂的建议"。
  * 所以生成分成两段，本文件负责第一段（确定性）：
@@ -173,7 +173,7 @@ export function buildEvolutionPrompt(input: BuildEvolutionPromptInput): Evolutio
   };
 
   const lines = [
-    "你是 Luan Work 的进化候选生成器。根据下面这些**真实信号**，产出对声明式资产的改进提案。",
+    "你是 Quin Work 的进化候选生成器。根据下面这些**真实信号**，产出对声明式资产的改进提案。",
     "",
     "硬约束（违反的提案会被程序直接拒绝，不会进入审批）：",
     `- 只允许改这些路径：AGENTS.md、skills/**、.agents/skills/**、agents/**、workflows/**、prompts/** 下的 ${".md"} 文件；`,

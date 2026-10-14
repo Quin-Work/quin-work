@@ -1,5 +1,5 @@
-import type { SessionCreateSource } from "@luan/shared";
-import type { GroupedDraftTaskState } from "@/store/luanSessionStoreTypes.js";
+import type { SessionCreateSource } from "@quin/shared";
+import type { GroupedDraftTaskState } from "@/store/quinSessionStoreTypes.js";
 
 export interface PendingCommandClientContext {
   workspace?: {

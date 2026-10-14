@@ -1,16 +1,16 @@
-import { luanProtocolMethods, luanRuntimeCapabilitiesSchema } from "@luan/shared";
-import type { LuanProtocolClient } from "./luanProtocolClient.js";
+import { quinProtocolMethods, quinRuntimeCapabilitiesSchema } from "@quin/shared";
+import type { QuinProtocolClient } from "./quinProtocolClient.js";
 
 const checks = new WeakMap<object, Promise<void>>();
 
 /** Host 更新不代表远端 CLI 已更新；旧 CLI 会剥掉 Plan 字段，必须在发送前确认执行端。 */
 export function ensureIndependentPlanSupport(
-  client: Pick<LuanProtocolClient, "request">,
+  client: Pick<QuinProtocolClient, "request">,
 ): Promise<void> {
   const cached = checks.get(client);
   if (cached) return cached;
   const check = client
-    .request(luanProtocolMethods.runtimeCapabilities, {}, luanRuntimeCapabilitiesSchema)
+    .request(quinProtocolMethods.runtimeCapabilities, {}, quinRuntimeCapabilitiesSchema)
     .then((result) => {
       if (result.independentPlanState !== true) throw new Error("proto.independentPlanUnsupported");
     })

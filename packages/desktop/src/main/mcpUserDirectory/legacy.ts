@@ -9,7 +9,7 @@ import type {
   McpServerConfig,
   MigrateLegacyCommonMcpRequest,
   MigrateLegacyCommonMcpResult,
-} from "@luan/shared";
+} from "@quin/shared";
 import { isRecord, normalizeServerMap } from "./utils.js";
 
 function extractBalancedJson(text: string, startIndex: number): string | null {
@@ -202,14 +202,14 @@ function buildLegacyCommonMcpStorageCandidates(request?: MigrateLegacyCommonMcpR
   const appData = process.env.APPDATA ?? join(homedir(), "AppData", "Roaming");
 
   // 优先从老的 store.json 读取 common MCP 配置
-  candidates.push(join(appData, "ai.z.luan", "store.json"));
+  candidates.push(join(appData, "ai.z.quin", "store.json"));
 
   candidates.push(
     join(localAppData, "ai.z.work", "EBWebView", "Default", "Local Storage", "leveldb"),
-    join(appData, "Luan", "Local Storage", "leveldb"),
-    join(appData, "Luan", "Partitions", "luan-embedded-browser", "Local Storage", "leveldb"),
-    join(appData, "Luan Dev", "Local Storage", "leveldb"),
-    join(appData, "Luan Dev", "Partitions", "luan-embedded-browser", "Local Storage", "leveldb"),
+    join(appData, "Quin", "Local Storage", "leveldb"),
+    join(appData, "Quin", "Partitions", "quin-embedded-browser", "Local Storage", "leveldb"),
+    join(appData, "Quin Dev", "Local Storage", "leveldb"),
+    join(appData, "Quin Dev", "Partitions", "quin-embedded-browser", "Local Storage", "leveldb"),
   );
 
   return Array.from(new Set(candidates));

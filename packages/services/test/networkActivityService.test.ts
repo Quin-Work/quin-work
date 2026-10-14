@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getNetworkActivityLog } from "@luan/shared";
+import { getNetworkActivityLog } from "@quin/shared";
 import { createNetworkActivityService } from "../src/network/networkActivityService.js";
 
 /**

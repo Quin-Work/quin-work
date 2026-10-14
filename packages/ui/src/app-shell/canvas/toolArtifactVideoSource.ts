@@ -1,12 +1,12 @@
-import type { V4AttachmentPreviewSourceResult } from "@luan/shared/luan-protocol-v4";
-import type { MediaPreviewPreparation } from "@luan/services";
+import type { V4AttachmentPreviewSourceResult } from "@quin/shared/quin-protocol-v4";
+import type { MediaPreviewPreparation } from "@quin/services";
 
 /**
- * 画布上的**视频节点**（PRD-Luan-Work.md FR-20.7）的取源决策。
+ * 画布上的**视频节点**（PRD-Quin-Work.md FR-20.7）的取源决策。
  *
  * 视频不能像图片那样"读回字节再 `blob:` 播放"：一段 200 MB 的生成视频整段拉进渲染进程
  * 会让窗口失去响应，而画布上可能同时铺着几段。所以这里走的是**流式**那条路——
- * 宿主把文件路径交给 main 授权后，由 `luan-media://` 协议按 Range 读（这也是附件视频
+ * 宿主把文件路径交给 main 授权后，由 `quin-media://` 协议按 Range 读（这也是附件视频
  * 在会话里的播法，见 `agentConversationTransport` 的 `attachmentPreviewSourceV4` 分支）。
  *
  * 两步各自是一次"判别联合 → 判别联合"的映射，两步都在这里，且都是纯函数：

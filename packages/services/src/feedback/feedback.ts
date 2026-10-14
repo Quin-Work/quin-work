@@ -6,9 +6,9 @@ import type {
   FeedbackListQuery,
   FeedbackListResult,
   FeedbackTicketDetail,
-} from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
-import type { Event } from "@luan/rpc";
+} from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
+import type { Event } from "@quin/rpc";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface FeedbackUploadProgress {
@@ -55,7 +55,7 @@ export interface IFeedbackService {
     },
   ): Promise<FeedbackAttachment>;
   attachLogsFromExport(id: string, options?: { full?: boolean }): Promise<FeedbackAttachment>;
-  getDeviceSnapshot(): Promise<import("@luan/shared").FeedbackDeviceInfo>;
+  getDeviceSnapshot(): Promise<import("@quin/shared").FeedbackDeviceInfo>;
   prepareCompactLogArchive(options?: { full?: boolean; progressId?: string }): Promise<{
     path: string;
     size: number;

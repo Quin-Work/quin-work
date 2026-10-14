@@ -1,12 +1,12 @@
 import { create } from "zustand";
-import type { LuanTaskMeta } from "@luan/shared";
-import type { LuanTaskListSortBy, ILuanTaskService } from "@luan/services";
+import type { QuinTaskMeta } from "@quin/shared";
+import type { QuinTaskListSortBy, IQuinTaskService } from "@quin/services";
 import { logger } from "@/logger.js";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import { getRemoteWorkspaceSession } from "@/store/remoteWorkspaceSessionStore.js";
 
 interface RemoteTimelineTaskState {
-  itemsByWorkspaceKey: Record<string, LuanTaskMeta[]>;
+  itemsByWorkspaceKey: Record<string, QuinTaskMeta[]>;
   totalByWorkspaceKey: Record<string, number>;
   hasMoreByWorkspaceKey: Record<string, boolean>;
   loadingByWorkspaceKey: Record<string, boolean>;
@@ -14,11 +14,11 @@ interface RemoteTimelineTaskState {
   refreshWorkspace: (params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    luanTaskService: Pick<ILuanTaskService, "listTaskList">;
-    sortBy: LuanTaskListSortBy;
+    quinTaskService: Pick<IQuinTaskService, "listTaskList">;
+    sortBy: QuinTaskListSortBy;
     limit?: number;
   }) => Promise<void>;
-  upsertTask: (task: LuanTaskMeta, sortBy?: LuanTaskListSortBy) => void;
+  upsertTask: (task: QuinTaskMeta, sortBy?: QuinTaskListSortBy) => void;
   removeTask: (workspacePath: string, taskId: string, workspaceIdentity?: string) => void;
   clearWorkspace: (workspacePath: string, workspaceIdentity?: string) => void;
 }
@@ -28,9 +28,9 @@ function getWorkspaceKey(workspacePath: string, workspaceIdentity?: string): str
 }
 
 function sortTimelineTasks(
-  tasks: LuanTaskMeta[],
-  sortBy: LuanTaskListSortBy = "updated",
-): LuanTaskMeta[] {
+  tasks: QuinTaskMeta[],
+  sortBy: QuinTaskListSortBy = "updated",
+): QuinTaskMeta[] {
   return [...tasks].sort((left, right) => {
     if (sortBy === "created") {
       if (right.createdAt !== left.createdAt) {
@@ -57,7 +57,7 @@ export const useRemoteTimelineTaskStore = create<RemoteTimelineTaskState>()((set
   hasMoreByWorkspaceKey: {},
   loadingByWorkspaceKey: {},
   errorByWorkspaceKey: {},
-  async refreshWorkspace({ workspacePath, workspaceIdentity, luanTaskService, sortBy, limit }) {
+  async refreshWorkspace({ workspacePath, workspaceIdentity, quinTaskService, sortBy, limit }) {
     const workspaceKey = getWorkspaceKey(workspacePath, workspaceIdentity);
     set((state) => ({
       loadingByWorkspaceKey: {
@@ -71,7 +71,7 @@ export const useRemoteTimelineTaskStore = create<RemoteTimelineTaskState>()((set
     }));
 
     try {
-      const result = await luanTaskService.listTaskList({
+      const result = await quinTaskService.listTaskList({
         kind: "timeline",
         workspaceScopes: [
           {
@@ -191,7 +191,7 @@ export async function refreshRemoteTimelineTasksForSession({
   sessionId: string;
   workspacePath: string;
   workspaceIdentity?: string;
-  sortBy?: LuanTaskListSortBy;
+  sortBy?: QuinTaskListSortBy;
   limit?: number;
 }): Promise<void> {
   const session = getRemoteWorkspaceSession(sessionId);
@@ -207,7 +207,7 @@ export async function refreshRemoteTimelineTasksForSession({
   await useRemoteTimelineTaskStore.getState().refreshWorkspace({
     workspacePath,
     workspaceIdentity,
-    luanTaskService: session.services.luanTaskService,
+    quinTaskService: session.services.quinTaskService,
     sortBy,
     limit,
   });

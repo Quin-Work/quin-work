@@ -1,5 +1,5 @@
 /**
- * 翻译工作流命令行入口（PRD-Luan-Work.md FR-9.3，P0）：导出待翻译清单 → 外部翻译 → 导入校验。
+ * 翻译工作流命令行入口（PRD-Quin-Work.md FR-9.3，P0）：导出待翻译清单 → 外部翻译 → 导入校验。
  *
  *   pnpm i18n:export                          # UI 的待翻译清单（zh-CN）→ i18n-todo.zh-CN.json
  *   pnpm i18n:export -- --all                 # 导出全部条目（含已有译文，便于整篇校对）

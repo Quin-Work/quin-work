@@ -16,17 +16,17 @@ import {
   TID_OAUTH_LOGIN_BUTTON,
   ZAI_PROVIDER_ID,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Alert, AlertDescription } from "./components/ui/alert.js";
 import { Button } from "./components/ui/button.js";
-import { LuanAboutLogo } from "@/components/ui/LuanAboutLogo.js";
+import { QuinAboutLogo } from "@/components/ui/QuinAboutLogo.js";
 import { useOAuth } from "./hooks/useOAuth.js";
 import { useSelfHostedAccountLogin } from "./hooks/useSelfHostedAccountLogin.js";
-import { useLuanIntl } from "./i18n/IntlProvider.js";
+import { useQuinIntl } from "./i18n/IntlProvider.js";
 import { LoginApiKeyForm } from "./login/LoginApiKeyForm.js";
 import { renderOAuthProviderIcon } from "./lib/oauthProviderIcon.js";
 import { ThemeHeroVisual } from "./openWorkspacePageThemeHero.js";
-import { useLuanStore } from "./store/StoreProvider.js";
+import { useQuinStore } from "./store/StoreProvider.js";
 import { DesktopOverlayWindowControls } from "@/DesktopOverlayWindowControls.js";
 
 interface WelcomeScreenProps {
@@ -74,7 +74,7 @@ export function shouldCompleteLoginFromExistingUser(params: {
 }
 
 export function LoginPanel({ active, onComplete }: LoginPanelProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const {
     startLogin,
     cancel,
@@ -86,14 +86,14 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
     pendingProvider,
     refreshProviders,
   } = useOAuth();
-  const user = useLuanStore((s) => s.user);
-  const oauthError = useLuanStore((s) => s.oauthError);
-  const setOAuthError = useLuanStore((s) => s.setOAuthError);
-  const oauthSuccessSeq = useLuanStore((s) => s.oauthSuccessSeq);
-  const lastOAuthSuccessProvider = useLuanStore((s) => s.lastOAuthSuccessProvider);
-  const loginEntryRequest = useLuanStore((s) => s.loginEntryRequest);
-  const clearLoginEntryRequest = useLuanStore((s) => s.clearLoginEntryRequest);
-  const markLoginEntryAttemptStatus = useLuanStore((s) => s.markLoginEntryAttemptStatus);
+  const user = useQuinStore((s) => s.user);
+  const oauthError = useQuinStore((s) => s.oauthError);
+  const setOAuthError = useQuinStore((s) => s.setOAuthError);
+  const oauthSuccessSeq = useQuinStore((s) => s.oauthSuccessSeq);
+  const lastOAuthSuccessProvider = useQuinStore((s) => s.lastOAuthSuccessProvider);
+  const loginEntryRequest = useQuinStore((s) => s.loginEntryRequest);
+  const clearLoginEntryRequest = useQuinStore((s) => s.clearLoginEntryRequest);
+  const markLoginEntryAttemptStatus = useQuinStore((s) => s.markLoginEntryAttemptStatus);
   const [loginMode, setLoginMode] = useState<"providers" | "apiKey">("providers");
   const {
     beginLogin: beginSelfHostedLogin,
@@ -498,10 +498,10 @@ function LoginPanelLogo() {
     // 登录 logo 壳是固定深色底，边框不能跟随浅色主题 token，否则浅色主题下边框过重。
     <div
       className="relative mb-1 flex size-16 items-center justify-center rounded-2xl bg-[linear-gradient(180deg,#ffffff_0%,#eef3fe_100%)] shadow-lg/20 before:pointer-events-none before:absolute before:inset-0 before:rounded-2xl before:border before:border-[rgba(68,118,249,0.14)]"
-      aria-label="Luan Work"
+      aria-label="Quin Work"
       role="img"
     >
-      <LuanAboutLogo className="size-10" />
+      <QuinAboutLogo className="size-10" />
     </div>
   );
 }
@@ -529,7 +529,7 @@ function getLoginOAuthRegionTagMessageId(providerId: string): string | null {
 }
 
 function LoginOAuthRegionTag({ providerId }: { providerId: string }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const messageId = getLoginOAuthRegionTagMessageId(providerId);
 
   if (!messageId) {

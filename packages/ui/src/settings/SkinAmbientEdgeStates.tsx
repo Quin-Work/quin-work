@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import type { SkinInputGlowSettings } from "@luan/shared";
+import type { SkinInputGlowSettings } from "@quin/shared";
 import { previewGlowState } from "@/skin/skinGlowEngine.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Input } from "@/components/ui/input.js";
@@ -14,7 +14,7 @@ import {
 import { Switch } from "@/components/ui/switch.js";
 import { Button } from "@/components/ui/button.js";
 import { SkinSlider } from "@/settings/SkinSettingsSection.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 const STATE_ROWS = [
   { key: "focus", label: "skin.glow.state.focus", kind: "boost" },
@@ -38,7 +38,7 @@ export function SkinAmbientEdgeStates({
   };
   patchGlow: (patch: Partial<SkinInputGlowSettings>) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [presetName, setPresetName] = useState("");
   const presets = useMemo(() => Object.keys(glow.userPresets ?? {}), [glow.userPresets]);
 

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { createECDH } from "node:crypto";
 import test from "node:test";
-import { WEB_PUSH_NOTIFY_PATH, WEB_PUSH_PUBLIC_KEY_PATH, WEB_PUSH_SUBSCRIPTIONS_PATH } from "@luan/shared";
+import { WEB_PUSH_NOTIFY_PATH, WEB_PUSH_PUBLIC_KEY_PATH, WEB_PUSH_SUBSCRIPTIONS_PATH } from "@quin/shared";
 import { createWebPushWiring } from "../src/webPushWiring.js";
 
 /**
- * Web 端推送接线（PRD-Luan-Work.md FR-8 的推送部分）。
+ * Web 端推送接线（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 这一层是"设置页开关"唯一要调的东西，所以它必须在 Node 里测干净。钉住四件事：
  *   ① 顺序：**先取公钥**再弹权限（公钥拿不到就到此为止，别让用户以为是自己拒绝了）；
@@ -223,7 +223,7 @@ test("notify：把成品文案交给同源服务端扇出（带 cookie，不发 
     const stub = harness({ existing: true });
     const wiring = createWebPushWiring({ fetchImpl: stub.fetchImpl, getRegistration: stub.getRegistration });
 
-    await wiring.notify({ body: "会话「重构登录」已完成", tag: "luan-session-s1", title: "Luan Work" });
+    await wiring.notify({ body: "会话「重构登录」已完成", tag: "quin-session-s1", title: "Quin Work" });
 
     assert.equal(stub.calls.length, 1);
     const call = stub.calls[0]!;
@@ -232,8 +232,8 @@ test("notify：把成品文案交给同源服务端扇出（带 cookie，不发 
     assert.equal(call.init?.credentials, "same-origin");
     assert.deepEqual(JSON.parse(String(call.init?.body)), {
       body: "会话「重构登录」已完成",
-      tag: "luan-session-s1",
-      title: "Luan Work",
+      tag: "quin-session-s1",
+      title: "Quin Work",
       url: "/",
     });
   });
@@ -249,7 +249,7 @@ test("notify：失败与网络异常都只留痕，不向调用方抛（不能�
       },
     ]) {
       const wiring = createWebPushWiring({ fetchImpl, getRegistration: harness({}).getRegistration });
-      await assert.doesNotReject(async () => wiring.notify({ body: "x", title: "Luan Work" }));
+      await assert.doesNotReject(async () => wiring.notify({ body: "x", title: "Quin Work" }));
     }
   });
 });

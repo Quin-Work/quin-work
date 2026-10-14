@@ -1,20 +1,20 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import type { LuanPromptAttachment } from "@luan/shared";
-import { PROTOCOL_V4_LIMITS, type AttachmentRef } from "@luan/shared/luan-protocol-v4";
-import type { ILuanAgentService, LuanAgentSessionTarget } from "#src/agent-runtime/luanAgent.js";
+import type { QuinPromptAttachment } from "@quin/shared";
+import { PROTOCOL_V4_LIMITS, type AttachmentRef } from "@quin/shared/quin-protocol-v4";
+import type { IQuinAgentService, QuinAgentSessionTarget } from "#src/agent-runtime/quinAgent.js";
 
 const CHUNK_BYTES = 384 * 1024;
 type UploadAgent = Pick<
-  ILuanAgentService,
+  IQuinAgentService,
   "attachmentBeginV4" | "attachmentChunkV4" | "attachmentCommitV4" | "attachmentAbortV4"
 >;
 
 /** 内容寄存在目标 CLI，群队列只保存引用；远端不能直接使用桌面临时路径。 */
 export async function uploadBotGroupAttachments(
   agent: UploadAgent,
-  target: LuanAgentSessionTarget,
-  attachments: readonly LuanPromptAttachment[],
+  target: QuinAgentSessionTarget,
+  attachments: readonly QuinPromptAttachment[],
   signal?: AbortSignal,
 ): Promise<AttachmentRef[]> {
   const refs: AttachmentRef[] = [];

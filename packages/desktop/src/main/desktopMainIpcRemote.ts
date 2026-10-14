@@ -9,7 +9,7 @@ import {
   remoteTargetSchema,
   resolveZaiBusinessBaseUrl,
   type RemoteTarget,
-} from "@luan/shared";
+} from "@quin/shared";
 import { dispatchTaskNotification } from "./desktopNotifications.js";
 import {
   clearOAuthRoutesForWindow,
@@ -83,7 +83,7 @@ function isCodingPlanWebviewUrl(src: string | undefined): boolean {
     if (url.protocol !== "http:" && url.protocol !== "https:") return false;
     if (
       !isTrustedCodingPlanWebviewOrigin(url.origin, {
-        e2eStoreBridgeEnabled: process.env.VITE_LUAN_E2E_STORE_BRIDGE === "1",
+        e2eStoreBridgeEnabled: process.env.VITE_QUIN_E2E_STORE_BRIDGE === "1",
       })
     ) {
       return false;
@@ -102,7 +102,7 @@ function isCodingPlanPaymentCallbackUrl(src: string | undefined): boolean {
     if (url.protocol !== "http:" && url.protocol !== "https:") return false;
     if (
       !isTrustedCodingPlanWebviewOrigin(url.origin, {
-        e2eStoreBridgeEnabled: process.env.VITE_LUAN_E2E_STORE_BRIDGE === "1",
+        e2eStoreBridgeEnabled: process.env.VITE_QUIN_E2E_STORE_BRIDGE === "1",
       })
     ) {
       return false;

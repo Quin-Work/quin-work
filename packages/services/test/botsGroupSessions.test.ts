@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { botsStateFileSchema, botGroupInputSourceSchema, type BotActor } from "@luan/shared";
+import { botsStateFileSchema, botGroupInputSourceSchema, type BotActor } from "@quin/shared";
 import {
   getBotConversationKey,
   getBotStateKey,

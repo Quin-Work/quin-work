@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * Computer Use 的两条广播频道名。
  *
- * 为什么放在 `@luan/shared`：发的人在宿主（services），收的人在界面（ui），
+ * 为什么放在 `@quin/shared`：发的人在宿主（services），收的人在界面（ui），
  * 两边都要按**同一个字面量**比对频道名。放在其中一边，另一边就得反向依赖——
  * 广播频道这类"两端共用的约定"在仓库里统一归 shared（见 `app-runtime-preferences.ts`）。
  */

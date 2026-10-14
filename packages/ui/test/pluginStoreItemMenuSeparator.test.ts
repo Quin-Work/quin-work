@@ -16,7 +16,7 @@ vi.mock("@/components/ui/dropdown-menu.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     locale: "zh-CN",
     intl: { formatMessage: ({ id }: { id: string }) => id },
   }),
@@ -24,9 +24,9 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
 
 function storeItem(overrides: Partial<StorePluginItem> = {}): StorePluginItem {
   return {
-    id: "skill-creator@luan-plugins-official",
+    id: "skill-creator@quin-plugins-official",
     name: "skill-creator",
-    marketplace: "luan-plugins-official",
+    marketplace: "quin-plugins-official",
     installed: true,
     restorable: false,
     orphaned: false,
@@ -64,9 +64,9 @@ describe("PluginStoreItemMenu separator", () => {
     const html = await renderMenu(
       storeItem({
         installedMeta: {
-          id: "skill-creator@luan-plugins-official",
+          id: "skill-creator@quin-plugins-official",
           name: "skill-creator",
-          marketplace: "luan-plugins-official",
+          marketplace: "quin-plugins-official",
           enabled: true,
           scope: "user",
           updateStatus: "update-available",

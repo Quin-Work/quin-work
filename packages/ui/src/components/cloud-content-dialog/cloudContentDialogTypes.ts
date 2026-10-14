@@ -1,4 +1,4 @@
-import type { CloudContentPayload } from "@luan/shared";
+import type { CloudContentPayload } from "@quin/shared";
 
 type WireHero = CloudContentPayload["dialog"]["hero"];
 export type CloudImageHero = Extract<WireHero, { type: "image" }>;
@@ -32,7 +32,7 @@ export type CloudContentDialogPayload = Omit<CloudContentPayload, "dialog"> & {
 };
 
 export interface CloudHeroHostInitMessage {
-  channel: "luan-cloud-hero-v1";
+  channel: "quin-cloud-hero-v1";
   type: "init";
   instanceId: string;
   theme: "light" | "dark";
@@ -44,49 +44,49 @@ export interface CloudHeroHostInitMessage {
 export type CloudHeroHostMessage =
   | CloudHeroHostInitMessage
   | {
-      channel: "luan-cloud-hero-v1";
+      channel: "quin-cloud-hero-v1";
       type: "hover";
       instanceId: string;
       hovered: boolean;
     }
   | {
-      channel: "luan-cloud-hero-v1";
+      channel: "quin-cloud-hero-v1";
       type: "theme";
       instanceId: string;
       theme: "light" | "dark";
     }
   | {
-      channel: "luan-cloud-hero-v1";
+      channel: "quin-cloud-hero-v1";
       type: "visibility";
       instanceId: string;
       visible: boolean;
     }
   | {
-      channel: "luan-cloud-hero-v1";
+      channel: "quin-cloud-hero-v1";
       type: "destroy";
       instanceId: string;
     };
 
 export type CloudHeroResourceMessage =
   | {
-      channel: "luan-cloud-hero-v1";
+      channel: "quin-cloud-hero-v1";
       type: "ready";
       instanceId: string;
     }
   | {
-      channel: "luan-cloud-hero-v1";
+      channel: "quin-cloud-hero-v1";
       type: "action";
       instanceId: string;
       id: string;
     }
   | {
-      channel: "luan-cloud-hero-v1";
+      channel: "quin-cloud-hero-v1";
       type: "resize";
       instanceId: string;
       height: number;
     }
   | {
-      channel: "luan-cloud-hero-v1";
+      channel: "quin-cloud-hero-v1";
       type: "error";
       instanceId: string;
       code: string;

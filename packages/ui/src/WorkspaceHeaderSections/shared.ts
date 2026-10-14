@@ -1,22 +1,22 @@
 import type {
-  LuanTaskMeta,
-  LuanProvider,
-  LuanTaskChangeSummary,
+  QuinTaskMeta,
+  QuinProvider,
+  QuinTaskChangeSummary,
   EditorInfo,
   GitRepositorySummary,
   RemoteTarget,
   UserInfo,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export interface WorkspaceHeaderState {
-  selectedProvider: LuanProvider;
+  selectedProvider: QuinProvider;
 }
 
 export type WorkspaceHeaderVariant = "task" | "draft";
 
 export interface WorkspaceHeaderReloadSessionOptions {
   resumeTaskId?: string | null;
-  provider?: LuanProvider | null;
+  provider?: QuinProvider | null;
 }
 
 export interface WorkspaceHeaderTitleSectionProps {
@@ -29,16 +29,16 @@ export interface WorkspaceHeaderTitleSectionProps {
   localWorkspacePath?: string;
   projectName: string;
   activeTaskTitle: string;
-  activeTaskChangeSummary?: LuanTaskChangeSummary | null;
+  activeTaskChangeSummary?: QuinTaskChangeSummary | null;
   activeTaskId: string | null;
   activeTraceId: string | null;
   activeSessionId: string | null;
-  activeTaskProvider: LuanProvider | null;
-  resolvedActiveTaskMeta?: LuanTaskMeta | null;
+  activeTaskProvider: QuinProvider | null;
+  resolvedActiveTaskMeta?: QuinTaskMeta | null;
   gitSummary: GitRepositorySummary;
   gitDirtyFileCount: number;
   sessionLogPath: string | null;
-  nativeSessionLogProvider: LuanProvider | null;
+  nativeSessionLogProvider: QuinProvider | null;
   nativeSessionLogPath: string | null;
   nativeSessionLogExists: boolean;
   nativeSessionLogLoading: boolean;

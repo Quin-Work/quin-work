@@ -1,9 +1,9 @@
-import { Event as RpcEvent } from "@luan/rpc";
-import type { IConversationShareService, ILuanAgentService } from "@luan/services";
-import { conversationShareConnectionScopeFactory } from "@luan/services/node";
+import { Event as RpcEvent } from "@quin/rpc";
+import type { IConversationShareService, IQuinAgentService } from "@quin/services";
+import { conversationShareConnectionScopeFactory } from "@quin/services/node";
 
 type ConversationShareAgentService = Pick<
-  ILuanAgentService,
+  IQuinAgentService,
   | "conversationRowsRangeV4"
   | "conversationFileChangesV4"
   | "conversationAttachmentReadV4"

@@ -1,7 +1,7 @@
 import type { WebContents } from "electron";
 
 /**
- * 媒体权限策略（PRD-Luan-Work.md FR-14 语音输入）。
+ * 媒体权限策略（PRD-Quin-Work.md FR-14 语音输入）。
  *
  * 桌面端的语音输入要在 renderer 里 `getUserMedia({audio:true})`，而 **Electron 默认不给
  * renderer 媒体权限**：不装这个处理器，录音会在真机上静默失败（拿不到流、只看得到一句

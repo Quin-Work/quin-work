@@ -70,7 +70,7 @@ export function buildNativeSearchToolsWindows({
     arch: config.arch,
     outputDir,
   });
-  const workDir = mkdtempSync(join(tmpdir(), "luan-native-search-build-"));
+  const workDir = mkdtempSync(join(tmpdir(), "quin-native-search-build-"));
   const cmakeBuildDir = join(workDir, "cmake-build");
   const cmakeOutputDir = join(workDir, "cmake-output");
   const env = {
@@ -79,7 +79,7 @@ export function buildNativeSearchToolsWindows({
     LC_ALL: "C",
   };
 
-  console.log("==> Luan native search build");
+  console.log("==> Quin native search build");
   console.log(`    target:  ${plan.platformKey}`);
   console.log(`    output:  ${plan.outputDir}`);
   console.log(`    workdir: ${workDir}`);
@@ -109,14 +109,14 @@ export function buildNativeSearchToolsWindows({
         config.generator,
         "-A",
         config.generatorArchitecture,
-        `-DLUAN_BUILD_PATH=${toCmakePath(workDir)}`,
-        `-DLUAN_UGREP_OUTPUT_DIR=${toCmakePath(cmakeOutputDir)}`,
-        `-DLUAN_UGREP_SOURCE_DIR=${toCmakePath(sources.ugrep)}`,
-        `-DLUAN_PCRE2_SOURCE_DIR=${toCmakePath(sources.pcre2)}`,
-        `-DLUAN_ZLIB_SOURCE_DIR=${toCmakePath(sources.zlib)}`,
-        `-DLUAN_BZIP2_SOURCE_DIR=${toCmakePath(sources.bzip2)}`,
-        `-DLUAN_ZSTD_SOURCE_DIR=${toCmakePath(sources.zstd)}`,
-        `-DLUAN_BROTLI_SOURCE_DIR=${toCmakePath(sources.brotli)}`,
+        `-DQUIN_BUILD_PATH=${toCmakePath(workDir)}`,
+        `-DQUIN_UGREP_OUTPUT_DIR=${toCmakePath(cmakeOutputDir)}`,
+        `-DQUIN_UGREP_SOURCE_DIR=${toCmakePath(sources.ugrep)}`,
+        `-DQUIN_PCRE2_SOURCE_DIR=${toCmakePath(sources.pcre2)}`,
+        `-DQUIN_ZLIB_SOURCE_DIR=${toCmakePath(sources.zlib)}`,
+        `-DQUIN_BZIP2_SOURCE_DIR=${toCmakePath(sources.bzip2)}`,
+        `-DQUIN_ZSTD_SOURCE_DIR=${toCmakePath(sources.zstd)}`,
+        `-DQUIN_BROTLI_SOURCE_DIR=${toCmakePath(sources.brotli)}`,
       ],
       { env, quiet },
     );

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import {
   DEFAULT_TASK_RUNTIME_STATE,
   getDefaultWorkspaceState,
-} from "@/store/luanSessionStore.js";
+} from "@/store/quinSessionStore.js";
 import { markRemoteWorkspaceRunningTasksFailed } from "@/lib/remoteWorkspaceSessionRuntime.js";
 
-function createTask(taskId: string, status: LuanTaskMeta["status"]): LuanTaskMeta {
+function createTask(taskId: string, status: QuinTaskMeta["status"]): QuinTaskMeta {
   return {
     taskId,
     traceId: `trace-${taskId}`,

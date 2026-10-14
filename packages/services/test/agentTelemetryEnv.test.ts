@@ -25,11 +25,11 @@ describe("buildAgentTelemetrySpawnEnv", () => {
     });
     expect(result).toMatchObject({
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "https://arms.example.com/v1/traces",
-      LUAN_TELEMETRY_DEVICE_MID: "device-1",
-      LUAN_TELEMETRY_IDENTITY_STATE: "authenticated",
-      LUAN_TELEMETRY_RUNTIME_SURFACE: "desktop_local_host",
+      QUIN_TELEMETRY_DEVICE_MID: "device-1",
+      QUIN_TELEMETRY_IDENTITY_STATE: "authenticated",
+      QUIN_TELEMETRY_RUNTIME_SURFACE: "desktop_local_host",
     });
-    expect(result.LUAN_TELEMETRY_USER_SUBJECT_ID).toMatch(/^[0-9a-f]{64}$/u);
-    expect(result.LUAN_TELEMETRY_USER_ID).toBeUndefined();
+    expect(result.QUIN_TELEMETRY_USER_SUBJECT_ID).toMatch(/^[0-9a-f]{64}$/u);
+    expect(result.QUIN_TELEMETRY_USER_ID).toBeUndefined();
   });
 });

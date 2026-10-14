@@ -22,8 +22,8 @@ import type {
   Locale,
   UsageEntitlementSnapshot,
   UserInfo,
-  LuanInteractionBehavior,
-} from "@luan/shared";
+  QuinInteractionBehavior,
+} from "@quin/shared";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
   TID_SETTINGS_BACK_BUTTON,
@@ -31,15 +31,15 @@ import {
   TID_SETTINGS_SECTION_NAV,
   TID_SETTINGS_USAGE_TAB,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { DesktopWindowFrame } from "@/DesktopWindowFrame.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { getPathLeaf } from "@/lib/path.js";
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
-import { providerSupportsCapability } from "@luan/provider";
+import { providerSupportsCapability } from "@quin/provider";
 import { useUsageEntitlement } from "@/hooks/useUsageEntitlement.js";
 import {
   addPendingSettingsSectionListener,
@@ -98,7 +98,7 @@ import {
   SettingsHeaderBreadcrumb,
   type SettingsBreadcrumbItem,
 } from "@/settings/SettingsHeaderBreadcrumb.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 import type { Theme } from "@/useTheme.js";
@@ -163,7 +163,7 @@ function SettingsUsageProviderTabs({
   codingPlanSources: CodingPlanUsageSource[];
   onTabChange: (tab: UsageStatsSectionTab) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const tabItems = [
     {
       id: "app" as const,
@@ -316,7 +316,7 @@ export function SettingsPage({
   onLogout?: () => void;
   user?: UserInfo | null;
 }) {
-  const { intl, localePreference, setLocalePreference } = useLuanIntl();
+  const { intl, localePreference, setLocalePreference } = useQuinIntl();
   const { settingsSectionGroups, settingsSections } = useMemo(
     () =>
       createSettingsPageConfig({
@@ -400,18 +400,18 @@ export function SettingsPage({
   const [settingsBreadcrumbItems, setSettingsBreadcrumbItems] = useState<
     readonly SettingsBreadcrumbItem[]
   >([]);
-  const interfaceMode = useLuanStore((state) => state.interfaceMode);
-  const setInterfaceMode = useLuanStore((state) => state.setInterfaceMode);
-  const theme = useLuanStore((state) => state.theme);
-  const setTheme = useLuanStore((state) => state.setTheme);
-  const codePreviewSettings = useLuanStore((state) => state.codePreviewSettings);
-  const setCodePreviewSettings = useLuanStore((state) => state.setCodePreviewSettings);
-  const uiFontSizePx = useLuanStore((state) => state.uiFontSizePx);
-  const setUiFontSizePx = useLuanStore((state) => state.setUiFontSizePx);
-  const notificationEnabled = useLuanStore((state) => state.notificationEnabled);
-  const setNotificationEnabled = useLuanStore((state) => state.setNotificationEnabled);
-  const notificationSoundEnabled = useLuanStore((state) => state.notificationSoundEnabled);
-  const setNotificationSoundEnabled = useLuanStore((state) => state.setNotificationSoundEnabled);
+  const interfaceMode = useQuinStore((state) => state.interfaceMode);
+  const setInterfaceMode = useQuinStore((state) => state.setInterfaceMode);
+  const theme = useQuinStore((state) => state.theme);
+  const setTheme = useQuinStore((state) => state.setTheme);
+  const codePreviewSettings = useQuinStore((state) => state.codePreviewSettings);
+  const setCodePreviewSettings = useQuinStore((state) => state.setCodePreviewSettings);
+  const uiFontSizePx = useQuinStore((state) => state.uiFontSizePx);
+  const setUiFontSizePx = useQuinStore((state) => state.setUiFontSizePx);
+  const notificationEnabled = useQuinStore((state) => state.notificationEnabled);
+  const setNotificationEnabled = useQuinStore((state) => state.setNotificationEnabled);
+  const notificationSoundEnabled = useQuinStore((state) => state.notificationSoundEnabled);
+  const setNotificationSoundEnabled = useQuinStore((state) => state.setNotificationSoundEnabled);
   const usageProviderSettingsRead = useProviderSettingsView();
   const usageProviderSettingsView =
     usageProviderSettingsRead.state.status === "ready"
@@ -677,7 +677,7 @@ export function SettingsPage({
         : "app",
     );
   }, [selectedUsageCodingPlanSource, usageActiveTab, usageCodingPlanSources]);
-  const setNewUserOnboardingOpen = useLuanStore((state) => state.setNewUserOnboardingOpen);
+  const setNewUserOnboardingOpen = useQuinStore((state) => state.setNewUserOnboardingOpen);
   const requestOnboardingDialog = () => setNewUserOnboardingOpen(true);
   const setActiveSettingsSection = useCallback(
     (section: SettingsSectionId, fallbackSection: SettingsSectionId = activeSection) => {
@@ -796,8 +796,8 @@ export function SettingsPage({
   const [toolGroupingExploreEnabled, setToolGroupingExploreEnabled] = useState(true);
   const [toolGroupingTerminalEnabled, setToolGroupingTerminalEnabled] = useState(true);
   const [toolGroupingChangesEnabled, setToolGroupingChangesEnabled] = useState(false);
-  const [luanInteractionBehavior, setLuanInteractionBehavior] =
-    useState<LuanInteractionBehavior>("queue");
+  const [quinInteractionBehavior, setQuinInteractionBehavior] =
+    useState<QuinInteractionBehavior>("queue");
   const [defaultHomeDir, setDefaultHomeDir] = useState("");
   const [hostPlatform, setHostPlatform] = useState("");
 
@@ -883,7 +883,7 @@ export function SettingsPage({
         setToolGroupingExploreEnabled(settings.toolGroupingExploreEnabled ?? true);
         setToolGroupingTerminalEnabled(settings.toolGroupingTerminalEnabled ?? true);
         setToolGroupingChangesEnabled(settings.toolGroupingChangesEnabled ?? false);
-        setLuanInteractionBehavior(settings.luanInteractionBehavior ?? "queue");
+        setQuinInteractionBehavior(settings.quinInteractionBehavior ?? "queue");
       })
       .catch(() => {});
     // 这里配置的是本地全局设置。远端 workspace 激活时 useServices()
@@ -916,7 +916,7 @@ export function SettingsPage({
     setToolGroupingExploreEnabled(sharedSettings.toolGroupingExploreEnabled ?? true);
     setToolGroupingTerminalEnabled(sharedSettings.toolGroupingTerminalEnabled ?? true);
     setToolGroupingChangesEnabled(sharedSettings.toolGroupingChangesEnabled ?? false);
-    setLuanInteractionBehavior(sharedSettings.luanInteractionBehavior ?? "queue");
+    setQuinInteractionBehavior(sharedSettings.quinInteractionBehavior ?? "queue");
     setReceivePreviewUpdates(sharedSettings.receivePreviewUpdates ?? false);
     setAutoDownloadAndInstallUpdates(sharedSettings.autoDownloadAndInstallUpdates ?? false);
   }, [sharedSettings]);
@@ -1429,16 +1429,16 @@ export function SettingsPage({
     },
     [updateSharedSettings],
   );
-  const handleLuanInteractionBehaviorChange = useCallback(
-    async (behavior: LuanInteractionBehavior) => {
+  const handleQuinInteractionBehaviorChange = useCallback(
+    async (behavior: QuinInteractionBehavior) => {
       await runSettingsActionAsync({
         featureId: "settings.conversation",
         action: "change_interaction_behavior",
         trigger: "select",
-        operation: () => updateSharedSettings({ luanInteractionBehavior: behavior }),
+        operation: () => updateSharedSettings({ quinInteractionBehavior: behavior }),
         completed: { resultSource: "shared_settings", valueAfter: behavior },
       });
-      setLuanInteractionBehavior(behavior);
+      setQuinInteractionBehavior(behavior);
     },
     [updateSharedSettings],
   );
@@ -1912,7 +1912,7 @@ export function SettingsPage({
                             toolGroupingExploreEnabled={toolGroupingExploreEnabled}
                             toolGroupingTerminalEnabled={toolGroupingTerminalEnabled}
                             toolGroupingChangesEnabled={toolGroupingChangesEnabled}
-                            luanInteractionBehavior={luanInteractionBehavior}
+                            quinInteractionBehavior={quinInteractionBehavior}
                             askUserQuestionAutoResolutionEnabled={
                               askUserQuestionAutoResolutionEnabled
                             }
@@ -1967,7 +1967,7 @@ export function SettingsPage({
                             onToolGroupingChangesEnabledChange={
                               handleToolGroupingChangesEnabledChange
                             }
-                            onLuanInteractionBehaviorChange={handleLuanInteractionBehaviorChange}
+                            onQuinInteractionBehaviorChange={handleQuinInteractionBehaviorChange}
                             onAskUserQuestionAutoResolutionEnabledChange={
                               handleAskUserQuestionAutoResolutionEnabledChange
                             }

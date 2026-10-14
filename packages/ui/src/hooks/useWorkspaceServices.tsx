@@ -1,5 +1,5 @@
-import type { IServiceAccessor } from "@luan/services";
-import { Event, ProxyChannel, type IChannel } from "@luan/rpc";
+import type { IServiceAccessor } from "@quin/services";
+import { Event, ProxyChannel, type IChannel } from "@quin/rpc";
 import { useMemo } from "react";
 import { useOptionalServices, useServices } from "@/hooks/useServices.js";
 import {

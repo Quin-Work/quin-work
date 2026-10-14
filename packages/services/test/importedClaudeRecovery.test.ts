@@ -4,19 +4,19 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import {
-  LUAN_PROTOCOL_NAME,
-  LUAN_PROTOCOL_VERSION,
-  luanSessionStateSnapshotSchema,
-  type LuanSessionStateSnapshot,
-} from "@luan/shared";
+  QUIN_PROTOCOL_NAME,
+  QUIN_PROTOCOL_VERSION,
+  quinSessionStateSnapshotSchema,
+  type QuinSessionStateSnapshot,
+} from "@quin/shared";
 import { getLegacyTaskSessionSnapshotPath, setDataBaseDir } from "../src/paths.js";
 import { parseLegacyTaskSessionFile } from "../src/session/legacyTaskSessionFile.js";
 import { TaskIndexRepo } from "../src/session/taskIndexRepo.js";
-import { createLuanTaskServiceAdapter } from "../src/agent-runtime/luanTaskServiceAdapter.js";
+import { createQuinTaskServiceAdapter } from "../src/agent-runtime/quinTaskServiceAdapter.js";
 
 for (const clientMode of ["desktop-continuous", "web-remote-replayable"] as const) {
   test(`previously imported Claude history becomes a real session for ${clientMode}`, async () => {
-    const dir = await mkdtemp(join(tmpdir(), "luan-import-recovery-"));
+    const dir = await mkdtemp(join(tmpdir(), "quin-import-recovery-"));
     setDataBaseDir(dir);
     const meta = {
       taskId: "claude-import-example",
@@ -48,22 +48,22 @@ for (const clientMode of ["desktop-continuous", "web-remote-replayable"] as cons
     await writeFile(path, content);
     const taskIndexRepo = new TaskIndexRepo(join(dir, "tasks.sqlite"));
     await taskIndexRepo.syncTaskMeta({ meta });
-    type Options = Parameters<typeof createLuanTaskServiceAdapter>[0];
-    type CreateInput = Parameters<Options["luanAgentService"]["createSession"]>[0];
+    type Options = Parameters<typeof createQuinTaskServiceAdapter>[0];
+    type CreateInput = Parameters<Options["quinAgentService"]["createSession"]>[0];
     const created: CreateInput[] = [];
-    let session: LuanSessionStateSnapshot | undefined;
+    let session: QuinSessionStateSnapshot | undefined;
     const disposable = () => ({ dispose() {} });
-    const service = createLuanTaskServiceAdapter({
+    const service = createQuinTaskServiceAdapter({
       taskIndexRepo,
-      luanAgentService: {
+      quinAgentService: {
         async resumeSession() {
           if (!session) throw new Error(`Session not found: ${meta.taskId}`);
           return session;
         },
         async createSession(input: CreateInput) {
           created.push(input);
-          session = luanSessionStateSnapshotSchema.parse({
-            protocol: { name: LUAN_PROTOCOL_NAME, version: LUAN_PROTOCOL_VERSION },
+          session = quinSessionStateSnapshotSchema.parse({
+            protocol: { name: QUIN_PROTOCOL_NAME, version: QUIN_PROTOCOL_VERSION },
             session: {
               sessionId: input.sessionId,
               workspace: {
@@ -101,7 +101,7 @@ for (const clientMode of ["desktop-continuous", "web-remote-replayable"] as cons
           return session;
         },
         disposeAll() {},
-      } as unknown as Options["luanAgentService"],
+      } as unknown as Options["quinAgentService"],
       taskIndexSyncer: {
         onSessionTerminalEvent: disposable,
         onSessionReadyEvent: disposable,

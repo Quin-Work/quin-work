@@ -7,10 +7,10 @@ import {
   sessionsIndexTopic,
   parseSessionsIndexTopic,
   sessionSummarySchema,
-} from "../src/luan-protocol-v4/sessions-index.js";
+} from "../src/quin-protocol-v4/sessions-index.js";
 
 /**
- * sessions-index topic（`packages/shared/src/luan-protocol-v4/sessions-index.ts`）的可观察契约。
+ * sessions-index topic（`packages/shared/src/quin-protocol-v4/sessions-index.ts`）的可观察契约。
  *
  * 这个模块运行时只有两类东西：topic key 的构造/解析对偶函数，以及侧栏列表用的 schema 族。
  * 断言的对象因此是「边界校验器」本身：

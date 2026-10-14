@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import {
   ChatCodingPlanUsageRemainingPanel,
   hasChatCodingPlanUsageRemaining,
@@ -110,7 +110,7 @@ describe("context usage access refresh", () => {
 });
 
 vi.mock("../src/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     locale: "en-US",
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
@@ -258,23 +258,23 @@ describe("ChatCodingPlanUsageRemainingPanel reset action", () => {
 });
 
 describe("ChatCodingPlanUsageRemainingPanel MCP 额度", () => {
-  it("Luan Work MCP tooltip 使用精简的每日合计额度说明", () => {
-    expect(zhMessages["sidebar.usage.plan.luanMcpDescription"]).toBe(
-      "Luan Work 预置插件 MCP 每日合计额度",
+  it("Quin Work MCP tooltip 使用精简的每日合计额度说明", () => {
+    expect(zhMessages["sidebar.usage.plan.quinMcpDescription"]).toBe(
+      "Quin Work 预置插件 MCP 每日合计额度",
     );
-    expect(enMessages["sidebar.usage.plan.luanMcpDescription"]).toBe(
-      "Daily aggregate quota for Luan Work built-in plugin MCPs",
+    expect(enMessages["sidebar.usage.plan.quinMcpDescription"]).toBe(
+      "Daily aggregate quota for Quin Work built-in plugin MCPs",
     );
   });
 
-  it("Luan Work MCP 文字保持普通前景色，进度条复用图表黄色", () => {
+  it("Quin Work MCP 文字保持普通前景色，进度条复用图表黄色", () => {
     const styles = readFileSync("packages/ui/src/styles.css", "utf8");
 
     expect(styles).toContain("--color-usage-chart-5: #e07b00;");
     expect(styles).toContain("--color-usage-chart-5: #ff8a30;");
-    expect(styles).not.toContain("--luan-mcp-progress");
-    expect(styles).not.toContain("--luan-mcp-gradient-");
-    expect(styles).not.toContain("luan-mcp-gradient-text");
+    expect(styles).not.toContain("--quin-mcp-progress");
+    expect(styles).not.toContain("--quin-mcp-gradient-");
+    expect(styles).not.toContain("quin-mcp-gradient-text");
   });
 
   it("三张主额度占满首行时，官方 Server MCP 在下一行横跨三列", () => {
@@ -344,16 +344,16 @@ describe("ChatCodingPlanUsageRemainingPanel MCP 额度", () => {
       "ml-auto min-w-0 shrink overflow-hidden text-ellipsis whitespace-nowrap",
     );
     expect(html).not.toContain("rounded-lg bg-surface px-2 py-1.5");
-    expect(html).toContain("sidebar.usage.plan.luanMcp");
+    expect(html).toContain("sidebar.usage.plan.quinMcp");
     expect(html).toContain('data-context-mcp-info="true"');
-    expect(html).toContain('aria-label="sidebar.usage.plan.luanMcpDescription"');
+    expect(html).toContain('aria-label="sidebar.usage.plan.quinMcpDescription"');
     expect(html).toContain(
-      '<span class="min-w-0 truncate text-foreground-subtle">sidebar.usage.plan.luanMcp</span>',
+      '<span class="min-w-0 truncate text-foreground-subtle">sidebar.usage.plan.quinMcp</span>',
     );
     expect(html).not.toContain(
-      '<span class="font-medium text-foreground">sidebar.usage.plan.luanMcp</span>',
+      '<span class="font-medium text-foreground">sidebar.usage.plan.quinMcp</span>',
     );
-    expect(html).not.toContain("luan-mcp-gradient-text");
+    expect(html).not.toContain("quin-mcp-gradient-text");
     expect(html).toContain("background-color:var(--color-usage-chart-5)");
     // percentage 是已使用占比，展示时反转成剩余。
     expect(html).toContain("75%");
@@ -412,7 +412,7 @@ describe("ChatCodingPlanUsageRemainingPanel MCP 额度", () => {
       createElement(ChatCodingPlanMcpUsageMeter, {
         color: "var(--color-usage-chart-5)",
         description: "description",
-        label: "Luan Work MCP",
+        label: "Quin Work MCP",
         percentage: 75,
         primaryQuotaCount: 2,
         value: "75%",
@@ -1640,8 +1640,8 @@ describe("Start Plan context balance panel", () => {
               identityMasked: null,
               details: [
                 {
-                  productId: "luan-v3-start-plan",
-                  productName: "Luan Work Start Plan",
+                  productId: "quin-v3-start-plan",
+                  productName: "Quin Work Start Plan",
                   purchaseTime: null,
                   beginTime: null,
                   renewTime: new Date(2026, 5, 13, 10, 0).toISOString(),
@@ -1728,8 +1728,8 @@ describe("Start Plan context balance panel", () => {
                 identityMasked: null,
                 details: [
                   {
-                    productId: "luan-v3-start-plan",
-                    productName: "Luan Work Start Plan",
+                    productId: "quin-v3-start-plan",
+                    productName: "Quin Work Start Plan",
                     purchaseTime: null,
                     beginTime: null,
                     renewTime: null,

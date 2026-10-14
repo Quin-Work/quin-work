@@ -1,10 +1,10 @@
-// 语音输入的浏览器侧纯逻辑（PRD-Luan-Work.md FR-14「语音输入」）。
+// 语音输入的浏览器侧纯逻辑（PRD-Quin-Work.md FR-14「语音输入」）。
 //
 // 单独成文件是为了**可测**：MediaRecorder 与 getUserMedia 只能在真机上看，
 // 但"录到什么格式"、"字节怎么变 base64"、"超上限怎么判"这些都是纯函数，
 // 能在 node 环境里钉住（`packages/ui/test/voiceRecording.test.ts`）。
 
-import { VOICE_TRANSCRIPTION_MAX_AUDIO_BYTES } from "@luan/shared/luan-protocol-v4";
+import { VOICE_TRANSCRIPTION_MAX_AUDIO_BYTES } from "@quin/shared/quin-protocol-v4";
 
 /** 录音字节上限，与协议侧同一常量——两边各写一份数字迟早会漂移。 */
 export const VOICE_MAX_AUDIO_BYTES = VOICE_TRANSCRIPTION_MAX_AUDIO_BYTES;

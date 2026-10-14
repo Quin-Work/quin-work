@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, it } from "vitest";
-import { compileModelOptionMaps } from "@luan/model-option-map";
-import { ModelConfig, ModelConfigRules, parseLuanBuiltinModelConfigRules } from "@luan/provider";
+import { compileModelOptionMaps } from "@quin/model-option-map";
+import { ModelConfig, ModelConfigRules, parseQuinBuiltinModelConfigRules } from "@quin/provider";
 
 const url = "https://opencode.ai/zen/go/v1";
 const members = {
@@ -61,9 +61,9 @@ let templates: {
 }[];
 beforeAll(async () => {
   const release = JSON.parse(
-    await readFile(new URL("../../../config/provider/luan-builtin.json", import.meta.url), "utf8"),
+    await readFile(new URL("../../../config/provider/quin-builtin.json", import.meta.url), "utf8"),
   );
-  rules = parseLuanBuiltinModelConfigRules(release.config.modelConfigRules);
+  rules = parseQuinBuiltinModelConfigRules(release.config.modelConfigRules);
   templates = release.config.providerConfigRules.templateRules;
 });
 const input = (modelId: string, apiType = "openai-chat-completions", baseUrl = url) => ({

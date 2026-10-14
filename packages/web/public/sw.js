@@ -1,5 +1,5 @@
 /*
- * Luan Work Web 的 Service Worker（PRD-Luan-Work.md FR-8 的 PWA 部分）。
+ * Quin Work Web 的 Service Worker（PRD-Quin-Work.md FR-8 的 PWA 部分）。
  *
  * 目标只有两条，刻意不贪多：
  *   1. **可安装**：manifest + SW 让浏览器把它当作应用（`display: standalone`）；
@@ -14,7 +14,7 @@
  * 版本号与缓存名绑定：升级发布时改 VERSION，`activate` 会清掉旧缓存。
  */
 
-const VERSION = "luan-web-v1";
+const VERSION = "quin-web-v1";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 /** 离线回落：SPA 的壳。路径与 vite 的产物一致。 */
@@ -32,7 +32,7 @@ self.addEventListener("install", (event) => {
       );
       // **刻意不调 `skipWaiting()`**（FR-8.2：新版本提示，而不是静默替换）：
       // 静默接管会让用户手里这一屏还是旧代码、缓存却已经换代，出现"点了没反应"这类最难查的问题。
-      // 新版先停在 waiting，等界面收到用户同意后发 `luan-skip-waiting`（见下方 message 处理器）。
+      // 新版先停在 waiting，等界面收到用户同意后发 `quin-skip-waiting`（见下方 message 处理器）。
     })(),
   );
 });
@@ -45,7 +45,7 @@ self.addEventListener("install", (event) => {
  */
 self.addEventListener("message", (event) => {
   const data = event.data;
-  if (!data || typeof data !== "object" || data.type !== "luan-skip-waiting") return;
+  if (!data || typeof data !== "object" || data.type !== "quin-skip-waiting") return;
   event.waitUntil?.(self.skipWaiting());
 });
 
@@ -64,7 +64,7 @@ self.addEventListener("activate", (event) => {
 });
 
 /**
- * 推送（PRD-Luan-Work.md FR-8 的推送部分）。
+ * 推送（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 载荷**由浏览器代理解密**后才交到这里：`event.data` 已经是服务端加密前的原文
  * （见 `packages/services` 的 `webPushEncryption` / `webPushSender`）。本文件的职责只有两件：
@@ -89,8 +89,8 @@ self.addEventListener("activate", (event) => {
 /** 结构化载荷的文案表。只覆盖产品已支持的语言；其余一律回落英文。 */
 const KIND_MESSAGES = {
   "task-finished": {
-    en: { body: "Your agent finished its task. Tap to review.", title: "Luan Work" },
-    zh: { body: "任务已结束，点开查看结果。", title: "Luan Work" },
+    en: { body: "Your agent finished its task. Tap to review.", title: "Quin Work" },
+    zh: { body: "任务已结束，点开查看结果。", title: "Quin Work" },
   },
 };
 
@@ -105,7 +105,7 @@ function messageForKind(kind) {
 self.addEventListener("push", (event) => {
   event.waitUntil(
     (async () => {
-      const fallback = { body: "打开 Luan Work 查看详情。", tag: "luan-generic", title: "Luan Work" };
+      const fallback = { body: "打开 Quin Work 查看详情。", tag: "quin-generic", title: "Quin Work" };
       let payload = fallback;
       try {
         const text = event.data ? event.data.text() : "";
@@ -122,7 +122,7 @@ self.addEventListener("push", (event) => {
               typeof parsed.tag === "string"
                 ? parsed.tag
                 : typeof parsed.kind === "string"
-                  ? `luan-${parsed.kind}`
+                  ? `quin-${parsed.kind}`
                   : fallback.tag,
             title:
               typeof parsed.title === "string" && parsed.title

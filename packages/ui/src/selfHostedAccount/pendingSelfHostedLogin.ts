@@ -13,7 +13,7 @@
  * 关掉应用就该忘掉；而且它含实例地址，不该长期留在盘上。
  */
 
-const PENDING_KEY = "luan:self-hosted-login:pending";
+const PENDING_KEY = "quin:self-hosted-login:pending";
 
 export interface PendingSelfHostedLogin {
   readonly baseUrl: string;

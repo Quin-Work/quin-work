@@ -1,9 +1,9 @@
-import type { LuanConfigOption, LuanTaskMeta } from "@luan/shared";
-import { getLuanAgentModeSelectOptions } from "@luan/shared";
+import type { QuinConfigOption, QuinTaskMeta } from "@quin/shared";
+import { getQuinAgentModeSelectOptions } from "@quin/shared";
 import {
   decodeCustomModelValue,
   encodeCustomModelValue,
-} from "@/lib/luanCustomModelValue.js";
+} from "@/lib/quinCustomModelValue.js";
 
 function parseProviderQualifiedModel(
   model: string,
@@ -52,7 +52,7 @@ export function resolveGlmRecoveredTaskModelValue(
 }
 
 export function resolveRecoveredTaskModelValue(
-  taskMeta: Pick<LuanTaskMeta, "provider" | "model">,
+  taskMeta: Pick<QuinTaskMeta, "provider" | "model">,
 ): string | null {
   const normalizedTaskModel = taskMeta.model?.trim();
   if (!normalizedTaskModel || isSyntheticModelPlaceholder(normalizedTaskModel)) {
@@ -73,9 +73,9 @@ function resolveModelOptionName(modelValue: string): string {
 }
 
 function ensureModelOptionValue(
-  option: LuanConfigOption,
+  option: QuinConfigOption,
   modelValue: string,
-): LuanConfigOption {
+): QuinConfigOption {
   const options = option.options ?? [];
   const hasOption = options.some((candidate) => candidate.value === modelValue);
   if (hasOption && option.currentValue === modelValue) {
@@ -97,7 +97,7 @@ function ensureModelOptionValue(
   };
 }
 
-function createRecoveredModelOption(modelValue: string): LuanConfigOption {
+function createRecoveredModelOption(modelValue: string): QuinConfigOption {
   return {
     category: "model",
     currentValue: modelValue,
@@ -113,18 +113,18 @@ function createRecoveredModelOption(modelValue: string): LuanConfigOption {
   };
 }
 
-function createRecoveredModeOption(modeValue: string): LuanConfigOption {
+function createRecoveredModeOption(modeValue: string): QuinConfigOption {
   return {
     category: "mode",
     currentValue: modeValue,
     id: "mode",
     name: "Mode",
-    options: getLuanAgentModeSelectOptions(),
+    options: getQuinAgentModeSelectOptions(),
     type: "select",
   };
 }
 
-function createRecoveredThoughtLevelOption(thoughtLevel: string): LuanConfigOption {
+function createRecoveredThoughtLevelOption(thoughtLevel: string): QuinConfigOption {
   return {
     category: "thought_level",
     currentValue: thoughtLevel,
@@ -140,7 +140,7 @@ function createRecoveredThoughtLevelOption(thoughtLevel: string): LuanConfigOpti
   };
 }
 
-function ensureSelectOptionCurrentValue(option: LuanConfigOption, value: string): LuanConfigOption {
+function ensureSelectOptionCurrentValue(option: QuinConfigOption, value: string): QuinConfigOption {
   const options = option.options ?? [];
   const hasOption = options.some((candidate) => candidate.value === value);
   if (hasOption && option.currentValue === value) {
@@ -166,9 +166,9 @@ export function mergeRecoveredTaskModelConfigOptions({
   taskMeta,
   configOptions,
 }: {
-  taskMeta: Pick<LuanTaskMeta, "provider" | "model">;
-  configOptions: readonly LuanConfigOption[];
-}): LuanConfigOption[] | null {
+  taskMeta: Pick<QuinTaskMeta, "provider" | "model">;
+  configOptions: readonly QuinConfigOption[];
+}): QuinConfigOption[] | null {
   const recoveredModelValue = resolveRecoveredTaskModelValue(taskMeta);
   if (!recoveredModelValue) {
     return null;
@@ -203,10 +203,10 @@ export function resolveTaskRestorePreloadConfigOptions({
   taskMeta,
   cachedTaskConfigOptions,
 }: {
-  taskMeta: Pick<LuanTaskMeta, "provider" | "model"> &
-    Partial<Pick<LuanTaskMeta, "mode" | "thoughtLevel">>;
-  cachedTaskConfigOptions?: readonly LuanConfigOption[];
-}): LuanConfigOption[] {
+  taskMeta: Pick<QuinTaskMeta, "provider" | "model"> &
+    Partial<Pick<QuinTaskMeta, "mode" | "thoughtLevel">>;
+  cachedTaskConfigOptions?: readonly QuinConfigOption[];
+}): QuinConfigOption[] {
   let cachedOptions = [...(cachedTaskConfigOptions ?? [])];
   const recoveredOptions = mergeRecoveredTaskModelConfigOptions({
     taskMeta,
@@ -262,9 +262,9 @@ export function mergeGlmRecoveredTaskModelConfigOptions({
   taskMeta,
   configOptions,
 }: {
-  taskMeta: Pick<LuanTaskMeta, "provider" | "model">;
-  configOptions: readonly LuanConfigOption[];
-}): LuanConfigOption[] | null {
+  taskMeta: Pick<QuinTaskMeta, "provider" | "model">;
+  configOptions: readonly QuinConfigOption[];
+}): QuinConfigOption[] | null {
   if (taskMeta.provider !== "glm") {
     return null;
   }

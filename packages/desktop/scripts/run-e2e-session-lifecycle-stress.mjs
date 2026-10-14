@@ -12,7 +12,7 @@ const desktopDir = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 function readIterations(args, env) {
   const arg = args.find((item) => item.startsWith("--iterations="));
-  const raw = arg?.slice("--iterations=".length) ?? env.LUAN_E2E_SESSION_STRESS_ITERATIONS;
+  const raw = arg?.slice("--iterations=".length) ?? env.QUIN_E2E_SESSION_STRESS_ITERATIONS;
   if (raw === undefined || raw.trim() === "") {
     return DEFAULT_ITERATIONS;
   }
@@ -67,9 +67,9 @@ try {
       env: {
         ...process.env,
         PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false",
-        LUAN_E2E_ARTIFACT_DIR: artifactDir,
-        LUAN_E2E_HOME_DIR: homeDir,
-        LUAN_E2E_RUN_ID: runId,
+        QUIN_E2E_ARTIFACT_DIR: artifactDir,
+        QUIN_E2E_HOME_DIR: homeDir,
+        QUIN_E2E_RUN_ID: runId,
       },
       stdio: "inherit",
     },

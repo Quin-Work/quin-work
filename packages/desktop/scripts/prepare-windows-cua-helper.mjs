@@ -24,8 +24,8 @@ const desktopPackage = JSON.parse(
   await readFile(resolve(desktopPackageRoot, "package.json"), "utf8"),
 );
 const sourceRoot = await resolveWindowsCuaHelperSourceRoot({
-  runtimePackageDir: process.env.LUAN_CUA_HELPER_RUNTIME_PACKAGE_DIR,
-  devRoot: process.env.LUAN_CUA_DEV_ROOT,
+  runtimePackageDir: process.env.QUIN_CUA_HELPER_RUNTIME_PACKAGE_DIR,
+  devRoot: process.env.QUIN_CUA_DEV_ROOT,
   servicesPackageRoot,
 });
 const result = await prepareWindowsCuaHelperAssets({

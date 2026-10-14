@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PlatformChannels } from "@luan/shared";
+import { PlatformChannels } from "@quin/shared";
 
 const h = vi.hoisted(() => ({
   executeInMainWorld: vi.fn(),

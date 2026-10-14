@@ -7,9 +7,9 @@ import {
   TID_WORKFLOW_ACTION_DELETE,
   TID_WORKFLOW_ACTION_MOVE,
   testId,
-  type LuanSavedWorkflowEntry,
-  type LuanSavedWorkflowRun,
-} from "@luan/shared";
+  type QuinSavedWorkflowEntry,
+  type QuinSavedWorkflowRun,
+} from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   DropdownMenu,
@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   AutomationMoreHorizontalIcon,
   AutomationRunNowIcon,
@@ -35,10 +35,10 @@ export function SavedWorkflowLastRunBadge({
   run,
   now,
 }: {
-  run: LuanSavedWorkflowRun | undefined;
+  run: QuinSavedWorkflowRun | undefined;
   now: number;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const kind = savedWorkflowRunBadgeKind(run?.status);
   if (kind === "never" || !run) {
     return (
@@ -86,17 +86,17 @@ export function SavedWorkflowLastRunBadge({
 }
 
 interface SavedWorkflowCardProps {
-  entry: LuanSavedWorkflowEntry;
-  lastRun: LuanSavedWorkflowRun | undefined;
+  entry: QuinSavedWorkflowEntry;
+  lastRun: QuinSavedWorkflowRun | undefined;
   now: number;
   busy?: boolean;
-  onOpen: (entry: LuanSavedWorkflowEntry) => void;
-  onRun: (entry: LuanSavedWorkflowEntry) => void;
-  onRevise: (entry: LuanSavedWorkflowEntry) => void;
-  onCopyPath: (entry: LuanSavedWorkflowEntry) => void;
+  onOpen: (entry: QuinSavedWorkflowEntry) => void;
+  onRun: (entry: QuinSavedWorkflowEntry) => void;
+  onRevise: (entry: QuinSavedWorkflowEntry) => void;
+  onCopyPath: (entry: QuinSavedWorkflowEntry) => void;
   /** 作用域动作：项目档「提升为全局」（AI 概括）/ 全局档「移到项目…」；仅在传入时出现。 */
-  onMove?: (entry: LuanSavedWorkflowEntry) => void;
-  onDelete: (entry: LuanSavedWorkflowEntry) => void;
+  onMove?: (entry: QuinSavedWorkflowEntry) => void;
+  onDelete: (entry: QuinSavedWorkflowEntry) => void;
 }
 
 /**
@@ -115,7 +115,7 @@ export const SavedWorkflowCard = memo(function SavedWorkflowCard({
   onMove,
   onDelete,
 }: SavedWorkflowCardProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const argNames = Object.keys(entry.args ?? {});
   const visibleArgs = argNames.slice(0, MAX_ARG_CHIPS);
   const hiddenArgCount = argNames.length - visibleArgs.length;

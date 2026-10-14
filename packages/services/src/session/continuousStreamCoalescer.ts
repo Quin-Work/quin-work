@@ -1,4 +1,4 @@
-import type { LuanStreamEvent } from "@luan/shared";
+import type { QuinStreamEvent } from "@quin/shared";
 
 const CONTINUOUS_CHUNK_FLUSH_DELAY_MS = 16;
 const CONTINUOUS_CHUNK_MAX_CHARS = 4096;
@@ -6,12 +6,12 @@ const CONTINUOUS_CHUNK_MAX_EVENTS = 128;
 const CONTINUOUS_CHUNK_KEY_SEPARATOR = "\u0000";
 
 type ContinuousCoalescibleChunk =
-  | Extract<LuanStreamEvent, { type: "agent_message_chunk" }>
-  | Extract<LuanStreamEvent, { type: "agent_thought_chunk" }>;
+  | Extract<QuinStreamEvent, { type: "agent_message_chunk" }>
+  | Extract<QuinStreamEvent, { type: "agent_thought_chunk" }>;
 
 type ContinuousCoalescibleState =
-  | Extract<LuanStreamEvent, { type: "usage_update" }>
-  | Extract<LuanStreamEvent, { type: "session_info_update" }>;
+  | Extract<QuinStreamEvent, { type: "usage_update" }>
+  | Extract<QuinStreamEvent, { type: "session_info_update" }>;
 
 interface PendingContinuousChunkItem {
   kind: "chunk";
@@ -29,19 +29,19 @@ interface PendingContinuousStateItem {
 type PendingContinuousItem = PendingContinuousChunkItem | PendingContinuousStateItem;
 
 interface ContinuousStreamCoalescer {
-  accept(event: LuanStreamEvent): void;
+  accept(event: QuinStreamEvent): void;
   flush(): void;
   dispose(): void;
 }
 
-function isContinuousCoalescibleChunk(event: LuanStreamEvent): event is ContinuousCoalescibleChunk {
+function isContinuousCoalescibleChunk(event: QuinStreamEvent): event is ContinuousCoalescibleChunk {
   return (
     event.type === "agent_thought_chunk" ||
-    (event.type === "agent_message_chunk" && !event.luanTimeline)
+    (event.type === "agent_message_chunk" && !event.quinTimeline)
   );
 }
 
-function isContinuousCoalescibleState(event: LuanStreamEvent): event is ContinuousCoalescibleState {
+function isContinuousCoalescibleState(event: QuinStreamEvent): event is ContinuousCoalescibleState {
   if (event.type === "usage_update") {
     return true;
   }
@@ -89,7 +89,7 @@ function mergeContinuousChunks(
 }
 
 export function createContinuousStreamCoalescer(params: {
-  emit: (event: LuanStreamEvent) => void;
+  emit: (event: QuinStreamEvent) => void;
   flushDelayMs?: number;
   maxChars?: number;
   maxEvents?: number;
@@ -168,7 +168,7 @@ export function createContinuousStreamCoalescer(params: {
   }
 
   return {
-    accept(event: LuanStreamEvent): void {
+    accept(event: QuinStreamEvent): void {
       if (disposed) {
         return;
       }

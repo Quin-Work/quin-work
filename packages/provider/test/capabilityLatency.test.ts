@@ -9,7 +9,7 @@ import {
 } from "../src/index.js";
 
 /**
- * 能力延迟账本（PRD-Luan-Work.md FR-10.7 的 `fastest`）。
+ * 能力延迟账本（PRD-Quin-Work.md FR-10.7 的 `fastest`）。
  *
  * 这一层是路由的**事实来源**，所以四条口径各钉一组用例：
  *   ① 只记成功（失败很快不代表这家快）；

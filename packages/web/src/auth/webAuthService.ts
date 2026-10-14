@@ -1,4 +1,4 @@
-import type { UserInfo } from "@luan/shared";
+import type { UserInfo } from "@quin/shared";
 import { parseOAuthState, resolveSafeAppReturnTo } from "./oauthStateCodec.js";
 import {
   createBrowserSessionLoginFetch,
@@ -7,7 +7,7 @@ import {
   type SessionLoginFetch,
 } from "./sessionLogin.js";
 import {
-  WEB_LUAN_AUTH_CONFIG,
+  WEB_QUIN_AUTH_CONFIG,
   buildLogoutUrl,
   buildSessionUrl,
   buildSsoStartUrl,
@@ -16,11 +16,11 @@ import {
   takeReturnTarget,
   webAuthEndpointUrl,
   type ReturnTargetStorage,
-  type WebLuanAuthConfig,
-} from "./webLuanAuth.js";
+  type WebQuinAuthConfig,
+} from "./webQuinAuth.js";
 
 /**
- * Web 端登录（PRD-Luan-Work.md FR-4.15）。
+ * Web 端登录（PRD-Quin-Work.md FR-4.15）。
  *
  * 这里**不再有浏览器侧换令牌那一段**：会话由自托管实例在 OIDC 回调里建立，浏览器拿到的
  * 是一个 `HttpOnly` 会话 cookie（`SameSite=Lax`）。这条链路上有两个必须记住的事实：
@@ -51,7 +51,7 @@ interface WebAuthServiceRuntime {
 }
 
 interface WebAuthServiceDependencies {
-  config?: WebLuanAuthConfig;
+  config?: WebQuinAuthConfig;
   fetch?: SessionLoginFetch;
   runtime?: WebAuthServiceRuntime;
   /** 记住"登录后回到哪一页"的存储；缺省用 sessionStorage，注入是为了可测与隐私模式降级。 */
@@ -90,13 +90,13 @@ function toUserInfo(payload: WebSessionPayload): UserInfo | null {
 }
 
 export class WebAuthService {
-  private readonly config: WebLuanAuthConfig;
+  private readonly config: WebQuinAuthConfig;
   private readonly client: SessionLoginClient;
   private readonly runtime: WebAuthServiceRuntime;
   private readonly storage: ReturnTargetStorage | undefined;
 
   constructor(dependencies: WebAuthServiceDependencies = {}) {
-    this.config = dependencies.config ?? WEB_LUAN_AUTH_CONFIG;
+    this.config = dependencies.config ?? WEB_QUIN_AUTH_CONFIG;
     this.client = {
       baseUrl: this.config.baseUrl,
       fetch: dependencies.fetch ?? createBrowserSessionLoginFetch(),
@@ -168,7 +168,7 @@ export class WebAuthService {
    * 分享页因此改用同源 cookie 认证（`fetch` 默认带 `same-origin` 凭据）；保留这个方法是为了
    * 让调用点不必关心凭据形态——它的返回值 `null` 就是"没有可用的 bearer 令牌"。
    */
-  getLuanJwtToken(): string | null {
+  getQuinJwtToken(): string | null {
     return null;
   }
 

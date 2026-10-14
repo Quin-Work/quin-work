@@ -10,7 +10,7 @@ vi.mock("@/ControlHintTooltip.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     locale: "en-US",
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
@@ -31,17 +31,17 @@ const actions: PluginStoreActions = {
 describe("PluginStoreListView installed strip", () => {
   it("shows each installed plugin display name through the standard tooltip", async () => {
     const item: StorePluginItem = {
-      id: "example-plugin@luan-plugins-official",
+      id: "example-plugin@quin-plugins-official",
       name: "example-plugin",
-      marketplace: "luan-plugins-official",
+      marketplace: "quin-plugins-official",
       installed: true,
       restorable: false,
       orphaned: false,
       listing: { displayName: "Example Plugin", category: "developer-tools" },
       info: {
-        id: "example-plugin@luan-plugins-official",
+        id: "example-plugin@quin-plugins-official",
         name: "example-plugin",
-        marketplace: "luan-plugins-official",
+        marketplace: "quin-plugins-official",
         enabled: false,
         source: "official",
         skillRootCount: 0,

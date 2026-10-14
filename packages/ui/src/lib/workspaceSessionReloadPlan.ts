@@ -1,4 +1,4 @@
-import type { LuanProvider, LuanError } from "@luan/shared";
+import type { QuinProvider, QuinError } from "@quin/shared";
 import { buildWorkspacePrepareUiError } from "@/lib/chatPrepareError.js";
 
 export const WORKSPACE_SESSION_RELOAD_DEBOUNCE_MS = 1200;
@@ -10,7 +10,7 @@ interface WorkspaceSessionReloadPlan {
 
 interface WorkspaceSessionReloadDraftErrorContext {
   workspacePath: string;
-  provider: LuanProvider;
+  provider: QuinProvider;
 }
 
 export function buildWorkspaceSessionReloadPlan(activeTaskId: string | null): WorkspaceSessionReloadPlan {
@@ -32,7 +32,7 @@ export function buildWorkspaceSessionReloadPlan(activeTaskId: string | null): Wo
 export function buildWorkspaceSessionReloadDraftError(
   err: unknown,
   context: WorkspaceSessionReloadDraftErrorContext,
-): LuanError & { detail?: string } {
+): QuinError & { detail?: string } {
   return buildWorkspacePrepareUiError(err, {
     workspacePath: context.workspacePath,
     provider: context.provider,

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { FileEntry } from "@luan/shared";
+import type { FileEntry } from "@quin/shared";
 import {
   hasRunningWorkspaceChat,
   isWindowsReservedDevicePathSegment,

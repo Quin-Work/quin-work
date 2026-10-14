@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { boardImageFileName } from "./exportFileNames.js";
 import { toast } from "@/components/ui/toast.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { boardExportPlan, boardExportRegion } from "./boardExport.js";
 import type { BoardListNode } from "./boardNodeList.js";
@@ -39,7 +39,7 @@ export function useBoardImageExport(input: {
   readonly selection: readonly string[];
   readonly store: BoardStore;
 }): BoardImageExport {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const { canvasName, cards, editor, selection, store } = input;
 

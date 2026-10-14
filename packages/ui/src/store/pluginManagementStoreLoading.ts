@@ -1,5 +1,5 @@
-import type { IPluginManagementService } from "@luan/services";
-import type { LuanPluginScope } from "@luan/shared";
+import type { IPluginManagementService } from "@quin/services";
+import type { QuinPluginScope } from "@quin/shared";
 import { logger } from "@/logger.js";
 import type { PluginManagementState } from "@/store/pluginManagementStore.js";
 
@@ -74,7 +74,7 @@ export async function loadInto(
   params: {
     workspacePath: string;
     workspaceIdentity: string | null;
-    configScope: LuanPluginScope | null;
+    configScope: QuinPluginScope | null;
     pluginService: IPluginManagementService;
   },
 ): Promise<void> {
@@ -106,7 +106,7 @@ async function runLoadInto(
   params: {
     workspacePath: string;
     workspaceIdentity: string | null;
-    configScope: LuanPluginScope | null;
+    configScope: QuinPluginScope | null;
     workspaceKey: string;
     pluginService: IPluginManagementService;
   },

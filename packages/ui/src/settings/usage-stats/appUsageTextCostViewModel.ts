@@ -1,9 +1,9 @@
-import type { AppUsageModelUsage } from "@luan/shared";
+import type { AppUsageModelUsage } from "@quin/shared";
 // 相对路径而不是 "@/"：这个模块要被 node:test 直接导入（别名在测试运行器里解析不了）。
 import { formatCostNumber } from "./appUsageMediaCostViewModel.js";
 
 /**
- * 文本成本的视图模型（PRD-Luan-Work.md FR-10.5）。
+ * 文本成本的视图模型（PRD-Quin-Work.md FR-10.5）。
  *
  * 与媒体成本那份（`appUsageMediaCostViewModel`）共用同一套口径，只多一件事：
  * **文本成本按模型成行**——用户真正会问的是"钱花在哪个模型上"，

@@ -35,7 +35,7 @@ vi.mock("@/hooks/useOAuth.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -43,8 +43,8 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: (selector: (state: unknown) => unknown) =>
+  useOptionalQuinStore: () => null,
+  useQuinStore: (selector: (state: unknown) => unknown) =>
     selector({
       user: null,
       oauthError: null,

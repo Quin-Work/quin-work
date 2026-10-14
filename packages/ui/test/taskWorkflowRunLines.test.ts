@@ -8,10 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   SessionWorkflowActivity,
   SessionWorkflowRunSummary,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { TaskWorkflowRunLines } from "@/components/workflow-run-line/TaskWorkflowRunLines.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import {
   createWorkflowRunAckStore,
   setWorkflowRunAckStoreForTesting,
@@ -60,7 +60,7 @@ function run(
 function wrap(node: ReactNode, onOpenRun?: (target: WorkflowRunOpenTarget) => void) {
   const inner = onOpenRun ? createElement(WorkflowRunOpenProvider, { onOpenRun }, node) : node;
   return createElement(
-    LuanIntlProvider,
+    QuinIntlProvider,
     { initialLocale: "en-US" },
     createElement(TooltipProvider, null, inner),
   );

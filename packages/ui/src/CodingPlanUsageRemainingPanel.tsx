@@ -1,19 +1,19 @@
 /* eslint-disable max-lines -- Coding Plan 用量视图集中维护来源选择、额度投影和重置入口；本阶段只迁移 Account Access，不拆分既有 UI 结构。 */
 import type {
   UsageEntitlementSnapshot,
-  LuanAccountAccess,
-  LuanProviderAccountAccess,
-} from "@luan/shared";
+  QuinAccountAccess,
+  QuinProviderAccountAccess,
+} from "@quin/shared";
 import {
   BIGMODEL_PROVIDER_ID,
   BUILTIN_MODEL_PROVIDER_IDS,
   type OAuthProviderId,
   ZAI_PROVIDER_ID,
-} from "@luan/shared";
+} from "@quin/shared";
 import { ChevronRightIcon, Loader2 } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   findCodingPlanQuotaLimit,
   formatQuotaRemainingPercentage,
@@ -29,7 +29,7 @@ import type {
 export interface CodingPlanUsageRemainingEntitlement {
   sourceId?: SidebarUsageCodingPlanSourceId;
   providerId: SidebarUsageCodingPlanProviderId;
-  accountAccess: LuanProviderAccountAccess | LuanAccountAccess;
+  accountAccess: QuinProviderAccountAccess | QuinAccountAccess;
   label?: string;
   snapshot: UsageEntitlementSnapshot | null;
   loading: boolean;
@@ -38,7 +38,7 @@ export interface CodingPlanUsageRemainingEntitlement {
 
 export interface CodingPlanUsageAvailableProvider {
   providerId: SidebarUsageCodingPlanProviderId;
-  accountAccess: LuanProviderAccountAccess | LuanAccountAccess;
+  accountAccess: QuinProviderAccountAccess | QuinAccountAccess;
   label: string;
 }
 
@@ -110,7 +110,7 @@ function resolveCodingPlanTabProviderIcon(providerId: string): OAuthProviderId {
 }
 
 function formatCodingPlanProviderTabAriaLabel(providerId: string): string {
-  // 与内置模板名保持一致（config/provider/luan-builtin.json）：同一家供应商只用一个品牌名，
+  // 与内置模板名保持一致（config/provider/quin-builtin.json）：同一家供应商只用一个品牌名，
   // 中国/国际用区域后缀区分——两族只是端点不同，不是两个供应商。
   return providerId === BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan
     ? "Zhipu (Global) Coding Plan"
@@ -240,7 +240,7 @@ export function CodingPlanUsageRemainingPanel({
   onUsageClick?: () => void;
   selectedProviderId?: SidebarUsageCodingPlanSourceId;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const state = useMemo(
     () =>
       resolveCodingPlanUsageRemainingState({

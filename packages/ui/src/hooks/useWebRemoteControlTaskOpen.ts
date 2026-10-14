@@ -2,8 +2,8 @@ import { useCallback, useMemo, useState } from "react";
 import type {
   WebRemoteControlMobileNavigationIntent,
   WebRemoteControlTaskTarget,
-} from "@luan/shared";
-import { resolveWebRemoteControlWorkspaceKey } from "@luan/shared";
+} from "@quin/shared";
+import { resolveWebRemoteControlWorkspaceKey } from "@quin/shared";
 import { logger } from "@/logger.js";
 import type { WebRemoteControlWorkspaceSwitcherApi } from "@/root/types.js";
 

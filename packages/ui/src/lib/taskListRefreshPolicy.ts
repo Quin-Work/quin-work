@@ -1,4 +1,4 @@
-import type { LuanWorkspaceTaskListChanged } from "@luan/shared";
+import type { QuinWorkspaceTaskListChanged } from "@quin/shared";
 
 export type TaskListMembershipWorkspaceEventReason =
   | "task_archived"
@@ -8,7 +8,7 @@ export type TaskListMembershipWorkspaceEventReason =
 
 export type TaskMetaWorkspaceEventSyncMode = "insert-active" | "preserve-membership";
 
-const TASK_META_INCREMENTAL_REASONS = new Set<LuanWorkspaceTaskListChanged["reason"]>([
+const TASK_META_INCREMENTAL_REASONS = new Set<QuinWorkspaceTaskListChanged["reason"]>([
   "user_message_saved",
   "assistant_message_saved",
   "task_status_changed",
@@ -22,14 +22,14 @@ const TASK_META_INCREMENTAL_REASONS = new Set<LuanWorkspaceTaskListChanged["reas
   "task_title_changed",
 ]);
 
-const OPTIMISTIC_TASK_LIST_REASONS = new Set<LuanWorkspaceTaskListChanged["reason"]>([
+const OPTIMISTIC_TASK_LIST_REASONS = new Set<QuinWorkspaceTaskListChanged["reason"]>([
   "task_meta_changed",
   "task_model_changed",
   "task_title_changed",
   "auto_archive",
 ]);
 
-const TASK_LIST_MEMBERSHIP_REASONS = new Set<LuanWorkspaceTaskListChanged["reason"]>([
+const TASK_LIST_MEMBERSHIP_REASONS = new Set<QuinWorkspaceTaskListChanged["reason"]>([
   "task_archived",
   "task_unarchived",
   "task_pinned",
@@ -37,7 +37,7 @@ const TASK_LIST_MEMBERSHIP_REASONS = new Set<LuanWorkspaceTaskListChanged["reaso
 ]);
 
 export function isTaskListMembershipWorkspaceEvent<
-  T extends Pick<LuanWorkspaceTaskListChanged, "reason">,
+  T extends Pick<QuinWorkspaceTaskListChanged, "reason">,
 >(
   event: T,
 ): event is T & {
@@ -47,7 +47,7 @@ export function isTaskListMembershipWorkspaceEvent<
 }
 
 export function isTaskListDeletionWorkspaceEvent(
-  event: Pick<LuanWorkspaceTaskListChanged, "reason">,
+  event: Pick<QuinWorkspaceTaskListChanged, "reason">,
 ): boolean {
   return event.reason === "task_deleted";
 }
@@ -62,7 +62,7 @@ export function isTaskListDeletionWorkspaceEvent(
  * 里，切一次模型会全局 bump membershipVersion，所有列表实例连带重拉归属。
  */
 export function shouldRefetchTaskListMembershipForWorkspaceEvent(
-  event: Pick<LuanWorkspaceTaskListChanged, "reason">,
+  event: Pick<QuinWorkspaceTaskListChanged, "reason">,
 ): boolean {
   // delete 后 sessions-index 仍可能继续发布保留在 CLI store 的 session；
   // task_deleted 必须换代 deleted tombstone join，不能只做一次 query cache 移除。
@@ -77,7 +77,7 @@ export function shouldRefetchTaskListMembershipForWorkspaceEvent(
 }
 
 export function shouldRefreshTaskListForWorkspaceEvent(
-  event: Pick<LuanWorkspaceTaskListChanged, "reason" | "taskId" | "taskMeta">,
+  event: Pick<QuinWorkspaceTaskListChanged, "reason" | "taskId" | "taskMeta">,
 ): boolean {
   // Bugfix: 发送、停止、归档和元数据保存已经通过乐观 task cache / snapshot meta 增量写回。
   // 如果这里继续把 realtime invalidation 当成整表查询信号，左侧 task 会在这些操作时闪一下。
@@ -101,7 +101,7 @@ export function shouldRefreshTaskListForWorkspaceEvent(
 }
 
 export function getTaskMetaWorkspaceEventSyncMode(
-  event: Pick<LuanWorkspaceTaskListChanged, "reason" | "taskMeta">,
+  event: Pick<QuinWorkspaceTaskListChanged, "reason" | "taskMeta">,
 ): TaskMetaWorkspaceEventSyncMode | null {
   if (!event.taskMeta) {
     return null;
@@ -118,9 +118,9 @@ export function getTaskMetaWorkspaceEventSyncMode(
 }
 
 export function shouldApplyTaskMetaFromWorkspaceEvent(
-  event: Pick<LuanWorkspaceTaskListChanged, "reason" | "taskMeta">,
-): event is Pick<LuanWorkspaceTaskListChanged, "reason"> & {
-  taskMeta: NonNullable<LuanWorkspaceTaskListChanged["taskMeta"]>;
+  event: Pick<QuinWorkspaceTaskListChanged, "reason" | "taskMeta">,
+): event is Pick<QuinWorkspaceTaskListChanged, "reason"> & {
+  taskMeta: NonNullable<QuinWorkspaceTaskListChanged["taskMeta"]>;
 } {
   return Boolean(getTaskMetaWorkspaceEventSyncMode(event));
 }

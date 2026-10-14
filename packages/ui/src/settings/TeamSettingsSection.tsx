@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useSelfHostedTeams } from "@/hooks/useSelfHostedTeams.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { TeamInvitesCard } from "@/settings/TeamInvitesCard.js";
 import { TeamMembersCard } from "@/settings/TeamMembersCard.js";
@@ -31,7 +31,7 @@ import {
  * 界面就必须看得见它们；服务端那份「默认看不见」的口径是给日常视图的。
  */
 export function TeamSettingsSection() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const teams = useSelfHostedTeams();
   const confirmDialog = useConfirmDialog();
   const [nameDraft, setNameDraft] = useState("");

@@ -1,12 +1,12 @@
-import type { IBroadcastService, IServiceAccessor } from "@luan/services";
-import type { IPlatformService } from "@luan/shared";
+import type { IBroadcastService, IServiceAccessor } from "@quin/services";
+import type { IPlatformService } from "@quin/shared";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { createElement } from "react";
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { StoreProvider } from "@/store/StoreProvider.js";
 import {
   getReasoningBottomDistance,
@@ -66,7 +66,7 @@ function renderReasoningContent(
 ) {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: locale },
       createElement(
         ServiceProvider,

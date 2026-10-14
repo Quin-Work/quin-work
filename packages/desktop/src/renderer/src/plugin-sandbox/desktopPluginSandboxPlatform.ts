@@ -1,23 +1,23 @@
-import { InternalChannels } from "@luan/shared";
+import { InternalChannels } from "@quin/shared";
 import type {
   PluginSandboxPlatformPort,
   PluginSandboxPortsEvent,
   PluginSandboxTransportPort,
-} from "@luan/shared/mcp-apps";
+} from "@quin/shared/mcp-apps";
 
 /**
  * 桌面 renderer 的插件沙箱平台端口：原生操作委托 preload 命名空间，那条 JSON-RPC 端口从 preload 经
  * window.postMessage transfer 到来（MessagePort 不能过 contextBridge，同 remoteWorkspaceServicePortBridge）。
- * 旧 preload 没有 luanPluginSandbox 时返回 undefined，UI 按"不支持插件 UI"回退。
+ * 旧 preload 没有 quinPluginSandbox 时返回 undefined，UI 按"不支持插件 UI"回退。
  */
 export function createDesktopPluginSandboxPlatform(): PluginSandboxPlatformPort | undefined {
-  const bridge = window.luanPluginSandbox;
+  const bridge = window.quinPluginSandbox;
   if (!bridge) return undefined;
   return {
     supportsRetainedMove: bridge.supportsRetainedMove,
     ...(bridge.copyImage
       ? {
-          copyImage: (input: import("@luan/shared/mcp-apps").PluginSandboxCaptureRequest) =>
+          copyImage: (input: import("@quin/shared/mcp-apps").PluginSandboxCaptureRequest) =>
             bridge.copyImage!(input),
         }
       : {}),

@@ -1,5 +1,5 @@
-import { resolveWorkspaceKey, type LuanComputerUseOperationEvent } from "@luan/shared";
-import type { PipSessionEvent } from "@luan/cua/pip-session";
+import { resolveWorkspaceKey, type QuinComputerUseOperationEvent } from "@quin/shared";
+import type { PipSessionEvent } from "@quin/cua/pip-session";
 
 export interface CuaOperationWorkspaceTarget {
   workspacePath: string;
@@ -19,7 +19,7 @@ export interface CuaOperationStateReporter {
 }
 
 export interface CuaOperationTurnTracker {
-  accept(workspace: CuaOperationWorkspaceTarget, event: LuanComputerUseOperationEvent): void;
+  accept(workspace: CuaOperationWorkspaceTarget, event: QuinComputerUseOperationEvent): void;
   /** 当前是否存在仍在执行 Computer Use 工具的 turn。 */
   hasActiveTurn(): boolean;
   clearWorkspaceKey(workspaceKey: string): void;
@@ -167,7 +167,7 @@ export function createCuaOperationTurnTracker(options: {
 
   function accept(
     workspace: CuaOperationWorkspaceTarget,
-    event: LuanComputerUseOperationEvent,
+    event: QuinComputerUseOperationEvent,
   ): void {
     const workspaceKey = resolveWorkspaceKey(workspace);
     const sessionKey = sessionKeyFor(workspaceKey, event.sessionId);

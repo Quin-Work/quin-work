@@ -1,4 +1,4 @@
-import { isApiKeyAccess, type ProviderApiType, type ProviderCapability } from "@luan/provider";
+import { isApiKeyAccess, type ProviderApiType, type ProviderCapability } from "@quin/provider";
 import {
   getProviderFormLabel,
   type ProviderSettingsFormProvider,

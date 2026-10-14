@@ -20,4 +20,4 @@
   -> desktop and mobile converge
 ```
 
-当前实现入口：`apps/luan-cli/packages/bootstrap/src/luan-protocol-v4/commands/handlers/goal-compact.ts`。
+当前实现入口：`apps/quin-cli/packages/bootstrap/src/quin-protocol-v4/commands/handlers/goal-compact.ts`。

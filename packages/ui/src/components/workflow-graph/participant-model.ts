@@ -1,4 +1,4 @@
-import type { WorkflowRunState } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import { phaseBinder } from "./instance-phases.js";
 import { aggregateRunStatuses, statusOfRunNode } from "./run-status.js";
 import {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AuditEventClass, AuditOutcome, type AuditEvent } from "../src/audit/events.js";
-import { createLuanTaskServiceAdapter } from "../src/agent-runtime/luanTaskServiceAdapter.js";
+import { createQuinTaskServiceAdapter } from "../src/agent-runtime/quinTaskServiceAdapter.js";
 
 /**
  * 审批决定的**接线**测试（不只是事件构造）：FR-4.7 的 `permission_grant` 必须在
@@ -14,17 +14,17 @@ import { createLuanTaskServiceAdapter } from "../src/agent-runtime/luanTaskServi
 
 interface Harness {
   events: AuditEvent[];
-  service: ReturnType<typeof createLuanTaskServiceAdapter>;
+  service: ReturnType<typeof createQuinTaskServiceAdapter>;
 }
 
 function withAdapter(options: { ackStatus?: string } = {}): Harness {
   const events: AuditEvent[] = [];
   const disposable = () => ({ dispose() {} });
-  const service = createLuanTaskServiceAdapter({
+  const service = createQuinTaskServiceAdapter({
     appendAudit: async (event) => {
       events.push(event);
     },
-    luanAgentService: {
+    quinAgentService: {
       async sendConversationCommandV4() {
         return { commandId: "c-1", status: options.ackStatus ?? "accepted" };
       },

@@ -1,4 +1,4 @@
-import { luanProtocolTraceSchema } from "./luan-protocol/trace.js";
+import { quinProtocolTraceSchema } from "./quin-protocol/trace.js";
 import { z } from "zod";
 
 export const channelMentionSchema = z
@@ -122,7 +122,7 @@ export function resolveChannelReplyParts(
 
 export const channelReplyHostRequestSchema = channelReplyRequestSchema
   .extend({
-    trace: luanProtocolTraceSchema.optional(),
+    trace: quinProtocolTraceSchema.optional(),
     workspacePath: z.string().min(1),
     workspaceIdentity: z.string().optional(),
     remoteSessionId: z.string().optional(),

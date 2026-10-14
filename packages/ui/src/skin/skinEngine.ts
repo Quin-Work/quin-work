@@ -1,11 +1,11 @@
-import type { SkinSettings, SkinZoneKey } from "@luan/shared";
+import type { SkinSettings, SkinZoneKey } from "@quin/shared";
 import { applySkinGlow } from "@/skin/skinGlowEngine.js";
-import { DEFAULT_SKIN_STATUS_COLORS, type SkinStatusColorSettings as SkinStatusColorSettings2 } from "@luan/shared";
+import { DEFAULT_SKIN_STATUS_COLORS, type SkinStatusColorSettings as SkinStatusColorSettings2 } from "@quin/shared";
 
 /**
  * 皮肤引擎（外观-皮肤设置的执行层）。
  *
- * 由社区注入补丁内置化而来，原理不变：Luan 的界面底色全部走
+ * 由社区注入补丁内置化而来，原理不变：Quin 的界面底色全部走
  * `--color-*` CSS 变量（`.theme-zai-*`），引擎按 14 区把变量覆写成 `rgba(底色, 透明度)`，
  * 并在 `z-index:-1` 铺壁纸媒体层——上层越透明，壁纸透出越多。
  *
@@ -15,9 +15,9 @@ import { DEFAULT_SKIN_STATUS_COLORS, type SkinStatusColorSettings as SkinStatusC
  * - 生命周期挂在 React 树上（设置变化即重放），卸载/关闭即完全撤除，无全局残留。
  */
 
-const STYLE_ID = "luan-skin-style";
-const WALLPAPER_ID = "luan-skin-wallpaper";
-const FX_ID = "luan-skin-fx";
+const STYLE_ID = "quin-skin-style";
+const WALLPAPER_ID = "quin-skin-wallpaper";
+const FX_ID = "quin-skin-fx";
 
 /** 14 区定义：CSS 变量 + 中文名。 */
 export const SKIN_ZONES: ReadonlyArray<{
@@ -55,7 +55,7 @@ function buildSkinCss(s: Required<SkinSettings>): string {
   }
   let css = `.theme-zai-dark,.theme-zai-light{${vars.join(";")}}`;
   // 壁纸在 z-index:-1，必须把根链路背景放透明才能透出来（上游补丁依赖既有规则，这里显式声明）。
-  css += `html[data-luan-skin="on"],html[data-luan-skin="on"] body,html[data-luan-skin="on"] #root{background:transparent !important}`;
+  css += `html[data-quin-skin="on"],html[data-quin-skin="on"] body,html[data-quin-skin="on"] #root{background:transparent !important}`;
   if (s.blurPanel > 0) {
     css += `.bg-background,.bg-sidebar,.bg-header,.bg-panel,.bg-background-win-alt{backdrop-filter:blur(${s.blurPanel}px)}`;
   }
@@ -87,14 +87,14 @@ function buildStatusColorsCss(s: Required<SkinSettings>): string {
     const alpha = Math.max(0.1, Math.min(0.9, status.failOpacity));
     const glowColor = status.error ? rgbaStr(status.error, alpha) : `rgba(255,80,80,${alpha})`;
     css.push(
-      "@keyframes luan-skin-fail-pulse{" +
+      "@keyframes quin-skin-fail-pulse{" +
         "0%{box-shadow:0 0 0 0 rgba(255,80,80,0);transform:scale(1)}" +
         `50%{box-shadow:0 0 ${blurRadius}px ${Math.round(blurRadius * 0.35)}px ${glowColor};transform:scale(1.8)}` +
         "100%{box-shadow:0 0 0 0 rgba(255,80,80,0);transform:scale(1)}" +
         "}" +
         "span.size-1\\.5.rounded-full.bg-destructive:not(.shrink-0){" +
-        "animation:luan-skin-fail-pulse 1.6s ease-in-out infinite !important}" +
-        "[data-error-indicator]{display:inline-block !important;animation:luan-skin-fail-pulse 1.6s ease-in-out infinite !important}",
+        "animation:quin-skin-fail-pulse 1.6s ease-in-out infinite !important}" +
+        "[data-error-indicator]{display:inline-block !important;animation:quin-skin-fail-pulse 1.6s ease-in-out infinite !important}",
     );
   }
   return css.join("");
@@ -190,11 +190,11 @@ function applyEffect(s: Required<SkinSettings>): void {
       "background:radial-gradient(ellipse at 20% 30%,rgba(56,189,248,.25),transparent 50%)," +
       "radial-gradient(ellipse at 80% 60%,rgba(168,85,247,.22),transparent 50%)," +
       "radial-gradient(ellipse at 50% 80%,rgba(34,211,238,.2),transparent 50%);" +
-      "animation:luan-skin-aurora 12s ease-in-out infinite alternate";
+      "animation:quin-skin-aurora 12s ease-in-out infinite alternate";
     document.body.appendChild(aurora);
     const keyframes = document.createElement("style");
     keyframes.textContent =
-      "@keyframes luan-skin-aurora{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(40deg)}}";
+      "@keyframes quin-skin-aurora{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(40deg)}}";
     document.head.appendChild(keyframes);
     return;
   }
@@ -256,7 +256,7 @@ function applyEffect(s: Required<SkinSettings>): void {
 
 function loggerWarn(message: string, detail: string): void {
   // 引擎在 React 树外运行，不走 ui logger 的 hook 链；保持与补丁一致的 console 诊断。
-  console.warn(`[luan-skin] ${message}: ${detail}`);
+  console.warn(`[quin-skin] ${message}: ${detail}`);
 }
 
 let currentWallpaperUrl = "";
@@ -280,7 +280,7 @@ export async function applySkinSettings(
     return;
   }
 
-  document.documentElement.dataset.luanSkin = "on";
+  document.documentElement.dataset.quinSkin = "on";
   ensureStyle(buildSkinCss(s));
 
   // 壁纸：URL 没变且现有元素还在 → 不重建，只更新模糊与播放参数
@@ -320,5 +320,5 @@ export function clearSkin(): void {
   document.getElementById(WALLPAPER_ID)?.remove();
   removeFx();
   currentWallpaperUrl = "";
-  delete document.documentElement.dataset.luanSkin;
+  delete document.documentElement.dataset.quinSkin;
 }

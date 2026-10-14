@@ -9,8 +9,8 @@ describe("buildRemoteEnvironmentKey", () => {
     expect(buildRemoteEnvironmentKey({ kind: "wsl", distro: " Ubuntu ", user: "dev" })).toBe(
       "wsl:Ubuntu\0dev",
     );
-    expect(buildRemoteEnvironmentKey({ kind: "docker", container: " luan-dev " })).toBe(
-      "docker:luan-dev",
+    expect(buildRemoteEnvironmentKey({ kind: "docker", container: " quin-dev " })).toBe(
+      "docker:quin-dev",
     );
     expect(
       buildRemoteEnvironmentKey({ kind: "server", url: "wss://host.example/ws?token=x" }),

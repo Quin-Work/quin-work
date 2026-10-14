@@ -18,10 +18,10 @@
 // resolvePermissionBlockKind 里按名字判定的那两段注释。
 
 import { cleanup, render, screen } from "@testing-library/react";
-import type { LuanPermissionRequest } from "@luan/shared";
+import type { QuinPermissionRequest } from "@quin/shared";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 // 只改 family 判定，其余行为保持真实实现。
 vi.mock("@/lib/toolIdentity.js", async (importOriginal) => {
@@ -169,15 +169,15 @@ describe("saved-workflow dispatch precedence over tool family", () => {
         name: "release-check",
         description: "发布前检查",
         script: SCRIPT,
-        path: "/workspace/.luan/workflows/release-check.dwf.ts",
+        path: "/workspace/.quin/workflows/release-check.dwf.ts",
         overwrite: false,
         scope: "project",
       },
-    } as LuanPermissionRequest;
+    } as QuinPermissionRequest;
 
     render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(PermissionDialog, {
           request,

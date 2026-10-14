@@ -3,14 +3,14 @@ import type {
   RendererActionTraceBatchV1,
   RendererActionTraceConfigV1,
   RendererActionTraceResourceV1,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   RendererUserActionTelemetry,
   type UserActionTelemetryClock,
 } from "../src/lib/userActionTelemetry.js";
 
 const resource: RendererActionTraceResourceV1 = {
-  serviceName: "luan-desktop-renderer",
+  serviceName: "quin-desktop-renderer",
   serviceVersion: "test",
   deploymentEnvironment: "test",
   rendererInstanceId: "renderer-test",

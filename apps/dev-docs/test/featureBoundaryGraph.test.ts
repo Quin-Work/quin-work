@@ -104,7 +104,7 @@ describe("feature boundary graph helpers", () => {
     const source = await readFile(
       resolve(
         process.cwd(),
-        "../../.agents/skills/feature-boundary-planner/references/luan-feature-graph.yaml",
+        "../../.agents/skills/feature-boundary-planner/references/quin-feature-graph.yaml",
       ),
       "utf8",
     );
@@ -125,7 +125,7 @@ describe("feature boundary graph helpers", () => {
     const source = await readFile(
       resolve(
         process.cwd(),
-        "../../.agents/skills/feature-boundary-planner/references/luan-feature-graph.yaml",
+        "../../.agents/skills/feature-boundary-planner/references/quin-feature-graph.yaml",
       ),
       "utf8",
     );
@@ -134,12 +134,12 @@ describe("feature boundary graph helpers", () => {
     const capability = graph.nodes.find((node) => node.id === capabilityId);
     expect(capability?.docs).toContain("docs/dangerous-command-approval-v1-plan.md");
     expect(capability?.codeSeeds).toEqual([
-      "matchDangerousCommand · apps/luan-cli/packages/core/src/tool/handlers/guarded/command.ts",
-      "resolveToolPermission · apps/luan-cli/packages/core/src/tool/executor/permission-flow.ts",
-      "buildProtocolPermissionOptions · apps/luan-cli/packages/bootstrap/src/permission-options.ts",
-      "getLuanAgentAvailableModes · packages/shared/src/luan-agent-model-state.ts",
+      "matchDangerousCommand · apps/quin-cli/packages/core/src/tool/handlers/guarded/command.ts",
+      "resolveToolPermission · apps/quin-cli/packages/core/src/tool/executor/permission-flow.ts",
+      "buildProtocolPermissionOptions · apps/quin-cli/packages/bootstrap/src/permission-options.ts",
+      "getQuinAgentAvailableModes · packages/shared/src/quin-agent-model-state.ts",
       "buildAutomationModeOption · packages/ui/src/settings/automationAgentConfigOptions.ts",
-      "filterModeOptions · apps/luan-cli/packages/tui/src/app-mode-command.ts",
+      "filterModeOptions · apps/quin-cli/packages/tui/src/app-mode-command.ts",
     ]);
     expect(graph.edges.filter((edge) => edge.from === capabilityId).map((edge) => edge.to)).toEqual(
       [

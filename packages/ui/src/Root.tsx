@@ -11,7 +11,7 @@ import {
   DesktopCommandIds,
   appRuntimePreferencesChangedBroadcastPayloadSchema,
   type RemoteTarget,
-} from "@luan/shared";
+} from "@quin/shared";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { Button } from "@/components/ui/button.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
@@ -24,7 +24,7 @@ import { DirectoryBrowser } from "@/DirectoryBrowser.js";
 import { useTabPersistence } from "@/hooks/useTabPersistence.js";
 import { useTokenRefresh } from "@/hooks/useTokenRefresh.js";
 import { useWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SSHDialog } from "@/SSHDialog.js";
 import { SettingsPage } from "@/SettingsPage.js";
 import { CodingPlanUpgradeDialogProvider } from "@/settings/CodingPlanUpgradeDialogProvider.js";
@@ -42,9 +42,9 @@ import {
   shouldShowRootStartupLoading,
   shouldOpenFallbackWorkspaceAfterCreate,
 } from "@/lib/rootStartupGate.js";
-import { StoreProvider, useLuanStore } from "@/store/StoreProvider.js";
+import { StoreProvider, useQuinStore } from "@/store/StoreProvider.js";
 import { setMcpStorePlatform } from "@/store/mcpStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { TabStoreProvider, useTabStore, useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { isSettingsTab, isWorkspaceTab, type WorkspaceTabState } from "@/store/tabStore.js";
 import { logger } from "@/logger.js";
@@ -60,7 +60,7 @@ import { useModelSelectionServiceView } from "@/hooks/useModelSelectionView.js";
 import { useRootProviderSettingsSnapshot } from "@/root/useRootProviderSettingsSnapshot.js";
 import { useRootOAuthEffects } from "@/root/useRootOAuthEffects.js";
 import { useSelfHostedAccountLogin } from "@/hooks/useSelfHostedAccountLogin.js";
-import { consumeLuanJwtInvalidRestartMarker } from "@/root/luanJwtInvalidRestartMarker.js";
+import { consumeQuinJwtInvalidRestartMarker } from "@/root/quinJwtInvalidRestartMarker.js";
 import { SkinSettingsApplier } from "@/skin/SkinSettingsApplier.js";
 import { useDesktopNativeThemeSync } from "@/root/useDesktopNativeThemeSync.js";
 import { useRootPlatformEffects } from "@/root/useRootPlatformEffects.js";
@@ -132,7 +132,7 @@ function WebRemoteControlTaskSync({
   syncWebRemoteControlTasks: NonNullable<RootProps["platform"]["syncWebRemoteControlTasks"]>;
   workspaceTabs: WorkspaceTabState[];
 }) {
-  const workspaceStates = useLuanSessionStore((state) => state.workspaces);
+  const workspaceStates = useQuinSessionStore((state) => state.workspaces);
   const timelineTaskList = useGlobalTaskList({
     kind: "timeline",
     workspaceTabs,
@@ -348,16 +348,16 @@ function RootInner({
   // 工作区级 ServiceProvider 内（远程 Host 的 accessor），由它们取数会拿到另一台 Host 的答案。
   useDynamicWorkflowAvailabilityLoader(services.localFeatureConfigService);
 
-  const { intl, locale } = useLuanIntl();
-  const theme = useLuanStore((state) => state.theme);
-  const user = useLuanStore((state) => state.user);
-  const isRestoringOAuthSession = useLuanStore((state) => state.isRestoringOAuthSession);
-  const setUser = useLuanStore((state) => state.setUser);
-  const setIsRestoringOAuthSession = useLuanStore((state) => state.setIsRestoringOAuthSession);
-  const setOAuthError = useLuanStore((state) => state.setOAuthError);
-  const oauthPollingActive = useLuanStore((state) => state.oauthPollingActive);
-  const setOAuthPollingActive = useLuanStore((state) => state.setOAuthPollingActive);
-  const markOAuthSuccess = useLuanStore((state) => state.markOAuthSuccess);
+  const { intl, locale } = useQuinIntl();
+  const theme = useQuinStore((state) => state.theme);
+  const user = useQuinStore((state) => state.user);
+  const isRestoringOAuthSession = useQuinStore((state) => state.isRestoringOAuthSession);
+  const setUser = useQuinStore((state) => state.setUser);
+  const setIsRestoringOAuthSession = useQuinStore((state) => state.setIsRestoringOAuthSession);
+  const setOAuthError = useQuinStore((state) => state.setOAuthError);
+  const oauthPollingActive = useQuinStore((state) => state.oauthPollingActive);
+  const setOAuthPollingActive = useQuinStore((state) => state.setOAuthPollingActive);
+  const markOAuthSuccess = useQuinStore((state) => state.markOAuthSuccess);
   const {
     settings: appSettings,
     refresh: refreshAppSettings,
@@ -369,20 +369,20 @@ function RootInner({
   useVoiceGlobalHotkeyBridge({ platform, settings: appSettings?.voice });
   // docs/dynamic-workflow/launch.md「The user's choice」：设置里的动态工作流选择变化后，通知本窗口
   // 的 Host 重发 CLI 策略（并转发给远程 Host），再重读灰度快照。
-  // luan 以 features/localFeatureConfigService 取代上游 coding-plan-subscription，这里传本仓库的服务。
+  // quin 以 features/localFeatureConfigService 取代上游 coding-plan-subscription，这里传本仓库的服务。
   useDynamicWorkflowUserModeSync({
     settingsLoaded: Boolean(appSettings),
     userMode: appSettings?.dynamicWorkflowMode,
-    luanAgentService: services.luanAgentService,
+    quinAgentService: services.quinAgentService,
     localFeatureConfigService: services.localFeatureConfigService,
   });
   const [welcomeScreenOpenReason, setWelcomeScreenOpenReason] =
     useState<WelcomeScreenOpenReason | null>(() =>
-      consumeLuanJwtInvalidRestartMarker() ? "session-expired" : null,
+      consumeQuinJwtInvalidRestartMarker() ? "session-expired" : null,
     );
   const [providerFamilyDomainMigrationComplete, setProviderFamilyDomainMigrationComplete] =
     useState(false);
-  const loginEntryRequest = useLuanStore((state) => state.loginEntryRequest);
+  const loginEntryRequest = useQuinStore((state) => state.loginEntryRequest);
   const rootModelSelectionRead = useModelSelectionServiceView(services.modelSelectionService);
   const rootModelSelectionView =
     rootModelSelectionRead.state.status === "ready" ? rootModelSelectionRead.state.view : null;
@@ -439,7 +439,7 @@ function RootInner({
           return;
         }
         void refreshAppSettings();
-        void services.luanAgentService.syncAppRuntimePreferences(parsed.data).catch((error) => {
+        void services.quinAgentService.syncAppRuntimePreferences(parsed.data).catch((error) => {
           logger.warn("[settings] 同步跨窗口运行时偏好失败", error);
         });
         void services.botsService.syncAppRuntimePreferences(parsed.data).catch((error) => {
@@ -480,14 +480,14 @@ function RootInner({
     refreshAppSettings,
     services.botsService,
     services.broadcastService,
-    services.luanAgentService,
+    services.quinAgentService,
   ]);
 
   useEffect(() => {
     if (!appSettings) {
       return;
     }
-    void services.luanAgentService
+    void services.quinAgentService
       .syncAppRuntimePreferences({
         askUserQuestionAutoResolutionEnabled:
           appSettings.askUserQuestionAutoResolutionEnabled !== false,
@@ -509,7 +509,7 @@ function RootInner({
     appSettings?.askUserQuestionAutoResolutionEnabled,
     appSettings?.modelIoFullRetentionEnabled,
     services.botsService,
-    services.luanAgentService,
+    services.quinAgentService,
   ]);
 
   const tabs = useTabStore((state) => state.tabs);
@@ -553,7 +553,7 @@ function RootInner({
     }
     return activeTab.workspacePath;
   });
-  const totalUnreadTaskCount = useLuanSessionStore((state) =>
+  const totalUnreadTaskCount = useQuinSessionStore((state) =>
     countAllUnreadTasks(state.workspaces),
   );
   const addTab = useTabStore((state) => state.addTab);
@@ -655,7 +655,7 @@ function RootInner({
   });
   const isStartupProviderLoginEntryOpen = welcomeScreenOpenReason === "startup-provider-required";
   // 首次安装时 provider 登录入口判定晚于 workspace 注入，ChatView 会先 mount 并触发草稿预热。
-  // 这里把 provider 启动检查纳入 workspace 恢复门禁，避免未连接账号前启动 Luan session。
+  // 这里把 provider 启动检查纳入 workspace 恢复门禁，避免未连接账号前启动 Quin session。
   const canRestoreWorkspaceSession =
     !isResolvingStartupAuthState &&
     !isResolvingProviderStartupState &&
@@ -1222,7 +1222,7 @@ function RootInner({
         {requestSecurityBridgeNode}
         {remoteConnectionDialog}
         {directoryBrowserDialog}
-        {/* 修复原因：HTML 启动壳已经展示 Luan Work SVG，但 React 接管 root 后旧壳会被整棵替换。
+        {/* 修复原因：HTML 启动壳已经展示 Quin Work SVG，但 React 接管 root 后旧壳会被整棵替换。
             之前阻塞恢复 tab / 初始 workspace 注入时重新渲染纯文字“加载中...”，所以启动被拆成两套 loading。
             这里复用同一套 SVG 启动画面，只把文案保留到 aria-label，保证视觉始终连续且不牺牲可访问性。 */}
         <RootStartupLoading label={loadingLabel} />

@@ -42,7 +42,7 @@ export function useGenUi(
       files,
       openExternal: (url) => platformService.openExternal(url),
       watchTaskRemoved(run) {
-        const subscription = services?.luanTaskService?.onDynamicWorkspaceEvent({
+        const subscription = services?.quinTaskService?.onDynamicWorkspaceEvent({
           workspacePath: currentTarget.workspacePath,
           workspaceIdentity: currentTarget.workspaceIdentity,
         })((event) => {

@@ -8,7 +8,7 @@
   ],
   "fileFixtures": [
     {
-      "path": ".luan-e2e/conversation-session-tool-group-settings-persistence",
+      "path": ".quin-e2e/conversation-session-tool-group-settings-persistence",
       "source": "created-by-spec",
       "description": "TGE06 两组 Read/Write 使用的 case-owned workspace fixture。"
     }

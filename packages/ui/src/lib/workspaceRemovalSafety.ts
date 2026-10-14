@@ -1,6 +1,6 @@
-import type { FileEntry, LuanTaskMeta, LuanTaskRuntimeStatus } from "@luan/shared";
-import type { IFileService } from "@luan/services";
-import type { WorkspaceLuanUIState } from "@/store/luanSessionStoreTypes.js";
+import type { FileEntry, QuinTaskMeta, QuinTaskRuntimeStatus } from "@quin/shared";
+import type { IFileService } from "@quin/services";
+import type { WorkspaceQuinUIState } from "@/store/quinSessionStoreTypes.js";
 import { isChatTaskRunning } from "@/lib/chatStatus.js";
 import { logger } from "@/logger.js";
 
@@ -39,8 +39,8 @@ for (let index = 1; index <= 9; index += 1) {
 }
 
 export function hasRunningWorkspaceChat(params: {
-  workspaceState: Pick<WorkspaceLuanUIState, "draftRuntime" | "taskRuntimeByTaskId">;
-  taskItems: Pick<LuanTaskMeta, "taskId">[];
+  workspaceState: Pick<WorkspaceQuinUIState, "draftRuntime" | "taskRuntimeByTaskId">;
+  taskItems: Pick<QuinTaskMeta, "taskId">[];
 }): boolean {
   if (isChatTaskRunning(params.workspaceState.draftRuntime.status)) {
     return true;
@@ -51,7 +51,7 @@ export function hasRunningWorkspaceChat(params: {
   );
 }
 
-export function isWorkspaceRemovalBlockingRuntimeStatus(status: LuanTaskRuntimeStatus): boolean {
+export function isWorkspaceRemovalBlockingRuntimeStatus(status: QuinTaskRuntimeStatus): boolean {
   return isChatTaskRunning(status);
 }
 

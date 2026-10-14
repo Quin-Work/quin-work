@@ -52,7 +52,7 @@
  */
 
 /*
- * 修复原因：styles.css 是从 @luan/ui 包里被 web/desktop 间接引入的，Tailwind v4 在这种工作区场景下
+ * 修复原因：styles.css 是从 @quin/ui 包里被 web/desktop 间接引入的，Tailwind v4 在这种工作区场景下
  * 仅靠 source(".") 不能稳定把 UI 包里的 TSX 组件都加入扫描，像 Select 这类新组件用到的
  * bg-popover、shadow-md、overflow-x-hidden 等 utility 会直接缺席，页面就只剩下一部分“碰巧命中”的通用类。
  * 这里显式补一条 @source，让 Tailwind 始终扫描 UI 包源码，避免下拉框、菜单这类组件渲染成半残状态。
@@ -73,22 +73,22 @@ body,
 }
 
 :root {
-  /* ---------------------------------------------------------------- Luan Work 品牌色
-   * 取自标志本身的采样（256×256 的 luan-mark.png）：主色 #4274f6、深 #355ed5、亮 #4b7bff。
+  /* ---------------------------------------------------------------- Quin Work 品牌色
+   * 取自标志本身的采样（256×256 的 quin-mark.png）：主色 #4274f6、深 #355ed5、亮 #4b7bff。
    * 与任何一家的既有品牌色都不同——它就是这个标志的颜色。
    * 主题包可以覆盖这些 token（与其它 --color-* 一样走同一套覆盖机制）。
    */
-  --color-luan-brand: #4274f6;
-  --color-luan-brand-deep: #355ed5;
-  --color-luan-brand-bright: #4b7bff;
-  --color-luan-night: #17224f;
-  --color-luan-night-soft: #1e2a63;
-  --color-luan-night-deep: #2a3a8a;
+  --color-quin-brand: #4274f6;
+  --color-quin-brand-deep: #355ed5;
+  --color-quin-brand-bright: #4b7bff;
+  --color-quin-night: #17224f;
+  --color-quin-night-soft: #1e2a63;
+  --color-quin-night-deep: #2a3a8a;
   /* 工作区底层表面（正文所在的那一层底）。
    * 默认就是主题底色，于是"没有壁纸"与从前逐像素一致；带壁纸的主题包会由运行时
    * 把根元素上的这个变量换成半透明（见 themeWallpaper.ts 的 WALLPAPER_SURFACE_ALPHA），
    * 壁纸据此透出来——而卡片继续用不透明的 --color-card，正文不会被壁纸穿过。 */
-  --luan-workspace-surface: var(--color-background);
+  --quin-workspace-surface: var(--color-background);
   --ui-font-size: 14px;
 }
 
@@ -357,7 +357,7 @@ html[data-document-hidden] *::after {
 .dark {
   --animated-gradient-text-strong: rgba(255, 255, 255, 1);
   --animated-gradient-text-soft: rgba(255, 255, 255, 0.2);
-  /* Luan 深色层级（对齐参考稿的层级灰阶）：
+  /* Quin 深色层级（对齐参考稿的层级灰阶）：
    * 画布 #171717 → 左侧/窗口带 #1a1a1a → 内容卡 ≈#1f1f1f → 浮层卡（右面板/输入框/菜单/下拉）#262626。
    * 每一级只差几个灰阶，层次靠"底色 + 圆角浮层"而不是描边区分。
    *
@@ -901,11 +901,11 @@ html[data-document-hidden] *::after {
  * 会命中上面的全局滚动条样式，在幻灯片内部露出滚动条。幻灯片内容不存在用户滚动交互，
  * 这里整体隐藏渲染表面内部的原生滚动条。
  */
-[data-luan-pptx-render-surface] * {
+[data-quin-pptx-render-surface] * {
   scrollbar-width: none;
 }
 
-[data-luan-pptx-render-surface] *::-webkit-scrollbar {
+[data-quin-pptx-render-surface] *::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
@@ -914,7 +914,7 @@ html[data-document-hidden] *::after {
 @layer utilities {
   /* 工作区底层表面的背景色：走变量，好让壁纸（FR-17.4）只改一处取值就生效。 */
   .bg-workspace-surface {
-    background-color: var(--luan-workspace-surface);
+    background-color: var(--quin-workspace-surface);
   }
 
   .button-gradient {
@@ -1036,7 +1036,7 @@ html[data-document-hidden] *::after {
   }
 }
 
-@keyframes luan-stream-text-in {
+@keyframes quin-stream-text-in {
   0% {
     opacity: 0;
   }
@@ -1046,7 +1046,7 @@ html[data-document-hidden] *::after {
   }
 }
 
-@keyframes luan-draft-prompt-waterfall {
+@keyframes quin-draft-prompt-waterfall {
   from {
     opacity: 0;
     clip-path: inset(0 0 100% 0);
@@ -1060,13 +1060,13 @@ html[data-document-hidden] *::after {
   }
 }
 
-.luan-draft-prompt-waterfall {
-  animation: luan-draft-prompt-waterfall 260ms cubic-bezier(0.22, 1, 0.36, 1)
-    var(--luan-draft-prompt-waterfall-delay, 0ms) both;
+.quin-draft-prompt-waterfall {
+  animation: quin-draft-prompt-waterfall 260ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--quin-draft-prompt-waterfall-delay, 0ms) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .luan-draft-prompt-waterfall {
+  .quin-draft-prompt-waterfall {
     animation: none;
   }
 }
@@ -1099,7 +1099,7 @@ html[data-document-hidden] *::after {
   }
 }
 
-@keyframes luan-stream-marker-in {
+@keyframes quin-stream-marker-in {
   0% {
     color: transparent;
   }
@@ -1109,35 +1109,35 @@ html[data-document-hidden] *::after {
   }
 }
 
-[data-luan-stream-animate="true"] {
-  animation: luan-stream-text-in 900ms cubic-bezier(0.16, 1, 0.3, 1)
-    var(--luan-stream-animation-delay, 0ms) both;
+[data-quin-stream-animate="true"] {
+  animation: quin-stream-text-in 900ms cubic-bezier(0.16, 1, 0.3, 1)
+    var(--quin-stream-animation-delay, 0ms) both;
   will-change: opacity;
 }
 
-[data-luan-stream-marker-animate="true"]::marker {
-  animation: luan-stream-marker-in 900ms cubic-bezier(0.16, 1, 0.3, 1)
-    var(--luan-stream-animation-delay, 0ms) both;
+[data-quin-stream-marker-animate="true"]::marker {
+  animation: quin-stream-marker-in 900ms cubic-bezier(0.16, 1, 0.3, 1)
+    var(--quin-stream-animation-delay, 0ms) both;
 }
 
-[data-luan-tool-stream-animate="true"],
-[data-luan-chat-loading-animate="true"] {
-  animation: luan-stream-text-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+[data-quin-tool-stream-animate="true"],
+[data-quin-chat-loading-animate="true"] {
+  animation: quin-stream-text-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: opacity;
 }
 
 /* Bugfix: Radix Collapsible 在测量 closed 高度时会写入 inline animation-name:none。
    assistant 历史区自动结束收起需要在延迟卸载期间继续播放高度动画，
    所以这里用 !important 覆盖 Radix 的 inline style，只作用于显式标记的收起窗口。 */
-[data-luan-collapsible-animate-close="true"][data-state="closed"] {
-  animation: luan-collapsible-up 300ms ease-in-out forwards !important;
+[data-quin-collapsible-animate-close="true"][data-state="closed"] {
+  animation: quin-collapsible-up 300ms ease-in-out forwards !important;
 }
 
-[data-luan-collapsible-animate-close="true"][data-state="closed"] > * {
-  animation: luan-collapsible-fade-out 300ms ease-in-out forwards !important;
+[data-quin-collapsible-animate-close="true"][data-state="closed"] > * {
+  animation: quin-collapsible-fade-out 300ms ease-in-out forwards !important;
 }
 
-@keyframes luan-collapsible-up {
+@keyframes quin-collapsible-up {
   from {
     height: var(--radix-collapsible-content-height);
   }
@@ -1147,7 +1147,7 @@ html[data-document-hidden] *::after {
   }
 }
 
-@keyframes luan-collapsible-fade-out {
+@keyframes quin-collapsible-fade-out {
   from {
     opacity: 1;
   }
@@ -1158,28 +1158,28 @@ html[data-document-hidden] *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-luan-stream-animate="true"],
-  [data-luan-stream-marker-animate="true"]::marker,
-  [data-luan-tool-stream-animate="true"],
-  [data-luan-chat-loading-animate="true"],
-  [data-luan-collapsible-animate-close="true"][data-state="closed"],
-  [data-luan-collapsible-animate-close="true"][data-state="closed"] > * {
+  [data-quin-stream-animate="true"],
+  [data-quin-stream-marker-animate="true"]::marker,
+  [data-quin-tool-stream-animate="true"],
+  [data-quin-chat-loading-animate="true"],
+  [data-quin-collapsible-animate-close="true"][data-state="closed"],
+  [data-quin-collapsible-animate-close="true"][data-state="closed"] > * {
     animation: none;
   }
 }
 
 /* 点赞/点踩选中时的反馈动画：参考微信/X 的做法，只做图标回弹 + 细小粒子飞散两段，
    粒子用 box-shadow 画在 ::after 上且跟随 currentColor，零额外 DOM、不引入新颜色。 */
-.luan-reaction-burst {
+.quin-reaction-burst {
   position: relative;
   display: inline-flex;
 }
 
-.luan-reaction-burst > svg {
-  animation: luan-reaction-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+.quin-reaction-burst > svg {
+  animation: quin-reaction-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.luan-reaction-burst::after {
+.quin-reaction-burst::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -1191,14 +1191,14 @@ html[data-document-hidden] *::after {
   background: transparent;
   opacity: 0;
   pointer-events: none;
-  animation: luan-reaction-particles 560ms cubic-bezier(0.16, 1, 0.3, 1) 60ms forwards;
+  animation: quin-reaction-particles 560ms cubic-bezier(0.16, 1, 0.3, 1) 60ms forwards;
 }
 
-.animate-luan-alarm-ring {
-  animation: luan-alarm-ring 600ms ease-in-out infinite;
+.animate-quin-alarm-ring {
+  animation: quin-alarm-ring 600ms ease-in-out infinite;
 }
 
-@keyframes luan-alarm-ring {
+@keyframes quin-alarm-ring {
   0%,
   100% {
     transform: rotate(-10deg);
@@ -1209,7 +1209,7 @@ html[data-document-hidden] *::after {
   }
 }
 
-@keyframes luan-reaction-pop {
+@keyframes quin-reaction-pop {
   0% {
     transform: scale(0);
   }
@@ -1227,7 +1227,7 @@ html[data-document-hidden] *::after {
   }
 }
 
-@keyframes luan-reaction-particles {
+@keyframes quin-reaction-particles {
   0% {
     opacity: 0;
     box-shadow:
@@ -1256,8 +1256,8 @@ html[data-document-hidden] *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .luan-reaction-burst > svg,
-  .luan-reaction-burst::after {
+  .quin-reaction-burst > svg,
+  .quin-reaction-burst::after {
     animation: none;
   }
 }
@@ -1275,24 +1275,24 @@ html[data-document-hidden] *::after {
   }
 }
 
-@keyframes luan-task-interaction-countdown {
+@keyframes quin-task-interaction-countdown {
   from {
-    transform: scaleX(var(--luan-interaction-progress, 1));
+    transform: scaleX(var(--quin-interaction-progress, 1));
   }
   to {
     transform: scaleX(0);
   }
 }
 
-.luan-task-interaction-countdown-fill {
-  animation: luan-task-interaction-countdown var(--luan-interaction-remaining-ms, 240000ms) linear
+.quin-task-interaction-countdown-fill {
+  animation: quin-task-interaction-countdown var(--quin-interaction-remaining-ms, 240000ms) linear
     forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .luan-task-interaction-countdown-fill {
+  .quin-task-interaction-countdown-fill {
     animation: none;
-    transform: scaleX(var(--luan-interaction-progress, 1));
+    transform: scaleX(var(--quin-interaction-progress, 1));
   }
 }
 
@@ -1300,12 +1300,12 @@ html[data-document-hidden] *::after {
   animation: workspace-remote-connecting-breathe 1.8s ease-in-out infinite;
 }
 
-.luan-update-charge-progress [data-slot="progress-indicator"] {
+.quin-update-charge-progress [data-slot="progress-indicator"] {
   position: relative;
   overflow: hidden;
 }
 
-.luan-update-charge-progress [data-slot="progress-indicator"]::after {
+.quin-update-charge-progress [data-slot="progress-indicator"]::after {
   content: "";
   position: absolute;
   bottom: 0;
@@ -1318,11 +1318,11 @@ html[data-document-hidden] *::after {
     color-mix(in oklab, var(--color-primary-foreground) 62%, transparent),
     transparent
   );
-  animation: luan-update-charge-sweep 1.15s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation: quin-update-charge-sweep 1.15s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   transform: translateX(-120%);
 }
 
-@keyframes luan-update-charge-sweep {
+@keyframes quin-update-charge-sweep {
   0% {
     opacity: 0.35;
     transform: translateX(-120%);
@@ -1339,7 +1339,7 @@ html[data-document-hidden] *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .luan-update-charge-progress [data-slot="progress-indicator"]::after {
+  .quin-update-charge-progress [data-slot="progress-indicator"]::after {
     animation: none;
     opacity: 0.2;
     transform: none;
@@ -2293,7 +2293,7 @@ html[data-document-hidden] *::after {
 }
 
 /* 品牌标启动脉冲：低戏剧性，仅透明度变化；动画偏好为 reduce 时由 motion-safe 前缀禁用。 */
-@keyframes luan-brand-pulse {
+@keyframes quin-brand-pulse {
   0%,
   100% {
     opacity: 1;
@@ -2305,7 +2305,7 @@ html[data-document-hidden] *::after {
 
 /* ---------------------------------------------------------------- 欢迎页 / 引导页主视觉
  *
- * 这里是 Luan Work 自己的主视觉：**只用主题 token 取色**（`--color-brand` / `--color-background`），
+ * 这里是 Quin Work 自己的主视觉：**只用主题 token 取色**（`--color-brand` / `--color-background`），
  * 不再写死任何一家的品牌蓝。两条收益：
  *   1. 用户换主题包（FR-19/N5）时主视觉跟着换，不会出现"主题换了、欢迎页还是原来的蓝"；
  *   2. 明暗两种底色都不需要各写一套十六进制，对比度由 token 自身保证。
@@ -2313,33 +2313,33 @@ html[data-document-hidden] *::after {
  * 动效只有一条极慢的漂移（36s 一轮，位移 3%），目的是让大色块不显得死板；
  * `prefers-reduced-motion: reduce` 下完全不动（见文件末尾的媒体查询）。
  */
-.luan-hero-panel {
-  /* 品牌配色（不再是中性灰）：底色用 Luan 的靛蓝夜里三层，光晕用标志的亮蓝。
+.quin-hero-panel {
+  /* 品牌配色（不再是中性灰）：底色用 Quin 的靛蓝夜里三层，光晕用标志的亮蓝。
      明暗两套主题各自的取值见下方 .dark 覆盖块——同一套结构，两套色值。 */
-  background-color: var(--color-luan-night);
+  background-color: var(--color-quin-night);
   background-image:
     linear-gradient(
       158deg,
-      var(--color-luan-night-soft) 0%,
-      var(--color-luan-night) 42%,
-      var(--color-luan-night-deep) 100%
+      var(--color-quin-night-soft) 0%,
+      var(--color-quin-night) 42%,
+      var(--color-quin-night-deep) 100%
     ),
     conic-gradient(
       from 205deg at 20% 16%,
-      color-mix(in oklab, var(--color-luan-brand-bright) 40%, transparent) 0deg,
+      color-mix(in oklab, var(--color-quin-brand-bright) 40%, transparent) 0deg,
       transparent 130deg,
-      color-mix(in oklab, var(--color-luan-brand) 28%, transparent) 255deg,
+      color-mix(in oklab, var(--color-quin-brand) 28%, transparent) 255deg,
       transparent 360deg
     ),
     linear-gradient(
         to right,
-        color-mix(in oklab, var(--color-luan-brand-bright) 14%, transparent) 0 1px,
+        color-mix(in oklab, var(--color-quin-brand-bright) 14%, transparent) 0 1px,
         transparent 1px 100%
       )
       0 0 / 34px 100%,
     linear-gradient(
         to bottom,
-        color-mix(in oklab, var(--color-luan-brand-bright) 14%, transparent) 0 1px,
+        color-mix(in oklab, var(--color-quin-brand-bright) 14%, transparent) 0 1px,
         transparent 1px 100%
       )
       0 0 / 100% 34px,
@@ -2350,7 +2350,7 @@ html[data-document-hidden] *::after {
     );
 }
 
-.luan-hero-panel::after {
+.quin-hero-panel::after {
   /* 中段柔光：把视线聚到中间的卡片上，同时避免整屏网格显得像 IDE。 */
   content: "";
   position: absolute;
@@ -2358,47 +2358,47 @@ html[data-document-hidden] *::after {
   pointer-events: none;
   background: radial-gradient(
     118% 80% at 50% 46%,
-    color-mix(in oklab, var(--color-luan-brand-bright) 12%, transparent) 0%,
+    color-mix(in oklab, var(--color-quin-brand-bright) 12%, transparent) 0%,
     transparent 64%
   );
 }
 
 /* 浅色主题：同结构、换色值——淡靛蓝底 + 更轻的网格，文字仍是深色前景。 */
-:root:not(.dark) .luan-hero-panel {
+:root:not(.dark) .quin-hero-panel {
   background-color: #f6f8ff;
   background-image:
     linear-gradient(158deg, #eaf0ff 0%, #f7f9ff 44%, #dbe6ff 100%),
     conic-gradient(
       from 205deg at 20% 16%,
-      color-mix(in oklab, var(--color-luan-brand) 16%, transparent) 0deg,
+      color-mix(in oklab, var(--color-quin-brand) 16%, transparent) 0deg,
       transparent 130deg,
-      color-mix(in oklab, var(--color-luan-brand-bright) 12%, transparent) 255deg,
+      color-mix(in oklab, var(--color-quin-brand-bright) 12%, transparent) 255deg,
       transparent 360deg
     ),
     linear-gradient(
         to right,
-        color-mix(in oklab, var(--color-luan-brand) 10%, transparent) 0 1px,
+        color-mix(in oklab, var(--color-quin-brand) 10%, transparent) 0 1px,
         transparent 1px 100%
       )
       0 0 / 34px 100%,
     linear-gradient(
         to bottom,
-        color-mix(in oklab, var(--color-luan-brand) 10%, transparent) 0 1px,
+        color-mix(in oklab, var(--color-quin-brand) 10%, transparent) 0 1px,
         transparent 1px 100%
       )
       0 0 / 100% 34px,
     radial-gradient(120% 92% at 50% 44%, transparent 38%, #e6edff 100%);
 }
 
-:root:not(.dark) .luan-hero-panel::after {
+:root:not(.dark) .quin-hero-panel::after {
   background: radial-gradient(
     118% 80% at 50% 46%,
-    color-mix(in oklab, var(--color-luan-brand) 10%, transparent) 0%,
+    color-mix(in oklab, var(--color-quin-brand) 10%, transparent) 0%,
     transparent 64%
   );
 }
 
-.luan-hero-aurora {
+.quin-hero-aurora {
   position: absolute;
   inset: -20%;
   pointer-events: none;
@@ -2418,11 +2418,11 @@ html[data-document-hidden] *::after {
       color-mix(in oklab, var(--color-brand) 20%, transparent),
       transparent 44%
     );
-  animation: luan-hero-drift 36s ease-in-out infinite alternate;
+  animation: quin-hero-drift 36s ease-in-out infinite alternate;
   will-change: transform;
 }
 
-@keyframes luan-hero-drift {
+@keyframes quin-hero-drift {
   from {
     transform: translate3d(-1.5%, -1%, 0) scale(1);
   }
@@ -2432,7 +2432,7 @@ html[data-document-hidden] *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .luan-hero-aurora {
+  .quin-hero-aurora {
     animation: none;
   }
 }
@@ -2541,14 +2541,14 @@ html[data-document-hidden] *::after {
  * 资料库 Tiptap 编辑器（ProseMirror）排版：对齐迁移前 Lexical theme 的视觉
  * （标题层级/列表缩进/引用/代码块/分割线），并保证内容不足一屏时下方空白可点击聚焦。
  */
-.luan-library-editor {
+.quin-library-editor {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
 }
 
-.luan-library-editor .ProseMirror {
+.quin-library-editor .ProseMirror {
   flex: 1;
   min-height: 100%;
   outline: none;
@@ -2560,100 +2560,100 @@ html[data-document-hidden] *::after {
   word-break: break-word;
 }
 
-.luan-library-editor .ProseMirror p {
+.quin-library-editor .ProseMirror p {
   margin: 6px 0;
 }
 
-.luan-library-editor .ProseMirror h1,
-.luan-library-editor .ProseMirror h2,
-.luan-library-editor .ProseMirror h3,
-.luan-library-editor .ProseMirror h4,
-.luan-library-editor .ProseMirror h5,
-.luan-library-editor .ProseMirror h6 {
+.quin-library-editor .ProseMirror h1,
+.quin-library-editor .ProseMirror h2,
+.quin-library-editor .ProseMirror h3,
+.quin-library-editor .ProseMirror h4,
+.quin-library-editor .ProseMirror h5,
+.quin-library-editor .ProseMirror h6 {
   font-weight: 600;
   color: var(--color-foreground);
 }
 
-.luan-library-editor .ProseMirror h1 {
+.quin-library-editor .ProseMirror h1 {
   margin: 12px 0;
   font-size: 24px;
   line-height: 32px;
 }
 
-.luan-library-editor .ProseMirror h2 {
+.quin-library-editor .ProseMirror h2 {
   margin: 10px 0;
   font-size: 20px;
   line-height: 28px;
 }
 
-.luan-library-editor .ProseMirror h3 {
+.quin-library-editor .ProseMirror h3 {
   margin: 8px 0;
   font-size: 18px;
   line-height: 24px;
   font-weight: 500;
 }
 
-.luan-library-editor .ProseMirror h4,
-.luan-library-editor .ProseMirror h5,
-.luan-library-editor .ProseMirror h6 {
+.quin-library-editor .ProseMirror h4,
+.quin-library-editor .ProseMirror h5,
+.quin-library-editor .ProseMirror h6 {
   margin: 8px 0;
   font-size: var(--text-ui-base);
   font-weight: 500;
 }
 
-.luan-library-editor .ProseMirror ul,
-.luan-library-editor .ProseMirror ol {
+.quin-library-editor .ProseMirror ul,
+.quin-library-editor .ProseMirror ol {
   margin: 8px 0;
   padding-inline-start: 24px;
 }
 
-.luan-library-editor .ProseMirror ul {
+.quin-library-editor .ProseMirror ul {
   list-style: disc;
 }
 
-.luan-library-editor .ProseMirror ol {
+.quin-library-editor .ProseMirror ol {
   list-style: decimal;
 }
 
-.luan-library-editor .ProseMirror li {
+.quin-library-editor .ProseMirror li {
   margin: 2px 0;
 }
 
-.luan-library-editor .ProseMirror li > ul,
-.luan-library-editor .ProseMirror li > ol {
+.quin-library-editor .ProseMirror li > ul,
+.quin-library-editor .ProseMirror li > ol {
   margin: 2px 0;
 }
 
-.luan-library-editor .ProseMirror blockquote {
+.quin-library-editor .ProseMirror blockquote {
   margin: 8px 0;
   border-inline-start: 2px solid var(--color-border);
   padding-inline-start: 12px;
   color: var(--color-foreground-subtle);
 }
 
-.luan-library-editor .ProseMirror a {
+.quin-library-editor .ProseMirror a {
   color: #4ba3f5;
   text-decoration: underline;
   cursor: pointer;
 }
 
-.luan-library-editor .ProseMirror strong {
+.quin-library-editor .ProseMirror strong {
   font-weight: 600;
 }
 
-.luan-library-editor .ProseMirror em {
+.quin-library-editor .ProseMirror em {
   font-style: italic;
 }
 
-.luan-library-editor .ProseMirror s {
+.quin-library-editor .ProseMirror s {
   text-decoration: line-through;
 }
 
-.luan-library-editor .ProseMirror u {
+.quin-library-editor .ProseMirror u {
   text-decoration: underline;
 }
 
-.luan-library-editor .ProseMirror code {
+.quin-library-editor .ProseMirror code {
   border-radius: 4px;
   background: var(--color-surface);
   padding: 2px 4px;
@@ -2661,7 +2661,7 @@ html[data-document-hidden] *::after {
   font-size: var(--text-ui-sm);
 }
 
-.luan-library-editor .ProseMirror pre {
+.quin-library-editor .ProseMirror pre {
   margin: 12px 0;
   overflow-x: auto;
   border: 1px solid var(--color-border);
@@ -2673,19 +2673,19 @@ html[data-document-hidden] *::after {
   line-height: 1.6;
 }
 
-.luan-library-editor .ProseMirror pre code {
+.quin-library-editor .ProseMirror pre code {
   background: transparent;
   padding: 0;
   font-size: inherit;
 }
 
-.luan-library-editor .ProseMirror hr {
+.quin-library-editor .ProseMirror hr {
   margin: 16px 0;
   border: none;
   border-top: 1px solid var(--color-border);
 }
 
-.luan-library-editor .ProseMirror img {
+.quin-library-editor .ProseMirror img {
   display: block;
   max-width: 100%;
   margin: 8px 0;
@@ -2693,26 +2693,26 @@ html[data-document-hidden] *::after {
   border-radius: 8px;
 }
 
-.luan-library-editor .ProseMirror img.ProseMirror-selectednode {
+.quin-library-editor .ProseMirror img.ProseMirror-selectednode {
   outline: 2px solid #4ba3f5;
 }
 
-.luan-library-editor .ProseMirror ul[data-type="taskList"] {
+.quin-library-editor .ProseMirror ul[data-type="taskList"] {
   padding-inline-start: 4px;
   list-style: none;
 }
 
-.luan-library-editor .ProseMirror ul[data-type="taskList"] li {
+.quin-library-editor .ProseMirror ul[data-type="taskList"] li {
   display: flex;
   gap: 8px;
 }
 
-.luan-library-editor .ProseMirror ul[data-type="taskList"] li > label {
+.quin-library-editor .ProseMirror ul[data-type="taskList"] li > label {
   flex-shrink: 0;
   padding-top: 3px;
 }
 
-.luan-library-editor .ProseMirror ul[data-type="taskList"] li > div {
+.quin-library-editor .ProseMirror ul[data-type="taskList"] li > div {
   min-width: 0;
   flex: 1;
 }

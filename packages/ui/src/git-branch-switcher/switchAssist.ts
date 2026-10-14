@@ -1,5 +1,5 @@
-import type { IGitService } from "@luan/services";
-import type { GitBranchMutationIssue, GitBranchMutationResult, GitIdentity } from "@luan/shared";
+import type { IGitService } from "@quin/services";
+import type { GitBranchMutationIssue, GitBranchMutationResult, GitIdentity } from "@quin/shared";
 import {
   buildGitBranchCommitPreviewFiles,
   getPrimaryGitBranchIssue,

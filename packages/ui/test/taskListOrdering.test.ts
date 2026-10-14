@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
-import { compareLuanTaskListItems } from "@/lib/taskListOrdering.js";
+import type { QuinTaskMeta } from "@quin/shared";
+import { compareQuinTaskListItems } from "@/lib/taskListOrdering.js";
 import { attachTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 
-function task(id: string, overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function task(id: string, overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     taskId: id,
     traceId: `trace-${id}`,
@@ -19,8 +19,8 @@ function task(id: string, overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
 function liveTask(
   id: string,
   phase: "prewarming" | "running" | "completedSuccess",
-  overrides: Partial<LuanTaskMeta> = {},
-): LuanTaskMeta {
+  overrides: Partial<QuinTaskMeta> = {},
+): QuinTaskMeta {
   const meta = task(id, overrides);
   return attachTaskListRowActivity(meta, {
     phase,
@@ -29,9 +29,9 @@ function liveTask(
   });
 }
 
-function sortedIds(tasks: LuanTaskMeta[], sortBy: "created" | "updated"): string[] {
+function sortedIds(tasks: QuinTaskMeta[], sortBy: "created" | "updated"): string[] {
   return [...tasks]
-    .sort((left, right) => compareLuanTaskListItems(left, right, sortBy))
+    .sort((left, right) => compareQuinTaskListItems(left, right, sortBy))
     .map((item) => item.taskId);
 }
 

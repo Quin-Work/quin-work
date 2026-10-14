@@ -15,7 +15,7 @@ import {
   TID_V4_SESSION_PANE,
   TID_V4_TURN_NAVIGATOR_ITEM,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { clearAppData, seedSettings } from "../helpers/desktop-app.js";
 import {
   waitForCompactMarkerStatus,
@@ -2145,14 +2145,14 @@ describe("会话区 Background Runtime Task E2E", () => {
     await startNewBackgroundDraft();
     const requestCountBefore = await getUpstreamRequestRecordCount();
     await sendV4Prompt(
-      "E2E_BACKGROUND_AGENT_CONTROL_PRESERVE: Start one long cc background agent and three luan background agents. The three luan agents should finish before the cc agent.",
+      "E2E_BACKGROUND_AGENT_CONTROL_PRESERVE: Start one long cc background agent and three quin background agents. The three quin agents should finish before the cc agent.",
     );
     await waitForV4ComposerText("", "BG24 prompt 发送后输入框没有清空");
     await waitForV4UserMessageContaining("E2E_BACKGROUND_AGENT_CONTROL_PRESERVE");
     await waitForToolCallBlockByToolCallId("toolu_e2e_bg24_cc_agent", 60000);
-    await waitForToolCallBlockByToolCallId("toolu_e2e_bg24_luan_one_agent", 60000);
-    await waitForToolCallBlockByToolCallId("toolu_e2e_bg24_luan_two_agent", 60000);
-    await waitForToolCallBlockByToolCallId("toolu_e2e_bg24_luan_three_agent", 60000);
+    await waitForToolCallBlockByToolCallId("toolu_e2e_bg24_quin_one_agent", 60000);
+    await waitForToolCallBlockByToolCallId("toolu_e2e_bg24_quin_two_agent", 60000);
+    await waitForToolCallBlockByToolCallId("toolu_e2e_bg24_quin_three_agent", 60000);
     await respondToBackgroundBlockers();
 
     const launchIndex = await waitForFirstRequestIndex(
@@ -2160,9 +2160,9 @@ describe("会话区 Background Runtime Task E2E", () => {
         includes: [
           "E2E_BACKGROUND_AGENT_CONTROL_PRESERVE",
           "toolu_e2e_bg24_cc_agent",
-          "toolu_e2e_bg24_luan_one_agent",
-          "toolu_e2e_bg24_luan_two_agent",
-          "toolu_e2e_bg24_luan_three_agent",
+          "toolu_e2e_bg24_quin_one_agent",
+          "toolu_e2e_bg24_quin_two_agent",
+          "toolu_e2e_bg24_quin_three_agent",
           "Async agent launched successfully",
         ],
       },
@@ -2182,53 +2182,53 @@ describe("会话区 Background Runtime Task E2E", () => {
     );
     await waitForBackgroundTaskControlRow(
       "agent",
-      "E2E BG24 luan three agent",
-      "BG24 初始第三个 luan Agent background control row 没有显示在右上角面板",
+      "E2E BG24 quin three agent",
+      "BG24 初始第三个 quin Agent background control row 没有显示在右上角面板",
     );
 
-    const luanOneNotificationIndex = await waitForFirstRequestIndex(
+    const quinOneNotificationIndex = await waitForFirstRequestIndex(
       {
         includes: [
           "E2E_BACKGROUND_AGENT_CONTROL_PRESERVE",
           "<task-notification>",
-          "<tool-use-id>toolu_e2e_bg24_luan_one_agent</tool-use-id>",
+          "<tool-use-id>toolu_e2e_bg24_quin_one_agent</tool-use-id>",
           "<status>completed</status>",
-          "E2E_BG24_LUAN_ONE_CHILD_DONE",
+          "E2E_BG24_QUIN_ONE_CHILD_DONE",
         ],
         lastUserMessageIncludes: ["<task-notification>"],
       },
       launchIndex,
-      "BG24 第一个 luan background Agent completion notification 没有进入父模型请求",
+      "BG24 第一个 quin background Agent completion notification 没有进入父模型请求",
     );
-    expect(luanOneNotificationIndex).toBeGreaterThan(launchIndex);
+    expect(quinOneNotificationIndex).toBeGreaterThan(launchIndex);
     await waitForV4AssistantMessageContaining(
-      "background-agent-control-preserve-luan-one-notification-ok",
+      "background-agent-control-preserve-quin-one-notification-ok",
     );
     await waitForBackgroundTaskControlRow(
       "agent",
       "E2E BG24 cc keepalive agent",
-      "BG24 第一个 luan Agent 完成后 cc running Agent row 被错误清掉",
+      "BG24 第一个 quin Agent 完成后 cc running Agent row 被错误清掉",
     );
     await startBackgroundTaskControlPresenceProbe(
       "agent",
       "E2E BG24 cc keepalive agent",
       sourceTaskId,
     );
-    const luanTwoNotificationIndex = await waitForFirstRequestIndex(
+    const quinTwoNotificationIndex = await waitForFirstRequestIndex(
       {
         includes: [
           "E2E_BACKGROUND_AGENT_CONTROL_PRESERVE",
           "<task-notification>",
-          "<tool-use-id>toolu_e2e_bg24_luan_two_agent</tool-use-id>",
+          "<tool-use-id>toolu_e2e_bg24_quin_two_agent</tool-use-id>",
           "<status>completed</status>",
-          "E2E_BG24_LUAN_TWO_CHILD_DONE",
+          "E2E_BG24_QUIN_TWO_CHILD_DONE",
         ],
         lastUserMessageIncludes: ["<task-notification>"],
       },
-      luanOneNotificationIndex,
-      "BG24 第二个 luan background Agent completion notification 没有进入父模型请求",
+      quinOneNotificationIndex,
+      "BG24 第二个 quin background Agent completion notification 没有进入父模型请求",
     );
-    expect(luanTwoNotificationIndex).toBeGreaterThan(luanOneNotificationIndex);
+    expect(quinTwoNotificationIndex).toBeGreaterThan(quinOneNotificationIndex);
 
     await startNewBackgroundDraft();
     await waitForV4ConversationState(
@@ -2248,29 +2248,29 @@ describe("会话区 Background Runtime Task E2E", () => {
       "BG24 第二个 notification 处理中切回原 task 后 cc running Agent row 没有恢复",
     );
     await waitForV4AssistantMessageContaining(
-      "background-agent-control-preserve-luan-two-notification-ok",
+      "background-agent-control-preserve-quin-two-notification-ok",
     );
     await waitForBackgroundTaskControlRow(
       "agent",
       "E2E BG24 cc keepalive agent",
-      "BG24 第二个 luan Agent 完成后 cc running Agent row 被错误清掉",
+      "BG24 第二个 quin Agent 完成后 cc running Agent row 被错误清掉",
     );
 
-    const luanNotificationIndex = await waitForFirstRequestIndex(
+    const quinNotificationIndex = await waitForFirstRequestIndex(
       {
         includes: [
           "E2E_BACKGROUND_AGENT_CONTROL_PRESERVE",
           "<task-notification>",
-          "<tool-use-id>toolu_e2e_bg24_luan_three_agent</tool-use-id>",
+          "<tool-use-id>toolu_e2e_bg24_quin_three_agent</tool-use-id>",
           "<status>completed</status>",
-          "E2E_BG24_LUAN_THREE_CHILD_DONE",
+          "E2E_BG24_QUIN_THREE_CHILD_DONE",
         ],
         lastUserMessageIncludes: ["<task-notification>"],
       },
-      luanTwoNotificationIndex,
-      "BG24 第三个 luan background Agent completion notification 没有进入父模型请求",
+      quinTwoNotificationIndex,
+      "BG24 第三个 quin background Agent completion notification 没有进入父模型请求",
     );
-    expect(luanNotificationIndex).toBeGreaterThan(luanTwoNotificationIndex);
+    expect(quinNotificationIndex).toBeGreaterThan(quinTwoNotificationIndex);
     const afterTodoIndex = await waitForFirstRequestIndex(
       {
         includes: [
@@ -2279,26 +2279,26 @@ describe("会话区 Background Runtime Task E2E", () => {
           "E2E_BG24_TODO_UPDATED",
         ],
       },
-      luanNotificationIndex,
-      "BG24 luan notification 中的 TodoWrite tool result 没有进入后续父模型请求",
+      quinNotificationIndex,
+      "BG24 quin notification 中的 TodoWrite tool result 没有进入后续父模型请求",
     );
-    expect(afterTodoIndex).toBeGreaterThan(luanNotificationIndex);
+    expect(afterTodoIndex).toBeGreaterThan(quinNotificationIndex);
     await waitForV4AssistantMessageContaining(
-      "background-agent-control-preserve-luan-notification-ok",
+      "background-agent-control-preserve-quin-notification-ok",
     );
-    await waitForIdle("BG24 luan Agent notification 后会话没有回到 idle");
+    await waitForIdle("BG24 quin Agent notification 后会话没有回到 idle");
     const presenceProbe = await stopBackgroundTaskControlPresenceProbe();
     expect(presenceProbe.observedPresent).toBe(true);
     expect(presenceProbe.missingTransitions).toEqual([]);
     await waitForNoBackgroundTaskControlRow(
       "agent",
-      "E2E BG24 luan three agent",
-      "BG24 已完成的第三个 luan Agent row 没有从右上角面板消失",
+      "E2E BG24 quin three agent",
+      "BG24 已完成的第三个 quin Agent row 没有从右上角面板消失",
     );
     await waitForBackgroundTaskControlRow(
       "agent",
       "E2E BG24 cc keepalive agent",
-      "BG24 luan Agent 完成后 cc running Agent row 被错误清掉",
+      "BG24 quin Agent 完成后 cc running Agent row 被错误清掉",
     );
 
     await clickStopBackgroundTaskControlRow("agent", "E2E BG24 cc keepalive agent");
@@ -2312,10 +2312,10 @@ describe("会话区 Background Runtime Task E2E", () => {
         ],
         lastUserMessageIncludes: ["<task-notification>"],
       },
-      luanNotificationIndex,
+      quinNotificationIndex,
       "BG24 cc background Agent stop notification 没有进入父模型请求",
     );
-    expect(stopNotificationIndex).toBeGreaterThan(luanNotificationIndex);
+    expect(stopNotificationIndex).toBeGreaterThan(quinNotificationIndex);
     await waitForV4AssistantMessageContaining("background-agent-control-preserve-cc-stopped-ok");
     await waitForIdle("BG24 cc Agent stop notification 后会话没有回到 idle");
     await waitForNoBackgroundTaskControlRow(
@@ -2467,10 +2467,10 @@ async function startVisibleUserMessageSampler() {
         samples: VisibleUserMessageSample[];
       };
       const sampleWindow = window as typeof window & {
-        __luanBg17UserMessageSampler?: SamplerState;
+        __quinBg17UserMessageSampler?: SamplerState;
       };
-      if (sampleWindow.__luanBg17UserMessageSampler) {
-        clearInterval(sampleWindow.__luanBg17UserMessageSampler.intervalId);
+      if (sampleWindow.__quinBg17UserMessageSampler) {
+        clearInterval(sampleWindow.__quinBg17UserMessageSampler.intervalId);
       }
       const collect = () => {
         const root = document.querySelector<HTMLElement>(`[data-testid="${messagesTestId}"]`);
@@ -2480,12 +2480,12 @@ async function startVisibleUserMessageSampler() {
           id: element.getAttribute("data-message-id"),
           text: element.innerText.replace(/\u00a0/g, " ").trim(),
         }));
-        sampleWindow.__luanBg17UserMessageSampler?.samples.push({
+        sampleWindow.__quinBg17UserMessageSampler?.samples.push({
           at: Date.now(),
           messages,
         });
       };
-      sampleWindow.__luanBg17UserMessageSampler = {
+      sampleWindow.__quinBg17UserMessageSampler = {
         intervalId: setInterval(collect, 50),
         samples: [],
       };
@@ -2499,17 +2499,17 @@ async function startVisibleUserMessageSampler() {
 async function stopVisibleUserMessageSampler() {
   return await browser.execute(() => {
     const sampleWindow = window as typeof window & {
-      __luanBg17UserMessageSampler?: {
+      __quinBg17UserMessageSampler?: {
         intervalId: ReturnType<typeof setInterval>;
         samples: VisibleUserMessageSample[];
       };
     };
-    const sampler = sampleWindow.__luanBg17UserMessageSampler;
+    const sampler = sampleWindow.__quinBg17UserMessageSampler;
     if (!sampler) {
       return [] satisfies VisibleUserMessageSample[];
     }
     clearInterval(sampler.intervalId);
-    delete sampleWindow.__luanBg17UserMessageSampler;
+    delete sampleWindow.__quinBg17UserMessageSampler;
     return sampler.samples;
   });
 }
@@ -2748,9 +2748,9 @@ async function startBackgroundTaskControlPresenceProbe(
   await openV4ComposerRunningBackgroundWorks();
   await browser.execute(
     (expectedKind, expectedText, expectedTaskId, v4SessionPanePrefix) => {
-      const probeKey = "__luanBackgroundTaskControlPresenceProbe";
+      const probeKey = "__quinBackgroundTaskControlPresenceProbe";
       const probeWindow = window as typeof window & {
-        __luanBackgroundTaskControlPresenceProbe?: {
+        __quinBackgroundTaskControlPresenceProbe?: {
           intervalId: number;
           missingTransitions: Array<{
             atMs: number;
@@ -2826,7 +2826,7 @@ async function startBackgroundTaskControlPresenceProbe(
         if (state.hasReturnedToTask && state.wasPresent === true && !present) {
           const store = (
             window as typeof window & {
-              __luanSessionStoreE2E?: {
+              __quinSessionStoreE2E?: {
                 getState: () => {
                   workspaces: Record<
                     string,
@@ -2846,7 +2846,7 @@ async function startBackgroundTaskControlPresenceProbe(
                 };
               };
             }
-          ).__luanSessionStoreE2E;
+          ).__quinSessionStoreE2E;
           const taskRuntime = Object.values(store?.getState().workspaces ?? {})
             .map((workspace) => workspace.taskRuntimeByTaskId?.[expectedTaskId])
             .find(Boolean);
@@ -2877,9 +2877,9 @@ async function startBackgroundTaskControlPresenceProbe(
 
 async function stopBackgroundTaskControlPresenceProbe(): Promise<BackgroundTaskControlPresenceProbeResult> {
   return browser.execute(() => {
-    const probeKey = "__luanBackgroundTaskControlPresenceProbe";
+    const probeKey = "__quinBackgroundTaskControlPresenceProbe";
     const probeWindow = window as typeof window & {
-      __luanBackgroundTaskControlPresenceProbe?: {
+      __quinBackgroundTaskControlPresenceProbe?: {
         intervalId: number;
         missingTransitions: BackgroundTaskControlPresenceProbeResult["missingTransitions"];
         observedPresent: boolean;

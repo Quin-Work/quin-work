@@ -1,5 +1,5 @@
-import type { HelloMessage, HelloAckMessage } from "@luan/shared";
-import { LUAN_VERSION, formatZodError, helloMessageSchema } from "@luan/shared";
+import type { HelloMessage, HelloAckMessage } from "@quin/shared";
+import { QUIN_VERSION, formatZodError, helloMessageSchema } from "@quin/shared";
 import type { StdioStream } from "./backend.js";
 
 const MAX_HANDSHAKE_DIAGNOSTIC_CHARS = 2048;
@@ -12,9 +12,9 @@ export interface HandshakeResult {
 
 /**
  * Perform the client-side handshake:
- * 1. Read lines from stdout until we find a luan-hello JSON
+ * 1. Read lines from stdout until we find a quin-hello JSON
  *    (skip SSH banner/motd lines)
- * 2. Send a luan-hello-ack to stdin
+ * 2. Send a quin-hello-ack to stdin
  * 3. Return the hello info and any remaining data
  */
 export function performHandshake(
@@ -46,7 +46,7 @@ export function performHandshake(
     };
 
     const timeout = setTimeout(() => {
-      rejectWithDiagnostics("Handshake timeout: no luan-hello received within timeout");
+      rejectWithDiagnostics("Handshake timeout: no quin-hello received within timeout");
     }, timeoutMs);
 
     const onData = (chunk: Buffer) => {
@@ -76,8 +76,8 @@ export function performHandshake(
 
               // Send ack
               const ack: HelloAckMessage = {
-                type: "luan-hello-ack",
-                version: LUAN_VERSION,
+                type: "quin-hello-ack",
+                version: QUIN_VERSION,
                 clientId,
               };
               stream.stdin.write(JSON.stringify(ack) + "\n");
@@ -92,9 +92,9 @@ export function performHandshake(
               rawValue &&
               typeof rawValue === "object" &&
               "type" in rawValue &&
-              (rawValue as { type?: unknown }).type === "luan-hello"
+              (rawValue as { type?: unknown }).type === "quin-hello"
             ) {
-              rejectWithDiagnostics(`Invalid luan-hello: ${formatZodError(result.error)}`);
+              rejectWithDiagnostics(`Invalid quin-hello: ${formatZodError(result.error)}`);
               return;
             }
           } catch {

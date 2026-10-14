@@ -1,6 +1,6 @@
-import type { WorkspaceFileEntry } from "@luan/shared";
+import type { WorkspaceFileEntry } from "@quin/shared";
 import { logger } from "@/logger.js";
-import { unpackWorkspaceFileEntries } from "@luan/shared/workspaceFileEntriesCodec";
+import { unpackWorkspaceFileEntries } from "@quin/shared/workspaceFileEntriesCodec";
 import {
   filterWorkspaceFileSearchCandidates,
   mapWorkspaceFileEntriesToSearchCandidates,
@@ -67,7 +67,7 @@ export function createWorkerWorkspaceFileSearchFilterBackend(): WorkspaceFileSea
   try {
     worker = new Worker(new URL("./workspaceFileSearchFilter.worker.ts", import.meta.url), {
       type: "module",
-      name: "luan-workspace-file-search",
+      name: "quin-workspace-file-search",
     });
   } catch (error) {
     // 降级路径：非常老的事件循环/测试环境不支持 module worker 时回退同步打分。

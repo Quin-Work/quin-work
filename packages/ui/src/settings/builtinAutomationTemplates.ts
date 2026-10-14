@@ -4,7 +4,7 @@ import type { ScheduledAutomationTemplate } from "@/settings/automationTemplateC
  * 内置定时任务模板（本地优先）。
  *
  * 为什么必须有这一份：定时模板目录原本只来自远端 Client Scenes 接口
- * （`LUAN_CLIENT_SCENES_URL`），自托管 / 离线 / 内网环境拿不到任何模板，
+ * （`QUIN_CLIENT_SCENES_URL`），自托管 / 离线 / 内网环境拿不到任何模板，
  * 页面就只剩"无可用模板"——那是本地优先产品最不该出现的空态。
  *
  * 与远端目录**合并**而不是二选一：内置的三条永远在（每天可用），

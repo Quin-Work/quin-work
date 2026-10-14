@@ -1,5 +1,5 @@
 /**
- * 逻辑方向迁移工具（PRD-Luan-Work.md FR-9.5 的「逐步迁移」那一半）。
+ * 逻辑方向迁移工具（PRD-Quin-Work.md FR-9.5 的「逐步迁移」那一半）。
  *
  *   node --import tsx scripts/logical-migrate.mts <文件…>
  *

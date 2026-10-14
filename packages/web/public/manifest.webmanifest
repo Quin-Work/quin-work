@@ -1,7 +1,7 @@
 {
-  "name": "Luan Work",
-  "short_name": "Luan",
-  "description": "Luan Work Web：远程工作区、会话与任务。可安装到桌面与主屏，离线可打开已访问过的界面。",
+  "name": "Quin Work",
+  "short_name": "Quin",
+  "description": "Quin Work Web：远程工作区、会话与任务。可安装到桌面与主屏，离线可打开已访问过的界面。",
   "id": "/",
   "start_url": "/",
   "scope": "/",

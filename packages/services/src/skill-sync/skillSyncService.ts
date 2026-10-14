@@ -11,7 +11,7 @@ import type {
   SkillSyncCandidateListResult,
   SkillSyncImportResult,
   SkillSyncRemoteStatusResult,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { ISkillSyncService } from "./skillSync.js";
 import { createSkillSyncArchive, extractSkillSyncArchive } from "./skillSyncArchive.js";
 import { normalizeSkillSyncRelativePath, resolveSkillSyncPathWithin } from "./skillSyncPath.js";
@@ -36,7 +36,7 @@ export function createSkillSyncService(options?: { maxArchiveBytes?: number }): 
       };
     },
     async listRemoteUserSkillStatuses(params): Promise<SkillSyncRemoteStatusResult> {
-      const root = getUserLuanSkillRoot();
+      const root = getUserQuinSkillRoot();
       const existingSkillPathByName = await collectUserSkillDirectoryPathByName();
       // skill sync service 会通过 RPC 暴露给 renderer / remote 客户端；
       // directoryName 不能只信 UI 候选，必须在服务端限制为 skills 根内的安全相对路径。
@@ -108,7 +108,7 @@ export function createSkillSyncService(options?: { maxArchiveBytes?: number }): 
       };
     },
     async checkRemoteUserSkillWriteAccess() {
-      return checkRemoteSyncDirectoryWriteAccess(getUserLuanSkillRoot());
+      return checkRemoteSyncDirectoryWriteAccess(getUserQuinSkillRoot());
     },
     async importSkillsArchive(params): Promise<SkillSyncImportResult> {
       if (params.overwrite) {
@@ -130,8 +130,8 @@ function resolveUserHomeDir(): string {
   return process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir();
 }
 
-function getUserLuanSkillRoot(): string {
-  return join(resolveUserHomeDir(), ".luan", "skills");
+function getUserQuinSkillRoot(): string {
+  return join(resolveUserHomeDir(), ".quin", "skills");
 }
 
 function getUserAgentsSkillRoot(): string {
@@ -140,26 +140,26 @@ function getUserAgentsSkillRoot(): string {
 
 async function collectUserSkillCandidates(): Promise<SkillSyncCandidate[]> {
   const seenSkillRealpaths = new Set<string>();
-  const userLuanSkillRoot = getUserLuanSkillRoot();
-  const rawLuanCandidates = await collectUserSkillCandidatesInRoot(userLuanSkillRoot);
-  const luanDirectoryNames = await collectCoveredSkillDirectoryNamesInRoot(userLuanSkillRoot);
-  const luanSkillNameKeys = new Set(
-    rawLuanCandidates.map((candidate) => normalizeSkillNameKey(candidate.name)),
+  const userQuinSkillRoot = getUserQuinSkillRoot();
+  const rawQuinCandidates = await collectUserSkillCandidatesInRoot(userQuinSkillRoot);
+  const quinDirectoryNames = await collectCoveredSkillDirectoryNamesInRoot(userQuinSkillRoot);
+  const quinSkillNameKeys = new Set(
+    rawQuinCandidates.map((candidate) => normalizeSkillNameKey(candidate.name)),
   );
-  const luanCandidates = await dedupeCandidatesByCanonicalSkillPath(
-    rawLuanCandidates,
+  const quinCandidates = await dedupeCandidatesByCanonicalSkillPath(
+    rawQuinCandidates,
     seenSkillRealpaths,
   );
   const agentsCandidates = await dedupeCandidatesByCanonicalSkillPath(
     (await collectUserSkillCandidatesInRoot(getUserAgentsSkillRoot())).filter(
       (candidate) =>
-        !luanDirectoryNames.has(candidate.directoryName) &&
-        !luanSkillNameKeys.has(normalizeSkillNameKey(candidate.name)),
+        !quinDirectoryNames.has(candidate.directoryName) &&
+        !quinSkillNameKeys.has(normalizeSkillNameKey(candidate.name)),
     ),
     seenSkillRealpaths,
   );
 
-  return [...luanCandidates, ...agentsCandidates].sort((left, right) =>
+  return [...quinCandidates, ...agentsCandidates].sort((left, right) =>
     left.directoryName.localeCompare(right.directoryName),
   );
 }
@@ -378,7 +378,7 @@ async function collectSkillDirectoryPathByName(root: string): Promise<Map<string
 }
 
 async function collectUserSkillDirectoryPathByName(): Promise<Map<string, string>> {
-  const result = await collectSkillDirectoryPathByName(getUserLuanSkillRoot());
+  const result = await collectSkillDirectoryPathByName(getUserQuinSkillRoot());
   const agentsSkillPathByName = await collectSkillDirectoryPathByName(getUserAgentsSkillRoot());
   for (const [nameKey, directoryPath] of agentsSkillPathByName) {
     if (!result.has(nameKey)) {
@@ -392,7 +392,7 @@ async function importArchive(
   archive: Uint8Array,
   maxArchiveBytes: number,
 ): Promise<SkillSyncImportResult> {
-  const targetRoot = getUserLuanSkillRoot();
+  const targetRoot = getUserQuinSkillRoot();
   await mkdir(targetRoot, { recursive: true });
   const tempRoot = join(targetRoot, `.sync-tmp-${randomUUID()}`);
   await mkdir(tempRoot, { recursive: true });
@@ -403,8 +403,8 @@ async function importArchive(
       maxExtractedBytes: maxArchiveBytes,
     });
     const extractedSkillDirectories = await collectExtractedSkillDirectories(tempRoot);
-    // 远端 SkillsService 会同时读取用户级 .luan/skills 和 .agents/skills。
-    // 同名 skill 已在兼容目录存在时也必须跳过，避免同步后在 .luan 下生成重复来源。
+    // 远端 SkillsService 会同时读取用户级 .quin/skills 和 .agents/skills。
+    // 同名 skill 已在兼容目录存在时也必须跳过，避免同步后在 .quin 下生成重复来源。
     const existingSkillPathByName = await collectUserSkillDirectoryPathByName();
     const results: SkillSyncImportResult["results"] = [];
     for (const extracted of extractedSkillDirectories) {

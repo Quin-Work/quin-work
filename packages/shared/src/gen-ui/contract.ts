@@ -5,13 +5,13 @@ export const GEN_UI_HTML_MAX_BYTES = 5_000_000;
 export const GEN_UI_STATE_MAX_BYTES = 16 * 1024;
 export const GEN_UI_STATE_MAX_ENTRIES = 100;
 export const GEN_UI_CONTEXT_MAX_BYTES = 64 * 1024;
-export const GEN_UI_GLOBALS_EVENT = "luan:set_globals";
-export const GEN_UI_STATE_CONTEXT_KEY = "luan/genUiState";
-export const GEN_UI_TWEAK_CONTEXT_KEY = "luan/genUiTweaks";
-export const GEN_UI_STATE_METHOD = "luan/gen-ui/state";
-export const GEN_UI_FOLLOW_UP_METHOD = "luan/gen-ui/follow-up";
-export const GEN_UI_TWEAK_METHOD = "luan/gen-ui/tweak";
-export const GEN_UI_PRESENTATION_METHOD = "luan/gen-ui/presentation";
+export const GEN_UI_GLOBALS_EVENT = "quin:set_globals";
+export const GEN_UI_STATE_CONTEXT_KEY = "quin/genUiState";
+export const GEN_UI_TWEAK_CONTEXT_KEY = "quin/genUiTweaks";
+export const GEN_UI_STATE_METHOD = "quin/gen-ui/state";
+export const GEN_UI_FOLLOW_UP_METHOD = "quin/gen-ui/follow-up";
+export const GEN_UI_TWEAK_METHOD = "quin/gen-ui/tweak";
+export const GEN_UI_PRESENTATION_METHOD = "quin/gen-ui/presentation";
 export const GEN_UI_STATIC_DOMAINS = [
   "cdnjs.cloudflare.com",
   "esm.sh",

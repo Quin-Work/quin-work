@@ -8,7 +8,7 @@
   ],
   "fileFixtures": [
     {
-      "path": ".luan-e2e/conversation-session-tool-stage-grouping-live-transition",
+      "path": ".quin-e2e/conversation-session-tool-stage-grouping-live-transition",
       "source": "created-by-spec",
       "description": "TGE01 Read/Write/Edit 使用的 case-owned workspace fixture。"
     }

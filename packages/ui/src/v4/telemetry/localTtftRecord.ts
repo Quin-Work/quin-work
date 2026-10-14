@@ -6,8 +6,8 @@ import {
   type LocalTtftFacts,
   type LocalTtftRecord,
   type LocalTtftOutputKind,
-} from "@luan/shared";
-import type { ConversationRow } from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared";
+import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
 export interface LocalTtftPending {
   context: LocalTtftContext;
   workspace: string;

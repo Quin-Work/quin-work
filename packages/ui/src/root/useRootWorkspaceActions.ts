@@ -6,9 +6,9 @@ import {
   type IPlatformService,
   type RemoteTarget,
   type UserInfo,
-  type LuanTaskClientMode,
-} from "@luan/shared";
-import type { IServiceAccessor } from "@luan/services";
+  type QuinTaskClientMode,
+} from "@quin/shared";
+import type { IServiceAccessor } from "@quin/services";
 import type { CreateTaskRequest } from "@/app-shell/types.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
@@ -18,7 +18,7 @@ import { parseWslUncWorkspacePath } from "@/lib/wslUncWorkspace.js";
 import { logger } from "@/logger.js";
 import { openFolderFromWorkspaceEntry } from "@/root/openWorkspaceFolderEntry.js";
 import { useConversationWorkspaceActions } from "@/root/useConversationWorkspaceActions.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { isWorkspaceReadOnly, type TabStore, type TabStoreState } from "@/store/tabStore.js";
 import type { RootProps } from "@/root/types.js";
 import {
@@ -89,7 +89,7 @@ export function useRootWorkspaceActions({
   onOpenRemoteConnection,
   workbenchGroupClientMode = "desktop-continuous",
 }: {
-  intl: ReturnType<typeof import("@/i18n/IntlProvider.js").useLuanIntl>["intl"];
+  intl: ReturnType<typeof import("@/i18n/IntlProvider.js").useQuinIntl>["intl"];
   platform: IPlatformService;
   services: IServiceAccessor;
   tabStoreApi: TabStore;
@@ -107,7 +107,7 @@ export function useRootWorkspaceActions({
   onProviderFamilyDomainClearedAfterLogout?: () => void;
   userId?: string;
   onOpenRemoteConnection?: (preference?: OpenRemoteConnectionPreference) => void;
-  workbenchGroupClientMode?: LuanTaskClientMode;
+  workbenchGroupClientMode?: QuinTaskClientMode;
 }) {
   const [workspaceActionError, setWorkspaceActionError] = useState<string | null>(null);
   const requestConfirmation = useConfirmDialog();
@@ -153,7 +153,7 @@ export function useRootWorkspaceActions({
         useWorkbenchGroupStore.getState().deactivateActiveGroup();
         usePaneLayoutStore.getState().resetToPrimaryPane();
       }
-      useLuanSessionStore.getState().startDraft(workspacePath, undefined, workspaceIdentity);
+      useQuinSessionStore.getState().startDraft(workspacePath, undefined, workspaceIdentity);
     },
     [workbenchGroupClientMode],
   );
@@ -245,7 +245,7 @@ export function useRootWorkspaceActions({
       // group / paneLayout 中继续拆一个 draft；目标 workspace 取 focused pane。
       useWorkbenchGroupStore.getState().deactivateActiveGroup();
       usePaneLayoutStore.getState().resetToPrimaryPane();
-      useLuanSessionStore
+      useQuinSessionStore
         .getState()
         .startDraft(
           newTaskTarget.workspacePath,
@@ -269,7 +269,7 @@ export function useRootWorkspaceActions({
             ...(initialPromptMention ? { mention: initialPromptMention } : {}),
           },
         );
-        useLuanSessionStore
+        useQuinSessionStore
           .getState()
           .requestComposerTextInsert(
             newTaskTarget.workspacePath,

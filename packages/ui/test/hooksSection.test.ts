@@ -1,17 +1,17 @@
-import type { IHooksService } from "@luan/services";
-import type { Hook } from "@luan/shared";
+import type { IHooksService } from "@quin/services";
+import type { Hook } from "@quin/shared";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { HookForm } from "@/settings/HookForm.js";
 import { HooksList, groupHookSections } from "@/settings/HooksList.js";
 import {
   buildPluginHookRows,
   filterPluginHooksByScope,
-  isReadOnlyLuanHook,
+  isReadOnlyQuinHook,
   resolveLatestReviewScopeTarget,
 } from "@/settings/HooksSection.js";
 import { useHooksStore } from "@/store/hooksStore.js";
@@ -35,14 +35,14 @@ describe("Hooks settings page", () => {
       [],
       [
         {
-          pluginId: "computer-use@luan-plugins-official",
+          pluginId: "computer-use@quin-plugins-official",
           pluginName: "computer-use",
           detail: { event: "PreToolUse", type: "command", command: "official" },
           pluginEnabled: true,
         },
         {
-          pluginId: "luan-cua@custom-marketplace",
-          pluginName: "luan-cua",
+          pluginId: "quin-cua@custom-marketplace",
+          pluginName: "quin-cua",
           detail: { event: "PreToolUse", type: "command", command: "custom" },
           pluginEnabled: true,
         },
@@ -55,8 +55,8 @@ describe("Hooks settings page", () => {
         .filter((section) => section.kind === "plugin")
         .flatMap((section) => section.hooks.map((hook) => hook.pluginId)),
     ).toEqual([
-      "computer-use@luan-plugins-official",
-      "luan-cua@custom-marketplace",
+      "computer-use@quin-plugins-official",
+      "quin-cua@custom-marketplace",
     ]);
   });
 
@@ -187,7 +187,7 @@ describe("Hooks settings page", () => {
     expect(saved[0]?.hooks.map((hook) => hook.id)).toEqual(["hook-b"]);
   });
 
-  it("imports a compatibility hook as an enabled Luan Work hook", async () => {
+  it("imports a compatibility hook as an enabled Quin Work hook", async () => {
     const legacy: Hook = {
       id: "legacy",
       event: "Stop",
@@ -226,7 +226,7 @@ describe("Hooks settings page", () => {
         command: "echo legacy",
         enabled: true,
         location: expect.objectContaining({
-          source: "luan",
+          source: "quin",
           scope: "project",
         }),
       }),
@@ -272,7 +272,7 @@ describe("Hooks settings page", () => {
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(
           TooltipProvider,
@@ -351,7 +351,7 @@ describe("Hooks settings page", () => {
     };
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           TooltipProvider,
@@ -378,7 +378,7 @@ describe("Hooks settings page", () => {
   it("renders an existing status message as an editable typed field", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(HookForm, {
           hook: {
@@ -439,7 +439,7 @@ describe("Hooks settings page", () => {
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(
           TooltipProvider,
@@ -474,7 +474,7 @@ describe("Hooks settings page", () => {
     const untrustedConfiguredOn = workspaceConfiguredHook("pending_trust");
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(
           TooltipProvider,
@@ -504,7 +504,7 @@ describe("Hooks settings page", () => {
   it("持久信任后隐藏 Trust，并恢复配置开关的真实值与可操作性", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(
           TooltipProvider,
@@ -530,25 +530,25 @@ describe("Hooks settings page", () => {
     expect(html).not.toMatch(/role="switch"[^>]*disabled=""/u);
   });
 
-  // P3 回归：editable=false 的上游/祖先 luan.json Hook 是只读工作区 Hook，必须留在
+  // P3 回归：editable=false 的上游/祖先 quin.json Hook 是只读工作区 Hook，必须留在
   // Installed 分组走行内 Trust，而不是进 Legacy 显示必然失败的 Import。
-  it("readonly luan workspace hook stays in installed section with trust, not legacy import", () => {
+  it("readonly quin workspace hook stays in installed section with trust, not legacy import", () => {
     const readOnlyHook: Hook = {
       ...workspaceConfiguredHook("pending_trust"),
       editable: false,
       location: {
-        source: "luan",
+        source: "quin",
         scope: "project",
-        directoryPath: "/ancestor/.luan",
+        directoryPath: "/ancestor/.quin",
         projectPath: "/workspace",
       },
     };
-    expect(isReadOnlyLuanHook(readOnlyHook)).toBe(true);
-    expect(isReadOnlyLuanHook(workspaceConfiguredHook("pending_trust"))).toBe(false);
+    expect(isReadOnlyQuinHook(readOnlyHook)).toBe(true);
+    expect(isReadOnlyQuinHook(workspaceConfiguredHook("pending_trust"))).toBe(false);
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(
           TooltipProvider,
@@ -713,9 +713,9 @@ function configuredHook(): Hook {
     args: ["hook.mjs"],
     enabled: true,
     location: {
-      source: "luan",
+      source: "quin",
       scope: "project",
-      directoryPath: "/workspace/.luan",
+      directoryPath: "/workspace/.quin",
       projectPath: "/workspace",
     },
   };
@@ -736,7 +736,7 @@ function workspaceConfiguredHook(
       declarationEnabled: true,
       runtimeHooksEnabled: true,
       configuredEnabled: true,
-      sourcePath: ".luan/config.json",
+      sourcePath: ".quin/config.json",
       trustState,
     },
   };

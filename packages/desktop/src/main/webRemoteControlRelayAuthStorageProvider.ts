@@ -1,5 +1,5 @@
-import type { ICredentialService } from "@luan/services";
-import type { AppSettings } from "@luan/shared";
+import type { ICredentialService } from "@quin/services";
+import type { AppSettings } from "@quin/shared";
 
 export const WEB_REMOTE_CONTROL_EXTERNAL_RELAY_PASS_HASH_CREDENTIAL_KEY =
   "web-remote-control:external-relay:pass_hash";

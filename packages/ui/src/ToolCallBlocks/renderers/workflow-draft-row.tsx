@@ -1,9 +1,9 @@
 import { useMemo, type ReactNode } from "react";
-import type { ToolCallCreateWorkflowDisplay } from "@luan/shared/luan-protocol-v4";
+import type { ToolCallCreateWorkflowDisplay } from "@quin/shared/quin-protocol-v4";
 import { CodeBlock, CodeBlockHeader } from "@/components/ai-elements/code-block.js";
 import { cn } from "@/components/lib/utils.js";
 import { DRAFT_FEEDBACK_DOT } from "@/components/workflow-graph/run-status-presentation.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { WorkflowDraftPosition } from "@/ToolCallBlocks/shared.js";
 import {
   formatWorkflowFeedbackTooltip,
@@ -52,7 +52,7 @@ export function useWorkflowDraftRowSlots({
   diagnostics,
   saved,
 }: WorkflowDraftRowInput): WorkflowDraftRowSlots {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const ordinal = workflowDraftOrdinalShown(draft, { compileErrors, inFlight });
   const inFlightOrdinal = workflowDraftOrdinalShown(draft, { compileErrors: false, inFlight });
   const inFlightOrdinalText =
@@ -156,7 +156,7 @@ export function workflowDraftOrdinalShown(
 }
 
 export function WorkflowDraftOrdinal({ ordinal }: { ordinal: number }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <span className="shrink-0 whitespace-nowrap tabular-nums" data-testid="workflow-draft-ordinal">
       {intl.formatMessage(

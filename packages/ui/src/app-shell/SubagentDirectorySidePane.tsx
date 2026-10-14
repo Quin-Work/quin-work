@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState } from "react";
-import type { LuanSessionEndedSubagent } from "@luan/shared";
-import type { RunningSubagentSummary } from "@luan/shared/luan-protocol-v4";
+import type { QuinSessionEndedSubagent } from "@quin/shared";
+import type { RunningSubagentSummary } from "@quin/shared/quin-protocol-v4";
 import {
   BanIcon,
   CheckCircle2Icon,
@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { useSessionSubagents } from "@/hooks/useSessionSubagents.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type {
   OpenScopedSubagentSideTabRequest,
   SubagentDirectorySidePaneTab,
@@ -25,7 +25,7 @@ import {
 } from "@/v4/V4ConversationContext.js";
 import { useConversationProjection } from "@/v4/useConversationProjection.js";
 
-type DirectoryItem = RunningSubagentSummary | LuanSessionEndedSubagent;
+type DirectoryItem = RunningSubagentSummary | QuinSessionEndedSubagent;
 
 const EMPTY_RUNNING: readonly RunningSubagentSummary[] = [];
 
@@ -71,7 +71,7 @@ const DirectoryRow = memo(function DirectoryRow({
   item: DirectoryItem;
   onOpen: (item: DirectoryItem) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const timestamp = "endedAt" in item ? item.endedAt : item.startedAt;
   return (
     <button
@@ -136,7 +136,7 @@ const SubagentDirectoryContents = memo(function SubagentDirectoryContents({
   tab: SubagentDirectorySidePaneTab;
   onOpenSubagentSession: (request: OpenScopedSubagentSideTabRequest) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { layer } = useV4Conversation();
   const [lease, setLease] = useState<SessionLease | null>(null);
   const projection = useConversationProjection(lease);

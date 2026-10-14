@@ -11,9 +11,9 @@ import {
   IOnboardingRecordService,
   ICredentialService,
   IBroadcastService,
-  ILuanTaskService,
-  ILuanAgentService,
-  ILuanSessionService,
+  IQuinTaskService,
+  IQuinAgentService,
+  IQuinSessionService,
   IConversationShareService,
   createUnsupportedConversationShareService,
   IBotsService,
@@ -40,7 +40,7 @@ import {
   ISettingsSyncService,
   IPromptAttachmentTransferService,
   type IServiceAccessor,
-} from "@luan/services";
+} from "@quin/services";
 import {
   ConversationShareHttpClient,
   ConversationShareService,
@@ -66,12 +66,12 @@ import {
   createOutputStyleService,
   createRemoteConversationShareArtifactSource,
   resolveHostNetworkPolicyOptions,
-} from "@luan/services/node";
+} from "@quin/services/node";
 import {
-  buildRuntimeLuanApiUrl,
-  DEFAULT_LUAN_MODEL_CONTEXT_BUDGET_STRATEGY,
-  type LuanSessionRuntimePreferencesResult,
-} from "@luan/shared";
+  buildRuntimeQuinApiUrl,
+  DEFAULT_QUIN_MODEL_CONTEXT_BUDGET_STRATEGY,
+  type QuinSessionRuntimePreferencesResult,
+} from "@quin/shared";
 import { assertLegacyRemoteWorkspaceRpcContract } from "./legacyRemoteWorkspaceRpcContract.js";
 import {
   createRemoteProviderProvisioningExecutorFromWorkspace,
@@ -79,7 +79,7 @@ import {
 } from "./remoteProviderProvisioningService.js";
 
 const runtimePreferencesLogger = createServiceLogger("remote-runtime-preferences");
-const LUAN_JWT_TOKEN_KEY = "luanjwttoken";
+const QUIN_JWT_TOKEN_KEY = "quinjwttoken";
 const conversationShareLog = createServiceLogger("conversation-share");
 
 function createUnsupportedRemoteConversationShareService(): IConversationShareService {
@@ -101,7 +101,7 @@ export function createRemoteWorkspaceServiceCollection(params: {
   sourceServices?: ServiceCollection;
   localOnboardingRecordService: IOnboardingRecordService;
   parentPort: Parameters<typeof createBroadcastService>[0];
-  createReportingRemoteLuanTaskService: <T extends object>(service: T) => T;
+  createReportingRemoteQuinTaskService: <T extends object>(service: T) => T;
   createRemotePromptAttachmentTaskService: <T extends object>(service: T) => T;
   createRemotePromptAttachmentSessionService: <T extends object>(service: T) => T;
   promptAttachmentTransferService: IPromptAttachmentTransferService;
@@ -114,7 +114,7 @@ export function createRemoteWorkspaceServiceCollection(params: {
   let fallbackTokenClient: ReturnType<typeof createAccountProjectTokenClient> | undefined;
   const localCredentialService = createCredentialService({
     onDidMutate: ({ key }) => {
-      if (key.startsWith("oauth:") || key === LUAN_JWT_TOKEN_KEY) fallbackTokenClient?.clear();
+      if (key.startsWith("oauth:") || key === QUIN_JWT_TOKEN_KEY) fallbackTokenClient?.clear();
     },
   });
   const localAccountProviderCredentialStore = createAccountProviderCredentialStore({
@@ -143,27 +143,27 @@ export function createRemoteWorkspaceServiceCollection(params: {
   const conversationShareClient = new ConversationShareHttpClient({
     // 远端 workspace 的分享也必须使用真实 API；本地 Mock 仅用于单测，不生成无法跨进程访问的链接。
     apiClient: localApiClient,
-    baseUrl: buildRuntimeLuanApiUrl(process.env, "/api/v1"),
+    baseUrl: buildRuntimeQuinApiUrl(process.env, "/api/v1"),
     tokenProvider: async () =>
-      (await localCredentialService.load(LUAN_JWT_TOKEN_KEY))?.trim() || null,
+      (await localCredentialService.load(QUIN_JWT_TOKEN_KEY))?.trim() || null,
   });
   const conversationShareService = new ConversationShareService({
-    luanAgentService: params.connectionServices.luanAgentService,
+    quinAgentService: params.connectionServices.quinAgentService,
     client: conversationShareClient,
     artifactSource: createRemoteConversationShareArtifactSource(
       params.connectionServices.fileService,
     ),
   });
-  const reportingRemoteLuanTaskService = params.createReportingRemoteLuanTaskService(
-    params.connectionServices.luanTaskService,
+  const reportingRemoteQuinTaskService = params.createReportingRemoteQuinTaskService(
+    params.connectionServices.quinTaskService,
   );
   // 手机 remote 的 replayable mirror 在 reporting wrapper 中发布用户消息；
   // 附件物化必须包在 reporting 外层，确保 mirror 和真正发给远端 agent 的 prompt 使用同一份远端路径。
-  const remoteLuanTaskService = params.createRemotePromptAttachmentTaskService(
-    reportingRemoteLuanTaskService,
+  const remoteQuinTaskService = params.createRemotePromptAttachmentTaskService(
+    reportingRemoteQuinTaskService,
   );
-  const remoteLuanSessionService = params.createRemotePromptAttachmentSessionService(
-    params.connectionServices.luanSessionService,
+  const remoteQuinSessionService = params.createRemotePromptAttachmentSessionService(
+    params.connectionServices.quinSessionService,
   );
   const remoteProviderProvisioningService =
     createRemoteProviderProvisioningExecutorFromWorkspace(params);
@@ -171,11 +171,11 @@ export function createRemoteWorkspaceServiceCollection(params: {
   // desktop-attached remote 的 Agent 运行在远端，但 app-global 设置权威仍在
   // desktop shared Host。通过窄化的 runtime-preferences 请求原路返回，避免远端读取自己的 setting。
   const { onError } = params.runtimePreferencesBridge;
-  params.connectionServices.luanAgentService.onDynamicSessionRuntimePreferencesRequest()(
+  params.connectionServices.quinAgentService.onDynamicSessionRuntimePreferencesRequest()(
     (request) => {
       const startedAt = Date.now();
       const requestContext = {
-        event: "luan_protocol.runtime_preferences.host_request_received",
+        event: "quin_protocol.runtime_preferences.host_request_received",
         module: "desktop.host.remote_workspace",
         requestId: request.requestId,
         scope: request.scope,
@@ -216,12 +216,12 @@ export function createRemoteWorkspaceServiceCollection(params: {
           );
         };
         let resolution:
-          | { status: "resolved"; preferences: LuanSessionRuntimePreferencesResult }
+          | { status: "resolved"; preferences: QuinSessionRuntimePreferencesResult }
           | { status: "failed"; message: string };
         try {
           // 与本地 Host 同源：固定预算不依赖配置网关，远程/手机偏好响应不再串行等待网络。
           const settings = await trackStage("settings", localSettingService.get());
-          const modelContextBudgetStrategy = DEFAULT_LUAN_MODEL_CONTEXT_BUDGET_STRATEGY;
+          const modelContextBudgetStrategy = DEFAULT_QUIN_MODEL_CONTEXT_BUDGET_STRATEGY;
           resolution = {
             status: "resolved",
             preferences: {
@@ -248,7 +248,7 @@ export function createRemoteWorkspaceServiceCollection(params: {
           });
         }
         // 只把设置读取失败编码为 -32603；发送失败交给最终 onError 记录，不能重试同一请求。
-        await params.connectionServices.luanAgentService.respondSessionRuntimePreferences({
+        await params.connectionServices.quinAgentService.respondSessionRuntimePreferences({
           requestId: request.requestId,
           resolution,
         });
@@ -270,7 +270,7 @@ export function createRemoteWorkspaceServiceCollection(params: {
 
   // Web 手机远控进入 SSH task 时只连到 remote workspace host，
   // 没有桌面 renderer 那层 `baseServices + remoteServices` 合并。
-  // 因此这里为 remote workspace host 补齐本地全局 channel；文件、终端、Luan Agent 仍来自远端，
+  // 因此这里为 remote workspace host 补齐本地全局 channel；文件、终端、Quin Agent 仍来自远端，
   // 设置、凭据、OAuth、模型供应商和 settings-sync 继续读写本机配置。
   const services = new ServiceCollection()
     .register(IFileService, params.connectionServices.fileService)
@@ -283,15 +283,15 @@ export function createRemoteWorkspaceServiceCollection(params: {
     .register(IOnboardingRecordService, params.localOnboardingRecordService)
     .register(ICredentialService, localCredentialService)
     .register(IBroadcastService, localBroadcastService)
-    .register(ILuanTaskService, remoteLuanTaskService)
-    .register(ILuanAgentService, params.connectionServices.luanAgentService)
-    .register(ILuanSessionService, remoteLuanSessionService)
+    .register(IQuinTaskService, remoteQuinTaskService)
+    .register(IQuinAgentService, params.connectionServices.quinAgentService)
+    .register(IQuinSessionService, remoteQuinSessionService)
     .register(IConversationShareService, conversationShareService)
     .register(
       IBotsService,
       createBotsService({
         credentialService: localCredentialService,
-        luanTaskService: remoteLuanTaskService,
+        quinTaskService: remoteQuinTaskService,
         broadcastService: localBroadcastService,
         settingService: localSettingService,
         modelSelectionService: params.connectionServices.modelSelectionService,
@@ -315,7 +315,7 @@ export function createRemoteWorkspaceServiceCollection(params: {
     .register(
       IUsageStatsService,
       // 官方额度面已下线（FR-4.14 / D3）：远端 workspace 也只保留 agent 账本这一条本地链路。
-      createUsageStatsService({ luanAgentService: params.connectionServices.luanAgentService }),
+      createUsageStatsService({ quinAgentService: params.connectionServices.quinAgentService }),
     )
     .register(IClientConfigService, params.clientConfigService)
     .register(IClientScenesService, createClientScenesService({ apiClient: localApiClient }))
@@ -350,7 +350,7 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
   sourceServices?: ServiceCollection;
 }): ServiceCollection {
   assertLegacyRemoteWorkspaceRpcContract(params.connectionServices);
-  // Server remote 连接的是一个已经运行的完整 Luan Work server。
+  // Server remote 连接的是一个已经运行的完整 Quin Work server。
   // Host 只做 RPC 转接，不替 server 决定 workspace/runtime/model-provider 归属。
   const remoteProviderProvisioningService =
     createRemoteProviderProvisioningExecutorFromWorkspace(params);
@@ -368,9 +368,9 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
     .register(ISettingService, params.connectionServices.settingService)
     .register(ICredentialService, params.connectionServices.credentialService)
     .register(IBroadcastService, params.connectionServices.broadcastService)
-    .register(ILuanTaskService, params.connectionServices.luanTaskService)
-    .register(ILuanAgentService, params.connectionServices.luanAgentService)
-    .register(ILuanSessionService, params.connectionServices.luanSessionService)
+    .register(IQuinTaskService, params.connectionServices.quinTaskService)
+    .register(IQuinAgentService, params.connectionServices.quinAgentService)
+    .register(IQuinSessionService, params.connectionServices.quinSessionService)
     .register(IConversationShareService, createUnsupportedRemoteConversationShareService())
     .register(IBotsService, params.connectionServices.botsService)
     .register(IFileWatcherService, params.connectionServices.fileWatcherService)

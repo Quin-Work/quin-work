@@ -1,19 +1,19 @@
 import { createHash } from "node:crypto";
-import { CancellationTokenSource, type IChannel } from "@luan/rpc";
+import { CancellationTokenSource, type IChannel } from "@quin/rpc";
 import {
   TOPIC_RESOURCE_RELAY_CHUNK_BYTES,
-  luanTopicResourceRelayRequestSchema,
-  luanTopicResourceRelayMetadataSchema,
-  luanTopicResourceRelayChunkSchema,
-  type LuanPromptAttachment,
-} from "@luan/shared";
+  quinTopicResourceRelayRequestSchema,
+  quinTopicResourceRelayMetadataSchema,
+  quinTopicResourceRelayChunkSchema,
+  type QuinPromptAttachment,
+} from "@quin/shared";
 
 export async function validateTopicResourceFromRelay(
   channel: Pick<IChannel, "call">,
   value: unknown,
   signal: AbortSignal,
 ): Promise<void> {
-  const request = luanTopicResourceRelayRequestSchema.parse(value);
+  const request = quinTopicResourceRelayRequestSchema.parse(value);
   signal.throwIfAborted();
   const cancellation = new CancellationTokenSource();
   const abort = () => cancellation.cancel();
@@ -33,15 +33,15 @@ export async function readTopicResourceFromRelay(
   channel: Pick<IChannel, "call">,
   value: unknown,
   signal: AbortSignal,
-): Promise<LuanPromptAttachment> {
-  const request = luanTopicResourceRelayRequestSchema.parse(value);
+): Promise<QuinPromptAttachment> {
+  const request = quinTopicResourceRelayRequestSchema.parse(value);
   const key = { requestId: request.requestId, taskId: request.taskId };
   signal.throwIfAborted();
   const cancellation = new CancellationTokenSource();
   const abort = () => cancellation.cancel();
   signal.addEventListener("abort", abort, { once: true });
   try {
-    const metadata = luanTopicResourceRelayMetadataSchema.parse(
+    const metadata = quinTopicResourceRelayMetadataSchema.parse(
       await channel.call("begin", request, cancellation.token),
     );
     signal.throwIfAborted();
@@ -51,7 +51,7 @@ export async function readTopicResourceFromRelay(
     const hash = createHash("sha256");
     for (let index = 0; index < metadata.totalChunks; index++) {
       signal.throwIfAborted();
-      const { dataBase64 } = luanTopicResourceRelayChunkSchema.parse(
+      const { dataBase64 } = quinTopicResourceRelayChunkSchema.parse(
         await channel.call("chunk", { ...key, index }, cancellation.token),
       );
       signal.throwIfAborted();

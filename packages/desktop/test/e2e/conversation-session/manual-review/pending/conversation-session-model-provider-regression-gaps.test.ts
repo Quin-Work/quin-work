@@ -1,5 +1,5 @@
 import { dirname } from "node:path";
-import { TID_V4_COMPOSER_INPUT } from "@luan/shared";
+import { TID_V4_COMPOSER_INPUT } from "@quin/shared";
 import {
   DEFAULT_WORKSPACE,
   clearAppData,

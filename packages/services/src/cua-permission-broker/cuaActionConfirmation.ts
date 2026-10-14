@@ -1,4 +1,4 @@
-import { ServiceChannels } from "@luan/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 import type { CuaActionPreview } from "./cuaActionPreview.js";
 
@@ -9,7 +9,7 @@ import type { CuaActionPreview } from "./cuaActionPreview.js";
  * 而实现里有 `node:crypto`（生成待确认 id）。渲染层的模块图不能出现 Node 内置模块
  * （有一条浏览器边界用例专门守这个），所以"能被 UI 引用的东西"必须不含 Node 依赖。
  *
- * 广播频道名不在这里：宿主发、界面收，两端共用的约定统一放在 `@luan/shared`
+ * 广播频道名不在这里：宿主发、界面收，两端共用的约定统一放在 `@quin/shared`
  * （`CUA_ACTION_CONFIRMATION_CHANNEL` / `CUA_APP_GRANTS_CHANGED_CHANNEL`）。
  */
 

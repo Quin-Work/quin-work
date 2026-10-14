@@ -1,12 +1,12 @@
 import type {
-  LuanModelTrajectoryMessage,
-  LuanModelTrajectoryRecord,
-  LuanModelTrajectoryUsage,
-} from "@luan/services";
+  QuinModelTrajectoryMessage,
+  QuinModelTrajectoryRecord,
+  QuinModelTrajectoryUsage,
+} from "@quin/services";
 import { Fragment } from "react";
 import { cn } from "@/components/lib/utils.js";
 import { Badge } from "@/components/ui/badge.js";
-import type { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters, type LocaleFormatters } from "@/i18n/formatters.js";
 import { ContentPartView, EmptyState, summarizeRecords } from "@/ModelTrajectoryPaneDetails.js";
 import { ExpandableTrajectoryMessage } from "@/ModelTrajectoryExpandableMessage.js";
@@ -22,7 +22,7 @@ import { SourceTitle } from "@/ModelTrajectorySourceTitle.js";
 
 export { EmptyState, summarizeRecords } from "@/ModelTrajectoryPaneDetails.js";
 
-export type IntlShape = ReturnType<typeof useLuanIntl>["intl"];
+export type IntlShape = ReturnType<typeof useQuinIntl>["intl"];
 
 export function CallCard({
   record,
@@ -31,9 +31,9 @@ export function CallCard({
   expansionKeyPrefix,
   intl,
 }: {
-  record: LuanModelTrajectoryRecord;
+  record: QuinModelTrajectoryRecord;
   index: number;
-  inputMessages: LuanModelTrajectoryMessage[];
+  inputMessages: QuinModelTrajectoryMessage[];
   expansionKeyPrefix?: string;
   intl: IntlShape;
 }) {
@@ -130,7 +130,7 @@ function MessageBlock({
   intl,
 }: {
   formatters: LocaleFormatters;
-  message: LuanModelTrajectoryMessage;
+  message: QuinModelTrajectoryMessage;
   callStartedAt: string;
   callDurationMs?: number;
   isAlt: boolean;
@@ -215,7 +215,7 @@ function ResponseBlock({
   intl,
 }: {
   formatters: LocaleFormatters;
-  response: NonNullable<LuanModelTrajectoryRecord["response"]>;
+  response: NonNullable<QuinModelTrajectoryRecord["response"]>;
   callStartedAt: string;
   callDurationMs?: number;
   startRowIndex: number;
@@ -230,7 +230,7 @@ function ResponseBlock({
   }
 
   const rows: Array<{
-    message: LuanModelTrajectoryMessage;
+    message: QuinModelTrajectoryMessage;
     roleLabel: string;
     key: string;
     visualRole?: "reasoning";
@@ -306,7 +306,7 @@ function ResponseMessageRow({
   intl,
 }: {
   formatters: LocaleFormatters;
-  message: LuanModelTrajectoryMessage;
+  message: QuinModelTrajectoryMessage;
   roleLabel: string;
   visualRole?: "reasoning";
   callStartedAt: string;
@@ -337,8 +337,8 @@ function CallMetadata({
   record,
   usage,
 }: {
-  record: LuanModelTrajectoryRecord;
-  usage?: LuanModelTrajectoryUsage;
+  record: QuinModelTrajectoryRecord;
+  usage?: QuinModelTrajectoryUsage;
 }) {
   const formatters = useLocaleFormatters();
   const items: Array<{ text: string; title?: string }> = [];

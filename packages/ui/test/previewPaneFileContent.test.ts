@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { PreviewPaneContent } from "@/previewPaneContent.js";
 
@@ -39,7 +39,7 @@ vi.mock("@pierre/diffs/react", () => ({
 function renderFileContent(overrides: Record<string, unknown> = {}): string {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "en-US" },
       createElement(PreviewPaneContent, {
         source: {

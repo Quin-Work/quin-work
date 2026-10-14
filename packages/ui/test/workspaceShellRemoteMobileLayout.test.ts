@@ -143,7 +143,7 @@ vi.mock("@/DesktopWindowFrame.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -356,7 +356,7 @@ function createWorkspaceShellProps() {
     webRemoteControlWorkspaceSwitcher: undefined,
     workspaceAbsPath: "/tmp/project",
     workspaceRemoteSessionId: undefined,
-    workspaceShellLuanState: {
+    workspaceShellQuinState: {
       activeTaskId: null,
       modelSwitchPending: false,
       modelSwitchStage: null,
@@ -626,8 +626,8 @@ describe("WorkspaceShellLayout Web remote control mobile layout", () => {
         listWorkspaces: vi.fn(async () => ({ workspaces: [] })),
         switchWorkspace: vi.fn(async () => {}),
       },
-      workspaceShellLuanState: {
-        ...createWorkspaceShellProps().workspaceShellLuanState,
+      workspaceShellQuinState: {
+        ...createWorkspaceShellProps().workspaceShellQuinState,
         activeTaskId: null,
       },
     });
@@ -810,8 +810,8 @@ describe("WorkspaceShellLayout Web remote control mobile layout", () => {
     const html = await renderWorkspaceShell({
       activeTaskId: null,
       isDesktop: true,
-      workspaceShellLuanState: {
-        ...createWorkspaceShellProps().workspaceShellLuanState,
+      workspaceShellQuinState: {
+        ...createWorkspaceShellProps().workspaceShellQuinState,
         activeTaskId: null,
       },
     });
@@ -827,8 +827,8 @@ describe("WorkspaceShellLayout Web remote control mobile layout", () => {
     const html = await renderWorkspaceShell({
       activeTaskId: null,
       isDesktop: false,
-      workspaceShellLuanState: {
-        ...createWorkspaceShellProps().workspaceShellLuanState,
+      workspaceShellQuinState: {
+        ...createWorkspaceShellProps().workspaceShellQuinState,
         activeTaskId: null,
       },
     });
@@ -843,8 +843,8 @@ describe("WorkspaceShellLayout Web remote control mobile layout", () => {
       isDesktop: true,
       isMacDesktop: false,
       isWindowsDesktop: true,
-      workspaceShellLuanState: {
-        ...createWorkspaceShellProps().workspaceShellLuanState,
+      workspaceShellQuinState: {
+        ...createWorkspaceShellProps().workspaceShellQuinState,
         activeTaskId: null,
       },
     });
@@ -859,8 +859,8 @@ describe("WorkspaceShellLayout Web remote control mobile layout", () => {
       isDesktop: true,
       isMacDesktop: false,
       isWindowsDesktop: false,
-      workspaceShellLuanState: {
-        ...createWorkspaceShellProps().workspaceShellLuanState,
+      workspaceShellQuinState: {
+        ...createWorkspaceShellProps().workspaceShellQuinState,
         activeTaskId: null,
       },
     });
@@ -874,8 +874,8 @@ describe("WorkspaceShellLayout Web remote control mobile layout", () => {
     const html = await renderWorkspaceShell({
       activeTaskId: "task-1",
       activeTaskTitle: "Task 1",
-      workspaceShellLuanState: {
-        ...createWorkspaceShellProps().workspaceShellLuanState,
+      workspaceShellQuinState: {
+        ...createWorkspaceShellProps().workspaceShellQuinState,
         activeTaskId: "task-1",
       },
     });
@@ -909,8 +909,8 @@ describe("WorkspaceShellLayout Web remote control mobile layout", () => {
         listWorkspaces: vi.fn(async () => ({ workspaces: [] })),
         switchWorkspace: vi.fn(async () => {}),
       },
-      workspaceShellLuanState: {
-        ...createWorkspaceShellProps().workspaceShellLuanState,
+      workspaceShellQuinState: {
+        ...createWorkspaceShellProps().workspaceShellQuinState,
         activeTaskId: null,
       },
     });

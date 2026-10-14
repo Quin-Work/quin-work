@@ -1,4 +1,4 @@
-import { DesktopCommandIds, type UpdateStatePayload } from "@luan/shared";
+import { DesktopCommandIds, type UpdateStatePayload } from "@quin/shared";
 import { useEffect, useState } from "react";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import {

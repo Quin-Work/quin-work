@@ -1,10 +1,10 @@
 /* eslint-disable max-lines -- task query cache 的 descriptor、membership 与 mutation 必须在同一 Zustand 事务里维护，拆散会增加缓存一致性风险。 */
 import { create } from "zustand";
-import type { LuanTaskListItem } from "@luan/services";
-import type { LuanTaskMeta } from "@luan/shared";
-import { matchesTaskListMembershipKind } from "@luan/shared/luan-protocol-v4";
-import { mergeTaskMetaCandidates } from "@/lib/luanTaskMetaMerge.js";
-import { compareLuanTaskListItems } from "@/lib/taskListOrdering.js";
+import type { QuinTaskListItem } from "@quin/services";
+import type { QuinTaskMeta } from "@quin/shared";
+import { matchesTaskListMembershipKind } from "@quin/shared/quin-protocol-v4";
+import { mergeTaskMetaCandidates } from "@/lib/quinTaskMetaMerge.js";
+import { compareQuinTaskListItems } from "@/lib/taskListOrdering.js";
 import { getTaskListRowActivity, mergeTaskListMembershipFields } from "@/v4/taskListRowActivity.js";
 import {
   buildTaskEntityKey,
@@ -53,35 +53,35 @@ interface TaskQueryCacheState {
       expectedInvalidationVersion?: number;
     }>,
   ) => void;
-  upsertTaskMeta: (task: LuanTaskMeta) => void;
-  updateTaskMetaPreservingMembership: (task: LuanTaskMeta) => void;
+  upsertTaskMeta: (task: QuinTaskMeta) => void;
+  updateTaskMetaPreservingMembership: (task: QuinTaskMeta) => void;
   applyTaskMutation: (params: {
-    previousTask: LuanTaskMeta;
-    nextTask: LuanTaskMeta;
+    previousTask: QuinTaskMeta;
+    nextTask: QuinTaskMeta;
     previousState: TaskListMembershipState;
     nextState: TaskListMembershipState;
   }) => void;
   setTaskUnreadOverlay: (
-    task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+    task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
     unreadAt: number | undefined,
   ) => void;
   reconcileTaskUnread: (
-    task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+    task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
     unreadAt: number | undefined,
   ) => void;
   rollbackTaskUnread: (
-    task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+    task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
     unreadAt: number | undefined,
   ) => void;
   removeTask: (
-    task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+    task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
   ) => boolean;
   markWorkspaceKeysStale: (workspaceKeys: string[]) => void;
   invalidateWorkspaceKeys: (workspaceKeys: string[]) => void;
   clearAll: () => void;
 }
 
-type CachedTaskListItem = LuanTaskListItem & { searchSnippets?: string[] };
+type CachedTaskListItem = QuinTaskListItem & { searchSnippets?: string[] };
 
 function buildCachedTaskListResult(params: {
   descriptor: TaskListCacheDescriptor;
@@ -121,7 +121,7 @@ function matchesTaskMembership(
   return matchesTaskListMembershipKind(membership, kind);
 }
 
-function matchesTaskSearch(descriptor: TaskListCacheDescriptor, task: LuanTaskMeta): boolean {
+function matchesTaskSearch(descriptor: TaskListCacheDescriptor, task: QuinTaskMeta): boolean {
   if (!descriptor.search) {
     return true;
   }
@@ -131,7 +131,7 @@ function matchesTaskSearch(descriptor: TaskListCacheDescriptor, task: LuanTaskMe
 
 function matchesTaskDescriptor(
   descriptor: TaskListCacheDescriptor,
-  task: LuanTaskMeta,
+  task: QuinTaskMeta,
   membership: TaskListMembershipState,
 ): boolean {
   const workspaceKey = buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity);
@@ -144,7 +144,7 @@ function matchesTaskDescriptor(
 
 function sortTaskKeysByDescriptor(params: {
   taskKeys: TaskEntityKey[];
-  taskMetaByEntityKey: Record<TaskEntityKey, LuanTaskListItem>;
+  taskMetaByEntityKey: Record<TaskEntityKey, QuinTaskListItem>;
   descriptor: TaskListCacheDescriptor;
 }): TaskEntityKey[] {
   const uniqueTaskKeys = [...new Set(params.taskKeys)];
@@ -160,7 +160,7 @@ function sortTaskKeysByDescriptor(params: {
     if (!rightTask) {
       return -1;
     }
-    return compareLuanTaskListItems(leftTask, rightTask, params.descriptor.sortBy);
+    return compareQuinTaskListItems(leftTask, rightTask, params.descriptor.sortBy);
   });
 }
 
@@ -965,17 +965,17 @@ export function markTaskQueryCacheScopesStale(
   useTaskQueryCacheStore.getState().markWorkspaceKeysStale(workspaceKeys);
 }
 
-export function upsertTaskQueryCacheTaskMeta(task: LuanTaskMeta): void {
+export function upsertTaskQueryCacheTaskMeta(task: QuinTaskMeta): void {
   useTaskQueryCacheStore.getState().upsertTaskMeta(task);
 }
 
-export function updateTaskQueryCacheTaskMetaPreservingMembership(task: LuanTaskMeta): void {
+export function updateTaskQueryCacheTaskMetaPreservingMembership(task: QuinTaskMeta): void {
   useTaskQueryCacheStore.getState().updateTaskMetaPreservingMembership(task);
 }
 
 export function applyTaskQueryCacheMutation(params: {
-  previousTask: LuanTaskMeta;
-  nextTask: LuanTaskMeta;
+  previousTask: QuinTaskMeta;
+  nextTask: QuinTaskMeta;
   previousState: TaskListMembershipState;
   nextState: TaskListMembershipState;
 }): void {
@@ -993,28 +993,28 @@ export function applyTaskQueryCacheMutation(params: {
 }
 
 export function setTaskQueryCacheUnreadOverlay(
-  task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+  task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
   unreadAt: number | undefined,
 ): void {
   useTaskQueryCacheStore.getState().setTaskUnreadOverlay(task, unreadAt);
 }
 
 export function reconcileTaskQueryCacheUnread(
-  task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+  task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
   unreadAt: number | undefined,
 ): void {
   useTaskQueryCacheStore.getState().reconcileTaskUnread(task, unreadAt);
 }
 
 export function rollbackTaskQueryCacheUnread(
-  task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+  task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
   unreadAt: number | undefined,
 ): void {
   useTaskQueryCacheStore.getState().rollbackTaskUnread(task, unreadAt);
 }
 
 export function removeTaskFromTaskQueryCaches(
-  task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+  task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
 ): boolean {
   const removed = useTaskQueryCacheStore.getState().removeTask(task);
   notifyTaskLifecycle({

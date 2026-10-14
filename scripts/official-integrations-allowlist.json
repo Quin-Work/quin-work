@@ -26,10 +26,10 @@
       "reason": "错峰模型的用例以官方端点为示例 endpoint，属 BYOK 形态。"
     },
     {
-      "path": "packages/shared/src/luanEndpoint.ts",
+      "path": "packages/shared/src/quinEndpoint.ts",
       "kind": "byok",
       "category": "provider-family",
-      "reason": "文件里只剩 BigModel 的 API origin（DEFAULT_BIGMODEL_API_ORIGIN / resolveBigModelApiOrigin / buildBigModelApiUrl）——这是 D6 明确保留的 BYOK 端点。官方 OAuth 与业务域名侧（ZAI_OAUTH_ORIGIN / ZAI_BUSINESS_BASE_URL / ZAI_OAUTH_CLIENT_ID 及其 resolver 与 URL 构造器）已随 FR-4.14 删除；业务基址改为部署自身 origin（LUAN_BUSINESS_BASE_URL）。"
+      "reason": "文件里只剩 BigModel 的 API origin（DEFAULT_BIGMODEL_API_ORIGIN / resolveBigModelApiOrigin / buildBigModelApiUrl）——这是 D6 明确保留的 BYOK 端点。官方 OAuth 与业务域名侧（ZAI_OAUTH_ORIGIN / ZAI_BUSINESS_BASE_URL / ZAI_OAUTH_CLIENT_ID 及其 resolver 与 URL 构造器）已随 FR-4.14 删除；业务基址改为部署自身 origin（QUIN_BUSINESS_BASE_URL）。"
     }
   ]
 }

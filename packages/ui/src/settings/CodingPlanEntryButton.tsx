@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   hasCodingPlanUpgradePath,
   useOptionalCodingPlanUpgradeDialog,
@@ -16,7 +16,7 @@ import {
  */
 export function useCodingPlanEntryGate() {
   const dialog = useOptionalCodingPlanUpgradeDialog();
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const available = hasCodingPlanUpgradePath(dialog);
   const status = dialog?.inventory?.status ?? "ready";
   const label =

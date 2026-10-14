@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PlatformChannels } from "@luan/shared";
+import { PlatformChannels } from "@quin/shared";
 
 const electronMocks = vi.hoisted(() => ({
   appShow: vi.fn(),
@@ -82,10 +82,10 @@ describe("desktop second-instance workspace deep link routing", () => {
     targetWindow.webContents.send.mockClear();
     const handled = handleSecondInstanceWorkspaceRequest({
       additionalData: createDeepLinkSingleInstanceData([
-        "Luan Work",
+        "Quin Work",
         buildWorkspaceOpenUrl(workspacePath),
       ]),
-      argv: ["Luan Work"],
+      argv: ["Quin Work"],
       focusForceUpdateGateWindow: vi.fn(),
       forceUpdateBlocked: false,
       handleDeepLink: (url, options) =>
@@ -124,11 +124,11 @@ describe("desktop second-instance workspace deep link routing", () => {
 
     const handled = handleSecondInstanceWorkspaceRequest({
       additionalData: createDeepLinkSingleInstanceData([
-        "Luan Work",
+        "Quin Work",
         "--open-workspace",
         workspacePath,
       ]),
-      argv: ["Luan Work"],
+      argv: ["Quin Work"],
       focusForceUpdateGateWindow: vi.fn(),
       forceUpdateBlocked: false,
       handleDeepLink: vi.fn(() => false),
@@ -160,10 +160,10 @@ describe("desktop second-instance workspace deep link routing", () => {
 
     const handled = handleSecondInstanceWorkspaceRequest({
       additionalData: createDeepLinkSingleInstanceData([
-        "Luan Work",
+        "Quin Work",
         buildWorkspaceOpenUrl(workspacePath),
       ]),
-      argv: ["Luan Work"],
+      argv: ["Quin Work"],
       focusForceUpdateGateWindow: vi.fn(),
       forceUpdateBlocked: false,
       handleDeepLink: (url, options) =>
@@ -201,10 +201,10 @@ describe("desktop second-instance workspace deep link routing", () => {
 
     const handled = handleSecondInstanceWorkspaceRequest({
       additionalData: createDeepLinkSingleInstanceData([
-        "Luan Work",
+        "Quin Work",
         buildWorkspaceOpenUrl("\\\\attacker\\share"),
       ]),
-      argv: ["Luan Work"],
+      argv: ["Quin Work"],
       focusForceUpdateGateWindow: vi.fn(),
       forceUpdateBlocked: false,
       handleDeepLink: (url, options) =>
@@ -247,7 +247,7 @@ async function importHarness() {
 }
 
 function createTempWorkspace(): string {
-  const dir = mkdtempSync(join(tmpdir(), "luan-second-instance-deep-link-"));
+  const dir = mkdtempSync(join(tmpdir(), "quin-second-instance-deep-link-"));
   tempDirs.push(dir);
   return dir;
 }
@@ -267,5 +267,5 @@ function createMockWindow(webContentsId: number) {
 }
 
 function buildWorkspaceOpenUrl(workspacePath: string): string {
-  return `luan://workspace/open?path=${encodeURIComponent(workspacePath)}`;
+  return `quin://workspace/open?path=${encodeURIComponent(workspacePath)}`;
 }

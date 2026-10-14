@@ -1,7 +1,7 @@
-import type { AppUsageMediaUsage } from "@luan/shared";
+import type { AppUsageMediaUsage } from "@quin/shared";
 
 /**
- * 用量面板里"成本与媒体用量"的视图模型（PRD-Luan-Work.md FR-10.12）。
+ * 用量面板里"成本与媒体用量"的视图模型（PRD-Quin-Work.md FR-10.12）。
  *
  * 纯函数、显式传 locale（FR-9.6：数字格式必须跟随应用语言，不能用系统默认）。
  *

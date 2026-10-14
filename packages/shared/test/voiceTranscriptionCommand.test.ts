@@ -4,10 +4,10 @@ import {
   commandResultSchema,
   parseCommandEnvelope,
   VOICE_TRANSCRIPTION_MAX_AUDIO_BYTES,
-} from "../src/luan-protocol-v4/index.js";
+} from "../src/quin-protocol-v4/index.js";
 
 /**
- * `transcribeVoice` 命令的协议面（PRD-Luan-Work.md FR-14「语音输入」）。
+ * `transcribeVoice` 命令的协议面（PRD-Quin-Work.md FR-14「语音输入」）。
  *
  * 断言全部落在**信封校验**上：载荷是 GUI 送来的原始字节摘要，服务端在解码之前只能靠
  * 这几个字段挡住明显不合法的东西（扩展名、声明的字节数），所以每一条拒都必须在这里生效。

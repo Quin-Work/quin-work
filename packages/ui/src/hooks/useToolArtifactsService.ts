@@ -1,7 +1,7 @@
 import { useServices } from "./useServices.js";
 
 /**
- * 工具产物清单服务（PRD-Luan-Work.md FR-20 的产物清单）。
+ * 工具产物清单服务（PRD-Quin-Work.md FR-20 的产物清单）。
  *
  * 只有**本机 Host** 注册这个 channel（远端 workspace、Web、以及没有 ServiceProvider 的
  * 纯渲染测试都拿不到）。拿不到就返回 null，调用方据此**不渲染**产物清单——

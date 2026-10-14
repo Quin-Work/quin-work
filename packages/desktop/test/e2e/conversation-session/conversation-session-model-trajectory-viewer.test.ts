@@ -633,8 +633,8 @@ async function searchHighlightSnapshot() {
         };
       }
     ).highlights;
-    const normalName = "luan-model-trajectory-find";
-    const activeName = "luan-model-trajectory-find-active";
+    const normalName = "quin-model-trajectory-find";
+    const activeName = "quin-model-trajectory-find-active";
     return {
       registered: Boolean(registry?.has(normalName) || registry?.has(activeName)),
       normal: registry?.get(normalName)?.size ?? 0,

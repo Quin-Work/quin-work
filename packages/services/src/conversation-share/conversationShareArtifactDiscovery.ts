@@ -8,20 +8,20 @@ import {
   type ConversationPreviewArtifactCandidate,
   type ConversationPreviewFileChange,
   type ConversationShareCapabilities,
-} from "@luan/shared";
+} from "@quin/shared";
 import type {
   ArtifactRow,
   ConversationArtifactType,
   ConversationRow,
   TurnHeaderRow,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
   PROTOCOL_V4_LIMITS,
-  LUAN_ATTACHMENT_FAULT_CODES,
-  readLuanAttachmentFaultCode,
-} from "@luan/shared/luan-protocol-v4";
+  QUIN_ATTACHMENT_FAULT_CODES,
+  readQuinAttachmentFaultCode,
+} from "@quin/shared/quin-protocol-v4";
 
-import type { ILuanAgentService } from "../agent-runtime/luanAgent.js";
+import type { IQuinAgentService } from "../agent-runtime/quinAgent.js";
 import type {
   ConversationShareFailureIssue,
   PublishTextConversationInput,
@@ -143,8 +143,8 @@ async function materializeRegisteredArtifacts(options: {
 }
 
 async function discoverPreviewArtifacts(options: {
-  luanAgentService: Pick<
-    ILuanAgentService,
+  quinAgentService: Pick<
+    IQuinAgentService,
     "conversationFileChangesV4" | "conversationAttachmentReadV4"
   >;
   artifactSource: ConversationShareArtifactSource;
@@ -210,9 +210,9 @@ async function discoverPreviewArtifacts(options: {
       if (!header.entityId || !header.productTurnId) {
         throwDiscoveryError("Conversation file changes are missing a stable turn identity");
       }
-      let result: Awaited<ReturnType<ILuanAgentService["conversationFileChangesV4"]>>;
+      let result: Awaited<ReturnType<IQuinAgentService["conversationFileChangesV4"]>>;
       try {
-        result = await options.luanAgentService.conversationFileChangesV4({
+        result = await options.quinAgentService.conversationFileChangesV4({
           workspacePath: options.input.workspacePath,
           ...(options.input.workspaceIdentity
             ? { workspaceIdentity: options.input.workspaceIdentity }
@@ -402,7 +402,7 @@ async function discoverPreviewArtifacts(options: {
 }
 
 async function readInputAttachment(options: {
-  luanAgentService: Pick<ILuanAgentService, "conversationAttachmentReadV4">;
+  quinAgentService: Pick<IQuinAgentService, "conversationAttachmentReadV4">;
   input: PublishTextConversationInput;
   row: Extract<ConversationRow, { kind: "userInput" }>;
   attachmentIndex: number;
@@ -420,7 +420,7 @@ async function readInputAttachment(options: {
   let totalBytes: number | undefined;
   let mediaType = attachment.mime;
   while (true) {
-    const result = await options.luanAgentService.conversationAttachmentReadV4({
+    const result = await options.quinAgentService.conversationAttachmentReadV4({
       workspacePath: options.input.workspacePath,
       ...(options.input.workspaceIdentity
         ? { workspaceIdentity: options.input.workspaceIdentity }
@@ -477,7 +477,7 @@ async function readInputAttachment(options: {
 }
 
 async function discoverInputAttachments(options: {
-  luanAgentService: Pick<ILuanAgentService, "conversationAttachmentReadV4">;
+  quinAgentService: Pick<IQuinAgentService, "conversationAttachmentReadV4">;
   input: PublishTextConversationInput;
   selectedRows: ConversationRow[];
   capabilities: ConversationShareCapabilities;
@@ -531,7 +531,7 @@ async function discoverInputAttachments(options: {
       }
       try {
         const materialized = await readInputAttachment({
-          luanAgentService: options.luanAgentService,
+          quinAgentService: options.quinAgentService,
           input: options.input,
           row,
           attachmentIndex,
@@ -539,7 +539,7 @@ async function discoverInputAttachments(options: {
         });
         const sourceRef = `input:${row.rowId}:${attachmentIndex}`;
         const artifactId = `share-input-artifact-${++artifactIndex}`;
-        const ref = `luan-artifact://share/${artifactId}`;
+        const ref = `quin-artifact://share/${artifactId}`;
         const sha256 = createHash("sha256").update(materialized.bytes).digest("hex");
         artifacts.push({
           sourceRef,
@@ -566,10 +566,10 @@ async function discoverInputAttachments(options: {
           bytes: materialized.bytes.byteLength,
         });
       } catch (error) {
-        const faultCode = readLuanAttachmentFaultCode(error);
+        const faultCode = readQuinAttachmentFaultCode(error);
         if (
-          faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareReadNotAuthorized ||
-          faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareReadConnectionUntrusted
+          faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareReadNotAuthorized ||
+          faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareReadConnectionUntrusted
         ) {
           throw new ConversationShareServiceError(
             "artifact_protocol_not_ready",
@@ -578,8 +578,8 @@ async function discoverInputAttachments(options: {
           );
         }
         if (
-          faultCode === LUAN_ATTACHMENT_FAULT_CODES.previewTooLarge ||
-          faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareStatTooLarge
+          faultCode === QUIN_ATTACHMENT_FAULT_CODES.previewTooLarge ||
+          faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareStatTooLarge
         ) {
           // 容量超限是确定阻断，不能降级成「附件不可用」warning 后静默发布——
           // 那样接收者拿不到附件，分享者也看不出错误类别（见预检同名分类）。
@@ -616,8 +616,8 @@ async function discoverInputAttachments(options: {
           extension,
           mimeType,
           availability:
-            faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareStatNotFound ||
-            faultCode === LUAN_ATTACHMENT_FAULT_CODES.statNotFile ||
+            faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareStatNotFound ||
+            faultCode === QUIN_ATTACHMENT_FAULT_CODES.statNotFile ||
             (error instanceof ConversationShareServiceError &&
               error.diagnostics?.errno === "ENOENT")
               ? "not_found"
@@ -659,8 +659,8 @@ function insertDiscoveredArtifacts(
 }
 
 export async function buildConversationShareArtifactSnapshot(options: {
-  luanAgentService: Pick<
-    ILuanAgentService,
+  quinAgentService: Pick<
+    IQuinAgentService,
     "conversationFileChangesV4" | "conversationAttachmentReadV4"
   >;
   artifactSource: ConversationShareArtifactSource;
@@ -678,7 +678,7 @@ export async function buildConversationShareArtifactSnapshot(options: {
   const issues: ConversationShareFailureIssue[] = [];
   const warnings: ConversationShareFailureIssue[] = [];
   const inputAttachments = await discoverInputAttachments({
-    luanAgentService: options.luanAgentService,
+    quinAgentService: options.quinAgentService,
     input: options.input,
     selectedRows: options.selectedRows,
     capabilities: options.capabilities,

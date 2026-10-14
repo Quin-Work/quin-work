@@ -60,11 +60,11 @@ M1 已经统一所有生产模型调用的 `Model` / `ModelRequest` 边界。M2 
 
 ```text
 ProviderConfigService
-├─ Luan Work Built-in Provider Config
+├─ Quin Work Built-in Provider Config
 ├─ Account Provider Config
 └─ Personal Provider Config ────────────────┐
                                             ├─> Effective Provider Config
-Luan Work Built-in Model Config Rules ──────────┤
+Quin Work Built-in Model Config Rules ──────────┤
 Personal Model Config Rules ────────────────┘
                              |
                              v

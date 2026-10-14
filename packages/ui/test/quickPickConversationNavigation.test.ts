@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { buildTaskEntityKey, buildTaskListCacheDescriptor } from "@/lib/taskQueryCache.js";
 import {
   resolveQuickPickConversationNavigation,
   selectQuickPickConversationTaskIds,
 } from "@/lib/quickPickConversationNavigation.js";
 
-function createTask(taskId: string, updatedAt: number, workspaceIdentity?: string): LuanTaskMeta {
+function createTask(taskId: string, updatedAt: number, workspaceIdentity?: string): QuinTaskMeta {
   return {
     taskId,
     traceId: `trace-${taskId}`,

@@ -21,9 +21,9 @@
 命中条件：
 
 - `raw._meta.claudeCode.toolName === "Agent"`
-- `raw._meta.luan.toolName === "Agent"`
-- `raw._meta.luan.toolName === "spawn_agent"` / `raw.name === "spawn_agent"` / `kind === "spawn_agent"`（Codex）
-- `kind === "think"` 且 `title === "Agent"`（GLM/Luan Work Agent）
+- `raw._meta.quin.toolName === "Agent"`
+- `raw._meta.quin.toolName === "spawn_agent"` / `raw.name === "spawn_agent"` / `kind === "spawn_agent"`（Codex）
+- `kind === "think"` 且 `title === "Agent"`（GLM/Quin Work Agent）
 - 或 `kind === "think"` 且 `input.subagent_type` 存在
 
 ## 流式类型展示边界

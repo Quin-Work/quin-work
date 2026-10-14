@@ -25,7 +25,7 @@ import { buildCuaRuntime } from "../../../scripts/build-cua-runtime.mjs";
  * 留在仓库根会被 lint 的 `max-lines` 与 knip 的"未使用文件"各报一次——
  * 库里的测试跑一遍就把门禁弄红，是最没必要的那种红。
  */
-const fixtures = join(tmpdir(), "luan-cua-runtime-test");
+const fixtures = join(tmpdir(), "quin-cua-runtime-test");
 
 /**
  * 产线布局：校验器找的是 `<resources>/tools/cua-helper`（见 `PRODUCT_RUNTIME_SEGMENTS`），
@@ -45,7 +45,7 @@ test("打包：清单字段与真实哈希都齐（entry/addon 必须不同且�
   const { result } = await buildPackagedFixture("fields");
 
   assert.equal(result.manifest.schemaVersion, 1);
-  assert.equal(result.manifest.packageName, "@luan/cua");
+  assert.equal(result.manifest.packageName, "@quin/cua");
   assert.equal(result.manifest.platform, "win32");
   assert.match(result.manifest.sha256.entry, /^[0-9a-f]{64}$/u);
   assert.match(result.manifest.sha256.addon, /^[0-9a-f]{64}$/u);

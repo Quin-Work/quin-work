@@ -6,17 +6,17 @@ const DEFAULT_WEB_REMOTE_CONTROL_URL = "http://localhost:5173/remote";
 
 const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const webRemoteControlUrl =
-  process.env.LUAN_WEB_REMOTE_CONTROL_URL?.trim() || DEFAULT_WEB_REMOTE_CONTROL_URL;
+  process.env.QUIN_WEB_REMOTE_CONTROL_URL?.trim() || DEFAULT_WEB_REMOTE_CONTROL_URL;
 
 console.log(
-  `[dev:web-remote-control] desktop LUAN_WEB_REMOTE_CONTROL_URL=${webRemoteControlUrl}`,
+  `[dev:web-remote-control] desktop QUIN_WEB_REMOTE_CONTROL_URL=${webRemoteControlUrl}`,
 );
 
-const child = spawn(pnpmCommand, ["--filter", "@luan/desktop", "dev:local-cli"], {
+const child = spawn(pnpmCommand, ["--filter", "@quin/desktop", "dev:local-cli"], {
   stdio: "inherit",
   env: {
     ...process.env,
-    LUAN_WEB_REMOTE_CONTROL_URL: webRemoteControlUrl,
+    QUIN_WEB_REMOTE_CONTROL_URL: webRemoteControlUrl,
   },
 });
 

@@ -769,7 +769,7 @@ test("personal 规则的 providerId 唯一，且 account 前缀不能自带 acce
     assertRejected(result, `account provider 声明 ${JSON.stringify(access)}`);
     assert.deepEqual(issuePaths(result), ["providerRules.0.config.access"]);
     assert.deepEqual(issueMessages(result), [
-      "固定 Account Provider 的 Access 只能由 Luan Built-in Config 声明",
+      "固定 Account Provider 的 Access 只能由 Quin Built-in Config 声明",
     ]);
     assert.equal(result.success, false, "显式 null 也算声明，只有整个字段缺席才放行");
   }

@@ -1,9 +1,9 @@
-import { TID_SIDE_PANE_TOGGLE } from "@luan/shared";
+import { TID_SIDE_PANE_TOGGLE } from "@quin/shared";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { WINDOWS_CAPTION_CONTROL_CLASS } from "@/windowCaptionControls.js";
 
 export function WorkspaceSidePaneToggleButton({
@@ -17,7 +17,7 @@ export function WorkspaceSidePaneToggleButton({
   shortcutLabel?: string;
   useWindowsCaptionSpacing?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const SidePaneToggleIcon = isSidePaneOpen ? PanelRightClose : PanelRightOpen;
 
   return (

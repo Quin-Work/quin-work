@@ -9,32 +9,32 @@ import { createRequire } from "node:module";
 import { dirname } from "node:path";
 import {
   isRemoteWorkspaceIdentity,
-  normalizeAgentProviderToLuanAgent,
-  luanTaskMetaSchema,
+  normalizeAgentProviderToQuinAgent,
+  quinTaskMetaSchema,
   resolveWorkspaceKey,
   CRON_DEFAULT_GROUP_ID,
   OFF_PEAK_DEFAULT_GROUP_ID,
-  type LuanProvider,
-  type LuanTaskMeta,
-} from "@luan/shared";
+  type QuinProvider,
+  type QuinTaskMeta,
+} from "@quin/shared";
 import type {
-  LuanTaskListQuery,
-  LuanTaskListResult,
-  LuanTaskListItem,
-} from "#src/session/luanTaskListTypes.js";
+  QuinTaskListQuery,
+  QuinTaskListResult,
+  QuinTaskListItem,
+} from "#src/session/quinTaskListTypes.js";
 import type {
-  LuanGroupedTaskRef,
-  LuanGroupedTaskView,
-  LuanGroupedTaskViewNode,
-  LuanGroupedTaskViewOrderInput,
-  LuanGroupedTaskViewQuery,
-  LuanGroupedTaskViewStructure,
-  LuanGroupedTaskViewStructureMember,
-  LuanGroupedTaskViewStructureTopOrder,
-  LuanGroupedTaskViewTopLevelNodeRef,
-  LuanTaskGroup,
-  LuanTaskGroupColor,
-} from "#src/session/luanTaskListTypes.js";
+  QuinGroupedTaskRef,
+  QuinGroupedTaskView,
+  QuinGroupedTaskViewNode,
+  QuinGroupedTaskViewOrderInput,
+  QuinGroupedTaskViewQuery,
+  QuinGroupedTaskViewStructure,
+  QuinGroupedTaskViewStructureMember,
+  QuinGroupedTaskViewStructureTopOrder,
+  QuinGroupedTaskViewTopLevelNodeRef,
+  QuinTaskGroup,
+  QuinTaskGroupColor,
+} from "#src/session/quinTaskListTypes.js";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
 import { getTasksIndexDatabasePath } from "#src/paths.js";
 import { runTasksDatabaseMigrations } from "#src/session/tasksDatabase/migrations.js";
@@ -42,10 +42,10 @@ import { runTasksDatabaseMigrations } from "#src/session/tasksDatabase/migration
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as typeof import("node:sqlite");
 
-function appendLuanAgentIndexedProviderFilter(
+function appendQuinAgentIndexedProviderFilter(
   where: string[],
   args: Array<string | number>,
-  provider: LuanProvider,
+  provider: QuinProvider,
 ): void {
   // 列表按当前 runtime provider 过滤；历史导入来源不改变此边界。
   where.push("provider = ?");
@@ -124,7 +124,7 @@ interface WorkspaceBootstrapScope {
 }
 
 interface TaskIndexWriteRecord {
-  meta: LuanTaskMeta;
+  meta: QuinTaskMeta;
   pinned: boolean;
   archived: boolean;
   deleted: boolean;
@@ -144,9 +144,9 @@ interface TaskIndexStatePatch {
   titleOverridden?: boolean;
   unreadAt?: number;
   model?: string;
-  status?: LuanTaskMeta["status"];
-  lastError?: LuanTaskMeta["lastError"];
-  target?: LuanTaskMeta["target"];
+  status?: QuinTaskMeta["status"];
+  lastError?: QuinTaskMeta["lastError"];
+  target?: QuinTaskMeta["target"];
   updatedAt?: number;
 }
 
@@ -158,8 +158,8 @@ const TASK_SEARCH_SNIPPET_SUFFIX_RADIUS = 72;
 const TASK_SEARCH_SNIPPET_MAX_CHARS = 140;
 const TASK_SEARCH_SNIPPET_LIMIT = 4;
 const GROUPED_TASK_ORDER_STEP = 1000;
-const GROUPED_WORKSPACE_BOOTSTRAP_ONCE_KEY = "__luan_internal_grouped_workspace_bootstrap_once__";
-const DEFAULT_TASK_GROUP_COLOR: LuanTaskGroupColor = "gray";
+const GROUPED_WORKSPACE_BOOTSTRAP_ONCE_KEY = "__quin_internal_grouped_workspace_bootstrap_once__";
+const DEFAULT_TASK_GROUP_COLOR: QuinTaskGroupColor = "gray";
 const WORKSPACE_BOOTSTRAP_TASK_GROUP_COLORS = [
   "red",
   "orange",
@@ -167,7 +167,7 @@ const WORKSPACE_BOOTSTRAP_TASK_GROUP_COLORS = [
   "green",
   "blue",
   "purple",
-] satisfies LuanTaskGroupColor[];
+] satisfies QuinTaskGroupColor[];
 
 const logger = createServiceLogger("task-index-repo");
 
@@ -175,13 +175,13 @@ function workspaceKey(params: { workspacePath: string; workspaceIdentity?: strin
   return resolveWorkspaceKey(params);
 }
 
-function isTerminalTaskStatus(status: LuanTaskMeta["status"]): boolean {
+function isTerminalTaskStatus(status: QuinTaskMeta["status"]): boolean {
   return status === "completed" || status === "error";
 }
 
 function shouldPreserveNewerTerminalStatus(
-  existingMeta: LuanTaskMeta | null,
-  incomingMeta: LuanTaskMeta,
+  existingMeta: QuinTaskMeta | null,
+  incomingMeta: QuinTaskMeta,
 ): boolean {
   if (!existingMeta || !isTerminalTaskStatus(existingMeta.status)) {
     return false;
@@ -207,13 +207,13 @@ function resolveTaskIndexRowWorkspaceIdentity(row: TaskIndexRow): string | undef
   return undefined;
 }
 
-function rowToMeta(row: TaskIndexRow): LuanTaskMeta {
+function rowToMeta(row: TaskIndexRow): QuinTaskMeta {
   const workspaceIdentity = resolveTaskIndexRowWorkspaceIdentity(row);
   try {
-    const parsed = luanTaskMetaSchema.safeParse(JSON.parse(row.meta_json));
+    const parsed = quinTaskMetaSchema.safeParse(JSON.parse(row.meta_json));
     if (parsed.success) {
       return {
-        ...(parsed.data as LuanTaskMeta),
+        ...(parsed.data as QuinTaskMeta),
         // SQLite 使用这些字段查询并隔离实体，旧 meta_json 里的 identity
         // 可能缺失或属于旧远端。读取时必须与行主键投影一致，sessions-index 才能
         // 按 workspaceKey + taskId 附加 running activity。
@@ -241,30 +241,30 @@ function rowToMeta(row: TaskIndexRow): LuanTaskMeta {
 
   return {
     taskId: row.task_id,
-    traceId: `luan-${row.task_id}`,
+    traceId: `quin-${row.task_id}`,
     title: row.title,
     titleOverridden: row.title_overridden === 1,
     workspacePath: row.workspace_path,
     workspaceIdentity,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    mode: row.mode as LuanTaskMeta["mode"],
+    mode: row.mode as QuinTaskMeta["mode"],
     model: row.model ?? undefined,
     // 旧行 provider 列可能残留三方 CLI 值；meta 回退投影时统一归一为 glm。
     provider: row.provider
-      ? normalizeAgentProviderToLuanAgent(row.provider as LuanTaskMeta["provider"])
+      ? normalizeAgentProviderToQuinAgent(row.provider as QuinTaskMeta["provider"])
       : undefined,
-    migrationSource: (row.migration_source as LuanTaskMeta["migrationSource"]) ?? undefined,
+    migrationSource: (row.migration_source as QuinTaskMeta["migrationSource"]) ?? undefined,
     forkedFromTaskId: row.forked_from_task_id ?? undefined,
     cronAutomationId: row.cron_automation_id ?? undefined,
     offPeakTaskId: row.off_peak_task_id ?? undefined,
     unreadAt: row.unread_at ?? undefined,
-    status: (row.task_status as LuanTaskMeta["status"]) ?? undefined,
+    status: (row.task_status as QuinTaskMeta["status"]) ?? undefined,
   };
 }
 
 /** 序列化 meta 到 meta_json。cron 身份随 meta 一起写入（单一来源），另在 writeRecord 投影到 cron_automation_id 索引列。 */
-function serializeMetaJson(meta: LuanTaskMeta): string {
+function serializeMetaJson(meta: QuinTaskMeta): string {
   return JSON.stringify(meta);
 }
 
@@ -286,7 +286,7 @@ function normalizeWorkspaceBootstrapScopes(
   scopes: Array<{
     workspacePath: string;
     workspaceIdentity?: string;
-    workspacePurpose?: import("@luan/shared").WorkspacePurpose;
+    workspacePurpose?: import("@quin/shared").WorkspacePurpose;
   }>,
 ): WorkspaceBootstrapScope[] {
   const seen = new Set<string>();
@@ -364,7 +364,7 @@ function buildSearchSnippets(searchableText: string, search: string | null): str
   return snippets;
 }
 
-function rowToTaskListItem(row: TaskIndexRow, search: string | null): LuanTaskListItem {
+function rowToTaskListItem(row: TaskIndexRow, search: string | null): QuinTaskListItem {
   const meta = rowToMeta(row);
   const snippets = buildSearchSnippets(row.searchable_text, search);
   if (snippets.length === 0) {
@@ -385,9 +385,9 @@ function migrateLegacyTaskMetaJson(
     mode: string;
     provider?: string;
     model?: string;
-    status?: LuanTaskMeta["status"];
+    status?: QuinTaskMeta["status"];
   },
-): LuanTaskMeta {
+): QuinTaskMeta {
   let parsed: Record<string, unknown> = {};
   try {
     const raw = JSON.parse(rawMetaJson) as unknown;
@@ -403,7 +403,7 @@ function migrateLegacyTaskMetaJson(
     traceId:
       typeof parsed.traceId === "string" && parsed.traceId
         ? parsed.traceId
-        : `luan-${fallback.taskId}`,
+        : `quin-${fallback.taskId}`,
     title: fallback.title,
     workspacePath: fallback.workspacePath,
     workspaceIdentity: fallback.workspaceIdentity,
@@ -415,10 +415,10 @@ function migrateLegacyTaskMetaJson(
     status: typeof parsed.status === "string" ? parsed.status : fallback.status,
     migrationSource: undefined,
   };
-  return luanTaskMetaSchema.parse(meta) as LuanTaskMeta;
+  return quinTaskMetaSchema.parse(meta) as QuinTaskMeta;
 }
 
-function isTaskGroupColor(value: string): value is LuanTaskGroupColor {
+function isTaskGroupColor(value: string): value is QuinTaskGroupColor {
   return (
     value === "gray" ||
     value === "red" ||
@@ -430,7 +430,7 @@ function isTaskGroupColor(value: string): value is LuanTaskGroupColor {
   );
 }
 
-function rowToTaskGroup(row: TaskGroupRow): LuanTaskGroup {
+function rowToTaskGroup(row: TaskGroupRow): QuinTaskGroup {
   return {
     id: row.group_id,
     title: row.title,
@@ -451,7 +451,7 @@ function workspaceGroupTitle(workspacePath: string): string {
   return leaf?.trim() || normalized.trim() || "Workspace";
 }
 
-function workspaceGroupColor(targetWorkspaceKey: string): LuanTaskGroupColor {
+function workspaceGroupColor(targetWorkspaceKey: string): QuinTaskGroupColor {
   const hash = createHash("sha256").update(targetWorkspaceKey).digest();
   const colorIndex = hash.readUInt8(0) % WORKSPACE_BOOTSTRAP_TASK_GROUP_COLORS.length;
   return WORKSPACE_BOOTSTRAP_TASK_GROUP_COLORS[colorIndex] ?? DEFAULT_TASK_GROUP_COLOR;
@@ -475,7 +475,7 @@ function taskOrderNodeKey(params: {
   return JSON.stringify([workspaceKey(params), params.taskId]);
 }
 
-function groupedTopNodeOrderRef(node: LuanGroupedTaskViewNode): {
+function groupedTopNodeOrderRef(node: QuinGroupedTaskViewNode): {
   nodeType: "group" | "task";
   nodeKey: string;
   mapKey: string;
@@ -496,8 +496,8 @@ function groupedTopNodeOrderRef(node: LuanGroupedTaskViewNode): {
 }
 
 function compareGroupedNodes(
-  left: LuanGroupedTaskViewNode,
-  right: LuanGroupedTaskViewNode,
+  left: QuinGroupedTaskViewNode,
+  right: QuinGroupedTaskViewNode,
 ): number {
   const leftOrder = left.sortOrder ?? 0;
   const rightOrder = right.sortOrder ?? 0;
@@ -507,7 +507,7 @@ function compareGroupedNodes(
   return groupedTopNodeOrderRef(left).mapKey.localeCompare(groupedTopNodeOrderRef(right).mapKey);
 }
 
-function compareCronGroupTasks(left: LuanTaskListItem, right: LuanTaskListItem): number {
+function compareCronGroupTasks(left: QuinTaskListItem, right: QuinTaskListItem): number {
   // cron 系统分组固定按创建时间倒序：最新的定时任务结果始终展示在最前面，
   // 不参与用户手动排序（sort_order），新 session 到达时天然排到组顶部。
   if (right.createdAt !== left.createdAt) {
@@ -517,8 +517,8 @@ function compareCronGroupTasks(left: LuanTaskListItem, right: LuanTaskListItem):
 }
 
 function compareGroupTasks(
-  left: LuanTaskListItem,
-  right: LuanTaskListItem,
+  left: QuinTaskListItem,
+  right: QuinTaskListItem,
   memberByTaskKey: Map<string, TaskGroupMemberRow>,
 ): number {
   const leftMember = memberByTaskKey.get(taskNodeKey(left));
@@ -587,7 +587,7 @@ export class TaskIndexRepo {
     if (!isTasksStorageMigrated(path, this.db)) runTasksDatabaseMigrations(this.db);
     this.backfillOffPeakTaskMarkers();
     this.backfillOffPeakGroupMemberships();
-    // Bugfix: z-code-2 早期列表 task_id 是 wrapper id，真实 Luan Work session id 在旧列
+    // Bugfix: z-code-2 早期列表 task_id 是 wrapper id，真实 Quin Work session id 在旧列
     // acp_session_id。直接运行时映射会让 read/send/subscribe 到处变成双 ID 兜底；
     // 初始化时把索引行迁到真实 session id，后续统一走新协议正常路径。
     this.migrateLegacyAcpTaskIds();
@@ -800,7 +800,7 @@ export class TaskIndexRepo {
       }
       db.exec("COMMIT");
       if (migrated > 0) {
-        logger.info(undefined, `已迁移 legacy ACP task_id 到 Luan Work session id 数量=${migrated}`);
+        logger.info(undefined, `已迁移 legacy ACP task_id 到 Quin Work session id 数量=${migrated}`);
       }
     } catch (error) {
       db.exec("ROLLBACK");
@@ -921,7 +921,7 @@ export class TaskIndexRepo {
       mode: source.mode,
       provider: source.provider ?? undefined,
       model: source.model ?? undefined,
-      status: source.task_status ? (source.task_status as LuanTaskMeta["status"]) : undefined,
+      status: source.task_status ? (source.task_status as QuinTaskMeta["status"]) : undefined,
     });
     if (!target) {
       return {
@@ -959,9 +959,9 @@ export class TaskIndexRepo {
       provider: target.provider ?? source.provider ?? undefined,
       model: target.model ?? source.model ?? undefined,
       status: target.task_status
-        ? (target.task_status as LuanTaskMeta["status"])
+        ? (target.task_status as QuinTaskMeta["status"])
         : source.task_status
-          ? (source.task_status as LuanTaskMeta["status"])
+          ? (source.task_status as QuinTaskMeta["status"])
           : undefined,
     });
     const title = source.title_overridden === 1 ? source.title : target.title || source.title;
@@ -1105,7 +1105,7 @@ export class TaskIndexRepo {
   }
 
   private normalizeGroupedTopNodeOrders(
-    nodes: LuanGroupedTaskViewNode[],
+    nodes: QuinGroupedTaskViewNode[],
     orderByNodeKey: Map<string, TaskGroupViewNodeOrderRow>,
   ): void {
     const missingNodes = nodes
@@ -1165,7 +1165,7 @@ export class TaskIndexRepo {
 
   private normalizeGroupMemberOrders(
     groupId: string,
-    tasks: LuanTaskListItem[],
+    tasks: QuinTaskListItem[],
     memberByTaskKey: Map<string, TaskGroupMemberRow>,
   ): void {
     const missingTasks = tasks
@@ -1229,8 +1229,8 @@ export class TaskIndexRepo {
     workspacePath: string;
     workspaceIdentity?: string;
     olderThanDays: number;
-    provider?: LuanProvider;
-  }): Promise<LuanTaskMeta[]> {
+    provider?: QuinProvider;
+  }): Promise<QuinTaskMeta[]> {
     await this.ensureReady();
     const normalizedDays = Math.max(1, Math.floor(params.olderThanDays));
     const cutoff = Date.now() - normalizedDays * 24 * 60 * 60 * 1000;
@@ -1245,7 +1245,7 @@ export class TaskIndexRepo {
     ];
     const args: Array<string | number> = [workspaceKey(params), cutoff];
     if (params.provider) {
-      appendLuanAgentIndexedProviderFilter(where, args, params.provider);
+      appendQuinAgentIndexedProviderFilter(where, args, params.provider);
     }
     const rows = this.getDatabase()
       .prepare(
@@ -1494,7 +1494,7 @@ export class TaskIndexRepo {
     }
   }
 
-  private writeRecord(record: TaskIndexWriteRecord): LuanTaskMeta {
+  private writeRecord(record: TaskIndexWriteRecord): QuinTaskMeta {
     // searchable_text 传 undefined 表示"不动现有值"。读一次 row 拿到当前值，
     // 否则 ON CONFLICT 时 excluded.searchable_text 会被赋成空字符串，把已索引正文清空。
     const existing =
@@ -1626,7 +1626,7 @@ export class TaskIndexRepo {
   }
 
   async syncTaskMeta(params: {
-    meta: LuanTaskMeta;
+    meta: QuinTaskMeta;
     pinned?: boolean;
     archived?: boolean;
     deleted?: boolean;
@@ -1634,26 +1634,26 @@ export class TaskIndexRepo {
     // 调用方可以从 snapshot.messages 计算正文，传进来同步刷新 searchable_text。
     // 不传则保留 sqlite 已有的 searchable_text（在 writeRecord 里兜底）。
     searchableText?: string;
-  }): Promise<LuanTaskMeta> {
+  }): Promise<QuinTaskMeta> {
     const result = await this.syncTaskMetaWithGroupedAdmission(params, false);
     return result.meta;
   }
 
   /** 首次公开 root task 时，原子提交 task row 与 grouped 顶层顺序。 */
   async syncTaskMetaAtGroupedTop(params: {
-    meta: LuanTaskMeta;
+    meta: QuinTaskMeta;
     pinned?: boolean;
     archived?: boolean;
     deleted?: boolean;
     titleOverridden?: boolean;
     searchableText?: string;
-  }): Promise<{ meta: LuanTaskMeta; initializedGroupedOrder: boolean }> {
+  }): Promise<{ meta: QuinTaskMeta; initializedGroupedOrder: boolean }> {
     return this.syncTaskMetaWithGroupedAdmission(params, true);
   }
 
   private async syncTaskMetaWithGroupedAdmission(
     params: {
-      meta: LuanTaskMeta;
+      meta: QuinTaskMeta;
       pinned?: boolean;
       archived?: boolean;
       deleted?: boolean;
@@ -1661,7 +1661,7 @@ export class TaskIndexRepo {
       searchableText?: string;
     },
     initializeGroupedAtTop: boolean,
-  ): Promise<{ meta: LuanTaskMeta; initializedGroupedOrder: boolean }> {
+  ): Promise<{ meta: QuinTaskMeta; initializedGroupedOrder: boolean }> {
     await this.ensureReady();
     return this.enqueueWrite(params.meta, () => {
       const database = this.getDatabase();
@@ -1679,7 +1679,7 @@ export class TaskIndexRepo {
           existingMeta,
           params.meta,
         );
-        const meta: LuanTaskMeta = {
+        const meta: QuinTaskMeta = {
           ...params.meta,
           // agent 只负责 session 核心标题，用户手动重命名属于 app 侧 task 状态。
           // 同步 agent snapshot 时保留已覆盖标题，避免后台状态刷新把用户标题冲掉。
@@ -1695,9 +1695,9 @@ export class TaskIndexRepo {
           target: Object.prototype.hasOwnProperty.call(params.meta, "target")
             ? params.meta.target
             : existingMeta?.target,
-          // Claude Code 导入升级成真实 Luan session 后，protocol snapshot
+          // Claude Code 导入升级成真实 Quin session 后，protocol snapshot
           // 本身不知道迁移来源。同步运行态快照时保留已有 migrationSource，避免
-          // 列表过滤和后续切模型把导入任务重新当成普通 Luan 任务。
+          // 列表过滤和后续切模型把导入任务重新当成普通 Quin 任务。
           migrationSource: params.meta.migrationSource ?? existingMeta?.migrationSource,
           // 同步运行态快照时保留已有 cron automation 身份：运行态 protocol snapshot 的 meta 不带 cron 标记，
           // 不用已存值兜底会在后续 sync 时把 cron 身份冲掉，导致 icon / 分组 / 关联查询失效。
@@ -1744,7 +1744,7 @@ export class TaskIndexRepo {
    * 幂等：分组行、视图排序、成员关系都用 INSERT OR IGNORE，绝不覆盖用户手动整理的结果。
    * 仅在 session 首次获得 cronAutomationId 时由 syncTaskMeta 调用一次。
    */
-  private ensureCronGroupMembership(meta: LuanTaskMeta): void {
+  private ensureCronGroupMembership(meta: QuinTaskMeta): void {
     this.ensureSystemGroupMembership(meta, {
       groupId: CRON_DEFAULT_GROUP_ID,
       title: "cron",
@@ -1758,7 +1758,7 @@ export class TaskIndexRepo {
    * 或由 bootstrap 为存量回填补齐。
    */
   private ensureOffPeakGroupMembership(
-    meta: Pick<LuanTaskMeta, "workspacePath" | "workspaceIdentity" | "taskId">,
+    meta: Pick<QuinTaskMeta, "workspacePath" | "workspaceIdentity" | "taskId">,
   ): void {
     // 闲时任务暂不支持远程 workspace：远程会话即使带标记也不归入闲时系统分组。
     if (meta.workspaceIdentity && isRemoteWorkspaceIdentity(meta.workspaceIdentity)) {
@@ -1772,7 +1772,7 @@ export class TaskIndexRepo {
   }
 
   private ensureSystemGroupMembership(
-    meta: Pick<LuanTaskMeta, "workspacePath" | "workspaceIdentity" | "taskId">,
+    meta: Pick<QuinTaskMeta, "workspacePath" | "workspaceIdentity" | "taskId">,
     params: { groupId: string; title: string; color: string },
   ): void {
     const database = this.getDatabase();
@@ -1824,7 +1824,7 @@ export class TaskIndexRepo {
    * 订阅。首次 snapshot 必须能补齐全新的 tasks-index.sqlite，但不能用摘要默认值
    * 覆盖已有的 pin/archive/unread/手动标题，也不能与随后到达的完整 snapshot 竞态回写。
    */
-  async seedTaskMetaIfMissing(meta: LuanTaskMeta): Promise<LuanTaskMeta> {
+  async seedTaskMetaIfMissing(meta: QuinTaskMeta): Promise<QuinTaskMeta> {
     await this.ensureReady();
     return this.enqueueWrite(meta, () => {
       const existing = this.getTaskRow(meta);
@@ -1846,7 +1846,7 @@ export class TaskIndexRepo {
     workspaceIdentity?: string;
     taskId: string;
     expectedUnreadAt: number;
-  }): Promise<{ meta: LuanTaskMeta; cleared: boolean }> {
+  }): Promise<{ meta: QuinTaskMeta; cleared: boolean }> {
     await this.ensureReady();
     return this.enqueueWrite(params, () => {
       const database = this.getDatabase();
@@ -1862,7 +1862,7 @@ export class TaskIndexRepo {
           return { meta: current, cleared: false };
         }
 
-        const nextMeta: LuanTaskMeta = {
+        const nextMeta: QuinTaskMeta = {
           ...current,
           unreadAt: undefined,
         };
@@ -1889,7 +1889,7 @@ export class TaskIndexRepo {
     workspacePath: string;
     workspaceIdentity?: string;
     taskId: string;
-  }): Promise<LuanTaskMeta | null> {
+  }): Promise<QuinTaskMeta | null> {
     await this.ensureReady();
     return this.enqueueWrite(params, () => {
       const database = this.getDatabase();
@@ -1924,7 +1924,7 @@ export class TaskIndexRepo {
     workspaceIdentity?: string;
     taskId: string;
     patch: TaskIndexStatePatch;
-  }): Promise<LuanTaskMeta> {
+  }): Promise<QuinTaskMeta> {
     await this.ensureReady();
     return this.enqueueWrite(params, () => {
       const database = this.getDatabase();
@@ -1955,7 +1955,7 @@ export class TaskIndexRepo {
           : "unreadAt" in params.patch
             ? undefined
             : current.unreadAt;
-        const nextMeta: LuanTaskMeta = {
+        const nextMeta: QuinTaskMeta = {
           ...current,
           title: params.patch.title ?? current.title,
           titleOverridden: params.patch.titleOverridden ?? current.titleOverridden,
@@ -1993,7 +1993,7 @@ export class TaskIndexRepo {
     workspaceIdentity?: string;
     taskId: string;
     patch: Pick<TaskIndexStatePatch, "title" | "status" | "lastError" | "target" | "updatedAt">;
-  }): Promise<LuanTaskMeta | null> {
+  }): Promise<QuinTaskMeta | null> {
     await this.ensureReady();
     return this.enqueueWrite(params, () => {
       const row = this.getTaskRow(params);
@@ -2002,7 +2002,7 @@ export class TaskIndexRepo {
       }
       const current = rowToMeta(row);
       const canAcceptAgentTitle = row.title_overridden !== 1;
-      const nextMeta: LuanTaskMeta = {
+      const nextMeta: QuinTaskMeta = {
         ...current,
         title: canAcceptAgentTitle && params.patch.title ? params.patch.title : current.title,
         titleOverridden: row.title_overridden === 1,
@@ -2024,11 +2024,11 @@ export class TaskIndexRepo {
   async listTaskMetas(params: {
     workspacePath?: string;
     workspaceIdentity?: string;
-    provider?: LuanProvider;
+    provider?: QuinProvider;
     pinned?: boolean;
     archived?: boolean;
     includeDeleted?: boolean;
-  }): Promise<LuanTaskMeta[]> {
+  }): Promise<QuinTaskMeta[]> {
     await this.ensureReady();
     // listTaskMetas 支持不传 workspacePath 查询全部任务，但 workspaceKey 只接受必填路径。
     // 先把可选入参收窄成明确的 workspace target，避免类型层把全量查询和 workspace 查询混在一起。
@@ -2066,7 +2066,7 @@ export class TaskIndexRepo {
         FROM tasks
         WHERE (@workspace_key IS NULL OR workspace_key = @workspace_key)
           AND (@include_deleted = 1 OR deleted = 0)
-          -- Bugfix: Luan Work Agent 列表只接受当前 glm provider；Claude Code 导入也属于非 glm 历史数据。
+          -- Bugfix: Quin Work Agent 列表只接受当前 glm provider；Claude Code 导入也属于非 glm 历史数据。
           AND (@provider IS NULL OR provider = @provider)
           AND (@pinned IS NULL OR pinned = @pinned)
           AND (@archived IS NULL OR archived = @archived)
@@ -2091,7 +2091,7 @@ export class TaskIndexRepo {
   async listDeletedTaskIds(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    provider?: LuanProvider;
+    provider?: QuinProvider;
   }): Promise<string[]> {
     await this.ensureReady();
     const workspaceKeyValue = workspaceKey({
@@ -2118,7 +2118,7 @@ export class TaskIndexRepo {
    * 列出某条 automation 产生的所有 cron session（用于 automation 详情展开、关联查询）。
    * 走 cron_automation_id 索引列，只返回未删除的 session，按创建时间倒序。
    */
-  async listSessionsByAutomation(automationId: string): Promise<LuanTaskMeta[]> {
+  async listSessionsByAutomation(automationId: string): Promise<QuinTaskMeta[]> {
     await this.ensureReady();
     const rows = this.getDatabase()
       .prepare(
@@ -2155,8 +2155,8 @@ export class TaskIndexRepo {
   }
 
   async queryTaskList(
-    params: LuanTaskListQuery & { provider?: LuanProvider },
-  ): Promise<LuanTaskListResult> {
+    params: QuinTaskListQuery & { provider?: QuinProvider },
+  ): Promise<QuinTaskListResult> {
     await this.ensureReady();
     const workspaceKeys = normalizeWorkspaceKeys(params.workspaceScopes);
     if (workspaceKeys.length === 0) {
@@ -2169,7 +2169,7 @@ export class TaskIndexRepo {
     const where = ["deleted = 0", `workspace_key IN (${workspaceKeys.map(() => "?").join(", ")})`];
     const args: Array<string | number> = [...workspaceKeys];
     if (params.provider) {
-      appendLuanAgentIndexedProviderFilter(where, args, params.provider);
+      appendQuinAgentIndexedProviderFilter(where, args, params.provider);
     }
     if (params.kind === "pinned") {
       where.push("pinned = 1", "archived = 0");
@@ -2251,8 +2251,8 @@ export class TaskIndexRepo {
 
   async createTaskGroup(params?: {
     title?: string;
-    color?: LuanTaskGroupColor;
-  }): Promise<LuanTaskGroup> {
+    color?: QuinTaskGroupColor;
+  }): Promise<QuinTaskGroup> {
     await this.ensureReady();
     const now = Date.now();
     const id = `task-group-${randomUUID()}`;
@@ -2286,7 +2286,7 @@ export class TaskIndexRepo {
     };
   }
 
-  async renameTaskGroup(params: { groupId: string; title: string }): Promise<LuanTaskGroup> {
+  async renameTaskGroup(params: { groupId: string; title: string }): Promise<QuinTaskGroup> {
     await this.ensureReady();
     const title = params.title.trim() || "New Group";
     const now = Date.now();
@@ -2321,8 +2321,8 @@ export class TaskIndexRepo {
 
   async updateTaskGroupColor(params: {
     groupId: string;
-    color: LuanTaskGroupColor;
-  }): Promise<LuanTaskGroup> {
+    color: QuinTaskGroupColor;
+  }): Promise<QuinTaskGroup> {
     await this.ensureReady();
     if (!isTaskGroupColor(params.color)) {
       throw new Error("Task group 颜色无效");
@@ -2381,12 +2381,12 @@ export class TaskIndexRepo {
     }
   }
 
-  async initializeGroupedTaskAtTop(params: LuanGroupedTaskRef): Promise<boolean> {
+  async initializeGroupedTaskAtTop(params: QuinGroupedTaskRef): Promise<boolean> {
     await this.ensureReady();
     return this.initializeGroupedTaskAtTopReady(params);
   }
 
-  private initializeGroupedTaskAtTopReady(params: LuanGroupedTaskRef): boolean {
+  private initializeGroupedTaskAtTopReady(params: QuinGroupedTaskRef): boolean {
     const row = this.getTaskRow(params);
     if (!row || row.deleted === 1 || row.archived === 1 || row.pinned === 1) {
       return false;
@@ -2429,8 +2429,8 @@ export class TaskIndexRepo {
   // 本方法仅剩 applyGroupedTaskViewOrder 的回包复用（UI 已不采信该回包），
   // 随 applyGroupedTaskViewOrder 返回面收敛一并收口。
   async queryGroupedTaskView(
-    params: LuanGroupedTaskViewQuery & { provider?: LuanProvider },
-  ): Promise<LuanGroupedTaskView> {
+    params: QuinGroupedTaskViewQuery & { provider?: QuinProvider },
+  ): Promise<QuinGroupedTaskView> {
     await this.ensureReady();
     const includeAllWorkspaces = params.includeAllWorkspaces === true;
     const requestedWorkspaceScopes = normalizeWorkspaceBootstrapScopes(params.workspaceScopes);
@@ -2445,9 +2445,9 @@ export class TaskIndexRepo {
     ];
     const activeTaskArgs: Array<string | number> = includeAllWorkspaces ? [] : [...workspaceKeys];
     if (params.provider) {
-      // grouped 和 workspace 都是 Luan Agent 任务列表入口，必须共享旧 provider
+      // grouped 和 workspace 都是 Quin Agent 任务列表入口，必须共享旧 provider
       // 残留过滤口径；否则历史 claude/codex/gemini 索引行会只在 grouped 里冒出来。
-      appendLuanAgentIndexedProviderFilter(activeTaskWhere, activeTaskArgs, params.provider);
+      appendQuinAgentIndexedProviderFilter(activeTaskWhere, activeTaskArgs, params.provider);
     }
     const activeTasks =
       !includeAllWorkspaces && workspaceKeys.length === 0
@@ -2570,10 +2570,10 @@ export class TaskIndexRepo {
       ]),
     );
     const groupedVisibleTaskKeys = new Set<string>();
-    const nodes: LuanGroupedTaskViewNode[] = groups.map((group) => {
+    const nodes: QuinGroupedTaskViewNode[] = groups.map((group) => {
       const groupTasks = (membersByGroupId.get(group.id) ?? [])
         .map((member) => activeTaskByKey.get(`${member.workspace_key}\u0000${member.task_id}`))
-        .filter((task): task is LuanTaskListItem => Boolean(task));
+        .filter((task): task is QuinTaskListItem => Boolean(task));
       if (group.id === CRON_DEFAULT_GROUP_ID) {
         // cron 系统分组不走用户手动排序，固定按创建时间倒序展示最新结果。
         groupTasks.sort(compareCronGroupTasks);
@@ -2619,7 +2619,7 @@ export class TaskIndexRepo {
    */
   async queryGroupedTaskViewStructure(params: {
     workspaceScopes: Array<{ workspacePath: string; workspaceIdentity?: string }>;
-  }): Promise<LuanGroupedTaskViewStructure> {
+  }): Promise<QuinGroupedTaskViewStructure> {
     await this.ensureReady();
     const visibleWorkspaceKeys = new Set(normalizeWorkspaceKeys(params.workspaceScopes));
     const bootstrapRows = this.getDatabase()
@@ -2666,7 +2666,7 @@ export class TaskIndexRepo {
         FROM task_group_members`,
       )
       .all() as unknown as TaskGroupMemberRow[];
-    const members: LuanGroupedTaskViewStructureMember[] = memberRows.map((row) => ({
+    const members: QuinGroupedTaskViewStructureMember[] = memberRows.map((row) => ({
       groupId: row.group_id,
       workspaceKey: row.workspace_key,
       workspacePath: row.workspace_path,
@@ -2686,7 +2686,7 @@ export class TaskIndexRepo {
         FROM task_group_view_node_orders`,
       )
       .all() as unknown as TaskGroupViewNodeOrderRow[];
-    const topLevelOrders: LuanGroupedTaskViewStructureTopOrder[] = [];
+    const topLevelOrders: QuinGroupedTaskViewStructureTopOrder[] = [];
     for (const row of orderRows) {
       if (row.node_type === "group") {
         topLevelOrders.push({
@@ -2719,8 +2719,8 @@ export class TaskIndexRepo {
   }
 
   async applyGroupedTaskViewOrder(
-    params: LuanGroupedTaskViewOrderInput & { provider?: LuanProvider },
-  ): Promise<LuanGroupedTaskView> {
+    params: QuinGroupedTaskViewOrderInput & { provider?: QuinProvider },
+  ): Promise<QuinGroupedTaskView> {
     await this.ensureReady();
     const workspaceKeys = new Set(normalizeWorkspaceKeys(params.workspaceScopes));
     const now = Date.now();
@@ -2733,7 +2733,7 @@ export class TaskIndexRepo {
         }>
       ).map((row) => row.group_id),
     );
-    const validateTaskRef = (task: LuanGroupedTaskRef): string | null => {
+    const validateTaskRef = (task: QuinGroupedTaskRef): string | null => {
       const key = workspaceKey(task);
       if (!workspaceKeys.has(key)) {
         throw new Error("Grouped task order 包含当前 scope 外的 task");
@@ -2744,7 +2744,7 @@ export class TaskIndexRepo {
       }
       if (params.provider && row.provider !== params.provider) {
         // grouped 保存回包之前没有 provider 边界，旧 gemini/codex/claude 排序残留会在保存后重新展示。
-        // 带 provider 的 Luan Agent 视图只接受当前 glm task；旧 provider 引用作为不可见遗留数据跳过。
+        // 带 provider 的 Quin Agent 视图只接受当前 glm task；旧 provider 引用作为不可见遗留数据跳过。
         return null;
       }
       return key;
@@ -2752,8 +2752,8 @@ export class TaskIndexRepo {
 
     const topLevelTaskKeys = new Set<string>();
     const groupedTaskKeys = new Set<string>();
-    const visibleTopLevelNodes: LuanGroupedTaskViewTopLevelNodeRef[] = [];
-    const visibleGroups: Array<{ groupId: string; taskRefs: LuanGroupedTaskRef[] }> = [];
+    const visibleTopLevelNodes: QuinGroupedTaskViewTopLevelNodeRef[] = [];
+    const visibleGroups: Array<{ groupId: string; taskRefs: QuinGroupedTaskRef[] }> = [];
     for (const node of params.topLevelNodes) {
       if (node.type === "group") {
         if (!groupIds.has(node.groupId)) {
@@ -2774,7 +2774,7 @@ export class TaskIndexRepo {
       if (!groupIds.has(group.groupId)) {
         throw new Error("Grouped task order 包含不存在的 group");
       }
-      const visibleTaskRefs: LuanGroupedTaskRef[] = [];
+      const visibleTaskRefs: QuinGroupedTaskRef[] = [];
       for (const taskRef of group.taskRefs) {
         const workspaceKey = validateTaskRef(taskRef);
         if (!workspaceKey) {
@@ -2912,7 +2912,7 @@ export class TaskIndexRepo {
     workspacePath: string;
     workspaceIdentity?: string;
     taskId: string;
-  }): Promise<LuanTaskMeta | null> {
+  }): Promise<QuinTaskMeta | null> {
     await this.ensureReady();
     const row = this.getTaskRow(params);
     if (!row || row.deleted === 1) {

@@ -1,20 +1,20 @@
 import { create } from "zustand";
-import type { LuanTaskMeta } from "@luan/shared";
-import type { ILuanTaskService } from "@luan/services";
+import type { QuinTaskMeta } from "@quin/shared";
+import type { IQuinTaskService } from "@quin/services";
 import { logger } from "@/logger.js";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import { getRemoteWorkspaceSession } from "@/store/remoteWorkspaceSessionStore.js";
 
 interface RemotePinnedTaskState {
-  itemsByWorkspaceKey: Record<string, LuanTaskMeta[]>;
+  itemsByWorkspaceKey: Record<string, QuinTaskMeta[]>;
   loadingByWorkspaceKey: Record<string, boolean>;
   errorByWorkspaceKey: Record<string, string>;
   refreshWorkspace: (params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    luanTaskService: Pick<ILuanTaskService, "listPinnedTasks">;
+    quinTaskService: Pick<IQuinTaskService, "listPinnedTasks">;
   }) => Promise<void>;
-  upsertTask: (task: LuanTaskMeta) => void;
+  upsertTask: (task: QuinTaskMeta) => void;
   removeTask: (workspacePath: string, taskId: string, workspaceIdentity?: string) => void;
   clearWorkspace: (workspacePath: string, workspaceIdentity?: string) => void;
 }
@@ -23,7 +23,7 @@ function getWorkspaceKey(workspacePath: string, workspaceIdentity?: string): str
   return buildTaskWorkspaceKey(workspacePath, workspaceIdentity);
 }
 
-function sortPinnedTasks(tasks: LuanTaskMeta[]): LuanTaskMeta[] {
+function sortPinnedTasks(tasks: QuinTaskMeta[]): QuinTaskMeta[] {
   return [...tasks].sort((left, right) => {
     if (right.updatedAt !== left.updatedAt) {
       return right.updatedAt - left.updatedAt;
@@ -39,7 +39,7 @@ export const useRemotePinnedTaskStore = create<RemotePinnedTaskState>()((set) =>
   itemsByWorkspaceKey: {},
   loadingByWorkspaceKey: {},
   errorByWorkspaceKey: {},
-  async refreshWorkspace({ workspacePath, workspaceIdentity, luanTaskService }) {
+  async refreshWorkspace({ workspacePath, workspaceIdentity, quinTaskService }) {
     const workspaceKey = getWorkspaceKey(workspacePath, workspaceIdentity);
     set((state) => ({
       loadingByWorkspaceKey: {
@@ -53,7 +53,7 @@ export const useRemotePinnedTaskStore = create<RemotePinnedTaskState>()((set) =>
     }));
 
     try {
-      const items = await luanTaskService.listPinnedTasks({
+      const items = await quinTaskService.listPinnedTasks({
         workspacePath,
         ...(workspaceIdentity ? { workspaceIdentity } : {}),
       });
@@ -152,6 +152,6 @@ export async function refreshRemotePinnedTasksForSession({
   await useRemotePinnedTaskStore.getState().refreshWorkspace({
     workspacePath,
     workspaceIdentity,
-    luanTaskService: session.services.luanTaskService,
+    quinTaskService: session.services.quinTaskService,
   });
 }

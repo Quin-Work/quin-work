@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { AttachmentRef } from "@luan/shared/luan-protocol-v4";
+import type { AttachmentRef } from "@quin/shared/quin-protocol-v4";
 import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
 import type { ChatComposerAttachment } from "@/lib/chatAttachments.js";
 
@@ -49,19 +49,19 @@ export const useComposerAttachmentUploadStore = create<ComposerAttachmentUploadS
 
 declare global {
   interface Window {
-    __luanComposerAttachmentUploadStoreE2E?: typeof useComposerAttachmentUploadStore;
-    __luanCurrentComposerAttachmentScopeKeyE2E?: string;
+    __quinComposerAttachmentUploadStoreE2E?: typeof useComposerAttachmentUploadStore;
+    __quinCurrentComposerAttachmentScopeKeyE2E?: string;
   }
 }
 
 if (shouldExposeE2EStoreBridge()) {
   // E2E 只暴露当前唯一附件 owner，供 scope 切换用例准备状态；不再把附件塞回旧 Session Store。
-  window.__luanComposerAttachmentUploadStoreE2E = useComposerAttachmentUploadStore;
+  window.__quinComposerAttachmentUploadStoreE2E = useComposerAttachmentUploadStore;
 }
 
 export function exposeComposerAttachmentScopeKeyForE2E(scopeKey: string): void {
-  if (window.__luanComposerAttachmentUploadStoreE2E) {
-    window.__luanCurrentComposerAttachmentScopeKeyE2E = scopeKey;
+  if (window.__quinComposerAttachmentUploadStoreE2E) {
+    window.__quinCurrentComposerAttachmentScopeKeyE2E = scopeKey;
   }
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { IHooksService, type IServiceAccessor } from "@luan/services";
-import { ChannelClient, ChannelServer, ProxyChannel, createQueuePair } from "@luan/rpc";
+import { IHooksService, type IServiceAccessor } from "@quin/services";
+import { ChannelClient, ChannelServer, ProxyChannel, createQueuePair } from "@quin/rpc";
 import {
   buildRemoteWorkspaceSessionServices,
   buildServerRemoteWorkspaceSessionServices,
@@ -14,9 +14,9 @@ function makeServices(id: string): IServiceAccessor {
     systemService: { id, service: "system" },
     terminalService: { id, service: "terminal" },
     promptAttachmentTransferService: { id, service: "prompt-attachment-transfer" },
-    luanAgentService: { id, service: "luan-agent" },
-    luanTaskService: { id, service: "luan-task" },
-    luanSessionService: { id, service: "luan-session" },
+    quinAgentService: { id, service: "quin-agent" },
+    quinTaskService: { id, service: "quin-task" },
+    quinSessionService: { id, service: "quin-session" },
     conversationShareService: { id, service: "conversation-share" },
     fileWatcherService: { id, service: "fileWatcher" },
     skillsService: { id, service: "skills" },
@@ -51,9 +51,9 @@ describe("buildRemoteWorkspaceSessionServices", () => {
     expect(merged.promptAttachmentTransferService).toBe(
       remoteServices.promptAttachmentTransferService,
     );
-    expect(merged.luanAgentService).toBe(remoteServices.luanAgentService);
-    expect(merged.luanTaskService).toBe(remoteServices.luanTaskService);
-    expect(merged.luanSessionService).toBe(remoteServices.luanSessionService);
+    expect(merged.quinAgentService).toBe(remoteServices.quinAgentService);
+    expect(merged.quinTaskService).toBe(remoteServices.quinTaskService);
+    expect(merged.quinSessionService).toBe(remoteServices.quinSessionService);
     expect(merged.conversationShareService).toBe(remoteServices.conversationShareService);
     expect(merged.fileWatcherService).toBe(remoteServices.fileWatcherService);
     // Provider/Model View 属于目标 Remote Environment；不能随 ...baseServices 回落到本地。
@@ -84,7 +84,7 @@ describe("buildRemoteWorkspaceSessionServices", () => {
     const merged = buildServerRemoteWorkspaceSessionServices(baseServices, remoteServices);
 
     expect(merged.fileService).toBe(remoteServices.fileService);
-    expect(merged.luanTaskService).toBe(remoteServices.luanTaskService);
+    expect(merged.quinTaskService).toBe(remoteServices.quinTaskService);
     expect(merged.promptAttachmentTransferService).toBe(
       remoteServices.promptAttachmentTransferService,
     );

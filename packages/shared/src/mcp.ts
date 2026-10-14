@@ -1,24 +1,24 @@
 /**
- * MCP (Model Context Protocol) types for Luan
+ * MCP (Model Context Protocol) types for Quin
  * Based on the original Tauri implementation
  */
 
 import type { SettingsDirectoryLocation } from "./settings-source.js";
-import type { McpServerFailureKind } from "./luan-protocol/index.js";
+import type { McpServerFailureKind } from "./quin-protocol/index.js";
 
 // CUA official plugin 身份常量（port 自 feat；UI 设置面板 + bootstrap 复用以避免字面量漂移）。
 // @brand-check-exempt: 官方市场 id 与 ZCode 插件市场对齐（用户要求），见 contracts 同名常量。
-export const LUAN_CUA_OFFICIAL_PLUGIN_ID = "computer-use@zcode-plugins-official";
-// CUA server 身份串（port 自 feat mcp.ts）：server key = 模型可见工具前缀段（刻意不带 luan-）；
+export const QUIN_CUA_OFFICIAL_PLUGIN_ID = "computer-use@zcode-plugins-official";
+// CUA server 身份串（port 自 feat mcp.ts）：server key = 模型可见工具前缀段（刻意不带 quin-）；
 // namespace name = official plugin 运行时命名空间 plugin:<pluginId>:<serverKey>。
-export const LUAN_CUA_OFFICIAL_MCP_NAMESPACE_NAME = "plugin:computer-use:computer-use";
+export const QUIN_CUA_OFFICIAL_MCP_NAMESPACE_NAME = "plugin:computer-use:computer-use";
 // 插件身份 env key：resolver（adapters/src/plugins/mcp.ts）权威写入 loaded.id，manifest/user env 不可覆盖。
-// bootstrap + cli/plugin-host-command.ts 复用此常量识别 official luan-cua plugin server，避免字面量漂移。
-export const LUAN_PLUGIN_ID_ENV_KEY = "LUAN_PLUGIN_ID";
+// bootstrap + cli/plugin-host-command.ts 复用此常量识别 official quin-cua plugin server，避免字面量漂移。
+export const QUIN_PLUGIN_ID_ENV_KEY = "QUIN_PLUGIN_ID";
 
 export type McpSource =
   | "mcp"
-  | "luanagentmcp"
+  | "quinagentmcp"
   | "claudeclimcp"
   | "geminiclimcp"
   | "codexclimcp"
@@ -114,14 +114,14 @@ export interface McpConfig {
   mcp: {
     mcpServers: Record<string, McpServerConfig>;
   };
-  luanagentmcp: CliMcpConfig;
+  quinagentmcp: CliMcpConfig;
   claudeclimcp: CliMcpConfig;
   geminiclimcp: CliMcpConfig;
   codexclimcp: CliMcpConfig;
   opencodemcp: CliMcpConfig;
 }
 
-export interface LuanMcpServer {
+export interface QuinMcpServer {
   id: string;
   name: string;
   config: McpServerConfig;
@@ -174,7 +174,7 @@ export interface McpTestResult {
   response_time?: number;
 }
 
-export type LuanAgentMcpServer =
+export type QuinAgentMcpServer =
   | {
       name: string;
       command: string;
@@ -220,12 +220,12 @@ export function getMcpServerRequestHeaders(
   return config.headers ?? config.http_headers;
 }
 
-// luan-cua MCP server 识别的单一事实源。desktop 产品 broker resolver（@luan/services 的
-// mcpBrokerInjection）与 CLI bootstrap（apps/luan-cli 的 mcp-config）两条注入入口必须用
+// quin-cua MCP server 识别的单一事实源。desktop 产品 broker resolver（@quin/services 的
+// mcpBrokerInjection）与 CLI bootstrap（apps/quin-cli 的 mcp-config）两条注入入口必须用
 // 完全一致的判定；否则同一 MCP 配置在不同入口行为不同，可能漏注入 product broker，让
 // Python/uvx 自己持有 macOS TCC 权限（违反 fail-closed 边界）。改这里即同时改两条链路。
-function luanCuaArgLeaf(value: string): string {
-  // 先去掉结尾的路径分隔符再取叶子：`.../luan-cua/` 直接 split 会得到空串叶子 → 漏判 → fail-open。
+function quinCuaArgLeaf(value: string): string {
+  // 先去掉结尾的路径分隔符再取叶子：`.../quin-cua/` 直接 split 会得到空串叶子 → 漏判 → fail-open。
   return (
     value
       .replace(/[\\/]+$/, "")
@@ -234,44 +234,44 @@ function luanCuaArgLeaf(value: string): string {
   );
 }
 
-// 单个候选串是否为 luan-cua 的包规格。PyPI 视 `_`/`-` 等价，故先把下划线归一成短横（luan_cua →
-// luan-cua）；覆盖 uv/npm 的 `@version`、pip 的 `==version`、extras `[...]`、git 的 `.git`/`.git@`，
-// 以及 `python -m luan_cua.server` 这种点号子模块（`luan-cua.<submodule>`）。fail-closed 边界宁可
-// 过判也不漏判；仍不会误判 `luan-cua-proxy`（短横续接，不以 `.`/`@`/`[`/`==` 边界续接）。
-function matchesLuanCuaSpec(candidate: string): boolean {
+// 单个候选串是否为 quin-cua 的包规格。PyPI 视 `_`/`-` 等价，故先把下划线归一成短横（quin_cua →
+// quin-cua）；覆盖 uv/npm 的 `@version`、pip 的 `==version`、extras `[...]`、git 的 `.git`/`.git@`，
+// 以及 `python -m quin_cua.server` 这种点号子模块（`quin-cua.<submodule>`）。fail-closed 边界宁可
+// 过判也不漏判；仍不会误判 `quin-cua-proxy`（短横续接，不以 `.`/`@`/`[`/`==` 边界续接）。
+function matchesQuinCuaSpec(candidate: string): boolean {
   const c = candidate.replace(/_/g, "-");
   return (
-    c === "luan-cua" ||
-    c.startsWith("luan-cua[") ||
-    c.startsWith("luan-cua@") ||
-    c.startsWith("luan-cua==") ||
-    // `.` 分支同时覆盖 `luan-cua.git` / `luan-cua.git@v1` 与 `luan-cua.server` 等 python 子模块。
-    c.startsWith("luan-cua.")
+    c === "quin-cua" ||
+    c.startsWith("quin-cua[") ||
+    c.startsWith("quin-cua@") ||
+    c.startsWith("quin-cua==") ||
+    // `.` 分支同时覆盖 `quin-cua.git` / `quin-cua.git@v1` 与 `quin-cua.server` 等 python 子模块。
+    c.startsWith("quin-cua.")
   );
 }
 
 /**
- * MCP server 的 command 是否指向 luan-cua。用与 args 相同的包规格判定（并比对路径叶子），
- * 覆盖 `command: "luan-cua"`、`/opt/bin/luan-cua`，以及把包规格直接当 command 的写法
- * （`luan-cua@1.2.3` 等）。对 fail-closed 边界宁可过判也不漏判。
+ * MCP server 的 command 是否指向 quin-cua。用与 args 相同的包规格判定（并比对路径叶子），
+ * 覆盖 `command: "quin-cua"`、`/opt/bin/quin-cua`，以及把包规格直接当 command 的写法
+ * （`quin-cua@1.2.3` 等）。对 fail-closed 边界宁可过判也不漏判。
  */
-export function isLuanCuaMcpCommand(command: string): boolean {
-  return matchesLuanCuaSpec(command) || matchesLuanCuaSpec(luanCuaArgLeaf(command));
+export function isQuinCuaMcpCommand(command: string): boolean {
+  return matchesQuinCuaSpec(command) || matchesQuinCuaSpec(quinCuaArgLeaf(command));
 }
 
 /**
- * 单个 arg 是否为 luan-cua 的包规格。覆盖 `luan-cua`、`luan-cua[macos]`、`luan-cua@1.2.3`、
- * `luan-cua==1.2.3`、`luan_cua`，以及 git / 本地路径形态（`.../luan-cua`、`luan-cua.git`、
- * `git+https://.../luan-cua.git@v1`）。同时比对原始值与路径叶子，覆盖 `--from <path>`、`--from <git-url>`。
+ * 单个 arg 是否为 quin-cua 的包规格。覆盖 `quin-cua`、`quin-cua[macos]`、`quin-cua@1.2.3`、
+ * `quin-cua==1.2.3`、`quin_cua`，以及 git / 本地路径形态（`.../quin-cua`、`quin-cua.git`、
+ * `git+https://.../quin-cua.git@v1`）。同时比对原始值与路径叶子，覆盖 `--from <path>`、`--from <git-url>`。
  */
-export function isLuanCuaMcpPackageArg(value: string): boolean {
-  return matchesLuanCuaSpec(value) || matchesLuanCuaSpec(luanCuaArgLeaf(value));
+export function isQuinCuaMcpPackageArg(value: string): boolean {
+  return matchesQuinCuaSpec(value) || matchesQuinCuaSpec(quinCuaArgLeaf(value));
 }
 
-export function convertToLuanAgentMcpServer(
+export function convertToQuinAgentMcpServer(
   name: string,
   config: McpServerConfig,
-): LuanAgentMcpServer | null {
+): QuinAgentMcpServer | null {
   let inferredType = config.type;
   if (!inferredType) {
     if (config.command) inferredType = "stdio";
@@ -294,7 +294,7 @@ export function convertToLuanAgentMcpServer(
       const unwrappedCommand = args[1];
       if ((lowerCmd === "cmd" || lowerCmd === "cmd.exe") && args[0] === "/c" && unwrappedCommand) {
         // noUncheckedIndexedAccess 下 args[1] 即使经过 length 判断也仍是 string | undefined。
-        // 先显式取值并判空，既满足类型收窄，也避免把空命令传给 Luan Agent。
+        // 先显式取值并判空，既满足类型收窄，也避免把空命令传给 Quin Agent。
         command = unwrappedCommand;
         args = args.slice(2);
       }

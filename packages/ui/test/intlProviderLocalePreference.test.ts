@@ -5,14 +5,14 @@ import { createElement, type ReactNode } from "react";
 import {
   resolveLocalePreferenceFromSettings,
   shouldApplyLocaleBroadcastMessage,
-  useLuanIntl,
-  LuanIntlProvider,
+  useQuinIntl,
+  QuinIntlProvider,
 } from "@/i18n/IntlProvider.js";
-import type { Locale } from "@luan/shared";
-import type { BroadcastMessage } from "@luan/services";
+import type { Locale } from "@quin/shared";
+import type { BroadcastMessage } from "@quin/services";
 
 function LocaleProbe() {
-  const { locale, localePreference } = useLuanIntl();
+  const { locale, localePreference } = useQuinIntl();
   return createElement(
     "div",
     null,
@@ -22,7 +22,7 @@ function LocaleProbe() {
 }
 
 function LocaleControls() {
-  const { setLocalePreference } = useLuanIntl();
+  const { setLocalePreference } = useQuinIntl();
   return createElement(
     "div",
     null,
@@ -75,7 +75,7 @@ function renderIntlProvider({
   const settingService = createSettingService(settings, update);
   render(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       {
         settingService,
         resolveSystemLocale,
@@ -304,7 +304,7 @@ describe("IntlProvider locale preference sync", () => {
       expect(screen.getByTestId("locale").textContent).toBe("en-US");
       expect(screen.getByTestId("localePreference").textContent).toBe("en-US");
     });
-    expect(localStorage.getItem("luan-locale-preference")).toBe("en-US");
+    expect(localStorage.getItem("quin-locale-preference")).toBe("en-US");
     expect(settingService.update).toHaveBeenCalledWith({
       locale: "en-US",
       localePreference: "en-US",
@@ -357,7 +357,7 @@ describe("IntlProvider locale preference sync", () => {
 
     expect(screen.getByTestId("locale").textContent).toBe("zh-CN");
     expect(screen.getByTestId("localePreference").textContent).toBe("system");
-    expect(localStorage.getItem("luan-locale-preference")).toBe("system");
+    expect(localStorage.getItem("quin-locale-preference")).toBe("system");
   });
 
   it("settingService 持久化延迟时不会阻塞跨窗口广播", async () => {

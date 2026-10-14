@@ -7,7 +7,7 @@ import type {
   IntranetProbeResult,
   IntranetProbeTarget,
   SystemInfo,
-} from "@luan/shared";
+} from "@quin/shared";
 import { logger } from "@/logger.js";
 import { useServices } from "./useServices.js";
 

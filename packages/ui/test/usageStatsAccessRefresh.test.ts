@@ -2,8 +2,8 @@
 
 import { createElement, type ReactNode } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
-import type { CodingPlanUsageSnapshot, LuanAccountAccess } from "@luan/shared";
-import type { IServiceAccessor } from "@luan/services";
+import type { CodingPlanUsageSnapshot, QuinAccountAccess } from "@quin/shared";
+import type { IServiceAccessor } from "@quin/services";
 import { describe, expect, it, vi } from "vitest";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import {
@@ -11,13 +11,13 @@ import {
   useCodingPlanUsageStats,
 } from "@/hooks/useUsageStats.js";
 
-const accountAccessByScope = new Map<string, LuanAccountAccess>();
+const accountAccessByScope = new Map<string, QuinAccountAccess>();
 
-function createAccountAccess(organizationId?: string, projectId?: string): LuanAccountAccess {
+function createAccountAccess(organizationId?: string, projectId?: string): QuinAccountAccess {
   const key = `${organizationId ?? ""}:${projectId ?? ""}`;
   const existing = accountAccessByScope.get(key);
   if (existing) return existing;
-  const access: LuanAccountAccess =
+  const access: QuinAccountAccess =
     organizationId && projectId
       ? {
           type: "zhipu-account",

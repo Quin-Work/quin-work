@@ -1,7 +1,7 @@
 import { readdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { atomicWriteText } from "../fs/atomicFileUtils.js";
-import { getLuanDataRootDir } from "../paths.js";
+import { getQuinDataRootDir } from "../paths.js";
 import { resolveWorkspaceLabel } from "../memory/memoryFileAccess.js";
 import {
   CANVAS_DOCUMENT_VERSION,
@@ -16,9 +16,9 @@ import {
 } from "./canvas.js";
 
 /**
- * 画布文档的落盘（PRD-Luan-Work.md FR-20.3 / FR-20.4 / FR-20.5）。
+ * 画布文档的落盘（PRD-Quin-Work.md FR-20.3 / FR-20.4 / FR-20.5）。
  *
- * 位置：`<dataRoot>/canvas/<workspaceLabel>/<canvasId>.json`，可用 `LUAN_CANVAS_DIR` 覆盖根目录。
+ * 位置：`<dataRoot>/canvas/<workspaceLabel>/<canvasId>.json`，可用 `QUIN_CANVAS_DIR` 覆盖根目录。
  *
  * 三条纪律：
  *
@@ -31,10 +31,10 @@ import {
  *    `..`、绝对路径、路径分隔符根本进不来——不靠"拼完再检查"。
  */
 
-export const CANVAS_DIR_ENV = "LUAN_CANVAS_DIR";
+export const CANVAS_DIR_ENV = "QUIN_CANVAS_DIR";
 
 export interface CanvasStoreOptions {
-  /** Luan 数据根目录；默认 `getLuanDataRootDir()`（即 `~/.luan`）。 */
+  /** Quin 数据根目录；默认 `getQuinDataRootDir()`（即 `~/.quin`）。 */
   readonly dataRootDir?: string;
   readonly env?: NodeJS.ProcessEnv;
 }
@@ -153,7 +153,7 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
 export function resolveCanvasRootDir(options: CanvasStoreOptions = {}): string {
   const override = options.env?.[CANVAS_DIR_ENV]?.trim();
   if (override) return override;
-  return join(options.dataRootDir ?? getLuanDataRootDir(), "canvas");
+  return join(options.dataRootDir ?? getQuinDataRootDir(), "canvas");
 }
 
 async function persist(path: string, document: CanvasDocument): Promise<void> {

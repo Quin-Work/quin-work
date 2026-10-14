@@ -1,8 +1,8 @@
-import type { ToolArtifactListItem } from "@luan/shared";
+import type { ToolArtifactListItem } from "@quin/shared";
 import { CANVAS_HTML_ARTIFACT_SIZE, isHtmlArtifact } from "@/app-shell/canvas/canvasArtifactSize.js";
 
 /**
- * 工具产物 → 画布条目元数据（PRD-Luan-Work.md FR-20 的"产物清单"）。
+ * 工具产物 → 画布条目元数据（PRD-Quin-Work.md FR-20 的"产物清单"）。
  *
  * 画布上现在有两类东西：**workflow 产物**（脚本经 `artifact.*` 发布，走会话投影那份清单）
  * 与**工具产物**（`generate_image` / `generate_video` / TTS 等落在 CLI 产物目录里的字节）。

@@ -1,5 +1,5 @@
 /* eslint-disable max-lines, @typescript-eslint/no-explicit-any -- 该函数会序列化后在隔离的浏览器页面上下文执行，不能引用 host 闭包。 */
-import type { BrowserCommandResult, BrowserPlaywrightAction } from "@luan/shared";
+import type { BrowserCommandResult, BrowserPlaywrightAction } from "@quin/shared";
 import { elementInfoRuntime, overlayRuntime } from "../../guestRuntime/browserGuestProbes.js";
 import { buildViewportScreenshotParams } from "./browserCommandPageHandlers.js";
 import type { ControlledView } from "./browserCommandTypes.js";
@@ -28,7 +28,7 @@ async function evaluateInPlaywrightIsolatedWorld(
   const world = (await view.cdp.send("Page.createIsolatedWorld", {
     frameId,
     grantUniveralAccess: false,
-    worldName: "luan-playwright-helper",
+    worldName: "quin-playwright-helper",
   })) as { executionContextId?: number };
   if (typeof world.executionContextId !== "number") {
     throw new Error("Playwright isolated world was not created");

@@ -1,10 +1,10 @@
-import { sessionCreateTelemetrySchema, type RendererTelemetryEventPayload } from "@luan/shared";
+import { sessionCreateTelemetrySchema, type RendererTelemetryEventPayload } from "@quin/shared";
 /* eslint-disable max-lines -- Web 远程控制启动、错误页和 web 平台桥接暂时集中在入口编排。 */
 import { createRoot } from "react-dom/client";
 import {
   AppErrorBoundary,
   Root,
-  LuanIntlProvider,
+  QuinIntlProvider,
   generateMobileDeviceFingerprint,
   installDocumentHiddenMotionPause,
   playTaskNotificationSound,
@@ -12,18 +12,18 @@ import {
   setWebRemoteControlTerminalTransportState,
   type Theme,
   type WebRemoteControlTerminalTransportState as UiWebRemoteControlTerminalTransportState,
-} from "@luan/ui";
-import "@luan/ui/styles.css";
+} from "@quin/ui";
+import "@quin/ui/styles.css";
 import {
   connectViaProtocol,
   connectViaWebSocket,
   createAcknowledgedWebRemoteControlRelayProtocol,
   type WebSocketConnectionCloseEvent,
-} from "@luan/client";
+} from "@quin/client";
 import {
   WEB_REMOTE_CONTROL_WORKSPACE_RECONNECT_TIMEOUT_MS,
   resolveWebRemoteControlRelayWsUrl,
-} from "@luan/shared";
+} from "@quin/shared";
 import { registerWebServiceWorker } from "./pwa.js";
 import { WebPwaAffordance } from "./WebPwaAffordance.js";
 import { createWebPushWiring } from "./webPushWiring.js";
@@ -40,7 +40,7 @@ import { getWebAuthCopy, resolveWebAuthLocale } from "./auth/webAuthLocale.js";
 import { WebLoggedInWaitingPage } from "./auth/WebLoggedInWaitingPage.js";
 import { WebLoginPage } from "./auth/WebLoginPage.js";
 import { createWebAuthService } from "./auth/webAuthService.js";
-import { takeReturnTarget } from "./auth/webLuanAuth.js";
+import { takeReturnTarget } from "./auth/webQuinAuth.js";
 import { parseOAuthState, resolveSafeAppReturnTo } from "./auth/oauthStateCodec.js";
 import { resolveWebCommunityUrl, resolveWebHelpConfig } from "./communityUrl.js";
 import {
@@ -78,14 +78,14 @@ import type {
   RemoteTarget,
   ServerRemoteInfo,
   UserInfo,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   matchesWebRemoteControlRoutePath,
   parseWebRemoteControlExternalQrParams,
   resolveWebRemoteControlFailureReasonFromCloseCode,
   resolveWebRemoteControlInitialWorkspaceSelection,
   resolveWebRemoteControlWorkspaceKey,
-} from "@luan/shared";
+} from "@quin/shared";
 import { createBrowserWebRemoteControlRelayAuthProvider } from "./webRemoteControlRelayAuthProvider.js";
 import {
   WebRemoteControlTerminalTransport,
@@ -154,7 +154,7 @@ async function markCurrentWebRemoteControlBridgeTaskRead({
   }
 
   const result = await markWebRemoteControlTaskRead({
-    service: services.luanTaskService,
+    service: services.quinTaskService,
     target: {
       taskId: task.taskId,
       workspacePath: task.workspacePath,
@@ -182,7 +182,7 @@ async function markOpenedWebRemoteControlBridgeTaskRead({
   const result = await markWebRemoteControlBridgeTaskRead({
     bridge,
     expectedUnreadAt,
-    service: services.luanTaskService,
+    service: services.quinTaskService,
   });
   if (!result.ok) {
     logWebRemoteControlTaskReadFailure(result.error, {
@@ -193,7 +193,7 @@ async function markOpenedWebRemoteControlBridgeTaskRead({
 }
 
 function resolveWebThemePreference(defaultTheme: Theme = WEB_REMOTE_CONTROL_DEFAULT_THEME): Theme {
-  const saved = localStorage.getItem("luan-theme");
+  const saved = localStorage.getItem("quin-theme");
   return resolveWebRemoteControlInitialTheme({ storedTheme: saved, defaultTheme });
 }
 
@@ -347,7 +347,7 @@ async function renderConversationSharePage(): Promise<void> {
   document.documentElement.lang = routeLocale;
   // 分享页必须设置 title：否则浏览器标签只显示 index.html 的通用标题。
   // 会话标题要等 preview 加载完，先给一个语言正确的兜底。
-  document.title = routeLocale === "zh-CN" ? "Luan 会话分享" : "Luan Conversation Share";
+  document.title = routeLocale === "zh-CN" ? "Quin 会话分享" : "Quin Conversation Share";
   const shareCode = resolveConversationShareCodeFromPath(window.location.pathname);
   if (!shareCode) {
     root.render(
@@ -360,7 +360,7 @@ async function renderConversationSharePage(): Promise<void> {
   }
 
   const endpointOrigin =
-    import.meta.env.VITE_LUAN_BASE_URL?.trim().replace(/\/+$/u, "") || window.location.origin;
+    import.meta.env.VITE_QUIN_BASE_URL?.trim().replace(/\/+$/u, "") || window.location.origin;
   const mockMode =
     import.meta.env.DEV && import.meta.env.VITE_CONVERSATION_SHARE_PREVIEW_MOCK === "true";
   // Share 加载失败不能只有通用 network 文案：需要区分 mock、endpoint 配置或跨域 fetch。
@@ -377,12 +377,12 @@ async function renderConversationSharePage(): Promise<void> {
       ).MockConversationSharePreviewClient()
     : new ConversationSharePreviewClient({ baseUrl: `${endpointOrigin}/api/v1` });
   const getMockToken = () =>
-    mockMode && window.sessionStorage.getItem("luan:share:mock-auth") === "owner"
+    mockMode && window.sessionStorage.getItem("quin:share:mock-auth") === "owner"
       ? "mock-owner-token"
       : null;
   const onLogout = () => {
     if (mockMode) {
-      window.sessionStorage.removeItem("luan:share:mock-auth");
+      window.sessionStorage.removeItem("quin:share:mock-auth");
       window.location.reload();
       return;
     }
@@ -392,10 +392,10 @@ async function renderConversationSharePage(): Promise<void> {
     <ConversationShareLandingLoader
       shareCode={shareCode}
       client={client}
-      getAccessToken={() => getMockToken() ?? webAuthService.getLuanJwtToken()}
+      getAccessToken={() => getMockToken() ?? webAuthService.getQuinJwtToken()}
       onLogin={(entry) => {
         if (mockMode) {
-          window.sessionStorage.setItem("luan:share:mock-auth", "owner");
+          window.sessionStorage.setItem("quin:share:mock-auth", "owner");
           window.location.reload();
           return;
         }
@@ -413,7 +413,7 @@ async function renderConversationSharePage(): Promise<void> {
 }
 
 function renderWebLoginPage(): void {
-  document.title = "Luan Work - Web Remote Control Sign In";
+  document.title = "Quin Work - Web Remote Control Sign In";
   root.render(
     <WebLoginPage
       onLogin={() => {
@@ -429,7 +429,7 @@ function renderWebLoginPage(): void {
 }
 
 function renderWebLoggedInWaitingPage(user: UserInfo): void {
-  document.title = "Luan Work - Web Remote Control";
+  document.title = "Quin Work - Web Remote Control";
   root.render(
     <WebLoggedInWaitingPage
       user={user}
@@ -560,7 +560,7 @@ async function requestWebRemoteControlWorkspaceBridge(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Luan Work-Mobile-Connection-Id": proxy.mobileConnectionId,
+        "X-Quin Work-Mobile-Connection-Id": proxy.mobileConnectionId,
       },
       body: JSON.stringify({
         workspaceKey,
@@ -600,7 +600,7 @@ async function updateWebRemoteControlMobileViewState(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Luan Work-Mobile-Connection-Id": proxy.mobileConnectionId,
+        "X-Quin Work-Mobile-Connection-Id": proxy.mobileConnectionId,
       },
       body: JSON.stringify({
         activeWorkspaceKey: workspaceKey,
@@ -674,7 +674,7 @@ function createWebPlatform(options?: {
       _context?: {
         workspacePath: string;
         workspaceIdentity?: string;
-        connectTrigger?: import("@luan/shared").RemoteWorkspaceConnectTrigger;
+        connectTrigger?: import("@quin/shared").RemoteWorkspaceConnectTrigger;
       },
     ) {
       if (webRemoteControlProxy || platformProxy) {
@@ -1067,7 +1067,7 @@ function createWebRemoteControlRequestId(prefix: string): string {
 }
 
 function seedStableWebRemoteControlClientId(deviceSid: string): void {
-  const storageKey = `luan-web-remote-client-id:${deviceSid}`;
+  const storageKey = `quin-web-remote-client-id:${deviceSid}`;
   try {
     const existing = globalThis.localStorage?.getItem(storageKey)?.trim();
     if (existing) {
@@ -1141,7 +1141,7 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
   // Bugfix: 手机端只有断开的远程 workspace 时，不能为了进入任务首页强行创建 bridge。
   // 这里提供只读/空结果服务，吸收 Root 首屏 OAuth、模型供应商、Git、技能等后台初始化，
   // 避免断连这种预期状态被误报成未处理异常；真正聊天能力仍需重连成功后切到 bridge services。
-  const homeOnlyLuanTaskService = createEmptyHomeOnlyService<RootServices["luanTaskService"]>({
+  const homeOnlyQuinTaskService = createEmptyHomeOnlyService<RootServices["quinTaskService"]>({
     initialize: async () => ({ available: false }),
     releaseWorkspacePreparation: async () => {},
     checkCodexConnectivity: async () => ({ ok: true }),
@@ -1223,7 +1223,7 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
         "gitCheckpointService",
       ),
     systemService: createUnsupportedHomeOnlyService<RootServices["systemService"]>("systemService"),
-    // Luan 侧服务（identity / canvas / 本地特性配置）在连接工作区桥之前没有真实实现：
+    // Quin 侧服务（identity / canvas / 本地特性配置）在连接工作区桥之前没有真实实现：
     // 用空实现补齐访问器形状（未知方法返回 undefined），不能抛错——启动路径会读它们，
     // 抛错会让首屏停在 loading 而不是给出可理解的降级。
     identityService: createEmptyHomeOnlyService<RootServices["identityService"]>({}),
@@ -1241,23 +1241,23 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
       send: async () => {},
       onMessage: () => ({ dispose: () => {} }),
     }),
-    luanTaskService: homeOnlyLuanTaskService,
-    luanAgentService: createEmptyHomeOnlyService<RootServices["luanAgentService"]>({
+    quinTaskService: homeOnlyQuinTaskService,
+    quinAgentService: createEmptyHomeOnlyService<RootServices["quinAgentService"]>({
       initialize: async (params: { workspacePath: string; workspaceIdentity?: string }) => ({
         available: false,
         workspaceKey: params.workspaceIdentity?.trim() || params.workspacePath,
-        reason: "Luan Work agent service is not available before workspace bridge is connected.",
+        reason: "Quin Work agent service is not available before workspace bridge is connected.",
       }),
       disposeAll: () => {},
     }),
-    luanSessionService: createEmptyHomeOnlyService<RootServices["luanSessionService"]>({
+    quinSessionService: createEmptyHomeOnlyService<RootServices["quinSessionService"]>({
       initializeWorkspace: async (params: {
         workspacePath: string;
         workspaceIdentity?: string;
       }) => ({
         available: false,
         workspaceKey: params.workspaceIdentity?.trim() || params.workspacePath,
-        reason: "Luan Work session service is not available before workspace bridge is connected.",
+        reason: "Quin Work session service is not available before workspace bridge is connected.",
       }),
     }),
     // 分享发布首期只属于 desktop local host；Web 首页和 /remote 不建立独立发布权威。
@@ -1377,10 +1377,10 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
 
 function resolveExternalRelayWsUrl(): string {
   const endpointOrigin =
-    import.meta.env.VITE_LUAN_BASE_URL?.trim() || import.meta.env.VITE_LUAN_ENDPOINT_ORIGIN?.trim();
+    import.meta.env.VITE_QUIN_BASE_URL?.trim() || import.meta.env.VITE_QUIN_ENDPOINT_ORIGIN?.trim();
   return resolveWebRemoteControlRelayWsUrl({
     endpointOrigin,
-    overrideUrl: import.meta.env.VITE_LUAN_WEB_REMOTE_CONTROL_RELAY_WS_URL,
+    overrideUrl: import.meta.env.VITE_QUIN_WEB_REMOTE_CONTROL_RELAY_WS_URL,
   });
 }
 
@@ -1495,7 +1495,7 @@ function WebRemoteControlLoadingScreen({
 }
 
 function renderWebRemoteControlLoading(state: WebRemoteControlTerminalTransportState): void {
-  document.title = "Luan Work - Web Remote Control";
+  document.title = "Quin Work - Web Remote Control";
   root.render(<WebRemoteControlLoadingScreen state={state} />);
 }
 
@@ -1550,7 +1550,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
     | WebRemoteControlWorkspaceBridgeServiceRegistration
     | undefined;
   let sendMobileDiagnosticPayload:
-    | ((payload: WebRemoteControlAppPayload & { luan_type: "mobile-diagnostic" }) => void)
+    | ((payload: WebRemoteControlAppPayload & { quin_type: "mobile-diagnostic" }) => void)
     | undefined;
   const workspaceListUpdateListeners = new Set<WebRemoteControlWorkspaceListUpdateListener>();
 
@@ -1581,7 +1581,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
       return;
     }
     sendMobileDiagnosticPayload?.({
-      luan_type: "mobile-diagnostic",
+      quin_type: "mobile-diagnostic",
       event: diagnostic.type,
       timestamp: diagnostic.timestamp,
       state: diagnostic.state,
@@ -1599,7 +1599,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
 
   const sendMobileFailureDiagnostic = (failure: WebRemoteControlFailure) => {
     sendMobileDiagnosticPayload?.({
-      luan_type: "mobile-diagnostic",
+      quin_type: "mobile-diagnostic",
       event: "failure",
       timestamp: Date.now(),
       state: terminalTransportState,
@@ -1743,25 +1743,25 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
       if (terminated) {
         return;
       }
-      if (payload.luan_type === "rpc-frame" || payload.luan_type === "rpc-frame-ack") {
+      if (payload.quin_type === "rpc-frame" || payload.quin_type === "rpc-frame-ack") {
         activeRelayProtocol?.acceptPayload(payload);
         return;
       }
       if (requester.acceptPayload(payload)) {
         return;
       }
-      if (payload.luan_type === "workspace-list-updated") {
+      if (payload.quin_type === "workspace-list-updated") {
         applyWorkspaceListUpdated(payload.result);
         return;
       }
-      if (payload.luan_type === "bridge-degraded") {
+      if (payload.quin_type === "bridge-degraded") {
         if (payload.bridgeSessionId === activeRelayProtocol?.getBridgeSessionId()) {
           activeRelayProtocol?.markDegraded();
           void recoverVisibleSession(payload.reason);
         }
         return;
       }
-      if (payload.luan_type === "workspace-bridge-error") {
+      if (payload.quin_type === "workspace-bridge-error") {
         if (payload.bridgeSessionId === activeRelayProtocol?.getBridgeSessionId()) {
           // Bugfix: 远程 session 关闭会异步通知当前 bridge 失效，不对应任何 pending request。
           // 这里按硬恢复重建视图，让断开的远程 workspace 回到 home-only/reconnect 状态。
@@ -1770,7 +1770,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
         }
         return;
       }
-      if (payload.luan_type === "app-error") {
+      if (payload.quin_type === "app-error") {
         renderBootstrapFailure(toWebRemoteControlFailure(payload.reason, payload.error));
       }
     },
@@ -1853,11 +1853,11 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
   const requestBootstrap = async (): Promise<WebRemoteControlWindowBootstrapResult> => {
     const requestId = createWebRemoteControlRequestId("bootstrap");
     const response = await requestAppPayload(
-      { luan_type: "bootstrap-request", requestId },
+      { quin_type: "bootstrap-request", requestId },
       (
         payload,
-      ): payload is Extract<WebRemoteControlAppPayload, { luan_type: "bootstrap-response" }> =>
-        payload.luan_type === "bootstrap-response" && payload.requestId === requestId,
+      ): payload is Extract<WebRemoteControlAppPayload, { quin_type: "bootstrap-response" }> =>
+        payload.quin_type === "bootstrap-response" && payload.requestId === requestId,
     );
     return response.result;
   };
@@ -1894,7 +1894,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
     const response = await requestWithRelayRecovery(() => {
       const requestId = createWebRemoteControlRequestId("platform");
       const request = {
-        luan_type: "platform-request",
+        quin_type: "platform-request",
         requestId,
         method,
         args,
@@ -1905,9 +1905,9 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
           payload,
         ): payload is Extract<
           WebRemoteControlPlatformResponsePayload,
-          { luan_type: "platform-response" }
+          { quin_type: "platform-response" }
         > =>
-          payload.luan_type === "platform-response" &&
+          payload.quin_type === "platform-response" &&
           payload.requestId === requestId &&
           payload.method === method,
       );
@@ -1922,13 +1922,13 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
     const requestWorkspaceList = async () => {
       const requestId = createWebRemoteControlRequestId("workspace-list");
       return requestAppPayload(
-        { luan_type: "workspace-list-request", requestId },
+        { quin_type: "workspace-list-request", requestId },
         (
           payload,
         ): payload is Extract<
           WebRemoteControlAppPayload,
-          { luan_type: "workspace-list-response" }
-        > => payload.luan_type === "workspace-list-response" && payload.requestId === requestId,
+          { quin_type: "workspace-list-response" }
+        > => payload.quin_type === "workspace-list-response" && payload.requestId === requestId,
       );
     };
     const response = await requestWithRelayRecovery(() => requestWorkspaceList(), {
@@ -1943,7 +1943,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
     currentWorkspaceKey = workspaceKey;
     currentTaskId = taskId;
     transport.sendPayload({
-      luan_type: "mobile-view-state-update",
+      quin_type: "mobile-view-state-update",
       viewState: {
         activeWorkspaceKey: workspaceKey,
         ...(taskId ? { activeTaskId: taskId } : {}),
@@ -1960,7 +1960,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
       const requestId = createWebRemoteControlRequestId("workspace-reconnect");
       return requestAppPayload(
         {
-          luan_type: "workspace-reconnect-request",
+          quin_type: "workspace-reconnect-request",
           requestId,
           workspaceKey,
         },
@@ -1968,9 +1968,9 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
           payload,
         ): payload is Extract<
           WebRemoteControlAppPayload,
-          { luan_type: "workspace-reconnect-response" }
+          { quin_type: "workspace-reconnect-response" }
         > =>
-          payload.luan_type === "workspace-reconnect-response" &&
+          payload.quin_type === "workspace-reconnect-response" &&
           payload.requestId === requestId &&
           payload.workspaceKey === workspaceKey,
         {
@@ -1999,7 +1999,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
       const response = await requestWithRelayRecovery(() =>
         requestAppPayload(
           {
-            luan_type: "workspace-bridge-open",
+            quin_type: "workspace-bridge-open",
             requestId: createWebRemoteControlRequestId("workspace-bridge"),
             bridgeSessionId,
             bridgeGeneration,
@@ -2011,9 +2011,9 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
             payload,
           ): payload is Extract<
             WebRemoteControlAppPayload,
-            { luan_type: "workspace-bridge-ready" }
+            { quin_type: "workspace-bridge-ready" }
           > =>
-            payload.luan_type === "workspace-bridge-ready" &&
+            payload.quin_type === "workspace-bridge-ready" &&
             payload.bridgeSessionId === bridgeSessionId,
         ),
       );
@@ -2080,10 +2080,10 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
   ) => {
     if (terminated || versionGuard.isBlocked()) return;
     ready = true;
-    document.title = "Luan Work - Web Remote Control";
+    document.title = "Quin Work - Web Remote Control";
     root.render(
       <AppErrorBoundary key={bridge.bridgeSessionId}>
-        <LuanIntlProvider
+        <QuinIntlProvider
           settingService={services.settingService}
           broadcastService={services.broadcastService}
           preferSettingServiceLocale
@@ -2096,7 +2096,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
                 reportTelemetryEvent: (event) => {
                   const parsed = sessionCreateTelemetrySchema.safeParse(event);
                   if (parsed.success)
-                    transport.sendPayload({ luan_type: "telemetry-report", event: parsed.data });
+                    transport.sendPayload({ quin_type: "telemetry-report", event: parsed.data });
                 },
               },
             })}
@@ -2141,7 +2141,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
             supportsEmbeddedBrowser={false}
             allowRemoteWorkspace={false}
           />
-        </LuanIntlProvider>
+        </QuinIntlProvider>
       </AppErrorBoundary>,
     );
   };
@@ -2154,13 +2154,13 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
     currentWorkspaceKey = workspaceKey;
     currentTaskId = taskId;
     await updateMobileViewState(workspaceKey, taskId);
-    document.title = "Luan Work - Web Remote Control";
+    document.title = "Quin Work - Web Remote Control";
     const initialResult = await listWorkspaces();
     if (terminated || versionGuard.isBlocked()) return;
     ready = true;
     root.render(
       <AppErrorBoundary key={`home-only-${workspaceKey}`}>
-        <LuanIntlProvider>
+        <QuinIntlProvider>
           <Root
             services={createHomeOnlyWebRemoteControlServices()}
             platform={createWebPlatform({
@@ -2169,7 +2169,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
                 reportTelemetryEvent: (event) => {
                   const parsed = sessionCreateTelemetrySchema.safeParse(event);
                   if (parsed.success)
-                    transport.sendPayload({ luan_type: "telemetry-report", event: parsed.data });
+                    transport.sendPayload({ quin_type: "telemetry-report", event: parsed.data });
                 },
               },
             })}
@@ -2206,7 +2206,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
             allowRemoteWorkspace={false}
             initialWebRemoteControlWorkspaceList={initialResult}
           />
-        </LuanIntlProvider>
+        </QuinIntlProvider>
       </AppErrorBoundary>,
     );
   };
@@ -2325,10 +2325,10 @@ async function bootstrapWebRemoteControlByToken(params: URLSearchParams): Promis
   ) => {
     const initialWorkspaceIdentity =
       bridge.kind === "remote" ? bridge.workspaceIdentity : undefined;
-    document.title = "Luan Work - Web Remote Control";
+    document.title = "Quin Work - Web Remote Control";
     root.render(
       <AppErrorBoundary key={bridge.bridgeSessionId}>
-        <LuanIntlProvider
+        <QuinIntlProvider
           settingService={services.settingService}
           broadcastService={services.broadcastService}
           preferSettingServiceLocale
@@ -2375,7 +2375,7 @@ async function bootstrapWebRemoteControlByToken(params: URLSearchParams): Promis
             supportsEmbeddedBrowser={false}
             allowRemoteWorkspace={false}
           />
-        </LuanIntlProvider>
+        </QuinIntlProvider>
       </AppErrorBoundary>,
     );
   };
@@ -2492,8 +2492,8 @@ function WebRemoteOfflineScreen() {
             <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-ui-sm/relaxed text-foreground-subtle">
               <li>
                 {zh
-                  ? "确认电脑端 Luan Work 仍在运行并联网。"
-                  : "Make sure Luan Work is still running on the desktop."}
+                  ? "确认电脑端 Quin Work 仍在运行并联网。"
+                  : "Make sure Quin Work is still running on the desktop."}
               </li>
               <li>
                 {zh
@@ -2526,7 +2526,7 @@ function WebRemoteOfflineScreen() {
 }
 
 function renderWebRemoteOfflineScreen(): void {
-  document.title = "Luan - Web Remote Control";
+  document.title = "Quin - Web Remote Control";
   root.render(
     <AppErrorBoundary>
       <WebRemoteOfflineScreen />
@@ -2578,7 +2578,7 @@ async function renderSessionLoginIfNeeded(): Promise<boolean> {
 
   // SSO 状态提前问一次：让表单一次渲染成型，而不是先出现再蹦出一个按钮。
   const sso = await readSsoStatus(client);
-  document.title = "Luan Work";
+  document.title = "Quin Work";
   root.render(
     <AppErrorBoundary>
       <SessionLoginPage
@@ -2639,7 +2639,7 @@ async function bootstrapWebApp() {
   // 手机扫码直连（?token=）：bootstrap 期间先渲染「连接中」页（对齐官方扫码体验），
   // 成功后由 App 渲染覆盖；失败则落到既有错误页。
   if (new URLSearchParams(window.location.search).has("token")) {
-    document.title = "Luan - Web Remote Control";
+    document.title = "Quin - Web Remote Control";
     root.render(<WebRemoteConnectingSplash />);
   }
 
@@ -2688,11 +2688,11 @@ async function bootstrapWebApp() {
       },
     });
     const platform = createWebPlatform();
-    document.title = "Luan - Web + Server";
+    document.title = "Quin - Web + Server";
 
     root.render(
       <AppErrorBoundary>
-        <LuanIntlProvider
+        <QuinIntlProvider
           settingService={services.settingService}
           broadcastService={services.broadcastService}
         >
@@ -2710,7 +2710,7 @@ async function bootstrapWebApp() {
           />
           {/* PWA 提示（FR-8.2 / FR-8.4）：可安装、有新版本。桌面端不挂它（那边有自己的更新器）。 */}
           <WebPwaAffordance />
-        </LuanIntlProvider>
+        </QuinIntlProvider>
       </AppErrorBoundary>,
     );
   } catch (error) {

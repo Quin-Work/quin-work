@@ -7,11 +7,11 @@ import type { ProviderCapability } from "./config/provider-data-schema.js";
 import type { ProviderId } from "./config/ids.js";
 import { builtinPricingFor } from "./config/builtin-pricing.js";
 import { capabilityUnitPrice } from "./config/pricing.js";
-import type { CapabilityPricing } from "@luan/shared/model-pricing";
-import type { CapabilityRoutingStrategy } from "@luan/shared/usage-routing";
+import type { CapabilityPricing } from "@quin/shared/model-pricing";
+import type { CapabilityRoutingStrategy } from "@quin/shared/usage-routing";
 
 /**
- * 能力驱动的 provider 路由（PRD-Luan-Work.md FR-3.15）。
+ * 能力驱动的 provider 路由（PRD-Quin-Work.md FR-3.15）。
  *
  * 「每个能力各自维护默认 provider 与降级链，互不干扰」——这句话在这层的落法是：
  * 把**同一份 provider 顺序**按能力切一次，每个能力得到自己那条有序链，链首即默认。
@@ -23,11 +23,11 @@ import type { CapabilityRoutingStrategy } from "@luan/shared/usage-routing";
  */
 
 /**
- * 路由策略类型来自 `@luan/shared/usage-routing`：设置项与路由实现共用同一份取值，
+ * 路由策略类型来自 `@quin/shared/usage-routing`：设置项与路由实现共用同一份取值，
  * 两处各写一遍字符串迟早漂移（同一取舍见 usage-budget）。
  */
-export type { CapabilityRoutingStrategy } from "@luan/shared/usage-routing";
-export type { UsageRoutingSettings } from "@luan/shared/usage-routing";
+export type { CapabilityRoutingStrategy } from "@quin/shared/usage-routing";
+export type { UsageRoutingSettings } from "@quin/shared/usage-routing";
 
 export interface CapabilityRoutingInput {
   /** provider 层叠后的有效配置（内置 + 个人已合并）。 */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SHORTCUT_COMMANDS, isValidShortcutBinding } from "@luan/shared";
+import { SHORTCUT_COMMANDS, isValidShortcutBinding } from "@quin/shared";
 import {
   buildShortcutOverridesAfterAppend,
   buildShortcutOverridesAfterSteal,

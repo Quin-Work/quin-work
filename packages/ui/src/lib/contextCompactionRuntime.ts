@@ -1,15 +1,15 @@
-import type { LuanContextCompactionTimelineMeta } from "@luan/shared";
+import type { QuinContextCompactionTimelineMeta } from "@quin/shared";
 
 const RUNNING_CONTEXT_COMPACTION_STATUSES = new Set(["started", "retrying"]);
 
 export function isRunningContextCompactionTimeline(
-  timeline: LuanContextCompactionTimelineMeta,
+  timeline: QuinContextCompactionTimelineMeta,
 ): boolean {
   return RUNNING_CONTEXT_COMPACTION_STATUSES.has(timeline.status);
 }
 
 export function shouldContextCompactionTimelineCompleteTask(
-  timeline: LuanContextCompactionTimelineMeta,
+  timeline: QuinContextCompactionTimelineMeta,
 ): boolean {
   if (isRunningContextCompactionTimeline(timeline)) {
     return false;

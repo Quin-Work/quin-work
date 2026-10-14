@@ -1,22 +1,22 @@
 /* eslint-disable max-lines -- Controller source 聚合、路由、订阅与生命周期属于同一个 Host 边界。 */
-import { Emitter } from "@luan/rpc";
-import type { LuanTaskMeta } from "@luan/shared";
+import { Emitter } from "@quin/rpc";
+import type { QuinTaskMeta } from "@quin/shared";
 import type {
   ControllerSubscribeParams,
   WindowHostControllerTaskRow,
   WindowHostTaskAddress,
-} from "@luan/shared/luan-protocol-v4";
-import { matchesTaskListMembershipKind } from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
+import { matchesTaskListMembershipKind } from "@quin/shared/quin-protocol-v4";
 import type {
   IWindowControllerService,
-  ILuanAgentService,
-  ILuanTaskService,
+  IQuinAgentService,
+  IQuinTaskService,
   WindowHostControllerFrame,
   WindowHostControllerTaskListItem,
   WindowHostControllerTaskListResult,
-  LuanTaskListQuery,
-  LuanTaskListWorkspaceScope,
-} from "@luan/services";
+  QuinTaskListQuery,
+  QuinTaskListWorkspaceScope,
+} from "@quin/services";
 import {
   createWindowHostControllerProjection,
   type WindowHostControllerMutation,
@@ -31,8 +31,8 @@ import {
 
 export interface ResolvedWindowHostControllerSource {
   scope: WindowHostControllerSourceScope;
-  taskService?: ILuanTaskService;
-  agentService?: ILuanAgentService;
+  taskService?: IQuinTaskService;
+  agentService?: IQuinAgentService;
   sourceAvailability: "online" | "offline";
 }
 
@@ -40,14 +40,14 @@ function sourceKey(scope: WindowHostControllerSourceScope): string {
   return `${scope.kind}\0${scope.kind === "remote" ? scope.remoteSessionId : "local"}\0${scope.workspaceIdentity?.trim() || scope.workspacePath}`;
 }
 
-function taskKey(task: Pick<LuanTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">) {
+function taskKey(task: Pick<QuinTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">) {
   return `${task.workspaceIdentity?.trim() || task.workspacePath}\0${task.taskId}`;
 }
 
 function normalizeTaskMeta(
-  meta: LuanTaskMeta,
+  meta: QuinTaskMeta,
   scope: WindowHostControllerSourceScope,
-): LuanTaskMeta {
+): QuinTaskMeta {
   return {
     ...meta,
     workspacePath: scope.workspacePath,
@@ -60,7 +60,7 @@ function normalizeTaskMeta(
 function compareItems(
   left: WindowHostControllerTaskListItem,
   right: WindowHostControllerTaskListItem,
-  sortBy: LuanTaskListQuery["sortBy"],
+  sortBy: QuinTaskListQuery["sortBy"],
 ): number {
   const leftAt = sortBy === "created" ? left.createdAt : left.updatedAt;
   const rightAt = sortBy === "created" ? right.createdAt : right.updatedAt;
@@ -76,7 +76,7 @@ function mutationParams(address: WindowHostTaskAddress) {
 }
 
 function sessionOverlay(
-  summary: import("@luan/shared/luan-protocol-v4").SessionSummary,
+  summary: import("@quin/shared/quin-protocol-v4").SessionSummary,
 ): WindowHostControllerSessionOverlay {
   const liveStatus: WindowHostControllerSessionOverlay["liveStatus"] =
     summary.pendingInteraction ||
@@ -124,7 +124,7 @@ function sessionOverlay(
   };
 }
 
-function liveStatusFromMeta(meta: LuanTaskMeta): WindowHostControllerTaskRow["liveStatus"] {
+function liveStatusFromMeta(meta: QuinTaskMeta): WindowHostControllerTaskRow["liveStatus"] {
   if (meta.status === "completed") return "completed";
   if (meta.status === "error") return "error";
   return "idle";
@@ -136,7 +136,7 @@ function liveStatusFromMeta(meta: LuanTaskMeta): WindowHostControllerTaskRow["li
  */
 export function createWindowHostControllerRuntime(options: {
   createId: () => string;
-  resolveSource: (scope: LuanTaskListWorkspaceScope) => ResolvedWindowHostControllerSource | null;
+  resolveSource: (scope: QuinTaskListWorkspaceScope) => ResolvedWindowHostControllerSource | null;
   onSourceError?: (
     scope: WindowHostControllerSourceScope,
     operation: "refresh" | "search",
@@ -146,18 +146,18 @@ export function createWindowHostControllerRuntime(options: {
   const projection = createWindowHostControllerProjection({ createId: options.createId });
   const registeredScopes = new Map<string, WindowHostControllerSourceScope>();
   const sourceAvailability = new Map<string, "online" | "offline">();
-  const sourceTaskServices = new Map<string, ILuanTaskService>();
-  const sourceSnapshotTaskServices = new Map<string, ILuanTaskService>();
+  const sourceTaskServices = new Map<string, IQuinTaskService>();
+  const sourceSnapshotTaskServices = new Map<string, IQuinTaskService>();
   const sourceEventSubscriptions = new Map<string, { dispose(): void }>();
   const sourceRefreshFlights = new Map<
     string,
-    { taskService: ILuanTaskService; promise: Promise<void> }
+    { taskService: IQuinTaskService; promise: Promise<void> }
   >();
   const sourceRefreshGenerations = new Map<string, number>();
   const sourceLiveOverlays = new Map<string, WindowHostControllerSessionOverlay[]>();
   const sourceSessionObservers = new Map<
     string,
-    { agentService: ILuanAgentService; observer: WindowHostSessionsIndexObserver }
+    { agentService: IQuinAgentService; observer: WindowHostSessionsIndexObserver }
   >();
   const pendingReplacementByNextSourceKey = new Map<string, WindowHostControllerSourceScope>();
 
@@ -360,7 +360,7 @@ export function createWindowHostControllerRuntime(options: {
     const membershipByTaskKey = new Map<
       string,
       {
-        meta: LuanTaskMeta;
+        meta: QuinTaskMeta;
         membership: { pinned: boolean; archived: boolean; active: boolean };
       }
     >();
@@ -456,7 +456,7 @@ export function createWindowHostControllerRuntime(options: {
   }
 
   function resolveQuerySources(
-    scopes: LuanTaskListWorkspaceScope[],
+    scopes: QuinTaskListWorkspaceScope[],
   ): ResolvedWindowHostControllerSource[] {
     const resolved = new Map<string, ResolvedWindowHostControllerSource>();
     for (const scope of scopes) {
@@ -470,7 +470,7 @@ export function createWindowHostControllerRuntime(options: {
   }
 
   async function listTaskList(
-    query: LuanTaskListQuery,
+    query: QuinTaskListQuery,
   ): Promise<WindowHostControllerTaskListResult> {
     const resolvedSources = resolveQuerySources(query.workspaceScopes);
     await Promise.all(
@@ -680,7 +680,7 @@ export function createWindowHostControllerRuntime(options: {
       taskId: string;
       workspacePath: string;
       workspaceIdentity?: string;
-      attachmentScope?: import("@luan/shared").WindowHostAttachmentScope;
+      attachmentScope?: import("@quin/shared").WindowHostAttachmentScope;
       allowMissingTask?: boolean;
     }): Promise<WindowHostTaskAddress> {
       const remoteAttachmentScope =

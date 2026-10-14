@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { OnboardingSettingsSyncPatch } from "@luan/services";
+import type { OnboardingSettingsSyncPatch } from "@quin/services";
 import { useOnboardingTrigger } from "@/onboarding/useOnboardingTrigger.js";
-import type { IOnboardingRecordService } from "@luan/services";
+import type { IOnboardingRecordService } from "@quin/services";
 
 /**
  * CR 修复回归：useOnboardingTrigger 曾因坏 copy-paste 把 useState/useRef 嵌进

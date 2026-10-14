@@ -1,6 +1,6 @@
-import { Emitter, type Event } from "@luan/rpc";
-import { createIdentityStore, type IdentityFileContents, type IdentityStore } from "@luan/identity";
-import { getLuanDataRootDir } from "../paths.js";
+import { Emitter, type Event } from "@quin/rpc";
+import { createIdentityStore, type IdentityFileContents, type IdentityStore } from "@quin/identity";
+import { getQuinDataRootDir } from "../paths.js";
 import type {
   IdentityExportResult,
   IdentityFilePatch,
@@ -14,12 +14,12 @@ import type {
 } from "./identity.js";
 
 /**
- * 称呼与身份的服务实现（PRD-Luan-Work.md FR-19.6 / 19.7 / 19.9）。
+ * 称呼与身份的服务实现（PRD-Quin-Work.md FR-19.6 / 19.7 / 19.9）。
  *
  * 三条边界：
  *
  * 1. **根目录只在这里解析**：身份是 per-user 的（N7① 裁决），所以取
- *    `getLuanDataRootDir()`（`~/.luan`），在它下面建 `identity/`；
+ *    `getQuinDataRootDir()`（`~/.quin`），在它下面建 `identity/`；
  *    调用方可以显式传 `dataRootDir`（测试，以及未来"每个用户各自的目录"）。
  * 2. **写完立刻回读**：把"读到的就是刚写进去的"做成返回值的一部分，
  *    免得 UI 再发一次读请求，中间还夹着别的写入者。
@@ -28,7 +28,7 @@ import type {
  */
 
 export interface CreateIdentityServiceOptions {
-  /** Luan 数据根目录；默认 `getLuanDataRootDir()`（即 `~/.luan`）。 */
+  /** Quin 数据根目录；默认 `getQuinDataRootDir()`（即 `~/.quin`）。 */
   dataRootDir?: string;
   env?: NodeJS.ProcessEnv;
 }
@@ -37,7 +37,7 @@ export function createIdentityService(
   options: CreateIdentityServiceOptions = {},
 ): IIdentityService {
   const store: IdentityStore = createIdentityStore({
-    dataRootDir: options.dataRootDir ?? getLuanDataRootDir(),
+    dataRootDir: options.dataRootDir ?? getQuinDataRootDir(),
     ...(options.env === undefined ? {} : { env: options.env }),
   });
 

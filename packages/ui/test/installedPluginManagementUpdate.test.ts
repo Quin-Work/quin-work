@@ -2,7 +2,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LuanPluginInfo, LuanPluginUserConfigOption } from "@luan/shared";
+import type { QuinPluginInfo, QuinPluginUserConfigOption } from "@quin/shared";
 
 // 复用 taskListItemHoverActions.test.ts 的「mock Button 捕获 onClick」套路：
 // renderToStaticMarkup 不会派发真实点击事件，故把 Button 替换成记录 props 的桩，
@@ -18,14 +18,14 @@ vi.mock("@/components/ui/button.js", () => ({
   },
 }));
 
-function basePlugin(overrides: Partial<LuanPluginInfo> = {}): LuanPluginInfo {
+function basePlugin(overrides: Partial<QuinPluginInfo> = {}): QuinPluginInfo {
   return {
-    id: "skill-creator@luan-plugins-official",
+    id: "skill-creator@quin-plugins-official",
     name: "skill-creator",
     version: "1.0.0",
     enabled: true,
     source: "official",
-    marketplace: "luan-plugins-official",
+    marketplace: "quin-plugins-official",
     skillCount: 0,
     skillRootCount: 0,
     commandRootCount: 0,
@@ -40,13 +40,13 @@ function basePlugin(overrides: Partial<LuanPluginInfo> = {}): LuanPluginInfo {
 
 const sharedPanelProps = {
   getPluginOptionValue: (
-    _plugin: LuanPluginInfo,
+    _plugin: QuinPluginInfo,
     _key: string,
-    option: LuanPluginUserConfigOption,
+    option: QuinPluginUserConfigOption,
   ) => option.default ?? "",
   onSavePluginOptions: () => {},
   setPluginOptionDraft: () => {},
-  renderPluginSource: (target: LuanPluginInfo) => target.marketplace,
+  renderPluginSource: (target: QuinPluginInfo) => target.marketplace,
 } as const;
 
 function createMinimalElement(ownerDocument: Document, tagName = "div") {
@@ -130,11 +130,11 @@ describe("InstalledPluginDetailPanel update badge", () => {
     const { InstalledPluginDetailPanel } = await import(
       "../src/settings/InstalledPluginManagement.js"
     );
-    const { LuanIntlProvider } = await import("@/i18n/IntlProvider.js");
+    const { QuinIntlProvider } = await import("@/i18n/IntlProvider.js");
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(InstalledPluginDetailPanel, {
           ...sharedPanelProps,
@@ -157,11 +157,11 @@ describe("InstalledPluginDetailPanel update badge", () => {
     const { InstalledPluginDetailPanel } = await import(
       "../src/settings/InstalledPluginManagement.js"
     );
-    const { LuanIntlProvider } = await import("@/i18n/IntlProvider.js");
+    const { QuinIntlProvider } = await import("@/i18n/IntlProvider.js");
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(InstalledPluginDetailPanel, {
           ...sharedPanelProps,
@@ -182,14 +182,14 @@ describe("InstalledPluginDetailPanel update badge", () => {
     const { InstalledPluginDetailPanel } = await import(
       "../src/settings/InstalledPluginManagement.js"
     );
-    const { LuanIntlProvider } = await import("@/i18n/IntlProvider.js");
+    const { QuinIntlProvider } = await import("@/i18n/IntlProvider.js");
     const onRequestUpdate = vi.fn();
     const root: Root = createRoot(installMinimalDom());
 
     act(() => {
       root.render(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "en-US" },
           createElement(InstalledPluginDetailPanel, {
             ...sharedPanelProps,
@@ -215,7 +215,7 @@ describe("InstalledPluginDetailPanel update badge", () => {
       onClick();
     }
 
-    expect(onRequestUpdate).toHaveBeenCalledWith("skill-creator@luan-plugins-official");
+    expect(onRequestUpdate).toHaveBeenCalledWith("skill-creator@quin-plugins-official");
     expect(onRequestUpdate).toHaveBeenCalledTimes(1);
 
     act(() => {

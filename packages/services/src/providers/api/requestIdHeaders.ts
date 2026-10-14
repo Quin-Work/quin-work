@@ -1,4 +1,4 @@
-import { createUuid } from "@luan/shared";
+import { createUuid } from "@quin/shared";
 
 export const REQUEST_ID_HEADER_NAME = "x-request-id";
 

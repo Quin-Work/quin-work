@@ -15,7 +15,7 @@ const originalHome = process.env.HOME;
 const tempRoots: string[] = [];
 
 function makeTempRoot(): string {
-  const root = mkdtempSync(join(tmpdir(), "luan-commands-"));
+  const root = mkdtempSync(join(tmpdir(), "quin-commands-"));
   tempRoots.push(root);
   return root;
 }
@@ -27,11 +27,11 @@ function officialPluginRoot(
 ): string {
   return join(
     home,
-    ".luan",
+    ".quin",
     "cli",
     "plugins",
     "cache",
-    "luan-plugins-official",
+    "quin-plugins-official",
     pluginName,
     version,
   );
@@ -45,7 +45,7 @@ function marketplacePluginRoot(
 ): string {
   return join(
     home,
-    ".luan",
+    ".quin",
     "cli",
     "plugins",
     "cache",
@@ -59,9 +59,9 @@ function writePluginManifest(
   pluginRoot: string,
   manifest: Record<string, unknown>,
 ): void {
-  mkdirSync(join(pluginRoot, ".luan-plugin"), { recursive: true });
+  mkdirSync(join(pluginRoot, ".quin-plugin"), { recursive: true });
   writeFileSync(
-    join(pluginRoot, ".luan-plugin", "plugin.json"),
+    join(pluginRoot, ".quin-plugin", "plugin.json"),
     JSON.stringify(manifest, null, 2),
     "utf-8",
   );
@@ -88,7 +88,7 @@ function writeInstalledPluginRecord(
     version?: string;
   },
 ): void {
-  const pluginsRoot = join(home, ".luan", "cli", "plugins");
+  const pluginsRoot = join(home, ".quin", "cli", "plugins");
   mkdirSync(pluginsRoot, { recursive: true });
   writeFileSync(
     join(pluginsRoot, "installed_plugins.json"),
@@ -117,8 +117,8 @@ function writeInstalledPluginRecord(
 }
 
 function writeCliConfig(home: string, config: Record<string, unknown>): void {
-  const configPath = join(home, ".luan", "cli", "config.json");
-  mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+  const configPath = join(home, ".quin", "cli", "config.json");
+  mkdirSync(join(home, ".quin", "cli"), { recursive: true });
   writeFileSync(configPath, JSON.stringify(config, null, 2), "utf-8");
 }
 
@@ -146,17 +146,17 @@ describe("commandsService", () => {
   it("lists user commands and workspace project commands", async () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
-    mkdirSync(join(home, ".luan", "commands"), { recursive: true });
-    mkdirSync(join(workspacePath, ".luan", "commands", "ops"), {
+    mkdirSync(join(home, ".quin", "commands"), { recursive: true });
+    mkdirSync(join(workspacePath, ".quin", "commands", "ops"), {
       recursive: true,
     });
     writeFileSync(
-      join(home, ".luan", "commands", "global.md"),
+      join(home, ".quin", "commands", "global.md"),
       "---\ndescription: Global command\n---\n\nRun globally",
       "utf-8",
     );
     writeFileSync(
-      join(workspacePath, ".luan", "commands", "ops", "deploy.md"),
+      join(workspacePath, ".quin", "commands", "ops", "deploy.md"),
       "---\ndescription: Deploy command\nargument-hint: <env>\n---\n\nDeploy project",
       "utf-8",
     );
@@ -170,28 +170,28 @@ describe("commandsService", () => {
     expect(result.userCommands).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          agentSource: "luanAgent",
-          id: "luanAgent:luan:global:/global",
+          agentSource: "quinAgent",
+          id: "quinAgent:quin:global:/global",
           name: "/global",
           scope: "global",
           description: "Global command",
           location: expect.objectContaining({
-            source: "luan",
+            source: "quin",
             scope: "user",
-            directoryPath: join(home, ".luan", "commands"),
+            directoryPath: join(home, ".quin", "commands"),
           }),
         }),
         expect.objectContaining({
-          agentSource: "luanAgent",
-          id: "luanAgent:luan:project:/ops/deploy",
+          agentSource: "quinAgent",
+          id: "quinAgent:quin:project:/ops/deploy",
           name: "/ops/deploy",
           scope: "project",
           projectPath: workspacePath,
           argumentHint: "<env>",
           location: expect.objectContaining({
-            source: "luan",
+            source: "quin",
             scope: "project",
-            directoryPath: join(workspacePath, ".luan", "commands"),
+            directoryPath: join(workspacePath, ".quin", "commands"),
           }),
         }),
       ]),
@@ -204,10 +204,10 @@ describe("commandsService", () => {
   it("returns project commands even when the user commands directory is missing", async () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
-    mkdirSync(join(workspacePath, ".luan", "commands"), { recursive: true });
+    mkdirSync(join(workspacePath, ".quin", "commands"), { recursive: true });
     mkdirSync(join(workspacePath, ".agents", "commands"), { recursive: true });
     writeFileSync(
-      join(workspacePath, ".luan", "commands", "project-only.md"),
+      join(workspacePath, ".quin", "commands", "project-only.md"),
       "Project command",
       "utf-8",
     );
@@ -217,31 +217,31 @@ describe("commandsService", () => {
 
     expect(result.userCommands).toEqual([
       expect.objectContaining({
-        agentSource: "luanAgent",
-        id: "luanAgent:luan:project:/project-only",
+        agentSource: "quinAgent",
+        id: "quinAgent:quin:project:/project-only",
         name: "/project-only",
         scope: "project",
         location: expect.objectContaining({
-          source: "luan",
+          source: "quin",
           scope: "project",
-          directoryPath: join(workspacePath, ".luan", "commands"),
+          directoryPath: join(workspacePath, ".quin", "commands"),
         }),
       }),
     ]);
   });
 
-  it("reads .luan command directories first and skips .agents/.claude when luan has commands", async () => {
+  it("reads .quin command directories first and skips .agents/.claude when quin has commands", async () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
-    mkdirSync(join(home, ".luan", "commands"), { recursive: true });
+    mkdirSync(join(home, ".quin", "commands"), { recursive: true });
     mkdirSync(join(home, ".agents", "commands"), { recursive: true });
     mkdirSync(join(home, ".claude", "commands"), { recursive: true });
-    mkdirSync(join(workspacePath, ".luan", "commands"), { recursive: true });
+    mkdirSync(join(workspacePath, ".quin", "commands"), { recursive: true });
     mkdirSync(join(workspacePath, ".agents", "commands"), { recursive: true });
     mkdirSync(join(workspacePath, ".claude", "commands"), { recursive: true });
     writeFileSync(
-      join(home, ".luan", "commands", "review.md"),
-      "Luan Work review",
+      join(home, ".quin", "commands", "review.md"),
+      "Quin Work review",
       "utf-8",
     );
     writeFileSync(
@@ -270,25 +270,25 @@ describe("commandsService", () => {
       "utf-8",
     );
     writeFileSync(
-      join(workspacePath, ".luan", "commands", "project.md"),
-      "Luan Work project",
+      join(workspacePath, ".quin", "commands", "project.md"),
+      "Quin Work project",
       "utf-8",
     );
 
     const service = await createCommandsServiceInEnv(home);
     const all = await service.list({ workspacePath });
-    const luanOnly = await service.list({
-      agentSource: "luanAgent",
+    const quinOnly = await service.list({
+      agentSource: "quinAgent",
       workspacePath,
     });
 
     expect(all.userCommands.map((command) => command.id)).toEqual([
-      "luanAgent:luan:project:/project",
-      "luanAgent:luan:global:/review",
+      "quinAgent:quin:project:/project",
+      "quinAgent:quin:global:/review",
     ]);
-    expect(luanOnly.userCommands.map((command) => command.id)).toEqual([
-      "luanAgent:luan:project:/project",
-      "luanAgent:luan:global:/review",
+    expect(quinOnly.userCommands.map((command) => command.id)).toEqual([
+      "quinAgent:quin:project:/project",
+      "quinAgent:quin:global:/review",
     ]);
   });
 
@@ -297,7 +297,7 @@ describe("commandsService", () => {
     const service = await createCommandsServiceInEnv(home);
 
     const created = await service.writeCommandFile({
-      agentSource: "luanAgent",
+      agentSource: "quinAgent",
       config: {
         name: "ship-it",
         prompt: "Ship it",
@@ -305,19 +305,19 @@ describe("commandsService", () => {
       },
     });
     const directory = await service.getPrimaryUserCommandsDirectory({
-      agentSource: "luanAgent",
+      agentSource: "quinAgent",
     });
 
-    expect(directory.path).toBe(join(home, ".luan", "commands"));
+    expect(directory.path).toBe(join(home, ".quin", "commands"));
     expect(created.command).toMatchObject({
-      agentSource: "luanAgent",
-      filePath: join(home, ".luan", "commands", "ship-it.md"),
-      id: "luanAgent:luan:global:/ship-it",
+      agentSource: "quinAgent",
+      filePath: join(home, ".quin", "commands", "ship-it.md"),
+      id: "quinAgent:quin:global:/ship-it",
       name: "/ship-it",
       location: expect.objectContaining({
-        source: "luan",
+        source: "quin",
         scope: "user",
-        directoryPath: join(home, ".luan", "commands"),
+        directoryPath: join(home, ".quin", "commands"),
       }),
     });
     expect(readFileSync(created.command.filePath, "utf-8")).toContain(
@@ -331,19 +331,19 @@ describe("commandsService", () => {
 
     const directory = await service.getPrimaryUserCommandsDirectory();
 
-    expect(directory.path).toBe(join(home, ".luan", "commands"));
+    expect(directory.path).toBe(join(home, ".quin", "commands"));
     expect(statSync(directory.path).isDirectory()).toBe(true);
   });
 
-  it("skips .agents/commands when .luan/commands has any valid command", async () => {
+  it("skips .agents/commands when .quin/commands has any valid command", async () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
-    mkdirSync(join(workspacePath, ".luan", "commands"), { recursive: true });
+    mkdirSync(join(workspacePath, ".quin", "commands"), { recursive: true });
     mkdirSync(join(workspacePath, ".agents", "commands"), { recursive: true });
-    // 同一 scope 中 .luan 读到命令后，.agents 不再参与，即便包含不同命令名。
+    // 同一 scope 中 .quin 读到命令后，.agents 不再参与，即便包含不同命令名。
     writeFileSync(
-      join(workspacePath, ".luan", "commands", "dup.md"),
-      "---\ndescription: from luan\n---\n\nluan body",
+      join(workspacePath, ".quin", "commands", "dup.md"),
+      "---\ndescription: from quin\n---\n\nquin body",
       "utf-8",
     );
     writeFileSync(
@@ -364,16 +364,16 @@ describe("commandsService", () => {
       (command) => command.name === "/dup",
     );
     expect(dup).toHaveLength(1);
-    expect(dup[0]?.description).toBe("from luan");
+    expect(dup[0]?.description).toBe("from quin");
     expect(result.userCommands.map((command) => command.name)).not.toContain(
       "/agents-only",
     );
   });
 
-  it("falls back to .agents/commands when .luan/commands has no valid command", async () => {
+  it("falls back to .agents/commands when .quin/commands has no valid command", async () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
-    mkdirSync(join(workspacePath, ".luan", "commands"), { recursive: true });
+    mkdirSync(join(workspacePath, ".quin", "commands"), { recursive: true });
     mkdirSync(join(workspacePath, ".agents", "commands"), { recursive: true });
     writeFileSync(
       join(workspacePath, ".agents", "commands", "agents-only.md"),
@@ -386,7 +386,7 @@ describe("commandsService", () => {
 
     expect(result.userCommands).toEqual([
       expect.objectContaining({
-        id: "luanAgent:agents:project:/agents-only",
+        id: "quinAgent:agents:project:/agents-only",
         name: "/agents-only",
         description: "agents only",
         location: expect.objectContaining({
@@ -402,10 +402,10 @@ describe("commandsService", () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
     const pluginRoot = officialPluginRoot(home, "ios-simulator");
-    mkdirSync(join(home, ".luan", "commands"), { recursive: true });
+    mkdirSync(join(home, ".quin", "commands"), { recursive: true });
     mkdirSync(join(pluginRoot, "commands", "ios"), { recursive: true });
     writeFileSync(
-      join(home, ".luan", "commands", "local-review.md"),
+      join(home, ".quin", "commands", "local-review.md"),
       "---\ndescription: Local review\n---\n\nReview locally",
       "utf-8",
     );
@@ -422,7 +422,7 @@ describe("commandsService", () => {
     writeCliConfig(home, {
       plugins: {
         enabledPlugins: {
-          "ios-simulator@luan-plugins-official": true,
+          "ios-simulator@quin-plugins-official": true,
         },
       },
     });
@@ -440,7 +440,7 @@ describe("commandsService", () => {
         enabled: true,
         name: "/ios/dev",
         pluginEnabled: true,
-        pluginMarketplace: "luan-plugins-official",
+        pluginMarketplace: "quin-plugins-official",
         pluginName: "ios-simulator",
         source: "plugin",
       }),
@@ -483,7 +483,7 @@ describe("commandsService", () => {
     // document-skills 被卸载（suppressed），skill-creator 保持默认启用。
     writeCliConfig(home, {
       plugins: {
-        suppressedBuiltins: ["document-skills@luan-plugins-official"],
+        suppressedBuiltins: ["document-skills@quin-plugins-official"],
       },
     });
 
@@ -549,7 +549,7 @@ describe("commandsService", () => {
     ]);
   });
 
-  it("stores command disabled overrides in the user luan config", async () => {
+  it("stores command disabled overrides in the user quin config", async () => {
     const home = makeTempRoot();
     const service = await createCommandsServiceInEnv(home);
     const created = await service.writeCommandFile({
@@ -566,7 +566,7 @@ describe("commandsService", () => {
     });
 
     const saved = JSON.parse(
-      readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"),
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
     );
     expect(saved.command[created.command.filePath]).toEqual({ enable: false });
 
@@ -582,7 +582,7 @@ describe("commandsService", () => {
     });
     const enabled = await service.list({});
     const reenabledConfig = JSON.parse(
-      readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"),
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
     ) as { command?: Record<string, { enable?: boolean }> };
     expect(enabled.userCommands[0]).toEqual(
       expect.objectContaining({ enabled: true }),

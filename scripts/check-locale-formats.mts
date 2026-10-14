@@ -1,5 +1,5 @@
 /**
- * 区域格式盲点检查（PRD-Luan-Work.md FR-9.6 / FR-9.7）。
+ * 区域格式盲点检查（PRD-Quin-Work.md FR-9.6 / FR-9.7）。
  *
  *   pnpm locale-formats:check                       # 严格模式：出现任何一处就失败
  *   pnpm locale-formats:check -- --write-baseline   # 只在确实要接受新的盲点时用（见下）
@@ -146,7 +146,7 @@ async function main(): Promise<number> {
     if (count > allowed) {
       problems.push(
         `${file}：${count} 处（基线 ${allowed}）——新增了跟随系统区域的格式化调用。` +
-          "改用 `@luan/ui` 的 `useLocaleFormatters()` / `createLocaleFormatters(locale)`。",
+          "改用 `@quin/ui` 的 `useLocaleFormatters()` / `createLocaleFormatters(locale)`。",
       );
     } else if (count < allowed) {
       problems.push(

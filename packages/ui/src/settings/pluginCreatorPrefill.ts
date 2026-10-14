@@ -1,4 +1,4 @@
-import type { SkillSummary } from "@luan/shared";
+import type { SkillSummary } from "@quin/shared";
 import type { CreateTaskOptions } from "@/app-shell/types.js";
 import { buildSkillMentionMarkdown } from "@/mentions/mentionMarkdown.js";
 

@@ -1,9 +1,9 @@
-import type { PipSessionEvent } from "@luan/cua/pip-session";
+import type { PipSessionEvent } from "@quin/cua/pip-session";
 import {
   createPipSessionClient,
   type PipSessionClient,
   type PipSessionClientOptions,
-} from "@luan/cua/pip-session/node";
+} from "@quin/cua/pip-session/node";
 import { createServiceLogger, type ServiceLogger } from "../logger/serviceLogger.js";
 import type { CuaPipSessionService } from "./cuaPipSession.js";
 

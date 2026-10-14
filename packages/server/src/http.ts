@@ -6,7 +6,7 @@ import { basename, extname, relative, resolve, sep } from "node:path";
 import { hostname } from "node:os";
 import { Hono, type Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { buildAppContentSecurityPolicy, cspHeaderName, resolveCspEnforcement } from "@luan/shared";
+import { buildAppContentSecurityPolicy, cspHeaderName, resolveCspEnforcement } from "@quin/shared";
 import { createCollabRoute, type CollabRouteHandle } from "./collab/collabRoute.js";
 import { registerPushRoutes } from "./push.js";
 import {
@@ -15,7 +15,7 @@ import {
   isStaticFallbackAllowed,
   isTokenProtectedPath,
   readSharedToken,
-} from "@luan/services";
+} from "@quin/services";
 import { serve } from "@hono/node-server";
 import { createNodeWebSocket } from "@hono/node-ws";
 import type { WebSocket } from "ws";
@@ -27,32 +27,32 @@ import {
   ChannelClient,
   LoggingChannelServer,
   type ISocket,
-} from "@luan/rpc";
-import type { TopicResourcePeers } from "@luan/services/node";
-import { TOPIC_RESOURCE_RELAY_CHANNEL } from "@luan/shared";
+} from "@quin/rpc";
+import type { TopicResourcePeers } from "@quin/services/node";
+import { TOPIC_RESOURCE_RELAY_CHANNEL } from "@quin/shared";
 import {
   ServiceCollection,
-  ILuanAgentService,
-  createLuanAgentConnectionScope,
+  IQuinAgentService,
+  createQuinAgentConnectionScope,
   IFileService,
   IGitService,
   ISystemService,
   ITerminalService,
   IBotsService,
   IProviderProvisioningTargetService,
-} from "@luan/services";
+} from "@quin/services";
 import {
   botProviders,
   formatLogPrefix,
   formatZodError,
   remoteTargetSchema,
   SERVER_REMOTE_PROTOCOL_VERSION,
-  LUAN_RPC_HOST_CAPABILITY_HEADER,
-  LUAN_VERSION,
+  QUIN_RPC_HOST_CAPABILITY_HEADER,
+  QUIN_VERSION,
   type BotProvider,
   type ServerRemoteInfo,
   type ServerRemoteWorkspaceInfo,
-} from "@luan/shared";
+} from "@quin/shared";
 import { connectRemote, createRemoteBackend, type RemoteConnection } from "./remote/index.js";
 import { createHostCapabilityStore } from "./hostCapability.js";
 import { RemoteControlStatusStore } from "./remoteControlStatus.js";
@@ -97,7 +97,7 @@ function wrapWebSocket(ws: WebSocket): ISocket {
 }
 
 const log = (...args: unknown[]) =>
-  console.log(formatLogPrefix("luan-server:http", process.pid), ...args);
+  console.log(formatLogPrefix("quin-server:http", process.pid), ...args);
 
 function setupChannelServer(
   ws: WebSocket,
@@ -111,14 +111,14 @@ function setupChannelServer(
   const rawServer = new ChannelServer(protocol, "server");
   // 用日志中间件包装，统一记录所有 RPC 调用
   const server = new LoggingChannelServer(rawServer, log);
-  const agentService = services.getOptional(ILuanAgentService);
+  const agentService = services.getOptional(IQuinAgentService);
   const reverseClient =
     clientMode === "desktop-continuous" && resourcePeers ? new ChannelClient(protocol) : undefined;
   const peer = reverseClient
     ? resourcePeers?.attach(reverseClient.getChannel(TOPIC_RESOURCE_RELAY_CHANNEL))
     : undefined;
   const connectionScope = agentService
-    ? createLuanAgentConnectionScope(peer ? peer.wrapAgent(agentService) : agentService, {
+    ? createQuinAgentConnectionScope(peer ? peer.wrapAgent(agentService) : agentService, {
         connectionId: `server-ws-${randomUUID()}`,
         clientMode,
         role: clientMode === "desktop-continuous" ? "trusted-host-relay" : "terminal-client",
@@ -126,7 +126,7 @@ function setupChannelServer(
     : undefined;
   const overrides = new Map<string, unknown>();
   if (connectionScope) {
-    overrides.set(ILuanAgentService.channelName, connectionScope.service);
+    overrides.set(IQuinAgentService.channelName, connectionScope.service);
   }
   // Provisioning 携带跨 Environment 凭据，只允许 Desktop trusted host 使用；普通 Web
   // remote/replayable 客户端即使知道频道名，也不能获得 target 写入接口。
@@ -186,7 +186,7 @@ function readTrimmedEnv(name: string): string | undefined {
 
 function resolveServerId(options: HttpServerOptions): string {
   return (
-    options.serverId?.trim() || readTrimmedEnv("LUAN_SERVER_ID") || hostname() || "luan-server"
+    options.serverId?.trim() || readTrimmedEnv("QUIN_SERVER_ID") || hostname() || "quin-server"
   );
 }
 
@@ -194,7 +194,7 @@ function resolveServerWorkspaces(options: HttpServerOptions): ServerRemoteWorksp
   if (options.workspaces) {
     return options.workspaces;
   }
-  const workspacePath = readTrimmedEnv("LUAN_SERVER_WORKSPACE") || process.cwd();
+  const workspacePath = readTrimmedEnv("QUIN_SERVER_WORKSPACE") || process.cwd();
   return [
     {
       path: workspacePath,
@@ -206,17 +206,17 @@ function resolveServerWorkspaces(options: HttpServerOptions): ServerRemoteWorksp
 /**
  * 服务端鉴权凭据的唯一环境变量名。
  *
- * FR-4.13（P0）：这里曾读 `LUAN_SERVER_TOKEN`，而真正的鉴权闸门 `entry-http.ts` 读
- * `LUAN_SERVER_AUTH_TOKEN`。两个名字指向同一件事，后果是静默的不安全：
- * 只设 `LUAN_SERVER_TOKEN` 时 `createHttpServer` 拿不到 `authToken`，鉴权 middleware
+ * FR-4.13（P0）：这里曾读 `QUIN_SERVER_TOKEN`，而真正的鉴权闸门 `entry-http.ts` 读
+ * `QUIN_SERVER_AUTH_TOKEN`。两个名字指向同一件事，后果是静默的不安全：
+ * 只设 `QUIN_SERVER_TOKEN` 时 `createHttpServer` 拿不到 `authToken`，鉴权 middleware
  * **根本没被安装**，但 `/api/server-info` 仍回报 `authRequired: true` ——
  * 客户端据此弹出凭据输入，服务端却放行一切。
  *
  * 收敛为单一名字后，`authRequired` 的判定与 middleware 的实际安装来自同一个解析结果，
- * 两者不可能再分叉。README、`scripts/luan-distribution/runner.mjs`、`entry-http.ts`
+ * 两者不可能再分叉。README、`scripts/quin-distribution/runner.mjs`、`entry-http.ts`
  * 用的都是这个名字。
  */
-const SERVER_AUTH_TOKEN_ENV = "LUAN_SERVER_AUTH_TOKEN";
+const SERVER_AUTH_TOKEN_ENV = "QUIN_SERVER_AUTH_TOKEN";
 
 function resolveAuthToken(options: HttpServerOptions): string | undefined {
   return options.authToken?.trim() || readTrimmedEnv(SERVER_AUTH_TOKEN_ENV);
@@ -225,10 +225,10 @@ function resolveAuthToken(options: HttpServerOptions): string | undefined {
 function createServerInfo(options: HttpServerOptions): ServerRemoteInfo {
   return {
     serverId: resolveServerId(options),
-    ...(options.name?.trim() || readTrimmedEnv("LUAN_SERVER_NAME")
-      ? { name: options.name?.trim() || readTrimmedEnv("LUAN_SERVER_NAME") }
+    ...(options.name?.trim() || readTrimmedEnv("QUIN_SERVER_NAME")
+      ? { name: options.name?.trim() || readTrimmedEnv("QUIN_SERVER_NAME") }
       : {}),
-    version: LUAN_VERSION,
+    version: QUIN_VERSION,
     protocolVersion: SERVER_REMOTE_PROTOCOL_VERSION,
     authRequired: options.authRequired ?? Boolean(resolveAuthToken(options)),
     workspaces: resolveServerWorkspaces(options),
@@ -262,8 +262,8 @@ const staticMimeTypes: Record<string, string> = {
 /**
  * 校验共享凭据。
  *
- * 传送方式（受保护前缀、cookie 名、解析与编码）收敛到 `@luan/services` 的
- * `sharedToken.ts`——此前本文件与 `luan-server-cli` 各维护一份，是 FR-12 点名的漂移源。
+ * 传送方式（受保护前缀、cookie 名、解析与编码）收敛到 `@quin/services` 的
+ * `sharedToken.ts`——此前本文件与 `quin-server-cli` 各维护一份，是 FR-12 点名的漂移源。
  * 这里保留的只有「本 server 怎么校验这个值」（与配置的 token 直接比对）。
  *
  * 顺带修掉一个静默缺陷：原先读取 cookie 时**没有** `decodeURIComponent`，
@@ -351,7 +351,7 @@ export function createHttpServer(
   const authToken = resolveAuthToken(options);
   // `authRequired` 是唯一权威：它既决定对外宣称的状态（`/api/server-info`），
   // 也决定 middleware 装不装。此前两者各判各的，产生两个静默分叉：
-  //   ① 只设 `LUAN_SERVER_TOKEN` → 宣称需要鉴权，middleware 却没装，实际放行一切；
+  //   ① 只设 `QUIN_SERVER_TOKEN` → 宣称需要鉴权，middleware 却没装，实际放行一切；
   //   ② `authRequired: false` 但解析出了凭据 → 宣称无需鉴权，实际却对 /api、/ws 返回 401。
   // PRD FR-4.13 与 R11「默认安全」要求这两个方向都不成立。
   const authRequired = options.authRequired ?? Boolean(authToken);
@@ -428,7 +428,7 @@ export function createHttpServer(
     },
   }));
   app.use("/ws/host", async (c, next) => {
-    const capability = c.req.header(LUAN_RPC_HOST_CAPABILITY_HEADER);
+    const capability = c.req.header(QUIN_RPC_HOST_CAPABILITY_HEADER);
     if (!hostCapabilities.consume(capability)) {
       return c.json({ error: "Invalid or expired host capability" }, 401);
     }
@@ -479,7 +479,7 @@ export function createHttpServer(
         rawBody = { payload: rawBodyText };
       }
     }
-    const webhookSecret = c.req.header("x-luan-bot-secret");
+    const webhookSecret = c.req.header("x-quin-bot-secret");
     const botId = c.req.param("botId");
     const result = await botsService.handleProviderCallbackResponse(provider, {
       ...(typeof rawBody === "object" && rawBody !== null ? rawBody : { payload: rawBody }),
@@ -578,7 +578,7 @@ export function createHttpServer(
           : "public, max-age=31536000, immutable",
         "Content-Type": staticContentType(filePath),
         // 渲染层 CSP（FR-6.11 的"三处"之一）：只在文档响应上带，与桌面/Web dev 共用同一份策略。
-        // 默认 report-only（PRD 验收要求先观察再 enforce），用 LUAN_CSP_MODE=enforce 收紧。
+        // 默认 report-only（PRD 验收要求先观察再 enforce），用 QUIN_CSP_MODE=enforce 收紧。
         ...(isDocument ? { [cspHeader]: cspPolicy } : {}),
       });
     });

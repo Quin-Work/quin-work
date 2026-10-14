@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { createElement, type ReactNode } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
-import { Emitter } from "@luan/rpc";
+import { Emitter } from "@quin/rpc";
 import type {
   IServiceAccessor,
   IWindowControllerService,
   WindowHostControllerFrame,
-} from "@luan/services";
-import type { LuanTaskMeta } from "@luan/shared";
+} from "@quin/services";
+import type { QuinTaskMeta } from "@quin/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 
 const REMOTE_IDENTITY = "remote:wsl:default:root:/root";
@@ -28,7 +28,7 @@ function remoteTab(remoteSessionId?: string): WorkspaceTabState {
   } as WorkspaceTabState;
 }
 
-function remoteTask(): LuanTaskMeta {
+function remoteTask(): QuinTaskMeta {
   return {
     taskId: "task-before-connect",
     traceId: "trace-task-before-connect",
@@ -43,7 +43,7 @@ function remoteTask(): LuanTaskMeta {
 
 describe("useGlobalTaskList remote connection generation", () => {
   afterEach(() => {
-    useLuanSessionStore.setState({ workspaces: {} });
+    useQuinSessionStore.setState({ workspaces: {} });
   });
 
   it("同一 WSL workspace 从断开占位变为在线 session 后重新查询 Controller", async () => {

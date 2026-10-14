@@ -1,9 +1,9 @@
-import { workflowRunStepCounts, type WorkflowRunState } from "@luan/shared/luan-protocol-v4";
-import type { ConversationRow } from "@luan/shared/luan-protocol-v4";
+import { workflowRunStepCounts, type WorkflowRunState } from "@quin/shared/quin-protocol-v4";
+import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
 import {
-  LUAN_WORKFLOWS_FOR_RUN_MAX_CANDIDATES,
-  type LuanWorkflowsForRunCandidate,
-} from "@luan/shared";
+  QUIN_WORKFLOWS_FOR_RUN_MAX_CANDIDATES,
+  type QuinWorkflowsForRunCandidate,
+} from "@quin/shared";
 import type { WorkflowCausalityGraphData } from "@/components/workflow-graph/types.js";
 import type { WorkflowRunCardSummary } from "@/ToolCallBlocks/shared.js";
 import { readWorkflowHoleTarget } from "@/ToolCallBlocks/renderers/createWorkflowHoleInput.js";
@@ -268,7 +268,7 @@ export function resolveWorkflowRunGraph(
  *
  * 与其他联接同一条纪律：纯函数、一遍行窗口、身份只认入参通道（display 上没有这件事）。
  */
-export type WorkflowSaveCandidate = LuanWorkflowsForRunCandidate;
+export type WorkflowSaveCandidate = QuinWorkflowsForRunCandidate;
 
 function readWorkflowSaveCandidate(
   row: ConversationRow,
@@ -297,7 +297,7 @@ export function buildWorkflowSaveCandidatesByRunId(
     // 同名重存（改了元数据再存一次）只留一个候选：解析一遍与解析三遍答案相同。
     if (list.some((entry) => entry.name === found.candidate.name)) continue;
     // 协议的候选上界在这里就守住：超出部分留最早的那几个（先存下的那份更可能还在）。
-    if (list.length >= LUAN_WORKFLOWS_FOR_RUN_MAX_CANDIDATES) continue;
+    if (list.length >= QUIN_WORKFLOWS_FOR_RUN_MAX_CANDIDATES) continue;
     list.push(found.candidate);
     byRunId.set(found.runId, list);
   }

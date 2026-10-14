@@ -1,6 +1,6 @@
 import {
-  type LuanProvider,
-} from "@luan/shared";
+  type QuinProvider,
+} from "@quin/shared";
 
 const BOT_NATIVE_MODEL_PROVIDER_PREFIX = "native:";
 
@@ -8,6 +8,6 @@ export function resolveTaskModel(model: string | undefined): string | undefined 
   return model && model !== "default" ? model : undefined;
 }
 
-export function getNativeModelProviderId(luanProvider: LuanProvider): string {
-  return `${BOT_NATIVE_MODEL_PROVIDER_PREFIX}${luanProvider}`;
+export function getNativeModelProviderId(quinProvider: QuinProvider): string {
+  return `${BOT_NATIVE_MODEL_PROVIDER_PREFIX}${quinProvider}`;
 }

@@ -1,25 +1,25 @@
 import { Eye, EyeOff, RotateCcw, Save, Trash2 } from "lucide-react";
 import { useState } from "react";
-import type { LuanPluginInfo, LuanPluginScope, LuanPluginUserConfigOption } from "@luan/shared";
+import type { QuinPluginInfo, QuinPluginScope, QuinPluginUserConfigOption } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsScopeBadge } from "@/settings/SettingsScopeBadge.js";
 
 interface PluginConfigControlsProps {
   getValue: (
-    plugin: LuanPluginInfo,
+    plugin: QuinPluginInfo,
     key: string,
-    option: LuanPluginUserConfigOption,
+    option: QuinPluginUserConfigOption,
   ) => string | number | boolean;
   isOptionClearPending?: (pluginId: string, key: string) => boolean;
   onClearOption?: (pluginId: string, key: string, clear: boolean) => void;
-  onSave: (plugin: LuanPluginInfo) => void;
+  onSave: (plugin: QuinPluginInfo) => void;
   onSetDraft: (pluginId: string, key: string, value: string | number | boolean) => void;
   operationId: string | null;
-  plugin: LuanPluginInfo;
-  scope: LuanPluginScope;
+  plugin: QuinPluginInfo;
+  scope: QuinPluginScope;
 }
 
 export function PluginConfigControls({
@@ -32,7 +32,7 @@ export function PluginConfigControls({
   plugin,
   scope,
 }: PluginConfigControlsProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [revealedSecrets, setRevealedSecrets] = useState<Record<string, boolean>>({});
   const entries = Object.entries(plugin.userConfig ?? {});
   if (entries.length === 0) return null;

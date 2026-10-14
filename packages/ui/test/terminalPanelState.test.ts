@@ -58,14 +58,14 @@ function buildState(
 
 test("新建 workspace 终端状态：编号从 1 开始，session 与 workspace 互相指向同一 id", () => {
   const { session, workspace } = createWorkspaceTerminalState({
-    workspaceKey: "D:/repos/luan-work",
+    workspaceKey: "D:/repos/quin-work",
     services,
-    cwd: "D:/repos/luan-work",
+    cwd: "D:/repos/quin-work",
   });
 
   assert.equal(session.index, 1);
-  assert.equal(session.workspaceKey, "D:/repos/luan-work");
-  assert.equal(session.cwd, "D:/repos/luan-work");
+  assert.equal(session.workspaceKey, "D:/repos/quin-work");
+  assert.equal(session.cwd, "D:/repos/quin-work");
   assert.equal(session.shellLabel, null);
   assert.equal(session.services, services);
   assert.deepEqual(workspace, { sessionIds: [session.id], activeSessionId: session.id });
@@ -85,14 +85,14 @@ test("新建 session 只补齐描述符：每次 id 唯一，未传 cwd 时留�
 });
 
 test("标签标题：编号 1 只显示项目名，其余编号追加在项目名之后", () => {
-  assert.equal(formatTerminalTabTitle("luan-work", 1), "luan-work");
-  assert.equal(formatTerminalTabTitle("luan-work", 2), "luan-work 2");
-  assert.equal(formatTerminalTabTitle("luan-work", 10), "luan-work 10");
+  assert.equal(formatTerminalTabTitle("quin-work", 1), "quin-work");
+  assert.equal(formatTerminalTabTitle("quin-work", 2), "quin-work 2");
+  assert.equal(formatTerminalTabTitle("quin-work", 10), "quin-work 10");
 });
 
 test("标签标题边界：只有恰好等于 1 才走特例，0 与负数照样把编号追加进标题", () => {
-  assert.equal(formatTerminalTabTitle("luan-work", 0), "luan-work 0");
-  assert.equal(formatTerminalTabTitle("luan-work", -1), "luan-work -1");
+  assert.equal(formatTerminalTabTitle("quin-work", 0), "quin-work 0");
+  assert.equal(formatTerminalTabTitle("quin-work", -1), "quin-work -1");
 });
 
 test("取号：连续占用 1、2、3 之后下一个是 4", () => {
@@ -324,14 +324,14 @@ test("ensure：没有记录时新建一个编号 1 的单 tab workspace，且不
   const ensured = ensureWorkspaceTerminalState(empty, {
     workspaceKey: "ws",
     services,
-    cwd: "D:/repos/luan-work",
+    cwd: "D:/repos/quin-work",
   });
 
   const sessions = Object.values(ensured.sessions);
   assert.equal(sessions.length, 1);
   assert.equal(sessions[0]?.index, 1);
   assert.equal(sessions[0]?.workspaceKey, "ws");
-  assert.equal(sessions[0]?.cwd, "D:/repos/luan-work");
+  assert.equal(sessions[0]?.cwd, "D:/repos/quin-work");
   assert.deepEqual(ensured.workspaces.ws, {
     sessionIds: [sessions[0]?.id],
     activeSessionId: sessions[0]?.id,
@@ -342,7 +342,7 @@ test("ensure：没有记录时新建一个编号 1 的单 tab workspace，且不
 test("ensure 幂等：已有存活 session 时返回同一个 state，新传入的 cwd 不会覆盖旧会话", () => {
   const ensured = ensureWorkspaceTerminalState(
     { sessions: {}, workspaces: {} },
-    { workspaceKey: "ws", services, cwd: "D:/repos/luan-work" },
+    { workspaceKey: "ws", services, cwd: "D:/repos/quin-work" },
   );
 
   const again = ensureWorkspaceTerminalState(ensured, {
@@ -352,7 +352,7 @@ test("ensure 幂等：已有存活 session 时返回同一个 state，新传入�
   });
 
   assert.equal(again, ensured);
-  assert.equal(Object.values(again.sessions)[0]?.cwd, "D:/repos/luan-work");
+  assert.equal(Object.values(again.sessions)[0]?.cwd, "D:/repos/quin-work");
 });
 
 test("ensure 修复：workspace 列表里的 id 全是悬空的就当作缺失重建，并保留其他 workspace 的存活 session", () => {

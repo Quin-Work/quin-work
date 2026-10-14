@@ -1,4 +1,4 @@
-import { mcpToolDisplayUiSchema } from "@luan/shared/mcp-apps";
+import { mcpToolDisplayUiSchema } from "@quin/shared/mcp-apps";
 import type { PluginUiPresentation } from "../contract.js";
 
 /**

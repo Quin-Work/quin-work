@@ -1,18 +1,18 @@
-import type { LuanModelTrajectoryMessage } from "@luan/services";
+import type { QuinModelTrajectoryMessage } from "@quin/services";
 
-export function trajectoryToolOutputs(message: LuanModelTrajectoryMessage): string[] {
+export function trajectoryToolOutputs(message: QuinModelTrajectoryMessage): string[] {
   return message.parts.flatMap((part) =>
     part.kind === "tool-result" ? [formatTrajectoryToolPayload(part.output)] : [],
   );
 }
 
-export function trajectoryToolCallInputs(message: LuanModelTrajectoryMessage): string[] {
+export function trajectoryToolCallInputs(message: QuinModelTrajectoryMessage): string[] {
   return message.parts.flatMap((part) =>
     part.kind === "tool-call" ? [formatTrajectoryToolPayload(part.input)] : [],
   );
 }
 
-export function trajectoryToolHasError(message: LuanModelTrajectoryMessage): boolean {
+export function trajectoryToolHasError(message: QuinModelTrajectoryMessage): boolean {
   return message.parts.some(
     (part) =>
       (part.kind === "tool-result" && isErrorTextObject(part.output)) ||
@@ -20,7 +20,7 @@ export function trajectoryToolHasError(message: LuanModelTrajectoryMessage): boo
   );
 }
 
-export function trajectoryToolMetadata(message: LuanModelTrajectoryMessage): {
+export function trajectoryToolMetadata(message: QuinModelTrajectoryMessage): {
   names: string;
   ids: string;
 } {

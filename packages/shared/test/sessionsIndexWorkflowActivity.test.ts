@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { BackgroundWorkSummary } from "../src/luan-protocol-v4/snapshot.js";
+import type { BackgroundWorkSummary } from "../src/quin-protocol-v4/snapshot.js";
 import {
   SESSION_WORKFLOW_ACTIVITY_MAX_RUNS,
   deriveSessionWorkflowActivity,
@@ -10,16 +10,16 @@ import {
   sessionWorkflowRunSummarySchema,
   type SessionWorkflowActivity,
   type SessionWorkflowRunSummary,
-} from "../src/luan-protocol-v4/sessions-index-workflow-activity.js";
+} from "../src/quin-protocol-v4/sessions-index-workflow-activity.js";
 import {
   WORKFLOW_RUNS_LIMITS,
   type WorkflowRunActor,
   type WorkflowRunNode,
   type WorkflowRunState,
-} from "../src/luan-protocol-v4/workflow-runs.js";
+} from "../src/quin-protocol-v4/workflow-runs.js";
 
 /**
- * 侧栏工作流摘要（`packages/shared/src/luan-protocol-v4/sessions-index-workflow-activity.ts`）
+ * 侧栏工作流摘要（`packages/shared/src/quin-protocol-v4/sessions-index-workflow-activity.ts`）
  * 的可观察契约。
  *
  * 这个模块是一个纯派生函数 + 一张 zod 词汇表，没有时钟也没有 IO，所以每条断言都能直接对着

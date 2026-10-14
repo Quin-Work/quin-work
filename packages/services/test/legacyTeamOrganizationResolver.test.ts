@@ -3,7 +3,7 @@ import {
   resolveBigModelApiOrigin,
   resolveZaiBusinessBaseUrl,
   type ApiRequestInit,
-} from "@luan/shared";
+} from "@quin/shared";
 import { createLegacyTeamOrganizationResolver } from "../src/model-provider/legacyTeamOrganizationResolver.js";
 
 describe("旧 Team 组织查询", () => {
@@ -20,7 +20,7 @@ describe("旧 Team 组织查询", () => {
       );
       const load = vi.fn(async () => ({
         accessToken: "oauth-only",
-        luanJwtToken: "different-jwt",
+        quinJwtToken: "different-jwt",
       }));
       const resolve = createLegacyTeamOrganizationResolver({
         apiClient: { request },

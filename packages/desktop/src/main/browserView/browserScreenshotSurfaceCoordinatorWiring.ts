@@ -1,4 +1,4 @@
-import { PlatformChannels } from "@luan/shared";
+import { PlatformChannels } from "@quin/shared";
 import { DesktopBrowserScreenshotActivityController } from "./browserScreenshotActivityController.js";
 import { DesktopBrowserScreenshotSurfaceCoordinator } from "./browserScreenshotSurfaceCoordinator.js";
 

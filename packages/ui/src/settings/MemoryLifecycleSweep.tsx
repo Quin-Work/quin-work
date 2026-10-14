@@ -1,17 +1,17 @@
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
-import { TID_MEMORY_SWEEP, TID_MEMORY_SWEEP_APPLY, TID_MEMORY_SWEEP_DISMISS } from "@luan/shared";
-import type { ProjectMemoryFileSummary } from "@luan/services";
+import { TID_MEMORY_SWEEP, TID_MEMORY_SWEEP_APPLY, TID_MEMORY_SWEEP_DISMISS } from "@quin/shared";
+import type { ProjectMemoryFileSummary } from "@quin/services";
 
 /**
- * 记忆的**生命周期建议**（PRD-Luan-Work.md FR-18.M3 的界面呈现）。
+ * 记忆的**生命周期建议**（PRD-Quin-Work.md FR-18.M3 的界面呈现）。
  *
- * 判定逻辑与服务端/CLI 共用 `@luan/shared` 的同一套规则，但这里只呈现**元数据可判定的两类**：
+ * 判定逻辑与服务端/CLI 共用 `@quin/shared` 的同一套规则，但这里只呈现**元数据可判定的两类**：
  * `invalidated`（已被推翻）与已过 `expiresAt`（TTL 到期）。重复项检测要读正文，
- * 留给 CLI 的 `luan memory sweep`——界面上假装能判重复会是更糟的谎。
+ * 留给 CLI 的 `quin memory sweep`——界面上假装能判重复会是更糟的谎。
  *
  * 交互上有两条刻意的选择：
  * - **默认不删**：先把候选摆出来，点「清理这些条目」才动手（记忆删除不可恢复）；
@@ -32,7 +32,7 @@ interface SweepCandidate {
 }
 
 export function MemoryLifecycleSweep({ files, onDeleteFile, onDone }: MemoryLifecycleSweepProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   // 日期跟随**应用语言**而不是系统区域（FR-9.7）：`toLocaleDateString()` 会跟随系统，
   // 中文界面 + 英文系统上就会漏出 `9/21/2026` 这种写法。
   const formatters = useLocaleFormatters();

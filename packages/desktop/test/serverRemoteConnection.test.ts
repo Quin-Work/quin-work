@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddressInfo } from "node:net";
 import { WebSocket, type RawData } from "ws";
-import { Emitter, SocketProtocol, VSBuffer, type ISocket } from "@luan/rpc";
-import { ServiceCollection, ISystemService, ILuanAgentService } from "@luan/services";
-import { createHttpServer } from "@luan/server";
-import { createTopicResourcePeers, createTopicResourceRelayChannel } from "@luan/services/node";
-import { connectViaProtocol, connectViaWebSocket } from "@luan/client";
+import { Emitter, SocketProtocol, VSBuffer, type ISocket } from "@quin/rpc";
+import { ServiceCollection, ISystemService, IQuinAgentService } from "@quin/services";
+import { createHttpServer } from "@quin/server";
+import { createTopicResourcePeers, createTopicResourceRelayChannel } from "@quin/services/node";
+import { connectViaProtocol, connectViaWebSocket } from "@quin/client";
 import {
   connectServerRemote,
   resolveServerRemoteEndpoints,
@@ -108,11 +108,11 @@ describe("server remote connection", () => {
   });
 
   it("resolves info and websocket endpoints from an HTTP server URL", () => {
-    expect(resolveServerRemoteEndpoints("https://studio.example.com/luan/")).toEqual({
-      infoUrl: "https://studio.example.com/luan/api/server-info",
-      wsUrl: "wss://studio.example.com/luan/ws",
-      hostCapabilityUrl: "https://studio.example.com/luan/api/rpc-host-capability",
-      hostWsUrl: "wss://studio.example.com/luan/ws/host",
+    expect(resolveServerRemoteEndpoints("https://studio.example.com/quin/")).toEqual({
+      infoUrl: "https://studio.example.com/quin/api/server-info",
+      wsUrl: "wss://studio.example.com/quin/ws",
+      hostCapabilityUrl: "https://studio.example.com/quin/api/rpc-host-capability",
+      hostWsUrl: "wss://studio.example.com/quin/ws/host",
     });
     expect(resolveServerRemoteEndpoints("ws://127.0.0.1:3030/ws")).toEqual({
       infoUrl: "http://127.0.0.1:3030/api/server-info",
@@ -124,7 +124,7 @@ describe("server remote connection", () => {
 
   it("routes reverse resource RPC to the exact authenticated Desktop peer and removes it on close", async () => {
     const peers = createTopicResourcePeers();
-    const services = new ServiceCollection().register(ILuanAgentService, {
+    const services = new ServiceCollection().register(IQuinAgentService, {
       queryConversationCommandsV4: async () => ({ results: [] }),
     } as never);
     const server = createHttpServer(services, 0, { topicResourcePeers: peers });
@@ -153,7 +153,7 @@ describe("server remote connection", () => {
       workspaceIdentity: "server://host/work",
       remoteSessionId: "remote-a",
     };
-    await connection.services.luanAgentService.queryConversationCommandsV4({
+    await connection.services.quinAgentService.queryConversationCommandsV4({
       ...request,
       commands: [],
     });
@@ -164,7 +164,7 @@ describe("server remote connection", () => {
     await vi.waitFor(() => expect(() => peers.getChannel(request)).toThrow());
   });
 
-  it("connects to a running luan server over websocket RPC", async () => {
+  it("connects to a running quin server over websocket RPC", async () => {
     const info = vi.fn(async () => ({
       homedir: "/home/dev",
       platform: "linux",
@@ -183,7 +183,7 @@ describe("server remote connection", () => {
           totalTargets: 0,
         })),
       })
-      .register(ILuanAgentService, {
+      .register(IQuinAgentService, {
         helloConversationV4: vi.fn(),
         initializeConversationV4: vi.fn(),
       } as never);
@@ -218,7 +218,7 @@ describe("server remote connection", () => {
       workspaces: [{ path: "/home/dev/project" }],
     });
     await expect(
-      connection.services.luanAgentService.helloConversationV4(),
+      connection.services.quinAgentService.helloConversationV4(),
     ).resolves.toMatchObject({
       clientMode: "desktop-continuous",
       deliveryProfile: "continuous",
@@ -228,17 +228,17 @@ describe("server remote connection", () => {
     const browserServices = await connectViaWebSocket(`ws://127.0.0.1:${address.port}/ws`, {
       onOpenSocket: (socket) => (browserSocket = socket),
     });
-    await expect(browserServices.luanAgentService.helloConversationV4()).resolves.toMatchObject({
+    await expect(browserServices.quinAgentService.helloConversationV4()).resolves.toMatchObject({
       clientMode: "web-remote-replayable",
       deliveryProfile: "replayable",
     });
     browserSocket?.close();
 
     const legacyHeaderConnection = await connectNodeRpc(`ws://127.0.0.1:${address.port}/ws`, {
-      "x-luan-rpc-client-mode": "desktop-continuous",
+      "x-quin-rpc-client-mode": "desktop-continuous",
     });
     await expect(
-      legacyHeaderConnection.services.luanAgentService.helloConversationV4(),
+      legacyHeaderConnection.services.quinAgentService.helloConversationV4(),
     ).resolves.toMatchObject({
       clientMode: "web-remote-replayable",
       deliveryProfile: "replayable",
@@ -248,7 +248,7 @@ describe("server remote connection", () => {
   });
 
   it("connector 使用 token 贯穿受保护的 capability endpoint 与 /ws/host", async () => {
-    const services = new ServiceCollection().register(ILuanAgentService, {
+    const services = new ServiceCollection().register(IQuinAgentService, {
       helloConversationV4: vi.fn(),
       initializeConversationV4: vi.fn(),
     } as never);
@@ -276,7 +276,7 @@ describe("server remote connection", () => {
     disposables.push(connection);
 
     await expect(
-      connection.services.luanAgentService.helloConversationV4(),
+      connection.services.quinAgentService.helloConversationV4(),
     ).resolves.toMatchObject({
       clientMode: "desktop-continuous",
       deliveryProfile: "continuous",
@@ -291,7 +291,7 @@ describe("server remote connection", () => {
   });
 
   it("/ws/host 只接受已申请的一次性 capability，重放被拒绝", async () => {
-    const services = new ServiceCollection().register(ILuanAgentService, {
+    const services = new ServiceCollection().register(IQuinAgentService, {
       helloConversationV4: vi.fn(),
       initializeConversationV4: vi.fn(),
     } as never);
@@ -304,7 +304,7 @@ describe("server remote connection", () => {
     expect(await rejectedWebSocketStatus(wsHost)).toBe(401);
     expect(
       await rejectedWebSocketStatus(wsHost, {
-        "x-luan-rpc-host-capability": "forged",
+        "x-quin-rpc-host-capability": "forged",
       }),
     ).toBe(401);
 
@@ -320,15 +320,15 @@ describe("server remote connection", () => {
     expect(ticket.expiresAt).toBeGreaterThan(Date.now());
 
     const trusted = await connectNodeRpc(wsHost, {
-      "x-luan-rpc-host-capability": ticket.capability,
+      "x-quin-rpc-host-capability": ticket.capability,
     });
-    await expect(trusted.services.luanAgentService.helloConversationV4()).resolves.toMatchObject({
+    await expect(trusted.services.quinAgentService.helloConversationV4()).resolves.toMatchObject({
       clientMode: "desktop-continuous",
       deliveryProfile: "continuous",
     });
     expect(
       await rejectedWebSocketStatus(wsHost, {
-        "x-luan-rpc-host-capability": ticket.capability,
+        "x-quin-rpc-host-capability": ticket.capability,
       }),
     ).toBe(401);
     trusted.socket.close();

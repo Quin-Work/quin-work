@@ -10,15 +10,15 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const AGENT = process.argv[2];
-if (!AGENT) throw new Error("usage: node smoke-usage-recost.mjs <path-to-luan.cjs>");
+if (!AGENT) throw new Error("usage: node smoke-usage-recost.mjs <path-to-quin.cjs>");
 
-const dir = mkdtempSync(join(tmpdir(), "luan-recost-smoke-"));
-const liveDb = join(homedir(), ".luan", "cli", "db", "db.sqlite");
+const dir = mkdtempSync(join(tmpdir(), "quin-recost-smoke-"));
+const liveDb = join(homedir(), ".quin", "cli", "db", "db.sqlite");
 const dbPath = join(dir, "db.sqlite");
 if (existsSync(liveDb)) copyFileSync(liveDb, dbPath);
 
 const child = spawn(process.execPath, [AGENT, "agent-server", "--stdio"], {
-  env: { ...process.env, LUAN_SESSION_DB_PATH: dbPath },
+  env: { ...process.env, QUIN_SESSION_DB_PATH: dbPath },
   stdio: ["pipe", "pipe", "pipe"],
 });
 

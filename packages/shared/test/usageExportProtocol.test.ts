@@ -5,10 +5,10 @@ import {
   USAGE_EXPORT_UI_MAX_ROWS,
   v4UsageExportParamsSchema,
   v4UsageExportResultSchema,
-} from "../src/luan-protocol-v4/transport.js";
+} from "../src/quin-protocol-v4/transport.js";
 
 /**
- * 成本明细导出的线上契约（PRD-Luan-Work.md FR-10.11）。
+ * 成本明细导出的线上契约（PRD-Quin-Work.md FR-10.11）。
  *
  * 唯一的取舍点在**上限由谁定**：协议单帧 1 MiB，所以界面路径的行数与内容长度
  * 都必须有界，而且**不接受调用方放大**——一个放大请求应当被 schema 直接拒掉，

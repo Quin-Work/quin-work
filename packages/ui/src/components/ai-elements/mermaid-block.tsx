@@ -5,7 +5,7 @@ import { Loader2Icon } from "lucide-react";
 import type { HTMLAttributes } from "react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { sanitizeSvgForInjection } from "@/lib/sanitizeHtmlSinks.js";
 import type { Theme } from "@/useTheme.js";
@@ -233,7 +233,7 @@ export function MermaidBlock({
   onPreviewSvgChange,
   ...props
 }: MermaidBlockProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const systemThemeRevision = useSystemThemeRevision(theme);
   const renderIdPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const trimmedCode = code.trim();
@@ -264,7 +264,7 @@ export function MermaidBlock({
 
     setRenderState({ status: "loading" });
     onPreviewSvgChange?.(null);
-    const renderId = `luan-mermaid-${renderIdPrefix}-${hashMermaidCode(renderKey)}`;
+    const renderId = `quin-mermaid-${renderIdPrefix}-${hashMermaidCode(renderKey)}`;
 
     void enqueueMermaidRender(async () => {
       const renderer = mermaidPlugin.getMermaid(mermaidConfig);

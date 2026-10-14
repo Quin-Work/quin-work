@@ -1,13 +1,13 @@
 import { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import type { Locale, LocalePreference } from "@luan/shared";
+import type { Locale, LocalePreference } from "@quin/shared";
 import {
   DEFAULT_LOCALE,
   isSupportedLocale,
   resolveLocaleFromLanguageTag,
   textDirectionForLocale,
-} from "@luan/shared";
-import type { BroadcastMessage, IBroadcastService, ISettingService } from "@luan/services";
+} from "@quin/shared";
+import type { BroadcastMessage, IBroadcastService, ISettingService } from "@quin/services";
 import { readNavigatorLanguage, readSafeLocalStorage, writeSafeLocalStorage } from "@/lib/browserEnvironment.js";
 import zhCN from "./locales/zh-CN.js";
 import enUS from "./locales/en-US.js";
@@ -24,7 +24,7 @@ export interface IntlInstance {
   formatMessage(descriptor: { id: string }, values?: Record<string, string | number>): string;
 }
 
-const LOCALE_PREFERENCE_KEY = "luan-locale-preference";
+const LOCALE_PREFERENCE_KEY = "quin-locale-preference";
 const STATE_LOCALE_CHANNEL = "state:locale";
 
 interface LocaleBroadcastPayload {
@@ -128,7 +128,7 @@ const IntlContext = createContext<IntlContextValue | null>(null);
  * 国际化 Provider —— 管理当前语言和 intl 实例。
  * 如果传入 settingService，会从设置中读取初始语言并在切换时持久化。
  */
-export function LuanIntlProvider({
+export function QuinIntlProvider({
   children,
   settingService,
   broadcastService,
@@ -146,7 +146,7 @@ export function LuanIntlProvider({
   const applyingBroadcastRef = useRef(false);
   const ignoredLocalLocaleBroadcastPayloadRef = useRef<LocaleBroadcastPayload | null>(null);
   const localePreferenceOperationSeqRef = useRef(0);
-  // 系统语言解析收敛到 @luan/shared：判不出来时是 en-US（FR-9.13），与桌面主进程同源。
+  // 系统语言解析收敛到 @quin/shared：判不出来时是 en-US（FR-9.13），与桌面主进程同源。
   const resolveNavigatorSystemLocale = useCallback(
     (): Locale => resolveLocaleFromLanguageTag(readNavigatorLanguage()),
     [],
@@ -361,10 +361,10 @@ export function LuanIntlProvider({
 }
 
 /** 获取 intl 上下文 */
-export function useLuanIntl(): IntlContextValue {
+export function useQuinIntl(): IntlContextValue {
   const ctx = useContext(IntlContext);
   if (!ctx) {
-    throw new Error("useLuanIntl 必须在 LuanIntlProvider 内使用");
+    throw new Error("useQuinIntl 必须在 QuinIntlProvider 内使用");
   }
   return ctx;
 }

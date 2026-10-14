@@ -1,6 +1,6 @@
-import { HostResponseTypes, type NetworkCaptureBatch } from "@luan/shared";
-import { createNodeNetworkCapture } from "@luan/shared/node";
-import { localRuntimeNetworkCapture } from "@luan/services/node";
+import { HostResponseTypes, type NetworkCaptureBatch } from "@quin/shared";
+import { createNodeNetworkCapture } from "@quin/shared/node";
+import { localRuntimeNetworkCapture } from "@quin/services/node";
 
 export function createHostNetworkCapture(
   port: { postMessage(message: unknown): void } | undefined,

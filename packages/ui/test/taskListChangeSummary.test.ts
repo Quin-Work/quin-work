@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { MemoTaskItem as TaskItem } from "@/TaskListItem.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 
@@ -9,13 +9,13 @@ const { workspaceStateByPath } = vi.hoisted(() => ({
   workspaceStateByPath: new Map<string, unknown>(),
 }));
 
-vi.mock("@/store/luanSessionStore.js", async () => {
-  const actual = await vi.importActual<typeof import("@/store/luanSessionStore.js")>(
-    "@/store/luanSessionStore.js",
+vi.mock("@/store/quinSessionStore.js", async () => {
+  const actual = await vi.importActual<typeof import("@/store/quinSessionStore.js")>(
+    "@/store/quinSessionStore.js",
   );
   return {
     ...actual,
-    useLuanSessionStore: (selector: (state: { workspaces: Record<string, unknown> }) => unknown) =>
+    useQuinSessionStore: (selector: (state: { workspaces: Record<string, unknown> }) => unknown) =>
       selector({ workspaces: Object.fromEntries(workspaceStateByPath) }),
   };
 });
@@ -37,7 +37,7 @@ beforeEach(() => {
   workspaceStateByPath.clear();
 });
 
-function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTaskMeta(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     taskId: "task-change-summary",
     traceId: "trace-change-summary",
@@ -82,7 +82,7 @@ function renderWithTooltipProvider(element: ReactElement) {
 }
 
 function renderTaskItem(
-  task: LuanTaskMeta = createTaskMeta({
+  task: QuinTaskMeta = createTaskMeta({
     changeSummary: {
       fileCount: 2,
       added: 8,

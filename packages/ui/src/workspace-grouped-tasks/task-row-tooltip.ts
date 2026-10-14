@@ -1,6 +1,6 @@
-import type { LuanTaskChangeSummary } from "@luan/shared";
+import type { QuinTaskChangeSummary } from "@quin/shared";
 
-export function formatGroupedTaskHoverChangeParts(summary: LuanTaskChangeSummary | null): string[] {
+export function formatGroupedTaskHoverChangeParts(summary: QuinTaskChangeSummary | null): string[] {
   if (!summary) {
     return [];
   }

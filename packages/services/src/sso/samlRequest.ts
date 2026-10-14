@@ -1,7 +1,7 @@
 import { deflateRawSync } from "node:zlib";
 
 /**
- * SAML 2.0 的**服务提供方（SP）侧构造**（PRD-Luan-Work.md FR-9.8）。
+ * SAML 2.0 的**服务提供方（SP）侧构造**（PRD-Quin-Work.md FR-9.8）。
  *
  * 这一层只做**生成**，不做验证——这是刻意的切分：
  *

@@ -1,8 +1,8 @@
 import type { RefObject } from "react";
-import type { LuanConfigOption, LuanProvider } from "@luan/shared";
+import type { QuinConfigOption, QuinProvider } from "@quin/shared";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { ConfigSelect } from "@/chat-input-toolbar/display.js";
-import type { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function ChatModeSwitchControl({
   compactIconOnly = false,
@@ -22,16 +22,16 @@ export function ChatModeSwitchControl({
   compactIconOnly?: boolean;
   disabled?: boolean;
   disabledReason?: string;
-  intl: ReturnType<typeof useLuanIntl>["intl"];
+  intl: ReturnType<typeof useQuinIntl>["intl"];
   labelVisibilityClassName?: string;
-  modeOption: LuanConfigOption;
+  modeOption: QuinConfigOption;
   modeShortcutLabel: string;
   modeTriggerRef: RefObject<HTMLSpanElement | null>;
-  onConfigValueChange: (option: LuanConfigOption, value: string) => void;
+  onConfigValueChange: (option: QuinConfigOption, value: string) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   restoreFocusSelector?: string | null;
-  selectedProvider: LuanProvider;
+  selectedProvider: QuinProvider;
 }) {
   return (
     <ConfigSelect

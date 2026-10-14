@@ -6,8 +6,8 @@ import {
   buildToolArtifactUri,
   resolveToolArtifactSessionDir,
   type ToolArtifactListItem,
-} from "@luan/shared/tool-artifacts";
-import { resolveConfigPath, resolveLuanStorageRoot } from "../subagents/subagentStorage.js";
+} from "@quin/shared/tool-artifacts";
+import { resolveConfigPath, resolveQuinStorageRoot } from "../subagents/subagentStorage.js";
 import type { IToolArtifactsService } from "./toolArtifacts.js";
 
 /** 会话清单的来源：只要「某个工作区有哪些 taskId」这一件事。 */
@@ -19,9 +19,9 @@ export interface ToolArtifactsTaskScopeSource {
 }
 
 export interface CreateToolArtifactsServiceOptions {
-  /** 产物根目录；默认 `<data>/.luan/cli/artifacts`。 */
+  /** 产物根目录；默认 `<data>/.quin/cli/artifacts`。 */
   artifactsRootDir?: string;
-  /** 会话集合的来源（窗口 Host 传 `luanTaskService`）。缺席时清单为空。 */
+  /** 会话集合的来源（窗口 Host 传 `quinTaskService`）。缺席时清单为空。 */
   taskScope?: ToolArtifactsTaskScopeSource;
   /** 单个会话目录要扫的条目上限，防止一个病态目录拖垮整次刷新。 */
   maxEntriesPerSession?: number;
@@ -32,7 +32,7 @@ const DEFAULT_MAX_ENTRIES_PER_SESSION = 500;
 /**
  * 工具产物清单的 Host 侧实现（FR-20）。
  *
- * 它是**纯读**：按 `@luan/shared/tool-artifacts` 的共享布局读 CLI 写下的那个目录
+ * 它是**纯读**：按 `@quin/shared/tool-artifacts` 的共享布局读 CLI 写下的那个目录
  *（`<storage.dir>/cli/artifacts/<sessionId>/…`），不改任何状态、不缓存。
  *
  * 两处换算都在这里，且只在这里：
@@ -41,11 +41,11 @@ const DEFAULT_MAX_ENTRIES_PER_SESSION = 500;
  *    （workspace → 该工作区的 taskId 集合）由任务索引提供——少了它就只能拿
  *    workspace 路径当目录名去拼，拼出来的目录永远不存在，于是「读不到」被伪装成
  *    「没生成过」。
- * 2. **根目录**：写产物的是 Agent 运行时，它按 `LUAN_STORAGE_DIR` → 用户配置
- *    （`~/.luan/cli/config.json` 的 `storage.dir`）→ `~/.luan` 决定落点。
- *    Host 侧若写死 `~/.luan/cli/artifacts`，用户改过 `storage.dir` 就会静默读空——
+ * 2. **根目录**：写产物的是 Agent 运行时，它按 `QUIN_STORAGE_DIR` → 用户配置
+ *    （`~/.quin/cli/config.json` 的 `storage.dir`）→ `~/.quin` 决定落点。
+ *    Host 侧若写死 `~/.quin/cli/artifacts`，用户改过 `storage.dir` 就会静默读空——
  *    同样与「还没生成过」同形。所以根目录每次调用都按同一份配置重算
- *    （`resolveLuanStorageRoot`，与 subagents/skills 共用一个所有者），不做缓存。
+ *    （`resolveQuinStorageRoot`，与 subagents/skills 共用一个所有者），不做缓存。
  *
  * ⚠️ 仍未覆盖：Agent 侧 `createConfig` 还有 **workspace 级 config** 的 project 层也能改
  * `storage.dir`。复刻项目配置发现规则属于 CLI 侧知识，Host 这里不猜；
@@ -163,19 +163,19 @@ export function createToolArtifactsService(
 /**
  * 默认产物根：跟随 **Agent 写入时用的那个 storage.dir**。
  *
- * `LUAN_STORAGE_DIR` 优先（运行时把它映射成 `storage.dir` 且在 `resolveWorkspaceStorageDir`
- * 里给 env 最高优先级），其次用户配置（`~/.luan/cli/config.json`，由 `resolveLuanStorageRoot`
- * 统一解析 `~/`、绝对与相对路径），最后 `~/.luan`。三条与写入方同源，不重复实现。
+ * `QUIN_STORAGE_DIR` 优先（运行时把它映射成 `storage.dir` 且在 `resolveWorkspaceStorageDir`
+ * 里给 env 最高优先级），其次用户配置（`~/.quin/cli/config.json`，由 `resolveQuinStorageRoot`
+ * 统一解析 `~/`、绝对与相对路径），最后 `~/.quin`。三条与写入方同源，不重复实现。
  *
- * 这里**刻意不用** `getLuanDataRootDir()`：它跟的是窗口 Host 自己的 `LUAN_DATA_BASE_DIR`，
+ * 这里**刻意不用** `getQuinDataRootDir()`：它跟的是窗口 Host 自己的 `QUIN_DATA_BASE_DIR`，
  * 而 Agent 只在凭据 / 设备 id / provider runtime 三处读那个变量，**不拿它当 storage.dir**。
  * 便携安装下两者会分叉，用 host 的口径就会去读一个 Agent 从不写入的目录——又是静默空清单。
  */
 async function resolveDefaultArtifactsRootDir(): Promise<string> {
-  const envStorageDir = process.env.LUAN_STORAGE_DIR?.trim();
+  const envStorageDir = process.env.QUIN_STORAGE_DIR?.trim();
   const storageRoot = envStorageDir
     ? resolveConfigPath(envStorageDir)
-    : await resolveLuanStorageRoot();
+    : await resolveQuinStorageRoot();
   return join(storageRoot, "cli", "artifacts");
 }
 

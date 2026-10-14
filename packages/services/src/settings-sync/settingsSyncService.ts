@@ -20,7 +20,7 @@ import type {
   SettingsSyncSourceScope,
   SettingsSyncSourceRootSummary,
   SettingsSyncTaskImportResult,
-} from "@luan/shared";
+} from "@quin/shared";
 import { copyFile, cp, link, lstat, mkdir, readFile, readdir, symlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -401,7 +401,7 @@ const SUPPORTED_MCP_AGENT_SOURCES: ExternalAgentMcpPathSource[] = [
   },
 ];
 
-const LUAN_PLUGIN_MANIFEST_PATH = [".luan-plugin", "plugin.json"] as const;
+const QUIN_PLUGIN_MANIFEST_PATH = [".quin-plugin", "plugin.json"] as const;
 const CLAUDE_PLUGIN_MANIFEST_PATH = [".claude-plugin", "plugin.json"] as const;
 const CODEX_PLUGIN_MANIFEST_PATH = [".codex-plugin", "plugin.json"] as const;
 const INLINE_PLUGIN_MARKETPLACE = "inline";
@@ -411,44 +411,44 @@ function resolveUserHomeDir(): string {
   return envHome && envHome.length > 0 ? envHome : homedir();
 }
 
-function getWorkspaceLuanSkillRoot(workspacePath: string): string {
-  return join(workspacePath, ".luan", "skills");
+function getWorkspaceQuinSkillRoot(workspacePath: string): string {
+  return join(workspacePath, ".quin", "skills");
 }
 
-function getUserLuanSkillRoot(): string {
-  return join(resolveUserHomeDir(), ".luan", "skills");
+function getUserQuinSkillRoot(): string {
+  return join(resolveUserHomeDir(), ".quin", "skills");
 }
 
-function getWorkspaceLuanCommandRoot(workspacePath: string): string {
-  return join(workspacePath, ".luan", "commands");
+function getWorkspaceQuinCommandRoot(workspacePath: string): string {
+  return join(workspacePath, ".quin", "commands");
 }
 
-function getUserLuanCommandRoot(): string {
-  return join(resolveUserHomeDir(), ".luan", "commands");
+function getUserQuinCommandRoot(): string {
+  return join(resolveUserHomeDir(), ".quin", "commands");
 }
 
-function getWorkspaceLuanPluginRoot(workspacePath: string): string {
-  return join(workspacePath, ".luan", "plugins");
+function getWorkspaceQuinPluginRoot(workspacePath: string): string {
+  return join(workspacePath, ".quin", "plugins");
 }
 
-function getUserLuanPluginRoot(): string {
-  return join(resolveUserHomeDir(), ".luan", "plugins");
+function getUserQuinPluginRoot(): string {
+  return join(resolveUserHomeDir(), ".quin", "plugins");
 }
 
-function getUserLuanCliConfigPath(): string {
-  return join(resolveUserHomeDir(), ".luan", "cli", "config.json");
+function getUserQuinCliConfigPath(): string {
+  return join(resolveUserHomeDir(), ".quin", "cli", "config.json");
 }
 
-function getWorkspaceLuanConfigPath(workspacePath: string): string {
-  return join(workspacePath, ".luan", "config.json");
+function getWorkspaceQuinConfigPath(workspacePath: string): string {
+  return join(workspacePath, ".quin", "config.json");
 }
 
 function getClaudeUserAgentsFileSourcePath(): string {
   return join(resolveUserHomeDir(), ".claude", "CLAUDE.md");
 }
 
-function getUserLuanAgentsFilePath(): string {
-  return join(resolveUserHomeDir(), ".luan", "AGENTS.md");
+function getUserQuinAgentsFilePath(): string {
+  return join(resolveUserHomeDir(), ".quin", "AGENTS.md");
 }
 
 function resolveTargetRootForScope(
@@ -456,9 +456,9 @@ function resolveTargetRootForScope(
   workspacePath: string | undefined,
 ): string | null {
   if (targetScope === "global") {
-    return getUserLuanSkillRoot();
+    return getUserQuinSkillRoot();
   }
-  return workspacePath ? getWorkspaceLuanSkillRoot(workspacePath) : null;
+  return workspacePath ? getWorkspaceQuinSkillRoot(workspacePath) : null;
 }
 
 function resolveCandidateTargetRoot(
@@ -467,9 +467,9 @@ function resolveCandidateTargetRoot(
 ): string | null {
   return sourceScope === "workspace"
     ? workspacePath
-      ? getWorkspaceLuanSkillRoot(workspacePath)
+      ? getWorkspaceQuinSkillRoot(workspacePath)
       : null
-    : getUserLuanSkillRoot();
+    : getUserQuinSkillRoot();
 }
 
 function resolveCommandTargetRootForScope(
@@ -477,9 +477,9 @@ function resolveCommandTargetRootForScope(
   workspacePath: string | undefined,
 ): string | null {
   if (targetScope === "global") {
-    return getUserLuanCommandRoot();
+    return getUserQuinCommandRoot();
   }
-  return workspacePath ? getWorkspaceLuanCommandRoot(workspacePath) : null;
+  return workspacePath ? getWorkspaceQuinCommandRoot(workspacePath) : null;
 }
 
 function resolveCommandCandidateTargetRoot(
@@ -488,9 +488,9 @@ function resolveCommandCandidateTargetRoot(
 ): string | null {
   return sourceScope === "workspace"
     ? workspacePath
-      ? getWorkspaceLuanCommandRoot(workspacePath)
+      ? getWorkspaceQuinCommandRoot(workspacePath)
       : null
-    : getUserLuanCommandRoot();
+    : getUserQuinCommandRoot();
 }
 
 function resolvePluginTargetRootForScope(
@@ -498,9 +498,9 @@ function resolvePluginTargetRootForScope(
   workspacePath: string | undefined,
 ): string | null {
   if (targetScope === "global") {
-    return getUserLuanPluginRoot();
+    return getUserQuinPluginRoot();
   }
-  return workspacePath ? getWorkspaceLuanPluginRoot(workspacePath) : null;
+  return workspacePath ? getWorkspaceQuinPluginRoot(workspacePath) : null;
 }
 
 function resolvePluginCandidateTargetRoot(
@@ -509,9 +509,9 @@ function resolvePluginCandidateTargetRoot(
 ): string | null {
   return sourceScope === "workspace"
     ? workspacePath
-      ? getWorkspaceLuanPluginRoot(workspacePath)
+      ? getWorkspaceQuinPluginRoot(workspacePath)
       : null
-    : getUserLuanPluginRoot();
+    : getUserQuinPluginRoot();
 }
 
 function resolvePluginConfigPathForScope(
@@ -519,9 +519,9 @@ function resolvePluginConfigPathForScope(
   workspacePath: string | undefined,
 ): string | null {
   if (targetScope === "global") {
-    return getUserLuanCliConfigPath();
+    return getUserQuinCliConfigPath();
   }
-  return workspacePath ? getWorkspaceLuanConfigPath(workspacePath) : null;
+  return workspacePath ? getWorkspaceQuinConfigPath(workspacePath) : null;
 }
 
 function resolveMcpConfigPathForScope(
@@ -529,9 +529,9 @@ function resolveMcpConfigPathForScope(
   workspacePath: string | undefined,
 ): string | null {
   if (targetScope === "global") {
-    return getUserLuanCliConfigPath();
+    return getUserQuinCliConfigPath();
   }
-  return workspacePath ? getWorkspaceLuanConfigPath(workspacePath) : null;
+  return workspacePath ? getWorkspaceQuinConfigPath(workspacePath) : null;
 }
 
 async function importSkillDirectory(
@@ -768,9 +768,9 @@ async function collectCommandMarkdownPaths(rootPath: string): Promise<string[]> 
 }
 
 async function findPluginManifestPath(pluginPath: string): Promise<string | null> {
-  const luanManifestPath = join(pluginPath, ...LUAN_PLUGIN_MANIFEST_PATH);
-  if (await pathExists(luanManifestPath)) {
-    return luanManifestPath;
+  const quinManifestPath = join(pluginPath, ...QUIN_PLUGIN_MANIFEST_PATH);
+  if (await pathExists(quinManifestPath)) {
+    return quinManifestPath;
   }
   const claudeManifestPath = join(pluginPath, ...CLAUDE_PLUGIN_MANIFEST_PATH);
   if (await pathExists(claudeManifestPath)) {
@@ -1011,7 +1011,7 @@ function stripExternalMcpTimeoutFields(config: McpServerConfig): McpServerConfig
   return rest as McpServerConfig;
 }
 
-function readLuanMcpServers(parsed: Record<string, unknown>): Record<string, McpServerConfig> {
+function readQuinMcpServers(parsed: Record<string, unknown>): Record<string, McpServerConfig> {
   if (!isRecord(parsed.mcp)) {
     return {};
   }
@@ -1088,7 +1088,7 @@ async function collectExistingMcpServerNameKeys(
   const targetConfigPath = resolveMcpConfigPathForScope(targetScope, workspacePath);
   if (targetConfigPath) {
     for (const name of Object.keys(
-      readLuanMcpServers(await readJsonFileOrEmpty(targetConfigPath)),
+      readQuinMcpServers(await readJsonFileOrEmpty(targetConfigPath)),
     )) {
       nameKeys.add(normalizeMcpServerNameKey(name));
     }
@@ -1096,14 +1096,14 @@ async function collectExistingMcpServerNameKeys(
   return nameKeys;
 }
 
-async function addMcpServerToLuanConfig(
+async function addMcpServerToQuinConfig(
   filePath: string,
   name: string,
   config: McpServerConfig,
 ): Promise<void> {
   const parsed = await readJsonFileOrEmpty(filePath);
   const currentMcp = isRecord(parsed.mcp) ? parsed.mcp : {};
-  const servers = readLuanMcpServers(parsed);
+  const servers = readQuinMcpServers(parsed);
   await writeJsonFile(filePath, {
     ...parsed,
     mcp: {
@@ -2129,7 +2129,7 @@ async function importMcpServersForAgent(
       continue;
     }
     try {
-      await addMcpServerToLuanConfig(selectedConfigPath, candidate.name, candidate.config);
+      await addMcpServerToQuinConfig(selectedConfigPath, candidate.name, candidate.config);
       importedCount += 1;
       const existingNameKeys = existingNameKeysByTargetScope.get(selectedTargetScope);
       if (existingNameKeys) {
@@ -2194,7 +2194,7 @@ function shouldScanMcpServers(request: {
 async function getClaudeAgentsFileMigrationStatus(): Promise<SettingsSyncClaudeAgentsFileMigrationStatus> {
   const sourcePath = getClaudeUserAgentsFileSourcePath();
   const sourceExists = await pathExists(sourcePath);
-  const targetPath = getUserLuanAgentsFilePath();
+  const targetPath = getUserQuinAgentsFilePath();
   const targetExists = await pathExists(targetPath);
 
   return {
@@ -2207,11 +2207,11 @@ async function getClaudeAgentsFileMigrationStatus(): Promise<SettingsSyncClaudeA
   };
 }
 
-async function copyClaudeAgentsFileToLuanAgentsFile(params: {
+async function copyClaudeAgentsFileToQuinAgentsFile(params: {
   overwrite?: boolean;
 }): Promise<SettingsSyncClaudeAgentsFileCopyResult> {
   const sourcePath = getClaudeUserAgentsFileSourcePath();
-  const targetPath = getUserLuanAgentsFilePath();
+  const targetPath = getUserQuinAgentsFilePath();
   const sourceExists = await pathExists(sourcePath);
   const targetExists = await pathExists(targetPath);
 
@@ -2262,10 +2262,10 @@ export function createSettingsSyncService(
       return getClaudeAgentsFileMigrationStatus();
     },
 
-    async copyClaudeAgentsFileToLuanAgentsFile(
+    async copyClaudeAgentsFileToQuinAgentsFile(
       request = {},
     ): Promise<SettingsSyncClaudeAgentsFileCopyResult> {
-      const result = await copyClaudeAgentsFileToLuanAgentsFile({
+      const result = await copyClaudeAgentsFileToQuinAgentsFile({
         overwrite: request.overwrite,
       });
       log.info("[settings-sync] Claude AGENTS.md migration completed", {

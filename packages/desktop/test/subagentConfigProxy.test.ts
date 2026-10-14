@@ -40,7 +40,7 @@ it.each([false, true])(
       env: {
         ...process.env,
         NODE_OPTIONS: `--import=${JSON.stringify(proxy)}`,
-        LUAN_E2E_ARTIFACT_DIR: root,
+        QUIN_E2E_ARTIFACT_DIR: root,
       },
       stdio: ["pipe", "pipe", "pipe"],
     });

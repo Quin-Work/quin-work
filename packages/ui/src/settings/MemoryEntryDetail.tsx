@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { IMemoryService, ProjectMemoryFileSummary } from "@luan/services";
+import type { IMemoryService, ProjectMemoryFileSummary } from "@quin/services";
 import {
   TID_SETTINGS_MEMORY_BACK_MEMORIES,
   TID_SETTINGS_MEMORY_IGNORE_SWITCH,
   TID_SETTINGS_MEMORY_PIN_SWITCH,
   TID_SETTINGS_MEMORY_RELOAD,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert.js";
 import { Button } from "@/components/ui/button.js";
 import { Separator } from "@/components/ui/separator.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   MemoryEntryDeleteRow,
   MemoryEntryEditorSection,
@@ -37,7 +37,7 @@ import type { MemorySessionJumpDecision } from "@/settings/memorySessionJump.js"
 import { SettingsRow } from "@/settings/SettingsPageParts.js";
 
 /**
- * 记忆条目的详情（PRD-Luan-Work.md FR-18.M4：查看 / 编辑 / 删除 / 固定 / 忽略 / 跳回原会话）。
+ * 记忆条目的详情（PRD-Quin-Work.md FR-18.M4：查看 / 编辑 / 删除 / 固定 / 忽略 / 跳回原会话）。
  *
  * 三件事必须在这里做对，否则用户会失去对记忆的信任：
  *
@@ -96,7 +96,7 @@ export function MemoryEntryDetail({
   originSessionJump: MemorySessionJumpDecision;
   onJumpToOriginSession?: (taskId: string) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [snapshot, setSnapshot] = useState<MemoryEditorSnapshot | undefined>(undefined);
   const [draft, setDraft] = useState("");

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronRight, Clock, CopyIcon, ListChecks } from "lucide-react";
-import type { FeedbackTicketDetail } from "@luan/shared";
+import type { FeedbackTicketDetail } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { StatusIndicator } from "@/feedback/feedbackBadges.js";
 import { FeedbackProgress } from "@/feedback/feedbackProgress.js";
@@ -13,9 +13,9 @@ import {
   getUserFacingDescription,
 } from "@/feedback/feedbackUserView.js";
 import { cn } from "@/components/lib/utils.js";
-import type { IFeedbackService } from "@luan/services";
+import type { IFeedbackService } from "@quin/services";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 export function TicketDetailView({
@@ -29,7 +29,7 @@ export function TicketDetailView({
   onRefresh: () => Promise<void>;
   onOpenProcess: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const formatMessage = intl.formatMessage;
   const copiedResetTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);

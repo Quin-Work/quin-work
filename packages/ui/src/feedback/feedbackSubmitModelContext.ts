@@ -1,5 +1,5 @@
-import { decodeCustomModelValue } from "@luan/shared";
-import type { LuanConfigOption } from "@luan/shared";
+import { decodeCustomModelValue } from "@quin/shared";
+import type { QuinConfigOption } from "@quin/shared";
 
 const FEEDBACK_MODEL_OPTIONS_PREVIEW_LIMIT = 12;
 
@@ -11,7 +11,7 @@ export interface FeedbackAgentModelContext {
 }
 
 export function readCurrentAgentModelContext(
-  configOptions?: readonly LuanConfigOption[] | null,
+  configOptions?: readonly QuinConfigOption[] | null,
 ): FeedbackAgentModelContext {
   const modelOption = configOptions?.find(
     (option) => option.category === "model" && option.type === "select",

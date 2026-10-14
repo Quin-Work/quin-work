@@ -11,13 +11,13 @@ import {
   type DragEvent,
   type ReactNode,
 } from "react";
-import { TID_V4_PANE_SHELL, testId } from "@luan/shared";
+import { TID_V4_PANE_SHELL, testId } from "@quin/shared";
 import type {
   GitChangeSourceId,
   GitRepositorySummary,
-  LuanProvider,
-  LuanTaskChangeSummary,
-} from "@luan/shared";
+  QuinProvider,
+  QuinTaskChangeSummary,
+} from "@quin/shared";
 import { cn } from "@/components/lib/utils.js";
 import { useServices } from "@/hooks/useServices.js";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
@@ -201,7 +201,7 @@ function PaneRestoredGuard({
   onMissing,
 }: PaneRestoredGuardProps) {
   const services = useServices();
-  const agentService = services.luanAgentService;
+  const agentService = services.quinAgentService;
   const { workspacePath, workspaceIdentity, remoteSessionId } = scope;
 
   useEffect(() => {
@@ -263,7 +263,7 @@ export interface WorkbenchShellBinding {
   /** Shell 当前真正激活的 task；split pane 接管 active task 时不等于 primary sessionId。 */
   activeSessionId?: string | null;
   activeSelectionSideChatSessionId?: string | null;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   onSessionCreated?: (sessionId: string) => void;
   onSessionDeleted?: () => void;
   draftComposerHeader?: ReactNode;
@@ -274,7 +274,7 @@ export interface WorkbenchShellBinding {
   gitDirtyFileCount?: number;
   gitWorktreeReviewSourceId?: GitChangeSourceId | null;
   gitWorktreeChangeSummary?: { added: number; removed: number } | null;
-  activeTaskChangeSummary?: LuanTaskChangeSummary | null;
+  activeTaskChangeSummary?: QuinTaskChangeSummary | null;
   summaryPanelVariantOverride?: ChatViewSummaryPanelVariant | null;
   onSummaryPanelVariantOverrideChange?: (variant: ChatViewSummaryPanelVariant | null) => void;
   onRefreshGit?: () => void;

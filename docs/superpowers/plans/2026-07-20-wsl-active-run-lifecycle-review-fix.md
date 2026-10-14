@@ -4,9 +4,9 @@
 
 **Goal:** 修正窗口级 WSL Host Pool 把 `sendPrompt` ACK 误当作运行结束的问题，并让 workspace 释放同步回收 Host 侧的 task 元数据和动态事件订阅。
 
-**Architecture:** `ILuanTaskService` 暴露由 `LuanTaskIndexSyncer.onSessionReadyEvent` 驱动的 task-ready 动态事件；Host 以 workspace/task 为唯一 active-run 真相源，在 ready 或启动失败时结束计数，Host 总数由该 tracker 聚合。workspace runtime 释放成功后，Host 同步删除该 workspace 的 task meta、ready 监听和动态事件订阅，重新 attach 时可重新建立订阅。
+**Architecture:** `IQuinTaskService` 暴露由 `QuinTaskIndexSyncer.onSessionReadyEvent` 驱动的 task-ready 动态事件；Host 以 workspace/task 为唯一 active-run 真相源，在 ready 或启动失败时结束计数，Host 总数由该 tracker 聚合。workspace runtime 释放成功后，Host 同步删除该 workspace 的 task meta、ready 监听和动态事件订阅，重新 attach 时可重新建立订阅。
 
-**Tech Stack:** TypeScript、Vitest、Electron UtilityProcess、`@luan/rpc` dynamic event、Luan Work task index syncer。
+**Tech Stack:** TypeScript、Vitest、Electron UtilityProcess、`@quin/rpc` dynamic event、Quin Work task index syncer。
 
 ## Global Constraints
 
@@ -21,13 +21,13 @@
 ### Task 1: 暴露 task ready 权威事件
 
 **Files:**
-- Modify: `packages/services/src/session/luanTaskService.ts`
-- Modify: `packages/services/src/luan-agent/luanTaskServiceAdapter.ts`
-- Test: `packages/services/test/luanLegacyTaskCompatTaskIndex.test.ts`
+- Modify: `packages/services/src/session/quinTaskService.ts`
+- Modify: `packages/services/src/quin-agent/quinTaskServiceAdapter.ts`
+- Test: `packages/services/test/quinLegacyTaskCompatTaskIndex.test.ts`
 
 **Interfaces:**
-- Consumes: `LuanTaskIndexSyncer.onSessionReadyEvent`，事件原因是 `prompt_completed | prompt_failed`。
-- Produces: `LuanTaskReadyOutcome` 和 `ILuanTaskService.onDynamicTaskReady(taskId): Event<LuanTaskReadyOutcome>`。
+- Consumes: `QuinTaskIndexSyncer.onSessionReadyEvent`，事件原因是 `prompt_completed | prompt_failed`。
+- Produces: `QuinTaskReadyOutcome` 和 `IQuinTaskService.onDynamicTaskReady(taskId): Event<QuinTaskReadyOutcome>`。
 
 - [x] **Step 1: 写失败测试**
 
@@ -35,19 +35,19 @@
 
 - [x] **Step 2: 验证测试先失败**
 
-  Run: `pnpm vitest run packages/services/test/luanLegacyTaskCompatTaskIndex.test.ts`
+  Run: `pnpm vitest run packages/services/test/quinLegacyTaskCompatTaskIndex.test.ts`
 
   Expected: FAIL，提示 `onDynamicTaskReady` 不存在。
 
 - [x] **Step 3: 实现最小接口和 adapter 映射**
 
   ```ts
-  export interface LuanTaskReadyOutcome {
+  export interface QuinTaskReadyOutcome {
     taskId: string;
     reason: "prompt_completed" | "prompt_failed";
   }
 
-  onDynamicTaskReady(taskId: string): Event<LuanTaskReadyOutcome> {
+  onDynamicTaskReady(taskId: string): Event<QuinTaskReadyOutcome> {
     return Event.filter(
       Event.map(taskIndexSyncer.onSessionReadyEvent, (event) => ({
         taskId: event.target.taskId,
@@ -60,7 +60,7 @@
 
 - [x] **Step 4: 验证服务测试通过**
 
-  Run: `pnpm vitest run packages/services/test/luanLegacyTaskCompatTaskIndex.test.ts`
+  Run: `pnpm vitest run packages/services/test/quinLegacyTaskCompatTaskIndex.test.ts`
 
   Expected: PASS。
 
@@ -132,7 +132,7 @@
   Run:
 
   ```powershell
-  pnpm vitest run packages/desktop/test/hostWorkspaceTaskTracker.test.ts packages/desktop/test/hostRemoteWorkspaceProxyState.test.ts packages/services/test/luanLegacyTaskCompatTaskIndex.test.ts
+  pnpm vitest run packages/desktop/test/hostWorkspaceTaskTracker.test.ts packages/desktop/test/hostRemoteWorkspaceProxyState.test.ts packages/services/test/quinLegacyTaskCompatTaskIndex.test.ts
   pnpm typecheck
   pnpm lint
   ```
@@ -142,6 +142,6 @@
 - [x] **Step 5: 提交**
 
   ```powershell
-  git add docs/superpowers/plans/2026-07-20-wsl-active-run-lifecycle-review-fix.md packages/services/src/session/luanTaskService.ts packages/services/src/luan-agent/luanTaskServiceAdapter.ts packages/services/test/luanLegacyTaskCompatTaskIndex.test.ts packages/desktop/src/host/hostWorkspaceTaskTracker.ts packages/desktop/src/host/hostRemoteWorkspaceProxyState.ts packages/desktop/src/host/index.ts packages/desktop/test/hostWorkspaceTaskTracker.test.ts packages/desktop/test/hostRemoteWorkspaceProxyState.test.ts
+  git add docs/superpowers/plans/2026-07-20-wsl-active-run-lifecycle-review-fix.md packages/services/src/session/quinTaskService.ts packages/services/src/quin-agent/quinTaskServiceAdapter.ts packages/services/test/quinLegacyTaskCompatTaskIndex.test.ts packages/desktop/src/host/hostWorkspaceTaskTracker.ts packages/desktop/src/host/hostRemoteWorkspaceProxyState.ts packages/desktop/src/host/index.ts packages/desktop/test/hostWorkspaceTaskTracker.test.ts packages/desktop/test/hostRemoteWorkspaceProxyState.test.ts
   git commit -m "fix(remote): track WSL active runs until ready"
   ```

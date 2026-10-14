@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HELPER_APP_NAME, HELPER_DISPLAY_NAME } from "@luan/cua/broker/helperConstants";
+import { HELPER_APP_NAME, HELPER_DISPLAY_NAME } from "@quin/cua/broker/helperConstants";
 import { afterEach, describe, expect, it } from "vitest";
 
 const isWindows = process.platform === "win32";
@@ -40,11 +40,11 @@ for arg in "$@"; do
   printf '\\t%s' "$arg" >> "${logPath}"
 done
 printf '\\n' >> "${logPath}"
-if [[ "${toolName}" == "codesign" && "\${LUAN_FAKE_CODESIGN_FAIL_HELPER:-0}" == "1" && "$*" == *"${HELPER_APP_NAME}"* ]]; then
+if [[ "${toolName}" == "codesign" && "\${QUIN_FAKE_CODESIGN_FAIL_HELPER:-0}" == "1" && "$*" == *"${HELPER_APP_NAME}"* ]]; then
   echo "fake helper codesign rejection" >&2
   exit 7
 fi
-if [[ "${toolName}" == "xcrun" && "\${LUAN_FAKE_STAPLER_FAIL_HELPER:-0}" == "1" && "$*" == *"${HELPER_APP_NAME}"* ]]; then
+if [[ "${toolName}" == "xcrun" && "\${QUIN_FAKE_STAPLER_FAIL_HELPER:-0}" == "1" && "$*" == *"${HELPER_APP_NAME}"* ]]; then
   echo "fake helper stapler rejection" >&2
   exit 8
 fi
@@ -52,7 +52,7 @@ fi
   );
 }
 
-function createReleaseApp(rootDir: string, productName = "Luan Work") {
+function createReleaseApp(rootDir: string, productName = "Quin Work") {
   const appPath = join(rootDir, `${productName}.app`);
 
   writeExecutable(join(appPath, "Contents", "MacOS", productName), "#!/bin/bash\n");
@@ -60,9 +60,9 @@ function createReleaseApp(rootDir: string, productName = "Luan Work") {
   return { appPath };
 }
 
-function createLuanHomeHelper(luanHome: string, variant?: string) {
+function createQuinHomeHelper(quinHome: string, variant?: string) {
   const helperAppPath = join(
-    luanHome,
+    quinHome,
     "computer-use",
     ...(variant ? [variant] : []),
     HELPER_APP_NAME,
@@ -76,9 +76,9 @@ function runDoctor(appPath: string, binDir: string, extraEnv: NodeJS.ProcessEnv 
     cwd: REPO_ROOT,
     env: {
       ...process.env,
-      LUAN_ENV: "production",
+      QUIN_ENV: "production",
       // Test selection must not inherit a developer's active dev/preview helper variant.
-      LUAN_CUA_HELPER_INSTALL_VARIANT: "",
+      QUIN_CUA_HELPER_INSTALL_VARIANT: "",
       ...extraEnv,
       PATH: `${binDir}:${process.env.PATH ?? ""}`,
     },
@@ -97,17 +97,17 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
   it("keeps shell defaults aligned with producer Helper identity", () => {
     expect(doctorSource).toContain(`${HELPER_APP_NAME}}"`);
     expect(doctorSource).toContain(
-      `HELPER_EXECUTABLE_NAME="\${LUAN_CUA_HELPER_EXECUTABLE_NAME:-${HELPER_DISPLAY_NAME}}"`,
+      `HELPER_EXECUTABLE_NAME="\${QUIN_CUA_HELPER_EXECUTABLE_NAME:-${HELPER_DISPLAY_NAME}}"`,
     );
   });
 
   it("Preview 自动按 bundle 名推导主可执行，并验收 preview Helper 目录", () => {
-    const workspaceDir = makeTempDir("luan-macos-preview-doctor-");
+    const workspaceDir = makeTempDir("quin-macos-preview-doctor-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
-    const { appPath } = createReleaseApp(workspaceDir, "Luan Work Preview");
-    const luanHome = join(workspaceDir, ".luan");
-    const helperAppPath = createLuanHomeHelper(luanHome, "preview");
+    const { appPath } = createReleaseApp(workspaceDir, "Quin Work Preview");
+    const quinHome = join(workspaceDir, ".quin");
+    const helperAppPath = createQuinHomeHelper(quinHome, "preview");
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -115,29 +115,29 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
     writeFakeTool(binDir, "xcrun", toolLog);
 
     const output = runDoctor(appPath, binDir, {
-      LUAN_ENV: "test",
-      LUAN_CUA_REQUIRE_HELPER: "1",
-      LUAN_HOME: luanHome,
+      QUIN_ENV: "test",
+      QUIN_CUA_REQUIRE_HELPER: "1",
+      QUIN_HOME: quinHome,
     });
 
-    expect(output).toContain(`validating Luan Work Preview.app: ${appPath}`);
+    expect(output).toContain(`validating Quin Work Preview.app: ${appPath}`);
     const log = readFileSync(toolLog, "utf-8");
     expect(log).toContain(`codesign\t--verify\t--deep\t--strict\t${appPath}`);
     expect(log).toContain(`codesign\t--verify\t--deep\t--strict\t${helperAppPath}`);
   });
 
-  it("默认只验收安装后的 Luan Work.app，不强绑 Computer Use Helper 发布", () => {
-    const workspaceDir = makeTempDir("luan-macos-release-doctor-");
+  it("默认只验收安装后的 Quin Work.app，不强绑 Computer Use Helper 发布", () => {
+    const workspaceDir = makeTempDir("quin-macos-release-doctor-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const luanHome = join(workspaceDir, ".luan");
+    const quinHome = join(workspaceDir, ".quin");
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
     writeFakeTool(binDir, "spctl", toolLog);
 
-    const output = runDoctor(appPath, binDir, { LUAN_HOME: luanHome });
+    const output = runDoctor(appPath, binDir, { QUIN_HOME: quinHome });
 
     expect(output).toContain("[macos-release-doctor] done");
     const log = readFileSync(toolLog, "utf-8");
@@ -147,13 +147,13 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
     expect(output).toContain("standalone Computer Use Helper.app not required");
   });
 
-  it("CUA release gate 验收外置 Luan Work Computer Use.app", () => {
-    const workspaceDir = makeTempDir("luan-macos-release-doctor-helper-");
+  it("CUA release gate 验收外置 Quin Work Computer Use.app", () => {
+    const workspaceDir = makeTempDir("quin-macos-release-doctor-helper-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const luanHome = join(workspaceDir, ".luan");
-    const helperAppPath = createLuanHomeHelper(luanHome);
+    const quinHome = join(workspaceDir, ".quin");
+    const helperAppPath = createQuinHomeHelper(quinHome);
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -161,8 +161,8 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
     writeFakeTool(binDir, "xcrun", toolLog);
 
     const output = runDoctor(appPath, binDir, {
-      LUAN_CUA_REQUIRE_HELPER: "1",
-      LUAN_HOME: luanHome,
+      QUIN_CUA_REQUIRE_HELPER: "1",
+      QUIN_HOME: quinHome,
     });
 
     expect(output).toContain("[macos-release-doctor] done");
@@ -175,12 +175,12 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
   });
 
   it("CUA release gate 在 Helper staple 无效时应 fail-closed", () => {
-    const workspaceDir = makeTempDir("luan-macos-release-doctor-stapler-fail-");
+    const workspaceDir = makeTempDir("quin-macos-release-doctor-stapler-fail-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const luanHome = join(workspaceDir, ".luan");
-    const helperAppPath = createLuanHomeHelper(luanHome);
+    const quinHome = join(workspaceDir, ".quin");
+    const helperAppPath = createQuinHomeHelper(quinHome);
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -189,19 +189,19 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        LUAN_CUA_REQUIRE_HELPER: "1",
-        LUAN_CUA_HELPER_APP_PATH: helperAppPath,
-        LUAN_FAKE_STAPLER_FAIL_HELPER: "1",
+        QUIN_CUA_REQUIRE_HELPER: "1",
+        QUIN_CUA_HELPER_APP_PATH: helperAppPath,
+        QUIN_FAKE_STAPLER_FAIL_HELPER: "1",
       }),
     ).toThrow(/fake helper stapler rejection/);
   });
 
   it("CUA release gate 缺少外置 Helper.app 时应 fail-closed", () => {
-    const workspaceDir = makeTempDir("luan-macos-release-doctor-missing-helper-");
+    const workspaceDir = makeTempDir("quin-macos-release-doctor-missing-helper-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const luanHome = join(workspaceDir, ".luan");
+    const quinHome = join(workspaceDir, ".quin");
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -209,14 +209,14 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        LUAN_CUA_REQUIRE_HELPER: "1",
-        LUAN_HOME: luanHome,
+        QUIN_CUA_REQUIRE_HELPER: "1",
+        QUIN_HOME: quinHome,
       }),
     ).toThrow(/Computer Use Helper\.app missing/);
   });
 
-  it("CUA release gate 在没有 LUAN_HOME/HOME 时应 fail-closed", () => {
-    const workspaceDir = makeTempDir("luan-macos-release-doctor-no-home-");
+  it("CUA release gate 在没有 QUIN_HOME/HOME 时应 fail-closed", () => {
+    const workspaceDir = makeTempDir("quin-macos-release-doctor-no-home-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
@@ -227,20 +227,20 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        LUAN_CUA_REQUIRE_HELPER: "1",
-        LUAN_HOME: "",
+        QUIN_CUA_REQUIRE_HELPER: "1",
+        QUIN_HOME: "",
         HOME: "",
       }),
     ).toThrow(/no product helper path/);
   });
 
   it("helper codesign 失败时不应继续判定 release app 验收成功", () => {
-    const workspaceDir = makeTempDir("luan-macos-release-doctor-fail-helper-");
+    const workspaceDir = makeTempDir("quin-macos-release-doctor-fail-helper-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const luanHome = join(workspaceDir, ".luan");
-    const helperAppPath = createLuanHomeHelper(luanHome);
+    const quinHome = join(workspaceDir, ".quin");
+    const helperAppPath = createQuinHomeHelper(quinHome);
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -248,9 +248,9 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        LUAN_CUA_REQUIRE_HELPER: "1",
-        LUAN_HOME: luanHome,
-        LUAN_FAKE_CODESIGN_FAIL_HELPER: "1",
+        QUIN_CUA_REQUIRE_HELPER: "1",
+        QUIN_HOME: quinHome,
+        QUIN_FAKE_CODESIGN_FAIL_HELPER: "1",
       }),
     ).toThrow(/fake helper codesign rejection/);
 
@@ -260,12 +260,12 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
   });
 
   it("helper 主可执行仍是 shell wrapper 时应 fail-closed", () => {
-    const workspaceDir = makeTempDir("luan-macos-release-doctor-helper-wrapper-");
+    const workspaceDir = makeTempDir("quin-macos-release-doctor-helper-wrapper-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const luanHome = join(workspaceDir, ".luan");
-    const helperAppPath = createLuanHomeHelper(luanHome);
+    const quinHome = join(workspaceDir, ".quin");
+    const helperAppPath = createQuinHomeHelper(quinHome);
     writeExecutable(join(helperAppPath, "Contents", "MacOS", HELPER_DISPLAY_NAME), "#!/bin/bash\n");
 
     mkdirSync(binDir, { recursive: true });
@@ -274,8 +274,8 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        LUAN_CUA_REQUIRE_HELPER: "1",
-        LUAN_HOME: luanHome,
+        QUIN_CUA_REQUIRE_HELPER: "1",
+        QUIN_HOME: quinHome,
       }),
     ).toThrow(/not a Mach-O executable/);
     const log = existsSync(toolLog) ? readFileSync(toolLog, "utf-8") : "";

@@ -2,7 +2,7 @@
  * MCP 用户目录模块 - OpenCode 格式转换
  */
 
-import type { McpServerConfig } from "@luan/shared";
+import type { McpServerConfig } from "@quin/shared";
 import type { OpenCodeMcpServerConfig } from "./types.js";
 
 /**

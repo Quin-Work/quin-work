@@ -11,21 +11,21 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 const desktopRoot = resolve(scriptDir, "..");
 const workspaceRoot = resolve(desktopRoot, "../..");
 const sourceRoot = resolve(desktopRoot, "native/windows-browser-import-helper");
-const targetArch = (process.env.LUAN_TARGET_ARCH ?? arch()).toLowerCase();
+const targetArch = (process.env.QUIN_TARGET_ARCH ?? arch()).toLowerCase();
 const targetKey = `win32-${targetArch}`;
 const outputDir = resolve(desktopRoot, `bundled-tools/${targetKey}/browser-import`);
-const outputPath = resolve(outputDir, "luan-browser-import-helper.exe");
+const outputPath = resolve(outputDir, "quin-browser-import-helper.exe");
 const generatedAssemblyInfoPath = resolve(outputDir, "BrowserImportAssemblyInfo.g.cs");
 const appVersion = JSON.parse(readFileSync(resolve(workspaceRoot, "package.json"), "utf8")).version;
 const buildCommit = (
-  process.env.LUAN_COMMIT ??
+  process.env.QUIN_COMMIT ??
   execFileSync("git", ["rev-parse", "--short=8", "HEAD"], {
     cwd: workspaceRoot,
     encoding: "utf8",
   })
 ).trim();
 const cscCandidates = [
-  process.env.LUAN_CSC_PATH,
+  process.env.QUIN_CSC_PATH,
   "C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe",
   "C:/Windows/Microsoft.NET/Framework/v4.0.30319/csc.exe",
 ].filter(Boolean);
@@ -38,13 +38,13 @@ if (platform() !== "win32") {
 if (targetArch !== "x64" && targetArch !== "arm64") {
   throw new Error(`Unsupported Windows browser import helper architecture: ${targetArch}`);
 }
-if (targetArch === "arm64" && !process.env.LUAN_CSC_PATH) {
+if (targetArch === "arm64" && !process.env.QUIN_CSC_PATH) {
   throw new Error(
-    "Windows arm64 browser import helper requires LUAN_CSC_PATH pointing to an arm64-capable Roslyn csc.exe",
+    "Windows arm64 browser import helper requires QUIN_CSC_PATH pointing to an arm64-capable Roslyn csc.exe",
   );
 }
 if (!cscPath) {
-  throw new Error("Windows C# compiler not found; set LUAN_CSC_PATH to a trusted csc.exe");
+  throw new Error("Windows C# compiler not found; set QUIN_CSC_PATH to a trusted csc.exe");
 }
 
 mkdirSync(outputDir, { recursive: true });

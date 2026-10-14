@@ -6,17 +6,17 @@ import {
   ProviderConfigMap,
   ProviderConfigResolver,
   ZhipuAccountAccessConfig,
-} from "@luan/provider";
-import { NodeLuanBuiltinProviderConfigSource } from "../src/index.js";
+} from "@quin/provider";
+import { NodeQuinBuiltinProviderConfigSource } from "../src/index.js";
 import { fileURLToPath } from "node:url";
 
 const bundledFilePath = fileURLToPath(
-  new URL("../../../config/provider/luan-builtin.json", import.meta.url),
+  new URL("../../../config/provider/quin-builtin.json", import.meta.url),
 );
 
 describe("Account preset membership", () => {
   it("trims only individual/team defaults and keeps personal additions executable", async () => {
-    const source = new NodeLuanBuiltinProviderConfigSource({ bundledFilePath, watch: false });
+    const source = new NodeQuinBuiltinProviderConfigSource({ bundledFilePath, watch: false });
     try {
       const snapshot = await source.read();
       for (const family of ["zai", "bigmodel"]) {
@@ -27,9 +27,9 @@ describe("Account preset membership", () => {
             "GLM-5.3-Flash",
           ]);
           const result = new ProviderConfigResolver().resolve({
-            luanBuiltinProviders: snapshot.providers,
-            luanBuiltinProviderTemplates: snapshot.providerTemplates,
-            luanBuiltinModelRules: snapshot.models,
+            quinBuiltinProviders: snapshot.providers,
+            quinBuiltinProviderTemplates: snapshot.providerTemplates,
+            quinBuiltinModelRules: snapshot.models,
             accountProviders: new ProviderConfigMap([
               [
                 providerId,

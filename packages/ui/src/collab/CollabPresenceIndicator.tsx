@@ -2,12 +2,12 @@ import { Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge.js";
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
-import { TID_COLLAB_PRESENCE } from "@luan/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { TID_COLLAB_PRESENCE } from "@quin/shared";
 import { useCollabSessionStore } from "@/collab/collabSessionStore.js";
 
 /**
- * 协同在线指示（PRD-Luan-Work.md FR-5.5）。
+ * 协同在线指示（PRD-Quin-Work.md FR-5.5）。
  *
  * 只显示**用户能感知且需要知道**的事实：当前在线的其他人（不含自己）、连接状态。
  * 三种状态各有明确文案，不用一个转圈图标糊过去：
@@ -16,7 +16,7 @@ import { useCollabSessionStore } from "@/collab/collabSessionStore.js";
  * - `connected`：显示在线人数；只有自己时显示"仅你"。
  */
 export function CollabPresenceIndicator({ className }: { className?: string }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const status = useCollabSessionStore((state) => state.status);
   const participants = useCollabSessionStore((state) => state.participants);
 

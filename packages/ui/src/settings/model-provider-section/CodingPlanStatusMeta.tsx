@@ -1,8 +1,8 @@
-import type { UsageEntitlementSubscriptionDetail } from "@luan/shared";
+import type { UsageEntitlementSubscriptionDetail } from "@quin/shared";
 import { Loader2Icon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function CodingPlanStatusMeta({
   renewTime,
@@ -25,7 +25,7 @@ export function CodingPlanStatusMeta({
   onManage?: () => void;
   onUnlink?: () => void;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const subscriptionTime = resolveCodingPlanSubscriptionTime({
     renewTime,
     expireTime,
@@ -96,7 +96,7 @@ export function StartPlanStatusMeta({
   refreshing?: boolean;
   onRefresh?: () => void;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const [currentTime, setCurrentTime] = useState(() => Date.now());
   useEffect(() => {
     setCurrentTime(Date.now());

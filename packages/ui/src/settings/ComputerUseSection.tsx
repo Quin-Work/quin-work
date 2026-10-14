@@ -1,6 +1,6 @@
 /* eslint-disable max-lines -- CUA 设置页同时编排插件总开关、双权限状态与授权返回恢复链；后续单独拆分组件。 */
 // 设置页「电脑控制 (Computer Use)」分区：
-//  - 顶部一个总开关：开/关 luan-cua 插件（连带其 MCP server 与 skill 一起启用/禁用）。
+//  - 顶部一个总开关：开/关 quin-cua 插件（连带其 MCP server 与 skill 一起启用/禁用）。
 //  - macOS 下再展示 Accessibility / Screen Recording 两个权限行（含授权引导与 stale 恢复链）。
 // UI 复用 SettingsGroupCard / SettingsRow / SettingsBadge / Switch，与其它设置分区保持一致。
 //
@@ -13,19 +13,19 @@ import type {
   CuaPermissionKind,
   RemoteTarget,
   SandboxPresetName,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   DesktopCommandIds,
   isRemoteWorkspaceIdentity,
-  LUAN_CUA_OFFICIAL_PLUGIN_ID,
-} from "@luan/shared";
-import { isCuaPermissionStatusAvailable, type CuaPermissionRestartOptions } from "@luan/services";
+  QUIN_CUA_OFFICIAL_PLUGIN_ID,
+} from "@quin/shared";
+import { isCuaPermissionStatusAvailable, type CuaPermissionRestartOptions } from "@quin/services";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { Switch } from "@/components/ui/switch.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useCuaPermissionStatus } from "@/hooks/useCuaPermissionStatus.js";
 import {
   claimCuaPermissionReturnRecovery,
@@ -89,7 +89,7 @@ export function ComputerUseSection({
   localWorkspacePath,
   sandboxPresets: sandboxPresetsProp,
 }: ComputerUseSectionProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const services = useServices();
   const platform = usePlatform();
   const pluginManagementService = services.pluginManagementService;
@@ -147,14 +147,14 @@ export function ComputerUseSection({
 
   const macOsBelowCuaFloor = osSupport?.kind === "macos-below-minimum";
 
-  // 总开关 = luan-cua 插件启用态（读自插件管理 store；切换即同步启用/禁用插件及其 MCP + skill）。
+  // 总开关 = quin-cua 插件启用态（读自插件管理 store；切换即同步启用/禁用插件及其 MCP + skill）。
   const plugins = usePluginManagementStore((state) => state.plugins);
   const setPluginEnabled = usePluginManagementStore((state) => state.setEnabled);
   const initializePlugins = usePluginManagementStore((state) => state.initialize);
   const togglingPluginId = usePluginManagementStore((state) => state.togglingPluginId);
-  const cuaPlugin = plugins.find((plugin) => plugin.id === LUAN_CUA_OFFICIAL_PLUGIN_ID);
+  const cuaPlugin = plugins.find((plugin) => plugin.id === QUIN_CUA_OFFICIAL_PLUGIN_ID);
   const cuaEnabled = cuaPlugin?.enabled ?? false;
-  const cuaToggling = togglingPluginId === LUAN_CUA_OFFICIAL_PLUGIN_ID;
+  const cuaToggling = togglingPluginId === QUIN_CUA_OFFICIAL_PLUGIN_ID;
 
   const initRef = useRef(false);
   useEffect(() => {
@@ -166,7 +166,7 @@ export function ComputerUseSection({
     )
       return;
     initRef.current = true;
-    // 复用 Plugins 分区同一条初始化路径，确保 store 已加载 luan-cua 的 enabled 态。
+    // 复用 Plugins 分区同一条初始化路径，确保 store 已加载 quin-cua 的 enabled 态。
     void initializePlugins({
       workspacePath,
       workspaceIdentity,
@@ -191,7 +191,7 @@ export function ComputerUseSection({
     );
     pendingGrantSessionIdRef.current = undefined;
   }, [path, workspaceIdentity]);
-  // 重启 Helper 后验证仍持续 stale → 显示"重启 Luan"兜底按钮。accessibility 变 granted 时自愈清除。
+  // 重启 Helper 后验证仍持续 stale → 显示"重启 Quin"兜底按钮。accessibility 变 granted 时自愈清除。
   const [verifyTimedOut, setVerifyTimedOut] = useState(false);
   // 卸载守卫：异步 fetch / 重启 / 切换完成时若组件已卸载，跳过 setState。
   const mountedRef = useRef(true);
@@ -342,8 +342,8 @@ export function ComputerUseSection({
     [onRestart],
   );
 
-  // 兜底:重启 Helper 后仍持续 stale 时,用户可一键重启 Luan(复用 OAuth 登出同款 RelaunchApp)。
-  // 新 Luan 进程会干净地重新拉起 Helper,绕过当前进程里可能卡住的重启机制(孤儿/socket/状态污染)。
+  // 兜底:重启 Helper 后仍持续 stale 时,用户可一键重启 Quin(复用 OAuth 登出同款 RelaunchApp)。
+  // 新 Quin 进程会干净地重新拉起 Helper,绕过当前进程里可能卡住的重启机制(孤儿/socket/状态污染)。
   const onRelaunchApp = useCallback(async () => {
     if (typeof platform.executeDesktopCommand !== "function") return;
     await platform.executeDesktopCommand(DesktopCommandIds.RelaunchApp);
@@ -354,9 +354,9 @@ export function ComputerUseSection({
       if (!pluginManagementService) return;
       const operationGeneration = ++pluginToggleGenerationRef.current;
       const operationContextKey = pluginToggleContextKey;
-      // 切换 luan-cua 插件 = 同步其 MCP server + skill 一起启用/禁用。
+      // 切换 quin-cua 插件 = 同步其 MCP server + skill 一起启用/禁用。
       const completed = await runAfterSuccessfulPluginEnabledChange({
-        submit: () => setPluginEnabled(LUAN_CUA_OFFICIAL_PLUGIN_ID, next, pluginManagementService),
+        submit: () => setPluginEnabled(QUIN_CUA_OFFICIAL_PLUGIN_ID, next, pluginManagementService),
         isCurrent: () =>
           mountedRef.current &&
           pluginToggleGenerationRef.current === operationGeneration &&
@@ -541,7 +541,7 @@ export function ComputerUseSection({
     void (returnRecoveryRef.current.pending ? applyPendingGrant() : onRestart());
   }, [applyPendingGrant, onRestart]);
 
-  // 自愈:accessibility 在后续任一次查询里变成 granted 时,清除"重启 Luan"兜底(说明问题已解决)。
+  // 自愈:accessibility 在后续任一次查询里变成 granted 时,清除"重启 Quin"兜底(说明问题已解决)。
   useEffect(() => {
     if (availableStatus?.accessibility === "granted") setVerifyTimedOut(false);
   }, [availableStatus?.accessibility]);
@@ -601,7 +601,7 @@ export function ComputerUseSection({
   };
 
   // 旧 Helper 的 stale 可能来自进程缓存，也可能来自旧 ad-hoc CDHash；先重启并验证，仍失败时同时
-  // 保留重新授权入口与“重启 Luan”兜底，避免把不可由单次 Helper 重启修复的状态误导成已解决。
+  // 保留重新授权入口与“重启 Quin”兜底，避免把不可由单次 Helper 重启修复的状态误导成已解决。
   const renderRestartDetail = (): ReactNode => (
     <div className="flex flex-col items-start gap-2">
       <Button
@@ -728,7 +728,7 @@ export function ComputerUseSection({
 
   return (
     <div className="space-y-4">
-      {/* 总开关：开/关 luan-cua 插件（同步其 MCP + skill） */}
+      {/* 总开关：开/关 quin-cua 插件（同步其 MCP + skill） */}
       <SettingsGroupCard>
         <SettingsRow
           label={intl.formatMessage({ id: "settings.computerUse.toggleLabel" })}

@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { DynamicWorkflowClientConfig } from "@luan/shared";
-import type { ILocalFeatureConfigService } from "@luan/services";
+import type { DynamicWorkflowClientConfig } from "@quin/shared";
+import type { ILocalFeatureConfigService } from "@quin/services";
 import { logger } from "@/logger.js";
 
 // ============================================================

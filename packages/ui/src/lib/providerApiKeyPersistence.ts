@@ -1,5 +1,5 @@
-import type { IProviderSettingsService, ProviderSettingsView } from "@luan/services";
-import { isApiKeyAccess } from "@luan/provider";
+import type { IProviderSettingsService, ProviderSettingsView } from "@quin/services";
+import { isApiKeyAccess } from "@quin/provider";
 
 type ProviderSettingsApiKeyService = Pick<
   IProviderSettingsService,

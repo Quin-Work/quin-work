@@ -9,7 +9,7 @@ import {
   TID_OFFPEAK_FORM_TITLE,
   TID_OFFPEAK_TAB,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,
@@ -195,7 +195,7 @@ async function waitForOffPeakScenarioCompletion(): Promise<OffPeakMockRequestRec
 }
 
 async function readOffPeakMockRequests(): Promise<OffPeakMockRequestRecord[]> {
-  const port = Number(process.env.LUAN_OFFPEAK_MOCK_PORT ?? "45197");
+  const port = Number(process.env.QUIN_OFFPEAK_MOCK_PORT ?? "45197");
   try {
     const response = await fetch(`http://127.0.0.1:${port}/__e2e/off-peak/requests`);
     if (!response.ok) return [];

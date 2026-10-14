@@ -2,7 +2,7 @@ import { useState } from "react";
 import { MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { CanvasArtifactItem } from "@/app-shell/canvas/canvasArtifactItem.js";
 import { COMPARE_ZOOM_DEFAULT, clampCompareZoom } from "./boardSideBySide.js";
 
@@ -28,7 +28,7 @@ export interface BoardCompareDialogProps {
 }
 
 export function BoardCompareDialog(props: BoardCompareDialogProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [zoom, setZoom] = useState(COMPARE_ZOOM_DEFAULT);
 
   return (

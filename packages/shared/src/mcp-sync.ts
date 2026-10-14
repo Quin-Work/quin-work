@@ -1,7 +1,7 @@
 import type { McpServerConfig } from "./mcp.js";
 
 export type McpSyncImportStatus = "synced" | "skipped" | "failed";
-export type McpSyncSource = "luan" | "agents";
+export type McpSyncSource = "quin" | "agents";
 
 export interface McpSyncCandidate {
   id: string;

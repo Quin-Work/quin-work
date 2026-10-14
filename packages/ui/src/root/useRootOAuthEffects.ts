@@ -5,15 +5,15 @@ import type {
   OAuthProviderId,
   OAuthSessionCallbackResult,
   UserInfo,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   DesktopCommandIds,
   resolveProviderFamilyDomainFromOAuthProvider,
-  LUAN_JWT_INVALID_BROADCAST_CHANNEL,
-} from "@luan/shared";
-import type { IServiceAccessor } from "@luan/services";
+  QUIN_JWT_INVALID_BROADCAST_CHANNEL,
+} from "@quin/shared";
+import type { IServiceAccessor } from "@quin/services";
 import { useAlertDialog } from "@/hooks/useAlertDialog.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { reportAppTelemetryEvent, resolveProviderTelemetryLabel } from "@/lib/appTelemetry.js";
 import { logger } from "@/logger.js";
 import { setProviderFamilyDomain } from "@/lib/providerFamilyDomainSettings.js";
@@ -23,7 +23,7 @@ import {
   refreshRestoredOAuthProviderFamilyAfterStartup,
 } from "@/root/oauthProviderFamilySelectionRefresh.js";
 import { applyCachedOAuthSessionRestoreResult } from "@/root/oauthCachedSessionRestore.js";
-import { markLuanJwtInvalidRestart } from "@/root/luanJwtInvalidRestartMarker.js";
+import { markQuinJwtInvalidRestart } from "@/root/quinJwtInvalidRestartMarker.js";
 import { shouldApplyOAuthPollingFailure } from "@/root/oauthLoginAttemptGuard.js";
 import { useAccountConnectionLossNotification } from "@/root/useAccountConnectionLossNotification.js";
 
@@ -128,7 +128,7 @@ export function useRootOAuthEffects({
 }) {
   useAccountConnectionLossNotification(services, accountIntentKey, refreshAppSettings);
   const requestAlert = useAlertDialog();
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const oauthLoginSucceededRef = useRef(false);
   const oauthLoginSuccessInFlightRef = useRef(false);
   const oauthLoginSuccessOwnerRef = useRef<"polling" | "deep-link" | null>(null);
@@ -211,7 +211,7 @@ export function useRootOAuthEffects({
   useEffect(() => {
     let disposed = false;
     const disposable = services.broadcastService.onMessage((message) => {
-      if (message.channel !== LUAN_JWT_INVALID_BROADCAST_CHANNEL || disposed) {
+      if (message.channel !== QUIN_JWT_INVALID_BROADCAST_CHANNEL || disposed) {
         return;
       }
       void (async () => {
@@ -227,8 +227,8 @@ export function useRootOAuthEffects({
           onReauthenticationRequired();
           return;
         }
-        markLuanJwtInvalidRestart();
-        if (typeof window !== "undefined" && !("luan" in window)) {
+        markQuinJwtInvalidRestart();
+        if (typeof window !== "undefined" && !("quin" in window)) {
           // Web 没有 Electron RelaunchApp；marker 写入后立即刷新，避免停留在僵尸登录态。
           window.location.reload();
           return;
@@ -330,7 +330,7 @@ export function useRootOAuthEffects({
   useEffect(() => {
     const disposeOAuth = platform.onOAuthCallback(async (url) => {
       try {
-        // 自托管实例的登录回调与官方 provider 共用 `luan://oauth/callback`：谁先认领谁处理。
+        // 自托管实例的登录回调与官方 provider 共用 `quin://oauth/callback`：谁先认领谁处理。
         // 认领判据是"带 flow=self-hosted + state 与本次发起一致"（见 services 的
         // resolveSelfHostedHandoff）；没认领的照旧交给官方流程，两边都不会互相抢。
         if (completeSelfHostedLogin && (await completeSelfHostedLogin(url))) {

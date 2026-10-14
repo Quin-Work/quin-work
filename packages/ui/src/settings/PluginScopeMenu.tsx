@@ -1,5 +1,5 @@
 import { ChevronDown, Cloud, Folder, Monitor } from "lucide-react";
-import { testId } from "@luan/shared";
+import { testId } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   DropdownMenu,
@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { getWorkspaceKey } from "@/lib/workspaceKey.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 
@@ -58,7 +58,7 @@ export function PluginScopeMenu({
   workspaceTabs?: WorkspaceTabState[];
   onScopeKeyChange: (scopeKey: string) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const scopeWorkspaces =
     workspaceOptions ??
     workspaceTabs.filter(isPluginScopeWorkspaceConnected).map((tab) => ({

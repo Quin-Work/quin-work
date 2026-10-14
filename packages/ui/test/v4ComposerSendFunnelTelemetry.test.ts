@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ArmsCustomEventPayload, IPlatformService } from "@luan/shared";
+import type { ArmsCustomEventPayload, IPlatformService } from "@quin/shared";
 import { resetMessageTelemetryForTest } from "@/lib/messageTelemetry.js";
 import {
   clearSendFunnelArmsReporterForTest,

@@ -116,14 +116,14 @@ export const ServiceChannels = {
   CodingPlanSubscription: "coding-plan-subscription",
   /** 跨窗口广播 */
   Broadcast: "broadcast",
-  /** Luan task wrapper 服务 */
-  LuanTask: "luan-task",
+  /** Quin task wrapper 服务 */
+  QuinTask: "quin-task",
   /** 窗口 Host 聚合 workspace/task 投影与列表写路由 */
   WindowController: "window-controller",
-  /** Luan Protocol agent 服务 */
-  LuanAgent: "luan-agent",
-  /** Luan session 应用服务 */
-  LuanSession: "luan-session",
+  /** Quin Protocol agent 服务 */
+  QuinAgent: "quin-agent",
+  /** Quin session 应用服务 */
+  QuinSession: "quin-session",
   /** 会话分享发布、预览与 continuation API 编排 */
   ConversationShare: "conversation-share",
   /** 文件系统监视服务 */
@@ -139,7 +139,7 @@ export const ServiceChannels = {
   /** 本地 usage 统计服务 */
   UsageStats: "usage-stats",
   ClientConfig: "client-config",
-  /** Luan 客户端场景配置服务 */
+  /** Quin 客户端场景配置服务 */
   ClientScenes: "client-scenes",
   CloudContent: "cloud-content",
   MarketingTouch: "marketing-touch",
@@ -153,7 +153,7 @@ export const ServiceChannels = {
   PluginSync: "plugin-sync",
   /** 插件管理服务 */
   Plugins: "plugins",
-  /** 设置页插件管理服务（UI 平台能力面收敛，不再直触 luanAgentService） */
+  /** 设置页插件管理服务（UI 平台能力面收敛，不再直触 quinAgentService） */
   PluginManagement: "plugin-management",
   /** 插件 UI 沙箱桥：host 读取 ui:// 资源并向 main 登记、代理 UI 发起的工具调用 */
   PluginUiBridge: "plugin-ui-bridge",
@@ -227,343 +227,343 @@ export type ServiceChannelName = (typeof ServiceChannels)[keyof typeof ServiceCh
 /** Electron IPC 频道名。仅在 preload ↔ main 之间使用。 */
 export const PlatformChannels = {
   /** renderer → main：释放插件 UI 沙箱（关闭 ports、撤 protocol handler、清 partition） */
-  PluginSandboxDispose: "luan:plugin-sandbox-dispose",
-  PluginSandboxCopyImage: "luan:plugin-sandbox-copy-image",
+  PluginSandboxDispose: "quin:plugin-sandbox-dispose",
+  PluginSandboxCopyImage: "quin:plugin-sandbox-copy-image",
   /** renderer → main：一次性消费插件 UI 沙箱 guest 的用户手势 token */
-  PluginSandboxConsumeUserGesture: "luan:plugin-sandbox-consume-user-gesture",
+  PluginSandboxConsumeUserGesture: "quin:plugin-sandbox-consume-user-gesture",
   /** renderer → main：查询自身 webContents id，作为沙箱登记的 owner */
-  PluginSandboxOwnerWebContentsId: "luan:plugin-sandbox-owner-web-contents-id",
+  PluginSandboxOwnerWebContentsId: "quin:plugin-sandbox-owner-web-contents-id",
   /** 打开系统目录选择框 */
-  SelectDirectory: "luan:select-directory",
+  SelectDirectory: "quin:select-directory",
   /** 打开系统文件选择框 */
-  SelectFile: "luan:select-file",
+  SelectFile: "quin:select-file",
   /** 打开系统多文件选择框 */
-  SelectFiles: "luan:select-files",
-  /** Renderer → Main：写入宿主 ~/.luan 临时文本附件 */
-  CreateTempTextAttachment: "luan:create-temp-text-attachment",
+  SelectFiles: "quin:select-files",
+  /** Renderer → Main：写入宿主 ~/.quin 临时文本附件 */
+  CreateTempTextAttachment: "quin:create-temp-text-attachment",
   /** Renderer → Main：把 dwf 产物某一版的字节落成本机副本（「作为文件打开」） */
-  MaterializeWorkflowArtifactFile: "luan:materialize-workflow-artifact-file",
+  MaterializeWorkflowArtifactFile: "quin:materialize-workflow-artifact-file",
   /** Renderer → Main：通过原生另存为对话框保存文件 */
-  SaveFile: "luan:save-file",
+  SaveFile: "quin:save-file",
   /** Renderer → Main：用 Chromium 打印引擎把当前页面 print 媒体版面导出为 PDF */
-  PrintToPdf: "luan:print-to-pdf",
+  PrintToPdf: "quin:print-to-pdf",
   /** Main → Renderer：转发远程连接过程日志 */
-  RemoteConnectionLog: "luan:remote-connection-log",
+  RemoteConnectionLog: "quin:remote-connection-log",
   /** Main → Renderer：远程 workspace session 已关闭 */
-  RemoteSessionClosed: "luan:remote-session-closed",
+  RemoteSessionClosed: "quin:remote-session-closed",
   /** Main → Renderer：Bot 已触发远端 workspace 重连成功 */
-  BotRemoteWorkspaceReconnected: "luan:bot-remote-workspace-reconnected",
+  BotRemoteWorkspaceReconnected: "quin:bot-remote-workspace-reconnected",
   /** Renderer → Main：开启手机扫码配对（拉起 bundled CLI 的局域网 web 服务） */
-  MobilePairingStart: "luan:mobile-pairing-start",
+  MobilePairingStart: "quin:mobile-pairing-start",
   /** Renderer → Main：停止手机扫码配对 */
-  MobilePairingStop: "luan:mobile-pairing-stop",
+  MobilePairingStop: "quin:mobile-pairing-stop",
   /** Renderer → Main：轮换令牌并重启配对服务（刷新二维码） */
-  MobilePairingRefresh: "luan:mobile-pairing-refresh",
+  MobilePairingRefresh: "quin:mobile-pairing-refresh",
   /** Main → Renderer：手机扫码配对状态变化 */
-  MobilePairingStatus: "luan:mobile-pairing-status",
+  MobilePairingStatus: "quin:mobile-pairing-status",
   /** Renderer → Main：查询手机扫码配对当前状态（对话框打开时先查再决定是否启动，避免重启换令牌） */
-  MobilePairingGetStatus: "luan:mobile-pairing-get-status",
+  MobilePairingGetStatus: "quin:mobile-pairing-get-status",
   /** Renderer → Main：检测可导入的外部编码工具数据 */
-  ExternalImportInspect: "luan:external-import-inspect",
+  ExternalImportInspect: "quin:external-import-inspect",
   /** Renderer → Main：执行外部数据导入 */
-  ExternalImportRun: "luan:external-import-run",
+  ExternalImportRun: "quin:external-import-run",
   /** Renderer → Main：写入系统剪贴板（Electron 下不受 renderer clipboard 许可限制） */
-  WriteClipboardText: "luan:write-clipboard-text",
+  WriteClipboardText: "quin:write-clipboard-text",
   /** Renderer → Main：为皮肤壁纸路径登记本机媒体白名单（返回规范化路径） */
-  AuthorizeSkinMedia: "luan:authorize-skin-media",
+  AuthorizeSkinMedia: "quin:authorize-skin-media",
   /** 检查目录是否已在其他窗口打开，如果是则激活该窗口 */
-  ActivateOrSetWorkspace: "luan:activate-or-set-workspace",
+  ActivateOrSetWorkspace: "quin:activate-or-set-workspace",
   /** 建立 SSH 远程连接 */
-  ConnectRemote: "luan:connect-remote",
+  ConnectRemote: "quin:connect-remote",
   /** 取消当前窗口正在进行中的远程连接 */
-  CancelPendingRemoteConnection: "luan:cancel-pending-remote-connection",
+  CancelPendingRemoteConnection: "quin:cancel-pending-remote-connection",
   /** Renderer → Main：绑定远程 logical session 的 canonical workspace context */
-  BindRemoteWorkspaceSessionContext: "luan:bind-remote-workspace-session-context",
+  BindRemoteWorkspaceSessionContext: "quin:bind-remote-workspace-session-context",
   /** 为当前 workspace 开启 Web 远程控制 */
-  StartWebRemoteControl: "luan:start-web-remote-control",
-  ResetWebRemoteControlPairing: "luan:reset-web-remote-control-pairing",
+  StartWebRemoteControl: "quin:start-web-remote-control",
+  ResetWebRemoteControlPairing: "quin:reset-web-remote-control-pairing",
   /** 关闭当前窗口的 Web 远程控制 */
-  StopWebRemoteControl: "luan:stop-web-remote-control",
+  StopWebRemoteControl: "quin:stop-web-remote-control",
   /** 查询当前窗口的 Web 远程控制状态 */
-  GetWebRemoteControlStatus: "luan:get-web-remote-control-status",
+  GetWebRemoteControlStatus: "quin:get-web-remote-control-status",
   /** Main → Renderer：当前窗口 Web 远程控制状态变化 */
-  WebRemoteControlStatusChanged: "luan:web-remote-control-status-changed",
+  WebRemoteControlStatusChanged: "quin:web-remote-control-status-changed",
   /** 释放当前窗口里的远程 session */
-  DisposeRemoteSession: "luan:dispose-remote-session",
+  DisposeRemoteSession: "quin:dispose-remote-session",
   /** Renderer → Main：检查本机 Docker daemon 是否可用 */
-  IsDockerAvailable: "luan:is-docker-available",
+  IsDockerAvailable: "quin:is-docker-available",
   /** Renderer → Main：列出本机可用的 WSL 发行版 */
-  ListWSLDistros: "luan:list-wsl-distros",
+  ListWSLDistros: "quin:list-wsl-distros",
   /** Renderer → Main：列出当前可连接的 Docker 容器 */
-  ListDockerContainers: "luan:list-docker-containers",
+  ListDockerContainers: "quin:list-docker-containers",
   /** Renderer → Main：列出 SSH config 里可用于快速填表的 alias */
-  ListSSHConfigAliases: "luan:list-ssh-config-aliases",
+  ListSSHConfigAliases: "quin:list-ssh-config-aliases",
   /** Renderer → Main：从用户目录加载 CLI MCP 配置 */
-  LoadMcpFromUserDirectory: "luan:load-mcp-from-user-directory",
+  LoadMcpFromUserDirectory: "quin:load-mcp-from-user-directory",
   /** Renderer → Main：保存 CLI MCP 配置到用户目录 */
-  SaveMcpToUserDirectory: "luan:save-mcp-to-user-directory",
+  SaveMcpToUserDirectory: "quin:save-mcp-to-user-directory",
   /** Renderer → Main：查询"关闭驻留托盘"能力（Linux 置灰判断；spec：docs/desktop/linux-close-to-tray.md） */
-  GetCloseToTrayCapability: "luan:get-close-to-tray-capability",
+  GetCloseToTrayCapability: "quin:get-close-to-tray-capability",
   /** Renderer 日志转发到 main 进程统一存储 */
-  Log: "luan:log",
+  Log: "quin:log",
   /** Renderer → Main：同步当前窗口所有 tab 的 workspace 路径 */
-  SyncWindowTabs: "luan:sync-window-tabs",
+  SyncWindowTabs: "quin:sync-window-tabs",
   /** Renderer → Main：同步当前窗口可供 Web 远程控制切换的 workspace */
-  SyncWebRemoteControlWorkspaces: "luan:sync-web-remote-control-workspaces",
+  SyncWebRemoteControlWorkspaces: "quin:sync-web-remote-control-workspaces",
   /** Renderer → Main：同步当前窗口可供 Web 远程控制展示的 task 快照 */
-  SyncWebRemoteControlTasks: "luan:sync-web-remote-control-tasks",
+  SyncWebRemoteControlTasks: "quin:sync-web-remote-control-tasks",
   /** Main → Renderer：手机端请求重连当前窗口里的远程 workspace */
-  WebRemoteControlReconnectWorkspace: "luan:web-remote-control-reconnect-workspace",
+  WebRemoteControlReconnectWorkspace: "quin:web-remote-control-reconnect-workspace",
   /** Renderer → Main：同步当前窗口的未读 task 数 */
-  SyncWindowUnreadCount: "luan:sync-window-unread-count",
+  SyncWindowUnreadCount: "quin:sync-window-unread-count",
   /** Renderer → Main：当前窗口 active task，只更新 Main 的临时焦点映射。 */
-  SyncActiveTaskSession: "luan:sync-active-task-session",
+  SyncActiveTaskSession: "quin:sync-active-task-session",
   /** Renderer → Main：同步 main 进程需即时感知的应用设置 */
-  SyncAppSettings: "luan:sync-app-settings",
+  SyncAppSettings: "quin:sync-app-settings",
   /** Renderer → Main：快捷键设置页录制态开关；true = main 暂时摘除可配置菜单 accelerator */
-  SetShortcutRecordingActive: "luan:set-shortcut-recording-active",
+  SetShortcutRecordingActive: "quin:set-shortcut-recording-active",
   /** Main → Renderer：聚焦到指定 workspace 路径的 tab */
-  FocusTab: "luan:focus-tab",
+  FocusTab: "quin:focus-tab",
   /** Main → Renderer：菜单触发新建 tab */
-  NewTab: "luan:new-tab",
+  NewTab: "quin:new-tab",
   /** Main → Renderer：菜单或快捷键请求关闭当前上下文 */
-  CloseActiveContextRequest: "luan:close-active-context-request",
+  CloseActiveContextRequest: "quin:close-active-context-request",
   /** Main → Renderer：内置 webview 请求打开新的浏览器 tab */
-  OpenBrowserUrl: "luan:open-browser-url",
+  OpenBrowserUrl: "quin:open-browser-url",
   /** Main → Renderer：内置浏览器网页权限/屏幕共享源/设备选择弹窗请求 */
-  EmbeddedBrowserPermissionPrompt: "luan:embedded-browser-permission-prompt",
+  EmbeddedBrowserPermissionPrompt: "quin:embedded-browser-permission-prompt",
   /** Renderer → Main：用户对内置浏览器权限弹窗的决策回传 */
-  EmbeddedBrowserPermissionResolve: "luan:embedded-browser-permission-resolve",
+  EmbeddedBrowserPermissionResolve: "quin:embedded-browser-permission-resolve",
   /** Main → Renderer：agent 首次 browser 命令建好受控 view，通知 renderer 自动开 browser-use tab */
-  BrowserViewReady: "luan:browser-view-ready",
+  BrowserViewReady: "quin:browser-view-ready",
   /** Main → Renderer：agent 正在操作某个 browser-use tab，renderer 临时显示状态图标 */
-  BrowserViewOperation: "luan:browser-view-operation",
+  BrowserViewOperation: "quin:browser-view-operation",
   /** Main → Renderer：browser visibility capability 显示/隐藏 IAB 右侧面板 */
-  BrowserViewVisibility: "luan:browser-view-visibility",
+  BrowserViewVisibility: "quin:browser-view-visibility",
   /** Main → Renderer：Agent 设置/重置目标 tab viewport */
-  BrowserViewViewportChanged: "luan:browser-view-viewport-changed",
+  BrowserViewViewportChanged: "quin:browser-view-viewport-changed",
   /** Main → Renderer：截图前请求 owner renderer 准备后台 guest 合成表面。 */
-  BrowserViewScreenshotSurfacePrepare: "luan:browser-view-screenshot-surface-prepare",
+  BrowserViewScreenshotSurfacePrepare: "quin:browser-view-screenshot-surface-prepare",
   /** Renderer → Main：目标 guest 连续两个 animation frame 的 viewport 已稳定。 */
-  BrowserViewScreenshotSurfaceReady: "luan:browser-view-screenshot-surface-ready",
+  BrowserViewScreenshotSurfaceReady: "quin:browser-view-screenshot-surface-ready",
   /** Main → Renderer：截图结束或准备失败，释放临时后台合成层。 */
-  BrowserViewScreenshotSurfaceRelease: "luan:browser-view-screenshot-surface-release",
+  BrowserViewScreenshotSurfaceRelease: "quin:browser-view-screenshot-surface-release",
   /** Main → Renderer：agent close 命令 detach 受控 guest 后，通知 renderer 卸载对应 tab */
-  BrowserViewCloseTab: "luan:browser-view-close-tab",
+  BrowserViewCloseTab: "quin:browser-view-close-tab",
   /** Main → Renderer：预算淘汰时卸载 guest，但保留 logical tab shell。 */
-  BrowserViewSuspend: "luan:browser-view-suspend",
+  BrowserViewSuspend: "quin:browser-view-suspend",
   /** Main → Renderer：为 suspended shell 重新挂载 guest。 */
-  BrowserViewRestore: "luan:browser-view-restore",
+  BrowserViewRestore: "quin:browser-view-restore",
   /** Main → Renderer：菜单触发新建任务 */
-  NewTask: "luan:new-task",
+  NewTask: "quin:new-task",
   /** Main → Renderer：菜单触发打开工作区 */
-  OpenWorkspace: "luan:open-workspace",
+  OpenWorkspace: "quin:open-workspace",
   /** Main → Renderer：deep link 直接打开指定本地工作区目录 */
-  OpenWorkspacePath: "luan:open-workspace-path",
+  OpenWorkspacePath: "quin:open-workspace-path",
   /** Main → Renderer：打开内置反馈对话框 */
-  OpenFeedbackDialog: "luan:open-feedback-dialog",
+  OpenFeedbackDialog: "quin:open-feedback-dialog",
   /** Main → Renderer：打开我的工单面板 */
-  OpenTicketsPanel: "luan:open-tickets-panel",
+  OpenTicketsPanel: "quin:open-tickets-panel",
   /** Main → Renderer：窗口全屏状态变化 */
-  WindowFullscreenChanged: "luan:window-fullscreen-changed",
+  WindowFullscreenChanged: "quin:window-fullscreen-changed",
   /** Renderer → Main：读取窗口最大化状态与系统原生圆角能力 */
-  GetDesktopWindowChromeState: "luan:get-desktop-window-chrome-state",
+  GetDesktopWindowChromeState: "quin:get-desktop-window-chrome-state",
   /** Main → Renderer：窗口最大化状态与系统原生圆角能力变化 */
-  DesktopWindowChromeStateChanged: "luan:desktop-window-chrome-state-changed",
+  DesktopWindowChromeStateChanged: "quin:desktop-window-chrome-state-changed",
   /** Main → Renderer：原生窗口控制区安全边距变化 */
-  WindowControlsOverlayChanged: "luan:window-controls-overlay-changed",
+  WindowControlsOverlayChanged: "quin:window-controls-overlay-changed",
   /** Preload → Main：preload 已同步读到当前窗口控制区安全边距 */
-  WindowControlsOverlayReady: "luan:window-controls-overlay-ready",
+  WindowControlsOverlayReady: "quin:window-controls-overlay-ready",
   /** 获取资源管理器快照（CPU / 内存，按基础服务、内置插件、社区插件归类） */
-  GetResourceUsageSnapshot: "luan:get-resource-usage-snapshot",
-  SetResourceUsageSamplingActive: "luan:set-resource-usage-sampling-active",
-  GetNetworkCaptureSnapshot: "luan:get-network-capture-snapshot",
-  ClearNetworkCapture: "luan:clear-network-capture",
+  GetResourceUsageSnapshot: "quin:get-resource-usage-snapshot",
+  SetResourceUsageSamplingActive: "quin:set-resource-usage-sampling-active",
+  GetNetworkCaptureSnapshot: "quin:get-network-capture-snapshot",
+  ClearNetworkCapture: "quin:clear-network-capture",
   /** 打开资源管理器窗口（其他窗口触发） */
-  OpenResourceManager: "luan:open-resource-manager",
-  /** 资源管理器「存储」tab：开始扫描本机 .luan 占用（main 持有 StorageService，Worker 线程遍历） */
-  StorageStartScan: "luan:storage-start-scan",
+  OpenResourceManager: "quin:open-resource-manager",
+  /** 资源管理器「存储」tab：开始扫描本机 .quin 占用（main 持有 StorageService，Worker 线程遍历） */
+  StorageStartScan: "quin:storage-start-scan",
   /** 资源管理器「存储」tab：取消扫描 */
-  StorageCancelScan: "luan:storage-cancel-scan",
+  StorageCancelScan: "quin:storage-cancel-scan",
   /** 资源管理器「存储」tab：读取最近一次快照 */
-  StorageGetSnapshot: "luan:storage-get-snapshot",
+  StorageGetSnapshot: "quin:storage-get-snapshot",
   /** 资源管理器「存储」tab：按类别清理 */
-  StorageClean: "luan:storage-clean",
+  StorageClean: "quin:storage-clean",
   /** 资源管理器「存储」tab：在系统文件管理器中定位数据根内的路径 */
-  StorageRevealPath: "luan:storage-reveal-path",
+  StorageRevealPath: "quin:storage-reveal-path",
   /** Main → 资源管理器 renderer：扫描进度快照推送 */
-  StorageScanProgress: "luan:storage-scan-progress",
+  StorageScanProgress: "quin:storage-scan-progress",
   /** Renderer → Main：打开外部 URL（用于 OAuth 跳转浏览器） */
-  OpenExternal: "luan:open-external",
+  OpenExternal: "quin:open-external",
   /** Renderer → Main：查询当前语言下是否存在可用的用户社群入口 */
-  CanOpenCommunity: "luan:can-open-community",
+  CanOpenCommunity: "quin:can-open-community",
   /** Renderer → Main：在系统文件管理器中打开路径 */
-  OpenInFileManager: "luan:open-in-file-manager",
+  OpenInFileManager: "quin:open-in-file-manager",
   /** Renderer → Main：使用系统默认应用打开本地文件 */
-  OpenExternalFile: "luan:open-external-file",
-  /** Renderer → Main：打开 Luan Computer Use 权限引导 */
-  OpenCuaPermissionOnboarding: "luan:open-cua-permission-onboarding",
+  OpenExternalFile: "quin:open-external-file",
+  /** Renderer → Main：打开 Quin Computer Use 权限引导 */
+  OpenCuaPermissionOnboarding: "quin:open-cua-permission-onboarding",
   /** Renderer → Main：取消当前 renderer 发起的一次权限引导 participant */
-  CancelCuaPermissionOnboarding: "luan:cancel-cua-permission-onboarding",
+  CancelCuaPermissionOnboarding: "quin:cancel-cua-permission-onboarding",
   /**
    * Renderer → Main：预热并缓存已验证的 Helper 路径 + bundle 指纹。
    * 必须在拖拽浮窗挂载时调用 —— dragstart 链路里不允许任何异步 I/O。
    */
-  PrepareCuaHelperPermissionDrag: "luan:prepare-cua-helper-permission-drag",
+  PrepareCuaHelperPermissionDrag: "quin:prepare-cua-helper-permission-drag",
   /** Renderer → Main：把已验证的 Helper.app 同步拖出到 macOS 权限列表 */
-  StartCuaHelperPermissionDrag: "luan:start-cua-helper-permission-drag",
+  StartCuaHelperPermissionDrag: "quin:start-cua-helper-permission-drag",
   /**
    * Renderer → Main：拖拽手势结束。
    * 拖完授权即完成，浮窗该让位（用户此时要看设置页和系统的重启提示）。必须等 dragend 而不是
    * 在 dragstart 里就收窗：startDrag 只是把 drag session 交给 OS，非阻塞，drag source
    * 立刻消失可能打断正在进行的拖拽。
    */
-  NotifyCuaHelperPermissionDragEnded: "luan:notify-cua-helper-permission-drag-ended",
+  NotifyCuaHelperPermissionDragEnded: "quin:notify-cua-helper-permission-drag-ended",
   /** Renderer → Main：上报 OAuth state 用于 deep link 路由 */
-  OAuthRegisterState: "luan:oauth-register-state",
+  OAuthRegisterState: "quin:oauth-register-state",
   /** Main → Renderer：转发 deep link URL */
-  OAuthCallback: "luan:oauth-callback",
+  OAuthCallback: "quin:oauth-callback",
   /** Main → Renderer：转发支付 deep link URL */
-  PaymentCallback: "luan:payment-callback",
+  PaymentCallback: "quin:payment-callback",
   /** Main → Renderer：外部分享页请求导入 share code。 */
-  ShareImport: "luan:share-import",
+  ShareImport: "quin:share-import",
   /** Renderer → Main：发送一帧协同数据（FR-5）。桌面端由主进程当进程内房间 hub。 */
-  CollabSend: "luan:collab-send",
+  CollabSend: "quin:collab-send",
   /** Main → Renderer：转发协同帧（别的窗口的更新/服务端回应）。 */
-  CollabFrame: "luan:collab-frame",
+  CollabFrame: "quin:collab-frame",
   /** Renderer → Main：OAuth 回调已处理完成，可继续后置启动流程 */
-  OAuthCallbackHandled: "luan:oauth-callback-handled",
+  OAuthCallbackHandled: "quin:oauth-callback-handled",
   /** Renderer → Main：renderer 已就绪，可接收缓存的 deep link */
-  RendererReady: "luan:renderer-ready",
+  RendererReady: "quin:renderer-ready",
   /** Renderer → Main：同步当前 renderer 的 telemetry 上下文 */
-  SyncTelemetryContext: "luan:sync-telemetry-context",
+  SyncTelemetryContext: "quin:sync-telemetry-context",
   /** Renderer → Main：通过统一 telemetry 层上报业务事件 */
-  ReportTelemetryEvent: "luan:report-telemetry-event",
+  ReportTelemetryEvent: "quin:report-telemetry-event",
   /** Renderer → Main：上报 ARMS 自定义事件 */
-  ReportArmsCustomEvent: "luan:report-arms-custom-event",
+  ReportArmsCustomEvent: "quin:report-arms-custom-event",
   /** Renderer → Main：读取 Renderer 用户操作 Trace 灰度配置。 */
-  GetRendererActionTraceConfig: "luan:get-renderer-action-trace-config",
+  GetRendererActionTraceConfig: "quin:get-renderer-action-trace-config",
   /** Main → Renderer：Renderer 用户操作 Trace 灰度配置变化。 */
-  RendererActionTraceConfigChanged: "luan:renderer-action-trace-config-changed",
+  RendererActionTraceConfigChanged: "quin:renderer-action-trace-config-changed",
   /** Renderer → Main：发送已结束的 ui_action batch。 */
-  ReportRendererActionTraceBatch: "luan:report-renderer-action-trace-batch",
+  ReportRendererActionTraceBatch: "quin:report-renderer-action-trace-batch",
   /** Renderer → Main：主窗口 renderer 每 60 秒的 heap 读数，单向 send，不需要回执。 */
-  ReportRendererHeapSample: "luan:report-renderer-heap-sample",
-  ReportLocalTtftBatch: "luan:report-local-ttft-batch",
+  ReportRendererHeapSample: "quin:report-renderer-heap-sample",
+  ReportLocalTtftBatch: "quin:report-local-ttft-batch",
   /** E2E preload → Main：读取 sendCustom 最终参数的内存 ring。 */
-  ReadFinalArmsCustomEventsE2E: "luan:e2e:read-final-arms-custom-events",
+  ReadFinalArmsCustomEventsE2E: "quin:e2e:read-final-arms-custom-events",
   /** E2E preload → Main：清空 sendCustom 最终参数的内存 ring。 */
-  ClearFinalArmsCustomEventsE2E: "luan:e2e:clear-final-arms-custom-events",
+  ClearFinalArmsCustomEventsE2E: "quin:e2e:clear-final-arms-custom-events",
   /** E2E preload → Main：配置只针对目标 event name 的真实网络抑制。 */
-  ConfigureFinalArmsCustomEventsE2E: "luan:e2e:configure-final-arms-custom-events",
+  ConfigureFinalArmsCustomEventsE2E: "quin:e2e:configure-final-arms-custom-events",
   /** Renderer → Main：触发任务完成/失败的系统通知 */
-  ShowTaskNotification: "luan:show-task-notification",
+  ShowTaskNotification: "quin:show-task-notification",
   /** Main → Preload：通知 renderer 播放任务通知提示音 */
-  TaskNotificationSound: "luan:task-notification-sound",
+  TaskNotificationSound: "quin:task-notification-sound",
   /** Main → Preload：用户点击了系统通知，携带 taskId 让 renderer 跳转到对应任务 */
-  TaskNotificationClick: "luan:task-notification-click",
-  /** Renderer → Main：导出日志（打包 ~/.luan/v2 及外部 agent 日志为 zip 并在 Finder 中显示） */
-  ExportLogs: "luan:export-logs",
+  TaskNotificationClick: "quin:task-notification-click",
+  /** Renderer → Main：导出日志（打包 ~/.quin/v2 及外部 agent 日志为 zip 并在 Finder 中显示） */
+  ExportLogs: "quin:export-logs",
   /** Renderer → Main：截取当前窗口作为反馈附件 */
-  CaptureWindowScreenshot: "luan:capture-window-screenshot",
+  CaptureWindowScreenshot: "quin:capture-window-screenshot",
   /**
    * Renderer → Main：`<webview>` guest dom-ready 后上报 webContentsId，
    * main 用 BrowserGuestManager attach 该 guest（fire-and-forget）。CDP-on-guest pivot。
    */
-  BrowserViewAttachGuest: "luan:browser-view-attach-guest",
+  BrowserViewAttachGuest: "quin:browser-view-attach-guest",
   /** Renderer → Main：重建 `<webview>` 前主动断开旧 guest 的 CDP。 */
-  BrowserViewDetachGuest: "luan:browser-view-detach-guest",
+  BrowserViewDetachGuest: "quin:browser-view-detach-guest",
   /** Renderer → Main：用户显式关闭 Browser tab。 */
-  BrowserViewCloseTabFromRenderer: "luan:browser-view-close-tab-from-renderer",
+  BrowserViewCloseTabFromRenderer: "quin:browser-view-close-tab-from-renderer",
   /** Renderer → Main：上报 Browser tab residency/display facts。 */
-  BrowserViewReportResidency: "luan:browser-view-report-residency",
+  BrowserViewReportResidency: "quin:browser-view-report-residency",
   /** Renderer → Main：指定 generation 的 guest 已卸载。 */
-  BrowserViewSuspendReady: "luan:browser-view-suspend-ready",
+  BrowserViewSuspendReady: "quin:browser-view-suspend-ready",
   /** Renderer → Main：用户访问 suspended tab，请求恢复。 */
-  BrowserViewEnsureResident: "luan:browser-view-ensure-resident",
+  BrowserViewEnsureResident: "quin:browser-view-ensure-resident",
   /** Renderer → Main：读取 workspace/task 的持久化 logical shells。 */
-  BrowserViewRestoreTabs: "luan:browser-view-restore-tabs",
+  BrowserViewRestoreTabs: "quin:browser-view-restore-tabs",
   /** Renderer → Main：自由尺寸拖拽/开关回写目标 guest viewport */
-  BrowserViewUpdateViewport: "luan:browser-view-update-viewport",
+  BrowserViewUpdateViewport: "quin:browser-view-update-viewport",
   /** Embedded Browser preload → Main：在网页原生 Dialog 创建前同步请求可信系统框。 */
-  EmbeddedBrowserJavaScriptDialog: "luan:embedded-browser-javascript-dialog",
+  EmbeddedBrowserJavaScriptDialog: "quin:embedded-browser-javascript-dialog",
   /** Renderer → Main：把自动发现的本机 Chrome Profile 数据一次性导入内置浏览器分区。 */
-  ImportChromeBrowserData: "luan:import-chrome-browser-data",
+  ImportChromeBrowserData: "quin:import-chrome-browser-data",
   /** Renderer → Main：清理内置浏览器缓存或全部站点数据。 */
-  ClearEmbeddedBrowserData: "luan:clear-embedded-browser-data",
+  ClearEmbeddedBrowserData: "quin:clear-embedded-browser-data",
   /** Renderer → Main：读取内置浏览器站点权限记录（设置页「网站权限」） */
-  GetEmbeddedBrowserSitePermissions: "luan:get-embedded-browser-site-permissions",
+  GetEmbeddedBrowserSitePermissions: "quin:get-embedded-browser-site-permissions",
   /** Renderer → Main：修改/删除单条站点权限（state="ask" 表示删除） */
-  SetEmbeddedBrowserSitePermission: "luan:set-embedded-browser-site-permission",
+  SetEmbeddedBrowserSitePermission: "quin:set-embedded-browser-site-permission",
   /** Renderer → Main：清空全部站点权限记录 */
-  ClearEmbeddedBrowserSitePermissions: "luan:clear-embedded-browser-site-permissions",
+  ClearEmbeddedBrowserSitePermissions: "quin:clear-embedded-browser-site-permissions",
   /** Renderer → Main：重置单个站点的全部权限记录（站点权限设置标签页「重置」） */
-  ResetEmbeddedBrowserSitePermission: "luan:reset-embedded-browser-site-permission",
+  ResetEmbeddedBrowserSitePermission: "quin:reset-embedded-browser-site-permission",
   /** Main → Renderer：通知有新版本已下载完毕，可以重启安装 */
-  UpdateReady: "luan:update-ready",
+  UpdateReady: "quin:update-ready",
   /** Main → Renderer：用户手动点击"检查更新"后的结果反馈（toast 用） */
-  UpdateCheckResult: "luan:update-check-result",
+  UpdateCheckResult: "quin:update-check-result",
   /** Main → Renderer：自动更新持续状态变化（菜单 UI 用） */
-  UpdateStateChanged: "luan:update-state-changed",
+  UpdateStateChanged: "quin:update-state-changed",
   /** Renderer → Main：主动获取当前自动更新状态（菜单打开时补偿事件丢失） */
-  GetUpdateState: "luan:get-update-state",
+  GetUpdateState: "quin:get-update-state",
   /** Renderer → Main：开始下载当前已发现的自动更新 */
-  DownloadUpdate: "luan:download-update",
+  DownloadUpdate: "quin:download-update",
   /** Renderer → Main：取消当前正在下载的自动更新 */
-  CancelUpdateDownload: "luan:cancel-update-download",
+  CancelUpdateDownload: "quin:cancel-update-download",
   /** Renderer → Main：打开独立自动更新窗口 */
-  OpenUpdateStatusWindow: "luan:open-update-status-window",
+  OpenUpdateStatusWindow: "quin:open-update-status-window",
   /** Renderer → Main：读取自动更新偏好 */
-  GetAutoUpdatePreferences: "luan:get-auto-update-preferences",
+  GetAutoUpdatePreferences: "quin:get-auto-update-preferences",
   /** Renderer → Main：写入“自动下载并安装更新”偏好 */
-  SetAutoDownloadAndInstallUpdates: "luan:set-auto-download-and-install-updates",
+  SetAutoDownloadAndInstallUpdates: "quin:set-auto-download-and-install-updates",
   /** Renderer → Main：查询桌面端正在运行的会话数量 */
-  GetDesktopSessionActivity: "luan:get-desktop-session-activity",
+  GetDesktopSessionActivity: "quin:get-desktop-session-activity",
   /** Renderer → Main：读取当前窗口页面缩放档位 */
-  GetDesktopZoomLevel: "luan:get-desktop-zoom-level",
+  GetDesktopZoomLevel: "quin:get-desktop-zoom-level",
   /** Main → Renderer：当前窗口页面缩放档位变化 */
-  DesktopZoomLevelChanged: "luan:desktop-zoom-level-changed",
+  DesktopZoomLevelChanged: "quin:desktop-zoom-level-changed",
   /** Renderer → Main：读取开发态 stdio tap proxy 开关状态 */
-  GetLuanStdioTapDevState: "luan:get-luan-stdio-tap-dev-state",
+  GetQuinStdioTapDevState: "quin:get-quin-stdio-tap-dev-state",
   /** Main → Renderer：本地 setting.json 已由 main 进程更新 */
-  SettingsChanged: "luan:settings-changed",
+  SettingsChanged: "quin:settings-changed",
   /** Main → Renderer：应用语言已切换 */
-  ApplicationLocaleChanged: "luan:application-locale-changed",
+  ApplicationLocaleChanged: "quin:application-locale-changed",
   /** Renderer → Main：读取宿主系统语言 */
-  GetSystemLocale: "luan:get-system-locale",
+  GetSystemLocale: "quin:get-system-locale",
   /** Main → Renderer：更新安装后的版本说明 */
-  PostUpdateReleaseNotes: "luan:post-update-release-notes",
+  PostUpdateReleaseNotes: "quin:post-update-release-notes",
   /** Renderer → Main：确认版本说明已读 */
-  AcknowledgePostUpdateReleaseNotes: "luan:ack-post-update-release-notes",
+  AcknowledgePostUpdateReleaseNotes: "quin:ack-post-update-release-notes",
   /** Renderer → Main：跳过当前已发现的自动更新版本 */
-  SkipUpdateVersion: "luan:skip-update-version",
+  SkipUpdateVersion: "quin:skip-update-version",
   /** Renderer → Main：用户确认重启安装更新 */
-  QuitAndInstallUpdate: "luan:quit-and-install-update",
+  QuitAndInstallUpdate: "quin:quit-and-install-update",
   /** Renderer → Main：获取系统中已安装的编辑器/终端列表（含图标） */
-  GetInstalledEditors: "luan:get-installed-editors",
+  GetInstalledEditors: "quin:get-installed-editors",
   /** Renderer → Main：按 bundle id 获取系统应用图标 */
-  GetApplicationIcon: "luan:get-application-icon",
+  GetApplicationIcon: "quin:get-application-icon",
   /** Renderer → Main：用指定编辑器打开路径 */
-  OpenInEditor: "luan:open-in-editor",
+  OpenInEditor: "quin:open-in-editor",
   /** Renderer → Main：执行桌面窗口级命令 */
-  ExecuteDesktopCommand: "luan:execute-desktop-command",
+  ExecuteDesktopCommand: "quin:execute-desktop-command",
   /** Renderer → Main：同步应用菜单语言，用于重建原生菜单 */
-  SetApplicationLocale: "luan:set-application-locale",
+  SetApplicationLocale: "quin:set-application-locale",
   /** Renderer → Main：同步标题栏亮暗色，用于原生窗口控制按钮配色 */
-  SetTitleBarTheme: "luan:set-title-bar-theme",
+  SetTitleBarTheme: "quin:set-title-bar-theme",
   /** Renderer → Main：迁移旧版 Common MCP 配置 */
-  MigrateLegacyCommonMcp: "luan:migrate-legacy-common-mcp",
+  MigrateLegacyCommonMcp: "quin:migrate-legacy-common-mcp",
   /** Renderer → Main：获取当前设备的稳定标识符（deviceMid） */
-  GetDeviceId: "luan:get-device-id",
+  GetDeviceId: "quin:get-device-id",
   /**
    * Renderer → Main：注册 / 注销语音全局热键（FR-14.14 ③）。accelerator 缺省或空串 = 注销。
    * 返回值如实区分 registered / unavailable（被系统或别的应用占用）/ invalid。
    */
-  SetVoiceGlobalHotkey: "luan:set-voice-global-hotkey",
+  SetVoiceGlobalHotkey: "quin:set-voice-global-hotkey",
   /** Renderer → Main：查询当前全局热键注册状态（不改变注册，用于对账）。 */
-  GetVoiceGlobalHotkey: "luan:get-voice-global-hotkey",
+  GetVoiceGlobalHotkey: "quin:get-voice-global-hotkey",
   /** Main → Renderer：全局热键被按下（应用未聚焦时同样到达持有注册的那一个窗口）。 */
-  VoiceHotkeyTriggered: "luan:voice-hotkey-triggered",
+  VoiceHotkeyTriggered: "quin:voice-hotkey-triggered",
 } as const;
 
 export type PlatformChannelName = (typeof PlatformChannels)[keyof typeof PlatformChannels];
@@ -575,7 +575,7 @@ export type PlatformChannelName = (typeof PlatformChannels)[keyof typeof Platfor
 /** Electron `<webview>` 的 `sendToHost` / `ipc-message` 频道，不经过 main process。 */
 export const EmbeddedBrowserWebviewChannels = {
   /** Guest 无法继续消费某方向的滚动时，把二维 delta 转交自由尺寸画布。 */
-  WheelBoundary: "luan:embedded-browser-wheel-boundary",
+  WheelBoundary: "quin:embedded-browser-wheel-boundary",
 } as const;
 
 export interface EmbeddedBrowserWheelBoundaryPayload {
@@ -588,12 +588,12 @@ export interface EmbeddedBrowserWheelBoundaryPayload {
 // ============================================================================
 
 /**
- * Electron `<webview>`（partition=persist:luan-coding-plan）的 `sendToHost` / `ipc-message` 频道。
- * 官网页通过 preload 注入的 window.luanBridge 调用，不经过 main process。
+ * Electron `<webview>`（partition=persist:quin-coding-plan）的 `sendToHost` / `ipc-message` 频道。
+ * 官网页通过 preload 注入的 window.quinBridge 调用，不经过 main process。
  */
 export const CodingPlanWebviewChannels = {
   /** 官网页购买成功后通知 App 刷新 entitlements 并关闭 webview。 */
-  PurchaseComplete: "luan:coding-plan-purchase-complete",
+  PurchaseComplete: "quin:coding-plan-purchase-complete",
 } as const;
 
 /**
@@ -602,7 +602,7 @@ export const CodingPlanWebviewChannels = {
  */
 export const PluginSandboxChannels = {
   /** main → guest：{ sandboxId, initId, names } + port1[]，shell 据此建立宿主端口 */
-  Init: "luan:plugin-sandbox-init",
+  Init: "quin:plugin-sandbox-init",
 } as const;
 
 /** 购买完成回传 payload。provider 与官网 CodingPlanProvider / auth-ready 事件 detail.provider 同构。 */
@@ -613,14 +613,14 @@ export interface CodingPlanPurchaseCompletePayload {
 }
 
 /**
- * 官网页 window.__luanLang__ 的取值，与 App IntlProvider 的 Locale 一致。
+ * 官网页 window.__quinLang__ 的取值，与 App IntlProvider 的 Locale 一致。
  * App locale 变化时通过 executeJavaScript 重写此变量并派发 lang-change 事件。
  */
 export type CodingPlanWebviewLocale = "zh-CN" | "en-US";
 
 /**
  * 官网页 lang-change 事件 detail。App 用 executeJavaScript 在 main world 派发
- * `luan-coding-plan-lang-change` CustomEvent，website 侧（luanBridge.onLangChange 或
+ * `quin-coding-plan-lang-change` CustomEvent，website 侧（quinBridge.onLangChange 或
  * 直接 window.addEventListener）订阅后切换 copy。
  */
 export interface CodingPlanWebviewLangChangeDetail {
@@ -632,24 +632,24 @@ export interface CodingPlanWebviewLangChangeDetail {
 // ============================================================================
 /** 内部传输频道。用于 MessagePort 转发等框架级通信。 */
 export const InternalChannels = {
-  DatabaseStartupState: "luan:database-startup-state",
-  DatabaseStartupControl: "luan:database-startup-control",
+  DatabaseStartupState: "quin:database-startup-state",
+  DatabaseStartupControl: "quin:database-startup-control",
   /** main → renderer 转发 MessagePort（通过 webContents.postMessage） */
-  ServicePort: "luan:service-port",
+  ServicePort: "quin:service-port",
   /** main → renderer 转发窗口 Host 的 scoped MessagePort */
-  ScopedServicePort: "luan:scoped-service-port",
+  ScopedServicePort: "quin:scoped-service-port",
   /** renderer → main：scoped MessagePort 已注册，可安全切换 attachment */
-  ScopedServicePortReady: "luan:scoped-service-port-ready",
+  ScopedServicePortReady: "quin:scoped-service-port-ready",
   /** preload → renderer：主进程已确认系统通知展示，renderer 可播放提示音 */
-  TaskNotificationSound: "luan:task-notification-sound",
+  TaskNotificationSound: "quin:task-notification-sound",
   /** main → 宿主 renderer：插件 UI 沙箱的 MessagePort 组（port2[]），payload { sandboxId, initId, names } */
-  PluginSandboxPorts: "luan:plugin-sandbox-ports",
+  PluginSandboxPorts: "quin:plugin-sandbox-ports",
 } as const;
 
 /** @deprecated `/ws` 已忽略该头；保留常量仅供旧客户端兼容。 */
-export const LUAN_RPC_CLIENT_MODE_HEADER = "x-luan-rpc-client-mode";
+export const QUIN_RPC_CLIENT_MODE_HEADER = "x-quin-rpc-client-mode";
 /** desktop 先经受保护 HTTP endpoint 申请，再在 `/ws/host` 握手时一次性消费。 */
-export const LUAN_RPC_HOST_CAPABILITY_HEADER = "x-luan-rpc-host-capability";
+export const QUIN_RPC_HOST_CAPABILITY_HEADER = "x-quin-rpc-host-capability";
 
 // ============================================================================
 // 进程间消息类型 —— main ↔ host process 之间的 postMessage
@@ -708,7 +708,7 @@ export const HostMessageTypes = {
   LocalMediaPreviewPathAuthorizeResult: "local-media-preview-path-authorize-result",
   /** main → host：插件 UI 沙箱登记结果（PluginSandboxRegisterResultPayload） */
   PluginSandboxRegisterResult: "plugin-sandbox-register-result",
-  /** Main → Host：全局前台 Luan Work 窗口派生的 producer focus fact。 */
+  /** Main → Host：全局前台 Quin Work 窗口派生的 producer focus fact。 */
   CuaPipFocusChanged: "cua-pip-focus-changed",
   /** main → host：要求 Host 现读本地 Source，并同步指定 Remote Environment。 */
   ProviderProvisioningExecute: "provider-provisioning-execute",
@@ -789,7 +789,7 @@ export const HostResponseTypes = {
   BotRemoteWorkspaceRuntimePortRequest: "bot-remote-workspace-runtime-port-request",
   /** host → main：Agent 请求向另一个 session 发送消息 */
   SessionMessageSendRequested: "session-message-send-requested",
-  /** host → main：声明一个 Luan Agent session 当前归属该 host */
+  /** host → main：声明一个 Quin Agent session 当前归属该 host */
   SessionRouteAnnounce: "session-route-announce",
   /** host → main：目标 host 完成本地 session message 投递 */
   SessionMessageDeliverResult: "session-message-deliver-result",
@@ -1159,7 +1159,7 @@ export interface PlatformChannelMap {
     request: { shareCode: string };
     response: void;
   };
-  // 协同帧用"编码后的字符串"过 IPC：`packages/shared` 不该依赖 `@luan/collab`
+  // 协同帧用"编码后的字符串"过 IPC：`packages/shared` 不该依赖 `@quin/collab`
   // （依赖方向是 collab ← shared 的使用方），而字符串既能校验也能直接进日志。
   [PlatformChannels.CollabSend]: {
     request: { payload: string };

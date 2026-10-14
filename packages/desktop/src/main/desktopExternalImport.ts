@@ -4,7 +4,7 @@
  * 检测与解析收敛在 main：只有这里能读其它应用的家目录数据。三个来源各按
  * 「能确定的默认路径」探测——路径不存在就是未检测到，不做模糊猜测。
  * 导入分两类实现：
- * - MCP：解析各源配置，逐条 upsert 进 Luan 的 MCP 用户目录（复用既有服务面）；
+ * - MCP：解析各源配置，逐条 upsert 进 Quin 的 MCP 用户目录（复用既有服务面）；
  * - 记忆：只把 Markdown 内容带回 renderer，由 renderer 经 memoryService 落库
  *   （main 不绕过服务面直写业务存储）。
  * 任务记录 / 定时任务目前只做**检测计数**（supported=false）：各源会话格式差异大，
@@ -22,7 +22,7 @@ import {
   type ExternalImportSourceId,
   type ExternalImportSourceStatus,
   type ExternalImportCategoryStatus,
-} from "@luan/shared";
+} from "@quin/shared";
 import { ipcMain } from "electron";
 import { saveCliMcpToUserDirectory } from "./mcpUserDirectory/index.js";
 
@@ -260,7 +260,7 @@ export function registerDesktopExternalImportIpc(): void {
           try {
             await saveCliMcpToUserDirectory({
               action: "upsert",
-              source: "luanagentmcp",
+              source: "quinagentmcp",
               name: server.name,
               config: server.config,
             });

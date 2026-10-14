@@ -1,6 +1,6 @@
 import { cn } from "@/components/lib/utils.js";
-import { TID_PLUGIN_UI_CARD } from "@luan/shared";
-import type { PluginSandboxHandle } from "@luan/shared/mcp-apps";
+import { TID_PLUGIN_UI_CARD } from "@quin/shared";
+import type { PluginSandboxHandle } from "@quin/shared/mcp-apps";
 import { useLayoutEffect, useRef } from "react";
 import { bindPluginUiPage } from "../adapters/pluginUiPageRegistry.js";
 import type { PluginUiHostPhase } from "../app/pluginUiHostController.js";

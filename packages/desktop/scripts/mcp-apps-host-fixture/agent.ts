@@ -3,8 +3,8 @@ import { createServer, type Socket } from "node:net";
 import { createInterface } from "node:readline";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { LuanProtocolClient } from "../../../services/src/agent-runtime/luanProtocolClient.js";
-import { LuanStdioTransport } from "../../../services/src/agent-runtime/luanStdioTransport.js";
+import { QuinProtocolClient } from "../../../services/src/agent-runtime/quinProtocolClient.js";
+import { QuinStdioTransport } from "../../../services/src/agent-runtime/quinStdioTransport.js";
 
 export class Events<T> {
   readonly history: T[] = [];
@@ -62,18 +62,18 @@ export async function startAgent(
     cwd: data,
     env: {
       PATH: process.env.PATH,
-      LUAN_DATA_BASE_DIR: data,
-      LUAN_SESSION_DB: join(data, "session.sqlite"),
-      LUAN_STORAGE_DIR: data,
+      QUIN_DATA_BASE_DIR: data,
+      QUIN_SESSION_DB: join(data, "session.sqlite"),
+      QUIN_STORAGE_DIR: data,
       LANG: "en_US.UTF-8",
       ...providerEnv,
     },
     stdio: ["pipe", "pipe", "pipe"],
   });
-  const transport = new LuanStdioTransport(child, {
+  const transport = new QuinStdioTransport(child, {
     onStderrLine: (line) => process.stderr.write(line + "\n"),
   });
-  const client = new LuanProtocolClient(transport, {
+  const client = new QuinProtocolClient(transport, {
     requireStorageStartup: true,
     requestTimeoutMs: 15_000,
   });

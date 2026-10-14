@@ -8,8 +8,8 @@ import { build } from "esbuild";
  * 浏览器图里**不许加载 Node 内置模块**（一次真实事故的守卫）。
  *
  * 事故经过：把两个用 `node:fs` 的 Node-only 模块挂进了「浏览器也会加载的根入口」——
- * `@luan/shared` 的根 index 与 `@luan/services` 的根 index。渲染层沿
- * `@luan/ui/index → App → … → ConversationTelemetryAttachment → @luan/services` 静态加载到
+ * `@quin/shared` 的根 index 与 `@quin/services` 的根 index。渲染层沿
+ * `@quin/ui/index → App → … → ConversationTelemetryAttachment → @quin/services` 静态加载到
  * `node:fs/promises`，Vite 抛 "externalized for browser compatibility"，**整个应用的 JS 起不来**：
  * 界面只剩 index.html 的静态启动骨架、日志里一行渲染层输出都没有。
  * 它极难定位——类型检查全绿、服务端全绿、单测全绿，只有真跑起来才看得见。
@@ -66,7 +66,7 @@ const NODE_BUILTINS = new Set([
  * 一条用例覆盖三个"浏览器/沙箱侧"入口：UI 库、桌面渲染入口、preload。
  *
  * 为什么三个一起测：它们的破坏方式完全一样（静态加载到 Node 内置模块 → 抛错 → **整个应用起不来**），
- * 而 2026-09-22 那次真实事故就是从这个缺口进来的——`@luan/ui` 的守卫当时还不存在。
+ * 而 2026-09-22 那次真实事故就是从这个缺口进来的——`@quin/ui` 的守卫当时还不存在。
  * 渲染入口是真正启动的那一个（UI 库只是它的一环），preload 跑在**沙箱**里、拿到 `fs` 也只有报错，
  * 所以三者都按同一把尺子量。
  */

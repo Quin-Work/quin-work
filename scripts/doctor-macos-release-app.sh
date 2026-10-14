@@ -2,31 +2,31 @@
 
 set -euo pipefail
 
-APP_PATH="${1:-${LUAN_MACOS_RELEASE_APP_PATH:-/Applications/Luan Work.app}}"
-LUAN_HOME_DIR="${LUAN_HOME:-${HOME:+$HOME/.luan}}"
-CUA_HELPER_INSTALL_VARIANT="${LUAN_CUA_HELPER_INSTALL_VARIANT:-}"
-# 安装包身份与后端环境分轴：LUAN_PREVIEW_IDENTITY=1 让生产后端的构建仍是 Luan Work Preview。
-# 只认 "1"，与 CI workflow / release 门的精确比较同一套语义（其它拼写由 resolve_luan_env 拒绝）。
+APP_PATH="${1:-${QUIN_MACOS_RELEASE_APP_PATH:-/Applications/Quin Work.app}}"
+QUIN_HOME_DIR="${QUIN_HOME:-${HOME:+$HOME/.quin}}"
+CUA_HELPER_INSTALL_VARIANT="${QUIN_CUA_HELPER_INSTALL_VARIANT:-}"
+# 安装包身份与后端环境分轴：QUIN_PREVIEW_IDENTITY=1 让生产后端的构建仍是 Quin Work Preview。
+# 只认 "1"，与 CI workflow / release 门的精确比较同一套语义（其它拼写由 resolve_quin_env 拒绝）。
 is_preview_identity_requested() {
-  [[ "${LUAN_PREVIEW_IDENTITY:-}" = "1" ]]
+  [[ "${QUIN_PREVIEW_IDENTITY:-}" = "1" ]]
 }
-if [ -z "$CUA_HELPER_INSTALL_VARIANT" ] && { [ "${LUAN_ENV:-production}" = "test" ] || is_preview_identity_requested; }; then
+if [ -z "$CUA_HELPER_INSTALL_VARIANT" ] && { [ "${QUIN_ENV:-production}" = "test" ] || is_preview_identity_requested; }; then
   CUA_HELPER_INSTALL_VARIANT="preview"
 fi
 if [ -n "$CUA_HELPER_INSTALL_VARIANT" ] && [[ ! "$CUA_HELPER_INSTALL_VARIANT" =~ ^[A-Za-z0-9_-]+$ ]]; then
-  echo "[macos-release-doctor] invalid LUAN_CUA_HELPER_INSTALL_VARIANT: $CUA_HELPER_INSTALL_VARIANT" >&2
+  echo "[macos-release-doctor] invalid QUIN_CUA_HELPER_INSTALL_VARIANT: $CUA_HELPER_INSTALL_VARIANT" >&2
   exit 1
 fi
 CUA_HELPER_INSTALL_SUBDIR="${CUA_HELPER_INSTALL_VARIANT:+$CUA_HELPER_INSTALL_VARIANT/}"
 # Shell cannot import producer TS constants. macosReleaseAppDoctor.test.ts locks these literals to
-# @luan/luan-cua/broker/helperConstants so a future producer rename fails loudly.
-LUAN_HOME_HELPER_APP_PATH="${LUAN_HOME_DIR:+$LUAN_HOME_DIR/computer-use/${CUA_HELPER_INSTALL_SUBDIR}Luan Work Computer Use.app}"
-HELPER_APP_PATH="${LUAN_CUA_HELPER_APP_PATH:-$LUAN_HOME_HELPER_APP_PATH}"
+# @quin/quin-cua/broker/helperConstants so a future producer rename fails loudly.
+QUIN_HOME_HELPER_APP_PATH="${QUIN_HOME_DIR:+$QUIN_HOME_DIR/computer-use/${CUA_HELPER_INSTALL_SUBDIR}Quin Work Computer Use.app}"
+HELPER_APP_PATH="${QUIN_CUA_HELPER_APP_PATH:-$QUIN_HOME_HELPER_APP_PATH}"
 APP_BUNDLE_NAME="$(basename "$APP_PATH")"
 APP_DISPLAY_NAME="${APP_BUNDLE_NAME%.app}"
-APP_EXECUTABLE_NAME="${LUAN_APP_EXECUTABLE_NAME:-$APP_DISPLAY_NAME}"
-HELPER_EXECUTABLE_NAME="${LUAN_CUA_HELPER_EXECUTABLE_NAME:-Luan Work Computer Use}"
-REQUIRE_CUA_HELPER="${LUAN_CUA_REQUIRE_HELPER:-0}"
+APP_EXECUTABLE_NAME="${QUIN_APP_EXECUTABLE_NAME:-$APP_DISPLAY_NAME}"
+HELPER_EXECUTABLE_NAME="${QUIN_CUA_HELPER_EXECUTABLE_NAME:-Quin Work Computer Use}"
+REQUIRE_CUA_HELPER="${QUIN_CUA_REQUIRE_HELPER:-0}"
 REQUIRE_CUA_HELPER_STAPLE=0
 if [[ "$REQUIRE_CUA_HELPER" =~ ^(1|true|on)$ ]]; then
   REQUIRE_CUA_HELPER_STAPLE=1
@@ -35,25 +35,25 @@ fi
 if [ "${APP_PATH:-}" = "--help" ] || [ "${APP_PATH:-}" = "-h" ]; then
   cat <<'USAGE'
 Usage:
-  bash scripts/doctor-macos-release-app.sh /Applications/Luan Work.app
-  LUAN_CUA_REQUIRE_HELPER=1 bash scripts/doctor-macos-release-app.sh /Applications/Luan Work.app
-  LUAN_CUA_HELPER_APP_PATH=/path/to/Luan Work\ Computer\ Use.app LUAN_CUA_REQUIRE_HELPER=1 bash scripts/doctor-macos-release-app.sh /Applications/Luan Work.app
-  LUAN_MACOS_RELEASE_APP_PATH=/Applications/Luan Work.app pnpm run doctor:macos-release
+  bash scripts/doctor-macos-release-app.sh /Applications/Quin Work.app
+  QUIN_CUA_REQUIRE_HELPER=1 bash scripts/doctor-macos-release-app.sh /Applications/Quin Work.app
+  QUIN_CUA_HELPER_APP_PATH=/path/to/Quin Work\ Computer\ Use.app QUIN_CUA_REQUIRE_HELPER=1 bash scripts/doctor-macos-release-app.sh /Applications/Quin Work.app
+  QUIN_MACOS_RELEASE_APP_PATH=/Applications/Quin Work.app pnpm run doctor:macos-release
 
 Always validates the installed macOS release app with:
   codesign --verify --deep --strict <app>
   spctl -a -vv -t exec <app>
 
-Set LUAN_CUA_REQUIRE_HELPER=1 for CUA/Helper release gates. In that mode this
+Set QUIN_CUA_REQUIRE_HELPER=1 for CUA/Helper release gates. In that mode this
 also validates the independently signed Helper bundle selected below with the
 same codesign/spctl checks and a local notarization staple check.
 
 Helper lookup order:
-  1. LUAN_CUA_HELPER_APP_PATH (CI passes the Helper bundled inside Luan Work.app)
-  2. ${LUAN_HOME:-$HOME/.luan}/computer-use/<optional variant>/Luan Work Computer Use.app
+  1. QUIN_CUA_HELPER_APP_PATH (CI passes the Helper bundled inside Quin Work.app)
+  2. ${QUIN_HOME:-$HOME/.quin}/computer-use/<optional variant>/Quin Work Computer Use.app
 
 CI release acceptance validates the copy actually shipped at
-Luan Work.app/Contents/Resources/cua-helper/Luan Work Computer Use.app. Post-install checks
+Quin Work.app/Contents/Resources/cua-helper/Quin Work Computer Use.app. Post-install checks
 may omit the override to validate the user-level installed copy. A missing selected
 Helper.app fails closed.
 USAGE
@@ -72,7 +72,7 @@ assert_bundle_dir() {
   local label="$1"
   local bundle_path="$2"
   if [ -z "$bundle_path" ]; then
-    echo "[macos-release-doctor] ${label} missing: <no product helper path; set LUAN_HOME or HOME>" >&2
+    echo "[macos-release-doctor] ${label} missing: <no product helper path; set QUIN_HOME or HOME>" >&2
     exit 1
   fi
   if [ ! -d "$bundle_path" ]; then
@@ -108,7 +108,7 @@ run_quiet_validation() {
   local label="$1"
   shift
   local output_file
-  output_file="$(mktemp "${TMPDIR:-/tmp}/luan-macos-release-doctor.XXXXXX")"
+  output_file="$(mktemp "${TMPDIR:-/tmp}/quin-macos-release-doctor.XXXXXX")"
   if "$@" >"$output_file" 2>&1; then
     rm -f "$output_file"
     return 0
@@ -143,7 +143,7 @@ require_command spctl
 # Bugfix: 过去 release/notarization 成功只说明 DMG 通过了 gate，不能证明安装后的主 app
 # 和 Computer Use Helper.app 都能被 Gatekeeper 以 exec 类型放行。这里先 fail-closed 检查 bundle
 # 结构，再分别跑 codesign/spctl，避免 helper 缺失或未独立签名时误报发布成功。
-# CI 显式传入最终 Luan Work.app 内的 Helper；安装后验收则默认检查用户级复制品。
+# CI 显式传入最终 Quin Work.app 内的 Helper；安装后验收则默认检查用户级复制品。
 assert_bundle_dir "$APP_BUNDLE_NAME" "$APP_PATH"
 assert_executable "$APP_BUNDLE_NAME" "$APP_PATH/Contents/MacOS/$APP_EXECUTABLE_NAME"
 validate_release_bundle "$APP_BUNDLE_NAME" "$APP_PATH"
@@ -152,7 +152,7 @@ if [ "$REQUIRE_CUA_HELPER" != "1" ] && [ "$REQUIRE_CUA_HELPER" != "true" ] && [ 
   if [ -d "$HELPER_APP_PATH" ]; then
     echo "[macos-release-doctor] standalone Computer Use Helper.app present; validating optional helper: $HELPER_APP_PATH"
   else
-    echo "[macos-release-doctor] standalone Computer Use Helper.app not required; set LUAN_CUA_REQUIRE_HELPER=1 for CUA release gates"
+    echo "[macos-release-doctor] standalone Computer Use Helper.app not required; set QUIN_CUA_REQUIRE_HELPER=1 for CUA release gates"
     echo "[macos-release-doctor] done"
     exit 0
   fi

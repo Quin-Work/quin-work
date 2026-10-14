@@ -1,6 +1,6 @@
-import type { LuanProvider } from "@luan/shared";
+import type { QuinProvider } from "@quin/shared";
 
-export const LUAN_MODE_OPTION_LABEL_IDS: Record<LuanProvider, Record<string, string>> = {
+export const QUIN_MODE_OPTION_LABEL_IDS: Record<QuinProvider, Record<string, string>> = {
   glm: {
     default: "mode.label.glm.default",
     build: "mode.label.glm.build",
@@ -11,7 +11,7 @@ export const LUAN_MODE_OPTION_LABEL_IDS: Record<LuanProvider, Record<string, str
   },
 };
 
-export const LUAN_MODE_OPTION_DESCRIPTION_IDS: Record<LuanProvider, Record<string, string>> = {
+export const QUIN_MODE_OPTION_DESCRIPTION_IDS: Record<QuinProvider, Record<string, string>> = {
   glm: {
     default: "mode.description.glm.default",
     build: "mode.description.glm.build",

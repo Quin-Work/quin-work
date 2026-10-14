@@ -11,7 +11,7 @@ import {
 const temporaryDirectories: string[] = [];
 
 async function createStore(options?: { maxPageStates?: number; maxTotalBytes?: number }) {
-  const directory = await mkdtemp(join(tmpdir(), "luan-browser-recovery-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-browser-recovery-"));
   temporaryDirectories.push(directory);
   const filePath = join(directory, "browser-tab-recovery.json");
   return {

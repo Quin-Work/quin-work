@@ -3,21 +3,21 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
-import type { IServiceAccessor } from "@luan/services";
-import type { LuanTaskMeta } from "@luan/shared";
+import { Emitter } from "@quin/rpc";
+import type { IServiceAccessor } from "@quin/services";
+import type { QuinTaskMeta } from "@quin/shared";
 import type {
   SessionsIndexTopicFrame,
   SessionsIndexTopicWireFrame,
   SessionSummary,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
 import { useSessionsMentionProvider } from "@/mentions/providers/sessionsMentionProvider.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { TabStoreProvider, useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { useTaskQueryCacheStore } from "@/store/taskQueryCacheStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 import {
   buildWorkspaceSessionsIndexSourceKey,
@@ -46,8 +46,8 @@ function createSession(
 
 function createTaskMeta(
   taskId: string,
-  overrides: Partial<LuanTaskMeta> = {},
-): LuanTaskMeta {
+  overrides: Partial<QuinTaskMeta> = {},
+): QuinTaskMeta {
   return {
     taskId,
     traceId: `trace-${taskId}`,
@@ -57,7 +57,7 @@ function createTaskMeta(
     updatedAt: 2,
     mode: "default",
     ...overrides,
-  } as LuanTaskMeta;
+  } as QuinTaskMeta;
 }
 
 function createMinimalElement(ownerDocument: Document, tagName = "div") {
@@ -178,8 +178,8 @@ interface EndpointMockOptions {
   sessionsByWorkspaceKey?: Record<string, SessionSummary[]>;
   pinnedTaskIds?: string[];
   /** listTasks 返回的 tasks-index 持久行。 */
-  activeTaskMetas?: LuanTaskMeta[];
-  pinnedTaskMetas?: LuanTaskMeta[];
+  activeTaskMetas?: QuinTaskMeta[];
+  pinnedTaskMetas?: QuinTaskMeta[];
   /** 用于覆盖 ACK 延迟期间 scope 集合变化的竞态。 */
   subscribeGate?: Promise<void>;
   subscribeGatesByWorkspaceKey?: Record<string, Promise<void>>;
@@ -264,7 +264,7 @@ function createEndpointServices(options: EndpointMockOptions) {
   const defaultTaskMetasForScope = (params: {
     workspacePath: string;
     workspaceIdentity?: string;
-  }): LuanTaskMeta[] => {
+  }): QuinTaskMeta[] => {
     const workspaceKey =
       params.workspaceIdentity?.trim() || params.workspacePath;
     const sessions =
@@ -326,12 +326,12 @@ function createEndpointServices(options: EndpointMockOptions) {
       unsubscribeControllerV4: vi.fn(async () => {}),
       onDynamicControllerFrame: () => controllerFrames.event,
     },
-    luanTaskService: {
+    quinTaskService: {
       listTaskList,
       listPinnedTaskIds: vi.fn(
         async (): Promise<string[]> => options.pinnedTaskIds ?? [],
       ),
-      listArchivedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
+      listArchivedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
       listTasks: vi.fn(
         async (params: { workspacePath: string; workspaceIdentity?: string }) =>
           options.activeTaskMetas ??
@@ -348,7 +348,7 @@ function createEndpointServices(options: EndpointMockOptions) {
       ),
       onDynamicWorkspaceEvent: () => () => ({ dispose() {} }),
     },
-    luanAgentService: {
+    quinAgentService: {
       ...v4Handshake(`connection-${options.workspaceId}`),
       subscribeSessionsIndexV4,
       unsubscribeSessionsIndexV4,
@@ -425,7 +425,7 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
       sessionIdByWorkspaceIdentity: {},
       sessionIdByWorkspacePath: {},
     });
-    useLuanSessionStore.setState({ workspaces: {} });
+    useQuinSessionStore.setState({ workspaces: {} });
     delete (globalThis as { document?: unknown }).document;
     delete (globalThis as { window?: unknown }).window;
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown })
@@ -433,13 +433,13 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
   });
 
   it("remote A 已就绪后分步追加并移除 ACK 延迟的 remote B，不重启 A", async () => {
-    const luanAck = createDeferred();
+    const quinAck = createDeferred();
     const base = createEndpointServices({
       workspaceId: "ws-base",
       sessions: [],
     });
     const macIdentity = "remote:ssh:mac:/Users/dev";
-    const macProjectIdentity = "remote:ssh:mac:/Users/dev/LuanProject";
+    const macProjectIdentity = "remote:ssh:mac:/Users/dev/QuinProject";
     const mac = createEndpointServices({
       workspaceId: "ws-mac",
       sessions: [],
@@ -460,52 +460,52 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
         ],
       },
     });
-    const luanIdentity = "remote:ssh:luan:/root";
-    const luanProjectIdentity = "remote:ssh:luan:/root/demo-project";
-    const luan = createEndpointServices({
-      workspaceId: "ws-luan",
+    const quinIdentity = "remote:ssh:quin:/root";
+    const quinProjectIdentity = "remote:ssh:quin:/root/demo-project";
+    const quin = createEndpointServices({
+      workspaceId: "ws-quin",
       sessions: [],
       sessionsByWorkspaceKey: {
-        [luanIdentity]: [
+        [quinIdentity]: [
           createSession({
-            sessionId: "s-luan",
-            workspaceId: luanIdentity,
+            sessionId: "s-quin",
+            workspaceId: quinIdentity,
             lastActivityAt: 30,
           }),
         ],
-        [luanProjectIdentity]: [
+        [quinProjectIdentity]: [
           createSession({
-            sessionId: "s-luan-project",
-            workspaceId: luanProjectIdentity,
+            sessionId: "s-quin-project",
+            workspaceId: quinProjectIdentity,
             lastActivityAt: 40,
           }),
         ],
       },
-      subscribeGate: luanAck.promise,
+      subscribeGate: quinAck.promise,
     });
     const macScope: WorkspaceSessionsIndexScope = {
       endpointKey: "remote-mac",
       workspacePath: "/Users/dev",
       workspaceIdentity: macIdentity,
-      agentService: mac.services.luanAgentService,
+      agentService: mac.services.quinAgentService,
     };
     const macProjectScope: WorkspaceSessionsIndexScope = {
       endpointKey: "remote-mac",
-      workspacePath: "/Users/dev/LuanProject",
+      workspacePath: "/Users/dev/QuinProject",
       workspaceIdentity: macProjectIdentity,
-      agentService: mac.services.luanAgentService,
+      agentService: mac.services.quinAgentService,
     };
-    const luanScope: WorkspaceSessionsIndexScope = {
-      endpointKey: "remote-luan",
+    const quinScope: WorkspaceSessionsIndexScope = {
+      endpointKey: "remote-quin",
       workspacePath: "/root",
-      workspaceIdentity: luanIdentity,
-      agentService: luan.services.luanAgentService,
+      workspaceIdentity: quinIdentity,
+      agentService: quin.services.quinAgentService,
     };
-    const luanProjectScope: WorkspaceSessionsIndexScope = {
-      endpointKey: "remote-luan",
+    const quinProjectScope: WorkspaceSessionsIndexScope = {
+      endpointKey: "remote-quin",
       workspacePath: "/root/demo-project",
-      workspaceIdentity: luanProjectIdentity,
-      agentService: luan.services.luanAgentService,
+      workspaceIdentity: quinProjectIdentity,
+      agentService: quin.services.quinAgentService,
     };
     let scopes: WorkspaceSessionsIndexScope[] = [macScope, macProjectScope];
     let latest: ReturnType<typeof useWorkspaceSessionsIndexItems> | null = null;
@@ -570,7 +570,7 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
       macProjectRevisionBefore,
     );
 
-    scopes = [macScope, macProjectScope, luanScope];
+    scopes = [macScope, macProjectScope, quinScope];
     await act(async () => {
       root.render(
         createElement(
@@ -584,14 +584,14 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
 
     expect(mac.subscribeSessionsIndexV4).toHaveBeenCalledTimes(2);
     expect(mac.unsubscribeSessionsIndexV4).not.toHaveBeenCalled();
-    expect(luan.subscribeSessionsIndexV4).toHaveBeenCalledTimes(1);
-    expect(latest?.hydratingEndpointKeys).toEqual(["remote-luan"]);
+    expect(quin.subscribeSessionsIndexV4).toHaveBeenCalledTimes(1);
+    expect(latest?.hydratingEndpointKeys).toEqual(["remote-quin"]);
     expect((latest?.items ?? []).map((item) => item.taskId)).toEqual([
       "s-mac-project",
       "s-mac",
     ]);
 
-    scopes = [macScope, macProjectScope, luanScope, luanProjectScope];
+    scopes = [macScope, macProjectScope, quinScope, quinProjectScope];
     await act(async () => {
       root.render(
         createElement(
@@ -604,15 +604,15 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
     });
     expect(mac.subscribeSessionsIndexV4).toHaveBeenCalledTimes(2);
     expect(mac.unsubscribeSessionsIndexV4).not.toHaveBeenCalled();
-    expect(luan.subscribeSessionsIndexV4).toHaveBeenCalledTimes(2);
+    expect(quin.subscribeSessionsIndexV4).toHaveBeenCalledTimes(2);
 
     await act(async () => {
-      luanAck.resolve();
+      quinAck.resolve();
       await flushMicrotasks();
     });
     expect((latest?.items ?? []).map((item) => item.taskId)).toEqual([
-      "s-luan-project",
-      "s-luan",
+      "s-quin-project",
+      "s-quin",
       "s-mac-project",
       "s-mac",
     ]);
@@ -628,7 +628,7 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
       );
       await flushMicrotasks();
     });
-    expect(luan.unsubscribeSessionsIndexV4).toHaveBeenCalledTimes(2);
+    expect(quin.unsubscribeSessionsIndexV4).toHaveBeenCalledTimes(2);
     expect(mac.unsubscribeSessionsIndexV4).not.toHaveBeenCalled();
     expect((latest?.items ?? []).map((item) => item.taskId)).toEqual([
       "s-mac-project",
@@ -665,13 +665,13 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
     });
     const localScope: WorkspaceSessionsIndexScope = {
       workspacePath: "/workspace",
-      agentService: local.services.luanAgentService,
+      agentService: local.services.quinAgentService,
     };
     const remoteScope: WorkspaceSessionsIndexScope = {
       endpointKey: "remote-added",
       workspacePath: "/remote-added",
       workspaceIdentity: "remote:ssh:added:/remote-added",
-      agentService: remote.services.luanAgentService,
+      agentService: remote.services.quinAgentService,
     };
     let scopes: WorkspaceSessionsIndexScope[] = [localScope];
     let latest: ReturnType<typeof useWorkspaceSessionsIndexItems> | null = null;
@@ -878,7 +878,7 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
     });
     const localScope: WorkspaceSessionsIndexScope = {
       workspacePath: "/workspace-generation",
-      agentService: local.services.luanAgentService,
+      agentService: local.services.quinAgentService,
     };
     const remoteScopeBase = {
       endpointKey: "remote-generation",
@@ -889,7 +889,7 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
       localScope,
       {
         ...remoteScopeBase,
-        agentService: remoteOld.services.luanAgentService,
+        agentService: remoteOld.services.quinAgentService,
       },
     ];
     let latest: ReturnType<typeof useWorkspaceSessionsIndexItems> | null = null;
@@ -915,7 +915,7 @@ describe("useGlobalTaskList remote shard tasks-index 行 + sessions-index detail
       localScope,
       {
         ...remoteScopeBase,
-        agentService: remoteNew.services.luanAgentService,
+        agentService: remoteNew.services.quinAgentService,
       },
     ];
     await act(async () => {

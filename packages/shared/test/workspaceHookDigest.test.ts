@@ -21,7 +21,7 @@ const BASE_INPUT = {
   matcherIndex: 0,
   resolvedMaxOutputBytes: 32_768,
   sourceDiscoveryOrder: 0,
-  sourceRelativePath: ".luan/config.json",
+  sourceRelativePath: ".quin/config.json",
   defaultTimeoutMs: 60_000,
 } as const;
 
@@ -77,7 +77,7 @@ test("敏感性：async 开关参与摘要（同步与异步是两种执行语�
 });
 
 test("敏感性：来源文件与发现顺序参与摘要（同一条 hook 来自不同文件是不同的信任对象）", () => {
-  assert.notEqual(digest({ sourceRelativePath: "luan.json" }), digest());
+  assert.notEqual(digest({ sourceRelativePath: "quin.json" }), digest());
   assert.notEqual(digest({ sourceDiscoveryOrder: 1 }), digest());
 });
 

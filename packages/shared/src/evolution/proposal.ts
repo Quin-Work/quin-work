@@ -1,5 +1,5 @@
 /**
- * 进化提案的模型与**硬边界**（PRD-Luan-Work.md FR-18.E2 / E7）。
+ * 进化提案的模型与**硬边界**（PRD-Quin-Work.md FR-18.E2 / E7）。
  *
  * 这是整个进化能力里最需要被限制住的一块。PRD 写得很明确：
  *
@@ -36,11 +36,11 @@ const ALLOWED_EXTENSION = ".md";
 const DIRECTORY_KINDS: ReadonlyArray<{ prefix: string; kind: EvolutionAssetKind }> = [
   { kind: "skill", prefix: ".agents/skills/" },
   { kind: "skill", prefix: "skills/" },
-  { kind: "subagent-profile", prefix: ".luan/agents/" },
+  { kind: "subagent-profile", prefix: ".quin/agents/" },
   { kind: "subagent-profile", prefix: "agents/" },
-  { kind: "workflow-template", prefix: ".luan/workflows/" },
+  { kind: "workflow-template", prefix: ".quin/workflows/" },
   { kind: "workflow-template", prefix: "workflows/" },
-  { kind: "prompt-snippet", prefix: ".luan/prompts/" },
+  { kind: "prompt-snippet", prefix: ".quin/prompts/" },
   { kind: "prompt-snippet", prefix: "prompts/" },
 ];
 

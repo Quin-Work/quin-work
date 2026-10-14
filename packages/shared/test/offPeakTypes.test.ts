@@ -13,7 +13,7 @@ import {
 /**
  * 闲时任务领域类型模块（`off-peak-types.ts`）上真正有运行时行为的契约。
  *
- * 文件里绝大多数名字是纯类型（`LuanOffPeakTaskStatus`/`LuanOffPeakTask`/两个判别联合等），
+ * 文件里绝大多数名字是纯类型（`QuinOffPeakTaskStatus`/`QuinOffPeakTask`/两个判别联合等），
  * 编译后不留值；能被执行的部分只有三类：
  *
  * 1. **终态判定**（`OFF_PEAK_TERMINAL_STATUSES` + `isOffPeakTerminalStatus`）：状态机「终态不可逆出」
@@ -26,7 +26,7 @@ import {
  * 断言只覆盖上述运行时行为，类型声明本身（字段可选性、联合成员）不在断言范围内。
  */
 
-/** 适配层实际落到 turn 错误文本里的形状：`标记 + ": " + 上游原文`（见 luan-cli offpeak-retry.ts）。 */
+/** 适配层实际落到 turn 错误文本里的形状：`标记 + ": " + 上游原文`（见 quin-cli offpeak-retry.ts）。 */
 const TICKET_EXPIRED_MESSAGE = `${OFF_PEAK_TICKET_EXPIRED_MARKER}: up peak ticket is invalid or expired`;
 
 /** 上游 3102 的原始文案（不含标记）：Host 只认标记，认不出原文。 */
@@ -58,9 +58,9 @@ test("运行时导出面只有六个值成员，领域类型与判别联合都�
   ]);
 
   for (const typeOnlyName of [
-    "LuanOffPeakTaskStatus",
-    "LuanOffPeakTask",
-    "LuanOffPeakTaskCreateParams",
+    "QuinOffPeakTaskStatus",
+    "QuinOffPeakTask",
+    "QuinOffPeakTaskCreateParams",
     "OffPeakCodingPlanKind",
     "OffPeakCodingPlanSupport",
     "OffPeakCodingPlanUnsupportedReason",
@@ -198,7 +198,7 @@ test("票据过期判定主路径：裸标记与适配层拼接的标记加原�
   );
   assert.equal(isOffPeakTicketExpiredError(TICKET_EXPIRED_MESSAGE), true);
 
-  const fullTurnError = `Error: ${TICKET_EXPIRED_MESSAGE}\n    at run (file:///agent/luan.cjs:1:1)`;
+  const fullTurnError = `Error: ${TICKET_EXPIRED_MESSAGE}\n    at run (file:///agent/quin.cjs:1:1)`;
   assert.equal(
     isOffPeakTicketExpiredError(fullTurnError),
     true,

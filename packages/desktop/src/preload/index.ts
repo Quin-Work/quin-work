@@ -3,7 +3,7 @@ import {
   databaseStartupControlSchema,
   databaseStartupStateSchema,
   databaseStartupPortPayloadSchema,
-} from "@luan/shared";
+} from "@quin/shared";
 /* eslint-disable max-lines -- preload bridge 集中暴露桌面平台 IPC，拆散会让 contextBridge 权限边界更难审计。 */
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 /** 从 command-line 参数中解析 --device-id= */
@@ -17,7 +17,7 @@ function parseDeviceIdFromArgs(): string {
 }
 
 // 在 contextBridge 建立之前就暴露同步值，让 renderer 在 React 渲染前就能读到
-contextBridge.exposeInMainWorld("__LUAN_DEVICE_ID__", parseDeviceIdFromArgs());
+contextBridge.exposeInMainWorld("__QUIN_DEVICE_ID__", parseDeviceIdFromArgs());
 
 import type {
   AppSettings,
@@ -55,7 +55,7 @@ import type {
   BotRemoteWorkspaceReconnectedEvent,
   UpdateCheckResultPayload,
   UpdateStatePayload,
-  LuanStdioTapDevState,
+  QuinStdioTapDevState,
   LoadCliMcpFromUserDirectoryRequest,
   MigrateLegacyCommonMcpRequest,
   SaveCliMcpToUserDirectoryRequest,
@@ -79,12 +79,12 @@ import type {
   OpenCuaPermissionOnboardingOptions,
   VoiceGlobalHotkeyRegistration,
   VoiceGlobalHotkeyTriggeredPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   InternalChannels,
   PlatformChannels,
-  formatLuanRendererProcessName,
-} from "@luan/shared";
+  formatQuinRendererProcessName,
+} from "@quin/shared";
 import { createOAuthCallbackHandler } from "./oauthCallbackBridge.js";
 
 const updateReadyCallbacks = new Set<(version: string) => void>();
@@ -194,7 +194,7 @@ ipcRenderer.on(PlatformChannels.ShareImport, (_event: unknown, payload: { shareC
 });
 
 function updateRendererProcessTitle(): void {
-  process.title = formatLuanRendererProcessName(document.title);
+  process.title = formatQuinRendererProcessName(document.title);
 }
 
 function notifyUpdateReadyCallbacks(version: string): void {
@@ -223,7 +223,7 @@ function notifyUpdateStateCallbacks(payload: UpdateStatePayload): void {
 }
 
 // 进程检索体验优化：renderer 在系统里通常只会显示成通用 helper 名称，
-// 这里在 preload 阶段补上 luan-* title，便于按窗口角色筛选。
+// 这里在 preload 阶段补上 quin-* title，便于按窗口角色筛选。
 updateRendererProcessTitle();
 window.addEventListener("DOMContentLoaded", updateRendererProcessTitle, {
   once: true,
@@ -235,16 +235,16 @@ window.addEventListener("DOMContentLoaded", updateRendererProcessTitle, {
  * 凭据管理已迁移到 host process 的 ICredentialService，
  * 通过 MessagePort RPC 访问，不再经过此 bridge。
  */
-// 提成具名常量并把类型导出：renderer 侧据此声明 window.luan，
+// 提成具名常量并把类型导出：renderer 侧据此声明 window.quin，
 // 这样 bridge 改了而声明没跟上会在 preload 编译期就报错，不用等运行时。
-const luanBridge = {
+const quinBridge = {
   connectRemote: (
     options: RemoteTarget,
     requestId?: string,
     context?: {
       workspacePath: string;
       workspaceIdentity?: string;
-      connectTrigger?: import("@luan/shared").RemoteWorkspaceConnectTrigger;
+      connectTrigger?: import("@quin/shared").RemoteWorkspaceConnectTrigger;
     },
   ) =>
     ipcRenderer.invoke(PlatformChannels.ConnectRemote, {
@@ -361,7 +361,7 @@ const luanBridge = {
   /** 系统剪贴板写入：走 main 的 clipboard 模块，避开 renderer 许可限制 */
   writeClipboardText: (text: string) =>
     ipcRenderer.invoke(PlatformChannels.WriteClipboardText, { text }),
-  /** 皮肤壁纸路径登记本机媒体白名单（luan-media:// 只服务已登记文件） */
+  /** 皮肤壁纸路径登记本机媒体白名单（quin-media:// 只服务已登记文件） */
   authorizeSkinMedia: (path: string) =>
     ipcRenderer.invoke(PlatformChannels.AuthorizeSkinMedia, { path }),
   /** 外部编码工具数据导入：main 读家目录做检测与解析 */
@@ -705,7 +705,7 @@ const luanBridge = {
   openInFileManager: (path: string) => ipcRenderer.invoke(PlatformChannels.OpenInFileManager, path),
   /** 使用系统默认应用打开本地文件 */
   openExternalFile: (path: string) => ipcRenderer.invoke(PlatformChannels.OpenExternalFile, path),
-  /** 打开 Luan Computer Use 完整权限引导 */
+  /** 打开 Quin Computer Use 完整权限引导 */
   openCuaPermissionOnboarding: (options?: OpenCuaPermissionOnboardingOptions) =>
     ipcRenderer.invoke(PlatformChannels.OpenCuaPermissionOnboarding, options),
   /** 只取消当前 renderer 以 operationId 发起的 onboarding participant。 */
@@ -763,7 +763,7 @@ const luanBridge = {
   /** 通过 main process 触发原生任务通知 */
   showTaskNotification: (payload: TaskNotificationPayload) =>
     ipcRenderer.send(PlatformChannels.ShowTaskNotification, payload),
-  /** 导出日志：打包 ~/.luan/v2 及外部 agent 日志为 zip 并在 Finder 中显示 */
+  /** 导出日志：打包 ~/.quin/v2 及外部 agent 日志为 zip 并在 Finder 中显示 */
   exportLogs: (): Promise<{
     success: boolean;
     path?: string;
@@ -801,14 +801,14 @@ const luanBridge = {
   browserViewUpdateViewport: (payload: { tabId: string; viewport: BrowserViewportSize | null }) =>
     ipcRenderer.invoke(PlatformChannels.BrowserViewUpdateViewport, payload),
   /** 从自动发现的 Chrome Profile 一次性导入内置浏览器数据。 */
-  importChromeBrowserData: (options?: import("@luan/shared").ChromeBrowserDataImportOptions) =>
+  importChromeBrowserData: (options?: import("@quin/shared").ChromeBrowserDataImportOptions) =>
     ipcRenderer.invoke(PlatformChannels.ImportChromeBrowserData, options),
   /** 清理内置浏览器缓存或全部站点数据。 */
   clearEmbeddedBrowserData: (mode: "cache" | "all") =>
     ipcRenderer.invoke(PlatformChannels.ClearEmbeddedBrowserData, mode),
   /** 读取开发态 stdio tap proxy 开关状态 */
-  getLuanStdioTapDevState: (): Promise<LuanStdioTapDevState> =>
-    ipcRenderer.invoke(PlatformChannels.GetLuanStdioTapDevState),
+  getQuinStdioTapDevState: (): Promise<QuinStdioTapDevState> =>
+    ipcRenderer.invoke(PlatformChannels.GetQuinStdioTapDevState),
   /** 注册 main 进程修改 settings 后的通知，返回 disposer */
   onSettingsChanged: (callback: () => void): (() => void) => {
     const handler = () => callback();
@@ -908,10 +908,10 @@ const luanBridge = {
     ipcRenderer.invoke(PlatformChannels.SetTitleBarTheme, theme),
 };
 
-/** renderer 侧 `window.luan` 的唯一类型来源；renderer 不再手写影子类型。 */
-export type LuanDesktopBridge = typeof luanBridge;
+/** renderer 侧 `window.quin` 的唯一类型来源；renderer 不再手写影子类型。 */
+export type QuinDesktopBridge = typeof quinBridge;
 
-contextBridge.exposeInMainWorld("luan", luanBridge);
+contextBridge.exposeInMainWorld("quin", quinBridge);
 
 installPluginSandboxHostBridge();
 

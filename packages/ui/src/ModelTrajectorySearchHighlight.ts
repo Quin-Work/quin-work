@@ -1,8 +1,8 @@
 import { findTrajectoryTextMatches, type TrajectorySearchMatch } from "@/ModelTrajectorySearch.js";
 
-const HIGHLIGHT_NAME = "luan-model-trajectory-find";
-const ACTIVE_HIGHLIGHT_NAME = "luan-model-trajectory-find-active";
-const STYLE_ID = "luan-model-trajectory-find-highlight-style";
+const HIGHLIGHT_NAME = "quin-model-trajectory-find";
+const ACTIVE_HIGHLIGHT_NAME = "quin-model-trajectory-find-active";
+const STYLE_ID = "quin-model-trajectory-find-highlight-style";
 const HIGHLIGHT_STYLE = `
 ::highlight(${HIGHLIGHT_NAME}) {
   background-color: var(--color-find-highlight, #fde68a);

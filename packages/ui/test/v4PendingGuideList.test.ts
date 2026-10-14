@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { QueueItem } from "@luan/shared/luan-protocol-v4";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import type { QueueItem } from "@quin/shared/quin-protocol-v4";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { ConversationPendingGuideList } from "@/v4/ConversationPendingGuideList.js";
 
 vi.mock("@/v4/ConversationTurnRow.js", async () => {
@@ -42,7 +42,7 @@ describe("ConversationPendingGuideList", () => {
   it("在消息气泡下显示等待引导提示", () => {
     const markup = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(ConversationPendingGuideList, {
           context: {} as never,

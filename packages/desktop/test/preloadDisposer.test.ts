@@ -1,4 +1,4 @@
-import { InternalChannels, PlatformChannels } from "@luan/shared";
+import { InternalChannels, PlatformChannels } from "@quin/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -41,9 +41,9 @@ function stubProcessPlatform(platform: NodeJS.Platform): void {
 
 vi.mock("electron", () => ({
   contextBridge: {
-    // preload 还会暴露插件 UI 沙箱的 luanPluginSandbox；这里只截获 window.luan 本身。
+    // preload 还会暴露插件 UI 沙箱的 quinPluginSandbox；这里只截获 window.quin 本身。
     exposeInMainWorld: (name: string, api: Record<string, unknown>) => {
-      if (name === "luan") exposedApi = api as Record<string, (...args: unknown[]) => unknown>;
+      if (name === "quin") exposedApi = api as Record<string, (...args: unknown[]) => unknown>;
     },
     executeInMainWorld: () => false,
   },
@@ -103,7 +103,7 @@ describe("preload IPC disposer", () => {
 
     await loadPreload();
 
-    expect(mockIpcSend).toHaveBeenCalledWith("luan:window-controls-overlay-ready", {
+    expect(mockIpcSend).toHaveBeenCalledWith("quin:window-controls-overlay-ready", {
       zoomLevel: 2,
       metrics: { leftPaddingPx: 79 },
     });
@@ -115,7 +115,7 @@ describe("preload IPC disposer", () => {
 
     await loadPreload();
 
-    expect(mockIpcSend).toHaveBeenCalledWith("luan:window-controls-overlay-ready", {
+    expect(mockIpcSend).toHaveBeenCalledWith("quin:window-controls-overlay-ready", {
       zoomLevel: 2,
       metrics: { rightPaddingPx: 112, titleBarHeightPx: 58 },
     });

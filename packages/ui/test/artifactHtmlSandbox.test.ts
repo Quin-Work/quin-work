@@ -3,7 +3,7 @@ import test from "node:test";
 import { htmlArtifactSandboxTokens } from "../src/app-shell/workflow-artifacts/htmlArtifactSandbox.js";
 
 /**
- * HTML 产物沙箱渲染的安全不变量（PRD-Luan-Work.md FR-6.15 / NFR-S14）。
+ * HTML 产物沙箱渲染的安全不变量（PRD-Quin-Work.md FR-6.15 / NFR-S14）。
  *
  * 这个测试存在的唯一理由：**`allow-same-origin` 一旦被人加回去，沙箱等于没有**。
  * 带它的 iframe 文档会拿到我们自己的源，可以读 storage、直接操作我们的 DOM——

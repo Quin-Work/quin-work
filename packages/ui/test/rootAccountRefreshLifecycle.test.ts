@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { IServiceAccessor } from "@luan/services";
-import type { IPlatformService } from "@luan/shared";
+import type { IServiceAccessor } from "@quin/services";
+import type { IPlatformService } from "@quin/shared";
 import { useRootOAuthEffects } from "@/root/useRootOAuthEffects.js";
 import { logger } from "@/logger.js";
 vi.mock("@/hooks/useAlertDialog.js", () => ({ useAlertDialog: () => vi.fn() }));
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
+  useQuinIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
 }));
 vi.mock("@/logger.js", () => ({
   logger: {

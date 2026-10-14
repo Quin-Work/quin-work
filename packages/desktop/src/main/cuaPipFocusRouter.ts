@@ -1,4 +1,4 @@
-import type { PipSessionEvent } from "@luan/cua/pip-session";
+import type { PipSessionEvent } from "@quin/cua/pip-session";
 
 type FocusEvent = Extract<PipSessionEvent, { kind: "focus-changed" }>;
 

@@ -9,10 +9,10 @@ import {
   TID_WORKFLOW_CARD_RUN,
   TID_WORKFLOW_ACTION_MOVE,
   testId,
-  type LuanSavedWorkflowEntry,
-  type LuanSavedWorkflowRun,
-} from "@luan/shared";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+  type QuinSavedWorkflowEntry,
+  type QuinSavedWorkflowRun,
+} from "@quin/shared";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import {
   SavedWorkflowCard,
   SavedWorkflowLastRunBadge,
@@ -24,17 +24,17 @@ afterEach(() => {
   cleanup();
 });
 
-function entry(overrides: Partial<LuanSavedWorkflowEntry> = {}): LuanSavedWorkflowEntry {
+function entry(overrides: Partial<QuinSavedWorkflowEntry> = {}): QuinSavedWorkflowEntry {
   return {
     name: "release-check",
     description: "跑测试、比对 changelog、准备发布说明。",
     scope: "project",
-    path: "/repo/.luan/workflows/release-check.dwf.ts",
+    path: "/repo/.quin/workflows/release-check.dwf.ts",
     ...overrides,
   };
 }
 
-function run(overrides: Partial<LuanSavedWorkflowRun> = {}): LuanSavedWorkflowRun {
+function run(overrides: Partial<QuinSavedWorkflowRun> = {}): QuinSavedWorkflowRun {
   return {
     runId: "run-1",
     name: "release-check",
@@ -47,7 +47,7 @@ function run(overrides: Partial<LuanSavedWorkflowRun> = {}): LuanSavedWorkflowRu
 }
 
 function mount(node: ReactNode) {
-  return render(createElement(LuanIntlProvider, { initialLocale: "zh-CN" }, node));
+  return render(createElement(QuinIntlProvider, { initialLocale: "zh-CN" }, node));
 }
 
 describe("SavedWorkflowLastRunBadge", () => {

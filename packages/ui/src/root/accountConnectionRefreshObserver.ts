@@ -1,5 +1,5 @@
-import { isBuiltinModelProviderId, isStartPlanModelProviderId } from "@luan/shared";
-import type { ProviderSettingsView } from "@luan/services";
+import { isBuiltinModelProviderId, isStartPlanModelProviderId } from "@quin/shared";
+import type { ProviderSettingsView } from "@quin/services";
 import { logger } from "@/logger.js";
 
 export interface AccountConnectionLoss {

@@ -5,9 +5,9 @@ import { Terminal as XTerm } from "@xterm/xterm";
 import { ClipboardPaste, Copy } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import type { ILink, ILinkHandler, ITheme, IWindowsPty } from "@xterm/xterm";
-import type { IServiceAccessor } from "@luan/services";
-import type { IDisposable } from "@luan/rpc";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { IServiceAccessor } from "@quin/services";
+import type { IDisposable } from "@quin/rpc";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import {
   ContextMenu,
@@ -121,7 +121,7 @@ export function TerminalSession({
    */
   workspaceKey?: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<XTerm | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);

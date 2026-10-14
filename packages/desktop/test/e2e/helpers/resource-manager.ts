@@ -5,7 +5,7 @@ import {
   TID_WORKSPACE_HELP_MENU_TRIGGER,
   testId,
   type ResourceUsageSnapshot,
-} from "@luan/shared";
+} from "@quin/shared";
 import { clickTestIdByWebDriver, dispatchMouseDownByExactTestId } from "./desktop-app.js";
 import { sel } from "./selectors.js";
 
@@ -121,7 +121,7 @@ export async function waitForResourceManagerReady(): Promise<void> {
   await browser.waitUntil(
     async () => {
       const snapshot = await readResourceUsageSnapshot();
-      return Boolean(snapshot?.processes.some((process) => process.name === "luan-main"));
+      return Boolean(snapshot?.processes.some((process) => process.name === "quin-main"));
     },
     {
       timeout: 15_000,
@@ -162,7 +162,7 @@ export async function listAgentProcessIdentities(
   return snapshot.processes
     .filter(
       (process) =>
-        process.name.startsWith("luan-agent-") && (!suffix || process.name.endsWith(suffix)),
+        process.name.startsWith("quin-agent-") && (!suffix || process.name.endsWith(suffix)),
     )
     .map((process) => ({ pid: process.pid, name: process.name }))
     .sort((left, right) =>
@@ -170,12 +170,12 @@ export async function listAgentProcessIdentities(
     );
 }
 
-/** Host 进程行（`luan-host-*`），按 pid 升序 */
+/** Host 进程行（`quin-host-*`），按 pid 升序 */
 export async function listHostProcessIdentities(): Promise<AgentProcessIdentity[]> {
   const snapshot = await readResourceUsageSnapshot();
   if (!snapshot) return [];
   return snapshot.processes
-    .filter((process) => process.name.startsWith("luan-host-"))
+    .filter((process) => process.name.startsWith("quin-host-"))
     .map((process) => ({ pid: process.pid, name: process.name }))
     .sort((left, right) => left.pid - right.pid);
 }

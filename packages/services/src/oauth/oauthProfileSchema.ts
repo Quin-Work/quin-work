@@ -3,7 +3,7 @@ import {
   type OAuthProviderId,
   type OAuthTokenSet,
   type OAuthUserProfile,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { OAuthProviderAdapter } from "./providerAdapter.js";
 
 const BIGMODEL_PROFILE_SCHEMA_VERSION = 2;
@@ -24,7 +24,7 @@ function getCachedProfileSchemaVersion(profile: OAuthUserProfile): number | null
     return null;
   }
 
-  const version = (rawProfile as { luanProfileSchemaVersion?: unknown }).luanProfileSchemaVersion;
+  const version = (rawProfile as { quinProfileSchemaVersion?: unknown }).quinProfileSchemaVersion;
   return typeof version === "number" ? version : null;
 }
 
@@ -34,8 +34,8 @@ function getCachedProfileMigrationRetryAfter(profile: OAuthUserProfile): number 
     return null;
   }
 
-  const retryAfter = (rawProfile as { luanProfileMigrationRetryAfter?: unknown })
-    .luanProfileMigrationRetryAfter;
+  const retryAfter = (rawProfile as { quinProfileMigrationRetryAfter?: unknown })
+    .quinProfileMigrationRetryAfter;
   return typeof retryAfter === "number" ? retryAfter : null;
 }
 
@@ -68,13 +68,13 @@ export function withProviderProfileSchema(
   const rawProfile =
     profile.rawProfile && typeof profile.rawProfile === "object" ? profile.rawProfile : {};
   const nextRawProfile = { ...(rawProfile as Record<string, unknown>) };
-  delete nextRawProfile.luanProfileMigrationRetryAfter;
+  delete nextRawProfile.quinProfileMigrationRetryAfter;
 
   return {
     ...profile,
     rawProfile: {
       ...nextRawProfile,
-      luanProfileSchemaVersion: BIGMODEL_PROFILE_SCHEMA_VERSION,
+      quinProfileSchemaVersion: BIGMODEL_PROFILE_SCHEMA_VERSION,
     },
   };
 }
@@ -90,7 +90,7 @@ function withBigModelProfileMigrationRetryAfter(
     ...profile,
     rawProfile: {
       ...(rawProfile as Record<string, unknown>),
-      luanProfileMigrationRetryAfter: now + BIGMODEL_PROFILE_MIGRATION_RETRY_DELAY_MS,
+      quinProfileMigrationRetryAfter: now + BIGMODEL_PROFILE_MIGRATION_RETRY_DELAY_MS,
     },
   };
 }
@@ -125,7 +125,7 @@ export async function refreshLegacyBigModelCachedProfile(
       }),
     );
     if (isBigModelUserInfoFallback(refreshedProfile)) {
-      // 旧版本可能把 luan JWT 写进 BigModel access token。
+      // 旧版本可能把 quin JWT 写进 BigModel access token。
       // adapter 会返回 unknown/User 哨兵值表示无法查 BigModel 用户信息；
       // 迁移不能把已有可信缓存覆盖成这个哨兵值，否则版本标记会永久固化错误展示名。
       await saveProfile(withProviderProfileSchema(BIGMODEL_PROVIDER_ID, cachedProfile));

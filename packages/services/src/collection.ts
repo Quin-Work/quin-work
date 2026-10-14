@@ -1,4 +1,4 @@
-import { ProxyChannel, type IChannelServer } from "@luan/rpc";
+import { ProxyChannel, type IChannelServer } from "@quin/rpc";
 import type { ServiceDescriptor } from "./descriptors.js";
 
 /**

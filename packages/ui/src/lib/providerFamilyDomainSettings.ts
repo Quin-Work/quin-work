@@ -1,9 +1,9 @@
-import type { ISettingService } from "@luan/services";
+import type { ISettingService } from "@quin/services";
 import {
   type AppSettings,
   type ProviderFamilyConnectionSelectionSettings,
   type ProviderFamilyDomain,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export function resolveLogoutProviderFamilyDomain(params: {
   currentDomain: ProviderFamilyDomain | null | undefined;

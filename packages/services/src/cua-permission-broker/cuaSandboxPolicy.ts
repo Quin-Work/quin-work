@@ -1,4 +1,4 @@
-import type { SandboxPresetName } from "@luan/shared";
+import type { SandboxPresetName } from "@quin/shared";
 import type { WindowsDevHelperPermissionRequest } from "./windowsCuaHelperHostSupport.js";
 
 /**
@@ -9,7 +9,7 @@ import type { WindowsDevHelperPermissionRequest } from "./windowsCuaHelperHostSu
  * 两件事，前者是逐应用的、可被用户临时放宽，后者是会话级的硬边界（FR-6.6：只能收紧不能放松）。
  * 把档位检查放在授权链**之前**，`始终允许` 就永远不会越过它。
  *
- * 档位语义取自 FR-6.5 的名字定义（`@luan/shared` 的 `SANDBOX_PRESET_NAMES`）：
+ * 档位语义取自 FR-6.5 的名字定义（`@quin/shared` 的 `SANDBOX_PRESET_NAMES`）：
  * - `read-only` / `strict` 都含"只读"：Computer Use 的**写动作**（点击/输入/按键/拖拽/启动/写剪贴板）直接拒绝，
  *   只读动作（截图、窗口列表、读剪贴板）照常；
  * - `strict` 另外含"禁网 + 禁进程"：这两轴对 Computer Use 的含义是**不许启动新进程**

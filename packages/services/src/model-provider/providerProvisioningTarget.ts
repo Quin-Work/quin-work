@@ -1,11 +1,11 @@
 /* eslint-disable max-lines -- Provisioning target keeps transaction and rollback invariants together. */
 import { readFile } from "node:fs/promises";
-import { atomicWritePrivateTextFile, withFileLock } from "@luan/shared/node";
+import { atomicWritePrivateTextFile, withFileLock } from "@quin/shared/node";
 import {
   type PersonalProviderConfigRepository,
   type ProviderConfigLayerUpdate,
-} from "@luan/provider";
-import { decodeProviderConfigFile, encodeProviderConfigFile } from "@luan/provider-node";
+} from "@quin/provider";
+import { decodeProviderConfigFile, encodeProviderConfigFile } from "@quin/provider-node";
 import {
   providerProvisioningEnvelopeSchema,
   providerProvisioningResultSchema,
@@ -13,11 +13,11 @@ import {
   type ProviderProvisioningEnvelope,
   type ProviderProvisioningResult,
   type ProviderProvisioningErrorCode,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { ICredentialService } from "../credential/credential.js";
 import type { ISettingService } from "../setting/setting.js";
 import type { ProviderRuntime } from "./providerRuntime.js";
-import type { AccountProviderService } from "@luan/provider";
+import type { AccountProviderService } from "@quin/provider";
 import type { IProviderProvisioningTargetService } from "./providerProvisioning.js";
 import {
   PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS,

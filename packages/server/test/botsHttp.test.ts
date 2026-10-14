@@ -4,7 +4,7 @@ import {
   ServiceCollection,
   IBotsService,
   type IBotsService as BotsService,
-} from "@luan/services";
+} from "@quin/services";
 import { createHttpServer } from "../src/http.js";
 
 describe("bots HTTP callback", () => {
@@ -53,7 +53,7 @@ describe("bots HTTP callback", () => {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-luan-bot-secret": "secret",
+        "x-quin-bot-secret": "secret",
       },
       body: JSON.stringify({
         botId: "webhook-1",

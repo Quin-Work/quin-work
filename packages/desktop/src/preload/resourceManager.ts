@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { PlatformChannels, formatLuanRendererProcessName } from "@luan/shared";
+import { PlatformChannels, formatQuinRendererProcessName } from "@quin/shared";
 import type {
   ResourceUsageSnapshot,
   NetworkCaptureBridge,
@@ -7,9 +7,9 @@ import type {
   StorageCleanResult,
   StorageManagementBridge,
   StorageUsageSnapshot,
-} from "@luan/shared";
+} from "@quin/shared";
 
-process.title = formatLuanRendererProcessName("Resource Manager");
+process.title = formatQuinRendererProcessName("Resource Manager");
 
 const storage: StorageManagementBridge = {
   startScan: (): Promise<{ jobId: string }> =>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AppSettings } from "@luan/shared";
+import type { AppSettings } from "@quin/shared";
 import {
   agentConfigSyncPlanIsEmpty,
   planAgentConfigSync,
@@ -81,7 +81,7 @@ test("多键同批：各走各的，互不覆盖", () => {
 });
 
 /**
- * OS 沙箱开关的搬运（PRD-Luan-Work.md FR-6.2）。
+ * OS 沙箱开关的搬运（PRD-Quin-Work.md FR-6.2）。
  *
  * 这一层最容易出的错是**"界面勾了、agent 不知道"**：设置存在 AppSettings 里，而 agent 读的是
  * 配置文件，中间靠这里搬运。另一个坑是 `sandbox` 整块替换——只写一个字段会把另一个抹掉
@@ -105,7 +105,7 @@ test("计划：没触及 sandbox 时两项都是 undefined（本次不动它）"
 });
 
 /**
- * 本地生成内容过滤的搬运（PRD-Luan-Work.md FR-15.10）。
+ * 本地生成内容过滤的搬运（PRD-Quin-Work.md FR-15.10）。
  *
  * 与预算/路由同一条路径：设置存在 AppSettings 里，agent 读的是配置文件。
  * 这里要钉住的是"三件一组"的语义——开关、地址、阈值同批搬运，缺哪一个都不该半份生效。

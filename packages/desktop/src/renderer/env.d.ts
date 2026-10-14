@@ -1,2 +1,2 @@
 declare module "*.css";
-declare module "@luan/ui/styles.css";
+declare module "@quin/ui/styles.css";

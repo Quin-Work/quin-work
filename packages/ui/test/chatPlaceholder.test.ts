@@ -24,8 +24,8 @@ describe("resolveChatPlaceholderKey", () => {
         compactNewTask: true,
       }),
     ).toBe("chat.placeholder.newTaskMobile");
-    expect(enUS["chat.placeholder.newTaskMobile"]).toBe("Ask Luan Work anything…");
-    expect(zhCN["chat.placeholder.newTaskMobile"]).toBe("向 Luan Work 提问…");
+    expect(enUS["chat.placeholder.newTaskMobile"]).toBe("Ask Quin Work anything…");
+    expect(zhCN["chat.placeholder.newTaskMobile"]).toBe("向 Quin Work 提问…");
   });
 
   it("returns newTask while first turn is processing", () => {

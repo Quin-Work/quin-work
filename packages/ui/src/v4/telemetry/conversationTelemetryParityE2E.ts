@@ -1,6 +1,6 @@
 /* eslint-disable max-lines -- 测试桥只负责把统一的 19 个场景输入翻译成 V4 live fact，集中映射便于隐私审计。 */
-import type { IPlatformService } from "@luan/shared";
-import type { ConversationTelemetryFact } from "@luan/shared/luan-protocol-v4";
+import type { IPlatformService } from "@quin/shared";
+import type { ConversationTelemetryFact } from "@quin/shared/quin-protocol-v4";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 import {
   getConversationTelemetryParityScenario,
@@ -33,7 +33,7 @@ export interface ConversationTelemetryParityScenarioResult {
 
 declare global {
   interface Window {
-    __luanConversationTelemetryParityE2E?: {
+    __quinConversationTelemetryParityE2E?: {
       variant: "current" | "legacy";
       run(caseId: string): Promise<ConversationTelemetryParityScenarioResult>;
     };
@@ -52,10 +52,10 @@ export function installConversationTelemetryParityE2EBridge(input: {
     variant: "current" as const,
     run: (caseId: string) => runCurrentScenario(input.platform, caseId),
   };
-  window.__luanConversationTelemetryParityE2E = bridge;
+  window.__quinConversationTelemetryParityE2E = bridge;
   return () => {
-    if (window.__luanConversationTelemetryParityE2E === bridge) {
-      delete window.__luanConversationTelemetryParityE2E;
+    if (window.__quinConversationTelemetryParityE2E === bridge) {
+      delete window.__quinConversationTelemetryParityE2E;
     }
   };
 }

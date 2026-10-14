@@ -14,7 +14,7 @@ import {
 } from "../src/index.js";
 
 /**
- * 协同客户端（PRD-Luan-Work.md FR-5.17）。
+ * 协同客户端（PRD-Quin-Work.md FR-5.17）。
  *
  * 全部用**假 socket + 注入定时器**驱动：断线重连与节流这类行为如果依赖真实时间，
  * 测试要么慢要么随机失败，最后没人愿意跑。

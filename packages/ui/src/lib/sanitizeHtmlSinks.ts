@@ -1,7 +1,7 @@
 import DOMPurify from "dompurify";
 
 /**
- * 三处 HTML 注入点的净化工具（PRD-Luan-Work.md FR-6.10）。
+ * 三处 HTML 注入点的净化工具（PRD-Quin-Work.md FR-6.10）。
  *
  * 分两类，因为它们是两种不同的问题：
  *

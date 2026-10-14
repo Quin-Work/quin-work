@@ -1,9 +1,9 @@
 import { cn } from "../lib/utils.js";
 import { LoaderIcon } from "lucide-react";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <LoaderIcon
       role="status"

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArchiveRestore, Search, Trash2 } from "lucide-react";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { logger } from "@/logger.js";
 import { SettingsSegmentedTabs } from "@/settings/SettingsSegmentedTabs.js";
@@ -13,7 +13,7 @@ import { SettingsSegmentedTabs } from "@/settings/SettingsSegmentedTabs.js";
 /**
  * 设置页「归档管理」分节。
  *
- * 归档事实在 luanTaskService（listArchivedTasks / unarchiveTask / deleteArchivedTask(s)），
+ * 归档事实在 quinTaskService（listArchivedTasks / unarchiveTask / deleteArchivedTask(s)），
  * 这里只做跨入口的管理面：搜索、单个恢复/删除、以及"全部删除"。当前作用域是
  * 当前打开的 workspace——归档列表本来就按 workspace 隔离，跨项目聚合属于服务面
  * 缺失的能力，不在 UI 层伪造。
@@ -22,7 +22,7 @@ import { SettingsSegmentedTabs } from "@/settings/SettingsSegmentedTabs.js";
  */
 function useOptionalTaskService() {
   try {
-    return useBaseWorkspaceServices().luanTaskService ?? null;
+    return useBaseWorkspaceServices().quinTaskService ?? null;
   } catch {
     return null;
   }
@@ -32,7 +32,7 @@ type LoadState =
   | { status: "loading" }
   | { status: "unavailable" }
   | { status: "failed" }
-  | { status: "ready"; tasks: LuanTaskMeta[] };
+  | { status: "ready"; tasks: QuinTaskMeta[] };
 
 export function ArchivedTasksSettingsSection({
   workspacePath,
@@ -41,7 +41,7 @@ export function ArchivedTasksSettingsSection({
   workspacePath?: string;
   workspaceIdentity?: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const confirm = useConfirmDialog();
   const taskService = useOptionalTaskService();
@@ -100,7 +100,7 @@ export function ArchivedTasksSettingsSection({
   );
 
   const handleDelete = useCallback(
-    async (task: LuanTaskMeta) => {
+    async (task: QuinTaskMeta) => {
       if (!taskService || !workspacePath) return;
       const confirmed = await confirm({
         title: intl.formatMessage({ id: "settings.archived.confirmDelete.title" }),

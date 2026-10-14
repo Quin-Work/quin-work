@@ -1,5 +1,5 @@
 /**
- * Luan 自身的 CSP 策略（PRD-Luan-Work.md FR-6.11）。
+ * Quin 自身的 CSP 策略（PRD-Quin-Work.md FR-6.11）。
  *
  * 只有一处策略文本：Electron renderer、Web dev server、自托管 server 三处都从这里取，
  * 三份各写一遍的后果是"桌面端生效、Web 没生效"这种最难发现的安全漂移。
@@ -9,7 +9,7 @@
  * PRD 的验收标准写的是「先 report-only 观察 1 周再 enforce」。这条不是形式主义：
  * enforce 的代价是**静默白屏**——被 CSP 拦掉的资源不会抛错给用户，只会让页面停在半截。
  * 所以默认用 `Content-Security-Policy-Report-Only`，把违规报到控制台；
- * 要收紧时用 `LUAN_CSP_MODE=enforce`（部署方自己承担"先观察"这一步的替代方案）。
+ * 要收紧时用 `QUIN_CSP_MODE=enforce`（部署方自己承担"先观察"这一步的替代方案）。
  *
  * ## 两处刻意的宽松（写清楚，别让下一个人以为是漏了）
  *
@@ -32,7 +32,7 @@ const LOCAL_DEV_ORIGINS = ["http://localhost:*", "http://127.0.0.1:*"] as const;
 
 /** 从环境变量读 enforce 开关：只认显式的 `enforce`，其余一律 report-only。 */
 export function resolveCspEnforcement(env: NodeJS.ProcessEnv | undefined): CspEnforcement {
-  return env?.["LUAN_CSP_MODE"]?.trim().toLowerCase() === "enforce" ? "enforce" : "report-only";
+  return env?.["QUIN_CSP_MODE"]?.trim().toLowerCase() === "enforce" ? "enforce" : "report-only";
 }
 
 export function resolveCspMode(input: { readonly isDevelopment: boolean }): CspMode {

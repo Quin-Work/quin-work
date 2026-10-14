@@ -1,4 +1,4 @@
-import type { SessionConfigState, SessionModelTransition } from "@luan/shared/luan-protocol-v4";
+import type { SessionConfigState, SessionModelTransition } from "@quin/shared/quin-protocol-v4";
 
 export interface ModelConfigProjectionObservation {
   sessionId: string;

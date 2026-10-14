@@ -2,14 +2,14 @@ import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
 import { useSkillStore } from "@/store/skillStore.js";
 import { useSubagentsStore } from "@/store/subagentsStore.js";
 import { useWhiteboardStore } from "@/store/whiteboardStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 
 declare global {
   interface Window {
     __skillStoreE2E?: typeof useSkillStore;
     __subagentsStoreE2E?: typeof useSubagentsStore;
     __whiteboardStoreE2E?: typeof useWhiteboardStore;
-    __luanSessionStoreE2E?: typeof useLuanSessionStore;
+    __quinSessionStoreE2E?: typeof useQuinSessionStore;
   }
 }
 
@@ -20,7 +20,7 @@ export function registerE2EStoreBridges() {
 
   // 部分 E2E 从设置页、错误页或特殊路由启动时，不一定自然 import
   // 对应 store 模块。renderer bootstrap 显式注册，保证 preflight 和测试注入稳定。
-  window.__luanSessionStoreE2E = useLuanSessionStore;
+  window.__quinSessionStoreE2E = useQuinSessionStore;
   window.__skillStoreE2E = useSkillStore;
   window.__subagentsStoreE2E = useSubagentsStore;
   window.__whiteboardStoreE2E = useWhiteboardStore;

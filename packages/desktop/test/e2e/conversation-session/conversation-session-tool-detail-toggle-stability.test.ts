@@ -1,6 +1,6 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { TID_TOOL_SUMMARY_TRIGGER } from "@luan/shared";
+import { TID_TOOL_SUMMARY_TRIGGER } from "@quin/shared";
 import { clearAppData, seedSettings } from "../helpers/desktop-app.js";
 import { waitForUpstreamRequestContaining } from "../helpers/conversation-session-network.js";
 import { waitForToolCallBlockByToolName } from "../helpers/conversation-session-tool.js";

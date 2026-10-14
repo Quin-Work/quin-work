@@ -4,10 +4,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { UserInputRow } from "@luan/shared/luan-protocol-v4";
+import type { UserInputRow } from "@quin/shared/quin-protocol-v4";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { ConversationRowView } from "@/v4/ConversationRowView.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 
@@ -42,7 +42,7 @@ function userInputRow(overrides: Partial<UserInputRow> = {}): UserInputRow {
 function element(row: UserInputRow, locale: "en-US" | "zh-CN" = "en-US") {
   // 用户行的 MessageActions 挂着 Tooltip，需要 provider 在场（与真实宿主一致）。
   return createElement(
-    LuanIntlProvider,
+    QuinIntlProvider,
     { initialLocale: locale },
     createElement(TooltipProvider, null, createElement(ConversationRowView, { context, row })),
   );

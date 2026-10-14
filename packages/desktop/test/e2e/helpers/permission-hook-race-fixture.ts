@@ -13,14 +13,14 @@ export const PERMISSION_HOOK_RACE_RESULT_CONTENT =
 const BLOCKING_HOOK_SLEEP_MS = 120000;
 const BLOCKING_HOOK_TIMEOUT_MS = 130000;
 
-const WORKSPACE_LUAN_DIR = join(DEFAULT_WORKSPACE, ".luan");
-const USER_CONFIG_DIR = join(dirname(DEFAULT_WORKSPACE), ".luan", "cli");
+const WORKSPACE_QUIN_DIR = join(DEFAULT_WORKSPACE, ".quin");
+const USER_CONFIG_DIR = join(dirname(DEFAULT_WORKSPACE), ".quin", "cli");
 const CONFIG_PATH = join(USER_CONFIG_DIR, "config.json");
 const BLOCKER_PATH = join(
-  WORKSPACE_LUAN_DIR,
+  WORKSPACE_QUIN_DIR,
   "permission-hook-race-blocker.mjs",
 );
-const TRACE_PATH = join(WORKSPACE_LUAN_DIR, "permission-hook-race-trace.jsonl");
+const TRACE_PATH = join(WORKSPACE_QUIN_DIR, "permission-hook-race-trace.jsonl");
 
 let originalConfig: string | null = null;
 
@@ -32,7 +32,7 @@ export interface PermissionHookRaceTraceRecord
 }
 
 export async function installPermissionHookRaceFixture(): Promise<void> {
-  await mkdir(WORKSPACE_LUAN_DIR, { recursive: true });
+  await mkdir(WORKSPACE_QUIN_DIR, { recursive: true });
   await mkdir(USER_CONFIG_DIR, { recursive: true });
   await rm(TRACE_PATH, { force: true });
   originalConfig = await readFile(CONFIG_PATH, "utf8").catch(

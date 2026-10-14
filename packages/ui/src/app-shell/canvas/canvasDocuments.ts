@@ -1,7 +1,7 @@
-import type { CanvasDocument, CanvasDocumentSummary } from "@luan/services";
+import type { CanvasDocument, CanvasDocumentSummary } from "@quin/services";
 
 /**
- * 画布列表的状态变换（PRD-Luan-Work.md FR-20.3 的多画布）。
+ * 画布列表的状态变换（PRD-Quin-Work.md FR-20.3 的多画布）。
  *
  * 为什么要有这一层：列表是**从服务读来的快照**，而新建/重命名/删除都是"改完之后本地要立刻一致"的操作。
  * 每种做法都容易出问题——

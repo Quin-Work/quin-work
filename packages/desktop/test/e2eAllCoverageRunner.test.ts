@@ -18,8 +18,8 @@ describe("all E2E coverage runner", () => {
     expect(plan.command).toBe(process.platform === "win32" ? "pnpm.cmd" : "pnpm");
     expect(plan.env).toMatchObject({
       KEEP_ME: "1",
-      LUAN_E2E_COVERAGE: "1",
-      LUAN_E2E_MANUAL_REVIEW: "1",
+      QUIN_E2E_COVERAGE: "1",
+      QUIN_E2E_MANUAL_REVIEW: "1",
     });
     expect(plan.args).toEqual([
       "test:e2e",
@@ -75,7 +75,7 @@ describe("all E2E coverage runner", () => {
       "node scripts/run-all-e2e-coverage.mjs",
     );
     expect(rootPackage.scripts["test:e2e:all:coverage"]).toBe(
-      "pnpm --filter @luan/desktop test:e2e:all:coverage",
+      "pnpm --filter @quin/desktop test:e2e:all:coverage",
     );
   });
 

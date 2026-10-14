@@ -8,17 +8,17 @@ import {
   resolveMemorySweepIntervalHours,
   runMemorySweepReport,
   type MemorySweepScheduler,
-} from "@luan/services/node";
+} from "@quin/services/node";
 
 /**
- * 记忆巡检的**接线**（PRD-Luan-Work.md FR-18.M3 的定时调度）。
+ * 记忆巡检的**接线**（PRD-Quin-Work.md FR-18.M3 的定时调度）。
  *
  * 这里只做一件事：把三个依赖接到真实实现上——读设置、读上次执行时间、跑一次巡检。
  * **循环语义（到期判定 / 单飞 / 失败隔离）在服务层的 `createMemorySweepScheduler` 里**，
  * 因为 `packages/desktop` 没有测试入口，而这三条恰恰最该被测。
  *
  * 为什么放在 scheduler 进程：它已经是"常驻 + 轮询 + 只碰本机数据"的那一个进程，
- * 而记忆根本来就是全局的（`<data>/.luan/cli/memories/projects`，与 workspace 无关）。
+ * 而记忆根本来就是全局的（`<data>/.quin/cli/memories/projects`，与 workspace 无关）。
  */
 
 export interface MemorySweepTaskLogger {
@@ -27,7 +27,7 @@ export interface MemorySweepTaskLogger {
 }
 
 async function readIntervalHours(): Promise<number> {
-  // 设置目录跟随 HOME（`~/.luan/v2/setting.json`），记忆根跟随 LUAN_DATA_BASE_DIR；
+  // 设置目录跟随 HOME（`~/.quin/v2/setting.json`），记忆根跟随 QUIN_DATA_BASE_DIR；
   // 两者不同源，但本进程都够得着。
   const { service } = createSettingServiceWithMigrations();
   return resolveMemorySweepIntervalHours(await service.get());

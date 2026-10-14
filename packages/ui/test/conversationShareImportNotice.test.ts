@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ConversationShareImportNotice } from "@/v4/ConversationShareImportNotice.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 vi.mock("@/OpenSplitButton.js", async () => {
   const React = await import("react");
@@ -55,7 +55,7 @@ const rows = [
 function render(props: Parameters<typeof ConversationShareImportNotice>[0]) {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: props.locale },
       createElement(ConversationShareImportNotice, props),
     ),
@@ -97,7 +97,7 @@ describe("conversation share import notice", () => {
   });
 
   it("不给 artifactUrls：结果物不出现点不开的预览按钮", () => {
-    // 本地结果物在 .luan-share/<share-id>/shared-artifacts/ 下，渲染器的预览按钮走
+    // 本地结果物在 .quin-share/<share-id>/shared-artifacts/ 下，渲染器的预览按钮走
     // window.open，给本地路径会点不开；这里与实时时间线的 ArtifactRowView 保持一致。
     const html = render({
       rows: [
@@ -116,7 +116,7 @@ describe("conversation share import notice", () => {
           mimeType: "application/pdf",
           sizeBytes: 1024,
           sha256: "a".repeat(64),
-          ref: "luan-artifact://share/artifact-1",
+          ref: "quin-artifact://share/artifact-1",
           state: "current" as const,
         },
       ],
@@ -144,21 +144,21 @@ describe("conversation share import notice", () => {
           mimeType: "application/pdf",
           sizeBytes: 1024,
           sha256: "a".repeat(64),
-          ref: "luan-artifact://share/artifact-1",
+          ref: "quin-artifact://share/artifact-1",
           state: "current" as const,
         },
       ],
       locale: "zh-CN",
       workspacePath: "/workspace",
       artifactWorkspaceRelativePaths: new Map([
-        ["artifact-1", ".luan-share/share-1/shared-artifacts/报告.pdf"],
+        ["artifact-1", ".quin-share/share-1/shared-artifacts/报告.pdf"],
       ]),
       onOpenCodeViewer: () => undefined,
     });
 
     expect(html).toContain('data-open-split-button="true"');
     expect(html).toContain(
-      'data-target-path="/workspace/.luan-share/share-1/shared-artifacts/报告.pdf"',
+      'data-target-path="/workspace/.quin-share/share-1/shared-artifacts/报告.pdf"',
     );
   });
 });

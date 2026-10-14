@@ -3,7 +3,7 @@ import type {
   FeedbackCommentAttachment,
   FeedbackTicketEvent,
   FeedbackTicketEventType,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   CheckCircle2,
   CornerDownRight,
@@ -16,7 +16,7 @@ import { filterUserVisibleComments, formatRelativeTime } from "@/feedback/feedba
 import { getUserFacingEventSummary } from "@/feedback/feedbackTimelineSummary.js";
 import { cn } from "@/components/lib/utils.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 type MessageFormatter = (
   descriptor: { id: string },
@@ -148,7 +148,7 @@ export function FeedbackTimeline({
   comments: FeedbackComment[];
   showDurations?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const formatMessage = intl.formatMessage;
   const items = getFeedbackTimelineItems(events, comments, formatMessage);

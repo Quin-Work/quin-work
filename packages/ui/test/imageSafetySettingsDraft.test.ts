@@ -7,7 +7,7 @@ import {
 } from "../src/settings/imageSafetySettingsDraft.js";
 
 /**
- * 生成内容过滤设置的草稿转换（PRD-Luan-Work.md FR-15.10）。
+ * 生成内容过滤设置的草稿转换（PRD-Quin-Work.md FR-15.10）。
  *
  * 这些边界看着琐碎，但每一条都对应一个真实的不一致：
  * 开着却没地址（会被 fail-closed 拒绝，界面必须提示）、阈值留空（不能用 0 兜底）、

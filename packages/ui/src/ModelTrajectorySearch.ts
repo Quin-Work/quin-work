@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import type { LuanModelTrajectoryMessage, LuanModelTrajectoryRecord } from "@luan/services";
+import type { QuinModelTrajectoryMessage, QuinModelTrajectoryRecord } from "@quin/services";
 import {
   trajectoryToolCallInputs,
   trajectoryToolMetadata,
@@ -27,8 +27,8 @@ export interface TrajectorySearchIndex {
 
 export interface TrajectorySearchTimelineItem {
   key: string;
-  record: LuanModelTrajectoryRecord;
-  inputMessages: LuanModelTrajectoryMessage[];
+  record: QuinModelTrajectoryRecord;
+  inputMessages: QuinModelTrajectoryMessage[];
 }
 
 interface SearchTarget {
@@ -98,7 +98,7 @@ function messageTargets(
   callKey: string,
   callIndex: number,
   expansionKey: string,
-  message: LuanModelTrajectoryMessage,
+  message: QuinModelTrajectoryMessage,
 ): SearchTarget[] {
   const metadata = trajectoryToolMetadata(message);
   const content = message.parts.some((part) => part.kind === "tool-result")

@@ -1,7 +1,7 @@
 /**
  * 只声明"效果度量需要看到的那几列"。
  *
- * 采集器（`@luan/adapters/storage` 的 `EvolutionSignals`）结构上满足它，
+ * 采集器（`@quin/adapters/storage` 的 `EvolutionSignals`）结构上满足它，
  * 但 shared 不该为了一个类型去依赖 adapters —— 跨包依赖方向要保持在"上层依赖下层"。
  */
 export interface EvolutionImpactSignals {
@@ -12,7 +12,7 @@ export interface EvolutionImpactSignals {
 }
 
 /**
- * 效果度量（PRD-Luan-Work.md FR-18.E10）：应用之后，相关指标是好是坏。
+ * 效果度量（PRD-Quin-Work.md FR-18.E10）：应用之后，相关指标是好是坏。
  *
  * 这一层的价值是**闭环的最后一环**：没有它，"自动进化"就只能凭一次回放通过与否下结论；
  * 有了它，应用之后能回答"失败率有没有降、重试有没有涨"，指标变差时**建议回滚**（而不是自动回滚，

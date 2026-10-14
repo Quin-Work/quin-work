@@ -1,13 +1,13 @@
-import type { AppUsageCostRecostResult } from "@luan/shared";
+import type { AppUsageCostRecostResult } from "@quin/shared";
 
 /**
- * "重新计算历史成本"的展示口径（PRD-Luan-Work.md FR-10.4）。
+ * "重新计算历史成本"的展示口径（PRD-Quin-Work.md FR-10.4）。
  *
  * 抽成纯函数的原因与其它 *ViewModel 一样：**哪一个状态该显示哪一句话**是产品判断
  * （比如"没有要改的行"必须说成结论、而不是继续让人点确认），
  * 只能靠测试钉，不能靠在界面上点。
  *
- * 与 CLI（`luan usage recost`）共用同一套四分类计数：
+ * 与 CLI（`quin usage recost`）共用同一套四分类计数：
  * `updated` 是待写/已写的行数，其余三个分别解释"为什么没动"。
  */
 

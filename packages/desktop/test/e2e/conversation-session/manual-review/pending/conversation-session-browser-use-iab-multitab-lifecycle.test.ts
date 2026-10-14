@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { TID_BROWSER_WEBVIEW } from "@luan/shared";
+import { TID_BROWSER_WEBVIEW } from "@quin/shared";
 import { clearAppData } from "../../../helpers/desktop-app.js";
 import {
   prepareConversationE2E,

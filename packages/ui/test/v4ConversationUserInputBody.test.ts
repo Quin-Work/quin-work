@@ -1,7 +1,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import {
   COLLAPSED_USER_INPUT_CONTENT_MAX_HEIGHT_PX,
   ConversationUserInputBody,
@@ -139,7 +139,7 @@ async function renderBody(root: Root, rowId: number, contentText: string) {
   await act(async () => {
     root.render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           ConversationUserInputBody,

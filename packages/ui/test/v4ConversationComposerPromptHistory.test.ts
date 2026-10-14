@@ -6,7 +6,7 @@ import {
   persistPromptHistoryEntries,
   readPromptHistoryEntries,
 } from "@/lib/promptHistoryStorage.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import {
   ConversationComposer,
   type ConversationComposerSendResult,
@@ -314,7 +314,7 @@ function renderComposerElement(
       persistV4ComposerDraft("/workspace", undefined, scopeId, ownedDraft);
     });
   return createElement(
-    LuanIntlProvider,
+    QuinIntlProvider,
     { initialLocale: "zh-CN" },
     createElement(ConversationComposer, {
       draftMode: sessionId === null,

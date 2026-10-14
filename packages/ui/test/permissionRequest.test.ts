@@ -1,4 +1,4 @@
-import type { LuanPermissionRequest } from "@luan/shared";
+import type { QuinPermissionRequest } from "@quin/shared";
 import { describe, expect, it } from "vitest";
 import {
   getPermissionOptionDisplayKind,
@@ -7,8 +7,8 @@ import {
 } from "../src/lib/permissionRequest.js";
 
 function createPermissionRequest(
-  overrides: Partial<Pick<LuanPermissionRequest, "title" | "description" | "kind" | "raw">> = {},
-): Pick<LuanPermissionRequest, "title" | "description" | "kind" | "raw"> {
+  overrides: Partial<Pick<QuinPermissionRequest, "title" | "description" | "kind" | "raw">> = {},
+): Pick<QuinPermissionRequest, "title" | "description" | "kind" | "raw"> {
   return {
     title: "Run a shell command",
     description: "Run a shell command",
@@ -64,7 +64,7 @@ describe("permissionRequest helpers", () => {
     ]);
   });
 
-  it("maps Luan Work Agent option kinds to stable display kinds", () => {
+  it("maps Quin Work Agent option kinds to stable display kinds", () => {
     expect(getPermissionOptionDisplayKind("allow_once")).toBe("allowOnce");
     expect(getPermissionOptionDisplayKind("allow_always")).toBe("allowAlways");
     expect(getPermissionOptionDisplayKind("reject_once")).toBe("rejectOnce");
@@ -72,7 +72,7 @@ describe("permissionRequest helpers", () => {
     expect(getPermissionOptionDisplayKind("ask_user")).toBe("custom");
   });
 
-  it("extracts commands and affected files from the raw Luan Work Agent payload", () => {
+  it("extracts commands and affected files from the raw Quin Work Agent payload", () => {
     const preview = getPermissionRequestPreview(createPermissionRequest());
 
     expect(preview.title).toBe("Run a shell command");
@@ -108,7 +108,7 @@ describe("permissionRequest helpers", () => {
     expect(preview.scope).toBe("file");
   });
 
-  it("extracts file scope from Luan Work protocol input payloads", () => {
+  it("extracts file scope from Quin Work protocol input payloads", () => {
     const preview = getPermissionRequestPreview(
       createPermissionRequest({
         title: "Write",

@@ -7,8 +7,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 import type { Theme } from "@/useTheme.js";
 
 const MOBILE_THEME_OPTIONS: Theme[] = [
@@ -18,9 +18,9 @@ const MOBILE_THEME_OPTIONS: Theme[] = [
 ];
 
 export function WebRemoteControlThemeMenu() {
-  const { intl } = useLuanIntl();
-  const theme = useLuanStore((state) => state.theme);
-  const setTheme = useLuanStore((state) => state.setTheme);
+  const { intl } = useQuinIntl();
+  const theme = useQuinStore((state) => state.theme);
+  const setTheme = useQuinStore((state) => state.setTheme);
 
   return (
     <DropdownMenu>

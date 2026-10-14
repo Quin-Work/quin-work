@@ -70,11 +70,11 @@ describe("mcp-apps-protocol contract", () => {
     expect(normalizeMcpToolUiMeta({ ui: { resourceUri: "https://a/b" } })).toBeNull();
   });
 
-  it("luan/csp 只认已知布尔键", () => {
+  it("quin/csp 只认已知布尔键", () => {
     expect(normalizeMcpAppCspRelaxations(exampleResourceMetaWithRelaxations)).toEqual({
       unsafeEval: true,
     });
-    expect(normalizeMcpAppCspRelaxations({ "luan/csp": { unsafeEval: false, other: true } })).toBe(
+    expect(normalizeMcpAppCspRelaxations({ "quin/csp": { unsafeEval: false, other: true } })).toBe(
       null,
     );
   });
@@ -82,7 +82,7 @@ describe("mcp-apps-protocol contract", () => {
   it("示例描述与句柄满足契约形状", () => {
     expect(exampleToolUiDescriptor.resourceUri.startsWith(MCP_APPS_UI_RESOURCE_SCHEME)).toBe(true);
     expect(exampleSandboxHandle.shellUrl).toBe(
-      `luan-sandbox://shell-${exampleSandboxHandle.sandboxId}/`,
+      `quin-sandbox://shell-${exampleSandboxHandle.sandboxId}/`,
     );
     expect(exampleSandboxHandle.partition.startsWith("persist:plugin-sandbox-")).toBe(true);
   });

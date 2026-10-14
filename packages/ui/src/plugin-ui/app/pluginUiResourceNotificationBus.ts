@@ -1,5 +1,5 @@
-import type { McpAppInstance } from "@luan/shared/mcp-apps";
-import type { PluginUiInstanceDelta } from "@luan/shared/luan-protocol-v4";
+import type { McpAppInstance } from "@quin/shared/mcp-apps";
+import type { PluginUiInstanceDelta } from "@quin/shared/quin-protocol-v4";
 import type { PluginUiResourceNotificationTarget } from "../contract.js";
 import { buildPluginUiSessionKey } from "../contract.js";
 import type { PluginUiHostControllerDeps, PluginUiHostScope } from "./pluginUiHostController.js";

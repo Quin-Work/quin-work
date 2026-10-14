@@ -1,4 +1,4 @@
-import type { PluginSandboxHandle } from "@luan/shared/mcp-apps";
+import type { PluginSandboxHandle } from "@quin/shared/mcp-apps";
 import { describe, expect, it, vi } from "vitest";
 import {
   createPluginUiHostController,

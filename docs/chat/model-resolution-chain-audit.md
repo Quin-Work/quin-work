@@ -49,13 +49,13 @@ V4 已经删除“UI task config、task meta、workspace 默认、session snapsh
 当前模型：
 
 - `ChatInputToolbar` / `useToolbarModelChange` 的 active-task 分支；
-- `useLuanChatSendPrompt` 的 resume hint 解析；
+- `useQuinChatSendPrompt` 的 resume hint 解析；
 - `taskConfigOptionsByTaskId` 作为 conversation config 权威；
 - renderer-local busy prompt queue；
 - `session/setModel`、`workspace/setDefaultModel` 作为 V4 会话写入口；
 - 从消息最后一个 model 或 task meta 推导 toolbar 当前值。
 
-`luanSessionStore` 仍服务 workspace shell、task list、未读、兼容服务投影和草稿目录，不等于它仍拥有 V4
+`quinSessionStore` 仍服务 workspace shell、task list、未读、兼容服务投影和草稿目录，不等于它仍拥有 V4
 conversation transcript 或 session config。
 
 ## 已验证的不变量
@@ -85,8 +85,8 @@ conversation transcript 或 session config。
 - `packages/ui/src/v4/SessionPane.tsx`
 - `packages/ui/src/v4/composer/useDraftConfigControl.ts`
 - `packages/ui/src/v4/composer/useDraftSessionPrewarm.ts`
-- `packages/shared/src/luan-protocol-v4/command.ts`
-- `packages/shared/src/luan-protocol-v4/snapshot.ts`
-- `apps/luan-cli/packages/bootstrap/src/luan-protocol-v4/commands/handlers/model-config.ts`
-- `apps/luan-cli/packages/bootstrap/src/luan-protocol-v4/commands/handlers/session-mgmt.ts`
-- `apps/luan-cli/packages/bootstrap/src/luan-protocol/workspace-model-catalog.ts`
+- `packages/shared/src/quin-protocol-v4/command.ts`
+- `packages/shared/src/quin-protocol-v4/snapshot.ts`
+- `apps/quin-cli/packages/bootstrap/src/quin-protocol-v4/commands/handlers/model-config.ts`
+- `apps/quin-cli/packages/bootstrap/src/quin-protocol-v4/commands/handlers/session-mgmt.ts`
+- `apps/quin-cli/packages/bootstrap/src/quin-protocol/workspace-model-catalog.ts`

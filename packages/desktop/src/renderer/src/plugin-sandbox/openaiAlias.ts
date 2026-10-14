@@ -1,9 +1,9 @@
-import type { OpenAiCompatApi, LuanAliasApi } from "./aliasApi.js";
+import type { OpenAiCompatApi, QuinAliasApi } from "./aliasApi.js";
 
 export const OPENAI_SET_GLOBALS_EVENT = "openai:set_globals";
 
-/** 全部转调同一 `window.luan` 实例；globals 变化时由 alias.ts 派发 `openai:set_globals`（detail.globals 与本对象同源）。 */
-export function createOpenAiCompatApi(api: LuanAliasApi): OpenAiCompatApi {
+/** 全部转调同一 `window.quin` 实例；globals 变化时由 alias.ts 派发 `openai:set_globals`（detail.globals 与本对象同源）。 */
+export function createOpenAiCompatApi(api: QuinAliasApi): OpenAiCompatApi {
   return {
     get toolInput() {
       return api.toolInput;

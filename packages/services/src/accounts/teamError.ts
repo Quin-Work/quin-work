@@ -7,7 +7,7 @@
  * 形成运行时循环依赖（ESM 能跑通，但那是靠"调用发生在两个模块都求值之后"的巧合，
  * 不是设计）。放到这里，依赖方向永远是单向的。
  *
- * `teamRepo.ts` 仍然**再导出一遍**这个类：既有的 import 路径（含 `@luan/services/node`）
+ * `teamRepo.ts` 仍然**再导出一遍**这个类：既有的 import 路径（含 `@quin/services/node`）
  * 一行都不用改。
  */
 export class TeamError extends Error {

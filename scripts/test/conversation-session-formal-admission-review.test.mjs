@@ -15,7 +15,7 @@ after(async () => {
 });
 
 async function makeRoot() {
-  const root = await mkdtemp(join(tmpdir(), "luan-formal-review-"));
+  const root = await mkdtemp(join(tmpdir(), "quin-formal-review-"));
   temporaryRoots.push(root);
   return root;
 }

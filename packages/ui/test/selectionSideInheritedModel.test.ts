@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ModelSelectionView } from "@luan/provider";
-import type { SessionConfigState } from "@luan/shared/luan-protocol-v4";
+import type { ModelSelectionView } from "@quin/provider";
+import type { SessionConfigState } from "@quin/shared/quin-protocol-v4";
 import { resolveSelectionSideInheritedModel } from "@/lib/selectionSideInheritedModel.js";
 const view = {
   revision: 1,

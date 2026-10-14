@@ -1,5 +1,5 @@
 import type { WebContents } from "electron";
-import type { EmbeddedBrowserPermissionDeviceOption } from "@luan/shared";
+import type { EmbeddedBrowserPermissionDeviceOption } from "@quin/shared";
 import {
   EMBEDDED_BROWSER_PERMISSION_LOG_TAG as LOG_TAG,
   originFromUrl,

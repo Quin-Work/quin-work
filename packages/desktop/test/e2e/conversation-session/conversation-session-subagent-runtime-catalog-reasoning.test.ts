@@ -16,7 +16,7 @@ import {
   decodeCustomModelValue,
   encodeCustomModelValue,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   DEFAULT_WORKSPACE,
   clearAppData,

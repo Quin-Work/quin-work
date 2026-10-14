@@ -1,8 +1,8 @@
-import { applyDynamicWorkflowUserMode, type ApiClient } from "@luan/shared";
+import { applyDynamicWorkflowUserMode, type ApiClient } from "@quin/shared";
 import type { ICredentialService } from "../credential/credential.js";
 import type { ICodingPlanSubscriptionService } from "./codingPlanSubscription.js";
 import { BigModelCodingPlanSubscriptionProvider } from "./bigmodelCodingPlanSubscriptionProvider.js";
-import type { ModelSelectionView } from "@luan/provider";
+import type { ModelSelectionView } from "@quin/provider";
 import { ZaiCodingPlanSubscriptionProvider } from "./zaiCodingPlanSubscriptionProvider.js";
 
 interface CodingPlanSubscriptionServiceDependencies {

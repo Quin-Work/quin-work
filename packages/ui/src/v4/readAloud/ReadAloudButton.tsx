@@ -1,4 +1,4 @@
-// 消息行上的「朗读」按钮（PRD-Luan-Work.md FR-14.8）。
+// 消息行上的「朗读」按钮（PRD-Quin-Work.md FR-14.8）。
 //
 // 状态来自**会话级播放器**（`readAloudPlayer.ts`）而由按钮自己订阅：
 // 这样只有按钮跟着播放状态重渲染，整条时间线不受影响；
@@ -6,11 +6,11 @@
 
 import { useEffect } from "react";
 import { LoaderIcon, SquareIcon, Volume2Icon } from "lucide-react";
-import { READ_ALOUD_REJECTED_FAULT_PREFIX } from "@luan/shared/luan-protocol-v4";
-import { TID_V4_READ_ALOUD_BUTTON } from "@luan/shared";
+import { READ_ALOUD_REJECTED_FAULT_PREFIX } from "@quin/shared/quin-protocol-v4";
+import { TID_V4_READ_ALOUD_BUTTON } from "@quin/shared";
 import { MessageAction } from "@/components/ai-elements/message.js";
 import { toast } from "@/components/ui/toast.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   useReadAloudPlayer,
   type ReadAloudSpeak,
@@ -42,7 +42,7 @@ function resolveErrorMessageId(reasonCode: string | undefined): string {
 }
 
 export function ReadAloudButton({ rowId, sessionId, speak, text }: ReadAloudButtonProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { state, start, stop } = useReadAloudPlayer(sessionId, speak);
   const rowKey = String(rowId);
   const isThisRow = state.rowId === rowKey;

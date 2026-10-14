@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { IServiceAccessor } from "@luan/services";
+import type { IServiceAccessor } from "@quin/services";
 
 const workspaceSettingsLayerMock = vi.fn(() => null);
 

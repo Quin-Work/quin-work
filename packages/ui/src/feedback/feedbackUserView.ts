@@ -1,5 +1,5 @@
 import type { LocaleFormatters } from "@/i18n/formatters.js";
-import type { FeedbackComment, FeedbackTicketStatus } from "@luan/shared";
+import type { FeedbackComment, FeedbackTicketStatus } from "@quin/shared";
 
 type MessageFormatter = (descriptor: { id: string }, values?: Record<string, string>) => string;
 

@@ -10,7 +10,7 @@ import {
   collectHighspeedCardShareBlockers,
   listHighspeedCardsAwaitingAutoShare,
 } from "@/highspeed/highspeedShareDiagnostics.js";
-import type { HighspeedCardSnapshot } from "@luan/shared";
+import type { HighspeedCardSnapshot } from "@quin/shared";
 
 function makeCard(cardId: string, expiresAt: number): HighspeedCardSnapshot {
   return {

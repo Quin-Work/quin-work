@@ -1,5 +1,5 @@
 /**
- * i18n 键对齐校验（PRD-Luan-Work.md FR-9.1，P0）。
+ * i18n 键对齐校验（PRD-Quin-Work.md FR-9.1，P0）。
  *
  *   pnpm i18n:check
  *
@@ -40,12 +40,12 @@ const CATALOGS: readonly CatalogPair[] = [
       {
         locale: "en-US",
         exportName: "enUS",
-        modulePath: "apps/luan-cli/packages/i18n/src/locales/en-US.ts",
+        modulePath: "apps/quin-cli/packages/i18n/src/locales/en-US.ts",
       },
       {
         locale: "zh-CN",
         exportName: "zhCN",
-        modulePath: "apps/luan-cli/packages/i18n/src/locales/zh-CN.ts",
+        modulePath: "apps/quin-cli/packages/i18n/src/locales/zh-CN.ts",
       },
     ],
   },

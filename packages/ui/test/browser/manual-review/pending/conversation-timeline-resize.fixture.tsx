@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { UserInputRow } from "@luan/shared/luan-protocol-v4";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import type { UserInputRow } from "@quin/shared/quin-protocol-v4";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { ConversationTimeline } from "@/v4/ConversationTimeline.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
@@ -28,7 +28,7 @@ function Fixture() {
   const locate = useRef<((target: { unitIndex: number; rowId: number }) => void) | null>(null);
   return (
     <TooltipProvider>
-      <LuanIntlProvider initialLocale={query.get("mobile") === "true" ? "en-US" : "zh-CN"}>
+      <QuinIntlProvider initialLocale={query.get("mobile") === "true" ? "en-US" : "zh-CN"}>
         <div className="flex h-dvh min-w-0 flex-col bg-background text-foreground">
           <nav className="flex shrink-0 gap-2 text-ui-caption">
             <button onClick={() => setSession((value) => (value === "a" ? "b" : "a"))}>
@@ -77,7 +77,7 @@ function Fixture() {
             />
           </div>
         </div>
-      </LuanIntlProvider>
+      </QuinIntlProvider>
     </TooltipProvider>
   );
 }

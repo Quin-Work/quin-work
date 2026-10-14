@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseModelConfig, createRegistryModelConfig } from "../src/index.js";
-import { completeModelConfigDataSchema, modelConfigDataSchema } from "@luan/shared/model-config";
+import { completeModelConfigDataSchema, modelConfigDataSchema } from "@quin/shared/model-config";
 
 const complete = {
   enabled: true,

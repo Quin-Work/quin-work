@@ -36,7 +36,7 @@ test("标题回退链：title → description → kind，且归一成单行", ()
 test("kind 是**契约必填**：三级全空会抛错，而不是悄悄给个常量标题", () => {
   // `|| "permission"` 作用在 normalizeInlineText 的**返回值**上，所以三级全空会先在
   // normalizeInlineText 里对 undefined 调 trim 而抛错。契约内不可达
-  //（`LuanPermissionRequest.kind` 是必填 string）；钉住它是为了别让人误以为"全空也能拿到标题"。
+  //（`QuinPermissionRequest.kind` 是必填 string）；钉住它是为了别让人误以为"全空也能拿到标题"。
   assert.throws(() => preview({}, { description: undefined, kind: undefined, title: undefined }));
 });
 

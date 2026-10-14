@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 import { useAppPanels } from "@/hooks/useAppPanels.js";
 import {
   buildTaskSidePaneMemoryKey,
@@ -16,7 +16,7 @@ const { closeSessionMock } = vi.hoisted(() => ({
 
 vi.mock("@/hooks/useServices.js", () => ({
   useServices: () => ({
-    luanSessionService: { closeSession: closeSessionMock },
+    quinSessionService: { closeSession: closeSessionMock },
   }),
 }));
 

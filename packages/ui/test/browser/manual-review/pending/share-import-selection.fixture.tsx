@@ -1,18 +1,18 @@
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IServiceAccessor, IModelSelectionService, ModelSelectionView } from "@luan/services";
-import type { IPlatformService } from "@luan/shared";
-import { resolveEffectiveModelSelection, type ProviderRegistryView } from "@luan/provider";
+import type { IServiceAccessor, IModelSelectionService, ModelSelectionView } from "@quin/services";
+import type { IPlatformService } from "@quin/shared";
+import { resolveEffectiveModelSelection, type ProviderRegistryView } from "@quin/provider";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { TabStoreProvider } from "@/store/TabStoreProvider.js";
-import { LuanIntlProvider, useLuanIntl } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider, useQuinIntl } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { V4ComposerModeSwitch } from "@/v4/composer/V4ComposerModeControls.js";
 import { ThoughtLevelCycleControl } from "@/chat-input-toolbar/ThoughtLevelCycleControl.js";
 import { ModelConfigSelect } from "@/ModelConfigSelect.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
-import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/luanCustomModelValue.js";
+import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/quinCustomModelValue.js";
 import { captureComposerRecentSubmission } from "@/lib/composerRecent.js";
 import { useDraftConfigControl } from "@/v4/composer/useDraftConfigControl.js";
 import { persistV4ComposerDraft, readV4ComposerDraft } from "@/v4/composer/composerDraftStore.js";
@@ -61,7 +61,7 @@ const modelSelectionService: IModelSelectionService = {
   onDidChange: () => ({ dispose() {} }),
 };
 const services = {
-  luanSessionService: {},
+  quinSessionService: {},
   settingService: { get: async () => ({}) },
 } as unknown as IServiceAccessor;
 const platform = {} as IPlatformService;
@@ -80,7 +80,7 @@ document.documentElement.className =
   params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
 
 function Fixture() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [sessionId, setSessionId] = useState<string | null>("unrelated-history");
   const [ready, setReady] = useState(source !== "delayed");
   const [picker, setPicker] = useState<V4ComposerConfigPicker | null>(null);
@@ -188,11 +188,11 @@ createRoot(document.getElementById("root")!).render(
   <ServiceProvider services={services}>
     <PlatformProvider platform={platform}>
       <TabStoreProvider>
-        <LuanIntlProvider locale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
+        <QuinIntlProvider locale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
           <TooltipProvider>
             <Fixture />
           </TooltipProvider>
-        </LuanIntlProvider>
+        </QuinIntlProvider>
       </TabStoreProvider>
     </PlatformProvider>
   </ServiceProvider>,

@@ -43,7 +43,7 @@ function expectStatus(result, status, label) {
 function verifyBashEmbeddedSearch(plan) {
   const buildResult = execute(
     "pnpm",
-    ["--dir", repoRoot, "--filter", "@luan/bootstrap^...", "--if-present", "build"],
+    ["--dir", repoRoot, "--filter", "@quin/bootstrap^...", "--if-present", "build"],
     { cwd: repoRoot, env: process.env },
   );
   expectStatus(buildResult, 0, "Bash embedded search dependency build");
@@ -52,7 +52,7 @@ function verifyBashEmbeddedSearch(plan) {
     "pnpm",
     [
       "--dir",
-      join(repoRoot, "apps/luan-cli"),
+      join(repoRoot, "apps/quin-cli"),
       "exec",
       "vitest",
       "run",
@@ -64,10 +64,10 @@ function verifyBashEmbeddedSearch(plan) {
       cwd: repoRoot,
       env: {
         ...process.env,
-        ...(plan.bfsPath ? { LUAN_BFS_BINARY: plan.bfsPath } : {}),
-        LUAN_REQUIRE_NATIVE_SEARCH_E2E: "1",
-        LUAN_RG_BINARY: plan.rgPath,
-        LUAN_UGREP_BINARY: plan.ugrepPath,
+        ...(plan.bfsPath ? { QUIN_BFS_BINARY: plan.bfsPath } : {}),
+        QUIN_REQUIRE_NATIVE_SEARCH_E2E: "1",
+        QUIN_RG_BINARY: plan.rgPath,
+        QUIN_UGREP_BINARY: plan.ugrepPath,
       },
     },
   );
@@ -80,11 +80,11 @@ function verifyBashEmbeddedSearch(plan) {
 }
 
 async function resolveNativeSearchPlan(outputDir) {
-  const targetPlatform = process.env.LUAN_TARGET_OS?.trim() || process.platform;
-  const targetArch = process.env.LUAN_TARGET_ARCH?.trim() || process.arch;
-  const bfsPath = process.env.LUAN_BFS_BINARY?.trim();
-  const rgPath = process.env.LUAN_RG_BINARY?.trim();
-  const ugrepPath = process.env.LUAN_UGREP_BINARY?.trim();
+  const targetPlatform = process.env.QUIN_TARGET_OS?.trim() || process.platform;
+  const targetArch = process.env.QUIN_TARGET_ARCH?.trim() || process.arch;
+  const bfsPath = process.env.QUIN_BFS_BINARY?.trim();
+  const rgPath = process.env.QUIN_RG_BINARY?.trim();
+  const ugrepPath = process.env.QUIN_UGREP_BINARY?.trim();
   const normalizedPlatform = normalizeNativeSearchPlatform(targetPlatform);
   const requiresBfs = normalizedPlatform !== "win32";
   if (!requiresBfs) {
@@ -101,8 +101,8 @@ async function resolveNativeSearchPlan(outputDir) {
       Boolean(bfsPath || rgPath || ugrepPath),
       false,
       requiresBfs
-        ? "LUAN_BFS_BINARY, LUAN_RG_BINARY, and LUAN_UGREP_BINARY must be provided together"
-        : "LUAN_RG_BINARY and LUAN_UGREP_BINARY must be provided together",
+        ? "QUIN_BFS_BINARY, QUIN_RG_BINARY, and QUIN_UGREP_BINARY must be provided together"
+        : "QUIN_RG_BINARY and QUIN_UGREP_BINARY must be provided together",
     );
     buildNativeSearchTools({
       platform: targetPlatform,
@@ -146,7 +146,7 @@ async function main() {
     process.platform === "darwin" || process.platform === "linux" || process.platform === "win32",
     "this E2E must run on macOS, Linux, or Windows",
   );
-  const e2eRoot = mkdtempSync(join(tmpdir(), "luan-native-search-e2e-"));
+  const e2eRoot = mkdtempSync(join(tmpdir(), "quin-native-search-e2e-"));
 
   try {
     const plan = await resolveNativeSearchPlan(join(e2eRoot, "runtime-tools"));

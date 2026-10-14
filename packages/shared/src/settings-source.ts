@@ -1,4 +1,4 @@
-export type SettingsDirectorySource = "luan" | "agents" | "claude";
+export type SettingsDirectorySource = "quin" | "agents" | "claude";
 
 export type SettingsDirectoryScope = "user" | "project";
 

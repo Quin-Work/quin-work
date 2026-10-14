@@ -1,7 +1,7 @@
 # 画板（Board）移植规格 — 基于 Quickdraw 的自研无限画布
 
 > 需求：把 [quickdrawjs/quickdraw](https://github.com/quickdrawjs/quickdraw)（MIT）**按源码复刻重构**
-> 为 Luan Work 自己的画板引擎（不引入它的 npm 包），并重做右侧面板里无限画布的布局。
+> 为 Quin Work 自己的画板引擎（不引入它的 npm 包），并重做右侧面板里无限画布的布局。
 > 本文档是移植的规格与进度账本；每完成一层在这里勾掉一项。
 
 ## 一、为什么是 Quickdraw、为什么是"移植源码"
@@ -44,13 +44,13 @@ packages/ui/src/board/
 | 铅笔 | `freehand.js`（103 行） | ✅ `engine/freehand.ts` + 7 条用例 |
 | 形状绘制/命中 | `shapes.js`（617 行） | ⬜ 拆为 `shapes/`（draw/geo/arrow/text/note/image） |
 | 编辑器 | `editor.js`（1911 行） | ⬜ 拆为 `editor/`（camera/tools/pointer/gestures/render/shortcuts/text） |
-| 工具条 | `ui.js`（598 行） | ⬜ **不移植原 DOM 工具条**：改为 Luan Work 的 React 工具条（见第五节） |
+| 工具条 | `ui.js`（598 行） | ⬜ **不移植原 DOM 工具条**：改为 Quin Work 的 React 工具条（见第五节） |
 | 样式 | `quickdraw.css`（469 行） | ⬜ 按面板布局重做时裁剪移植 |
-| 面板整合 | — | ✅ 画板宿主已是**默认引擎**（`boardEngineFlag`：没存过就是画板；`?board=0` / `luan:board-engine=0` 是回到旧画布的临时退路）；旧实现的删除见第六节 |
+| 面板整合 | — | ✅ 画板宿主已是**默认引擎**（`boardEngineFlag`：没存过就是画板；`?board=0` / `quin:board-engine=0` 是回到旧画布的临时退路）；旧实现的删除见第六节 |
 
-## 四、与 Luan Work 画布的整合设计（关键决策）
+## 四、与 Quin Work 画布的整合设计（关键决策）
 
-Luan 画布的本质是"**产物桌面**"：节点内容是会话/工具产物（图片、视频流、HTML 沙箱、文件卡片），
+Quin 画布的本质是"**产物桌面**"：节点内容是会话/工具产物（图片、视频流、HTML 沙箱、文件卡片），
 这些是 React 组件，**画不进 canvas 2D**。因此整合方案是 Quickdraw 的引擎做"板"，产物节点做"覆盖层"：
 
 1. **板（canvas 2D）**：Quickdraw 引擎负责纸面、网格、自由手绘、形状、箭头、便签、文字、

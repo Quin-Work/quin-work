@@ -1,5 +1,5 @@
 {
-  "name": "@luan/server",
+  "name": "@quin/server",
   "private": true,
   "type": "module",
   "exports": {
@@ -19,11 +19,11 @@
   "dependencies": {
     "@hono/node-server": "^1.19.11",
     "@hono/node-ws": "^1.3.0",
-    "@luan/client": "workspace:*",
-    "@luan/collab": "workspace:*",
-    "@luan/rpc": "workspace:*",
-    "@luan/services": "workspace:*",
-    "@luan/shared": "workspace:*",
+    "@quin/client": "workspace:*",
+    "@quin/collab": "workspace:*",
+    "@quin/rpc": "workspace:*",
+    "@quin/services": "workspace:*",
+    "@quin/shared": "workspace:*",
     "@lydell/node-pty-darwin-arm64": "1.2.0-beta.10",
     "@lydell/node-pty-darwin-x64": "1.2.0-beta.10",
     "@lydell/node-pty-linux-arm64": "1.2.0-beta.10",

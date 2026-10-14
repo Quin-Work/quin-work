@@ -3,7 +3,7 @@ import test from "node:test";
 import { createLocaleFormatters } from "../src/i18n/formatters.js";
 
 /**
- * 区域格式统一入口（PRD-Luan-Work.md FR-9.6 / FR-9.7）。
+ * 区域格式统一入口（PRD-Quin-Work.md FR-9.6 / FR-9.7）。
  *
  * 断言的重点是**跟随应用语言而不是系统区域**：同一个值在 zh-CN 与 en-US 下必须给出各自的格式。
  * 这层差异在英文系统上完全看不出来，只在「中文系统 + 英文界面」或反过来时才现形，

@@ -34,7 +34,7 @@ describe("ProviderConfig access / api boundaries", () => {
   });
 
   it("递归 Overlay Provider、Access 与 API 字段", () => {
-    const luanBuiltin = new ProviderConfig({
+    const quinBuiltin = new ProviderConfig({
       group: "standard-personal",
       logo: { type: "builtin", key: "deepseek" },
       access: new ApiKeyAccessConfig({
@@ -51,12 +51,12 @@ describe("ProviderConfig access / api boundaries", () => {
       api: new ProviderApiConfig({ headers: { "X-Team": "agent" } }),
     });
 
-    const effective = luanBuiltin.overlay(personal);
+    const effective = quinBuiltin.overlay(personal);
 
     // 名称由规则外层 overlay 测试覆盖；此处只验证执行配置。
     expect(effective.logo).toEqual({ type: "builtin", key: "deepseek" });
 
-    expect(luanBuiltin.overlay(new ProviderConfig({ logo: null })).logo).toBeNull();
+    expect(quinBuiltin.overlay(new ProviderConfig({ logo: null })).logo).toBeNull();
     expect(effective.access).toMatchObject({
       type: "api-key",
       apiKey: "sk-personal",
@@ -91,7 +91,7 @@ describe("ProviderConfig access / api boundaries", () => {
           api: {
             type: "anthropic-messages",
             baseUrl: "https://plan.example.com/anthropic",
-            headers: { "X-Static": "luanBuiltin" },
+            headers: { "X-Static": "quinBuiltin" },
           },
           builtinModelIds: ["glm-5"],
         },
@@ -130,7 +130,7 @@ describe("ProviderConfig access / api boundaries", () => {
       access: { type: "zhipu-account", accountType: "zai", mode: "off-peak", entitled: true },
       api: {
         type: "anthropic-messages",
-        baseUrl: "https://www.luanwork.com/api/v1/off-peak/anthropic",
+        baseUrl: "https://www.quinwork.com/api/v1/off-peak/anthropic",
       },
       builtinModelIds: ["GLM-5.2"],
     });
@@ -144,7 +144,7 @@ describe("ProviderConfig access / api boundaries", () => {
       access: { type: "zhipu-account", accountType: "zai", mode: "off-peak", entitled: true },
       api: {
         type: "anthropic-messages",
-        baseUrl: "https://www.luanwork.com/api/v1/off-peak/anthropic",
+        baseUrl: "https://www.quinwork.com/api/v1/off-peak/anthropic",
       },
       builtinModelIds: ["GLM-5.2"],
     });
@@ -184,7 +184,7 @@ describe("ProviderConfig access / api boundaries", () => {
   });
 
   it("Account 层可以在最后补入账号约束和模型成员", () => {
-    const luanBuiltin = new ProviderConfig({
+    const quinBuiltin = new ProviderConfig({
       group: "zai-family",
       access: new ZhipuAccountAccessConfig({
         accountType: "zai",
@@ -202,12 +202,12 @@ describe("ProviderConfig access / api boundaries", () => {
       builtinModelIds: ["glm-5"],
     });
 
-    expect(luanBuiltin.validateComplete(["providers", "plan"])).toContainEqual({
+    expect(quinBuiltin.validateComplete(["providers", "plan"])).toContainEqual({
       code: "required-field-missing",
       path: ["providers", "plan", "access", "entitled"],
       message: "缺少必填配置 providers.plan.access.entitled",
     });
-    expect(luanBuiltin.overlay(account).validateComplete()).toEqual([]);
+    expect(quinBuiltin.overlay(account).validateComplete()).toEqual([]);
   });
 
   it("API Key Access 必须在最终 Overlay 后取得 API Key", () => {
@@ -252,7 +252,7 @@ describe("ProviderConfig access / api boundaries", () => {
   });
 
   it("后层显式切换 Access 类型时整体采用新的访问方式", () => {
-    const luanBuiltin = new ProviderConfigMap([
+    const quinBuiltin = new ProviderConfigMap([
       [
         "provider",
         new ProviderConfig({
@@ -273,7 +273,7 @@ describe("ProviderConfig access / api boundaries", () => {
       ],
     ]);
 
-    expect(luanBuiltin.overlay(account).get("provider")?.access).toMatchObject({
+    expect(quinBuiltin.overlay(account).get("provider")?.access).toMatchObject({
       type: "zhipu-account",
     });
   });
@@ -310,7 +310,7 @@ describe("ProviderConfig access / api boundaries", () => {
     }
     expect(() =>
       parseProviderConfig({
-        access: { type: "api-key", apiKey: "secret", requestSigning: "luan-v4" },
+        access: { type: "api-key", apiKey: "secret", requestSigning: "quin-v4" },
       }),
     ).toThrow();
   });

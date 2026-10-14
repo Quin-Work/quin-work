@@ -20,14 +20,14 @@ import {
   workflowLaunchMetaSchema,
   workflowNotificationMetaSchema,
   workflowSettingsAmendMetaSchema,
-} from "../src/luan-protocol-v4/rows.js";
+} from "../src/quin-protocol-v4/rows.js";
 import {
   backgroundResultOriginMetaSchema as metaBackgroundResultOriginMetaSchema,
   workflowLaunchMetaSchema as metaWorkflowLaunchMetaSchema,
-} from "../src/luan-protocol-v4/workflow-row-meta.js";
+} from "../src/quin-protocol-v4/workflow-row-meta.js";
 
 /**
- * ConversationRow（`packages/shared/src/luan-protocol-v4/rows.ts`）的可观察契约。
+ * ConversationRow（`packages/shared/src/quin-protocol-v4/rows.ts`）的可观察契约。
  *
  * 这个模块运行时只有 schema，没有函数，所以断言的对象就是「边界校验器」本身：
  * 1. **合法形状必须过**——每个 kind 的最小合法行先立起来，后面的负例才有意义
@@ -69,7 +69,7 @@ function artifactSample(): Record<string, unknown> {
     mimeType: "application/pdf",
     sizeBytes: 10,
     sha256: SHA256,
-    ref: "luan-artifact://session%2F1/tool-result-1",
+    ref: "quin-artifact://session%2F1/tool-result-1",
     state: "current",
   };
 }
@@ -303,13 +303,13 @@ test("artifact 的 sizeBytes 允许 0，拒绝负数与小数；trim 后为空�
       artifactVersionId: "  v1  ",
       logicalArtifactKey: " k ",
       displayName: " n ",
-      ref: " luan-artifact://x ",
+      ref: " quin-artifact://x ",
     }),
   );
   assert.equal(parsed.artifactVersionId, "v1", "解析结果已被 trim");
   assert.equal(parsed.logicalArtifactKey, "k");
   assert.equal(parsed.displayName, "n");
-  assert.equal(parsed.ref, "luan-artifact://x");
+  assert.equal(parsed.ref, "quin-artifact://x");
 });
 
 test("assistantText 有 failed 终态，reasoning 的 state 闭集里没有", () => {

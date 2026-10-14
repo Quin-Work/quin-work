@@ -1,5 +1,5 @@
 import { resolvePluginIconSource } from "@/lib/pluginIconSource.js";
-import type { LuanPluginReferenceCatalogEntry } from "@luan/shared";
+import type { QuinPluginReferenceCatalogEntry } from "@quin/shared";
 import type { ConversationStoreStatus } from "@/v4/conversationProjectionStore.js";
 
 export function isSessionPluginCatalogReady(
@@ -25,7 +25,7 @@ export function hasPluginReferenceUserRows(
  */
 export function buildSessionPluginIconMap(
   authority: "session" | "workspace" | null,
-  entries: readonly LuanPluginReferenceCatalogEntry[],
+  entries: readonly QuinPluginReferenceCatalogEntry[],
 ): ReadonlyMap<string, string> {
   if (authority !== "session") {
     return new Map();

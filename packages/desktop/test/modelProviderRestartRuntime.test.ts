@@ -42,15 +42,15 @@ describe("model provider restart runtime", () => {
   });
 
   it("通过正式 Model Selection Config 设置冷启动默认模型", async () => {
-    const homeDir = await mkdtemp(join(tmpdir(), "luan-restart-selection-"));
-    vi.stubEnv("LUAN_E2E_HOME_DIR", homeDir);
+    const homeDir = await mkdtemp(join(tmpdir(), "quin-restart-selection-"));
+    vi.stubEnv("QUIN_E2E_HOME_DIR", homeDir);
     const { seedTurboAgentStartupModel } =
       await import("./e2e/helpers/model-provider-restart-runtime.js");
 
     await seedTurboAgentStartupModel("provider-a", "model-a");
 
     expect(
-      JSON.parse(await readFile(join(homeDir, ".luan", "v2", "provider_config.json"), "utf-8")),
+      JSON.parse(await readFile(join(homeDir, ".quin", "v2", "provider_config.json"), "utf-8")),
     ).toEqual({
       schemaVersion: 1,
       config: {
@@ -61,7 +61,7 @@ describe("model provider restart runtime", () => {
       },
     });
     await expect(
-      stat(join(homeDir, "LuanProject", ".luan", "config.json")),
+      stat(join(homeDir, "QuinProject", ".quin", "config.json")),
     ).rejects.toMatchObject({ code: "ENOENT" });
   });
 });

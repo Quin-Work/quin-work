@@ -7,7 +7,7 @@ import {
   type DatabaseStartupState,
   type DatabaseMigrationFacts,
   type StartupDiskSummary,
-} from "@luan/shared";
+} from "@quin/shared";
 
 type Report = (
   phase: DatabaseStartupState["phase"],

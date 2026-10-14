@@ -1,36 +1,36 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { useWorkspaceActiveTaskState } from "@/hooks/useWorkspaceActiveTaskState.js";
 
 const { activeWorkspaceState } = vi.hoisted(() => ({
   activeWorkspaceState: {
     current: {
-      optimisticTaskListByTaskId: {} as Record<string, LuanTaskMeta>,
-      taskListCache: [] as LuanTaskMeta[],
+      optimisticTaskListByTaskId: {} as Record<string, QuinTaskMeta>,
+      taskListCache: [] as QuinTaskMeta[],
       taskMessagesByTaskId: {} as Record<string, unknown[]>,
     },
   },
 }));
 
-vi.mock("@/store/luanSessionStore.js", () => ({
+vi.mock("@/store/quinSessionStore.js", () => ({
   getTaskMessages: (
     workspaceState: { taskMessagesByTaskId?: Record<string, unknown[]> },
     taskId: string,
   ) => workspaceState.taskMessagesByTaskId?.[taskId] ?? [],
   getTaskMeta: (
     workspaceState: {
-      optimisticTaskListByTaskId?: Record<string, LuanTaskMeta>;
-      taskListCache?: LuanTaskMeta[];
+      optimisticTaskListByTaskId?: Record<string, QuinTaskMeta>;
+      taskListCache?: QuinTaskMeta[];
     },
     taskId: string,
   ) =>
     workspaceState.optimisticTaskListByTaskId?.[taskId] ??
     workspaceState.taskListCache?.find((task) => task.taskId === taskId) ??
     null,
-  selectWorkspaceLuanState: () => activeWorkspaceState.current,
-  useLuanSessionStore: (selector: (state: Record<string, unknown>) => unknown) =>
+  selectWorkspaceQuinState: () => activeWorkspaceState.current,
+  useQuinSessionStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({}),
 }));
 
@@ -60,7 +60,7 @@ vi.mock("@/hooks/useTaskSessionFilePath.js", () => ({
   }),
 }));
 
-function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTaskMeta(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     createdAt: 1,
     mode: "default",
@@ -154,7 +154,7 @@ describe("useWorkspaceActiveTaskState", () => {
   });
 
   it("reuses resolvedActiveTaskMeta reference when stream updates keep meta fields equal", () => {
-    const observedMetas: Array<LuanTaskMeta | null | undefined> = [];
+    const observedMetas: Array<QuinTaskMeta | null | undefined> = [];
     const root: Root = createRoot(installMinimalDom());
 
     function Probe({ renderId }: { renderId: number }) {

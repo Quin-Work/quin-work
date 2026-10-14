@@ -7,7 +7,7 @@ import { applyEvolutionProposal, resolveEvolutionRoot } from "./apply.js";
 import { AGENTS_FILE_NAME, classifyEvolutionTarget, type EvolutionProposal } from "./proposal.js";
 
 /**
- * 回放验证（PRD-Luan-Work.md FR-18.E3）：**只有不劣化的候选才进入审批**。
+ * 回放验证（PRD-Quin-Work.md FR-18.E3）：**只有不劣化的候选才进入审批**。
  *
  * 这一层是"自动进化"和"自动改文件"的分界线。它做三件事：
  *
@@ -56,18 +56,18 @@ const SANDBOX_ASSET_DIRECTORIES = [
   "skills",
   ".agents/skills",
   "agents",
-  ".luan/agents",
+  ".quin/agents",
   "workflows",
-  ".luan/workflows",
+  ".quin/workflows",
   "prompts",
-  ".luan/prompts",
+  ".quin/prompts",
 ] as const;
 
 export async function createReplaySandbox(params: {
   rootDir: string;
   proposal: EvolutionProposal;
 }): Promise<{ sandboxDir: string; cleanup: () => Promise<void> }> {
-  const sandboxDir = await mkdtemp(join(tmpdir(), "luan-evolution-replay-"));
+  const sandboxDir = await mkdtemp(join(tmpdir(), "quin-evolution-replay-"));
   const root = resolve(params.rootDir);
 
   const cleanupQuietly = async (): Promise<void> => {
@@ -284,7 +284,7 @@ export function evaluateReplayGate(params: { replay?: ReplayResult }): {
   if (!replay) {
     return {
       allowed: false,
-      reason: "这份提案还没有回放验证记录；先跑 `luan evolution replay`，或显式 --force 承担风险",
+      reason: "这份提案还没有回放验证记录；先跑 `quin evolution replay`，或显式 --force 承担风险",
     };
   }
   if (replay.verdict === "degraded") {

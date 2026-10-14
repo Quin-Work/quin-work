@@ -1,5 +1,5 @@
 /**
- * 桌面端连接自托管实例：发起登录与交接码交换（PRD-Luan-Work.md FR-4.15）。
+ * 桌面端连接自托管实例：发起登录与交接码交换（PRD-Quin-Work.md FR-4.15）。
  *
  * 与 `selfHostedEntitlement`（只读额度面）分开的理由：这里会**写**一份凭据（会话令牌）到设置里，
  * 而额度面只读。两者共用同一个 `baseUrl`，但失败语义完全不同——读不到额度只是少一块信息，
@@ -8,7 +8,7 @@
  * 三条不变量：
  *   1. **绝不抛**：调用点在渲染流程里，抛出会把一次"用户点了取消"变成界面崩溃；
  *   2. **码只交一次**：交换失败不回退重试（码是一次性的，重试只会得到"已失效"）；
- *   3. **只认自己的回调**：`luan://oauth/callback` 这个深链接官方登录也在用，
+ *   3. **只认自己的回调**：`quin://oauth/callback` 这个深链接官方登录也在用，
  *      所以必须同时满足"带握手标记 + state 是我们记住的那个"，才认领。
  */
 
@@ -84,7 +84,7 @@ export function resolveSelfHostedHandoff(
     return undefined;
   }
   if (
-    parsed.protocol !== "luan:" ||
+    parsed.protocol !== "quin:" ||
     parsed.hostname !== "oauth" ||
     parsed.pathname !== "/callback"
   ) {

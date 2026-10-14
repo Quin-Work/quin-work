@@ -1,5 +1,5 @@
-const TASK_NOTIFICATION_ENABLED_STORAGE_KEY = "luan-notification-enabled";
-const TASK_NOTIFICATION_SOUND_ENABLED_STORAGE_KEY = "luan-notification-sound-enabled";
+const TASK_NOTIFICATION_ENABLED_STORAGE_KEY = "quin-notification-enabled";
+const TASK_NOTIFICATION_SOUND_ENABLED_STORAGE_KEY = "quin-notification-sound-enabled";
 
 function readStoredBoolean(key: string, defaultValue: boolean): boolean {
   try {

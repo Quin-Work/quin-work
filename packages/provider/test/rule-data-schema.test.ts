@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completeModelConfigDataSchema } from "@luan/shared/model-config";
+import { completeModelConfigDataSchema } from "@quin/shared/model-config";
 import { extractManualModelConfig } from "../src/index.js";
 import {
   builtinModelConfigRulesSchema,

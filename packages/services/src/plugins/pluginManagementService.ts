@@ -1,13 +1,13 @@
 // 设置页插件管理薄服务实现——plugins/* 旧协议词的唯一 host 侧消费点。
-// 插件安装/市场/启停的事实源在 luan-cli 进程（读写 ~/.luan 插件目录并热更新
+// 插件安装/市场/启停的事实源在 quin-cli 进程（读写 ~/.quin 插件目录并热更新
 // 运行态），host 无副本，故实现保持 agent 协议往返；收敛价值在 UI 层不再直触
-// ILuanAgentService，词表消费面从 UI 散点收拢到本文件一处。
-import type { ILuanAgentService } from "../agent-runtime/luanAgent.js";
+// IQuinAgentService，词表消费面从 UI 散点收拢到本文件一处。
+import type { IQuinAgentService } from "../agent-runtime/quinAgent.js";
 import type { IPluginManagementService } from "./pluginManagement.js";
 
 export interface PluginManagementServiceDependencies {
-  luanAgentService: Pick<
-    ILuanAgentService,
+  quinAgentService: Pick<
+    IQuinAgentService,
     | "listPlugins"
     | "getPluginReferenceCatalog"
     | "resolveSuggestedPluginReference"
@@ -33,7 +33,7 @@ export interface PluginManagementServiceDependencies {
 export function createPluginManagementService(
   dependencies: PluginManagementServiceDependencies,
 ): IPluginManagementService {
-  const agent = dependencies.luanAgentService;
+  const agent = dependencies.quinAgentService;
   return {
     listPlugins: (params) => agent.listPlugins(params),
     getPluginReferenceCatalog: (params) => agent.getPluginReferenceCatalog(params),

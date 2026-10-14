@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { isValidCronExpr, type IClientScenesService } from "@luan/services";
+import { isValidCronExpr, type IClientScenesService } from "@quin/services";
 import {
   isClientScenesBusinessError,
   useClientScenesResource,

@@ -1,4 +1,4 @@
-import type { Locale, SkillScope } from "@luan/shared";
+import type { Locale, SkillScope } from "@quin/shared";
 
 interface SkillDisplayCandidate {
   name: string;
@@ -22,7 +22,7 @@ const OFFICIAL_BUILTIN_PLUGIN_NAMES = new Set([
   "skill-creator",
   "plugin-creator",
   "superpowers",
-  "luan-guide",
+  "quin-guide",
 ]);
 
 const OFFICIAL_PLUGIN_PATH_MARKERS = [
@@ -40,7 +40,7 @@ const OFFICIAL_PLUGIN_PATH_MARKERS = [
   "/skill-creator-plugin/",
   "/plugin-creator-plugin/",
   "/superpowers-plugin/",
-  "/luan-guide-plugin/",
+  "/quin-guide-plugin/",
 ];
 
 const BUILTIN_SKILL_DESCRIPTIONS: Record<string, Record<Locale, string>> = {
@@ -53,9 +53,9 @@ const BUILTIN_SKILL_DESCRIPTIONS: Record<string, Record<Locale, string>> = {
     "en-US": "Use before any creative work, including creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements, and design before implementation.",
   },
   "control-browser": {
-    "zh-CN": "控制 Luan 内置浏览器，用于打开、检查、点击、输入、截图或验证网页和本地开发页面。",
+    "zh-CN": "控制 Quin 内置浏览器，用于打开、检查、点击、输入、截图或验证网页和本地开发页面。",
     "en-US":
-      "Control Luan's built-in browser to open, inspect, click, type, screenshot, or verify webpages and local development targets.",
+      "Control Quin's built-in browser to open, inspect, click, type, screenshot, or verify webpages and local development targets.",
   },
   "dispatching-parallel-agents": {
     "zh-CN": "面对 2 个以上彼此独立、无共享状态或顺序依赖的任务时使用。",
@@ -94,12 +94,12 @@ const BUILTIN_SKILL_DESCRIPTIONS: Record<string, Record<Locale, string>> = {
     "en-US": "Use when completing tasks, implementing major features, or before merging to verify work meets requirements.",
   },
   "restore-legacy-sessions": {
-    "zh-CN": "检查、规划或执行 ACP 时代 Luan Work 旧 session 恢复到新的 Luan Work 任务与会话库。",
-    "en-US": "Inspect, plan, or restore old ACP-era Luan Work sessions into the new Luan Work task and session stores.",
+    "zh-CN": "检查、规划或执行 ACP 时代 Quin Work 旧 session 恢复到新的 Quin Work 任务与会话库。",
+    "en-US": "Inspect, plan, or restore old ACP-era Quin Work sessions into the new Quin Work task and session stores.",
   },
   "plugin-creator": {
-    "zh-CN": "创建、校验 Luan 插件，并指导本地安装与更新。",
-    "en-US": "Create and validate Luan plugins, and guide local installation and updates.",
+    "zh-CN": "创建、校验 Quin 插件，并指导本地安装与更新。",
+    "en-US": "Create and validate Quin plugins, and guide local installation and updates.",
   },
   "skill-creator": {
     "zh-CN": "创建新技能、编辑现有技能并迭代措辞。适用于从零编写 SKILL.md、改进已有技能、把重复工作流沉淀为可复用技能，或优化技能描述以提升触发可靠性。",
@@ -131,9 +131,9 @@ const BUILTIN_SKILL_DESCRIPTIONS: Record<string, Record<Locale, string>> = {
   },
   "web-gui-tester": {
     "zh-CN":
-      "使用 Luan Browser Use 对网页和本地 Web 前端执行纯 GUI 黑盒测试，通过真实用户交互、DOM 语义证据和截图验证功能、交互与响应式布局。",
+      "使用 Quin Browser Use 对网页和本地 Web 前端执行纯 GUI 黑盒测试，通过真实用户交互、DOM 语义证据和截图验证功能、交互与响应式布局。",
     "en-US":
-      "Run pure GUI black-box tests against websites and local web frontends with Luan Browser Use, combining real user interactions, semantic DOM evidence, and inspected screenshots.",
+      "Run pure GUI black-box tests against websites and local web frontends with Quin Browser Use, combining real user interactions, semantic DOM evidence, and inspected screenshots.",
   },
   "writing-plans": {
     "zh-CN": "已有规格或多步骤任务需求，在动代码前用于编写实现计划。",

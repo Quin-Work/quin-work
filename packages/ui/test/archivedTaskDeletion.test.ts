@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ILuanTaskService } from "@luan/services";
+import type { IQuinTaskService } from "@quin/services";
 import {
   collectArchivedTaskDeletion,
   deleteArchivedTaskSelection,
@@ -18,7 +18,7 @@ function workspace(identity?: string, count = 25): ArchivedTaskDeletionWorkspace
           workspacePath: "/repo",
           workspaceIdentity: identity,
         })),
-      ) as unknown as ILuanTaskService["listArchivedTasks"],
+      ) as unknown as IQuinTaskService["listArchivedTasks"],
       deleteArchivedTasks: vi.fn(async ({ taskIds }: { taskIds: string[] }) => ({
         deletedTaskIds: taskIds,
         skippedTaskIds: [],

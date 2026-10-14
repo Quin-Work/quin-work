@@ -1,8 +1,8 @@
-import type { ApiClient } from "@luan/shared";
+import type { ApiClient } from "@quin/shared";
 import { readApiJson } from "../providers/api/apiJson.js";
 
 /**
- * 本地模型的自动探测（PRD-Luan-Work.md FR-3.3）。
+ * 本地模型的自动探测（PRD-Quin-Work.md FR-3.3）。
  *
  * 端点连通后**自动列出模型、一键导入**：用户不该为了接上本机在跑的 Ollama 去背模型名。
  *

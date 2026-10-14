@@ -1,4 +1,4 @@
-import { TID_WORKSPACE_ITEM, formatLuanAgentProcessName, testId } from "@luan/shared";
+import { TID_WORKSPACE_ITEM, formatQuinAgentProcessName, testId } from "@quin/shared";
 import {
   countAgentProcessRows,
   listAgentProcessIdentities,
@@ -26,11 +26,11 @@ export async function waitForActiveWorkspacePath(
         return await browser.execute((expectedPath) => {
           const tabStore = (
             window as Window & {
-              __luanTabStoreE2E?: {
+              __quinTabStoreE2E?: {
                 getState?: () => { activeWorkspacePath?: string | null };
               };
             }
-          ).__luanTabStoreE2E;
+          ).__quinTabStoreE2E;
           return tabStore?.getState?.().activeWorkspacePath === expectedPath;
         }, expectedWorkspacePath);
       } catch {
@@ -180,9 +180,9 @@ export async function assertStableAgentSelection(
   expect(identities).toHaveLength(expectedWorkspacePaths.length);
 
   const expected = new Set(expectedWorkspacePaths);
-  const placeholderPrefix = formatLuanAgentProcessName("placeholder");
+  const placeholderPrefix = formatQuinAgentProcessName("placeholder");
   for (const workspacePath of allWorkspacePaths) {
-    const formatted = formatLuanAgentProcessName("placeholder", workspacePath);
+    const formatted = formatQuinAgentProcessName("placeholder", workspacePath);
     const workspaceNameSuffix = formatted.slice(placeholderPrefix.length);
     const actual = await countAgentProcessRows({ workspaceNameSuffix });
     expect(actual).toBe(expected.has(workspacePath) ? 1 : 0);

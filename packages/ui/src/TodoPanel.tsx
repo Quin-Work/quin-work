@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { LuanPlanStep } from "@luan/shared";
+import type { QuinPlanStep } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   Plan,
@@ -20,17 +20,17 @@ import {
   ListTodo,
   LoaderIcon,
 } from "lucide-react";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "./components/lib/utils.js";
 
-const todoStatusIndicatorClasses: Record<LuanPlanStep["status"], string> = {
+const todoStatusIndicatorClasses: Record<QuinPlanStep["status"], string> = {
   pending: "text-foreground-subtlest",
   in_progress: "text-foreground",
   completed: "text-success",
 };
 
-const todoStatusContentClassesStreaming: Record<LuanPlanStep["status"], string> = {
+const todoStatusContentClassesStreaming: Record<QuinPlanStep["status"], string> = {
   pending: "text-foreground-subtle",
   in_progress: "animated-gradient-text",
   completed: "text-foreground-subtlest line-through",
@@ -38,7 +38,7 @@ const todoStatusContentClassesStreaming: Record<LuanPlanStep["status"], string> 
 
 // Bugfix: 任务停止/结束后 plan 可能还留着 in_progress 项，如果继续套 animated-gradient-text，
 // 面板就会一直显示 loading 态。非运行期降级为普通文本，仅保留状态色。
-const todoStatusContentClassesIdle: Record<LuanPlanStep["status"], string> = {
+const todoStatusContentClassesIdle: Record<QuinPlanStep["status"], string> = {
   pending: "text-foreground-subtle",
   in_progress: "text-foreground",
   completed: "text-foreground-subtlest line-through",
@@ -48,10 +48,10 @@ export function TodoPanel({
   plan,
   isStreaming,
 }: {
-  plan: LuanPlanStep[] | null;
+  plan: QuinPlanStep[] | null;
   isStreaming: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [isOpen, setIsOpen] = useState(false);
 
   if (!plan || plan.length === 0) {

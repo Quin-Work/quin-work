@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- Composer 用量入口集中维护多来源状态、弹层和重置交互；本阶段只迁移 Account Access，不拆分既有 UI 结构。 */
-import { type CodingPlanResetType } from "@luan/shared";
+import { type CodingPlanResetType } from "@quin/shared";
 import { Loader2 } from "lucide-react";
 import {
   useLayoutEffect,
@@ -20,7 +20,7 @@ import { CodingPlanUsageNotice } from "@/chat-input-toolbar/CodingPlanUsageNotic
 import { CodingPlanQuotaResetOpportunity } from "@/components/coding-plan-quota-reset/CodingPlanQuotaResetOpportunity.js";
 import { buildCodingPlanQuotaResetDialogConfig } from "@/components/coding-plan-quota-reset/buildCodingPlanQuotaResetDialogConfig.js";
 import { useCodingPlanQuotaResetUi } from "@/hooks/useCodingPlanQuotaResetUi.js";
-import type { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   findCodingPlanQuotaLimit,
   formatQuotaRemainingPercentage,
@@ -193,7 +193,7 @@ export function ChatCodingPlanUsageRemainingPanel({
   onQuotaResetDialogOpenChange,
 }: {
   config: ChatCodingPlanUsageRemainingConfig;
-  intl: ReturnType<typeof useLuanIntl>["intl"];
+  intl: ReturnType<typeof useQuinIntl>["intl"];
   locale: string;
   quotaResetDialogOpen?: boolean;
   separated?: boolean;
@@ -439,9 +439,9 @@ export function ChatCodingPlanUsageRemainingPanel({
           <ChatCodingPlanMcpUsageMeter
             color={mcpQuotaMeter.color}
             description={intl.formatMessage({
-              id: "sidebar.usage.plan.luanMcpDescription",
+              id: "sidebar.usage.plan.quinMcpDescription",
             })}
-            label={intl.formatMessage({ id: "sidebar.usage.plan.luanMcp" })}
+            label={intl.formatMessage({ id: "sidebar.usage.plan.quinMcp" })}
             percentage={getQuotaRemainingPercentage(mcpQuotaMeter.limit)}
             primaryQuotaCount={primaryQuotaMeters.length}
             resetTime={mcpQuotaMeter.resetTime}

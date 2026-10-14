@@ -1,6 +1,6 @@
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { TID_V4_COMPOSER_INPUT } from "@luan/shared";
+import { TID_V4_COMPOSER_INPUT } from "@quin/shared";
 import {
   clearAppData,
   setInputValueByTestIdDom,
@@ -219,10 +219,10 @@ async function seedLifecycleMarketplaceCache(
           // install/enable 操作看似卡死。该隔离 HOME 只需声明已刷新，PLG12 不验证公网目录。
           {
             addedAt: "2026-07-31T00:00:00.000Z",
-            description: "Deterministic offline Luan Work marketplace marker",
-            id: "luan-plugins-official",
+            description: "Deterministic offline Quin Work marketplace marker",
+            id: "quin-plugins-official",
             lastUpdated: "2099-01-01T00:00:00.000Z",
-            name: "luan-plugins-official",
+            name: "quin-plugins-official",
             pluginCount: 1,
             source: {
               source: "url",

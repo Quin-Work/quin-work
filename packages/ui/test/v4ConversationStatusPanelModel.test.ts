@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GitRepositorySummary } from "@luan/shared";
+import type { GitRepositorySummary } from "@quin/shared";
 import type {
   BackgroundWorkSummary,
   GoalState,
@@ -7,7 +7,7 @@ import type {
   ToolCallRow,
   WorkflowRunNode,
   WorkflowRunState,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
   buildConversationStatusPanelModel,
   resolveSoleRunningWorkflowRunTarget,

@@ -1,7 +1,7 @@
 import { act, createElement, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 
 type TestEvent = {
   bubbles?: boolean;
@@ -145,24 +145,24 @@ vi.mock("@/components/ui/toast.js", () => ({
   toast: () => {},
 }));
 
-vi.mock("@/store/luanSessionStore.js", async () => {
+vi.mock("@/store/quinSessionStore.js", async () => {
   const actual = await vi.importActual<
-    typeof import("@/store/luanSessionStore.js")
-  >("@/store/luanSessionStore.js");
+    typeof import("@/store/quinSessionStore.js")
+  >("@/store/quinSessionStore.js");
   return {
     ...actual,
     getTaskRuntimeState: () => "idle",
     getTaskUnreadIndicator: () => false,
     hasTaskPendingHumanInterventionRequest: () => false,
     hasTaskPendingPermissionRequest: () => false,
-    selectWorkspaceLuanState: () => ({}),
-    useLuanSessionStore: (
+    selectWorkspaceQuinState: () => ({}),
+    useQuinSessionStore: (
       selector: (state: Record<string, unknown>) => unknown,
     ) => selector({}),
   };
 });
 
-function createTask(): LuanTaskMeta {
+function createTask(): QuinTaskMeta {
   return {
     createdAt: 1,
     mode: "default",
@@ -436,10 +436,10 @@ describe("TaskListItem hover action rendering", () => {
           onTogglePinTask: vi.fn(),
           task: {
             ...createTask(),
-            workspacePath: "/Users/demo/.luan/workspace/default",
+            workspacePath: "/Users/demo/.quin/workspace/default",
           },
           variant: "default",
-          workspacePath: "/Users/demo/.luan/workspace/default",
+          workspacePath: "/Users/demo/.quin/workspace/default",
         }),
       );
     });
@@ -528,7 +528,7 @@ describe("TaskListItem hover action rendering", () => {
           task: {
             ...task,
             automationId: "automation-1",
-          } as LuanTaskMeta & { automationId: string },
+          } as QuinTaskMeta & { automationId: string },
         }),
       );
     });

@@ -1,4 +1,4 @@
-import type { ConversationRow, ToolCallRow } from "@luan/shared/luan-protocol-v4";
+import type { ConversationRow, ToolCallRow } from "@quin/shared/quin-protocol-v4";
 import type { WorkflowDraftPosition } from "@/ToolCallBlocks/shared.js";
 import {
   isPlainRecord,

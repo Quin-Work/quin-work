@@ -9,7 +9,7 @@ import {
 import type { VoiceGlobalHotkeyRuntimeState } from "../src/voice/voiceGlobalHotkeyRuntime.js";
 
 /**
- * 全局热键的状态 → 界面文案键（PRD-Luan-Work.md FR-14.14 ③）。
+ * 全局热键的状态 → 界面文案键（PRD-Quin-Work.md FR-14.14 ③）。
  *
  * 断言的是**文案键**而不是文案本身：这一层的价值就在于"三类注册结果说三句不同的话"，
  * 而键位与命令名由组件按平台格式化。钉住两件事：

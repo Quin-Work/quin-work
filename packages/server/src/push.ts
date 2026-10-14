@@ -1,5 +1,5 @@
 /**
- * 推送的 HTTP 路由（PRD-Luan-Work.md FR-8 的推送部分）。
+ * 推送的 HTTP 路由（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 三条端点的职责刻意收得很小：
  *
@@ -25,9 +25,9 @@ import {
   webPushNotifySchema,
   webPushSubscriptionSchema,
   webPushUnsubscribeSchema,
-} from "@luan/shared";
+} from "@quin/shared";
 // 从 **Node 专属子路径**取：这些模块依赖 node:crypto / node:fs，
-// 而 `@luan/services` 根入口会被 UI 打进浏览器包。
+// 而 `@quin/services` 根入口会被 UI 打进浏览器包。
 import {
   createFileWebPushStore,
   createWebPushService,
@@ -35,9 +35,9 @@ import {
   resolveWebPushPaths,
   type WebPushRequest,
   type WebPushService,
-} from "@luan/services/notifications";
+} from "@quin/services/notifications";
 // logger 只从 Node 子入口取：根入口要能进浏览器包（UI 直接 import 它），不能带上 Node 依赖。
-import { createServiceLogger, getAppConfigDir } from "@luan/services/node";
+import { createServiceLogger, getAppConfigDir } from "@quin/services/node";
 
 const logger = createServiceLogger("web-push");
 
@@ -55,7 +55,7 @@ export const fetchWebPushRequest: WebPushRequest = async (url, init) => {
 };
 
 export interface PushRoutesOptions {
-  /** 状态文件所在目录；缺省 `getAppConfigDir()`（`~/.luan/v2`）。 */
+  /** 状态文件所在目录；缺省 `getAppConfigDir()`（`~/.quin/v2`）。 */
   readonly appConfigDir?: string | undefined;
   /** 注入用于测试；缺省按配置目录建真实服务。 */
   readonly createService?: (() => WebPushService) | undefined;

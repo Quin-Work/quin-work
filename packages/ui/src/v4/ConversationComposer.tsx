@@ -48,15 +48,15 @@ import {
   resolveVoiceAutoSendUndoSeconds,
   type HighspeedCardSnapshot,
   type PlanIdentitySnapshot,
-  type LuanProvider,
+  type QuinProvider,
   type VoiceAutoSendMode,
-} from "@luan/shared";
+} from "@quin/shared";
 import type {
   AttachmentRef,
   CommandAck,
   ConversationSnapshot,
   SessionConfigState,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
   ArrowUpIcon,
   BugIcon,
@@ -102,7 +102,7 @@ import {
 import type { LexicalChatInputHandle } from "@/LexicalChatInput.js";
 import { ChatPromptEditor } from "@/prompt-editor/ChatPromptEditor.js";
 import { usePromptEditorDragState } from "@/prompt-editor/usePromptEditorDragState.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { advanceComposerDraftRevision } from "@/v4/composer/composerDraftRevision.js";
 import { VoiceAutoSendUndoBar } from "@/v4/composer/VoiceAutoSendUndoBar.js";
 import { resolveVoiceAutoSendAction } from "@/v4/composer/voiceAutoSend.js";
@@ -111,8 +111,8 @@ import type { AppSlashCommand } from "@/slashCommandHelpers.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 import { runUserAction, startUserAction } from "@/lib/userActionTelemetry.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
-import type { ComposerMentionPrefill } from "@/store/luanSessionStoreTypes.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
+import type { ComposerMentionPrefill } from "@/store/quinSessionStoreTypes.js";
 import { FileDisplayIcon, resolveFileDisplayDescriptor } from "@/lib/fileDisplay.js";
 import {
   isImageChatComposerAttachment,
@@ -140,9 +140,9 @@ import {
 } from "@/lib/workspaceFileDrag.js";
 import { appendWorkspaceFileMentionToComposer } from "@/lib/workspaceFileComposer.js";
 import { resolveProviderBaseURL } from "@/lib/registryProviderView.js";
-import type { ModelSelectionView } from "@luan/services";
+import type { ModelSelectionView } from "@quin/services";
 import type { ModelSelectionState } from "@/hooks/useModelSelectionView.js";
-import type { LuanUiError } from "@/lib/luanUiError.js";
+import type { QuinUiError } from "@/lib/quinUiError.js";
 import {
   resolveComposerAutoFocus,
   type ComposerAutoFocusOptions,
@@ -186,7 +186,7 @@ import { V4ComposerCuaEntry } from "@/v4/composer/V4ComposerCuaEntry.js";
 import { VoiceInputButton } from "@/v4/composer/VoiceInputButton.js";
 import { GenerateImageControl } from "@/v4/composer/GenerateImageControl.js";
 import type { VoiceTranscriptionInput } from "@/v4/composer/useVoiceTranscription.js";
-import type { V4GenerateImagePayload } from "@luan/shared/luan-protocol-v4";
+import type { V4GenerateImagePayload } from "@quin/shared/quin-protocol-v4";
 import {
   V4ComposerModeSwitch,
   V4ComposerModelControls,
@@ -218,14 +218,14 @@ export interface ConversationComposerSendOptions {
   attachments?: AttachmentRef[];
   /** Prompt 文本内携带的上下文附件数量；用于阻止 /goal 等本地命令误消费。 */
   contextAttachmentCount?: number;
-  conversationQuotes?: import("@luan/shared").ConversationSelectionText[];
+  conversationQuotes?: import("@quin/shared").ConversationSelectionText[];
   /** renderer-only：ACK accepted 后由 SessionPane 绑定真实 commandId/sessionId。 */
   telemetrySeed?: ConversationPromptTelemetrySeed;
   /** 本次 busy input 的一次性投递覆盖，不改 session 偏好。 */
   requestedDelivery?: "startNow" | "queue" | "guide";
   sharedContextRefs?: Array<{ kind: "shared_context_import"; context_id: string }>;
   /** 插件 UI 代发：随 sendText 持久化，用户消息卡片显示"来自插件 X"。 */
-  source?: import("@luan/shared/luan-protocol-v4").ConversationInputSource;
+  source?: import("@quin/shared/quin-protocol-v4").ConversationInputSource;
 }
 
 export type ConversationComposerSendResult = "sent" | "blocked" | "confirmationRequired";
@@ -454,7 +454,7 @@ export interface ConversationComposerProps {
   onRuntimeRestart?: (listener: () => void) => () => void;
   /** 承载 transport 暴露 runtime 存活态时优先用它，替代 onRuntimeRestart。 */
   onRuntimeLifecycle?: (listener: (state: "available" | "unavailable") => void) => () => void;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   /** 宿主 pane 与 workspace 遮罩共同裁决的真实可见性，仅用于 visible-only telemetry。 */
   telemetryVisible?: boolean;
   /** 点击发送时读取套餐身份；二次确认会继续复用同一份冻结 seed。 */
@@ -479,7 +479,7 @@ export interface ConversationComposerProps {
    * 对象会让整棵 composer 白重渲染一遍。缺省 = `confirm`（仅插入待确认，N9① 裁决）。
    */
   voiceAutoSendMode?: VoiceAutoSendMode;
-  /** 撤销窗口秒数，仅 `auto-with-undo` 下有意义；越界由 `@luan/shared` 夹取。 */
+  /** 撤销窗口秒数，仅 `auto-with-undo` 下有意义；越界由 `@quin/shared` 夹取。 */
   voiceAutoSendUndoSeconds?: number;
   /**
    * 生成图像（FR-15 的 GUI 侧入口）：把提示词交给宿主出图。
@@ -487,7 +487,7 @@ export interface ConversationComposerProps {
    */
   onGenerateImage?: (payload: V4GenerateImagePayload) => Promise<CommandAck>;
   /**
-   * 按产物 id 读回生成结果的图片（宿主把 id 拼成 `luan-artifact://…` 再走附件读链路）。
+   * 按产物 id 读回生成结果的图片（宿主把 id 拼成 `quin-artifact://…` 再走附件读链路）。
    * 缺省时生成仍然可用，只是结果报数量而不显示图。
    */
   readGeneratedArtifactImage?: (
@@ -519,7 +519,7 @@ export interface ConversationComposerProps {
   /** context usage 面板的 /compact 入口（宿主走 v4 compact 命令）。 */
   onSendCompressionCommand?: (command: string) => void;
   /** v4 会话级错误（snapshot.control.lastError），展示在输入框上方。 */
-  error?: LuanUiError | null;
+  error?: QuinUiError | null;
   onDismissError?: () => void;
   /** 无可用模型横幅的恢复动作；由 SessionPane 注入壳层导航，组件不直接操作 tab。 */
   onOpenModelSettings?: () => void;
@@ -616,7 +616,7 @@ function ConversationComposerImpl({
   appSlashCommands,
   onDropTargetControllerChange,
 }: ConversationComposerProps) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const services = useOptionalServices();
   const conversationTelemetry = useScopedConversationTelemetrySupervisor({
     workspacePath,
@@ -948,7 +948,7 @@ function ConversationComposerImpl({
   // 触发源：startDraft 递增的 draftFocusVersion（覆盖 Cmd/Ctrl+N 与所有「新建任务」入口）、
   // sessionId→draftScopeId 变化（切会话/切草稿）、以及挂载。三者置位聚焦意图；因切到需
   // 连接的会话时 composer 短暂 disabled，聚焦意图暂存，待可编辑时兑现一次。
-  const draftFocusVersion = useLuanSessionStore(
+  const draftFocusVersion = useQuinSessionStore(
     (state) => state.getWorkspaceState(workspacePath, workspaceIdentity).draftFocusVersion,
   );
   const pendingFocusRef = useRef(false);

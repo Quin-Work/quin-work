@@ -1,14 +1,14 @@
 /* eslint-disable max-lines -- Grouped 视图 hook 集中维护 optimistic overlay、排序保存和 ungroup 持久化，拆开会让同一份 view 状态在多个 hook 间漂移。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import type {
-  LuanGroupedTaskView,
-  LuanGroupedTaskViewOrderInput,
-  LuanGroupedTaskViewStructure,
-  LuanGroupedTaskViewTopLevelNodeRef,
-  LuanTaskGroup,
-  LuanTaskGroupColor,
-} from "@luan/services";
+  QuinGroupedTaskView,
+  QuinGroupedTaskViewOrderInput,
+  QuinGroupedTaskViewStructure,
+  QuinGroupedTaskViewTopLevelNodeRef,
+  QuinTaskGroup,
+  QuinTaskGroupColor,
+} from "@quin/services";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useLocalWorkspaceScopes } from "@/hooks/useLocalWorkspaceScopes.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
@@ -18,9 +18,9 @@ import { mergeTaskListMembershipFields } from "@/v4/taskListRowActivity.js";
 import { fetchTaskListMembershipSets } from "@/lib/taskListMembershipSets.js";
 import { useTaskListMembershipVersion } from "@/v4/taskListMembershipVersion.js";
 import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
-import { selectWorkspaceLuanState, useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { selectWorkspaceQuinState, useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { buildTaskEntityKey, buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
-import { mergeTaskWithOptimisticMeta } from "@/lib/luanTaskMetaMerge.js";
+import { mergeTaskWithOptimisticMeta } from "@/lib/quinTaskMetaMerge.js";
 import {
   useWorkspaceTaskOptimisticOverlayByWorkspaceKey,
   type WorkspaceOptimisticTaskOverlay,
@@ -30,13 +30,13 @@ import { areStabilizedValuesEquivalent } from "@/v4/taskListItemStabilization.js
 import { taskKey as groupedTaskKey } from "@/workspace-grouped-tasks/ids.js";
 
 function applyPromotedGroupPlacements(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   promotedDraftByTaskKey: ReadonlyMap<
     string,
     WorkspaceOptimisticTaskOverlay["promotedGroupedDraftTaskByTaskId"][string]
   >,
-  optimisticTaskByKey: ReadonlyMap<string, LuanTaskMeta>,
-): LuanGroupedTaskView {
+  optimisticTaskByKey: ReadonlyMap<string, QuinTaskMeta>,
+): QuinGroupedTaskView {
   let nextView = view;
   for (const [taskKey, promotedDraft] of promotedDraftByTaskKey) {
     if (promotedDraft.placement.type === "top") {
@@ -68,9 +68,9 @@ function applyPromotedGroupPlacements(
 }
 
 function findTaskInGroupedView(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   taskEntityKey: string,
-): LuanTaskMeta | undefined {
+): QuinTaskMeta | undefined {
   for (const node of view.nodes) {
     if (node.type === "group") {
       const task = node.tasks.find((candidate) => buildTaskEntityKey(candidate) === taskEntityKey);
@@ -83,7 +83,7 @@ function findTaskInGroupedView(
 }
 
 function isTaskFirstInGroup(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
   taskEntityKey: string,
   groupId: string,
 ): boolean {
@@ -104,10 +104,10 @@ function buildWorkspaceScopes(workspaceTabs: WorkspaceTabState[]) {
 }
 
 function collectViewWorkspaceScopes(
-  view: LuanGroupedTaskView,
+  view: QuinGroupedTaskView,
 ): Array<{ workspacePath: string; workspaceIdentity?: string }> {
   const workspaceScopes = new Map<string, { workspacePath: string; workspaceIdentity?: string }>();
-  const addTask = (task: LuanTaskMeta) => {
+  const addTask = (task: QuinTaskMeta) => {
     const workspaceKey = buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity);
     workspaceScopes.set(workspaceKey, {
       workspacePath: task.workspacePath,
@@ -127,12 +127,12 @@ function collectViewWorkspaceScopes(
 }
 
 export function mergeGroupedTaskViewWithOptimistic(params: {
-  view: LuanGroupedTaskView;
+  view: QuinGroupedTaskView;
   optimisticOverlays: Iterable<WorkspaceOptimisticTaskOverlay>;
   visibleMissingTaskKeys: ReadonlySet<string>;
-}): LuanGroupedTaskView {
-  const optimisticTaskByKey = new Map<string, LuanTaskMeta>();
-  const placementTaskByKey = new Map<string, LuanTaskMeta>();
+}): QuinGroupedTaskView {
+  const optimisticTaskByKey = new Map<string, QuinTaskMeta>();
+  const placementTaskByKey = new Map<string, QuinTaskMeta>();
   const promotedDraftByTaskKey = new Map<
     string,
     WorkspaceOptimisticTaskOverlay["promotedGroupedDraftTaskByTaskId"][string]
@@ -242,8 +242,8 @@ export function mergeGroupedTaskViewWithOptimistic(params: {
     );
   }
 
-  const groupMissingTasksByGroupId = new Map<string, LuanTaskMeta[]>();
-  const topMissingTasks: LuanTaskMeta[] = [];
+  const groupMissingTasksByGroupId = new Map<string, QuinTaskMeta[]>();
+  const topMissingTasks: QuinTaskMeta[] = [];
   for (const task of missingVisibleTasks) {
     const promotedDraft = promotedDraftByTaskKey.get(buildTaskEntityKey(task));
     if (promotedDraft?.placement.type === "group") {
@@ -291,7 +291,7 @@ export function mergeGroupedTaskViewWithOptimistic(params: {
   );
 }
 
-function collectGroupedViewTaskKeys(view: LuanGroupedTaskView): Set<string> {
+function collectGroupedViewTaskKeys(view: QuinGroupedTaskView): Set<string> {
   const taskKeys = new Set<string>();
   for (const node of view.nodes) {
     if (node.type === "group") {
@@ -410,9 +410,9 @@ export class GroupedRemoteDataSingleFlight<T> {
 }
 
 export function prependTaskGroupToView(
-  view: LuanGroupedTaskView,
-  group: LuanTaskGroup,
-): LuanGroupedTaskView {
+  view: QuinGroupedTaskView,
+  group: QuinTaskGroup,
+): QuinGroupedTaskView {
   if (view.nodes.some((node) => node.type === "group" && node.group.id === group.id)) {
     return view;
   }
@@ -434,7 +434,7 @@ export function prependTaskGroupToView(
 }
 
 export function reconcileGroupedOptimisticTaskKeys(params: {
-  view: LuanGroupedTaskView;
+  view: QuinGroupedTaskView;
   optimisticOverlays: Iterable<WorkspaceOptimisticTaskOverlay>;
   previousVisibleMissingTaskKeys: ReadonlySet<string>;
 }): Set<string> {
@@ -462,7 +462,7 @@ export function reconcileGroupedOptimisticTaskKeys(params: {
   return nextVisibleMissingTaskKeys;
 }
 
-function groupedNodeIdentityKey(node: LuanGroupedTaskView["nodes"][number]): string {
+function groupedNodeIdentityKey(node: QuinGroupedTaskView["nodes"][number]): string {
   if (node.type === "group") {
     return `group:${node.group.id}`;
   }
@@ -470,8 +470,8 @@ function groupedNodeIdentityKey(node: LuanGroupedTaskView["nodes"][number]): str
 }
 
 function areGroupedNodesEquivalent(
-  previous: LuanGroupedTaskView["nodes"][number],
-  next: LuanGroupedTaskView["nodes"][number],
+  previous: QuinGroupedTaskView["nodes"][number],
+  next: QuinGroupedTaskView["nodes"][number],
 ): boolean {
   if (previous.type !== next.type || previous.sortOrder !== next.sortOrder) {
     return false;
@@ -498,9 +498,9 @@ function areGroupedNodesEquivalent(
  * 这里做节点级引用稳定化：等价节点复用旧对象；整树等价时返回旧视图（setState 同引用直接 bail）。
  */
 function stabilizeGroupedView(
-  previous: LuanGroupedTaskView,
-  next: LuanGroupedTaskView,
-): LuanGroupedTaskView {
+  previous: QuinGroupedTaskView,
+  next: QuinGroupedTaskView,
+): QuinGroupedTaskView {
   if (previous.nodes.length === 0) {
     return next;
   }
@@ -521,8 +521,8 @@ function stabilizeGroupedView(
 }
 
 function nodeToTopLevelRef(
-  node: LuanGroupedTaskView["nodes"][number],
-): LuanGroupedTaskViewTopLevelNodeRef {
+  node: QuinGroupedTaskView["nodes"][number],
+): QuinGroupedTaskViewTopLevelNodeRef {
   if (node.type === "group") {
     return { type: "group", groupId: node.group.id };
   }
@@ -536,7 +536,7 @@ function nodeToTopLevelRef(
   };
 }
 
-function viewToOrderInput(params: { view: LuanGroupedTaskView }): LuanGroupedTaskViewOrderInput {
+function viewToOrderInput(params: { view: QuinGroupedTaskView }): QuinGroupedTaskViewOrderInput {
   return {
     workspaceScopes: collectViewWorkspaceScopes(params.view),
     topLevelNodes: params.view.nodes.map(nodeToTopLevelRef),
@@ -567,13 +567,13 @@ function viewToOrderInput(params: { view: LuanGroupedTaskView }): LuanGroupedTas
  * 若后续收到点击脏行的反馈，再考虑给缓存条目加 TTL 或降级为占位，而不是扩大这个窗口。
  */
 const GROUPED_VIEW_CACHE_MAX_KEYS = 8;
-const groupedViewCacheBySignature = new Map<string, LuanGroupedTaskView>();
+const groupedViewCacheBySignature = new Map<string, QuinGroupedTaskView>();
 
-function readCachedGroupedView(signature: string): LuanGroupedTaskView | undefined {
+function readCachedGroupedView(signature: string): QuinGroupedTaskView | undefined {
   return groupedViewCacheBySignature.get(signature);
 }
 
-function writeCachedGroupedView(signature: string, view: LuanGroupedTaskView): void {
+function writeCachedGroupedView(signature: string, view: QuinGroupedTaskView): void {
   groupedViewCacheBySignature.delete(signature);
   groupedViewCacheBySignature.set(signature, view);
   while (groupedViewCacheBySignature.size > GROUPED_VIEW_CACHE_MAX_KEYS) {
@@ -634,7 +634,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
       })),
     [scopes],
   );
-  const [view, setView] = useState<LuanGroupedTaskView>(
+  const [view, setView] = useState<QuinGroupedTaskView>(
     () => readCachedGroupedView(localWorkspaceScopeSignature) ?? { nodes: [] },
   );
   const viewRef = useRef(view);
@@ -645,11 +645,11 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
   );
   const [saving, setSaving] = useState(false);
   const requestIdRef = useRef(0);
-  const taskListVersionSignature = useLuanSessionStore((state) =>
+  const taskListVersionSignature = useQuinSessionStore((state) =>
     JSON.stringify(
       params.workspaceTabs.map((tab) => {
         const workspaceKey = buildTaskWorkspaceKey(tab.workspacePath, tab.workspaceIdentity);
-        const workspaceState = selectWorkspaceLuanState(
+        const workspaceState = selectWorkspaceQuinState(
           state,
           tab.workspacePath,
           tab.workspaceIdentity,
@@ -689,12 +689,12 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
   const optimisticTaskOverlayByWorkspaceKey = useWorkspaceTaskOptimisticOverlayByWorkspaceKey(
     params.workspaceTabs,
   );
-  const clearPromotedGroupedDraftTask = useLuanSessionStore(
+  const clearPromotedGroupedDraftTask = useQuinSessionStore(
     (state) => state.clearPromotedGroupedDraftTask,
   );
   const visibleMissingTaskKeysRef = useRef<Set<string>>(new Set());
   const promotedGroupPersistenceRef = useRef<Set<string>>(new Set());
-  const displayedViewRef = useRef<LuanGroupedTaskView>({ nodes: [] });
+  const displayedViewRef = useRef<QuinGroupedTaskView>({ nodes: [] });
   const displayedView = useMemo(() => {
     const optimisticOverlays = [...optimisticTaskOverlayByWorkspaceKey.values()];
     const visibleMissingTaskKeys = reconcileGroupedOptimisticTaskKeys({
@@ -724,7 +724,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
   const [remoteDataLoader] = useState(
     () =>
       new GroupedRemoteDataSingleFlight<{
-        structure: LuanGroupedTaskViewStructure;
+        structure: QuinGroupedTaskViewStructure;
         membership: Awaited<ReturnType<typeof fetchTaskListMembershipSets>>;
       }>(),
   );
@@ -753,11 +753,11 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
       ].join("::");
       const remoteData = await remoteDataLoader.load(remoteDataKey, async () => {
         const [structureResult, membershipResult] = await Promise.all([
-          services.luanTaskService.listGroupedTaskViewStructure({
+          services.quinTaskService.listGroupedTaskViewStructure({
             workspaceScopes: scopes,
           }),
           fetchTaskListMembershipSets({
-            service: services.luanTaskService,
+            service: services.quinTaskService,
             scopes: sessionsIndexScopes,
           }),
         ]);
@@ -805,7 +805,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
     remoteDataLoader,
     scopes,
     sessionsIndexScopes,
-    services.luanTaskService,
+    services.quinTaskService,
     taskListVersionSignature,
   ]);
   const refreshRef = useRef(refresh);
@@ -813,8 +813,8 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
 
   useEffect(() => {
     const authoritativeTaskKeys = collectGroupedViewTaskKeys(view);
-    const promotedGroupTasks: LuanTaskMeta[] = [];
-    const settledRootTasks: LuanTaskMeta[] = [];
+    const promotedGroupTasks: QuinTaskMeta[] = [];
+    const settledRootTasks: QuinTaskMeta[] = [];
     for (const overlay of optimisticTaskOverlayByWorkspaceKey.values()) {
       for (const [taskId, promotedDraft] of Object.entries(
         overlay.promotedGroupedDraftTaskByTaskId ?? {},
@@ -853,7 +853,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
     // group 内 New task 过去只在 optimistic view 继承草稿位置，SQLite 仍按 root
     // 新任务置顶，刷新后任务会掉出 group。task 已进入 optimistic index 后，将同一份展示
     // view 作为完整排序事务落库，使 membership 和组内第一位顺序一起收敛。
-    void services.luanTaskService
+    void services.quinTaskService
       .applyGroupedTaskViewOrder(viewToOrderInput({ view: displayedView }))
       .then(() => {
         invalidateRemoteData();
@@ -872,13 +872,13 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
     displayedView,
     invalidateRemoteData,
     optimisticTaskOverlayByWorkspaceKey,
-    services.luanTaskService,
+    services.quinTaskService,
     view,
   ]);
 
   useEffect(() => {
     const disposables = scopes.map((scope) =>
-      services.luanTaskService.onDynamicWorkspaceEvent(scope)((event) => {
+      services.quinTaskService.onDynamicWorkspaceEvent(scope)((event) => {
         if (event.type !== "workspace_task_list_changed" || event.reason !== "task_created") {
           return;
         }
@@ -890,7 +890,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
       }),
     );
     return () => disposables.forEach((disposable) => disposable.dispose());
-  }, [invalidateRemoteData, scopes, services.luanTaskService]);
+  }, [invalidateRemoteData, scopes, services.quinTaskService]);
 
   // 唯一的自动刷新入口。refresh 身份已经包含 membership/structure/scope 版本，
   // sessions-index 内容变化再触发内存 join；避免 mount effect 与 index effect 首帧重复发起请求。
@@ -898,10 +898,10 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
     void refresh();
   }, [refresh, sessionsIndexItems]);
 
-  const createGroup = useCallback(async (): Promise<LuanTaskGroup> => {
+  const createGroup = useCallback(async (): Promise<QuinTaskGroup> => {
     setSaving(true);
     try {
-      const group = await services.luanTaskService.createTaskGroup();
+      const group = await services.quinTaskService.createTaskGroup();
       // 新 group 的 SQLite 顺序已经置顶，但等待异步 refresh 才展示会短暂沿用旧树并
       // 落到缺序节点末尾；先按同一 sort_order 语义乐观插顶，refresh 再以 SQLite 收敛。
       setView((current) => prependTaskGroupToView(current, group));
@@ -915,7 +915,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
     } finally {
       setSaving(false);
     }
-  }, [invalidateRemoteData, refresh, services.luanTaskService]);
+  }, [invalidateRemoteData, refresh, services.quinTaskService]);
 
   const renameGroup = useCallback(
     async (groupId: string, title: string) => {
@@ -928,7 +928,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
         return;
       }
 
-      const optimisticView: LuanGroupedTaskView = {
+      const optimisticView: QuinGroupedTaskView = {
         nodes: view.nodes.map((node) =>
           node.type === "group" && node.group.id === groupId
             ? {
@@ -945,7 +945,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
       setView(optimisticView);
       setSaving(true);
       try {
-        const renamedGroup = await services.luanTaskService.renameTaskGroup({
+        const renamedGroup = await services.quinTaskService.renameTaskGroup({
           groupId,
           title: nextTitle,
           workspaceScopes: collectViewWorkspaceScopes(optimisticView),
@@ -966,11 +966,11 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
         setSaving(false);
       }
     },
-    [invalidateRemoteData, scopes, services.luanTaskService, view],
+    [invalidateRemoteData, scopes, services.quinTaskService, view],
   );
 
   const updateGroupColor = useCallback(
-    async (groupId: string, color: LuanTaskGroupColor) => {
+    async (groupId: string, color: QuinTaskGroupColor) => {
       const previousView = view;
       const groupNode = view.nodes.find(
         (node) => node.type === "group" && node.group.id === groupId,
@@ -979,7 +979,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
         return;
       }
 
-      const optimisticView: LuanGroupedTaskView = {
+      const optimisticView: QuinGroupedTaskView = {
         nodes: view.nodes.map((node) =>
           node.type === "group" && node.group.id === groupId
             ? {
@@ -996,7 +996,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
       setView(optimisticView);
       setSaving(true);
       try {
-        const updatedGroup = await services.luanTaskService.updateTaskGroupColor({
+        const updatedGroup = await services.quinTaskService.updateTaskGroupColor({
           groupId,
           color,
           workspaceScopes: collectViewWorkspaceScopes(optimisticView),
@@ -1017,18 +1017,18 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
         setSaving(false);
       }
     },
-    [invalidateRemoteData, scopes, services.luanTaskService, view],
+    [invalidateRemoteData, scopes, services.quinTaskService, view],
   );
 
   const applyOrder = useCallback(
-    async (nextView: LuanGroupedTaskView) => {
+    async (nextView: QuinGroupedTaskView) => {
       const previousView = view;
       setView(nextView);
       setSaving(true);
       try {
         // apply 回包的视图仍由 tasks 表 join（旧数据源），不再采信；
         // 持久化成功后以「结构 + sessions-index」重建收敛（refresh）。
-        await services.luanTaskService.applyGroupedTaskViewOrder(
+        await services.quinTaskService.applyGroupedTaskViewOrder(
           viewToOrderInput({
             view: nextView,
           }),
@@ -1045,7 +1045,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
         setSaving(false);
       }
     },
-    [invalidateRemoteData, refresh, services.luanTaskService, view],
+    [invalidateRemoteData, refresh, services.quinTaskService, view],
   );
 
   const ungroupGroup = useCallback(
@@ -1056,7 +1056,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
       if (!groupNode || groupNode.type !== "group") {
         return;
       }
-      const nextView: LuanGroupedTaskView = {
+      const nextView: QuinGroupedTaskView = {
         nodes: view.nodes.flatMap((node) =>
           node.type === "group" && node.group.id === groupId
             ? node.tasks.map((task) => ({ type: "task" as const, task }))
@@ -1067,7 +1067,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
       setSaving(true);
       try {
         await applyOrder(nextView);
-        await services.luanTaskService.deleteTaskGroup({
+        await services.quinTaskService.deleteTaskGroup({
           groupId,
           workspaceScopes: collectViewWorkspaceScopes(nextView),
         });
@@ -1080,7 +1080,7 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
         setSaving(false);
       }
     },
-    [applyOrder, invalidateRemoteData, refresh, scopes, services.luanTaskService, view],
+    [applyOrder, invalidateRemoteData, refresh, scopes, services.quinTaskService, view],
   );
 
   return {

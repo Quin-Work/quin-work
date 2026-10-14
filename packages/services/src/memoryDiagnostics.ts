@@ -1,9 +1,9 @@
-import type { IDisposable } from "@luan/rpc";
+import type { IDisposable } from "@quin/rpc";
 import {
   createMemoryDiagnosticsRegistry,
   type MemoryDiagnosticsProvider,
   type MemoryDiagnosticsRegistry,
-} from "@luan/shared";
+} from "@quin/shared";
 
 /**
  * services 进程级内存诊断计数器注册表。

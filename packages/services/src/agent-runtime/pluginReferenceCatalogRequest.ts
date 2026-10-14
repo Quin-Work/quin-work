@@ -1,28 +1,28 @@
 import {
-  luanProtocolMethods,
-  luanPluginsReferenceCatalogResultSchema,
-  type LuanPluginsReferenceCatalogParams,
-} from "@luan/shared";
-import type { LuanProtocolClient } from "#src/agent-runtime/luanProtocolClient.js";
+  quinProtocolMethods,
+  quinPluginsReferenceCatalogResultSchema,
+  type QuinPluginsReferenceCatalogParams,
+} from "@quin/shared";
+import type { QuinProtocolClient } from "#src/agent-runtime/quinProtocolClient.js";
 
 /** 旧协议严格校验响应；新展示字段走独立入口，只有 -32601 能证明旧 Agent 不支持。 */
 export async function requestPluginReferenceCatalog(
-  client: Pick<LuanProtocolClient, "request">,
-  params: LuanPluginsReferenceCatalogParams,
+  client: Pick<QuinProtocolClient, "request">,
+  params: QuinPluginsReferenceCatalogParams,
 ) {
   try {
     return await client.request(
-      luanProtocolMethods.pluginsReferenceCatalogWithCategory,
+      quinProtocolMethods.pluginsReferenceCatalogWithCategory,
       params,
-      luanPluginsReferenceCatalogResultSchema,
+      quinPluginsReferenceCatalogResultSchema,
     );
   } catch (error) {
     if (!(typeof error === "object" && error !== null && "code" in error && error.code === -32601))
       throw error;
     return client.request(
-      luanProtocolMethods.pluginsReferenceCatalog,
+      quinProtocolMethods.pluginsReferenceCatalog,
       params,
-      luanPluginsReferenceCatalogResultSchema,
+      quinPluginsReferenceCatalogResultSchema,
     );
   }
 }

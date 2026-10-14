@@ -42,12 +42,12 @@
     "packages/client": { "entry": ["src/module.ts", "src/contract.ts"] },
     "packages/provider-node": { "entry": ["src/module.ts", "src/contract.ts"] },
     "packages/web": { "entry": ["public/sw.js"] },
-    "packages/luan-cua": { "entry": ["windows/*.cjs"] },
+    "packages/quin-cua": { "entry": ["windows/*.cjs"] },
     "packages/theme-gallery": { "entry": ["app.js", "styles.css", "scripts/*.mjs"] },
-    "packages/luan-server-cli": { "entry": ["scripts/*.mjs"] },
-    "apps/luan-cli": { "entry": ["probe-provider.mts", "scripts/*.mjs"] },
-    "apps/luan-cli/packages/browser-use-plugin": { "entry": ["src/browser-client.ts"] },
-    "apps/luan-cli/packages/node-repl-host": { "entry": ["dist-types/*.d.ts"] },
+    "packages/quin-server-cli": { "entry": ["scripts/*.mjs"] },
+    "apps/quin-cli": { "entry": ["probe-provider.mts", "scripts/*.mjs"] },
+    "apps/quin-cli/packages/browser-use-plugin": { "entry": ["src/browser-client.ts"] },
+    "apps/quin-cli/packages/node-repl-host": { "entry": ["dist-types/*.d.ts"] },
   },
   // `.agents/**` 是技能文档与示例（不是应用代码）；`components/**` 是 UI 基础组件库，按需被各页面引用。
   // 内容型官方插件目录由 agent 运行时按插件清单加载（skills/commands/scripts 不经 import 引用），
@@ -55,6 +55,6 @@
   "ignore": [
     ".agents/**",
     "packages/ui/src/components/**",
-    "apps/luan-cli/packages/{android-emulator,documents,image-search,ios-simulator,luan-cua,luan-guide,pdf,plugin-creator,presentations,restore-legacy-sessions,skill-creator,spreadsheets}-plugin/**",
+    "apps/quin-cli/packages/{android-emulator,documents,image-search,ios-simulator,quin-cua,quin-guide,pdf,plugin-creator,presentations,restore-legacy-sessions,skill-creator,spreadsheets}-plugin/**",
   ],
 }

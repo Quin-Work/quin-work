@@ -1,4 +1,4 @@
-import { createUuid } from "@luan/shared";
+import { createUuid } from "@quin/shared";
 
 export type WhiteboardTool = "pen" | "eraser";
 
@@ -35,7 +35,7 @@ export interface WhiteboardAddToChatPayload {
 const WHITEBOARD_CANVAS_WIDTH = 1280;
 const WHITEBOARD_CANVAS_HEIGHT = 800;
 export const WHITEBOARD_DEFAULT_COLOR = "#111827";
-export const WHITEBOARD_ADD_TO_CHAT_EVENT = "luan:add-whiteboard-to-chat";
+export const WHITEBOARD_ADD_TO_CHAT_EVENT = "quin:add-whiteboard-to-chat";
 const WHITEBOARD_BACKGROUND_COLOR = "#ffffff";
 
 export function buildWhiteboardWorkspaceKey({

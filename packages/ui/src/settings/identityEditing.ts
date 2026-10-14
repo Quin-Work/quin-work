@@ -3,11 +3,11 @@ import type {
   IdentitySoulPatch,
   IdentityUserPatch,
   IdentityView,
-} from "@luan/services";
-import type { EffectiveBehavior, IdentitySnapshot } from "@luan/services";
+} from "@quin/services";
+import type { EffectiveBehavior, IdentitySnapshot } from "@quin/services";
 
 /**
- * 「称呼与身份」设置页的草稿与补丁换算（PRD-Luan-Work.md FR-19.8 / 19.24 / 19.25）。
+ * 「称呼与身份」设置页的草稿与补丁换算（PRD-Quin-Work.md FR-19.8 / 19.24 / 19.25）。
  *
  * 抽成纯函数有两个理由，都不是为了好看：
  *

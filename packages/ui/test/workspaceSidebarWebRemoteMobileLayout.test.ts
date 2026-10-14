@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 
 const { setPendingSettingsSectionMock } = vi.hoisted(() => ({
   setPendingSettingsSectionMock: vi.fn(),
@@ -124,7 +124,7 @@ vi.mock("@/hooks/useWorkspaceTaskLists.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -133,15 +133,15 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
   }),
 }));
 
-vi.mock("@/store/luanSessionStore.js", () => ({
-  selectWorkspaceLuanState: () => ({ activeTaskId: "task-1" }),
-  useLuanSessionStore: (selector: (state: { selectDraftProvider: () => void }) => unknown) =>
+vi.mock("@/store/quinSessionStore.js", () => ({
+  selectWorkspaceQuinState: () => ({ activeTaskId: "task-1" }),
+  useQuinSessionStore: (selector: (state: { selectDraftProvider: () => void }) => unknown) =>
     selector({ selectDraftProvider: vi.fn() }),
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: (selector: (state: { setTheme: () => void }) => unknown) =>
+  useOptionalQuinStore: () => null,
+  useQuinStore: (selector: (state: { setTheme: () => void }) => unknown) =>
     selector({ setTheme: vi.fn() }),
 }));
 

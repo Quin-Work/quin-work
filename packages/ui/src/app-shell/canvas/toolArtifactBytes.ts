@@ -1,4 +1,4 @@
-import { fromBase64 } from "@luan/collab/protocol";
+import { fromBase64 } from "@quin/collab/protocol";
 
 /**
  * 把"分块读回来的产物字节"拼成完整字节（FR-20 画布要画工具产物）。

@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   conversationTelemetryFactSchema,
   type ConversationTelemetryFact,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
   buildSandboxDenialAuditEvent,
   recordSandboxDenialAudit,
@@ -11,7 +11,7 @@ import {
 } from "../src/audit/sandboxDenialAudit.js";
 
 /**
- * 沙箱拒绝的审计（PRD-Luan-Work.md FR-6.9 的 `sandbox_denial` 类）。
+ * 沙箱拒绝的审计（PRD-Quin-Work.md FR-6.9 的 `sandbox_denial` 类）。
  *
  * 这一类是"档位到底拦住了什么"的唯一长期记录，三条要钉住：
  *   ① 只认**沙箱来源**的拒绝（普通权限拒绝不该冒充沙箱拒绝，那会让"沙箱拦了多少"失真）；

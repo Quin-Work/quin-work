@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { buildTaskEntityKey } from "@/lib/taskQueryCache.js";
 import { taskNavigationTargetExists } from "@/lib/taskNavigationTarget.js";
 
-function createTask(taskId: string): LuanTaskMeta {
+function createTask(taskId: string): QuinTaskMeta {
   return {
     taskId,
     traceId: `trace-${taskId}`,

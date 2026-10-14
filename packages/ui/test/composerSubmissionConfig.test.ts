@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ModelSelectionView } from "@luan/services";
+import type { ModelSelectionView } from "@quin/services";
 import { createComposerSubmissionConfig } from "@/v4/composer/composerSubmissionConfig.js";
 
 const view = {

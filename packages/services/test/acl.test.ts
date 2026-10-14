@@ -10,11 +10,11 @@ import {
   listAccessibleProjects,
   permissionsForRole,
   roleGrantsPermission,
-} from "@luan/services";
-import { createAccountsStore, type AccountsStore } from "@luan/services/node";
+} from "@quin/services";
+import { createAccountsStore, type AccountsStore } from "@quin/services/node";
 
 /**
- * 团队资源访问判定契约（PRD-Luan-Work.md FR-4.4，P0）。
+ * 团队资源访问判定契约（PRD-Quin-Work.md FR-4.4，P0）。
  *
  * 这一层是 FR-4.3 的角色模型与请求路径之间的唯一接口。判定错的方向只有两个，
  * 且都静默：**过宽** → viewer 能派发 agent、改成员；**过严** → 正常协作成员被挡在门外。
@@ -37,7 +37,7 @@ interface Fixture {
 }
 
 async function withFixture<T>(run: (fixture: Fixture) => Promise<T> | T): Promise<T> {
-  const directory = await mkdtemp(join(tmpdir(), "luan-acl-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-acl-"));
   const store = createAccountsStore({ path: join(directory, "accounts.db") });
   try {
     const owner = await store.createUser({ password: PASSWORD, role: "admin", username: "owner" });

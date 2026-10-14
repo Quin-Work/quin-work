@@ -1,10 +1,10 @@
 import { useState } from "react";
-import type { AppSettings } from "@luan/shared";
+import type { AppSettings } from "@quin/shared";
 import type {
   IServiceAccessor,
   IProviderSettingsService,
   ProviderSettingsView,
-} from "@luan/services";
+} from "@quin/services";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
 import { useOffPeakEligibility } from "@/hooks/useOffPeakEligibility.js";

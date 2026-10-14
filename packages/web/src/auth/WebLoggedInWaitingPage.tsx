@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button } from "@luan/ui";
-import type { UserInfo } from "@luan/shared";
+import { Button } from "@quin/ui";
+import type { UserInfo } from "@quin/shared";
 import { getWebAuthCopy } from "./webAuthLocale.js";
 
 interface WebLoggedInWaitingPageProps {

@@ -10,8 +10,8 @@ import {
   resolveOffPeakCreateModel,
   resolveOffPeakToolSelection,
   toProtocolOffPeakTaskSnapshot,
-} from "../src/agent-runtime/luanAgentService.js";
-import { OFF_PEAK_PROVIDER_IDS } from "@luan/shared";
+} from "../src/agent-runtime/quinAgentService.js";
+import { OFF_PEAK_PROVIDER_IDS } from "@quin/shared";
 import { offPeakSelectionView } from "./fixtures/offPeakSelection.js";
 
 describe("off-peak tool policy（D49）", () => {

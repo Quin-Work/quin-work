@@ -1,14 +1,14 @@
 /**
  * 手机扫码配对（FR-8 移动端远控入口）。
  *
- * 桌面 main 拉起 **`@luan/server` 的 HTTP 服务**（`packages/server/dist/entry-http.js`，
+ * 桌面 main 拉起 **`@quin/server` 的 HTTP 服务**（`packages/server/dist/entry-http.js`，
  * 与 `pnpm dev:web`/发行包同一服务面：同一后端同时托管 Web 工作台与 Agent，README
- * 「Web 开发」与「Luan Work 命令行版」），带令牌认证 + 局域网监听。这里只做四件事：
+ * 「Web 开发」与「Quin Work 命令行版」），带令牌认证 + 局域网监听。这里只做四件事：
  * 选空闲端口、注入环境变量启动子进程、探测就绪、把带令牌的局域网地址广播给 renderer。
  * 不在 Electron main 里自造协议端口。
  *
- * 注意：bundled agent（`glm/luan.cjs`）没有 `--web` 模式——那是 CLI 发行包
- * （bin/luan.mjs）的入口；桌面侧可复用的就是 server 包自身的发行产物。
+ * 注意：bundled agent（`glm/quin.cjs`）没有 `--web` 模式——那是 CLI 发行包
+ * （bin/quin.mjs）的入口；桌面侧可复用的就是 server 包自身的发行产物。
  *
  * 状态归本模块独占：重复 start 会先停掉旧实例；「刷新二维码」= 重新生成令牌并重启，
  * 因为令牌在环境变量里，不重启就无法轮换。
@@ -24,7 +24,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createUuid, PlatformChannels, type MobilePairingStatus } from "@luan/shared";
+import { createUuid, PlatformChannels, type MobilePairingStatus } from "@quin/shared";
 import { app, ipcMain } from "electron";
 
 type Broadcast = (payload: MobilePairingStatus) => void;
@@ -267,13 +267,13 @@ function writePairingWrapper(repoRoot: string): Promise<string> {
     `const ROOT = ${JSON.stringify(repoRoot)};`,
     `const { loadBuiltinProviderConfig } = await import(pathToFileURL(resolve(ROOT, "scripts/builtin-provider-config.mjs")).href);`,
     `const { environment, content } = await loadBuiltinProviderConfig();`,
-    `globalThis.__LUAN_BUILTIN_PROVIDER_CONFIG_JSON__ = content;`,
-    `globalThis.__LUAN_ENV__ = environment;`,
-    `globalThis.__LUAN_VERSION__ = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf-8")).version;`,
+    `globalThis.__QUIN_BUILTIN_PROVIDER_CONFIG_JSON__ = content;`,
+    `globalThis.__QUIN_ENV__ = environment;`,
+    `globalThis.__QUIN_VERSION__ = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf-8")).version;`,
     `await import(pathToFileURL(resolve(ROOT, "packages/server/dist/entry-http.js")).href);`,
     "",
   ].join("\n");
-  const wrapperPath = join(tmpdir(), "luan-mobile-pairing-server.mjs");
+  const wrapperPath = join(tmpdir(), "quin-mobile-pairing-server.mjs");
   return writeFile(wrapperPath, script, "utf8").then(() => wrapperPath);
 }
 
@@ -289,7 +289,7 @@ async function startPairing(
 
   const assets = resolveServerAssets();
   if (!assets) {
-    logger.warn("[mobile-pairing] 未找到 @luan/server 发行产物、web 静态目录或 tsx loader");
+    logger.warn("[mobile-pairing] 未找到 @quin/server 发行产物、web 静态目录或 tsx loader");
     return setStatus(broadcast, {
       state: "error",
       message: "server runtime assets not found",
@@ -305,7 +305,7 @@ async function startPairing(
   const agentCjsPath = join(
     assets.repoRoot,
     "packages", "desktop", "bundled-agents",
-    `${process.platform}-${process.arch}`, "glm", "luan.cjs",
+    `${process.platform}-${process.arch}`, "glm", "quin.cjs",
   );
 
   // Bugfix: main 进程里 process.execPath 是 Electron.exe，直接拿它跑 server 子进程
@@ -321,21 +321,21 @@ async function startPairing(
       // Bugfix: 入口脚本不能传绝对路径/file URL——tsx 的 resolver 会把 Windows 盘符
       // URL 当相对路径再拼上 cwd（且 8.3 短目录名会被二次编码）。改成 cwd=tmpdir +
       // 相对文件名，wrapper 内部全部用 ROOT 绝对路径自解析。
-      "luan-mobile-pairing-server.mjs",
+      "quin-mobile-pairing-server.mjs",
     ],
     {
       cwd: tmpdir(),
       env: {
         ...process.env,
         PORT: String(port),
-        LUAN_SERVER_HOST: "0.0.0.0",
-        LUAN_WEB_STATIC_ROOT: assets.webStaticRoot,
-        LUAN_SERVER_AUTH_TOKEN: token,
-        LUAN_SERVER_WORKSPACE: workspacePath,
-        LUAN_REPO_ROOT: assets.repoRoot,
+        QUIN_SERVER_HOST: "0.0.0.0",
+        QUIN_WEB_STATIC_ROOT: assets.webStaticRoot,
+        QUIN_SERVER_AUTH_TOKEN: token,
+        QUIN_SERVER_WORKSPACE: workspacePath,
+        QUIN_REPO_ROOT: assets.repoRoot,
         // 【关键】agent 启动命令：服务器子进程用它来 spawn agent 回复消息。
-        LUAN_AGENT_SERVER_COMMAND: "node",
-        LUAN_AGENT_SERVER_ARGS_JSON: JSON.stringify([
+        QUIN_AGENT_SERVER_COMMAND: "node",
+        QUIN_AGENT_SERVER_ARGS_JSON: JSON.stringify([
           agentCjsPath,
           "app-server",
           "--stdio",

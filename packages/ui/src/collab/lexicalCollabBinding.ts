@@ -2,12 +2,12 @@ import type { Provider } from "@lexical/yjs";
 import type { LexicalEditor } from "lexical";
 import { $createParagraphNode, $createTextNode, $getRoot } from "lexical";
 
-import type { CollabRoom } from "@luan/collab";
+import type { CollabRoom } from "@quin/collab";
 
 import { PROGRAMMATIC_UPDATE_TAG } from "@/lib/editorUpdateTags.js";
 
 /**
- * Lexical ↔ Yjs 的**节点级绑定**（PRD-Luan-Work.md FR-5.10）。
+ * Lexical ↔ Yjs 的**节点级绑定**（PRD-Quin-Work.md FR-5.10）。
  *
  * 这一层只做一件事：把已有的 `CollabRoom` 适配成 `@lexical/yjs` 要的 `Provider`。
  * 之前是"文本级"同步（把整篇 `Y.Text` 内容互相覆盖），节点级绑定之后**每个节点各自合并**——

@@ -24,7 +24,7 @@ import {
 } from "../src/resolver.js";
 
 /**
- * Provider 配置分层解析与 Registry 发布（PRD-Luan-Work.md FR-13.2）。
+ * Provider 配置分层解析与 Registry 发布（PRD-Quin-Work.md FR-13.2）。
  *
  * 这一层把三层配置（builtin / personal / account）与实时账号事实合成两份**不同的**视图：
  * `resolvedProviders` 是设置页要看的全量（含不可执行、含问题的条目），
@@ -32,7 +32,7 @@ import {
  * 把两者混为一谈的失败形态是"设置里看不到 provider"或"不能用的模型被选中"，因此这里同时钉住：
  * 顺序（family → builtin → personal）、可执行/可选的区别、以及问题条目绝不进入 Registry。
  *
- * 夹具自建而不读取 `config/provider/luan-builtin.json`：内置数据会随版本演进，
+ * 夹具自建而不读取 `config/provider/quin-builtin.json`：内置数据会随版本演进，
  * 把断言绑在它上面会随数据更新一起失效；这里关心的是解析规则本身。
  */
 
@@ -94,9 +94,9 @@ const resolver = new ProviderConfigResolver();
 
 const resolve = (input: Partial<ProviderConfigResolverInput> = {}) =>
   resolver.resolve({
-    luanBuiltinProviders: ProviderConfigMap.empty(),
+    quinBuiltinProviders: ProviderConfigMap.empty(),
     personalProviders: ProviderConfigMap.empty(),
-    luanBuiltinModelRules: new ModelConfigRules([]),
+    quinBuiltinModelRules: new ModelConfigRules([]),
     personalModels: new ModelConfigRules([]),
     accountProviders: ProviderConfigMap.empty(),
     ...input,
@@ -112,11 +112,11 @@ const modelFlags = (provider: {
 
 test("主路径：完整的内置 Provider 与其模型进入 Registry", () => {
   const resolution = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({ builtinModelIds: ["m1", "m2"] }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "m1", config: completeModel() },
       { providerId: "p1", modelId: "m2", config: completeModel() },
     ]),
@@ -156,7 +156,7 @@ test("主路径：完整的内置 Provider 与其模型进入 Registry", () => {
 
 test("模型顺序：内置在前、modelOrder 插队、个人追加，重复与未知 id 都被忽略", () => {
   const resolution = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({
         builtinModelIds: ["b1", "b2", "b1"],
@@ -164,7 +164,7 @@ test("模型顺序：内置在前、modelOrder 插队、个人追加，重复与
         modelOrder: ["u1", "b2", "unknown"],
       }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "b1", config: completeModel() },
       { providerId: "p1", modelId: "b2", config: completeModel() },
       { providerId: "p1", modelId: "u1", config: completeModel() },
@@ -188,11 +188,11 @@ test("模型顺序：内置在前、modelOrder 插队、个人追加，重复与
 
 test("模型有效配置是个人层叠加结果，内置基线另行保留", () => {
   const resolution = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({ builtinModelIds: ["b1"], personalModelIds: ["u1"] }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "b1", config: completeModel() },
       { providerId: "p1", modelId: "u1", config: completeModel() },
     ]),
@@ -227,11 +227,11 @@ test("模型有效配置是个人层叠加结果，内置基线另行保留", ()
 
 test("边界：visibility 为 hidden 的 Provider 仍发布可执行模型，但模型不可选", () => {
   const resolution = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({ builtinModelIds: ["m1"], visibility: "hidden" }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "m1", config: completeModel() },
     ]),
   });
@@ -247,11 +247,11 @@ test("边界：visibility 为 hidden 的 Provider 仍发布可执行模型，但
 
 test("边界：enabled=false 的模型合法但不可执行，Provider 因其他模型仍发布", () => {
   const resolution = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({ builtinModelIds: ["m1", "m2"] }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "m1", config: completeModel() },
       { providerId: "p1", modelId: "m2", config: completeModel(false) },
     ]),
@@ -271,11 +271,11 @@ test("边界：enabled=false 的模型合法但不可执行，Provider 因其他
 
 test("边界：非法模型不进 Registry，问题路径精确到模型字段", () => {
   const resolution = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({ builtinModelIds: ["m1", "m2"] }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "m1", config: completeModel() },
     ]),
   });
@@ -306,11 +306,11 @@ test("边界：非法模型不进 Registry，问题路径精确到模型字段",
 
 test("边界：账号层只叠加内置已有的 Provider，且不改变 group", () => {
   const resolution = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({ group: "zai-family", builtinModelIds: ["m1"] }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "m1", config: completeModel() },
     ]),
     accountProviders: mapOf(
@@ -370,14 +370,14 @@ test("边界：zhipu-account 的启用不受规则控制，但权益与当前连
       }),
     });
   const common = {
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "zai-account", modelId: "m1", config: completeModel() },
     ]),
   };
 
   const notEntitled = resolve({
     ...common,
-    luanBuiltinProviders: accountProvider(false),
+    quinBuiltinProviders: accountProvider(false),
   });
   assert.equal(
     notEntitled.resolvedProviders[0]!.enabled,
@@ -390,7 +390,7 @@ test("边界：zhipu-account 的启用不受规则控制，但权益与当前连
 
   const notCurrent = resolve({
     ...common,
-    luanBuiltinProviders: accountProvider(true),
+    quinBuiltinProviders: accountProvider(true),
     accountStates: {
       "zai-account": { availability: "available", entitled: true, current: false },
     },
@@ -410,7 +410,7 @@ test("Provider 顺序：family 优先，其后内置，个人按 personalProvide
     providerConfig({ api: api(baseUrl), personalModelIds: ["m1"] });
 
   const resolution = resolve({
-    luanBuiltinProviders: mapOf(
+    quinBuiltinProviders: mapOf(
       { providerId: "b1", config: providerConfig({ builtinModelIds: ["m1"] }) },
       {
         providerId: "fam",
@@ -421,7 +421,7 @@ test("Provider 顺序：family 优先，其后内置，个人按 personalProvide
       { providerId: "u1", config: personal("https://u1.example.com/v1") },
       { providerId: "u2", config: personal("https://u2.example.com/v1") },
     ),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "b1", modelId: "m1", config: completeModel() },
       { providerId: "fam", modelId: "m1", config: completeModel() },
     ]),
@@ -446,14 +446,14 @@ test("Provider 顺序：family 优先，其后内置，个人按 personalProvide
 
 test("负例：缺 apiKey 的 api-key Provider 记为缺失字段且不发布", () => {
   const withKey = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({
         access: new ApiKeyAccessConfig({ apiKey: "k-1" }),
         builtinModelIds: ["m1"],
       }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "m1", config: completeModel() },
     ]),
   });
@@ -464,14 +464,14 @@ test("负例：缺 apiKey 的 api-key Provider 记为缺失字段且不发布", 
   );
 
   const blankKey = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({
         access: new ApiKeyAccessConfig({ apiKey: "   " }),
         builtinModelIds: ["m1"],
       }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "m1", config: completeModel() },
     ]),
   });
@@ -501,13 +501,13 @@ test("负例：templateId 指向不存在的模板记为 missing-template 且不
     ],
   ]);
   const shared = {
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       templateId: "t1",
       config: providerConfig({ builtinModelIds: ["m1"] }),
     }),
-    luanBuiltinProviderTemplates: templates,
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinProviderTemplates: templates,
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "m1", config: completeModel() },
     ]),
   };
@@ -528,7 +528,7 @@ test("负例：templateId 指向不存在的模板记为 missing-template 且不
 
   const unknown = resolve({
     ...shared,
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       templateId: "missing",
       config: providerConfig({ builtinModelIds: ["m1"] }),
@@ -718,11 +718,11 @@ test("边界校验器：越界枚举与非法 URL 分别归类，路径前缀由
 
 test("解析结果与问题列表都是冻结的，调用方改不动已发布事实", () => {
   const resolution = resolve({
-    luanBuiltinProviders: mapOf({
+    quinBuiltinProviders: mapOf({
       providerId: "p1",
       config: providerConfig({ builtinModelIds: ["m1"] }),
     }),
-    luanBuiltinModelRules: modelRules([
+    quinBuiltinModelRules: modelRules([
       { providerId: "p1", modelId: "m1", config: completeModel() },
     ]),
   });

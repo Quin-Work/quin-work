@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { UserInfo } from "@luan/shared";
-import type { ModelSelectionView } from "@luan/services";
+import type { UserInfo } from "@quin/shared";
+import type { ModelSelectionView } from "@quin/services";
 import { resolveProviderAvailabilityState } from "@/lib/modelProviderAvailability.js";
 import { logger } from "@/logger.js";
 

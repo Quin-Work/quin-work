@@ -1,12 +1,12 @@
-import type { LuanOffPeakTask, LuanOffPeakTaskStatus } from "@luan/shared";
+import type { QuinOffPeakTask, QuinOffPeakTaskStatus } from "@quin/shared";
 import { describe, expect, it } from "vitest";
 import { sortOffPeakTasksByCreatedAt } from "@/settings/OffPeakTaskList.js";
 
 function createTask(
   offPeakTaskId: string,
-  status: LuanOffPeakTaskStatus,
+  status: QuinOffPeakTaskStatus,
   createdAt: number,
-): LuanOffPeakTask {
+): QuinOffPeakTask {
   return {
     offPeakTaskId,
     title: offPeakTaskId,

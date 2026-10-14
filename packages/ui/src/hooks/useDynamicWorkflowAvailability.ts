@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
 import type {
-  ILuanAgentService,
+  IQuinAgentService,
   ILocalFeatureConfigService,
-} from "@luan/services";
-import type { DynamicWorkflowMode } from "@luan/shared";
+} from "@quin/services";
+import type { DynamicWorkflowMode } from "@quin/shared";
 import { logger } from "@/logger.js";
 import {
   useDynamicWorkflowAvailabilityStore,
@@ -45,11 +45,11 @@ export function useDynamicWorkflowAvailabilityLoader(service: ILocalFeatureConfi
 export function useDynamicWorkflowUserModeSync(params: {
   settingsLoaded: boolean;
   userMode: DynamicWorkflowMode | undefined;
-  luanAgentService: Pick<ILuanAgentService, "syncDynamicWorkflowUserMode">;
-  /** Luan 侧动态工作流「提供」来源：本地特性配置服务取代上游 coding-plan 订阅。 */
+  quinAgentService: Pick<IQuinAgentService, "syncDynamicWorkflowUserMode">;
+  /** Quin 侧动态工作流「提供」来源：本地特性配置服务取代上游 coding-plan 订阅。 */
   localFeatureConfigService: ILocalFeatureConfigService;
 }): void {
-  const { settingsLoaded, userMode, luanAgentService, localFeatureConfigService } = params;
+  const { settingsLoaded, userMode, quinAgentService, localFeatureConfigService } = params;
   const reload = useDynamicWorkflowAvailabilityStore((state) => state.reload);
   const observedRef = useRef<{ userMode: DynamicWorkflowMode | undefined } | null>(null);
   const chainRef = useRef<Promise<void>>(Promise.resolve());
@@ -60,7 +60,7 @@ export function useDynamicWorkflowUserModeSync(params: {
     if (observed === null || observed.userMode === userMode) return;
     chainRef.current = chainRef.current.then(async () => {
       try {
-        await luanAgentService.syncDynamicWorkflowUserMode(userMode ? { mode: userMode } : {});
+        await quinAgentService.syncDynamicWorkflowUserMode(userMode ? { mode: userMode } : {});
       } catch (error) {
         logger.warn("[dynamic-workflow] 用户选择同步到 Host 失败", {
           error: error instanceof Error ? error.message : String(error),
@@ -68,5 +68,5 @@ export function useDynamicWorkflowUserModeSync(params: {
       }
       await reload(localFeatureConfigService);
     });
-  }, [localFeatureConfigService, reload, settingsLoaded, userMode, luanAgentService]);
+  }, [localFeatureConfigService, reload, settingsLoaded, userMode, quinAgentService]);
 }

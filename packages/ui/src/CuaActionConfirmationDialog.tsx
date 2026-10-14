@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { CUA_ACTION_CONFIRMATION_CHANNEL } from "@luan/shared";
-import type { CuaPendingActionConfirmation } from "@luan/services";
+import { CUA_ACTION_CONFIRMATION_CHANNEL } from "@quin/shared";
+import type { CuaPendingActionConfirmation } from "@quin/services";
 import { Button } from "@/components/ui/button.js";
 import {
   Dialog,
@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 /**
@@ -20,7 +20,7 @@ import { logger } from "@/logger.js";
  *
  * 为什么值得单独一个对话框：这是 Computer Use 里**唯一由人把关**的一步。
  * 没有它，写动作只能被"拒绝"或按授权表静默放行；有了它，用户能看到
- * 「Luan 想操作 记事本：单击左键（820, 460）」再决定，而不是事后从日志里发现被点了什么。
+ * 「Quin 想操作 记事本：单击左键（820, 460）」再决定，而不是事后从日志里发现被点了什么。
  *
  * 三条刻意的取舍：
  * - **只在收到广播时问一次，也主动对一次账**：挂载时与广播到达时都读 `listPending()`
@@ -30,7 +30,7 @@ import { logger } from "@/logger.js";
  *   再广播一次刷新界面。
  */
 export function CuaActionConfirmationDialog() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const services = useServices();
   const confirmationService = services.cuaActionConfirmationService;
   const [pending, setPending] = useState<readonly CuaPendingActionConfirmation[]>([]);

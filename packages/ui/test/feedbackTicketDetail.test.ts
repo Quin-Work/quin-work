@@ -1,11 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { FeedbackTicketDetail } from "@luan/shared";
-import type { IFeedbackService } from "@luan/services";
+import type { FeedbackTicketDetail } from "@quin/shared";
+import type { IFeedbackService } from "@quin/services";
 
 import { TicketDetailView } from "@/feedback/TicketDetail.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 function createTicket(): FeedbackTicketDetail {
   return {
@@ -43,7 +43,7 @@ describe("TicketDetailView", () => {
   it("localizes the latest process summary card in English", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(TicketDetailView, {
           ticket: createTicket(),
@@ -61,7 +61,7 @@ describe("TicketDetailView", () => {
   it("shows the localized issue id prefix with a copy action", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(TicketDetailView, {
           ticket: createTicket(),
@@ -80,7 +80,7 @@ describe("TicketDetailView", () => {
   it("uses the English issue id prefix in English", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(TicketDetailView, {
           ticket: createTicket(),

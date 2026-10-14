@@ -1,24 +1,24 @@
 import { getPluginSandboxHost } from "./pluginSandbox/index.js";
 /* eslint-disable max-lines -- 桌面命令分发需要共享窗口与平台上下文，集中维护更便于一致性 */
-import { readLuanStdioTapDevState, setLuanStdioTapDevEnabled } from "@luan/services/node";
+import { readQuinStdioTapDevState, setQuinStdioTapDevEnabled } from "@quin/services/node";
 import {
-  buildLuanEndpointUrls,
-  DEFAULT_LUAN_ENDPOINT_ORIGIN,
+  buildQuinEndpointUrls,
+  DEFAULT_QUIN_ENDPOINT_ORIGIN,
   DesktopCommandIds,
   REWARDS_PARTITION,
-  TEST_LUAN_ENDPOINT_ORIGIN,
+  TEST_QUIN_ENDPOINT_ORIGIN,
   getCommunityUrlFromConfigs,
   getFeedbackUrlFromConfig,
-  normalizeLuanEndpointOrigin,
+  normalizeQuinEndpointOrigin,
   PlatformChannels,
   resolveHelpAppConfig,
-  resolveLuanEndpointOrigin,
-  LUAN_ENV,
-  LUAN_PRODUCT_FLAVOR,
+  resolveQuinEndpointOrigin,
+  QUIN_ENV,
+  QUIN_PRODUCT_FLAVOR,
   type AppSettings,
   type DesktopCommandId,
   type Locale,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { MessageBoxOptions } from "electron";
 import { app, BrowserWindow, dialog, session, shell } from "electron";
 import { readFile } from "node:fs/promises";
@@ -40,10 +40,10 @@ import { exportLogs } from "./exportLogs.js";
 import { openResourceManager } from "./resourceManagerWindow.js";
 
 export const HELP_TOGGLE_DEV_TOOLS_MENU_ID = "help.toggle-dev-tools";
-export const HELP_TOGGLE_LUAN_STDIO_TAP_MENU_ID = "help.toggle-luan-stdio-tap";
-const LUAN_ENDPOINT_PROMPT_WIDTH = 460;
-const LUAN_ENDPOINT_PROMPT_HEIGHT = 210;
-const CODING_PLAN_WEBVIEW_PARTITION = "persist:luan-coding-plan";
+export const HELP_TOGGLE_QUIN_STDIO_TAP_MENU_ID = "help.toggle-quin-stdio-tap";
+const QUIN_ENDPOINT_PROMPT_WIDTH = 460;
+const QUIN_ENDPOINT_PROMPT_HEIGHT = 210;
+const CODING_PLAN_WEBVIEW_PARTITION = "persist:quin-coding-plan";
 
 function resolveTargetWindow(senderWindow?: BrowserWindow | null) {
   if (senderWindow && !senderWindow.isDestroyed()) {
@@ -95,7 +95,7 @@ async function clearAllDataAndRelaunch(options: {
     title: "Clear All Data",
     message: "确定要清除所有数据吗？",
     detail:
-      "将删除 ~/.luan/v2（配置、凭据、日志）和浏览器缓存（localStorage）。操作不可恢复，清除后应用将自动重启。",
+      "将删除 ~/.quin/v2（配置、凭据、日志）和浏览器缓存（localStorage）。操作不可恢复，清除后应用将自动重启。",
   });
   if (response !== 1) {
     return;
@@ -105,9 +105,9 @@ async function clearAllDataAndRelaunch(options: {
   const { rm } = await import("node:fs/promises");
   try {
     await rm(options.credentialsDir, { recursive: true, force: true });
-    options.logger.info("[clear-all-data] deleted ~/.luan/v2");
+    options.logger.info("[clear-all-data] deleted ~/.quin/v2");
   } catch (error) {
-    options.logger.error("[clear-all-data] failed to delete ~/.luan/v2:", error);
+    options.logger.error("[clear-all-data] failed to delete ~/.quin/v2:", error);
   }
 
   for (const win of BrowserWindow.getAllWindows()) {
@@ -288,11 +288,11 @@ async function openCommunity(
   await shell.openExternal(communityUrl);
 }
 
-async function promptCustomLuanEndpoint(
+async function promptCustomQuinEndpoint(
   targetWindow: BrowserWindow | null | undefined,
   currentValue: string,
 ): Promise<string | undefined> {
-  return showLuanEndpointPromptWindow({
+  return showQuinEndpointPromptWindow({
     currentValue,
     parentWindow: targetWindow && !targetWindow.isDestroyed() ? targetWindow : undefined,
   });
@@ -306,13 +306,13 @@ function escapeHtmlAttribute(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
-function buildLuanEndpointPromptHtml(currentValue: string): string {
+function buildQuinEndpointPromptHtml(currentValue: string): string {
   const value = escapeHtmlAttribute(currentValue);
   return `<!doctype html>
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Luan Endpoint</title>
+    <title>Quin Endpoint</title>
     <style>
       :root { color-scheme: light dark; }
       body { margin: 0; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -325,7 +325,7 @@ function buildLuanEndpointPromptHtml(currentValue: string): string {
   </head>
   <body>
     <form id="form">
-      <label for="endpoint">Luan endpoint origin</label>
+      <label for="endpoint">Quin endpoint origin</label>
       <input id="endpoint" value="${value}" placeholder="https://endpoint.example.com" spellcheck="false" />
       <div class="hint">Use an http or https origin, for example https://endpoint.example.com.</div>
       <div class="actions">
@@ -335,13 +335,13 @@ function buildLuanEndpointPromptHtml(currentValue: string): string {
     </form>
     <script>
       const input = document.getElementById("endpoint");
-      const submit = (value) => { document.title = "luan-endpoint-submit:" + encodeURIComponent(value); };
+      const submit = (value) => { document.title = "quin-endpoint-submit:" + encodeURIComponent(value); };
       document.getElementById("form").addEventListener("submit", (event) => {
         event.preventDefault();
         submit(input.value);
       });
       document.getElementById("cancel").addEventListener("click", () => {
-        document.title = "luan-endpoint-cancel";
+        document.title = "quin-endpoint-cancel";
       });
       input.focus();
       input.select();
@@ -350,21 +350,21 @@ function buildLuanEndpointPromptHtml(currentValue: string): string {
 </html>`;
 }
 
-function showLuanEndpointPromptWindow(options: {
+function showQuinEndpointPromptWindow(options: {
   currentValue: string;
   parentWindow?: BrowserWindow;
 }): Promise<string | undefined> {
   return new Promise((resolve) => {
     let settled = false;
     const promptWindow = new BrowserWindow({
-      width: LUAN_ENDPOINT_PROMPT_WIDTH,
-      height: LUAN_ENDPOINT_PROMPT_HEIGHT,
+      width: QUIN_ENDPOINT_PROMPT_WIDTH,
+      height: QUIN_ENDPOINT_PROMPT_HEIGHT,
       parent: options.parentWindow,
       modal: Boolean(options.parentWindow),
       resizable: false,
       minimizable: false,
       maximizable: false,
-      title: "Luan Work Endpoint",
+      title: "Quin Work Endpoint",
       webPreferences: {
         contextIsolation: true,
         nodeIntegration: false,
@@ -385,40 +385,40 @@ function showLuanEndpointPromptWindow(options: {
 
     promptWindow.on("closed", () => finish(undefined));
     promptWindow.on("page-title-updated", (event, title) => {
-      if (title === "luan-endpoint-cancel") {
+      if (title === "quin-endpoint-cancel") {
         event.preventDefault();
         finish(undefined);
         return;
       }
-      if (!title.startsWith("luan-endpoint-submit:")) {
+      if (!title.startsWith("quin-endpoint-submit:")) {
         return;
       }
       event.preventDefault();
-      finish(decodeURIComponent(title.slice("luan-endpoint-submit:".length)));
+      finish(decodeURIComponent(title.slice("quin-endpoint-submit:".length)));
     });
 
     // Electron 菜单命令在主进程触发，调用 renderer 的 window.prompt 可能被禁用或没有焦点，表现为点击无反应。
     // 这里改为主进程创建受控 modal 输入窗，确保 Custom... 始终有可见交互入口。
     void promptWindow.loadURL(
       `data:text/html;charset=utf-8,${encodeURIComponent(
-        buildLuanEndpointPromptHtml(options.currentValue),
+        buildQuinEndpointPromptHtml(options.currentValue),
       )}`,
     );
   });
 }
 
-async function setLuanEndpointOverride(options: {
+async function setQuinEndpointOverride(options: {
   value: string | undefined;
-  settingService: { update(patch: { luanEndpointOrigin?: string | undefined }): Promise<void> };
-  onLuanEndpointChanged: () => Promise<void> | void;
+  settingService: { update(patch: { quinEndpointOrigin?: string | undefined }): Promise<void> };
+  onQuinEndpointChanged: () => Promise<void> | void;
   logger: { warn: (...args: unknown[]) => void };
 }) {
-  if (LUAN_ENV === "production") {
+  if (QUIN_ENV === "production") {
     return;
   }
-  const normalized = options.value ? normalizeLuanEndpointOrigin(options.value) : undefined;
-  await options.settingService.update({ luanEndpointOrigin: normalized });
-  await options.onLuanEndpointChanged();
+  const normalized = options.value ? normalizeQuinEndpointOrigin(options.value) : undefined;
+  await options.settingService.update({ quinEndpointOrigin: normalized });
+  await options.onQuinEndpointChanged();
 }
 
 async function persistDesktopZoomLevel(options: {
@@ -435,13 +435,13 @@ async function persistDesktopZoomLevel(options: {
   }
 }
 
-function toggleLuanStdioTapDevProxy(options: {
+function toggleQuinStdioTapDevProxy(options: {
   logger: { info: (...args: unknown[]) => void };
-  updateLuanStdioTapDevMenuState: () => void;
+  updateQuinStdioTapDevMenuState: () => void;
 }) {
-  const current = readLuanStdioTapDevState();
-  const next = setLuanStdioTapDevEnabled(!current.enabled);
-  options.updateLuanStdioTapDevMenuState();
+  const current = readQuinStdioTapDevState();
+  const next = setQuinStdioTapDevEnabled(!current.enabled);
+  options.updateQuinStdioTapDevMenuState();
   options.logger.info("[stdio-tap] dev proxy toggled", {
     enabled: next.enabled,
     visible: next.visible,
@@ -451,27 +451,27 @@ function toggleLuanStdioTapDevProxy(options: {
 
 function resolveChangelogUrl(
   locale: Locale,
-  endpointOrigin = DEFAULT_LUAN_ENDPOINT_ORIGIN,
+  endpointOrigin = DEFAULT_QUIN_ENDPOINT_ORIGIN,
 ): string {
   // 帮助菜单里的外链以前只有固定英文地址，切到中文界面后仍会落到英文 changelog。
   // 这里统一收口到主进程按当前应用语言分流，避免菜单模板里手写分支后续再出现多处不一致。
-  const origin = buildLuanEndpointUrls(endpointOrigin).origin;
+  const origin = buildQuinEndpointUrls(endpointOrigin).origin;
   return locale === "zh-CN" ? `${origin}/cn/changelog` : `${origin}/en/changelog`;
 }
 
-export async function openChangelog(locale: Locale, endpointOrigin = DEFAULT_LUAN_ENDPOINT_ORIGIN) {
+export async function openChangelog(locale: Locale, endpointOrigin = DEFAULT_QUIN_ENDPOINT_ORIGIN) {
   await shell.openExternal(resolveChangelogUrl(locale, endpointOrigin));
 }
 
-async function resolveCurrentLuanEndpointOrigin(settingService: {
-  get(): Promise<{ luanEndpointOrigin?: string }>;
+async function resolveCurrentQuinEndpointOrigin(settingService: {
+  get(): Promise<{ quinEndpointOrigin?: string }>;
   envBaseOrigin?: string | null;
 }): Promise<string> {
   const settings = await settingService.get();
-  return resolveLuanEndpointOrigin({
-    env: LUAN_ENV,
+  return resolveQuinEndpointOrigin({
+    env: QUIN_ENV,
     envBaseOrigin: settingService.envBaseOrigin,
-    overrideOrigin: settings.luanEndpointOrigin,
+    overrideOrigin: settings.quinEndpointOrigin,
   });
 }
 
@@ -484,17 +484,17 @@ export async function executeDesktopCommand(options: {
     warn: (...args: unknown[]) => void;
     error: (...args: unknown[]) => void;
   };
-  updateLuanStdioTapDevMenuState: () => void;
+  updateQuinStdioTapDevMenuState: () => void;
   onDesktopZoomChanged?: (zoomLevel: number) => Promise<void> | void;
-  onLuanEndpointChanged: () => Promise<void> | void;
+  onQuinEndpointChanged: () => Promise<void> | void;
   onRelaunchApp: () => Promise<void>;
   settingService: {
-    get(): Promise<Pick<AppSettings, "luanEndpointOrigin" | "desktopZoomLevel">>;
+    get(): Promise<Pick<AppSettings, "quinEndpointOrigin" | "desktopZoomLevel">>;
     update(
-      patch: Partial<Pick<AppSettings, "luanEndpointOrigin" | "desktopZoomLevel">>,
+      patch: Partial<Pick<AppSettings, "quinEndpointOrigin" | "desktopZoomLevel">>,
     ): Promise<void>;
   };
-  luanEndpointEnvBaseOrigin?: string | null;
+  quinEndpointEnvBaseOrigin?: string | null;
   credentialsDir: string;
   currentApplicationLocale: Locale;
 }) {
@@ -583,15 +583,15 @@ export async function executeDesktopCommand(options: {
     case DesktopCommandIds.OpenChangelog:
       await openChangelog(
         options.currentApplicationLocale,
-        await resolveCurrentLuanEndpointOrigin({
+        await resolveCurrentQuinEndpointOrigin({
           ...options.settingService,
-          envBaseOrigin: options.luanEndpointEnvBaseOrigin,
+          envBaseOrigin: options.quinEndpointEnvBaseOrigin,
         }),
       );
       return;
     case DesktopCommandIds.CheckForUpdates:
       // 按产品身份而不是后端环境放行：生产后端的 Preview 同样没有更新器。
-      if (LUAN_PRODUCT_FLAVOR === "production") {
+      if (QUIN_PRODUCT_FLAVOR === "production") {
         checkForUpdateMenuClick(targetWindow);
       } else {
         options.logger.info("[auto-update] Preview 已禁用手动更新检查");
@@ -619,57 +619,57 @@ export async function executeDesktopCommand(options: {
     case DesktopCommandIds.OpenResourceManager:
       openResourceManager();
       return;
-    case DesktopCommandIds.ToggleLuanStdioTapDevProxy:
-      toggleLuanStdioTapDevProxy({
+    case DesktopCommandIds.ToggleQuinStdioTapDevProxy:
+      toggleQuinStdioTapDevProxy({
         logger: options.logger,
-        updateLuanStdioTapDevMenuState: options.updateLuanStdioTapDevMenuState,
+        updateQuinStdioTapDevMenuState: options.updateQuinStdioTapDevMenuState,
       });
       return;
-    case DesktopCommandIds.SetLuanEndpointProduction:
-      await setLuanEndpointOverride({
-        value: DEFAULT_LUAN_ENDPOINT_ORIGIN,
+    case DesktopCommandIds.SetQuinEndpointProduction:
+      await setQuinEndpointOverride({
+        value: DEFAULT_QUIN_ENDPOINT_ORIGIN,
         settingService: options.settingService,
-        onLuanEndpointChanged: options.onLuanEndpointChanged,
+        onQuinEndpointChanged: options.onQuinEndpointChanged,
         logger: options.logger,
       });
       return;
-    case DesktopCommandIds.SetLuanEndpointTest:
-      await setLuanEndpointOverride({
-        value: TEST_LUAN_ENDPOINT_ORIGIN,
+    case DesktopCommandIds.SetQuinEndpointTest:
+      await setQuinEndpointOverride({
+        value: TEST_QUIN_ENDPOINT_ORIGIN,
         settingService: options.settingService,
-        onLuanEndpointChanged: options.onLuanEndpointChanged,
+        onQuinEndpointChanged: options.onQuinEndpointChanged,
         logger: options.logger,
       });
       return;
-    case DesktopCommandIds.SetLuanEndpointCustom: {
+    case DesktopCommandIds.SetQuinEndpointCustom: {
       const current =
-        (await options.settingService.get()).luanEndpointOrigin ?? DEFAULT_LUAN_ENDPOINT_ORIGIN;
-      const value = await promptCustomLuanEndpoint(targetWindow, current);
+        (await options.settingService.get()).quinEndpointOrigin ?? DEFAULT_QUIN_ENDPOINT_ORIGIN;
+      const value = await promptCustomQuinEndpoint(targetWindow, current);
       if (!value) {
         return;
       }
       try {
-        await setLuanEndpointOverride({
+        await setQuinEndpointOverride({
           value,
           settingService: options.settingService,
-          onLuanEndpointChanged: options.onLuanEndpointChanged,
+          onQuinEndpointChanged: options.onQuinEndpointChanged,
           logger: options.logger,
         });
       } catch (error) {
         await showMessageBoxWithOptionalParent(targetWindow, {
           type: "error",
-          title: "Luan Work Endpoint",
+          title: "Quin Work Endpoint",
           message: "Endpoint 无效",
           detail: error instanceof Error ? error.message : String(error),
         });
       }
       return;
     }
-    case DesktopCommandIds.ResetLuanEndpoint:
-      await setLuanEndpointOverride({
+    case DesktopCommandIds.ResetQuinEndpoint:
+      await setQuinEndpointOverride({
         value: undefined,
         settingService: options.settingService,
-        onLuanEndpointChanged: options.onLuanEndpointChanged,
+        onQuinEndpointChanged: options.onQuinEndpointChanged,
         logger: options.logger,
       });
       return;

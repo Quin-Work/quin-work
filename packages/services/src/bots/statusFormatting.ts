@@ -1,9 +1,9 @@
 import {
-  type LuanPersistedToolCall,
-  type LuanSessionFile,
-  type LuanStreamEvent,
-  type LuanTaskMeta,
-} from "@luan/shared";
+  type QuinPersistedToolCall,
+  type QuinSessionFile,
+  type QuinStreamEvent,
+  type QuinTaskMeta,
+} from "@quin/shared";
 import { buildPerTurnChangeSummaries } from "../session/taskChangeSummary.js";
 
 const MS_IN_SECOND = 1_000;
@@ -11,7 +11,7 @@ const MS_IN_MINUTE = 60 * MS_IN_SECOND;
 const MS_IN_HOUR = 60 * MS_IN_MINUTE;
 const MS_IN_DAY = 24 * MS_IN_HOUR;
 
-export function taskStatus(task: LuanTaskMeta): string {
+export function taskStatus(task: QuinTaskMeta): string {
   return task.status ?? "running";
 }
 
@@ -39,7 +39,7 @@ export function formatTaskRunningDuration(durationMs: number): string {
   return parts.join(" ");
 }
 
-function readRunningTaskStartedAt(snapshot: LuanSessionFile | null, task: LuanTaskMeta): number | null {
+function readRunningTaskStartedAt(snapshot: QuinSessionFile | null, task: QuinTaskMeta): number | null {
   const messages = snapshot?.messages ?? [];
   const assistantStartedAt = messages.findLast((message) => message.role === "assistant")?.timestamp;
   if (assistantStartedAt !== undefined) {
@@ -52,11 +52,11 @@ function readRunningTaskStartedAt(snapshot: LuanSessionFile | null, task: LuanTa
   return task.createdAt ?? task.updatedAt ?? null;
 }
 
-export function formatStatusTaskLine(task: LuanTaskMeta, label = "Task"): string {
+export function formatStatusTaskLine(task: QuinTaskMeta, label = "Task"): string {
   return `${label}: ${task.title} (${task.taskId})`;
 }
 
-export function readTaskWorkedDurationMs(snapshot: LuanSessionFile | null, task: LuanTaskMeta): number | null {
+export function readTaskWorkedDurationMs(snapshot: QuinSessionFile | null, task: QuinTaskMeta): number | null {
   const status = taskStatus(task);
   if (status === "running") {
     const startedAt = readRunningTaskStartedAt(snapshot, task);
@@ -76,7 +76,7 @@ export function readTaskWorkedDurationMs(snapshot: LuanSessionFile | null, task:
   return null;
 }
 
-export function readLatestAssistantTurnChangeSummary(snapshot: LuanSessionFile | null): LuanTaskMeta["changeSummary"] | null {
+export function readLatestAssistantTurnChangeSummary(snapshot: QuinSessionFile | null): QuinTaskMeta["changeSummary"] | null {
   if (!snapshot?.fileChanges || snapshot.fileChanges.length === 0) {
     return null;
   }
@@ -126,7 +126,7 @@ function readStatusStringField(value: unknown, keys: readonly string[]): string 
   return null;
 }
 
-function formatStatusToolProgress(tool: LuanPersistedToolCall | undefined): string | null {
+function formatStatusToolProgress(tool: QuinPersistedToolCall | undefined): string | null {
   if (!tool) {
     return null;
   }
@@ -139,7 +139,7 @@ function formatStatusToolProgress(tool: LuanPersistedToolCall | undefined): stri
   return detail ? `${title}${status}: ${detail}` : `${title}${status}`;
 }
 
-export function formatStatusStreamToolProgress(event: Extract<LuanStreamEvent, { type: "tool_call" | "tool_call_update" }>): string | null {
+export function formatStatusStreamToolProgress(event: Extract<QuinStreamEvent, { type: "tool_call" | "tool_call_update" }>): string | null {
   const title = normalizeStatusProgressText(event.title ?? event.kind ?? "tool");
   const detail =
     readStatusStringField(event.input, ["command", "path", "file_path", "filePath", "prompt"]) ??
@@ -149,7 +149,7 @@ export function formatStatusStreamToolProgress(event: Extract<LuanStreamEvent, {
   return detail ? `${title}${status}: ${detail}` : `${title}${status}`;
 }
 
-export function readLatestTaskProgress(snapshot: LuanSessionFile | null): string | null {
+export function readLatestTaskProgress(snapshot: QuinSessionFile | null): string | null {
   const messages = snapshot?.messages ?? [];
   for (const latestMessage of [...messages].reverse()) {
     if (latestMessage.role !== "assistant") {

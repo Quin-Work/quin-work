@@ -1,12 +1,12 @@
 /**
- * Web 侧的 PWA 提示装配（PRD-Luan-Work.md FR-8.2 / FR-8.4）。
+ * Web 侧的 PWA 提示装配（PRD-Quin-Work.md FR-8.2 / FR-8.4）。
  *
  * 这一层只做三件事，且刻意不含任何 UI：
  * 1. 把"可安装 / 有新版本 / 是否 iOS 手动指引"变成一个可订阅的小状态；
  * 2. 注册 Service Worker，并把"等待中的新版本"接进那个状态；
  * 3. 暴露两个动作：安装、刷新到新版本。
  *
- * 为什么单独一层：UI 组件（`@luan/ui` 的 `PwaAffordance`）要是纯粹展示的，
+ * 为什么单独一层：UI 组件（`@quin/ui` 的 `PwaAffordance`）要是纯粹展示的，
  * 而浏览器 API（`beforeinstallprompt` / `navigator.serviceWorker`）只在 web 里存在——
  * 混在一起会让组件无法被 web 与桌面共用。
  */

@@ -1,5 +1,5 @@
 /**
- * Service Worker 更新提示（PRD-Luan-Work.md FR-8.2：「明确更新策略——新版本提示而非静默替换」）。
+ * Service Worker 更新提示（PRD-Quin-Work.md FR-8.2：「明确更新策略——新版本提示而非静默替换」）。
  *
  * 为什么不能静默替换：静默 `skipWaiting()` 会让新 SW 立刻接管，而用户手里这一屏还是旧代码——
  * 于是"点了没反应 / 界面与数据对不上"这类最难查的问题就出现了（缓存与代码不同代）。
@@ -32,7 +32,7 @@ export interface ServiceWorkerContainerLike {
 }
 
 /** 让等待中的新版本接管（由 SW 里的 message 处理器响应）。 */
-export const PWA_SKIP_WAITING_MESSAGE = { type: "luan-skip-waiting" } as const;
+export const PWA_SKIP_WAITING_MESSAGE = { type: "quin-skip-waiting" } as const;
 
 /**
  * 是否存在"等待接管"的新版本。三种情况都算：

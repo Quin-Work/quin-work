@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { IdentitySnapshot, IdentityView } from "@luan/services";
+import type { IdentitySnapshot, IdentityView } from "@quin/services";
 import {
   buildBehaviorVisibility,
   draftFromIdentityView,
@@ -12,7 +12,7 @@ import {
 } from "../src/settings/identityEditing.js";
 
 /**
- * 「称呼与身份」设置页的纯逻辑（PRD-Luan-Work.md FR-19.8 / 19.25）。
+ * 「称呼与身份」设置页的纯逻辑（PRD-Quin-Work.md FR-19.8 / 19.25）。
  *
  * 组件测试要渲染整页设置才能跑起来，而这里要守的规则全是纯换算，
  * 所以单独测它们——尤其是「清空 = 删键，不是写空字符串」这条：
@@ -22,7 +22,7 @@ import {
 function snapshot(overrides: Partial<IdentitySnapshot> = {}): IdentitySnapshot {
   return {
     allowAssistantToAddressUser: true,
-    assistantName: "鸾",
+    assistantName: "小囊",
     assistantNameSource: "default",
     autonomySource: "unset",
     behavior: {
@@ -32,7 +32,7 @@ function snapshot(overrides: Partial<IdentitySnapshot> = {}): IdentitySnapshot {
     },
     behaviorClamped: [],
     behaviorDropped: [],
-    persona: { assistantName: "鸾" },
+    persona: { assistantName: "小囊" },
     scanHits: [],
     userAddressSource: "unset",
     warnings: [],

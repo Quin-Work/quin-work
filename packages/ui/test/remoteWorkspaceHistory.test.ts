@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RemoteTarget } from "@luan/shared";
+import type { RemoteTarget } from "@quin/shared";
 import {
   buildRemoteWorkspaceIdentity,
   buildRemoteWorkspaceSessionMutation,
@@ -363,7 +363,7 @@ describe("remoteWorkspaceHistory helpers", () => {
     const workspaceKey = "remote:server:studio-server-01:/srv/project";
     const target: RemoteTarget = {
       kind: "server",
-      url: "https://studio.example.com/luan/",
+      url: "https://studio.example.com/quin/",
       name: "Studio Server",
       serverId: "Studio Server 01",
       workspacePath: "/srv/project",
@@ -374,7 +374,7 @@ describe("remoteWorkspaceHistory helpers", () => {
     expect(buildRemoteWorkspaceIdentity("\\srv\\project\\", target)).toBe(workspaceKey);
     expect(snapshot).toEqual({
       kind: "server",
-      url: "https://studio.example.com/luan/",
+      url: "https://studio.example.com/quin/",
       name: "Studio Server",
       serverId: "Studio Server 01",
       workspacePath: "/srv/project",

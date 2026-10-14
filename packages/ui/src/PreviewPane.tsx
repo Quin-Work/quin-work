@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { EditorInfo } from "@luan/shared";
+import type { EditorInfo } from "@quin/shared";
 import {
   ChevronRightIcon,
   Ellipsis,
@@ -24,11 +24,11 @@ import { nanoid } from "nanoid";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { cn } from "@/components/lib/utils.js";
-import type { FileBinaryPreview, FileMediaPreview, FileTextSlice } from "@luan/shared";
-import { TID_PREVIEW_PANE } from "@luan/shared";
+import type { FileBinaryPreview, FileMediaPreview, FileTextSlice } from "@quin/shared";
+import { TID_PREVIEW_PANE } from "@quin/shared";
 import { useWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { usePptxFileWatch } from "@/hooks/usePptxFileWatch.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   usePdfViewerLabels,
   usePptxViewerLabels,
@@ -52,7 +52,7 @@ import { usePlatform } from "@/hooks/usePlatform.js";
 import { useFileContextActions } from "@/hooks/useFileContextActions.js";
 import { useWorkspaceOpenInEditorTarget } from "@/hooks/useWorkspaceOpenInEditorTarget.js";
 import { logger } from "@/logger.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 import { useCodeCommentPreviewStore } from "@/store/codeCommentPreviewStore.js";
 import { resolveTheme } from "@/useTheme.js";
 import {
@@ -497,9 +497,9 @@ export function PreviewPane({
   markdownSelectionTarget?: MarkdownSelectionTarget;
 }) {
   const platform = usePlatform();
-  const { intl } = useLuanIntl();
-  const theme = useLuanStore((state) => state.theme);
-  const codePreviewSettings = useLuanStore((state) => state.codePreviewSettings);
+  const { intl } = useQuinIntl();
+  const theme = useQuinStore((state) => state.theme);
+  const codePreviewSettings = useQuinStore((state) => state.codePreviewSettings);
   const source = useMemo(
     () => (rawSource ? normalizeCodeViewerSource(rawSource) : null),
     [rawSource],

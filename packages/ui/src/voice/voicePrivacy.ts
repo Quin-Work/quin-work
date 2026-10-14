@@ -1,4 +1,4 @@
-// 语音隐私指示（PRD-Luan-Work.md FR-14.11 / FR-14.30）。
+// 语音隐私指示（PRD-Quin-Work.md FR-14.11 / FR-14.30）。
 //
 // 回答用户在按下麦克风前真正关心的安全问题：**这段录音会去哪里**。
 // 结论只能从用户自己的配置推导（钉死的转写服务商，或能力路由的候选），
@@ -8,7 +8,7 @@
 // 所以候选多于一个时只列候选名，绝不猜"会是哪一个"；配置还没加载（或没有任何
 // 声明了「语音转写」能力的服务商）时返回 null，界面就不显示去向，而不是含糊其辞。
 
-import type { VoiceSettings } from "@luan/shared";
+import type { VoiceSettings } from "@quin/shared";
 
 /** 端点可达范围：`machine` = 本机回环；`lan` = 内网 / 单标签主机名；`public` = 公网。 */
 export type VoicePrivacyScope = "machine" | "lan" | "public";

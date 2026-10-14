@@ -3,7 +3,7 @@
 """
 FR-2 图标资产生成器（需 Pillow）
 
-输入：D:/projects/Luan/luan-logo/鸾鸟logo-扁平徽章款-纯透明底款.png（1024x1024 RGBA）
+输入：D:/projects/Quin/quin-logo/Quinlogo-扁平徽章款-纯透明底款.png（1024x1024 RGBA）
 输出：
   - public/logo/icons/{16,24,32,48,64,128,256,512,1024}.png  透明底变体
   - public/logo/icons/icon.icns / icon.ico
@@ -24,8 +24,8 @@ import struct
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(os.path.dirname(ROOT), "luan-logo",
-                   "鸾鸟logo-扁平徽章款-纯透明底款.png")
+SRC = os.path.join(os.path.dirname(ROOT), "quin-logo",
+                   "Quinlogo-扁平徽章款-纯透明底款.png")
 
 CANVAS = 1024
 SAFE = 824                 # macOS 图标内容安全区

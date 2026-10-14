@@ -2,7 +2,7 @@ import type { ICanvasService } from "./canvas.js";
 import { createCanvasStore, type CanvasStoreOptions } from "./canvasStore.js";
 
 /**
- * 无限画布的服务面（PRD-Luan-Work.md FR-20.3 / 20.4）。
+ * 无限画布的服务面（PRD-Quin-Work.md FR-20.3 / 20.4）。
  *
  * 这一层只做"把落盘真相搬到 Host 侧"，业务规则（模型校验、路径白名单、原子写）
  * 全在 `canvasStore.ts` 与 `canvas.ts` 里——两份规则最后一定会漂移。
@@ -50,7 +50,7 @@ export function createCanvasService(options: CreateCanvasServiceOptions = {}): I
 /**
  * 生成画布 id：`canvas-<时间戳>-<4 位随机>`。
  *
- * 用时间戳 + 随机后缀而不是 UUID：画布文件名是给人看的（`~/.luan/canvas/...`），
+ * 用时间戳 + 随机后缀而不是 UUID：画布文件名是给人看的（`~/.quin/canvas/...`），
  * 一眼能看出先后顺序比"全局唯一但不可读"更实用；随机后缀负责避免同毫秒冲突。
  */
 function generateCanvasId(workspaceId: string, date: Date): string {

@@ -1,8 +1,8 @@
 import { join, posix, resolve } from "node:path";
 
-export const E2E_RUNTIME_RELATIVE_ROOT = ".luan-e2e";
+export const E2E_RUNTIME_RELATIVE_ROOT = ".quin-e2e";
 export const E2E_RUNTIME_ROOT_REPLAY_TOKEN = "{{e2eRuntimeRoot}}";
-const E2E_AGENT_WORKSPACE_NAME = "LuanProject";
+const E2E_AGENT_WORKSPACE_NAME = "QuinProject";
 
 interface ResolveE2EHomeDirOptions {
   cwd?: string;
@@ -14,21 +14,21 @@ export function resolveE2EHomeDir({
   env = process.env,
 }: ResolveE2EHomeDirOptions = {}): string {
   const configuredHome =
-    env.LUAN_E2E_HOME_DIR?.trim() ||
-    env.LUAN_DATA_BASE_DIR?.trim() ||
-    env.LUAN_DESKTOP_HOME_DIR?.trim();
+    env.QUIN_E2E_HOME_DIR?.trim() ||
+    env.QUIN_DATA_BASE_DIR?.trim() ||
+    env.QUIN_DESKTOP_HOME_DIR?.trim();
   return resolve(cwd, configuredHome || ".e2e-home");
 }
 
 export function resolveE2EStorageRoot(e2eHomeDir = resolveE2EHomeDir()): string {
   // Bug 根因：回滚 storage profile 时删除了仍被 E2E 用例依赖的路径 helper。
-  // E2E 继续隔离 HOME，但 CLI 根固定使用历史目录 .luan，不再区分 dev/stable profile。
-  return join(e2eHomeDir, ".luan");
+  // E2E 继续隔离 HOME，但 CLI 根固定使用历史目录 .quin，不再区分 dev/stable profile。
+  return join(e2eHomeDir, ".quin");
 }
 
 export function resolveE2ERuntimeRoot(e2eHomeDir = resolveE2EHomeDir()): string {
   // Bug 根因：conversation E2E 的 Agent 实际 cwd 是隔离 HOME 下的
-  // LuanProject，而不是 conversation backing workspace。Node 若写到后者，
+  // QuinProject，而不是 conversation backing workspace。Node 若写到后者，
   // Bash 的相对路径就会永远等不到同一个文件，Windows 上还会叠加 shell 路径差异。
   return join(e2eHomeDir, E2E_AGENT_WORKSPACE_NAME, E2E_RUNTIME_RELATIVE_ROOT);
 }

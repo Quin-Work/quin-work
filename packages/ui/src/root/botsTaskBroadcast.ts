@@ -1,9 +1,9 @@
 import {
   BOT_TASK_BROADCAST_CHANNEL,
-  type LuanTaskRuntimeStatus,
+  type QuinTaskRuntimeStatus,
   type BotTaskBroadcastPayload,
-} from "@luan/shared";
-import type { BroadcastMessage } from "@luan/services";
+} from "@quin/shared";
+import type { BroadcastMessage } from "@quin/services";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import type { WindowTabState } from "@/store/tabStore.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
@@ -83,7 +83,7 @@ export function resolveBotTaskBroadcastRefresh(
 
 export function resolveBotTaskBroadcastRuntimeStatus(
   event: BotTaskBroadcastPayload["event"],
-): LuanTaskRuntimeStatus {
+): QuinTaskRuntimeStatus {
   switch (event) {
     case "created":
       return "creating";

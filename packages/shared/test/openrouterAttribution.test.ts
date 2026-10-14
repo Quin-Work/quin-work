@@ -23,7 +23,7 @@ describe("OpenRouter attribution headers", () => {
       withOpenRouterAttributionHeaders({ "X-Title": "Z Code@cli" }, "https://openrouter.ai/api/v1"),
     ).toEqual({
       "X-Title": "Z Code@cli",
-      "X-OpenRouter-Title": "Luan Work",
+      "X-OpenRouter-Title": "Quin Work",
       "X-OpenRouter-Categories": "programming-app",
     });
     expect(

@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 
 const { globalTaskListResult, remotePinnedState } = vi.hoisted(() => ({
   globalTaskListResult: {
-    items: [] as LuanTaskMeta[],
+    items: [] as QuinTaskMeta[],
     loading: false,
   },
   remotePinnedState: {
-    itemsByWorkspaceKey: {} as Record<string, LuanTaskMeta[]>,
+    itemsByWorkspaceKey: {} as Record<string, QuinTaskMeta[]>,
     loadingByWorkspaceKey: {} as Record<string, boolean>,
   },
 }));
@@ -40,7 +40,7 @@ vi.mock("@/hooks/useWorkspaceServices.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => {
         const messages: Record<string, string> = {
@@ -56,7 +56,7 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
 }));
 
 vi.mock("@/TaskListItem.js", () => ({
-  MemoTaskItem: ({ task }: { task: LuanTaskMeta }) =>
+  MemoTaskItem: ({ task }: { task: QuinTaskMeta }) =>
     createElement("li", { "data-testid": "pinned-task-item" }, task.title),
   TaskListItemContextMenuContent: () => null,
 }));
@@ -65,8 +65,8 @@ vi.mock("@/TaskRenameDialog.js", () => ({
   TaskRenameDialog: () => null,
 }));
 
-vi.mock("@/store/luanSessionStore.js", () => ({
-  useLuanSessionStore: (selector: (state: Record<string, unknown>) => unknown) =>
+vi.mock("@/store/quinSessionStore.js", () => ({
+  useQuinSessionStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       removeOptimisticTaskListItem: () => {},
       removeTaskState: () => {},
@@ -108,7 +108,7 @@ vi.mock("@/store/remoteWorkspaceSessionStore.js", () => ({
   ) => selector({ sessionIdByWorkspaceIdentity: {} }),
 }));
 
-function createTask(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTask(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     createdAt: 1,
     mode: "default",

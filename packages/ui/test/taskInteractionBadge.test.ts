@@ -1,14 +1,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { LuanTaskPendingInteraction } from "@luan/shared";
-import { LuanIntlProvider } from "../src/i18n/IntlProvider.js";
+import type { QuinTaskPendingInteraction } from "@quin/shared";
+import { QuinIntlProvider } from "../src/i18n/IntlProvider.js";
 import {
   TaskInteractionBadge,
   getTaskInteractionBadgePresentation,
 } from "../src/TaskInteractionBadge.js";
 
-const countdown: LuanTaskPendingInteraction = {
+const countdown: QuinTaskPendingInteraction = {
   interactionId: "ask-1",
   kind: "userInput",
   toolName: "AskUserQuestion",
@@ -106,7 +106,7 @@ describe("TaskInteractionBadge", () => {
     const render = (locale: "zh-CN" | "en-US") =>
       renderToStaticMarkup(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: locale },
           createElement(TaskInteractionBadge, {
             interaction: countdown,

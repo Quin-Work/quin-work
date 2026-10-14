@@ -102,13 +102,13 @@ async function requestOnce(socketPath: string, request: unknown): Promise<Record
 const PIPE_PREFIX = ["", "", ".", "pipe", ""].join("\\");
 
 async function socketPathFor(name: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "luan-cua-helper-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-cua-helper-"));
   // Windows 命名管道；posix 下就是普通 socket 文件。
   return process.platform === "win32" ? `${PIPE_PREFIX}${name}-${process.pid}` : join(dir, name);
 }
 
 test("控制消息：宿主 parseReadyMessage 认的三个形状逐字段对上", () => {
-  const pipePath = `${PIPE_PREFIX}luan-test`;
+  const pipePath = `${PIPE_PREFIX}quin-test`;
   const ready = buildReadyControlMessage({ socketPath: pipePath });
   assert.equal(ready.protocol, CUA_HELPER_CONTROL_PROTOCOL);
   assert.equal(ready.type, "ready");
@@ -143,7 +143,7 @@ test("审计脱敏：输入的文本只记长度（用户可能在里面打密�
 test("fail-closed：没配权限判定时一律拒绝，且能力函数一次都不被调用", async () => {
   const { calls, capabilities } = fakeCapabilities();
   const server = createWindowsCuaHelperServer({ capabilities });
-  const socketPath = await socketPathFor("luan-cua-deny");
+  const socketPath = await socketPathFor("quin-cua-deny");
   await server.listen(socketPath);
 
   const response = await requestOnce(socketPath, { method: "list_windows" });
@@ -162,7 +162,7 @@ test("先问再做：允许时正常应答，审计里能看到这次调用", as
     capabilities,
     isAllowed: async () => ({ allowed: true }),
   });
-  const socketPath = await socketPathFor("luan-cua-allow");
+  const socketPath = await socketPathFor("quin-cua-allow");
   await server.listen(socketPath);
 
   const response = await requestOnce(socketPath, { id: "r1", method: "list_windows" });
@@ -185,7 +185,7 @@ test("未知方法如实拒绝（不猜一个相近的方法去做）", async ()
     capabilities,
     isAllowed: async () => ({ allowed: true }),
   });
-  const socketPath = await socketPathFor("luan-cua-unknown");
+  const socketPath = await socketPathFor("quin-cua-unknown");
   await server.listen(socketPath);
 
   const response = await requestOnce(socketPath, { method: "click_anywhere" });
@@ -205,7 +205,7 @@ test("截图结果：审计里记的是**哈希**，不是图；目标应用也�
     capabilities,
     isAllowed: async () => ({ allowed: true, targetApp }),
   });
-  const socketPath = await socketPathFor("luan-cua-shot");
+  const socketPath = await socketPathFor("quin-cua-shot");
   await server.listen(socketPath);
 
   const response = await requestOnce(socketPath, { method: "screenshot" });
@@ -230,7 +230,7 @@ test("拒绝：审计记 denied 且没有哈希（没做的事不该有结果）
     capabilities,
     isAllowed: async () => ({ allowed: false, reason: "应用尚未授权" }),
   });
-  const socketPath = await socketPathFor("luan-cua-denied");
+  const socketPath = await socketPathFor("quin-cua-denied");
   await server.listen(socketPath);
 
   const response = await requestOnce(socketPath, { method: "screenshot" });
@@ -255,7 +255,7 @@ test("能力抛错：如实回 failed 并记审计，不把异常炸穿连接", 
     capabilities,
     isAllowed: async () => ({ allowed: true }),
   });
-  const socketPath = await socketPathFor("luan-cua-fail");
+  const socketPath = await socketPathFor("quin-cua-fail");
   await server.listen(socketPath);
 
   const response = await requestOnce(socketPath, { method: "screenshot" });
@@ -280,7 +280,7 @@ test("截图屏蔽数进审计（FR-7.8）：挡掉几处密码框是可复核�
     capabilities,
     isAllowed: async () => ({ allowed: true }),
   });
-  const socketPath = await socketPathFor("luan-cua-mask");
+  const socketPath = await socketPathFor("quin-cua-mask");
   await server.listen(socketPath);
 
   await requestOnce(socketPath, { method: "screenshot" });
@@ -301,7 +301,7 @@ test("档位拒绝（FR-7.11）：审计行带规则号，且能力函数一次�
       ruleId: "rule.sandbox.computer-use-read-only",
     }),
   });
-  const socketPath = await socketPathFor("luan-cua-sandbox");
+  const socketPath = await socketPathFor("quin-cua-sandbox");
   await server.listen(socketPath);
 
   const response = await requestOnce(socketPath, { method: "click", params: { x: 1, y: 2 } });
@@ -343,7 +343,7 @@ test("元素寻址：找到就回元素与中心点；找不到回 found:false �
     capabilities,
     isAllowed: async () => ({ allowed: true }),
   });
-  const socketPath = await socketPathFor("luan-cua-find");
+  const socketPath = await socketPathFor("quin-cua-find");
   await server.listen(socketPath);
 
   const found = await requestOnce(socketPath, {
@@ -392,7 +392,7 @@ test("点击元素：审计里记下「真的点到了谁」（选择器之外�
     capabilities,
     isAllowed: async () => ({ allowed: true }),
   });
-  const socketPath = await socketPathFor("luan-cua-click-el");
+  const socketPath = await socketPathFor("quin-cua-click-el");
   await server.listen(socketPath);
 
   const response = await requestOnce(socketPath, {

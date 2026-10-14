@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { PwaAffordance } from "@luan/ui/pwa-affordance";
-import { useLuanIntl } from "@luan/ui";
+import { PwaAffordance } from "@quin/ui/pwa-affordance";
+import { useQuinIntl } from "@quin/ui";
 import {
   createWebPwaAffordanceStore,
   type WebPwaAffordanceStore,
@@ -8,7 +8,7 @@ import {
 } from "./pwaWiring.js";
 
 /**
- * Web 的 PWA 提示条（PRD-Luan-Work.md FR-8.2 / FR-8.4）：可安装、有新版本。
+ * Web 的 PWA 提示条（PRD-Quin-Work.md FR-8.2 / FR-8.4）：可安装、有新版本。
  *
  * 只在浏览器里渲染；桌面端（Electron）不挂它——那边有自己的更新器，两套提示同时出现只会互相干扰。
  */
@@ -33,7 +33,7 @@ function useWebPwaAffordance(): { store: WebPwaAffordanceStore | null; snapshot:
 }
 
 export function WebPwaAffordance() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { snapshot, store } = useWebPwaAffordance();
 
   if (store === null) return null;

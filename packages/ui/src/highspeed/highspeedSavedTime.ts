@@ -1,5 +1,5 @@
-import type { CodingPlanRegularTpsRequest } from "@luan/shared";
-import type { IUsageStatsService } from "@luan/services";
+import type { CodingPlanRegularTpsRequest } from "@quin/shared";
+import type { IUsageStatsService } from "@quin/services";
 
 export interface HighspeedTimingMetricsForSavedTime {
   outputTokens: number;

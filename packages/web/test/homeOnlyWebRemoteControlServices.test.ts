@@ -5,10 +5,10 @@ vi.mock("react-dom/client", () => ({
   createRoot: () => ({ render: renderMock }),
 }));
 
-vi.mock("@luan/ui", () => ({
+vi.mock("@quin/ui", () => ({
   AppErrorBoundary: ({ children }: { children: unknown }) => children,
   Root: () => null,
-  LuanIntlProvider: ({ children }: { children: unknown }) => children,
+  QuinIntlProvider: ({ children }: { children: unknown }) => children,
   generateMobileDeviceFingerprint: vi.fn(() => "test-mobile-fingerprint"),
   installDocumentHiddenMotionPause: vi.fn(),
   playTaskNotificationSound: vi.fn(),
@@ -53,7 +53,7 @@ describe("createHomeOnlyWebRemoteControlServices", () => {
       diagnostics: [],
     });
     await expect(
-      services.luanTaskService.listTasks({ workspacePath: "/remote/offline" }),
+      services.quinTaskService.listTasks({ workspacePath: "/remote/offline" }),
     ).resolves.toEqual([]);
     await expect(
       services.gitService.getRepositorySummary({ workspacePath: "/remote/offline" }),

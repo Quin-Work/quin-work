@@ -1,17 +1,17 @@
 // 每个 RPC service proxy 对应一个 attachment；hello/clientHello 只做一次，所有
 // conversation/sessions-index transport 共享该 Promise，避免并发首订阅重复握手。
-import type { ILuanAgentService } from "@luan/services";
+import type { IQuinAgentService } from "@quin/services";
 import {
   V4_WIRE_PROTOCOL_VERSION,
   helloMessageSchema,
   hostSupportsWorkflowRunDeltas,
   type ClientHello,
   type HelloMessage,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { getV4ClientId } from "@/v4/commandFactory.js";
 
 type AgentV4HandshakeService = Pick<
-  ILuanAgentService,
+  IQuinAgentService,
   "helloConversationV4" | "initializeConversationV4"
 >;
 

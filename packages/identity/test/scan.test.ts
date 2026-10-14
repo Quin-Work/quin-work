@@ -3,7 +3,7 @@ import test from "node:test";
 import { scanIdentitySections, scanIdentityText } from "../src/scan.js";
 
 /**
- * 自由文本的软策略扫描（PRD-Luan-Work.md FR-19.19）。
+ * 自由文本的软策略扫描（PRD-Quin-Work.md FR-19.19）。
  *
  * 这一层的价值在于**提示**而不是拦截：命中要带得上摘录与行号（UI 才能高亮），
  * 但不能把正常的人设写法（"改之前先确认"）误报成注入——误报多了没人再看警告。

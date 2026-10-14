@@ -7,7 +7,7 @@ describe("task title marquee fixture storage isolation", () => {
     const homeDir = join("tmp", "task-title-marquee");
 
     expect(resolveTaskTitleMarqueeDatabasePath(homeDir)).toBe(
-      join(homeDir, ".luan", "v2", "tasks-index.sqlite"),
+      join(homeDir, ".quin", "v2", "tasks-index.sqlite"),
     );
   });
 });

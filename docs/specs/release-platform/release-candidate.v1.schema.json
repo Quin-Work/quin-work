@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://luan.dev/schemas/release-candidate.v1.schema.json",
-  "title": "Luan Work Release Candidate v1",
+  "$id": "https://quin.dev/schemas/release-candidate.v1.schema.json",
+  "title": "Quin Work Release Candidate v1",
   "type": "object",
   "additionalProperties": false,
   "required": [

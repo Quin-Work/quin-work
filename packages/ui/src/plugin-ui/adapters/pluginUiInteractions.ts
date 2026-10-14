@@ -1,7 +1,7 @@
 import { getPluginUiSessionActions } from "@/plugin-ui/adapters/pluginUiSessionActions.js";
 import type { PluginUiHostControllerDeps } from "@/plugin-ui/app/pluginUiHostController.js";
-import type { PluginUiScopeRef } from "@luan/shared/mcp-apps";
-import { buildPluginSandboxScopeId, concatMcpAppsTextContent } from "@luan/shared/mcp-apps";
+import type { PluginUiScopeRef } from "@quin/shared/mcp-apps";
+import { buildPluginSandboxScopeId, concatMcpAppsTextContent } from "@quin/shared/mcp-apps";
 import { requestPluginUiFollowUpConfirmation } from "../app/pluginUiFollowUpDialogStore.js";
 import {
   PLUGIN_UI_FOLLOW_UP_STRUCTURED_MAX_BYTES,

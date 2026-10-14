@@ -4,7 +4,7 @@ import type {
   UsageEntitlementSnapshot,
   UsageMcpQuotaSnapshot,
   UsageQuotaLimit,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   findCodingPlanQuotaLimit,
   formatQuotaRemainingPercentage,

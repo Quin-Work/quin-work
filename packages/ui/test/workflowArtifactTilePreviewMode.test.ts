@@ -3,7 +3,7 @@ import test from "node:test";
 import { previewModeFor } from "../src/app-shell/workflow-artifacts/WorkflowArtifactTilePreview.js";
 
 /**
- * 产物瓦片的"该画成什么"判据（PRD-Luan-Work.md FR-20.7 与瓦片预览的既有规则）。
+ * 产物瓦片的"该画成什么"判据（PRD-Quin-Work.md FR-20.7 与瓦片预览的既有规则）。
  *
  * 这一层原来只认 markdown / csv / text / image，视频落到了**纸页字形**那一支——
  * 于是画布上的视频永远是一张纸。加上 video 之后要钉住的是：视频**不看字节上限**

@@ -1,5 +1,5 @@
 /**
- * SCIM 服务（PRD-Luan-Work.md FR-9 的 SCIM 部分）：把目录（Okta / Entra ID）的账号生命周期
+ * SCIM 服务（PRD-Quin-Work.md FR-9 的 SCIM 部分）：把目录（Okta / Entra ID）的账号生命周期
  * 映射成本地账号操作。
  *
  * 三条口径：

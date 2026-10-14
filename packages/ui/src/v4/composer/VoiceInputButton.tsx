@@ -1,4 +1,4 @@
-// 输入框里的麦克风按钮（PRD-Luan-Work.md FR-14「语音输入」）。
+// 输入框里的麦克风按钮（PRD-Quin-Work.md FR-14「语音输入」）。
 //
 // 三个状态的呈现都是**为了回答用户唯一关心的问题**：
 //   · idle         —— 能录，点了就开始；
@@ -9,13 +9,13 @@
 
 import { useCallback, useEffect, useMemo } from "react";
 import { LoaderIcon, MicIcon, SquareIcon } from "lucide-react";
-import { providerSupportsCapability } from "@luan/provider";
-import type { CommandAck } from "@luan/shared/luan-protocol-v4";
-import { TID_V4_VOICE_INPUT_BUTTON } from "@luan/shared";
+import { providerSupportsCapability } from "@quin/provider";
+import type { CommandAck } from "@quin/shared/quin-protocol-v4";
+import { TID_V4_VOICE_INPUT_BUTTON } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { toast } from "@/components/ui/toast.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { resolveVoiceTranscriptionDestination } from "@/voice/voicePrivacy.js";
@@ -41,7 +41,7 @@ export function VoiceInputButton({
   transcribe,
   onTranscribed,
 }: VoiceInputButtonProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const handleTranscribed = useCallback(
     (text: string) => {
       onTranscribed(text);

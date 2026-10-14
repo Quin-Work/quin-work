@@ -8,12 +8,12 @@ import {
   withResolved,
   type TimelineAnnotation,
   type TimelineAnnotationDraft,
-} from "@luan/shared";
+} from "@quin/shared";
 
 import { logger } from "@/logger.js";
 
 /**
- * 批注与协作房间里的 `Y.Doc` 的合流（PRD-Luan-Work.md FR-5.11）。
+ * 批注与协作房间里的 `Y.Doc` 的合流（PRD-Quin-Work.md FR-5.11）。
  *
  * 存放形态：`doc.getMap("annotations")`，键是批注 id、值是普通对象。
  * 为什么用 Map 而不是 Array：批注的增删改天然按 id 定位，

@@ -9,11 +9,11 @@ import {
   type MouseEvent,
 } from "react";
 import { ArrowUpRightIcon, MoonIcon, SunIcon } from "lucide-react";
-import type { ConversationSharePreview } from "@luan/shared";
-import { resolveTheme, type Theme } from "@luan/ui/useTheme";
-import { ConversationShareReadonlyTimeline } from "@luan/ui/conversation-share-readonly";
+import type { ConversationSharePreview } from "@quin/shared";
+import { resolveTheme, type Theme } from "@quin/ui/useTheme";
+import { ConversationShareReadonlyTimeline } from "@quin/ui/conversation-share-readonly";
 import "./conversationShareLandingPage.css";
-import { COPY, LUAN_DOWNLOAD_URL, type Copy } from "./shareLandingCopy.js";
+import { COPY, QUIN_DOWNLOAD_URL, type Copy } from "./shareLandingCopy.js";
 import { localeOf } from "./shareLandingShared.js";
 import type { ConversationShareLandingLocale } from "./shareLandingTypes.js";
 import { buildShareImportDeepLink } from "./conversationSharePreviewClient.js";
@@ -252,9 +252,9 @@ export function ConversationShareLandingPage({
                   ref={brandRef}
                   data-share-brand="true"
                   className="shrink-0 text-ui-lg font-semibold text-foreground"
-                  aria-label="Luan"
+                  aria-label="Quin"
                 >
-                  Luan
+                  Quin
                 </div>
                 <h1
                   ref={titleRef}
@@ -295,12 +295,12 @@ export function ConversationShareLandingPage({
                             : SHARE_CONTINUE_LINK_CLASS
                         }
                         href={importLink}
-                        aria-label={copy.continueInLuan}
-                        title={copy.continueInLuan}
+                        aria-label={copy.continueInQuin}
+                        title={copy.continueInQuin}
                         onClick={handleContinue}
                       >
                         <span className={headerView.continueCompact ? "sr-only" : "truncate"}>
-                          {copy.continueInLuan}
+                          {copy.continueInQuin}
                         </span>
                         <ArrowUpRightIcon
                           className={
@@ -325,7 +325,7 @@ export function ConversationShareLandingPage({
                     </span>
                     {importLink ? (
                       <span className={SHARE_CONTINUE_MEASURE_CLASS}>
-                        <span>{copy.continueInLuan}</span>
+                        <span>{copy.continueInQuin}</span>
                         <ArrowUpRightIcon
                           className="size-4 shrink-0 sm:size-5"
                           aria-hidden="true"
@@ -386,8 +386,8 @@ export function ConversationShareLandingPage({
               >
                 {copy.retryOpen}
               </a>
-              <a className="text-brand underline underline-offset-2" href={LUAN_DOWNLOAD_URL}>
-                {copy.downloadLuan}
+              <a className="text-brand underline underline-offset-2" href={QUIN_DOWNLOAD_URL}>
+                {copy.downloadQuin}
               </a>
             </div>
           </ShareContentInset>
@@ -412,7 +412,7 @@ export function ConversationShareLandingPage({
                 href={importLink}
                 onClick={handleContinue}
               >
-                <span className="truncate">{copy.continueInLuan}</span>
+                <span className="truncate">{copy.continueInQuin}</span>
                 <ArrowUpRightIcon className="size-4 shrink-0 sm:size-5" aria-hidden="true" />
               </a>
             </div>

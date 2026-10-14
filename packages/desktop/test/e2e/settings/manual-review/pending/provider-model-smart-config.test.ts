@@ -1,5 +1,5 @@
-import { NodePersonalProviderConfigRepository } from "@luan/provider-node";
-import { manualModelConfigSchema } from "@luan/provider";
+import { NodePersonalProviderConfigRepository } from "@quin/provider-node";
+import { manualModelConfigSchema } from "@quin/provider";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -8,7 +8,7 @@ import {
   TID_SETTINGS_SECTION_NAV,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,

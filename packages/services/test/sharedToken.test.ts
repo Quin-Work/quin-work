@@ -9,12 +9,12 @@ import {
   isTokenProtectedPath,
   parseCookieHeader,
   readSharedToken,
-} from "@luan/services";
+} from "@quin/services";
 
 /**
- * 两套 server 共用的凭据传送契约（PRD-Luan-Work.md FR-12 第一刀）。
+ * 两套 server 共用的凭据传送契约（PRD-Quin-Work.md FR-12 第一刀）。
  *
- * 这段逻辑此前在 `packages/server` 与 `packages/luan-server-cli` 各有一份，内容一致
+ * 这段逻辑此前在 `packages/server` 与 `packages/quin-server-cli` 各有一份，内容一致
  * 但没有共同来源——FR-12 点名的漂移风险。收敛后**只剩一份**，所以这里的断言同时是
  * 两个 server 的契约。
  *
@@ -213,14 +213,14 @@ test("取凭据：query 里的空值不当命中，回落 cookie", () => {
 test("取凭据：cookie 名必须精确匹配，取到的是解码后的值", () => {
   assert.deepEqual(
     readSharedToken({
-      cookieHeader: "other=1; luan_lite_token=se%20cret; another=2",
+      cookieHeader: "other=1; quin_lite_token=se%20cret; another=2",
       requestUrl: "https://example.test/api/server-info",
     }),
     { source: "cookie", token: "se cret" },
   );
   assert.equal(
     readSharedToken({
-      cookieHeader: "luan_lite_token_extra=1",
+      cookieHeader: "quin_lite_token_extra=1",
       requestUrl: "https://example.test/api/server-info",
     }),
     undefined,
@@ -229,12 +229,12 @@ test("取凭据：cookie 名必须精确匹配，取到的是解码后的值", (
 
 test("下发的 cookie 带 HttpOnly / SameSite=Lax；清除用的带 Max-Age=0", () => {
   const set = buildSharedTokenCookie("t");
-  assert.match(set, /^luan_lite_token=/);
+  assert.match(set, /^quin_lite_token=/);
   assert.match(set, /HttpOnly/);
   assert.match(set, /SameSite=Lax/);
   assert.match(set, /Path=\//);
 
   const cleared = buildSharedTokenClearingCookie();
   assert.match(cleared, /Max-Age=0/);
-  assert.match(cleared, /^luan_lite_token=;/);
+  assert.match(cleared, /^quin_lite_token=;/);
 });

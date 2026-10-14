@@ -44,9 +44,9 @@ describe("telemetry service registration", () => {
     ]);
 
     const services = createLocalServices({
-      luanBuiltinProviderConfigFilePath: resolve(
+      quinBuiltinProviderConfigFilePath: resolve(
         import.meta.dirname,
-        "../../../config/provider/luan-builtin.json",
+        "../../../config/provider/quin-builtin.json",
       ),
     });
     const telemetryDescriptor = createServiceDescriptor<{

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appSettingsSchema } from "@luan/shared";
+import { appSettingsSchema } from "@quin/shared";
 
 /**
- * 记忆开关的默认值（PRD-Luan-Work.md FR-18.M7：桌面与 CLI 一致）。
+ * 记忆开关的默认值（PRD-Quin-Work.md FR-18.M7：桌面与 CLI 一致）。
  *
  * 之前桌面默认 OFF、CLI 默认 ON：同一台机器上「换入口就换行为」，
  * 用户没法用一句「我开着记忆」描述自己的配置。统一为默认开启后，

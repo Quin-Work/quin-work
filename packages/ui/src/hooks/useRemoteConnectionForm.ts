@@ -5,8 +5,8 @@ import type {
   RemoteTarget,
   SSHConfigAliasOption,
   WSLDistro,
-} from "@luan/shared";
-import { DEFAULT_REMOTE_ASSET_INSTALL_MODE } from "@luan/shared";
+} from "@quin/shared";
+import { DEFAULT_REMOTE_ASSET_INSTALL_MODE } from "@quin/shared";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import {
   loadRemoteConnectionDockerOptions,

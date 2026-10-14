@@ -11,7 +11,7 @@ const zhCN: Record<string, string> = {
   "startPlan.recommendation.dismiss": "不再提示",
   "occupationOnboarding.stepMode": "UI 模式",
   "occupationOnboarding.modeTitle": "选择适合你的 UI 模式",
-  "occupationOnboarding.modeDescription": "你希望 Luan Work 如何呈现工作过程？",
+  "occupationOnboarding.modeDescription": "你希望 Quin Work 如何呈现工作过程？",
   "occupationOnboarding.coding": "编程模式",
   "occupationOnboarding.codingDescription":
     "我需要查看代码、命令输出和修改细节，掌握完整的开发过程。",
@@ -56,7 +56,7 @@ const zhCN: Record<string, string> = {
   "occupationOnboarding.heroTitle": "简单、迅捷、氛围十足！",
   "occupationOnboarding.heroDescription": "多智能体协作完成复杂目标，随时随地尽在掌控。",
   "occupationOnboarding.title": "你的主要工作方向是？",
-  "occupationOnboarding.description": "选择最接近你日常工作的一项，让 Luan Work 更懂你的工作。",
+  "occupationOnboarding.description": "选择最接近你日常工作的一项，让 Quin Work 更懂你的工作。",
   "occupationOnboarding.office": "白领 / 办公人群",
   "occupationOnboarding.developer": "软件开发/数据/AI",
   "occupationOnboarding.student": "学生/教师/科研",
@@ -66,29 +66,29 @@ const zhCN: Record<string, string> = {
   "occupationOnboarding.migration": "迁移会话数据",
   "occupationOnboarding.migrationDescription": "从 Claude Code 迁移历史会话数据",
   "occupationOnboarding.memory": "开启工作区记忆",
-  "occupationOnboarding.memoryDescription": "让 Luan Work 记住你的偏好与工作上下文。",
+  "occupationOnboarding.memoryDescription": "让 Quin Work 记住你的偏好与工作上下文。",
   "occupationOnboarding.suggestions": "开启主动任务推荐",
   "occupationOnboarding.suggestionsDescription": "在新对话中显示任务建议，点击后填入输入框。",
   "occupationOnboarding.telemetry": "发送匿名使用统计",
   "occupationOnboarding.telemetryDescription":
     "默认关闭。开启后仅发送匿名的功能使用计数，用于判断哪些功能有人用；不含你的对话内容、文件与凭据。随时可在设置里关掉。",
   "occupationOnboarding.close": "退出引导",
-  "startup.global.silent": "正在启动 Luan Work",
+  "startup.global.silent": "正在启动 Quin Work",
   "startup.global.upgrading": "正在升级本地数据",
   "startup.global.initializing": "正在初始化本地数据",
   "startup.global.waiting": "正在等待数据库准备",
   "startup.global.saving": "正在保存更新",
   "startup.global.finishing": "正在完成启动",
   "startup.global.servicesFailed":
-    "本地数据准备已完成，但应用服务启动失败。请复制诊断信息，退出并重新打开 Luan Work。",
+    "本地数据准备已完成，但应用服务启动失败。请复制诊断信息，退出并重新打开 Quin Work。",
   "startup.global.starting": "正在准备本地数据",
   "startup.global.preparing_host_storage": "正在更新任务索引",
   "startup.global.preparing_session_storage": "正在更新聊天记录",
-  "startup.global.starting_services": "正在启动 Luan Work",
+  "startup.global.starting_services": "正在启动 Quin Work",
   "startup.global.ready": "本地数据已就绪",
   "startup.global.failed": "无法完成启动准备",
   "startup.global.help":
-    "准备完成后将自动进入 Luan Work。历史记录较多时可能需要较长时间，请保持应用运行。",
+    "准备完成后将自动进入 Quin Work。历史记录较多时可能需要较长时间，请保持应用运行。",
   "startup.global.diagnostic": "诊断 ID",
   "startup.global.copy": "复制诊断信息",
   "startup.global.exit": "退出",
@@ -107,15 +107,15 @@ const zhCN: Record<string, string> = {
   "startup.global.error.open_failed":
     "无法打开数据库。请检查数据目录是否存在且可访问，处理后点击重试。",
   "startup.global.error.lock_timeout":
-    "等待数据库写锁超时。请检查其他 Luan Work 或 CLI 进程是否仍在更新数据，待其完成后点击重试。",
+    "等待数据库写锁超时。请检查其他 Quin Work 或 CLI 进程是否仍在更新数据，待其完成后点击重试。",
   "startup.global.error.sql_failed":
     "准备过程未完成。请复制诊断信息查看日志，排除问题后手动重试。应用不会自动重试。",
   "startup.global.error.startup_status_timeout":
-    "未能收到启动状态。请退出并重新打开 Luan Work；如果仍失败，请提供诊断信息。",
+    "未能收到启动状态。请退出并重新打开 Quin Work；如果仍失败，请提供诊断信息。",
   "startup.global.error.transport_closed":
-    "数据准备进程意外退出或连接中断。请退出并重新打开 Luan Work，应用会重新检查迁移记录。",
+    "数据准备进程意外退出或连接中断。请退出并重新打开 Quin Work，应用会重新检查迁移记录。",
   "startup.global.error.unsupported_runtime":
-    "当前配置的 Agent 不支持独立存储准备。请恢复配套的 Agent 后重新打开 Luan Work。",
+    "当前配置的 Agent 不支持独立存储准备。请恢复配套的 Agent 后重新打开 Quin Work。",
 
   "startup.database.checking": "正在检查历史数据",
   "startup.database.waiting_for_lock": "数据库正被其他进程使用，正在等待",
@@ -201,7 +201,7 @@ const zhCN: Record<string, string> = {
   "chat.composer.voice.privacy.providers": "录音将上传至自动路由的转写服务商：{labels}",
   "chat.composer.voice.error.unsupported": "当前环境不支持录音，无法使用语音输入。",
   "chat.composer.voice.error.permissionDenied":
-    "拿不到麦克风权限。请在系统设置里允许 Luan Work 使用麦克风后重试。",
+    "拿不到麦克风权限。请在系统设置里允许 Quin Work 使用麦克风后重试。",
     "chat.composer.voice.error.noDevice": "未找到可用的麦克风，请连接设备后重试。",
 "chat.composer.voice.error.noAudio": "没有录到声音，请检查麦克风后重试。",
   "chat.composer.voice.error.tooLarge": "录音太大（单段上限 {limit} KB），请分段录制。",
@@ -230,7 +230,7 @@ const zhCN: Record<string, string> = {
   "offPeak.nav.listUnavailable": "闲时任务列表加载失败，请刷新后重试",
   "offPeak.boundSession.hint": "任务将在该会话中执行；执行期间停止会话会取消任务。",
   "offPeak.chatCreated.boundHint": "将在本会话中运行",
-  "cua.confirmation.title": "Luan 想操作你的电脑",
+  "cua.confirmation.title": "Quin 想操作你的电脑",
   "cua.confirmation.unknownAction": "（这次操作无法用一句话描述）",
   "cua.confirmation.hint":
     "允许一次只影响这一次；「始终允许」会把这个应用加入设置里的已允许列表，之后随时可以撤销。",
@@ -275,7 +275,7 @@ const zhCN: Record<string, string> = {
     "当前沙箱档位含**只读**：Computer Use 的写动作（点击/输入）会被直接拒绝，已允许的应用也一样——档位是会话级硬边界，授权表不能越过它。",
   "settings.computerUse.sandboxBlocksProcess":
     "当前沙箱档位是 **strict**（含禁进程）：启动新应用会被直接拒绝。",
-  "pwa.install.title": "把 Luan Work 装到桌面",
+  "pwa.install.title": "把 Quin Work 装到桌面",
   "pwa.install.description": "装成应用后可以从桌面直接打开，断网时也能看已经打开过的内容。",
   "pwa.install.action": "安装",
   "pwa.install.dismiss": "暂不",
@@ -284,7 +284,7 @@ const zhCN: Record<string, string> = {
   "pwa.update.description": "刷新后生效；当前会话的内容不会丢失。",
   "pwa.update.action": "刷新",
   "pwa.update.dismiss": "以后再说",
-  "settings.computerUse.disabledToast": "电脑控制已关闭，已有对话需重启 Luan Work 后生效。",
+  "settings.computerUse.disabledToast": "电脑控制已关闭，已有对话需重启 Quin Work 后生效。",
   "settings.modelProvider.connectionUnavailableNotice": "当前套餐已不可用。",
   "settings.modelProvider.switchConnection": "切换至「{connection}」",
   "settings.modelProvider.connectionSuggestionStale": "套餐状态已变化，请在模型设置中重新选择。",
@@ -386,7 +386,7 @@ const zhCN: Record<string, string> = {
   "manualClaimPlan.claim.share.copyImageSucceeded": "图片已复制",
   "manualClaimPlan.claim.share.actionFailed": "操作失败，请重试",
   "manualClaimPlan.claim.share.twitterText":
-    "我在 Luan Work 领取了 {subtitle}。邀请你也来下载安装即可领取。\nhttps://www.luanwork.com",
+    "我在 Quin Work 领取了 {subtitle}。邀请你也来下载安装即可领取。\nhttps://www.quinwork.com",
   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X 分享文案",
   // 通用
   "common.loading": "加载中...",
@@ -413,7 +413,7 @@ const zhCN: Record<string, string> = {
   "conversationShare.permission.linkViewerHint": "不能导入继续",
   "conversationShare.permission.linkViewerSummary": "链接持有者可查看",
   "conversationShare.permission.linkEditor": "拥有链接的人可导入并继续",
-  "conversationShare.permission.linkEditorHint": "可导入到 Luan Work",
+  "conversationShare.permission.linkEditorHint": "可导入到 Quin Work",
   "conversationShare.permission.linkEditorSummary": "链接持有者可导入并继续",
   "conversationShare.permission.privateSummary": "仅自己可见",
   "conversationShare.openLink": "打开分享页",
@@ -610,7 +610,7 @@ const zhCN: Record<string, string> = {
   "conversationShare.import.installing": "正在安装分享文件",
   "conversationShare.import.committing": "正在创建分享会话",
   "conversationShare.import.complete": "分享导入完成",
-  "conversationShare.import.loginRequired": "该分享暂不支持匿名导入，请登录 Luan Work 后重试",
+  "conversationShare.import.loginRequired": "该分享暂不支持匿名导入，请登录 Quin Work 后重试",
   "conversationShare.import.notFound": "分享不存在或当前账号无权访问",
   "conversationShare.import.expired": "分享已过期，请让分享者重新生成",
   "conversationShare.import.integrityFailed": "分享文件校验失败，已停止导入",
@@ -730,7 +730,7 @@ const zhCN: Record<string, string> = {
   "confirmDialog.projectRemoveDescription":
     "项目“{projectName}”会从侧边栏移除，但不会删除磁盘上的文件。",
   "bots.title": "机器人",
-  "bots.description": "把外部聊天工具和 Webhook 接入 Luan 机器人。",
+  "bots.description": "把外部聊天工具和 Webhook 接入 Quin 机器人。",
   "bots.listTitle": "机器人",
   "bots.addBot": "新建机器人",
   "bots.addBinding": "添加新的绑定",
@@ -776,9 +776,9 @@ const zhCN: Record<string, string> = {
   "bots.setup.guide.telegram.bind.3": "收到绑定成功提示后回到这里继续下一步。",
   "bots.setup.guide.weixin.create.1": "点击微信扫码登录，用微信扫描二维码并在手机端确认。",
   "bots.setup.guide.weixin.create.2":
-    "Luan 会直接保存 iLink 返回的 bot_token；扫码后请在微信里向 Bot 发送任意消息完成会话激活。",
+    "Quin 会直接保存 iLink 返回的 bot_token；扫码后请在微信里向 Bot 发送任意消息完成会话激活。",
   "bots.setup.guide.weixin.create.3":
-    "Luan 内置 iLink 客户端，通过 `/ilink/bot/getupdates` 长轮询收消息，通过 `/ilink/bot/sendmessage` 回复。",
+    "Quin 内置 iLink 客户端，通过 `/ilink/bot/getupdates` 长轮询收消息，通过 `/ilink/bot/sendmessage` 回复。",
   "bots.setup.guide.weixin.bind.1": "在微信里打开要绑定的单聊。",
   "bots.setup.guide.weixin.bind.2": "发送 {command}。",
   "bots.setup.guide.weixin.bind.3": "看到绑定成功后回到这里继续配置默认 workspace 和 CLI。",
@@ -791,16 +791,16 @@ const zhCN: Record<string, string> = {
   "bots.setup.guide.feishu.bind.2": "在单聊中直接发送 {command}。",
   "bots.setup.guide.feishu.bind.3": "看到绑定成功后回到这里继续配置默认 workspace 和 CLI。",
   "bots.setup.guide.webhook.create.1":
-    "Webhook 模式不需要先在第三方平台创建原生机器人；你的系统只需要能向 Luan 回调接口发消息。",
+    "Webhook 模式不需要先在第三方平台创建原生机器人；你的系统只需要能向 Quin 回调接口发消息。",
   "bots.setup.guide.webhook.create.2":
     "先约定一个共享 secret；如果你还想接收异步回复，再填一个出站 Webhook URL。",
   "bots.setup.guide.webhook.create.3":
     "同一个外部用户要保持稳定的 userId，这样绑定和后续上下文才能对应到同一人。",
-  "bots.setup.guide.webhook.bind.1": "向 Luan 的 `/api/bots/webhook` 发送一条私聊消息回调。",
+  "bots.setup.guide.webhook.bind.1": "向 Quin 的 `/api/bots/webhook` 发送一条私聊消息回调。",
   "bots.setup.guide.webhook.bind.2":
     '请求体至少带上当前 botId、稳定的 userId、`chatType: "private"`，并把 text 设成 {command}。',
   "bots.setup.guide.webhook.bind.3":
-    "如果配置了 secret，请同时在请求头里带上 `x-luan-bot-secret`；绑定成功后再回到这里完成设置。",
+    "如果配置了 secret，请同时在请求头里带上 `x-quin-bot-secret`；绑定成功后再回到这里完成设置。",
   "bots.setup.footer.choose": "选择一个已支持的渠道后继续。",
   "bots.setup.footer.create": "测试通过后才会进入绑定步骤。",
   "bots.setup.testSuccess": "连通性测试通过",
@@ -928,7 +928,7 @@ const zhCN: Record<string, string> = {
   "bots.runtime.telegramLongPollingRunning": "Telegram 长轮询运行中。",
   "bots.runtime.telegramLongPollingStarting": "Telegram 长轮询启动中。",
   "bots.runtime.telegramLongPollingStopped": "Telegram 长轮询已停止。",
-  "bots.runtime.telegramLongPollingHandledElsewhere": "Telegram 长轮询由另一个 Luan 窗口处理。",
+  "bots.runtime.telegramLongPollingHandledElsewhere": "Telegram 长轮询由另一个 Quin 窗口处理。",
   "bots.runtime.telegramTokenMissing": "Telegram 机器人凭据缺失。",
   "bots.runtime.telegramPollingFailedRetrying": "Telegram 轮询失败，正在重试。",
   "bots.runtime.feishuWebSocketStarting": "飞书 WebSocket 启动中。",
@@ -1009,14 +1009,14 @@ const zhCN: Record<string, string> = {
   "bots.deleteFailed": "删除机器人失败：{error}",
 
   // 登录
-  "welcome.title": "Welcome to Luan Work",
+  "welcome.title": "Welcome to Quin Work",
   "welcome.username": "用户名",
   "welcome.password": "密码",
   "welcome.login": "登录",
   "welcome.loggingIn": "登录中...",
   "welcome.loginFailed": "登录失败",
-  "login.title": "欢迎来到 Luan Work",
-  "login.description": "开始使用 Luan Work",
+  "login.title": "欢迎来到 Quin Work",
+  "login.description": "开始使用 Quin Work",
   "login.oauth.activeProviderHint": "当前已登录提供方：{provider}。新登录会替换当前登录身份。",
   "login.oauth.loadingProviders": "正在加载登录提供方...",
   "login.oauth.button": "继续使用 {provider}",
@@ -1057,7 +1057,7 @@ const zhCN: Record<string, string> = {
   "app.currentTheme": "当前: {theme}",
   "app.login": "连接使用",
   "app.logout": "断开连接",
-  "logout.confirm.title": "断开连接并重启 Luan Work？",
+  "logout.confirm.title": "断开连接并重启 Quin Work？",
   "logout.confirm.descriptionWithRunningSessions":
     "检测到 {count} 个会话正在运行。断开连接会中断这些会话并重启 App。",
   "logout.confirm.descriptionDefault": "断开连接后会重启 App，之后需要重新连接账号。",
@@ -1293,7 +1293,7 @@ const zhCN: Record<string, string> = {
   "modelTrajectory.refresh": "刷新",
   "modelTrajectory.close": "关闭",
   "modelTrajectory.loading": "正在加载调用轨迹…",
-  "modelTrajectory.empty": "暂无模型调用记录（仅 Luan Work Agent 会落盘 model-io）",
+  "modelTrajectory.empty": "暂无模型调用记录（仅 Quin Work Agent 会落盘 model-io）",
   "modelTrajectory.error": "读取调用轨迹失败",
   "modelTrajectory.truncatedNotice": "记录过多，仅展示最近的调用",
   "modelTrajectory.summaryCalls": "{count} 次调用",
@@ -1730,14 +1730,14 @@ const zhCN: Record<string, string> = {
   "titleBar.menu.view.actualSize": "实际大小",
   "titleBar.menu.view.zoomIn": "放大",
   "titleBar.menu.view.zoomOut": "缩小",
-  "titleBar.menu.help.about": "关于 Luan Work",
+  "titleBar.menu.help.about": "关于 Quin Work",
   "titleBar.menu.help.checkForUpdates": "检查更新",
   "titleBar.menu.help.feedback": "问题上报",
   "sidebar.menu.community": "用户社群",
   "titleBar.menu.help.exportLogs": "导出日志",
   "titleBar.menu.help.toggleDevTools": "切换开发者工具",
   "titleBar.menu.help.resourceManager": "资源管理器",
-  "titleBar.menu.help.toggleLuanStdioTap": "抓取 Agent stdio 通信",
+  "titleBar.menu.help.toggleQuinStdioTap": "抓取 Agent stdio 通信",
   "titleBar.menu.help.clearAllData": "清除所有数据",
 
   // 目录浏览
@@ -1782,7 +1782,7 @@ const zhCN: Record<string, string> = {
   "update.toast.ready": "v{version} 已下载，重启即可安装",
   "update.toast.devSkipped": "开发环境不检查更新",
   "update.toast.error": "检查更新失败：{error}",
-  "forceUpdate.title": "需要升级 Luan Work 后继续使用",
+  "forceUpdate.title": "需要升级 Quin Work 后继续使用",
   "forceUpdate.description":
     "当前版本 v{currentVersion} 低于最低可用版本 v{minimalVersion}。请先完成升级，升级前暂时无法继续使用当前客户端。",
   "forceUpdate.currentVersion": "当前版本",
@@ -1865,7 +1865,7 @@ const zhCN: Record<string, string> = {
   "workspaceSidebar.notConnected": "未连接",
   "workspaceSidebar.empty": "暂无工作区，请先打开一个工作区。",
   "workspaceSidebar.unavailableLocalDirectory":
-    "工作区目录不存在或无法访问，当前仅可查看历史记录。恢复该目录后重启 Luan Work 即可继续使用。",
+    "工作区目录不存在或无法访问，当前仅可查看历史记录。恢复该目录后重启 Quin Work 即可继续使用。",
   "workspaceSidebar.showSidebar": "显示侧边栏",
   "workspaceSidebar.hideSidebar": "隐藏侧边栏",
   "workspaceSidebar.toggleSidebar": "切换侧边栏",
@@ -1908,7 +1908,7 @@ const zhCN: Record<string, string> = {
   "ssh.assetInstallMode.local-download-upload": "本地下载后上传",
   "ssh.assetInstallMode.remote-download": "远端服务器下载",
   "ssh.assetInstallModeDescription":
-    "远端服务器下载可减少上传等待，但服务器需要能访问 Luan Work CDN，并具备下载、解压和校验工具。",
+    "远端服务器下载可减少上传等待，但服务器需要能访问 Quin Work CDN，并具备下载、解压和校验工具。",
   "ssh.password": "密码",
   "ssh.passwordPlaceholder": "输入 SSH 密码",
   "ssh.privateKey": "私钥",
@@ -2145,7 +2145,7 @@ const zhCN: Record<string, string> = {
   "webRemoteControl.taskStatus.running": "运行中",
   "webRemoteControl.taskStatus.completed": "已完成",
   "webRemoteControl.taskStatus.error": "错误",
-  "webRemoteControl.mobileHome.title": "Luan Work 远程控制",
+  "webRemoteControl.mobileHome.title": "Quin Work 远程控制",
   "webRemoteControl.mobileHome.connected": "已连接到当前桌面窗口",
   "webRemoteControl.mobileHome.notice":
     "本次连接可以查看当前设备上已打开的项目、任务和会话；二维码失效后需要回到桌面端重新连接。",
@@ -2189,7 +2189,7 @@ const zhCN: Record<string, string> = {
   "remote.kind.wsl": "WSL",
   "remote.kind.docker": "Docker",
   "remote.kind.ssh.wizardDescription": "远程主机",
-  "remote.kind.server.wizardDescription": "已运行的 Luan Work 服务",
+  "remote.kind.server.wizardDescription": "已运行的 Quin Work 服务",
   "remote.kind.wsl.wizardDescription": "Windows Linux 子系统",
   "remote.kind.docker.wizardDescription": "本地容器",
   "remote.connect": "连接",
@@ -2215,7 +2215,7 @@ const zhCN: Record<string, string> = {
   "remote.log.dockerTarget": "目标 Docker 容器：{container}",
   "remote.log.requestingSession": "正在请求宿主进程创建远程 session...",
   "remote.log.sessionReady": "远程 session 已创建完成，接下来可以选择目录。",
-  "server.description": "连接已经运行的 Luan Work server。",
+  "server.description": "连接已经运行的 Quin Work server。",
   "server.url": "Server URL",
   "server.urlPlaceholder": "例如 https://studio.example.com:3030",
   "server.name": "显示名称",
@@ -2566,7 +2566,7 @@ const zhCN: Record<string, string> = {
     "启动内置终端时尽量继承登录 shell 环境、代理、Kube 变量和本机终端字体。",
   "settings.terminalFontFamily": "终端字体",
   "settings.terminalFontFamilyDescription":
-    "留空时自动探测系统终端配置；填写后作为 Luan Work 终端的字体覆盖。",
+    "留空时自动探测系统终端配置；填写后作为 Quin Work 终端的字体覆盖。",
   "settings.terminalFontFamilyPlaceholder": "留空自动继承，例如 MesloLGS NF, monospace",
   "settings.integratedTerminalShell": "集成终端Shell",
   "settings.integratedTerminalShellDescription":
@@ -2913,7 +2913,7 @@ const zhCN: Record<string, string> = {
     "本地图像生成还差一步：在 ComfyUI 里用「Save (API Format)」导出工作流，放到上面那个路径即可（不必重启）。",
   "settings.imageSafety.title": "生成内容过滤",
   "settings.imageSafety.description":
-    "本地出图不经过任何上游审核，这里给它加一道本机兜底。判定由你指定的本地审核服务完成——Luan 只负责「什么时候叫它、叫不动就拒绝出图」，不内置任何「关键词表」式判定。",
+    "本地出图不经过任何上游审核，这里给它加一道本机兜底。判定由你指定的本地审核服务完成——Quin 只负责「什么时候叫它、叫不动就拒绝出图」，不内置任何「关键词表」式判定。",
   "settings.imageSafety.enabled": "启用内容过滤",
   "settings.imageSafety.enabledHint":
     "开启后，每张生成的图片在保存前都会送到审核服务；任一张被拦，本次生成不会保存任何图片。",
@@ -2957,7 +2957,7 @@ const zhCN: Record<string, string> = {
   "settings.voice.destination.public": "录音将上传至 {host}。",
   "settings.voice.destination.providers": "录音将上传至自动路由的转写服务商：{labels}。",
   "settings.voice.destinationFact":
-    "转写期间，录音只在工作区 .luan/voice/ 目录下短暂落盘，转写结束（无论成功或失败）立即删除；Luan Work 不另存、不中转你的录音。",
+    "转写期间，录音只在工作区 .quin/voice/ 目录下短暂落盘，转写结束（无论成功或失败）立即删除；Quin Work 不另存、不中转你的录音。",
   "settings.voice.language": "识别语言",
   "settings.voice.languageHint":
     "短句（例如「改成两列」）让服务商自动判语言容易认错，固定成你常用的语言更稳。",
@@ -3001,8 +3001,8 @@ const zhCN: Record<string, string> = {
   "settings.persona.description":
     "设置它怎么称呼自己、怎么称呼你，以及语气与行为策略。保存后同步进 agent 配置，下次会话生效。",
   "settings.persona.assistantName": "助手自称",
-  "settings.persona.assistantNameHint": "它自我介绍时用的名字。留空表示用默认名字「Luan」。",
-  "settings.persona.assistantNamePlaceholder": "例如 Luan Work",
+  "settings.persona.assistantNameHint": "它自我介绍时用的名字。留空表示用默认名字「Quin」。",
+  "settings.persona.assistantNamePlaceholder": "例如 Quin Work",
   "settings.persona.userName": "它对你的称呼",
   "settings.persona.userNameHint": "它跟你说话时怎么称呼你。留空表示不设定。",
   "settings.persona.userNamePlaceholder": "例如 老板",
@@ -3151,7 +3151,7 @@ const zhCN: Record<string, string> = {
   "settings.memory.editor.confidence.medium": "中",
   "settings.memory.editor.confidence.high": "高",
   "settings.memory.editor.indexReadOnly":
-    "MEMORY.md 由 Luan Work 自动维护，不支持在这里编辑或删除。",
+    "MEMORY.md 由 Quin Work 自动维护，不支持在这里编辑或删除。",
   "settings.memory.editor.conflict":
     "磁盘上的内容已被更新（可能是记忆抽取刚写过），请先重新加载再保存。",
   "settings.memory.editor.reload": "重新加载",
@@ -3243,11 +3243,11 @@ const zhCN: Record<string, string> = {
   "settings.toolGroupingChanges": "分组文件更改",
   "settings.toolGroupingChangesDescription":
     "将连续的 Write、Edit 和 ApplyPatch 调用聚合为 Changes 分组。",
-  "settings.luanInteractionBehavior": "交互行为",
-  "settings.luanInteractionBehaviorDescription":
-    "在 Luan Work 运行时将后续操作加入队列，或引导至下一轮工具调用后运行。",
-  "settings.luanInteractionBehavior.option.queue": "队列",
-  "settings.luanInteractionBehavior.option.guide": "引导",
+  "settings.quinInteractionBehavior": "交互行为",
+  "settings.quinInteractionBehaviorDescription":
+    "在 Quin Work 运行时将后续操作加入队列，或引导至下一轮工具调用后运行。",
+  "settings.quinInteractionBehavior.option.queue": "队列",
+  "settings.quinInteractionBehavior.option.guide": "引导",
   "settings.askUserQuestionAutoResolution": "提问自动继续",
   "settings.askUserQuestionAutoResolutionDescription":
     "开启后，Agent 提问 5 分钟未回答会自动继续；关闭后，当前和后续提问会一直等待你的回答。",
@@ -3284,14 +3284,14 @@ const zhCN: Record<string, string> = {
   "settings.taskAutoArchiveDays.option.30": "30 天后归档",
   "settings.dataBaseDir": "数据存储路径",
   "settings.dataBaseDirDescription":
-    "应用数据的根目录（默认为用户主目录），修改后会将现有数据复制到新位置。路径后缀 .luan/v2 不可更改。",
+    "应用数据的根目录（默认为用户主目录），修改后会将现有数据复制到新位置。路径后缀 .quin/v2 不可更改。",
   "settings.dataBaseDirPlaceholder": "默认：用户主目录",
   "settings.dataBaseDirBrowse": "选择文件夹",
   "settings.dataBaseDirSave": "保存",
   "settings.dataBaseDirCopying": "正在复制数据，请勿关闭应用…",
   "settings.dataBaseDirCopyFailed": "数据复制失败，路径未更改。",
   "settings.dataBaseDirForbiddenInstallDir":
-    "不能选择 Luan Work 安装目录作为数据存储路径。请选择安装目录之外的文件夹。",
+    "不能选择 Quin Work 安装目录作为数据存储路径。请选择安装目录之外的文件夹。",
   "settings.dataBaseDirRestartRequired": "数据已保存，重启应用后生效。",
   "settings.locale.system": "系统默认",
   "settings.locale.zh-CN": "中文简体",
@@ -3307,7 +3307,7 @@ const zhCN: Record<string, string> = {
   "settings.migration.title": "迁移",
   "settings.migration.sectionTitle": "Claude 历史迁移",
   "settings.migration.sectionDescription":
-    "扫描本机 Claude Code 原生历史，可按 workspace 和时间范围筛选，再把选中的会话导入到对应的 Luan Work 任务列表。",
+    "扫描本机 Claude Code 原生历史，可按 workspace 和时间范围筛选，再把选中的会话导入到对应的 Quin Work 任务列表。",
   "settings.migration.badge.localOnly": "本机 Claude 记录",
   "settings.migration.badge.manualOnly": "手动执行",
   "settings.migration.currentWorkspace": "当前工作区",
@@ -3447,14 +3447,14 @@ const zhCN: Record<string, string> = {
     "源会话不存在，或已经不匹配当前 workspace 筛选。",
   "settings.usageTitle": "使用统计",
   "settings.usageDescription": "查看会话活跃度与模型用量的粗略统计。",
-  "resourceManager.storage.summaryTotal": "Luan Work 总占用",
+  "resourceManager.storage.summaryTotal": "Quin Work 总占用",
   "resourceManager.storage.scanning": "正在计算…",
   "resourceManager.storage.lastScanned": "上次计算 {time}",
   "resourceManager.storage.idle": "尚未计算",
   "resourceManager.storage.failed": "计算失败",
   "resourceManager.storage.rescan": "重新计算",
   "resourceManager.storage.disk": "磁盘",
-  "resourceManager.storage.diskUsage": "Luan Work 占用 {used}",
+  "resourceManager.storage.diskUsage": "Quin Work 占用 {used}",
   "resourceManager.storage.diskFree": "剩余 {free} / 共 {total}",
   "resourceManager.storage.diskUnknown": "无法读取磁盘容量",
   "resourceManager.storage.roots": "数据目录",
@@ -3517,7 +3517,7 @@ const zhCN: Record<string, string> = {
   "settings.embeddedBrowserAllowInsecureCertificatesSavedHint":
     "证书校验设置已保存，重启应用后生效",
   "settings.browser.data.section": "浏览器数据",
-  "settings.browser.desktopOnly": "浏览器数据只能在 Luan Work 桌面端管理。",
+  "settings.browser.desktopOnly": "浏览器数据只能在 Quin Work 桌面端管理。",
   "settings.browser.import.title": "导入 Chrome 登录状态",
   "settings.browser.import.description":
     "一次性把 Chrome 登录状态带到内置浏览器，AI 就能直接打开你已经登录的网站，操作更流畅。",
@@ -3533,12 +3533,12 @@ const zhCN: Record<string, string> = {
     "需要确认管理员授权后才能导入受 App-Bound 保护的 Chrome Cookie。",
   "settings.browser.import.elevationCancelled": "已取消 Windows 管理员授权，Cookie 未导入。",
   "settings.browser.import.helperVerificationFailed":
-    "Luan Work 的 Windows 安全导入组件校验失败，Cookie 未导入。请重新安装或更新 Luan Work。",
+    "Quin Work 的 Windows 安全导入组件校验失败，Cookie 未导入。请重新安装或更新 Quin Work。",
   "settings.browser.import.appBoundFailed":
     "Windows 未能解开 Chrome 的 App-Bound Cookie，Cookie 未导入。",
   "settings.browser.import.adminConfirmTitle": "允许管理员权限导入 Chrome Cookie？",
   "settings.browser.import.adminConfirmDescription":
-    "Chrome 在 Windows 上使用 App-Bound 加密保护 Cookie。Luan Work 将为本次导入请求管理员权限，临时启动系统服务，完成后立即删除。不会读取或导入 Chrome 密码。",
+    "Chrome 在 Windows 上使用 App-Bound 加密保护 Cookie。Quin Work 将为本次导入请求管理员权限，临时启动系统服务，完成后立即删除。不会读取或导入 Chrome 密码。",
   "settings.browser.import.adminConsent": "我确认只为本次 Cookie 导入授予管理员权限",
   "settings.browser.import.adminConfirmAction": "继续并请求授权",
   "settings.browser.import.cookieProtected":
@@ -3593,7 +3593,7 @@ const zhCN: Record<string, string> = {
   "settings.previewBadge.dark": "深色",
   "settings.modelProviderTitle": "模型设置",
   "settings.mcpTitle": "MCP",
-  "settings.mcp.description": "管理 Luan Work Agent 使用的 MCP 服务器配置。",
+  "settings.mcp.description": "管理 Quin Work Agent 使用的 MCP 服务器配置。",
   "settings.mcp.create.open": "新建 MCP 服务器",
   "settings.mcp.import.open": "从外部 Agent 导入 MCP 服务器",
   "settings.mcp.import.action": "导入",
@@ -3666,7 +3666,7 @@ const zhCN: Record<string, string> = {
   "settings.mcp.plugin.disconnectedDescription": "该插件 MCP 服务器已加载，但当前未连接。",
   "settings.mcp.host.active": "宿主内置",
   "settings.mcp.host.activeDescription":
-    "该 MCP 服务器由 Luan Work 宿主为 {pluginName} 插件提供，运行时身份由宿主管理。",
+    "该 MCP 服务器由 Quin Work 宿主为 {pluginName} 插件提供，运行时身份由宿主管理。",
   "settings.mcp.plugin.disabled": "插件未启用",
   "settings.mcp.plugin.disabledDescription": "该 MCP 服务器内置在插件中，启用插件后会加载。",
   "settings.mcp.plugin.unavailable": "未加载",
@@ -3677,7 +3677,7 @@ const zhCN: Record<string, string> = {
     "打开授权后即可完成该插件 MCP 服务器连接。",
   "settings.mcp.oauth.openAuthorization": "打开授权",
   "settings.mcp.statusOnlyUnsupported":
-    "当前 Luan Work Agent 不支持 OAuth 状态刷新。请升级或重启 Luan Work，然后重新打开 MCP 设置进行完整刷新。",
+    "当前 Quin Work Agent 不支持 OAuth 状态刷新。请升级或重启 Quin Work，然后重新打开 MCP 设置进行完整刷新。",
   "settings.mcp.refreshFailed": "刷新 MCP 状态失败：{error}",
   "settings.mcp.status.toolCount": "{count} 个工具",
   "settings.mcp.status.connectedReason": "已连接并可用。",
@@ -3697,7 +3697,7 @@ const zhCN: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "MCP 连接已意外断开。",
   "settings.mcp.failure.oauth_authorization_failed": "MCP 授权未完成或已超时，请重新授权。",
   "settings.mcp.failure.official_origin_untrusted": "MCP 服务器地址未通过安全校验，连接已阻止。",
-  "settings.mcp.failure.not_authenticated": "当前未登录，请先登录 Luan Work。",
+  "settings.mcp.failure.not_authenticated": "当前未登录，请先登录 Quin Work。",
   "settings.mcp.failure.coding_plan_required":
     "当前账号没有 Coding Plan，请先购买或配置 Coding Plan。",
   "settings.mcp.failure.server_not_found": "找不到该 MCP 服务器，请检查插件或服务器配置。",
@@ -3759,7 +3759,7 @@ const zhCN: Record<string, string> = {
   "settings.mcpServers.import.targetLabel": "导入目标",
   "settings.mcpServers.import.target.global": "导入到全局",
   "settings.mcpServers.import.target.project": "导入到项目",
-  "settings.mcpServers.import.importing": "正在导入 MCP 服务器到 Luan Work",
+  "settings.mcpServers.import.importing": "正在导入 MCP 服务器到 Quin Work",
   "settings.mcpServers.import.imported": "已导入",
   "settings.mcpServers.import.skipped": "已跳过",
   "settings.mcpServers.import.failed": "失败",
@@ -3887,7 +3887,7 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.startPlan.balance.used": "已用 {value}",
   "settings.modelProvider.startPlan.highlight.trial.label": "体验周期",
   "settings.modelProvider.startPlan.highlight.trial.value": "5 个自然日",
-  "settings.modelProvider.startPlan.highlight.trial.description": "登录 Luan Work 3.x 后开始计时。",
+  "settings.modelProvider.startPlan.highlight.trial.description": "登录 Quin Work 3.x 后开始计时。",
   "settings.modelProvider.startPlan.highlight.quota.label": "每日额度",
   "settings.modelProvider.startPlan.highlight.quota.value": "3M tokens/日",
   "settings.modelProvider.startPlan.highlight.quota.description":
@@ -3897,7 +3897,7 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.startPlan.highlight.metering.description":
     "仅在使用平台 GLM 旗舰模型后计量。",
   "settings.modelProvider.startPlan.compatibility":
-    "支持 BYOK、BYOA；Base URL、API Format 和 API Key 由 Luan Work 自动维护，无需手动配置。",
+    "支持 BYOK、BYOA；Base URL、API Format 和 API Key 由 Quin Work 自动维护，无需手动配置。",
   "settings.modelProvider.codingPlan.title": "{provider} - 编程套餐",
   "settings.modelProvider.codingPlan.webview.title": "升级套餐",
   "settings.modelProvider.codingPlan.webview.authInjectFailed": "无法登录到套餐页，请重试。",
@@ -4025,7 +4025,7 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.done": "完成",
   "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle": "团队套餐需要分配成员",
   "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
-    "请先在 BigModel 团队套餐管理页添加自己或其他成员，完成后即可在 Luan Work 使用团队额度。",
+    "请先在 BigModel 团队套餐管理页添加自己或其他成员，完成后即可在 Quin Work 使用团队额度。",
   "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "管理团队套餐",
   "settings.modelProvider.codingPlan.manage": "管理",
   "settings.modelProvider.planCard.codingPlan": "编程套餐",
@@ -4378,7 +4378,7 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.resetForm": "重置表单",
   "settings.modelProvider.fieldHelp": "{field}说明",
   "settings.modelProvider.help.contextWindow":
-    "模型一次可处理的上下文容量，单位为 Token。Luan Work 会据此管理上下文。\n请勿超过模型的实际上限。",
+    "模型一次可处理的上下文容量，单位为 Token。Quin Work 会据此管理上下文。\n请勿超过模型的实际上限。",
   "settings.modelProvider.help.maxOutputTokens":
     "单次模型请求允许生成的最大 Token 数。\n请勿超过模型的实际上限。",
   "settings.modelProvider.help.inputModalities":
@@ -4394,7 +4394,7 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.help.advanced":
     "**MFJS 工具 Schema**：启用 Moonshot Flavored JSON Schema（Moonshot 的 JSON Schema 格式）兼容处理，常用于 Moonshot 的 Kimi 模型接口。仅在模型接口要求该格式时开启。",
   "settings.modelProvider.help.followRecommendedConfig":
-    "根据模型 ID、Base URL 和 API 格式，为您智能匹配推荐配置。Luan Work 会持续更新推荐配置，并自动同步给您。\n如果手动修改某项配置，该项将转为手动管理，不再跟随推荐更新；其他配置仍由智能配置管理。",
+    "根据模型 ID、Base URL 和 API 格式，为您智能匹配推荐配置。Quin Work 会持续更新推荐配置，并自动同步给您。\n如果手动修改某项配置，该项将转为手动管理，不再跟随推荐更新；其他配置仍由智能配置管理。",
   "settings.modelProvider.modelDefaultsLoaded": "已匹配到智能配置",
   "settings.modelProvider.modelConfigIncomplete": "模型配置不完整",
   "settings.modelProvider.models": "模型列表",
@@ -4523,7 +4523,7 @@ const zhCN: Record<string, string> = {
   "settings.usage.sourceProvider": "来源：{provider}",
   "settings.usage.billingBanner.title": "{provider} 编程套餐",
   "settings.usage.billingBanner.description":
-    "连接 {provider} 账号后查询编程套餐权益，购买或配置后回到 Luan Work 即可继续编码。",
+    "连接 {provider} 账号后查询编程套餐权益，购买或配置后回到 Quin Work 即可继续编码。",
   "settings.usage.billingBanner.compactDescription": "连接 {provider} 账号后即可同步用量。",
   "settings.usage.billingBanner.buy": "购买编程套餐",
   "settings.usage.billingBanner.apiKeys": "API 密钥",
@@ -4579,7 +4579,7 @@ const zhCN: Record<string, string> = {
   "settings.usage.entitlementFiveHourUsage": "5 小时剩余",
   "settings.usage.entitlementWeeklyUsage": "每周剩余",
   "settings.usage.entitlementMonthlyMcpUsage": "工具调用",
-  "settings.usage.entitlementServerMcpUsage": "Luan Work MCP",
+  "settings.usage.entitlementServerMcpUsage": "Quin Work MCP",
   "settings.usage.entitlementResetAt": "重置 {time}",
   "settings.usage.entitlementUsageDetails": "工具用量拆分",
   "settings.usage.entitlementPromptCap": "5 小时 Prompt 池",
@@ -4635,9 +4635,9 @@ const zhCN: Record<string, string> = {
   "sidebar.usage.plan.fiveHour": "5 小时",
   "sidebar.usage.plan.weekly": "每周",
   "sidebar.usage.plan.toolCalls": "工具调用",
-  "sidebar.usage.plan.mcp": "Luan Work MCP",
-  "sidebar.usage.plan.luanMcp": "Luan Work MCP",
-  "sidebar.usage.plan.luanMcpDescription": "Luan Work 预置插件 MCP 每日合计额度",
+  "sidebar.usage.plan.mcp": "Quin Work MCP",
+  "sidebar.usage.plan.quinMcp": "Quin Work MCP",
+  "sidebar.usage.plan.quinMcpDescription": "Quin Work 预置插件 MCP 每日合计额度",
   "chat.planUsage.title": "套餐用量",
   "chat.planUsage.titleWithPlan": "{plan} 套餐用量",
   "chat.planUsage.providerFallback": "当前供应商",
@@ -4799,7 +4799,7 @@ const zhCN: Record<string, string> = {
   "settings.skills.removeFailed": "移除技能失败。",
   "settings.skills.delete.title": "删除技能",
   "settings.skills.delete.description": "确定删除「{name}」？将从磁盘移除该技能目录，且无法撤销。",
-  "settings.skills.agent.glm": "Luan Work Agent",
+  "settings.skills.agent.glm": "Quin Work Agent",
   "settings.skills.agent.unknown": "未知来源",
   "settings.skills.create.open": "新建技能",
   "settings.skills.create.taskCreateFailed":
@@ -4838,10 +4838,10 @@ const zhCN: Record<string, string> = {
   "settings.skills.import.mode.copy": "直接复制",
   "settings.skills.import.mode.symlink": "软链",
   "settings.skills.import.mode.copy.description":
-    "将完整技能目录复制到 Luan Work。外部 Agent 目录后续变更不会自动同步。",
+    "将完整技能目录复制到 Quin Work。外部 Agent 目录后续变更不会自动同步。",
   "settings.skills.import.mode.symlink.description":
-    "创建指向外部 Agent 技能目录的链接。Luan Work 会跟随来源目录后续变更，但该技能依赖来源路径持续可用。",
-  "settings.skills.import.importing": "正在导入技能到 Luan Work",
+    "创建指向外部 Agent 技能目录的链接。Quin Work 会跟随来源目录后续变更，但该技能依赖来源路径持续可用。",
+  "settings.skills.import.importing": "正在导入技能到 Quin Work",
   "settings.skills.import.imported": "已导入",
   "settings.skills.import.skipped": "已跳过",
   "settings.skills.import.failed": "失败",
@@ -4914,7 +4914,7 @@ const zhCN: Record<string, string> = {
   "settings.skills.diagnostics.code.skill_not_found": "技能未找到",
   "settings.subagents.title": "子智能体",
   "settings.subagents.description":
-    "管理 Luan Work Agent 运行时消费的用户级子智能体 Markdown 文件。",
+    "管理 Quin Work Agent 运行时消费的用户级子智能体 Markdown 文件。",
   "settings.subagents.workspaceScopeUnsupported": "暂不支持工作区级创建或编辑",
   "settings.subagents.searchPlaceholder": "搜索子智能体...",
   "settings.subagents.empty": "没有找到子智能体",
@@ -5004,7 +5004,7 @@ const zhCN: Record<string, string> = {
   "settings.pluginManaged.modifyInPlugin": "由插件注册，修改请到对应插件中进行。",
     "settings.personalization.title": "个性化",
   "personalization.replyStyle": "回复风格",
-  "personalization.replyStyle.description": "选择 Luan Work 回复的默认语气",
+  "personalization.replyStyle.description": "选择 Quin Work 回复的默认语气",
   "personalization.style.default": "默认",
   "personalization.style.default.hint": "不设定特定风格",
   "personalization.style.professional": "专业严谨",
@@ -5024,14 +5024,14 @@ const zhCN: Record<string, string> = {
   "personalization.greeting": "加载欢迎语",
   "personalization.greeting.placeholder": "当对话加载较慢时，用一句问候陪你等待",
   "personalization.customInstructions": "自定义指令",
-  "personalization.customInstructions.description": "给 Luan Work 定几条规则，后续对所有任务都生效",
+  "personalization.customInstructions.description": "给 Quin Work 定几条规则，后续对所有任务都生效",
   "personalization.customInstructions.placeholderLabel": "自定义指令",
   "personalization.customInstructions.placeholder": "例如：回答先给结论再展开…",
   "personalization.identity": "称呼与身份",
-  "personalization.identity.description": "Luan Work 怎么称呼你、它叫什么名字",
-  "personalization.persona": "Luan Work 的人设 / 人格描述",
-  "personalization.persona.placeholder": "描述 Luan Work 的人设与性格…",
-  "personalization.longTermMemory": "Luan Work 的长期记忆记录",
+  "personalization.identity.description": "Quin Work 怎么称呼你、它叫什么名字",
+  "personalization.persona": "Quin Work 的人设 / 人格描述",
+  "personalization.persona.placeholder": "描述 Quin Work 的人设与性格…",
+  "personalization.longTermMemory": "Quin Work 的长期记忆记录",
   "personalization.longTermMemory.placeholder": "暂无内容，点击编辑添加",
 "settings.plugins.title": "插件",
   "settings.plugin.scope.user": "用户",
@@ -5077,7 +5077,7 @@ const zhCN: Record<string, string> = {
   "settings.plugin.source.plugin": "插件",
   "settings.plugins.description":
     "启用或停用已安装的插件。插件可打包技能、命令、Hooks 和 MCP 服务器。",
-  "settings.plugins.store.subtitle": "用插件为 Luan Work 扩展技能、命令与 MCP 能力",
+  "settings.plugins.store.subtitle": "用插件为 Quin Work 扩展技能、命令与 MCP 能力",
   "settings.plugins.store.searchPlaceholder": "搜索插件",
   "settings.plugins.store.searchResults": "搜索结果（{count}）",
   "settings.plugins.store.searchEmpty": "没有匹配的插件",
@@ -5279,10 +5279,10 @@ const zhCN: Record<string, string> = {
   "settings.plugins.import.mode.copy": "直接复制",
   "settings.plugins.import.mode.symlink": "软链",
   "settings.plugins.import.mode.copy.description":
-    "将完整插件目录复制到 Luan Work，并注册到 plugins.dirs。外部 Agent 目录后续变更不会自动同步。",
+    "将完整插件目录复制到 Quin Work，并注册到 plugins.dirs。外部 Agent 目录后续变更不会自动同步。",
   "settings.plugins.import.mode.symlink.description":
-    "创建指向外部 Agent 插件目录的链接，并注册到 plugins.dirs。Luan Work 会跟随来源目录后续变更，但该插件依赖来源路径持续可用。",
-  "settings.plugins.import.importing": "正在导入插件到 Luan Work",
+    "创建指向外部 Agent 插件目录的链接，并注册到 plugins.dirs。Quin Work 会跟随来源目录后续变更，但该插件依赖来源路径持续可用。",
+  "settings.plugins.import.importing": "正在导入插件到 Quin Work",
   "settings.plugins.import.imported": "已导入",
   "settings.plugins.import.skipped": "已跳过",
   "settings.plugins.import.failed": "失败",
@@ -5291,9 +5291,9 @@ const zhCN: Record<string, string> = {
   "settings.plugins.import.finish": "完成",
   "settings.commands.title": "命令",
   "settings.commands.description":
-    "管理 Luan Work Agent 的 .md 命令文件。命令可通过 /command-name 在聊天中调用。",
+    "管理 Quin Work Agent 的 .md 命令文件。命令可通过 /command-name 在聊天中调用。",
   "settings.commands.sourceFilterLabel": "来源筛选",
-  "settings.commands.source.luanAgent": "Luan Work Agent",
+  "settings.commands.source.quinAgent": "Quin Work Agent",
   "settings.commands.add": "新建",
   "settings.commands.addNew": "新建命令",
   "settings.commands.addDescription": "填写命令名称和提示词，保存后返回列表。",
@@ -5348,10 +5348,10 @@ const zhCN: Record<string, string> = {
   "settings.commands.import.mode.copy": "直接复制",
   "settings.commands.import.mode.symlink": "软链",
   "settings.commands.import.mode.copy.description":
-    "将命令文件复制到 Luan Work。外部 Agent 文件后续变更不会自动同步。",
+    "将命令文件复制到 Quin Work。外部 Agent 文件后续变更不会自动同步。",
   "settings.commands.import.mode.symlink.description":
-    "创建指向外部 Agent 命令文件的链接。Luan Work 会跟随来源文件后续变更，但该命令依赖来源路径持续可用。",
-  "settings.commands.import.importing": "正在导入命令到 Luan Work",
+    "创建指向外部 Agent 命令文件的链接。Quin Work 会跟随来源文件后续变更，但该命令依赖来源路径持续可用。",
+  "settings.commands.import.importing": "正在导入命令到 Quin Work",
   "settings.commands.import.imported": "已导入",
   "settings.commands.import.skipped": "已跳过",
   "settings.commands.import.failed": "失败",
@@ -5377,9 +5377,9 @@ const zhCN: Record<string, string> = {
   "settings.hooks.title": "钩子",
   "settings.workspaceFileSearch.title": "工作区搜索范围",
   "settings.workspaceFileSearch.description":
-    "编辑 .luanignore 忽略规则（语法与 .gitignore 一致），控制工作区文件搜索的范围。保存后下次搜索生效。",
+    "编辑 .quinignore 忽略规则（语法与 .gitignore 一致），控制工作区文件搜索的范围。保存后下次搜索生效。",
   "settings.workspaceFileSearch.templateHint":
-    ".luanignore 尚未创建：下方为初始内容预览（.gitignore 拷贝 + 默认排除规则），保存后才会写入工作区。",
+    ".quinignore 尚未创建：下方为初始内容预览（.gitignore 拷贝 + 默认排除规则），保存后才会写入工作区。",
   "settings.workspaceFileSearch.editorLabel": "工作区搜索忽略规则编辑框",
   "settings.workspaceFileSearch.save": "保存",
   "settings.workspaceFileSearch.saved": "已保存，下次搜索生效",
@@ -5389,7 +5389,7 @@ const zhCN: Record<string, string> = {
   "settings.workspaceFileSearch.restoreDefaults": "恢复默认规则",
   "settings.workspaceFileSearch.transformFailed": "应用分区操作失败，请查看日志",
   "settings.workspaceFileSearch.reveal": "打开文件位置",
-  "settings.workspaceFileSearch.revealHint": "保存后即可在工作区根目录找到 .luanignore",
+  "settings.workspaceFileSearch.revealHint": "保存后即可在工作区根目录找到 .quinignore",
   "settings.workspaceFileSearch.unsaved": "有未保存的修改",
   "settings.workspaceFileSearch.noWorkspace": "当前没有打开的工作区，无法配置搜索忽略规则。",
   "settings.hooks.description": "管理任务生命周期钩子，在特定事件发生时自动执行命令。",
@@ -5441,7 +5441,7 @@ const zhCN: Record<string, string> = {
   "settings.hooks.customJson": "自定义字段 JSON",
   "settings.hooks.customJsonObjectError": "自定义字段必须是 JSON object。",
   "settings.hooks.customJsonParseError": "自定义字段 JSON 解析失败。",
-  "settings.plugins.luanOnly": "仅支持 Luan Work Agent",
+  "settings.plugins.quinOnly": "仅支持 Quin Work Agent",
   "settingsSync.dialog.title": "导入设置",
   "settingsSync.dialog.description": "仅导入缺失项；已存在配置会自动跳过。",
   "settingsSync.action.skip": "暂不导入",
@@ -5450,7 +5450,7 @@ const zhCN: Record<string, string> = {
   "settingsSync.action.importSelected": "一键导入已选内容",
   "settingsSync.action.importing": "导入进行中",
   "settingsSync.action.finish": "开始使用",
-  "settingsSync.agent.luan": "Luan Work Agent",
+  "settingsSync.agent.quin": "Quin Work Agent",
   "settingsSync.agent.claudeCode": "Claude Code",
   "settingsSync.agent.codexCli": "Codex CLI",
   "settingsSync.agent.openCode": "OpenCode",
@@ -5497,17 +5497,17 @@ const zhCN: Record<string, string> = {
   "settingsSync.complete.finished": "导入流程已经结束。",
   "settingsSync.discovery.title": "发现可导入的现有设置",
   "settingsSync.discovery.description": "不再自动扫描可导入的三方 Agent 设置。",
-  "settingsSync.discovery.helper": "仅导入缺失项，不会覆盖当前 Luan Work 中已存在的配置。",
+  "settingsSync.discovery.helper": "仅导入缺失项，不会覆盖当前 Quin Work 中已存在的配置。",
   "settingsSync.discovery.agentCount": "已发现 {count} 个 Agent",
   "settingsSync.discovery.categoryCount": "发现分类：{count}",
   "settingsSync.discovery.error": "检测失败：{error}",
   "settingsSync.discovery.continue": "继续选择",
-  "onboarding.dialog.title": "欢迎使用 Luan Work",
+  "onboarding.dialog.title": "欢迎使用 Quin Work",
   "onboarding.dialog.description": "选择如何开始第一次会话。",
   "onboarding.wizard.label": "迁移向导",
   "onboarding.welcome.eyebrow": "首次启动设置",
-  "onboarding.welcome.title": "欢迎使用 Luan Work",
-  "onboarding.welcome.start": "开始使用 Luan Work",
+  "onboarding.welcome.title": "欢迎使用 Quin Work",
+  "onboarding.welcome.start": "开始使用 Quin Work",
   "onboarding.welcome.migrate": "数据迁移向导",
   "onboarding.welcome.helper": "可立即导入旧工具设置，或先跳过，稍后在设置中继续迁移。",
   "onboarding.step.session": "会话",
@@ -5527,7 +5527,7 @@ const zhCN: Record<string, string> = {
     "在最终迁移前，把旧版本数据目录里的会话、任务索引、技能、工作流与记忆一次性复制过来。",
   "onboarding.stepDescription.commandsImport": "在最终迁移前，从外部 Agent 选择要导入的命令。",
   "onboarding.stepDescription.agentSettings": "选择要导入的各 Agent 模型供应商。",
-  "onboarding.stepDescription.migration": "开始迁移并等待 Luan Work 完成导入。",
+  "onboarding.stepDescription.migration": "开始迁移并等待 Quin Work 完成导入。",
   "onboarding.sessions.empty": "暂无可迁移工作区。请先扫描本地历史，再勾选要迁移的工作区。",
   "onboarding.sessions.count": "{count} 个会话",
   "onboarding.sessions.unlimited": "不限制",
@@ -5543,7 +5543,7 @@ const zhCN: Record<string, string> = {
   "onboarding.agentsFile.error": "检测 AGENTS.md 迁移状态失败：{error}",
   "onboarding.agentsFile.confirmTitle": "覆盖默认 AGENTS.md？",
   "onboarding.agentsFile.confirmDescription":
-    "将从 {source} 复制到 {target}。\n如果目标文件已存在，Luan Work 默认 AGENTS 配置会被覆盖。",
+    "将从 {source} 复制到 {target}。\n如果目标文件已存在，Quin Work 默认 AGENTS 配置会被覆盖。",
   "onboarding.agentsFile.confirmAction": "覆盖并迁移",
   "onboarding.finish.summary.label.imported": "已导入",
   "onboarding.finish.summary.label.skipped": "已跳过",
@@ -5620,8 +5620,8 @@ const zhCN: Record<string, string> = {
   "chat.empty.createWorkspace.error.createFailed": "创建工作区失败。",
   "chat.emptyResult.title": "没有可展示内容",
   "chat.emptyResult.description": "这个任务没有生成聊天内容，可能是在模型返回正文前被停止了。",
-  "chat.placeholder.newTask": "向 Luan Work 提问，使用 @ 添加上下文，使用 / 选择命令或能力",
-  "chat.placeholder.newTaskMobile": "向 Luan Work 提问…",
+  "chat.placeholder.newTask": "向 Quin Work 提问，使用 @ 添加上下文，使用 / 选择命令或能力",
+  "chat.placeholder.newTaskMobile": "向 Quin Work 提问…",
   "chat.placeholder.followUpAsk": "提出后续修改要求",
   "chat.placeholder.followUpQueue": "继续输入以排队后续修改",
   "chat.placeholder.loading": "初始化任务中",
@@ -5901,10 +5901,10 @@ const zhCN: Record<string, string> = {
   "chat.toolbar.computerUse.label": "电脑操作",
   "chat.toolbar.computerUse.tooltip.idle": "电脑操作空闲——首次使用时自动启动",
   "chat.toolbar.computerUse.tooltip.starting": "正在启用电脑操作插件…",
-  "chat.toolbar.computerUse.tooltip.ready": "电脑操作已就绪 · 直接描述你想让 Luan Work 做的事",
+  "chat.toolbar.computerUse.tooltip.ready": "电脑操作已就绪 · 直接描述你想让 Quin Work 做的事",
   "chat.toolbar.computerUse.tooltip.permissionRequired": "缺少 macOS 权限，点击完成授权",
   "chat.toolbar.computerUse.tooltip.error":
-    "电脑操作启用失败 · 重启 Luan Work 应用后重试，或让 Luan Work 排查日志",
+    "电脑操作启用失败 · 重启 Quin Work 应用后重试，或让 Quin Work 排查日志",
   "chat.toolbar.computerUse.tooltip.sessionBusy":
     "会话进行中，暂不能切换电脑操作；任务结束后可再试",
   "chat.toolbar.mode.description": "切换当前任务的权限/执行模式，例如默认、计划或接受编辑。",
@@ -6272,7 +6272,7 @@ const zhCN: Record<string, string> = {
   "workflows.hub.global.noLocalRuntime": "无法连接本地 agent，全局工作流暂不可用。",
   "workflows.hub.empty.title": "已打开的项目里还没有保存的工作流",
   "workflows.hub.empty.hint":
-    "在对话里让 Luan Work 设计工作流，跑通之后再让它保存到项目里。未打开的项目不会出现在这里。",
+    "在对话里让 Quin Work 设计工作流，跑通之后再让它保存到项目里。未打开的项目不会出现在这里。",
   "workflows.hub.noWorkspace": "打开一个项目以查看它的工作流。",
   "workflows.hub.loadError": "读取工作流失败：{error}",
   "workflows.hub.invalid": "{count} 个文件无法读取",
@@ -6332,7 +6332,7 @@ const zhCN: Record<string, string> = {
   "workflows.hub.detail.basics": "基本信息",
   "workflows.hub.detail.description": "说明",
   "workflows.hub.detail.whenToUse": "使用时机",
-  "workflows.hub.detail.whenToUse.help": "给 Luan Work 的路由提示：什么场景该选这个工作流。",
+  "workflows.hub.detail.whenToUse.help": "给 Quin Work 的路由提示：什么场景该选这个工作流。",
   "workflows.hub.detail.args": "参数",
   "workflows.hub.detail.args.name": "名称",
   "workflows.hub.detail.args.type": "类型",
@@ -6351,7 +6351,7 @@ const zhCN: Record<string, string> = {
   "workflows.hub.detail.meta.saveFailed": "保存失败：{reason}",
   "workflows.hub.detail.meta.descriptionRequired": "说明不能为空",
   "workflows.hub.detail.script": "脚本",
-  "workflows.hub.detail.script.note": "脚本只读。要改脚本，在对话里让 Luan Work 修订后另存一版。",
+  "workflows.hub.detail.script.note": "脚本只读。要改脚本，在对话里让 Quin Work 修订后另存一版。",
   "workflows.hub.detail.script.copy": "复制脚本",
   "workflows.hub.detail.loadError": "无法读取这个工作流：{reason}",
   "workflows.hub.detail.notFound": "这个工作流已不在项目里。",
@@ -6548,7 +6548,7 @@ const zhCN: Record<string, string> = {
   // 「配置」弹层（docs/dynamic-workflow/presentation.md「The settings popover」）：改子代理模型与最大并发数，
   // 应用即一次 GUI 修订（新 run 接着跑，旧 run 停下，已完成的步骤作缓存带过去）。
   // 完成卡与 run 侧板上的「保存 / 再次运行」（docs/dynamic-workflow/transcript-and-notifications.md
-  // 「Saving the run, and running it again」）。两条路：交给 Luan Work 提炼，或按原样直接写下去。
+  // 「Saving the run, and running it again」）。两条路：交给 Quin Work 提炼，或按原样直接写下去。
   "chat.toolCall.workflow.saveRun.action": "保存",
   "chat.toolCall.workflow.saveRun.runAgain": "再次运行",
   "chat.toolCall.workflow.saveRun.starting": "启动中…",
@@ -6557,9 +6557,9 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.saveRun.announce.project": "已保存到项目",
   "chat.toolCall.workflow.saveRun.announce.global": "已保存为全局工作流",
   "chat.toolCall.workflow.saveRun.title": "保存工作流",
-  "chat.toolCall.workflow.saveRun.lead": "让 Luan Work 帮我提炼保存",
-  "chat.toolCall.workflow.saveRun.lead.hint": "Luan Work 会帮你提炼出可复用的工作流，再交你确认。",
-  "chat.toolCall.workflow.saveRun.lead.sending": "已交给 Luan Work…",
+  "chat.toolCall.workflow.saveRun.lead": "让 Quin Work 帮我提炼保存",
+  "chat.toolCall.workflow.saveRun.lead.hint": "Quin Work 会帮你提炼出可复用的工作流，再交你确认。",
+  "chat.toolCall.workflow.saveRun.lead.sending": "已交给 Quin Work…",
   "chat.toolCall.workflow.saveRun.lead.unsupported": "当前 agent 不支持直接保存。",
   "chat.toolCall.workflow.saveRun.or": "或按原样直接保存",
   "chat.toolCall.workflow.saveRun.name": "名称",
@@ -6665,7 +6665,7 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.run.artifacts.nextVersion": "下一版",
   "chat.toolCall.workflow.run.artifacts.open": "打开产物",
   // 动作。「下载」（存到用户挑的位置）仍缺席；「作为文件打开」
-  // 落的是宿主 ~/.luan/tmp 下的副本，不是用户挑的位置。
+  // 落的是宿主 ~/.quin/tmp 下的副本，不是用户挑的位置。
   "chat.toolCall.workflow.run.artifacts.reveal": "在工作区显示",
   "chat.toolCall.workflow.run.artifacts.copy": "复制",
   "chat.toolCall.workflow.run.artifacts.copied": "已复制",
@@ -6977,9 +6977,9 @@ const zhCN: Record<string, string> = {
     "当前系统繁忙，当前自动重试已达到最大次数，请稍后再试或升级账户。",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "当前模型请求已达到并发上限，请切换模型继续当前任务",
-  "chat.quota.mcp.quotaExhausted": "Luan Work MCP「{server}」今日额度已用完，明天自动恢复。",
+  "chat.quota.mcp.quotaExhausted": "Quin Work MCP「{server}」今日额度已用完，明天自动恢复。",
   "chat.quota.mcp.codingPlanRequired":
-    "当前无 Luan Work MCP「{server}」额度，请登录或开通 Coding Plan 使用。",
+    "当前无 Quin Work MCP「{server}」额度，请登录或开通 Coding Plan 使用。",
   "chat.quota.providerLimited": "当前账户额度或套餐已达到使用限制。请升级或调整套餐后继续。",
   "chat.quota.action.upgrade": "升级",
   "chat.quota.action.renew": "续期",
@@ -7155,39 +7155,39 @@ const zhCN: Record<string, string> = {
   "planTool.guidance.enterMode": "已开启 Plan Mode",
   "chat.permission.switchMode.placeholder": "实施计划",
 
-  // Luan Work Agent
-  "luan.unavailable": "AI 代理不可用",
-  "luan.initFailed": "启动 AI 代理失败",
-  "luan.error.TASK_OWNED_BY_OTHER_HOST": "该任务正在另一个已连接视图中运行。",
-  "luan.error.STALE_TASK_OWNER_COMMAND": "该操作属于旧的运行轮次，已忽略。",
-  "luan.error.NO_ACTIVE_TASK_OWNER": "当前没有可处理该操作的任务所有者。",
-  "luan.error.OWNER_COMMAND_FAILED": "任务所有者未能完成该操作。",
-  "luan.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
+  // Quin Work Agent
+  "quin.unavailable": "AI 代理不可用",
+  "quin.initFailed": "启动 AI 代理失败",
+  "quin.error.TASK_OWNED_BY_OTHER_HOST": "该任务正在另一个已连接视图中运行。",
+  "quin.error.STALE_TASK_OWNER_COMMAND": "该操作属于旧的运行轮次，已忽略。",
+  "quin.error.NO_ACTIVE_TASK_OWNER": "当前没有可处理该操作的任务所有者。",
+  "quin.error.OWNER_COMMAND_FAILED": "任务所有者未能完成该操作。",
+  "quin.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
     "当前附件总量过大，请移除部分附件或压缩后重试。",
-  "luan.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
+  "quin.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
     "当前图片附件过大，请移除部分图片或压缩后重试。",
-  "luan.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE":
+  "quin.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE":
     "当前视频附件过大，请移除部分视频或压缩后重试。",
-  "luan.error.LUAN_RUNTIME_MODEL_UNAVAILABLE":
+  "quin.error.QUIN_RUNTIME_MODEL_UNAVAILABLE":
     "当前使用的模型已不可用，请从当前模型列表中选择一个可用模型后继续。",
-  "luan.error.LUAN_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
+  "quin.error.QUIN_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
     "当前模型不可用，请检查是否已将当前账号添加到项目成员列表",
-  "luan.error.CLAUDE_UNKNOWN_COMMAND":
+  "quin.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code 未知命令 {command}。请确认命令名称，或切换到支持该命令的 Agent/技能后重试。",
-  "luan.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":
+  "quin.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":
     "Claude Code 未知命令 {command}（参数：{args}）。请确认命令名称，或切换到支持该命令的 Agent/技能后重试。",
-  "luan.error.providerBusiness.1006": "登录状态已失效，请重新登录后再试。",
-  "luan.error.providerBusiness.1005":
+  "quin.error.providerBusiness.1006": "登录状态已失效，请重新登录后再试。",
+  "quin.error.providerBusiness.1005":
     "今日免费计划额度已用完。请升级账户、切换模型，或等待额度恢复。",
-  "luan.error.providerBusiness.3006": "当前模型不在可用范围内，请切换到允许的模型后重试。",
-  "luan.error.providerBusiness.3002": "请求过于频繁，请稍后重试。",
-  "luan.error.providerBusiness.3001": "请求参数错误，请检查输入后重试。",
-  "luan.error.providerBusiness.3008": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
-  "luan.error.providerBusiness.3009": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
-  "luan.error.providerBusiness.3010": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
-  "luan.error.providerBusiness.3102": "已超过单次最长运行时间，请创建新的闲时任务继续。",
-  "luan.error.providerBusiness.2007": "上游服务暂时不可用，请稍后重试。",
-  "luan.error.providerBusiness.429": "请求过于频繁，请稍后重试。",
+  "quin.error.providerBusiness.3006": "当前模型不在可用范围内，请切换到允许的模型后重试。",
+  "quin.error.providerBusiness.3002": "请求过于频繁，请稍后重试。",
+  "quin.error.providerBusiness.3001": "请求参数错误，请检查输入后重试。",
+  "quin.error.providerBusiness.3008": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
+  "quin.error.providerBusiness.3009": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
+  "quin.error.providerBusiness.3010": "当前系统繁忙，请切换模型、升级账户，或稍后再试。",
+  "quin.error.providerBusiness.3102": "已超过单次最长运行时间，请创建新的闲时任务继续。",
+  "quin.error.providerBusiness.2007": "上游服务暂时不可用，请稍后重试。",
+  "quin.error.providerBusiness.429": "请求过于频繁，请稍后重试。",
 
   // 调试信息栏
   "debugInfo.taskId": "Task ID",
@@ -7217,7 +7217,7 @@ const zhCN: Record<string, string> = {
   "resourceManager.network.empty": "等待新的网络请求…",
   "resourceManager.network.noMatches": "没有匹配的请求",
   "resourceManager.storage": "存储",
-  "resourceManager.appUsage": "Luan Work",
+  "resourceManager.appUsage": "Quin Work",
   "resourceManager.systemUsage": "整机",
   "resourceManager.category.base": "基础服务",
   "resourceManager.category.builtinPlugin": "内置插件",
@@ -7446,7 +7446,7 @@ const zhCN: Record<string, string> = {
   "feedback.submit.template.section.errorSummaryLine": "报错摘要：{message}",
   "feedback.submit.template.section.errorDetail": "报错详情",
   "feedback.submit.template.section.errorTraceId": "TraceID: {traceId}",
-  "feedback.submit.template.section.copyErrorHeading": "Luan Work 报错信息",
+  "feedback.submit.template.section.copyErrorHeading": "Quin Work 报错信息",
   "feedback.submit.template.section.notProvided": "未提供",
   "feedback.submit.template.section.remoteLogEmpty": "未捕获到连接日志",
   "feedback.submit.template.section.taskFeedbackTitle": "反馈任务问题：{title}",
@@ -7590,7 +7590,7 @@ const zhCN: Record<string, string> = {
   "automations.statusFilter.completed": "已完成",
   "automations.statusFilter.failed": "失败",
   "automations.statusFilter.empty": "没有符合条件的任务",
-  "offPeak.keepAwakeBanner": "Luan Work 运行会话时保持电脑唤醒。",
+  "offPeak.keepAwakeBanner": "Quin Work 运行会话时保持电脑唤醒。",
   "offPeak.sectionTitle": "闲时任务",
   "offPeak.createButton": "创建闲时任务",
   "offPeak.templates.sectionTitle": "闲时任务模板",
@@ -7634,7 +7634,7 @@ const zhCN: Record<string, string> = {
   "offPeak.form.titlePlaceholder": "例如：夜间重构",
   "offPeak.form.instructionsLabel": "任务指令",
   "offPeak.form.instructionsPlaceholder":
-    "描述希望 Luan Work 在后台完成的工作、预期结果和约束，例如整理本周代码改动并生成站会摘要…",
+    "描述希望 Quin Work 在后台完成的工作、预期结果和约束，例如整理本周代码改动并生成站会摘要…",
   "offPeak.form.permissionWarning": "闲时执行时无人值守，需要确认的操作会暂停任务直到你响应。",
   "offPeak.form.modelLabel": "模型",
   "offPeak.thought.max": "最高",
@@ -7821,9 +7821,9 @@ const zhCN: Record<string, string> = {
   "automations.runs.nextPage": "下一页",
   // CUA (Computer Use)
   "chat.cuaReadiness.toolsNotLoaded":
-    "Luan Work 电脑控制仍在准备中——工具尚未加载（已加载 {count} 个）。请先授予下方权限，Helper 就绪后工具会自动出现。",
+    "Quin Work 电脑控制仍在准备中——工具尚未加载（已加载 {count} 个）。请先授予下方权限，Helper 就绪后工具会自动出现。",
   "chat.cuaReadiness.toolsPreparing":
-    "Luan Work 电脑控制仍在准备中——工具尚未加载。请先授予下方权限，Helper 就绪后工具会自动出现。",
+    "Quin Work 电脑控制仍在准备中——工具尚未加载。请先授予下方权限，Helper 就绪后工具会自动出现。",
   "chat.toolCall.cua.requestAccess": "检查 Computer Use 权限",
   "chat.toolCall.cua.appName": "电脑控制",
   "chat.toolCall.cua.group.completedLabel": "电脑控制",
@@ -7948,9 +7948,9 @@ const zhCN: Record<string, string> = {
   "cuaPermission.modal.restartButton": "重启 Helper",
   "cuaPermission.modal.restarting": "正在重启 Helper…",
   "cuaPermission.modal.restartFailed": "无法重启 Helper：{error}",
-  "cuaPermission.modal.relaunchAppButton": "重启 Luan Work",
+  "cuaPermission.modal.relaunchAppButton": "重启 Quin Work",
   "cuaPermission.modal.relaunchAppHint":
-    "重启 Helper 后仍未生效？重启 Luan Work 可彻底重载 Helper 进程。",
+    "重启 Helper 后仍未生效？重启 Quin Work 可彻底重载 Helper 进程。",
   "cuaPermission.status.granted": "已授权",
   "cuaPermission.status.missing": "未授权",
   "cuaPermission.status.unknown": "未知",
@@ -7963,7 +7963,7 @@ const zhCN: Record<string, string> = {
   "cuaPermission.tools.agentUpdateRequired":
     "当前 Agent 版本过旧，无法安全检查工具就绪状态。请更新或重启 Agent 后重新检查。",
   "cuaPermission.tools.untrustedRuntime":
-    "检测到电脑控制工具，但它们并非来自已校验的 Luan Work 官方插件。请检查插件安装后重新验证。",
+    "检测到电脑控制工具，但它们并非来自已校验的 Quin Work 官方插件。请检查插件安装后重新验证。",
   "cuaPermission.perm.accessibility": "辅助功能 (Accessibility)",
   "cuaPermission.perm.accessibility.purpose": "读取/驱动 UI 元素 + 合成键鼠输入",
   "cuaPermission.perm.screenRecording": "屏幕录制 (Screen Recording)",
@@ -7973,7 +7973,7 @@ const zhCN: Record<string, string> = {
   "cuaPermission.osFloorDescription": "请先升级系统后再使用。授权设置在低版本系统上无法完成。",
   "cuaPermission.ready": "权限已就绪",
   "cuaPermission.ready.sessionValidationHint":
-    "首个会话启动时，Luan Work 会针对该会话精确验证电脑控制工具。",
+    "首个会话启动时，Quin Work 会针对该会话精确验证电脑控制工具。",
   "settings.computerUse.title": "电脑控制",
   "settings.computerUse.toggleLabel": "启用电脑控制",
   "settings.computerUse.toggleDescription": "开启后将启用电脑控制及其 MCP 与技能。",
@@ -7997,7 +7997,7 @@ const zhCN: Record<string, string> = {
   "scheduledPreview.addSchedule": "添加计划",
   "settings.identity.title": "称呼与身份",
   "settings.identity.description":
-    "这里写的是身份文件（~/.luan/identity/*.md）：助手名、对你的称呼、人设与关系。文件可以直接用外部编辑器改，改完立刻生效；设置页里的显式配置优先级更高。",
+    "这里写的是身份文件（~/.quin/identity/*.md）：助手名、对你的称呼、人设与关系。文件可以直接用外部编辑器改，改完立刻生效；设置页里的显式配置优先级更高。",
   "settings.identity.loading": "正在读取身份文件…",
   "settings.identity.effective": "当前生效",
   "settings.identity.effectiveHint":
@@ -8012,8 +8012,8 @@ const zhCN: Record<string, string> = {
   "settings.identity.settingsOverrideHint":
     "上面那一节里填过的名字与称呼会覆盖身份文件里的同名项；只想按文件走，就把那一节清空。",
   "settings.identity.assistantName": "助手名",
-  "settings.identity.assistantNameHint": "写入 IDENTITY.md 的 name。留空则用默认「Luan」。",
-  "settings.identity.assistantNamePlaceholder": "例如：Luan",
+  "settings.identity.assistantNameHint": "写入 IDENTITY.md 的 name。留空则用默认「Quin」。",
+  "settings.identity.assistantNamePlaceholder": "例如：Quin",
   "settings.identity.userAddress": "对你的称呼",
   "settings.identity.userAddressHint":
     "写入 USER.md 的 address。留空表示不使用任何称呼——不会自动编一个。",
@@ -8136,7 +8136,7 @@ const zhCN: Record<string, string> = {
   "settings.usage.textCost.export.kind.media": "媒体用量",
   "settings.usage.textCost.export.done": "已导出 {count} 行到文件。",
   "settings.usage.textCost.export.truncated":
-    "本次已达到导出上限，可能还有更早的记录；完整明细请用命令行 luan usage export 获取。",
+    "本次已达到导出上限，可能还有更早的记录；完整明细请用命令行 quin usage export 获取。",
   "settings.usage.textCost.export.failed": "导出失败：{message}",
   "settings.usage.textCost.export.unsupported":
     "当前宿主不支持保存文件（Web / 远端），导出不可用。",
@@ -8172,7 +8172,7 @@ const zhCN: Record<string, string> = {
   "settings.sandbox.preset.strict.detail":
     "只读 + 禁网 + 禁进程。其中只有只读这一项今天真的生效，另外两项尚未强制。",
   "settings.sandbox.enforcement":
-    "当前真实生效的只有文件系统轴（工具级拦截）。运行 `luan doctor` 可以看到本机的完整判定与原因。",
+    "当前真实生效的只有文件系统轴（工具级拦截）。运行 `quin doctor` 可以看到本机的完整判定与原因。",
   "settings.sandbox.osSandbox.title": "OS 级沙箱（工作副本）",
   "settings.sandbox.osSandbox.detail":
     "开启后会话在沙箱工作副本里运行：命令以受限令牌执行，写不了副本之外的东西。注意两点：改动留在副本里、不会自动合并回原工作区；目前仅 Windows 可用（其他平台开启会导致启动失败）。",
@@ -8326,13 +8326,13 @@ const zhCN: Record<string, string> = {
   "globalNotice.highspeed.textCopied": "已复制分享文案",
   "globalNotice.highspeed.textCopyFailed": "复制分享文案失败，请重试",
   "globalNotice.highspeed.copyImage": "复制图片",
-  "globalNotice.highspeed.badge": "Luan Work & Coding Plan 专属权益",
+  "globalNotice.highspeed.badge": "Quin Work & Coding Plan 专属权益",
   "globalNotice.highspeed.standardTaskSpeed": "标准生成速度",
   "globalNotice.highspeed.relativeTaskDuration": "相对生成耗时",
   "globalNotice.highspeed.speedSummary": "HighSpeed · {duration}",
   "globalNotice.highspeed.lessWaiting": "减少等待 {percent}%",
   "globalNotice.highspeed.copySummary":
-    "我用 Luan Work 高速卡节省了 {duration} 秒的时间，你也来试试吧。下载 Luan Work https://www.luanwork.com",
+    "我用 Quin Work 高速卡节省了 {duration} 秒的时间，你也来试试吧。下载 Quin Work https://www.quinwork.com",
   "globalNotice.highspeed.imageSummary": "{tokens} tokens · 节省 {duration} 秒",
   "globalNotice.highspeed.close": "关闭加速分享卡片",
   ...requestSecurityMessagesZhCN,

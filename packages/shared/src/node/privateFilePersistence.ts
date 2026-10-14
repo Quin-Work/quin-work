@@ -106,7 +106,7 @@ export async function atomicWritePrivateTextFile(
 }
 
 /**
- * 数据目录权限收紧到 0700（PRD-Luan-Work.md FR-3.10）。
+ * 数据目录权限收紧到 0700（PRD-Quin-Work.md FR-3.10）。
  *
  * 两个动作缺一不可：
  * - `mkdir(..., { mode: 0o700 })` 只对**新建**的目录生效；

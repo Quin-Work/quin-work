@@ -10,7 +10,7 @@ import { CollabRoom } from "./room.js";
 import { awarenessFrame, syncResponseFrame } from "./room.js";
 
 /**
- * 协同房间服务（PRD-Luan-Work.md FR-4.17 / FR-5）。
+ * 协同房间服务（PRD-Quin-Work.md FR-4.17 / FR-5）。
  *
  * 这一层是**服务端语义**，与传输无关（WebSocket、本机 IPC、远端 relay 都接同一份实现）：
  * - 房间注册与生命周期：同一 roomId 只有一个权威 `Y.Doc`；

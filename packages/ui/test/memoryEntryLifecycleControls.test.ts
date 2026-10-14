@@ -13,7 +13,7 @@ import {
 } from "../src/settings/memoryEditing.js";
 
 /**
- * 记忆条目详情里的生命周期控件（PRD-Luan-Work.md FR-18.M3 的界面写入侧）。
+ * 记忆条目详情里的生命周期控件（PRD-Quin-Work.md FR-18.M3 的界面写入侧）。
  *
  * 两条底线：
  * 1. 界面能**写**，不只是能看：失效、过期、置信度三项都必须接到 `setProjectMemoryLifecycle`，

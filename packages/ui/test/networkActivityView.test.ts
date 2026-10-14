@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { NetworkActivityEntry } from "@luan/shared";
+import type { NetworkActivityEntry } from "@quin/shared";
 import { summarizeNetworkActivity } from "../src/lib/networkActivityView.js";
 
 /**

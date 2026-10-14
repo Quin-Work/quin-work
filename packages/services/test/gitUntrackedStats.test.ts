@@ -34,7 +34,7 @@ function entry(path: string): GitStatusEntry {
 }
 
 async function fixture() {
-  const dir = await mkdtemp(join(tmpdir(), "luan-untracked-stats-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-untracked-stats-"));
   dirs.push(dir);
   return dir;
 }

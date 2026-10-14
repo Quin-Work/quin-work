@@ -26,7 +26,7 @@ before(async () => {
           if (id.endsWith("/hooks/useWorkspaceServices.tsx"))
             return 'import {useServices} from "@/hooks/useServices.js"; export function useWorkspaceServicesResolution(){ return {services:useServices(),rpcReady:true,remoteSessionId:"attachment"}; }';
           if (id.endsWith("/v4/activeTaskProvider.ts"))
-            return 'export function useChatViewActiveTaskProvider(){return "luan";}';
+            return 'export function useChatViewActiveTaskProvider(){return "quin";}';
           for (const [file, fn] of [
             ["fileMentionProvider", "useFileMentionProvider"],
             ["sessionsMentionProvider", "useSessionsMentionProvider"],
@@ -78,7 +78,7 @@ after(async () => {
   await server?.close();
 });
 
-const official = "luan-plugins-official";
+const official = "quin-plugins-official";
 const plugin = (name, category, extra = {}) => ({
   pluginId: `${name}@${official}`,
   name,
@@ -172,7 +172,7 @@ for (const [width, locale, theme] of [
       assert.equal(requests, 1);
       assert.equal(
         await page
-          .locator('[data-option-id="plugin:conflict@luan-plugins-official"]')
+          .locator('[data-option-id="plugin:conflict@quin-plugins-official"]')
           .getAttribute("data-disabled"),
         "true",
       );
@@ -202,14 +202,14 @@ for (const [width, locale, theme] of [
       await editor.fill("@");
       await options().first().waitFor();
       await page.waitForFunction(
-        () => !!document.querySelector('[data-option-id="plugin:new@luan-plugins-official"]'),
+        () => !!document.querySelector('[data-option-id="plugin:new@quin-plugins-official"]'),
       );
       assert.ok(calls.some((x) => x.sessionId === "frozen-session"));
       assert.ok(calls.some((x) => !x.sessionId));
       assert.deepEqual(errors, []);
-      await mkdir(join(tmpdir(), "luan-plugin-picker-order"), { recursive: true });
+      await mkdir(join(tmpdir(), "quin-plugin-picker-order"), { recursive: true });
       await page.screenshot({
-        path: join(tmpdir(), "luan-plugin-picker-order", `${width}-${locale}.png`),
+        path: join(tmpdir(), "quin-plugin-picker-order", `${width}-${locale}.png`),
       });
     } catch (error) {
       console.error(error, { errors, calls, requests }, await page.locator("body").innerText());
@@ -241,7 +241,7 @@ for (const width of [1200, 390]) {
           const editor = page.getByTestId("editor");
           await editor.fill("@");
           const option = page.locator(
-            '[role="option"][data-option-id="plugin:plugin-creator@luan-plugins-official"]',
+            '[role="option"][data-option-id="plugin:plugin-creator@quin-plugins-official"]',
           );
           await option.waitFor();
           const image = option.locator("img");
@@ -252,7 +252,7 @@ for (const width of [1200, 390]) {
           });
           await option.click();
           const token = editor.locator(
-            '[data-mention-id="plugin:plugin-creator@luan-plugins-official"]',
+            '[data-mention-id="plugin:plugin-creator@quin-plugins-official"]',
           );
           await token.waitFor();
           assert.match(

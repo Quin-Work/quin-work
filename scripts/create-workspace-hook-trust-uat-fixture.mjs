@@ -42,17 +42,17 @@ if (parsed.values.verify !== undefined) {
 
 const workspacePath = parsed.values.target
   ? resolve(parsed.values.target)
-  : await mkdtemp(join(tmpdir(), "luan-workspace-hook-trust-uat-"));
+  : await mkdtemp(join(tmpdir(), "quin-workspace-hook-trust-uat-"));
 
 if (parsed.values.target) {
   await mkdir(workspacePath);
 }
 
-const luanDirectory = join(workspacePath, ".luan");
-const recorderPath = join(luanDirectory, "workspace-hook-trust-uat-recorder.mjs");
-const configPath = join(luanDirectory, "config.json");
+const quinDirectory = join(workspacePath, ".quin");
+const recorderPath = join(quinDirectory, "workspace-hook-trust-uat-recorder.mjs");
+const configPath = join(quinDirectory, "config.json");
 const evidencePath = join(workspacePath, ".workspace-hook-trust-uat", "executions.jsonl");
-await mkdir(luanDirectory, { recursive: true });
+await mkdir(quinDirectory, { recursive: true });
 
 const recorder = `import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -84,7 +84,7 @@ const config = {
               type: "process",
               command: "node",
               args: [
-                ".luan/workspace-hook-trust-uat-recorder.mjs",
+                ".quin/workspace-hook-trust-uat-recorder.mjs",
                 "SessionStart",
                 "session-start-a",
               ],
@@ -96,7 +96,7 @@ const config = {
               type: "process",
               command: "node",
               args: [
-                ".luan/workspace-hook-trust-uat-recorder.mjs",
+                ".quin/workspace-hook-trust-uat-recorder.mjs",
                 "SessionStart",
                 "session-start-b",
               ],
@@ -114,7 +114,7 @@ const config = {
               type: "process",
               command: "node",
               args: [
-                ".luan/workspace-hook-trust-uat-recorder.mjs",
+                ".quin/workspace-hook-trust-uat-recorder.mjs",
                 "UserPromptSubmit",
                 "prompt-submit",
               ],
@@ -164,7 +164,7 @@ if (parsed.values.json) {
       `config:    ${configPath}`,
       `evidence:  ${evidencePath}`,
       "",
-      "Open the workspace in Luan Work Desktop, then follow:",
+      "Open the workspace in Quin Work Desktop, then follow:",
       "docs/testing/workspace-hook-trust-manual-acceptance.md",
       "",
     ].join("\n"),
@@ -181,7 +181,7 @@ if (parsed.values.json) {
  * 这里在每轮开始前做廉价断言，让污染在数秒内暴露，而不是等测完才发现。
  */
 async function verifyFixture(workspacePath, asJson) {
-  const targetConfigPath = join(workspacePath, ".luan", "config.json");
+  const targetConfigPath = join(workspacePath, ".quin", "config.json");
   const targetEvidencePath = join(workspacePath, ".workspace-hook-trust-uat", "executions.jsonl");
   const problems = [];
   let declarations = [];

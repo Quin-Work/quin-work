@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import {
   CONTROLLER_TASKS_INDEX_TOPIC,
   CONTROLLER_WORKSPACES_TOPIC,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { createWindowHostControllerProjection } from "../src/host/windowHostControllerProjection.js";
 
 function taskMeta(params: {
@@ -12,7 +12,7 @@ function taskMeta(params: {
   workspaceIdentity?: string;
   title?: string;
   updatedAt?: number;
-}): LuanTaskMeta {
+}): QuinTaskMeta {
   return {
     taskId: params.taskId,
     traceId: `trace-${params.taskId}`,

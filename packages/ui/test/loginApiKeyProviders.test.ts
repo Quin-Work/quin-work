@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appSettingsSchema } from "@luan/shared";
-import type { ProviderSettingsView } from "@luan/services";
+import { appSettingsSchema } from "@quin/shared";
+import type { ProviderSettingsView } from "@quin/services";
 import {
   LOGIN_API_KEY_DEFAULT_TEMPLATE_ID,
   buildLoginApiKeySkipSettings,

@@ -25,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { LibraryAddLinkDialog } from "@/library/LibraryAddLinkDialog.js";
 
 /**
@@ -155,7 +155,7 @@ function ToolbarButton({
 }
 
 export function LibraryEditorFloatingToolbar({ editor }: { editor: Editor }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [anchor, setAnchor] = useState<ToolbarAnchor | null>(null);
   const [toolbarWidth, setToolbarWidth] = useState(0);
   const [linkOpen, setLinkOpen] = useState(false);

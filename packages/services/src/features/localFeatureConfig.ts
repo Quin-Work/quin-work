@@ -1,6 +1,6 @@
-import type { DynamicWorkflowClientConfig } from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
-import type { ModelSelectionView } from "@luan/provider";
+import type { DynamicWorkflowClientConfig } from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
+import type { ModelSelectionView } from "@quin/provider";
 import { createServiceDescriptor } from "../descriptors.js";
 
 /**

@@ -1,4 +1,4 @@
-import type { LuanPersistedFileChange } from "@luan/shared";
+import type { QuinPersistedFileChange } from "@quin/shared";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type { CodeViewerWorkspaceScope } from "@/lib/codeViewerWorkspaceScope.js";
 
@@ -13,7 +13,7 @@ export function buildChangeSummaryDiffViewerSource({
 }: {
   patch?: string;
   path?: string;
-  snapshot: LuanPersistedFileChange["snapshots"][number] | undefined;
+  snapshot: QuinPersistedFileChange["snapshots"][number] | undefined;
   relativePath: string;
 } & CodeViewerWorkspaceScope): CodeViewerSource | undefined {
   const workspaceScope = {

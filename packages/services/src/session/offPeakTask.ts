@@ -2,11 +2,11 @@ import type {
   OffPeakCodingPlanSupport,
   OffPeakTaskCreateResult,
   OffPeakTakeNumberAvailability,
-  LuanOffPeakTask,
-  LuanOffPeakTaskCreateParams,
+  QuinOffPeakTask,
+  QuinOffPeakTaskCreateParams,
   ModelSelection,
-} from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
+} from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 // 闲时任务管理服务通道（与 automation 服务面互不复用）。
@@ -27,19 +27,19 @@ export interface IOffPeakTaskService {
   /** 服务端取号额度即时快照；仅控制新建入口，POST /ticket 仍是最终准入权威。 */
   getTakeNumberAvailability(): Promise<OffPeakTakeNumberAvailability>;
   /** 创建即取号（成功才落库）；失败返回稳定分类，不跨 RPC 传 raw error。 */
-  createTask(params: LuanOffPeakTaskCreateParams): Promise<OffPeakTaskCreateResult>;
-  cancelTask(offPeakTaskId: string): Promise<LuanOffPeakTask | null>;
-  pauseTask(offPeakTaskId: string): Promise<LuanOffPeakTask | null>;
-  continueTask(offPeakTaskId: string): Promise<LuanOffPeakTask | null>;
+  createTask(params: QuinOffPeakTaskCreateParams): Promise<OffPeakTaskCreateResult>;
+  cancelTask(offPeakTaskId: string): Promise<QuinOffPeakTask | null>;
+  pauseTask(offPeakTaskId: string): Promise<QuinOffPeakTask | null>;
+  continueTask(offPeakTaskId: string): Promise<QuinOffPeakTask | null>;
   deleteTask(offPeakTaskId: string): Promise<void>;
   /** 仅隐藏本地 History 行；不删除 task/session/执行字段。 */
-  deleteHistory(offPeakTaskId: string): Promise<LuanOffPeakTask | null>;
+  deleteHistory(offPeakTaskId: string): Promise<QuinOffPeakTask | null>;
   updateTask(
     offPeakTaskId: string,
     params: OffPeakUpdateTaskParams,
-  ): Promise<LuanOffPeakTask | null>;
-  list(): Promise<LuanOffPeakTask[]>;
-  get(offPeakTaskId: string): Promise<LuanOffPeakTask | null>;
+  ): Promise<QuinOffPeakTask | null>;
+  list(): Promise<QuinOffPeakTask[]>;
+  get(offPeakTaskId: string): Promise<QuinOffPeakTask | null>;
 }
 
 export const IOffPeakTaskService = createServiceDescriptor<IOffPeakTaskService>(

@@ -1,5 +1,5 @@
 /**
- * 自动进化周期输入框的取值归一（PRD-Luan-Work.md FR-18.E9 / E11）。
+ * 自动进化周期输入框的取值归一（PRD-Quin-Work.md FR-18.E9 / E11）。
  *
  * 与记忆巡检那一个（`memorySweepIntervalInput`）同一条理由：**界面允许填的数必须能被 schema 接受**
  * （`int().min(0).max(720)`）。允许填 999 或 3.5 的话，用户只会看到"点了保存没反应"。

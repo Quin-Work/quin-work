@@ -1,4 +1,4 @@
-import type { CommandAck, CommandEnvelope } from "@luan/shared/luan-protocol-v4";
+import type { CommandAck, CommandEnvelope } from "@quin/shared/quin-protocol-v4";
 import { logger } from "@/logger.js";
 import { createCommandEnvelope } from "@/v4/commandFactory.js";
 import { pendingCommandRegistry } from "@/v4/pendingCommandRegistry.js";

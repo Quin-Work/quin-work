@@ -9,21 +9,21 @@
 ## 当前问题
 
 历史版本的 `build:web-share` 曾通过 `packages/web/src/main.tsx` 构建完整 Web 应用。
-当前已切换为独立的 `@luan/web-share` 入口；Share 仅复用 `@luan/share-ui`、协议类型、
+当前已切换为独立的 `@quin/web-share` 入口；Share 仅复用 `@quin/share-ui`、协议类型、
 认证/Share API 客户端和只读 presentation，不再进入完整 Web 的 CUA 依赖闭包。
 
 ```text
-历史：@luan/web -> @luan/client / @luan/ui -> @luan/services -> @luan/cua
-当前：@luan/web-share -> @luan/share-ui / @luan/shared
-      @luan/web       -> @luan/client / @luan/ui -> @luan/services -> @luan/cua
+历史：@quin/web -> @quin/client / @quin/ui -> @quin/services -> @quin/cua
+当前：@quin/web-share -> @quin/share-ui / @quin/shared
+      @quin/web       -> @quin/client / @quin/ui -> @quin/services -> @quin/cua
 ```
 
 ## 目标边界
 
-- `@luan/web-share` 只包含 Share 路由、Preview API、OAuth callback 和只读时间线。
-- Share 构建不声明、解析或下载 `@luan/services` 与 `@luan/cua`。
-- `@luan/share-ui` 提供 Share 所需的只读 presentation 入口；Desktop/Remote 继续使用完整
-  `@luan/ui`。
+- `@quin/web-share` 只包含 Share 路由、Preview API、OAuth callback 和只读时间线。
+- Share 构建不声明、解析或下载 `@quin/services` 与 `@quin/cua`。
+- `@quin/share-ui` 提供 Share 所需的只读 presentation 入口；Desktop/Remote 继续使用完整
+  `@quin/ui`。
 - Share 与完整 Web 共用协议类型和已确认的只读展示实现，不共用运行态 service。
 - Remote 构建继续保留 CUA secret 与 CUA Git 依赖。
 
@@ -31,17 +31,17 @@
 
 ```text
 Dockerfile.web-share
-  -> pnpm install --frozen-lockfile --filter @luan/web-share...
-  -> pnpm --filter @luan/web-share build
+  -> pnpm install --frozen-lockfile --filter @quin/web-share...
+  -> pnpm --filter @quin/web-share build
   -> nginx static image
 ```
 
-Share Dockerfile 不再需要 `luan_cua_git_user` 和 `luan_cua_git_token` BuildKit secret。
+Share Dockerfile 不再需要 `quin_cua_git_user` 和 `quin_cua_git_token` BuildKit secret。
 
 ## 验收
 
 - Share 镜像构建命令不包含 CUA secret。
-- Share 构建日志不访问 `git.example.invalid/codegeex/luan-cua.git`。
+- Share 构建日志不访问 `git.example.invalid/codegeex/quin-cua.git`。
 - `/cn/share`、`/share`、callback、mock fixture 和资源路径保持可用。
 - 完整 Web 和 Remote v4 的构建依赖边界不变。
 - Share 页面不创建 Host、Agent、service 或 remote session。

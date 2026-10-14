@@ -1,7 +1,7 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 
 const {
@@ -12,23 +12,23 @@ const {
   remoteWorkspaceSessionState,
   stableBaseServices,
   stableIntl,
-  luanSessionStoreState,
+  quinSessionStoreState,
 } = vi.hoisted(() => ({
   capturedTaskItemProps: [] as Array<Record<string, unknown>>,
   globalTaskListResult: {
     hasMore: false,
-    items: [] as LuanTaskMeta[],
+    items: [] as QuinTaskMeta[],
     loading: false,
     syncingRemoteWorkspaces: false,
     total: 0,
   },
   remotePinnedState: {
-    itemsByWorkspaceKey: {} as Record<string, LuanTaskMeta[]>,
+    itemsByWorkspaceKey: {} as Record<string, QuinTaskMeta[]>,
     loadingByWorkspaceKey: {} as Record<string, boolean>,
   },
   remoteTimelineState: {
     hasMoreByWorkspaceKey: {} as Record<string, boolean>,
-    itemsByWorkspaceKey: {} as Record<string, LuanTaskMeta[]>,
+    itemsByWorkspaceKey: {} as Record<string, QuinTaskMeta[]>,
     loadingByWorkspaceKey: {} as Record<string, boolean>,
     totalByWorkspaceKey: {} as Record<string, number>,
   },
@@ -38,7 +38,7 @@ const {
     sessionsById: {} as Record<string, unknown>,
   },
   stableBaseServices: {
-    luanTaskService: {
+    quinTaskService: {
       archiveTask: vi.fn(async () => null),
       renameTask: vi.fn(async () => null),
       setTaskPinned: vi.fn(async () => null),
@@ -48,7 +48,7 @@ const {
   stableIntl: {
     formatMessage: ({ id }: { id: string }) => id,
   },
-  luanSessionStoreState: {
+  quinSessionStoreState: {
     removeOptimisticTaskListItem: vi.fn(),
     removeTaskState: vi.fn(),
     setTaskUnreadIndicator: vi.fn(),
@@ -83,7 +83,7 @@ vi.mock("@/hooks/useWorkspaceServices.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: stableIntl,
     locale: "en",
   }),
@@ -92,7 +92,7 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
 vi.mock("@/TaskListItem.js", () => ({
   MemoTaskItem: (props: Record<string, unknown>) => {
     capturedTaskItemProps.push(props);
-    return createElement("li", null, (props.task as LuanTaskMeta).title);
+    return createElement("li", null, (props.task as QuinTaskMeta).title);
   },
   TaskListItemContextMenuContent: () => null,
 }));
@@ -109,9 +109,9 @@ vi.mock("@/TaskRenameDialog.js", () => ({
   TaskRenameDialog: () => null,
 }));
 
-vi.mock("@/store/luanSessionStore.js", () => ({
-  useLuanSessionStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector(luanSessionStoreState),
+vi.mock("@/store/quinSessionStore.js", () => ({
+  useQuinSessionStore: (selector: (state: Record<string, unknown>) => unknown) =>
+    selector(quinSessionStoreState),
 }));
 
 vi.mock("@/store/taskQueryCacheStore.js", () => ({
@@ -156,7 +156,7 @@ vi.mock("@/store/remoteWorkspaceSessionStore.js", () => ({
   ) => selector(remoteWorkspaceSessionState),
 }));
 
-function createTask(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTask(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     createdAt: 1,
     mode: "default",
@@ -288,14 +288,14 @@ describe("workspace task section render stability", () => {
     remoteTimelineState.itemsByWorkspaceKey = {};
     remoteTimelineState.loadingByWorkspaceKey = {};
     remoteTimelineState.totalByWorkspaceKey = {};
-    stableBaseServices.luanTaskService.archiveTask.mockReset();
-    stableBaseServices.luanTaskService.renameTask.mockReset();
-    stableBaseServices.luanTaskService.setTaskPinned.mockReset();
-    stableBaseServices.luanTaskService.setTaskUnread.mockReset();
-    luanSessionStoreState.removeOptimisticTaskListItem.mockReset();
-    luanSessionStoreState.removeTaskState.mockReset();
-    luanSessionStoreState.setTaskUnreadIndicator.mockReset();
-    luanSessionStoreState.upsertOptimisticTaskListItem.mockReset();
+    stableBaseServices.quinTaskService.archiveTask.mockReset();
+    stableBaseServices.quinTaskService.renameTask.mockReset();
+    stableBaseServices.quinTaskService.setTaskPinned.mockReset();
+    stableBaseServices.quinTaskService.setTaskUnread.mockReset();
+    quinSessionStoreState.removeOptimisticTaskListItem.mockReset();
+    quinSessionStoreState.removeTaskState.mockReset();
+    quinSessionStoreState.setTaskUnreadIndicator.mockReset();
+    quinSessionStoreState.upsertOptimisticTaskListItem.mockReset();
     delete (globalThis as { document?: unknown }).document;
     delete (globalThis as { window?: unknown }).window;
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown })

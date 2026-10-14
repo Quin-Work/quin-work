@@ -11,7 +11,7 @@ import { collectServiceMemoryDiagnostics } from "../src/memoryDiagnostics.js";
 const tempDirs: string[] = [];
 
 function makeTempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "luan-file-watcher-"));
+  const dir = mkdtempSync(join(tmpdir(), "quin-file-watcher-"));
   tempDirs.push(dir);
   return dir;
 }

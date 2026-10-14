@@ -1,4 +1,4 @@
-import type { GitChangeSourceId, GitDiffResult } from "@luan/shared";
+import type { GitChangeSourceId, GitDiffResult } from "@quin/shared";
 import { getFiletypeFromFileName } from "@pierre/diffs";
 import {
   getPatchPreviewLineContent,

@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { ServiceChannels } from "@luan/shared";
+import { ServiceChannels } from "@quin/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const originalHome = process.env.HOME;
@@ -12,7 +12,7 @@ async function createProviderFixture(prefix: string): Promise<string> {
   const home = await mkdtemp(join(tmpdir(), prefix));
   tempHomes.push(home);
   process.env.HOME = home;
-  const filePath = join(home, "luan-builtin.json");
+  const filePath = join(home, "quin-builtin.json");
   // 修复原因：只传 {} 会让后台 Provider 初始化读取 undefined 路径并写出错误日志。
   // 使用当前 Release 合同的空配置，让装配测试独立于真实用户配置和发布文件。
   await writeFile(
@@ -58,15 +58,15 @@ describe("conversation share service composition", () => {
   });
 
   it("registers a real API-backed service for a local desktop host", async () => {
-    const luanBuiltinProviderConfigFilePath = await createProviderFixture(
-      "luan-conversation-share-",
+    const quinBuiltinProviderConfigFilePath = await createProviderFixture(
+      "quin-conversation-share-",
     );
     const [nodeModule, servicesModule] = await Promise.all([
-      import("@luan/services/node"),
-      import("@luan/services"),
+      import("@quin/services/node"),
+      import("@quin/services"),
     ]);
 
-    const services = nodeModule.createLocalServices({ luanBuiltinProviderConfigFilePath });
+    const services = nodeModule.createLocalServices({ quinBuiltinProviderConfigFilePath });
     try {
       await expect(
         services.get(servicesModule.IModelSelectionService).getView(),
@@ -84,16 +84,16 @@ describe("conversation share service composition", () => {
   });
 
   it("keeps desktop-attached remote hosts behind the publishing boundary", async () => {
-    const luanBuiltinProviderConfigFilePath = await createProviderFixture(
-      "luan-conversation-share-remote-",
+    const quinBuiltinProviderConfigFilePath = await createProviderFixture(
+      "quin-conversation-share-remote-",
     );
     const [nodeModule, servicesModule] = await Promise.all([
-      import("@luan/services/node"),
-      import("@luan/services"),
+      import("@quin/services/node"),
+      import("@quin/services"),
     ]);
 
     const services = nodeModule.createLocalServices({
-      luanBuiltinProviderConfigFilePath,
+      quinBuiltinProviderConfigFilePath,
       serviceAuthorityMode: "desktop-attached-remote",
     });
     try {

@@ -1,8 +1,8 @@
 /**
- * 团队角色集合与强弱序（PRD-Luan-Work.md FR-4.3）。
+ * 团队角色集合与强弱序（PRD-Quin-Work.md FR-4.3）。
  *
  * **单独成文件而不是留在 `teamRepo.ts` 里**：`teamRepo.ts` 依赖 `node:crypto`，
- * 而根入口（`@luan/services`）必须保持 browser-safe。把纯角色逻辑放在这里，
+ * 而根入口（`@quin/services`）必须保持 browser-safe。把纯角色逻辑放在这里，
  * 渲染进程也能拿到它，而不必把仓库实现一起拖进来。
  */
 

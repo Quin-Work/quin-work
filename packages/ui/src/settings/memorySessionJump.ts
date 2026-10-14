@@ -1,5 +1,5 @@
 /**
- * 「跳回原会话」的判断规则（PRD-Luan-Work.md FR-18.M4：`originSessionId` 可点击跳回原会话）。
+ * 「跳回原会话」的判断规则（PRD-Quin-Work.md FR-18.M4：`originSessionId` 可点击跳回原会话）。
  *
  * 为什么要有这个纯函数：跳转的**落点**是一个工作区里的会话，而记忆条目只记了会话 id。
  * 一旦拿当前工作区的坐标去选中另一个工作区的 taskId，用户会落在"选中了一个内容不对的会话"上——
@@ -44,7 +44,7 @@ export function resolveMemorySessionJump(params: {
 /**
  * 工作区名的可读前缀（slug）。
  *
- * 与 CLI 侧 `sanitizeProjectSlug`（`apps/luan-cli/packages/core/src/memory/project-root.ts`）
+ * 与 CLI 侧 `sanitizeProjectSlug`（`apps/quin-cli/packages/core/src/memory/project-root.ts`）
  * 和 services 侧 `resolveWorkspaceLabel` 的剥离结果同一套规则：小写、非字母数字折算成 `-`、
  * 去掉首尾 `-`、截断 48 字符。三处必须一致，否则按前缀反查工作区会静默失配。
  *

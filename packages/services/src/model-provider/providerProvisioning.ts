@@ -1,5 +1,5 @@
-import type { ProviderProvisioningEnvelope, ProviderProvisioningResult } from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
+import type { ProviderProvisioningEnvelope, ProviderProvisioningResult } from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 /** 仅供 Window Host 调用的远端 Environment target，不加入 IServiceAccessor。 */

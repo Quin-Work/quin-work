@@ -1,9 +1,9 @@
 import type {
   PluginScope,
   PluginsOverviewResult,
-  LuanPluginsMarketplaceMutationResult,
-} from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
+  QuinPluginsMarketplaceMutationResult,
+} from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface IPluginsService {
@@ -25,7 +25,7 @@ export interface IPluginsService {
     workspacePath: string;
     workspaceIdentity?: string;
     marketplace?: string;
-  }): Promise<LuanPluginsMarketplaceMutationResult | void>;
+  }): Promise<QuinPluginsMarketplaceMutationResult | void>;
   installPlugin(params: {
     workspacePath: string;
     workspaceIdentity?: string;

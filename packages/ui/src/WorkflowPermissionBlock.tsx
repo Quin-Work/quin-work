@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import type { LuanPermissionRequest } from "@luan/shared";
+import type { QuinPermissionRequest } from "@quin/shared";
 import { CodeBlock } from "@/components/ai-elements/code-block.js";
 import {
   Collapsible,
@@ -36,7 +36,7 @@ import { WorkflowAskSettings } from "@/components/workflow-timeline/WorkflowAskS
 import { WorkflowAskPlainSettings } from "@/components/workflow-timeline/WorkflowAskSettingsParts.js";
 import type { WorkflowAskSettingsContent } from "@/components/workflow-timeline/workflowAskSettings.js";
 import { useWorkflowSubagentModelProviderName } from "@/hooks/useWorkflowSubagentModelProviderName.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { isAmendWorkflowToolCall, isFillWorkflowHoleToolCall } from "@/lib/workflowToolNames.js";
 import { readWorkflowHoleTarget } from "@/ToolCallBlocks/renderers/createWorkflowHoleInput.js";
@@ -50,7 +50,7 @@ import { WorkflowPermissionHoles } from "@/WorkflowPermissionHoles.js";
  * 前置事实，读完它才轮到图。徽标不表达任何信任——不变式 1：保存不产生信任。
  */
 function WorkflowSavedSourceBadge({ saved }: { saved: WorkflowSavedSource }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   const savedLabel = intl.formatMessage({ id: "chat.permission.workflow.saved.badge" });
   const scopeLabel =
@@ -134,7 +134,7 @@ export function WorkflowPermissionBlock({
   /** 用户在窗里改了设置：只含改过的字段；全改回去即 undefined。 */
   onSettingsChange?: (content: WorkflowAskSettingsContent | undefined) => void;
   remoteSessionId?: string;
-  request: LuanPermissionRequest;
+  request: QuinPermissionRequest;
   /** 会话当前模型：「会话模型」那一项的名字。 */
   sessionModel?: { providerId: string; modelId: string };
   /** 应答在途：控件与选项一起禁用。 */
@@ -143,7 +143,7 @@ export function WorkflowPermissionBlock({
   /** 会话模型清单的作用域（PermissionDialog 给）：模型菜单与 provider 名都从它读。 */
   workspacePath?: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
 
   // v4 ask 的 raw 就是工具入参（product-projection 的 detail: payload.input），

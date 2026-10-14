@@ -1,4 +1,4 @@
-import { type UsageEntitlementSnapshot } from "@luan/shared";
+import { type UsageEntitlementSnapshot } from "@quin/shared";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
 
 export function pickCodingPlanEntitlementProvider(

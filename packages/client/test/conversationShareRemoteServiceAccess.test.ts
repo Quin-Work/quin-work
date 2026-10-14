@@ -1,5 +1,5 @@
-import type { IChannel, IChannelClient } from "@luan/rpc";
-import { IConversationShareService } from "@luan/services";
+import type { IChannel, IChannelClient } from "@quin/rpc";
+import { IConversationShareService } from "@quin/services";
 import { describe, expect, it, vi } from "vitest";
 
 import { RemoteServiceAccess } from "../src/remoteServiceAccess.js";

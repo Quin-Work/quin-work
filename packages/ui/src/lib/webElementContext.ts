@@ -1,6 +1,6 @@
-export const WEB_ELEMENT_CONTEXT_ADD_TO_CHAT_EVENT = "luan:web-element-context-add-to-chat";
+export const WEB_ELEMENT_CONTEXT_ADD_TO_CHAT_EVENT = "quin:web-element-context-add-to-chat";
 export const WEB_ELEMENT_CONTEXT_REMOVE_FROM_CHAT_EVENT =
-  "luan:web-element-context-remove-from-chat";
+  "quin:web-element-context-remove-from-chat";
 
 const WEB_ELEMENT_CONTEXT_BLOCK_TITLE = "# Web page elements:";
 const MAX_MARKDOWN_FIELD_LENGTH = 8_000;

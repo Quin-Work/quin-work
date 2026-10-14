@@ -1,4 +1,4 @@
-import type { HighspeedCardSnapshot, HighspeedMessageMeta } from "@luan/shared";
+import type { HighspeedCardSnapshot, HighspeedMessageMeta } from "@quin/shared";
 import { planHighspeedTranscriptHydration } from "@/highspeed/highspeedTurnHydration.js";
 import { calculateHighspeedSavedDurationMs } from "@/highspeed/highspeedSavedTime.js";
 import { isHighspeedShareEligible } from "@/highspeed/highspeedShare.js";

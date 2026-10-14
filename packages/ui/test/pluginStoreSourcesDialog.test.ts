@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { AddMarketplaceSourceDialog } from "@/settings/AddMarketplaceSourceDialog.js";
 import {
   PluginStoreSourceRefreshFailure,
@@ -43,7 +43,7 @@ describe("PluginStoreSourcesDialog", () => {
   it("shows the persisted marketplace refresh failure beside its source", () => {
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(PluginStoreSourceRefreshFailure, {
           failure: {
@@ -68,7 +68,7 @@ describe("PluginStoreSourcesDialog", () => {
     };
     render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(PluginStoreSourcesDialog, {
           open: true,
@@ -82,8 +82,8 @@ describe("PluginStoreSourcesDialog", () => {
               refreshFailure: failure,
             },
             {
-              id: "luan-labs",
-              name: "luan-labs",
+              id: "quin-labs",
+              name: "quin-labs",
               source: {},
               pluginCount: 0,
               refreshFailure: failure,
@@ -102,13 +102,13 @@ describe("PluginStoreSourcesDialog", () => {
       failures[0]!
         .closest("[data-testid='plugin-store-source-row']")
         ?.getAttribute("data-marketplace-id"),
-    ).toBe("luan-labs");
+    ).toBe("quin-labs");
   });
 
   it("renders an add failure inside the add marketplace dialog", () => {
     render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(AddMarketplaceSourceDialog, {
           open: true,
@@ -129,7 +129,7 @@ describe("PluginStoreSourcesDialog", () => {
   it("renders official sources first and custom sources by lastUpdated", () => {
     render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "en-US" },
         createElement(PluginStoreSourcesDialog, {
           open: true,
@@ -142,8 +142,8 @@ describe("PluginStoreSourcesDialog", () => {
               pluginCount: 0,
             },
             {
-              id: "luan-plugins-test",
-              name: "luan-plugins-test",
+              id: "quin-plugins-test",
+              name: "quin-plugins-test",
               source: {},
               pluginCount: 0,
               lastUpdated: "2026-08-20T12:00:00Z",
@@ -156,15 +156,15 @@ describe("PluginStoreSourcesDialog", () => {
               lastUpdated: "2026-01-01T00:00:00Z",
             },
             {
-              id: "luan-plugins-official",
-              name: "luan-plugins-official",
+              id: "quin-plugins-official",
+              name: "quin-plugins-official",
               source: {},
               pluginCount: 0,
               lastUpdated: "2026-08-20T23:00:00Z",
             },
             {
-              id: "luan-labs",
-              name: "luan-labs",
+              id: "quin-labs",
+              name: "quin-labs",
               source: {},
               pluginCount: 0,
               lastUpdated: "2026-08-20T12:00:00Z",
@@ -182,10 +182,10 @@ describe("PluginStoreSourcesDialog", () => {
         .getAllByTestId("plugin-store-source-row")
         .map((row) => row.getAttribute("data-marketplace-id")),
     ).toEqual([
-      "luan-plugins-official",
+      "quin-plugins-official",
       "claude-plugins-official",
-      "luan-labs",
-      "luan-plugins-test",
+      "quin-labs",
+      "quin-plugins-test",
       "never-refreshed",
     ]);
   });

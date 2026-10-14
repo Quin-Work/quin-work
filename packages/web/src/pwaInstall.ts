@@ -1,5 +1,5 @@
 /**
- * PWA 安装提示（PRD-Luan-Work.md FR-8.4）。
+ * PWA 安装提示（PRD-Quin-Work.md FR-8.4）。
  *
  * 浏览器只在"这个站点可安装"时才发 `beforeinstallprompt`，而且**只发一次**、默认会被浏览器自己的
  * 迷你信息条接管。要自己决定什么时候提示，就必须在事件里 `preventDefault()` 把它留下，
@@ -20,7 +20,7 @@ export interface BeforeInstallPromptEventLike {
   userChoice: Promise<{ readonly outcome: "accepted" | "dismissed" }>;
 }
 
-export const PWA_INSTALL_DISMISS_KEY = "luan.pwa.install.dismissedAt";
+export const PWA_INSTALL_DISMISS_KEY = "quin.pwa.install.dismissedAt";
 export const PWA_INSTALL_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** 独立窗口运行 = 已安装（iOS 用 `navigator.standalone`，其余用 `display-mode`）。 */

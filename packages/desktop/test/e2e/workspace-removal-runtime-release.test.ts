@@ -4,9 +4,9 @@ import {
   TID_CONFIRM_DIALOG_CONFIRM,
   TID_WORKSPACE_CLOSE,
   TID_WORKSPACE_ITEM,
-  formatLuanAgentProcessName,
+  formatQuinAgentProcessName,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,
@@ -88,8 +88,8 @@ describe("workspace removal runtime release E2E", () => {
 });
 
 function buildAgentWorkspaceNameSuffix(workspacePath: string): string {
-  const placeholderPrefix = formatLuanAgentProcessName("placeholder");
-  const formatted = formatLuanAgentProcessName("placeholder", workspacePath);
+  const placeholderPrefix = formatQuinAgentProcessName("placeholder");
+  const formatted = formatQuinAgentProcessName("placeholder", workspacePath);
   return formatted.slice(placeholderPrefix.length);
 }
 

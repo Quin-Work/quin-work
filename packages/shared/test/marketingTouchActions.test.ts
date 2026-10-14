@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { marketingActionSchema } from "@luan/shared";
+import { marketingActionSchema } from "@quin/shared";
 
 describe("marketing navigation and copy contract", () => {
   it.each([

@@ -1,11 +1,11 @@
 import type {
-  LuanTaskRuntimeStatus,
-  LuanTaskMeta,
+  QuinTaskRuntimeStatus,
+  QuinTaskMeta,
   WebRemoteControlTaskDisplayStatus,
   WebRemoteControlTaskTarget,
   WebRemoteControlWorkspaceTarget,
-} from "@luan/shared";
-import { resolveWebRemoteControlWorkspaceKey } from "@luan/shared";
+} from "@quin/shared";
+import { resolveWebRemoteControlWorkspaceKey } from "@quin/shared";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import { compareTaskListItemsWithRunningFirst } from "@/lib/taskListOrdering.js";
 import { isLiveTaskRuntimeStatus } from "@/lib/taskRuntimeDisplayStatus.js";
@@ -91,7 +91,7 @@ export function shouldRetryWebRemoteControlTaskIndexLoad({
 }
 
 type WebRemoteControlTaskRuntimeSnapshot = Partial<
-  Record<string, { status: LuanTaskRuntimeStatus } | undefined>
+  Record<string, { status: QuinTaskRuntimeStatus } | undefined>
 >;
 
 type WebRemoteControlTaskRuntimeByWorkspaceKey = Partial<
@@ -138,8 +138,8 @@ function resolveWebRemoteControlTaskDisplayStatus({
   task,
   runtimeStatus,
 }: {
-  task: LuanTaskMeta;
-  runtimeStatus?: LuanTaskRuntimeStatus;
+  task: QuinTaskMeta;
+  runtimeStatus?: QuinTaskRuntimeStatus;
 }): WebRemoteControlTaskDisplayStatus {
   const activity = getTaskListRowActivity(task);
   if (activity) {
@@ -174,7 +174,7 @@ export function buildWebRemoteControlTaskTargets({
   archived = false,
 }: {
   workspaceTabs: WorkspaceTabState[];
-  tasks: LuanTaskMeta[];
+  tasks: QuinTaskMeta[];
   taskRuntimeByWorkspaceKey?: WebRemoteControlTaskRuntimeByWorkspaceKey;
   pinned?: boolean;
   archived?: boolean;

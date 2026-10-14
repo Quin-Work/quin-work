@@ -18,8 +18,8 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { join, win32 as pathWin32 } from "node:path";
 import { app, nativeImage } from "electron";
-import type { EditorInfo } from "@luan/shared";
-import { getLuanDataRootDir } from "@luan/services/node";
+import type { EditorInfo } from "@quin/shared";
+import { getQuinDataRootDir } from "@quin/services/node";
 import { logger } from "./logger.js";
 
 const require = createRequire(import.meta.url);
@@ -526,7 +526,7 @@ function loadNativeImageFromIcnsViaSips(
   appPath: string,
   icnsPath: string,
 ): Electron.NativeImage | null {
-  const tempRootDir = join(getLuanDataRootDir(), "editor-icon");
+  const tempRootDir = join(getQuinDataRootDir(), "editor-icon");
   mkdirSync(tempRootDir, { recursive: true });
   const tempDirPath = mkdtempSync(join(tempRootDir, "icon-"));
   const tempPngPath = join(tempDirPath, "icon.png");

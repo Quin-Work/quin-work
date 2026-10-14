@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import {
   WebRemoteControlRelayPayloadSerializer,
   type WebRemoteControlPayloadSendResult,
-} from "@luan/client";
+} from "@quin/client";
 import {
   WEB_REMOTE_CONTROL_HEARTBEAT_ACK_TIMEOUT_MS,
   WEB_REMOTE_CONTROL_HEARTBEAT_INTERVAL_MS,
@@ -18,7 +18,7 @@ import {
   type WebRemoteControlRelayDeviceMeta,
   type WebRemoteControlRelayIncomingMessage,
   type WebRemoteControlRelayOutgoingMessage,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { WebRemoteControlRelayAuthProvider } from "./webRemoteControlRelayAuthProvider.js";
 
 export type WebRemoteControlDeviceTransportState =
@@ -98,7 +98,7 @@ function safePayloadMetadata(payload: unknown): Record<string, string | undefine
   }
   const record = payload as Record<string, unknown>;
   return {
-    luan_type: typeof record.luan_type === "string" ? record.luan_type : undefined,
+    quin_type: typeof record.quin_type === "string" ? record.quin_type : undefined,
     requestId: typeof record.requestId === "string" ? record.requestId : undefined,
     bridgeSessionId:
       typeof record.bridgeSessionId === "string" ? record.bridgeSessionId : undefined,
@@ -107,7 +107,7 @@ function safePayloadMetadata(payload: unknown): Record<string, string | undefine
 
 function isRawTransportCandidate(payload: unknown): boolean {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return false;
-  const type = (payload as { luan_type?: unknown }).luan_type;
+  const type = (payload as { quin_type?: unknown }).quin_type;
   return type === "rpc-frame" || type === "rpc-frame-ack";
 }
 
@@ -688,7 +688,7 @@ export class WebRemoteControlDeviceTransport {
   }
 
   private enterWaitingForPairAfterRelayError(error: Error): void {
-    // Bugfix: luan-remote-hub 在已认证连接上转发 data 找不到对端时只返回 INTERNAL，
+    // Bugfix: quin-remote-hub 在已认证连接上转发 data 找不到对端时只返回 INTERNAL，
     // 不会关闭当前 device WS。这里不能把“手机端暂时不在”升级成桌面全局 WS 断开，
     // 只暂停业务发送并继续用 pair_status_query 等待 terminal 重新 matched。
     this.options.onError(error);

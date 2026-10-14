@@ -1,4 +1,4 @@
-import type { ConversationRow, SessionPhase } from "@luan/shared/luan-protocol-v4";
+import type { ConversationRow, SessionPhase } from "@quin/shared/quin-protocol-v4";
 
 export interface AssistantPreviewPptxCompletedTurn {
   turnId: string;

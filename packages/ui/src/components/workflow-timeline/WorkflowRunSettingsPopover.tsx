@@ -10,11 +10,11 @@
 // 表单只在打开时挂载——模型清单的订阅也随之只活在打开期间。
 
 import { useCallback, useRef, useState, type RefObject } from "react";
-import type { CommandAck, WorkflowRunState } from "@luan/shared/luan-protocol-v4";
+import type { CommandAck, WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import { Button } from "@/components/ui/button.js";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTitle } from "@/components/ui/popover.js";
 import { Spinner } from "@/components/ui/spinner.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import {
   WorkflowRunSettingsBoundField,
@@ -123,7 +123,7 @@ function WorkflowRunSettingsForm({
   onClose: () => void;
   run: WorkflowRunState;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const format = useCallback(
     (id: string, values?: Record<string, string | number>) => intl.formatMessage({ id }, values),
     [intl],

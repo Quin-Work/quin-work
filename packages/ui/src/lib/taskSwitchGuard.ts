@@ -1,4 +1,4 @@
-import type { ModelSwitchStage } from "@/store/luanSessionStoreTypes.js";
+import type { ModelSwitchStage } from "@/store/quinSessionStoreTypes.js";
 
 export function shouldBlockTaskSelectionDuringModelRestart(
   modelSwitchPending: boolean,

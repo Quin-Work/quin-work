@@ -11,13 +11,13 @@ Start with Excalidraw to see how UI Plugins let the Agent and the user edit and 
 - [Add a UI to your plugin](#adding-a-ui-to-your-plugin)
 - [Explore the other examples](#other-example-plugins)
 
-This guide focuses on testing plugins with the host in the main repository. Plugin development and builds take place in the separate `luan-plugins` repository.
+This guide focuses on testing plugins with the host in the main repository. Plugin development and builds take place in the separate `quin-plugins` repository.
 
 ## What UI Plugins Can Do
 
 A UI Plugin adds an interactive page to an ordinary plugin. The Agent can call tools to create or modify content, while users work directly with canvases, forms, or file lists and send selections or results back to the conversation. The page communicates with the host through MCP Apps; the plugin's MCP server manages application data.
 
-Registration, installation, enabling, and updates follow the ordinary plugin workflow. Pages use the official `@modelcontextprotocol/ext-apps` SDK. They do not need a separate Luan Work Plugin SDK or a development guide plugin. The current plugin repository pins the page SDK to `2.0.0` and the MCP server SDK to `1.29.0`. Check the SDK major version when reading upstream examples; the repository lockfile determines the installed versions.
+Registration, installation, enabling, and updates follow the ordinary plugin workflow. Pages use the official `@modelcontextprotocol/ext-apps` SDK. They do not need a separate Quin Work Plugin SDK or a development guide plugin. The current plugin repository pins the page SDK to `2.0.0` and the MCP server SDK to `1.29.0`. Check the SDK major version when reading upstream examples; the repository lockfile determines the installed versions.
 
 | Capability                               | User experience                                                                                  | Development entry point                                      |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
@@ -29,7 +29,7 @@ Registration, installation, enabling, and updates follow the ordinary plugin wor
 | Model calls to page tools                | Work with editor state owned by a live page                                                      | `registerTool()` or `onlisttools` + `oncalltool`             |
 | Page state and resource updates          | Retain a page when moving it, restore its view after recreation, and subscribe to server changes | Live page retention, widgetState, and resource subscriptions |
 
-Interactive pages currently run in **local workspaces in Luan Work Desktop**. Web, mobile, and remote workspaces retain ordinary MCP tool records; interactive panels are not supported on those paths yet. Plugin pages and Gen UI use different loading and communication protocols, so their APIs are not interchangeable.
+Interactive pages currently run in **local workspaces in Quin Work Desktop**. Web, mobile, and remote workspaces retain ordinary MCP tool records; interactive panels are not supported on those paths yet. Plugin pages and Gen UI use different loading and communication protocols, so their APIs are not interchangeable.
 
 ## Featured Example: Excalidraw
 
@@ -125,7 +125,7 @@ These screenshots show a generated capability demo in Chinese. Its tabs and cont
 | <a href="docs/images/gen-ui/state.png"><img src="docs/images/gen-ui/state.png" alt="Preference, parameter, and restore controls with a pending modelContent and privateContent snapshot" width="420" /></a> | <a href="docs/images/gen-ui/design.png"><img src="docs/images/gen-ui/design.png" alt="A music-player design in a carousel, showing the minimal option among three variants" width="420" /></a> |
 | Organize preferences and parameters into a `modelContent` / `privateContent` snapshot. The view shows unsaved state; the page can save it and provide a button to ask a follow-up.                          | Use `viz-carousel` to compare player designs and Tweak to adjust styles. This is a UI prototype.                                                                                               |
 
-In a Luan Work Desktop session that supports Gen UI, try requests like these. The Agent generates the controls and interactions for the task:
+In a Quin Work Desktop session that supports Gen UI, try requests like these. The Agent generates the controls and interactions for the task:
 
 | Scenario             | Example prompt                                                                                                                                   | How to interact                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
@@ -155,10 +155,10 @@ Generated pages use the Gen UI interface injected by the host:
 
 | Interface                                                       | Purpose                                                                                                                                   |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `window.luan.widgetState`                                      | Read saved page state; the initial value may be `null`                                                                                    |
-| `window.luan.setWidgetState({ modelContent, privateContent })` | Replace the entire JSON state snapshot, up to 16 KiB combined; only `modelContent` enters the next model context                          |
-| `window.luan.sendFollowUpMessage({ prompt, title })`           | Send a follow-up; `title` is optional. Confirmation is required without a valid user gesture, and stale or read-only sessions cannot send |
-| `luan:set_globals`                                             | Listen for state or theme updates and read the new values from the event's `detail.globals`                                               |
+| `window.quin.widgetState`                                      | Read saved page state; the initial value may be `null`                                                                                    |
+| `window.quin.setWidgetState({ modelContent, privateContent })` | Replace the entire JSON state snapshot, up to 16 KiB combined; only `modelContent` enters the next model context                          |
+| `window.quin.sendFollowUpMessage({ prompt, title })`           | Send a follow-up; `title` is optional. Confirmation is required without a valid user gesture, and stale or read-only sessions cannot send |
+| `quin:set_globals`                                             | Listen for state or theme updates and read the new values from the event's `detail.globals`                                               |
 
 The desktop host supplies the Agent with a dedicated output directory for the current session. Generated HTML is saved there and loaded by the host, outside the project workspace; page state is isolated by workspace and session. The host injects the page bridge, so authors do not create another MCP Apps connection. Gen UI pages do not expose `callTool`, MCP resource reads, Node, or arbitrary file access. Use a UI Plugin when operations need a plugin server.
 
@@ -171,9 +171,9 @@ The desktop host supplies the Agent with a dedicated output directory for the cu
 | Page capabilities | Gen UI state, follow-up, and Tweak interfaces                                                  | MCP Apps APIs plus plugin MCP tools and resources, within host support              |
 | Data ownership    | The host manages generated files and session page state                                        | The plugin server manages application files or databases; the page manages its view |
 
-The Excalidraw screenshots above show a **UI Plugin**. Use **Gen UI** for a page with adjustable parameters generated around the current question. Develop a UI Plugin to distribute a reusable tool with server operations and document management. Both may expose `window.luan`, but their methods and state structures differ and are not interchangeable. See [Development and Debugging](#development-and-debugging) and the [Page API Reference](#page-api-reference) for UI Plugin details.
+The Excalidraw screenshots above show a **UI Plugin**. Use **Gen UI** for a page with adjustable parameters generated around the current question. Develop a UI Plugin to distribute a reusable tool with server operations and document management. Both may expose `window.quin`, but their methods and state structures differ and are not interchangeable. See [Development and Debugging](#development-and-debugging) and the [Page API Reference](#page-api-reference) for UI Plugin details.
 
-Implementation and page examples: [Gen UI contract](packages/ui/src/gen-ui/CONTRACT.md), [page API examples](apps/luan-cli/packages/visualize-plugin/skills/visualize/references/api.md), and [Tweak guide](apps/luan-cli/packages/visualize-plugin/skills/visualize/tweak.md). The desktop integration entry is `node packages/desktop/scripts/gen-ui-e2e.mjs`.
+Implementation and page examples: [Gen UI contract](packages/ui/src/gen-ui/CONTRACT.md), [page API examples](apps/quin-cli/packages/visualize-plugin/skills/visualize/references/api.md), and [Tweak guide](apps/quin-cli/packages/visualize-plugin/skills/visualize/tweak.md). The desktop integration entry is `node packages/desktop/scripts/gen-ui-e2e.mjs`.
 
 ## Other Example Plugins
 
@@ -191,24 +191,24 @@ Implementation and page examples: [Gen UI contract](packages/ui/src/gen-ui/CONTR
 
 | Repository                                                        | Branch           | What to change                                                                 | Where to run or find it                                                   |
 | ----------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| [zai-org/Luan Work](https://github.com/zai-org/Luan Work)                 | `feat/ui-plugin` | Host protocol, side panels and inline views, sandbox, approvals, and lifecycle | `pnpm dev:desktop`                                                        |
-| [zai-org/luan-plugins](https://github.com/zai-org/luan-plugins) | `feat/ui-plugin` | Plugin manifests, MCP servers, pages, application data, and resource packaging | Sources in `ui-plugins/<name>`; installable artifacts in `plugins/<name>` |
+| [zai-org/Quin Work](https://github.com/zai-org/Quin Work)                 | `feat/ui-plugin` | Host protocol, side panels and inline views, sandbox, approvals, and lifecycle | `pnpm dev:desktop`                                                        |
+| [zai-org/quin-plugins](https://github.com/zai-org/quin-plugins) | `feat/ui-plugin` | Plugin manifests, MCP servers, pages, application data, and resource packaging | Sources in `ui-plugins/<name>`; installable artifacts in `plugins/<name>` |
 
-The development and debugging steps in this guide target the `feat/ui-plugin` branch in each repository. **This branch is not yet available in the public Luan Work repository.** Once it is ready, check it out from the repository above to test plugins with the host.
+The development and debugging steps in this guide target the `feat/ui-plugin` branch in each repository. **This branch is not yet available in the public Quin Work repository.** Once it is ready, check it out from the repository above to test plugins with the host.
 
 The shell examples below target macOS / Linux. Replace both paths with your own checkouts. Use Node.js `24.14.0` and pnpm `10.33.2`. On Windows, set the same environment variables in PowerShell, then run the corresponding `pnpm` / `node` commands in each repository.
 
 ### First Run: Install Only the Plugins You Want to Test
 
 ```sh
-LUAN_REPO=/path/to/z-code
-PLUGINS_REPO=/path/to/luan-plugins
+QUIN_REPO=/path/to/z-code
+PLUGINS_REPO=/path/to/quin-plugins
 
 # Optional isolated development profile; use the same value for the CLI and desktop.
-export LUAN_DATA_BASE_DIR="$HOME/.luan-ui-plugin-dev"
+export QUIN_DATA_BASE_DIR="$HOME/.quin-ui-plugin-dev"
 
 # Initialize the main repository once; skip if already done.
-cd "$LUAN_REPO"
+cd "$QUIN_REPO"
 pnpm bootstrap
 
 # Build plugins and generate the local catalogue; this does not register or install them.
@@ -217,26 +217,26 @@ pnpm install --frozen-lockfile
 pnpm build
 
 # Use the freshly built CLI to install into the same development profile.
-cd "$LUAN_REPO"
-node apps/luan-cli/packages/cli/dist/luan.cjs plugins marketplace add "$PLUGINS_REPO/dist/local-marketplace" --scope user
-node apps/luan-cli/packages/cli/dist/luan.cjs plugins install excalidraw@luan-plugins-local --scope user
-node apps/luan-cli/packages/cli/dist/luan.cjs plugins enable excalidraw@luan-plugins-local --scope user
-node apps/luan-cli/packages/cli/dist/luan.cjs plugins list --json
+cd "$QUIN_REPO"
+node apps/quin-cli/packages/cli/dist/quin.cjs plugins marketplace add "$PLUGINS_REPO/dist/local-marketplace" --scope user
+node apps/quin-cli/packages/cli/dist/quin.cjs plugins install excalidraw@quin-plugins-local --scope user
+node apps/quin-cli/packages/cli/dist/quin.cjs plugins enable excalidraw@quin-plugins-local --scope user
+node apps/quin-cli/packages/cli/dist/quin.cjs plugins list --json
 pnpm dev:desktop
 ```
 
-Alternatively, open **Plugin Marketplace → Add** in the same desktop instance, add the absolute path to `dist/local-marketplace`, and choose the plugins to install and enable. The default local source name is `luan-plugins-local`. The official name in the root manifest is reserved, so do not add the repository root directly. `pnpm dev:desktop` starts the host; it does not register plugins automatically.
+Alternatively, open **Plugin Marketplace → Add** in the same desktop instance, add the absolute path to `dist/local-marketplace`, and choose the plugins to install and enable. The default local source name is `quin-plugins-local`. The official name in the root manifest is reserved, so do not add the repository root directly. `pnpm dev:desktop` starts the host; it does not register plugins automatically.
 
-If you are using an existing desktop client, build the plugin repository and install through the UI as described above. That client must support the features in this guide. When using an installed `luan` CLI, ensure it uses the same data profile as the desktop app. A new isolated profile also needs its own login or model setup.
+If you are using an existing desktop client, build the plugin repository and install through the UI as described above. That client must support the features in this guide. When using an installed `quin` CLI, ensure it uses the same data profile as the desktop app. A new isolated profile also needs its own login or model setup.
 
 ### Update Loop After Changes
 
 ```sh
 cd "$PLUGINS_REPO"
 pnpm build
-cd "$LUAN_REPO"
-node apps/luan-cli/packages/cli/dist/luan.cjs plugins marketplace update luan-plugins-local
-node apps/luan-cli/packages/cli/dist/luan.cjs plugins install excalidraw@luan-plugins-local --scope user
+cd "$QUIN_REPO"
+node apps/quin-cli/packages/cli/dist/quin.cjs plugins marketplace update quin-plugins-local
+node apps/quin-cli/packages/cli/dist/quin.cjs plugins install excalidraw@quin-plugins-local --scope user
 ```
 
 Restart the corresponding desktop instance and verify in a new session. Source watching does not automatically copy plugin repository changes into installed plugins. Refreshing a source updates the catalogue; reinstalling updates the installed code. During development, reinstalling the same version copies the files again. Changes to distributed content still require version bumps in the plugin manifest, marketplace entry, and source package.
@@ -251,15 +251,15 @@ If you already use another local source name, preserve that identity with `pnpm 
 | Communication and application unit tests  | Plugin repository | `pnpm test`                                                  | Automated regressions for connection order, revision conflicts, cancellation, and related behavior                        |
 | Standalone installable artifacts          | Plugin repository | `pnpm test:artifacts`                                        | Starting built artifacts outside the repository, reading pages/resources, and checking runtime dependencies               |
 | Official App/AppBridge page communication | Plugin repository | `pnpm test:pages`                                            | Real SDK handshakes, initial results, themes, and cancellation for Blender, Excalidraw, and OpenPencil                    |
-| Excalidraw smoke test                     | Plugin repository | `pnpm --filter @luan/plugin-excalidraw smoke`               | The actual stdio server and resource interfaces                                                                           |
-| Excalidraw browser interactions           | Plugin repository | `pnpm --filter @luan/plugin-excalidraw test:e2e`            | Real canvas interactions, saving, undo/redo, and cold starts; the test host bridge does not exercise the Electron sandbox |
+| Excalidraw smoke test                     | Plugin repository | `pnpm --filter @quin/plugin-excalidraw smoke`               | The actual stdio server and resource interfaces                                                                           |
+| Excalidraw browser interactions           | Plugin repository | `pnpm --filter @quin/plugin-excalidraw test:e2e`            | Real canvas interactions, saving, undo/redo, and cold starts; the test host bridge does not exercise the Electron sandbox |
 | Showcase desktop integration              | Main repository   | The `--showcase-only` command below                          | The Agent, sandbox, real page, and session communication in the current source                                            |
 
 Run `pnpm build` before testing pages. Browser tests require Chrome, or Chromium selected through `CHROME_PATH`. Excalidraw browser screenshots default to `excalidraw-e2e` under the system temporary directory; set `EXCALIDRAW_E2E_ARTIFACTS` to choose an output path.
 
 ```sh
-cd "$LUAN_REPO"
-LUAN_SHOWCASE_SERVER="$PLUGINS_REPO/plugins/showcase/dist/server.mjs" \
+cd "$QUIN_REPO"
+QUIN_SHOWCASE_SERVER="$PLUGINS_REPO/plugins/showcase/dist/server.mjs" \
   node packages/desktop/scripts/mcp-apps-host-e2e.mjs --showcase-only
 ```
 
@@ -273,7 +273,7 @@ The desktop fixture uses a temporary profile and a local model fixture, and prin
 | The source is registered but no panel appears           | Check installation and enabled status in `plugins list --json`, confirm this is a local desktop workspace, and verify that `ui.surfaces` references the correct `mcpServers` key and `ui://` URI |
 | Code changes still show the old page                    | Run root `pnpm build`, refresh the same source, reinstall the target plugin, and check for an old application instance or session                                                                |
 | The panel opens but resources fail                      | Check the installed `dist`, bundled fonts/scripts/WASM, run `test:artifacts` to detect workspace dependencies, and check CSP and resource size limits                                            |
-| The handshake runs twice or the initial canvas is empty | Check for two App instances or mixed use of the official App and `window.luan`; install handlers before connecting and retain the initial result                                                |
+| The handshake runs twice or the initial canvas is empty | Check for two App instances or mixed use of the official App and `window.quin`; install handlers before connecting and retain the initial result                                                |
 | Referencing content does not immediately send a message | `updateModelContext` adds context for the next turn; use `sendMessage` to send a message. Check the plugin context in the composer                                                               |
 | Sampling is unavailable or parameters are rejected      | Check the host's `sampling` capability, whether the current task accepts the operation, and whether the parameters belong to the supported subset below                                          |
 | Renaming produces two installations                     | A changed plugin ID creates a separate installation. Handle the old installation as needed while preserving its data; do not directly delete its data directory                                  |
@@ -283,7 +283,7 @@ A stdio MCP server must write only protocol messages to stdout and send debug lo
 
 ### Declare the Plugin Type in Pull Requests
 
-**Before requesting review of a PR in `luan-plugins`, you must declare the plugin type in the PR template and list the affected manifest `name` values.** Select exactly one option:
+**Before requesting review of a PR in `quin-plugins`, you must declare the plugin type in the PR template and list the affected manifest `name` values.** Select exactly one option:
 
 | Option              | Classification rule                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -295,7 +295,7 @@ Select UI Plugin even when only changing that plugin's docs or skills, or when a
 
 ## Adding a UI to Your Plugin
 
-Use the ordinary plugin installation directory and marketplace entry. Source packages that need compilation declare their own `build` script; use an optional `stage` script for additional resources. Here is a minimal page example for the installable manifest, `.luan-plugin/plugin.json`:
+Use the ordinary plugin installation directory and marketplace entry. Source packages that need compilation declare their own `build` script; use an optional `stage` script for additional resources. Here is a minimal page example for the installable manifest, `.quin-plugin/plugin.json`:
 
 ```json
 {
@@ -306,11 +306,11 @@ Use the ordinary plugin installation directory and marketplace entry. Source pac
     "app": {
       "type": "stdio",
       "command": "node",
-      "args": ["${LUAN_PLUGIN_ROOT}/dist/server.mjs"],
-      "cwd": "${LUAN_PROJECT_DIR}",
+      "args": ["${QUIN_PLUGIN_ROOT}/dist/server.mjs"],
+      "cwd": "${QUIN_PROJECT_DIR}",
       "env": {
-        "LUAN_WORKSPACE_ROOT": "${LUAN_PROJECT_DIR}",
-        "LUAN_PLUGIN_DATA": "${LUAN_PLUGIN_DATA}"
+        "QUIN_WORKSPACE_ROOT": "${QUIN_PROJECT_DIR}",
+        "QUIN_PLUGIN_DATA": "${QUIN_PLUGIN_DATA}"
       }
     }
   },
@@ -330,7 +330,7 @@ Use the ordinary plugin installation directory and marketplace entry. Source pac
 
 The server must register the `ui://my-panel/editor.html` resource and return it as `text/html;profile=mcp-app`. To use this panel for a tool result, set `_meta.ui.resourceUri` and `_meta.ui.surface: "editor"` on the tool definition. `_meta.ui.visibility: ["model", "app"]` allows both model and App calls; use `["app"]` for App-only tools. `ui.surfaces` is optional: tool metadata can still provide an inline page without it.
 
-Locate plugin files with `${LUAN_PLUGIN_ROOT}`, perform workspace file operations under `${LUAN_PROJECT_DIR}`, and store persistent data under `${LUAN_PLUGIN_DATA}`. Define user configuration through manifest `userConfig`, then reference it in the server configuration with `${user_config.<key>}`. Pages perform file operations through the server; they do not access the main application's source or Node APIs directly.
+Locate plugin files with `${QUIN_PLUGIN_ROOT}`, perform workspace file operations under `${QUIN_PROJECT_DIR}`, and store persistent data under `${QUIN_PLUGIN_DATA}`. Define user configuration through manifest `userConfig`, then reference it in the server configuration with `${user_config.<key>}`. Pages perform file operations through the server; they do not access the main application's source or Node APIs directly.
 
 ## Page API Reference
 
@@ -338,9 +338,9 @@ The current host implementation and pinned SDK types define the supported behavi
 
 ### Official MCP Apps API
 
-| API / event                                                     | Purpose                                                              | Luan Work behavior and usage notes                                                                                                                        |
+| API / event                                                     | Purpose                                                              | Quin Work behavior and usage notes                                                                                                                        |
 | --------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `new App(info, capabilities, options)`, `connect()`             | Create the page connection and complete the handshake                | Create one App per live page; do not also access `window.luan`, which can trigger another connection                                                 |
+| `new App(info, capabilities, options)`, `connect()`             | Create the page connection and complete the handshake                | Create one App per live page; do not also access `window.quin`, which can trigger another connection                                                 |
 | `getHostVersion()`, `getHostCapabilities()`, `getHostContext()` | Read host information, capabilities, theme, locale, and display mode | Use after connecting; do not infer capabilities from the host version alone                                                                           |
 | `ontoolinput`, `ontoolresult`, `ontoolcancelled`                | Receive complete input, results, and cancellation                    | Retain the initial result for UIs that load later so they do not miss the notification                                                                |
 | `onhostcontextchanged`                                          | Respond to theme, locale, size, or mode changes                      | Update presentation without repeating application operations                                                                                          |
@@ -358,24 +358,24 @@ The current host implementation and pinned SDK types define the supported behavi
 | `downloadFile({ contents })`                                    | Open a native save dialog                                            | Requires `downloadFile`; accepts embedded resources or resource links from the current server; cancellation or write failure returns `isError: true`  |
 | `sendLog({ level, data })`                                      | Send observable page diagnostics                                     | Keep debug logs out of a stdio server's stdout; do not log secrets or user content                                                                    |
 | `onteardown`                                                    | Release page listeners and other resources                           | Host teardown has a time limit; do not leave the only save operation until teardown                                                                   |
-| `requestTeardown()`                                             | Ask the host to release the page                                     | Luan Work currently only logs the request; actual lifecycle follows the card/panel, so this is not a close button                                         |
+| `requestTeardown()`                                             | Ask the host to release the page                                     | Quin Work currently only logs the request; actual lifecycle follows the card/panel, so this is not a close button                                         |
 
 Sampling uses the task model selected when the request is accepted. It does not read the main conversation history; only history explicitly supplied by the App enters the request. Unsupported parameters such as `temperature`, `tools`, and native audio are rejected, and `includeContext` only supports `none`. Responses and cancellations should not automatically be appended as main conversation turns.
 
-### Luan Work Extensions and Low-Level MCP Requests
+### Quin Work Extensions and Low-Level MCP Requests
 
 The `app.request()` calls below use the official App's low-level interface. Validate results with the corresponding schema from `@modelcontextprotocol/core`.
 
 | Interface / field             | Request or declaration                                                                            | Scope                                                                                                                                                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session view state            | `ui/set-widget-state`, parameters `{ widgetState }`, result `EmptyResultSchema`                   | Check `experimental["luan/widgetState"]` first; the initial value comes from the same key in hostContext. Stored in host memory only; can restore views within the session, with no guarantee across application restarts |
+| Session view state            | `ui/set-widget-state`, parameters `{ widgetState }`, result `EmptyResultSchema`                   | Check `experimental["quin/widgetState"]` first; the initial value comes from the same key in hostContext. Stored in host memory only; can restore views within the session, with no guarantee across application restarts |
 | Resource template list        | `resources/templates/list`, result `ListResourceTemplatesResultSchema`                            | Lists the current server's MCP templates; do not assume the App has a `listServerResourceTemplates()` helper                                                                                                               |
-| Resource subscriptions        | `resources/subscribe` / `resources/unsubscribe`, parameters `{ uri }`, result `EmptyResultSchema` | Check `experimental["luan/resourceSubscribe"]` first; the server must also support subscriptions                                                                                                                          |
+| Resource subscriptions        | `resources/subscribe` / `resources/unsubscribe`, parameters `{ uri }`, result `EmptyResultSchema` | Check `experimental["quin/resourceSubscribe"]` first; the server must also support subscriptions                                                                                                                          |
 | Resource change notifications | `notifications/resources/updated` / `notifications/resources/list_changed`                        | Register handlers with `setNotificationHandler()` first; reread the resource when its URI is reported                                                                                                                      |
-| Current side panel            | `app.getHostCapabilities()?.experimental?.["luan/surface"]` returns `{ id }`                     | Keep manifest `ui.surfaces[].id` aligned with tool `_meta.ui.surface`                                                                                                                                                      |
-| CSP relaxation                | `unsafeEval` and `wasmUnsafeEval` in resource `_meta["luan/csp"]`                                | Check the support flags returned by `experimental["luan/csp"]`; this does not grant file or network permissions                                                                                                           |
+| Current side panel            | `app.getHostCapabilities()?.experimental?.["quin/surface"]` returns `{ id }`                     | Keep manifest `ui.surfaces[].id` aligned with tool `_meta.ui.surface`                                                                                                                                                      |
+| CSP relaxation                | `unsafeEval` and `wasmUnsafeEval` in resource `_meta["quin/csp"]`                                | Check the support flags returned by `experimental["quin/csp"]`; this does not grant file or network permissions                                                                                                           |
 
-### Existing `window.luan` Pages
+### Existing `window.quin` Pages
 
 Existing compatibility pages can continue using these aliases. Prefer the official App for new pages, and use only one of the two connection approaches.
 
@@ -417,7 +417,7 @@ await app.connect();
 applyTheme();
 
 async function saveViewState(state: unknown) {
-  if (!app.getHostCapabilities()?.experimental?.["luan/widgetState"]) return;
+  if (!app.getHostCapabilities()?.experimental?.["quin/widgetState"]) return;
   await app.request(
     { method: "ui/set-widget-state", params: { widgetState: state } },
     EmptyResultSchema,
@@ -458,4 +458,4 @@ See the [MCP Apps API](https://apps.extensions.modelcontextprotocol.io/api/) and
 | API limits, sampling parameters, and alias types | [MCP Apps contract](packages/shared/src/mcp-apps/contract.ts), [sampling.ts](packages/shared/src/mcp-apps/sampling.ts), [aliasApi.ts](packages/desktop/src/renderer/src/plugin-sandbox/aliasApi.ts) |
 | Desktop integration tests                        | [mcp-apps-host-e2e.mjs](packages/desktop/scripts/mcp-apps-host-e2e.mjs)                                                                                                                             |
 
-The five plugins' application source lives in the separate `luan-plugins` repository, which also provides a root `UI_PLUGIN.en.md`. This repository owns the host and does not copy plugin products into its tree. When host APIs change, update the capability and API tables in both repositories and both languages.
+The five plugins' application source lives in the separate `quin-plugins` repository, which also provides a root `UI_PLUGIN.en.md`. This repository owns the host and does not copy plugin products into its tree. When host APIs change, update the capability and API tables in both repositories and both languages.

@@ -3,7 +3,7 @@ import test from "node:test";
 import { parseBehavior, proactivenessToAutonomy } from "../src/behavior.js";
 
 /**
- * 行为策略白名单与硬底线（PRD-Luan-Work.md FR-19.20 / FR-19.21）。
+ * 行为策略白名单与硬底线（PRD-Quin-Work.md FR-19.20 / FR-19.21）。
  *
  * 这是全 PRD 唯一主动放宽安全边界的地方，所以测试的重点不是"能不能设",
  * 而是**设不了的那些是不是被记录下来了**：静默丢弃等于骗用户"我写了就生效"。

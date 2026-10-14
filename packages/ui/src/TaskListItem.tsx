@@ -10,8 +10,8 @@ import {
   Pin,
   Smartphone,
 } from "lucide-react";
-import { isCronTask, isOffPeakTask, type LuanTaskMeta } from "@luan/shared";
-import { TID_TASK_ARCHIVE, TID_TASK_ITEM, testId } from "@luan/shared";
+import { isCronTask, isOffPeakTask, type QuinTaskMeta } from "@quin/shared";
+import { TID_TASK_ARCHIVE, TID_TASK_ITEM, testId } from "@quin/shared";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
@@ -61,7 +61,7 @@ type TaskListItemIntl = {
 interface TaskListItemProps {
   workspacePath: string;
   remoteSessionId?: string;
-  task: LuanTaskMeta;
+  task: QuinTaskMeta;
   isPinned: boolean;
   isActive: boolean;
   isMobileActive?: boolean;
@@ -74,7 +74,7 @@ interface TaskListItemProps {
   onArchiveTask: (taskId: string) => void;
   onMarkTaskAsUnread: (taskId: string) => void;
   onOpenTaskContextMenu?: (taskId: string) => void;
-  onOpenFileTree?: (task: LuanTaskMeta) => void;
+  onOpenFileTree?: (task: QuinTaskMeta) => void;
   variant?: "default" | "timeline";
   showPinAction?: boolean;
   intl: TaskListItemIntl;
@@ -86,16 +86,16 @@ function areJsonFieldsEqual(left: unknown, right: unknown) {
   return JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
 }
 
-function getTaskAutomationIdentity(task: LuanTaskMeta): string | undefined {
+function getTaskAutomationIdentity(task: QuinTaskMeta): string | undefined {
   return (
     task.cronAutomationId ??
-    (task as LuanTaskMeta & { automationId?: string }).automationId
+    (task as QuinTaskMeta & { automationId?: string }).automationId
   );
 }
 
 function areTaskListItemTaskFieldsEqual(
-  left: LuanTaskMeta,
-  right: LuanTaskMeta,
+  left: QuinTaskMeta,
+  right: QuinTaskMeta,
 ) {
   if (left === right) {
     return true;
@@ -286,7 +286,7 @@ export const MemoTaskItem = memo(function TaskListItem({
       }
       event.dataTransfer.effectAllowed = "copy";
       const payload = {
-        kind: "luan/session" as const,
+        kind: "quin/session" as const,
         workspacePath,
         ...(task.workspaceIdentity?.trim()
           ? { workspaceIdentity: task.workspaceIdentity }
@@ -846,7 +846,7 @@ export function TaskListItemContextMenuContent({
 }: {
   workspacePath: string;
   remoteSessionId?: string;
-  task: LuanTaskMeta;
+  task: QuinTaskMeta;
   isPinned: boolean;
   intl: TaskListItemIntl;
   onTogglePinTask: (taskId: string, pinned: boolean) => void;

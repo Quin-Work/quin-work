@@ -3,7 +3,7 @@ import test from "node:test";
 import type {
   VoiceGlobalHotkeyRegistration,
   VoiceGlobalHotkeyTriggeredPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   VOICE_HOTKEY_REPEAT_WINDOW_MS,
   configureVoiceGlobalHotkeyPort,
@@ -17,7 +17,7 @@ import {
 } from "../src/voice/voiceGlobalHotkeyRuntime.js";
 
 /**
- * 全局热键运行态（PRD-Luan-Work.md FR-14.14 ③）。
+ * 全局热键运行态（PRD-Quin-Work.md FR-14.14 ③）。
  *
  * 这个模块是"要不要注册"的唯一写入者，也是**唯一能证明 N9② 默认关落地了**的地方：
  * 用假端口断言"关闭状态下一次 IPC 都没发"，不依赖 Electron、不依赖真机。

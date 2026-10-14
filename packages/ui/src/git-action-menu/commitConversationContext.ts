@@ -1,4 +1,4 @@
-import type { GitCommitMessageConversationContext } from "@luan/shared";
+import type { GitCommitMessageConversationContext } from "@quin/shared";
 
 const MAX_COMMIT_CONVERSATION_MESSAGES = 12;
 const MAX_COMMIT_CONVERSATION_MESSAGE_CHARS = 600;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { IChannel, IChannelClient } from "@luan/rpc";
-import { IMediaPreviewService, IClientConfigService } from "@luan/services";
+import type { IChannel, IChannelClient } from "@quin/rpc";
+import { IMediaPreviewService, IClientConfigService } from "@quin/services";
 import { RemoteServiceAccess } from "../src/remoteServiceAccess.js";
 
 describe("RemoteServiceAccess", () => {

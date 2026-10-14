@@ -1,5 +1,5 @@
-import type { SkinInputGlowSettings, SkinSettings } from "@luan/shared";
-import { DEFAULT_SKIN_GLOW_SETTINGS } from "@luan/shared";
+import type { SkinInputGlowSettings, SkinSettings } from "@quin/shared";
+import { DEFAULT_SKIN_GLOW_SETTINGS } from "@quin/shared";
 import {
   buildGlowCss,
   glowEffectiveBrightness,
@@ -14,7 +14,7 @@ import {
  *
  * 三层结构：环境光轨（conic 渐变环绕慢流，::before 细环 + ::after 外晕）→
  * 聚焦/输入层 → 状态反馈层（send/done/error 一次性事件，working 常驻状态）。
- * 全部动画只动 --luan-glow-angle / --luan-glow-hue（@property 注册后 Chromium 才能
+ * 全部动画只动 --quin-glow-angle / --quin-glow-hue（@property 注册后 Chromium 才能
  * 对自定义属性做关键帧插值，实现 GPU 合成）、opacity、filter。
  *
  * 宿主定位：聊天输入是 Slate contenteditable，骨架
@@ -22,8 +22,8 @@ import {
  * 宿主必须是**外层** surface（内层有 overflow-hidden，会把负 inset 伪元素裁掉）。
  */
 
-const GLOW_STYLE_ID = "luan-skin-glow-style";
-const GLOW_CLASS = "luan-skin-glow-host";
+const GLOW_STYLE_ID = "quin-skin-glow-style";
+const GLOW_CLASS = "quin-skin-glow-host";
 
 const GLOW_PALETTE_FALLBACK = ["#38D9E8", "#5B8CFF", "#A78BFA"];
 
@@ -48,20 +48,20 @@ function removeGlowHost(): void {
   if (!glowHost) return;
   const host = glowHost;
   host.classList.remove(GLOW_CLASS);
-  host.removeAttribute("data-luan-focus");
-  host.removeAttribute("data-luan-blur");
-  host.removeAttribute("data-luan-state");
-  host.removeAttribute("data-luan-wmode");
-  host.removeAttribute("data-luan-once");
+  host.removeAttribute("data-quin-focus");
+  host.removeAttribute("data-quin-blur");
+  host.removeAttribute("data-quin-state");
+  host.removeAttribute("data-quin-wmode");
+  host.removeAttribute("data-quin-once");
   const style = host.style;
   for (let i = style.length - 1; i >= 0; i -= 1) {
     const prop = style[i];
     if (!prop) continue;
-    if (prop.startsWith("--luan-glow")) style.removeProperty(prop);
+    if (prop.startsWith("--quin-glow")) style.removeProperty(prop);
   }
-  if (host.getAttribute("data-luan-glow-relpos")) {
+  if (host.getAttribute("data-quin-glow-relpos")) {
     host.style.removeProperty("position");
-    host.removeAttribute("data-luan-glow-relpos");
+    host.removeAttribute("data-quin-glow-relpos");
   }
   glowHost = null;
   glowWorkingOn = false;
@@ -85,13 +85,13 @@ function applyGlowInlineVars(
 ): void {
   if (!glowHost) return;
   const style = glowHost.style;
-  style.setProperty("--luan-glow-grad", glowGradient(g));
-  style.setProperty("--luan-glow-t", `${g.period}s`);
-  style.setProperty("--luan-glow-w", `${g.trackWidth}px`);
-  style.setProperty("--luan-glow-b", String(glowEffectiveBrightness(g)));
-  style.setProperty("--luan-glow-gblur", `${g.glowBlur}px`);
-  style.setProperty("--luan-glow-gb", String(g.glowOpacity));
-  style.setProperty("--luan-glow-ease", g.easing);
+  style.setProperty("--quin-glow-grad", glowGradient(g));
+  style.setProperty("--quin-glow-t", `${g.period}s`);
+  style.setProperty("--quin-glow-w", `${g.trackWidth}px`);
+  style.setProperty("--quin-glow-b", String(glowEffectiveBrightness(g)));
+  style.setProperty("--quin-glow-gblur", `${g.glowBlur}px`);
+  style.setProperty("--quin-glow-gb", String(g.glowOpacity));
+  style.setProperty("--quin-glow-ease", g.easing);
 }
 
 /** 生成中检测：主区域有可见运行态 spinner（父级非按钮）即视为 working。 */
@@ -100,7 +100,7 @@ function detectWorking(): boolean {
     const parent = svg.parentElement;
     if (
       (parent && parent.tagName === "BUTTON") ||
-      svg.closest("[role='dialog'],[data-luan-skin-panel]")
+      svg.closest("[role='dialog'],[data-quin-skin-panel]")
     ) {
       continue;
     }
@@ -124,7 +124,7 @@ function syncGlowHost(
   if (!host.classList.contains(GLOW_CLASS)) host.classList.add(GLOW_CLASS);
   if (getComputedStyle(host).position === "static") {
     host.style.position = "relative";
-    host.setAttribute("data-luan-glow-relpos", "1");
+    host.setAttribute("data-quin-glow-relpos", "1");
   }
   applyGlowInlineVars(g);
   updateGlowWorking(g, detectWorking());
@@ -137,19 +137,19 @@ function setGlowOnce(
   if (!glowEnabledFlag || !glowHost) return;
   const state = g.states[name];
   if (!state?.on) return;
-  if (glowHost.getAttribute("data-luan-state") === "working") return;
+  if (glowHost.getAttribute("data-quin-state") === "working") return;
   if (glowOnceTimer) {
     clearTimeout(glowOnceTimer);
     glowOnceTimer = null;
   }
-  glowHost.setAttribute("data-luan-once", name);
-  glowHost.style.setProperty("--luan-glow-grad", glowStateGradient(state.color || "#22D3EE"));
-  glowHost.style.setProperty("--luan-glow-odur", `${state.dur ?? 0.8}s`);
-  glowHost.style.setProperty("--luan-glow-en", String(state.pulses ?? 2));
+  glowHost.setAttribute("data-quin-once", name);
+  glowHost.style.setProperty("--quin-glow-grad", glowStateGradient(state.color || "#22D3EE"));
+  glowHost.style.setProperty("--quin-glow-odur", `${state.dur ?? 0.8}s`);
+  glowHost.style.setProperty("--quin-glow-en", String(state.pulses ?? 2));
   glowOnceTimer = setTimeout(() => {
     glowOnceTimer = null;
     if (!glowHost) return;
-    glowHost.removeAttribute("data-luan-once");
+    glowHost.removeAttribute("data-quin-once");
     applyGlowInlineVars(liveGlow);
   }, (state.dur ?? 0.8) * 1000 + 60);
 }
@@ -164,17 +164,17 @@ function updateGlowWorking(
   const working = g.states.working;
   if (on) {
     if (!working?.on) return;
-    glowHost.setAttribute("data-luan-state", "working");
-    glowHost.setAttribute("data-luan-wmode", working.mode || "flow");
-    glowHost.style.setProperty("--luan-glow-grad", glowStateGradient(working.color || "#818CF8"));
-    glowHost.style.setProperty("--luan-glow-wt", String(working.period ?? 5));
+    glowHost.setAttribute("data-quin-state", "working");
+    glowHost.setAttribute("data-quin-wmode", working.mode || "flow");
+    glowHost.style.setProperty("--quin-glow-grad", glowStateGradient(working.color || "#818CF8"));
+    glowHost.style.setProperty("--quin-glow-wt", String(working.period ?? 5));
     if ((working.mode || "flow") === "flow") {
-      glowHost.style.setProperty("--luan-glow-t", `${working.period ?? 5}s`);
+      glowHost.style.setProperty("--quin-glow-t", `${working.period ?? 5}s`);
     }
     glowHost.style.boxShadow = `0 0 22px 4px ${rgbaStr(working.color || "#818CF8", 0.35)}`;
   } else {
-    glowHost.removeAttribute("data-luan-state");
-    glowHost.removeAttribute("data-luan-wmode");
+    glowHost.removeAttribute("data-quin-state");
+    glowHost.removeAttribute("data-quin-wmode");
     glowHost.style.boxShadow = "";
     applyGlowInlineVars(g);
     // 刚发过消息且生成正常结束 → done；界面有失败红点 → error
@@ -191,8 +191,8 @@ function bindGlowListeners(): void {
   const setPaused = (paused: boolean) => {
     if (!liveGlow.pauseOnHide) return;
     if (glowHost) {
-      if (paused) glowHost.setAttribute("data-luan-paused", "1");
-      else glowHost.removeAttribute("data-luan-paused");
+      if (paused) glowHost.setAttribute("data-quin-paused", "1");
+      else glowHost.removeAttribute("data-quin-paused");
     }
   };
   document.addEventListener("visibilitychange", () => setPaused(document.hidden));
@@ -201,23 +201,23 @@ function bindGlowListeners(): void {
   document.addEventListener("focusin", (e) => {
     const host = (e.target as HTMLElement | null)?.closest?.(`.${GLOW_CLASS}`);
     if (!host) return;
-    host.removeAttribute("data-luan-blur");
-    if (liveGlow.states.focus?.on) host.setAttribute("data-luan-focus", "1");
+    host.removeAttribute("data-quin-blur");
+    if (liveGlow.states.focus?.on) host.setAttribute("data-quin-focus", "1");
   });
   document.addEventListener("focusout", (e) => {
     const host = (e.target as HTMLElement | null)?.closest?.(`.${GLOW_CLASS}`);
     if (!host) return;
-    host.removeAttribute("data-luan-focus");
-    if (liveGlow.states.blur?.on) host.setAttribute("data-luan-blur", "1");
+    host.removeAttribute("data-quin-focus");
+    if (liveGlow.states.blur?.on) host.setAttribute("data-quin-blur", "1");
   });
   document.addEventListener("input", (e) => {
     const host = (e.target as HTMLElement | null)?.closest?.(`.${GLOW_CLASS}`) as HTMLElement | null;
     if (!host) return;
     const typing = liveGlow.states.typing;
-    host.removeAttribute("data-luan-blur");
+    host.removeAttribute("data-quin-blur");
     if (typing?.on) {
       host.style.setProperty(
-        "--luan-glow-t",
+        "--quin-glow-t",
         `${liveGlow.period / (typing.speedup || 1)}s`,
       );
     }
@@ -260,7 +260,7 @@ function setupGlowNightTimer(): void {
   if (!liveGlow.night.on) return;
   glowNightTimer = setInterval(() => {
     if (glowEnabledFlag && glowHost) {
-      glowHost.style.setProperty("--luan-glow-b", String(glowEffectiveBrightness(liveGlow)));
+      glowHost.style.setProperty("--quin-glow-b", String(glowEffectiveBrightness(liveGlow)));
     }
   }, 60 * 1000);
 }
@@ -312,7 +312,7 @@ export function previewGlowState(
   if (!glowEnabledFlag || !glowHost) return;
   const host = glowHost;
   const g = liveGlow;
-  const attr = (value: string) => glowHost?.setAttribute("data-luan-" + name, value);
+  const attr = (value: string) => glowHost?.setAttribute("data-quin-" + name, value);
   switch (name) {
     case "send":
     case "done":
@@ -322,14 +322,14 @@ export function previewGlowState(
     case "working": {
       const working = g.states.working;
       if (!working?.on) return;
-      host.setAttribute("data-luan-state", "working");
-      host.setAttribute("data-luan-wmode", working.mode || "flow");
-      host.style.setProperty("--luan-glow-grad", glowStateGradient(working.color || "#818CF8"));
-      host.style.setProperty("--luan-glow-wt", String(working.period ?? 5));
+      host.setAttribute("data-quin-state", "working");
+      host.setAttribute("data-quin-wmode", working.mode || "flow");
+      host.style.setProperty("--quin-glow-grad", glowStateGradient(working.color || "#818CF8"));
+      host.style.setProperty("--quin-glow-wt", String(working.period ?? 5));
       host.style.boxShadow = `0 0 22px 4px ${rgbaStr(working.color || "#818CF8", 0.35)}`;
       setTimeout(() => {
-        host.removeAttribute("data-luan-state");
-        host.removeAttribute("data-luan-wmode");
+        host.removeAttribute("data-quin-state");
+        host.removeAttribute("data-quin-wmode");
         host.style.boxShadow = "";
         applyGlowInlineVars(g);
       }, (working.period ?? 5) * 1000);
@@ -340,12 +340,12 @@ export function previewGlowState(
       attr("1");
       if (name === "typing" && state?.on) {
         glowHost.style.setProperty(
-          "--luan-glow-t",
+          "--quin-glow-t",
           `${g.period / (state.speedup || 1)}s`,
         );
       }
       setTimeout(() => {
-        host.removeAttribute("data-luan-" + name);
+        host.removeAttribute("data-quin-" + name);
         if (name === "typing") applyGlowInlineVars(g);
       }, 2000);
     }

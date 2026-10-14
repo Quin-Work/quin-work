@@ -14,8 +14,8 @@ export function installOfflineChecks() {
         callback({ cancel: true });
       },
     );
-    session.webRequest.onCompleted({ urls: ["luan-sandbox://*/*"] }, (details) => {
-      if (details.url.includes("/__luan__/vendor/")) localScripts.add(details.url);
+    session.webRequest.onCompleted({ urls: ["quin-sandbox://*/*"] }, (details) => {
+      if (details.url.includes("/__quin__/vendor/")) localScripts.add(details.url);
     });
   });
   return {

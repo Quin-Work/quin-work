@@ -1,11 +1,11 @@
 import { ArrowRightIcon } from "lucide-react";
-import appIconUrl from "@/assets/luan-app-icon.png";
+import appIconUrl from "@/assets/quin-app-icon.png";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { OnboardingWelcomeAsciiVisual } from "@/onboarding/OnboardingWelcomeAsciiVisual.js";
 
 export function OnboardingWelcomeView(props: { onStart: () => void; onOpenMigration: () => void }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <div className="flex h-full min-h-0">
@@ -18,7 +18,7 @@ export function OnboardingWelcomeView(props: { onStart: () => void; onOpenMigrat
           {/* 引导页品牌位与应用图标一致（黑底应用图标），不再套浅色渐变外壳。*/}
           <img
             src={appIconUrl}
-            alt="Luan Work"
+            alt="Quin Work"
             draggable={false}
             className="size-14 shrink-0 object-contain"
           />

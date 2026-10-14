@@ -1,4 +1,4 @@
-import type { BotsConfigFile, BotsStateFile } from "@luan/shared";
+import type { BotsConfigFile, BotsStateFile } from "@quin/shared";
 
 import {
   createBotsServiceHarness,
@@ -77,9 +77,9 @@ describe("Bot remote workspace delivery E2E", () => {
           ensureConnectedCalls += 1;
           return { ok: true };
         },
-        getLuanTaskService: async () => {
+        getQuinTaskService: async () => {
           remoteTaskServiceCalls += 1;
-          return harness.luanTaskService;
+          return harness.quinTaskService;
         },
       },
     });

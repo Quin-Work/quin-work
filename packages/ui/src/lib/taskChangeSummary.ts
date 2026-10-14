@@ -1,10 +1,10 @@
 import type {
-  LuanPersistedFileChange,
-  LuanTaskChangeSummary,
-  LuanTaskChangedFileSummary,
-  LuanTaskMeta,
-} from "@luan/shared";
-import { computeLineChangeStat } from "@luan/shared";
+  QuinPersistedFileChange,
+  QuinTaskChangeSummary,
+  QuinTaskChangedFileSummary,
+  QuinTaskMeta,
+} from "@quin/shared";
+import { computeLineChangeStat } from "@quin/shared";
 import { getPathLeaf } from "@/lib/path.js";
 import type { TaskChatMessage } from "@/lib/taskChatMessageTypes.js";
 import { readRawToolCallFileSummaries } from "@/ToolCallBlocks/fileSummaries.js";
@@ -29,8 +29,8 @@ function trimTrailingSeparators(path: string): string {
 }
 
 export function getTaskChangeSummary(
-  task: Pick<LuanTaskMeta, "changeSummary"> | null | undefined,
-): LuanTaskChangeSummary | null {
+  task: Pick<QuinTaskMeta, "changeSummary"> | null | undefined,
+): QuinTaskChangeSummary | null {
   if (!task?.changeSummary || task.changeSummary.files.length === 0) {
     return null;
   }
@@ -39,7 +39,7 @@ export function getTaskChangeSummary(
 }
 
 function formatTaskChangeStats(
-  summary: LuanTaskChangeSummary,
+  summary: QuinTaskChangeSummary,
   intl: TaskChangeSummaryIntl,
 ): string {
   return intl.formatMessage(
@@ -53,7 +53,7 @@ function formatTaskChangeStats(
 
 export function formatTaskTitleWithChanges(
   title: string,
-  summary: LuanTaskChangeSummary | null,
+  summary: QuinTaskChangeSummary | null,
   intl: TaskChangeSummaryIntl,
 ): string {
   if (!summary) {
@@ -92,7 +92,7 @@ export function toWorkspaceRelativePath(
 
 export function formatTaskChangedFileLabel(
   workspacePath: string,
-  file: LuanTaskChangedFileSummary,
+  file: QuinTaskChangedFileSummary,
 ): string {
   const relativePath = toWorkspaceRelativePath(workspacePath, file.path);
   const statParts: string[] = [];
@@ -109,9 +109,9 @@ export function formatTaskChangedFileLabel(
 }
 
 export function buildPerTurnFileChangeMap(
-  fileChanges: readonly LuanPersistedFileChange[] | undefined,
-): Map<number, LuanPersistedFileChange> {
-  const result = new Map<number, LuanPersistedFileChange>();
+  fileChanges: readonly QuinPersistedFileChange[] | undefined,
+): Map<number, QuinPersistedFileChange> {
+  const result = new Map<number, QuinPersistedFileChange>();
   if (!fileChanges || fileChanges.length === 0) {
     return result;
   }
@@ -128,8 +128,8 @@ export function buildPerTurnFileChangeMap(
 }
 
 export function buildTaskChangeSummary(
-  fileChanges: readonly LuanPersistedFileChange[] | undefined,
-): LuanTaskChangeSummary | null {
+  fileChanges: readonly QuinPersistedFileChange[] | undefined,
+): QuinTaskChangeSummary | null {
   if (!fileChanges || fileChanges.length === 0) {
     return null;
   }
@@ -162,7 +162,7 @@ export function buildTaskChangeSummary(
 
   let added = 0;
   let removed = 0;
-  const files: LuanTaskChangedFileSummary[] = Array.from(changedFileMap.values())
+  const files: QuinTaskChangedFileSummary[] = Array.from(changedFileMap.values())
     .map((file) => {
       const fileStat = computeLineChangeStat(
         file.originalContent,
@@ -228,13 +228,13 @@ export function buildToolCallChangeSummary(
   turnIndex: number,
 ): {
   patchesByPath?: ReadonlyMap<string, string>;
-  summary: LuanTaskChangeSummary | null;
+  summary: QuinTaskChangeSummary | null;
 } {
   if (message.role !== "assistant" || !message.toolCalls?.length) {
     return { summary: null };
   }
 
-  const filesByPath = new Map<string, LuanTaskChangedFileSummary>();
+  const filesByPath = new Map<string, QuinTaskChangedFileSummary>();
   const patchesByPath = new Map<string, string>();
   for (const toolCall of message.toolCalls) {
     if (hasUnsuccessfulToolStatus(toolCall)) {
@@ -291,12 +291,12 @@ export function buildToolCallChangeSummary(
 
 export function buildTaskChangeSummaryFromToolCalls(
   messages: readonly TaskChatMessage[] | undefined,
-): LuanTaskChangeSummary | null {
+): QuinTaskChangeSummary | null {
   if (!messages || messages.length === 0) {
     return null;
   }
 
-  const filesByPath = new Map<string, LuanTaskChangedFileSummary>();
+  const filesByPath = new Map<string, QuinTaskChangedFileSummary>();
   for (let messageIndex = 0; messageIndex < messages.length; messageIndex++) {
     const message = messages[messageIndex]!;
     const turnIndex =
@@ -348,8 +348,8 @@ export function buildTaskChangeSummaryFromToolCalls(
 }
 
 export function buildTurnChangeSummary(
-  turn: LuanPersistedFileChange | null | undefined,
-): LuanTaskChangeSummary | null {
+  turn: QuinPersistedFileChange | null | undefined,
+): QuinTaskChangeSummary | null {
   if (!turn || turn.snapshots.length === 0) {
     return null;
   }
@@ -383,7 +383,7 @@ export function buildTurnChangeSummary(
 
   let added = 0;
   let removed = 0;
-  const files: LuanTaskChangedFileSummary[] = Array.from(filesByPath.entries())
+  const files: QuinTaskChangedFileSummary[] = Array.from(filesByPath.entries())
     .map(([path, snapshot]) => {
       const fileStat = computeLineChangeStat(
         snapshot.beforeContent,
@@ -414,9 +414,9 @@ export function buildTurnChangeSummary(
  * 用于在每条 assistant 消息下方显示该轮的文件改动。
  */
 export function buildPerTurnChangeSummaries(
-  fileChanges: readonly LuanPersistedFileChange[] | undefined,
-): Map<number, LuanTaskChangeSummary> {
-  const result = new Map<number, LuanTaskChangeSummary>();
+  fileChanges: readonly QuinPersistedFileChange[] | undefined,
+): Map<number, QuinTaskChangeSummary> {
+  const result = new Map<number, QuinTaskChangeSummary>();
   if (!fileChanges || fileChanges.length === 0) {
     return result;
   }

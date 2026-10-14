@@ -4,17 +4,17 @@ import {
   PERSONAL_PROVIDER_CONFIG_FILE_NAME,
   type PersonalProviderConfigRecoveryEvent,
   type NodeProviderConfigRuntimeOptions,
-} from "@luan/provider-node";
+} from "@quin/provider-node";
 import type { ModelProviderConfig } from "./legacyModelProviderSerialized.js";
 import { getAppConfigDir } from "../paths.js";
 import { importLegacyPersonalProviderConfig } from "./legacyPersonalProviderConfigImporter.js";
 
 export interface ProviderConfigRuntimeOptions {
-  readonly luanBuiltinFilePath: string;
-  readonly luanBuiltinActiveFilePath?: string;
-  readonly luanBuiltinRemote?: NodeProviderConfigRuntimeOptions["luanBuiltinRemote"];
-  readonly luanBuiltinEnvironment?: NodeProviderConfigRuntimeOptions["luanBuiltinEnvironment"];
-  readonly onLuanBuiltinRefreshError?: (error: unknown) => void;
+  readonly quinBuiltinFilePath: string;
+  readonly quinBuiltinActiveFilePath?: string;
+  readonly quinBuiltinRemote?: NodeProviderConfigRuntimeOptions["quinBuiltinRemote"];
+  readonly quinBuiltinEnvironment?: NodeProviderConfigRuntimeOptions["quinBuiltinEnvironment"];
+  readonly onQuinBuiltinRefreshError?: (error: unknown) => void;
   readonly onPersonalConfigRecovery?: (event: PersonalProviderConfigRecoveryEvent) => void;
   readonly onPersonalConfigPollingError?: (error: unknown) => void;
   readonly personalFilePath?: string;
@@ -25,7 +25,7 @@ export interface ProviderConfigRuntimeOptions {
 
 /**
  * Services 装配层：提供 App 配置目录和已发布旧配置的一次性迁移入口。
- * 配置迁移保留 Luan 用户的供应商数据，文件运行时由 @luan/provider-node 唯一实现。
+ * 配置迁移保留 Quin 用户的供应商数据，文件运行时由 @quin/provider-node 唯一实现。
  */
 export class ProviderConfigRuntime {
   readonly configService: NodeProviderConfigRuntime["configService"];
@@ -33,11 +33,11 @@ export class ProviderConfigRuntime {
 
   constructor(options: ProviderConfigRuntimeOptions) {
     const runtimeOptions: NodeProviderConfigRuntimeOptions = {
-      luanBuiltinFilePath: options.luanBuiltinFilePath,
-      luanBuiltinActiveFilePath: options.luanBuiltinActiveFilePath,
-      luanBuiltinRemote: options.luanBuiltinRemote,
-      luanBuiltinEnvironment: options.luanBuiltinEnvironment,
-      onLuanBuiltinRefreshError: options.onLuanBuiltinRefreshError,
+      quinBuiltinFilePath: options.quinBuiltinFilePath,
+      quinBuiltinActiveFilePath: options.quinBuiltinActiveFilePath,
+      quinBuiltinRemote: options.quinBuiltinRemote,
+      quinBuiltinEnvironment: options.quinBuiltinEnvironment,
+      onQuinBuiltinRefreshError: options.onQuinBuiltinRefreshError,
       onPersonalConfigRecovery: options.onPersonalConfigRecovery,
       onPersonalConfigPollingError: options.onPersonalConfigPollingError,
       personalFilePath:
@@ -65,16 +65,16 @@ export class ProviderConfigRuntime {
     return this.#runtime.personalRepository;
   }
 
-  resolveLuanBuiltinActiveFilePath(): Promise<string> {
-    return this.#runtime.resolveLuanBuiltinActiveFilePath();
+  resolveQuinBuiltinActiveFilePath(): Promise<string> {
+    return this.#runtime.resolveQuinBuiltinActiveFilePath();
   }
 
-  refreshLuanBuiltin(options?: { readonly force?: boolean }) {
-    return this.#runtime.refreshLuanBuiltin(options);
+  refreshQuinBuiltin(options?: { readonly force?: boolean }) {
+    return this.#runtime.refreshQuinBuiltin(options);
   }
 
-  onDidCheckLuanBuiltin(listener: () => Promise<void>): () => void {
-    return this.#runtime.onDidCheckLuanBuiltin(listener);
+  onDidCheckQuinBuiltin(listener: () => Promise<void>): () => void {
+    return this.#runtime.onDidCheckQuinBuiltin(listener);
   }
 
   dispose(): void {

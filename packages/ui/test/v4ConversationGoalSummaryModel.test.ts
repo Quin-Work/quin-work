@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GoalState } from "@luan/shared/luan-protocol-v4";
+import type { GoalState } from "@quin/shared/quin-protocol-v4";
 import {
   buildConversationGoalIterationSummaries,
   getConversationGoalElapsedSeconds,

@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LuanPluginsOverviewResult, LuanPluginInfo } from "@luan/shared";
-import type { IPluginManagementService } from "@luan/services";
+import type { QuinPluginsOverviewResult, QuinPluginInfo } from "@quin/shared";
+import type { IPluginManagementService } from "@quin/services";
 import { usePluginManagementStore } from "../src/store/pluginManagementStore.js";
 import { buildStoreItems } from "../src/settings/pluginStoreListing.js";
 
-function makePlugin(overrides: Partial<LuanPluginInfo> = {}): LuanPluginInfo {
+function makePlugin(overrides: Partial<QuinPluginInfo> = {}): QuinPluginInfo {
   return {
-    id: "skill-creator@luan-plugins-official",
+    id: "skill-creator@quin-plugins-official",
     name: "skill-creator",
     enabled: true,
     source: "official",
-    marketplace: "luan-plugins-official",
+    marketplace: "quin-plugins-official",
     skillCount: 1,
     skillRootCount: 1,
     commandRootCount: 0,
@@ -46,7 +46,7 @@ function createPluginServiceMock(overrides?: {
       vi.fn(async () => ({ installedPlugins: [], dependencyClosure: [], diagnostics: [] })),
     configurePlugin:
       overrides?.configurePlugin ??
-      vi.fn(async () => ({ pluginId: "skill-creator@luan-plugins-official", diagnostics: [] })),
+      vi.fn(async () => ({ pluginId: "skill-creator@quin-plugins-official", diagnostics: [] })),
     setPluginEnabled:
       overrides?.setPluginEnabled ??
       vi.fn(async () => ({ plugin: makePlugin({ enabled: false }), enabled: false })),
@@ -54,8 +54,8 @@ function createPluginServiceMock(overrides?: {
 }
 
 function makeOverview(
-  overrides: Partial<LuanPluginsOverviewResult> = {},
-): LuanPluginsOverviewResult {
+  overrides: Partial<QuinPluginsOverviewResult> = {},
+): QuinPluginsOverviewResult {
   return {
     marketplaces: [
       {
@@ -149,7 +149,7 @@ describe("pluginManagementStore", () => {
     const pending = new Map<string, () => void>();
     const listPlugins = vi.fn(
       ({ configScope }: { configScope?: "user" | "workspace" }) =>
-        new Promise<{ plugins: LuanPluginInfo[]; diagnostics: [] }>((resolve) => {
+        new Promise<{ plugins: QuinPluginInfo[]; diagnostics: [] }>((resolve) => {
           pending.set(configScope ?? "effective", () =>
             resolve({
               plugins: [
@@ -248,11 +248,11 @@ describe("pluginManagementStore", () => {
     });
     await usePluginManagementStore
       .getState()
-      .setEnabled("skill-creator@luan-plugins-official", false, pluginService);
+      .setEnabled("skill-creator@quin-plugins-official", false, pluginService);
 
     expect(setPluginEnabled).toHaveBeenCalledWith({
       workspacePath: "/workspace/app",
-      pluginId: "skill-creator@luan-plugins-official",
+      pluginId: "skill-creator@quin-plugins-official",
       enabled: false,
       scope: "user",
     });
@@ -281,14 +281,14 @@ describe("pluginManagementStore", () => {
 
     const change = usePluginManagementStore
       .getState()
-      .setEnabled("skill-creator@luan-plugins-official", false, pluginService, "workspace");
+      .setEnabled("skill-creator@quin-plugins-official", false, pluginService, "workspace");
 
     expect(usePluginManagementStore.getState().plugins[0]).toMatchObject({
       enabled: false,
       enabledSource: "workspace",
     });
     expect(usePluginManagementStore.getState().togglingPluginId).toBe(
-      "skill-creator@luan-plugins-official",
+      "skill-creator@quin-plugins-official",
     );
 
     rejectWrite?.(new Error("write failed"));
@@ -303,10 +303,10 @@ describe("pluginManagementStore", () => {
   });
 
   it("ignores a stale toggle response after the selected configuration scope changes", async () => {
-    let resolveWrite: ((value: { plugin: LuanPluginInfo; enabled: boolean }) => void) | undefined;
+    let resolveWrite: ((value: { plugin: QuinPluginInfo; enabled: boolean }) => void) | undefined;
     const setPluginEnabled = vi.fn(
       () =>
-        new Promise<{ plugin: LuanPluginInfo; enabled: boolean }>((resolve) => {
+        new Promise<{ plugin: QuinPluginInfo; enabled: boolean }>((resolve) => {
           resolveWrite = resolve;
         }),
     );
@@ -321,7 +321,7 @@ describe("pluginManagementStore", () => {
     });
     const change = usePluginManagementStore
       .getState()
-      .setEnabled("skill-creator@luan-plugins-official", false, pluginService, "workspace");
+      .setEnabled("skill-creator@quin-plugins-official", false, pluginService, "workspace");
 
     usePluginManagementStore.setState({
       workspacePath: "/workspace/b",
@@ -634,7 +634,7 @@ describe("pluginManagementStore", () => {
 
   it("forwards sensitive option clears without resetting other plugin state", async () => {
     const configurePlugin = vi.fn(async () => ({
-      pluginId: "skill-creator@luan-plugins-official",
+      pluginId: "skill-creator@quin-plugins-official",
       diagnostics: [],
     }));
     const pluginService = createPluginServiceMock({
@@ -648,7 +648,7 @@ describe("pluginManagementStore", () => {
     const configured = await usePluginManagementStore
       .getState()
       .configurePlugin(
-        "skill-creator@luan-plugins-official",
+        "skill-creator@quin-plugins-official",
         { region: "us-east-1" },
         pluginService,
         "workspace",
@@ -658,7 +658,7 @@ describe("pluginManagementStore", () => {
     expect(configured).toBe(true);
     expect(configurePlugin).toHaveBeenCalledWith({
       workspacePath: "/workspace/app",
-      pluginId: "skill-creator@luan-plugins-official",
+      pluginId: "skill-creator@quin-plugins-official",
       options: { region: "us-east-1" },
       scope: "workspace",
       clearOptionKeys: ["token"],
@@ -679,7 +679,7 @@ describe("pluginManagementStore", () => {
 
     const configured = await usePluginManagementStore
       .getState()
-      .configurePlugin("skill-creator@luan-plugins-official", {}, pluginService, "workspace", [
+      .configurePlugin("skill-creator@quin-plugins-official", {}, pluginService, "workspace", [
         "token",
       ]);
 
@@ -695,7 +695,7 @@ describe("pluginManagementStore", () => {
         new Promise<{ pluginId: string; diagnostics: [] }>((resolve) => {
           resolveConfiguration = () =>
             resolve({
-              pluginId: "skill-creator@luan-plugins-official",
+              pluginId: "skill-creator@quin-plugins-official",
               diagnostics: [],
             });
         }),
@@ -711,10 +711,10 @@ describe("pluginManagementStore", () => {
 
     const configuration = usePluginManagementStore
       .getState()
-      .configurePlugin("skill-creator@luan-plugins-official", { label: "user" }, pluginService);
+      .configurePlugin("skill-creator@quin-plugins-official", { label: "user" }, pluginService);
     await vi.waitFor(() => expect(configurePlugin).toHaveBeenCalledTimes(1));
     expect(usePluginManagementStore.getState().operationId).toBe(
-      "plugin:configure:skill-creator@luan-plugins-official",
+      "plugin:configure:skill-creator@quin-plugins-official",
     );
 
     usePluginManagementStore.setState({ configScope: "workspace" });
@@ -731,7 +731,7 @@ describe("pluginManagementStore", () => {
         new Promise<{ pluginId: string; diagnostics: [] }>((resolve) => {
           resolveConfiguration = () =>
             resolve({
-              pluginId: "skill-creator@luan-plugins-official",
+              pluginId: "skill-creator@quin-plugins-official",
               diagnostics: [],
             });
         }),
@@ -747,7 +747,7 @@ describe("pluginManagementStore", () => {
 
     const userConfiguration = usePluginManagementStore
       .getState()
-      .configurePlugin("skill-creator@luan-plugins-official", { label: "user" }, pluginService);
+      .configurePlugin("skill-creator@quin-plugins-official", { label: "user" }, pluginService);
     await vi.waitFor(() => expect(configurePlugin).toHaveBeenCalledTimes(1));
 
     await usePluginManagementStore.getState().initialize({
@@ -856,10 +856,10 @@ describe("pluginManagementStore", () => {
   });
 
   it("reuses an in-flight load for the same workspace", async () => {
-    let resolveList: ((value: { plugins: LuanPluginInfo[]; diagnostics: [] }) => void) | undefined;
+    let resolveList: ((value: { plugins: QuinPluginInfo[]; diagnostics: [] }) => void) | undefined;
     const listPlugins = vi.fn(
       () =>
-        new Promise<{ plugins: LuanPluginInfo[]; diagnostics: [] }>((resolve) => {
+        new Promise<{ plugins: QuinPluginInfo[]; diagnostics: [] }>((resolve) => {
           resolveList = resolve;
         }),
     );

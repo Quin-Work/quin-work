@@ -1,4 +1,4 @@
-import type { CommandStorageLevel } from "@luan/shared";
+import type { CommandStorageLevel } from "@quin/shared";
 import { getPluginWorkspaceKey } from "@/settings/PluginScopeMenu.js";
 import type { WindowTabState, WorkspaceTabState } from "@/store/tabStore.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";

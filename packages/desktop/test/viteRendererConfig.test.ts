@@ -32,9 +32,9 @@ describe("desktop renderer Vite dependency aliases", () => {
   // Windows 跳过：环境配置差异导致断言失败，需要 CI 环境统一配置
   const isWindows = process.platform === "win32";
 
-  (isWindows ? it.skip : it)("injects the selected Luan Work endpoint origin into renderer env", async () => {
-    vi.stubEnv("LUAN_ENV", "test");
-    vi.stubEnv("LUAN_BASE_URL", "");
+  (isWindows ? it.skip : it)("injects the selected Quin Work endpoint origin into renderer env", async () => {
+    vi.stubEnv("QUIN_ENV", "test");
+    vi.stubEnv("QUIN_BASE_URL", "");
     const desktopRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(desktopRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -50,16 +50,16 @@ describe("desktop renderer Vite dependency aliases", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      "import.meta.env.VITE_LUAN_BASE_URL": JSON.stringify("https://www.luanwork.com"),
-      "import.meta.env.VITE_LUAN_ENDPOINT_ORIGIN": JSON.stringify(
-        "https://www.luanwork.com",
+      "import.meta.env.VITE_QUIN_BASE_URL": JSON.stringify("https://www.quinwork.com"),
+      "import.meta.env.VITE_QUIN_ENDPOINT_ORIGIN": JSON.stringify(
+        "https://www.quinwork.com",
       ),
-      __LUAN_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(false),
+      __QUIN_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(false),
     });
   });
 
   it("marks non-production renderer builds as local development runtime", async () => {
-    vi.stubEnv("LUAN_ENV", "production");
+    vi.stubEnv("QUIN_ENV", "production");
     const desktopRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(desktopRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -75,10 +75,10 @@ describe("desktop renderer Vite dependency aliases", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      __LUAN_ENV__: JSON.stringify("production"),
-      __LUAN_PRODUCT_FLAVOR__: JSON.stringify("production"),
-      __LUAN_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(true),
-      "import.meta.env.VITE_LUAN_E2E_STORE_BRIDGE": JSON.stringify(""),
+      __QUIN_ENV__: JSON.stringify("production"),
+      __QUIN_PRODUCT_FLAVOR__: JSON.stringify("production"),
+      __QUIN_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(true),
+      "import.meta.env.VITE_QUIN_E2E_STORE_BRIDGE": JSON.stringify(""),
     });
   });
 
@@ -97,14 +97,14 @@ describe("desktop renderer Vite dependency aliases", () => {
       "silent",
     );
 
-    expect(result?.config.plugins?.some((plugin) => plugin.name === "luan:pdfjs-cmaps")).toBe(
+    expect(result?.config.plugins?.some((plugin) => plugin.name === "quin:pdfjs-cmaps")).toBe(
       true,
     );
   });
 
   it("injects the E2E store bridge only from the runner flag", async () => {
-    vi.stubEnv("LUAN_ENV", "test");
-    vi.stubEnv("VITE_LUAN_E2E_STORE_BRIDGE", "1");
+    vi.stubEnv("QUIN_ENV", "test");
+    vi.stubEnv("VITE_QUIN_E2E_STORE_BRIDGE", "1");
     const desktopRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(desktopRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -120,15 +120,15 @@ describe("desktop renderer Vite dependency aliases", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      __LUAN_ENV__: JSON.stringify("test"),
-      __LUAN_PRODUCT_FLAVOR__: JSON.stringify("preview"),
-      "import.meta.env.VITE_LUAN_E2E_STORE_BRIDGE": JSON.stringify("1"),
+      __QUIN_ENV__: JSON.stringify("test"),
+      __QUIN_PRODUCT_FLAVOR__: JSON.stringify("preview"),
+      "import.meta.env.VITE_QUIN_E2E_STORE_BRIDGE": JSON.stringify("1"),
     });
   });
 
-  it("LUAN_PREVIEW_IDENTITY=1 让生产后端的 renderer 编译成 Preview 身份", async () => {
-    vi.stubEnv("LUAN_ENV", "production");
-    vi.stubEnv("LUAN_PREVIEW_IDENTITY", "1");
+  it("QUIN_PREVIEW_IDENTITY=1 让生产后端的 renderer 编译成 Preview 身份", async () => {
+    vi.stubEnv("QUIN_ENV", "production");
+    vi.stubEnv("QUIN_PREVIEW_IDENTITY", "1");
     const desktopRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(desktopRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -144,8 +144,8 @@ describe("desktop renderer Vite dependency aliases", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      __LUAN_ENV__: JSON.stringify("production"),
-      __LUAN_PRODUCT_FLAVOR__: JSON.stringify("preview"),
+      __QUIN_ENV__: JSON.stringify("production"),
+      __QUIN_PRODUCT_FLAVOR__: JSON.stringify("preview"),
     });
   });
 });

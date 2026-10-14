@@ -11,10 +11,10 @@
 
 ```text
 不采用：
-~/.luan/cli/plugins/assignments/workspaces/<hash>.json
+~/.quin/cli/plugins/assignments/workspaces/<hash>.json
 
 采用：
-<workspace>/.luan/config.json
+<workspace>/.quin/config.json
 ```
 
 最终方案不是两份旧方案的折中。它以项目配置文件为权威，并按用户决策收敛为
@@ -50,7 +50,7 @@ target Host user storage
 
 ## 3. Why the project file is authoritative
 
-| Dimension | External assignment file | Project config with open Luan Work policy |
+| Dimension | External assignment file | Project config with open Quin Work policy |
 | --- | --- | --- |
 | 团队共享 | 每个用户手工重建 | Git 可跟踪 |
 | 可发现性 | 状态藏在用户目录 hash 文件 | repo 内明确声明 |
@@ -74,19 +74,19 @@ runtime activation
 
 ## 4. Adopted configuration
 
-| Concern | Luan Work |
+| Concern | Quin Work |
 | --- | --- |
-| Workspace 项目配置 | `.luan/config.json` |
+| Workspace 项目配置 | `.quin/config.json` |
 | Local scope | 不采用；不做 Local 配置文件 |
 | 启用声明 | `plugins.enabledPlugins` |
 | 额外 Marketplace | `plugins.extraKnownMarketplaces`（仅 User/Host；Workspace 不支持 Marketplace） |
 | Plugin options | `plugins.options` 对 User/Workspace 全开放，含 sensitive values |
-| 项目 Plugin 目录 | `.luan/plugins` or Workspace `plugins.dirs`，无 Workspace trust |
+| 项目 Plugin 目录 | `.quin/plugins` or Workspace `plugins.dirs`，无 Workspace trust |
 | Plugin MCP | 与 Hook/Skill/Command/Agent 一样直接进入 runtime，无独立 approval |
-| per-user Plugin install/cache | target Host `~/.luan/cli/plugins` |
+| per-user Plugin install/cache | target Host `~/.quin/cli/plugins` |
 
-采用 Luan Work 既有 config 文件名，避免 `.luan/settings.json` 与 `.luan/config.json` 双权威；
-安全策略按 Luan Work 产品决策放开。
+采用 Quin Work 既有 config 文件名，避免 `.quin/settings.json` 与 `.quin/config.json` 双权威；
+安全策略按 Quin Work 产品决策放开。
 
 ## 5. Explicitly removed design elements
 

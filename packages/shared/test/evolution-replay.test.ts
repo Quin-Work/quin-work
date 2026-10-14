@@ -17,7 +17,7 @@ import {
 } from "../src/evolution/index.js";
 
 /**
- * 回放验证（PRD-Luan-Work.md FR-18.E3）：**只有不劣化的候选才进入审批**。
+ * 回放验证（PRD-Quin-Work.md FR-18.E3）：**只有不劣化的候选才进入审批**。
  *
  * 这是"自动进化"与"自动改文件"的分界线，所以断言全部围绕两件事：
  *   ① 沙箱真的隔离（试跑不改真工作区）；
@@ -51,7 +51,7 @@ const SKILL_WITH_FRONTMATTER = [
 ].join("\n");
 
 async function withRoot<T>(run: (rootDir: string) => Promise<T>): Promise<T> {
-  const rootDir = await mkdtemp(join(tmpdir(), "luan-evolution-replay-"));
+  const rootDir = await mkdtemp(join(tmpdir(), "quin-evolution-replay-"));
   try {
     return await run(rootDir);
   } finally {
@@ -232,7 +232,7 @@ test("沙箱建不起来时不留垃圾：非法提案抛错，临时目录被�
 async function countReplaySandboxes(): Promise<number> {
   const { readdir } = await import("node:fs/promises");
   const entries = await readdir(tmpdir());
-  return entries.filter((entry) => entry.startsWith("luan-evolution-replay-")).length;
+  return entries.filter((entry) => entry.startsWith("quin-evolution-replay-")).length;
 }
 
 test("回放证据落盘：写入后能读回，且按提案 id 分文件", async () => {

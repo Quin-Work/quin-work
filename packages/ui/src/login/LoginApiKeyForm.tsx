@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isApiKeyAccess } from "@luan/provider";
+import { isApiKeyAccess } from "@quin/provider";
 import { Loader2Icon, TriangleAlertIcon } from "lucide-react";
 import {
   TID_LOGIN_API_KEY_CANCEL_BUTTON,
@@ -10,7 +10,7 @@ import {
   TID_LOGIN_API_KEY_PROVIDER_TRIGGER,
   TID_LOGIN_API_KEY_SKIP_BUTTON,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert.js";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
@@ -24,7 +24,7 @@ import {
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import {
   buildLoginApiKeyDefaultModelPreferenceFromSelection,
@@ -34,7 +34,7 @@ import {
   shouldShowLoginApiKeyLink,
 } from "@/login/LoginApiKeyForm.helpers.js";
 import { ProviderLogo } from "@/settings/model-provider-section/ProviderLogo.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 
 interface LoginApiKeyFormProps {
   onCancel: () => void;
@@ -43,10 +43,10 @@ interface LoginApiKeyFormProps {
 }
 
 export function LoginApiKeyForm({ onCancel, onSaved, onSkipped }: LoginApiKeyFormProps) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const platform = usePlatform();
   const { modelSelectionService, providerSettingsService, settingService } = useServices();
-  const markApiKeyLoginSuccess = useLuanStore((state) => state.markApiKeyLoginSuccess);
+  const markApiKeyLoginSuccess = useQuinStore((state) => state.markApiKeyLoginSuccess);
   const [preferredTemplateId, setPreferredTemplateId] = useState<string | null>(null);
   const [apiKeyValue, setApiKeyValue] = useState("");
   const [saving, setSaving] = useState(false);

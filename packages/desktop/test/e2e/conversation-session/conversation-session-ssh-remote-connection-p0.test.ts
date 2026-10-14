@@ -1,4 +1,4 @@
-import { buildRemoteWorkspaceIdentity, type RemoteTarget } from "@luan/shared";
+import { buildRemoteWorkspaceIdentity, type RemoteTarget } from "@quin/shared";
 import {
   clearAppData,
   waitForWorkspaceApp,

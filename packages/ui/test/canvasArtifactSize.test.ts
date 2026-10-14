@@ -8,7 +8,7 @@ import {
 } from "../src/app-shell/canvas/canvasArtifactSize.js";
 
 /**
- * 画布条目的尺寸档位（PRD-Luan-Work.md FR-20 / FR-20.8）。
+ * 画布条目的尺寸档位（PRD-Quin-Work.md FR-20 / FR-20.8）。
  *
  * 这一层要钉住的是"HTML 单独一档且更高"：它是要在框里读的页面，按文件卡那档给
  * （260×380）会窄到只能看个标题——而尺寸档位又是跨会话稳定的相对关系，不能随手改。

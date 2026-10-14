@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  parseLuanProcessDiagnostic,
-  LUAN_PROCESS_DIAGNOSTIC_PREFIX,
-  LUAN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS,
-} from "@luan/shared/process-diagnostic";
-import { hostResponseMessageSchema } from "@luan/shared";
+  parseQuinProcessDiagnostic,
+  QUIN_PROCESS_DIAGNOSTIC_PREFIX,
+  QUIN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS,
+} from "@quin/shared/process-diagnostic";
+import { hostResponseMessageSchema } from "@quin/shared";
 
 const diagnostic = {
   version: 1,
@@ -19,9 +19,9 @@ const diagnostic = {
 
 describe("CLI process diagnostic contract", () => {
   it("preserves multiline stack in one stderr frame and validates Host IPC", () => {
-    const line = LUAN_PROCESS_DIAGNOSTIC_PREFIX + JSON.stringify(diagnostic);
+    const line = QUIN_PROCESS_DIAGNOSTIC_PREFIX + JSON.stringify(diagnostic);
     expect(line.split("\n")).toHaveLength(1);
-    expect(parseLuanProcessDiagnostic(line)).toEqual(diagnostic);
+    expect(parseQuinProcessDiagnostic(line)).toEqual(diagnostic);
     expect(
       hostResponseMessageSchema.parse({
         type: "agent-process-exception",
@@ -43,15 +43,15 @@ describe("CLI process diagnostic contract", () => {
       { ...diagnostic, message: "x".repeat(4001) },
     ]) {
       expect(
-        parseLuanProcessDiagnostic(LUAN_PROCESS_DIAGNOSTIC_PREFIX + JSON.stringify(value)),
+        parseQuinProcessDiagnostic(QUIN_PROCESS_DIAGNOSTIC_PREFIX + JSON.stringify(value)),
       ).toBeUndefined();
     }
     for (const line of [
       "Error: ordinary stderr",
-      LUAN_PROCESS_DIAGNOSTIC_PREFIX + "{",
-      LUAN_PROCESS_DIAGNOSTIC_PREFIX + "x".repeat(LUAN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS),
+      QUIN_PROCESS_DIAGNOSTIC_PREFIX + "{",
+      QUIN_PROCESS_DIAGNOSTIC_PREFIX + "x".repeat(QUIN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS),
     ]) {
-      expect(parseLuanProcessDiagnostic(line)).toBeUndefined();
+      expect(parseQuinProcessDiagnostic(line)).toBeUndefined();
     }
   });
 });

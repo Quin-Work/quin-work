@@ -1,5 +1,5 @@
-import type { BrowserCommand, BrowserCommandResult } from "@luan/shared";
-import { browserSnapshotSchema } from "@luan/shared";
+import type { BrowserCommand, BrowserCommandResult } from "@quin/shared";
+import { browserSnapshotSchema } from "@quin/shared";
 import { EVALUATE_SCRIPT, SNAPSHOT_SCRIPT, VIEWPORT_SCRIPT } from "./browserCommandScripts.js";
 import {
   DEFAULT_NAVIGATE_SETTLE_MS,

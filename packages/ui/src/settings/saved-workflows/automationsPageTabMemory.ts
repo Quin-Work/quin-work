@@ -4,7 +4,7 @@
 // 不进 Zustand、不跨窗口广播。
 import type { AutomationsPageTab } from "@/settings/saved-workflows/AutomationsPageTitleSwitch.js";
 
-const STORAGE_KEY = "luan-automations-page-tab";
+const STORAGE_KEY = "quin-automations-page-tab";
 
 function storage(): Storage | null {
   try {

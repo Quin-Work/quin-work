@@ -1,7 +1,7 @@
 import { isMap, parse as parseYaml, parseDocument } from "yaml";
 
 /**
- * 身份文档的 frontmatter 读写（PRD-Luan-Work.md FR-19.6）。
+ * 身份文档的 frontmatter 读写（PRD-Quin-Work.md FR-19.6）。
  *
  * 与 `packages/services/src/memory/memoryFrontmatter.ts` 同款做法，理由也一样：
  *

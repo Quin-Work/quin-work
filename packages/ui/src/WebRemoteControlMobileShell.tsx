@@ -4,7 +4,7 @@ import {
   resolveWebRemoteControlWorkspaceKey,
   type WebRemoteControlMobileNavigationIntent,
   type WebRemoteControlWorkspaceListResult,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   WebRemoteControlMobileTaskHome,
@@ -13,7 +13,7 @@ import {
   type WebRemoteControlMobileTaskHomePreferences,
 } from "@/WebRemoteControlMobileTaskHome.js";
 import { WebRemoteControlThemeMenu } from "@/WebRemoteControlThemeMenu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import type { WebRemoteControlTerminalTransportState } from "@/root/types.js";
 import type { WebRemoteControlWorkspaceSwitcherApi } from "@/root/types.js";
@@ -22,7 +22,7 @@ import { useWebRemoteControlTerminalTransportState } from "@/webRemoteControlTer
 type WebRemoteControlMobilePage = "home" | "chat";
 
 interface WebRemoteControlMobileHistoryState {
-  luanMobilePage?: WebRemoteControlMobilePage;
+  quinMobilePage?: WebRemoteControlMobilePage;
 }
 
 export function isWebRemoteControlMobileChatHistoryState(
@@ -31,7 +31,7 @@ export function isWebRemoteControlMobileChatHistoryState(
   return (
     typeof state === "object" &&
     state !== null &&
-    (state as WebRemoteControlMobileHistoryState).luanMobilePage === "chat"
+    (state as WebRemoteControlMobileHistoryState).quinMobilePage === "chat"
   );
 }
 
@@ -44,7 +44,7 @@ function pushWebRemoteControlMobileChatHistory() {
     return;
   }
 
-  window.history.pushState({ luanMobilePage: "chat" }, "");
+  window.history.pushState({ quinMobilePage: "chat" }, "");
 }
 
 function resolveInitialWebRemoteControlMobilePage(
@@ -106,7 +106,7 @@ export function WebRemoteControlMobileShell({
   sidePaneContent?: ReactNode;
   webRemoteControlTerminalTransportState?: WebRemoteControlTerminalTransportState;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [currentPage, setCurrentPage] = useState<WebRemoteControlMobilePage>(() =>
     resolveInitialWebRemoteControlMobilePage(initialNavigationIntent),
   );

@@ -1,16 +1,16 @@
-import type { ILuanTaskService } from "@luan/services";
+import type { IQuinTaskService } from "@quin/services";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 import { logger } from "@/logger.js";
 
 export function releaseWorkspaceRuntimeAfterProjectRemoval({
   tab,
-  luanTaskService,
+  quinTaskService,
 }: {
   tab: Pick<WorkspaceTabState, "workspacePath" | "workspaceIdentity">;
-  luanTaskService: Pick<ILuanTaskService, "releaseWorkspacePreparation">;
+  quinTaskService: Pick<IQuinTaskService, "releaseWorkspacePreparation">;
 }): void {
   const workspaceIdentity = tab.workspaceIdentity?.trim() || undefined;
-  void luanTaskService
+  void quinTaskService
     .releaseWorkspacePreparation({
       workspacePath: tab.workspacePath,
       ...(workspaceIdentity ? { workspaceIdentity } : {}),

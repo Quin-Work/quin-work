@@ -8,10 +8,10 @@ import { memo, useEffect, useMemo, useState } from "react";
 import {
   TID_V4_SUBAGENT_DRILLDOWN,
   testId,
-} from "@luan/shared";
-import type { ConversationRow } from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared";
+import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
 import { ConversationRowView } from "@/v4/ConversationRowView.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 import type { SessionLease } from "@/v4/sessionDataLayer.js";
 import { useConversationProjection } from "@/v4/useConversationProjection.js";
@@ -38,7 +38,7 @@ export const SubagentDrilldown = memo(function SubagentDrilldown({
   childSessionId,
   context,
 }: SubagentDrilldownProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { layer } = useV4Conversation();
   const [lease, setLease] = useState<SessionLease | null>(null);
   useEffect(() => {

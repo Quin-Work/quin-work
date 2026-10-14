@@ -3,7 +3,7 @@ import type {
   CommandAck,
   CommandEnvelope,
   ConversationSnapshot,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
   PENDING_COMMAND_TTL_MS,
   PendingCommandRegistry,

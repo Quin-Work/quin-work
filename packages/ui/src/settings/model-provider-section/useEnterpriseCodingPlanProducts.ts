@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import type { ProviderFamilyDomain } from "@luan/shared";
+import type { ProviderFamilyDomain } from "@quin/shared";
 import {
   codingPlanSurfaceUnavailable,
   type CodingPlanSurfaceStatus,

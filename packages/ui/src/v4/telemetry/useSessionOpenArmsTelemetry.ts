@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
-import { createSessionTraceId } from "@luan/shared";
-import type { ConversationOpenTiming, ConversationSnapshot } from "@luan/shared/luan-protocol-v4";
+import { createSessionTraceId } from "@quin/shared";
+import type { ConversationOpenTiming, ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
 import {
   reportSessionOpenResult,
   reportSessionOpenStart,

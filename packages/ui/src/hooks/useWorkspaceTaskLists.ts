@@ -1,10 +1,10 @@
 /* eslint-disable max-lines -- workspace 行任务列表需要把分片查询、缓存展示和跨端 membership 订阅保持在同一 hook 内，拆分会增加缓存一致性风险。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { IServiceAccessor } from "@luan/services";
-import type { LuanWorkspaceEvent } from "@luan/shared";
+import type { IServiceAccessor } from "@quin/services";
+import type { QuinWorkspaceEvent } from "@quin/shared";
 import { logger } from "@/logger.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
-import { useLuanSessionStore, selectWorkspaceLuanState } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore, selectWorkspaceQuinState } from "@/store/quinSessionStore.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 import {
   buildTaskEntityKey,
@@ -33,7 +33,7 @@ import {
 } from "@/hooks/workspaceTaskListRefreshSignatures.js";
 import { shouldRefetchTaskListMembershipForWorkspaceEvent } from "@/lib/taskListRefreshPolicy.js";
 import { syncTaskUnreadFromStatusWorkspaceEvent } from "@/lib/taskStatusUnreadSync.js";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { fetchTaskListMembershipSetsForEndpointsCached } from "@/lib/taskListMembershipSets.js";
 import { buildTaskListResult } from "@/v4/buildTaskListResultFromSessions.js";
 import {
@@ -68,7 +68,7 @@ interface WorkspaceTaskListEndpointShard {
 interface WorkspaceTaskListGroupResult {
   workspacePath: string;
   workspaceIdentity?: string;
-  items: LuanTaskMeta[];
+  items: QuinTaskMeta[];
   total: number;
   hasMore: boolean;
   unreadTaskKeys: string[];
@@ -99,9 +99,9 @@ function updateBlockingLoadingState(
 // workspace 分组结果以 tasks-index task rows 为持久行，sessions-index 只补 activity/detail。
 // remote shard 使用自己的 endpoint task service，返回与旧协议同形的 group map。
 async function buildWorkspaceGroupsFromSessions(params: {
-  service: IServiceAccessor["luanTaskService"];
+  service: IServiceAccessor["quinTaskService"];
   scopes: Array<{ workspacePath: string; workspaceIdentity?: string }>;
-  sessions: LuanTaskMeta[];
+  sessions: QuinTaskMeta[];
   sortBy: "created" | "updated";
   /** 差量更新：membership 只随 membershipVersion 变化，按版本缓存避免每次内容帧都重拉。 */
   membershipCacheKey: string;
@@ -162,7 +162,7 @@ async function buildWorkspaceGroupsFromSessions(params: {
  * 依赖 sessions-index 聚合层的引用稳定化：条目引用不变 = 内容等价。
  * 前后两轮 items 里引用有出入的条目所属的 workspace 才算"有变化"。
  */
-function diffChangedWorkspaceKeys(previous: LuanTaskMeta[], next: LuanTaskMeta[]): Set<string> {
+function diffChangedWorkspaceKeys(previous: QuinTaskMeta[], next: QuinTaskMeta[]): Set<string> {
   const changed = new Set<string>();
   const previousSet = new Set(previous);
   const nextSet = new Set(next);
@@ -226,11 +226,11 @@ export function useWorkspaceTaskLists(params: {
   const nextRequestIdRef = useRef(0);
   const rerunRequestedRef = useRef(false);
   const groupCacheRef = useRef<Map<string, WorkspaceTaskListGroup>>(new Map());
-  const taskListVersionSignature = useLuanSessionStore((state) =>
+  const taskListVersionSignature = useQuinSessionStore((state) =>
     buildWorkspaceTaskListVersionSignature(
       params.workspaceTabs.map((tab) => {
         const workspaceKey = buildTaskWorkspaceKey(tab.workspacePath, tab.workspaceIdentity);
-        const workspaceState = selectWorkspaceLuanState(
+        const workspaceState = selectWorkspaceQuinState(
           state,
           tab.workspacePath,
           tab.workspaceIdentity,
@@ -389,7 +389,7 @@ export function useWorkspaceTaskLists(params: {
             ? { workspaceIdentity: config.scope.workspaceIdentity }
             : {}),
           ...(shard.shardKey === "__base__" ? {} : { endpointKey: shard.shardKey }),
-          agentService: shard.services.luanAgentService,
+          agentService: shard.services.quinAgentService,
         })),
       ),
     [endpointShards],
@@ -529,7 +529,7 @@ export function useWorkspaceTaskLists(params: {
             // 本机和 remote shard 都以各自 endpoint 的 tasks-index 行为集合，
             // 再用同 endpoint/workspace 的 sessions-index activity/detail enrich。
             const groupByWorkspaceKey = await buildWorkspaceGroupsFromSessions({
-              service: shard.services.luanTaskService,
+              service: shard.services.quinTaskService,
               scopes: shardConfigs.map((config) => config.scope),
               sessions: sessionsForRequest,
               sortBy: params.sortBy,
@@ -623,7 +623,7 @@ export function useWorkspaceTaskLists(params: {
   // 防环：cache 标脏会引发 re-render，若父组件每次渲染重建 workspaceTabs 数组，
   // scope 数组身份会跟着换新；这里只认「items 引用 / 归属版本」的真实变化，避免 setState 死循环。
   const lastSessionsRefreshRef = useRef<{
-    items: LuanTaskMeta[];
+    items: QuinTaskMeta[];
     membershipVersion: number;
   } | null>(null);
   useEffect(() => {
@@ -673,12 +673,12 @@ export function useWorkspaceTaskLists(params: {
       );
 
       for (const config of configByWorkspaceKey.values()) {
-        const disposable = shard.services.luanTaskService.onDynamicWorkspaceEvent({
+        const disposable = shard.services.quinTaskService.onDynamicWorkspaceEvent({
           workspacePath: config.scope.workspacePath,
           ...(config.scope.workspaceIdentity
             ? { workspaceIdentity: config.scope.workspaceIdentity }
             : {}),
-        })((event: LuanWorkspaceEvent) => {
+        })((event: QuinWorkspaceEvent) => {
           if (event.type !== "workspace_task_list_changed") {
             return;
           }
@@ -692,7 +692,7 @@ export function useWorkspaceTaskLists(params: {
           syncTaskUnreadFromStatusWorkspaceEvent({
             activeWorkspace: activeWorkspaceRef.current,
             event,
-            service: shard.services.luanTaskService,
+            service: shard.services.quinTaskService,
           });
           if (!shouldRefetchTaskListMembershipForWorkspaceEvent(event)) {
             return;

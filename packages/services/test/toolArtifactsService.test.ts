@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { sanitizeToolArtifactPathSegment } from "@luan/shared/tool-artifacts";
+import { sanitizeToolArtifactPathSegment } from "@quin/shared/tool-artifacts";
 import { createToolArtifactsService } from "../src/session/toolArtifactsService.js";
 
 /**
@@ -20,7 +20,7 @@ const ID_A = "tool-result-3f2504e0-4f89-41d3-9a0c-0305e82c3301";
 const ID_B = "tool-result-3f2504e0-4f89-41d3-9a0c-0305e82c3302";
 const SESSION_1 = "sess_11111111-1111-4111-8111-111111111111";
 const SESSION_2 = "sess_22222222-2222-4222-8222-222222222222";
-const WORKSPACE = "C:\\Users\\tester\\.luan\\workspace\\default";
+const WORKSPACE = "C:\\Users\\tester\\.quin\\workspace\\default";
 
 /** 只回答"这个 workspace 有哪些 taskId"的替身（真实实现是任务索引）。 */
 function taskScopeOf(taskIds: readonly string[]) {
@@ -30,7 +30,7 @@ function taskScopeOf(taskIds: readonly string[]) {
 }
 
 async function withRoot<T>(run: (root: string) => Promise<T>): Promise<T> {
-  const root = await mkdtemp(join(tmpdir(), "luan-host-artifacts-"));
+  const root = await mkdtemp(join(tmpdir(), "quin-host-artifacts-"));
   try {
     return await run(root);
   } finally {
@@ -118,7 +118,7 @@ test("只认产物文件名：别的文件不进清单，且不含磁盘路径",
     assert.equal(listed[0]?.id, ID_A);
     assert.equal(listed[0]?.contentType, "image/png");
     assert.equal(listed[0]?.bytes, 3);
-    assert.equal(listed[0]?.uri, `luan-artifact://${SESSION_1}/${ID_A}`);
+    assert.equal(listed[0]?.uri, `quin-artifact://${SESSION_1}/${ID_A}`);
     // 渲染层不该拿到 Host 的绝对路径。
     assert.equal("path" in (listed[0] as object), false);
   });
@@ -169,11 +169,11 @@ test("任务索引读不到：空清单（不抛异常）", async () => {
 async function withFakeHome<T>(
   run: (home: string, env: NodeJS.ProcessEnv) => Promise<T>,
 ): Promise<T> {
-  const home = await mkdtemp(join(tmpdir(), "luan-home-"));
+  const home = await mkdtemp(join(tmpdir(), "quin-home-"));
   const previousHome = process.env.HOME;
   const previousUserProfile = process.env.USERPROFILE;
-  const previousStorageDir = process.env.LUAN_STORAGE_DIR;
-  delete process.env.LUAN_STORAGE_DIR;
+  const previousStorageDir = process.env.QUIN_STORAGE_DIR;
+  delete process.env.QUIN_STORAGE_DIR;
   process.env.HOME = home;
   process.env.USERPROFILE = home;
   try {
@@ -183,14 +183,14 @@ async function withFakeHome<T>(
     else process.env.HOME = previousHome;
     if (previousUserProfile === undefined) delete process.env.USERPROFILE;
     else process.env.USERPROFILE = previousUserProfile;
-    if (previousStorageDir !== undefined) process.env.LUAN_STORAGE_DIR = previousStorageDir;
+    if (previousStorageDir !== undefined) process.env.QUIN_STORAGE_DIR = previousStorageDir;
     await rm(home, { force: true, recursive: true });
   }
 }
 
-test("默认根：没有配置文件时用 <home>/.luan/cli/artifacts", async () => {
+test("默认根：没有配置文件时用 <home>/.quin/cli/artifacts", async () => {
   await withFakeHome(async (home) => {
-    const root = join(home, ".luan", "cli", "artifacts");
+    const root = join(home, ".quin", "cli", "artifacts");
     await seed(root, SESSION_1, `call-1-${ID_A}.png`, "abc");
     // 故意不带 artifactsRootDir：走默认解析。
     const service = createToolArtifactsService({ taskScope: taskScopeOf([SESSION_1]) });
@@ -205,14 +205,14 @@ test("默认根：没有配置文件时用 <home>/.luan/cli/artifacts", async ()
 test("默认根：config.json 改过 storage.dir 时跟着改（不再静默读空）", async () => {
   await withFakeHome(async (home) => {
     const customRoot = join(home, "custom-storage");
-    await mkdir(join(home, ".luan", "cli"), { recursive: true });
+    await mkdir(join(home, ".quin", "cli"), { recursive: true });
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({ storage: { dir: customRoot } }),
     );
     await seed(join(customRoot, "cli", "artifacts"), SESSION_1, `call-1-${ID_A}.png`, "abc");
     // 默认位置也放一份，用来证明读的是配置指定的那一份、不是"两个都读"。
-    await seed(join(home, ".luan", "cli", "artifacts"), SESSION_1, `call-2-${ID_B}.png`, "abc");
+    await seed(join(home, ".quin", "cli", "artifacts"), SESSION_1, `call-2-${ID_B}.png`, "abc");
 
     const service = createToolArtifactsService({ taskScope: taskScopeOf([SESSION_1]) });
     const listed = await service.list({ workspacePath: WORKSPACE });
@@ -223,19 +223,19 @@ test("默认根：config.json 改过 storage.dir 时跟着改（不再静默读�
   });
 });
 
-test("默认根：LUAN_STORAGE_DIR 优先于 config.json（与运行时写入方同优先级）", async () => {
+test("默认根：QUIN_STORAGE_DIR 优先于 config.json（与运行时写入方同优先级）", async () => {
   await withFakeHome(async (home) => {
     const configRoot = join(home, "from-config");
     const envRoot = join(home, "from-env");
-    await mkdir(join(home, ".luan", "cli"), { recursive: true });
+    await mkdir(join(home, ".quin", "cli"), { recursive: true });
     await writeFile(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({ storage: { dir: configRoot } }),
     );
     await seed(join(configRoot, "cli", "artifacts"), SESSION_1, `call-1-${ID_B}.png`, "abc");
     await seed(join(envRoot, "cli", "artifacts"), SESSION_1, `call-1-${ID_A}.png`, "abc");
 
-    process.env.LUAN_STORAGE_DIR = envRoot;
+    process.env.QUIN_STORAGE_DIR = envRoot;
     const service = createToolArtifactsService({ taskScope: taskScopeOf([SESSION_1]) });
     const listed = await service.list({ workspacePath: WORKSPACE });
     assert.deepEqual(
@@ -273,7 +273,7 @@ test("read：产物已被清理时返回 null（按读不到处理，不重试�
         id: ID_B,
         mtimeMs: 1,
         sessionId: SESSION_1,
-        uri: `luan-artifact://${SESSION_1}/${ID_B}`,
+        uri: `quin-artifact://${SESSION_1}/${ID_B}`,
       },
     });
     assert.equal(bytes, null);

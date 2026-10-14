@@ -19,7 +19,7 @@ import type {
   V4ConversationWorkflowRunArtifactsResult,
   WorkflowRunArtifact,
   WorkflowRunArtifactSummary,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 
 vi.mock("@/logger.js", () => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() },

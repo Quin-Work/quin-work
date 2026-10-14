@@ -9,7 +9,7 @@ import {
 } from "../src/config/builtin-pricing.js";
 
 /**
- * 内置参考价（PRD-Luan-Work.md FR-10 的成本追踪）。
+ * 内置参考价（PRD-Quin-Work.md FR-10 的成本追踪）。
  *
  * 这一层的价值全在"**数字对不对**"与"**该不该命中**"：
  *   - 数字写错了，报表会给出一个看起来很确定的错数（比"未知"更糟）；

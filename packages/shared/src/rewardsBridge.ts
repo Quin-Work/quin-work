@@ -5,7 +5,7 @@ export function installRewardsPageBridge() {
   // 持久分区可能遗留上次账号；在业务脚本运行前清除，等待本次 App 注入完成。
   const storage = (globalThis as unknown as { localStorage: { removeItem: (key: string) => void } })
     .localStorage;
-  for (const key of ["oauth:zai:access_token", "oauth:bigmodel:access_token", "luanjwttoken"])
+  for (const key of ["oauth:zai:access_token", "oauth:bigmodel:access_token", "quinjwttoken"])
     storage.removeItem(key);
   const window = (
     globalThis as unknown as {
@@ -18,7 +18,7 @@ export function installRewardsPageBridge() {
     locale: new Set<(value: unknown) => void>(),
     auth: new Set<(value: unknown) => void>(),
   };
-  window.addEventListener("luan-rewards-context", (event) => {
+  window.addEventListener("quin-rewards-context", (event) => {
     const next = (event as CustomEvent).detail;
     if (
       !next ||
@@ -39,7 +39,7 @@ export function installRewardsPageBridge() {
       }
     }
   });
-  Object.defineProperty(window, "luanBridge", {
+  Object.defineProperty(window, "quinBridge", {
     configurable: false,
     writable: false,
     value: {
@@ -79,13 +79,13 @@ export function createRewardsInjectionScript(
     snapshot.auth.status === "ready"
       ? {
           [`oauth:${snapshot.auth.provider}:access_token`]: credentials.oauth?.trim() || null,
-          luanjwttoken: credentials.jwt?.trim() || null,
+          quinjwttoken: credentials.jwt?.trim() || null,
         }
       : {};
   return `(() => {
     ${expectedUrl ? `if (window.location.href !== ${JSON.stringify(expectedUrl)}) return;` : ""}
-    for (const key of ["oauth:zai:access_token", "oauth:bigmodel:access_token", "luanjwttoken"]) localStorage.removeItem(key);
+    for (const key of ["oauth:zai:access_token", "oauth:bigmodel:access_token", "quinjwttoken"]) localStorage.removeItem(key);
     for (const [key, value] of Object.entries(${JSON.stringify(values)})) if (value) localStorage.setItem(key, value);
-    window.dispatchEvent(new CustomEvent("luan-rewards-context", { detail: ${JSON.stringify(snapshot)} }));
+    window.dispatchEvent(new CustomEvent("quin-rewards-context", { detail: ${JSON.stringify(snapshot)} }));
   })()`;
 }

@@ -7,15 +7,15 @@ import test from "node:test";
 import { getUserCliConfigPath, syncPersonaToAgentConfig } from "../src/setting/personaSync.js";
 
 /**
- * 称呼与身份同步进 agent 配置（PRD-Luan-Work.md N7）。
+ * 称呼与身份同步进 agent 配置（PRD-Quin-Work.md N7）。
  *
- * 这一层最怕的是**把别人的字段写丢**：`~/.luan/cli/config.json` 里还有 MCP 服务器、
+ * 这一层最怕的是**把别人的字段写丢**：`~/.quin/cli/config.json` 里还有 MCP 服务器、
  * 权限模式等字段，读改写时必须原样保留。所以这里的断言不只看 persona 写没写进去，
  * 还要看**其它键有没有被保住**。
  */
 
 async function withHome<T>(run: (homeDir: string) => Promise<T>): Promise<T> {
-  const homeDir = await mkdtemp(join(tmpdir(), "luan-persona-"));
+  const homeDir = await mkdtemp(join(tmpdir(), "quin-persona-"));
   try {
     return await run(homeDir);
   } finally {
@@ -40,14 +40,14 @@ test("写入 persona：值进入 agent 配置，且**其它键原样保留**", a
     );
 
     const result = await syncPersonaToAgentConfig(
-      { assistantName: "Luan Work", autonomy: "balanced", userName: "老板" },
+      { assistantName: "Quin Work", autonomy: "balanced", userName: "老板" },
       { homeDir },
     );
 
     assert.equal(result.written, true);
     const config = await readConfig(homeDir);
     assert.deepEqual(config["persona"], {
-      assistantName: "Luan Work",
+      assistantName: "Quin Work",
       autonomy: "balanced",
       userName: "老板",
     });
@@ -99,14 +99,14 @@ test('逐字段清理：只剩空串的字段不进配置（不会写出 ""）',
 test("同一次写入也带上 outputStyleRef（FR-19.18）：一个写者，两个键", async () => {
   await withHome(async (homeDir) => {
     const result = await syncPersonaToAgentConfig(
-      { assistantName: "鸾" },
+      { assistantName: "小囊" },
       { homeDir, outputStyleRef: "demo@inline:深夜专注" },
     );
     const config = await readConfig(homeDir);
 
     assert.equal(result.outputStyleRef, "demo@inline:深夜专注");
     assert.equal(config["outputStyleRef"], "demo@inline:深夜专注");
-    assert.deepEqual(config["persona"], { assistantName: "鸾" });
+    assert.deepEqual(config["persona"], { assistantName: "小囊" });
   });
 });
 
@@ -136,7 +136,7 @@ test("传 null / 空串表示清掉选择（跟随身份文件）", async () => 
 test("同一次写入也带上 usageBudget（FR-10.6）：一个写者，三个键", async () => {
   await withHome(async (homeDir) => {
     const result = await syncPersonaToAgentConfig(
-      { assistantName: "鸾" },
+      { assistantName: "小囊" },
       {
         homeDir,
         outputStyleRef: "demo@inline:深夜专注",
@@ -154,7 +154,7 @@ test("同一次写入也带上 usageBudget（FR-10.6）：一个写者，三个�
       month: { limit: 100 },
     });
     // 三个键互不干扰：改预算不该顺手清掉人设。
-    assert.deepEqual(config["persona"], { assistantName: "鸾" });
+    assert.deepEqual(config["persona"], { assistantName: "小囊" });
     assert.equal(config["outputStyleRef"], "demo@inline:深夜专注");
   });
 });
@@ -182,7 +182,7 @@ test("没传 usageBudget 时不动这一项（只改预算不能顺手清掉预�
 test("同一次写入也带上 usageRouting（FR-10.7）：四个键互不干扰", async () => {
   await withHome(async (homeDir) => {
     const result = await syncPersonaToAgentConfig(
-      { assistantName: "鸾" },
+      { assistantName: "小囊" },
       {
         homeDir,
         outputStyleRef: "demo@inline:专注",
@@ -195,7 +195,7 @@ test("同一次写入也带上 usageRouting（FR-10.7）：四个键互不干扰
     assert.deepEqual(result.usageRouting, { strategy: "cheapest" });
     assert.deepEqual(config["usageRouting"], { strategy: "cheapest" });
     assert.deepEqual(config["usageBudget"], { day: { limit: 5 } });
-    assert.deepEqual(config["persona"], { assistantName: "鸾" });
+    assert.deepEqual(config["persona"], { assistantName: "小囊" });
     assert.equal(config["outputStyleRef"], "demo@inline:专注");
   });
 });
@@ -295,7 +295,7 @@ test("OS 沙箱开关写进 agent 配置；改档位不会把开关抹掉，反�
 });
 
 /**
- * 过滤设置写进 CLI 配置（PRD-Luan-Work.md FR-15.10）。
+ * 过滤设置写进 CLI 配置（PRD-Quin-Work.md FR-15.10）。
  *
  * 两条与"字段多"无关、与"静默不一致"有关的口径：
  * ① 三个字段是**一组策略**，整段替换——逐字段合并会让"用户清空地址"变成"地址还留着"，
@@ -306,7 +306,7 @@ test("OS 沙箱开关写进 agent 配置；改档位不会把开关抹掉，反�
 test("imageSafety：整段写入，且与 persona 共用一次读改写", async () => {
   await withHome(async (homeDir) => {
     const result = await syncPersonaToAgentConfig(
-      { assistantName: "小鸾" },
+      { assistantName: "小小囊" },
       {
         homeDir,
         imageSafety: { classifierUrl: "http://127.0.0.1:9000/check", enabled: true, threshold: 0.7 },
@@ -320,18 +320,18 @@ test("imageSafety：整段写入，且与 persona 共用一次读改写", async 
       threshold: 0.7,
     });
     // persona 与它同批写入，互不覆盖。
-    assert.deepEqual(written["persona"], { assistantName: "小鸾" });
+    assert.deepEqual(written["persona"], { assistantName: "小小囊" });
   });
 });
 
 test("imageSafety：写两次时第二次整段替换（不残留上一版的地址）", async () => {
   await withHome(async (homeDir) => {
     await syncPersonaToAgentConfig(
-      { assistantName: "小鸾" },
+      { assistantName: "小小囊" },
       { homeDir, imageSafety: { enabled: true } },
     );
     await syncPersonaToAgentConfig(
-      { assistantName: "小鸾" },
+      { assistantName: "小小囊" },
       {
         homeDir,
         imageSafety: { classifierUrl: "http://127.0.0.1:9100/check", enabled: true },

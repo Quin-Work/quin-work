@@ -1,4 +1,4 @@
-import { mintBrokerSocketPath } from "@luan/cua/broker";
+import { mintBrokerSocketPath } from "@quin/cua/broker";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
 import { resolveWindowsCuaRuntime } from "#src/cua-permission-broker/windowsCuaDevRuntime.js";
 

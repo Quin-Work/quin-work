@@ -1,16 +1,16 @@
-import type { LuanInteractionRequestOrigin } from "@luan/shared";
+import type { QuinInteractionRequestOrigin } from "@quin/shared";
 import { cn } from "@/components/lib/utils.js";
 import { Badge } from "@/components/ui/badge.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function InteractionRequestOriginBadge({
   className,
   origin,
 }: {
   className?: string;
-  origin?: LuanInteractionRequestOrigin;
+  origin?: QuinInteractionRequestOrigin;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   if (origin?.kind !== "subagent") {
     return null;
   }

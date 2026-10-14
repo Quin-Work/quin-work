@@ -1,8 +1,8 @@
 import { useState, type MouseEvent } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import type { SkillSyncCandidate } from "@luan/shared";
+import type { SkillSyncCandidate } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export interface RemoteSkillSyncRow {
   candidate: SkillSyncCandidate;
@@ -39,7 +39,7 @@ export function RemoteSkillSyncSelectionList({
   emptyMessageId?: string;
   onToggle: (skillId: string, checked: boolean) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [expandedDescriptionIds, setExpandedDescriptionIds] = useState<Set<string>>(new Set());
 
   const toggleDescription = (skillId: string) => {

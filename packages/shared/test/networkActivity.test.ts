@@ -4,10 +4,10 @@ import {
   describeNetworkHost,
   createNetworkActivityLog,
   type NetworkActivityEntry,
-} from "@luan/shared";
+} from "@quin/shared";
 
 /**
- * Host 出网记录（PRD-Luan-Work.md FR-3.9 的数据层）。
+ * Host 出网记录（PRD-Quin-Work.md FR-3.9 的数据层）。
  *
  * 三条边界值得钉住，它们都是"隐私仪表盘"这类功能的经典翻车点：
  * 1. **只记 host**：预签名 URL 的 query 里带凭据，记了就等于把它留在内存里；
@@ -33,7 +33,7 @@ test("非 http(s) 与非 URL 一律返回空串（调用方据此跳过记录）
   for (const value of [
     "file:///tmp/x",
     "data:text/plain,hi",
-    "luan-artifact://abc",
+    "quin-artifact://abc",
     "not a url",
     "",
   ]) {

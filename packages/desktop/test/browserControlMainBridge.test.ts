@@ -3,7 +3,7 @@ import {
   createBrowserControlMainBridge,
   type BrowserExecuteRequestMessage,
 } from "../src/host/browserControlMainBridge.js";
-import type { BrowserCommand, BrowserCommandResult } from "@luan/contracts";
+import type { BrowserCommand, BrowserCommandResult } from "@quin/contracts";
 
 const NAV: BrowserCommand = { method: "navigate", url: "https://example.com" };
 
@@ -16,7 +16,7 @@ describe("browserControlMainBridge", () => {
     const [descriptor] = await bridge.list();
     expect(descriptor).toMatchObject({
       type: "iab",
-      name: "Luan Work In-app Browser",
+      name: "Quin Work In-app Browser",
       generation: expect.any(Number),
       capabilities: {
         browser: [expect.objectContaining({ id: "visibility" })],
@@ -88,7 +88,7 @@ describe("browserControlMainBridge", () => {
           startedAt: 1,
           updatedAt: 2,
           artifact: {
-            path: "/tmp/luan-recording.webm",
+            path: "/tmp/quin-recording.webm",
             mimeType: "video/webm",
             width: 1280,
             height: 720,
@@ -108,7 +108,7 @@ describe("browserControlMainBridge", () => {
       expect.objectContaining({
         outputPath: "recordings/demo.webm",
         workspacePath: "/workspace",
-        localPath: "/tmp/luan-recording.webm",
+        localPath: "/tmp/quin-recording.webm",
       }),
     );
     bridge.dispose();

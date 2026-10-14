@@ -6,15 +6,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createMcpSyncService } from "../src/mcp-sync/mcpSyncService.js";
 
 function makeHome() {
-  return mkdtempSync(join(tmpdir(), "luan-mcp-sync-home-"));
+  return mkdtempSync(join(tmpdir(), "quin-mcp-sync-home-"));
 }
 
-async function writeLuanUserMcp(
+async function writeQuinUserMcp(
   home: string,
   servers: Record<string, Record<string, unknown>>,
 ) {
-  const configPath = join(home, ".luan", "cli", "config.json");
-  await mkdir(join(home, ".luan", "cli"), { recursive: true });
+  const configPath = join(home, ".quin", "cli", "config.json");
+  await mkdir(join(home, ".quin", "cli"), { recursive: true });
   await writeFile(
     configPath,
     `${JSON.stringify({ mcp: { servers } }, null, 2)}\n`,
@@ -35,8 +35,8 @@ async function writeAgentsUserMcp(
   return configPath;
 }
 
-async function readRemoteLuanServers(home: string) {
-  const raw = await readFile(join(home, ".luan", "cli", "config.json"), "utf-8");
+async function readRemoteQuinServers(home: string) {
+  const raw = await readFile(join(home, ".quin", "cli", "config.json"), "utf-8");
   const parsed = JSON.parse(raw) as {
     mcp?: { servers?: Record<string, Record<string, unknown>> };
   };
@@ -54,10 +54,10 @@ describe("mcp sync service", () => {
     process.env.HOME = originalHome;
   });
 
-  it("lists user luan MCP servers as local candidates", async () => {
+  it("lists user quin MCP servers as local candidates", async () => {
     const home = makeHome();
     process.env.HOME = home;
-    await writeLuanUserMcp(home, {
+    await writeQuinUserMcp(home, {
       context7: {
         type: "stdio",
         command: "npx",
@@ -73,8 +73,8 @@ describe("mcp sync service", () => {
       {
         name: "context7",
         enabled: true,
-        source: "luan",
-        path: join(home, ".luan", "cli", "config.json"),
+        source: "quin",
+        path: join(home, ".quin", "cli", "config.json"),
         config: {
           command: "npx",
           args: ["-y", "@upstash/context7-mcp"],
@@ -87,7 +87,7 @@ describe("mcp sync service", () => {
     const home = makeHome();
     process.env.HOME = home;
     // 外部工具/手工编辑写的是 enabled:false；同步侧不能把它当成启用状态。
-    await writeLuanUserMcp(home, {
+    await writeQuinUserMcp(home, {
       context7: {
         type: "stdio",
         command: "npx",
@@ -106,7 +106,7 @@ describe("mcp sync service", () => {
     const home = makeHome();
     process.env.HOME = home;
     // 线上配置里 enable 与 enabled 并存，切换开关后不能再留下自相矛盾的字段。
-    await writeLuanUserMcp(home, {
+    await writeQuinUserMcp(home, {
       context7: {
         command: "npx",
         args: ["-y", "@upstash/context7-mcp"],
@@ -117,12 +117,12 @@ describe("mcp sync service", () => {
 
     await service.saveMcpToUserDirectory({
       action: "set-enabled",
-      source: "luanagentmcp",
+      source: "quinagentmcp",
       name: "context7",
       enabled: false,
     });
 
-    expect((await readRemoteLuanServers(home)).context7).toEqual({
+    expect((await readRemoteQuinServers(home)).context7).toEqual({
       command: "npx",
       args: ["-y", "@upstash/context7-mcp"],
       enabled: false,
@@ -130,12 +130,12 @@ describe("mcp sync service", () => {
 
     await service.saveMcpToUserDirectory({
       action: "set-enabled",
-      source: "luanagentmcp",
+      source: "quinagentmcp",
       name: "context7",
       enabled: true,
     });
 
-    expect((await readRemoteLuanServers(home)).context7).toEqual({
+    expect((await readRemoteQuinServers(home)).context7).toEqual({
       command: "npx",
       args: ["-y", "@upstash/context7-mcp"],
     });
@@ -145,7 +145,7 @@ describe("mcp sync service", () => {
     const home = makeHome();
     process.env.HOME = home;
     // 存量配置只有桌面端历史写入的 enable；同步侧读取时应就地迁移成契约字段 enabled。
-    await writeLuanUserMcp(home, {
+    await writeQuinUserMcp(home, {
       context7: {
         command: "npx",
         args: ["-y", "@upstash/context7-mcp"],
@@ -157,7 +157,7 @@ describe("mcp sync service", () => {
     const result = await service.listLocalUserMcpCandidates();
 
     expect(result.candidates[0]).toMatchObject({ name: "context7", enabled: false });
-    expect((await readRemoteLuanServers(home)).context7).toEqual({
+    expect((await readRemoteQuinServers(home)).context7).toEqual({
       command: "npx",
       args: ["-y", "@upstash/context7-mcp"],
       enabled: false,
@@ -168,7 +168,7 @@ describe("mcp sync service", () => {
     const home = makeHome();
     process.env.HOME = home;
     // 线上事故配置：停用写了 enable:false，但外部导入残留 enabled:true。迁移必须保住停用语义。
-    await writeLuanUserMcp(home, {
+    await writeQuinUserMcp(home, {
       context7: {
         command: "npx",
         args: ["-y", "@upstash/context7-mcp"],
@@ -181,7 +181,7 @@ describe("mcp sync service", () => {
     const result = await service.listLocalUserMcpCandidates();
 
     expect(result.candidates[0]).toMatchObject({ name: "context7", enabled: false });
-    expect((await readRemoteLuanServers(home)).context7).toEqual({
+    expect((await readRemoteQuinServers(home)).context7).toEqual({
       command: "npx",
       args: ["-y", "@upstash/context7-mcp"],
       enabled: false,
@@ -193,8 +193,8 @@ describe("mcp sync service", () => {
     process.env.HOME = home;
     // 迁移必须幂等：没有残留字段时不能重写文件，否则每次列举候选都会动用户的配置。
     // 故意用非规范化的紧凑 JSON 落盘，任何重写都会改变字节内容。
-    const configPath = join(home, ".luan", "cli", "config.json");
-    await mkdir(join(home, ".luan", "cli"), { recursive: true });
+    const configPath = join(home, ".quin", "cli", "config.json");
+    await mkdir(join(home, ".quin", "cli"), { recursive: true });
     const raw = JSON.stringify({
       mcp: {
         servers: {
@@ -223,25 +223,25 @@ describe("mcp sync service", () => {
 
     expect(result).toMatchObject({
       ok: true,
-      path: join(remoteHome, ".luan", "cli"),
+      path: join(remoteHome, ".quin", "cli"),
     });
   });
 
   it("reports remote MCP write preflight failure when cli path is not a directory", async () => {
     const remoteHome = makeHome();
     process.env.HOME = remoteHome;
-    await mkdir(join(remoteHome, ".luan"), { recursive: true });
-    await writeFile(join(remoteHome, ".luan", "cli"), "not a directory");
+    await mkdir(join(remoteHome, ".quin"), { recursive: true });
+    await writeFile(join(remoteHome, ".quin", "cli"), "not a directory");
     const service = createMcpSyncService();
 
     const result = await service.checkRemoteUserMcpWriteAccess();
 
     expect(result.ok).toBe(false);
-    expect(result.path).toBe(join(remoteHome, ".luan", "cli"));
+    expect(result.path).toBe(join(remoteHome, ".quin", "cli"));
     expect(result.error).toBeTruthy();
   });
 
-  it("falls back to user agents MCP servers when luan user MCP is empty", async () => {
+  it("falls back to user agents MCP servers when quin user MCP is empty", async () => {
     const home = makeHome();
     process.env.HOME = home;
     await writeAgentsUserMcp(home, {
@@ -266,7 +266,7 @@ describe("mcp sync service", () => {
   it("imports stdio and HTTP MCP servers while preserving secrets", async () => {
     const localHome = makeHome();
     process.env.HOME = localHome;
-    await writeLuanUserMcp(localHome, {
+    await writeQuinUserMcp(localHome, {
       context7: {
         type: "stdio",
         command: "npx",
@@ -299,7 +299,7 @@ describe("mcp sync service", () => {
       { name: "context7", status: "synced" },
       { name: "docsApi", status: "synced" },
     ]);
-    const remoteServers = await readRemoteLuanServers(remoteHome);
+    const remoteServers = await readRemoteQuinServers(remoteHome);
     expect(remoteServers.context7).toMatchObject({
       command: "npx",
       args: ["-y", "@upstash/context7-mcp"],
@@ -327,8 +327,8 @@ describe("mcp sync service", () => {
           {
             id: "docs-api",
             name: "docsApi",
-            source: "luan",
-            path: "/Users/local/.luan/cli/config.json",
+            source: "quin",
+            path: "/Users/local/.quin/cli/config.json",
             enabled: true,
             config: {
               type: "http",
@@ -341,7 +341,7 @@ describe("mcp sync service", () => {
         overwrite: false,
       });
 
-      const configMode = (await stat(join(remoteHome, ".luan", "cli", "config.json")))
+      const configMode = (await stat(join(remoteHome, ".quin", "cli", "config.json")))
         .mode;
       expect(configMode & 0o777).toBe(0o600);
     } finally {
@@ -349,10 +349,10 @@ describe("mcp sync service", () => {
     }
   });
 
-  it("fails remote import without overwriting an invalid luan config file", async () => {
+  it("fails remote import without overwriting an invalid quin config file", async () => {
     const localHome = makeHome();
     process.env.HOME = localHome;
-    await writeLuanUserMcp(localHome, {
+    await writeQuinUserMcp(localHome, {
       context7: {
         type: "stdio",
         command: "npx",
@@ -367,8 +367,8 @@ describe("mcp sync service", () => {
 
     const remoteHome = makeHome();
     process.env.HOME = remoteHome;
-    const invalidConfigPath = join(remoteHome, ".luan", "cli", "config.json");
-    await mkdir(join(remoteHome, ".luan", "cli"), { recursive: true });
+    const invalidConfigPath = join(remoteHome, ".quin", "cli", "config.json");
+    await mkdir(join(remoteHome, ".quin", "cli"), { recursive: true });
     await writeFile(invalidConfigPath, '{"mcp":');
     const remoteService = createMcpSyncService();
 
@@ -390,7 +390,7 @@ describe("mcp sync service", () => {
 
     await service.saveMcpToUserDirectory({
       action: "upsert",
-      source: "luanagentmcp",
+      source: "quinagentmcp",
       name: "deepwiki",
       config: {
         type: "http",
@@ -402,7 +402,7 @@ describe("mcp sync service", () => {
 
     expect(result.servers).toMatchObject([
       {
-        source: "luanagentmcp",
+        source: "quinagentmcp",
         scope: "user",
         name: "deepwiki",
         config: {
@@ -412,7 +412,7 @@ describe("mcp sync service", () => {
       },
     ]);
     expect(result.servers[0]?.file?.filePath).toBe(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
     );
   });
 
@@ -420,12 +420,12 @@ describe("mcp sync service", () => {
     const home = makeHome();
     const workspace = join(home, "workspace");
     process.env.HOME = home;
-    await writeLuanUserMcp(home, {
+    await writeQuinUserMcp(home, {
       userOnly: { type: "http", url: "https://user.example.test/mcp" },
     });
-    await mkdir(join(workspace, ".luan"), { recursive: true });
+    await mkdir(join(workspace, ".quin"), { recursive: true });
     await writeFile(
-      join(workspace, ".luan", "config.json"),
+      join(workspace, ".quin", "config.json"),
       JSON.stringify(
         {
           mcp: {
@@ -455,7 +455,7 @@ describe("mcp sync service", () => {
     const localHome = makeHome();
     const localWorkspacePath = join(localHome, "workspace", "z-code");
     process.env.HOME = localHome;
-    await writeLuanUserMcp(localHome, {
+    await writeQuinUserMcp(localHome, {
       filesystem: {
         type: "stdio",
         command: "npx",
@@ -484,7 +484,7 @@ describe("mcp sync service", () => {
       overwrite: false,
     });
 
-    const remoteServers = await readRemoteLuanServers(remoteHome);
+    const remoteServers = await readRemoteQuinServers(remoteHome);
     expect(remoteServers.filesystem?.args).toEqual([
       "-y",
       "@modelcontextprotocol/server-filesystem",
@@ -496,7 +496,7 @@ describe("mcp sync service", () => {
   it("skips same-name remote MCP servers without overwriting", async () => {
     const localHome = makeHome();
     process.env.HOME = localHome;
-    await writeLuanUserMcp(localHome, {
+    await writeQuinUserMcp(localHome, {
       context7: {
         type: "stdio",
         command: "npx",
@@ -511,7 +511,7 @@ describe("mcp sync service", () => {
 
     const remoteHome = makeHome();
     process.env.HOME = remoteHome;
-    await writeLuanUserMcp(remoteHome, {
+    await writeQuinUserMcp(remoteHome, {
       context7: {
         type: "stdio",
         command: "existing-command",
@@ -530,10 +530,10 @@ describe("mcp sync service", () => {
       {
         name: "context7",
         status: "skipped",
-        path: join(remoteHome, ".luan", "cli", "config.json"),
+        path: join(remoteHome, ".quin", "cli", "config.json"),
       },
     ]);
-    const remoteServers = await readRemoteLuanServers(remoteHome);
+    const remoteServers = await readRemoteQuinServers(remoteHome);
     expect(remoteServers.context7).toMatchObject({
       command: "existing-command",
     });

@@ -16,10 +16,10 @@ import {
   windowHostControllerWorkspaceFactSchema,
   windowHostControllerWorkspaceFrameSchema,
   windowHostTaskAddressSchema,
-} from "../src/luan-protocol-v4/controller.js";
+} from "../src/quin-protocol-v4/controller.js";
 
 /**
- * window-scoped Local Host 的 controller 投影（`luan-protocol-v4/controller.ts`）。
+ * window-scoped Local Host 的 controller 投影（`quin-protocol-v4/controller.ts`）。
  *
  * 这个模块决定了「渲染端相信哪份任务列表」：Host 发快照 + 增量帧，渲染端按
  * `isWindowHostControllerFrameGap` 判断有没有断流。校验器放得松一点，表现的就不是报错而是

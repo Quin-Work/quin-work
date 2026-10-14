@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import type { LuanProvider } from "@luan/shared";
+import type { QuinProvider } from "@quin/shared";
 import { logger } from "@/logger.js";
-import { useLuanTaskService } from "@/hooks/useLuanTaskService.js";
+import { useQuinTaskService } from "@/hooks/useQuinTaskService.js";
 
 /**
  * useWorkspaceActiveTaskState 的导出返回类型间接引用此接口，声明生成要求它可导出。
  * @lintignore
  */
 export interface TaskNativeSessionLogFileState {
-  provider: LuanProvider | null;
+  provider: QuinProvider | null;
   path: string | null;
   exists: boolean;
   loading: boolean;
@@ -39,7 +39,7 @@ const INITIAL_STATE: TaskNativeSessionLogFileState = {
 };
 
 export function supportsTaskNativeSessionLogFile(
-  _provider: LuanProvider | null | undefined,
+  _provider: QuinProvider | null | undefined,
 ): boolean {
   // 仅剩 glm provider，始终支持读取原生会话日志。
   return true;
@@ -48,16 +48,16 @@ export function supportsTaskNativeSessionLogFile(
 /**
  * 读取当前 task 对应的原生会话日志路径。
  *
- * 路径规则统一通过 luanTaskService 解析，避免 UI 层猜 provider 自己的目录结构。
+ * 路径规则统一通过 quinTaskService 解析，避免 UI 层猜 provider 自己的目录结构。
  */
 export function useTaskNativeSessionLogFile(
   workspacePath: string,
   taskId: string | null,
-  providerHint?: LuanProvider | null,
+  providerHint?: QuinProvider | null,
   workspaceIdentity?: string,
   options: { enabled?: boolean } = {},
 ) {
-  const luanTaskService = useLuanTaskService(workspacePath, undefined, workspaceIdentity);
+  const quinTaskService = useQuinTaskService(workspacePath, undefined, workspaceIdentity);
   const [state, setState] = useState<TaskNativeSessionLogFileState>(INITIAL_STATE);
   const requestVersionRef = useRef(0);
   const enabled = options.enabled ?? true;
@@ -99,7 +99,7 @@ export function useTaskNativeSessionLogFile(
       error: null,
     });
 
-    void luanTaskService
+    void quinTaskService
       .getTaskNativeSessionLogFile({
         taskId,
         workspacePath,
@@ -143,7 +143,7 @@ export function useTaskNativeSessionLogFile(
     return () => {
       disposed = true;
     };
-  }, [enabled, luanTaskService, providerHint, taskId, workspaceIdentity, workspacePath]);
+  }, [enabled, quinTaskService, providerHint, taskId, workspaceIdentity, workspacePath]);
 
   return state;
 }

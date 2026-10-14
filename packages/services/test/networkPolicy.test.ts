@@ -8,14 +8,14 @@ import {
   isLoopbackHostname,
   parseNetworkAllowlist,
   parseOfflineFlag,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   createHostApiNetworkTransport,
   resolveHostNetworkPolicyOptions,
 } from "../src/providers/api/nodeApiNetwork.js";
 
 /**
- * 离线模式与出网白名单（PRD-Luan-Work.md FR-3.5）。
+ * 离线模式与出网白名单（PRD-Quin-Work.md FR-3.5）。
  *
  * 两组断言各有各的必要性：
  * - **判定**（`createNetworkPolicy`）：哪些地址算本机、白名单怎么匹配、非 http 协议怎么办；
@@ -85,7 +85,7 @@ test("非 http(s) 协议不出网，一律放行；无法解析的地址按拦�
   assert.equal(online.decide("not a url").allowed, true, "没开离线就不该因为解析失败而拒");
 });
 
-test("env 解析：LUAN_OFFLINE 的真值集合与白名单分隔符", () => {
+test("env 解析：QUIN_OFFLINE 的真值集合与白名单分隔符", () => {
   for (const value of ["1", "true", "TRUE", "yes", "on", " on "]) {
     assert.equal(parseOfflineFlag(value), true, `${value} 应为开`);
   }
@@ -214,7 +214,7 @@ test("设置与环境合成：任一来源打开即打开，白名单取并集�
     offline: true,
   });
   // 环境打开、设置没开 → 仍然开（运维的硬开关不该被设置页里的一次点击关掉）。
-  assert.deepEqual(resolveHostNetworkPolicyOptions({ offlineMode: false }, { LUAN_OFFLINE: "1" }), {
+  assert.deepEqual(resolveHostNetworkPolicyOptions({ offlineMode: false }, { QUIN_OFFLINE: "1" }), {
     offline: true,
   });
   // 两边都关 → 关。
@@ -223,7 +223,7 @@ test("设置与环境合成：任一来源打开即打开，白名单取并集�
   assert.deepEqual(
     resolveHostNetworkPolicyOptions(
       { networkAllowlist: "Settings.test, shared.test" },
-      { LUAN_NETWORK_ALLOWLIST: "env.test shared.test" },
+      { QUIN_NETWORK_ALLOWLIST: "env.test shared.test" },
     ),
     {
       networkAllowlist: ["settings.test", "shared.test", "env.test", "shared.test"],
@@ -232,11 +232,11 @@ test("设置与环境合成：任一来源打开即打开，白名单取并集�
   );
 });
 
-test("遥测默认关闭（FR-3.6）：没有 LUAN_TELEMETRY 时编译期开关就是 false", async () => {
-  const { LUAN_TELEMETRY_ENABLED } = await import("@luan/shared");
-  // 测试进程没设 LUAN_TELEMETRY，所以这里必须拿到 false。
+test("遥测默认关闭（FR-3.6）：没有 QUIN_TELEMETRY 时编译期开关就是 false", async () => {
+  const { QUIN_TELEMETRY_ENABLED } = await import("@quin/shared");
+  // 测试进程没设 QUIN_TELEMETRY，所以这里必须拿到 false。
   assert.equal(
-    LUAN_TELEMETRY_ENABLED,
+    QUIN_TELEMETRY_ENABLED,
     false,
     "FR-3.6 要求遥测默认关闭：改回常量 true 会让这条断言失败",
   );

@@ -1,4 +1,4 @@
-const LUAN_PROCESS_PREFIX = "luan";
+const QUIN_PROCESS_PREFIX = "quin";
 const MAX_PROCESS_NAME_SEGMENT_LENGTH = 24;
 
 function sanitizeProcessNameSegment(value: string | null | undefined): string | null {
@@ -18,11 +18,11 @@ function sanitizeProcessNameSegment(value: string | null | undefined): string | 
   return normalized.slice(0, MAX_PROCESS_NAME_SEGMENT_LENGTH);
 }
 
-function joinLuanProcessName(...segments: Array<string | null | undefined>): string {
+function joinQuinProcessName(...segments: Array<string | null | undefined>): string {
   const sanitizedSegments = segments
     .map((segment) => sanitizeProcessNameSegment(segment))
     .filter((segment): segment is string => Boolean(segment));
-  return [LUAN_PROCESS_PREFIX, ...sanitizedSegments].join("-");
+  return [QUIN_PROCESS_PREFIX, ...sanitizedSegments].join("-");
 }
 
 function pickWorkspaceTag(workspacePath: string | null | undefined): string | undefined {
@@ -35,44 +35,44 @@ function pickWorkspaceTag(workspacePath: string | null | undefined): string | un
   return parts.at(-1) ?? trimmedPath;
 }
 
-export function formatLuanMainProcessName(): string {
-  return joinLuanProcessName("main");
+export function formatQuinMainProcessName(): string {
+  return joinQuinProcessName("main");
 }
 
-export function formatLuanGpuProcessName(): string {
-  return joinLuanProcessName("gpu");
+export function formatQuinGpuProcessName(): string {
+  return joinQuinProcessName("gpu");
 }
 
-export function formatLuanHostProcessName(label?: string): string {
-  return joinLuanProcessName("host", label);
+export function formatQuinHostProcessName(label?: string): string {
+  return joinQuinProcessName("host", label);
 }
 
-export function formatLuanRendererProcessName(windowTitle?: string): string {
+export function formatQuinRendererProcessName(windowTitle?: string): string {
   const normalizedTitle = windowTitle?.trim();
-  if (!normalizedTitle || normalizedTitle === "Luan") {
-    return joinLuanProcessName("renderer", "main");
+  if (!normalizedTitle || normalizedTitle === "Quin") {
+    return joinQuinProcessName("renderer", "main");
   }
 
   if (normalizedTitle === "Resource Manager") {
-    return joinLuanProcessName("renderer", "resource-manager");
+    return joinQuinProcessName("renderer", "resource-manager");
   }
 
-  const remoteWindowPrefix = "Luan - ";
+  const remoteWindowPrefix = "Quin - ";
   if (normalizedTitle.startsWith(remoteWindowPrefix)) {
-    return joinLuanProcessName(
+    return joinQuinProcessName(
       "renderer",
       "remote",
       normalizedTitle.slice(remoteWindowPrefix.length),
     );
   }
 
-  return joinLuanProcessName("renderer", normalizedTitle);
+  return joinQuinProcessName("renderer", normalizedTitle);
 }
 
-export function formatLuanAgentProcessName(provider: string, workspacePath?: string): string {
-  return joinLuanProcessName("agent", provider, pickWorkspaceTag(workspacePath));
+export function formatQuinAgentProcessName(provider: string, workspacePath?: string): string {
+  return joinQuinProcessName("agent", provider, pickWorkspaceTag(workspacePath));
 }
 
-export function formatLuanUtilityProcessName(name?: string, type = "utility"): string {
-  return joinLuanProcessName(type, name);
+export function formatQuinUtilityProcessName(name?: string, type = "utility"): string {
+  return joinQuinProcessName(type, name);
 }

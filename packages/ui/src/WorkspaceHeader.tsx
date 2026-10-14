@@ -1,14 +1,14 @@
 import type {
-  LuanProvider,
-  LuanTaskMeta,
-  LuanTaskChangeSummary,
+  QuinProvider,
+  QuinTaskMeta,
+  QuinTaskChangeSummary,
   EditorInfo,
   GitRepositorySummary,
   RemoteTarget,
   UserInfo,
-} from "@luan/shared";
+} from "@quin/shared";
 import { useState } from "react";
-import { TID_WORKSPACE_HEADER } from "@luan/shared";
+import { TID_WORKSPACE_HEADER } from "@quin/shared";
 import type { ConversationDropTargetController } from "@/v4/composer/conversationDropTarget.js";
 import { cn } from "@/components/lib/utils.js";
 import {
@@ -77,16 +77,16 @@ export function WorkspaceHeader({
   localWorkspacePath?: string;
   projectName: string;
   activeTaskTitle: string;
-  activeTaskChangeSummary?: LuanTaskChangeSummary | null;
+  activeTaskChangeSummary?: QuinTaskChangeSummary | null;
   hasUpdateReady: boolean;
   activeTaskId: string | null;
   user?: UserInfo | null;
   activeTraceId: string | null;
   activeSessionId: string | null;
-  activeTaskProvider: LuanProvider | null;
-  resolvedActiveTaskMeta?: LuanTaskMeta | null;
+  activeTaskProvider: QuinProvider | null;
+  resolvedActiveTaskMeta?: QuinTaskMeta | null;
   sessionLogPath: string | null;
-  nativeSessionLogProvider: LuanProvider | null;
+  nativeSessionLogProvider: QuinProvider | null;
   nativeSessionLogPath: string | null;
   nativeSessionLogExists: boolean;
   nativeSessionLogLoading: boolean;
@@ -114,7 +114,7 @@ export function WorkspaceHeader({
   toggleSidePaneShortcutLabel?: string;
   onReloadSession: (options?: {
     resumeTaskId?: string | null;
-    provider?: LuanProvider | null;
+    provider?: QuinProvider | null;
   }) => void | Promise<void>;
   reloadSessionDisabled?: boolean;
   reloadSessionPending?: boolean;

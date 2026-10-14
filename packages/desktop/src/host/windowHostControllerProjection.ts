@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- 投影状态、V4 帧与离线替换属于同一个一致性边界。 */
 import { isDeepStrictEqual } from "node:util";
-import type { LuanTaskMeta } from "@luan/shared";
-import type { LuanArchivedTaskDeletionResult } from "@luan/services";
+import type { QuinTaskMeta } from "@quin/shared";
+import type { QuinArchivedTaskDeletionResult } from "@quin/services";
 import {
   CONTROLLER_TASKS_INDEX_TOPIC,
   CONTROLLER_WORKSPACES_TOPIC,
@@ -14,7 +14,7 @@ import {
   type WindowHostControllerWorkspaceFact,
   type WindowHostControllerWorkspaceFrame,
   type WindowHostTaskAddress,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 
 export type WindowHostControllerSourceScope =
   | {
@@ -30,7 +30,7 @@ export type WindowHostControllerSourceScope =
     };
 
 export interface WindowHostControllerTaskMembership {
-  meta: LuanTaskMeta;
+  meta: QuinTaskMeta;
   membership: {
     pinned: boolean;
     archived: boolean;
@@ -45,7 +45,7 @@ export interface WindowHostControllerSessionOverlay {
   title?: string;
   titleSource?: "default" | "generated" | "custom";
   updatedAt?: number;
-  pendingInteraction?: LuanTaskMeta["pendingInteraction"];
+  pendingInteraction?: QuinTaskMeta["pendingInteraction"];
   activity?: NonNullable<WindowHostControllerTaskRow["activity"]>;
 }
 
@@ -60,7 +60,7 @@ export type WindowHostControllerMutation =
   | { kind: "open" }
   | { kind: "resume" };
 
-export type WindowHostControllerMutationResult = void | boolean | LuanArchivedTaskDeletionResult;
+export type WindowHostControllerMutationResult = void | boolean | QuinArchivedTaskDeletionResult;
 
 interface ControllerSource {
   scope: WindowHostControllerSourceScope;
@@ -106,7 +106,7 @@ function taskKey(address: WindowHostTaskAddress): string {
   return `${address.remoteSessionId ?? "local"}\0${address.workspaceIdentity?.trim() || address.workspacePath}\0${address.taskId}`;
 }
 
-function defaultLiveStatus(meta: LuanTaskMeta): WindowHostControllerTaskRow["liveStatus"] {
+function defaultLiveStatus(meta: QuinTaskMeta): WindowHostControllerTaskRow["liveStatus"] {
   // live overlay 缺失表示当前没有可证明的 runtime；SQLite 里的 running/interaction
   // 可能来自上次进程退出，不能重新解释成当前运行或等待事实。
   switch (meta.status) {
@@ -121,7 +121,7 @@ function defaultLiveStatus(meta: LuanTaskMeta): WindowHostControllerTaskRow["liv
 
 function statusFromActivity(
   activity: NonNullable<WindowHostControllerSessionOverlay["activity"]>,
-): LuanTaskMeta["status"] {
+): QuinTaskMeta["status"] {
   switch (activity.phase) {
     case "prewarming":
     case "running":

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CommandsListResult, LuanCommand } from "@luan/shared";
-import { LUAN_AGENT_PROVIDER } from "@luan/shared";
+import type { CommandsListResult, QuinCommand } from "@quin/shared";
+import { QUIN_AGENT_PROVIDER } from "@quin/shared";
 import { refreshWorkspacePluginCapabilitiesAfterRemoteSync } from "../src/lib/remotePluginSyncRefresh.js";
 import { useCommandsStore } from "../src/store/commandsStore.js";
 import { useSkillStore } from "../src/store/skillStore.js";
-import { useLuanSessionStore } from "../src/store/luanSessionStore.js";
+import { useQuinSessionStore } from "../src/store/quinSessionStore.js";
 
 function makePluginCommand(
-  overrides: Partial<Extract<LuanCommand, { source: "plugin" }>>,
-): Extract<LuanCommand, { source: "plugin" }> {
+  overrides: Partial<Extract<QuinCommand, { source: "plugin" }>>,
+): Extract<QuinCommand, { source: "plugin" }> {
   return {
     id: "plugin:team-market:hello-world:hello:/remote/commands/hello.md",
     name: "hello",
@@ -26,7 +26,7 @@ function makePluginCommand(
 }
 
 beforeEach(() => {
-  useLuanSessionStore.setState((state) => ({
+  useQuinSessionStore.setState((state) => ({
     ...state,
     workspaces: {},
   }));
@@ -48,7 +48,7 @@ beforeEach(() => {
     workspaceIdentity: null,
     loadedWorkspacePath: null,
     loadedWorkspaceIdentity: null,
-    provider: LUAN_AGENT_PROVIDER,
+    provider: QUIN_AGENT_PROVIDER,
     loadedProvider: null,
     skills: [],
     capability: null,
@@ -61,7 +61,7 @@ describe("refreshWorkspacePluginCapabilitiesAfterRemoteSync", () => {
   it("refreshes slash commands even when commands settings store was not loaded", async () => {
     const workspacePath = "/Users/dev";
     const workspaceIdentity = "remote:ssh:intranet.example.invalid:22:dev:/Users/dev";
-    useLuanSessionStore.getState().setSlashCommands(
+    useQuinSessionStore.getState().setSlashCommands(
       workspacePath,
       [
         {
@@ -97,8 +97,8 @@ describe("refreshWorkspacePluginCapabilitiesAfterRemoteSync", () => {
       workspacePath,
       workspaceIdentity,
       reason: "sidebar-remote-plugin-sync",
-      luanAgentService: {} as never,
-      luanSessionService: { closeSession: vi.fn(async () => {}) } as never,
+      quinAgentService: {} as never,
+      quinSessionService: { closeSession: vi.fn(async () => {}) } as never,
       skillsService: { list: vi.fn() } as never,
       commandsService: commandsService as never,
       mcpSyncService: {
@@ -111,7 +111,7 @@ describe("refreshWorkspacePluginCapabilitiesAfterRemoteSync", () => {
       workspaceIdentity,
     });
     expect(
-      useLuanSessionStore
+      useQuinSessionStore
         .getState()
         .getWorkspaceState(workspacePath, workspaceIdentity)
         .slashCommands,

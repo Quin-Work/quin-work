@@ -2,9 +2,9 @@ export const SSH_FORMAL_SPEC_GLOB =
   "./test/e2e/conversation-session/conversation-session-ssh-remote*.test.ts";
 
 const REQUIRED_SSH_E2E_ENV = [
-  "LUAN_E2E_SSH_HOST",
-  "LUAN_E2E_SSH_USERNAME",
-  "LUAN_E2E_SSH_PASSWORD",
+  "QUIN_E2E_SSH_HOST",
+  "QUIN_E2E_SSH_USERNAME",
+  "QUIN_E2E_SSH_PASSWORD",
 ];
 
 export function hasRequiredSshE2EEnvironment(env) {

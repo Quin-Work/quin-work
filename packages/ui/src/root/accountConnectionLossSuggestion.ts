@@ -1,5 +1,5 @@
-import type { IServiceAccessor, ProviderSettingsView } from "@luan/services";
-import type { ProviderFamilyConnectionSelection } from "@luan/shared";
+import type { IServiceAccessor, ProviderSettingsView } from "@quin/services";
+import type { ProviderFamilyConnectionSelection } from "@quin/shared";
 import type { AccountConnectionLoss } from "@/root/accountConnectionRefreshObserver.js";
 import {
   resolveFirstSubscribedTeamPlanConnectionWithContext,

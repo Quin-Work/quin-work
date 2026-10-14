@@ -195,7 +195,7 @@ test("兼容路径：旧格式块恢复完整引用（含 id 与来源），发�
     '[{"id":"z","text":"a","sourceSessionId":"s","sourceRowId":3,"contentType":"user"}]',
   )
     .replace("# userselect:", "# Conversation selections:")
-    .replace("```userselect", "```luan-conversation-selections");
+    .replace("```userselect", "```quin-conversation-selections");
   assert.deepEqual(parsePromptConversationSelections(message), {
     visibleContent: "x",
     references: [
@@ -213,7 +213,7 @@ test("兼容路径：旧格式块恢复完整引用（含 id 与来源），发�
     '[{"id":"m","text":"a","contentType":"markdown","sourceKey":"k","sourceTitle":"T"}]',
   )
     .replace("# userselect:", "# Conversation selections:")
-    .replace("```userselect", "```luan-conversation-selections");
+    .replace("```userselect", "```quin-conversation-selections");
   assert.deepEqual(parsePromptConversationSelections(markdown), {
     visibleContent: "x",
     references: [{ id: "m", text: "a", contentType: "markdown", sourceKey: "k", sourceTitle: "T" }],
@@ -233,7 +233,7 @@ test("负例：旧格式块里 contentType 非法时同样整块降级为原文"
     '[{"id":"z","text":"a","sourceSessionId":"s","sourceRowId":1,"contentType":"reasoning"}]',
   )
     .replace("# userselect:", "# Conversation selections:")
-    .replace("```userselect", "```luan-conversation-selections");
+    .replace("```userselect", "```quin-conversation-selections");
   assert.deepEqual(parsePromptConversationSelections(legal).references.length, 1);
 
   const illegal = legal.replace('"contentType":"reasoning"', '"contentType":"nope"');
@@ -443,7 +443,7 @@ test("主路径：每次派发都广播同名事件，detail.result 与返回值
   });
 
   // 事件名是派发方与 composer 监听方共同依赖的字面量
-  assert.equal(getConversationSelectionAddEventName(), "luan:conversation-selection-add");
+  assert.equal(getConversationSelectionAddEventName(), "quin:conversation-selection-add");
   // 判定只认同名 CustomEvent：普通 Event 不算，别的类型也不算
   assert.equal(
     isConversationSelectionAddEvent(new CustomEvent(getConversationSelectionAddEventName())),
@@ -453,7 +453,7 @@ test("主路径：每次派发都广播同名事件，detail.result 与返回值
     isConversationSelectionAddEvent(new Event(getConversationSelectionAddEventName())),
     false,
   );
-  assert.equal(isConversationSelectionAddEvent(new CustomEvent("luan:other")), false);
+  assert.equal(isConversationSelectionAddEvent(new CustomEvent("quin:other")), false);
 });
 
 test("主路径：工厂每次生成新的 uuid，其余字段原样保留", () => {

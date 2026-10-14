@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { LUAN_AGENT_RUNTIME } from "@luan/shared";
+import { QUIN_AGENT_RUNTIME } from "@quin/shared";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 type RestoreReusableReleaseAssets = (options: {
@@ -42,7 +42,7 @@ let prepareRemoteComponentArtifact: (options: {
   previousComponents?: Map<string, Record<string, unknown>>;
 }) => Record<string, unknown>;
 
-const currentGlmManifestVersion = `v${LUAN_AGENT_RUNTIME.version}`;
+const currentGlmManifestVersion = `v${QUIN_AGENT_RUNTIME.version}`;
 
 beforeAll(async () => {
   const moduleUrl = pathToFileURL(
@@ -71,7 +71,7 @@ beforeAll(async () => {
 const tempDirs: string[] = [];
 
 async function makeTempDir() {
-  const dir = await mkdtemp(join(tmpdir(), "luan-prepare-prebuilds-test-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-prepare-prebuilds-test-"));
   tempDirs.push(dir);
   return dir;
 }
@@ -299,7 +299,7 @@ describe("prepare-prebuilds release asset reuse", () => {
     const platformKey = "linux-x64";
 
     mkdirSync(join(previousReleaseDir, "glm", platformKey), { recursive: true });
-    writeFileSync(join(previousReleaseDir, "glm", platformKey, "luan.cjs"), "old-glm", "utf8");
+    writeFileSync(join(previousReleaseDir, "glm", platformKey, "quin.cjs"), "old-glm", "utf8");
     writeManifest(previousReleaseDir, platformKey, [
       { id: "glm", version: currentGlmManifestVersion, mount: `glm/${platformKey}` },
     ]);
@@ -316,14 +316,14 @@ describe("prepare-prebuilds release asset reuse", () => {
               id: "glm",
               version: currentGlmManifestVersion,
               mount: `glm/${platformKey}`,
-              requiredPaths: ["luan.cjs"],
+              requiredPaths: ["quin.cjs"],
             },
           ],
         ],
       ]),
     });
 
-    expect(existsSync(join(currentReleaseDir, "glm", platformKey, "luan.cjs"))).toBe(false);
+    expect(existsSync(join(currentReleaseDir, "glm", platformKey, "quin.cjs"))).toBe(false);
   });
 
   it("新 app version 应从最近历史 release 复用版本一致且允许复用的资源", async () => {
@@ -341,7 +341,7 @@ describe("prepare-prebuilds release asset reuse", () => {
       "old-rg",
       "utf8",
     );
-    writeFileSync(join(previousReleaseDir, "server", "luan-server.cjs"), "old-server", "utf8");
+    writeFileSync(join(previousReleaseDir, "server", "quin-server.cjs"), "old-server", "utf8");
     writeDefaultManifest(previousReleaseDir, platformKey);
 
     restoreReusableReleaseAssets({
@@ -379,7 +379,7 @@ describe("prepare-prebuilds release asset reuse", () => {
       readFileSync(join(currentReleaseDir, "tools", platformKey, "ripgrep", "rg"), "utf8"),
     ).toBe("old-rg");
     expect(() =>
-      readFileSync(join(currentReleaseDir, "server", "luan-server.cjs"), "utf8"),
+      readFileSync(join(currentReleaseDir, "server", "quin-server.cjs"), "utf8"),
     ).toThrow();
   });
 

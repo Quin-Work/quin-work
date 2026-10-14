@@ -2,7 +2,7 @@ import type { BoardBounds } from "./engine/geometry.js";
 import type { BoardRecord } from "./engine/store.js";
 
 /**
- * 「导出节点清单」（PRD-Luan-Work.md FR-20.26 的第三项；画板版）。
+ * 「导出节点清单」（PRD-Quin-Work.md FR-20.26 的第三项；画板版）。
  *
  * 输出格式与旧画布的清单（2026-09 已删除，见 board/SPEC.md 与备份包）**刻意一致**
  * （同一个 `# 标题 / 时间 · 条数 / - 条目` 骨架）：

@@ -1,5 +1,5 @@
 {
-  "name": "@luan/services",
+  "name": "@quin/services",
   "private": true,
   "type": "module",
   "imports": {
@@ -23,13 +23,13 @@
   "dependencies": {
     "@agentclientprotocol/sdk": "^0.21.1",
     "@larksuiteoapi/node-sdk": "1.64.0",
-    "@luan/chatbot": "workspace:*",
-    "@luan/cua": "workspace:*",
-    "@luan/identity": "workspace:*",
-    "@luan/provider": "workspace:*",
-    "@luan/provider-node": "workspace:*",
-    "@luan/rpc": "workspace:*",
-    "@luan/shared": "workspace:*",
+    "@quin/chatbot": "workspace:*",
+    "@quin/cua": "workspace:*",
+    "@quin/identity": "workspace:*",
+    "@quin/provider": "workspace:*",
+    "@quin/provider-node": "workspace:*",
+    "@quin/rpc": "workspace:*",
+    "@quin/shared": "workspace:*",
     "chokidar": "4.0.3",
     "croner": "^10.0.1",
     "ignore": "^5.3.2",

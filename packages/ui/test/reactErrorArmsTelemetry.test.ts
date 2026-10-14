@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ArmsCustomEventPayload } from "@luan/shared";
+import type { ArmsCustomEventPayload } from "@quin/shared";
 import {
   REACT_ERROR_ARMS_EVENT_NAME,
   REACT_ERROR_ARMS_GROUP,
@@ -110,11 +110,11 @@ describe("reportReactErrorToArms", () => {
     setReactErrorArmsReporter(reporter);
 
     const error = new Error("boom");
-    error.stack = "Error: boom\n    at render (file:///Users/alice/luan/app/index.js:10:5)";
+    error.stack = "Error: boom\n    at render (file:///Users/alice/quin/app/index.js:10:5)";
 
     reportReactErrorToArms({
       error,
-      componentStack: "    at Settings (/Users/alice/luan/src/SettingsPage.tsx:42:7)",
+      componentStack: "    at Settings (/Users/alice/quin/src/SettingsPage.tsx:42:7)",
     });
 
     const properties = reporter.calls[0]?.properties;

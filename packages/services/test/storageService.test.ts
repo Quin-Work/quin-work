@@ -6,14 +6,14 @@ import type {
   StorageScanProgress,
   StorageScanRunRequest,
 } from "../src/storage/app/ports.js";
-import type { StorageRootSpec, StorageUsageSnapshot } from "@luan/shared";
+import type { StorageRootSpec, StorageUsageSnapshot } from "@quin/shared";
 
-const homeRoot: StorageRootSpec = { id: "home", path: "/h/.luan", hasCustomDataBaseDir: false };
+const homeRoot: StorageRootSpec = { id: "home", path: "/h/.quin", hasCustomDataBaseDir: false };
 
 function rootUsage(bytes: number) {
   return {
     id: "home" as const,
-    path: "/h/.luan",
+    path: "/h/.quin",
     volume: null,
     bytes,
     fileCount: 1,
@@ -148,12 +148,12 @@ describe("createStorageService", () => {
     await flush();
     const result = await service.clean({ rootId: "home", categoryId: "modelTrajectory" });
     expect(runs[0]!.request.signal.aborted).toBe(true);
-    expect(listCandidates).toHaveBeenCalledWith("/h/.luan", [
+    expect(listCandidates).toHaveBeenCalledWith("/h/.quin", [
       { prefix: "cli/debug", recursive: true },
       { prefix: "cli/rollout", recursive: true },
     ]);
     expect(deleteFiles).toHaveBeenCalledWith(
-      "/h/.luan",
+      "/h/.quin",
       expect.arrayContaining([
         expect.objectContaining({ relativePath: "cli/debug/model-io-a.jsonl" }),
         expect.objectContaining({ relativePath: "cli/rollout/model-io-b.jsonl" }),

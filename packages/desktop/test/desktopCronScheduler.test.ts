@@ -11,7 +11,7 @@ vi.mock("electron", () => ({
 
 vi.mock("../src/main/desktopRuntimeEnv.js", () => ({
   buildHostProcessEnv: vi.fn(() => ({})),
-  schedulerModulePath: "/tmp/luan-scheduler.js",
+  schedulerModulePath: "/tmp/quin-scheduler.js",
 }));
 
 class MockSchedulerProcess extends EventEmitter {

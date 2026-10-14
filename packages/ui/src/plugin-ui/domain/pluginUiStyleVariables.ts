@@ -1,7 +1,7 @@
-import type { McpAppsStyleVariables } from "@luan/shared/mcp-apps";
+import type { McpAppsStyleVariables } from "@quin/shared/mcp-apps";
 
 /**
- * Luan Work 主题 token（DESIGN.md / docs/design/luan-tokens.md）→ MCP Apps 标准样式变量
+ * Quin Work 主题 token（DESIGN.md / docs/design/quin-tokens.md）→ MCP Apps 标准样式变量
  * （官方 `McpUiStyleVariableKey`）。每个标准键给出来源 token 与兜底字面量：token 读不到（非 DOM 环境、
  * 旧主题缺项）时用兜底，保证页面拿到的每个键都是可用的 CSS 值。颜色值原样透传（含 color-mix()）。
  */

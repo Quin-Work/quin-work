@@ -2,7 +2,7 @@ import {
   BUILTIN_MODEL_PROVIDER_IDS,
   encodeCustomModelValue,
   type ModelSelection,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   createBotModelSelectionView,
   createBotsServiceHarness,
@@ -49,7 +49,7 @@ describe("BOT-E2E-SR99 绑定 Session 后的有效选择", () => {
           },
         },
       });
-      harness.luanTaskService.getTaskModelSelection = async () => original;
+      harness.quinTaskService.getTaskModelSelection = async () => original;
       try {
         const submission = harness.service.handleInboundMessage({
           botId: "feishu-e2e",

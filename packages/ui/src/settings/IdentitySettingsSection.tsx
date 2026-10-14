@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { IIdentityService, IdentityView } from "@luan/services";
+import type { IIdentityService, IdentityView } from "@quin/services";
 import { Alert, AlertDescription } from "@/components/ui/alert.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import {
@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { logger } from "@/logger.js";
 import {
@@ -37,10 +37,10 @@ import {
 } from "@/settings/settingsSelectValue.js";
 
 /**
- * 「称呼与身份」（PRD-Luan-Work.md FR-19.8 / 19.7 / 19.9 / 19.24 / 19.25）。
+ * 「称呼与身份」（PRD-Quin-Work.md FR-19.8 / 19.7 / 19.9 / 19.24 / 19.25）。
  *
  * 与既有 `PersonaSettingsSection` 的关系说清楚：那一节写的是**设置项**（`settingService.persona`，
- * 优先级最高），这一节写的是**身份文件**（`~/.luan/identity/*.md`，可手改、可版本化）。
+ * 优先级最高），这一节写的是**身份文件**（`~/.quin/identity/*.md`，可手改、可版本化）。
  * 两处都在，是因为 FR-19.25 要求"设置页显式值优先于文件中的人设"——
  * 那么用户必须能分别看见"我在文件里写了什么"和"现在到底哪个生效"。
  *
@@ -89,7 +89,7 @@ export function IdentitySettingsSection({
   /** 由外层写入设置并同步进 agent 配置（与 persona 同一条链路）。 */
   onOutputStyleRefChange?: (next: string | undefined) => Promise<void>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const confirmDialog = useConfirmDialog();
   const [view, setView] = useState<IdentityView | undefined>(undefined);

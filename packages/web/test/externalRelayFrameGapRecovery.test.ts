@@ -3,7 +3,7 @@ import {
   encodeWebRemoteControlRpcTransportMessage,
   type WebRemoteControlAppPayload,
   type WebRemoteControlRpcTransportPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 
 const testState = vi.hoisted(() => ({
   relayProtocolOptions: [] as Array<{
@@ -46,10 +46,10 @@ vi.mock("react-dom/client", () => ({
   createRoot: () => ({ render: renderMock }),
 }));
 
-vi.mock("@luan/ui", () => ({
+vi.mock("@quin/ui", () => ({
   AppErrorBoundary: ({ children }: { children: unknown }) => children,
   Root: () => null,
-  LuanIntlProvider: ({ children }: { children: unknown }) => children,
+  QuinIntlProvider: ({ children }: { children: unknown }) => children,
   generateMobileDeviceFingerprint: vi.fn(() => "test-mobile-fingerprint"),
   installDocumentHiddenMotionPause: vi.fn(),
   playTaskNotificationSound: vi.fn(),
@@ -57,7 +57,7 @@ vi.mock("@luan/ui", () => ({
   setWebRemoteControlTerminalTransportState: vi.fn(),
 }));
 
-vi.mock("@luan/client", () => ({
+vi.mock("@quin/client", () => ({
   connectViaProtocol: vi.fn(() => ({ settingService: {} })),
   connectViaWebSocket: vi.fn(),
   createAcknowledgedWebRemoteControlRelayProtocol: vi.fn((options) => {
@@ -114,10 +114,10 @@ vi.mock("../src/webRemoteControlTransport.js", async (importOriginal) => {
 
       sendPayload(payload: WebRemoteControlAppPayload): boolean {
         testState.sentPayloads.push(payload);
-        if (payload.luan_type === "bootstrap-request") {
+        if (payload.quin_type === "bootstrap-request") {
           const reply = () => {
             this.options.onPayload({
-              luan_type: "bootstrap-response",
+              quin_type: "bootstrap-response",
               requestId: payload.requestId,
               success: true,
               result: {
@@ -152,10 +152,10 @@ vi.mock("../src/webRemoteControlTransport.js", async (importOriginal) => {
           if (testState.deferBootstrap) testState.bootstrapReplies.push(reply);
           else queueMicrotask(reply);
         }
-        if (payload.luan_type === "workspace-bridge-open") {
+        if (payload.quin_type === "workspace-bridge-open") {
           const reply = () => {
             this.options.onPayload({
-              luan_type: "workspace-bridge-ready",
+              quin_type: "workspace-bridge-ready",
               requestId: payload.requestId,
               bridgeSessionId: payload.bridgeSessionId,
               ...(payload.bridgeGeneration !== undefined
@@ -251,7 +251,7 @@ function setupExternalRelayGlobals(pathname = "/remote") {
     matchMedia: () => ({ matches: false }),
     location: {
       pathname,
-      href: `https://www.luanwork.com${pathname}?sid=sid-1&hash=hash-1&t=1&mid=mid-1&app_version=1.0.0`,
+      href: `https://www.quinwork.com${pathname}?sid=sid-1&hash=hash-1&t=1&mid=mid-1&app_version=1.0.0`,
       replace: navigateMock,
       search: "?sid=sid-1&hash=hash-1&t=1&mid=mid-1&app_version=1.0.0",
     },
@@ -397,7 +397,7 @@ describe("external relay frame gap recovery", () => {
 
     await vi.waitFor(() => expect(testState.relayProtocolOptions).toHaveLength(2));
     expect(
-      testState.sentPayloads.filter((payload) => payload.luan_type === "workspace-bridge-open"),
+      testState.sentPayloads.filter((payload) => payload.quin_type === "workspace-bridge-open"),
     ).toHaveLength(2);
   });
 
@@ -418,7 +418,7 @@ describe("external relay frame gap recovery", () => {
         ),
       ).toBe(true);
       expect(
-        testState.sentPayloads.filter((payload) => payload.luan_type === "bootstrap-request"),
+        testState.sentPayloads.filter((payload) => payload.quin_type === "bootstrap-request"),
       ).toHaveLength(2);
     },
   );
@@ -443,7 +443,7 @@ describe("external relay frame gap recovery", () => {
       expect(testState.relayProtocolOptions).toHaveLength(1);
     });
     const initialBridgeOpenCount = testState.sentPayloads.filter(
-      (payload) => payload.luan_type === "workspace-bridge-open",
+      (payload) => payload.quin_type === "workspace-bridge-open",
     ).length;
     testState.relayProtocolAdapters[0]!.markDegraded("remote.rpcFrame.physicalGap");
 
@@ -452,15 +452,15 @@ describe("external relay frame gap recovery", () => {
     });
     await vi.waitFor(() => {
       expect(
-        testState.sentPayloads.filter((payload) => payload.luan_type === "workspace-bridge-open")
+        testState.sentPayloads.filter((payload) => payload.quin_type === "workspace-bridge-open")
           .length,
       ).toBeGreaterThan(initialBridgeOpenCount);
     });
     const latestBridgeOpen = testState.sentPayloads
-      .filter((payload) => payload.luan_type === "workspace-bridge-open")
+      .filter((payload) => payload.quin_type === "workspace-bridge-open")
       .at(-1);
     expect(latestBridgeOpen).toMatchObject({
-      luan_type: "workspace-bridge-open",
+      quin_type: "workspace-bridge-open",
       recoveryId: expect.stringMatching(/^recovery-/),
     });
   });
@@ -477,7 +477,7 @@ describe("external relay frame gap recovery", () => {
     const adapter = testState.relayProtocolAdapters[0]!;
     const transportOptions = testState.transportOptions[0]!;
     const ack = {
-      luan_type: "rpc-frame-ack" as const,
+      quin_type: "rpc-frame-ack" as const,
       bridgeSessionId: testState.relayProtocolOptions[0]!.bridgeSessionId,
       ackMessageSeq: 1,
     };
@@ -502,10 +502,10 @@ describe("external relay frame gap recovery", () => {
       expect(testState.relayProtocolOptions).toHaveLength(1);
     });
     const initialBridgeOpenCount = testState.sentPayloads.filter(
-      (payload) => payload.luan_type === "workspace-bridge-open",
+      (payload) => payload.quin_type === "workspace-bridge-open",
     ).length;
     const initialBootstrapRequestCount = testState.sentPayloads.filter(
-      (payload) => payload.luan_type === "bootstrap-request",
+      (payload) => payload.quin_type === "bootstrap-request",
     ).length;
     const initialRenderCount = renderMock.mock.calls.length;
 
@@ -520,10 +520,10 @@ describe("external relay frame gap recovery", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(
-      testState.sentPayloads.filter((payload) => payload.luan_type === "bootstrap-request"),
+      testState.sentPayloads.filter((payload) => payload.quin_type === "bootstrap-request"),
     ).toHaveLength(initialBootstrapRequestCount);
     expect(
-      testState.sentPayloads.filter((payload) => payload.luan_type === "workspace-bridge-open"),
+      testState.sentPayloads.filter((payload) => payload.quin_type === "workspace-bridge-open"),
     ).toHaveLength(initialBridgeOpenCount);
     expect(renderMock).toHaveBeenCalledTimes(initialRenderCount);
   });
@@ -539,10 +539,10 @@ describe("external relay frame gap recovery", () => {
       expect(testState.relayProtocolOptions).toHaveLength(1);
     });
     const initialBridgeOpenCount = testState.sentPayloads.filter(
-      (payload) => payload.luan_type === "workspace-bridge-open",
+      (payload) => payload.quin_type === "workspace-bridge-open",
     ).length;
     const initialBootstrapRequestCount = testState.sentPayloads.filter(
-      (payload) => payload.luan_type === "bootstrap-request",
+      (payload) => payload.quin_type === "bootstrap-request",
     ).length;
 
     lifecycle.setVisibilityState("hidden");
@@ -555,10 +555,10 @@ describe("external relay frame gap recovery", () => {
       expect(testState.recoverConnectionCalls).toBe(1);
     });
     expect(
-      testState.sentPayloads.filter((payload) => payload.luan_type === "bootstrap-request"),
+      testState.sentPayloads.filter((payload) => payload.quin_type === "bootstrap-request"),
     ).toHaveLength(initialBootstrapRequestCount);
     expect(
-      testState.sentPayloads.filter((payload) => payload.luan_type === "workspace-bridge-open"),
+      testState.sentPayloads.filter((payload) => payload.quin_type === "workspace-bridge-open"),
     ).toHaveLength(initialBridgeOpenCount);
   });
 });

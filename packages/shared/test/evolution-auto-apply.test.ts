@@ -14,7 +14,7 @@ import {
 } from "../src/evolution/index.js";
 
 /**
- * 自动应用策略（PRD-Luan-Work.md FR-18.E4 的"可选开启"，N3 默认人工审批）。
+ * 自动应用策略（PRD-Quin-Work.md FR-18.E4 的"可选开启"，N3 默认人工审批）。
  *
  * 这一层是"人能管住自动进化"的地方，所以断言全部围绕**拒绝**：
  * 默认关、种类/风险/回放判定三条闸门任一不满足就不放行，且每一条都要给出可展示的原因。
@@ -130,7 +130,7 @@ test("命中时原因里写清命中了哪三条（审批链要能复述）", ()
 });
 
 test("策略落盘与读回：坏文件回到默认关闭，绝不意外打开自动应用", async () => {
-  const rootDir = await mkdtemp(join(tmpdir(), "luan-evolution-policy-"));
+  const rootDir = await mkdtemp(join(tmpdir(), "quin-evolution-policy-"));
   try {
     assert.equal((await readEvolutionAutoApplyPolicy(rootDir)).enabled, false, "没有文件时是关的");
 

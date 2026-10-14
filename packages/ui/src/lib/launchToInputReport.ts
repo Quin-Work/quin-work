@@ -1,4 +1,4 @@
-import type { LaunchMarks } from "@luan/shared";
+import type { LaunchMarks } from "@quin/shared";
 
 export function shouldReportLaunchToInput(state: {
   isStartupRenderBlocked: boolean;
@@ -15,14 +15,14 @@ export function readRendererLaunchTimings(): {
   reactCommit: number;
 } | null {
   const w = window as Window & {
-    __LUAN_LAUNCH_MARKS__?: LaunchMarks | null;
-    __LUAN_RENDERER_START__?: number;
-    __LUAN_REACT_COMMIT_AT__?: number;
+    __QUIN_LAUNCH_MARKS__?: LaunchMarks | null;
+    __QUIN_RENDERER_START__?: number;
+    __QUIN_REACT_COMMIT_AT__?: number;
   };
-  const rendererStart = w.__LUAN_RENDERER_START__;
-  const reactCommit = w.__LUAN_REACT_COMMIT_AT__;
+  const rendererStart = w.__QUIN_RENDERER_START__;
+  const reactCommit = w.__QUIN_REACT_COMMIT_AT__;
   if (typeof rendererStart !== "number" || typeof reactCommit !== "number") {
     return null;
   }
-  return { marks: w.__LUAN_LAUNCH_MARKS__ ?? null, rendererStart, reactCommit };
+  return { marks: w.__QUIN_LAUNCH_MARKS__ ?? null, rendererStart, reactCommit };
 }

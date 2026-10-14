@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BOARD_SNAPSHOT_VERSION } from "@luan/shared";
+import { BOARD_SNAPSHOT_VERSION } from "@quin/shared";
 
 /**
  * 画板（Quickdraw 引擎）快照在**画布文档里的落点**（SPEC.md 第四节）。

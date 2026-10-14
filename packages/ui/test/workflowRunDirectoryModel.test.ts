@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type {
   V4ConversationWorkflowRunSummary,
   WorkflowRunState,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
   WORKFLOW_RUN_DIRECTORY_LIMIT,
   buildWorkflowRunDirectory,

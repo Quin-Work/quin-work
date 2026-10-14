@@ -3,7 +3,7 @@ import type { BundledTheme } from "shiki";
 import { CodeBlock } from "@/components/ai-elements/code-block.js";
 import { Card, CardContent } from "@/components/ui/card.js";
 import { CODE_PREVIEW_THEME_OPTIONS, SETTINGS_PREVIEW_CODE } from "@/lib/codePreviewPreferences.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   Select,
   SelectContent,
@@ -63,7 +63,7 @@ export function ThemePreviewCard({
   wrapLongLines: boolean;
   fontSizePx: number;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const previewSurfaceClassName = mode === "light" ? "ring-1 ring-black/5" : "ring-1 ring-white/8";
   const previewThemeStyle = {
     "--color-background": mode === "light" ? "#fafafa" : "#171717",

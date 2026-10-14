@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 
 /**
- * 记忆生命周期建议区块（PRD-Luan-Work.md FR-18.M3 的界面呈现）。
+ * 记忆生命周期建议区块（PRD-Quin-Work.md FR-18.M3 的界面呈现）。
  *
  * 界面没有渲染器，所以这里钉住**内容与契约**（UI 包既有测试都是这个路子）：
  * 只呈现元数据可判定的两类、默认不删、逐条复用既有删除通道、且带 test-id。
@@ -22,7 +22,7 @@ test("建议区块只呈现失效与过期两类，并明确不判重复", () =>
   assert.match(source, /file\.expiresAtMs <= nowMs/u);
   // 不做重复检测：需要正文，界面上不该假装能判
   assert.equal(/duplicate/u.test(source), false, "界面不得声称能判重复项");
-  assert.match(source, /luan memory sweep/u, "应把重复项检测指向 CLI");
+  assert.match(source, /quin memory sweep/u, "应把重复项检测指向 CLI");
 });
 
 test("默认不删：有候选也只是展示，点了按钮才逐条删除", () => {

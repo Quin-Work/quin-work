@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 
 /**
- * Web PWA 的内容约束（PRD-Luan-Work.md FR-8 的 PWA 部分）。
+ * Web PWA 的内容约束（PRD-Quin-Work.md FR-8 的 PWA 部分）。
  *
  * 为什么用测试而不是"肉眼看一眼装得上"：
  * - **图标尺寸必须是真的**：manifest 里写 `512x512` 而文件其实是 256 是常见错误，

@@ -1,12 +1,12 @@
 /**
- * Luan Agent Slash Commands 便捷 hook
+ * Quin Agent Slash Commands 便捷 hook
  *
  * 返回当前 workspace 下 Agent 广播的可用 slash commands 列表。
  */
-import { useLuanSessionStore, selectWorkspaceLuanState } from "../store/luanSessionStore.js";
+import { useQuinSessionStore, selectWorkspaceQuinState } from "../store/quinSessionStore.js";
 
 export function useSlashCommands(workspacePath: string, workspaceIdentity?: string) {
-  return useLuanSessionStore(
-    (state) => selectWorkspaceLuanState(state, workspacePath, workspaceIdentity).slashCommands,
+  return useQuinSessionStore(
+    (state) => selectWorkspaceQuinState(state, workspacePath, workspaceIdentity).slashCommands,
   );
 }

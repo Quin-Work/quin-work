@@ -1,9 +1,9 @@
 import { useCallback } from "react";
-import { TID_V4_RETRY_SUBSCRIBE } from "@luan/shared";
+import { TID_V4_RETRY_SUBSCRIBE } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { buildErrorFeedbackDescription } from "@/lib/errorFeedbackDraft.js";
 
 export interface SessionSubscriptionErrorPanelProps {
@@ -19,7 +19,7 @@ export function SessionSubscriptionErrorPanel({
   workspacePath,
   onReconnect,
 }: SessionSubscriptionErrorPanelProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
   const handleOpenFeedback = useCallback(async () => {
     openFeedbackSubmit({

@@ -10,12 +10,12 @@ import {
   resolveWorkspaceHookRuntimeRoot,
   workspaceHooksConfigSchema,
   type WorkspaceHooksConfig,
-} from "@luan/shared/workspace-hook-discovery";
+} from "@quin/shared/workspace-hook-discovery";
 
 const roots: string[] = [];
 
 function makeRoot(): string {
-  const root = mkdtempSync(join(tmpdir(), "luan-hook-digest-parity-"));
+  const root = mkdtempSync(join(tmpdir(), "quin-hook-digest-parity-"));
   roots.push(root);
   return root;
 }
@@ -55,10 +55,10 @@ describe("workspace hook dual builder digest parity (D17)", () => {
     const home = makeRoot();
     const workspace = makeRoot();
     mkdirSync(join(workspace, ".git"), { recursive: true });
-    writeJson(join(home, ".luan", "cli", "config.json"), {
+    writeJson(join(home, ".quin", "cli", "config.json"), {
       hooks: { enabled: true, timeoutMs: 30_000 },
     });
-    writeJson(join(workspace, "luan.json"), {
+    writeJson(join(workspace, "quin.json"), {
       hooks: {
         enabled: true,
         events: {
@@ -71,7 +71,7 @@ describe("workspace hook dual builder digest parity (D17)", () => {
         },
       },
     });
-    writeJson(join(workspace, ".luan", "config.json"), {
+    writeJson(join(workspace, ".quin", "config.json"), {
       hooks: {
         enabled: true,
         events: {
@@ -89,7 +89,7 @@ describe("workspace hook dual builder digest parity (D17)", () => {
       workingDirectory: workspace,
     });
     expect(projectSources.length).toBeGreaterThan(0);
-    const userFile = (await parseJsonIfExists(join(home, ".luan", "cli", "config.json"))) as
+    const userFile = (await parseJsonIfExists(join(home, ".quin", "cli", "config.json"))) as
       | { hooks?: unknown }
       | undefined;
     const parsedUserHooks = workspaceHooksConfigSchema.safeParse(userFile?.hooks);

@@ -4,7 +4,7 @@ import { parseBase64DataEntries } from "./generation-payload.js";
 import { mediaUsageSchema } from "./media-usage.js";
 
 /**
- * `generate_image` 工具的接口契约（PRD-Luan-Work.md FR-15.5）。
+ * `generate_image` 工具的接口契约（PRD-Quin-Work.md FR-15.5）。
  *
  * 契约先行的理由很实际：这一层有三个互不相同的消费方——**模型**（看 description 与 inputSchema
  * 决定怎么调）、**工具执行器**（按 inputSchema 校验、按 maxOutputBytes 截断）、

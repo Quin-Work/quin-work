@@ -1,10 +1,10 @@
-// Agent bundle 的暂存动作：把 apps/luan-cli/packages/cli/dist/luan.cjs 放进
+// Agent bundle 的暂存动作：把 apps/quin-cli/packages/cli/dist/quin.cjs 放进
 // bundled-agents/<平台>/glm，并写 meta。
 //
 // dev 与打包**必须**用同一份暂存实现。
 // 只有打包链（prepare-agent-node-bundle.mjs）会暂存是不够的，dev 链
 // （scripts/build-desktop-agent-cli.mjs）不会；而 dev 未打包时的 agent 二进制由
-// desktopRuntimeEnv.ts 的 resolveBundledLuanAgentBinaryPath() 解析，候选**只有**
+// desktopRuntimeEnv.ts 的 resolveBundledQuinAgentBinaryPath() 解析，候选**只有**
 // bundled-agents/，没有 cli/dist/。于是 dev 一直跑着上一次打包时留下的那份 ——
 // 实测陈旧 3 天，任何 agent CLI 侧改动在 dev 里静默不生效，排查时会把「改动没生效」
 // 误判成「代码没起作用」。两边共用这一份，dev 与打包不可能再各自漂移。
@@ -12,14 +12,14 @@ import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node
 import { resolve } from "node:path";
 import { stageOfficialPluginPackages } from "./official-plugin-bundle-assets.mjs";
 
-export const AGENT_BUNDLE_SOURCE_RELATIVE = "apps/luan-cli/packages/cli/dist/luan.cjs";
+export const AGENT_BUNDLE_SOURCE_RELATIVE = "apps/quin-cli/packages/cli/dist/quin.cjs";
 
 export function resolveAgentBundlePaths({ repoRoot, platformKey }) {
   const glmDir = resolve(repoRoot, "packages", "desktop", "bundled-agents", platformKey, "glm");
   return {
     cliBundlePath: resolve(repoRoot, AGENT_BUNDLE_SOURCE_RELATIVE),
     glmDir,
-    stagedBundlePath: resolve(glmDir, "luan.cjs"),
+    stagedBundlePath: resolve(glmDir, "quin.cjs"),
     stagedMetaPath: resolve(glmDir, ".node-bundle-meta.json"),
   };
 }
@@ -27,7 +27,7 @@ export function resolveAgentBundlePaths({ repoRoot, platformKey }) {
 /**
  * 干净重建 glm 目录再拷贝。清空是刻意的：electron-builder 整目录拷贝
  * bundled-agents/<平台>/glm → resources/glm，本地工作树里上一次构建残留的原生二进制
- * （luan-agent / luan-acp 等）和旧 meta 会被一并打进安装包（CI 干净检出不会有，本地会）。
+ * （quin-agent / quin-acp 等）和旧 meta 会被一并打进安装包（CI 干净检出不会有，本地会）。
  */
 export function stageAgentBundle({ repoRoot, platformKey, log = console.log }) {
   const { cliBundlePath, glmDir, stagedBundlePath, stagedMetaPath } = resolveAgentBundlePaths({
@@ -40,7 +40,7 @@ export function stageAgentBundle({ repoRoot, platformKey, log = console.log }) {
   rmSync(glmDir, { recursive: true, force: true });
   mkdirSync(glmDir, { recursive: true });
   copyFileSync(cliBundlePath, stagedBundlePath);
-  // 官方插件包随 luan.cjs 一起暂存（bootstrap 的 rootCandidates 在入口旁找
+  // 官方插件包随 quin.cjs 一起暂存（bootstrap 的 rootCandidates 在入口旁找
   // packages/*-plugin）。dev 与打包链共用同一份清单，内置插件集合不会漂移；
   // 每次暂存都全量重拷，保证插件内容与仓库当前状态一致。
   stageOfficialPluginPackages({
@@ -50,7 +50,7 @@ export function stageAgentBundle({ repoRoot, platformKey, log = console.log }) {
   });
   const meta = {
     runtime: "electron-node",
-    entry: "luan.cjs",
+    entry: "quin.cjs",
     platform: platformKey,
     source: AGENT_BUNDLE_SOURCE_RELATIVE,
   };

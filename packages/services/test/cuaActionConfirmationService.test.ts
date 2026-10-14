@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CUA_ACTION_CONFIRMATION_CHANNEL } from "@luan/shared";
+import { CUA_ACTION_CONFIRMATION_CHANNEL } from "@quin/shared";
 import { createCuaActionConfirmationService } from "../src/cua-permission-broker/cuaActionConfirmationService.js";
 
 /**

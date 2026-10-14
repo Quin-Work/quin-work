@@ -1,4 +1,4 @@
-import type { UserPersonaTone } from "@luan/shared/persona";
+import type { UserPersonaTone } from "@quin/shared/persona";
 
 /** 三个身份文件的名字。用的是参考对象同名同义的命名，用户已有认知（FR-19.6）。 */
 export const IDENTITY_FILE_NAME = "IDENTITY.md";

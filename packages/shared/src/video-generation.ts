@@ -4,7 +4,7 @@ import { parseBase64DataEntries } from "./generation-payload.js";
 import { mediaUsageSchema } from "./media-usage.js";
 
 /**
- * `generate_video` 的契约与 provider 载荷映射（PRD-Luan-Work.md FR-15.3 / FR-15.6）。
+ * `generate_video` 的契约与 provider 载荷映射（PRD-Quin-Work.md FR-15.3 / FR-15.6）。
  *
  * 与图像同构，但多一件事：**视频天生是长任务**。provider 有两类回法，这里两类都认——
  * ① 直接同步回片（小片段常见）；② 先回任务 id，再轮询到终态（更常见）。

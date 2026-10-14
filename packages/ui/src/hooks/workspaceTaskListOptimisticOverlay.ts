@@ -1,16 +1,16 @@
 import { useMemo } from "react";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 import { buildTaskEntityKey, buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
-import { compareLuanTaskListItems } from "@/lib/taskListOrdering.js";
-import { mergeTaskWithOptimisticMeta } from "@/lib/luanTaskMetaMerge.js";
-import { selectWorkspaceLuanState, useLuanSessionStore } from "@/store/luanSessionStore.js";
-import type { GroupedDraftTaskState } from "@/store/luanSessionStoreTypes.js";
+import { compareQuinTaskListItems } from "@/lib/taskListOrdering.js";
+import { mergeTaskWithOptimisticMeta } from "@/lib/quinTaskMetaMerge.js";
+import { selectWorkspaceQuinState, useQuinSessionStore } from "@/store/quinSessionStore.js";
+import type { GroupedDraftTaskState } from "@/store/quinSessionStoreTypes.js";
 import { mergeTaskListMembershipFields } from "@/v4/taskListRowActivity.js";
 
 export interface WorkspaceOptimisticTaskOverlay {
   activeTaskId: string | null;
-  tasks: LuanTaskMeta[];
+  tasks: QuinTaskMeta[];
   promotedGroupedDraftTaskByTaskId: Record<string, GroupedDraftTaskState>;
 }
 
@@ -23,12 +23,12 @@ interface WorkspaceOptimisticScope {
 }
 
 export function mergeWorkspaceTaskListItemsWithOptimistic(params: {
-  items: readonly LuanTaskMeta[];
-  optimisticTasks: readonly LuanTaskMeta[];
+  items: readonly QuinTaskMeta[];
+  optimisticTasks: readonly QuinTaskMeta[];
   activeTaskId: string | null;
   sortBy: WorkspaceTaskListSortBy;
   visibleLimit: number | null;
-}): LuanTaskMeta[] {
+}): QuinTaskMeta[] {
   const taskByKey = new Map(params.items.map((task) => [buildTaskEntityKey(task), task] as const));
 
   for (const optimisticTask of params.optimisticTasks) {
@@ -56,7 +56,7 @@ export function mergeWorkspaceTaskListItemsWithOptimistic(params: {
   }
 
   const sortedItems = [...taskByKey.values()].sort((left, right) =>
-    compareLuanTaskListItems(left, right, params.sortBy),
+    compareQuinTaskListItems(left, right, params.sortBy),
   );
   return params.visibleLimit === null ? sortedItems : sortedItems.slice(0, params.visibleLimit);
 }
@@ -77,10 +77,10 @@ export function useWorkspaceTaskOptimisticOverlayByWorkspaceKey(
     () => JSON.parse(workspaceScopeSignature) as WorkspaceOptimisticScope[],
     [workspaceScopeSignature],
   );
-  const optimisticTaskListSignature = useLuanSessionStore((state) =>
+  const optimisticTaskListSignature = useQuinSessionStore((state) =>
     JSON.stringify(
       workspaceScopes.map((scope) => {
-        const workspaceState = selectWorkspaceLuanState(
+        const workspaceState = selectWorkspaceQuinState(
           state,
           scope.workspacePath,
           scope.workspaceIdentity,
@@ -114,10 +114,10 @@ export function useWorkspaceTaskOptimisticOverlayByWorkspaceKey(
   );
 
   return useMemo(() => {
-    const state = useLuanSessionStore.getState();
+    const state = useQuinSessionStore.getState();
     return new Map<string, WorkspaceOptimisticTaskOverlay>(
       workspaceScopes.map((scope) => {
-        const workspaceState = selectWorkspaceLuanState(
+        const workspaceState = selectWorkspaceQuinState(
           state,
           scope.workspacePath,
           scope.workspaceIdentity,

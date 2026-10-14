@@ -3,12 +3,12 @@ import test from "node:test";
 import {
   conversationTelemetryFactSchema,
   type ConversationTelemetryFact,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { destructiveToolAuditInputFromFact } from "../src/audit/destructiveToolAuditFact.js";
 import { buildDestructiveToolAuditEvent } from "../src/audit/destructiveToolAudit.js";
 
 /**
- * fact → 审计输入的判定（PRD-Luan-Work.md FR-4.7 的 `destructive_tool` 类）。
+ * fact → 审计输入的判定（PRD-Quin-Work.md FR-4.7 的 `destructive_tool` 类）。
  *
  * 这一层只做判定：**哪条 fact 算一次需要留痕的破坏性执行**。三条要钉住：
  *   ① 只有终态（completed/failed）算——非终态落审计会把"执行次数"虚增；

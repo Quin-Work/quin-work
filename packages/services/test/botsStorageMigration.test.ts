@@ -1,4 +1,4 @@
-import { botsStateFileSchema } from "@luan/shared";
+import { botsStateFileSchema } from "@quin/shared";
 import { describe, expect, it } from "vitest";
 import { importLegacyBotState } from "../src/bots/storageMigration.js";
 

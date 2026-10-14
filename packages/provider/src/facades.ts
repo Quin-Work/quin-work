@@ -225,8 +225,8 @@ export class ProviderSettingsFacade {
     const snapshot = requireSnapshot(this.#source);
     return createProviderSettingsView({
       revision: snapshot.registry.revision,
-      luanBuiltinProviders: snapshot.config.luanBuiltinProviders,
-      luanBuiltinProviderTemplates: snapshot.config.luanBuiltinProviderTemplates,
+      quinBuiltinProviders: snapshot.config.quinBuiltinProviders,
+      quinBuiltinProviderTemplates: snapshot.config.quinBuiltinProviderTemplates,
       personalProviders: snapshot.config.personalProviders,
       personalModels: snapshot.config.personalModels,
       resolution: snapshot.resolution,
@@ -248,7 +248,7 @@ export class ProviderSettingsFacade {
     const provider = requireEffectiveProvider(snapshot, input.providerId);
     if (!("personalConfig" in input)) {
       const modelRules = ModelConfigRules.composeEffective(
-        snapshot.config.luanBuiltinModelRules,
+        snapshot.config.quinBuiltinModelRules,
         snapshot.config.personalModels,
       );
       const config = modelRules.resolve({
@@ -268,7 +268,7 @@ export class ProviderSettingsFacade {
     }
 
     const personalConfig = parseModelConfig(input.personalConfig);
-    const inheritedConfig = snapshot.config.luanBuiltinModelRules.resolve({
+    const inheritedConfig = snapshot.config.quinBuiltinModelRules.resolve({
       providerId: input.providerId,
       templateId: provider.templateId,
       modelId: input.modelId,
@@ -286,7 +286,7 @@ export class ProviderSettingsFacade {
     // 此入口预览智能配置草稿；固定模式不请求推荐，重新开启时不能沿用旧固定标记。
     personalRules = personalRules.setExact(input.providerId, input.modelId, personalConfig, true);
     const config = ModelConfigRules.composeEffective(
-      snapshot.config.luanBuiltinModelRules,
+      snapshot.config.quinBuiltinModelRules,
       personalRules,
     ).resolve({
       providerId: input.providerId,
@@ -622,8 +622,8 @@ function requireEffectiveProvider(
 
 function createProviderSettingsView(input: {
   revision: number;
-  luanBuiltinProviders: ProviderRegistryServiceSnapshot["config"]["luanBuiltinProviders"];
-  luanBuiltinProviderTemplates: ProviderRegistryServiceSnapshot["config"]["luanBuiltinProviderTemplates"];
+  quinBuiltinProviders: ProviderRegistryServiceSnapshot["config"]["quinBuiltinProviders"];
+  quinBuiltinProviderTemplates: ProviderRegistryServiceSnapshot["config"]["quinBuiltinProviderTemplates"];
   personalProviders: ProviderRegistryServiceSnapshot["config"]["personalProviders"];
   personalModels: ProviderRegistryServiceSnapshot["config"]["personalModels"];
   resolution: ProviderConfigResolution;
@@ -686,7 +686,7 @@ function createProviderSettingsView(input: {
   return Object.freeze({
     revision: input.revision,
     providerTemplates: Object.freeze(
-      (input.luanBuiltinProviderTemplates ?? ProviderTemplateMap.empty())
+      (input.quinBuiltinProviderTemplates ?? ProviderTemplateMap.empty())
         .entries()
         .map(([templateId, template]) =>
           Object.freeze({

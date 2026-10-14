@@ -1,7 +1,7 @@
 /**
- * SSO / OIDC 的对外入口（PRD-Luan-Work.md FR-9.8）。
+ * SSO / OIDC 的对外入口（PRD-Quin-Work.md FR-9.8）。
  *
- * 单独子路径（`@luan/services/sso`）而不是根入口，理由与 `./scim` 相同：这一层用
+ * 单独子路径（`@quin/services/sso`）而不是根入口，理由与 `./scim` 相同：这一层用
  * `node:crypto` 生成随机值并验签，而根入口会被 UI 打进浏览器包。
  *
  * 当前已落地的是**安全内核**（配置校验、PKCE、握手状态、id_token 校验、请求构造）；

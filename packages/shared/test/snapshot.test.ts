@@ -14,10 +14,10 @@ import {
   queueStateSchema,
   sharedContextImportStateSchema,
   workspaceHookAdmissionStateSchema,
-} from "../src/luan-protocol-v4/snapshot.js";
+} from "../src/quin-protocol-v4/snapshot.js";
 
 /**
- * ConversationSnapshot（`packages/shared/src/luan-protocol-v4/snapshot.ts`）的可观察契约。
+ * ConversationSnapshot（`packages/shared/src/quin-protocol-v4/snapshot.ts`）的可观察契约。
  *
  * 这个模块几乎全是 zod schema，所以唯一的运行时证据就是边界校验器本身：一份真实冷快照
  * 必须过，越界取值与跨字段不一致必须被拒，additive 字段必须带 default 才谈得上旧快照兼容。
@@ -70,7 +70,7 @@ function workspaceHookReviewPayload(
     taskId: "task-1",
     runId: "run-1",
     workspaceIdentity: "workspace-1",
-    workspaceLabel: "luan-work",
+    workspaceLabel: "quin-work",
     bundleDigest: "0".repeat(64),
     createdAt: 1_700_000_000_000,
     deadlineAt: 1_700_000_060_000,
@@ -585,7 +585,7 @@ test("sharedContextImport 同时接受 canonical 分享链接与 legacy 标题�
     sharedContextImportStateSchema.safeParse({
       contextId: "ctx-1",
       title: "分享会话",
-      shareUrl: "https://luan.app/cn/share/a1b2c3",
+      shareUrl: "https://quin.app/cn/share/a1b2c3",
       status: "pending",
     }).success,
     true,
@@ -598,9 +598,9 @@ test("sharedContextImport 同时接受 canonical 分享链接与 legacy 标题�
   );
 
   for (const shareUrl of [
-    "https://luan.app/cn/share/a1b2c3?from=app",
-    "https://luan.app/cn/share/a1b2c3#frag",
-    "https://luan.app/share/a1b2c3",
+    "https://quin.app/cn/share/a1b2c3?from=app",
+    "https://quin.app/cn/share/a1b2c3#frag",
+    "https://quin.app/share/a1b2c3",
     "/cn/share/a1b2c3",
   ]) {
     assert.equal(
@@ -619,7 +619,7 @@ test("sharedContextImport 同时接受 canonical 分享链接与 legacy 标题�
     sharedContextImportStateSchema.safeParse({
       contextId: "ctx-1",
       title: "分享会话",
-      shareUrl: "https://luan.app/cn/share/a1b2c3",
+      shareUrl: "https://quin.app/cn/share/a1b2c3",
       status: "imported",
     }).success,
     false,

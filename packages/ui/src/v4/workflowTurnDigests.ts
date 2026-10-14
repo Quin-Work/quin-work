@@ -1,4 +1,4 @@
-import type { WorkflowLaunchMeta, WorkflowSettingsAmendMeta } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowLaunchMeta, WorkflowSettingsAmendMeta } from "@quin/shared/quin-protocol-v4";
 import type { WorkflowCausalityGraphData } from "@/components/workflow-graph/types.js";
 import type { WorkflowRunCardSummary } from "@/ToolCallBlocks/fileSummaryTypes.js";
 import { readWorkflowName } from "@/ToolCallBlocks/renderers/createWorkflowInput.js";

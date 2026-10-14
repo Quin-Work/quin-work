@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
-import type { IServiceAccessor } from "@luan/services";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
+import type { IServiceAccessor } from "@quin/services";
 import {
   CODING_PLAN_SURFACE_UNAVAILABLE,
   codingPlanSurfaceUnavailable,

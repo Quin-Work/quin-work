@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { TeamRole } from "@luan/services";
+import type { TeamRole } from "@quin/services";
 import { CrownIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import type { SelfHostedTeams } from "@/hooks/useSelfHostedTeams.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import {
   TEAM_WRITABLE_ROLES,
@@ -35,7 +35,7 @@ import {
  * 界面这层的判定只决定"按钮画不画"，服务端仍会逐次判定（见 `teamSettingsPresentation`）。
  */
 export function TeamMembersCard({ teams }: { teams: SelfHostedTeams }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const confirmDialog = useConfirmDialog();
   const [newUserId, setNewUserId] = useState("");
   const [newRole, setNewRole] = useState<TeamWritableRole>("member");

@@ -3,7 +3,7 @@ import test from "node:test";
 import { resolveMessageText } from "../src/i18n/messages.js";
 
 /**
- * 消息解析与缺键告警（PRD-Luan-Work.md FR-9.2）。
+ * 消息解析与缺键告警（PRD-Quin-Work.md FR-9.2）。
  *
  * 这里只断言**解析**（纯函数）：命中、缺键、占位符。
  * 告警那半边（去重、只报一次）在 `i18nMessagesWarning.test.ts`——它需要在 import 之前
@@ -19,9 +19,9 @@ const CATALOG = {
 
 test("命中键：返回值与占位符替换结果都不变（改造前的老行为）", () => {
   assert.deepEqual(resolveMessageText(CATALOG, "plain"), { missing: false, text: "纯文本" });
-  assert.deepEqual(resolveMessageText(CATALOG, "chat.greeting", { name: "小鸾" }), {
+  assert.deepEqual(resolveMessageText(CATALOG, "chat.greeting", { name: "小小囊" }), {
     missing: false,
-    text: "你好，小鸾！",
+    text: "你好，小小囊！",
   });
   assert.deepEqual(resolveMessageText(CATALOG, "chat.count", { count: 3 }), {
     missing: false,

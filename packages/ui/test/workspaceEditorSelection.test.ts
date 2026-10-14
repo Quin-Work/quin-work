@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EditorInfo } from "@luan/shared";
+import type { EditorInfo } from "@quin/shared";
 import {
   resolveWorkspaceFileManagerEditor,
   resolveWorkspaceEditorSelection,

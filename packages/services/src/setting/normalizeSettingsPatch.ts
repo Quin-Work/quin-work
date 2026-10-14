@@ -1,4 +1,4 @@
-import { normalizeVoiceSettings, type AppSettings } from "@luan/shared";
+import { normalizeVoiceSettings, type AppSettings } from "@quin/shared";
 
 export function normalizeSettingsPatch(patch: Partial<AppSettings>): Partial<AppSettings> {
   const normalizedPatch = { ...patch };
@@ -69,13 +69,13 @@ export function normalizeSettingsPatch(patch: Partial<AppSettings>): Partial<App
   }
 
   if (
-    "luanEndpointOrigin" in normalizedPatch &&
-    typeof normalizedPatch.luanEndpointOrigin === "string"
+    "quinEndpointOrigin" in normalizedPatch &&
+    typeof normalizedPatch.quinEndpointOrigin === "string"
   ) {
     // 非生产 endpoint override 需要支持 Reset 清空；RPC/JSON 对 undefined 不稳定时，用空串也能回到默认生产域。
-    const trimmedLuanEndpointOrigin = normalizedPatch.luanEndpointOrigin.trim();
-    normalizedPatch.luanEndpointOrigin =
-      trimmedLuanEndpointOrigin.length > 0 ? trimmedLuanEndpointOrigin : undefined;
+    const trimmedQuinEndpointOrigin = normalizedPatch.quinEndpointOrigin.trim();
+    normalizedPatch.quinEndpointOrigin =
+      trimmedQuinEndpointOrigin.length > 0 ? trimmedQuinEndpointOrigin : undefined;
   }
 
   if (

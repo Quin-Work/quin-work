@@ -9,14 +9,14 @@ import type {
   BotState,
   BotWorkspaceRef,
   BotsConfigFile,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   ALL_BOT_WORKSPACES,
   createUuid,
   DEFAULT_BOT_REPLY_GRANULARITY,
   isFeishuBotProvider,
   normalizeBotReplyGranularity,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   Dialog,
@@ -29,7 +29,7 @@ import { toast } from "@/components/ui/toast.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
 import { logger } from "@/logger.js";
 import {
@@ -95,7 +95,7 @@ export function BotsDialog({
   workspaceIdentity?: string;
   entryProvider?: BotProvider | null;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const confirmDialog = useConfirmDialog();
   const { botsService } = useServices();
@@ -697,7 +697,7 @@ export function BotsDialog({
         await saveBot({
           ...bot,
           name: "",
-          ...(provider === "webhook" ? { webhookAuthHeaderName: "x-luan-bot-secret" } : {}),
+          ...(provider === "webhook" ? { webhookAuthHeaderName: "x-quin-bot-secret" } : {}),
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

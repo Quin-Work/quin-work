@@ -11,25 +11,25 @@ describe("composer draft workspace transfer", () => {
   it("is consumed only by the matching source and target workspace", () => {
     requestV4ComposerDraftWorkspaceTransfer({
       sourceWorkspacePath: "/project",
-      targetWorkspacePath: "/Users/demo/.luan/workspace/default",
+      targetWorkspacePath: "/Users/demo/.quin/workspace/default",
     });
 
     expect(
       consumeV4ComposerDraftWorkspaceTransferRequest({
         sourceWorkspacePath: "/other",
-        targetWorkspacePath: "/Users/demo/.luan/workspace/default",
+        targetWorkspacePath: "/Users/demo/.quin/workspace/default",
       }),
     ).toBe(false);
     expect(
       consumeV4ComposerDraftWorkspaceTransferRequest({
         sourceWorkspacePath: "/project",
-        targetWorkspacePath: "/Users/demo/.luan/workspace/default",
+        targetWorkspacePath: "/Users/demo/.quin/workspace/default",
       }),
     ).toBe(true);
     expect(
       consumeV4ComposerDraftWorkspaceTransferRequest({
         sourceWorkspacePath: "/project",
-        targetWorkspacePath: "/Users/demo/.luan/workspace/default",
+        targetWorkspacePath: "/Users/demo/.quin/workspace/default",
       }),
     ).toBe(false);
   });

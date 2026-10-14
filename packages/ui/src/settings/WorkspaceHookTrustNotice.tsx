@@ -1,6 +1,6 @@
-import type { Hook } from "@luan/shared";
+import type { Hook } from "@quin/shared";
 import { CircleAlert } from "lucide-react";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /** 与 HooksList 行内 Trust 按钮保持同一判定，避免风险提示形成第二套审核状态。 */
 export function requiresWorkspaceHookTrust(hook: Hook): boolean {
@@ -35,7 +35,7 @@ export function shouldShowWorkspaceHookTrustNotice({
 
 /** 仅展示当前 scope 的风险说明；审核、导航与开关交互仍由既有组件负责。 */
 export function WorkspaceHookTrustNotice({ hooks }: { hooks: readonly Hook[] }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   if (!hasWorkspaceHooksRequiringReview(hooks)) return null;
 

@@ -4,7 +4,7 @@ import {
   BIGMODEL_PROVIDER_ID,
   CREDENTIAL_DECRYPT_ERROR_CODE,
   CREDENTIAL_DECRYPT_ERROR_PREFIX,
-  LUAN_JWT_INVALID_BROADCAST_CHANNEL,
+  QUIN_JWT_INVALID_BROADCAST_CHANNEL,
   ZAI_PROVIDER_ID,
   isCredentialDecryptError,
   resolveJwtExpiration,
@@ -45,8 +45,8 @@ function tokenOf(payload: unknown, encoding: "base64url" | "base64" = "base64url
 }
 
 test("跨进程稳定标识：稳定错误码与广播频道字面量不得漂移", () => {
-  assert.equal(CREDENTIAL_DECRYPT_ERROR_CODE, "LUAN_CREDENTIAL_DECRYPT_FAILED");
-  assert.equal(LUAN_JWT_INVALID_BROADCAST_CHANNEL, "auth:luan-jwt-invalid");
+  assert.equal(CREDENTIAL_DECRYPT_ERROR_CODE, "QUIN_CREDENTIAL_DECRYPT_FAILED");
+  assert.equal(QUIN_JWT_INVALID_BROADCAST_CHANNEL, "auth:quin-jwt-invalid");
   assert.equal(BIGMODEL_PROVIDER_ID, "bigmodel");
   assert.equal(ZAI_PROVIDER_ID, "zai");
 });
@@ -77,7 +77,7 @@ test("凭据解密错误：同结构但 code 与 message 都不匹配时判 fals
     true,
   );
 
-  assert.equal(isCredentialDecryptError({ code: "LUAN_CREDENTIAL_DECRYPT_FAILURE" }), false);
+  assert.equal(isCredentialDecryptError({ code: "QUIN_CREDENTIAL_DECRYPT_FAILURE" }), false);
   assert.equal(isCredentialDecryptError({ message: "network unreachable" }), false);
   assert.equal(
     isCredentialDecryptError(
@@ -228,7 +228,7 @@ test("JWT 过期判定：base64url 变体、带填充的标准 base64 与多字�
   const cases = [
     { payload: { n: "ă˳ः", exp: expSeconds }, encoding: "base64url", marker: "-" },
     { payload: { n: "ďȏί", exp: expSeconds }, encoding: "base64url", marker: "_" },
-    { payload: { n: "鸾鸟测试🎉", exp: expSeconds }, encoding: "base64url", marker: "" },
+    { payload: { n: "Quin测试🎉", exp: expSeconds }, encoding: "base64url", marker: "" },
   ] as const;
 
   for (const { payload, encoding, marker } of cases) {
@@ -243,7 +243,7 @@ test("JWT 过期判定：base64url 变体、带填充的标准 base64 与多字�
     });
   }
 
-  const paddedSegment = tokenOf({ n: "鸾", exp: expSeconds }, "base64").split(".")[1] ?? "";
+  const paddedSegment = tokenOf({ n: "小囊", exp: expSeconds }, "base64").split(".")[1] ?? "";
   assert.ok(
     paddedSegment.endsWith("=") && paddedSegment.includes("+"),
     `样本需为带填充的标准 base64：${paddedSegment}`,

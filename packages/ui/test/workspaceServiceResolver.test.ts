@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { IServiceAccessor } from "@luan/services";
+import type { IServiceAccessor } from "@quin/services";
 import {
   resolveWorkspaceRemoteSessionId,
   resolveWorkspaceServices,

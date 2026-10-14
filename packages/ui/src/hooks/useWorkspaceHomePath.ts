@@ -1,4 +1,4 @@
-import type { IServiceAccessor } from "@luan/services";
+import type { IServiceAccessor } from "@quin/services";
 import { useEffect, useState } from "react";
 import { useServices } from "@/hooks/useServices.js";
 import { isAbsoluteFilePath } from "@/lib/path.js";

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { LuanPermissionRequest } from "@luan/shared";
+import type { QuinPermissionRequest } from "@quin/shared";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 vi.mock("@/components/ai-elements/code-block.js", () => ({
   CodeBlock: ({ code }: { code: string }) =>
@@ -49,8 +49,8 @@ const SESSION_OPTION = {
 };
 
 function buildWorkflowRequest(
-  overrides: Partial<LuanPermissionRequest> = {},
-): LuanPermissionRequest {
+  overrides: Partial<QuinPermissionRequest> = {},
+): QuinPermissionRequest {
   return {
     type: "permission_request",
     taskId: "task-1",
@@ -88,13 +88,13 @@ function buildWorkflowRequest(
 }
 
 function renderDialog(
-  request: LuanPermissionRequest = buildWorkflowRequest(),
+  request: QuinPermissionRequest = buildWorkflowRequest(),
   locale: "en-US" | "zh-CN" = "en-US",
   onRespond: (requestId: string, option: unknown, feedback?: string) => void = () => {},
 ) {
   return render(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: locale },
       createElement(PermissionDialog, {
         request,
@@ -225,7 +225,7 @@ describe("WorkflowPermissionBlock", () => {
   // 「The confirmation window」）──只对别的会话的 run 出现：问句换词，多一行 lineage。事实从**工具
   // 入参**渲染（`run_id` 与 CLI 回填的 `predecessor`），display 一个字节都不变——图仍是 create_workflow。
 
-  function buildAmendRequest(raw: Record<string, unknown>): LuanPermissionRequest {
+  function buildAmendRequest(raw: Record<string, unknown>): QuinPermissionRequest {
     return buildWorkflowRequest({
       kind: "AmendWorkflow",
       title: "AmendWorkflow",
@@ -606,7 +606,7 @@ const REFINE_OPTION = {
   response: { decision: "deny" as const, reason: "Denied" },
 };
 
-function buildRefineRequest(): LuanPermissionRequest {
+function buildRefineRequest(): QuinPermissionRequest {
   const base = buildWorkflowRequest();
   return { ...base, options: [...base.options, REFINE_OPTION] };
 }

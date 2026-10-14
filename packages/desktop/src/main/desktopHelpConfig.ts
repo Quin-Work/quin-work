@@ -1,10 +1,10 @@
 import { net } from "electron";
 import {
   buildHelpAppConfigUrl,
-  buildLuanSourceHeadersFromContext,
+  buildQuinSourceHeadersFromContext,
   createHelpAppConfigReader,
-  LUAN_ENV,
-} from "@luan/shared";
+  QUIN_ENV,
+} from "@quin/shared";
 
 export function createDesktopHelpConfigReader(options: {
   resolveEndpointOrigin: () => Promise<string>;
@@ -25,13 +25,13 @@ export function createDesktopHelpConfigReader(options: {
         options.appVersion,
         `${process.platform}-${process.arch}`,
       ),
-      buildLuanSourceHeadersFromContext({
+      buildQuinSourceHeadersFromContext({
         endpointOrigin,
         appVersion: options.appVersion,
         deviceMid: options.deviceMid,
         platform: process.platform,
         arch: process.arch,
-        releaseChannel: LUAN_ENV,
+        releaseChannel: QUIN_ENV,
         sourceTitle: "electron",
       }),
     );

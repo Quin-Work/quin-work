@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
-import { ensureOwnerOnlyDirectory } from "@luan/shared/node";
+import { ensureOwnerOnlyDirectory } from "@quin/shared/node";
 import {
   ACCOUNTS_SCHEMA_V1,
   ACCOUNTS_SCHEMA_V2,
@@ -15,7 +15,7 @@ import { createTeamRepository, type TeamRepository } from "./teamRepo.js";
 import { hashPassword, verifyPassword } from "./passwordHash.js";
 
 /**
- * 本地账号仓库（PRD-Luan-Work.md FR-4.2，P0）。
+ * 本地账号仓库（PRD-Quin-Work.md FR-4.2，P0）。
  *
  * 与 `session/*Repo` 同一套约定：`node:sqlite` 的 `DatabaseSync`、WAL、
  * `busy_timeout`，并且用 `createRequire` 取 `node:sqlite`（构建器会把裸 import

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { LuanConfigOption } from "@luan/shared";
-import { readCurrentLuanMode } from "../src/hooks/chatActionHelpers.js";
+import type { QuinConfigOption } from "@quin/shared";
+import { readCurrentQuinMode } from "../src/hooks/chatActionHelpers.js";
 
-function createModeOption(currentValue: string | boolean): LuanConfigOption {
+function createModeOption(currentValue: string | boolean): QuinConfigOption {
   return {
     id: "mode",
     name: "Mode",
@@ -13,29 +13,29 @@ function createModeOption(currentValue: string | boolean): LuanConfigOption {
 }
 
 describe("chatActionHelpers", () => {
-  it("reads yolo from Luan Work Agent mode config options", () => {
-    expect(readCurrentLuanMode([createModeOption("yolo")])).toBe("yolo");
+  it("reads yolo from Quin Work Agent mode config options", () => {
+    expect(readCurrentQuinMode([createModeOption("yolo")])).toBe("yolo");
   });
 
-  it("reads edit from Luan Work Agent mode config options", () => {
-    expect(readCurrentLuanMode([createModeOption("edit")])).toBe("edit");
+  it("reads edit from Quin Work Agent mode config options", () => {
+    expect(readCurrentQuinMode([createModeOption("edit")])).toBe("edit");
   });
 
-  it("keeps provider-native Luan Work Agent modes", () => {
-    expect(readCurrentLuanMode([createModeOption("bypassPermissions")])).toBe("bypassPermissions");
+  it("keeps provider-native Quin Work Agent modes", () => {
+    expect(readCurrentQuinMode([createModeOption("bypassPermissions")])).toBe("bypassPermissions");
   });
 
   it("does not normalize retired provider-native agent mode ids", () => {
-    const readMode = readCurrentLuanMode as (
-      options: readonly LuanConfigOption[],
+    const readMode = readCurrentQuinMode as (
+      options: readonly QuinConfigOption[],
       provider?: string,
     ) => unknown;
-    expect(readCurrentLuanMode([createModeOption("agent")])).toBeUndefined();
+    expect(readCurrentQuinMode([createModeOption("agent")])).toBeUndefined();
     expect(readMode([createModeOption("agent-full-access")], "gemini")).toBeUndefined();
   });
 
   it("ignores invalid mode values", () => {
-    expect(readCurrentLuanMode([createModeOption("unknown")])).toBeUndefined();
-    expect(readCurrentLuanMode([createModeOption(true)])).toBeUndefined();
+    expect(readCurrentQuinMode([createModeOption("unknown")])).toBeUndefined();
+    expect(readCurrentQuinMode([createModeOption(true)])).toBeUndefined();
   });
 });

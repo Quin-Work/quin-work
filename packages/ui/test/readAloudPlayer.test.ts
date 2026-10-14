@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { CommandAck } from "@luan/shared/luan-protocol-v4";
+import type { CommandAck } from "@quin/shared/quin-protocol-v4";
 import {
   base64ToBytes,
   createReadAloudPlayer,
@@ -9,7 +9,7 @@ import {
 } from "../src/v4/readAloud/readAloudPlayer.js";
 
 /**
- * 朗读播放器（PRD-Luan-Work.md FR-14.8）在浏览器之外能钉住的部分。
+ * 朗读播放器（PRD-Quin-Work.md FR-14.8）在浏览器之外能钉住的部分。
  *
  * 三件真正会出错的事：
  * 1. **分段顺序**：必须按 1..N 顺序播，播完一段才要下一段（串行，不并发合成）；

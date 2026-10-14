@@ -9,7 +9,7 @@ import {
   ProviderConfigMap,
   ProviderConfigResolver,
   type ProviderConfigLayerSnapshot,
-} from "@luan/provider";
+} from "@quin/provider";
 import { describe, expect, it } from "vitest";
 import type {
   ModelProviderConfig,
@@ -40,9 +40,9 @@ function completeModelConfig(contextWindow = 200_000): ModelConfig {
   });
 }
 
-function luanBuiltinSnapshot(): ProviderConfigLayerSnapshot {
+function quinBuiltinSnapshot(): ProviderConfigLayerSnapshot {
   return {
-    revision: "luanBuiltin-1",
+    revision: "quinBuiltin-1",
     providers: new ProviderConfigMap([
       [
         "deepseek",
@@ -344,9 +344,9 @@ describe("Legacy Personal Provider Config Importer", () => {
     ]);
 
     const resolution = new ProviderConfigResolver().resolve({
-      luanBuiltinProviders: ProviderConfigMap.empty(),
+      quinBuiltinProviders: ProviderConfigMap.empty(),
       personalProviders: document.providers,
-      luanBuiltinModelRules: genericRules,
+      quinBuiltinModelRules: genericRules,
       personalModels: document.models,
       accountProviders: ProviderConfigMap.empty(),
     });
@@ -360,7 +360,7 @@ describe("Legacy Personal Provider Config Importer", () => {
     });
   });
 
-  it("没有 LuanBuiltin Account 定义的旧系统 Provider 不会误迁为 API Provider", () => {
+  it("没有 QuinBuiltin Account 定义的旧系统 Provider 不会误迁为 API Provider", () => {
     const document = importLegacyPersonalProviderConfig({
       legacyProviders: [
         legacyProvider("account:zai-start-plan", {
@@ -398,9 +398,9 @@ describe("Legacy Personal Provider Config Importer", () => {
     expect(document.models.getExact("zai-api", "user-model")).toBeUndefined();
 
     const resolution = new ProviderConfigResolver().resolve({
-      luanBuiltinProviders: luanBuiltinSnapshot().providers,
+      quinBuiltinProviders: quinBuiltinSnapshot().providers,
       personalProviders: document.providers,
-      luanBuiltinModelRules: luanBuiltinSnapshot().models,
+      quinBuiltinModelRules: quinBuiltinSnapshot().models,
       personalModels: document.models,
       accountProviders: ProviderConfigMap.empty(),
     });

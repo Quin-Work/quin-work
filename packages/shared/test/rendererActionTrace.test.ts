@@ -53,7 +53,7 @@ function validSpan() {
 }
 
 test("采样的边界常量本身是自洽的（比例上限是抽样而非全量）", () => {
-  assert.equal(RENDERER_ACTION_TRACE_SERVICE_NAME, "luan-desktop-renderer");
+  assert.equal(RENDERER_ACTION_TRACE_SERVICE_NAME, "quin-desktop-renderer");
   assert.equal(RENDERER_ACTION_TRACE_MAX_SAMPLE_RATIO > 0, true);
   assert.equal(RENDERER_ACTION_TRACE_MAX_SAMPLE_RATIO < 1, true);
   assert.equal(RENDERER_ACTION_TRACE_MAX_BATCH_SPANS > 0, true);

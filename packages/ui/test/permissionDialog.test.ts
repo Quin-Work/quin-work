@@ -1,16 +1,16 @@
 import {
   OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME,
-  type LuanPermissionRequest,
-  type LuanProvider,
-} from "@luan/shared";
+  type QuinPermissionRequest,
+  type QuinProvider,
+} from "@quin/shared";
 import { createElement } from "react";
 import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PermissionDialog } from "../src/PermissionDialog.js";
-import { LuanIntlProvider } from "../src/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "../src/i18n/IntlProvider.js";
 
-const WORKSPACE_PATH = "/Users/dev/LuanProject/demo";
+const WORKSPACE_PATH = "/Users/dev/QuinProject/demo";
 const SUBAGENT_ORIGIN = {
   kind: "subagent" as const,
   agentId: "general-purpose",
@@ -21,14 +21,14 @@ const SUBAGENT_ORIGIN = {
 };
 
 function renderPermissionDialog(
-  request: LuanPermissionRequest,
-  provider?: LuanProvider,
+  request: QuinPermissionRequest,
+  provider?: QuinProvider,
   extraProps: Record<string, unknown> = {},
 ) {
   const Dialog = PermissionDialog as ComponentType<Record<string, unknown>>;
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(Dialog, {
         request,
@@ -266,7 +266,7 @@ describe("PermissionDialog", () => {
   });
 
   it("shows a subagent source tag for delegated permission requests only", () => {
-    const baseRequest: LuanPermissionRequest = {
+    const baseRequest: QuinPermissionRequest = {
       type: "permission_request",
       taskId: "task-1",
       traceId: "trace-1",
@@ -312,7 +312,7 @@ describe("PermissionDialog", () => {
       // 动态工作流子代理的 origin（docs/dynamic-workflow/launch.md「Permissions inside a run」）。
       origin: {
         ...SUBAGENT_ORIGIN,
-        agentType: "luan-workflow",
+        agentType: "quin-workflow",
         description: "reviewer (agent#1@0)",
       },
     });
@@ -320,7 +320,7 @@ describe("PermissionDialog", () => {
     expect(html).toContain('data-interaction-origin-badge="subagent"');
     expect(html).toContain("子智能体 · reviewer (agent#1@0)");
     // 截断时完整文本留在 tooltip 里，且仍带 agentType。
-    expect(html).toContain("来自子智能体：luan-workflow · reviewer (agent#1@0)");
+    expect(html).toContain("来自子智能体：quin-workflow · reviewer (agent#1@0)");
   });
 
   it("renders a compact implementation plan placeholder for switch mode requests", () => {
@@ -378,7 +378,7 @@ describe("PermissionDialog", () => {
     expect(html).not.toContain("ExitPlanMode changes session mode");
   });
 
-  it("prefers custom Luan Work Agent option names over generic kind labels", () => {
+  it("prefers custom Quin Work Agent option names over generic kind labels", () => {
     const html = renderPermissionDialog({
       type: "permission_request",
       taskId: "task-1",
@@ -493,7 +493,7 @@ describe("PermissionDialog", () => {
       ],
       raw: {
         changes: {
-          "/Users/dev/LuanProject/demo/README.md": {
+          "/Users/dev/QuinProject/demo/README.md": {
             type: "add",
             content: "\n",
           },
@@ -503,10 +503,10 @@ describe("PermissionDialog", () => {
 
     expect(html).toContain("README.md");
     expect(html).toContain("等待确认");
-    expect(html).not.toContain("/Users/dev/LuanProject/demo/");
+    expect(html).not.toContain("/Users/dev/QuinProject/demo/");
   });
 
-  it("renders Luan Work protocol Write input as an existing file preview", () => {
+  it("renders Quin Work protocol Write input as an existing file preview", () => {
     const html = renderPermissionDialog({
       type: "permission_request",
       taskId: "task-1",
@@ -526,7 +526,7 @@ describe("PermissionDialog", () => {
         requestId: "request-1",
         toolName: "Write",
         input: {
-          file_path: "/Users/dev/LuanProject/demo/quicksort.js",
+          file_path: "/Users/dev/QuinProject/demo/quicksort.js",
           content: "export function quicksort(items) {\n  return items;\n}\n",
         },
       },
@@ -539,7 +539,7 @@ describe("PermissionDialog", () => {
     expect(html).not.toContain("file_path");
   });
 
-  it("renders Luan Work protocol Edit input as an existing file preview", () => {
+  it("renders Quin Work protocol Edit input as an existing file preview", () => {
     const html = renderPermissionDialog({
       type: "permission_request",
       taskId: "task-1",
@@ -559,7 +559,7 @@ describe("PermissionDialog", () => {
         requestId: "request-1",
         toolName: "Edit",
         input: {
-          file_path: "/Users/dev/LuanProject/demo/quicksort.js",
+          file_path: "/Users/dev/QuinProject/demo/quicksort.js",
           old_string: "平均时间复杂度 O(n log n)",
           new_string: "平均时间复杂度 O(n log n)，最坏 O(n^2)",
         },
@@ -592,15 +592,15 @@ describe("PermissionDialog", () => {
       ],
       raw: {
         changes: {
-          "/Users/dev/LuanProject/demo/index.html": {
+          "/Users/dev/QuinProject/demo/index.html": {
             type: "update",
             content: "<html></html>",
           },
-          "/Users/dev/LuanProject/demo/styles.css": {
+          "/Users/dev/QuinProject/demo/styles.css": {
             type: "update",
             content: "body {}",
           },
-          "/Users/dev/LuanProject/demo/script.js": {
+          "/Users/dev/QuinProject/demo/script.js": {
             type: "update",
             content: "console.log('ok')",
           },
@@ -612,7 +612,7 @@ describe("PermissionDialog", () => {
     expect(html).toContain("index.html");
     expect(html).toContain("styles.css");
     expect(html).toContain("script.js");
-    expect(html).not.toContain("/Users/dev/LuanProject/demo/");
+    expect(html).not.toContain("/Users/dev/QuinProject/demo/");
   });
 
   it("不再承载聊天底部主列宽度和 summary 偏移", () => {
@@ -829,7 +829,7 @@ describe("PermissionDialog", () => {
   });
 
   it("keeps CUA macOS permission actions out of tool approval dialogs", () => {
-    const toolName = "mcp__luan-cua__request_access";
+    const toolName = "mcp__quin-cua__request_access";
     const html = renderPermissionDialog(
       {
         type: "permission_request",
@@ -863,7 +863,7 @@ describe("PermissionDialog", () => {
     );
 
     expect(html).not.toContain("打开辅助功能设置");
-    expect(html).not.toContain("Luan Work Computer Use.app");
+    expect(html).not.toContain("Quin Work Computer Use.app");
     expect(html).toContain("允许");
   });
 
@@ -900,11 +900,11 @@ describe("PermissionDialog", () => {
     );
 
     expect(html).not.toContain("打开辅助功能设置");
-    expect(html).not.toContain("Luan Work Computer Use.app");
+    expect(html).not.toContain("Quin Work Computer Use.app");
   });
 
-  it("does not offer the Computer Use Helper Accessibility action for ordinary luan-cua tool requests", () => {
-    const toolName = "mcp__luan-cua__left_click";
+  it("does not offer the Computer Use Helper Accessibility action for ordinary quin-cua tool requests", () => {
+    const toolName = "mcp__quin-cua__left_click";
     const html = renderPermissionDialog(
       {
         type: "permission_request",
@@ -938,6 +938,6 @@ describe("PermissionDialog", () => {
     );
 
     expect(html).not.toContain("打开辅助功能设置");
-    expect(html).not.toContain("Luan Work Computer Use.app");
+    expect(html).not.toContain("Quin Work Computer Use.app");
   });
 });

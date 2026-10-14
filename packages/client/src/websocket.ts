@@ -5,8 +5,8 @@ import {
   ChannelClient,
   type IMessagePassingProtocol,
   type ISocket,
-} from "@luan/rpc";
-import type { IServiceAccessor } from "@luan/services";
+} from "@quin/rpc";
+import type { IServiceAccessor } from "@quin/services";
 import { RemoteServiceAccess } from "./remoteServiceAccess.js";
 
 export interface WebSocketConnectionCloseEvent {

@@ -1,11 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { BotConfig, BotRuntimeInfo } from "@luan/shared";
-import { ALL_BOT_WORKSPACES } from "@luan/shared";
+import type { BotConfig, BotRuntimeInfo } from "@quin/shared";
+import { ALL_BOT_WORKSPACES } from "@quin/shared";
 import { BotSummaryCard } from "@/BotsDialog/BotSummaryCard.js";
 import { ProviderSettingsCard } from "@/BotsDialog/ProviderSettingsCard.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 const bot: BotConfig = {
   id: "feishu-bot",
@@ -29,7 +29,7 @@ const runtime: BotRuntimeInfo = {
 
 function renderZh(element: ReturnType<typeof createElement>): string {
   return renderToStaticMarkup(
-    createElement(LuanIntlProvider, { initialLocale: "zh-CN" }, element),
+    createElement(QuinIntlProvider, { initialLocale: "zh-CN" }, element),
   );
 }
 

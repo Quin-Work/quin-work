@@ -18,7 +18,7 @@ import { useServices } from "@/hooks/useServices.js";
 import { useLocalPathVideoLoader } from "@/hooks/useLocalPathVideoLoader.js";
 import { CanvasVideoPlayer } from "@/app-shell/canvas/CanvasVideoNode.js";
 import { SandboxedHtmlArtifactBody } from "@/app-shell/workflow-artifacts/SandboxedHtmlArtifactBody.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { Theme } from "@/useTheme.js";
 
 /**
@@ -158,7 +158,7 @@ export function WorkflowArtifactTilePreview({
   runId: string;
   theme: Theme;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { mediaPreviewService } = useServices();
   const loadVideo = useLocalPathVideoLoader();
   const preset = isArtifactPresetKind(artifact.kind);

@@ -159,7 +159,7 @@ describe("parseMentionMarkdown", () => {
 });
 
 describe("collectSessionMentionItems", () => {
-  it("merges all known task sources and dedupes by Luan Work Agent session id", () => {
+  it("merges all known task sources and dedupes by Quin Work Agent session id", () => {
     const workspacePath = "/local/workspace";
     const items = collectSessionMentionItems(
       [
@@ -366,30 +366,30 @@ describe("filterMentionItems", () => {
 describe("filterMentionItems CJK queries", () => {
   const pluginItems: MentionItem[] = [
     {
-      id: "plugin:browser-use@luan-plugins-official",
+      id: "plugin:browser-use@quin-plugins-official",
       category: "plugins",
       label: "浏览器操作",
-      description: "luan-plugins-official · 2 skills · 1 MCP",
-      value: "browser-use@luan-plugins-official",
-      markdown: "[@browser-use](plugin://browser-use@luan-plugins-official)",
+      description: "quin-plugins-official · 2 skills · 1 MCP",
+      value: "browser-use@quin-plugins-official",
+      markdown: "[@browser-use](plugin://browser-use@quin-plugins-official)",
       keywords: [
         "browser-use",
-        "browser-use@luan-plugins-official",
-        "luan-plugins-official",
+        "browser-use@quin-plugins-official",
+        "quin-plugins-official",
         "浏览器操作",
       ],
     },
     {
-      id: "plugin:luan-cua@luan-plugins-official",
+      id: "plugin:quin-cua@quin-plugins-official",
       category: "plugins",
       label: "电脑控制",
-      description: "luan-plugins-official · 1 skills · 1 MCP",
-      value: "luan-cua@luan-plugins-official",
-      markdown: "[@luan-cua](plugin://luan-cua@luan-plugins-official)",
+      description: "quin-plugins-official · 1 skills · 1 MCP",
+      value: "quin-cua@quin-plugins-official",
+      markdown: "[@quin-cua](plugin://quin-cua@quin-plugins-official)",
       keywords: [
-        "luan-cua",
-        "luan-cua@luan-plugins-official",
-        "luan-plugins-official",
+        "quin-cua",
+        "quin-cua@quin-plugins-official",
+        "quin-plugins-official",
         "电脑控制",
       ],
     },
@@ -397,13 +397,13 @@ describe("filterMentionItems CJK queries", () => {
 
   it("matches Chinese display names by prefix and substring", () => {
     expect(filterMentionItems(pluginItems, "浏览").map((item) => item.id)).toEqual([
-      "plugin:browser-use@luan-plugins-official",
+      "plugin:browser-use@quin-plugins-official",
     ]);
     expect(filterMentionItems(pluginItems, "览器").map((item) => item.id)).toEqual([
-      "plugin:browser-use@luan-plugins-official",
+      "plugin:browser-use@quin-plugins-official",
     ]);
     expect(filterMentionItems(pluginItems, "控制").map((item) => item.id)).toEqual([
-      "plugin:luan-cua@luan-plugins-official",
+      "plugin:quin-cua@quin-plugins-official",
     ]);
   });
 
@@ -414,7 +414,7 @@ describe("filterMentionItems CJK queries", () => {
 
   it("keeps subsequence matching for ASCII queries", () => {
     expect(filterMentionItems(pluginItems, "bru").map((item) => item.id)).toEqual([
-      "plugin:browser-use@luan-plugins-official",
+      "plugin:browser-use@quin-plugins-official",
     ]);
   });
 });

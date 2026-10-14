@@ -3,4 +3,4 @@ export {
   writeWorkspaceHookConfiguredToggle,
   WorkspaceHookMutationError,
   type AtomicWorkspaceHookConfigWriteOptions,
-} from "@luan/shared/workspace-hook-mutation";
+} from "@quin/shared/workspace-hook-mutation";

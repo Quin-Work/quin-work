@@ -25,8 +25,8 @@ describe("task notification preferences", () => {
   });
 
   it("treats notification sound as disabled when task notifications are off", async () => {
-    localStorageState.set("luan-notification-enabled", "false");
-    localStorageState.set("luan-notification-sound-enabled", "true");
+    localStorageState.set("quin-notification-enabled", "false");
+    localStorageState.set("quin-notification-sound-enabled", "true");
 
     const { isTaskNotificationSoundEnabled } = await import(
       "../src/lib/taskNotificationPreferences.js"
@@ -51,8 +51,8 @@ describe("task notification preferences", () => {
       value: audioConstructor,
     });
 
-    localStorageState.set("luan-notification-enabled", "true");
-    localStorageState.set("luan-notification-sound-enabled", "false");
+    localStorageState.set("quin-notification-enabled", "true");
+    localStorageState.set("quin-notification-sound-enabled", "false");
 
     const { playTaskNotificationSound } = await import(
       "../src/lib/taskNotificationSound.js"
@@ -82,8 +82,8 @@ describe("task notification preferences", () => {
       value: audioConstructor,
     });
 
-    localStorageState.set("luan-notification-enabled", "true");
-    localStorageState.set("luan-notification-sound-enabled", "true");
+    localStorageState.set("quin-notification-enabled", "true");
+    localStorageState.set("quin-notification-sound-enabled", "true");
 
     const { playTaskNotificationSound } = await import(
       "../src/lib/taskNotificationSound.js"

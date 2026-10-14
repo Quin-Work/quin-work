@@ -4,7 +4,7 @@ import {
   type UsageBudgetSettings,
   type UsageBudgetSpend,
   type UsageBudgetStatus,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import {
@@ -14,14 +14,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { formatCostNumber } from "@/settings/usage-stats/appUsageMediaCostViewModel.js";
 
 /**
- * 预算与告警（PRD-Luan-Work.md FR-10.6）。
+ * 预算与告警（PRD-Quin-Work.md FR-10.6）。
  *
  * 这一节只做一件事：把"这个月/今天最多花多少"写进设置，并让用户立刻看到**离上限还有多远**。
- * 判定本身在 `@luan/shared/usage-budget`（纯函数，有测试），这里只负责输入与呈现——
+ * 判定本身在 `@quin/shared/usage-budget`（纯函数，有测试），这里只负责输入与呈现——
  * 于是面板上的数字与将来运行时的阻断判定必然出自同一个函数，不会出现
  * "面板说超了、调用却照跑"。
  *
@@ -90,7 +90,7 @@ export function UsageBudgetSection({
   spend: UsageBudgetSpend;
   onSave: (next: UsageBudgetSettings | undefined) => Promise<void>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [draft, setDraft] = useState<BudgetDraft>(() => draftFromBudget(budget));
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -196,7 +196,7 @@ export function UsageBudgetSection({
 
 /** 一行状态：未知 / 正常 / 接近上限 / 已超限，各说各的，不共用一句话。 */
 function BudgetStatusText({ status }: { status: UsageBudgetStatus | undefined }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   if (!status) return null;
 
   // 与文本/媒体成本用同一个格式化器：面板里三处金额必须长得一样。

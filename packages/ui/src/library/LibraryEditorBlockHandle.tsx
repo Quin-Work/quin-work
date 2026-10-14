@@ -21,7 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 /**
@@ -101,7 +101,7 @@ function textPosInBlock(doc: PmNode, pos: number, node: PmNode): number | null {
 }
 
 export function LibraryEditorBlockHandle({ editor }: { editor: Editor }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   // 事件与事务回调要读锚点当前值：用 ref 镜像 state，避免在回调里读过期闭包。

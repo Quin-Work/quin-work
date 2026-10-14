@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { botGroupInputSourceSchema } from "@luan/shared";
+import { botGroupInputSourceSchema } from "@quin/shared";
 
 const source = {
   provider: "feishu",

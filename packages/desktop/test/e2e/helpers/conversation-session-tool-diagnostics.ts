@@ -8,7 +8,7 @@ import {
   TID_CHAT_VIEW,
   TID_TOOL_SUMMARY_TRIGGER,
   TID_V4_SESSION_PANE,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export interface ToolCallBlockSnapshot {
   exists: boolean;
@@ -263,7 +263,7 @@ export function getToolCallDiagnostics(
         chatView?.getAttribute("data-task-id") ||
         (v4SessionId && v4SessionId !== "draft" ? v4SessionId : null);
       const e2eWindow = window as Window & {
-        __luanSessionStoreE2E?: {
+        __quinSessionStoreE2E?: {
           getState: () => {
             workspaces?: Record<
               string,
@@ -277,7 +277,7 @@ export function getToolCallDiagnostics(
           };
         };
       };
-      const storeApi = e2eWindow.__luanSessionStoreE2E;
+      const storeApi = e2eWindow.__quinSessionStoreE2E;
       const rendererStore = (() => {
         if (!storeApi) {
           return {

@@ -1,27 +1,27 @@
-import { luanProtocolTraceSchema, type LuanProtocolTrace } from "./luan-protocol/trace.js";
+import { quinProtocolTraceSchema, type QuinProtocolTrace } from "./quin-protocol/trace.js";
 import { channelContentPartsSchema, type ChannelContentPart } from "./channel-mention.js";
 /* oxlint-disable eslint(max-lines) -- Bot 共享合约集中维护 provider、状态和 schema，保持类型与校验就近。 */
 import { z } from "zod";
 import { modelSelectionSchema, type ModelSelection } from "./model-selection.js";
 import { conversationQuotesSchema } from "./conversationSelection.js";
-import { LUAN_AGENT_PROVIDER, LUAN_AGENT_PROVIDER_LABEL } from "./luan-agent-policy.js";
+import { QUIN_AGENT_PROVIDER, QUIN_AGENT_PROVIDER_LABEL } from "./quin-agent-policy.js";
 import type {
-  LuanConfigOption,
-  LuanElicitationRequest,
-  LuanElicitationQuestion,
-  LuanPermissionRequest,
-  LuanPromptAttachment,
-  LuanProvider,
-  LuanStreamEvent,
-  LuanTaskMeta,
-  LuanTaskRuntimeStatus,
-} from "./luan-task-types-core.js";
+  QuinConfigOption,
+  QuinElicitationRequest,
+  QuinElicitationQuestion,
+  QuinPermissionRequest,
+  QuinPromptAttachment,
+  QuinProvider,
+  QuinStreamEvent,
+  QuinTaskMeta,
+  QuinTaskRuntimeStatus,
+} from "./quin-task-types-core.js";
 import {
-  luanInteractionRequestOriginSchema,
-  luanPermissionResponseSchema,
-  type LuanInteractionRequestOrigin,
-  type LuanPermissionResponse,
-} from "./luan-protocol-legacy-types.js";
+  quinInteractionRequestOriginSchema,
+  quinPermissionResponseSchema,
+  type QuinInteractionRequestOrigin,
+  type QuinPermissionResponse,
+} from "./quin-protocol-legacy-types.js";
 import type { Locale } from "./protocol.js";
 
 export const botProviders = [
@@ -41,7 +41,7 @@ export type FeishuBotProvider = Extract<BotProvider, "feishu" | "lark">;
  * 定时任务完成后的 Bot 回推目标。只保留未来仍稳定的会话地址；当前消息 id/context token
  * 属于一次入站交互，不能持久化后复用。该字段由 Host 注入，模型工具参数不直接暴露。
  */
-export const luanAutomationBotDeliveryTargetSchema = z
+export const quinAutomationBotDeliveryTargetSchema = z
   .object({
     provider: z.enum(["feishu", "lark", "weixin"]),
     botId: z.string().trim().min(1),
@@ -52,8 +52,8 @@ export const luanAutomationBotDeliveryTargetSchema = z
   })
   .strict();
 
-export type LuanAutomationBotDeliveryTarget = z.infer<
-  typeof luanAutomationBotDeliveryTargetSchema
+export type QuinAutomationBotDeliveryTarget = z.infer<
+  typeof quinAutomationBotDeliveryTargetSchema
 >;
 
 export function isFeishuBotProvider(provider: BotProvider): provider is FeishuBotProvider {
@@ -129,7 +129,7 @@ export interface BotPendingPermissionOption {
   optionId: string;
   command: "approve" | "deny";
   label: string;
-  response: LuanPermissionResponse;
+  response: QuinPermissionResponse;
   handledAt?: number;
 }
 
@@ -137,10 +137,10 @@ export interface BotPendingElicitation {
   taskId: string;
   requestId: string;
   runId: string;
-  origin?: LuanInteractionRequestOrigin;
+  origin?: QuinInteractionRequestOrigin;
   actorKey?: string;
   currentQuestionIndex: number;
-  questions: LuanElicitationQuestion[];
+  questions: QuinElicitationQuestion[];
   answers: Record<string, string[]>;
   renderContext?: {
     kind: "plan_approval";
@@ -161,7 +161,7 @@ export interface BotOutboundElicitationRequest {
   taskId: string;
   runId: string;
   currentQuestionIndex: number;
-  questions: LuanElicitationQuestion[];
+  questions: QuinElicitationQuestion[];
   answers?: Record<string, string[]>;
   status?: "pending" | "completed" | "cancelled";
   expandedCustomAnswerQuestionIndexes?: number[];
@@ -169,7 +169,7 @@ export interface BotOutboundElicitationRequest {
 }
 
 export interface BotDraftOptions {
-  provider: LuanProvider;
+  provider: QuinProvider;
   modelSelection?: ModelSelection;
   mode?: string;
 }
@@ -210,7 +210,7 @@ export const botGroupDeliverySchema = z
       .regex(/^[a-f0-9]{64}$/u)
       .optional(),
     appId: z.string().optional(),
-    trace: luanProtocolTraceSchema.optional(),
+    trace: quinProtocolTraceSchema.optional(),
     authorizationId: z.string().optional(),
     id: z.string().min(1),
     taskId: z.string().min(1),
@@ -589,7 +589,7 @@ export interface BotInboundMessage {
 }
 
 export interface BotOutboundMessage {
-  trace?: LuanProtocolTrace;
+  trace?: QuinProtocolTrace;
   contentParts?: ChannelContentPart[];
   groupCard?: BotGroupCard;
   threadId?: string;
@@ -620,10 +620,10 @@ export interface BotOutboundMessage {
 export interface BotTaskSummary {
   taskId: string;
   title: string;
-  status: LuanTaskRuntimeStatus | "persisted-completed" | "persisted-error" | "unknown";
+  status: QuinTaskRuntimeStatus | "persisted-completed" | "persisted-error" | "unknown";
   workspacePath: string;
   workspaceIdentity?: string;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   model?: string;
 }
 
@@ -649,17 +649,17 @@ export interface BotTaskBroadcastPayload {
   taskId: string;
   event: BotTaskBroadcastEvent;
   updatedAt: number;
-  task?: LuanTaskMeta;
-  provider?: LuanProvider;
-  configOptions?: LuanConfigOption[];
+  task?: QuinTaskMeta;
+  provider?: QuinProvider;
+  configOptions?: QuinConfigOption[];
   prompt?: {
     content: string;
-    attachments?: LuanPromptAttachment[];
+    attachments?: QuinPromptAttachment[];
     messageId: string;
     sentAt: number;
   };
-  permissionRequest?: LuanPermissionRequest;
-  elicitationRequest?: LuanElicitationRequest;
+  permissionRequest?: QuinPermissionRequest;
+  elicitationRequest?: QuinElicitationRequest;
   requestId?: string;
   error?: string;
 }
@@ -668,7 +668,7 @@ export interface BotTaskStreamBroadcastPayload {
   workspacePath: string;
   workspaceIdentity?: string;
   taskId: string;
-  event: LuanStreamEvent;
+  event: QuinStreamEvent;
   updatedAt: number;
 }
 
@@ -704,12 +704,12 @@ export const botAllowedCommandsSchema = z
 
 export const botCommandPolicySchema = botAllowedCommandsSchema;
 
-// 修复原因：第三方 CLI provider 已移除，LuanProvider 只剩 glm，但旧 bot 配置与状态文件里可能仍存有
+// 修复原因：第三方 CLI provider 已移除，QuinProvider 只剩 glm，但旧 bot 配置与状态文件里可能仍存有
 // 已移除 provider 的历史值。改成严格 literal 会让整份文件 parse 失败、Bot 全部不可用；
 // 因此解析时继续接受这些历史值，并统一归一到当前唯一的 agent provider。
 const legacyBotAgentProviderSchema = z
   .enum(["codex", "claude", "opencode", "gemini", "glm"])
-  .transform((): typeof LUAN_AGENT_PROVIDER => LUAN_AGENT_PROVIDER);
+  .transform((): typeof QUIN_AGENT_PROVIDER => QUIN_AGENT_PROVIDER);
 
 export const botCurrentOptionsSchema = z
   .object({
@@ -717,7 +717,7 @@ export const botCurrentOptionsSchema = z
     mode: z.string().min(1).optional(),
     sandboxMode: z.string().min(1).optional(),
     approvalPolicy: z.string().min(1).optional(),
-    // 兼容旧 bot-config.json；CLI provider 现在统一由 Luan Work Protocol 侧配置决定。
+    // 兼容旧 bot-config.json；CLI provider 现在统一由 Quin Work Protocol 侧配置决定。
     cli: legacyBotAgentProviderSchema.optional(),
   })
   .strict();
@@ -752,7 +752,7 @@ const botPendingElicitationSchema = z
     taskId: z.string().min(1),
     requestId: z.string().min(1),
     runId: z.string().min(1),
-    origin: luanInteractionRequestOriginSchema.optional(),
+    origin: quinInteractionRequestOriginSchema.optional(),
     actorKey: z.string().min(1).optional(),
     currentQuestionIndex: z.number().int().min(0),
     questions: z.array(botElicitationQuestionSchema),
@@ -875,7 +875,7 @@ export const botsStateFileSchema = z
               optionId: z.string().min(1),
               command: z.enum(["approve", "deny"]),
               label: z.string().min(1),
-              response: luanPermissionResponseSchema,
+              response: quinPermissionResponseSchema,
               handledAt: z.number().optional(),
             }),
           )
@@ -924,7 +924,7 @@ export function normalizeBotReplyGranularity(
   return supported.includes(candidate) ? candidate : supported[0]!;
 }
 
-export const BOT_LUAN_PROVIDER_OPTIONS: Array<{
-  id: LuanProvider;
+export const BOT_QUIN_PROVIDER_OPTIONS: Array<{
+  id: QuinProvider;
   label: string;
-}> = [{ id: LUAN_AGENT_PROVIDER, label: LUAN_AGENT_PROVIDER_LABEL }];
+}> = [{ id: QUIN_AGENT_PROVIDER, label: QUIN_AGENT_PROVIDER_LABEL }];

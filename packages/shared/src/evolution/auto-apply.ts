@@ -9,7 +9,7 @@ import {
 import type { ReplayResult, ReplayVerdict } from "./replay.js";
 
 /**
- * 自动应用策略（PRD-Luan-Work.md FR-18.E4 的"可选开启"，N3：**默认人工审批**）。
+ * 自动应用策略（PRD-Quin-Work.md FR-18.E4 的"可选开启"，N3：**默认人工审批**）。
  *
  * 判定只有一条原则：**自动应用是用户显式打开的、且只在证据充分时放行**。
  * 因此这里的默认值必须是"关"，并且即使打开，也只放行"低风险 + 回放判定为没变差/变好"的提案。

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { WebRemoteControlStatus } from "@luan/shared";
+import type { WebRemoteControlStatus } from "@quin/shared";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { logger } from "@/logger.js";
 

@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { watch, type FSWatcher } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { Emitter } from "@luan/rpc";
-import { acquireFileLock } from "@luan/shared/node";
+import { Emitter } from "@quin/rpc";
+import { acquireFileLock } from "@quin/shared/node";
 import { z } from "zod";
 import {
   buildGenUiScopeKey,
@@ -14,7 +14,7 @@ import {
   type GenUiScope,
   type GenUiStateChange,
   type GenUiStateTarget,
-} from "@luan/shared/gen-ui";
+} from "@quin/shared/gen-ui";
 import { atomicWriteText } from "../../fs/atomicFileUtils.js";
 import { createServiceLogger } from "../../logger/serviceLogger.js";
 import type { GenUiStateStorage } from "../app/ports.js";

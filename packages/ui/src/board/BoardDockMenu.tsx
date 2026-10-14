@@ -6,7 +6,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { BoardAlignMenu } from "@/board/BoardAlignMenu.js";
 import type { BoardAlignMode, BoardDistributeAxis } from "@/board/boardArrange.js";
 import {
@@ -25,7 +25,7 @@ import type { BoardGridId } from "@/board/engine/index.js";
 
 /**
  * dock ⋮ 菜单：官方对齐项在前（导出 / 复制为图片 / 缩放 / 清空 / 网格 / 主题），
- * Luan 扩展（搜索、按类型选择、加入上下文、钉住、对齐分布、编组锁定、隐藏恢复）在后——
+ * Quin 扩展（搜索、按类型选择、加入上下文、钉住、对齐分布、编组锁定、隐藏恢复）在后——
  * 原 BoardPaneTopBar 的能力全部迁入，没有任何功能被移除。
  *
  * 从 BoardCanvasHost 拆出的唯一理由是仓库的 max-lines 门禁；状态与动作的所有权
@@ -89,7 +89,7 @@ export interface BoardDockMenuProps {
 }
 
 export function BoardDockMenu(props: BoardDockMenuProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const label = (id: string) => intl.formatMessage({ id });
 
   return (

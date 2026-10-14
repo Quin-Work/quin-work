@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 import {
   formatProviderModelLabel,

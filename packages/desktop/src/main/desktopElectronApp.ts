@@ -1,5 +1,5 @@
 import { app } from "electron";
-import { getAppConfigDir } from "@luan/services/node";
+import { getAppConfigDir } from "@quin/services/node";
 
 export type ElectronAppPathName = "appData" | "userData";
 

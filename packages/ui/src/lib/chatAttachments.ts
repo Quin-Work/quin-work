@@ -3,9 +3,9 @@ import { nanoid } from "nanoid";
 import {
   VIDEO_INPUT_MAX_BYTES,
   type CreateTempTextAttachmentResult,
-  type LuanPromptAttachment,
-} from "@luan/shared";
-import { PROTOCOL_V4_LIMITS } from "@luan/shared/luan-protocol-v4";
+  type QuinPromptAttachment,
+} from "@quin/shared";
+import { PROTOCOL_V4_LIMITS } from "@quin/shared/quin-protocol-v4";
 import {
   MissingInlineImageContentError,
   MissingInlinePdfContentError,
@@ -163,7 +163,7 @@ function estimateDecodedBase64Bytes(dataBase64: string) {
 }
 
 export function restoreChatComposerAttachment(
-  attachment: LuanPromptAttachment,
+  attachment: QuinPromptAttachment,
 ): ChatComposerAttachment {
   const mimeType = normalizeComposerMimeType(
     attachment.mimeType || inferAttachmentMimeType(attachment.filename),
@@ -309,7 +309,7 @@ export function revokeChatComposerAttachment(attachment: ChatComposerAttachment)
 
 export async function serializeChatComposerAttachment(
   attachment: ChatComposerAttachment,
-): Promise<LuanPromptAttachment> {
+): Promise<QuinPromptAttachment> {
   const mimeType = normalizeComposerMimeType(
     attachment.mimeType || inferAttachmentMimeType(attachment.filename),
   );
@@ -450,7 +450,7 @@ async function readAttachmentBase64(attachment: ChatComposerAttachment): Promise
   return dataUrl.slice(base64MarkerIndex + 1);
 }
 
-export function getChatAttachmentPreviewUrl(attachment: LuanPromptAttachment): string | null {
+export function getChatAttachmentPreviewUrl(attachment: QuinPromptAttachment): string | null {
   if (!attachment.dataBase64) {
     return null;
   }

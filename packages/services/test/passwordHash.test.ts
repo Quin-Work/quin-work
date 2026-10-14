@@ -10,7 +10,7 @@ import {
 } from "../src/accounts/passwordHash.js";
 
 /**
- * 口令哈希契约（PRD-Luan-Work.md FR-4.2，P0）。
+ * 口令哈希契约（PRD-Quin-Work.md FR-4.2，P0）。
  *
  * 这是本地账号体系里唯一「错了就无法补救」的一环：哈希参数写错的后果是全员口令
  * 可被离线还原，而畸形记录处理写错的后果是把登录接口变成探测工具。所以这里既钉

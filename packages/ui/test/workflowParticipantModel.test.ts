@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorkflowRunState } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import {
   collapseStatuses,
   handoffsAround,

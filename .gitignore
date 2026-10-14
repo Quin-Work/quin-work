@@ -1,6 +1,6 @@
 node_modules/
 dist/
-# luan-server-cli 发行包 staging 输出（spec §7.1），本地组装产物不入库。
+# quin-server-cli 发行包 staging 输出（spec §7.1），本地组装产物不入库。
 dist-release/
 # Bugfix: macOS CI 按架构隔离 electron-builder 输出目录，这些仍是构建产物。
 packages/desktop/dist-*/
@@ -37,7 +37,7 @@ coverage/
 z-work/
 openclaw/
 .run-logs/
-# 旧开发目录：开发版运行时已改名为 .luan-runtime，老机器上残留的目录仍需忽略，避免误提交 Electron.app 副本。
+# 旧开发目录：开发版运行时已改名为 .quin-runtime，老机器上残留的目录仍需忽略，避免误提交 Electron.app 副本。
 .codex-runtime/
 .worktrees/
 packages/stream-animate/dist-server/
@@ -78,7 +78,7 @@ __pycache__/
 packages/desktop/.e2e-artifacts/
 packages/desktop/.e2e-cache/
 packages/desktop/.e2e-network-capture/
-.luan-runtime/
+.quin-runtime/
 
 # desktop/src 下不应出现编译产物。曾经被提交的 armsRumShared.js 与同名 .ts 并存，
 # 而 esbuild 解析 "../shared/armsRumShared.js" 时会优先命中字面路径上的那个 .js，
@@ -92,4 +92,4 @@ packages/desktop/src/**/*.d.ts.map
 i18n-todo.*.json
 
 # CUA 产线 runtime 的构建产物（含 runtime-manifest.json 与两份工件的 sha256）。
-packages/luan-cua/dist-runtime/
+packages/quin-cua/dist-runtime/

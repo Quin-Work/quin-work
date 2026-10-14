@@ -27,7 +27,7 @@ test("授权入口：client=desktop 与路由键都在，且 baseUrl 末尾斜�
 });
 
 test("认领回调：四个条件齐了才算我们的；缺一个都不认", () => {
-  const base = "luan://oauth/callback";
+  const base = "quin://oauth/callback";
   assert.deepEqual(resolveSelfHostedHandoff(`${base}?code=c1&state=s1&flow=self-hosted`, "s1"), {
     code: "c1",
     state: "s1",
@@ -49,7 +49,7 @@ test("认领回调：四个条件齐了才算我们的；缺一个都不认", ()
     undefined,
   );
   assert.equal(
-    resolveSelfHostedHandoff(`luan://workspace/open?code=c1&state=s1&flow=self-hosted`, "s1"),
+    resolveSelfHostedHandoff(`quin://workspace/open?code=c1&state=s1&flow=self-hosted`, "s1"),
     undefined,
   );
   // 解析不了的输入不能抛

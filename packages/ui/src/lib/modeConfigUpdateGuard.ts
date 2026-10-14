@@ -1,4 +1,4 @@
-import { resolveWorkspaceStateKey } from "@/store/luanSessionStoreSelectors.js";
+import { resolveWorkspaceStateKey } from "@/store/quinSessionStoreSelectors.js";
 
 interface PendingModeSwitchGuard {
   taskId: string;

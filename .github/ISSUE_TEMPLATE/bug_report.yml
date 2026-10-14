@@ -15,7 +15,7 @@ body:
       options:
         - 桌面端（Electron）
         - Web 界面
-        - 终端 Agent CLI（luan）
+        - 终端 Agent CLI（quin）
         - 自托管服务端（Docker / Helm）
         - 其它
     validations:
@@ -24,7 +24,7 @@ body:
     id: version
     attributes:
       label: 版本
-      description: 界面「关于」里的版本，或 `luan --version` 的输出
+      description: 界面「关于」里的版本，或 `quin --version` 的输出
     validations:
       required: true
   - type: input

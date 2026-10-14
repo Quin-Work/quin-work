@@ -3,24 +3,24 @@ import {
   GHOST_SUPPLIER_KEY_PREFIX,
   buildNativeSupplierKey,
   resolveSupplierKeyFromModelDisplayValue,
-  type LuanConfigOption,
-  type LuanProvider,
-  type LuanTaskMeta,
-} from "@luan/shared";
-import { decodeCustomModelValue } from "@/lib/luanCustomModelValue.js";
+  type QuinConfigOption,
+  type QuinProvider,
+  type QuinTaskMeta,
+} from "@quin/shared";
+import { decodeCustomModelValue } from "@/lib/quinCustomModelValue.js";
 
 interface ModelConfigSyncScope {
-  provider: LuanProvider;
+  provider: QuinProvider;
   supplierKey: string;
 }
 
 export interface ModelConfigSyncWorkspaceSnapshot {
   activeTaskId: string | null;
-  selectedProvider: LuanProvider;
+  selectedProvider: QuinProvider;
   selectedSupplierKey: string;
-  configOptions: LuanConfigOption[] | null;
-  optimisticTaskListByTaskId: Record<string, Pick<LuanTaskMeta, "provider">>;
-  taskListCache: LuanTaskMeta[] | null;
+  configOptions: QuinConfigOption[] | null;
+  optimisticTaskListByTaskId: Record<string, Pick<QuinTaskMeta, "provider">>;
+  taskListCache: QuinTaskMeta[] | null;
 }
 
 export function parseCustomProviderIdFromSupplierKey(supplierKey: string): string | null {
@@ -70,8 +70,8 @@ function isCustomSupplierKey(supplierKey: string): boolean {
 }
 
 function resolveModelSupplierKeyFromConfigOptions(
-  configOptions: LuanConfigOption[] | null,
-  provider: LuanProvider,
+  configOptions: QuinConfigOption[] | null,
+  provider: QuinProvider,
 ): string | null {
   const modelValue = resolveModelValueFromConfigOptions(configOptions);
   if (!modelValue) {
@@ -83,7 +83,7 @@ function resolveModelSupplierKeyFromConfigOptions(
 
 function resolveActiveTaskProvider(
   snapshot: ModelConfigSyncWorkspaceSnapshot,
-): LuanProvider | null {
+): QuinProvider | null {
   const activeTaskId = snapshot.activeTaskId?.trim();
   if (!activeTaskId) {
     return null;
@@ -120,7 +120,7 @@ export function resolveWorkspaceModelConfigSyncScope(
   }
 
   if (activeTaskProvider === snapshot.selectedProvider) {
-    // 自定义供应商运行中的 Luan Agent 回包经常只带纯模型名（如 glm-5.1），
+    // 自定义供应商运行中的 Quin Agent 回包经常只带纯模型名（如 glm-5.1），
     // 直接按模型值推导会误判成 native supplier，导致设置页保存后刷新到错误的 scope。
     // 当前 provider 与 selectedProvider 一致时，纯模型名不能证明 supplier 已变化，所以继续沿用 selectedSupplierKey。
     return {
@@ -143,7 +143,7 @@ export function resolveWorkspaceModelConfigSyncScope(
 }
 
 function resolveModelValueFromConfigOptions(
-  configOptions: LuanConfigOption[] | null,
+  configOptions: QuinConfigOption[] | null,
 ): string | null {
   const modelOption = configOptions?.find(
     (option) => option.category === "model" && option.type === "select",
@@ -161,8 +161,8 @@ function resolveModelValueFromConfigOptions(
 }
 
 export function resolveModelNameForConfigSync(params: {
-  configOptions: LuanConfigOption[] | null;
-  selectedProvider: LuanProvider;
+  configOptions: QuinConfigOption[] | null;
+  selectedProvider: QuinProvider;
   providerId: string;
   providerModels: string[];
 }): string | undefined {

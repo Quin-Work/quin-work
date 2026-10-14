@@ -1,5 +1,5 @@
 /**
- * model-option-map 模块的公开契约（PRD-Luan-Work.md FR-12.5 / 12.12）。
+ * model-option-map 模块的公开契约（PRD-Quin-Work.md FR-12.5 / 12.12）。
  *
  * **跨模块只允许从这里 import**：包内的 `tokenizer.ts` / `parser.ts` / `evaluator.ts` 是实现细节
  * （先分词、再解析、再求值这条链，顺序改变属于模块内部自由）。包级入口 `index.ts` 继续存在，

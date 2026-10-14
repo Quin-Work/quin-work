@@ -6,7 +6,7 @@ import type {
   GitChangeKind,
   GitDiffResult,
   GitHeadRefType,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   GIT_UNTRACKED_STAT_CHUNK_BYTES,
   GIT_UNTRACKED_STAT_CONCURRENCY,

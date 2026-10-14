@@ -1,5 +1,5 @@
 import { toast } from "@/components/ui/toast.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { renderBoardRegionToCanvas } from "@/board/engine/editor/exportRender.js";
 import {
   deleteSelectionRecords,
@@ -28,7 +28,7 @@ export function useBoardQuickActions(input: {
   readonly exportTransparentPng: () => void;
 } {
   const { bumpVersion, canvasName, editor, selection, store } = input;
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   // 清空画布（⇧⌘⌫）：一个事务 = 一条可撤销记录（对齐官方 Clear board）。
   const clearBoard = (): void => {

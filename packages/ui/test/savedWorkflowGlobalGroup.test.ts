@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 全局工作流组（docs/dynamic-workflow/launch.md）：顶部固定「全局」组，空也显示；载体走
-// useServices().luanAgentService，RPC 带 { scope: "global" }。卡片 / 实参窗 / 移动窗 / 详情页换桩，
+// useServices().quinAgentService，RPC 带 { scope: "global" }。卡片 / 实参窗 / 移动窗 / 详情页换桩，
 // 只看组的状态流与全局语义（运行带 scope、修订 / 创建落到本地项目、移到项目、-32602 提示、运行行项目列）。
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -15,12 +15,12 @@ import {
   TID_WORKFLOW_DETAIL,
   TID_WORKFLOW_GLOBAL_GROUP,
   testId,
-  type LuanSavedWorkflowEntry,
-  type LuanSavedWorkflowRun,
-  type LuanWorkflowsListResult,
-} from "@luan/shared";
+  type QuinSavedWorkflowEntry,
+  type QuinSavedWorkflowRun,
+  type QuinWorkflowsListResult,
+} from "@quin/shared";
 import type { AutomationWorkspaceOption } from "@/settings/automationWorkspaceOptions.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { resetSavedWorkflowStoreForTests } from "@/store/savedWorkflowStore.js";
 
 const confirmMock = vi.fn(async () => true);
@@ -31,10 +31,10 @@ const fileWatcherService = {
   unwatch: vi.fn(async () => {}),
 };
 
-const listResult: { current: LuanWorkflowsListResult | (() => never) } = {
-  current: { workflows: [], invalid: [], dir: "/home/.luan/workflows" },
+const listResult: { current: QuinWorkflowsListResult | (() => never) } = {
+  current: { workflows: [], invalid: [], dir: "/home/.quin/workflows" },
 };
-const runsResult: { current: LuanSavedWorkflowRun[] } = { current: [] };
+const runsResult: { current: QuinSavedWorkflowRun[] } = { current: [] };
 const agent = {
   listSavedWorkflows: vi.fn(async () => {
     const value = listResult.current;
@@ -44,19 +44,19 @@ const agent = {
   listSavedWorkflowRuns: vi.fn(async () => ({ runs: runsResult.current })),
   deleteSavedWorkflow: vi.fn(async () => ({
     ok: true as const,
-    path: "/home/.luan/workflows/x.dwf.ts",
+    path: "/home/.quin/workflows/x.dwf.ts",
   })),
   moveSavedWorkflow: vi.fn(async () => ({
     ok: true as const,
-    from: "/home/.luan/workflows/x.dwf.ts",
-    to: "/a/.luan/workflows/x.dwf.ts",
+    from: "/home/.quin/workflows/x.dwf.ts",
+    to: "/a/.quin/workflows/x.dwf.ts",
   })),
   getSavedWorkflow: vi.fn(),
   updateSavedWorkflowMeta: vi.fn(),
 };
 
 vi.mock("@/hooks/useServices.js", () => ({
-  useServices: () => ({ luanAgentService: agent, fileWatcherService }),
+  useServices: () => ({ quinAgentService: agent, fileWatcherService }),
 }));
 vi.mock("@/hooks/useConfirmDialog.js", () => ({ useConfirmDialog: () => confirmMock }));
 vi.mock("@/components/ui/toast.js", () => ({ toast: (...args: unknown[]) => toastMock(...args) }));
@@ -73,12 +73,12 @@ vi.mock("@/settings/saved-workflows/SavedWorkflowCard.js", () => ({
     onMove,
     onDelete,
   }: {
-    entry: LuanSavedWorkflowEntry;
-    onOpen: (entry: LuanSavedWorkflowEntry) => void;
-    onRun: (entry: LuanSavedWorkflowEntry) => void;
-    onRevise: (entry: LuanSavedWorkflowEntry) => void;
-    onMove?: (entry: LuanSavedWorkflowEntry) => void;
-    onDelete: (entry: LuanSavedWorkflowEntry) => void;
+    entry: QuinSavedWorkflowEntry;
+    onOpen: (entry: QuinSavedWorkflowEntry) => void;
+    onRun: (entry: QuinSavedWorkflowEntry) => void;
+    onRevise: (entry: QuinSavedWorkflowEntry) => void;
+    onMove?: (entry: QuinSavedWorkflowEntry) => void;
+    onDelete: (entry: QuinSavedWorkflowEntry) => void;
   }) =>
     createElement(
       "div",
@@ -150,11 +150,11 @@ vi.mock("@/settings/saved-workflows/SavedWorkflowLaunchDialog.js", () => ({
     defaultTargetKey,
     onSubmit,
   }: {
-    entry: LuanSavedWorkflowEntry | null;
+    entry: QuinSavedWorkflowEntry | null;
     targets?: readonly AutomationWorkspaceOption[];
     defaultTargetKey?: string | null;
     onSubmit: (
-      entry: LuanSavedWorkflowEntry,
+      entry: QuinSavedWorkflowEntry,
       args: Record<string, unknown>,
       target?: AutomationWorkspaceOption,
     ) => void;
@@ -217,8 +217,8 @@ vi.mock("@/settings/saved-workflows/SavedWorkflowDetailView.js", () => ({
   }: {
     name: string;
     projectLabel: string;
-    runs: readonly LuanSavedWorkflowRun[];
-    resolveRunProject?: (run: LuanSavedWorkflowRun) => { label: string; canOpen: boolean } | null;
+    runs: readonly QuinSavedWorkflowRun[];
+    resolveRunProject?: (run: QuinSavedWorkflowRun) => { label: string; canOpen: boolean } | null;
     onMove?: () => void;
   }) =>
     createElement(
@@ -246,13 +246,13 @@ const { SavedWorkflowGlobalGroup } =
 
 function entry(
   name: string,
-  overrides: Partial<LuanSavedWorkflowEntry> = {},
-): LuanSavedWorkflowEntry {
+  overrides: Partial<QuinSavedWorkflowEntry> = {},
+): QuinSavedWorkflowEntry {
   return {
     name,
     description: `${name} 的说明`,
     scope: "global",
-    path: `/home/.luan/workflows/${name}.dwf.ts`,
+    path: `/home/.quin/workflows/${name}.dwf.ts`,
     ...overrides,
   };
 }
@@ -269,7 +269,7 @@ function mount(props: Partial<Parameters<typeof SavedWorkflowGlobalGroup>[0]> = 
   const onMoved = vi.fn();
   const utils = render(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(SavedWorkflowGlobalGroup, {
         refreshSeq: 0,
@@ -302,7 +302,7 @@ function mount(props: Partial<Parameters<typeof SavedWorkflowGlobalGroup>[0]> = 
 describe("SavedWorkflowGlobalGroup", () => {
   beforeEach(() => {
     resetSavedWorkflowStoreForTests();
-    listResult.current = { workflows: [], invalid: [], dir: "/home/.luan/workflows" };
+    listResult.current = { workflows: [], invalid: [], dir: "/home/.quin/workflows" };
     runsResult.current = [];
     vi.clearAllMocks();
     confirmMock.mockResolvedValue(true);
@@ -334,7 +334,7 @@ describe("SavedWorkflowGlobalGroup", () => {
     listResult.current = {
       workflows: [entry("research")],
       invalid: [],
-      dir: "/home/.luan/workflows",
+      dir: "/home/.quin/workflows",
     };
     mount();
     await screen.findByTestId(testId(TID_WORKFLOWS_LIST, "global"));
@@ -354,7 +354,7 @@ describe("SavedWorkflowGlobalGroup", () => {
     listResult.current = {
       workflows: [entry("research")],
       invalid: [],
-      dir: "/home/.luan/workflows",
+      dir: "/home/.quin/workflows",
     };
     const { onCreateViaChat } = mount();
     await screen.findByTestId(testId(TID_WORKFLOW_CARD, "research"));
@@ -371,7 +371,7 @@ describe("SavedWorkflowGlobalGroup", () => {
     listResult.current = {
       workflows: [entry("research")],
       invalid: [],
-      dir: "/home/.luan/workflows",
+      dir: "/home/.quin/workflows",
     };
     const { onCreateViaChat } = mount({ localProjects: [], activeProjectKey: null });
     await screen.findByTestId(testId(TID_WORKFLOW_CARD, "research"));
@@ -389,7 +389,7 @@ describe("SavedWorkflowGlobalGroup", () => {
     listResult.current = {
       workflows: [entry("research")],
       invalid: [],
-      dir: "/home/.luan/workflows",
+      dir: "/home/.quin/workflows",
     };
     mount();
     await screen.findByTestId(testId(TID_WORKFLOW_CARD, "research"));
@@ -404,7 +404,7 @@ describe("SavedWorkflowGlobalGroup", () => {
     listResult.current = {
       workflows: [entry("research")],
       invalid: [],
-      dir: "/home/.luan/workflows",
+      dir: "/home/.quin/workflows",
     };
     const { onMoved } = mount();
     await screen.findByTestId(testId(TID_WORKFLOW_CARD, "research"));
@@ -424,7 +424,7 @@ describe("SavedWorkflowGlobalGroup", () => {
     listResult.current = {
       workflows: [entry("research")],
       invalid: [],
-      dir: "/home/.luan/workflows",
+      dir: "/home/.quin/workflows",
     };
     agent.moveSavedWorkflow.mockResolvedValueOnce({
       ok: false as const,
@@ -443,7 +443,7 @@ describe("SavedWorkflowGlobalGroup", () => {
     listResult.current = {
       workflows: [entry("research")],
       invalid: [],
-      dir: "/home/.luan/workflows",
+      dir: "/home/.quin/workflows",
     };
     runsResult.current = [
       {

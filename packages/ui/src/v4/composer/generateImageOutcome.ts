@@ -1,4 +1,4 @@
-import type { CommandAck, V4GenerateImageResult } from "@luan/shared/luan-protocol-v4";
+import type { CommandAck, V4GenerateImageResult } from "@quin/shared/quin-protocol-v4";
 
 /**
  * 「生成图像」命令回执 → 界面要说的话（FR-15 GUI 侧入口的展示层）。

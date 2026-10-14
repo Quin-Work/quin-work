@@ -3,7 +3,7 @@ import { decorateRequestSecurityLogArgs } from "./request-security-edition/index
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme } from "electron";
-import { readLuanStdioTapDevState } from "@luan/services/node";
+import { readQuinStdioTapDevState } from "@quin/services/node";
 import {
   DesktopCommandIds,
   appSettingsPatchSchema,
@@ -29,7 +29,7 @@ import {
   type WebRemoteControlTaskTarget,
   type WebRemoteControlWorkspaceTarget,
   type WindowControlsOverlayReadyPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 import { getInstalledEditors } from "./editors.js";
 import { getApplicationIcon } from "./applicationIcons.js";
 import { exportLogs } from "./exportLogs.js";
@@ -117,7 +117,7 @@ export function registerPlatformIpcHandlers(options: {
   // 契约写成校验后的类型而不是 unknown——否则实现侧（Partial<AppSettings>）无法满足它。
   syncAppSettings: (patch: AppSettingsPatch) => void;
   /** 关闭驻留托盘能力查询（spec：docs/desktop/linux-close-to-tray.md）；传入 monitor 的 refresh */
-  refreshCloseToTrayCapability: () => Promise<import("@luan/shared").DesktopCloseToTrayCapability>;
+  refreshCloseToTrayCapability: () => Promise<import("@quin/shared").DesktopCloseToTrayCapability>;
   /** 快捷键设置页录制态开关：true 时 main 重建菜单摘除可配置 accelerator */
   setShortcutRecordingActive?: (active: boolean, ownerWebContentsId?: number | null) => void;
   /** CDP-on-guest pivot：renderer `<webview>` 上报 guest webContentsId → main attach。 */
@@ -128,7 +128,7 @@ export function registerPlatformIpcHandlers(options: {
   reportBrowserScreenshotSurfaceReady?: ReportBrowserScreenshotSurfaceReady;
   /** Browser tab 关闭、挂起、恢复与跨重启 shell IPC。 */
   browserViewResidencyHandlers?: BrowserViewResidencyIpcHandlers;
-  /** 皮肤壁纸路径 → 本机媒体白名单登记（luan-media:// 的安全边界）。 */
+  /** 皮肤壁纸路径 → 本机媒体白名单登记（quin-media:// 的安全边界）。 */
   authorizeSkinMediaPath?: (path: string) => Promise<string>;
 }) {
   ipcMain.handle(PlatformChannels.SelectDirectory, async () => {
@@ -172,7 +172,7 @@ export function registerPlatformIpcHandlers(options: {
   });
   registerDesktopExternalImportIpc();
 
-  // 皮肤壁纸媒体白名单登记：luan-media:// 只服务已登记文件（安全边界），
+  // 皮肤壁纸媒体白名单登记：quin-media:// 只服务已登记文件（安全边界），
   // 用户在文件对话框里亲自挑选的壁纸路径由这里补登记（含 30 分钟 TTL，应用时刷新）。
   ipcMain.handle(
     PlatformChannels.AuthorizeSkinMedia,
@@ -203,7 +203,7 @@ export function registerPlatformIpcHandlers(options: {
   // 协同房间 hub（FR-5）：桌面端由主进程当本机房间服务，渲染层通过 IPC 收发帧。
   const collabHub = registerDesktopCollabHub({
     logger: options.logger,
-    storageDir: join(homedir(), ".luan", "collab"),
+    storageDir: join(homedir(), ".quin", "collab"),
   });
   options.onShutdown?.(() => collabHub.dispose());
 
@@ -264,7 +264,7 @@ export function registerPlatformIpcHandlers(options: {
   });
   registerResourceManagerStorageIpc();
   registerResourceManagerNetworkIpc();
-  ipcMain.handle(PlatformChannels.GetLuanStdioTapDevState, () => readLuanStdioTapDevState());
+  ipcMain.handle(PlatformChannels.GetQuinStdioTapDevState, () => readQuinStdioTapDevState());
   ipcMain.on(PlatformChannels.OpenResourceManager, () => {
     openResourceManager();
   });

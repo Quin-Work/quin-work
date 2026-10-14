@@ -7,7 +7,7 @@
 ```text
 Workspace Window
   └─ Window Host（唯一 PID）
-      ├─ LocalSource -> local workspaceKey -> local luan-cli
+      ├─ LocalSource -> local workspaceKey -> local quin-cli
       └─ RemoteConnectionRegistry
           ├─ shared SSH connection (remoteHostKey)
           │  ├─ remoteSessionId A -> ssh workspaceKey A

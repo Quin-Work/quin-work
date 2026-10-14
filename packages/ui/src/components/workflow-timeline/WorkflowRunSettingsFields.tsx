@@ -6,7 +6,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { MinusIcon, PlusIcon } from "lucide-react";
-import { LUAN_AGENT_PROVIDER, type LuanConfigOption } from "@luan/shared";
+import { QUIN_AGENT_PROVIDER, type QuinConfigOption } from "@quin/shared";
 import { ThoughtLevelCycleControl } from "@/chat-input-toolbar/ThoughtLevelCycleControl.js";
 import { cn } from "@/components/lib/utils.js";
 import {
@@ -15,7 +15,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   MODEL_CONFIG_SELECT_BADGE_CLASS_NAME,
   ModelConfigSelect,
@@ -57,11 +57,11 @@ export function WorkflowRunSettingsModelField({
   onLevelChange: (level: string) => void;
   onValueChange: (value: string) => void;
   /** 所选模型的思考档；缺席即不画思考档控件。 */
-  thoughtOption: LuanConfigOption | null;
+  thoughtOption: QuinConfigOption | null;
   triggerLabel: string;
   value: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const levelTriggerRef = useRef<HTMLSpanElement | null>(null);
   const [levelOpen, setLevelOpen] = useState(false);
   const label = intl.formatMessage({ id: "chat.toolCall.workflow.run.settings.model" });
@@ -120,7 +120,7 @@ export function WorkflowRunSettingsModelField({
           <ThoughtLevelCycleControl
             intl={intl}
             option={thoughtOption}
-            provider={LUAN_AGENT_PROVIDER}
+            provider={QUIN_AGENT_PROVIDER}
             onCurrentValueCommit={onLevelChange}
             showInvalidCurrentValue
             disabled={disabled}
@@ -154,7 +154,7 @@ export function WorkflowRunSettingsBoundField({
   disabled: boolean;
   onChange: (bound: number) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const hint =
     defaultConcurrency === undefined
       ? undefined

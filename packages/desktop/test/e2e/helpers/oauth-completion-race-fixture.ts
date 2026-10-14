@@ -79,11 +79,11 @@ export async function prepareOAuthCompletionRaceFixture(
   if (!address || typeof address === "string") throw new Error("OAuth race fixture 缺少端口");
   const baseUrl = `http://127.0.0.1:${address.port}`;
   const envPatch = {
-    LUAN_E2E_OAUTH_RACE_URL: baseUrl,
-    LUAN_CREDENTIAL_SECRET: "oauth-completion-race-fixture",
-    LUAN_BASE_URL: baseUrl,
-    LUAN_TEST_BASE_URL: baseUrl,
-    LUAN_ENDPOINT_ORIGIN: baseUrl,
+    QUIN_E2E_OAUTH_RACE_URL: baseUrl,
+    QUIN_CREDENTIAL_SECRET: "oauth-completion-race-fixture",
+    QUIN_BASE_URL: baseUrl,
+    QUIN_TEST_BASE_URL: baseUrl,
+    QUIN_ENDPOINT_ORIGIN: baseUrl,
     BIGMODEL_API_BASE_URL: baseUrl,
     BIGMODEL_OAUTH_USERINFO_URL: `${baseUrl}/api/biz/customer/getCustomerInfo`,
   };

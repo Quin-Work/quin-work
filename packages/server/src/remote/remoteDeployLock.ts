@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { posix } from "node:path";
-import type { IRemoteBackend, StdioStream } from "@luan/server/remote/backend.js";
-import { REMOTE_BASE } from "@luan/server/remote/deployShared.js";
-import { quotePosixPathArg, quotePosixShellArg } from "@luan/server/remote/posixShell.js";
+import type { IRemoteBackend, StdioStream } from "@quin/server/remote/backend.js";
+import { REMOTE_BASE } from "@quin/server/remote/deployShared.js";
+import { quotePosixPathArg, quotePosixShellArg } from "@quin/server/remote/posixShell.js";
 
 const DEPLOY_LOCK_HEARTBEAT_SECONDS = 30;
 const DEPLOY_LOCK_STALE_SECONDS = 600;
@@ -37,8 +37,8 @@ function destroyLockStreamBestEffort(stream: StdioStream): void {
 }
 
 function buildRemoteDeployLockScript(lockDir: string, ownerToken: string): string {
-  const acquiredMarker = `luan-deploy-lock-acquired:${ownerToken}`;
-  const releaseMarker = `luan-deploy-lock-release:${ownerToken}`;
+  const acquiredMarker = `quin-deploy-lock-acquired:${ownerToken}`;
+  const releaseMarker = `quin-deploy-lock-release:${ownerToken}`;
   return [
     "set -eu",
     `lock_dir=${quotePosixPathArg(lockDir)}`,
@@ -124,8 +124,8 @@ export async function acquireRemoteDeployLock(
     1,
     Math.floor(options.releaseTimeoutMs ?? DEFAULT_RELEASE_TIMEOUT_MS),
   );
-  const acquiredMarker = `luan-deploy-lock-acquired:${ownerToken}`;
-  const releaseMarker = `luan-deploy-lock-release:${ownerToken}`;
+  const acquiredMarker = `quin-deploy-lock-acquired:${ownerToken}`;
+  const releaseMarker = `quin-deploy-lock-release:${ownerToken}`;
   const stream = await backend.exec(buildRemoteDeployLockCommand(lockDir, ownerToken));
   const close = createStreamClosePromise(stream);
   let stderrText = "";

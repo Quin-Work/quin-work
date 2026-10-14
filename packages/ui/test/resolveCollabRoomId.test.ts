@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseCollabRoomId } from "@luan/collab/protocol";
+import { parseCollabRoomId } from "@quin/collab/protocol";
 import { resolveCollabRoomId } from "../src/collab/resolveCollabRoomId.js";
 
 /**
- * 协同房间 id 的唯一入口（PRD-Luan-Work.md FR-5）。
+ * 协同房间 id 的唯一入口（PRD-Quin-Work.md FR-5）。
  *
  * 这一层的价值全在"**失败不抛错**"上：调用它的是渲染路径（composer / 时间线），
  * 抛出去就等于把用户所在的那块界面交给错误边界——2026-09-22 真机事故就是这么来的。
@@ -14,7 +14,7 @@ import { resolveCollabRoomId } from "../src/collab/resolveCollabRoomId.js";
 const backslash = String.fromCharCode(92);
 
 test("正常构造：Windows 盘符路径也能构造，且解析回来与原值一致", () => {
-  const workspace = `D:${backslash}projects${backslash}Luan`;
+  const workspace = `D:${backslash}projects${backslash}Quin`;
   const roomId = resolveCollabRoomId({ kind: "composer", resourceId: "draft", workspace });
   assert.ok(roomId);
   assert.deepEqual(parseCollabRoomId(roomId ?? ""), {

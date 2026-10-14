@@ -69,6 +69,6 @@ V4 queue 在 CLI command core 内裁决，不再存在旧 renderer-local convers
 
 - `packages/ui/src/v4/SessionPane.tsx`
 - `packages/ui/src/v4/configCommandBarrier.ts`
-- `apps/luan-cli/packages/bootstrap/src/luan-protocol-v4/commands/handlers/session-flow.ts`
-- `apps/luan-cli/packages/bootstrap/src/luan-protocol-v4/commands/handlers/queue.ts`
-- `apps/luan-cli/packages/bootstrap/src/luan-protocol-v4/commands/prompt-turn.ts`
+- `apps/quin-cli/packages/bootstrap/src/quin-protocol-v4/commands/handlers/session-flow.ts`
+- `apps/quin-cli/packages/bootstrap/src/quin-protocol-v4/commands/handlers/queue.ts`
+- `apps/quin-cli/packages/bootstrap/src/quin-protocol-v4/commands/prompt-turn.ts`

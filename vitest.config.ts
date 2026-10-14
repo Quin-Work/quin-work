@@ -3,10 +3,10 @@ import { defineConfig } from "vitest/config";
 
 const processLifecycleTests = [
   "packages/services/test/processTreeTerminator.test.ts",
-  "packages/services/test/luanAgentService.test.ts",
-  "packages/services/test/luanAgentService.v4.test.ts",
-  "packages/services/test/luanAgentProcessManager.test.ts",
-  "packages/services/test/luanStdioTransport.test.ts",
+  "packages/services/test/quinAgentService.test.ts",
+  "packages/services/test/quinAgentService.v4.test.ts",
+  "packages/services/test/quinAgentProcessManager.test.ts",
+  "packages/services/test/quinStdioTransport.test.ts",
 ];
 const forkIsolatedTests = [
   ...processLifecycleTests,
@@ -35,7 +35,7 @@ const forkIsolatedTests = [
   "packages/services/test/runtimeToolResolver.test.ts",
   // 该集成测试会真实启动 tsx、Supervisor 与多代 Core；放在普通 threads 中时，
   // 并行 worker 的进程启动压力会让 15 秒 ready barrier 偶发超时。
-  "packages/luan-server-cli/test/runtimeUpdateIntegration.test.ts",
+  "packages/quin-server-cli/test/runtimeUpdateIntegration.test.ts",
   // Bugfix: pdfjs-dist legacy build 在 threads worker 内偶发原生崩溃（0xC0000005，
   // 测试自身通过、worker 收尾时崩，会把整场全量跑拦腰截断）。隔离到 fork 池后崩溃
   // 波及面收敛到本文件，其余测试结果可完整收集；崩溃根因见
@@ -46,7 +46,7 @@ const forkIsolatedTests = [
 export default defineConfig({
   // 测试固定注入事件上报端点，使遥测上报链路在单测中可验证；真实构建由 scripts/build-time-config.mjs 决定。
   define: {
-    __LUAN_TELEMETRY_REPORT_ENDPOINT__: JSON.stringify("https://www.luanwork.com/api/v1/event/report"),
+    __QUIN_TELEMETRY_REPORT_ENDPOINT__: JSON.stringify("https://www.quinwork.com/api/v1/event/report"),
   },
   resolve: {
     alias: {
@@ -101,8 +101,8 @@ export default defineConfig({
           ],
           exclude: ["packages/desktop/test/e2e/**", ...forkIsolatedTests],
           // Node 24/macOS 的 threads 全量运行可触发 V8 SIGSEGV；诊断时切换进程隔离，测试范围不变。
-          pool: process.env.LUAN_TEST_POOL === "forks" ? "forks" : "threads",
-          maxWorkers: process.env.LUAN_TEST_POOL === "forks" ? 2 : 4,
+          pool: process.env.QUIN_TEST_POOL === "forks" ? "forks" : "threads",
+          maxWorkers: process.env.QUIN_TEST_POOL === "forks" ? 2 : 4,
           sequence: { groupOrder: 0 },
         },
       },

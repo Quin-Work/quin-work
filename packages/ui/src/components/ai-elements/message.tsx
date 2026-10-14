@@ -1,7 +1,7 @@
 /*
  * Derived from vercel/ai-elements (packages/elements/src/message.tsx).
  * Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
- * Modified by Luan: local integration, formatting and adaptations.
+ * Modified by Quin: local integration, formatting and adaptations.
  * See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
  */
 "use client";
@@ -13,7 +13,7 @@ import { cjk } from "@streamdown/cjk";
 import { code } from "@streamdown/code";
 import { createMathPlugin } from "@streamdown/math";
 import { mermaid } from "@streamdown/mermaid";
-import type { EditorInfo, FileStat, OpenInEditorOptions } from "@luan/shared";
+import type { EditorInfo, FileStat, OpenInEditorOptions } from "@quin/shared";
 import type { UIMessage } from "ai";
 import { ChevronLeftIcon, ChevronRightIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
 import remarkCjkFriendlyGfmStrikethrough from "remark-cjk-friendly-gfm-strikethrough";
@@ -89,19 +89,19 @@ import { resolveWorkspaceEditorSelection } from "@/lib/workspaceEditorSelection.
 import { sortInstalledEditorsForFileTree } from "@/workspace-file-tree/helpers.js";
 import type { CodePreviewSettings } from "@/lib/codePreviewSettings.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useOptionalPlatform, usePlatform } from "@/hooks/usePlatform.js";
 import { useFileContextActions } from "@/hooks/useFileContextActions.js";
 import { useWorkspaceOpenInEditorTarget } from "@/hooks/useWorkspaceOpenInEditorTarget.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import type { Theme } from "@/useTheme.js";
-import { createLuanFileCitationRemarkPlugin } from "@/lib/luanFileCitationRemarkPlugin.js";
+import { createQuinFileCitationRemarkPlugin } from "@/lib/quinFileCitationRemarkPlugin.js";
 import { windowsFileLinkEscapeRemarkPlugin } from "@/lib/windowsFileLinkEscapeRemarkPlugin.js";
-import { projectLuanFileCitations } from "@/lib/luanFileCitation.js";
-import { rewriteMarkdownArtifactImageSources } from "@luan/shared";
+import { projectQuinFileCitations } from "@/lib/quinFileCitation.js";
+import { rewriteMarkdownArtifactImageSources } from "@quin/shared";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];
@@ -382,8 +382,8 @@ export type MessageResponseProps = {
   onOpenCodeViewer?: (source: CodeViewerSource) => void;
   onOpenFileLink?: (target: MessageFileLinkTarget) => void;
   onOpenExternalUrl?: (url: string) => void;
-  /** 仅 Assistant 正文开启：把完整 luan-file-citation 投影为现有文件链接。 */
-  renderLuanFileCitations?: boolean;
+  /** 仅 Assistant 正文开启：把完整 quin-file-citation 投影为现有文件链接。 */
+  renderQuinFileCitations?: boolean;
 };
 
 export interface MessageFileLinkTarget {
@@ -858,7 +858,7 @@ export function buildMessageStreamdownRenderKey(params: {
   attachmentReaderEpoch?: number;
   codeBlockTheme: BundledTheme;
   fontSizePx: number;
-  renderLuanFileCitations?: boolean;
+  renderQuinFileCitations?: boolean;
   sessionId?: string;
   workspacePath?: string;
   workspaceHomePath?: string;
@@ -874,7 +874,7 @@ export function buildMessageStreamdownRenderKey(params: {
     params.codeBlockTheme,
     params.fontSizePx,
     params.wrapLongLines ? "wrap" : "scroll",
-    params.renderLuanFileCitations ? "citations" : "plain",
+    params.renderQuinFileCitations ? "citations" : "plain",
     params.workspacePath ?? "",
     params.workspaceHomePath ?? "",
     params.workspaceIdentity ?? "",
@@ -1009,7 +1009,7 @@ function MessageExternalLink({
   onOpenExternalUrl,
   ...props
 }: MessageExternalLinkProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = useOptionalPlatform();
   const handleOpen = useCallback(
     (options: { forceExternal?: boolean; forceInApp?: boolean } = {}) => {
@@ -1114,7 +1114,7 @@ interface MessageFileLinkProps {
 }
 
 function MessageFileLink({ className, fileIconSrc, fileLink, onOpen }: MessageFileLinkProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const services = useOptionalServices();
   const fileActions = useFileContextActions();
@@ -1304,7 +1304,7 @@ export const messageResponsePropsAreEqual = (
   nextProps.workspaceRemoteSessionId === prevProps.workspaceRemoteSessionId &&
   nextProps.sessionId === prevProps.sessionId &&
   nextProps.readAttachment === prevProps.readAttachment &&
-  nextProps.renderLuanFileCitations === prevProps.renderLuanFileCitations &&
+  nextProps.renderQuinFileCitations === prevProps.renderQuinFileCitations &&
   nextProps.theme === prevProps.theme &&
   nextProps.codePreviewSettings === prevProps.codePreviewSettings &&
   nextProps.onOpenCodeViewer === prevProps.onOpenCodeViewer &&
@@ -1319,7 +1319,7 @@ export const MessageResponse = memo(
     onOpenCodeViewer,
     onOpenFileLink,
     onOpenExternalUrl,
-    renderLuanFileCitations = false,
+    renderQuinFileCitations = false,
     workspacePath,
     workspaceHomePath,
     workspaceIdentity,
@@ -1335,10 +1335,10 @@ export const MessageResponse = memo(
     const renderStreaming = streaming;
     const projectedCitationMarkdown = useMemo(
       () =>
-        renderLuanFileCitations
-          ? projectLuanFileCitations(rawMarkdown, { streaming: renderStreaming }).visibleText
+        renderQuinFileCitations
+          ? projectQuinFileCitations(rawMarkdown, { streaming: renderStreaming }).visibleText
           : rawMarkdown,
-      [rawMarkdown, renderStreaming, renderLuanFileCitations],
+      [rawMarkdown, renderStreaming, renderQuinFileCitations],
     );
     const targetMarkdown = useMemo(
       () =>
@@ -1358,11 +1358,11 @@ export const MessageResponse = memo(
         // Windows 绝对路径链接里的 `\.` 会在 remark 解析期被当成标点转义吃掉
         // rehype 阶段已经看不到原文。这条还原必须无条件生效，不能挂在 citation 开关下。
         windowsFileLinkEscapeRemarkPlugin,
-        ...(renderLuanFileCitations && workspacePath
-          ? [createLuanFileCitationRemarkPlugin(workspacePath, workspaceHomePath)]
+        ...(renderQuinFileCitations && workspacePath
+          ? [createQuinFileCitationRemarkPlugin(workspacePath, workspaceHomePath)]
           : []),
       ],
-      [renderLuanFileCitations, workspaceHomePath, workspacePath],
+      [renderQuinFileCitations, workspaceHomePath, workspacePath],
     );
     const responseClassName = cn(
       "size-full text-ui-base leading-[1.75] tracking-wide [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
@@ -1373,8 +1373,8 @@ export const MessageResponse = memo(
       () =>
         renderStreaming
           ? `streaming:${streamdownMode}`
-          : `${streamdownMode}:${renderLuanFileCitations ? "citations" : "plain"}:${hashMarkdownCacheKey(targetMarkdown)}`,
-      [renderStreaming, renderLuanFileCitations, streamdownMode, targetMarkdown],
+          : `${streamdownMode}:${renderQuinFileCitations ? "citations" : "plain"}:${hashMarkdownCacheKey(targetMarkdown)}`,
+      [renderStreaming, renderQuinFileCitations, streamdownMode, targetMarkdown],
     );
     const boundaryScope = useMemo<MessageResponseBoundaryScope>(
       () => ({
@@ -1402,7 +1402,7 @@ export const MessageResponse = memo(
           attachmentReaderEpoch: getAttachmentReaderEpoch(readAttachment),
           codeBlockTheme,
           fontSizePx: codePreviewSettings.fontSizePx,
-          renderLuanFileCitations,
+          renderQuinFileCitations,
           sessionId,
           workspacePath,
           workspaceHomePath,
@@ -1416,7 +1416,7 @@ export const MessageResponse = memo(
       codePreviewSettings.fontSizePx,
       wrapLongLines,
       forceCodeWrap,
-      renderLuanFileCitations,
+      renderQuinFileCitations,
       readAttachment,
       sessionId,
       workspaceHomePath,

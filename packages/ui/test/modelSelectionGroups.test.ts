@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
-import type { ModelSelectionView } from "@luan/services";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
+import type { ModelSelectionView } from "@quin/services";
 import { buildRegistryModelSelectGroups } from "../src/lib/modelSelectionGroups.js";
 
 describe("model selection groups", () => {

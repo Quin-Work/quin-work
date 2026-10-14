@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ModelConfigRules, ProviderConfigMap } from "@luan/provider";
-import { NodePersonalProviderConfigRepository } from "@luan/provider-node";
+import { ModelConfigRules, ProviderConfigMap } from "@quin/provider";
+import { NodePersonalProviderConfigRepository } from "@quin/provider-node";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProviderProvisioningTarget as createLegacyTarget } from "./fixtures/provisioning-v1/target.js";
 import { createProviderProvisioningSource } from "../src/model-provider/providerProvisioningSource.js";

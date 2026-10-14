@@ -1,4 +1,4 @@
-import type { HostFacts } from "@luan/services";
+import type { HostFacts } from "@quin/services";
 
 /**
  * 宿主事实的展示格式化（纯函数）。

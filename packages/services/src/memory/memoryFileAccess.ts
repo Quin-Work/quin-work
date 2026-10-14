@@ -7,7 +7,7 @@ import {
   PROJECT_MEMORY_INDEX_PROTECTED_ERROR_CODE,
   PROJECT_MEMORY_WRITE_FAILED_ERROR_CODE,
 } from "./memory.js";
-import { getLuanDataRootDir } from "#src/paths.js";
+import { getQuinDataRootDir } from "#src/paths.js";
 
 /**
  * Project Memory 的**带守卫的磁盘访问**（FR-18.M4 写入侧）。
@@ -41,7 +41,7 @@ function isNotFoundError(error: unknown): boolean {
 }
 
 export function getProjectMemoriesRoot(): string {
-  return join(getLuanDataRootDir(), "cli", "memories", "projects");
+  return join(getQuinDataRootDir(), "cli", "memories", "projects");
 }
 
 export function isValidPathSegment(value: string): boolean {

@@ -5,7 +5,7 @@ const workspaceRoot = resolve(import.meta.dirname, "..");
 
 const child = spawn(
   process.platform === "win32" ? "pnpm.cmd" : "pnpm",
-  ["--filter", "@luan/desktop", "exec", "tsup", "--watch", "--sourcemap"],
+  ["--filter", "@quin/desktop", "exec", "tsup", "--watch", "--sourcemap"],
   {
     cwd: workspaceRoot,
     stdio: ["inherit", "pipe", "pipe"],

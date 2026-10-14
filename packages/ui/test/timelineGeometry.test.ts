@@ -35,7 +35,7 @@ import type {
 } from "../src/components/workflow-timeline/timeline-model.js";
 
 /**
- * 横向时间线的几何（PRD-Luan-Work.md FR-5.11）。
+ * 横向时间线的几何（PRD-Quin-Work.md FR-5.11）。
  *
  * 这里是整条时间线的坐标源：渲染层只往上贴 className 与墨迹，svg 的每一个 x / y 都出自这几个
  * 纯函数。所以本文件断言的数字是**契约**而不是实现细节——站宽 168、站距 24、灯心在站左缘 +17

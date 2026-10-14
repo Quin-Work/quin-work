@@ -12,7 +12,7 @@ import {
   Quote,
   Type,
 } from "lucide-react";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
  * 「/」插入菜单（对齐 WorkBuddy 基础块列表）：
@@ -74,7 +74,7 @@ const ANCHOR_MARGIN = 6;
 const ANCHOR_GAP = 4;
 
 export function LibrarySlashMenuPlugin({ editor }: { editor: Editor }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [menu, setMenu] = useState<SlashMenu | null>(null);
   const [highlighted, setHighlighted] = useState(0);
   const menuRef = useRef<HTMLDivElement | null>(null);

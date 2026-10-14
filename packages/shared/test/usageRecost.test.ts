@@ -3,10 +3,10 @@ import test from "node:test";
 import {
   v4UsageRecostParamsSchema,
   v4UsageRecostResultSchema,
-} from "../src/luan-protocol-v4/transport.js";
+} from "../src/quin-protocol-v4/transport.js";
 
 /**
- * `v4/usage/recost` 的线上契约（PRD-Luan-Work.md FR-10.4）。
+ * `v4/usage/recost` 的线上契约（PRD-Quin-Work.md FR-10.4）。
  *
  * 它是 usage 族里唯一**有副作用**的方法，所以这里钉的不是字段清单，而是两条纪律：
  *   ① 入参**严格**：多一个字段就拒（.strict()）——写历史金额的通道不接收"顺便多带点东西"；

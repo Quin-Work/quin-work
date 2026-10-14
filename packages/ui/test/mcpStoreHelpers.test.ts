@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { LuanMcpServer, McpScope, NativeMcpServerRecord } from "@luan/shared";
+import type { QuinMcpServer, McpScope, NativeMcpServerRecord } from "@quin/shared";
 import {
   DEFAULT_MCP_CONFIG,
   MCP_DELETED_PRELOAD_KEY,
@@ -67,22 +67,22 @@ function nativeServer(
   overrides: Partial<NativeMcpServerRecord> & { name: string },
 ): NativeMcpServerRecord {
   return {
-    source: "luanagentmcp",
+    source: "quinagentmcp",
     scope: "user",
     config: { command: "node", args: ["a"] },
     ...overrides,
   };
 }
 
-function serverWithScope(scope: McpScope): LuanMcpServer {
-  return { id: "s", name: "s", config: {}, enabled: true, source: "luanagentmcp", scope };
+function serverWithScope(scope: McpScope): QuinMcpServer {
+  return { id: "s", name: "s", config: {}, enabled: true, source: "quinagentmcp", scope };
 }
 
 test("默认配置与常量：默认命名空间齐全，删除记录 key 稳定", () => {
-  assert.equal(MCP_DELETED_PRELOAD_KEY, "luan-mcp-deleted-preload");
+  assert.equal(MCP_DELETED_PRELOAD_KEY, "quin-mcp-deleted-preload");
   assert.deepEqual(DEFAULT_MCP_CONFIG, {
     mcp: { mcpServers: {} },
-    luanagentmcp: { mcpServers: {}, projects: {} },
+    quinagentmcp: { mcpServers: {}, projects: {} },
   });
 });
 
@@ -95,18 +95,18 @@ test("loadPersistedConfig：返回顶层新对象，但嵌套对象与默认常�
 
   // 现状（浅拷贝）：往返回值的嵌套对象写数据会污染模块级常量，之后的 loadPersistedConfig 都带着脏数据。
   assert.equal(first.mcp, DEFAULT_MCP_CONFIG.mcp, "浅拷贝：mcp 子树仍是同一引用");
-  assert.equal(first.luanagentmcp, DEFAULT_MCP_CONFIG.luanagentmcp);
+  assert.equal(first.quinagentmcp, DEFAULT_MCP_CONFIG.quinagentmcp);
 });
 
 test("makeServerId 主路径：源前缀 + 路径末两段 + 归一化名字", () => {
   assert.equal(makeServerId("mcp", "My Server"), "mcp-global-my-server");
   assert.equal(
-    makeServerId("mcp", "My Server", "D:\\projects\\Luan"),
-    "mcp-projects-luan-my-server",
+    makeServerId("mcp", "My Server", "D:\\projects\\Quin"),
+    "mcp-projects-quin-my-server",
   );
   assert.equal(
-    makeServerId("mcp", "My Server", "/home/u/Luan/"),
-    "mcp-u-luan-my-server",
+    makeServerId("mcp", "My Server", "/home/u/Quin/"),
+    "mcp-u-quin-my-server",
     "结尾斜杠不影响结果",
   );
   assert.equal(
@@ -117,28 +117,28 @@ test("makeServerId 主路径：源前缀 + 路径末两段 + 归一化名字", (
   assert.equal(makeServerId("mcp", "a.b_c-d"), "mcp-global-a.b_c-d", "点/下划线/连字符保留");
 });
 
-test("makeServerId 目录来源：仅 luanagentmcp 且目录非 luan 时加一段前缀", () => {
+test("makeServerId 目录来源：仅 quinagentmcp 且目录非 quin 时加一段前缀", () => {
   assert.equal(
-    makeServerId("luanagentmcp", "fs", "/w/Luan", "luan"),
-    "luanagentmcp-w-luan-fs",
-    "luan 目录不加前缀，保持旧格式",
+    makeServerId("quinagentmcp", "fs", "/w/Quin", "quin"),
+    "quinagentmcp-w-quin-fs",
+    "quin 目录不加前缀，保持旧格式",
   );
   assert.equal(
-    makeServerId("luanagentmcp", "fs", "/w/Luan", "claude"),
-    "luanagentmcp-claude-w-luan-fs",
+    makeServerId("quinagentmcp", "fs", "/w/Quin", "claude"),
+    "quinagentmcp-claude-w-quin-fs",
   );
   assert.equal(
-    makeServerId("luanagentmcp", "fs", "/w/Luan", "agents"),
-    "luanagentmcp-agents-w-luan-fs",
+    makeServerId("quinagentmcp", "fs", "/w/Quin", "agents"),
+    "quinagentmcp-agents-w-quin-fs",
   );
   assert.equal(
     makeServerId("mcp", "fs", undefined, "claude"),
     "mcp-global-fs",
-    "非 luanagentmcp 源忽略目录来源",
+    "非 quinagentmcp 源忽略目录来源",
   );
   assert.equal(
-    makeServerId("luanagentmcp", "fs"),
-    "luanagentmcp-global-fs",
+    makeServerId("quinagentmcp", "fs"),
+    "quinagentmcp-global-fs",
     "无目录来源时是旧格式",
   );
 });
@@ -149,7 +149,7 @@ test("makeServerId 边界：空路径落 global、根路径落 workspace、空�
   assert.equal(makeServerId("mcp", "s", "/"), "mcp-workspace-s");
   assert.equal(makeServerId("mcp", "s", backslash), "mcp-workspace-s");
   assert.equal(makeServerId("mcp", "s", "///"), "mcp-workspace-s");
-  assert.equal(makeServerId("mcp", "s", "Luan"), "mcp-luan-s", "只有一段时直接用该段");
+  assert.equal(makeServerId("mcp", "s", "Quin"), "mcp-quin-s", "只有一段时直接用该段");
   assert.equal(makeServerId("mcp", ""), "mcp-global-default");
   assert.equal(makeServerId("mcp", "   "), "mcp-global-default");
 });
@@ -158,10 +158,10 @@ test("makeServerId 负例：非 ASCII 名字被整段抹掉，不同中文名撞
   // 基准：ASCII 名字之间不会撞，撞 id 不是普遍现象
   assert.notEqual(makeServerId("mcp", "tool-a"), makeServerId("mcp", "tool-b"));
 
-  assert.equal(makeServerId("mcp", "鸾鸟工具"), "mcp-global-default");
+  assert.equal(makeServerId("mcp", "Quin工具"), "mcp-global-default");
   assert.equal(makeServerId("mcp", "另一个服务"), "mcp-global-default");
   assert.equal(
-    makeServerId("mcp", "鸾鸟工具"),
+    makeServerId("mcp", "Quin工具"),
     makeServerId("mcp", "另一个服务"),
     "纯中文名一律塌缩成 default，两个服务器会共享 enabled/删除状态键",
   );
@@ -193,22 +193,22 @@ test("buildServerList 主路径：按原生记录生成列表，首次构建为 
       name: "ws-srv",
       config: { url: "http://localhost:9/mcp" },
       enabled: true,
-      projectPath: "/w/Luan",
-      location: { source: "claude", scope: "project", directoryPath: "/w/Luan/.claude" },
-      file: { format: "json", filePath: "/w/Luan/.mcp.json" },
+      projectPath: "/w/Quin",
+      location: { source: "claude", scope: "project", directoryPath: "/w/Quin/.claude" },
+      file: { format: "json", filePath: "/w/Quin/.mcp.json" },
     }),
   ];
 
   const servers = buildServerList(DEFAULT_MCP_CONFIG, native, {}, new Set(), []);
   assert.deepEqual(
     servers.map((s) => s.id),
-    ["luanagentmcp-claude-global-claude-fs", "mcp-w-luan-ws-srv"],
+    ["quinagentmcp-claude-global-claude-fs", "mcp-w-quin-ws-srv"],
     "顺序与 id 都跟原生记录一致",
   );
 
   const claudeServer = servers[0];
   assert.ok(claudeServer);
-  assert.equal(claudeServer.source, "luanagentmcp");
+  assert.equal(claudeServer.source, "quinagentmcp");
   assert.equal(claudeServer.scope, "user");
   assert.equal(claudeServer.enabled, true, "原生记录未给 enabled 时默认开启");
   assert.equal(claudeServer.changed, true, "首次构建必须标记为待检查");
@@ -219,13 +219,13 @@ test("buildServerList 主路径：按原生记录生成列表，首次构建为 
   const workspaceServer = servers[1];
   assert.ok(workspaceServer);
   assert.equal(workspaceServer.scope, "workspace");
-  assert.equal(workspaceServer.projectPath, "/w/Luan");
+  assert.equal(workspaceServer.projectPath, "/w/Quin");
   assert.deepEqual(workspaceServer.location, {
     source: "claude",
     scope: "project",
-    directoryPath: "/w/Luan/.claude",
+    directoryPath: "/w/Quin/.claude",
   });
-  assert.deepEqual(workspaceServer.file, { format: "json", filePath: "/w/Luan/.mcp.json" });
+  assert.deepEqual(workspaceServer.file, { format: "json", filePath: "/w/Quin/.mcp.json" });
 });
 
 test("buildServerList 边界：空输入得到空列表", () => {
@@ -233,7 +233,7 @@ test("buildServerList 边界：空输入得到空列表", () => {
 });
 
 test("buildServerList 边界：enabled 优先级为 显式开关 > 历史值 > 原生记录 > 默认 true", () => {
-  const id = makeServerId("luanagentmcp", "fs");
+  const id = makeServerId("quinagentmcp", "fs");
   const enabledNative = [nativeServer({ name: "fs", enabled: true })];
   assert.equal(
     buildServerList(DEFAULT_MCP_CONFIG, enabledNative, {}, new Set(), [])[0]?.enabled,
@@ -246,7 +246,7 @@ test("buildServerList 边界：enabled 优先级为 显式开关 > 历史值 > �
     false,
   );
 
-  const prevOff: LuanMcpServer = {
+  const prevOff: QuinMcpServer = {
     ...serverWithScope("user"),
     id,
     name: "fs",
@@ -274,7 +274,7 @@ test("buildServerList：配置未变才沿用旧状态，配置一变就重置�
   const native = [nativeServer({ name: "fs" })];
   const [base] = buildServerList(DEFAULT_MCP_CONFIG, native, {}, new Set(), []);
   assert.ok(base);
-  const previous: LuanMcpServer = {
+  const previous: QuinMcpServer = {
     ...base,
     changed: false,
     status: "error",
@@ -306,9 +306,9 @@ test("buildServerList：配置未变才沿用旧状态，配置一变就重置�
 });
 
 test("buildServerList 负例：配置比较是 JSON 字符串比较，仅字段顺序或空白字段不同也算变更", () => {
-  const previous: LuanMcpServer = {
+  const previous: QuinMcpServer = {
     ...serverWithScope("user"),
-    id: makeServerId("luanagentmcp", "fs"),
+    id: makeServerId("quinagentmcp", "fs"),
     name: "fs",
     config: { command: "node", args: ["a"] },
     changed: false,
@@ -348,7 +348,7 @@ test("buildServerList 负例：配置比较是 JSON 字符串比较，仅字段�
 test("buildServerList 负例：deletedPreload 命中的服务器被剔除，列表只由原生记录派生", () => {
   const native = [
     nativeServer({ name: "fs" }),
-    nativeServer({ source: "mcp", scope: "workspace", name: "ws-srv", projectPath: "/w/Luan" }),
+    nativeServer({ source: "mcp", scope: "workspace", name: "ws-srv", projectPath: "/w/Quin" }),
   ];
   const full = buildServerList(DEFAULT_MCP_CONFIG, native, {}, new Set(), []);
   assert.equal(full.length, 2, "基准：没标记删除时两条都在");
@@ -357,12 +357,12 @@ test("buildServerList 负例：deletedPreload 命中的服务器被剔除，列�
     DEFAULT_MCP_CONFIG,
     native,
     {},
-    new Set([makeServerId("luanagentmcp", "fs")]),
+    new Set([makeServerId("quinagentmcp", "fs")]),
     full,
   );
   assert.deepEqual(
     filtered.map((s) => s.id),
-    ["mcp-w-luan-ws-srv"],
+    ["mcp-w-quin-ws-srv"],
     "被标记删除的 preload 服务器整条消失",
   );
 
@@ -381,12 +381,12 @@ test("buildServerList 负例：同名但 scope 不同的记录会算出同一个
   const servers = buildServerList(DEFAULT_MCP_CONFIG, native, {}, new Set(), []);
   assert.equal(servers.length, 2, "列表不做去重，两条都留下");
   assert.equal(servers[0]?.id, servers[1]?.id, "id 里不含 scope，两条共用一个状态键");
-  assert.equal(servers[0]?.id, "luanagentmcp-global-fs");
+  assert.equal(servers[0]?.id, "quinagentmcp-global-fs");
 
   const withOverride = buildServerList(
     DEFAULT_MCP_CONFIG,
     native,
-    { "luanagentmcp-global-fs": false },
+    { "quinagentmcp-global-fs": false },
     new Set(),
     [],
   );
@@ -450,10 +450,10 @@ test("safeWriteJson 负例：写入抛错或值无法序列化时静默失败，
   assert.equal(storageEntries.has("circular"), false);
 });
 
-test("readLegacyCommonMcpServers 主路径：读取旧 luan-mcp-config 的 mcp.mcpServers", () => {
+test("readLegacyCommonMcpServers 主路径：读取旧 quin-mcp-config 的 mcp.mcpServers", () => {
   storageEntries.clear();
   storageEntries.set(
-    "luan-mcp-config",
+    "quin-mcp-config",
     JSON.stringify({ mcp: { mcpServers: { fs: { command: "node", args: ["server.js"] } } } }),
   );
   assert.deepEqual(readLegacyCommonMcpServers(), {
@@ -469,33 +469,33 @@ test("readLegacyCommonMcpServers 负例：缺字段、非对象、坏 JSON 一�
     JSON.stringify({ mcp: { mcpServers: null } }),
     JSON.stringify({ mcp: { mcpServers: "fs" } }),
     JSON.stringify({ mcp: { mcpServers: 7 } }),
-    JSON.stringify({ luanagentmcp: { mcpServers: { x: {} } } }),
+    JSON.stringify({ quinagentmcp: { mcpServers: { x: {} } } }),
   ];
   for (const raw of invalid) {
-    storageEntries.set("luan-mcp-config", raw);
+    storageEntries.set("quin-mcp-config", raw);
     assert.deepEqual(readLegacyCommonMcpServers(), {}, `落库内容 ${raw} 应回退空对象`);
   }
-  storageEntries.delete("luan-mcp-config");
+  storageEntries.delete("quin-mcp-config");
   assert.deepEqual(readLegacyCommonMcpServers(), {}, "没有旧 key 时也是空对象");
 });
 
 test("readLegacyCommonMcpServers 边界：mcpServers 是数组时被原样透传（已知缺口）", () => {
-  storageEntries.set("luan-mcp-config", JSON.stringify({ mcp: { mcpServers: [1, 2] } }));
+  storageEntries.set("quin-mcp-config", JSON.stringify({ mcp: { mcpServers: [1, 2] } }));
   const read = readLegacyCommonMcpServers();
   assert.ok(Array.isArray(read), "typeof [] === object，数组能穿过对象校验");
 });
 
 test("clearLegacyCommonMcpServers：只清旧 common 配置 key，不动其它持久化数据", () => {
   storageEntries.clear();
-  storageEntries.set("luan-mcp-config", "{}");
+  storageEntries.set("quin-mcp-config", "{}");
   storageEntries.set(MCP_DELETED_PRELOAD_KEY, "[]");
   clearLegacyCommonMcpServers();
-  assert.equal(storageEntries.has("luan-mcp-config"), false);
+  assert.equal(storageEntries.has("quin-mcp-config"), false);
   assert.equal(storageEntries.get(MCP_DELETED_PRELOAD_KEY), "[]", "删除记录 key 不属于清理范围");
 });
 
 test("clearLegacyCommonMcpServers 负例：removeItem 抛错时静默吞掉", () => {
-  storageEntries.set("luan-mcp-config", "{}");
+  storageEntries.set("quin-mcp-config", "{}");
   storageFaults.remove = true;
   try {
     assert.doesNotThrow(() => clearLegacyCommonMcpServers());
@@ -503,7 +503,7 @@ test("clearLegacyCommonMcpServers 负例：removeItem 抛错时静默吞掉", ()
     storageFaults.remove = false;
   }
   assert.equal(
-    storageEntries.has("luan-mcp-config"),
+    storageEntries.has("quin-mcp-config"),
     true,
     "失败后旧 key 仍在，调用方不会拿到假成功",
   );
@@ -521,7 +521,7 @@ test("无 window 环境（Node / SSR）：读写与清理全部降级且不抛�
       buildServerList(DEFAULT_MCP_CONFIG, [nativeServer({ name: "fs" })], {}, new Set(), []).map(
         (s) => s.id,
       ),
-      ["luanagentmcp-global-fs"],
+      ["quinagentmcp-global-fs"],
       "纯逻辑部分不依赖 DOM",
     );
   } finally {

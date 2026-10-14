@@ -5,7 +5,7 @@ import type { ProviderSettingsFormProvider } from "../src/lib/providerSettingsFo
 import type { ProviderDraftValues } from "../src/settings/model-provider-section/ProviderDraftSave.js";
 
 /**
- * 能力声明的保存路径（PRD-Luan-Work.md FR-3.13 / FR-3.14）。
+ * 能力声明的保存路径（PRD-Quin-Work.md FR-3.13 / FR-3.14）。
  *
  * 这一类功能的失败形态是**静默的**：勾选看起来生效了，保存后重新打开设置页却回到旧值
  * （上一轮就真的出现过一次——`capabilities` 被 `toJSON` 丢掉）。所以这里断言的是

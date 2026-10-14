@@ -10,15 +10,15 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_SKILL_SCAN_DEPTH } from "@luan/shared";
+import { MAX_SKILL_SCAN_DEPTH } from "@quin/shared";
 import type { ISkillsService } from "../src/skills/skills.js";
 
 const originalHome = process.env.HOME;
-const originalProcessLabel = process.env.LUAN_PROCESS_LABEL;
+const originalProcessLabel = process.env.QUIN_PROCESS_LABEL;
 const tempHomes: string[] = [];
 
 function makeTempHome(): string {
-  const home = mkdtempSync(join(tmpdir(), "luan-skills-home-"));
+  const home = mkdtempSync(join(tmpdir(), "quin-skills-home-"));
   tempHomes.push(home);
   return home;
 }
@@ -46,11 +46,11 @@ function writeSkillMeta(basePath: string, folder: string, metadata: unknown): vo
 }
 
 function workspaceSkillRoot(workspacePath: string): string {
-  return join(workspacePath, ".luan", "skills");
+  return join(workspacePath, ".quin", "skills");
 }
 
 function userSkillRoot(home: string): string {
-  return join(home, ".luan", "skills");
+  return join(home, ".quin", "skills");
 }
 
 function userAgentsSkillRoot(home: string): string {
@@ -60,11 +60,11 @@ function userAgentsSkillRoot(home: string): string {
 function officialPluginRoot(home: string, pluginName: string, version = "0.1.0"): string {
   return join(
     home,
-    ".luan",
+    ".quin",
     "cli",
     "plugins",
     "cache",
-    "luan-plugins-official",
+    "quin-plugins-official",
     pluginName,
     version,
   );
@@ -78,7 +78,7 @@ function marketplacePluginRoot(
 ): string {
   return join(
     home,
-    ".luan",
+    ".quin",
     "cli",
     "plugins",
     "cache",
@@ -89,9 +89,9 @@ function marketplacePluginRoot(
 }
 
 function writePluginManifest(pluginRoot: string, manifest: Record<string, unknown>): void {
-  mkdirSync(join(pluginRoot, ".luan-plugin"), { recursive: true });
+  mkdirSync(join(pluginRoot, ".quin-plugin"), { recursive: true });
   writeFileSync(
-    join(pluginRoot, ".luan-plugin", "plugin.json"),
+    join(pluginRoot, ".quin-plugin", "plugin.json"),
     JSON.stringify(manifest, null, 2),
     "utf-8",
   );
@@ -115,7 +115,7 @@ function writeInstalledPluginRecord(
     version?: string;
   },
 ): void {
-  const pluginsRoot = join(home, ".luan", "cli", "plugins");
+  const pluginsRoot = join(home, ".quin", "cli", "plugins");
   mkdirSync(pluginsRoot, { recursive: true });
   writeFileSync(
     join(pluginsRoot, "installed_plugins.json"),
@@ -144,14 +144,14 @@ function writeInstalledPluginRecord(
 }
 
 function writeCliConfig(home: string, config: Record<string, unknown>): void {
-  const configPath = join(home, ".luan", "cli", "config.json");
-  mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+  const configPath = join(home, ".quin", "cli", "config.json");
+  mkdirSync(join(home, ".quin", "cli"), { recursive: true });
   writeFileSync(configPath, JSON.stringify(config, null, 2), "utf-8");
 }
 
 afterEach(() => {
   process.env.HOME = originalHome;
-  process.env.LUAN_PROCESS_LABEL = originalProcessLabel;
+  process.env.QUIN_PROCESS_LABEL = originalProcessLabel;
   vi.doUnmock("node:fs/promises");
   vi.resetModules();
   while (tempHomes.length > 0) {
@@ -163,7 +163,7 @@ afterEach(() => {
 });
 
 describe("skillsService", () => {
-  it("workspace 同层合并读取 .luan 与 .agents，并忽略废弃和 Claude 技能目录", async () => {
+  it("workspace 同层合并读取 .quin 与 .agents，并忽略废弃和 Claude 技能目录", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     writeSkill(
@@ -171,12 +171,12 @@ describe("skillsService", () => {
       "repo-review",
       `---
 name: repo-review
-description: from luan
+description: from quin
 ---
-luan-body`,
+quin-body`,
     );
     writeSkill(
-      join(workspacePath, ".luan", "cli", "skills"),
+      join(workspacePath, ".quin", "cli", "skills"),
       "old-glm",
       `---
 name: old-glm
@@ -213,14 +213,14 @@ claude-body`,
       enabled: true,
     });
     expect(result.skills.find((skill) => skill.name === "repo-review")).toMatchObject({
-      description: "from luan",
+      description: "from quin",
       scope: "workspace",
       enabled: true,
     });
   });
 
   it.skipIf(process.platform === "win32")(
-    "workspace .luan/skills 软链导入的技能可被 / 和 $ 面板发现",
+    "workspace .quin/skills 软链导入的技能可被 / 和 $ 面板发现",
     async () => {
       const home = makeTempHome();
       const workspacePath = join(home, "workspace");
@@ -406,15 +406,15 @@ body`,
     });
   });
 
-  it("桌面 runtime 同时读取用户级 ~/.luan/skills 和 ~/.agents/skills", async () => {
+  it("桌面 runtime 同时读取用户级 ~/.quin/skills 和 ~/.agents/skills", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     writeSkill(
       userSkillRoot(home),
-      "luan-global",
+      "quin-global",
       `---
-name: luan-global
-description: user luan
+name: quin-global
+description: user quin
 ---
 body`,
     );
@@ -432,9 +432,9 @@ body`,
       "copied-global",
       `---
 name: copied-global
-description: copied into luan
+description: copied into quin
 ---
-luan-body`,
+quin-body`,
     );
     writeSkill(
       userAgentsSkillRoot(home),
@@ -450,9 +450,9 @@ agents-body`,
       "current-review",
       `---
 name: shared-review
-description: luan version
+description: quin version
 ---
-luan-review-body`,
+quin-review-body`,
     );
     writeSkill(
       userAgentsSkillRoot(home),
@@ -464,7 +464,7 @@ description: agents version
 agents-review-body`,
     );
     writeSkill(
-      join(home, ".luan", "cli", "skills"),
+      join(home, ".quin", "cli", "skills"),
       "old-global",
       `---
 name: old-global
@@ -481,16 +481,16 @@ body`,
       "agents-global",
       "copied-global",
       "shared-review",
-      "luan-global",
+      "quin-global",
     ]);
     expect(result.skills.find((skill) => skill.name === "copied-global")?.path)
-      .toContain(join(home, ".luan", "skills", "copied-global"));
+      .toContain(join(home, ".quin", "skills", "copied-global"));
     expect(result.skills.find((skill) => skill.name === "shared-review")?.path)
-      .toContain(join(home, ".luan", "skills", "current-review"));
+      .toContain(join(home, ".quin", "skills", "current-review"));
     expect(result.skills.every((skill) => skill.scope === "user")).toBe(true);
   });
 
-  it("桌面 runtime 用户级 ~/.luan/skills 没有技能时 fallback 到 ~/.agents/skills", async () => {
+  it("桌面 runtime 用户级 ~/.quin/skills 没有技能时 fallback 到 ~/.agents/skills", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     writeSkill(
@@ -515,7 +515,7 @@ body`,
     const workspacePath = join(home, "workspace");
     const browserUsePluginRoot = officialPluginRoot(home, "browser-use");
     const documentPluginRoot = officialPluginRoot(home, "documents");
-    const luanGuidePluginRoot = officialPluginRoot(home, "luan-guide");
+    const quinGuidePluginRoot = officialPluginRoot(home, "quin-guide");
     const iosPluginRoot = officialPluginRoot(home, "ios-simulator");
     const androidPluginRoot = officialPluginRoot(home, "android-emulator");
     writePluginManifest(browserUsePluginRoot, {
@@ -528,8 +528,8 @@ body`,
       skills: "skills",
       version: "0.1.0",
     });
-    writePluginManifest(luanGuidePluginRoot, {
-      name: "luan-guide",
+    writePluginManifest(quinGuidePluginRoot, {
+      name: "quin-guide",
       skills: "skills",
       version: "0.1.0",
     });
@@ -571,7 +571,7 @@ description: pdf skill
 pdf-body`,
     );
     writeSkill(
-      join(luanGuidePluginRoot, "skills"),
+      join(quinGuidePluginRoot, "skills"),
       "diagnosing-plugins",
       `---
 name: diagnosing-plugins
@@ -600,7 +600,7 @@ android-body`,
     writeCliConfig(home, {
       plugins: {
         enabledPlugins: {
-          "ios-simulator@luan-plugins-official": true,
+          "ios-simulator@quin-plugins-official": true,
         },
       },
     });
@@ -627,7 +627,7 @@ android-body`,
       "documents",
       "documents",
       "ios-simulator",
-      "luan-guide",
+      "quin-guide",
     ]);
     expect(result.skills.find((skill) => skill.name === "android-emulator")).toBeUndefined();
   });
@@ -638,7 +638,7 @@ android-body`,
     const browserUsePluginRoot = officialPluginRoot(home, "browser-use");
     const documentPluginRoot = officialPluginRoot(home, "documents");
     const skillCreatorPluginRoot = officialPluginRoot(home, "skill-creator");
-    const luanGuidePluginRoot = officialPluginRoot(home, "luan-guide");
+    const quinGuidePluginRoot = officialPluginRoot(home, "quin-guide");
     writePluginManifest(browserUsePluginRoot, {
       name: "browser-use",
       skills: "skills",
@@ -654,8 +654,8 @@ android-body`,
       skills: "skills",
       version: "0.1.0",
     });
-    writePluginManifest(luanGuidePluginRoot, {
-      name: "luan-guide",
+    writePluginManifest(quinGuidePluginRoot, {
+      name: "quin-guide",
       skills: "skills",
       version: "0.1.0",
     });
@@ -687,7 +687,7 @@ description: skill creator skill
 creator-body`,
     );
     writeSkill(
-      join(luanGuidePluginRoot, "skills"),
+      join(quinGuidePluginRoot, "skills"),
       "diagnosing-plugins",
       `---
 name: diagnosing-plugins
@@ -695,13 +695,13 @@ description: Diagnose plugin discovery and enablement problems
 ---
 diagnosing-body`,
     );
-    // browser、documents 和 luan-guide 被卸载（suppressed），skill-creator 保持默认启用。
+    // browser、documents 和 quin-guide 被卸载（suppressed），skill-creator 保持默认启用。
     writeCliConfig(home, {
       plugins: {
         suppressedBuiltins: [
-          "browser-use@luan-plugins-official",
-          "documents@luan-plugins-official",
-          "luan-guide@luan-plugins-official",
+          "browser-use@quin-plugins-official",
+          "documents@quin-plugins-official",
+          "quin-guide@quin-plugins-official",
         ],
       },
     });
@@ -715,7 +715,7 @@ diagnosing-body`,
     expect(result.skills.find((skill) => skill.name === "diagnosing-plugins")).toBeUndefined();
     expect(result.skills.find((skill) => skill.pluginName === "browser")).toBeUndefined();
     expect(result.skills.find((skill) => skill.pluginName === "documents")).toBeUndefined();
-    expect(result.skills.find((skill) => skill.pluginName === "luan-guide")).toBeUndefined();
+    expect(result.skills.find((skill) => skill.pluginName === "quin-guide")).toBeUndefined();
   });
 
   it("读取已安装 marketplace plugin 声明的技能目录", async () => {
@@ -843,10 +843,10 @@ bundle-root-body`,
     const workspacePath = join(home, "workspace");
     writeSkill(
       userSkillRoot(home),
-      "luan-global",
+      "quin-global",
       `---
-name: luan-global
-description: user luan
+name: quin-global
+description: user quin
 ---
 body`,
     );
@@ -905,7 +905,7 @@ body`,
       provider: "glm",
     });
     const config = JSON.parse(
-      readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"),
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
     ) as { skills?: Record<string, { enable?: boolean }> };
     expect(disabled.skills[0]?.enabled).toBe(false);
     expect(enabled.skills[0]?.enabled).toBe(false);
@@ -926,7 +926,7 @@ body`,
       provider: "glm",
     });
     const reenabledConfig = JSON.parse(
-      readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"),
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
     ) as { skills?: Record<string, { enable?: boolean }> };
     expect(reenabled.skills[0]?.enabled).toBe(true);
     expect(reenabledConfig.skills?.[skill.path]).toBeUndefined();
@@ -936,8 +936,8 @@ body`,
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     const legacySkillId = "workspace:legacy-skill";
-    const legacyStatePath = join(home, ".luan", "v2", "skills-state.json");
-    mkdirSync(join(home, ".luan", "v2"), { recursive: true });
+    const legacyStatePath = join(home, ".quin", "v2", "skills-state.json");
+    mkdirSync(join(home, ".quin", "v2"), { recursive: true });
     writeFileSync(
       legacyStatePath,
       JSON.stringify({ disabledByWorkspace: { [workspacePath]: [legacySkillId] } }),
@@ -951,7 +951,7 @@ body`,
       disabledByWorkspace?: Record<string, string[]>;
     };
     expect(state.disabledByWorkspace).toEqual({ [workspacePath]: [legacySkillId] });
-    expect(existsSync(join(home, ".luan", "cli", "config.json"))).toBe(false);
+    expect(existsSync(join(home, ".quin", "cli", "config.json"))).toBe(false);
   });
 
   it("buildPromptContext 只注入启用且被提及的技能正文", async () => {
@@ -988,7 +988,7 @@ plan-body`,
     expect(context.prompt).toContain("review-body");
     expect(context.prompt).not.toContain("plan-body");
     expect(context.activatedSkillNames).toEqual(["code-review"]);
-    expect(existsSync(join(home, ".luan", "v2", "skills-audit.log"))).toBe(true);
+    expect(existsSync(join(home, ".quin", "v2", "skills-audit.log"))).toBe(true);
   });
 
   it("被禁用的技能即便被提及也不会注入", async () => {
@@ -1168,7 +1168,7 @@ second-body`,
     ).toBe(false);
   });
 
-  it("worktree 内子目录扫描会向上汇集祖先 .luan/skills", async () => {
+  it("worktree 内子目录扫描会向上汇集祖先 .quin/skills", async () => {
     const home = makeTempHome();
     const repoRoot = join(home, "repo");
     mkdirSync(join(repoRoot, ".git"), { recursive: true });
@@ -1201,7 +1201,7 @@ body`,
     ]);
   });
 
-  it("deleteSkill 删除 .luan/skills 工作区技能目录", async () => {
+  it("deleteSkill 删除 .quin/skills 工作区技能目录", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     const skillDir = join(workspaceSkillRoot(workspacePath), "repo-review");
@@ -1228,7 +1228,7 @@ body`,
   });
 
   it.skipIf(process.platform === "win32")(
-    "deleteSkill 删除用户级 ~/.luan/skills 软链技能：只删链接、保留外部目标",
+    "deleteSkill 删除用户级 ~/.quin/skills 软链技能：只删链接、保留外部目标",
     async () => {
       const home = makeTempHome();
       const workspacePath = join(home, "workspace");
@@ -1265,7 +1265,7 @@ body`,
   );
 
   it.skipIf(process.platform === "win32")(
-    "deleteSkill 删除工作区 .luan/skills 软链技能：只删链接、保留外部目标",
+    "deleteSkill 删除工作区 .quin/skills 软链技能：只删链接、保留外部目标",
     async () => {
       const home = makeTempHome();
       const workspacePath = join(home, "workspace");
@@ -1300,7 +1300,7 @@ body`,
   it.skipIf(process.platform === "win32")(
     "deleteSkill 拒绝经由“软链祖先目录”删除，保护外部目标数据",
     async () => {
-      // 用户把一整个外部目录软链进 ~/.luan/skills（分组软链），
+      // 用户把一整个外部目录软链进 ~/.quin/skills（分组软链），
       // 其下的技能扫描时会被发现。删除时若顺着分组软链 rm，会删掉外部真实目录里的子技能——数据丢失。
       // 本用例断言这种情况被安全拦截：抛错、且外部目标完好。
       const home = makeTempHome();
@@ -1316,7 +1316,7 @@ description: nested under a symlinked group dir
 body`,
       );
       mkdirSync(userSkillRoot(home), { recursive: true });
-      // ~/.luan/skills/mygroup -> /external-agent/group
+      // ~/.quin/skills/mygroup -> /external-agent/group
       symlinkSync(externalGroup, join(userSkillRoot(home), "mygroup"), "dir");
 
       const service = await createSkillsServiceInEnv(home, { isDesktopRuntime: true });

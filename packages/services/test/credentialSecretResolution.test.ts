@@ -7,7 +7,7 @@ import {
 } from "../src/credential/providers/credentialSecretResolution.js";
 
 /**
- * 桌面凭据密钥的解析（PRD-Luan-Work.md FR-6.13 的桌面侧）。
+ * 桌面凭据密钥的解析（PRD-Quin-Work.md FR-6.13 的桌面侧）。
  *
  * 三条路径与三种失败都要钉住，因为它们的后果都是静默的：
  *   - 首次运行**必须生成并落盘**（否则每次启动换密钥 → 旧凭据全部解不开）；
@@ -79,7 +79,7 @@ test("已有落盘密钥：读回同一个值（换了就会解不开旧凭据�
 test("显式配置优先：环境变量有值时不动 safeStorage、不落盘", () => {
   const io = memoryIo();
   const result = resolveDesktopCredentialSecret({
-    env: { LUAN_CREDENTIAL_SECRET: "configured-secret" },
+    env: { QUIN_CREDENTIAL_SECRET: "configured-secret" },
     fileIo: io,
     keyFilePath: "k",
     safeStorage: fakeStorage(),

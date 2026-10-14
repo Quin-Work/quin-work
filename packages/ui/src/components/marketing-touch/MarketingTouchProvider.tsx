@@ -20,11 +20,11 @@ import {
   marketingSettingsSections,
   waitForMarketingCapability,
 } from "@/lib/marketingNavigation.js";
-import { BUILTIN_MODEL_PROVIDER_IDS, LUAN_ENV } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS, QUIN_ENV } from "@quin/shared";
 import { useServices } from "@/hooks/useServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useCloudHeroEnvironment } from "@/components/cloud-content-dialog/useCloudHeroEnvironment.js";
 import { MarketingDialogs } from "@/components/marketing-touch/MarketingDialogs.js";
 import { toast } from "@/components/ui/toast.js";
@@ -73,13 +73,13 @@ export function MarketingTouchProvider({
   });
   const upgradeTargetRef = useRef(upgradeTargetProviderId);
   upgradeTargetRef.current = upgradeTargetProviderId;
-  const user = useLuanStore((state) => state.user);
-  const restoring = useLuanStore((state) => state.isRestoringOAuthSession);
-  const requestLogin = useLuanStore((state) => state.requestLoginEntry);
+  const user = useQuinStore((state) => state.user);
+  const restoring = useQuinStore((state) => state.isRestoringOAuthSession);
+  const requestLogin = useQuinStore((state) => state.requestLoginEntry);
   const openRewards = useOpenRewards();
   const openRewardsRef = useRef(openRewards);
   openRewardsRef.current = openRewards;
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const startEntitlement = useStartPlanEntitlement(
     BUILTIN_MODEL_PROVIDER_IDS.bigmodelStartPlan,
     services.usageStatsService,
@@ -303,7 +303,7 @@ export function MarketingTouchProvider({
       },
     });
     poller = createMarketingTouchPoller({
-      intervalMs: resolveMarketingTouchPollIntervalMs(import.meta.env.PROD, LUAN_ENV),
+      intervalMs: resolveMarketingTouchPollIntervalMs(import.meta.env.PROD, QUIN_ENV),
       query: async () => {
         await controller.refresh();
         await controller.showPending();
@@ -368,14 +368,14 @@ export function MarketingBanner() {
 function ConnectedBanner({ controller }: { controller: MarketingTouchController }) {
   const state = useStore(controller.store);
   const { dark } = useCloudHeroEnvironment();
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const banner = state.banner;
   useRequestVerificationPrewarm(
     Boolean(
       banner?.delivery.resource_position === "banner" &&
       (banner.image || banner.bannerHero) &&
       banner.delivery.banner.buttons.find((button) => button.action.type !== "close")?.action
-        .type === "claim_luan_plan",
+        .type === "claim_quin_plan",
     ),
   );
   // 与仲裁层（SidebarBottomActivity）共用同一可见性谓词，避免两处判断漂移。

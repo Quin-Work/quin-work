@@ -6,7 +6,7 @@ import {
   resolveCuaSandboxRestriction,
 } from "../src/cua-permission-broker/cuaSandboxPolicy.js";
 import { createCuaAppGrantPolicy } from "../src/cua-permission-broker/windowsCuaHelperHostSupport.js";
-import { DEFAULT_SANDBOX_PRESETS } from "@luan/shared";
+import { DEFAULT_SANDBOX_PRESETS } from "@quin/shared";
 
 /**
  * Computer Use 与沙箱档位联动（PRD FR-7.11）。

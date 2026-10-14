@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SearchIcon } from "lucide-react";
-import type { LibraryItem } from "@luan/services";
+import type { LibraryItem } from "@quin/services";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog.js";
 import { Input } from "@/components/ui/input.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { LibraryEmptyHint } from "@/library/LibraryItemLists.js";
 import {
   resolveLibraryEntryIcon,
@@ -39,7 +39,7 @@ export function LibrarySearchDialog({
   onClose,
   onSelect,
 }: LibrarySearchDialogProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);

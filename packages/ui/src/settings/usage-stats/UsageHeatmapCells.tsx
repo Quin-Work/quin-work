@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { AppUsageHeatmapCell } from "@luan/shared";
+import type { AppUsageHeatmapCell } from "@quin/shared";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
 

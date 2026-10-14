@@ -5,7 +5,7 @@ import {
   isPublicStoreMarketplaceId,
   resolvePluginDisplayName,
   sortPluginStoreEntries,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   Popover,
   PopoverContent,
@@ -25,8 +25,8 @@ import { buildPluginMentionMarkdown } from "@/mentions/mentionMarkdown.js";
 import { Button } from "@/components/ui/button.js";
 import { usePluginStoreOrder } from "@/hooks/usePluginStoreOrder.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
-import type { ComposerMentionPrefill } from "@/store/luanSessionStoreTypes.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import type { ComposerMentionPrefill } from "@/store/quinSessionStoreTypes.js";
 
 type WorkspacePluginPreviewEntry = ReturnType<
   typeof usePluginReferenceCatalog
@@ -66,7 +66,7 @@ export function WorkspacePluginPreview({
   workspaceIdentity?: string;
   remoteSessionId?: string;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const isOfficeMode = useIsOfficeMode();
   const { order } = usePluginStoreOrder();
   const [open, setOpen] = useState(false);

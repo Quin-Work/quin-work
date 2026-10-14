@@ -1,38 +1,38 @@
 import { z } from "zod";
 
 // 启动早期或协议故障时 stdout 尚不可用，进程诊断使用独立的 stderr 单行契约。
-export const LUAN_PROCESS_DIAGNOSTIC_PREFIX = "[luan-process-exception] ";
-export const LUAN_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS = 128;
-export const LUAN_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS = 4_000;
-export const LUAN_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS = 16_000;
-export const LUAN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS = 128 * 1024;
-export const LUAN_AGENT_LIFECYCLE_LOG_MARKER = "[luan-agent-lifecycle-reported]";
+export const QUIN_PROCESS_DIAGNOSTIC_PREFIX = "[quin-process-exception] ";
+export const QUIN_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS = 128;
+export const QUIN_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS = 4_000;
+export const QUIN_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS = 16_000;
+export const QUIN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS = 128 * 1024;
+export const QUIN_AGENT_LIFECYCLE_LOG_MARKER = "[quin-agent-lifecycle-reported]";
 
 const processErrorKindSchema = z.enum(["uncaughtException", "unhandledRejection"]);
-export const luanProcessDiagnosticSchema = z
+export const quinProcessDiagnosticSchema = z
   .object({
     version: z.literal(1),
     errorId: z.uuid(),
     kind: processErrorKindSchema,
     origin: processErrorKindSchema,
-    name: z.string().min(1).max(LUAN_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS),
-    message: z.string().max(LUAN_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS),
-    stack: z.string().max(LUAN_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS).optional(),
+    name: z.string().min(1).max(QUIN_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS),
+    message: z.string().max(QUIN_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS),
+    stack: z.string().max(QUIN_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS).optional(),
     occurredAt: z.number().int().nonnegative(),
   })
   .strict();
-export type LuanProcessDiagnostic = z.infer<typeof luanProcessDiagnosticSchema>;
+export type QuinProcessDiagnostic = z.infer<typeof quinProcessDiagnosticSchema>;
 
-export function parseLuanProcessDiagnostic(line: string): LuanProcessDiagnostic | undefined {
+export function parseQuinProcessDiagnostic(line: string): QuinProcessDiagnostic | undefined {
   if (
-    !line.startsWith(LUAN_PROCESS_DIAGNOSTIC_PREFIX) ||
-    line.length > LUAN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS
+    !line.startsWith(QUIN_PROCESS_DIAGNOSTIC_PREFIX) ||
+    line.length > QUIN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS
   ) {
     return undefined;
   }
   try {
-    const result = luanProcessDiagnosticSchema.safeParse(
-      JSON.parse(line.slice(LUAN_PROCESS_DIAGNOSTIC_PREFIX.length)),
+    const result = quinProcessDiagnosticSchema.safeParse(
+      JSON.parse(line.slice(QUIN_PROCESS_DIAGNOSTIC_PREFIX.length)),
     );
     return result.success ? result.data : undefined;
   } catch {

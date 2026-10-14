@@ -1,42 +1,42 @@
 import {
-  collectVisibleLuanBackgroundTaskControlItems,
-  getLuanBackgroundTaskControlItemElapsedMs,
-  isActiveLuanBackgroundTaskControlItem,
-  parseLuanBackgroundTaskControlItems,
-  type LuanBackgroundTaskControlItem,
-  type LuanBackgroundTaskControlStatus,
+  collectVisibleQuinBackgroundTaskControlItems,
+  getQuinBackgroundTaskControlItemElapsedMs,
+  isActiveQuinBackgroundTaskControlItem,
+  parseQuinBackgroundTaskControlItems,
+  type QuinBackgroundTaskControlItem,
+  type QuinBackgroundTaskControlStatus,
 } from "./background-task-controls.js";
 
-export type LuanBackgroundBashJobStatus = LuanBackgroundTaskControlStatus;
-export type LuanBackgroundBashJob = LuanBackgroundTaskControlItem & {
+export type QuinBackgroundBashJobStatus = QuinBackgroundTaskControlStatus;
+export type QuinBackgroundBashJob = QuinBackgroundTaskControlItem & {
   taskKind: "bash";
 };
 
-export function parseLuanBackgroundBashJobs(value: unknown): LuanBackgroundBashJob[] {
-  return parseLuanBackgroundTaskControlItems(value).filter(isBackgroundBashJob);
+export function parseQuinBackgroundBashJobs(value: unknown): QuinBackgroundBashJob[] {
+  return parseQuinBackgroundTaskControlItems(value).filter(isBackgroundBashJob);
 }
 
-export function isActiveLuanBackgroundBashJob(job: LuanBackgroundBashJob): boolean {
-  return isActiveLuanBackgroundTaskControlItem(job);
+export function isActiveQuinBackgroundBashJob(job: QuinBackgroundBashJob): boolean {
+  return isActiveQuinBackgroundTaskControlItem(job);
 }
 
-export function getLuanBackgroundBashJobElapsedMs(
-  job: LuanBackgroundBashJob,
+export function getQuinBackgroundBashJobElapsedMs(
+  job: QuinBackgroundBashJob,
   now = Date.now(),
 ): number {
-  return getLuanBackgroundTaskControlItemElapsedMs(job, now);
+  return getQuinBackgroundTaskControlItemElapsedMs(job, now);
 }
 
-export function collectVisibleLuanBackgroundBashJobs(
-  jobs: readonly LuanBackgroundBashJob[],
+export function collectVisibleQuinBackgroundBashJobs(
+  jobs: readonly QuinBackgroundBashJob[],
   now = Date.now(),
   thresholdMs = 30_000,
-): Array<LuanBackgroundBashJob & { elapsedMs: number }> {
-  return collectVisibleLuanBackgroundTaskControlItems(jobs, now, thresholdMs) as Array<
-    LuanBackgroundBashJob & { elapsedMs: number }
+): Array<QuinBackgroundBashJob & { elapsedMs: number }> {
+  return collectVisibleQuinBackgroundTaskControlItems(jobs, now, thresholdMs) as Array<
+    QuinBackgroundBashJob & { elapsedMs: number }
   >;
 }
 
-function isBackgroundBashJob(job: LuanBackgroundTaskControlItem): job is LuanBackgroundBashJob {
+function isBackgroundBashJob(job: QuinBackgroundTaskControlItem): job is QuinBackgroundBashJob {
   return job.taskKind === "bash";
 }

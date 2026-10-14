@@ -1,4 +1,4 @@
-import type { ConversationRow } from "@luan/shared/luan-protocol-v4";
+import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
 
 export function resolveNextHighspeedExpiryMs(
   rows: readonly ConversationRow[],

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { BackgroundBashOutput, BackgroundBashOutputResult } from "@luan/shared";
-import { useLuanAgentService } from "@/hooks/useLuanAgentService.js";
+import type { BackgroundBashOutput, BackgroundBashOutputResult } from "@quin/shared";
+import { useQuinAgentService } from "@/hooks/useQuinAgentService.js";
 import { ensureAgentV4ConnectionHandshake } from "@/v4/agentV4ConnectionHandshake.js";
 import { logger } from "@/logger.js";
 
@@ -14,7 +14,7 @@ export interface BackgroundBashOutputTarget {
 
 export function useBackgroundBashOutput(target: BackgroundBashOutputTarget, visible: boolean) {
   const { workspacePath, workspaceIdentity, remoteSessionId, sessionId, workId } = target;
-  const service = useLuanAgentService(workspacePath, remoteSessionId, workspaceIdentity);
+  const service = useQuinAgentService(workspacePath, remoteSessionId, workspaceIdentity);
   const [latest, setLatest] = useState<BackgroundBashOutput | null>(null);
   const [frozen, setFrozen] = useState<BackgroundBashOutput | null>(null);
   const [error, setError] = useState<string | null>(null);

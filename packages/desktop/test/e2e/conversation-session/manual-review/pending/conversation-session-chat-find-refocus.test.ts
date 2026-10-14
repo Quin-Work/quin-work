@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { TID_CHAT_MESSAGES, TID_GIT_PANE } from "@luan/shared";
+import { TID_CHAT_MESSAGES, TID_GIT_PANE } from "@quin/shared";
 import { Key } from "webdriverio";
 import {
   DEFAULT_WORKSPACE,
@@ -13,7 +13,7 @@ const FIND_MARKER = "E2E_CHAT_FIND_REFOCUS_NEEDLE";
 const FILE_CHANGE_FIND_MARKER = "E2E_FILE_CHANGE_FIND_REFOCUS_NEEDLE";
 const FILE_CHANGE_FIXTURE_NAME = "chat-find-refocus.txt";
 const FILE_CHANGE_FIXTURE_PATH = join(DEFAULT_WORKSPACE, FILE_CHANGE_FIXTURE_NAME);
-const GIT_BINARY = process.env.LUAN_GIT_BINARY?.trim() || "git";
+const GIT_BINARY = process.env.QUIN_GIT_BINARY?.trim() || "git";
 const CONVERSATION_FIND_PLACEHOLDERS = ["Search messages...", "搜索消息..."];
 const FILE_CHANGE_FIND_PLACEHOLDERS = ["Search file changes...", "搜索文件变更..."];
 const FIND_PLACEHOLDERS = [
@@ -84,11 +84,11 @@ async function prepareFileChangeFindFixture() {
     createdFixtureRepository = true;
   }
 
-  execFileSync(GIT_BINARY, ["config", "user.name", "Luan Work E2E"], {
+  execFileSync(GIT_BINARY, ["config", "user.name", "Quin Work E2E"], {
     cwd: DEFAULT_WORKSPACE,
     stdio: "ignore",
   });
-  execFileSync(GIT_BINARY, ["config", "user.email", "luan-e2e@example.com"], {
+  execFileSync(GIT_BINARY, ["config", "user.email", "quin-e2e@example.com"], {
     cwd: DEFAULT_WORKSPACE,
     stdio: "ignore",
   });
@@ -138,7 +138,7 @@ async function injectLongCompletedConversation() {
     (workspacePath, injectedTaskId, assistantContent) => {
       const store = (
         window as Window & {
-          __luanSessionStoreE2E?: {
+          __quinSessionStoreE2E?: {
             getState?: () => {
               setActiveTaskId?: (workspacePath: string, taskId: string) => void;
               setTaskMessages?: (
@@ -161,7 +161,7 @@ async function injectLongCompletedConversation() {
             };
           };
         }
-      ).__luanSessionStoreE2E?.getState?.();
+      ).__quinSessionStoreE2E?.getState?.();
       if (
         !store?.setActiveTaskId ||
         !store.setTaskMessages ||

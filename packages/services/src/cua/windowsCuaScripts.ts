@@ -4,11 +4,11 @@
  * 从 `windowsCuaCapabilities` 拆出来（那个文件顶到了 400 行上限）：这里是**静态文本 + 拼装**，
  * 与"能力怎么暴露、参数怎么校验"是两件事，分开之后两边都更好读。
  *
- * 一条不能破的纪律：**动态值一律通过 `$luanArgN` 传入**（由 `buildEncodedPowerShellArgs` 编码），
+ * 一条不能破的纪律：**动态值一律通过 `$quinArgN` 传入**（由 `buildEncodedPowerShellArgs` 编码），
  * 绝不出现在脚本文本里——见主文件顶部第 1 条安全规则。
  */
 
-// ---- 脚本（**全部是静态文本**；动态值一律通过 `$luanArgN` 传入） ----
+// ---- 脚本（**全部是静态文本**；动态值一律通过 `$quinArgN` 传入） ----
 
 export const WINDOW_LIST_SCRIPT = [
   "Add-Type -AssemblyName System.Windows.Forms;",
@@ -16,15 +16,15 @@ export const WINDOW_LIST_SCRIPT = [
   "$src=@'",
   "using System;using System.Runtime.InteropServices;using System.Text;",
   "public struct RECT{public int Left;public int Top;public int Right;public int Bottom;}",
-  "public class LuanWin{",
+  "public class QuinWin{",
   '  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);',
   '  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);',
   "}",
   "'@;",
   "Add-Type -TypeDefinition $src;",
   "Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object {",
-  "  $h=$_.MainWindowHandle; if (-not [LuanWin]::IsWindowVisible($h)) { return };",
-  "  $r=New-Object RECT; [void][LuanWin]::GetWindowRect($h,[ref]$r);",
+  "  $h=$_.MainWindowHandle; if (-not [QuinWin]::IsWindowVisible($h)) { return };",
+  "  $r=New-Object RECT; [void][QuinWin]::GetWindowRect($h,[ref]$r);",
   // 分隔符必须用**双引号**的格式串：单引号里 PowerShell 不解析反引号转义，
   // 那样输出会字面包含反引号加 t 而不是制表符，解析侧于是永远拿到 0 个窗口（真机踩过）。
   '  "{0}`t{1}`t{2}`t{3}`t{4}`t{5}`t{6}" -f $h.ToInt64(), $_.Id, $r.Left, $r.Top, ($r.Right-$r.Left), ($r.Bottom-$r.Top), $_.MainWindowTitle',
@@ -55,7 +55,7 @@ export const WINDOW_LIST_SCRIPT = [
 export const SCREENSHOT_SCRIPT = [
   "Add-Type -AssemblyName System.Windows.Forms,System.Drawing;",
   "Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes;",
-  "$path=$luanArg0;",
+  "$path=$quinArg0;",
   "$maxElements=20000;",
   "$mask=@();",
   "$elements=0;",
@@ -118,14 +118,14 @@ export const SCREENSHOT_SCRIPT = [
 export const DESCRIBE_APP_FOREGROUND_SCRIPT = [
   "$sig=@'",
   "using System;using System.Runtime.InteropServices;",
-  "public class LuanForeground{",
+  "public class QuinForeground{",
   '  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();',
   '  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);',
   "}",
   "'@;",
   "Add-Type -TypeDefinition $sig;",
-  "$h=[LuanForeground]::GetForegroundWindow();",
-  "$pid=0; [void][LuanForeground]::GetWindowThreadProcessId($h,[ref]$pid);",
+  "$h=[QuinForeground]::GetForegroundWindow();",
+  "$pid=0; [void][QuinForeground]::GetWindowThreadProcessId($h,[ref]$pid);",
   "if ($pid -eq 0) { Write-Output ''; exit 0 }",
   "$p=Get-Process -Id $pid -ErrorAction SilentlyContinue;",
   "if ($null -eq $p) { Write-Output ''; exit 0 }",
@@ -136,7 +136,7 @@ export const DESCRIBE_APP_FOREGROUND_SCRIPT = [
 export const DESCRIBE_APP_AT_POINT_SCRIPT = [
   "$sig=@'",
   "using System;using System.Runtime.InteropServices;",
-  "public class LuanPoint{",
+  "public class QuinPoint{",
   "  [StructLayout(LayoutKind.Sequential)] public struct POINT{public int X;public int Y;}",
   '  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);',
   '  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);',
@@ -144,11 +144,11 @@ export const DESCRIBE_APP_AT_POINT_SCRIPT = [
   "}",
   "'@;",
   "Add-Type -TypeDefinition $sig;",
-  "$pt=New-Object 'LuanPoint+POINT'; $pt.X=[int]$luanArg0; $pt.Y=[int]$luanArg1;",
-  "$h=[LuanPoint]::WindowFromPoint($pt);",
+  "$pt=New-Object 'QuinPoint+POINT'; $pt.X=[int]$quinArg0; $pt.Y=[int]$quinArg1;",
+  "$h=[QuinPoint]::WindowFromPoint($pt);",
   // GA_ROOT=2：从子控件上溯到顶层窗口，否则拿到的常是控件自己的进程（托盘图标之类）。
-  "$root=[LuanPoint]::GetAncestor($h,2); if ($root -ne [IntPtr]::Zero) { $h=$root }",
-  "$pid=0; [void][LuanPoint]::GetWindowThreadProcessId($h,[ref]$pid);",
+  "$root=[QuinPoint]::GetAncestor($h,2); if ($root -ne [IntPtr]::Zero) { $h=$root }",
+  "$pid=0; [void][QuinPoint]::GetWindowThreadProcessId($h,[ref]$pid);",
   "if ($pid -eq 0) { Write-Output ''; exit 0 }",
   "$p=Get-Process -Id $pid -ErrorAction SilentlyContinue;",
   "if ($null -eq $p) { Write-Output ''; exit 0 }",
@@ -164,7 +164,7 @@ export const READ_CLIPBOARD_SCRIPT = [
 export const WRITE_CLIPBOARD_SCRIPT = [
   "Add-Type -AssemblyName System.Windows.Forms;",
   // `SetText` 在 STA 线程可用；`powershell.exe -NonInteractive` 默认就是 STA。
-  "[System.Windows.Forms.Clipboard]::SetText($luanArg0);",
+  "[System.Windows.Forms.Clipboard]::SetText($quinArg0);",
   "Write-Output 'ok';",
 ].join("\n");
 
@@ -172,7 +172,7 @@ export const WRITE_CLIPBOARD_SCRIPT = [
 export const MOUSE_HELPERS = [
   "$sig=@'",
   "using System;using System.Runtime.InteropServices;",
-  "public class LuanMouse{",
+  "public class QuinMouse{",
   // INPUT 的规范布局：type(4) + 4 字节对齐填充 + MOUSEINPUT(28→32 对齐) = 40（x64）。
   // 这里用 `Pack=0`（默认）让 CLR 自己排；**不要**手写 pad 字段——结构体大了 SendInput 会报参数错误。
   "  [StructLayout(LayoutKind.Sequential)] public struct INPUT{public uint type;public MOUSEINPUT mi;}",
@@ -182,11 +182,11 @@ export const MOUSE_HELPERS = [
   "}",
   "'@;",
   "Add-Type -TypeDefinition $sig;",
-  "function Luan-Move([int]$x,[int]$y){ [void][LuanMouse]::SetCursorPos($x,$y) }",
-  "function Luan-Flags([uint32]$down,[uint32]$up){",
-  "  $i=New-Object 'LuanMouse+INPUT'; $i.type=0; $i.mi.dwFlags=$down;",
-  "  $j=New-Object 'LuanMouse+INPUT'; $j.type=0; $j.mi.dwFlags=$up;",
-  "  [void][LuanMouse]::SendInput(2,@($i,$j),[System.Runtime.InteropServices.Marshal]::SizeOf($i))",
+  "function Quin-Move([int]$x,[int]$y){ [void][QuinMouse]::SetCursorPos($x,$y) }",
+  "function Quin-Flags([uint32]$down,[uint32]$up){",
+  "  $i=New-Object 'QuinMouse+INPUT'; $i.type=0; $i.mi.dwFlags=$down;",
+  "  $j=New-Object 'QuinMouse+INPUT'; $j.type=0; $j.mi.dwFlags=$up;",
+  "  [void][QuinMouse]::SendInput(2,@($i,$j),[System.Runtime.InteropServices.Marshal]::SizeOf($i))",
   "}",
 ].join("\n");
 
@@ -201,7 +201,7 @@ export const MOUSE_FLAGS = {
 } as const;
 
 export function moveScript(x: number, y: number): string {
-  return [MOUSE_HELPERS, `Luan-Move ${x} ${y};`, "Write-Output 'ok';"].join("\n");
+  return [MOUSE_HELPERS, `Quin-Move ${x} ${y};`, "Write-Output 'ok';"].join("\n");
 }
 
 export function clickScript(input: {
@@ -215,8 +215,8 @@ export function clickScript(input: {
   const clicks = input.double ? 2 : 1;
   return [
     MOUSE_HELPERS,
-    `Luan-Move ${input.x} ${input.y}; Start-Sleep -Milliseconds 30;`,
-    `1..${clicks} | ForEach-Object { try { Luan-Flags ${down} ${up} } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 34 }; Start-Sleep -Milliseconds 40 };`,
+    `Quin-Move ${input.x} ${input.y}; Start-Sleep -Milliseconds 30;`,
+    `1..${clicks} | ForEach-Object { try { Quin-Flags ${down} ${up} } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 34 }; Start-Sleep -Milliseconds 40 };`,
     "Write-Output 'ok';",
   ].join("\n");
 }
@@ -229,9 +229,9 @@ export function scrollScript(x: number, y: number, amount: number): string {
   const encodedDelta = delta < 0 ? 4_294_967_296 + delta : delta;
   return [
     MOUSE_HELPERS,
-    `Luan-Move ${x} ${y}; Start-Sleep -Milliseconds 30;`,
-    `$i=New-Object 'LuanMouse+INPUT'; $i.type=0; $i.mi.dwFlags=${MOUSE_FLAGS.wheel}; $i.mi.mouseData=${encodedDelta};`,
-    "try { [void][LuanMouse]::SendInput(1,@($i),[System.Runtime.InteropServices.Marshal]::SizeOf($i)); } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 34 };",
+    `Quin-Move ${x} ${y}; Start-Sleep -Milliseconds 30;`,
+    `$i=New-Object 'QuinMouse+INPUT'; $i.type=0; $i.mi.dwFlags=${MOUSE_FLAGS.wheel}; $i.mi.mouseData=${encodedDelta};`,
+    "try { [void][QuinMouse]::SendInput(1,@($i),[System.Runtime.InteropServices.Marshal]::SizeOf($i)); } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 34 };",
     "Write-Output 'ok';",
   ].join("\n");
 }
@@ -292,18 +292,18 @@ export function dragScript(input: {
 }): string {
   return [
     MOUSE_HELPERS,
-    `Luan-Move ${input.fromX} ${input.fromY}; Start-Sleep -Milliseconds 60;`,
+    `Quin-Move ${input.fromX} ${input.fromY}; Start-Sleep -Milliseconds 60;`,
     `# 按下 → 分步移动（一次跳变会被很多应用当"瞬移"忽略掉拖拽） → 松开`,
-    `Luan-Flags ${MOUSE_FLAGS.leftDown} 0;`,
+    `Quin-Flags ${MOUSE_FLAGS.leftDown} 0;`,
     "1..12 | ForEach-Object {",
-    `  $t=$_/12; Luan-Move ([int](${input.fromX}+(${input.toX}-${input.fromX})*$t)) ([int](${input.fromY}+(${input.toY}-${input.fromY})*$t)); Start-Sleep -Milliseconds 20`,
+    `  $t=$_/12; Quin-Move ([int](${input.fromX}+(${input.toX}-${input.fromX})*$t)) ([int](${input.fromY}+(${input.toY}-${input.fromY})*$t)); Start-Sleep -Milliseconds 20`,
     "};",
-    `Luan-Flags 0 ${MOUSE_FLAGS.leftUp};`,
+    `Quin-Flags 0 ${MOUSE_FLAGS.leftUp};`,
     "Write-Output 'ok';",
   ].join("\n");
 }
 
-export const LAUNCH_SCRIPT = ["Start-Process -FilePath $luanArg0;", "Write-Output 'ok';"].join(
+export const LAUNCH_SCRIPT = ["Start-Process -FilePath $quinArg0;", "Write-Output 'ok';"].join(
   "\n",
 );
 
@@ -316,8 +316,8 @@ export const PASTE_SCRIPT = [
 /**
  * 按选择器找元素（PRD FR-7.5）——元素优先于坐标。
  *
- * 参数固定四元组（空串 = 不限）：`$luanArg0=autoId`、`$luanArg1=name`、
- * `$luanArg2=type`（ControlType 短名）、`$luanArg3=nameContains`。
+ * 参数固定四元组（空串 = 不限）：`$quinArg0=autoId`、`$quinArg1=name`、
+ * `$quinArg2=type`（ControlType 短名）、`$quinArg3=nameContains`。
  *
  * 搜索顺序是性能与命中的折中：**先在前台窗口的子树里找**（几十毫秒级），
  * 找不到再走全桌面（约 1 秒，与截图那条腿同量级）。只搜前台会让"操作后台窗口"做不到，
@@ -329,9 +329,9 @@ export const PASTE_SCRIPT = [
  */
 export const FIND_ELEMENT_SCRIPT = [
   "Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes;",
-  "$autoId=$luanArg0; $name=$luanArg1; $type=$luanArg2; $contains=$luanArg3;",
+  "$autoId=$quinArg0; $name=$quinArg1; $type=$quinArg2; $contains=$quinArg3;",
   "$trueCond=[System.Windows.Automation.Condition]::TrueCondition;",
-  "function Test-LuanMatch($el) {",
+  "function Test-QuinMatch($el) {",
   "  try { $cur=$el.Current } catch { return $false };",
   "  if ($autoId -ne '' -and $cur.AutomationId -ne $autoId) { return $false };",
   "  if ($name -ne '' -and $cur.Name.ToLower() -ne $name.ToLower()) { return $false };",
@@ -339,7 +339,7 @@ export const FIND_ELEMENT_SCRIPT = [
   "  if ($type -ne '' -and $cur.ControlType.ProgrammaticName -ne ('ControlType.' + $type)) { return $false };",
   "  return $true",
   "}",
-  "function Write-LuanElement($el) {",
+  "function Write-QuinElement($el) {",
   "  $cur=$el.Current; $r=$cur.BoundingRectangle;",
   // 分隔符必须是**双引号**格式串：单引号里 PowerShell 不解析反引号转义，输出会字面带上 `t
   // 而不是制表符，解析侧于是永远"找不到元素"（真机踩过；窗口列表那条也曾栽在这里）。
@@ -358,10 +358,10 @@ export const FIND_ELEMENT_SCRIPT = [
   "foreach ($root in $roots) {",
   "  try { $desc=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$trueCond) } catch { continue };",
   "  foreach ($el in $desc) {",
-  "    if (-not (Test-LuanMatch $el)) { continue };",
+  "    if (-not (Test-QuinMatch $el)) { continue };",
   "    $r=$el.Current.BoundingRectangle;",
   "    if ($r.IsEmpty -or $r.Width -le 0 -or $r.Height -le 0) { continue };",
-  "    Write-LuanElement $el;",
+  "    Write-QuinElement $el;",
   "    exit 0;",
   "  }",
   "}",

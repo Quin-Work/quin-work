@@ -1,11 +1,11 @@
 import {
-  DEFAULT_LUAN_ENDPOINT_ORIGIN,
-  LUAN_VERSION,
+  DEFAULT_QUIN_ENDPOINT_ORIGIN,
+  QUIN_VERSION,
   buildHelpAppConfigUrl,
   createHelpAppConfigReader,
   resolveHelpAppConfig,
   type Locale,
-} from "@luan/shared";
+} from "@quin/shared";
 import localDefaultAppConfig from "../../../config/default.json" with { type: "json" };
 
 interface ResolveWebCommunityUrlOptions {
@@ -22,11 +22,11 @@ export async function resolveWebHelpConfig(options: ResolveWebCommunityUrlOption
   const env = import.meta.env;
   const endpoint =
     options.endpointOrigin ??
-    (env?.VITE_LUAN_BASE_URL?.trim() ||
-      env?.VITE_LUAN_ENDPOINT_ORIGIN?.trim() ||
-      DEFAULT_LUAN_ENDPOINT_ORIGIN);
+    (env?.VITE_QUIN_BASE_URL?.trim() ||
+      env?.VITE_QUIN_ENDPOINT_ORIGIN?.trim() ||
+      DEFAULT_QUIN_ENDPOINT_ORIGIN);
   // 服务端拒绝 platform=web；浏览器省略可选平台参数，避免伪装桌面系统。
-  const url = buildHelpAppConfigUrl(endpoint, LUAN_VERSION);
+  const url = buildHelpAppConfigUrl(endpoint, QUIN_VERSION);
   let remote: unknown;
   try {
     remote = await (

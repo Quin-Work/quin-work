@@ -5,7 +5,7 @@ import type { BoardRecord, BoardStore } from "../store.js";
 import { isHidden } from "./visibility.js";
 
 /**
- * 拖动吸附与辅助线（PRD-Luan-Work.md FR-20.20；语义与旧画布 `canvasSnap.ts` 一致）。
+ * 拖动吸附与辅助线（PRD-Quin-Work.md FR-20.20；语义与旧画布 `canvasSnap.ts` 一致）。
  *
  * 手感上最值钱的一条：手动把两张图的边对齐到同一个像素很难，而"差一点点"看起来就是"没对齐"。
  *

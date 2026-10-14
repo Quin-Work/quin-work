@@ -7,7 +7,7 @@ import {
 } from "../src/settings/usage-stats/appUsageMediaCostViewModel.js";
 
 /**
- * 「成本与媒体用量」视图模型（PRD-Luan-Work.md FR-10.12）。
+ * 「成本与媒体用量」视图模型（PRD-Quin-Work.md FR-10.12）。
  *
  * 这里钉住三条会直接影响用户判断的口径：
  *   ① **单位不合并**：每个 (能力, 单位) 各自成行，模块不产出"总量"；

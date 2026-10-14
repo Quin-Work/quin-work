@@ -19,7 +19,7 @@ export interface DesktopRuntimeContext {
   isPackaged?: boolean;
 }
 
-export declare const LUAN_PREVIEW_IDENTITY_ENV: string;
+export declare const QUIN_PREVIEW_IDENTITY_ENV: string;
 
 export declare const desktopProductIdentities: Readonly<
   Record<DesktopProductIdentity["flavor"], DesktopProductIdentity>

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { LuanPluginInfo } from "@luan/shared";
+import type { QuinPluginInfo } from "@quin/shared";
 import { storeItemMatches, type StorePluginItem } from "../src/settings/pluginStoreListing.js";
 import { filterPluginsByQuery } from "../src/settings/pluginCapabilityProjection.js";
 
 describe("plugin name pinyin search", () => {
-  const plugin = { id: "lark@official", name: "lark", marketplace: "official" } as LuanPluginInfo;
+  const plugin = { id: "lark@official", name: "lark", marketplace: "official" } as QuinPluginInfo;
   const item: StorePluginItem = {
     ...plugin,
     installed: true,

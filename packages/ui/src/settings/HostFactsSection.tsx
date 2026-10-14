@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { HostFacts } from "@luan/services";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { HostFacts } from "@quin/services";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useHostFactsService } from "@/hooks/useHostFactsService.js";
 import { presentHostFacts } from "@/settings/hostFactsPresentation.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
@@ -9,7 +9,7 @@ import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js"
  * 宿主事实（本机状态）——目前两条：沙箱副本占用、本地生成的工作流模板位置。
  *
  * 存在的理由：这两件事都发生在**本机文件系统**上，而设置页在渲染进程里看不到它们。
- * 没有这一屏时，用户只能靠 `luan doctor` 或去看目录才知道"我的副本占了多少空间""模板放对了吗"。
+ * 没有这一屏时，用户只能靠 `quin doctor` 或去看目录才知道"我的副本占了多少空间""模板放对了吗"。
  *
  * 两条口径：
  * - **只读**：这里不提供清理按钮。清理要调 `pruneSandboxWorkspaces`（带三道删除闸），
@@ -18,7 +18,7 @@ import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js"
  *   而不是显示"0 份副本"——那会被读成"我的副本被清空了"。
  */
 export function HostFactsSection() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const service = useHostFactsService();
   const [facts, setFacts] = useState<HostFacts | null>(null);
 

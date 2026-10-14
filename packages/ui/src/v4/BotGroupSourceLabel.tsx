@@ -1,11 +1,11 @@
 import { useContext } from "react";
 import { BotGroupMemberNamesContext } from "@/v4/BotGroupMemberNamesContext.js";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.js";
-import type { BotGroupInputSource } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { BotGroupInputSource } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function BotGroupSourceLabel({ source }: { source?: BotGroupInputSource }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const members = useContext(BotGroupMemberNamesContext);
   if (!source) return null;
   const provider =

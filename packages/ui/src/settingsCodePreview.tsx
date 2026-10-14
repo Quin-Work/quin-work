@@ -18,7 +18,7 @@ import {
   ThemeSelect,
 } from "@/settings/SettingsPageParts.js";
 import { getCodePreviewTheme } from "@/lib/codePreviewPreferences.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SkinSettingsSection } from "@/settings/SkinSettingsSection.js";
 import type { CodePreviewSettings } from "@/store/index.js";
 import { THEME_MODES } from "@/settings/settingsPageConfig.js";
@@ -94,7 +94,7 @@ export function AppearanceSectionContent({
   uiFontSizePx: number;
   setUiFontSizePx: (fontSizePx: number) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const activePreviewMode = resolveTheme(theme);
 
   return (

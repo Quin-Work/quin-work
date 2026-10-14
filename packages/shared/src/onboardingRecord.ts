@@ -4,7 +4,7 @@ import { z } from "zod";
  * Onboarding 完成记录（三步向导：职业 / 模式 / 偏好）。
  *
  * 设计约束：
- * - 独立本地 JSON（~/.luan/v2/onboarding-record.json），不混入 AppSettings；
+ * - 独立本地 JSON（~/.quin/v2/onboarding-record.json），不混入 AppSettings；
  * - 以 deviceMid 为设备锚点，entries 支持多个 userId（多人登录）与 null（apikey/未登录）；
  * - uploadState 预留后续上传服务器：pending → uploaded；
  * - 跳过是显式答案：某页被跳过时该字段记 null，与"明确选择了值"区分。
@@ -24,7 +24,7 @@ export const onboardingRecordEntrySchema = z.object({
   /**
    * FR-3.6 的首次运行询问结果。
    *
-   * **可选**：这个字段是后加的，`~/.luan/v2/onboarding-record.json` 里已经躺着没有它的记录。
+   * **可选**：这个字段是后加的，`~/.quin/v2/onboarding-record.json` 里已经躺着没有它的记录。
    * 写成必填会让旧文件整份校验失败，而那会把老用户重新推进引导流程——为加一个可选项
    * 付这个代价不值得。缺省语义是"没问过"，与 `null`（问了但跳过）由消费方区分。
    */

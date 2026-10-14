@@ -22,7 +22,7 @@ describe("web Vite config", () => {
         webRoot,
         "silent",
       );
-      expect(result?.config.define?.__LUAN_VERSION__).toBe(
+      expect(result?.config.define?.__QUIN_VERSION__).toBe(
         JSON.stringify(override?.trim() || version),
       );
     },
@@ -76,13 +76,13 @@ describe("web Vite config", () => {
       "silent",
     );
 
-    expect(result?.config.plugins?.some((plugin) => plugin.name === "luan:pdfjs-cmaps")).toBe(
+    expect(result?.config.plugins?.some((plugin) => plugin.name === "quin:pdfjs-cmaps")).toBe(
       true,
     );
   });
 
-  it("显式 LUAN_ENV=production 时注入生产 ZAI OAuth 和 API 链接", async () => {
-    vi.stubEnv("LUAN_ENV", "production");
+  it("显式 QUIN_ENV=production 时注入生产 ZAI OAuth 和 API 链接", async () => {
+    vi.stubEnv("QUIN_ENV", "production");
     const webRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(webRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -99,7 +99,7 @@ describe("web Vite config", () => {
 
     expect(result?.config.define).toMatchObject({
       "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify("client_P8X5CMWmlaRO9gyO-KSqtg"),
-      "import.meta.env.VITE_LUAN_BASE_URL": JSON.stringify("https://www.luanwork.com"),
+      "import.meta.env.VITE_QUIN_BASE_URL": JSON.stringify("https://www.quinwork.com"),
     });
   });
 
@@ -109,8 +109,8 @@ describe("web Vite config", () => {
   (isWindows ? it.skip : it)(
     "uses the same public ZAI OAuth origin in local development mode",
     async () => {
-      vi.stubEnv("LUAN_ENV", "");
-      vi.stubEnv("LUAN_BASE_URL", "");
+      vi.stubEnv("QUIN_ENV", "");
+      vi.stubEnv("QUIN_BASE_URL", "");
       vi.stubEnv("ZAI_OAUTH_ORIGIN", "");
       vi.stubEnv("ZAI_OAUTH_CLIENT_ID", "");
       const webRoot = resolve(import.meta.dirname, "..");
@@ -129,15 +129,15 @@ describe("web Vite config", () => {
 
       expect(result?.config.define).toMatchObject({
         "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify("client_P8X5CMWmlaRO9gyO-KSqtg"),
-        "import.meta.env.VITE_LUAN_BASE_URL": JSON.stringify("https://www.luanwork.com"),
+        "import.meta.env.VITE_QUIN_BASE_URL": JSON.stringify("https://www.quinwork.com"),
         "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify("https://chat.z.ai"),
       });
     },
   );
 
-  it("uses shared Luan Work endpoint env override for renderer injection", async () => {
-    vi.stubEnv("LUAN_ENV", "test");
-    vi.stubEnv("LUAN_BASE_URL", "https://www.luanwork.com/custom/path");
+  it("uses shared Quin Work endpoint env override for renderer injection", async () => {
+    vi.stubEnv("QUIN_ENV", "test");
+    vi.stubEnv("QUIN_BASE_URL", "https://www.quinwork.com/custom/path");
     const webRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(webRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -153,8 +153,8 @@ describe("web Vite config", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      "import.meta.env.VITE_LUAN_BASE_URL": JSON.stringify("https://www.luanwork.com"),
-      "import.meta.env.VITE_LUAN_ENDPOINT_ORIGIN": JSON.stringify("https://www.luanwork.com"),
+      "import.meta.env.VITE_QUIN_BASE_URL": JSON.stringify("https://www.quinwork.com"),
+      "import.meta.env.VITE_QUIN_ENDPOINT_ORIGIN": JSON.stringify("https://www.quinwork.com"),
     });
   });
 });

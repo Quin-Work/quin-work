@@ -1,4 +1,4 @@
-import { TID_SETTINGS_BACK_BUTTON, encodeCustomModelValue } from "@luan/shared";
+import { TID_SETTINGS_BACK_BUTTON, encodeCustomModelValue } from "@quin/shared";
 import {
   DEFAULT_WORKSPACE,
   clearAppData,

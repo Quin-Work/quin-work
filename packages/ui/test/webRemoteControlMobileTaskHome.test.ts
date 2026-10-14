@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type {
   WebRemoteControlTaskTarget,
   WebRemoteControlWorkspaceListResult,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   WebRemoteControlMobileTaskHome,
   buildWebRemoteControlMobileTaskHomeModel,
@@ -16,7 +16,7 @@ import {
 import { hasWebRemoteControlMobileTaskHomeActiveTaskMatch } from "@/lib/webRemoteControlMobileTaskHome.js";
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     locale: "zh-CN",
     intl: {
       formatMessage: ({ id }: { id: string }, values?: Record<string, string>) =>
@@ -33,8 +33,8 @@ vi.mock("@/logger.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: (
+  useOptionalQuinStore: () => null,
+  useQuinStore: (
     selector: (state: { theme: string; setTheme: (theme: string) => void }) => unknown,
   ) => selector({ theme: "dark", setTheme: vi.fn() }),
 }));

@@ -2,9 +2,9 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { ModelConfigRules, ProviderConfigMap, ProviderTemplateMap } from "@luan/provider";
+import { ModelConfigRules, ProviderConfigMap, ProviderTemplateMap } from "@quin/provider";
 import type { ModelProviderConfig } from "../src/model-provider/legacyModelProviderSerialized.js";
-import { readLegacyLuanConfigProviders } from "../src/model-provider/legacyLuanConfigProviderReader.js";
+import { readLegacyQuinConfigProviders } from "../src/model-provider/legacyQuinConfigProviderReader.js";
 import { createProviderConfigRuntime } from "../src/model-provider/providerConfigRuntime.js";
 import { setDataBaseDir } from "../src/paths.js";
 
@@ -51,25 +51,25 @@ describe("ProviderConfigRuntime", () => {
   it.each(["io", "json", "schema"] as const)(
     "旧配置 %s 失败不能提交空迁移，源文件恢复后仍可导入",
     async (stage) => {
-      const root = await mkdtemp(join(tmpdir(), "luan-provider-import-failure-"));
-      const configDir = join(root, ".luan", "v2");
+      const root = await mkdtemp(join(tmpdir(), "quin-provider-import-failure-"));
+      const configDir = join(root, ".quin", "v2");
       const legacyFilePath = join(configDir, "config.json");
       const personalFilePath = join(configDir, "provider_config.json");
-      const luanBuiltinFilePath = join(root, "builtin.json");
+      const quinBuiltinFilePath = join(root, "builtin.json");
       const secret = "PRIVATE_KEY_MUST_NOT_APPEAR_IN_ERRORS";
       const invalidText =
         stage === "json"
           ? `{"apiKey":"${secret}","provider":`
           : JSON.stringify({ provider: { custom: { kind: secret } } });
       await mkdir(configDir, { recursive: true });
-      await writeFile(luanBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()));
+      await writeFile(quinBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()));
       if (stage === "io") await mkdir(legacyFilePath);
       else await writeFile(legacyFilePath, invalidText);
       setDataBaseDir(root);
       const recovery = vi.fn();
       const runtime = createProviderConfigRuntime({
-        luanBuiltinFilePath,
-        readLegacyProviders: readLegacyLuanConfigProviders,
+        quinBuiltinFilePath,
+        readLegacyProviders: readLegacyQuinConfigProviders,
         onPersonalConfigRecovery: recovery,
         personalPollingIntervalMs: false,
         watch: false,
@@ -122,14 +122,14 @@ describe("ProviderConfigRuntime", () => {
   );
 
   it("旧配置不存在时仍可初始化空 Personal 配置", async () => {
-    const root = await mkdtemp(join(tmpdir(), "luan-provider-new-install-"));
-    const luanBuiltinFilePath = join(root, "builtin.json");
-    await writeFile(luanBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()));
+    const root = await mkdtemp(join(tmpdir(), "quin-provider-new-install-"));
+    const quinBuiltinFilePath = join(root, "builtin.json");
+    await writeFile(quinBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()));
     setDataBaseDir(root);
     const recovery = vi.fn();
     const runtime = createProviderConfigRuntime({
-      luanBuiltinFilePath,
-      readLegacyProviders: readLegacyLuanConfigProviders,
+      quinBuiltinFilePath,
+      readLegacyProviders: readLegacyQuinConfigProviders,
       onPersonalConfigRecovery: recovery,
       personalPollingIntervalMs: false,
       watch: false,
@@ -139,7 +139,7 @@ describe("ProviderConfigRuntime", () => {
       expect((await runtime.configService.read()).personalProviders.keys()).toEqual([]);
       expect(recovery).not.toHaveBeenCalled();
       await expect(
-        readFile(join(root, ".luan/v2/provider_config.json"), "utf8"),
+        readFile(join(root, ".quin/v2/provider_config.json"), "utf8"),
       ).resolves.toContain('"schemaVersion": 1');
     } finally {
       runtime.dispose();
@@ -149,10 +149,10 @@ describe("ProviderConfigRuntime", () => {
   });
 
   it("保留含非法 endpoint 的 Personal Provider，并把问题留给 Registry 完整性校验", async () => {
-    const root = await mkdtemp(join(tmpdir(), "luan-provider-runtime-"));
-    const luanBuiltinFilePath = join(root, "luanBuiltin.json");
+    const root = await mkdtemp(join(tmpdir(), "quin-provider-runtime-"));
+    const quinBuiltinFilePath = join(root, "quinBuiltin.json");
     const personalFilePath = join(root, "provider_config.json");
-    await writeFile(luanBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()), "utf8");
+    await writeFile(quinBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()), "utf8");
     await writeFile(
       personalFilePath,
       JSON.stringify({
@@ -188,7 +188,7 @@ describe("ProviderConfigRuntime", () => {
 
     const recovery = vi.fn();
     const runtime = createProviderConfigRuntime({
-      luanBuiltinFilePath,
+      quinBuiltinFilePath,
       personalFilePath,
       personalPollingIntervalMs: false,
       watch: false,
@@ -206,9 +206,9 @@ describe("ProviderConfigRuntime", () => {
   });
 
   it("从旧 config.json 导入同目录 provider_config.json，不改写旧文件且不备份", async () => {
-    const root = await mkdtemp(join(tmpdir(), "luan-provider-runtime-"));
-    const luanBuiltinFilePath = join(root, "luanBuiltin.json");
-    const configDir = join(root, ".luan", "v2");
+    const root = await mkdtemp(join(tmpdir(), "quin-provider-runtime-"));
+    const quinBuiltinFilePath = join(root, "quinBuiltin.json");
+    const configDir = join(root, ".quin", "v2");
     const legacyFilePath = join(configDir, "config.json");
     const legacyText = JSON.stringify({
       provider: {
@@ -221,11 +221,11 @@ describe("ProviderConfigRuntime", () => {
     });
     await mkdir(configDir, { recursive: true });
     await writeFile(legacyFilePath, legacyText, "utf8");
-    await writeFile(luanBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()), "utf8");
+    await writeFile(quinBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()), "utf8");
     setDataBaseDir(root);
     const runtime = createProviderConfigRuntime({
-      luanBuiltinFilePath,
-      readLegacyProviders: readLegacyLuanConfigProviders,
+      quinBuiltinFilePath,
+      readLegacyProviders: readLegacyQuinConfigProviders,
       watch: false,
     });
     try {
@@ -233,7 +233,7 @@ describe("ProviderConfigRuntime", () => {
       const snapshot = await runtime.configService.read();
 
       await expect(
-        readFile(join(root, ".luan", "v2", "provider_config.json"), "utf8"),
+        readFile(join(root, ".quin", "v2", "provider_config.json"), "utf8"),
       ).resolves.toContain('"schemaVersion": 1');
       expect(snapshot.personalProviders.keys()).toEqual(["custom-provider"]);
       await expect(readFile(legacyFilePath, "utf8")).resolves.toBe(legacyText);
@@ -244,14 +244,14 @@ describe("ProviderConfigRuntime", () => {
     }
   });
 
-  it("用注入的 Luan Work Built-in Source 初始化，并在 Personal 文件缺失时单向导入旧配置", async () => {
-    const root = await mkdtemp(join(tmpdir(), "luan-provider-runtime-"));
-    const luanBuiltinFilePath = join(root, "luanBuiltin.json");
+  it("用注入的 Quin Work Built-in Source 初始化，并在 Personal 文件缺失时单向导入旧配置", async () => {
+    const root = await mkdtemp(join(tmpdir(), "quin-provider-runtime-"));
+    const quinBuiltinFilePath = join(root, "quinBuiltin.json");
     const personalFilePath = join(root, "personal.json");
-    await writeFile(luanBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()), "utf8");
+    await writeFile(quinBuiltinFilePath, JSON.stringify(emptyBuiltinRelease()), "utf8");
     const readLegacyProviders = vi.fn(async () => [legacyProvider()]);
     const runtime = createProviderConfigRuntime({
-      luanBuiltinFilePath,
+      quinBuiltinFilePath,
       personalFilePath,
       readLegacyProviders,
       watch: false,
@@ -307,7 +307,7 @@ describe("ProviderConfigRuntime", () => {
   });
 
   it("本地候选 ready 后后台同步远端 Release，并把 Active 路径暴露给 Worker", async () => {
-    const root = await mkdtemp(join(tmpdir(), "luan-provider-runtime-"));
+    const root = await mkdtemp(join(tmpdir(), "quin-provider-runtime-"));
     const bundledFilePath = join(root, "bundled.json");
     const activeFilePath = join(root, "cache", "active.json");
     await writeFile(bundledFilePath, JSON.stringify(emptyBuiltinRelease()), "utf8");
@@ -321,10 +321,10 @@ describe("ProviderConfigRuntime", () => {
       },
     }));
     const runtime = createProviderConfigRuntime({
-      luanBuiltinFilePath: bundledFilePath,
-      luanBuiltinActiveFilePath: activeFilePath,
+      quinBuiltinFilePath: bundledFilePath,
+      quinBuiltinActiveFilePath: activeFilePath,
       personalFilePath: join(root, "personal.json"),
-      luanBuiltinRemote: {
+      quinBuiltinRemote: {
         controlFilePath: join(root, "cache", "refresh-control.json"),
         resolveEndpointKey: () => "https://example.com",
         fetchRelease,
@@ -334,10 +334,10 @@ describe("ProviderConfigRuntime", () => {
 
     await runtime.start();
     const initial = await runtime.configService.read();
-    expect(initial.revision).toContain("luan-builtin:1");
-    await expect(runtime.resolveLuanBuiltinActiveFilePath()).resolves.toBe(activeFilePath);
-    await expect(runtime.refreshLuanBuiltin({ force: true })).resolves.toBe("updated");
-    expect((await runtime.configService.read()).revision).toContain("luan-builtin:2");
+    expect(initial.revision).toContain("quin-builtin:1");
+    await expect(runtime.resolveQuinBuiltinActiveFilePath()).resolves.toBe(activeFilePath);
+    await expect(runtime.refreshQuinBuiltin({ force: true })).resolves.toBe("updated");
+    expect((await runtime.configService.read()).revision).toContain("quin-builtin:2");
     runtime.dispose();
   });
 });

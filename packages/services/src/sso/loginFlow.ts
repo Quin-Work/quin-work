@@ -28,7 +28,7 @@ export interface OidcLoginFlow {
    * 这次握手是不是为**桌面端**发起的（`?client=desktop`）。
    *
    * 存下来的理由与 `next` 相同：回调时无法从请求里看出"是谁在等结果"，而这个区别决定了
-   * 回调是给浏览器种 cookie 还是把一次性交接码交给 `luan://` 深链接。
+   * 回调是给浏览器种 cookie 还是把一次性交接码交给 `quin://` 深链接。
    */
   readonly desktop?: boolean;
   /** 桌面端自己的路由键，回调时原样带回（校验见 `server-core/desktopAuthHandoff.ts`）。 */

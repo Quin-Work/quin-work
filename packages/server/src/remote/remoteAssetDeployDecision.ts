@@ -1,25 +1,25 @@
-import { LUAN_VERSION } from "@luan/shared";
-import type { IRemoteBackend, RemoteEnvironment } from "@luan/server/remote/backend.js";
+import { QUIN_VERSION } from "@quin/shared";
+import type { IRemoteBackend, RemoteEnvironment } from "@quin/server/remote/backend.js";
 import {
   REMOTE_BASE,
   type DeployLoggers,
   type RemoteAssetDeployOptions,
-} from "@luan/server/remote/deployShared.js";
+} from "@quin/server/remote/deployShared.js";
 import {
   readRemoteAssetComponentMeta,
   writeRemoteAssetComponentMeta,
-} from "@luan/server/remote/remoteAssetLiveIdentity.js";
+} from "@quin/server/remote/remoteAssetLiveIdentity.js";
 import {
   fetchRemoteAssetManifestFromCdn,
   resolveRemoteAssetComponentCacheVersion,
   selectRemoteAssetManifestComponents,
   type RemoteAssetManifest,
-} from "@luan/server/remote/remoteAssetCache.js";
+} from "@quin/server/remote/remoteAssetCache.js";
 import {
   LocalUploadAssetInstaller,
   type RemoteAssetInstaller,
-} from "@luan/server/remote/remoteAssetInstaller.js";
-import type { RemoteAssetNetworkPort } from "@luan/server/remote/remoteAssetNetwork.js";
+} from "@quin/server/remote/remoteAssetInstaller.js";
+import type { RemoteAssetNetworkPort } from "@quin/server/remote/remoteAssetNetwork.js";
 
 const REMOTE_NODE_PTY_PATH = `${REMOTE_BASE}/build/Release/pty.node`;
 const REMOTE_NODE_PTY_SPAWN_HELPER_PATH = `${REMOTE_BASE}/build/Release/spawn-helper`;
@@ -300,7 +300,7 @@ async function resolveComponentManifest(
         remoteCdnBaseUrl: options.remoteCdnBaseUrl,
         remoteCdnBaseUrls: options.remoteCdnBaseUrls,
         remoteCacheDir: options.remoteCacheDir,
-        version: LUAN_VERSION,
+        version: QUIN_VERSION,
         platformArch: `${env.platform}-${env.arch}`,
         manifestRequestTimeoutMs: options.manifestRequestTimeoutMs,
         remoteAssetNetwork: options.remoteAssetNetwork,

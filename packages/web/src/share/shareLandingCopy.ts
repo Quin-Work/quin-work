@@ -1,4 +1,4 @@
-import type { WebLoginEntry } from "../auth/webLuanAuth.js";
+import type { WebLoginEntry } from "../auth/webQuinAuth.js";
 import type { ConversationShareLandingLocale } from "./shareLandingTypes.js";
 
 /**
@@ -37,11 +37,11 @@ export interface Copy {
   unavailableTitle: string;
   unavailableDescription: string;
   retry: string;
-  continueInLuan: string;
+  continueInQuin: string;
   switchToDarkTheme: string;
   switchToLightTheme: string;
   continueHelp: string;
-  downloadLuan: string;
+  downloadQuin: string;
   retryOpen: string;
   /** 结果物计数；{count} 占位。中文无复数，英文分单复数。 */
   artifactCountOne: string;
@@ -49,11 +49,11 @@ export interface Copy {
 }
 
 // 站点首页本身就是下载入口，没有 /download 这个 path（单独的下载链接会 404）。
-export const LUAN_DOWNLOAD_URL = "https://www.luanwork.com";
+export const QUIN_DOWNLOAD_URL = "https://www.quinwork.com";
 
 export const COPY: Record<ConversationShareLandingLocale, Copy> = {
   "zh-CN": {
-    brand: "Luan 会话分享",
+    brand: "Quin 会话分享",
     loading: "正在加载分享内容",
     loadingDescription: "请稍候，我们正在验证分享链接。",
     loginTitle: "登录后查看分享",
@@ -75,22 +75,22 @@ export const COPY: Record<ConversationShareLandingLocale, Copy> = {
     networkDescription: "请检查网络后重试。",
     invalidTitle: "分享格式无效",
     invalidDescription: "服务返回的分享内容无法通过安全校验。",
-    outdatedTitle: "需要更新 Luan",
-    outdatedDescription: "这个分享由更新版本的 Luan 创建，请升级后再查看。",
+    outdatedTitle: "需要更新 Quin",
+    outdatedDescription: "这个分享由更新版本的 Quin 创建，请升级后再查看。",
     unavailableTitle: "分享不可访问",
     unavailableDescription: "当前账号没有权限，或者分享内容已不存在。",
     retry: "重试",
-    continueInLuan: "去 Luan 继续",
+    continueInQuin: "去 Quin 继续",
     switchToDarkTheme: "切换到深色主题",
     switchToLightTheme: "切换到浅色主题",
-    continueHelp: "如果没有自动打开 Luan，请先下载客户端，或再次尝试打开。",
-    downloadLuan: "下载 Luan",
+    continueHelp: "如果没有自动打开 Quin，请先下载客户端，或再次尝试打开。",
+    downloadQuin: "下载 Quin",
     artifactCountOne: "{count} 个结果物",
     artifactCountOther: "{count} 个结果物",
     retryOpen: "再次打开",
   },
   "en-US": {
-    brand: "Luan Conversation Share",
+    brand: "Quin Conversation Share",
     loading: "Loading shared conversation",
     loadingDescription: "Please wait while we verify this share link.",
     loginTitle: "Sign in to view this share",
@@ -113,18 +113,18 @@ export const COPY: Record<ConversationShareLandingLocale, Copy> = {
     networkDescription: "Check your network connection and try again.",
     invalidTitle: "Invalid share content",
     invalidDescription: "The shared content failed the public safety contract.",
-    outdatedTitle: "Update Luan to continue",
+    outdatedTitle: "Update Quin to continue",
     outdatedDescription:
-      "This share was created by a newer version of Luan. Please update to view it.",
+      "This share was created by a newer version of Quin. Please update to view it.",
     unavailableTitle: "Share unavailable",
     unavailableDescription:
       "This account is not allowed to view the share, or it no longer exists.",
     retry: "Try again",
-    continueInLuan: "Continue in Luan",
+    continueInQuin: "Continue in Quin",
     switchToDarkTheme: "Switch to dark theme",
     switchToLightTheme: "Switch to light theme",
-    continueHelp: "If Luan did not open, download the app or try opening it again.",
-    downloadLuan: "Download Luan",
+    continueHelp: "If Quin did not open, download the app or try opening it again.",
+    downloadQuin: "Download Quin",
     artifactCountOne: "{count} artifact",
     artifactCountOther: "{count} artifacts",
     retryOpen: "Try again",

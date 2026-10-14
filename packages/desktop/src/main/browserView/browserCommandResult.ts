@@ -1,4 +1,4 @@
-import type { BrowserCommandResult } from "@luan/shared";
+import type { BrowserCommandResult } from "@quin/shared";
 
 export type BrowserCommandDone = (
   partial: Omit<BrowserCommandResult, "elapsedMs">,

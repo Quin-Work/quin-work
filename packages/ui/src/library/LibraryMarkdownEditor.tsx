@@ -89,7 +89,7 @@ export function LibraryMarkdownEditor({
     contentType: "markdown",
     editorProps: {
       attributes: {
-        // 内层排版样式统一由 styles.css 的 .luan-library-editor .ProseMirror 承载。
+        // 内层排版样式统一由 styles.css 的 .quin-library-editor .ProseMirror 承载。
         class: "outline-none",
       },
     },
@@ -104,7 +104,7 @@ export function LibraryMarkdownEditor({
         {/* 内容列限宽居中（Notion/tiptap 同款）：宽屏居中显示、左右留出明显间距，
             窄屏自动占满；flex-col + flex-1 保证内容不足一屏时下方空白仍可点击聚焦编辑器。 */}
         <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-8 py-10">
-          <EditorContent editor={editor} className="luan-library-editor flex-1" />
+          <EditorContent editor={editor} className="quin-library-editor flex-1" />
         </div>
       </div>
       {editor && assetBridge ? (

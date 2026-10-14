@@ -8,13 +8,13 @@ import {
 import type { ProviderConfigRule } from "../src/config/provider-config.js";
 
 /**
- * Provider 分层配置的合并契约（PRD-Luan-Work.md FR-13.2 的第 ⑥ 项）。
+ * Provider 分层配置的合并契约（PRD-Quin-Work.md FR-13.2 的第 ⑥ 项）。
  *
  * 三层叠加是 builtin → personal → account；这一层的语义是声明式多厂商模型架构的地基：
  * 「缺省继承、Config 递归覆盖、其他值整体替换」。写错的表现是**静默的**——用户的个人覆盖
  * 被内置配置吃掉、或内置的模型清单被局部覆盖成残缺列表，都只会表现为「模型不见了」。
  *
- * 夹具自建而不读取 `config/provider/luan-builtin.json`：该文件里的 account 层条目是
+ * 夹具自建而不读取 `config/provider/quin-builtin.json`：该文件里的 account 层条目是
  * D3/FR-4.14 的移除目标，把测试绑在它上面会随那次改造一起失效。
  */
 

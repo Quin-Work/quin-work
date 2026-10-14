@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * 沙箱档位名（PRD-Luan-Work.md FR-6.5）。**用户写的名字在这儿定义一次**。
+ * 沙箱档位名（PRD-Quin-Work.md FR-6.5）。**用户写的名字在这儿定义一次**。
  *
  * 为什么放在 shared 而不是 CLI 的 contracts：这个名字同时出现在两个树里——
  * 桌面端设置（`AppSettings.sandbox.presets`，写进用户配置）与 CLI 侧的档位解析
@@ -32,7 +32,7 @@ export const sandboxSettingsSchema = z
   .object({
     presets: z.array(sandboxPresetNameSchema),
     /**
-     * OS 级沙箱（PRD-Luan-Work.md FR-6.2）：**默认关闭**。
+     * OS 级沙箱（PRD-Quin-Work.md FR-6.2）：**默认关闭**。
      *
      * 开启后的语义（不是"多一层检查"，而是换一个工作区）：会话在**沙箱工作副本**里干活——
      * 副本被递归打上低完整性标签，命令以受限令牌运行、写不了副本之外的东西。

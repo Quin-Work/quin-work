@@ -3,9 +3,9 @@ import test from "node:test";
 import { ZodError } from "zod";
 import {
   parseAccountProviderConfigMap,
-  parseLuanBuiltinModelConfigRules,
-  parseLuanBuiltinProviderConfigMap,
-  parseLuanBuiltinProviderConfigRules,
+  parseQuinBuiltinModelConfigRules,
+  parseQuinBuiltinProviderConfigMap,
+  parseQuinBuiltinProviderConfigRules,
   parseModelConfig,
   parsePersonalModelConfigRules,
   parsePersonalProviderConfigMap,
@@ -28,7 +28,7 @@ import {
 
 /**
  * `config/schema.ts` 是配置数据的**准入边界**：外部 JSON 在这里变成领域类，三层配置
- * （Luan Built-in / 个人 / Account 运行时事实）各自有自己的合法性，判别联合在这里分派。
+ * （Quin Built-in / 个人 / Account 运行时事实）各自有自己的合法性，判别联合在这里分派。
  *
  * 钉住三件事：
  * 1. **判别联合必须显式分派**——`access.type` 漏一支就会静默落进"当普通 Key 处理"；
@@ -121,10 +121,10 @@ test("边界：空对象与空规则集合都是合法的空，而不是错误",
     "account:zhipu",
   ]);
   assert.deepEqual(
-    parseLuanBuiltinProviderConfigRules({ providerRules: [], templateRules: [] }).providers.keys(),
+    parseQuinBuiltinProviderConfigRules({ providerRules: [], templateRules: [] }).providers.keys(),
     [],
   );
-  assert.deepEqual(parseLuanBuiltinModelConfigRules(emptyModelRuleGroups).rules(), []);
+  assert.deepEqual(parseQuinBuiltinModelConfigRules(emptyModelRuleGroups).rules(), []);
   assert.deepEqual(
     parsePersonalModelConfigRules({ manualProviderModelRules: [], providerModelRules: [] }).rules(),
     [],
@@ -295,15 +295,15 @@ test("模板 access 不带 Key 值，也不能声明 account 类型", () => {
   );
 });
 
-test("Luan Built-in provider 规则：group 必填且不能是标准个人分组", () => {
+test("Quin Built-in provider 规则：group 必填且不能是标准个人分组", () => {
   assert.deepEqual(
-    parseLuanBuiltinProviderConfigMap([
+    parseQuinBuiltinProviderConfigMap([
       { config: { api, group: "local" }, providerId: "p1" },
     ]).keys(),
     ["p1"],
   );
   assert.deepEqual(
-    parseLuanBuiltinProviderConfigMap([
+    parseQuinBuiltinProviderConfigMap([
       { config: { capabilities: ["image"], group: "zai-family" }, providerId: "p2" },
     ])
       .get("p2")
@@ -312,16 +312,16 @@ test("Luan Built-in provider 规则：group 必填且不能是标准个人分组
   );
 
   assert.throws(
-    () => parseLuanBuiltinProviderConfigMap([{ config: {}, providerId: "p1" }]),
+    () => parseQuinBuiltinProviderConfigMap([{ config: {}, providerId: "p1" }]),
     ZodError,
   );
   assert.throws(
-    () => parseLuanBuiltinProviderConfigMap([{ config: { group: null }, providerId: "p1" }]),
+    () => parseQuinBuiltinProviderConfigMap([{ config: { group: null }, providerId: "p1" }]),
     ZodError,
   );
   assert.throws(
     () =>
-      parseLuanBuiltinProviderConfigMap([
+      parseQuinBuiltinProviderConfigMap([
         { config: { group: "standard-personal" }, providerId: "p1" },
       ]),
     ZodError,
@@ -329,21 +329,21 @@ test("Luan Built-in provider 规则：group 必填且不能是标准个人分组
   // 成员与展示顺序属于个人配置，builtin 规则不能声明它们。
   assert.throws(
     () =>
-      parseLuanBuiltinProviderConfigMap([
+      parseQuinBuiltinProviderConfigMap([
         { config: { group: "local", personalModelIds: ["m"] }, providerId: "p1" },
       ]),
     ZodError,
   );
   assert.throws(
     () =>
-      parseLuanBuiltinProviderConfigMap([
+      parseQuinBuiltinProviderConfigMap([
         { config: { group: "local", modelOrder: ["m"] }, providerId: "p1" },
       ]),
     ZodError,
   );
   assert.throws(
     () =>
-      parseLuanBuiltinProviderConfigMap([
+      parseQuinBuiltinProviderConfigMap([
         { config: { group: "local" }, providerId: "p1" },
         { config: { group: "local" }, providerId: "p1" },
       ]),
@@ -351,8 +351,8 @@ test("Luan Built-in provider 规则：group 必填且不能是标准个人分组
   );
 });
 
-test("Luan Built-in 规则集合：templateId 与 providerId 各自唯一", () => {
-  const rules = parseLuanBuiltinProviderConfigRules({
+test("Quin Built-in 规则集合：templateId 与 providerId 各自唯一", () => {
+  const rules = parseQuinBuiltinProviderConfigRules({
     providerRules: [{ config: { group: "local" }, providerId: "p1", templateId: "t1" }],
     templateRules: [
       {
@@ -369,7 +369,7 @@ test("Luan Built-in 规则集合：templateId 与 providerId 各自唯一", () =
 
   assert.throws(
     () =>
-      parseLuanBuiltinProviderConfigRules({
+      parseQuinBuiltinProviderConfigRules({
         providerRules: [
           { config: { group: "local" }, providerId: "p1" },
           { config: { group: "local" }, providerId: "p1" },
@@ -380,7 +380,7 @@ test("Luan Built-in 规则集合：templateId 与 providerId 各自唯一", () =
   );
   assert.throws(
     () =>
-      parseLuanBuiltinProviderConfigRules({
+      parseQuinBuiltinProviderConfigRules({
         providerRules: [],
         templateRules: [
           { config: {}, templateId: "t1", templateNameMap: {} },
@@ -390,7 +390,7 @@ test("Luan Built-in 规则集合：templateId 与 providerId 各自唯一", () =
     /重复 templateId: t1/,
   );
   assert.throws(
-    () => parseLuanBuiltinProviderConfigRules({ providerRules: [], templateRules: [], extra: 1 }),
+    () => parseQuinBuiltinProviderConfigRules({ providerRules: [], templateRules: [], extra: 1 }),
     ZodError,
   );
 });
@@ -459,19 +459,19 @@ test("Account 身份的 provider：access 只能由 Built-in 声明，access 为
           { config: { access: { apiKey: "sk", type: "api-key" } }, providerId: "account:zhipu" },
         ],
       }),
-    /固定 Account Provider 的 Access 只能由 Luan Built-in Config 声明/,
+    /固定 Account Provider 的 Access 只能由 Quin Built-in Config 声明/,
   );
   assert.throws(
     () =>
       parsePersonalProviderConfigMap({
         providerRules: [{ config: { access: null }, providerId: "account:zhipu" }],
       }),
-    /固定 Account Provider 的 Access 只能由 Luan Built-in Config 声明/,
+    /固定 Account Provider 的 Access 只能由 Quin Built-in Config 声明/,
   );
 });
 
-test("Luan Built-in 模型规则：来源分组决定内存 type 标签，输入里不接受 type", () => {
-  const rules = parseLuanBuiltinModelConfigRules({
+test("Quin Built-in 模型规则：来源分组决定内存 type 标签，输入里不接受 type", () => {
+  const rules = parseQuinBuiltinModelConfigRules({
     builtinProviderModelRules: [{ config: { enabled: true }, modelId: "m1", providerId: "p1" }],
     modelApiRules: [{ apiTypeMatch: "^openai", config: {}, modelMatch: "^gpt" }],
     modelRules: [{ config: { enabled: true }, modelMatch: "^gpt" }],
@@ -494,7 +494,7 @@ test("Luan Built-in 模型规则：来源分组决定内存 type 标签，输入
   // type 只标识内存执行规则的来源层，配置文件里不能出现。
   assert.throws(
     () =>
-      parseLuanBuiltinModelConfigRules({
+      parseQuinBuiltinModelConfigRules({
         ...emptyModelRuleGroups,
         modelRules: [{ config: {}, modelMatch: "^gpt", type: "model" }],
       }),
@@ -502,7 +502,7 @@ test("Luan Built-in 模型规则：来源分组决定内存 type 标签，输入
   );
   assert.throws(
     () =>
-      parseLuanBuiltinModelConfigRules({
+      parseQuinBuiltinModelConfigRules({
         ...emptyModelRuleGroups,
         modelRules: [{ config: {}, modelMatch: "([" }],
       }),
@@ -511,7 +511,7 @@ test("Luan Built-in 模型规则：来源分组决定内存 type 标签，输入
   // 匹配维度是各自 group 的必填项，只有 provider-site 的 apiTypeMatch 可选。
   assert.throws(
     () =>
-      parseLuanBuiltinModelConfigRules({
+      parseQuinBuiltinModelConfigRules({
         ...emptyModelRuleGroups,
         modelApiRules: [{ config: {}, modelMatch: "^gpt" }],
       }),
@@ -519,14 +519,14 @@ test("Luan Built-in 模型规则：来源分组决定内存 type 标签，输入
   );
   assert.throws(
     () =>
-      parseLuanBuiltinModelConfigRules({
+      parseQuinBuiltinModelConfigRules({
         ...emptyModelRuleGroups,
         providerSiteRules: [{ config: {}, modelMatch: "^gpt" }],
       }),
     ZodError,
   );
   assert.equal(
-    parseLuanBuiltinModelConfigRules({
+    parseQuinBuiltinModelConfigRules({
       ...emptyModelRuleGroups,
       providerSiteRules: [{ baseUrlMatch: "^https://a", config: {}, modelMatch: "^gpt" }],
     }).rules().length,

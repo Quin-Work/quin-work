@@ -9,7 +9,7 @@ import type {
   RemoteTarget,
   SSHConfigAliasOption,
   WSLDistro,
-} from "@luan/shared";
+} from "@quin/shared";
 
 type MockSelectProps = {
   children?: ReactNode;
@@ -59,7 +59,7 @@ vi.mock("@/components/ui/popover.js", async () => {
 });
 
 import { PlatformProvider } from "@/hooks/usePlatform.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { RemoteConnectionFields } from "@/RemoteConnectionFields.js";
 
 type RemoteConnectionFieldsTestProps = {
@@ -134,7 +134,7 @@ const dockerContainers: DockerContainerInfo[] = [
   {
     id: "abc123",
     image: "ubuntu:latest",
-    name: "luan-dev",
+    name: "quin-dev",
     state: "running",
     status: "Up 2 minutes",
   },
@@ -210,7 +210,7 @@ function renderDockerFields({
       PlatformProvider,
       { platform },
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(Component, props),
       ),
@@ -267,14 +267,14 @@ describe("RemoteConnectionFields Docker refresh", () => {
 
   it("renders an independent manual container input without replacing the selected container label", () => {
     const html = renderDockerFields({
-      dockerContainer: "luan-dev",
+      dockerContainer: "quin-dev",
       manualDockerContainer: "manual-dev",
       refreshDockerContainers: vi.fn(),
     });
 
     expect(html).toContain('data-testid="docker-container-input"');
     expect(html).toContain('value="manual-dev"');
-    expect(html).toContain("luan-dev");
+    expect(html).toContain("quin-dev");
   });
 
   it("shows a helper hint when the manual Docker container input is empty", () => {

@@ -1,9 +1,9 @@
-import type { WorkspaceFileEntry } from "@luan/shared";
+import type { WorkspaceFileEntry } from "@quin/shared";
 import { describe, expect, it } from "vitest";
 import {
   packWorkspaceFileEntries,
   unpackWorkspaceFileEntries,
-} from "@luan/shared/workspaceFileEntriesCodec";
+} from "@quin/shared/workspaceFileEntriesCodec";
 import { createSyncWorkspaceFileSearchFilterBackend } from "@/workspace-file-search/workspaceFileSearchFilterBackend.js";
 
 function entry(partial: Partial<WorkspaceFileEntry> & { relativePath: string }): WorkspaceFileEntry {

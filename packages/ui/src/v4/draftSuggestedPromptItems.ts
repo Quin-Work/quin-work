@@ -1,4 +1,4 @@
-import type { ClientSceneConfig, ClientSceneItem } from "@luan/services";
+import type { ClientSceneConfig, ClientSceneItem } from "@quin/services";
 
 export interface DraftSuggestedPromptLocalizedText {
   cn?: string;

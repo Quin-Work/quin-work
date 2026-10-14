@@ -1,30 +1,30 @@
 import {
-  luanTopicResourceReadParamsSchema,
-  luanTopicResourceReadResultSchema,
-  type LuanTopicResourceReadParams,
-  type LuanTopicResourceReadResult,
-  type LuanPromptAttachment,
-  type LuanProtocolTrace,
-} from "@luan/shared";
+  quinTopicResourceReadParamsSchema,
+  quinTopicResourceReadResultSchema,
+  type QuinTopicResourceReadParams,
+  type QuinTopicResourceReadResult,
+  type QuinPromptAttachment,
+  type QuinProtocolTrace,
+} from "@quin/shared";
 
 const RESOURCE_TIMEOUT_MS = 120_000;
 export interface TopicResourceBridgeDependencies {
   validate(
-    request: LuanTopicResourceReadParams,
+    request: QuinTopicResourceReadParams,
     signal: AbortSignal,
-    trace?: LuanProtocolTrace,
+    trace?: QuinProtocolTrace,
   ): Promise<void>;
   read(
-    request: LuanTopicResourceReadParams,
+    request: QuinTopicResourceReadParams,
     signal: AbortSignal,
-    trace?: LuanProtocolTrace,
-  ): Promise<LuanPromptAttachment>;
+    trace?: QuinProtocolTrace,
+  ): Promise<QuinPromptAttachment>;
   upload(
-    request: LuanTopicResourceReadParams,
-    attachment: LuanPromptAttachment,
+    request: QuinTopicResourceReadParams,
+    attachment: QuinPromptAttachment,
     signal: AbortSignal,
-    trace?: LuanProtocolTrace,
-  ): Promise<LuanTopicResourceReadResult>;
+    trace?: QuinProtocolTrace,
+  ): Promise<QuinTopicResourceReadResult>;
 }
 
 /** 每个实际 CLI 连接拥有独立取消域，不能取消另一工作区或另一任务的读取。 */
@@ -34,8 +34,8 @@ export function createTopicResourceBridge(
   const pending = new Map<string, { taskId: string; controller: AbortController }>();
   let disposed = false;
   return {
-    async read(value: unknown, trace?: LuanProtocolTrace): Promise<LuanTopicResourceReadResult> {
-      const request = luanTopicResourceReadParamsSchema.parse(value);
+    async read(value: unknown, trace?: QuinProtocolTrace): Promise<QuinTopicResourceReadResult> {
+      const request = quinTopicResourceReadParamsSchema.parse(value);
       if (disposed) throw new Error("Topic resource connection is closed");
       if (pending.has(request.requestId))
         throw new Error("Topic resource request is already active");
@@ -56,7 +56,7 @@ export function createTopicResourceBridge(
         await deps.validate(request, controller.signal, trace);
         // 授权检查也包含异步 IO，检查期间取消的请求不能再返回附件引用。
         controller.signal.throwIfAborted();
-        return luanTopicResourceReadResultSchema.parse(result);
+        return quinTopicResourceReadResultSchema.parse(result);
       } finally {
         clearTimeout(timer);
         pending.delete(request.requestId);

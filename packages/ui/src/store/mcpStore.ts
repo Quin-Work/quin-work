@@ -4,7 +4,7 @@
  */
 import { create } from "zustand";
 import type {
-  LuanAgentMcpServer,
+  QuinAgentMcpServer,
   CliMcpSource,
   McpConfig,
   McpScope,
@@ -12,11 +12,11 @@ import type {
   McpServerStatus,
   McpSource,
   NativeMcpServerRecord,
-  LuanMcpListMode,
-  LuanMcpServerStatusSnapshot,
-  LuanMcpServer,
-} from "@luan/shared";
-import { convertToLuanAgentMcpServer } from "@luan/shared";
+  QuinMcpListMode,
+  QuinMcpServerStatusSnapshot,
+  QuinMcpServer,
+} from "@quin/shared";
+import { convertToQuinAgentMcpServer } from "@quin/shared";
 import { logger } from "@/logger.js";
 import {
   fetchNativeMcpServers,
@@ -27,8 +27,8 @@ import {
   type MigrateLegacyResult,
 } from "@/store/mcpStoreDesktop.js";
 import {
-  importLegacyCommonServersToLuanAgent,
-  migrateStoredCommonMcpToLuanAgent,
+  importLegacyCommonServersToQuinAgent,
+  migrateStoredCommonMcpToQuinAgent,
 } from "@/store/mcpStoreMigration.js";
 import {
   buildServerList,
@@ -61,8 +61,8 @@ interface UpdateServerStatusOptions {
 interface McpStoreState {
   config: McpConfig;
   nativeServers: NativeMcpServerRecord[];
-  servers: LuanMcpServer[];
-  statusSnapshots: Record<string, LuanMcpServerStatusSnapshot>;
+  servers: QuinMcpServer[];
+  statusSnapshots: Record<string, QuinMcpServerStatusSnapshot>;
   currentProjectPath: string;
   currentWorkspaceIdentity?: string;
   enabledStates: Record<string, boolean>;
@@ -86,9 +86,9 @@ interface McpStoreState {
   addScopedMcpServer: (source: McpSource, name: string, config: McpServerConfig, projectPath?: string) => Promise<void>;
   updateScopedMcpServer: (source: McpSource, name: string, config: McpServerConfig, projectPath?: string) => Promise<void>;
   deleteScopedMcpServer: (source: McpSource, name: string, projectPath?: string) => void;
-  addLuanAgentMcpServer: (name: string, config: McpServerConfig, projectPath?: string) => void;
-  updateLuanAgentMcpServer: (name: string, config: McpServerConfig, projectPath?: string) => void;
-  deleteLuanAgentMcpServer: (name: string, projectPath?: string) => void;
+  addQuinAgentMcpServer: (name: string, config: McpServerConfig, projectPath?: string) => void;
+  updateQuinAgentMcpServer: (name: string, config: McpServerConfig, projectPath?: string) => void;
+  deleteQuinAgentMcpServer: (name: string, projectPath?: string) => void;
   addClaudeCliMcpServer: (name: string, config: McpServerConfig, projectPath?: string) => void;
   updateClaudeCliMcpServer: (name: string, config: McpServerConfig, projectPath?: string) => void;
   deleteClaudeCliMcpServer: (name: string, projectPath?: string) => void;
@@ -108,24 +108,24 @@ interface McpStoreState {
     error?: string,
     options?: UpdateServerStatusOptions,
   ) => void;
-  beginServerStatusListRefresh: (mode?: LuanMcpListMode) => number;
+  beginServerStatusListRefresh: (mode?: QuinMcpListMode) => number;
   markServerStatusListRefreshFailed: (
     error: string,
     requestEpoch: number,
-    mode?: LuanMcpListMode,
+    mode?: QuinMcpListMode,
   ) => void;
   mergeServerStatusSnapshots: (
-    statuses: Record<string, LuanMcpServerStatusSnapshot>,
+    statuses: Record<string, QuinMcpServerStatusSnapshot>,
     requestEpoch: number,
     mode?: "connect" | "status",
   ) => void;
-  getServer: (id: string) => LuanMcpServer | undefined;
+  getServer: (id: string) => QuinMcpServer | undefined;
   setCurrentProjectPath: (
     path: string,
     workspaceIdentity?: string,
     directoryService?: McpDirectoryService | null,
   ) => void;
-  getEnabledMcpServersForLuan: (provider: string) => LuanAgentMcpServer[];
+  getEnabledMcpServersForQuin: (provider: string) => QuinAgentMcpServer[];
   checkAllServerStatus: (
     tester: (config: McpServerConfig) => Promise<{ success: boolean; error?: string }>,
   ) => Promise<void>;
@@ -138,7 +138,7 @@ interface McpStoreState {
 export const useMcpStore = create<McpStoreState>((set, get) => {
   let loadMcpPromise: Promise<boolean> | null = null;
   let loadMcpWorkspaceKey: string | null = null;
-  const statusListEpochs: Record<LuanMcpListMode, number> = {
+  const statusListEpochs: Record<QuinMcpListMode, number> = {
     connect: 0,
     status: 0,
   };
@@ -155,7 +155,7 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
     const effectiveWorkspaceIdentity = workspaceIdentity ?? get().currentWorkspaceIdentity;
     if (!effectiveWorkspaceIdentity?.trim()) {
       // 本地 workspace 仍要走 desktop platform 路径，才能执行旧 common MCP
-      // 到用户级 Luan Agent MCP 的迁移；目录服务只用于远端 workspace 覆盖路由。
+      // 到用户级 Quin Agent MCP 的迁移；目录服务只用于远端 workspace 覆盖路由。
       return null;
     }
     return directoryService ?? mcpDirectoryService;
@@ -230,8 +230,8 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
 
     loadConfig: () => {
       const config = loadPersistedConfig();
-      // MCP 启停状态已经迁移到 ~/.luan/cli/config.json，不能再读取旧 localStorage，
-      // 否则旧的本地开关会覆盖新的 Luan Agent 配置来源。
+      // MCP 启停状态已经迁移到 ~/.quin/cli/config.json，不能再读取旧 localStorage，
+      // 否则旧的本地开关会覆盖新的 Quin Agent 配置来源。
       const enabledStates: Record<string, boolean> = {};
       const deletedPreload = new Set<string>(safeReadJson<string[]>(MCP_DELETED_PRELOAD_KEY, []));
       const servers = buildServerList(config, [], enabledStates, deletedPreload, []);
@@ -283,7 +283,7 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
             activeDirectoryService,
           );
           if (!activeDirectoryService) {
-            servers = await migrateStoredCommonMcpToLuanAgent(
+            servers = await migrateStoredCommonMcpToQuinAgent(
               mcpPlatformService,
               servers,
               latestWorkspacePath,
@@ -347,12 +347,12 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
       safeWriteJson(MCP_DELETED_PRELOAD_KEY, Array.from(deletedPreloadMcpServers));
     },
 
-    addMcpServer: (name, config) => get().addLuanAgentMcpServer(name, config),
-    updateMcpServer: (name, config) => get().updateLuanAgentMcpServer(name, config),
-    deleteMcpServer: (name) => get().deleteLuanAgentMcpServer(name),
+    addMcpServer: (name, config) => get().addQuinAgentMcpServer(name, config),
+    updateMcpServer: (name, config) => get().updateQuinAgentMcpServer(name, config),
+    deleteMcpServer: (name) => get().deleteQuinAgentMcpServer(name),
     addScopedMcpServer: async (source, name, config, projectPath) => {
       invalidateStatusListRequests();
-      const targetSource: CliMcpSource = source === "mcp" ? "luanagentmcp" : source;
+      const targetSource: CliMcpSource = source === "mcp" ? "quinagentmcp" : source;
       // 设置页保存后会马上触发 agent 侧 mcp/list 重连。
       // 先等配置落盘，再更新本地 store，避免 agent 读到旧 timeoutMs 后展示旧健康状态。
       await persistScopedChange(targetSource, { action: "upsert", source: targetSource, name, config, projectPath });
@@ -360,14 +360,14 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
     },
     updateScopedMcpServer: async (source, name, config, projectPath) => {
       invalidateStatusListRequests();
-      const targetSource: CliMcpSource = source === "mcp" ? "luanagentmcp" : source;
+      const targetSource: CliMcpSource = source === "mcp" ? "quinagentmcp" : source;
       // 修复原因同新增：本地状态变化会驱动健康状态刷新，必须在磁盘配置更新后发生。
       await persistScopedChange(targetSource, { action: "upsert", source: targetSource, name, config, projectPath });
       updateNativeServer(targetSource, name, config, projectPath);
     },
     deleteScopedMcpServer: (source, name, projectPath) => {
       invalidateStatusListRequests();
-      const targetSource: CliMcpSource = source === "mcp" ? "luanagentmcp" : source;
+      const targetSource: CliMcpSource = source === "mcp" ? "quinagentmcp" : source;
       persistScopedChange(targetSource, { action: "delete", source: targetSource, name, projectPath });
       set(commitState({
         nativeServers: get().nativeServers.filter((server) => !(server.source === targetSource && server.name === name && server.projectPath === projectPath)),
@@ -385,9 +385,9 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
     addOpenCodeMcpServer: (name, config, projectPath) => get().addScopedMcpServer("opencodemcp", name, config, projectPath),
     updateOpenCodeMcpServer: (name, config, projectPath) => get().updateScopedMcpServer("opencodemcp", name, config, projectPath),
     deleteOpenCodeMcpServer: (name, projectPath) => get().deleteScopedMcpServer("opencodemcp", name, projectPath),
-    addLuanAgentMcpServer: (name, config, projectPath) => get().addScopedMcpServer("luanagentmcp", name, config, projectPath),
-    updateLuanAgentMcpServer: (name, config, projectPath) => get().updateScopedMcpServer("luanagentmcp", name, config, projectPath),
-    deleteLuanAgentMcpServer: (name, projectPath) => get().deleteScopedMcpServer("luanagentmcp", name, projectPath),
+    addQuinAgentMcpServer: (name, config, projectPath) => get().addScopedMcpServer("quinagentmcp", name, config, projectPath),
+    updateQuinAgentMcpServer: (name, config, projectPath) => get().updateScopedMcpServer("quinagentmcp", name, config, projectPath),
+    deleteQuinAgentMcpServer: (name, projectPath) => get().deleteScopedMcpServer("quinagentmcp", name, projectPath),
 
     toggleServer: async (id, enabled) => {
       invalidateStatusListRequests();
@@ -453,7 +453,7 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
         servers: state.servers.map((server) => {
           const enabled = state.enabledStates[server.id] ?? server.enabled;
           if (
-            server.source !== "luanagentmcp" ||
+            server.source !== "quinagentmcp" ||
             !enabled ||
             (!server.changed && server.status !== "unknown")
           ) {
@@ -484,7 +484,7 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
         servers: state.servers.map((server) => {
           const enabled = state.enabledStates[server.id] ?? server.enabled;
           if (
-            server.source !== "luanagentmcp" ||
+            server.source !== "quinagentmcp" ||
             !enabled ||
             server.status !== "connecting"
           ) {
@@ -566,14 +566,14 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
       }
     },
 
-    getEnabledMcpServersForLuan: (_provider) => {
+    getEnabledMcpServersForQuin: (_provider) => {
       const { servers, enabledStates, currentProjectPath } = get();
-      const candidates = new Map<string, LuanMcpServer>();
+      const candidates = new Map<string, QuinMcpServer>();
 
       for (const server of servers) {
         const isEnabled = enabledStates[server.id] ?? server.enabled;
         if (!isEnabled) continue;
-        if (server.source !== "luanagentmcp") continue;
+        if (server.source !== "quinagentmcp") continue;
         if (server.scope === "workspace" && server.projectPath !== currentProjectPath) continue;
 
         const existing = candidates.get(server.name);
@@ -582,10 +582,10 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
         }
       }
 
-      const result: LuanAgentMcpServer[] = [];
+      const result: QuinAgentMcpServer[] = [];
       for (const server of candidates.values()) {
-        const luanAgentServer = convertToLuanAgentMcpServer(server.name, server.config);
-        if (luanAgentServer) result.push(luanAgentServer);
+        const quinAgentServer = convertToQuinAgentMcpServer(server.name, server.config);
+        if (quinAgentServer) result.push(quinAgentServer);
       }
       return result;
     },
@@ -607,7 +607,7 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
 
     mergePreloadedMcpServers: (preloaded) => {
       const { deletedPreloadMcpServers, nativeServers } = get();
-      const targetSource: CliMcpSource = "luanagentmcp";
+      const targetSource: CliMcpSource = "quinagentmcp";
       const nextNativeServers = nativeServers.slice();
       let changed = false;
 
@@ -631,7 +631,7 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
     },
 
     deletePreloadedMcpServer: (source, name) => {
-      const targetSource: CliMcpSource = source === "mcp" ? "luanagentmcp" : source;
+      const targetSource: CliMcpSource = source === "mcp" ? "quinagentmcp" : source;
       const key = makeServerId(targetSource, name);
       persistScopedChange(targetSource, { action: "delete", source: targetSource, name });
       set((state) => {
@@ -655,7 +655,7 @@ export const useMcpStore = create<McpStoreState>((set, get) => {
       const currentNativeServers = get().nativeServers.length > 0
         ? get().nativeServers
         : await fetchNativeMcpServers(mcpPlatformService, { workspacePath: latestWorkspacePath });
-      const migration = await importLegacyCommonServersToLuanAgent(mcpPlatformService, result.servers ?? {}, currentNativeServers, result.sourcePath);
+      const migration = await importLegacyCommonServersToQuinAgent(mcpPlatformService, result.servers ?? {}, currentNativeServers, result.sourcePath);
       if (migration.changed) {
         const servers = await fetchNativeMcpServers(mcpPlatformService, { workspacePath: latestWorkspacePath });
         set(commitState({ nativeServers: servers }));

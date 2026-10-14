@@ -1,6 +1,6 @@
 import { RotateCcwIcon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { Button } from "@/components/ui/button.js";
 import { WorkflowArtifactStrip } from "@/components/workflow-timeline/WorkflowArtifactStrip.js";
@@ -71,7 +71,7 @@ const workflowCardOpenState = new Map<string, boolean>();
  * 实现），只换修订词汇，并在卡体多一行「调整自 run X」——按工具名判，不看 family。
  */
 export function CreateWorkflowToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const { toolCall } = context.toolCallNode;
   const amend = isAmendWorkflowToolCall(toolCall);

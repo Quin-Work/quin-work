@@ -1,4 +1,4 @@
-import type { WorkflowRunPendingQuestion, WorkflowRunState } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowRunPendingQuestion, WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import { laneDisplayName } from "@/components/workflow-graph/lane-name.js";
 import { phaseDisplayName } from "@/components/workflow-graph/phase-name.js";
 import type { WorkflowCausalityGraphData } from "@/components/workflow-graph/types.js";

@@ -2,7 +2,7 @@ import type {
   ElectronReleaseChannel,
   PostUpdateReleaseNotesPayload,
   UpdateStatePayload,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export type UpdateStatusDialogPhase =
   | "before-download"

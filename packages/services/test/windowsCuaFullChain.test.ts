@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import path from "node:path";
 import test from "node:test";
-import { callBrokerMethod } from "@luan/cua/broker";
+import { callBrokerMethod } from "@quin/cua/broker";
 import { resolveWindowsCuaRuntime } from "../src/cua-permission-broker/windowsCuaDevRuntime.js";
 
 /**
@@ -23,14 +23,14 @@ test("整条链：解析工件 → fork → 握手 → 查窗口 → 写动作�
     return;
   }
 
-  const pkgRoot = path.resolve(import.meta.dirname, "..", "..", "luan-cua");
+  const pkgRoot = path.resolve(import.meta.dirname, "..", "..", "quin-cua");
   const runtime = await resolveWindowsCuaRuntime({
-    env: { LUAN_CUA_DEV_ROOT: pkgRoot, ELECTRON_RUN_AS_NODE: "1" },
+    env: { QUIN_CUA_DEV_ROOT: pkgRoot, ELECTRON_RUN_AS_NODE: "1" },
     platform: "win32",
   });
   assert.match(runtime.entryPath, /helper-entry\.cjs$/u, "契约要指向打包出来的入口");
 
-  const socketPath = `${PIPE_PREFIX}luan-cua-chain-${process.pid}`;
+  const socketPath = `${PIPE_PREFIX}quin-cua-chain-${process.pid}`;
   const child = fork(
     runtime.entryPath,
     ["--socket", socketPath, "--parent-pid", String(process.pid)],
@@ -55,7 +55,7 @@ test("整条链：解析工件 → fork → 握手 → 查窗口 → 写动作�
             allowed,
             id: value.id,
             ...(allowed ? {} : { reason: "写动作默认拒绝" }),
-            protocol: "luan-cua-windows-dev/v1",
+            protocol: "quin-cua-windows-dev/v1",
             type: "permission_response",
           });
         }
@@ -78,7 +78,7 @@ test("整条链：解析工件 → fork → 握手 → 查窗口 → 写动作�
       },
     );
   } finally {
-    child.send({ protocol: "luan-cua-windows-dev/v1", type: "shutdown" });
+    child.send({ protocol: "quin-cua-windows-dev/v1", type: "shutdown" });
     await new Promise((resolve) => setTimeout(resolve, 200));
     child.kill();
   }

@@ -4,8 +4,8 @@ import {
   TID_V4_BACKGROUND_WORK_CANCEL,
   TID_V4_BACKGROUND_WORK_ITEM,
   testId,
-} from "@luan/shared";
-import type { BackgroundWorkSummary } from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared";
+import type { BackgroundWorkSummary } from "@quin/shared/quin-protocol-v4";
 import { runUserAction } from "@/lib/userActionTelemetry.js";
 
 export interface ConversationBackgroundWorksProps {

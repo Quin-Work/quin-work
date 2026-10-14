@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskChangeSummary } from "@luan/shared";
+import type { QuinTaskChangeSummary } from "@quin/shared";
 import { formatGroupedTaskHoverChangeParts } from "@/workspace-grouped-tasks/task-row-tooltip.js";
 
 function createChangeSummary(
   added: number,
   removed: number,
-): LuanTaskChangeSummary {
+): QuinTaskChangeSummary {
   return {
     fileCount: 1,
     added,

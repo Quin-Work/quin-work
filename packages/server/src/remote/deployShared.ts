@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { access } from "node:fs/promises";
-import type { StdioStream } from "@luan/server/remote/backend.js";
-import { quotePosixPathArg } from "@luan/server/remote/posixShell.js";
-import type { RemoteAssetNetworkPort } from "@luan/server/remote/remoteAssetNetwork.js";
+import type { StdioStream } from "@quin/server/remote/backend.js";
+import { quotePosixPathArg } from "@quin/server/remote/posixShell.js";
+import type { RemoteAssetNetworkPort } from "@quin/server/remote/remoteAssetNetwork.js";
 
-export const REMOTE_BASE = "~/.luan/server";
+export const REMOTE_BASE = "~/.quin/server";
 
 export interface RemoteAssetDeployOptions {
   /** 取消当前连接初始化；共享 cache 仍可独立完成，但不得继续写入远端 staging。 */

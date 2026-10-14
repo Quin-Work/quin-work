@@ -1,5 +1,5 @@
-import { TID_CHAT_WORKFLOW_ARTIFACT_CHIP } from "@luan/shared";
-import type { WorkflowNotificationMeta } from "@luan/shared/luan-protocol-v4";
+import { TID_CHAT_WORKFLOW_ARTIFACT_CHIP } from "@quin/shared";
+import type { WorkflowNotificationMeta } from "@quin/shared/quin-protocol-v4";
 import { WorkflowArtifactStrip } from "@/components/workflow-timeline/WorkflowArtifactStrip.js";
 
 /**

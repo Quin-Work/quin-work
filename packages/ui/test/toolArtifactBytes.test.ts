@@ -27,7 +27,7 @@ test("单块：直接返回字节与服务端给的 MIME", async () => {
       nextOffset: null,
       totalBytes: 3,
     }),
-    { limit: 1024, uri: "luan-artifact://s/a" },
+    { limit: 1024, uri: "quin-artifact://s/a" },
   );
 
   assert.equal(result.ok, true);
@@ -50,7 +50,7 @@ test("多块：按 offset 顺序拼接，总字节与原内容一致", async () 
         totalBytes: source.length,
       };
     },
-    { limit: 4, uri: "luan-artifact://s/a" },
+    { limit: 4, uri: "quin-artifact://s/a" },
   );
 
   assert.equal(result.ok, true);
@@ -70,7 +70,7 @@ test("超限：第一块就返回 too_large，不继续读", async () => {
         totalBytes: TOOL_ARTIFACT_READ_MAX_BYTES + 1,
       };
     },
-    { limit: 512, uri: "luan-artifact://s/v" },
+    { limit: 512, uri: "quin-artifact://s/v" },
   );
 
   assert.deepEqual(result, {
@@ -93,7 +93,7 @@ test("nextOffset 不前进：停下并返回已读到的部分（不无限循环
         totalBytes: 10,
       };
     },
-    { limit: 2, uri: "luan-artifact://s/a" },
+    { limit: 2, uri: "quin-artifact://s/a" },
   );
 
   assert.equal(result.ok, true);

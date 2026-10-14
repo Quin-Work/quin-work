@@ -3,7 +3,7 @@ import test from "node:test";
 import { resolveUsageBudgetSpend } from "../src/settings/usage-stats/usageBudgetViewModel.js";
 
 /**
- * 预算的取数口径（PRD-Luan-Work.md FR-10.6）。
+ * 预算的取数口径（PRD-Quin-Work.md FR-10.6）。
  *
  * 钉三件会直接影响"用户以为自己还剩多少钱"的判断：
  *   ① 没有记录的那天是 **0**（确实没花钱）；② 有记录却没算出价 → **未知**（不是 0）；

@@ -181,7 +181,7 @@ export function createWindowsDevHelper(options: WindowsDevHelperOptions): Window
       isReadOnly: input.isReadOnly,
       method: input.method,
       params: input.params,
-      protocol: "luan-cua-windows-dev/v1",
+      protocol: "quin-cua-windows-dev/v1",
       ...(targetApp === undefined ? {} : { targetApp }),
       type: "permission_request",
     });
@@ -226,7 +226,7 @@ export function createWindowsDevHelper(options: WindowsDevHelperOptions): Window
       options.sendToParent({
         ...entry,
         isReadOnly: isReadOnlyCuaMethod(entry.method),
-        protocol: "luan-cua-windows-dev/v1",
+        protocol: "quin-cua-windows-dev/v1",
         type: "action_audit",
       });
     },

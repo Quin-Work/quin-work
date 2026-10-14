@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS, CODING_PLAN_SYSTEM_BUSY, type ApiClient } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS, CODING_PLAN_SYSTEM_BUSY, type ApiClient } from "@quin/shared";
 import {
   BigModelCodingPlanSubscriptionProvider,
   createBigModelLoginAuthHeaders,
@@ -57,7 +57,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
   });
 
   it("off-peak mock 直接使用 Built-in 模型，不等待远端 client config", async () => {
-    vi.stubEnv("LUAN_OFFPEAK_MOCK", "1");
+    vi.stubEnv("QUIN_OFFPEAK_MOCK", "1");
     const apiClient: ApiClient = {
       request: vi.fn(async () => {
         throw new Error("mock mode must not request remote client config");
@@ -94,9 +94,9 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
   });
 
   it("读取手动领取 preview 并归一化 plans", async () => {
-    vi.stubEnv("LUAN_ENDPOINT_ORIGIN", "https://preview.example.com");
-    // Bugfix: 开发机 ambient LUAN_BASE_URL 优先级高于 LUAN_ENDPOINT_ORIGIN，置空避免 preview 域被生产域覆盖
-    vi.stubEnv("LUAN_BASE_URL", "");
+    vi.stubEnv("QUIN_ENDPOINT_ORIGIN", "https://preview.example.com");
+    // Bugfix: 开发机 ambient QUIN_BASE_URL 优先级高于 QUIN_ENDPOINT_ORIGIN，置空避免 preview 域被生产域覆盖
+    vi.stubEnv("QUIN_BASE_URL", "");
     const apiClient: ApiClient = {
       request: vi.fn(async () =>
         createJsonResponse({
@@ -131,7 +131,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     const provider = new BigModelCodingPlanSubscriptionProvider({
       apiClient,
       credentialService: {
-        load: vi.fn(async (key: string) => (key === "luanjwttoken" ? "luan-jwt" : null)),
+        load: vi.fn(async (key: string) => (key === "quinjwttoken" ? "quin-jwt" : null)),
       },
     });
 
@@ -154,11 +154,11 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     expect(apiClient.request).toHaveBeenCalledWith(
       expect.objectContaining({
         href: expect.stringContaining(
-          "https://preview.example.com/api/v1/luan-plan/billing/preview",
+          "https://preview.example.com/api/v1/quin-plan/billing/preview",
         ),
       }),
       expect.objectContaining({
-        headers: { Authorization: "Bearer luan-jwt" },
+        headers: { Authorization: "Bearer quin-jwt" },
         method: "GET",
       }),
     );
@@ -198,7 +198,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
           }),
         ),
       },
-      credentialService: { load: vi.fn(async () => "luan-jwt") },
+      credentialService: { load: vi.fn(async () => "quin-jwt") },
     });
 
     await expect(
@@ -222,7 +222,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
           }),
         ),
       },
-      credentialService: { load: vi.fn(async () => "luan-jwt") },
+      credentialService: { load: vi.fn(async () => "quin-jwt") },
     });
 
     await expect(
@@ -250,7 +250,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
           }),
         ),
       },
-      credentialService: { load: vi.fn(async () => "luan-jwt") },
+      credentialService: { load: vi.fn(async () => "quin-jwt") },
     });
     await expect(
       provider.claimManualPlan({
@@ -277,7 +277,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
             }),
           ),
         },
-        credentialService: { load: vi.fn(async () => "luan-jwt") },
+        credentialService: { load: vi.fn(async () => "quin-jwt") },
       });
       const result = await provider.claimManualPlan({
         planId: "weekend",
@@ -377,8 +377,8 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     );
   });
 
-  it("LUAN_ENV=test 时 BigModel Coding Plan API 使用 bigmodel.cn", async () => {
-    vi.stubEnv("LUAN_ENV", "test");
+  it("QUIN_ENV=test 时 BigModel Coding Plan API 使用 bigmodel.cn", async () => {
+    vi.stubEnv("QUIN_ENV", "test");
     const apiClient: ApiClient = {
       request: vi.fn(async () =>
         createJsonResponse({
@@ -421,7 +421,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     expect(apiClient.request).not.toHaveBeenCalled();
   });
 
-  it("BigModel OAuth token 被旧版 luan JWT 污染时不请求套餐接口", async () => {
+  it("BigModel OAuth token 被旧版 quin JWT 污染时不请求套餐接口", async () => {
     const apiClient: ApiClient = {
       request: vi.fn(),
     };
@@ -429,8 +429,8 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
       apiClient,
       credentialService: {
         load: vi.fn(async (key) =>
-          key === "oauth:bigmodel:access_token" || key === "luanjwttoken"
-            ? "stale-luan-jwt"
+          key === "oauth:bigmodel:access_token" || key === "quinjwttoken"
+            ? "stale-quin-jwt"
             : null,
         ),
       },
@@ -486,10 +486,10 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     );
   });
 
-  it("LUAN_ENV=test 时 Z.ai Coding Plan 业务接口使用 api.z.ai", async () => {
-    vi.stubEnv("LUAN_ENV", "test");
+  it("QUIN_ENV=test 时 Z.ai Coding Plan 业务接口使用 api.z.ai", async () => {
+    vi.stubEnv("QUIN_ENV", "test");
     // 修复原因：开发机若设了 ZAI_BUSINESS_BASE_URL=https://api.z.ai，
-    // resolveZaiBusinessBaseUrl 会优先读它，覆盖 LUAN_ENV fallback，导致断言不稳定。
+    // resolveZaiBusinessBaseUrl 会优先读它，覆盖 QUIN_ENV fallback，导致断言不稳定。
     vi.stubEnv("ZAI_BUSINESS_BASE_URL", "");
     const apiClient: ApiClient = {
       request: vi.fn(async (input) => {
@@ -658,7 +658,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     );
   });
 
-  it("getStaticProducts 从 Luan Work client config 读取套餐配置且不需要 OAuth", async () => {
+  it("getStaticProducts 从 Quin Work client config 读取套餐配置且不需要 OAuth", async () => {
     const apiClient: ApiClient = {
       request: vi.fn(async () =>
         createJsonResponse({
@@ -701,7 +701,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
       "Small repo iteration",
     ]);
     const requestUrl = String(vi.mocked(apiClient.request).mock.calls[0]?.[0]);
-    expect(requestUrl).toContain("https://www.luanwork.com/api/v1/client/configs?");
+    expect(requestUrl).toContain("https://www.quinwork.com/api/v1/client/configs?");
     expect(requestUrl).toContain("app_version=");
     expect(requestUrl).toContain(`platform=${process.platform}-${process.arch}`);
     expect(apiClient.request).toHaveBeenCalledWith(expect.any(URL), expect.anything());
@@ -850,21 +850,21 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     );
   });
 
-  it("client configs 根据 LUAN_ENV 选择测试或生产环境", () => {
+  it("client configs 根据 QUIN_ENV 选择测试或生产环境", () => {
     expect(
       resolveCodingPlanClientConfigUrl({
-        LUAN_ENV: "test",
+        QUIN_ENV: "test",
       }).toString(),
-    ).toBe("https://www.luanwork.com/api/v1/client/configs");
+    ).toBe("https://www.quinwork.com/api/v1/client/configs");
     expect(
       resolveCodingPlanClientConfigUrl({
-        LUAN_ENV: "production",
-        LUAN_PRODUCTION_BASE_URL: "https://runtime.example.com",
+        QUIN_ENV: "production",
+        QUIN_PRODUCTION_BASE_URL: "https://runtime.example.com",
       }).toString(),
     ).toBe("https://runtime.example.com/api/v1/client/configs");
   });
 
-  it("getForceUpdateConfig 从 Luan Work client config 读取强制升级配置", async () => {
+  it("getForceUpdateConfig 从 Quin Work client config 读取强制升级配置", async () => {
     const apiClient: ApiClient = {
       request: vi.fn(async () =>
         createJsonResponse({
@@ -946,7 +946,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     await expect(provider.getForceUpdateConfig()).resolves.toBeNull();
   });
 
-  it("getStartPlanPreview 从 Luan Work client config 读取未登录 Start Plan 预览", async () => {
+  it("getStartPlanPreview 从 Quin Work client config 读取未登录 Start Plan 预览", async () => {
     const apiClient: ApiClient = {
       request: vi.fn(async () =>
         createJsonResponse({
@@ -955,8 +955,8 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
           data: {
             configs: {
               startPlanPreview: {
-                planId: "luan-v3-start-plan",
-                name: "Luan Work V3 Start Plan",
+                planId: "quin-v3-start-plan",
+                name: "Quin Work V3 Start Plan",
                 entitlements: [
                   {
                     grantUnits: 10_000_000,
@@ -982,8 +982,8 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     const result = await provider.getStartPlanPreview();
 
     expect(result).toEqual({
-      planId: "luan-v3-start-plan",
-      name: "Luan Work V3 Start Plan",
+      planId: "quin-v3-start-plan",
+      name: "Quin Work V3 Start Plan",
       entitlements: [
         {
           grantUnits: 10_000_000,
@@ -1097,8 +1097,8 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
         data: {
           configs: {
             startPlanPreview: {
-              planId: "luan-v3-start-plan",
-              name: "Luan Work V3 Start Plan",
+              planId: "quin-v3-start-plan",
+              name: "Quin Work V3 Start Plan",
               entitlements: [
                 {
                   grantUnits: 10_000_000,
@@ -1141,7 +1141,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     ]);
 
     expect(apiClient.request).toHaveBeenCalledTimes(1);
-    expect(preview?.planId).toBe("luan-v3-start-plan");
+    expect(preview?.planId).toBe("quin-v3-start-plan");
     expect(products[BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan]?.[0]?.productId).toBe(
       "remote-bigmodel-lite",
     );
@@ -1512,7 +1512,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     });
   });
 
-  it("getEnterprisePricing 会为多个已购 Team Plan 项目预热 luan-team-api-key", async () => {
+  it("getEnterprisePricing 会为多个已购 Team Plan 项目预热 quin-team-api-key", async () => {
     const requestUrls: string[] = [];
     const requestMethods: Array<string | undefined> = [];
     const apiClient: ApiClient = {
@@ -1571,7 +1571,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
           if (init?.method === "GET") {
             return createJsonResponse({
               code: 200,
-              data: [{ apiKey: "team-a-ak", keyType: 2, name: "luan-team-api-key" }],
+              data: [{ apiKey: "team-a-ak", keyType: 2, name: "quin-team-api-key" }],
             });
           }
         }
@@ -1585,7 +1585,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
               "bigmodel-project": "proj-b",
             });
             expect(JSON.parse(String(init.body))).toEqual({
-              name: "luan-team-api-key",
+              name: "quin-team-api-key",
               keyType: 2,
               usageScene: 1,
             });
@@ -1594,7 +1594,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
               data: {
                 apiKey: "team-b-ak",
                 keyType: 2,
-                name: "luan-team-api-key",
+                name: "quin-team-api-key",
               },
             });
           }
@@ -1694,7 +1694,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
         ) {
           return createJsonResponse({
             code: 200,
-            data: [{ apiKey: "team-b-ak", keyType: 2, name: "luan-team-api-key" }],
+            data: [{ apiKey: "team-b-ak", keyType: 2, name: "quin-team-api-key" }],
           });
         }
         throw new Error(`unexpected request: ${url}`);
@@ -1802,8 +1802,8 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     });
   });
 
-  it("LUAN_ENV=test 时 Team Plan 企业接口使用 bigmodel.cn", async () => {
-    vi.stubEnv("LUAN_ENV", "test");
+  it("QUIN_ENV=test 时 Team Plan 企业接口使用 bigmodel.cn", async () => {
+    vi.stubEnv("QUIN_ENV", "test");
     const apiClient: ApiClient = {
       request: vi
         .fn()
@@ -2091,7 +2091,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
       productId: "product-1",
       ticket: "fixture-ticket",
       randstr: "fixture-randstr",
-      salesChannel: "luan",
+      salesChannel: "quin",
     });
   });
 
@@ -2139,7 +2139,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
       productId: "zai-product-pro",
       ticket: "fixture-ticket",
       randstr: "fixture-randstr",
-      salesChannel: "luan",
+      salesChannel: "quin",
     });
   });
 
@@ -2379,8 +2379,8 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
   });
 
   // 修复原因：开发机可能设了 ZAI_BUSINESS_BASE_URL=https://api.z.ai 环境变量，
-  // resolveZaiBusinessBaseUrl 会优先读它，覆盖 LUAN_ENV 逻辑导致测试域名断言不稳定。
-  // 测试里统一 stub 成空，强制走 LUAN_ENV fallback 链。
+  // resolveZaiBusinessBaseUrl 会优先读它，覆盖 QUIN_ENV 逻辑导致测试域名断言不稳定。
+  // 测试里统一 stub 成空，强制走 QUIN_ENV fallback 链。
   function createZaiCredentialService(token = "zai-business-jwt") {
     return {
       load: vi.fn(async (key: string) => (key === "oauth:zai:access_token" ? token : null)),
@@ -2453,9 +2453,9 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
     });
   });
 
-  it("LUAN_ENV=test 时 zai Team Plan 企业接口使用 api.z.ai", async () => {
-    vi.stubEnv("LUAN_ENV", "test");
-    // 开发机 ZAI_BUSINESS_BASE_URL 会覆盖 LUAN_ENV fallback，这里 stub 成空强制走 fallback
+  it("QUIN_ENV=test 时 zai Team Plan 企业接口使用 api.z.ai", async () => {
+    vi.stubEnv("QUIN_ENV", "test");
+    // 开发机 ZAI_BUSINESS_BASE_URL 会覆盖 QUIN_ENV fallback，这里 stub 成空强制走 fallback
     vi.stubEnv("ZAI_BUSINESS_BASE_URL", "");
     const apiClient: ApiClient = {
       request: vi.fn(async () => createJsonResponse({ code: 200, data: { productList: [] } })),
@@ -2533,7 +2533,7 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
           // team-api-key 预热：返回已有可用 key，避免 create 调用
           return createJsonResponse({
             code: 200,
-            data: [{ apiKey: "zai-team-ak", keyType: 2, name: "luan-team-api-key" }],
+            data: [{ apiKey: "zai-team-ak", keyType: 2, name: "quin-team-api-key" }],
           });
         }
         throw new Error(`unexpected request: ${url}`);

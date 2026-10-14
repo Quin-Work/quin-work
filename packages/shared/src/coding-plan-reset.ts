@@ -3,7 +3,7 @@ export type CodingPlanResetType = "FIVE_HOUR" | "WEEK";
 export interface CodingPlanResetScopeRequest {
   preferredProviderId: string;
   /** Registry 静态访问类别，或调用边界已解析的 Team scope。 */
-  accountAccess: LuanProviderAccountAccess | LuanAccountAccess;
+  accountAccess: QuinProviderAccountAccess | QuinAccountAccess;
 }
 
 export interface CodingPlanResetOpportunitySnapshot {
@@ -39,4 +39,4 @@ export interface CodingPlanResetUseRequest extends CodingPlanResetScopeRequest {
 export interface CodingPlanResetUseResult {
   used: true;
 }
-import type { LuanAccountAccess, LuanProviderAccountAccess } from "./luan-protocol/index.js";
+import type { QuinAccountAccess, QuinProviderAccountAccess } from "./quin-protocol/index.js";

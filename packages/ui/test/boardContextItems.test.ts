@@ -49,7 +49,7 @@ const ITEMS: readonly CanvasArtifactItem[] = [
     height: 10,
     id: "a",
     render: () => null,
-    source: { kindLabel: "图片", path: "/tmp/a.png", uri: "luan-artifact://a" },
+    source: { kindLabel: "图片", path: "/tmp/a.png", uri: "quin-artifact://a" },
     title: "截图",
     width: 10,
   },
@@ -71,7 +71,7 @@ test("只算有句柄的产物卡片：路径优先，没句柄的与形状都�
     store,
   });
   assert.deepEqual(items, [
-    { kindLabel: "图片", path: "/tmp/a.png", title: "截图", uri: "luan-artifact://a" },
+    { kindLabel: "图片", path: "/tmp/a.png", title: "截图", uri: "quin-artifact://a" },
   ]);
 });
 

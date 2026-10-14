@@ -8,9 +8,9 @@ import type {
   PendingInteraction,
   SubagentRow,
   UserInputRow,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { SessionPane } from "@/v4/SessionPane.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import type {
   OpenScopedSubagentSideTabRequest,
   OpenScopedWorkflowRunSideTabRequest,
@@ -75,12 +75,12 @@ vi.mock("@/v4/V4ConversationContext.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useLuanStoreWithDefault: (_selector: unknown, fallback: unknown) => fallback,
+  useQuinStoreWithDefault: (_selector: unknown, fallback: unknown) => fallback,
 }));
 
 vi.mock("@/hooks/useSettingService.js", () => ({
   useSettings: () => ({
-    settings: { luanInteractionBehavior: "queue" },
+    settings: { quinInteractionBehavior: "queue" },
     loading: false,
     error: null,
     update: vi.fn(async () => {}),
@@ -91,10 +91,10 @@ vi.mock("@/hooks/useSettingService.js", () => ({
 vi.mock("@/hooks/useServices.js", () => ({
   useOptionalServices: () => null,
   useServices: () => ({
-    luanSessionService: {
+    quinSessionService: {
       updateProviderRegistry: vi.fn(),
     },
-    luanTaskService: {
+    quinTaskService: {
       restartWorkspaceProcess: vi.fn(),
     },
   }),
@@ -351,7 +351,7 @@ function renderPane({
 
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(SessionPane, {
         paneId: "workspace-main",

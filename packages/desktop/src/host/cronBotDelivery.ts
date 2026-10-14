@@ -1,15 +1,15 @@
-import type { LuanAutomationBotDeliveryTarget } from "@luan/shared";
+import type { QuinAutomationBotDeliveryTarget } from "@quin/shared";
 
 interface CronBotDeliveryRepo {
   getBotDeliveryTarget(
     automationId: string,
     workspaceKey?: string,
-  ): Promise<LuanAutomationBotDeliveryTarget | undefined>;
+  ): Promise<QuinAutomationBotDeliveryTarget | undefined>;
 }
 
 interface CronBotDeliveryService {
   watchAutomationRun(params: {
-    target: LuanAutomationBotDeliveryTarget;
+    target: QuinAutomationBotDeliveryTarget;
     runId?: string;
     taskId: string;
     workspacePath: string;

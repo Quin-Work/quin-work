@@ -7,9 +7,9 @@ describe("oauth callback bridge", () => {
     const callback = vi.fn(async (_url: string) => {});
     const handler = createOAuthCallbackHandler(callback, notifyHandled);
 
-    await handler({}, "luan://oauth/callback?code=123");
+    await handler({}, "quin://oauth/callback?code=123");
 
-    expect(callback).toHaveBeenCalledWith("luan://oauth/callback?code=123");
+    expect(callback).toHaveBeenCalledWith("quin://oauth/callback?code=123");
     expect(notifyHandled).toHaveBeenCalledTimes(1);
   });
 
@@ -21,7 +21,7 @@ describe("oauth callback bridge", () => {
     });
     const handler = createOAuthCallbackHandler(callback, notifyHandled);
 
-    await expect(handler({}, "luan://oauth/callback?code=123")).resolves.toBeUndefined();
+    await expect(handler({}, "quin://oauth/callback?code=123")).resolves.toBeUndefined();
     expect(notifyHandled).toHaveBeenCalledTimes(1);
   });
 });

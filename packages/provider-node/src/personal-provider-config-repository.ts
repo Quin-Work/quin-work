@@ -6,8 +6,8 @@ import {
   type PersonalProviderConfigRepository,
   type ProviderConfigLayerSnapshot,
   type ProviderConfigLayerUpdate,
-} from "@luan/provider";
-import { atomicWritePrivateTextFile, withFileLock } from "@luan/shared/node";
+} from "@quin/provider";
+import { atomicWritePrivateTextFile, withFileLock } from "@quin/shared/node";
 import {
   decodeProviderConfigFile,
   encodeProviderConfigFile,

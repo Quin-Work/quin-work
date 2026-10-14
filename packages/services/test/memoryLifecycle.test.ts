@@ -8,7 +8,7 @@ import {
 } from "../src/memory/memoryFrontmatter.js";
 
 /**
- * 记忆生命周期判定（PRD-Luan-Work.md FR-18.M3）。
+ * 记忆生命周期判定（PRD-Quin-Work.md FR-18.M3）。
  *
  * 这一层最重要的性质不是"能淘汰"，而是**不乱淘汰**：固定项永远豁免、
  * 没评过置信度的条目不算低置信、同分时交给人。记忆删错无法恢复，所以断言偏向保守一侧。

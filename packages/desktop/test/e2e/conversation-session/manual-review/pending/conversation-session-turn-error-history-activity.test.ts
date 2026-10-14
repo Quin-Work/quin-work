@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { TID_TASK_ITEM, testId } from "@luan/shared";
+import { TID_TASK_ITEM, testId } from "@quin/shared";
 import {
   DEFAULT_WORKSPACE,
   clearAppData,

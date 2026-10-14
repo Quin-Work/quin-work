@@ -1,6 +1,6 @@
 import { resolveSelectionSideInheritedModel } from "@/lib/selectionSideInheritedModel.js";
 import { useStartPlanRecommendation } from "@/hooks/useStartPlanRecommendation.js";
-import type { SessionCreateSource } from "@luan/shared";
+import type { SessionCreateSource } from "@quin/shared";
 import { reportSessionCreate } from "@/lib/sessionCreateTelemetry.js";
 import { getLocalTtftObserver } from "@/v4/telemetry/localTtftObserver.js";
 import { BotGroupDeliveryProvider } from "@/v4/BotGroupDeliveryAction.js";
@@ -23,8 +23,8 @@ import {
   TID_CHAT_EMPTY,
   TID_V4_SESSION_PANE,
   testId,
-  LUAN_AGENT_PROVIDER,
-} from "@luan/shared";
+  QUIN_AGENT_PROVIDER,
+} from "@quin/shared";
 import type {
   ConversationShareAccessMode,
   GitChangeSourceId,
@@ -32,9 +32,9 @@ import type {
   HighspeedPrepareTurnResult,
   GitRepositorySummary,
   ModelSelection,
-  LuanProvider,
-  LuanTaskChangeSummary,
-} from "@luan/shared";
+  QuinProvider,
+  QuinTaskChangeSummary,
+} from "@quin/shared";
 import type {
   AttachmentRef,
   CommandAck,
@@ -46,7 +46,7 @@ import type {
   SessionModelTransition,
   UserInputRow,
   V4ConversationFileChangesResult,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { logger } from "@/logger.js";
 import { PluginUiSessionProvider } from "@/plugin-ui/index.js";
 import {
@@ -61,16 +61,16 @@ import {
   resolveVoiceAutoSendUndoSeconds,
   voiceSynthesisOverrides,
   voiceTranscriptionOverrides,
-} from "@luan/shared";
+} from "@quin/shared";
 import type {
   ConversationShareAllowedArtifact,
   ConversationShareTurnPreflightResult,
   ImportedConversationShare,
-} from "@luan/services";
+} from "@quin/services";
 import { useCodingPlanBillingDiscountFromService } from "@/CodingPlanBillingDiscount.js";
 import { toast } from "@/components/ui/toast.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type { OpenAutomationsMain } from "@/lib/taskNavigationHistory.js";
@@ -128,15 +128,15 @@ import {
 import { useWorkflowRunJournalSummaries } from "@/hooks/useWorkflowRunJournalSummaries.js";
 import { usePlanIdentitySnapshot } from "@/hooks/usePlanIdentitySnapshot.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
-import { buildGenUiModelContext } from "@luan/shared/gen-ui";
+import { buildGenUiModelContext } from "@quin/shared/gen-ui";
 import { useWorkspaceHomePath } from "@/hooks/useWorkspaceHomePath.js";
-import { prepareWorkspaceWithLuanSessionService } from "@/hooks/useWorkspacePrepare.js";
+import { prepareWorkspaceWithQuinSessionService } from "@/hooks/useWorkspacePrepare.js";
 import {
   createCodingPlanFunnelContext,
   resolveCodingPlanEntryPlanState,
 } from "@/lib/codingPlanFunnelTelemetry.js";
-import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/luanCustomModelValue.js";
-import { parseModelPickerValue } from "@/lib/luanSessionProjection.js";
+import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/quinCustomModelValue.js";
+import { parseModelPickerValue } from "@/lib/quinSessionProjection.js";
 import { captureComposerRecentSubmission } from "@/lib/composerRecent.js";
 import { resolveProviderLabel } from "@/lib/registryProviderView.js";
 import { resolveEntitledAccountProviderAccess } from "@/lib/accountProviderAccess.js";
@@ -157,8 +157,8 @@ import { projectSessionConfigToTaskConfigOptions } from "@/v4/composer/sessionCo
 import { useDraftRuntimeRebuildGate } from "@/v4/composer/useDraftRuntimeRebuildGate.js";
 import { useDraftModelReadinessGate } from "@/v4/composer/useDraftModelReadinessGate.js";
 import { useSettings } from "@/hooks/useSettingService.js";
-import { useLuanStoreWithDefault } from "@/store/StoreProvider.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinStoreWithDefault } from "@/store/StoreProvider.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import {
   DEFAULT_CONVERSATION_SHARE_ACCESS_MODE,
   DEFAULT_CONVERSATION_SHARE_DOCK_STATE,
@@ -168,7 +168,7 @@ import {
   useConversationShareSelectionStore,
   type ConversationShareDisplayWarnings,
 } from "@/store/conversationShareSelectionStore.js";
-import type { GroupedDraftTaskState } from "@/store/luanSessionStoreTypes.js";
+import type { GroupedDraftTaskState } from "@/store/quinSessionStoreTypes.js";
 import {
   ConversationComposer,
   type ComposerRestoreRequest,
@@ -297,7 +297,7 @@ import {
   hasChatLoadingBlockingActiveWork,
   hasChatLoadingBlockingInteraction,
 } from "@/v4/chatLoadingVisibility.js";
-import type { LuanUiError } from "@/lib/luanUiError.js";
+import type { QuinUiError } from "@/lib/quinUiError.js";
 import { isProviderNotReadyError } from "@/lib/chatPrepareError.js";
 import { useOptionalCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
@@ -363,7 +363,7 @@ export interface SessionPaneProps {
   /** Prompt 模板埋点当前仅覆盖 Desktop；Web / 手机远控保留 UI 行为但不触发该事件。 */
   isDesktop?: boolean;
   compactForRemoteControl?: boolean;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   onSessionCreated?: (sessionId: string) => void;
   /** deleteSession：删除当前会话后回到 draft（shell 起新草稿）。 */
   onSessionDeleted?: () => void;
@@ -399,7 +399,7 @@ export interface SessionPaneProps {
   gitDirtyFileCount?: number;
   gitWorktreeReviewSourceId?: GitChangeSourceId | null;
   gitWorktreeChangeSummary?: { added: number; removed: number } | null;
-  activeTaskChangeSummary?: LuanTaskChangeSummary | null;
+  activeTaskChangeSummary?: QuinTaskChangeSummary | null;
   summaryPanelVariantOverride?: ChatViewSummaryPanelVariant | null;
   onSummaryPanelVariantOverrideChange?: (variant: ChatViewSummaryPanelVariant | null) => void;
   onRefreshGit?: () => void;
@@ -458,7 +458,7 @@ const MAX_CONVERSATION_FILE_CHANGES_CACHE_ENTRIES = 20;
 function toComposerUiError(
   sessionId: string | null | undefined,
   error: SessionErrorInfo,
-): LuanUiError {
+): QuinUiError {
   return {
     code: error.code,
     message: error.message,
@@ -634,10 +634,10 @@ export function SessionPane({
     highspeedCardService,
     modelSelectionService,
     usageStatsService,
-    luanSessionService,
-    luanTaskService,
+    quinSessionService,
+    quinTaskService,
   } = useServices();
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   // 手机/窄窗口判定（PRD FR-8.6）：斜杠命令目录在手机上不提供「选中即开辅助对话」——
   // 那条命令会把正文挤走，而单列布局没有地方并排显示它。
   const isMobileViewport = useIsMobileViewport();
@@ -1143,7 +1143,7 @@ export function SessionPane({
     [fileChanges, sessionId, snapshot?.logEpoch],
   );
   const [dismissedErrorKeys, setDismissedErrorKeys] = useState<readonly string[]>([]);
-  const [sendSubmissionError, setSendSubmissionError] = useState<LuanUiError | null>(null);
+  const [sendSubmissionError, setSendSubmissionError] = useState<QuinUiError | null>(null);
   const [paneLocalSummaryPanelVariantOverride, setPaneLocalSummaryPanelVariantOverride] =
     useState<ChatViewSummaryPanelVariant | null>(null);
   const [terminalSectionOpen, setTerminalSectionOpen] = useState(false);
@@ -1563,7 +1563,7 @@ export function SessionPane({
       }
     }
   }, [highspeedAutoShareClock, highspeedCardService, highspeedTurnVersion, sessionId, snapshot]);
-  const workspaceConfigOptions = useLuanSessionStore(
+  const workspaceConfigOptions = useQuinSessionStore(
     (store) => store.getWorkspaceState(workspacePath, workspaceIdentity).configOptions,
   );
   useEffect(() => {
@@ -1579,7 +1579,7 @@ export function SessionPane({
     // Bug 原因：V4 session 配置只存在 ConversationSnapshot，legacy task 配置桶一直为空；
     // 用户从 custom model 会话新建任务时，startDraft 只能继承 workspace 默认模型。
     // 这里仅把权威配置叠到完整目录并按 task 缓存，不改变 session 或 workspace 事实源。
-    useLuanSessionStore
+    useQuinSessionStore
       .getState()
       .setTaskConfigOptions(
         workspacePath,
@@ -1626,19 +1626,19 @@ export function SessionPane({
     // 生命周期边界，避免长时间 workbench 中 Set 随会话数增长。
     autoOpenedAssistantPptxKeysRef.current.clear();
   }, [sessionId, snapshot?.logEpoch, workspaceKey]);
-  const composerTextInsertRequest = useLuanSessionStore(
+  const composerTextInsertRequest = useQuinSessionStore(
     (store) => store.getWorkspaceState(workspacePath, workspaceIdentity).composerTextInsertRequest,
   );
-  const timelineBottomRequest = useLuanSessionStore(
+  const timelineBottomRequest = useQuinSessionStore(
     (store) => store.getWorkspaceState(workspacePath, workspaceIdentity).timelineBottomRequest,
   );
-  const draftRuntimeInvalidationVersion = useLuanSessionStore(
+  const draftRuntimeInvalidationVersion = useQuinSessionStore(
     (store) =>
       store.getWorkspaceState(workspacePath, workspaceIdentity).draftRuntimeInvalidationVersion,
   );
   const handleExternalTextInsertApplied = useCallback(
     (requestId: number) => {
-      useLuanSessionStore
+      useQuinSessionStore
         .getState()
         .clearComposerTextInsertRequest(workspacePath, requestId, workspaceIdentity);
     },
@@ -1760,7 +1760,7 @@ export function SessionPane({
     // Selection View。旧预热会话冻结了早期 fallback，即使最新 View 已包含当前账号连接，
     // Renderer 也会永久停在旧模型。未发送且无显式选择的草稿不是执行事实；View 更新时
     // 回收并按最新选择事实重建，已显式选择和正式会话仍保持冻结。
-    useLuanSessionStore.getState().invalidateDraftRuntime(workspacePath, workspaceIdentity);
+    useQuinSessionStore.getState().invalidateDraftRuntime(workspacePath, workspaceIdentity);
   }, [draftConfigRef, modelSelectionView?.revision, sessionId, workspaceIdentity, workspacePath]);
   const recommendStartPlan = useStartPlanRecommendation(modelSelectionView);
   const createSubmissionFromComposer = useCallback(
@@ -1776,7 +1776,7 @@ export function SessionPane({
   const billingDiscount = useCodingPlanBillingDiscountFromService(
     baseWorkspaceServices.codingPlanSubscriptionService,
   );
-  const promoteGroupedDraftTask = useLuanSessionStore((state) => state.promoteGroupedDraftTask);
+  const promoteGroupedDraftTask = useQuinSessionStore((state) => state.promoteGroupedDraftTask);
   // 首发 commandId 在 accepted 时已存在，也是 completion 的 message_id；不必等回复完成。
   const reportDraftCreated = useCallback(
     (createdSessionId: string, source: SessionCreateSource, messageId: string) => {
@@ -1864,8 +1864,8 @@ export function SessionPane({
 
   // 注入模式对齐 PermissionDialog：theme/codePreviewSettings 在宿主取 store，
   // 经稳定引用的 rowContext 下发给 memo 行组件（MessageResponse/ToolCallBlocks）。
-  const theme = useLuanStoreWithDefault((state) => state.theme, "system");
-  const codePreviewSettings = useLuanStoreWithDefault(
+  const theme = useQuinStoreWithDefault((state) => state.theme, "system");
+  const codePreviewSettings = useQuinStoreWithDefault(
     (state) => state.codePreviewSettings,
     DEFAULT_CODE_PREVIEW_SETTINGS,
   );
@@ -1917,7 +1917,7 @@ export function SessionPane({
       // 必须早于第一次上行：transport error/renderer refresh 后仍有可查询线索。
       const groupedDraftTask =
         type === "createSession"
-          ? useLuanSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+          ? useQuinSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
               .groupedDraftTask
           : null;
       pendingCommandRegistry.record(
@@ -1931,7 +1931,7 @@ export function SessionPane({
               ...(groupedDraftTask ? { groupedDraftTask } : {}),
               sessionCreateSource:
                 sessionCreateSource ??
-                useLuanSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+                useQuinSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
                   .draftCreateSource,
             }
           : undefined,
@@ -2407,7 +2407,7 @@ export function SessionPane({
         let replacesChildSessionId: string | undefined;
         if (targetChildSessionId) {
           try {
-            await luanSessionService.readSession({
+            await quinSessionService.readSession({
               workspacePath,
               ...(workspaceIdentity ? { workspaceIdentity } : {}),
               sessionId: targetChildSessionId,
@@ -2485,7 +2485,7 @@ export function SessionPane({
       workspaceIdentity,
       workspaceKey,
       workspacePath,
-      luanSessionService,
+      quinSessionService,
     ],
   );
 
@@ -2687,7 +2687,7 @@ export function SessionPane({
   );
 
   /**
-   * 「让 Luan Work 帮我提炼保存」那条用户消息的发送口（docs/dynamic-workflow/transcript-and-notifications.md
+   * 「让 Quin Work 帮我提炼保存」那条用户消息的发送口（docs/dynamic-workflow/transcript-and-notifications.md
    * 「The message the lead sends」）：与中枢的「提升为全局」同一条先例——GUI 写、自动发、用户不再确认。
    *
    * 经 ref 转一手而不是直接引 `handleSendText`：后者定义在本文件更下面，而 rowContext 的 memo
@@ -2698,7 +2698,7 @@ export function SessionPane({
     const send = sendTextRef.current;
     if (send === null) throw new Error("send path not mounted");
     const result = await send(text);
-    // 被挡下（会话忙着确认别的、队列暂停待确认）就不是「已交给 Luan Work」：抛回弹层，让它留在原处。
+    // 被挡下（会话忙着确认别的、队列暂停待确认）就不是「已交给 Quin Work」：抛回弹层，让它留在原处。
     if (result !== "sent") throw new Error(`workflow save request not sent: ${result}`);
   }, []);
 
@@ -3091,7 +3091,7 @@ export function SessionPane({
 
   const readGroupedDraftId = useCallback(
     () =>
-      useLuanSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+      useQuinSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
         .groupedDraftTask?.draftId ?? null,
     [workspacePath, workspaceIdentity],
   );
@@ -3307,7 +3307,7 @@ export function SessionPane({
       // placement 必须绑定发送开始时的稳定 identity，不能在完成回调里读取当前 workspace 草稿。
       const groupedDraftTaskAtSend =
         sessionId === null
-          ? useLuanSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+          ? useQuinSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
               .groupedDraftTask
           : null;
       const selectionSideSlashCommand =
@@ -3667,7 +3667,7 @@ export function SessionPane({
 
   const dispatchSendText = useCallback(
     (text: string, options?: ConversationComposerSendOptions) => {
-      const createSource = useLuanSessionStore
+      const createSource = useQuinSessionStore
         .getState()
         .getWorkspaceState(workspacePath, workspaceIdentity).draftCreateSource;
       const submissionOptions = {
@@ -3744,7 +3744,7 @@ export function SessionPane({
         // 这里把 admission 前失败收口为 pane-local 错误横幅，不改变 desktop continuous 或
         // Web remote replayable 的发送/恢复语义，草稿仍由 Composer 原路径保留。
         setSendSubmissionError({
-          code: runtimeModelUnavailable ? "LUAN_RUNTIME_MODEL_UNAVAILABLE" : "SEND_FAILED",
+          code: runtimeModelUnavailable ? "QUIN_RUNTIME_MODEL_UNAVAILABLE" : "SEND_FAILED",
           message: runtimeModelUnavailable
             ? detail
             : intl.formatMessage({ id: "chat.error.sendFailed" }),
@@ -3812,7 +3812,7 @@ export function SessionPane({
       newText: string,
       attachments?: readonly AttachmentRef[],
       workspaceMode: "preserve" | "rewind" = "preserve",
-      conversationQuotes?: import("@luan/shared").ConversationSelectionText[],
+      conversationQuotes?: import("@quin/shared").ConversationSelectionText[],
     ) => {
       const current = snapshotRef.current;
       if (!sessionId || current === null) return false;
@@ -4258,7 +4258,7 @@ export function SessionPane({
       if (!decoded?.providerId) {
         return;
       }
-      const displayProvider = provider ?? LUAN_AGENT_PROVIDER;
+      const displayProvider = provider ?? QUIN_AGENT_PROVIDER;
       let modelValue = value;
       if (!decoded.modelName) {
         const fallbackModel =
@@ -4281,7 +4281,7 @@ export function SessionPane({
         provider: modelSelection.providerId,
         model: modelSelection.modelId,
       });
-      const store = useLuanSessionStore.getState();
+      const store = useQuinSessionStore.getState();
       store.setModelSelectionResolution(
         workspacePath,
         {
@@ -4300,18 +4300,18 @@ export function SessionPane({
       });
 
       try {
-        await luanTaskService.restartWorkspaceProcess({
+        await quinTaskService.restartWorkspaceProcess({
           workspacePath,
           workspaceIdentity,
           provider: displayProvider,
           bumpRuntimeEpoch: true,
         });
 
-        const prepareResult = await prepareWorkspaceWithLuanSessionService({
+        const prepareResult = await prepareWorkspaceWithQuinSessionService({
           workspacePath,
           workspaceIdentity,
           provider: displayProvider,
-          luanSessionService,
+          quinSessionService,
         });
         handleDraftSelectModel(modelSelection.providerId, modelSelection.modelId);
         store.setConfigOptions(workspacePath, prepareResult.configOptions ?? [], workspaceIdentity);
@@ -4341,8 +4341,8 @@ export function SessionPane({
       showModelChangeNotice,
       workspaceIdentity,
       workspacePath,
-      luanSessionService,
-      luanTaskService,
+      quinSessionService,
+      quinTaskService,
     ],
   );
 
@@ -4599,7 +4599,7 @@ export function SessionPane({
       scrollToBottom();
       secondFrame = window.requestAnimationFrame(() => {
         if (!scrollToBottom()) return;
-        useLuanSessionStore
+        useQuinSessionStore
           .getState()
           .clearTimelineBottomRequest(
             workspacePath,
@@ -5239,13 +5239,13 @@ export function SessionPane({
           ? (payload) => dispatchCommand("generateImage", payload, effectiveSessionId)
           : undefined
       }
-      // 生成结果的图：把产物 id 拼成 `luan-artifact://…` 后走既有的附件读链路
+      // 生成结果的图：把产物 id 拼成 `quin-artifact://…` 后走既有的附件读链路
       //（与 markdown 里的产物图片同一条路，所以 blob/data URL、权限与错误语义都一致）。
       readGeneratedArtifactImage={
         effectiveSessionId
           ? (artifactId) =>
               attachmentRead({
-                ref: `luan-artifact://${artifactId}`,
+                ref: `quin-artifact://${artifactId}`,
                 sessionId: effectiveSessionId,
               })
           : undefined
@@ -5696,7 +5696,7 @@ export function SessionPane({
                   })}
                   headerSlot={
                     // unsupportedRowCount 也要开这个门：整份副本的行都被本 build 跳过时
-                    // rows 为空，但只读块必须留下来显示「需要更新 Luan Work」，不能整块消失。
+                    // rows 为空，但只读块必须留下来显示「需要更新 Quin Work」，不能整块消失。
                     importedShare &&
                     (importedShare.rows.length > 0 || importedShare.unsupportedRowCount > 0) ? (
                       <ConversationShareImportNotice

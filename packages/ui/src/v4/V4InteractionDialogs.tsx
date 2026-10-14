@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { LuanElicitationRequest, LuanPermissionOption, LuanProvider } from "@luan/shared";
-import type { ConversationSnapshot } from "@luan/shared/luan-protocol-v4";
+import type { QuinElicitationRequest, QuinPermissionOption, QuinProvider } from "@quin/shared";
+import type { ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
 import { ElicitationDialog } from "@/ElicitationDialog.js";
 import { PermissionDialog } from "@/PermissionDialog.js";
 import { workflowSessionModelOf } from "@/components/workflow-timeline/workflowRunSettings.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { usePendingInteractionTaskNotifications } from "@/hooks/useTaskNotifications.js";
 import { logger } from "@/logger.js";
-import { useLuanStoreWithDefault } from "@/store/StoreProvider.js";
+import { useQuinStoreWithDefault } from "@/store/StoreProvider.js";
 import { useWorkspaceHookReviewStore } from "@/store/workspaceHookReviewStore.js";
 import {
   getTaskUiState,
   getWorkspaceState,
-  useLuanSessionStore,
-} from "@/store/luanSessionStore.js";
-import type { ElicitationFormDraft } from "@/store/luanSessionStoreTypes.js";
+  useQuinSessionStore,
+} from "@/store/quinSessionStore.js";
+import type { ElicitationFormDraft } from "@/store/quinSessionStoreTypes.js";
 import { createCommandEnvelope } from "@/v4/commandFactory.js";
 import { pendingCommandRegistry } from "@/v4/pendingCommandRegistry.js";
 import { sendInteractionAutoResolutionSnooze } from "@/v4/interactionAutoResolutionCommand.js";
@@ -33,7 +33,7 @@ export interface V4InteractionDialogsProps {
   workspaceIdentity?: string;
   remoteSessionId?: string;
   isWebRemoteControl?: boolean;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   snapshot: ConversationSnapshot | null;
   onCommandSettled?: (commandId: string) => void;
   onPlanInteractionAccepted?: (interactionId: string) => void;
@@ -47,9 +47,9 @@ export function getCurrentSessionInteractionSnapshot(
 }
 
 export function resolveV4ElicitationRequest(
-  projected: LuanElicitationRequest | null,
-  botProgress: LuanElicitationRequest | null,
-): LuanElicitationRequest | null {
+  projected: QuinElicitationRequest | null,
+  botProgress: QuinElicitationRequest | null,
+): QuinElicitationRequest | null {
   // Bugfix：V4 snapshot 只保留原始阻塞请求，Bot 代答后的逐题进度必须覆盖同一 request 的投影。
   if (projected && botProgress?.requestId === projected.requestId) {
     return botProgress;
@@ -57,7 +57,7 @@ export function resolveV4ElicitationRequest(
   return projected;
 }
 
-export function buildV4ElicitationProgressKey(request: LuanElicitationRequest): string {
+export function buildV4ElicitationProgressKey(request: QuinElicitationRequest): string {
   return `${request.requestId}:${request.currentQuestionIndex ?? 0}:${JSON.stringify(request.answerDrafts ?? {})}`;
 }
 
@@ -108,7 +108,7 @@ export function V4InteractionDialogs({
   const upsertWorkspaceHookReview = useWorkspaceHookReviewStore((state) => state.upsert);
   const clearWorkspaceHookReview = useWorkspaceHookReviewStore((state) => state.clear);
   const platform = useOptionalPlatform();
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   // task 切换时 sessionId 会先更新，旧 task snapshot 可能再保留一帧。
   // 若直接使用旧 snapshot，会把当前 task 的 renderer-local 问答草稿误判为过期并清理。
   const currentSnapshot = getCurrentSessionInteractionSnapshot(sessionId, snapshot);
@@ -128,13 +128,13 @@ export function V4InteractionDialogs({
   const workspaceHookReview = currentSnapshot?.pendingInteractions.find(
     (interaction) => interaction.payload.kind === "workspaceHookReview",
   );
-  const notificationEnabled = useLuanStoreWithDefault((state) => state.notificationEnabled, true);
-  const botElicitationProgress = useLuanSessionStore(
+  const notificationEnabled = useQuinStoreWithDefault((state) => state.notificationEnabled, true);
+  const botElicitationProgress = useQuinSessionStore(
     (state) =>
       getTaskUiState(getWorkspaceState(state, workspacePath, workspaceIdentity), sessionId)
         .elicitationRequest,
   );
-  const localElicitationDraft = useLuanSessionStore((state) => {
+  const localElicitationDraft = useQuinSessionStore((state) => {
     if (!pending || pending.payload.kind !== "userInput") return undefined;
     return getTaskUiState(getWorkspaceState(state, workspacePath, workspaceIdentity), sessionId)
       .elicitationFormDraftsByRequestId[pending.interactionId];
@@ -251,7 +251,7 @@ export function V4InteractionDialogs({
 
   const persistElicitationDraft = useCallback(
     (requestId: string, draft: ElicitationFormDraft) => {
-      useLuanSessionStore
+      useQuinSessionStore
         .getState()
         .setTaskElicitationFormDraft(workspacePath, sessionId, requestId, draft, workspaceIdentity);
     },
@@ -260,7 +260,7 @@ export function V4InteractionDialogs({
 
   const removeElicitationDraft = useCallback(
     (requestId: string) => {
-      useLuanSessionStore
+      useQuinSessionStore
         .getState()
         .removeTaskElicitationFormDraft(workspacePath, sessionId, requestId, workspaceIdentity);
     },
@@ -275,7 +275,7 @@ export function V4InteractionDialogs({
         .map((interaction) => interaction.interactionId),
     );
     const taskUiState = getTaskUiState(
-      getWorkspaceState(useLuanSessionStore.getState(), workspacePath, workspaceIdentity),
+      getWorkspaceState(useQuinSessionStore.getState(), workspacePath, workspaceIdentity),
       sessionId,
     );
     for (const requestId of Object.keys(taskUiState.elicitationFormDraftsByRequestId)) {
@@ -348,7 +348,7 @@ export function V4InteractionDialogs({
             ? intl.formatMessage({ id: "chat.permission.responseFailed" })
             : undefined
         }
-        onRespond={(_requestId, option: LuanPermissionOption, feedback, content) => {
+        onRespond={(_requestId, option: QuinPermissionOption, feedback, content) => {
           if (permissionResponseFlight.current === pending.interactionId) return;
           const interactionId = pending.interactionId;
           permissionResponseFlight.current = interactionId;

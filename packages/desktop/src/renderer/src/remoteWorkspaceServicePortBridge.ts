@@ -1,4 +1,4 @@
-import { InternalChannels, type RemoteTarget } from "@luan/shared";
+import { InternalChannels, type RemoteTarget } from "@quin/shared";
 
 export interface RemoteWorkspaceServicePortRegistration {
   attachmentId: string;

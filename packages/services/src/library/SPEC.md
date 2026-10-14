@@ -6,7 +6,7 @@
 
 ## 产品规则
 
-1. **空间**：v1 只有个人空间「我的资料」（`~/.luan` 数据根内）。团队共享空间
+1. **空间**：v1 只有个人空间「我的资料」（`~/.quin` 数据根内）。团队共享空间
    依赖尚未落地的团队后端，本 spec 不覆盖；目录结构为它预留 `space` 字段但不实现 UI。
 2. **条目（item）**：一个原始文件。导入时**复制**原始文件入库（保留原件），
    并生成「稳定文本」（见下）。支持扩展名：md / txt / html / pdf / docx / pptx
@@ -35,7 +35,7 @@
 事实（组件内的树状态仅为渲染投影，刷新即以服务为准）。落盘布局：
 
 ```
-<dataRoot>/library/            # LUAN_LIBRARY_DIR 可覆盖
+<dataRoot>/library/            # QUIN_LIBRARY_DIR 可覆盖
   index.json                   # { version, folders, items } 原子写
   items/<itemId>/original.<ext># 原始文件（导入时复制）
   items/<itemId>/text.txt      # 最新稳定文本

@@ -1,4 +1,4 @@
-import type { McpAppInstance } from "@luan/shared/mcp-apps";
+import type { McpAppInstance } from "@quin/shared/mcp-apps";
 import { createHash } from "node:crypto";
 import type { PluginUiPluginScope, PluginUiPrepareSandboxParams } from "./contract.js";
 

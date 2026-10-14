@@ -47,8 +47,8 @@ describe("WPL-006 Workspace Plugin missing package E2E", () => {
     this.timeout(300000);
 
     const { workspace } = getE2EAppDataPaths();
-    const workspaceConfigPath = join(workspace, ".luan", "config.json");
-    await mkdir(join(workspace, ".luan"), { recursive: true });
+    const workspaceConfigPath = join(workspace, ".quin", "config.json");
+    await mkdir(join(workspace, ".quin"), { recursive: true });
     await writeFile(
       workspaceConfigPath,
       `${JSON.stringify({ plugins: { enabledPlugins: { [PLUGIN_LIFECYCLE_ID]: true } } }, null, 2)}\n`,

@@ -1,11 +1,11 @@
 import { contextBridge } from "electron";
-import { installRewardsPageBridge, isTrustedRewardsUrl } from "@luan/shared";
+import { installRewardsPageBridge, isTrustedRewardsUrl } from "@quin/shared";
 
 // 普通网页和三方导航不能继承邀请页的 bridge；仅宿主批准的开发模式允许 localhost。
 if (
   isTrustedRewardsUrl(window.location.href, {
-    dev: process.argv.includes("--luan-rewards-dev"),
-    e2e: process.env.VITE_LUAN_E2E_STORE_BRIDGE === "1",
+    dev: process.argv.includes("--quin-rewards-dev"),
+    e2e: process.env.VITE_QUIN_E2E_STORE_BRIDGE === "1",
   })
 ) {
   contextBridge.executeInMainWorld({ func: installRewardsPageBridge, args: [] });

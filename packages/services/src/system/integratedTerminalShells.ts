@@ -1,6 +1,6 @@
 import { accessSync, constants as fsConstants } from "node:fs";
 import { win32 } from "node:path";
-import type { IntegratedTerminalShellOption } from "@luan/shared";
+import type { IntegratedTerminalShellOption } from "@quin/shared";
 
 type ExecutableCheck = (path: string) => boolean;
 

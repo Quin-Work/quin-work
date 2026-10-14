@@ -75,7 +75,7 @@ describe("conversation share route", () => {
       /showContinueHelp \? \(\s*(?:\/\/[^\n]*\n\s*)*<ShareContentInset>/u,
     );
     // Bug 根因二：站点首页本身就是下载入口，/download 这个 path 是 404。
-    expect(source).toContain('const LUAN_DOWNLOAD_URL = "https://www.luanwork.com"');
-    expect(source).not.toContain("luan.z.ai/download");
+    expect(source).toContain('const QUIN_DOWNLOAD_URL = "https://www.quinwork.com"');
+    expect(source).not.toContain("quin.z.ai/download");
   });
 });

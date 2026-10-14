@@ -3,7 +3,7 @@ import { TeamError } from "./teamError.js";
 import type { Team } from "./teamRepo.js";
 
 /**
- * 团队的**归档 / 恢复 / 删除**（PRD-Luan-Work.md FR-5.1「创建/命名/成员上限/删除与归档」）。
+ * 团队的**归档 / 恢复 / 删除**（PRD-Quin-Work.md FR-5.1「创建/命名/成员上限/删除与归档」）。
  *
  * 单独成文件的理由 `inviteRepo.ts` 已经写过一遍（本仓库自己的 400 行上限），
  * 但这里的边界还有一层语义：

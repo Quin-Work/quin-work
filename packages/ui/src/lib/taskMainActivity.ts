@@ -1,8 +1,8 @@
-import type { LuanStreamEvent, LuanTaskRuntimeStatus } from "@luan/shared";
+import type { QuinStreamEvent, QuinTaskRuntimeStatus } from "@quin/shared";
 import type { TaskChatMessage } from "@/lib/taskChatMessageTypes.js";
-import { hasRunningLuanTimeline } from "@/lib/luanTimelineRuntime.js";
+import { hasRunningQuinTimeline } from "@/lib/quinTimelineRuntime.js";
 
-type TaskStreamMirrorBatchEvent = Extract<LuanStreamEvent, { type: "task_stream_mirror_batch" }>;
+type TaskStreamMirrorBatchEvent = Extract<QuinStreamEvent, { type: "task_stream_mirror_batch" }>;
 type TaskStreamMirrorOp = TaskStreamMirrorBatchEvent["ops"][number];
 
 export function shouldMarkMainActiveFromStreamMirrorOps(
@@ -19,7 +19,7 @@ export function shouldMarkMainActiveFromStreamMirrorOps(
   });
 }
 
-export function shouldMarkMainActiveFromStreamEvent(event: LuanStreamEvent): boolean {
+export function shouldMarkMainActiveFromStreamEvent(event: QuinStreamEvent): boolean {
   switch (event.type) {
     case "task_run_started":
     case "goal_iteration_started":
@@ -55,19 +55,19 @@ function isTaskChatTimelineMessage(message: TaskChatMessage): boolean {
   );
 }
 
-function isTaskRuntimeBusy(taskStatus: LuanTaskRuntimeStatus): boolean {
+function isTaskRuntimeBusy(taskStatus: QuinTaskRuntimeStatus): boolean {
   return taskStatus === "creating" || taskStatus === "restoring" || taskStatus === "streaming";
 }
 
 export function hasForegroundActivityFromMessages(messages: readonly TaskChatMessage[]): boolean {
-  return hasForegroundStreamingAssistantMessage(messages) || hasRunningLuanTimeline(messages);
+  return hasForegroundStreamingAssistantMessage(messages) || hasRunningQuinTimeline(messages);
 }
 
 export function isMainActivityRuntimeBusy(params: {
   currentStatus?: "idle" | "submitting" | "streaming" | "error";
   runtimeState?: {
     activeInputId?: unknown;
-    status: LuanTaskRuntimeStatus;
+    status: QuinTaskRuntimeStatus;
   } | null;
   isMainActive: boolean;
   hasForegroundActivity?: boolean;
@@ -92,7 +92,7 @@ export function isMainActivityRuntimeBusy(params: {
 
 function isMainAgentStreamEvent(
   event: Extract<
-    LuanStreamEvent,
+    QuinStreamEvent,
     { type: "agent_message_chunk" | "agent_thought_chunk" | "tool_call" | "tool_call_update" }
   >,
 ): boolean {

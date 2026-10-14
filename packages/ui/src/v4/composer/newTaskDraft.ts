@@ -1,4 +1,4 @@
-import type { ModelSelectionView } from "@luan/services";
+import type { ModelSelectionView } from "@quin/services";
 import { readComposerRecent, resolveDraftInitialModelSelection } from "@/lib/composerRecent.js";
 import {
   persistV4ComposerDraft,

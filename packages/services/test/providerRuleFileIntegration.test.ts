@@ -9,8 +9,8 @@ import {
   ProviderApiConfig,
   ProviderConfig,
   ProviderConfigMap,
-} from "@luan/provider";
-import { encodeProviderConfigFile } from "@luan/provider-node";
+} from "@quin/provider";
+import { encodeProviderConfigFile } from "@quin/provider-node";
 import { createProviderRuntime } from "../src/model-provider/providerRuntime.js";
 
 describe("Todo104 Services 规则读写完整链路", () => {
@@ -47,8 +47,8 @@ describe("Todo104 Services 规则读写完整链路", () => {
       ),
     );
     const runtime = createProviderRuntime({
-      luanBuiltinFilePath: fileURLToPath(
-        new URL("../../../config/provider/luan-builtin.json", import.meta.url),
+      quinBuiltinFilePath: fileURLToPath(
+        new URL("../../../config/provider/quin-builtin.json", import.meta.url),
       ),
       personalFilePath,
       watch: false,

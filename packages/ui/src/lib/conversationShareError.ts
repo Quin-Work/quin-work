@@ -1,4 +1,4 @@
-import type { ConversationShareFailureIssue } from "@luan/services";
+import type { ConversationShareFailureIssue } from "@quin/services";
 
 export interface ConversationShareErrorDetails {
   name: string;

@@ -30,7 +30,7 @@ function columnNames(path: string, table: string): string[] {
 }
 
 test("v4 库升到 v5：补出 email 列，且重复打开不报错", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "luan-accounts-v5-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-accounts-v5-"));
   const path = join(directory, "accounts.db");
   try {
     // 手工造一个「只有 v4 邀请表」的库：v1..v4 的重放会用 IF NOT EXISTS 补齐其余表。

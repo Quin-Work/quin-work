@@ -1,5 +1,5 @@
-import { Event } from "@luan/rpc";
-import { conversationShareConnectionScopeFactory } from "@luan/services/node";
+import { Event } from "@quin/rpc";
+import { conversationShareConnectionScopeFactory } from "@quin/services/node";
 import { describe, expect, it, vi } from "vitest";
 import { scopeConversationShareServiceForAttachment } from "../src/host/conversationShareAttachmentService.js";
 

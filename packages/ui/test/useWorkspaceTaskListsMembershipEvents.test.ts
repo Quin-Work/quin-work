@@ -3,21 +3,21 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
-import type { IServiceAccessor } from "@luan/services";
-import type { LuanTaskMeta, LuanWorkspaceEvent } from "@luan/shared";
+import { Emitter } from "@quin/rpc";
+import type { IServiceAccessor } from "@quin/services";
+import type { QuinTaskMeta, QuinWorkspaceEvent } from "@quin/shared";
 import type {
   SessionsIndexTopicFrame,
   SessionsIndexTopicWireFrame,
   SessionSummary,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { useWorkspaceTaskLists } from "@/hooks/useWorkspaceTaskLists.js";
 import { clearTaskListWorkspaceEventCoordinatorForTest } from "@/lib/taskListWorkspaceEventCoordinator.js";
 import { clearTaskListMembershipCache } from "@/lib/taskListMembershipSets.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { useTaskQueryCacheStore } from "@/store/taskQueryCacheStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 import { getTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 import { resetTaskStatusUnreadSyncForTest } from "@/lib/taskStatusUnreadSync.js";
@@ -45,7 +45,7 @@ function createWorkspaceTab(): WorkspaceTabState {
   };
 }
 
-function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTaskMeta(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     createdAt: 1,
     mode: "default",
@@ -55,7 +55,7 @@ function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
     updatedAt: 2,
     workspacePath: "/workspace",
     ...overrides,
-  } as LuanTaskMeta;
+  } as QuinTaskMeta;
 }
 
 function createMinimalElement(ownerDocument: Document, tagName = "div") {
@@ -187,7 +187,7 @@ describe("useWorkspaceTaskLists membership events (tasks-index 行 + session det
       sessionIdByWorkspaceIdentity: {},
       sessionIdByWorkspacePath: {},
     });
-    useLuanSessionStore.setState({ workspaces: {} });
+    useQuinSessionStore.setState({ workspaces: {} });
     delete (globalThis as { document?: unknown }).document;
     delete (globalThis as { window?: unknown }).window;
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown }).IS_REACT_ACT_ENVIRONMENT;
@@ -195,23 +195,23 @@ describe("useWorkspaceTaskLists membership events (tasks-index 行 + session det
 
   it("workspace 切换后仍按当前全局焦点处理旧 workspace 的终态未读", async () => {
     const task = createTaskMeta({ status: "completed" });
-    const workspaceEventListeners = new Map<string, (event: LuanWorkspaceEvent) => void>();
+    const workspaceEventListeners = new Map<string, (event: QuinWorkspaceEvent) => void>();
     const setTaskUnread = vi.fn(async () => ({ ...task, unreadAt: 123 }));
     const services = {
-      luanTaskService: {
+      quinTaskService: {
         listPinnedTaskIds: vi.fn(async (): Promise<string[]> => []),
-        listArchivedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
-        listTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => [task]),
-        listPinnedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
+        listArchivedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
+        listTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => [task]),
+        listPinnedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
         setTaskUnread,
         onDynamicWorkspaceEvent:
           ({ workspacePath }: { workspacePath: string }) =>
-          (listener: (event: LuanWorkspaceEvent) => void) => {
+          (listener: (event: QuinWorkspaceEvent) => void) => {
             workspaceEventListeners.set(workspacePath, listener);
             return { dispose() {} };
           },
       },
-      luanAgentService: {
+      quinAgentService: {
         ...v4Handshake("connection-cross-workspace-unread"),
         subscribeSessionsIndexV4: vi.fn(async ({ workspacePath }: { workspacePath: string }) => ({
           ack: {
@@ -233,7 +233,7 @@ describe("useWorkspaceTaskLists membership events (tasks-index 行 + session det
         workspacePath: "/workspace-2",
       },
     ];
-    useLuanSessionStore.getState().setActiveTaskId("/workspace", task.taskId);
+    useQuinSessionStore.getState().setActiveTaskId("/workspace", task.taskId);
 
     function Probe({ activeWorkspacePath }: { activeWorkspacePath: string }) {
       useWorkspaceTaskLists({
@@ -320,32 +320,32 @@ describe("useWorkspaceTaskLists membership events (tasks-index 行 + session det
   }
 
   it("tasks-index 供行；session delta 补 detail；membership 事件触发 pin/archive re-filter", async () => {
-    const workspaceEventListeners: Array<(event: LuanWorkspaceEvent) => void> = [];
+    const workspaceEventListeners: Array<(event: QuinWorkspaceEvent) => void> = [];
     const frameListeners: Array<(frame: SessionsIndexTopicWireFrame) => void> = [];
-    let archivedTasks: LuanTaskMeta[] = [];
-    let activeTasks: LuanTaskMeta[] = [createTaskMeta()];
+    let archivedTasks: QuinTaskMeta[] = [];
+    let activeTasks: QuinTaskMeta[] = [createTaskMeta()];
     const listWorkspaceTaskLists = vi.fn(async () => []);
     const listPinnedTaskIds = vi.fn(async (): Promise<string[]> => []);
-    const listArchivedTasks = vi.fn(async (): Promise<LuanTaskMeta[]> => archivedTasks);
+    const listArchivedTasks = vi.fn(async (): Promise<QuinTaskMeta[]> => archivedTasks);
     let deletedIds: string[] = [];
     const listDeletedTaskIds = vi.fn(async () => deletedIds);
-    const listTasks = vi.fn(async (): Promise<LuanTaskMeta[]> => activeTasks);
+    const listTasks = vi.fn(async (): Promise<QuinTaskMeta[]> => activeTasks);
     const services = {
-      luanTaskService: {
+      quinTaskService: {
         listWorkspaceTaskLists,
         listPinnedTaskIds,
         listArchivedTasks,
         listDeletedTaskIds,
         listTasks,
-        listPinnedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
-        onDynamicWorkspaceEvent: () => (listener: (event: LuanWorkspaceEvent) => void) => {
+        listPinnedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
+        onDynamicWorkspaceEvent: () => (listener: (event: QuinWorkspaceEvent) => void) => {
           workspaceEventListeners.push(listener);
           return {
             dispose() {},
           };
         },
       },
-      luanAgentService: {
+      quinAgentService: {
         ...v4Handshake("connection-local"),
         subscribeSessionsIndexV4: vi.fn(async () => {
           const initial = snapshotFrame([createSession()]);
@@ -472,7 +472,7 @@ describe("useWorkspaceTaskLists membership events (tasks-index 行 + session det
         traceId: "trace-1",
         updatedAt: 2,
         workspacePath: "/workspace",
-      } as LuanTaskMeta,
+      } as QuinTaskMeta,
     ];
     await act(async () => {
       workspaceEventListeners[0]?.({
@@ -518,27 +518,27 @@ describe("useWorkspaceTaskLists membership events (tasks-index 行 + session det
   it.each(["completedInterrupted", "completedSuccess", "error"] as const)(
     "membership 在途时 activity 收敛为 %s，旧 running 结果不提交并自动重算",
     async (terminalPhase) => {
-      const workspaceEventListeners: Array<(event: LuanWorkspaceEvent) => void> = [];
+      const workspaceEventListeners: Array<(event: QuinWorkspaceEvent) => void> = [];
       const frameListeners: Array<(frame: SessionsIndexTopicWireFrame) => void> = [];
-      const deferredMembership = createDeferred<LuanTaskMeta[]>();
+      const deferredMembership = createDeferred<QuinTaskMeta[]>();
       let delayMembership = false;
       const listTasks = vi.fn(() =>
         delayMembership
           ? deferredMembership.promise
-          : Promise.resolve([createTaskMeta()] as LuanTaskMeta[]),
+          : Promise.resolve([createTaskMeta()] as QuinTaskMeta[]),
       );
       const services = {
-        luanTaskService: {
+        quinTaskService: {
           listPinnedTaskIds: vi.fn(async (): Promise<string[]> => []),
-          listArchivedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
+          listArchivedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
           listTasks,
-          listPinnedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
-          onDynamicWorkspaceEvent: () => (listener: (event: LuanWorkspaceEvent) => void) => {
+          listPinnedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
+          onDynamicWorkspaceEvent: () => (listener: (event: QuinWorkspaceEvent) => void) => {
             workspaceEventListeners.push(listener);
             return { dispose() {} };
           },
         },
-        luanAgentService: {
+        quinAgentService: {
           ...v4Handshake("connection-race"),
           subscribeSessionsIndexV4: vi.fn(async () => {
             const initial = snapshotFrame([
@@ -689,7 +689,7 @@ describe("useWorkspaceTaskLists membership events (tasks-index 行 + session det
       };
     });
     const remoteListTasks = vi.fn(
-      async (): Promise<LuanTaskMeta[]> => [
+      async (): Promise<QuinTaskMeta[]> => [
         {
           createdAt: 1,
           mode: "default",
@@ -700,18 +700,18 @@ describe("useWorkspaceTaskLists membership events (tasks-index 行 + session det
           unreadAt: 777,
           workspacePath: "/remote-ws",
           workspaceIdentity: remoteIdentity,
-        } as LuanTaskMeta,
+        } as QuinTaskMeta,
       ],
     );
     const remoteServices = {
-      luanTaskService: {
+      quinTaskService: {
         listPinnedTaskIds: vi.fn(async (): Promise<string[]> => []),
-        listArchivedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
+        listArchivedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
         listTasks: remoteListTasks,
-        listPinnedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
+        listPinnedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
         onDynamicWorkspaceEvent: () => () => ({ dispose() {} }),
       },
-      luanAgentService: {
+      quinAgentService: {
         ...v4Handshake("connection-remote"),
         subscribeSessionsIndexV4: remoteSubscribe,
         unsubscribeSessionsIndexV4: vi.fn(async () => {}),
@@ -724,14 +724,14 @@ describe("useWorkspaceTaskLists membership events (tasks-index 行 + session det
     } as unknown as IServiceAccessor;
     const baseFrameListeners: Array<(frame: SessionsIndexTopicWireFrame) => void> = [];
     const baseServices = {
-      luanTaskService: {
+      quinTaskService: {
         listPinnedTaskIds: vi.fn(async (): Promise<string[]> => []),
-        listArchivedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
-        listTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => [createTaskMeta()]),
-        listPinnedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
+        listArchivedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
+        listTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => [createTaskMeta()]),
+        listPinnedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
         onDynamicWorkspaceEvent: () => () => ({ dispose() {} }),
       },
-      luanAgentService: {
+      quinAgentService: {
         ...v4Handshake("connection-base"),
         subscribeSessionsIndexV4: vi.fn(async () => {
           const initial = snapshotFrame([createSession()]);

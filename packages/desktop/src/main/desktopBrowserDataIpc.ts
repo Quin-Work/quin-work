@@ -3,7 +3,7 @@ import {
   PlatformChannels,
   type ChromeBrowserDataImportOptions,
   type EmbeddedBrowserSitePermissionUpdateRequest,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearEmbeddedBrowserData,
   importChromeBrowserData,

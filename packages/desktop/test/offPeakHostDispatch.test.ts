@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
-import { OFF_PEAK_PROVIDER_IDS } from "@luan/shared";
+import { OFF_PEAK_PROVIDER_IDS } from "@quin/shared";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { OffPeakModelUnavailableError } from "@luan/services/node";
+import { OffPeakModelUnavailableError } from "@quin/services/node";
 import {
   assertBoundSessionDispatchable,
   resolveOffPeakDispatchKind,
@@ -58,7 +58,7 @@ function setup() {
     activeServices: { getOptional: () => service },
     reportHostSessionCreate: report,
     parentPort: {},
-    ILuanTaskService: Symbol("task-service"),
+    IQuinTaskService: Symbol("task-service"),
     ensureOffPeakRuntime: async () => runtime,
     OffPeakModelUnavailableError,
     resolveOffPeakDispatchKind,

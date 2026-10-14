@@ -1,25 +1,25 @@
 /**
- * 构建期开关：为真时安装包使用 Preview 身份，而后端环境仍由 `LUAN_ENV` 单独决定。
- * 典型用法是 `LUAN_ENV=production LUAN_PREVIEW_IDENTITY=1`，得到一个连接生产后端、
- * 可与正式版并排安装的 `Luan Preview`。
+ * 构建期开关：为真时安装包使用 Preview 身份，而后端环境仍由 `QUIN_ENV` 单独决定。
+ * 典型用法是 `QUIN_ENV=production QUIN_PREVIEW_IDENTITY=1`，得到一个连接生产后端、
+ * 可与正式版并排安装的 `Quin Preview`。
  */
-export const LUAN_PREVIEW_IDENTITY_ENV = "LUAN_PREVIEW_IDENTITY";
+export const QUIN_PREVIEW_IDENTITY_ENV = "QUIN_PREVIEW_IDENTITY";
 
 const PRODUCTION_IDENTITY = Object.freeze({
   flavor: "production",
-  appId: "com.luanwork.app",
-  productName: "Luan Work",
-  linuxExecutableName: "luan-work",
-  linuxPackageName: "luan-work",
+  appId: "com.quinwork.app",
+  productName: "Quin Work",
+  linuxExecutableName: "quin-work",
+  linuxPackageName: "quin-work",
   cuaHelperInstallVariant: null,
 });
 
 const PREVIEW_IDENTITY = Object.freeze({
   flavor: "preview",
-  appId: "com.luanwork.app.preview",
-  productName: "Luan Work Preview",
-  linuxExecutableName: "luan-work-preview",
-  linuxPackageName: "luan-work-preview",
+  appId: "com.quinwork.app.preview",
+  productName: "Quin Work Preview",
+  linuxExecutableName: "quin-work-preview",
+  linuxPackageName: "quin-work-preview",
   cuaHelperInstallVariant: "preview",
 });
 
@@ -28,17 +28,17 @@ export const desktopProductIdentities = Object.freeze({
   preview: PREVIEW_IDENTITY,
 });
 
-function normalizeDesktopLuanEnv(env) {
-  return env.LUAN_ENV?.trim().toLowerCase() === "production" ? "production" : "test";
+function normalizeDesktopQuinEnv(env) {
+  return env.QUIN_ENV?.trim().toLowerCase() === "production" ? "production" : "test";
 }
 
 /**
  * 开关只有一种开启拼写 `1`（`0` / 空 = 关闭），与 CI workflow 规则和 release 门的
- * `$LUAN_PREVIEW_IDENTITY == "1"` 精确比较保持同一套语义。其它拼写在构建期直接失败，
+ * `$QUIN_PREVIEW_IDENTITY == "1"` 精确比较保持同一套语义。其它拼写在构建期直接失败，
  * 避免 `true` 之类在 YAML 路由层漏匹配、却在脚本层被当成开启，把 Preview 包打进生产验收目录。
  */
 export function isPreviewIdentityRequested(env = process.env) {
-  const value = env[LUAN_PREVIEW_IDENTITY_ENV]?.trim() ?? "";
+  const value = env[QUIN_PREVIEW_IDENTITY_ENV]?.trim() ?? "";
   if (value === "1") {
     return true;
   }
@@ -46,21 +46,21 @@ export function isPreviewIdentityRequested(env = process.env) {
     return false;
   }
   throw new Error(
-    `invalid ${LUAN_PREVIEW_IDENTITY_ENV}=${env[LUAN_PREVIEW_IDENTITY_ENV]}; expected 1 or 0`,
+    `invalid ${QUIN_PREVIEW_IDENTITY_ENV}=${env[QUIN_PREVIEW_IDENTITY_ENV]}; expected 1 or 0`,
   );
 }
 
 /**
- * 产品身份（flavor）与后端环境（`LUAN_ENV`）是两个轴：
- * - `LUAN_ENV=test` 一律是 Preview，测试后端不能顶着正式 `Luan` 身份覆盖用户的正式安装；
- * - `LUAN_ENV=production` 默认是正式身份，显式 `LUAN_PREVIEW_IDENTITY=1` 时改用 Preview 身份。
- * 未知 `LUAN_ENV` 继续按 test 处理，和共享层 normalizeLuanEnv 的 fail-safe 默认值一致。
+ * 产品身份（flavor）与后端环境（`QUIN_ENV`）是两个轴：
+ * - `QUIN_ENV=test` 一律是 Preview，测试后端不能顶着正式 `Quin` 身份覆盖用户的正式安装；
+ * - `QUIN_ENV=production` 默认是正式身份，显式 `QUIN_PREVIEW_IDENTITY=1` 时改用 Preview 身份。
+ * 未知 `QUIN_ENV` 继续按 test 处理，和共享层 normalizeQuinEnv 的 fail-safe 默认值一致。
  */
 export function resolveDesktopProductFlavor(env = process.env) {
   if (isPreviewIdentityRequested(env)) {
     return "preview";
   }
-  return normalizeDesktopLuanEnv(env) === "production" ? "production" : "preview";
+  return normalizeDesktopQuinEnv(env) === "production" ? "production" : "preview";
 }
 
 export function resolveDesktopProductIdentity(env = process.env) {
@@ -69,10 +69,10 @@ export function resolveDesktopProductIdentity(env = process.env) {
 
 /**
  * 产物文件名后缀标记的是后端环境而不是身份：`_TEST` 只出现在测试后端的安装包上。
- * 生产后端的 Preview 包靠 productName（`Luan Preview-<version>-...`）与正式包区分。
+ * 生产后端的 Preview 包靠 productName（`Quin Preview-<version>-...`）与正式包区分。
  */
 export function resolveDesktopArtifactSuffix(env = process.env) {
-  return normalizeDesktopLuanEnv(env) === "test" ? "_TEST" : "";
+  return normalizeDesktopQuinEnv(env) === "test" ? "_TEST" : "";
 }
 
 /**
@@ -87,7 +87,7 @@ export function resolveWindowsAppUserModelIdForFlavor(flavor, runtime = { isPack
     // 开发态用**独立** AUMID：与正式安装包分开，避免 dev 窗口和已安装的正式应用
     // 在任务栏上互相污染（两者图标/名称来源不同）。dev 的任务栏图标由
     // `ensureWindowsDevTaskbarShortcut` 注册的同 AUMID 快捷方式提供。
-    return "com.luanwork.app.dev";
+    return "com.quinwork.app.dev";
   }
   return desktopProductIdentities[flavor === "preview" ? "preview" : "production"].appId;
 }

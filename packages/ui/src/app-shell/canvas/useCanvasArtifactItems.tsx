@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Theme } from "@/useTheme.js";
 import type { CanvasArtifactItem } from "@/app-shell/canvas/canvasArtifactItem.js";
 import { WorkflowArtifactTilePreview } from "@/app-shell/workflow-artifacts/WorkflowArtifactTilePreview.js";
-import { useLuanStoreWithDefault } from "@/store/StoreProvider.js";
+import { useQuinStoreWithDefault } from "@/store/StoreProvider.js";
 import { useConversationProjection } from "@/v4/useConversationProjection.js";
 import { resolveCanvasArtifactSize } from "@/app-shell/canvas/canvasArtifactSize.js";
 import { workflowArtifactCanvasItemId } from "@/app-shell/canvas/canvasPinArtifact.js";
@@ -19,7 +19,7 @@ import type { SessionLease } from "@/v4/sessionDataLayer.js";
 import { useOptionalV4Conversation } from "@/v4/V4ConversationContext.js";
 
 /**
- * 会话产物 → 画布条目（PRD-Luan-Work.md FR-15.10 的"把产物铺在同一张画布上"）。
+ * 会话产物 → 画布条目（PRD-Quin-Work.md FR-15.10 的"把产物铺在同一张画布上"）。
  *
  * 数据来源是**活投影里的产物元数据**（`workflowRuns[].artifacts`）：它只带最新版的元数据，
  * 对"铺在画布上看一眼"够用；每张卡片的**字节**仍由预览组件按需自己去取（沿用产物面板那条
@@ -47,7 +47,7 @@ export function useCanvasArtifactItems(
   // 侧边面板的画布 tab 可能在**没有会话上下文**的宿主里渲染（工作区身份、独立窗口），
   // 这时必须画空画布而不是抛错——抛出去会把整块侧边面板交给错误边界（真机出现过）。
   const layer = useOptionalV4Conversation()?.layer ?? null;
-  const theme = useLuanStoreWithDefault((state) => state.theme, "system") as Theme;
+  const theme = useQuinStoreWithDefault((state) => state.theme, "system") as Theme;
   const [lease, setLease] = useState<SessionLease | null>(null);
 
   useEffect(() => {

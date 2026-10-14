@@ -8,7 +8,7 @@ import {
 } from "../src/csp.js";
 
 /**
- * CSP 策略（PRD-Luan-Work.md FR-6.11）。
+ * CSP 策略（PRD-Quin-Work.md FR-6.11）。
  *
  * 三处（Electron renderer / Web dev / 自托管 server）共用这一份文本，
  * 所以这里要钉住的是"哪些指令必须有、dev 与 prod 差在哪、默认是不是 report-only"——
@@ -24,11 +24,11 @@ function parsePolicy(policy: string): Record<string, string[]> {
   return result;
 }
 
-test("默认是 report-only；只有显式 LUAN_CSP_MODE=enforce 才收紧", () => {
+test("默认是 report-only；只有显式 QUIN_CSP_MODE=enforce 才收紧", () => {
   assert.equal(resolveCspEnforcement(undefined), "report-only");
   assert.equal(resolveCspEnforcement({}), "report-only");
-  assert.equal(resolveCspEnforcement({ LUAN_CSP_MODE: "observe" }), "report-only");
-  assert.equal(resolveCspEnforcement({ LUAN_CSP_MODE: " enforce " }), "enforce");
+  assert.equal(resolveCspEnforcement({ QUIN_CSP_MODE: "observe" }), "report-only");
+  assert.equal(resolveCspEnforcement({ QUIN_CSP_MODE: " enforce " }), "enforce");
 
   assert.equal(cspHeaderName("report-only"), "Content-Security-Policy-Report-Only");
   assert.equal(cspHeaderName("enforce"), "Content-Security-Policy");

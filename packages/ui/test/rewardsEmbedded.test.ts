@@ -5,28 +5,28 @@ import {
   resolveRewardsOrigin,
   REWARDS_PARTITION,
   REWARDS_CONTEXT_EVENT,
-} from "@luan/shared";
+} from "@quin/shared";
 
 describe("Rewards embedded contract", () => {
   it("直接使用新分区和事件，旧主页不再受信任", () => {
-    expect(REWARDS_PARTITION).toBe("persist:luan-rewards");
-    expect(REWARDS_CONTEXT_EVENT).toBe("luan-rewards-context");
+    expect(REWARDS_PARTITION).toBe("persist:quin-rewards");
+    expect(REWARDS_CONTEXT_EVENT).toBe("quin-rewards-context");
     for (const lang of ["cn", "en"]) {
-      expect(isTrustedRewardsUrl(`https://www.luanwork.com/${lang}/referrals?embedded=app`)).toBe(false);
+      expect(isTrustedRewardsUrl(`https://www.quinwork.com/${lang}/referrals?embedded=app`)).toBe(false);
       expect(
         isTrustedRewardsUrl(`http://localhost:3000/${lang}/referrals?embedded=app`, { dev: true }),
       ).toBe(false);
     }
   });
   it("解析三环境及 cn/en 和主题", () => {
-    expect(resolveRewardsOrigin({ env: "test", dev: true })).toBe("https://www.luanwork.com");
-    expect(resolveRewardsOrigin({ env: "production", dev: true })).toBe("https://www.luanwork.com");
-    expect(resolveRewardsOrigin({ env: "test" })).toBe("https://www.luanwork.com");
-    expect(resolveRewardsOrigin({ env: "production" })).toBe("https://www.luanwork.com");
-    expect(buildRewardsUrl("https://www.luanwork.com", "zh-CN", "zai-light")).toBe(
-      "https://www.luanwork.com/cn/rewards?embedded=app&theme=zai-light",
+    expect(resolveRewardsOrigin({ env: "test", dev: true })).toBe("https://www.quinwork.com");
+    expect(resolveRewardsOrigin({ env: "production", dev: true })).toBe("https://www.quinwork.com");
+    expect(resolveRewardsOrigin({ env: "test" })).toBe("https://www.quinwork.com");
+    expect(resolveRewardsOrigin({ env: "production" })).toBe("https://www.quinwork.com");
+    expect(buildRewardsUrl("https://www.quinwork.com", "zh-CN", "zai-light")).toBe(
+      "https://www.quinwork.com/cn/rewards?embedded=app&theme=zai-light",
     );
-    expect(buildRewardsUrl("https://www.luanwork.com", "en-US", "zai-dark")).toContain(
+    expect(buildRewardsUrl("https://www.quinwork.com", "en-US", "zai-dark")).toContain(
       "/en/rewards?",
     );
   });
@@ -36,20 +36,20 @@ describe("Rewards embedded contract", () => {
         "http://localhost:3000",
       );
       expect(resolveRewardsOrigin({ env, override: "http://localhost:3000" })).toBe(
-        env === "test" ? "https://www.luanwork.com" : "https://www.luanwork.com",
+        env === "test" ? "https://www.quinwork.com" : "https://www.quinwork.com",
       );
     }
   });
   it("只允许可信 origin 和精确 rewards 路径", () => {
     expect(resolveRewardsOrigin({ env: "production", override: "not-a-url" })).toBe(
-      "https://www.luanwork.com",
+      "https://www.quinwork.com",
     );
-    expect(isTrustedRewardsUrl("https://www.luanwork.com/en/rewards?embedded=app")).toBe(true);
+    expect(isTrustedRewardsUrl("https://www.quinwork.com/en/rewards?embedded=app")).toBe(true);
     for (const url of [
-      "https://www.luanwork.com.evil.test/en/rewards?embedded=app",
-      "https://user@luan.z.ai/en/rewards?embedded=app",
-      "https://www.luanwork.com/en/rewards-fake?embedded=app",
-      "https://www.luanwork.com/en/rewards",
+      "https://www.quinwork.com.evil.test/en/rewards?embedded=app",
+      "https://user@quin.z.ai/en/rewards?embedded=app",
+      "https://www.quinwork.com/en/rewards-fake?embedded=app",
+      "https://www.quinwork.com/en/rewards",
       "http://localhost:3000/en/rewards?embedded=app",
     ]) {
       expect(isTrustedRewardsUrl(url)).toBe(false);

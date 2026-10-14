@@ -1,12 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { atomicWritePrivateTextFile, withFileLock } from "@luan/shared/node";
+import { atomicWritePrivateTextFile, withFileLock } from "@quin/shared/node";
 import {
   botsConfigFileSchema,
   botsStateFileSchema,
   type BotsConfigFile,
   type BotsStateFile,
-} from "@luan/shared";
+} from "@quin/shared";
 import { getAppConfigDir } from "../paths.js";
 import {
   BOTS_CONFIG_FILE,

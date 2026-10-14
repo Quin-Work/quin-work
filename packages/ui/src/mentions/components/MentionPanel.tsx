@@ -7,7 +7,7 @@ import {
   TID_PROMPT_SUGGESTION_SECTION,
   TID_PROMPT_SUGGESTION_STATUS,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { cn } from "@/components/lib/utils.js";
 import { Info, LoaderIcon } from "lucide-react";
 import {

@@ -8,7 +8,7 @@ import type {
 } from "react";
 import type { GroupImperativeHandle, Layout, PanelImperativeHandle } from "react-resizable-panels";
 import { GripHorizontal, LoaderIcon } from "lucide-react";
-import { TID_APP_HEADER } from "@luan/shared";
+import { TID_APP_HEADER } from "@quin/shared";
 // 保活：workspace tab 真正关闭时，按 workspaceKey 回收 side pane terminal 的常驻 PTY/xterm。
 // 对称下侧 Terminal.tsx 的 openWorkspaceKeys 回收。
 import { sidePaneTerminalSessionRegistry } from "@/terminal/sidePaneTerminalSessionRegistry.js";
@@ -106,7 +106,7 @@ import {
   type WorkspaceBodySideBySideLayout,
 } from "@/app-shell/workspaceBodyPanelLayout.js";
 import { getGitDirtyFileCount } from "@/git-branch-switcher/display.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { getPathLeaf, toFileUrl } from "@/lib/path.js";
 import { shouldOpenAssistantHtmlInBrowser } from "@/lib/assistantPreviewCards.js";
@@ -136,19 +136,19 @@ import {
 } from "@/workspace-file-tree/model.js";
 import type { WorkspaceShellLayoutProps } from "@/app-shell/types.js";
 import { useTabStoreApi } from "@/store/TabStoreProvider.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
-import type { ComposerMentionPrefill } from "@/store/luanSessionStoreTypes.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
+import type { ComposerMentionPrefill } from "@/store/quinSessionStoreTypes.js";
 
 const WEB_REMOTE_CONTROL_MOBILE_QUERY = "(max-width: 767px)";
 const WEB_REMOTE_CONTROL_COLLAPSE_ONCE_SESSION_KEY =
-  "luan:web-remote-control:collapse-navigation-once";
+  "quin:web-remote-control:collapse-navigation-once";
 const WEB_REMOTE_CONTROL_VIEWPORT_HEIGHT_FALLBACK_PX = 800;
 const WEB_REMOTE_CONTROL_DRAG_CLICK_THRESHOLD_PX = 4;
 const WORKSPACE_SIDEBAR_DEFAULT_WIDTH_PX = 264;
 const WORKSPACE_SIDEBAR_MIN_WIDTH_PX = 264;
 const WORKSPACE_SIDEBAR_MAX_WIDTH_RATIO = 0.5;
 const WORKSPACE_SIDEBAR_WIDTH_STORAGE_KEY =
-  "luan:workspace-shell:sidebar-width-px";
+  "quin:workspace-shell:sidebar-width-px";
 const LEGACY_WORKSPACE_SHELL_LAYOUT_STORAGE_KEY =
   "react-resizable-panels:workspace-shell-layout:sidebar:content";
 const WORKSPACE_SIDEBAR_RESIZE_KEYBOARD_STEP_PX = 16;
@@ -360,7 +360,7 @@ export const WorkspaceShellLayout = memo(
     isDesktop,
     isMacDesktop,
     isWindowsDesktop,
-    workspaceShellLuanState,
+    workspaceShellQuinState,
     theme,
     isMacFullscreen,
     desktopWindowChromeState,
@@ -435,7 +435,7 @@ export const WorkspaceShellLayout = memo(
     handleToggleBrowser,
     handleOpenBrowserTab,
     handleOpenBrowserPermissionSettings,
-    // luan 专属入口：画布 / 审计 / 资料库主视图（上游没有这三个面板）。
+    // quin 专属入口：画布 / 审计 / 资料库主视图（上游没有这三个面板）。
     handleOpenCanvas,
     handleOpenAudit,
     handleOpenLibrary,
@@ -473,7 +473,7 @@ export const WorkspaceShellLayout = memo(
     setGitSelectedSourceId,
     taskFindDialogProps,
   }: WorkspaceShellLayoutProps) {
-    const { intl } = useLuanIntl();
+    const { intl } = useQuinIntl();
     const isOfficeMode = useIsOfficeMode();
     const baseServices = useBaseWorkspaceServices();
     const tabStoreApi = useTabStoreApi();
@@ -555,7 +555,7 @@ export const WorkspaceShellLayout = memo(
     usePaneSessionPersistence({
       workspaceKey,
       activeSessionId: activeTaskId,
-      draftFocusVersion: workspaceShellLuanState.draftFocusVersion,
+      draftFocusVersion: workspaceShellQuinState.draftFocusVersion,
       enabled: !isWebRemoteControlShell,
       selectSession: (sessionId) =>
         handleSelectTask(workspaceAbsPath, sessionId, workspaceIdentity),
@@ -645,7 +645,7 @@ export const WorkspaceShellLayout = memo(
     });
 
     // ============================================================
-    // luan：右侧面板全屏 + 会话列/右面板分栏收敛（v3.15.1 整合时自 ours 移植）
+    // quin：右侧面板全屏 + 会话列/右面板分栏收敛（v3.15.1 整合时自 ours 移植）
     // ============================================================
     /**
      * 右侧面板的「全屏」：把**会话列折叠**、右面板撑满右侧整块区域（左侧导航保留），
@@ -802,7 +802,7 @@ export const WorkspaceShellLayout = memo(
       reconcileWorkspaceBodyLayout();
     }, [reconcileWorkspaceBodyLayout]);
 
-    // luan：全屏时会话列是**故意**折到 0 的，"窗口太窄"的自动收起策略不能把它当证据。
+    // quin：全屏时会话列是**故意**折到 0 的，"窗口太窄"的自动收起策略不能把它当证据。
     // 单独用 ref 同步（theirs 形状的 conversationAutoCollapseStateRef 没有全屏这个键）。
     const isSidePaneFullscreenRef = useRef(false);
     useEffect(() => {
@@ -835,7 +835,7 @@ export const WorkspaceShellLayout = memo(
         return;
       }
 
-     // luan：全屏时返回 null——两个自动收起分支都按"量不到宽度"直接返回，
+     // quin：全屏时返回 null——两个自动收起分支都按"量不到宽度"直接返回，
       // 避免窗口缩放把全屏（会话列 0 宽）误判成"太窄"而顺手关掉面板/侧栏。
       const readConversationWidthPx = () => {
         if (isSidePaneFullscreenRef.current) {
@@ -1807,8 +1807,8 @@ export const WorkspaceShellLayout = memo(
       (
         targetWorkspacePath: string,
         targetWorkspaceIdentity?: string,
-        targetWorkspacePurpose?: import("@luan/shared").WorkspacePurpose,
-        createSource?: import("@luan/shared").SessionCreateSource,
+        targetWorkspacePurpose?: import("@quin/shared").WorkspacePurpose,
+        createSource?: import("@quin/shared").SessionCreateSource,
       ) => {
         showChatMainView();
         handleStartDraftInWorkspace(
@@ -1866,7 +1866,7 @@ export const WorkspaceShellLayout = memo(
     ]);
     const handleSelectComposerPlugin = useCallback(
       (mention: ComposerMentionPrefill) => {
-        useLuanSessionStore
+        useQuinSessionStore
           .getState()
           .requestComposerTextInsert(
             workspaceAbsPath,
@@ -2275,7 +2275,7 @@ export const WorkspaceShellLayout = memo(
     ) {
       return (
         <DesktopWindowFrame
-          title={`Luan Work / ${getPathLeaf(workspaceAbsPath)}`}
+          title={`Quin Work / ${getPathLeaf(workspaceAbsPath)}`}
           showHeader
           isDesktop={isDesktop}
           isMacDesktop={isMacDesktop}
@@ -2337,7 +2337,7 @@ export const WorkspaceShellLayout = memo(
                     providerWorkspaceConfigPath={providerConfigFile.path}
                     providerWorkspaceConfigExists={providerConfigFile.exists}
                     providerWorkspaceConfigLoading={providerConfigFile.loading}
-                    workspaceHeaderState={workspaceShellLuanState}
+                    workspaceHeaderState={workspaceShellQuinState}
                     gitSummary={gitState.summary}
                     gitDirtyFileCount={gitDirtyFileCount}
                     isMacDesktop={isMacDesktop}
@@ -2539,7 +2539,7 @@ export const WorkspaceShellLayout = memo(
         navigateToRun={handleNavigateToLaunchedRun}
       >
       <DesktopWindowFrame
-        title={`Luan Work / ${getPathLeaf(workspaceAbsPath)}`}
+        title={`Quin Work / ${getPathLeaf(workspaceAbsPath)}`}
         showHeader
         isDesktop={isDesktop}
         isMacDesktop={isMacDesktop}
@@ -2564,7 +2564,7 @@ export const WorkspaceShellLayout = memo(
             data-workspace-sidebar-panel="true"
             id="sidebar"
             className={cn(
-              // luan：桌面=固定列 + 可见性过渡；窄窗口=fixed 浮层抽屉（PRD FR-8.6）。
+              // quin：桌面=固定列 + 可见性过渡；窄窗口=fixed 浮层抽屉（PRD FR-8.6）。
               resolveWorkspaceSidebarPanelClass({ isMobileViewport, isSidebarPanelVisible }),
               // 修复原因：拖动侧栏宽度时如果继续过渡 width，会让指针移动和实际宽度之间产生滞后。
               // 拖拽 active 通过 DOM 标记切 transition，避免 pointerdown/up 为了切 class 重渲染整棵 workspace。
@@ -2838,7 +2838,7 @@ export const WorkspaceShellLayout = memo(
                           providerWorkspaceConfigPath={providerConfigFile.path}
                           providerWorkspaceConfigExists={providerConfigFile.exists}
                           providerWorkspaceConfigLoading={providerConfigFile.loading}
-                          workspaceHeaderState={workspaceShellLuanState}
+                          workspaceHeaderState={workspaceShellQuinState}
                           gitSummary={gitState.summary}
                           gitDirtyFileCount={gitDirtyFileCount}
                           isMacDesktop={isMacDesktop}
@@ -2900,7 +2900,7 @@ export const WorkspaceShellLayout = memo(
                       </Button>
                     ) : null}
                     <div className="min-h-0 flex-1 overflow-hidden">
-                      {/* 资料库是主视图（luan，对齐 WorkBuddy）：侧栏入口在左栏右侧整区展开。 */}
+                      {/* 资料库是主视图（quin，对齐 WorkBuddy）：侧栏入口在左栏右侧整区展开。 */}
                       {workspaceMainView === "library" ? (
                         <ScopedErrorBoundary
                           scope="library-main"

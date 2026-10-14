@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AssistantCodeCommentCards } from "@/AssistantCodeCommentCards.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import {
   buildAssistantCodeCommentCards,
   projectAssistantCodeComments,
@@ -39,7 +39,7 @@ describe("web remote control Assistant code-comment capability", () => {
     );
     const ordinaryWebServerRoot = sliceBetween(
       source,
-      'document.title = "Luan Work - Web + Server";',
+      'document.title = "Quin Work - Web + Server";',
       "} catch (error) {",
     );
 
@@ -66,7 +66,7 @@ describe("web remote control Assistant code-comment capability", () => {
 
     render(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(AssistantCodeCommentCards, {
           cards,

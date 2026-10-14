@@ -14,7 +14,7 @@ export { TEAM_ROLES, hasAtLeastTeamRole, isTeamRole } from "./teamRoles.js";
 export type { TeamRole } from "./teamRoles.js";
 
 /**
- * 团队与项目的成员/角色仓库（PRD-Luan-Work.md FR-4.3，P0）。
+ * 团队与项目的成员/角色仓库（PRD-Quin-Work.md FR-4.3，P0）。
  *
  * 角色集合取自 PRD 1157 行（FR-5.2）：`owner / admin / member / viewer`。
  *
@@ -74,7 +74,7 @@ export interface Project {
 /**
  * 错误类型定义在 `teamError.ts`（叶子模块，避免 `teamRepo` / `teamLifecycle` /
  * `inviteRepo` 之间出现运行时的循环依赖），这里**再导出一遍**：既有 import 路径
- * （含 `@luan/services/node`）与既有测试一行都不用改。
+ * （含 `@quin/services/node`）与既有测试一行都不用改。
  */
 export { TeamError } from "./teamError.js";
 

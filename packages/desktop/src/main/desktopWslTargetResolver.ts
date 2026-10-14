@@ -1,5 +1,5 @@
-import type { RemoteTarget } from "@luan/shared";
-import { WSLBackend } from "@luan/server/remote/wsl-backend.js";
+import type { RemoteTarget } from "@quin/shared";
+import { WSLBackend } from "@quin/server/remote/wsl-backend.js";
 
 type WslTarget = Extract<RemoteTarget, { kind: "wsl" }>;
 

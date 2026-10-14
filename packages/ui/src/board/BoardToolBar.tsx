@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   BOARD_TOOL_DROP_ORDER,
   BOARD_TOOL_GROUP_SIZES,
@@ -70,7 +70,7 @@ const PAD = 16; // dock 内边距 + 边框
 
 export interface BoardToolBarProps {
   readonly geoKind: string;
-  /** ⋮ 菜单内容（宿主组装：官方对齐项 + Luan 扩展）。 */
+  /** ⋮ 菜单内容（宿主组装：官方对齐项 + Quin 扩展）。 */
   readonly menu: ReactNode;
   readonly onGeoKindChange: (kind: string) => void;
   readonly onImagePick: () => void;
@@ -93,7 +93,7 @@ export function BoardToolBar({
   theme,
   tool,
 }: BoardToolBarProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [styleTrayOpen, setStyleTrayOpen] = useState(false);
   const [geoPopOpen, setGeoPopOpen] = useState(false);
   const [hiddenTools, setHiddenTools] = useState<readonly string[]>([]);

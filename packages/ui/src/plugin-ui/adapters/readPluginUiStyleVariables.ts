@@ -1,4 +1,4 @@
-import type { McpAppsStyleVariables } from "@luan/shared/mcp-apps";
+import type { McpAppsStyleVariables } from "@quin/shared/mcp-apps";
 import { buildPluginUiStyleVariables } from "../domain/pluginUiStyleVariables.js";
 
 /**

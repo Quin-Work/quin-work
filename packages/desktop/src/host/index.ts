@@ -24,7 +24,7 @@ import {
   ChannelServer,
   type IChannelServer,
   LoggingChannelServer,
-} from "@luan/rpc";
+} from "@quin/rpc";
 import { createBrowserControlMainBridge } from "./browserControlMainBridge.js";
 import { materializeBrowserRecordingArtifact } from "./browserRecordingArtifactMaterializer.js";
 import {
@@ -39,13 +39,13 @@ import {
   IOnboardingRecordService,
   IWindowControllerService,
   IConversationShareService,
-  ILuanAgentService,
-  ILuanTaskService,
-  ILuanSessionService,
+  IQuinAgentService,
+  IQuinTaskService,
+  IQuinSessionService,
   ICuaPipSessionService,
-  createLuanAgentConnectionScope,
-  type LuanAgentV4ClientMode,
-} from "@luan/services";
+  createQuinAgentConnectionScope,
+  type QuinAgentV4ClientMode,
+} from "@quin/services";
 import {
   createLocalServices,
   getOffPeakRequestAuthBuilder,
@@ -66,7 +66,7 @@ import {
   type HostApiNetworkTransport,
   type OffPeakRequestAuthBuilder,
   resolveHostNetworkPolicyOptions,
-} from "@luan/services/node";
+} from "@quin/services/node";
 import { createHostResourceUsageResponder } from "./hostResourceUsage.js";
 import {
   assertBoundSessionDispatchable,
@@ -75,9 +75,9 @@ import {
 import {
   HostMessageTypes,
   HostResponseTypes,
-  LUAN_VERSION,
+  QUIN_VERSION,
   formatLogPrefix,
-  formatLuanHostProcessName,
+  formatQuinHostProcessName,
   formatZodError,
   buildRemoteWorkspaceIdentity,
   buildRemoteEnvironmentKey,
@@ -85,18 +85,18 @@ import {
   isRemoteWorkspaceIdentity,
   resolveWorkspaceKey,
   formatModelPickerValue,
-  type LuanPromptAttachment,
-  type LuanStreamEvent,
-  type LuanTaskMeta,
+  type QuinPromptAttachment,
+  type QuinStreamEvent,
+  type QuinTaskMeta,
   type TaskStreamMirrorableEvent,
   type TraceId,
-  type LuanTaskMode,
+  type QuinTaskMode,
   type WindowHostAttachmentScope,
-  type LuanAutomation,
-  type LuanAutomationRun,
-  type LuanAutomationRunOutcome,
+  type QuinAutomation,
+  type QuinAutomationRun,
+  type QuinAutomationRunOutcome,
   type ModelSelection,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   parseHostIncomingMessageEvent,
   rejectUnavailableAttachedServicePort,
@@ -111,8 +111,8 @@ import type {
   RemoteRuntimeNetworkOptions,
   RemoteAssetNetworkPort,
   RemoteConnection,
-} from "@luan/server/remote";
-import type { RemoteTarget } from "@luan/shared";
+} from "@quin/server/remote";
+import type { RemoteTarget } from "@quin/shared";
 import { wrapElectronPort } from "./electronPort.js";
 import { createTaskRealtimeBridgeForHostInit } from "./taskRealtimeBridge.js";
 import { resolveRpcLogLevel } from "./rpcLogLevel.js";
@@ -157,7 +157,7 @@ import {
 import { pushDynamicWorkflowUserModeToRemoteHosts } from "./remoteDynamicWorkflowUserMode.js";
 import { createWindowHostControllerRuntime } from "./windowHostControllerService.js";
 import { resolveAutomationSubmissionModelSelection } from "./automationModelSelection.js";
-import { createRemoteConnectionProgressContext } from "@luan/server/remote/remoteConnectionProgressContext.js";
+import { createRemoteConnectionProgressContext } from "@quin/server/remote/remoteConnectionProgressContext.js";
 type RemoteBackendHostConnection = RemoteConnection & {
   backend: IRemoteBackend;
 };
@@ -182,7 +182,7 @@ const hostRemoteMediaRequestLimiter = {
   getState: () => ({ active: activeRemoteMediaRequests, limit: 4 }),
 };
 const remoteMediaRangePreviewEnabled =
-  process.env["LUAN_REMOTE_MEDIA_RANGE_PREVIEW_ENABLED"] !== "0";
+  process.env["QUIN_REMOTE_MEDIA_RANGE_PREVIEW_ENABLED"] !== "0";
 
 type RemoteAssetDirs = Pick<
   ConnectOptions,
@@ -193,8 +193,8 @@ const { parentPort } = process;
 const hostNetworkCapture = createHostNetworkCapture(parentPort);
 
 // 进程检索体验优化：host 由 utilityProcess 拉起时外壳仍是 Electron Helper，
-// 这里根据 main 传入的窗口 label 补一层稳定的 luan-* title，方便系统进程列表过滤。
-process.title = formatLuanHostProcessName(process.env["LUAN_PROCESS_LABEL"]);
+// 这里根据 main 传入的窗口 label 补一层稳定的 quin-* title，方便系统进程列表过滤。
+process.title = formatQuinHostProcessName(process.env["QUIN_PROCESS_LABEL"]);
 
 type HostLogLevel = "info" | "warn" | "error";
 
@@ -317,7 +317,7 @@ const remoteConnectionProgressContext = createRemoteConnectionProgressContext({
 });
 
 function writeHostLog(level: HostLogLevel, ...args: unknown[]): void {
-  const prefix = formatLogPrefix("luan-host", process.pid);
+  const prefix = formatLogPrefix("quin-host", process.pid);
   const consoleFn =
     level === "error" ? rawConsole.error : level === "warn" ? rawConsole.warn : rawConsole.log;
   consoleFn(prefix, ...args);
@@ -340,7 +340,7 @@ function createFullFeedbackLogArchiveViaMain(
       onProgress: options?.onProgress,
     });
     // 问题反馈以前在 host service 内走 compactLogArchive 的 full fallback，
-    // 收集范围和“导出日志”不一致，缺少 luan-cli 日志、rollout/debug 以及导出链路脱敏。
+    // 收集范围和“导出日志”不一致，缺少 quin-cli 日志、rollout/debug 以及导出链路脱敏。
     // 这里把完整日志打包委托给 main process 的导出日志同源逻辑，host 只拿 zip 路径继续上传。
     try {
       parentPort.postMessage({
@@ -441,13 +441,13 @@ function disposeOffPeakRunSubscription(key: string): void {
 
 /** 终态回填 files_changed：复用现有 task diff 汇总（工具写盘型统计，Bash 改动不计入，接受）。 */
 async function resolveOffPeakFilesChanged(params: {
-  luanTaskService: ILuanTaskService;
+  quinTaskService: IQuinTaskService;
   taskId: string;
   workspacePath: string;
   workspaceIdentity?: string;
 }): Promise<number | undefined> {
   try {
-    const snapshot = await params.luanTaskService.getTaskSnapshot({
+    const snapshot = await params.quinTaskService.getTaskSnapshot({
       taskId: params.taskId,
       workspacePath: params.workspacePath,
       ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
@@ -464,12 +464,12 @@ async function resolveOffPeakFilesChanged(params: {
 
 /** loop 终态 → off_peak_tasks 终态：succeeded→completed、stopped→cancelled（用户手动停止）、其余→failed。 */
 async function finalizeOffPeakRun(params: {
-  luanTaskService: ILuanTaskService;
+  quinTaskService: IQuinTaskService;
   offPeakTaskId: string;
   taskId: string;
   workspacePath: string;
   workspaceIdentity?: string;
-  outcome: LuanAutomationRunOutcome;
+  outcome: QuinAutomationRunOutcome;
   error?: string;
 }): Promise<void> {
   // 自动续跑：票据过期（active 3h 到期 / ready 废票）不是失败——
@@ -509,7 +509,7 @@ async function finalizeOffPeakRun(params: {
     `off-peak run finished task=${params.offPeakTaskId} status=${status} filesChanged=${filesChanged ?? "n/a"}`,
   );
   // 后台完成统一置未读，打开 task 时由导航链路清除（与 cron 同款）。
-  void params.luanTaskService.setTaskUnread({
+  void params.quinTaskService.setTaskUnread({
     taskId: params.taskId,
     workspacePath: params.workspacePath,
     ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
@@ -518,7 +518,7 @@ async function finalizeOffPeakRun(params: {
 }
 
 function trackOffPeakRunOutcome(params: {
-  luanTaskService: ILuanTaskService;
+  quinTaskService: IQuinTaskService;
   offPeakTaskId: string;
   taskId: string;
   traceId: TraceId;
@@ -527,12 +527,12 @@ function trackOffPeakRunOutcome(params: {
 }): void {
   const key = offPeakRunSubscriptionKey(params.taskId, params.traceId);
   disposeOffPeakRunSubscription(key);
-  const disposable = params.luanTaskService.onDynamicTaskTerminalOutcome(params.taskId)(
+  const disposable = params.quinTaskService.onDynamicTaskTerminalOutcome(params.taskId)(
     (result) => {
       if (result.inputId !== params.traceId) return;
       disposeOffPeakRunSubscription(key);
       void finalizeOffPeakRun({
-        luanTaskService: params.luanTaskService,
+        quinTaskService: params.quinTaskService,
         offPeakTaskId: params.offPeakTaskId,
         taskId: params.taskId,
         workspacePath: params.workspacePath,
@@ -554,9 +554,9 @@ async function dispatchOffPeakRun(request: OffPeakRunDispatchRequest): Promise<{
   conversationId: string;
   sessionId: string;
 }> {
-  const luanTaskService = activeServices?.getOptional(ILuanTaskService);
-  if (!luanTaskService) {
-    throw new Error("Luan task service is not initialized.");
+  const quinTaskService = activeServices?.getOptional(IQuinTaskService);
+  if (!quinTaskService) {
+    throw new Error("Quin task service is not initialized.");
   }
   const runtime = await ensureOffPeakRuntime();
   if (!runtime) {
@@ -592,21 +592,21 @@ async function dispatchOffPeakRun(request: OffPeakRunDispatchRequest): Promise<{
         workspaceIdentity: request.workspaceIdentity,
       };
       const [deletedIds, tasks] = await Promise.all([
-        luanTaskService.listDeletedTaskIds(workspaceScope),
-        luanTaskService.listTasks(workspaceScope),
+        quinTaskService.listDeletedTaskIds(workspaceScope),
+        quinTaskService.listTasks(workspaceScope),
       ]);
       assertBoundSessionDispatchable({
         sessionId: taskId,
         deleted: deletedIds.includes(taskId),
         running: tasks.find((task) => task.taskId === taskId)?.status === "running",
       });
-      await luanTaskService.resumeTask({
+      await quinTaskService.resumeTask({
         ...workspaceScope,
         taskId,
         // 绑定会话首次盖章归属标记，侧栏归入闲时分组（机制同 cron targetTaskId）。
         offPeakTaskId: request.offPeakTaskId,
       });
-      await luanTaskService.setConfigOption({
+      await quinTaskService.setConfigOption({
         taskId,
         traceId,
         configId: "mode",
@@ -619,7 +619,7 @@ async function dispatchOffPeakRun(request: OffPeakRunDispatchRequest): Promise<{
       // 不能复用 task ID，也不能依赖同毫秒时间戳避免碰撞。
       traceId = `${request.offPeakTaskId}:resume:${randomUUID()}` as TraceId;
       promptContent = OFF_PEAK_RESUME_PROMPT;
-      await luanTaskService.resumeTask({
+      await quinTaskService.resumeTask({
         taskId,
         workspacePath: request.workspacePath,
         workspaceIdentity: request.workspaceIdentity,
@@ -627,7 +627,7 @@ async function dispatchOffPeakRun(request: OffPeakRunDispatchRequest): Promise<{
         offPeakTaskId: request.offPeakTaskId,
       });
       // 权限模式随派发下发（resume 后显式设置，幂等）。
-      await luanTaskService.setConfigOption({
+      await quinTaskService.setConfigOption({
         taskId,
         traceId,
         configId: "mode",
@@ -635,12 +635,12 @@ async function dispatchOffPeakRun(request: OffPeakRunDispatchRequest): Promise<{
       });
       // 档位是 idle Selection 的一部分，只在 sendPrompt 注入；单独写档位会污染用户会话。
     } else {
-      const task = await luanTaskService.createTask({
+      const task = await quinTaskService.createTask({
         workspacePath: request.workspacePath,
         workspaceIdentity: request.workspaceIdentity,
         // 空 Session 沿用普通初始化；idle Selection 只在下方执行中注入。
         // 在此写入会让闲时轮结束后的普通消息继续使用无票的隐藏 Provider。
-        mode: request.permissionMode as LuanTaskMode,
+        mode: request.permissionMode as QuinTaskMode,
         // 闲时任务是无界面的 createTask + sendPrompt 连续派发；空 session 必须在首条
         // V4 admission 内先持久化，否则 session_input 外键会先于 session 主记录写入。
         deferPersistenceUntilFirstPrompt: true,
@@ -652,14 +652,14 @@ async function dispatchOffPeakRun(request: OffPeakRunDispatchRequest): Promise<{
     }
     trackedKey = offPeakRunSubscriptionKey(taskId, traceId);
     trackOffPeakRunOutcome({
-      luanTaskService,
+      quinTaskService,
       offPeakTaskId: request.offPeakTaskId,
       taskId,
       traceId,
       workspacePath: request.workspacePath,
       ...(request.workspaceIdentity ? { workspaceIdentity: request.workspaceIdentity } : {}),
     });
-    await luanTaskService.sendPrompt({
+    await quinTaskService.sendPrompt({
       taskId,
       traceId,
       content: promptContent,
@@ -695,7 +695,7 @@ interface CronRunDispatchRequest {
   prompt: string;
   targetTaskId?: string;
   modelSelection?: ModelSelection;
-  mode?: LuanTaskMode;
+  mode?: QuinTaskMode;
   workspacePath: string;
   workspaceIdentity?: string;
 }
@@ -744,7 +744,7 @@ function markCronRunOutcome(params: {
   workspaceKey: string;
   scheduledAt: number | null;
   trigger: "schedule" | "manual";
-  outcome: LuanAutomationRunOutcome;
+  outcome: QuinAutomationRunOutcome;
   error?: string;
 }): void {
   void recordCronRunOutcomeBestEffort({
@@ -762,7 +762,7 @@ function disposeCronRunSubscription(key: string): void {
 }
 
 async function applyCronRunConfigToExistingTask(params: {
-  luanTaskService: ILuanTaskService;
+  quinTaskService: IQuinTaskService;
   taskId: string;
   traceId: TraceId;
   modelSelection?: ModelSelection;
@@ -771,18 +771,18 @@ async function applyCronRunConfigToExistingTask(params: {
   let thoughtAppliedWithModel = false;
   let modeAppliedWithModel = false;
   if (params.modelSelection) {
-    await params.luanTaskService.setAutomationSessionConfig({
+    await params.quinTaskService.setAutomationSessionConfig({
       taskId: params.taskId,
       traceId: params.traceId,
       modelSelection: params.modelSelection,
       thoughtLevel: params.modelSelection.options?.reasoningLevel,
-      mode: params.mode?.trim() as LuanTaskMode | undefined,
+      mode: params.mode?.trim() as QuinTaskMode | undefined,
     });
     thoughtAppliedWithModel = true;
     modeAppliedWithModel = true;
   }
   if (!modeAppliedWithModel && params.mode?.trim()) {
-    await params.luanTaskService.setConfigOption({
+    await params.quinTaskService.setConfigOption({
       taskId: params.taskId,
       traceId: params.traceId,
       configId: "mode",
@@ -790,7 +790,7 @@ async function applyCronRunConfigToExistingTask(params: {
     });
   }
   if (!thoughtAppliedWithModel && params.modelSelection?.options?.reasoningLevel) {
-    await params.luanTaskService.setConfigOption({
+    await params.quinTaskService.setConfigOption({
       taskId: params.taskId,
       traceId: params.traceId,
       configId: "thought_level",
@@ -800,7 +800,7 @@ async function applyCronRunConfigToExistingTask(params: {
 }
 
 function trackCronRunOutcome(params: {
-  luanTaskService: ILuanTaskService;
+  quinTaskService: IQuinTaskService;
   taskId: string;
   traceId: TraceId;
   workspacePath: string;
@@ -814,7 +814,7 @@ function trackCronRunOutcome(params: {
   const key = cronRunSubscriptionKey(params.taskId, params.traceId);
   disposeCronRunSubscription(key);
   markCronRunOutcome({ ...params, outcome: "running" });
-  const disposable = params.luanTaskService.onDynamicTaskTerminalOutcome(params.taskId)(
+  const disposable = params.quinTaskService.onDynamicTaskTerminalOutcome(params.taskId)(
     (result) => {
       if (result.inputId !== params.traceId) return;
       void settleCronRunTerminalOutcome({
@@ -825,7 +825,7 @@ function trackCronRunOutcome(params: {
         logWarn: (message, error) => logger.warn(message, error),
       });
       // 定时任务在后台完成后统一置为未读，真正打开 task 时再由导航链路清除。
-      void params.luanTaskService.setTaskUnread({
+      void params.quinTaskService.setTaskUnread({
         taskId: params.taskId,
         workspacePath: params.workspacePath,
         ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
@@ -859,9 +859,9 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
   sessionId: string;
 }> {
   const targetServices = resolveAutomationTargetServices(request);
-  const luanTaskService = targetServices.getOptional(ILuanTaskService);
-  if (!luanTaskService) {
-    throw new Error("Luan task service is not initialized.");
+  const quinTaskService = targetServices.getOptional(IQuinTaskService);
+  if (!quinTaskService) {
+    throw new Error("Quin task service is not initialized.");
   }
   const modelSelectionService = targetServices.getOptional(IModelSelectionService);
   if (!modelSelectionService) {
@@ -893,7 +893,7 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
   try {
     const task = request.targetTaskId
       ? { taskId: request.targetTaskId }
-      : await luanTaskService.createTask({
+      : await quinTaskService.createTask({
           workspacePath: request.workspacePath,
           workspaceIdentity: request.workspaceIdentity,
           model: formatModelPickerValue(submissionModelSelection),
@@ -908,7 +908,7 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
     if (request.targetTaskId) {
       // 绑定会话在 app 重启或切换 workspace 后通常不处于 active；旧实现直接
       // setConfig/sendPrompt 会立即报 Session is not active，看起来像「立即运行」没有触发。
-      await luanTaskService.resumeTask({
+      await quinTaskService.resumeTask({
         taskId: task.taskId,
         workspacePath: request.workspacePath,
         workspaceIdentity: request.workspaceIdentity,
@@ -917,7 +917,7 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
         automationId: request.automationId,
       });
       await applyCronRunConfigToExistingTask({
-        luanTaskService,
+        quinTaskService,
         taskId: task.taskId,
         traceId: promptTraceId,
         modelSelection: submissionModelSelection,
@@ -947,7 +947,7 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
     }
     trackedKey = cronRunSubscriptionKey(task.taskId, promptTraceId);
     trackCronRunOutcome({
-      luanTaskService,
+      quinTaskService,
       taskId: task.taskId,
       traceId: promptTraceId,
       workspacePath: request.workspacePath,
@@ -958,7 +958,7 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
       scheduledAt,
       trigger,
     });
-    await luanTaskService.sendPrompt({
+    await quinTaskService.sendPrompt({
       taskId: task.taskId,
       traceId: promptTraceId,
       content: request.prompt,
@@ -982,8 +982,8 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
 }
 
 async function dispatchManualAutomationRun(params: {
-  automation: LuanAutomation;
-  run: LuanAutomationRun;
+  automation: QuinAutomation;
+  run: QuinAutomationRun;
 }): Promise<void> {
   logger.info(
     `direct manual automation dispatch started automation=${params.automation.automationId} runId=${params.run.runId}`,
@@ -1128,7 +1128,7 @@ const workspaceTaskTracker = createHostWorkspaceTaskTracker((event) => {
   reportHostRunningTaskCount();
 });
 
-function isLuanTaskMeta(value: unknown): value is LuanTaskMeta {
+function isQuinTaskMeta(value: unknown): value is QuinTaskMeta {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -1141,11 +1141,11 @@ function isLuanTaskMeta(value: unknown): value is LuanTaskMeta {
   );
 }
 
-function isRemoteMirrorableStreamEvent(event: LuanStreamEvent): event is TaskStreamMirrorableEvent {
+function isRemoteMirrorableStreamEvent(event: QuinStreamEvent): event is TaskStreamMirrorableEvent {
   return event.type !== "task_stream_mirror_batch" && event.type !== "task_snapshot_updated";
 }
 
-function createReportingRemoteLuanTaskService<T extends object>(
+function createReportingRemoteQuinTaskService<T extends object>(
   service: T,
   options?: {
     reportRunningPromptCount?: boolean;
@@ -1154,8 +1154,8 @@ function createReportingRemoteLuanTaskService<T extends object>(
       taskId: string;
       traceId: TraceId;
       content: string;
-      attachments?: LuanPromptAttachment[];
-    }) => Promise<{ content: string; attachments?: LuanPromptAttachment[] }>;
+      attachments?: QuinPromptAttachment[];
+    }) => Promise<{ content: string; attachments?: QuinPromptAttachment[] }>;
   },
 ): T {
   const workspaceProxyState = createHostRemoteWorkspaceProxyState();
@@ -1167,7 +1167,7 @@ function createReportingRemoteLuanTaskService<T extends object>(
     });
   }
 
-  function subscribeSessionMessageRequests(target: T, meta: LuanTaskMeta): void {
+  function subscribeSessionMessageRequests(target: T, meta: QuinTaskMeta): void {
     const onDynamicWorkspaceEvent = Reflect.get(target, "onDynamicWorkspaceEvent");
     if (typeof onDynamicWorkspaceEvent !== "function") {
       return;
@@ -1193,7 +1193,7 @@ function createReportingRemoteLuanTaskService<T extends object>(
   }
 
   function rememberTaskMeta(result: unknown): void {
-    if (isLuanTaskMeta(result)) {
+    if (isQuinTaskMeta(result)) {
       workspaceProxyState.rememberTaskMeta(result);
       subscribeSessionMessageRequests(service, result);
       parentPort?.postMessage({
@@ -1233,12 +1233,12 @@ function createReportingRemoteLuanTaskService<T extends object>(
     taskId: string;
     traceId: TraceId;
     content: string;
-    attachments?: LuanPromptAttachment[];
+    attachments?: QuinPromptAttachment[];
   }): Promise<{
     taskId: string;
     traceId: TraceId;
     content: string;
-    attachments?: LuanPromptAttachment[];
+    attachments?: QuinPromptAttachment[];
   }> {
     if (!options?.materializePromptAttachments) {
       return params;
@@ -1256,7 +1256,7 @@ function createReportingRemoteLuanTaskService<T extends object>(
       taskId: string;
       traceId: TraceId;
       content: string;
-      attachments?: LuanPromptAttachment[];
+      attachments?: QuinPromptAttachment[];
     },
   ): Promise<unknown> {
     const taskRealtimePort = options?.taskRealtimePort;
@@ -1293,10 +1293,10 @@ function createReportingRemoteLuanTaskService<T extends object>(
 
     // 写路径（send/stop/交互回执）已收敛 v4 命令面；本镜像属**读路径**——
     // taskRealtimePort → 手机 relay → 手机端
-    // luanSessionStore 的整条消费链词表都是 LuanStreamEvent。两个方案的评估结论：
+    // quinSessionStore 的整条消费链词表都是 QuinStreamEvent。两个方案的评估结论：
     // a) relay 直接转发 v4 帧、手机端消费 v4 store（正解）：需要重做 relay stream-op
     //    协议 + 手机端 store；
-    // b) 帧→LuanStreamEvent 薄映射：等价复刻 adapter mapSessionEvent，
+    // b) 帧→QuinStreamEvent 薄映射：等价复刻 adapter mapSessionEvent，
     //    否决。
     // 结论：本镜像保持 legacy 源不动。
     const dynamicStreamEvent = Reflect.get(target, "onDynamicStreamEvent");
@@ -1305,7 +1305,7 @@ function createReportingRemoteLuanTaskService<T extends object>(
         ? dynamicStreamEvent.call(
             target,
             params.taskId,
-          )((event: LuanStreamEvent) => {
+          )((event: QuinStreamEvent) => {
             if (isRemoteMirrorableStreamEvent(event)) {
               taskRealtimePort.publishStreamOp(mirrorTarget, {
                 kind: "stream_event",
@@ -1318,19 +1318,19 @@ function createReportingRemoteLuanTaskService<T extends object>(
     try {
       return await sendPrompt.call(target, params);
     } finally {
-      // 远端 luan-server 没有 desktop realtime port；由窗口 Host 内的
+      // 远端 quin-server 没有 desktop realtime port；由窗口 Host 内的
       // remote facade 接管 lease 和 stream mirror，确保 UI 能持续收到远端会话流。
       streamDisposable?.dispose();
       taskRealtimePort.releaseTaskRunLease(mirrorTarget);
     }
   }
 
-  function finishWorkspaceTask(taskId: string, meta: LuanTaskMeta): void {
+  function finishWorkspaceTask(taskId: string, meta: QuinTaskMeta): void {
     workspaceProxyState.disposeTaskReadySubscription(taskId);
     workspaceTaskTracker.finish(taskId, meta);
   }
 
-  function beginWorkspaceTask(target: T, taskId: string, meta: LuanTaskMeta): boolean {
+  function beginWorkspaceTask(target: T, taskId: string, meta: QuinTaskMeta): boolean {
     const started = workspaceTaskTracker.begin(taskId, meta);
     if (!started) {
       return false;
@@ -1338,12 +1338,12 @@ function createReportingRemoteLuanTaskService<T extends object>(
     const onDynamicTaskReady = Reflect.get(target, "onDynamicTaskReady");
     if (typeof onDynamicTaskReady !== "function") {
       workspaceTaskTracker.finish(taskId, meta);
-      throw new Error("remote Luan task service does not expose onDynamicTaskReady");
+      throw new Error("remote Quin task service does not expose onDynamicTaskReady");
     }
     const subscribe = onDynamicTaskReady.call(target, taskId);
     if (typeof subscribe !== "function") {
       workspaceTaskTracker.finish(taskId, meta);
-      throw new Error("remote Luan task ready event is not subscribable");
+      throw new Error("remote Quin task ready event is not subscribable");
     }
     workspaceProxyState.trackTaskReady(
       taskId,
@@ -1354,7 +1354,7 @@ function createReportingRemoteLuanTaskService<T extends object>(
     return true;
   }
 
-  // remote workspace 的 Luan Agent manager 跑在远端 server，desktop main 不能直接看到
+  // remote workspace 的 Quin Agent manager 跑在远端 server，desktop main 不能直接看到
   // `handles` 状态。sendPrompt Promise 只是远端 ACK，必须等待 task ready 才能允许回收 workspace。
   return new Proxy(service, {
     get(target, property, receiver) {
@@ -1412,7 +1412,7 @@ function createReportingRemoteLuanTaskService<T extends object>(
       }
 
       return async (...args: unknown[]) => {
-        let trackedTask: { taskId: string; meta: LuanTaskMeta; started: boolean } | undefined;
+        let trackedTask: { taskId: string; meta: QuinTaskMeta; started: boolean } | undefined;
         let tracksOnlyRpcLifetime = false;
         try {
           const params = args[0];
@@ -1427,10 +1427,10 @@ function createReportingRemoteLuanTaskService<T extends object>(
               taskId: string;
               traceId: TraceId;
               content: string;
-              attachments?: LuanPromptAttachment[];
+              attachments?: QuinPromptAttachment[];
             };
             const taskMeta = workspaceProxyState.getTaskMeta(promptParams.taskId) as
-              | LuanTaskMeta
+              | QuinTaskMeta
               | undefined;
             if (taskMeta) {
               trackedTask = {
@@ -1474,7 +1474,7 @@ function createReportingRemoteLuanTaskService<T extends object>(
   });
 }
 
-function warmUpLuanAgent(
+function warmUpQuinAgent(
   services: ServiceCollection,
   context: { workspacePath?: string; workspaceIdentity?: string },
   reason: string,
@@ -1484,11 +1484,11 @@ function warmUpLuanAgent(
   }
   const workspacePath = context.workspacePath;
   const workspaceIdentity = context.workspaceIdentity;
-  const luanSessionService = services.getOptional(ILuanSessionService);
-  if (!luanSessionService) {
+  const quinSessionService = services.getOptional(IQuinSessionService);
+  if (!quinSessionService) {
     return;
   }
-  void luanSessionService
+  void quinSessionService
     .initializeWorkspace({
       workspacePath,
       ...(workspaceIdentity ? { workspaceIdentity } : {}),
@@ -1497,12 +1497,12 @@ function warmUpLuanAgent(
       if (!result.available) {
         if (result.reasonCode === "provider_not_ready") {
           logger.info(
-            `Luan agent warmup waiting for provider/model (${reason}) workspace=${workspacePath}`,
+            `Quin agent warmup waiting for provider/model (${reason}) workspace=${workspacePath}`,
           );
           return;
         }
         logger.warn(
-          `Luan agent warmup unavailable (${reason}) workspace=${workspacePath} reason=${result.reason ?? "unknown"}`,
+          `Quin agent warmup unavailable (${reason}) workspace=${workspacePath} reason=${result.reason ?? "unknown"}`,
         );
         return;
       }
@@ -1510,11 +1510,11 @@ function warmUpLuanAgent(
       // presentation 只剩 mode 与 slash commands。预热不能为读取 presentation 额外创建
       // Agent App，否则其 MCP close 会占住协议通道并阻塞真正的 Session 初始化。
       logger.info(
-        `Luan agent warmup ready (${reason}) workspace=${workspacePath} transport=${result.transportKind ?? "unknown"}`,
+        `Quin agent warmup ready (${reason}) workspace=${workspacePath} transport=${result.transportKind ?? "unknown"}`,
       );
     })
     .catch((error) => {
-      logger.warn(`Luan agent warmup failed (${reason}) workspace=${workspacePath}:`, error);
+      logger.warn(`Quin agent warmup failed (${reason}) workspace=${workspacePath}:`, error);
     });
 }
 
@@ -1577,7 +1577,7 @@ let activeServices: ServiceCollection | null = null;
 let activeHostApiNetworkTransport: HostApiNetworkTransport | null = null;
 // 资源管理器采样只在 main 请求时执行一次，Host 不维护任何周期定时器。
 const hostResourceUsageResponder = createHostResourceUsageResponder({
-  getAgentService: () => activeServices?.getOptional(ILuanAgentService),
+  getAgentService: () => activeServices?.getOptional(IQuinAgentService),
   postMessage: (message) => parentPort?.postMessage(message),
 });
 let activeSessionRealtimePort: ReturnType<typeof createTaskRealtimeBridgeForHostInit> = null;
@@ -1691,7 +1691,7 @@ async function createWindowRemoteConnectionHandle(params: {
             taskId: string;
             traceId: TraceId | string;
             content: string;
-            attachments?: LuanPromptAttachment[];
+            attachments?: QuinPromptAttachment[];
           }) => {
             const result = await materializeRemotePromptAttachments(request, {
               backend: backendConnection.backend,
@@ -1719,8 +1719,8 @@ async function createWindowRemoteConnectionHandle(params: {
               createRemotePromptAttachmentTaskService(service, {
                 materializePromptAttachments,
               }),
-            createReportingRemoteLuanTaskService: (service) =>
-              createReportingRemoteLuanTaskService(service, {
+            createReportingRemoteQuinTaskService: (service) =>
+              createReportingRemoteQuinTaskService(service, {
                 taskRealtimePort: activeSessionRealtimePort ?? undefined,
               }),
             promptAttachmentTransferService,
@@ -1739,7 +1739,7 @@ async function createWindowRemoteConnectionHandle(params: {
       .then((settings) => settings.dynamicWorkflowMode)
       .catch(() => undefined);
     await pushDynamicWorkflowUserModeToRemoteHosts(
-      [{ target: params.target, luanAgentService: services.get(ILuanAgentService) }],
+      [{ target: params.target, quinAgentService: services.get(IQuinAgentService) }],
       dynamicWorkflowUserMode,
       (error) => logger.warn("remote dynamic workflow user mode push failed", error),
     );
@@ -1795,7 +1795,7 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
   connect: (request) => createWindowRemoteConnectionHandle(request),
   createId: randomUUID,
   releaseWorkspace: async (services, context) => {
-    await services.get(ILuanTaskService).releaseWorkspacePreparation({
+    await services.get(IQuinTaskService).releaseWorkspacePreparation({
       workspacePath: context.workspacePath,
       ...(context.workspaceIdentity ? { workspaceIdentity: context.workspaceIdentity } : {}),
       provider: "glm",
@@ -1857,8 +1857,8 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
       const services = windowRemoteConnectionRegistry.resolveScopedServices(controllerScope);
       return {
         scope: controllerScope,
-        taskService: services.get(ILuanTaskService),
-        agentService: services.getOptional(ILuanAgentService),
+        taskService: services.get(IQuinTaskService),
+        agentService: services.getOptional(IQuinAgentService),
         sourceAvailability: "online" as const,
       };
     }
@@ -1866,7 +1866,7 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
     if (scope.workspaceIdentity && isRemoteWorkspaceIdentity(scope.workspaceIdentity)) {
       return null;
     }
-    const taskService = activeServices?.getOptional(ILuanTaskService);
+    const taskService = activeServices?.getOptional(IQuinTaskService);
     if (!taskService) {
       return null;
     }
@@ -1877,7 +1877,7 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
         ...(scope.workspaceIdentity ? { workspaceIdentity: scope.workspaceIdentity } : {}),
       },
       taskService,
-      agentService: activeServices?.getOptional(ILuanAgentService),
+      agentService: activeServices?.getOptional(IQuinAgentService),
       sourceAvailability: "online" as const,
     };
   },
@@ -1889,9 +1889,9 @@ type ExposedServicePortHandle = {
 };
 
 function createControllerRoutedTaskService(
-  base: ILuanTaskService,
+  base: IQuinTaskService,
   attachmentScope: WindowHostAttachmentScope,
-): ILuanTaskService {
+): IQuinTaskService {
   const route = async (
     params: {
       taskId: string;
@@ -1918,7 +1918,7 @@ function createControllerRoutedTaskService(
   return new Proxy(base, {
     get(target, property, receiver) {
       if (property === "setTaskPinned") {
-        return async (params: Parameters<ILuanTaskService["setTaskPinned"]>[0]) => {
+        return async (params: Parameters<IQuinTaskService["setTaskPinned"]>[0]) => {
           const meta = await route(params, { kind: "pin", pinned: params.pinned });
           if (!meta) throw new Error("pin mutation 后 task 投影缺失");
           return meta;
@@ -1927,8 +1927,8 @@ function createControllerRoutedTaskService(
       if (property === "archiveTask" || property === "unarchiveTask") {
         return async (
           params:
-            | Parameters<ILuanTaskService["archiveTask"]>[0]
-            | Parameters<ILuanTaskService["unarchiveTask"]>[0],
+            | Parameters<IQuinTaskService["archiveTask"]>[0]
+            | Parameters<IQuinTaskService["unarchiveTask"]>[0],
         ) => {
           const meta = await route(params, {
             kind: "archive",
@@ -1939,12 +1939,12 @@ function createControllerRoutedTaskService(
         };
       }
       if (property === "deleteTask") {
-        return async (params: Parameters<ILuanTaskService["deleteTask"]>[0]) => {
+        return async (params: Parameters<IQuinTaskService["deleteTask"]>[0]) => {
           await route(params, { kind: "delete" });
         };
       }
       if (property === "deleteArchivedTasks") {
-        return async (params: Parameters<ILuanTaskService["deleteArchivedTasks"]>[0]) => {
+        return async (params: Parameters<IQuinTaskService["deleteArchivedTasks"]>[0]) => {
           if (params.taskIds.length === 0) {
             return { deletedTaskIds: [], skippedTaskIds: [], failedTaskIds: [] };
           }
@@ -1961,7 +1961,7 @@ function createControllerRoutedTaskService(
         };
       }
       if (property === "deleteArchivedTask") {
-        return async (params: Parameters<ILuanTaskService["deleteArchivedTask"]>[0]) =>
+        return async (params: Parameters<IQuinTaskService["deleteArchivedTask"]>[0]) =>
           windowHostControllerRuntime.service.deleteArchivedTask({
             address: await windowHostControllerRuntime.resolveTaskAddress({
               ...params,
@@ -1971,7 +1971,7 @@ function createControllerRoutedTaskService(
           });
       }
       if (property === "setTaskUnread") {
-        return async (params: Parameters<ILuanTaskService["setTaskUnread"]>[0]) => {
+        return async (params: Parameters<IQuinTaskService["setTaskUnread"]>[0]) => {
           const meta = await route(
             params,
             params.unread
@@ -2009,7 +2009,7 @@ function exposeServicesOnMessagePort(
   port: Electron.MessagePortMain,
   services: ServiceCollection,
   deferInit: boolean,
-  clientMode: LuanAgentV4ClientMode = "desktop-continuous",
+  clientMode: QuinAgentV4ClientMode = "desktop-continuous",
   attachmentScope: WindowHostAttachmentScope = { kind: "local" },
   capabilities?: HostRemoteConnectionCapabilities,
 ): ExposedServicePortHandle {
@@ -2022,9 +2022,9 @@ function exposeServicesOnMessagePort(
   const rawServer = new ChannelServer(protocol, "host", 1000, deferInit);
   const loggedServer = new LoggingChannelServer(rawServer, logRpc);
   const server = loggedServer;
-  const agentService = services.getOptional(ILuanAgentService);
+  const agentService = services.getOptional(IQuinAgentService);
   const connectionScope = agentService
-    ? createLuanAgentConnectionScope(agentService, {
+    ? createQuinAgentConnectionScope(agentService, {
         connectionId: `host-rpc-${randomUUID()}`,
         clientMode,
       })
@@ -2042,15 +2042,15 @@ function exposeServicesOnMessagePort(
   if (remoteMediaPreviewProxy) {
     overrides.set(IMediaPreviewService.channelName, remoteMediaPreviewProxy.service);
   }
-  const taskService = services.getOptional(ILuanTaskService);
+  const taskService = services.getOptional(IQuinTaskService);
   if (taskService) {
     overrides.set(
-      ILuanTaskService.channelName,
+      IQuinTaskService.channelName,
       createControllerRoutedTaskService(taskService, attachmentScope),
     );
   }
   if (connectionScope) {
-    overrides.set(ILuanAgentService.channelName, connectionScope.service);
+    overrides.set(IQuinAgentService.channelName, connectionScope.service);
   }
   const conversationShareService = services.getOptional(IConversationShareService);
   if (conversationShareService) {
@@ -2403,7 +2403,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
       try {
         const dispatchResult = await dispatchCronRun({
           ...msg,
-          mode: msg.mode as LuanTaskMode | undefined,
+          mode: msg.mode as QuinTaskMode | undefined,
         });
         parentPort.postMessage({
           type: HostResponseTypes.CronRunResult,
@@ -2481,12 +2481,12 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   }
 
   if (msg.type === HostMessageTypes.SessionMessageDeliver) {
-    const luanTaskService = activeServices?.getOptional(ILuanTaskService);
-    if (!luanTaskService) {
+    const quinTaskService = activeServices?.getOptional(IQuinTaskService);
+    if (!quinTaskService) {
       parentPort.postMessage({
         type: HostResponseTypes.SessionMessageDeliverResult,
         result: {
-          error: "Luan task service is not initialized.",
+          error: "Quin task service is not initialized.",
           messageId: msg.request.messageId,
           requestId: msg.request.requestId,
           sessionId: msg.request.fromSessionId,
@@ -2496,7 +2496,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
       return;
     }
 
-    void luanTaskService
+    void quinTaskService
       .deliverSessionMessage(msg.request)
       .then((deliveryResult) => {
         parentPort.postMessage({
@@ -2520,12 +2520,12 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   }
 
   if (msg.type === HostMessageTypes.SessionMessageDeliveryResult) {
-    const luanTaskService = activeServices?.getOptional(ILuanTaskService);
-    if (!luanTaskService) {
-      logger.warn("session message delivery result received before Luan task service initialized");
+    const quinTaskService = activeServices?.getOptional(IQuinTaskService);
+    if (!quinTaskService) {
+      logger.warn("session message delivery result received before Quin task service initialized");
       return;
     }
-    void luanTaskService.sendSessionMessageDeliveryResult(msg.result).catch((error) => {
+    void quinTaskService.sendSessionMessageDeliveryResult(msg.result).catch((error) => {
       logger.warn("failed to forward session message delivery result:", error);
     });
     return;
@@ -2636,7 +2636,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               const services = windowRemoteConnectionRegistry.resolveScopedServices(nextScope);
               await windowHostControllerRuntime.replaceDisconnectedSource(previousScope, {
                 scope: nextScope,
-                taskService: services.get(ILuanTaskService),
+                taskService: services.get(IQuinTaskService),
                 sourceAvailability: "online",
               });
             } catch (error) {
@@ -2896,7 +2896,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                     .listReadyConnections()
                     .map(({ target, services: remoteServices }) => ({
                       target,
-                      luanAgentService: remoteServices.get(ILuanAgentService),
+                      quinAgentService: remoteServices.get(IQuinAgentService),
                     })),
                   mode,
                   (error) => logger.warn("remote dynamic workflow user mode forward failed", error),
@@ -2905,8 +2905,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               registerPluginSandbox: pluginSandboxRegistrationBridge.register,
               runtimeProcessEnvPatch: msg.runtimeProcessEnvPatch,
               serviceAuthorityMode: "desktop-local",
-              luanAgentSpawnFallbackCwd: msg.agentSpawnFallbackCwd,
-              luanBuiltinProviderConfigFilePath: msg.luanBuiltinProviderConfigFilePath,
+              quinAgentSpawnFallbackCwd: msg.agentSpawnFallbackCwd,
+              quinBuiltinProviderConfigFilePath: msg.quinBuiltinProviderConfigFilePath,
               processLifecycleReporter: runtimeProcessLifecycleReporter,
               taskRuntimeReporter: runtimeTaskReporter,
               feedback: {
@@ -2930,7 +2930,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                   trigger,
                 });
               },
-              // browser-use：agent 的 interaction/browserExecute 经 luanAgentService 转到这个 executor，
+              // browser-use：agent 的 interaction/browserExecute 经 quinAgentService 转到这个 executor，
               // 再经 parentPort 到 main 的 WebContentsView+CDP 执行。
               browserControlExecutor: browserControlMainBridge,
               // CUA 顶部提示属于物理 Windows 桌面投影；非 Windows 和远端 authority 都不得上报。
@@ -2942,12 +2942,12 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             return initializedServices;
           },
         });
-        const luanTaskService = services.getOptional(ILuanTaskService);
-        if (luanTaskService) {
-          const reportingLuanTaskService = createReportingRemoteLuanTaskService(luanTaskService, {
+        const quinTaskService = services.getOptional(IQuinTaskService);
+        if (quinTaskService) {
+          const reportingQuinTaskService = createReportingRemoteQuinTaskService(quinTaskService, {
             reportRunningPromptCount: false,
           });
-          services.register(ILuanTaskService, reportingLuanTaskService);
+          services.register(IQuinTaskService, reportingQuinTaskService);
         }
         hasDisposedHostResources = false;
         disposeHostResourcesInFlight = null;
@@ -2965,7 +2965,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         // Main 已把启动预热限制为 active workspace 1 个；Host 必须显式消费这份固定名单，
         // 不能让后续 task-list observer 再隐式扩大，也不能因失败扫描补位。
         agentWarmupTargets.forEach((target, index) => {
-          warmUpLuanAgent(
+          warmUpQuinAgent(
             services,
             target,
             `local host init (${index + 1}/${agentWarmupTargets.length})`,
@@ -3003,7 +3003,7 @@ async function setupRemoteConnection(
   }
   // 延迟加载 remote backend，避免 local 模式下因 ssh2 依赖链进入 asar 后崩溃
   const { createRemoteBackend, connectRemote, pickRemoteRuntimeEnv } =
-    await import("@luan/server/remote");
+    await import("@quin/server/remote");
   const backend = await createRemoteBackend(target);
   const connection = await connectRemote(backend, {
     topicResourceChannel,
@@ -3012,9 +3012,9 @@ async function setupRemoteConnection(
     remoteRuntimeNetwork,
     signal,
     // SSH/Docker 远端 server 由 host process 单独启动，不能依赖桌面 main 的环境继承。
-    // 这里显式透传编译期版本，避免漏导入后生成裸 LUAN_VERSION 引用导致 SSH 初始化直接 ReferenceError。
-    appVersion: LUAN_VERSION,
-    // 远端 luan-server/agent 是独立进程，不能继承 host 里的测试/生产 endpoint 选择。
+    // 这里显式透传编译期版本，避免漏导入后生成裸 QUIN_VERSION 引用导致 SSH 初始化直接 ReferenceError。
+    appVersion: QUIN_VERSION,
+    // 远端 quin-server/agent 是独立进程，不能继承 host 里的测试/生产 endpoint 选择。
     // 这里只透传 server 侧白名单允许的公开环境变量，避免把 credential/token 带到远端机器。
     remoteRuntimeEnv: pickRemoteRuntimeEnv(process.env),
     assetInstallMode: target.kind === "ssh" ? target.assetInstallMode : undefined,

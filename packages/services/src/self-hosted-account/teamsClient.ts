@@ -26,9 +26,9 @@ import {
 } from "./teamsClientViews.js";
 
 /**
- * 团队与成员管理的客户端（PRD-Luan-Work.md FR-5.1 / FR-5.2 的客户端一半）。
+ * 团队与成员管理的客户端（PRD-Quin-Work.md FR-5.1 / FR-5.2 的客户端一半）。
  *
- * 覆盖范围**严格对齐** `packages/luan-server-cli/src/server-core/teamRoutes.ts` 已有的端点：
+ * 覆盖范围**严格对齐** `packages/quin-server-cli/src/server-core/teamRoutes.ts` 已有的端点：
  * 没有的端点（删团队、移除项目、列出全站用户……）这里一律不发明——
  * 客户端先于服务端造接口，只会得到一堆永远 404 的按钮。
  *
@@ -37,7 +37,7 @@ import {
  * 令牌用法是 `Authorization: Bearer <token>`（服务端 `readSessionToken` 的约定）。
  * 失败语义与请求细节见 `teamsClientTransport`，这里只负责"每个端点的请求体与响应体形状"。
  *
- * 不复用 `@luan/services/node` 的仓储类型：那是服务端实现，渲染进程拿不到（会拖进 `node:crypto`）。
+ * 不复用 `@quin/services/node` 的仓储类型：那是服务端实现，渲染进程拿不到（会拖进 `node:crypto`）。
  */
 
 export interface TeamsClientDeps {

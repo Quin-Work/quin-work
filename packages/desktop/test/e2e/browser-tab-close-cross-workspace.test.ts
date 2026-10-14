@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
-import { PlatformChannels } from "@luan/shared";
-import type { BrowserViewCloseTabNotification } from "@luan/shared";
+import { PlatformChannels } from "@quin/shared";
+import type { BrowserViewCloseTabNotification } from "@quin/shared";
 import { DEFAULT_WORKSPACE, clearAppData, waitForWorkspaceApp } from "./helpers/desktop-app.js";
 import {
   SMALL_AGENT_WARMUP_SCENARIO,

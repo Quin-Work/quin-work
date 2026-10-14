@@ -2,9 +2,9 @@ import type {
   ConversationShareFailureIssue,
   ConversationSharePreflightResult,
   ConversationShareTurnPreflightResult,
-} from "@luan/services";
-import { extractConversationPreviewFileReferences } from "@luan/shared";
-import type { ConversationRow } from "@luan/shared/luan-protocol-v4";
+} from "@quin/services";
+import { extractConversationPreviewFileReferences } from "@quin/shared";
+import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
 
 function hashString(value: string): string {
   let hash = 2166136261;

@@ -5,8 +5,8 @@ import {
   ZAI_PROVIDER_ID,
   type IPlatformService,
   type UsageEntitlementSnapshot,
-} from "@luan/shared";
-import type { ProviderSettingsView } from "@luan/services";
+} from "@quin/shared";
+import type { ProviderSettingsView } from "@quin/services";
 import { logger } from "@/logger.js";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 

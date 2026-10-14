@@ -1,12 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { compileModelOptionMaps } from "@luan/model-option-map";
-import { ModelConfig, ModelOptionSpecsConfig } from "@luan/provider";
-import { NodeLuanBuiltinProviderConfigSource } from "../src/index.js";
+import { compileModelOptionMaps } from "@quin/model-option-map";
+import { ModelConfig, ModelOptionSpecsConfig } from "@quin/provider";
+import { NodeQuinBuiltinProviderConfigSource } from "../src/index.js";
 
-const path = fileURLToPath(new URL("../../../config/provider/luan-builtin.json", import.meta.url));
-const source = new NodeLuanBuiltinProviderConfigSource({ bundledFilePath: path, watch: false });
+const path = fileURLToPath(new URL("../../../config/provider/quin-builtin.json", import.meta.url));
+const source = new NodeQuinBuiltinProviderConfigSource({ bundledFilePath: path, watch: false });
 let snapshot: Awaited<ReturnType<typeof source.read>>;
 let modelIds: string[];
 beforeAll(async () => {
@@ -34,7 +34,7 @@ function body(config: ModelConfig, reasoningLevel: string, maxOutputTokens = 500
 }
 
 describe("OpenRouter Messages 推理请求契约", () => {
-  it.each(["luan-builtin.json", "luan-builtin.test.json"])(
+  it.each(["quin-builtin.json", "quin-builtin.test.json"])(
     "%s 模板仅简化名称，不改变请求协议",
     async (filename) => {
       const release = JSON.parse(

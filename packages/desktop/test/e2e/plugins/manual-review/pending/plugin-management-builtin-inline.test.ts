@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { TID_SETTINGS_BACK_BUTTON } from "@luan/shared";
+import { TID_SETTINGS_BACK_BUTTON } from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,
@@ -29,7 +29,7 @@ import {
   waitUntilPluginOverview,
 } from "../../../helpers/plugin-management-lifecycle.js";
 
-const BUILTIN_ID = "skill-creator@luan-plugins-official";
+const BUILTIN_ID = "skill-creator@quin-plugins-official";
 const BUILTIN_TIMEOUT_MS = 240000;
 
 describe("PLM-LC-006/009 Builtin 抑制恢复与 inline smoke E2E", () => {
@@ -112,7 +112,7 @@ describe("PLM-LC-006/009 Builtin 抑制恢复与 inline smoke E2E", () => {
 
 async function seedBuiltinUserState(): Promise<void> {
   const { homeDir } = getE2EAppDataPaths();
-  const configPath = join(homeDir, ".luan", "cli", "config.json");
+  const configPath = join(homeDir, ".quin", "cli", "config.json");
   const config = JSON.parse(await readFile(configPath, "utf-8")) as Record<string, unknown>;
   const plugins = isRecord(config.plugins) ? config.plugins : {};
   const options = isRecord(plugins.options) ? plugins.options : {};
@@ -124,7 +124,7 @@ async function seedBuiltinUserState(): Promise<void> {
 }
 
 async function builtinOptionsExist(): Promise<boolean> {
-  const configPath = join(getE2EAppDataPaths().homeDir, ".luan", "cli", "config.json");
+  const configPath = join(getE2EAppDataPaths().homeDir, ".quin", "cli", "config.json");
   const config = JSON.parse(await readFile(configPath, "utf-8")) as Record<string, unknown>;
   const plugins = isRecord(config.plugins) ? config.plugins : {};
   const options = isRecord(plugins.options) ? plugins.options : {};

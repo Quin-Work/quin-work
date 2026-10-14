@@ -149,7 +149,7 @@ importers:
         specifier: ^8.0.2
         version: 8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0)
 
-  apps/luan-cli:
+  apps/quin-cli:
     dependencies:
       dotenv:
         specifier: ^17.4.2
@@ -195,7 +195,7 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/adapters:
+  apps/quin-cli/packages/adapters:
     dependencies:
       '@ai-sdk/anthropic':
         specifier: 3.0.81
@@ -206,25 +206,25 @@ importers:
       '@ai-sdk/openai-compatible':
         specifier: ^2.0.58
         version: 2.0.60(patch_hash=985e2753d5c941ccdb43c19b13fd80c80c7ad978d7323af8b2b5ec40224e58ae)(zod@4.6.5)
-      '@luan/contracts':
+      '@quin/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@luan/cua':
+      '@quin/cua':
         specifier: workspace:*
-        version: link:../../../../packages/luan-cua
-      '@luan/dynamic-workflow':
+        version: link:../../../../packages/quin-cua
+      '@quin/dynamic-workflow':
         specifier: workspace:*
         version: link:../dynamic-workflow
-      '@luan/identity':
+      '@quin/identity':
         specifier: workspace:*
         version: link:../../../../packages/identity
-      '@luan/model-option-map':
+      '@quin/model-option-map':
         specifier: workspace:*
         version: link:../../../../packages/model-option-map
-      '@luan/provider':
+      '@quin/provider':
         specifier: workspace:*
         version: link:../../../../packages/provider
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
       '@modelcontextprotocol/client':
@@ -277,44 +277,44 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/android-emulator-plugin: {}
+  apps/quin-cli/packages/android-emulator-plugin: {}
 
-  apps/luan-cli/packages/bootstrap:
+  apps/quin-cli/packages/bootstrap:
     dependencies:
-      '@luan/adapters':
+      '@quin/adapters':
         specifier: workspace:*
         version: link:../adapters
-      '@luan/contracts':
+      '@quin/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@luan/core':
+      '@quin/core':
         specifier: workspace:*
         version: link:../core
-      '@luan/dynamic-workflow':
+      '@quin/dynamic-workflow':
         specifier: workspace:*
         version: link:../dynamic-workflow
-      '@luan/dynamic-workflow-runtime':
+      '@quin/dynamic-workflow-runtime':
         specifier: workspace:*
         version: link:../dynamic-workflow-runtime
-      '@luan/formal-proof':
+      '@quin/formal-proof':
         specifier: workspace:*
         version: link:../../../../packages/formal-proof
-      '@luan/i18n':
+      '@quin/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@luan/identity':
+      '@quin/identity':
         specifier: workspace:*
         version: link:../../../../packages/identity
-      '@luan/provider':
+      '@quin/provider':
         specifier: workspace:*
         version: link:../../../../packages/provider
-      '@luan/provider-node':
+      '@quin/provider-node':
         specifier: workspace:*
         version: link:../../../../packages/provider-node
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
-      '@luan/telemetry':
+      '@quin/telemetry':
         specifier: workspace:*
         version: link:../telemetry
       diff:
@@ -334,18 +334,18 @@ importers:
         specifier: ^3.3.1
         version: 3.3.1
 
-  apps/luan-cli/packages/browser-use-plugin:
+  apps/quin-cli/packages/browser-use-plugin:
     dependencies:
-      '@luan/contracts':
+      '@quin/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@luan/core':
+      '@quin/core':
         specifier: workspace:*
         version: link:../core
-      '@luan/node-repl-host':
+      '@quin/node-repl-host':
         specifier: workspace:*
         version: link:../node-repl-host
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
       '@modelcontextprotocol/server':
@@ -355,10 +355,10 @@ importers:
         specifier: 4.6.5
         version: 4.6.5
     devDependencies:
-      '@luan/adapters':
+      '@quin/adapters':
         specifier: workspace:*
         version: link:../adapters
-      '@luan/bootstrap':
+      '@quin/bootstrap':
         specifier: workspace:*
         version: link:../bootstrap
       '@modelcontextprotocol/client':
@@ -380,7 +380,7 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/chatbot:
+  apps/quin-cli/packages/chatbot:
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -389,39 +389,39 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
-  apps/luan-cli/packages/cli:
+  apps/quin-cli/packages/cli:
     dependencies:
-      '@luan/adapters':
+      '@quin/adapters':
         specifier: workspace:*
         version: link:../adapters
-      '@luan/bootstrap':
+      '@quin/bootstrap':
         specifier: workspace:*
         version: link:../bootstrap
-      '@luan/chatbot':
+      '@quin/chatbot':
         specifier: workspace:*
         version: link:../chatbot
-      '@luan/contracts':
+      '@quin/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@luan/core':
+      '@quin/core':
         specifier: workspace:*
         version: link:../core
-      '@luan/dynamic-workflow-runtime':
+      '@quin/dynamic-workflow-runtime':
         specifier: workspace:*
         version: link:../dynamic-workflow-runtime
-      '@luan/i18n':
+      '@quin/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@luan/provider-node':
+      '@quin/provider-node':
         specifier: workspace:*
         version: link:../../../../packages/provider-node
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
-      '@luan/shared-types':
+      '@quin/shared-types':
         specifier: workspace:*
         version: link:../shared-types
-      '@luan/tui':
+      '@quin/tui':
         specifier: workspace:*
         version: link:../tui
       dotenv:
@@ -431,9 +431,9 @@ importers:
         specifier: 1.59.1
         version: 1.59.1
 
-  apps/luan-cli/packages/contracts:
+  apps/quin-cli/packages/contracts:
     dependencies:
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
       zod:
@@ -450,21 +450,21 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/core:
+  apps/quin-cli/packages/core:
     dependencies:
-      '@luan/contracts':
+      '@quin/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@luan/cua':
+      '@quin/cua':
         specifier: workspace:*
-        version: link:../../../../packages/luan-cua
-      '@luan/dynamic-workflow':
+        version: link:../../../../packages/quin-cua
+      '@quin/dynamic-workflow':
         specifier: workspace:*
         version: link:../dynamic-workflow
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
-      '@luan/shared-types':
+      '@quin/shared-types':
         specifier: workspace:*
         version: link:../shared-types
       cheerio:
@@ -496,12 +496,12 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/debug:
+  apps/quin-cli/packages/debug:
     dependencies:
       '@hono/node-server':
         specifier: ^1.14.4
         version: 1.19.14(hono@4.12.12)
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
       hono:
@@ -548,9 +548,9 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@7.3.3(@types/node@24.12.2)(jiti@2.6.1)(lightningcss@1.32.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/documents-plugin: {}
+  apps/quin-cli/packages/documents-plugin: {}
 
-  apps/luan-cli/packages/dynamic-workflow:
+  apps/quin-cli/packages/dynamic-workflow:
     dependencies:
       typescript:
         specifier: ^5.9.0
@@ -563,9 +563,9 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/dynamic-workflow-runtime:
+  apps/quin-cli/packages/dynamic-workflow-runtime:
     dependencies:
-      '@luan/dynamic-workflow':
+      '@quin/dynamic-workflow':
         specifier: workspace:*
         version: link:../dynamic-workflow
     devDependencies:
@@ -576,9 +576,9 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/i18n:
+  apps/quin-cli/packages/i18n:
     dependencies:
-      '@luan/contracts':
+      '@quin/contracts':
         specifier: workspace:*
         version: link:../contracts
     devDependencies:
@@ -586,26 +586,26 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@25.6.0)(typescript@6.0.2))(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/image-search-plugin: {}
+  apps/quin-cli/packages/image-search-plugin: {}
 
-  apps/luan-cli/packages/ios-simulator-plugin: {}
+  apps/quin-cli/packages/ios-simulator-plugin: {}
 
-  apps/luan-cli/packages/luan-cua-plugin: {}
+  apps/quin-cli/packages/quin-cua-plugin: {}
 
-  apps/luan-cli/packages/luan-guide-plugin: {}
+  apps/quin-cli/packages/quin-guide-plugin: {}
 
-  apps/luan-cli/packages/node-repl-host:
+  apps/quin-cli/packages/node-repl-host:
     dependencies:
-      '@luan/contracts':
+      '@quin/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@luan/core':
+      '@quin/core':
         specifier: workspace:*
         version: link:../core
-      '@luan/cua':
+      '@quin/cua':
         specifier: workspace:*
-        version: link:../../../../packages/luan-cua
-      '@luan/shared':
+        version: link:../../../../packages/quin-cua
+      '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
       '@modelcontextprotocol/server':
@@ -631,35 +631,35 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/pdf-plugin: {}
+  apps/quin-cli/packages/pdf-plugin: {}
 
-  apps/luan-cli/packages/plugin-creator-plugin: {}
+  apps/quin-cli/packages/plugin-creator-plugin: {}
 
-  apps/luan-cli/packages/presentations-plugin: {}
+  apps/quin-cli/packages/presentations-plugin: {}
 
-  apps/luan-cli/packages/restore-legacy-sessions-plugin: {}
+  apps/quin-cli/packages/restore-legacy-sessions-plugin: {}
 
-  apps/luan-cli/packages/shared-types:
+  apps/quin-cli/packages/shared-types:
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
         version: 24.12.2
 
-  apps/luan-cli/packages/skill-creator-plugin: {}
+  apps/quin-cli/packages/skill-creator-plugin: {}
 
-  apps/luan-cli/packages/spreadsheets-plugin: {}
+  apps/quin-cli/packages/spreadsheets-plugin: {}
 
-  apps/luan-cli/packages/superpowers-plugin: {}
+  apps/quin-cli/packages/superpowers-plugin: {}
 
-  apps/luan-cli/packages/swift-bridge:
+  apps/quin-cli/packages/swift-bridge:
     dependencies:
-      '@luan/shared-types':
+      '@quin/shared-types':
         specifier: workspace:*
         version: link:../shared-types
 
-  apps/luan-cli/packages/telemetry:
+  apps/quin-cli/packages/telemetry:
     dependencies:
-      '@luan/contracts':
+      '@quin/contracts':
         specifier: workspace:*
         version: link:../contracts
       '@opentelemetry/api':
@@ -694,15 +694,15 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/luan-cli/packages/tui:
+  apps/quin-cli/packages/tui:
     dependencies:
-      '@luan/contracts':
+      '@quin/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@luan/i18n':
+      '@quin/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
       '@mbears/opentui-core':
@@ -734,9 +734,9 @@ importers:
         specifier: ^4.20.0
         version: 4.21.0
 
-  apps/luan-cli/packages/visualize-plugin: {}
+  apps/quin-cli/packages/visualize-plugin: {}
 
-  apps/luan-cli/tools/prompt-trajectory:
+  apps/quin-cli/tools/prompt-trajectory:
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -748,17 +748,17 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
-  apps/luan-cli/tools/typescript: {}
+  apps/quin-cli/tools/typescript: {}
 
   packages/client:
     dependencies:
-      '@luan/rpc':
+      '@quin/rpc':
         specifier: workspace:*
         version: link:../rpc
-      '@luan/services':
+      '@quin/services':
         specifier: workspace:*
         version: link:../services
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -808,37 +808,37 @@ importers:
       '@larksuiteoapi/node-sdk':
         specifier: 1.61.1
         version: 1.61.1
-      '@luan/client':
+      '@quin/client':
         specifier: workspace:*
         version: link:../client
-      '@luan/collab':
+      '@quin/collab':
         specifier: workspace:*
         version: link:../collab
-      '@luan/cua':
+      '@quin/cua':
         specifier: workspace:*
-        version: link:../luan-cua
-      '@luan/e2e-report':
+        version: link:../quin-cua
+      '@quin/e2e-report':
         specifier: workspace:*
         version: link:../e2e-report
-      '@luan/provider':
+      '@quin/provider':
         specifier: workspace:*
         version: link:../provider
-      '@luan/provider-node':
+      '@quin/provider-node':
         specifier: workspace:*
         version: link:../provider-node
-      '@luan/rpc':
+      '@quin/rpc':
         specifier: workspace:*
         version: link:../rpc
-      '@luan/server':
+      '@quin/server':
         specifier: workspace:*
         version: link:../server
-      '@luan/services':
+      '@quin/services':
         specifier: workspace:*
         version: link:../services
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
-      '@luan/ui':
+      '@quin/ui':
         specifier: workspace:*
         version: link:../ui
       '@lydell/node-pty-linux-arm64':
@@ -1066,7 +1066,7 @@ importers:
 
   packages/identity:
     dependencies:
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
       yaml:
@@ -1083,9 +1083,9 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
-  packages/luan-cua: {}
+  packages/quin-cua: {}
 
-  packages/luan-server-cli:
+  packages/quin-server-cli:
     dependencies:
       '@hono/node-server':
         specifier: ^1.19.11
@@ -1093,13 +1093,13 @@ importers:
       '@hono/node-ws':
         specifier: ^1.3.0
         version: 1.3.0(@hono/node-server@1.19.14(hono@4.12.12))(hono@4.12.12)
-      '@luan/rpc':
+      '@quin/rpc':
         specifier: workspace:*
         version: link:../rpc
-      '@luan/services':
+      '@quin/services':
         specifier: workspace:*
         version: link:../services
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
       hono:
@@ -1148,10 +1148,10 @@ importers:
 
   packages/provider:
     dependencies:
-      '@luan/model-option-map':
+      '@quin/model-option-map':
         specifier: workspace:*
         version: link:../model-option-map
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
       zod:
@@ -1167,17 +1167,17 @@ importers:
 
   packages/provider-node:
     dependencies:
-      '@luan/provider':
+      '@quin/provider':
         specifier: workspace:*
         version: link:../provider
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
       zod:
         specifier: 4.6.5
         version: 4.6.5
     devDependencies:
-      '@luan/model-option-map':
+      '@quin/model-option-map':
         specifier: workspace:*
         version: link:../model-option-map
       '@types/node':
@@ -1207,19 +1207,19 @@ importers:
       '@hono/node-ws':
         specifier: ^1.3.0
         version: 1.3.0(@hono/node-server@1.19.14(hono@4.12.12))(hono@4.12.12)
-      '@luan/client':
+      '@quin/client':
         specifier: workspace:*
         version: link:../client
-      '@luan/collab':
+      '@quin/collab':
         specifier: workspace:*
         version: link:../collab
-      '@luan/rpc':
+      '@quin/rpc':
         specifier: workspace:*
         version: link:../rpc
-      '@luan/services':
+      '@quin/services':
         specifier: workspace:*
         version: link:../services
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
       '@lydell/node-pty-darwin-arm64':
@@ -1307,25 +1307,25 @@ importers:
       '@larksuiteoapi/node-sdk':
         specifier: 1.64.0
         version: 1.64.0
-      '@luan/chatbot':
+      '@quin/chatbot':
         specifier: workspace:*
-        version: link:../../apps/luan-cli/packages/chatbot
-      '@luan/cua':
+        version: link:../../apps/quin-cli/packages/chatbot
+      '@quin/cua':
         specifier: workspace:*
-        version: link:../luan-cua
-      '@luan/identity':
+        version: link:../quin-cua
+      '@quin/identity':
         specifier: workspace:*
         version: link:../identity
-      '@luan/provider':
+      '@quin/provider':
         specifier: workspace:*
         version: link:../provider
-      '@luan/provider-node':
+      '@quin/provider-node':
         specifier: workspace:*
         version: link:../provider-node
-      '@luan/rpc':
+      '@quin/rpc':
         specifier: workspace:*
         version: link:../rpc
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
       chokidar:
@@ -1416,7 +1416,7 @@ importers:
       '@lexical/react':
         specifier: ^0.42.0
         version: 0.42.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(yjs@13.6.33)
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
       '@pierre/diffs':
@@ -1579,7 +1579,7 @@ importers:
 
   packages/shared:
     dependencies:
-      '@luan/model-option-map':
+      '@quin/model-option-map':
         specifier: workspace:*
         version: link:../model-option-map
       zod:
@@ -1683,19 +1683,19 @@ importers:
       '@lexical/yjs':
         specifier: ^0.42.0
         version: 0.42.0(yjs@13.6.33)
-      '@luan/collab':
+      '@quin/collab':
         specifier: workspace:*
         version: link:../collab
-      '@luan/provider':
+      '@quin/provider':
         specifier: workspace:*
         version: link:../provider
-      '@luan/rpc':
+      '@quin/rpc':
         specifier: workspace:*
         version: link:../rpc
-      '@luan/services':
+      '@quin/services':
         specifier: workspace:*
         version: link:../services
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
       '@modelcontextprotocol/client':
@@ -1942,13 +1942,13 @@ importers:
 
   packages/web:
     dependencies:
-      '@luan/client':
+      '@quin/client':
         specifier: workspace:*
         version: link:../client
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
-      '@luan/ui':
+      '@quin/ui':
         specifier: workspace:*
         version: link:../ui
       react:
@@ -1985,10 +1985,10 @@ importers:
 
   packages/web-share:
     dependencies:
-      '@luan/share-ui':
+      '@quin/share-ui':
         specifier: workspace:*
         version: link:../share-ui
-      '@luan/shared':
+      '@quin/shared':
         specifier: workspace:*
         version: link:../shared
       lucide-react:

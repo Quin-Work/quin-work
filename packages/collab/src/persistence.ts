@@ -3,7 +3,7 @@ import type { CollabRoom } from "./room.js";
 import { toBase64 } from "./base64.js";
 
 /**
- * 磁盘**单一序列化器**（PRD-Luan-Work.md FR-5.13 / FR-5.17）。
+ * 磁盘**单一序列化器**（PRD-Quin-Work.md FR-5.13 / FR-5.17）。
  *
  * 要解决的问题：agent 与人都在改同一份 `Y.Doc`，如果两边各自落盘，磁盘就有两条写入路径
  * （`AGENTS.md:41` 明令禁止"多条写入路径"）。所以这里规定：**只有本模块写盘**——

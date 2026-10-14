@@ -5,7 +5,7 @@ import {
   ZAI_PROVIDER_ID,
   type EnterpriseCodingPlanPricingProduct,
   type UsageEntitlementSnapshot,
-} from "@luan/shared";
+} from "@quin/shared";
 
 const reportAppTelemetryEventMock = vi.fn(async () => {});
 const resolveProviderTelemetryLabelMock = vi.fn((providerId: string) =>

@@ -1,5 +1,5 @@
 /**
- * 物理方向类名检查（PRD-Luan-Work.md FR-9.5）。
+ * 物理方向类名检查（PRD-Quin-Work.md FR-9.5）。
  *
  *   pnpm logical-direction:check                    # 与基线比对，多了少了都失败
  *   pnpm logical-direction:check -- --write-baseline # 只在确实要接受新的物理方向写法时用

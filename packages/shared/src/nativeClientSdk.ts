@@ -1,8 +1,8 @@
-import { isWindowHostControllerFrameGap } from "./luan-protocol-v4/controller.js";
-import type { ConversationDelta } from "./luan-protocol-v4/delta.js";
+import { isWindowHostControllerFrameGap } from "./quin-protocol-v4/controller.js";
+import type { ConversationDelta } from "./quin-protocol-v4/delta.js";
 
 /**
- * 原生客户端 SDK 的**参考实现**（PRD-Luan-Work.md FR-8.24）。
+ * 原生客户端 SDK 的**参考实现**（PRD-Quin-Work.md FR-8.24）。
  *
  * 三端（iOS / Android / HarmonyOS）要共用同一套会话客户端语义：订阅、snapshot/delta 恢复、
  * 重连、命令提交、审批回传。三个工程各自"照着感觉实现一遍"必然会分叉——

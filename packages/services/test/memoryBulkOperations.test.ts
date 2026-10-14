@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createMemoryService } from "../src/memory/memoryService.js";
-import { getLuanDataRootDir, setDataBaseDir } from "../src/paths.js";
+import { getQuinDataRootDir, setDataBaseDir } from "../src/paths.js";
 
 /**
  * 记忆的**一键导出 / 一键清空**（FR-18 验收：「一键导出/清空可用」）。
@@ -21,11 +21,11 @@ const WORKSPACE_ID = "demo-0123456789abcdef";
 async function withMemoryDir(
   run: (paths: { memoryRoot: string; workspaceId: string }) => Promise<void>,
 ): Promise<void> {
-  const dir = await mkdtemp(join(tmpdir(), "luan-memory-export-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-memory-export-"));
   setDataBaseDir(dir);
   try {
     const memoryRoot = join(
-      getLuanDataRootDir(),
+      getQuinDataRootDir(),
       "cli",
       "memories",
       "projects",
@@ -75,9 +75,9 @@ test("导出：没有条目时也给一份可读的空包（不是空串）", as
 test("导出：文件名带工作区标签与日期（两个工作区的导出不会互相覆盖）", async () => {
   await withMemoryDir(async ({ workspaceId }) => {
     const result = await createMemoryService().exportProjectMemories({ workspaceId });
-    assert.match(result.fileName, /^luan-memory-.+-\d{4}-\d{2}-\d{2}\.md$/u);
+    assert.match(result.fileName, /^quin-memory-.+-\d{4}-\d{2}-\d{2}\.md$/u);
     // 标签取自 workspaceId 的 slug 部分（去掉 16 位哈希后缀）。
-    assert.equal(result.fileName.startsWith("luan-memory-demo-"), true);
+    assert.equal(result.fileName.startsWith("quin-memory-demo-"), true);
   });
 });
 

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { setDataBaseDir } from "#src/paths.js";
 import { TaskIndexRepo } from "#src/session/taskIndexRepo.js";
 
@@ -10,7 +10,7 @@ let repo: TaskIndexRepo;
 let tempDir: string;
 
 beforeEach(() => {
-  tempDir = mkdtempSync(join(tmpdir(), "luan-task-index-workspace-identity-"));
+  tempDir = mkdtempSync(join(tmpdir(), "quin-task-index-workspace-identity-"));
   setDataBaseDir(tempDir);
   repo = new TaskIndexRepo();
 });
@@ -27,7 +27,7 @@ function task(params: {
   taskId: string;
   workspaceIdentity: string;
   title?: string;
-}): LuanTaskMeta {
+}): QuinTaskMeta {
   return {
     taskId: params.taskId,
     traceId: `trace-${params.taskId}`,
@@ -57,8 +57,8 @@ function getRepoDatabase(target: TaskIndexRepo): {
   ).getDatabase();
 }
 
-function metaJsonWithoutWorkspaceIdentity(meta: LuanTaskMeta): string {
-  const legacyMeta: Partial<LuanTaskMeta> = { ...meta };
+function metaJsonWithoutWorkspaceIdentity(meta: QuinTaskMeta): string {
+  const legacyMeta: Partial<QuinTaskMeta> = { ...meta };
   delete legacyMeta.workspaceIdentity;
   return JSON.stringify(legacyMeta);
 }

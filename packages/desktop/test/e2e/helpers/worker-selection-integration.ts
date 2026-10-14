@@ -8,17 +8,17 @@ import {
   createAccountProviderConfigSnapshot,
   createFailClosedAccountProviderConfigSnapshot,
   type ModelSelectionViewInput,
-} from "@luan/provider";
-import { NodeProviderRegistryRuntime, createNodeModelSelectionFacade } from "@luan/provider-node";
+} from "@quin/provider";
+import { NodeProviderRegistryRuntime, createNodeModelSelectionFacade } from "@quin/provider-node";
 import {
-  createLuanAgentService,
-  createLuanTaskServiceAdapter,
+  createQuinAgentService,
+  createQuinTaskServiceAdapter,
   getDataBaseDir,
   setDataBaseDir,
-} from "@luan/services/node";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+} from "@quin/services/node";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import { TaskIndexRepo } from "../../../../services/src/session/taskIndexRepo.js";
-import { createLuanTaskIndexSyncer } from "../../../../services/src/agent-runtime/luanTaskIndexSyncer.js";
+import { createQuinTaskIndexSyncer } from "../../../../services/src/agent-runtime/quinTaskIndexSyncer.js";
 import { getE2EAppDataPaths } from "./desktop-app.js";
 
 /** 独立测试 Host + 真实 stdio Worker；仅账号上游和模型 HTTP 使用隔离 fixture。 */
@@ -33,8 +33,8 @@ export async function createWorkerSelectionIntegration() {
   const deliverySource = new MutableAccountProviderConfigSource();
   let deliveryPaused = false;
   const runtimePaths = {
-    luanBuiltinFilePath: resolve("../../config/provider/luan-builtin.json"),
-    personalFilePath: join(home, ".luan/v2/provider_config.json"),
+    quinBuiltinFilePath: resolve("../../config/provider/quin-builtin.json"),
+    personalFilePath: join(home, ".quin/v2/provider_config.json"),
   };
   const runtime = new NodeProviderRegistryRuntime({
     ...runtimePaths,
@@ -61,7 +61,7 @@ export async function createWorkerSelectionIntegration() {
     }
     source.replace(
       createAccountProviderConfigSnapshot(
-        config.luanBuiltinRevision,
+        config.quinBuiltinRevision,
         new ProviderConfigMap([...providers]),
         Object.fromEntries(
           [individual, team].map((id) => [
@@ -86,17 +86,17 @@ export async function createWorkerSelectionIntegration() {
       dispose: facade.onDidChange(listener),
     }),
   };
-  const agent = createLuanAgentService({
+  const agent = createQuinAgentService({
     commandResolver: () => ({
       command: process.execPath,
-      args: [resolve("../../apps/luan-cli/packages/cli/dist/luan.cjs"), "app-server", "--stdio"],
+      args: [resolve("../../apps/quin-cli/packages/cli/dist/quin.cjs"), "app-server", "--stdio"],
       env: {
         HOME: home,
         USERPROFILE: home,
-        LUAN_DATA_BASE_DIR: home,
-        LUAN_RUNTIME_ENV: "development",
-        LUAN_BUILTIN_PROVIDER_CONFIG_FILE: runtimePaths.luanBuiltinFilePath,
-        LUAN_PERSONAL_PROVIDER_CONFIG_FILE: runtimePaths.personalFilePath,
+        QUIN_DATA_BASE_DIR: home,
+        QUIN_RUNTIME_ENV: "development",
+        QUIN_BUILTIN_PROVIDER_CONFIG_FILE: runtimePaths.quinBuiltinFilePath,
+        QUIN_PERSONAL_PROVIDER_CONFIG_FILE: runtimePaths.personalFilePath,
       },
     }),
     modelSelectionReadinessSource: modelSelectionService,
@@ -116,9 +116,9 @@ export async function createWorkerSelectionIntegration() {
     },
   });
   const repo = new TaskIndexRepo();
-  const syncer = createLuanTaskIndexSyncer({ agentService: agent, taskIndexRepo: repo });
-  const task = createLuanTaskServiceAdapter({
-    luanAgentService: agent,
+  const syncer = createQuinTaskIndexSyncer({ agentService: agent, taskIndexRepo: repo });
+  const task = createQuinTaskServiceAdapter({
+    quinAgentService: agent,
     taskIndexRepo: repo,
     taskIndexSyncer: syncer,
   });

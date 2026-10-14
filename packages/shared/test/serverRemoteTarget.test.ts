@@ -16,7 +16,7 @@ describe("server remote target", () => {
       url: "https://intranet.example.invalid:3030",
       name: "Studio",
       token: "secret",
-      workspacePath: "/Users/dev/LuanProject",
+      workspacePath: "/Users/dev/QuinProject",
       serverId: "studio",
     });
 
@@ -36,13 +36,13 @@ describe("server remote target", () => {
       target: {
         kind: "server",
         url: "https://intranet.example.invalid:3030",
-        workspacePath: "/Users/dev/LuanProject",
+        workspacePath: "/Users/dev/QuinProject",
         serverId: "studio",
       },
       remoteAssets: {},
-      workspacePath: "/Users/dev/LuanProject",
+      workspacePath: "/Users/dev/QuinProject",
       workspaceIdentity:
-        "remote:server:studio:/Users/dev/LuanProject",
+        "remote:server:studio:/Users/dev/QuinProject",
     });
 
     expect(parsed.success).toBe(true);
@@ -51,15 +51,15 @@ describe("server remote target", () => {
   it("builds and parses server workspace identities", () => {
     const identity = buildServerRemoteWorkspaceIdentity({
       serverId: "Studio Server 01",
-      workspacePath: "\\Users\\dev\\LuanProject\\",
+      workspacePath: "\\Users\\dev\\QuinProject\\",
     });
 
     expect(identity).toBe(
-      "remote:server:studio-server-01:/Users/dev/LuanProject",
+      "remote:server:studio-server-01:/Users/dev/QuinProject",
     );
     expect(parseRemoteWorkspaceIdentity(identity)).toEqual({
       kind: "server",
-      workspacePath: "/Users/dev/LuanProject",
+      workspacePath: "/Users/dev/QuinProject",
     });
     expect(isRemoteWorkspaceIdentity(identity)).toBe(true);
   });

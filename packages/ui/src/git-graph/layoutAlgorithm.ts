@@ -1,4 +1,4 @@
-import type { GitCommitGraphCommit } from "@luan/shared";
+import type { GitCommitGraphCommit } from "@quin/shared";
 
 export interface GraphPoint {
   laneIndex: number;
@@ -124,7 +124,7 @@ export class LayoutVertex {
 }
 
 function createVertices(commits: readonly GitCommitGraphCommit[]) {
-  const missingParent = new LayoutVertex(MISSING_PARENT_ID, "__luan_missing_parent__");
+  const missingParent = new LayoutVertex(MISSING_PARENT_ID, "__quin_missing_parent__");
   const vertices = commits.map((commit, index) => new LayoutVertex(index, commit.hash));
   const vertexByHash = new Map(vertices.map((vertex) => [vertex.hash, vertex]));
 

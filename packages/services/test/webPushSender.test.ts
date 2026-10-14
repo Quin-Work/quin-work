@@ -47,13 +47,13 @@ function stubRequest(response: { status: number; retryAfter?: string }) {
   return { calls, request };
 }
 
-const VAPID = { keys: generateVapidKeys(), subject: "mailto:push@luanwork.com" };
+const VAPID = { keys: generateVapidKeys(), subject: "mailto:push@quinwork.com" };
 
 test("成功：正文是加密字节，头部齐全，url 就是订阅 endpoint", async () => {
   const keys = subscriptionKeys();
   const stub = stubRequest({ status: 201 });
   const result = await sendWebPush({
-    payload: JSON.stringify({ body: "会话已完成", title: "Luan Work" }),
+    payload: JSON.stringify({ body: "会话已完成", title: "Quin Work" }),
     request: stub.request,
     subscription: { endpoint: "https://push.example.net/send/abc", keys },
     vapid: VAPID,
@@ -76,7 +76,7 @@ test("成功：正文是加密字节，头部齐全，url 就是订阅 endpoint"
     body: Buffer.from(call.init.body),
     privateKey: keys.privateKey,
   });
-  assert.equal(decrypted, JSON.stringify({ body: "会话已完成", title: "Luan Work" }));
+  assert.equal(decrypted, JSON.stringify({ body: "会话已完成", title: "Quin Work" }));
 });
 
 test("TTL 与 Urgency 可显式覆盖（TTL 由调用方决定「过时通知还要不要发」）", async () => {

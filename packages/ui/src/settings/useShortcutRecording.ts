@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import type { ShortcutCommandId } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { ShortcutCommandId } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { checkShortcutBindingConflict, isSamePhysicalBinding } from "@/shortcuts/conflicts.js";
 import { formatShortcutBindingLabel } from "@/shortcuts/label.js";
 import { recordShortcutBinding, type EffectiveShortcutBindings } from "@/shortcuts/bindings.js";
@@ -36,7 +36,7 @@ export function useShortcutRecording({
   appendBinding,
   replaceBindingAt,
 }: UseShortcutRecordingOptions): void {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   useEffect(() => {
     if (!recording) {

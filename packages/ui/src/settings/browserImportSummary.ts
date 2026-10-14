@@ -1,9 +1,9 @@
-import type { ChromeBrowserDataImportResult } from "@luan/shared";
-import type { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { ChromeBrowserDataImportResult } from "@quin/shared";
+import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export function formatImportSummary(
   result: ChromeBrowserDataImportResult,
-  formatMessage: ReturnType<typeof useLuanIntl>["intl"]["formatMessage"],
+  formatMessage: ReturnType<typeof useQuinIntl>["intl"]["formatMessage"],
 ): string {
   if (!result.success) {
     const errorMessageId =

@@ -1,15 +1,15 @@
-// 麦克风录音 → `transcribeVoice` 命令 → 文字（PRD-Luan-Work.md FR-14「语音输入」）。
+// 麦克风录音 → `transcribeVoice` 命令 → 文字（PRD-Quin-Work.md FR-14「语音输入」）。
 //
 // 这一层是**浏览器侧的状态机**，刻意不碰界面渲染：录音只有三个状态
 // （idle / recording / transcribing），每个状态都有明确的"谁能进、谁能出"，
 // 音轨与 MediaRecorder 都必须在卸载、取消、失败三条路径上被停掉——
 // 没停掉的麦克风会让系统托盘一直亮着录音图标，这是用户第一时间会发现的缺陷。
 //
-// 真正的网络与转写在 CLI 侧（见 `apps/luan-cli/.../app/voice-transcription.ts`）：
+// 真正的网络与转写在 CLI 侧（见 `apps/quin-cli/.../app/voice-transcription.ts`）：
 // 这里只负责"录到字节、如实报错、把文字交回来"。
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CommandAck } from "@luan/shared/luan-protocol-v4";
+import type { CommandAck } from "@quin/shared/quin-protocol-v4";
 import { logger } from "@/logger.js";
 import {
   buildVoiceCommandPayload,

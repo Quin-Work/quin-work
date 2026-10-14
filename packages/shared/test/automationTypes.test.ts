@@ -11,7 +11,7 @@ import {
 /**
  * 定时任务领域类型模块 `automation-types.ts` 的运行时契约。
  *
- * 文件里绝大多数名字是纯类型（LuanAutomation / LuanAutomationRun / Create/UpdateParams 等），
+ * 文件里绝大多数名字是纯类型（QuinAutomation / QuinAutomationRun / Create/UpdateParams 等），
  * 编译后不留值；真正可执行的只有两个常量与两个函数，consumer 覆盖 desktop host/scheduler、
  * CLI telemetry 和 UI 管理页：
  *
@@ -39,19 +39,19 @@ test("运行时导出面只有四个值成员，其余导出都只是类型", as
   ]);
 
   for (const typeOnlyName of [
-    "LuanAutomation",
-    "LuanAutomationRun",
-    "LuanAutomationRunIdParts",
-    "LuanAutomationScheduleRule",
-    "LuanAutomationIntervalUnit",
-    "LuanAutomationCreateParams",
-    "LuanAutomationUpdateParams",
-    "LuanAutomationLifecycleStatus",
-    "LuanAutomationDispatchStatus",
-    "LuanAutomationRunDispatchStatus",
-    "LuanAutomationRunOutcome",
-    "LuanAutomationTrigger",
-    "LuanAutomationLocationKind",
+    "QuinAutomation",
+    "QuinAutomationRun",
+    "QuinAutomationRunIdParts",
+    "QuinAutomationScheduleRule",
+    "QuinAutomationIntervalUnit",
+    "QuinAutomationCreateParams",
+    "QuinAutomationUpdateParams",
+    "QuinAutomationLifecycleStatus",
+    "QuinAutomationDispatchStatus",
+    "QuinAutomationRunDispatchStatus",
+    "QuinAutomationRunOutcome",
+    "QuinAutomationTrigger",
+    "QuinAutomationLocationKind",
   ]) {
     assert.equal(
       Object.hasOwn(moduleNamespace, typeOnlyName),

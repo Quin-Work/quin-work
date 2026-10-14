@@ -7,7 +7,7 @@ import {
 } from "../src/v4/composer/voiceAutoSend.js";
 
 /**
- * 语音自动发送的**决策**（PRD-Luan-Work.md FR-14.17「自动发送策略」/ FR-14.28「自动发送」）。
+ * 语音自动发送的**决策**（PRD-Quin-Work.md FR-14.17「自动发送策略」/ FR-14.28「自动发送」）。
  *
  * 这一层只回答"转写完了该插入还是该发送"，真机上的发送由 composer 的 submit() 收口。
  * 钉住三件事：

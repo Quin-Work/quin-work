@@ -14,10 +14,10 @@ describe("PDF.js CMap support", () => {
       cMapUrl: "file:///app/out/renderer/pdfjs/cmaps/",
     });
     expect(
-      createPdfJsDocumentOptions("/remote/v4/", "https://luan.example/remote/v4/index.html"),
+      createPdfJsDocumentOptions("/remote/v4/", "https://quin.example/remote/v4/index.html"),
     ).toEqual({
       cMapPacked: true,
-      cMapUrl: "https://luan.example/remote/v4/pdfjs/cmaps/",
+      cMapUrl: "https://quin.example/remote/v4/pdfjs/cmaps/",
     });
   });
 

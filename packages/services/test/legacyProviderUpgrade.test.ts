@@ -8,13 +8,13 @@ import {
   ProviderConfig,
   ProviderConfigMap,
   ProviderConfigResolver,
-} from "@luan/provider";
+} from "@quin/provider";
 import {
   NodePersonalProviderConfigRepository,
-  NodeLuanBuiltinProviderConfigSource,
-} from "@luan/provider-node";
+  NodeQuinBuiltinProviderConfigSource,
+} from "@quin/provider-node";
 import { getAppConfigDir, setDataBaseDir } from "../src/paths.js";
-import { readLegacyLuanConfigProviders } from "../src/model-provider/legacyLuanConfigProviderReader.js";
+import { readLegacyQuinConfigProviders } from "../src/model-provider/legacyQuinConfigProviderReader.js";
 import { importLegacyPersonalProviderConfig } from "../src/model-provider/legacyPersonalProviderConfigImporter.js";
 
 let directory: string | undefined;
@@ -25,12 +25,12 @@ afterEach(async () => {
 
 describe("Todo 72 已发布 config.json 首次升级", () => {
   it.each([
-    { label: "外层禁用优先", fields: { enabled: false, luan: { enabled: true } }, enabled: false },
-    { label: "外层启用优先", fields: { enabled: true, luan: { enabled: false } }, enabled: true },
-    { label: "扩展禁用", fields: { luan: { enabled: false } }, enabled: false },
+    { label: "外层禁用优先", fields: { enabled: false, quin: { enabled: true } }, enabled: false },
+    { label: "外层启用优先", fields: { enabled: true, quin: { enabled: false } }, enabled: true },
+    { label: "扩展禁用", fields: { quin: { enabled: false } }, enabled: false },
     { label: "缺省启用", fields: {}, enabled: undefined },
   ])("Todo118：$label 的首次导入保留启停，旧文件和后续编辑不变", async ({ fields, enabled }) => {
-    directory = await mkdtemp(join(tmpdir(), "luan-legacy-provider-upgrade-"));
+    directory = await mkdtemp(join(tmpdir(), "quin-legacy-provider-upgrade-"));
     setDataBaseDir(directory);
     const configDir = getAppConfigDir();
     await mkdir(configDir, { recursive: true });
@@ -83,13 +83,13 @@ describe("Todo 72 已发布 config.json 首次升级", () => {
       importLegacy: async () => {
         importCount++;
         return importLegacyPersonalProviderConfig({
-          legacyProviders: await readLegacyLuanConfigProviders(),
+          legacyProviders: await readLegacyQuinConfigProviders(),
         });
       },
     });
-    const source = new NodeLuanBuiltinProviderConfigSource({
+    const source = new NodeQuinBuiltinProviderConfigSource({
       bundledFilePath: fileURLToPath(
-        new URL("../../../config/provider/luan-builtin.json", import.meta.url),
+        new URL("../../../config/provider/quin-builtin.json", import.meta.url),
       ),
       watch: false,
     });
@@ -98,9 +98,9 @@ describe("Todo 72 已发布 config.json 首次升级", () => {
       expect(personal.providers.keys()).toEqual(["bigmodel-api", "zai-api", customId]);
       const builtin = await source.read();
       const resolved = new ProviderConfigResolver().resolve({
-        luanBuiltinProviders: builtin.providers,
-        luanBuiltinProviderTemplates: builtin.providerTemplates,
-        luanBuiltinModelRules: builtin.models,
+        quinBuiltinProviders: builtin.providers,
+        quinBuiltinProviderTemplates: builtin.providerTemplates,
+        quinBuiltinModelRules: builtin.models,
         personalProviders: personal.providers,
         personalModels: personal.models,
         accountProviders: ProviderConfigMap.empty(),
@@ -132,9 +132,9 @@ describe("Todo 72 已发布 config.json 首次升级", () => {
         enabled ?? true,
       );
       const missingKey = new ProviderConfigResolver().resolve({
-        luanBuiltinProviders: builtin.providers,
-        luanBuiltinProviderTemplates: builtin.providerTemplates,
-        luanBuiltinModelRules: builtin.models,
+        quinBuiltinProviders: builtin.providers,
+        quinBuiltinProviderTemplates: builtin.providerTemplates,
+        quinBuiltinModelRules: builtin.models,
         personalProviders: personal.providers.setRule({
           ...personal.providers.getRule(customId)!,
           enabled: true,
@@ -160,7 +160,7 @@ describe("Todo 72 已发布 config.json 首次升级", () => {
         importLegacy: async () => {
           importCount++;
           return importLegacyPersonalProviderConfig({
-            legacyProviders: await readLegacyLuanConfigProviders(),
+            legacyProviders: await readLegacyQuinConfigProviders(),
           });
         },
       });

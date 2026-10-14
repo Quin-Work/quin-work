@@ -13,10 +13,10 @@ import {
   parseTokenResponse,
   resolveOidcConfig,
   validateDiscoveryDocument,
-} from "@luan/services/sso";
+} from "@quin/services/sso";
 
 /**
- * OIDC 配置、发现文档、PKCE 与握手状态（PRD-Luan-Work.md FR-9.8）。
+ * OIDC 配置、发现文档、PKCE 与握手状态（PRD-Quin-Work.md FR-9.8）。
  *
  * 这些用例的共同点是**都能离线跑**：不发一个网络请求，就能把"配错了会怎样"覆盖掉。
  * SSO 最贵的故障是"启动成功但没人能登录"，所以这里的每条拒绝路径都要有确定的行为。
@@ -29,30 +29,30 @@ test("配置解析：两项都没配 = 未启用；只配一项必须失败（�
   assert.equal(resolveOidcConfig({ env: {} }), undefined);
 
   assert.throws(
-    () => resolveOidcConfig({ env: { LUAN_OIDC_ISSUER: ISSUER } }),
-    /LUAN_OIDC_CLIENT_ID/u,
+    () => resolveOidcConfig({ env: { QUIN_OIDC_ISSUER: ISSUER } }),
+    /QUIN_OIDC_CLIENT_ID/u,
   );
   assert.throws(
-    () => resolveOidcConfig({ env: { LUAN_OIDC_CLIENT_ID: "client" } }),
-    /LUAN_OIDC_ISSUER/u,
+    () => resolveOidcConfig({ env: { QUIN_OIDC_CLIENT_ID: "client" } }),
+    /QUIN_OIDC_ISSUER/u,
   );
 });
 
 test("issuer 校验：公网必须 https；回环允许 http；尾斜杠被规范化", () => {
   assert.throws(
-    () => resolveOidcConfig({ env: { LUAN_OIDC_CLIENT_ID: "c", LUAN_OIDC_ISSUER: "http://idp.example.com" } }),
+    () => resolveOidcConfig({ env: { QUIN_OIDC_CLIENT_ID: "c", QUIN_OIDC_ISSUER: "http://idp.example.com" } }),
     /https/u,
   );
   // 本地 Keycloak 调试是常见需求，一刀切禁掉只会把人逼去用真的 http 公网地址。
   const local = resolveOidcConfig({
-    env: { LUAN_OIDC_CLIENT_ID: "c", LUAN_OIDC_ISSUER: "http://127.0.0.1:8080/realms/luan/" },
+    env: { QUIN_OIDC_CLIENT_ID: "c", QUIN_OIDC_ISSUER: "http://127.0.0.1:8080/realms/quin/" },
   });
-  assert.equal(local?.issuer, "http://127.0.0.1:8080/realms/luan");
+  assert.equal(local?.issuer, "http://127.0.0.1:8080/realms/quin");
   assert.equal(normalizeIssuer("https://idp.example.com///"), "https://idp.example.com");
 
   // 带用户名/口令的地址几乎必然是抄错了，也可能是钓鱼伪装。
   assert.throws(
-    () => resolveOidcConfig({ env: { LUAN_OIDC_CLIENT_ID: "c", LUAN_OIDC_ISSUER: "https://u:p@idp.example.com" } }),
+    () => resolveOidcConfig({ env: { QUIN_OIDC_CLIENT_ID: "c", QUIN_OIDC_ISSUER: "https://u:p@idp.example.com" } }),
     /用户名/u,
   );
 });
@@ -60,13 +60,13 @@ test("issuer 校验：公网必须 https；回环允许 http；尾斜杠被规�
 test("scope 必须包含 openid（少了它拿不到 id_token）；默认值含 email", () => {
   assert.throws(
     () =>
-      resolveOidcConfig({ env: { LUAN_OIDC_CLIENT_ID: "c", LUAN_OIDC_ISSUER: ISSUER, LUAN_OIDC_SCOPES: "profile email" } }),
+      resolveOidcConfig({ env: { QUIN_OIDC_CLIENT_ID: "c", QUIN_OIDC_ISSUER: ISSUER, QUIN_OIDC_SCOPES: "profile email" } }),
     /openid/u,
   );
-  const config = resolveOidcConfig({ env: { LUAN_OIDC_CLIENT_ID: "c", LUAN_OIDC_ISSUER: ISSUER } });
+  const config = resolveOidcConfig({ env: { QUIN_OIDC_CLIENT_ID: "c", QUIN_OIDC_ISSUER: ISSUER } });
   assert.deepEqual(config?.scopes, ["openid", "email", "profile"]);
   const custom = resolveOidcConfig({
-    env: { LUAN_OIDC_CLIENT_ID: "c", LUAN_OIDC_ISSUER: ISSUER, LUAN_OIDC_SCOPES: "openid  groups" },
+    env: { QUIN_OIDC_CLIENT_ID: "c", QUIN_OIDC_ISSUER: ISSUER, QUIN_OIDC_SCOPES: "openid  groups" },
   });
   assert.deepEqual(custom?.scopes, ["openid", "groups"]);
 });
@@ -168,7 +168,7 @@ test("握手状态：一次性、过期即失效、有上限（/start 是匿名�
 test("授权 URL：只做授权码 + S256，必需参数一个不少，已有查询参数保留", () => {
   const url = new URL(
     buildAuthorizeUrl({
-      authorizationEndpoint: "https://idp.example.com/authorize?audience=luan",
+      authorizationEndpoint: "https://idp.example.com/authorize?audience=quin",
       clientId: "client-1",
       codeChallenge: "challenge-1",
       nonce: "nonce-1",
@@ -185,7 +185,7 @@ test("授权 URL：只做授权码 + S256，必需参数一个不少，已有查
   assert.equal(url.searchParams.get("code_challenge"), "challenge-1");
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   assert.equal(url.searchParams.get("redirect_uri"), "https://app.example.com/api/auth/oidc/callback");
-  assert.equal(url.searchParams.get("audience"), "luan");
+  assert.equal(url.searchParams.get("audience"), "quin");
 
   assert.throws(() => buildAuthorizeUrl({
     authorizationEndpoint: "https://idp.example.com/authorize#frag",

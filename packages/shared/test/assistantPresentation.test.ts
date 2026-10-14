@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   appendAssistantMessagePart,
-  buildLuanAssistantPresentation,
-  type LuanAssistantMessagePart,
+  buildQuinAssistantPresentation,
+  type QuinAssistantMessagePart,
 } from "../src/index.js";
 
 describe("assistant presentation", () => {
   it("uses the final content block as latestPart", () => {
-    const parts: LuanAssistantMessagePart[] = [
+    const parts: QuinAssistantMessagePart[] = [
       { type: "content", content: "历史正文" },
       { type: "tool-call", toolId: "tool-1" },
       { type: "content", content: "最终正文" },
     ];
 
-    const presentation = buildLuanAssistantPresentation({
+    const presentation = buildQuinAssistantPresentation({
       content: "",
       parts,
       toolCalls: [
@@ -41,7 +41,7 @@ describe("assistant presentation", () => {
       { settling: true },
     ]) {
       expect(
-        buildLuanAssistantPresentation({
+        buildQuinAssistantPresentation({
           content: "正文",
           ...state,
         }).latestPart,
@@ -55,13 +55,13 @@ describe("assistant presentation", () => {
       { type: "content", content: "B" },
     );
 
-    expect(buildLuanAssistantPresentation({ content: "", parts }).blocks).toEqual([
+    expect(buildQuinAssistantPresentation({ content: "", parts }).blocks).toEqual([
       { type: "content", content: "AB" },
     ]);
   });
 
   it("keeps child tool calls inside the parent tree instead of rendering duplicate root blocks", () => {
-    const presentation = buildLuanAssistantPresentation({
+    const presentation = buildQuinAssistantPresentation({
       content: "",
       parts: [
         { type: "tool-call", toolId: "parent" },

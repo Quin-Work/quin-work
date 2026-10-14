@@ -5,15 +5,15 @@ import {
   type ProjectAccessTokenMaterial,
   resolveBigModelApiOrigin,
   resolveZaiBusinessBaseUrl,
-  type LuanAccountAccess,
+  type QuinAccountAccess,
   ZAI_PROVIDER_ID,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { ICredentialService } from "#src/credential/credential.js";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
 import { readApiJson } from "#src/providers/api/apiJson.js";
 
 const log = createServiceLogger("account-provider-team-plan-request-key");
-const LUAN_JWT_TOKEN_KEY = "luanjwttoken";
+const QUIN_JWT_TOKEN_KEY = "quinjwttoken";
 const TEAM_PLAN_RUNTIME_KEY_REQUEST_TIMEOUT_MS = 15_000;
 
 interface TeamPlanRequestKeyDependencies {
@@ -22,7 +22,7 @@ interface TeamPlanRequestKeyDependencies {
   readonly accountIdentity?: string;
   readonly rejectedProjectTokenFingerprint?: string;
   readonly credentialService?: Pick<ICredentialService, "load">;
-  readonly access: Extract<LuanAccountAccess, { planKind: "team-coding-plan" }>;
+  readonly access: Extract<QuinAccountAccess, { planKind: "team-coding-plan" }>;
 }
 
 export async function resolveAccountTeamPlanRuntimeApiKey(
@@ -45,10 +45,10 @@ export async function resolveAccountTeamPlanRuntimeMaterial(
     });
     return null;
   }
-  const luanJwtToken = (await params.credentialService?.load(LUAN_JWT_TOKEN_KEY))?.trim() ?? "";
-  if (family === "bigmodel" && luanJwtToken && token === luanJwtToken) {
-    // BigModel /api/biz 只接受登录 access token，不能使用旧版本误存的 Luan JWT。
-    log.warn(undefined, "Team Plan runtime key projection skipped: stale luan JWT token", {
+  const quinJwtToken = (await params.credentialService?.load(QUIN_JWT_TOKEN_KEY))?.trim() ?? "";
+  if (family === "bigmodel" && quinJwtToken && token === quinJwtToken) {
+    // BigModel /api/biz 只接受登录 access token，不能使用旧版本误存的 Quin JWT。
+    log.warn(undefined, "Team Plan runtime key projection skipped: stale quin JWT token", {
       family,
       projectId,
     });

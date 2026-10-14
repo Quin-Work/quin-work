@@ -6,22 +6,22 @@ import {
   ProviderConfigResolver,
   ProviderRegistry,
   ZhipuAccountAccessConfig,
-} from "@luan/provider";
-import { NodeLuanBuiltinProviderConfigSource } from "@luan/provider-node";
+} from "@quin/provider";
+import { NodeQuinBuiltinProviderConfigSource } from "@quin/provider-node";
 import { describe, expect, it } from "vitest";
 import { buildOffPeakModelSelectionView } from "../src/model-provider/offPeakModelSelectionView.js";
 
 describe("buildOffPeakModelSelectionView", () => {
   it("只投影 Registry 中固定的隐藏闲时 Provider", async () => {
-    const source = new NodeLuanBuiltinProviderConfigSource({
-      bundledFilePath: join(process.cwd(), "config/provider/luan-builtin.json"),
+    const source = new NodeQuinBuiltinProviderConfigSource({
+      bundledFilePath: join(process.cwd(), "config/provider/quin-builtin.json"),
       watch: false,
     });
     try {
-      const luanBuiltin = await source.read();
+      const quinBuiltin = await source.read();
       const resolution = new ProviderConfigResolver().resolve({
-        luanBuiltinProviders: luanBuiltin.providers,
-        luanBuiltinModelRules: luanBuiltin.models,
+        quinBuiltinProviders: quinBuiltin.providers,
+        quinBuiltinModelRules: quinBuiltin.models,
         accountProviders: new ProviderConfigMap([
           [
             "account:zai-offpeak-idle-plan",
@@ -51,7 +51,7 @@ describe("buildOffPeakModelSelectionView", () => {
           access: { type: "zhipu-account", accountType: "zai", mode: "off-peak" },
           api: {
             type: "anthropic-messages",
-            baseUrl: "https://www.luanwork.com/api/v1/off-peak/anthropic",
+            baseUrl: "https://www.quinwork.com/api/v1/off-peak/anthropic",
           },
         },
       });

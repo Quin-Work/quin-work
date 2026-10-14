@@ -1,13 +1,13 @@
 import { spawn as nodeSpawn } from "node:child_process";
-import type { LuanAgentCommand } from "../agent-runtime/luanAgentProcessManager.js";
+import type { QuinAgentCommand } from "../agent-runtime/quinAgentProcessManager.js";
 
 /**
  * 自动进化的**执行**（PRD FR-18.E9 那条链的落地）。
  *
  * 走哪条命令是量过的，不是猜的（本地对真 CLI 跑过）：
- * - `luan evolution cycle` 的生成步骤**自己不会发模型请求**——它要调用方给 `--response <file>`，
+ * - `quin evolution cycle` 的生成步骤**自己不会发模型请求**——它要调用方给 `--response <file>`，
  *   直接跑只会得到 `generation: skipped`（"没有模型回应"）；
- * - `luan evolution propose --via-agent` 才是"让我自己把这轮跑完"的那条：
+ * - `quin evolution propose --via-agent` 才是"让我自己把这轮跑完"的那条：
  *   它在本机 Agent 的 headless prompt 路径上用自己的模型与凭据跑一轮，然后走**同一套验货**落盘
  *   （`evolution-command.ts`：`--via-agent` 不构成放松校验的理由）。
  *
@@ -52,7 +52,7 @@ export interface EvolutionProposeOutcome {
 
 export interface RunEvolutionProposeOnceOptions {
   /** 已解析好的 agent 命令（二进制/入口 + 基础环境）；它的 `args` 会被替换成子命令参数。 */
-  readonly command: LuanAgentCommand;
+  readonly command: QuinAgentCommand;
   readonly input: EvolutionProposeInput;
   readonly spawnImpl?: typeof nodeSpawn | undefined;
   /** 超时（默认 10 分钟）：到点强制结束并如实报超时。 */

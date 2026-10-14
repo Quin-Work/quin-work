@@ -1,9 +1,9 @@
 /**
- * 协议 codegen（PRD-Luan-Work.md FR-8.20 + FR-8.21）。
+ * 协议 codegen（PRD-Quin-Work.md FR-8.20 + FR-8.21）。
  *
  * 为什么必须生成：三端各自手写 JSON 解析，必然在某次协议改动后漂移，
  * 而漂移的表现是"某端某个字段永远是 null"这种最难查的问题（R27 把它列为高风险，
- * 并要求"手写协议解析一律拒绝"）。真相源是 `packages/shared/luan-protocol-v4` 的 zod schema。
+ * 并要求"手写协议解析一律拒绝"）。真相源是 `packages/shared/quin-protocol-v4` 的 zod schema。
  *
  * 支持范围是**显式子集**，遇到不认识的东西**直接抛错**：
  * `z.object(...)`（含 `.strict()`）、`z.string()`、`z.number()/.int()`、`z.boolean()`、`z.literal()`、
@@ -66,7 +66,7 @@ function swiftType(type: ObjectType, owner: string, fieldName?: string): string 
     case "boolean":
       return "Bool";
     case "json":
-      return "LuanJSONValue";
+      return "QuinJSONValue";
     case "literal":
       return typeof type.value === "boolean"
         ? "Bool"
@@ -107,7 +107,7 @@ export function renderSwift(schemas: readonly DescribedSchema[]): string {
   }
 
   const jsonValue = usesJsonValue
-    ? `/// 兜底用的 JSON 值：协议里标为 unknown 的字段在末端只当"能解码就行"。\npublic enum LuanJSONValue: Codable {\n    case array([LuanJSONValue])\n    case bool(Bool)\n    case number(Double)\n    case object([String: LuanJSONValue])\n    case string(String)\n    case null\n\n    public init(from decoder: Decoder) throws {\n        let container = try decoder.singleValueContainer()\n        if container.decodeNil() {\n            self = .null\n        } else if let value = try? container.decode(Bool.self) {\n            self = .bool(value)\n        } else if let value = try? container.decode(Double.self) {\n            self = .number(value)\n        } else if let value = try? container.decode(String.self) {\n            self = .string(value)\n        } else if let value = try? container.decode([LuanJSONValue].self) {\n            self = .array(value)\n        } else if let value = try? container.decode([String: LuanJSONValue].self) {\n            self = .object(value)\n        } else {\n            throw DecodingError.dataCorruptedError(in: container, debugDescription: "无法识别的 JSON 值")\n        }\n    }\n\n    public func encode(to encoder: Encoder) throws {\n        var container = encoder.singleValueContainer()\n        switch self {\n        case .null: try container.encodeNil()\n        case let .bool(value): try container.encode(value)\n        case let .number(value): try container.encode(value)\n        case let .string(value): try container.encode(value)\n        case let .array(value): try container.encode(value)\n        case let .object(value): try container.encode(value)\n        }\n    }\n}\n`
+    ? `/// 兜底用的 JSON 值：协议里标为 unknown 的字段在末端只当"能解码就行"。\npublic enum QuinJSONValue: Codable {\n    case array([QuinJSONValue])\n    case bool(Bool)\n    case number(Double)\n    case object([String: QuinJSONValue])\n    case string(String)\n    case null\n\n    public init(from decoder: Decoder) throws {\n        let container = try decoder.singleValueContainer()\n        if container.decodeNil() {\n            self = .null\n        } else if let value = try? container.decode(Bool.self) {\n            self = .bool(value)\n        } else if let value = try? container.decode(Double.self) {\n            self = .number(value)\n        } else if let value = try? container.decode(String.self) {\n            self = .string(value)\n        } else if let value = try? container.decode([QuinJSONValue].self) {\n            self = .array(value)\n        } else if let value = try? container.decode([String: QuinJSONValue].self) {\n            self = .object(value)\n        } else {\n            throw DecodingError.dataCorruptedError(in: container, debugDescription: "无法识别的 JSON 值")\n        }\n    }\n\n    public func encode(to encoder: Encoder) throws {\n        var container = encoder.singleValueContainer()\n        switch self {\n        case .null: try container.encodeNil()\n        case let .bool(value): try container.encode(value)\n        case let .number(value): try container.encode(value)\n        case let .string(value): try container.encode(value)\n        case let .array(value): try container.encode(value)\n        case let .object(value): try container.encode(value)\n        }\n    }\n}\n`
     : "";
 
   return `// ${HEADER}
@@ -180,14 +180,14 @@ export function renderKotlin(schemas: readonly DescribedSchema[]): string {
 
   return `// ${HEADER}
 // 未知字段：这里给出的 Json 实例**忽略**未知键，与另外两端一致（见 native/README.md）。
-package com.luanwork.protocol
+package com.quinwork.protocol
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
-val LuanProtocolJson = Json { ignoreUnknownKeys = true }
+val QuinProtocolJson = Json { ignoreUnknownKeys = true }
 
 ${usesJson ? "" : ""}${body.join("\n\n")}
 `;
@@ -270,7 +270,7 @@ export function renderArkTs(schemas: readonly DescribedSchema[]): string {
       );
       const allowed = schema.type.enumValues.map((value) => `"${value}"`).join(", ");
       validators.push(
-        `export function parse${schema.name}(value: unknown): LuanParseResult<${schema.name}> {\n  if (typeof value !== "string" || ![${allowed}].includes(value)) return { ok: false, path: "" };\n  return { ok: true, value: value as ${schema.name} };\n}`,
+        `export function parse${schema.name}(value: unknown): QuinParseResult<${schema.name}> {\n  if (typeof value !== "string" || ![${allowed}].includes(value)) return { ok: false, path: "" };\n  return { ok: true, value: value as ${schema.name} };\n}`,
       );
       continue;
     }
@@ -285,8 +285,8 @@ export function renderArkTs(schemas: readonly DescribedSchema[]): string {
     interfaces.push(`export interface ${schema.name} {\n${fields}\n}`);
 
     const lines: string[] = [
-      `export function parse${schema.name}(value: unknown): LuanParseResult<${schema.name}> {`,
-      `  const fail = (path: string): LuanParseResult<${schema.name}> => { return { ok: false, path } };`,
+      `export function parse${schema.name}(value: unknown): QuinParseResult<${schema.name}> {`,
+      `  const fail = (path: string): QuinParseResult<${schema.name}> => { return { ok: false, path } };`,
       `  if (typeof value !== "object" || value === null || Array.isArray(value)) return fail("");`,
       `  const record = value as Record<string, unknown>;`,
     ];
@@ -312,7 +312,7 @@ export function renderArkTs(schemas: readonly DescribedSchema[]): string {
 // 未知字段：**忽略**（与另外两端一致；见 native/README.md）。ArkTS 没有反射式反序列化，
 // 所以这里给的是手写校验器：失败时带 path，便于与另外两端对齐"拒绝在同一个字段上"。
 
-export type LuanParseResult<T> = { ok: true; value: T } | { ok: false; path: string };
+export type QuinParseResult<T> = { ok: true; value: T } | { ok: false; path: string };
 
 ${interfaces.join("\n\n")}
 

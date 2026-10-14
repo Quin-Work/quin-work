@@ -7,7 +7,7 @@ import {
 } from "../src/settings/memorySessionJump.js";
 
 /**
- * 「跳回原会话」的决策（PRD-Luan-Work.md FR-18.M4：`originSessionId` 可点击跳回原会话）。
+ * 「跳回原会话」的决策（PRD-Quin-Work.md FR-18.M4：`originSessionId` 可点击跳回原会话）。
  *
  * 这里钉住的是**不许跳的那些情况**：会话 id 缺失、条目属于别的工作区、当前工作区无法确认。
  * 错了不会报错，只会把用户送到一个内容不对的会话里——比不跳更难发现，所以规则必须先判死。
@@ -16,8 +16,8 @@ import {
 test("三态之一：同工作区且有会话 id → 给出可跳的 taskId", () => {
   assert.deepEqual(
     resolveMemorySessionJump({
-      currentWorkspaceId: "luan-work-0123456789abcdef",
-      fileWorkspaceId: "luan-work-0123456789abcdef",
+      currentWorkspaceId: "quin-work-0123456789abcdef",
+      fileWorkspaceId: "quin-work-0123456789abcdef",
       originSessionId: "session-1",
     }),
     { kind: "jump", taskId: "session-1" },
@@ -90,21 +90,21 @@ test("三态之三：没有来源会话 id → 没有可跳的目标", () => {
 });
 
 test("工作区前缀折算与 CLI 侧同一套规则", () => {
-  assert.equal(normalizeMemoryWorkspaceSlug("Luan-Work"), "luan-work");
-  assert.equal(normalizeMemoryWorkspaceSlug("  /d/projects/luan-work/  "), "d-projects-luan-work");
+  assert.equal(normalizeMemoryWorkspaceSlug("Quin-Work"), "quin-work");
+  assert.equal(normalizeMemoryWorkspaceSlug("  /d/projects/quin-work/  "), "d-projects-quin-work");
   assert.equal(normalizeMemoryWorkspaceSlug("我的项目"), "", "没有 ASCII 字母数字就没有前缀");
   assert.equal(normalizeMemoryWorkspaceSlug("!!!"), "");
 });
 
 test("当前工作区按可读前缀反查记忆工作区 id", () => {
   const workspaces = [
-    { id: "luan-work-0123456789abcdef", label: "luan-work" },
+    { id: "quin-work-0123456789abcdef", label: "quin-work" },
     { id: "other-0123456789abcdef", label: "other" },
   ];
 
   assert.equal(
-    resolveMemoryWorkspaceIdForName({ workspaceName: "luan-work", workspaces }),
-    "luan-work-0123456789abcdef",
+    resolveMemoryWorkspaceIdForName({ workspaceName: "quin-work", workspaces }),
+    "quin-work-0123456789abcdef",
   );
   assert.equal(
     resolveMemoryWorkspaceIdForName({ workspaceName: "没有这个项目", workspaces }),

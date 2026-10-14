@@ -1,4 +1,4 @@
-import { ServiceChannels, type CloudContentBundle, type MarketingAsset } from "@luan/shared";
+import { ServiceChannels, type CloudContentBundle, type MarketingAsset } from "@quin/shared";
 import { createServiceDescriptor } from "#src/descriptors.js";
 
 export interface ICloudContentService {

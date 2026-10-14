@@ -1,4 +1,4 @@
-import { modelSelectionSchema, type ModelSelection } from "@luan/shared";
+import { modelSelectionSchema, type ModelSelection } from "@quin/shared";
 
 export function normalizeSubagentModelSelection(
   selection: ModelSelection | undefined,

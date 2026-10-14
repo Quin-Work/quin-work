@@ -3,7 +3,7 @@ import type { CollabConnection } from "./room-registry.js";
 import { CollabRoomRegistry, type CollabRoomRegistryOptions } from "./room-registry.js";
 
 /**
- * 进程内协作 hub（PRD-Luan-Work.md FR-5，桌面端多窗口场景）。
+ * 进程内协作 hub（PRD-Quin-Work.md FR-5，桌面端多窗口场景）。
  *
  * 桌面端没有服务端进程：多个窗口跑在同一个 Electron 实例里，最自然的拓扑是**主进程当 hub**——
  * 它就是"本机的房间服务"，窗口之间通过主进程转发帧，不需要额外开端口，也就没有新的鉴权面。

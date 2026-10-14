@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { setDataBaseDir } from "@luan/services/node";
+import { setDataBaseDir } from "@quin/services/node";
 import { createTempTextAttachment } from "../src/main/tempTextAttachment.js";
 
 let tempRoot: string | null = null;
@@ -16,8 +16,8 @@ afterEach(async () => {
 });
 
 describe("createTempTextAttachment", () => {
-  it("writes pasted text under the luan temp attachment directory", async () => {
-    tempRoot = await mkdtemp(join(tmpdir(), "luan-temp-text-"));
+  it("writes pasted text under the quin temp attachment directory", async () => {
+    tempRoot = await mkdtemp(join(tmpdir(), "quin-temp-text-"));
     setDataBaseDir(tempRoot);
 
     const result = await createTempTextAttachment({
@@ -27,7 +27,7 @@ describe("createTempTextAttachment", () => {
 
     expect(result.mimeType).toBe("text/plain");
     expect(result.filename).toMatch(/^pasted-text-20260630-104512-[a-f0-9-]+\.txt$/u);
-    expect(result.localPath).toContain(join(tempRoot, ".luan", "tmp", "paste-attachments"));
+    expect(result.localPath).toContain(join(tempRoot, ".quin", "tmp", "paste-attachments"));
     await expect(readFile(result.localPath, "utf8")).resolves.toBe("hello pasted text");
     await expect(stat(result.localPath)).resolves.toMatchObject({
       size: Buffer.byteLength("hello pasted text", "utf8"),

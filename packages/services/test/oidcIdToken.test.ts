@@ -7,10 +7,10 @@ import {
   type KeyObject,
 } from "node:crypto";
 import test from "node:test";
-import { decodeIdTokenStructure, verifyIdToken, type OidcJwk } from "@luan/services/sso";
+import { decodeIdTokenStructure, verifyIdToken, type OidcJwk } from "@quin/services/sso";
 
 /**
- * id_token 校验的契约（PRD-Luan-Work.md FR-9.8）。
+ * id_token 校验的契约（PRD-Quin-Work.md FR-9.8）。
  *
  * 这里**不造假签名**：临时生成真实密钥、真的签、真的验。之所以值得这么做，是因为
  * 这一层的失败模式不是"报错"而是"悄悄放行"——`alg: none`、HS256 用公钥当 HMAC 密钥、
@@ -19,7 +19,7 @@ import { decodeIdTokenStructure, verifyIdToken, type OidcJwk } from "@luan/servi
  */
 
 const ISSUER = "https://idp.example.com";
-const CLIENT_ID = "luan-work-desktop";
+const CLIENT_ID = "quin-work-desktop";
 const NOW = 1_700_000_000_000;
 
 interface KeyMaterial {

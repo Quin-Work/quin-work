@@ -6,7 +6,7 @@ import { dirname } from "node:path";
 
 const requireFromMcpAdapter = createRequire(
   new URL(
-    "../../../../../../apps/luan-cli/packages/adapters/package.json",
+    "../../../../../../apps/quin-cli/packages/adapters/package.json",
     import.meta.url,
   ),
 );

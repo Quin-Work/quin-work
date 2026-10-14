@@ -1,6 +1,6 @@
-import type { IBroadcastService, IServiceAccessor } from "@luan/services";
+import type { IBroadcastService, IServiceAccessor } from "@quin/services";
 import { ServiceProvider } from "@/hooks/useServices.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { StoreProvider } from "@/store/StoreProvider.js";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -58,7 +58,7 @@ function renderSwitchModeBlock(
 ) {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(
         ServiceProvider,

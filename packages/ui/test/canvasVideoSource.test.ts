@@ -7,7 +7,7 @@ import {
 } from "../src/app-shell/canvas/toolArtifactVideoSource.js";
 
 /**
- * 画布视频节点的取源判据（PRD-Luan-Work.md FR-20.7）。
+ * 画布视频节点的取源判据（PRD-Quin-Work.md FR-20.7）。
  *
  * 这一层最该钉住的是**失败原因不被合并成一句"加载失败"**：远端会话、宿主没有预览服务、
  * 只给了内联 base64、准备过程报错，四种情况用户要采取的动作完全不同。
@@ -34,9 +34,9 @@ test("第二步：local-url 与 host-range-url 都能播；inline 与失败各�
       mediaType: "video/mp4",
       path: "/tmp/a.mp4",
       size: 10,
-      url: "luan-media://local/preview?path=%2Ftmp%2Fa.mp4",
+      url: "quin-media://local/preview?path=%2Ftmp%2Fa.mp4",
     }),
-    { kind: "ready", url: "luan-media://local/preview?path=%2Ftmp%2Fa.mp4" },
+    { kind: "ready", url: "quin-media://local/preview?path=%2Ftmp%2Fa.mp4" },
   );
   assert.deepEqual(
     resolveCanvasVideoUrl({

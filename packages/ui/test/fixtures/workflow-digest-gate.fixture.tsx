@@ -1,10 +1,10 @@
 import "@/styles.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IPlatformService } from "@luan/shared";
-import type { ToolCallRow } from "@luan/shared/luan-protocol-v4";
+import type { IPlatformService } from "@quin/shared";
+import type { ToolCallRow } from "@quin/shared/quin-protocol-v4";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { ConversationTurnGroup } from "@/v4/ConversationTurnGroup.js";
@@ -45,7 +45,7 @@ function Fixture() {
     timelineOnly: false,
   };
   return (
-    <LuanIntlProvider initialLocale="en-US">
+    <QuinIntlProvider initialLocale="en-US">
       <PlatformProvider platform={{} as IPlatformService}>
         <TooltipProvider>
           <button onClick={() => setJoined(true)}>Join run</button>
@@ -68,7 +68,7 @@ function Fixture() {
           />
         </TooltipProvider>
       </PlatformProvider>
-    </LuanIntlProvider>
+    </QuinIntlProvider>
   );
 }
 createRoot(document.getElementById("root")!).render(<Fixture />);

@@ -11,7 +11,7 @@ import {
 } from "./plan.js";
 
 /**
- * 一次性导入（PRD-Luan-Work.md 3.8）的「执行层」。设计约束逐条对应 PRD：
+ * 一次性导入（PRD-Quin-Work.md 3.8）的「执行层」。设计约束逐条对应 PRD：
  * - **源目录只读**：整条链路只读源，不做原地修改，失败也不动源。
  * - **会话标识保持原值**：会话 id / traceId / workspaceIdentity 不重算；二进制存储
  *   （SQLite 等）原样复制、不做内容替换——只有文本文件做标识替换。
@@ -54,9 +54,9 @@ export interface RunImportParams {
 }
 
 /** 宽松读取环境变量：CLI 与桌面端各自的环境对象都能直接传入。 */
-export interface LuanDataDirEnv {
-  LUAN_DATA_BASE_DIR?: string | undefined;
-  LUAN_HOME?: string | undefined;
+export interface QuinDataDirEnv {
+  QUIN_DATA_BASE_DIR?: string | undefined;
+  QUIN_HOME?: string | undefined;
 }
 
 export function resolveImportConflictMode(value: string | undefined): ImportConflictMode | null {
@@ -66,12 +66,12 @@ export function resolveImportConflictMode(value: string | undefined): ImportConf
     : null;
 }
 
-export function resolveLuanDataDir(env: LuanDataDirEnv, home: string): string {
-  const configured = env.LUAN_DATA_BASE_DIR?.trim();
+export function resolveQuinDataDir(env: QuinDataDirEnv, home: string): string {
+  const configured = env.QUIN_DATA_BASE_DIR?.trim();
   if (configured && configured.length > 0) return configured;
-  const luanHome = env.LUAN_HOME?.trim();
-  if (luanHome && luanHome.length > 0) return luanHome;
-  return join(home, ".luan");
+  const quinHome = env.QUIN_HOME?.trim();
+  if (quinHome && quinHome.length > 0) return quinHome;
+  return join(home, ".quin");
 }
 
 /**
@@ -82,10 +82,10 @@ export const LEGACY_DATA_DIRNAME = ".zcode";
 
 /** 解析待导入的源目录：显式环境变量优先，否则家目录下的默认位置。 */
 export function resolveLegacyImportSourceDir(
-  env: { LUAN_IMPORT_SOURCE?: string | undefined },
+  env: { QUIN_IMPORT_SOURCE?: string | undefined },
   home: string,
 ): string {
-  return resolve(env.LUAN_IMPORT_SOURCE ?? join(home, LEGACY_DATA_DIRNAME));
+  return resolve(env.QUIN_IMPORT_SOURCE ?? join(home, LEGACY_DATA_DIRNAME));
 }
 
 /** 源目录是否像一个可导入的数据目录；返回 null 表示通过，否则返回给用户看的原因。 */
@@ -215,7 +215,7 @@ export async function createSnapshot(targetDir: string, now: () => Date): Promis
   const stamp = now().toISOString().replace(/[:.]/g, "-");
   const snapshotDir = join(targetDir, IMPORT_SNAPSHOT_DIRNAME, stamp);
   await mkdir(dirname(snapshotDir), { recursive: true });
-  // 只快照导入会触及的顶层目录，避免把无关数据（另一套应用的 tasks/、luan.db 等）拖进快照。
+  // 只快照导入会触及的顶层目录，避免把无关数据（另一套应用的 tasks/、quin.db 等）拖进快照。
   await mkdir(snapshotDir, { recursive: true });
   for (const targetName of new Set(Object.values(TOP_LEVEL_ALLOWLIST))) {
     const abs = join(targetDir, targetName);

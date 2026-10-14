@@ -1,5 +1,5 @@
 /**
- * 记忆条目的**生命周期判定**（PRD-Luan-Work.md FR-18.M3）。
+ * 记忆条目的**生命周期判定**（PRD-Quin-Work.md FR-18.M3）。
  *
  * 这一层只做"该留还是该淘汰"的**判定**，不删文件：判定是纯函数，删除是另一个显式动作
  * （`applyMemorySweepPlan` 之外的调用方负责）。这样"淘汰任务"在真正动手之前永远可以被审阅一遍——
@@ -22,7 +22,7 @@
  * 生命周期判定需要的元数据子集。
  *
  * 刻意用**结构类型**而不是 import services 里的 `ProjectMemoryMetadata`：
- * 判定是纯算法，CLI（apps/luan-cli）与 UI（packages/services）都要用，
+ * 判定是纯算法，CLI（apps/quin-cli）与 UI（packages/services）都要用，
  * 而两边不能互相依赖。服务层的元数据对象天然满足这个形状。
  */
 export interface MemoryLifecycleMetadata {

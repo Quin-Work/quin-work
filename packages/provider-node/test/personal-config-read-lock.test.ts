@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { fork } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ModelConfigRules, ProviderConfig, ProviderConfigMap } from "@luan/provider";
-import { atomicWritePrivateTextFile, withFileLock } from "@luan/shared/node";
+import { ModelConfigRules, ProviderConfig, ProviderConfigMap } from "@quin/provider";
+import { atomicWritePrivateTextFile, withFileLock } from "@quin/shared/node";
 import {
   NodePersonalProviderConfigRepository,
   encodeProviderConfigFile,
-} from "@luan/provider-node";
+} from "@quin/provider-node";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const fs = await importOriginal<typeof import("node:fs/promises")>();

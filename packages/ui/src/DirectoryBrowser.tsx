@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef } from "react";
-import type { IServiceAccessor } from "@luan/services";
-import type { FileEntry } from "@luan/shared";
+import type { IServiceAccessor } from "@quin/services";
+import type { FileEntry } from "@quin/shared";
 import { FolderIcon, FolderSymlinkIcon } from "lucide-react";
 import { Button } from "./components/ui/button.js";
 import { Input } from "./components/ui/input.js";
-import { useLuanIntl } from "./i18n/IntlProvider.js";
+import { useQuinIntl } from "./i18n/IntlProvider.js";
 import { logger } from "./logger.js";
 
 export function createDirectoryBrowserReadParams(
@@ -69,7 +69,7 @@ export function DirectoryBrowser({
   const listRef = useRef<HTMLDivElement>(null);
   const showHiddenDirectoriesRef = useRef(false);
   const requestGuardRef = useRef(createDirectoryBrowserRequestGuard());
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   // 初始化：获取 homedir 作为起始路径
   useEffect(() => {

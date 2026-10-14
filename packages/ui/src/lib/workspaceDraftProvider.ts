@@ -1,11 +1,11 @@
-import type { LuanProvider } from "@luan/shared";
-import type { WorkspaceLuanUIState } from "@/store/luanSessionStore.js";
+import type { QuinProvider } from "@quin/shared";
+import type { WorkspaceQuinUIState } from "@/store/quinSessionStore.js";
 
 interface ResolveWorkspaceSwitchDraftProviderOptions {
-  currentSelectedProvider: LuanProvider;
+  currentSelectedProvider: QuinProvider;
   targetWorkspacePath: string;
   targetWorkspaceIdentity?: string;
-  workspaces: Record<string, WorkspaceLuanUIState | undefined>;
+  workspaces: Record<string, WorkspaceQuinUIState | undefined>;
 }
 
 export function resolveWorkspaceSwitchDraftProvider({
@@ -13,7 +13,7 @@ export function resolveWorkspaceSwitchDraftProvider({
   targetWorkspacePath,
   targetWorkspaceIdentity,
   workspaces,
-}: ResolveWorkspaceSwitchDraftProviderOptions): LuanProvider {
+}: ResolveWorkspaceSwitchDraftProviderOptions): QuinProvider {
   const workspaceKey = targetWorkspaceIdentity?.trim() || targetWorkspacePath;
   const targetWorkspaceState = workspaces[workspaceKey] ?? workspaces[targetWorkspacePath];
 

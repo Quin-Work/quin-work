@@ -1,5 +1,5 @@
-import { MessagePortProtocol, ChannelClient } from "@luan/rpc";
-import type { IServiceAccessor } from "@luan/services";
+import { MessagePortProtocol, ChannelClient } from "@quin/rpc";
+import type { IServiceAccessor } from "@quin/services";
 import { RemoteServiceAccess } from "./remoteServiceAccess.js";
 import { isRendererProductionBuild } from "./rendererLoggingEnv.js";
 

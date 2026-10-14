@@ -1,7 +1,7 @@
 /**
- * 两套 server 共用的凭据传送契约（PRD-Luan-Work.md FR-12 的第一刀）。
+ * 两套 server 共用的凭据传送契约（PRD-Quin-Work.md FR-12 的第一刀）。
  *
- * `packages/server`（通用 Web 入口）与 `packages/luan-server-cli`（Core）各自维护过一份
+ * `packages/server`（通用 Web 入口）与 `packages/quin-server-cli`（Core）各自维护过一份
  * 「受保护路径前缀 + cookie 名 + cookie 解析」，三处内容一致但没有共同来源——这正是
  * FR-12 点名的漂移风险：改一处、忘一处，表现是「某个 server 的凭据换不过去」。
  *
@@ -12,7 +12,7 @@
  * 传出 `verify` 回调由调用方决定。
  */
 
-export const SHARED_TOKEN_COOKIE_NAME = "luan_lite_token";
+export const SHARED_TOKEN_COOKIE_NAME = "quin_lite_token";
 
 /**
  * 受凭据保护的路径前缀。

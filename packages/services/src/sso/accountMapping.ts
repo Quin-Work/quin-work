@@ -1,5 +1,5 @@
 /**
- * SSO 身份 → 本地账号的映射（PRD-Luan-Work.md FR-9.8）。
+ * SSO 身份 → 本地账号的映射（PRD-Quin-Work.md FR-9.8）。
  *
  * 这是 SSO 里第二个"决定谁是谁"的地方（第一个是 `idToken.ts` 的验签），所以规则必须写死、可测：
  *

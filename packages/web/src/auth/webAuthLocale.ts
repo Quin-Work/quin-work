@@ -1,4 +1,4 @@
-import { resolveLocaleFromLanguageTags } from "@luan/shared";
+import { resolveLocaleFromLanguageTags } from "@quin/shared";
 
 type WebAuthLocale = "zh-CN" | "en-US";
 
@@ -20,7 +20,7 @@ interface WebAuthPageCopy {
 
 const WEB_AUTH_COPY = {
   "zh-CN": {
-    brand: "Luan",
+    brand: "Quin",
     loginTitle: "登录后继续使用 Web 远程控制",
     loginDescription: "使用与桌面端一致的 Z.AI 账号身份访问当前远控入口。",
     loginAction: "用 Z.AI 登录",
@@ -35,7 +35,7 @@ const WEB_AUTH_COPY = {
     logoutAction: "断开连接",
   },
   "en-US": {
-    brand: "Luan",
+    brand: "Quin",
     loginTitle: "Sign In To Continue",
     loginDescription: "Use the same Z.AI account identity as desktop for Web remote control.",
     loginAction: "Sign in with Z.AI",
@@ -92,7 +92,7 @@ interface WebSessionLoginCopy {
 
 const WEB_SESSION_LOGIN_COPY = {
   "zh-CN": {
-    brand: "Luan Work",
+    brand: "Quin Work",
     title: "登录以继续",
     description: "这是一个自托管实例，请用你的账号登录。",
     usernameLabel: "用户名或邮箱",
@@ -106,7 +106,7 @@ const WEB_SESSION_LOGIN_COPY = {
     required: "请填写用户名与口令。",
   },
   "en-US": {
-    brand: "Luan Work",
+    brand: "Quin Work",
     title: "Sign in to continue",
     description: "This is a self-hosted instance. Sign in with your account.",
     usernameLabel: "Username or email",

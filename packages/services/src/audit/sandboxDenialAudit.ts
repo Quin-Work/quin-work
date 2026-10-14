@@ -1,4 +1,4 @@
-import type { ConversationTelemetryFact } from "@luan/shared/luan-protocol-v4";
+import type { ConversationTelemetryFact } from "@quin/shared/quin-protocol-v4";
 import { AuditEventClass, AuditOutcome, buildAuditEvent, type AuditEvent } from "./events.js";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 

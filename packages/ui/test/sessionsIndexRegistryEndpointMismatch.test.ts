@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
-import type { IServiceAccessor } from "@luan/services";
+import { Emitter } from "@quin/rpc";
+import type { IServiceAccessor } from "@quin/services";
 
 const { lifecycleWarn } = vi.hoisted(() => ({ lifecycleWarn: vi.fn() }));
 vi.mock("@/logger.js", () => ({
@@ -76,7 +76,7 @@ describe("sessionsIndexRegistry scope endpoint mismatch 观测", () => {
     remoteService = mockAgentService();
     registerRemoteWorkspaceSession({
       sessionId: remoteSessionId,
-      services: { luanAgentService: remoteService } as unknown as IServiceAccessor,
+      services: { quinAgentService: remoteService } as unknown as IServiceAccessor,
     });
   });
 

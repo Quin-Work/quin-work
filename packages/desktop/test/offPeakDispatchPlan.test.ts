@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OffPeakPermanentDispatchError } from "@luan/services/node";
+import { OffPeakPermanentDispatchError } from "@quin/services/node";
 import {
   assertBoundSessionDispatchable,
   OffPeakBoundSessionBusyError,

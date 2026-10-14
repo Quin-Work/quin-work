@@ -4,7 +4,7 @@ import type {
   ReadResourceResult,
 } from "@modelcontextprotocol/client";
 import { INVALID_PARAMS, ProtocolError } from "@modelcontextprotocol/client";
-import type { IPluginUiBridgeService, PluginUiPluginScope } from "@luan/services";
+import type { IPluginUiBridgeService, PluginUiPluginScope } from "@quin/services";
 import type { PluginUiHostBridge } from "./pluginUiHostBridge.js";
 
 /**
@@ -105,7 +105,7 @@ export function createPluginUiResourceSubscriptions(
           ...(request?.cursor ? { cursor: request.cursor } : {}),
         })) as unknown as ListResourceTemplatesResult;
       };
-      // resources/subscribe 是 Luan Work 扩展（宣告 experimental["luan/resourceSubscribe"]），规范方法走二参形式。
+      // resources/subscribe 是 Quin Work 扩展（宣告 experimental["quin/resourceSubscribe"]），规范方法走二参形式。
       bridge.setRequestHandler("resources/subscribe", async (request) => {
         await subscribe(request.params.uri);
         return {};

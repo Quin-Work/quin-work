@@ -478,12 +478,12 @@ pnpm vitest run \
 **E2E checks:**
 
 ```bash
-pnpm --filter @luan/desktop typecheck:e2e
+pnpm --filter @quin/desktop typecheck:e2e
 
-pnpm --filter @luan/desktop e2e:fixture:check -- \
+pnpm --filter @quin/desktop e2e:fixture:check -- \
   --spec ./test/e2e/conversation-session/conversation-session-background-subagent-rate-limit.test.ts
 
-pnpm --filter @luan/desktop exec wdio run wdio.conf.ts --spec \
+pnpm --filter @quin/desktop exec wdio run wdio.conf.ts --spec \
   './test/e2e/conversation-session/conversation-session-background-subagent-rate-limit.test.ts'
 ```
 

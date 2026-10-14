@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ModelSelectionView } from "@luan/services";
+import type { ModelSelectionView } from "@quin/services";
 import { resolveModelThoughtOption } from "@/lib/modelThoughtOption.js";
 
 const registryView: ModelSelectionView = {

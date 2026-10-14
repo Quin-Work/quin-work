@@ -1,15 +1,15 @@
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
 import { buildStartPlanEntitlementOptions } from "@/lib/startPlanEntitlementOptions.js";
 import { useCallback } from "react";
-import type { ModelSelectionView } from "@luan/provider";
+import type { ModelSelectionView } from "@quin/provider";
 import {
   TID_START_PLAN_RECOMMENDATION_DIALOG,
   isStartPlanModelProviderId,
   type ModelSelection,
-} from "@luan/shared";
+} from "@quin/shared";
 import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useUsageEntitlementWithService } from "@/hooks/useUsageEntitlement.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useConfirmDialogStore } from "@/store/confirmDialogStore.js";
 import { resolveStartPlanRecommendation } from "@/lib/startPlanRecommendation.js";
 import { toast } from "@/components/ui/toast.js";
@@ -21,7 +21,7 @@ export function useStartPlanRecommendation(
   surface?: "subagent",
 ) {
   const services = useOptionalBaseWorkspaceServices();
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const requestChoice = useConfirmDialogStore((state) => state.requestChoice);
   // Registry 已完成登录品牌、权益、模型配置校验，不从展示名称推测执行身份。
   const start = view?.providers.find((provider) => isStartPlanModelProviderId(provider.providerId));

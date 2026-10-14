@@ -2,7 +2,7 @@ import { getDatabaseStartupPortPayload } from "./databaseStartupRelay.js";
 import { randomUUID } from "node:crypto";
 import { app, BrowserWindow, Menu, MessageChannelMain } from "electron";
 import type { UtilityProcess as ElectronUtilityProcess } from "electron";
-import { HostMessageTypes, InternalChannels, PlatformChannels, type Locale } from "@luan/shared";
+import { HostMessageTypes, InternalChannels, PlatformChannels, type Locale } from "@quin/shared";
 import { createBrowserWindow } from "./desktopWindowChrome.js";
 import type { HostInitMessage, WindowBootstrapOptions } from "./desktopHostProcess.js";
 import type { StartupWorkspaceWarmupTarget } from "./startupWorkspace.js";
@@ -31,9 +31,9 @@ export function createWindow(options: {
   spawnHostProcess: (
     win: BrowserWindow,
     label: string,
-    // luanBuiltinProviderConfigFilePath 由 main 的 spawnHostProcess 包装统一注入
+    // quinBuiltinProviderConfigFilePath 由 main 的 spawnHostProcess 包装统一注入
     // （它需要 hostProcessLocalEnv 才能解析），所以这里传的是不含该字段的那部分。
-    initMessage: Omit<HostInitMessage, "luanBuiltinProviderConfigFilePath">,
+    initMessage: Omit<HostInitMessage, "quinBuiltinProviderConfigFilePath">,
   ) => ElectronUtilityProcess;
   disposeHostProcess: (
     child: ElectronUtilityProcess,
@@ -126,7 +126,7 @@ export function createWindow(options: {
   let cancelRuntimeProcessEnvWait: (() => void) | null = null;
   // 一次性深链意图（share import / 主题安装）在"主框架加载完成"时补投一次。
   // RendererReady 需要渲染层显式上报，某些启动路径不会发出；只等握手会让这些意图永久卡在
-  // pending 队列里（可用 `luan://share/import?code=…` 复现）。preload 在订阅者出现前自带队列，
+  // pending 队列里（可用 `quin://share/import?code=…` 复现）。preload 在订阅者出现前自带队列，
   // 因此"早投递"不会丢事件，而"只等握手"会真的丢掉用户的点击意图。
   win.webContents.on("did-finish-load", () => {
     deliverPendingDeepLink(win.webContents);

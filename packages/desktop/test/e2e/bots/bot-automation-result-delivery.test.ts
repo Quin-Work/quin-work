@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type {
-  LuanAutomationBotDeliveryTarget,
-  LuanStreamEvent,
-} from "@luan/shared";
-import { AutomationRepo, setDataBaseDir } from "@luan/services/node";
+  QuinAutomationBotDeliveryTarget,
+  QuinStreamEvent,
+} from "@quin/shared";
+import { AutomationRepo, setDataBaseDir } from "@quin/services/node";
 
 import {
   createBotsServiceHarness,
@@ -63,7 +63,7 @@ describe("Bot automation terminal result delivery E2E", () => {
       "Bot prompt dispatch",
     );
     const creationPrompt = harness.sendPromptCalls[0] as {
-      botDeliveryTarget?: LuanAutomationBotDeliveryTarget;
+      botDeliveryTarget?: QuinAutomationBotDeliveryTarget;
     };
     expect(creationPrompt.botDeliveryTarget).toEqual({
       provider: "feishu",
@@ -72,7 +72,7 @@ describe("Bot automation terminal result delivery E2E", () => {
       chatType: "private",
     });
 
-    dataDir = await mkdtemp(join(tmpdir(), "luan-bot-automation-e2e-"));
+    dataDir = await mkdtemp(join(tmpdir(), "quin-bot-automation-e2e-"));
     setDataBaseDir(dataDir);
     repo = new AutomationRepo();
     const automation = await repo.create(
@@ -154,7 +154,7 @@ describe("Bot automation terminal result delivery E2E", () => {
   });
 });
 
-function streamEvent(event: LuanStreamEvent): LuanStreamEvent {
+function streamEvent(event: QuinStreamEvent): QuinStreamEvent {
   return event;
 }
 

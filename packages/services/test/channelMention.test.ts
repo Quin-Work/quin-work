@@ -3,7 +3,7 @@ import {
   channelContentPartsSchema,
   channelContentText,
   resolveChannelReplyParts,
-} from "@luan/shared";
+} from "@quin/shared";
 import { readGroupMessage } from "../src/bots/providers/feishuGroupMessages.js";
 describe("trusted channel mention nodes", () => {
   const mentions = [

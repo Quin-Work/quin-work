@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BotConfig } from "@luan/shared";
+import type { BotConfig } from "@quin/shared";
 
 const wsState = vi.hoisted(() => ({
   constructorParams: null as Record<string, unknown> | null,

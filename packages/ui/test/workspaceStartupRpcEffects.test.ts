@@ -1,8 +1,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { Emitter } from "@luan/rpc";
+import { Emitter } from "@quin/rpc";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { IServiceAccessor } from "@luan/services";
+import type { IServiceAccessor } from "@quin/services";
 import { useEnsureWorkspaceMcpLoaded } from "@/hooks/useEnsureWorkspaceMcpLoaded.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { useWorkspaceTerminalTaskNotifications } from "@/hooks/useTaskNotifications.js";
@@ -94,7 +94,7 @@ function makeServices() {
   }));
   const loadMcpFromUserDirectory = vi.fn(async () => ({ servers: [] }));
   const services = {
-    luanAgentService: {
+    quinAgentService: {
       helloConversationV4: vi.fn(async () => ({
         kind: "hello" as const,
         protocolVersion: 3 as const,

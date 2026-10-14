@@ -19,7 +19,7 @@ test("远端协同更新：推迟一拍镜像（切断同步环路）", () => {
 test("本地输入与程序化改写：同步镜像（用户的字要立刻进草稿状态）", () => {
   assert.equal(resolveEditorChangeMirrorMode({ tags: new Set() }), "sync");
   assert.equal(
-    resolveEditorChangeMirrorMode({ tags: new Set(["luan-programmatic-update"]) }),
+    resolveEditorChangeMirrorMode({ tags: new Set(["quin-programmatic-update"]) }),
     "sync",
   );
 });

@@ -1,8 +1,8 @@
-import type { Hook, WorkspaceHookReviewTrustState } from "@luan/shared";
+import type { Hook, WorkspaceHookReviewTrustState } from "@quin/shared";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import {
   hasWorkspaceHooksRequiringReview,
   requiresWorkspaceHookTrust,
@@ -19,9 +19,9 @@ function workspaceHook(trustState: WorkspaceHookReviewTrustState): Hook {
     enabled: true,
     editable: false,
     location: {
-      source: "luan",
+      source: "quin",
       scope: "project",
-      directoryPath: "/workspace/.luan",
+      directoryPath: "/workspace/.quin",
       projectPath: "/workspace",
     },
     workspaceHook: {
@@ -29,7 +29,7 @@ function workspaceHook(trustState: WorkspaceHookReviewTrustState): Hook {
       declarationEnabled: true,
       runtimeHooksEnabled: true,
       configuredEnabled: true,
-      sourcePath: "/workspace/.luan/config.json",
+      sourcePath: "/workspace/.quin/config.json",
       reviewItemId: `review-${trustState}`,
       workspaceIdentity: "/workspace",
       bundleDigest: "a".repeat(64),
@@ -43,7 +43,7 @@ function workspaceHook(trustState: WorkspaceHookReviewTrustState): Hook {
 function renderNotice(locale: "en-US" | "zh-CN", hooks: Hook[]): string {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: locale },
       createElement(WorkspaceHookTrustNotice, { hooks }),
     ),

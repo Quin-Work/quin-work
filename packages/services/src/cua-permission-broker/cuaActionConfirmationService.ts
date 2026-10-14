@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { CUA_ACTION_CONFIRMATION_CHANNEL } from "@luan/shared";
+import { CUA_ACTION_CONFIRMATION_CHANNEL } from "@quin/shared";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 import {
   type CuaActionConfirmationDecision,
@@ -23,7 +23,7 @@ export { ICuaActionConfirmationService } from "./cuaActionConfirmation.js";
  *
  * 场景：agent 想在某应用里点一下/输一段，而那个应用**还没有被授权**。这时候不该只回一句"拒绝"
  * （用户不知道发生了什么，也不知道怎么允许），而应该把动作说清楚、当场问一次：
- * 「Luan 想操作 记事本：单击左键（820, 460）｜允许一次 / 始终允许 / 拒绝」。
+ * 「Quin 想操作 记事本：单击左键（820, 460）｜允许一次 / 始终允许 / 拒绝」。
  *
  * 这一层是"待确认动作"的账本 + RPC 面：
  * - **宿主侧**（`requestConfirmation`）在权限策略里调用它，等一个决定；

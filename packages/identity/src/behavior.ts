@@ -1,4 +1,4 @@
-import type { UserPersonaAutonomy } from "@luan/shared/persona";
+import type { UserPersonaAutonomy } from "@quin/shared/persona";
 
 /** 行为策略的白名单旋钮（FR-19.20）。**这个集合是封闭的**：不在其中的键一律丢弃。 */
 export type Proactiveness = "low" | "medium" | "high";

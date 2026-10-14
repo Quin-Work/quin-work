@@ -3,7 +3,7 @@ import type {
   FeedbackTicketSeverity,
   FeedbackTicketStatus,
   FeedbackTicketType,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { ComponentType, SVGProps } from "react";
 import {
   FeedbackBugIcon,

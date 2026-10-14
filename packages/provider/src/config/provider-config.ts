@@ -198,7 +198,7 @@ export class ProviderApiConfig extends ConfigOverlay<ProviderApiConfig> {
 }
 
 /**
- * 一个 provider 实际提供的能力（PRD-Luan-Work.md FR-3.13）。
+ * 一个 provider 实际提供的能力（PRD-Quin-Work.md FR-3.13）。
  *
  * 缺省即 `["text"]`：既有配置里没有这个字段，而它们确实只被用于文本。
  * **不要**在这里做"没有声明就什么都支持"的兜底——那会让图像/视频任务被路由到文本模型上，

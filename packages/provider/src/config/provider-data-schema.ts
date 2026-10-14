@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { sparseShape } from "@luan/shared/config-schema";
+import { sparseShape } from "@quin/shared/config-schema";
 
 export const providerApiTypeDataSchema = z.enum([
   "anthropic-messages",
@@ -22,13 +22,13 @@ export const zhipuAccountModeDataSchema = z.enum([
   "individual-coding-plan",
   "team-coding-plan",
   "off-peak",
-  // 加速卡访问类别；与 luanProviderAccountAccessSchema.mode 同值，改动需同步两处。
+  // 加速卡访问类别；与 quinProviderAccountAccessSchema.mode 同值，改动需同步两处。
   "highspeed",
 ]);
 export const providerVisibilityDataSchema = z.enum(["visible", "hidden"]);
 
 /**
- * Provider 的能力声明（PRD-Luan-Work.md FR-3.13，N6 裁决）。
+ * Provider 的能力声明（PRD-Quin-Work.md FR-3.13，N6 裁决）。
  *
  * **图像与视频都是可选的**：一个 provider 可以只做图像、只做视频、或两者都做。
  * `text` 是默认能力——既有 provider 的配置里没有这个字段，读取时按 `["text"]` 处理，

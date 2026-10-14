@@ -1,16 +1,16 @@
-import { isStartPlanModelProviderId } from "@luan/shared";
-import type { IUsageStatsService } from "@luan/services";
+import { isStartPlanModelProviderId } from "@quin/shared";
+import type { IUsageStatsService } from "@quin/services";
 import type {
   UsageEntitlementSnapshot,
-  LuanAccountAccess,
-  LuanProviderAccountAccess,
-} from "@luan/shared";
+  QuinAccountAccess,
+  QuinProviderAccountAccess,
+} from "@quin/shared";
 
 export interface UsageEntitlementRequestOptions {
   invalidateBalanceCache?: boolean;
   includeSubscription: boolean;
   preferredProviderId?: string;
-  accountAccess?: LuanProviderAccountAccess | LuanAccountAccess;
+  accountAccess?: QuinProviderAccountAccess | QuinAccountAccess;
   allowDisabledPreferredProvider: boolean;
   requirePreferredProvider: boolean;
   allowEnvApiKey?: boolean;

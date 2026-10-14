@@ -7,7 +7,7 @@ import { clearTaskSidePaneMemoryStateForTest } from "@/lib/taskSidePaneMemory.js
 const mode = vi.hoisted(() => ({ general: false }));
 vi.mock("@/hooks/useInterfaceMode.js", () => ({ useIsOfficeMode: () => mode.general }));
 vi.mock("@/hooks/useServices.js", () => ({
-  useServices: () => ({ luanSessionService: { closeSession: vi.fn(async () => {}) } }),
+  useServices: () => ({ quinSessionService: { closeSession: vi.fn(async () => {}) } }),
 }));
 
 function renderPanels() {

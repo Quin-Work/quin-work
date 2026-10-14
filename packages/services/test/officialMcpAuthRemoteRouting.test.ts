@@ -10,7 +10,7 @@
  * **响应通道**，不是 per-workspace 的不同凭证。
  */
 import { describe, expect, it, vi } from "vitest";
-import { luanProtocolMethods } from "@luan/shared";
+import { quinProtocolMethods } from "@quin/shared";
 
 const LOCAL_WORKSPACE = {
   workspaceKey: "/workspace/app",
@@ -59,8 +59,8 @@ async function createServiceWithClients(options: {
   const clients = new Map<string, FakeClient>();
 
   vi.resetModules();
-  vi.doMock("../src/agent-runtime/luanAgentProcessManager.js", () => ({
-    LuanAgentProcessManager: class {
+  vi.doMock("../src/agent-runtime/quinAgentProcessManager.js", () => ({
+    QuinAgentProcessManager: class {
       onRuntimeRestarted() {
         return { dispose() {} };
       }
@@ -101,10 +101,10 @@ async function createServiceWithClients(options: {
         return { dispose() {} };
       },
       request: async (method: string) => {
-        if (method === luanProtocolMethods.initialize) {
+        if (method === quinProtocolMethods.initialize) {
           return {
             available: true,
-            protocolName: "Luan Work Protocol",
+            protocolName: "Quin Work Protocol",
             protocolVersion: 1,
             workspaceKey: "/workspace/app",
           };
@@ -117,8 +117,8 @@ async function createServiceWithClients(options: {
     };
   }
 
-  const { createLuanAgentService } = await import("../src/agent-runtime/luanAgentService.js");
-  const service = createLuanAgentService({
+  const { createQuinAgentService } = await import("../src/agent-runtime/quinAgentService.js");
+  const service = createQuinAgentService({
     // initialize 会先确认当前模型选择 View 中存在可执行模型，否则以
     // provider_not_ready 提前返回、不建 client。
     modelSelectionReadinessSource: {
@@ -131,7 +131,7 @@ async function createServiceWithClients(options: {
                 kind: "account" as const,
                 api: {
                   type: "anthropic-messages" as const,
-                  baseUrl: "https://www.luanwork.com/api/v1/luan-plan",
+                  baseUrl: "https://www.quinwork.com/api/v1/quin-plan",
                 },
                 models: ["GLM-5.2"],
               },
@@ -172,12 +172,12 @@ function officialMcpAuthRequest(
 ): Record<string, unknown> {
   return {
     id,
-    method: luanProtocolMethods.interactionRequestOfficialMcpAuthHeaders,
+    method: quinProtocolMethods.interactionRequestOfficialMcpAuthHeaders,
     params: {
       mcpKey: "image-search",
-      pluginId: "luan-tools@luan-plugins-official",
+      pluginId: "quin-tools@quin-plugins-official",
       requestId: `official-mcp-auth:${id}`,
-      targetOrigin: "https://mcp.luan.example",
+      targetOrigin: "https://mcp.quin.example",
       workspace,
     },
   };
@@ -364,9 +364,9 @@ describe("official mcp auth headers over desktop-attached remote", () => {
           seen.push(input);
           return {
             trusted:
-              input.pluginId === "luan-tools@luan-plugins-official" &&
+              input.pluginId === "quin-tools@quin-plugins-official" &&
               input.mcpKey === "image-search" &&
-              input.origin === "https://mcp.luan.example",
+              input.origin === "https://mcp.quin.example",
           };
         },
       },
@@ -421,8 +421,8 @@ describe("official mcp auth headers over desktop-attached remote", () => {
       expect(resolveHeaders).toHaveBeenCalledWith(
         expect.objectContaining({
           mcpKey: "image-search",
-          pluginId: "luan-tools@luan-plugins-official",
-          targetOrigin: "https://mcp.luan.example",
+          pluginId: "quin-tools@quin-plugins-official",
+          targetOrigin: "https://mcp.quin.example",
           workspace: expect.objectContaining({
             workspaceIdentity: REMOTE_WORKSPACE.workspaceIdentity,
           }),
@@ -447,12 +447,12 @@ describe("official mcp auth headers over desktop-attached remote", () => {
       const remote = harness.clients.get(REMOTE_WORKSPACE.workspaceIdentity);
       remote?.onRequestListener?.({
         id: "remote-bad",
-        method: luanProtocolMethods.interactionRequestOfficialMcpAuthHeaders,
+        method: quinProtocolMethods.interactionRequestOfficialMcpAuthHeaders,
         // 走私凭证字段 + 缺 targetOrigin：strict schema 必须拒绝
         params: {
           jwt: "leaked",
           mcpKey: "image-search",
-          pluginId: "luan-tools@luan-plugins-official",
+          pluginId: "quin-tools@quin-plugins-official",
           requestId: "official-mcp-auth:bad",
           workspace: REMOTE_WORKSPACE,
         },

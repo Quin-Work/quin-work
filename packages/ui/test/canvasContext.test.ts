@@ -8,7 +8,7 @@ import {
 } from "../src/lib/canvasContext.js";
 
 /**
- * 画布引用 → 会话上下文（PRD-Luan-Work.md FR-20.27）。
+ * 画布引用 → 会话上下文（PRD-Quin-Work.md FR-20.27）。
  *
  * 三条要钉住的：
  * 1. **有句柄才进上下文**：没有路径也没有 uri 的条目在对话侧读不到，塞进去只会制造噪音；
@@ -18,9 +18,9 @@ import {
 
 test("构造引用条目：只有带句柄的才留下，路径优先于 uri", () => {
   const items = toCanvasContextItems([
-    { source: { kindLabel: "图片", uri: "luan-artifact://s/1" }, title: "第一版封面" },
+    { source: { kindLabel: "图片", uri: "quin-artifact://s/1" }, title: "第一版封面" },
     {
-      source: { kindLabel: "HTML", path: "D:/ws/report.html", uri: "luan-artifact://s/2" },
+      source: { kindLabel: "HTML", path: "D:/ws/report.html", uri: "quin-artifact://s/2" },
       title: "报告",
     },
     { title: "看板（没有句柄）", source: { kindLabel: "board" } },
@@ -28,15 +28,15 @@ test("构造引用条目：只有带句柄的才留下，路径优先于 uri", (
   ]);
 
   assert.deepEqual(items, [
-    { kindLabel: "图片", title: "第一版封面", uri: "luan-artifact://s/1" },
-    { kindLabel: "HTML", path: "D:/ws/report.html", title: "报告", uri: "luan-artifact://s/2" },
+    { kindLabel: "图片", title: "第一版封面", uri: "quin-artifact://s/1" },
+    { kindLabel: "HTML", path: "D:/ws/report.html", title: "报告", uri: "quin-artifact://s/2" },
   ]);
   assert.deepEqual(toCanvasContextItems([]), []);
 });
 
 test("引用文本：逐字形状稳定（标题 + 种类 + 句柄），空列表给空串", () => {
   const text = buildCanvasContextText([
-    { kindLabel: "图片", title: "第一版封面", uri: "luan-artifact://s/1" },
+    { kindLabel: "图片", title: "第一版封面", uri: "quin-artifact://s/1" },
     { kindLabel: "HTML", path: "D:/ws/report.html", title: "报告" },
   ]);
   assert.equal(
@@ -44,7 +44,7 @@ test("引用文本：逐字形状稳定（标题 + 种类 + 句柄），空列�
     [
       "Canvas references (2):",
       "- 第一版封面（图片）",
-      "  luan-artifact://s/1",
+      "  quin-artifact://s/1",
       "- 报告（HTML）",
       "  D:/ws/report.html",
     ].join("\n"),

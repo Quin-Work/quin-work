@@ -12,19 +12,19 @@ const demoSkills = [
   },
   {
     id: "skill-glm-deprecated",
-    path: "/tmp/workspace/.luan/cli/skills/glm-only/SKILL.md",
+    path: "/tmp/workspace/.quin/cli/skills/glm-only/SKILL.md",
   },
   {
     id: "skill-glm-by-path",
-    path: "/tmp/workspace/.luan/skills/glm-only/SKILL.md",
+    path: "/tmp/workspace/.quin/skills/glm-only/SKILL.md",
   },
   {
-    id: "glm:workspace:luan-common:abc123",
-    path: "/tmp/workspace/.luan/skills/common/SKILL.md",
+    id: "glm:workspace:quin-common:abc123",
+    path: "/tmp/workspace/.quin/skills/common/SKILL.md",
   },
   {
-    id: "claude:workspace:luan-common:abc123",
-    path: "/tmp/workspace/.luan/skills/common-from-legacy-list/SKILL.md",
+    id: "claude:workspace:quin-common:abc123",
+    path: "/tmp/workspace/.quin/skills/common-from-legacy-list/SKILL.md",
   },
   {
     id: "glm:user:mirrored:abc123",
@@ -32,26 +32,26 @@ const demoSkills = [
   },
   {
     id: "skill-plugin-by-scope",
-    path: "/tmp/home/.luan/cli/plugins/cache/luan-plugins-official/document-skills/0.1.0/skills/pdf/SKILL.md",
+    path: "/tmp/home/.quin/cli/plugins/cache/quin-plugins-official/document-skills/0.1.0/skills/pdf/SKILL.md",
     scope: "plugin",
   },
   {
     id: "skill-plugin-by-path",
-    path: "/tmp/home/.luan/cli/plugins/cache/luan-plugins-official/document-skills/0.1.0/skills/docx/SKILL.md",
+    path: "/tmp/home/.quin/cli/plugins/cache/quin-plugins-official/document-skills/0.1.0/skills/docx/SKILL.md",
   },
 ];
 
 describe("skillSourceFilter", () => {
-  it("把 .luan/skills 和官方 plugin cache 识别为 Luan Work Agent 技能来源", () => {
-    expect(resolveSkillSourceType("/tmp/workspace/.luan/skills/my-skill/SKILL.md")).toBe(
+  it("把 .quin/skills 和官方 plugin cache 识别为 Quin Work Agent 技能来源", () => {
+    expect(resolveSkillSourceType("/tmp/workspace/.quin/skills/my-skill/SKILL.md")).toBe(
       "glm",
     );
     expect(
       resolveSkillSourceType(
-        "/tmp/home/.luan/cli/plugins/cache/luan-plugins-official/document-skills/0.1.0/skills/pdf/SKILL.md",
+        "/tmp/home/.quin/cli/plugins/cache/quin-plugins-official/document-skills/0.1.0/skills/pdf/SKILL.md",
       ),
     ).toBe("glm");
-    expect(resolveSkillSourceType("/tmp/workspace/.luan/cli/skills/my-skill/SKILL.md")).toBe(
+    expect(resolveSkillSourceType("/tmp/workspace/.quin/cli/skills/my-skill/SKILL.md")).toBe(
       "unknown",
     );
     expect(resolveSkillSourceType("/tmp/workspace/.agents/skills/my-skill/SKILL.md")).toBe(
@@ -59,11 +59,11 @@ describe("skillSourceFilter", () => {
     );
   });
 
-  it("provider 参数只作兼容输入，过滤结果始终保留 Luan Work Agent 技能", () => {
+  it("provider 参数只作兼容输入，过滤结果始终保留 Quin Work Agent 技能", () => {
     const expectedIds = [
       "skill-glm-by-path",
-      "glm:workspace:luan-common:abc123",
-      "claude:workspace:luan-common:abc123",
+      "glm:workspace:quin-common:abc123",
+      "claude:workspace:quin-common:abc123",
       "glm:user:mirrored:abc123",
       "skill-plugin-by-scope",
       "skill-plugin-by-path",

@@ -1,11 +1,11 @@
 /**
  * 存储扫描 Worker 入口（main 进程内的 worker_threads）。
  * 只负责把 services 的 runStorageScan 跑在独立线程里，并按节流把聚合快照发回主线程；
- * 遍历、分类、聚合逻辑全部来自 @luan/services（单一扫描路径）。
+ * 遍历、分类、聚合逻辑全部来自 @quin/services（单一扫描路径）。
  */
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { StorageRootSpec } from "@luan/shared";
-import { runStorageScan } from "@luan/services/node";
+import type { StorageRootSpec } from "@quin/shared";
+import { runStorageScan } from "@quin/services/node";
 import {
   isStorageScanWorkerCommand,
   type StorageScanWorkerData,

@@ -34,12 +34,12 @@
 
 ```ts
 import { describe, expect, it, vi } from "vitest";
-import type { IPlatformService, WindowScreenshotResult } from "@luan/shared";
+import type { IPlatformService, WindowScreenshotResult } from "@quin/shared";
 import { captureFeedbackScreenshotDraft } from "@/feedback/feedbackScreenshotDraft.js";
 
 const screenshot: WindowScreenshotResult = {
   dataBase64: "base64-image",
-  filename: "luan-error-2026-06-17.png",
+  filename: "quin-error-2026-06-17.png",
   contentType: "image/png",
   size: 12,
 };
@@ -81,7 +81,7 @@ Expected: FAIL because `@/feedback/feedbackScreenshotDraft.js` does not exist.
 - [x] **Step 3: Write minimal implementation**
 
 ```ts
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 import type { FeedbackAttachmentDraft } from "@/feedback/feedbackStore.js";
 
 export async function captureFeedbackScreenshotDraft(
@@ -117,7 +117,7 @@ Update `packages/ui/test/workspaceHeaderActionSection.test.ts`:
 ```ts
 const screenshot = {
   dataBase64: "base64-image",
-  filename: "luan-error-2026-06-17.png",
+  filename: "quin-error-2026-06-17.png",
   contentType: "image/png",
   size: 12,
 };

@@ -10,9 +10,9 @@ import {
   TID_WORKFLOW_LAUNCH_SUBMIT,
   TID_WORKFLOW_LAUNCH_TARGET,
   testId,
-  type LuanSavedWorkflowEntry,
-} from "@luan/shared";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+  type QuinSavedWorkflowEntry,
+} from "@quin/shared";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import {
   resolveAutomationWorkspaceSelectionKey,
   type AutomationWorkspaceOption,
@@ -20,11 +20,11 @@ import {
 import { SavedWorkflowLaunchDialog } from "@/settings/saved-workflows/SavedWorkflowLaunchDialog.js";
 import type { SavedWorkflowLaunchError } from "@/settings/saved-workflows/useSavedWorkflowLauncher.js";
 
-const ENTRY: LuanSavedWorkflowEntry = {
+const ENTRY: QuinSavedWorkflowEntry = {
   name: "release-check",
   description: "发布前检查",
   scope: "project",
-  path: "/repo/.luan/workflows/release-check.dwf.ts",
+  path: "/repo/.quin/workflows/release-check.dwf.ts",
   args: {
     branch: { type: "string", required: true, description: "目标分支" },
     count: { type: "number", default: 3 },
@@ -33,11 +33,11 @@ const ENTRY: LuanSavedWorkflowEntry = {
   },
 };
 
-const GLOBAL_ENTRY: LuanSavedWorkflowEntry = {
+const GLOBAL_ENTRY: QuinSavedWorkflowEntry = {
   name: "deep-research",
   description: "深度调研",
   scope: "global",
-  path: "/home/.luan/workflows/deep-research.dwf.ts",
+  path: "/home/.quin/workflows/deep-research.dwf.ts",
 };
 
 const ALPHA: AutomationWorkspaceOption = { workspacePath: "/repo/alpha", label: "Alpha" };
@@ -58,7 +58,7 @@ afterEach(() => {
 });
 
 function mount(
-  entry: LuanSavedWorkflowEntry | null,
+  entry: QuinSavedWorkflowEntry | null,
   extra: {
     targets?: readonly AutomationWorkspaceOption[];
     defaultTargetKey?: string | null;
@@ -73,7 +73,7 @@ function mount(
   const { scope, projectLabel, ...rest } = extra;
   render(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(SavedWorkflowLaunchDialog, {
         entry,

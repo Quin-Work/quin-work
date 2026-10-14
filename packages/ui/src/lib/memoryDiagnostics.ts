@@ -6,7 +6,7 @@ import {
   type MemoryDiagnosticsRegistry,
   type MemorySample,
   type RendererHeapSample,
-} from "@luan/shared";
+} from "@quin/shared";
 import { logMemoryDiagnostics } from "@/logger.js";
 
 /**

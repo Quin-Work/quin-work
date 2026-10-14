@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
-import type { ExternalImportInspectResult, ExternalImportSourceStatus } from "@luan/shared";
+import type { ExternalImportInspectResult, ExternalImportSourceStatus } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 /**
@@ -61,7 +61,7 @@ export function ExternalImportSection({
   workspacePath: string | null;
   workspaceIdentity?: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const capability = platform.externalImport;
   const taskServices = tryUseTaskServices();

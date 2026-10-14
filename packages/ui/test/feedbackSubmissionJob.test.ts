@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { FeedbackTicketDetail, FeedbackTicketSummary } from "@luan/shared";
-import type { FeedbackUploadProgress, IFeedbackService } from "@luan/services";
+import type { FeedbackTicketDetail, FeedbackTicketSummary } from "@quin/shared";
+import type { FeedbackUploadProgress, IFeedbackService } from "@quin/services";
 import {
   cancelFeedbackCreateSubmissionJob,
   dismissFeedbackSubmissionJob,

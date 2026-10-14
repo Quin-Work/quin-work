@@ -8,7 +8,7 @@ import {
 } from "../src/evolution/index.js";
 
 /**
- * 效果度量（PRD-Luan-Work.md FR-18.E10）。
+ * 效果度量（PRD-Quin-Work.md FR-18.E10）。
  *
  * 这一层最容易犯的错是"凭两三个回合就下结论"，所以断言围绕两条：
  * **样本不足一律 insufficient**、**只有多数指标变差才建议回滚**（建议，不是自动回滚）。

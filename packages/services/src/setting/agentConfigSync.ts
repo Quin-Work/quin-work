@@ -1,4 +1,4 @@
-import type { AppSettings } from "@luan/shared";
+import type { AppSettings } from "@quin/shared";
 import { syncPersonaToAgentConfig } from "./personaSync.js";
 
 /**

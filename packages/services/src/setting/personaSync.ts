@@ -1,14 +1,14 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import type { AppSettings } from "@luan/shared";
+import type { AppSettings } from "@quin/shared";
 import { atomicWriteText } from "../fs/atomicFileUtils.js";
 
 /**
- * 称呼与身份同步进 agent 配置（PRD-Luan-Work.md N7）。
+ * 称呼与身份同步进 agent 配置（PRD-Quin-Work.md N7）。
  *
  * 为什么要"同步"而不是让 agent 直接读设置：设置（`AppSettings`）属于桌面/服务层，
- * 而 agent 读的是它自己的配置文件（`~/.luan/cli/config.json`）。两者是不同的文件、
+ * 而 agent 读的是它自己的配置文件（`~/.quin/cli/config.json`）。两者是不同的文件、
  * 不同的进程，必须有一步显式搬运——MCP 服务器也走同一条路（`mcp-sync`）。
  *
  * 两条实现约定：
@@ -19,7 +19,7 @@ import { atomicWriteText } from "../fs/atomicFileUtils.js";
  */
 
 export function getUserCliConfigPath(homeDir: string = homedir()): string {
-  return join(homeDir, ".luan", "cli", "config.json");
+  return join(homeDir, ".quin", "cli", "config.json");
 }
 
 export interface PersonaSyncResult {

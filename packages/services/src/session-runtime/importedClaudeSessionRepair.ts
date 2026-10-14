@@ -1,19 +1,19 @@
-import type { LuanSessionStateSnapshot } from "@luan/shared";
+import type { QuinSessionStateSnapshot } from "@quin/shared";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
 import { repairImportedClaudeSessionSnapshot } from "#src/session/claude-native/importedClaudeHistoryRepair.js";
-import type { ILuanAgentService } from "#src/agent-runtime/luanAgent.js";
+import type { IQuinAgentService } from "#src/agent-runtime/quinAgent.js";
 import type {
-  LuanSessionReadParams,
-  LuanSessionResumeParams,
-} from "#src/session-runtime/luanSession.js";
+  QuinSessionReadParams,
+  QuinSessionResumeParams,
+} from "#src/session-runtime/quinSession.js";
 
-const logger = createServiceLogger("luan-session-service");
+const logger = createServiceLogger("quin-session-service");
 
 export async function repairEmptyImportedClaudeSessionSnapshot(params: {
-  agentService: ILuanAgentService;
-  snapshot: LuanSessionStateSnapshot;
-  target: LuanSessionResumeParams | LuanSessionReadParams;
-}): Promise<LuanSessionStateSnapshot> {
+  agentService: IQuinAgentService;
+  snapshot: QuinSessionStateSnapshot;
+  target: QuinSessionResumeParams | QuinSessionReadParams;
+}): Promise<QuinSessionStateSnapshot> {
   const repaired = await repairImportedClaudeSessionSnapshot({
     snapshot: params.snapshot,
     target: {
@@ -28,7 +28,7 @@ export async function repairEmptyImportedClaudeSessionSnapshot(params: {
     onRepair: (history) => {
       logger.warn(
         undefined,
-        `[luan-session-service] Claude 导入 session 历史异常，按 ${history.source} 回填 taskId=${params.target.sessionId}`,
+        `[quin-session-service] Claude 导入 session 历史异常，按 ${history.source} 回填 taskId=${params.target.sessionId}`,
       );
     },
   });

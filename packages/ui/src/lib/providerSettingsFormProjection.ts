@@ -1,4 +1,4 @@
-import type { ProviderSettingsView } from "@luan/services";
+import type { ProviderSettingsView } from "@quin/services";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
 import type { ProviderOrderView } from "@/lib/modelProviderOrdering.js";
 

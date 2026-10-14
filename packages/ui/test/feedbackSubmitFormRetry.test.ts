@@ -2,8 +2,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { IFeedbackService } from "@luan/services";
-import type { IPlatformService } from "@luan/shared";
+import type { IFeedbackService } from "@quin/services";
+import type { IPlatformService } from "@quin/shared";
 import { FeedbackSubmitForm } from "@/feedback/FeedbackSubmitForm.js";
 import type {
   FeedbackSubmissionJob,
@@ -96,7 +96,7 @@ vi.mock("@/feedback/feedbackSubmitSubmission.js", () => ({
   startSimplifiedFeedbackSubmission: formCapture.startSubmission,
 }));
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: { formatMessage: ({ id }: { id: string }) => id },
     locale: "en-US",
   }),
@@ -105,9 +105,9 @@ vi.mock("@/store/TabStoreProvider.js", () => ({
   useTabStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({ activeWorkspaceIdentity: null, activeWorkspacePath: null }),
 }));
-vi.mock("@/store/luanSessionStore.js", () => ({
-  selectWorkspaceLuanState: () => null,
-  useLuanSessionStore: (selector: (state: Record<string, unknown>) => unknown) => selector({}),
+vi.mock("@/store/quinSessionStore.js", () => ({
+  selectWorkspaceQuinState: () => null,
+  useQuinSessionStore: (selector: (state: Record<string, unknown>) => unknown) => selector({}),
 }));
 
 const mountedRoots: Root[] = [];

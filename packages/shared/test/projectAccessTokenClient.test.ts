@@ -26,7 +26,7 @@ function fixture(existing = true) {
           init.method === "POST"
             ? { apiKey: "key" }
             : existing
-              ? [{ apiKey: "key", name: "luan-api-key" }]
+              ? [{ apiKey: "key", name: "quin-api-key" }]
               : [],
       };
     if (url.endsWith("/key/access_tokens"))
@@ -82,13 +82,13 @@ describe("ProjectAccessTokenClient", () => {
       Authorization: "Bearer login",
     });
     expect(JSON.parse(String(issue.init.body))).toMatchObject({
-      clientType: "luan",
+      clientType: "quin",
     });
     const created = f.requests.find((r) => r.url.endsWith("/api_keys") && r.init.method === "POST");
     expect(Boolean(created)).toBe(!existing);
     if (created)
       expect(JSON.parse(String(created.init.body))).toEqual({
-        name: "luan-api-key",
+        name: "quin-api-key",
         usageScene: 1,
       });
   });
@@ -145,7 +145,7 @@ describe("Key ID 持久化", () => {
           },
         };
       if (url.endsWith("api_keys"))
-        return { code: 200, data: [{ apiKey: "key", name: "luan-api-key" }] };
+        return { code: 200, data: [{ apiKey: "key", name: "quin-api-key" }] };
       return {
         code: 200,
         data: {

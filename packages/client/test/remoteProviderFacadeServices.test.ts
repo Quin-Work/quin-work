@@ -1,5 +1,5 @@
-import { Event, type IChannel, type IChannelClient } from "@luan/rpc";
-import { IModelSelectionService, IProviderSettingsService } from "@luan/services";
+import { Event, type IChannel, type IChannelClient } from "@quin/rpc";
+import { IModelSelectionService, IProviderSettingsService } from "@quin/services";
 import { describe, expect, it, vi } from "vitest";
 import { RemoteServiceAccess } from "../src/remoteServiceAccess.js";
 

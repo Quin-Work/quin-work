@@ -1,7 +1,7 @@
 // 工具条只展示 Composer 的下一次提交选择；Session 不是存活编辑器的补值来源。
-import type { LuanConfigOption } from "@luan/shared";
-import type { ModelSelectionView } from "@luan/services";
-import type { SessionConfigState } from "@luan/shared/luan-protocol-v4";
+import type { QuinConfigOption } from "@quin/shared";
+import type { ModelSelectionView } from "@quin/services";
+import type { SessionConfigState } from "@quin/shared/quin-protocol-v4";
 import { resolveModelThoughtOption } from "@/lib/modelThoughtOption.js";
 /** 只将结构化选择投影给现有展示控件；不能借旧 Snapshot 或平铺别名填满空选择。 */
 export function resolveDraftDisplayedConfig(
@@ -24,7 +24,7 @@ export function resolveDraftModelThoughtOption(
   providerId: string,
   modelId: string,
   modelSelectionView: ModelSelectionView | null,
-): LuanConfigOption | null {
+): QuinConfigOption | null {
   if (!modelSelectionView) return null;
   return resolveModelThoughtOption({
     modelSelectionView,

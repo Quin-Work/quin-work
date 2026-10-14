@@ -1,12 +1,12 @@
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import type { TaskNavEntry } from "@/lib/taskNavigationHistory.js";
 import type { TaskEntityKey } from "@/lib/taskQueryCache.js";
 import { buildTaskEntityKey } from "@/lib/taskQueryCache.js";
 
 export function taskNavigationTargetExists(params: {
   entry: TaskNavEntry;
-  visibleTasks: readonly Pick<LuanTaskMeta, "taskId">[];
-  taskMetaByEntityKey: Record<TaskEntityKey, LuanTaskMeta>;
+  visibleTasks: readonly Pick<QuinTaskMeta, "taskId">[];
+  taskMetaByEntityKey: Record<TaskEntityKey, QuinTaskMeta>;
 }): boolean {
   if (params.visibleTasks.some((task) => task.taskId === params.entry.taskId)) {
     return true;

@@ -1,10 +1,10 @@
-import type { IPluginManagementService } from "@luan/services";
+import type { IPluginManagementService } from "@quin/services";
 import { logger } from "@/logger.js";
 import { loadInto } from "@/store/pluginManagementStoreLoading.js";
 import type { PluginManagementState } from "@/store/pluginManagementStore.js";
 
 /**
- * 插件 hook 授权 / 撤销（PRD-Luan-Work.md FR-6.12）的 store 动作。
+ * 插件 hook 授权 / 撤销（PRD-Quin-Work.md FR-6.12）的 store 动作。
  *
  * 两条与 `setPluginEnabled` 不同的取舍：
  *

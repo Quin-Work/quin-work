@@ -6,7 +6,7 @@ import {
   TID_V4_EDIT_SUBMIT,
   TID_V4_ROW,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,

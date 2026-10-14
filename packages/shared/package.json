@@ -1,5 +1,5 @@
 {
-  "name": "@luan/shared",
+  "name": "@quin/shared",
   "private": true,
   "type": "module",
   "exports": {
@@ -14,10 +14,10 @@
     "./model-config": "./src/model-config.ts",
     "./config-schema": "./src/config-schema.ts",
     "./node": "./src/node.ts",
-    "./luanEndpoint": "./src/luanEndpoint.ts",
+    "./quinEndpoint": "./src/quinEndpoint.ts",
     "./workspaceFileSearch": "./src/workspaceFileSearch.ts",
     "./workspaceFileEntriesCodec": "./src/workspaceFileEntriesCodec.ts",
-    "./luan-protocol-v4": "./src/luan-protocol-v4/index.ts",
+    "./quin-protocol-v4": "./src/quin-protocol-v4/index.ts",
     "./mcp-apps": "./src/mcp-apps/index.ts",
     "./workspace-hook-discovery": "./src/workspace-hook-discovery.ts",
     "./workspace-hook-mutation": "./src/workspace-hook-mutation.ts",
@@ -51,7 +51,7 @@
     "test": "node ../../scripts/run-node-tests.mjs test"
   },
   "dependencies": {
-    "@luan/model-option-map": "workspace:*",
+    "@quin/model-option-map": "workspace:*",
     "zod": "4.6.5"
   },
   "devDependencies": {

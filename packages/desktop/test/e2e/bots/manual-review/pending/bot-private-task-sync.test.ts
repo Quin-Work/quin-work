@@ -1,4 +1,4 @@
-import type { BotProvider, LuanStreamEvent } from "@luan/shared";
+import type { BotProvider, QuinStreamEvent } from "@quin/shared";
 import {
   createBotsServiceHarness,
   createFeishuConfig,
@@ -72,9 +72,9 @@ describe("BOT-E2E-PS-01 private task output subscription", () => {
           type: "task_run_started",
           startedAt: Date.now(),
           inputOrigin,
-        } as LuanStreamEvent);
-        await emit({ ...base, type: "agent_message_chunk", content: id } as LuanStreamEvent);
-        await emit({ ...base, type: "task_complete", stopReason: "end_turn" } as LuanStreamEvent);
+        } as QuinStreamEvent);
+        await emit({ ...base, type: "agent_message_chunk", content: id } as QuinStreamEvent);
+        await emit({ ...base, type: "task_complete", stopReason: "end_turn" } as QuinStreamEvent);
       };
       await run("IM_REPLY", "desktop");
       await run("DESKTOP_REPLY", "desktop");

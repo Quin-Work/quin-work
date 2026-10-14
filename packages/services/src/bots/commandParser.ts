@@ -1,4 +1,4 @@
-import type { BotCommand } from "@luan/shared";
+import type { BotCommand } from "@quin/shared";
 
 function splitCommand(text: string): { name: string; rest: string } | null {
   const trimmed = text.trim();

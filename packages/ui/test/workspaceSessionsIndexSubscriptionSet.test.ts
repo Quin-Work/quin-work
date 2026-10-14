@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
-import type { SessionSummary, SessionsIndexTopicFrame } from "@luan/shared/luan-protocol-v4";
+import { Emitter } from "@quin/rpc";
+import type { SessionSummary, SessionsIndexTopicFrame } from "@quin/shared/quin-protocol-v4";
 import {
   sessionsIndexRegistrySize,
   type SessionsIndexAgentService,

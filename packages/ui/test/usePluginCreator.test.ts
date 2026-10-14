@@ -41,7 +41,7 @@ vi.mock("@/v4/workbenchNewTaskTarget.js", () => ({
 }));
 vi.mock("@/components/ui/toast.js", () => ({ toast: mocks.toast }));
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
+  useQuinIntl: () => ({ intl: { formatMessage: ({ id }: { id: string }) => id } }),
 }));
 vi.mock("@/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn() } }));
 import { usePluginCreator } from "@/hooks/usePluginCreator.js";
@@ -51,7 +51,7 @@ const skill = {
   scope: "plugin",
   enabled: true,
   path: "/workspace/creator/SKILL.md",
-  pluginId: "plugin-creator@luan-plugins-official",
+  pluginId: "plugin-creator@quin-plugins-official",
   description: "Create",
   body: "",
 };

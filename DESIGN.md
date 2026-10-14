@@ -1,4 +1,4 @@
-# Luan Work Design System
+# Quin Work Design System
 
 Portable design system for AI-assisted UI work in this repository.
 
@@ -24,7 +24,7 @@ Treat violations of this section as design-system defects, not stylistic prefere
 
 ## Product Character
 
-Luan Work is a desktop-first and web-compatible AI workspace. The interface should feel calm, dense, and operational rather than decorative.
+Quin Work is a desktop-first and web-compatible AI workspace. The interface should feel calm, dense, and operational rather than decorative.
 
 Design for:
 
@@ -548,7 +548,7 @@ Overlay rules:
 
 ## Elevation and Depth
 
-Luan Work should use restrained depth. Layer primarily through background contrast, borders, and radius before relying on heavy shadows.
+Quin Work should use restrained depth. Layer primarily through background contrast, borders, and radius before relying on heavy shadows.
 
 Recommended elevation levels:
 

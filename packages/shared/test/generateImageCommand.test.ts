@@ -5,7 +5,7 @@ import {
   GENERATE_IMAGE_COMMAND_MAX_PROMPT_CHARS,
   v4GenerateImagePayloadSchema,
   v4GenerateImageResultSchema,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 
 /**
  * 「生成图像」命令的协议形状（FR-15 的 GUI 侧入口）。

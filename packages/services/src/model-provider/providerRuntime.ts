@@ -1,7 +1,7 @@
 import {
   NodeModelSelectionConfigRepository,
   createNodeModelSelectionFacade,
-} from "@luan/provider-node";
+} from "@quin/provider-node";
 import {
   ProviderRegistryService,
   ProviderSettingsFacade,
@@ -11,7 +11,7 @@ import {
   type ProviderConfigSnapshot,
   type ProviderSettingsMutationTarget,
   type ProviderSource,
-} from "@luan/provider";
+} from "@quin/provider";
 import {
   createProviderConfigRuntime,
   type ProviderConfigRuntime,
@@ -95,12 +95,12 @@ export class ProviderRuntime {
     this.configService = this.#configRuntime.configService;
     const accountSource: RefreshableProviderSource<AccountProviderConfigSnapshot> =
       dependencies.accountSource ?? new EmptyAccountProviderConfigSource(this.configService);
-    this.#disposeBuiltinRecovery = this.#configRuntime.onDidCheckLuanBuiltin(async () => {
+    this.#disposeBuiltinRecovery = this.#configRuntime.onDidCheckQuinBuiltin(async () => {
       const [config, account] = await Promise.all([
         this.configService.read(),
         accountSource.read(),
       ]);
-      if (!this.#disposed && config.luanBuiltinRevision !== account.basedOnLuanBuiltinRevision) {
+      if (!this.#disposed && config.quinBuiltinRevision !== account.basedOnQuinBuiltinRevision) {
         await accountSource.refresh?.("builtin-account-recovery");
       }
     });
@@ -199,7 +199,7 @@ function createSettingsMutationTarget(
     refresh: (reason) => registryService.refresh(reason),
     refreshSources: async (reason) => {
       const sourceResults = await Promise.allSettled([
-        configRuntime.refreshLuanBuiltin({ force: true }),
+        configRuntime.refreshQuinBuiltin({ force: true }),
         accountSource.refresh?.(reason) ?? Promise.resolve(),
       ]);
       const snapshot = await registryService.refresh(reason);

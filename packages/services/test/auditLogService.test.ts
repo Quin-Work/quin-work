@@ -17,7 +17,7 @@ import { AuditEventClass, AuditOutcome, type AuditEvent } from "../src/audit/eve
  */
 
 async function withLog<T>(run: (log: ReturnType<typeof createFileAuditLog>) => Promise<T>) {
-  const directory = await mkdtemp(join(tmpdir(), "luan-audit-view-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-audit-view-"));
   try {
     return await run(createFileAuditLog({ directory }));
   } finally {

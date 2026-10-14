@@ -1,4 +1,4 @@
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 
 export type WorkspaceTaskListVersionEntry = readonly [workspaceKey: string, version: number];
 
@@ -26,7 +26,7 @@ export function buildWorkspaceRemoteSessionSignature(
     .join("|");
 }
 
-export function areTaskListItemsEquivalent(left: LuanTaskMeta[], right: LuanTaskMeta[]): boolean {
+export function areTaskListItemsEquivalent(left: QuinTaskMeta[], right: QuinTaskMeta[]): boolean {
   if (left.length !== right.length) {
     return false;
   }

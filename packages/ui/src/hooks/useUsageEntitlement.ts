@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   UsageEntitlementSnapshot,
-  LuanAccountAccess,
-  LuanProviderAccountAccess,
-} from "@luan/shared";
-import type { IUsageStatsService } from "@luan/services";
+  QuinAccountAccess,
+  QuinProviderAccountAccess,
+} from "@quin/shared";
+import type { IUsageStatsService } from "@quin/services";
 import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useStableAccountAccess } from "@/hooks/useStableAccountAccess.js";
 import { logger } from "@/logger.js";
@@ -136,7 +136,7 @@ export interface UseUsageEntitlementOptions {
   enabled?: boolean;
   includeSubscription?: boolean;
   preferredProviderId?: string;
-  accountAccess?: LuanProviderAccountAccess | LuanAccountAccess;
+  accountAccess?: QuinProviderAccountAccess | QuinAccountAccess;
   allowDisabledPreferredProvider?: boolean;
   requirePreferredProvider?: boolean;
   allowEnvApiKey?: boolean;

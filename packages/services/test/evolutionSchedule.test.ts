@@ -127,7 +127,7 @@ test("调度：跑失败只留日志（后台能力不该把宿主拖下水）",
 });
 
 test("上次跑过没有：读周期留痕里最新的一条（没有留痕就是从未跑过）", async () => {
-  const workspacePath = await mkdtemp(join(tmpdir(), "luan-evolution-schedule-"));
+  const workspacePath = await mkdtemp(join(tmpdir(), "quin-evolution-schedule-"));
   assert.equal(await readLastEvolutionCycleAtMs(workspacePath), undefined);
 
   // 周期留痕在 `<workspace>/.evolution/runs/`（与 CLI 侧的读写实现同一份约定）。

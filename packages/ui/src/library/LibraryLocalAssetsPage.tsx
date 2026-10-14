@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeftIcon, SearchIcon } from "lucide-react";
-import type { LibraryItem } from "@luan/services";
+import type { LibraryItem } from "@quin/services";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import {
@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   formatLibraryBytes,
   resolveLibraryEntryIcon,
@@ -30,7 +30,7 @@ export interface LibraryLocalAssetsPageProps {
 }
 
 export function LibraryTypeLabel({ ext }: { ext: string }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const known =
     ext === "csv"
       ? intl.formatMessage({ id: "library.type.sheet" })
@@ -56,7 +56,7 @@ export function LibraryLocalAssetsPage({
   onBack,
   onOpenItem,
 }: LibraryLocalAssetsPageProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [typeFilter, setTypeFilter] = useState("all");
   const [query, setQuery] = useState("");
 

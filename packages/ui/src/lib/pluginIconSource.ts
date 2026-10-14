@@ -4,7 +4,7 @@ import computerUseIconUrl from "@/assets/plugin-icons/computer-use.png";
 import documentsIconUrl from "@/assets/plugin-icons/documents.png";
 import imageSearchIconUrl from "@/assets/plugin-icons/image-search.png";
 import iosSimulatorIconUrl from "@/assets/plugin-icons/ios-simulator.png";
-import luanGuideIconUrl from "@/assets/plugin-icons/luan-guide.png";
+import quinGuideIconUrl from "@/assets/plugin-icons/quin-guide.png";
 import pdfIconUrl from "@/assets/plugin-icons/pdf.png";
 import pluginCreatorIconUrl from "@/assets/plugin-icons/plugin-creator.png";
 import presentationsIconUrl from "@/assets/plugin-icons/presentations.png";
@@ -22,7 +22,7 @@ const OFFICIAL_PLUGIN_ICON_BY_ID: Readonly<Record<string, string>> = {
   "documents@zcode-plugins-official": documentsIconUrl,
   "image-search@zcode-plugins-official": imageSearchIconUrl,
   "ios-simulator@zcode-plugins-official": iosSimulatorIconUrl,
-  "luan-guide@zcode-plugins-official": luanGuideIconUrl,
+  "quin-guide@zcode-plugins-official": quinGuideIconUrl,
   "pdf@zcode-plugins-official": pdfIconUrl,
   "plugin-creator@zcode-plugins-official": pluginCreatorIconUrl,
   "presentations@zcode-plugins-official": presentationsIconUrl,

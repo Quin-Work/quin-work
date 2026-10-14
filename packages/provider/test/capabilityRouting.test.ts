@@ -9,7 +9,7 @@ import { createCapabilityRouting } from "../src/capability-routing.js";
 import type { ProviderCapability } from "../src/config/provider-data-schema.js";
 
 /**
- * 能力驱动路由（PRD-Luan-Work.md FR-3.15）。
+ * 能力驱动路由（PRD-Quin-Work.md FR-3.15）。
  *
  * 三条性质：
  * 1. **互不干扰**：每个能力有自己那条链（只做图像的 provider 不出现在文本链里）；

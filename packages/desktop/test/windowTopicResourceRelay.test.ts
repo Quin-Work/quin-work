@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ServiceCollection, type IBotsService } from "@luan/services";
+import { ServiceCollection, type IBotsService } from "@quin/services";
 import { createWindowTopicResourceRelay } from "../src/host/windowTopicResourceRelay.js";
 
 const request = {

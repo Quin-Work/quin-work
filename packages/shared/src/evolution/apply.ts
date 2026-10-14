@@ -13,7 +13,7 @@ import {
 } from "./proposal.js";
 
 /**
- * 提案的落盘、应用与回滚（PRD-Luan-Work.md FR-18.E4 / E5 / E8 的最小可用形态）。
+ * 提案的落盘、应用与回滚（PRD-Quin-Work.md FR-18.E4 / E5 / E8 的最小可用形态）。
  *
  * 三件事必须成立，否则"自动进化"会变成不可控的写文件程序：
  *
@@ -309,11 +309,11 @@ const DIRECTORY_SCAN_ROOTS = [
   "skills",
   ".agents/skills",
   "agents",
-  ".luan/agents",
+  ".quin/agents",
   "workflows",
-  ".luan/workflows",
+  ".quin/workflows",
   "prompts",
-  ".luan/prompts",
+  ".quin/prompts",
 ] as const;
 
 async function scanMarkdown(absolute: string, relativePrefix: string): Promise<string[]> {

@@ -1,7 +1,7 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
 /**
- * 口令哈希原语（PRD-Luan-Work.md FR-4.2，P0「本地账号体系：用户表 + 密码 + 会话」）。
+ * 口令哈希原语（PRD-Quin-Work.md FR-4.2，P0「本地账号体系：用户表 + 密码 + 会话」）。
  *
  * **为什么不是 argon2id**：PRD 写的是 argon2id，但仓库里没有 `argon2` / `bcrypt`
  * 之类依赖，而这两个在 Windows 上都需要本地编译工具链（本机没有 Visual Studio，

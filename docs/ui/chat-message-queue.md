@@ -64,6 +64,6 @@ restore request 必须幂等。目标已被消费或被另一端删除时，`del
 
 ## 当前入口
 
-- Schema：`packages/shared/src/luan-protocol-v4/command.ts`、`snapshot.ts`
-- CLI handlers：`apps/luan-cli/packages/bootstrap/src/luan-protocol-v4/commands/handlers/queue.ts`
+- Schema：`packages/shared/src/quin-protocol-v4/command.ts`、`snapshot.ts`
+- CLI handlers：`apps/quin-cli/packages/bootstrap/src/quin-protocol-v4/commands/handlers/queue.ts`
 - UI：`packages/ui/src/v4/SessionPane.tsx`

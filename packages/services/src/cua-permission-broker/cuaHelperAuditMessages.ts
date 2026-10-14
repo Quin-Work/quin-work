@@ -14,7 +14,7 @@ import type { WindowsDevHelperTargetApp } from "./windowsCuaHelperHostSupport.js
  * 由调用方继续走后面的 `ready` 分支。
  */
 
-export const CUA_HELPER_CONTROL_PROTOCOL = "luan-cua-windows-dev/v1";
+export const CUA_HELPER_CONTROL_PROTOCOL = "quin-cua-windows-dev/v1";
 
 /**
  * 解析 Helper 报上来的目标应用身份。

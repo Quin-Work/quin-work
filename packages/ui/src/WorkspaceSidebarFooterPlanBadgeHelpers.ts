@@ -1,4 +1,4 @@
-import type { UsageEntitlementSnapshot } from "@luan/shared";
+import type { UsageEntitlementSnapshot } from "@quin/shared";
 import { hasActiveCodingPlanSnapshot } from "@/CodingPlanUsageRemainingPanel.js";
 
 export type SidebarFooterProfilePlanBadge =

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { SelfHostedEntitlementSnapshot } from "@luan/services";
+import type { SelfHostedEntitlementSnapshot } from "@quin/services";
 import { useServices } from "./useServices.js";
 import { logger } from "@/logger.js";
 

@@ -1,4 +1,4 @@
-import type { IProviderSettingsService, ProviderSettingsView } from "@luan/services";
+import type { IProviderSettingsService, ProviderSettingsView } from "@quin/services";
 
 type ProviderSettingsSnapshotListener = () => void;
 

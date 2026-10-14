@@ -8,7 +8,7 @@ import {
   windowHostControllerTaskFrameSchema,
   windowHostControllerWorkspaceFrameSchema,
   windowHostTaskAddressSchema,
-} from "../src/luan-protocol-v4/index.js";
+} from "../src/quin-protocol-v4/index.js";
 
 const remoteAddress = {
   remoteSessionId: "remote-session-1",

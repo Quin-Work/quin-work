@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   CommandEnvelope,
   ConversationSnapshot,
-} from "@luan/shared/luan-protocol-v4";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+} from "@quin/shared/quin-protocol-v4";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import type { ElicitationDialog } from "@/ElicitationDialog.js";
 import { V4InteractionDialogs } from "@/v4/V4InteractionDialogs.js";
 
@@ -111,7 +111,7 @@ describe("V4 mobile plan interaction acknowledgement", () => {
 
     renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(V4InteractionDialogs, {
           sessionId: "session-plan",
@@ -146,7 +146,7 @@ describe("V4 mobile plan interaction acknowledgement", () => {
 
       renderToStaticMarkup(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "zh-CN" },
           createElement(V4InteractionDialogs, {
             sessionId: "session-plan",
@@ -178,7 +178,7 @@ describe("V4 mobile plan interaction acknowledgement", () => {
 
     renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(V4InteractionDialogs, {
           sessionId: "session-plan",
@@ -208,7 +208,7 @@ describe("V4 mobile plan interaction acknowledgement", () => {
 
     renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(V4InteractionDialogs, {
           sessionId: "session-plan",

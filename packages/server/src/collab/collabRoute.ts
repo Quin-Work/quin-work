@@ -3,11 +3,11 @@ import {
   encodeCollabFrame,
   parseCollabFrame,
   type CollabFrame,
-} from "@luan/collab";
+} from "@quin/collab";
 import { createHostCollabPersistence } from "./hostPersistence.js";
 
 /**
- * `luan:collab:*` 的 WebSocket 路由（PRD-Luan-Work.md FR-4.17 / FR-5）。
+ * `quin:collab:*` 的 WebSocket 路由（PRD-Quin-Work.md FR-4.17 / FR-5）。
  *
  * 这一层只做"传输 ↔ 注册表"的搬运，且刻意保持三件事：
  * - **身份不来自客户端**：连接 id 由服务端分配，房间由**第一帧**声明（此前的帧一律拒绝），
@@ -17,7 +17,7 @@ import { createHostCollabPersistence } from "./hostPersistence.js";
  * - **空闲回收有独立定时器**：房间回收不能依赖"下一条消息到来"（没消息正是回收的前提）。
  *
  * 路由的挂载方式与依赖都通过结构类型注入，因此这个模块不依赖 Hono 的具体泛型，
- * 也不会把 Hono 带进 `@luan/collab` 的依赖图。
+ * 也不会把 Hono 带进 `@quin/collab` 的依赖图。
  */
 
 export interface CollabSocketLike {

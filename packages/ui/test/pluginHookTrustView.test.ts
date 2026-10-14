@@ -7,7 +7,7 @@ import {
 } from "../src/settings/pluginHookTrustView.js";
 
 /**
- * 插件 hook 授权态的界面投影（PRD-Luan-Work.md FR-6.12）。
+ * 插件 hook 授权态的界面投影（PRD-Quin-Work.md FR-6.12）。
  *
  * 这一层决定"界面给不给按钮、给哪个"，它的错误形态是静默的：多一个按钮会让用户以为
  * 自己能授权，少一个会让 hook 永远跑不起来而无人知道原因。三条口径：

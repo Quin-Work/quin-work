@@ -3,7 +3,7 @@ import { memo, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { UniqueIdentifier } from "@dnd-kit/core";
-import { isCronTask, isOffPeakTask, type LuanTaskMeta } from "@luan/shared";
+import { isCronTask, isOffPeakTask, type QuinTaskMeta } from "@quin/shared";
 import {
   ArrowUpToLine,
   Clock,
@@ -27,7 +27,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   deriveTaskLeadingIndicator,
   formatTaskRelativeTime,
@@ -76,7 +76,7 @@ function GroupedTaskRowComponent({
   dragOverlay,
   tooltipsDisabled,
 }: {
-  task: LuanTaskMeta;
+  task: QuinTaskMeta;
   currentGroupId?: string;
   groups: TaskGroupMenuItem[];
   remoteSessionId?: string;
@@ -90,19 +90,19 @@ function GroupedTaskRowComponent({
     taskId: string,
     workspaceIdentity?: string,
   ) => void;
-  onCloseTask: (task: LuanTaskMeta) => void;
-  onOpenFileTree?: (task: LuanTaskMeta) => void;
-  onMoveTaskToGroup: (task: LuanTaskMeta, groupId: string | null) => void;
-  onMoveTaskToTop: (task: LuanTaskMeta) => void;
-  onStartRenameTask: (task: LuanTaskMeta) => void;
-  onArchiveTask: (task: LuanTaskMeta) => void;
-  onMarkTaskAsUnread: (task: LuanTaskMeta) => void;
+  onCloseTask: (task: QuinTaskMeta) => void;
+  onOpenFileTree?: (task: QuinTaskMeta) => void;
+  onMoveTaskToGroup: (task: QuinTaskMeta, groupId: string | null) => void;
+  onMoveTaskToTop: (task: QuinTaskMeta) => void;
+  onStartRenameTask: (task: QuinTaskMeta) => void;
+  onArchiveTask: (task: QuinTaskMeta) => void;
+  onMarkTaskAsUnread: (task: QuinTaskMeta) => void;
   dragId?: UniqueIdentifier;
   dragging?: boolean;
   dragOverlay?: boolean;
   tooltipsDisabled?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const workspaceActionsDisabled = useOptionalTabStore((state) =>
     isWorkspaceReadOnly(state, task.workspacePath, task.workspaceIdentity),
   );

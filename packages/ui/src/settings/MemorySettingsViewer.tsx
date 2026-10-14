@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import type { ProjectMemoryWorkspaceSummary } from "@luan/services";
+import type { ProjectMemoryWorkspaceSummary } from "@quin/services";
 import {
   TID_SETTINGS_MEMORY_COUNT,
   TID_SETTINGS_MEMORY_FILE,
@@ -18,14 +18,14 @@ import {
   TID_SETTINGS_MEMORY_SEARCH_SKIPPED,
   TID_SETTINGS_MEMORY_WORKSPACE,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert.js";
 import { Button } from "@/components/ui/button.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { logger } from "@/logger.js";
 import { Badge } from "@/components/ui/badge.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { FileDisplayIcon, resolveFileDisplayDescriptor } from "@/lib/fileDisplay.js";
 import { MemoryEntryDetail, type MemoryEntryDetailService } from "@/settings/MemoryEntryDetail.js";
 import { MemoryLifecycleSweep } from "@/settings/MemoryLifecycleSweep.js";
@@ -66,7 +66,7 @@ export function MemorySettingsViewer({
   activeMemoryWorkspaceId?: string | null;
   onJumpToOriginSession?: (taskId: string) => void;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const platform = usePlatform();
   const confirmDialog = useConfirmDialog();
   const [searchQuery, setSearchQuery] = useState("");

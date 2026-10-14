@@ -1,13 +1,13 @@
 import { readFile } from "node:fs/promises";
 
-import type { ModelSelectionView } from "@luan/provider";
+import type { ModelSelectionView } from "@quin/provider";
 import type {
   BotsConfigFile,
   BotsStateFile,
   ModelSelection,
-  LuanStreamEvent,
-} from "@luan/shared";
-import { createBotsService, type IModelSelectionService } from "@luan/services/node";
+  QuinStreamEvent,
+} from "@quin/shared";
+import { createBotsService, type IModelSelectionService } from "@quin/services/node";
 import { resolveE2ERuntimePath } from "../../helpers/e2e-runtime-paths.js";
 
 const E2E_BOT_WORKSPACE = resolveE2ERuntimePath("bots", "e2e-bot-workspace");
@@ -52,9 +52,9 @@ export interface BotsServiceHarness {
   service: ReturnType<typeof createBotsService>;
   subscriptions: Array<{
     params: Record<string, unknown>;
-    listener: (event: LuanStreamEvent) => Promise<void> | void;
+    listener: (event: QuinStreamEvent) => Promise<void> | void;
   }>;
-  luanTaskService: Record<string, unknown>;
+  quinTaskService: Record<string, unknown>;
 }
 
 export function createBotModelSelectionView(): ModelSelectionView {
@@ -120,10 +120,10 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
   const respondElicitationCalls: unknown[] = [];
   const subscriptions: Array<{
     params: Record<string, unknown>;
-    listener: (event: LuanStreamEvent) => Promise<void> | void;
+    listener: (event: QuinStreamEvent) => Promise<void> | void;
   }> = [];
 
-  const luanTaskService = {
+  const quinTaskService = {
     listTasks: async () => [],
     listDeletedTaskIds: async () => [],
     createTask: async (params: unknown) => {
@@ -175,7 +175,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
     stopGeneration: async () => undefined,
     onDynamicTaskEvent:
       (params: Record<string, unknown>) =>
-      (listener: (event: LuanStreamEvent) => Promise<void> | void) => {
+      (listener: (event: QuinStreamEvent) => Promise<void> | void) => {
         subscriptions.push({ params, listener });
         return { dispose() {} };
       },
@@ -188,7 +188,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
       save: async () => undefined,
       delete: async () => undefined,
     },
-    luanTaskService,
+    quinTaskService,
     settingService: {
       get: async () => ({
         locale: "zh-CN",
@@ -224,7 +224,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
     sendPromptCalls,
     service,
     subscriptions,
-    luanTaskService,
+    quinTaskService,
   };
 }
 

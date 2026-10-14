@@ -7,7 +7,7 @@ import { CanvasDocumentError } from "../src/canvas/canvas.js";
 import { createCanvasService } from "../src/canvas/canvasService.js";
 
 /**
- * 画布服务面（PRD-Luan-Work.md FR-20.3 / 20.4）。
+ * 画布服务面（PRD-Quin-Work.md FR-20.3 / 20.4）。
  *
  * 这一层要证明的是"搬运没搬丢"：业务规则在 store 里（那边有 12 例），
  * 这里验证服务签名、自动 id、以及把 store 的结果原样传出去。
@@ -16,7 +16,7 @@ import { createCanvasService } from "../src/canvas/canvasService.js";
 const WORKSPACE = "demo-0123456789abcdef";
 
 async function makeService(now?: () => Date) {
-  const root = await mkdtemp(join(tmpdir(), "luan-canvas-service-"));
+  const root = await mkdtemp(join(tmpdir(), "quin-canvas-service-"));
   const service = createCanvasService({
     dataRootDir: root,
     env: {},
@@ -76,7 +76,7 @@ test("写入后读回一致；重命名与删除走服务面", async () => {
             width: 100,
             height: 100,
             zIndex: 0,
-            artifactUri: "luan-artifact://s/a",
+            artifactUri: "quin-artifact://s/a",
           },
         ],
       },

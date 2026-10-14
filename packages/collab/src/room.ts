@@ -9,7 +9,7 @@ import { fromBase64, toBase64 } from "./base64.js";
 export { fromBase64, toBase64 };
 
 /**
- * 协同房间（PRD-Luan-Work.md FR-5）：Y.Doc + awareness + 增量同步。
+ * 协同房间（PRD-Quin-Work.md FR-5）：Y.Doc + awareness + 增量同步。
  *
  * 这一层只做"文档与在线状态"，**不碰 UI、不碰磁盘**：
  * - UI 通过订阅（{@link CollabRoom.onDocumentChange}）渲染，绝不把 `Y.Doc` 塞进 React 状态

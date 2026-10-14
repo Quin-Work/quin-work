@@ -1,4 +1,4 @@
-import type { ChannelContentPart } from "@luan/shared";
+import type { ChannelContentPart } from "@quin/shared";
 import { ChannelMentionContent } from "@/v4/ChannelMentionContent.js";
 import { ConversationUserInputEpilogue } from "@/v4/ConversationUserInputEpilogue.js";
 import { ConversationUserInputBody } from "@/v4/ConversationUserInputBody.js";

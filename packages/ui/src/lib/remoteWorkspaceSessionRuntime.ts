@@ -1,6 +1,6 @@
-import type { LuanTaskRuntimeStatus } from "@luan/shared";
-import { getWorkspaceDisplayedTaskState } from "@/store/luanSessionStore.js";
-import type { LuanSessionStoreState, WorkspaceLuanUIState } from "@/store/luanSessionStore.js";
+import type { QuinTaskRuntimeStatus } from "@quin/shared";
+import { getWorkspaceDisplayedTaskState } from "@/store/quinSessionStore.js";
+import type { QuinSessionStoreState, WorkspaceQuinUIState } from "@/store/quinSessionStore.js";
 
 interface RemoteWorkspaceRuntimeTab {
   workspacePath: string;
@@ -9,17 +9,17 @@ interface RemoteWorkspaceRuntimeTab {
 
 interface MarkRemoteWorkspaceRunningTasksFailedParams {
   tabs: RemoteWorkspaceRuntimeTab[];
-  getWorkspaceState: LuanSessionStoreState["getWorkspaceState"];
-  setTaskRuntimeState: LuanSessionStoreState["setTaskRuntimeState"];
+  getWorkspaceState: QuinSessionStoreState["getWorkspaceState"];
+  setTaskRuntimeState: QuinSessionStoreState["setTaskRuntimeState"];
   reason: string;
 }
 
-function isRunningRuntimeStatus(status: LuanTaskRuntimeStatus): boolean {
+function isRunningRuntimeStatus(status: QuinTaskRuntimeStatus): boolean {
   return status === "creating" || status === "restoring" || status === "streaming";
 }
 
 function shouldTreatPersistedRunningTaskAsRunning(
-  workspaceState: WorkspaceLuanUIState,
+  workspaceState: WorkspaceQuinUIState,
   taskId: string,
 ): boolean {
   const runtimeState = workspaceState.taskRuntimeByTaskId[taskId];
@@ -32,7 +32,7 @@ function shouldTreatPersistedRunningTaskAsRunning(
   return isRunningRuntimeStatus(runtimeState.status);
 }
 
-function collectRemoteWorkspaceRunningTaskIds(workspaceState: WorkspaceLuanUIState): string[] {
+function collectRemoteWorkspaceRunningTaskIds(workspaceState: WorkspaceQuinUIState): string[] {
   const taskIds = new Set<string>();
 
   if (

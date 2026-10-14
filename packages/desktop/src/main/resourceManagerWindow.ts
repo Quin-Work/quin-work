@@ -3,17 +3,17 @@ import type { UtilityProcess as ElectronUtilityProcess } from "electron";
 import os from "node:os";
 import { join } from "node:path";
 import {
-  formatLuanAgentProcessName,
-  formatLuanGpuProcessName,
-  formatLuanHostProcessName,
-  formatLuanMainProcessName,
-  formatLuanRendererProcessName,
-  formatLuanUtilityProcessName,
+  formatQuinAgentProcessName,
+  formatQuinGpuProcessName,
+  formatQuinHostProcessName,
+  formatQuinMainProcessName,
+  formatQuinRendererProcessName,
+  formatQuinUtilityProcessName,
   type HostResourceUsageProcess,
   type ResourceUsageProcess,
   type ResourceUsageSnapshot,
-  type LuanProvider,
-} from "@luan/shared";
+  type QuinProvider,
+} from "@quin/shared";
 import { logger } from "./logger.js";
 import { configureNetworkCaptureHost, observeNetworkWindow } from "./resourceManagerNetwork.js";
 import { normalizeElectronCpuToMachinePercent } from "./electronCpuNormalization.js";
@@ -112,7 +112,7 @@ const hostProcesses = new Map<string, ElectronUtilityProcess>();
 
 interface RegisteredAgentProcess {
   pid: number;
-  provider: LuanProvider;
+  provider: QuinProvider;
   workspacePath: string;
   command: string;
   args: string[];
@@ -307,7 +307,7 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
   push(
     baseProcess(
       process.pid,
-      formatLuanMainProcessName(),
+      formatQuinMainProcessName(),
       "main",
       mainMetrics.cpuPercent,
       mainMetrics.memoryBytes,
@@ -317,7 +317,7 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
   for (const m of metrics) {
     if (m.type === "GPU") {
       const { cpuPercent, memoryBytes } = metricsOf(m.pid);
-      push(baseProcess(m.pid, formatLuanGpuProcessName(), "gpu", cpuPercent, memoryBytes));
+      push(baseProcess(m.pid, formatQuinGpuProcessName(), "gpu", cpuPercent, memoryBytes));
     }
   }
 
@@ -330,7 +330,7 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
     push(
       baseProcess(
         rendererPid,
-        formatLuanRendererProcessName(win.getTitle() || `Window ${win.id}`),
+        formatQuinRendererProcessName(win.getTitle() || `Window ${win.id}`),
         "renderer",
         cpuPercent,
         memoryBytes,
@@ -366,7 +366,7 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
   for (const [label, child] of hostProcesses) {
     if (child.pid == null) continue;
     const { cpuPercent, memoryBytes } = metricsOf(child.pid);
-    push(baseProcess(child.pid, formatLuanHostProcessName(label), "host", cpuPercent, memoryBytes));
+    push(baseProcess(child.pid, formatQuinHostProcessName(label), "host", cpuPercent, memoryBytes));
   }
 
   for (const m of metrics) {
@@ -376,8 +376,8 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
       baseProcess(
         m.pid,
         m.type === "Utility"
-          ? formatLuanUtilityProcessName(m.name || String(m.pid))
-          : formatLuanUtilityProcessName(m.type, "process"),
+          ? formatQuinUtilityProcessName(m.name || String(m.pid))
+          : formatQuinUtilityProcessName(m.type, "process"),
         "utility",
         cpuPercent,
         memoryBytes,
@@ -407,7 +407,7 @@ function collectUnsampledAgentProcesses(sampledPids: Set<number>): ResourceUsage
       if (sampledPids.has(agent.pid)) continue;
       rows.push({
         pid: agent.pid,
-        name: formatLuanAgentProcessName(agent.provider, agent.workspacePath),
+        name: formatQuinAgentProcessName(agent.provider, agent.workspacePath),
         category: "base",
         groupKey: "cli",
         groupLabel: "cli",

@@ -1,4 +1,4 @@
-import { redactFeedbackText } from "@luan/shared";
+import { redactFeedbackText } from "@quin/shared";
 export function buildErrorFeedbackDescription({
   message,
   detail,

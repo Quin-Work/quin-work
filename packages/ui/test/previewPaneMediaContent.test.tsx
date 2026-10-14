@@ -21,7 +21,7 @@ describe("PreviewPaneMediaContent", () => {
           path: "/workspace/clip.mp4",
         },
         loading: false,
-        url: "luan-media://local/preview",
+        url: "quin-media://local/preview",
         error: null,
         labels,
         onMediaError: () => undefined,

@@ -81,18 +81,18 @@ describe("tabStore", () => {
   it("preserves conversation purpose when adding and restoring managed workspace tabs", () => {
     const store = createTabStore();
 
-    store.getState().addTab("/tmp/.luan/workspace/default", {
+    store.getState().addTab("/tmp/.quin/workspace/default", {
       workspacePurpose: "conversation",
     });
     expect(store.getState().tabs[0]).toMatchObject({
-      workspacePath: "/tmp/.luan/workspace/default",
+      workspacePath: "/tmp/.quin/workspace/default",
       workspacePurpose: "conversation",
     });
 
     store.getState().restoreTabs(
       [
         {
-          workspacePath: "/tmp/.luan/workspace/default",
+          workspacePath: "/tmp/.quin/workspace/default",
           workspacePurpose: "conversation",
         },
       ],

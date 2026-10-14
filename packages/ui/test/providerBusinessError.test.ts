@@ -59,11 +59,11 @@ test("白名单不做 trim 与前后缀容错：空值、空白填充、带尾�
   assert.equal(isProviderBusinessErrorCode("429x"), false);
 });
 
-test("消息 id 逐码可推导：白名单码一律映射到 luan.error.providerBusiness.<code>，其余为 undefined", () => {
+test("消息 id 逐码可推导：白名单码一律映射到 quin.error.providerBusiness.<code>，其余为 undefined", () => {
   for (const code of PROVIDER_BUSINESS_CODES) {
     assert.equal(
       getProviderBusinessErrorMessageId(code),
-      `luan.error.providerBusiness.${code}`,
+      `quin.error.providerBusiness.${code}`,
       code,
     );
   }
@@ -77,7 +77,7 @@ test("每个消息 id 在 zh-CN 与 en-US 语言包里都有文案：缺 key 时
   const zhCn = readFileSync(new URL("../src/i18n/locales/zh-CN.ts", import.meta.url), "utf8");
   const enUs = readFileSync(new URL("../src/i18n/locales/en-US.ts", import.meta.url), "utf8");
   for (const code of PROVIDER_BUSINESS_CODES) {
-    const key = `"luan.error.providerBusiness.${code}"`;
+    const key = `"quin.error.providerBusiness.${code}"`;
     assert.equal(zhCn.includes(key), true, `zh-CN 缺少 ${key}`);
     assert.equal(enUs.includes(key), true, `en-US 缺少 ${key}`);
   }

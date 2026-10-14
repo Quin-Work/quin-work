@@ -5,8 +5,8 @@ blank_issues_enabled: false
 # `security/advisories/new` 与 `blob/main/CONTRIBUTING.md`。
 contact_links:
   - name: 安全问题（私有披露）
-    url: https://www.luanwork.com
+    url: https://www.quinwork.com
     about: 漏洞、凭据泄漏、绕过权限等问题请走私有渠道，不要开公开 issue。渠道与支持范围见 SECURITY.md
   - name: 行为准则投诉
-    url: https://www.luanwork.com
+    url: https://www.quinwork.com
     about: 骚扰、歧视等行为问题请私下报告，不要开公开 issue。处理流程见 CODE_OF_CONDUCT.md

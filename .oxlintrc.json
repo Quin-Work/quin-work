@@ -61,9 +61,9 @@
     ".claude/skills",
     ".agents/skills",
     "packages/formal-proof",
-    "apps/luan-cli",
+    "apps/quin-cli",
     "docs/electron",
     // 生成的工件（由 scripts/build-cua-helper.mjs 产出，行数由打包器决定，不受 400 行约束约束）。
-    "packages/luan-cua/windows/helper-entry.cjs"
+    "packages/quin-cua/windows/helper-entry.cjs"
   ]
 }

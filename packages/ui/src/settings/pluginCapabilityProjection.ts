@@ -4,12 +4,12 @@ import {
 } from "@/settings/pluginStoreListing.js";
 import type {
   SkillSummary,
-  LuanCommand,
-  LuanInstalledPluginSummary,
-  LuanPluginInfo,
-  LuanPluginScope,
-} from "@luan/shared";
-import { compareDocumentPluginPriority, isPluginCommand, isUserCommand } from "@luan/shared";
+  QuinCommand,
+  QuinInstalledPluginSummary,
+  QuinPluginInfo,
+  QuinPluginScope,
+} from "@quin/shared";
+import { compareDocumentPluginPriority, isPluginCommand, isUserCommand } from "@quin/shared";
 import { pluginSearchMatches } from "@/settings/pluginSearch.js";
 
 function canonicalPluginName(value: string): string {
@@ -23,16 +23,16 @@ export function needsMcpAttention(resource: {
 }
 
 export function selectBuiltInPlugins(
-  plugins: readonly LuanPluginInfo[],
-  installedPlugins: readonly LuanInstalledPluginSummary[],
-): LuanPluginInfo[] {
+  plugins: readonly QuinPluginInfo[],
+  installedPlugins: readonly QuinInstalledPluginSummary[],
+): QuinPluginInfo[] {
   const installedIds = new Set(installedPlugins.map((plugin) => plugin.id));
   return plugins.filter((plugin) => plugin.source === "official" && !installedIds.has(plugin.id));
 }
 
 export interface PluginSettingsGroups {
-  installed: LuanPluginInfo[];
-  builtIn: LuanPluginInfo[];
+  installed: QuinPluginInfo[];
+  builtIn: QuinPluginInfo[];
 }
 
 /**
@@ -40,7 +40,7 @@ export interface PluginSettingsGroups {
  * 进入 Installed / Built-in，否则会出现“已安装分组 + 未安装状态”的矛盾行。
  */
 export function partitionPluginsForSettings(
-  plugins: readonly LuanPluginInfo[],
+  plugins: readonly QuinPluginInfo[],
   builtInPluginIds: ReadonlySet<string>,
 ): PluginSettingsGroups {
   const materializedPlugins = plugins.filter((plugin) => plugin.packageStatus !== "missing");
@@ -53,11 +53,11 @@ export function partitionPluginsForSettings(
 }
 
 export function filterPluginsByQuery(
-  plugins: readonly LuanPluginInfo[],
+  plugins: readonly QuinPluginInfo[],
   query: string,
   itemsById?: ReadonlyMap<string, StorePluginItem>,
   locale = "en-US",
-): LuanPluginInfo[] {
+): QuinPluginInfo[] {
   const normalizedQuery = query.trim().toLocaleLowerCase();
   if (!normalizedQuery) return [...plugins];
   return plugins.filter((plugin) => {
@@ -77,10 +77,10 @@ export function filterPluginsByQuery(
 }
 
 export function selectPluginsForScope(
-  plugins: readonly LuanPluginInfo[],
-  _installedPlugins: readonly LuanInstalledPluginSummary[],
-  _scope: LuanPluginScope,
-): LuanPluginInfo[] {
+  plugins: readonly QuinPluginInfo[],
+  _installedPlugins: readonly QuinInstalledPluginSummary[],
+  _scope: QuinPluginScope,
+): QuinPluginInfo[] {
   // User / Workspace 已经由 plugins/list(configScope) 返回各自的配置投影。
   // 这里不能再按 enabledSource/rootSource 做“归属”过滤，否则 Workspace 会丢掉继承 User
   // 的 Host inventory，User 也会被当前 Workspace override 污染后的来源字段误删。
@@ -89,8 +89,8 @@ export function selectPluginsForScope(
 
 export function selectSkillsForScope(
   skills: readonly SkillSummary[],
-  scopedPlugins: readonly Pick<LuanPluginInfo, "id" | "name" | "enabled">[],
-  scope: LuanPluginScope,
+  scopedPlugins: readonly Pick<QuinPluginInfo, "id" | "name" | "enabled">[],
+  scope: QuinPluginScope,
 ): SkillSummary[] {
   const enabledPlugins = scopedPlugins.filter((plugin) => plugin.enabled);
   const scopedPluginIds = new Set(enabledPlugins.map((plugin) => plugin.id));
@@ -113,10 +113,10 @@ export function selectSkillsForScope(
 }
 
 export function selectCommandsForScope(
-  commands: readonly LuanCommand[],
-  scopedPlugins: readonly Pick<LuanPluginInfo, "id" | "name" | "enabled">[],
-  scope: LuanPluginScope,
-): LuanCommand[] {
+  commands: readonly QuinCommand[],
+  scopedPlugins: readonly Pick<QuinPluginInfo, "id" | "name" | "enabled">[],
+  scope: QuinPluginScope,
+): QuinCommand[] {
   const enabledPlugins = scopedPlugins.filter((plugin) => plugin.enabled);
   const scopedPluginIds = new Set(enabledPlugins.map((plugin) => plugin.id));
   const scopedPluginIdsByName = new Map<string, string[]>();

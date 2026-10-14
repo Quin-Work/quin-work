@@ -35,7 +35,7 @@ vi.mock("electron", () => ({
   },
 }));
 
-vi.mock("@luan/server/remote/wsl-detect.js", () => ({
+vi.mock("@quin/server/remote/wsl-detect.js", () => ({
   listWSLDistros: listWSLDistrosMock,
 }));
 
@@ -87,7 +87,7 @@ describe("openInEditor", () => {
   let tempDir: string;
 
   beforeEach(() => {
-    tempDir = mkdtempSync(join(tmpdir(), "luan-open-in-editor-"));
+    tempDir = mkdtempSync(join(tmpdir(), "quin-open-in-editor-"));
     accessMock.mockReset();
     accessMock.mockResolvedValue(undefined);
     execFileMock.mockReset();
@@ -167,14 +167,14 @@ describe("openInEditor", () => {
         host: "jumpserver.example.com",
         port: 2222,
         username: "asset01@root@192.168.100.166",
-        sshConfigAlias: "luan",
+        sshConfigAlias: "quin",
       },
     });
 
     expect(result).toEqual({ success: true });
     expect(execFileMock).toHaveBeenCalledWith(
       "code",
-      ["--folder-uri", "vscode-remote://ssh-remote+luan/root/demo-project"],
+      ["--folder-uri", "vscode-remote://ssh-remote+quin/root/demo-project"],
       expect.any(Function),
     );
   });
@@ -193,14 +193,14 @@ describe("openInEditor", () => {
         host: "jumpserver.example.com",
         port: 2222,
         username: "root",
-        sshConfigAlias: "luan",
+        sshConfigAlias: "quin",
       },
     });
 
     expect(result).toEqual({ success: true });
     expect(execFileMock).toHaveBeenCalledWith(
       "code",
-      ["--file-uri", "vscode-remote://ssh-remote+luan/root/demo-project/src/index.ts"],
+      ["--file-uri", "vscode-remote://ssh-remote+quin/root/demo-project/src/index.ts"],
       expect.any(Function),
     );
   });

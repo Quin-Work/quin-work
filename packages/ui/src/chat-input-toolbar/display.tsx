@@ -12,11 +12,11 @@ import {
   TID_CHAT_THOUGHT_LEVEL_SELECT_ITEM,
   TID_CHAT_THOUGHT_LEVEL_SELECT_TRIGGER,
   testId,
-  type LuanApiRetryStatus,
-  type LuanConfigOption,
-  type LuanConfigSelectValue,
-  type LuanProvider,
-} from "@luan/shared";
+  type QuinApiRetryStatus,
+  type QuinConfigOption,
+  type QuinConfigSelectValue,
+  type QuinProvider,
+} from "@quin/shared";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import {
   Select,
@@ -30,7 +30,7 @@ import {
   shouldRestoreChatInputFocusAfterPickerClose,
 } from "@/lib/pickerFocus.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import {
   ChevronDownIcon,
@@ -41,8 +41,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  LUAN_MODE_OPTION_DESCRIPTION_IDS,
-  LUAN_MODE_OPTION_LABEL_IDS,
+  QUIN_MODE_OPTION_DESCRIPTION_IDS,
+  QUIN_MODE_OPTION_LABEL_IDS,
 } from "./display-help.js";
 import { RollingToolbarLabel } from "@/chat-input-toolbar/RollingToolbarLabel.js";
 
@@ -61,7 +61,7 @@ type ConfigSelectTriggerVariant = ComponentProps<
  * 系统事件误当成用户选择（如 Automations 编辑页仅打开详情就被标记未保存修改）。
  * 用户只能点到已渲染的 option，值域外的选择回调一律丢弃。 */
 export function isConfigSelectValueInOptions(
-  option: LuanConfigOption,
+  option: QuinConfigOption,
   value: string,
 ): boolean {
   return option.options?.some((entry) => String(entry.value) === value) ?? false;
@@ -77,7 +77,7 @@ const HIGH_PERMISSION_MODE_VALUES = new Set([
 ]);
 
 function getConfigSelectTriggerTestId(
-  option: LuanConfigOption,
+  option: QuinConfigOption,
 ): string | undefined {
   if (option.category === "thought_level") {
     return TID_CHAT_THOUGHT_LEVEL_SELECT_TRIGGER;
@@ -91,8 +91,8 @@ function getConfigSelectTriggerTestId(
 }
 
 function getConfigSelectItemTestId(
-  option: LuanConfigOption,
-  entry: LuanConfigSelectValue,
+  option: QuinConfigOption,
+  entry: QuinConfigSelectValue,
 ): string | undefined {
   if (option.category === "thought_level") {
     return testId(TID_CHAT_THOUGHT_LEVEL_SELECT_ITEM, entry.value);
@@ -135,8 +135,8 @@ export function ChatApiRetryStatus({
   intl,
   locale,
 }: {
-  apiRetry: LuanApiRetryStatus | null;
-  intl: ReturnType<typeof useLuanIntl>["intl"];
+  apiRetry: QuinApiRetryStatus | null;
+  intl: ReturnType<typeof useQuinIntl>["intl"];
   locale: string;
 }) {
   const retryLabel = useMemo(() => {
@@ -144,7 +144,7 @@ export function ChatApiRetryStatus({
       return null;
     }
 
-    // 当前 Luan Agent 只会推送某一刻的 retryDelayMs 快照，不会每秒递减。
+    // 当前 Quin Agent 只会推送某一刻的 retryDelayMs 快照，不会每秒递减。
     // 继续把这个值渲染成“X 秒后继续”会给用户造成倒计时在卡住的错觉。
     // 这里先收敛成稳定的重试状态文案，只展示第几次重试。
     const formatter = new Intl.NumberFormat(locale);
@@ -181,9 +181,9 @@ export function ChatApiRetryStatus({
 }
 
 export function getModeOptionDisplayLabel(
-  intl: ReturnType<typeof useLuanIntl>["intl"],
-  provider: LuanProvider | undefined,
-  entry: Pick<LuanConfigSelectValue, "name" | "value">,
+  intl: ReturnType<typeof useQuinIntl>["intl"],
+  provider: QuinProvider | undefined,
+  entry: Pick<QuinConfigSelectValue, "name" | "value">,
 ): string {
   const labelMessageId = getModeOptionLabelMessageId(provider, entry);
   if (!labelMessageId) {
@@ -194,32 +194,32 @@ export function getModeOptionDisplayLabel(
 }
 
 export function getModeOptionLabelMessageId(
-  provider: LuanProvider | undefined,
-  entry: Pick<LuanConfigSelectValue, "value">,
+  provider: QuinProvider | undefined,
+  entry: Pick<QuinConfigSelectValue, "value">,
 ): string | null {
   if (!provider) {
     return null;
   }
 
-  return LUAN_MODE_OPTION_LABEL_IDS[provider]?.[entry.value] ?? null;
+  return QUIN_MODE_OPTION_LABEL_IDS[provider]?.[entry.value] ?? null;
 }
 
 export function getModeOptionDescriptionMessageId(
-  provider: LuanProvider | undefined,
-  entry: Pick<LuanConfigSelectValue, "value">,
+  provider: QuinProvider | undefined,
+  entry: Pick<QuinConfigSelectValue, "value">,
 ): string | null {
   if (!provider) {
     return null;
   }
 
-  return LUAN_MODE_OPTION_DESCRIPTION_IDS[provider]?.[entry.value] ?? null;
+  return QUIN_MODE_OPTION_DESCRIPTION_IDS[provider]?.[entry.value] ?? null;
 }
 
 export function getConfigOptionEntryLabel(
-  intl: ReturnType<typeof useLuanIntl>["intl"],
-  provider: LuanProvider | undefined,
-  option: LuanConfigOption,
-  entry: LuanConfigSelectValue,
+  intl: ReturnType<typeof useQuinIntl>["intl"],
+  provider: QuinProvider | undefined,
+  option: QuinConfigOption,
+  entry: QuinConfigSelectValue,
 ): string {
   if (option.category === "mode") {
     return getModeOptionDisplayLabel(intl, provider, entry);
@@ -229,10 +229,10 @@ export function getConfigOptionEntryLabel(
 }
 
 export function getConfigOptionEntryDescription(
-  intl: ReturnType<typeof useLuanIntl>["intl"],
-  provider: LuanProvider | undefined,
-  option: LuanConfigOption,
-  entry: LuanConfigSelectValue,
+  intl: ReturnType<typeof useQuinIntl>["intl"],
+  provider: QuinProvider | undefined,
+  option: QuinConfigOption,
+  entry: QuinConfigSelectValue,
 ): string | undefined {
   if (option.category !== "mode") {
     return entry.description;
@@ -342,7 +342,7 @@ export function ConfigSelect({
   provider,
   restoreFocusSelector = '[data-testid="chat-input"]',
 }: {
-  option: LuanConfigOption;
+  option: QuinConfigOption;
   onValueChange: (value: string) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -356,10 +356,10 @@ export function ConfigSelect({
   triggerSize?: ConfigSelectTriggerSize;
   leadingIcon?: LucideIcon;
   labelVisibilityClassName?: string;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   restoreFocusSelector?: string | null;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   // 注意：handleContentKeyDown 必须在 early return 之前调用。
   // 之前 `if (option.type !== "select" ...) return null` 写在 useCallback 之前，

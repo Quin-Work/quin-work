@@ -14,10 +14,10 @@ const oldFields = {
 };
 
 async function setup(raw: unknown = oldFields) {
-  const home = await mkdtemp(join(tmpdir(), "luan-team-migration-"));
+  const home = await mkdtemp(join(tmpdir(), "quin-team-migration-"));
   homes.push(home);
   process.env.HOME = home;
-  const dir = join(home, ".luan", "v2");
+  const dir = join(home, ".quin", "v2");
   await mkdir(dir, { recursive: true });
   const file = join(dir, "setting.json");
   await writeFile(file, JSON.stringify(raw));

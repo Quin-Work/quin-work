@@ -9,7 +9,7 @@ import {
   TID_SETTINGS_MEMORY_PREVIEW,
   TID_SETTINGS_MEMORY_REVERT,
   TID_SETTINGS_MEMORY_SAVE,
-} from "@luan/shared";
+} from "@quin/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
@@ -21,12 +21,12 @@ import {
 } from "@/components/ui/dropdown-menu.js";
 import { Textarea } from "@/components/ui/textarea.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import type { MemorySessionJumpDecision } from "@/settings/memorySessionJump.js";
 
 /**
- * 记忆条目详情里被拆出来的几块（PRD-Luan-Work.md FR-18.M4）。
+ * 记忆条目详情里被拆出来的几块（PRD-Quin-Work.md FR-18.M4）。
  *
  * 拆出来只有一个原因：`MemoryEntryDetail` 贴着行数上限。
  * 前三块是**纯呈现**——输入输出全是值 + 回调，读哪个文件、写哪里、失败怎么提示
@@ -54,7 +54,7 @@ export function MemoryEntryEditorSection({
   onRevert: () => void;
   onSave: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <>
@@ -100,7 +100,7 @@ export function MemoryEntryEditorSection({
 
 /** 索引 `MEMORY.md` 由抽取流程维护，这里只读：先说清为什么不能改，再给出全文。 */
 export function MemoryEntryIndexPreview({ content }: { content: string }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <>
@@ -131,7 +131,7 @@ export function MemoryEntryDeleteRow({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -188,7 +188,7 @@ export function MemoryEntryOriginSessionRow({
   onJump?: (taskId: string) => void;
   sessionId?: string | undefined;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <div
@@ -239,7 +239,7 @@ export function MemoryEntryMergeMenu({
   sourceFileName: string;
   onMergeInto: (targetFileName: string) => Promise<void>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const confirmDialog = useConfirmDialog();
   const label = intl.formatMessage({ id: "settings.memory.mergeInto" });
 

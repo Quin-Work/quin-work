@@ -1,4 +1,4 @@
-import { PlatformChannels, type WebRemoteControlStatus } from "@luan/shared";
+import { PlatformChannels, type WebRemoteControlStatus } from "@quin/shared";
 
 interface WebRemoteControlStatusEventTarget {
   isDestroyed(): boolean;

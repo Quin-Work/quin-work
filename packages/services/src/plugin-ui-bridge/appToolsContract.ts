@@ -1,5 +1,5 @@
-import { ServiceChannels } from "@luan/shared";
-import type { McpAppsAppToolCallResult, McpAppsAppToolDescriptor } from "@luan/shared/mcp-apps";
+import { ServiceChannels } from "@quin/shared";
+import type { McpAppsAppToolCallResult, McpAppsAppToolDescriptor } from "@quin/shared/mcp-apps";
 import { createServiceDescriptor } from "../descriptors.js";
 import type { PluginUiPluginScope } from "./contract.js";
 

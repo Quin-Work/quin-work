@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LuanInstalledPluginSummary } from "@luan/shared";
+import type { QuinInstalledPluginSummary } from "@quin/shared";
 import type { StorePluginItem } from "../src/settings/pluginStoreListing.js";
 import type { PluginStoreActions } from "../src/settings/PluginStoreCard.js";
 
@@ -23,7 +23,7 @@ vi.mock("@/ControlHintTooltip.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     locale: "en-US",
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
@@ -32,8 +32,8 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
 }));
 
 function installedMeta(
-  overrides: Partial<LuanInstalledPluginSummary> = {},
-): LuanInstalledPluginSummary {
+  overrides: Partial<QuinInstalledPluginSummary> = {},
+): QuinInstalledPluginSummary {
   return {
     id: "demo@personal",
     name: "demo",

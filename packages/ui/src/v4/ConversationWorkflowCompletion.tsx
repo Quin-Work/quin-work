@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { WorkflowRunArtifactSummary } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowRunArtifactSummary } from "@quin/shared/quin-protocol-v4";
 import {
   WorkflowCompletionCard,
   type WorkflowCompletionFigures,

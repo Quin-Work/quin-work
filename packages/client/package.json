@@ -1,5 +1,5 @@
 {
-  "name": "@luan/client",
+  "name": "@quin/client",
   "private": true,
   "type": "module",
   "exports": {
@@ -11,9 +11,9 @@
     "lint:fix": "oxlint --fix"
   },
   "dependencies": {
-    "@luan/rpc": "workspace:*",
-    "@luan/services": "workspace:*",
-    "@luan/shared": "workspace:*"
+    "@quin/rpc": "workspace:*",
+    "@quin/services": "workspace:*",
+    "@quin/shared": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^6.0.2"

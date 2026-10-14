@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
-import type { CanvasDocument } from "@luan/services";
-import { fromBoardSnapshot, toBoardSnapshot, type BoardSnapshot } from "@luan/shared";
+import type { CanvasDocument } from "@quin/services";
+import { fromBoardSnapshot, toBoardSnapshot, type BoardSnapshot } from "@quin/shared";
 import { useServices } from "@/hooks/useServices.js";
 import type { BoardStore } from "./engine/store.js";
 

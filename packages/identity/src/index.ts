@@ -1,5 +1,5 @@
 /**
- * `@luan/identity` —— 称呼与身份（PRD-Luan-Work.md FR-19）。
+ * `@quin/identity` —— 称呼与身份（PRD-Quin-Work.md FR-19）。
  *
  * 分层：
  * - `types.ts`：文件名的单一来源、关系档位预设；

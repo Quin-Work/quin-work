@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { LuanMcpServer } from "@luan/shared";
+import type { QuinMcpServer } from "@quin/shared";
 import { mergeMcpServerStatusSnapshots } from "../src/store/mcpStoreStatusList.js";
 
-const server: LuanMcpServer = {
+const server: QuinMcpServer = {
   config: { command: "node" },
   enabled: true,
-  id: "luanagentmcp:demo",
+  id: "quinagentmcp:demo",
   name: "demo",
   scope: "user",
-  source: "luanagentmcp",
+  source: "quinagentmcp",
   status: "connecting",
 };
 
@@ -43,7 +43,7 @@ describe("MCP store status diagnostics", () => {
   });
 
   it("clears stale diagnostics when a later snapshot is connected", () => {
-    const failedServer: LuanMcpServer = {
+    const failedServer: QuinMcpServer = {
       ...server,
       error: "old error",
       failureKind: "server_unavailable",

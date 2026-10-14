@@ -13,7 +13,7 @@ import { createCapabilityRouting } from "../src/capability-routing.js";
 import type { ProviderId } from "../src/config/ids.js";
 
 /**
- * 降级链执行者（PRD-Luan-Work.md FR-10.8）。
+ * 降级链执行者（PRD-Quin-Work.md FR-10.8）。
  *
  * 链本身早就有序，缺的是"失败后按顺序换下一个"的执行者。四条要钉住的判断：
  *   ① 点名不走降级；② 不可换 provider 的失败立即停（不许把同一个错误说 N 遍）；

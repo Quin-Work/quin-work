@@ -11,14 +11,14 @@ import type {
   CodingPlanResetUseResult,
   UsageEntitlementSnapshot,
   UsageStatsSnapshot,
-} from "@luan/shared";
-import type { ILuanAgentService } from "../agent-runtime/luanAgent.js";
+} from "@quin/shared";
+import type { IQuinAgentService } from "../agent-runtime/quinAgent.js";
 import type { IUsageStatsService } from "./usageStats.js";
 
 interface UsageStatsServiceDependencies {
-  /** App Usage 经 Luan Protocol 读取 agent 数据库真实统计。 */
-  luanAgentService: Pick<
-    ILuanAgentService,
+  /** App Usage 经 Quin Protocol 读取 agent 数据库真实统计。 */
+  quinAgentService: Pick<
+    IQuinAgentService,
     "exportAppUsageStats" | "getAppUsageStats" | "recostAppUsageStats"
   >;
 }
@@ -39,8 +39,8 @@ export function createUsageStatsService(
   return {
     async getAppUsageSnapshot(request: AppUsageRequest): Promise<AppUsageSnapshot> {
       // App Usage 现读取 agent 数据库真实统计（model_usage/turn_usage/tool_usage），
-      // 经 Luan Protocol usage/stats 取回。不再读本地 session JSON 估算。
-      return dependencies.luanAgentService.getAppUsageStats({
+      // 经 Quin Protocol usage/stats 取回。不再读本地 session JSON 估算。
+      return dependencies.quinAgentService.getAppUsageStats({
         range: request.range,
         timeZone: request.timeZone,
       });
@@ -49,7 +49,7 @@ export function createUsageStatsService(
       request: AppUsageCostExportRequest,
     ): Promise<AppUsageCostExportResult> {
       // 只读导出与重算同源（agent 账本），Host 侧不留副本、不做二次序列化。
-      return dependencies.luanAgentService.exportAppUsageStats({
+      return dependencies.quinAgentService.exportAppUsageStats({
         format: request.format,
         ...(request.kind === undefined ? {} : { kind: request.kind }),
         ...(request.since === undefined ? {} : { since: request.since }),
@@ -60,8 +60,8 @@ export function createUsageStatsService(
       request: AppUsageCostRecostRequest,
     ): Promise<AppUsageCostRecostResult> {
       // 重算走同一份 agent 账本（事实源在 CLI 的 usage store），Host 侧不留副本、不做估算：
-      // 一次重算的结果必须与 `luan usage recost` 完全一致。
-      return dependencies.luanAgentService.recostAppUsageStats({
+      // 一次重算的结果必须与 `quin usage recost` 完全一致。
+      return dependencies.quinAgentService.recostAppUsageStats({
         ...(request.apply === undefined ? {} : { apply: request.apply }),
         ...(request.limit === undefined ? {} : { limit: request.limit }),
         ...(request.since === undefined ? {} : { since: request.since }),

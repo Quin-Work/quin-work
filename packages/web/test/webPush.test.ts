@@ -11,7 +11,7 @@ import {
 } from "../src/webPush.js";
 
 /**
- * Web Push 客户端订阅流程（PRD-Luan-Work.md FR-8 的推送部分）。
+ * Web Push 客户端订阅流程（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 这里全部用替身测：真机的"通知权限"没法在 CI/本机自动点掉，而订阅流程的错误恰恰都是
  * **静默的**——权限被拒还去 subscribe（抛异常被吞）、`applicationServerKey` 传成字符串、

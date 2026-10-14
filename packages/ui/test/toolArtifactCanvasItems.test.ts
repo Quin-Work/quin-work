@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ToolArtifactListItem } from "@luan/shared";
+import type { ToolArtifactListItem } from "@quin/shared";
 import {
   resolveToolArtifactCanvasKind,
   toToolArtifactCanvasItems,
@@ -22,7 +22,7 @@ function artifact(overrides: Partial<ToolArtifactListItem> = {}): ToolArtifactLi
     contentType: "image/png",
     id: "tool-result-3f2504e0-4f89-41d3-9a0c-0305e82c3301",
     mtimeMs: 1,
-    uri: "luan-artifact://s/1",
+    uri: "quin-artifact://s/1",
     ...overrides,
   };
 }
@@ -33,7 +33,7 @@ test("条目 id 带前缀，originalId 与 uri 原样透传", () => {
   assert.ok(item);
   assert.equal(item.id, `${TOOL_ARTIFACT_CANVAS_ID_PREFIX}${item.artifactId}`);
   assert.equal(item.artifactId, "tool-result-3f2504e0-4f89-41d3-9a0c-0305e82c3301");
-  assert.equal(item.uri, "luan-artifact://s/1");
+  assert.equal(item.uri, "quin-artifact://s/1");
 });
 
 test("种类判定：image/ 与 video/ 前缀各归各，其余算文件", () => {

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { computeCapabilityCost } from "../src/config/pricing.js";
 import { ModelConfig } from "../src/config/model-config.js";
-import { capabilityPricingDataSchema } from "@luan/shared/model-pricing";
+import { capabilityPricingDataSchema } from "@quin/shared/model-pricing";
 
 /**
- * 按能力分列的价格与成本（PRD-Luan-Work.md FR-3.16 / FR-10）。
+ * 按能力分列的价格与成本（PRD-Quin-Work.md FR-3.16 / FR-10）。
  *
  * 最重要的一条不是算术，而是**"未知 ≠ 0"**：代码里此前到处写 `cost: 0`，
  * 那是在用"免费"表达"没算过"。界面上这两者必须分开——一个是好消息，一个是没钱也没数。

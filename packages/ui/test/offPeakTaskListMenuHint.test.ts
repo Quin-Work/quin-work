@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LuanOffPeakTask, LuanOffPeakTaskStatus } from "@luan/shared";
+import type { QuinOffPeakTask, QuinOffPeakTaskStatus } from "@quin/shared";
 import { OffPeakTaskList } from "@/settings/OffPeakTaskList.js";
 
 const tooltipCalls = vi.hoisted(
@@ -50,14 +50,14 @@ vi.mock("@/components/ui/dropdown-menu.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
   }),
 }));
 
-function createTask(status: LuanOffPeakTaskStatus): LuanOffPeakTask {
+function createTask(status: QuinOffPeakTaskStatus): QuinOffPeakTask {
   return {
     offPeakTaskId: `task-${status}`,
     title: `Task ${status}`,

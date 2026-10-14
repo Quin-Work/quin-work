@@ -6,16 +6,16 @@ import {
   Root,
   GlobalDatabaseStartupLoading,
   UpdateStatusWindowRoot,
-  LuanIntlProvider,
+  QuinIntlProvider,
   registerBaseWorkspaceServices,
   registerRemoteWorkspaceSession,
   createRemoteWorkspaceDisconnectedError,
   installDocumentHiddenMotionPause,
   playTaskNotificationSound,
   setStreamClientId,
-} from "@luan/ui";
-import "@luan/ui/styles.css";
-import { connectViaMessagePort, createMessagePortServiceConnection } from "@luan/client";
+} from "@quin/ui";
+import "@quin/ui/styles.css";
+import { connectViaMessagePort, createMessagePortServiceConnection } from "@quin/client";
 import {
   InternalChannels,
   databaseStartupStateSchema,
@@ -24,9 +24,9 @@ import {
   LAUNCH_MARKS_QUERY_KEY,
   type LaunchMarks,
   resolveLocaleFromLanguageTag,
-} from "@luan/shared";
-import type { Locale } from "@luan/shared";
-import type { IServiceAccessor } from "@luan/services";
+} from "@quin/shared";
+import type { Locale } from "@quin/shared";
+import type { IServiceAccessor } from "@quin/services";
 import { createDesktopPlatform } from "./desktopPlatform.js";
 import { startPerformanceTimelineCleanup } from "./performanceTimelineCleanup.js";
 import {
@@ -40,7 +40,7 @@ import {
 } from "./remoteWorkspaceServicePortBridge.js";
 
 type DesktopRendererImportMetaEnv = {
-  VITE_LUAN_E2E_STORE_BRIDGE?: string;
+  VITE_QUIN_E2E_STORE_BRIDGE?: string;
 };
 
 startPerformanceTimelineCleanup();
@@ -52,29 +52,29 @@ const launchMarks: LaunchMarks | null = parseLaunchMarks(
 );
 (
   window as Window & {
-    __LUAN_RENDERER_START__?: number;
-    __LUAN_LAUNCH_MARKS__?: LaunchMarks | null;
+    __QUIN_RENDERER_START__?: number;
+    __QUIN_LAUNCH_MARKS__?: LaunchMarks | null;
   }
-).__LUAN_RENDERER_START__ = rendererStartedAt;
-(window as Window & { __LUAN_LAUNCH_MARKS__?: LaunchMarks | null }).__LUAN_LAUNCH_MARKS__ =
+).__QUIN_RENDERER_START__ = rendererStartedAt;
+(window as Window & { __QUIN_LAUNCH_MARKS__?: LaunchMarks | null }).__QUIN_LAUNCH_MARKS__ =
   launchMarks;
 registerE2EStoreBridgesIfEnabled();
 
 function registerE2EStoreBridgesIfEnabled() {
   const env = ((import.meta as ImportMeta & { env?: DesktopRendererImportMetaEnv }).env ??
     {}) as DesktopRendererImportMetaEnv;
-  if (env.VITE_LUAN_E2E_STORE_BRIDGE !== "1") {
+  if (env.VITE_QUIN_E2E_STORE_BRIDGE !== "1") {
     return;
   }
 
-  void import("@luan/ui/e2e-store-bridge").then(({ registerE2EStoreBridges }) => {
+  void import("@quin/ui/e2e-store-bridge").then(({ registerE2EStoreBridges }) => {
     registerE2EStoreBridges();
   });
 }
 
 // 初始化主题：默认 Zai dark，后续由 useTheme hook 接管
 {
-  const saved = localStorage.getItem("luan-theme") || "zai-dark";
+  const saved = localStorage.getItem("quin-theme") || "zai-dark";
   const resolved =
     saved === "system"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -111,8 +111,8 @@ document.documentElement.classList.toggle("platform-windows-desktop", isWindowsD
 // 会把标题栏点击区一起拦截。给桌面 Linux 根节点打平台标记，让 UI overlay 能只在 Linux 避开标题栏。
 document.documentElement.classList.toggle("platform-linux-desktop", isLinuxDesktop);
 const isLocalDevelopmentRuntime =
-  (globalThis as typeof globalThis & { __LUAN_LOCAL_DEVELOPMENT_RUNTIME__?: boolean })
-    .__LUAN_LOCAL_DEVELOPMENT_RUNTIME__ === true;
+  (globalThis as typeof globalThis & { __QUIN_LOCAL_DEVELOPMENT_RUNTIME__?: boolean })
+    .__QUIN_LOCAL_DEVELOPMENT_RUNTIME__ === true;
 
 function readBooleanFlag(name: string, defaultValue: boolean): boolean {
   const value = new URLSearchParams(window.location.search).get(name);
@@ -163,7 +163,7 @@ const sendStartupControl = (control: DatabaseStartupControl) =>
 function renderDatabaseStartup(): void {
   appRoot?.render(
     <AppErrorBoundary isDesktop isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop}>
-      <LuanIntlProvider
+      <QuinIntlProvider
         initialLocale={initialLocaleFlag ? initialLocale : undefined}
         resolveSystemLocale={desktopPlatform.getSystemLocale}
       >
@@ -180,7 +180,7 @@ function renderDatabaseStartup(): void {
           onCopy={(details) => navigator.clipboard.writeText(details)}
           onExit={() => sendStartupControl({ action: "exit" })}
         />
-      </LuanIntlProvider>
+      </QuinIntlProvider>
     </AppErrorBoundary>,
   );
 }
@@ -246,11 +246,11 @@ function flushPendingRemoteWorkspaceServicePorts(): void {
 function StartupReadyNotifier() {
   useEffect(() => {
     // T5:React 首次 commit。供启动分阶段耗时计算 react_commit 段。
-    (window as Window & { __LUAN_REACT_COMMIT_AT__?: number }).__LUAN_REACT_COMMIT_AT__ =
+    (window as Window & { __QUIN_REACT_COMMIT_AT__?: number }).__QUIN_REACT_COMMIT_AT__ =
       Date.now();
     // HTML 启动壳的弹出动画结束时，React 首屏可能还没 commit，直接移除壳会露出空白。
     // 这里在 React commit 后通知 index.html，再由启动壳统一判断动画和 React ready 两个条件后退场。
-    window.dispatchEvent(new Event("luan-react-startup-ready"));
+    window.dispatchEvent(new Event("quin-react-startup-ready"));
   }, []);
 
   return null;
@@ -311,7 +311,7 @@ function initializeBusinessRoot(port: MessagePort): void {
 
   appRoot?.render(
     <AppErrorBoundary isDesktop isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop}>
-      <LuanIntlProvider
+      <QuinIntlProvider
         settingService={settingService}
         broadcastService={services.broadcastService}
         resolveSystemLocale={desktopPlatform.getSystemLocale}
@@ -332,7 +332,7 @@ function initializeBusinessRoot(port: MessagePort): void {
           }
           unavailableWorkspacePath={unavailableWorkspacePath}
         />
-      </LuanIntlProvider>
+      </QuinIntlProvider>
     </AppErrorBoundary>,
   );
 }

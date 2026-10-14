@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { IPlatformService } from "@luan/shared";
+import type { IPlatformService } from "@quin/shared";
 import type { PresentationPreviewDocument } from "@/presentation/types.js";
 import {
   materializePrintableFontFamilies,
@@ -90,11 +90,11 @@ const labels: PptxPreviewViewerLabels = {
 };
 
 function queryPrintHost() {
-  return document.querySelector("[data-luan-pptx-print-host]");
+  return document.querySelector("[data-quin-pptx-print-host]");
 }
 
 function queryPrintStyle() {
-  return document.querySelector("style[data-luan-pptx-print-style]");
+  return document.querySelector("style[data-quin-pptx-print-style]");
 }
 
 beforeEach(() => {
@@ -122,7 +122,7 @@ describe("renderPresentationToPrintHost", () => {
     expect(renderOrder).toEqual([0, 1, 2]);
     const host = queryPrintHost();
     expect(host).toBeTruthy();
-    expect(host?.querySelectorAll("[data-luan-pptx-print-page]")).toHaveLength(3);
+    expect(host?.querySelectorAll("[data-quin-pptx-print-page]")).toHaveLength(3);
     const style = queryPrintStyle();
     expect(style?.textContent).toContain("@page");
     expect(style?.textContent).toContain("size: 1280px 720px");

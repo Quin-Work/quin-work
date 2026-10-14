@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import { LUAN_FILE_LOCK_TIMEOUT_ERROR_CODE } from "@luan/shared";
+import { QUIN_FILE_LOCK_TIMEOUT_ERROR_CODE } from "@quin/shared";
 import type {
   SessionSummary,
   SessionsIndexTopicFrame,
   TopicFrameDeliveryKind,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
   PROTOCOL_V4_LIMITS,
   SUBSCRIPTION_CONTENT_REJECTED,
   WIRE_FAULT_INVALID_PAYLOAD,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import type { SessionsIndexTransport } from "@/v4/agentSessionsIndexTransport.js";
 import { logger } from "@/logger.js";
 import {
@@ -681,7 +681,7 @@ describe("SessionsIndexStore", () => {
             attempts += 1;
             if (attempts === 1) {
               throw Object.assign(new Error("agent runtime is unavailable"), {
-                code: "LUAN_AGENT_RUNTIME_UNAVAILABLE",
+                code: "QUIN_AGENT_RUNTIME_UNAVAILABLE",
               });
             }
             return {
@@ -790,7 +790,7 @@ describe("SessionsIndexStore", () => {
           attempts += 1;
           if (attempts === 1) {
             throw Object.assign(new Error("lock timeout without a path"), {
-              code: LUAN_FILE_LOCK_TIMEOUT_ERROR_CODE,
+              code: QUIN_FILE_LOCK_TIMEOUT_ERROR_CODE,
             });
           }
           return {

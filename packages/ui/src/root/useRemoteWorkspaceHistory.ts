@@ -7,9 +7,9 @@ import type {
   IPlatformService,
   RemoteSessionClosedEvent,
   RemoteWorkspaceSessionEntry,
-} from "@luan/shared";
-import { buildSshRemoteHostKey, createUuid, stripRemoteTargetSecrets } from "@luan/shared";
-import type { IServiceAccessor } from "@luan/services";
+} from "@quin/shared";
+import { buildSshRemoteHostKey, createUuid, stripRemoteTargetSecrets } from "@quin/shared";
+import type { IServiceAccessor } from "@quin/services";
 import {
   bindRemoteWorkspaceIdentity,
   bindRemoteWorkspacePath,
@@ -17,7 +17,7 @@ import {
   type RemoteWorkspaceSession,
   unregisterRemoteWorkspaceSession,
 } from "@/store/remoteWorkspaceSessionStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { refreshRemotePinnedTasksForSession } from "@/store/remotePinnedTaskStore.js";
 import { refreshRemoteTimelineTasksForSession } from "@/store/remoteTimelineTaskStore.js";
 import { toast } from "@/components/ui/toast.js";
@@ -629,7 +629,7 @@ export function useRemoteWorkspaceHistory({
   addTab,
   onWorkspaceActivated,
 }: {
-  intl: ReturnType<typeof import("@/i18n/IntlProvider.js").useLuanIntl>["intl"];
+  intl: ReturnType<typeof import("@/i18n/IntlProvider.js").useQuinIntl>["intl"];
   services: IServiceAccessor;
   platform: IPlatformService;
   supportsSettings: boolean;
@@ -764,7 +764,7 @@ export function useRemoteWorkspaceHistory({
 
       // 远程连接成功只代表 main/host 已经建好 session，
       // renderer 侧的 MessagePort 仍然可能在下一拍才注册进 zustand store。
-      // 如果此时立刻 addTab，会短暂走到本地 services，导致首屏读目录/预热 Luan Agent 命中错误服务。
+      // 如果此时立刻 addTab，会短暂走到本地 services，导致首屏读目录/预热 Quin Agent 命中错误服务。
       // 这里等 session 真正挂进 store 再继续。
       await waitForRemoteWorkspaceSessionReady(result.sessionId);
       if (!context) {
@@ -1149,11 +1149,11 @@ export function useRemoteWorkspaceHistory({
       ]
         .filter(Boolean)
         .join(" ");
-      const luanSessionStore = useLuanSessionStore.getState();
+      const quinSessionStore = useQuinSessionStore.getState();
       const failedTaskCount = markRemoteWorkspaceRunningTasksFailed({
         tabs: matchedTabs,
-        getWorkspaceState: luanSessionStore.getWorkspaceState,
-        setTaskRuntimeState: luanSessionStore.setTaskRuntimeState,
+        getWorkspaceState: quinSessionStore.getWorkspaceState,
+        setTaskRuntimeState: quinSessionStore.setTaskRuntimeState,
         reason,
       });
 

@@ -1,6 +1,6 @@
-import type { ApiClient } from "@luan/shared";
+import type { ApiClient } from "@quin/shared";
 import { readApiJson } from "../providers/api/apiJson.js";
-import { LUAN_CLIENT_SCENES_URL } from "../providers/api/apiEndpoints.js";
+import { QUIN_CLIENT_SCENES_URL } from "../providers/api/apiEndpoints.js";
 import type { ClientScenesResponse, IClientScenesService } from "./clientScenes.js";
 
 export function createClientScenesService(dependencies: {
@@ -8,7 +8,7 @@ export function createClientScenesService(dependencies: {
 }): IClientScenesService {
   return {
     list: () =>
-      readApiJson<ClientScenesResponse>(dependencies.apiClient, LUAN_CLIENT_SCENES_URL, {
+      readApiJson<ClientScenesResponse>(dependencies.apiClient, QUIN_CLIENT_SCENES_URL, {
         method: "GET",
       }),
   };

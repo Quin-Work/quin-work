@@ -1,6 +1,6 @@
-import type { Event } from "@luan/rpc";
-import { ServiceChannels } from "@luan/shared";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { Event } from "@quin/rpc";
+import { ServiceChannels } from "@quin/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import type {
   ControllerResyncParams,
   ControllerResyncResult,
@@ -11,14 +11,14 @@ import type {
   WindowHostControllerTaskRow,
   WindowHostControllerWorkspaceFrame,
   WindowHostTaskAddress,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { createServiceDescriptor } from "../descriptors.js";
-import type { LuanArchivedTaskDeletionResult } from "#src/session/luanTaskService.js";
+import type { QuinArchivedTaskDeletionResult } from "#src/session/quinTaskService.js";
 import type {
-  LuanTaskListItem,
-  LuanTaskListQuery,
-  LuanTaskListResult,
-} from "../session/luanTaskListTypes.js";
+  QuinTaskListItem,
+  QuinTaskListQuery,
+  QuinTaskListResult,
+} from "../session/quinTaskListTypes.js";
 
 export type WindowHostControllerMutation =
   | { kind: "pin"; pinned: boolean }
@@ -30,14 +30,14 @@ export type WindowHostControllerMutation =
   | { kind: "open" }
   | { kind: "resume" };
 
-export type WindowHostControllerTaskListItem = LuanTaskListItem & {
+export type WindowHostControllerTaskListItem = QuinTaskListItem & {
   remoteSessionId?: string;
   sourceAvailability: "online" | "offline";
   liveStatus: WindowHostControllerTaskRow["liveStatus"];
   activity?: WindowHostControllerTaskRow["activity"];
 };
 
-export interface WindowHostControllerTaskListResult extends Omit<LuanTaskListResult, "items"> {
+export interface WindowHostControllerTaskListResult extends Omit<QuinTaskListResult, "items"> {
   items: WindowHostControllerTaskListItem[];
 }
 
@@ -54,12 +54,12 @@ export interface IWindowControllerService {
   deleteArchivedTasks(params: {
     address: WindowHostTaskAddress;
     taskIds: string[];
-  }): Promise<LuanArchivedTaskDeletionResult>;
-  listTaskList(params: LuanTaskListQuery): Promise<WindowHostControllerTaskListResult>;
+  }): Promise<QuinArchivedTaskDeletionResult>;
+  listTaskList(params: QuinTaskListQuery): Promise<WindowHostControllerTaskListResult>;
   mutateTask(params: {
     address: WindowHostTaskAddress;
     mutation: WindowHostControllerMutation;
-  }): Promise<LuanTaskMeta | null>;
+  }): Promise<QuinTaskMeta | null>;
   subscribeControllerV4(params: ControllerSubscribeParams): Promise<ControllerSubscribeResult>;
   resyncControllerV4(params: ControllerResyncParams): Promise<ControllerResyncResult>;
   unsubscribeControllerV4(params: ControllerUnsubscribeParams): Promise<void>;

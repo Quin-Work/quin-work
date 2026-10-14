@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { LuanAccountAccess } from "@luan/shared";
+import type { QuinAccountAccess } from "@quin/shared";
 import type { ServiceLogger } from "../src/logger/serviceLogger.js";
 import { AccountRequestCredentialUnavailableError } from "../src/model-provider/accountProviderRequestAuthService.js";
 import type { AccountRequestAuthInput } from "../src/model-provider/accountRequestAuthService.js";
@@ -26,7 +26,7 @@ import {
 } from "../src/session/offPeakRuntimeModel.js";
 
 const ACTIVE_OAUTH_PROVIDER_KEY = "oauth:active_provider";
-const LUAN_JWT_TOKEN_KEY = "luanjwttoken";
+const QUIN_JWT_TOKEN_KEY = "quinjwttoken";
 const BIGMODEL_INDIVIDUAL_PLAN_PROVIDER_ID = "account:bigmodel-individual-coding-plan";
 const OFF_PEAK_BIGMODEL_IDLE_PROVIDER_ID = "account:bigmodel-offpeak-idle-plan";
 const BIGMODEL_ENDPOINT = "https://open.bigmodel.cn/api/anthropic";
@@ -40,7 +40,7 @@ const silentLogger: ServiceLogger = {
 
 interface FakeProvider {
   readonly providerId: string;
-  readonly access: LuanAccountAccess;
+  readonly access: QuinAccountAccess;
   readonly baseURL?: string;
 }
 
@@ -102,15 +102,15 @@ function providerSequence(providers: readonly (FakeProvider | null)[]): () => Fa
   };
 }
 
-function personalAccess(family: "zai" | "bigmodel"): LuanAccountAccess {
+function personalAccess(family: "zai" | "bigmodel"): QuinAccountAccess {
   return { type: "zhipu-account", family, planKind: "individual-coding-plan" };
 }
 
-function startPlanAccess(family: "zai" | "bigmodel"): LuanAccountAccess {
+function startPlanAccess(family: "zai" | "bigmodel"): QuinAccountAccess {
   return { type: "zhipu-account", family, planKind: "start-plan" };
 }
 
-function teamAccess(family: "zai" | "bigmodel"): LuanAccountAccess {
+function teamAccess(family: "zai" | "bigmodel"): QuinAccountAccess {
   return {
     type: "zhipu-account",
     family,
@@ -154,7 +154,7 @@ test("主路径：BigModel 个人版解析出双凭证快照，值取修剪后�
   const { deps, authInputs } = createFakeDeps({
     credentials: {
       [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel",
-      [LUAN_JWT_TOKEN_KEY]: "  jwt-token  ",
+      [QUIN_JWT_TOKEN_KEY]: "  jwt-token  ",
     },
     provider: async () => bigmodelPersonalProvider(BIGMODEL_ENDPOINT),
     resolveApiKey: async () => ({ apiKey: "  cp-key  " }),
@@ -183,7 +183,7 @@ test("主路径：BigModel 个人版解析出双凭证快照，值取修剪后�
 
 test("主路径：快照转成请求鉴权材料，Authorization 用 JWT、计划 Key 走专用头", async () => {
   const { deps } = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => bigmodelPersonalProvider(BIGMODEL_ENDPOINT),
   });
 
@@ -200,7 +200,7 @@ test("主路径：快照转成请求鉴权材料，Authorization 用 JWT、计�
 
 test("边界：selected connection 没有 baseURL 时快照不携带上游端点", async () => {
   const { deps } = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => bigmodelPersonalProvider(),
   });
 
@@ -212,7 +212,7 @@ test("边界：selected connection 没有 baseURL 时快照不携带上游端点
 
 test("主路径：BigModel Team 快照带组织与项目，转成 BigModel 身份头", async () => {
   const { deps } = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => ({
       providerId: "account:bigmodel-team-coding-plan",
       access: teamAccess("bigmodel"),
@@ -283,7 +283,7 @@ test("边界：只有 BigModel Team 下发身份头，个人计划与 ZAI Team �
   }
 
   const zaiTeam = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => ({
       providerId: "account:zai-team-coding-plan",
       access: teamAccess("zai"),
@@ -298,7 +298,7 @@ test("边界：只有 BigModel Team 下发身份头，个人计划与 ZAI Team �
 
 test("负例：Start 计划与未选中连接都不进入 Off-Peak，reason 稳定可分流", async () => {
   const legal = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => ({
       providerId: "account:zai-individual-coding-plan",
       access: personalAccess("zai"),
@@ -309,7 +309,7 @@ test("负例：Start 计划与未选中连接都不进入 Off-Peak，reason 稳�
   assert.equal(snapshot.providerFamily, "zai");
 
   const startPlan = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => ({
       providerId: "account:zai-start-plan",
       access: startPlanAccess("zai"),
@@ -322,7 +322,7 @@ test("负例：Start 计划与未选中连接都不进入 Off-Peak，reason 稳�
   assert.ok(startPlanError instanceof OffPeakPermanentDispatchError);
 
   const missingProvider = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
   });
   const missingError = await captureError(() => resolveOffPeakCredentials(missingProvider.deps));
   assert.ok(missingError instanceof OffPeakCodingPlanUnavailableError);
@@ -332,7 +332,7 @@ test("负例：Start 计划与未选中连接都不进入 Off-Peak，reason 稳�
 
 test("负例：selected connection 与 active OAuth provider 不一致时拒绝拼接凭据", async () => {
   const matching = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => ({
       providerId: "account:zai-individual-coding-plan",
       access: personalAccess("zai"),
@@ -343,7 +343,7 @@ test("负例：selected connection 与 active OAuth provider 不一致时拒绝�
   assert.equal(ok.jwt, "jwt-token");
 
   const mismatched = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => ({
       providerId: "account:zai-individual-coding-plan",
       access: personalAccess("zai"),
@@ -355,7 +355,7 @@ test("负例：selected connection 与 active OAuth provider 不一致时拒绝�
   assert.equal(mismatched.authInputs.length, 0, "身份不一致时不得去解析计划 Key");
 
   const blankActiveProvider = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "   ", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "   ", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => ({
       providerId: "account:zai-individual-coding-plan",
       access: personalAccess("zai"),
@@ -366,16 +366,16 @@ test("负例：selected connection 与 active OAuth provider 不一致时拒绝�
   assert.equal(blankError.reason, "provider_identity_mismatch");
 });
 
-test("负例：Luan JWT 缺失或仅空白时按 missing=jwt 报错", async () => {
+test("负例：Quin JWT 缺失或仅空白时按 missing=jwt 报错", async () => {
   const legal = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "  jwt-token  " },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "  jwt-token  " },
     provider: async () => bigmodelPersonalProvider(),
   });
   assert.equal((await resolveOffPeakCredentials(legal.deps)).jwt, "jwt-token");
 
   for (const jwt of [undefined, "", "   "]) {
     const { deps } = createFakeDeps({
-      credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: jwt },
+      credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: jwt },
       provider: async () => bigmodelPersonalProvider(),
     });
     const error = await captureError(() => resolveOffPeakCredentials(deps));
@@ -387,14 +387,14 @@ test("负例：Luan JWT 缺失或仅空白时按 missing=jwt 报错", async () =
 
 test("负例：计划 Key 不可用或空白时按 missing=codingPlanApiKey 报错，其它错误原样抛出", async () => {
   const legal = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => bigmodelPersonalProvider(),
     resolveApiKey: async () => ({ apiKey: "cp-key" }),
   });
   assert.equal((await resolveOffPeakCredentials(legal.deps)).codingPlanApiKey, "cp-key");
 
   const unavailable = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => bigmodelPersonalProvider(),
     resolveApiKey: async () => {
       throw new AccountRequestCredentialUnavailableError(BIGMODEL_INDIVIDUAL_PLAN_PROVIDER_ID);
@@ -405,7 +405,7 @@ test("负例：计划 Key 不可用或空白时按 missing=codingPlanApiKey 报�
   assert.equal(unavailableError.missing, "codingPlanApiKey");
 
   const blank = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => bigmodelPersonalProvider(),
     resolveApiKey: async () => ({ apiKey: "   " }),
   });
@@ -415,7 +415,7 @@ test("负例：计划 Key 不可用或空白时按 missing=codingPlanApiKey 报�
 
   const thrown = new TypeError("resolver exploded");
   const unexpected = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => bigmodelPersonalProvider(),
     resolveApiKey: async () => {
       throw thrown;
@@ -427,7 +427,7 @@ test("负例：计划 Key 不可用或空白时按 missing=codingPlanApiKey 报�
 
 test("边界：selected connection 在解析期间变化时重读一次，持续变化则 selection_changed", async () => {
   const stable = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => ({
       providerId: "account:zai-individual-coding-plan",
       access: personalAccess("zai"),
@@ -439,7 +439,7 @@ test("边界：selected connection 在解析期间变化时重读一次，持续
   );
 
   const switched = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: providerSequence([
       { providerId: "account:zai-individual-coding-plan-story-1", access: personalAccess("zai") },
       { providerId: "account:zai-individual-coding-plan-story-2", access: personalAccess("zai") },
@@ -450,7 +450,7 @@ test("边界：selected connection 在解析期间变化时重读一次，持续
   assert.equal(switched.authInputs.length, 1);
 
   const flapping = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "zai", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: providerSequence([
       { providerId: "account:zai-individual-coding-plan-a1", access: personalAccess("zai") },
       { providerId: "account:zai-individual-coding-plan-a2", access: personalAccess("zai") },
@@ -468,7 +468,7 @@ test("边界：解析期间 active OAuth provider 变化时不当场拼出两代
   const settled = createFakeDeps({
     credentials: {
       [ACTIVE_OAUTH_PROVIDER_KEY]: ["zai", "zai", "zai"],
-      [LUAN_JWT_TOKEN_KEY]: "jwt-token",
+      [QUIN_JWT_TOKEN_KEY]: "jwt-token",
     },
     provider: async () => ({
       providerId: "account:zai-individual-coding-plan",
@@ -480,7 +480,7 @@ test("边界：解析期间 active OAuth provider 变化时不当场拼出两代
   const switchedOnce = createFakeDeps({
     credentials: {
       [ACTIVE_OAUTH_PROVIDER_KEY]: ["zai", "bigmodel", "zai", "zai"],
-      [LUAN_JWT_TOKEN_KEY]: "jwt-token",
+      [QUIN_JWT_TOKEN_KEY]: "jwt-token",
     },
     provider: async () => ({
       providerId: "account:zai-individual-coding-plan",
@@ -492,7 +492,7 @@ test("边界：解析期间 active OAuth provider 变化时不当场拼出两代
   const identityLost = createFakeDeps({
     credentials: {
       [ACTIVE_OAUTH_PROVIDER_KEY]: ["zai", "bigmodel", "bigmodel", "zai"],
-      [LUAN_JWT_TOKEN_KEY]: "jwt-token",
+      [QUIN_JWT_TOKEN_KEY]: "jwt-token",
     },
     provider: async () => ({
       providerId: "account:zai-individual-coding-plan",
@@ -507,10 +507,10 @@ test("边界：解析期间 active OAuth provider 变化时不当场拼出两代
 
 test("边界：mock 开关下凭证使用确定性占位，NO_PLAN 报告连接不可用，显式关闭后走真实解析", async () => {
   const mocked = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "real-jwt" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "real-jwt" },
     provider: async () => bigmodelPersonalProvider(),
     resolveApiKey: async () => ({ apiKey: "real-key" }),
-    env: { LUAN_OFFPEAK_MOCK: "1" },
+    env: { QUIN_OFFPEAK_MOCK: "1" },
   });
   assert.deepEqual(await resolveOffPeakCredentials(mocked.deps), {
     jwt: "offpeak-mock-jwt",
@@ -524,17 +524,17 @@ test("边界：mock 开关下凭证使用确定性占位，NO_PLAN 报告连接�
 
   const noPlan = createFakeDeps({
     credentials: {},
-    env: { LUAN_OFFPEAK_MOCK: "1", LUAN_OFFPEAK_MOCK_NO_PLAN: "1" },
+    env: { QUIN_OFFPEAK_MOCK: "1", QUIN_OFFPEAK_MOCK_NO_PLAN: "1" },
   });
   const noPlanError = await captureError(() => resolveOffPeakCredentials(noPlan.deps));
   assert.ok(noPlanError instanceof OffPeakCodingPlanUnavailableError);
   assert.equal(noPlanError.reason, "connection_unavailable");
 
   const bypassed = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "real-jwt" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "real-jwt" },
     provider: async () => bigmodelPersonalProvider(),
     resolveApiKey: async () => ({ apiKey: "real-key" }),
-    env: { LUAN_OFFPEAK_MOCK: "1" },
+    env: { QUIN_OFFPEAK_MOCK: "1" },
   });
   const real = await resolveOffPeakCredentials(bypassed.deps, { allowMockCredentials: false });
   assert.equal(real.jwt, "real-jwt");
@@ -543,10 +543,10 @@ test("边界：mock 开关下凭证使用确定性占位，NO_PLAN 报告连接�
 
 test("边界：mock 上游强制解析真实连接，并修剪 baseURL 尾部斜杠拼出 messages 端点", async () => {
   const trailingSlash = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "real-jwt" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "real-jwt" },
     provider: async () => bigmodelPersonalProvider(`${BIGMODEL_ENDPOINT}/`),
     resolveApiKey: async () => ({ apiKey: "real-key" }),
-    env: { LUAN_OFFPEAK_MOCK: "1" },
+    env: { QUIN_OFFPEAK_MOCK: "1" },
   });
   const upstream = await resolveOffPeakMockUpstream(trailingSlash.deps);
   assert.equal(upstream.url, `${BIGMODEL_ENDPOINT}/v1/messages`);
@@ -557,10 +557,10 @@ test("边界：mock 上游强制解析真实连接，并修剪 baseURL 尾部斜
   assert.ok(trailingSlash.authInputs.length > 0, "mock 占位不能拿去代理上游");
 
   const noSlash = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "real-jwt" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "real-jwt" },
     provider: async () => bigmodelPersonalProvider(BIGMODEL_ENDPOINT),
     resolveApiKey: async () => ({ apiKey: "real-key" }),
-    env: { LUAN_OFFPEAK_MOCK: "1" },
+    env: { QUIN_OFFPEAK_MOCK: "1" },
   });
   assert.equal(
     (await resolveOffPeakMockUpstream(noSlash.deps)).url,
@@ -568,10 +568,10 @@ test("边界：mock 上游强制解析真实连接，并修剪 baseURL 尾部斜
   );
 
   const missingEndpoint = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "real-jwt" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "real-jwt" },
     provider: async () => bigmodelPersonalProvider(),
     resolveApiKey: async () => ({ apiKey: "real-key" }),
-    env: { LUAN_OFFPEAK_MOCK: "1" },
+    env: { QUIN_OFFPEAK_MOCK: "1" },
   });
   const missingError = await captureError(() => resolveOffPeakMockUpstream(missingEndpoint.deps));
   assert.ok(missingError instanceof Error);
@@ -580,7 +580,7 @@ test("边界：mock 上游强制解析真实连接，并修剪 baseURL 尾部斜
 
 test("主路径：脱敏支持快照只暴露 kind/family/providerId，失败映射成稳定 reason", async () => {
   const supported = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => bigmodelPersonalProvider(BIGMODEL_ENDPOINT),
   });
   assert.deepEqual(await resolveOffPeakCodingPlanSupport(supported.deps), {
@@ -603,7 +603,7 @@ test("主路径：脱敏支持快照只暴露 kind/family/providerId，失败映
       "provider_identity_mismatch",
     ],
     [
-      { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+      { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
       null,
       "connection_unavailable",
     ],
@@ -615,7 +615,7 @@ test("主路径：脱敏支持快照只暴露 kind/family/providerId，失败映
   }
 
   const keyUnavailable = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => bigmodelPersonalProvider(),
     resolveApiKey: async () => {
       throw new AccountRequestCredentialUnavailableError(BIGMODEL_INDIVIDUAL_PLAN_PROVIDER_ID);
@@ -628,7 +628,7 @@ test("主路径：脱敏支持快照只暴露 kind/family/providerId，失败映
 
   const thrown = new TypeError("resolver exploded");
   const unexpected = createFakeDeps({
-    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [LUAN_JWT_TOKEN_KEY]: "jwt-token" },
+    credentials: { [ACTIVE_OAUTH_PROVIDER_KEY]: "bigmodel", [QUIN_JWT_TOKEN_KEY]: "jwt-token" },
     provider: async () => {
       throw thrown;
     },
@@ -659,8 +659,8 @@ test("边界：Off-Peak 派发错误都是 permanent，host 按类型分流而�
   assert.equal(new OffPeakPermanentDispatchError("boom").failureKind, "permanent");
 });
 
-test("边界：非 mock 模式的 origin 取运行时 Luan 端点，且结果按依赖被 memoize", async () => {
-  const env: NodeJS.ProcessEnv = { LUAN_BASE_URL: "https://api.example.test:8443/" };
+test("边界：非 mock 模式的 origin 取运行时 Quin 端点，且结果按依赖被 memoize", async () => {
+  const env: NodeJS.ProcessEnv = { QUIN_BASE_URL: "https://api.example.test:8443/" };
   let upstreamCalls = 0;
   const resolver = createOffPeakOriginResolver({
     logger: silentLogger,
@@ -672,7 +672,7 @@ test("边界：非 mock 模式的 origin 取运行时 Luan 端点，且结果按
   });
 
   assert.equal(await resolver.resolveOrigin(), "https://api.example.test:8443");
-  env["LUAN_BASE_URL"] = "https://changed.example.test/";
+  env["QUIN_BASE_URL"] = "https://changed.example.test/";
   assert.equal(
     await resolver.resolveOrigin(),
     "https://api.example.test:8443",
@@ -686,18 +686,18 @@ test("边界：非 mock 模式的 origin 取运行时 Luan 端点，且结果按
     resolveUpstream: async () => ({ url: "https://upstream.test/v1/messages", headers: {} }),
     env: {},
   });
-  assert.equal(await defaultEnv.resolveOrigin(), "https://www.luanwork.com");
+  assert.equal(await defaultEnv.resolveOrigin(), "https://www.quinwork.com");
   await defaultEnv.close();
   await defaultEnv.close();
 });
 
 test("边界：mock 模式的 origin 指向进程内网关，close 可重复调用", async () => {
-  const previousPort = process.env["LUAN_OFFPEAK_MOCK_PORT"];
-  process.env["LUAN_OFFPEAK_MOCK_PORT"] = "45217";
+  const previousPort = process.env["QUIN_OFFPEAK_MOCK_PORT"];
+  process.env["QUIN_OFFPEAK_MOCK_PORT"] = "45217";
   const resolver = createOffPeakOriginResolver({
     logger: silentLogger,
     resolveUpstream: async () => ({ url: "https://upstream.test/v1/messages", headers: {} }),
-    env: { LUAN_OFFPEAK_MOCK: "1" },
+    env: { QUIN_OFFPEAK_MOCK: "1" },
   });
   try {
     assert.equal(await resolver.resolveOrigin(), "http://127.0.0.1:45217");
@@ -707,9 +707,9 @@ test("边界：mock 模式的 origin 指向进程内网关，close 可重复调�
   } finally {
     await resolver.close();
     if (previousPort === undefined) {
-      delete process.env["LUAN_OFFPEAK_MOCK_PORT"];
+      delete process.env["QUIN_OFFPEAK_MOCK_PORT"];
     } else {
-      process.env["LUAN_OFFPEAK_MOCK_PORT"] = previousPort;
+      process.env["QUIN_OFFPEAK_MOCK_PORT"] = previousPort;
     }
   }
 });

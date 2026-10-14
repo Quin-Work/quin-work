@@ -1,4 +1,4 @@
-import type { OAuthCachedSessionRestoreResult, UserInfo } from "@luan/shared";
+import type { OAuthCachedSessionRestoreResult, UserInfo } from "@quin/shared";
 import type { AlertDialogRequest } from "@/store/alertDialogStore.js";
 
 export async function applyCachedOAuthSessionRestoreResult(params: {

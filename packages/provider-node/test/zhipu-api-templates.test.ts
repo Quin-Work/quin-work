@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { parseLuanBuiltinModelConfigRules } from "@luan/provider";
+import { parseQuinBuiltinModelConfigRules } from "@quin/provider";
 
 describe("Zhipu four manual API templates", () => {
-  it.each(["luan-builtin.json", "luan-builtin.test.json"])(
+  it.each(["quin-builtin.json", "quin-builtin.test.json"])(
     "%s 区分普通计费与套餐端点、签名准入、获取入口和媒体能力",
     async (filename) => {
       const release = JSON.parse(
@@ -17,7 +17,7 @@ describe("Zhipu four manual API templates", () => {
         ).toBe("https:");
         expect(template.config.access).not.toHaveProperty("teamApiKeyManagementUrl");
       }
-      const rules = parseLuanBuiltinModelConfigRules(release.config.modelConfigRules);
+      const rules = parseQuinBuiltinModelConfigRules(release.config.modelConfigRules);
       for (const family of ["zai", "bigmodel"]) {
         for (const standard of [false, true]) {
           const templateId = `${family}-${standard ? "standard-" : ""}api`;

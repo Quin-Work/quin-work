@@ -94,7 +94,7 @@ vi.mock("@/components/lib/utils.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -105,7 +105,7 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
 
 const mockPlatform = {
   canOpenCommunity: vi.fn(async () => false),
-  getLuanStdioTapDevState: vi.fn(async () => ({
+  getQuinStdioTapDevState: vi.fn(async () => ({
     enabled: false,
     visible: false,
   })),
@@ -156,8 +156,8 @@ vi.mock("@/hooks/useUsageEntitlement.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useOptionalLuanStore: () => null,
-  useLuanStore: (selector: (state: Record<string, unknown>) => unknown) =>
+  useOptionalQuinStore: () => null,
+  useQuinStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       codePreviewSettings: {},
       notificationEnabled: true,

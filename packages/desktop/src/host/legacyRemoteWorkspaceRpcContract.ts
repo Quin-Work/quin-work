@@ -1,7 +1,7 @@
-import type { IServiceAccessor } from "@luan/services";
+import type { IServiceAccessor } from "@quin/services";
 
 /**
- * 只把既有远端 RPC client 收进窗口 Host，不改变 luan-server wire。
+ * 只把既有远端 RPC client 收进窗口 Host，不改变 quin-server wire。
  * 这个窄类型固定 mixed remote workspace 真正依赖的 legacy channel，并在组合服务前做完整性校验。
  */
 export const LEGACY_REMOTE_WORKSPACE_RPC_CHANNELS = [
@@ -10,9 +10,9 @@ export const LEGACY_REMOTE_WORKSPACE_RPC_CHANNELS = [
   "gitCheckpointService",
   "systemService",
   "terminalService",
-  "luanTaskService",
-  "luanAgentService",
-  "luanSessionService",
+  "quinTaskService",
+  "quinAgentService",
+  "quinSessionService",
   "fileWatcherService",
   "skillsService",
   "skillSyncService",

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LUAN_AGENT_PROVIDER } from "@luan/shared";
+import { QUIN_AGENT_PROVIDER } from "@quin/shared";
 import {
   UPSTREAM_MODEL,
   UPSTREAM_PROVIDER_ID,
@@ -19,7 +19,7 @@ const desktopAppMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("./e2e/helpers/desktop-app.js", () => ({
-  DEFAULT_WORKSPACE: "/tmp/luan-e2e-workspace",
+  DEFAULT_WORKSPACE: "/tmp/quin-e2e-workspace",
   ...desktopAppMocks,
 }));
 
@@ -57,7 +57,7 @@ describe("Upstream E2E 工具栏偏好种子", () => {
 
     await ensureUpstreamProviderForE2E({ skipToolbarSelection: true });
 
-    expect(storage.getItem("luan-model-selection-recent-v1:/tmp/luan-e2e-workspace")).toBe(
+    expect(storage.getItem("quin-model-selection-recent-v1:/tmp/quin-e2e-workspace")).toBe(
       JSON.stringify({
         providerId: UPSTREAM_PROVIDER_ID,
         modelId: UPSTREAM_MODEL,
@@ -66,6 +66,6 @@ describe("Upstream E2E 工具栏偏好种子", () => {
           : {}),
       }),
     );
-    expect(storage.getItem("luan-last-agent-provider")).toBe(LUAN_AGENT_PROVIDER);
+    expect(storage.getItem("quin-last-agent-provider")).toBe(QUIN_AGENT_PROVIDER);
   });
 });

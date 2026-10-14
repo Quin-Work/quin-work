@@ -4,24 +4,24 @@ import {
   v4AttachmentChunkResultSchema,
   v4AttachmentCommitResultSchema,
   v4AttachmentAbortResultSchema,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import {
-  luanTopicResourceReadResultSchema,
-  type LuanPromptAttachment,
-  type LuanProtocolTrace,
-} from "@luan/shared";
+  quinTopicResourceReadResultSchema,
+  type QuinPromptAttachment,
+  type QuinProtocolTrace,
+} from "@quin/shared";
 import { uploadBotGroupAttachments } from "./groupAttachmentUpload.js";
-import type { LuanProtocolClient } from "./luanProtocolClient.js";
-import type { LuanAgentSessionTarget } from "./luanAgent.js";
+import type { QuinProtocolClient } from "./quinProtocolClient.js";
+import type { QuinAgentSessionTarget } from "./quinAgent.js";
 
 /** 反向请求绑定实际 CLI 连接；上传不能再次按路径选择运行时。 */
 export async function uploadTopicResourceToClient(
-  client: Pick<LuanProtocolClient, "request">,
+  client: Pick<QuinProtocolClient, "request">,
   connectionId: string,
-  target: LuanAgentSessionTarget,
-  attachment: LuanPromptAttachment,
+  target: QuinAgentSessionTarget,
+  attachment: QuinPromptAttachment,
   signal: AbortSignal,
-  trace?: LuanProtocolTrace,
+  trace?: QuinProtocolTrace,
 ) {
   const [ref] = await uploadBotGroupAttachments(
     {
@@ -81,5 +81,5 @@ export async function uploadTopicResourceToClient(
     [attachment],
     signal,
   );
-  return luanTopicResourceReadResultSchema.parse(ref);
+  return quinTopicResourceReadResultSchema.parse(ref);
 }

@@ -6,15 +6,15 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  LUAN_PROTOCOL_NAME,
-  LUAN_PROTOCOL_VERSION,
-  luanSessionStateSnapshotSchema,
-} from "@luan/shared";
+  QUIN_PROTOCOL_NAME,
+  QUIN_PROTOCOL_VERSION,
+  quinSessionStateSnapshotSchema,
+} from "@quin/shared";
 import { TaskIndexRepo } from "../src/session/taskIndexRepo.js";
-import { createLuanTaskServiceAdapter } from "../src/agent-runtime/luanTaskServiceAdapter.js";
+import { createQuinTaskServiceAdapter } from "../src/agent-runtime/quinTaskServiceAdapter.js";
 import {
   getLegacyTaskSessionSnapshotPath,
-  getLuanDataRootDir,
+  getQuinDataRootDir,
   setDataBaseDir,
 } from "../src/paths.js";
 import { createMemoryService } from "../src/memory/memoryService.js";
@@ -33,12 +33,12 @@ const meta = {
 };
 
 test("current Project Memory catalog and files remain readable", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "luan-current-memory-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-current-memory-"));
   setDataBaseDir(dir);
   try {
     const workspaceId = "example-0123456789abcdef";
     const memoryRoot = join(
-      getLuanDataRootDir(),
+      getQuinDataRootDir(),
       "cli",
       "memories",
       "projects",
@@ -65,7 +65,7 @@ test("current Project Memory catalog and files remain readable", async () => {
 });
 
 test("opening the task index leaves retired ACP IDs and user rows untouched", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "luan-acp-index-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-acp-index-"));
   const path = join(dir, "tasks.sqlite");
   const repo = new TaskIndexRepo(path);
   try {
@@ -97,7 +97,7 @@ test("opening the task index leaves retired ACP IDs and user rows untouched", as
 });
 
 test("missing sessions report the owner error even when a valid ACP snapshot exists", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "luan-acp-snapshot-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-acp-snapshot-"));
   setDataBaseDir(dir);
   const path = getLegacyTaskSessionSnapshotPath(meta.workspacePath, meta.taskId);
   const snapshot = parseLegacyTaskSessionFile({ meta, messages: [], toolCalls: [] });
@@ -106,14 +106,14 @@ test("missing sessions report the owner error even when a valid ACP snapshot exi
   await writeFile(path, content);
   const ownerError = new Error(`Session not found: ${meta.taskId}`);
   const disposable = () => ({ dispose() {} });
-  type Options = Parameters<typeof createLuanTaskServiceAdapter>[0];
-  const service = createLuanTaskServiceAdapter({
-    luanAgentService: {
+  type Options = Parameters<typeof createQuinTaskServiceAdapter>[0];
+  const service = createQuinTaskServiceAdapter({
+    quinAgentService: {
       async resumeSession() {
         throw ownerError;
       },
       disposeAll() {},
-    } as unknown as Options["luanAgentService"],
+    } as unknown as Options["quinAgentService"],
     taskIndexRepo: {
       async getTaskMeta() {
         return meta;
@@ -142,8 +142,8 @@ test("missing sessions report the owner error even when a valid ACP snapshot exi
 });
 
 test("current session recovery preserves Desktop and replayable projections", async () => {
-  const snapshot = luanSessionStateSnapshotSchema.parse({
-    protocol: { name: LUAN_PROTOCOL_NAME, version: LUAN_PROTOCOL_VERSION },
+  const snapshot = quinSessionStateSnapshotSchema.parse({
+    protocol: { name: QUIN_PROTOCOL_NAME, version: QUIN_PROTOCOL_VERSION },
     session: {
       sessionId: meta.taskId,
       workspace: { workspacePath: meta.workspacePath, workspaceKey: meta.workspacePath },
@@ -175,18 +175,18 @@ test("current session recovery preserves Desktop and replayable projections", as
     messages: [],
     slashCommands: [{ name: "compact", description: "Compact" }],
   });
-  type Options = Parameters<typeof createLuanTaskServiceAdapter>[0];
+  type Options = Parameters<typeof createQuinTaskServiceAdapter>[0];
   const disposable = () => ({ dispose() {} });
   const resumed: unknown[] = [];
   const indexed: unknown[] = [];
-  const service = createLuanTaskServiceAdapter({
-    luanAgentService: {
+  const service = createQuinTaskServiceAdapter({
+    quinAgentService: {
       async resumeSession(params: unknown) {
         resumed.push(params);
         return snapshot;
       },
       disposeAll() {},
-    } as unknown as Options["luanAgentService"],
+    } as unknown as Options["quinAgentService"],
     taskIndexRepo: {
       async getTaskMeta() {
         return meta;
@@ -224,10 +224,10 @@ test("current session recovery preserves Desktop and replayable projections", as
 });
 
 test("current Provider configuration starts without an old config migration callback", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "luan-provider-current-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-provider-current-"));
   const runtime = createProviderConfigRuntime({
-    luanBuiltinFilePath: fileURLToPath(
-      new URL("../../../config/provider/luan-builtin.json", import.meta.url),
+    quinBuiltinFilePath: fileURLToPath(
+      new URL("../../../config/provider/quin-builtin.json", import.meta.url),
     ),
     personalFilePath: join(dir, "personal.json"),
     personalPollingIntervalMs: false,
@@ -236,7 +236,7 @@ test("current Provider configuration starts without an old config migration call
   try {
     await runtime.start();
     const config = await runtime.configService.read();
-    assert.ok(config.luanBuiltinRevision);
+    assert.ok(config.quinBuiltinRevision);
     assert.deepEqual(config.personalProviderOrder, []);
     assert.deepEqual(config.personalProviders.toJSON(), []);
   } finally {

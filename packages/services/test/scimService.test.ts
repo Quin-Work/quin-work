@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAccountsStore, type AccountsStore } from "@luan/services/node";
+import { createAccountsStore, type AccountsStore } from "@quin/services/node";
 import { createScimService } from "../src/scim/scimService.js";
 import {
   SCIM_EXTERNAL_ID_UNSUPPORTED,
@@ -11,7 +11,7 @@ import {
 } from "../src/scim/scimUser.js";
 
 /**
- * SCIM 账号生命周期（PRD-Luan-Work.md FR-9 的 SCIM 部分）。
+ * SCIM 账号生命周期（PRD-Quin-Work.md FR-9 的 SCIM 部分）。
  *
  * SCIM 是"企业目录来管账号"的协议，映射写错的后果是**直接改账号**：把 `active: false` 当装饰字段、
  * 或按不认识的过滤器返回全量（目录会据此重复建号）。所以这一层：

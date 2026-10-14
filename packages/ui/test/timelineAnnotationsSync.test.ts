@@ -6,10 +6,10 @@ import * as Y from "yjs";
 import { createTimelineAnnotationsSync } from "../src/collab/timelineAnnotations.js";
 
 /**
- * 批注与协作文档的合流（PRD-Luan-Work.md FR-5.11）。
+ * 批注与协作文档的合流（PRD-Quin-Work.md FR-5.11）。
  *
  * 手法与仓库里既有的协作用例一致：**两个裸 `Y.Doc` 对拉 update**，不经过 socket——
- * 传输层（增量、晚到者全量、持久化）在 `@luan/collab` 的用例里已经覆盖，这里只验"批注怎么合"。
+ * 传输层（增量、晚到者全量、持久化）在 `@quin/collab` 的用例里已经覆盖，这里只验"批注怎么合"。
  */
 
 function connect(left: Y.Doc, right: Y.Doc): () => void {

@@ -59,7 +59,7 @@ describe("toolIdentity", () => {
     expect(isFileDiffToolCall(patchTool)).toBe(true);
   });
 
-  it("keeps legacy Luan Work Agent agent shapes behind fallback identity", () => {
+  it("keeps legacy Quin Work Agent agent shapes behind fallback identity", () => {
     expect(
       resolveToolCallIdentity({
         kind: "think",

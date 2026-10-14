@@ -5,10 +5,10 @@ import { readdir, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { rootCertificates } from "node:tls";
 import {
-  LUAN_AGENT_CA_CERT_ENV_KEY,
-  LUAN_HTTP_PROXY_ENV_KEY,
-  LUAN_NO_PROXY_ENV_KEY,
-} from "@luan/shared";
+  QUIN_AGENT_CA_CERT_ENV_KEY,
+  QUIN_HTTP_PROXY_ENV_KEY,
+  QUIN_NO_PROXY_ENV_KEY,
+} from "@quin/shared";
 import { Proxy } from "http-mitm-proxy";
 import type { IContext } from "http-mitm-proxy";
 import { writeE2EJsonFileAtomically } from "./e2e-atomic-json-file.js";
@@ -27,10 +27,10 @@ export const DEFAULT_E2E_NETWORK_CAPTURE_NO_PROXY = [
   "127.0.0.1",
   "::1",
   "js.stripe.com",
-  "luan.z.ai",
+  "quin.z.ai",
   // Plugin 商店原始图标 CDN 不需要进入模型请求抓包；直连也避免 Electron MITM 证书导致图片回退。
   "cdn-zcode.z.ai",
-  "cdn.luan-ai.com",
+  "cdn.quin-ai.com",
 ].join(",");
 export interface E2ENetworkCaptureRecord {
   completedAt?: string;
@@ -299,7 +299,7 @@ export async function startE2ENetworkCaptureProxy(
   };
 
   function recordForContext(ctx: IContext): MutableCaptureRecord | undefined {
-    const id = stringValue(ctx.tags?.luanCaptureId) ?? ctx.uuid;
+    const id = stringValue(ctx.tags?.quinCaptureId) ?? ctx.uuid;
     return records.get(id);
   }
 
@@ -565,8 +565,8 @@ function isSseResponse(record: Pick<E2ENetworkCaptureRecord, "responseHeaders">)
 function tagContext(ctx: IContext, id: string) {
   // 修复原因：http-mitm-proxy 的同一个请求会跨多个回调阶段流转，e2e 需要用
   // 稳定 id 把 request/response 数据合并到同一条 artifact 记录。
-  const tags = (ctx.tags ?? {}) as IContext["tags"] & { luanCaptureId?: string };
-  tags.luanCaptureId = id;
+  const tags = (ctx.tags ?? {}) as IContext["tags"] & { quinCaptureId?: string };
+  tags.quinCaptureId = id;
   ctx.tags = tags;
 }
 
@@ -700,10 +700,10 @@ function buildProxyEnv(
     REQUESTS_CA_BUNDLE: caBundlePath,
     SSL_CERT_FILE: caBundlePath,
     // Bugfix: agent provider fetch 会过滤标准 HTTP_PROXY/HTTPS_PROXY，只认
-    // Luan Work 显式网络出口配置；否则真实模型请求会直连上游，capture artifact 为空。
-    [LUAN_AGENT_CA_CERT_ENV_KEY]: caCertPath,
-    [LUAN_HTTP_PROXY_ENV_KEY]: proxyUrl,
-    [LUAN_NO_PROXY_ENV_KEY]: noProxy,
+    // Quin Work 显式网络出口配置；否则真实模型请求会直连上游，capture artifact 为空。
+    [QUIN_AGENT_CA_CERT_ENV_KEY]: caCertPath,
+    [QUIN_HTTP_PROXY_ENV_KEY]: proxyUrl,
+    [QUIN_NO_PROXY_ENV_KEY]: noProxy,
   };
 }
 

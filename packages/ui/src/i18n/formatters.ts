@@ -1,9 +1,9 @@
 import { useMemo } from "react";
-import type { Locale } from "@luan/shared";
-import { useLuanIntl } from "./IntlProvider.js";
+import type { Locale } from "@quin/shared";
+import { useQuinIntl } from "./IntlProvider.js";
 
 /**
- * 区域格式的**统一入口**（PRD-Luan-Work.md FR-9.6 / FR-9.7）。
+ * 区域格式的**统一入口**（PRD-Quin-Work.md FR-9.6 / FR-9.7）。
  *
  * 存在的理由只有一个：`new Intl.NumberFormat(undefined, …)` 与 `toLocaleString()` 跟随**系统**区域，
  * 而产品要的是跟随**应用语言**（FR-9.7 的原话：「日期/时间/数字/字节/token/货币全部跟随 App locale」）。
@@ -122,6 +122,6 @@ export function createLocaleFormatters(locale: Locale): LocaleFormatters {
 
 /** 绑定当前应用语言的格式化器；语言切换后自动重建。 */
 export function useLocaleFormatters(): LocaleFormatters {
-  const { locale } = useLuanIntl();
+  const { locale } = useQuinIntl();
   return useMemo(() => createLocaleFormatters(locale), [locale]);
 }

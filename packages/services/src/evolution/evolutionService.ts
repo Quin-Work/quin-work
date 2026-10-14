@@ -15,7 +15,7 @@ import {
   type EvolutionCycleRun,
   type EvolutionProposal,
   type ReplayResult,
-} from "@luan/shared/evolution";
+} from "@quin/shared/evolution";
 import {
   EVOLUTION_PROPOSAL_NOT_FOUND_ERROR_CODE,
   EVOLUTION_REPLAY_REJECTED_ERROR_CODE,
@@ -25,7 +25,7 @@ import {
 } from "./evolution.js";
 
 /**
- * 进化的**应用内服务**（PRD-Luan-Work.md FR-18.E4 / E11 的读侧与操作侧）。
+ * 进化的**应用内服务**（PRD-Quin-Work.md FR-18.E4 / E11 的读侧与操作侧）。
  *
  * 审批界面的全部读写都走这里，而这里是 CLI 同一条管线的薄封装：
  * 同一份边界（E7）、同一份回放门槛（E3）、同一份 journal（E5）。

@@ -89,12 +89,12 @@ test("边界：空串、纯空白与未设置都落到默认空值，不把空�
 test("有主机时派生的三个 URL 是固定字面量（端口与路径都是契约的一部分）", async () => {
   const mod = await loadIntranetDefaults("derived-with-host", {
     INTRANET_MACHINE_HOST: "  10.1.2.3 ",
-    LUAN_DEPS_BASE_URL: undefined,
+    QUIN_DEPS_BASE_URL: undefined,
   });
   // 常量路径同样先 trim 再拼接，不会把 env 里的空白带进 URL。
   assert.equal(mod.INTRANET_MACHINE_HOST, "10.1.2.3");
-  assert.equal(mod.INTRANET_ASSET_BASE_URL, "http://10.1.2.3:12345/luan");
-  assert.equal(mod.INTRANET_DEPS_BASE_URL, "http://10.1.2.3:12345/luan/deps");
+  assert.equal(mod.INTRANET_ASSET_BASE_URL, "http://10.1.2.3:12345/quin");
+  assert.equal(mod.INTRANET_DEPS_BASE_URL, "http://10.1.2.3:12345/quin/deps");
   assert.equal(mod.INTRANET_PROBE_SERVICE_URL, "http://10.1.2.3:3850/api/intranet/probe");
   // 依赖地址是资产地址的下级路径：同一台机器的同一个服务端点。
   assert.equal(mod.INTRANET_DEPS_BASE_URL, `${mod.INTRANET_ASSET_BASE_URL}/deps`);
@@ -105,7 +105,7 @@ test("负例：主机为空时不拼半截 URL，三个派生地址一律是空�
   const withHost = await loadIntranetDefaults("empty-host-control", {
     INTRANET_MACHINE_HOST: "10.1.2.3",
   });
-  assert.equal(withHost.INTRANET_ASSET_BASE_URL, "http://10.1.2.3:12345/luan");
+  assert.equal(withHost.INTRANET_ASSET_BASE_URL, "http://10.1.2.3:12345/quin");
 
   for (const [index, value] of [undefined, "", "   "].entries()) {
     const mod = await loadIntranetDefaults(`empty-host-${index}`, {
@@ -126,7 +126,7 @@ test("跨进程契约：资产服务端口 12345、探针端口 3850 与探针�
   assert.equal(INTRANET_MACHINE_HOST, resolveIntranetMachineHost());
   assert.equal(
     INTRANET_ASSET_BASE_URL,
-    INTRANET_MACHINE_HOST ? `http://${INTRANET_MACHINE_HOST}:12345/luan` : "",
+    INTRANET_MACHINE_HOST ? `http://${INTRANET_MACHINE_HOST}:12345/quin` : "",
   );
   assert.equal(
     INTRANET_PROBE_SERVICE_URL,
@@ -138,30 +138,30 @@ test("跨进程契约：资产服务端口 12345、探针端口 3850 与探针�
   );
 });
 
-test("依赖地址解析：显式 LUAN_DEPS_BASE_URL 优先于主机，且去掉首尾空白与全部末尾斜杠", () => {
+test("依赖地址解析：显式 QUIN_DEPS_BASE_URL 优先于主机，且去掉首尾空白与全部末尾斜杠", () => {
   // 基准合法样本：同一输入下主机回退分支可用，说明优先级判定不是「显式值被忽略」。
   assert.equal(
     resolveIntranetDepsBaseUrl({ INTRANET_MACHINE_HOST: "10.0.0.9" }),
-    "http://10.0.0.9:12345/luan/deps",
+    "http://10.0.0.9:12345/quin/deps",
   );
   assert.equal(
     resolveIntranetDepsBaseUrl({
-      LUAN_DEPS_BASE_URL: "https://mirror.example/d",
+      QUIN_DEPS_BASE_URL: "https://mirror.example/d",
       INTRANET_MACHINE_HOST: "10.0.0.9",
     }),
     "https://mirror.example/d",
   );
   assert.equal(
-    resolveIntranetDepsBaseUrl({ LUAN_DEPS_BASE_URL: "  https://mirror.example/d/  " }),
+    resolveIntranetDepsBaseUrl({ QUIN_DEPS_BASE_URL: "  https://mirror.example/d/  " }),
     "https://mirror.example/d",
   );
   assert.equal(
-    resolveIntranetDepsBaseUrl({ LUAN_DEPS_BASE_URL: "https://mirror.example/d////" }),
+    resolveIntranetDepsBaseUrl({ QUIN_DEPS_BASE_URL: "https://mirror.example/d////" }),
     "https://mirror.example/d",
   );
   // 末尾斜杠全被去掉：根地址只剩主机名，不会留下尾斜杠。
   assert.equal(
-    resolveIntranetDepsBaseUrl({ LUAN_DEPS_BASE_URL: "https://mirror.example/" }),
+    resolveIntranetDepsBaseUrl({ QUIN_DEPS_BASE_URL: "https://mirror.example/" }),
     "https://mirror.example",
   );
 });
@@ -169,20 +169,20 @@ test("依赖地址解析：显式 LUAN_DEPS_BASE_URL 优先于主机，且去掉
 test("边界：纯空白视为未配置而回落主机，只有斜杠的输入则退化成空串（既不报错也不回落）", () => {
   // 基准合法样本：同一分支上显式值确实能生效。
   assert.equal(
-    resolveIntranetDepsBaseUrl({ LUAN_DEPS_BASE_URL: "https://mirror.example/d" }),
+    resolveIntranetDepsBaseUrl({ QUIN_DEPS_BASE_URL: "https://mirror.example/d" }),
     "https://mirror.example/d",
   );
 
   // 纯空白 trim 后为空 → 走主机回落分支。
   assert.equal(
-    resolveIntranetDepsBaseUrl({ LUAN_DEPS_BASE_URL: "   ", INTRANET_MACHINE_HOST: "10.0.0.9" }),
-    "http://10.0.0.9:12345/luan/deps",
+    resolveIntranetDepsBaseUrl({ QUIN_DEPS_BASE_URL: "   ", INTRANET_MACHINE_HOST: "10.0.0.9" }),
+    "http://10.0.0.9:12345/quin/deps",
   );
 
   // 只有斜杠：非空所以通过了显式值判定，去尾斜杠后却成了空串——返回值是可用的空地址。
-  assert.equal(resolveIntranetDepsBaseUrl({ LUAN_DEPS_BASE_URL: "///" }), "");
+  assert.equal(resolveIntranetDepsBaseUrl({ QUIN_DEPS_BASE_URL: "///" }), "");
   assert.equal(
-    resolveIntranetDepsBaseUrl({ LUAN_DEPS_BASE_URL: "///", INTRANET_MACHINE_HOST: "10.0.0.9" }),
+    resolveIntranetDepsBaseUrl({ QUIN_DEPS_BASE_URL: "///", INTRANET_MACHINE_HOST: "10.0.0.9" }),
     "",
   );
 });
@@ -190,35 +190,35 @@ test("边界：纯空白视为未配置而回落主机，只有斜杠的输入�
 test("负例：两个变量都没有配置时抛错，错误信息点名两个变量以便运维定位", () => {
   // 基准合法样本：同结构的输入在配置任一变量时都能返回地址，抛错不是「函数永远抛」。
   assert.equal(
-    resolveIntranetDepsBaseUrl({ INTRANET_MACHINE_HOST: "10.0.0.9" }).endsWith("/luan/deps"),
+    resolveIntranetDepsBaseUrl({ INTRANET_MACHINE_HOST: "10.0.0.9" }).endsWith("/quin/deps"),
     true,
   );
   assert.equal(
-    resolveIntranetDepsBaseUrl({ LUAN_DEPS_BASE_URL: "https://mirror.example/d" }),
+    resolveIntranetDepsBaseUrl({ QUIN_DEPS_BASE_URL: "https://mirror.example/d" }),
     "https://mirror.example/d",
   );
 
   assert.throws(
     () => resolveIntranetDepsBaseUrl({}),
-    /Configure LUAN_DEPS_BASE_URL or INTRANET_MACHINE_HOST in \.env before downloading internal dependencies/,
+    /Configure QUIN_DEPS_BASE_URL or INTRANET_MACHINE_HOST in \.env before downloading internal dependencies/,
   );
-  assert.throws(() => resolveIntranetDepsBaseUrl({ LUAN_DEPS_BASE_URL: "   " }));
+  assert.throws(() => resolveIntranetDepsBaseUrl({ QUIN_DEPS_BASE_URL: "   " }));
 });
 
 test("加载时的常量是快照，默认参数是每次调用重新读 env", async () => {
   const mod = await loadIntranetDefaults("snapshot-vs-live", {
     INTRANET_MACHINE_HOST: "10.9.9.9",
-    LUAN_DEPS_BASE_URL: undefined,
+    QUIN_DEPS_BASE_URL: undefined,
   });
   assert.equal(mod.INTRANET_MACHINE_HOST, "10.9.9.9");
-  assert.equal(mod.INTRANET_ASSET_BASE_URL, "http://10.9.9.9:12345/luan");
+  assert.equal(mod.INTRANET_ASSET_BASE_URL, "http://10.9.9.9:12345/quin");
 
   try {
     process.env.INTRANET_MACHINE_HOST = "10.7.7.7";
-    process.env.LUAN_DEPS_BASE_URL = "https://mirror.example/d/";
+    process.env.QUIN_DEPS_BASE_URL = "https://mirror.example/d/";
     // 导出常量不会被后续 env 改动改写。
     assert.equal(mod.INTRANET_MACHINE_HOST, "10.9.9.9");
-    assert.equal(mod.INTRANET_ASSET_BASE_URL, "http://10.9.9.9:12345/luan");
+    assert.equal(mod.INTRANET_ASSET_BASE_URL, "http://10.9.9.9:12345/quin");
     assert.equal(mod.INTRANET_PROBE_SERVICE_URL, "http://10.9.9.9:3850/api/intranet/probe");
     // 函数默认参数读的是当时的 env。
     assert.equal(mod.resolveIntranetMachineHost(), "10.7.7.7");
@@ -228,11 +228,11 @@ test("加载时的常量是快照，默认参数是每次调用重新读 env", a
     assert.equal(mod.resolveIntranetMachineHost({ INTRANET_MACHINE_HOST: "10.0.0.9" }), "10.0.0.9");
     assert.equal(
       mod.resolveIntranetDepsBaseUrl({ INTRANET_MACHINE_HOST: "10.0.0.9" }),
-      "http://10.0.0.9:12345/luan/deps",
+      "http://10.0.0.9:12345/quin/deps",
     );
   } finally {
     delete process.env.INTRANET_MACHINE_HOST;
-    delete process.env.LUAN_DEPS_BASE_URL;
+    delete process.env.QUIN_DEPS_BASE_URL;
   }
 });
 
@@ -242,11 +242,11 @@ test("契约：主机地址不做格式校验，带协议头的值会被原样�
     INTRANET_MACHINE_HOST: "http://10.0.0.9",
   });
   assert.equal(mod.INTRANET_MACHINE_HOST, "http://10.0.0.9");
-  assert.equal(mod.INTRANET_ASSET_BASE_URL, "http://http://10.0.0.9:12345/luan");
+  assert.equal(mod.INTRANET_ASSET_BASE_URL, "http://http://10.0.0.9:12345/quin");
 
   // 对照：同一位置换成裸主机名时 URL 形态正常，说明畸形拼接来自输入而非拼接逻辑。
   const clean = await loadIntranetDefaults("no-scheme-validation-control", {
     INTRANET_MACHINE_HOST: "10.0.0.9",
   });
-  assert.equal(clean.INTRANET_ASSET_BASE_URL, "http://10.0.0.9:12345/luan");
+  assert.equal(clean.INTRANET_ASSET_BASE_URL, "http://10.0.0.9:12345/quin");
 });

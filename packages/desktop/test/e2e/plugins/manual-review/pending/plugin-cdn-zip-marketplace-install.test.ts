@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { LuanPluginInfo } from "@luan/shared";
+import type { QuinPluginInfo } from "@quin/shared";
 import { clearAppData, getE2EAppDataPaths } from "../../../helpers/desktop-app.js";
 import {
   PLUGIN_CDN_ZIP_ARCHIVE_PATH,
@@ -52,7 +52,7 @@ describe("PLM-LC-007 Desktop official CDN ZIP plugin UI lifecycle", () => {
     await installPluginThroughUi(PLUGIN_CDN_ZIP_ID);
 
     const paths = getE2EAppDataPaths();
-    const pluginStorageRoot = join(paths.homeDir, ".luan", "cli", "plugins");
+    const pluginStorageRoot = join(paths.homeDir, ".quin", "cli", "plugins");
     const cacheRoot = join(
       pluginStorageRoot,
       "cache",
@@ -104,7 +104,7 @@ function assertInstalledRecord(pluginStorageRoot: string, cacheRoot: string): vo
   expect(record?.source?.sha256 ?? "").toMatch(/^[a-f0-9]{64}$/u);
 }
 
-function componentNames(plugin: LuanPluginInfo | undefined, kind: "command" | "skill"): string[] {
+function componentNames(plugin: QuinPluginInfo | undefined, kind: "command" | "skill"): string[] {
   return (
     plugin?.components?.find((group) => group.kind === kind)?.items.map((item) => item.name) ?? []
   );

@@ -9,12 +9,12 @@ import {
   TeamError,
   createAccountsStore,
   type AccountsStore,
-} from "@luan/services/node";
+} from "@quin/services/node";
 
 const require = createRequire(import.meta.url);
 
 /**
- * 团队的归档 / 恢复 / 删除与成员上限（PRD-Luan-Work.md FR-5.1，P0）。
+ * 团队的归档 / 恢复 / 删除与成员上限（PRD-Quin-Work.md FR-5.1，P0）。
  *
  * 三件最容易写错、且都不会报错的事：
  *   ① **两段式被绕过**——直接删掉未归档的团队，误操作就不可逆了；
@@ -30,7 +30,7 @@ const PASSWORD = "correct horse battery staple";
 async function withStore<T>(
   run: (store: AccountsStore, path: string) => Promise<T> | T,
 ): Promise<T> {
-  const directory = await mkdtemp(join(tmpdir(), "luan-team-lifecycle-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-team-lifecycle-"));
   const path = join(directory, "accounts.db");
   const store = createAccountsStore({ path });
   try {
@@ -89,7 +89,7 @@ test("归档后默认列表不再出现，includeArchived 能拿到", async () =
 
 test("归档是幂等的：再归档一次不报错，且保留最初的归档时间", async () => {
   let clock = 1_000;
-  const directory = await mkdtemp(join(tmpdir(), "luan-team-archive-idempotent-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-team-archive-idempotent-"));
   const store = createAccountsStore({ path: join(directory, "accounts.db"), now: () => clock });
   try {
     const ada = await store.createUser({ password: PASSWORD, username: "ada" });
@@ -378,7 +378,7 @@ test("上限是全局默认：每个团队各自计数，不是全实例共享�
 });
 
 test("恢复计数用的是库里的行数，不是内存状态：重启后仍然挡住第 101 个人", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "luan-team-limit-persist-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-team-limit-persist-"));
   const path = join(directory, "accounts.db");
   try {
     const first = createAccountsStore({ path });

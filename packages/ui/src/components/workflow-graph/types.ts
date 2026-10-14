@@ -1,4 +1,4 @@
-import type { ToolCallCreateWorkflowCausalityGraph } from "@luan/shared/luan-protocol-v4";
+import type { ToolCallCreateWorkflowCausalityGraph } from "@quin/shared/quin-protocol-v4";
 
 /**
  * The graph the renderer consumes is exactly the bounded display payload from the

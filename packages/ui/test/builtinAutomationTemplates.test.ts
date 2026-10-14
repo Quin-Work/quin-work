@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isValidCronExpr } from "@luan/services";
+import { isValidCronExpr } from "@quin/services";
 import { canVisualizeCronInAutomationEditor } from "../src/settings/automationFormat.js";
 import {
   BUILTIN_SCHEDULED_AUTOMATION_TEMPLATES,

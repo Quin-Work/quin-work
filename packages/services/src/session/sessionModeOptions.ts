@@ -1,6 +1,6 @@
-import type { LuanConfigOption, LuanProvider, LuanTaskMode } from "@luan/shared";
+import type { QuinConfigOption, QuinProvider, QuinTaskMode } from "@quin/shared";
 
-const CANONICAL_SESSION_MODES = new Set<LuanTaskMode>([
+const CANONICAL_SESSION_MODES = new Set<QuinTaskMode>([
   "default",
   "yolo",
   "guarded",
@@ -23,21 +23,21 @@ function readTrimmedString(value: unknown): string | undefined {
   return normalized.length > 0 ? normalized : undefined;
 }
 
-function getModeConfigOption(options: readonly LuanConfigOption[]): LuanConfigOption | undefined {
+function getModeConfigOption(options: readonly QuinConfigOption[]): QuinConfigOption | undefined {
   return options.find((option) => option.category === "mode" && option.type === "select");
 }
 
 function normalizePersistedSessionMode(
   modeId: string | null | undefined,
-  _provider?: LuanProvider,
-): LuanTaskMode | undefined {
+  _provider?: QuinProvider,
+): QuinTaskMode | undefined {
   const trimmedModeId = readTrimmedString(modeId);
   if (!trimmedModeId) {
     return undefined;
   }
 
-  if (CANONICAL_SESSION_MODES.has(trimmedModeId as LuanTaskMode)) {
-    return trimmedModeId as LuanTaskMode;
+  if (CANONICAL_SESSION_MODES.has(trimmedModeId as QuinTaskMode)) {
+    return trimmedModeId as QuinTaskMode;
   }
 
   switch (trimmedModeId) {
@@ -69,9 +69,9 @@ function normalizePersistedSessionMode(
 }
 
 export function resolveProviderModeIdFromConfigOptions(params: {
-  configOptions: readonly LuanConfigOption[];
+  configOptions: readonly QuinConfigOption[];
   modeId: string | null | undefined;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
 }): string | undefined {
   const requestedMode = readTrimmedString(params.modeId);
   if (!requestedMode) {

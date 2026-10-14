@@ -1,5 +1,5 @@
-import type { PipSessionEvent } from "@luan/cua/pip-session";
-import { ServiceChannels } from "@luan/shared";
+import type { PipSessionEvent } from "@quin/cua/pip-session";
+import { ServiceChannels } from "@quin/shared";
 
 import { createServiceDescriptor } from "../descriptors.js";
 

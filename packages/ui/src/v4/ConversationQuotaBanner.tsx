@@ -1,6 +1,6 @@
 import { CodingPlanEntryButton } from "@/settings/CodingPlanEntryButton.js";
 import { useEffect, useRef } from "react";
-import type { CodingPlanBillingDiscountConfig } from "@luan/shared";
+import type { CodingPlanBillingDiscountConfig } from "@quin/shared";
 import { InfoIcon, RocketIcon, XIcon } from "lucide-react";
 import {
   CodingPlanBillingDiscountBadgePill,
@@ -8,7 +8,7 @@ import {
 } from "@/CodingPlanBillingDiscount.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type {
   SessionQuotaBannerKind,
   SessionQuotaBannerState,
@@ -67,7 +67,7 @@ export function ConversationQuotaBanner({
   onDismiss: () => void;
   onShown?: () => void;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const bannerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!onShown || !state.visible || !bannerRef.current) return;

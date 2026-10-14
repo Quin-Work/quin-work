@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * 按能力分列的价格表（PRD-Luan-Work.md FR-3.16 / FR-10）。
+ * 按能力分列的价格表（PRD-Quin-Work.md FR-3.16 / FR-10）。
  *
  * 「文本按 token、图像按张、视频按秒、语音按时长/字符」——计量单位**逐能力不同**，
  * 所以价格不是一个数字，而是一张按能力分列的表。把不同单位的数字塞进同一个字段，
@@ -75,10 +75,10 @@ export interface CapabilityUsage {
 }
 
 /**
- * 文本成本的分项计算（PRD-Luan-Work.md FR-10.3）。
+ * 文本成本的分项计算（PRD-Quin-Work.md FR-10.3）。
  *
  * **放在 shared 而不是 provider**：运行时要按输入/输出/缓存分列写入账本（`model_usage` 的
- * `cost_input` / `cost_output` / `cost_cache_*`），而运行时（`@luan/core`）不依赖 `@luan/provider`。
+ * `cost_input` / `cost_output` / `cost_cache_*`），而运行时（`@quin/core`）不依赖 `@quin/provider`。
  * 算术只有一份实现：provider 的 `computeCapabilityCost` 也调这里，避免"两处各算一遍、
  * 差一点点没人发现"。
  *

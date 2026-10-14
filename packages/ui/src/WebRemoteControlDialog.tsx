@@ -5,8 +5,8 @@ import type {
   BotProvider,
   WebRemoteControlFailure,
   WebRemoteControlStatus,
-} from "@luan/shared";
-import { resolveWebRemoteControlWorkspaceKey } from "@luan/shared";
+} from "@quin/shared";
+import { resolveWebRemoteControlWorkspaceKey } from "@quin/shared";
 import {
   Bot as BotIcon,
   CopyIcon,
@@ -30,7 +30,7 @@ import {
 import { toast } from "@/components/ui/toast.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { getBotProviderRegionTagLabelId } from "@/botsUi.js";
 import { MobilePairingPane } from "@/MobilePairingPane.js";
@@ -104,7 +104,7 @@ export function isReusableWebRemoteControlSession(
 
 function getStatusLabel(
   status: WebRemoteControlStatus,
-  formatMessage: ReturnType<typeof useLuanIntl>["intl"]["formatMessage"],
+  formatMessage: ReturnType<typeof useQuinIntl>["intl"]["formatMessage"],
 ): string {
   switch (status.status) {
     case "starting":
@@ -124,7 +124,7 @@ function getStatusLabel(
 
 function getStatusDetail(
   status: WebRemoteControlStatus,
-  formatMessage: ReturnType<typeof useLuanIntl>["intl"]["formatMessage"],
+  formatMessage: ReturnType<typeof useQuinIntl>["intl"]["formatMessage"],
 ): string {
   switch (status.status) {
     case "starting":
@@ -157,7 +157,7 @@ function getStatusDotClassName(status: WebRemoteControlStatus): string {
 
 export function getWebRemoteControlStatusTagLabel(
   status: WebRemoteControlStatus,
-  formatMessage: ReturnType<typeof useLuanIntl>["intl"]["formatMessage"],
+  formatMessage: ReturnType<typeof useQuinIntl>["intl"]["formatMessage"],
 ): string {
   const deviceName =
     status.mobileDeviceInfo?.browserPlatform?.trim() ||
@@ -212,7 +212,7 @@ function isSameWebRemoteControlStatus(
 
 function getFailureDescription(
   failure: WebRemoteControlFailure | undefined,
-  formatMessage: ReturnType<typeof useLuanIntl>["intl"]["formatMessage"],
+  formatMessage: ReturnType<typeof useQuinIntl>["intl"]["formatMessage"],
 ): string | null {
   if (!failure) {
     return null;
@@ -274,7 +274,7 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
 }) {
   const platform = usePlatform();
   const confirmDialog = useConfirmDialog();
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const hasPairing = Boolean(platform.mobilePairing);
   const [status, setStatus] = useState<WebRemoteControlStatus>({
     status: "idle",
@@ -694,7 +694,7 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
               }
             >
               {hasPairing ? (
-                // 本机配对服务可用时走 Luan 配对面板（局域网直连）；否则回落到上游的 relay 二维码卡片。
+                // 本机配对服务可用时走 Quin 配对面板（局域网直连）；否则回落到上游的 relay 二维码卡片。
                 <MobilePairingPane workspacePath={workspacePath} onCopied={handleCopied} />
               ) : (
                 <section

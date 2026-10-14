@@ -1,22 +1,22 @@
 import {
   networkCaptureBatchSchema,
-  luanProtocolMethods,
-  luanProtocolNotifications,
+  quinProtocolMethods,
+  quinProtocolNotifications,
   type NetworkCaptureBatch,
-} from "@luan/shared";
-import type { IDisposable } from "@luan/rpc";
-import type { LuanProtocolClient } from "#src/agent-runtime/luanProtocolClient.js";
+} from "@quin/shared";
+import type { IDisposable } from "@quin/rpc";
+import type { QuinProtocolClient } from "#src/agent-runtime/quinProtocolClient.js";
 
 /** 仅由本机子进程 spawn 点登记；remote RPC/手机 attachment 不登记也不透传启停。 */
 export class LocalRuntimeNetworkCapture {
   private readonly clients = new Map<
-    LuanProtocolClient,
+    QuinProtocolClient,
     { pid: number; subscription?: IDisposable }
   >();
   private captureId: string | null = null;
   private sink?: (batch: NetworkCaptureBatch) => void;
 
-  register(client: LuanProtocolClient, pid: number): () => void {
+  register(client: QuinProtocolClient, pid: number): () => void {
     this.clients.set(client, { pid });
     if (this.captureId) this.configure(client);
     return () => {
@@ -31,7 +31,7 @@ export class LocalRuntimeNetworkCapture {
     for (const client of this.clients.keys()) this.configure(client);
   }
 
-  private configure(client: LuanProtocolClient): void {
+  private configure(client: QuinProtocolClient): void {
     const entry = this.clients.get(client)!;
     entry.subscription?.dispose();
     entry.subscription = undefined;
@@ -41,7 +41,7 @@ export class LocalRuntimeNetworkCapture {
     }
     if (this.captureId) {
       entry.subscription = client.onNotification((message) => {
-        if (message.method !== luanProtocolNotifications.processNetworkRequests) return;
+        if (message.method !== quinProtocolNotifications.processNetworkRequests) return;
         const result = networkCaptureBatchSchema.safeParse(message.params);
         if (!result.success || result.data.captureId !== this.captureId) return;
         // PID/角色来自本机 spawn 登记，不能采用对端自报身份。
@@ -56,7 +56,7 @@ export class LocalRuntimeNetworkCapture {
       });
     }
     void client
-      .notify(luanProtocolMethods.processNetworkCapture, { captureId: this.captureId })
+      .notify(quinProtocolMethods.processNetworkCapture, { captureId: this.captureId })
       .catch(() => {
         /* 已退出进程无需重试或重启 */
       });

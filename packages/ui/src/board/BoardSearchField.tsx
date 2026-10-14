@@ -1,7 +1,7 @@
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
  * 画板搜索框（FR-20.25）：输入即筛选，"下一个"环形推进。
@@ -23,7 +23,7 @@ export interface BoardSearchFieldProps {
 }
 
 export function BoardSearchField(props: BoardSearchFieldProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const hint =
     props.query.trim() === ""
       ? intl.formatMessage({ id: "canvas.search.idle" })

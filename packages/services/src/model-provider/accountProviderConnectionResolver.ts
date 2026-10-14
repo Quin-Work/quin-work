@@ -6,15 +6,15 @@ import type {
   AccountProviderConnectionResult,
   ProviderConfigSnapshot,
   ProviderSource,
-} from "@luan/provider";
-import { AccountProviderService, createAccountProviderConfigResolver } from "@luan/provider";
+} from "@quin/provider";
+import { AccountProviderService, createAccountProviderConfigResolver } from "@quin/provider";
 import {
   type ApiClient,
   type ProviderFamilyConnectionSelectionSettings,
   type ProviderFamilyDomain,
-  type LuanAccountAccess,
-  type LuanProviderAccountAccess,
-} from "@luan/shared";
+  type QuinAccountAccess,
+  type QuinProviderAccountAccess,
+} from "@quin/shared";
 import type {
   CodingPlanAvailabilityProvider,
   CodingPlanAvailabilityResult,
@@ -314,10 +314,10 @@ export function createCodingPlanFamilyAvailabilityResolver(
  * 每次请求重新读取当前选择；只有 family 与 mode 兼容时才返回动态访问事实。
  */
 export async function resolveCurrentAccountAccess(input: {
-  readonly access: LuanProviderAccountAccess;
+  readonly access: QuinProviderAccountAccess;
   readonly readSettings: () => Promise<AccountProviderConnectionSettings>;
   readonly loadAccountIdentity: (family: ProviderFamilyDomain) => Promise<string | null>;
-}): Promise<LuanAccountAccess | null> {
+}): Promise<QuinAccountAccess | null> {
   const settings = await input.readSettings();
   const { accountType, mode } = input.access;
   if (settings.providerFamilyDomain !== accountType) return null;

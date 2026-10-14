@@ -6,8 +6,8 @@ import {
   TID_WORKSPACE_PATH,
   TID_WORKSPACE_TITLE,
   type RemoteTarget,
-  type LuanTaskMeta,
-} from "@luan/shared";
+  type QuinTaskMeta,
+} from "@quin/shared";
 import { useMemo, useRef, useState } from "react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
@@ -28,7 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   formatRemoteWorkspaceDisplayLabel,
   formatRemoteWorkspaceHeaderHostLabel,
@@ -44,7 +44,7 @@ import type {
   WorkspaceHeaderTitleSectionProps,
 } from "@/WorkspaceHeaderSections/shared.js";
 import { applyTaskQueryCacheMutation } from "@/store/taskQueryCacheStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { useRemotePinnedTaskStore } from "@/store/remotePinnedTaskStore.js";
 import { useRemoteTimelineTaskStore } from "@/store/remoteTimelineTaskStore.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
@@ -53,7 +53,7 @@ import {
   RemoteSyncMenuItems,
   shouldShowRemoteSyncActions,
 } from "@/settings/RemoteSyncActions.js";
-import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/luanDraftSkillInvalidation.js";
+import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/quinDraftSkillInvalidation.js";
 import { refreshSharedSkillStoreForWorkspace } from "@/lib/skillStoreRefresh.js";
 import { refreshWorkspacePluginCapabilitiesAfterRemoteSync } from "@/lib/remotePluginSyncRefresh.js";
 import { useMcpStore } from "@/store/mcpStore.js";
@@ -110,7 +110,7 @@ export function WorkspaceHeaderTitleSection({
   simplifyForNarrowRemote = false,
   compact = false,
 }: WorkspaceHeaderTitleSectionProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
   const confirmDialog = useConfirmDialog();
   const services = useWorkspaceServices(
@@ -119,16 +119,16 @@ export function WorkspaceHeaderTitleSection({
     workspaceIdentity,
   );
   const baseServices = useBaseWorkspaceServices();
-  const removeTaskState = useLuanSessionStore(
+  const removeTaskState = useQuinSessionStore(
     (state) => state.removeTaskState,
   );
-  const upsertOptimisticTaskListItem = useLuanSessionStore(
+  const upsertOptimisticTaskListItem = useQuinSessionStore(
     (state) => state.upsertOptimisticTaskListItem,
   );
-  const removeOptimisticTaskListItem = useLuanSessionStore(
+  const removeOptimisticTaskListItem = useQuinSessionStore(
     (state) => state.removeOptimisticTaskListItem,
   );
-  const setTaskUnreadIndicator = useLuanSessionStore(
+  const setTaskUnreadIndicator = useQuinSessionStore(
     (state) => state.setTaskUnreadIndicator,
   );
   const [taskMenuOpen, setTaskMenuOpen] = useState(false);
@@ -294,9 +294,9 @@ export function WorkspaceHeaderTitleSection({
   };
 
   const buildHeaderTaskSnapshot = (
-    fallbackTask: LuanTaskMeta,
-    overrides?: Partial<LuanTaskMeta>,
-  ): LuanTaskMeta => {
+    fallbackTask: QuinTaskMeta,
+    overrides?: Partial<QuinTaskMeta>,
+  ): QuinTaskMeta => {
     if (activeTaskMeta) {
       return {
         ...activeTaskMeta,
@@ -324,7 +324,7 @@ export function WorkspaceHeaderTitleSection({
     }
 
     try {
-      const renamedTask = await services.luanTaskService.renameTask({
+      const renamedTask = await services.quinTaskService.renameTask({
         taskId: renamingTaskId,
         workspacePath: workspaceAbsPath,
         title: normalizedTitle,
@@ -382,14 +382,14 @@ export function WorkspaceHeaderTitleSection({
     }
 
     handleCancelRenameTask();
-    void services.luanTaskService
+    void services.quinTaskService
       .archiveTask({
         taskId: resolvedTaskActionTaskId,
         workspacePath: workspaceAbsPath,
         ...(workspaceIdentity ? { workspaceIdentity } : {}),
       })
       .then((meta) => {
-        // Header 更多菜单不能只依赖 luanTaskMetaMerge：归档后只有旧列表状态被更新。
+        // Header 更多菜单不能只依赖 quinTaskMetaMerge：归档后只有旧列表状态被更新。
         // 这里改成和 Sidebar 一样同步清理运行态与 sqlite cache，避免 Header 操作后列表不刷新。
         removeTaskState(
           workspaceAbsPath,
@@ -600,7 +600,7 @@ export function WorkspaceHeaderTitleSection({
                     nextState: { pinned: !isPinned, archived: false },
                   });
                 }
-                void services.luanTaskService
+                void services.quinTaskService
                   .setTaskPinned({
                     taskId: resolvedTaskActionTaskId,
                     workspacePath: workspaceAbsPath,
@@ -684,7 +684,7 @@ export function WorkspaceHeaderTitleSection({
                 if (!resolvedTaskActionTaskId) {
                   return;
                 }
-                void services.luanTaskService
+                void services.quinTaskService
                   .setTaskUnread({
                     taskId: resolvedTaskActionTaskId,
                     workspacePath: workspaceAbsPath,
@@ -783,8 +783,8 @@ export function WorkspaceHeaderTitleSection({
           remoteMcpSyncService={services.mcpSyncService}
           localPluginSyncService={baseServices.pluginSyncService}
           remotePluginSyncService={services.pluginSyncService}
-          localLuanAgentService={baseServices.luanAgentService}
-          remoteLuanAgentService={services.luanAgentService}
+          localQuinAgentService={baseServices.quinAgentService}
+          remoteQuinAgentService={services.quinAgentService}
           remoteTarget={remoteTarget}
           skillWorkspacePath={workspaceAbsPath}
           mcpWorkspacePath={workspaceAbsPath}
@@ -794,7 +794,7 @@ export function WorkspaceHeaderTitleSection({
           workspaceIdentity={workspaceIdentity}
           onSkillsSynced={async () => {
             await invalidateDeferredDraftSessionForSkillChange({
-              luanSessionService: services.luanSessionService,
+              quinSessionService: services.quinSessionService,
               workspacePath: workspaceAbsPath,
               workspaceIdentity,
               reason: "header-remote-skill-sync",
@@ -822,8 +822,8 @@ export function WorkspaceHeaderTitleSection({
               skillsService: services.skillsService,
               workspaceIdentity,
               workspacePath: workspaceAbsPath,
-              luanAgentService: services.luanAgentService,
-              luanSessionService: services.luanSessionService,
+              quinAgentService: services.quinAgentService,
+              quinSessionService: services.quinSessionService,
             });
           }}
         />

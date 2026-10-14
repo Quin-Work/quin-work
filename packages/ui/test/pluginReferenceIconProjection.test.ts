@@ -1,4 +1,4 @@
-import type { LuanPluginReferenceCatalogEntry } from "@luan/shared";
+import type { QuinPluginReferenceCatalogEntry } from "@quin/shared";
 import { describe, expect, it } from "vitest";
 import {
   buildSessionPluginIconMap,
@@ -6,7 +6,7 @@ import {
   isSessionPluginCatalogReady,
 } from "@/v4/pluginReferenceIconProjection.js";
 
-function plugin(pluginId: string, icon?: string): LuanPluginReferenceCatalogEntry {
+function plugin(pluginId: string, icon?: string): QuinPluginReferenceCatalogEntry {
   const [name = pluginId, marketplace = "market"] = pluginId.split("@");
   return {
     pluginId,

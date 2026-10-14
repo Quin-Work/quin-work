@@ -12,7 +12,7 @@ import {
   resolveWebRemoteControlWorkspaceKey,
   testId,
   type WebRemoteControlTaskTarget,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   useCallback,
   useState,

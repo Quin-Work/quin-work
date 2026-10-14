@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeTelemetryEventDetail } from "@luan/shared";
+import { sanitizeTelemetryEventDetail } from "@quin/shared";
 
 describe("telemetry privacy boundary", () => {
   it.each([

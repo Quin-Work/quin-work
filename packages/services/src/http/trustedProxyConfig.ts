@@ -2,7 +2,7 @@ import ipaddr from "ipaddr.js";
 import type { TrustedProxyConfig } from "./clientAddress.js";
 
 /**
- * 可信代理配置的解析（PRD-Luan-Work.md FR-4.5，P0「声明式信任反代」）。
+ * 可信代理配置的解析（PRD-Quin-Work.md FR-4.5，P0「声明式信任反代」）。
  *
  * **为什么必须在这里报错而不是忽略**：一个写错的 CIDR（`10.0.0.0/33`、`10.0.0.256`、
  * 把 IPv6 写成 `::1/129`）如果被静默跳过，表现就是「按文档配了可信代理，但来源地址
@@ -21,8 +21,8 @@ export interface ParseTrustedProxyConfigInput {
   trustedHops?: string | number | undefined;
 }
 
-export const TRUSTED_PROXIES_ENV = "LUAN_SERVER_TRUSTED_PROXIES";
-export const TRUSTED_PROXY_HOPS_ENV = "LUAN_SERVER_TRUSTED_PROXY_HOPS";
+export const TRUSTED_PROXIES_ENV = "QUIN_SERVER_TRUSTED_PROXIES";
+export const TRUSTED_PROXY_HOPS_ENV = "QUIN_SERVER_TRUSTED_PROXY_HOPS";
 
 function isUsableEntry(entry: string): boolean {
   try {

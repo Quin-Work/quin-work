@@ -6,7 +6,7 @@ import {
   completeCuaPermissionReturnRecovery,
   createCuaPermissionReturnRecoveryState,
   isCuaPermissionReturnRecoveryCurrent,
-  isLuanCuaToolName,
+  isQuinCuaToolName,
   markCuaPermissionOnboardingOpened,
   shouldRestartHelperAfterCuaPermissionReturn,
 } from "../src/lib/cuaPermissionAction.js";
@@ -40,11 +40,11 @@ test("工具名识别的基准：归一化后的精确名与两种 MCP namespace
     "COMPUTER-USE",
     "  Computer_Use  ",
     "mcp__computer-use__screenshot",
-    "mcp__plugin_luan-cua_computer-use__screenshot",
-    "mcp__plugin-luan_cua-computer-use__screenshot",
+    "mcp__plugin_quin-cua_computer-use__screenshot",
+    "mcp__plugin-quin_cua-computer-use__screenshot",
   ];
   for (const name of accepted) {
-    assert.equal(isLuanCuaToolName(name), true, name);
+    assert.equal(isQuinCuaToolName(name), true, name);
   }
 });
 
@@ -58,18 +58,18 @@ test("非 cua server 与空值一律不识别（避免其他 MCP 工具走进 cu
     "   ",
   ];
   for (const name of rejected) {
-    assert.equal(isLuanCuaToolName(name), false, name);
+    assert.equal(isQuinCuaToolName(name), false, name);
   }
-  assert.equal(isLuanCuaToolName(null), false);
-  assert.equal(isLuanCuaToolName(undefined), false);
+  assert.equal(isQuinCuaToolName(null), false);
+  assert.equal(isQuinCuaToolName(undefined), false);
 });
 
 test("识别口径是子串包含而非 server 段相等：含 computer-use 的普通键也会命中（记录现状）", () => {
   // 注释说明 includes 是为了兼容 main 两种 namespace 前缀而刻意放宽的；代价是普通子串同样命中。
   // 这里如实钉住，避免以后误以为它按 server 段解析过。
-  assert.equal(isLuanCuaToolName("use-computer-use-impostor"), true);
-  assert.equal(isLuanCuaToolName("notcomputer-use"), true);
-  assert.equal(isLuanCuaToolName("computer_use_extra"), true);
+  assert.equal(isQuinCuaToolName("use-computer-use-impostor"), true);
+  assert.equal(isQuinCuaToolName("notcomputer-use"), true);
+  assert.equal(isQuinCuaToolName("computer_use_extra"), true);
 });
 
 test("重启判定的基准：success + returnedFromSettings + 非空 sessionId 才重启（旧版 main 缺字段也重启）", () => {

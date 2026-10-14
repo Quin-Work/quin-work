@@ -3,14 +3,14 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { act, render } from "@testing-library/react";
-import type { GitRepositorySummary, LuanSessionRunningSubagent } from "@luan/shared";
+import type { GitRepositorySummary, QuinSessionRunningSubagent } from "@quin/shared";
 import type {
   BackgroundWorkSummary,
   GoalState,
   PlanState,
   ToolCallRow,
   WorkflowRunState,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import enUS from "@/i18n/locales/en-US.js";
 import zhCN from "@/i18n/locales/zh-CN.js";
 import { getStatusPanelTodoFocusWindow } from "@/v4/ConversationStatusPanel.js";
@@ -146,7 +146,7 @@ vi.mock("@/components/ui/collapsible.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: (descriptor: { id: string }, values?: Record<string, string>) => {
         const durationUnits: Record<string, string> = {
@@ -271,8 +271,8 @@ function backgroundWork(overrides: Partial<BackgroundWorkSummary> = {}): Backgro
 }
 
 function runningSubagent(
-  overrides: Partial<LuanSessionRunningSubagent> = {},
-): LuanSessionRunningSubagent {
+  overrides: Partial<QuinSessionRunningSubagent> = {},
+): QuinSessionRunningSubagent {
   return {
     childSessionId: "child-session",
     subagentType: "Explore",
@@ -514,13 +514,13 @@ describe("ConversationStatusPanel", () => {
         toolCallId: "plan-9",
         markdown: "# 最新计划",
         title: "最新计划",
-        planFilePath: "/repo/.luan/plans/latest.md",
+        planFilePath: "/repo/.quin/plans/latest.md",
       }),
     ).toEqual({
       parentSessionId: "parent-session",
       toolCallId: "plan-9",
       markdown: "# 最新计划",
-      planFilePath: "/repo/.luan/plans/latest.md",
+      planFilePath: "/repo/.quin/plans/latest.md",
     });
   });
 

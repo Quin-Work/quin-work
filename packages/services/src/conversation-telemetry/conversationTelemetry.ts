@@ -1,6 +1,6 @@
-import type { Event } from "@luan/rpc";
-import type { ConversationTelemetryFact } from "@luan/shared/luan-protocol-v4";
-import type { ILuanAgentService } from "#src/agent-runtime/luanAgent.js";
+import type { Event } from "@quin/rpc";
+import type { ConversationTelemetryFact } from "@quin/shared/quin-protocol-v4";
+import type { IQuinAgentService } from "#src/agent-runtime/quinAgent.js";
 
 export interface ConversationTelemetryWorkspaceTarget {
   workspacePath: string;
@@ -16,12 +16,12 @@ export interface IConversationTelemetryService {
 }
 
 export function createConversationTelemetryService(
-  luanAgentService: Pick<ILuanAgentService, "onDynamicConversationTelemetryFact">,
+  quinAgentService: Pick<IQuinAgentService, "onDynamicConversationTelemetryFact">,
 ): IConversationTelemetryService {
   return {
     onFact: (target) =>
       // 带 workspace 参数的 RPC Event 必须使用 onDynamic* 命名，
       // 否则 ProxyChannel 会把它当普通 Event，并把 target 误当 listener。
-      luanAgentService.onDynamicConversationTelemetryFact(target),
+      quinAgentService.onDynamicConversationTelemetryFact(target),
   };
 }

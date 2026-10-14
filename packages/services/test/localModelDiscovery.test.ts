@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ApiClient, ApiRequestInit } from "@luan/shared";
+import type { ApiClient, ApiRequestInit } from "@quin/shared";
 import {
   discoverLocalModels,
   importDiscoveredModels,
 } from "../src/model-provider/localModelDiscovery.js";
 
 /**
- * 本地模型自动探测（PRD-Luan-Work.md FR-3.3）。
+ * 本地模型自动探测（PRD-Quin-Work.md FR-3.3）。
  *
  * 两条契约：
  * 1. **优先 OpenAI 兼容**（`{baseUrl}/models`），失败才试 Ollama 原生（`{origin}/api/tags`）；

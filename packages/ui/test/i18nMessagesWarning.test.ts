@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 /**
- * 缺键告警的**去重**行为（PRD-Luan-Work.md FR-9.2）。
+ * 缺键告警的**去重**行为（PRD-Quin-Work.md FR-9.2）。
  *
  * 为什么单独一个文件：`ui/logger.ts` 在模块加载时就把 `console.warn` 存进了一张函数表
  * （见 `consoleFns`），所以要在**任何 import 之前**打桩才能捕获到输出。

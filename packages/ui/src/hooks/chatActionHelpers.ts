@@ -1,6 +1,6 @@
-import type { LuanConfigOption, LuanProvider, LuanTaskMode } from "@luan/shared";
+import type { QuinConfigOption, QuinProvider, QuinTaskMode } from "@quin/shared";
 
-const LUAN_TASK_MODE_VALUES: readonly LuanTaskMode[] = [
+const QUIN_TASK_MODE_VALUES: readonly QuinTaskMode[] = [
   "default",
   "yolo",
   "guarded",
@@ -14,14 +14,14 @@ const LUAN_TASK_MODE_VALUES: readonly LuanTaskMode[] = [
   "build",
 ];
 
-const LUAN_TASK_MODE_SET = new Set<string>(LUAN_TASK_MODE_VALUES);
+const QUIN_TASK_MODE_SET = new Set<string>(QUIN_TASK_MODE_VALUES);
 
-function normalizeLuanModeForTaskCreation(
+function normalizeQuinModeForTaskCreation(
   modeId: string,
-  _provider?: LuanProvider,
-): LuanTaskMode | undefined {
-  if (LUAN_TASK_MODE_SET.has(modeId)) {
-    return modeId as LuanTaskMode;
+  _provider?: QuinProvider,
+): QuinTaskMode | undefined {
+  if (QUIN_TASK_MODE_SET.has(modeId)) {
+    return modeId as QuinTaskMode;
   }
 
   switch (modeId) {
@@ -70,7 +70,7 @@ function stringifyUnknownValue(value: unknown): string {
   return String(value);
 }
 
-// Bugfix: Luan Work Agent 调用失败时不一定抛 Error，某些实现会直接抛普通对象。
+// Bugfix: Quin Work Agent 调用失败时不一定抛 Error，某些实现会直接抛普通对象。
 // 直接 String(err) 只会得到 [object Object]，用户提示和日志都会丢掉真实错误信息。
 export function getErrorMessage(err: unknown): string {
   if (err instanceof Error) {
@@ -88,10 +88,10 @@ export function getErrorMessage(err: unknown): string {
   return stringifyUnknownValue(err);
 }
 
-export function readCurrentLuanMode(
-  options: readonly LuanConfigOption[],
-  provider?: LuanProvider,
-): LuanTaskMode | undefined {
+export function readCurrentQuinMode(
+  options: readonly QuinConfigOption[],
+  provider?: QuinProvider,
+): QuinTaskMode | undefined {
   const modeOption = options.find(
     (option) => option.category === "mode" && option.type === "select",
   );
@@ -100,7 +100,7 @@ export function readCurrentLuanMode(
     return undefined;
   }
 
-  // Bugfix: 之前只白名单了本地 LuanTaskMode，导致 provider 原生模式
-  // 在首发建 session 时被丢弃。这里先归一化，避免 UI 已选模式和真实 Luan Work Agent session 模式不一致。
-  return normalizeLuanModeForTaskCreation(currentValue, provider);
+  // Bugfix: 之前只白名单了本地 QuinTaskMode，导致 provider 原生模式
+  // 在首发建 session 时被丢弃。这里先归一化，避免 UI 已选模式和真实 Quin Work Agent session 模式不一致。
+  return normalizeQuinModeForTaskCreation(currentValue, provider);
 }

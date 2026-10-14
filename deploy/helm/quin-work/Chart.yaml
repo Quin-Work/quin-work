@@ -1,0 +1,16 @@
+apiVersion: v2
+name: quin-work
+description: Quin Work 自托管服务（Core + 分享 + REST/WS API）
+type: application
+# chart 版本随 chart 结构变化；appVersion 跟随镜像 tag，部署时用 --set image.tag 覆盖。
+version: 0.1.0
+appVersion: "3.14.0"
+home: https://www.quinwork.com
+sources:
+  - https://www.quinwork.com
+keywords:
+  - quin
+  - self-hosted
+  - agent
+annotations:
+  category: Productivity

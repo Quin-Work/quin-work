@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { modelSelectionSchema } from "@luan/shared/model-selection";
-import { completeModelConfigDataSchema, modelConfigDataSchema } from "@luan/shared/model-config";
+import { modelSelectionSchema } from "@quin/shared/model-selection";
+import { completeModelConfigDataSchema, modelConfigDataSchema } from "@quin/shared/model-config";
 import {
   parsePersonalModelConfigRules,
   parsePersonalProviderConfigMap,
   extractManualModelConfig,
   manualModelConfigSchema,
   type ProviderConfigLayerUpdate,
-} from "@luan/provider";
+} from "@quin/provider";
 
 const CURRENT_SCHEMA_VERSION = 1 as const;
 

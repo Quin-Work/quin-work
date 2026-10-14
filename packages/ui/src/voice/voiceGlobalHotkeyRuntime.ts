@@ -1,5 +1,5 @@
 /**
- * 全局热键在渲染进程的运行态（PRD-Luan-Work.md FR-14.14 ③）。
+ * 全局热键在渲染进程的运行态（PRD-Quin-Work.md FR-14.14 ③）。
  *
  * 这个模块是**注册的唯一写入者**：设置变化 → 对账 → 至多一次 IPC；触发事件 → 转发给
  * 订阅者。设置页只读它的状态、只写设置，不直接调平台接口；composer 只订阅触发。
@@ -23,7 +23,7 @@ import {
   type VoiceGlobalHotkeyRegistration,
   type VoiceGlobalHotkeySettings,
   type VoiceGlobalHotkeyTriggeredPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 import { logger } from "@/logger.js";
 
 /** 运行态依赖的最小平台面（由 `IPlatformService` 适配而来，测试可注入假实现）。 */

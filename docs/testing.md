@@ -6,13 +6,13 @@
 ## 一、怎么跑
 
 ```bash
-pnpm --filter @luan/collab run test   # 包级：改动集中在哪个包，就只跑哪个包
+pnpm --filter @quin/collab run test   # 包级：改动集中在哪个包，就只跑哪个包
 pnpm test                             # 根级：pnpm -r --if-present run test
 ```
 
 - 根级是 `pnpm -r --if-present run test`（[package.json](../package.json)），会收集**所有声明了 `test` 的包**，
-  包括嵌套的 CLI 工作区（`apps/luan-cli` 及其 `packages/*`、`tools/*`，见 [pnpm-workspace.yaml](../pnpm-workspace.yaml)）。
-- `apps/luan-cli` 自身的 `test` 是 `turbo run test`，而它的内部包同样是根工作区的成员——
+  包括嵌套的 CLI 工作区（`apps/quin-cli` 及其 `packages/*`、`tools/*`，见 [pnpm-workspace.yaml](../pnpm-workspace.yaml)）。
+- `apps/quin-cli` 自身的 `test` 是 `turbo run test`，而它的内部包同样是根工作区的成员——
   所以那批用例会被跑到不止一次。想只看一个包就直接用 `--filter`。
 - 大多数包的脚本形如 `node ../../node_modules/tsx/dist/cli.mjs --test test/*.test.ts`：
   **只有 `test/` 目录下的 `*.test.ts` 会被收集**。换目录或换后缀等于没写测试。
@@ -22,11 +22,11 @@ pnpm test                             # 根级：pnpm -r --if-present run test
 
 | 范围                       | 有 `test` 脚本的包                                                                                          |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `packages/*`               | collab、desktop、identity、luan-server-cli、provider、rpc、server、services、shared、ui、web |
-| `apps/luan-cli/packages/*` | adapters、bootstrap、chatbot、cli、contracts、core                                                          |
+| `packages/*`               | collab、desktop、identity、quin-server-cli、provider、rpc、server、services、shared、ui、web |
+| `apps/quin-cli/packages/*` | adapters、bootstrap、chatbot、cli、contracts、core                                                          |
 
-其余包**没有 `test` 脚本**（`packages/client`、`packages/formal-proof`、`packages/luan-cua`、
-`packages/model-option-map`、`packages/provider-node`，以及 `apps/luan-cli` 下的
+其余包**没有 `test` 脚本**（`packages/client`、`packages/formal-proof`、`packages/quin-cua`、
+`packages/model-option-map`、`packages/provider-node`，以及 `apps/quin-cli` 下的
 browser-use-plugin、debug、dynamic-workflow、dynamic-workflow-runtime、i18n、node-repl-host、
 shared-types、swift-bridge、telemetry、tui 与 `tools/*`）。在这些包里加测试文件不会被任何命令执行；
 要么先给该包补 `test` 脚本，要么把用例放到已有的宿主包里。
@@ -74,7 +74,7 @@ shared-types、swift-bridge、telemetry、tui 与 `tools/*`）。在这些包里
 ## 四、测试怎么写（仓库既有习惯）
 
 - **用例名写"钉住的行为"**，不写"测试 X 函数"。例如
-  `LUAN_SERVER_PORT：未设置时保持随机端口，合法值被采纳，非法值当场失败`。
+  `QUIN_SERVER_PORT：未设置时保持随机端口，合法值被采纳，非法值当场失败`。
 - **注入依赖，不要打桩全局**。[packages/web/test/sessionLogin.test.ts](../packages/web/test/sessionLogin.test.ts)
   用一张"路径+方法 → 响应"表构造注入的 fetch 端口，于是可以断言**探测顺序**与状态码到语义的映射
   （429 必须显示成"稍后再试"，否则用户会越试越被限流）。
@@ -92,9 +92,9 @@ shared-types、swift-bridge、telemetry、tui 与 `tools/*`）。在这些包里
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 三端原生测试套件 | 仓库里**没有** iOS / Android / HarmonyOS 原生工程（`native/` 只有生成物与测试向量，[native/README.md](../native/README.md) 的"还没做的"一节也这么写）。CI 跑的是**生成物漂移检查**，不是三端各自的测试                                                                                                                   |
 | 原生工具链       | 本机没有 `swift` / `kotlinc`，也没有 macOS/Linux 环境，因此任何依赖它们的构建与测试都没有跑过                                                                                                                                                                                                                            |
-| Docker / Helm    | 本机没有 `docker` 与 `helm`：`docker compose up`、`scripts/self-host.sh` 与 [deploy/helm/luan-work](../deploy/helm/luan-work) 都没有实跑（相关内容见 [self-hosting.md](self-hosting.md)）                                                                                                                                |
-| 端到端（E2E）    | 仓库里有 E2E 用的桥接与覆盖率钩子（例如 [packages/shared/src/e2e-test-bridge.ts](../packages/shared/src/e2e-test-bridge.ts)，要求 `VITE_LUAN_E2E_STORE_BRIDGE=1` 与 `LUAN_E2E_RUN_ID` 同时命中才启用），但**没有 E2E 用例与运行脚本**，CI 也不跑 E2E。`playwright-core` 在仓库里的用途是桌面端浏览器控制，不是端到端测试 |
+| Docker / Helm    | 本机没有 `docker` 与 `helm`：`docker compose up`、`scripts/self-host.sh` 与 [deploy/helm/quin-work](../deploy/helm/quin-work) 都没有实跑（相关内容见 [self-hosting.md](self-hosting.md)）                                                                                                                                |
+| 端到端（E2E）    | 仓库里有 E2E 用的桥接与覆盖率钩子（例如 [packages/shared/src/e2e-test-bridge.ts](../packages/shared/src/e2e-test-bridge.ts)，要求 `VITE_QUIN_E2E_STORE_BRIDGE=1` 与 `QUIN_E2E_RUN_ID` 同时命中才启用），但**没有 E2E 用例与运行脚本**，CI 也不跑 E2E。`playwright-core` 在仓库里的用途是桌面端浏览器控制，不是端到端测试 |
 | 桌面打包与签名   | 桌面打包需要对应平台的工具链与凭据：macOS 侧是 Developer ID 签名与独立公证阶段（见 `packages/desktop/electron-builder.config.js` 里的说明）。本机是 Windows，这部分没有跑过                                                                                                                                              |
 
-在这个环境里能真正跑通并已跑过的：包级单测（例如 `pnpm --filter @luan/collab run test`，39 条全过）、
+在这个环境里能真正跑通并已跑过的：包级单测（例如 `pnpm --filter @quin/collab run test`，39 条全过）、
 以及不依赖构建产物的静态门禁（例如 `node scripts/check-brand-residuals.mjs`）。

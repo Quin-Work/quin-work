@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LuanMcpServer } from "@luan/shared";
+import type { QuinMcpServer } from "@quin/shared";
 import {
   SOURCE_META,
   MCP_SECTIONS,
@@ -12,17 +12,17 @@ import {
 
 describe("MCP Settings Shared", () => {
   describe("SOURCE_META", () => {
-    it("应包含 luanagentmcp 的元数据", () => {
-      expect(SOURCE_META.luanagentmcp).toBeDefined();
-      expect(SOURCE_META.luanagentmcp.label).toBe("Luan Work Agent");
-      expect(SOURCE_META.luanagentmcp.section).toBe("Luan Work Agent");
-      expect(SOURCE_META.luanagentmcp.badgeClass).toContain("cyan");
+    it("应包含 quinagentmcp 的元数据", () => {
+      expect(SOURCE_META.quinagentmcp).toBeDefined();
+      expect(SOURCE_META.quinagentmcp.label).toBe("Quin Work Agent");
+      expect(SOURCE_META.quinagentmcp.section).toBe("Quin Work Agent");
+      expect(SOURCE_META.quinagentmcp.badgeClass).toContain("cyan");
     });
   });
 
   describe("MCP_SECTIONS", () => {
-    it("只展示 Luan Work Agent MCP scope", () => {
-      expect(MCP_SECTIONS).toEqual(["luanagentmcp"]);
+    it("只展示 Quin Work Agent MCP scope", () => {
+      expect(MCP_SECTIONS).toEqual(["quinagentmcp"]);
       expect([...MCP_SECTIONS]).not.toContain("codexclimcp");
       expect([...MCP_SECTIONS]).not.toContain("geminiclimcp");
       expect([...MCP_SECTIONS]).not.toContain("opencodemcp");
@@ -31,10 +31,10 @@ describe("MCP Settings Shared", () => {
 
   describe("serverToForm", () => {
     it("应正确转换 streamableHttp 类型", () => {
-      const server: LuanMcpServer = {
+      const server: QuinMcpServer = {
         id: "test-id",
         name: "test-server",
-        source: "luanagentmcp",
+        source: "quinagentmcp",
         scope: "user",
         enabled: true,
         config: {
@@ -51,10 +51,10 @@ describe("MCP Settings Shared", () => {
     });
 
     it("应正确转换 workspace scope", () => {
-      const server: LuanMcpServer = {
+      const server: QuinMcpServer = {
         id: "test-id",
         name: "test-server",
-        source: "luanagentmcp",
+        source: "quinagentmcp",
         scope: "workspace",
         projectPath: "/workspace",
         enabled: true,
@@ -68,10 +68,10 @@ describe("MCP Settings Shared", () => {
     });
 
     it("应正确转换 http 类型", () => {
-      const server: LuanMcpServer = {
+      const server: QuinMcpServer = {
         id: "test-id",
         name: "test-server",
-        source: "luanagentmcp",
+        source: "quinagentmcp",
         scope: "user",
         enabled: true,
         config: {
@@ -87,10 +87,10 @@ describe("MCP Settings Shared", () => {
     });
 
     it("应正确转换 sse 类型", () => {
-      const server: LuanMcpServer = {
+      const server: QuinMcpServer = {
         id: "test-id",
         name: "test-server",
-        source: "luanagentmcp",
+        source: "quinagentmcp",
         scope: "user",
         enabled: true,
         config: {
@@ -106,10 +106,10 @@ describe("MCP Settings Shared", () => {
     });
 
     it("应正确转换 stdio 类型", () => {
-      const server: LuanMcpServer = {
+      const server: QuinMcpServer = {
         id: "test-id",
         name: "test-server",
-        source: "luanagentmcp",
+        source: "quinagentmcp",
         scope: "user",
         enabled: true,
         config: {
@@ -127,10 +127,10 @@ describe("MCP Settings Shared", () => {
     });
 
     it("应保留 MCP timeoutMs", () => {
-      const server: LuanMcpServer = {
+      const server: QuinMcpServer = {
         id: "test-id",
         name: "test-server",
-        source: "luanagentmcp",
+        source: "quinagentmcp",
         scope: "user",
         enabled: true,
         config: {
@@ -148,7 +148,7 @@ describe("MCP Settings Shared", () => {
     it("应正确转换 streamableHttp 表单", () => {
       const form: FormState = {
         name: "test-server",
-        scope: "luanagentmcp",
+        scope: "quinagentmcp",
         storageLevel: "user",
         type: "streamableHttp",
         command: "",
@@ -169,7 +169,7 @@ describe("MCP Settings Shared", () => {
     it("应正确转换 http 表单", () => {
       const form: FormState = {
         name: "test-server",
-        scope: "luanagentmcp",
+        scope: "quinagentmcp",
         storageLevel: "user",
         type: "http",
         command: "",
@@ -189,7 +189,7 @@ describe("MCP Settings Shared", () => {
     it("应正确转换 sse 表单", () => {
       const form: FormState = {
         name: "test-server",
-        scope: "luanagentmcp",
+        scope: "quinagentmcp",
         storageLevel: "user",
         type: "sse",
         command: "",
@@ -209,7 +209,7 @@ describe("MCP Settings Shared", () => {
     it("应正确转换 stdio 表单", () => {
       const form: FormState = {
         name: "test-server",
-        scope: "luanagentmcp",
+        scope: "quinagentmcp",
         storageLevel: "user",
         type: "stdio",
         command: "npx",
@@ -232,7 +232,7 @@ describe("MCP Settings Shared", () => {
     it("应忽略无效 timeoutMs", () => {
       const form: FormState = {
         name: "test-server",
-        scope: "luanagentmcp",
+        scope: "quinagentmcp",
         storageLevel: "user",
         type: "http",
         command: "",
@@ -260,7 +260,7 @@ describe("MCP Settings Shared", () => {
         }),
         {
           name: "",
-          scope: "luanagentmcp",
+          scope: "quinagentmcp",
           storageLevel: "user",
           type: "stdio",
           command: "",
@@ -284,13 +284,13 @@ describe("MCP Settings Shared", () => {
             url: "https://mcp.notion.com/mcp",
             oauth: {
               type: "authorization_code",
-              clientName: "Luan Work Notion MCP",
+              clientName: "Quin Work Notion MCP",
             },
           },
         }),
         {
           name: "",
-          scope: "luanagentmcp",
+          scope: "quinagentmcp",
           storageLevel: "user",
           type: "http",
           command: "",
@@ -306,7 +306,7 @@ describe("MCP Settings Shared", () => {
       expect(formToConfig(form)).toMatchObject({
         oauth: {
           type: "authorization_code",
-          clientName: "Luan Work Notion MCP",
+          clientName: "Quin Work Notion MCP",
         },
       });
     });
@@ -314,7 +314,7 @@ describe("MCP Settings Shared", () => {
     it("全新 HTTP URL 配置不应自动写入 OAuth 草稿", () => {
       const draft = formToJsonDraft({
         name: "notion",
-        scope: "luanagentmcp",
+        scope: "quinagentmcp",
         storageLevel: "user",
         type: "http",
         command: "",
@@ -338,7 +338,7 @@ describe("MCP Settings Shared", () => {
     it("从表单生成 JSON 草稿时应写出 timeoutMs", () => {
       const draft = formToJsonDraft({
         name: "slow",
-        scope: "luanagentmcp",
+        scope: "quinagentmcp",
         storageLevel: "user",
         type: "stdio",
         command: "node",

@@ -1,9 +1,9 @@
 import type { RefObject } from "react";
 import type {
-  LuanProvider,
+  QuinProvider,
   SessionCreateSource,
-  LuanTaskRuntimeStatus,
-  LuanTaskMeta,
+  QuinTaskRuntimeStatus,
+  QuinTaskMeta,
   GitChangeSourceId,
   DesktopWindowChromeState,
   IPlatformService,
@@ -11,8 +11,8 @@ import type {
   RemoteWorkspaceSessionEntry,
   UpdateStatePayload,
   UserInfo,
-} from "@luan/shared";
-import type { IFeedbackService, IServiceAccessor } from "@luan/services";
+} from "@quin/shared";
+import type { IFeedbackService, IServiceAccessor } from "@quin/services";
 import type { SavedWorkflowsOpenTarget } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
 import type { SavedWorkflowHubTarget } from "@/v4/savedWorkflowHubContext.js";
 import type { WebRemoteControlWorkspaceSwitcherApi } from "@/root/types.js";
@@ -33,7 +33,7 @@ import type {
   WorkspaceSidePaneState,
 } from "@/lib/workspaceSidePane.js";
 import type { TreemappingSidePaneTab } from "@/lib/workspaceSidePane.js";
-import type { WorkspaceLuanUIState } from "@/store/luanSessionStore.js";
+import type { WorkspaceQuinUIState } from "@/store/quinSessionStore.js";
 import type { RemoteConnectionLogEntry } from "@/hooks/useRemoteConnectionLogs.js";
 import type { Theme } from "@/useTheme.js";
 import type {
@@ -44,26 +44,26 @@ import type {
 import type {
   ComposerMentionPrefill,
   GroupedDraftTaskPlacement,
-} from "@/store/luanSessionStoreTypes.js";
+} from "@/store/quinSessionStoreTypes.js";
 import type { TaskFindDialogProps } from "@/quickpick/TaskFindDialog.js";
 import type { AutomationsNavigationTab, OpenAutomationsMain } from "@/lib/taskNavigationHistory.js";
 
-export interface WorkspaceShellLuanState {
-  activeTaskId: WorkspaceLuanUIState["activeTaskId"];
-  draftFocusVersion: WorkspaceLuanUIState["draftFocusVersion"];
-  modelSwitchPending: WorkspaceLuanUIState["modelSwitchPending"];
-  modelSwitchStage: WorkspaceLuanUIState["modelSwitchStage"];
-  selectedProvider: WorkspaceLuanUIState["selectedProvider"];
-  optimisticTaskListByTaskId: WorkspaceLuanUIState["optimisticTaskListByTaskId"];
-  workspaceInit: WorkspaceLuanUIState["workspaceInit"];
-  taskStatus: LuanTaskRuntimeStatus;
+export interface WorkspaceShellQuinState {
+  activeTaskId: WorkspaceQuinUIState["activeTaskId"];
+  draftFocusVersion: WorkspaceQuinUIState["draftFocusVersion"];
+  modelSwitchPending: WorkspaceQuinUIState["modelSwitchPending"];
+  modelSwitchStage: WorkspaceQuinUIState["modelSwitchStage"];
+  selectedProvider: WorkspaceQuinUIState["selectedProvider"];
+  optimisticTaskListByTaskId: WorkspaceQuinUIState["optimisticTaskListByTaskId"];
+  workspaceInit: WorkspaceQuinUIState["workspaceInit"];
+  taskStatus: QuinTaskRuntimeStatus;
   taskError: string | null;
 }
 
 export interface CreateTaskOptions {
   /** 异步预填只能提交到解析 Skill 时的同一新任务目标。 */
   expectedWorkspaceKey?: string;
-  provider?: LuanProvider;
+  provider?: QuinProvider;
   groupedDraftPlacement?: GroupedDraftTaskPlacement;
   createSource?: SessionCreateSource;
   /** 新草稿输入框预填文本；只写草稿，不自动发送。 */
@@ -74,7 +74,7 @@ export interface CreateTaskOptions {
   targetWorkspace?: { workspacePath: string; workspaceIdentity?: string };
 }
 
-export type CreateTaskRequest = LuanProvider | CreateTaskOptions;
+export type CreateTaskRequest = QuinProvider | CreateTaskOptions;
 
 export interface AppProps {
   services: IServiceAccessor;
@@ -105,8 +105,8 @@ export interface AppProps {
   onReturnToWorkspace?: () => void;
   allowOpenWorkspace?: boolean;
   webRemoteControlWorkspaceSwitcher?: WebRemoteControlWorkspaceSwitcherApi;
-  initialWebRemoteControlMobileNavigationIntent?: import("@luan/shared").WebRemoteControlMobileNavigationIntent;
-  initialWebRemoteControlWorkspaceList?: import("@luan/shared").WebRemoteControlWorkspaceListResult;
+  initialWebRemoteControlMobileNavigationIntent?: import("@quin/shared").WebRemoteControlMobileNavigationIntent;
+  initialWebRemoteControlWorkspaceList?: import("@quin/shared").WebRemoteControlWorkspaceListResult;
   webRemoteControlTerminalTransportState?: WebRemoteControlTerminalTransportState;
   allowRemoteWorkspace?: boolean;
   remoteWorkspaceSessions?: RemoteWorkspaceSessionEntry[];
@@ -146,7 +146,7 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   handleOpenAutomations: OpenAutomationsMain;
   handleOpenPluginStore: () => void;
   handleManageInstalledPlugins: () => void;
-  workspaceShellLuanState: WorkspaceShellLuanState;
+  workspaceShellQuinState: WorkspaceShellQuinState;
   theme: Theme;
   isMacFullscreen: boolean;
   desktopWindowChromeState: DesktopWindowChromeState | null;
@@ -180,9 +180,9 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
     workspacePath: string;
     label: string;
     remoteSessionId?: string;
-    remoteTarget?: import("@luan/shared").RemoteTarget;
+    remoteTarget?: import("@quin/shared").RemoteTarget;
     workspaceIdentity?: string;
-    workspacePurpose?: import("@luan/shared").WorkspacePurpose;
+    workspacePurpose?: import("@quin/shared").WorkspacePurpose;
     localWorkspacePath?: string;
     availability?: import("@/store/tabStore.js").WorkspaceAvailability;
   }>;
@@ -191,8 +191,8 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   sidePaneOwnerId: string | null;
   activeTraceId: string | null;
   activeSessionId: string | null;
-  activeTaskProvider: LuanProvider | null;
-  resolvedActiveTaskMeta?: LuanTaskMeta | null;
+  activeTaskProvider: QuinProvider | null;
+  resolvedActiveTaskMeta?: QuinTaskMeta | null;
   activeTaskTitle: string;
   activeTaskChangeSummary: ReturnType<
     typeof import("@/lib/taskChangeSummary.js").getTaskChangeSummary
@@ -229,7 +229,7 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   reloadSessionPending: boolean;
   handleReloadSession: (options?: {
     resumeTaskId?: string | null;
-    provider?: LuanProvider | null;
+    provider?: QuinProvider | null;
   }) => Promise<void>;
   handleSelectTask: (
     targetWorkspacePath: string,
@@ -242,7 +242,7 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   handleStartDraftInWorkspace: (
     targetWorkspacePath: string,
     targetWorkspaceIdentity?: string,
-    targetWorkspacePurpose?: import("@luan/shared").WorkspacePurpose,
+    targetWorkspacePurpose?: import("@quin/shared").WorkspacePurpose,
     createSource?: SessionCreateSource,
   ) => void;
   handleOpenCommandCenter: () => void;

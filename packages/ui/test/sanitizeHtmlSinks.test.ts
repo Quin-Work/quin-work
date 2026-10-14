@@ -9,7 +9,7 @@ import {
 } from "../src/lib/sanitizeHtmlSinks.js";
 
 /**
- * 三处 HTML 注入点的净化（PRD-Luan-Work.md FR-6.10）。
+ * 三处 HTML 注入点的净化（PRD-Quin-Work.md FR-6.10）。
  *
  * 这里测的是**我们自己的纪律**，不是 DOMPurify 的能力（那是它的测试集该管的事）：
  *   ① SVG 走净化器，且配置里真的禁掉了脚本/事件/外部文档；

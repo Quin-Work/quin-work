@@ -1,20 +1,20 @@
-import { resolveWorkspaceKey, LUAN_AGENT_PROVIDER } from "@luan/shared";
+import { resolveWorkspaceKey, QUIN_AGENT_PROVIDER } from "@quin/shared";
 import type { TaskIndexRepo } from "#src/session/taskIndexRepo.js";
-import type { ILuanAgentService, LuanAgentWorkspaceTarget } from "#src/agent-runtime/luanAgent.js";
+import type { IQuinAgentService, QuinAgentWorkspaceTarget } from "#src/agent-runtime/quinAgent.js";
 
 const IDENTITY_QUERY_BATCH_SIZE = 64;
 
 /** 旧版本曾把冷恢复 child 写入主列表；只清理权威身份确认的派生索引，不删除 Agent 转录。 */
 export async function repairSubagentTaskIndex(params: {
-  target: LuanAgentWorkspaceTarget;
+  target: QuinAgentWorkspaceTarget;
   visibleSessionIds: ReadonlySet<string>;
-  agentService: Pick<ILuanAgentService, "listSessions">;
+  agentService: Pick<IQuinAgentService, "listSessions">;
   taskIndexRepo: Pick<TaskIndexRepo, "listTaskMetas" | "updateTaskState">;
   isCurrent: () => boolean;
   onRemoved: () => void;
 }): Promise<void> {
   const { target, taskIndexRepo, agentService, isCurrent } = params;
-  const rows = await taskIndexRepo.listTaskMetas({ ...target, provider: LUAN_AGENT_PROVIDER });
+  const rows = await taskIndexRepo.listTaskMetas({ ...target, provider: QUIN_AGENT_PROVIDER });
   const ids = rows
     .filter((row) => !params.visibleSessionIds.has(row.taskId))
     .map((row) => row.taskId);

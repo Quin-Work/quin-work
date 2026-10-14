@@ -3,8 +3,8 @@ import {
   completeModelPropertiesDataSchema,
   modelPropertiesDataSchema,
   completeEnumOptionSpecDataSchema,
-} from "@luan/shared/model-config";
-import { luanModelFormatPropertiesSchema } from "../src/luan-protocol/index.js";
+} from "@quin/shared/model-config";
+import { quinModelFormatPropertiesSchema } from "../src/quin-protocol/index.js";
 
 describe("共享 Model 数据合同", () => {
   it("拒绝未发布的旧格式名字，不双读、不静默丢字段", () => {
@@ -25,11 +25,11 @@ describe("共享 Model 数据合同", () => {
   });
   it("协议只投影媒体格式，直接复用同一字段 schema，不复制约束", () => {
     for (const key of ["inputFormat", "outputFormat"] as const) {
-      expect(luanModelFormatPropertiesSchema.shape[key]).toBe(
+      expect(quinModelFormatPropertiesSchema.shape[key]).toBe(
         completeModelPropertiesDataSchema.shape[key],
       );
     }
-    expect(Object.keys(luanModelFormatPropertiesSchema.shape)).toEqual([
+    expect(Object.keys(quinModelFormatPropertiesSchema.shape)).toEqual([
       "inputFormat",
       "outputFormat",
     ]);

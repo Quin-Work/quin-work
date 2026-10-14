@@ -2,9 +2,9 @@
 
 import { createElement, type ReactNode } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
-import type { UsageEntitlementSnapshot } from "@luan/shared";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
-import type { IServiceAccessor, ProviderSettingsView } from "@luan/services";
+import type { UsageEntitlementSnapshot } from "@quin/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
+import type { IServiceAccessor, ProviderSettingsView } from "@quin/services";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { useWorkspaceSidebarFooterUsageSummaryState } from "@/WorkspaceSidebarFooterUsageSummary.js";

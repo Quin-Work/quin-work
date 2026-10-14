@@ -1,7 +1,7 @@
 import type { BoardBounds } from "./engine/geometry.js";
 
 /**
- * 并排对比（PRD-Luan-Work.md FR-20.23 的「并排」半边）。
+ * 并排对比（PRD-Quin-Work.md FR-20.23 的「并排」半边）。
  *
  * 对比只有在**同一基准**下才成立，所以选中项统一到同一高度（等比缩放、不裁剪）、对齐同一条顶边、
  * 等距排开。三条取舍与旧画布 `layoutSideBySide` 一致：

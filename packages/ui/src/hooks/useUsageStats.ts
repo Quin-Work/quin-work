@@ -6,9 +6,9 @@ import type {
   CodingPlanUsageSnapshot,
   UsageStatsRange,
   UsageStatsSnapshot,
-  LuanAccountAccess,
-  LuanProviderAccountAccess,
-} from "@luan/shared";
+  QuinAccountAccess,
+  QuinProviderAccountAccess,
+} from "@quin/shared";
 import { logger } from "@/logger.js";
 import { useServices } from "@/hooks/useServices.js";
 import { useStableAccountAccess } from "@/hooks/useStableAccountAccess.js";
@@ -85,7 +85,7 @@ export function useUsageStats(
     dataSource?: "local" | "monitor";
     enabled?: boolean;
     preferredProviderId?: string;
-    accountAccess?: LuanProviderAccountAccess | LuanAccountAccess;
+    accountAccess?: QuinProviderAccountAccess | QuinAccountAccess;
     requirePreferredProvider?: boolean;
     allowEnvApiKey?: boolean;
   } = {},
@@ -260,7 +260,7 @@ export function useCodingPlanUsageStats(
   options: {
     enabled?: boolean;
     preferredProviderId?: string;
-    accountAccess?: LuanProviderAccountAccess | LuanAccountAccess;
+    accountAccess?: QuinProviderAccountAccess | QuinAccountAccess;
     customStartDate?: string | null;
     customEndDate?: string | null;
   },

@@ -8,7 +8,7 @@ import { createProviderConfigRuntime } from "../src/model-provider/providerConfi
 import { getAppConfigDir, setDataBaseDir } from "../src/paths.js";
 
 /**
- * 本地模型的能力标注（PRD-Luan-Work.md FR-3.4）。
+ * 本地模型的能力标注（PRD-Quin-Work.md FR-3.4）。
  *
  * 为什么这件事不能省：内置规则的第一条是 catch-all `.*` → **contextWindow 200000**。
  * 本机在跑的模型大多是 32k / 128k，按 200k 预算就会把上下文塞爆，用户看到的是
@@ -29,12 +29,12 @@ async function withModelRules<T>(
     };
   }) => T,
 ): Promise<T> {
-  const directory = await mkdtemp(join(tmpdir(), "luan-local-model-rules-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-local-model-rules-"));
   const previous = getAppConfigDir();
   setDataBaseDir(directory);
   const runtime = createProviderConfigRuntime({
-    luanBuiltinFilePath: fileURLToPath(
-      new URL("../../../config/provider/luan-builtin.json", import.meta.url),
+    quinBuiltinFilePath: fileURLToPath(
+      new URL("../../../config/provider/quin-builtin.json", import.meta.url),
     ),
     personalFilePath: join(directory, "personal-providers.json"),
     personalPollingIntervalMs: false,
@@ -42,7 +42,7 @@ async function withModelRules<T>(
   });
   try {
     const snapshot = await runtime.configService.read();
-    const rules = (snapshot as unknown as { luanBuiltinModelRules: never }).luanBuiltinModelRules;
+    const rules = (snapshot as unknown as { quinBuiltinModelRules: never }).quinBuiltinModelRules;
     return await run(rules as never);
   } finally {
     runtime.dispose();

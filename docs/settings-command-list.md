@@ -36,7 +36,7 @@ Command form scope
               |
               +-- resolve target Host service
               |
-              +-- write workspacePath/.luan/commands
+              +-- write workspacePath/.quin/commands
 ```
 
 ## Impact brief

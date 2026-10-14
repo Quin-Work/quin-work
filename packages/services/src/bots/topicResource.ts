@@ -3,9 +3,9 @@ import type {
   BotInboundAttachment,
   BotsConfigFile,
   BotsStateFile,
-  LuanProtocolTrace,
-} from "@luan/shared";
-import { PROTOCOL_V4_LIMITS } from "@luan/shared/luan-protocol-v4";
+  QuinProtocolTrace,
+} from "@quin/shared";
+import { PROTOCOL_V4_LIMITS } from "@quin/shared/quin-protocol-v4";
 
 export interface TopicResourceRequest {
   taskId: string;
@@ -16,7 +16,7 @@ export interface TopicResourceRequest {
   workspaceIdentity?: string;
   resourceIndex?: number;
   signal?: AbortSignal;
-  trace?: LuanProtocolTrace;
+  trace?: QuinProtocolTrace;
   remoteSessionId?: string;
 }
 

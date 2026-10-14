@@ -8,7 +8,7 @@ import {
 import { AuditEventClass, AuditOutcome } from "../src/audit/events.js";
 
 /**
- * destructive 工具执行的审计（PRD-Luan-Work.md FR-4.7 的 `destructive_tool` 类）。
+ * destructive 工具执行的审计（PRD-Quin-Work.md FR-4.7 的 `destructive_tool` 类）。
  *
  * 这一类是**事后追责**用的，所以三条要钉住：
  *   ① 结果三态分得开（成功 / 失败 / 用户取消）——把取消记成失败会让"异常率"这种聚合失真；

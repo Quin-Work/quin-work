@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMemoryDiagnosticsRegistry } from "@luan/shared";
+import { createMemoryDiagnosticsRegistry } from "@quin/shared";
 import {
   readRendererHeapSnapshot,
   startMemoryDiagnosticsLogger,
@@ -188,8 +188,8 @@ describe("logger.logMemoryDiagnostics", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    delete (globalThis as { __LUAN_RENDERER_DISABLE_LOGGING__?: boolean })
-      .__LUAN_RENDERER_DISABLE_LOGGING__;
+    delete (globalThis as { __QUIN_RENDERER_DISABLE_LOGGING__?: boolean })
+      .__QUIN_RENDERER_DISABLE_LOGGING__;
   });
 
   async function importLogger() {
@@ -200,7 +200,7 @@ describe("logger.logMemoryDiagnostics", () => {
   it("MEM-010 生产构建仍经桌面桥写 info", async () => {
     vi.stubEnv("NODE_ENV", "production");
     const bridgeLog = vi.fn();
-    vi.stubGlobal("window", { luan: { log: bridgeLog } });
+    vi.stubGlobal("window", { quin: { log: bridgeLog } });
     const consoleLog = vi.spyOn(console, "log").mockImplementation(() => {});
 
     const { logMemoryDiagnostics } = await importLogger();
@@ -223,10 +223,10 @@ describe("logger.logMemoryDiagnostics", () => {
 
   it("全局禁用开关关闭时不输出", async () => {
     const bridgeLog = vi.fn();
-    vi.stubGlobal("window", { luan: { log: bridgeLog } });
+    vi.stubGlobal("window", { quin: { log: bridgeLog } });
     (
-      globalThis as { __LUAN_RENDERER_DISABLE_LOGGING__?: boolean }
-    ).__LUAN_RENDERER_DISABLE_LOGGING__ = true;
+      globalThis as { __QUIN_RENDERER_DISABLE_LOGGING__?: boolean }
+    ).__QUIN_RENDERER_DISABLE_LOGGING__ = true;
 
     const { logMemoryDiagnostics } = await importLogger();
     logMemoryDiagnostics("[memory] role=renderer reason=first");

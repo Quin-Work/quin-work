@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import type { IClientScenesService } from "@luan/services";
+import type { IClientScenesService } from "@quin/services";
 import {
   isClientScenesBusinessError,
   useClientScenesResource,

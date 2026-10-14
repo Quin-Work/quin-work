@@ -96,7 +96,7 @@ describe("TaskActionMenuContent", () => {
     const { itemStates } = renderMenu({
       taskNativeSessionLogFile: {
         loading: false,
-        path: "/tmp/task/luan-log.jsonl",
+        path: "/tmp/task/quin-log.jsonl",
         exists: false,
       },
     });

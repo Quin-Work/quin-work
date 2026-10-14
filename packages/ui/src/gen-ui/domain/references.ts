@@ -1,4 +1,4 @@
-import { genUiReferenceSchema, type GenUiReference } from "@luan/shared/gen-ui";
+import { genUiReferenceSchema, type GenUiReference } from "@quin/shared/gen-ui";
 import {
   extractAssistantDirectives,
   findAssistantDirectivePrefixStart,

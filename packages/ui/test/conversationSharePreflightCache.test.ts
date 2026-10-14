@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type {
   ConversationSharePreflightResult,
   ConversationShareTurnPreflightResult,
-} from "@luan/services";
+} from "@quin/services";
 import {
   aggregateConversationShareBlockingIssues,
   buildConversationSharePreflightCacheEntries,

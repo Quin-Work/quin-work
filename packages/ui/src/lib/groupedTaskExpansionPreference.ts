@@ -2,7 +2,7 @@ import type { BrowserStorageLike } from "@/lib/browserEnvironment.js";
 import { getSafeLocalStorage } from "@/lib/browserEnvironment.js";
 
 export const GROUPED_TASK_COLLAPSED_GROUPS_STORAGE_KEY =
-  "luan-grouped-task-collapsed-groups";
+  "quin-grouped-task-collapsed-groups";
 
 export type GroupedTaskCollapsedGroupState = Record<string, true>;
 

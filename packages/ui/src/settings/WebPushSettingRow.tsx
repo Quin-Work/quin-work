@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
-import type { WebPushFailureReason } from "@luan/shared";
+import type { WebPushFailureReason } from "@quin/shared";
 import { Switch } from "@/components/ui/switch.js";
 import { SettingsRow } from "@/settings/SettingsPageParts.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { WEB_PUSH_FAILURE_MESSAGE_IDS, applyWebPushToggle } from "@/settings/webPushSettingState.js";
 
 /**
- * 设置页的"浏览器推送"开关（PRD-Luan-Work.md FR-8 的推送部分）。
+ * 设置页的"浏览器推送"开关（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 四条口径：
  *
@@ -21,7 +21,7 @@ import { WEB_PUSH_FAILURE_MESSAGE_IDS, applyWebPushToggle } from "@/settings/web
  */
 
 export function WebPushSettingRow(): React.JSX.Element | null {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = useOptionalPlatform();
   const capability = platform?.webPush;
   const [enabled, setEnabled] = useState(false);

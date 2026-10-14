@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { IServiceAccessor } from "@luan/services";
-import { useRemoteWorkspaceSessionStore } from "@luan/ui/remote-workspace-session-store";
+import type { IServiceAccessor } from "@quin/services";
+import { useRemoteWorkspaceSessionStore } from "@quin/ui/remote-workspace-session-store";
 import { registerWebRemoteControlWorkspaceBridgeServices } from "@web/webRemoteControlWorkspaceBridgeSession.js";
 
 describe("registerWebRemoteControlWorkspaceBridgeServices", () => {

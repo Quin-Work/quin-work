@@ -6,7 +6,7 @@ import {
   hostIncomingMessageSchema,
   hostResponseMessageSchema,
   wslConnectOptionsSchema,
-  luanPersistedMessageSchema,
+  quinPersistedMessageSchema,
 } from "../src/validation.js";
 
 it("资源查询取消必须指定 requestId 且不接受附加字段", () => {
@@ -20,7 +20,7 @@ it("资源查询取消必须指定 requestId 且不接受附加字段", () => {
 
 it("accepts persisted user messages with video attachments", () => {
   expect(
-    luanPersistedMessageSchema.safeParse({
+    quinPersistedMessageSchema.safeParse({
       role: "user",
       content: "Summarize the video.",
       timestamp: 1,
@@ -79,7 +79,7 @@ describe("hostResponseMessageSchema", () => {
       pid: 12345,
       provider: "glm",
       workspacePath: "/repo/demo",
-      command: "/tmp/luan-agent",
+      command: "/tmp/quin-agent",
       args: ["--stdio"],
       startedAt: Date.now(),
       runtimeGeneration: 2,
@@ -119,7 +119,7 @@ describe("hostResponseMessageSchema", () => {
       pid: null,
       provider: "glm",
       workspacePath: "/repo/demo",
-      command: "/tmp/missing-luan-agent",
+      command: "/tmp/missing-quin-agent",
       args: ["app-server", "--stdio"],
       errorName: "Error",
       errorCode: "ENOENT",
@@ -142,7 +142,7 @@ describe("hostResponseMessageSchema", () => {
       pid: 12345,
       provider: "glm",
       workspacePath: "/repo/demo",
-      command: "/tmp/luan-agent",
+      command: "/tmp/quin-agent",
       args: ["--stdio"],
       startedAt: Date.now(),
     });
@@ -278,7 +278,7 @@ describe("hostResponseMessageSchema", () => {
       type: "init-local",
       workspacePath: "/repo/active",
       agentWarmupTargets: [{ workspacePath: "/repo/active" }],
-      luanBuiltinProviderConfigFilePath: "/repo/config/provider/luan-builtin.json",
+      quinBuiltinProviderConfigFilePath: "/repo/config/provider/quin-builtin.json",
       runtimeProcessEnvPatch: {
         PATH: "/Users/demo/.local/bin:/usr/bin:/bin",
         FNM_DIR: "/Users/demo/.fnm",
@@ -288,13 +288,13 @@ describe("hostResponseMessageSchema", () => {
     expect(parsed.success).toBe(true);
     if (parsed.success && parsed.data.type === "init-local") {
       expect(parsed.data.runtimeProcessEnvPatch?.PATH).toContain("/Users/demo/.local/bin");
-      expect(parsed.data.luanBuiltinProviderConfigFilePath).toBe(
-        "/repo/config/provider/luan-builtin.json",
+      expect(parsed.data.quinBuiltinProviderConfigFilePath).toBe(
+        "/repo/config/provider/quin-builtin.json",
       );
     }
   });
 
-  it("rejects local host init without an Luan Work Built-in Provider Config", () => {
+  it("rejects local host init without an Quin Work Built-in Provider Config", () => {
     expect(
       hostIncomingMessageSchema.safeParse({
         type: "init-local",
@@ -306,7 +306,7 @@ describe("hostResponseMessageSchema", () => {
     expect(
       hostIncomingMessageSchema.safeParse({
         type: "init-local",
-        luanBuiltinProviderConfigFilePath: "/repo/config/provider/luan-builtin.json",
+        quinBuiltinProviderConfigFilePath: "/repo/config/provider/quin-builtin.json",
         runtimeProcessEnvPatch: { PATH: ["/usr/bin"] },
       }).success,
     ).toBe(false);
@@ -315,7 +315,7 @@ describe("hostResponseMessageSchema", () => {
   it("rejects more than one local host agent warmup target", () => {
     const parsed = hostIncomingMessageSchema.safeParse({
       type: "init-local",
-      luanBuiltinProviderConfigFilePath: "/repo/config/provider/luan-builtin.json",
+      quinBuiltinProviderConfigFilePath: "/repo/config/provider/quin-builtin.json",
       agentWarmupTargets: ["a", "b"].map((name) => ({
         workspacePath: `/repo/${name}`,
       })),
@@ -324,7 +324,7 @@ describe("hostResponseMessageSchema", () => {
     expect(parsed.success).toBe(false);
   });
 
-  it("accepts window Host connect payload with remote Luan Work Agent asset dirs", () => {
+  it("accepts window Host connect payload with remote Quin Work Agent asset dirs", () => {
     const parsed = hostIncomingMessageSchema.safeParse({
       type: "connect-remote-workspace",
       requestId: "connect-docker-1",
@@ -335,7 +335,7 @@ describe("hostResponseMessageSchema", () => {
       remoteAssets: {
         mockCdnDir: "/tmp/mock-cdn",
         remoteCdnBaseUrl: "",
-        remoteCdnBaseUrls: ["https://cdn.codegeex.cn/luan/electron/releases/0.0.0-test"],
+        remoteCdnBaseUrls: ["https://cdn.codegeex.cn/quin/electron/releases/0.0.0-test"],
         remoteCacheDir: "/tmp/remote-cache",
       },
     });
@@ -637,15 +637,15 @@ describe("hostResponseMessageSchema", () => {
     expect(patch.computerUseComposerEntryHidden).toBe(false);
   });
 
-  it("defaults Luan Work interaction behavior to queue and accepts guide patches", () => {
+  it("defaults Quin Work interaction behavior to queue and accepts guide patches", () => {
     const parsed = appSettingsSchema.parse({});
     const patch = appSettingsPatchSchema.parse({
-      luanInteractionBehavior: "guide",
+      quinInteractionBehavior: "guide",
     });
 
-    expect(parsed.luanInteractionBehavior).toBe("queue");
+    expect(parsed.quinInteractionBehavior).toBe("queue");
     expect(patch).toMatchObject({
-      luanInteractionBehavior: "guide",
+      quinInteractionBehavior: "guide",
     });
   });
 
@@ -671,7 +671,7 @@ describe("hostResponseMessageSchema", () => {
     expect(patch.providerFamilyDomainUpdatedAt).toBe(456);
   });
 
-  it("normalizes legacy enabled agent CLI providers to Luan Work Agent", () => {
+  it("normalizes legacy enabled agent CLI providers to Quin Work Agent", () => {
     const parsed = appSettingsSchema.parse({
       enabledBuiltinAgentCliProviders: ["claude", "codex", "gemini", "opencode"],
     });
@@ -813,7 +813,7 @@ describe("hostResponseMessageSchema", () => {
     expect(sessionEntry.target).not.toHaveProperty("resourcePackages");
   });
 
-  it("drops retired Luan Work Agent proxy settings from legacy settings files", () => {
+  it("drops retired Quin Work Agent proxy settings from legacy settings files", () => {
     const parsed = appSettingsSchema.safeParse({
       recentProjects: [],
       locale: "zh-CN",

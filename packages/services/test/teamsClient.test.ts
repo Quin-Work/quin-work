@@ -28,7 +28,7 @@ import {
 /**
  * 团队与成员管理的客户端一半（FR-5.1 / FR-5.2）。
  *
- * 服务端路由是既成事实（`packages/luan-server-cli/src/server-core/teamRoutes.ts`），
+ * 服务端路由是既成事实（`packages/quin-server-cli/src/server-core/teamRoutes.ts`），
  * 这里钉住的是**客户端有没有按那份契约说话**：
  *   ① 未配置时不许发请求（拿空地址去 fetch 会把"还没连接实例"说成"连不上实例"）；
  *   ② 鉴权头与请求体形状（`Authorization: Bearer`、POST 带 json 头、路径不含双斜杠）；

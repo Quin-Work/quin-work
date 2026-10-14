@@ -91,7 +91,7 @@ import { prepareAccessToken401Fixture } from "./test/e2e/helpers/access-token-40
 import { createE2EReplayFixtureVariables } from "./test/e2e/helpers/e2e-runtime-paths.js";
 import { stageE2EAppOutput } from "./test/e2e/helpers/e2e-app-output-stage.js";
 import { ensureSshRemoteReleaseAssets } from "./test/e2e/helpers/e2e-ssh-remote-release-assets.js";
-import { ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV, BIGMODEL_PROVIDER_ID } from "@luan/shared";
+import { ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV, BIGMODEL_PROVIDER_ID } from "@quin/shared";
 import {
   seedPersonalProviderConfig,
   seedPersonalDefaultModelSelection,
@@ -186,18 +186,18 @@ const E2E_LOCAL_ENV_FILES = [
 // 代理、证书和缓存配置。所有读取 process.env 的 runner 初始化都必须位于该调用之后。
 loadE2ELocalEnv();
 const BUILD_DESKTOP_AGENT_SCRIPT = resolve(REPO_ROOT, "scripts/build-desktop-agent-cli.mjs");
-const LUAN_CLI_ENTRYPOINT = resolve(REPO_ROOT, "apps/luan-cli/packages/cli/dist/luan.cjs");
+const QUIN_CLI_ENTRYPOINT = resolve(REPO_ROOT, "apps/quin-cli/packages/cli/dist/quin.cjs");
 const E2E_HOME_DIR = resolve(
-  process.env.LUAN_E2E_HOME_DIR?.trim() ||
+  process.env.QUIN_E2E_HOME_DIR?.trim() ||
     // 修复原因：多个 WDIO 本地并发时会互相清理默认 .e2e-home，导致窗口白屏、
     // DevTools 断链或登录页等待失败；默认路径保持兼容，调试时允许显式隔离。
     resolve(DESKTOP_DIR, ".e2e-home"),
 );
-const E2E_PACKAGED_APP_BINARY_PATH = process.env.LUAN_E2E_PACKAGED_APP_PATH?.trim()
-  ? resolve(process.env.LUAN_E2E_PACKAGED_APP_PATH)
+const E2E_PACKAGED_APP_BINARY_PATH = process.env.QUIN_E2E_PACKAGED_APP_PATH?.trim()
+  ? resolve(process.env.QUIN_E2E_PACKAGED_APP_PATH)
   : null;
-// 目录隔离已回滚：所有 Desktop E2E 继续使用历史 ~/.luan 布局。
-const E2E_STORAGE_ROOT = resolve(E2E_HOME_DIR, ".luan");
+// 目录隔离已回滚：所有 Desktop E2E 继续使用历史 ~/.quin 布局。
+const E2E_STORAGE_ROOT = resolve(E2E_HOME_DIR, ".quin");
 const E2E_APP_CONFIG_DIR = resolve(E2E_STORAGE_ROOT, "v2");
 const E2E_APP_SETTINGS_FILE = resolve(E2E_APP_CONFIG_DIR, "setting.json");
 const E2E_APP_CREDENTIALS_FILE = resolve(E2E_APP_CONFIG_DIR, "credentials.json");
@@ -206,13 +206,13 @@ const E2E_APP_PROVIDER_CONFIG_FILE = resolve(E2E_APP_CONFIG_DIR, "provider_confi
 // 若让 Host 依据 app.getAppPath() 推导 bundled config，重启后会把不存在的路径当作
 // bundled release，模型配置初始化直接失败。E2E 明确注入同一份只读基线；off-peak
 // spec 会在 startOffPeakE2EMock 中覆盖为带 mock endpoint 的 case-local 文件。
-const E2E_DEFAULT_LUAN_BUILTIN_PROVIDER_CONFIG_FILE = resolve(
+const E2E_DEFAULT_QUIN_BUILTIN_PROVIDER_CONFIG_FILE = resolve(
   REPO_ROOT,
-  "config/provider/luan-builtin.json",
+  "config/provider/quin-builtin.json",
 );
-const INITIAL_LUAN_BUILTIN_PROVIDER_CONFIG_FILE =
-  process.env.LUAN_BUILTIN_PROVIDER_CONFIG_FILE?.trim();
-const E2E_OFFPEAK_LUAN_BUILTIN_PROVIDER_CONFIG_FILE = resolve(
+const INITIAL_QUIN_BUILTIN_PROVIDER_CONFIG_FILE =
+  process.env.QUIN_BUILTIN_PROVIDER_CONFIG_FILE?.trim();
+const E2E_OFFPEAK_QUIN_BUILTIN_PROVIDER_CONFIG_FILE = resolve(
   REPO_ROOT,
   ".cache/desktop-e2e-provider-config/official-offpeak-mock.json",
 );
@@ -222,7 +222,7 @@ const E2E_CLI_CONFIG_FILE = resolve(E2E_CLI_CONFIG_DIR, "config.json");
 const E2E_CLI_AGENTS_DIR = resolve(E2E_CLI_CONFIG_DIR, "agents");
 const E2E_USER_AGENTS_DIR = resolve(E2E_STORAGE_ROOT, "agents");
 const E2E_NETWORK_CAPTURE_DIR = resolve(
-  process.env.LUAN_E2E_NETWORK_CAPTURE_DIR?.trim() ||
+  process.env.QUIN_E2E_NETWORK_CAPTURE_DIR?.trim() ||
     // 修复原因：beforeSession 会清空 .e2e-home；抓包代理的 CA 必须放在
     // reset 范围之外，否则 agent 读 httpProxyCaCertPath 时会遇到 ENOENT。
     resolve(DESKTOP_DIR, ".e2e-network-capture"),
@@ -259,7 +259,7 @@ const LEGACY_UPSTREAM_REPLAY_FIXTURE_PATHS = [
 const UPSTREAM_CAPTURE_RESPONSE_PREVIEW_BYTES = 8 * 1024 * 1024;
 const UPSTREAM_CAPTURE_RESPONSE_CHUNK_TIMELINE_BYTES = 16 * 1024 * 1024;
 const E2E_ELECTRON_INSTALL_TIMEOUT_MS =
-  readPositiveIntegerEnv("LUAN_E2E_ELECTRON_INSTALL_TIMEOUT_MS") ??
+  readPositiveIntegerEnv("QUIN_E2E_ELECTRON_INSTALL_TIMEOUT_MS") ??
   DEFAULT_E2E_ELECTRON_INSTALL_TIMEOUT_MS;
 const ELECTRON_APP_BINARY_PATH =
   E2E_PACKAGED_APP_BINARY_PATH ??
@@ -371,9 +371,9 @@ const CODING_PLAN_MODEL_SSE_BODY =
 const E2E_AUTH_PROVIDER_ID = "zai";
 const E2E_AUTH_TOKEN = "e2e-oauth-token";
 const E2E_USER_PROFILE = {
-  displayName: "Luan Work E2E",
-  id: "luan-e2e-user",
-  username: "luan-e2e-user",
+  displayName: "Quin Work E2E",
+  id: "quin-e2e-user",
+  username: "quin-e2e-user",
 };
 const GLM_HIGHSPEED_E2E_PROVIDER_ID = "e2e-glmhighspeed";
 const GLM_HIGHSPEED_E2E_MODEL = "glm-5.1-highspeed";
@@ -433,10 +433,10 @@ const E2E_PROVIDER_PRESETS = {
 } as const;
 type E2EProviderPresetName = keyof typeof E2E_PROVIDER_PRESETS;
 const upstreamE2EContextWindowOverride = readPositiveIntegerEnv(
-  "LUAN_E2E_UPSTREAM_CONTEXT_WINDOW",
+  "QUIN_E2E_UPSTREAM_CONTEXT_WINDOW",
 );
 const upstreamE2EMaxOutputTokensOverride = readPositiveIntegerEnv(
-  "LUAN_E2E_UPSTREAM_MAX_OUTPUT_TOKENS",
+  "QUIN_E2E_UPSTREAM_MAX_OUTPUT_TOKENS",
 );
 const DESKTOP_PACKAGE_JSON = JSON.parse(
   readFileSync(resolve(DESKTOP_DIR, "package.json"), "utf-8"),
@@ -444,22 +444,22 @@ const DESKTOP_PACKAGE_JSON = JSON.parse(
 const ELECTRON_VERSION = DESKTOP_PACKAGE_JSON.devDependencies?.electron ?? "";
 const PNPM_COMMAND = "pnpm";
 const E2E_ELECTRON_APP_QUIT_TIMEOUT_MS =
-  readPositiveIntegerEnv("LUAN_E2E_ELECTRON_APP_QUIT_TIMEOUT_MS") ?? 1000;
+  readPositiveIntegerEnv("QUIN_E2E_ELECTRON_APP_QUIT_TIMEOUT_MS") ?? 1000;
 const E2E_ELECTRON_FORCE_KILL_GRACE_MS =
-  readPositiveIntegerEnv("LUAN_E2E_ELECTRON_FORCE_KILL_GRACE_MS") ?? 3000;
+  readPositiveIntegerEnv("QUIN_E2E_ELECTRON_FORCE_KILL_GRACE_MS") ?? 3000;
 const E2E_RENDERER_BRIDGE_PREFLIGHT_TIMEOUT_MS =
-  readPositiveIntegerEnv("LUAN_E2E_RENDERER_BRIDGE_PREFLIGHT_TIMEOUT_MS") ?? 15000;
+  readPositiveIntegerEnv("QUIN_E2E_RENDERER_BRIDGE_PREFLIGHT_TIMEOUT_MS") ?? 15000;
 const E2E_RUNNER_FORCE_EXIT_TIMEOUT_MS =
-  readPositiveIntegerEnv("LUAN_E2E_RUNNER_FORCE_EXIT_TIMEOUT_MS") ?? 5000;
+  readPositiveIntegerEnv("QUIN_E2E_RUNNER_FORCE_EXIT_TIMEOUT_MS") ?? 5000;
 const E2E_RUNNER_FINALIZATION_GUARD_TIMEOUT_MS =
-  readPositiveIntegerEnv("LUAN_E2E_RUNNER_FINALIZATION_GUARD_TIMEOUT_MS") ?? 30000;
+  readPositiveIntegerEnv("QUIN_E2E_RUNNER_FINALIZATION_GUARD_TIMEOUT_MS") ?? 30000;
 const E2E_FAILURE_ARTIFACT_COLLECTION_TIMEOUT_MS = Math.min(
-  readPositiveIntegerEnv("LUAN_E2E_FAILURE_ARTIFACT_COLLECTION_TIMEOUT_MS") ?? 60_000,
+  readPositiveIntegerEnv("QUIN_E2E_FAILURE_ARTIFACT_COLLECTION_TIMEOUT_MS") ?? 60_000,
   5 * 60_000,
 );
 const E2E_WEBDRIVER_REQUEST_LIMITS = resolveE2EWebDriverRequestLimits({
-  retryCount: process.env.LUAN_E2E_WEBDRIVER_REQUEST_RETRY_COUNT,
-  timeoutMs: process.env.LUAN_E2E_WEBDRIVER_REQUEST_TIMEOUT_MS,
+  retryCount: process.env.QUIN_E2E_WEBDRIVER_REQUEST_RETRY_COUNT,
+  timeoutMs: process.env.QUIN_E2E_WEBDRIVER_REQUEST_TIMEOUT_MS,
 });
 const E2E_HOME_REMOVE_RETRY_DELAYS_MS = [200, 500, 1000, 2000, 3000, 5000, 8000];
 const HOST_HOME_DIR = process.env.HOME?.trim();
@@ -494,10 +494,10 @@ const E2E_RENDERER_BRIDGE_REQUIRED_STATE_METHODS = [
 
 const requestedE2ESpecs = readRequestedE2ESpecs();
 const requestedE2EExcludeSpecs = readRequestedE2EExcludeSpecs();
-const configuredModelRetryMaxRetries = process.env.LUAN_MODEL_RETRY_MAX_RETRIES;
+const configuredModelRetryMaxRetries = process.env.QUIN_MODEL_RETRY_MAX_RETRIES;
 const configuredE2EWorkerNetworkEnv = {
-  httpProxy: process.env.LUAN_HTTP_PROXY,
-  noProxy: process.env.LUAN_NO_PROXY,
+  httpProxy: process.env.QUIN_HTTP_PROXY,
+  noProxy: process.env.QUIN_NO_PROXY,
 };
 const upstreamProviderSpecRequested = process.argv
   .concat(requestedE2ESpecs)
@@ -519,12 +519,12 @@ const gitManualReviewSpecRequested = process.argv
   .concat(requestedE2ESpecs)
   .some((arg) => arg.includes("test/e2e/git/manual-review/"));
 const manualReviewE2E =
-  process.env.LUAN_E2E_MANUAL_REVIEW?.trim() === "1" || manualReviewSpecRequested;
+  process.env.QUIN_E2E_MANUAL_REVIEW?.trim() === "1" || manualReviewSpecRequested;
 if (manualReviewE2E) {
-  process.env.LUAN_E2E_MANUAL_REVIEW = "1";
+  process.env.QUIN_E2E_MANUAL_REVIEW = "1";
 }
-const manualReviewHoldMs = readPositiveIntegerEnv("LUAN_E2E_MANUAL_REVIEW_HOLD_MS") ?? 0;
-const REQUESTED_UPSTREAM_HTTP_MODE_ENV = "LUAN_E2E_REQUESTED_UPSTREAM_HTTP_MODE";
+const manualReviewHoldMs = readPositiveIntegerEnv("QUIN_E2E_MANUAL_REVIEW_HOLD_MS") ?? 0;
+const REQUESTED_UPSTREAM_HTTP_MODE_ENV = "QUIN_E2E_REQUESTED_UPSTREAM_HTTP_MODE";
 const requestedUpstreamE2EHttpMode =
   process.env[REQUESTED_UPSTREAM_HTTP_MODE_ENV] !== undefined
     ? process.env[REQUESTED_UPSTREAM_HTTP_MODE_ENV]?.trim() || undefined
@@ -534,7 +534,7 @@ const requestedAskUserQuestionClockScale =
 let upstreamE2EHttpMode = readUpstreamE2EHttpMode();
 const e2eProviderPresetName = readE2EProviderPresetName();
 const e2eProviderPreset = E2E_PROVIDER_PRESETS[e2eProviderPresetName];
-const containerE2E = process.env.LUAN_E2E_CONTAINER === "1";
+const containerE2E = process.env.QUIN_E2E_CONTAINER === "1";
 const configuredE2ESpecs =
   requestedE2ESpecs.length > 0
     ? requestedE2ESpecs
@@ -565,9 +565,9 @@ const e2eRunnerFinalizationGuard = createE2ERunnerFinalizationGuard({
   onTimeout: forceFinalizeE2ERunnerFromGuard,
   timeoutMs: E2E_RUNNER_FINALIZATION_GUARD_TIMEOUT_MS,
 });
-const E2E_RUN_ID = process.env.LUAN_E2E_RUN_ID?.trim();
+const E2E_RUN_ID = process.env.QUIN_E2E_RUN_ID?.trim();
 if (!E2E_RUN_ID) {
-  throw new Error("[e2e] LUAN_E2E_RUN_ID missing after reporter initialization");
+  throw new Error("[e2e] QUIN_E2E_RUN_ID missing after reporter initialization");
 }
 const E2E_RUN_CACHE_DIR = resolve(DESKTOP_DIR, ".e2e-cache", E2E_RUN_ID);
 const E2E_APP_OUTPUT_DIR = resolve(E2E_RUN_CACHE_DIR, "app");
@@ -603,17 +603,17 @@ const containerChromeArgs = [
 
 process.env.HOME = E2E_HOME_DIR;
 process.env.USERPROFILE = E2E_HOME_DIR;
-process.env.LUAN_E2E_HOME_DIR = E2E_HOME_DIR;
-process.env.LUAN_E2E_RUN_ID = E2E_RUN_ID;
-process.env.LUAN_DATA_BASE_DIR = E2E_HOME_DIR;
-process.env.LUAN_DESKTOP_APPLICATION_NAME = "Luan Work E2E";
-process.env.LUAN_DESKTOP_HOME_DIR = E2E_HOME_DIR;
-process.env.LUAN_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA = "1";
-// Bugfix: renderer E2E store bridge 只能由 WDIO 进程显式打开，避免 LUAN_ENV=test 的产品测试环境暴露全局可变 store。
-process.env.VITE_LUAN_E2E_STORE_BRIDGE = "1";
+process.env.QUIN_E2E_HOME_DIR = E2E_HOME_DIR;
+process.env.QUIN_E2E_RUN_ID = E2E_RUN_ID;
+process.env.QUIN_DATA_BASE_DIR = E2E_HOME_DIR;
+process.env.QUIN_DESKTOP_APPLICATION_NAME = "Quin Work E2E";
+process.env.QUIN_DESKTOP_HOME_DIR = E2E_HOME_DIR;
+process.env.QUIN_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA = "1";
+// Bugfix: renderer E2E store bridge 只能由 WDIO 进程显式打开，避免 QUIN_ENV=test 的产品测试环境暴露全局可变 store。
+process.env.VITE_QUIN_E2E_STORE_BRIDGE = "1";
 // Bugfix: e2e session 由 Chromedriver 管理调试端口；禁用主进程开发态固定的 9229，
-// 避免和本机已打开的 Luan Work Dev 冲突后出现空白窗口并卡在 session 创建阶段。
-process.env.LUAN_DISABLE_FIXED_REMOTE_DEBUGGING_PORT = "1";
+// 避免和本机已打开的 Quin Work Dev 冲突后出现空白窗口并卡在 session 创建阶段。
+process.env.QUIN_DISABLE_FIXED_REMOTE_DEBUGGING_PORT = "1";
 
 let upstreamCaptureProxy: E2ENetworkCaptureProxy | null = null;
 let upstreamReplayServer: UpstreamReplayServer | null = null;
@@ -694,7 +694,7 @@ function loadE2ELocalEnv() {
 
 function readRequestedE2ESpecs() {
   const specs = new Set<string>();
-  appendRequestedE2ESpecs(specs, process.env.LUAN_E2E_SPEC);
+  appendRequestedE2ESpecs(specs, process.env.QUIN_E2E_SPEC);
 
   for (let index = 0; index < process.argv.length; index += 1) {
     const arg = process.argv[index];
@@ -716,7 +716,7 @@ function readRequestedE2ESpecs() {
 
 function readRequestedE2EExcludeSpecs() {
   const specs = new Set<string>();
-  appendRequestedE2ESpecs(specs, process.env.LUAN_E2E_EXCLUDE_SPEC);
+  appendRequestedE2ESpecs(specs, process.env.QUIN_E2E_EXCLUDE_SPEC);
 
   for (let index = 0; index < process.argv.length; index += 1) {
     const arg = process.argv[index];
@@ -742,7 +742,7 @@ function appendRequestedE2ESpecs(specs: Set<string>, value?: string) {
   }
 
   // 修复原因：`pnpm test:e2e -- --spec <file>` 下 WDIO 仍会先加载配置；
-  // 如果配置只读 LUAN_E2E_SPEC，实际会回落到全量 spec，多个 worker 轮流重置
+  // 如果配置只读 QUIN_E2E_SPEC，实际会回落到全量 spec，多个 worker 轮流重置
   // .e2e-home 后就会把 上游 flash 选择冲掉。
   for (const spec of value.split(",")) {
     const trimmed = spec.trim();
@@ -924,15 +924,15 @@ function prepareDesktopAppBuild() {
     return;
   }
   // 修复原因：WDIO 配置会先被 esbuild 解析，CI 可执行字符串必须保持 ASCII 引号。
-  if (process.env.LUAN_E2E_SKIP_BUILD === "1") {
-    console.log("[e2e] LUAN_E2E_SKIP_BUILD=1, skipping onPrepare build");
-    assertDesktopE2EBuildReady("LUAN_E2E_SKIP_BUILD=1");
+  if (process.env.QUIN_E2E_SKIP_BUILD === "1") {
+    console.log("[e2e] QUIN_E2E_SKIP_BUILD=1, skipping onPrepare build");
+    assertDesktopE2EBuildReady("QUIN_E2E_SKIP_BUILD=1");
     return;
   }
   // Bugfix: 直接执行 `wdio run` 会绕过 package.json 的 pretest:e2e；只检查
   // out 文件是否存在又会跑到旧 renderer，表现成”已修复但 e2e 仍白屏/没动作”。
   // 因此 WDIO 入口始终先构建，确保测试使用当前源码对应的桌面产物。
-  runPnpmWorkspaceCommand(["--filter", "@luan/desktop", "build:no-runtime-assets"]);
+  runPnpmWorkspaceCommand(["--filter", "@quin/desktop", "build:no-runtime-assets"]);
   assertDesktopE2EBuildReady("onPrepare build");
 }
 
@@ -960,7 +960,7 @@ function assertDesktopE2EBuildReady(context: string) {
   }
 
   if (!isRendererE2EStoreBridgeCompiled(E2E_RENDERER_ASSETS_DIR)) {
-    throw new Error(`[e2e] ${context}: renderer build is missing VITE_LUAN_E2E_STORE_BRIDGE=1`);
+    throw new Error(`[e2e] ${context}: renderer build is missing VITE_QUIN_E2E_STORE_BRIDGE=1`);
   }
 }
 
@@ -974,9 +974,9 @@ async function stageDesktopE2EAppOutput() {
   await stageE2EAppOutput(DESKTOP_BUILD_OUTPUT_DIR, E2E_APP_OUTPUT_DIR);
   if (
     hasRequiredSshE2EEnvironment(process.env) ||
-    process.env.LUAN_E2E_SSH_HOST?.trim() ||
-    process.env.LUAN_E2E_SSH_A_HOST?.trim() ||
-    process.env.LUAN_E2E_SSH_B_HOST?.trim()
+    process.env.QUIN_E2E_SSH_HOST?.trim() ||
+    process.env.QUIN_E2E_SSH_A_HOST?.trim() ||
+    process.env.QUIN_E2E_SSH_B_HOST?.trim()
   ) {
     // Bug 根因：CI 只有 build:remote:assets job 产出 mock-cdn/releases/<version>，且跑在通用
     // macos runner 槽位；conversation e2e 在专用 runner 上，mock-cdn 工作区持久化目录互不
@@ -986,7 +986,7 @@ async function stageDesktopE2EAppOutput() {
     ensureSshRemoteReleaseAssets({
       releaseDir: E2E_REMOTE_RELEASE_SOURCE_DIR,
       prepareReleaseAssets: () =>
-        runPnpmWorkspaceCommand(["--filter", "@luan/desktop", "prepare:remote-assets"], {
+        runPnpmWorkspaceCommand(["--filter", "@quin/desktop", "prepare:remote-assets"], {
           // 防挂死上限：冷缓存全量 prepare 约 10 分钟，给到 30 分钟只兑现在「彻底卡死」时
           // 让 onPrepare 失败退出，正常慢路径不受影响。
           timeoutMs: 30 * 60 * 1000,
@@ -1001,7 +1001,7 @@ async function stageDesktopE2EAppOutput() {
     throw new Error(`[e2e] staged desktop main entrypoint missing: ${E2E_APP_ENTRY_POINT}`);
   }
   if (!isRendererE2EStoreBridgeCompiled(E2E_APP_RENDERER_ASSETS_DIR)) {
-    throw new Error("[e2e] staged renderer is missing VITE_LUAN_E2E_STORE_BRIDGE=1");
+    throw new Error("[e2e] staged renderer is missing VITE_QUIN_E2E_STORE_BRIDGE=1");
   }
 }
 
@@ -1016,7 +1016,7 @@ function isRendererE2EStoreBridgeCompiled(rendererAssetsDir: string) {
     }
 
     const source = readFileSync(resolve(rendererAssetsDir, entry.name), "utf-8");
-    return /["'\x60]?VITE_LUAN_E2E_STORE_BRIDGE["'\x60]?\s*:\s*["'\x60]1["'\x60]/u.test(source);
+    return /["'\x60]?VITE_QUIN_E2E_STORE_BRIDGE["'\x60]?\s*:\s*["'\x60]1["'\x60]/u.test(source);
   });
 }
 
@@ -1032,56 +1032,56 @@ function createPnpmChildEnv() {
     // CI 清理 .e2e-home 后会找不到 corepack 管理的 pnpm.mjs。
     ...(HOST_HOME_DIR ? { HOME: HOST_HOME_DIR } : {}),
     ...(HOST_USERPROFILE_DIR ? { USERPROFILE: HOST_USERPROFILE_DIR } : {}),
-    // Bugfix: agent 构建脚本会进入 apps/luan-cli 子 workspace；pnpm 11 的
+    // Bugfix: agent 构建脚本会进入 apps/quin-cli 子 workspace；pnpm 11 的
     // verify-deps-before-run 会触发子 workspace install，但该 workspace 运行时
-    // 依赖根仓库 @luan/shared，自动 install 无法解析，必须在 E2E 构建链路关闭。
+    // 依赖根仓库 @quin/shared，自动 install 无法解析，必须在 E2E 构建链路关闭。
     PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false",
     // 修复原因：E2E 依赖 renderer 暴露 store bridge；只在 WDIO 构建链路显式注入，
     // 避免普通 production/test 产品构建意外暴露可变全局 store。
-    VITE_LUAN_E2E_STORE_BRIDGE: "1",
-    LUAN_DESKTOP_AGENT_BUILD_MODE: env.LUAN_DESKTOP_AGENT_BUILD_MODE ?? "pnpm",
+    VITE_QUIN_E2E_STORE_BRIDGE: "1",
+    QUIN_DESKTOP_AGENT_BUILD_MODE: env.QUIN_DESKTOP_AGENT_BUILD_MODE ?? "pnpm",
   };
 }
 
-function prepareLuanAgentServer() {
+function prepareQuinAgentServer() {
   if (E2E_PACKAGED_APP_BINARY_PATH) {
     // 真正的 Preview 包必须使用随包 Agent，禁止测试 runner 注入源码入口掩盖漏打包。
-    delete process.env.LUAN_AGENT_SERVER_COMMAND;
-    delete process.env.LUAN_AGENT_SERVER_ARGS_JSON;
+    delete process.env.QUIN_AGENT_SERVER_COMMAND;
+    delete process.env.QUIN_AGENT_SERVER_ARGS_JSON;
     return;
   }
-  if (process.env.LUAN_E2E_SKIP_AGENT_BUILD === "1") {
+  if (process.env.QUIN_E2E_SKIP_AGENT_BUILD === "1") {
     // 修复原因：Windows 全量 E2E 分片由父 runner 统一构建一次 agent；子 WDIO 若再次构建，
     // 会并发覆盖同一 dist 目录。跳过时仍校验入口，避免旧或缺失产物静默启动。
-    console.log("[e2e] LUAN_E2E_SKIP_AGENT_BUILD=1, skipping agent build");
-    if (!existsSync(LUAN_CLI_ENTRYPOINT)) {
-      throw new Error(`Luan Work CLI entrypoint not found: ${LUAN_CLI_ENTRYPOINT}`);
+    console.log("[e2e] QUIN_E2E_SKIP_AGENT_BUILD=1, skipping agent build");
+    if (!existsSync(QUIN_CLI_ENTRYPOINT)) {
+      throw new Error(`Quin Work CLI entrypoint not found: ${QUIN_CLI_ENTRYPOINT}`);
     }
-    configureLuanAgentServerEnv();
+    configureQuinAgentServerEnv();
     return;
   }
 
-  // Bugfix: e2e 还在找仓库外的旧原生 luan-agent binary，并调用已经删除的
-  // `build:agent-exe`。当前桌面端统一通过 luan-cli 的 app-server JS bundle
-  // 暴露 Luan Work Protocol，这里复用正式开发入口的构建脚本与 runtime resolver。
+  // Bugfix: e2e 还在找仓库外的旧原生 quin-agent binary，并调用已经删除的
+  // `build:agent-exe`。当前桌面端统一通过 quin-cli 的 app-server JS bundle
+  // 暴露 Quin Work Protocol，这里复用正式开发入口的构建脚本与 runtime resolver。
   execFileSync(process.execPath, [BUILD_DESKTOP_AGENT_SCRIPT], {
     cwd: REPO_ROOT,
     env: createPnpmChildEnv(),
     stdio: "inherit",
   });
 
-  if (!existsSync(LUAN_CLI_ENTRYPOINT)) {
-    throw new Error(`Luan Work CLI entrypoint not found: ${LUAN_CLI_ENTRYPOINT}`);
+  if (!existsSync(QUIN_CLI_ENTRYPOINT)) {
+    throw new Error(`Quin Work CLI entrypoint not found: ${QUIN_CLI_ENTRYPOINT}`);
   }
 
-  configureLuanAgentServerEnv();
+  configureQuinAgentServerEnv();
 }
 
-function configureLuanAgentServerEnv() {
+function configureQuinAgentServerEnv() {
   // 自定义命令没有 storagePreparationEntry / supportsStorageStartup 声明，会被启动准备拒绝。
   // 构建后由正式 resolver 找到仓库 bundle（打包 E2E 则使用随包 bundle），保留完整启动契约。
-  delete process.env.LUAN_AGENT_SERVER_COMMAND;
-  delete process.env.LUAN_AGENT_SERVER_ARGS_JSON;
+  delete process.env.QUIN_AGENT_SERVER_COMMAND;
+  delete process.env.QUIN_AGENT_SERVER_ARGS_JSON;
 }
 
 function assertUpstreamCaptureConfig() {
@@ -1178,7 +1178,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     // launcher 在 onPrepare 分配的地址（见 onPrepare 注释）。走到这里说明 runnerEnv
     // 没有携带存活的 mock 地址，静默降级只会让 waitForMockRequest 超时更难排查。
     throw new Error(
-      "coding plan reset mock 未在 onPrepare 准备（runnerEnv 缺少存活的 LUAN_E2E_CODING_PLAN_MOCK_URL）",
+      "coding plan reset mock 未在 onPrepare 准备（runnerEnv 缺少存活的 QUIN_E2E_CODING_PLAN_MOCK_URL）",
     );
   }
 
@@ -1357,7 +1357,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     requests.push({
       ...(requestBody === undefined ? {} : { body: requestBody }),
       headers: {
-        // reset 四接口的双 JWT 契约（Authorization=luan JWT / X-Bigmodel-Authorization=MaaS JWT）
+        // reset 四接口的双 JWT 契约（Authorization=quin JWT / X-Bigmodel-Authorization=MaaS JWT）
         // 由用例断言，必须一并记录。
         authorization: request.headers.authorization,
         "bigmodel-organization": request.headers["bigmodel-organization"],
@@ -1385,7 +1385,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       writeJson(response, {
         code: 0,
         data: {
-          authorize_url: `https://bigmodel.cn/login?appId=luan&redirect=${encodeURIComponent("https://www.luanwork.com/api/v1/oauth/cli/callback/bigmodel")}&state=${SUBAGENT_CODING_PLAN_OAUTH_STATE}`,
+          authorize_url: `https://bigmodel.cn/login?appId=quin&redirect=${encodeURIComponent("https://www.quinwork.com/api/v1/oauth/cli/callback/bigmodel")}&state=${SUBAGENT_CODING_PLAN_OAUTH_STATE}`,
           expires_at: Math.floor(Date.now() / 1000) + 300,
           flow_id: SUBAGENT_CODING_PLAN_OAUTH_FLOW_ID,
           poll_interval_sec: 30,
@@ -1450,7 +1450,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       writeJson(response, {
         code: 0,
         data: {
-          token: "e2e-subagent-login-luan-jwt",
+          token: "e2e-subagent-login-quin-jwt",
           bigmodel: {
             access_token: "e2e-subagent-login-bigmodel-token",
             refresh_token: "e2e-subagent-login-bigmodel-refresh-token",
@@ -1490,7 +1490,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
 
     if (
       faultMode === "startBalanceFailure" &&
-      url.pathname === "/api/v1/luan-plan/billing/balance"
+      url.pathname === "/api/v1/quin-plan/billing/balance"
     ) {
       writeJson(response, { code: 429, msg: "Too many requests" }, 429);
       return;
@@ -1499,7 +1499,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     if (
       providerResponsive &&
       request.method === "GET" &&
-      url.pathname === "/api/v1/luan-plan/billing/balance"
+      url.pathname === "/api/v1/quin-plan/billing/balance"
     ) {
       writeJson(
         response,
@@ -1511,7 +1511,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     if (
       caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
       request.method === "GET" &&
-      url.pathname === "/api/v1/luan-plan/billing/balance"
+      url.pathname === "/api/v1/quin-plan/billing/balance"
     ) {
       writeJson(response, {
         code: 0,
@@ -1525,7 +1525,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     if (
       caseMode === "model-provider-plan-surface" &&
       request.method === "GET" &&
-      url.pathname === "/api/v1/luan-plan/billing/balance"
+      url.pathname === "/api/v1/quin-plan/billing/balance"
     ) {
       // 计划交叉用例需要一份确定的 Start Plan 权益；普通 Coding Plan 用例仍按
       // 自己的订阅接口判定，不把 Start 权益泄漏到其他 spec。
@@ -1534,8 +1534,8 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
         data: {
           plans: [
             {
-              plan_id: "luan-v3-start-plan",
-              name: "Luan Work V3 Start Plan",
+              plan_id: "quin-v3-start-plan",
+              name: "Quin Work V3 Start Plan",
               status: "active",
             },
           ],
@@ -1750,7 +1750,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
           {
             apiKey: personal ? "personal-ak" : "team-ak",
             keyType: personal ? 1 : 2,
-            name: personal ? "luan-api-key" : "luan-team-api-key",
+            name: personal ? "quin-api-key" : "quin-team-api-key",
           },
         ],
       });
@@ -2041,7 +2041,7 @@ async function configureCodingPlanTeamMockForSpecs(specs: string[]) {
     return;
   }
   const baseUrl =
-    codingPlanTeamMockBaseUrl || process.env.LUAN_E2E_CODING_PLAN_MOCK_URL?.trim() || "";
+    codingPlanTeamMockBaseUrl || process.env.QUIN_E2E_CODING_PLAN_MOCK_URL?.trim() || "";
   if (!baseUrl) {
     throw new Error("coding plan mock case mode 配置失败：mock URL 未初始化");
   }
@@ -2073,7 +2073,7 @@ async function stopCodingPlanTeamMock() {
     codingPlanDataPlaneProxy = null;
   }
   // Bugfix：不能无条件删除共享 env。beforeSession 里 budget/catalog mock 先于本函数
-  // 注入的 LUAN_BASE_URL 等会被误删，导致那些 spec 的 Electron 打真实域名。
+  // 注入的 QUIN_BASE_URL 等会被误删，导致那些 spec 的 Electron 打真实域名。
   // 只清除“当前值仍指向本 mock”的键：既撤掉 runnerEnv 播种到非 team worker 的污染，
   // 又不碰其他 mock 家族刚写入的值。
   const ownedBaseUrl =
@@ -2250,7 +2250,7 @@ async function startUpstreamCaptureProxy() {
   upstreamCaptureProxy = await startE2ENetworkCaptureProxy({
     artifactPath: UPSTREAM_CAPTURE_ARTIFACT_PATH,
     // Bugfix: beforeSession 会在启动 capture proxy 后重置 .e2e-home；
-    // CA 若放在 .e2e-home 下会被删掉，agent 随后读取 LUAN_AGENT_CA_CERT 就会 ENOENT。
+    // CA 若放在 .e2e-home 下会被删掉，agent 随后读取 QUIN_AGENT_CA_CERT 就会 ENOENT。
     caDir: E2E_NETWORK_CAPTURE_CA_DIR,
     recordResponseChunkTimeline: true,
     responseChunkTimelineLimitBytes: UPSTREAM_CAPTURE_RESPONSE_CHUNK_TIMELINE_BYTES,
@@ -2341,26 +2341,26 @@ async function startCodingPlanUpgradeE2EMock(
   applyCodingPlanUpgradeMockEnv(process.env, codingPlanUpgradeMockServer.baseUrl);
 }
 
-// 闲时任务 E2E：off-peak spec 命中时开进程内 mock 网关（LUAN_OFFPEAK_MOCK=1），
+// 闲时任务 E2E：off-peak spec 命中时开进程内 mock 网关（QUIN_OFFPEAK_MOCK=1），
 // host 继承 worker env 后自动起网关、灰度强制开启；管理类 GUI spec 保持票据短暂 queued，
 // 避免创建落库唤醒 scheduler 后在 UI 来得及操作前就派发模型请求。
 async function startOffPeakE2EMock(specs: string[] = []): Promise<void> {
   const isOffPeakSpec = specs.some((spec) => spec.includes("off-peak") || spec.includes("offpeak"));
   if (isOffPeakSpec) {
-    process.env.LUAN_OFFPEAK_MOCK = "1";
-    process.env.LUAN_OFFPEAK_MOCK_PORT = "45197";
+    process.env.QUIN_OFFPEAK_MOCK = "1";
+    process.env.QUIN_OFFPEAK_MOCK_PORT = "45197";
     const isSubagentInheritanceSpec = isOffPeakSubagentModelInheritanceSpec(specs);
     const isInvalidTicketSpec = isOffPeakInvalidTicketSpec(specs);
     // 管理类 case 延后 ready；OP10 必须真跑 scheduler→turn→child，因此取号即 ready。
-    process.env.LUAN_OFFPEAK_MOCK_READY_DELAY_MS =
+    process.env.QUIN_OFFPEAK_MOCK_READY_DELAY_MS =
       isSubagentInheritanceSpec || isInvalidTicketSpec ? "0" : "60000";
-    process.env.LUAN_OFFPEAK_MOCK_READY_TTL_MS = "600000";
-    process.env.LUAN_OFFPEAK_MOCK_ACTIVE_MS = "600000";
-    process.env.LUAN_OFFPEAK_MOCK_NEXT_POLL_S = "1";
+    process.env.QUIN_OFFPEAK_MOCK_READY_TTL_MS = "600000";
+    process.env.QUIN_OFFPEAK_MOCK_ACTIVE_MS = "600000";
+    process.env.QUIN_OFFPEAK_MOCK_NEXT_POLL_S = "1";
     if (isSubagentInheritanceSpec) {
-      process.env.LUAN_OFFPEAK_MOCK_SCENARIO = "foreground-subagents";
+      process.env.QUIN_OFFPEAK_MOCK_SCENARIO = "foreground-subagents";
     } else if (isInvalidTicketSpec) {
-      process.env.LUAN_OFFPEAK_MOCK_SCENARIO = "invalid-ticket";
+      process.env.QUIN_OFFPEAK_MOCK_SCENARIO = "invalid-ticket";
     } else if (
       specs.some((spec) =>
         spec.includes("conversation-session-offpeak-create-existing-session.test.ts"),
@@ -2368,37 +2368,37 @@ async function startOffPeakE2EMock(specs: string[] = []): Promise<void> {
     ) {
       // 绑定会话复用已有固定文本响应，保留 queued 编辑窗口；capture 模式会继续
       // 转发上游，不适合作为此例的离线应答。fixture 只匹配一个 child marker，不创建子任务。
-      process.env.LUAN_OFFPEAK_MOCK_SCENARIO = "foreground-subagents";
+      process.env.QUIN_OFFPEAK_MOCK_SCENARIO = "foreground-subagents";
     } else {
-      delete process.env.LUAN_OFFPEAK_MOCK_SCENARIO;
+      delete process.env.QUIN_OFFPEAK_MOCK_SCENARIO;
     }
     // D39 回归 spec：专用 availability 返回 false + next_take_at，验证 renderer
     // 使用服务端快照提前置灰；其余 off-peak spec 保持 availability=true。
     const isLimitPreGateSpec = specs.some((spec) => spec.includes("off-peak-limit-pre-gate"));
     if (isLimitPreGateSpec) {
-      process.env.LUAN_OFFPEAK_MOCK_AVAILABILITY_BLOCK_MS = "3600000";
+      process.env.QUIN_OFFPEAK_MOCK_AVAILABILITY_BLOCK_MS = "3600000";
     } else {
-      delete process.env.LUAN_OFFPEAK_MOCK_AVAILABILITY_BLOCK_MS;
+      delete process.env.QUIN_OFFPEAK_MOCK_AVAILABILITY_BLOCK_MS;
     }
-    await materializeOffPeakMockLuanBuiltinProviderConfig(
-      Number(process.env.LUAN_OFFPEAK_MOCK_PORT),
+    await materializeOffPeakMockQuinBuiltinProviderConfig(
+      Number(process.env.QUIN_OFFPEAK_MOCK_PORT),
     );
-    process.env.LUAN_BUILTIN_PROVIDER_CONFIG_FILE = E2E_OFFPEAK_LUAN_BUILTIN_PROVIDER_CONFIG_FILE;
+    process.env.QUIN_BUILTIN_PROVIDER_CONFIG_FILE = E2E_OFFPEAK_QUIN_BUILTIN_PROVIDER_CONFIG_FILE;
   } else {
-    delete process.env.LUAN_OFFPEAK_MOCK;
-    delete process.env.LUAN_OFFPEAK_MOCK_AVAILABILITY_BLOCK_MS;
-    delete process.env.LUAN_OFFPEAK_MOCK_PORT;
-    delete process.env.LUAN_OFFPEAK_MOCK_SCENARIO;
-    if (INITIAL_LUAN_BUILTIN_PROVIDER_CONFIG_FILE) {
-      process.env.LUAN_BUILTIN_PROVIDER_CONFIG_FILE = INITIAL_LUAN_BUILTIN_PROVIDER_CONFIG_FILE;
+    delete process.env.QUIN_OFFPEAK_MOCK;
+    delete process.env.QUIN_OFFPEAK_MOCK_AVAILABILITY_BLOCK_MS;
+    delete process.env.QUIN_OFFPEAK_MOCK_PORT;
+    delete process.env.QUIN_OFFPEAK_MOCK_SCENARIO;
+    if (INITIAL_QUIN_BUILTIN_PROVIDER_CONFIG_FILE) {
+      process.env.QUIN_BUILTIN_PROVIDER_CONFIG_FILE = INITIAL_QUIN_BUILTIN_PROVIDER_CONFIG_FILE;
     } else {
-      delete process.env.LUAN_BUILTIN_PROVIDER_CONFIG_FILE;
+      delete process.env.QUIN_BUILTIN_PROVIDER_CONFIG_FILE;
     }
   }
 }
 
-async function materializeOffPeakMockLuanBuiltinProviderConfig(port: number): Promise<void> {
-  const sourcePath = resolve(REPO_ROOT, "config/provider/luan-builtin.json");
+async function materializeOffPeakMockQuinBuiltinProviderConfig(port: number): Promise<void> {
+  const sourcePath = resolve(REPO_ROOT, "config/provider/quin-builtin.json");
   const document = JSON.parse(await readFile(sourcePath, "utf8")) as {
     config?: {
       providers?: Record<string, { api?: { baseUrl?: string }; builtinModelIds?: string[] }>;
@@ -2411,18 +2411,18 @@ async function materializeOffPeakMockLuanBuiltinProviderConfig(port: number): Pr
   for (const providerId of offPeakProviderIds) {
     const offPeakProvider = document.config?.providers?.[providerId];
     if (!offPeakProvider?.api) {
-      throw new Error(`Luan Work Built-in Config 缺少 ${providerId}.api`);
+      throw new Error(`Quin Work Built-in Config 缺少 ${providerId}.api`);
     }
     offPeakProvider.api.baseUrl = `http://127.0.0.1:${port}/api/v1/off-peak/anthropic`;
     // 原闲时 fixture 的单模型白名单应迁到当前 Built-in 输入，不能继续依赖已退役的
     // client-config models 字段；仅修改本次 E2E 隔离文件，生产名单不变。
     offPeakProvider.builtinModelIds = ["GLM-5.2"];
   }
-  await mkdir(resolve(E2E_OFFPEAK_LUAN_BUILTIN_PROVIDER_CONFIG_FILE, ".."), {
+  await mkdir(resolve(E2E_OFFPEAK_QUIN_BUILTIN_PROVIDER_CONFIG_FILE, ".."), {
     recursive: true,
   });
   await writeFile(
-    E2E_OFFPEAK_LUAN_BUILTIN_PROVIDER_CONFIG_FILE,
+    E2E_OFFPEAK_QUIN_BUILTIN_PROVIDER_CONFIG_FILE,
     `${JSON.stringify(document, null, 2)}\n`,
     "utf8",
   );
@@ -2471,9 +2471,9 @@ async function startModelContextBudgetConfigE2EMock(specs: string[] = []) {
     await stopModelContextBudgetConfigE2EMock();
     modelContextBudgetConfigMockServer = await startModelContextBudgetConfigMockServer(scenario);
   }
-  process.env.LUAN_BASE_URL = modelContextBudgetConfigMockServer.baseUrl;
-  process.env.LUAN_TEST_BASE_URL = modelContextBudgetConfigMockServer.baseUrl;
-  process.env.LUAN_ENDPOINT_ORIGIN = modelContextBudgetConfigMockServer.baseUrl;
+  process.env.QUIN_BASE_URL = modelContextBudgetConfigMockServer.baseUrl;
+  process.env.QUIN_TEST_BASE_URL = modelContextBudgetConfigMockServer.baseUrl;
+  process.env.QUIN_ENDPOINT_ORIGIN = modelContextBudgetConfigMockServer.baseUrl;
 }
 
 async function stopModelContextBudgetConfigE2EMock() {
@@ -2482,9 +2482,9 @@ async function stopModelContextBudgetConfigE2EMock() {
   }
   await modelContextBudgetConfigMockServer.stop();
   modelContextBudgetConfigMockServer = null;
-  delete process.env.LUAN_BASE_URL;
-  delete process.env.LUAN_TEST_BASE_URL;
-  delete process.env.LUAN_ENDPOINT_ORIGIN;
+  delete process.env.QUIN_BASE_URL;
+  delete process.env.QUIN_TEST_BASE_URL;
+  delete process.env.QUIN_ENDPOINT_ORIGIN;
 }
 
 async function startDynamicWorkflowConfigE2EMock(specs: string[] = []) {
@@ -2547,7 +2547,7 @@ async function armCurrentElectronAppQuit(stage: string) {
     const result = (await browser.electron.execute((electron) => {
       const currentAppPid = process.pid;
       const appName = electron.app.getName();
-      if (appName !== "Luan Work E2E") {
+      if (appName !== "Quin Work E2E") {
         return {
           appName,
           appPid: currentAppPid,
@@ -2835,13 +2835,13 @@ async function inspectE2ERendererBridgePreflight(): Promise<E2ERendererBridgePre
         (requiredBridgeMethods, requiredStateMethods) => {
           const bridge = (
             window as typeof window & {
-              __luanSessionStoreE2E?: Record<string, unknown> & {
+              __quinSessionStoreE2E?: Record<string, unknown> & {
                 getState?: () => Record<string, unknown>;
                 setState?: (...args: unknown[]) => unknown;
                 subscribe?: (...args: unknown[]) => unknown;
               };
             }
-          ).__luanSessionStoreE2E;
+          ).__quinSessionStoreE2E;
           const bridgeMethods = Object.fromEntries(
             requiredBridgeMethods.map((method) => [method, typeof bridge?.[method] === "function"]),
           ) as Record<string, boolean>;
@@ -3042,25 +3042,25 @@ async function resetE2EHome(specs: string[] = []) {
     // TSL27 / SP13 必须在 Host 打开 tasks-index 前同时预置真实 task row 与可打开的
     // CLI session；测试内临时注入会绕过 Header 与 status panel 的真实 task/service 解析链路。
     seedProviderReadinessHistoryFixture({
-      cliEntryPoint: LUAN_CLI_ENTRYPOINT,
+      cliEntryPoint: QUIN_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "LuanProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "QuinProject"),
     });
   }
   if (usesTaskIndexRowAuthorityFixture(specs)) {
     // Bug 根因：TSL23 必须在 Host 打开 tasks-index 前制造“持久行多于 session 摘要”的冷启动状态；
     // spec 的 before hook 已经太晚，因此只对该 case 在 beforeSession 的隔离 HOME 中落盘。
     seedTaskIndexRowAuthorityFixture({
-      cliEntryPoint: LUAN_CLI_ENTRYPOINT,
+      cliEntryPoint: QUIN_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "LuanProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "QuinProject"),
     });
   }
   if (workerSpecsContain(specs, "conversation-session-delete-all-archived-tasks.test.ts")) {
     seedDeleteAllArchivedTasksFixture({
-      cliEntryPoint: LUAN_CLI_ENTRYPOINT,
+      cliEntryPoint: QUIN_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "LuanProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "QuinProject"),
     });
   }
   if (
@@ -3070,16 +3070,16 @@ async function resetE2EHome(specs: string[] = []) {
     )
   ) {
     seedTaskTitleMarqueeFixture({
-      cliEntryPoint: LUAN_CLI_ENTRYPOINT,
+      cliEntryPoint: QUIN_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "LuanProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "QuinProject"),
     });
   }
   if (specs.some((spec) => spec.includes("usage-stats-app-usage.test.ts"))) {
     seedAppUsageE2EFixture({
-      cliEntryPoint: LUAN_CLI_ENTRYPOINT,
+      cliEntryPoint: QUIN_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "LuanProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "QuinProject"),
     });
   }
   seedE2EWorkerModelStreamConfig(specs);
@@ -3156,11 +3156,11 @@ function seedE2EPluginCdnZipMarketplace(specs: string[] = []) {
 }
 
 // 把插件 MCP skill lifecycle spec 需要的 installed_plugins.json 写到
-// `~/.luan/cli/plugins/installed_plugins.json`；仅在 spec 命中且 state != not-installed
-// 时执行。注意 storageRoot 在 agent 视角是 `<home>/.luan`，而 pluginStorageRoot
-// 是 `<home>/.luan/cli/plugins`，installed_plugins.json 必须落在后者下面才会被
+// `~/.quin/cli/plugins/installed_plugins.json`；仅在 spec 命中且 state != not-installed
+// 时执行。注意 storageRoot 在 agent 视角是 `<home>/.quin`，而 pluginStorageRoot
+// 是 `<home>/.quin/cli/plugins`，installed_plugins.json 必须落在后者下面才会被
 // bootstrap 的 `listInstalledPluginRecords(pluginStorageRoot)` 读到（见
-// `apps/luan-cli/packages/adapters/src/plugins/marketplace.ts:347`）。
+// `apps/quin-cli/packages/adapters/src/plugins/marketplace.ts:347`）。
 function seedE2EPluginMcpSkillInstalledPlugins(specs: string[] = []) {
   const state = resolvePluginMcpSkillState(specs);
   if (!state || state === "not-installed" || state === "workspace-root") return;
@@ -3171,7 +3171,7 @@ function seedE2EPluginMcpSkillInstalledPlugins(specs: string[] = []) {
   const fixturePath = resolve(DESKTOP_DIR, "test/e2e/fixtures/plugin-mcp-skill", templateName);
   const pluginRoot = resolve(DESKTOP_DIR, "test/e2e/fixtures/plugin-mcp-skill/e2e-plugin-mcp-ping");
   const template = readFileSync(fixturePath, "utf-8").replaceAll("__INSTALL_PATH__", pluginRoot);
-  // pluginStorageRoot = <home>/.luan/cli/plugins
+  // pluginStorageRoot = <home>/.quin/cli/plugins
   const targetDir = resolve(E2E_STORAGE_ROOT, "cli/plugins");
   mkdirSync(targetDir, { recursive: true });
   writeFileSync(resolve(targetDir, "installed_plugins.json"), template, "utf-8");
@@ -3186,13 +3186,13 @@ function seedE2EGitCommitDialogWorkspace(specs: string[] = []) {
     return;
   }
 
-  const workspacePath = resolve(E2E_HOME_DIR, "LuanProject");
+  const workspacePath = resolve(E2E_HOME_DIR, "QuinProject");
   mkdirSync(resolve(workspacePath, "src"), { recursive: true });
   writeFileSync(resolve(workspacePath, "README.md"), "Git commit dialog E2E workspace\n", "utf-8");
   runGitE2ECommand(workspacePath, ["init"]);
   runGitE2ECommand(workspacePath, ["checkout", "-B", "main"]);
-  runGitE2ECommand(workspacePath, ["config", "user.name", "Luan Work E2E"]);
-  runGitE2ECommand(workspacePath, ["config", "user.email", "luan-e2e@example.com"]);
+  runGitE2ECommand(workspacePath, ["config", "user.name", "Quin Work E2E"]);
+  runGitE2ECommand(workspacePath, ["config", "user.email", "quin-e2e@example.com"]);
   runGitE2ECommand(workspacePath, ["add", "README.md"]);
   runGitE2ECommand(workspacePath, ["commit", "-m", "chore: seed git commit dialog e2e"]);
   runGitE2ECommand(workspacePath, ["branch", "e2e-target"]);
@@ -3223,7 +3223,7 @@ function seedE2EStartupState(specs: string[] = []) {
   const useFreshConversationWorkspace = specs.some((spec) =>
     spec.includes("conversation-session-conversation-workspace.test.ts"),
   );
-  const legacyDefaultProjectPath = resolve(E2E_HOME_DIR, "LuanProject");
+  const legacyDefaultProjectPath = resolve(E2E_HOME_DIR, "QuinProject");
   const agentWarmupFixture = AGENT_WARMUP_FIXTURE_SPECS.some((marker) =>
     workerSpecsContain(specs, marker),
   );
@@ -3305,7 +3305,7 @@ function seedE2EStartupState(specs: string[] = []) {
           ? {
               // steer 相关复现需要从当前 worker 的初始 settings 进入 guide 模式；
               // 运行中再改 setting.json 会被 app 启动态写回覆盖，导致实际仍跑 queue。
-              luanInteractionBehavior: "guide",
+              quinInteractionBehavior: "guide",
             }
           : {}),
         providerFamilyConnectionSelections: shouldUseBigmodelAuth
@@ -3331,7 +3331,7 @@ function seedE2EStartupState(specs: string[] = []) {
     JSON.stringify(
       providerReadinessColdStartFixture
         ? {}
-        : // Bug 根因：I20 不验证账号登录，却播种假 Luan Work JWT；带账号身份的旁路请求
+        : // Bug 根因：I20 不验证账号登录，却播种假 Quin Work JWT；带账号身份的旁路请求
           // 会把它发往真实控制面，401 随后弹出登录过期对话框并遮挡目标交互。
           // 该 case 只保留本地 Provider 回放，不注入无关账号身份。
           builtInSubagentModelOverridesSpec
@@ -3355,7 +3355,7 @@ function seedE2EStartupState(specs: string[] = []) {
                             "oauth:bigmodel:user_info": JSON.stringify(E2E_USER_PROFILE),
                           }
                         : {}),
-                      luanjwttoken: E2E_AUTH_TOKEN,
+                      quinjwttoken: E2E_AUTH_TOKEN,
                     },
                   }),
       null,
@@ -3403,8 +3403,8 @@ function usesGitReviewEntryFixture(specs: string[] = []) {
 async function seedE2EGitReviewEntryWorkspace(specs: string[] = []) {
   if (!usesGitReviewEntryFixture(specs)) return;
 
-  const workspacePath = resolve(E2E_HOME_DIR, "LuanProject");
-  const caseRoot = resolve(workspacePath, ".luan-e2e/conversation-session-git-review-entry");
+  const workspacePath = resolve(E2E_HOME_DIR, "QuinProject");
+  const caseRoot = resolve(workspacePath, ".quin-e2e/conversation-session-git-review-entry");
   await mkdir(caseRoot, { recursive: true });
   await runGitReviewEntryCommand(workspacePath, ["init"]);
   await runGitReviewEntryCommand(workspacePath, ["checkout", "-B", "main"]);
@@ -3416,7 +3416,7 @@ async function seedE2EGitReviewEntryWorkspace(specs: string[] = []) {
 }
 
 async function runGitReviewEntryCommand(cwd: string, args: string[]) {
-  await execFileAsync(process.env.LUAN_GIT_BINARY?.trim() || "git", args, {
+  await execFileAsync(process.env.QUIN_GIT_BINARY?.trim() || "git", args, {
     cwd,
     encoding: "utf8",
     windowsHide: true,
@@ -3435,7 +3435,7 @@ function createCorruptOAuthCredentialSeed(authProviderId: string): Record<string
     [`oauth:${BIGMODEL_PROVIDER_ID}:access_token`]: "stale-bigmodel-access-token",
     [`oauth:${BIGMODEL_PROVIDER_ID}:refresh_token`]: "stale-bigmodel-refresh-token",
     [`oauth:${BIGMODEL_PROVIDER_ID}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
-    luanjwttoken: "stale-luan-jwt-token",
+    quinjwttoken: "stale-quin-jwt-token",
   };
 }
 
@@ -3447,7 +3447,7 @@ function createExpiredJwtOAuthCredentialSeed(authProviderId: string): Record<str
     [`oauth:${authProviderId}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
     // Bug 回归 fixture：exp=1 明确早于任意测试运行时间；客户端只解析 exp，
     // 不验证这枚本地测试 JWT 的签名。
-    luanjwttoken: "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJleHAiOjF9.e2e",
+    quinjwttoken: "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJleHAiOjF9.e2e",
   };
 }
 
@@ -3466,7 +3466,7 @@ function shouldSeedGuideInteractionBehavior(specs: string[] = []) {
 // 插件 MCP skill 生命周期 spec 的 spec 名 → seed 状态映射。
 // 状态 A 不写任何 plugin 记录；状态 B 装入并启用；状态 C 装入但通过
 // `config.json#plugins.enabledPlugins[id] = false` 关闭。读取顺序：
-// LUAN_E2E_PLUGIN_MCP_SKILL_STATE 环境变量 > spec 文件名约定。
+// QUIN_E2E_PLUGIN_MCP_SKILL_STATE 环境变量 > spec 文件名约定。
 const PLUGIN_MCP_SKILL_SPEC_PATTERN =
   /conversation-session-plugin-mcp-skill-(not-installed|installed-enabled|installed-disabled|workspace-enabled|workspace-disabled|workspace-inherited|workspace-isolation|workspace-root|workspace-freeze)\.test\.ts/u;
 const PLUGIN_MCP_SKILL_STATES = new Set([
@@ -3494,7 +3494,7 @@ function resolvePluginMcpSkillState(
   | "workspace-root"
   | "workspace-freeze"
   | null {
-  const envState = process.env.LUAN_E2E_PLUGIN_MCP_SKILL_STATE?.trim();
+  const envState = process.env.QUIN_E2E_PLUGIN_MCP_SKILL_STATE?.trim();
   if (envState && PLUGIN_MCP_SKILL_STATES.has(envState)) {
     return envState as Exclude<ReturnType<typeof resolvePluginMcpSkillState>, null>;
   }
@@ -3521,7 +3521,7 @@ function resolvePluginMcpSkillState(
 
 // 状态 A 不需要写任何文件；B/C 才落 fixture。
 // 这一段必须在 `seedUpstreamE2EModelConfig` 之后调用，因为它要 patch
-// 我们刚写好的 `~/.luan/cli/config.json`，把 `plugins.enabledPlugins[id]`
+// 我们刚写好的 `~/.quin/cli/config.json`，把 `plugins.enabledPlugins[id]`
 // 置为 false 以表达"已安装但关闭"。
 function seedE2EPluginMcpSkillState(specs: string[] = []) {
   const state = resolvePluginMcpSkillState(specs);
@@ -3544,7 +3544,7 @@ function seedE2EPluginMcpSkillState(specs: string[] = []) {
   const enabledPlugins = (plugins.enabledPlugins as Record<string, boolean> | undefined) ?? {};
   const pluginId = "e2e-plugin-mcp-ping@e2e-fixture";
   // Bugfix: 安装型 plugin 在 candidate 构造时 defaultEnabled=false（见
-  // apps/luan-cli/packages/adapters/src/plugins/index.ts:resolveCandidates）；
+  // apps/quin-cli/packages/adapters/src/plugins/index.ts:resolveCandidates）；
   // resolveEnabled 用 `config.enabledPlugins[id] ?? defaultEnabled` 判定，
   // 所以 enabled 状态必须显式写 true，不能只 "delete 字段"。
   if (state === "installed-disabled") {
@@ -3561,12 +3561,12 @@ function seedE2EWorkspacePluginState(specs: string[] = []) {
   const state = resolvePluginMcpSkillState(specs);
   if (!state?.startsWith("workspace-")) return;
 
-  const workspacePath = resolve(E2E_HOME_DIR, "LuanProject");
+  const workspacePath = resolve(E2E_HOME_DIR, "QuinProject");
   const userConfigPath = resolve(E2E_CLI_CONFIG_DIR, "config.json");
-  const workspaceConfigPath = resolve(workspacePath, ".luan", "config.json");
+  const workspaceConfigPath = resolve(workspacePath, ".quin", "config.json");
   const pluginId = "e2e-plugin-mcp-ping@e2e-fixture";
   const pluginRoot = resolve(DESKTOP_DIR, "test/e2e/fixtures/plugin-mcp-skill/e2e-plugin-mcp-ping");
-  mkdirSync(resolve(workspacePath, ".luan"), { recursive: true });
+  mkdirSync(resolve(workspacePath, ".quin"), { recursive: true });
   const userConfig = JSON.parse(readFileSync(userConfigPath, "utf-8")) as Record<string, unknown>;
   const userPlugins = (userConfig.plugins as Record<string, unknown> | undefined) ?? {};
   const userEnabledPlugins =
@@ -3629,8 +3629,8 @@ function seedE2EBuiltinWorkspacePluginDisable(specs: string[] = []) {
     return;
   }
 
-  const pluginId = "skill-creator@luan-plugins-official";
-  const workspaceA = resolve(E2E_HOME_DIR, "LuanProject");
+  const pluginId = "skill-creator@quin-plugins-official";
+  const workspaceA = resolve(E2E_HOME_DIR, "QuinProject");
   const workspaceB = resolve(E2E_HOME_DIR, "WorkspaceB");
   const userConfig = JSON.parse(readFileSync(E2E_CLI_CONFIG_FILE, "utf-8")) as Record<
     string,
@@ -3647,10 +3647,10 @@ function seedE2EBuiltinWorkspacePluginDisable(specs: string[] = []) {
   userConfig.plugins = userPlugins;
   writeFileSync(E2E_CLI_CONFIG_FILE, `${JSON.stringify(userConfig, null, 2)}\n`, "utf-8");
 
-  mkdirSync(resolve(workspaceA, ".luan"), { recursive: true });
+  mkdirSync(resolve(workspaceA, ".quin"), { recursive: true });
   mkdirSync(workspaceB, { recursive: true });
   writeFileSync(
-    resolve(workspaceA, ".luan", "config.json"),
+    resolve(workspaceA, ".quin", "config.json"),
     `${JSON.stringify(
       {
         plugins: {
@@ -4093,7 +4093,7 @@ This child must fail before sending a provider request when the Team scope is un
 
   for (const agentsDir of [E2E_USER_AGENTS_DIR, E2E_CLI_AGENTS_DIR]) {
     // 修复原因：CLI runtime 从 storageRoot/agents 加载用户 subagent profile，
-    // 而设置页/历史路径曾使用 .luan/cli/agents。双写只作用于本复现 spec，
+    // 而设置页/历史路径曾使用 .quin/cli/agents。双写只作用于本复现 spec，
     // 避免路径差异让 case 停在 agent type not found，而不是 provider registry 缺失。
     mkdirSync(agentsDir, { recursive: true });
     for (const profile of profileEntries) {
@@ -4446,47 +4446,47 @@ export const config: WebdriverIO.Config = {
       : {}),
     HOME: E2E_HOME_DIR,
     USERPROFILE: E2E_HOME_DIR,
-    // PLM-LC-010 使用非 LUAN_ 前缀验证插件 MCP 的 Claude-compatible env 展开。
+    // PLM-LC-010 使用非 QUIN_ 前缀验证插件 MCP 的 Claude-compatible env 展开。
     // 值只供 fixture 做 hash 比对，工具结果和截图都不得回显原值。
     E2E_PLUGIN_RUNTIME_SECRET: "e2e-plugin-runtime-secret-fixture-20260718",
     ...(pluginNoGitGitHubArchiveE2E
       ? {
           // 真实公网 smoke 必须证明 Agent 没有偷偷回退开发机 Git；不存在的绝对路径会让
           // 任意 Git 调用稳定得到 ENOENT，同时不影响 WDIO runner 自身的进程清理命令。
-          LUAN_GIT_BINARY: resolve(E2E_HOME_DIR, "missing-bin", "git"),
+          QUIN_GIT_BINARY: resolve(E2E_HOME_DIR, "missing-bin", "git"),
         }
       : {}),
-    VITE_LUAN_E2E_STORE_BRIDGE: "1",
-    LUAN_AGENT_SERVER_ARGS_JSON: "",
-    LUAN_AGENT_SERVER_COMMAND: "",
-    LUAN_DATA_BASE_DIR: E2E_HOME_DIR,
-    LUAN_BUILTIN_PROVIDER_CONFIG_FILE:
-      INITIAL_LUAN_BUILTIN_PROVIDER_CONFIG_FILE ?? E2E_DEFAULT_LUAN_BUILTIN_PROVIDER_CONFIG_FILE,
-    LUAN_DESKTOP_APPLICATION_NAME: "Luan Work E2E",
-    LUAN_DESKTOP_HOME_DIR: E2E_HOME_DIR,
-    LUAN_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA: "1",
-    LUAN_DISABLE_FIXED_REMOTE_DEBUGGING_PORT: "1",
-    LUAN_E2E_HOME_DIR: E2E_HOME_DIR,
-    LUAN_E2E_ARTIFACT_DIR: e2eReporter.artifactDir,
-    LUAN_E2E_DEFER_APP_DATA_CLEANUP: "1",
-    LUAN_E2E_RUN_ID: E2E_RUN_ID,
-    LUAN_ENV: "test",
+    VITE_QUIN_E2E_STORE_BRIDGE: "1",
+    QUIN_AGENT_SERVER_ARGS_JSON: "",
+    QUIN_AGENT_SERVER_COMMAND: "",
+    QUIN_DATA_BASE_DIR: E2E_HOME_DIR,
+    QUIN_BUILTIN_PROVIDER_CONFIG_FILE:
+      INITIAL_QUIN_BUILTIN_PROVIDER_CONFIG_FILE ?? E2E_DEFAULT_QUIN_BUILTIN_PROVIDER_CONFIG_FILE,
+    QUIN_DESKTOP_APPLICATION_NAME: "Quin Work E2E",
+    QUIN_DESKTOP_HOME_DIR: E2E_HOME_DIR,
+    QUIN_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA: "1",
+    QUIN_DISABLE_FIXED_REMOTE_DEBUGGING_PORT: "1",
+    QUIN_E2E_HOME_DIR: E2E_HOME_DIR,
+    QUIN_E2E_ARTIFACT_DIR: e2eReporter.artifactDir,
+    QUIN_E2E_DEFER_APP_DATA_CLEANUP: "1",
+    QUIN_E2E_RUN_ID: E2E_RUN_ID,
+    QUIN_ENV: "test",
     ...requestSecurityEndpointEnv(e2eProviderPresetName, upstreamE2EHttpMode),
-    ...(process.env.LUAN_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
+    ...(process.env.QUIN_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
       ? {
-          LUAN_TELEMETRY_PARITY_CAPTURE_PATH: process.env.LUAN_TELEMETRY_PARITY_CAPTURE_PATH,
+          QUIN_TELEMETRY_PARITY_CAPTURE_PATH: process.env.QUIN_TELEMETRY_PARITY_CAPTURE_PATH,
         }
       : {}),
-    ...(process.env.LUAN_TELEMETRY_PARITY_VARIANT?.trim()
+    ...(process.env.QUIN_TELEMETRY_PARITY_VARIANT?.trim()
       ? {
-          LUAN_TELEMETRY_PARITY_VARIANT: process.env.LUAN_TELEMETRY_PARITY_VARIANT,
+          QUIN_TELEMETRY_PARITY_VARIANT: process.env.QUIN_TELEMETRY_PARITY_VARIANT,
         }
       : {}),
   },
   framework: "mocha",
   reporters: ["spec"],
-  maxInstances: Number(process.env.LUAN_E2E_MAX_INSTANCES ?? "1"),
-  maxInstancesPerCapability: Number(process.env.LUAN_E2E_MAX_INSTANCES ?? "1"),
+  maxInstances: Number(process.env.QUIN_E2E_MAX_INSTANCES ?? "1"),
+  maxInstancesPerCapability: Number(process.env.QUIN_E2E_MAX_INSTANCES ?? "1"),
   ...(containerE2E
     ? {
         autoXvfb: true,
@@ -4613,7 +4613,7 @@ export const config: WebdriverIO.Config = {
         await cleanupE2EDirectory("onPrepare", E2E_CHROMIUM_USER_DATA_ROOT_DIR, true);
         // Bug 根因：beforeSession 发生在 WDIO worker 内，而 Electron/ChromeDriver
         // 启动链继承的是 launcher 派生 worker 时的环境。reset mock 若到 worker 才启动，
-        // Main -> Host 会继续请求真实 Luan Work 域名；因此与 upgrade mock 一样在派发 worker
+        // Main -> Host 会继续请求真实 Quin Work 域名；因此与 upgrade mock 一样在派发 worker
         // 前启动，并通过环境把同一个动态端口传给 Electron 和测试控制端。
         await startCodingPlanTeamMockIfNeeded(configuredE2ESpecs);
         if (codingPlanTeamMockBaseUrl) {
@@ -4657,16 +4657,16 @@ export const config: WebdriverIO.Config = {
           if (!E2E_PACKAGED_APP_BINARY_PATH) await stageDesktopE2EAppOutput();
         };
         // 旧覆盖报告只有路径，不能证明源码版本；复用构建不得追认当前工作树。
-        if (process.env.LUAN_E2E_SOURCE_EVIDENCE === "1") {
+        if (process.env.QUIN_E2E_SOURCE_EVIDENCE === "1") {
           await withE2ESourceEvidence({
-            freshBuild: !E2E_PACKAGED_APP_BINARY_PATH && process.env.LUAN_E2E_SKIP_BUILD !== "1",
+            freshBuild: !E2E_PACKAGED_APP_BINARY_PATH && process.env.QUIN_E2E_SKIP_BUILD !== "1",
             captureSources: () => captureWorkspaceSources(REPO_ROOT),
             build: buildAndStage,
             appOutputDir: E2E_APP_OUTPUT_DIR,
             artifactDir: e2eReporter.artifactDir,
           });
         } else await buildAndStage();
-        prepareLuanAgentServer();
+        prepareQuinAgentServer();
       });
     } catch (error) {
       // 修复原因：WDIO 会把 onPrepare 异常记录成 hook error 后继续派发 worker，
@@ -4683,7 +4683,7 @@ export const config: WebdriverIO.Config = {
     });
   },
   async beforeSession(_config, capabilities, specs, cid) {
-    // Bugfix: 现有 e2e 会读写 ~/.luan/v2；如果多个 spec 复用真实 HOME，
+    // Bugfix: 现有 e2e 会读写 ~/.quin/v2；如果多个 spec 复用真实 HOME，
     // 上一个 spec 的凭据、最近项目和 localStorage 会串到下一个 spec，
     // 既污染开发者本机数据，也让“首次启动”类断言变得随机。
     // 这里为 e2e 单独准备隔离 HOME，并在每个 session 启动前重置，保证每个 spec 都从干净环境开始。
@@ -4753,7 +4753,7 @@ export const config: WebdriverIO.Config = {
         await runE2EBeforeSessionSetup({
           cid,
           specs,
-          configureAgentServerEnv: configureLuanAgentServerEnv,
+          configureAgentServerEnv: configureQuinAgentServerEnv,
           configureCodingPlanTeamMockForSpecs,
           recordBeforeSession: e2eReporter.beforeSession,
           resetHome: resetE2EHome,

@@ -1,6 +1,6 @@
 # On-Demand Session Context
 
-`ReadSessionContext` lets the agent use context from another persisted Luan Work session only when a current turn actually needs it.
+`ReadSessionContext` lets the agent use context from another persisted Quin Work session only when a current turn actually needs it.
 
 ## Goals
 

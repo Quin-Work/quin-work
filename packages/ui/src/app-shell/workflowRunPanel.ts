@@ -8,7 +8,7 @@ import {
   readWorkflowRunStopReason,
   type WorkflowRunStopReason,
 } from "@/components/workflow-graph/run-status-presentation.js";
-import type { WorkflowRunActor, WorkflowRunState } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowRunActor, WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import { workflowRunConcurrencyEventLine } from "@/app-shell/workflowRunThrottle.js";
 import type { LocaleFormatters } from "@/i18n/formatters.js";
 

@@ -1,5 +1,5 @@
-import type { StorageScanProgress } from "@luan/services/node";
-import type { StorageRootSpec } from "@luan/shared";
+import type { StorageScanProgress } from "@quin/services/node";
+import type { StorageRootSpec } from "@quin/shared";
 
 export interface StorageScanWorkerData {
   roots: StorageRootSpec[];

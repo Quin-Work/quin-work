@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { VSBuffer, type ConnectionFlowControl } from "@luan/rpc";
+import { VSBuffer, type ConnectionFlowControl } from "@quin/rpc";
 import {
   WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS,
   encodeWebRemoteControlRpcTransportMessage,
@@ -8,7 +8,7 @@ import {
   type WebRemoteControlRpcFramePayload,
   type WebRemoteControlRpcTransportFramePayload,
   type WebRemoteControlRpcTransportPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   createAcknowledgedWebRemoteControlRelayProtocol,
   createWebRemoteControlRelayProtocol,
@@ -37,7 +37,7 @@ function encodeAcknowledgedMessage(
 function isTransportFrame(
   payload: WebRemoteControlRpcTransportPayload,
 ): payload is WebRemoteControlRpcTransportFramePayload {
-  return payload.luan_type === "rpc-frame";
+  return payload.quin_type === "rpc-frame";
 }
 
 function queueBatch(messageSeq: number, outerBytes = 1): AcknowledgedRelayOutboundBatch {
@@ -101,7 +101,7 @@ describe("createWebRemoteControlRelayProtocol", () => {
 
     expect(sent).toEqual([
       {
-        luan_type: "rpc-frame",
+        quin_type: "rpc-frame",
         bridgeSessionId: "bridge-1",
         bridgeGeneration: 2,
         recoveryId: "recovery-1",
@@ -134,13 +134,13 @@ describe("createWebRemoteControlRelayProtocol", () => {
     });
 
     adapter.acceptPayload({
-      luan_type: "rpc-frame",
+      quin_type: "rpc-frame",
       bridgeSessionId: "bridge-other",
       seq: 1,
       dataBase64: "CQk=",
     });
     adapter.acceptPayload({
-      luan_type: "rpc-frame",
+      quin_type: "rpc-frame",
       bridgeSessionId: "bridge-1",
       seq: 1,
       dataBase64: "AQID",
@@ -157,7 +157,7 @@ describe("createWebRemoteControlRelayProtocol", () => {
     });
     adapter.protocol.onMessage((buffer) => {
       received.push({
-        luan_type: "rpc-frame",
+        quin_type: "rpc-frame",
         bridgeSessionId: "received",
         seq: 1,
         dataBase64: String(buffer.byteLength),
@@ -167,7 +167,7 @@ describe("createWebRemoteControlRelayProtocol", () => {
     adapter.dispose();
     adapter.protocol.send(VSBuffer.wrap(new Uint8Array([1, 2, 3])));
     adapter.acceptPayload({
-      luan_type: "rpc-frame",
+      quin_type: "rpc-frame",
       bridgeSessionId: "bridge-1",
       seq: 1,
       dataBase64: "AQID",
@@ -263,25 +263,25 @@ describe("createWebRemoteControlRelayProtocol", () => {
     });
 
     adapter.acceptPayload({
-      luan_type: "rpc-frame",
+      quin_type: "rpc-frame",
       bridgeSessionId: "bridge-1",
       seq: 1,
       dataBase64: "AQ==",
     });
     adapter.acceptPayload({
-      luan_type: "rpc-frame",
+      quin_type: "rpc-frame",
       bridgeSessionId: "bridge-1",
       seq: 1,
       dataBase64: "Ag==",
     });
     adapter.acceptPayload({
-      luan_type: "rpc-frame",
+      quin_type: "rpc-frame",
       bridgeSessionId: "bridge-1",
       seq: 3,
       dataBase64: "Aw==",
     });
     adapter.acceptPayload({
-      luan_type: "rpc-frame",
+      quin_type: "rpc-frame",
       bridgeSessionId: "bridge-1",
       seq: 2,
       dataBase64: "BA==",
@@ -389,7 +389,7 @@ describe("createAcknowledgedWebRemoteControlRelayProtocol", () => {
     expect(received).toEqual([bytes]);
     expect(acknowledgements).toEqual([
       {
-        luan_type: "rpc-frame-ack",
+        quin_type: "rpc-frame-ack",
         ...acknowledgedIdentity,
         ackMessageSeq: 1,
       },
@@ -431,14 +431,14 @@ describe("createAcknowledgedWebRemoteControlRelayProtocol", () => {
 
     const totalBeforeAck = adapter.unacknowledgedBytes;
     adapter.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       ackMessageSeq: 2,
       bridgeSessionId: "foreign-bridge",
     });
     expect(adapter.unacknowledgedBytes).toBe(totalBeforeAck);
     adapter.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       ackMessageSeq: 1,
     });
@@ -446,14 +446,14 @@ describe("createAcknowledgedWebRemoteControlRelayProtocol", () => {
     expect(adapter.unacknowledgedBytes).toBeLessThan(totalBeforeAck);
     expect(drained).toBe(0);
     adapter.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       ackMessageSeq: 2,
     });
     expect(adapter.unacknowledgedBytes).toBe(0);
     expect(drained).toBe(1);
     adapter.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       ackMessageSeq: 1,
     });
@@ -464,14 +464,14 @@ describe("createAcknowledgedWebRemoteControlRelayProtocol", () => {
       faults.push(fault.reasonCode);
     });
     adapter.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       ackMessageSeq: 3,
     });
     expect(faults).toEqual(["remote.rpcFrame.futureAck"]);
     expect(adapter.isDegraded()).toBe(true);
     adapter.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       ackMessageSeq: 4,
     });
@@ -488,7 +488,7 @@ describe("createAcknowledgedWebRemoteControlRelayProtocol", () => {
     });
     partial.protocol.send(VSBuffer.wrap(new Uint8Array([1])));
     partial.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       ackMessageSeq: 1,
     });
@@ -513,7 +513,7 @@ describe("createAcknowledgedWebRemoteControlRelayProtocol", () => {
     expect(measured).toHaveLength(2);
     expect(adapter.unacknowledgedBytes).toBe(74);
     adapter.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       ackMessageSeq: 1,
     });
@@ -554,12 +554,12 @@ describe("createAcknowledgedWebRemoteControlRelayProtocol", () => {
         messageSeq: 2,
       })[0]!,
     );
-    expect(attempts.at(-1)?.luan_type).toBe("rpc-frame-ack");
+    expect(attempts.at(-1)?.quin_type).toBe("rpc-frame-ack");
 
     sendAll = true;
     attempts.length = 0;
     expect(adapter.flushPendingFrames()).toBe(true);
-    expect(attempts[0]).toMatchObject({ luan_type: "rpc-frame-ack", ackMessageSeq: 2 });
+    expect(attempts[0]).toMatchObject({ quin_type: "rpc-frame-ack", ackMessageSeq: 2 });
     const flushedFrames = attempts.filter(isTransportFrame);
     expect(flushedFrames).toHaveLength(expectedOutbound.length - 1);
     expect(flushedFrames[0]).toBe(secondAttempt);
@@ -752,14 +752,14 @@ describe("createAcknowledgedWebRemoteControlRelayProtocol", () => {
     now = 45_001;
 
     adapter.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       bridgeSessionId: "foreign-bridge",
       ackMessageSeq: 1,
     });
     expect(faults).toHaveLength(0);
     adapter.acceptPayload({
-      luan_type: "rpc-frame-ack",
+      quin_type: "rpc-frame-ack",
       ...acknowledgedIdentity,
       ackMessageSeq: 1,
     });

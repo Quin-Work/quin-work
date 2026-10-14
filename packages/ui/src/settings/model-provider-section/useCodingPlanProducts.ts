@@ -1,4 +1,4 @@
-import type { CodingPlanBatchPreviewResponse } from "@luan/shared";
+import type { CodingPlanBatchPreviewResponse } from "@quin/shared";
 import { useCallback } from "react";
 import {
   codingPlanSurfaceUnavailable,

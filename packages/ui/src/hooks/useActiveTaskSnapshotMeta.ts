@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import type { LuanTaskMeta } from "@luan/shared";
-import { useLuanSessionService } from "@/hooks/useLuanSessionService.js";
-import { luanSessionSnapshotToTaskMeta } from "@/lib/luanSessionProjection.js";
+import type { QuinTaskMeta } from "@quin/shared";
+import { useQuinSessionService } from "@/hooks/useQuinSessionService.js";
+import { quinSessionSnapshotToTaskMeta } from "@/lib/quinSessionProjection.js";
 
 export function resolveImmediateActiveTaskSnapshotMeta(
-  previousSnapshotMeta: LuanTaskMeta | null,
+  previousSnapshotMeta: QuinTaskMeta | null,
   taskId: string | null,
-  taskMetaFromLists?: LuanTaskMeta | null,
+  taskMetaFromLists?: QuinTaskMeta | null,
 ) {
   if (!taskId || taskMetaFromLists) {
     return null;
@@ -32,14 +32,14 @@ export function useActiveTaskSnapshotMeta(
   taskId: string | null,
   preferredRemoteSessionId?: string | null,
   workspaceIdentity?: string,
-  taskMetaFromLists?: LuanTaskMeta | null,
+  taskMetaFromLists?: QuinTaskMeta | null,
 ) {
-  const luanSessionService = useLuanSessionService(
+  const quinSessionService = useQuinSessionService(
     workspacePath,
     preferredRemoteSessionId,
     workspaceIdentity,
   );
-  const [snapshotMeta, setSnapshotMeta] = useState<LuanTaskMeta | null>(null);
+  const [snapshotMeta, setSnapshotMeta] = useState<QuinTaskMeta | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,8 +64,8 @@ export function useActiveTaskSnapshotMeta(
       };
     }
 
-    void luanSessionService
-      // active header 只需要 session meta/标题兜底，走 Luan Protocol 的轻量读取，
+    void quinSessionService
+      // active header 只需要 session meta/标题兜底，走 Quin Protocol 的轻量读取，
       // 避免继续经 legacy snapshot 把大任务消息整包拉回 UI。
       .readSession({
         workspacePath,
@@ -77,7 +77,7 @@ export function useActiveTaskSnapshotMeta(
         if (cancelled) {
           return;
         }
-        setSnapshotMeta(luanSessionSnapshotToTaskMeta(snapshot));
+        setSnapshotMeta(quinSessionSnapshotToTaskMeta(snapshot));
       })
       .catch(() => {
         if (cancelled) {
@@ -89,7 +89,7 @@ export function useActiveTaskSnapshotMeta(
     return () => {
       cancelled = true;
     };
-  }, [luanSessionService, taskId, taskMetaFromLists, workspaceIdentity, workspacePath]);
+  }, [quinSessionService, taskId, taskMetaFromLists, workspaceIdentity, workspacePath]);
 
   return snapshotMeta;
 }

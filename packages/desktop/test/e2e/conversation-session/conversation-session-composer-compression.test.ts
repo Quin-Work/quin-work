@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { NodePersonalProviderConfigRepository } from "@luan/provider-node";
+import { NodePersonalProviderConfigRepository } from "@quin/provider-node";
 import {
-  LUAN_CUA_OFFICIAL_PLUGIN_ID,
+  QUIN_CUA_OFFICIAL_PLUGIN_ID,
   TID_LOGIN_USE_API_KEY_BUTTON,
   TID_TASK_SETTINGS_BUTTON,
   TID_CHAT_MODEL_SELECT_TRIGGER,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   DEFAULT_WORKSPACE,
@@ -31,7 +31,7 @@ import { skipOccupationOnboardingIfPresent } from "../helpers/occupation-onboard
 
 const CASE_NAME = "conversation-session-composer-compression";
 const evidence = join(
-  process.env.LUAN_E2E_ARTIFACT_DIR ?? join(process.cwd(), ".e2e-artifacts"),
+  process.env.QUIN_E2E_ARTIFACT_DIR ?? join(process.cwd(), ".e2e-artifacts"),
   CASE_NAME,
 );
 
@@ -197,7 +197,7 @@ describe("Composer 七档压缩", () => {
             localePreference: "zh-CN",
           }),
         );
-        const configFile = join(paths.homeDir, ".luan", "cli", "config.json");
+        const configFile = join(paths.homeDir, ".quin", "cli", "config.json");
         const config = JSON.parse(
           await readFile(configFile, "utf8").catch((error: NodeJS.ErrnoException) => {
             if (error.code === "ENOENT") return "{}";
@@ -214,7 +214,7 @@ describe("Composer 七档压缩", () => {
               enabled: true,
               enabledPlugins: {
                 ...config.plugins?.enabledPlugins,
-                [LUAN_CUA_OFFICIAL_PLUGIN_ID]: true,
+                [QUIN_CUA_OFFICIAL_PLUGIN_ID]: true,
               },
             },
           }),

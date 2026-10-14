@@ -16,44 +16,44 @@ import { basename, dirname, join } from "node:path";
 import { PassThrough } from "node:stream";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { IDisposable, Event } from "@luan/rpc";
+import type { IDisposable, Event } from "@quin/rpc";
 import {
   getRemoteRuntimeToolsForPlatform,
-  LUAN_AGENT_RUNTIME,
-  LUAN_RUNTIME_ENV_KEY,
-  LUAN_VERSION,
-} from "@luan/shared";
+  QUIN_AGENT_RUNTIME,
+  QUIN_RUNTIME_ENV_KEY,
+  QUIN_VERSION,
+} from "@quin/shared";
 import type {
   IRemoteBackend,
   StdioStream,
-} from "@luan/server/remote/backend.js";
-import { deployLuanAgentRuntime } from "@luan/server/remote/luanAgentDeploy.js";
-import { deployServer } from "@luan/server/remote/deploy.js";
+} from "@quin/server/remote/backend.js";
+import { deployQuinAgentRuntime } from "@quin/server/remote/quinAgentDeploy.js";
+import { deployServer } from "@quin/server/remote/deploy.js";
 import {
   createRemoteComponentVersionResolver,
   deployNodeRuntime,
-} from "@luan/server/remote/remoteAssetDeployDecision.js";
-import { buildRemoteExecutableReplaceCommand } from "@luan/server/remote/deployShared.js";
-import { ensureRemoteReleaseDirFromCdn } from "@luan/server/remote/remoteAssetCache.js";
+} from "@quin/server/remote/remoteAssetDeployDecision.js";
+import { buildRemoteExecutableReplaceCommand } from "@quin/server/remote/deployShared.js";
+import { ensureRemoteReleaseDirFromCdn } from "@quin/server/remote/remoteAssetCache.js";
 import {
   fetchRemoteDownloadManifest,
   type RemoteAssetInstaller,
-} from "@luan/server/remote/remoteAssetInstaller.js";
-import { createTarGzArchive } from "@luan/server/remote/localTarGz.js";
-import { buildRemoteAgentBundleWrapper } from "@luan/server/remote/luanAgentBundleWrapper.js";
+} from "@quin/server/remote/remoteAssetInstaller.js";
+import { createTarGzArchive } from "@quin/server/remote/localTarGz.js";
+import { buildRemoteAgentBundleWrapper } from "@quin/server/remote/quinAgentBundleWrapper.js";
 import {
   REMOTE_AGENT_OFFICIAL_PLUGIN_INCLUDED_TOP_LEVEL_PATHS,
   REMOTE_AGENT_OFFICIAL_PLUGIN_PACKAGE_NAMES,
   REMOTE_AGENT_OFFICIAL_PLUGIN_REQUIRED_RELATIVE_PATHS,
-} from "@luan/server/remote/luanAgentOfficialPluginAssets.js";
+} from "@quin/server/remote/quinAgentOfficialPluginAssets.js";
 
 const retiredProtocolPrefix = `${"a"}${"cp"}`;
 const retiredProxyRuntimeId = `${retiredProtocolPrefix}-proxy-runtime`;
-// 远端 Luan Work Agent bundle 文件名（与 REMOTE_AGENT_BUNDLE_NAME 保持一致）。
-const REMOTE_AGENT_BUNDLE_FILE_NAME = "luan.cjs";
-const REMOTE_AGENT_WRAPPER_FILE_NAME = "luan-agent";
+// 远端 Quin Work Agent bundle 文件名（与 REMOTE_AGENT_BUNDLE_NAME 保持一致）。
+const REMOTE_AGENT_BUNDLE_FILE_NAME = "quin.cjs";
+const REMOTE_AGENT_WRAPPER_FILE_NAME = "quin-agent";
 const BROWSER_USE_REQUIRED_RELATIVE_PATHS = [
-  // node_repl 宿主已抽成 @luan/node-repl-host，browser-use 不再产出 dist/mcp/server.js。
+  // node_repl 宿主已抽成 @quin/node-repl-host，browser-use 不再产出 dist/mcp/server.js。
   "browser-use-plugin/docs/api.json",
   "browser-use-plugin/docs/documents.json",
   "browser-use-plugin/docs/overview.md",
@@ -127,9 +127,9 @@ const LEGACY_REMOTE_TEST_AGENT_RUNTIME: Record<
   glm: {
     binaryKind: "native-binary",
     bundledResourceDir: "glm",
-    version: LUAN_AGENT_RUNTIME.version,
+    version: QUIN_AGENT_RUNTIME.version,
     resolveEntrySegments: (platform) => [
-      resolveTestPlatformBinaryName("luan-agent", platform),
+      resolveTestPlatformBinaryName("quin-agent", platform),
     ],
   },
 };
@@ -205,7 +205,7 @@ class FakeRemoteBackend implements IRemoteBackend {
   ) {
     this.commandPlans = options.commandPlans ?? [];
     this.serverVersions = options.serverVersions?.slice() ?? [
-      options.serverVersion ?? LUAN_VERSION,
+      options.serverVersion ?? QUIN_VERSION,
     ];
     this.lockCloseCode = options.lockCloseCode ?? 0;
     this.lockAcquireGate = options.lockAcquireGate;
@@ -231,19 +231,19 @@ class FakeRemoteBackend implements IRemoteBackend {
     const lockOwner = command.match(/\.holder-([\w-]+)\.sh/u)?.[1];
     if (lockOwner) {
       return createLockHolderStream(
-        `luan-deploy-lock-acquired:${lockOwner}`,
+        `quin-deploy-lock-acquired:${lockOwner}`,
         this.lockReleaseMarkers,
         this.lockCloseCode,
         this.lockAcquireGate,
       );
     }
 
-    const versionCommand = `"${"$HOME"}"'/.luan/server/node' "${"$HOME"}"'/.luan/server/luan-server.cjs' --version`;
+    const versionCommand = `"${"$HOME"}"'/.quin/server/node' "${"$HOME"}"'/.quin/server/quin-server.cjs' --version`;
     if (command === versionCommand) {
       const versionSource =
         this.serverVersions.length > 1
           ? this.serverVersions.shift()!
-          : (this.serverVersions[0] ?? LUAN_VERSION);
+          : (this.serverVersions[0] ?? QUIN_VERSION);
       const version =
         typeof versionSource === "function" ? versionSource() : versionSource;
       return createClosedStream(`${version}\n`);
@@ -266,8 +266,8 @@ class FakeRemoteBackend implements IRemoteBackend {
   async exists(remotePath: string): Promise<boolean> {
     return (
       this.remoteFiles.has(remotePath) ||
-      remotePath === "~/.luan/server/node" ||
-      remotePath === "~/.luan/server/luan-server.cjs"
+      remotePath === "~/.quin/server/node" ||
+      remotePath === "~/.quin/server/quin-server.cjs"
     );
   }
 
@@ -342,9 +342,9 @@ class FailFirstGlmUploadRemoteBackend extends FakeRemoteBackend {
   override async upload(localPath: string, remotePath: string): Promise<void> {
     if (
       this.shouldFailGlmUpload &&
-      (remotePath === "~/.luan/server/agents/glm/luan.cjs.new" ||
+      (remotePath === "~/.quin/server/agents/glm/quin.cjs.new" ||
         remotePath.startsWith(
-          "~/.luan/server/agents/glm/luan.cjs.new-",
+          "~/.quin/server/agents/glm/quin.cjs.new-",
         ))
     ) {
       this.shouldFailGlmUpload = false;
@@ -437,7 +437,7 @@ async function stageRemoteRuntimeRelease(
   },
 ): Promise<void> {
   const platformKey = `${options.platform}-${options.arch}`;
-  const releaseDir = join(rootDir, "releases", LUAN_VERSION);
+  const releaseDir = join(rootDir, "releases", QUIN_VERSION);
   const nodeDir = join(releaseDir, "node", platformKey);
   const serverDir = join(releaseDir, "server");
   const nodePtyDir = join(releaseDir, "node-pty", platformKey);
@@ -447,7 +447,7 @@ async function stageRemoteRuntimeRelease(
   await mkdir(nodePtyDir, { recursive: true });
   await writeFile(join(nodeDir, "node"), "node runtime", "utf8");
   await writeFile(
-    join(serverDir, "luan-server.cjs"),
+    join(serverDir, "quin-server.cjs"),
     "// remote server bundle\n",
     "utf8",
   );
@@ -512,7 +512,7 @@ async function stageRemoteRuntimeRelease(
     const binaryDir = join(releaseDir, runtime.bundledResourceDir, platformKey);
     await mkdir(binaryDir, { recursive: true });
     await writeFile(join(binaryDir, binaryName), `${provider} binary`, "utf8");
-    // Luan Work Agent（glm）远端不再发原生二进制，而是发编译产物 luan.cjs，
+    // Quin Work Agent（glm）远端不再发原生二进制，而是发编译产物 quin.cjs，
     // 由远端已部署的 node 通过 wrapper 执行，故 source release 需提供该 bundle。
     if (provider === "glm") {
       await writeFile(
@@ -562,17 +562,17 @@ function createFullyDeployedRemoteFiles(
 ): Record<string, string> {
   const [platform] = platformKey.split("-") as ["linux" | "darwin", string];
   const files: Record<string, string> = {
-    "~/.luan/server/build/Release/pty.node": "deployed node-pty",
+    "~/.quin/server/build/Release/pty.node": "deployed node-pty",
   };
   if (platform === "darwin") {
-    files["~/.luan/server/build/Release/spawn-helper"] =
+    files["~/.quin/server/build/Release/spawn-helper"] =
       "deployed spawn helper";
   }
 
   for (const [provider, runtime] of Object.entries(
     LEGACY_REMOTE_TEST_AGENT_RUNTIME,
   )) {
-    const remoteProviderDir = `~/.luan/server/agents/${runtime.bundledResourceDir}`;
+    const remoteProviderDir = `~/.quin/server/agents/${runtime.bundledResourceDir}`;
     files[`${remoteProviderDir}/.version`] = `${runtime.version}\n`;
     if (runtime.binaryKind === "node-script") {
       files[`${remoteProviderDir}/.bundle-meta.json`] = JSON.stringify({
@@ -588,7 +588,7 @@ function createFullyDeployedRemoteFiles(
         ] = "claude native binary";
       }
     } else if (provider === "glm") {
-      // Luan Work Agent 远端部署后：wrapper（luan-agent）+ 编译产物 bundle（luan.cjs）。
+      // Quin Work Agent 远端部署后：wrapper（quin-agent）+ 编译产物 bundle（quin.cjs）。
       const entrySegments = runtime.resolveEntrySegments(platform);
       const wrapperName = entrySegments[entrySegments.length - 1];
       if (wrapperName) {
@@ -610,13 +610,13 @@ function createFullyDeployedRemoteFiles(
   }
 
   for (const { runtime, version } of getRemoteRuntimeToolsForPlatform(platform)) {
-    files[`~/.luan/server/tools/${runtime.bundledResourceDir}/.version`] =
+    files[`~/.quin/server/tools/${runtime.bundledResourceDir}/.version`] =
       `${version}\n`;
     const entrySegments = runtime.resolveEntrySegments(platform);
     const binaryName = entrySegments[entrySegments.length - 1];
     if (binaryName) {
       files[
-        `~/.luan/server/tools/${runtime.bundledResourceDir}/${binaryName}`
+        `~/.quin/server/tools/${runtime.bundledResourceDir}/${binaryName}`
       ] = `${runtime.bundledResourceDir} binary`;
     }
   }
@@ -653,7 +653,7 @@ function addMatchingGlmArtifactIdentity(
   if (!glm) {
     throw new Error("missing glm component in staged manifest");
   }
-  remoteFiles["~/.luan/server/.asset-components/glm.json"] = JSON.stringify({
+  remoteFiles["~/.quin/server/.asset-components/glm.json"] = JSON.stringify({
     id: "glm",
     version,
     sha256: glm.sha256,
@@ -667,7 +667,7 @@ function addMatchingServerBundleArtifactIdentity(
   platformKey: RemotePlatformKey,
 ): void {
   const serverBundle = findManifestComponent(manifest, "server-bundle");
-  remoteFiles["~/.luan/server/.asset-components/server-bundle.json"] =
+  remoteFiles["~/.quin/server/.asset-components/server-bundle.json"] =
     JSON.stringify({
       id: "server-bundle",
       version: serverBundle.version,
@@ -707,15 +707,15 @@ async function writeTestOfficialPluginPackages(repoDir: string): Promise<void> {
       const manifestPath = join(
         repoDir,
         "apps",
-        "luan-cli",
+        "quin-cli",
         "packages",
         pluginName,
-        ".luan-plugin",
+        ".quin-plugin",
         "plugin.json",
       );
       await mkdir(dirname(manifestPath), { recursive: true });
       const pluginManifestName =
-        pluginName === "luan-cua-plugin"
+        pluginName === "quin-cua-plugin"
           ? "computer-use"
           : pluginName.replace(/-plugin$/u, "");
       await writeFile(
@@ -731,7 +731,7 @@ async function writeTestOfficialPluginPackages(repoDir: string): Promise<void> {
         (relativePath) => relativePath.startsWith(`${pluginName}/`),
       )
         .map((relativePath) => relativePath.slice(pluginName.length + 1))
-        .filter((relativePath) => relativePath !== ".luan-plugin/plugin.json");
+        .filter((relativePath) => relativePath !== ".quin-plugin/plugin.json");
       await Promise.all(
         requiredAssetPaths.map(async (relativePath) => {
           const assetPath = join(pluginRoot, ...relativePath.split("/"));
@@ -756,7 +756,7 @@ function resolveRemoteComponentCacheDirForTest(
     .update(componentVersion)
     .digest("hex")
     .slice(0, 16);
-  return `~/.luan/server/asset-cache/components/${platformArch}/${componentId}/${cacheSegment}`;
+  return `~/.quin/server/asset-cache/components/${platformArch}/${componentId}/${cacheSegment}`;
 }
 
 async function stageRemoteAssetArchive(
@@ -767,8 +767,8 @@ async function stageRemoteAssetArchive(
     useLegacyFileName?: boolean;
   },
 ): Promise<void> {
-  const sourceReleaseDir = join(mockCdnDir, "releases", LUAN_VERSION);
-  const outputVersionDir = join(outputRoot, LUAN_VERSION);
+  const sourceReleaseDir = join(mockCdnDir, "releases", QUIN_VERSION);
+  const outputVersionDir = join(outputRoot, QUIN_VERSION);
   const platformKey = options?.platformKey ?? "linux-arm64";
   const archiveFileName = options?.useLegacyFileName
     ? "remote-assets.tar.gz"
@@ -817,8 +817,8 @@ function buildRemoteComponentArtifactSpecs(
   const specs: RemoteComponentArtifactSpec[] = [
     {
       id: "server-bundle",
-      version: `${LUAN_VERSION}-server-bundle`,
-      artifactPath: `components/${platformKey}/server-bundle/${LUAN_VERSION}-server-bundle.tar.gz`,
+      version: `${QUIN_VERSION}-server-bundle`,
+      artifactPath: `components/${platformKey}/server-bundle/${QUIN_VERSION}-server-bundle.tar.gz`,
       mount: "server",
       sourcePath: "server",
     },
@@ -940,8 +940,8 @@ async function stageRemoteComponentArtifacts(
   options?: StageRemoteComponentArtifactsOptions,
 ): Promise<RemoteComponentManifest> {
   const platformKey = options?.platformKey ?? "linux-arm64";
-  const sourceReleaseDir = join(mockCdnDir, "releases", LUAN_VERSION);
-  const outputVersionDir = join(outputRoot, LUAN_VERSION);
+  const sourceReleaseDir = join(mockCdnDir, "releases", QUIN_VERSION);
+  const outputVersionDir = join(outputRoot, QUIN_VERSION);
   const componentSpecs = buildRemoteComponentArtifactSpecs(platformKey);
   const components: RemoteComponentManifestItem[] = [];
 
@@ -964,13 +964,13 @@ async function stageRemoteComponentArtifacts(
   const manifest = options?.mutateManifest
     ? options.mutateManifest({
         schemaVersion: 1,
-        appVersion: LUAN_VERSION,
+        appVersion: QUIN_VERSION,
         platformArch: platformKey,
         components,
       })
     : {
         schemaVersion: 1,
-        appVersion: LUAN_VERSION,
+        appVersion: QUIN_VERSION,
         platformArch: platformKey,
         components,
       };
@@ -993,13 +993,13 @@ async function computeDevelopmentAgentAssetsSha256ForTest(
   cliBundlePath: string,
 ): Promise<string> {
   const hash = createHash("sha256");
-  hash.update("bundle:luan.cjs\n");
+  hash.update("bundle:quin.cjs\n");
   hash.update(await readFile(cliBundlePath));
   for (const packageName of OFFICIAL_PLUGIN_PACKAGE_NAMES) {
     const packageRoot = join(
       repoDir,
       "apps",
-      "luan-cli",
+      "quin-cli",
       "packages",
       packageName,
     );
@@ -1112,7 +1112,7 @@ async function computePathContentSha256(path: string): Promise<string> {
 }
 
 function toVersionedArtifactRequestPath(artifactPath: string): string {
-  return `/${LUAN_VERSION}/${artifactPath}`;
+  return `/${QUIN_VERSION}/${artifactPath}`;
 }
 
 function toComponentArtifactRequestPath(artifactPath: string): string {
@@ -1183,28 +1183,28 @@ async function createStaticFileServer(
 const tempDirs: string[] = [];
 const originalCwd = process.cwd();
 const originalRemoteDevAgentBundleEnv =
-  process.env.LUAN_REMOTE_DEV_AGENT_BUNDLE;
-const originalLuanRuntimeEnv = process.env[LUAN_RUNTIME_ENV_KEY];
+  process.env.QUIN_REMOTE_DEV_AGENT_BUNDLE;
+const originalQuinRuntimeEnv = process.env[QUIN_RUNTIME_ENV_KEY];
 const DEV_CLI_BUNDLE_TEST_SUFFIX = join(
   "apps",
-  "luan-cli",
+  "quin-cli",
   "packages",
   "cli",
   "dist",
-  "luan.cjs",
+  "quin.cjs",
 );
 
 afterEach(async () => {
   process.chdir(originalCwd);
   if (originalRemoteDevAgentBundleEnv === undefined) {
-    delete process.env.LUAN_REMOTE_DEV_AGENT_BUNDLE;
+    delete process.env.QUIN_REMOTE_DEV_AGENT_BUNDLE;
   } else {
-    process.env.LUAN_REMOTE_DEV_AGENT_BUNDLE = originalRemoteDevAgentBundleEnv;
+    process.env.QUIN_REMOTE_DEV_AGENT_BUNDLE = originalRemoteDevAgentBundleEnv;
   }
-  if (originalLuanRuntimeEnv === undefined) {
-    delete process.env[LUAN_RUNTIME_ENV_KEY];
+  if (originalQuinRuntimeEnv === undefined) {
+    delete process.env[QUIN_RUNTIME_ENV_KEY];
   } else {
-    process.env[LUAN_RUNTIME_ENV_KEY] = originalLuanRuntimeEnv;
+    process.env[QUIN_RUNTIME_ENV_KEY] = originalQuinRuntimeEnv;
   }
   await Promise.all(
     tempDirs.splice(0).map((dir) => rm(dir, { force: true, recursive: true })),
@@ -1213,7 +1213,7 @@ afterEach(async () => {
 
 describe("deployServer legacy agent node-script bundle deployment", () => {
   it("调用方已串行化部署时不创建远端 install-root lock", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -1249,7 +1249,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("rechecks the server version after acquiring the install-root lock", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -1264,7 +1264,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       "linux-arm64",
     );
     const backend = new FakeRemoteBackend(remoteFiles, {
-      serverVersions: ["previous-version", LUAN_VERSION],
+      serverVersions: ["previous-version", QUIN_VERSION],
     });
 
     const deployed = await deployServer(
@@ -1279,13 +1279,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     ).toHaveLength(2);
     expect(backend.commands.join("\n")).toContain(".deploy.lock.holder-");
     expect(backend.lockReleaseMarkers[0]).toMatch(
-      /^luan-deploy-lock-release:/u,
+      /^quin-deploy-lock-release:/u,
     );
     expect(backend.uploads).toEqual([]);
   });
 
   it("waits for the install-root lock before pinning the deployment manifest", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     const cdnRoot = join(rootDir, "cdn");
@@ -1304,7 +1304,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     });
     const backend = new FakeRemoteBackend(remoteFiles, { lockAcquireGate });
     const cdnServer = await createStaticFileServer(cdnRoot);
-    const manifestPath = `/${LUAN_VERSION}/manifest-linux-arm64.json`;
+    const manifestPath = `/${QUIN_VERSION}/manifest-linux-arm64.json`;
 
     try {
       const deployPromise = deployServer(
@@ -1332,7 +1332,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("部署与 lock release 同时失败时应保留两个错误", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const backend = new FakeRemoteBackend({}, { lockCloseCode: 91 });
 
@@ -1356,8 +1356,8 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
 
   it("node-runtime 已安装语义版本时应忽略 expectedVersion 的内容 hash 后缀", async () => {
     const backend = new FakeRemoteBackend({
-      "~/.luan/server/node": "node",
-      "~/.luan/server/.asset-components/node-runtime.json":
+      "~/.quin/server/node": "node",
+      "~/.quin/server/.asset-components/node-runtime.json":
         '{"id":"node-runtime","version":"v22.16.0+aaaaaaaaaaaa","platformArch":"linux-arm64"}\n',
     });
     const installed: string[] = [];
@@ -1385,7 +1385,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("旧 proxy runtime 资源选择应被忽略且不部署 proxy runtime", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -1408,14 +1408,14 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/agents/glm/luan.cjs.new",
+        "~/.quin/server/agents/glm/quin.cjs.new",
       ),
     ).toBe(true);
     expect(
       backend.uploads.some(
         (upload) =>
           upload.remotePath ===
-          `~/.luan/server/${retiredProxyRuntimeId}.tar.gz`,
+          `~/.quin/server/${retiredProxyRuntimeId}.tar.gz`,
       ),
     ).toBe(false);
     expect(
@@ -1426,7 +1426,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("server 版本相同但远端缺少 node-pty 时应补传", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -1446,13 +1446,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/build/Release/pty.node.new",
+        "~/.quin/server/build/Release/pty.node.new",
       ),
     ).toBe(true);
   });
 
   it("server 版本相同但远端主 server 缺少 sync channel 时应补传主 server", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -1482,7 +1482,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/luan-server.cjs.new",
+        "~/.quin/server/quin-server.cjs.new",
       ),
     ).toBe(true);
     expect(backend.commands.join("\n")).toContain("skill-sync");
@@ -1495,12 +1495,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       "importMarketplaceSourceArchive",
     );
     expect(backend.commands.join("\n")).toContain(
-      "__luan_rpc_nested_uint8array_v1",
+      "__quin_rpc_nested_uint8array_v1",
     );
   });
 
   it("忽略历史资源包选择并部署完整默认远端资源", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -1523,7 +1523,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/agents/glm/luan.cjs.new",
+        "~/.quin/server/agents/glm/quin.cjs.new",
       ),
     ).toBe(true);
     expect(
@@ -1534,38 +1534,38 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/build/Release/pty.node.new",
+        "~/.quin/server/build/Release/pty.node.new",
       ),
     ).toBe(true);
     expect(
       backend.uploads.some(
         (upload) =>
           upload.remotePath ===
-          `~/.luan/server/${retiredProxyRuntimeId}.tar.gz`,
+          `~/.quin/server/${retiredProxyRuntimeId}.tar.gz`,
       ),
     ).toBe(false);
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/tools/bfs/bfs.new",
+        "~/.quin/server/tools/bfs/bfs.new",
       ),
     ).toBe(true);
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/tools/ripgrep/rg.new",
+        "~/.quin/server/tools/ripgrep/rg.new",
       ),
     ).toBe(true);
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/tools/ugrep/ugrep.new",
+        "~/.quin/server/tools/ugrep/ugrep.new",
       ),
     ).toBe(true);
   });
 
   it("darwin server 版本相同但远端缺少 spawn-helper 时应补传", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir, {
@@ -1588,31 +1588,31 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/build/Release/spawn-helper.new",
+        "~/.quin/server/build/Release/spawn-helper.new",
       ),
     ).toBe(true);
     expect(
       backend.uploads.some((upload) =>
-        upload.remotePath.includes("~/.luan/server/tools/bfs/"),
+        upload.remotePath.includes("~/.quin/server/tools/bfs/"),
       ),
     ).toBe(false);
     expect(
       backend.uploads.some((upload) =>
-        upload.remotePath.includes("~/.luan/server/tools/ugrep/"),
+        upload.remotePath.includes("~/.quin/server/tools/ugrep/"),
       ),
     ).toBe(false);
   });
 
   it("旧 codex 资源选择应被忽略，不再重新部署 codex", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
     await mkdir(mockCdnDir, { recursive: true });
 
     const backend = new FakeRemoteBackend({
-      "~/.luan/server/agents/codex/.version": `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.codex.version}\n`,
-      "~/.luan/server/agents/codex/.bundle-meta.json": JSON.stringify({
+      "~/.quin/server/agents/codex/.version": `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.codex.version}\n`,
+      "~/.quin/server/agents/codex/.bundle-meta.json": JSON.stringify({
         provider: "codex",
         version: LEGACY_REMOTE_TEST_AGENT_RUNTIME.codex.version,
         platform: "darwin-arm64",
@@ -1634,25 +1634,25 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(deployed).toBe(false);
     expect(
       backend.uploads.some(
-        (upload) => upload.remotePath === "~/.luan/server/agents/codex.tar.gz",
+        (upload) => upload.remotePath === "~/.quin/server/agents/codex.tar.gz",
       ),
     ).toBe(false);
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/agents/glm/luan.cjs.new",
+        "~/.quin/server/agents/glm/quin.cjs.new",
       ),
     ).toBe(true);
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/tools/ripgrep/rg.new",
+        "~/.quin/server/tools/ripgrep/rg.new",
       ),
     ).toBe(true);
   });
 
   it("版本和 bundle meta 都匹配时应跳过 codex 重新部署", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -1664,12 +1664,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       platform: "linux-arm64",
     });
     const backend = new FakeRemoteBackend({
-      "~/.luan/server/agents/codex/.version": `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.codex.version}\n`,
-      "~/.luan/server/agents/codex/.bundle-meta.json": matchingMeta,
-      [`~/.luan/server/agents/codex/node_modules/@zed-industries/codex-${retiredProtocolPrefix}/bin/codex-${retiredProtocolPrefix}.js`]:
+      "~/.quin/server/agents/codex/.version": `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.codex.version}\n`,
+      "~/.quin/server/agents/codex/.bundle-meta.json": matchingMeta,
+      [`~/.quin/server/agents/codex/node_modules/@zed-industries/codex-${retiredProtocolPrefix}/bin/codex-${retiredProtocolPrefix}.js`]:
         "codex entry",
-      "~/.luan/server/tools/ripgrep/.version": "v14.1.1-1\n",
-      "~/.luan/server/tools/ripgrep/rg": "ripgrep binary",
+      "~/.quin/server/tools/ripgrep/.version": "v14.1.1-1\n",
+      "~/.quin/server/tools/ripgrep/rg": "ripgrep binary",
     });
 
     const deployed = await deployServer(
@@ -1687,19 +1687,19 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(deployed).toBe(false);
     expect(
       backend.uploads.some(
-        (upload) => upload.remotePath === "~/.luan/server/agents/codex.tar.gz",
+        (upload) => upload.remotePath === "~/.quin/server/agents/codex.tar.gz",
       ),
     ).toBe(false);
     expect(
       backend.uploads.some(
         (upload) =>
-          upload.remotePath === "~/.luan/server/tools/ripgrep/rg.new",
+          upload.remotePath === "~/.quin/server/tools/ripgrep/rg.new",
       ),
     ).toBe(false);
   });
 
   it("darwin-arm64 版本和 bundle meta 匹配时应跳过 codex 重新部署", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir, {
@@ -1714,12 +1714,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       platform: "darwin-arm64",
     });
     const backend = new FakeRemoteBackend({
-      "~/.luan/server/agents/codex/.version": `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.codex.version}\n`,
-      "~/.luan/server/agents/codex/.bundle-meta.json": matchingMeta,
-      [`~/.luan/server/agents/codex/node_modules/@zed-industries/codex-${retiredProtocolPrefix}/bin/codex-${retiredProtocolPrefix}.js`]:
+      "~/.quin/server/agents/codex/.version": `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.codex.version}\n`,
+      "~/.quin/server/agents/codex/.bundle-meta.json": matchingMeta,
+      [`~/.quin/server/agents/codex/node_modules/@zed-industries/codex-${retiredProtocolPrefix}/bin/codex-${retiredProtocolPrefix}.js`]:
         "codex entry",
-      "~/.luan/server/tools/ripgrep/.version": "v13.0.0-10\n",
-      "~/.luan/server/tools/ripgrep/rg": "ripgrep binary",
+      "~/.quin/server/tools/ripgrep/.version": "v13.0.0-10\n",
+      "~/.quin/server/tools/ripgrep/rg": "ripgrep binary",
     });
 
     const deployed = await deployServer(
@@ -1737,19 +1737,19 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(deployed).toBe(false);
     expect(
       backend.uploads.some(
-        (upload) => upload.remotePath === "~/.luan/server/agents/codex.tar.gz",
+        (upload) => upload.remotePath === "~/.quin/server/agents/codex.tar.gz",
       ),
     ).toBe(false);
     expect(
       backend.uploads.some(
         (upload) =>
-          upload.remotePath === "~/.luan/server/tools/ripgrep/rg.new",
+          upload.remotePath === "~/.quin/server/tools/ripgrep/rg.new",
       ),
     ).toBe(false);
   });
 
   it("claude 0.29.2 版本和 bundle meta 匹配时不要求 native binary", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir, {
@@ -1764,10 +1764,10 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       platform: "linux-x64",
     });
     const backend = new FakeRemoteBackend({
-      [`~/.luan/server/agents/${retiredProtocolPrefix}/.version`]: `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.claude.version}\n`,
-      [`~/.luan/server/agents/${retiredProtocolPrefix}/.bundle-meta.json`]:
+      [`~/.quin/server/agents/${retiredProtocolPrefix}/.version`]: `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.claude.version}\n`,
+      [`~/.quin/server/agents/${retiredProtocolPrefix}/.bundle-meta.json`]:
         matchingMeta,
-      [`~/.luan/server/agents/${retiredProtocolPrefix}/dist/index.js`]:
+      [`~/.quin/server/agents/${retiredProtocolPrefix}/dist/index.js`]:
         "claude entry",
     });
 
@@ -1788,13 +1788,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       backend.uploads.some(
         (upload) =>
           upload.remotePath ===
-          `~/.luan/server/agents/${retiredProtocolPrefix}.tar.gz`,
+          `~/.quin/server/agents/${retiredProtocolPrefix}.tar.gz`,
       ),
     ).toBe(false);
   });
 
   it("旧 claude 资源选择应被忽略，不再因 patch fingerprint 重新部署 claude", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir, {
@@ -1805,7 +1805,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     const localProviderDir = join(
       mockCdnDir,
       "releases",
-      LUAN_VERSION,
+      QUIN_VERSION,
       retiredProtocolPrefix,
       "linux-x64",
       LEGACY_REMOTE_TEST_AGENT_RUNTIME.claude.bundledResourceDir,
@@ -1826,15 +1826,15 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     );
 
     const backend = new FakeRemoteBackend({
-      [`~/.luan/server/agents/${retiredProtocolPrefix}/.version`]: `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.claude.version}\n`,
-      [`~/.luan/server/agents/${retiredProtocolPrefix}/.bundle-meta.json`]:
+      [`~/.quin/server/agents/${retiredProtocolPrefix}/.version`]: `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.claude.version}\n`,
+      [`~/.quin/server/agents/${retiredProtocolPrefix}/.bundle-meta.json`]:
         JSON.stringify({
           provider: "claude",
           version: LEGACY_REMOTE_TEST_AGENT_RUNTIME.claude.version,
           platform: "linux-x64",
           patchFingerprint: "patch-old",
         }),
-      [`~/.luan/server/agents/${retiredProtocolPrefix}/dist/index.js`]:
+      [`~/.quin/server/agents/${retiredProtocolPrefix}/dist/index.js`]:
         "claude entry",
     });
 
@@ -1855,18 +1855,18 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       backend.uploads.some(
         (upload) =>
           upload.remotePath ===
-          `~/.luan/server/agents/${retiredProtocolPrefix}.tar.gz`,
+          `~/.quin/server/agents/${retiredProtocolPrefix}.tar.gz`,
       ),
     ).toBe(false);
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/agents/glm/luan.cjs.new",
+        "~/.quin/server/agents/glm/quin.cjs.new",
       ),
     ).toBe(true);
   });
 
-  it("默认部署只处理 Luan Work Agent，旧 node-script meta 不再阻断", async () => {
+  it("默认部署只处理 Quin Work Agent，旧 node-script meta 不再阻断", async () => {
     const backend = new FakeRemoteBackend();
     const installedFiles: string[] = [];
     const installedDirectories: Array<{
@@ -1888,7 +1888,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       },
     };
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -1899,19 +1899,19 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     );
 
     expect(installedFiles).toEqual([
-      "glm:~/.luan/server/agents/glm/luan.cjs",
+      "glm:~/.quin/server/agents/glm/quin.cjs",
     ]);
     expect(installedDirectories).toEqual([
       {
         componentId: "glm",
-        remoteDir: "~/.luan/server/agents/glm/packages",
+        remoteDir: "~/.quin/server/agents/glm/packages",
         sourceRelativePath: "glm/linux-arm64/packages",
       },
     ]);
     expect(
       backend.uploads.some(
         (upload) =>
-          upload.remotePath === "~/.luan/server/agents/glm/luan-agent.new",
+          upload.remotePath === "~/.quin/server/agents/glm/quin-agent.new",
       ),
     ).toBe(false);
 
@@ -1919,14 +1919,14 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       backend.commands.some(
         (command) =>
           command.includes(
-            `/.luan/server/agents/${retiredProtocolPrefix}/.version`,
+            `/.quin/server/agents/${retiredProtocolPrefix}/.version`,
           ) &&
           command.includes(LEGACY_REMOTE_TEST_AGENT_RUNTIME.claude.version),
       ),
     ).toBe(false);
   });
 
-  it("强制部署 Luan Work Agent 时应要求 installer 刷新 glm 缓存", async () => {
+  it("强制部署 Quin Work Agent 时应要求 installer 刷新 glm 缓存", async () => {
     const backend = new FakeRemoteBackend();
     const installRequests: Array<{
       componentId: string;
@@ -1943,7 +1943,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       },
     };
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -1960,7 +1960,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     ]);
   });
 
-  it("WSL 部署 Luan Work Agent wrapper 时应走上传避免 shell 提前展开", async () => {
+  it("WSL 部署 Quin Work Agent wrapper 时应走上传避免 shell 提前展开", async () => {
     const backend = new FakeWslRemoteBackend();
     const installedFiles: string[] = [];
     const installedDirectories: string[] = [];
@@ -1974,7 +1974,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       },
     };
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -1984,7 +1984,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       { log: () => undefined, logWarn: () => undefined },
     );
 
-    const wrapperTempPath = `~/.luan/server/agents/glm/${REMOTE_AGENT_WRAPPER_FILE_NAME}.new`;
+    const wrapperTempPath = `~/.quin/server/agents/glm/${REMOTE_AGENT_WRAPPER_FILE_NAME}.new`;
     expect(backend.uploads.map((upload) => upload.remotePath)).toContain(
       wrapperTempPath,
     );
@@ -1995,7 +1995,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       '"$runtime_root/node"',
     );
     expect(installedDirectories).toEqual([
-      "glm:~/.luan/server/agents/glm/packages",
+      "glm:~/.quin/server/agents/glm/packages",
     ]);
     expect(
       backend.commands.some(
@@ -2009,9 +2009,9 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   it("WSL 已有坏 wrapper 时即使版本匹配也应重写", async () => {
     const remoteFiles = createFullyDeployedRemoteFiles("linux-arm64");
     remoteFiles[
-      `~/.luan/server/agents/glm/${REMOTE_AGENT_WRAPPER_FILE_NAME}`
+      `~/.quin/server/agents/glm/${REMOTE_AGENT_WRAPPER_FILE_NAME}`
     ] =
-      '#!/bin/sh\nset -eu\nruntime_root="/home/dev/.luan/server"\nexec "/node" "/home/dev/.luan/server/agents/glm/luan.cjs" ""\n';
+      '#!/bin/sh\nset -eu\nruntime_root="/home/dev/.quin/server"\nexec "/node" "/home/dev/.quin/server/agents/glm/quin.cjs" ""\n';
     const backend = new FakeWslRemoteBackend(remoteFiles);
     const installedFiles: string[] = [];
     const installedDirectories: string[] = [];
@@ -2025,7 +2025,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       },
     };
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -2036,22 +2036,22 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     );
 
     expect(installedFiles).toEqual([
-      "glm:~/.luan/server/agents/glm/luan.cjs",
+      "glm:~/.quin/server/agents/glm/quin.cjs",
     ]);
     expect(backend.uploads.map((upload) => upload.remotePath)).toContain(
-      `~/.luan/server/agents/glm/${REMOTE_AGENT_WRAPPER_FILE_NAME}.new`,
+      `~/.quin/server/agents/glm/${REMOTE_AGENT_WRAPPER_FILE_NAME}.new`,
     );
     expect(installedDirectories).toEqual([
-      "glm:~/.luan/server/agents/glm/packages",
+      "glm:~/.quin/server/agents/glm/packages",
     ]);
   });
 
-  it("Luan Work Agent 版本匹配但远端缺 builtin plugin 资产时应复用 cache 补部署 packages", async () => {
-    const remoteOfficialPluginDir = "~/.luan/server/agents/glm/packages";
+  it("Quin Work Agent 版本匹配但远端缺 builtin plugin 资产时应复用 cache 补部署 packages", async () => {
+    const remoteOfficialPluginDir = "~/.quin/server/agents/glm/packages";
     const remoteFiles = createFullyDeployedRemoteFiles("linux-arm64");
     remoteFiles[remoteOfficialPluginDir] = "directory marker";
     delete remoteFiles[
-      "~/.luan/server/agents/glm/packages/skill-creator-plugin/.luan-plugin/plugin.json"
+      "~/.quin/server/agents/glm/packages/skill-creator-plugin/.quin-plugin/plugin.json"
     ];
     // SSH / Docker backend 的 exists 契约只检查普通文件，目录即使存在也会返回 false。
     const backend = new FakeFileOnlyExistsRemoteBackend(remoteFiles, [
@@ -2084,7 +2084,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       },
     };
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -2099,13 +2099,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         componentId: "glm",
         forceRefresh: false,
         kind: "file",
-        remotePath: "~/.luan/server/agents/glm/luan.cjs",
+        remotePath: "~/.quin/server/agents/glm/quin.cjs",
       },
       {
         componentId: "glm",
         forceRefresh: false,
         kind: "directory",
-        remoteDir: "~/.luan/server/agents/glm/packages",
+        remoteDir: "~/.quin/server/agents/glm/packages",
       },
     ]);
     const permissionRepairCommand = backend.commands.find((command) =>
@@ -2115,15 +2115,15 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect.stringContaining("if [ -d "),
     );
     expect(permissionRepairCommand).toContain(
-      "/.luan/server/agents/glm/packages",
+      "/.quin/server/agents/glm/packages",
     );
-    expect(permissionRepairCommand).not.toContain("/.luan/plugins");
+    expect(permissionRepairCommand).not.toContain("/.quin/plugins");
   });
 
   it("GLM 制品 hash 和 builtin plugin 资产都匹配时不应修复权限", async () => {
     const remoteFiles = createFullyDeployedRemoteFiles("linux-arm64");
-    remoteFiles["~/.luan/server/agents/glm/.version"] = "旧版本标签\n";
-    remoteFiles["~/.luan/server/.asset-components/glm.json"] = JSON.stringify({
+    remoteFiles["~/.quin/server/agents/glm/.version"] = "旧版本标签\n";
+    remoteFiles["~/.quin/server/.asset-components/glm.json"] = JSON.stringify({
       id: "glm",
       version: "旧版本标签",
       sha256: TEST_GLM_ARTIFACT_SHA256,
@@ -2144,7 +2144,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       },
     };
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -2164,9 +2164,9 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
 
   it("GLM 版本相同但制品 hash 变化时应重新部署并修复旧目录权限", async () => {
     const remoteFiles = createFullyDeployedRemoteFiles("linux-arm64");
-    remoteFiles["~/.luan/server/.asset-components/glm.json"] = JSON.stringify({
+    remoteFiles["~/.quin/server/.asset-components/glm.json"] = JSON.stringify({
       id: "glm",
-      version: LUAN_AGENT_RUNTIME.version,
+      version: QUIN_AGENT_RUNTIME.version,
       sha256: "b".repeat(64),
       platformArch: "linux-arm64",
     });
@@ -2206,7 +2206,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       },
     };
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -2221,27 +2221,27 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     );
     expect(permissionRepairCommandIndex).toBeGreaterThanOrEqual(0);
     expect(backend.commands[permissionRepairCommandIndex]).toContain(
-      "/.luan/server/agents/glm/packages",
+      "/.quin/server/agents/glm/packages",
     );
     expect(installRequests).toEqual([
       {
         componentId: "glm",
         forceRefresh: false,
         kind: "file",
-        remotePath: "~/.luan/server/agents/glm/luan.cjs",
+        remotePath: "~/.quin/server/agents/glm/quin.cjs",
       },
       {
         componentId: "glm",
         forceRefresh: false,
         kind: "directory",
-        remoteDir: "~/.luan/server/agents/glm/packages",
+        remoteDir: "~/.quin/server/agents/glm/packages",
       },
     ]);
   });
 
-  it("Luan Work Agent 升级时权限修复失败仍应尝试替换 packages", async () => {
+  it("Quin Work Agent 升级时权限修复失败仍应尝试替换 packages", async () => {
     const remoteFiles = createFullyDeployedRemoteFiles("linux-arm64");
-    remoteFiles["~/.luan/server/agents/glm/.version"] = "3.3.3\n";
+    remoteFiles["~/.quin/server/agents/glm/.version"] = "3.3.3\n";
     const backend = new FakeRemoteBackend(remoteFiles, {
       commandPlans: [
         {
@@ -2263,7 +2263,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     };
     const warnings: string[] = [];
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -2279,14 +2279,14 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ),
     ).toBe(true);
     expect(installRequests).toEqual([
-      "glm:directory:~/.luan/server/agents/glm/packages",
-      "glm:file:~/.luan/server/agents/glm/luan.cjs",
+      "glm:directory:~/.quin/server/agents/glm/packages",
+      "glm:file:~/.quin/server/agents/glm/quin.cjs",
     ]);
   });
 
-  it("Luan Work Agent 升级时 chmod 失败后 packages 替换失败不应继续更新 bundle", async () => {
+  it("Quin Work Agent 升级时 chmod 失败后 packages 替换失败不应继续更新 bundle", async () => {
     const remoteFiles = createFullyDeployedRemoteFiles("linux-arm64");
-    remoteFiles["~/.luan/server/agents/glm/.version"] = "3.3.3\n";
+    remoteFiles["~/.quin/server/agents/glm/.version"] = "3.3.3\n";
     const backend = new FakeRemoteBackend(remoteFiles, {
       commandPlans: [
         {
@@ -2309,7 +2309,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     };
 
     await expect(
-      deployLuanAgentRuntime(
+      deployQuinAgentRuntime(
         backend,
         { platform: "linux", arch: "arm64" },
         {
@@ -2321,7 +2321,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     ).rejects.toThrow("packages replace failed");
 
     expect(installRequests).toEqual([
-      "glm:directory:~/.luan/server/agents/glm/packages",
+      "glm:directory:~/.quin/server/agents/glm/packages",
     ]);
   });
 
@@ -2348,27 +2348,27 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
 
   it("开发态缺少 Browser client 时应在上传前拒绝残缺插件", async () => {
     const rootDir = await mkdtemp(
-      join(tmpdir(), "luan-remote-dev-agent-missing-browser-client-"),
+      join(tmpdir(), "quin-remote-dev-agent-missing-browser-client-"),
     );
     tempDirs.push(rootDir);
     const repoDir = join(rootDir, "z-code");
     const cliBundlePath = join(
       repoDir,
       "apps",
-      "luan-cli",
+      "quin-cli",
       "packages",
       "cli",
       "dist",
-      "luan.cjs",
+      "quin.cjs",
     );
     await mkdir(dirname(cliBundlePath), { recursive: true });
-    await writeFile(cliBundlePath, "console.log('dev luan agent');\n", "utf8");
+    await writeFile(cliBundlePath, "console.log('dev quin agent');\n", "utf8");
     await writeTestOfficialPluginPackages(repoDir);
     await rm(
       join(
         repoDir,
         "apps",
-        "luan-cli",
+        "quin-cli",
         "packages",
         "browser-use-plugin",
         "scripts",
@@ -2376,8 +2376,8 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ),
     );
     process.chdir(repoDir);
-    process.env.LUAN_REMOTE_DEV_AGENT_BUNDLE = "1";
-    process.env[LUAN_RUNTIME_ENV_KEY] = "development";
+    process.env.QUIN_REMOTE_DEV_AGENT_BUNDLE = "1";
+    process.env[QUIN_RUNTIME_ENV_KEY] = "development";
 
     const backend = new FakeRemoteBackend();
     const installer: RemoteAssetInstaller = {
@@ -2391,7 +2391,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     };
 
     await expect(
-      deployLuanAgentRuntime(
+      deployQuinAgentRuntime(
         backend,
         { platform: "linux", arch: "arm64" },
         {
@@ -2405,25 +2405,25 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(backend.uploads).toEqual([]);
   });
 
-  it("开发态 SSH 部署应上传本地 luan.cjs 并生成远端 wrapper", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-dev-agent-"));
+  it("开发态 SSH 部署应上传本地 quin.cjs 并生成远端 wrapper", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-dev-agent-"));
     tempDirs.push(rootDir);
     const repoDir = join(rootDir, "z-code");
     const cliBundlePath = join(
       repoDir,
       "apps",
-      "luan-cli",
+      "quin-cli",
       "packages",
       "cli",
       "dist",
-      "luan.cjs",
+      "quin.cjs",
     );
     await mkdir(dirname(cliBundlePath), { recursive: true });
-    await writeFile(cliBundlePath, "console.log('dev luan agent');\n", "utf8");
+    await writeFile(cliBundlePath, "console.log('dev quin agent');\n", "utf8");
     await writeTestOfficialPluginPackages(repoDir);
     process.chdir(repoDir);
-    process.env.LUAN_REMOTE_DEV_AGENT_BUNDLE = "1";
-    process.env[LUAN_RUNTIME_ENV_KEY] = "development";
+    process.env.QUIN_REMOTE_DEV_AGENT_BUNDLE = "1";
+    process.env[QUIN_RUNTIME_ENV_KEY] = "development";
 
     const backend = new FakeRemoteBackend();
     const installedFiles: string[] = [];
@@ -2440,7 +2440,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       },
     };
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -2454,9 +2454,9 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(installedFiles).toEqual([]);
     const devBundleUpload = backend.uploads.find(
       (upload) =>
-        upload.remotePath === "~/.luan/server/agents/glm/luan.cjs.new" ||
+        upload.remotePath === "~/.quin/server/agents/glm/quin.cjs.new" ||
         upload.remotePath.startsWith(
-          "~/.luan/server/agents/glm/luan.cjs.new-",
+          "~/.quin/server/agents/glm/quin.cjs.new-",
         ),
     );
     expect(
@@ -2465,7 +2465,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       backend.commands.some(
         (command) =>
-          command.includes("luan-agent.new") && command.includes("luan.cjs"),
+          command.includes("quin-agent.new") && command.includes("quin.cjs"),
       ),
     ).toBe(true);
     expect(
@@ -2475,7 +2475,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       upload.remotePath.includes("/agents/glm/packages.tar.gz-"),
     );
     expect(officialPluginUpload?.remotePath).toMatch(
-      /^~\/.luan\/server\/agents\/glm\/packages\.tar\.gz-[\w-]+$/u,
+      /^~\/.quin\/server\/agents\/glm\/packages\.tar\.gz-[\w-]+$/u,
     );
     expect(
       backend.commands.some(
@@ -2503,44 +2503,44 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
 
   it.each([true, false])("开发态标记相同时按实际 bundle 是否一致决定跳过上传：%s", async (bundleMatches) => {
     const rootDir = await mkdtemp(
-      join(tmpdir(), "luan-remote-dev-agent-skip-"),
+      join(tmpdir(), "quin-remote-dev-agent-skip-"),
     );
     tempDirs.push(rootDir);
     const repoDir = join(rootDir, "z-code");
     const cliBundlePath = join(
       repoDir,
       "apps",
-      "luan-cli",
+      "quin-cli",
       "packages",
       "cli",
       "dist",
-      "luan.cjs",
+      "quin.cjs",
     );
     await mkdir(dirname(cliBundlePath), { recursive: true });
     await writeFile(
       cliBundlePath,
-      "console.log('same dev luan agent');\n",
+      "console.log('same dev quin agent');\n",
       "utf8",
     );
     await writeTestOfficialPluginPackages(repoDir);
     process.chdir(repoDir);
-    process.env.LUAN_REMOTE_DEV_AGENT_BUNDLE = "1";
-    process.env[LUAN_RUNTIME_ENV_KEY] = "development";
+    process.env.QUIN_REMOTE_DEV_AGENT_BUNDLE = "1";
+    process.env[QUIN_RUNTIME_ENV_KEY] = "development";
 
     const devVersion = await computeDevelopmentAgentAssetsSha256ForTest(
       repoDir,
       cliBundlePath,
     );
     const backend = new FakeRemoteBackend({
-      "~/.luan/server/agents/glm/.version": `${LUAN_AGENT_RUNTIME.version}\n`,
-      "~/.luan/server/agents/glm/.dev-version": `${devVersion}\n`,
-      "~/.luan/server/agents/glm/luan-agent": "dev wrapper",
-      "~/.luan/server/agents/glm/luan.cjs": bundleMatches
-        ? "console.log('same dev luan agent');\n"
+      "~/.quin/server/agents/glm/.version": `${QUIN_AGENT_RUNTIME.version}\n`,
+      "~/.quin/server/agents/glm/.dev-version": `${devVersion}\n`,
+      "~/.quin/server/agents/glm/quin-agent": "dev wrapper",
+      "~/.quin/server/agents/glm/quin.cjs": bundleMatches
+        ? "console.log('same dev quin agent');\n"
         : "old published bundle without PAT support",
       ...Object.fromEntries(
         OFFICIAL_PLUGIN_REQUIRED_RELATIVE_PATHS.map((relativePath) => [
-          `~/.luan/server/agents/glm/packages/${relativePath}`,
+          `~/.quin/server/agents/glm/packages/${relativePath}`,
           `dev official plugin ${relativePath}`,
         ]),
       ),
@@ -2559,7 +2559,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       },
     };
 
-    await deployLuanAgentRuntime(
+    await deployQuinAgentRuntime(
       backend,
       { platform: "linux", arch: "arm64" },
       {
@@ -2571,7 +2571,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     );
 
     expect(installedFiles).toEqual([]);
-    expect(backend.uploads.some((upload) => upload.remotePath.endsWith("luan.cjs.new"))).toBe(!bundleMatches);
+    expect(backend.uploads.some((upload) => upload.remotePath.endsWith("quin.cjs.new"))).toBe(!bundleMatches);
     expect(
       backend.commands.some((command) =>
         command.includes("command chmod -R u+rwX"),
@@ -2580,7 +2580,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("darwin 远端强制部署时应上传 node-pty 的 spawn-helper", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir, {
@@ -2602,13 +2602,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/build/Release/spawn-helper.new",
+        "~/.quin/server/build/Release/spawn-helper.new",
       ),
     ).toBe(true);
   });
 
   it("远端覆盖替换应绕过 shell alias/function 并强制覆盖", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -2649,7 +2649,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       return;
     }
 
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-replace-cmd-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-replace-cmd-"));
     tempDirs.push(rootDir);
     const sourcePath = join(rootDir, "node.new");
     const targetPath = join(rootDir, "node");
@@ -2683,7 +2683,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("远端 replace 命令非 0 退出时应立即中断部署", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -2693,7 +2693,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       {
         commandPlans: [
           {
-            matcher: /command mv -f .*luan-server\.cjs/,
+            matcher: /command mv -f .*quin-server\.cjs/,
             exitCode: 23,
             stderrText: "mock mv failed",
           },
@@ -2712,13 +2712,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ),
     ).rejects.toThrow(/exit code 23/);
     expect(backend.lockReleaseMarkers[0]).toMatch(
-      /^luan-deploy-lock-release:/u,
+      /^quin-deploy-lock-release:/u,
     );
   });
 
   it("生产态未接入 CDN 下载占位时应抛出明确错误", async () => {
     const backend = new FakeRemoteBackend({
-      "~/.luan/server/agents/codex/.version": "0.0.0\n",
+      "~/.quin/server/agents/codex/.version": "0.0.0\n",
     });
 
     await expect(
@@ -2727,7 +2727,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         { platform: "linux", arch: "arm64" },
         {
           force: false,
-          remoteCacheDir: "/tmp/luan-remote-cache",
+          remoteCacheDir: "/tmp/quin-remote-cache",
         },
       ),
     ).rejects.toThrow(
@@ -2737,7 +2737,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
 
   it("生产态 remoteCdnBaseUrl 固定到旧版本时应前置报错", async () => {
     const backend = new FakeRemoteBackend({
-      "~/.luan/server/agents/codex/.version": "0.0.0\n",
+      "~/.quin/server/agents/codex/.version": "0.0.0\n",
     });
 
     await expect(
@@ -2747,15 +2747,15 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         {
           force: false,
           remoteCdnBaseUrl:
-            "https://cdn.example.com/luan/electron/releases-sandbox/fix-small-issues/0.2.7",
-          remoteCacheDir: "/tmp/luan-remote-cache",
+            "https://cdn.example.com/quin/electron/releases-sandbox/fix-small-issues/0.2.7",
+          remoteCacheDir: "/tmp/quin-remote-cache",
         },
       ),
     ).rejects.toThrow(/remoteCdnBaseUrl 版本不匹配/);
   });
 
   it("生产态 manifest 存在时应优先下载组件产物并写入 cache（不走 legacy 整包）", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -2773,7 +2773,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     }
     try {
       const remoteFiles = {
-        "~/.luan/server/agents/codex/.version": "0.0.0\n",
+        "~/.quin/server/agents/codex/.version": "0.0.0\n",
       };
       addMatchingServerBundleArtifactIdentity(
         remoteFiles,
@@ -2798,29 +2798,29 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/luan.cjs.new",
+          "~/.quin/server/agents/glm/quin.cjs.new",
         ),
       ).toBe(true);
       expect(
         backend.uploads.some(
           (upload) =>
-            upload.remotePath === "~/.luan/server/agents/codex.tar.gz",
+            upload.remotePath === "~/.quin/server/agents/codex.tar.gz",
         ),
       ).toBe(false);
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/tools/ripgrep/rg.new",
+          "~/.quin/server/tools/ripgrep/rg.new",
         ),
       ).toBe(true);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(1);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/remote-assets-linux-arm64.tar.gz`,
+          `/${QUIN_VERSION}/remote-assets-linux-arm64.tar.gz`,
         ),
       ).toBe(0);
       expect(
@@ -2834,7 +2834,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("本地下载后上传通过注入的远程资源网络出口获取 manifest 和组件", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -2874,7 +2874,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         remoteAssetFetch.mock.calls.some(([input]) =>
           String(input).endsWith(
-            `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+            `/${QUIN_VERSION}/manifest-linux-arm64.json`,
           ),
         ),
       ).toBe(true);
@@ -2887,7 +2887,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/luan.cjs.new",
+          "~/.quin/server/agents/glm/quin.cjs.new",
         ),
       ).toBe(true);
     } finally {
@@ -2897,7 +2897,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("远程资源网络出口失败时不回退 global fetch", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const directFetch = vi
       .spyOn(globalThis, "fetch")
@@ -2913,7 +2913,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
             remoteAssetNetwork: { fetch: remoteAssetFetch },
             remoteCdnBaseUrl: "https://remote-assets.example.test",
             remoteCacheDir: join(rootDir, "remote-cache"),
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: "linux-arm64",
             componentIds: ["glm"],
           },
@@ -2928,7 +2928,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("mock-cdn 版本目录存在但缺目标平台组件时应回退 CDN cache", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -2962,13 +2962,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       );
 
       const nodeUpload = backend.uploads.find((upload) =>
-        upload.remotePath.startsWith("~/.luan/server/node.new-"),
+        upload.remotePath.startsWith("~/.quin/server/node.new-"),
       );
       expect(deployed).toBe(true);
       expect(nodeUpload?.localPath).toContain(remoteCacheDir);
       expect(nodeUpload?.localPath).not.toContain(mockCdnDir);
       expect(
-        cdnServer.getRequestCount(`/${LUAN_VERSION}/manifest-linux-x64.json`),
+        cdnServer.getRequestCount(`/${QUIN_VERSION}/manifest-linux-x64.json`),
       ).toBeGreaterThan(0);
     } finally {
       await cdnServer.close();
@@ -2976,7 +2976,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("mock manifest 存在但 GLM 文件缺失时应使用 CDN SHA 决策与部署", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     const cdnSourceDir = join(rootDir, "cdn-source");
@@ -2992,10 +2992,10 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       join(
         cdnSourceDir,
         "releases",
-        LUAN_VERSION,
+        QUIN_VERSION,
         "glm",
         "linux-arm64",
-        "luan.cjs",
+        "quin.cjs",
       ),
       "new CDN GLM bytes under the same semantic version",
       "utf8",
@@ -3016,10 +3016,10 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       join(
         mockCdnDir,
         "releases",
-        LUAN_VERSION,
+        QUIN_VERSION,
         "glm",
         "linux-arm64",
-        "luan.cjs",
+        "quin.cjs",
       ),
     );
     const remoteFiles = createFullyDeployedRemoteFiles("linux-arm64");
@@ -3041,7 +3041,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/luan.cjs.new",
+          "~/.quin/server/agents/glm/quin.cjs.new",
         ),
       ).toBe(true);
       expect(backend.commands.join("\n")).toContain(cdnGlm?.sha256);
@@ -3051,7 +3051,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("本地上传的 GLM hash 变化时不应复用完整的旧语义版本 cache", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3087,7 +3087,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     );
     await mkdir(staleComponentDir, { recursive: true });
     await writeFile(join(staleComponentDir, ".ready"), "ready\n", "utf8");
-    await writeFile(join(staleComponentDir, "luan.cjs"), "stale glm bundle");
+    await writeFile(join(staleComponentDir, "quin.cjs"), "stale glm bundle");
     for (const relativePath of OFFICIAL_PLUGIN_REQUIRED_RELATIVE_PATHS) {
       const stalePluginPath = join(
         staleComponentDir,
@@ -3105,7 +3105,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       "linux-arm64",
     );
     delete remoteFiles[
-      "~/.luan/server/agents/glm/packages/skill-creator-plugin/.luan-plugin/plugin.json"
+      "~/.quin/server/agents/glm/packages/skill-creator-plugin/.quin-plugin/plugin.json"
     ];
     const cdnServer = await createStaticFileServer(cdnRoot);
 
@@ -3126,7 +3126,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         backend.uploads.some((upload) =>
           upload.remotePath.startsWith(
-            "~/.luan/server/agents/glm/packages.tar.gz-",
+            "~/.quin/server/agents/glm/packages.tar.gz-",
           ),
         ),
       ).toBe(true);
@@ -3145,14 +3145,14 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
             glmComponent.sha256,
             "packages",
             "skill-creator-plugin",
-            ".luan-plugin",
+            ".quin-plugin",
             "plugin.json",
           ),
           "utf8",
         ),
       ).resolves.toContain("glm official plugin");
       await expect(
-        readFile(join(staleComponentDir, "luan.cjs"), "utf8"),
+        readFile(join(staleComponentDir, "quin.cjs"), "utf8"),
       ).resolves.toBe("stale glm bundle");
     } finally {
       await cdnServer.close();
@@ -3160,7 +3160,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("并发预热复用 release 锁后仍应按当前 required paths 补齐残缺 component cache", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3196,9 +3196,9 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     );
     await mkdir(staleComponentDir, { recursive: true });
     await writeFile(join(staleComponentDir, ".ready"), "ready\n", "utf8");
-    await writeFile(join(staleComponentDir, "luan.cjs"), "stale glm bundle");
+    await writeFile(join(staleComponentDir, "quin.cjs"), "stale glm bundle");
     const requiredReleasePath =
-      "glm/linux-arm64/packages/skill-creator-plugin/.luan-plugin/plugin.json";
+      "glm/linux-arm64/packages/skill-creator-plugin/.quin-plugin/plugin.json";
     const cdnServer = await createStaticFileServer(cdnRoot);
 
     try {
@@ -3208,7 +3208,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
             {
               remoteCdnBaseUrl: cdnServer.baseUrl,
               remoteCacheDir,
-              version: LUAN_VERSION,
+              version: QUIN_VERSION,
               platformArch: "linux-arm64",
               componentIds: ["glm"],
             },
@@ -3218,7 +3218,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
             {
               remoteCdnBaseUrl: cdnServer.baseUrl,
               remoteCacheDir,
-              version: LUAN_VERSION,
+              version: QUIN_VERSION,
               platformArch: "linux-arm64",
               componentIds: ["glm"],
               requiredReleasePaths: [requiredReleasePath],
@@ -3242,7 +3242,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("node-runtime manifest version 带内容 hash 时，远端已安装语义版本应继续跳过", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3263,12 +3263,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
 
     try {
       const remoteFiles = {
-        "~/.luan/server/version.txt": `${LUAN_VERSION}\n`,
-        "~/.luan/server/node": "node",
-        "~/.luan/server/.asset-components/node-runtime.json":
+        "~/.quin/server/version.txt": `${QUIN_VERSION}\n`,
+        "~/.quin/server/node": "node",
+        "~/.quin/server/.asset-components/node-runtime.json":
           '{"id":"node-runtime","version":"24.10.0-node-runtime","platformArch":"linux-arm64"}\n',
-        "~/.luan/server/build/Release/pty.node": "pty",
-        "~/.luan/server/.asset-components/node-pty.json":
+        "~/.quin/server/build/Release/pty.node": "pty",
+        "~/.quin/server/.asset-components/node-pty.json":
           '{"id":"node-pty","version":"1.0.0-node-pty","platformArch":"linux-arm64"}\n',
       };
       addMatchingServerBundleArtifactIdentity(
@@ -3299,7 +3299,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("旧 provider 资源选择不应再回落 CDN 下载三方 provider", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3311,7 +3311,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       join(
         mockCdnDir,
         "releases",
-        LUAN_VERSION,
+        QUIN_VERSION,
         retiredProtocolPrefix,
         "linux-arm64",
         retiredProtocolPrefix,
@@ -3323,7 +3323,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     try {
       const backend = new FakeRemoteBackend({
         ...createFullyDeployedRemoteFiles("linux-arm64"),
-        [`~/.luan/server/agents/${retiredProtocolPrefix}/.version`]: "0.0.0\n",
+        [`~/.quin/server/agents/${retiredProtocolPrefix}/.version`]: "0.0.0\n",
       });
 
       const deployed = await deployServer(
@@ -3345,12 +3345,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         backend.uploads.some(
           (upload) =>
             upload.remotePath ===
-            `~/.luan/server/agents/${retiredProtocolPrefix}.tar.gz`,
+            `~/.quin/server/agents/${retiredProtocolPrefix}.tar.gz`,
         ),
       ).toBe(false);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(0);
     } finally {
@@ -3359,7 +3359,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("ssh remote-download mode installs server assets without local uploads", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3374,7 +3374,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           Object.entries(LEGACY_REMOTE_TEST_AGENT_RUNTIME)
             .filter(([, runtime]) => runtime.binaryKind === "node-script")
             .map(([provider, runtime]) => [
-              `~/.luan/server/agents/${runtime.bundledResourceDir}/.bundle-meta.json`,
+              `~/.quin/server/agents/${runtime.bundledResourceDir}/.bundle-meta.json`,
               JSON.stringify({
                 provider,
                 version: runtime.version,
@@ -3414,7 +3414,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ).toBe(true);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(1);
     } finally {
@@ -3423,7 +3423,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("remote-download 命中 claude 0.29.2 组件缓存时不要求 native binary", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3463,12 +3463,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       "linux-x64",
     );
     delete deployedFiles[
-      `~/.luan/server/agents/${retiredProtocolPrefix}/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude`
+      `~/.quin/server/agents/${retiredProtocolPrefix}/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude`
     ];
     const backend = new FakeRemoteBackend(
       {
         ...deployedFiles,
-        [`~/.luan/server/.asset-components/${retiredProtocolPrefix}-claude.json`]:
+        [`~/.quin/server/.asset-components/${retiredProtocolPrefix}-claude.json`]:
           JSON.stringify({
             id: `${retiredProtocolPrefix}-claude`,
             version: claudeBundle.version,
@@ -3491,7 +3491,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           },
           {
             matcher: new RegExp(
-              `rm -rf "\\$HOME"'\\/\\.luan\\/server\\/asset-cache\\/components\\/linux-x64\\/${retiredProtocolPrefix}-claude`,
+              `rm -rf "\\$HOME"'\\/\\.quin\\/server\\/asset-cache\\/components\\/linux-x64\\/${retiredProtocolPrefix}-claude`,
               "u",
             ),
             exitCode: 0,
@@ -3525,14 +3525,14 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         backend.commands.some((command) =>
           command.includes(
-            `rm -rf "$HOME"'/.luan/server/asset-cache/components/linux-x64/${retiredProtocolPrefix}-claude/${cachedComponentDir.split("/").at(-1) ?? ""}'`,
+            `rm -rf "$HOME"'/.quin/server/asset-cache/components/linux-x64/${retiredProtocolPrefix}-claude/${cachedComponentDir.split("/").at(-1) ?? ""}'`,
           ),
         ),
       ).toBe(false);
       expect(
         backend.commands.some((command) =>
           command.includes(
-            `test -e "$HOME"'/.luan/server/agents/${retiredProtocolPrefix}/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude'`,
+            `test -e "$HOME"'/.quin/server/agents/${retiredProtocolPrefix}/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude'`,
           ),
         ),
       ).toBe(false);
@@ -3547,7 +3547,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("remote-download 下旧 claude 选择应下载 glm 组件而不是 claude", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3559,7 +3559,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     const localClaudeDir = join(
       mockCdnDir,
       "releases",
-      LUAN_VERSION,
+      QUIN_VERSION,
       retiredProtocolPrefix,
       "linux-x64",
       LEGACY_REMOTE_TEST_AGENT_RUNTIME.claude.bundledResourceDir,
@@ -3594,7 +3594,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     const backend = new FakeRemoteBackend(
       {
         ...remoteFiles,
-        [`~/.luan/server/.asset-components/${retiredProtocolPrefix}-claude.json`]:
+        [`~/.quin/server/.asset-components/${retiredProtocolPrefix}-claude.json`]:
           JSON.stringify({
             id: `${retiredProtocolPrefix}-claude`,
             version: "0.29.2+oldhash000000",
@@ -3638,7 +3638,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         ),
       ).toBe(false);
       expect(
-        cdnServer.getRequestCount(`/${LUAN_VERSION}/manifest-linux-x64.json`),
+        cdnServer.getRequestCount(`/${QUIN_VERSION}/manifest-linux-x64.json`),
       ).toBe(1);
     } finally {
       await cdnServer.close();
@@ -3646,7 +3646,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态 manifest 初次 404 后同进程重试应重新探测 manifest", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3661,7 +3661,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           {
             remoteCdnBaseUrl: cdnServer.baseUrl,
             remoteCacheDir,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: "linux-arm64",
           },
           { log: () => {}, logWarn: () => {} },
@@ -3687,7 +3687,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           {
             remoteCdnBaseUrl: cdnServer.baseUrl,
             remoteCacheDir,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: "linux-arm64",
           },
           { log: () => {}, logWarn: () => {} },
@@ -3696,7 +3696,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         join(
           remoteCacheDir,
           "releases",
-          LUAN_VERSION,
+          QUIN_VERSION,
           "linux-arm64",
           "glm-content",
           glm.sha256,
@@ -3704,7 +3704,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       );
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(2);
       expect(
@@ -3723,7 +3723,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态 remoteCdnBaseUrl 已固定版本时组件应从跨版本 components 根下载", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3747,9 +3747,9 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       await expect(
         ensureRemoteReleaseDirFromCdn(
           {
-            remoteCdnBaseUrl: `${cdnServer.baseUrl}/${LUAN_VERSION}`,
+            remoteCdnBaseUrl: `${cdnServer.baseUrl}/${QUIN_VERSION}`,
             remoteCacheDir,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: "linux-arm64",
           },
           { log: () => {}, logWarn: () => {} },
@@ -3758,7 +3758,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         join(
           remoteCacheDir,
           "releases",
-          LUAN_VERSION,
+          QUIN_VERSION,
           "linux-arm64",
           "glm-content",
           glm.sha256,
@@ -3766,7 +3766,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       );
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(1);
       expect(
@@ -3785,7 +3785,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态主 CDN 缺失组件时应回退到备选 CDN 下载组件", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3797,9 +3797,9 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       mockCdnDir,
       backupCdnRoot,
     );
-    await mkdir(join(primaryCdnRoot, LUAN_VERSION), { recursive: true });
+    await mkdir(join(primaryCdnRoot, QUIN_VERSION), { recursive: true });
     await writeFile(
-      join(primaryCdnRoot, LUAN_VERSION, "manifest-linux-arm64.json"),
+      join(primaryCdnRoot, QUIN_VERSION, "manifest-linux-arm64.json"),
       JSON.stringify(backupManifest, null, 2),
       "utf8",
     );
@@ -3814,7 +3814,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
 
     try {
       const remoteFiles = {
-        "~/.luan/server/agents/codex/.version": "0.0.0\n",
+        "~/.quin/server/agents/codex/.version": "0.0.0\n",
       };
       addMatchingServerBundleArtifactIdentity(
         remoteFiles,
@@ -3841,12 +3841,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(deployed).toBe(false);
       expect(
         primaryCdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(1);
       expect(
         backupCdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(0);
       expect(
@@ -3871,12 +3871,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ).toBe(1);
       expect(
         primaryCdnServer.getRequestCount(
-          `/${LUAN_VERSION}/remote-assets-linux-arm64.tar.gz`,
+          `/${QUIN_VERSION}/remote-assets-linux-arm64.tar.gz`,
         ),
       ).toBe(0);
       expect(
         backupCdnServer.getRequestCount(
-          `/${LUAN_VERSION}/remote-assets-linux-arm64.tar.gz`,
+          `/${QUIN_VERSION}/remote-assets-linux-arm64.tar.gz`,
         ),
       ).toBe(0);
     } finally {
@@ -3886,7 +3886,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("manifest 命中备 CDN 时应优先从同一 CDN 下载 GLM 制品", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3934,7 +3934,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/luan.cjs.new",
+          "~/.quin/server/agents/glm/quin.cjs.new",
         ),
       ).toBe(true);
       expect(
@@ -3954,7 +3954,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态 manifest 缺失时不应再回退 legacy remote-assets 归档", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -3979,7 +3979,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       await expect(
         deployServer(
           new FakeRemoteBackend({
-            "~/.luan/server/agents/codex/.version": "0.0.0\n",
+            "~/.quin/server/agents/codex/.version": "0.0.0\n",
           }),
           { platform: "linux", arch: "arm64" },
           {
@@ -3991,7 +3991,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ).rejects.toThrow(/manifest not found/u);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(1);
       expect(
@@ -4001,11 +4001,11 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ).toBe(0);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/remote-assets-linux-arm64.tar.gz`,
+          `/${QUIN_VERSION}/remote-assets-linux-arm64.tar.gz`,
         ),
       ).toBe(0);
       expect(
-        cdnServer.getRequestCount(`/${LUAN_VERSION}/remote-assets.tar.gz`),
+        cdnServer.getRequestCount(`/${QUIN_VERSION}/remote-assets.tar.gz`),
       ).toBe(0);
     } finally {
       await cdnServer.close();
@@ -4013,7 +4013,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态 cache 命中时不应重复下载组件产物", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -4032,7 +4032,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     try {
       await deployServer(
         new FakeRemoteBackend({
-          "~/.luan/server/agents/codex/.version": "0.0.0\n",
+          "~/.quin/server/agents/codex/.version": "0.0.0\n",
         }),
         { platform: "linux", arch: "arm64" },
         {
@@ -4046,7 +4046,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       );
       await deployServer(
         new FakeRemoteBackend({
-          "~/.luan/server/agents/codex/.version": "0.0.0\n",
+          "~/.quin/server/agents/codex/.version": "0.0.0\n",
         }),
         { platform: "linux", arch: "arm64" },
         {
@@ -4075,7 +4075,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态主 server 过期时应同时刷新 glm bundle", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -4089,13 +4089,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       const backend = new FakeRemoteBackend(
         {
           ...createFullyDeployedRemoteFiles("linux-arm64"),
-          "~/.luan/server/.asset-components/node-runtime.json":
+          "~/.quin/server/.asset-components/node-runtime.json":
             createRemoteAssetComponentMeta(
               "node-runtime",
               findManifestComponent(manifest, "node-runtime").version,
               "linux-arm64",
             ),
-          "~/.luan/server/.asset-components/node-pty.json":
+          "~/.quin/server/.asset-components/node-pty.json":
             createRemoteAssetComponentMeta(
               "node-pty",
               findManifestComponent(manifest, "node-pty").version,
@@ -4121,19 +4121,19 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(backend.uploads.map((upload) => upload.remotePath)).toEqual(
         expect.arrayContaining([
           expect.stringMatching(
-            /^~\/.luan\/server\/luan-server\.cjs\.new-[\w-]+$/u,
+            /^~\/.quin\/server\/quin-server\.cjs\.new-[\w-]+$/u,
           ),
           expect.stringMatching(
-            /^~\/.luan\/server\/agents\/glm\/luan\.cjs\.new-[\w-]+$/u,
+            /^~\/.quin\/server\/agents\/glm\/quin\.cjs\.new-[\w-]+$/u,
           ),
           expect.stringMatching(
-            /^~\/.luan\/server\/agents\/glm\/packages\.tar\.gz-[\w-]+$/u,
+            /^~\/.quin\/server\/agents\/glm\/packages\.tar\.gz-[\w-]+$/u,
           ),
         ]),
       );
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(1);
       for (const componentId of ["server-bundle"]) {
@@ -4173,7 +4173,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("local-download-upload 下 App 版本变化时即使 server-bundle 与 GLM SHA cache 命中也应重新下载上传", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -4215,13 +4215,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         manifest,
         "linux-arm64",
       );
-      remoteFiles["~/.luan/server/.asset-components/node-runtime.json"] =
+      remoteFiles["~/.quin/server/.asset-components/node-runtime.json"] =
         createRemoteAssetComponentMeta(
           "node-runtime",
           findManifestComponent(manifest, "node-runtime").version,
           "linux-arm64",
         );
-      remoteFiles["~/.luan/server/.asset-components/node-pty.json"] =
+      remoteFiles["~/.quin/server/.asset-components/node-pty.json"] =
         createRemoteAssetComponentMeta(
           "node-pty",
           findManifestComponent(manifest, "node-pty").version,
@@ -4255,13 +4255,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/luan.cjs.new",
+          "~/.quin/server/agents/glm/quin.cjs.new",
         ),
       ).toBe(true);
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/packages.tar.gz",
+          "~/.quin/server/agents/glm/packages.tar.gz",
         ),
       ).toBe(true);
     } finally {
@@ -4270,7 +4270,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("App 版本变化后 GLM 部署失败时下次连接应继续强制刷新 cache", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -4286,13 +4286,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       manifest,
       "linux-arm64",
     );
-    remoteFiles["~/.luan/server/.asset-components/node-runtime.json"] =
+    remoteFiles["~/.quin/server/.asset-components/node-runtime.json"] =
       createRemoteAssetComponentMeta(
         "node-runtime",
         findManifestComponent(manifest, "node-runtime").version,
         "linux-arm64",
       );
-    remoteFiles["~/.luan/server/.asset-components/node-pty.json"] =
+    remoteFiles["~/.quin/server/.asset-components/node-pty.json"] =
       createRemoteAssetComponentMeta(
         "node-pty",
         findManifestComponent(manifest, "node-pty").version,
@@ -4304,10 +4304,10 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       serverVersion: () => remoteServerVersion,
       commandPlans: [
         {
-          matcher: /command mv -f .*luan-server\.cjs\.new.*luan-server\.cjs/u,
+          matcher: /command mv -f .*quin-server\.cjs\.new.*quin-server\.cjs/u,
           exitCode: 0,
           onExec: () => {
-            remoteServerVersion = LUAN_VERSION;
+            remoteServerVersion = QUIN_VERSION;
           },
         },
         {
@@ -4315,11 +4315,11 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           exitCode: 0,
           onExec: () => {
             backend.remoteFiles.set(
-              "~/.luan/server/.asset-components/glm.json",
+              "~/.quin/server/.asset-components/glm.json",
               JSON.stringify({
                 id: "glm",
                 platformArch: "linux-arm64",
-                pendingRefreshAppVersion: LUAN_VERSION,
+                pendingRefreshAppVersion: QUIN_VERSION,
               }),
             );
           },
@@ -4339,10 +4339,10 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           },
         ),
       ).rejects.toThrow("mock glm upload failed");
-      expect(remoteServerVersion).toBe(LUAN_VERSION);
+      expect(remoteServerVersion).toBe(QUIN_VERSION);
       expect(
         backend.remoteFiles.get(
-          "~/.luan/server/.asset-components/glm.json",
+          "~/.quin/server/.asset-components/glm.json",
         ),
       ).toContain("pendingRefreshAppVersion");
       expect(
@@ -4357,7 +4357,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       const serverReplaceCommandIndex = firstAttemptCommands.findIndex(
         (command) =>
           command.includes("command mv -f ") &&
-          command.includes("luan-server.cjs.new"),
+          command.includes("quin-server.cjs.new"),
       );
       expect(refreshPendingCommandIndex).toBeGreaterThanOrEqual(0);
       expect(serverReplaceCommandIndex).toBeGreaterThan(
@@ -4390,13 +4390,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/luan.cjs.new",
+          "~/.quin/server/agents/glm/quin.cjs.new",
         ),
       ).toBe(true);
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/packages.tar.gz",
+          "~/.quin/server/agents/glm/packages.tar.gz",
         ),
       ).toBe(true);
       expect(
@@ -4414,7 +4414,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("remote-download 下 App 版本变化时即使 server-bundle 与 GLM SHA 匹配也应重新下载部署", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -4424,8 +4424,8 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     const cdnServer = await createStaticFileServer(cdnRoot);
     const serverBundle = findManifestComponent(manifest, "server-bundle");
     const glm = findManifestComponent(manifest, "glm");
-    const serverBundleCacheDir = `~/.luan/server/asset-cache/components/linux-arm64/server-bundle/${serverBundle.sha256}`;
-    const glmCacheDir = `~/.luan/server/asset-cache/components/linux-arm64/glm/${glm.sha256}`;
+    const serverBundleCacheDir = `~/.quin/server/asset-cache/components/linux-arm64/server-bundle/${serverBundle.sha256}`;
+    const glmCacheDir = `~/.quin/server/asset-cache/components/linux-arm64/glm/${glm.sha256}`;
     const remoteFiles = createFullyDeployedRemoteFiles("linux-arm64");
     addMatchingGlmAndServerArtifactIdentities(
       remoteFiles,
@@ -4434,13 +4434,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     );
     remoteFiles[`${serverBundleCacheDir}/.ready`] = "ready";
     remoteFiles[`${glmCacheDir}/.ready`] = "ready";
-    remoteFiles["~/.luan/server/.asset-components/node-runtime.json"] =
+    remoteFiles["~/.quin/server/.asset-components/node-runtime.json"] =
       createRemoteAssetComponentMeta(
         "node-runtime",
         findManifestComponent(manifest, "node-runtime").version,
         "linux-arm64",
       );
-    remoteFiles["~/.luan/server/.asset-components/node-pty.json"] =
+    remoteFiles["~/.quin/server/.asset-components/node-pty.json"] =
       createRemoteAssetComponentMeta(
         "node-pty",
         findManifestComponent(manifest, "node-pty").version,
@@ -4478,7 +4478,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         backend.commands.some((command) =>
           command.includes(
-            `rm -rf "$HOME"'/.luan/server/asset-cache/components/linux-arm64/server-bundle/${serverBundle.sha256}'`,
+            `rm -rf "$HOME"'/.quin/server/asset-cache/components/linux-arm64/server-bundle/${serverBundle.sha256}'`,
           ),
         ),
       ).toBe(true);
@@ -4493,7 +4493,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         backend.commands.some((command) =>
           command.includes(
-            `rm -rf "$HOME"'/.luan/server/asset-cache/components/linux-arm64/glm/${glm.sha256}'`,
+            `rm -rf "$HOME"'/.quin/server/asset-cache/components/linux-arm64/glm/${glm.sha256}'`,
           ),
         ),
       ).toBe(true);
@@ -4508,7 +4508,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("remote-download 下 App 版本变化后中间部署失败时应在重试中继续强刷 GLM cache", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -4525,12 +4525,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       "linux-arm64",
     );
     remoteFiles[
-      `~/.luan/server/asset-cache/components/linux-arm64/server-bundle/${serverBundle.sha256}/.ready`
+      `~/.quin/server/asset-cache/components/linux-arm64/server-bundle/${serverBundle.sha256}/.ready`
     ] = "ready";
     remoteFiles[
-      `~/.luan/server/asset-cache/components/linux-arm64/glm/${glm.sha256}/.ready`
+      `~/.quin/server/asset-cache/components/linux-arm64/glm/${glm.sha256}/.ready`
     ] = "ready";
-    remoteFiles["~/.luan/server/.asset-components/node-runtime.json"] =
+    remoteFiles["~/.quin/server/.asset-components/node-runtime.json"] =
       createRemoteAssetComponentMeta(
         "node-runtime",
         findManifestComponent(manifest, "node-runtime").version,
@@ -4547,10 +4547,10 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           stdoutText: "download=curl\ntar=tar\nsha256=sha256sum\n",
         },
         {
-          matcher: /command mv -f .*luan-server\.cjs\.new.*luan-server\.cjs/u,
+          matcher: /command mv -f .*quin-server\.cjs\.new.*quin-server\.cjs/u,
           exitCode: 0,
           onExec: () => {
-            remoteServerVersion = LUAN_VERSION;
+            remoteServerVersion = QUIN_VERSION;
           },
         },
         {
@@ -4558,11 +4558,11 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           exitCode: 0,
           onExec: () => {
             backend.remoteFiles.set(
-              "~/.luan/server/.asset-components/glm.json",
+              "~/.quin/server/.asset-components/glm.json",
               JSON.stringify({
                 id: "glm",
                 platformArch: "linux-arm64",
-                pendingRefreshAppVersion: LUAN_VERSION,
+                pendingRefreshAppVersion: QUIN_VERSION,
               }),
             );
           },
@@ -4581,7 +4581,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           },
         ),
       ).rejects.toThrow("mock node-pty install failed");
-      expect(remoteServerVersion).toBe(LUAN_VERSION);
+      expect(remoteServerVersion).toBe(QUIN_VERSION);
       expect(
         backend.commands.some((command) =>
           command.includes(glm.artifactPath),
@@ -4606,7 +4606,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         backend.commands.some((command) =>
           command.includes(
-            `rm -rf "$HOME"'/.luan/server/asset-cache/components/linux-arm64/glm/${glm.sha256}'`,
+            `rm -rf "$HOME"'/.quin/server/asset-cache/components/linux-arm64/glm/${glm.sha256}'`,
           ),
         ),
       ).toBe(true);
@@ -4616,7 +4616,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("开发态 mock-cdn 有匹配组件版本时主 server 过期不应重传 node runtime", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -4636,7 +4636,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       const backend = new FakeRemoteBackend(
         {
           ...createFullyDeployedRemoteFiles("linux-arm64"),
-          "~/.luan/server/.asset-components/node-runtime.json":
+          "~/.quin/server/.asset-components/node-runtime.json":
             createRemoteAssetComponentMeta(
               "node-runtime",
               nodeRuntime.version,
@@ -4658,7 +4658,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       );
 
       expect(backend.uploads.map((upload) => upload.remotePath)).not.toContain(
-        "~/.luan/server/node.new",
+        "~/.quin/server/node.new",
       );
       const warnLines = warnSpy.mock.calls.map((args) =>
         args.map((arg) => String(arg)).join(" "),
@@ -4676,7 +4676,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态主 server 过期但 node 版本不匹配时应记录原因并重传 node", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -4697,13 +4697,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       const backend = new FakeRemoteBackend(
         {
           ...createFullyDeployedRemoteFiles("linux-arm64"),
-          "~/.luan/server/.asset-components/node-runtime.json":
+          "~/.quin/server/.asset-components/node-runtime.json":
             createRemoteAssetComponentMeta(
               "node-runtime",
               "old-node-version",
               "linux-arm64",
             ),
-          "~/.luan/server/.asset-components/node-pty.json":
+          "~/.quin/server/.asset-components/node-pty.json":
             createRemoteAssetComponentMeta(
               "node-pty",
               "1.0.0-node-pty",
@@ -4726,7 +4726,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       );
 
       expect(
-        hasUploadForStagingTarget(backend, "~/.luan/server/node.new"),
+        hasUploadForStagingTarget(backend, "~/.quin/server/node.new"),
       ).toBe(true);
       expect(
         cdnServer.getRequestCount(
@@ -4757,13 +4757,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("版本匹配但 runtime tool binary 缺失时应补传并记录原因", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
 
     const remoteFiles = createFullyDeployedRemoteFiles("linux-arm64");
-    delete remoteFiles["~/.luan/server/tools/ripgrep/rg"];
+    delete remoteFiles["~/.quin/server/tools/ripgrep/rg"];
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const backend = new FakeRemoteBackend(remoteFiles);
@@ -4780,7 +4780,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/tools/ripgrep/rg.new",
+          "~/.quin/server/tools/ripgrep/rg.new",
         ),
       ).toBe(true);
       const warnLines = warnSpy.mock.calls.map((args) =>
@@ -4800,7 +4800,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("主 server 版本匹配但 glm wrapper 缺失时应补传", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -4815,7 +4815,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       manifest,
       "linux-arm64",
     );
-    delete remoteFiles["~/.luan/server/agents/glm/luan-agent"];
+    delete remoteFiles["~/.quin/server/agents/glm/quin-agent"];
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const backend = new FakeRemoteBackend(remoteFiles);
@@ -4832,7 +4832,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/luan.cjs.new",
+          "~/.quin/server/agents/glm/quin.cjs.new",
         ),
       ).toBe(true);
       const warnLines = warnSpy.mock.calls.map((args) =>
@@ -4852,7 +4852,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("主 server 版本匹配且 glm SHA 相同但版本不同时不应补传", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const mockCdnDir = join(rootDir, "mock-cdn");
     await stageRemoteRuntimeRelease(mockCdnDir);
@@ -4882,7 +4882,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       hasUploadForStagingTarget(
         backend,
-        "~/.luan/server/agents/glm/luan.cjs.new",
+        "~/.quin/server/agents/glm/quin.cjs.new",
       ),
     ).toBe(false);
     expect(
@@ -4893,13 +4893,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     expect(
       backend.uploads.some(
         (upload) =>
-          upload.remotePath === "~/.luan/server/agents/opencode/opencode.new",
+          upload.remotePath === "~/.quin/server/agents/opencode/opencode.new",
       ),
     ).toBe(false);
   });
 
   it("生产态远端 GLM SHA 匹配时只读取 manifest 而不下载制品", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -4931,7 +4931,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(backend.uploads).toEqual([]);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(1);
       const glm = manifest.components.find(
@@ -4947,7 +4947,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ).toBe(0);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/remote-assets-linux-arm64.tar.gz`,
+          `/${QUIN_VERSION}/remote-assets-linux-arm64.tar.gz`,
         ),
       ).toBe(0);
     } finally {
@@ -4956,12 +4956,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("远端已部署时 manifest 响应超时应有界失败且允许下一次连接重试", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const cdnRoot = join(rootDir, "cdn");
     const remoteCacheDir = join(rootDir, "remote-cache");
-    const manifestPath = `/${LUAN_VERSION}/manifest-linux-arm64.json`;
+    const manifestPath = `/${QUIN_VERSION}/manifest-linux-arm64.json`;
     const cdnServer = await createStaticFileServer(cdnRoot, {
       stalledPaths: [manifestPath],
     });
@@ -5006,11 +5006,11 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("首次部署的 manifest 超时不应在锁内降级重拉", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const cdnRoot = join(rootDir, "cdn");
     const remoteCacheDir = join(rootDir, "remote-cache");
-    const manifestPath = `/${LUAN_VERSION}/manifest-linux-arm64.json`;
+    const manifestPath = `/${QUIN_VERSION}/manifest-linux-arm64.json`;
     const cdnServer = await createStaticFileServer(cdnRoot, {
       stalledPaths: [manifestPath],
     });
@@ -5039,11 +5039,11 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("component version resolver 应透传 manifest request deadline", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const cdnRoot = join(rootDir, "cdn");
     const remoteCacheDir = join(rootDir, "remote-cache");
-    const manifestPath = `/${LUAN_VERSION}/manifest-linux-arm64.json`;
+    const manifestPath = `/${QUIN_VERSION}/manifest-linux-arm64.json`;
     const cdnServer = await createStaticFileServer(cdnRoot, {
       stalledPaths: [manifestPath],
     });
@@ -5070,10 +5070,10 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("remote-download manifest 超时应保留 CDN 候选诊断", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
     const cdnRoot = join(rootDir, "cdn");
-    const manifestPath = `/${LUAN_VERSION}/manifest-linux-arm64.json`;
+    const manifestPath = `/${QUIN_VERSION}/manifest-linux-arm64.json`;
     const cdnServer = await createStaticFileServer(cdnRoot, {
       stalledPaths: [manifestPath],
     });
@@ -5082,7 +5082,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       await expect(
         fetchRemoteDownloadManifest(
           {
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: "linux-arm64",
             remoteCdnBaseUrl: cdnServer.baseUrl,
             manifestRequestTimeoutMs: 25,
@@ -5097,7 +5097,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("同一进程内 GLM 版本不变但 manifest SHA 更新时应重新部署", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5133,10 +5133,10 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         join(
           mockCdnDir,
           "releases",
-          LUAN_VERSION,
+          QUIN_VERSION,
           "glm",
           "linux-arm64",
-          "luan.cjs",
+          "quin.cjs",
         ),
         "glm bundle republished with the same semantic version",
         "utf8",
@@ -5167,12 +5167,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/agents/glm/luan.cjs.new",
+          "~/.quin/server/agents/glm/quin.cjs.new",
         ),
       ).toBe(true);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(2);
     } finally {
@@ -5181,7 +5181,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("同一 App 版本内 server-bundle SHA 更新时应下载并上传新制品", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5205,7 +5205,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     await mkdir(legacyServerCacheDir, { recursive: true });
     await writeFile(join(legacyServerCacheDir, ".ready"), "ready\n", "utf8");
     await writeFile(
-      join(legacyServerCacheDir, "luan-server.cjs"),
+      join(legacyServerCacheDir, "quin-server.cjs"),
       "// stale semantic-version server cache\n",
       "utf8",
     );
@@ -5227,12 +5227,12 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(
         hasUploadForStagingTarget(
           backend,
-          "~/.luan/server/luan-server.cjs.new",
+          "~/.quin/server/quin-server.cjs.new",
         ),
       ).toBe(true);
       const initialServerUpload = findUploadForStagingTarget(
         backend,
-        "~/.luan/server/luan-server.cjs.new",
+        "~/.quin/server/quin-server.cjs.new",
       );
       await expect(
         readFile(initialServerUpload?.localPath ?? "", "utf8"),
@@ -5244,8 +5244,8 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         "linux-arm64",
       );
       backend.remoteFiles.set(
-        "~/.luan/server/.asset-components/server-bundle.json",
-        remoteFiles["~/.luan/server/.asset-components/server-bundle.json"] ??
+        "~/.quin/server/.asset-components/server-bundle.json",
+        remoteFiles["~/.quin/server/.asset-components/server-bundle.json"] ??
           "",
       );
 
@@ -5253,9 +5253,9 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         join(
           mockCdnDir,
           "releases",
-          LUAN_VERSION,
+          QUIN_VERSION,
           "server",
-          "luan-server.cjs",
+          "quin-server.cjs",
         ),
         "// server bundle republished under the same App version\n",
         "utf8",
@@ -5279,7 +5279,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
 
       const serverUpload = findUploadForStagingTarget(
         backend,
-        "~/.luan/server/luan-server.cjs.new",
+        "~/.quin/server/quin-server.cjs.new",
       );
       expect(serverUpload).toBeDefined();
       await expect(readFile(serverUpload?.localPath ?? "", "utf8")).resolves
@@ -5295,7 +5295,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("并发 GLM SHA 检查应共享一次 fresh manifest 请求", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5330,7 +5330,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
 
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(1);
 
@@ -5349,7 +5349,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ]);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(2);
 
@@ -5374,7 +5374,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ]);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(3);
     } finally {
@@ -5383,7 +5383,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("并发 GLM 部署应按各自 manifest SHA 快照隔离 release", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5421,10 +5421,10 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       join(
         mockCdnDir,
         "releases",
-        LUAN_VERSION,
+        QUIN_VERSION,
         "glm",
         "linux-arm64",
-        "luan.cjs",
+        "quin.cjs",
       ),
       "new GLM bytes under the same semantic version",
       "utf8",
@@ -5449,13 +5449,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           {
             remoteCdnBaseUrl: cdnServer.baseUrl,
             remoteCacheDir,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: "linux-arm64",
             componentIds: ["glm"],
             manifestRef: {
               manifest: pinnedInitialManifest,
               releaseBaseCandidatesForComponents: [
-                `${cdnServer.baseUrl}/${LUAN_VERSION}`,
+                `${cdnServer.baseUrl}/${QUIN_VERSION}`,
               ],
             },
           },
@@ -5465,13 +5465,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           {
             remoteCdnBaseUrl: cdnServer.baseUrl,
             remoteCacheDir,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: "linux-arm64",
             componentIds: ["glm"],
             manifestRef: {
               manifest: updatedManifest,
               releaseBaseCandidatesForComponents: [
-                `${cdnServer.baseUrl}/${LUAN_VERSION}`,
+                `${cdnServer.baseUrl}/${QUIN_VERSION}`,
               ],
             },
           },
@@ -5498,7 +5498,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("同一 GLM SHA 的普通下载与强制刷新并发时应复用一次已校验下载", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5524,11 +5524,11 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     const releaseOptions = {
       remoteCdnBaseUrl: cdnServer.baseUrl,
       remoteCacheDir,
-      version: LUAN_VERSION,
+      version: QUIN_VERSION,
       platformArch: "linux-arm64",
       componentIds: ["glm"],
       requiredReleasePaths: [
-        "glm/linux-arm64/luan.cjs",
+        "glm/linux-arm64/quin.cjs",
         ...OFFICIAL_PLUGIN_REQUIRED_RELATIVE_PATHS.map(
           (relativePath) => `glm/linux-arm64/packages/${relativePath}`,
         ),
@@ -5536,7 +5536,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       manifestRef: {
         manifest,
         releaseBaseCandidatesForComponents: [
-          `${cdnServer.baseUrl}/${LUAN_VERSION}`,
+          `${cdnServer.baseUrl}/${QUIN_VERSION}`,
         ],
       },
     };
@@ -5569,7 +5569,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(cdnServer.getRequestCount(artifactRequestPath)).toBe(1);
       await expect(
         readFile(
-          join(forceReleaseDir, "glm", "linux-arm64", "luan.cjs"),
+          join(forceReleaseDir, "glm", "linux-arm64", "quin.cjs"),
           "utf8",
         ),
       ).resolves.toBe("glm bundle");
@@ -5592,7 +5592,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态组件 cache 未命中时应从旧 release cache 迁移相同内容组件", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5601,7 +5601,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     const platformKey = "linux-arm64";
     await stageRemoteRuntimeRelease(mockCdnDir);
 
-    const sourceReleaseDir = join(mockCdnDir, "releases", LUAN_VERSION);
+    const sourceReleaseDir = join(mockCdnDir, "releases", QUIN_VERSION);
     const legacyReleaseDir = join(
       remoteCacheDir,
       "releases",
@@ -5654,7 +5654,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           {
             remoteCdnBaseUrl: cdnServer.baseUrl,
             remoteCacheDir,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: platformKey,
           },
           { log: () => {}, logWarn: () => {} },
@@ -5663,7 +5663,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         join(
           remoteCacheDir,
           "releases",
-          LUAN_VERSION,
+          QUIN_VERSION,
           platformKey,
           "glm-content",
           glm.sha256,
@@ -5694,7 +5694,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态 GLM 不应按语义版本复用旧 hash 目录组件", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5703,7 +5703,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     const platformKey = "linux-arm64";
     await stageRemoteRuntimeRelease(mockCdnDir);
 
-    const sourceReleaseDir = join(mockCdnDir, "releases", LUAN_VERSION);
+    const sourceReleaseDir = join(mockCdnDir, "releases", QUIN_VERSION);
     const oldGlmComponentVersion = `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.glm.version}-glm+legacyhash001`;
     const oldGlmComponentDir = join(
       remoteCacheDir,
@@ -5750,7 +5750,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           {
             remoteCdnBaseUrl: cdnServer.baseUrl,
             remoteCacheDir,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: platformKey,
             componentIds: ["glm"],
           },
@@ -5760,7 +5760,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         join(
           remoteCacheDir,
           "releases",
-          LUAN_VERSION,
+          QUIN_VERSION,
           platformKey,
           "glm-content",
           glm.sha256,
@@ -5791,7 +5791,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态 GLM manifest 版本变化时仍应按制品 SHA 建新缓存", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5800,7 +5800,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     const platformKey = "linux-arm64";
     await stageRemoteRuntimeRelease(mockCdnDir);
 
-    const sourceReleaseDir = join(mockCdnDir, "releases", LUAN_VERSION);
+    const sourceReleaseDir = join(mockCdnDir, "releases", QUIN_VERSION);
     const semanticGlmComponentVersion = `${LEGACY_REMOTE_TEST_AGENT_RUNTIME.glm.version}-glm`;
     const oldGlmComponentVersion = `${semanticGlmComponentVersion}+aaaaaa000001`;
     const oldGlmComponentDir = join(
@@ -5848,7 +5848,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           {
             remoteCdnBaseUrl: cdnServer.baseUrl,
             remoteCacheDir,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: platformKey,
             componentIds: ["glm"],
           },
@@ -5858,7 +5858,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
         join(
           remoteCacheDir,
           "releases",
-          LUAN_VERSION,
+          QUIN_VERSION,
           platformKey,
           "glm-content",
           glm.sha256,
@@ -5889,7 +5889,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态不同 remoteCacheDir 并发预热时不应共享同一把下载锁", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5914,7 +5914,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           {
             remoteCdnBaseUrl: cdnServer.baseUrl,
             remoteCacheDir: remoteCacheDirA,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: "linux-arm64",
           },
           { log: () => {}, logWarn: () => {} },
@@ -5923,7 +5923,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
           {
             remoteCdnBaseUrl: cdnServer.baseUrl,
             remoteCacheDir: remoteCacheDirB,
-            version: LUAN_VERSION,
+            version: QUIN_VERSION,
             platformArch: "linux-arm64",
           },
           { log: () => {}, logWarn: () => {} },
@@ -5935,7 +5935,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect(releaseDirB).toContain("remote-cache-b");
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/manifest-linux-arm64.json`,
+          `/${QUIN_VERSION}/manifest-linux-arm64.json`,
         ),
       ).toBe(2);
       expect(
@@ -5954,7 +5954,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态 manifest mount 路径校验失败时应抛出错误", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -5977,7 +5977,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       await expect(
         deployServer(
           new FakeRemoteBackend({
-            "~/.luan/server/agents/codex/.version": "0.0.0\n",
+            "~/.quin/server/agents/codex/.version": "0.0.0\n",
           }),
           { platform: "linux", arch: "arm64" },
           {
@@ -5989,7 +5989,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       ).rejects.toThrow(/mount|白名单|路径|path|invalid|escape/iu);
       expect(
         cdnServer.getRequestCount(
-          `/${LUAN_VERSION}/remote-assets-linux-arm64.tar.gz`,
+          `/${QUIN_VERSION}/remote-assets-linux-arm64.tar.gz`,
         ),
       ).toBe(0);
     } finally {
@@ -5998,7 +5998,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
   });
 
   it("生产态下载 remote 资源时应输出百分比/体积/速度进度日志", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "luan-remote-deploy-"));
+    const rootDir = await mkdtemp(join(tmpdir(), "quin-remote-deploy-"));
     tempDirs.push(rootDir);
 
     const mockCdnDir = join(rootDir, "mock-cdn");
@@ -6012,7 +6012,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     try {
       await deployServer(
         new FakeRemoteBackend({
-          "~/.luan/server/agents/codex/.version": "0.0.0\n",
+          "~/.quin/server/agents/codex/.version": "0.0.0\n",
         }),
         { platform: "linux", arch: "arm64" },
         {

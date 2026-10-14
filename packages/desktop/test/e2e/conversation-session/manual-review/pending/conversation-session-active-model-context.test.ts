@@ -1,4 +1,4 @@
-import { TID_SETTINGS_BACK_BUTTON } from "@luan/shared";
+import { TID_SETTINGS_BACK_BUTTON } from "@quin/shared";
 import {
   DEFAULT_WORKSPACE,
   clearAppData,

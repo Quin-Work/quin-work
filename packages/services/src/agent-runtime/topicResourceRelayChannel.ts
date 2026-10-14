@@ -1,9 +1,9 @@
-import { channelReplyHostRequestSchema } from "@luan/shared";
-import type { IServerChannel, CancellationToken } from "@luan/rpc";
+import { channelReplyHostRequestSchema } from "@quin/shared";
+import type { IServerChannel, CancellationToken } from "@quin/rpc";
 import {
-  luanTopicResourceRelayRequestSchema,
-  luanTopicResourceRelayKeySchema,
-} from "@luan/shared";
+  quinTopicResourceRelayRequestSchema,
+  quinTopicResourceRelayKeySchema,
+} from "@quin/shared";
 import {
   createTopicResourceRelay,
   type TopicResourceRelayDependencies,
@@ -28,7 +28,7 @@ export function createTopicResourceRelayChannel(deps: TopicResourceRelayDependen
         return (await deps.reply(channelReplyHostRequestSchema.parse(value))) as T;
       }
       if (command === "validate") {
-        const request = luanTopicResourceRelayRequestSchema.parse(value);
+        const request = quinTopicResourceRelayRequestSchema.parse(value);
         if (validations.size >= 2) throw new Error("Topic resource validation busy");
         const controller = new AbortController();
         validations.add(controller);
@@ -47,7 +47,7 @@ export function createTopicResourceRelayChannel(deps: TopicResourceRelayDependen
       if (!["begin", "chunk", "finish", "cancel"].includes(command))
         throw new Error("Unsupported topic resource operation");
       const request = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
-      const key = luanTopicResourceRelayKeySchema.parse({
+      const key = quinTopicResourceRelayKeySchema.parse({
         requestId: request.requestId,
         taskId: request.taskId,
       });

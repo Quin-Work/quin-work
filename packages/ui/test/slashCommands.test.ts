@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { LuanSlashCommand } from "@luan/shared";
+import type { QuinSlashCommand } from "@quin/shared";
 import {
   extractActiveSlashQuery,
   filterSlashCommands,
   replaceActiveSlashCommand,
 } from "../src/lib/slashCommands.js";
 
-const commands: LuanSlashCommand[] = [
+const commands: QuinSlashCommand[] = [
   {
     name: "agent-browser",
     description: "Browser automation CLI for AI agents",

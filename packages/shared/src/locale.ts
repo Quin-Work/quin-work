@@ -1,7 +1,7 @@
 import { DEFAULT_LOCALE, type Locale } from "./protocol.js";
 
 /**
- * 系统语言 → 受支持语言的**唯一解析入口**（PRD-Luan-Work.md FR-9.13，P0）。
+ * 系统语言 → 受支持语言的**唯一解析入口**（PRD-Quin-Work.md FR-9.13，P0）。
  *
  * 之前这段判断在四处各写了一遍：`IntlProvider`、`ErrorBoundary`、桌面主进程的
  * `resolveSystemApplicationLocale`、渲染进程的 `desktopPlatform`——四处都是
@@ -57,7 +57,7 @@ export function resolveLocaleFromLanguageTags(
 const NON_LANGUAGE_TAGS = new Set(["c", "posix"]);
 
 /**
- * 文字方向（PRD-Luan-Work.md FR-9.5）。
+ * 文字方向（PRD-Quin-Work.md FR-9.5）。
  *
  * RTL 是**布局问题不是翻译问题**：光有 `ar-SA` 的文案，界面仍然是从左往右排的。
  * 所以方向要有一个明确的类型与唯一的推导入口，而不是散在组件里判断语言前缀。

@@ -1,16 +1,16 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { parseModelConfig, parseLuanBuiltinModelConfigRules } from "@luan/provider";
+import { parseModelConfig, parseQuinBuiltinModelConfigRules } from "@quin/provider";
 
 describe("MCS published capability boundaries", () => {
   it("supports known Claude models across sites, without granting Sonnet or a different API", async () => {
     const release = JSON.parse(
       await readFile(
-        new URL("../../../config/provider/luan-builtin.json", import.meta.url),
+        new URL("../../../config/provider/quin-builtin.json", import.meta.url),
         "utf8",
       ),
     );
-    const rules = parseLuanBuiltinModelConfigRules(release.config.modelConfigRules);
+    const rules = parseQuinBuiltinModelConfigRules(release.config.modelConfigRules);
     for (const baseUrl of ["https://api.anthropic.com/v1", "https://proxy.example/v1"]) {
       for (const modelId of [
         "claude-opus-4-8",
@@ -63,8 +63,8 @@ describe("MCS published capability boundaries", () => {
       );
     }
     for (const baseUrl of [
-      "https://www.luanwork.com/api/v1/off-peak/anthropic/",
-      "https://www.luanwork.com/api/v1/luan-plan/anthropic/",
+      "https://www.quinwork.com/api/v1/off-peak/anthropic/",
+      "https://www.quinwork.com/api/v1/quin-plan/anthropic/",
     ]) {
       expect(
         rules.resolve({
@@ -76,7 +76,7 @@ describe("MCS published capability boundaries", () => {
       ).toBe(true);
       for (const negative of [
         `${baseUrl}extra`,
-        baseUrl.replace("luan.z.ai", "luan.z.ai.evil.example"),
+        baseUrl.replace("quin.z.ai", "quin.z.ai.evil.example"),
       ]) {
         expect(
           rules.resolve({

@@ -103,7 +103,7 @@ function seedHistory(
 }
 
 function appUsageDatabasePath(e2eHomeDir: string): string {
-  return join(e2eHomeDir, ".luan", "cli", "db", "db.sqlite");
+  return join(e2eHomeDir, ".quin", "cli", "db", "db.sqlite");
 }
 
 function insertUsage(

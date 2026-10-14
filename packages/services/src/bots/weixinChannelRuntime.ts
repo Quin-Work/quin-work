@@ -2,7 +2,7 @@ import type {
   BotConfig,
   BotProviderCallbackResult,
   BotsConfigFile,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { ICredentialService } from "../credential/credential.js";
 import { getWeixinUpdates } from "./providers/weixinProvider.js";
 import {
@@ -92,7 +92,7 @@ export function createWeixinChannelRuntime(deps: WeixinChannelRuntimeDeps) {
           botId: bot.id,
           provider: "weixin",
           status: "idle",
-          message: "Weixin long polling is handled by another Luan window.",
+          message: "Weixin long polling is handled by another Quin window.",
         });
         await waitFor(BOT_RUNTIME_LOCK_RETRY_MS, signal);
         continue;

@@ -1,4 +1,4 @@
-import type { McpServerConfig, NativeMcpServerRecord } from "@luan/shared";
+import type { McpServerConfig, NativeMcpServerRecord } from "@quin/shared";
 import { logger } from "@/logger.js";
 import {
   fetchNativeMcpServers,
@@ -16,15 +16,15 @@ interface CommonMcpMigrationResult extends MigrateLegacyResult {
   changed: boolean;
 }
 
-function isLuanAgentUserServer(server: NativeMcpServerRecord): boolean {
+function isQuinAgentUserServer(server: NativeMcpServerRecord): boolean {
   return (
-    server.source === "luanagentmcp" &&
+    server.source === "quinagentmcp" &&
     server.scope === "user" &&
-    (!server.location || server.location.source === "luan")
+    (!server.location || server.location.source === "quin")
   );
 }
 
-export async function importLegacyCommonServersToLuanAgent(
+export async function importLegacyCommonServersToQuinAgent(
   platform: McpPlatformService | null,
   legacyServers: Record<string, McpServerConfig>,
   nativeServers: NativeMcpServerRecord[],
@@ -44,7 +44,7 @@ export async function importLegacyCommonServersToLuanAgent(
   }
 
   const existingNames = new Set(
-    nativeServers.filter(isLuanAgentUserServer).map((server) => server.name),
+    nativeServers.filter(isQuinAgentUserServer).map((server) => server.name),
   );
   let importedCount = 0;
   let skippedCount = 0;
@@ -58,7 +58,7 @@ export async function importLegacyCommonServersToLuanAgent(
     try {
       const persisted = await persistCliMcpToUserDirectory(platform, {
         action: "upsert",
-        source: "luanagentmcp",
+        source: "quinagentmcp",
         name,
         config,
       });
@@ -98,7 +98,7 @@ export async function importLegacyCommonServersToLuanAgent(
   };
 }
 
-export async function migrateStoredCommonMcpToLuanAgent(
+export async function migrateStoredCommonMcpToQuinAgent(
   platform: McpPlatformService | null,
   nativeServers: NativeMcpServerRecord[],
   workspacePath?: string,
@@ -109,14 +109,14 @@ export async function migrateStoredCommonMcpToLuanAgent(
   }
 
   // 旧通用 MCP 保存在 localStorage，不迁移就直接去掉 common 读取会让用户配置从设置页和运行时消失。
-  const migration = await importLegacyCommonServersToLuanAgent(
+  const migration = await importLegacyCommonServersToQuinAgent(
     platform,
     legacyServers,
     nativeServers,
-    "localStorage:luan-mcp-config",
+    "localStorage:quin-mcp-config",
   );
   if (migration.completed) {
-    // 只有确认写入 luan agent 目录后才清理旧数据，避免 Web 端没有 desktop bridge 时丢配置。
+    // 只有确认写入 quin agent 目录后才清理旧数据，避免 Web 端没有 desktop bridge 时丢配置。
     clearLegacyCommonMcpServers();
   }
   if (!migration.changed) {
@@ -124,7 +124,7 @@ export async function migrateStoredCommonMcpToLuanAgent(
   }
 
   logger.info(
-    `[mcpStore] migrated ${migration.importedCount} legacy common MCP servers to luan agent config`,
+    `[mcpStore] migrated ${migration.importedCount} legacy common MCP servers to quin agent config`,
   );
   return fetchNativeMcpServers(platform, { workspacePath });
 }

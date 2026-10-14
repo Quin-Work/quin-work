@@ -2,7 +2,7 @@ import { z } from "zod";
 import { projectTokenSuccessCodeSchema } from "./project-access-token-response.js";
 import { API_KEY_USAGE_SCENE } from "./api-key-usage-scene.js";
 import { ProjectAccessTokenCache, ProjectAccessTokenError } from "./project-access-token.js";
-import { LUAN_VERSION } from "./version.js";
+import { QUIN_VERSION } from "./version.js";
 
 const DEFAULT_ORGANIZATION_NAME = "默认机构";
 const DEFAULT_PROJECT_NAME = "默认项目";
@@ -187,8 +187,8 @@ export class ProjectAccessTokenClient {
               method: "POST",
               headers,
               body: JSON.stringify({
-                clientType: "luan",
-                clientVersion: LUAN_VERSION,
+                clientType: "quin",
+                clientVersion: QUIN_VERSION,
               }),
             },
           );
@@ -277,7 +277,7 @@ export class ProjectAccessTokenClient {
       };
     }
     const url = keyListUrl(origin, location);
-    const name = input.team ? "luan-team-api-key" : "luan-api-key";
+    const name = input.team ? "quin-team-api-key" : "quin-api-key";
     const keyHeaders = input.team
       ? {
           ...headers,

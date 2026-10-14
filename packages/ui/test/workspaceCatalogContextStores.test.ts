@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ISubagentsService } from "@luan/services";
-import type { AgentSummary } from "@luan/shared";
+import type { ISubagentsService } from "@quin/services";
+import type { AgentSummary } from "@quin/shared";
 import { getSubagentsContextKey, useSubagentsContextStore } from "@/store/subagentsContextStore.js";
 
 function createAgent(workspacePath: string, suffix = "initial"): AgentSummary {
@@ -9,7 +9,7 @@ function createAgent(workspacePath: string, suffix = "initial"): AgentSummary {
     name: `agent-${workspacePath.split("/").at(-1)}-${suffix}`,
     description: workspacePath,
     systemPrompt: suffix,
-    path: `${workspacePath}/.luan/agents/${suffix}.md`,
+    path: `${workspacePath}/.quin/agents/${suffix}.md`,
     scope: "workspace",
     source: "workspace",
     enabled: true,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getMediaPreviewFormat } from "@luan/shared";
+import { getMediaPreviewFormat } from "@quin/shared";
 
 describe("media preview formats", () => {
   it.each([

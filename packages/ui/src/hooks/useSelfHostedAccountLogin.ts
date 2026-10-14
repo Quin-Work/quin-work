@@ -4,11 +4,11 @@ import {
   exchangeSelfHostedCode,
   resolveSelfHostedHandoff,
   type SelfHostedAccountFetch,
-} from "@luan/services";
+} from "@quin/services";
 import { useSelfHostedEntitlement } from "@/hooks/useSelfHostedEntitlement.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import {
   clearPendingSelfHostedLogin,
@@ -20,7 +20,7 @@ import {
  * 「连接自托管实例」的发起与完成（FR-4.15）。
  *
  * 链路：应用打开系统浏览器到 `{baseUrl}/api/auth/oidc/start?client=desktop&state=…`
- * → 用户在 IdP 那边完成授权 → 服务端 302 到 `luan://oauth/callback?code=…`（带 `flow=self-hosted`）
+ * → 用户在 IdP 那边完成授权 → 服务端 302 到 `quin://oauth/callback?code=…`（带 `flow=self-hosted`）
  * → 主进程把深链接投给本窗口 → 这里拿码换令牌，并把 `baseUrl` + 令牌写进设置。
  *
  * 为什么把"发起"和"完成"放在同一个 hook：两者共用那一份 pending 状态，
@@ -50,7 +50,7 @@ function createState(): string {
 export function useSelfHostedAccountLogin(
   fetchImpl: SelfHostedAccountFetch | undefined = undefined,
 ): SelfHostedAccountLogin {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const { settings, update } = useSettings();
   const { refresh: refreshEntitlement } = useSelfHostedEntitlement();

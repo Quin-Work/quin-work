@@ -1,5 +1,5 @@
 /**
- * 发现文档与 JWKS 的获取与缓存（PRD-Luan-Work.md FR-9.8）。
+ * 发现文档与 JWKS 的获取与缓存（PRD-Quin-Work.md FR-9.8）。
  *
  * 两个必须缓存的理由，加上两个必须能刷新的理由：
  *

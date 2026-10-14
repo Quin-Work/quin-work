@@ -5,13 +5,13 @@ import {
   type ConversationTopicFrame,
   type SessionControl,
   type ConversationTopicWireCandidate,
-} from "@luan/shared/luan-protocol-v4";
-import type { ILuanAgentService, LuanAgentSessionTarget } from "#src/agent-runtime/luanAgent.js";
+} from "@quin/shared/quin-protocol-v4";
+import type { IQuinAgentService, QuinAgentSessionTarget } from "#src/agent-runtime/quinAgent.js";
 
 /** Bot 控制操作临时读取 CLI 权威快照，不建立第二份输入队列。 */
 export function readBotGroupRuntimeSnapshot(
-  agent: ILuanAgentService,
-  target: LuanAgentSessionTarget,
+  agent: IQuinAgentService,
+  target: QuinAgentSessionTarget,
 ): Promise<ConversationSnapshot> {
   return observeRuntime(agent, target, (frame) =>
     frame.payload.kind === "snapshot" ? frame.payload.snapshot : undefined,
@@ -20,8 +20,8 @@ export function readBotGroupRuntimeSnapshot(
 
 /** 只观察同一订阅的连续控制状态；停止 ACK 不是终态证据。 */
 export function waitBotGroupExecutionEnd(
-  agent: ILuanAgentService,
-  target: LuanAgentSessionTarget,
+  agent: IQuinAgentService,
+  target: QuinAgentSessionTarget,
   executionId: string,
   signal?: AbortSignal,
 ): Promise<SessionControl> {
@@ -52,8 +52,8 @@ export function waitBotGroupExecutionEnd(
 }
 
 async function observeRuntime<T>(
-  agent: ILuanAgentService,
-  target: LuanAgentSessionTarget,
+  agent: IQuinAgentService,
+  target: QuinAgentSessionTarget,
   select: (frame: ConversationTopicFrame) => T | undefined,
   signal?: AbortSignal,
 ): Promise<T> {

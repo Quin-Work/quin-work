@@ -1,5 +1,5 @@
 export type SettingsSyncAgent =
-  | "luan"
+  | "quin"
   | "claudeCode"
   | "codexCli"
   | "openCode"

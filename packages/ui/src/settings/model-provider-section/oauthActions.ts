@@ -1,5 +1,5 @@
-import type { BuiltinModelProviderId, IPlatformService } from "@luan/shared";
-import type { IOAuthService } from "@luan/services";
+import type { BuiltinModelProviderId, IPlatformService } from "@quin/shared";
+import type { IOAuthService } from "@quin/services";
 import { resolveOAuthProviderIdByPreset } from "./utils.js";
 import {
   reportAppTelemetryEvent,

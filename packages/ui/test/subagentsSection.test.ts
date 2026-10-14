@@ -5,8 +5,8 @@ import { createElement, type ChangeEvent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TID_SUBAGENT_BUILT_IN_MODEL_TRIGGER, TID_SUBAGENT_ROW, testId } from "@luan/shared";
-import { encodeCustomModelValue } from "../src/lib/luanCustomModelValue.js";
+import { TID_SUBAGENT_BUILT_IN_MODEL_TRIGGER, TID_SUBAGENT_ROW, testId } from "@quin/shared";
+import { encodeCustomModelValue } from "../src/lib/quinCustomModelValue.js";
 
 const capturedButtons: Array<Record<string, unknown>> = [];
 const capturedModelConfigSelects: Array<Record<string, unknown>> = [];
@@ -317,7 +317,7 @@ vi.mock("@/hooks/useModelSelectionView.js", () => {
   };
 });
 
-vi.mock("@/hooks/useLuanConfig.js", () => ({
+vi.mock("@/hooks/useQuinConfig.js", () => ({
   useToolbarConfigOptions: () => ({
     configOptions: mockToolbarConfigState.configOptions,
     loading: mockToolbarConfigState.status === "loading",
@@ -336,7 +336,7 @@ vi.mock("@/settings/model-provider-section/useEnterpriseCodingPlanProducts.js", 
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }, values?: Record<string, string | number>) => {
         const messages: Record<string, string> = {
@@ -491,7 +491,7 @@ describe("SubagentsSection", () => {
         scope: "workspace",
         source: "plugin",
         enabled: true,
-        pluginId: "computer-use@luan-plugins-official",
+        pluginId: "computer-use@quin-plugins-official",
         pluginName: "computer-use",
       },
       {
@@ -503,14 +503,14 @@ describe("SubagentsSection", () => {
         scope: "workspace",
         source: "plugin",
         enabled: true,
-        pluginId: "luan-cua@custom-marketplace",
-        pluginName: "luan-cua",
+        pluginId: "quin-cua@custom-marketplace",
+        pluginName: "quin-cua",
       },
     ]);
 
     expect(groups.map(([key, items]) => [key, items[0]?.id])).toEqual([
-      ["computer-use@luan-plugins-official", "official-agent"],
-      ["luan-cua@custom-marketplace", "custom-agent"],
+      ["computer-use@quin-plugins-official", "official-agent"],
+      ["quin-cua@custom-marketplace", "custom-agent"],
     ]);
   });
 
@@ -931,14 +931,14 @@ describe("SubagentsSection", () => {
       options: { reasoningLevel: "high" },
     };
     const pluginAgent = {
-      id: "plugin:document-skills@luan-plugins-official:judge",
+      id: "plugin:document-skills@quin-plugins-official:judge",
       name: "document-skills:judge",
       description: "Visual acceptance reviewer",
       systemPrompt: "Judge.",
       path: "/cache/document-skills/0.1.4/agents/judge.md",
       scope: "user",
       source: "plugin",
-      pluginId: "document-skills@luan-plugins-official",
+      pluginId: "document-skills@quin-plugins-official",
       pluginName: "document-skills",
       enabled: true,
       readOnly: true,

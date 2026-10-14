@@ -7,7 +7,7 @@ import {
   filterAuditEventsByClass,
   resolveAuditEmptyMessageId,
 } from "../src/app-shell/auditLogPresentation.js";
-import type { AuditEvent } from "@luan/services";
+import type { AuditEvent } from "@quin/services";
 
 /**
  * 审计查看器的纯逻辑（FR-4.7）。

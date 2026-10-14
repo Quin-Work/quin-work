@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { IPlatformService, OffPeakTaskCreateResult } from "@luan/shared";
+import type { IPlatformService, OffPeakTaskCreateResult } from "@quin/shared";
 import {
   buildOffPeakCreateResultTelemetryPayload,
   createAndReportOffPeakTask,

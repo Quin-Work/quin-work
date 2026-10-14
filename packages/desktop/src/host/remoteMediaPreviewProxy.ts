@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { IFileService, IMediaPreviewService, MediaPreviewPreparation } from "@luan/services";
-import { getMediaPreviewFormat, type WindowHostAttachmentScope } from "@luan/shared";
+import type { IFileService, IMediaPreviewService, MediaPreviewPreparation } from "@quin/services";
+import { getMediaPreviewFormat, type WindowHostAttachmentScope } from "@quin/shared";
 import {
   isPathWithinWorkspace,
   listen,
@@ -12,7 +12,7 @@ import {
 
 export { waitForDrainOrDisconnect } from "./remoteMediaPreviewProxyHelpers.js";
 
-const MEDIA_ROUTE_PREFIX = "/__luan_media/";
+const MEDIA_ROUTE_PREFIX = "/__quin_media/";
 const DEFAULT_MAX_FILE_BYTES = 512 * 1024 * 1024;
 const DEFAULT_MAX_CONCURRENT_REQUESTS = 2;
 const DEFAULT_CHUNK_BYTES = 1024 * 1024;

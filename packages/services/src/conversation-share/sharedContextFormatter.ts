@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import type { ConversationRow } from "@luan/shared/luan-protocol-v4";
+import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
 
 import { ConversationShareServiceError } from "#src/conversation-share/conversationShare.js";
 
@@ -44,8 +44,8 @@ export function formatSharedContextV1(
       case "userInput":
         {
           const attachmentLines = (row.attachments ?? []).flatMap((attachment) => {
-            const artifactId = attachment.ref.startsWith("luan-artifact://share/")
-              ? attachment.ref.slice("luan-artifact://share/".length)
+            const artifactId = attachment.ref.startsWith("quin-artifact://share/")
+              ? attachment.ref.slice("quin-artifact://share/".length)
               : "";
             const installed = paths.get(artifactId);
             return installed

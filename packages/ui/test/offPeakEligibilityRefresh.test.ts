@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ICodingPlanSubscriptionService, IOffPeakTaskService } from "@luan/services";
+import type { ICodingPlanSubscriptionService, IOffPeakTaskService } from "@quin/services";
 import { useOffPeakTaskStore } from "@/store/offPeakTaskStore.js";
 
 function deferred<T>() {

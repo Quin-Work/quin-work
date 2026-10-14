@@ -1,4 +1,4 @@
-import type { CodingPlanResetType } from "@luan/shared";
+import type { CodingPlanResetType } from "@quin/shared";
 import type {
   CodingPlanQuotaResetDialogConfig,
   CodingPlanQuotaResetDialogResetItem,

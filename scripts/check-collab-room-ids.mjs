@@ -2,7 +2,7 @@
  * 协同房间 id 的门禁。
  *
  * 背景（2026-09-22 真机事故）：`useCollabComposerRoom` 直接拼
- * `` `${workspace}:composer:${resourceId}` `` —— workspace 是 `D:\projects\Luan`，
+ * `` `${workspace}:composer:${resourceId}` `` —— workspace 是 `D:\projects\Quin`，
  * 盘符里的冒号抢走了分隔符的位置，id 过不了协议校验；而这次校验抛错发生在**渲染/副作用**里，
  * 于是整块聊天区被错误边界接管。根因不是"忘了转义"，是**有人绕过了唯一的构造入口**。
  *

@@ -10,14 +10,14 @@ import {
 } from "node:fs";
 import { basename, join } from "node:path";
 import { app, crashReporter, type BrowserWindow, type WebContents } from "electron";
-import { getAppConfigDir } from "@luan/services/node";
+import { getAppConfigDir } from "@quin/services/node";
 import {
   type CrashDumpV8OomSummary,
   readCrashDumpAnnotationsFromFile,
   summarizeCrashDumpAnnotations,
 } from "./crashDumpAnnotations.js";
 
-const LOCAL_ONLY_CRASH_SUBMIT_URL = "https://luan.invalid/local-crash-only";
+const LOCAL_ONLY_CRASH_SUBMIT_URL = "https://quin.invalid/local-crash-only";
 const CRASH_DUMP_STABLE_AFTER_MS = 1_000;
 const CRASH_ARCHIVE_RETRY_DELAYS_MS = [1_500, 5_000] as const;
 const CRASH_ARCHIVE_MAX_FILES = 5;
@@ -427,7 +427,7 @@ export function registerCrashEventMonitor(
     });
     hooks?.onRenderProcessGone?.(webContents, details);
     // 崩溃后 Crashpad 还在写 live 目录的原始 dmp；延迟归档把原始 dump 复制到
-    // ~/.luan/v2/crash/archive，供用户手动导日志排查时取用。
+    // ~/.quin/v2/crash/archive，供用户手动导日志排查时取用。
     scheduleCrashArchive(logger, paths, "render-process-gone");
   });
 

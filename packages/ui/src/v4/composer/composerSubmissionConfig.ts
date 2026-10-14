@@ -1,7 +1,7 @@
-import { resolveExecutionState, type ModelSelection } from "@luan/shared";
-import { submissionModeSchema, type SubmissionMode } from "@luan/shared/luan-protocol-v4";
-import type { ModelSelectionView } from "@luan/services";
-import { validateModelSelectionOptions } from "@luan/provider";
+import { resolveExecutionState, type ModelSelection } from "@quin/shared";
+import { submissionModeSchema, type SubmissionMode } from "@quin/shared/quin-protocol-v4";
+import type { ModelSelectionView } from "@quin/services";
+import { validateModelSelectionOptions } from "@quin/provider";
 
 export interface ComposerSubmissionConfig {
   modelSelection: ModelSelection;

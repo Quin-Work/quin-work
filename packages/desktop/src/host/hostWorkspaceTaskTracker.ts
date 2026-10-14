@@ -1,4 +1,4 @@
-import { resolveWorkspaceKey } from "@luan/shared";
+import { resolveWorkspaceKey } from "@quin/shared";
 
 export interface HostWorkspaceTaskContext {
   workspacePath: string;

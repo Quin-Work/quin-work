@@ -7,7 +7,7 @@ import {
   timelineAssignmentId,
   timelineMarkId,
   type TimelineAnnotation,
-} from "@luan/shared";
+} from "@quin/shared";
 
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
@@ -26,15 +26,15 @@ import {
   TID_V4_ANNOTATION_BUTTON,
   TID_V4_ANNOTATION_INPUT,
   TID_V4_ANNOTATION_MARK,
-} from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+} from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { useTimelineAnnotations } from "@/collab/useTimelineAnnotations.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { MessageAction } from "@/components/ai-elements/message.js";
 
 /**
- * 消息行上的**批注入口**（PRD-Luan-Work.md FR-5.11）。
+ * 消息行上的**批注入口**（PRD-Quin-Work.md FR-5.11）。
  *
  * 三条刻意的边界：
  * 1. **没有协作传输就不显示**（`status === "unavailable"`）：宁可少一个按钮，也不要给一个点了没反应的入口；
@@ -53,7 +53,7 @@ export function MessageAnnotationButton({
   workspaceIdentity?: string;
   workspacePath?: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   // 批注需要设备 id（协作 awareness 与署名），但本组件也会在没有平台上下文的宿主里渲染
   // （例如只渲染对话行的测试/内嵌视图）：用可选平台，缺失时整体不渲染，而不是抛错。
   const platform = useOptionalPlatform();
@@ -238,7 +238,7 @@ function AnnotationRow({
   onRemove: () => void;
   onToggleResolved: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   // 时间戳跟随**应用语言**（FR-9.7）：`toLocaleString()` 跟随系统区域，界面语言与系统不一致时会串味。
   const formatters = useLocaleFormatters();
   const resolved = annotation.resolved === true;

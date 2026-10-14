@@ -1,4 +1,4 @@
-import type { ProviderFamilyDomain, ProjectAccessTokenMaterial } from "@luan/shared";
+import type { ProviderFamilyDomain, ProjectAccessTokenMaterial } from "@quin/shared";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 
 const log = createServiceLogger("account-project-token");

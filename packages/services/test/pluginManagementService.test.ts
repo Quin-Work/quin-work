@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPluginManagementService } from "../src/plugins/pluginManagementService.js";
-import type { ILuanAgentService } from "../src/agent-runtime/luanAgent.js";
+import type { IQuinAgentService } from "../src/agent-runtime/quinAgent.js";
 
 describe("pluginManagementService suggested prompt operations", () => {
   it("forwards trusted resolution and cancellation to the selected Agent service", async () => {
     const progressEvent = vi.fn();
     const onDynamicPluginOperationProgress = vi.fn(() => progressEvent);
     const resolveSuggestedPluginReference = vi.fn(async () => ({
-      stableId: "document-skills@luan-plugins-official",
+      stableId: "document-skills@quin-plugins-official",
       status: "missing" as const,
-      marketplace: "luan-plugins-official",
+      marketplace: "quin-plugins-official",
       pluginName: "document-skills",
       sourceTrust: "official" as const,
       diagnostics: [],
@@ -19,11 +19,11 @@ describe("pluginManagementService suggested prompt operations", () => {
       cancelled: true,
     }));
     const service = createPluginManagementService({
-      luanAgentService: {
+      quinAgentService: {
         resolveSuggestedPluginReference,
         cancelPluginOperation,
         onDynamicPluginOperationProgress,
-      } as unknown as ILuanAgentService,
+      } as unknown as IQuinAgentService,
     });
 
     expect(service.onDynamicPluginOperationProgress("suggested-1")).toBe(progressEvent);
@@ -33,7 +33,7 @@ describe("pluginManagementService suggested prompt operations", () => {
         workspacePath: "/remote/workspace",
         workspaceIdentity: "ssh://host/remote/workspace",
         remoteSessionId: "remote-session-1",
-        stableId: "document-skills@luan-plugins-official",
+        stableId: "document-skills@quin-plugins-official",
         operationId: "suggested-1",
         clientMode: "web-remote-replayable",
         deliveryKind: "web-remote-replayable",
@@ -47,7 +47,7 @@ describe("pluginManagementService suggested prompt operations", () => {
       workspacePath: "/remote/workspace",
       workspaceIdentity: "ssh://host/remote/workspace",
       remoteSessionId: "remote-session-1",
-      stableId: "document-skills@luan-plugins-official",
+      stableId: "document-skills@quin-plugins-official",
       operationId: "suggested-1",
       clientMode: "web-remote-replayable",
       deliveryKind: "web-remote-replayable",

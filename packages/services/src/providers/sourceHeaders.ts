@@ -2,17 +2,17 @@ import { readFileSync } from "node:fs";
 import { version as readOsVersion } from "node:os";
 import { join } from "node:path";
 import {
-  buildLuanSourceHeadersFromContext,
-  normalizeLuanSourceHeaderValue,
-  LUAN_ENV,
-  LUAN_SOURCE_HEADERS,
-  LUAN_VERSION,
-} from "@luan/shared";
+  buildQuinSourceHeadersFromContext,
+  normalizeQuinSourceHeaderValue,
+  QUIN_ENV,
+  QUIN_SOURCE_HEADERS,
+  QUIN_VERSION,
+} from "@quin/shared";
 import { getAppConfigDir } from "../paths.js";
 
-export { LUAN_SOURCE_HEADERS };
+export { QUIN_SOURCE_HEADERS };
 
-interface LuanSourceHeaderOptions {
+interface QuinSourceHeaderOptions {
   appVersion?: string;
   arch?: string;
   clientLanguage?: string;
@@ -25,7 +25,7 @@ interface LuanSourceHeaderOptions {
 let cachedDeviceMid: { stateFile: string; value: string } | null = null;
 
 function normalizePrintableHeaderValue(value: string | undefined): string | undefined {
-  return normalizeLuanSourceHeaderValue(value);
+  return normalizeQuinSourceHeaderValue(value);
 }
 
 function resolveClientLanguage(): string {
@@ -62,13 +62,13 @@ function readExistingDeviceMid(): string | undefined {
   }
 }
 
-export function buildLuanSourceHeaders(
-  options: LuanSourceHeaderOptions = {},
+export function buildQuinSourceHeaders(
+  options: QuinSourceHeaderOptions = {},
 ): Record<string, string> {
   const platform = options.platform ?? process.platform;
   const arch = options.arch ?? process.arch;
-  const appVersion = normalizePrintableHeaderValue(options.appVersion ?? LUAN_VERSION);
-  const releaseChannel = normalizePrintableHeaderValue(options.releaseChannel ?? LUAN_ENV);
+  const appVersion = normalizePrintableHeaderValue(options.appVersion ?? QUIN_VERSION);
+  const releaseChannel = normalizePrintableHeaderValue(options.releaseChannel ?? QUIN_ENV);
   const clientLanguage =
     normalizePrintableHeaderValue(options.clientLanguage) ?? resolveClientLanguage();
   const clientTimezone =
@@ -76,7 +76,7 @@ export function buildLuanSourceHeaders(
   const osVersion = normalizePrintableHeaderValue(options.osVersion ?? readOsVersion());
   const deviceMid = readExistingDeviceMid();
 
-  return buildLuanSourceHeadersFromContext({
+  return buildQuinSourceHeadersFromContext({
     appVersion,
     arch,
     clientLanguage,

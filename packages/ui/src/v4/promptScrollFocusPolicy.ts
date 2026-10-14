@@ -1,4 +1,4 @@
-import type { InputRouting } from "@luan/shared/luan-protocol-v4";
+import type { InputRouting } from "@quin/shared/quin-protocol-v4";
 import type { ConversationComposerSendOptions } from "@/v4/ConversationComposer.js";
 
 export interface PromptScrollFocusPolicyInput {

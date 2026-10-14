@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import type { IServiceAccessor } from "@luan/services";
+import type { IServiceAccessor } from "@quin/services";
 import { logger } from "@/logger.js";
 import type { TabStoreState } from "@/store/tabStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { usePaneLayoutStore } from "@/v4/paneLayoutStore.js";
 import { useWorkbenchGroupStore } from "@/v4/workbenchGroupStore.js";
 
@@ -52,7 +52,7 @@ export function useConversationWorkspaceActions({
       // “对话 +”是显式目标，不应被当前 split pane / workbench group 的项目绑定覆盖。
       useWorkbenchGroupStore.getState().deactivateActiveGroup();
       usePaneLayoutStore.getState().resetToPrimaryPane();
-      useLuanSessionStore.getState().startDraft(path);
+      useQuinSessionStore.getState().startDraft(path);
     } catch {
       // handleResolveConversationWorkspace 已记录错误并保留当前 workspace。
     }

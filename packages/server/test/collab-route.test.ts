@@ -18,11 +18,11 @@ import {
   updateFrame,
   type CollabFrame,
   type CollabRouteHandle,
-} from "@luan/collab";
+} from "@quin/collab";
 import { createHttpServer } from "../src/http.js";
 
 /**
- * `/ws/collab` 服务端路由（PRD-Luan-Work.md FR-4.17 / FR-5）。
+ * `/ws/collab` 服务端路由（PRD-Quin-Work.md FR-4.17 / FR-5）。
  *
  * 这是**整条协同链路的端到端验证**：真 HTTP 服务 + 真 WebSocket + 真磁盘文件。
  * 断言三件事：
@@ -187,7 +187,7 @@ async function waitForText(
 }
 
 test("端到端：两个客户端经真实 /ws/collab 并发编辑，服务端与两端一致", async () => {
-  const storageDir = await mkdtemp(join(tmpdir(), "luan-collab-"));
+  const storageDir = await mkdtemp(join(tmpdir(), "quin-collab-"));
   const server = await startServer({ authRequired: false, storageDir });
   const alice = createCollabClient({ clientId: 1, port: server.port, roomId: ROOM });
   const bob = createCollabClient({ clientId: 2, port: server.port, roomId: ROOM });
@@ -222,7 +222,7 @@ test("端到端：两个客户端经真实 /ws/collab 并发编辑，服务端�
 });
 
 test("端到端：房间回收后新建连接能读回持久化内容（冷启动恢复）", async () => {
-  const storageDir = await mkdtemp(join(tmpdir(), "luan-collab-"));
+  const storageDir = await mkdtemp(join(tmpdir(), "quin-collab-"));
   const first = await startServer({ authRequired: false, storageDir });
   const writer = createCollabClient({ clientId: 11, port: first.port, roomId: ROOM });
   try {
@@ -297,7 +297,7 @@ function createClientWithKillSwitch(input: { port: number; roomId: string; clien
 }
 
 test("端到端：走真 CollabClient——断线期间离线编辑，重连后自动合并（FR-5.17）", async () => {
-  const storageDir = await mkdtemp(join(tmpdir(), "luan-collab-"));
+  const storageDir = await mkdtemp(join(tmpdir(), "quin-collab-"));
   const server = await startServer({ authRequired: false, storageDir });
   const alice = createClientWithKillSwitch({ clientId: 41, port: server.port, roomId: ROOM });
   const bob = createClientWithKillSwitch({ clientId: 42, port: server.port, roomId: ROOM });

@@ -9,18 +9,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { PluginOutputStyleOption } from "@/hooks/usePluginOutputStyles.js";
-import type { IServiceAccessor } from "@luan/services";
+import type { IServiceAccessor } from "@quin/services";
 
 /**
  * 个性化（对齐 WorkBuddy）：回复风格 / 欢迎语 / 自定义指令 / 称呼与身份 / 人设 / 长期记忆。
  *
  * 称呼与身份沿用 IdentitySettingsSection（identityService 权威存储）；其余偏好是
- * 本机轻量配置（localStorage，`luan-personalization-prefs`），后续接入系统提示词组装。
+ * 本机轻量配置（localStorage，`quin-personalization-prefs`），后续接入系统提示词组装。
  */
 
-const STORAGE_KEY = "luan-personalization-prefs";
+const STORAGE_KEY = "quin-personalization-prefs";
 
 const REPLY_STYLES = [
   "default",
@@ -78,7 +78,7 @@ export function PersonalizationSection(input: {
   readonly outputStyleRef: string | undefined;
   readonly onOutputStyleRefChange: (next: string | undefined) => Promise<void>;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [prefs, setPrefs] = useState<PersonalizationPrefs>(() => readPrefs());
 
   useEffect(() => {

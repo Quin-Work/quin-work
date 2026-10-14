@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import type { ImportConflictMode, ImportReport } from "@luan/shared/legacy-import";
-import { useLuanTaskService } from "@/hooks/useLuanTaskService.js";
+import type { ImportConflictMode, ImportReport } from "@quin/shared/legacy-import";
+import { useQuinTaskService } from "@/hooks/useQuinTaskService.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { logger } from "@/logger.js";
 import { clearAllTaskQueryCaches } from "@/store/taskQueryCacheStore.js";
@@ -12,9 +12,9 @@ export interface LegacyImportDefaults {
 }
 
 /**
- * 旧数据目录一次性导入（PRD-Luan-Work.md 3.8 入口①②）。
+ * 旧数据目录一次性导入（PRD-Quin-Work.md 3.8 入口①②）。
  *
- * 重活都在 `luanTaskService.runLegacyImport`（其实现复用 CLI 同一套核心），
+ * 重活都在 `quinTaskService.runLegacyImport`（其实现复用 CLI 同一套核心），
  * 这里只做：探测默认路径与源可用性、承载表单状态、发起预演/正式导入/回滚，
  * 以及**导入之后把应用自己缓存的视图作废**——否则用户导入完还看到旧列表。
  */
@@ -22,7 +22,7 @@ export function useLegacyDataImport(params: {
   workspacePath: string | null;
   workspaceIdentity?: string;
 }) {
-  const luanTaskService = useLuanTaskService(
+  const quinTaskService = useQuinTaskService(
     params.workspacePath ?? undefined,
     undefined,
     params.workspaceIdentity,
@@ -52,7 +52,7 @@ export function useLegacyDataImport(params: {
     async (sourceDir?: string) => {
       setError(null);
       try {
-        const next = await luanTaskService.resolveLegacyImportDefaults(
+        const next = await quinTaskService.resolveLegacyImportDefaults(
           sourceDir === undefined ? {} : { sourceDir },
         );
         setDefaults(next);
@@ -63,7 +63,7 @@ export function useLegacyDataImport(params: {
         return null;
       }
     },
-    [luanTaskService],
+    [quinTaskService],
   );
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export function useLegacyDataImport(params: {
         logger.info(
           `[LegacyImport] ${dryRun ? "预演" : "开始导入"} source=${sourceDirInput} conflicts=${conflictMode} credentials=${includeCredentials ? "included" : "skipped"}`,
         );
-        const next = await luanTaskService.runLegacyImport({
+        const next = await quinTaskService.runLegacyImport({
           sourceDir: sourceDirInput,
           includeCredentials,
           conflictMode,
@@ -98,7 +98,7 @@ export function useLegacyDataImport(params: {
         setIsRunning(false);
       }
     },
-    [conflictMode, includeCredentials, luanTaskService, refreshAfterDiskChange, sourceDirInput],
+    [conflictMode, includeCredentials, quinTaskService, refreshAfterDiskChange, sourceDirInput],
   );
 
   /** 回滚是破坏性操作，二次确认由调用方（组件，能拿到 i18n）负责。 */
@@ -107,7 +107,7 @@ export function useLegacyDataImport(params: {
       setIsRollingBack(true);
       setError(null);
       try {
-        const restored = await luanTaskService.restoreLegacyImportSnapshot({ snapshotDir });
+        const restored = await quinTaskService.restoreLegacyImportSnapshot({ snapshotDir });
         logger.info(`[LegacyImport] 已按快照回滚 target=${restored.targetDir}`);
         setRolledBackTargetDir(restored.targetDir);
         await refreshAfterDiskChange();
@@ -119,7 +119,7 @@ export function useLegacyDataImport(params: {
         setIsRollingBack(false);
       }
     },
-    [luanTaskService, refreshAfterDiskChange],
+    [quinTaskService, refreshAfterDiskChange],
   );
 
   return {

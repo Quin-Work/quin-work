@@ -1,4 +1,4 @@
-import { LOCAL_TTFT_MAX_DETAILS, type LocalTtftFacts } from "@luan/shared";
+import { LOCAL_TTFT_MAX_DETAILS, type LocalTtftFacts } from "@quin/shared";
 
 export function mergeLocalTtftFacts(
   prior: LocalTtftFacts | undefined,

@@ -88,14 +88,14 @@ async function fillComposerDraft(taskId: string | null, expectation: DraftExpect
 async function seedComposerAttachmentScope(filenames: string[]) {
   const result = await browser.execute((nextFilenames) => {
     const w = window as typeof window & {
-      __luanComposerAttachmentUploadStoreE2E?: {
+      __quinComposerAttachmentUploadStoreE2E?: {
         getState: () => { scopes: Record<string, unknown[]> };
         setState: (state: { scopes: Record<string, unknown[]> }) => void;
       };
-      __luanCurrentComposerAttachmentScopeKeyE2E?: string;
+      __quinCurrentComposerAttachmentScopeKeyE2E?: string;
     };
-    const store = w.__luanComposerAttachmentUploadStoreE2E;
-    const scopeKey = w.__luanCurrentComposerAttachmentScopeKeyE2E;
+    const store = w.__quinComposerAttachmentUploadStoreE2E;
+    const scopeKey = w.__quinCurrentComposerAttachmentScopeKeyE2E;
     if (!store || !scopeKey) return { ok: false, reason: "scope-missing" };
     store.setState({
       scopes: {

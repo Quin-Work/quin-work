@@ -1,4 +1,4 @@
-import type { PluginScope, PluginsOverviewResult } from "@luan/shared";
+import type { PluginScope, PluginsOverviewResult } from "@quin/shared";
 import type { IPluginsService } from "./plugins.js";
 
 interface PluginsServiceOptions {
@@ -15,7 +15,7 @@ function createRetiredOverview(): PluginsOverviewResult {
 }
 
 function throwRetiredPluginManagement(): never {
-  throw new Error("Legacy plugin management has been retired in Luan Agent mode");
+  throw new Error("Legacy plugin management has been retired in Quin Agent mode");
 }
 
 export function createPluginsService(_options?: PluginsServiceOptions): IPluginsService {

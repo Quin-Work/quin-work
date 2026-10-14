@@ -1,5 +1,5 @@
 export interface HelloMessage {
-  type: "luan-hello";
+  type: "quin-hello";
   version: string;
   platform: string;
   arch: string;
@@ -7,7 +7,7 @@ export interface HelloMessage {
 }
 
 export interface HelloAckMessage {
-  type: "luan-hello-ack";
+  type: "quin-hello-ack";
   version: string;
   clientId: string;
 }

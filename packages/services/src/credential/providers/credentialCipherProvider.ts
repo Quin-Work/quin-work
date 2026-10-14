@@ -1,19 +1,19 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { homedir, platform, userInfo } from "node:os";
-import { CREDENTIAL_DECRYPT_ERROR_CODE, CREDENTIAL_DECRYPT_ERROR_PREFIX } from "@luan/shared";
+import { CREDENTIAL_DECRYPT_ERROR_CODE, CREDENTIAL_DECRYPT_ERROR_PREFIX } from "@quin/shared";
 
 const ENCRYPTED_VALUE_PREFIX = "enc:v1:";
 const CREDENTIAL_CIPHER_ALGORITHM = "aes-256-gcm";
 const CREDENTIAL_CIPHER_IV_BYTES = 12;
 const CREDENTIAL_CIPHER_AUTH_TAG_BYTES = 16;
-const CREDENTIAL_SECRET_ENV_KEY = "LUAN_CREDENTIAL_SECRET";
+const CREDENTIAL_SECRET_ENV_KEY = "QUIN_CREDENTIAL_SECRET";
 
 export interface CredentialCipherProvider {
   decrypt(value: string): string;
   encrypt(value: string): string;
   /**
    * 密钥从哪来（FR-6.13 的桌面侧）。缺省实现只认环境变量与可推导回退；桌面侧会把
-   * **safeStorage 保护的密钥**经 `LUAN_CREDENTIAL_SECRET` 传进来，此时这里是 `env-secret`。
+   * **safeStorage 保护的密钥**经 `QUIN_CREDENTIAL_SECRET` 传进来，此时这里是 `env-secret`。
    * 调用方（设置页/诊断）据此如实告诉用户这层保护有多强。
    */
   readonly keySource: "env-secret" | "derived-fallback";
@@ -129,5 +129,5 @@ function derivedCredentialSecret(env: NodeJS.ProcessEnv): string {
     // 部分运行环境可能拿不到系统用户，失败时退回默认占位值。
   }
 
-  return `luan-credential-fallback:${platform()}:${homedir()}:${username}`;
+  return `quin-credential-fallback:${platform()}:${homedir()}:${username}`;
 }

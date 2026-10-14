@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AppUsageModelUsage } from "@luan/shared";
+import type { AppUsageModelUsage } from "@quin/shared";
 import {
   buildTextCostRows,
   hasTextCostContent,
 } from "../src/settings/usage-stats/appUsageTextCostViewModel.js";
 
 /**
- * 文本成本的视图模型（PRD-Luan-Work.md FR-10.5 / 10.10）。
+ * 文本成本的视图模型（PRD-Quin-Work.md FR-10.5 / 10.10）。
  *
  * 两条口径：**未计算 ≠ 0**（null 要能一路传到界面）、**未计价次数要能看见**；
  * 排序则是"钱多的在前"，都没算出来时退回请求数，避免顺序每次刷新都变。

@@ -31,7 +31,7 @@ test("身份头常量与 _meta 键是稳定的（_meta 键改名等于破坏已�
     project: "Bigmodel-Project",
     targetType: "Bigmodel-Target-Type",
   });
-  assert.equal(OFFICIAL_MCP_AUTH_META_KEY, "com.luan/official-mcp-auth");
+  assert.equal(OFFICIAL_MCP_AUTH_META_KEY, "com.quin/official-mcp-auth");
 });
 
 test("保留头清单：身份头全都在，且统一小写", () => {

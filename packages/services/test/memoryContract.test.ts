@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ServiceChannels } from "@luan/shared";
+import { ServiceChannels } from "@quin/shared";
 import {
   IMemoryService,
   PROJECT_MEMORY_FILE_CHANGED_ERROR_CODE,
@@ -12,7 +12,7 @@ import {
 import { readProjectMemoryMetadata } from "../src/memory/memoryFrontmatter.js";
 
 /**
- * Project Memory 的**契约面**（`src/memory/memory.ts`，PRD-Luan-Work.md FR-18.M3/M4）。
+ * Project Memory 的**契约面**（`src/memory/memory.ts`，PRD-Quin-Work.md FR-18.M3/M4）。
  *
  * 这个文件里没有函数：类型在运行时被擦除，能被观察到的只有三样东西 ——
  * 服务描述符的频道名、四条错误码字符串、记忆类型的取值白名单。

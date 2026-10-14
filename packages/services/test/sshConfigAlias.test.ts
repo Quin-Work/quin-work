@@ -34,7 +34,7 @@ afterEach(async () => {
 });
 
 async function createTempHome(): Promise<string> {
-  const homeDir = await mkdtemp(join(tmpdir(), "luan-ssh-alias-test-"));
+  const homeDir = await mkdtemp(join(tmpdir(), "quin-ssh-alias-test-"));
   tempDirs.push(homeDir);
   await mkdir(join(homeDir, ".ssh"), { recursive: true });
   return homeDir;
@@ -65,7 +65,7 @@ async function createFakeSshExecutable(
 }
 
 async function loadAliasParser() {
-  const { listSSHConfigAliasesFromLocalConfig } = await import("@luan/services/node");
+  const { listSSHConfigAliasesFromLocalConfig } = await import("@quin/services/node");
   return listSSHConfigAliasesFromLocalConfig;
 }
 

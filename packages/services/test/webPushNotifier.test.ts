@@ -9,7 +9,7 @@ import {
 import type { WebPushSendSummary } from "../src/notifications/webPushService.js";
 
 /**
- * 推送的生产者侧决策（PRD-Luan-Work.md FR-8 的推送部分）。
+ * 推送的生产者侧决策（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 推送是**打扰**，判据必须可单测：发早了用户点开一个还在转的界面，发晚了就失去意义。
  * 今天唯一的判据是「运行中任务数从有到无」。

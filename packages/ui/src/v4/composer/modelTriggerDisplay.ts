@@ -1,4 +1,4 @@
-import { BUILTIN_MODEL_PROVIDER_IDS, resolveModelProviderFamilyIdByProviderId } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS, resolveModelProviderFamilyIdByProviderId } from "@quin/shared";
 import type { IntlInstance } from "@/i18n/IntlProvider.js";
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
 

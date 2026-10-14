@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import { Emitter } from "@luan/rpc";
-import type { LuanTaskMeta } from "@luan/shared";
+import { Emitter } from "@quin/rpc";
+import type { QuinTaskMeta } from "@quin/shared";
 import type {
-  ILuanAgentService,
-  ILuanTaskService,
+  IQuinAgentService,
+  IQuinTaskService,
   WindowHostControllerFrame,
-} from "@luan/services";
+} from "@quin/services";
 import {
   CONTROLLER_TASKS_INDEX_TOPIC,
   type SessionsIndexTopicWireCandidate,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { createWindowHostControllerRuntime } from "../src/host/windowHostControllerService.js";
 
 function meta(params: {
@@ -17,7 +17,7 @@ function meta(params: {
   workspacePath?: string;
   workspaceIdentity?: string;
   createdAt?: number;
-}): LuanTaskMeta {
+}): QuinTaskMeta {
   return {
     taskId: params.taskId,
     traceId: `trace-${params.taskId}`,
@@ -31,10 +31,10 @@ function meta(params: {
 }
 
 function taskService(params: {
-  active?: LuanTaskMeta[];
-  pinned?: LuanTaskMeta[];
-  archived?: LuanTaskMeta[];
-  search?: LuanTaskMeta[];
+  active?: QuinTaskMeta[];
+  pinned?: QuinTaskMeta[];
+  archived?: QuinTaskMeta[];
+  search?: QuinTaskMeta[];
 }) {
   return {
     listTasks: vi.fn(async () => params.active ?? []),
@@ -52,7 +52,7 @@ function taskService(params: {
     unarchiveTask: vi.fn(async () => meta({ taskId: "unarchived" })),
     deleteTask: vi.fn(async () => undefined),
     setTaskUnread: vi.fn(async () => meta({ taskId: "unread" })),
-  } as unknown as ILuanTaskService;
+  } as unknown as IQuinTaskService;
 }
 
 const remoteIdentity = "remote:ssh:dev:22:user:/work/demo";
@@ -136,7 +136,7 @@ describe("WindowHostControllerService", () => {
       }),
       resyncSessionsIndexV4: vi.fn(),
       unsubscribeSessionsIndexV4: vi.fn(async () => undefined),
-    } as unknown as ILuanAgentService;
+    } as unknown as IQuinAgentService;
     const local = taskService({ active: [meta({ taskId: "live" })] });
     const runtime = createWindowHostControllerRuntime({
       createId: () => "id",
@@ -590,7 +590,7 @@ describe("WindowHostControllerService", () => {
       active: [meta({ taskId: "new", workspaceIdentity: remoteIdentity })],
     });
     let sessionId = "remote-old";
-    let service: ILuanTaskService = oldService;
+    let service: IQuinTaskService = oldService;
     const runtime = createWindowHostControllerRuntime({
       createId: () => "id",
       resolveSource: (scope) => ({

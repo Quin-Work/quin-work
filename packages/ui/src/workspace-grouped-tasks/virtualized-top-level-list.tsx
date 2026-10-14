@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { LuanGroupedTaskViewNode } from "@luan/services";
+import type { QuinGroupedTaskViewNode } from "@quin/services";
 import { taskKey } from "@/workspace-grouped-tasks/ids.js";
 import {
   isPotentialVerticalScrollContainer,
@@ -17,7 +17,7 @@ function shouldVirtualizeGroupedTopLevelNodes(nodeCount: number): boolean {
   return nodeCount > GROUPED_TOP_LEVEL_VIRTUALIZATION_THRESHOLD;
 }
 
-function getTopLevelNodeKey(node: LuanGroupedTaskViewNode | undefined, index: number): string {
+function getTopLevelNodeKey(node: QuinGroupedTaskViewNode | undefined, index: number): string {
   if (!node) {
     return `missing:${index}`;
   }
@@ -25,7 +25,7 @@ function getTopLevelNodeKey(node: LuanGroupedTaskViewNode | undefined, index: nu
 }
 
 function estimateTopLevelNodeSize(
-  node: LuanGroupedTaskViewNode | undefined,
+  node: QuinGroupedTaskViewNode | undefined,
   isGroupCollapsed: (groupId: string) => boolean,
 ): number {
   if (!node || node.type === "task") {
@@ -67,9 +67,9 @@ function VirtualizedGroupedTopLevelList({
   isGroupCollapsed,
   renderNode,
 }: {
-  nodes: LuanGroupedTaskViewNode[];
+  nodes: QuinGroupedTaskViewNode[];
   isGroupCollapsed: (groupId: string) => boolean;
-  renderNode: (node: LuanGroupedTaskViewNode, index: number) => ReactNode;
+  renderNode: (node: QuinGroupedTaskViewNode, index: number) => ReactNode;
 }) {
   const listRef = useRef<HTMLDivElement | null>(null);
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);

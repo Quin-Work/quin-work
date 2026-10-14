@@ -1,17 +1,17 @@
 /**
- * 协议描述层（PRD-Luan-Work.md FR-8.20）：把 zod schema 变成一份与语言无关的中间表示。
+ * 协议描述层（PRD-Quin-Work.md FR-8.20）：把 zod schema 变成一份与语言无关的中间表示。
  *
  * 单独一个文件的原因：这一层是**协议语义**（支持哪些结构、边界规则放哪儿、形状校验怎么算），
  * 而 `generate.mts` 是**各语言的写法**。两者改动的原因完全不同，混在一起会让"改渲染"看起来像"改协议"。
  */
 
 import { z } from "zod";
-import { attachmentRefSchema } from "../../packages/shared/src/luan-protocol-v4/attachment-ref.js";
+import { attachmentRefSchema } from "../../packages/shared/src/quin-protocol-v4/attachment-ref.js";
 import {
   conversationRowTargetSchema,
   streamablePathSchema,
-} from "../../packages/shared/src/luan-protocol-v4/core.js";
-import { hostCapabilitiesSchema } from "../../packages/shared/src/luan-protocol-v4/transport.js";
+} from "../../packages/shared/src/quin-protocol-v4/core.js";
+import { hostCapabilitiesSchema } from "../../packages/shared/src/quin-protocol-v4/transport.js";
 
 export type ObjectType =
   | { readonly kind: "array"; readonly item: ObjectType }

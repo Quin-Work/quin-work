@@ -6,7 +6,7 @@
 
 ## 工具
 
-MCP server 名称建议配置为 `luan_image_payload_test`，工具名为 `emit_image`。
+MCP server 名称建议配置为 `quin_image_payload_test`，工具名为 `emit_image`。
 
 输入：
 
@@ -17,15 +17,15 @@ MCP server 名称建议配置为 `luan_image_payload_test`，工具名为 `emit_
 
 默认 preset 是 `below_limit`，约 `180 KiB` base64；`just_over_limit` 约 `210 KiB` base64，用来验证超过 `200 KiB` 后被保存为二进制 artifact 并只返回 path/URI。
 
-## 本机 Luan Work 配置
+## 本机 Quin Work 配置
 
-Luan Work Agent MCP 用户配置位于 `~/.luan/cli/config.json` 的 `mcp.servers`。本地测试可加入：
+Quin Work Agent MCP 用户配置位于 `~/.quin/cli/config.json` 的 `mcp.servers`。本地测试可加入：
 
 ```json
 {
   "mcp": {
     "servers": {
-      "luan_image_payload_test": {
+      "quin_image_payload_test": {
         "type": "stdio",
         "command": "node",
         "args": ["/Users/dev/workspace/z-code/scripts/mcp-image-payload-test-server.mjs"]
@@ -35,4 +35,4 @@ Luan Work Agent MCP 用户配置位于 `~/.luan/cli/config.json` 的 `mcp.server
 }
 ```
 
-修改配置后，需要新建或重启 Luan Work Agent session，让 MCP 列表重新加载。
+修改配置后，需要新建或重启 Quin Work Agent session，让 MCP 列表重新加载。

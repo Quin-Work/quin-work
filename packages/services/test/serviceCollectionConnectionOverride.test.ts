@@ -1,4 +1,4 @@
-import type { IServerChannel } from "@luan/rpc";
+import type { IServerChannel } from "@quin/rpc";
 import { describe, expect, it, vi } from "vitest";
 import { ServiceCollection } from "../src/collection.js";
 import { createServiceDescriptor } from "../src/descriptors.js";

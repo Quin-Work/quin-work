@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ModelSelectionView } from "@luan/provider";
-import type { UsageEntitlementSnapshot } from "@luan/shared";
+import type { ModelSelectionView } from "@quin/provider";
+import type { UsageEntitlementSnapshot } from "@quin/shared";
 import { resolveStartPlanRecommendation } from "@/lib/startPlanRecommendation.js";
 
 const selection = {

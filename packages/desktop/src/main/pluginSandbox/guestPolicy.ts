@@ -1,5 +1,5 @@
-import { InternalChannels, PluginSandboxChannels } from "@luan/shared";
-import { buildMcpAppsIframeAllow } from "@luan/shared/mcp-apps";
+import { InternalChannels, PluginSandboxChannels } from "@quin/shared";
+import { buildMcpAppsIframeAllow } from "@quin/shared/mcp-apps";
 import type { WebContents, WebPreferences } from "electron";
 import type { PluginSandboxRegistryPort } from "./contract.js";
 import { PLUGIN_SANDBOX_SCHEME, buildPluginSandboxPluginOrigin } from "./contract.js";

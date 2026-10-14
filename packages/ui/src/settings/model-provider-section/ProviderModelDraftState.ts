@@ -1,5 +1,5 @@
 import type { ProviderSettingsFormModel } from "@/lib/providerSettingsFormTypes.js";
-import { clearManualModelConfig } from "@luan/provider";
+import { clearManualModelConfig } from "@quin/provider";
 import {
   createProviderModelDraftValues,
   type ProviderModelDraftValues,

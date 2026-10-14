@@ -1,4 +1,4 @@
-import { BIGMODEL_PROVIDER_ID, ZAI_PROVIDER_ID } from "@luan/shared";
+import { BIGMODEL_PROVIDER_ID, ZAI_PROVIDER_ID } from "@quin/shared";
 
 export type AccountApiProviderId = typeof BIGMODEL_PROVIDER_ID | typeof ZAI_PROVIDER_ID;
 
@@ -35,4 +35,4 @@ export interface RemoteApiKeySecret {
 
 export const DEFAULT_ORG_NAME = "默认机构";
 export const DEFAULT_PROJECT_NAME = "默认项目";
-export const LUAN_API_KEY_NAME = "luan-api-key";
+export const QUIN_API_KEY_NAME = "quin-api-key";

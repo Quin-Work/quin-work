@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { isTeamRole, type TeamRole } from "./teamRoles.js";
 
 /**
- * 邀请码仓库（PRD-Luan-Work.md FR-5.2，P0）。
+ * 邀请码仓库（PRD-Quin-Work.md FR-5.2，P0）。
  *
  * **只存码的哈希**，与账号会话令牌同一口径：库被读走时，拿到的摘要不能直接用来加团队。
  * 明文只在创建时返回一次，由管理员自行转达——邮件发送依赖部署方的邮件服务，

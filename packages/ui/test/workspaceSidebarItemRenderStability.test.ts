@@ -1,20 +1,20 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 
-const { taskListCalls, stableServices, luanSessionStoreState } = vi.hoisted(() => ({
+const { taskListCalls, stableServices, quinSessionStoreState } = vi.hoisted(() => ({
   taskListCalls: [] as Array<Record<string, unknown>>,
   stableServices: {
-    luanTaskService: {
+    quinTaskService: {
       archiveTask: async () => null,
       renameTask: async () => null,
       setTaskPinned: async () => null,
       setTaskUnread: async () => null,
     },
   },
-  luanSessionStoreState: {
+  quinSessionStoreState: {
     removeOptimisticTaskListItem: () => {},
     removeTaskState: () => {},
     setTaskUnreadIndicator: () => {},
@@ -96,7 +96,7 @@ vi.mock("@/WorkspaceSidebar/ReconnectingRemoteWorkspaceLogTooltip.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
@@ -108,13 +108,13 @@ vi.mock("@/hooks/useWorkspaceServices.js", () => ({
   useWorkspaceServices: () => stableServices,
 }));
 
-vi.mock("@/store/luanSessionStore.js", () => ({
-  selectWorkspaceLuanState: () => ({
+vi.mock("@/store/quinSessionStore.js", () => ({
+  selectWorkspaceQuinState: () => ({
     activeTaskId: null,
     selectedProvider: "codex",
   }),
-  useLuanSessionStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector(luanSessionStoreState),
+  useQuinSessionStore: (selector: (state: Record<string, unknown>) => unknown) =>
+    selector(quinSessionStoreState),
 }));
 
 vi.mock("@/store/taskQueryCacheStore.js", () => ({
@@ -211,7 +211,7 @@ function installMinimalDom() {
   return createMinimalElement(documentMock);
 }
 
-function createTask(): LuanTaskMeta {
+function createTask(): QuinTaskMeta {
   return {
     createdAt: 1,
     mode: "default",
@@ -297,7 +297,7 @@ describe("WorkspaceSidebarItem render stability", () => {
     const tab = createWorkspaceTab();
     const task = createTask();
 
-    function renderWithTaskItems(taskItems: LuanTaskMeta[]) {
+    function renderWithTaskItems(taskItems: QuinTaskMeta[]) {
       act(() => {
         root.render(
           createElement(WorkspaceSidebarItem, {

@@ -1,7 +1,7 @@
-import type { CapabilityPricing } from "@luan/shared/model-pricing";
+import type { CapabilityPricing } from "@quin/shared/model-pricing";
 
 /**
- * 模型价格草稿（PRD-Luan-Work.md FR-3.16 的 UI 侧，接线 FR-10 的成本账本）。
+ * 模型价格草稿（PRD-Quin-Work.md FR-3.16 的 UI 侧，接线 FR-10 的成本账本）。
  *
  * 为什么单独成一个纯模块：价格是**每能力不同单位**的一串数字（文本按百万 token、
  * 图像按张、视频按秒、语音按分钟或千字符），校验规则又和 schema 的必填组合绑在一起

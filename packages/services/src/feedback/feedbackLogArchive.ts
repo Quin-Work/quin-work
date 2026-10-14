@@ -4,7 +4,7 @@ import { arch, platform, release } from "node:os";
 import { join, posix } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { ZipFile } from "yazl";
-import { redactFeedbackText, LUAN_VERSION, LUAN_COMMIT } from "@luan/shared";
+import { redactFeedbackText, QUIN_VERSION, QUIN_COMMIT } from "@quin/shared";
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 32 * 1024 * 1024;
@@ -169,7 +169,7 @@ export async function createFeedbackDiagnosticArchive(options: {
   const isToday = (mtimeMs: number) => mtimeMs >= dayStart && mtimeMs < dayEnd;
   await mkdir(options.outputRootDir, { recursive: true });
   const outputDir = await mkdtemp(join(options.outputRootDir, "archive-"));
-  const path = join(outputDir, "luan-diagnostic-logs.zip");
+  const path = join(outputDir, "quin-diagnostic-logs.zip");
   const entries: Array<{ name: string; data: Buffer }> = [];
   const skippedLogFilesByReason: Record<string, number> = {};
   const skipLogFile = (reason: string) => {
@@ -292,10 +292,10 @@ export async function createFeedbackDiagnosticArchive(options: {
     zip.addBuffer(
       Buffer.from(
         [
-          "Luan diagnostic logs",
+          "Quin diagnostic logs",
           `timestamp: ${now.toISOString()}`,
-          `appVersion: ${LUAN_VERSION}`,
-          `commit: ${LUAN_COMMIT}`,
+          `appVersion: ${QUIN_VERSION}`,
+          `commit: ${QUIN_COMMIT}`,
           `node: ${process.version}`,
           `os: ${platform()} ${release()} (${arch()})`,
           `includedLogFiles: ${entries.length}`,

@@ -1,5 +1,5 @@
-export const LUAN_AGENT_PROVIDER_NOT_READY_CODE = "LUAN_AGENT_PROVIDER_NOT_READY" as const;
-export const LUAN_AGENT_PROVIDER_NOT_READY_REASON = "provider_not_ready" as const;
+export const QUIN_AGENT_PROVIDER_NOT_READY_CODE = "QUIN_AGENT_PROVIDER_NOT_READY" as const;
+export const QUIN_AGENT_PROVIDER_NOT_READY_REASON = "provider_not_ready" as const;
 
 export type ModelSelectionGhostReason =
   | "mismatch"

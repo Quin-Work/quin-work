@@ -2,17 +2,17 @@ import type {
   ICommandsService,
   IMcpSyncService,
   ISkillsService,
-  ILuanAgentService,
-  ILuanSessionService,
-} from "@luan/services";
+  IQuinAgentService,
+  IQuinSessionService,
+} from "@quin/services";
 import { logger } from "@/logger.js";
-import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/luanDraftSkillInvalidation.js";
+import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/quinDraftSkillInvalidation.js";
 import { refreshSharedSkillStoreForWorkspace } from "@/lib/skillStoreRefresh.js";
 import { mergeSlashCommandsAfterCommandRefresh } from "@/settings/pluginSlashCommandRefresh.js";
 import { useCommandsStore } from "@/store/commandsStore.js";
 import { useMcpStore } from "@/store/mcpStore.js";
 import { usePluginManagementStore } from "@/store/pluginManagementStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 
 function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -50,15 +50,15 @@ async function refreshSlashCommandsAfterRemotePluginSync(params: {
       });
     }
 
-    const luanSessionStore = useLuanSessionStore.getState();
-    const currentSlashCommands = luanSessionStore.getWorkspaceState(
+    const quinSessionStore = useQuinSessionStore.getState();
+    const currentSlashCommands = quinSessionStore.getWorkspaceState(
       workspacePath,
       workspaceIdentityParam,
     ).slashCommands;
     // 远程插件同步入口不一定打开过命令设置页，commandsStore 可能尚未初始化。
-    // 输入框 `/` 面板读取的是 luanSessionStore.slashCommands，所以同步后必须直接
+    // 输入框 `/` 面板读取的是 quinSessionStore.slashCommands，所以同步后必须直接
     // 向当前远端 workspace 拉取 commands 并写回 slashCommands，不能只刷新设置页 store。
-    luanSessionStore.setSlashCommands(
+    quinSessionStore.setSlashCommands(
       workspacePath,
       mergeSlashCommandsAfterCommandRefresh(currentSlashCommands, result.commands),
       workspaceIdentityParam,
@@ -90,8 +90,8 @@ export async function refreshWorkspacePluginCapabilitiesAfterRemoteSync(params: 
   skillsService: ISkillsService;
   workspaceIdentity?: string | null;
   workspacePath?: string | null;
-  luanAgentService: ILuanAgentService;
-  luanSessionService: Pick<ILuanSessionService, "closeSession">;
+  quinAgentService: IQuinAgentService;
+  quinSessionService: Pick<IQuinSessionService, "closeSession">;
 }): Promise<void> {
   const workspacePath = params.workspacePath;
   if (!workspacePath) {
@@ -105,11 +105,11 @@ export async function refreshWorkspacePluginCapabilitiesAfterRemoteSync(params: 
     pluginStore.workspacePath === workspacePath &&
     pluginStore.workspaceIdentity === workspaceIdentity
   ) {
-    await pluginStore.refresh(params.luanAgentService);
+    await pluginStore.refresh(params.quinAgentService);
   }
 
   await invalidateDeferredDraftSessionForSkillChange({
-    luanSessionService: params.luanSessionService,
+    quinSessionService: params.quinSessionService,
     workspacePath,
     workspaceIdentity: workspaceIdentityParam,
     reason: params.reason,

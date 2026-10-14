@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta, LuanWorkspaceTaskListChanged } from "@luan/shared";
+import type { QuinTaskMeta, QuinWorkspaceTaskListChanged } from "@quin/shared";
 import {
   getTaskMetaWorkspaceEventSyncMode,
   isTaskListMembershipWorkspaceEvent,
@@ -8,11 +8,11 @@ import {
   shouldRefreshTaskListForWorkspaceEvent,
 } from "@/lib/taskListRefreshPolicy.js";
 
-function createEvent(reason: LuanWorkspaceTaskListChanged["reason"]) {
+function createEvent(reason: QuinWorkspaceTaskListChanged["reason"]) {
   return { reason };
 }
 
-function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTaskMeta(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     taskId: "task-1",
     traceId: "trace-1",

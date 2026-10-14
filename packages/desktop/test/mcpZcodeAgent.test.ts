@@ -16,7 +16,7 @@ const originalHome = process.env.HOME;
 const tempRoots: string[] = [];
 
 function makeTempRoot(): string {
-  const root = mkdtempSync(join(tmpdir(), "luan-mcp-"));
+  const root = mkdtempSync(join(tmpdir(), "quin-mcp-"));
   tempRoots.push(root);
   return root;
 }
@@ -32,29 +32,29 @@ afterEach(() => {
 });
 
 describe("MCP Source Types", () => {
-  it("应包含 luanagentmcp 类型", () => {
-    const sources: McpSource[] = ["mcp", "luanagentmcp"];
+  it("应包含 quinagentmcp 类型", () => {
+    const sources: McpSource[] = ["mcp", "quinagentmcp"];
 
-    expect(sources).toContain("luanagentmcp");
+    expect(sources).toContain("quinagentmcp");
   });
 
-  it("luanagentmcp 应该是 CliMcpSource 类型", () => {
-    const cliSource: CliMcpSource = "luanagentmcp";
-    expect(cliSource).toBe("luanagentmcp");
+  it("quinagentmcp 应该是 CliMcpSource 类型", () => {
+    const cliSource: CliMcpSource = "quinagentmcp";
+    expect(cliSource).toBe("quinagentmcp");
   });
 });
 
 describe("MCP Source Descriptors", () => {
-  it("只为 Luan Work Agent 提供描述符", () => {
-    expect(MCP_SOURCE_DESCRIPTORS.map((descriptor) => descriptor.source)).toEqual(["luanagentmcp"]);
+  it("只为 Quin Work Agent 提供描述符", () => {
+    expect(MCP_SOURCE_DESCRIPTORS.map((descriptor) => descriptor.source)).toEqual(["quinagentmcp"]);
   });
 
-  it("应能通过 getSourceDescriptor 获取 luanagentmcp 描述符", () => {
-    const descriptor = getSourceDescriptor("luanagentmcp");
+  it("应能通过 getSourceDescriptor 获取 quinagentmcp 描述符", () => {
+    const descriptor = getSourceDescriptor("quinagentmcp");
 
     expect(descriptor).toBeDefined();
-    expect(descriptor.source).toBe("luanagentmcp");
-    expect(descriptor.configDirSegments).toEqual([".luan", "cli"]);
+    expect(descriptor.source).toBe("quinagentmcp");
+    expect(descriptor.configDirSegments).toEqual([".quin", "cli"]);
     expect(descriptor.fileName).toBe("config.json");
     expect(descriptor.format).toBe("json");
     expect(descriptor.configKeyName).toBe("mcp.servers");
@@ -75,15 +75,15 @@ describe("MCP Source Descriptors", () => {
 });
 
 describe("MCP 配置文件路径", () => {
-  it("luanagentmcp 主配置文件应在 ~/.luan/cli/config.json", () => {
-    const descriptor = getSourceDescriptor("luanagentmcp");
+  it("quinagentmcp 主配置文件应在 ~/.quin/cli/config.json", () => {
+    const descriptor = getSourceDescriptor("quinagentmcp");
 
-    expect(descriptor.configDirSegments).toEqual([".luan", "cli"]);
+    expect(descriptor.configDirSegments).toEqual([".quin", "cli"]);
     expect(descriptor.fileName).toBe("config.json");
   });
 
-  it("luanagentmcp 应使用 JSON 格式和 mcp.servers 键名", () => {
-    const descriptor = getSourceDescriptor("luanagentmcp");
+  it("quinagentmcp 应使用 JSON 格式和 mcp.servers 键名", () => {
+    const descriptor = getSourceDescriptor("quinagentmcp");
 
     expect(descriptor.format).toBe("json");
     expect(descriptor.configKeyName).toBe("mcp.servers");
@@ -94,28 +94,28 @@ describe("MCP enabled state", () => {
   it("配置文件不可解析时应上抛，不能按空列表继续 replace", async () => {
     const home = makeTempRoot();
     process.env.HOME = home;
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
-    writeFileSync(join(home, ".luan", "cli", "config.json"), "{ invalid json", "utf-8");
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
+    writeFileSync(join(home, ".quin", "cli", "config.json"), "{ invalid json", "utf-8");
 
     await expect(loadCliMcpFromUserDirectory()).rejects.toBeInstanceOf(SyntaxError);
   });
 
-  it("prefers luan MCP config and skips agents/claude configs when luan has servers", async () => {
+  it("prefers quin MCP config and skips agents/claude configs when quin has servers", async () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
     process.env.HOME = home;
-    mkdirSync(join(workspacePath, ".luan"), { recursive: true });
+    mkdirSync(join(workspacePath, ".quin"), { recursive: true });
     mkdirSync(join(workspacePath, ".agents"), { recursive: true });
     mkdirSync(join(workspacePath, ".claude"), { recursive: true });
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
     mkdirSync(join(home, ".agents"), { recursive: true });
     mkdirSync(join(home, ".claude"), { recursive: true });
     writeFileSync(
-      join(workspacePath, ".luan", "config.json"),
+      join(workspacePath, ".quin", "config.json"),
       JSON.stringify({
         mcp: {
           servers: {
-            luanWorkspace: { command: "luan-workspace" },
+            quinWorkspace: { command: "quin-workspace" },
           },
         },
       }),
@@ -132,11 +132,11 @@ describe("MCP enabled state", () => {
       "utf-8",
     );
     writeFileSync(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         mcp: {
           servers: {
-            luanUser: { command: "luan-user" },
+            quinUser: { command: "quin-user" },
           },
         },
       }),
@@ -155,11 +155,11 @@ describe("MCP enabled state", () => {
 
     const result = await loadCliMcpFromUserDirectory({ workspacePath });
 
-    expect(result.servers.map((server) => server.name)).toEqual(["luanWorkspace", "luanUser"]);
-    expect(result.servers.map((server) => server.location?.source)).toEqual(["luan", "luan"]);
+    expect(result.servers.map((server) => server.name)).toEqual(["quinWorkspace", "quinUser"]);
+    expect(result.servers.map((server) => server.location?.source)).toEqual(["quin", "quin"]);
   });
 
-  it("does not read claude MCP configs even when luan and agents configs are missing", async () => {
+  it("does not read claude MCP configs even when quin and agents configs are missing", async () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
     process.env.HOME = home;
@@ -202,7 +202,7 @@ describe("MCP enabled state", () => {
 
     await saveCliMcpToUserDirectory({
       action: "set-enabled",
-      source: "luanagentmcp",
+      source: "quinagentmcp",
       name: "browser",
       enabled: false,
       projectPath: workspacePath,
@@ -223,7 +223,7 @@ describe("MCP enabled state", () => {
 
     await saveCliMcpToUserDirectory({
       action: "set-enabled",
-      source: "luanagentmcp",
+      source: "quinagentmcp",
       name: "browser",
       enabled: true,
       projectPath: workspacePath,
@@ -237,18 +237,18 @@ describe("MCP enabled state", () => {
     });
   });
 
-  it("cleans old directory override when writing luan MCP server enabled state", async () => {
+  it("cleans old directory override when writing quin MCP server enabled state", async () => {
     const home = makeTempRoot();
     process.env.HOME = home;
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
     writeFileSync(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         mcp: {
           servers: {
             browser: { command: "npx", args: ["-y", "browser-mcp"] },
           },
-          [join(home, ".luan", "cli")]: {
+          [join(home, ".quin", "cli")]: {
             browser: { enable: false },
           },
         },
@@ -261,28 +261,28 @@ describe("MCP enabled state", () => {
 
     await saveCliMcpToUserDirectory({
       action: "set-enabled",
-      source: "luanagentmcp",
+      source: "quinagentmcp",
       name: "browser",
       enabled: false,
       location: server?.location,
     });
 
-    const saved = JSON.parse(readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"));
+    const saved = JSON.parse(readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"));
     expect(saved.mcp.servers.browser).toEqual({
       command: "npx",
       args: ["-y", "browser-mcp"],
       enabled: false,
     });
-    expect(saved.mcp[join(home, ".luan", "cli")]).toBeUndefined();
+    expect(saved.mcp[join(home, ".quin", "cli")]).toBeUndefined();
   });
 
   it("reports a server disabled through enabled:false as disabled", async () => {
     const home = makeTempRoot();
     process.env.HOME = home;
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
     // 外部工具/手工编辑只写 enabled:false，桌面端也必须把它显示为已停用。
     writeFileSync(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         mcp: {
           servers: {
@@ -303,10 +303,10 @@ describe("MCP enabled state", () => {
   it("overwrites a stale enabled:true flag when disabling a server", async () => {
     const home = makeTempRoot();
     process.env.HOME = home;
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
     // 复现线上配置：同一条 server 同时带 enable 与 enabled，停用后不能留下自相矛盾的字段。
     writeFileSync(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         mcp: {
           servers: {
@@ -322,13 +322,13 @@ describe("MCP enabled state", () => {
 
     await saveCliMcpToUserDirectory({
       action: "set-enabled",
-      source: "luanagentmcp",
+      source: "quinagentmcp",
       name: "browser",
       enabled: false,
       location: server?.location,
     });
 
-    const saved = JSON.parse(readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"));
+    const saved = JSON.parse(readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"));
     expect(saved.mcp.servers.browser).toEqual({
       command: "npx",
       args: ["-y", "browser-mcp"],
@@ -339,10 +339,10 @@ describe("MCP enabled state", () => {
   it("migrates a legacy enable flag to enabled on load", async () => {
     const home = makeTempRoot();
     process.env.HOME = home;
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
     // 存量配置只有桌面端历史写入的 enable；加载时应就地迁移成契约字段 enabled。
     writeFileSync(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         mcp: {
           servers: {
@@ -358,7 +358,7 @@ describe("MCP enabled state", () => {
     expect(loaded.servers.find((item) => item.name === "browser")).toEqual(
       expect.objectContaining({ enabled: false }),
     );
-    const saved = JSON.parse(readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"));
+    const saved = JSON.parse(readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"));
     expect(saved.mcp.servers.browser).toEqual({
       command: "npx",
       args: ["-y", "browser-mcp"],
@@ -369,10 +369,10 @@ describe("MCP enabled state", () => {
   it("keeps a server disabled when legacy enable:false collides with enabled:true", async () => {
     const home = makeTempRoot();
     process.env.HOME = home;
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
     // 线上事故配置：停用写了 enable:false，但外部导入残留 enabled:true。迁移必须保住停用语义。
     writeFileSync(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         mcp: {
           servers: {
@@ -393,7 +393,7 @@ describe("MCP enabled state", () => {
     expect(loaded.servers.find((item) => item.name === "browser")).toEqual(
       expect.objectContaining({ enabled: false }),
     );
-    const saved = JSON.parse(readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"));
+    const saved = JSON.parse(readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"));
     expect(saved.mcp.servers.browser).toEqual({
       command: "npx",
       args: ["-y", "browser-mcp"],
@@ -404,7 +404,7 @@ describe("MCP enabled state", () => {
   it("leaves the config file byte-identical when no legacy enable flag exists", async () => {
     const home = makeTempRoot();
     process.env.HOME = home;
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
     // 迁移必须幂等：没有残留字段时不能重写文件，否则每次加载都会动用户的配置。
     const raw = JSON.stringify({
       mcp: {
@@ -413,19 +413,19 @@ describe("MCP enabled state", () => {
         },
       },
     });
-    writeFileSync(join(home, ".luan", "cli", "config.json"), raw, "utf-8");
+    writeFileSync(join(home, ".quin", "cli", "config.json"), raw, "utf-8");
 
     await loadCliMcpFromUserDirectory();
 
-    expect(readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8")).toBe(raw);
+    expect(readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8")).toBe(raw);
   });
 
   it("clears a stale enabled:false flag when re-enabling a server", async () => {
     const home = makeTempRoot();
     process.env.HOME = home;
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
     writeFileSync(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({
         mcp: {
           servers: {
@@ -441,13 +441,13 @@ describe("MCP enabled state", () => {
 
     await saveCliMcpToUserDirectory({
       action: "set-enabled",
-      source: "luanagentmcp",
+      source: "quinagentmcp",
       name: "browser",
       enabled: true,
       location: server?.location,
     });
 
-    const saved = JSON.parse(readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"));
+    const saved = JSON.parse(readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"));
     expect(saved.mcp.servers.browser).toEqual({
       command: "npx",
       args: ["-y", "browser-mcp"],

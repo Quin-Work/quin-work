@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input.js";
 import { useSelfHostedAccountLogin } from "@/hooks/useSelfHostedAccountLogin.js";
 import { useSelfHostedEntitlement } from "@/hooks/useSelfHostedEntitlement.js";
 import { useSettings } from "@/hooks/useSettingService.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 
 /**
@@ -24,7 +24,7 @@ function formatUsd(microUnits: number): string {
 }
 
 export function SelfHostedEntitlementSettingsSection() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { settings, update } = useSettings();
   const { available, loading, refresh, snapshot } = useSelfHostedEntitlement();
   const {

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { applyTheme, type Theme } from "@luan/ui/useTheme";
-import type { ConversationSharePreview } from "@luan/shared";
-import type { WebLoginEntry } from "../auth/webLuanAuth.js";
-import { COPY, LUAN_DOWNLOAD_URL } from "./shareLandingCopy.js";
+import { applyTheme, type Theme } from "@quin/ui/useTheme";
+import type { ConversationSharePreview } from "@quin/shared";
+import type { WebLoginEntry } from "../auth/webQuinAuth.js";
+import { COPY, QUIN_DOWNLOAD_URL } from "./shareLandingCopy.js";
 import type { ConversationSharePreviewClientError } from "./conversationSharePreviewClient.js";
 import { SHARE_LOGIN_ENTRIES, localeOf, renderShareLoginIcon } from "./shareLandingShared.js";
 import type {
@@ -115,7 +115,7 @@ export function ConversationShareLandingStatus({
             {isNotFound ? (
               <a
                 className="rounded-md bg-primary px-4 py-2 text-ui-base text-primary-foreground"
-                href={LUAN_DOWNLOAD_URL}
+                href={QUIN_DOWNLOAD_URL}
               >
                 {copy.backToHome}
               </a>
@@ -149,7 +149,7 @@ export function ConversationShareLandingLoader({
   const [state, setState] = useState<ConversationShareLandingState>({ kind: "loading" });
   const [activeTheme, setActiveTheme] = useState<Theme>(theme ?? "zai-light");
   const handleThemeChange = useCallback((nextTheme: Theme) => {
-    localStorage.setItem("luan-theme", nextTheme);
+    localStorage.setItem("quin-theme", nextTheme);
     setActiveTheme(nextTheme);
     applyTheme(nextTheme);
   }, []);

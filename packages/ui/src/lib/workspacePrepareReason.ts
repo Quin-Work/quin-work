@@ -1,4 +1,4 @@
-import type { LuanProvider } from "@luan/shared";
+import type { QuinProvider } from "@quin/shared";
 
 type DraftWorkspacePrepareReason = "mount" | "select-provider";
 type WorkspacePrepareReason =
@@ -7,9 +7,9 @@ type WorkspacePrepareReason =
   | "first-send";
 
 interface ResolveDraftWorkspacePrepareReasonOptions {
-  previousDraftProvider: LuanProvider | null;
-  previousTaskProvider: LuanProvider | null;
-  selectedProvider: LuanProvider;
+  previousDraftProvider: QuinProvider | null;
+  previousTaskProvider: QuinProvider | null;
+  selectedProvider: QuinProvider;
   returningFromTask: boolean;
 }
 

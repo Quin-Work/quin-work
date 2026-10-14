@@ -1,4 +1,4 @@
-import type { GitRepositorySummary } from "@luan/shared";
+import type { GitRepositorySummary } from "@quin/shared";
 
 type GitActionMenuPrimaryActionId = "commit" | "push";
 

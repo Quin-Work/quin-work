@@ -21,7 +21,7 @@ import {
   type TeamView,
   type TeamWritableRole,
   type TeamsFetch,
-} from "@luan/services";
+} from "@quin/services";
 import {
   emptyList,
   useSelfHostedTeamsCatalog,
@@ -31,7 +31,7 @@ import {
 } from "./useSelfHostedTeamsCatalog.js";
 
 /**
- * 团队与成员管理的状态（PRD-Luan-Work.md FR-5.1 / FR-5.2 的客户端一半）。
+ * 团队与成员管理的状态（PRD-Quin-Work.md FR-5.1 / FR-5.2 的客户端一半）。
  *
  * 这个文件负责**选中团队的内容**（成员/邀请/项目三个面）与**所有动作**；
  * 「连的是哪台实例、有哪些团队、选中了哪个、动作跑没跑完」在

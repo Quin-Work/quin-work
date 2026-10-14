@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 interface SettingsResourceHeaderActionsProps {
   onRefresh?: () => void;
@@ -53,7 +53,7 @@ export function SettingsResourceHeaderActions({
   exportActionId,
   newActionId,
 }: SettingsResourceHeaderActionsProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const resolvedRefreshLabel = refreshLabel ?? intl.formatMessage({ id: "common.refresh" });
   const importLabel = intl.formatMessage({
     id: "settings.resourceActions.import",

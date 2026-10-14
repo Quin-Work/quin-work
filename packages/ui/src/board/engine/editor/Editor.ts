@@ -38,12 +38,12 @@ import { expandSelectionToGroups } from "./groups.js";
 import { pruneExpiredScribbles } from "./sessionInk.js";
 
 /**
- * 画板编辑器（需求：按源码复刻 Quickdraw 为 Luan 自己的引擎）。
+ * 画板编辑器（需求：按源码复刻 Quickdraw 为 Quin 自己的引擎）。
  *
  * 出处：移植/重构自 Quickdraw v0.2.0 `editor.js`。与上游的差异（都是**有意**的，见 SPEC）：
  * - 相机/样式/选择/渲染顺序的**规则**抽成了纯函数（`editor/camera.ts`、`editor/tools.ts`、
  *   `editor/selection.ts`、`editor/grid.ts`），本类只做状态与 DOM/rAF 编排；
- * - 工具条不移植（上游 buildUI 的 DOM dock）：Luan 用自己的 React 工具条（SPEC 第五节）；
+ * - 工具条不移植（上游 buildUI 的 DOM dock）：Quin 用自己的 React 工具条（SPEC 第五节）；
  * - 文字用 textarea 编辑、图片粘贴、远端涂鸦、录制画布：**延后**（SPEC 账本）。
  *
  * 会话（session）= 一次指针手势的状态机：panning/pinch/drawing/erasing/lineish/
@@ -63,7 +63,7 @@ export interface EditorOptions {
   readonly geoKind?: (typeof GEO_IDS)[number] | undefined;
   /**
    * 产物覆盖层的回调：渲染循环把"每个 artifact 记录应显示在哪"交给宿主。
-   * Luan 的产物卡片是 React 组件，无法画进 canvas 2D —— 它们按相机变换绝对定位在板上方。
+   * Quin 的产物卡片是 React 组件，无法画进 canvas 2D —— 它们按相机变换绝对定位在板上方。
    */
   readonly onArtifactLayout?:
     | ((items: readonly { id: string; x: number; y: number; z: number }[]) => void)

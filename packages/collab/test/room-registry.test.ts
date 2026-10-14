@@ -19,7 +19,7 @@ import {
 } from "../src/index.js";
 
 /**
- * 房间服务（PRD-Luan-Work.md FR-4.17）。
+ * 房间服务（PRD-Quin-Work.md FR-4.17）。
  *
  * 两段验证：
  * 1. **注册表语义**（无传输）：路由、增量、广播不回发、上限、空闲回收、落盘挂钩；

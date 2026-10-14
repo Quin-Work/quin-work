@@ -27,7 +27,7 @@ vi.mock("@/components/ui/pdf-viewer.js", () => ({
 }));
 
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: { formatMessage: ({ id }: { id: string }) => id },
   }),
 }));

@@ -1,15 +1,15 @@
 import { useCallback, useRef, useState } from "react";
-import type { IServiceAccessor } from "@luan/services";
-import type { LuanProvider } from "@luan/shared";
+import type { IServiceAccessor } from "@quin/services";
+import type { QuinProvider } from "@quin/shared";
 import { toast } from "@/components/ui/toast.js";
 import {
   buildWorkspaceSessionReloadDraftError,
   shouldDebounceWorkspaceSessionReload,
 } from "@/lib/workspaceSessionReloadPlan.js";
 import { resolveWorkspaceModelConfigSyncScope } from "@/lib/modelConfigSync.js";
-import { prepareWorkspaceWithLuanSessionService } from "@/hooks/useWorkspacePrepare.js";
+import { prepareWorkspaceWithQuinSessionService } from "@/hooks/useWorkspacePrepare.js";
 import { logger } from "@/logger.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 
@@ -40,7 +40,7 @@ export function useWorkspaceSessionReload({
   const lastReloadSessionTriggeredAtRef = useRef<number | null>(null);
 
   const handleReloadSession = useCallback(
-    async (options?: { resumeTaskId?: string | null; provider?: LuanProvider | null }) => {
+    async (options?: { resumeTaskId?: string | null; provider?: QuinProvider | null }) => {
       if (reloadSessionDisabled || reloadSessionPending) {
         return;
       }
@@ -55,13 +55,13 @@ export function useWorkspaceSessionReload({
       lastReloadSessionTriggeredAtRef.current = now;
       setReloadSessionPending(true);
 
-      const luanSessionStore = useLuanSessionStore.getState();
-      const latestWorkspaceState = luanSessionStore.getWorkspaceState(
+      const quinSessionStore = useQuinSessionStore.getState();
+      const latestWorkspaceState = quinSessionStore.getWorkspaceState(
         workspaceAbsPath,
         workspaceIdentity,
       );
       const actionScope = resolveWorkspaceModelConfigSyncScope(latestWorkspaceState);
-      const provider: LuanProvider = options?.provider ?? actionScope.provider;
+      const provider: QuinProvider = options?.provider ?? actionScope.provider;
       const resumeTaskId =
         options?.resumeTaskId?.trim() || latestWorkspaceState.activeTaskId || undefined;
       const shouldPrepareWorkspace = !resumeTaskId;
@@ -69,22 +69,22 @@ export function useWorkspaceSessionReload({
       // Reload session 之前只调用了服务层重建流程，没有同步 workspaceInit 状态到 UI store。
       // 草稿态下后续准备流程会继续读到旧状态，用户会误判本次重建没有生效。
       // 这里显式写入 initializing/ready/failed，保证重建状态和会话流程保持一致。
-      luanSessionStore.setWorkspaceInitState(
+      quinSessionStore.setWorkspaceInitState(
         workspaceAbsPath,
         "initializing",
         null,
         workspaceIdentity,
       );
       if (shouldPrepareWorkspace) {
-        luanSessionStore.setConfigOptionsStatus(workspaceAbsPath, "loading", workspaceIdentity);
+        quinSessionStore.setConfigOptionsStatus(workspaceAbsPath, "loading", workspaceIdentity);
         // 草稿态点击 reload 后若不清空旧错误，输入区会继续显示上一轮失败提示，
         // 用户会误判本次重建仍失败。这里在新一轮重建开始时先清空草稿错误。
-        luanSessionStore.setDraftError(workspaceAbsPath, null, workspaceIdentity);
-        luanSessionStore.setTaskState(workspaceAbsPath, "idle", null, workspaceIdentity);
+        quinSessionStore.setDraftError(workspaceAbsPath, null, workspaceIdentity);
+        quinSessionStore.setTaskState(workspaceAbsPath, "idle", null, workspaceIdentity);
       }
 
       try {
-        await services.luanTaskService.restartWorkspaceProcess({
+        await services.quinTaskService.restartWorkspaceProcess({
           workspacePath: workspaceAbsPath,
           ...(workspaceIdentity ? { workspaceIdentity } : {}),
           provider,
@@ -92,41 +92,41 @@ export function useWorkspaceSessionReload({
         });
 
         if (shouldPrepareWorkspace) {
-          const prepareResult = await prepareWorkspaceWithLuanSessionService({
+          const prepareResult = await prepareWorkspaceWithQuinSessionService({
             workspacePath: workspaceAbsPath,
             workspaceIdentity,
             provider,
-            luanSessionService: services.luanSessionService,
+            quinSessionService: services.quinSessionService,
           });
 
-          const latestAfterPrepare = luanSessionStore.getWorkspaceState(
+          const latestAfterPrepare = quinSessionStore.getWorkspaceState(
             workspaceAbsPath,
             workspaceIdentity,
           );
           if (latestAfterPrepare.selectedProvider === provider) {
-            const latestAfterResolve = luanSessionStore.getWorkspaceState(
+            const latestAfterResolve = quinSessionStore.getWorkspaceState(
               workspaceAbsPath,
               workspaceIdentity,
             );
             if (latestAfterResolve.selectedProvider === provider) {
-              luanSessionStore.setConfigOptions(
+              quinSessionStore.setConfigOptions(
                 workspaceAbsPath,
                 prepareResult.configOptions ?? [],
                 workspaceIdentity,
               );
-              luanSessionStore.setConfigOptionsStatus(workspaceAbsPath, "ready", workspaceIdentity);
-              luanSessionStore.setSlashCommands(
+              quinSessionStore.setConfigOptionsStatus(workspaceAbsPath, "ready", workspaceIdentity);
+              quinSessionStore.setSlashCommands(
                 workspaceAbsPath,
                 prepareResult.slashCommands ?? [],
                 workspaceIdentity,
               );
-              luanSessionStore.setDraftError(workspaceAbsPath, null, workspaceIdentity);
+              quinSessionStore.setDraftError(workspaceAbsPath, null, workspaceIdentity);
             }
           }
         }
 
-        luanSessionStore.setWorkspaceInitAttempts(workspaceAbsPath, 0, workspaceIdentity);
-        luanSessionStore.setWorkspaceInitState(workspaceAbsPath, "ready", null, workspaceIdentity);
+        quinSessionStore.setWorkspaceInitAttempts(workspaceAbsPath, 0, workspaceIdentity);
+        quinSessionStore.setWorkspaceInitState(workspaceAbsPath, "ready", null, workspaceIdentity);
 
         logger.info(
           `[App] workspace session 重建完成 workspace=${workspaceAbsPath} provider=${provider} resumeTaskId=${resumeTaskId ?? "<none>"}`,
@@ -145,17 +145,17 @@ export function useWorkspaceSessionReload({
             message,
           },
         );
-        luanSessionStore.setWorkspaceInitState(
+        quinSessionStore.setWorkspaceInitState(
           workspaceAbsPath,
           "failed",
           message,
           workspaceIdentity,
         );
         if (shouldPrepareWorkspace) {
-          luanSessionStore.setConfigOptionsStatus(workspaceAbsPath, "error", workspaceIdentity);
+          quinSessionStore.setConfigOptionsStatus(workspaceAbsPath, "error", workspaceIdentity);
           // 草稿态下 reload 前会先清空旧错误；如果失败后不回填 draftError，
           // 聊天区只剩 toast，用户看不到可重试的详细报错。这里统一回填标准化错误到输入区。
-          luanSessionStore.setDraftError(workspaceAbsPath, reloadDraftError, workspaceIdentity);
+          quinSessionStore.setDraftError(workspaceAbsPath, reloadDraftError, workspaceIdentity);
         }
         toast(intl.formatMessage({ id: "appHeader.reloadSessionFailed" }));
       } finally {
@@ -166,8 +166,8 @@ export function useWorkspaceSessionReload({
       intl,
       reloadSessionDisabled,
       reloadSessionPending,
-      services.luanTaskService,
-      services.luanSessionService,
+      services.quinTaskService,
+      services.quinSessionService,
       workspaceAbsPath,
       workspaceIdentity,
     ],

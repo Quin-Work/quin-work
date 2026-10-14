@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseLuanBackgroundBashJobs } from "../src/background-bash-jobs.js";
-import { mergeLuanBackgroundTaskControlItems } from "../src/background-task-control-merge.js";
-import { parseLuanBackgroundTaskControlItems } from "../src/background-task-controls.js";
+import { parseQuinBackgroundBashJobs } from "../src/background-bash-jobs.js";
+import { mergeQuinBackgroundTaskControlItems } from "../src/background-task-control-merge.js";
+import { parseQuinBackgroundTaskControlItems } from "../src/background-task-controls.js";
 
 describe("background bash jobs", () => {
   it("后台 Bash 取消 ID 优先使用 protocol taskId", () => {
-    const jobs = parseLuanBackgroundBashJobs([
+    const jobs = parseQuinBackgroundBashJobs([
       {
         taskId: "exec_background_123",
         id: "call_like_generic_id",
@@ -29,7 +29,7 @@ describe("background bash jobs", () => {
   });
 
   it("Bash-only parser does not include background Agent tasks", () => {
-    const jobs = parseLuanBackgroundBashJobs([
+    const jobs = parseQuinBackgroundBashJobs([
       {
         taskId: "agent_background_123",
         toolCallId: "call_agent_00",
@@ -43,7 +43,7 @@ describe("background bash jobs", () => {
   });
 
   it("parses running background Agent tasks for the shared background control surface", () => {
-    const jobs = parseLuanBackgroundTaskControlItems([
+    const jobs = parseQuinBackgroundTaskControlItems([
       {
         taskId: "agent_background_123",
         toolCallId: "call_agent_00",
@@ -66,7 +66,7 @@ describe("background bash jobs", () => {
   });
 
   it("accepts already-normalized background task control items", () => {
-    const jobs = parseLuanBackgroundTaskControlItems([
+    const jobs = parseQuinBackgroundTaskControlItems([
       {
         jobId: "agent_normalized_123",
         taskKind: "agent",
@@ -87,7 +87,7 @@ describe("background bash jobs", () => {
   });
 
   it("does not classify generic task records as background Agent tasks", () => {
-    const jobs = parseLuanBackgroundTaskControlItems([
+    const jobs = parseQuinBackgroundTaskControlItems([
       {
         taskId: "generic_task_123",
         type: "task",
@@ -100,7 +100,7 @@ describe("background bash jobs", () => {
   });
 
   it("does not classify generic background_task records without explicit task kind", () => {
-    const jobs = parseLuanBackgroundTaskControlItems([
+    const jobs = parseQuinBackgroundTaskControlItems([
       {
         taskId: "background_task_123",
         type: "background_task",
@@ -113,7 +113,7 @@ describe("background bash jobs", () => {
   });
 
   it("preserves cancellable capability for explicit Bash background controls", () => {
-    const jobs = parseLuanBackgroundTaskControlItems([
+    const jobs = parseQuinBackgroundTaskControlItems([
       {
         taskId: "background_task_unsupported",
         type: "background_task",
@@ -133,7 +133,7 @@ describe("background bash jobs", () => {
   });
 
   it("normalizes terminal protocol statuses for shared controls", () => {
-    const jobs = parseLuanBackgroundTaskControlItems([
+    const jobs = parseQuinBackgroundTaskControlItems([
       {
         taskId: "background_task_timeout",
         toolName: "Bash",
@@ -161,7 +161,7 @@ describe("background bash jobs", () => {
   });
 
   it("merges partial background task control updates by job id", () => {
-    const merged = mergeLuanBackgroundTaskControlItems(
+    const merged = mergeQuinBackgroundTaskControlItems(
       [
         {
           jobId: "background_task_1",

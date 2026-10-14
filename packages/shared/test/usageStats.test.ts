@@ -10,8 +10,8 @@ import {
 } from "../src/usage-stats.js";
 
 /**
- * App Usage 快照的跨进程契约（`appUsageSnapshotSchema` 同时是 luan-protocol 与 v4 的
- * `usageStats` 结果 schema，见 luan-protocol/index.ts:1624 与 luan-protocol-v4/transport.ts:749）。
+ * App Usage 快照的跨进程契约（`appUsageSnapshotSchema` 同时是 quin-protocol 与 v4 的
+ * `usageStats` 结果 schema，见 quin-protocol/index.ts:1624 与 quin-protocol-v4/transport.ts:749）。
  *
  * 这个模块自己几乎没有逻辑，它承重的地方在于**形状即协议**：host 聚合出的对象必须原样过这一关，
  * 否则渲染侧拿到的是解析失败或残值。所以这里钉的不是字段清单本身，而是几条边界口径：

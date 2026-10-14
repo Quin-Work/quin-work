@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { win32 } from "node:path";
-import type { ApplicationIconInfo } from "@luan/shared";
+import type { ApplicationIconInfo } from "@quin/shared";
 import { createEncodedPowerShellArgs } from "../../scripts/powershell-command.mjs";
 
 const SAFE_AUMID = /^[^\\/\s!]+![^\\/\s!]+$/u;
@@ -17,7 +17,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 
-public static class LuanAumidIcon {
+public static class QuinAumidIcon {
   [StructLayout(LayoutKind.Sequential)]
   private struct SIZE { public int cx; public int cy; }
 
@@ -64,8 +64,8 @@ public static class LuanAumidIcon {
   }
 }
 '@;
-$luanIconBytes=[LuanAumidIcon]::Read($luanArg0);
-[Console]::Out.Write([Convert]::ToBase64String($luanIconBytes));
+$quinIconBytes=[QuinAumidIcon]::Read($quinArg0);
+[Console]::Out.Write([Convert]::ToBase64String($quinIconBytes));
 `;
 
 interface WindowsAumidIconDependencies {

@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
-import type { QueueItem, UserInputRow } from "@luan/shared/luan-protocol-v4";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { QueueItem, UserInputRow } from "@quin/shared/quin-protocol-v4";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { ConversationTurnRow } from "@/v4/ConversationTurnRow.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 
@@ -32,7 +32,7 @@ function ConversationPendingGuideListImpl({
   items,
   turnId,
 }: ConversationPendingGuideListProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const rows = useMemo(() => items.map((item) => pendingGuideRow(item, turnId)), [items, turnId]);
   const status = intl.formatMessage({ id: "chat.message.turnSteer.pending" });
 

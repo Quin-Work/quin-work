@@ -1,20 +1,20 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { LUAN_VERSION } from "@luan/shared";
-import type { IRemoteBackend } from "@luan/server/remote/backend.js";
-import type { RemoteEnvironment } from "@luan/server/remote/backend.js";
-import { REMOTE_BASE, type DeployLoggers, waitForClose } from "@luan/server/remote/deployShared.js";
-import { buildWriteLiteralFileCommand, quotePosixPathArg } from "@luan/server/remote/posixShell.js";
+import { QUIN_VERSION } from "@quin/shared";
+import type { IRemoteBackend } from "@quin/server/remote/backend.js";
+import type { RemoteEnvironment } from "@quin/server/remote/backend.js";
+import { REMOTE_BASE, type DeployLoggers, waitForClose } from "@quin/server/remote/deployShared.js";
+import { buildWriteLiteralFileCommand, quotePosixPathArg } from "@quin/server/remote/posixShell.js";
 import {
   fetchRemoteAssetManifestRefFromCdn,
   type RemoteAssetManifest,
   type RemoteAssetManifestRef,
-} from "@luan/server/remote/remoteAssetCache.js";
+} from "@quin/server/remote/remoteAssetCache.js";
 import {
   buildReleaseBaseCandidates,
   resolveRemoteCdnBaseUrls,
-} from "@luan/server/remote/remoteAssetCdn.js";
-import type { RemoteAssetNetworkPort } from "@luan/server/remote/remoteAssetNetwork.js";
+} from "@quin/server/remote/remoteAssetCdn.js";
+import type { RemoteAssetNetworkPort } from "@quin/server/remote/remoteAssetNetwork.js";
 
 const REMOTE_ASSET_COMPONENT_META_DIR = `${REMOTE_BASE}/.asset-components`;
 
@@ -198,14 +198,14 @@ async function resolveFreshComponentManifest(
   if (options.mockCdnDir) {
     try {
       const content = await readFile(
-        join(options.mockCdnDir, "releases", LUAN_VERSION, `manifest-${platformArch}.json`),
+        join(options.mockCdnDir, "releases", QUIN_VERSION, `manifest-${platformArch}.json`),
         "utf8",
       );
       return {
         manifest: JSON.parse(content) as RemoteAssetManifest,
         releaseBaseCandidatesForComponents: buildReleaseBaseCandidates(
           resolveRemoteCdnBaseUrls(options),
-          LUAN_VERSION,
+          QUIN_VERSION,
         ),
       };
     } catch (error) {
@@ -222,7 +222,7 @@ async function resolveFreshComponentManifest(
         remoteCdnBaseUrl: options.remoteCdnBaseUrl,
         remoteCdnBaseUrls: options.remoteCdnBaseUrls,
         remoteCacheDir: options.remoteCacheDir,
-        version: LUAN_VERSION,
+        version: QUIN_VERSION,
         platformArch,
         manifestRequestTimeoutMs: options.manifestRequestTimeoutMs,
         remoteAssetNetwork: options.remoteAssetNetwork,

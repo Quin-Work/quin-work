@@ -1,12 +1,12 @@
-import { ModelConfig, ModelPropertiesConfig } from "@luan/provider";
-import { NodePersonalProviderConfigRepository } from "@luan/provider-node";
+import { ModelConfig, ModelPropertiesConfig } from "@quin/provider";
+import { NodePersonalProviderConfigRepository } from "@quin/provider-node";
 import {
   TID_MODEL_PROVIDER_NAV_ITEM,
   TID_MODEL_PROVIDER_ADD_MODEL_BUTTON,
   TID_SETTINGS_SECTION_NAV,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   clickTestIdByDom,

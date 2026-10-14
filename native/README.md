@@ -6,9 +6,9 @@
 
 | 语言 | 文件 | 形态 |
 | --- | --- | --- |
-| Swift（SwiftUI） | `design-tokens/swift/LuanTokens.swift` | `LuanTokens.Color.*`（浅色/深色各一套常量）、`Radius`、`Text`、`Font` |
-| Kotlin（Compose） | `design-tokens/kotlin/LuanTokens.kt` | `LuanTokens.Colors.*`（`Color(0xAARRGGBB)`）、`Radius`（dp）、`Text`（sp） |
-| ArkTS（ArkUI） | `design-tokens/arkts/LuanTokens.ets` | `LuanColors`（`#AARRGGBB`）、`LuanRadius`、`LuanTextSize` |
+| Swift（SwiftUI） | `design-tokens/swift/QuinTokens.swift` | `QuinTokens.Color.*`（浅色/深色各一套常量）、`Radius`、`Text`、`Font` |
+| Kotlin（Compose） | `design-tokens/kotlin/QuinTokens.kt` | `QuinTokens.Colors.*`（`Color(0xAARRGGBB)`）、`Radius`（dp）、`Text`（sp） |
+| ArkTS（ArkUI） | `design-tokens/arkts/QuinTokens.ets` | `QuinColors`（`#AARRGGBB`）、`QuinRadius`、`QuinTextSize` |
 | — | `design-tokens/contract.json` | 机器可读快照（两端比对、脚本校验用） |
 
 **全部由脚本生成，不要手改**：
@@ -36,9 +36,9 @@ pnpm native:tokens:check  # 只校验是否漂移（CI 里跑的就是这一条�
 
 | 语言 | 文件 | 形态 |
 | --- | --- | --- |
-| Swift | `protocol/swift/LuanProtocol.swift` | `Codable` 结构体 + `String` 枚举 + 字段级枚举（顶层 `外层名+字段名`） |
-| Kotlin | `protocol/kotlin/LuanProtocol.kt` | `@Serializable data class` + `@SerialName` 保 wire 名 |
-| ArkTS | `protocol/arkts/LuanProtocol.ets` | 接口 + 字面量联合 + **手写校验器**（失败带 `path`） |
+| Swift | `protocol/swift/QuinProtocol.swift` | `Codable` 结构体 + `String` 枚举 + 字段级枚举（顶层 `外层名+字段名`） |
+| Kotlin | `protocol/kotlin/QuinProtocol.kt` | `@Serializable data class` + `@SerialName` 保 wire 名 |
+| ArkTS | `protocol/arkts/QuinProtocol.ets` | 接口 + 字面量联合 + **手写校验器**（失败带 `path`） |
 | — | `protocol/contract.json` | 中间表示快照（漂移比对） |
 | — | `protocol/vectors.json` | 跨语言测试向量：同一份 JSON，三端结论必须一致 |
 
@@ -47,7 +47,7 @@ pnpm native:protocol        # 重新生成
 pnpm native:protocol:check  # 校验漂移（CI 里跑的就是这一条）
 ```
 
-真相源是 `packages/shared/luan-protocol-v4` 的 zod schema。生成走 **zod 的公开 API `z.toJSONSchema({io:"input"})`**，
+真相源是 `packages/shared/quin-protocol-v4` 的 zod schema。生成走 **zod 的公开 API `z.toJSONSchema({io:"input"})`**，
 不读它的私有 `_def`（v4 改过内部结构，读 `_def` 的代码会安静退化——实测 `.int()` 变成浮点数）。
 
 ### 两条必须说清楚的口径
@@ -58,7 +58,7 @@ pnpm native:protocol:check  # 校验漂移（CI 里跑的就是这一条）
    三端共用的是一致的那一层；边界不重复实现，否则每端会长出自己的一套边界——那正是漂移的来源。
 2. **`.strict()` 与未知字段**：schema 标 `.strict()` 时**宿主会拒**未知字段；
    生成的三端模型统一**忽略**未知字段（Swift 的 `JSONDecoder` 默认如此，Kotlin 用
-   `LuanProtocolJson { ignoreUnknownKeys = true }`，ArkTS 校验器只查已知字段）。
+   `QuinProtocolJson { ignoreUnknownKeys = true }`，ArkTS 校验器只查已知字段）。
    差异是有意的，而且是**在向量里显式记录**的（有专门的用例断言"宿主拒、形状过"确实存在）。
 
 ### 支持的子集（超出即构建失败）

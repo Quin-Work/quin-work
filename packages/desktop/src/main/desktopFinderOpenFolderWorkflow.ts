@@ -2,14 +2,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import type { Locale } from "@luan/shared";
+import type { Locale } from "@quin/shared";
 
-const WORKFLOW_NAME = "Open in Luan Work.workflow";
-const WORKFLOW_BUNDLE_ID = "dev.luan.app.finder-open-workflow";
+const WORKFLOW_NAME = "Open in Quin Work.workflow";
+const WORKFLOW_BUNDLE_ID = "dev.quin.app.finder-open-workflow";
 const WORKFLOW_VERSION = "5";
 const SERVICES_MENU_LABELS: Record<Locale, string> = {
-  "zh-CN": "在 Luan Work 中打开",
-  "en-US": "Open in Luan Work",
+  "zh-CN": "在 Quin Work 中打开",
+  "en-US": "Open in Quin Work",
 };
 
 const workflowScript = `first=""
@@ -22,7 +22,7 @@ done
 
 if [ -n "$first" ]; then
   encoded=$(/usr/bin/osascript -l JavaScript -e 'function run(argv) { return encodeURIComponent(argv[0]); }' "$first")
-  /usr/bin/open "luan://workspace/open?path=\${encoded}"
+  /usr/bin/open "quin://workspace/open?path=\${encoded}"
 fi
 `;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { UserInputRow } from "@luan/shared/luan-protocol-v4";
+import type { UserInputRow } from "@quin/shared/quin-protocol-v4";
 import { withTopicPreparationMessages } from "@/v4/topicPreparationRenderUnits.js";
 import { splitConversationTimelineLiveTail } from "@/v4/conversationTimelineLiveTail.js";
 const pending = [

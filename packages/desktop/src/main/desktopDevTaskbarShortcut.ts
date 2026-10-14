@@ -7,7 +7,7 @@ import { join } from "node:path";
  * 背景：Windows 11 的任务栏把**未打包进程**的窗口按可执行文件归类——按钮图标取
  * electron.exe 的图标（Electron 原子）、名字取它的 FileDescription（"Electron"），
  * 窗口自带的 `BrowserWindow.icon` 只影响 Alt+Tab / 标题栏，不参与任务栏渲染。
- * 把它变成"Luan Work + 鸾鸟图标"的唯一正规途径是：给这套身份注册一个**开始菜单
+ * 把它变成"Quin Work + Quin图标"的唯一正规途径是：给这套身份注册一个**开始菜单
  * 快捷方式**（图标 + AppUserModelID），运行时窗口声明同一个 AUMID，Shell 就按快捷方式
  * 渲染按钮。正式安装包由 NSIS 完成这件事；开发态由这里补上。
  *
@@ -35,13 +35,13 @@ export function ensureWindowsDevTaskbarShortcut(input: {
       "Windows",
       "Start Menu",
       "Programs",
-      "Luan Work (Dev).lnk",
+      "Quin Work (Dev).lnk",
     );
     const written = shell.writeShortcutLink(linkPath, "create", {
       appUserModelId: input.appUserModelId,
       args: `"${input.appPath}"`,
       cwd: input.appPath,
-      description: "Luan Work development instance",
+      description: "Quin Work development instance",
       icon: input.iconPath,
       iconIndex: 0,
       target: process.execPath,

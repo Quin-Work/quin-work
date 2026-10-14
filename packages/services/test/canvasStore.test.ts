@@ -12,7 +12,7 @@ import {
 import { CANVAS_DIR_ENV, createCanvasStore } from "../src/canvas/canvasStore.js";
 
 /**
- * 画布文档的落盘（PRD-Luan-Work.md FR-20.3 / 20.4 / 20.5）。
+ * 画布文档的落盘（PRD-Quin-Work.md FR-20.3 / 20.4 / 20.5）。
  *
  * 三条最要紧的性质：
  *   ① **读不到 ≠ 空画布**：文件不存在返回 null，内容坏掉抛错——把两者都变成空画布，
@@ -24,7 +24,7 @@ import { CANVAS_DIR_ENV, createCanvasStore } from "../src/canvas/canvasStore.js"
 const WORKSPACE = "demo-0123456789abcdef";
 
 async function makeStore(): Promise<{ root: string; store: ReturnType<typeof createCanvasStore> }> {
-  const root = await mkdtemp(join(tmpdir(), "luan-canvas-"));
+  const root = await mkdtemp(join(tmpdir(), "quin-canvas-"));
   const store = createCanvasStore({ dataRootDir: root, env: {} });
   return { root, store };
 }
@@ -38,7 +38,7 @@ function imageNode(overrides: Partial<Extract<CanvasNode, { kind: "image" }>> = 
     width: 640,
     height: 360,
     zIndex: 1,
-    artifactUri: "luan-artifact://session-1/artifact-1",
+    artifactUri: "quin-artifact://session-1/artifact-1",
     ...overrides,
   };
 }
@@ -91,8 +91,8 @@ test("写入后读回：节点、视口、层级、分组、备注都对得上",
         imageNode({
           id: "node-2",
           kind: "video",
-          artifactUri: "luan-artifact://s/a2",
-          posterUri: "luan-artifact://s/p2",
+          artifactUri: "quin-artifact://s/a2",
+          posterUri: "quin-artifact://s/p2",
           zIndex: 3,
         }),
         {

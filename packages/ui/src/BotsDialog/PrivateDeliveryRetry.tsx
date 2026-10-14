@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useBotPrivateDeliveryRetry } from "@/hooks/useBotPrivateDeliveryRetry.js";
 
 export function PrivateDeliveryRetry({ botId, deliveryId }: { botId: string; deliveryId: string }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { state, retry } = useBotPrivateDeliveryRetry(botId, deliveryId);
   if (state === "done") return null;
   return (

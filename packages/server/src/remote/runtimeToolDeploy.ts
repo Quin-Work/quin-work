@@ -1,13 +1,13 @@
-import { getRemoteRuntimeToolsForPlatform, type RemoteResourcePackageId } from "@luan/shared";
-import type { IRemoteBackend, RemoteEnvironment } from "@luan/server/remote/backend.js";
+import { getRemoteRuntimeToolsForPlatform, type RemoteResourcePackageId } from "@quin/shared";
+import type { IRemoteBackend, RemoteEnvironment } from "@quin/server/remote/backend.js";
 import {
   REMOTE_BASE,
   type DeployLoggers,
   type RemoteAssetDeployOptions,
   waitForClose,
-} from "@luan/server/remote/deployShared.js";
-import type { RemoteAssetInstaller } from "@luan/server/remote/remoteAssetInstaller.js";
-import { buildWriteLiteralFileCommand } from "@luan/server/remote/posixShell.js";
+} from "@quin/server/remote/deployShared.js";
+import type { RemoteAssetInstaller } from "@quin/server/remote/remoteAssetInstaller.js";
+import { buildWriteLiteralFileCommand } from "@quin/server/remote/posixShell.js";
 
 const REMOTE_TOOLS_BASE = `${REMOTE_BASE}/tools`;
 

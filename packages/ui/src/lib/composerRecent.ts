@@ -1,11 +1,11 @@
-import { isHighspeedProviderId } from "@luan/shared";
-import { modelSelectionSchema, type ModelSelection } from "@luan/shared/model-selection";
-import { submissionModeSchema, type SubmissionMode } from "@luan/shared/luan-protocol-v4";
-import type { ModelSelectionView } from "@luan/services";
+import { isHighspeedProviderId } from "@quin/shared";
+import { modelSelectionSchema, type ModelSelection } from "@quin/shared/model-selection";
+import { submissionModeSchema, type SubmissionMode } from "@quin/shared/quin-protocol-v4";
+import type { ModelSelectionView } from "@quin/services";
 import { logger } from "@/logger.js";
 
 // 沿用旧 key，读取时兼容只保存 ModelSelection 的历史记录。
-const COMPOSER_RECENT_KEY_PREFIX = "luan-model-selection-recent-v1";
+const COMPOSER_RECENT_KEY_PREFIX = "quin-model-selection-recent-v1";
 
 interface StorageLike {
   getItem(key: string): string | null;

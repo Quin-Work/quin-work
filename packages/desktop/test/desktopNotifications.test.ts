@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PlatformChannels } from "@luan/shared";
+import { PlatformChannels } from "@quin/shared";
 
 const electronMocks = vi.hoisted(() => {
   const notificationInstances: NotificationMock[] = [];

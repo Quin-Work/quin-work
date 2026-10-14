@@ -1,21 +1,21 @@
-import type { IRemoteBackend, RemoteUploadOptions } from "@luan/server/remote";
-import { quotePosixPathArg } from "@luan/server/remote/posixShell.js";
-import type { TraceId, LuanPromptAttachment } from "@luan/shared";
+import type { IRemoteBackend, RemoteUploadOptions } from "@quin/server/remote";
+import { quotePosixPathArg } from "@quin/server/remote/posixShell.js";
+import type { TraceId, QuinPromptAttachment } from "@quin/shared";
 import { randomUUID } from "node:crypto";
 
-export const REMOTE_PROMPT_ATTACHMENT_ROOT = "~/.luan/tmp/prompt-attachments";
-const REMOTE_PROMPT_ATTACHMENT_RELATIVE_ROOT = ".luan/tmp/prompt-attachments";
+export const REMOTE_PROMPT_ATTACHMENT_ROOT = "~/.quin/tmp/prompt-attachments";
+const REMOTE_PROMPT_ATTACHMENT_RELATIVE_ROOT = ".quin/tmp/prompt-attachments";
 
 export interface RemotePromptAttachmentMaterializeInput {
   taskId?: string;
   content: string;
   traceId: TraceId | string;
-  attachments?: LuanPromptAttachment[];
+  attachments?: QuinPromptAttachment[];
 }
 
 export interface RemotePromptAttachmentMaterializeResult {
   content: string;
-  attachments?: LuanPromptAttachment[];
+  attachments?: QuinPromptAttachment[];
   uploadedCount: number;
 }
 
@@ -32,7 +32,7 @@ export async function materializeRemotePromptAttachments(
   }
 
   const replacements = new Map<string, string>();
-  const nextAttachments: LuanPromptAttachment[] = [];
+  const nextAttachments: QuinPromptAttachment[] = [];
   let remoteRootPromise: Promise<string> | undefined;
   let uploadedCount = 0;
   let changed = false;
@@ -88,7 +88,7 @@ export async function materializeRemotePromptAttachments(
     nextAttachments.push({
       ...attachment,
       localPath: remotePath,
-    } as LuanPromptAttachment);
+    } as QuinPromptAttachment);
     replacements.set(localPath, remotePath);
     uploadedCount += 1;
     changed = true;
@@ -222,7 +222,7 @@ async function waitForRemoteCommand(
   });
 }
 
-function getAttachmentLocalPath(attachment: LuanPromptAttachment): string | undefined {
+function getAttachmentLocalPath(attachment: QuinPromptAttachment): string | undefined {
   const localPath = attachment.localPath?.trim();
   return localPath ? attachment.localPath : undefined;
 }
@@ -353,7 +353,7 @@ function createRemotePromptAttachmentServiceProxy<T extends object>(
           traceId,
           content,
           attachments: Array.isArray((params as { attachments?: unknown }).attachments)
-            ? (params as { attachments?: LuanPromptAttachment[] }).attachments
+            ? (params as { attachments?: QuinPromptAttachment[] }).attachments
             : undefined,
         });
         const nextParams: Record<string, unknown> = {

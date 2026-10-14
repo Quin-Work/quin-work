@@ -1,10 +1,10 @@
 import { PassThrough } from "node:stream";
-import type { IDisposable, Event } from "@luan/rpc";
+import type { IDisposable, Event } from "@quin/rpc";
 import type {
   IRemoteBackend,
   StdioStream,
-} from "@luan/server/remote/backend.js";
-import { checkRemoteAssetComponentIdentity } from "@luan/server/remote/remoteAssetLiveIdentity.js";
+} from "@quin/server/remote/backend.js";
+import { checkRemoteAssetComponentIdentity } from "@quin/server/remote/remoteAssetLiveIdentity.js";
 import { describe, expect, it } from "vitest";
 
 class IdentityBackend implements IRemoteBackend {

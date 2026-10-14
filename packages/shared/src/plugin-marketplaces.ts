@@ -8,10 +8,10 @@ export interface DefaultPluginMarketplace {
 }
 
 // @brand-check-exempt: 官方市场 id 与 ZCode 插件市场对齐（用户要求），见 contracts 同名常量。
-export const LUAN_OFFICIAL_PLUGIN_MARKETPLACE_ID = "zcode-plugins-official";
+export const QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID = "zcode-plugins-official";
 
 /**
- * Claude Code 官方市场（GitHub git 源）。它不是 Luan Work 的强依赖：GitHub 不可达时刷新必然失败，
+ * Claude Code 官方市场（GitHub git 源）。它不是 Quin Work 的强依赖：GitHub 不可达时刷新必然失败，
  * 该失败不应作为错误提示打扰用户，UI 侧按此 id 静默处理其刷新失败（任何原因）。
  */
 export const CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID = "claude-plugins-official";
@@ -30,7 +30,7 @@ export const DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set(
   "node-repl-host@zcode-plugins-official",
   "skill-creator@zcode-plugins-official",
   "plugin-creator@zcode-plugins-official",
-  "luan-guide@zcode-plugins-official",
+  "quin-guide@zcode-plugins-official",
   // visualize（交互视图）随 UI 插件合入时 CLI 定义已标 defaultEnabled，但这里漏加，
   // Settings 会把它当成默认关闭，与 CLI 实际启用状态不一致。
   "visualize@zcode-plugins-official",
@@ -42,7 +42,7 @@ export const DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set(
 export const DEFAULT_PLUGIN_MARKETPLACES: DefaultPluginMarketplace[] = [
   {
     // @brand-check-exempt: 完全对齐 ZCode 插件市场（用户要求展示其官方市场与全部插件）：
-    // id 与源地址和 ZCode v3.14.3 默认市场逐字一致；Luan 的内置官方插件分区并入该市场。
+    // id 与源地址和 ZCode v3.14.3 默认市场逐字一致；Quin 的内置官方插件分区并入该市场。
     id: "zcode-plugins-official",
     // @brand-check-exempt: 同上——该 CDN 分片地址即 ZCode 官方市场源本身。
     source: "https://cdn-zcode.z.ai/zcode/official-plugin/marketplace.json",
@@ -83,7 +83,7 @@ export const DEFAULT_PLUGIN_MARKETPLACES: DefaultPluginMarketplace[] = [
 ];
 
 // 商店「公开」分段：仅官方市场（bundled 与 CDN 插件合并后在网格展示，对齐上游实现）。
-export const PUBLIC_STORE_MARKETPLACE_IDS = [LUAN_OFFICIAL_PLUGIN_MARKETPLACE_ID] as const;
+export const PUBLIC_STORE_MARKETPLACE_IDS = [QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID] as const;
 
 export function isPublicStoreMarketplaceId(id: string): boolean {
   return (PUBLIC_STORE_MARKETPLACE_IDS as readonly string[]).includes(id);

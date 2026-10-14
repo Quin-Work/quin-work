@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PROTOCOL_V4_LIMITS } from "../src/luan-protocol-v4/core.js";
+import { PROTOCOL_V4_LIMITS } from "../src/quin-protocol-v4/core.js";
 import {
   WORKFLOW_ARTIFACT_LIMITS,
   type WorkflowRunArtifactKind,
@@ -14,10 +14,10 @@ import {
   workflowRunArtifactSchema,
   workflowRunArtifactSummarySchema,
   workflowRunArtifactVersionSchema,
-} from "../src/luan-protocol-v4/workflow-artifacts.js";
+} from "../src/quin-protocol-v4/workflow-artifacts.js";
 
 /**
- * 用户面产物（`packages/shared/src/luan-protocol-v4/workflow-artifacts.ts`）的可观察契约。
+ * 用户面产物（`packages/shared/src/quin-protocol-v4/workflow-artifacts.ts`）的可观察契约。
  *
  * 这个模块几乎没有可执行的逻辑，运行时面就是几个 zod schema——它们是三条只读 query 的线上
  * 闸门、以及状态键 `workflowRuns[].artifacts` 摘要元素的形状。所以断言也按三层来：
@@ -60,7 +60,7 @@ function version(overrides: Record<string, unknown> = {}): Record<string, unknow
     description: "本次运行的 markdown 报告",
     contentType: "text/markdown",
     bytes: 2048,
-    uri: "luan-artifact://session-1/art_report",
+    uri: "quin-artifact://session-1/art_report",
     sourcePath: "reports/run.md",
     publishedAt: 1_700_000_000_000,
     ...overrides,
@@ -199,7 +199,7 @@ test("内容产物主路径：两版元数据过闸，顶层镜像最新版，sp
   assert.equal(parsed.version, 2);
   assert.equal(parsed.versions[1]?.version, parsed.version, "顶层 version = versions 末项");
   assert.equal(parsed.versions[1]?.primary, true);
-  assert.equal(parsed.versions[0]?.uri, "luan-artifact://session-1/art_report");
+  assert.equal(parsed.versions[0]?.uri, "quin-artifact://session-1/art_report");
   assert.equal(parsed.versions[0]?.bytes, 2048);
   assert.equal(parsed.itemCount, 0, "内容产物没有标签 report，itemCount 恒 0");
 
@@ -470,7 +470,7 @@ test("状态键上的摘要刻意不带 versions / spec / sourcePath / uri：出
     versions: [version()],
     spec: { kind: "line" },
     sourcePath: "reports/run.md",
-    uri: "luan-artifact://session-1/art_report",
+    uri: "quin-artifact://session-1/art_report",
   };
   for (const [field, value] of Object.entries(contentOnly)) {
     assert.deepEqual(

@@ -7,12 +7,12 @@ import {
   isReadOnlyBrokerMethod,
   parseRequestLine,
   probeHelperHealth,
-} from "@luan/cua/broker";
+} from "@quin/cua/broker";
 import { createWindowsCuaHelperServer } from "../src/cua/windowsCuaHelperServer.js";
 import type { WindowsCuaCapabilities } from "../src/cua/windowsCuaCapabilities.js";
 
 /**
- * Computer Use 的**两端合同**（PRD FR-7）：agent 侧客户端（`@luan/cua/broker`）×Helper 服务端。
+ * Computer Use 的**两端合同**（PRD FR-7）：agent 侧客户端（`@quin/cua/broker`）×Helper 服务端。
  *
  * 这条链路此前两端都是占位（客户端 `callBrokerMethod` 直接抛"本构建不提供 Computer Use"）。
  * 现在用**真的命名管道**把两端连起来验：方法表一致、`ok:false` 抛带 code 的 `BrokerError`、
@@ -61,7 +61,7 @@ test("请求行解析：坏输入返回 undefined，好输入带 id/params", () 
 });
 
 test("端到端：客户端 → 真管道 → Helper → 能力层 → 回来", async () => {
-  const socketPath = pipePathFor("luan-cua-client");
+  const socketPath = pipePathFor("quin-cua-client");
   const server = createWindowsCuaHelperServer({
     capabilities: fakeCapabilities(),
     isAllowed: async () => ({ allowed: true }),
@@ -78,7 +78,7 @@ test("端到端：客户端 → 真管道 → Helper → 能力层 → 回来", 
 });
 
 test("拒绝：权限闸的说法要原样传回客户端（带 code，调用方据此决定要不要再问用户）", async () => {
-  const socketPath = pipePathFor("luan-cua-client-deny");
+  const socketPath = pipePathFor("quin-cua-client-deny");
   const server = createWindowsCuaHelperServer({
     capabilities: fakeCapabilities(),
     isAllowed: async () => ({ allowed: false, reason: "这个应用没有被授权" }),
@@ -102,7 +102,7 @@ test("没人在听：连不上时抛 unavailable（不是静默超时）", async
     () =>
       callBrokerMethod({
         method: "health",
-        socketPath: pipePathFor("luan-cua-nobody"),
+        socketPath: pipePathFor("quin-cua-nobody"),
         timeoutMs: 1_000,
       }),
     (error: unknown) => {
@@ -113,7 +113,7 @@ test("没人在听：连不上时抛 unavailable（不是静默超时）", async
 });
 
 test("健康探测：Helper 在跑就能拿到 pid；没在跑返回空健康（不抛）", async () => {
-  const socketPath = pipePathFor("luan-cua-health");
+  const socketPath = pipePathFor("quin-cua-health");
   const server = createWindowsCuaHelperServer({
     capabilities: fakeCapabilities(),
     isAllowed: async () => ({ allowed: true }),
@@ -125,7 +125,7 @@ test("健康探测：Helper 在跑就能拿到 pid；没在跑返回空健康（
 
   assert.equal(typeof health.pid, "number");
 
-  const missing = await probeHelperHealth(pipePathFor("luan-cua-health-missing"), {
+  const missing = await probeHelperHealth(pipePathFor("quin-cua-health-missing"), {
     pollIntervalMs: 50,
     timeoutMs: 300,
   });

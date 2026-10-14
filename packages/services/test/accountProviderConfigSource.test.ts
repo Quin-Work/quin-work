@@ -3,8 +3,8 @@ import {
   ProviderConfigMap,
   type ProviderConfigSnapshot,
   type ProviderSource,
-} from "@luan/provider";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+} from "@quin/provider";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import { describe, expect, it, vi } from "vitest";
 import { createAccountProviderConfigSource } from "../src/model-provider/accountProviderConnectionResolver.js";
 import { createAccountProviderCredentialService } from "../src/model-provider/accountProviderCredentialService.js";
@@ -14,9 +14,9 @@ class StaticConfigSource implements ProviderSource<ProviderConfigSnapshot> {
   async read(): Promise<ProviderConfigSnapshot> {
     return {
       revision: "config-1",
-      luanBuiltinRevision: "builtin-1",
+      quinBuiltinRevision: "builtin-1",
       personalRevision: "personal-1",
-      luanBuiltinProviders: new ProviderConfigMap([
+      quinBuiltinProviders: new ProviderConfigMap([
         [
           BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan,
           createAccountProviderConfig({
@@ -35,7 +35,7 @@ class StaticConfigSource implements ProviderSource<ProviderConfigSnapshot> {
         ],
       ]),
       personalProviders: ProviderConfigMap.empty(),
-      luanBuiltinModelRules: ModelConfigRules.empty(),
+      quinBuiltinModelRules: ModelConfigRules.empty(),
       personalModels: ModelConfigRules.empty(),
     };
   }

@@ -1,7 +1,7 @@
 import type {
-  LuanAutomationRunOutcome,
-  LuanAutomationTrigger,
-} from "@luan/shared";
+  QuinAutomationRunOutcome,
+  QuinAutomationTrigger,
+} from "@quin/shared";
 
 export interface CronRunLifecycleRepo {
   ensureRunClaimed(params: {
@@ -9,11 +9,11 @@ export interface CronRunLifecycleRepo {
     automationId: string;
     workspaceKey: string;
     scheduledAt: number | null;
-    trigger: LuanAutomationTrigger;
+    trigger: QuinAutomationTrigger;
   }): Promise<void>;
   markRunOutcome(
     runId: string,
-    outcome: LuanAutomationRunOutcome,
+    outcome: QuinAutomationRunOutcome,
     error?: string,
   ): Promise<void>;
   markRunDispatch(params: {
@@ -30,7 +30,7 @@ export interface CronRunLifecycleIdentity {
   automationId: string;
   workspaceKey: string;
   scheduledAt: number | null;
-  trigger: LuanAutomationTrigger;
+  trigger: QuinAutomationTrigger;
 }
 
 type LogWarn = (message: string, error: unknown) => void;
@@ -60,7 +60,7 @@ export function startManualClaimHeartbeat(
 export async function recordCronRunOutcomeBestEffort(
   params: CronRunLifecycleIdentity & {
     repo: CronRunLifecycleRepo;
-    outcome: LuanAutomationRunOutcome;
+    outcome: QuinAutomationRunOutcome;
     error?: string;
     logWarn: LogWarn;
   },
@@ -123,7 +123,7 @@ export async function settleManualDispatchFailureBestEffort(
 export async function settleCronRunTerminalOutcome(
   params: CronRunLifecycleIdentity & {
     repo: CronRunLifecycleRepo;
-    outcome: Exclude<LuanAutomationRunOutcome, "running">;
+    outcome: Exclude<QuinAutomationRunOutcome, "running">;
     error?: string;
     logWarn: LogWarn;
   },

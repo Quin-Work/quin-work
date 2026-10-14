@@ -23,11 +23,11 @@ import {
 import {
   hostTarget,
   outputBinaryName,
-} from "../apps/luan-cli/packages/cli/scripts/sea-targets.mjs";
+} from "../apps/quin-cli/packages/cli/scripts/sea-targets.mjs";
 import { resolveSpawnRuntimeOptions } from "./spawn-command.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const cliWorkspace = join(repoRoot, "apps", "luan-cli");
+const cliWorkspace = join(repoRoot, "apps", "quin-cli");
 const cliPackageRoot = join(cliWorkspace, "packages", "cli");
 
 function execute(command, args, { cwd = repoRoot, env = process.env, stdio = "inherit" } = {}) {
@@ -70,10 +70,10 @@ function runtimeToolFixtures(releasePlan) {
       binaryName,
       envVar:
         toolId === "bfs"
-          ? "LUAN_BFS_BINARY"
+          ? "QUIN_BFS_BINARY"
           : toolId === "ugrep"
-            ? "LUAN_UGREP_BINARY"
-            : "LUAN_RG_BINARY",
+            ? "QUIN_UGREP_BINARY"
+            : "QUIN_RG_BINARY",
       id: toolId,
       sha256: sha256(sourcePath),
       sourcePath,
@@ -101,14 +101,14 @@ function main() {
     "--dir",
     cliWorkspace,
     "--filter",
-    "@luan/cli",
+    "@quin/cli",
     "sea",
     "--",
     "--target",
     target,
   ]);
 
-  const e2eRoot = mkdtempSync(join(tmpdir(), "luan-sea-runtime-tools-e2e-"));
+  const e2eRoot = mkdtempSync(join(tmpdir(), "quin-sea-runtime-tools-e2e-"));
   try {
     const isolatedBinary = join(e2eRoot, basename(outputBinaryName(target)));
     copyFileSync(join(cliPackageRoot, "dist", outputBinaryName(target)), isolatedBinary);
@@ -117,11 +117,11 @@ function main() {
     const storageRoot = join(e2eRoot, "storage");
     const seaEnv = {
       ...process.env,
-      LUAN_STORAGE_DIR: storageRoot,
+      QUIN_STORAGE_DIR: storageRoot,
     };
-    delete seaEnv.LUAN_BFS_BINARY;
-    delete seaEnv.LUAN_RG_BINARY;
-    delete seaEnv.LUAN_UGREP_BINARY;
+    delete seaEnv.QUIN_BFS_BINARY;
+    delete seaEnv.QUIN_RG_BINARY;
+    delete seaEnv.QUIN_UGREP_BINARY;
 
     execute(isolatedBinary, ["--version"], {
       cwd: e2eRoot,

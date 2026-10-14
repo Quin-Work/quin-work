@@ -14,8 +14,8 @@ import {
   type LocalTtftFacts,
   type LocalTtftRecord,
   type LocalTtftOutputKind,
-} from "@luan/shared";
-import type { ConversationTopicFrame, TopicFrameDeliveryKind } from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared";
+import type { ConversationTopicFrame, TopicFrameDeliveryKind } from "@quin/shared/quin-protocol-v4";
 
 /** Renderer 独占点击总时钟；不使用 ACK 或旁路 telemetry 判定首输出。 */
 export class LocalTtftObserver {

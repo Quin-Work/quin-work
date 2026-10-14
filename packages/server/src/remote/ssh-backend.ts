@@ -3,8 +3,8 @@ import { Client as SSHClient } from "ssh2";
 import type { ConnectConfig } from "ssh2";
 import { createReadStream } from "node:fs";
 import { posix } from "node:path";
-import { Emitter } from "@luan/rpc";
-import { resolveLuanRuntimeEnv } from "@luan/shared";
+import { Emitter } from "@quin/rpc";
+import { resolveQuinRuntimeEnv } from "@quin/shared";
 import type {
   IRemoteBackend,
   RemoteDisconnectEvent,
@@ -12,29 +12,29 @@ import type {
   RemoteEnvironment,
   RemoteUploadOptions,
   StdioStream,
-} from "@luan/server/remote/backend.js";
+} from "@quin/server/remote/backend.js";
 import {
   normalizeRemoteArch,
   normalizeRemotePlatform,
   resolveRemotePlatform,
-} from "@luan/server/remote/detectEnv.js";
-import { createCloseEventController } from "@luan/server/remote/closeEvent.js";
+} from "@quin/server/remote/detectEnv.js";
+import { createCloseEventController } from "@quin/server/remote/closeEvent.js";
 import {
   buildPosixShellExecCommand,
   quotePosixShellArg,
   resolvePosixHomePath,
-} from "@luan/server/remote/posixShell.js";
+} from "@quin/server/remote/posixShell.js";
 import {
   buildSSHConnectConfig,
   createKeyboardInteractiveResponder,
   normalizeSSHConnectError,
-} from "@luan/server/remote/sshAuth.js";
+} from "@quin/server/remote/sshAuth.js";
 import {
   createSSHUploadProgressReporter,
   formatSSHUploadError,
   formatSSHUploadLabel,
   readLocalFileSize,
-} from "@luan/server/remote/sshUploadProgress.js";
+} from "@quin/server/remote/sshUploadProgress.js";
 
 export interface SSHBackendOptions {
   host: string;
@@ -137,7 +137,7 @@ export class SSHBackend implements IRemoteBackend {
       password: options.password,
       agent: options.agent,
     });
-    if (resolveLuanRuntimeEnv(process.env) === "development") {
+    if (resolveQuinRuntimeEnv(process.env) === "development") {
       this.config.debug = (message: string) => {
         // SSH ready 超时只暴露 client-timeout 时无法判断卡在 TCP、协商还是认证。
         // 仅开发环境输出 ssh2 握手细节；CHANNEL_DATA / EXTENDED_DATA 是命令 stdout/stderr 数据包，

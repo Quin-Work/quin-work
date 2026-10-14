@@ -16,13 +16,13 @@ import {
   isOneShotAutomation,
   OffPeakTaskRepo,
   type ClaimedOffPeakTask,
-} from "@luan/services/node";
+} from "@quin/services/node";
 import {
   resolveWorkspaceKey,
-  type LuanAutomation,
-  type LuanAutomationTrigger,
-  type LuanAutomationRun,
-} from "@luan/shared";
+  type QuinAutomation,
+  type QuinAutomationTrigger,
+  type QuinAutomationRun,
+} from "@quin/shared";
 import type { MainToSchedulerMessage, SchedulerToMainMessage } from "./schedulerProtocol.js";
 import { settleManualClaimForDispatchResult } from "./manualClaimRelease.js";
 import { createDesktopEvolutionCycleScheduler } from "./evolutionCycleTask.js";
@@ -42,7 +42,7 @@ const { parentPort } = process;
 type InFlight = {
   automationId: string;
   workspaceKey: string;
-  trigger: LuanAutomationTrigger;
+  trigger: QuinAutomationTrigger;
 };
 
 const repo = new AutomationRepo();
@@ -86,7 +86,7 @@ function log(level: "info" | "warn" | "error", message: string): void {
 }
 
 /** 派发时间戳：优先用 next_run_at（重试期间不变，保证 runId 稳定），退到 retry_at / now。 */
-function resolveScheduledAt(automation: LuanAutomation, now: number): number {
+function resolveScheduledAt(automation: QuinAutomation, now: number): number {
   return automation.nextRunAt ?? automation.retryAt ?? now;
 }
 
@@ -140,7 +140,7 @@ function requestTick(): void {
   void tick();
 }
 
-async function handleClaimed(automation: LuanAutomation, now: number): Promise<void> {
+async function handleClaimed(automation: QuinAutomation, now: number): Promise<void> {
   const scheduledAt = resolveScheduledAt(automation, now);
   const runId = buildRunId(automation.automationId, scheduledAt);
   const workspaceKey = resolveWorkspaceKey({
@@ -193,9 +193,9 @@ async function handleClaimed(automation: LuanAutomation, now: number): Promise<v
 }
 
 function postDispatchRequest(
-  automation: LuanAutomation,
+  automation: QuinAutomation,
   runId: string,
-  fixedSelection?: LuanAutomationRun["modelSelection"],
+  fixedSelection?: QuinAutomationRun["modelSelection"],
 ): void {
   const request: SchedulerToMainMessage = {
     type: "cron-dispatch-request",
@@ -214,8 +214,8 @@ function postDispatchRequest(
 }
 
 async function handleClaimedManual(
-  automation: LuanAutomation,
-  run: LuanAutomationRun,
+  automation: QuinAutomation,
+  run: QuinAutomationRun,
 ): Promise<void> {
   inFlight.set(run.runId, {
     automationId: automation.automationId,
@@ -283,7 +283,7 @@ async function settleDispatchResult(
   // 从 runId 还原 automationId（context 丢失时兜底，如 scheduler 重启后收到迟到回报）。
   const automationId = context?.automationId ?? msg.runId.split(":")[0]!;
   const workspaceKey = context?.workspaceKey;
-  const trigger: LuanAutomationTrigger =
+  const trigger: QuinAutomationTrigger =
     context?.trigger ?? (msg.runId.includes(":manual:") ? "manual" : "schedule");
   const settleManualClaim = async (ok: boolean): Promise<void> => {
     await settleManualClaimForDispatchResult({

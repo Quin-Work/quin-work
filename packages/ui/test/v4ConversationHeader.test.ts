@@ -9,14 +9,14 @@ import {
   TID_V4_SPLIT_CLOSE,
   TID_V4_SPLIT_DOWN,
   TID_V4_SPLIT_OPEN,
-} from "@luan/shared";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+} from "@quin/shared";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { ConversationHeader } from "@/v4/ConversationHeader.js";
 
 function renderHeader(overrides: Record<string, unknown> = {}): string {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(ConversationHeader, {
         title: "这是个啥项目",

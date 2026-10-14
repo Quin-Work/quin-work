@@ -6,7 +6,7 @@ import type {
   ChromeBrowserDataImportError,
   ChromeBrowserDataImportResult,
   EmbeddedBrowserDataClearResult,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   importChromeCookies,
   type ChromeCookieDatabaseBackup,
@@ -30,7 +30,7 @@ import type { LinuxChromePasswordStore } from "./chromeInstallationCandidates.js
 import type { WindowsChromeAppBoundKeyReader } from "./windowsChromeAppBoundKey.js";
 import { clearEmbeddedBrowserSitePermissions } from "./embeddedBrowserSitePermissions.js";
 
-export const EMBEDDED_BROWSER_PARTITION = "persist:luan-embedded-browser";
+export const EMBEDDED_BROWSER_PARTITION = "persist:quin-embedded-browser";
 const CACHE_STORAGE_TYPES: Electron.ClearStorageDataOptions["storages"] = [
   "shadercache",
   "serviceworkers",

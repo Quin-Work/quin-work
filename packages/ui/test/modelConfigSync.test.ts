@@ -3,8 +3,8 @@ import {
   buildCustomSupplierKey,
   buildGhostSupplierKey,
   buildNativeSupplierKey,
-  type LuanConfigOption,
-} from "@luan/shared";
+  type QuinConfigOption,
+} from "@quin/shared";
 import {
   isCustomSupplierKeyForProvider,
   parseCustomProviderIdFromSupplierKey,
@@ -13,7 +13,7 @@ import {
   type ModelConfigSyncWorkspaceSnapshot,
 } from "../src/lib/modelConfigSync.js";
 
-function createModelOption(currentValue: string): LuanConfigOption {
+function createModelOption(currentValue: string): QuinConfigOption {
   return {
     id: "model",
     name: "Model",

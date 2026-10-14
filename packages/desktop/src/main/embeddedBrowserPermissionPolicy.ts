@@ -1,5 +1,5 @@
 import type { Session, Streams } from "electron";
-import type { EmbeddedBrowserPermissionDeviceOption } from "@luan/shared";
+import type { EmbeddedBrowserPermissionDeviceOption } from "@quin/shared";
 import { readDeviceOptions } from "./embeddedBrowserDeviceOptions.js";
 import {
   getEmbeddedBrowserSitePermission,

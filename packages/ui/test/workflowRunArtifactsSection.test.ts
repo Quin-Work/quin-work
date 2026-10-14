@@ -12,8 +12,8 @@
 import { createElement } from "react";
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TID_WORKFLOW_ARTIFACTS_TOGGLE, TID_WORKFLOW_ARTIFACT_CARD } from "@luan/shared";
-import type { V4ConversationWorkflowRunArtifactDataResult } from "@luan/shared/luan-protocol-v4";
+import { TID_WORKFLOW_ARTIFACTS_TOGGLE, TID_WORKFLOW_ARTIFACT_CARD } from "@quin/shared";
+import type { V4ConversationWorkflowRunArtifactDataResult } from "@quin/shared/quin-protocol-v4";
 
 vi.mock("@/logger.js", () => ({
   logger: { debug: vi.fn(), warn: vi.fn() },
@@ -40,7 +40,7 @@ vi.mock("@/v4/V4ConversationContext.js", () => ({
 }));
 
 // eslint-disable-next-line import/first -- 必须在 mock 之后再引入被测组件。
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 // eslint-disable-next-line import/first
 import { WorkflowRunArtifactsSection } from "@/app-shell/WorkflowRunArtifactsSection.js";
 // eslint-disable-next-line import/first
@@ -68,7 +68,7 @@ function renderSection(
 ) {
   return render(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: options.locale ?? "zh-CN" },
       createElement(WorkflowRunArtifactsSection, {
         artifacts,
@@ -349,7 +349,7 @@ describe("WorkflowRunArtifactsSection", () => {
 
     view.rerender(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(WorkflowRunArtifactsSection, {
           artifacts: [board(3)],

@@ -8,7 +8,7 @@ import {
 } from "../src/provider-model-discovery.js";
 
 /**
- * 端点模型探测（PRD-Luan-Work.md FR-3.3）。
+ * 端点模型探测（PRD-Quin-Work.md FR-3.3）。
  *
  * 这一层只决定两件事：**请求打到哪个 URL**、**响应里哪些字段是模型名**。
  * 它们错了的症状是"探测不到"或"导入了一堆垃圾"，所以用例要覆盖两种协议、

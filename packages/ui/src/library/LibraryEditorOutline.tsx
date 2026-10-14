@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
  * 右侧目录指示器（对齐 WorkBuddy）：
@@ -15,7 +15,7 @@ interface OutlineItem {
 }
 
 export function LibraryEditorOutline({ editor }: { editor: Editor }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [items, setItems] = useState<OutlineItem[]>([]);
   const [hovered, setHovered] = useState(false);
 

@@ -1,10 +1,10 @@
-import { ServiceChannels, type NetworkActivityEntry } from "@luan/shared";
+import { ServiceChannels, type NetworkActivityEntry } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 /**
- * Host 出网记录的**读取面**（PRD-Luan-Work.md FR-3.9 隐私仪表盘的第二层）。
+ * Host 出网记录的**读取面**（PRD-Quin-Work.md FR-3.9 隐私仪表盘的第二层）。
  *
- * 数据本身在 `@luan/shared` 的环形缓冲里（那一层只记 host、不落盘），
+ * 数据本身在 `@quin/shared` 的环形缓冲里（那一层只记 host、不落盘），
  * 这里只负责把它**送到渲染层**——所以是一个只读服务面：`snapshot` + `clear`，没有第三个动词。
  *
  * 两个刻意的决定：

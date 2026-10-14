@@ -8,16 +8,16 @@ import { describe, expect, it, vi } from "vitest";
 import type {
   IServiceAccessor,
   WindowHostControllerTaskListResult,
-  LuanGroupedTaskViewStructure,
-  LuanTaskListQuery,
-} from "@luan/services";
-import type { LuanTaskMeta } from "@luan/shared";
-import type { LuanGroupedTaskView } from "@luan/services";
+  QuinGroupedTaskViewStructure,
+  QuinTaskListQuery,
+} from "@quin/services";
+import type { QuinTaskMeta } from "@quin/shared";
+import type { QuinGroupedTaskView } from "@quin/services";
 import {
   CONTROLLER_TASKS_INDEX_TOPIC,
   type WindowHostControllerFrame,
   type WindowHostControllerTaskRow,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import {
   clearCachedGroupedViewsForTest,
@@ -26,7 +26,7 @@ import {
 } from "@/hooks/useGroupedTaskView.js";
 import { clearTaskListMembershipCache } from "@/lib/taskListMembershipSets.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 import { bumpTaskListMembershipVersion } from "@/v4/taskListMembershipVersion.js";
 
@@ -137,7 +137,7 @@ function cleanupHookTestGlobals(): void {
     sessionIdByWorkspaceIdentity: {},
     sessionIdByWorkspacePath: {},
   });
-  useLuanSessionStore.setState({ workspaces: {} });
+  useQuinSessionStore.setState({ workspaces: {} });
   clearCachedGroupedViewsForTest();
   clearTaskListMembershipCache();
   delete (globalThis as { document?: unknown }).document;
@@ -145,7 +145,7 @@ function cleanupHookTestGlobals(): void {
   delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown }).IS_REACT_ACT_ENVIRONMENT;
 }
 
-function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTaskMeta(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     taskId: TASK_ID,
     traceId: "trace-nanjing",
@@ -175,7 +175,7 @@ function createControllerRow(lastActivityAt: number): WindowHostControllerTaskRo
   };
 }
 
-function createStructure(): LuanGroupedTaskViewStructure {
+function createStructure(): QuinGroupedTaskViewStructure {
   return {
     groups: [
       {
@@ -206,7 +206,7 @@ function createControllerHarness() {
   let seq = 0;
   let lastActivityAt = 2_000;
   const listTaskList = vi.fn(
-    async (_params: LuanTaskListQuery): Promise<WindowHostControllerTaskListResult> => ({
+    async (_params: QuinTaskListQuery): Promise<WindowHostControllerTaskListResult> => ({
       items: [
         {
           ...createTaskMeta({ updatedAt: lastActivityAt }),
@@ -293,12 +293,12 @@ function createServices(windowControllerService: unknown): IServiceAccessor {
   const activeTasks = [createTaskMeta()];
   return {
     windowControllerService,
-    luanTaskService: {
+    quinTaskService: {
       listGroupedTaskViewStructure: vi.fn(async () => structure),
       listPinnedTaskIds: vi.fn(async (): Promise<string[]> => []),
-      listArchivedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
-      listTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => activeTasks),
-      listPinnedTasks: vi.fn(async (): Promise<LuanTaskMeta[]> => []),
+      listArchivedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
+      listTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => activeTasks),
+      listPinnedTasks: vi.fn(async (): Promise<QuinTaskMeta[]> => []),
       listDeletedTaskIds: vi.fn(async (): Promise<string[]> => []),
       applyGroupedTaskViewOrder: vi.fn(async () => ({ nodes: [] })),
       onDynamicWorkspaceEvent: () => () => ({ dispose() {} }),
@@ -315,7 +315,7 @@ interface GateSample {
   taskRowCount: number;
 }
 
-function countTaskRows(view: { nodes: LuanGroupedTaskView["nodes"] }): number {
+function countTaskRows(view: { nodes: QuinGroupedTaskView["nodes"] }): number {
   return view.nodes.reduce(
     (total, node) => total + (node.type === "group" ? node.tasks.length : 1),
     0,

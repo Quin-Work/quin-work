@@ -3,7 +3,7 @@ import test from "node:test";
 import { BEHAVIOR_SHRINK_RATIO, compareBehaviorReplay } from "../src/evolution/index.js";
 
 /**
- * 行为回放的**比较层**（PRD-Luan-Work.md FR-18.E3 的模型驱动部分）。
+ * 行为回放的**比较层**（PRD-Quin-Work.md FR-18.E3 的模型驱动部分）。
  *
  * 这一层最容易走偏的地方是"假装能判优劣"：模型输出没有客观正解，
  * 所以断言刻意钉住**只判确定性坏掉的情形**，其余一律 `unchanged`（够过"不劣化"门槛）。

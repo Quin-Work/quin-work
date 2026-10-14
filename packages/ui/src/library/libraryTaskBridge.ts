@@ -9,7 +9,7 @@
  * 修订文本的拷贝；之后对条目的编辑/删除不影响已发送内容（SPEC「固定修订」）。
  */
 
-export const LIBRARY_ADD_TO_TASK_EVENT = "luan:library-add-to-task";
+export const LIBRARY_ADD_TO_TASK_EVENT = "quin:library-add-to-task";
 
 
 export interface LibraryAddToTaskPayload {

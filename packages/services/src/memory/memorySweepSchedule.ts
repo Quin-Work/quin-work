@@ -1,18 +1,18 @@
-import { planMemorySweep, type MemoryLifecycleEntry } from "@luan/shared";
+import { planMemorySweep, type MemoryLifecycleEntry } from "@quin/shared";
 import {
   appendMemorySweepJournal as appendJournal,
   readMemorySweepJournal as readJournal,
   resolveMemorySweepJournalPath as resolveMemorySweepJournalPathFromRoot,
   type MemorySweepReport,
   type MemorySweepReportWorkspace,
-} from "@luan/shared/memory/sweep-journal";
+} from "@quin/shared/memory/sweep-journal";
 
 import { getProjectMemoriesRoot } from "./memoryFileAccess.js";
 import type { IMemoryService } from "./memory.js";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 
 /**
- * 记忆生命周期的**定时巡检**（PRD-Luan-Work.md FR-18.M3 的最后一块缺口）。
+ * 记忆生命周期的**定时巡检**（PRD-Quin-Work.md FR-18.M3 的最后一块缺口）。
  *
  * 三条刻意的边界（都写在类型与用例里）：
  *
@@ -28,9 +28,9 @@ const log = createServiceLogger("memory-sweep");
 export type {
   MemorySweepReport,
   MemorySweepReportWorkspace,
-} from "@luan/shared/memory/sweep-journal";
+} from "@quin/shared/memory/sweep-journal";
 
-/** 默认留痕路径：与记忆根同级（读写实现都在 `@luan/shared`，CLI 也要读同一份）。 */
+/** 默认留痕路径：与记忆根同级（读写实现都在 `@quin/shared`，CLI 也要读同一份）。 */
 export function resolveDefaultMemorySweepJournalPath(): string {
   return resolveMemorySweepJournalPathFromRoot(getProjectMemoriesRoot());
 }
@@ -124,7 +124,7 @@ export async function appendMemorySweepJournal(
   await appendJournal(report, journalPath);
 }
 
-/** 读留痕（新的在前）。CLI 侧直接读同一份文件（`@luan/shared` 的实现）。 */
+/** 读留痕（新的在前）。CLI 侧直接读同一份文件（`@quin/shared` 的实现）。 */
 export async function readMemorySweepJournal(
   options: { journalPath?: string; limit?: number } = {},
 ): Promise<MemorySweepReport[]> {

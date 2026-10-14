@@ -14,7 +14,7 @@ import type {
   SettingsDirectorySource,
   NativeMcpServerRecord,
   SaveCliMcpToUserDirectoryRequest,
-} from "@luan/shared";
+} from "@quin/shared";
 import type { McpConfigKeyName } from "./types.js";
 import { isRecord, readJsonObject, writeTextAtomic } from "./utils.js";
 import { migrateLegacyCommonMcp } from "./legacy.js";
@@ -34,11 +34,11 @@ interface DirectoryMcpDescriptor {
   configKeyName: McpConfigKeyName;
 }
 
-const LUAN_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
-  source: "luanagentmcp",
-  directorySource: "luan",
-  userConfigDirSegments: [".luan", "cli"],
-  workspaceConfigDirSegments: [".luan"],
+const QUIN_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
+  source: "quinagentmcp",
+  directorySource: "quin",
+  userConfigDirSegments: [".quin", "cli"],
+  workspaceConfigDirSegments: [".quin"],
   fileName: "config.json",
   format: "json",
   configKeyName: "mcp.servers",
@@ -50,7 +50,7 @@ const ENABLED_KEY = "enabled";
 const LEGACY_ENABLE_KEY = "enable";
 
 const AGENTS_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
-  source: "luanagentmcp",
+  source: "quinagentmcp",
   directorySource: "agents",
   userConfigDirSegments: [".agents"],
   workspaceConfigDirSegments: [".agents"],
@@ -65,7 +65,7 @@ function resolveUserHomeDir(): string {
 }
 
 const DIRECTORY_MCP_DESCRIPTORS: readonly DirectoryMcpDescriptor[] = [
-  LUAN_MCP_DESCRIPTOR,
+  QUIN_MCP_DESCRIPTOR,
   AGENTS_MCP_DESCRIPTOR,
 ];
 
@@ -83,7 +83,7 @@ function buildDirectoryConfigPath(
 }
 
 function getUserCliConfigPath(): string {
-  return buildDirectoryConfigPath(LUAN_MCP_DESCRIPTOR, "user");
+  return buildDirectoryConfigPath(QUIN_MCP_DESCRIPTOR, "user");
 }
 
 function buildDirectoryMcpLocation(
@@ -328,22 +328,22 @@ async function readDirectoryServersFromPreferredSources(
   scope: Exclude<McpScope, "common">,
   workspacePath?: string,
 ): Promise<NativeMcpServerRecord[]> {
-  const luanServers = await readDirectoryServersFromFile(LUAN_MCP_DESCRIPTOR, scope, workspacePath);
-  // `.luan` 是强优先级来源；只要读到 MCP server，同 scope 的 `.agents` 就不再参与。
-  if (luanServers.length > 0) {
-    return luanServers;
+  const quinServers = await readDirectoryServersFromFile(QUIN_MCP_DESCRIPTOR, scope, workspacePath);
+  // `.quin` 是强优先级来源；只要读到 MCP server，同 scope 的 `.agents` 就不再参与。
+  if (quinServers.length > 0) {
+    return quinServers;
   }
   return readDirectoryServersFromFile(AGENTS_MCP_DESCRIPTOR, scope, workspacePath);
 }
 
-async function writeLuanServersToFile(
+async function writeQuinServersToFile(
   scope: Exclude<McpScope, "common">,
   servers: Record<string, Record<string, unknown>>,
   workspacePath?: string,
 ): Promise<void> {
-  const filePath = buildDirectoryConfigPath(LUAN_MCP_DESCRIPTOR, scope, workspacePath);
+  const filePath = buildDirectoryConfigPath(QUIN_MCP_DESCRIPTOR, scope, workspacePath);
   const current = (await readJsonObject(filePath)) ?? {};
-  const next = writeServerMapToJson(current, LUAN_MCP_DESCRIPTOR.configKeyName, servers);
+  const next = writeServerMapToJson(current, QUIN_MCP_DESCRIPTOR.configKeyName, servers);
   await writeTextAtomic(filePath, `${JSON.stringify(next, null, 2)}\n`);
 }
 
@@ -352,7 +352,7 @@ export async function loadCliMcpFromUserDirectory(
 ): Promise<LoadCliMcpFromUserDirectoryResult> {
   const servers: NativeMcpServerRecord[] = [];
 
-  // 去掉其他 provider 后，Luan Agent 只按目录约定读取；先 workspace，再 user。
+  // 去掉其他 provider 后，Quin Agent 只按目录约定读取；先 workspace，再 user。
   if (request?.workspacePath) {
     servers.push(...await readDirectoryServersFromPreferredSources("workspace", request.workspacePath));
   }
@@ -370,14 +370,14 @@ export async function saveCliMcpToUserDirectory(
       throw new Error("Missing enabled value for MCP set-enabled action");
     }
     const scope: Exclude<McpScope, "common"> = payload.projectPath ? "workspace" : "user";
-    const location = payload.location ?? buildDirectoryMcpLocation(LUAN_MCP_DESCRIPTOR, scope, payload.projectPath);
+    const location = payload.location ?? buildDirectoryMcpLocation(QUIN_MCP_DESCRIPTOR, scope, payload.projectPath);
     await writeServerEnabledToFile(findDescriptorByLocation(location), location, payload.name, payload.enabled);
     await cleanupLegacyMcpEnabledOverride(location, payload.name);
     return;
   }
 
   const scope: Exclude<McpScope, "common"> = payload.projectPath ? "workspace" : "user";
-  const existingServers = await readDirectoryServersFromFile(LUAN_MCP_DESCRIPTOR, scope, payload.projectPath);
+  const existingServers = await readDirectoryServersFromFile(QUIN_MCP_DESCRIPTOR, scope, payload.projectPath);
   const nextServers = Object.fromEntries(existingServers.map((server) => [server.name, server.config]));
 
   if (payload.action === "upsert") {
@@ -389,5 +389,5 @@ export async function saveCliMcpToUserDirectory(
     delete nextServers[payload.name];
   }
 
-  await writeLuanServersToFile(scope, nextServers, payload.projectPath);
+  await writeQuinServersToFile(scope, nextServers, payload.projectPath);
 }

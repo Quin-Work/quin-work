@@ -23,7 +23,7 @@ import {
 } from "../src/speech-generation.js";
 
 /**
- * 语音合成契约（PRD-Luan-Work.md FR-14.5 / FR-14.7）。
+ * 语音合成契约（PRD-Quin-Work.md FR-14.5 / FR-14.7）。
  *
  * 这一层的可观察契约有三块：
  * 1. 端点与载荷映射——尾斜杠、content-type 优先、可选字段缺席各自的口径；

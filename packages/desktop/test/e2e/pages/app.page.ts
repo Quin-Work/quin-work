@@ -44,7 +44,7 @@ import {
   TID_WORKSPACE_HEADER,
   TID_WORKSPACE_TITLE,
   TID_WORKSPACE_PATH,
-} from "@luan/shared";
+} from "@quin/shared";
 import { sel } from "../helpers/selectors.js";
 
 class AppPage {

@@ -2,7 +2,7 @@
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 
 const h = vi.hoisted(() => {
   const initialize = vi.fn(async () => {});
@@ -45,7 +45,7 @@ const h = vi.hoisted(() => {
     },
   };
   const providerSettingsState = {
-    view: null as import("@luan/services").ProviderSettingsView | null,
+    view: null as import("@quin/services").ProviderSettingsView | null,
   };
   const state = {
     loading: false,
@@ -109,7 +109,7 @@ vi.mock("@/hooks/useSettingService.js", () => ({
   useSettings: () => ({ settings: h.settings }),
 }));
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     locale: h.locale.current,
     intl: {
       formatMessage: ({ id }: { id: string }) => h.messages.current[id] ?? id,

@@ -3,18 +3,18 @@ import { mkdir, mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { OWNER_ONLY_DIRECTORY_MODE, ensureOwnerOnlyDirectory } from "@luan/shared/node";
+import { OWNER_ONLY_DIRECTORY_MODE, ensureOwnerOnlyDirectory } from "@quin/shared/node";
 import {
-  ensurePrivateLuanDataDirectories,
+  ensurePrivateQuinDataDirectories,
   getAppConfigDir,
-  getLuanDataRootDir,
+  getQuinDataRootDir,
   setDataBaseDir,
 } from "../src/paths.js";
 
 /**
- * 数据目录权限 0700（PRD-Luan-Work.md FR-3.10）。
+ * 数据目录权限 0700（PRD-Quin-Work.md FR-3.10）。
  *
- * 这条要求的实际价值在 POSIX 上：`~/.luan/v2` 里放着账号库（口令哈希、会话表）、设置、
+ * 这条要求的实际价值在 POSIX 上：`~/.quin/v2` 里放着账号库（口令哈希、会话表）、设置、
  * 审计日志与崩溃记录，同机其它用户不该读到。Windows 没有 POSIX 权限位，`chmod` 对目录
  * 不生效——那里只断言"目录存在"，并且**显式**说明为什么跳过（而不是静默通过）。
  *
@@ -29,7 +29,7 @@ async function modeOf(path: string): Promise<number> {
 }
 
 test("ensureOwnerOnlyDirectory：新建目录是 0700（POSIX）", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "luan-private-dir-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-private-dir-"));
   const target = join(dir, "fresh", "nested");
   try {
     await ensureOwnerOnlyDirectory(target);
@@ -46,7 +46,7 @@ test("ensureOwnerOnlyDirectory：新建目录是 0700（POSIX）", async () => {
 });
 
 test("ensureOwnerOnlyDirectory：已存在的宽松目录会被收紧（升级路径）", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "luan-private-dir-existing-"));
+  const dir = await mkdtemp(join(tmpdir(), "quin-private-dir-existing-"));
   const target = join(dir, "loose");
   try {
     // 模拟旧版本用默认 umask 建的目录。
@@ -65,14 +65,14 @@ test("ensureOwnerOnlyDirectory：已存在的宽松目录会被收紧（升级�
   }
 });
 
-test("ensurePrivateLuanDataDirectories：~/.luan 与 ~/.luan/v2 都在且被收紧", async () => {
-  const base = await mkdtemp(join(tmpdir(), "luan-data-root-"));
+test("ensurePrivateQuinDataDirectories：~/.quin 与 ~/.quin/v2 都在且被收紧", async () => {
+  const base = await mkdtemp(join(tmpdir(), "quin-data-root-"));
   const previous = getAppConfigDir();
   void previous;
   setDataBaseDir(base);
   try {
-    await ensurePrivateLuanDataDirectories();
-    const root = getLuanDataRootDir();
+    await ensurePrivateQuinDataDirectories();
+    const root = getQuinDataRootDir();
     const config = getAppConfigDir();
     assert.equal((await stat(root)).isDirectory(), true);
     assert.equal((await stat(config)).isDirectory(), true);
@@ -91,7 +91,7 @@ test("chmod 0700 的逻辑在任意平台上都可验证（注入替身，不依
   const mkdirCalls: Array<{ mode: number; path: string }> = [];
 
   // posix：mkdir 带 0700，且真的 chmod 0700（已存在目录靠这一条收紧）。
-  await ensureOwnerOnlyDirectory("/data/.luan", {
+  await ensureOwnerOnlyDirectory("/data/.quin", {
     chmod: async (path, mode) => {
       calls.push({ mode, path });
     },
@@ -100,13 +100,13 @@ test("chmod 0700 的逻辑在任意平台上都可验证（注入替身，不依
     },
     platform: "linux",
   });
-  assert.deepEqual(mkdirCalls, [{ mode: OWNER_ONLY_DIRECTORY_MODE, path: "/data/.luan" }]);
-  assert.deepEqual(calls, [{ mode: OWNER_ONLY_DIRECTORY_MODE, path: "/data/.luan" }]);
+  assert.deepEqual(mkdirCalls, [{ mode: OWNER_ONLY_DIRECTORY_MODE, path: "/data/.quin" }]);
+  assert.deepEqual(calls, [{ mode: OWNER_ONLY_DIRECTORY_MODE, path: "/data/.quin" }]);
 
   // windows：仍然带上 0700 去 mkdir（新目录走这条），但不 chmod——那里没有 POSIX 权限位。
   calls.length = 0;
   mkdirCalls.length = 0;
-  await ensureOwnerOnlyDirectory("C:/data/.luan", {
+  await ensureOwnerOnlyDirectory("C:/data/.quin", {
     chmod: async (path, mode) => {
       calls.push({ mode, path });
     },

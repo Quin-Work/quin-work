@@ -1,5 +1,5 @@
 /**
- * 进化（PRD-Luan-Work.md FR-18.E 组）的**声明式资产修改管线**。
+ * 进化（PRD-Quin-Work.md FR-18.E 组）的**声明式资产修改管线**。
  *
  * 与其他 node 实现同属「子路径导出」约定：本模块用 `node:fs`，因此**不走根入口**
  * （根入口必须 browser-safe）。

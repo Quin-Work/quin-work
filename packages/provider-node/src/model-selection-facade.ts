@@ -2,12 +2,12 @@ import {
   ModelSelectionFacade,
   type ModelSelectionInitialSelectionInput,
   type ProviderRegistryFacadeSource,
-} from "@luan/provider";
+} from "@quin/provider";
 import {
   isBuiltinModelProviderId,
   isStartPlanModelProviderId,
   OFF_PEAK_PROVIDER_IDS,
-} from "@luan/shared";
+} from "@quin/shared";
 import { resolveLegacyReasoningLevel } from "./legacy-reasoning-level.js";
 
 /** Host 与受管理 Worker 共用身份分类；解析仍由纯 Provider Facade 负责。 */

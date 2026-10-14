@@ -1,6 +1,6 @@
-import type { Event } from "@luan/rpc";
-import type { FileWatchEvent } from "@luan/shared";
-import { ServiceChannels } from "@luan/shared";
+import type { Event } from "@quin/rpc";
+import type { FileWatchEvent } from "@quin/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 /**

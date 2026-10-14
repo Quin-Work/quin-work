@@ -15,7 +15,7 @@ function fixture() {
       projectId,
       productId: "product",
     }),
-    loadOAuthTokenSet: async () => ({ accessToken: login, luanJwtToken: "luan-jwt" }),
+    loadOAuthTokenSet: async () => ({ accessToken: login, quinJwtToken: "quin-jwt" }),
     loadIndividualPlanMaterial: async () => null,
     resolveTeamPlanMaterial: async () => {
       duringIssue?.();

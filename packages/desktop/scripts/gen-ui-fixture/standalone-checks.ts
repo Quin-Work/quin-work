@@ -40,18 +40,18 @@ export async function checkStandalone(root: string) {
       await frame.executeJavaScript("Boolean(document.querySelector('viz-calendar').shadowRoot)"),
       true,
     );
-    assert.equal(await frame.executeJavaScript("window.luan.statePersistence"), "local");
+    assert.equal(await frame.executeJavaScript("window.quin.statePersistence"), "local");
     await frame.executeJavaScript(
-      "window.luan.setWidgetState({privateContent:{count:7},modelContent:'count:7'})",
+      "window.quin.setWidgetState({privateContent:{count:7},modelContent:'count:7'})",
     );
     frame = await load();
     assert.equal(await frame.executeJavaScript("window.initialCount"), 7);
     assert.equal(await frame.executeJavaScript("d3.version"), "7.9.0");
-    assert.equal(await frame.executeJavaScript("window.luan.stateModelContext"), "none");
+    assert.equal(await frame.executeJavaScript("window.quin.stateModelContext"), "none");
     assert.equal(await frame.executeJavaScript("typeof globalThis.Tweak"), "undefined");
     assert.equal(
       await frame.executeJavaScript(
-        "window.luan.sendFollowUpMessage({prompt:'test'}).then(()=>true)",
+        "window.quin.sendFollowUpMessage({prompt:'test'}).then(()=>true)",
       ),
       true,
     );

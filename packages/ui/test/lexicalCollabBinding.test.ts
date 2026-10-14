@@ -3,7 +3,7 @@ import test from "node:test";
 
 import * as Y from "yjs";
 
-import { CollabRoom } from "@luan/collab";
+import { CollabRoom } from "@quin/collab";
 
 import {
   createCollabLexicalBinding,
@@ -11,11 +11,11 @@ import {
 } from "../src/collab/lexicalCollabBinding.js";
 
 /**
- * Lexical ↔ Yjs 的节点级绑定适配（PRD-Luan-Work.md FR-5.10）。
+ * Lexical ↔ Yjs 的节点级绑定适配（PRD-Quin-Work.md FR-5.10）。
  *
  * 这里能测的是**适配层**（Provider 契约、播种规则）；编辑器本体与 Y.Doc 的节点级合并
  * 由 `@lexical/yjs` 自己负责，它的正确性不属于本仓库——所以不在这里假装测过。
- * 运输层（Yjs 增量、晚到者全量、持久化）在 `@luan/collab` 的用例里已经覆盖。
+ * 运输层（Yjs 增量、晚到者全量、持久化）在 `@quin/collab` 的用例里已经覆盖。
  */
 
 function providerContract(binding: ReturnType<typeof createCollabLexicalBinding>) {

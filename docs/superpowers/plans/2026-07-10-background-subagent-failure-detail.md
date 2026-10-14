@@ -23,7 +23,7 @@
 
 **Files:**
 
-- Modify: `apps/luan-cli/docs/design/v2/tool/07-subagent.md`
+- Modify: `apps/quin-cli/docs/design/v2/tool/07-subagent.md`
 - Modify: `docs/conversation-session-case-catalog.md`
 - Modify: `docs/testing/conversation-session-background-e2e-coverage-matrix.md`
 - Modify: `docs/testing/conversation-session-e2e-coverage-matrix.md`
@@ -59,10 +59,10 @@
 
 **Files:**
 
-- Modify: `apps/luan-cli/packages/core/tests/subagent-background.test.ts`
+- Modify: `apps/quin-cli/packages/core/tests/subagent-background.test.ts`
 - Modify: `packages/shared/test/backgroundTaskNotifications.test.ts`
-- Modify: `packages/ui/test/luanSessionProjection.test.ts`
-- Modify: `packages/services/test/luanLegacyTaskCompatTaskIndex.test.ts`
+- Modify: `packages/ui/test/quinSessionProjection.test.ts`
+- Modify: `packages/services/test/quinLegacyTaskCompatTaskIndex.test.ts`
 
 **Interfaces:**
 
@@ -78,11 +78,11 @@
 
 **Files:**
 
-- Modify: `apps/luan-cli/packages/core/src/subagent/runner.ts`
-- Modify: `apps/luan-cli/packages/core/src/subagent/completion-notification.ts`
+- Modify: `apps/quin-cli/packages/core/src/subagent/runner.ts`
+- Modify: `apps/quin-cli/packages/core/src/subagent/completion-notification.ts`
 - Modify: `packages/shared/src/background-task-notifications.ts`
-- Modify: `packages/ui/src/lib/luanSessionProjection.ts`
-- Modify: `packages/services/src/luan-agent/luanTaskServiceAdapter.ts`
+- Modify: `packages/ui/src/lib/quinSessionProjection.ts`
+- Modify: `packages/services/src/quin-agent/quinTaskServiceAdapter.ts`
 
 **Interfaces:**
 
@@ -107,7 +107,7 @@
 - Produces: replay artifacts and verification output.
 
 - [x] Re-run explicit-fixture WDIO and default replay for `conversation-session-background-subagent-rate-limit.test.ts`.
-- [x] Run `pnpm --filter @luan/desktop typecheck:e2e`.
+- [x] Run `pnpm --filter @quin/desktop typecheck:e2e`.
 - [x] Run the conversation coverage audit.
 - [x] Run `pnpm typecheck`, `pnpm lint`, and `git diff --check`.
 

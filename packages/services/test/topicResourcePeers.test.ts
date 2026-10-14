@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { IChannel } from "@luan/rpc";
-import type { ILuanAgentService } from "../src/agent-runtime/luanAgent.js";
-import { createLuanAgentConnectionScope } from "../src/agent-runtime/luanAgentConnectionScope.js";
+import type { IChannel } from "@quin/rpc";
+import type { IQuinAgentService } from "../src/agent-runtime/quinAgent.js";
+import { createQuinAgentConnectionScope } from "../src/agent-runtime/quinAgentConnectionScope.js";
 import { createTopicResourcePeers } from "../src/agent-runtime/topicResourcePeers.js";
 
 const request = {
@@ -23,16 +23,16 @@ describe("shared Server topic resource peers", () => {
     const b = peers.attach({ call: vi.fn() } as unknown as IChannel);
     const base = {
       queryConversationCommandsV4: vi.fn(async () => ({ results: [] })),
-    } as unknown as ILuanAgentService;
+    } as unknown as IQuinAgentService;
     const untrusted = a.wrapAgent(base);
     await untrusted.queryConversationCommandsV4({ ...request, commands: [] });
     expect(() => peers.getChannel(request)).toThrow();
-    const scopeA = createLuanAgentConnectionScope(untrusted, {
+    const scopeA = createQuinAgentConnectionScope(untrusted, {
       connectionId: "a",
       clientMode: "desktop-continuous",
       role: "trusted-host-relay",
     });
-    const scopeB = createLuanAgentConnectionScope(b.wrapAgent(base), {
+    const scopeB = createQuinAgentConnectionScope(b.wrapAgent(base), {
       connectionId: "b",
       clientMode: "desktop-continuous",
       role: "trusted-host-relay",

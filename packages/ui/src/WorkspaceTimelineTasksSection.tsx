@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- timeline 同时承载本地 scoped 查询、远端主动缓存和任务操作分发，先集中保持链路清晰。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import { toast } from "@/components/ui/toast.js";
 import {
   ContextMenu,
@@ -10,13 +10,13 @@ import {
 import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
 import { useLocalWorkspaceScopes } from "@/hooks/useLocalWorkspaceScopes.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   getTaskTimelineGroupMessage,
   groupTaskTimelineItems,
 } from "@/lib/taskTimelineGroups.js";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
-import { compareLuanTaskListItems } from "@/lib/taskListOrdering.js";
+import { compareQuinTaskListItems } from "@/lib/taskListOrdering.js";
 import { buildWorkspaceServiceLookup } from "@/lib/workspaceServiceResolver.js";
 import { logger } from "@/logger.js";
 import {
@@ -26,7 +26,7 @@ import {
 import { TaskListLoadingHint } from "@/TaskListLoadingHint.js";
 import { TaskListRemoteSyncHint } from "@/TaskListRemoteSyncHint.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
-import { useLuanSessionStore } from "@/store/luanSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { useRemotePinnedTaskStore } from "@/store/remotePinnedTaskStore.js";
 import { useRemoteTimelineTaskStore } from "@/store/remoteTimelineTaskStore.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
@@ -79,7 +79,7 @@ export function WorkspaceTimelineTasksSection({
     expectedUnreadAt?: number,
   ) => void;
 }) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const baseServices = useBaseWorkspaceServices();
   const scopedWorkspaceTabs = useLocalWorkspaceScopes({
     workspaceTabs,
@@ -101,16 +101,16 @@ export function WorkspaceTimelineTasksSection({
     }),
     [sessionIdByWorkspaceIdentity, sessionIdByWorkspacePath, sessionsById],
   );
-  const removeTaskState = useLuanSessionStore(
+  const removeTaskState = useQuinSessionStore(
     (state) => state.removeTaskState,
   );
-  const upsertOptimisticTaskListItem = useLuanSessionStore(
+  const upsertOptimisticTaskListItem = useQuinSessionStore(
     (state) => state.upsertOptimisticTaskListItem,
   );
-  const removeOptimisticTaskListItem = useLuanSessionStore(
+  const removeOptimisticTaskListItem = useQuinSessionStore(
     (state) => state.removeOptimisticTaskListItem,
   );
-  const setTaskUnreadIndicator = useLuanSessionStore(
+  const setTaskUnreadIndicator = useQuinSessionStore(
     (state) => state.setTaskUnreadIndicator,
   );
   const [pendingArchiveItemKey, setPendingArchiveItemKey] = useState<
@@ -217,12 +217,12 @@ export function WorkspaceTimelineTasksSection({
   }, [remoteTimelineItemsByWorkspaceKey, remoteWorkspaceKeys]);
   const sortedItems = useMemo(() => {
     return [...localItems, ...remoteItems].sort((left, right) =>
-      compareLuanTaskListItems(left, right, taskSortBy),
+      compareQuinTaskListItems(left, right, taskSortBy),
     );
   }, [localItems, remoteItems, taskSortBy]);
   const items = sortedItems.slice(0, visibleTaskLimit);
   const itemByKey = useMemo(() => {
-    const nextItemByKey = new Map<string, LuanTaskMeta>();
+    const nextItemByKey = new Map<string, QuinTaskMeta>();
     for (const item of items) {
       nextItemByKey.set(
         buildTimelineItemKey(
@@ -343,7 +343,7 @@ export function WorkspaceTimelineTasksSection({
         ...(tab.workspaceIdentity
           ? { workspaceIdentity: tab.workspaceIdentity }
           : {}),
-        luanTaskService: workspaceServices.services.luanTaskService,
+        quinTaskService: workspaceServices.services.quinTaskService,
         sortBy: taskSortBy,
         limit: visibleTaskLimit,
       });
@@ -385,7 +385,7 @@ export function WorkspaceTimelineTasksSection({
         return;
       }
       const { item, workspaceServices } = current;
-      void workspaceServices.services.luanTaskService
+      void workspaceServices.services.quinTaskService
         .archiveTask({
           taskId: item.taskId,
           workspacePath: item.workspacePath,
@@ -477,7 +477,7 @@ export function WorkspaceTimelineTasksSection({
         previousState: { pinned: false, archived: false },
         nextState: { pinned, archived: false },
       });
-      void workspaceServices.services.luanTaskService
+      void workspaceServices.services.quinTaskService
         .setTaskPinned({
           taskId: item.taskId,
           workspacePath: item.workspacePath,
@@ -563,7 +563,7 @@ export function WorkspaceTimelineTasksSection({
         return;
       }
       const { item, workspaceServices } = current;
-      void workspaceServices.services.luanTaskService
+      void workspaceServices.services.quinTaskService
         .setTaskUnread({
           taskId: item.taskId,
           workspacePath: item.workspacePath,
@@ -743,7 +743,7 @@ export function WorkspaceTimelineTasksSection({
               handleCancelRenameTask();
               return;
             }
-            void workspaceServices.services.luanTaskService
+            void workspaceServices.services.quinTaskService
               .renameTask({
                 taskId: item.taskId,
                 workspacePath: item.workspacePath,
@@ -885,7 +885,7 @@ export function WorkspaceTimelineTasksSection({
                 previousState: { pinned: false, archived: false },
                 nextState: { pinned, archived: false },
               });
-              void contextMenuWorkspaceServices.services.luanTaskService
+              void contextMenuWorkspaceServices.services.quinTaskService
                 .setTaskPinned({
                   taskId: contextMenuItem.taskId,
                   workspacePath: contextMenuItem.workspacePath,
@@ -954,7 +954,7 @@ export function WorkspaceTimelineTasksSection({
             onArchiveTask={() => {
               setPendingArchiveItemKey(null);
               handleCancelRenameTask();
-              void contextMenuWorkspaceServices.services.luanTaskService
+              void contextMenuWorkspaceServices.services.quinTaskService
                 .archiveTask({
                   taskId: contextMenuItem.taskId,
                   workspacePath: contextMenuItem.workspacePath,
@@ -996,7 +996,7 @@ export function WorkspaceTimelineTasksSection({
                 });
             }}
             onMarkTaskAsUnread={() => {
-              void contextMenuWorkspaceServices.services.luanTaskService
+              void contextMenuWorkspaceServices.services.quinTaskService
                 .setTaskUnread({
                   taskId: contextMenuItem.taskId,
                   workspacePath: contextMenuItem.workspacePath,

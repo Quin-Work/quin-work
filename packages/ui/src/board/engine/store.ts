@@ -28,7 +28,7 @@ export interface BoardDiff {
 
 /**
  * 画板记录的最小公共形状。Quickdraw 的图形记录带 `typeName: "shape"`、图片资产带
- * `"asset"`；Luan Work 在此之上会加一种 `"artifact"`（会话产物节点，内容用 DOM 覆盖层渲染），
+ * `"asset"`；Quin Work 在此之上会加一种 `"artifact"`（会话产物节点，内容用 DOM 覆盖层渲染），
  * 因此这里只约束所有记录共有的字段。
  */
 export interface BoardRecordBase {

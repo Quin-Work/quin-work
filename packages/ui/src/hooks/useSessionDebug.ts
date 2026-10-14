@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { SessionDebugSnapshot } from "@luan/shared";
+import type { SessionDebugSnapshot } from "@quin/shared";
 import { useServices } from "@/hooks/useServices.js";
 
 const REFRESH_INTERVAL_MS = 1000;
@@ -16,11 +16,11 @@ export function useSessionDebug({
   taskId: string | null;
   enabled?: boolean;
 }) {
-  const { luanAgentService } = useServices();
+  const { quinAgentService } = useServices();
   const scopeKey = JSON.stringify([workspaceIdentity?.trim() || workspacePath, taskId]);
   const [result, setResult] = useState<{
     key: string;
-    service: typeof luanAgentService;
+    service: typeof quinAgentService;
     data: SessionDebugSnapshot | null;
     error: boolean;
   } | null>(null);
@@ -30,19 +30,19 @@ export function useSessionDebug({
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refresh = async () => {
       try {
-        const data = await luanAgentService.readSessionDebug({
+        const data = await quinAgentService.readSessionDebug({
           workspacePath,
           workspaceIdentity,
           sessionId: taskId,
         });
-        if (!disposed) setResult({ key: scopeKey, service: luanAgentService, data, error: false });
+        if (!disposed) setResult({ key: scopeKey, service: quinAgentService, data, error: false });
       } catch {
         if (!disposed)
           setResult((previous) => ({
             key: scopeKey,
-            service: luanAgentService,
+            service: quinAgentService,
             data:
-              previous?.key === scopeKey && previous.service === luanAgentService
+              previous?.key === scopeKey && previous.service === quinAgentService
                 ? previous.data
                 : null,
             error: true,
@@ -57,7 +57,7 @@ export function useSessionDebug({
       disposed = true;
       clearTimeout(timer);
     };
-  }, [enabled, scopeKey, taskId, workspaceIdentity, workspacePath, luanAgentService]);
-  const current = result?.key === scopeKey && result.service === luanAgentService ? result : null;
+  }, [enabled, scopeKey, taskId, workspaceIdentity, workspacePath, quinAgentService]);
+  const current = result?.key === scopeKey && result.service === quinAgentService ? result : null;
   return { ...(current?.data ?? EMPTY_DEBUG), error: current?.error ?? false };
 }

@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
  * 添加链接弹窗（对齐 WorkBuddy）：链接地址（必填 https:// 前缀）+ 可选标题。
@@ -22,7 +22,7 @@ export interface LibraryAddLinkDialogProps {
 }
 
 export function LibraryAddLinkDialog({ open, onClose, onConfirm }: LibraryAddLinkDialogProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [url, setUrl] = useState("https://");
   const [title, setTitle] = useState("");
   const urlRef = useRef<HTMLInputElement>(null);

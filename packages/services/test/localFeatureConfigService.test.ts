@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  LUAN_DYNAMIC_WORKFLOW_MODE_ENV,
+  QUIN_DYNAMIC_WORKFLOW_MODE_ENV,
   ServiceChannels,
   type DynamicWorkflowMode,
-} from "@luan/shared";
-import type { ModelSelectionView } from "@luan/provider";
+} from "@quin/shared";
+import type { ModelSelectionView } from "@quin/provider";
 import { ILocalFeatureConfigService } from "../src/features/localFeatureConfig.js";
 import {
-  LUAN_OFF_PEAK_TASKS_ENV,
+  QUIN_OFF_PEAK_TASKS_ENV,
   createLocalFeatureConfigService,
 } from "../src/features/localFeatureConfigService.js";
 
@@ -55,7 +55,7 @@ function createService(
   });
 }
 
-test("闲时任务：未设 LUAN_OFF_PEAK_TASKS → 关闭（与旧口径的 fail-closed 同一结果）", async () => {
+test("闲时任务：未设 QUIN_OFF_PEAK_TASKS → 关闭（与旧口径的 fail-closed 同一结果）", async () => {
   const config = await createService({}).getOffPeakClientConfig();
   assert.equal(config.enabled, false);
   // 关闭不等于"没有模型视图"：白名单照常带出去，入口只由 enabled 决定。
@@ -64,7 +64,7 @@ test("闲时任务：未设 LUAN_OFF_PEAK_TASKS → 关闭（与旧口径的 fai
 
 test("闲时任务：设成真值 → 打开，并带回注入端口的模型白名单", async () => {
   for (const value of ["1", "true", "yes"]) {
-    const service = createService({ [LUAN_OFF_PEAK_TASKS_ENV]: value });
+    const service = createService({ [QUIN_OFF_PEAK_TASKS_ENV]: value });
     const config = await service.getOffPeakClientConfig();
     assert.equal(config.enabled, true, `${value} 应当算真`);
     assert.equal(config.modelSelectionView.providers.length, 1);
@@ -82,14 +82,14 @@ test("闲时任务：取值容差与 readBoolean 一致（0/false/空白为假�
     ["on", true],
   ];
   for (const [value, expected] of cases) {
-    const service = createService({ [LUAN_OFF_PEAK_TASKS_ENV]: value });
+    const service = createService({ [QUIN_OFF_PEAK_TASKS_ENV]: value });
     const config = await service.getOffPeakClientConfig();
     assert.equal(config.enabled, expected, `${JSON.stringify(value)} 的判定`);
   }
 });
 
 test("闲时任务：白名单为空 → 关闭（曝光开也建不出任务，不能放行一个空入口）", async () => {
-  const service = createService({ [LUAN_OFF_PEAK_TASKS_ENV]: "1" }, EMPTY_MODEL_SELECTION_VIEW);
+  const service = createService({ [QUIN_OFF_PEAK_TASKS_ENV]: "1" }, EMPTY_MODEL_SELECTION_VIEW);
   const config = await service.getOffPeakClientConfig();
   assert.equal(config.enabled, false);
   assert.deepEqual(config.modelSelectionView.providers, []);
@@ -97,7 +97,7 @@ test("闲时任务：白名单为空 → 关闭（曝光开也建不出任务，
 
 test("闲时任务：模型端口读失败 → 不抛，按空白名单收敛为关闭", async () => {
   const service = createLocalFeatureConfigService({
-    env: { [LUAN_OFF_PEAK_TASKS_ENV]: "1" },
+    env: { [QUIN_OFF_PEAK_TASKS_ENV]: "1" },
     resolveModelSelectionView: async () => {
       throw new Error("registry not ready");
     },
@@ -107,7 +107,7 @@ test("闲时任务：模型端口读失败 → 不抛，按空白名单收敛为
   assert.deepEqual(config.modelSelectionView.providers, []);
 });
 
-test("动态工作流：未设 LUAN_DYNAMIC_WORKFLOW_MODE → 缺省 disabled/default", async () => {
+test("动态工作流：未设 QUIN_DYNAMIC_WORKFLOW_MODE → 缺省 disabled/default", async () => {
   const service = createService({});
   assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
     enabled: false,
@@ -123,7 +123,7 @@ test("动态工作流：合法取值域 → override 快照（只有 disabled �
     ["alwaysOn", true],
   ];
   for (const [mode, enabled] of cases) {
-    const service = createService({ [LUAN_DYNAMIC_WORKFLOW_MODE_ENV]: mode });
+    const service = createService({ [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: mode });
     assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
       enabled,
       mode,
@@ -134,7 +134,7 @@ test("动态工作流：合法取值域 → override 快照（只有 disabled �
 
 test("动态工作流：非法值 / 空值 → 回落缺省且不抛", async () => {
   for (const value of ["alwayson", "on", "enabled", "", "   ", "1"]) {
-    const service = createService({ [LUAN_DYNAMIC_WORKFLOW_MODE_ENV]: value });
+    const service = createService({ [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: value });
     assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
       enabled: false,
       mode: "disabled",
@@ -146,7 +146,7 @@ test("动态工作流：非法值 / 空值 → 回落缺省且不抛", async () 
 test("forceRefresh 不改变结果：本地口径没有可绕过的缓存", async () => {
   let reads = 0;
   const service = createService(
-    { [LUAN_OFF_PEAK_TASKS_ENV]: "1", [LUAN_DYNAMIC_WORKFLOW_MODE_ENV]: "alwaysOn" },
+    { [QUIN_OFF_PEAK_TASKS_ENV]: "1", [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: "alwaysOn" },
     MODEL_SELECTION_VIEW_WITH_MODELS,
     () => {
       reads += 1;

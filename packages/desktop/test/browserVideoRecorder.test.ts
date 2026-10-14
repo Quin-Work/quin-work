@@ -14,7 +14,7 @@ afterEach(async () => {
 });
 
 async function createTempRoot(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "luan-browser-recorder-test-"));
+  const root = await mkdtemp(join(tmpdir(), "quin-browser-recorder-test-"));
   tempRoots.push(root);
   return root;
 }

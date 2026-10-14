@@ -1,5 +1,5 @@
-import type { ICodingPlanSubscriptionService } from "@luan/services";
-import type { RequestVerificationProof } from "@luan/shared";
+import type { ICodingPlanSubscriptionService } from "@quin/services";
+import type { RequestVerificationProof } from "@quin/shared";
 export function useRequestVerificationPrewarm(_visible: boolean): void {}
 export async function prepareRequestVerificationClaim(
   _service: ICodingPlanSubscriptionService,

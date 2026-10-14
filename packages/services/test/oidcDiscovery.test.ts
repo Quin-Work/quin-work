@@ -6,7 +6,7 @@ import {
   planSsoAccount,
   type OidcFetch,
   type OidcFetchResponse,
-} from "@luan/services/sso";
+} from "@quin/services/sso";
 
 /**
  * 发现文档/JWKS 的缓存与刷新（FR-9.8）、SSO 身份到本地账号的映射（FR-9.8）。

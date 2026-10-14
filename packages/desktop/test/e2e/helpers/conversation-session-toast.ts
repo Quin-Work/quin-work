@@ -22,7 +22,7 @@ export async function waitForToastContaining(
 
 export function getToastMessages() {
   return browser.execute(() => {
-    const host = document.querySelector("#luan-toast-host");
+    const host = document.querySelector("#quin-toast-host");
     if (!host) {
       return [];
     }

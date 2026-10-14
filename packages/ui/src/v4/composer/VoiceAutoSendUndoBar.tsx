@@ -1,4 +1,4 @@
-// 语音自动发送的倒计时撤销条（PRD-Luan-Work.md FR-14.17 / FR-14.28 的第三档）。
+// 语音自动发送的倒计时撤销条（PRD-Quin-Work.md FR-14.17 / FR-14.28 的第三档）。
 //
 // 这条提示要回答两个问题：「现在还没发出去」和「还来得及反悔吗」。
 // 所以它出现在输入框上方（与输入区同一个 surface，视觉上属于草稿而不是消息列表），
@@ -8,9 +8,9 @@
 // （理由见 `useVoiceAutoSend.ts`）。界面上写清楚，用户才不会以为点撤销能从会话里抠掉一条消息。
 
 import { UndoIcon } from "lucide-react";
-import { TID_V4_VOICE_AUTO_SEND_BAR, TID_V4_VOICE_AUTO_SEND_UNDO } from "@luan/shared";
+import { TID_V4_VOICE_AUTO_SEND_BAR, TID_V4_VOICE_AUTO_SEND_UNDO } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 export interface VoiceAutoSendUndoBarProps {
   /** 距到点还剩几秒。 */
@@ -26,7 +26,7 @@ export function VoiceAutoSendUndoBar({
   totalSeconds,
   onUndo,
 }: VoiceAutoSendUndoBarProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const ratio = totalSeconds > 0 ? Math.min(1, Math.max(0, secondsRemaining / totalSeconds)) : 0;
   return (
     <div

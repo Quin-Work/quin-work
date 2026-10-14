@@ -15,7 +15,7 @@ import {
   writeE2EDesktopBuildStampAtomic,
 } from "../scripts/ensure-e2e-desktop-build.mjs";
 
-const ROOT = resolve(tmpdir(), `luan-e2e-build-cache-${process.pid}`);
+const ROOT = resolve(tmpdir(), `quin-e2e-build-cache-${process.pid}`);
 
 afterEach(() => {
   rmSync(ROOT, { force: true, recursive: true });
@@ -26,7 +26,7 @@ describe("desktop E2E build cache", () => {
     mkdirSync(resolve(ROOT, "src"), { recursive: true });
     writeFileSync(resolve(ROOT, "src/main.ts"), "export const value = 1;\n");
     const base = createE2EDesktopBuildFingerprint({
-      env: { VITE_LUAN_E2E_STORE_BRIDGE: "1", LUAN_ENV: "test" },
+      env: { VITE_QUIN_E2E_STORE_BRIDGE: "1", QUIN_ENV: "test" },
       gitHead: "head-a",
       inputPaths: ["src"],
       repoRoot: ROOT,
@@ -35,7 +35,7 @@ describe("desktop E2E build cache", () => {
     writeFileSync(resolve(ROOT, "src/main.ts"), "export const value = 2;\n");
     expect(
       createE2EDesktopBuildFingerprint({
-        env: { VITE_LUAN_E2E_STORE_BRIDGE: "1", LUAN_ENV: "test" },
+        env: { VITE_QUIN_E2E_STORE_BRIDGE: "1", QUIN_ENV: "test" },
         gitHead: "head-a",
         inputPaths: ["src"],
         repoRoot: ROOT,
@@ -43,7 +43,7 @@ describe("desktop E2E build cache", () => {
     ).not.toBe(base);
     expect(
       createE2EDesktopBuildFingerprint({
-        env: { VITE_LUAN_E2E_STORE_BRIDGE: "1", LUAN_ENV: "test" },
+        env: { VITE_QUIN_E2E_STORE_BRIDGE: "1", QUIN_ENV: "test" },
         gitHead: "head-b",
         inputPaths: ["src"],
         repoRoot: ROOT,
@@ -64,7 +64,7 @@ describe("desktop E2E build cache", () => {
     for (const envName of E2E_DESKTOP_BUILD_ENV_NAMES) {
       expect(
         createE2EDesktopBuildFingerprint({
-          env: { [envName]: envName === "LUAN_E2E_COVERAGE" ? "1" : "changed" },
+          env: { [envName]: envName === "QUIN_E2E_COVERAGE" ? "1" : "changed" },
           gitHead: "head-a",
           inputPaths: ["src"],
           repoRoot: ROOT,
@@ -74,7 +74,7 @@ describe("desktop E2E build cache", () => {
     }
     expect(
       createE2EDesktopBuildFingerprint({
-        env: { LUAN_ENV: "" },
+        env: { QUIN_ENV: "" },
         gitHead: "head-a",
         inputPaths: ["src"],
         repoRoot: ROOT,
@@ -113,17 +113,17 @@ describe("desktop E2E build cache", () => {
     writeFileSync(
       resolve(ROOT, "packages/desktop/package.json"),
       JSON.stringify({
-        dependencies: { "@luan/server": "workspace:*" },
-        name: "@luan/desktop",
+        dependencies: { "@quin/server": "workspace:*" },
+        name: "@quin/desktop",
       }),
     );
     writeFileSync(
       resolve(ROOT, "packages/server/package.json"),
-      JSON.stringify({ name: "@luan/server" }),
+      JSON.stringify({ name: "@quin/server" }),
     );
     writeFileSync(resolve(ROOT, "packages/desktop/src/main.ts"), "export const desktop = 1;\n");
     writeFileSync(resolve(ROOT, "packages/server/src/index.ts"), "export const server = 1;\n");
-    writeFileSync(resolve(ROOT, ".env"), "LUAN_BASE_URL=https://one.example\n");
+    writeFileSync(resolve(ROOT, ".env"), "QUIN_BASE_URL=https://one.example\n");
     writeFileSync(resolve(ROOT, ".env.production"), "CDN_DOMAIN=one.example\n");
 
     const inputPaths = resolveE2EDesktopBuildInputPaths({ repoRoot: ROOT });
@@ -137,10 +137,10 @@ describe("desktop E2E build cache", () => {
     expect(fingerprint()).not.toBe(base);
 
     writeFileSync(resolve(ROOT, "packages/server/src/index.ts"), "export const server = 1;\n");
-    writeFileSync(resolve(ROOT, ".env"), "LUAN_BASE_URL=https://two.example\n");
+    writeFileSync(resolve(ROOT, ".env"), "QUIN_BASE_URL=https://two.example\n");
     expect(fingerprint()).not.toBe(base);
 
-    writeFileSync(resolve(ROOT, ".env"), "LUAN_BASE_URL=https://one.example\n");
+    writeFileSync(resolve(ROOT, ".env"), "QUIN_BASE_URL=https://one.example\n");
     writeFileSync(resolve(ROOT, ".env.production"), "CDN_DOMAIN=two.example\n");
     expect(fingerprint()).not.toBe(base);
   });

@@ -1,11 +1,11 @@
-import { Emitter } from "@luan/rpc";
-import type { IRemoteBackend } from "@luan/server/remote";
+import { Emitter } from "@quin/rpc";
+import type { IRemoteBackend } from "@quin/server/remote";
 import type {
   IPromptAttachmentTransferService,
   PromptAttachmentStageResult,
   PromptAttachmentTransferProgress,
-} from "@luan/services";
-import type { LuanPromptAttachment } from "@luan/shared";
+} from "@quin/services";
+import type { QuinPromptAttachment } from "@quin/shared";
 import {
   cleanupRemotePromptAttachment,
   cleanupStaleRemotePromptAttachments,
@@ -75,13 +75,13 @@ export function createRemotePromptAttachmentTransferService(
       let lastPercent = -1;
       let lastEmittedAt = 0;
       let lastUploadedBytes = 0;
-      const attachment: LuanPromptAttachment = {
+      const attachment: QuinPromptAttachment = {
         kind: params.mime.startsWith("image/") ? "image" : "file",
         filename: params.fileName,
         localPath: params.localPath,
         mimeType: params.mime,
         sizeBytes: params.sizeBytes ?? 0,
-      } as LuanPromptAttachment;
+      } as QuinPromptAttachment;
       const workspaceKey = params.workspaceIdentity?.trim() || params.workspacePath;
       try {
         const materialized = await materializeRemotePromptAttachments(

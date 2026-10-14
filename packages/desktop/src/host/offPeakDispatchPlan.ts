@@ -1,4 +1,4 @@
-import { OffPeakPermanentDispatchError } from "@luan/services/node";
+import { OffPeakPermanentDispatchError } from "@quin/services/node";
 
 /**
  * 闲时派发三分支：

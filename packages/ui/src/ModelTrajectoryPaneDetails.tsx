@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import type {
-  LuanModelTrajectoryContentPart,
-  LuanModelTrajectoryRecord,
-  LuanModelTrajectoryUsage,
-} from "@luan/services";
+  QuinModelTrajectoryContentPart,
+  QuinModelTrajectoryRecord,
+  QuinModelTrajectoryUsage,
+} from "@quin/services";
 import { Badge } from "@/components/ui/badge.js";
 import { cn } from "@/components/lib/utils.js";
-import type { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { useQuinIntl } from "@/i18n/IntlProvider.js";
 
-type IntlShape = ReturnType<typeof useLuanIntl>["intl"];
+type IntlShape = ReturnType<typeof useQuinIntl>["intl"];
 
 export function ContentPartView({
   part,
@@ -16,7 +16,7 @@ export function ContentPartView({
   sectionLabel,
   showToolHeader = true,
 }: {
-  part: LuanModelTrajectoryContentPart;
+  part: QuinModelTrajectoryContentPart;
   intl: IntlShape;
   sectionLabel?: string;
   showToolHeader?: boolean;
@@ -164,7 +164,7 @@ export function UsageBadges({
   usage,
   intl,
 }: {
-  usage?: LuanModelTrajectoryUsage;
+  usage?: QuinModelTrajectoryUsage;
   intl: IntlShape;
 }) {
   if (!usage) {
@@ -225,7 +225,7 @@ export function EmptyState({
   );
 }
 
-export function summarizeRecords(records: LuanModelTrajectoryRecord[]): {
+export function summarizeRecords(records: QuinModelTrajectoryRecord[]): {
   totalTokens: number;
   models: string[];
 } {

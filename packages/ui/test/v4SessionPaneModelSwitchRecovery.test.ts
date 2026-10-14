@@ -1,22 +1,22 @@
 import { act, createElement, type ComponentProps, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ModelSelectionView } from "@luan/services";
+import type { ModelSelectionView } from "@quin/services";
 import { useModelSelectionServiceView } from "@/hooks/useModelSelectionView.js";
 import {
   type ModelSelection,
-  LUAN_AGENT_PROVIDER_NOT_READY_CODE,
-  type LuanWorkspaceStateSnapshot,
-} from "@luan/shared";
+  QUIN_AGENT_PROVIDER_NOT_READY_CODE,
+  type QuinWorkspaceStateSnapshot,
+} from "@quin/shared";
 import type {
   CommandAck,
   CommandEnvelope,
   ConversationSnapshot,
   SessionModelTransition,
   SessionConfigState,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 import { SessionPane } from "@/v4/SessionPane.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import type { ConversationComposer } from "@/v4/ConversationComposer.js";
 import type { V4InteractionDialogsProps } from "@/v4/V4InteractionDialogs.js";
 import { pendingCommandRegistry } from "@/v4/pendingCommandRegistry.js";
@@ -201,7 +201,7 @@ const mocks = vi.hoisted(() => ({
     onDidChange: vi.fn(() => ({ dispose: vi.fn() })),
     validate: vi.fn(),
   },
-  luanSessionService: {
+  quinSessionService: {
     getWorkspaceRuntimeIdentity: vi.fn(async () => ({
       identity: "runtime-1",
       workspaceKey: "remote:ssh:dev:/workspace",
@@ -216,7 +216,7 @@ const mocks = vi.hoisted(() => ({
       slashCommands: [],
     })),
   },
-  luanTaskService: {
+  quinTaskService: {
     restartWorkspaceProcess: vi.fn(async () => {}),
   },
   toast: vi.fn(),
@@ -249,8 +249,8 @@ vi.mock("@/hooks/useServices.js", () => ({
   useServices: () => ({
     highspeedCardService: mocks.highspeedCardService,
     modelSelectionService: mocks.modelSelectionService,
-    luanSessionService: mocks.luanSessionService,
-    luanTaskService: mocks.luanTaskService,
+    quinSessionService: mocks.quinSessionService,
+    quinTaskService: mocks.quinTaskService,
   }),
 }));
 
@@ -288,7 +288,7 @@ vi.mock("@/hooks/useSettingService.js", () => ({
   useSettings: () => ({
     settings: {
       modelProviderFamilySelectedKeys: { bigmodel: "team-plan-key" },
-      luanInteractionBehavior: "queue",
+      quinInteractionBehavior: "queue",
     },
     loading: false,
     error: null,
@@ -319,8 +319,8 @@ vi.mock("@/v4/V4ConversationContext.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
-  useLuanStoreWithDefault: (_selector: unknown, fallback: unknown) => fallback,
-  useOptionalLuanStore: () => null,
+  useQuinStoreWithDefault: (_selector: unknown, fallback: unknown) => fallback,
+  useOptionalQuinStore: () => null,
 }));
 
 vi.mock("@/v4/composer/useDraftConfigControl.js", async (importOriginal) => {
@@ -592,7 +592,7 @@ function makePlanPendingSnapshot(): ConversationSnapshot {
   };
 }
 
-function makeWorkspaceStateSnapshot(): LuanWorkspaceStateSnapshot {
+function makeWorkspaceStateSnapshot(): QuinWorkspaceStateSnapshot {
   return {
     workspace: {
       workspacePath: "/workspace",
@@ -622,7 +622,7 @@ function makeWorkspaceStateSnapshot(): LuanWorkspaceStateSnapshot {
 
 function createPaneElement(props: Partial<ComponentProps<typeof SessionPane>> = {}) {
   return createElement(
-    LuanIntlProvider,
+    QuinIntlProvider,
     { initialLocale: "zh-CN" },
     createElement(SessionPane, {
       paneId: "workspace-main",
@@ -806,7 +806,7 @@ describe("SessionPane draft provider readiness", () => {
       discard: vi.fn(),
     };
     const providerNotReady = Object.assign(new Error("当前没有可用的模型供应商和模型"), {
-      code: LUAN_AGENT_PROVIDER_NOT_READY_CODE,
+      code: QUIN_AGENT_PROVIDER_NOT_READY_CODE,
     });
     mocks.sendCommand.mockRejectedValue(providerNotReady);
 
@@ -856,7 +856,7 @@ describe("SessionPane send failure feedback", () => {
       await act(async () => flushMicrotasks());
 
       expect(captured.composerProps?.error).toMatchObject({
-        code: "LUAN_RUNTIME_MODEL_UNAVAILABLE",
+        code: "QUIN_RUNTIME_MODEL_UNAVAILABLE",
         detail: expect.stringContaining("provider.notInRegistry"),
       });
       await act(async () => {
@@ -1400,7 +1400,7 @@ describe("SessionPane remote provider admission", () => {
     mocks.sendCommand.mockImplementation(async (envelope: CommandEnvelope) =>
       ackFor(envelope, { status: "accepted" }),
     );
-    mocks.luanSessionService.updateProviderRegistry.mockClear();
+    mocks.quinSessionService.updateProviderRegistry.mockClear();
     mocks.sendCommand.mockClear();
 
     const root = await renderPane({ workspaceIdentity, remoteSessionId });
@@ -1410,7 +1410,7 @@ describe("SessionPane remote provider admission", () => {
         await flushMicrotasks();
       });
 
-      expect(mocks.luanSessionService.updateProviderRegistry).not.toHaveBeenCalled();
+      expect(mocks.quinSessionService.updateProviderRegistry).not.toHaveBeenCalled();
       expect(mocks.sendCommand).toHaveBeenCalledWith(expect.objectContaining({ type: "sendText" }));
     } finally {
       await act(async () => root.unmount());
@@ -1429,7 +1429,7 @@ describe("SessionPane remote provider admission", () => {
     mocks.sendCommand.mockImplementation(async (envelope: CommandEnvelope) =>
       ackFor(envelope, { status: "accepted" }),
     );
-    mocks.luanSessionService.updateProviderRegistry.mockClear();
+    mocks.quinSessionService.updateProviderRegistry.mockClear();
 
     const root = await renderPane();
     try {
@@ -1438,7 +1438,7 @@ describe("SessionPane remote provider admission", () => {
         await flushMicrotasks();
       });
 
-      expect(mocks.luanSessionService.updateProviderRegistry).not.toHaveBeenCalled();
+      expect(mocks.quinSessionService.updateProviderRegistry).not.toHaveBeenCalled();
       expect(mocks.sendCommand).toHaveBeenCalledWith(expect.objectContaining({ type: "sendText" }));
     } finally {
       await act(async () => root.unmount());
@@ -1457,7 +1457,7 @@ describe("SessionPane remote provider admission", () => {
     mocks.sendCommand.mockImplementation(async (envelope: CommandEnvelope) =>
       ackFor(envelope, { status: "accepted" }),
     );
-    mocks.luanSessionService.updateProviderRegistry.mockClear();
+    mocks.quinSessionService.updateProviderRegistry.mockClear();
 
     const root = await renderPane({
       workspaceIdentity: "remote:ssh:dev:/workspace",
@@ -1470,7 +1470,7 @@ describe("SessionPane remote provider admission", () => {
         await flushMicrotasks();
       });
 
-      expect(mocks.luanSessionService.updateProviderRegistry).not.toHaveBeenCalled();
+      expect(mocks.quinSessionService.updateProviderRegistry).not.toHaveBeenCalled();
       expect(mocks.sendCommand).toHaveBeenCalledWith(expect.objectContaining({ type: "sendText" }));
     } finally {
       await act(async () => root.unmount());
@@ -2377,7 +2377,7 @@ describe("SessionPane model switch recovery", () => {
     });
 
     expect(mocks.sendCommand).not.toHaveBeenCalled();
-    expect(mocks.luanSessionService.updateProviderRegistry).not.toHaveBeenCalled();
+    expect(mocks.quinSessionService.updateProviderRegistry).not.toHaveBeenCalled();
     await act(async () => {
       root.unmount();
     });
@@ -2414,7 +2414,7 @@ describe("SessionPane model switch recovery", () => {
     });
 
     expect(mocks.sendCommand).toHaveBeenCalledTimes(1);
-    expect(mocks.luanSessionService.updateProviderRegistry).not.toHaveBeenCalled();
+    expect(mocks.quinSessionService.updateProviderRegistry).not.toHaveBeenCalled();
     await act(async () => {
       root.unmount();
     });
@@ -2459,7 +2459,7 @@ describe("SessionPane model switch recovery", () => {
     });
 
     expect(mocks.sendCommand).toHaveBeenCalledTimes(1);
-    expect(mocks.luanSessionService.updateProviderRegistry).not.toHaveBeenCalled();
+    expect(mocks.quinSessionService.updateProviderRegistry).not.toHaveBeenCalled();
     await act(async () => {
       root.unmount();
     });
@@ -2498,13 +2498,13 @@ describe("SessionPane model switch recovery", () => {
       "alternate-provider",
       "deepseek-v4-pro",
     );
-    expect(mocks.luanTaskService.restartWorkspaceProcess).toHaveBeenCalledWith({
+    expect(mocks.quinTaskService.restartWorkspaceProcess).toHaveBeenCalledWith({
       workspacePath: "/workspace",
       workspaceIdentity: undefined,
       provider: "glm",
       bumpRuntimeEpoch: true,
     });
-    expect(mocks.luanTaskService.restartWorkspaceProcess.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(mocks.quinTaskService.restartWorkspaceProcess.mock.invocationCallOrder[0]).toBeLessThan(
       draftConfigMock.handleDraftSelectModel.mock.invocationCallOrder[0] ?? 0,
     );
 
@@ -2861,7 +2861,7 @@ describe("SessionPane /plan shortcut", () => {
     await act(async () => {
       sendResult = await captured.composerProps?.onSendText("/plan 检查附件", {
         attachments: [
-          { ref: "luan-artifact://a", fileName: "a.txt", mime: "text/plain", bytes: 1 },
+          { ref: "quin-artifact://a", fileName: "a.txt", mime: "text/plain", bytes: 1 },
         ],
       });
       await flushMicrotasks();

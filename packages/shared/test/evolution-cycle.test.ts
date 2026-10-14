@@ -16,7 +16,7 @@ import {
 } from "../src/evolution/index.js";
 
 /**
- * 进化周期的编排记录（PRD-Luan-Work.md FR-18.E8 / E9 / E11 的编排层）。
+ * 进化周期的编排记录（PRD-Quin-Work.md FR-18.E8 / E9 / E11 的编排层）。
  *
  * 这一层不判断"提案好不好"，只保证**每一步都留痕、中断后知道从哪继续**。
  * 断言因此集中在两件事：步序与状态语义、以及落盘之后能不能原样读回。
@@ -107,7 +107,7 @@ test("续跑补齐：把 skipped 的生成链重新打开，否则续跑会一�
 });
 
 test("落盘与读回：按 runId 分文件，摘要含每步状态与待审批提案", async () => {
-  const rootDir = await mkdtemp(join(tmpdir(), "luan-evolution-cycle-"));
+  const rootDir = await mkdtemp(join(tmpdir(), "quin-evolution-cycle-"));
   try {
     const run = advanceEvolutionCycle({
       candidateIds: ["turn-failure:provider/rate_limit"],
@@ -136,7 +136,7 @@ test("落盘与读回：按 runId 分文件，摘要含每步状态与待审批�
 });
 
 test("读不存在的 runId 返回 undefined（命令层据此报「找不到这一轮」）", async () => {
-  const rootDir = await mkdtemp(join(tmpdir(), "luan-evolution-cycle-missing-"));
+  const rootDir = await mkdtemp(join(tmpdir(), "quin-evolution-cycle-missing-"));
   try {
     assert.equal(await readEvolutionCycleRun(rootDir, "nope"), undefined);
     assert.deepEqual(await readEvolutionCycleRuns(rootDir), [], "没有 runs 目录时返回空而不是报错");

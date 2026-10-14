@@ -1,7 +1,7 @@
 import { MessageCircleQuestionIcon } from "lucide-react";
-import type { WorkflowRunPendingQuestion } from "@luan/shared/luan-protocol-v4";
+import type { WorkflowRunPendingQuestion } from "@quin/shared/quin-protocol-v4";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { workflowRunQuestionWaitedLabel } from "@/app-shell/workflowRunQuestions.js";
 
 /**
@@ -25,7 +25,7 @@ export function WorkflowRunQuestionRow({
   /** 匹配不上提问者的问题（挂在阶段末尾）要自己报名字；挂在行下的不必重复。 */
   showAsker?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const waited = workflowRunQuestionWaitedLabel(question.askedAt, now, (descriptor, values) =>
     intl.formatMessage(descriptor, values),
   );

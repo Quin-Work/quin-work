@@ -1,19 +1,19 @@
-import type { LuanPluginReferenceCatalogEntry } from "@luan/shared";
+import type { QuinPluginReferenceCatalogEntry } from "@quin/shared";
 import { describe, expect, it, vi } from "vitest";
 import { buildDraftSuggestedPromptPrefill } from "@/v4/draftSuggestedPromptPrefill.js";
 
 const DOCUMENT_SKILLS_PLUGIN = {
-  stableId: "document-skills@luan-plugins-official",
+  stableId: "document-skills@quin-plugins-official",
   label: "文档技能",
 };
 
 function catalogEntry(
-  overrides: Partial<LuanPluginReferenceCatalogEntry> = {},
-): LuanPluginReferenceCatalogEntry {
+  overrides: Partial<QuinPluginReferenceCatalogEntry> = {},
+): QuinPluginReferenceCatalogEntry {
   return {
     pluginId: DOCUMENT_SKILLS_PLUGIN.stableId,
     name: "document-skills",
-    marketplace: "luan-plugins-official",
+    marketplace: "quin-plugins-official",
     enabled: true,
     conflictingPluginIds: [],
     skillQualifiedNames: ["document-skills:pdf"],
@@ -45,16 +45,16 @@ describe("buildDraftSuggestedPromptPrefill", () => {
         loadPluginCatalog: async () => [catalogEntry()],
       }),
     ).resolves.toEqual({
-      text: "[@文档技能](plugin://document-skills@luan-plugins-official) 根据当前工作区内容制作一份 PDF 文档",
+      text: "[@文档技能](plugin://document-skills@quin-plugins-official) 根据当前工作区内容制作一份 PDF 文档",
       mention: {
-        id: "plugin:document-skills@luan-plugins-official",
+        id: "plugin:document-skills@quin-plugins-official",
         category: "plugins",
         label: "文档技能",
-        value: "document-skills@luan-plugins-official",
+        value: "document-skills@quin-plugins-official",
         markdown:
-          "[@文档技能](plugin://document-skills@luan-plugins-official)",
+          "[@文档技能](plugin://document-skills@quin-plugins-official)",
         data: {
-          pluginId: "document-skills@luan-plugins-official",
+          pluginId: "document-skills@quin-plugins-official",
           icon: "https://cdn.example.com/document-skills.png",
         },
       },

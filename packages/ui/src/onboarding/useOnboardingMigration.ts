@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SettingsSyncSelection } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { SettingsSyncSelection } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { getPathLeaf } from "@/lib/path.js";
 import type { useClaudeSessionMigration } from "@/hooks/useClaudeSessionMigration.js";
 import type { useSettingsSync } from "@/hooks/useSettingsSync.js";
@@ -61,7 +61,7 @@ export function useOnboardingMigration(
   settingsSync: ReturnType<typeof useSettingsSync>,
   options: { includeSettingsSelections?: boolean } = {},
 ) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const [finishExecution, setFinishExecution] = useState<FinishExecutionState>(
     createInitialFinishExecutionState,
   );

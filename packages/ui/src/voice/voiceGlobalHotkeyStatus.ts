@@ -1,5 +1,5 @@
 /**
- * 全局热键的状态 → 界面文案键（PRD-Luan-Work.md FR-14.14 ③）。
+ * 全局热键的状态 → 界面文案键（PRD-Quin-Work.md FR-14.14 ③）。
  *
  * 抽成纯函数的理由与 `voiceAutoSend.ts` 一样：**「三类注册结果必须分开说」这件事
  * 只有一处能保证**。界面里如果写成 if/else 直接拼文案，迟早会出现"被别的应用占用"
@@ -10,7 +10,7 @@
  * （mac 是 ⌘⇧V，win 是 Ctrl+Shift+V）。
  */
 
-import { resolveVoiceGlobalHotkeyAccelerator, type ShortcutCommandId } from "@luan/shared";
+import { resolveVoiceGlobalHotkeyAccelerator, type ShortcutCommandId } from "@quin/shared";
 import { checkGlobalHotkeyConflict } from "@/shortcuts/conflicts.js";
 import type { VoiceGlobalHotkeyRuntimeState } from "@/voice/voiceGlobalHotkeyRuntime.js";
 

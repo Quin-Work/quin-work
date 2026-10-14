@@ -5,7 +5,7 @@ import { awarenessFrame, syncRequestFrame, updateFrame } from "./room.js";
 import { emptyStateVector } from "./room-registry.js";
 
 /**
- * 协同客户端（PRD-Luan-Work.md FR-5.17：离线编辑与合并；服务端是 `/ws/collab`）。
+ * 协同客户端（PRD-Quin-Work.md FR-5.17：离线编辑与合并；服务端是 `/ws/collab`）。
  *
  * 这一层要解决的是**弱网/断线**下的正确性，而不是"能连上"：
  * - **离线照常编辑**：断线时本地更新只进本地文档，不做"发不出去就丢"的处理；

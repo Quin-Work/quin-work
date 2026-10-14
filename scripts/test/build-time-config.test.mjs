@@ -6,7 +6,7 @@ import { after, test } from "node:test";
 
 import { createBuildTimeConfigDefines, resolveBuildTimeConfig } from "../build-time-config.mjs";
 
-const dir = await mkdtemp(join(tmpdir(), "luan-build-time-config-"));
+const dir = await mkdtemp(join(tmpdir(), "quin-build-time-config-"));
 after(() => rm(dir, { recursive: true, force: true }));
 
 async function writeDefaults(name, content) {
@@ -26,9 +26,9 @@ test("没有私有默认配置也没有环境变量时三项能力都关闭", as
 
 test("私有默认配置启用三项能力", async () => {
   const defaultsPath = await writeDefaults("defaults.json", {
-    LUAN_ARMS_RUM_ENDPOINT: " https://rum.example.com/x ",
-    LUAN_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
-    LUAN_AUTO_UPDATE: "1",
+    QUIN_ARMS_RUM_ENDPOINT: " https://rum.example.com/x ",
+    QUIN_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
+    QUIN_AUTO_UPDATE: "1",
   });
   assert.deepEqual(await resolveBuildTimeConfig({}, { defaultsPath }), {
     armsRumEndpoint: "https://rum.example.com/x",
@@ -39,15 +39,15 @@ test("私有默认配置启用三项能力", async () => {
 
 test("环境变量优先于私有默认配置，显式空字符串关闭单项能力", async () => {
   const defaultsPath = await writeDefaults("override.json", {
-    LUAN_ARMS_RUM_ENDPOINT: "https://rum.example.com/x",
-    LUAN_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
-    LUAN_AUTO_UPDATE: "true",
+    QUIN_ARMS_RUM_ENDPOINT: "https://rum.example.com/x",
+    QUIN_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
+    QUIN_AUTO_UPDATE: "true",
   });
   const config = await resolveBuildTimeConfig(
     {
-      LUAN_ARMS_RUM_ENDPOINT: "",
-      LUAN_TELEMETRY_REPORT_ENDPOINT: "https://other.example.com/event",
-      LUAN_AUTO_UPDATE: "0",
+      QUIN_ARMS_RUM_ENDPOINT: "",
+      QUIN_TELEMETRY_REPORT_ENDPOINT: "https://other.example.com/event",
+      QUIN_AUTO_UPDATE: "0",
     },
     { defaultsPath },
   );
@@ -71,9 +71,9 @@ test("define 以 JSON 字面量注入", () => {
       autoUpdateEnabled: true,
     }),
     {
-      __LUAN_ARMS_RUM_ENDPOINT__: '"https://rum.example.com/x"',
-      __LUAN_TELEMETRY_REPORT_ENDPOINT__: '""',
-      __LUAN_AUTO_UPDATE_ENABLED__: "true",
+      __QUIN_ARMS_RUM_ENDPOINT__: '"https://rum.example.com/x"',
+      __QUIN_TELEMETRY_REPORT_ENDPOINT__: '""',
+      __QUIN_AUTO_UPDATE_ENABLED__: "true",
     },
   );
 });

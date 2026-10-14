@@ -1,10 +1,10 @@
-import { ServiceChannels } from "@luan/shared";
+import { ServiceChannels } from "@quin/shared";
 import type {
   EvolutionApplication,
   EvolutionCycleRun,
   EvolutionProposal,
   ReplayResult,
-} from "@luan/shared/evolution";
+} from "@quin/shared/evolution";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export const EVOLUTION_WORKSPACE_NOT_FOUND_ERROR_CODE = "EVOLUTION_WORKSPACE_NOT_FOUND";

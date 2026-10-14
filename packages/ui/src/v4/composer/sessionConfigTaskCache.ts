@@ -1,9 +1,9 @@
-import type { LuanConfigOption } from "@luan/shared";
-import type { SessionConfigState } from "@luan/shared/luan-protocol-v4";
-import { parseModelPickerValue } from "@/lib/luanSessionProjection.js";
+import type { QuinConfigOption } from "@quin/shared";
+import type { SessionConfigState } from "@quin/shared/quin-protocol-v4";
+import { parseModelPickerValue } from "@/lib/quinSessionProjection.js";
 
 function resolveModelDisplayValue(
-  options: readonly LuanConfigOption[],
+  options: readonly QuinConfigOption[],
   config: Pick<SessionConfigState, "provider" | "model">,
 ): string {
   const provider = config.provider.trim();
@@ -31,9 +31,9 @@ function resolveModelDisplayValue(
  * 目录项和候选列表保持原引用语义，仅替换 model/mode/thought 的 currentValue。
  */
 export function projectSessionConfigToTaskConfigOptions(
-  options: readonly LuanConfigOption[],
+  options: readonly QuinConfigOption[],
   config: Pick<SessionConfigState, "provider" | "model" | "mode" | "thought">,
-): LuanConfigOption[] {
+): QuinConfigOption[] {
   const modelValue = resolveModelDisplayValue(options, config);
   return options.map((option) => {
     if (option.type !== "select") {

@@ -1,7 +1,7 @@
 import { watch, type FSWatcher } from "node:fs";
 import { resolve } from "node:path";
-import { Emitter, Event, type Event as RpcEvent } from "@luan/rpc";
-import type { FileWatchEvent } from "@luan/shared";
+import { Emitter, Event, type Event as RpcEvent } from "@quin/rpc";
+import type { FileWatchEvent } from "@quin/shared";
 import {
   createServiceLogger,
   type ServiceLogger,

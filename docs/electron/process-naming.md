@@ -2,17 +2,17 @@
 
 ## 目标
 
-为了让开发态和运行态都能更快检索桌面端相关进程，应用内统一引入 `luan-*` 命名约定。
+为了让开发态和运行态都能更快检索桌面端相关进程，应用内统一引入 `quin-*` 命名约定。
 
 ## 命名规则
 
-- main 进程：`luan-main`
+- main 进程：`quin-main`
 - renderer 进程：
-  - 主窗口：`luan-renderer-main`
-  - 远程窗口：`luan-renderer-remote-<host>`
-  - Resource Manager（资源管理器）：`luan-renderer-resource-manager`
-- host utility process：`luan-host-<label>`
-- Agent 子进程：`luan-agent-<provider>-<workspace>`
+  - 主窗口：`quin-renderer-main`
+  - 远程窗口：`quin-renderer-remote-<host>`
+  - Resource Manager（资源管理器）：`quin-renderer-resource-manager`
+- host utility process：`quin-host-<label>`
+- Agent 子进程：`quin-agent-<provider>-<workspace>`
 
 统一的字符串拼装逻辑集中在 `packages/shared/src/process-names.ts`，避免 main / host / preload / services 各自散落硬编码。
 
@@ -29,4 +29,4 @@
 
 - 开发态下，macOS Activity Monitor 或系统进程管理器的“外壳可执行名”仍可能显示为 `Electron` / `Electron Helper`
 - `process.title` 更适合 `ps` / `pgrep` / 应用内资源管理器这种检索场景，不保证所有系统 GUI 都完全按这个名字展示
-- GPU / Network Service 这类 Electron 内建子进程，应用内资源管理器会统一映射成 `luan-*`，但系统级展示仍受 Electron / Chromium 控制
+- GPU / Network Service 这类 Electron 内建子进程，应用内资源管理器会统一映射成 `quin-*`，但系统级展示仍受 Electron / Chromium 控制

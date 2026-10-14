@@ -84,7 +84,7 @@ const _candidateWithAllOptionals: PluginSyncCandidate = {
   directoryName: "demo",
   description: "示例插件",
   version: "1.0.0",
-  path: "/home/demo/.luan/plugins/demo",
+  path: "/home/demo/.quin/plugins/demo",
   sizeBytes: 2048,
   enabled: true,
   enabledOverride: false,
@@ -97,7 +97,7 @@ const _candidateMinimal: PluginSyncCandidate = {
   name: "demo",
   pluginId: "demo@inline",
   directoryName: "demo",
-  path: "/home/demo/.luan/plugins/demo",
+  path: "/home/demo/.quin/plugins/demo",
   sizeBytes: 0,
   enabled: true,
   componentTypes: [],
@@ -123,7 +123,7 @@ const _candidateMissingRequiredField: PluginSyncCandidate = {
   id: "5f1d0c4b9a8e7f6d5c4b3a29180f7e6d5c4b3a29180f7e6d5c4b3a29180f7e6d",
   name: "demo",
   pluginId: "demo@inline",
-  path: "/home/demo/.luan/plugins/demo",
+  path: "/home/demo/.quin/plugins/demo",
   sizeBytes: 0,
   enabled: true,
   componentTypes: [],
@@ -145,7 +145,7 @@ const _remoteStatusTargetExists: PluginSyncRemoteStatus = {
   pluginId: "demo@inline",
   directoryName: "demo",
   exists: true,
-  path: "/home/demo/.luan/plugins/demo",
+  path: "/home/demo/.quin/plugins/demo",
   reason: "targetExists",
 };
 
@@ -171,7 +171,7 @@ const _importItemSynced: PluginSyncImportResultItem = {
   pluginId: "demo@inline",
   directoryName: "demo",
   status: "synced",
-  path: "/home/demo/.luan/plugins/demo",
+  path: "/home/demo/.quin/plugins/demo",
 };
 
 const _importItemFailed: PluginSyncImportResultItem = {
@@ -197,14 +197,14 @@ const _importResult: PluginSyncImportResult = {
 
 const _marketplaceSourceImport: PluginSyncMarketplaceSourceImportResult = {
   marketplaceId: "demo-marketplace",
-  path: "/home/demo/.luan/plugins/demo-marketplace",
+  path: "/home/demo/.quin/plugins/demo-marketplace",
   status: "skipped",
 };
 
 /** 负例：市场源导入不可能是 `failed`（与上一个样本只差状态字面量）。 */
 const _marketplaceSourceImportFailed: PluginSyncMarketplaceSourceImportResult = {
   marketplaceId: "demo-marketplace",
-  path: "/home/demo/.luan/plugins/demo-marketplace",
+  path: "/home/demo/.quin/plugins/demo-marketplace",
   // @ts-expect-error 市场源导入的状态被排除掉 failed
   status: "failed",
 };

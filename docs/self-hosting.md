@@ -3,7 +3,7 @@
 自托管指你**自己运行服务端进程**（Core + 分享 + REST/WS API），桌面端与 Web 连到它。跑之前请先接受两条约束：
 
 - **单副本是硬约束，不是保守取值**：状态全在本地卷（凭据库、账号库、审计日志、分享与制品），
-  服务端没有多实例协调层；把副本数调大只会得到多个互不相认的实例（[values.yaml](../deploy/helm/luan-work/values.yaml)）。
+  服务端没有多实例协调层；把副本数调大只会得到多个互不相认的实例（[values.yaml](../deploy/helm/quin-work/values.yaml)）。
   需要横向扩展得先有共享存储与同步层。
 - **没有操作系统级沙箱**：服务端与 Agent 以运行账号的权限读写文件、启动进程、访问网络。
   工作目录与页面隔离都不是系统级隔离保证。
@@ -22,8 +22,8 @@ docker compose up -d        # 最省事：镜像自包含，凭据首次启动�
 
 | 参数                                   | 作用                                             |
 | -------------------------------------- | ------------------------------------------------ |
-| `--port 9000`                          | 换宿主端口（写 `LUAN_HTTP_PORT`）                |
-| `--data-dir /srv/luan-data`            | 数据落到可见目录，便于备份（写 `LUAN_DATA_DIR`） |
+| `--port 9000`                          | 换宿主端口（写 `QUIN_HTTP_PORT`）                |
+| `--data-dir /srv/quin-data`            | 数据落到可见目录，便于备份（写 `QUIN_DATA_DIR`） |
 | `--share-base-url https://your.domain` | 反代/域名部署下生成正确的分享链接                |
 | `--logs` / `--down`                    | 跟踪日志 / 停止（保留数据）                      |
 
@@ -39,19 +39,19 @@ docker compose up -d        # 最省事：镜像自包含，凭据首次启动�
 
 | 变量                                           | 作用与默认                                                                           | 配错的后果                                                                                      |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `LUAN_HTTP_PORT`                               | 仅 compose：宿主发布端口，默认 `8787`（[docker-compose.yml](../docker-compose.yml)） | 它只影响映射；容器内仍固定 8787，容器内探针也固定探 8787，改这里不会改服务端口                  |
-| `LUAN_SERVER_PORT`                             | 容器内监听端口，镜像固定 `8787`                                                      | 非法值（`8.5`、`1e3`、越界）直接**启动失败**，不会静默回落到随机端口                            |
-| `LUAN_SERVER_HOST`                             | 监听地址，镜像固定 `0.0.0.0`                                                         | 非回环地址会**强制**开启鉴权；此时若拿不到凭据，服务**拒绝启动**（见排障第 1 条）               |
-| `LUAN_SERVER_AUTH_TOKEN`                       | 固定共享凭据（可选项）                                                               | 不设则首次以非回环启动时自动生成；库里只存 sha256，明文只落一次盘                               |
-| `LUAN_SHARE_BASE_URL`                          | 分享/预览链接的对外基址                                                              | 不填就回落到"本次请求的 origin"；在反代/域名后面会把**容器内主机名**写进分享链接                |
-| `LUAN_SERVER_TRUSTED_PROXIES`                  | 逗号分隔的地址或 CIDR，声明可信反代                                                  | 不声明则完全不信转发头，限流键退化成"整条链路一个键"；CIDR 写错则**启动失败**（有意 fail loud） |
-| `LUAN_SERVER_TRUSTED_PROXY_HOPS`               | 非负整数，代理地址不固定（云 LB、Pod IP 漂移）时用                                   | 与 `TRUSTED_PROXIES` 是"或"的关系；写成负数或小数会启动失败                                     |
-| `LUAN_SERVER_TLS_CERT` / `LUAN_SERVER_TLS_KEY` | 容器内原生 TLS 的证书与私钥路径                                                      | **半配置**（只给一个）启动失败，因为静默忽略会让人以为已经加密                                  |
-| `LUAN_DATA_BASE_DIR`                           | 数据基目录；镜像固定 `/data`，数据写在其下的 `.luan/`                                | 改动要同步改卷挂载，否则数据落到容器可写层，重启即丢                                            |
-| `LUAN_DATA_DIR`                                | 仅 compose：命名卷名或宿主机路径（默认命名卷 `luan-data`）                           | 它是 compose 插值，**不注入容器**；设成路径即变成绑定挂载                                       |
-| `LUAN_SERVER_SKIP_SERVICE_REGISTRATION`        | 镜像设为 `1`：容器内不注册 OS 服务                                                   | 在容器里去掉它会让服务注册尝试必然失败（容器没有 systemd）                                      |
+| `QUIN_HTTP_PORT`                               | 仅 compose：宿主发布端口，默认 `8787`（[docker-compose.yml](../docker-compose.yml)） | 它只影响映射；容器内仍固定 8787，容器内探针也固定探 8787，改这里不会改服务端口                  |
+| `QUIN_SERVER_PORT`                             | 容器内监听端口，镜像固定 `8787`                                                      | 非法值（`8.5`、`1e3`、越界）直接**启动失败**，不会静默回落到随机端口                            |
+| `QUIN_SERVER_HOST`                             | 监听地址，镜像固定 `0.0.0.0`                                                         | 非回环地址会**强制**开启鉴权；此时若拿不到凭据，服务**拒绝启动**（见排障第 1 条）               |
+| `QUIN_SERVER_AUTH_TOKEN`                       | 固定共享凭据（可选项）                                                               | 不设则首次以非回环启动时自动生成；库里只存 sha256，明文只落一次盘                               |
+| `QUIN_SHARE_BASE_URL`                          | 分享/预览链接的对外基址                                                              | 不填就回落到"本次请求的 origin"；在反代/域名后面会把**容器内主机名**写进分享链接                |
+| `QUIN_SERVER_TRUSTED_PROXIES`                  | 逗号分隔的地址或 CIDR，声明可信反代                                                  | 不声明则完全不信转发头，限流键退化成"整条链路一个键"；CIDR 写错则**启动失败**（有意 fail loud） |
+| `QUIN_SERVER_TRUSTED_PROXY_HOPS`               | 非负整数，代理地址不固定（云 LB、Pod IP 漂移）时用                                   | 与 `TRUSTED_PROXIES` 是"或"的关系；写成负数或小数会启动失败                                     |
+| `QUIN_SERVER_TLS_CERT` / `QUIN_SERVER_TLS_KEY` | 容器内原生 TLS 的证书与私钥路径                                                      | **半配置**（只给一个）启动失败，因为静默忽略会让人以为已经加密                                  |
+| `QUIN_DATA_BASE_DIR`                           | 数据基目录；镜像固定 `/data`，数据写在其下的 `.quin/`                                | 改动要同步改卷挂载，否则数据落到容器可写层，重启即丢                                            |
+| `QUIN_DATA_DIR`                                | 仅 compose：命名卷名或宿主机路径（默认命名卷 `quin-data`）                           | 它是 compose 插值，**不注入容器**；设成路径即变成绑定挂载                                       |
+| `QUIN_SERVER_SKIP_SERVICE_REGISTRATION`        | 镜像设为 `1`：容器内不注册 OS 服务                                                   | 在容器里去掉它会让服务注册尝试必然失败（容器没有 systemd）                                      |
 
-OIDC 相关变量见第四节；SCIM 用的是另一把凭据 `LUAN_SCIM_TOKEN`（未配置 = 未启用，整组端点回 503）。
+OIDC 相关变量见第四节；SCIM 用的是另一把凭据 `QUIN_SCIM_TOKEN`（未配置 = 未启用，整组端点回 503）。
 
 ### 2.1 功能开关（不属于部署凭据，缺省一律关闭）
 
@@ -61,22 +61,22 @@ OIDC 相关变量见第四节；SCIM 用的是另一把凭据 `LUAN_SCIM_TOKEN`�
 
 | 变量                         | 作用                                                 | 配错/不配的后果                                                                       |
 | ---------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `LUAN_OFF_PEAK_TASKS`        | 打开闲时任务入口（`0`/`false`/空白为假，其余为真）   | 不配 = 关闭：入口不出现。打开前请确认实例真能连上闲时网关，否则用户会建出跑不动的任务 |
-| `LUAN_DYNAMIC_WORKFLOW_MODE` | 动态工作流灰度：`disabled` / `onDemand` / `alwaysOn` | 非法值（含大小写不同、空白）按 `disabled` 处理并回落到默认来源，**不报错**            |
+| `QUIN_OFF_PEAK_TASKS`        | 打开闲时任务入口（`0`/`false`/空白为假，其余为真）   | 不配 = 关闭：入口不出现。打开前请确认实例真能连上闲时网关，否则用户会建出跑不动的任务 |
+| `QUIN_DYNAMIC_WORKFLOW_MODE` | 动态工作流灰度：`disabled` / `onDemand` / `alwaysOn` | 非法值（含大小写不同、空白）按 `disabled` 处理并回落到默认来源，**不报错**            |
 
-### 2.2 端点类变量（`LUAN_BASE_URL` 为什么现在是必填项）
+### 2.2 端点类变量（`QUIN_BASE_URL` 为什么现在是必填项）
 
 自托管实例的"自己人"链接（分享页、嵌入式计费页的 bridge 注入、桌面端的"管理订阅"入口）都以
-`LUAN_BASE_URL`（或 `LUAN_ENDPOINT_ORIGIN`）解析出的 origin 为准。官方域名已随 D3 从代码里删除，
+`QUIN_BASE_URL`（或 `QUIN_ENDPOINT_ORIGIN`）解析出的 origin 为准。官方域名已随 D3 从代码里删除，
 所以**自托管部署必须显式设置它**，否则会回落到平台默认域，表现为：
 
 - 嵌入式计费页不再被注入 bridge（不可交互）——这是 fail-closed，不是故障；
 - 桌面端/网页端的"管理订阅"按钮把你带到平台默认域而不是你的实例。
 
-`LUAN_BUSINESS_BASE_URL` 是同一族里的业务基址（旧名 `ZAI_BUSINESS_BASE_URL` 已改名），留空即跟随 `LUAN_BASE_URL`。
+`QUIN_BUSINESS_BASE_URL` 是同一族里的业务基址（旧名 `ZAI_BUSINESS_BASE_URL` 已改名），留空即跟随 `QUIN_BASE_URL`。
 
 两个开关都由**服务进程启动时**读取（`packages/services/src/features/localFeatureConfigService.ts`），
-改完要重启才生效。桌面端打包版还有一层既有策略：production 会删除 `LUAN_DYNAMIC_WORKFLOW_MODE`
+改完要重启才生效。桌面端打包版还有一层既有策略：production 会删除 `QUIN_DYNAMIC_WORKFLOW_MODE`
 （preview 固定 `alwaysOn`、dev 透传），所以"打包 production 的桌面端"上这个功能恒为关闭。
 
 ## 二·三、数据驻留（自托管天然满足，但要说清边界）
@@ -84,13 +84,13 @@ OIDC 相关变量见第四节；SCIM 用的是另一把凭据 `LUAN_SCIM_TOKEN`�
 **结论一句话**：自托管部署的数据**驻留在这台机器/这个集群里**，不经过本项目的任何托管服务——
 没有"云端账号"，没有隐式上传，没有遥测回传。
 
-- **在哪里**：全部状态在数据目录（默认命名卷 `luan-data`，或 `LUAN_DATA_DIR` 指向的路径）下的 `.luan/`
+- **在哪里**：全部状态在数据目录（默认命名卷 `quin-data`，或 `QUIN_DATA_DIR` 指向的路径）下的 `.quin/`
   ——凭据、账号库、审计日志、分享与制品、任务索引、记忆与身份文件。
 - **出网只有你配的那些**：模型供应商（BYOK 的 api-key 端点）、你接的 IdP（OIDC）、你配的 webhook / Bot 平台。
   这三类之外的出网在代码里没有默认目标（官方域名已随 D3 从代码里删除，见 §2.2）。
 - **备份与迁移**：整个数据目录打包即可，**加密后再归档**（里面含凭据与账号库）。
 - **多区域/多租户**：本项目不提供"区域选择"这种托管侧能力；要做数据分区就部署多套实例，
-  各自的 `LUAN_BASE_URL` 与数据目录互相独立。
+  各自的 `QUIN_BASE_URL` 与数据目录互相独立。
 - **合规模板**：如果你的组织需要一份"数据不出境"的书面口径，把上面四条 + §2.2 的端点表一起交出去即可——
   它们逐条对应"数据在哪、谁会收到请求、怎么备份、如何隔离"。
 
@@ -98,12 +98,12 @@ OIDC 相关变量见第四节；SCIM 用的是另一把凭据 `LUAN_SCIM_TOKEN`�
 
 - 探针走 `/healthz`：**匿名**、不带版本号（k8s 探针与容器 healthcheck 都不带凭据）。
   受保护的是 `/api/*` 与 `/ws*`；`/shares/*` 只保护写端点，读端点靠分享码本身授权。
-- 数据目录（默认命名卷 `luan-data`，或你设的 `LUAN_DATA_DIR`）里有：凭据、账号库、审计日志、分享与制品、任务索引。
-  路径是 `<数据目录>/.luan/v2/`。备份就是整目录打包，**加密后再归档**。
+- 数据目录（默认命名卷 `quin-data`，或你设的 `QUIN_DATA_DIR`）里有：凭据、账号库、审计日志、分享与制品、任务索引。
+  路径是 `<数据目录>/.quin/v2/`。备份就是整目录打包，**加密后再归档**。
 - 首次启动：日志只提示"去哪个文件取一次性明文"，绝不打印凭据本身。
 
 ```bash
-docker compose --env-file .env.self-host exec server cat /data/.luan/v2/server-admin-token.txt
+docker compose --env-file .env.self-host exec server cat /data/.quin/v2/server-admin-token.txt
 ```
 
 拿到明文后以 `http://<地址>:<端口>/api/server-info?token=<凭据>` 访问一次即可换成 cookie；
@@ -126,12 +126,12 @@ docker compose exec server node /app/dist/server-cli.js rotate-credential
 
 | 变量                       | 说明                                                                               |
 | -------------------------- | ---------------------------------------------------------------------------------- |
-| `LUAN_OIDC_ISSUER`         | 必须是 https 绝对地址（仅回环地址允许 http，方便本地 Keycloak）                    |
-| `LUAN_OIDC_CLIENT_ID`      | 与 issuer 成对出现，缺一即启动失败                                                 |
-| `LUAN_OIDC_CLIENT_SECRET`  | 有密客户端才需要；纯 PKCE 公共客户端留空                                           |
-| `LUAN_OIDC_SCOPES`         | 默认 `openid email profile`，**必须包含 `openid`**，否则拿不到 id_token            |
-| `LUAN_OIDC_REDIRECT_URL`   | 显式指定回调地址；**反代部署下必须给**，否则回调 origin 会推错                     |
-| `LUAN_OIDC_AUTO_PROVISION` | 只接受 `true` / `false`（默认 true）。设 `false` 后 IdP 里有的人也得先在实例里存在 |
+| `QUIN_OIDC_ISSUER`         | 必须是 https 绝对地址（仅回环地址允许 http，方便本地 Keycloak）                    |
+| `QUIN_OIDC_CLIENT_ID`      | 与 issuer 成对出现，缺一即启动失败                                                 |
+| `QUIN_OIDC_CLIENT_SECRET`  | 有密客户端才需要；纯 PKCE 公共客户端留空                                           |
+| `QUIN_OIDC_SCOPES`         | 默认 `openid email profile`，**必须包含 `openid`**，否则拿不到 id_token            |
+| `QUIN_OIDC_REDIRECT_URL`   | 显式指定回调地址；**反代部署下必须给**，否则回调 origin 会推错                     |
+| `QUIN_OIDC_AUTO_PROVISION` | 只接受 `true` / `false`（默认 true）。设 `false` 后 IdP 里有的人也得先在实例里存在 |
 
 三个端点是 `/api/auth/oidc/start`、`/api/auth/oidc/callback`、`/api/auth/oidc/status`。
 **未配置 IdP 时不是"半可用"**：前两个回 404，`/status` 回 `{"enabled":false}`。
@@ -142,8 +142,8 @@ docker compose exec server node /app/dist/server-cli.js rotate-credential
 - **A. 反代终止 TLS（推荐）**：证书放在反向代理上，同时声明信任来源与对外基址：
 
   ```bash
-  LUAN_SERVER_TRUSTED_PROXIES=172.16.0.0/12
-  LUAN_SHARE_BASE_URL=https://work.example.com
+  QUIN_SERVER_TRUSTED_PROXIES=172.16.0.0/12
+  QUIN_SHARE_BASE_URL=https://work.example.com
   ```
 
 - **B. 容器内原生 TLS**：把证书挂进容器并指向它们（[docker-compose.yml](../docker-compose.yml) 末尾有示例）。
@@ -154,10 +154,10 @@ docker compose exec server node /app/dist/server-cli.js rotate-credential
 
 ## 六、Helm
 
-chart 在 [deploy/helm/luan-work](../deploy/helm/luan-work)（`Chart.yaml` / `values.yaml` / `templates/*`）。
+chart 在 [deploy/helm/quin-work](../deploy/helm/quin-work)（`Chart.yaml` / `values.yaml` / `templates/*`）。
 
 ```bash
-helm install luan deploy/helm/luan-work \
+helm install quin deploy/helm/quin-work \
   --set shareBaseUrl=https://your.domain \
   --set trustedProxies=10.0.0.0/8
 ```
@@ -168,7 +168,7 @@ helm install luan deploy/helm/luan-work \
 | 不填 `authToken` 时安装生成一份，**升级会复用**（`lookup` 回读既有 Secret），并带 `keep` 注解 | 否则每次 `helm upgrade` 都换凭据，表现是"升级之后全部客户端同时 401"                                           |
 | `persistence` 默认开，挂到 `/data`                                                            | 丢卷 = 丢账号、分享与审计                                                                                      |
 | 探针用匿名 `/healthz`                                                                         | k8s 探针不带凭据                                                                                               |
-| 默认镜像 `luan-work/server:latest`                                                            | 仓库里**没有**发布到公开镜像仓库的配置，需要你自己构建并推送（构建上下文是仓库根 [Dockerfile](../Dockerfile)） |
+| 默认镜像 `quin-work/server:latest`                                                            | 仓库里**没有**发布到公开镜像仓库的配置，需要你自己构建并推送（构建上下文是仓库根 [Dockerfile](../Dockerfile)） |
 
 取凭据与端口转发的命令在 chart 的 `NOTES.txt` 里，安装后会直接打印。
 
@@ -176,13 +176,13 @@ helm install luan deploy/helm/luan-work \
 
 | 现象                                                           | 原因与处置                                                                                                                                         |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 非回环监听启动失败，日志让你提供凭据                           | **有意设计**：宁可拒绝启动，也不能出现"宣称需要鉴权、实际无人校验"的服务。给 `LUAN_SERVER_AUTH_TOKEN`，或改回 `127.0.0.1` 走 SSH 隧道              |
-| 本机能用，反代后全部 401 且很快变 429                          | 429 是限流：同一来源连续失败 10 次后进入冷却，从 1 秒起指数退避到最多 60 秒。先确认凭据，再确认 `LUAN_SERVER_TRUSTED_PROXIES` 是否声明了反代地址段 |
-| 分享链接里出现容器内主机名（如容器 id）                        | 没设 `LUAN_SHARE_BASE_URL`，链接按请求 origin 生成                                                                                                 |
-| 限流像是不生效：一个客户端把凭据试错到被拦，其他人跟着一起被拦 | 反代后面没声明 `LUAN_SERVER_TRUSTED_PROXIES`，客户端地址退化成代理地址，限流键成了"整条链路一个键"                                                 |
+| 非回环监听启动失败，日志让你提供凭据                           | **有意设计**：宁可拒绝启动，也不能出现"宣称需要鉴权、实际无人校验"的服务。给 `QUIN_SERVER_AUTH_TOKEN`，或改回 `127.0.0.1` 走 SSH 隧道              |
+| 本机能用，反代后全部 401 且很快变 429                          | 429 是限流：同一来源连续失败 10 次后进入冷却，从 1 秒起指数退避到最多 60 秒。先确认凭据，再确认 `QUIN_SERVER_TRUSTED_PROXIES` 是否声明了反代地址段 |
+| 分享链接里出现容器内主机名（如容器 id）                        | 没设 `QUIN_SHARE_BASE_URL`，链接按请求 origin 生成                                                                                                 |
+| 限流像是不生效：一个客户端把凭据试错到被拦，其他人跟着一起被拦 | 反代后面没声明 `QUIN_SERVER_TRUSTED_PROXIES`，客户端地址退化成代理地址，限流键成了"整条链路一个键"                                                 |
 | "按文档配了可信代理，但限流还是不按真实客户端算"               | 本实现里非法 CIDR 会**启动失败**，所以更可能是反代没设 `X-Forwarded-For`，或地址段写成了别的网段                                                   |
 | 配了 TLS 却起不来                                              | 检查是否只给了一半（证书 / 私钥）；半配置一律启动失败                                                                                              |
-| 映射了端口但没有服务                                           | 检查 `LUAN_SERVER_PORT` 与映射是否一致；非法端口值会让进程启动失败而不是静默换端口                                                                 |
+| 映射了端口但没有服务                                           | 检查 `QUIN_SERVER_PORT` 与映射是否一致；非法端口值会让进程启动失败而不是静默换端口                                                                 |
 | `helm upgrade` 之后所有客户端 401                              | 凭据被换掉了：改用稳定的 `authToken` 或 `existingSecret`，不要混用"生成"与"显式给值"两种方式                                                       |
 
 > 服务端的认证口径以 [SECURITY.md](../SECURITY.md) 为准；它是自托管部署方最常咨询的清单。

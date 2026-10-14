@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BotConfig } from "@luan/shared";
+import type { BotConfig } from "@quin/shared";
 import { createTelegramBotProvider } from "../src/bots/providers/telegramProvider.js";
 
 const bot: BotConfig = {
@@ -230,7 +230,7 @@ describe("telegram bot provider", () => {
     const fetchMock = vi.fn(
       async () =>
         new Response(
-          JSON.stringify({ ok: true, result: { first_name: "Luan Work Bot", username: "luan_bot" } }),
+          JSON.stringify({ ok: true, result: { first_name: "Quin Work Bot", username: "quin_bot" } }),
         ),
     );
     vi.stubGlobal("fetch", fetchMock);
@@ -238,10 +238,10 @@ describe("telegram bot provider", () => {
       loadCredential: vi.fn(async () => "token"),
     });
 
-    await expect(provider.resolveName?.(bot)).resolves.toBe("Luan Work Bot");
+    await expect(provider.resolveName?.(bot)).resolves.toBe("Quin Work Bot");
     await expect(provider.test(bot)).resolves.toMatchObject({
       ok: true,
-      name: "Luan Work Bot",
+      name: "Quin Work Bot",
     });
   });
 

@@ -1,12 +1,12 @@
 /**
- * `plugins/setHookTrust` 的真机冒烟（PRD-Luan-Work.md FR-6.12）。
+ * `plugins/setHookTrust` 的真机冒烟（PRD-Quin-Work.md FR-6.12）。
  *
  * 验证的是**整条链**：协议 → handler → 配置写入 → 重新装载后 hook 的 runnable 变化。
  * 这条链的失败形态很隐蔽——命令返回成功、配置却写错位置，用户以为授权了而 hook 仍不跑，
  * 所以这里每一步都重新 `plugins/list` 核对结果，而不是相信写入接口的返回值。
  *
  * 全程在一个**临时 HOME** 里跑：hook 授权按设计只能写用户配置（工作区配置随仓库分发，
- * 不能替用户授权），所以必须隔离 home，否则会往真实 `~/.luan/cli/config.json` 里写字。
+ * 不能替用户授权），所以必须隔离 home，否则会往真实 `~/.quin/cli/config.json` 里写字。
  */
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -14,22 +14,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const AGENT = process.argv[2];
-if (!AGENT) throw new Error("usage: node smoke-plugin-hook-trust.mjs <path-to-luan.cjs>");
+if (!AGENT) throw new Error("usage: node smoke-plugin-hook-trust.mjs <path-to-quin.cjs>");
 
 // 路径在这一步要"洗一遍"不是洁癖：Git Bash 传进来的 TEMP 是 8.3 短名
 // （`C:\Users\AUT-DE~1\...`），而 agent 启动时会挂文件监听，libuv 在 Windows 上对短名
 // 路径会触发 `fs-event.c` 断言并**直接崩掉子进程**（0xC0000409）。
 // 必须用 `realpathSync.native`：普通 `realpathSync` 在这里原样返回短名（实测），
 // 只有 native 走 `GetFinalPathNameByHandle` 才拿到长名。
-const root = realpathSync.native(mkdtempSync(join(tmpdir(), "luan-hook-trust-smoke-")));
+const root = realpathSync.native(mkdtempSync(join(tmpdir(), "quin-hook-trust-smoke-")));
 const home = join(root, "home");
 const workspace = join(root, "ws");
 const pluginRoot = join(root, "plugins", "acme");
-mkdirSync(join(home, ".luan", "cli"), { recursive: true });
-mkdirSync(join(workspace, ".luan"), { recursive: true });
-mkdirSync(join(pluginRoot, ".luan-plugin"), { recursive: true });
+mkdirSync(join(home, ".quin", "cli"), { recursive: true });
+mkdirSync(join(workspace, ".quin"), { recursive: true });
+mkdirSync(join(pluginRoot, ".quin-plugin"), { recursive: true });
 writeFileSync(
-  join(pluginRoot, ".luan-plugin", "plugin.json"),
+  join(pluginRoot, ".quin-plugin", "plugin.json"),
   JSON.stringify({
     hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ command: "node", type: "command" }] }] },
     name: "acme",
@@ -38,7 +38,7 @@ writeFileSync(
   "utf8",
 );
 writeFileSync(
-  join(workspace, ".luan", "config.json"),
+  join(workspace, ".quin", "config.json"),
   JSON.stringify({ plugins: { dirs: [pluginRoot.replaceAll("\\", "/")] } }),
   "utf8",
 );
@@ -117,7 +117,7 @@ try {
   });
   const strict = await waitFor(5, 60_000);
 
-  const userConfigPath = join(home, ".luan", "cli", "config.json");
+  const userConfigPath = join(home, ".quin", "cli", "config.json");
   let writtenTrust = null;
   try {
     const parsed = JSON.parse(readFileSync(userConfigPath, "utf8"));

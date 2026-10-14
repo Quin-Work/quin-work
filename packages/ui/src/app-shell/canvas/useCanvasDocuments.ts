@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { CanvasDocument, CanvasDocumentSummary, ICanvasService } from "@luan/services";
+import type { CanvasDocument, CanvasDocumentSummary, ICanvasService } from "@quin/services";
 import { logger } from "@/logger.js";
 import { canvasIdFromScopeKey, canvasWorkspaceLabelFromPath } from "@/app-shell/canvas/canvasId.js";
 import {
@@ -16,7 +16,7 @@ import {
 } from "@/app-shell/canvas/canvasDocuments.js";
 
 /**
- * 画布列表（PRD-Luan-Work.md FR-20.3）：列表 / 新建 / 重命名 / 删除。
+ * 画布列表（PRD-Quin-Work.md FR-20.3）：列表 / 新建 / 重命名 / 删除。
  *
  * 四条刻意的取舍：
  *

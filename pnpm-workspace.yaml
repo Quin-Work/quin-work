@@ -1,9 +1,9 @@
 packages:
   - apps/dev-docs
   - packages/*
-  - apps/luan-cli
-  - apps/luan-cli/packages/*
-  - apps/luan-cli/tools/*
+  - apps/quin-cli
+  - apps/quin-cli/packages/*
+  - apps/quin-cli/tools/*
 supportedArchitectures:
   os:
     - current

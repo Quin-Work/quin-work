@@ -3,7 +3,7 @@ import {
   TID_OAUTH_LOGIN_BUTTON,
   testId,
   ZAI_PROVIDER_ID,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   getE2EAppDataPaths,
@@ -15,10 +15,10 @@ const EXPIRED_SESSION_CREDENTIAL_KEYS = [
   `oauth:${ZAI_PROVIDER_ID}:access_token`,
   `oauth:${ZAI_PROVIDER_ID}:refresh_token`,
   `oauth:${ZAI_PROVIDER_ID}:user_info`,
-  "luanjwttoken",
+  "quinjwttoken",
 ] as const;
 
-describe("Luan Work JWT 过期后重新认证", () => {
+describe("Quin Work JWT 过期后重新认证", () => {
   after(async () => {
     await browser.electron.restoreAllMocks();
     await clearAppData();

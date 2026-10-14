@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import type { TaskListRowActivity } from "@/v4/taskListRowActivity.js";
 import { deriveTaskLeadingIndicator } from "../src/TaskList.js";
 
-function createTaskMeta(overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function createTaskMeta(overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     taskId: "task-1",
     traceId: "trace-1",

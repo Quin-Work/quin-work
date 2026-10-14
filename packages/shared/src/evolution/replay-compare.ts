@@ -1,7 +1,7 @@
 import type { ReplayCheck, ReplayVerdict } from "./replay.js";
 
 /**
- * 行为回放的**比较层**（PRD-Luan-Work.md FR-18.E3 的模型驱动部分）。
+ * 行为回放的**比较层**（PRD-Quin-Work.md FR-18.E3 的模型驱动部分）。
  *
  * 静态回放（`staticReplayRunner`）只能回答"资产还加载得出来吗"；行为回放要回答"改完之后
  * 同一批提示词的输出有没有变差"。模型输出没有客观正解，所以这里刻意**不假装能判优劣**：

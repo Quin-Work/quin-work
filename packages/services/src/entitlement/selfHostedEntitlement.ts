@@ -1,4 +1,4 @@
-import { ServiceChannels } from "@luan/shared";
+import { ServiceChannels } from "@quin/shared";
 import { z } from "zod";
 import { createServiceDescriptor } from "../descriptors.js";
 

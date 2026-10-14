@@ -1,4 +1,4 @@
-import type { WebRemoteControlWindowBootstrapResult } from "@luan/shared";
+import type { WebRemoteControlWindowBootstrapResult } from "@quin/shared";
 
 interface WebRemoteControlVersionGuardOptions {
   requestBootstrap(): Promise<WebRemoteControlWindowBootstrapResult>;

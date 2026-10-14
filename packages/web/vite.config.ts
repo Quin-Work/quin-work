@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-// **只能从子路径导入**（`@luan/shared/csp`），不能走 `@luan/shared` 根入口：
+// **只能从子路径导入**（`@quin/shared/csp`），不能走 `@quin/shared` 根入口：
 // 这个配置由 Node 直接加载（Node 24 的 TS 类型剥离），而根入口链上的源码 re-export 用的是
 // NodeNext 风格的 `./xxx.js` 说明符——Node 会当成真实文件去找，于是 `vite build` 在
 // 加载配置阶段就报 ERR_MODULE_NOT_FOUND。踩过一次（web 生产构建整条断掉），见下面同款注释。
@@ -7,7 +7,7 @@ import {
   buildAppContentSecurityPolicy,
   cspHeaderName,
   resolveCspEnforcement,
-} from "@luan/shared/csp";
+} from "@quin/shared/csp";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
@@ -16,31 +16,31 @@ import tailwindcss from "@tailwindcss/vite";
 import { pdfJsCMapsPlugin } from "../ui/vite/pdfJsCMapsPlugin.js";
 import { thirdPartyNoticesVitePlugin } from "../../scripts/third-party-notices.mjs";
 import { resolveRemoteFrontendVersion } from "./vite/remoteFrontendVersion.mjs";
-// Bugfix: Vite 配置在 Node 加载期执行，不能导入 @luan/shared 根入口。
+// Bugfix: Vite 配置在 Node 加载期执行，不能导入 @quin/shared 根入口。
 // 根入口包含 NodeNext 风格的源码 re-export，Node 会按真实文件查找 .js 并在 bootstrap 阶段失败。
 import {
-  resolveRuntimeLuanEndpointOrigin,
-} from "@luan/shared/luanEndpoint";
+  resolveRuntimeQuinEndpointOrigin,
+} from "@quin/shared/quinEndpoint";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = resolve(HERE, "../..");
 const { version } = JSON.parse(readFileSync(resolve(REPO_ROOT, "package.json"), "utf-8"));
 
-function resolveLuanEnv(value: string | undefined): "test" | "production" {
+function resolveQuinEnv(value: string | undefined): "test" | "production" {
   return value?.trim().toLowerCase() === "production" ? "production" : "test";
 }
 
 export default defineConfig(({ mode }) => {
-  // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 LUAN_ENV。
+  // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 QUIN_ENV。
   // 启动脚本通过 process.env 显式选择 test/production；它必须优先于 .env 文件，
   // 否则 share:test 可能被 mode 的旧配置误解析到错误 endpoint。
   const env = { ...loadEnv(mode, REPO_ROOT, ""), ...process.env };
-  const luanEnv = resolveLuanEnv(env.LUAN_ENV);
+  const quinEnv = resolveQuinEnv(env.QUIN_ENV);
   const endpointEnv = {
     ...env,
-    LUAN_ENV: luanEnv,
+    QUIN_ENV: quinEnv,
   };
-  const luanEndpointOrigin = resolveRuntimeLuanEndpointOrigin(endpointEnv);
+  const quinEndpointOrigin = resolveRuntimeQuinEndpointOrigin(endpointEnv);
 
   return {
     plugins: [pdfJsCMapsPlugin(), react(), tailwindcss(), thirdPartyNoticesVitePlugin()],
@@ -71,7 +71,7 @@ export default defineConfig(({ mode }) => {
         // Web 登录本地调试时，OAuth token 交换必须先命中线上同源接口。
         // 该专用代理放在 `/api` 通配代理之前，避免被转发到本地 server 导致 404。
         "/api/v1/oauth/token": {
-          target: luanEndpointOrigin,
+          target: quinEndpointOrigin,
           changeOrigin: true,
           secure: true,
         },
@@ -94,14 +94,14 @@ export default defineConfig(({ mode }) => {
       },
     },
     define: {
-      __LUAN_VERSION__: JSON.stringify(
+      __QUIN_VERSION__: JSON.stringify(
         resolveRemoteFrontendVersion(version, process.env.WEB_REMOTE_FRONTEND_VERSION),
       ),
-      __LUAN_COMMIT__: JSON.stringify(env.LUAN_COMMIT || "unknown"),
-      __LUAN_ENV__: JSON.stringify(luanEnv),
-      "import.meta.env.VITE_LUAN_BASE_URL": JSON.stringify(luanEndpointOrigin),
-      // 兼容旧 Web runtime 读取名；新代码统一读 VITE_LUAN_BASE_URL。
-      "import.meta.env.VITE_LUAN_ENDPOINT_ORIGIN": JSON.stringify(luanEndpointOrigin),
+      __QUIN_COMMIT__: JSON.stringify(env.QUIN_COMMIT || "unknown"),
+      __QUIN_ENV__: JSON.stringify(quinEnv),
+      "import.meta.env.VITE_QUIN_BASE_URL": JSON.stringify(quinEndpointOrigin),
+      // 兼容旧 Web runtime 读取名；新代码统一读 VITE_QUIN_BASE_URL。
+      "import.meta.env.VITE_QUIN_ENDPOINT_ORIGIN": JSON.stringify(quinEndpointOrigin),
     },
     build: {
       // 生产不在浏览器产物暴露 sourceMappingURL，避免客户端侧还原业务源码。

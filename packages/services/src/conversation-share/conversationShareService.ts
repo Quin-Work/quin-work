@@ -13,7 +13,7 @@ import type {
   ConversationShareContinuation,
   ConversationShareRecord,
   Locale,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   decodeConversationShareRows,
   buildConversationPreviewArtifactCandidates,
@@ -21,18 +21,18 @@ import {
   extractConversationPreviewFileReferences,
   type ConversationPreviewArtifactCandidate,
   localizeConversationShareUrl,
-  resolveRuntimeLuanEndpointOrigin,
-} from "@luan/shared";
-import type { ConversationRow } from "@luan/shared/luan-protocol-v4";
+  resolveRuntimeQuinEndpointOrigin,
+} from "@quin/shared";
+import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
 import {
   PROTOCOL_V4_LIMITS,
-  LUAN_ATTACHMENT_FAULT_CODES,
-  readLuanAttachmentFaultCode,
-} from "@luan/shared/luan-protocol-v4";
-import { Emitter } from "@luan/rpc";
+  QUIN_ATTACHMENT_FAULT_CODES,
+  readQuinAttachmentFaultCode,
+} from "@quin/shared/quin-protocol-v4";
+import { Emitter } from "@quin/rpc";
 
-import type { ILuanAgentService } from "../agent-runtime/luanAgent.js";
-import type { ILuanSessionService } from "#src/session-runtime/luanSession.js";
+import type { IQuinAgentService } from "../agent-runtime/quinAgent.js";
+import type { IQuinSessionService } from "#src/session-runtime/quinSession.js";
 import { getConversationWorkspaceDir } from "#src/paths.js";
 import { createServiceLogger, type ServiceLogger } from "#src/logger/serviceLogger.js";
 import {
@@ -161,14 +161,14 @@ function uniqueImportedFileName(
 }
 
 export interface ConversationShareServiceOptions {
-  luanAgentService: ConversationShareAgentService;
+  quinAgentService: ConversationShareAgentService;
   client: ConversationShareHttpClient;
   artifactSource: ConversationShareArtifactSource;
   confirmPollIntervalMs?: number;
   confirmPollTimeoutMs?: number;
   now?: () => number;
   sleep?: (delayMs: number) => Promise<void>;
-  luanSessionService?: Pick<ILuanSessionService, "createSession" | "listSessions">;
+  quinSessionService?: Pick<IQuinSessionService, "createSession" | "listSessions">;
   download?: (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
   /** 单个 artifact 下载的超时（含读 body）；缺省 120s。 */
   downloadTimeoutMs?: number;
@@ -179,7 +179,7 @@ export interface ConversationShareServiceOptions {
 }
 
 type ConversationShareAgentService = Pick<
-  ILuanAgentService,
+  IQuinAgentService,
   | "conversationRowsRangeV4"
   | "conversationFileChangesV4"
   | "conversationAttachmentReadV4"
@@ -308,7 +308,7 @@ function hasUnsafeShareString(value: unknown): boolean {
 }
 
 function hasUnsupportedArtifactReference(value: unknown): boolean {
-  if (typeof value === "string") return /^luan-artifact:\/\//iu.test(value);
+  if (typeof value === "string") return /^quin-artifact:\/\//iu.test(value);
   if (Array.isArray(value)) return value.some(hasUnsupportedArtifactReference);
   if (!value || typeof value !== "object") return false;
   return Object.entries(value as Record<string, unknown>).some(([key, entry]) =>
@@ -505,14 +505,14 @@ function allowedArtifactFor(
  *
  * 不能按 `error.message` 正则分类：RPC 包装/schema 校验一变就失效——
  * 超大附件的 ZodError 曾因此被误判成「未知」并降级成 deferred，静默丢内容。
- * 仅在 fault 码缺席时保留一条 errno 文本兜底，用于尚未带结构化码的旧 luan-cli。
+ * 仅在 fault 码缺席时保留一条 errno 文本兜底，用于尚未带结构化码的旧 quin-cli。
  */
 function isDefiniteMissingAttachment(error: unknown): boolean {
-  const faultCode = readLuanAttachmentFaultCode(error);
+  const faultCode = readQuinAttachmentFaultCode(error);
   if (faultCode) {
     return (
-      faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareStatNotFound ||
-      faultCode === LUAN_ATTACHMENT_FAULT_CODES.statNotFile
+      faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareStatNotFound ||
+      faultCode === QUIN_ATTACHMENT_FAULT_CODES.statNotFile
     );
   }
   const message = error instanceof Error ? error.message : String(error);
@@ -520,13 +520,13 @@ function isDefiniteMissingAttachment(error: unknown): boolean {
 }
 
 function isAttachmentAuthorizationError(error: unknown): boolean {
-  const faultCode = readLuanAttachmentFaultCode(error);
+  const faultCode = readQuinAttachmentFaultCode(error);
   if (faultCode) {
     return (
-      faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareStatNotAuthorized ||
-      faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareReadNotAuthorized ||
-      faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareStatConnectionUntrusted ||
-      faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareReadConnectionUntrusted
+      faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareStatNotAuthorized ||
+      faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareReadNotAuthorized ||
+      faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareStatConnectionUntrusted ||
+      faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareReadConnectionUntrusted
     );
   }
   const message = error instanceof Error ? error.message : String(error);
@@ -535,10 +535,10 @@ function isAttachmentAuthorizationError(error: unknown): boolean {
 
 /** 附件体积超出协议/通道可承载范围：选择阶段就应作为确定阻断呈现。 */
 function isAttachmentTooLargeError(error: unknown): boolean {
-  const faultCode = readLuanAttachmentFaultCode(error);
+  const faultCode = readQuinAttachmentFaultCode(error);
   return (
-    faultCode === LUAN_ATTACHMENT_FAULT_CODES.shareStatTooLarge ||
-    faultCode === LUAN_ATTACHMENT_FAULT_CODES.previewTooLarge
+    faultCode === QUIN_ATTACHMENT_FAULT_CODES.shareStatTooLarge ||
+    faultCode === QUIN_ATTACHMENT_FAULT_CODES.previewTooLarge
   );
 }
 
@@ -655,7 +655,7 @@ function selectRows(
 }
 
 export class ConversationShareService implements IConversationShareService {
-  private readonly luanAgentService: ConversationShareAgentService;
+  private readonly quinAgentService: ConversationShareAgentService;
   private readonly client: ConversationShareHttpClient;
   private readonly artifactSource: ConversationShareArtifactSource;
   private readonly confirmPollIntervalMs: number;
@@ -667,7 +667,7 @@ export class ConversationShareService implements IConversationShareService {
     string,
     Emitter<ConversationShareImportProgress>
   >();
-  private readonly luanSessionService?: Pick<ILuanSessionService, "createSession" | "listSessions">;
+  private readonly quinSessionService?: Pick<IQuinSessionService, "createSession" | "listSessions">;
   private readonly download: (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
   private readonly downloadTimeoutMs: number;
   private readonly conversationWorkspaceRoot: string;
@@ -696,31 +696,31 @@ export class ConversationShareService implements IConversationShareService {
   private importIndexWriteChain: Promise<void> = Promise.resolve();
 
   constructor(options: ConversationShareServiceOptions) {
-    this.luanAgentService = options.luanAgentService;
+    this.quinAgentService = options.quinAgentService;
     this.client = options.client;
     this.artifactSource = options.artifactSource;
     this.confirmPollIntervalMs = options.confirmPollIntervalMs ?? DEFAULT_CONFIRM_POLL_INTERVAL_MS;
     this.confirmPollTimeoutMs = options.confirmPollTimeoutMs ?? DEFAULT_CONFIRM_POLL_TIMEOUT_MS;
     this.now = options.now ?? Date.now;
     this.sleep = options.sleep ?? wait;
-    this.luanSessionService = options.luanSessionService;
+    this.quinSessionService = options.quinSessionService;
     this.download = options.download ?? ((url, init) => fetch(url, { signal: init?.signal }));
     this.downloadTimeoutMs = options.downloadTimeoutMs ?? DOWNLOAD_TIMEOUT_MS;
     this.conversationWorkspaceRoot =
       options.conversationWorkspaceRoot ?? getConversationWorkspaceDir();
-    // 兜底写死生产站 https://www.luanwork.com/cn/share，于是测试环境（API base 走
-    // 配置的 Luan origin）导入后回链仍指向生产站，点分割线打开的是另一个环境的分享。
-    // 改用与 API base 同一个环境解析器（buildRuntimeLuanApiUrl 也走它），保证同环境。
-    // 优先级不变：显式 option > LUAN_CONVERSATION_SHARE_WEB_URL > 按环境推导。
+    // 兜底写死生产站 https://www.quinwork.com/cn/share，于是测试环境（API base 走
+    // 配置的 Quin origin）导入后回链仍指向生产站，点分割线打开的是另一个环境的分享。
+    // 改用与 API base 同一个环境解析器（buildRuntimeQuinApiUrl 也走它），保证同环境。
+    // 优先级不变：显式 option > QUIN_CONVERSATION_SHARE_WEB_URL > 按环境推导。
     this.shareWebUrl = (
       options.shareWebUrl ??
-      process.env.LUAN_CONVERSATION_SHARE_WEB_URL ??
-      `${resolveRuntimeLuanEndpointOrigin(process.env)}/cn/share`
+      process.env.QUIN_CONVERSATION_SHARE_WEB_URL ??
+      `${resolveRuntimeQuinEndpointOrigin(process.env)}/cn/share`
     ).replace(/\/+$/u, "");
-    this.importIndexPath = join(this.conversationWorkspaceRoot, ".luan-share-imports.json");
+    this.importIndexPath = join(this.conversationWorkspaceRoot, ".quin-share-imports.json");
     this.logger = options.logger ?? createServiceLogger("conversation-share");
     this.completedImportsLoaded = this.loadCompletedImportIndex();
-    if (this.luanSessionService) {
+    if (this.quinSessionService) {
       void this.cleanupAbandonedImports().catch(() => undefined);
     }
   }
@@ -761,7 +761,7 @@ export class ConversationShareService implements IConversationShareService {
     input: ConversationSharePreflightInput,
   ): Promise<ConversationSharePreflightResult> {
     try {
-      return await this.preflightWithAgent(input, this.luanAgentService);
+      return await this.preflightWithAgent(input, this.quinAgentService);
     } catch (error) {
       throw normalizeConversationShareConnectionError(error);
     }
@@ -1399,7 +1399,7 @@ export class ConversationShareService implements IConversationShareService {
     input: ImportConversationShareInput,
     operationId: string,
   ): Promise<ImportConversationShareResult> {
-    if (!this.luanSessionService) {
+    if (!this.quinSessionService) {
       throwServiceError("feature_disabled", "Conversation share import is unavailable");
     }
     // 两个摘要已在 ConversationShareHttpClient.getContinuation 里对服务端原样发来的值复核过。
@@ -1415,9 +1415,9 @@ export class ConversationShareService implements IConversationShareService {
         : this.conversationWorkspaceRoot;
     const workspaceIdentity =
       input.targetWorkspaceIdentity && !remoteTarget ? input.targetWorkspaceIdentity : undefined;
-    const shareRoot = join(workspacePath, ".luan-share");
+    const shareRoot = join(workspacePath, ".quin-share");
     const importRoot = join(shareRoot, sanitizeFileSegment(continuation.share.share_id));
-    const markerPath = join(importRoot, ".luan-share-import.json");
+    const markerPath = join(importRoot, ".quin-share-import.json");
     const stagingPath = join(importRoot, ".share-import-staging");
     const finalArtifactsPath = join(importRoot, "shared-artifacts");
     const conversationPath = join(importRoot, "shared-conversation.json");
@@ -1439,7 +1439,7 @@ export class ConversationShareService implements IConversationShareService {
         typeof existingMarker.sessionId === "string" &&
         existingMarker.sessionId.startsWith("share-import-")
       ) {
-        const sessions = await this.luanSessionService.listSessions({ workspacePath, limit: 100 });
+        const sessions = await this.quinSessionService.listSessions({ workspacePath, limit: 100 });
         const existingSession = sessions.find(
           (item) => item.sessionId === existingMarker.sessionId,
         );
@@ -1574,7 +1574,7 @@ export class ConversationShareService implements IConversationShareService {
         await writeFile(join(stagingPath, fileName), bytes);
         installedArtifacts.push({
           artifactId: artifact.artifact_id,
-          workspaceRelativePath: `.luan-share/${sanitizeFileSegment(continuation.share.share_id)}/shared-artifacts/${fileName}`,
+          workspaceRelativePath: `.quin-share/${sanitizeFileSegment(continuation.share.share_id)}/shared-artifacts/${fileName}`,
           displayName: artifact.display_name,
           mimeType: artifact.mime_type,
           sha256: artifact.sha256,
@@ -1667,7 +1667,7 @@ export class ConversationShareService implements IConversationShareService {
         }),
         "utf8",
       );
-      const snapshot = await this.luanSessionService.createSession({
+      const snapshot = await this.quinSessionService.createSession({
         workspacePath,
         ...(workspaceIdentity ? { workspaceIdentity } : {}),
         sessionId,
@@ -1734,7 +1734,7 @@ export class ConversationShareService implements IConversationShareService {
   /**
    * 按 contextId 找回导入时落盘的公开 rows。
    *
-   * 目录名用的是 share_id 而不是 contextId（二者不等价），所以扫 .luan-share/ 下各
+   * 目录名用的是 share_id 而不是 contextId（二者不等价），所以扫 .quin-share/ 下各
    * importRoot 并比对文件内的 contextId —— 不额外维护索引，历史导入也能被读到。
    * 内容来自磁盘，属跨存储边界，必须过 schema 再交给渲染层。
    */
@@ -1742,7 +1742,7 @@ export class ConversationShareService implements IConversationShareService {
     workspacePath: string;
     contextId: string;
   }): Promise<ImportedConversationShare | null> {
-    const shareRoot = join(input.workspacePath, ".luan-share");
+    const shareRoot = join(input.workspacePath, ".quin-share");
     let entries: Dirent[];
     try {
       entries = await readdir(shareRoot, { withFileTypes: true });
@@ -1860,7 +1860,7 @@ export class ConversationShareService implements IConversationShareService {
   }
 
   async publish(input: PublishTextConversationInput, operationId: string) {
-    return this.publishWithAgent(input, operationId, this.luanAgentService);
+    return this.publishWithAgent(input, operationId, this.quinAgentService);
   }
 
   private async publishWithAgent(
@@ -1918,7 +1918,7 @@ export class ConversationShareService implements IConversationShareService {
   private async publishInternal(
     input: PublishTextConversationInput,
     operationId?: string,
-    agentService: ConversationShareAgentService = this.luanAgentService,
+    agentService: ConversationShareAgentService = this.quinAgentService,
   ): Promise<ConversationShareRecord> {
     const report = (
       phase: ConversationSharePublishProgress["phase"],
@@ -2016,7 +2016,7 @@ export class ConversationShareService implements IConversationShareService {
       if (snapshot) preflightPreviewSnapshots.set(productTurnId, snapshot);
     }
     const artifactSnapshot = await buildConversationShareArtifactSnapshot({
-      luanAgentService: agentService,
+      quinAgentService: agentService,
       artifactSource: this.artifactSource,
       input,
       selectedRows,
@@ -2203,16 +2203,16 @@ export class ConversationShareService implements IConversationShareService {
   }
 
   private async cleanupAbandonedImports(): Promise<void> {
-    if (!this.luanSessionService) return;
+    if (!this.quinSessionService) return;
     await this.completedImportsLoaded;
     // 只扫描默认 conversation workspace 的 import-owned 子目录；其它 workspace 的 marker
     // 在下一次带 target 的导入请求中处理，避免启动期枚举并触碰用户项目目录。
-    const shareRoot = join(this.conversationWorkspaceRoot, ".luan-share");
+    const shareRoot = join(this.conversationWorkspaceRoot, ".quin-share");
     const imports = await readdir(shareRoot, { withFileTypes: true }).catch(() => []);
     for (const entry of imports) {
       if (!entry.isDirectory()) continue;
       const importRoot = join(shareRoot, entry.name);
-      const markerPath = join(importRoot, ".luan-share-import.json");
+      const markerPath = join(importRoot, ".quin-share-import.json");
       let marker: {
         sessionId?: unknown;
         shareCode?: unknown;
@@ -2229,7 +2229,7 @@ export class ConversationShareService implements IConversationShareService {
       if (typeof marker.sessionId !== "string" || !marker.sessionId.startsWith("share-import-"))
         continue;
       try {
-        const sessions = await this.luanSessionService.listSessions({
+        const sessions = await this.quinSessionService.listSessions({
           workspacePath: this.conversationWorkspaceRoot,
           limit: 100,
         });

@@ -17,7 +17,7 @@ import { LIBRARY_DIR_ENV, createLibraryStore } from "../src/library/libraryStore
  */
 
 async function makeService() {
-  const root = await mkdtemp(join(tmpdir(), "luan-library-"));
+  const root = await mkdtemp(join(tmpdir(), "quin-library-"));
   const service = createLibraryService({
     storeOptions: { dataRootDir: root, env: {} as NodeJS.ProcessEnv },
   });
@@ -139,8 +139,8 @@ test("搜索：名称与正文都命中并给出片段", async () => {
   }
 });
 
-test("store 直接构造：LUAN_LIBRARY_DIR 覆盖生效", async () => {
-  const root = await mkdtemp(join(tmpdir(), "luan-library-env-"));
+test("store 直接构造：QUIN_LIBRARY_DIR 覆盖生效", async () => {
+  const root = await mkdtemp(join(tmpdir(), "quin-library-env-"));
   try {
     const store = createLibraryStore({
       dataRootDir: root,

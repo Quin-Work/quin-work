@@ -8,11 +8,11 @@ import { buildSessionPluginIconMap } from "@/v4/pluginReferenceIconProjection.js
 import { ConversationUserInputContent } from "@/v4/ConversationUserInputContent.js";
 import { PluginReferenceIconProvider } from "@/v4/pluginReferenceIconContext.js";
 
-const pluginId = "plugin-creator@luan-plugins-official";
+const pluginId = "plugin-creator@quin-plugins-official";
 const entry = {
   pluginId,
   name: "plugin-creator",
-  marketplace: "luan-plugins-official",
+  marketplace: "quin-plugins-official",
   enabled: true,
   conflictingPluginIds: [],
   skillQualifiedNames: [],

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ToolArtifactListItem } from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import type { ToolArtifactListItem } from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { logger } from "@/logger.js";
 import { useToolArtifactsService } from "@/hooks/useToolArtifactsService.js";
@@ -17,7 +17,7 @@ import {
 } from "@/app-shell/canvas/toolArtifactCanvasItems.js";
 
 /**
- * 工具产物 → 画布条目（PRD-Luan-Work.md FR-20 的"清单"那一步）。
+ * 工具产物 → 画布条目（PRD-Quin-Work.md FR-20 的"清单"那一步）。
  *
  * 三条刻意的边界：
  *
@@ -47,7 +47,7 @@ export function useToolArtifactCanvasItems(params: {
   workspacePath: string;
 }): ToolArtifactCanvasItemsResult {
   const { enabled, onOpenFile, workspaceIdentity, workspacePath } = params;
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const service = useToolArtifactsService();
   const [artifacts, setArtifacts] = useState<readonly ToolArtifactListItem[]>([]);
   const [failed, setFailed] = useState(false);
@@ -115,7 +115,7 @@ function buildToolArtifactCanvasItems(
     ...meta,
     // 画布条目标题：种类名（i18n 由调用方给）；时间在缩略图下方的 caption 里。
     title: label(meta.kind),
-    // 句柄（FR-20.27）：工具产物只有 uri（`luan-artifact://…`），agent 走附件读链路取它。
+    // 句柄（FR-20.27）：工具产物只有 uri（`quin-artifact://…`），agent 走附件读链路取它。
     // `docKind` 是写画布文档时的**稳定种类**（label 会随语言变，不能当键用）。
     source: {
       docKind: docKindFor(meta),
@@ -162,7 +162,7 @@ function ToolArtifactTile({
   onOpenFile?: ((target: { readonly kind: "file" | "pdf" | "pptx"; readonly path: string }) => void) | undefined;
   scope: { workspaceIdentity?: string; workspacePath: string };
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const readBytes = useToolArtifactImageReader(scope.workspacePath, scope.workspaceIdentity);
   const [src, setSrc] = useState<string | null>(null);

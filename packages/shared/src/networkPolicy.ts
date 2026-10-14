@@ -1,5 +1,5 @@
 /**
- * 离线模式与出网白名单（PRD-Luan-Work.md FR-3.5）。
+ * 离线模式与出网白名单（PRD-Quin-Work.md FR-3.5）。
  *
  * 「一键禁止所有出网，仅允许 loopback + 显式白名单，在网络层拦截并返回可读错误」
  * —— 判定收在这里，**拦截**发生在各家 HTTP 出口（Node 侧的 `createHostApiNetworkTransport`）。
@@ -74,7 +74,7 @@ export function parseNetworkAllowlist(value: string | undefined | null): string[
     .filter((entry) => entry.length > 0);
 }
 
-/** `LUAN_OFFLINE` 的真值判定：`1` / `true` / `yes` / `on` 都算开。 */
+/** `QUIN_OFFLINE` 的真值判定：`1` / `true` / `yes` / `on` 都算开。 */
 export function parseOfflineFlag(value: string | undefined | null): boolean {
   const normalized = (value ?? "").trim().toLowerCase();
   return normalized === "1" || normalized === "true" || normalized === "yes" || normalized === "on";

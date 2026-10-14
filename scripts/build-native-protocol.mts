@@ -1,5 +1,5 @@
 /**
- * 协议 codegen 的入口（PRD-Luan-Work.md FR-8.20 + FR-8.21）。
+ * 协议 codegen 的入口（PRD-Quin-Work.md FR-8.20 + FR-8.21）。
  *
  * 用法：
  *   pnpm native:protocol         # 生成三端模型 + 测试向量（写盘）
@@ -22,9 +22,9 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outputRoot = join(repoRoot, "native", "protocol");
 
 const TARGETS = [
-  { file: "swift/LuanProtocol.swift", render: renderSwift },
-  { file: "kotlin/LuanProtocol.kt", render: renderKotlin },
-  { file: "arkts/LuanProtocol.ets", render: renderArkTs },
+  { file: "swift/QuinProtocol.swift", render: renderSwift },
+  { file: "kotlin/QuinProtocol.kt", render: renderKotlin },
+  { file: "arkts/QuinProtocol.ets", render: renderArkTs },
 ];
 
 function renderContractJson(schemas: ReturnType<typeof describeAll>): string {

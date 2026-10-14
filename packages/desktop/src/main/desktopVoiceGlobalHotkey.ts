@@ -1,5 +1,5 @@
 /**
- * 全局热键的 Electron 胶水层（PRD-Luan-Work.md FR-14.14 ③）。
+ * 全局热键的 Electron 胶水层（PRD-Quin-Work.md FR-14.14 ③）。
  *
  * 只有这一层碰 `globalShortcut`：注册规则、幂等边界与三类结果的判定全在
  * `voiceGlobalHotkeyController.ts`（不依赖 Electron，可单测）。这里负责三件事：
@@ -13,7 +13,7 @@ import {
   PlatformChannels,
   type VoiceGlobalHotkeyRegistration,
   type VoiceGlobalHotkeyTriggeredPayload,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   createVoiceGlobalHotkeyController,
   type VoiceGlobalHotkeyController,

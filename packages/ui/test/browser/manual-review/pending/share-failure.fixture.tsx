@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { ConversationShareConfirmationDock } from "@/v4/ConversationShareConfirmationDock.js";
 import { resolveConversationSharePublishErrorMessageId } from "@/lib/conversationShareError.js";
 import "@/styles.css";
@@ -38,7 +38,7 @@ function Fixture() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <LuanIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
+  <QuinIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
     <Fixture />
-  </LuanIntlProvider>,
+  </QuinIntlProvider>,
 );

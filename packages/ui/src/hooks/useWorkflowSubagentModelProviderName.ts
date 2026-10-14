@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import type { LuanConfigOption } from "@luan/shared";
-import { selectWorkspaceLuanState, useLuanSessionStore } from "@/store/luanSessionStore.js";
+import type { QuinConfigOption } from "@quin/shared";
+import { selectWorkspaceQuinState, useQuinSessionStore } from "@/store/quinSessionStore.js";
 
 /**
  * 子代理模型的 provider 名从哪儿来：会话的模型清单
@@ -8,11 +8,11 @@ import { selectWorkspaceLuanState, useLuanSessionStore } from "@/store/luanSessi
  * `modelProviderId` / `modelProviderName`，不必为一行字再开第二份 provider 目录。
  *
  * 只给**名字**，不给 id：`modelProviderName` 在没有 providerLabel 时会退回 providerId 本身
- * （见 luanSessionSettingsToConfigOptions），那种「名字」在这里就当作没有——屏幕上绝不出现
+ * （见 quinSessionSettingsToConfigOptions），那种「名字」在这里就当作没有——屏幕上绝不出现
  * providerId（团队套餐的它是一个 UUID）。
  */
 function workflowSubagentProviderNameLookup(
-  configOptions: readonly LuanConfigOption[] | null | undefined,
+  configOptions: readonly QuinConfigOption[] | null | undefined,
 ): ((providerId: string) => string | undefined) | undefined {
   const entries = configOptions?.find((option) => option.category === "model")?.options;
   if (entries === undefined) {
@@ -40,10 +40,10 @@ export function useWorkflowSubagentModelProviderName(
   workspacePath: string | undefined,
   workspaceIdentity?: string,
 ): ((providerId: string) => string | undefined) | undefined {
-  const configOptions = useLuanSessionStore((state) =>
+  const configOptions = useQuinSessionStore((state) =>
     workspacePath === undefined
       ? undefined
-      : selectWorkspaceLuanState(state, workspacePath, workspaceIdentity).configOptions,
+      : selectWorkspaceQuinState(state, workspacePath, workspaceIdentity).configOptions,
   );
   return useMemo(() => workflowSubagentProviderNameLookup(configOptions), [configOptions]);
 }

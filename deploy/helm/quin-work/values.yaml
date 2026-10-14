@@ -1,0 +1,91 @@
+# Quin Work 自托管默认值。镜像契约见仓库根 Dockerfile（固定 8787、非回环监听、不注册 OS 服务）。
+
+# 单副本是**硬约束**，不是保守取值：状态全在本地卷（凭据库、账号库、审计日志、分享与制品），
+# 且服务端没有多实例协调层；把副本数调大只会得到多个互不相认的实例。
+replicaCount: 1
+
+image:
+  repository: quin-work/server
+  # 自托管建议钉到具体版本（例如 v3.14.0），`latest` 只用于试跑。
+  tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 8787
+
+# 容器内固定端口，与镜像的 EXPOSE 一致；改这里必须同时改 service.port 与探针。
+containerPort: 8787
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: quin.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  # - secretName: quin-tls
+  #   hosts:
+  #     - quin.example.com
+
+# 持久化：所有状态都在 /data，丢卷=丢账号/分享/审计。
+persistence:
+  enabled: true
+  size: 10Gi
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  annotations: {}
+
+# 服务器共享凭据（FR-4.1）。留空则安装时随机生成一次并复用；显式给值适合对接既有密码管理。
+authToken: ""
+# 已有 Secret 时优先用它（需含键 QUIN_SERVER_AUTH_TOKEN），此时不再创建 Secret。
+existingSecret: ""
+
+# 对外基址：分享/预览链接按它生成。部署在域名之后必须设置，否则链接会带集群内主机名。
+shareBaseUrl: ""
+# 反代信任来源（CIDR 逗号分隔，FR-4.5）。不声明时完全不看 X-Forwarded-*，限流会按对端聚合。
+trustedProxies: ""
+trustedProxyHops: ""
+
+# 原生 TLS（可选）。指向一个含 tls.crt / tls.key 的 Secret；更常见的做法是在 Ingress/反代终止 TLS。
+serverTls:
+  enabled: false
+  existingSecret: ""
+
+extraEnv: []
+# 自托管 registry（FR-4.9）落地后在这里加 QUIN_REGISTRY_BASE_URL；未实现的变量不写进示例，
+# 免得「照抄了却没生效」变成一条假配置。
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 2Gi
+
+podAnnotations: {}
+podLabels: {}
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

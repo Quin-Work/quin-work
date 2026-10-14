@@ -3,12 +3,12 @@
 ## 状态
 
 - 当前事实 spec，日期：2026-09-09。
-- 目标场景：先执行 `pnpm dev:desktop:test`，再从线上测试 Share 页面点击“去 Luan Work 继续”。
-- 线上 Share 页面和 `luan://share/import` 协议保持不变。
+- 目标场景：先执行 `pnpm dev:desktop:test`，再从线上测试 Share 页面点击“去 Quin Work 继续”。
+- 线上 Share 页面和 `quin://share/import` 协议保持不变。
 
 ## 问题边界
 
-线上 Share CTA 只能生成稳定的 `luan://share/import?code=...`。macOS 的协议处理由
+线上 Share CTA 只能生成稳定的 `quin://share/import?code=...`。macOS 的协议处理由
 LaunchServices 决定，不能感知哪个终端通过 pnpm 启动了项目。
 
 当前 `pnpm dev:desktop:test` 直接启动 `node_modules/electron/dist/Electron.app`。这个 raw
@@ -17,17 +17,17 @@ Electron bundle 的 `Info.plist` 没有 `CFBundleURLTypes`，系统登记后得�
 
 ## 方案
 
-仅在 macOS Dev 启动脚本中准备一个本地 `Luan Work Dev.app` bundle：
+仅在 macOS Dev 启动脚本中准备一个本地 `Quin Work Dev.app` bundle：
 
 1. 以当前 checkout 的 Electron runtime 为源，在 `.codex-runtime/desktop-dev/` 下准备副本。
 2. 只修改副本的 `Info.plist`，写入：
-   - `CFBundleIdentifier=dev.luan.app.development`；
-   - `CFBundleName/CFBundleDisplayName=Luan Work Dev`；
-   - `CFBundleURLTypes` 中的 `luan` scheme。
+   - `CFBundleIdentifier=dev.quin.app.development`；
+   - `CFBundleName/CFBundleDisplayName=Quin Work Dev`；
+   - `CFBundleURLTypes` 中的 `quin` scheme。
 3. 仍以 `packages/desktop` 目录作为 Electron 的开发入口启动副本，保留 Vite、HMR、
-   `ELECTRON_RENDERER_URL`、`LUAN_ENV` 和现有单实例锁语义。
+   `ELECTRON_RENDERER_URL`、`QUIN_ENV` 和现有单实例锁语义。
 4. 现有 main process 继续调用 `registerDeepLinkProtocol`；由于当前进程已经来自带
-   `luan` 声明的 Dev bundle，LaunchServices 注册的是 Dev bundle，而不是 raw Electron。
+   `quin` 声明的 Dev bundle，LaunchServices 注册的是 Dev bundle，而不是 raw Electron。
 5. `open-url`、`second-instance`、ShareImport 投递和导入持久化逻辑不变。
 
 ## 事件顺序
@@ -35,10 +35,10 @@ Electron bundle 的 `Info.plist` 没有 `CFBundleURLTypes`，系统登记后得�
 ```text
 pnpm dev:desktop:test
   -> dev.mjs 等待 main/host/preload/Vite 就绪
-  -> 准备 Luan Work Dev.app + Info.plist(luan)
+  -> 准备 Quin Work Dev.app + Info.plist(quin)
   -> 从 Dev.app 启动 Electron packages/desktop
-  -> main 注册 luan 默认 handler
-  -> 浏览器点击 luan://share/import?code=...
+  -> main 注册 quin 默认 handler
+  -> 浏览器点击 quin://share/import?code=...
   -> macOS open-url / second-instance
   -> 现有 Desktop ShareImport 路由
 ```
@@ -54,10 +54,10 @@ pnpm dev:desktop:test
 
 ## 验收标准
 
-1. `pnpm dev:desktop:test` 启动日志记录 Dev bundle 路径和 `luan` 注册成功。
-2. macOS LaunchServices 的 `luan` handler 指向 `dev.luan.app.development`，而不是
+1. `pnpm dev:desktop:test` 启动日志记录 Dev bundle 路径和 `quin` 注册成功。
+2. macOS LaunchServices 的 `quin` handler 指向 `dev.quin.app.development`，而不是
    `com.github.electron`。
-3. 线上 Share 页面仍显示原 CTA 和原 `luan://share/import` href。
+3. 线上 Share 页面仍显示原 CTA 和原 `quin://share/import` href。
 4. Dev 已运行时点击 CTA，不出现 Electron 默认页，现有 Dev 窗口收到 `ShareImport`。
-5. Dev endpoint 为 `https://www.luanwork.com`，导入请求与页面环境一致。
+5. Dev endpoint 为 `https://www.quinwork.com`，导入请求与页面环境一致。
 6. 原有 deep-link parser/route 单测继续通过。

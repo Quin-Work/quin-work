@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ConversationSnapshot, SessionSummary } from "@luan/shared/luan-protocol-v4";
+import type { ConversationSnapshot, SessionSummary } from "@quin/shared/quin-protocol-v4";
 import {
   collectPendingInteractionNotificationPayloads,
   collectTerminalTaskNotificationPayloads,

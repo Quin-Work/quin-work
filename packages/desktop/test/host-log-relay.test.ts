@@ -48,14 +48,14 @@ describe("host log relay", () => {
     relay.onStructuredLog({
       level: "info",
       source: "host",
-      message: "[luan-host] initializing local services",
+      message: "[quin-host] initializing local services",
     });
     relay.onStderr("late stderr");
     relay.flushRawLogs();
 
     expect(logger.info).toHaveBeenCalledTimes(1);
     expect(logger.info).toHaveBeenCalledWith(
-      "[host-log] (local-1) [host] [luan-host] initializing local services",
+      "[host-log] (local-1) [host] [quin-host] initializing local services",
     );
     expect(logger.error).not.toHaveBeenCalled();
   });

@@ -1,12 +1,12 @@
-import type { LuanConfigOption } from "@luan/shared";
+import type { QuinConfigOption } from "@quin/shared";
 
 function areJsonEquivalent(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
 export function areConfigOptionsEquivalent(
-  left: readonly LuanConfigOption[] | null | undefined,
-  right: readonly LuanConfigOption[] | null | undefined,
+  left: readonly QuinConfigOption[] | null | undefined,
+  right: readonly QuinConfigOption[] | null | undefined,
 ): boolean {
   if (left === right) {
     return true;

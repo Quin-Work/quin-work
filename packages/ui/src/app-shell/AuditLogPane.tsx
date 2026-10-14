@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { useAuditLogService } from "@/hooks/useAuditLogService.js";
 import { logger } from "@/logger.js";
@@ -19,10 +19,10 @@ import {
   resolveAuditEmptyMessageId,
   type AuditClassFilter,
 } from "@/app-shell/auditLogPresentation.js";
-import type { AuditEvent } from "@luan/services";
+import type { AuditEvent } from "@quin/services";
 
 /**
- * 审计日志查看器（PRD-Luan-Work.md FR-4.7；PRD 2237 行指定它由 Side Pane 承载）。
+ * 审计日志查看器（PRD-Quin-Work.md FR-4.7；PRD 2237 行指定它由 Side Pane 承载）。
  *
  * 四条刻意的边界：
  *
@@ -52,7 +52,7 @@ type AuditLoadState =
   | { status: "failed" };
 
 export function AuditLogPane({ enabled }: AuditLogPaneProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const service = useAuditLogService();
   const [state, setState] = useState<AuditLoadState>({ status: "idle" });

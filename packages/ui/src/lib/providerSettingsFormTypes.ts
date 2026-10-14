@@ -1,11 +1,11 @@
-import { isApiKeyAccess } from "@luan/provider";
+import { isApiKeyAccess } from "@quin/provider";
 import type {
   ConfigValidationIssue,
   AccountProviderState,
   ModelConfigObject,
   ProviderConfigObject,
   ProviderSettingsProviderView,
-} from "@luan/provider";
+} from "@quin/provider";
 
 /** 设置页面在一次编辑会话中使用的 Provider 状态。 */
 export interface ProviderSettingsFormProvider extends Pick<

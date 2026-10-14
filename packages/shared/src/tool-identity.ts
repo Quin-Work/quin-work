@@ -1,4 +1,4 @@
-export const LUAN_KNOWN_TOOL_NAMES = [
+export const QUIN_KNOWN_TOOL_NAMES = [
   "Read",
   "Write",
   "Edit",
@@ -39,9 +39,9 @@ export const LUAN_KNOWN_TOOL_NAMES = [
   "submit_result",
 ] as const;
 
-export type LuanKnownToolName = (typeof LUAN_KNOWN_TOOL_NAMES)[number];
+export type QuinKnownToolName = (typeof QUIN_KNOWN_TOOL_NAMES)[number];
 
-export type LuanToolFamily =
+export type QuinToolFamily =
   | "file-read"
   | "file-write"
   | "shell"
@@ -57,7 +57,7 @@ export type LuanToolFamily =
   | "node-repl"
   | "workflow";
 
-const TOOL_FAMILY_BY_NAME: Record<LuanKnownToolName, LuanToolFamily> = {
+const TOOL_FAMILY_BY_NAME: Record<QuinKnownToolName, QuinToolFamily> = {
   Read: "file-read",
   Write: "file-write",
   Edit: "file-write",
@@ -95,11 +95,11 @@ const TOOL_FAMILY_BY_NAME: Record<LuanKnownToolName, LuanToolFamily> = {
   submit_result: "workflow",
 };
 
-const TOOL_NAME_BY_LOWER = new Map<string, LuanKnownToolName>(
-  LUAN_KNOWN_TOOL_NAMES.map((toolName) => [toolName.toLowerCase(), toolName]),
+const TOOL_NAME_BY_LOWER = new Map<string, QuinKnownToolName>(
+  QUIN_KNOWN_TOOL_NAMES.map((toolName) => [toolName.toLowerCase(), toolName]),
 );
 
-export function normalizeLuanToolName(value: string | null | undefined): LuanKnownToolName | null {
+export function normalizeQuinToolName(value: string | null | undefined): QuinKnownToolName | null {
   const normalized = value?.trim();
   if (!normalized) {
     return null;
@@ -108,18 +108,18 @@ export function normalizeLuanToolName(value: string | null | undefined): LuanKno
   return TOOL_NAME_BY_LOWER.get(normalized.toLowerCase()) ?? null;
 }
 
-export function getLuanToolFamilyForName(value: string | null | undefined): LuanToolFamily | null {
-  const toolName = normalizeLuanToolName(value);
+export function getQuinToolFamilyForName(value: string | null | undefined): QuinToolFamily | null {
+  const toolName = normalizeQuinToolName(value);
   return toolName ? TOOL_FAMILY_BY_NAME[toolName] : null;
 }
 
-export function isLuanToolFamily(
+export function isQuinToolFamily(
   value: string | null | undefined,
-  family: LuanToolFamily,
+  family: QuinToolFamily,
 ): boolean {
-  return getLuanToolFamilyForName(value) === family;
+  return getQuinToolFamilyForName(value) === family;
 }
 
-export function isLuanFileContentWriteToolName(value: string | null | undefined): boolean {
-  return normalizeLuanToolName(value) === "Write";
+export function isQuinFileContentWriteToolName(value: string | null | undefined): boolean {
+  return normalizeQuinToolName(value) === "Write";
 }

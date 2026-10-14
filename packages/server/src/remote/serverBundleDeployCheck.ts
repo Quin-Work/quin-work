@@ -1,11 +1,11 @@
-import type { IRemoteBackend, StdioStream } from "@luan/server/remote/backend.js";
-import { quotePosixPathArg, quotePosixShellArg } from "@luan/server/remote/posixShell.js";
+import type { IRemoteBackend, StdioStream } from "@quin/server/remote/backend.js";
+import { quotePosixPathArg, quotePosixShellArg } from "@quin/server/remote/posixShell.js";
 
 const REQUIRED_SERVER_BUNDLE_MARKERS = [
   "skill-sync",
   "mcp-sync",
   "plugin-sync",
-  "__luan_rpc_nested_uint8array_v1",
+  "__quin_rpc_nested_uint8array_v1",
   "exportMarketplaceSourceArchive",
   "importMarketplaceSourceArchive",
 ];

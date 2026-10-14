@@ -1,16 +1,16 @@
 // Grouped 客户端投影：服务端回原始分组结构，tasks-index task rows 决定持久行，
-// sessions-index 只补实时 activity/detail，最终拼出旧 LuanGroupedTaskView 同形结果。
+// sessions-index 只补实时 activity/detail，最终拼出旧 QuinGroupedTaskView 同形结果。
 // 排序语义对齐 taskIndexRepo.queryGroupedTaskView，但服务端的懒补序（normalize* 写回 sqlite）
 // 改为只读的内存补序：缺 sort_order 的成员/顶层节点按同样规则（added_at / createdAt 降序，
 // max+STEP 递增）派生展示序，不落库；用户拖拽保存时 applyGroupedTaskViewOrder 会全量持久化。
 import type {
-  LuanGroupedTaskView,
-  LuanGroupedTaskViewNode,
-  LuanGroupedTaskViewStructure,
-  LuanGroupedTaskViewStructureMember,
-  LuanTaskListItem,
-} from "@luan/services";
-import type { LuanTaskMeta } from "@luan/shared";
+  QuinGroupedTaskView,
+  QuinGroupedTaskViewNode,
+  QuinGroupedTaskViewStructure,
+  QuinGroupedTaskViewStructureMember,
+  QuinTaskListItem,
+} from "@quin/services";
+import type { QuinTaskMeta } from "@quin/shared";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import { mergeTaskIndexRowsWithSessions } from "@/v4/buildTaskListResultFromSessions.js";
 
@@ -21,7 +21,7 @@ function memberTaskKey(params: { workspaceKey: string; taskId: string }): string
   return `${params.workspaceKey}\u0000${params.taskId}`;
 }
 
-function taskKeyOf(task: LuanTaskMeta): string {
+function taskKeyOf(task: QuinTaskMeta): string {
   return memberTaskKey({
     workspaceKey: buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity),
     taskId: task.taskId,
@@ -29,20 +29,20 @@ function taskKeyOf(task: LuanTaskMeta): string {
 }
 
 /** 与 taskIndexRepo.taskOrderNodeKey 对齐（node_key = JSON.stringify([workspaceKey, taskId]）。 */
-function taskOrderMapKey(task: LuanTaskMeta): string {
+function taskOrderMapKey(task: QuinTaskMeta): string {
   return `task:${JSON.stringify([
     buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity),
     task.taskId,
   ])}`;
 }
 
-function nodeMapKey(node: LuanGroupedTaskViewNode): string {
+function nodeMapKey(node: QuinGroupedTaskViewNode): string {
   return node.type === "group" ? `group:${node.group.id}` : taskOrderMapKey(node.task);
 }
 
 function compareGroupedNodes(
-  left: LuanGroupedTaskViewNode,
-  right: LuanGroupedTaskViewNode,
+  left: QuinGroupedTaskViewNode,
+  right: QuinGroupedTaskViewNode,
 ): number {
   const leftOrder = left.sortOrder ?? 0;
   const rightOrder = right.sortOrder ?? 0;
@@ -54,12 +54,12 @@ function compareGroupedNodes(
 
 /** 组内成员排序：已有 sort_order 用之；缺失的按 added_at 降序在 max 后补内存序。 */
 function sortGroupTasks(
-  tasks: LuanTaskListItem[],
-  membersByTaskKey: Map<string, LuanGroupedTaskViewStructureMember>,
-): LuanTaskListItem[] {
+  tasks: QuinTaskListItem[],
+  membersByTaskKey: Map<string, QuinGroupedTaskViewStructureMember>,
+): QuinTaskListItem[] {
   const resolvedOrderByTaskKey = new Map<string, number>();
   let maxOrder = 0;
-  const missing: Array<{ task: LuanTaskListItem; addedAt: number; key: string }> = [];
+  const missing: Array<{ task: QuinTaskListItem; addedAt: number; key: string }> = [];
   for (const task of tasks) {
     const key = taskKeyOf(task);
     const member = membersByTaskKey.get(key);
@@ -92,11 +92,11 @@ function sortGroupTasks(
 }
 
 export interface BuildGroupedTaskViewParams {
-  structure: LuanGroupedTaskViewStructure;
+  structure: QuinGroupedTaskViewStructure;
   /** tasks-index active/pinned/archived 三个持久分区的 task 行并集。 */
-  taskIndexItems: LuanTaskMeta[];
+  taskIndexItems: QuinTaskMeta[];
   /** sessions-index 派生的会话 activity/detail，只 enrich 命中的持久行。 */
-  sessions: LuanTaskMeta[];
+  sessions: QuinTaskMeta[];
   /** 服务端权威 pin/archive id 集（grouped 视图口径 = 非 pinned 非 archived）。 */
   pinnedIds: ReadonlySet<string>;
   archivedIds: ReadonlySet<string>;
@@ -107,9 +107,9 @@ export interface BuildGroupedTaskViewParams {
 /** 客户端 join：分组结构 + task rows + session details → 与旧 listGroupedTaskView 同形的视图。 */
 export function buildGroupedTaskViewFromSessions(
   params: BuildGroupedTaskViewParams,
-): LuanGroupedTaskView {
+): QuinGroupedTaskView {
   const { structure } = params;
-  const activeTaskByKey = new Map<string, LuanTaskListItem>();
+  const activeTaskByKey = new Map<string, QuinTaskListItem>();
   const taskRows = mergeTaskIndexRowsWithSessions({
     taskIndexItems: params.taskIndexItems,
     sessions: params.sessions,
@@ -129,7 +129,7 @@ export function buildGroupedTaskViewFromSessions(
   const membersByTaskKey = new Map(
     structure.members.map((member) => [memberTaskKey(member), member]),
   );
-  const membersByGroupId = new Map<string, LuanGroupedTaskViewStructureMember[]>();
+  const membersByGroupId = new Map<string, QuinGroupedTaskViewStructureMember[]>();
   for (const member of structure.members) {
     const groupMembers = membersByGroupId.get(member.groupId) ?? [];
     groupMembers.push(member);
@@ -144,10 +144,10 @@ export function buildGroupedTaskViewFromSessions(
     topOrderByMapKey.set(mapKey, order.sortOrder);
   }
 
-  const nodes: LuanGroupedTaskViewNode[] = structure.groups.map((group) => {
+  const nodes: QuinGroupedTaskViewNode[] = structure.groups.map((group) => {
     const groupTasks = (membersByGroupId.get(group.id) ?? [])
       .map((member) => activeTaskByKey.get(memberTaskKey(member)))
-      .filter((task): task is LuanTaskListItem => Boolean(task));
+      .filter((task): task is QuinTaskListItem => Boolean(task));
     const order = topOrderByMapKey.get(`group:${group.id}`);
     return {
       type: "group",

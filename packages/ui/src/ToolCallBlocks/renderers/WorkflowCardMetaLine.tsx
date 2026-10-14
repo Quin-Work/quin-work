@@ -1,4 +1,4 @@
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
  * 工具卡卡体顶部的一行元信息：淡色标签 + 等宽值（来源文件名、run id……），可带一句淡色注记。
@@ -52,7 +52,7 @@ export function WorkflowAmendsLine({
   runId: string;
   scriptInherited?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   return (
     <WorkflowCardMetaLine
       marker="amends"

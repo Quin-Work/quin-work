@@ -1,6 +1,6 @@
-import { workflowRunStepCounts, type WorkflowRunState } from "@luan/shared/luan-protocol-v4";
+import { workflowRunStepCounts, type WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
  * 「仅展示 {shown}/{total} 步的详情」（docs/dynamic-workflow/presentation.md「The run card」
@@ -23,7 +23,7 @@ export function WorkflowTruncatedNotice({
   run: WorkflowRunState | undefined;
   testId: string;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   if (run?.truncated !== true) return null;
   const shown = run.nodes.length;
   const { total } = workflowRunStepCounts(run);

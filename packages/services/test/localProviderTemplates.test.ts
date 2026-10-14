@@ -4,20 +4,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { ModelConfig } from "@luan/provider";
+import { ModelConfig } from "@quin/provider";
 import { createProviderConfigRuntime } from "../src/model-provider/providerConfigRuntime.js";
 import { importDiscoveredModels } from "../src/model-provider/localModelDiscovery.js";
 import { getAppConfigDir, setDataBaseDir } from "../src/paths.js";
 
 /**
- * 本地 provider 模板（PRD-Luan-Work.md FR-3.1 / FR-3.2）。
+ * 本地 provider 模板（PRD-Quin-Work.md FR-3.1 / FR-3.2）。
  *
  * 两条性质直接决定「本地优先」是不是真的：
  * 1) **排在最前**：模板顺序就是列表顺序，本地组必须占据开头五个位置；
  * 2) **不需要钥匙**：本地模板用 `access.type: "local"`，结构上就没有可填的 key，
  *    "完整校验"因此天然通过——而不是靠某处「空 key 就放行」的例外。
  *
- * 这里走真实加载路径（读仓库里的 `config/provider/luan-builtin.json`），
+ * 这里走真实加载路径（读仓库里的 `config/provider/quin-builtin.json`），
  * 而不是在测试里手写一份模板：手写的那份不会与发布出去的那份一起漂移。
  */
 
@@ -37,12 +37,12 @@ async function withTemplates<T>(
     runtime: ReturnType<typeof createProviderConfigRuntime>,
   ) => T | Promise<T>,
 ): Promise<T> {
-  const directory = await mkdtemp(join(tmpdir(), "luan-local-providers-"));
+  const directory = await mkdtemp(join(tmpdir(), "quin-local-providers-"));
   const previous = getAppConfigDir();
   setDataBaseDir(directory);
   const runtime = createProviderConfigRuntime({
-    luanBuiltinFilePath: fileURLToPath(
-      new URL("../../../config/provider/luan-builtin.json", import.meta.url),
+    quinBuiltinFilePath: fileURLToPath(
+      new URL("../../../config/provider/quin-builtin.json", import.meta.url),
     ),
     personalFilePath: join(directory, "personal-providers.json"),
     personalPollingIntervalMs: false,
@@ -51,7 +51,7 @@ async function withTemplates<T>(
   try {
     const snapshot = await runtime.configService.read();
     return await run(
-      snapshot.luanBuiltinProviderTemplates.toJSON() as unknown as TemplateJson[],
+      snapshot.quinBuiltinProviderTemplates.toJSON() as unknown as TemplateJson[],
       runtime,
     );
   } finally {

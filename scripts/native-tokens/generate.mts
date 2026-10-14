@@ -1,5 +1,5 @@
 /**
- * 设计令牌 codegen（PRD-Luan-Work.md FR-8.22，以及 FR-8.25 的漂移检测）。
+ * 设计令牌 codegen（PRD-Quin-Work.md FR-8.22，以及 FR-8.25 的漂移检测）。
  *
  * 为什么必须生成而不是手写三份：三端各手抄一份颜色，必然在某次改配色时漏掉一端，
  * 而"某端颜色不对"是那种没人报 bug、但所有人觉得不对的问题（R27 把它列为高风险）。
@@ -389,7 +389,7 @@ export function renderSwift(tokens: DesignTokens): string {
 // 令牌真相源：packages/ui/src/styles.css（+ Tailwind 默认调色板作为基底）
 import SwiftUI
 
-public enum LuanTokens {
+public enum QuinTokens {
     public enum Color {
 ${colors}
     }
@@ -430,13 +430,13 @@ export function renderKotlin(tokens: DesignTokens): string {
       .join(", ");
   return `// ${GENERATED_HEADER}
 // 令牌真相源：packages/ui/src/styles.css（+ Tailwind 默认调色板作为基底）
-package com.luanwork.design
+package com.quinwork.design
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-object LuanTokens {
+object QuinTokens {
     object Colors {
 ${colors}
     }
@@ -472,19 +472,19 @@ export function renderArkTs(tokens: DesignTokens): string {
 // 令牌真相源：packages/ui/src/styles.css（+ Tailwind 默认调色板作为基底）
 // 注意：ArkUI 的颜色字面量是 #AARRGGBB（与 CSS 的 #RRGGBBAA 相反），这里已经转换过。
 
-export const LuanColors: Record<string, string> = {
+export const QuinColors: Record<string, string> = {
 ${colors}
 };
 
-export const LuanRadius: Record<string, number> = {
+export const QuinRadius: Record<string, number> = {
 ${radius}
 };
 
-export const LuanTextSize: Record<string, number> = {
+export const QuinTextSize: Record<string, number> = {
 ${text}
 };
 
-export const LuanFonts = {
+export const QuinFonts = {
   mono: "${tokens.fonts.mono}",
   sans: "${tokens.fonts.sans}",
 } as const;

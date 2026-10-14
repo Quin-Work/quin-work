@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { LuanSkillsReferenceCatalogResult } from "@luan/shared";
+import type { QuinSkillsReferenceCatalogResult } from "@quin/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getSkillReferenceCatalog =
-  vi.fn<(params: unknown) => Promise<LuanSkillsReferenceCatalogResult>>();
+  vi.fn<(params: unknown) => Promise<QuinSkillsReferenceCatalogResult>>();
 let runtimeRestartListener: ((event: { workspaceKey: string }) => void) | undefined;
 const runtimeRestartSubscription = { dispose: vi.fn() };
 const onAgentRuntimeRestarted = vi.fn((listener: (event: { workspaceKey: string }) => void) => {
@@ -14,7 +14,7 @@ const onAgentRuntimeRestarted = vi.fn((listener: (event: { workspaceKey: string 
 });
 const resolution = {
   services: {
-    luanAgentService: {
+    quinAgentService: {
       getSkillReferenceCatalog,
       onAgentRuntimeRestarted,
     },
@@ -34,15 +34,15 @@ function catalog(name: string, authority: "session" | "workspace") {
     authority,
     skills: [
       {
-        id: `glm:workspace:/workspace/.luan/skills/${name}/SKILL.md`,
+        id: `glm:workspace:/workspace/.quin/skills/${name}/SKILL.md`,
         name,
         description: `${name} description`,
-        path: `/workspace/.luan/skills/${name}/SKILL.md`,
+        path: `/workspace/.quin/skills/${name}/SKILL.md`,
         scope: "workspace" as const,
         enabled: true,
       },
     ],
-  } satisfies LuanSkillsReferenceCatalogResult;
+  } satisfies QuinSkillsReferenceCatalogResult;
 }
 
 function deferred<T>() {
@@ -96,8 +96,8 @@ describe("useSkills conversation catalog", () => {
   });
 
   it("refetches after runtime restart and rejects a late previous-runtime result", async () => {
-    const oldRuntime = deferred<LuanSkillsReferenceCatalogResult>();
-    const newRuntime = deferred<LuanSkillsReferenceCatalogResult>();
+    const oldRuntime = deferred<QuinSkillsReferenceCatalogResult>();
+    const newRuntime = deferred<QuinSkillsReferenceCatalogResult>();
     getSkillReferenceCatalog
       .mockReturnValueOnce(oldRuntime.promise)
       .mockReturnValueOnce(newRuntime.promise);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LuanOffPeakTask, LuanOffPeakTaskStatus } from "@luan/shared";
+import type { QuinOffPeakTask, QuinOffPeakTaskStatus } from "@quin/shared";
 import {
   AUTOMATION_STATUS_FILTERS,
   filterAutomationsByStatus,
@@ -9,8 +9,8 @@ import {
   resolveOffPeakStatusFilterKind,
 } from "@/settings/automationStatusFilter.js";
 
-function offPeakTask(status: LuanOffPeakTaskStatus): LuanOffPeakTask {
-  return { offPeakTaskId: `task-${status}`, status } as unknown as LuanOffPeakTask;
+function offPeakTask(status: QuinOffPeakTaskStatus): QuinOffPeakTask {
+  return { offPeakTaskId: `task-${status}`, status } as unknown as QuinOffPeakTask;
 }
 
 describe("automation status filter", () => {

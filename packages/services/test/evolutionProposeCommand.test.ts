@@ -60,7 +60,7 @@ function fakeSpawn(options: FakeChildOptions = {}) {
 }
 
 function tempWorkspace(): Promise<string> {
-  return mkdtemp(join(tmpdir(), "luan-evolution-propose-"));
+  return mkdtemp(join(tmpdir(), "quin-evolution-propose-"));
 }
 
 test("参数：propose --via-agent，且显式给 --root（宿主 cwd 不是工作区）", () => {
@@ -91,7 +91,7 @@ test("成功：落盘（= 排队等审批）的提案数从 JSON 输出读回", 
   });
 
   const outcome = await runEvolutionProposeOnce({
-    command: { command: "luan", args: ["app-server", "--stdio"] },
+    command: { command: "quin", args: ["app-server", "--stdio"] },
     input: { workspacePath },
     spawnImpl,
   });
@@ -99,7 +99,7 @@ test("成功：落盘（= 排队等审批）的提案数从 JSON 输出读回", 
   assert.equal(outcome.ok, true);
   assert.equal(outcome.exitCode, 0);
   assert.equal(outcome.writtenProposalCount, 2);
-  assert.equal(calls[0]?.command, "luan");
+  assert.equal(calls[0]?.command, "quin");
   assert.equal(calls[0]?.cwd, workspacePath, "必须在工作区里跑（CLI 的相对路径按 cwd 解析）");
   assert.deepEqual(calls[0]?.args.slice(0, 3), ["evolution", "propose", "--via-agent"]);
 });
@@ -109,7 +109,7 @@ test("成功但输出不是 JSON：如实返回 undefined，不编一个 0 出�
   const { spawnImpl } = fakeSpawn({ stdout: "人类可读摘要" });
 
   const outcome = await runEvolutionProposeOnce({
-    command: { command: "luan" },
+    command: { command: "quin" },
     input: { workspacePath },
     spawnImpl,
   });
@@ -119,11 +119,11 @@ test("成功但输出不是 JSON：如实返回 undefined，不编一个 0 出�
 });
 
 test("失败：非零退出把 stderr 原话带出来（审批界面要能读到原因）", async () => {
-  const workspacePath = await mkdtemp(join(tmpdir(), "luan-evolution-cycle-"));
+  const workspacePath = await mkdtemp(join(tmpdir(), "quin-evolution-cycle-"));
   const { spawnImpl } = fakeSpawn({ closeCode: 1, stderr: "模型没配好\n" });
 
   const outcome = await runEvolutionProposeOnce({
-    command: { command: "luan" },
+    command: { command: "quin" },
     input: { workspacePath },
     spawnImpl,
   });
@@ -134,7 +134,7 @@ test("失败：非零退出把 stderr 原话带出来（审批界面要能读到
 });
 
 test("起不来：spawn 抛异常时如实报，不把异常抛给定时任务", async () => {
-  const workspacePath = await mkdtemp(join(tmpdir(), "luan-evolution-cycle-"));
+  const workspacePath = await mkdtemp(join(tmpdir(), "quin-evolution-cycle-"));
   const spawnImpl = (() => {
     throw new Error("ENOENT");
   }) as unknown as Parameters<typeof runEvolutionProposeOnce>[0]["spawnImpl"];
@@ -155,7 +155,7 @@ test("超时：到点强制结束，并且**不当作成功**", async () => {
   const { killedCount, spawnImpl } = fakeSpawn({ stall: true });
 
   const outcome = await runEvolutionProposeOnce({
-    command: { command: "luan" },
+    command: { command: "quin" },
     input: { workspacePath },
     spawnImpl,
     timeoutMs: 20,

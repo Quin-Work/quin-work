@@ -4,33 +4,33 @@
  * 拆出原因：useWorkspacePrepare.ts 只保留可单测的轻量判定入口；
  * 这里只读取 workspace presentation（mode/slash commands）；模型选择事实由目标 Host View 提供。
  */
-import type { ILuanSessionService } from "@luan/services";
-import { type LuanProvider, type LuanWorkspacePrepareResult } from "@luan/shared";
+import type { IQuinSessionService } from "@quin/services";
+import { type QuinProvider, type QuinWorkspacePrepareResult } from "@quin/shared";
 import { getChatErrorMessage } from "@/lib/chatPrepareError.js";
 import { logger } from "@/logger.js";
-import { luanWorkspacePresentationToConfigOptions } from "@/lib/luanSessionProjection.js";
+import { quinWorkspacePresentationToConfigOptions } from "@/lib/quinSessionProjection.js";
 
-export async function prepareWorkspaceWithLuanSessionService(params: {
+export async function prepareWorkspaceWithQuinSessionService(params: {
   workspacePath: string;
   workspaceIdentity?: string;
-  provider: LuanProvider;
-  luanSessionService: Pick<ILuanSessionService, "readWorkspacePresentation">;
-}): Promise<LuanWorkspacePrepareResult> {
+  provider: QuinProvider;
+  quinSessionService: Pick<IQuinSessionService, "readWorkspacePresentation">;
+}): Promise<QuinWorkspacePrepareResult> {
   const startedAt = Date.now();
-  logger.info("[luan-workspace-presentation] workspace prepare start", {
+  logger.info("[quin-workspace-presentation] workspace prepare start", {
     workspacePath: params.workspacePath,
     workspaceIdentity: params.workspaceIdentity ?? null,
     provider: params.provider,
   });
 
-  let presentation: Awaited<ReturnType<ILuanSessionService["readWorkspacePresentation"]>>;
+  let presentation: Awaited<ReturnType<IQuinSessionService["readWorkspacePresentation"]>>;
   try {
-    presentation = await params.luanSessionService.readWorkspacePresentation({
+    presentation = await params.quinSessionService.readWorkspacePresentation({
       workspacePath: params.workspacePath,
       workspaceIdentity: params.workspaceIdentity,
     });
   } catch (error) {
-    logger.warn("[luan-workspace-presentation] readWorkspacePresentation failed", {
+    logger.warn("[quin-workspace-presentation] readWorkspacePresentation failed", {
       workspacePath: params.workspacePath,
       workspaceIdentity: params.workspaceIdentity ?? null,
       provider: params.provider,
@@ -41,9 +41,9 @@ export async function prepareWorkspaceWithLuanSessionService(params: {
   }
 
   const readPresentationDurationMs = Date.now() - startedAt;
-  const configOptions = luanWorkspacePresentationToConfigOptions(presentation.mode);
+  const configOptions = quinWorkspacePresentationToConfigOptions(presentation.mode);
   const totalDurationMs = Date.now() - startedAt;
-  logger.info("[luan-workspace-presentation] readWorkspacePresentation done", {
+  logger.info("[quin-workspace-presentation] readWorkspacePresentation done", {
     workspacePath: params.workspacePath,
     workspaceIdentity: params.workspaceIdentity ?? null,
     provider: params.provider,
@@ -56,7 +56,7 @@ export async function prepareWorkspaceWithLuanSessionService(params: {
   return {
     workspacePath: params.workspacePath,
     preparedSessionId: "",
-    version: "Luan Protocol/1",
+    version: "Quin Protocol/1",
     provider: params.provider,
     configOptions,
     slashCommands: presentation.slashCommands,

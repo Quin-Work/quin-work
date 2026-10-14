@@ -1,7 +1,7 @@
 import type {
   SettingsSyncAgent,
   SettingsSyncCategory,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export interface SettingsSyncSourceItem {
   id: string;

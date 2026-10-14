@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { Emitter } from "@luan/rpc";
-import type { IFileWatcherService } from "@luan/services";
-import type { FileWatchEvent } from "@luan/shared";
+import { Emitter } from "@quin/rpc";
+import type { IFileWatcherService } from "@quin/services";
+import type { FileWatchEvent } from "@quin/shared";
 import { describe, expect, it, vi } from "vitest";
 import {
   shouldReloadPptxPreviewForWatchEvent,

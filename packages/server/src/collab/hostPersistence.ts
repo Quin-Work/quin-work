@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { CollabPersistenceWriter } from "@luan/collab";
+import type { CollabPersistenceWriter } from "@quin/collab";
 
 /**
- * 宿主侧的主题落盘（PRD-Luan-Work.md FR-5.13：磁盘**单一序列化器**）。
+ * 宿主侧的主题落盘（PRD-Quin-Work.md FR-5.13：磁盘**单一序列化器**）。
  *
  * 由服务端为每个房间提供一个 writer：`CollabRoomRegistry` 是唯一的调用方，
  * 因此磁盘上每个房间只有一个写入路径（`AGENTS.md:41`）。
@@ -18,7 +18,7 @@ import type { CollabPersistenceWriter } from "@luan/collab";
  */
 
 export interface HostCollabPersistenceOptions {
-  /** 快照根目录（PRD 约定 `~/.luan/collab`）。 */
+  /** 快照根目录（PRD 约定 `~/.quin/collab`）。 */
   rootDir: string;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { RemoteTarget } from "@luan/shared";
+import type { RemoteTarget } from "@quin/shared";
 import { pushDynamicWorkflowUserModeToRemoteHosts } from "../src/host/remoteDynamicWorkflowUserMode.js";
 
 // DWG-21（docs/dynamic-workflow/launch.md「The user's choice」）：desktop-attached remote Host 读不到
@@ -14,10 +14,10 @@ describe("pushDynamicWorkflowUserModeToRemoteHosts（DWG-21）", () => {
     const ssh = agent();
     const docker = agent();
     const server = agent();
-    const targets: Array<{ target: RemoteTarget; luanAgentService: ReturnType<typeof agent> }> = [
-      { target: { kind: "ssh", host: "h", username: "u" }, luanAgentService: ssh },
-      { target: { kind: "docker", container: "c" }, luanAgentService: docker },
-      { target: { kind: "server", url: "https://s.example.com" }, luanAgentService: server },
+    const targets: Array<{ target: RemoteTarget; quinAgentService: ReturnType<typeof agent> }> = [
+      { target: { kind: "ssh", host: "h", username: "u" }, quinAgentService: ssh },
+      { target: { kind: "docker", container: "c" }, quinAgentService: docker },
+      { target: { kind: "server", url: "https://s.example.com" }, quinAgentService: server },
     ];
     await pushDynamicWorkflowUserModeToRemoteHosts(targets, "onDemand", vi.fn());
     expect(ssh.syncDynamicWorkflowUserMode).toHaveBeenCalledWith({ mode: "onDemand" });
@@ -28,7 +28,7 @@ describe("pushDynamicWorkflowUserModeToRemoteHosts（DWG-21）", () => {
   it("跟随服务端时推不带 mode 的信号", async () => {
     const ssh = agent();
     await pushDynamicWorkflowUserModeToRemoteHosts(
-      [{ target: { kind: "ssh", host: "h", username: "u" }, luanAgentService: ssh }],
+      [{ target: { kind: "ssh", host: "h", username: "u" }, quinAgentService: ssh }],
       undefined,
       vi.fn(),
     );
@@ -46,8 +46,8 @@ describe("pushDynamicWorkflowUserModeToRemoteHosts（DWG-21）", () => {
     await expect(
       pushDynamicWorkflowUserModeToRemoteHosts(
         [
-          { target: { kind: "wsl", distro: "Ubuntu" }, luanAgentService: broken },
-          { target: { kind: "ssh", host: "h", username: "u" }, luanAgentService: ok },
+          { target: { kind: "wsl", distro: "Ubuntu" }, quinAgentService: broken },
+          { target: { kind: "ssh", host: "h", username: "u" }, quinAgentService: ok },
         ],
         "disabled",
         onError,

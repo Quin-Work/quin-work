@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { DesktopCommandIds } from "@luan/shared";
+import { DesktopCommandIds } from "@quin/shared";
 import { EmbeddedWebsiteHeader } from "@/components/EmbeddedWebsiteHeader.js";
 
 const { executeDesktopCommand } = vi.hoisted(() => ({
@@ -14,7 +14,7 @@ vi.mock("@/hooks/usePlatform.js", () => ({
   usePlatform: () => ({ executeDesktopCommand }),
 }));
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: { formatMessage: ({ id }: { id: string }) => id },
   }),
 }));

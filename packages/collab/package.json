@@ -1,8 +1,8 @@
 {
-  "name": "@luan/collab",
+  "name": "@quin/collab",
   "version": "0.1.0",
   "private": true,
-  "description": "CRDT 协同引擎（PRD-Luan-Work.md FR-5）：房间、awareness、协议与磁盘单一序列化器",
+  "description": "CRDT 协同引擎（PRD-Quin-Work.md FR-5）：房间、awareness、协议与磁盘单一序列化器",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

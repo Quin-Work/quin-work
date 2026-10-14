@@ -1,4 +1,4 @@
-import type { AppSettings } from "@luan/shared";
+import type { AppSettings } from "@quin/shared";
 import type { ISettingService } from "./setting.js";
 
 export interface SettingServiceUpdatedEvent {

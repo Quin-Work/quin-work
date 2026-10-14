@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { BotsStateFile } from "@luan/shared";
+import type { BotsStateFile } from "@quin/shared";
 import {
   createBotsServiceHarness,
   createFeishuCallback,
@@ -49,13 +49,13 @@ describe("BOT-E2E-DT-01 deleted task recovery", () => {
       },
     });
     let deletionReads = 0;
-    h.luanTaskService.listDeletedTaskIds = async (params: unknown) => {
+    h.quinTaskService.listDeletedTaskIds = async (params: unknown) => {
       expect(params).toEqual({ workspacePath, workspaceIdentity: undefined });
       deletionReads += 1;
       return ["task-deleted"];
     };
     let resumeCalls = 0;
-    h.luanTaskService.resumeTask = async () => {
+    h.quinTaskService.resumeTask = async () => {
       resumeCalls += 1;
       throw new Error("deleted task must not resume");
     };

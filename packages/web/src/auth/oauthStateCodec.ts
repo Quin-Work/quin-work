@@ -1,6 +1,6 @@
-import { DEFAULT_LUAN_ENDPOINT_ORIGIN } from "@luan/shared";
+import { DEFAULT_QUIN_ENDPOINT_ORIGIN } from "@quin/shared";
 
-const PRODUCTION_WEB_REMOTE_ORIGIN = DEFAULT_LUAN_ENDPOINT_ORIGIN;
+const PRODUCTION_WEB_REMOTE_ORIGIN = DEFAULT_QUIN_ENDPOINT_ORIGIN;
 const WEB_REMOTE_PATHS = new Set(["/web-remote", "/web-remote/"]);
 const WEB_CALLBACK_PATHS = new Set(["/web-remote/callback", "/cn/share/callback", "/share/callback"]);
 const SHARE_PATH_PATTERN = /^\/(?:cn\/share|share)\/[A-Za-z0-9._~-]{1,512}$/u;

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { completeModelConfigDataSchema, modelConfigDataSchema } from "@luan/shared/model-config";
-import { capabilityPricingDataSchema } from "@luan/shared/model-pricing";
+import { completeModelConfigDataSchema, modelConfigDataSchema } from "@quin/shared/model-config";
+import { capabilityPricingDataSchema } from "@quin/shared/model-pricing";
 
 const complete = completeModelConfigDataSchema.shape;
 // 手动模式只冻结产品明确开放的叶子；新增系统字段默认不属于个人手动配置。

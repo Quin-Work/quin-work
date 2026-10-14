@@ -102,7 +102,7 @@ describe("marketing popup adapter", () => {
         buttons: [
           {
             text: { format: "html", content: "<b>Claim</b><script>bad()</script>" },
-            action: { type: "claim_luan_plan", args: { plan_id: "plan" } },
+            action: { type: "claim_quin_plan", args: { plan_id: "plan" } },
           },
         ],
       },

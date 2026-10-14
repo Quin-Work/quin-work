@@ -19,15 +19,15 @@ describe("dev desktop remote production-like script", () => {
     );
   });
 
-  it("macOS 默认应复用正式版 Luan Work remote cache", () => {
+  it("macOS 默认应复用正式版 Quin Work remote cache", () => {
     expect(resolveProductionRemoteAssetCacheDir({}, "darwin", "/Users/alice")).toBe(
-      "/Users/alice/Library/Application Support/Luan Work/remote-assets-cache",
+      "/Users/alice/Library/Application Support/Quin Work/remote-assets-cache",
     );
   });
 
-  it("Linux 默认应复用正式版 Luan Work remote cache", () => {
+  it("Linux 默认应复用正式版 Quin Work remote cache", () => {
     expect(resolveProductionRemoteAssetCacheDir({}, "linux", "/home/alice")).toBe(
-      "/home/alice/.config/Luan Work/remote-assets-cache",
+      "/home/alice/.config/Quin Work/remote-assets-cache",
     );
     expect(
       resolveProductionRemoteAssetCacheDir(
@@ -35,33 +35,33 @@ describe("dev desktop remote production-like script", () => {
         "linux",
         "/home/alice",
       ),
-    ).toBe("/home/alice/.config-custom/Luan Work/remote-assets-cache");
+    ).toBe("/home/alice/.config-custom/Quin Work/remote-assets-cache");
   });
 
-  it("Windows 默认应复用正式版 Luan Work remote cache", () => {
+  it("Windows 默认应复用正式版 Quin Work remote cache", () => {
     expect(
       resolveProductionRemoteAssetCacheDir(
         { APPDATA: "C:\\Users\\Alice\\AppData\\Roaming" },
         "win32",
         "C:\\Users\\Alice",
       ),
-    ).toBe("C:\\Users\\Alice\\AppData\\Roaming\\Luan Work\\remote-assets-cache");
+    ).toBe("C:\\Users\\Alice\\AppData\\Roaming\\Quin Work\\remote-assets-cache");
   });
 
   it("启动 env 应强制走 CDN，并允许显式 cache 覆盖", () => {
     const env = buildDesktopRemoteProdEnv(
       {
-        LUAN_ENV: "test",
-        LUAN_DEV_REMOTE_ASSET_USE_CDN: "0",
-        LUAN_REMOTE_ASSET_CACHE_DIR: "/tmp/custom-cache",
+        QUIN_ENV: "test",
+        QUIN_DEV_REMOTE_ASSET_USE_CDN: "0",
+        QUIN_REMOTE_ASSET_CACHE_DIR: "/tmp/custom-cache",
       },
       "darwin",
       "/Users/alice",
     );
 
-    expect(env.LUAN_ENV).toBe("production");
-    expect(env.LUAN_DEV_REMOTE_ASSET_USE_CDN).toBe("1");
-    expect(env.LUAN_REMOTE_ASSET_CACHE_DIR).toBe("/tmp/custom-cache");
+    expect(env.QUIN_ENV).toBe("production");
+    expect(env.QUIN_DEV_REMOTE_ASSET_USE_CDN).toBe("1");
+    expect(env.QUIN_REMOTE_ASSET_CACHE_DIR).toBe("/tmp/custom-cache");
   });
 
   it("Windows 下应使用 pnpm.cmd 启动", () => {

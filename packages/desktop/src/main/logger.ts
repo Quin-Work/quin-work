@@ -1,12 +1,12 @@
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatTimestamp } from "@luan/shared";
+import { formatTimestamp } from "@quin/shared";
 import { cleanupExpiredLogFiles, LOG_RETENTION_DAYS } from "./logRetention.js";
-import { getAppConfigDir, maybeThrowInjectedFsFault } from "@luan/services/node";
+import { getAppConfigDir, maybeThrowInjectedFsFault } from "@quin/services/node";
 
 function getLogDir() {
   const e2eLogDir =
-    process.env.LUAN_ENV === "test" ? process.env.LUAN_E2E_RUNTIME_LOG_DIR?.trim() : undefined;
+    process.env.QUIN_ENV === "test" ? process.env.QUIN_E2E_RUNTIME_LOG_DIR?.trim() : undefined;
   if (e2eLogDir) {
     return e2eLogDir;
   }
@@ -114,7 +114,7 @@ function writeDedicated(filePrefix: string, level: LogLevel, source: string, ...
 }
 
 /**
- * main 进程日志，默认写入 ~/.luan/v2/logs/YYYY-MM-DD.log；E2E 测试使用 worker 专属目录。
+ * main 进程日志，默认写入 ~/.quin/v2/logs/YYYY-MM-DD.log；E2E 测试使用 worker 专属目录。
  * 同时保留 console 输出方便开发调试
  */
 export const logger = {

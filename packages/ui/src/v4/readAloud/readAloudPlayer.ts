@@ -1,4 +1,4 @@
-// 朗读播放器（PRD-Luan-Work.md FR-14.8）：把一条回复分段合成、顺序播出来。
+// 朗读播放器（PRD-Quin-Work.md FR-14.8）：把一条回复分段合成、顺序播出来。
 //
 // 为什么是**模块级、按会话持有**的播放器而不是每行各一个 hook：
 //   · 语音是串行资源——两条消息同时播只会叠在一起，没人听得清；
@@ -10,9 +10,9 @@
 // 失败分类"这些不依赖浏览器就能钉住（见 `packages/ui/test/readAloudPlayer.test.ts`）。
 
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import type { CommandAck } from "@luan/shared/luan-protocol-v4";
-import { splitTextForSpeech } from "@luan/shared/luan-protocol-v4";
-import { fromBase64 } from "@luan/collab/protocol";
+import type { CommandAck } from "@quin/shared/quin-protocol-v4";
+import { splitTextForSpeech } from "@quin/shared/quin-protocol-v4";
+import { fromBase64 } from "@quin/collab/protocol";
 import { logger } from "@/logger.js";
 
 export interface ReadAloudSpeakPayload {

@@ -1,11 +1,11 @@
 # Formal Proof
 
-这是 Luan Work 的产品行为状态空间枚举器。当前版本聚焦对话场景里的 compact、fork、goal、消息队列和 query 编辑组合。
+这是 Quin Work 的产品行为状态空间枚举器。当前版本聚焦对话场景里的 compact、fork、goal、消息队列和 query 编辑组合。
 
 启动：
 
 ```sh
-pnpm --filter @luan/formal-proof dev
+pnpm --filter @quin/formal-proof dev
 ```
 
 打开：

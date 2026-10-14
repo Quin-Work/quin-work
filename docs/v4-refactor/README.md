@@ -12,7 +12,7 @@ Host/relay 转发连接与 topic；renderer/web 订阅 projection、发送 comma
   只代表当时状态。
 
 产品语义优先读 [Conversation Product Protocol](../conversation-product-protocol.md)，系统总览优先读
-[Luan Work Protocol](../luan-protocol.md) 与 [Message Flow](../architecture/message-flow.md)。
+[Quin Work Protocol](../quin-protocol.md) 与 [Message Flow](../architecture/message-flow.md)。
 
 ## 当前拓扑
 
@@ -22,7 +22,7 @@ Electron / Web / mobile remote
   |-- command(commandId, clientId, baseRevision, payload)
   `-- local draft / scroll / focus / optimistic overlay
           |
-          | @luan/rpc MessagePort / remote attachment
+          | @quin/rpc MessagePort / remote attachment
           v
 Host connection scope
   |-- trusted clientMode / connectionId
@@ -30,9 +30,9 @@ Host connection scope
   |-- runtime generation / stale subscription cleanup
   `-- no conversation reducer or second queue
           |
-          | @luan/shared/luan-protocol-v4 over stdio
+          | @quin/shared/quin-protocol-v4 over stdio
           v
-Luan Work CLI
+Quin Work CLI
   |-- transcript + session metadata + goal facts
   |-- V4 command inbox / durable input admission
   |-- ProductProjection + SessionsIndexProjection
@@ -63,13 +63,13 @@ projection。
 
 | 层 | 入口 |
 | --- | --- |
-| V4 schema | `packages/shared/src/luan-protocol-v4/` |
+| V4 schema | `packages/shared/src/quin-protocol-v4/` |
 | UI transport/store | `packages/ui/src/v4/agentConversationTransport.ts`、`conversationProjectionStore.ts`、`sessionDataLayer.ts` |
 | UI pane/commands | `packages/ui/src/v4/SessionPane.tsx`、`ConversationComposer.tsx` |
-| Host/service route | `packages/services/src/luan-agent/luanAgentConnectionScope.ts`、`luanAgentService.ts` |
-| CLI gateway | `apps/luan-cli/packages/bootstrap/src/luan-protocol-v4/v4-gateway.ts` |
+| Host/service route | `packages/services/src/quin-agent/quinAgentConnectionScope.ts`、`quinAgentService.ts` |
+| CLI gateway | `apps/quin-cli/packages/bootstrap/src/quin-protocol-v4/v4-gateway.ts` |
 | CLI projection | `product-projection.ts`、`sessions-index-projection.ts` |
-| CLI commands | `apps/luan-cli/packages/bootstrap/src/luan-protocol-v4/commands/` |
+| CLI commands | `apps/quin-cli/packages/bootstrap/src/quin-protocol-v4/commands/` |
 
 ## 文档索引
 

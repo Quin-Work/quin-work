@@ -227,7 +227,7 @@ test("Service Worker：不允许静默接管，只在界面要求时 skipWaiting
     false,
     "install 里不许 skipWaiting（那正是静默替换，FR-8.2 明确不要）",
   );
-  assert.match(sw, /luan-skip-waiting/u, "要认界面发来的接管请求");
+  assert.match(sw, /quin-skip-waiting/u, "要认界面发来的接管请求");
   assert.match(sw, /addEventListener\("message"/u);
   // 边界仍然成立：会话与实况数据不进缓存。
   assert.match(sw, /\/api\//u);

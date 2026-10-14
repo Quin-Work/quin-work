@@ -1,4 +1,4 @@
-import type { ModelSelectionView } from "@luan/provider";
+import type { ModelSelectionView } from "@quin/provider";
 import { describe, expect, it } from "vitest";
 import { resolveOffPeakClientConfig } from "../src/coding-plan-subscription/bigmodelCodingPlanSubscriptionProvider.js";
 
@@ -68,7 +68,7 @@ describe("resolveOffPeakClientConfig", () => {
     expect(
       resolveOffPeakClientConfig(
         {} as never,
-        { LUAN_OFFPEAK_MOCK: "1" } as NodeJS.ProcessEnv,
+        { QUIN_OFFPEAK_MOCK: "1" } as NodeJS.ProcessEnv,
         modelSelectionView,
       ),
     ).toEqual({ enabled: true, modelSelectionView, codingPlanActive: true });
@@ -78,7 +78,7 @@ describe("resolveOffPeakClientConfig", () => {
     expect(
       resolveOffPeakClientConfig(
         {} as never,
-        { LUAN_OFFPEAK_MOCK: "1", LUAN_OFFPEAK_MOCK_NO_PLAN: "1" } as NodeJS.ProcessEnv,
+        { QUIN_OFFPEAK_MOCK: "1", QUIN_OFFPEAK_MOCK_NO_PLAN: "1" } as NodeJS.ProcessEnv,
         modelSelectionView,
       ).codingPlanActive,
     ).toBe(false);

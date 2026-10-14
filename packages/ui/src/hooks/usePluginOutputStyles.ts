@@ -4,7 +4,7 @@ import { usePluginManagementStore } from "@/store/pluginManagementStore.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 
 /**
- * 可选的插件人设（PRD-Luan-Work.md FR-19.18）。
+ * 可选的插件人设（PRD-Quin-Work.md FR-19.18）。
  *
  * 为什么做成 hook 而不是让设置页各自读 store：插件清单要先 `initialize` 才有数据，
  * 而 `initialize` 需要 workspacePath/identity 与插件服务。缺了这一步的表现很隐蔽——

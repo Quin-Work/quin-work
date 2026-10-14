@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   TID_SETTINGS_IDENTITY_ADDRESS_STYLE,
   TID_SETTINGS_IDENTITY_ASSISTANT_NAME,
@@ -20,7 +20,7 @@ import {
   TID_SETTINGS_IDENTITY_SOUL_NAME,
   TID_SETTINGS_IDENTITY_SOUL_PROMPT,
   TID_SETTINGS_IDENTITY_USER_ADDRESS,
-} from "@luan/shared";
+} from "@quin/shared";
 import { SettingsRow } from "@/settings/SettingsPageParts.js";
 import {
   SETTINGS_SELECT_NONE,
@@ -30,7 +30,7 @@ import {
 import type { BehaviorVisibility, IdentityDraft } from "@/settings/identityEditing.js";
 
 /**
- * 「称呼与身份」的呈现块（PRD-Luan-Work.md FR-19.8）。
+ * 「称呼与身份」的呈现块（PRD-Quin-Work.md FR-19.8）。
  *
  * 这里不碰服务、不持有状态：读哪个文件、什么时候写、写失败怎么提示，
  * 都是容器的职责（与记忆详情的拆法一致）。
@@ -48,7 +48,7 @@ export function IdentityFormRows({
   draft: IdentityDraft;
   onChange: (next: Partial<IdentityDraft>) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <>
@@ -191,7 +191,7 @@ export function IdentityFormRows({
 }
 
 export function IdentityBehaviorVisibility({ visibility }: { visibility: BehaviorVisibility }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const hasAnything =
     visibility.effective.length > 0 ||
     visibility.clamped.length > 0 ||
@@ -283,7 +283,7 @@ export function IdentityScanWarnings({
     readonly source: string;
   }[];
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   if (hits.length === 0) return null;
 
   return (
@@ -324,7 +324,7 @@ export function IdentityFileActions({
   onImport: () => void;
   onOpenDirectory: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -378,7 +378,7 @@ export function IdentitySaveRow({
   saving: boolean;
   status: "idle" | "saved" | "error";
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">

@@ -246,7 +246,7 @@ describe("systemService", () => {
       ) => Promise<{ latencyMs: number; marker?: string }>>()
       .mockResolvedValueOnce({
         latencyMs: 19,
-        marker: "luan-intranet-lab",
+        marker: "quin-intranet-lab",
       });
     const service = createSystemService({
       serviceProbe,
@@ -258,7 +258,7 @@ describe("systemService", () => {
         {
           kind: "service",
           url: PROBE_SERVICE_URL,
-          expectedMarker: "luan-intranet-lab",
+          expectedMarker: "quin-intranet-lab",
         },
       ],
     });
@@ -283,7 +283,7 @@ describe("systemService", () => {
         reachable: true,
         attemptCount: 1,
         latencyMs: 19,
-        marker: "luan-intranet-lab",
+        marker: "quin-intranet-lab",
       },
     ]);
   });

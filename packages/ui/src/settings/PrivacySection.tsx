@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import type { NetworkActivityEntry } from "@luan/shared";
+import type { NetworkActivityEntry } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { useNetworkActivityService } from "@/hooks/useNetworkActivityService.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useLocaleFormatters } from "@/i18n/formatters.js";
 import { logger } from "@/logger.js";
 import { summarizeNetworkActivity } from "@/lib/networkActivityView.js";
 
 /**
- * 设置页「隐私」分节（PRD-Luan-Work.md FR-3.9）。
+ * 设置页「隐私」分节（PRD-Quin-Work.md FR-3.9）。
  *
  * 它回答的是用户唯一真会问的那个问题：**这台机器刚才往哪儿发过东西、有没有被拦**。
  * 数据来自 Host 的进程内缓冲（只记主机名，不记路径/参数/内容），经服务面读过来；
@@ -26,7 +26,7 @@ type PrivacyLoadState =
   | { status: "ready"; entries: readonly NetworkActivityEntry[] };
 
 export function PrivacySection() {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const formatters = useLocaleFormatters();
   const service = useNetworkActivityService();
   const [state, setState] = useState<PrivacyLoadState>({ status: "loading" });

@@ -1,11 +1,11 @@
-import { type ProviderCapability } from "@luan/provider";
-import { useLuanIntl } from "@/i18n/index.js";
+import { type ProviderCapability } from "@quin/provider";
+import { useQuinIntl } from "@/i18n/index.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { ModelOptionCheckbox } from "@/settings/model-provider-section/ProviderModelMetadataFields.js";
 
 /**
- * provider 的能力复选框（PRD-Luan-Work.md FR-3.14，N6 裁决）。
+ * provider 的能力复选框（PRD-Quin-Work.md FR-3.14，N6 裁决）。
  *
  * 「图像与视频均为可选，一个 provider 可以只做图像、只做视频、或两者都做」——
  * 这组复选框就是那句话的界面形态：勾了才会被对应能力的路由看见（FR-3.15）。
@@ -32,7 +32,7 @@ export function ProviderCapabilitiesField({
   onChange: (next: readonly ProviderCapability[]) => void;
   readOnly?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const label = (capability: ProviderCapability) =>
     intl.formatMessage({ id: `settings.modelProvider.capability.${capability}` });
 

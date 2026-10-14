@@ -1,7 +1,7 @@
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
-import type { Event, IDisposable } from "@luan/rpc";
-import type { RemoteUploadOptions } from "@luan/server/remote";
+import type { Event, IDisposable } from "@quin/rpc";
+import type { RemoteUploadOptions } from "@quin/server/remote";
 import { createRemotePromptAttachmentTransferService } from "../src/host/promptAttachmentTransferService.js";
 
 function createClosedStream(stdoutText = "") {

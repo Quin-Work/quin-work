@@ -3,19 +3,19 @@ import {
   SANDBOX_PRESET_NAMES,
   type SandboxPresetName,
   type SandboxSettings,
-} from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+} from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { Switch } from "@/components/ui/switch.js";
 
 /**
- * 沙箱档位（PRD-Luan-Work.md FR-6.5 / FR-6.6）。
+ * 沙箱档位（PRD-Quin-Work.md FR-6.5 / FR-6.6）。
  *
  * 两条与"普通设置项"不同的地方，都是刻意的：
  *
  * 1. **选项是开关而不是单选**。档位在配置里就是**一组预设名的并集**（逐轴取严），
  *    用单选表达会撒谎——它暗示"选一个、另外的关掉"，而实际语义是"加一个、只会更严"。
  *    开关列表还顺带把"我看到的就是生效的全部"讲清楚了。
- * 2. **界面要说清哪些轴今天拦不住**。`network-deny` 与 `strict` 在今天的 Luan 上
+ * 2. **界面要说清哪些轴今天拦不住**。`network-deny` 与 `strict` 在今天的 Quin 上
  *    **没有 OS 级强制**（见 `probeSandboxCapabilities`），只说档位会让用户以为进程出不去了。
  *    所以每个选项的说明里直接写"尚未强制"，而不是等用户去翻文档。
  */
@@ -27,7 +27,7 @@ export function SandboxSection({
   onSave: (next: SandboxSettings) => Promise<void>;
   sandbox: SandboxSettings | undefined;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   // 缺省显示**实际生效**的默认档（与 CLI 的 DefaultRuntimeConfig 一致），
   // 而不是空白——空白会让用户以为当前没有任何限制。
   const [presets, setPresets] = useState<readonly SandboxPresetName[]>(

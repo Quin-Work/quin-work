@@ -1,4 +1,4 @@
-import type { WorkspacePurpose } from "@luan/shared";
+import type { WorkspacePurpose } from "@quin/shared";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 
 export function getWorkspacePurpose(target: {

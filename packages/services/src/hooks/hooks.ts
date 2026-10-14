@@ -1,6 +1,6 @@
-import type { Hook, LuanWorkspaceHookTrustGrantResult } from "@luan/shared";
-import type { WorkspaceHookBundleSnapshotData } from "@luan/shared/workspace-hook-discovery";
-import { ServiceChannels } from "@luan/shared";
+import type { Hook, QuinWorkspaceHookTrustGrantResult } from "@quin/shared";
+import type { WorkspaceHookBundleSnapshotData } from "@quin/shared/workspace-hook-discovery";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface IHooksService {
@@ -33,7 +33,7 @@ export interface IHooksService {
     workspacePath: string;
     bundleDigest: string;
     hookDeclarationDigest: string;
-  }): Promise<LuanWorkspaceHookTrustGrantResult>;
+  }): Promise<QuinWorkspaceHookTrustGrantResult>;
 }
 
 export const IHooksService = createServiceDescriptor<IHooksService>(ServiceChannels.Hooks);

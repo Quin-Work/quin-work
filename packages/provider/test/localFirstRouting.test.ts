@@ -9,7 +9,7 @@ import {
 import type { ProviderCapability } from "../src/config/provider-data-schema.js";
 
 /**
- * 本地优先路由（PRD-Luan-Work.md FR-10.9）。
+ * 本地优先路由（PRD-Quin-Work.md FR-10.9）。
  *
  * PRD 的原话是「检测到可用本地模型时默认走本地；云端仅显式升级」。这里钉它的**可测形状**：
  *   ① 同能力下本地 provider 排在云端前面（链首即默认）；

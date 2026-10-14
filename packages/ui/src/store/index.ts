@@ -5,9 +5,9 @@
  * 广播频道前缀 "state:" 表示状态同步类消息。
  */
 import { create } from "zustand";
-import type { IBroadcastService, BroadcastMessage } from "@luan/services";
-import type { OAuthProviderId, UserInfo } from "@luan/shared";
-import type { CodingPlanResetType } from "@luan/shared";
+import type { IBroadcastService, BroadcastMessage } from "@quin/services";
+import type { OAuthProviderId, UserInfo } from "@quin/shared";
+import type { CodingPlanResetType } from "@quin/shared";
 import type { CodePreviewSettings } from "@/lib/codePreviewSettings.js";
 import type {
   CodingPlanQuotaResetUiEntries,
@@ -67,8 +67,8 @@ export interface LoginEntryAttempt {
   status: LoginEntryAttemptStatus;
 }
 
-const CODE_PREVIEW_SETTINGS_KEY = "luan-code-preview-settings";
-const PERFORMANCE_MODE_STORAGE_KEY = "luan-performance-mode";
+const CODE_PREVIEW_SETTINGS_KEY = "quin-code-preview-settings";
+const PERFORMANCE_MODE_STORAGE_KEY = "quin-performance-mode";
 
 function loadCodePreviewSettings(): CodePreviewSettings {
   try {
@@ -99,7 +99,7 @@ function loadPerformanceMode(): boolean {
 // State 定义
 // ============================================================================
 
-export interface LuanState {
+export interface QuinState {
   /** 展示详情偏好，不改变 Agent 权限或执行能力。 */
   interfaceMode: InterfaceMode;
   setInterfaceMode: (mode: InterfaceMode) => void;
@@ -227,7 +227,7 @@ const STATE_CHANNEL_PREFIX = "state:";
  *
  * @param broadcastService - 广播服务。Desktop 走 RPC，Web 可传 no-op 实现
  */
-export function createLuanStore(
+export function createQuinStore(
   broadcastService: IBroadcastService,
   options: {
     initialIsRestoringOAuthSession?: boolean;
@@ -239,7 +239,7 @@ export function createLuanStore(
   let cleanupSystemThemeListener: (() => void) | null = null;
   let syncSystemThemeListener = (_theme: Theme) => {};
 
-  const useStore = create<LuanState>()((set, get) => ({
+  const useStore = create<QuinState>()((set, get) => ({
     interfaceMode: normalizeInterfaceMode(readSafeLocalStorage(INTERFACE_MODE_STORAGE_KEY)),
     setInterfaceMode: (mode) => {
       const interfaceMode = normalizeInterfaceMode(mode);
@@ -254,19 +254,19 @@ export function createLuanStore(
     },
     // 默认主题统一收敛到 Zai dark，避免首次启动时 store 与其他主题入口表现不一致。
     // 仍然优先尊重 localStorage 中已保存的用户选择，不覆盖已有偏好。
-    theme: normalizeThemePreference((readSafeLocalStorage("luan-theme") as Theme) || "zai-dark"),
+    theme: normalizeThemePreference((readSafeLocalStorage("quin-theme") as Theme) || "zai-dark"),
     setTheme: (theme: Theme) => {
       const normalizedTheme = normalizeThemePreference(theme);
-      writeSafeLocalStorage("luan-theme", normalizedTheme);
+      writeSafeLocalStorage("quin-theme", normalizedTheme);
       syncSystemThemeListener(normalizedTheme);
       applyTheme(normalizedTheme);
 
       set({ theme: normalizedTheme });
     },
 
-    locale: readSafeLocalStorage("luan-locale") || "zh-CN",
+    locale: readSafeLocalStorage("quin-locale") || "zh-CN",
     setLocale: (locale: string) => {
-      writeSafeLocalStorage("luan-locale", locale);
+      writeSafeLocalStorage("quin-locale", locale);
       set({ locale });
     },
 
@@ -499,4 +499,4 @@ export function createLuanStore(
   return useStore;
 }
 
-export type LuanStore = ReturnType<typeof createLuanStore>;
+export type QuinStore = ReturnType<typeof createQuinStore>;

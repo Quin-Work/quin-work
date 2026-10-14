@@ -1,15 +1,15 @@
 import {
   BIGMODEL_PROVIDER_ID,
   BUILTIN_MODEL_PROVIDER_IDS,
-  DEFAULT_LUAN_ENDPOINT_ORIGIN,
+  DEFAULT_QUIN_ENDPOINT_ORIGIN,
   isTrustedCodingPlanWebviewOrigin,
   isZaiCodingPlanProviderId,
-  normalizeLuanEndpointOrigin,
-  type LuanEnv,
-  LUAN_ENV,
+  normalizeQuinEndpointOrigin,
+  type QuinEnv,
+  QUIN_ENV,
   ZAI_PROVIDER_ID,
-} from "@luan/shared";
-import type { CodingPlanWebviewLocale } from "@luan/shared";
+} from "@quin/shared";
+import type { CodingPlanWebviewLocale } from "@quin/shared";
 import type { CodingPlanFunnelContext } from "@/lib/codingPlanFunnelTelemetry.js";
 import type { CodingPlanProviderId } from "@/settings/model-provider-section/constants.js";
 
@@ -18,7 +18,7 @@ export type CodingPlanPurchaseAudience = "personal" | "team";
 
 export interface CodingPlanEmbeddedCredentials {
   zaiAccessToken?: string | null;
-  luanJwtToken?: string | null;
+  quinJwtToken?: string | null;
   bigmodelAccessToken?: string | null;
 }
 
@@ -56,16 +56,16 @@ export interface ResolveCodingPlanEmbeddedOriginOptions {
   endpointOrigin: string;
   e2eStoreBridgeEnabled?: boolean;
   overrideOrigin?: string | null;
-  luanEnv?: LuanEnv;
+  quinEnv?: QuinEnv;
 }
 
 export const CODING_PLAN_WEBVIEW_OVERRIDE_ENV_KEY = "VITE_CODING_PLAN_WEBVIEW_ORIGIN";
 const CODING_PLAN_WEBVIEW_CREDENTIAL_LOCAL_STORAGE_KEYS = [
   "oauth:zai:access_token",
-  "luanjwttoken",
+  "quinjwttoken",
   "oauth:bigmodel:access_token",
 ] as const;
-const CODING_PLAN_REPORT_CONTEXT_STORAGE_KEY = "luan:coding-plan:report-context";
+const CODING_PLAN_REPORT_CONTEXT_STORAGE_KEY = "quin:coding-plan:report-context";
 
 export function resolveCodingPlanWebsiteProvider(
   providerId: CodingPlanProviderId,
@@ -81,23 +81,23 @@ export function resolveCodingPlanEmbeddedOrigin({
   endpointOrigin,
   e2eStoreBridgeEnabled,
   overrideOrigin,
-  luanEnv = LUAN_ENV,
+  quinEnv = QUIN_ENV,
 }: ResolveCodingPlanEmbeddedOriginOptions): string {
   const normalizedOverride = overrideOrigin?.trim();
   if (
     normalizedOverride &&
     isTrustedCodingPlanWebviewOrigin(normalizedOverride, { e2eStoreBridgeEnabled })
   ) {
-    return normalizeLuanEndpointOrigin(normalizedOverride);
+    return normalizeQuinEndpointOrigin(normalizedOverride);
   }
-  // Bug 原因：本地开发默认注入 LUAN_ENV=production，不能仅凭 Vite DEV 就打开未启动的官网本地页。
-  if (dev && luanEnv === "test") {
+  // Bug 原因：本地开发默认注入 QUIN_ENV=production，不能仅凭 Vite DEV 就打开未启动的官网本地页。
+  if (dev && quinEnv === "test") {
     return "http://localhost:3000";
   }
-  const normalizedEndpointOrigin = normalizeLuanEndpointOrigin(endpointOrigin);
+  const normalizedEndpointOrigin = normalizeQuinEndpointOrigin(endpointOrigin);
   return isTrustedCodingPlanWebviewOrigin(normalizedEndpointOrigin, { e2eStoreBridgeEnabled })
     ? normalizedEndpointOrigin
-    : DEFAULT_LUAN_ENDPOINT_ORIGIN;
+    : DEFAULT_QUIN_ENDPOINT_ORIGIN;
 }
 
 export function buildCodingPlanEmbeddedWebviewUrl({
@@ -118,7 +118,7 @@ export function buildCodingPlanEmbeddedWebviewUrl({
   audience?: CodingPlanPurchaseAudience;
   teamPlanKey?: string | null;
 }): string {
-  const url = new URL("/coding-plan", normalizeLuanEndpointOrigin(origin));
+  const url = new URL("/coding-plan", normalizeQuinEndpointOrigin(origin));
   url.searchParams.set("provider", provider);
   url.searchParams.set("embedded", "app");
   url.searchParams.set("lang", codingPlanLocaleToWebsiteLang(locale));
@@ -180,7 +180,7 @@ export function createCodingPlanAuthInjectionScript({
   provider: CodingPlanWebsiteProvider;
   credentials: CodingPlanEmbeddedCredentials;
   theme: CodingPlanEmbeddedTheme;
-  // App 当前 locale，写入 window.__luanLang__ 供 luanBridge.getLang() 读取，
+  // App 当前 locale，写入 window.__quinLang__ 供 quinBridge.getLang() 读取，
   // 并附带在 auth-ready 事件 detail 里让官网一次性同步初始语言。
   locale: CodingPlanWebviewLocale | null;
   reportContext?: CodingPlanEmbeddedReportContext | null;
@@ -189,16 +189,16 @@ export function createCodingPlanAuthInjectionScript({
     provider === "zai"
       ? {
           "oauth:zai:access_token": credentials.zaiAccessToken?.trim() || null,
-          luanjwttoken: credentials.luanJwtToken?.trim() || null,
+          quinjwttoken: credentials.quinJwtToken?.trim() || null,
           "oauth:bigmodel:access_token": null,
         }
       : {
           "oauth:zai:access_token": null,
-          // luanjwttoken 是 luan-plan 域通用凭证（BigModel OAuth callback 同样落盘），
+          // quinjwttoken 是 quin-plan 域通用凭证（BigModel OAuth callback 同样落盘），
           // 官网用它查 billing/balance 判定 Start Plan 是否使用中；BigModel 分支缺失注入
           // 会导致官网 Start Plan 卡因查不到权益而误显示「已过期」。业务接口仍走
           // oauth:bigmodel:access_token，互不污染。
-          luanjwttoken: credentials.luanJwtToken?.trim() || null,
+          quinjwttoken: credentials.quinJwtToken?.trim() || null,
           "oauth:bigmodel:access_token": credentials.bigmodelAccessToken?.trim() || null,
         };
   const storageUpdates = Object.entries(values)
@@ -213,20 +213,20 @@ export function createCodingPlanAuthInjectionScript({
 
   return `(() => {
   ${storageUpdates}
-  const luanTheme = ${JSON.stringify(theme)};
-  document.documentElement.classList.toggle("dark", luanTheme === "zai-dark");
-  document.documentElement.classList.toggle("theme-zai-light", luanTheme === "zai-light");
-  document.documentElement.classList.toggle("theme-zai-dark", luanTheme === "zai-dark");
-  localStorage.setItem("luan-theme", luanTheme);
-  localStorage.setItem("luan:coding-plan:embedded", "app");
-  // 写入当前 App locale，供官网 luanBridge.getLang() 读取。
+  const quinTheme = ${JSON.stringify(theme)};
+  document.documentElement.classList.toggle("dark", quinTheme === "zai-dark");
+  document.documentElement.classList.toggle("theme-zai-light", quinTheme === "zai-light");
+  document.documentElement.classList.toggle("theme-zai-dark", quinTheme === "zai-dark");
+  localStorage.setItem("quin-theme", quinTheme);
+  localStorage.setItem("quin:coding-plan:embedded", "app");
+  // 写入当前 App locale，供官网 quinBridge.getLang() 读取。
   // 注意：这是注入 webview 执行的原始 JS，不能用 TS 语法（如 as any）。
-  window.__luanLang__ = ${JSON.stringify(resolvedLocale)};
-  const luanReportContext = ${JSON.stringify(normalizedReportContext)};
-  window.__luanReportContext__ = luanReportContext;
-  localStorage.setItem(${JSON.stringify(CODING_PLAN_REPORT_CONTEXT_STORAGE_KEY)}, JSON.stringify(luanReportContext));
-  window.dispatchEvent(new CustomEvent("luan-coding-plan-auth-ready", {
-    detail: { ...${JSON.stringify({ provider, locale: resolvedLocale })}, reportContext: luanReportContext },
+  window.__quinLang__ = ${JSON.stringify(resolvedLocale)};
+  const quinReportContext = ${JSON.stringify(normalizedReportContext)};
+  window.__quinReportContext__ = quinReportContext;
+  localStorage.setItem(${JSON.stringify(CODING_PLAN_REPORT_CONTEXT_STORAGE_KEY)}, JSON.stringify(quinReportContext));
+  window.dispatchEvent(new CustomEvent("quin-coding-plan-auth-ready", {
+    detail: { ...${JSON.stringify({ provider, locale: resolvedLocale })}, reportContext: quinReportContext },
   }));
 })()`;
 }
@@ -281,13 +281,13 @@ export function createCodingPlanCredentialClearScript(): string {
     localStorage.removeItem(key);
   }
   localStorage.removeItem(${JSON.stringify(CODING_PLAN_REPORT_CONTEXT_STORAGE_KEY)});
-  delete window.__luanReportContext__;
+  delete window.__quinReportContext__;
 })()`;
 }
 
 export function createCodingPlanScrollbarHideScript(): string {
   return `(() => {
-  const styleId = "luan-coding-plan-hide-scrollbar";
+  const styleId = "quin-coding-plan-hide-scrollbar";
   if (document.getElementById(styleId)) return;
   const style = document.createElement("style");
   style.id = styleId;
@@ -313,24 +313,24 @@ body::-webkit-scrollbar,
 /**
  * 生成「更新 webview 当前 locale」的注入脚本。
  * App locale 运行时变化时对 webview executeJavaScript 此脚本：
- * 重写 window.__luanLang__ 并派发 luan-coding-plan-lang-change 事件，
- * 官网侧（luanBridge.onLangChange 或 window 监听）据此无感切换语言。
+ * 重写 window.__quinLang__ 并派发 quin-coding-plan-lang-change 事件，
+ * 官网侧（quinBridge.onLangChange 或 window 监听）据此无感切换语言。
  */
 export function createCodingPlanLangInjectionScript(locale: CodingPlanWebviewLocale): string {
   const resolvedLocale: CodingPlanWebviewLocale = locale === "zh-CN" ? "zh-CN" : "en-US";
   return `(() => {
   // 注意：注入 webview 执行的原始 JS，不能用 TS 语法（如 as any）。
-  window.__luanLang__ = ${JSON.stringify(resolvedLocale)};
-  window.dispatchEvent(new CustomEvent("luan-coding-plan-lang-change", {
+  window.__quinLang__ = ${JSON.stringify(resolvedLocale)};
+  window.dispatchEvent(new CustomEvent("quin-coding-plan-lang-change", {
     detail: ${JSON.stringify({ locale: resolvedLocale })},
   }));
 })()`;
 }
 
 export function getCodingPlanCredentialKeys(provider: CodingPlanWebsiteProvider): string[] {
-  // luanjwttoken 对两个 provider 都加载：它是 luan-plan 域通用凭证，
-  // BigModel OAuth callback 同样落盘（见 resolveBigModelStartPlanLuanJwt）。
+  // quinjwttoken 对两个 provider 都加载：它是 quin-plan 域通用凭证，
+  // BigModel OAuth callback 同样落盘（见 resolveBigModelStartPlanQuinJwt）。
   return provider === "zai"
-    ? [`oauth:${ZAI_PROVIDER_ID}:access_token`, "luanjwttoken"]
-    : [`oauth:${BIGMODEL_PROVIDER_ID}:access_token`, "luanjwttoken"];
+    ? [`oauth:${ZAI_PROVIDER_ID}:access_token`, "quinjwttoken"]
+    : [`oauth:${BIGMODEL_PROVIDER_ID}:access_token`, "quinjwttoken"];
 }

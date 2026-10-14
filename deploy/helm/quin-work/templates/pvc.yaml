@@ -1,0 +1,29 @@
+{{- if .Values.persistence.enabled }}
+{{/*
+  状态卷：凭据、账号库、审计日志、分享与制品、任务索引全在里面。
+  访问模式固定 RWO —— 服务端是单实例（见 values.yaml 的说明），给 RWX 只会掩盖这个事实。
+*/}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "quin-work.fullname" . }}
+  labels:
+    {{- include "quin-work.labels" . | nindent 4 }}
+  {{- with .Values.persistence.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  accessModes:
+    {{- toYaml .Values.persistence.accessModes | nindent 4 }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.size | quote }}
+  {{- if .Values.persistence.storageClass }}
+  {{- if (eq "-" .Values.persistence.storageClass) }}
+  storageClassName: ""
+  {{- else }}
+  storageClassName: {{ .Values.persistence.storageClass | quote }}
+  {{- end }}
+  {{- end }}
+{{- end }}

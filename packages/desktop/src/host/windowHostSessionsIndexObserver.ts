@@ -1,5 +1,5 @@
-import type { IDisposable } from "@luan/rpc";
-import { LUAN_AGENT_RUNTIME_UNAVAILABLE_CODE, type ILuanAgentService } from "@luan/services";
+import type { IDisposable } from "@quin/rpc";
+import { QUIN_AGENT_RUNTIME_UNAVAILABLE_CODE, type IQuinAgentService } from "@quin/services";
 import {
   PROTOCOL_V4_LIMITS,
   sessionsIndexTopic,
@@ -8,21 +8,21 @@ import {
   type SessionsIndexTopicFrame,
   type SessionsIndexTopicWireCandidate,
   type SessionSummary,
-} from "@luan/shared/luan-protocol-v4";
+} from "@quin/shared/quin-protocol-v4";
 
 const SUBSCRIBER_SCOPE = "window-controller";
 const MAX_STAGED_WIRES = 1_024;
 const MAX_STAGED_BYTES = 32 * 1024 * 1024;
 
 type SessionsIndexAgentService = Pick<
-  ILuanAgentService,
+  IQuinAgentService,
   | "subscribeSessionsIndexV4"
   | "resyncSessionsIndexV4"
   | "unsubscribeSessionsIndexV4"
   | "onDynamicSessionsIndexFrame"
   | "onAgentRuntimeRestarted"
 > &
-  Partial<Pick<ILuanAgentService, "onAgentRuntimeLifecycle">>;
+  Partial<Pick<IQuinAgentService, "onAgentRuntimeLifecycle">>;
 
 export interface WindowHostSessionsIndexObserver {
   start(): Promise<void>;
@@ -33,7 +33,7 @@ function isRuntimeUnavailableError(error: unknown): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
-    (error as { code?: unknown }).code === LUAN_AGENT_RUNTIME_UNAVAILABLE_CODE
+    (error as { code?: unknown }).code === QUIN_AGENT_RUNTIME_UNAVAILABLE_CODE
   );
 }
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { Emitter } from "@luan/rpc";
-import type { IModelSelectionService, ModelSelectionView } from "@luan/services";
+import { Emitter } from "@quin/rpc";
+import type { IModelSelectionService, ModelSelectionView } from "@quin/services";
 import { describe, expect, it, vi } from "vitest";
 import {
   resolveModelSelectionReadinessStatus,

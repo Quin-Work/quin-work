@@ -5,7 +5,7 @@ import {
   type RemoteTarget,
   type WindowHostAttachmentScope,
   type WindowHostRemoteWorkspaceDescriptor,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export interface WindowRemoteAssetDirs {
   mockCdnDir?: string;

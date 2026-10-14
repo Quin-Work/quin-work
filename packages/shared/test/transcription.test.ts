@@ -21,7 +21,7 @@ import {
 } from "../src/transcription.js";
 
 /**
- * 语音转写（PRD-Luan-Work.md FR-14.1 / FR-14.3）的契约。
+ * 语音转写（PRD-Quin-Work.md FR-14.1 / FR-14.3）的契约。
  *
  * 这个模块本身几乎没有状态，价值全在「边界」上，所以测试分三组：
  * 1. **白名单与端点**：扩展名名单、MIME 映射、25 MB 上限——名单外不猜格式。
@@ -31,7 +31,7 @@ import {
  *    （`{ amount: 0 }` 是免费，`{ unknown: true }` 是未知——不能混写、不能缺）。
  */
 
-const BOUNDARY = "----luan-boundary-1234567890";
+const BOUNDARY = "----quin-boundary-1234567890";
 const CRLF = "\r\n";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -152,7 +152,7 @@ test("multipart 正文：boundary、字段顺序、文件部件与终止符逐�
     boundary: BOUNDARY,
     fileFieldName: "file",
     file: { bytes: fileBytes, fileName: "meeting.wav", mimeType: "audio/wav" },
-    fields: { model: "whisper-1", language: "zh", prompt: "专有名词：鸾鸟" },
+    fields: { model: "whisper-1", language: "zh", prompt: "专有名词：Quin" },
   });
   const headText =
     `--${BOUNDARY}${CRLF}` +
@@ -160,7 +160,7 @@ test("multipart 正文：boundary、字段顺序、文件部件与终止符逐�
     `--${BOUNDARY}${CRLF}` +
     `Content-Disposition: form-data; name="language"${CRLF}${CRLF}zh${CRLF}` +
     `--${BOUNDARY}${CRLF}` +
-    `Content-Disposition: form-data; name="prompt"${CRLF}${CRLF}专有名词：鸾鸟${CRLF}` +
+    `Content-Disposition: form-data; name="prompt"${CRLF}${CRLF}专有名词：Quin${CRLF}` +
     `--${BOUNDARY}${CRLF}` +
     `Content-Disposition: form-data; name="file"; filename="meeting.wav"${CRLF}` +
     `Content-Type: audio/wav${CRLF}`;
@@ -240,14 +240,14 @@ test("转写输入：完整合法输入通过且字符串字段被裁剪", () =>
   const parsed = transcribeAudioInputSchema.safeParse({
     path: "  recordings/会议.m4a  ",
     language: " zh ",
-    prompt: "  专有名词：鸾鸟、Luan  ",
+    prompt: "  专有名词：Quin、Quin  ",
     provider_id: "  openai  ",
   });
   if (!parsed.success) assert.fail("完整合法输入被拒");
   assert.deepEqual(parsed.data, {
     path: "recordings/会议.m4a",
     language: "zh",
-    prompt: "专有名词：鸾鸟、Luan",
+    prompt: "专有名词：Quin、Quin",
     provider_id: "openai",
   });
   // 只有 path 必填

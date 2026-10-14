@@ -34,8 +34,8 @@ json_extract_scalar(attributes, '$["error.cause.code"]')
 json_extract_scalar(attributes, '$["error.cause.message"]')
 ```
 
-可将这些字段与 `luan.model_attempt.error_category`、
-`luan.model_attempt.failure_stage`、HTTP 状态码和 request/session id 一起聚合。
+可将这些字段与 `quin.model_attempt.error_category`、
+`quin.model_attempt.failure_stage`、HTTP 状态码和 request/session id 一起聚合。
 
 ## Todo103 合入边界与验收
 

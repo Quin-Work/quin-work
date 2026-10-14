@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LuanTaskMeta } from "@luan/shared";
+import type { QuinTaskMeta } from "@quin/shared";
 import {
   armTaskListMembershipRefreshHoldForE2E,
   fetchTaskListMembershipSets,
@@ -7,10 +7,10 @@ import {
   releaseTaskListMembershipRefreshHoldForE2E,
 } from "@/lib/taskListMembershipSets.js";
 
-function task(taskId: string, overrides: Partial<LuanTaskMeta> = {}): LuanTaskMeta {
+function task(taskId: string, overrides: Partial<QuinTaskMeta> = {}): QuinTaskMeta {
   return {
     taskId,
-    traceId: `trace-${taskId}` as LuanTaskMeta["traceId"],
+    traceId: `trace-${taskId}` as QuinTaskMeta["traceId"],
     title: taskId,
     workspacePath: "/ws",
     createdAt: 1,

@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- host process 统一处理 main↔host 生命周期、日志、Luan Agent，拆分前先保持跨进程消息收口。 */
+/* eslint-disable max-lines -- host process 统一处理 main↔host 生命周期、日志、Quin Agent，拆分前先保持跨进程消息收口。 */
 import {
   type HostAgentProcessErrorResponse,
   type HostAgentProcessExceptionResponse,
@@ -9,19 +9,19 @@ import {
   type RemoteTarget,
   type TaskRealtimeHostDeliveryKind,
   type WorkspacePurpose,
-  formatLuanHostProcessName,
+  formatQuinHostProcessName,
   HostMessageTypes,
   hostResponseMessageSchema,
   HostResponseTypes,
   InternalChannels,
-  RUNTIME_LUAN_DEBUG,
-  LUAN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
-} from "@luan/shared";
+  RUNTIME_QUIN_DEBUG,
+  QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
+} from "@quin/shared";
 import type {
   PluginSandboxHandle,
   PluginSandboxRegisterRequestPayload,
   PluginSandboxRegisterResultPayload,
-} from "@luan/shared/mcp-apps";
+} from "@quin/shared/mcp-apps";
 import type { UtilityProcess as ElectronUtilityProcess, MessagePortMain } from "electron";
 import {
   app,
@@ -75,8 +75,8 @@ export interface HostInitMessage {
     workspaceIdentity?: string;
   }>;
   agentSpawnFallbackCwd?: string;
-  /** Main 解析后的 Luan Built-in Provider Config 路径；Host/Services 不感知 Electron 安装布局。 */
-  luanBuiltinProviderConfigFilePath: string;
+  /** Main 解析后的 Quin Built-in Provider Config 路径；Host/Services 不感知 Electron 安装布局。 */
+  quinBuiltinProviderConfigFilePath: string;
   /** Main 提前异步采集并过滤的本机 runtime 环境；只允许传给 InitLocal。 */
   runtimeProcessEnvPatch?: Record<string, string>;
 }
@@ -241,26 +241,26 @@ export function spawnHostProcess(
   const hostId = randomUUID();
   const glmBinaryPath = resolveBundledGlmBinaryPath();
   const execArgv = [
-    ...(RUNTIME_LUAN_DEBUG ? [`--inspect-brk=${RUNTIME_LUAN_DEBUG}`] : []),
+    ...(RUNTIME_QUIN_DEBUG ? [`--inspect-brk=${RUNTIME_QUIN_DEBUG}`] : []),
     "--no-warnings",
   ];
   const child = electronUtilityProcess.fork(hostModulePath, [], {
-    serviceName: formatLuanHostProcessName(label),
+    serviceName: formatQuinHostProcessName(label),
     execArgv,
     env: {
       ...buildHostProcessEnv(dependencies.hostProcessLocalEnv),
       ...buildHostE2ECoverageEnv(),
-      LUAN_PROCESS_LABEL: label,
+      QUIN_PROCESS_LABEL: label,
       // macOS-only: the Computer Use Helper launcher runs inside this forked host utilityProcess, whose
-      // code-signing identity is a nested Electron helper (NOT dev.luan.app). Publish THIS (main
-      // Electron) process's pid — which IS dev.luan.app — so helperLauncher passes it as
+      // code-signing identity is a nested Electron helper (NOT dev.quin.app). Publish THIS (main
+      // Electron) process's pid — which IS dev.quin.app — so helperLauncher passes it as
       // `--launcher-pid` and the Helper's signature/peer verification succeeds instead of
       // health-timing out. Env-name mirror of services' LAUNCHER_PID_ENV. Not set on
       // Windows/Linux (CUA is macOS-only; nothing reads it there) to keep the host env pristine.
-      ...(process.platform === "darwin" ? { LUAN_CUA_LAUNCHER_PID: String(process.pid) } : {}),
+      ...(process.platform === "darwin" ? { QUIN_CUA_LAUNCHER_PID: String(process.pid) } : {}),
       ...(dependencies.desktopContextPromptEnabled
         ? {
-            [LUAN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV]: dependencies.desktopContextPromptEnabled()
+            [QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV]: dependencies.desktopContextPromptEnabled()
               ? "1"
               : "0",
           }
@@ -631,7 +631,7 @@ export function spawnHostProcess(
           type: HostMessageTypes.BotRemoteWorkspaceRuntimePort,
           requestId: request.requestId,
           ok: false,
-          // Bugfix: 远端 Bot 不能在缺少 runtime bridge 时回落到本地 Luan Agent，
+          // Bugfix: 远端 Bot 不能在缺少 runtime bridge 时回落到本地 Quin Agent，
           // 否则会把 remote workspace 的任务写到本地并触发错误模型。
           error: "未注入 Bot 远端 workspace runtime 处理器。",
         });
@@ -772,7 +772,7 @@ export function disposeHostProcess(
   }
 
   // host 收到 Dispose 后需要等待 agent 进程树的 SIGTERM/SIGKILL 兜底完成。
-  // 如果 main 仍按 150/300ms 强杀 host，host 会先退出，luan-cli/app-server 子进程就可能被 init 接管成孤儿。
+  // 如果 main 仍按 150/300ms 强杀 host，host 会先退出，quin-cli/app-server 子进程就可能被 init 接管成孤儿。
   const effectiveForceKillDelayMs = Math.max(forceKillDelayMs, 3_500);
   const killTimer = setTimeout(() => {
     disposingHostProcessTimers.delete(child);

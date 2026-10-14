@@ -3,7 +3,7 @@ import {
   TID_V4_COMPOSER_SEND,
   TID_V4_SESSION_PANE,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import { clearAppData } from "../../../helpers/desktop-app.js";
 import {
   clickV4Stop,
@@ -116,13 +116,13 @@ async function setPaneComposerText(paneTestId: string, text: string): Promise<vo
           const bridge = (
             input as
               | (HTMLElement & {
-                  __luanLexicalInputE2E?: {
+                  __quinLexicalInputE2E?: {
                     getText: () => string;
                     setText: (value: string) => void;
                   };
                 })
               | undefined
-          )?.__luanLexicalInputE2E;
+          )?.__quinLexicalInputE2E;
           if (!bridge) return false;
           bridge.setText(nextText);
           return bridge.getText() === nextText;

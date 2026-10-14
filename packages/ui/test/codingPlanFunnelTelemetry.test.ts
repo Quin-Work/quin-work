@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ProviderSettingsProviderView, ProviderSettingsView } from "@luan/services";
-import { BUILTIN_MODEL_PROVIDER_IDS, type IPlatformService } from "@luan/shared";
+import type { ProviderSettingsProviderView, ProviderSettingsView } from "@quin/services";
+import { BUILTIN_MODEL_PROVIDER_IDS, type IPlatformService } from "@quin/shared";
 import { reportPresetSubscriptionSuccess } from "@/settings/model-provider-section/oauthActions.js";
 import { buildCodingPlanEmbeddedReportContext } from "@/settings/model-provider-section/codingPlanEmbeddedWebview.js";
 import {

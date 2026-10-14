@@ -6,12 +6,12 @@ import {
   ChannelServer,
   ChannelClient,
   type ISocket,
-} from "@luan/rpc";
+} from "@quin/rpc";
 import {
-  ILuanAgentService,
-  createLuanAgentConnectionScope,
+  IQuinAgentService,
+  createQuinAgentConnectionScope,
   type ServiceCollection,
-} from "@luan/services";
+} from "@quin/services";
 
 /**
  * Wrap process.stdin/stdout as an ISocket for RPC communication.
@@ -69,9 +69,9 @@ export function createStdioServer(
   const channelServer = new ChannelServer(protocol, "stdio");
   const reverseClient = onReverseClientReady ? new ChannelClient(protocol) : undefined;
   if (reverseClient) onReverseClientReady?.(reverseClient);
-  const agentService = services.getOptional(ILuanAgentService);
+  const agentService = services.getOptional(IQuinAgentService);
   const connectionScope = agentService
-    ? createLuanAgentConnectionScope(agentService, {
+    ? createQuinAgentConnectionScope(agentService, {
         connectionId: `server-stdio-${randomUUID()}`,
         clientMode: "desktop-continuous",
         role: "trusted-host-relay",
@@ -80,7 +80,7 @@ export function createStdioServer(
   services.exposeOnChannelServer(
     channelServer,
     connectionScope
-      ? new Map([[ILuanAgentService.channelName, connectionScope.service]])
+      ? new Map([[IQuinAgentService.channelName, connectionScope.service]])
       : new Map(),
   );
   let stopPromise: Promise<void> | undefined;

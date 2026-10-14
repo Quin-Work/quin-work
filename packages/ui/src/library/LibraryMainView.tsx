@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
-import type { LibraryEntry, LibraryItem, LibrarySearchHit, LibraryTree } from "@luan/services";
+import type { LibraryEntry, LibraryItem, LibrarySearchHit, LibraryTree } from "@quin/services";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useLibraryService } from "@/hooks/useLibraryService.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { toast } from "@/components/ui/toast.js";
 import { LibraryAddLinkDialog } from "@/library/LibraryAddLinkDialog.js";
@@ -43,7 +43,7 @@ export interface LibraryMainViewProps {
 }
 
 export function LibraryMainView({ enabled, onOpenCodeViewer }: LibraryMainViewProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const platform = usePlatform();
   const library = useLibraryService();
   const confirm = useConfirmDialog();

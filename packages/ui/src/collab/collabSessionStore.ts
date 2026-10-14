@@ -1,13 +1,13 @@
 import { create } from "zustand";
-import { CollabClient, type CollabClientStatus } from "@luan/collab/client";
-import type { CollabSocketFactory } from "@luan/collab/client";
-import { CollabRoom, type CollabPeerState } from "@luan/collab/room";
+import { CollabClient, type CollabClientStatus } from "@quin/collab/client";
+import type { CollabSocketFactory } from "@quin/collab/client";
+import { CollabRoom, type CollabPeerState } from "@quin/collab/room";
 import { logger } from "@/logger.js";
 
 /**
- * 协作会话（PRD-Luan-Work.md FR-5.5 / FR-5.10 的产品侧入口）。
+ * 协作会话（PRD-Quin-Work.md FR-5.5 / FR-5.10 的产品侧入口）。
  *
- * 这是 UI 与 `@luan/collab` 的唯一交汇点，职责刻意收得很窄：
+ * 这是 UI 与 `@quin/collab` 的唯一交汇点，职责刻意收得很窄：
  * - **持有**一份 `CollabRoom`（Y.Doc + awareness）与一个 `CollabClient`；
  * - 把客户端状态与在线者投影成 React 可订阅的状态（Zustand）；
  * - 生命周期跟着"进入/离开工作区/会话"走，离开即断开。

@@ -11,7 +11,7 @@ export async function resolveBuiltinProviderBuildEnvironment({
   root = repositoryRoot,
   env = process.env,
 } = {}) {
-  let value = env.LUAN_ENV;
+  let value = env.QUIN_ENV;
   if (!value?.trim()) {
     const files = [
       ".env",
@@ -28,12 +28,12 @@ export async function resolveBuiltinProviderBuildEnvironment({
         throw error;
       }
       const parsed = parseEnv(content);
-      if (parsed.LUAN_ENV !== undefined) value = parsed.LUAN_ENV;
+      if (parsed.QUIN_ENV !== undefined) value = parsed.QUIN_ENV;
     }
   }
   const normalized = value?.trim().toLowerCase() || "test";
   if (normalized !== "test" && normalized !== "production") {
-    throw new Error(`Invalid LUAN_ENV for Built-in Provider build: ${normalized}`);
+    throw new Error(`Invalid QUIN_ENV for Built-in Provider build: ${normalized}`);
   }
   return normalized;
 }
@@ -41,19 +41,19 @@ export async function resolveBuiltinProviderBuildEnvironment({
 /** @param {{root?: string, env?: Record<string, string | undefined>}} options */
 export async function loadBuiltinProviderConfig({ root = repositoryRoot, env = process.env } = {}) {
   const environment = await resolveBuiltinProviderBuildEnvironment({ root, env });
-  const filename = environment === "production" ? "luan-builtin.json" : "luan-builtin.test.json";
+  const filename = environment === "production" ? "quin-builtin.json" : "quin-builtin.test.json";
   const sourcePath = resolve(root, "config/provider", filename);
   try {
     const content = await readFile(sourcePath, "utf8");
     // 构建期复用运行时的完整 Release 校验，避免打包成功后才发现 Schema 不兼容。
     // tsx 仅供构建工具加载仓库 TS，不进入产品 bundle，也不复制一份校验规则。
     // Windows 绝对路径的盘符会被 ESM 当作协议，转为 file URL 后各平台共用同一加载入口。
-    const { decodeLuanBuiltinRelease } = await tsImport(
-      pathToFileURL(resolve(repositoryRoot, "packages/provider-node/src/luan-builtin-release.ts"))
+    const { decodeQuinBuiltinRelease } = await tsImport(
+      pathToFileURL(resolve(repositoryRoot, "packages/provider-node/src/quin-builtin-release.ts"))
         .href,
       import.meta.url,
     );
-    decodeLuanBuiltinRelease(JSON.parse(content));
+    decodeQuinBuiltinRelease(JSON.parse(content));
     return { environment, sourcePath, content };
   } catch (error) {
     throw new Error(`Invalid Built-in Provider config (${environment}): ${sourcePath}`, {
@@ -67,6 +67,6 @@ export async function stageBuiltinProviderConfig({ directory, ...options }) {
   const config = await loadBuiltinProviderConfig(options);
   await mkdir(directory, { recursive: true });
   // bootstrap 可以复用 JS，但不能连带复用上一环境／上一版本的独立配置资源。
-  await writeFile(resolve(directory, "luan-builtin.json"), config.content, "utf8");
+  await writeFile(resolve(directory, "quin-builtin.json"), config.content, "utf8");
   return config;
 }

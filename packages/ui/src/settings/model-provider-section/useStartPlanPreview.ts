@@ -1,4 +1,4 @@
-import type { StartPlanPreviewConfig } from "@luan/shared";
+import type { StartPlanPreviewConfig } from "@quin/shared";
 import { useCallback, useMemo } from "react";
 import {
   codingPlanSurfaceUnavailable,

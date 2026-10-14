@@ -4,7 +4,7 @@ import { isHidden } from "./engine/editor/visibility.js";
 import type { BoardStore } from "./engine/store.js";
 
 /**
- * 画板导出图片的**纯决策**（PRD-Luan-Work.md FR-20.26）：导出哪块区域、拍成多大、卡片怎么摆。
+ * 画板导出图片的**纯决策**（PRD-Quin-Work.md FR-20.26）：导出哪块区域、拍成多大、卡片怎么摆。
  *
  * 与旧画布同一条纪律：**不截屏幕、不引 html2canvas**。手绘与背景由引擎在同一套渲染里画出来
  * （见 `engine/editor/exportRender.ts`），产物卡片则由这里给出"画在哪、写什么"——

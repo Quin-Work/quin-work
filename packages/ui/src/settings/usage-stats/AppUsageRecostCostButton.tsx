@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useServices } from "@/hooks/useServices.js";
 import {
   describeRecostState,
   type AppUsageRecostUiState,
 } from "@/settings/usage-stats/appUsageRecostViewModel.js";
-import type { AppUsageCostRecostResult } from "@luan/shared";
+import type { AppUsageCostRecostResult } from "@quin/shared";
 
 /**
- * "重新计算历史成本"（PRD-Luan-Work.md FR-10.4）的界面入口。
+ * "重新计算历史成本"（PRD-Quin-Work.md FR-10.4）的界面入口。
  *
  * 为什么是**两步**而不是一键直达：重算是**不可逆**的——它按当前价格表改写历史金额。
  * 一键直达意味着用户点下去之前不知道会动多少行、更不知道为什么有些行不会动。
@@ -25,7 +25,7 @@ export interface AppUsageRecostCostButtonProps {
 }
 
 export function AppUsageRecostCostButton({ onRecosted }: AppUsageRecostCostButtonProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const { usageStatsService } = useServices();
   const [state, setState] = useState<AppUsageRecostUiState>({ kind: "idle" });
 

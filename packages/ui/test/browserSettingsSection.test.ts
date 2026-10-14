@@ -22,7 +22,7 @@ const h = vi.hoisted(() => {
   const pluginState = {
     plugins: [
       {
-        id: "browser-use@luan-plugins-official",
+        id: "browser-use@quin-plugins-official",
         name: "browser-use",
         enabled: true,
       },
@@ -54,17 +54,17 @@ vi.mock("@/hooks/useServices.js", () => ({
     skillsService: {},
   }),
 }));
-vi.mock("@/hooks/useLuanSessionService.js", () => ({
-  useLuanSessionService: () => ({}),
+vi.mock("@/hooks/useQuinSessionService.js", () => ({
+  useQuinSessionService: () => ({}),
 }));
 vi.mock("@/i18n/IntlProvider.js", () => ({
-  useLuanIntl: () => ({
+  useQuinIntl: () => ({
     intl: {
       formatMessage: ({ id }: { id: string }) => id,
     },
   }),
 }));
-vi.mock("@/lib/luanDraftSkillInvalidation.js", () => ({
+vi.mock("@/lib/quinDraftSkillInvalidation.js", () => ({
   invalidateDeferredDraftSessionForSkillChange: vi.fn(async () => {}),
 }));
 vi.mock("@/store/pluginManagementStore.js", () => ({
@@ -215,7 +215,7 @@ describe("BrowserSettingsSection", () => {
 
     await waitFor(() => {
       expect(h.setEnabled).toHaveBeenCalledWith(
-        "browser-use@luan-plugins-official",
+        "browser-use@quin-plugins-official",
         false,
         expect.anything(),
       );

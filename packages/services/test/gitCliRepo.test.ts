@@ -59,7 +59,7 @@ function createMockCommandProvider(): {
           return createCommandResult(options);
         case "config --show-scope --show-origin --get user.name":
           return createCommandResult(options, {
-            stdout: "local\tfile:.git/config\tLuan Work Tester\n",
+            stdout: "local\tfile:.git/config\tQuin Work Tester\n",
           });
         case "config --show-scope --show-origin --get user.email":
           return createCommandResult(options, {
@@ -183,7 +183,7 @@ describe("gitCliRepo", () => {
     ]);
 
     expect(status.summary.repoRoot).toBe("/repo");
-    expect(identity.userName).toBe("Luan Work Tester");
+    expect(identity.userName).toBe("Quin Work Tester");
     expect(
       run.mock.calls.filter(
         ([options]) =>
@@ -194,7 +194,7 @@ describe("gitCliRepo", () => {
   });
 
   it("identifies main-tree workspaces via repoRoot/.git directory", async () => {
-    const repoRoot = makeTempDir("luan-git-main-tree-");
+    const repoRoot = makeTempDir("quin-git-main-tree-");
     mkdirSync(join(repoRoot, ".git"));
     const workspacePath = join(repoRoot, "packages", "app");
     mkdirSync(workspacePath, { recursive: true });
@@ -222,9 +222,9 @@ describe("gitCliRepo", () => {
   });
 
   it("identifies linked worktree workspaces via repoRoot/.git file", async () => {
-    const mainTreeRoot = makeTempDir("luan-git-worktree-main-");
+    const mainTreeRoot = makeTempDir("quin-git-worktree-main-");
     mkdirSync(join(mainTreeRoot, ".git", "worktrees", "feature"), { recursive: true });
-    const worktreeRoot = makeTempDir("luan-git-worktree-linked-");
+    const worktreeRoot = makeTempDir("quin-git-worktree-linked-");
     writeFileSync(
       join(worktreeRoot, ".git"),
       `gitdir: ${join(mainTreeRoot, ".git", "worktrees", "feature")}\n`,

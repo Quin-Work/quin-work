@@ -1,16 +1,16 @@
 import { useEffect } from "react";
-import type { CuaAccessibilitySettingsResult, CuaPermissionKind } from "@luan/shared";
-import { requiredCuaPermissionsForRequestAccessStatus } from "@luan/shared/luan-protocol-v4";
+import type { CuaAccessibilitySettingsResult, CuaPermissionKind } from "@quin/shared";
+import { requiredCuaPermissionsForRequestAccessStatus } from "@quin/shared/quin-protocol-v4";
 import {
   isCuaPermissionStatusAvailable,
   type CuaPermissionRestartOptions,
   type CuaPermissionStatusResult,
-  type LuanAgentCuaPermissionObservation,
-} from "@luan/services";
+  type QuinAgentCuaPermissionObservation,
+} from "@quin/services";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { shouldRestartHelperAfterCuaPermissionReturn } from "@/lib/cuaPermissionAction.js";
 import { createCuaPermissionOnboardingOperationId } from "@/lib/cuaPermissionOnboardingOperation.js";
 import { fetchCuaPermissionStatus } from "@/lib/cuaPermissionStatusStore.js";
@@ -54,7 +54,7 @@ async function runWithOneRetry<T>(
 }
 
 export function cuaPermissionObservationKey(
-  observation: LuanAgentCuaPermissionObservation,
+  observation: QuinAgentCuaPermissionObservation,
 ): string {
   const workspaceKey = observation.workspaceIdentity?.trim() || observation.workspacePath;
   const missing = requiredCuaPermissionsForRequestAccessStatus(observation.permissionStatus);
@@ -115,14 +115,14 @@ export function CuaPermissionObservationAttachment() {
   const services = useServices();
   const platform = usePlatform();
   const confirmDialog = useConfirmDialog();
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   useEffect(() => {
     const permissionService = services.cuaPermissionService;
     if (
       !permissionService ||
       !platform.openCuaPermissionOnboarding ||
-      typeof services.luanAgentService.onDynamicCuaPermissionObservation !== "function"
+      typeof services.quinAgentService.onDynamicCuaPermissionObservation !== "function"
     ) {
       return;
     }
@@ -132,7 +132,7 @@ export function CuaPermissionObservationAttachment() {
     let chain = Promise.resolve();
     let activeOperationId: string | null = null;
     let disposed = false;
-    const subscription = services.luanAgentService.onDynamicCuaPermissionObservation()(
+    const subscription = services.quinAgentService.onDynamicCuaPermissionObservation()(
       (observation) => {
         const missing = requiredCuaPermissionsForRequestAccessStatus(observation.permissionStatus);
         const key = cuaPermissionObservationKey(observation);

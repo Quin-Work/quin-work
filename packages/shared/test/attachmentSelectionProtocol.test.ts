@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { luanSessionSendParamsSchema } from "../src/luan-protocol/index.js";
-import { commandPayloadSchemas } from "../src/luan-protocol-v4/command.js";
+import { quinSessionSendParamsSchema } from "../src/quin-protocol/index.js";
+import { commandPayloadSchemas } from "../src/quin-protocol-v4/command.js";
 
 describe("附件与文本发送的模型合同", () => {
   const modelSelection = {
@@ -15,7 +15,7 @@ describe("附件与文本发送的模型合同", () => {
     subagents: { foregroundModel: "submission", background: "deny" },
   };
   it("两种发送保留相同 Selection 与执行约束", () => {
-    const legacy = luanSessionSendParamsSchema.parse({
+    const legacy = quinSessionSendParamsSchema.parse({
       sessionId: "session",
       content: "hi",
       attachments: [],
@@ -32,11 +32,11 @@ describe("附件与文本发送的模型合同", () => {
   });
   it("缺 Selection 或非法执行范围不能通过附件入口绕过校验", () => {
     expect(
-      luanSessionSendParamsSchema.safeParse({ sessionId: "s", content: "hi", modelExecution })
+      quinSessionSendParamsSchema.safeParse({ sessionId: "s", content: "hi", modelExecution })
         .success,
     ).toBe(false);
     expect(
-      luanSessionSendParamsSchema.safeParse({
+      quinSessionSendParamsSchema.safeParse({
         sessionId: "s",
         content: "hi",
         modelSelection,

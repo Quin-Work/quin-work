@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { NodePersonalProviderConfigRepository } from "@luan/provider-node";
-import { buildRemoteWorkspaceIdentity, type RemoteTarget } from "@luan/shared";
+import { NodePersonalProviderConfigRepository } from "@quin/provider-node";
+import { buildRemoteWorkspaceIdentity, type RemoteTarget } from "@quin/shared";
 import {
   clearAppData,
   getE2EAppDataPaths,

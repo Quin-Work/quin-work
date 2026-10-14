@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { luanProtocolErrorDetailSchema } from "../src/luan-protocol/index.js";
-import { sessionErrorInfoSchema } from "../src/luan-protocol-v4/snapshot.js";
+import { quinProtocolErrorDetailSchema } from "../src/quin-protocol/index.js";
+import { sessionErrorInfoSchema } from "../src/quin-protocol-v4/snapshot.js";
 
 describe("underlying error wire contract", () => {
   const fields = {
@@ -10,7 +10,7 @@ describe("underlying error wire contract", () => {
 
   it("retains optional details through protocol and V4 snapshot validation", () => {
     expect(
-      luanProtocolErrorDetailSchema.parse({
+      quinProtocolErrorDetailSchema.parse({
         type: "ModelError",
         message: "Request failed",
         ...fields,
@@ -30,7 +30,7 @@ describe("underlying error wire contract", () => {
 
   it("rejects non-string detail instead of silently stripping it", () => {
     expect(
-      luanProtocolErrorDetailSchema.safeParse({
+      quinProtocolErrorDetailSchema.safeParse({
         type: "ModelError",
         message: "Request failed",
         underlyingErrorDetail: {},

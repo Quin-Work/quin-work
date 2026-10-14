@@ -1,4 +1,4 @@
-import { formatLogPrefix, type TraceId } from "@luan/shared";
+import { formatLogPrefix, type TraceId } from "@quin/shared";
 import { isEffectiveDevelopmentNodeEnv } from "#src/runtime-tools/nodeEnv.js";
 
 interface ServiceLogSink {
@@ -40,8 +40,8 @@ export function createServiceLogger(
     traceId: TraceId | undefined,
     ...args: unknown[]
   ): void {
-    // 服务层日志过去常被复用到 Luan Agent 命名 logger，导致新 Luan 路径继续依赖 Luan Agent 目录。
-    // 这里把通用分级日志抽到独立模块，后续删除 Luan Agent runtime 时不会牵连非 Luan Agent 服务。
+    // 服务层日志过去常被复用到 Quin Agent 命名 logger，导致新 Quin 路径继续依赖 Quin Agent 目录。
+    // 这里把通用分级日志抽到独立模块，后续删除 Quin Agent runtime 时不会牵连非 Quin Agent 服务。
     if (level === "debug" && !resolveDebugEnabled()) {
       return;
     }

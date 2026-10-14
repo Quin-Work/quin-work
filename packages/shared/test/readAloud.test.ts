@@ -5,10 +5,10 @@ import {
   splitTextForSpeech,
   v4SpeakTextPayloadSchema,
   v4SpeakTextResultSchema,
-} from "../src/luan-protocol-v4/read-aloud.js";
+} from "../src/quin-protocol-v4/read-aloud.js";
 
 /**
- * 「朗读」（PRD-Luan-Work.md FR-14.8）的协议与分段。
+ * 「朗读」（PRD-Quin-Work.md FR-14.8）的协议与分段。
  *
  * 分段这一层只有一条真正重要的性质：**用户听到的必须就是屏幕上那段话**。
  * 所以断言的核心是 `chunks.join("") === 归一化原文`，外加三条边界：

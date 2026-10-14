@@ -16,7 +16,7 @@ const originalHome = process.env.HOME;
 const tempHomes: string[] = [];
 
 function makeTempHome(): string {
-  const home = mkdtempSync(join(tmpdir(), "luan-settings-sync-home-"));
+  const home = mkdtempSync(join(tmpdir(), "quin-settings-sync-home-"));
   tempHomes.push(home);
   return home;
 }
@@ -37,7 +37,7 @@ function writePlugin(
   rootPath: string,
   folder: string,
   manifest: Record<string, unknown>,
-  manifestDir = ".luan-plugin",
+  manifestDir = ".quin-plugin",
 ): string {
   const pluginDir = join(rootPath, folder);
   mkdirSync(join(pluginDir, manifestDir), { recursive: true });
@@ -109,7 +109,7 @@ describe("settingsSyncService Provider 导入边界", () => {
 });
 
 describe("settingsSyncService Claude AGENTS.md migration", () => {
-  it("copies Claude user memory into a fresh default Luan Work AGENTS.md", async () => {
+  it("copies Claude user memory into a fresh default Quin Work AGENTS.md", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     process.env.HOME = home;
@@ -121,29 +121,29 @@ describe("settingsSyncService Claude AGENTS.md migration", () => {
 
     await expect(service.getClaudeAgentsFileMigrationStatus({ workspacePath })).resolves.toEqual({
       sourcePath: join(home, ".claude", "CLAUDE.md"),
-      targetPath: join(home, ".luan", "AGENTS.md"),
+      targetPath: join(home, ".quin", "AGENTS.md"),
       sourceExists: true,
       targetExists: false,
       supported: true,
     });
-    await expect(service.copyClaudeAgentsFileToLuanAgentsFile({
+    await expect(service.copyClaudeAgentsFileToQuinAgentsFile({
       workspacePath,
       overwrite: false,
     })).resolves.toEqual({
       sourcePath: join(home, ".claude", "CLAUDE.md"),
-      targetPath: join(home, ".luan", "AGENTS.md"),
+      targetPath: join(home, ".quin", "AGENTS.md"),
       status: "copied",
       overwritten: false,
     });
-    expect(readFileSync(join(home, ".luan", "AGENTS.md"), "utf-8")).toBe("claude memory");
+    expect(readFileSync(join(home, ".quin", "AGENTS.md"), "utf-8")).toBe("claude memory");
   });
 
-  it("detects and overwrites default Luan Work AGENTS.md from Claude user memory", async () => {
+  it("detects and overwrites default Quin Work AGENTS.md from Claude user memory", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     process.env.HOME = home;
     writeTextConfig(join(home, ".claude", "CLAUDE.md"), "claude memory");
-    writeTextConfig(join(home, ".luan", "AGENTS.md"), "existing agents");
+    writeTextConfig(join(home, ".quin", "AGENTS.md"), "existing agents");
     const { createSettingsSyncService } = await import(
       "../src/settings-sync/settingsSyncService.js"
     );
@@ -153,34 +153,34 @@ describe("settingsSyncService Claude AGENTS.md migration", () => {
 
     expect(status).toEqual({
       sourcePath: join(home, ".claude", "CLAUDE.md"),
-      targetPath: join(home, ".luan", "AGENTS.md"),
+      targetPath: join(home, ".quin", "AGENTS.md"),
       sourceExists: true,
       targetExists: true,
       supported: true,
     });
 
-    await expect(service.copyClaudeAgentsFileToLuanAgentsFile({
+    await expect(service.copyClaudeAgentsFileToQuinAgentsFile({
       workspacePath,
       overwrite: false,
     })).resolves.toEqual({
       sourcePath: join(home, ".claude", "CLAUDE.md"),
-      targetPath: join(home, ".luan", "AGENTS.md"),
+      targetPath: join(home, ".quin", "AGENTS.md"),
       status: "skipped",
       overwritten: false,
       skippedReason: "targetExists",
     });
-    expect(readFileSync(join(home, ".luan", "AGENTS.md"), "utf-8")).toBe("existing agents");
+    expect(readFileSync(join(home, ".quin", "AGENTS.md"), "utf-8")).toBe("existing agents");
 
-    await expect(service.copyClaudeAgentsFileToLuanAgentsFile({
+    await expect(service.copyClaudeAgentsFileToQuinAgentsFile({
       workspacePath,
       overwrite: true,
     })).resolves.toEqual({
       sourcePath: join(home, ".claude", "CLAUDE.md"),
-      targetPath: join(home, ".luan", "AGENTS.md"),
+      targetPath: join(home, ".quin", "AGENTS.md"),
       status: "copied",
       overwritten: true,
     });
-    expect(readFileSync(join(home, ".luan", "AGENTS.md"), "utf-8")).toBe("claude memory");
+    expect(readFileSync(join(home, ".quin", "AGENTS.md"), "utf-8")).toBe("claude memory");
   });
 
   it("reports missing Claude user memory as unsupported", async () => {
@@ -194,18 +194,18 @@ describe("settingsSyncService Claude AGENTS.md migration", () => {
 
     await expect(service.getClaudeAgentsFileMigrationStatus({ workspacePath })).resolves.toEqual({
       sourcePath: join(home, ".claude", "CLAUDE.md"),
-      targetPath: join(home, ".luan", "AGENTS.md"),
+      targetPath: join(home, ".quin", "AGENTS.md"),
       sourceExists: false,
       targetExists: false,
       supported: false,
       unavailableReason: "missingSource",
     });
-    await expect(service.copyClaudeAgentsFileToLuanAgentsFile({
+    await expect(service.copyClaudeAgentsFileToQuinAgentsFile({
       workspacePath,
       overwrite: true,
     })).resolves.toEqual({
       sourcePath: join(home, ".claude", "CLAUDE.md"),
-      targetPath: join(home, ".luan", "AGENTS.md"),
+      targetPath: join(home, ".quin", "AGENTS.md"),
       status: "skipped",
       overwritten: false,
       skippedReason: "missingSource",
@@ -239,7 +239,7 @@ describe("settingsSyncService commands import", () => {
     await expect(service.detect({ workspacePath })).resolves.toEqual({ agents: [] });
   });
 
-  it("scans and imports selected user commands into Luan Work as symlinks by default", async () => {
+  it("scans and imports selected user commands into Quin Work as symlinks by default", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     process.env.HOME = home;
@@ -308,7 +308,7 @@ describe("settingsSyncService commands import", () => {
       selections: [{ agent: "claudeCode", category: "commands" }],
     });
 
-    const importedPath = join(home, ".luan", "commands", "review.md");
+    const importedPath = join(home, ".quin", "commands", "review.md");
     expect(result.successCount).toBe(2);
     expect(result.skippedCount).toBe(0);
     expect(result.failedCount).toBe(0);
@@ -334,7 +334,7 @@ describe("settingsSyncService commands import", () => {
       expect(lstatSync(importedPath).isSymbolicLink()).toBe(true);
     }
     expect(readFileSync(importedPath, "utf-8")).toContain("review body");
-    expect(existsSync(join(home, ".luan", "commands", "Git", "commit.md"))).toBe(true);
+    expect(existsSync(join(home, ".quin", "commands", "Git", "commit.md"))).toBe(true);
   });
 
   it("scans global Claude commands without an active workspace", async () => {
@@ -403,8 +403,8 @@ describe("settingsSyncService commands import", () => {
     });
 
     expect(result.successCount).toBe(1);
-    expect(existsSync(join(home, ".luan", "commands", "write.md"))).toBe(true);
-    expect(existsSync(join(home, ".luan", "commands", "review.md"))).toBe(false);
+    expect(existsSync(join(home, ".quin", "commands", "write.md"))).toBe(true);
+    expect(existsSync(join(home, ".quin", "commands", "review.md"))).toBe(false);
   });
 
   it("imports selected commands into the requested project target as copies", async () => {
@@ -429,12 +429,12 @@ describe("settingsSyncService commands import", () => {
       }],
     });
 
-    const importedPath = join(workspacePath, ".luan", "commands", "review", "code.md");
+    const importedPath = join(workspacePath, ".quin", "commands", "review", "code.md");
     expect(result.successCount).toBe(1);
     expect(existsSync(importedPath)).toBe(true);
     expect(lstatSync(importedPath).isSymbolicLink()).toBe(false);
     expect(readFileSync(importedPath, "utf-8")).toContain("review body");
-    expect(existsSync(join(home, ".luan", "commands", "review", "code.md"))).toBe(false);
+    expect(existsSync(join(home, ".quin", "commands", "review", "code.md"))).toBe(false);
   });
 
   it("does not scan .agents commands for import", async () => {
@@ -461,7 +461,7 @@ describe("settingsSyncService commands import", () => {
     process.env.HOME = home;
     writeCommand(join(home, ".claude", "commands"), "review.md", "source");
     writeCommand(join(home, ".codex", "commands"), "other-review.md", "source");
-    writeCommand(join(home, ".luan", "commands"), "review.md", "existing");
+    writeCommand(join(home, ".quin", "commands"), "review.md", "existing");
     const { createSettingsSyncService } = await import(
       "../src/settings-sync/settingsSyncService.js"
     );
@@ -485,7 +485,7 @@ describe("settingsSyncService commands import", () => {
       importable: true,
     }]);
 
-    writeCommand(join(home, ".luan", "commands"), "other-review.md", "existing");
+    writeCommand(join(home, ".quin", "commands"), "other-review.md", "existing");
     const result = await service.importSelected({
       workspacePath,
       selections: [{ agent: "codexCli", category: "commands" }],
@@ -574,9 +574,9 @@ describe("settingsSyncService plugins import", () => {
       selections: [{ agent: "claudeCode", category: "plugins" }],
     });
 
-    const importedPath = join(home, ".luan", "plugins", "review-plugin");
+    const importedPath = join(home, ".quin", "plugins", "review-plugin");
     const config = JSON.parse(
-      readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"),
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
     ) as { plugins?: { dirs?: string[] } };
     expect(result.successCount).toBe(1);
     expect(result.skippedCount).toBe(0);
@@ -588,7 +588,7 @@ describe("settingsSyncService plugins import", () => {
       status: "imported",
       version: "1.2.3",
     }]);
-    expect(existsSync(join(importedPath, ".luan-plugin", "plugin.json"))).toBe(true);
+    expect(existsSync(join(importedPath, ".quin-plugin", "plugin.json"))).toBe(true);
     expect(lstatSync(importedPath).isSymbolicLink()).toBe(true);
     expect(config.plugins?.dirs).toEqual([importedPath]);
   });
@@ -620,15 +620,15 @@ describe("settingsSyncService plugins import", () => {
       }],
     });
 
-    const importedPath = join(workspacePath, ".luan", "plugins", "writer-plugin");
+    const importedPath = join(workspacePath, ".quin", "plugins", "writer-plugin");
     const config = JSON.parse(
-      readFileSync(join(workspacePath, ".luan", "config.json"), "utf-8"),
+      readFileSync(join(workspacePath, ".quin", "config.json"), "utf-8"),
     ) as { plugins?: { dirs?: string[] } };
     expect(result.successCount).toBe(1);
     expect(lstatSync(importedPath).isSymbolicLink()).toBe(false);
     expect(existsSync(join(importedPath, ".claude-plugin", "plugin.json"))).toBe(true);
     expect(config.plugins?.dirs).toEqual([importedPath]);
-    expect(existsSync(join(home, ".luan", "plugins", "writer-plugin"))).toBe(false);
+    expect(existsSync(join(home, ".quin", "plugins", "writer-plugin"))).toBe(false);
   });
 
   it("skips plugin imports when target directory or same plugin id exists", async () => {
@@ -641,15 +641,15 @@ describe("settingsSyncService plugins import", () => {
     writePlugin(join(home, ".codex", "plugins"), "other-review", {
       name: "other-review",
     });
-    writePlugin(join(home, ".luan", "plugins"), "review-plugin", {
+    writePlugin(join(home, ".quin", "plugins"), "review-plugin", {
       name: "review-plugin",
     });
     const configuredPluginPath = writePlugin(join(home, "configured"), "other-review", {
       name: "other-review",
     });
-    mkdirSync(join(home, ".luan", "cli"), { recursive: true });
+    mkdirSync(join(home, ".quin", "cli"), { recursive: true });
     writeFileSync(
-      join(home, ".luan", "cli", "config.json"),
+      join(home, ".quin", "cli", "config.json"),
       JSON.stringify({ plugins: { dirs: [configuredPluginPath] } }),
       "utf-8",
     );
@@ -712,7 +712,7 @@ describe("settingsSyncService MCP server import", () => {
     await expect(service.detect({ workspacePath })).resolves.toEqual({ agents: [] });
   });
 
-  it("scans and imports selected Claude MCP servers into global Luan Work config", async () => {
+  it("scans and imports selected Claude MCP servers into global Quin Work config", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     process.env.HOME = home;
@@ -771,7 +771,7 @@ describe("settingsSyncService MCP server import", () => {
     });
 
     const config = JSON.parse(
-      readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"),
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
     ) as { mcp?: { servers?: Record<string, unknown> } };
     expect(result.successCount).toBe(1);
     expect(result.skippedCount).toBe(0);
@@ -812,7 +812,7 @@ describe("settingsSyncService MCP server import", () => {
     });
 
     const config = JSON.parse(
-      readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"),
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
     ) as { mcp?: { servers?: Record<string, unknown> } };
     expect(result.successCount).toBe(1);
     expect(config.mcp?.servers?.context7).toEqual({
@@ -849,14 +849,14 @@ describe("settingsSyncService MCP server import", () => {
     });
 
     const config = JSON.parse(
-      readFileSync(join(workspacePath, ".luan", "config.json"), "utf-8"),
+      readFileSync(join(workspacePath, ".quin", "config.json"), "utf-8"),
     ) as { mcp?: { servers?: Record<string, unknown> } };
     expect(result.successCount).toBe(1);
     expect(config.mcp?.servers?.context7).toEqual({
       command: "npx",
       args: ["-y", "@upstash/context7-mcp"],
     });
-    expect(existsSync(join(home, ".luan", "cli", "config.json"))).toBe(false);
+    expect(existsSync(join(home, ".quin", "cli", "config.json"))).toBe(false);
   });
 
   it("normalizes OpenCode command arrays when importing MCP servers", async () => {
@@ -883,7 +883,7 @@ describe("settingsSyncService MCP server import", () => {
     });
 
     const config = JSON.parse(
-      readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"),
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
     ) as { mcp?: { servers?: Record<string, unknown> } };
     expect(result.successCount).toBe(1);
     expect(config.mcp?.servers?.browser).toEqual({
@@ -903,7 +903,7 @@ describe("settingsSyncService MCP server import", () => {
         browser: { command: "external" },
       },
     });
-    writeJsonConfig(join(home, ".luan", "cli", "config.json"), {
+    writeJsonConfig(join(home, ".quin", "cli", "config.json"), {
       mcp: {
         servers: {
           browser: { command: "existing" },
@@ -933,7 +933,7 @@ describe("settingsSyncService MCP server import", () => {
       selections: [{ agent: "claudeCode", category: "mcpServers" }],
     });
     const config = JSON.parse(
-      readFileSync(join(home, ".luan", "cli", "config.json"), "utf-8"),
+      readFileSync(join(home, ".quin", "cli", "config.json"), "utf-8"),
     ) as { mcp?: { servers?: Record<string, unknown> } };
     expect(result.successCount).toBe(0);
     expect(result.skippedCount).toBe(1);
@@ -969,7 +969,7 @@ describe("settingsSyncService skills import", () => {
     await expect(service.detect({ workspacePath })).resolves.toEqual({ agents: [] });
   });
 
-  it("imports selected user skills into the Luan Work user skills directory as symlinks by default", async () => {
+  it("imports selected user skills into the Quin Work user skills directory as symlinks by default", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     process.env.HOME = home;
@@ -1033,7 +1033,7 @@ describe("settingsSyncService skills import", () => {
       status: "imported",
       version: "1.2.3",
     }]);
-    const importedDirectoryPath = join(home, ".luan", "skills", "review");
+    const importedDirectoryPath = join(home, ".quin", "skills", "review");
     const importedPath = join(importedDirectoryPath, "SKILL.md");
     expect(existsSync(importedPath)).toBe(true);
     expect(lstatSync(importedDirectoryPath).isSymbolicLink()).toBe(true);
@@ -1073,8 +1073,8 @@ describe("settingsSyncService skills import", () => {
     expect(result.successCount).toBe(1);
     expect(result.skippedCount).toBe(0);
     expect(result.failedCount).toBe(0);
-    expect(existsSync(join(home, ".luan", "skills", "writer", "SKILL.md"))).toBe(true);
-    expect(existsSync(join(home, ".luan", "skills", "review", "SKILL.md"))).toBe(false);
+    expect(existsSync(join(home, ".quin", "skills", "writer", "SKILL.md"))).toBe(true);
+    expect(existsSync(join(home, ".quin", "skills", "review", "SKILL.md"))).toBe(false);
   });
 
   it("imports selected skills into the requested project target", async () => {
@@ -1105,9 +1105,9 @@ describe("settingsSyncService skills import", () => {
     expect(result.successCount).toBe(1);
     expect(result.skippedCount).toBe(0);
     expect(result.failedCount).toBe(0);
-    expect(existsSync(join(workspacePath, ".luan", "skills", "review", "SKILL.md")))
+    expect(existsSync(join(workspacePath, ".quin", "skills", "review", "SKILL.md")))
       .toBe(true);
-    expect(existsSync(join(home, ".luan", "skills", "review", "SKILL.md"))).toBe(false);
+    expect(existsSync(join(home, ".quin", "skills", "review", "SKILL.md"))).toBe(false);
   });
 
   it("can import selected skills as symlinks", async () => {
@@ -1135,7 +1135,7 @@ describe("settingsSyncService skills import", () => {
       }],
     });
 
-    const targetPath = join(home, ".luan", "skills", "linked-review");
+    const targetPath = join(home, ".quin", "skills", "linked-review");
     expect(result.successCount).toBe(1);
     expect(lstatSync(targetPath).isSymbolicLink()).toBe(true);
     expect(readFileSync(join(targetPath, "SKILL.md"), "utf-8")).toContain("linked-review");
@@ -1166,7 +1166,7 @@ describe("settingsSyncService skills import", () => {
       }],
     });
 
-    const targetPath = join(home, ".luan", "skills", "copied-review");
+    const targetPath = join(home, ".quin", "skills", "copied-review");
     expect(result.successCount).toBe(1);
     expect(lstatSync(targetPath).isSymbolicLink()).toBe(false);
     expect(readFileSync(join(targetPath, "SKILL.md"), "utf-8")).toContain("copied-review");
@@ -1223,7 +1223,7 @@ describe("settingsSyncService skills import", () => {
     });
 
     expect(result.successCount).toBe(1);
-    expect(existsSync(join(home, ".luan", "skills", "commit-helper", "SKILL.md")))
+    expect(existsSync(join(home, ".quin", "skills", "commit-helper", "SKILL.md")))
       .toBe(true);
   });
 
@@ -1366,7 +1366,7 @@ describe("settingsSyncService skills import", () => {
       "---\nname: review\ndescription: source\n---\nsource-body",
     );
     writeSkill(
-      join(workspacePath, ".luan", "skills"),
+      join(workspacePath, ".quin", "skills"),
       "review",
       "---\nname: review\ndescription: existing\n---\nexisting-body",
     );
@@ -1390,7 +1390,7 @@ describe("settingsSyncService skills import", () => {
       status: "skipped",
       skipReason: "targetExists",
     }]);
-    expect(readFileSync(join(workspacePath, ".luan", "skills", "review", "SKILL.md"), "utf-8"))
+    expect(readFileSync(join(workspacePath, ".quin", "skills", "review", "SKILL.md"), "utf-8"))
       .toContain("existing-body");
   });
 
@@ -1506,7 +1506,7 @@ describe("settingsSyncService skills import", () => {
     ]);
   });
 
-  it("skips imported skills when an existing Luan Work skill has the same name", async () => {
+  it("skips imported skills when an existing Quin Work skill has the same name", async () => {
     const home = makeTempHome();
     const workspacePath = join(home, "workspace");
     process.env.HOME = home;
@@ -1516,7 +1516,7 @@ describe("settingsSyncService skills import", () => {
       "---\nname: review\ndescription: source\n---\nsource-body",
     );
     writeSkill(
-      join(home, ".luan", "skills"),
+      join(home, ".quin", "skills"),
       "current-review",
       "---\nname: review\ndescription: existing\n---\nexisting-body",
     );
@@ -1567,8 +1567,8 @@ describe("settingsSyncService skills import", () => {
       status: "skipped",
       skipReason: "sameNameExists",
     }]);
-    expect(existsSync(join(home, ".luan", "skills", "external-review"))).toBe(false);
-    expect(readFileSync(join(home, ".luan", "skills", "current-review", "SKILL.md"), "utf-8"))
+    expect(existsSync(join(home, ".quin", "skills", "external-review"))).toBe(false);
+    expect(readFileSync(join(home, ".quin", "skills", "current-review", "SKILL.md"), "utf-8"))
       .toContain("existing-body");
   });
 
@@ -1582,7 +1582,7 @@ describe("settingsSyncService skills import", () => {
       "---\nname: external-review\ndescription: source\n---\nsource-body",
     );
     writeSkill(
-      join(home, ".luan", "skills"),
+      join(home, ".quin", "skills"),
       "review",
       "---\nname: existing-review\ndescription: existing\n---\nexisting-body",
     );

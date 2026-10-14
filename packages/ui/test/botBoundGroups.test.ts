@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BotState } from "@luan/shared";
+import type { BotState } from "@quin/shared";
 import { projectBoundGroups } from "@/hooks/useBotBoundGroups.js";
 
 const state = (chatId: string, threadId?: string, extra: Partial<BotState> = {}): BotState => ({

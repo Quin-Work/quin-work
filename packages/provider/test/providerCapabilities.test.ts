@@ -12,7 +12,7 @@ import {
 } from "../src/config/provider-data-schema.js";
 
 /**
- * Provider 能力声明（PRD-Luan-Work.md FR-3.13，N6 裁决）。
+ * Provider 能力声明（PRD-Quin-Work.md FR-3.13，N6 裁决）。
  *
  * 两条性质决定了它值不值得存在：
  * 1. **图像与视频各自可选**——"只做图像"的 provider 必须能被表达（模板与个人配置都能）；

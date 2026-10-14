@@ -7,10 +7,10 @@ import {
   resolveLocaleFromLanguageTags,
   textDirectionForLanguageTag,
   textDirectionForLocale,
-} from "@luan/shared";
+} from "@quin/shared";
 
 /**
- * 系统语言 → 受支持语言的解析（PRD-Luan-Work.md FR-9.13：跟随系统语言，**无法判断时 en-US**）。
+ * 系统语言 → 受支持语言的解析（PRD-Quin-Work.md FR-9.13：跟随系统语言，**无法判断时 en-US**）。
  *
  * 这段判断此前在五处各写了一遍（UI 的 IntlProvider、ErrorBoundary、桌面主进程、桌面渲染进程、Web 登录页），
  * 所以这里的用例同时是「五处口径一致」的契约：谁再复制一份判断，就会与这些断言对不上。

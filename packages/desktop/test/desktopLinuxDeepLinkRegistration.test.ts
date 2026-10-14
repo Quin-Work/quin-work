@@ -28,14 +28,14 @@ describe("desktop Linux deep link registration helpers", () => {
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
 
     const command = resolveLinuxDeepLinkCommand({
-      env: { APPIMAGE: "/home/alice/Downloads/Luan Work-2.8.0-linux-x64.AppImage" },
-      executablePath: "/tmp/.mount_Luan Work/luan",
+      env: { APPIMAGE: "/home/alice/Downloads/Quin Work-2.8.0-linux-x64.AppImage" },
+      executablePath: "/tmp/.mount_Quin Work/quin",
     });
     const entry = createLinuxDeepLinkDesktopEntry(command);
 
-    expect(command.executablePath).toBe("/home/alice/Downloads/Luan Work-2.8.0-linux-x64.AppImage");
-    expect(entry).toContain('Exec="/home/alice/Downloads/Luan Work-2.8.0-linux-x64.AppImage" %U');
-    expect(entry).toContain("MimeType=x-scheme-handler/luan;");
+    expect(command.executablePath).toBe("/home/alice/Downloads/Quin Work-2.8.0-linux-x64.AppImage");
+    expect(entry).toContain('Exec="/home/alice/Downloads/Quin Work-2.8.0-linux-x64.AppImage" %U');
+    expect(entry).toContain("MimeType=x-scheme-handler/quin;");
   });
 
   it("keeps AppImage sandbox and GPU launch switches for protocol callbacks", async () => {
@@ -43,16 +43,16 @@ describe("desktop Linux deep link registration helpers", () => {
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
 
     const command = resolveLinuxDeepLinkCommand({
-      env: { APPIMAGE: "/home/alice/Applications/Luan Work.AppImage" },
-      executablePath: "/tmp/.mount_Luan Work/luan",
+      env: { APPIMAGE: "/home/alice/Applications/Quin Work.AppImage" },
+      executablePath: "/tmp/.mount_Quin Work/quin",
       argv: [
-        "/tmp/.mount_Luan Work/luan",
+        "/tmp/.mount_Quin Work/quin",
         "--no-sandbox",
         "--disable-gpu",
         "--disable-software-rasterizer",
         "--use-gl=swiftshader",
         "--remote-debugging-port=9229",
-        "luan://oauth/callback?code=1&state=s",
+        "quin://oauth/callback?code=1&state=s",
         "/home/alice/project",
       ],
     });
@@ -65,7 +65,7 @@ describe("desktop Linux deep link registration helpers", () => {
       "--use-gl=swiftshader",
     ]);
     expect(entry).toContain(
-      'Exec="/home/alice/Applications/Luan Work.AppImage" "--no-sandbox" "--disable-gpu" "--disable-software-rasterizer" "--use-gl=swiftshader" %U',
+      'Exec="/home/alice/Applications/Quin Work.AppImage" "--no-sandbox" "--disable-gpu" "--disable-software-rasterizer" "--use-gl=swiftshader" %U',
     );
     expect(entry).not.toContain("remote-debugging-port");
     expect(entry).not.toContain("oauth/callback");
@@ -78,13 +78,13 @@ describe("desktop Linux deep link registration helpers", () => {
 
     const command = resolveLinuxDeepLinkCommand({
       env: {},
-      executablePath: "/opt/Luan Work/luan",
-      argv: ["/opt/Luan Work/luan", "--no-sandbox", "--disable-gpu"],
+      executablePath: "/opt/Quin Work/quin",
+      argv: ["/opt/Quin Work/quin", "--no-sandbox", "--disable-gpu"],
     });
     const entry = createLinuxDeepLinkDesktopEntry(command);
 
-    expect(command).toEqual({ executablePath: "/opt/Luan Work/luan", args: [] });
-    expect(entry).toContain('Exec="/opt/Luan Work/luan" %U');
+    expect(command).toEqual({ executablePath: "/opt/Quin Work/quin", args: [] });
+    expect(entry).toContain('Exec="/opt/Quin Work/quin" %U');
   });
 
   it("escapes desktop Exec paths before writing user-level handlers", async () => {
@@ -92,10 +92,10 @@ describe("desktop Linux deep link registration helpers", () => {
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
 
     const entry = createLinuxDeepLinkDesktopEntry({
-      executablePath: '/home/alice/Downloads/Luan Work "Nightly".AppImage',
+      executablePath: '/home/alice/Downloads/Quin Work "Nightly".AppImage',
     });
 
-    expect(entry).toContain('Exec="/home/alice/Downloads/Luan Work \\"Nightly\\".AppImage" %U');
+    expect(entry).toContain('Exec="/home/alice/Downloads/Quin Work \\"Nightly\\".AppImage" %U');
   });
 
   it("writes the Preview product name into the shared Linux protocol handler", async () => {
@@ -103,14 +103,14 @@ describe("desktop Linux deep link registration helpers", () => {
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
 
     const entry = createLinuxDeepLinkDesktopEntry({
-      executablePath: "/opt/Luan Work Preview/luan-preview",
-      productName: "Luan Work Preview",
+      executablePath: "/opt/Quin Work Preview/quin-preview",
+      productName: "Quin Work Preview",
     });
 
-    expect(entry).toContain("Name=Luan Work Preview");
-    expect(entry).toContain("StartupWMClass=Luan Work Preview");
-    expect(entry).toContain('Exec="/opt/Luan Work Preview/luan-preview" %U');
-    expect(entry).toContain("MimeType=x-scheme-handler/luan;");
+    expect(entry).toContain("Name=Quin Work Preview");
+    expect(entry).toContain("StartupWMClass=Quin Work Preview");
+    expect(entry).toContain('Exec="/opt/Quin Work Preview/quin-preview" %U');
+    expect(entry).toContain("MimeType=x-scheme-handler/quin;");
   });
 
   it("escapes AppImage callback switches before writing desktop Exec", async () => {
@@ -118,12 +118,12 @@ describe("desktop Linux deep link registration helpers", () => {
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
 
     const entry = createLinuxDeepLinkDesktopEntry({
-      executablePath: "/home/alice/Downloads/Luan Work.AppImage",
+      executablePath: "/home/alice/Downloads/Quin Work.AppImage",
       args: ['--disable-features=UseOzonePlatform,"Quoted"'],
     });
 
     expect(entry).toContain(
-      'Exec="/home/alice/Downloads/Luan Work.AppImage" "--disable-features=UseOzonePlatform,\\"Quoted\\"" %U',
+      'Exec="/home/alice/Downloads/Quin Work.AppImage" "--disable-features=UseOzonePlatform,\\"Quoted\\"" %U',
     );
   });
 
@@ -132,7 +132,7 @@ describe("desktop Linux deep link registration helpers", () => {
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
     const { installLinuxAppImageDesktopIcon, shouldInstallAppImageDesktopIcon } =
       await import("../src/main/desktopLinuxAppImageIcon.js");
-    const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-icon-"));
+    const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-icon-"));
     const iconSourcePath = join(import.meta.dirname, "..", "build", "icons", "512x512.png");
     const homeDir = join(tempRoot, "home");
     const dataDir = resolveLinuxUserDataDir({ homeDir });
@@ -143,7 +143,7 @@ describe("desktop Linux deep link registration helpers", () => {
 
       expect(
         shouldInstallAppImageDesktopIcon({
-          env: { APPIMAGE: "/home/alice/Applications/Luan Work.AppImage" },
+          env: { APPIMAGE: "/home/alice/Applications/Quin Work.AppImage" },
           iconSourcePath,
         }),
       ).toBe(true);
@@ -160,7 +160,7 @@ describe("desktop Linux deep link registration helpers", () => {
       });
 
       expect(result).toEqual({
-        iconFilePath: join(dataDir, "icons", "hicolor", "512x512", "apps", "luan.png"),
+        iconFilePath: join(dataDir, "icons", "hicolor", "512x512", "apps", "quin.png"),
         installed: true,
         changed: true,
       });
@@ -195,7 +195,7 @@ describe("desktop Linux deep link registration helpers", () => {
   it("keeps desktop entry registration when optional AppImage icon install fails", async () => {
     const { registerLinuxDeepLinkProtocol } =
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
-    const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-registration-"));
+    const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-registration-"));
     const homeDir = join(tempRoot, "home");
     const badIconSourcePath = join(tempRoot, "icon-source-directory");
     const warnings: unknown[][] = [];
@@ -204,11 +204,11 @@ describe("desktop Linux deep link registration helpers", () => {
     try {
       mkdirSync(badIconSourcePath, { recursive: true });
       registerLinuxDeepLinkProtocol({
-        executablePath: "/tmp/.mount_Luan Work/luan",
+        executablePath: "/tmp/.mount_Quin Work/quin",
         homeDir,
         iconSourcePath: badIconSourcePath,
-        env: { APPIMAGE: "/home/alice/Applications/Luan Work.AppImage" },
-        // 固定系统级目录为空，避免测试机恰好装了 Luan Work 系统包时走清理分支。
+        env: { APPIMAGE: "/home/alice/Applications/Quin Work.AppImage" },
+        // 固定系统级目录为空，避免测试机恰好装了 Quin Work 系统包时走清理分支。
         systemApplicationDirs: [join(tempRoot, "empty-system-applications")],
         logger: {
           info: () => undefined,
@@ -220,10 +220,10 @@ describe("desktop Linux deep link registration helpers", () => {
         },
       });
 
-      const desktopFilePath = join(homeDir, ".local", "share", "applications", "luan.desktop");
+      const desktopFilePath = join(homeDir, ".local", "share", "applications", "quin.desktop");
       expect(existsSync(desktopFilePath)).toBe(true);
       expect(readFileSync(desktopFilePath, "utf8")).toContain(
-        'Exec="/home/alice/Applications/Luan Work.AppImage" %U',
+        'Exec="/home/alice/Applications/Quin Work.AppImage" %U',
       );
       expect(
         warnings.some(([message]) => message === "[deep-link] Linux AppImage 图标安装失败，已降级"),
@@ -235,7 +235,7 @@ describe("desktop Linux deep link registration helpers", () => {
         },
         {
           command: "xdg-mime",
-          args: ["default", "luan.desktop", "x-scheme-handler/luan"],
+          args: ["default", "quin.desktop", "x-scheme-handler/quin"],
         },
       ]);
     } finally {
@@ -265,19 +265,19 @@ describe("desktop Linux deep link registration helpers", () => {
   it("removes the stale owned user-level entry when a system-level entry exists", async () => {
     const { registerLinuxDeepLinkProtocol } =
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
-    const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-system-entry-"));
+    const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-system-entry-"));
     const homeDir = join(tempRoot, "home");
     const systemApplicationsDir = join(tempRoot, "system", "applications");
-    const desktopFilePath = join(homeDir, ".local", "share", "applications", "luan.desktop");
+    const desktopFilePath = join(homeDir, ".local", "share", "applications", "quin.desktop");
     const infos: unknown[][] = [];
     const commandCalls: CommandCall[] = [];
 
     try {
-      // 模拟 rpm/deb 安装产物：/usr/share/applications/luan.desktop。
+      // 模拟 rpm/deb 安装产物：/usr/share/applications/quin.desktop。
       mkdirSync(systemApplicationsDir, { recursive: true });
       writeFileSync(
-        join(systemApplicationsDir, "luan.desktop"),
-        "[Desktop Entry]\nName=Luan Work\nExec=/opt/Luan Work/luan %U\n",
+        join(systemApplicationsDir, "quin.desktop"),
+        "[Desktop Entry]\nName=Quin Work\nExec=/opt/Quin Work/quin %U\n",
         "utf8",
       );
       // 模拟旧 AppImage 时代遗留的用户级条目（含归属标记 Comment 行）。
@@ -286,17 +286,17 @@ describe("desktop Linux deep link registration helpers", () => {
         desktopFilePath,
         [
           "[Desktop Entry]",
-          "Name=Luan Work",
-          "Comment=Luan Work Desktop App",
-          'Exec="/home/alice/Downloads/Luan Work-2.8.0-linux-x64.AppImage" %U',
-          "MimeType=x-scheme-handler/luan;",
+          "Name=Quin Work",
+          "Comment=Quin Work Desktop App",
+          'Exec="/home/alice/Downloads/Quin Work-2.8.0-linux-x64.AppImage" %U',
+          "MimeType=x-scheme-handler/quin;",
           "",
         ].join("\n"),
         "utf8",
       );
 
       registerLinuxDeepLinkProtocol({
-        executablePath: "/opt/Luan Work/luan",
+        executablePath: "/opt/Quin Work/quin",
         homeDir,
         env: {},
         systemApplicationDirs: [systemApplicationsDir],
@@ -319,7 +319,7 @@ describe("desktop Linux deep link registration helpers", () => {
         },
         {
           command: "xdg-mime",
-          args: ["default", "luan.desktop", "x-scheme-handler/luan"],
+          args: ["default", "quin.desktop", "x-scheme-handler/quin"],
         },
       ]);
       expect(
@@ -333,27 +333,27 @@ describe("desktop Linux deep link registration helpers", () => {
   it("keeps a custom user-level entry untouched when a system-level entry exists", async () => {
     const { registerLinuxDeepLinkProtocol } =
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
-    const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-custom-entry-"));
+    const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-custom-entry-"));
     const homeDir = join(tempRoot, "home");
     const systemApplicationsDir = join(tempRoot, "system", "applications");
-    const desktopFilePath = join(homeDir, ".local", "share", "applications", "luan.desktop");
+    const desktopFilePath = join(homeDir, ".local", "share", "applications", "quin.desktop");
     const warnings: unknown[][] = [];
 
     try {
       mkdirSync(systemApplicationsDir, { recursive: true });
       writeFileSync(
-        join(systemApplicationsDir, "luan.desktop"),
-        "[Desktop Entry]\nName=Luan Work\nExec=/opt/Luan Work/luan %U\n",
+        join(systemApplicationsDir, "quin.desktop"),
+        "[Desktop Entry]\nName=Quin Work\nExec=/opt/Quin Work/quin %U\n",
         "utf8",
       );
       // 用户手写的自定义条目：没有我们的归属标记，不应被静默删除。
       mkdirSync(dirname(desktopFilePath), { recursive: true });
       const customEntry =
-        "[Desktop Entry]\nName=Luan Work\nComment=Custom wrapper\nExec=/home/alice/wrap.sh %U\n";
+        "[Desktop Entry]\nName=Quin Work\nComment=Custom wrapper\nExec=/home/alice/wrap.sh %U\n";
       writeFileSync(desktopFilePath, customEntry, "utf8");
 
       registerLinuxDeepLinkProtocol({
-        executablePath: "/opt/Luan Work/luan",
+        executablePath: "/opt/Quin Work/quin",
         homeDir,
         env: {},
         systemApplicationDirs: [systemApplicationsDir],
@@ -369,7 +369,7 @@ describe("desktop Linux deep link registration helpers", () => {
       expect(
         warnings.some(
           ([message]) =>
-            message === "[deep-link] Linux 用户级 luan.desktop 非本应用写入，保留不清理",
+            message === "[deep-link] Linux 用户级 quin.desktop 非本应用写入，保留不清理",
         ),
       ).toBe(true);
     } finally {
@@ -380,26 +380,26 @@ describe("desktop Linux deep link registration helpers", () => {
   it("does not shadow a system-level entry for AppImage launches", async () => {
     const { registerLinuxDeepLinkProtocol } =
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
-    const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-appimage-system-"));
+    const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-appimage-system-"));
     const homeDir = join(tempRoot, "home");
     const systemApplicationsDir = join(tempRoot, "system", "applications");
-    const desktopFilePath = join(homeDir, ".local", "share", "applications", "luan.desktop");
+    const desktopFilePath = join(homeDir, ".local", "share", "applications", "quin.desktop");
     const iconSourcePath = join(import.meta.dirname, "..", "build", "icons", "512x512.png");
     const commandCalls: CommandCall[] = [];
 
     try {
       mkdirSync(systemApplicationsDir, { recursive: true });
       writeFileSync(
-        join(systemApplicationsDir, "luan.desktop"),
-        "[Desktop Entry]\nName=Luan Work\nExec=/opt/Luan Work/luan %U\n",
+        join(systemApplicationsDir, "quin.desktop"),
+        "[Desktop Entry]\nName=Quin Work\nExec=/opt/Quin Work/quin %U\n",
         "utf8",
       );
 
       registerLinuxDeepLinkProtocol({
-        executablePath: "/tmp/.mount_Luan Work/luan",
+        executablePath: "/tmp/.mount_Quin Work/quin",
         homeDir,
         iconSourcePath,
-        env: { APPIMAGE: "/home/alice/Applications/Luan Work.AppImage" },
+        env: { APPIMAGE: "/home/alice/Applications/Quin Work.AppImage" },
         systemApplicationDirs: [systemApplicationsDir],
         logger: { info: () => undefined, warn: () => undefined },
         runCommand: (command, args) => {
@@ -412,7 +412,7 @@ describe("desktop Linux deep link registration helpers", () => {
       expect(existsSync(desktopFilePath)).toBe(false);
       expect(
         existsSync(
-          join(homeDir, ".local", "share", "icons", "hicolor", "512x512", "apps", "luan.png"),
+          join(homeDir, ".local", "share", "icons", "hicolor", "512x512", "apps", "quin.png"),
         ),
       ).toBe(false);
       expect(commandCalls).toEqual([
@@ -422,7 +422,7 @@ describe("desktop Linux deep link registration helpers", () => {
         },
         {
           command: "xdg-mime",
-          args: ["default", "luan.desktop", "x-scheme-handler/luan"],
+          args: ["default", "quin.desktop", "x-scheme-handler/quin"],
         },
       ]);
     } finally {
@@ -433,13 +433,13 @@ describe("desktop Linux deep link registration helpers", () => {
   it("still writes the user-level entry when no system-level entry exists", async () => {
     const { registerLinuxDeepLinkProtocol } =
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
-    const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-no-system-"));
+    const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-no-system-"));
     const homeDir = join(tempRoot, "home");
-    const desktopFilePath = join(homeDir, ".local", "share", "applications", "luan.desktop");
+    const desktopFilePath = join(homeDir, ".local", "share", "applications", "quin.desktop");
 
     try {
       registerLinuxDeepLinkProtocol({
-        executablePath: "/opt/Luan Work/luan",
+        executablePath: "/opt/Quin Work/quin",
         homeDir,
         env: {},
         systemApplicationDirs: [join(tempRoot, "empty-system-applications")],
@@ -448,7 +448,7 @@ describe("desktop Linux deep link registration helpers", () => {
       });
 
       expect(existsSync(desktopFilePath)).toBe(true);
-      expect(readFileSync(desktopFilePath, "utf8")).toContain('Exec="/opt/Luan Work/luan" %U');
+      expect(readFileSync(desktopFilePath, "utf8")).toContain('Exec="/opt/Quin Work/quin" %U');
     } finally {
       rmSync(tempRoot, { force: true, recursive: true });
     }
@@ -457,16 +457,16 @@ describe("desktop Linux deep link registration helpers", () => {
   it("ignores non-regular system-level paths when probing for shadow entries", async () => {
     const { registerLinuxDeepLinkProtocol } =
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
-    const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-dir-system-"));
+    const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-dir-system-"));
     const homeDir = join(tempRoot, "home");
-    // 系统目录下的 luan.desktop 是一个目录而非普通文件，不得视为有效系统条目。
+    // 系统目录下的 quin.desktop 是一个目录而非普通文件，不得视为有效系统条目。
     const systemApplicationsDir = join(tempRoot, "system", "applications");
-    const desktopFilePath = join(homeDir, ".local", "share", "applications", "luan.desktop");
+    const desktopFilePath = join(homeDir, ".local", "share", "applications", "quin.desktop");
 
     try {
-      mkdirSync(join(systemApplicationsDir, "luan.desktop"), { recursive: true });
+      mkdirSync(join(systemApplicationsDir, "quin.desktop"), { recursive: true });
       registerLinuxDeepLinkProtocol({
-        executablePath: "/opt/Luan Work/luan",
+        executablePath: "/opt/Quin Work/quin",
         homeDir,
         env: {},
         systemApplicationDirs: [systemApplicationsDir],
@@ -484,18 +484,18 @@ describe("desktop Linux deep link registration helpers", () => {
   it("keeps an unreadable user-level entry and continues protocol registration", async () => {
     const { registerLinuxDeepLinkProtocol } =
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
-    const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-unreadable-"));
+    const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-unreadable-"));
     const homeDir = join(tempRoot, "home");
     const systemApplicationsDir = join(tempRoot, "system", "applications");
-    const desktopFilePath = join(homeDir, ".local", "share", "applications", "luan.desktop");
+    const desktopFilePath = join(homeDir, ".local", "share", "applications", "quin.desktop");
     const warnings: unknown[][] = [];
     const commandCalls: CommandCall[] = [];
 
     try {
       mkdirSync(systemApplicationsDir, { recursive: true });
       writeFileSync(
-        join(systemApplicationsDir, "luan.desktop"),
-        "[Desktop Entry]\nName=Luan Work\nExec=/opt/Luan Work/luan %U\n",
+        join(systemApplicationsDir, "quin.desktop"),
+        "[Desktop Entry]\nName=Quin Work\nExec=/opt/Quin Work/quin %U\n",
         "utf8",
       );
       mkdirSync(dirname(desktopFilePath), { recursive: true });
@@ -504,7 +504,7 @@ describe("desktop Linux deep link registration helpers", () => {
       chmodSync(desktopFilePath, 0o000);
 
       registerLinuxDeepLinkProtocol({
-        executablePath: "/opt/Luan Work/luan",
+        executablePath: "/opt/Quin Work/quin",
         homeDir,
         env: {},
         systemApplicationDirs: [systemApplicationsDir],
@@ -522,7 +522,7 @@ describe("desktop Linux deep link registration helpers", () => {
       expect(
         warnings.some(
           ([message]) =>
-            message === "[deep-link] Linux 用户级 luan.desktop 非本应用写入，保留不清理",
+            message === "[deep-link] Linux 用户级 quin.desktop 非本应用写入，保留不清理",
         ),
       ).toBe(true);
       // 归属识别失败只降级，协议注册命令仍完整执行。
@@ -533,7 +533,7 @@ describe("desktop Linux deep link registration helpers", () => {
         },
         {
           command: "xdg-mime",
-          args: ["default", "luan.desktop", "x-scheme-handler/luan"],
+          args: ["default", "quin.desktop", "x-scheme-handler/quin"],
         },
       ]);
     } finally {
@@ -545,17 +545,17 @@ describe("desktop Linux deep link registration helpers", () => {
   it("recognizes ownership markers with CRLF line endings", async () => {
     const { registerLinuxDeepLinkProtocol } =
       await import("../src/main/desktopLinuxDeepLinkRegistration.js");
-    const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-crlf-"));
+    const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-crlf-"));
     const homeDir = join(tempRoot, "home");
     const systemApplicationsDir = join(tempRoot, "system", "applications");
-    const desktopFilePath = join(homeDir, ".local", "share", "applications", "luan.desktop");
+    const desktopFilePath = join(homeDir, ".local", "share", "applications", "quin.desktop");
     const infos: unknown[][] = [];
 
     try {
       mkdirSync(systemApplicationsDir, { recursive: true });
       writeFileSync(
-        join(systemApplicationsDir, "luan.desktop"),
-        "[Desktop Entry]\nName=Luan Work\nExec=/opt/Luan Work/luan %U\n",
+        join(systemApplicationsDir, "quin.desktop"),
+        "[Desktop Entry]\nName=Quin Work\nExec=/opt/Quin Work/quin %U\n",
         "utf8",
       );
       // 旧版本写出的 LF 条目被 Windows 风格工具改写为 CRLF 后仍应识别为可清理。
@@ -564,17 +564,17 @@ describe("desktop Linux deep link registration helpers", () => {
         desktopFilePath,
         [
           "[Desktop Entry]",
-          "Name=Luan Work",
-          "Comment=Luan Work Desktop App",
-          'Exec="/home/alice/Downloads/Luan Work.AppImage" %U',
-          "MimeType=x-scheme-handler/luan;",
+          "Name=Quin Work",
+          "Comment=Quin Work Desktop App",
+          'Exec="/home/alice/Downloads/Quin Work.AppImage" %U',
+          "MimeType=x-scheme-handler/quin;",
           "",
         ].join("\r\n"),
         "utf8",
       );
 
       registerLinuxDeepLinkProtocol({
-        executablePath: "/opt/Luan Work/luan",
+        executablePath: "/opt/Quin Work/quin",
         homeDir,
         env: {},
         systemApplicationDirs: [systemApplicationsDir],
@@ -588,7 +588,7 @@ describe("desktop Linux deep link registration helpers", () => {
       expect(existsSync(desktopFilePath)).toBe(false);
       expect(
         infos.some(
-          ([message]) => message === "[deep-link] 已清理遗留的用户级 luan.desktop，恢复系统级条目",
+          ([message]) => message === "[deep-link] 已清理遗留的用户级 quin.desktop，恢复系统级条目",
         ),
       ).toBe(true);
     } finally {
@@ -604,32 +604,32 @@ describe("desktop Linux deep link registration helpers", () => {
     async () => {
       const { registerLinuxDeepLinkProtocol } =
         await import("../src/main/desktopLinuxDeepLinkRegistration.js");
-      const tempRoot = mkdtempSync(join(tmpdir(), "luan-linux-rm-fail-"));
+      const tempRoot = mkdtempSync(join(tmpdir(), "quin-linux-rm-fail-"));
       const homeDir = join(tempRoot, "home");
       const systemApplicationsDir = join(tempRoot, "system", "applications");
       const applicationsDir = join(homeDir, ".local", "share", "applications");
-      const desktopFilePath = join(applicationsDir, "luan.desktop");
+      const desktopFilePath = join(applicationsDir, "quin.desktop");
       const warnings: unknown[][] = [];
       const commandCalls: CommandCall[] = [];
 
       try {
         mkdirSync(systemApplicationsDir, { recursive: true });
         writeFileSync(
-          join(systemApplicationsDir, "luan.desktop"),
-          "[Desktop Entry]\nName=Luan Work\nExec=/opt/Luan Work/luan %U\n",
+          join(systemApplicationsDir, "quin.desktop"),
+          "[Desktop Entry]\nName=Quin Work\nExec=/opt/Quin Work/quin %U\n",
           "utf8",
         );
         mkdirSync(applicationsDir, { recursive: true });
         writeFileSync(
           desktopFilePath,
-          '[Desktop Entry]\nComment=Luan Work Desktop App\nExec="/old/Luan Work.AppImage" %U\n',
+          '[Desktop Entry]\nComment=Quin Work Desktop App\nExec="/old/Quin Work.AppImage" %U\n',
           "utf8",
         );
         // 目录去掉写权限后 rmSync 失败（EPERM）：删除失败必须只降级，不得抛出或阻断注册。
         chmodSync(applicationsDir, 0o500);
 
         registerLinuxDeepLinkProtocol({
-          executablePath: "/opt/Luan Work/luan",
+          executablePath: "/opt/Quin Work/quin",
           homeDir,
           env: {},
           systemApplicationDirs: [systemApplicationsDir],
@@ -645,7 +645,7 @@ describe("desktop Linux deep link registration helpers", () => {
 
         expect(existsSync(desktopFilePath)).toBe(true);
         expect(
-          warnings.some(([message]) => message === "[deep-link] 清理遗留用户级 luan.desktop 失败"),
+          warnings.some(([message]) => message === "[deep-link] 清理遗留用户级 quin.desktop 失败"),
         ).toBe(true);
         expect(commandCalls).toEqual([
           {
@@ -654,7 +654,7 @@ describe("desktop Linux deep link registration helpers", () => {
           },
           {
             command: "xdg-mime",
-            args: ["default", "luan.desktop", "x-scheme-handler/luan"],
+            args: ["default", "quin.desktop", "x-scheme-handler/quin"],
           },
         ]);
       } finally {

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
-  LuanPluginReferenceCatalogEntry,
-  LuanPluginsReferenceCatalogResult,
-} from "@luan/shared";
+  QuinPluginReferenceCatalogEntry,
+  QuinPluginsReferenceCatalogResult,
+} from "@quin/shared";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { logger } from "@/logger.js";
 
 export interface PluginReferenceCatalogState {
-  entries: LuanPluginReferenceCatalogEntry[];
+  entries: QuinPluginReferenceCatalogEntry[];
   authority: "session" | "workspace" | null;
   loading: boolean;
   error: string | null;
@@ -41,7 +41,7 @@ export interface PluginReferenceCatalogOptions {
 
 let sessionCatalogRequests = new WeakMap<
   object,
-  Map<string, Promise<LuanPluginsReferenceCatalogResult>>
+  Map<string, Promise<QuinPluginsReferenceCatalogResult>>
 >();
 
 export function clearPluginReferenceCatalogCacheForTest(): void {
@@ -50,9 +50,9 @@ export function clearPluginReferenceCatalogCacheForTest(): void {
 
 function releaseSessionCatalogRequest(
   services: object,
-  serviceCache: Map<string, Promise<LuanPluginsReferenceCatalogResult>>,
+  serviceCache: Map<string, Promise<QuinPluginsReferenceCatalogResult>>,
   requestKey: string,
-  request: Promise<LuanPluginsReferenceCatalogResult>,
+  request: Promise<QuinPluginsReferenceCatalogResult>,
 ): void {
   // 成功 Promise 曾永久驻留，并在 Agent runtime 换代后继续冒充新
   // runtime 的 Session authority。缓存只能做挂载期的 in-flight 单飞；旧请求
@@ -66,9 +66,9 @@ function releaseSessionCatalogRequest(
 
 function releaseSessionCatalogRequestWhenSettled(
   services: object,
-  serviceCache: Map<string, Promise<LuanPluginsReferenceCatalogResult>>,
+  serviceCache: Map<string, Promise<QuinPluginsReferenceCatalogResult>>,
   requestKey: string,
-  request: Promise<LuanPluginsReferenceCatalogResult>,
+  request: Promise<QuinPluginsReferenceCatalogResult>,
 ): void {
   const release = () => releaseSessionCatalogRequest(services, serviceCache, requestKey, request);
   void request.then(release, release);
@@ -109,7 +109,7 @@ export function usePluginReferenceCatalog(
 
   useEffect(() => {
     if (!enabled || !workspacePath || !sessionId || !rpcReady) return;
-    const subscription = services.luanAgentService.onAgentRuntimeRestarted((event) => {
+    const subscription = services.quinAgentService.onAgentRuntimeRestarted((event) => {
       if (event.workspaceKey !== workspaceKey) return;
       // Runtime restart 后 workspace/session/attachment 都可能保持不变；显式推进代次，
       // 让旧 authority 首帧失效并保证新 runtime 必须重新执行 RPC。
@@ -141,8 +141,8 @@ export function usePluginReferenceCatalog(
       ...(remoteSessionId ? { remoteSessionId } : {}),
       ...(sessionId ? { sessionId } : {}),
     };
-    let request: Promise<LuanPluginsReferenceCatalogResult>;
-    let requestServiceCache: Map<string, Promise<LuanPluginsReferenceCatalogResult>> | undefined;
+    let request: Promise<QuinPluginsReferenceCatalogResult>;
+    let requestServiceCache: Map<string, Promise<QuinPluginsReferenceCatalogResult>> | undefined;
     if (options?.dedupeSessionRequest && sessionId) {
       let serviceCache = sessionCatalogRequests.get(services);
       if (!serviceCache) {

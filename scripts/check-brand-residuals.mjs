@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /**
- * 品牌残留门禁：确保仓库中不出现 ZCode 品牌标识（PRD-Luan-Work.md FR-1 的固化检查）。
+ * 品牌残留门禁：确保仓库中不出现 ZCode / Luan 品牌标识（PRD-Quin-Work.md FR-1 的固化检查）。
  *
- * 这是硬要求「重构完成后不希望出现任何 ZCode 品牌相关名称、链接」的自动化保障：
- * 任何人把 zcode 字样带回来，本地 `node scripts/check-brand-residuals.mjs` 与 CI 都会失败。
+ * 这是硬要求「重构完成后不希望出现任何 ZCode、Luan 品牌相关名称、链接」的自动化保障：
+ * 任何人把 zcode 或 luan 字样带回来，本地 `node scripts/check-brand-residuals.mjs` 与 CI 都会失败。
+ *
+ * 两个品牌分别检查，豁免规则也各自独立：
+ * - ZCode 是**上游与数据导入来源**，导入相关字面量必须保留才能工作
+ * - Luan 是本仓库改造前的身份，只允许出现在第三方版权材料里
  *
  * 豁免项：
  * - `third-party/`、`scripts/license-texts/`、`THIRD-PARTY-NOTICES.md`：第三方许可材料，按来源保留原文
@@ -47,7 +51,7 @@ const EXCLUDED_FILES = new Set([
 ]);
 
 /** 无注释载体、但需要豁免的文件（package.json 里的测试脚本路径指向导入测试）。 */
-const EXEMPT_FILES = new Set(["apps/luan-cli/packages/cli/package.json"]);
+const EXEMPT_FILES = new Set(["apps/quin-cli/packages/cli/package.json"]);
 
 /**
  * 文件头声明的豁免标记。要求带理由，避免出现无说明的永久豁免。
@@ -100,34 +104,43 @@ const BINARY_EXTENSIONS = new Set([
   ".class",
 ]);
 
-const ALLOWED_PATTERN = /bizCode/gi;
-// 官方插件市场 id：用户明确要求与 ZCode 插件市场完全对齐（见 PRD 与
-// packages/shared/src/plugin-marketplaces.ts），内置插件定义、缓存路径与
-// 插件身份（<name>@zcode-plugins-official）都引用该字面量，属合法保留写法。
-const ALLOWED_OFFICIAL_MARKETPLACE_ID = /zcode-plugins-official/g;
-// 外部产品的数据目录（数据导入来源，语义同 .claude / .codex——它们是别家产品的家目录）。
-// 数据导入来源的 i18n 键（display 值是外部产品名，与 Claude Code 同性质）。
-const ALLOWED_IMPORT_SOURCE_KEY = /externalImport\.source\.zcode/g;
-// 来源 display 值（外部产品显示名本身）。
-const ALLOWED_SOURCE_DISPLAY = /"ZCode"/g;
-// 来源 id 作对象键（SOURCE_LABEL_IDS 映射表）的合法写法。
-const ALLOWED_SOURCE_KEY_LINE = /\bzcode(?=\s*:)/gm;
-const ALLOWED_EXTERNAL_DATA_DIRS = /[."']zcode["']|\.zcode\//g;
-// 官方插件图标资产 CDN：上游发布的真实路径（含 zcode 段），换成 Luan 域会 404；
-// 客户端另有 packages/ui 的本地图标双保险，因此保留上游字面量。
-const ALLOWED_OFFICIAL_ASSET_CDN = /cdn-zcode\.z\.ai(?:\/zcode)?/g;
-const NEEDLE = /zcode/i;
+/** ZCode 的合法保留写法（上游身份与数据导入来源）。 */
+const ZCODE_ALLOWED = [
+  // 业务错误码字段名，是本检查的已知假阳性。
+  /bizCode/gi,
+  // 官方插件市场 id：用户明确要求与 ZCode 插件市场完全对齐（见 PRD 与
+  // packages/shared/src/plugin-marketplaces.ts），内置插件定义、缓存路径与
+  // 插件身份（<name>@zcode-plugins-official）都引用该字面量，属合法保留写法。
+  /zcode-plugins-official/g,
+  // 数据导入来源的 i18n 键（display 值是外部产品名，与 Claude Code 同性质）。
+  /externalImport\.source\.zcode/g,
+  // 来源 display 值（外部产品显示名本身）。
+  /"ZCode"/g,
+  // 来源 id 作对象键（SOURCE_LABEL_IDS 映射表）的合法写法。
+  /\bzcode(?=\s*:)/gm,
+  // 外部产品的数据目录（数据导入来源，语义同 .claude / .codex——它们是别家产品的家目录）。
+  /[."']zcode["']|\.zcode\//g,
+  // 官方插件图标资产 CDN：上游发布的真实路径（含 zcode 段），换成 Quin 域会 404；
+  // 客户端另有 packages/ui 的本地图标双保险，因此保留上游字面量。
+  /cdn-zcode\.z\.ai(?:\/zcode)?/g,
+];
+
+/**
+ * Luan 的合法保留写法。
+ *
+ * Luan 是本仓库改造前的身份，不像 ZCode 那样承担「数据导入来源」的职责，
+ * 因此没有任何必须保留的业务字面量——第三方版权材料已由整树豁免覆盖。
+ */
+const LUAN_ALLOWED = [/bizCode/gi];
+
+const BRANDS = [
+  { label: "ZCode", needle: /zcode/i, allowed: ZCODE_ALLOWED },
+  { label: "Luan", needle: /luan/i, allowed: LUAN_ALLOWED },
+];
 
 /** 剔除已知合法写法后再判断是否仍含目标字样。 */
-function stripAllowed(value) {
-  return value
-    .replace(ALLOWED_PATTERN, "")
-    .replace(ALLOWED_OFFICIAL_MARKETPLACE_ID, "")
-    .replace(ALLOWED_IMPORT_SOURCE_KEY, "")
-    .replace(ALLOWED_SOURCE_DISPLAY, "")
-    .replace(ALLOWED_SOURCE_KEY_LINE, "")
-    .replace(ALLOWED_EXTERNAL_DATA_DIRS, "")
-    .replace(ALLOWED_OFFICIAL_ASSET_CDN, "");
+function stripAllowed(value, allowed) {
+  return allowed.reduce((acc, pattern) => acc.replace(pattern, ""), value);
 }
 
 function isExcluded(repoRelativePath) {
@@ -184,19 +197,31 @@ async function scan(dir, hits) {
 
     for (let index = 0; index < lines.length; index += 1) {
       const line = lines[index];
-      if (!NEEDLE.test(line)) continue;
-      if (!stripAllowed(line).toLowerCase().includes("zcode")) continue;
       // 行级豁免：标记行自身、或**上方 2 行内**声明 `@brand-check-exempt` 的行都跳过。
-      // 用于「说明迁移来源」这类必须提到 ZCode 的文案；比整文件豁免更精确。
+      // 用于「说明迁移来源」这类必须提到上游品牌的文案；比整文件豁免更精确。
       //
       // 为什么是 2 行而不是 1 行：i18n 的长字符串会被格式化器折行，于是
       // `"key":` 与含品牌词的续行被拆成两行——只看紧邻上一行时，一次 `oxfmt` 就能让
       // 一条本来合规的豁免突然失败。窗口取 2 行覆盖「键行 + 续行」这一种折法，
       // 仍不足以豁免一整段无关代码。
-      if (EXEMPT_MARKER.test(line)) continue;
-      if (index > 0 && EXEMPT_MARKER.test(lines[index - 1])) continue;
-      if (index > 1 && EXEMPT_MARKER.test(lines[index - 2])) continue;
-      hits.push({ path: repoRelative, line: index + 1, text: line.trim().slice(0, 200) });
+      const lineExempt =
+        EXEMPT_MARKER.test(line) ||
+        (index > 0 && EXEMPT_MARKER.test(lines[index - 1])) ||
+        (index > 1 && EXEMPT_MARKER.test(lines[index - 2]));
+
+      for (const brand of BRANDS) {
+        if (!brand.needle.test(line)) continue;
+        if (!stripAllowed(line, brand.allowed).toLowerCase().includes(brand.label.toLowerCase())) {
+          continue;
+        }
+        if (lineExempt) continue;
+        hits.push({
+          brand: brand.label,
+          path: repoRelative,
+          line: index + 1,
+          text: line.trim().slice(0, 200),
+        });
+      }
     }
   }
 }
@@ -209,14 +234,14 @@ async function main() {
   if (asJson) {
     process.stdout.write(`${JSON.stringify({ hitCount: hits.length, hits }, null, 2)}\n`);
   } else if (hits.length === 0) {
-    process.stdout.write("Brand residual check passed: no ZCode references found.\n");
+    process.stdout.write("Brand residual check passed: no ZCode or Luan references found.\n");
   } else {
     process.stdout.write(`Brand residual check FAILED: ${hits.length} occurrence(s).\n\n`);
     for (const hit of hits) {
-      process.stdout.write(`  ${hit.path}:${hit.line}\n    ${hit.text}\n`);
+      process.stdout.write(`  [${hit.brand}] ${hit.path}:${hit.line}\n    ${hit.text}\n`);
     }
     process.stdout.write(
-      "\nReplace these with the Luan Work wording, or add a justified exemption in scripts/check-brand-residuals.mjs.\n",
+      "\nReplace these with the Quin Work wording, or add a justified exemption in scripts/check-brand-residuals.mjs.\n",
     );
   }
 

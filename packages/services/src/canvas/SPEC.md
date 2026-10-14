@@ -1,4 +1,4 @@
-# 无限画布的数据模型与持久化（PRD-Luan-Work.md FR-20）
+# 无限画布的数据模型与持久化（PRD-Quin-Work.md FR-20）
 
 ## 为什么这一层先做
 
@@ -20,7 +20,7 @@ FR-20 有 36 条需求，但**没有数据模型就没有画布**：节点放哪
 - `workspaceLabel` 由工作区标识推导（与记忆同一套规则：可读前缀 + 短哈希）；
 - 一个 workspace 可有**多张**画布（FR-20.3）；
 - 每张画布一个 JSON 文件，**人可读**、可版本化、可手改；
-- `LUAN_CANVAS_DIR` 可覆盖根目录（与 `LUAN_IDENTITY_DIR` 同一套纪律）。
+- `QUIN_CANVAS_DIR` 可覆盖根目录（与 `QUIN_IDENTITY_DIR` 同一套纪律）。
 
 ### 为什么一个画布一个文件
 
@@ -106,7 +106,7 @@ CanvasDocument.ui?: {
 
 | FR-20 缺口             | 既有实现                                    | 本模块                                                                      |
 | ---------------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
-| **FR-20.4 持久化位置** | localStorage（浏览器侧，跨设备/跨端不共享） | `~/.luan/canvas/<workspaceLabel>/<canvasId>.json`（Host 侧，per-workspace） |
+| **FR-20.4 持久化位置** | localStorage（浏览器侧，跨设备/跨端不共享） | `~/.quin/canvas/<workspaceLabel>/<canvasId>.json`（Host 侧，per-workspace） |
 | **FR-20.3 多画布**     | 单张（一个 scopeKey 一份状态）              | 一个 workspace 多张画布，可命名/重命名/删除                                 |
 
 **迁移方向**：既有画布的渲染、排布、对比继续留在 `app-shell/canvas/`；
@@ -116,7 +116,7 @@ CanvasDocument.ui?: {
 
 ## 硬约束：契约不能住在会拉 Node 链的模块里
 
-`ICanvasService`（接口 + descriptor）住在 `canvas.ts`（纯模型，只依赖 zod 与 `@luan/shared`），
+`ICanvasService`（接口 + descriptor）住在 `canvas.ts`（纯模型，只依赖 zod 与 `@quin/shared`），
 **不在 `canvasService.ts`**。原因不是洁癖，是踩过的坑：
 
 根 `index.ts` 会被渲染层 value import 拉进浏览器包。只要它导出**任何**会连带

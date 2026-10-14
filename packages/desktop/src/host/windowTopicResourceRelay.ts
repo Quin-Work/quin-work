@@ -1,6 +1,6 @@
-import type { IBotsService, ServiceCollection } from "@luan/services";
-import { createTopicResourceRelayChannel } from "@luan/services/node";
-import type { WindowHostAttachmentScope, LuanTopicResourceRelayRequest } from "@luan/shared";
+import type { IBotsService, ServiceCollection } from "@quin/services";
+import { createTopicResourceRelayChannel } from "@quin/services/node";
+import type { WindowHostAttachmentScope, QuinTopicResourceRelayRequest } from "@quin/shared";
 
 /** 反向请求必须属于发起它的物理连接，并仍绑定当前 logical session，不能只比较文件路径。 */
 export function createWindowTopicResourceRelay(deps: {
@@ -10,7 +10,7 @@ export function createWindowTopicResourceRelay(deps: {
 }) {
   const resolve = (
     request: Pick<
-      LuanTopicResourceRelayRequest,
+      QuinTopicResourceRelayRequest,
       "remoteSessionId" | "workspaceIdentity" | "workspacePath"
     >,
   ) => {

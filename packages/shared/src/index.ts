@@ -1,4 +1,4 @@
-/* oxlint-disable eslint(max-lines) -- 对外 barrel：上游 v3.15.1 与 Luan 的导出面并集后超过 400 行，拆分反而让「公开 API 唯一入口」变成两处维护。 */
+/* oxlint-disable eslint(max-lines) -- 对外 barrel：上游 v3.15.1 与 Quin 的导出面并集后超过 400 行，拆分反而让「公开 API 唯一入口」变成两处维护。 */
 export { cloudContentPayloadSchema, contentBundleSchema } from "./cloudContent.js";
 export * from "./networkCapture.js";
 export type {
@@ -22,7 +22,7 @@ export type {
   IntegratedTerminalShellSelection,
   Locale,
   LocalePreference,
-  LuanInteractionBehavior,
+  QuinInteractionBehavior,
   TabId,
   TabState,
   ResourceUsageCategory,
@@ -45,9 +45,9 @@ export {
   textDirectionForLocale,
 } from "./locale.js";
 export type { TextDirection } from "./locale.js";
-export { LUAN_VERSION, LUAN_COMMIT, LUAN_BUILD_TIME } from "./version.js";
+export { QUIN_VERSION, QUIN_COMMIT, QUIN_BUILD_TIME } from "./version.js";
 export type { HelloMessage, HelloAckMessage } from "./handshake.js";
-export type { ArmsRumEnv, LuanEnv, LuanProductFlavor } from "./env.js";
+export type { ArmsRumEnv, QuinEnv, QuinProductFlavor } from "./env.js";
 export type { RemoteAssetInstallMode } from "./remoteAssetInstallMode.js";
 export type {
   RemoteResourcePackageId,
@@ -78,52 +78,52 @@ export {
   serializeShortcutBinding,
 } from "./shortcutCommands.js";
 export {
-  LUAN_ENV,
-  LUAN_PRODUCT_FLAVOR,
-  LUAN_APP_VERSION_ENV,
-  LUAN_BUILD_COMMIT_ID_ENV,
-  RUNTIME_LUAN_DEBUG,
-  LUAN_ARMS_RUM_ENDPOINT,
-  LUAN_TELEMETRY_REPORT_ENDPOINT,
-  LUAN_TELEMETRY_ENABLED,
-  LUAN_AUTO_UPDATE_ENABLED,
-  mapLuanEnvToArmsRumEnv,
-  normalizeLuanEnv,
-  normalizeLuanProductFlavor,
+  QUIN_ENV,
+  QUIN_PRODUCT_FLAVOR,
+  QUIN_APP_VERSION_ENV,
+  QUIN_BUILD_COMMIT_ID_ENV,
+  RUNTIME_QUIN_DEBUG,
+  QUIN_ARMS_RUM_ENDPOINT,
+  QUIN_TELEMETRY_REPORT_ENDPOINT,
+  QUIN_TELEMETRY_ENABLED,
+  QUIN_AUTO_UPDATE_ENABLED,
+  mapQuinEnvToArmsRumEnv,
+  normalizeQuinEnv,
+  normalizeQuinProductFlavor,
 } from "./env.js";
 export * from "./errors.js";
 export * from "./rendererActionTrace.js";
 export * from "./validation.js";
 export * from "./api.js";
-export * from "./luan-protocol/index.js";
+export * from "./quin-protocol/index.js";
 export * from "./account-provider-state.js";
 // re-home：旧协议承重面的幸存文件（消费者继续走 barrel，零感知）
-export * from "./luan-protocol-legacy-types.js";
-export * from "./luan-task-types-core.js";
+export * from "./quin-protocol-legacy-types.js";
+export * from "./quin-task-types-core.js";
 export * from "./task-realtime-core.js";
 export * from "./remote-workspace-identity.js";
-export * from "./luan-api-retry-status.js";
-export * from "./luan-network-debug-status.js";
+export * from "./quin-api-retry-status.js";
+export * from "./quin-network-debug-status.js";
 export * from "./networkPolicy.js";
 export * from "./tool-artifacts.js";
 export * from "./networkActivity.js";
-export * from "./luan-session-visible-content.js";
+export * from "./quin-session-visible-content.js";
 export * from "./official-mcp-auth.js";
 export * from "./official-mcp-tool-error.js";
 export * from "./conversation-message-projection-policy.js";
 export * from "./conversation-share.js";
 export * from "./conversation-preview-artifacts.js";
-export * from "./luan-session-task-status.js";
-export * from "./luan-session-content-profile.js";
-export * from "./luan-tool-projection-memory.js";
-export * from "./luan-slash-command-help.js";
-export * from "./luanEndpoint.js";
-export * from "./luan-source-headers.js";
-export * from "./luan-agent-policy.js";
-export * from "./luan-media-policy.js";
+export * from "./quin-session-task-status.js";
+export * from "./quin-session-content-profile.js";
+export * from "./quin-tool-projection-memory.js";
+export * from "./quin-slash-command-help.js";
+export * from "./quinEndpoint.js";
+export * from "./quin-source-headers.js";
+export * from "./quin-agent-policy.js";
+export * from "./quin-media-policy.js";
 export * from "./media-preview.js";
 export * from "./plugin-display-name.js";
-export * from "./luan-agent-runtime.js";
+export * from "./quin-agent-runtime.js";
 export * from "./runtimeEnv.js";
 export * from "./dynamic-workflow-feature.js";
 export * from "./markdown-artifact-images.js";
@@ -256,7 +256,7 @@ export type {
   UpdateCheckResultPayload,
   UpdateStatePayload,
   WSLDistro,
-  LuanStdioTapDevState,
+  QuinStdioTapDevState,
   WindowControlsOverlayMetrics,
   WindowControlsOverlayReadyPayload,
   MobilePairingStatus,
@@ -292,15 +292,15 @@ export type {
   OpenCuaPermissionOnboardingOptions,
   PrepareCuaHelperPermissionDragResult,
 } from "./cuaAccessibilitySettings.js";
-export type { LuanTaskCreateResult } from "./luan-task-types.js";
-export * from "./luan-task-types.js";
+export type { QuinTaskCreateResult } from "./quin-task-types.js";
+export * from "./quin-task-types.js";
 export * from "./automation-types.js";
 export * from "./off-peak-types.js";
 export * from "./background-task-control-merge.js";
 export * from "./background-task-controls.js";
 export * from "./background-task-notifications.js";
 export * from "./background-bash-jobs.js";
-export * from "./luan-agent-model-state.js";
+export * from "./quin-agent-model-state.js";
 export * from "./task-realtime.js";
 export { formatTimestamp, formatLogPrefix } from "./log-format.js";
 export * from "./model-provider-types.js";
@@ -335,7 +335,7 @@ export * from "./runtime-tool-runtime.js";
 export * from "./git.js";
 export * from "./bots.js";
 export * from "./assistant-message-parts.js";
-export * from "./luanPersistedMessageMerge.js";
+export * from "./quinPersistedMessageMerge.js";
 export * from "./assistant-presentation.js";
 export * from "./tool-call-summary.js";
 export * from "./tool-identity.js";

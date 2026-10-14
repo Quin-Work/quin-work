@@ -1,5 +1,5 @@
-import type { IDisposable } from "@luan/rpc";
-import { resolveWorkspaceKey } from "@luan/shared";
+import type { IDisposable } from "@quin/rpc";
+import { resolveWorkspaceKey } from "@quin/shared";
 
 export interface HostRemoteTaskMeta {
   taskId: string;

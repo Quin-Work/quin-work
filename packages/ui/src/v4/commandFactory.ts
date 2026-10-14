@@ -7,11 +7,11 @@ import {
   type CommandEnvelope,
   type CommandPayloadMap,
   type CommandType,
-} from "@luan/shared/luan-protocol-v4";
-import { uuidv7 } from "@luan/shared";
-export { uuidv7 } from "@luan/shared";
+} from "@quin/shared/quin-protocol-v4";
+import { uuidv7 } from "@quin/shared";
+export { uuidv7 } from "@quin/shared";
 
-const CLIENT_ID_STORAGE_KEY = "luan-v4-client-id:v1";
+const CLIENT_ID_STORAGE_KEY = "quin-v4-client-id:v1";
 let cachedClientId: string | null = null;
 
 /**

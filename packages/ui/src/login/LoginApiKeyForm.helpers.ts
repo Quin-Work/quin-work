@@ -1,7 +1,7 @@
-import { isApiKeyAccess, resolveProviderTemplateName } from "@luan/provider";
-import type { ModelSelectionView, ProviderSettingsView } from "@luan/services";
-import type { AppSettings, Locale, ProviderFamilyDomain } from "@luan/shared";
-import { encodeCustomModelValue } from "@/lib/luanCustomModelValue.js";
+import { isApiKeyAccess, resolveProviderTemplateName } from "@quin/provider";
+import type { ModelSelectionView, ProviderSettingsView } from "@quin/services";
+import type { AppSettings, Locale, ProviderFamilyDomain } from "@quin/shared";
+import { encodeCustomModelValue } from "@/lib/quinCustomModelValue.js";
 
 /** 欢迎页下拉的一行：直接复用内置 Provider Template，不再单独维护一份供应商清单。 */
 export type LoginApiKeyProviderOption = ProviderSettingsView["providerTemplates"][number];

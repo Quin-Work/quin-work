@@ -1,4 +1,4 @@
-import type { CommandEnvelope } from "@luan/shared/luan-protocol-v4";
+import type { CommandEnvelope } from "@quin/shared/quin-protocol-v4";
 
 export type PendingCommandReplay =
   | {

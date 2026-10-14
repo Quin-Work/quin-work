@@ -2,4 +2,4 @@ export {
   extractPlanStepsFromToolInput,
   extractPlanStepsFromToolOutput,
   isTodoPlanToolName,
-} from "@luan/shared";
+} from "@quin/shared";

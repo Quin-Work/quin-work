@@ -10,7 +10,7 @@ import {
 } from "../src/generation/imageGenerationContract.js";
 
 /**
- * `generate_image` 的工具契约（PRD-Luan-Work.md FR-15.5 / FR-15.7）。
+ * `generate_image` 的工具契约（PRD-Quin-Work.md FR-15.5 / FR-15.7）。
  *
  * 契约的三个消费方（模型 / 执行器 / 权限）都读这一份，所以断言的重点是**边界**：
  * 张数上限、尺寸白名单、以及"输出里不带图像字节"这条（它决定了上下文不会被一张图打爆）。

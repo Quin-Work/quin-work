@@ -1,5 +1,5 @@
-import type { Event } from "@luan/rpc";
-import { ServiceChannels } from "@luan/shared";
+import type { Event } from "@quin/rpc";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export type PromptAttachmentTransferPhase = "uploading" | "committing" | "complete" | "canceled";

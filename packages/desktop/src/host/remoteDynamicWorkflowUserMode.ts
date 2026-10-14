@@ -1,5 +1,5 @@
-import type { DynamicWorkflowMode, RemoteTarget } from "@luan/shared";
-import type { ILuanAgentService } from "@luan/services";
+import type { DynamicWorkflowMode, RemoteTarget } from "@quin/shared";
+import type { IQuinAgentService } from "@quin/services";
 
 /**
  * 把动态工作流的用户选择推给远程 Host（docs/dynamic-workflow/launch.md「The user's choice」）。
@@ -12,7 +12,7 @@ import type { ILuanAgentService } from "@luan/services";
 export async function pushDynamicWorkflowUserModeToRemoteHosts(
   connections: ReadonlyArray<{
     target: RemoteTarget;
-    luanAgentService: Pick<ILuanAgentService, "syncDynamicWorkflowUserMode">;
+    quinAgentService: Pick<IQuinAgentService, "syncDynamicWorkflowUserMode">;
   }>,
   mode: DynamicWorkflowMode | undefined,
   onError: (error: unknown) => void,
@@ -22,7 +22,7 @@ export async function pushDynamicWorkflowUserModeToRemoteHosts(
       .filter((connection) => connection.target.kind !== "server")
       .map(async (connection) => {
         try {
-          await connection.luanAgentService.syncDynamicWorkflowUserMode(mode ? { mode } : {});
+          await connection.quinAgentService.syncDynamicWorkflowUserMode(mode ? { mode } : {});
         } catch (error) {
           onError(error);
         }

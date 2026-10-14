@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { FeedbackTicketDetail, FeedbackTicketSummary } from "@luan/shared";
-import type { IFeedbackService } from "@luan/services";
+import type { FeedbackTicketDetail, FeedbackTicketSummary } from "@quin/shared";
+import type { IFeedbackService } from "@quin/services";
 import {
   FeedbackBackgroundUploadIndicator,
   FeedbackBackgroundUploadIndicatorView,
@@ -14,7 +14,7 @@ import {
   dismissFeedbackSubmissionJob,
   startFeedbackSubmissionJob,
 } from "@/feedback/feedbackSubmissionJob.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 function createTicket(id: string): FeedbackTicketDetail {
   const summary: FeedbackTicketSummary = {
@@ -62,7 +62,7 @@ function createFeedbackService(overrides: Partial<IFeedbackService> = {}): IFeed
 function renderIndicator(props?: Partial<FeedbackBackgroundUploadIndicatorViewProps>) {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(FeedbackBackgroundUploadIndicatorView, {
         status: "running",
@@ -145,7 +145,7 @@ describe("FeedbackBackgroundUploadIndicator", () => {
     expect(
       renderToStaticMarkup(
         createElement(
-          LuanIntlProvider,
+          QuinIntlProvider,
           { initialLocale: "zh-CN" },
           createElement(FeedbackBackgroundUploadIndicator, {
             feedbackDialogOpen: true,
@@ -184,7 +184,7 @@ describe("FeedbackBackgroundUploadIndicator", () => {
 
     const html = renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(FeedbackBackgroundUploadIndicator, {
           feedbackDialogOpen: false,

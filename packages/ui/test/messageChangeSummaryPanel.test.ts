@@ -1,5 +1,5 @@
-import type { IBroadcastService } from "@luan/services";
-import type { IPlatformService } from "@luan/shared";
+import type { IBroadcastService } from "@quin/services";
+import type { IPlatformService } from "@quin/shared";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ import {
   openChangeSummaryDiffViewer,
 } from "@/MessageChangeSummaryPanel.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { StoreProvider } from "@/store/StoreProvider.js";
 
 const localStorageState = new Map<string, string>();
@@ -134,7 +134,7 @@ function renderPanel(overrides: Partial<PanelProps> = {}) {
 
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(
         PlatformProvider,
@@ -161,7 +161,7 @@ describe("MessageChangeSummaryPanel", () => {
     const html = renderPanel();
 
     expect(html).toContain("1 个文件已更改");
-    expect(html).toContain('data-luan-stream-animate="true"');
+    expect(html).toContain('data-quin-stream-animate="true"');
     expect(html).toContain("+1");
     expect(html).toContain("-1");
     expect(html).toContain('aria-label="展开已更改文件"');

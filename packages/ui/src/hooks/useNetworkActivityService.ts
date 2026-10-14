@@ -1,7 +1,7 @@
 import { useServices } from "./useServices.js";
 
 /**
- * Host 出网记录服务（PRD-Luan-Work.md FR-3.9）。
+ * Host 出网记录服务（PRD-Quin-Work.md FR-3.9）。
  *
  * 只有**本机 Host** 注册这个 channel；远端 workspace 的 Host、Web 端、以及没有
  * ServiceProvider 的纯渲染测试都拿不到。两处都返回 null 而不是抛错，

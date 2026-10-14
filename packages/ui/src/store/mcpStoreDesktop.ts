@@ -5,8 +5,8 @@ import type {
   MigrateLegacyCommonMcpResult,
   NativeMcpServerRecord,
   SaveCliMcpToUserDirectoryRequest,
-} from "@luan/shared";
-import type { IMcpSyncService } from "@luan/services";
+} from "@quin/shared";
+import type { IMcpSyncService } from "@quin/services";
 import { logger } from "@/logger.js";
 
 export type McpPlatformService = Pick<

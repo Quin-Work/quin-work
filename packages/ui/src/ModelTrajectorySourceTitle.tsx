@@ -1,4 +1,4 @@
-import type { LuanModelTrajectoryRecord } from "@luan/services";
+import type { QuinModelTrajectoryRecord } from "@quin/services";
 import type { IntlInstance } from "@/i18n/IntlProvider.js";
 
 /**
@@ -9,7 +9,7 @@ import type { IntlInstance } from "@/i18n/IntlProvider.js";
  * 类型用 `IntlInstance` 而不是 pane 文件里导出的 `IntlShape`，避免拆出后形成循环依赖。
  */
 
-function sourceLabelId(callSource: NonNullable<LuanModelTrajectoryRecord["callSource"]>): string {
+function sourceLabelId(callSource: NonNullable<QuinModelTrajectoryRecord["callSource"]>): string {
   switch (callSource.querySource) {
     case "main_turn":
       return "modelTrajectory.source.main";
@@ -45,10 +45,10 @@ export function SourceTitle({
   record,
   intl,
 }: {
-  record: LuanModelTrajectoryRecord;
+  record: QuinModelTrajectoryRecord;
   intl: IntlInstance;
 }) {
-  const callSource: NonNullable<LuanModelTrajectoryRecord["callSource"]> = record.callSource ?? {
+  const callSource: NonNullable<QuinModelTrajectoryRecord["callSource"]> = record.callSource ?? {
     kind: "main",
   };
   const labelId = sourceLabelId(callSource);

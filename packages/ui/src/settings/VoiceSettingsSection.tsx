@@ -3,7 +3,7 @@ import { recordShortcutBinding, setShortcutRecordingActive } from "@/shortcuts/b
 import { formatShortcutBindingLabel } from "@/shortcuts/label.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { cn } from "@/components/lib/utils.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   Select,
   SelectContent,
@@ -16,13 +16,13 @@ import {
  * 语音设置（对齐官方 m3 精简形态）：仅保留 麦克风 + 听写组（按住/切换快捷键）。
  * 转写服务商、合成、语言、全局热键等重配置已按需求移除——听写走系统默认麦克风即可开箱即用。
  *
- * 快捷键持久化在 localStorage（luan-voice-dictation-shortcuts）：听写快捷键是
+ * 快捷键持久化在 localStorage（quin-voice-dictation-shortcuts）：听写快捷键是
  * **本机输入习惯**，不是跨设备同步的账号配置。
- * 麦克风设备同理（luan-voice-mic-device）。
+ * 麦克风设备同理（quin-voice-mic-device）。
  */
 
-const SHORTCUTS_KEY = "luan-voice-dictation-shortcuts";
-const MIC_KEY = "luan-voice-mic-device";
+const SHORTCUTS_KEY = "quin-voice-dictation-shortcuts";
+const MIC_KEY = "quin-voice-mic-device";
 
 interface DictationShortcuts {
   readonly hold: string;
@@ -62,7 +62,7 @@ export function VoiceSettingsSection({
   readonly shortcutOverrides?: unknown;
   readonly onSave?: (voice: unknown) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const label = useCallback((id: string) => intl.formatMessage({ id }), [intl]);
   const [micDeviceId, setMicDeviceId] = useState<string>("");
   const [micDevices, setMicDevices] = useState<readonly MediaDeviceInfo[]>([]);

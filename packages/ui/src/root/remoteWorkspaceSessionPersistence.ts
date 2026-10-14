@@ -1,5 +1,5 @@
-import type { AppSettings, RemoteWorkspaceSessionEntry } from "@luan/shared";
-import { resolveStartupLocalWorkspaceSessionIndex } from "@luan/shared";
+import type { AppSettings, RemoteWorkspaceSessionEntry } from "@quin/shared";
+import { resolveStartupLocalWorkspaceSessionIndex } from "@quin/shared";
 import {
   buildPersistedWorkspaceSessionEntries,
   buildRemoteWorkspaceSessionEntryMap,

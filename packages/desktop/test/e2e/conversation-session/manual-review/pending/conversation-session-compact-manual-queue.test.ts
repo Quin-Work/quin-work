@@ -198,8 +198,8 @@ async function injectRendererHeldQueuePromptForE2E(
       };
 
       const storeApi = (
-        window as Window & { __luanSessionStoreE2E?: RendererStore }
-      ).__luanSessionStoreE2E;
+        window as Window & { __quinSessionStoreE2E?: RendererStore }
+      ).__quinSessionStoreE2E;
       const state = storeApi?.getState?.();
       if (!state?.enqueueTaskQueuedPrompt || !state.setTaskStopRequested) {
         return { ok: false, reason: "store-api-missing" };

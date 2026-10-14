@@ -12,7 +12,7 @@ import {
   type TabId,
   type TabState,
   type WorkspacePurpose,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   persistWorkspaceExpandedPreference,
   readWorkspaceExpansionState,

@@ -4,8 +4,8 @@ import { Circle, CircleAlert, CircleCheck, CircleX, LoaderCircle, ShieldCheck } 
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
-import type { ConversationShareAccessMode } from "@luan/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import type { ConversationShareAccessMode } from "@quin/shared";
 import { ConversationSharePermissionPicker } from "@/ConversationSharePermissionPicker.js";
 import {
   DEFAULT_CONVERSATION_SHARE_ACCESS_MODE,
@@ -84,7 +84,7 @@ function ConversationShareConfirmationDockImpl({
   onDismissWarnings,
   onCopyRequestId,
 }: ConversationShareConfirmationDockProps) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const errorDetailsLabel = intl.formatMessage({ id: "conversationShare.issue.details" });
   const disclosureRef = useRef<HTMLElement>(null);
   const checkboxRef = useRef<HTMLInputElement>(null);

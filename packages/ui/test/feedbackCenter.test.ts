@@ -3,9 +3,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import type { IFeedbackService } from "@luan/services";
-import type { IPlatformService } from "@luan/shared";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+import type { IFeedbackService } from "@quin/services";
+import type { IPlatformService } from "@quin/shared";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { TabStoreProvider } from "@/store/TabStoreProvider.js";
 
 function createFeedbackService(): IFeedbackService {
@@ -42,7 +42,7 @@ describe("FeedbackCenter", () => {
 
     renderToStaticMarkup(
       createElement(
-        LuanIntlProvider,
+        QuinIntlProvider,
         { initialLocale: "zh-CN" },
         createElement(
           TabStoreProvider,

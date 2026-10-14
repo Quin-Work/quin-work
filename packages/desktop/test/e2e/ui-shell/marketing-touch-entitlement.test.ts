@@ -13,7 +13,7 @@ import {
   TID_TASK_SETTINGS_BUTTON,
   encodeCustomModelValue,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   waitForDefaultWorkspaceReady,
@@ -40,7 +40,7 @@ describe("Marketing Touch 领取后的权益与模型连接", () => {
       body: JSON.stringify({ popup: true }),
     });
     await fetch(base + "/__e2e/marketing/release", { method: "POST" });
-    await fetch(base + "/api/v1/luan-plan/billing/claim", {
+    await fetch(base + "/api/v1/quin-plan/billing/claim", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ plan_id: "weekend-plan-e2e" }),
@@ -60,20 +60,20 @@ describe("Marketing Touch 领取后的权益与模型连接", () => {
     expect((await readSettings()).providerFamilyConnectionSelections?.bigmodel).toEqual({
       kind: "start-plan",
     });
-    await waitForPlanRefreshAction("Luan Work Weekend Build", true);
-    await waitForPlanRefreshAction("Luan Work V3 Start Plan", false);
+    await waitForPlanRefreshAction("Quin Work Weekend Build", true);
+    await waitForPlanRefreshAction("Quin Work V3 Start Plan", false);
     const balanceRequestCountBeforeRefresh = countMockRequestsEndingWith(
       await readMockRequests(),
-      "/api/v1/luan-plan/billing/balance",
+      "/api/v1/quin-plan/billing/balance",
     );
     await markManualClaimBucketReady();
-    await clickPlanRefreshAction("Luan Work Weekend Build");
-    await waitForPlanRefreshAction("Luan Work Weekend Build", false, "GLM-5.3-Flash");
+    await clickPlanRefreshAction("Quin Work Weekend Build");
+    await waitForPlanRefreshAction("Quin Work Weekend Build", false, "GLM-5.3-Flash");
     await browser.waitUntil(
       async () =>
         countMockRequestsEndingWith(
           await readMockRequests(),
-          "/api/v1/luan-plan/billing/balance",
+          "/api/v1/quin-plan/billing/balance",
         ) > balanceRequestCountBeforeRefresh,
       {
         timeout: 30_000,
@@ -105,7 +105,7 @@ describe("Marketing Touch 领取后的权益与模型连接", () => {
   });
 });
 
-const MANUAL_CLAIM_MOCK_BASE_URL_ENV = "LUAN_CODING_PLAN_UPGRADE_MOCK_BASE_URL";
+const MANUAL_CLAIM_MOCK_BASE_URL_ENV = "QUIN_CODING_PLAN_UPGRADE_MOCK_BASE_URL";
 const BIGMODEL_FAMILY_GROUP_TEST_ID = testId(
   TID_CHAT_MODEL_SELECT_GROUP,
   `registry-provider:${BUILTIN_MODEL_PROVIDER_IDS.bigmodelStartPlan}`,

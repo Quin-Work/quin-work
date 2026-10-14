@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ISkillsService } from "@luan/services";
+import type { ISkillsService } from "@quin/services";
 import { useSkillStore } from "../src/store/skillStore.js";
 
 function createSkillsServiceMock(overrides?: {
@@ -149,7 +149,7 @@ describe("skillStore", () => {
     expect(useSkillStore.getState().skills[0]?.name).toBe("code-review");
   });
 
-  it("切换 legacy provider 时会归一到 Luan Work Agent 并清理上一套缓存", async () => {
+  it("切换 legacy provider 时会归一到 Quin Work Agent 并清理上一套缓存", async () => {
     let resolveList: ((value: Awaited<ReturnType<ISkillsService["list"]>>) => void) | null = null;
     const list = vi.fn<ISkillsService["list"]>(
       () =>

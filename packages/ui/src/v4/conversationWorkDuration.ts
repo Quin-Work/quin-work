@@ -1,4 +1,4 @@
-import type { Locale } from "@luan/shared";
+import type { Locale } from "@quin/shared";
 import type { IntlInstance } from "@/i18n/IntlProvider.js";
 
 function formatDurationUnit(

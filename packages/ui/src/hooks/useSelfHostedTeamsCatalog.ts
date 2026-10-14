@@ -5,12 +5,12 @@ import {
   type TeamView,
   type TeamsClientDeps,
   type TeamsFetch,
-} from "@luan/services";
+} from "@quin/services";
 import { useSettings } from "./useSettingService.js";
 import { logger } from "@/logger.js";
 
 /**
- * 团队设置的**目录与动作框架**（PRD-Luan-Work.md FR-5.1 / FR-5.2 的客户端一半）。
+ * 团队设置的**目录与动作框架**（PRD-Quin-Work.md FR-5.1 / FR-5.2 的客户端一半）。
  *
  * 从 `useSelfHostedTeams.ts` 拆出来的理由有两层，都不是审美：
  *   ① 那边已经贴着本仓库自己的 400 行上限，而归档/恢复/删除三个动作还要往里加；

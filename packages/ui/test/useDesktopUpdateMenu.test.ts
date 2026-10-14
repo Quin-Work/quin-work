@@ -1,13 +1,13 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DesktopCommandIds, type UpdateStatePayload } from "@luan/shared";
+import { DesktopCommandIds, type UpdateStatePayload } from "@quin/shared";
 import { useDesktopUpdateMenu } from "@/hooks/useDesktopUpdateMenu.js";
 import { getUpdateMenuLabelId, getUpdateMenuLabelValues } from "@/lib/desktopUpdateMenu.js";
 
-vi.mock("@luan/shared", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@luan/shared")>()),
-  LUAN_PRODUCT_FLAVOR: "production",
+vi.mock("@quin/shared", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@quin/shared")>()),
+  QUIN_PRODUCT_FLAVOR: "production",
 }));
 
 const mocks = vi.hoisted(() => ({

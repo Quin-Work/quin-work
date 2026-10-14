@@ -23,21 +23,21 @@ import {
 } from "@/mentions/nodes/PromptMentionNode.js";
 
 const TRY_NOW_MENTION = {
-  id: "plugin:commit-commands@luan-official",
+  id: "plugin:commit-commands@quin-official",
   category: "plugins" as const,
   label: "commit-commands",
-  value: "commit-commands@luan-official",
-  markdown: "[@commit-commands](plugin://commit-commands@luan-official)",
-  data: { pluginId: "commit-commands@luan-official" },
+  value: "commit-commands@quin-official",
+  markdown: "[@commit-commands](plugin://commit-commands@quin-official)",
+  data: { pluginId: "commit-commands@quin-official" },
 };
 
 const SECOND_PLUGIN_MENTION = {
-  id: "plugin:pdf@luan-plugins-official",
+  id: "plugin:pdf@quin-plugins-official",
   category: "plugins" as const,
   label: "pdf",
-  value: "pdf@luan-plugins-official",
-  markdown: "[@pdf](plugin://pdf@luan-plugins-official)",
-  data: { pluginId: "pdf@luan-plugins-official" },
+  value: "pdf@quin-plugins-official",
+  markdown: "[@pdf](plugin://pdf@quin-plugins-official)",
+  data: { pluginId: "pdf@quin-plugins-official" },
 };
 
 async function prefill(trailingText?: string) {

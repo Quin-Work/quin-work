@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { InternalChannels } from "@luan/shared";
+import { InternalChannels } from "@quin/shared";
 import {
   notifyRemoteWorkspaceServicePortReady,
   parseRemoteWorkspaceServicePortMessage,

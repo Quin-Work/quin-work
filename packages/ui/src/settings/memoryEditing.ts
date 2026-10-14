@@ -1,7 +1,7 @@
-import type { ProjectMemoryFileSummary } from "@luan/services";
+import type { ProjectMemoryFileSummary } from "@quin/services";
 
 /**
- * 记忆编辑的**判断逻辑**（PRD-Luan-Work.md FR-18.M4 的 UI 一半）。
+ * 记忆编辑的**判断逻辑**（PRD-Quin-Work.md FR-18.M4 的 UI 一半）。
  *
  * 抽出来的理由很实际：这套 UI 没有组件级渲染测试，凡是"能不能点、要不要提示"的规则
  * 都应该落在可以单测的纯函数里，而不是散在 JSX 的条件表达式中。

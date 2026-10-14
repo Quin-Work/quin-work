@@ -11,7 +11,7 @@ import {
 import { appSettingsPatchSchema, appSettingsSchema } from "../src/validationAppSettings.js";
 
 /**
- * 出站通知的开关与阈值（PRD-Luan-Work.md FR-16.5）。
+ * 出站通知的开关与阈值（PRD-Quin-Work.md FR-16.5）。
  *
  * 这条偏好有两条互不相同的纪律，用例把它们分开钉：
  * - **读取回落**：setting.json 可能被手改、被旧版本写过别的形状，坏值只丢自己那一个字段

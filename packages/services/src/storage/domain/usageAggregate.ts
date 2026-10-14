@@ -12,7 +12,7 @@ import {
   type StorageRootSpec,
   type StorageRootUsage,
   type StorageVolume,
-} from "@luan/shared";
+} from "@quin/shared";
 
 export interface StorageScanEntry {
   relativePath: string;

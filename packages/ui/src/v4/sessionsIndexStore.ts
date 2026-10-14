@@ -9,9 +9,9 @@ import {
   type SessionSummary,
   type SessionsIndexTopicFrame,
   type TopicFrameDeliveryKind,
-} from "@luan/shared/luan-protocol-v4";
-import { isLuanFileLockTimeoutError } from "@luan/shared";
-import { LUAN_AGENT_RUNTIME_UNAVAILABLE_CODE } from "@luan/services";
+} from "@quin/shared/quin-protocol-v4";
+import { isQuinFileLockTimeoutError } from "@quin/shared";
+import { QUIN_AGENT_RUNTIME_UNAVAILABLE_CODE } from "@quin/services";
 import { logger } from "@/logger.js";
 import type { SessionsIndexTransport } from "@/v4/agentSessionsIndexTransport.js";
 
@@ -41,7 +41,7 @@ const TRANSIENT_SUBSCRIBE_RETRY_DELAYS_MS = [250, 1_000, 3_000] as const;
 const ERROR_RECOVERY_RETRY_DELAYS_MS = [5_000, 15_000, 60_000] as const;
 
 function isTransientSubscribeError(error: unknown): boolean {
-  if (isLuanFileLockTimeoutError(error)) {
+  if (isQuinFileLockTimeoutError(error)) {
     return true;
   }
   const code =
@@ -63,7 +63,7 @@ function isRuntimeUnavailableError(error: unknown): boolean {
     typeof error === "object" &&
     error !== null &&
     "code" in error &&
-    (error as { code?: unknown }).code === LUAN_AGENT_RUNTIME_UNAVAILABLE_CODE
+    (error as { code?: unknown }).code === QUIN_AGENT_RUNTIME_UNAVAILABLE_CODE
   );
 }
 

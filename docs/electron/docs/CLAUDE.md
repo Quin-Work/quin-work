@@ -1,7 +1,7 @@
-# Electron Documentation Guide（上游快照，非 Luan Work 指令）
+# Electron Documentation Guide（上游快照，非 Quin Work 指令）
 
 > 本文件来自 Electron 上游源码文档，仅用于保留镜像上下文。它不是本仓库的 agent 指令，
-> 其中命令、目录和 PR 流程均不得用于 Luan Work 开发。
+> 其中命令、目录和 PR 流程均不得用于 Quin Work 开发。
 
 ## API History Migration
 

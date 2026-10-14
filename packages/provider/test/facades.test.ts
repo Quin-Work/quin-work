@@ -61,9 +61,9 @@ function completeModelConfig(): ModelConfig {
 async function createService(): Promise<ProviderRegistryService> {
   const config: ProviderConfigSnapshot = {
     revision: "config-1",
-    luanBuiltinRevision: "builtin-1",
+    quinBuiltinRevision: "builtin-1",
     personalRevision: "personal-1",
-    luanBuiltinProviders: new ProviderConfigMap([
+    quinBuiltinProviders: new ProviderConfigMap([
       [
         "account",
         createAccountProviderConfig({
@@ -97,7 +97,7 @@ async function createService(): Promise<ProviderRegistryService> {
         }),
       },
     ]),
-    luanBuiltinModelRules: new ModelConfigRules([
+    quinBuiltinModelRules: new ModelConfigRules([
       { type: "model", modelMatch: ".*", config: completeModelConfig() },
     ]),
     personalModels: new ModelConfigRules([
@@ -123,7 +123,7 @@ async function createService(): Promise<ProviderRegistryService> {
   const account: AccountProviderConfigSnapshot = {
     revision: "account-1",
     states: { account: { availability: "available", entitled: true, current: true } },
-    basedOnLuanBuiltinRevision: "builtin-1",
+    basedOnQuinBuiltinRevision: "builtin-1",
     providers: new ProviderConfigMap([
       ["account", createAccountProviderConfig({ models: ["m1"], entitled: true })],
     ]),
@@ -189,7 +189,7 @@ describe("Provider Facades", () => {
     expect(JSON.parse(JSON.stringify(view))).toEqual(view);
   });
 
-  it("Settings 模型配置解析复用 LuanBuiltin 与 Personal Model Config Rules", async () => {
+  it("Settings 模型配置解析复用 QuinBuiltin 与 Personal Model Config Rules", async () => {
     const service = await createService();
     const facade = new ProviderSettingsFacade(service);
     const current = facade.getView();

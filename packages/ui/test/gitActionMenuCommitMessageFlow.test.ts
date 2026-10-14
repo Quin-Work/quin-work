@@ -139,7 +139,7 @@ describe("GitActionMenu commit message flow", () => {
     const statusPanelSource = readConversationStatusPanelSource();
     const shellLayoutSource = readWorkspaceShellLayoutSource();
 
-    expect(actionMenuSource).toContain("activeTaskChangeSummary?: LuanTaskChangeSummary");
+    expect(actionMenuSource).toContain("activeTaskChangeSummary?: QuinTaskChangeSummary");
     expect(actionMenuSource).toContain("activeTaskChangeSummary,");
     expect(v4ChatPaneSource).toContain(
       "activeTaskChangeSummary={activeTaskChangeSummary}",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AppUsageSnapshot } from "@luan/shared";
-import type { ILuanAgentService } from "../src/agent-runtime/luanAgent.js";
+import type { AppUsageSnapshot } from "@quin/shared";
+import type { IQuinAgentService } from "../src/agent-runtime/quinAgent.js";
 import { createUsageStatsService } from "../src/usage-stats/usageStatsService.js";
 
 /**
@@ -24,7 +24,7 @@ const ACCOUNT_ACCESS = {
 const UNAVAILABLE_ERROR = "usage_stats_unavailable";
 
 type UsageAgentService = Pick<
-  ILuanAgentService,
+  IQuinAgentService,
   "exportAppUsageStats" | "getAppUsageStats" | "recostAppUsageStats"
 >;
 
@@ -42,7 +42,7 @@ function createAgentService(overrides: Partial<UsageAgentService> = {}): UsageAg
 }
 
 function createService(overrides: Partial<UsageAgentService> = {}) {
-  return createUsageStatsService({ luanAgentService: createAgentService(overrides) });
+  return createUsageStatsService({ quinAgentService: createAgentService(overrides) });
 }
 
 async function rejectsWithUnavailableError(run: () => Promise<unknown>): Promise<void> {

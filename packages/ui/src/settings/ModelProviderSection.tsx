@@ -20,15 +20,15 @@ import {
   resolveModelProviderFamilySpecByProviderId,
   resolveProviderFamilyDomainFromOAuthProvider,
   ZAI_PROVIDER_ID,
-} from "@luan/shared";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+} from "@quin/shared";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { Button } from "@/components/ui/button.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useModelProviders } from "@/hooks/useModelProviders.js";
 import { resolveEntitledAccountProviderAccess } from "@/lib/accountProviderAccess.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useLuanStore } from "@/store/StoreProvider.js";
+import { useQuinStore } from "@/store/StoreProvider.js";
 import { logger } from "@/logger.js";
 import {
   PRESET_SUBSCRIPTION_TIMEOUT_MS,
@@ -214,7 +214,7 @@ export function ModelProviderSection({
   pendingModelProviderTarget?: SettingsModelProviderTarget;
   onConsumePendingModelProviderTarget?: () => void;
 } = {}) {
-  const { intl, locale } = useLuanIntl();
+  const { intl, locale } = useQuinIntl();
   const confirmDialog = useConfirmDialog();
   const platform = usePlatform();
   const { modelSelectionService, oauthService, credentialService } = useServices();
@@ -354,10 +354,10 @@ export function ModelProviderSection({
   const codingPlanStatusSyncAttemptsRef = useRef(
     new Map<string, "inFlight" | "succeeded" | "failed">(),
   );
-  const requestLoginEntry = useLuanStore((state) => state.requestLoginEntry);
-  const setUser = useLuanStore((state) => state.setUser);
-  const oauthError = useLuanStore((state) => state.oauthError);
-  const setOAuthError = useLuanStore((state) => state.setOAuthError);
+  const requestLoginEntry = useQuinStore((state) => state.requestLoginEntry);
+  const setUser = useQuinStore((state) => state.setUser);
+  const oauthError = useQuinStore((state) => state.oauthError);
+  const setOAuthError = useQuinStore((state) => state.setOAuthError);
   const {
     settings: sharedSettings,
     loading: sharedSettingsLoading,

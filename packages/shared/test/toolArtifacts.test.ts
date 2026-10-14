@@ -7,7 +7,7 @@ import {
   resolveToolArtifactSessionDir,
   sanitizeToolArtifactPathSegment,
   TOOL_ARTIFACT_LIST_MAX,
-} from "@luan/shared/tool-artifacts";
+} from "@quin/shared/tool-artifacts";
 
 /**
  * 工具产物的落盘布局与引用格式（FR-20 的产物清单）。
@@ -54,7 +54,7 @@ test("会话目录：正斜杠与反斜杠两种根都能拼，且片段被白�
 });
 
 test("uri：会话作用域 + 两端都编码", () => {
-  assert.equal(buildToolArtifactUri("session/1", ID), `luan-artifact://session%2F1/${ID}`);
+  assert.equal(buildToolArtifactUri("session/1", ID), `quin-artifact://session%2F1/${ID}`);
 });
 
 test("硬上限是个正数且被导出（读方与写方读同一个数）", () => {

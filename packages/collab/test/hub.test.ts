@@ -11,7 +11,7 @@ import {
 } from "../src/index.js";
 
 /**
- * 进程内协作 hub（PRD-Luan-Work.md FR-5，桌面端多窗口）。
+ * 进程内协作 hub（PRD-Quin-Work.md FR-5，桌面端多窗口）。
  *
  * 与 WebSocket 版共用同一个房间注册表，所以这里只需要钉住"进程内特有"的行为：
  * 首帧声明房间、不回发发送者、订阅退订即离开房间、上限与回收仍然生效。

@@ -1,5 +1,5 @@
-import type { IServiceAccessor } from "@luan/services";
-import { createUuid } from "@luan/shared";
+import type { IServiceAccessor } from "@quin/services";
+import { createUuid } from "@quin/shared";
 
 export interface TerminalSessionDescriptor {
   id: string;

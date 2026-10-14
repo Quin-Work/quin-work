@@ -17,7 +17,7 @@ export function boardStorage(): Storage | undefined {
 
 /** 本地快照的键：按 `scopeKey`（会话/工作区）隔离，重启后仍能对上是哪张画布。 */
 export function boardStorageKey(scopeKey: string): string {
-  return `luan:board:${scopeKey}`;
+  return `quin:board:${scopeKey}`;
 }
 
 export function useBoardSnapshotSave(options: {

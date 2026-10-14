@@ -1,6 +1,6 @@
 import { readSourceTextAsync } from "./readSourceText.js";
 import { describe, expect, it } from "vitest";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@luan/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import {
   buildCodingPlanModelLineChartSeries,
   buildCodingPlanToolLineChartSeries,
@@ -35,7 +35,7 @@ describe("CodingPlanUsagePanel", () => {
     expect(formatSummaryCompactTokenUsage("en-US", 370_000_000)).toBe("370M");
   });
 
-  it("Usage stats 和模型设置的 Luan Work MCP 卡片都提供统一 info tooltip", async () => {
+  it("Usage stats 和模型设置的 Quin Work MCP 卡片都提供统一 info tooltip", async () => {
     const [usageSource, modelSettingsSource] = await Promise.all([
       readSourceTextAsync(
         new URL("../src/settings/usage-stats/CodingPlanUsagePanel.tsx", import.meta.url),
@@ -47,19 +47,19 @@ describe("CodingPlanUsagePanel", () => {
       ),
     ]);
 
-    expect(usageSource).toContain('data-luan-mcp-info="usage-stats"');
-    expect(modelSettingsSource).toContain('data-luan-mcp-info="model-settings"');
-    expect(usageSource).toContain('id: "sidebar.usage.plan.luanMcpDescription"');
-    expect(modelSettingsSource).toContain('id: "sidebar.usage.plan.luanMcpDescription"');
+    expect(usageSource).toContain('data-quin-mcp-info="usage-stats"');
+    expect(modelSettingsSource).toContain('data-quin-mcp-info="model-settings"');
+    expect(usageSource).toContain('id: "sidebar.usage.plan.quinMcpDescription"');
+    expect(modelSettingsSource).toContain('id: "sidebar.usage.plan.quinMcpDescription"');
   });
 
-  it("统一使用工具调用和 Luan Work MCP 的额度名称", () => {
+  it("统一使用工具调用和 Quin Work MCP 的额度名称", () => {
     expect(zhMessages["settings.usage.entitlementMonthlyMcpUsage"]).toBe("工具调用");
     expect(enMessages["settings.usage.entitlementMonthlyMcpUsage"]).toBe("Tool calls");
-    expect(zhMessages["settings.usage.entitlementServerMcpUsage"]).toBe("Luan Work MCP");
-    expect(enMessages["settings.usage.entitlementServerMcpUsage"]).toBe("Luan Work MCP");
-    expect(zhMessages["sidebar.usage.plan.mcp"]).toBe("Luan Work MCP");
-    expect(enMessages["sidebar.usage.plan.mcp"]).toBe("Luan Work MCP");
+    expect(zhMessages["settings.usage.entitlementServerMcpUsage"]).toBe("Quin Work MCP");
+    expect(enMessages["settings.usage.entitlementServerMcpUsage"]).toBe("Quin Work MCP");
+    expect(zhMessages["sidebar.usage.plan.mcp"]).toBe("Quin Work MCP");
+    expect(enMessages["sidebar.usage.plan.mcp"]).toBe("Quin Work MCP");
   });
 
   it("个人套餐来源使用 Account Access，而不是请求凭据", () => {
@@ -362,7 +362,7 @@ describe("CodingPlanUsagePanel", () => {
       "utf8",
     );
 
-    expect(source).not.toContain("selectWorkspaceLuanState");
+    expect(source).not.toContain("selectWorkspaceQuinState");
     expect(source).not.toContain("parseCustomProviderIdFromSupplierKey");
     expect(source).not.toContain("resolveSidebarCurrentCodingPlanUsageSource");
     expect(source).toContain("selectedSource");

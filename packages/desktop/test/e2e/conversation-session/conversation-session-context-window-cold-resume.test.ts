@@ -7,7 +7,7 @@ import {
   TID_V4_MODEL_CONFIG,
   TID_V4_SESSION_PANE,
   testId,
-} from "@luan/shared";
+} from "@quin/shared";
 import {
   clearAppData,
   getE2EAppDataPaths,
@@ -241,7 +241,7 @@ describe("上下文窗口与输出预算冷恢复 E2E", () => {
 
 function patchFixtureSelection(sessionId: string, unknownModel: boolean): void {
   // node:sqlite 仅有同步 API；这里只写测试专属库中指定 session 的新字段。
-  const database = new DatabaseSync(join(paths.homeDir, ".luan", "cli", "db", "db.sqlite"));
+  const database = new DatabaseSync(join(paths.homeDir, ".quin", "cli", "db", "db.sqlite"));
   try {
     const result = database
       .prepare(`UPDATE session_entry
@@ -325,17 +325,17 @@ async function installContextWindowProjectionRecorder(
         subscribe: (listener: (state: SessionStoreState) => void) => () => void;
       }
       interface RecorderHost {
-        __luanContextWindowColdResumeE2E?: {
+        __quinContextWindowColdResumeE2E?: {
           dom: number[];
           observer: MutationObserver;
           store: number[];
           unsubscribe: () => void;
         };
-        __luanSessionStoreE2E?: SessionStoreBridge;
+        __quinSessionStoreE2E?: SessionStoreBridge;
       }
       const host = window as unknown as RecorderHost;
-      host.__luanContextWindowColdResumeE2E?.observer.disconnect();
-      host.__luanContextWindowColdResumeE2E?.unsubscribe();
+      host.__quinContextWindowColdResumeE2E?.observer.disconnect();
+      host.__quinContextWindowColdResumeE2E?.unsubscribe();
 
       const dom: number[] = [];
       const store: number[] = [];
@@ -361,9 +361,9 @@ async function installContextWindowProjectionRecorder(
         subtree: true,
       });
 
-      const bridge = host.__luanSessionStoreE2E;
+      const bridge = host.__quinSessionStoreE2E;
       if (!bridge) {
-        throw new Error("Luan Work session E2E store bridge 未注册");
+        throw new Error("Quin Work session E2E store bridge 未注册");
       }
       const recordStore = (state: SessionStoreState) => {
         const runtime =
@@ -373,7 +373,7 @@ async function installContextWindowProjectionRecorder(
       const unsubscribe = bridge.subscribe(recordStore);
       recordStore(bridge.getState());
       recordDom();
-      host.__luanContextWindowColdResumeE2E = {
+      host.__quinContextWindowColdResumeE2E = {
         dom,
         observer,
         store,
@@ -391,9 +391,9 @@ async function readContextWindowProjectionRecorder(): Promise<number[]> {
   const recorder = await browser.execute(() => {
     const value = (
       window as unknown as {
-        __luanContextWindowColdResumeE2E?: ContextWindowProjectionRecorder;
+        __quinContextWindowColdResumeE2E?: ContextWindowProjectionRecorder;
       }
-    ).__luanContextWindowColdResumeE2E;
+    ).__quinContextWindowColdResumeE2E;
     return value ? { dom: [...value.dom], store: [...value.store] } : null;
   });
   if (!recorder) {
@@ -442,7 +442,7 @@ async function waitForModelIoSequence(
 }
 
 async function readSuccessfulModelIo(sessionId: string): Promise<ModelIoMatch[]> {
-  const debugDir = join(paths.homeDir, ".luan", "cli", "debug");
+  const debugDir = join(paths.homeDir, ".quin", "cli", "debug");
   const files = (await readdir(debugDir).catch(() => []))
     .filter((name) => name.startsWith("model-io-") && name.endsWith(".jsonl"))
     .sort();

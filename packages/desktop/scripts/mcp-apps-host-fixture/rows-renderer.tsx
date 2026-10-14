@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import type { ToolCallRow } from "@luan/shared/luan-protocol-v4";
-import { LuanIntlProvider } from "../../../ui/src/i18n/IntlProvider.js";
+import type { ToolCallRow } from "@quin/shared/quin-protocol-v4";
+import { QuinIntlProvider } from "../../../ui/src/i18n/IntlProvider.js";
 import { TabStoreProvider } from "../../../ui/src/store/TabStoreProvider.js";
 import { ConversationTimeline } from "../../../ui/src/v4/ConversationTimeline.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "../../../ui/src/lib/codePreviewSettings.js";
@@ -135,7 +135,7 @@ export function RowsFixture({ config, ready }: { config: any; ready: () => void 
     ready();
   }, [config, opens, tab, ready]);
   return (
-    <LuanIntlProvider initialLocale="en-US">
+    <QuinIntlProvider initialLocale="en-US">
       <TabStoreProvider>
         <PluginUiWorkspaceProvider onOpenSidePane={open}>
           <PluginUiSessionProvider
@@ -168,6 +168,6 @@ export function RowsFixture({ config, ready }: { config: any; ready: () => void 
           </PluginUiSessionProvider>
         </PluginUiWorkspaceProvider>
       </TabStoreProvider>
-    </LuanIntlProvider>
+    </QuinIntlProvider>
   );
 }

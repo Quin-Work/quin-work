@@ -1,8 +1,8 @@
-import { ServiceChannels } from "@luan/shared";
+import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 import type {
-  LuanConfigOption,
-  LuanProvider,
+  QuinConfigOption,
+  QuinProvider,
   BotConfig,
   BotContextState,
   BotInboundMessage,
@@ -12,9 +12,9 @@ import type {
   BotServiceStatus,
   BotWorkspaceRef,
   BotsConfigFile,
-  LuanAutomationBotDeliveryTarget,
-} from "@luan/shared";
-import type { LuanAgentAppRuntimePreferences } from "../agent-runtime/luanAgent.js";
+  QuinAutomationBotDeliveryTarget,
+} from "@quin/shared";
+import type { QuinAgentAppRuntimePreferences } from "../agent-runtime/quinAgent.js";
 
 export interface BotCreateBindCodeParams {
   botId?: string;
@@ -47,13 +47,13 @@ export interface BotListWorkspaceRefsParams {
 export interface BotUserConfigOptionsParams {
   workspacePath: string;
   workspaceIdentity?: string;
-  provider: LuanProvider;
+  provider: QuinProvider;
 }
 
 export interface BotAutomationRunWatchParams {
   /** 与该次 sendPrompt.traceId 一致，避免排队期间污染其他轮次。 */
   runId?: string;
-  target: LuanAutomationBotDeliveryTarget;
+  target: QuinAutomationBotDeliveryTarget;
   taskId: string;
   workspacePath: string;
   workspaceIdentity?: string;
@@ -128,22 +128,22 @@ export type BotFeishuRegistrationPollResult =
 
 export interface IBotsService {
   replyToChannel?(
-    params: import("@luan/shared").ChannelReplyHostRequest,
-  ): Promise<import("@luan/shared").ChannelReplyResult>;
+    params: import("@quin/shared").ChannelReplyHostRequest,
+  ): Promise<import("@quin/shared").ChannelReplyResult>;
   validateTopicResource?(
     params: import("#src/bots/topicResource.js").TopicResourceRequest,
   ): Promise<void>;
   readTopicResource?(
     params: import("#src/bots/topicResource.js").TopicResourceRequest,
-  ): Promise<import("@luan/shared").LuanPromptAttachment>;
+  ): Promise<import("@quin/shared").QuinPromptAttachment>;
   /**
    * 将 App 全局交互偏好同步给 Bot 已持有的远端 runtime；不得为此建立新的远端连接。
    */
-  syncAppRuntimePreferences(preferences: LuanAgentAppRuntimePreferences): Promise<void>;
+  syncAppRuntimePreferences(preferences: QuinAgentAppRuntimePreferences): Promise<void>;
   getStatus(): Promise<BotServiceStatus>;
   getConfig(): Promise<BotsConfigFile>;
   listWorkspaceRefs(params?: BotListWorkspaceRefsParams): Promise<BotWorkspaceRef[]>;
-  getUserConfigOptions(params: BotUserConfigOptionsParams): Promise<LuanConfigOption[]>;
+  getUserConfigOptions(params: BotUserConfigOptionsParams): Promise<QuinConfigOption[]>;
   beginFeishuRegistration(
     params?: BotFeishuRegistrationBeginParams,
   ): Promise<BotFeishuRegistrationBeginResult>;
@@ -193,13 +193,13 @@ export interface IBotsService {
     deliveryId: string;
     threadId?: string;
     received: boolean;
-  }): Promise<import("@luan/shared").BotGroupDelivery>;
+  }): Promise<import("@quin/shared").BotGroupDelivery>;
   resendGroupResult?(params: {
     botId: string;
     chatId: string;
     deliveryId: string;
     threadId?: string;
-  }): Promise<import("@luan/shared").BotGroupDelivery>;
+  }): Promise<import("@quin/shared").BotGroupDelivery>;
   retryPrivateDelivery?(params: { botId: string; deliveryId: string }): Promise<void>;
   resetBotState(contextKey: string): Promise<void>;
   /** 在 automation prompt 派发前订阅终态，并把结果回推到创建它的 Bot 会话。 */

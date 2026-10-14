@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveClientAddress, resolveRequestProtocol } from "@luan/services";
+import { resolveClientAddress, resolveRequestProtocol } from "@quin/services";
 
 /**
- * 客户端地址与协议解析契约（PRD-Luan-Work.md FR-4.5，P0「声明式信任反代」）。
+ * 客户端地址与协议解析契约（PRD-Quin-Work.md FR-4.5，P0「声明式信任反代」）。
  *
  * `X-Forwarded-*` 是客户端可以随意伪造的头。这一层的全部风险集中在一个判断上：
  * **什么时候可以相信它**。所以这里的每个用例都在验证一条边界，而不是验证「解析对不对」。

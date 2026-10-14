@@ -1,4 +1,4 @@
-import type { ModelSelection, NodeSelfResourceSample } from "@luan/shared";
+import type { ModelSelection, NodeSelfResourceSample } from "@quin/shared";
 /** scheduler → main */
 export type SchedulerToMainMessage =
   | {

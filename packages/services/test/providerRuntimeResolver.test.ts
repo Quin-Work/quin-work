@@ -19,14 +19,14 @@ function restoreEnv(name: string, value: string | undefined): void {
 
 describe("providerRuntimeResolver glm workdir discovery", () => {
   const originalCwd = process.cwd();
-  const originalLuanAgentWorkdir = process.env.LUAN_AGENT_WORKDIR;
+  const originalQuinAgentWorkdir = process.env.QUIN_AGENT_WORKDIR;
   const originalGlmBinaryPath = process.env.GLM_BINARY_PATH;
   const originalHome = process.env.HOME;
   const createdDirs: string[] = [];
 
   afterEach(() => {
     process.chdir(originalCwd);
-    restoreEnv("LUAN_AGENT_WORKDIR", originalLuanAgentWorkdir);
+    restoreEnv("QUIN_AGENT_WORKDIR", originalQuinAgentWorkdir);
     restoreEnv("GLM_BINARY_PATH", originalGlmBinaryPath);
     restoreEnv("HOME", originalHome);
 
@@ -35,14 +35,14 @@ describe("providerRuntimeResolver glm workdir discovery", () => {
     }
   });
 
-  it("会在当前仓库旁边自动发现 luan-cli 作为 glm 工作目录", () => {
-    delete process.env.LUAN_AGENT_WORKDIR;
+  it("会在当前仓库旁边自动发现 quin-cli 作为 glm 工作目录", () => {
+    delete process.env.QUIN_AGENT_WORKDIR;
 
-    const sandboxRoot = mkdtempSync(join(tmpdir(), "luan-glm-workdir-"));
+    const sandboxRoot = mkdtempSync(join(tmpdir(), "quin-glm-workdir-"));
     createdDirs.push(sandboxRoot);
 
     const appRepoDir = join(sandboxRoot, "z-code-2");
-    const glmRepoDir = join(sandboxRoot, "luan-cli");
+    const glmRepoDir = join(sandboxRoot, "quin-cli");
     mkdirSync(appRepoDir, { recursive: true });
     mkdirSync(join(glmRepoDir, "packages", "cli", "src"), { recursive: true });
     writeFileSync(join(glmRepoDir, "packages", "cli", "src", "main.ts"), "console.log('glm');\n");
@@ -54,15 +54,15 @@ describe("providerRuntimeResolver glm workdir discovery", () => {
     );
   });
 
-  it("desktop dev cwd 在 packages/desktop 时仍会发现仓库相邻的 luan-cli", () => {
-    delete process.env.LUAN_AGENT_WORKDIR;
+  it("desktop dev cwd 在 packages/desktop 时仍会发现仓库相邻的 quin-cli", () => {
+    delete process.env.QUIN_AGENT_WORKDIR;
 
-    const sandboxRoot = mkdtempSync(join(tmpdir(), "luan-glm-desktop-cwd-"));
+    const sandboxRoot = mkdtempSync(join(tmpdir(), "quin-glm-desktop-cwd-"));
     createdDirs.push(sandboxRoot);
 
     const appRepoDir = join(sandboxRoot, "z-code-3");
     const desktopDir = join(appRepoDir, "packages", "desktop");
-    const glmRepoDir = join(sandboxRoot, "luan-cli");
+    const glmRepoDir = join(sandboxRoot, "quin-cli");
     mkdirSync(desktopDir, { recursive: true });
     mkdirSync(join(glmRepoDir, "packages", "cli", "src"), { recursive: true });
     writeFileSync(join(appRepoDir, "pnpm-workspace.yaml"), "packages:\n  - packages/*\n");
@@ -75,14 +75,14 @@ describe("providerRuntimeResolver glm workdir discovery", () => {
     );
   });
 
-  it("luan-cli 源码入口会作为 glm dev binary 被发现", () => {
-    delete process.env.LUAN_AGENT_WORKDIR;
+  it("quin-cli 源码入口会作为 glm dev binary 被发现", () => {
+    delete process.env.QUIN_AGENT_WORKDIR;
 
-    const sandboxRoot = mkdtempSync(join(tmpdir(), "luan-glm-src-cli-"));
+    const sandboxRoot = mkdtempSync(join(tmpdir(), "quin-glm-src-cli-"));
     createdDirs.push(sandboxRoot);
 
     const appRepoDir = join(sandboxRoot, "z-code");
-    const glmRepoDir = join(sandboxRoot, "luan-cli");
+    const glmRepoDir = join(sandboxRoot, "quin-cli");
     mkdirSync(appRepoDir, { recursive: true });
     mkdirSync(join(glmRepoDir, "src"), { recursive: true });
     writeFileSync(join(glmRepoDir, "src", "cli.ts"), "console.log('glm');\n");
@@ -92,22 +92,22 @@ describe("providerRuntimeResolver glm workdir discovery", () => {
     expect(realpathSync(findBinary("glm")!)).toBe(realpathSync(join(glmRepoDir, "src", "cli.ts")));
   });
 
-  it("无源码仓库时会回退到准备好的 luan-agent 二进制", () => {
-    delete process.env.LUAN_AGENT_WORKDIR;
+  it("无源码仓库时会回退到准备好的 quin-agent 二进制", () => {
+    delete process.env.QUIN_AGENT_WORKDIR;
     delete process.env.GLM_BINARY_PATH;
 
-    const sandboxRoot = mkdtempSync(join(tmpdir(), "luan-glm-binary-"));
+    const sandboxRoot = mkdtempSync(join(tmpdir(), "quin-glm-binary-"));
     createdDirs.push(sandboxRoot);
     // Keep the fallback test hermetic: a developer may already have a valid
-    // ~/.luan/server/agents runtime, which intentionally outranks repository
+    // ~/.quin/server/agents runtime, which intentionally outranks repository
     // bundled resources in production.
     process.env.HOME = sandboxRoot;
 
     const appRepoDir = join(sandboxRoot, "z-code-2");
-    // Bugfix: GLM 生产态二进制名会按平台解析，Windows 下实际查找的是 luan-agent.exe。
+    // Bugfix: GLM 生产态二进制名会按平台解析，Windows 下实际查找的是 quin-agent.exe。
     // 之前测试固定写成无后缀文件，导致 findBinary("glm") 返回 null，
     // 最终被 realpathSync(null) 表现成对 ...\\null 的 lstat，掩盖了真实原因。
-    const binaryName = process.platform === "win32" ? "luan-agent.exe" : "luan-agent";
+    const binaryName = process.platform === "win32" ? "quin-agent.exe" : "quin-agent";
     const binaryPath = join(appRepoDir, "bundled-resources", "glm", binaryName);
     mkdirSync(join(appRepoDir, "bundled-resources", "glm"), { recursive: true });
     writeFileSync(binaryPath, "binary\n");
@@ -117,14 +117,14 @@ describe("providerRuntimeResolver glm workdir discovery", () => {
     expect(realpathSync(findBinary("glm")!)).toBe(realpathSync(binaryPath));
   });
 
-  it("LUAN_AGENT_WORKDIR 可显式指定 luan-cli 源码入口", () => {
-    const sandboxRoot = mkdtempSync(join(tmpdir(), "luan-agent-workdir-priority-"));
+  it("QUIN_AGENT_WORKDIR 可显式指定 quin-cli 源码入口", () => {
+    const sandboxRoot = mkdtempSync(join(tmpdir(), "quin-agent-workdir-priority-"));
     createdDirs.push(sandboxRoot);
 
-    const workdir = join(sandboxRoot, "luan-cli");
+    const workdir = join(sandboxRoot, "quin-cli");
     mkdirSync(join(workdir, "packages", "cli", "src"), { recursive: true });
     writeFileSync(join(workdir, "packages", "cli", "src", "main.ts"), "console.log('new');\n");
-    process.env.LUAN_AGENT_WORKDIR = workdir;
+    process.env.QUIN_AGENT_WORKDIR = workdir;
 
     expect(realpathSync(findBinary("glm")!)).toBe(
       realpathSync(join(workdir, "packages", "cli", "src", "main.ts")),
@@ -144,8 +144,8 @@ describe("providerRuntimeResolver workspace config dir identity", () => {
     }
   });
 
-  it("GLM 配置目录由 Luan Work Agent home 统一承载，不再按 workspaceIdentity 计算", () => {
-    const home = mkdtempSync(join(tmpdir(), "luan-agent-resolver-home-"));
+  it("GLM 配置目录由 Quin Work Agent home 统一承载，不再按 workspaceIdentity 计算", () => {
+    const home = mkdtempSync(join(tmpdir(), "quin-agent-resolver-home-"));
     createdDirs.push(home);
     process.env.HOME = home;
     // Bugfix: paths.ts 会在模块加载时固定默认 dataBaseDir，测试不能只改 HOME。
@@ -155,12 +155,12 @@ describe("providerRuntimeResolver workspace config dir identity", () => {
     const workspaceIdentity = "remote:ssh:localhost:2223:dev:/home/dev";
 
     expect(resolveProviderConfigDir("glm", workspacePath, workspaceIdentity)).toBe(
-      join(home, ".luan", "cli"),
+      join(home, ".quin", "cli"),
     );
   });
 
-  it("本地 GLM 配置目录同样使用 Luan Work Agent home", () => {
-    const home = mkdtempSync(join(tmpdir(), "luan-agent-resolver-home-"));
+  it("本地 GLM 配置目录同样使用 Quin Work Agent home", () => {
+    const home = mkdtempSync(join(tmpdir(), "quin-agent-resolver-home-"));
     createdDirs.push(home);
     process.env.HOME = home;
     // Bugfix: paths.ts 会在模块加载时固定默认 dataBaseDir，测试不能只改 HOME。
@@ -168,7 +168,7 @@ describe("providerRuntimeResolver workspace config dir identity", () => {
 
     const workspacePath = "/Users/demo/project";
 
-    expect(resolveProviderConfigDir("glm", workspacePath)).toBe(join(home, ".luan", "cli"));
+    expect(resolveProviderConfigDir("glm", workspacePath)).toBe(join(home, ".quin", "cli"));
   });
 });
 
@@ -195,11 +195,11 @@ describe("providerRuntimeResolver clean env", () => {
   });
 
   it("glm clean env 会把 HOME 切到 dataBaseDir，保证 session 读写目录一致", () => {
-    const dataBaseDir = mkdtempSync(join(tmpdir(), "luan-glm-home-"));
+    const dataBaseDir = mkdtempSync(join(tmpdir(), "quin-glm-home-"));
     createdDirs.push(dataBaseDir);
     setDataBaseDir(dataBaseDir);
 
-    const env = buildCleanEnv("glm", join(dataBaseDir, ".luan", "cli"));
+    const env = buildCleanEnv("glm", join(dataBaseDir, ".quin", "cli"));
 
     expect(env.HOME).toBe(dataBaseDir);
     if (process.platform === "win32") {

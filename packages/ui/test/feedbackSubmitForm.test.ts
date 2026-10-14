@@ -9,9 +9,9 @@ import {
   shouldAutoCloseFeedbackOnTicketCreated,
 } from "@/feedback/FeedbackSubmitForm.js";
 import { startSimplifiedFeedbackSubmission } from "@/feedback/feedbackSubmitSubmission.js";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
-import type { IFeedbackService } from "@luan/services";
-import type { FeedbackTicketDetail, FeedbackTicketSummary, IPlatformService } from "@luan/shared";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+import type { IFeedbackService } from "@quin/services";
+import type { FeedbackTicketDetail, FeedbackTicketSummary, IPlatformService } from "@quin/shared";
 import { TabStoreProvider } from "@/store/TabStoreProvider.js";
 import { dismissFeedbackSubmissionJob } from "@/feedback/feedbackSubmissionJob.js";
 
@@ -54,7 +54,7 @@ function createTicket(id: string): FeedbackTicketDetail {
 function renderFeedbackSubmitForm(locale: "zh-CN" | "en-US" = "zh-CN") {
   return renderToStaticMarkup(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: locale },
       createElement(
         TabStoreProvider,

@@ -6,7 +6,7 @@ import {
   type TeamRole,
   type TeamView,
   type TeamWritableRole,
-} from "@luan/services";
+} from "@quin/services";
 
 /**
  * 团队设置页的**判定与草稿解析**（FR-5.1 / FR-5.2 客户端一半的纯逻辑部分）。

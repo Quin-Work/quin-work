@@ -93,8 +93,8 @@ const INDICATOR_SHADOW_INSET = { top: 6, right: 8, bottom: 12, left: 8 } as cons
 
 function indicatorCopy(locale: Locale): { text: string; width: number } {
   return locale === "zh-CN"
-    ? { text: "Luan Work 正在操作电脑", width: 234 }
-    : { text: "Luan Work is controlling your computer", width: 308 };
+    ? { text: "Quin Work 正在操作电脑", width: 234 }
+    : { text: "Quin Work is controlling your computer", width: 308 };
 }
 
 function indicatorWindowSize(locale: Locale): { width: number; height: number } {
@@ -171,11 +171,11 @@ git add -- packages/desktop/src/main/windowsCuaOperationIndicator.ts packages/de
 git commit -m "fix(cua): render natural Windows indicator shadow"
 ```
 
-停止当前 `@luan/desktop dev:local-cli` 进程树，然后用以下环境变量启动隐藏 dev 进程：
+停止当前 `@quin/desktop dev:local-cli` 进程树，然后用以下环境变量启动隐藏 dev 进程：
 
 ```powershell
-$env:LUAN_CUA_DEV_ROOT = "C:\Users\dev\luan-cua"
-pnpm --filter @luan/desktop dev:local-cli
+$env:QUIN_CUA_DEV_ROOT = "C:\Users\dev\quin-cua"
+pnpm --filter @quin/desktop dev:local-cli
 ```
 
-Expected: Electron main、desktop Host、`luan.cjs app-server --stdio` 和 `C:\Users\dev\luan-cua\dist\windows-helper.js` 均存在。
+Expected: Electron main、desktop Host、`quin.cjs app-server --stdio` 和 `C:\Users\dev\quin-cua\dist\windows-helper.js` 均存在。

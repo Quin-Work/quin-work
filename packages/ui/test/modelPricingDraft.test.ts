@@ -7,7 +7,7 @@ import {
 } from "../src/settings/model-provider-section/pricingDraftState.js";
 
 /**
- * 模型价格草稿（PRD-Luan-Work.md FR-3.16 的 UI 侧）。
+ * 模型价格草稿（PRD-Quin-Work.md FR-3.16 的 UI 侧）。
  *
  * 这一层的价值全在"界面上允许填的"与"schema 接受的"是同一套规则：
  * 一条规则两边各写一份，差一处的表现就是"保存时才报错，而用户看不出哪一格错了"。

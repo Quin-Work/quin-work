@@ -16,7 +16,7 @@ import { clickCuaElement, waitForCuaElement } from "./cuaElementActions.js";
  * 它必须先报 `transport_ready` / `ready`（带 socketPath 与 pid），然后**在命名管道上应答请求**。
  * 昨天之前这条链路根本没有实现（审计结论："整层 missing"），于是 Computer Use 只能是空壳。
  *
- * 协议（与 `@luan/cua/broker` 的 `okResponse` / `errorResponse` / `serializeResponse` 同一形状）：
+ * 协议（与 `@quin/cua/broker` 的 `okResponse` / `errorResponse` / `serializeResponse` 同一形状）：
  * - 请求：一行一个 JSON，`{ id?: string, method: string, params?: object }`；
  * - 响应：`{ ok: true, result }` 或 `{ ok: false, error: { message, code? } }`，一行一个；
  * - 行长度与连接数都有上限（这是个**本地**管道，但被模型驱动的调用方仍然不可信）。
@@ -30,7 +30,7 @@ import { clickCuaElement, waitForCuaElement } from "./cuaElementActions.js";
  * 4. **未知方法如实拒绝**：不静默当作成功，也不猜一个相近的方法。
  */
 
-export const CUA_HELPER_CONTROL_PROTOCOL = "luan-cua-windows-dev/v1";
+export const CUA_HELPER_CONTROL_PROTOCOL = "quin-cua-windows-dev/v1";
 
 /** 请求行上限：截图结果会很大，但**请求**不该大；超过就是被塞了东西。 */
 const MAX_REQUEST_LINE_BYTES = 256 * 1024;

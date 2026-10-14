@@ -7,7 +7,7 @@ import {
   InternalChannels,
   PlatformChannels,
   type RemoteTarget,
-} from "@luan/shared";
+} from "@quin/shared";
 import { createRemoteWorkspaceSessionManager } from "../src/main/desktopRemoteSessions.js";
 
 const { browserWindowMock, channels } = vi.hoisted(() => {

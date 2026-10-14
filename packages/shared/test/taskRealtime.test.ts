@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { LuanTaskMeta } from "../src/luan-task-types-core.js";
+import type { QuinTaskMeta } from "../src/quin-task-types-core.js";
 import * as legacyRealtimeModule from "../src/task-realtime.js";
 import type {
   TaskOwnerCommandRequest,
@@ -85,7 +85,7 @@ const legalTaskMeta = {
   createdAt: CREATED_AT,
   updatedAt: CREATED_AT + 1_000,
   mode: "auto",
-} satisfies LuanTaskMeta;
+} satisfies QuinTaskMeta;
 
 /** 用户消息 op 的发布态形状：不带 seq。 */
 const publishUserMessageOp = {

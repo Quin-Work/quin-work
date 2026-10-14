@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { type CommandAgentSource, type CommandConfig, type UserCommand } from "@luan/shared";
+import { type CommandAgentSource, type CommandConfig, type UserCommand } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsFormTextarea } from "@/settings/SettingsFormTextarea.js";
 import { SettingsFormActions } from "@/settings/SettingsFormActions.js";
 import { PluginScopeMenu } from "@/settings/PluginScopeMenu.js";
@@ -30,7 +30,7 @@ function CommandScopeMenu({
   workspaceTabs: WorkspaceTabState[];
   onChange: (scopeKey: string) => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const scopeLabel = intl.formatMessage({ id: "settings.scope.label" });
 
   return (
@@ -69,7 +69,7 @@ export function CommandForm({
   onDelete,
   saving,
 }: CommandFormProps) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const supportsArgumentHint = true;
   const initialName = initial?.name?.replace(/^\//, "") ?? "";
   const [name, setName] = useState(initialName);

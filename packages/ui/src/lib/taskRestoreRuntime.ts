@@ -1,4 +1,4 @@
-import type { LuanTaskPersistStatus, LuanTaskRuntimeStatus } from "@luan/shared";
+import type { QuinTaskPersistStatus, QuinTaskRuntimeStatus } from "@quin/shared";
 
 interface TaskRestoreTimestampedMessageLike {
   role: "user" | "assistant";
@@ -6,7 +6,7 @@ interface TaskRestoreTimestampedMessageLike {
 }
 
 interface ResolveTaskRuntimeStatusAfterRestoreOptions {
-  persistedStatus?: LuanTaskPersistStatus;
+  persistedStatus?: QuinTaskPersistStatus;
   persistedUpdatedAt?: number;
   latestUserMessageTimestamp?: number | null;
   runtimeMainActive?: boolean;
@@ -18,7 +18,7 @@ interface ShouldShowTaskConfigLoadingOnSwitchParams {
 }
 
 export function shouldKeepTaskStreamingDuringRestore(
-  taskStatus: LuanTaskRuntimeStatus,
+  taskStatus: QuinTaskRuntimeStatus,
 ): boolean {
   // Bugfix: 任务切到后台后再切回来时，如果这条 task 其实还在持续输出，
   // 恢复链路不能把它先打回 restoring/ready。
@@ -55,7 +55,7 @@ export function getLatestTaskUserMessageTimestamp(
   return latestTimestamp;
 }
 
-function toTerminalRuntimeStatus(status: LuanTaskPersistStatus): LuanTaskRuntimeStatus {
+function toTerminalRuntimeStatus(status: QuinTaskPersistStatus): QuinTaskRuntimeStatus {
   if (status === "running") {
     return "streaming";
   }
@@ -63,10 +63,10 @@ function toTerminalRuntimeStatus(status: LuanTaskPersistStatus): LuanTaskRuntime
 }
 
 export function resolveTaskRuntimeStatusAfterRestore(
-  taskStatus: LuanTaskRuntimeStatus,
+  taskStatus: QuinTaskRuntimeStatus,
   hasRestoredSession: boolean,
   options?: ResolveTaskRuntimeStatusAfterRestoreOptions,
-): LuanTaskRuntimeStatus {
+): QuinTaskRuntimeStatus {
   if (!hasRestoredSession) {
     return "notReady";
   }

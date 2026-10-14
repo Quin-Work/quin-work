@@ -207,7 +207,7 @@ const fullSelection: SettingsSyncSelection = {
   pluginPaths: [],
   mcpServerPaths: ["/home/u/.claude.json"],
 };
-const selectionWithoutOptionals: SettingsSyncSelection = { agent: "luan", category: "skills" };
+const selectionWithoutOptionals: SettingsSyncSelection = { agent: "quin", category: "skills" };
 
 const progress: SettingsSyncProgressEvent = {
   total: 4,
@@ -340,7 +340,7 @@ const minimalCategory: SettingsSyncCategorySummary = {
   selectedByDefault: false,
 };
 const everyAgent: readonly SettingsSyncAgent[] = [
-  "luan",
+  "quin",
   "claudeCode",
   "codexCli",
   "openCode",
@@ -437,7 +437,7 @@ type ExpectTrue<T extends true> = T;
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 const AGENTS = [
-  "luan",
+  "quin",
   "claudeCode",
   "codexCli",
   "openCode",
@@ -482,7 +482,7 @@ type CopyStatusVocabulary = ExpectTrue<Equal<SettingsSyncClaudeAgentsFileCopyRes
 type FirstRunPromptShape = ExpectTrue<Equal<SettingsSyncFirstRunPromptState, { handled: boolean }>>;
 
 // @ts-expect-error 词表少一个 agent 时必须判定为不一致
-type AgentVocabularyTooShort = ExpectTrue<Equal<SettingsSyncAgent, "luan" | "claudeCode">>;
+type AgentVocabularyTooShort = ExpectTrue<Equal<SettingsSyncAgent, "quin" | "claudeCode">>;
 // @ts-expect-error 词表多一个 scope 时必须判定为不一致
 type SourceScopeVocabularyTooLong = ExpectTrue<Equal<SettingsSyncSourceScope, "global" | "project" | "session">>;
 // @ts-expect-error MCP 的 skipReason 不能放宽成 skills 那套 targetExists | sameNameExists
@@ -505,9 +505,9 @@ const badAgent: SettingsSyncSelection = { agent: "notAnAgent", category: "skills
 // @ts-expect-error 近似写法也是越界的：这条串会参与 split(":") 还原
 const badAgentCase: SettingsSyncSelection = { agent: "claude_code", category: "skills" };
 // @ts-expect-error 大小写变体是另一条串，同样是越界
-const badCategory: SettingsSyncSelection = { agent: "luan", category: "Skills" };
+const badCategory: SettingsSyncSelection = { agent: "quin", category: "Skills" };
 // @ts-expect-error 未知字段：多余属性不被接受
-const unknownField: SettingsSyncSelection = { agent: "luan", category: "skills", extra: 1 };
+const unknownField: SettingsSyncSelection = { agent: "quin", category: "skills", extra: 1 };
 // @ts-expect-error 缺必填字段：selectedByDefault 不能省略
 const missingRequired: SettingsSyncCategorySummary = {
   category: "skills",
@@ -565,7 +565,7 @@ const badFirstRunPrompt: SettingsSyncFirstRunPromptState = { handled: "yes" };
 const badNested: SettingsSyncDiscoveryResult = {
   agents: [
     {
-      agent: "luan",
+      agent: "quin",
       discovered: true,
       categories: [
         {
@@ -585,7 +585,7 @@ export { badAgent, badAgentCase, badCategory, unknownField, missingRequired, mcp
 /** 活体对照：同样的三处越界，不加指令时必须被报出来，否则整套判定等于空转。 */
 const LIVE_CHECKER_CONTROL_FIXTURE = `${TYPE_IMPORTS}
 const literal: SettingsSyncSelection = { agent: "notAnAgent", category: "skills" };
-const unknownField: SettingsSyncSelection = { agent: "luan", category: "skills", extra: 1 };
+const unknownField: SettingsSyncSelection = { agent: "quin", category: "skills", extra: 1 };
 const missing: SettingsSyncCategorySummary = {
   category: "skills",
   discoveredCount: 0,

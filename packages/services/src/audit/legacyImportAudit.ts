@@ -1,4 +1,4 @@
-import type { ImportReport } from "@luan/shared/legacy-import";
+import type { ImportReport } from "@quin/shared/legacy-import";
 import { AuditEventClass, AuditOutcome, buildAuditEvent, type AuditEvent } from "./events.js";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 

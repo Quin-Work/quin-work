@@ -1,5 +1,5 @@
 import { Building2Icon, KeyRoundIcon } from "lucide-react";
-import type { WebLoginEntry } from "../auth/webLuanAuth.js";
+import type { WebLoginEntry } from "../auth/webQuinAuth.js";
 import type { ConversationShareLandingLocale } from "./shareLandingTypes.js";
 
 /**

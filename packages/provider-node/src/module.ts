@@ -1,5 +1,5 @@
 /**
- * provider-node 模块清单（PRD-Luan-Work.md FR-12.12：新模块从第一天进治理）。
+ * provider-node 模块清单（PRD-Quin-Work.md FR-12.12：新模块从第一天进治理）。
  *
  * Node 侧的 provider 配置运行时：内置 provider 配置的下载/缓存/物化与个人配置读写。
  */

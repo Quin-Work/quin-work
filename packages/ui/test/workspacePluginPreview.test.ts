@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { LuanPluginReferenceCatalogEntry } from "@luan/shared";
+import type { QuinPluginReferenceCatalogEntry } from "@quin/shared";
 import {
   buildWorkspacePluginMention,
   isWorkspacePluginReferenceable,
 } from "../src/WorkspacePluginPreview.js";
 
 function entry(
-  overrides: Partial<LuanPluginReferenceCatalogEntry> = {},
-): LuanPluginReferenceCatalogEntry {
+  overrides: Partial<QuinPluginReferenceCatalogEntry> = {},
+): QuinPluginReferenceCatalogEntry {
   return {
-    pluginId: "pdf@luan-plugins-official",
+    pluginId: "pdf@quin-plugins-official",
     name: "pdf",
-    marketplace: "luan-plugins-official",
+    marketplace: "quin-plugins-official",
     icon: "https://cdn.example.com/pdf.png",
     enabled: true,
     conflictingPluginIds: [],
@@ -33,13 +33,13 @@ describe("workspace plugin preview", () => {
 
   it("构造与 Composer @ Picker 相同的 canonical 插件引用", () => {
     expect(buildWorkspacePluginMention(entry())).toEqual({
-      id: "plugin:pdf@luan-plugins-official",
+      id: "plugin:pdf@quin-plugins-official",
       category: "plugins",
       label: "pdf",
-      value: "pdf@luan-plugins-official",
-      markdown: "[@pdf](plugin://pdf@luan-plugins-official)",
+      value: "pdf@quin-plugins-official",
+      markdown: "[@pdf](plugin://pdf@quin-plugins-official)",
       data: {
-        pluginId: "pdf@luan-plugins-official",
+        pluginId: "pdf@quin-plugins-official",
         icon: "https://cdn.example.com/pdf.png",
       },
     });

@@ -1,5 +1,5 @@
 /**
- * `generate_image` 的契约**定义**在 `@luan/shared/image-generation`。
+ * `generate_image` 的契约**定义**在 `@quin/shared/image-generation`。
  *
  * 放在 shared 的原因很直接：CLI core（工具层）依赖 shared，但不依赖 services；
  * 契约要同时被工具层与服务层读到，就只能住在它们共同的那一层。
@@ -17,5 +17,5 @@ export {
   generateImageInputSchema,
   generateImageOutputSchema,
   generatedImageArtifactSchema,
-} from "@luan/shared/image-generation";
-export type { GenerateImageInput, GenerateImageOutput } from "@luan/shared/image-generation";
+} from "@quin/shared/image-generation";
+export type { GenerateImageInput, GenerateImageOutput } from "@quin/shared/image-generation";

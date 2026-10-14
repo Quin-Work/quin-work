@@ -6,7 +6,7 @@ import {
   COMFY_WORKFLOW_RELATIVE_DIRECTORY,
   SANDBOX_COPIES_DEFAULT_TTL_MS,
   SANDBOX_COPIES_RELATIVE_DIRECTORY,
-} from "@luan/shared";
+} from "@quin/shared";
 
 import type { HostFacts, HostFactsSandboxCopies, HostFactsWorkflow } from "./setting/hostFacts.js";
 
@@ -16,10 +16,10 @@ import type { HostFacts, HostFactsSandboxCopies, HostFactsWorkflow } from "./set
  *
  * 界面上有几件事**必须知道本机状态**，但它们都在 agent/宿主进程里：本地生成的工作流模板放哪了、
  * 沙箱工作副本占了多少磁盘。界面进程读同一批文件即可，但**路径约定与默认数字必须只有一份**
- * （放在 `@luan/shared` 的 `cli-paths.ts`），否则会出现"设置页说缺模板、agent 却读到了"这种
+ * （放在 `@quin/shared` 的 `cli-paths.ts`），否则会出现"设置页说缺模板、agent 却读到了"这种
  * 从任何一边看都像对方有 bug 的不一致。
  *
- * 本模块**只读**：不创建目录、不删除副本（清理是 `luan sandbox copies prune` 的职责，
+ * 本模块**只读**：不创建目录、不删除副本（清理是 `quin sandbox copies prune` 的职责，
  * 界面按钮将来要走那条路，而不是让渲染进程直接删文件）。
  *
  * 与 CLI 侧的既有实现的关系：那边（`sandbox-workspace-lifecycle.ts`）负责**计划与执行回收**，

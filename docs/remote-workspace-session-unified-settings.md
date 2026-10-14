@@ -18,15 +18,15 @@
 [
   {
     "kind": "local",
-    "workspacePath": "/Users/dev/LuanProject/3DAutoSnake"
+    "workspacePath": "/Users/dev/QuinProject/3DAutoSnake"
   },
   {
     "kind": "remote",
     "workspacePath": "/home/ubuntu",
-    "workspaceIdentity": "remote:docker:luan-ssh-container:/home/ubuntu",
+    "workspaceIdentity": "remote:docker:quin-ssh-container:/home/ubuntu",
     "target": {
       "kind": "docker",
-      "container": "luan-ssh-container"
+      "container": "quin-ssh-container"
     },
     "lastOpenedAt": 1776220448653,
     "lastConnectionStatus": "failed",

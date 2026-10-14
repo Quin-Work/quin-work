@@ -10,7 +10,7 @@ import {
 import type { ProviderCapability } from "../src/config/provider-data-schema.js";
 
 /**
- * `fastest` 路由（PRD-Luan-Work.md FR-10.7 的第二个策略）。
+ * `fastest` 路由（PRD-Quin-Work.md FR-10.7 的第二个策略）。
  *
  * 与 `cheapest` 共用同一条排序口径（未知排最后、同值保持稳定基础序），
  * 所以这里钉的是**它特有的**三件事：

@@ -15,11 +15,11 @@ import {
   TID_WORKFLOW_ARTIFACT_CHIP,
   TID_WORKFLOW_RUN_ROW,
   testId,
-  type LuanSavedWorkflowEntry,
-  type LuanSavedWorkflowRun,
-  type LuanWorkflowsGetResult,
-} from "@luan/shared";
-import { LuanIntlProvider } from "@/i18n/IntlProvider.js";
+  type QuinSavedWorkflowEntry,
+  type QuinSavedWorkflowRun,
+  type QuinWorkflowsGetResult,
+} from "@quin/shared";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 
 const toastMock = vi.fn();
 vi.mock("@/components/ui/toast.js", () => ({ toast: (...args: unknown[]) => toastMock(...args) }));
@@ -40,15 +40,15 @@ const { SavedWorkflowDetailView } =
   await import("@/settings/saved-workflows/SavedWorkflowDetailView.js");
 
 const SCRIPT = 'export default async ({ agent }) => {\n  await agent("检查发布");\n};\n';
-const ENTRY: LuanSavedWorkflowEntry = {
+const ENTRY: QuinSavedWorkflowEntry = {
   name: "release-check",
   description: "发布前检查",
   whenToUse: "发版前",
   scope: "project",
-  path: "/repo/.luan/workflows/release-check.dwf.ts",
+  path: "/repo/.quin/workflows/release-check.dwf.ts",
   args: { branch: { type: "string", required: true } },
 };
-const detailResult: { current: LuanWorkflowsGetResult } = {
+const detailResult: { current: QuinWorkflowsGetResult } = {
   current: {
     ok: true,
     name: "release-check",
@@ -68,7 +68,7 @@ const agentService = {
 };
 
 const NOW = 1_700_000_000_000;
-const RUNS: LuanSavedWorkflowRun[] = [
+const RUNS: QuinSavedWorkflowRun[] = [
   {
     runId: "r-open",
     name: "release-check",
@@ -115,7 +115,7 @@ function mount(overrides: Partial<Parameters<typeof SavedWorkflowDetailView>[0]>
   };
   render(
     createElement(
-      LuanIntlProvider,
+      QuinIntlProvider,
       { initialLocale: "zh-CN" },
       createElement(SavedWorkflowDetailView, props),
     ),
@@ -267,7 +267,7 @@ describe("SavedWorkflowDetailView", () => {
   });
 
   it("resolveRunProject 在每行渲染项目列，并按行 canOpen 控制「查看实例」", async () => {
-    const resolveRunProject = vi.fn((run: LuanSavedWorkflowRun) =>
+    const resolveRunProject = vi.fn((run: QuinSavedWorkflowRun) =>
       run.runId === "r-open"
         ? { label: "Alpha", title: "/repo/alpha", canOpen: true }
         : { label: "Beta", title: "/repo/beta", canOpen: false },
@@ -306,7 +306,7 @@ describe("SavedWorkflowDetailView", () => {
 
   // ── 产物（docs/dynamic-workflow/authoring.md「How the user sees them」）──
   // ⚠ 术语：这里的「产物」是脚本经 `artifact.*` 交付给用户的产出，不是脚本的顶层返回值。
-  const ARTIFACT_RUNS: LuanSavedWorkflowRun[] = [
+  const ARTIFACT_RUNS: QuinSavedWorkflowRun[] = [
     {
       runId: "r-latest",
       name: "release-check",

@@ -1,5 +1,5 @@
-import { IGenUiService } from "@luan/services";
-import { ProxyChannel, type IChannelClient } from "@luan/rpc";
+import { IGenUiService } from "@quin/services";
+import { ProxyChannel, type IChannelClient } from "@quin/rpc";
 import {
   IFileService,
   IMediaPreviewService,
@@ -11,9 +11,9 @@ import {
   IOnboardingRecordService,
   ICredentialService,
   IBroadcastService,
-  ILuanTaskService,
-  ILuanAgentService,
-  ILuanSessionService,
+  IQuinTaskService,
+  IQuinAgentService,
+  IQuinSessionService,
   ICuaPermissionService,
   IConversationShareService,
   IBotsService,
@@ -59,7 +59,7 @@ import {
   IPromptAttachmentTransferService,
   IWindowControllerService,
   type IServiceAccessor,
-} from "@luan/services";
+} from "@quin/services";
 
 /**
  * RemoteServiceAccess — 通过 ChannelClient 自动创建类型安全的服务代理
@@ -77,10 +77,10 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly onboardingRecordService: IOnboardingRecordService;
   readonly credentialService: ICredentialService;
   readonly broadcastService: IBroadcastService;
-  readonly luanTaskService: ILuanTaskService;
+  readonly quinTaskService: IQuinTaskService;
   readonly windowControllerService: IWindowControllerService;
-  readonly luanAgentService: ILuanAgentService;
-  readonly luanSessionService: ILuanSessionService;
+  readonly quinAgentService: IQuinAgentService;
+  readonly quinSessionService: IQuinSessionService;
   // cuaPermissionService 在 IServiceAccessor 上是可选（远端/bots host 不提供），但桌面 renderer
   // 经 RPC 一定能拿到（main host 始终注册此 descriptor；非 macOS / 未启用时方法返回 available:false）。
   readonly cuaPermissionService: ICuaPermissionService;
@@ -177,17 +177,17 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.broadcastService = ProxyChannel.toService<IBroadcastService>(
       channelClient.getChannel(IBroadcastService.channelName),
     );
-    this.luanTaskService = ProxyChannel.toService<ILuanTaskService>(
-      channelClient.getChannel(ILuanTaskService.channelName),
+    this.quinTaskService = ProxyChannel.toService<IQuinTaskService>(
+      channelClient.getChannel(IQuinTaskService.channelName),
     );
     this.windowControllerService = ProxyChannel.toService<IWindowControllerService>(
       channelClient.getChannel(IWindowControllerService.channelName),
     );
-    this.luanAgentService = ProxyChannel.toService<ILuanAgentService>(
-      channelClient.getChannel(ILuanAgentService.channelName),
+    this.quinAgentService = ProxyChannel.toService<IQuinAgentService>(
+      channelClient.getChannel(IQuinAgentService.channelName),
     );
-    this.luanSessionService = ProxyChannel.toService<ILuanSessionService>(
-      channelClient.getChannel(ILuanSessionService.channelName),
+    this.quinSessionService = ProxyChannel.toService<IQuinSessionService>(
+      channelClient.getChannel(IQuinSessionService.channelName),
     );
     this.cuaPermissionService = ProxyChannel.toService<ICuaPermissionService>(
       channelClient.getChannel(ICuaPermissionService.channelName),

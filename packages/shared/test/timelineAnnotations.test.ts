@@ -12,7 +12,7 @@ import {
 } from "../src/collab/timeline-annotations.js";
 
 /**
- * 时间线批注的模型（PRD-Luan-Work.md FR-5.11）。
+ * 时间线批注的模型（PRD-Quin-Work.md FR-5.11）。
  *
  * 这一层是纯函数，但守住的是两件要紧的事：
  * ① **对端数据不可信**——CRDT 文档是多人共写、还会落盘的，畸形记录必须被丢掉而不是把列表带崩；

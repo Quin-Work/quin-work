@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { ChevronDown, UploadCloud } from "lucide-react";
-import type { RemoteTarget } from "@luan/shared";
+import type { RemoteTarget } from "@quin/shared";
 import type {
   IMcpSyncService,
   IPluginSyncService,
   ISkillSyncService,
-  ILuanAgentService,
-} from "@luan/services";
+  IQuinAgentService,
+} from "@quin/services";
 import { Button } from "@/components/ui/button.js";
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useLuanIntl } from "@/i18n/IntlProvider.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { RemoteMcpSyncDialog } from "@/settings/RemoteMcpSyncDialog.js";
 import { RemotePluginSyncDialog } from "@/settings/RemotePluginSyncDialog.js";
 import { RemoteSkillSyncDialog } from "@/settings/RemoteSkillSyncDialog.js";
@@ -137,7 +137,7 @@ export function RemoteSyncMenuItems({
   stopMouseDownPropagation?: boolean;
   mcpDisabled?: boolean;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
   const handleMouseDown = stopMouseDownPropagation
     ? (event: MouseEvent) => {
         event.stopPropagation();
@@ -189,7 +189,7 @@ export function RemoteSyncDropdownButton({
   onOpenMcpSync: () => void;
   onOpenPluginSync?: () => void;
 }) {
-  const { intl } = useLuanIntl();
+  const { intl } = useQuinIntl();
 
   if (!canSyncSkills && !canSyncMcp && !canSyncPlugins) {
     return null;
@@ -240,8 +240,8 @@ export function RemoteSyncDialogs({
   remoteMcpSyncService,
   localPluginSyncService,
   remotePluginSyncService,
-  localLuanAgentService,
-  remoteLuanAgentService,
+  localQuinAgentService,
+  remoteQuinAgentService,
   remoteTarget,
   skillWorkspacePath,
   mcpWorkspacePath,
@@ -268,8 +268,8 @@ export function RemoteSyncDialogs({
   remoteMcpSyncService?: IMcpSyncService | null;
   localPluginSyncService?: IPluginSyncService | null;
   remotePluginSyncService?: IPluginSyncService | null;
-  localLuanAgentService?: ILuanAgentService | null;
-  remoteLuanAgentService?: ILuanAgentService | null;
+  localQuinAgentService?: IQuinAgentService | null;
+  remoteQuinAgentService?: IQuinAgentService | null;
   remoteTarget?: RemoteTarget | null;
   skillWorkspacePath: string;
   mcpWorkspacePath: string;
@@ -350,8 +350,8 @@ export function RemoteSyncDialogs({
           onOpenChange={onPluginOpenChange ?? (() => {})}
           localPluginSyncService={pluginDialogProps.localPluginSyncService}
           remotePluginSyncService={pluginDialogProps.remotePluginSyncService}
-          localLuanAgentService={localLuanAgentService}
-          remoteLuanAgentService={remoteLuanAgentService}
+          localQuinAgentService={localQuinAgentService}
+          remoteQuinAgentService={remoteQuinAgentService}
           remoteTarget={pluginDialogProps.remoteTarget}
           localWorkspacePath={pluginLocalWorkspacePath}
           workspacePath={pluginWorkspacePath ?? mcpWorkspacePath}

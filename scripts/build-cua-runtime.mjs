@@ -24,9 +24,9 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildHelperEntry, repoRoot } from "./build-cua-helper.mjs";
 
-const PACKAGE_NAME = "@luan/cua";
-const RUNTIME_PACKAGE_JSON = "packages/luan-cua/package.json";
-const ADDON_SOURCE = "packages/luan-cua/windows/helper-addon.cjs";
+const PACKAGE_NAME = "@quin/cua";
+const RUNTIME_PACKAGE_JSON = "packages/quin-cua/package.json";
+const ADDON_SOURCE = "packages/quin-cua/windows/helper-addon.cjs";
 
 function parseArgs(argv) {
   const args = { arch: process.arch, electronVersion: undefined, out: undefined };
@@ -76,7 +76,7 @@ export async function buildCuaRuntime(options) {
     await readFile(path.join(repoRoot, RUNTIME_PACKAGE_JSON), "utf8"),
   );
   const packageVersion = String(runtimePackage.version ?? "");
-  if (packageVersion === "") throw new Error("packages/luan-cua 的 package.json 缺少 version");
+  if (packageVersion === "") throw new Error("packages/quin-cua 的 package.json 缺少 version");
 
   await mkdir(out, { recursive: true });
   const entryPath = path.join(out, "helper-entry.cjs");

@@ -1,4 +1,4 @@
-export const USAGE_STATS_RANGE_DAYS: Record<Exclude<import("@luan/shared").UsageStatsRange, "all">, number> =
+export const USAGE_STATS_RANGE_DAYS: Record<Exclude<import("@quin/shared").UsageStatsRange, "all">, number> =
   {
     "7d": 7,
     "30d": 30,

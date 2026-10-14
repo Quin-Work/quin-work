@@ -3,7 +3,7 @@ import test from "node:test";
 import { computeTextCostParts } from "../src/model-pricing.js";
 
 /**
- * 文本成本的分项计算（PRD-Luan-Work.md FR-10.3 / 10.10）。
+ * 文本成本的分项计算（PRD-Quin-Work.md FR-10.3 / 10.10）。
  *
  * 三条口径：
  *   ① **命中缓存的输入按缓存价算，且不重复计费**——先减掉缓存命中与缓存写入的 token，

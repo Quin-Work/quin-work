@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Web Push 订阅的数据合同（PRD-Luan-Work.md FR-8 的推送部分）。
+ * Web Push 订阅的数据合同（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * 为什么放在 shared 而不是各自的包：浏览器端（`packages/web`）产生这个对象、服务端
  * （`packages/server`）校验并存储它。**两端各写一份 schema 迟早会分叉**，而分叉的表现是
@@ -84,7 +84,7 @@ export type WebPushToggleResult =
   | { readonly error?: string | undefined; readonly ok: false; readonly reason: WebPushFailureReason };
 
 /**
- * Web Push 的平台能力（PRD-Luan-Work.md FR-8 的推送部分）。
+ * Web Push 的平台能力（PRD-Quin-Work.md FR-8 的推送部分）。
  *
  * **只有 Web/PWA 端实现**：桌面端有自己的系统通知通道，浏览器推送在桌面壳里没有意义。
  * 能力缺席时设置页不渲染这一行（而不是渲染一个点了没反应的开关）。

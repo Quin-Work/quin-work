@@ -116,8 +116,8 @@ test("纯空白 identity 与未提供 identity 命中同一条移除登记", () 
 });
 
 test("跨窗口广播通道名与事件名是固定字符串", () => {
-  assert.equal(CODE_COMMENT_ADD_TO_CHAT_EVENT, "luan:code-comment-add-to-chat");
-  assert.equal(CODE_COMMENT_REMOVE_FROM_CHAT_EVENT, "luan:code-comment-remove-from-chat");
+  assert.equal(CODE_COMMENT_ADD_TO_CHAT_EVENT, "quin:code-comment-add-to-chat");
+  assert.equal(CODE_COMMENT_REMOVE_FROM_CHAT_EVENT, "quin:code-comment-remove-from-chat");
   assert.equal(CODE_COMMENT_REMOVE_BROADCAST_CHANNEL, "code-comment:remove-from-chat");
   assert.equal(CODE_COMMENT_PREVIEW_RESTORE_BROADCAST_CHANNEL, "code-comment:restore-preview");
 });
@@ -143,7 +143,7 @@ test("事件守卫：类型与对象 detail 都要对，跨类型与空 detail �
     false,
   );
   assert.equal(
-    isCodeCommentRemoveFromChatEvent(new CustomEvent("luan:other", { detail: {} })),
+    isCodeCommentRemoveFromChatEvent(new CustomEvent("quin:other", { detail: {} })),
     false,
   );
 });

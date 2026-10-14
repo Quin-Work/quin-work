@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
-import type { IChannel } from "@luan/rpc";
+import type { IChannel } from "@quin/rpc";
 import { readTopicResourceFromRelay } from "../src/agent-runtime/topicResourceRelayClient.js";
-import { TOPIC_RESOURCE_RELAY_CHUNK_BYTES } from "@luan/shared";
+import { TOPIC_RESOURCE_RELAY_CHUNK_BYTES } from "@quin/shared";
 
 const request = {
   requestId: "r",

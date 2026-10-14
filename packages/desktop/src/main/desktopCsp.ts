@@ -4,17 +4,17 @@ import {
   cspHeaderName,
   resolveCspEnforcement,
   resolveCspMode,
-} from "@luan/shared";
+} from "@quin/shared";
 
 /**
- * 给 Electron renderer 装 CSP（PRD-Luan-Work.md FR-6.11 的"三处"之一）。
+ * 给 Electron renderer 装 CSP（PRD-Quin-Work.md FR-6.11 的"三处"之一）。
  *
  * 为什么走 `onHeadersReceived` 而不是在 `index.html` 里写 `<meta http-equiv>`：
  *
  * 1. **report-only 只能是响应头**——meta 形式没有 report-only 变体，而 PRD 的验收要求
  *    先观察再收紧；
  * 2. dev 与 prod 的策略不同（Vite HMR 需要放宽），meta 会被打进静态 HTML，改不了；
- * 3. 同一份策略文本在桌面/Web/自托管三处共用（`@luan/shared` 的 `buildAppContentSecurityPolicy`），
+ * 3. 同一份策略文本在桌面/Web/自托管三处共用（`@quin/shared` 的 `buildAppContentSecurityPolicy`），
  *    走响应头才能保证三处真的同源。
  *
  * **只对文档响应注入**：给 JSON/图片响应加 CSP 没有意义，而且会让"某个接口的响应头"

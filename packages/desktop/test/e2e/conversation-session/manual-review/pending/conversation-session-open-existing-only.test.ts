@@ -1,4 +1,4 @@
-import type { ArmsCustomEventPayload } from "@luan/shared";
+import type { ArmsCustomEventPayload } from "@quin/shared";
 import { clearAppData } from "../../../helpers/desktop-app.js";
 import {
   prepareV4ConversationE2E,
@@ -70,9 +70,9 @@ async function clearSessionOpenArmsEvents(): Promise<void> {
   await browser.execute(() => {
     (
       window as Window & {
-        __luanArmsCustomEventsE2E?: Array<ArmsCustomEventPayload & { recordedAt?: number }>;
+        __quinArmsCustomEventsE2E?: Array<ArmsCustomEventPayload & { recordedAt?: number }>;
       }
-    ).__luanArmsCustomEventsE2E = [];
+    ).__quinArmsCustomEventsE2E = [];
   });
 }
 
@@ -82,9 +82,9 @@ async function readSessionOpenArmsEvents(sessionId: string): Promise<ArmsCustomE
       const events =
         (
           window as Window & {
-            __luanArmsCustomEventsE2E?: Array<ArmsCustomEventPayload & { recordedAt?: number }>;
+            __quinArmsCustomEventsE2E?: Array<ArmsCustomEventPayload & { recordedAt?: number }>;
           }
-        ).__luanArmsCustomEventsE2E ?? [];
+        ).__quinArmsCustomEventsE2E ?? [];
       return events
         .filter(
           (event) =>
