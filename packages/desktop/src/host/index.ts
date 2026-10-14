@@ -1065,6 +1065,7 @@ const runtimeProcessLifecycleReporter = {
   onExit(event) {
     if (!parentPort) {
       return;
+    }
 
     parentPort.postMessage({
       type: HostResponseTypes.AgentProcessExited,
@@ -1836,6 +1837,7 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
 });
 
 const windowHostControllerRuntime = createWindowHostControllerRuntime({
+  createId: randomUUID,
   onSourceError: (scope, operation, error) => {
     logger.warn(
       `window Controller source ${operation} failed, scope=${scope.kind}, workspaceKey=${scope.workspaceIdentity?.trim() || scope.workspacePath}`,

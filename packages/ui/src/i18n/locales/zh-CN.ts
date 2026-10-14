@@ -69,10 +69,6 @@ const zhCN: Record<string, string> = {
   "occupationOnboarding.memoryDescription": "让 Quin Work 记住你的偏好与工作上下文。",
   "occupationOnboarding.suggestions": "开启主动任务推荐",
   "occupationOnboarding.suggestionsDescription": "在新对话中显示任务建议，点击后填入输入框。",
-  "occupationOnboarding.telemetry": "发送匿名使用统计",
-  "occupationOnboarding.telemetryDescription":
-    "默认关闭。开启后仅发送匿名的功能使用计数，用于判断哪些功能有人用；不含你的对话内容、文件与凭据。随时可在设置里关掉。",
-  "occupationOnboarding.close": "退出引导",
   "startup.global.silent": "正在启动 Quin Work",
   "startup.global.upgrading": "正在升级本地数据",
   "startup.global.initializing": "正在初始化本地数据",
@@ -3186,9 +3182,6 @@ const zhCN: Record<string, string> = {
   "settings.networkAllowlistDescription":
     "仅在离线模式开启时生效。一项匹配该主机及其子域，多项用逗号或空格分隔。",
   "settings.networkAllowlistPlaceholder": "例如 api.internal.example, registry.corp.test",
-  "settings.telemetry": "使用遥测",
-  "settings.telemetryDescription":
-    "默认关闭。开启后，应用会把匿名的使用与稳定性事件上报到你部署时配置的端点；没有配置端点则不上报。修改后需重启应用生效。",
   "settings.httpProxySavedHint": "网络代理设置已保存，重启应用后生效",
   "settings.desktopChromiumHardwareAcceleration": "Chrome 硬件加速",
   "settings.desktopChromiumHardwareAccelerationDescription":

@@ -23,7 +23,7 @@ describe("buildQuinSourceHeadersFromContext", () => {
       ...QUIN_SOURCE_HEADERS,
       "HTTP-Referer": "https://www.quinwork.com",
       "User-Agent": "Quin Work/2.14.0",
-      "X-Quin Work-App-Version": "2.14.0",
+      "X-Quin-App-Version": "2.14.0",
       "X-Title": "Z Code@cli",
       "X-Platform": "darwin-arm64",
       "X-Release-Channel": "test",
@@ -53,6 +53,6 @@ describe("buildQuinSourceHeadersFromContext", () => {
       "X-Title": "Z Code@electron",
     });
     expect(headers).not.toHaveProperty("X-Device-Mid");
-    expect(headers).not.toHaveProperty("X-Quin Work-App-Version");
+    expect(headers).not.toHaveProperty("X-Quin-App-Version");
   });
 });

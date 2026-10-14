@@ -9,6 +9,20 @@ import { Events, startAgent } from "./agent.js";
 import { startModel } from "./model.js";
 import { evaluateGuest } from "./guest-evaluation.js";
 
+// 会话轮次终态：取 v4 conversation frame 的 `control.phase`。它是会话自身的状态投影
+// （CLI 在 TurnComplete/TurnError 时下发），不是遥测事实流，因而与上报开关无关。
+const TERMINAL_SESSION_PHASES = new Set(["completedSuccess", "completedInterrupted", "error"]);
+
+/** 从一帧 conversation frame 里读 control.phase：snapshot 帧取快照，deltas 帧取最后一条 state.updated。 */
+function frameSessionPhase(frame: any): string | undefined {
+  if (frame?.payload?.kind === "snapshot") return frame.payload.snapshot?.control?.phase;
+  if (frame?.payload?.kind !== "deltas") return undefined;
+  const phases = (frame.payload.deltas ?? [])
+    .filter((delta: any) => delta?.op === "state.updated" && delta.patch?.control)
+    .map((delta: any) => delta.patch.control.phase);
+  return phases.at(-1);
+}
+
 export async function managedEnvironment(root: string, node: string, cli: string) {
   const model = await startModel(root, cli);
   const agent = await startAgent(root, node, cli, model.env);
@@ -226,6 +240,20 @@ export async function managedEnvironment(root: string, node: string, cli: string
     wire,
     bridge,
     createWindow,
+    /**
+     * 等待指定会话的当前轮进入终态，返回终态 phase。
+     * `after` 传命令发出前的 `agent.notifications.history.length`，只认这一轮之后到达的帧。
+     */
+    async waitForTurnSettled(sessionId: string, after = 0): Promise<string> {
+      const frame = await agent.notifications.wait(
+        (event: any) =>
+          event.method === "v4/conversation/frame" &&
+          event.params?.topic === `conversation/${sessionId}` &&
+          TERMINAL_SESSION_PHASES.has(frameSessionPhase(event.params) ?? ""),
+        after,
+      );
+      return frameSessionPhase(frame.params)!;
+    },
     evalPage: (win: BrowserWindow, code: string) =>
       evaluateGuest(guests.get(win.webContents.id)!, code),
     countGuests: () =>

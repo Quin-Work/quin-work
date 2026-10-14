@@ -1,5 +1,4 @@
 import type { SpawnOptions } from "node:child_process";
-import type { QuinToolExecResource } from "@quin/shared";
 import type { WindowsSandboxSpawner } from "../sandbox/windows-sandbox-process.js";
 import type { NetworkEgressEnvPolicy } from "../network/subprocess-env.js";
 import type { ResolvedSpawnCommand } from "./execution-command.js";
@@ -73,7 +72,6 @@ export interface ActiveExecutionRecord {
 }
 
 export interface NodeExecutionAdapterOptions {
-  onToolExecResource?: (sample: QuinToolExecResource) => void;
   /**
    * OS 级沙箱的根（PRD-Quin-Work.md FR-6.2）：**必须**是一个已经递归打过低标签的沙箱工作副本
    * （见 `sandbox-workspace.ts`）。

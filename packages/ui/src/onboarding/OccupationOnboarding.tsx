@@ -1,4 +1,3 @@
-import { useOnboardingTelemetry } from "@/onboarding/useOnboardingTelemetry.js";
 import { OnboardingHeader } from "@/onboarding/OnboardingHeader.js";
 import { OccupationOnboardingVisual } from "@/onboarding/OccupationOnboardingVisual.js";
 import { occupations, type OccupationValue } from "@/onboarding/occupationOptions.js";
@@ -67,8 +66,6 @@ export function OccupationOnboarding({
   const requestOnboardingDialog = useQuinStore((state) => state.requestOnboardingDialog);
   const [migration, setMigration] = useState(false);
   const [memory, setMemory] = useState(savedInterfaceMode === "office");
-  // FR-3.6：遥测**默认关闭**，首次运行在这里显式问一次（不是默认勾上让别人去取消）。
-  const [telemetry, setTelemetry] = useState(false);
   const [suggestions, setSuggestions] = useState(savedInterfaceMode === "office");
   const suggestionsEditedRef = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -84,22 +81,8 @@ export function OccupationOnboarding({
     update,
   });
   const onboardingVisible = requested || (needsOnboarding === true && !dismissed);
-  const captureEnd = useOnboardingTelemetry({
-    platform,
-    visible:
-      Boolean(settings) &&
-      onboardingVisible &&
-      (requested || needsOnboarding !== null || Boolean(settings?.onboardingOccupation)),
-    step,
-    occupation,
-    mode,
-    memory,
-    suggestions,
-    migration,
-  });
   const closeOnboarding = useCallback(() => {
     if (savingRef.current) return;
-    captureEnd("close", intl.formatMessage({ id: "occupationOnboarding.close" }))();
     setStep(0);
     setDismissed(true);
     setRequested(false);
@@ -108,7 +91,7 @@ export function OccupationOnboarding({
         logger.warn("[occupation-onboarding] 写入关闭决策失败", { error: String(cause) });
       });
     }
-  }, [captureEnd, intl, onboardingRecord, platform, setRequested]);
+  }, [onboardingRecord, platform, setRequested]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -199,8 +182,6 @@ export function OccupationOnboarding({
     // 顺序是「引导记录 → 当前设置 → 默认开」：记录里没有作答时不能把用户在设置里关掉的开关又打开。
     setMemory(entry?.memoryEnabled ?? settings?.memoryEnabled ?? true);
     setSuggestions(entry?.proactiveSuggestionsEnabled ?? initialMode === "office");
-    // 与 memory 同序，但默认值是**关**：记录里没作答时跟随当前设置，设置里也没有就保持关。
-    setTelemetry(entry?.telemetryEnabled ?? settings?.telemetryEnabled ?? false);
     setMigration(false);
     setError(false);
   };
@@ -225,7 +206,6 @@ export function OccupationOnboarding({
   const save = async (skip = false) => {
     if (savingRef.current) return;
     savingRef.current = true;
-    const reportEnd = captureEnd(skip ? "skip" : "start", t(skip ? "skip" : "start"));
     setSaving(true);
     setError(false);
     try {
@@ -235,10 +215,9 @@ export function OccupationOnboarding({
         // 跳过只落"职业未选"这一项；记忆开关**不写**，于是它跟随 FR-18.M7 的默认值（开）。
         // 以前这里写 false，等于把"跳过引导"当成"明确关闭记忆"，与 CLI 默认不一致。
         onboardingOccupation: occupation ?? "other",
-        ...(skip ? {} : { memoryEnabled: memory, telemetryEnabled: telemetry }),
+        ...(skip ? {} : { memoryEnabled: memory }),
         proactiveSuggestionsEnabled: !skip && mode === "office" && suggestions,
       });
-      reportEnd();
       // 保存成功就是本次引导的终点；本地记录失败不应留下可再次上报的引导页面。
       setStep(0);
       setDismissed(true);
@@ -255,7 +234,6 @@ export function OccupationOnboarding({
             occupation,
             interfaceMode: mode,
             memoryEnabled: skip ? null : memory,
-            telemetryEnabled: skip ? null : telemetry,
             proactiveSuggestionsEnabled: skip ? null : mode === "office" && suggestions,
             completedAt: new Date().toISOString(),
           });
@@ -331,7 +309,7 @@ export function OccupationOnboarding({
                     />
                   ) : preferences ? (
                     <div className="mt-8 space-y-3">
-                      {(["suggestions", "memory", "migration", "telemetry"] as const)
+                      {(["suggestions", "memory", "migration"] as const)
                         .filter((key) => key !== "suggestions" || mode === "office")
                         .map((key) => (
                           <label
@@ -344,16 +322,13 @@ export function OccupationOnboarding({
                                   ? migration
                                   : key === "memory"
                                     ? memory
-                                    : key === "telemetry"
-                                      ? telemetry
-                                      : suggestions
+                                    : suggestions
                               }
                               disabled={saving}
                               onCheckedChange={(checked) => {
                                 markUserEdited();
                                 if (key === "migration") setMigration(checked === true);
                                 else if (key === "memory") setMemory(checked === true);
-                                else if (key === "telemetry") setTelemetry(checked === true);
                                 else {
                                   suggestionsEditedRef.current = true;
                                   setSuggestions(checked === true);

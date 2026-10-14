@@ -14,7 +14,7 @@ import type {
   ModelApiCallObservation,
   ModelApiErrorPhase,
   ResolvedModelApiCallObservation,
-} from "../telemetry/index.js";
+} from "./model-api-call.js";
 
 export * from "./image-media.js";
 export * from "./model.js";

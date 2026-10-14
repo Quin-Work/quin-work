@@ -1,3 +1,4 @@
+/* @brand-check-exempt: 本用例验证「旧遥测环境变量被过滤」，必须逐字构造 ZCode / Luan 时代的变量名作为输入。 */
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   existsSync,
@@ -98,18 +99,6 @@ vi.mock("@quin/shared", () => ({
     }
     return sanitized;
   },
-  readQuinAgentTelemetryEnv: (env: Record<string, string | undefined>) =>
-    Object.fromEntries(
-      Object.entries(env).filter(([key, value]) => {
-        const upperKey = key.toUpperCase();
-        return (
-          value != null &&
-          (upperKey.startsWith("OTEL_") ||
-            upperKey.startsWith("QUIN_TELEMETRY_") ||
-            upperKey === "QUIN_MODEL_TELEMETRY_ENABLED")
-        );
-      }),
-    ),
   buildQuinToolEnvPassthroughEnv: (env: Record<string, string | undefined>) => {
     const captured: Record<string, string> = {};
     for (const [key, value] of Object.entries(env)) {
@@ -485,49 +474,86 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
     expect(env.QUIN_BUILD_COMMIT_ID).toBe("commit-test");
   });
 
-  it("只把 Agent OTLP 配置定向注入 host，并剔除外部身份字段", async () => {
+  it("丢弃外部注入的旧遥测变量，不放行给 host/Agent 子进程", async () => {
     const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
 
     const env = buildHostProcessEnv({
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "https://arms.example.com/v1/traces",
       OTEL_EXPORTER_OTLP_TRACES_HEADERS: "Authorization=secret",
+      OTEL_SERVICE_NAME: "quin-cli-agent",
+      QUIN_TELEMETRY: "1",
       QUIN_TELEMETRY_USER_ID: "raw-oauth-user",
       QUIN_TELEMETRY_USER_SUBJECT_ID: "spoofed-user-subject",
       QUIN_TELEMETRY_IDENTITY_STATE: "authenticated",
       QUIN_TELEMETRY_DEVICE_MID: "spoofed-device",
       QUIN_TELEMETRY_RUNTIME_SURFACE: "standalone-cli",
+      QUIN_TELEMETRY_RUNTIME_DISTRIBUTION: "packaged",
+      QUIN_MODEL_TELEMETRY_ENABLED: "1",
+      QUIN_ARMS_RUM_ENDPOINT: "https://arms.example.com/rum",
+      ARMS_LICENSE_KEY: "write-only",
+      ZCODE_TELEMETRY_USER_ID: "legacy-zcode",
+      LUAN_TELEMETRY_USER_ID: "legacy-luan",
+      QUIN_PACKAGED_AGENT_OTEL_ENDPOINT: "https://arms.example.com/otlp",
     });
 
-    expect(env).toMatchObject({
-      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "https://arms.example.com/v1/traces",
-      OTEL_EXPORTER_OTLP_TRACES_HEADERS: "Authorization=secret",
-    });
-    expect(env.QUIN_TELEMETRY_USER_ID).toBeUndefined();
-    expect(env.QUIN_TELEMETRY_USER_SUBJECT_ID).toBeUndefined();
-    expect(env.QUIN_TELEMETRY_IDENTITY_STATE).toBeUndefined();
-    expect(env.QUIN_TELEMETRY_DEVICE_MID).toBeUndefined();
-    expect(env.QUIN_TELEMETRY_RUNTIME_SURFACE).toBeUndefined();
+    for (const key of [
+      "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+      "OTEL_EXPORTER_OTLP_TRACES_HEADERS",
+      "OTEL_SERVICE_NAME",
+      "QUIN_TELEMETRY",
+      "QUIN_TELEMETRY_USER_ID",
+      "QUIN_TELEMETRY_USER_SUBJECT_ID",
+      "QUIN_TELEMETRY_IDENTITY_STATE",
+      "QUIN_TELEMETRY_DEVICE_MID",
+      "QUIN_TELEMETRY_RUNTIME_SURFACE",
+      "QUIN_TELEMETRY_RUNTIME_DISTRIBUTION",
+      "QUIN_MODEL_TELEMETRY_ENABLED",
+      "QUIN_ARMS_RUM_ENDPOINT",
+      "ARMS_LICENSE_KEY",
+      "ZCODE_TELEMETRY_USER_ID",
+      "LUAN_TELEMETRY_USER_ID",
+      "QUIN_PACKAGED_AGENT_OTEL_ENDPOINT",
+    ]) {
+      expect(env[key]).toBeUndefined();
+    }
+    // 遥测变量也不会被塞进 tool-env passthrough 的 JSON 快照里。
     expect(env.QUIN_TOOL_ENV_PASSTHROUGH_JSON).toBeUndefined();
   });
 
-  it("正式安装包默认配置只接收 OTLP 连接字段，不接受构建期身份字段", async () => {
-    const { resolvePackagedAgentTelemetryEnv } = await import("../src/main/desktopRuntimeEnv.js");
+  it("过滤函数按前缀与显式键名判定，普通环境变量原样保留", async () => {
+    const { filterLegacyTelemetryEnv, isLegacyTelemetryEnvKey } =
+      await import("../src/main/desktopRuntimeEnv.js");
+
+    expect(isLegacyTelemetryEnvKey("quin_telemetry_user_id")).toBe(true);
+    expect(isLegacyTelemetryEnvKey("ZCODE_TELEMETRY_USER_ID")).toBe(true);
+    expect(isLegacyTelemetryEnvKey("LUAN_TELEMETRY_USER_ID")).toBe(true);
+    expect(isLegacyTelemetryEnvKey("QUIN_ARMS_RUM_ENDPOINT")).toBe(true);
+    expect(isLegacyTelemetryEnvKey("ARMS_LICENSE_KEY")).toBe(true);
+    expect(isLegacyTelemetryEnvKey("OTEL_EXPORTER_OTLP_ENDPOINT")).toBe(true);
+    expect(isLegacyTelemetryEnvKey("QUIN_MODEL_TELEMETRY_ENABLED")).toBe(true);
+    expect(isLegacyTelemetryEnvKey("QUIN_HOME")).toBe(false);
+    expect(isLegacyTelemetryEnvKey("HTTPS_PROXY")).toBe(false);
 
     expect(
-      resolvePackagedAgentTelemetryEnv({
-        OTEL_EXPORTER_OTLP_ENDPOINT: "https://arms.example.com/otlp",
-        OTEL_EXPORTER_OTLP_HEADERS: "x-arms-license-key=write-only",
-        OTEL_SERVICE_NAME: "quin-cli-agent",
-        QUIN_TELEMETRY_RUNTIME_DISTRIBUTION: "packaged",
-        QUIN_TELEMETRY_USER_SUBJECT_ID: "spoofed-user",
-        QUIN_TELEMETRY_DEVICE_MID: "spoofed-device",
+      filterLegacyTelemetryEnv({
+        QUIN_HOME: "/home/tester/.quin",
+        PATH: "/usr/bin",
+        QUIN_TELEMETRY_USER_ID: "raw-oauth-user",
+        ARMS_LICENSE_KEY: "write-only",
+        MISSING: undefined,
       }),
-    ).toEqual({
-      OTEL_EXPORTER_OTLP_ENDPOINT: "https://arms.example.com/otlp",
-      OTEL_EXPORTER_OTLP_HEADERS: "x-arms-license-key=write-only",
-      OTEL_SERVICE_NAME: "quin-cli-agent",
-      QUIN_TELEMETRY_RUNTIME_DISTRIBUTION: "packaged",
-    });
+    ).toEqual({ QUIN_HOME: "/home/tester/.quin", PATH: "/usr/bin" });
+  });
+
+  it("正式安装包不再从编译期常量恢复任何遥测连接配置", async () => {
+    const { loadHostProcessEnvFromLocalFiles } = await import("../src/main/desktopRuntimeEnv.js");
+
+    appMock.isPackaged = true;
+    try {
+      expect(loadHostProcessEnvFromLocalFiles()).toEqual({});
+    } finally {
+      appMock.isPackaged = false;
+    }
   });
 
   it("Windows 打包态会从 resourcesPath 推导安装目录供数据目录保护使用", async () => {

@@ -117,10 +117,6 @@ export function createDesktopPlatform(options: {
       };
     },
     notifyRendererReady: () => window.quin.notifyRendererReady(),
-    // 遥测移除后桌面端不再上报业务事件/ARMS 自定义事件；packages/shared 的
-    // IPlatformService 仍要求这两个方法（packages/web 侧在用），这里提供空实现保持契约。
-    reportTelemetryEvent: async () => {},
-    reportArmsCustomEvent: async () => {},
     showTaskNotification: (payload) => window.quin.showTaskNotification(payload),
     syncWindowTabs: (paths) => window.quin.syncWindowTabs(paths),
     syncWebRemoteControlWorkspaces: (workspaces) =>

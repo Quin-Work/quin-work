@@ -74,8 +74,8 @@ describe.each(providerKinds)("%s query source HTTP header", (providerKind) => {
     const staticHeaders = {
       "X-Request-ID": "static-request",
       "X-Session-ID": "static-session",
-      "X-Quin Work-Session-Type": "other",
-      "X-Quin Work-Trace-ID": "static-trace",
+      "X-Quin-Session-Type": "other",
+      "X-Quin-Trace-ID": "static-trace",
     };
     const events: ModelNetworkStatusEvent[] = [];
     const { adapter, requests } = createCapture(providerKind, false, staticHeaders);
@@ -90,8 +90,8 @@ describe.each(providerKinds)("%s query source HTTP header", (providerKind) => {
       : {
           "X-Request-ID": started.requestId,
           "X-Session-ID": "compact",
-          "X-Quin Work-Session-Type": "main",
-          "X-Quin Work-Trace-ID": started.traceId,
+          "X-Quin-Session-Type": "main",
+          "X-Quin-Trace-ID": started.traceId,
         };
     for (const [name, value] of Object.entries(expectedHeaders)) {
       expect(requests[0]!.headers.get(name)).toBe(value);
@@ -135,7 +135,7 @@ function createCapture(
   vi.stubGlobal("fetch", transport);
   const registry = new TestProviderConfigFixture({
     env: {},
-    defaultHeaders: { "X-Quin Work-Query-Source": "stale_default" },
+    defaultHeaders: { "X-Quin-Query-Source": "stale_default" },
     providers: {
       fixture: {
         kind: providerKind,

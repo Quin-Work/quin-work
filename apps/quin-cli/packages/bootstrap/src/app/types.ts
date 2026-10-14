@@ -1,6 +1,5 @@
 import type { AiSdkModelAdapter } from "@quin/adapters/model";
 import type {
-  AgentTelemetryRuntimeOwner,
   AutomationPort,
   BackgroundTaskCancelResult,
   BrowserControlPort,
@@ -95,7 +94,6 @@ import type {
   BackgroundBashOutputResult,
   SubagentRuntimeConfig,
   QuinModelOption,
-  QuinToolExecResource,
 } from "@quin/shared";
 import type { McpAppsToolVisibility } from "@quin/shared/mcp-apps";
 import type { EffectiveModelSelectionResult } from "@quin/shared/model-selection";
@@ -169,8 +167,6 @@ export interface QuinAppOptions {
   modelIoFullRetentionEnabled?: boolean;
   /** FR-3.7：模型 I/O 落盘总开关（默认关闭）。省缺时沿用 fullRetention 的值以兼容既有用户。 */
   modelIoPersistEnabled?: boolean;
-  /** 同进程嵌入宿主可注入完整的 borrowed 进程级 Owner；Endpoint 配置不得覆盖它。 */
-  telemetryOwner?: AgentTelemetryRuntimeOwner;
   providerEndpointRoutingPort?: ProviderEndpointRoutingPort;
   /**
    * provider runtime headers 端口：主 runtime 每次调用报自己的会话；child runtime 一律向父
@@ -181,8 +177,6 @@ export interface QuinAppOptions {
   officialPluginRoots?: string[];
   pluginStorageRoot?: string;
   executionPort?: ExecutionPort;
-  /** 资源遥测旁路；由协议宿主注入，主任务和 workflow 的执行适配器共用。 */
-  onToolExecResource?: (sample: QuinToolExecResource) => void;
   /** browser-use 控制端口；注入后 node_repl 的 agent.browsers.* 可用。缺省则不可用。 */
   browserControlPort?: BrowserControlPort;
   /** 可由协议宿主注入的进程级 node_repl Browser broker；缺省时 app 自建并拥有。 */

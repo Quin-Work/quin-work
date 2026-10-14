@@ -136,10 +136,6 @@ const modelTransitionMock = vi.hoisted(() => ({
   onAcquire: null as (() => void) | null,
 }));
 
-const sessionOpenTelemetryMock = vi.hoisted(() => ({
-  lastParams: null as null | { sessionId: string | null; enabled?: boolean },
-}));
-
 const mocks = vi.hoisted(() => ({
   highspeedCardService: {
     getSnapshot: vi.fn(async () => ({ card: null, nextDrawAt: null, drawing: false })),
@@ -156,8 +152,6 @@ const mocks = vi.hoisted(() => ({
     acquire: vi.fn((sessionId: string) => {
       const lease = {
         sessionId,
-        openKind: "cold" as const,
-        startedAt: 0,
         store: {
           getState: vi.fn(() => ({
             snapshot: projectionState.current?.snapshot ?? null,
@@ -299,12 +293,6 @@ vi.mock("@/hooks/useSettingService.js", () => ({
 
 vi.mock("@/v4/useConversationProjection.js", () => ({
   useConversationProjection: () => projectionState.current,
-}));
-
-vi.mock("@/v4/telemetry/useSessionOpenArmsTelemetry.js", () => ({
-  useSessionOpenArmsTelemetry: (params: { sessionId: string | null; enabled?: boolean }) => {
-    sessionOpenTelemetryMock.lastParams = params;
-  },
 }));
 
 vi.mock("@/v4/V4ConversationContext.js", () => ({
@@ -693,7 +681,6 @@ afterEach(() => {
   prewarmHookMock.lastEnabled = null;
   modelTransitionMock.listener = null;
   modelTransitionMock.onAcquire = null;
-  sessionOpenTelemetryMock.lastParams = null;
   projectionState.current = null;
   vi.useRealTimers();
   vi.clearAllMocks();
@@ -871,15 +858,14 @@ describe("SessionPane send failure feedback", () => {
 });
 
 describe("SessionPane draft prewarm admission lifecycle", () => {
-  it("只为已有 Session 打开埋点，不记录草稿预热提升的首次绑定", async () => {
-    const prewarmSessionId = "draft-prewarm-session-open-excluded";
-    const existingSessionId = "existing-session-open-included";
+  it("草稿预热提升后把真实的提升 sessionId 回报给宿主", async () => {
+    const prewarmSessionId = "draft-prewarm-promoted-session";
     const prewarmSnapshot = makeSnapshot();
     prewarmSnapshot.sessionId = prewarmSessionId;
     projectionState.current = {
       status: "live",
       snapshot: prewarmSnapshot,
-      subscriptionId: "draft-prewarm-session-open-subscription",
+      subscriptionId: "draft-prewarm-subscription",
       lastError: null,
       optimisticCommands: [],
       loadingOlder: false,
@@ -898,29 +884,14 @@ describe("SessionPane draft prewarm admission lifecycle", () => {
     const root = await renderPane({ sessionId: null, onSessionCreated });
     try {
       await act(async () => {
-        await captured.composerProps?.onSendText("promote prewarm without session-open telemetry");
+        await captured.composerProps?.onSendText("promote prewarm");
         await flushMicrotasks();
       });
+      // 预热提升不走 createSession：首发直接落到已存在的预热会话上，宿主要拿到的是它。
       expect(onSessionCreated).toHaveBeenCalledWith(prewarmSessionId);
-
-      await rerenderPane(root, { sessionId: prewarmSessionId, onSessionCreated });
-      expect(sessionOpenTelemetryMock.lastParams).toMatchObject({
+      expect(mocks.sendCommand.mock.calls[0]?.[0]).toMatchObject({
         sessionId: prewarmSessionId,
-        enabled: false,
-      });
-
-      const existingSnapshot = makeSnapshot();
-      existingSnapshot.sessionId = existingSessionId;
-      projectionState.current = {
-        ...projectionState.current,
-        snapshot: existingSnapshot,
-        subscriptionId: "existing-session-open-subscription",
-      };
-      prewarmHookMock.binding = null;
-      await rerenderPane(root, { sessionId: existingSessionId, onSessionCreated });
-      expect(sessionOpenTelemetryMock.lastParams).toMatchObject({
-        sessionId: existingSessionId,
-        enabled: true,
+        type: "sendText",
       });
     } finally {
       await act(async () => root.unmount());
@@ -991,8 +962,8 @@ describe("SessionPane draft prewarm admission lifecycle", () => {
     },
   );
 
-  it("不记录无预热 fallback createSession 的首次绑定", async () => {
-    const createdSessionId = "fallback-created-session-open-excluded";
+  it("无预热草稿首发 createSession 后把新建 sessionId 回报给宿主", async () => {
+    const createdSessionId = "fallback-created-session";
     projectionState.current = {
       status: "live",
       snapshot: null,
@@ -1002,7 +973,7 @@ describe("SessionPane draft prewarm admission lifecycle", () => {
       loadingOlder: false,
     };
     prewarmHookMock.binding = null;
-    // 本用例验证无预热的 createSession 埋点边界；草稿仍必须具备生产提交所要求的完整执行配置。
+    // 草稿必须提供生产提交所要求的完整执行配置，否则首发会在准备阶段被拦下。
     draftConfigMock.resolveInitialDraftConfig.mockReturnValue({
       provider: "alternate-provider",
       model: "deepseek-v4-pro",
@@ -1021,23 +992,11 @@ describe("SessionPane draft prewarm admission lifecycle", () => {
     const root = await renderPane({ sessionId: null, onSessionCreated });
     try {
       await act(async () => {
-        await captured.composerProps?.onSendText("create without prewarm telemetry");
+        await captured.composerProps?.onSendText("create without prewarm");
         await flushMicrotasks();
       });
       expect(onSessionCreated).toHaveBeenCalledWith(createdSessionId);
-
-      const createdSnapshot = makeSnapshot();
-      createdSnapshot.sessionId = createdSessionId;
-      projectionState.current = {
-        ...projectionState.current,
-        snapshot: createdSnapshot,
-        subscriptionId: "fallback-created-session-open-subscription",
-      };
-      await rerenderPane(root, { sessionId: createdSessionId, onSessionCreated });
-      expect(sessionOpenTelemetryMock.lastParams).toMatchObject({
-        sessionId: createdSessionId,
-        enabled: false,
-      });
+      expect(mocks.sendCommand.mock.calls[0]?.[0]).toMatchObject({ type: "createSession" });
     } finally {
       await act(async () => root.unmount());
     }

@@ -296,8 +296,6 @@ export interface AppSettings {
   offlineMode?: boolean;
   /** 出网白名单主机名（逗号/空白分隔）；只在 `offlineMode` 打开时起作用。 */
   networkAllowlist?: string;
-  /** 遥测（FR-3.6）：默认关闭；打开还需运行时配置端点。 */
-  telemetryEnabled?: boolean;
   /** 称呼与身份（N7）：用户本人级别，会同步进 agent 配置的 `persona`。 */
   persona?: {
     assistantName?: string;

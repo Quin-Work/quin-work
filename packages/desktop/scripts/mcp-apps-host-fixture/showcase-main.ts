@@ -268,13 +268,7 @@ app
               await click("page-tool-finish");
               await phase("page-tool-status", "complete");
             }
-            await env.agent.notifications.wait(
-              (event) =>
-                event.method === "v4/telemetry/event" &&
-                event.params.kind === "turn.terminal" &&
-                event.params.sessionId === scope.sessionId,
-              after,
-            );
+            await env.waitForTurnSettled(scope.sessionId, after);
             assert.equal(await read("page-note"), "showcase-page-complete");
           }
         },

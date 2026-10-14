@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type IMemoryService, type ProjectMemoryWorkspaceSummary } from "@quin/services";
 import { TID_SETTINGS_MEMORY_SWITCH } from "@quin/shared";
-import { runUserAction, runUserActionAsync } from "@/lib/userActionTelemetry.js";
 import { Input } from "@/components/ui/input.js";
 import { Switch } from "@/components/ui/switch.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
@@ -165,12 +164,7 @@ export function MemorySettingsSection({
   }, [displayWorkspaces, selectedWorkspaceId]);
 
   const handleRefresh = useCallback(async () => {
-    await runUserActionAsync({
-      input: { featureId: "settings.memory", action: "refresh_memory", trigger: "button" },
-      operation: refreshCatalog,
-      completed: { resultSource: "platform_result" },
-      failureStage: "catalog_refresh",
-    });
+    await refreshCatalog();
   }, [refreshCatalog]);
 
   // 当前工作区对应哪一个记忆工作区：只按可读前缀反查（拿不到哈希，见 memorySessionJump.ts）。
@@ -262,18 +256,7 @@ export function MemorySettingsSection({
           activeMemoryWorkspaceId={activeMemoryWorkspaceId}
           onJumpToOriginSession={handleJumpToOriginSession}
           onRefresh={handleRefresh}
-          onScopeKeyChange={(workspaceId) =>
-            runUserAction({
-              input: {
-                featureId: "settings.memory",
-                action: "change_memory_scope",
-                trigger: "select",
-              },
-              operation: () => setSelectedWorkspaceId(workspaceId),
-              completed: { resultSource: "local_commit" },
-              failureStage: "local_commit",
-            })
-          }
+          onScopeKeyChange={(workspaceId) => setSelectedWorkspaceId(workspaceId)}
         />
       )}
     </div>

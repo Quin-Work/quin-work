@@ -63,3 +63,14 @@ export function stripRemoteTargetSecrets(target: RemoteTarget): RemoteTarget {
 
   return target;
 }
+
+/**
+ * 触发远端连接的业务来源：新建、断线重连或本地恢复。
+ *
+ * 连接流程（Desktop/Web）用它区分"用户主动新建"与"自动恢复"，属于连接语义本身，
+ * 不随任何统计口径变化。
+ */
+export type RemoteWorkspaceConnectTrigger = "new" | "reconnect" | "restore";
+
+/** 远端目标种类的别名：`local | remote` 场景判定用。 */
+export type RemoteUsageRemoteKind = RemoteTarget["kind"];

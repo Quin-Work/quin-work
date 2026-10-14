@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  conversationTelemetryFactSchema,
-  type ConversationTelemetryFact,
+  conversationActivityFactSchema,
+  type ConversationActivityFact,
 } from "@quin/shared/quin-protocol-v4";
 import {
   buildSandboxDenialAuditEvent,
@@ -35,8 +35,8 @@ const BASE_FACT = {
   version: 1 as const,
 };
 
-function parseFact(input: Record<string, unknown>): ConversationTelemetryFact {
-  return conversationTelemetryFactSchema.parse(input);
+function parseFact(input: Record<string, unknown>): ConversationActivityFact {
+  return conversationActivityFactSchema.parse(input);
 }
 
 test("沙箱拒绝：映射出会话、工具、调用 id 与规则号", () => {
@@ -75,9 +75,7 @@ test("事件形状：类别是 sandbox_denial、结果是 denied、detail 只有
 
 test("普通权限拒绝不冒充沙箱拒绝：没有 denialSource 就不落这一类", () => {
   assert.equal(
-    sandboxDenialAuditInputFromFact(
-      parseFact({ ...BASE_FACT, ruleId: "rule.mode.plan" }),
-    ),
+    sandboxDenialAuditInputFromFact(parseFact({ ...BASE_FACT, ruleId: "rule.mode.plan" })),
     undefined,
   );
 });
@@ -88,7 +86,6 @@ test("非拒绝阶段不落：requested / resolved 都不算", () => {
       sandboxDenialAuditInputFromFact(
         parseFact({
           ...BASE_FACT,
-          decision: phase === "resolved" ? "deny" : undefined,
           denialSource: "sandbox",
           phase,
           ruleId: "rule.sandbox.filesystem-read-only",
@@ -124,7 +121,7 @@ test("缺工具名仍落记录，只是不写该字段（不编造占位名）",
   });
 });
 
-test("别的 fact 种类不判（只认 permission.lifecycle）", () => {
+test("别的事实种类不判（只认 permission.lifecycle）", () => {
   assert.equal(
     sandboxDenialAuditInputFromFact(
       parseFact({

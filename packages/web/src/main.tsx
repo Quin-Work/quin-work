@@ -1,4 +1,3 @@
-import { sessionCreateTelemetrySchema, type RendererTelemetryEventPayload } from "@quin/shared";
 /* eslint-disable max-lines -- Web 远程控制启动、错误页和 web 平台桥接暂时集中在入口编排。 */
 import { createRoot } from "react-dom/client";
 import {
@@ -255,7 +254,6 @@ interface WebRemoteControlProxyOptions {
 }
 
 interface WebRemoteControlPlatformProxy {
-  reportTelemetryEvent?: (event: RendererTelemetryEventPayload) => void;
   requestPlatformMethod<K extends WebRemoteControlPlatformMethod>(
     method: K,
     args?: WebRemoteControlPlatformMethodArgsMap[K],
@@ -560,7 +558,7 @@ async function requestWebRemoteControlWorkspaceBridge(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Quin Work-Mobile-Connection-Id": proxy.mobileConnectionId,
+        "X-Quin-Mobile-Connection-Id": proxy.mobileConnectionId,
       },
       body: JSON.stringify({
         workspaceKey,
@@ -600,7 +598,7 @@ async function updateWebRemoteControlMobileViewState(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Quin Work-Mobile-Connection-Id": proxy.mobileConnectionId,
+        "X-Quin-Mobile-Connection-Id": proxy.mobileConnectionId,
       },
       body: JSON.stringify({
         activeWorkspaceKey: workspaceKey,
@@ -798,12 +796,6 @@ function createWebPlatform(options?: {
     onPaymentCallback: () => () => {},
     onShareImport: () => () => {},
     notifyRendererReady: () => {},
-    reportTelemetryEvent: async (event) => {
-      // 手机只开放 session_create；不能把原有 Desktop conversation 事件一并启用。
-      const parsed = sessionCreateTelemetrySchema.safeParse(event);
-      if (parsed.success) platformProxy?.reportTelemetryEvent?.(parsed.data);
-    },
-    reportArmsCustomEvent: () => Promise.resolve(),
     showTaskNotification: (payload) => {
       if (document.hasFocus()) {
         // 用户就在看：不弹本地通知，也**不**扇出到别的设备（否则手机会为眼前的事震动）。
@@ -2093,11 +2085,6 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
             platform={createWebPlatform({
               externalWebRemoteControlProxy: {
                 requestPlatformMethod,
-                reportTelemetryEvent: (event) => {
-                  const parsed = sessionCreateTelemetrySchema.safeParse(event);
-                  if (parsed.success)
-                    transport.sendPayload({ quin_type: "telemetry-report", event: parsed.data });
-                },
               },
             })}
             // Bug 原因：手机复用 Desktop Host 中已持久化的 Assistant row，但 Root 默认关闭
@@ -2166,11 +2153,6 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
             platform={createWebPlatform({
               externalWebRemoteControlProxy: {
                 requestPlatformMethod,
-                reportTelemetryEvent: (event) => {
-                  const parsed = sessionCreateTelemetrySchema.safeParse(event);
-                  if (parsed.success)
-                    transport.sendPayload({ quin_type: "telemetry-report", event: parsed.data });
-                },
               },
             })}
             initialWorkspaceAbsPath={workspaceKey}

@@ -156,6 +156,8 @@ vi.mock("@/logger.js", () => ({
   logger: { debug: h.loggerDebug },
 }));
 vi.mock("@/settings/CodingPlanUpgradeDialogProvider.js", () => ({
+  // 与真实实现同义：Provider 挂着就是有购买通路（见 useCodingPlanEntryGate）。
+  hasCodingPlanUpgradePath: (dialog: unknown) => dialog !== null,
   useOptionalCodingPlanUpgradeDialog: () => ({
     openCodingPlanUpgrade: h.openCodingPlanUpgrade,
     inventory: h.inventory,
@@ -402,7 +404,6 @@ describe("OffPeakNewTaskEntry", () => {
   });
 
   it("非 Coding Plan 用户点击模板时直接弹升级 toast，并拦截草稿与导航", () => {
-    vi.spyOn(globalThis.crypto, "randomUUID").mockReturnValue("idle-funnel-home");
     h.messages.current["settings.modelProvider.codingPlan.upgrade"] = "升级";
     const onOpenAutomations = clickStandupTemplate();
 
@@ -427,18 +428,6 @@ describe("OffPeakNewTaskEntry", () => {
     expect(h.openCodingPlanUpgrade).toHaveBeenCalledWith({
       providerId: BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan,
       initialAudience: "personal",
-      funnelContext: {
-        purchaseFunnelId: "idle-funnel-home",
-        upgradeSource: "session_idle_time",
-        eventRegion: "app.session",
-        eventText: "升级",
-        entryPlanStatus: "no_plan",
-        entryPlanLevel: "",
-        entryPlanList: "",
-        purchaseAudience: "personal",
-        providerFamily: "zai",
-        channel: "Z_AI",
-      },
     });
   });
 
@@ -486,17 +475,6 @@ describe("OffPeakNewTaskEntry", () => {
     expect(h.toast).not.toHaveBeenCalled();
     expect(h.setPendingCreateDraft).toHaveBeenCalledOnce();
     expect(onOpenAutomations).toHaveBeenCalledOnce();
-  });
-
-  it("uses the visible English Upgrade copy as the idle-time event text", () => {
-    vi.spyOn(globalThis.crypto, "randomUUID").mockReturnValue("idle-funnel-en");
-    h.messages.current["settings.modelProvider.codingPlan.upgrade"] = "Upgrade";
-    clickStandupTemplate();
-
-    const toastOptions = h.toast.mock.calls[0]?.[1];
-    toastOptions?.onAction?.();
-
-    expect(h.openCodingPlanUpgrade.mock.calls[0]?.[0]?.funnelContext?.eventText).toBe("Upgrade");
   });
 
   it.each([
@@ -580,10 +558,6 @@ describe("OffPeakNewTaskEntry", () => {
       expect(h.setPendingCreateDraft).toHaveBeenCalledWith({
         title,
         prompt,
-        telemetrySource: {
-          eventRegion: "app.session",
-          templateId: "standupGitSummary",
-        },
       });
       expect(onOpenAutomations).toHaveBeenCalledOnce();
     },

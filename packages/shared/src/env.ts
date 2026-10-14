@@ -1,15 +1,10 @@
-import type { QuinRuntimeEnv } from "./runtimeEnv.js";
-
 export type QuinEnv = "test" | "production";
 /** 安装包身份：决定应用名、app id、Electron 数据目录与更新策略；与后端环境 `QuinEnv` 是两个轴。 */
 export type QuinProductFlavor = "production" | "preview";
-export type ArmsRumEnv = "local" | "prod";
 
 // 非构建环境（如 e2e 测试的 mocha）下 define 不存在，用 typeof 检查 + fallback 避免 ReferenceError
 declare const __QUIN_ENV__: string;
 declare const __QUIN_PRODUCT_FLAVOR__: string;
-declare const __QUIN_ARMS_RUM_ENDPOINT__: string;
-declare const __QUIN_TELEMETRY_REPORT_ENDPOINT__: string;
 declare const __QUIN_AUTO_UPDATE_ENABLED__: boolean;
 
 export function normalizeQuinEnv(value: string | undefined): QuinEnv {
@@ -48,41 +43,7 @@ export const QUIN_BUILD_COMMIT_ID_ENV = "QUIN_BUILD_COMMIT_ID" as const;
 export const RUNTIME_QUIN_DEBUG =
   typeof process !== "undefined" ? process.env.QUIN_DEBUG : undefined;
 
-/**
- * 遥测总开关（PRD-Quin-Work.md FR-3.6）。
- *
- * **默认关闭**，这是 PRD 的硬要求（"遥测默认关闭 + 首次运行显式询问 + 设置页开关"）。
- * 此前这里是写死的 `true`：虽然端点未配置时不会真的上报，但那让"默认关闭"变成
- * 一句依赖运维配置的承诺，而不是代码事实。
- *
- * 现在两条路都要求**显式**：编译期这里是 false，运行时还要有端点
- * （`QUIN_TELEMETRY_REPORT_ENDPOINT` / `QUIN_ARMS_RUM_ENDPOINT`）并且环境变量
- * `QUIN_TELEMETRY=1/on/true` 明确打开。设置页开关落地后会接管这一层。
- */
-const telemetryEnvFlag = (() => {
-  if (typeof process === "undefined") return "";
-  return String(process.env.QUIN_TELEMETRY ?? "")
-    .trim()
-    .toLowerCase();
-})();
-
-export const QUIN_TELEMETRY_ENABLED: boolean =
-  telemetryEnvFlag === "1" || telemetryEnvFlag === "true" || telemetryEnvFlag === "on";
-
-/** 数仓事件上报端点：由运行时环境变量提供，未配置即停用，构建产物不内嵌。 */
-export const QUIN_TELEMETRY_REPORT_ENDPOINT =
-  typeof process !== "undefined" ? (process.env.QUIN_TELEMETRY_REPORT_ENDPOINT ?? "") : "";
-
-/** ARMS RUM 接入端点：由运行时环境变量提供，未配置即停用，构建产物不内嵌。 */
-export const QUIN_ARMS_RUM_ENDPOINT =
-  typeof process !== "undefined" ? (process.env.QUIN_ARMS_RUM_ENDPOINT ?? "") : "";
-
 // ── 构建期可选能力（见 docs/desktop/build-time-optional-capabilities.md），未注入时一律关闭 ──
 /** 桌面自动更新是否启用。 */
 export const QUIN_AUTO_UPDATE_ENABLED: boolean =
   typeof __QUIN_AUTO_UPDATE_ENABLED__ !== "undefined" ? __QUIN_AUTO_UPDATE_ENABLED__ : false;
-
-/** 将本地运行态与编译期 QUIN_ENV 映射为 ARMS 控制台识别的上报环境标签 */
-export function mapQuinEnvToArmsRumEnv(runtimeEnv: QuinRuntimeEnv): ArmsRumEnv {
-  return runtimeEnv !== "development" && QUIN_ENV === "production" ? "prod" : "local";
-}

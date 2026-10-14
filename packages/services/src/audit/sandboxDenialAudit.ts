@@ -1,4 +1,4 @@
-import type { ConversationTelemetryFact } from "@quin/shared/quin-protocol-v4";
+import type { ConversationActivityFact } from "@quin/shared/quin-protocol-v4";
 import { AuditEventClass, AuditOutcome, buildAuditEvent, type AuditEvent } from "./events.js";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 
@@ -46,14 +46,14 @@ export function buildSandboxDenialAuditEvent(input: SandboxDenialAuditInput): Au
 }
 
 /**
- * 线上 telemetry fact → 沙箱拒绝审计输入。
+ * 会话活动事实 → 沙箱拒绝审计输入。
  *
  * 只认 `permission.lifecycle` + `phase: "denied"` + `denialSource: "sandbox"`：
  * `denialSource` 由 agent 侧按规则号命名空间推导（见 contracts 的 `isSandboxRuleId`），
  * 宿主读枚举而不是去匹配文案或前缀——"哪个命名空间算沙箱"只需要在一个地方正确。
  */
 export function sandboxDenialAuditInputFromFact(
-  fact: ConversationTelemetryFact,
+  fact: ConversationActivityFact,
 ): SandboxDenialAuditInput | undefined {
   if (fact.kind !== "permission.lifecycle") return undefined;
   if (fact.phase !== "denied") return undefined;

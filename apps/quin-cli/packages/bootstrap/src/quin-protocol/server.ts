@@ -783,7 +783,7 @@ export class QuinProtocolAgentServer {
       case quinProtocolMethods.pluginsOverview:
         return await getPluginsOverview(this.context, request.params);
       case quinProtocolMethods.processChildProcesses:
-        return listChildProcesses(this.context.deps.mcpTelemetry?.listProcesses() ?? []);
+        return listChildProcesses(this.context.deps.mcpProcessRegistry?.listProcesses() ?? []);
       case quinProtocolMethods.runtimeCapabilities:
         return { independentPlanState: true };
       case quinProtocolMethods.pluginsMarketplaceAdd:

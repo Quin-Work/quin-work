@@ -3,7 +3,6 @@ import {
   CompactReason,
   CompactTrigger,
   CoreErrorType,
-  DEFAULT_COMPACT_CONTEXT_WINDOW,
   SessionEventType,
   createModelUsageSummaryFromEvents,
   runWithContextAsync,
@@ -263,12 +262,6 @@ export async function autoCompactIfNeeded(
       events,
       {
         abortSignal,
-        compactContextTelemetry: {
-          inputTokens: decision.tokenCount,
-          policyContextWindowTokens: decision.contextWindow,
-          thresholdTokens: decision.threshold,
-          tokenSource: decision.tokenSource,
-        },
         autoCompactThreshold: decision.threshold,
         compactReason: context.compactReason,
         phase: context.phase,
@@ -381,7 +374,7 @@ export async function reactiveCompactAfterContextExceeded(
     applyCacheControl: false,
     model: context.model,
   });
-  const { messages: activeMessages, sourceEntries } = activeProjection;
+  const activeMessages = activeProjection.messages;
   if (!hasEnoughMessagesToCompact(activeMessages)) {
     this.logger?.warn("Reactive compact skipped because there is not enough history", {
       ...traceContextToLogContext(turnTraceContext),
@@ -395,9 +388,6 @@ export async function reactiveCompactAfterContextExceeded(
     });
     return "skipped";
   }
-
-  const tokenOverride = buildProviderUsageTokenOverride(activeMessages, sourceEntries);
-  const contextWindow = context.model.properties.contextWindow;
 
   this.logger?.warn("Reactive compact started after model context overflow", {
     ...traceContextToLogContext(turnTraceContext),
@@ -417,14 +407,6 @@ export async function reactiveCompactAfterContextExceeded(
       events,
       {
         abortSignal,
-        compactContextTelemetry: {
-          inputTokens: tokenOverride?.tokenCount ?? estimateMessageTokens(activeMessages),
-          policyContextWindowTokens:
-            contextWindow !== undefined && Number.isFinite(contextWindow) && contextWindow > 0
-              ? Math.floor(contextWindow)
-              : DEFAULT_COMPACT_CONTEXT_WINDOW,
-          tokenSource: tokenOverride?.source ?? "estimate",
-        },
         compactReason: CompactReason.ProviderOverflow,
         initialPromptTooLongCause: originalError,
         phase: CompactPhase.Reactive,

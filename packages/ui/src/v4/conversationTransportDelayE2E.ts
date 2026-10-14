@@ -16,8 +16,7 @@ export async function sendWithConversationDelayE2E(
     typeof window === "undefined"
       ? undefined
       : (window as Window & { __quinTransportDelayE2E?: DelayPlan });
-  const plan =
-    shouldExposeE2EStoreBridge() && envelope.ttft ? host?.__quinTransportDelayE2E : undefined;
+  const plan = shouldExposeE2EStoreBridge() ? host?.__quinTransportDelayE2E : undefined;
   if (!plan || plan.consumed) return send();
   plan.consumed = true;
   const delay = (ms: number) =>

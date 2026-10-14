@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  conversationTelemetryFactSchema,
-  type ConversationTelemetryFact,
+  conversationActivityFactSchema,
+  type ConversationActivityFact,
 } from "@quin/shared/quin-protocol-v4";
 import { destructiveToolAuditInputFromFact } from "../src/audit/destructiveToolAuditFact.js";
 import { buildDestructiveToolAuditEvent } from "../src/audit/destructiveToolAudit.js";
 
 /**
- * fact → 审计输入的判定（PRD-Quin-Work.md FR-4.7 的 `destructive_tool` 类）。
+ * 事实 → 审计输入的判定（PRD-Quin-Work.md FR-4.7 的 `destructive_tool` 类）。
  *
- * 这一层只做判定：**哪条 fact 算一次需要留痕的破坏性执行**。三条要钉住：
+ * 这一层只做判定：**哪条事实算一次需要留痕的破坏性执行**。三条要钉住：
  *   ① 只有终态（completed/failed）算——非终态落审计会把"执行次数"虚增；
  *   ② 只有 `destructive === true` 算——缺省/旧 agent 一律不记（保守，宁缺勿滥）；
  *   ③ 字段映射与线上 schema 对得上（测试走 schema.parse，字段名写错会直接失败）。
@@ -31,8 +31,8 @@ const BASE_FACT = {
   version: 1 as const,
 };
 
-function parseFact(input: Record<string, unknown>): ConversationTelemetryFact {
-  return conversationTelemetryFactSchema.parse(input);
+function parseFact(input: Record<string, unknown>): ConversationActivityFact {
+  return conversationActivityFactSchema.parse(input);
 }
 
 test("终态 + destructive=true：映射出会话、工具调用、结果与 run", () => {
@@ -46,7 +46,7 @@ test("终态 + destructive=true：映射出会话、工具调用、结果与 run
   });
 });
 
-test("failed 终态映射为 error（不是 cancelled——fact 没有取消这个终态）", () => {
+test("failed 终态映射为 error（不是 cancelled——事实没有取消这个终态）", () => {
   const input = destructiveToolAuditInputFromFact(
     parseFact({ ...BASE_FACT, destructive: true, phase: "failed" }),
   );
@@ -73,7 +73,7 @@ test("不带 destructive（旧 agent 或不含该 flag）一律不判", () => {
   );
 });
 
-test("别的 fact 种类不判：只有 tool.lifecycle 会带 destructive，非工具 fact 必然被种类判定挡下", () => {
+test("别的事实种类不判：只有 tool.lifecycle 会带 destructive，非工具事实必然被种类判定挡下", () => {
   assert.equal(
     destructiveToolAuditInputFromFact(
       parseFact({

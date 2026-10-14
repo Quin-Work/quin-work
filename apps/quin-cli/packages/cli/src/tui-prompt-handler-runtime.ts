@@ -18,13 +18,11 @@ type ProviderRegistryRuntime = Awaited<
 interface TuiProcessRuntimeState {
   providerEndpointRoutingPort: QuinAppOptions["providerEndpointRoutingPort"];
   providerRegistryRuntimePromise: Promise<ProviderRegistryRuntime> | undefined;
-  shutdownTelemetry: (() => Promise<void>) | undefined;
 }
 
 export const createTuiProcessRuntimeState = (): TuiProcessRuntimeState => ({
   providerEndpointRoutingPort: undefined,
   providerRegistryRuntimePromise: undefined,
-  shutdownTelemetry: undefined,
 });
 
 // 返回值类型交给推断：原地 createApp 里这几个都是推断出来的局部变量，手写接口反而会把
@@ -52,16 +50,7 @@ export async function prepareTuiAppRuntime(
   const bootstrapModule = deps.createQuinApp ? undefined : await loadBootstrapModule();
   const createAppFactory = deps.createQuinApp ?? bootstrapModule?.createQuinApp;
   if (!createAppFactory) throw new Error("Quin app factory is unavailable.");
-  const prepareTelemetry = deps.prepareQuinTelemetryEnv ?? bootstrapModule?.prepareQuinTelemetryEnv;
-  if (prepareTelemetry) {
-    state.shutdownTelemetry = deps.shutdownQuinTelemetry ?? bootstrapModule?.shutdownQuinTelemetry;
-  }
-  const appEnv = prepareTelemetry
-    ? await prepareTelemetry(env, {
-        cliVersion: version,
-        productVersion: env.QUIN_APP_VERSION,
-      })
-    : env;
+  const appEnv = env;
   const startProviderRegistryRuntime =
     deps.startProcessProviderRegistryRuntime ??
     bootstrapModule?.startProcessProviderRegistryRuntime;

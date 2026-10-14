@@ -4,14 +4,11 @@ import type {
   QuinAgentRuntimeLifecycleEvent,
   QuinAgentWorkspaceTarget,
 } from "@quin/services";
-import type { ConversationTelemetryFact } from "@quin/shared/quin-protocol-v4";
+import type { ConversationActivityFact } from "@quin/shared/quin-protocol-v4";
 import { describe, expect, it } from "vitest";
 import { createTaskActivityTracker } from "../src/server-core/taskActivityTracker.js";
 
-function fact(
-  kind: "turn.started" | "turn.terminal",
-  sessionId: string,
-): ConversationTelemetryFact {
+function fact(kind: "turn.started" | "turn.terminal", sessionId: string): ConversationActivityFact {
   const base = {
     version: 1 as const,
     eventId: `${kind}-${sessionId}`,
@@ -27,21 +24,21 @@ function fact(
 describe("Core-local TaskActivityTracker", () => {
   it("counts authoritative turn facts for all workspace clients and deduplicates by workspaceKey + sessionId", () => {
     const lifecycle = new Emitter<QuinAgentRuntimeLifecycleEvent>();
-    const telemetryByWorkspace = new Map<string, Emitter<ConversationTelemetryFact>>();
+    const activityByWorkspace = new Map<string, Emitter<ConversationActivityFact>>();
     const workspaceKey = (target: QuinAgentWorkspaceTarget): string =>
       target.workspaceIdentity?.trim() || target.workspacePath;
     const agentService = {
       onAgentRuntimeLifecycle: lifecycle.event,
-      onDynamicConversationTelemetryFact(target: QuinAgentWorkspaceTarget) {
+      onDynamicConversationActivityFact(target: QuinAgentWorkspaceTarget) {
         const key = workspaceKey(target);
-        let emitter = telemetryByWorkspace.get(key);
+        let emitter = activityByWorkspace.get(key);
         if (!emitter) {
-          emitter = new Emitter<ConversationTelemetryFact>();
-          telemetryByWorkspace.set(key, emitter);
+          emitter = new Emitter<ConversationActivityFact>();
+          activityByWorkspace.set(key, emitter);
         }
         return emitter.event;
       },
-    } as Pick<IQuinAgentService, "onAgentRuntimeLifecycle" | "onDynamicConversationTelemetryFact">;
+    } as Pick<IQuinAgentService, "onAgentRuntimeLifecycle" | "onDynamicConversationActivityFact">;
     const tracker = createTaskActivityTracker(agentService);
     const targetA = { workspacePath: "/same/path", workspaceIdentity: "ssh://host-a/repo" };
     const targetB = { workspacePath: "/same/path", workspaceIdentity: "ssh://host-b/repo" };
@@ -58,12 +55,12 @@ describe("Core-local TaskActivityTracker", () => {
       state: "available",
     });
 
-    telemetryByWorkspace.get(targetA.workspaceIdentity)?.fire(fact("turn.started", "session-1"));
-    telemetryByWorkspace.get(targetA.workspaceIdentity)?.fire(fact("turn.started", "session-1"));
-    telemetryByWorkspace.get(targetB.workspaceIdentity)?.fire(fact("turn.started", "session-1"));
+    activityByWorkspace.get(targetA.workspaceIdentity)?.fire(fact("turn.started", "session-1"));
+    activityByWorkspace.get(targetA.workspaceIdentity)?.fire(fact("turn.started", "session-1"));
+    activityByWorkspace.get(targetB.workspaceIdentity)?.fire(fact("turn.started", "session-1"));
     expect(tracker.readRunningTaskCount()).toBe(2);
 
-    telemetryByWorkspace.get(targetA.workspaceIdentity)?.fire(fact("turn.terminal", "session-1"));
+    activityByWorkspace.get(targetA.workspaceIdentity)?.fire(fact("turn.terminal", "session-1"));
     expect(tracker.readRunningTaskCount()).toBe(1);
 
     lifecycle.fire({
@@ -78,11 +75,11 @@ describe("Core-local TaskActivityTracker", () => {
 
   it("publishes count changes immediately for Supervisor task-activity snapshots", () => {
     const lifecycle = new Emitter<QuinAgentRuntimeLifecycleEvent>();
-    const telemetry = new Emitter<ConversationTelemetryFact>();
+    const activity = new Emitter<ConversationActivityFact>();
     const agentService = {
       onAgentRuntimeLifecycle: lifecycle.event,
-      onDynamicConversationTelemetryFact: () => telemetry.event,
-    } as Pick<IQuinAgentService, "onAgentRuntimeLifecycle" | "onDynamicConversationTelemetryFact">;
+      onDynamicConversationActivityFact: () => activity.event,
+    } as Pick<IQuinAgentService, "onAgentRuntimeLifecycle" | "onDynamicConversationActivityFact">;
     const tracker = createTaskActivityTracker(agentService);
     const counts: number[] = [];
     const subscription = tracker.onDidChangeRunningTaskCount((count) => counts.push(count));
@@ -92,8 +89,8 @@ describe("Core-local TaskActivityTracker", () => {
       runtimeIdentity: { generation: 1, identity: "runtime", workspaceKey: "/repo" },
       state: "available",
     });
-    telemetry.fire(fact("turn.started", "session"));
-    telemetry.fire(fact("turn.terminal", "session"));
+    activity.fire(fact("turn.started", "session"));
+    activity.fire(fact("turn.terminal", "session"));
     expect(counts).toEqual([1, 0]);
     subscription.dispose();
     tracker.dispose();

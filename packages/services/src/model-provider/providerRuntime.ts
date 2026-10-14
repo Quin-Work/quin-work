@@ -44,7 +44,7 @@ export interface ProviderRuntimeDependencies {
   readonly disposeModelSelectionConfiguredDefaultSource?: () => void;
   /**
    * 模型推荐的初始选择输入（FR-10.7）：文本能力的实测耗时与当前路由策略。
-   * 两者都由宿主提供——账本在本进程攒（TTFT 事实的 host 级观察者），策略来自用户设置。
+   * 两者都由宿主提供——账本在本进程攒，策略来自用户设置。
    * 缺省不传 = 推荐路径维持既有行为（本地优先 → 注册表顺序）。
    */
   readonly initialSelection?: {

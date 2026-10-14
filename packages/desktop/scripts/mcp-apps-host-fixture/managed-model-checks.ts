@@ -21,14 +21,7 @@ export async function checkModel(
       issuedAt: Date.now(),
     });
   const permission = (key: string) => env.agent.approvals.wait((r) => r.params.input?.key === key);
-  const terminal = (after: number) =>
-    env.agent.notifications.wait(
-      (e) =>
-        e.method === "v4/telemetry/event" &&
-        e.params.kind === "turn.terminal" &&
-        e.params.sessionId === scope.sessionId,
-      after,
-    );
+  const terminal = (after: number) => env.waitForTurnSettled(scope.sessionId, after);
   async function begin(key: string) {
     const after = env.agent.notifications.history.length;
     env.model.plans.push({ key, delayed: true });
@@ -70,7 +63,7 @@ export async function checkModel(
         env.events.history.slice(offset).filter((e) => e.type === "claimAppToolCall").length,
         1,
       );
-      assert.equal((await terminal(after)).params.status, "success");
+      assert.equal(await terminal(after), "completedSuccess");
     },
   );
   await check(

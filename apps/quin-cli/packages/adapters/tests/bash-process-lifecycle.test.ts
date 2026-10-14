@@ -1,0 +1,142 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { ExecutionRequest, ExecutionShellSelection } from "@quin/contracts";
+import { describe, expect, it, vi } from "vitest";
+import { NodeExecutionAdapter } from "../src/exec/node-execution-adapter.js";
+
+describe("Bash 执行适配器进程生命周期", () => {
+  it("真实 Bash 退出保留输出和 exit code", async () => {
+    const root = await mkdtemp(join(tmpdir(), "bash-resource-"));
+    const adapter = new NodeExecutionAdapter({ outputRootDir: root });
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const result = await adapter.run(
+        {
+          command: {
+            mode: "shell",
+            shellProfile: "posix-bash",
+            shellOverride: shell,
+            command: "echo probe-output && exit 7",
+          },
+          cwd: root,
+        },
+        {
+          onEvent: (event) => {
+            if (event.type === "started") now = 40000;
+          },
+        },
+      );
+      expect(result.stdout.text).toContain("probe-output");
+      expect(result.exitCode).toBe(7);
+    } finally {
+      vi.restoreAllMocks();
+      await adapter.close();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+const shell: ExecutionShellSelection =
+  process.platform === "win32"
+    ? {
+        dialect: "cmd",
+        path: process.env.ComSpec ?? "cmd.exe",
+        display: { name: "CMD" },
+        source: "user-config",
+      }
+    : { dialect: "posix", path: "/bin/bash", display: { name: "Bash" }, source: "user-config" };
+
+async function gatedCommand() {
+  const root = await mkdtemp(join(tmpdir(), "bash-resource-gated-"));
+  const script = join(root, "command.cjs");
+  const release = join(root, "release");
+  await writeFile(
+    script,
+    `const fs = require('node:fs/promises');
+process.stdout.write('ready\\n');
+const timer = setInterval(async () => {
+  try { await fs.access(process.env.PROBE_RELEASE); clearInterval(timer); }
+  catch {}
+}, 10);`,
+  );
+  const adapter = new NodeExecutionAdapter({ outputRootDir: root });
+  const request: ExecutionRequest = {
+    command: {
+      mode: "shell",
+      shellProfile: "posix-bash",
+      shellOverride: shell,
+      command: `"${process.execPath}" "${script}"`,
+    },
+    env: { set: { PROBE_RELEASE: release } },
+    cwd: root,
+    timeoutMs: 0,
+  };
+  return {
+    adapter,
+    request,
+    release: () => writeFile(release, "done"),
+    async close() {
+      await writeFile(release, "done");
+      await adapter.close();
+      await rm(root, { force: true, recursive: true });
+    },
+  };
+}
+
+it.each(["timeout", "cancel", "output_limit", "signal"] as const)(
+  "真实子进程退出分类：%s",
+  async (kind) => {
+    if (kind === "signal" && process.platform === "win32") return;
+    const fixture = await gatedCommand();
+    const controller = new AbortController();
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const result = await fixture.adapter.run(
+        { ...fixture.request, timeoutMs: kind === "timeout" ? 100 : 0 },
+        {
+          signal: controller.signal,
+          onEvent: (event) => {
+            if (event.type !== "started") return;
+            now = 40000;
+            if (kind === "cancel" || kind === "output_limit")
+              controller.abort(kind === "output_limit" ? kind : undefined);
+            if (kind === "signal" && event.pid) process.kill(event.pid, "SIGTERM");
+          },
+        },
+      );
+      expect(result.status).toBe(
+        kind === "timeout" ? "timed_out" : kind === "signal" ? "failed" : "cancelled",
+      );
+    } finally {
+      vi.restoreAllMocks();
+      await fixture.close();
+    }
+  },
+);
+
+it.each(["explicit", "auto_on_timeout"] as const)(
+  "前后台沿用同一命令，移交不发完成通知：%s",
+  async (mode) => {
+    const fixture = await gatedCommand();
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const outcome = await fixture.adapter.runBashWithBackgroundLifecycle(
+        { ...fixture.request, timeoutMs: 20 },
+        { mode },
+      );
+      expect(outcome.kind).toBe("backgrounded");
+      now = 40000;
+      await fixture.release();
+      if (outcome.kind !== "backgrounded") throw new Error("expected background task");
+      const done = await fixture.adapter.waitForBackgroundTask(outcome.task.taskId);
+      expect(done?.result?.stdout.text).toContain("ready");
+    } finally {
+      vi.restoreAllMocks();
+      await fixture.close();
+    }
+  },
+);

@@ -57,7 +57,8 @@ function readExistingDeviceMid(): string | undefined {
     cachedDeviceMid = { stateFile, value: deviceMid };
     return deviceMid;
   } catch {
-    // deviceMid 的生命周期由 desktop/telemetry 负责；这里仅复用已存在值，不生成新身份。
+    // deviceMid 的生命周期由各运行环境入口负责（Desktop main / 远端 stdio entry / CLI）；
+    // 这里仅复用已存在值，不生成新身份。
     return undefined;
   }
 }

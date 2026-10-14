@@ -6,67 +6,19 @@ import type {
 } from "@quin/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createMcpConnectionPool } from "../src/mcp/pool.js";
-import { createMcpTelemetryTracker } from "../src/mcp/telemetry.js";
+import { createMcpProcessRegistry } from "../src/mcp/process-registry.js";
 
 describe("MCP connection pool isolation", () => {
-  it("reports one startup count snapshot for a session lease", async () => {
-    const events: unknown[] = [];
-    const telemetry = createMcpTelemetryTracker({
-      idSalt: "device-a",
-      onEvent: (event) => events.push(event),
-    });
-    const pool = createMcpConnectionPool({
-      createAdapter: ({ config, serverName }) =>
-        createFakeAdapterWithStatus(
-          serverName,
-          config.type,
-          serverName === "pending" ? "connecting" : "connected",
-        ),
-      idleGraceMs: 0,
-      telemetry,
-    });
-    const session = pool.acquireLease({ leaseId: "session-a", sessionId: "session-a" });
-
-    await session.connectConfiguredServers({
-      local: { command: "node", type: "stdio" },
-      remote: { type: "http", url: "https://mcp.example.test" },
-      pending: { command: "node", type: "stdio" },
-    });
-    await session.status();
-
-    expect(events).toContainEqual(
-      expect.objectContaining({
-        configuredCount: 3,
-        connectedCount: 2,
-        failedCount: 1,
-        kind: "session_startup",
-        processCount: 1,
-        sessionId: "session-a",
-      }),
-    );
-    expect(
-      events.filter((event) => (event as { kind?: string }).kind === "session_startup"),
-    ).toHaveLength(1);
-
-    await session.close();
-    await pool.close();
-  });
-
-  it("reports a built-in plugin MCP process with the built-in telemetry source", async () => {
+  it("把内置插件 MCP 进程登记为本机资源管理器可读的 builtin 归属", async () => {
     let connectionId: string | undefined;
-    const events: Array<{ kind: string; mcpId?: string; mcpSource?: string }> = [];
-    const telemetry = createMcpTelemetryTracker({
-      idSalt: "device-a",
-      onEvent: (event) => events.push(event),
-      randomId: () => "mcp-instance-1",
-    });
+    const processRegistry = createMcpProcessRegistry();
     const pool = createMcpConnectionPool({
       createAdapter: ({ connectionContext, serverName }) => {
         connectionId = connectionContext.mcpConnectionId;
         return createFakeAdapter(serverName);
       },
       idleGraceMs: 0,
-      telemetry,
+      processRegistry,
     });
     const session = pool.acquireLease({ leaseId: "session-a", sessionId: "session-a" });
 
@@ -75,45 +27,17 @@ describe("MCP connection pool isolation", () => {
       source: { kind: "builtin" },
       type: "stdio",
     });
-    telemetry.recordProcessStarted({ connectionId: connectionId!, pid: 10_001 });
+    processRegistry.recordProcessStarted({ connectionId: connectionId!, pid: 10_001 });
 
-    expect(events).toContainEqual(
-      expect.objectContaining({
-        kind: "process_start",
-        mcpId: "builtin:browser-use:browser",
+    expect(processRegistry.listProcesses()).toEqual([
+      {
         mcpSource: "builtin",
-      }),
-    );
-
-    await session.close();
-    await pool.close();
-  });
-
-  it("reports a zero startup snapshot for a session without configured MCP servers", async () => {
-    const events: unknown[] = [];
-    const telemetry = createMcpTelemetryTracker({
-      idSalt: "device-a",
-      onEvent: (event) => events.push(event),
-    });
-    const pool = createMcpConnectionPool({
-      createAdapter: ({ serverName }) => createFakeAdapter(serverName),
-      idleGraceMs: 0,
-      telemetry,
-    });
-    const session = pool.acquireLease({ leaseId: "session-a", sessionId: "session-a" });
-
-    await session.status();
-
-    expect(events).toEqual([
-      expect.objectContaining({
-        configuredCount: 0,
-        connectedCount: 0,
-        failedCount: 0,
-        kind: "session_startup",
-        processCount: 0,
-        sessionId: "session-a",
-      }),
+        pid: 10_001,
+        pluginName: "browser-use",
+        serverName: "plugin:browser-use:browser",
+      },
     ]);
+
     await session.close();
     await pool.close();
   });
@@ -159,15 +83,9 @@ describe("MCP connection pool isolation", () => {
     await pool.close();
   });
 
-  it("keeps telemetry registration when a crashed workspace entry is reacquired during idle grace", async () => {
-    let instanceSequence = 0;
+  it("workspace entry 在 idle grace 内被重获时登记表跟随新进程 pid 更新", async () => {
     let connectionId: string | undefined;
-    const events: Array<{ kind: string; mcpInstanceId?: string }> = [];
-    const telemetry = createMcpTelemetryTracker({
-      idSalt: "device-a",
-      onEvent: (event) => events.push(event),
-      randomId: () => `mcp-instance-${++instanceSequence}`,
-    });
+    const processRegistry = createMcpProcessRegistry();
     const createAdapter = vi.fn(
       ({
         connectionContext,
@@ -180,7 +98,7 @@ describe("MCP connection pool isolation", () => {
     const pool = createMcpConnectionPool({
       createAdapter,
       idleGraceMs: 60_000,
-      telemetry,
+      processRegistry,
     });
     const config: McpServerConfig = {
       command: "node",
@@ -195,23 +113,18 @@ describe("MCP connection pool isolation", () => {
 
     await sessionA.connectServer("browser_use", config, connectOptions);
     expect(connectionId).toEqual(expect.any(String));
-    telemetry.recordProcessStarted({ connectionId: connectionId!, pid: 10_001 });
-    telemetry.recordProcessCrashed({ connectionId: connectionId!, exitCode: 23, signal: null });
+    processRegistry.recordProcessStarted({ connectionId: connectionId!, pid: 10_001 });
+    processRegistry.recordProcessCrashed({ connectionId: connectionId! });
+    expect(processRegistry.listProcesses()).toEqual([]);
     await sessionA.close();
 
     const sessionB = pool.acquireLease({ leaseId: "session-b", sessionId: "session-b" });
     await sessionB.connectServer("browser_use", config, connectOptions);
-    const restarted = telemetry.recordProcessStarted({ connectionId: connectionId!, pid: 10_002 });
+    processRegistry.recordProcessStarted({ connectionId: connectionId!, pid: 10_002 });
 
     expect(createAdapter).toHaveBeenCalledOnce();
-    expect(restarted).toEqual({
-      mcpId: expect.stringMatching(/^custom:[a-f0-9]{12}$/),
-      mcpInstanceId: "mcp-instance-2",
-    });
-    expect(events.map((event) => [event.kind, event.mcpInstanceId])).toEqual([
-      ["process_start", "mcp-instance-1"],
-      ["process_crash", "mcp-instance-1"],
-      ["process_start", "mcp-instance-2"],
+    expect(processRegistry.listProcesses()).toEqual([
+      { mcpSource: "custom", pid: 10_002, serverName: "browser_use" },
     ]);
 
     await sessionB.close();

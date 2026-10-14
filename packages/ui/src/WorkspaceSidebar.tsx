@@ -1485,7 +1485,7 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
                     onCreateTask({ groupedDraftPlacement: { type: "top" } });
                     return;
                   }
-                  onCreateTask({ createSource: "project" });
+                  onCreateTask();
                 }}
               />
             </WorkspaceNewTaskTooltip>

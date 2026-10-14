@@ -1,4 +1,3 @@
-import { beginLocalTurnPreparation, type LocalTtftDetail } from "@quin/contracts";
 import { runtimeInputMetadata } from "../../agent/runtime-input-presentation.js";
 import { withConversationQuotes } from "../helpers/conversation-quotes.js";
 import { ensureGroupTaskPermissionScope } from "./input-intent-persistence.js";
@@ -31,7 +30,6 @@ import {
   createTurnAbortScope,
   throwIfTurnAborted,
   createTurnFailureError,
-  isTurnCancellationError,
   appendTurnOutcomeEvent,
   buildDateChangeReminderBody,
   buildRuntimeUserEntriesFromTurn,
@@ -148,21 +146,7 @@ export async function executeTurnCommand(
   // 拒绝直接穿出。记录当前阶段并区分是否已被内层处理，便于生产日志还原卡点。
   let turnPhase = "queued";
   let turnFailureHandled = false;
-  let finishPreparation: () => void = () => {};
-  const preparationStages: Record<string, LocalTtftDetail["stage"]> = {
-    context_initialization: "context",
-    session_start_hooks: "hooks",
-    user_prompt_hooks: "hooks",
-    session_persistence: "persistence",
-    turn_started_event: "persistence",
-    target_accounting: "persistence",
-  };
   const startTurnPhase = (phase: string): number => {
-    const stage = preparationStages[phase];
-    finishPreparation =
-      stage && stage !== "attempt" && stage !== "retry_wait" && stage !== "user_confirmation"
-        ? beginLocalTurnPreparation(turnTraceContext, stage)
-        : () => {};
     turnPhase = phase;
     const startedAt = Date.now();
     this.logger?.info("Turn phase started", {
@@ -175,7 +159,6 @@ export async function executeTurnCommand(
     return startedAt;
   };
   const completeTurnPhase = (phase: string, startedAt: number): void => {
-    finishPreparation();
     this.logger?.info("Turn phase completed", {
       ...traceContextToLogContext(turnTraceContext),
       durationMs: Date.now() - startedAt,
@@ -185,16 +168,10 @@ export async function executeTurnCommand(
       status: "completed",
     });
   };
-  const turnTelemetry = this.agentTelemetry.turn({
-    inputSource: options?.inputSource,
-    traceContext: turnTraceContext,
-    turnNumber: this.turnNumber,
-  });
 
   const execute = () =>
     runWithContextAsync(turnTraceContext, async () => {
       const executionStartedAt = performance.timeOrigin + performance.now();
-      beginLocalTurnPreparation(turnTraceContext, "execution")();
       throwIfTurnAborted(turnAbortSignal);
       let admittedModel;
       try {
@@ -847,33 +824,22 @@ export async function executeTurnCommand(
         });
         throw coreError;
       }
-    }).then(
-      (result) => {
-        turnTelemetry.finishCompleted("assistant_message");
-        return result;
-      },
-      (error: unknown) => {
-        if (!turnFailureHandled) {
-          this.logger?.warn("Turn execution escaped lifecycle handler", {
-            ...traceContextToLogContext(turnTraceContext),
-            durationMs: Date.now() - turnStartedAtMs,
-            errorMessage: error instanceof Error ? error.message : String(error),
-            event: "turn.lifecycle.unhandled_rejection",
-            module: "core.runtime",
-            phase: turnPhase,
-            status: "failed",
-          });
-        }
-        if (isTurnCancellationError(error, turnAbortSignal)) {
-          turnTelemetry.finishCancelled("abort_signal");
-        } else {
-          turnTelemetry.finishFailed("unhandled", "unknown", error);
-        }
-        throw error;
-      },
-    );
+    }).catch((error: unknown) => {
+      if (!turnFailureHandled) {
+        this.logger?.warn("Turn execution escaped lifecycle handler", {
+          ...traceContextToLogContext(turnTraceContext),
+          durationMs: Date.now() - turnStartedAtMs,
+          errorMessage: error instanceof Error ? error.message : String(error),
+          event: "turn.lifecycle.unhandled_rejection",
+          module: "core.runtime",
+          phase: turnPhase,
+          status: "failed",
+        });
+      }
+      throw error;
+    });
 
-  return turnTelemetry.run(execute).finally(async () => {
+  return execute().finally(async () => {
     disposeProjectMemoryRecallPrefetch(this);
     if (targetRunHeartbeat) {
       clearInterval(targetRunHeartbeat);

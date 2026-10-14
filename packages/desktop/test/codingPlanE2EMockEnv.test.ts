@@ -17,7 +17,6 @@ describe("Coding Plan E2E mock env", () => {
     ])).toBe(true);
   });
   it.each([
-    "conversation-session-create-telemetry.test.ts",
     "conversation-session-offpeak-create.test.ts",
     "conversation-session-offpeak-create-existing-session.test.ts",
     "conversation-session-offpeak-subagent-model-inheritance.test.ts",

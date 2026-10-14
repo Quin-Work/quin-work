@@ -1,7 +1,6 @@
 import type { RefObject } from "react";
 import type {
   QuinProvider,
-  SessionCreateSource,
   QuinTaskRuntimeStatus,
   QuinTaskMeta,
   GitChangeSourceId,
@@ -65,7 +64,6 @@ export interface CreateTaskOptions {
   expectedWorkspaceKey?: string;
   provider?: QuinProvider;
   groupedDraftPlacement?: GroupedDraftTaskPlacement;
-  createSource?: SessionCreateSource;
   /** 新草稿输入框预填文本；只写草稿，不自动发送。 */
   initialPrompt?: string;
   /** 与 initialPrompt canonical 前缀对应的结构化 mention；仅用于编辑器展示。 */
@@ -243,7 +241,6 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
     targetWorkspacePath: string,
     targetWorkspaceIdentity?: string,
     targetWorkspacePurpose?: import("@quin/shared").WorkspacePurpose,
-    createSource?: SessionCreateSource,
   ) => void;
   handleOpenCommandCenter: () => void;
   handleRefreshGit: () => void;

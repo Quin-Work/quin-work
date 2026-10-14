@@ -22,9 +22,7 @@ import {
 } from "../src/components/ai-elements/reasoning.js";
 
 const mockServices = {} as IServiceAccessor;
-const mockPlatform = {
-  reportTelemetryEvent: async () => {},
-} as unknown as IPlatformService;
+const mockPlatform = {} as unknown as IPlatformService;
 const mockBroadcastService: IBroadcastService = {
   send: async () => {},
   onMessage: () => ({ dispose: () => {} }),

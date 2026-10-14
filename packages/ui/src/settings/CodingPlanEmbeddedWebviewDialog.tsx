@@ -11,10 +11,8 @@ import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useQuinStoreWithDefault } from "@/store/StoreProvider.js";
 import { normalizeThemePreference, resolveTheme } from "@/useTheme.js";
 import type { CodingPlanProviderId } from "@/settings/model-provider-section/constants.js";
-import type { CodingPlanFunnelContext } from "@/lib/codingPlanFunnelTelemetry.js";
 import {
   buildCodingPlanEmbeddedWebviewUrl,
-  buildCodingPlanEmbeddedReportContext,
   createCodingPlanAuthInjectionScript,
   createCodingPlanCredentialClearScript,
   createCodingPlanLangInjectionScript,
@@ -32,7 +30,6 @@ import {
   CodingPlanWebviewChannels,
   type CodingPlanPurchaseCompletePayload,
   QUIN_ENV,
-  QUIN_VERSION,
 } from "@quin/shared";
 
 interface CodingPlanEmbeddedWebviewDialogProps {
@@ -43,7 +40,6 @@ interface CodingPlanEmbeddedWebviewDialogProps {
   open: boolean;
   onOpenResult?: (opened: boolean) => void;
   providerId: CodingPlanProviderId;
-  funnelContext?: CodingPlanFunnelContext | null;
   audience?: CodingPlanPurchaseAudience;
   teamPlanKey?: string | null;
   /**
@@ -79,7 +75,6 @@ export function CodingPlanEmbeddedWebviewDialog({
   onOpenChange,
   open,
   providerId,
-  funnelContext,
   audience,
   teamPlanKey,
   onPurchaseComplete,
@@ -88,7 +83,6 @@ export function CodingPlanEmbeddedWebviewDialog({
   const { intl, locale } = useQuinIntl();
   const platform = usePlatform();
   const theme = useQuinStoreWithDefault((state) => state.theme, "zai-dark");
-  const userId = useQuinStoreWithDefault((state) => state.user?.id ?? null, null);
   const webviewRef = useRef<ElectronWebviewTag | null>(null);
   const onOpenResultRef = useRef(onOpenResult);
   onOpenResultRef.current = onOpenResult;
@@ -171,12 +165,7 @@ export function CodingPlanEmbeddedWebviewDialog({
           return;
         }
         const keys = getCodingPlanCredentialKeys(provider);
-        const [values, deviceMid] = await Promise.all([
-          Promise.all(keys.map((key) => credentialService.load(key))),
-          Promise.resolve()
-            .then(() => platform.getDeviceId())
-            .catch(() => null),
-        ]);
+        const values = await Promise.all(keys.map((key) => credentialService.load(key)));
         const credentials: CodingPlanEmbeddedCredentials =
           provider === "zai"
             ? {
@@ -189,18 +178,11 @@ export function CodingPlanEmbeddedWebviewDialog({
                 // quin-plan 域查 billing/balance 判定 Start Plan 状态。
                 quinJwtToken: values[1],
               };
-        const reportContext = buildCodingPlanEmbeddedReportContext({
-          funnelContext,
-          deviceMid,
-          userId,
-          appVersion: QUIN_VERSION,
-        });
         const script = createCodingPlanAuthInjectionScript({
           provider,
           credentials,
           theme: embeddedTheme,
           locale: webviewLocale,
-          reportContext,
         });
         // webview 使用持久 partition，provider/account 切换时不能让旧 token
         // 短暂残留在 localStorage 里被官网首屏逻辑读到。注入前先清敏感 key，再写当前凭据。
@@ -218,7 +200,7 @@ export function CodingPlanEmbeddedWebviewDialog({
         });
       }
     },
-    [credentialService, embeddedTheme, funnelContext, platform, provider, userId, webviewLocale],
+    [credentialService, embeddedTheme, platform, provider, webviewLocale],
   );
 
   // App locale 运行时变化时，对已 dom-ready 的 webview 注入 lang 更新脚本，

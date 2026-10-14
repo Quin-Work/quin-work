@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 describe("app launch gate", () => {
-  it("allows app launch telemetry exactly once", async () => {
+  it("allows the app launch gate to be consumed exactly once", async () => {
     const { createAppLaunchGate } = await import("../src/main/appLaunchGate.js");
     const gate = createAppLaunchGate();
 

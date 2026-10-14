@@ -4,7 +4,7 @@ import { useCodingPlanEntryGate } from "@/settings/CodingPlanEntryButton.js";
    灰度未命中不渲染（D31）；横幅可关闭（本会话内，D28「关闭后下次登录/重启再开」→ session 级）。
    点击卡片：暂存预填草稿 → 打开 Automations 主视图（idle tab）创建表单消费草稿。
    入口位于草稿页底部固定区（距底 38px），模板恢复为桌面三列横排、窄屏单列；
-   业务逻辑（灰度、Coding Plan 判定、Upgrade Toast、草稿预填、埋点）保持不变。 */
+   业务逻辑（灰度、Coding Plan 判定、Upgrade Toast、草稿预填）保持不变。 */
 import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import { Megaphone, Moon, X } from "lucide-react";
 import { ClientSceneLucideIcon } from "@/components/ClientSceneLucideIcon.js";
@@ -17,14 +17,11 @@ import {
 import { toast } from "@/components/ui/toast.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
+import type { ProviderSettingsView } from "@quin/services";
 import { useOffPeakEligibility } from "@/hooks/useOffPeakEligibility.js";
 import { useServices } from "@/hooks/useServices.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { logger } from "@/logger.js";
-import {
-  createIdleTimeCodingPlanFunnelContext,
-  resolveCodingPlanEntryPlanStateFromProviderSettings,
-} from "@/lib/codingPlanFunnelTelemetry.js";
 import {
   appendLocalCustomizeTemplate,
   materializeOffPeakTemplateDraft,
@@ -39,6 +36,23 @@ import { useMemo } from "react";
 interface OffPeakNewTaskEntryProps {
   /** 打开 Automations 主视图（idle tab）；点击卡片前会先暂存预填草稿。 */
   onOpenAutomations?: () => void;
+}
+
+/**
+ * provider 设置里是否持有个人/团队 Coding Plan（Start Plan 不算套餐凭证）。
+ * 用于闲时任务入口判定「无套餐」时需要提示升级。
+ */
+function hasCodingPlanProvider(view: ProviderSettingsView | null): boolean {
+  if (!view) return false;
+  return view.providers.some(
+    (provider) =>
+      provider.effectiveConfig.access?.type === "zhipu-account" &&
+      provider.effectiveConfig.access.entitled === true &&
+      (provider.providerId === BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan ||
+        provider.providerId === BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan ||
+        provider.providerId === BUILTIN_MODEL_PROVIDER_IDS.zaiTeamCodingPlan ||
+        provider.providerId === BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan),
+  );
 }
 
 export function OffPeakNewTaskEntry({ onOpenAutomations }: OffPeakNewTaskEntryProps) {
@@ -64,12 +78,11 @@ export function OffPeakNewTaskEntry({ onOpenAutomations }: OffPeakNewTaskEntryPr
   // 灰度未命中 / 用户已关闭 → 不渲染（D31 曝光门控 + D28 可关闭）。
   if (grayConfig?.enabled !== true || dismissed) return null;
 
-  const entryPlanState = resolveCodingPlanEntryPlanStateFromProviderSettings(providerSettingsView);
   const codingPlanUnavailable =
     grayConfig.codingPlanActive === false ||
     (grayConfig.codingPlanActive === undefined &&
       providerSettingsView !== null &&
-      entryPlanState.entryPlanStatus !== "coding_plan");
+      !hasCodingPlanProvider(providerSettingsView));
 
   const showCodingPlanRequiredToast = () => {
     toast(entryGate.label ?? intl.formatMessage({ id: "offPeak.create.codingPlanToast" }), {
@@ -91,19 +104,9 @@ export function OffPeakNewTaskEntry({ onOpenAutomations }: OffPeakNewTaskEntryPr
                 sharedSettings?.providerFamilyDomain === "bigmodel"
                   ? BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan
                   : BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan;
-              const eventText = intl.formatMessage({
-                id: "settings.modelProvider.codingPlan.upgrade",
-              });
-              // 埋点缺失原因：闲时入口此前只传 providerId，购买面板无法建立来源明确的漏斗，
-              // OAuth 前后也没有可延续的归因上下文。点击时冻结一次 context，由全局弹窗跨登录持有。
               codingPlanUpgradeDialog?.openCodingPlanUpgrade({
                 providerId,
                 initialAudience: "personal",
-                funnelContext: createIdleTimeCodingPlanFunnelContext({
-                  providerId,
-                  eventText,
-                  entryPlanState,
-                }),
               });
             },
       dismissible: true,
@@ -124,13 +127,9 @@ export function OffPeakNewTaskEntry({ onOpenAutomations }: OffPeakNewTaskEntryPr
     // Bugfix：首页文案走 i18n、草稿却曾写死英文，导致中文系统点击模板后创建页中英混排。
     // 点击时按当前 locale 生成同源标题与指令；Customize 仍保持空白创建。
     const materialized = materializeOffPeakTemplateDraft(template, locale);
-    const draft: OffPeakCreateDraft = {
-      ...(template.customize ? {} : { title: materialized.title, prompt: materialized.prompt }),
-      telemetrySource: {
-        eventRegion: "app.session",
-        templateId: template.id,
-      },
-    };
+    const draft: OffPeakCreateDraft = template.customize
+      ? {}
+      : { title: materialized.title, prompt: materialized.prompt };
     setPendingCreateDraft(draft);
     onOpenAutomations?.();
   };

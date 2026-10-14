@@ -135,7 +135,6 @@ interface CapturedCuaBrokerCredentials {
 }
 
 let capturedCuaBrokerCredentials: Readonly<CapturedCuaBrokerCredentials> | undefined;
-const capturedQuinAgentTelemetryEnv: Record<string, string> = {};
 
 // CUA broker socket 会被上面的 sanitize 从子进程 env 中剔除（confused-deputy 防护 —— 不能让
 // 其它 MCP server / Bash / tool 子进程直接驱动已授权 Helper）。但 CLI 入口在 bootstrap
@@ -164,30 +163,6 @@ function captureQuinCuaBrokerCredentials(env: Record<string, string | undefined>
   }
 }
 
-function captureQuinAgentTelemetryEnv(env: Record<string, string | undefined>): void {
-  Object.assign(capturedQuinAgentTelemetryEnv, readQuinAgentTelemetryEnv(env));
-}
-
-/**
- * 只提取供 Agent telemetry bootstrap 使用的配置。宿主可在经过通用 env 清洗后，
- * 将这组值定向传给 host/Agent；不得把它并入 Bash/MCP 的 tool env。
- */
-export function readQuinAgentTelemetryEnv(
-  env: Record<string, string | undefined>,
-): Record<string, string> {
-  const telemetryEnv: Record<string, string> = {};
-  for (const key of SANITIZED_RUNTIME_ENV_KEYS) {
-    if (!isQuinAgentTelemetryEnvKey(key)) continue;
-    const value = env[key]?.trim();
-    if (value) telemetryEnv[key] = value;
-  }
-  return telemetryEnv;
-}
-
-export function getCapturedQuinAgentTelemetryEnv(): Record<string, string> {
-  return { ...capturedQuinAgentTelemetryEnv };
-}
-
 export function getCapturedQuinCuaBrokerCredentials(): {
   socket: string | undefined;
   pluginAuthority: string | undefined;
@@ -203,17 +178,10 @@ export function resetCapturedQuinCuaBrokerCredentialsForTest(): void {
   capturedCuaBrokerCredentials = undefined;
 }
 
-export function resetCapturedQuinAgentTelemetryEnvForTest(): void {
-  for (const key of Object.keys(capturedQuinAgentTelemetryEnv)) {
-    delete capturedQuinAgentTelemetryEnv[key];
-  }
-}
-
 export function sanitizeQuinRuntimeEnv<T extends Record<string, string | undefined>>(
   env: T,
 ): Record<string, string> {
   captureQuinCuaBrokerCredentials(env);
-  captureQuinAgentTelemetryEnv(env);
   const sanitized: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) {
     if (value === undefined || shouldSanitizeQuinRuntimeEnvKey(key)) {
@@ -267,7 +235,6 @@ export function readQuinToolEnvPassthroughEnv(env: EnvRecord): Record<string, st
 
 export function sanitizeQuinRuntimeEnvInPlace(env: Record<string, string | undefined>): void {
   captureQuinCuaBrokerCredentials(env);
-  captureQuinAgentTelemetryEnv(env);
   for (const key of Object.keys(env)) {
     if (shouldSanitizeQuinRuntimeEnvKey(key)) {
       delete env[key];
@@ -275,7 +242,13 @@ export function sanitizeQuinRuntimeEnvInPlace(env: Record<string, string | undef
   }
 }
 
-function isQuinAgentTelemetryEnvKey(key: string): boolean {
+/**
+ * 遥测 / ARMS / OTLP 相关环境变量的判定。
+ *
+ * 本仓已不产生任何遥测，这个判定只用于**剔除**：既让 sanitize 从子进程环境里清掉历史遗留的
+ * 遥测配置，也阻止 tool-env-passthrough 把这类键恢复回 Bash / MCP 子进程。
+ */
+function isTelemetryRuntimeEnvKey(key: string): boolean {
   return (
     key.startsWith("OTEL_") ||
     key.startsWith("QUIN_TELEMETRY_") ||
@@ -293,7 +266,7 @@ export function shouldSanitizeQuinRuntimeEnvKey(key: string): boolean {
 
 export function shouldCaptureQuinToolEnvPassthroughKey(key: string): boolean {
   const upperKey = key.toUpperCase();
-  if (isQuinAgentTelemetryEnvKey(upperKey)) {
+  if (isTelemetryRuntimeEnvKey(upperKey)) {
     return false;
   }
   if (NON_TOOL_PASSTHROUGH_RUNTIME_ENV_KEYS.some((candidate) => candidate === upperKey)) {

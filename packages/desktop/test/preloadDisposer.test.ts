@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // 模拟 ipcRenderer 的 on / removeListener
 const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
 
-/** installArmsRumBridgeIpcForward 会替换 ipcRenderer.send，断言须用此引用 */
+/** preload 安装过程会替换 ipcRenderer.send，断言须用此引用 */
 const mockIpcSend = vi.fn();
 const mockIpcRenderer = {
   on: vi.fn((channel: string, handler: (...args: unknown[]) => void) => {

@@ -350,7 +350,7 @@ export class BigModelCodingPlanSubscriptionProvider {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
           ...requestVerificationClaimHeaders(request),
-          "X-Quin Work-App-Version": QUIN_VERSION,
+          "X-Quin-App-Version": QUIN_VERSION,
           "X-Platform": resolveClientPlatformKey(),
         },
         body: JSON.stringify({ plan_id: request.planId }),

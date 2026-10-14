@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 /**
- * 桌面构建期可选能力的唯一解析入口：ARMS RUM 上报、事件上报、自动更新。
+ * 桌面构建期可选能力的唯一解析入口。
+ *
+ * 这里**只保留自动更新**：Quin Work 的产品要求是不包含任何监控与遥测，所以 ARMS RUM 上报
+ * 与事件上报端点不再作为构建期能力存在，构建链也不会再把任何上报端点编译进产物。
  * 优先级：构建进程环境变量 > config/private/build-defaults.json（仅内部仓库存在）> 关闭。
- * 规则见 docs/desktop/build-time-optional-capabilities.md。
  */
 export const PRIVATE_BUILD_DEFAULTS_PATH = resolve(
   import.meta.dirname,
@@ -39,8 +41,6 @@ export async function resolveBuildTimeConfig(
 ) {
   const defaults = await readPrivateDefaults(defaultsPath);
   return {
-    armsRumEndpoint: pickValue(env, defaults, "QUIN_ARMS_RUM_ENDPOINT"),
-    telemetryReportEndpoint: pickValue(env, defaults, "QUIN_TELEMETRY_REPORT_ENDPOINT"),
     autoUpdateEnabled: ENABLED_VALUES.has(
       pickValue(env, defaults, "QUIN_AUTO_UPDATE").toLowerCase(),
     ),
@@ -49,8 +49,6 @@ export async function resolveBuildTimeConfig(
 
 export function createBuildTimeConfigDefines(config) {
   return {
-    __QUIN_ARMS_RUM_ENDPOINT__: JSON.stringify(config.armsRumEndpoint),
-    __QUIN_TELEMETRY_REPORT_ENDPOINT__: JSON.stringify(config.telemetryReportEndpoint),
     __QUIN_AUTO_UPDATE_ENABLED__: JSON.stringify(config.autoUpdateEnabled),
   };
 }

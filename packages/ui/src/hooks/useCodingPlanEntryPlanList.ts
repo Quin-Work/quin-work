@@ -3,24 +3,20 @@ import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
 import { useQuinStore } from "@/store/StoreProvider.js";
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
 import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
-import { buildOwnedEntryPlanList } from "@/lib/codingPlanOwnedEntryPlans.js";
 import { resolveAccountProviderInspectionAccess } from "@/lib/accountProviderAccess.js";
-import { logger } from "@/logger.js";
 
 export interface CodingPlanEntryInventory {
-  entryPlanList: string;
   status: "loading" | "error" | "ready";
   retry: () => void;
 }
 
 /**
- * 购买入口的"已购套餐清单"（服务端定价 + 本地权益快照合成一个可上报的字符串）。
+ * 购买入口的套餐查询状态。
  *
  * 团队订阅原先按 authenticated pricing 调 `codingPlanSubscriptionService.getEnterprisePricing`，
  * 服务已随官方商业集成删除（PRD FR-4.14 / D3）：**自托管实例不提供商品目录/收款，接口位保留**
- * ——hook、`CodingPlanEntryInventory` 类型与 `retry` 语义都不动，团队商品来源收敛成空列表，
- * 清单只剩权益快照那一半（`buildOwnedEntryPlanList` 本就只把 `subscribed === true` 的团队商品
- * 计入，空列表等价于"没有已订阅团队项目"）。
+ * ——hook、`CodingPlanEntryInventory` 类型与 `retry` 语义都不动，团队商品来源收敛成空列表
+ * （权益快照判定本就只认 `subscribed === true` 的团队商品，空列表等价于"没有已订阅团队项目"）。
  *
  * 一处刻意的口径变化：团队定价**不可用**不再算作 `status: "error"`。原来实时定价拉失败会置 error，
  * 用户还能点重试等它恢复；现在这个面在本部署根本不存在，重试永远失败，把它报成 error 等于给一个
@@ -93,22 +89,8 @@ export function useCodingPlanEntryPlanList(): CodingPlanEntryInventory {
         : missing.length > 0
           ? "error"
           : "ready";
-  useEffect(() => {
-    logger.debug("[purchaseTelemetry] 套餐入口查询状态", {
-      status,
-      configuredSources: required.length,
-      generation,
-    });
-  }, [status, required.length, generation]);
   return {
     status,
     retry,
-    entryPlanList:
-      status === "ready"
-        ? buildOwnedEntryPlanList({
-            snapshots: required.map((item) => item?.snapshot),
-            teamProducts: [],
-          })
-        : "",
   };
 }

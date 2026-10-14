@@ -47,7 +47,7 @@ describe("createProviderEndpointRoutingSourceHeaders", () => {
       "X-Platform": `${process.platform}-${readOsArch()}`,
       "X-Release-Channel": "test",
       "X-Title": "Z Code@electron",
-      "X-Quin Work-App-Version": "1.2.3",
+      "X-Quin-App-Version": "1.2.3",
     });
     expect(headers).not.toHaveProperty("Authorization");
   });

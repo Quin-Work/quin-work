@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   BIGMODEL_PROVIDER_ID,
   BUILTIN_MODEL_PROVIDER_IDS,
@@ -6,16 +6,6 @@ import {
   type EnterpriseCodingPlanPricingProduct,
   type UsageEntitlementSnapshot,
 } from "@quin/shared";
-
-const reportAppTelemetryEventMock = vi.fn(async () => {});
-const resolveProviderTelemetryLabelMock = vi.fn((providerId: string) =>
-  providerId === ZAI_PROVIDER_ID ? "z.ai" : "bigmodel",
-);
-
-vi.mock("@/lib/appTelemetry.js", () => ({
-  reportAppTelemetryEvent: reportAppTelemetryEventMock,
-  resolveProviderTelemetryLabel: resolveProviderTelemetryLabelMock,
-}));
 
 vi.mock("@/logger.js", () => ({
   logger: {
@@ -26,21 +16,13 @@ vi.mock("@/logger.js", () => ({
 }));
 
 describe("handleOAuthCallbackSuccess", () => {
-  beforeEach(() => {
-    reportAppTelemetryEventMock.mockClear();
-    resolveProviderTelemetryLabelMock.mockClear();
-  });
-
-  it("应用登录回调会更新 user、清理错误并上报登录埋点", async () => {
+  it("应用登录回调会更新 user 并清理错误", async () => {
     const { handleOAuthCallbackSuccess } = await import("@/root/useRootOAuthEffects.js");
     const setUser = vi.fn();
     const setOAuthError = vi.fn();
     const refreshProviderState = vi.fn(async () => {});
     const refreshLatestModelProviderFamilySelection = vi.fn(async () => null);
     const setProviderFamilyDomain = vi.fn(async () => {});
-    const platform = {
-      reportTelemetryEvent: vi.fn(async () => {}),
-    };
 
     await handleOAuthCallbackSuccess({
       result: {
@@ -52,7 +34,6 @@ describe("handleOAuthCallbackSuccess", () => {
           displayName: "BigModel User",
         },
       },
-      platform,
       refreshLatestModelProviderFamilySelection,
       refreshProviderState,
       setProviderFamilyDomain,
@@ -69,7 +50,6 @@ describe("handleOAuthCallbackSuccess", () => {
     expect(setProviderFamilyDomain).toHaveBeenCalledWith(BIGMODEL_PROVIDER_ID);
     expect(refreshLatestModelProviderFamilySelection).toHaveBeenCalledWith(BIGMODEL_PROVIDER_ID);
     expect(refreshProviderState).toHaveBeenCalledOnce();
-    expect(reportAppTelemetryEventMock).toHaveBeenCalledTimes(1);
   });
 
   it("Provider Family 选择校正失败不应阻断 OAuth 登录成功态", async () => {
@@ -81,9 +61,6 @@ describe("handleOAuthCallbackSuccess", () => {
     const refreshLatestModelProviderFamilySelection = vi.fn(async () => {
       throw new Error("selection failed");
     });
-    const platform = {
-      reportTelemetryEvent: vi.fn(async () => {}),
-    };
 
     await expect(
       handleOAuthCallbackSuccess({
@@ -96,7 +73,6 @@ describe("handleOAuthCallbackSuccess", () => {
             displayName: "BigModel User",
           },
         },
-        platform,
         refreshLatestModelProviderFamilySelection,
         refreshProviderState,
         setProviderFamilyDomain,
@@ -114,7 +90,6 @@ describe("handleOAuthCallbackSuccess", () => {
     expect(setProviderFamilyDomain).toHaveBeenCalledWith(BIGMODEL_PROVIDER_ID);
     expect(refreshLatestModelProviderFamilySelection).toHaveBeenCalledWith(BIGMODEL_PROVIDER_ID);
     expect(refreshProviderState).toHaveBeenCalledOnce();
-    expect(reportAppTelemetryEventMock).toHaveBeenCalledTimes(1);
   });
 
   it("Team Plan 选择收敛后统一刷新 Provider Runtime", async () => {
@@ -138,9 +113,6 @@ describe("handleOAuthCallbackSuccess", () => {
       };
     });
     const setProviderFamilyDomain = vi.fn(async () => {});
-    const platform = {
-      reportTelemetryEvent: vi.fn(async () => {}),
-    };
 
     await handleOAuthCallbackSuccess({
       result: {
@@ -152,7 +124,6 @@ describe("handleOAuthCallbackSuccess", () => {
           displayName: "BigModel User",
         },
       },
-      platform,
       refreshLatestModelProviderFamilySelection,
       refreshAppSettings,
       refreshProviderState,
@@ -180,9 +151,6 @@ describe("handleOAuthCallbackSuccess", () => {
       return { kind: "individual-coding-plan" as const };
     });
     const setProviderFamilyDomain = vi.fn(async () => {});
-    const platform = {
-      reportTelemetryEvent: vi.fn(async () => {}),
-    };
 
     await handleOAuthCallbackSuccess({
       result: {
@@ -194,7 +162,6 @@ describe("handleOAuthCallbackSuccess", () => {
           displayName: "Z.ai User",
         },
       },
-      platform,
       refreshLatestModelProviderFamilySelection,
       refreshAppSettings,
       refreshProviderState,
@@ -222,9 +189,6 @@ describe("handleOAuthCallbackSuccess", () => {
       return { kind: "start-plan" as const };
     });
     const setProviderFamilyDomain = vi.fn(async () => {});
-    const platform = {
-      reportTelemetryEvent: vi.fn(async () => {}),
-    };
 
     await handleOAuthCallbackSuccess({
       result: {
@@ -236,7 +200,6 @@ describe("handleOAuthCallbackSuccess", () => {
           displayName: "Z.ai User",
         },
       },
-      platform,
       refreshLatestModelProviderFamilySelection,
       refreshAppSettings,
       refreshProviderState,

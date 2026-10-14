@@ -53,7 +53,7 @@ describe("createRuntimeAiSdkModelExecutionConfig", () => {
     expect(config).toMatchObject({
       defaultHeaders: {
         "User-Agent": "Quin Work/3.9.0",
-        "X-Quin Work-App-Version": "3.9.0",
+        "X-Quin-App-Version": "3.9.0",
         "X-Title": "Z Code@electron",
       },
       endpointRoutingPort,
@@ -84,7 +84,7 @@ describe("buildCliQuinSourceHeaders", () => {
     ).toMatchObject({
       "User-Agent": "Quin Work/3.9.0",
       "X-Title": "Z Code@cli",
-      "X-Quin Work-App-Version": "3.9.0",
+      "X-Quin-App-Version": "3.9.0",
     });
   });
 });

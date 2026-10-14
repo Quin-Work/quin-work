@@ -24,6 +24,6 @@ test("部分清空：只去掉空的那一项，另一项原样保留（两端�
 });
 
 test("补丁里没带 voice 时不做任何事（改无关开关不该顺手动语音设置）", () => {
-  const patch = normalizeSettingsPatch({ telemetryEnabled: true });
+  const patch = normalizeSettingsPatch({ offlineMode: true });
   assert.equal("voice" in patch, false);
 });

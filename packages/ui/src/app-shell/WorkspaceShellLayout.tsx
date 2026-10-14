@@ -1808,21 +1808,19 @@ export const WorkspaceShellLayout = memo(
         targetWorkspacePath: string,
         targetWorkspaceIdentity?: string,
         targetWorkspacePurpose?: import("@quin/shared").WorkspacePurpose,
-        createSource?: import("@quin/shared").SessionCreateSource,
       ) => {
         showChatMainView();
         handleStartDraftInWorkspace(
           targetWorkspacePath,
           targetWorkspaceIdentity,
           targetWorkspacePurpose,
-          createSource,
         );
       },
       [handleStartDraftInWorkspace, showChatMainView],
     );
     const handleCreateProjectDraft = useCallback(
       (path: string, identity?: string) =>
-        handleStartDraftInWorkspaceInChat(path, identity, undefined, "project"),
+        handleStartDraftInWorkspaceInChat(path, identity, undefined),
       [handleStartDraftInWorkspaceInChat],
     );
     const activeWorkspacePurpose =
@@ -2473,7 +2471,6 @@ export const WorkspaceShellLayout = memo(
                       readOnly={Boolean(workspaceReadOnlyReason)}
                       workspacePath={workspaceAbsPath}
                       workspaceIdentity={workspaceIdentity}
-                      isDesktop={isDesktop === true}
                       compactForRemoteControl={isWebRemoteControlShell}
                       sessionId={activeTaskId}
                       provider={activeTaskProvider ?? undefined}
@@ -3021,7 +3018,6 @@ export const WorkspaceShellLayout = memo(
                                   foregroundEnabled={isWorkspaceVisible}
                                   workspacePath={workspaceAbsPath}
                                   workspaceIdentity={workspaceIdentity}
-                                  isDesktop={isDesktop === true}
                                   remoteSessionId={workspaceRemoteSessionId}
                                   compactForRemoteControl={isWebRemoteControlShell}
                                   sessionId={activeTaskId}

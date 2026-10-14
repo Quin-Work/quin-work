@@ -31,11 +31,6 @@ vi.mock("@/v4/PendingCommandRecoveryBanner.js", () => ({
   },
 }));
 
-const sessionCreateCapture = vi.hoisted(() => ({ report: vi.fn(async () => {}) }));
-vi.mock("@/lib/sessionCreateTelemetry.js", () => ({
-  reportSessionCreate: sessionCreateCapture.report,
-}));
-
 const projectionState = vi.hoisted(() => ({
   current: null as ProjectionState | null,
 }));
@@ -527,7 +522,6 @@ function renderPane(root: Root, sessionId: string | null): void {
 }
 
 beforeEach(() => {
-  sessionCreateCapture.report.mockClear();
   recoveryCapture.entries = [];
   recoveryCapture.onResend = null;
   prewarmHookInputs.binding = null;
@@ -567,46 +561,9 @@ afterEach(() => {
 });
 
 describe("SessionPane composer continuity", () => {
-  it.each(["group", "project", "session"] as const)(
-    "%s 首发只在 accepted 后报告，打开和后续发送不报告",
-    async (source) => {
-      const store = useQuinSessionStore.getState();
-      store.startDraft("/workspace", undefined, undefined, { createSource: source });
-      const root = createRoot(installMinimalDom());
-      mountedRoots.push(root);
-      renderPane(root, null);
-      expect(sessionCreateCapture.report).not.toHaveBeenCalled();
-      conversationMock.sendCommand.mockImplementationOnce(async (envelope) => ({
-        commandId: envelope.commandId,
-        revisionAtDecision: 1,
-        status: "accepted" as const,
-        result: { type: "createSession", sessionId: `created-${source}` },
-      }));
-      await act(async () => {
-        await scrollFocus.composerProps?.onSendText("create session");
-      });
-      // Highspeed 统一了首发链路：无附件首发也走「空 createSession + sendText」两段式，
-      // 好让抽卡 admission 拿到真实 sessionId，因此首发 message_id 是 sendText 的 commandId
-      // （calls[1]），不是空创建的 commandId（calls[0]）。埋点不变量仍成立：accepted 后只报一次。
-      const firstSendCalls = conversationMock.sendCommand.mock.calls;
-      expect(firstSendCalls).toHaveLength(2);
-      expect(sessionCreateCapture.report).toHaveBeenCalledExactlyOnceWith(
-        null,
-        expect.objectContaining({
-          sessionId: `created-${source}`,
-          messageId: firstSendCalls[1]![0].commandId,
-          source,
-        }),
-      );
-      renderPane(root, `created-${source}`);
-      await act(async () => {
-        await scrollFocus.composerProps?.onSendText("follow up");
-      });
-      expect(sessionCreateCapture.report).toHaveBeenCalledTimes(1);
-    },
-  );
-
-  it.each(["accepted", "rejected"] as const)("Goal 首发 %s 时只按 ACK 统计", async (status) => {
+  it("无附件首发也走「空 createSession + sendText」两段式，后续发送不再空创建", async () => {
+    const store = useQuinSessionStore.getState();
+    store.startDraft("/workspace");
     const root = createRoot(installMinimalDom());
     mountedRoots.push(root);
     renderPane(root, null);
@@ -614,44 +571,32 @@ describe("SessionPane composer continuity", () => {
       commandId: envelope.commandId,
       revisionAtDecision: 1,
       status: "accepted" as const,
-      result: { type: "createSession", sessionId: "goal-created" },
+      result: { type: "createSession", sessionId: "created-session" },
     }));
-    conversationMock.sendCommand.mockResolvedValueOnce({
-      commandId: "goal-command",
-      revisionAtDecision: 1,
-      status,
-    } as never);
     await act(async () => {
-      await scrollFocus.composerProps?.onSendText("/goal explain the test");
+      await scrollFocus.composerProps?.onSendText("create session");
     });
-    expect(sessionCreateCapture.report).toHaveBeenCalledTimes(status === "accepted" ? 1 : 0);
-    if (status === "accepted")
-      expect(sessionCreateCapture.report).toHaveBeenCalledWith(
-        null,
-        expect.objectContaining({ messageId: "goal-command" }),
-      );
+    // Highspeed 统一了首发链路：无附件首发也走「空 createSession + sendText」两段式，
+    // 好让抽卡 admission 拿到真实 sessionId。
+    const firstSendCalls = conversationMock.sendCommand.mock.calls;
+    expect(firstSendCalls).toHaveLength(2);
+    expect(firstSendCalls[0]![0].type).toBe("createSession");
+    expect(firstSendCalls[1]![0].type).toBe("sendText");
+
+    // 已有 sessionId 之后再发送只补一条 sendText，不再空创建。
+    renderPane(root, "created-session");
+    await act(async () => {
+      await scrollFocus.composerProps?.onSendText("follow up");
+    });
+    const callsAfterFollowUp = conversationMock.sendCommand.mock.calls;
+    expect(callsAfterFollowUp).toHaveLength(3);
+    expect(callsAfterFollowUp[2]![0]).toMatchObject({
+      type: "sendText",
+      sessionId: "created-session",
+    });
   });
 
-  it.each(["hello", "/goal explain"])("预热首发 %s 携带实际输入 commandId", async (text) => {
-    prewarmHookInputs.binding = {
-      sessionId: "prewarmed",
-      beginPromotion: () => true,
-      promote: vi.fn(),
-    };
-    const root = createRoot(installMinimalDom());
-    mountedRoots.push(root);
-    renderPane(root, null);
-    await act(async () => {
-      await scrollFocus.composerProps?.onSendText(text);
-    });
-    const commandId = conversationMock.sendCommand.mock.calls[0]![0].commandId;
-    expect(sessionCreateCapture.report).toHaveBeenCalledExactlyOnceWith(
-      null,
-      expect.objectContaining({ sessionId: "prewarmed", messageId: commandId }),
-    );
-  });
-
-  it("先空创建再首发使用 sendText ID，不用空创建 ID", async () => {
+  it("携带共享上下文的首发先空创建再发送，两条命令 ID 不同", async () => {
     const root = createRoot(installMinimalDom());
     mountedRoots.push(root);
     renderPane(root, null);
@@ -668,11 +613,9 @@ describe("SessionPane composer continuity", () => {
     });
     const calls = conversationMock.sendCommand.mock.calls;
     expect(calls).toHaveLength(2);
+    expect(calls[0]![0].type).toBe("createSession");
+    expect(calls[1]![0].type).toBe("sendText");
     expect(calls[0]![0].commandId).not.toBe(calls[1]![0].commandId);
-    expect(sessionCreateCapture.report).toHaveBeenCalledWith(
-      null,
-      expect.objectContaining({ messageId: calls[1]![0].commandId }),
-    );
   });
 
   it("用户确认恢复重发使用新 accepted ID，不用旧命令 ID", async () => {
@@ -687,7 +630,7 @@ describe("SessionPane composer continuity", () => {
       type: "createSession",
       sessionId: null,
       payload: { workspaceId: "/workspace", firstInput: { text: "retry" } },
-      clientContext: { workspace: { workspacePath: "/workspace" }, sessionCreateSource: "project" },
+      clientContext: { workspace: { workspacePath: "/workspace" } },
     });
     try {
       const root = createRoot(installMinimalDom());
@@ -704,16 +647,12 @@ describe("SessionPane composer continuity", () => {
       });
       const newId = conversationMock.sendCommand.mock.calls[0]![0].commandId;
       expect(newId).not.toBe("old-command");
-      expect(sessionCreateCapture.report).toHaveBeenCalledWith(
-        null,
-        expect.objectContaining({ sessionId: "recovered", messageId: newId }),
-      );
     } finally {
       replay.mockRestore();
     }
   });
 
-  it("首发传输失败不产生 session_create", async () => {
+  it("首发传输失败时向调用方抛出错误", async () => {
     const root = createRoot(installMinimalDom());
     mountedRoots.push(root);
     renderPane(root, null);
@@ -723,7 +662,7 @@ describe("SessionPane composer continuity", () => {
         "transport offline",
       );
     });
-    expect(sessionCreateCapture.report).not.toHaveBeenCalled();
+    expect(conversationMock.sendCommand).toHaveBeenCalledTimes(1);
   });
 
   it("/goal 沿用点击发送时冻结的 Submission，不在异步准备后回读草稿", async () => {

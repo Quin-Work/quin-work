@@ -1006,10 +1006,10 @@ describe("export logs archive", () => {
     await withTempDir(async (tempDir) => {
       const sourceDir = join(tempDir, "source");
       await mkdir(join(sourceDir, "logs"), { recursive: true });
-      await mkdir(join(sourceDir, "telemetry"), { recursive: true });
+      await mkdir(join(sourceDir, "rotated"), { recursive: true });
       await writeFile(join(sourceDir, "logs", "main.log"), "main-log", "utf-8");
 
-      const volatileTarget = join(sourceDir, "telemetry", "volatile.json");
+      const volatileTarget = join(sourceDir, "rotated", "volatile.json");
       const volatileArchivePath = "logs/volatile.json";
       const volatileLinkPath = join(sourceDir, "logs", "volatile.json");
       await writeFile(volatileTarget, "volatile-log", "utf-8");

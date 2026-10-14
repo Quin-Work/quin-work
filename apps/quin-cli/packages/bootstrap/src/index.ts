@@ -87,7 +87,6 @@ export { runQuinProtocolAgent } from "./quin-protocol-entrypoint.js";
 // Exposed for the CLI's --output-format stream-json: it needs the same event
 // shape the protocol server emits, rather than inventing a second one.
 export { mapSessionEvent } from "./quin-protocol/session-mapper.js";
-export { prepareQuinTelemetryEnv, shutdownQuinTelemetry } from "./telemetry-bootstrap.js";
 export type { SessionTranscriptMessage, SessionTranscriptPart } from "./session-transcript.js";
 export { recostQuinModelUsage, recostModelUsage } from "./usage-recost.js";
 export { exportQuinModelUsage, exportModelUsage } from "./usage-export.js";

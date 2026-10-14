@@ -31,7 +31,6 @@ import {
   type AmendWorkflowRunSettingsInput,
   type ResumeSessionResult,
 } from "@quin/core";
-import { createModelTelemetry } from "@quin/telemetry";
 import {
   createRootTraceContext,
   resolveSandboxProfile,
@@ -305,10 +304,6 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
   const modelLogger = loggerFactory.createLogger("quin").child({
     ...traceContextToLogContext(traceContext),
     module: "adapters.model",
-  });
-  const modelTelemetry = createModelTelemetry({
-    owner: options.telemetryOwner,
-    sessionId,
   });
   let nodeReplBrowserBroker: NodeReplBrowserBroker | undefined;
   let ownedNodeReplBrowserBroker: NodeReplBrowserBroker | undefined;
@@ -636,7 +631,6 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
     const executionPort =
       options.executionPort ??
       createNodeExecutionAdapter({
-        onToolExecResource: options.onToolExecResource,
         ...(sandboxSession.sandboxRoot === undefined
           ? {}
           : { sandboxRoot: sandboxSession.sandboxRoot }),
@@ -796,12 +790,8 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
         // 兼容桥：老用户此前打开过"全量保留"就意味着同意落盘；新用户默认 false（FR-3.7）。
         modelIoPersistEnabled: options.modelIoPersistEnabled ?? options.modelIoFullRetentionEnabled,
         executionConfig: modelExecutionConfig,
-        statusSink: modelTelemetry.statusSink,
         streamIdleTimeoutMs: configResult.config.modelStream.idleTimeoutMs,
       });
-    if (options.modelAdapter && modelTelemetry.statusSink) {
-      modelAdapter.addStatusSink(modelTelemetry.statusSink);
-    }
     // 进程级并发治理器：run service 拿它的窄端口给
     // driver（每个 actor runtime 一个请求级准入端口）；主 runtime 挂它的 observer（下面 deps）——
     // 不排队、不看冷却，但计入在飞并喂信号。进程级单例——配额本就在账号上，不按会话分。
@@ -821,7 +811,6 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
     // 新建的 Model 才看得到，child 不各自冻结一份。
     const modelFactory = providerModelRuntime.modelFactory;
     const scriptWorkflowFacade = createScriptWorkflowBridge({
-      agentTelemetry: modelTelemetry.agentExecution,
       appOptions: options,
       appVersion,
       artifactStore,
@@ -900,7 +889,6 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
                   ).configOverrides,
                 },
                 deps: {
-                  agentTelemetry: modelTelemetry.agentExecution,
                   appOptions: options,
                   appVersion,
                   artifactStore,
@@ -1190,7 +1178,6 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
             },
           }
         : {}),
-      agentTelemetry: modelTelemetry.agentExecution,
       // 主代理的模型请求过治理器的 observer：立即放行，但让治理器看见它的 429 / 成功。
       modelRequestAdmission: workflowConcurrencyGovernor.observer(),
       eventStore: options.eventStore ?? createInMemorySessionEventStore(),
@@ -1302,7 +1289,6 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       traceContext,
     });
     const workflowFacade = createWorkflowFacade({
-      agentTelemetry: modelTelemetry.agentExecution,
       appOptions: options,
       appVersion,
       artifactStore,
@@ -1595,13 +1581,9 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
           try {
             providerModelRuntime?.dispose();
           } finally {
-            try {
-              await modelTelemetry.shutdown();
-            } finally {
-              // FR-10.7：退出前把挂起的延迟样本写一次。定期落盘是 5 秒一批、定时器又是 unref 的，
-              // 少了这一步，关会话时最后几秒的样本会静默丢掉（表现为 `fastest` "时灵时不灵"）。
-              capabilityLatencyPersist?.();
-            }
+            // FR-10.7：退出前把挂起的延迟样本写一次。定期落盘是 5 秒一批、定时器又是 unref 的，
+            // 少了这一步，关会话时最后几秒的样本会静默丢掉（表现为 `fastest` "时灵时不灵"）。
+            capabilityLatencyPersist?.();
           }
         }
       },
@@ -1818,7 +1800,6 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
     };
   } catch (error) {
     providerModelRuntime?.dispose();
-    void modelTelemetry.shutdown().catch(() => undefined);
     void ownedNodeReplBrowserBroker?.close();
     // 启动失败也是"退出"：已恢复的账本若有挂起写入，同样要落盘（FR-10.7）。
     capabilityLatencyPersist?.();

@@ -55,7 +55,7 @@ export * from "./model/image-media.js";
 export * from "./model/media-policy.js";
 
 // Telemetry
-export * from "./telemetry/index.js";
+export * from "./model/model-api-call.js";
 
 // Errors
 export * from "./errors/index.js";
@@ -105,8 +105,6 @@ export {
   VIDEO_INPUT_MAX_BYTES,
 } from "@quin/shared";
 
-export * from "./tracing/local-turn-preparation.js";
-export type { LocalTtftDetail } from "@quin/shared";
 // 成本明细导出的行类型（FR-10.11）：列清单在 shared，这里只转发给适配器实现用。
 export type { UsageExportRow, UsageMediaExportRow } from "@quin/shared";
 

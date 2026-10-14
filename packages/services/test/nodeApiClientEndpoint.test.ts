@@ -54,7 +54,7 @@ describe("NodeApiClient endpoint rewriting", () => {
     expect(quinHeaders.get("X-OpenRouter-Categories")).toBeNull();
     expect(quinHeaders.get("HTTP-Referer")).toBe("https://www.quinwork.com");
     expect(quinHeaders.get("X-App-Version")).toBeNull();
-    expect(quinHeaders.get("X-Quin Work-App-Version")).toBeTruthy();
+    expect(quinHeaders.get("X-Quin-App-Version")).toBeTruthy();
     expect(quinHeaders.get("X-Platform")).toBe(`${process.platform}-${process.arch}`);
     expect(quinHeaders.get("X-Release-Channel")).toBeTruthy();
     expect(quinHeaders.get("X-Client-Language")).toBeTruthy();
@@ -171,7 +171,7 @@ describe("NodeApiClient endpoint rewriting", () => {
       "X-Client-Timezone": "Asia/Shanghai",
       "X-Os-Category": "macos",
       "X-Os-Version": "Darwin 25.0.0",
-      "X-Quin Work-App-Version": "2.14.0",
+      "X-Quin-App-Version": "2.14.0",
     });
   });
 });

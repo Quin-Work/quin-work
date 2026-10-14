@@ -285,9 +285,6 @@ async function handleCompactSummaryStreamFailure(
     ...input.request,
     modelCall: {
       ...input.request.modelCall,
-      attributes: {
-        ...input.request.modelCall?.attributes,
-      },
       callCause: "fallback_replacement" as const,
       logicalCallId: crypto.randomUUID(),
       previousLogicalCallId: input.request.modelCall?.logicalCallId,

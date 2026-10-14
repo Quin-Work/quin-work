@@ -4,15 +4,10 @@ import { createNodeModelSelectionFacade } from "@quin/provider-node";
 import { createNodeLoggerFactory } from "@quin/adapters/logging";
 import {
   createMcpAdapterConnectionPool,
-  createMcpTelemetryTracker,
+  createMcpProcessRegistry,
   type McpConnectionPool,
-  type McpTelemetryTracker,
+  type McpProcessRegistry,
 } from "@quin/adapters/mcp";
-import {
-  quinProtocolNotifications,
-  type QuinMcpResourceSample,
-  type QuinMcpTelemetryEvent,
-} from "@quin/shared";
 import type { SqliteSessionStore } from "@quin/adapters/storage";
 import { traceContextToLogContext, createRootTraceContext } from "@quin/contracts";
 import type { McpPort, ModelSelection } from "@quin/contracts";
@@ -46,10 +41,7 @@ import {
 import { QuinProtocolAgentServer } from "./quin-protocol/server.js";
 import { QuinProtocolNdjsonConnection } from "./quin-protocol/transport.js";
 import { cleanupProtocolRuntime } from "./quin-protocol/runtime-cleanup.js";
-import { startProtocolResourceSampler } from "./quin-protocol/resource-sampler.js";
 import { acquireProtocolStartupResource } from "./quin-protocol/startup-resource.js";
-import { prepareQuinTelemetryEnv, shutdownQuinTelemetry } from "./telemetry-bootstrap.js";
-import type { QuinProcessResourceSampler } from "./process-resource-sampler.js";
 
 export function applyProtocolPresentationSurface(
   options: Omit<QuinAppOptions, "providerRegistry">,
@@ -128,10 +120,7 @@ export async function runQuinProtocolAgent(
   let nodeReplBrowserBroker: NodeReplBrowserBroker | undefined;
   let mcpConnectionPool: McpConnectionPool | undefined;
   let mcpPort: McpPort | undefined;
-  let mcpTelemetryTracker: McpTelemetryTracker | undefined;
-  let mcpResourceSink: ((samples: QuinMcpResourceSample[]) => void) | undefined;
-  let mcpTelemetrySink: ((event: QuinMcpTelemetryEvent) => void) | undefined;
-  let processResourceSampler: QuinProcessResourceSampler | undefined;
+  let mcpProcessRegistry: McpProcessRegistry | undefined;
   let providerRegistryRuntime:
     | Awaited<ReturnType<typeof startProcessProviderRegistryRuntime>>
     | undefined;
@@ -169,27 +158,9 @@ export async function runQuinProtocolAgent(
       module: "bootstrap.quin_protocol",
       providerCount: providerRegistryRuntime.snapshot.registry.providers.length,
     });
-    const runtimeSurface = resolveProtocolRuntimeSurface(runtimeEnv);
-    const telemetryEnv = await acquireProtocolStartupResource({
-      signal: options.lifecycle?.signal,
-      logger,
-      disposeLate: () => shutdownQuinTelemetry(),
-      create: () =>
-        prepareQuinTelemetryEnv(runtimeEnv, {
-          cliVersion: options.version,
-          productVersion: options.env?.QUIN_APP_VERSION,
-          runtimeSurface,
-        }),
-    });
-    const telemetryDeviceMid = telemetryEnv.QUIN_TELEMETRY_DEVICE_MID;
-    mcpTelemetryTracker =
-      configResult.config.features.mcp === false
-        ? undefined
-        : createMcpTelemetryTracker({
-            idSalt: telemetryDeviceMid ?? traceContext.traceId,
-            onEvent: (event) => mcpTelemetrySink?.(event),
-            onResourceSamples: (samples) => mcpResourceSink?.(samples),
-          });
+    // MCP 子进程归属登记表：只服务本机资源管理器的 `process/childProcesses` 查询。
+    mcpProcessRegistry =
+      configResult.config.features.mcp === false ? undefined : createMcpProcessRegistry();
     const providerEndpointRoutingPort =
       options.providerEndpointRoutingPort ??
       resolveProcessProviderEndpointRoutingPort({
@@ -264,7 +235,7 @@ export async function runQuinProtocolAgent(
               caCertFile: configResult.config.network.caCertFile,
             },
             officialMcpAuth,
-            telemetry: mcpTelemetryTracker,
+            processRegistry: mcpProcessRegistry,
             workingDirectory: options.cwd,
           });
     mcpPort = mcpConnectionPool?.acquireLease({ leaseId: "protocol-settings" });
@@ -289,11 +260,7 @@ export async function runQuinProtocolAgent(
               selectionIssue: view.selectionIssue,
             };
           },
-          env: {
-            ...telemetryEnv,
-            ...appOptions.env,
-            ...(telemetryDeviceMid ? { QUIN_TELEMETRY_DEVICE_MID: telemetryDeviceMid } : {}),
-          },
+          env: { ...appOptions.env },
           ...(nodeReplBrowserBroker ? { nodeReplBrowserBroker } : {}),
           ...(mcpConnectionPool
             ? {
@@ -306,14 +273,12 @@ export async function runQuinProtocolAgent(
             : {}),
           providerEndpointRoutingPort,
           sourceTitle: "electron",
-          onToolExecResource: (params) =>
-            connection.send({ method: quinProtocolNotifications.toolExecResource, params }),
         }),
       cwd: options.cwd,
       env: options.env,
       loggerFactory,
       mcpPort,
-      mcpTelemetry: mcpTelemetryTracker,
+      mcpProcessRegistry,
       sessionStore,
       syncAccountProviderConfig: activeProviderRegistryRuntime.syncAccountProviderConfig,
       refreshProviderRegistry: async (reason) => {
@@ -352,26 +317,7 @@ export async function runQuinProtocolAgent(
       takePostResponseBatch: (requestId) => server.takePostResponseBatch(requestId),
     });
     server.setNotificationSink((notification) => connection.send(notification));
-    mcpResourceSink = (samples) =>
-      connection.send({
-        method: quinProtocolNotifications.mcpResourceSamples,
-        params: samples,
-      });
-    mcpTelemetrySink = (event) => {
-      // 五分钟资源通知取代旧内存通知；tracker 内部孤儿事实仍保留原判据。
-      if (event.kind === "memory") return;
-      connection.send({
-        method: quinProtocolNotifications.mcpTelemetry,
-        params: event,
-      });
-    };
     connection.start();
-    mcpTelemetryTracker?.start();
-    processResourceSampler = startProtocolResourceSampler(
-      server,
-      (message) => connection.send(message),
-      logger,
-    );
     startupTimer.complete("Quin Protocol agent startup completed", {
       event: "quin_protocol.startup.completed",
       stage: "total",
@@ -393,8 +339,6 @@ export async function runQuinProtocolAgent(
       logger,
       deadlineAt: options.lifecycle?.deadlineAt,
       server: serverForCleanup,
-      processResourceSampler,
-      mcpTelemetryTracker,
       nodeReplBrowserBroker,
       mcpPort,
       mcpConnectionPool,
@@ -408,13 +352,4 @@ export async function runQuinProtocolAgent(
       status: "completed",
     });
   }
-}
-
-function resolveProtocolRuntimeSurface(
-  env: NodeJS.ProcessEnv,
-): "desktop_local_host" | "remote_workspace_host" {
-  // Bug 根因：入口曾无条件覆盖 Host 注入值，远程 SSH/WSL/容器 Trace 被归入本地 Desktop。
-  return env.QUIN_TELEMETRY_RUNTIME_SURFACE?.trim() === "remote_workspace_host"
-    ? "remote_workspace_host"
-    : "desktop_local_host";
 }

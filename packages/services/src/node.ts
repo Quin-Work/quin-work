@@ -17,7 +17,6 @@ import {
   CAPABILITY_LATENCY_LEDGER_FILE,
   createCapabilityLatencyLedgerPersister,
   loadCapabilityLatencyLedgerSync,
-  textLatencySampleFromFacts,
   type CapabilityRoutingStrategy,
   type ProviderId,
 } from "@quin/provider";
@@ -164,8 +163,10 @@ export { createFileWatcherService } from "./fileWatcher/fileWatcherService.js";
 export { createOAuthService } from "./oauth/oauthService.js";
 export { createOAuthProviderLogoutHandler } from "./oauth/oauthProviderLogout.js";
 export { OAuthCredentialRepo } from "./oauth/repo/oauthCredentialRepo.js";
-export { createTelemetryCore, ensureTelemetryDeviceMid } from "./telemetry/telemetryCore.js";
-export type { EnsureTelemetryDeviceMidOptions } from "./telemetry/telemetryCore.js";
+// 设备身份（deviceMid）是 `X-Device-Mid` 计费 header 的来源，与遥测上报无关；
+// 远端 quin-server 的 stdio entry 启动时靠它补齐身份文件。
+export { ensureTelemetryDeviceMid } from "./device/deviceMid.js";
+export type { EnsureDeviceMidOptions as EnsureTelemetryDeviceMidOptions } from "./device/deviceMid.js";
 export type { AccountRequestAuthResolver } from "./model-provider/accountProviderRequestAuthService.js";
 export { createAccountProviderCredentialStore } from "./model-provider/accountProviderCredentialStore.js";
 export type {
@@ -322,12 +323,6 @@ export {
   createLocalConversationShareArtifactSource,
   createRemoteConversationShareArtifactSource,
 } from "./conversation-share/conversationShareArtifactSource.js";
-export {
-  isTelemetryEnabled,
-  isTelemetryResolved,
-  resolveTelemetryEnabled,
-  type ResolveTelemetryOptions,
-} from "./telemetry/telemetryPolicy.js";
 export { createNodeApiClient, NodeApiClient } from "./providers/api/nodeApiClient.js";
 export {
   createHostApiNetworkTransport,
@@ -468,7 +463,6 @@ import { createCredentialService } from "./credential/credentialService.js";
 import { createBroadcastService } from "./broadcast/broadcastService.js";
 import { createQuinAgentService } from "./agent-runtime/quinAgentService.js";
 import type { QuinAgentCommandResolver } from "./agent-runtime/quinAgentProcessManager.js";
-import { buildAgentTelemetrySpawnEnv } from "./agent-runtime/agentTelemetryEnv.js";
 import { resolveQuinAgentPresentationSurface } from "./agent-runtime/quinAgentPresentationSurface.js";
 import { createQuinTaskServiceAdapter } from "./agent-runtime/quinTaskServiceAdapter.js";
 import { createQuinSessionService } from "./session-runtime/quinSessionService.js";
@@ -657,14 +651,12 @@ import {
   CUA_APP_GRANTS_CHANGED_CHANNEL,
   DEFAULT_SANDBOX_PRESETS,
   formatLogPrefix,
-  isCredentialDecryptError,
   isStartPlanModelProviderId,
   OFF_PEAK_PROVIDER_IDS,
   BIGMODEL_PROVIDER_ID,
   type ProviderFamilyDomain,
   type ServiceAuthorityMode,
   resolveRuntimeQuinEndpointOrigin,
-  resolveSafeTelemetryHostname,
   type BrowserBackendDescriptor,
   type BrowserClientMode,
   type BrowserCommand,
@@ -674,7 +666,6 @@ import {
   QUIN_CUA_PLUGIN_AUTHORITY_ENV_KEY,
   type QuinAutomation,
   type QuinAutomationRun,
-  getCapturedQuinAgentTelemetryEnv,
   QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
   QUIN_ENV,
   ZAI_PROVIDER_ID,
@@ -1360,10 +1351,13 @@ export function createLocalServices(options: {
   ) => void;
   serviceAuthorityMode?: ServiceAuthorityMode;
   cuaProductMcpServerResolver?: CuaProductMcpServerResolver;
-  agentTelemetry?: {
-    getDeviceMid?: () => string | undefined;
-    runtimeSurface?: "desktop_local_host" | "remote_workspace_host";
-  };
+  /**
+   * 该 Host 运行在哪个过程面。决定 Desktop 呈现能力（见 resolveQuinAgentPresentationSurface），
+   * 是装配事实而不是可选项：普通 HTTP/manual app-server 不传，保持 terminal 语义。
+   */
+  runtimeSurface?: "desktop_local_host" | "remote_workspace_host";
+  /** 设备身份读取入口；marketing touch 请求按它带 `X-Device-Mid`（缺省时由该服务自行降级）。 */
+  deviceMid?: () => string | undefined;
   /** browser-use 执行桥（host→main WebContentsView+CDP）；desktop host 注入，缺省则 browser 不可用。 */
   browserControlExecutor?: {
     list(input: {
@@ -1488,7 +1482,7 @@ export function createLocalServices(options: {
   let handleOAuthProviderLogout: ReturnType<typeof createOAuthProviderLogoutHandler> | null = null;
   const oauthCredentialRepo = new OAuthCredentialRepo(credentialService, {
     onCorruptOAuthSessionCleared: async (providers) => {
-      // telemetry 之外的后台路径可能先读到损坏 OAuth 凭据。
+      // 后台路径可能先读到损坏 OAuth 凭据。
       // 这类恢复也必须等价于 logout，复用同一 handler 清理派生模型 provider key。
       await Promise.all(
         providers.map((provider) => handleOAuthProviderLogout?.(provider) ?? Promise.resolve()),
@@ -1687,8 +1681,6 @@ export function createLocalServices(options: {
    *
    * 进程级单例、与四个媒体端口共用同一份实现（`@quin/provider` 的
    * `createCapabilityLatencyLedger`）：同样的"只记成功、取中位数、样本不足即未知"。
-   * 数据来源是本进程收到的 local TTFT 事实（见 `onLocalTtftFacts`），因此
-   * **不依赖任何界面开着**——这正是之前缺的那个常驻入口。
    *
    * 之所以放在 providerRuntime 之前：模型推荐在 `getView()` 时就要读它。
    *
@@ -2309,7 +2301,7 @@ export function createLocalServices(options: {
       : {}),
     commandResolver: options?.quinAgentCommandResolver,
     presentationSurface: resolveQuinAgentPresentationSurface({
-      runtimeSurface: options?.agentTelemetry?.runtimeSurface,
+      runtimeSurface: options?.runtimeSurface,
       serviceAuthorityMode: options?.serviceAuthorityMode,
       desktopContextPromptEnabled,
     }),
@@ -2397,10 +2389,10 @@ export function createLocalServices(options: {
           },
         }
       : {}),
-    // FR-4.7：破坏性工具执行的审计**只能在 host 落盘**——fact 的 emitter 要有 renderer
+    // FR-4.7：破坏性工具执行的审计**只能在 host 落盘**——事实的 emitter 要有 renderer
     // 订阅才送达，而"用户没开着会话"同样必须留痕。判定与事件构造是纯函数（可单测），
     // 这里只负责接线；未开审计的装配拿到 undefined sink → 整体 no-op。
-    onConversationTelemetryFact: ({ fact }) => {
+    onConversationActivityFact: ({ fact }) => {
       const destructiveAudit = destructiveToolAuditInputFromFact(fact);
       if (destructiveAudit) {
         void recordDestructiveToolAudit(appendAudit, destructiveAudit);
@@ -2410,20 +2402,6 @@ export function createLocalServices(options: {
       // 理由与上面那条相同——"谁在什么时候想做什么、被哪条规则拦下"不能只在会话开着时才有。
       const sandboxDenial = sandboxDenialAuditInputFromFact(fact);
       if (sandboxDenial) void recordSandboxDenialAudit(appendAudit, sandboxDenial);
-    },
-    // FR-10.7（文本轴）：把每次模型请求的首字耗时记进**进程级**文本延迟账本。
-    // 与四个媒体端口共用同一个账本实现：同样的"只记成功、取中位数、样本不足即未知"口径。
-    onLocalTtftFacts: ({ facts }) => {
-      const sample = textLatencySampleFromFacts(facts);
-      if (sample) {
-        textLatency.record({
-          capability: "text",
-          durationMs: sample.durationMs,
-          providerId: sample.providerId as ProviderId,
-        });
-        // 攒样本很频繁（每次模型请求一条），所以落到"定期写"而不是逐条写；见 persister 注释。
-        textLatencyPersister.schedule();
-      }
     },
     // 设置页的 HTTP 代理、No Proxy + 自定义 CA 按 spawn 时读取注入 agent 子进程 env，
     // 覆盖模型 API / MCP / Bash 出口流量并信任用户显式配置的证书；改动后下次启动 agent 生效。
@@ -2462,16 +2440,6 @@ export function createLocalServices(options: {
           }
         }
       }
-      const telemetryEnv = getCapturedQuinAgentTelemetryEnv();
-      const telemetryConfigured = Boolean(
-        telemetryEnv.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT || telemetryEnv.OTEL_EXPORTER_OTLP_ENDPOINT,
-      );
-      const telemetryProfile = telemetryConfigured
-        ? await oauthCredentialRepo.loadActiveUserProfile().catch(() => null)
-        : null;
-      const telemetryDeviceMid = telemetryConfigured
-        ? options?.agentTelemetry?.getDeviceMid?.()?.trim()
-        : undefined;
       // Host 是旧配置迁移的唯一写入者。Agent spawn 前等待初始化完成，避免 Worker
       // 先拿到尚不存在的 provider_config.json 并发布短暂空 Registry。
       await providerConfigRuntime.start();
@@ -2492,12 +2460,6 @@ export function createLocalServices(options: {
         // broker 凭据（socket/token）注入 agent spawn env，让内置 quin-cua plugin 的
         // computer-use MCP server 经 __quin-plugin-host 恢复 token 后连上 broker。
         ...cuaProductHelperEnv,
-        ...buildAgentTelemetrySpawnEnv({
-          deviceMid: telemetryDeviceMid,
-          runtimeSurface: options?.agentTelemetry?.runtimeSurface ?? "remote_workspace_host",
-          telemetryEnv,
-          userId: telemetryProfile?.id,
-        }),
         ...createNodeProviderRuntimePathEnv({
           // Built-in Active 路径按当前 Endpoint 隔离，不能通过同步的固定路径
           // getter 读取；Agent spawn 必须等待本轮 Endpoint Source 完成解析和物化。
@@ -2729,7 +2691,7 @@ export function createLocalServices(options: {
       createMarketingTouchService({
         apiClient,
         getToken: () => credentialService.load("quinjwttoken"),
-        getDeviceMid: () => options?.agentTelemetry?.getDeviceMid?.(),
+        getDeviceMid: () => options?.deviceMid?.(),
         baseUrl: buildRuntimeQuinApiUrl(process.env, "/"),
         appVersion: QUIN_VERSION,
         onSnapshot: (snapshot) => marketingAssets.accept(snapshot),
@@ -2838,8 +2800,6 @@ export function createLocalServices(options: {
           }),
           resolveCodingPlanSupport: () =>
             resolveOffPeakCodingPlanSupport(offPeakCredentialResolverDeps),
-          resolveTelemetryProviderName: async () =>
-            resolveSafeTelemetryHostname(await originResolver.resolveOrigin()),
           resolveModelSelection: async (input) => {
             await providerRuntime.start();
             const support = await resolveOffPeakCodingPlanSupport(offPeakCredentialResolverDeps);
@@ -3092,84 +3052,6 @@ export function createLocalServices(options: {
   }
 
   return services;
-}
-
-export function createTelemetryUserIdLoader(
-  credentialService: Pick<ICredentialService, "load">,
-): () => Promise<string> {
-  const log = createServiceLogger("telemetry-user-id");
-  return async () => {
-    try {
-      const activeProvider = (await credentialService.load("oauth:active_provider"))?.trim() ?? "";
-      if (!activeProvider) {
-        return "";
-      }
-
-      const rawUserInfo = await credentialService.load(`oauth:${activeProvider}:user_info`);
-      return readTelemetryOAuthUserId(rawUserInfo);
-    } catch (error) {
-      if (!isCredentialDecryptError(error)) {
-        throw error;
-      }
-
-      // Bugfix: telemetry 只是只读 userId 上报入口，不能抢在 host OAuthService 前
-      // 对损坏凭据做半套清理；否则会漏掉派生模型 provider key 的 logout 收口。
-      log.warn(undefined, "skip telemetry user id: OAuth credential decrypt failed", error);
-      return "";
-    }
-  };
-}
-
-/** 仅给同一事件账号返回当前 Quin JWT；不缓存、不修改登录凭据。 */
-export function createTelemetryAuthorizationLoader(
-  credentialService: Pick<ICredentialService, "load">,
-): (userId: string) => Promise<string | null> {
-  return async (userId) => {
-    if (!userId) return null;
-    try {
-      const provider = (await credentialService.load("oauth:active_provider"))?.trim();
-      if (provider !== "zai" && provider !== "bigmodel") return null;
-      const readUserId = async () =>
-        readTelemetryOAuthUserId(await credentialService.load(`oauth:${provider}:user_info`));
-      if ((await readUserId()) !== userId) return null;
-      const jwt = (await credentialService.load("quinjwttoken"))?.trim();
-      // 退出/切账号可能发生在异步读取期间；禁止将旧身份的 token 附到其他账号事件上。
-      if (
-        (await credentialService.load("oauth:active_provider"))?.trim() !== provider ||
-        (await readUserId()) !== userId
-      )
-        return null;
-      return jwt && /^[\x21-\x7e]+$/.test(jwt) ? `Bearer ${jwt}` : null;
-    } catch {
-      return null;
-    }
-  };
-}
-
-export function createTelemetryMarketingParamsLoader(
-  credentialService: ICredentialService,
-): () => Promise<import("@quin/shared").OAuthLoginAttribution | null> {
-  // 恢复原因：固定返回 null 会丢掉已保存的渠道归因，数仓应读取 OAuth 的同一份事实。
-  const repo = new OAuthCredentialRepo(credentialService);
-  return () => repo.loadLoginAttribution();
-}
-
-function readTelemetryOAuthUserId(rawUserInfo: string | null): string {
-  if (!rawUserInfo) {
-    return "";
-  }
-
-  try {
-    const parsed = JSON.parse(rawUserInfo) as {
-      id?: unknown;
-      user_id?: unknown;
-    };
-    const id = typeof parsed.id === "string" ? parsed.id : "";
-    const userId = typeof parsed.user_id === "string" ? parsed.user_id : "";
-    return id.trim() || userId.trim();
-  } catch {
-    return "";
-  }
 }
 
 export function disposeServiceResources(services: ServiceCollection): void {

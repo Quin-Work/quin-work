@@ -1,4 +1,4 @@
-import { beginLocalTurnPreparation } from "@quin/contracts";
+import { ModelApiActorKind } from "@quin/contracts";
 import { runWithModelInvocationContext, traceContextToLogContext } from "../deps.js";
 import type { ModelReasoningContentBlock, ModelToolCall, ModelUsage, ToolCallId } from "../deps.js";
 import {
@@ -16,7 +16,11 @@ import {
   projectMessagesForMediaBudget,
   readRawFinishReason,
 } from "../helpers/index.js";
-import type { RunModelTextRequestOptions, RuntimeModelTextResult } from "../types.js";
+import type {
+  AgentRuntimeConfig,
+  RunModelTextRequestOptions,
+  RuntimeModelTextResult,
+} from "../types.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import { modelRequestTokenLimitLogContext } from "./model-token-limits.js";
 import { createModelStreamingEventQueue } from "./model-streaming-event-queue.js";
@@ -25,6 +29,21 @@ import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-h
 import { isOutputTokenLimitFinishReason } from "./turn-output-token-continuation.js";
 
 const TOOL_INPUT_STREAM_DELTA_FALLBACK_FLUSH_CHARS = 4096;
+
+/**
+ * 由会话类型推导模型调用的执行者归因。
+ * 子 Agent 与 workflow child 不能被归到主 Agent，否则同一 provider 视角下的
+ * 调用来源会失真。
+ */
+function actorKindFromTaskType(
+  taskType: AgentRuntimeConfig["taskType"],
+): ModelApiActorKind {
+  if (taskType === "subagent_child") return ModelApiActorKind.Subagent;
+  if (taskType === "workflow_child" || taskType === "nested_workflow_child") {
+    return ModelApiActorKind.WorkflowChild;
+  }
+  return ModelApiActorKind.MainAgent;
+}
 
 function hasToolInputLineBreak(value: string): boolean {
   return (
@@ -36,7 +55,6 @@ export async function runModelTextRequest(
   this: AgentRuntimeInternal,
   options: RunModelTextRequestOptions,
 ): Promise<RuntimeModelTextResult> {
-  const finishAssembly = beginLocalTurnPreparation(options.traceContext, "request_assembly");
   const model = options.model;
   const executionModelSelection = {
     providerId: model.providerId,
@@ -84,17 +102,10 @@ export async function runModelTextRequest(
       // 普通 Agent Step 以前只靠 metadata.querySource 在 Adapter 中反推
       // operation/actor；元数据一旦改名或缺失，就会误记为 tool_internal_model_call。
       // Runtime 已经拥有原始执行语义，应在请求边界直接声明，旧映射只作兼容兜底。
-      actorKind: this.agentTelemetry.actorKind,
+      actorKind: actorKindFromTaskType(this.config.taskType),
       operation: "agent_step" as const,
       operationId: projectedOptions.traceContext.spanId,
-      ...(projectedOptions.streamRecovery
-        ? {
-            callCause: "recovery" as const,
-            attributes: {
-              streamRecoveryNumber: projectedOptions.streamRecovery.retryNumber,
-            },
-          }
-        : {}),
+      ...(projectedOptions.streamRecovery ? { callCause: "recovery" as const } : {}),
     },
     statusSink: this.createModelStatusSink(projectedOptions.traceContext, projectedOptions.events, {
       ...(projectedOptions.onModelNetworkStatus
@@ -227,7 +238,6 @@ export async function runModelTextRequest(
   const modelStream = runWithModelInvocationContext(modelInvocationContext, () =>
     model.streamText(modelRequest),
   );
-  finishAssembly();
   try {
     for await (const event of modelStream) {
       switch (event.type) {

@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- desktop runtime/env 解析需要集中维护 main/host/remote assets 的启动边界，拆分会扩大远程连接回归面。 */
+/* @brand-check-exempt: 本文件实现「旧遥测环境变量过滤」，必须逐字列出 ZCode / Luan 时代的变量名前缀才能把它们挡在子进程之外。 */
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve, win32 } from "node:path";
@@ -19,7 +20,6 @@ import {
   resolveRuntimeQuinEndpointOrigin,
   resolveZaiBusinessBaseUrl,
   normalizeDynamicWorkflowMode,
-  readQuinAgentTelemetryEnv,
   sanitizeQuinRuntimeEnv,
   type QuinRuntimeEnv,
 } from "@quin/shared";
@@ -35,8 +35,6 @@ import {
   type ResolveRemoteCdnOptions,
 } from "./remoteCdn.js";
 import { getElectronAppPath, isElectronAppPackaged } from "./desktopElectronApp.js";
-
-declare const __QUIN_PACKAGED_AGENT_TELEMETRY_ENV__: Readonly<Record<string, string>> | undefined;
 
 const isLocalDevelopmentRuntime = !isElectronAppPackaged();
 export const desktopRuntimeEnv: QuinRuntimeEnv = isLocalDevelopmentRuntime
@@ -152,9 +150,74 @@ function resolveWorkspaceRootForEnvFiles(): string | null {
     : null;
 }
 
+/**
+ * 旧遥测环境变量的前缀清单。
+ *
+ * 为什么要在 Main -> Host 的子进程边界主动丢弃（而不是只靠上游不注入）：
+ * 1. Quin Work 的产品要求是**完全不包含任何监控与遥测**。上游 ZCode / Luan Work 时代的
+ *    `QUIN_TELEMETRY_*`、`ZCODE_TELEMETRY_*`、`LUAN_TELEMETRY_*` 以及 ARMS / OTLP 连接
+ *    变量，仍可能由用户 shell、启动脚本、IDE 或旧版安装残留带进 Main 进程；
+ * 2. 只删掉「自己注入」的那几行，并不能阻止**外部环境**把这些变量原样继承给 Agent、
+ *    Bash、MCP 与工具子进程 —— 那等于把已移除的上报链路重新打开；
+ * 3. 因此这里采用「前缀黑名单、命中即丢弃」的 fail-closed 口径：后续即便上游再次新增
+ *    遥测变量名（`*_TELEMETRY_*` / `*_ARMS_*` / `OTEL_*`）也会被一并拦下，无需再回来补名单。
+ */
+const LEGACY_TELEMETRY_ENV_PREFIXES = [
+  "QUIN_TELEMETRY_",
+  "ZCODE_TELEMETRY_",
+  "LUAN_TELEMETRY_",
+  "QUIN_ARMS_",
+  "ZCODE_ARMS_",
+  "LUAN_ARMS_",
+  // ARMS RUM 的裸前缀（历史版本用它注入 license key / endpoint）。
+  "ARMS_",
+  // OpenTelemetry 是上面各套上报链路共用的传输通道，单独兜底以防只换前缀不换传输。
+  "OTEL_",
+  // 构建期曾用于把 Agent 的 OTLP 连接配置编译进 Main。
+  "QUIN_PACKAGED_AGENT_OTEL_",
+] as const;
+
+/** 不带 TELEMETRY_ 前缀、历史上用来总开关上报的键名。 */
+const LEGACY_TELEMETRY_ENV_EXACT_KEYS = [
+  "QUIN_MODEL_TELEMETRY_ENABLED",
+  "QUIN_TELEMETRY",
+  "ZCODE_TELEMETRY",
+  "LUAN_TELEMETRY",
+] as const;
+
+/** 判断单个环境变量名是否属于应被丢弃的旧遥测/监控变量（大小写不敏感）。 */
+export function isLegacyTelemetryEnvKey(key: string): boolean {
+  const upperKey = key.toUpperCase();
+  return (
+    LEGACY_TELEMETRY_ENV_EXACT_KEYS.some((candidate) => candidate === upperKey) ||
+    LEGACY_TELEMETRY_ENV_PREFIXES.some((prefix) => upperKey.startsWith(prefix))
+  );
+}
+
+/**
+ * 过滤出可以继续向下传递的环境变量。
+ *
+ * 调用点是 Main 构造子进程 env 的**唯一入口**（`buildHostProcessEnv`），因此 Agent/Host
+ * 及其派生的 Bash、MCP、工具子进程都不可能再看到旧遥测变量。纯函数、不读取 `process.env`，
+ * 便于单测直接覆盖。
+ */
+export function filterLegacyTelemetryEnv<T extends Record<string, string | undefined>>(
+  env: T,
+): Record<string, string> {
+  const filtered: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined || isLegacyTelemetryEnvKey(key)) {
+      continue;
+    }
+    filtered[key] = value;
+  }
+  return filtered;
+}
+
 export function loadHostProcessEnvFromLocalFiles(): Record<string, string> {
   if (isElectronAppPackaged()) {
-    return resolvePackagedAgentTelemetryEnv();
+    // 正式安装包没有可读的 .env，也不再从编译期常量里恢复遥测连接配置：返回空对象即可。
+    return {};
   }
 
   const desktopRoot = resolve(import.meta.dirname, "../..");
@@ -197,28 +260,6 @@ export function loadHostProcessEnvFromLocalFiles(): Record<string, string> {
   }
 
   return applySelectedQuinEnvLinks(merged);
-}
-
-export function resolvePackagedAgentTelemetryEnv(
-  compiledEnv:
-    | Readonly<Record<string, string>>
-    | undefined = typeof __QUIN_PACKAGED_AGENT_TELEMETRY_ENV__ === "undefined"
-    ? undefined
-    : __QUIN_PACKAGED_AGENT_TELEMETRY_ENV__,
-): Record<string, string> {
-  if (!compiledEnv) {
-    return {};
-  }
-
-  // 修复原因：开发版通过启动进程继承 OTLP 配置，正式安装包从 Finder/开始菜单启动时没有
-  // 这组运行时环境，Agent 因而静默落入 Noop。构建默认值只允许连接字段进入 Main；
-  // UID、Device MID 和 runtime surface 仍由 Host 的可信运行时上下文生成。
-  return readQuinAgentTelemetryEnv({
-    OTEL_EXPORTER_OTLP_ENDPOINT: compiledEnv.OTEL_EXPORTER_OTLP_ENDPOINT,
-    OTEL_EXPORTER_OTLP_HEADERS: compiledEnv.OTEL_EXPORTER_OTLP_HEADERS,
-    OTEL_SERVICE_NAME: compiledEnv.OTEL_SERVICE_NAME,
-    QUIN_TELEMETRY_RUNTIME_DISTRIBUTION: compiledEnv.QUIN_TELEMETRY_RUNTIME_DISTRIBUTION,
-  });
 }
 
 function resolveDevelopmentMockCdnDir(): string {
@@ -496,10 +537,12 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
     larkCliBinaryPath,
   );
   const dataBaseDir = getDataBaseDir();
-  const rawInheritedEnv = {
+  // 旧遥测变量在进入任何下游计算之前就被丢弃：sanitize、tool-env passthrough 与身份注入
+  // 都只看到过滤后的环境，因此不存在「某个分支又把它们拼回去」的可能。
+  const rawInheritedEnv = filterLegacyTelemetryEnv({
     ...hostProcessLocalEnv,
     ...readDefinedProcessEnv(),
-  };
+  });
   const packagedDesktop = isElectronAppPackaged();
   const bundledCuaHelperAppPath =
     process.platform !== "darwin"
@@ -521,19 +564,6 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
             )
           : undefined;
   const windowsAppInstallDir = resolveWindowsAppInstallDirForDataBaseDirGuard();
-  const agentTelemetryEnv = readQuinAgentTelemetryEnv(rawInheritedEnv);
-  // Desktop 身份由 host 从凭据仓库和本机状态读取后可信注入；外部环境只能配置 OTLP 连接，
-  // 不能伪造 uid/device/runtime surface 或绕过本地 identity state 的隔离边界。
-  for (const key of [
-    "QUIN_TELEMETRY_USER_ID",
-    "QUIN_TELEMETRY_USER_ID_HASH",
-    "QUIN_TELEMETRY_USER_SUBJECT_ID",
-    "QUIN_TELEMETRY_IDENTITY_STATE",
-    "QUIN_TELEMETRY_DEVICE_MID",
-    "QUIN_TELEMETRY_RUNTIME_SURFACE",
-  ]) {
-    delete agentTelemetryEnv[key];
-  }
   const inheritedEnv = applySelectedQuinEnvLinks({
     ...sanitizeQuinRuntimeEnv(rawInheritedEnv),
     ...buildQuinToolEnvPassthroughEnv(rawInheritedEnv),
@@ -555,9 +585,6 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
 
   return {
     ...inheritedEnv,
-    // OTLP 凭据只定向传到 host；host 初始化 services 时会立即捕获并从 process.env 清除，
-    // 后续只在启动 Agent 时短暂注入，不会进入 Bash/MCP/tool env。
-    ...agentTelemetryEnv,
     // Quin 运行时不再使用 NODE_ENV；它会被用户 shell、包管理器和测试框架复用。
     // 这里显式下发 QUIN_RUNTIME_ENV，并在继承环境里清掉 NODE_ENV，避免 host/agent/Bash 被污染。
     [QUIN_RUNTIME_ENV_KEY]: resolveHostProcessNodeEnv(),
@@ -572,8 +599,8 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
     // 模型请求默认 header 由 agent 进程构造，过去只继承 shell env 导致桌面启动时拿不到 app 版本。
     // 这里从 main 进程显式下发，agent 子进程继承 host env 后即可稳定写入请求 header。
     [QUIN_APP_VERSION_ENV]: QUIN_VERSION,
-    // Telemetry 的构建身份必须来自 Desktop 编译期元数据，不能让 Agent 在运行时读取
-    // 工作树或根据安装路径猜测；否则同一产品版本的不同修复包无法在 ARMS 中区分。
+    // 构建身份必须来自 Desktop 编译期元数据，不能让 Agent 在运行时读取工作树
+    // 或根据安装路径猜测；否则同一产品版本的不同修复包无法区分。
     [QUIN_BUILD_COMMIT_ID_ENV]: QUIN_COMMIT,
     ...(dataBaseDir !== homedir() ? { QUIN_DATA_BASE_DIR: dataBaseDir } : {}),
     ...(windowsAppInstallDir ? { [QUIN_WINDOWS_APP_INSTALL_DIR_ENV]: windowsAppInstallDir } : {}),

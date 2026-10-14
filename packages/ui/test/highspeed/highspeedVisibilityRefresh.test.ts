@@ -42,7 +42,6 @@ const mocks = vi.hoisted(() => ({
   layer: {
     acquire: vi.fn((sessionId: string) => ({
       sessionId,
-      openKind: "cold" as const,
       startedAt: 0,
       store: {
         getState: vi.fn(() => ({ snapshot: projectionState.current?.snapshot ?? null })),

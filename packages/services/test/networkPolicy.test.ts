@@ -232,12 +232,3 @@ test("设置与环境合成：任一来源打开即打开，白名单取并集�
   );
 });
 
-test("遥测默认关闭（FR-3.6）：没有 QUIN_TELEMETRY 时编译期开关就是 false", async () => {
-  const { QUIN_TELEMETRY_ENABLED } = await import("@quin/shared");
-  // 测试进程没设 QUIN_TELEMETRY，所以这里必须拿到 false。
-  assert.equal(
-    QUIN_TELEMETRY_ENABLED,
-    false,
-    "FR-3.6 要求遥测默认关闭：改回常量 true 会让这条断言失败",
-  );
-});

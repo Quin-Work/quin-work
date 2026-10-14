@@ -304,7 +304,6 @@ export async function createCoreHttpServer(
     capabilities: {
       desktopContinuous: true,
       websocketRpc: true,
-      processResourceTelemetry: true,
     },
   };
 

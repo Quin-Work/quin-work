@@ -578,8 +578,6 @@ const appSettingsObjectSchema = z.object({
   // FR-3.5：离线模式默认关闭；打开后只允许本机与白名单出网。
   offlineMode: z.boolean().default(false),
   networkAllowlist: nonEmptyStringSchema.optional(),
-  // FR-3.6：遥测默认关闭。
-  telemetryEnabled: z.boolean().default(false),
   // 称呼与身份（N7）：缺省没有配置。
   persona: personaSettingsSchema,
   /** 皮肤设置（外观-皮肤设置）：壁纸/14 区透明度/毛玻璃/动态特效。缺省 = 关闭。 */
@@ -715,7 +713,6 @@ export const appSettingsPatchSchema = z.object({
   httpProxyCaCertPath: nonEmptyStringSchema.optional(),
   offlineMode: z.boolean().optional(),
   networkAllowlist: nonEmptyStringSchema.optional(),
-  telemetryEnabled: z.boolean().optional(),
   /** 称呼与身份（N7）：用户本人级别，同步进 agent 配置的 `persona`。 */
   persona: personaSettingsSchema,
   /** 皮肤设置（外观-皮肤设置）：壁纸/14 区透明度/毛玻璃/动态特效。 */

@@ -9,8 +9,8 @@ import { build } from "esbuild";
  *
  * 事故经过：把两个用 `node:fs` 的 Node-only 模块挂进了「浏览器也会加载的根入口」——
  * `@quin/shared` 的根 index 与 `@quin/services` 的根 index。渲染层沿
- * `@quin/ui/index → App → … → ConversationTelemetryAttachment → @quin/services` 静态加载到
- * `node:fs/promises`，Vite 抛 "externalized for browser compatibility"，**整个应用的 JS 起不来**：
+ * `@quin/ui/index → Root → RootShell → CuaPermissionObservationAttachment → @quin/services`
+ * 静态加载到 `node:fs/promises`，Vite 抛 "externalized for browser compatibility"，**整个应用的 JS 起不来**：
  * 界面只剩 index.html 的静态启动骨架、日志里一行渲染层输出都没有。
  * 它极难定位——类型检查全绿、服务端全绿、单测全绿，只有真跑起来才看得见。
  *

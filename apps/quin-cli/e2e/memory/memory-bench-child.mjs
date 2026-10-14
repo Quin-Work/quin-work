@@ -59,7 +59,6 @@ try {
         ...process.env,
         QUIN_ENV: "test",
         QUIN_STORAGE_DIR: settings.storageRoot,
-        QUIN_MODEL_TELEMETRY_ENABLED: "false",
       },
       skipUserConfig: true,
       loadDotenv: () => ({ keys: [], loaded: false }),

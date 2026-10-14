@@ -398,28 +398,6 @@ describe("ConversationProjectionStore", () => {
 
     await store.connect();
 
-    expect(store.getState().openTiming).toMatchObject({
-      cliSessionRestoreMs: 120,
-      initialFrameEncodeMs: 4,
-    });
-    expect(store.getState().rendererTiming).toMatchObject({
-      initialFrameTransportMs: expect.any(Number),
-      rendererSnapshotApplyMs: expect.any(Number),
-      snapshotAppliedAt: expect.any(Number),
-    });
-    expect(store.getSessionOpenRendererTiming()).toMatchObject({
-      rendererPrepareMs: expect.any(Number),
-      initialFrameTransportMs: expect.any(Number),
-      rendererSnapshotApplyMs: expect.any(Number),
-      snapshotAppliedAt: expect.any(Number),
-    });
-    await store.close();
-  });
-
-  it("从 Renderer acquire 起点计算 prepare timing", async () => {
-    await store.connect({ rendererPrepareStartedAt: performance.now() - 100 });
-
-    expect(store.getSessionOpenRendererTiming().rendererPrepareMs).toBeGreaterThanOrEqual(90);
     await store.close();
   });
 
@@ -1603,7 +1581,6 @@ describe("SessionDataLayer", () => {
 
       const second = layer.acquire("s1");
       await flushMicrotasks();
-      expect(second.openKind).toBe("cold");
       expect(second.store).not.toBe(first.store);
       const window = second.store.getState().snapshot!.rows.window;
       expect(window[0]).toBe(retained[0]);
@@ -1627,8 +1604,6 @@ describe("SessionDataLayer", () => {
     const b = layer.acquire("s1");
     await flushMicrotasks();
     expect(a.store).toBe(b.store);
-    expect(a.openKind).toBe("cold");
-    expect(b.openKind).toBe("warm");
     expect(transport.subscribeCalls).toHaveLength(1);
   });
 
@@ -1655,7 +1630,7 @@ describe("SessionDataLayer", () => {
         expect.arrayContaining([
           expect.arrayContaining([
             "v4 session data lease acquired",
-            expect.objectContaining({ openKind: "cold", refCount: 1, sessionId: "s1" }),
+            expect.objectContaining({ refCount: 1, sessionId: "s1" }),
           ]),
         ]),
       );
@@ -1673,7 +1648,6 @@ describe("SessionDataLayer", () => {
     vi.advanceTimersByTime(10_000);
     const b = layer.acquire("s1");
     expect(b.store).toBe(storeA);
-    expect(b.openKind).toBe("keep_warm");
     expect(transport.unsubscribeCalls).toHaveLength(0);
     b.release();
     // 超时：退订 + 移出注册表。

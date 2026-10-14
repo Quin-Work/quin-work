@@ -14,7 +14,6 @@ export * from "./channels.js";
 export * from "./foundation.js";
 export * from "./ipc.js";
 export * from "./logging-middleware.js";
-export * from "./network-telemetry-middleware.js";
 export * from "./persistent-protocol.js";
 export * from "./protocol.js";
 export * from "./proxy-channel.js";

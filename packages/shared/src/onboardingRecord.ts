@@ -21,14 +21,6 @@ export const onboardingRecordEntrySchema = z.object({
   interfaceMode: onboardingInterfaceModeSchema,
   memoryEnabled: z.boolean().nullable(),
   proactiveSuggestionsEnabled: z.boolean().nullable(),
-  /**
-   * FR-3.6 的首次运行询问结果。
-   *
-   * **可选**：这个字段是后加的，`~/.quin/v2/onboarding-record.json` 里已经躺着没有它的记录。
-   * 写成必填会让旧文件整份校验失败，而那会把老用户重新推进引导流程——为加一个可选项
-   * 付这个代价不值得。缺省语义是"没问过"，与 `null`（问了但跳过）由消费方区分。
-   */
-  telemetryEnabled: z.boolean().nullable().optional(),
   completedAt: z.string().min(1),
   uploadState: z.literal("pending"),
 });

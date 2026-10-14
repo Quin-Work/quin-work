@@ -36,7 +36,7 @@ export function createMarketingTouchService(options: {
       headers: {
         "X-Device-Mid": device,
         "X-Client-Language": localeSchema.parse(locale),
-        "X-Quin Work-App-Version": options.appVersion,
+        "X-Quin-App-Version": options.appVersion,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     };

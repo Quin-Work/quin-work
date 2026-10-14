@@ -4472,16 +4472,6 @@ export const config: WebdriverIO.Config = {
     QUIN_E2E_RUN_ID: E2E_RUN_ID,
     QUIN_ENV: "test",
     ...requestSecurityEndpointEnv(e2eProviderPresetName, upstreamE2EHttpMode),
-    ...(process.env.QUIN_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
-      ? {
-          QUIN_TELEMETRY_PARITY_CAPTURE_PATH: process.env.QUIN_TELEMETRY_PARITY_CAPTURE_PATH,
-        }
-      : {}),
-    ...(process.env.QUIN_TELEMETRY_PARITY_VARIANT?.trim()
-      ? {
-          QUIN_TELEMETRY_PARITY_VARIANT: process.env.QUIN_TELEMETRY_PARITY_VARIANT,
-        }
-      : {}),
   },
   framework: "mocha",
   reporters: ["spec"],

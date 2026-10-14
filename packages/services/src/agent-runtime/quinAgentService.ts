@@ -12,13 +12,11 @@ import {
 } from "@quin/shared";
 import { requestPluginReferenceCatalog } from "#src/agent-runtime/pluginReferenceCatalogRequest.js";
 import {
-  localTtftFactsSchema,
   sessionDebugSnapshotSchema,
-  type LocalTtftFacts,
 } from "@quin/shared";
 /* oxlint-disable eslint(max-lines) -- Quin Protocol transport、通知 wiring 和 app-facing session 方法必须共享同一个 client/emitter 上下文。 */
 import { ensureIndependentPlanSupport } from "./independentPlanSupport.js";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { createTopicResourceBridge } from "./topicResourceBridge.js";
 import { uploadTopicResourceToClient } from "./topicResourceUpload.js";
 import {
@@ -111,10 +109,6 @@ import {
   quinProtocolEmptyResultSchema,
   quinProtocolMethods,
   quinProtocolNotifications,
-  quinMcpTelemetryEventSchema,
-  quinMcpResourceSamplesSchema,
-  quinToolExecResourceSchema,
-  quinProcessResourceSampleSchema,
   quinSessionCloseResultSchema,
   quinSessionCompactResultSchema,
   quinSessionEventsResultSchema,
@@ -147,11 +141,6 @@ import {
   applyDynamicWorkflowUserMode,
   isDynamicWorkflowModeEnabled,
   normalizeDynamicWorkflowMode,
-  type AgentLaneResourceSample,
-  type ProcessResourceCliLane,
-  type QuinMcpTelemetryEvent,
-  type QuinMcpResourceSample,
-  type QuinToolExecResource,
   type QuinPluginOperationProgressNotification,
   type QuinTaskMode,
 } from "@quin/shared";
@@ -295,9 +284,9 @@ import {
   commandPayloadSchemas,
   commandsQueryParamsSchema,
   commandsQueryResultSchema,
+  conversationActivityFactSchema,
   conversationTopic,
   conversationTopicWireCandidateSchema,
-  conversationTelemetryFactSchema,
   cuaPermissionObservationSchema,
   sessionsIndexTopic,
   sessionsIndexTopicWireCandidateSchema,
@@ -342,8 +331,8 @@ import {
   QUIN_ATTACHMENT_FAULT_CODES,
   QuinAttachmentFaultError,
   type CommandAck,
+  type ConversationActivityFact,
   type ConversationTopicWireCandidate,
-  type ConversationTelemetryFact,
   type SessionsIndexTopicWireCandidate,
   type WorkspaceConfigTopicWireCandidate,
   type CommandEnvelope,
@@ -1059,31 +1048,18 @@ interface CreateQuinAgentServiceOptions extends Omit<
     event: Exclude<PipSessionEvent, { kind: "focus-changed" }>,
   ) => void;
   /**
-   * 每条已校验 conversation telemetry fact 的 host 级观察者。
+   * 每条已校验会话活动事实的 host 级观察者。
    *
-   * 与 `onDynamicConversationTelemetryFact` 的区别是**订阅者无关**：emitter 只在有
-   * renderer 订阅时才送达，而审计（FR-4.7 destructive 工具）必须"用户没开着会话也要留痕"，
-   * 所以这里在分发点无条件回调，不经过 emitter。
+   * 与 `onDynamicConversationActivityFact` 的区别是**订阅者无关**：emitter 只在有
+   * renderer 订阅时才送达，而本地审计（FR-4.7 破坏性工具、FR-6.9 沙箱拒绝）必须
+   * "用户没开着会话也要留痕"，所以这里在分发点无条件回调，不经过 emitter。
    *
    * 观察者只读、同步、不得抛出干扰分发（抛错由调用处 try/catch 兜底）。
    * 缺省不传 = 无观察者，纯 CLI 装配不传。
    */
-  onConversationTelemetryFact?: (params: {
+  onConversationActivityFact?: (params: {
     workspace: QuinAgentWorkspaceTarget;
-    fact: ConversationTelemetryFact;
-  }) => void;
-  /**
-   * 每条已校验 local TTFT 事实的 host 级观察者（FR-10.7 的文本轴靠它攒样本）。
-   *
-   * 与 `onDynamicLocalTtftFacts` 的区别同样是**订阅者无关**：那一个走 emitter（要有渲染进程
-   * 订阅才送达），而"provider 首字多快"的样本必须持续积累，否则 `fastest` 永远没有事实可排。
-   * 只对本地 workspace 触发（远程的耗时含网络往返）。
-   *
-   * 缺省不传 = 无观察者；观察者抛错只留痕，不影响渲染侧分发。
-   */
-  onLocalTtftFacts?: (params: {
-    facts: LocalTtftFacts;
-    workspace: QuinAgentWorkspaceTarget;
+    fact: ConversationActivityFact;
   }) => void;
 }
 
@@ -1278,18 +1254,13 @@ export function createQuinAgentService(
   }
   const sessionRuntimePreferencesRequestEmitter =
     new Emitter<QuinAgentSessionRuntimePreferencesRequest>();
-  const processResourceSampleEmitter = new Emitter<AgentLaneResourceSample>();
-  const toolExecResourceEmitter = new Emitter<QuinToolExecResource>();
-  const mcpResourceSamplesEmitter = new Emitter<QuinMcpResourceSample[]>();
-  const mcpTelemetryEmitter = new Emitter<QuinMcpTelemetryEvent>();
   const pluginOperationProgressEmitters = new Map<
     string,
     Emitter<QuinPluginOperationProgressNotification>
   >();
   // v4 conversation 帧 fan-out：workspace 级 emitter，renderer 侧按 topic 自行路由。
   const conversationFrameEmitters = new Map<string, Emitter<ConversationTopicWireCandidate>>();
-  const localTtftFactsEmitter = new Emitter<{ workspaceKey: string; facts: LocalTtftFacts }>();
-  const conversationTelemetryFactEmitters = new Map<string, Emitter<ConversationTelemetryFact>>();
+  const conversationActivityFactEmitters = new Map<string, Emitter<ConversationActivityFact>>();
   const cuaPermissionObservationEmitter = new Emitter<QuinAgentCuaPermissionObservation>();
   // sessions-index 帧 fan-out：与 conversation 同一 conversationFrame 通知，按 topic 前缀分流到此 emitter。
   const sessionsIndexFrameEmitters = new Map<string, Emitter<SessionsIndexTopicWireCandidate>>();
@@ -1763,12 +1734,12 @@ export function createQuinAgentService(
     return created;
   }
 
-  function getConversationTelemetryFactEmitter(workspace: QuinAgentWorkspaceTarget) {
+  function getConversationActivityFactEmitter(workspace: QuinAgentWorkspaceTarget) {
     const key = resolveWorkspaceKey(workspace);
-    const existing = conversationTelemetryFactEmitters.get(key);
+    const existing = conversationActivityFactEmitters.get(key);
     if (existing) return existing;
-    const created = new Emitter<ConversationTelemetryFact>();
-    conversationTelemetryFactEmitters.set(key, created);
+    const created = new Emitter<ConversationActivityFact>();
+    conversationActivityFactEmitters.set(key, created);
     return created;
   }
 
@@ -2042,15 +2013,7 @@ export function createQuinAgentService(
     emitWorkspaceEvent(workspace, { type: "state.updated", notification });
   }
 
-  function wireClient(
-    client: QuinProtocolClient,
-    workspace: QuinAgentWorkspaceTarget,
-    /**
-     * 该 client 所属的进程泳道。CLI 进程不知道自己被哪个进程管理器拉起，
-     * 因此资源样本的 lane 只能在这里按调用方补齐。
-     */
-    lane: ProcessResourceCliLane,
-  ): void {
+  function wireClient(client: QuinProtocolClient, workspace: QuinAgentWorkspaceTarget): void {
     if (wiredClients.has(client)) {
       return;
     }
@@ -2106,48 +2069,6 @@ export function createQuinAgentService(
           if (pending?.client === client) cancelProviderRuntimeHeaders(key, pending);
           return;
         }
-        if (message.method === quinProtocolNotifications.processResourceSample) {
-          const parsed = quinProcessResourceSampleSchema.safeParse(message.params);
-          if (parsed.success) {
-            processResourceSampleEmitter.fire({ ...parsed.data, lane });
-          } else {
-            logger.debug(undefined, "丢弃无效 Quin CLI 资源样本", {
-              issues: parsed.error.issues.map((issue) => ({
-                code: issue.code,
-                path: issue.path.join("."),
-              })),
-            });
-          }
-          return;
-        }
-
-        if (message.method === quinProtocolNotifications.toolExecResource) {
-          const parsed = quinToolExecResourceSchema.safeParse(message.params);
-          if (parsed.success) toolExecResourceEmitter.fire(parsed.data);
-          return;
-        }
-        if (message.method === quinProtocolNotifications.mcpResourceSamples) {
-          const parsed = quinMcpResourceSamplesSchema.safeParse(message.params);
-          if (parsed.success) mcpResourceSamplesEmitter.fire(parsed.data);
-          else logger.debug(undefined, "丢弃无效 MCP 资源样本");
-          return;
-        }
-
-        if (message.method === quinProtocolNotifications.mcpTelemetry) {
-          const parsed = quinMcpTelemetryEventSchema.safeParse(message.params);
-          if (parsed.success) {
-            mcpTelemetryEmitter.fire(parsed.data);
-          } else {
-            logger.debug(undefined, "丢弃无效 Quin CLI MCP 遥测事件", {
-              issues: parsed.error.issues.map((issue) => ({
-                code: issue.code,
-                path: issue.path.join("."),
-              })),
-            });
-          }
-          return;
-        }
-
         if (message.method === quinProtocolNotifications.pluginOperationProgress) {
           const parsed = quinPluginOperationProgressNotificationSchema.safeParse(message.params);
           if (parsed.success) {
@@ -2218,57 +2139,26 @@ export function createQuinAgentService(
           return;
         }
 
-        if (message.method === V4_NOTIFICATIONS.localTtftFacts) {
-          const parsed = localTtftFactsSchema.safeParse(message.params);
+        if (message.method === V4_NOTIFICATIONS.conversationActivityFact) {
+          const parsed = conversationActivityFactSchema.safeParse(message.params);
           if (parsed.success) {
-            // FR-10.7（文本轴）：TTFT 事实也要有一个**与渲染进程无关**的观察者。
-            // emitter 只在有 renderer 订阅时送达，而"这家 provider 首字多快"要攒的样本
-            // 不该取决于用户此刻开没开会话——攒不到样本，`fastest` 就永远退化成用户顺序。
-            // 只在本地 workspace 上采样：远程 workspace 的耗时含网络往返，与"provider 快不快"
-            // 不是同一件事（判据与下面 emitter 的既有条件一致）。
-            if (
-              options?.onLocalTtftFacts &&
-              !workspace.remoteSessionId &&
-              !workspace.workspaceIdentity?.trim()
-            ) {
+            // host 级观察者必须早于 emitter 且无条件：本地审计不能依赖「用户此刻开着会话」。
+            // 观察者抛错不得吞掉这条事实的渲染侧分发，所以单独兜住。
+            if (options?.onConversationActivityFact) {
               try {
-                options.onLocalTtftFacts({ facts: parsed.data, workspace });
+                options.onConversationActivityFact({ workspace, fact: parsed.data });
               } catch (error) {
-                logger.warn(undefined, "local ttft facts observer 抛出异常", {
+                logger.warn(undefined, "conversation activity fact observer 抛出异常", {
                   errorName: error instanceof Error ? error.name : typeof error,
                   message: error instanceof Error ? error.message : String(error),
                   workspaceKey: resolveWorkspaceKey(workspace),
                 });
               }
             }
-            if (!workspace.remoteSessionId && !workspace.workspaceIdentity?.trim())
-              localTtftFactsEmitter.fire({
-                workspaceKey: resolveWorkspaceKey(workspace),
-                facts: parsed.data,
-              });
-          }
-          return;
-        }
-        if (message.method === V4_NOTIFICATIONS.conversationTelemetryFact) {
-          const parsed = conversationTelemetryFactSchema.safeParse(message.params);
-          if (parsed.success) {
-            // host 级观察者必须早于 emitter 且无条件：审计不能依赖「用户此刻开着会话」。
-            // 观察者抛错不得吞掉这条 fact 的渲染侧分发，所以单独兜住。
-            if (options?.onConversationTelemetryFact) {
-              try {
-                options.onConversationTelemetryFact({ workspace, fact: parsed.data });
-              } catch (error) {
-                logger.warn(undefined, "conversation telemetry fact observer 抛出异常", {
-                  errorName: error instanceof Error ? error.name : typeof error,
-                  message: error instanceof Error ? error.message : String(error),
-                  workspaceKey: resolveWorkspaceKey(workspace),
-                });
-              }
-            }
-            getConversationTelemetryFactEmitter(workspace).fire(parsed.data);
+            getConversationActivityFactEmitter(workspace).fire(parsed.data);
           } else {
-            // 严格丢弃未知字段，避免 CLI runtime 新字段未经审计穿透到 renderer reporter。
-            logger.warn(undefined, "丢弃无效 v4 conversation telemetry fact", {
+            // 严格丢弃未知字段，避免 CLI runtime 新字段未经判定穿透到下游观察者。
+            logger.warn(undefined, "丢弃无效 v4 conversation activity fact", {
               issues: parsed.error.issues.map((issue) => ({
                 code: issue.code,
                 message: issue.message,
@@ -3280,7 +3170,7 @@ export function createQuinAgentService(
     }
 
     const client = await processManager.getClient(params);
-    wireClient(client, params, "chat");
+    wireClient(client, params);
 
     // processManager 会按 workspaceKey 对并发启动 single-flight。await 期间若另一条
     // read/write 路径已登记同一 client，必须复用现有 entry，不能把已提升的写能力降回 false。
@@ -3458,7 +3348,7 @@ export function createQuinAgentService(
       if (!existingClient) {
         throw createRuntimeUnavailableError(params);
       }
-      wireClient(existingClient, params, "chat");
+      wireClient(existingClient, params);
       activeClientsByWorkspaceKey.set(workspaceKey, {
         client: existingClient,
         modelExecutionEnabled: false,
@@ -3474,7 +3364,7 @@ export function createQuinAgentService(
   async function getPluginManagementClient(): Promise<QuinProtocolClient> {
     const workspace = { workspacePath: ensurePluginManagementWorkspacePath() };
     const client = await pluginProcessManager.getClient(workspace);
-    wireClient(client, workspace, "plugin");
+    wireClient(client, workspace);
     return client;
   }
 
@@ -3530,7 +3420,7 @@ export function createQuinAgentService(
   async function getMcpStatusClient(): Promise<QuinProtocolClient> {
     const workspace = { workspacePath: ensurePluginManagementWorkspacePath() };
     const client = await mcpStatusProcessManager.getClient(workspace);
-    wireClient(client, workspace, "mcp-status");
+    wireClient(client, workspace);
     return client;
   }
 
@@ -3551,10 +3441,6 @@ export function createQuinAgentService(
     for (const emitter of providerRuntimeHeadersCancelledEmitters.values()) emitter.dispose();
     providerRuntimeHeadersCancelledEmitters.clear();
     sessionRuntimePreferencesRequestEmitter.dispose();
-    processResourceSampleEmitter.dispose();
-    mcpTelemetryEmitter.dispose();
-    toolExecResourceEmitter.dispose();
-    mcpResourceSamplesEmitter.dispose();
     for (const emitter of pluginOperationProgressEmitters.values()) {
       emitter.dispose();
     }
@@ -3563,11 +3449,10 @@ export function createQuinAgentService(
       emitter.dispose();
     }
     conversationFrameEmitters.clear();
-    for (const emitter of conversationTelemetryFactEmitters.values()) {
+    for (const emitter of conversationActivityFactEmitters.values()) {
       emitter.dispose();
     }
-    conversationTelemetryFactEmitters.clear();
-    localTtftFactsEmitter.dispose();
+    conversationActivityFactEmitters.clear();
     cuaPermissionObservationEmitter.dispose();
     for (const emitter of workspaceConfigFrameEmitters.values()) {
       emitter.dispose();
@@ -3761,7 +3646,7 @@ export function createQuinAgentService(
   return {
     async prepareStorage(params) {
       const client = await processManager.getClient(params);
-      wireClient(client, params, "chat");
+      wireClient(client, params);
       await client.storageStartup.wait();
     },
     async getStorageStartupState(params) {
@@ -6479,14 +6364,8 @@ export function createQuinAgentService(
       return getConversationFrameEmitter(params).event;
     },
 
-    onDynamicLocalTtftFacts(params: QuinAgentWorkspaceTarget) {
-      return (listener: (facts: LocalTtftFacts) => void) =>
-        localTtftFactsEmitter.event((event) => {
-          if (event.workspaceKey === resolveWorkspaceKey(params)) listener(event.facts);
-        });
-    },
-    onDynamicConversationTelemetryFact(params: QuinAgentWorkspaceTarget) {
-      return getConversationTelemetryFactEmitter(params).event;
+    onDynamicConversationActivityFact(params: QuinAgentWorkspaceTarget) {
+      return getConversationActivityFactEmitter(params).event;
     },
 
     onDynamicCuaPermissionObservation() {
@@ -6598,21 +6477,6 @@ export function createQuinAgentService(
 
     onDynamicWorkspaceConfigFrame(params: QuinAgentWorkspaceTarget) {
       return getWorkspaceConfigFrameEmitter(params).event;
-    },
-
-    onDynamicProcessResourceSample() {
-      return processResourceSampleEmitter.event;
-    },
-
-    onDynamicToolExecResource() {
-      return toolExecResourceEmitter.event;
-    },
-    onDynamicMcpResourceSamples() {
-      return mcpResourceSamplesEmitter.event;
-    },
-
-    onDynamicMcpTelemetry() {
-      return mcpTelemetryEmitter.event;
     },
 
     // （CLI 重连重订）：进程换代直通 process manager；v4 订阅方（task-index

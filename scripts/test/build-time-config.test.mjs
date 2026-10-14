@@ -15,45 +15,25 @@ async function writeDefaults(name, content) {
   return path;
 }
 
-test("没有私有默认配置也没有环境变量时三项能力都关闭", async () => {
+test("没有私有默认配置也没有环境变量时能力关闭", async () => {
   const config = await resolveBuildTimeConfig({}, { defaultsPath: join(dir, "missing.json") });
-  assert.deepEqual(config, {
-    armsRumEndpoint: "",
-    telemetryReportEndpoint: "",
-    autoUpdateEnabled: false,
-  });
+  assert.deepEqual(config, { autoUpdateEnabled: false });
 });
 
-test("私有默认配置启用三项能力", async () => {
+test("私有默认配置启用自动更新", async () => {
   const defaultsPath = await writeDefaults("defaults.json", {
-    QUIN_ARMS_RUM_ENDPOINT: " https://rum.example.com/x ",
-    QUIN_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
     QUIN_AUTO_UPDATE: "1",
   });
   assert.deepEqual(await resolveBuildTimeConfig({}, { defaultsPath }), {
-    armsRumEndpoint: "https://rum.example.com/x",
-    telemetryReportEndpoint: "https://report.example.com/event",
     autoUpdateEnabled: true,
   });
 });
 
-test("环境变量优先于私有默认配置，显式空字符串关闭单项能力", async () => {
+test("环境变量优先于私有默认配置，显式空值关闭能力", async () => {
   const defaultsPath = await writeDefaults("override.json", {
-    QUIN_ARMS_RUM_ENDPOINT: "https://rum.example.com/x",
-    QUIN_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
     QUIN_AUTO_UPDATE: "true",
   });
-  const config = await resolveBuildTimeConfig(
-    {
-      QUIN_ARMS_RUM_ENDPOINT: "",
-      QUIN_TELEMETRY_REPORT_ENDPOINT: "https://other.example.com/event",
-      QUIN_AUTO_UPDATE: "0",
-    },
-    { defaultsPath },
-  );
-  assert.deepEqual(config, {
-    armsRumEndpoint: "",
-    telemetryReportEndpoint: "https://other.example.com/event",
+  assert.deepEqual(await resolveBuildTimeConfig({ QUIN_AUTO_UPDATE: "0" }, { defaultsPath }), {
     autoUpdateEnabled: false,
   });
 });
@@ -63,17 +43,31 @@ test("私有默认配置格式错误时直接报错，不静默关闭", async ()
   await assert.rejects(resolveBuildTimeConfig({}, { defaultsPath }), /必须是 JSON 对象/);
 });
 
-test("define 以 JSON 字面量注入", () => {
-  assert.deepEqual(
-    createBuildTimeConfigDefines({
-      armsRumEndpoint: "https://rum.example.com/x",
-      telemetryReportEndpoint: "",
-      autoUpdateEnabled: true,
-    }),
+// 回归保护：遥测彻底移除后，构建期不再解析、也不再注入任何上报端点。
+test("不再解析也不再注入遥测上报端点", async () => {
+  const defaultsPath = await writeDefaults("telemetry.json", {
+    QUIN_ARMS_RUM_ENDPOINT: "https://rum.example.com/x",
+    QUIN_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
+    QUIN_AUTO_UPDATE: "1",
+  });
+  const config = await resolveBuildTimeConfig(
     {
-      __QUIN_ARMS_RUM_ENDPOINT__: '"https://rum.example.com/x"',
-      __QUIN_TELEMETRY_REPORT_ENDPOINT__: '""',
-      __QUIN_AUTO_UPDATE_ENABLED__: "true",
+      QUIN_ARMS_RUM_ENDPOINT: "https://rum.example.com/x",
+      QUIN_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
     },
+    { defaultsPath },
   );
+  assert.deepEqual(config, { autoUpdateEnabled: true });
+  assert.deepEqual(createBuildTimeConfigDefines(config), {
+    __QUIN_AUTO_UPDATE_ENABLED__: "true",
+  });
+});
+
+test("define 以 JSON 字面量注入", () => {
+  assert.deepEqual(createBuildTimeConfigDefines({ autoUpdateEnabled: true }), {
+    __QUIN_AUTO_UPDATE_ENABLED__: "true",
+  });
+  assert.deepEqual(createBuildTimeConfigDefines({ autoUpdateEnabled: false }), {
+    __QUIN_AUTO_UPDATE_ENABLED__: "false",
+  });
 });

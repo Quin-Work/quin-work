@@ -1,7 +1,7 @@
 import type { RequestVerificationReason } from "@quin/shared";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { QuinProviderAccountAccess } from "@quin/shared";
-import type { ModelApiCallObservation } from "../telemetry/index.js";
+import type { ModelApiCallObservation } from "./model-api-call.js";
 import type { TraceContext } from "../tracing/tracer.js";
 import type {
   ModelRequestAdmission,

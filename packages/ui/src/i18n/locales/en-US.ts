@@ -74,10 +74,6 @@ const enUS: Record<string, string> = {
   "occupationOnboarding.suggestions": "Enable proactive task suggestions",
   "occupationOnboarding.suggestionsDescription":
     "Show suggestions in new conversations. Click to fill the composer.",
-  "occupationOnboarding.close": "Exit onboarding",
-  "occupationOnboarding.telemetry": "Send anonymous usage statistics",
-  "occupationOnboarding.telemetryDescription":
-    "Off by default. When enabled, only anonymous feature-usage counters are sent, to tell which features are actually used. Your conversations, files and credentials are never included. You can turn it off anytime in Settings.",
   "startup.global.silent": "Starting Quin Work",
   "startup.global.upgrading": "Upgrading local data",
   "startup.global.initializing": "Initializing local data",
@@ -3384,9 +3380,6 @@ const enUS: Record<string, string> = {
   "settings.networkAllowlistDescription":
     "Only takes effect while offline mode is on. Entries match a host and its subdomains; separate them with commas or spaces.",
   "settings.networkAllowlistPlaceholder": "e.g. api.internal.example, registry.corp.test",
-  "settings.telemetry": "Usage telemetry",
-  "settings.telemetryDescription":
-    "Off by default. When on, the app reports anonymous usage and stability events to the endpoint your deployment configured; nothing is sent if no endpoint is configured. Restart the app to take effect.",
   "settings.httpProxySavedHint": "Network proxy settings saved. Restart the app to take effect.",
   "settings.desktopChromiumHardwareAcceleration": "Chrome hardware acceleration",
   "settings.desktopChromiumHardwareAccelerationDescription":

@@ -1,10 +1,8 @@
 import type { Logger, McpPort } from "@quin/contracts";
-import type { McpConnectionPool, McpTelemetryTracker } from "@quin/adapters/mcp";
+import type { McpConnectionPool } from "@quin/adapters/mcp";
 import type { SqliteSessionStore } from "@quin/adapters/storage";
-import { shutdownPreparedModelTelemetry } from "@quin/telemetry";
 import { closeSessionStore } from "../app/session-store.js";
 import type { NodeReplBrowserBroker } from "../app/node-repl-browser-broker.js";
-import type { QuinProcessResourceSampler } from "../process-resource-sampler.js";
 import type { QuinProtocolAgentServer } from "./server.js";
 
 const DEFAULT_CLEANUP_BUDGET_MS = 1_200;
@@ -14,8 +12,6 @@ export async function cleanupProtocolRuntime(options: {
   logger: Logger;
   deadlineAt?: number;
   server?: Pick<QuinProtocolAgentServer, "shutdown" | "disposeProjections">;
-  processResourceSampler?: Pick<QuinProcessResourceSampler, "stop">;
-  mcpTelemetryTracker?: Pick<McpTelemetryTracker, "stop">;
   nodeReplBrowserBroker?: Pick<NodeReplBrowserBroker, "close">;
   mcpPort?: Pick<McpPort, "close">;
   mcpConnectionPool?: Pick<McpConnectionPool, "close">;
@@ -46,10 +42,6 @@ export async function cleanupProtocolRuntime(options: {
       if (timeout) clearTimeout(timeout);
     }
   };
-  await Promise.all([
-    step("sampler", () => options.processResourceSampler?.stop()),
-    step("mcp_telemetry", () => options.mcpTelemetryTracker?.stop()),
-  ]);
   await step("sessions", () => options.server?.shutdown());
   await step("projections", () => options.server?.disposeProjections());
   await Promise.all([
@@ -63,6 +55,5 @@ export async function cleanupProtocolRuntime(options: {
       if (options.sessionStore) closeSessionStore(options.sessionStore);
     }),
     step("provider_registry", () => options.providerRegistryRuntime?.dispose()),
-    step("telemetry", () => shutdownPreparedModelTelemetry()),
   ]);
 }

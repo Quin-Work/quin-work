@@ -83,7 +83,7 @@ import { QuinIntlProvider } from '@/i18n/IntlProvider.js';
 import { OccupationOnboarding } from '@/onboarding/OccupationOnboarding.js';
 import '@/styles.css';
 const h = React.createElement;
-const platform = { getDeviceId: () => 'browser-onboarding', reportTelemetryEvent: async () => {} };
+const platform = { getDeviceId: () => 'browser-onboarding' };
 const broadcast = { onMessage: Event.None, send: async () => {} };
 function Fixture() {
   const [bridge, setBridge] = useState(null);

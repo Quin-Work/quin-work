@@ -70,7 +70,6 @@ export function GeneralSectionContent({
   httpProxyCaCertPath = "",
   offlineMode = false,
   networkAllowlist = "",
-  telemetryEnabled = false,
   defaultHomeDir,
   isDesktop,
   isWindowsDesktop,
@@ -102,7 +101,6 @@ export function GeneralSectionContent({
   onHttpProxyCaCertPathChange = async () => {},
   onOfflineModeChange = async () => {},
   onNetworkAllowlistChange = async () => {},
-  onTelemetryEnabledChange = async () => {},
   onTaskAutoArchiveEnabledChange,
   onTaskAutoArchiveOlderThanDaysChange,
   onCloseToTrayOnWindowsChange,
@@ -142,7 +140,6 @@ export function GeneralSectionContent({
   httpProxyCaCertPath?: string;
   offlineMode?: boolean;
   networkAllowlist?: string;
-  telemetryEnabled?: boolean;
   defaultHomeDir: string;
   isDesktop?: boolean;
   isWindowsDesktop?: boolean;
@@ -184,7 +181,6 @@ export function GeneralSectionContent({
   onHttpProxyCaCertPathChange?: (caCertPath: string) => Promise<void>;
   onOfflineModeChange?: (enabled: boolean) => Promise<void>;
   onNetworkAllowlistChange?: (allowlist: string) => Promise<void>;
-  onTelemetryEnabledChange?: (enabled: boolean) => Promise<void>;
   onTaskAutoArchiveEnabledChange: (enabled: boolean) => Promise<void>;
   onTaskAutoArchiveOlderThanDaysChange: (days: number) => Promise<void>;
   onCloseToTrayOnWindowsChange: (enabled: boolean) => Promise<void>;
@@ -646,18 +642,6 @@ export function GeneralSectionContent({
                 }
               }}
               className="max-w-[520px] font-mono"
-            />
-          }
-        />
-        <SettingsRow
-          label={intl.formatMessage({ id: "settings.telemetry" })}
-          description={intl.formatMessage({ id: "settings.telemetryDescription" })}
-          control={
-            <Switch
-              checked={telemetryEnabled}
-              onCheckedChange={(checked) => {
-                void onTelemetryEnabledChange(checked);
-              }}
             />
           }
         />

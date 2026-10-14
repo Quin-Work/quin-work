@@ -28,10 +28,6 @@ import type {
   ModelSelection,
   QuinSessionImportHistory,
   QuinPermissionRequestParams,
-  AgentLaneResourceSample,
-  QuinMcpTelemetryEvent,
-  QuinMcpResourceSample,
-  QuinToolExecResource,
   QuinProcessChildProcess,
   QuinMcpListResult,
   QuinPluginsListResult,
@@ -98,8 +94,8 @@ import type {
   CommandEnvelope,
   CommandKey,
   CommandsQueryResult,
+  ConversationActivityFact,
   ConversationTopicWireCandidate,
-  ConversationTelemetryFact,
   CuaPermissionObservation,
   ConversationRowTarget,
   HelloMessage,
@@ -888,18 +884,6 @@ export interface IQuinAgentService {
   ): Event<QuinProviderRuntimeHeadersCancelled>;
   onDynamicSessionRuntimePreferencesRequest(): Event<QuinAgentSessionRuntimePreferencesRequest>;
   /**
-   * CLI 进程级资源样本，带 services 打的 lane 标签（CLI 自己不知道 lane）。
-   * 使用 dynamic event 避免 RPC 服务在无人订阅时缓冲周期事件；
-   * 该事件不属于 session/conversation continuous 或 replayable 状态。
-   */
-  onDynamicProcessResourceSample(): Event<AgentLaneResourceSample>;
-  /** MCP 进程生命周期与低频内存事件，仅供可信 Host relay 上报 ARMS。 */
-  onDynamicMcpTelemetry(): Event<QuinMcpTelemetryEvent>;
-  /** MCP 进程树资源事实，只供可信 Host 汇总上报。 */
-  onDynamicMcpResourceSamples(): Event<QuinMcpResourceSample[]>;
-  /** Bash 完成事实，仅可信 Host 资源旁路订阅。 */
-  onDynamicToolExecResource(): Event<QuinToolExecResource>;
-  /**
    * @deprecated 旧协议订阅面（session/subscribe + session/event + state.updated）。
    * task-index syncer 已迁 v4 sessions-index/workspace-config 帧；
    * 仅剩 quinTaskServiceAdapter.onDynamicTaskEvent（replayable 读路径）消费。
@@ -986,13 +970,13 @@ export interface IQuinAgentService {
   onDynamicConversationFrame(
     params: QuinAgentWorkspaceTarget,
   ): Event<ConversationTopicWireCandidate>;
-  /** workspace 级 live telemetry 事实；connection facade 仅向可信 desktop-continuous 下游暴露。 */
-  onDynamicLocalTtftFacts(
+  /**
+   * workspace 级 live 会话活动事实（轮次起止 / 工具与权限生命周期）；
+   * connection facade 仅向可信 desktop-continuous 下游暴露。
+   */
+  onDynamicConversationActivityFact(
     params: QuinAgentWorkspaceTarget,
-  ): Event<import("@quin/shared").LocalTtftFacts>;
-  onDynamicConversationTelemetryFact(
-    params: QuinAgentWorkspaceTarget,
-  ): Event<ConversationTelemetryFact>;
+  ): Event<ConversationActivityFact>;
   /** 当前窗口全部本地 live task 的 CUA 权限观察；历史、远程与 replayable 不在此事件面。 */
   onDynamicCuaPermissionObservation(): Event<QuinAgentCuaPermissionObservation>;
   // ── sessions-index 通道（列表活性）──

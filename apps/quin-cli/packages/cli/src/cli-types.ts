@@ -34,9 +34,7 @@ import type {
   resolveLatestSession,
   ResolveLatestSessionOptions,
   RunQuinProtocolAgentOptions,
-  prepareQuinTelemetryEnv,
   startProcessProviderRegistryRuntime,
-  shutdownQuinTelemetry,
   QuinAppOptions,
 } from "@quin/bootstrap";
 import type { CliEnv, DotenvLoadResult, LoadCliDotenvOptions } from "./env.js";
@@ -91,7 +89,6 @@ export interface RunDependencies extends PluginsCommandOverrides {
     options?: LoginBigmodelCodingPlanOptions,
   ) => ReturnType<typeof loginBigmodelCodingPlan>;
   loadDotenv?: (options?: LoadCliDotenvOptions) => DotenvLoadResult;
-  prepareQuinTelemetryEnv?: typeof prepareQuinTelemetryEnv;
   projectConfigPath?: string;
   listSessions?: (options: ListQuinSessionsOptions) => ReturnType<typeof listQuinSessions>;
   listCustomCommands?: (
@@ -120,7 +117,6 @@ export interface RunDependencies extends PluginsCommandOverrides {
   shutdownCleanupTimeoutMs?: number;
   shutdownProcess?: CliShutdownProcess;
   startProcessProviderRegistryRuntime?: typeof startProcessProviderRegistryRuntime;
-  shutdownQuinTelemetry?: typeof shutdownQuinTelemetry;
 }
 
 export type CliPermissionMode = "build" | "plan" | "edit" | "yolo" | "guarded";
