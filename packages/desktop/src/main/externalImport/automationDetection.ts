@@ -12,15 +12,21 @@
  * 端到端写入无法验证；而定时任务会**按计划真实执行**，导错比不导危险得多。
  * 所以这里只如实报数，`supported` 保持 false，UI 据此说明原因而不是渲染一个灰方块。
  */
+import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import type {
   ExternalImportCategoryBlockReason,
   ExternalImportCategoryStatus,
   ExternalImportSourceId,
 } from "@quin/shared";
 import { listDirectories, listFiles, pathExists, readJsonFile } from "./sessionImportUtils.js";
+
+// 不能用 `import { DatabaseSync } from "node:sqlite"`：tsup/esbuild 会把它改写成
+// `import("sqlite")`，Electron 运行时直接 ERR_MODULE_NOT_FOUND（应用起不来）。
+// createRequire 能稳定保留 node: 协议 —— 与 chromeCookieManager.ts 同一处理。
+const nodeRequire = createRequire(import.meta.url);
+const { DatabaseSync } = nodeRequire("node:sqlite") as typeof import("node:sqlite");
 
 /** 该来源产品里根本没有定时任务这个概念。 */
 const SOURCES_WITHOUT_AUTOMATIONS: readonly ExternalImportSourceId[] = [
@@ -68,7 +74,9 @@ async function countSqliteRows(params: {
   if (!(await pathExists(params.databasePath))) {
     return 0;
   }
-  let database: DatabaseSync | null = null;
+  // 类型位置用 import("node:sqlite")：从 nodeRequire 取出的是**值**，不能当类型标注，
+  // 而类型位置的动态 import 不会被 tsup 改写，是安全的。
+  let database: import("node:sqlite").DatabaseSync | null = null;
   try {
     database = new DatabaseSync(params.databasePath, { readOnly: true });
     const where = params.where ? ` WHERE ${params.where}` : "";
