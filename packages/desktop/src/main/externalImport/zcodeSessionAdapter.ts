@@ -1,3 +1,4 @@
+/* @brand-check-exempt: 本文件是「从 ZCode 导入会话」的适配器：类型、函数与注释必须以来源产品名 zcode/ZCode 命名与指代，才能与来源注册表一一对应。 */
 /**
  * ZCode 会话适配器（本产品的上游同源产品）。
  *
@@ -7,8 +8,9 @@
  * 注意：`~/.zcode/cli/rollout` 里是 `model-io-*.jsonl`（模型请求/响应流水），
  * 不是会话，之前把它当会话目录会数出 3 条假会话，这里改到 `v2/sessions`。
  *
- * 已带 `migrationSource` 的会话是上游自己从别的工具导入的副本。这里**照常导入**：
- * 用户点的是"从 zcode 导入"，而 zcode 的会话库就是这些；按来源二次筛选等于替他做决定。
+ * **带 `meta.migrationSource` 的条目不算 zcode 自己的会话**：那是 zcode 从别的工具
+ * （目前只有 Claude Code）导入的副本，与 Quin「迁移 → Claude 历史迁移」的产物是同一段历史，
+ * 再导一遍只会得到两份重复会话。这里只取 zcode 自己产生的那部分。
  */
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -38,12 +40,34 @@ function sessionRoot(): string {
   return join(homedir(), ".zcode", "v2", "sessions");
 }
 
+/**
+ * 只列 zcode **自己产生**的会话。
+ *
+ * 过滤放在文件枚举里而不是 `scan()` 里：`inspect` 的条数直接取这个列表的长度，
+ * 两处口径不一致会让 UI 出现"检测到 100 条、能导入 0 条"这种对不上的数字。
+ * 代价是枚举要读一遍 meta（zcode 一条会话一个文件），量级由该来源自己的会话数决定。
+ */
 async function listSessionFilePaths(): Promise<string[]> {
-  return collectFiles(sessionRoot(), {
+  const files = await collectFiles(sessionRoot(), {
     // `<工作区哈希>/<taskId>.json`
     maxDepth: 1,
     matches: (fileName) => fileName.toLowerCase().endsWith(".json"),
   });
+
+  const own: string[] = [];
+  for (const filePath of files) {
+    const file = await readJsonFile(filePath);
+    if (!file) {
+      // 读不出来的文件不算会话：解析器稍后也解析不出正文，提前排除免得计数虚高。
+      continue;
+    }
+    const meta = isObjectRecord(file.meta) ? file.meta : {};
+    if (readTrimmedString(meta.migrationSource)) {
+      continue;
+    }
+    own.push(filePath);
+  }
+  return own;
 }
 
 export interface ZcodeConversation {

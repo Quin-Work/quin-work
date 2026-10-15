@@ -1,3 +1,4 @@
+/* @brand-check-exempt: 本文件测试「从 ZCode 导入会话」的适配器：用例名与断言必须提到来源产品名 ZCode/zcode，否则无法说明在测哪个来源。 */
 /**
  * 外部来源会话解析器单测。
  *
@@ -260,13 +261,24 @@ describe("外部来源会话解析器", () => {
     const { zcode } = await loadFixtureAdapters();
     const result = await parseFixture(
       zcode,
-      fixturePath(".zcode", "v2", "sessions", "abcdef012345", "demo-task.json"),
-      "demo-task",
+      fixturePath(".zcode", "v2", "sessions", "fedcba987654", "own-task.json"),
+      "own-task",
     );
 
     // 空白 content 的那条被丢掉，其余顺序保持。
     expect(result.contents).toEqual(VISIBLE_TURNS);
-    expect(result.title).toBe("fixture 会话标题");
+    expect(result.title).toBe("本地自己产生的会话");
+  });
+
+  it("ZCode：带 migrationSource 的副本不算 zcode 自己的会话，枚举与扫描都跳过", async () => {
+    const { zcode } = await loadFixtureAdapters();
+
+    // fixture 里两条：`demo-task.json` 是 zcode 从 Claude Code 导入的副本
+    // （`meta.migrationSource`），`own-task.json` 才是 zcode 自己产生的会话。
+    expect(await zcode.listSessionFiles()).toEqual([
+      fixturePath(".zcode", "v2", "sessions", "fedcba987654", "own-task.json"),
+    ]);
+    expect((await zcode.scan()).map((candidate) => candidate.sessionId)).toEqual(["own-task"]);
   });
 
   it("DeepSeek Harness：runtime-context 注入与 reasoning 不进正文，同 turn 的 step 合并", async () => {

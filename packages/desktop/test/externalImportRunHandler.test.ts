@@ -4,6 +4,8 @@
  * 这里锁的是 main 与 renderer 之间的**归属契约**：renderer 传进来的
  * `sessionTargets`（它已经按"原路径匹配优先、匹配不到用用户指定"解析好）必须被原样采信，
  * 而不是 main 自己再猜一次；解析不出来的会话要如实进 `skipped`。
+ *
+ * 入口只做会话记录：检测结果里没有别的类别，导入结果里也没有记忆/MCP 的位置。
  */
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,13 +62,11 @@ describe("从应用导入的会话 IPC", () => {
     const result = await invokeRun({
       sourceId: "qoder",
       workspacePath: "D:\\current-proj",
-      importMcp: false,
-      importMemory: false,
-      importSessions: true,
       sessionTargets: [{ sessionId: "demo-session", workspacePath: "D:\\fallback-proj" }],
     });
 
     expect(result.errors).toEqual([]);
+    expect(result.skipped).toEqual([]);
     expect(result.sessionItems).toHaveLength(1);
     expect(result.sessionItems[0]).toMatchObject({
       sourceId: "qoder",
@@ -81,18 +81,22 @@ describe("从应用导入的会话 IPC", () => {
       "fixture 里的第二句用户输入",
       "fixture 里的第二条助手回复",
     ]);
-    expect(result.skipped).toContain("mcp");
-    expect(result.skipped).toContain("memory");
-    expect(result.skipped).toContain("automations");
+  });
+
+  it("导入结果只有会话一项：记忆与 MCP 不再是这个入口的产物", async () => {
+    const result = await invokeRun({
+      sourceId: "qoder",
+      workspacePath: "D:\\current-proj",
+      sessionTargets: [{ sessionId: "demo-session", workspacePath: "D:\\current-proj" }],
+    });
+
+    expect(Object.keys(result).sort()).toEqual(["errors", "sessionItems", "skipped"]);
   });
 
   it("来源侧已不存在的会话如实进 skipped，而不是静默少导一条", async () => {
     const result = await invokeRun({
       sourceId: "qoder",
       workspacePath: "D:\\current-proj",
-      importMcp: false,
-      importMemory: false,
-      importSessions: true,
       sessionTargets: [
         { sessionId: "demo-session", workspacePath: "D:\\current-proj" },
         { sessionId: "gone-session", workspacePath: "D:\\current-proj" },
@@ -107,14 +111,11 @@ describe("从应用导入的会话 IPC", () => {
     const result = await invokeRun({
       sourceId: "trae",
       workspacePath: "D:\\current-proj",
-      importMcp: false,
-      importMemory: false,
-      importSessions: true,
       sessionTargets: [{ sessionId: "whatever", workspacePath: "D:\\current-proj" }],
     });
 
     expect(result.sessionItems).toEqual([]);
-    expect(result.errors.some((error) => error.includes("不支持导入任务记录"))).toBe(true);
+    expect(result.errors.some((error) => error.includes("不支持导入会话记录"))).toBe(true);
   });
 
   it("扫描接口按来源返回可导入会话与真实条数", async () => {
@@ -137,16 +138,24 @@ describe("从应用导入的会话 IPC", () => {
     expect(trae.candidates).toEqual([]);
   });
 
-  it("检测结果里的会话计数来自解析器真正会读的文件集合", async () => {
+  it("检测结果只有会话一个类别，计数来自解析器真正会读的文件集合", async () => {
     const handler = handlers.get("quin:external-import-inspect");
     const inspect = (await handler?.({}, undefined)) as {
       sources: Array<{
         id: string;
-        categories: { sessions: { count: number; supported: boolean; reason?: string } };
+        sessions: { count: number; supported: boolean; reason?: string };
       }>;
     };
 
-    const byId = new Map(inspect.sources.map((source) => [source.id, source.categories.sessions]));
+    // 状态里只有会话一个类别：定时任务/记忆/MCP 已经从这个入口移除。
+    expect(Object.keys(inspect.sources[0] ?? {}).sort()).toEqual([
+      "detected",
+      "id",
+      "sessions",
+      "sourceDir",
+    ]);
+
+    const byId = new Map(inspect.sources.map((source) => [source.id, source.sessions]));
     expect(byId.get("qoder")).toEqual({ found: true, count: 1, supported: true });
     expect(byId.get("trae")).toEqual({
       found: false,

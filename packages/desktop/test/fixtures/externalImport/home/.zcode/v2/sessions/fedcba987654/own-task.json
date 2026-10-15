@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "taskId": "own-task",
+    "traceId": "22222222-2222-4222-8222-222222222222",
+    "title": "本地自己产生的会话",
+    "workspacePath": "D:\\demo-proj",
+    "createdAt": 1767323045000,
+    "updatedAt": 1767323103000,
+    "status": "completed"
+  },
+  "messages": [
+    { "role": "user", "content": "fixture 里的第一句用户输入", "timestamp": 1767323046000, "turnIndex": 0 },
+    { "role": "assistant", "content": "fixture 里的第一条助手回复", "timestamp": 1767323047000, "turnIndex": 0 },
+    { "role": "user", "content": "   ", "timestamp": 1767323099000, "turnIndex": 1 },
+    { "role": "user", "content": "fixture 里的第二句用户输入", "timestamp": 1767323100000, "turnIndex": 1 },
+    { "role": "assistant", "content": "fixture 里的第二条助手回复", "timestamp": 1767323103000, "turnIndex": 1 }
+  ]
+}

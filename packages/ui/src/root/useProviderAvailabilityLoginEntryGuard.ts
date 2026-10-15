@@ -54,7 +54,15 @@ export function useProviderAvailabilityLoginEntryGuard({
         : modelSelectionView;
       const availability = resolveProviderAvailabilityState({ modelSelectionView: refreshedView });
       const { hasUsableProvider, providerCount } = availability;
-      const shouldOpenLoginEntry = !providerFamilyDomain || (!user && !hasUsableProvider);
+      // 有可用 Provider（例如用户已填了任意厂商的 API Key）就不该再拦登录入口。
+      //
+      // 曾经写成 `!providerFamilyDomain || (!user && !hasUsableProvider)`：`providerFamilyDomain`
+      // 的取值域只有 zai / bigmodel 两个智谱家族，用它当"是否已配置模型"的代理是错的——
+      // 只要用户用的是别的厂商（deepseek 等），该字段永远为空，于是 `!providerFamilyDomain`
+      // 恒真、短路掉后半个条件，导致**每次启动都被判定为需要登录**，用户被迫反复重填 API Key。
+      // 现在以 hasUsableProvider 为主判据，providerFamilyDomain 只在"没有可用 Provider"时
+      // 参与判断（此时确实需要引导用户去选账号家族或填 Key）。
+      const shouldOpenLoginEntry = !hasUsableProvider && (!user || !providerFamilyDomain);
 
       // 未登录且没有可用模型配置时必须引导用户连接账号或填写 API Key。
       // 启动检查、API Key 设置回流等入口统一走这里，避免各处复制判断后语义分叉。

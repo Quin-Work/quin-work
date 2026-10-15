@@ -1,3 +1,4 @@
+/* @brand-check-exempt: 本文件注释记录浅色主题空态 logo 曾是上游 ZCode 的线框 Z 标记、以及为何换掉，必须点名才能说明品牌迁移的动机。 */
 /**
  * 草稿态空态问候：时间问候语 + Quin Logo。
  * 自旧版 ChatView/ChatViewEmptyState.tsx 恢复（该组件随旧 ChatView 删除，
@@ -248,7 +249,7 @@ function QuinEmptyStateLogo({ className }: { className?: string }) {
     <>
       {/*
        * 浅色主题此前渲染的是上游 ZCode 的线框「Z」内联 SVG——品牌迁移只替换文本，
-       * 改不到 SVG path 数据，于是浅色下留着别家的标记，与深色主题的小囊形象不一致。
+       * 改不到 SVG path 数据，于是浅色下留着别家的标记，与深色主题的品牌形象不一致。
        * 现在两个主题共用同一张品牌图，只是不再叠加渐隐遮罩：资源自带渐变与透明度，
        * 叠加会让它重复变淡。
        */}

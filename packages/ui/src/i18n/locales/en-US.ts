@@ -3552,13 +3552,13 @@ const enUS: Record<string, string> = {
   "settings.privacy.title": "Privacy",
   "externalImport.title": "Import from apps",
   "externalImport.description":
-    "Import new content from other coding tools; no automatic sync, and source data is never modified.",
+    "Import session history from other coding tools; no automatic sync, and source data is never modified.",
   "externalImport.detectedApps": "Detected apps",
   "externalImport.redetect": "Re-detect",
   "externalImport.empty": "No importable app data detected.",
   "externalImport.notDetected": "Not detected",
   "externalImport.selected": "{count} selected",
-  "externalImport.import": "Import",
+  "externalImport.import": "Import sessions",
   "externalImport.source.claude-code": "Claude Code",
   "externalImport.source.codex": "Codex CLI",
   "externalImport.source.zcode": "ZCode",
@@ -3569,24 +3569,15 @@ const enUS: Record<string, string> = {
   "externalImport.source.trae": "Trae",
   "externalImport.source.deepseek-harness": "DeepSeek Harness",
   "externalImport.source.pi": "PI",
-  "externalImport.category.sessions": "Task history",
-  "externalImport.category.automations": "Scheduled tasks",
-  "externalImport.category.memory": "Memory",
-  "externalImport.category.mcp": "MCP",
+  "externalImport.category.sessions": "Session history",
   "externalImport.category.empty": "No new data found.",
-  "externalImport.category.found": "{count} importable items found.",
-  "externalImport.category.unsupported": "{count} items detected; migration not supported yet.",
-  "externalImport.category.noAutomations": "This app has no scheduled tasks.",
+  "externalImport.category.found": "{count} importable sessions found.",
   "externalImport.category.memorySummaryOnly":
     "{count} session memories detected; they hold one summary per session, not a conversation, so they are not imported.",
-  "externalImport.category.automationsNotImplemented":
-    "{count} scheduled tasks detected; scheduled tasks really run on a timer and their format is unverified, so they are not imported yet.",
-  "externalImport.category.automationsNotImplementedEmpty":
-    "No importable scheduled tasks on this machine; this app's scheduled-task format is unverified, so it is not imported yet.",
-  "externalImport.sessions.scanning": "Scanning task history…",
-  "externalImport.sessions.scanFailed": "Failed to scan task history. Please retry.",
+  "externalImport.sessions.scanning": "Scanning session history…",
+  "externalImport.sessions.scanFailed": "Failed to scan session history. Please retry.",
   "externalImport.sessions.empty":
-    "No importable task history (empty sessions, or system prompts only).",
+    "No importable session history (empty sessions, or system prompts only).",
   "externalImport.sessions.summary":
     "{total} importable: {matched} go back to their original projects, {unmatched} need a target project.",
   "externalImport.sessions.allMatched":
@@ -3594,9 +3585,7 @@ const enUS: Record<string, string> = {
   "externalImport.sessions.targetLabel": "Import unmatched sessions into",
   "externalImport.sessions.noTarget":
     "No local project is available, so unmatched sessions cannot be imported.",
-  "externalImport.report.mcp": "Imported {count} MCP servers.",
-  "externalImport.report.memory": "Imported {count} memories.",
-  "externalImport.report.sessions": "Imported {count} task history sessions.",
+  "externalImport.report.sessions": "Imported {count} sessions.",
   "externalImport.report.sessionsSkipped":
     "Skipped {count} sessions (no matching project, gone from the source app, or rejected on save; see logs).",
   "externalImport.report.sessionsFailed": "{count} sessions failed to import (see logs).",

@@ -2,7 +2,7 @@ import type { IServiceAccessor } from "@quin/services";
 import type { ExternalImportedSession, ExternalImportedSessionCandidate } from "@quin/shared";
 
 /**
- * 任务记录的**工作区归属决策**。
+ * 会话记录的**工作区归属决策**。
  *
  * 归属只在 renderer 决定：只有这里知道用户当前开了哪些项目（远端 workspace 不参与——
  * 本地 host 写不进去，混进来只会把会话挂到读不到的地方）。main 只按给定归属解析正文，
@@ -19,13 +19,38 @@ export function workspaceLeafLabel(path: string): string {
   return path.replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? path;
 }
 
-/** 只有真的解析出可见消息的会话才算可导入；空壳会话不该出现在计数里。 */
-export function summarizeSessions(candidates: readonly ExternalImportedSessionCandidate[]): {
+/**
+ * 来源端记录的原路径命中 Quin 已有工作区时返回那个工作区（用索引里的规范路径，不用来源的原串）。
+ * 命中与否**只认这一处判定**：UI 的计数与落库的归属都从这里出，两处口径不能各说各话。
+ */
+function matchedWorkspacePath(
+  candidate: ExternalImportedSessionCandidate,
+  workspaceIndex: ReadonlyMap<string, string>,
+): string | undefined {
+  if (!candidate.workspacePath) {
+    return undefined;
+  }
+  return workspaceIndex.get(normalizeWorkspacePath(candidate.workspacePath));
+}
+
+/**
+ * 扫描结果按**真实归属**折算：只有原路径命中 Quin 已有工作区的才算"挂回原项目"。
+ *
+ * 不能拿"来源端记了 cwd"当命中——那样 UI 会告诉用户"都能挂回各自的原项目"，
+ * 而实际落库时那些路径一个都没匹配上，全部落进用户选的默认项目。
+ */
+export function summarizeSessions(
+  candidates: readonly ExternalImportedSessionCandidate[],
+  workspaceIndex: ReadonlyMap<string, string>,
+): {
   total: number;
   matched: number;
 } {
+  // 只有真的解析出可见消息的会话才算可导入；空壳会话不该出现在计数里。
   const importable = candidates.filter((candidate) => candidate.messageCount > 0);
-  const matched = importable.filter((candidate) => Boolean(candidate.workspacePath)).length;
+  const matched = importable.filter(
+    (candidate) => matchedWorkspacePath(candidate, workspaceIndex) !== undefined,
+  ).length;
   return { total: importable.length, matched };
 }
 
@@ -38,13 +63,9 @@ export function resolveTargetWorkspacePath(params: {
   workspaceIndex: ReadonlyMap<string, string>;
   unmatchedTarget: string;
 }): string | null {
-  if (params.candidate.workspacePath) {
-    const matched = params.workspaceIndex.get(
-      normalizeWorkspacePath(params.candidate.workspacePath),
-    );
-    if (matched) return matched;
-  }
-  return params.unmatchedTarget || null;
+  return (
+    matchedWorkspacePath(params.candidate, params.workspaceIndex) ?? (params.unmatchedTarget || null)
+  );
 }
 
 /** 把 main 解析出的会话交给 quinTaskService 落库，并折算成报告计数。 */

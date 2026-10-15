@@ -2,7 +2,7 @@
  * 会话来源注册表。
  *
  * `null` 表示该来源**明确不支持**导入会话，而不是"还没写"：
- * 调用方据此把「任务记录」如实置灰，并给出 `sessionSourceBlockReason` 里的具体原因。
+ * 调用方据此把「会话记录」如实置灰，并给出具体原因（见 `ExternalImportSessionBlockReason`）。
  * 少一个来源是遗憾，给用户一个导入了却打不开的会话是事故。
  */
 import type { ExternalImportSourceId } from "@quin/shared";

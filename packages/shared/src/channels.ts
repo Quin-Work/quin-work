@@ -252,11 +252,11 @@ export const PlatformChannels = {
   MobilePairingStatus: "quin:mobile-pairing-status",
   /** Renderer → Main：查询手机扫码配对当前状态（对话框打开时先查再决定是否启动，避免重启换令牌） */
   MobilePairingGetStatus: "quin:mobile-pairing-get-status",
-  /** Renderer → Main：检测可导入的外部编码工具数据 */
+  /** Renderer → Main：检测可导入的外部编码工具会话 */
   ExternalImportInspect: "quin:external-import-inspect",
-  /** Renderer → Main：扫描某个来源的任务记录（会话）归属，供导入前做工作区匹配 */
+  /** Renderer → Main：扫描某个来源的会话记录归属，供导入前做工作区匹配 */
   ExternalImportScanSessions: "quin:external-import-scan-sessions",
-  /** Renderer → Main：执行外部数据导入 */
+  /** Renderer → Main：执行外部会话记录导入 */
   ExternalImportRun: "quin:external-import-run",
   /** Renderer → Main：写入系统剪贴板（Electron 下不受 renderer clipboard 许可限制） */
   WriteClipboardText: "quin:write-clipboard-text",

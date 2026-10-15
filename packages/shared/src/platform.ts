@@ -520,11 +520,11 @@ export interface MobilePairingPlatformCapability {
 }
 
 /**
- * 外部编码工具数据导入（数据导入「从应用导入」）。
+ * 外部编码工具的**会话记录**导入（数据导入「从应用导入」）。
  *
- * 检测与解析都在 Desktop main（要读其它应用的家目录数据）；导入结果里
- * `memoryItems` / `sessionItems` 只带回**内容**，落库仍由 renderer 经
- * memoryService / quinTaskService 走正常写入路径——main 不绕过服务面直接写业务存储。
+ * 这个入口只做会话一件事：检测与解析都在 Desktop main（要读其它应用的家目录数据），
+ * `sessionItems` 只带回**内容**，落库仍由 renderer 经 quinTaskService 走正常写入路径——
+ * main 不绕过服务面直接写业务存储。
  */
 export type ExternalImportSourceId =
   | "claude-code"
@@ -539,38 +539,30 @@ export type ExternalImportSourceId =
   | "pi";
 
 /**
- * 类别不可导入的机器可读原因。
+ * 会话不可导入的机器可读原因。
  *
- * UI 必须按它给出**具体**说明（"该来源无定时任务" / "只留下会话记忆"），
- * 而不是继续渲染一个长得像复选框的灰方块——后者会被用户读成"点了没反应"。
+ * UI 必须按它给出**具体**说明（"只留下会话记忆"），而不是继续渲染一个长得像
+ * 复选框的灰方块——后者会被用户读成"点了没反应"。
  */
-export type ExternalImportCategoryBlockReason =
-  /** 该来源产品里根本没有定时任务这个概念。 */
-  | "noAutomations"
+export type ExternalImportSessionBlockReason =
   /** 只有每会话一条的记忆摘要，还原不出对话流水。 */
-  | "memorySummaryOnly"
-  /** 检测到了，但解析器还没落地。 */
-  | "notImplemented";
+  | "memorySummaryOnly";
 
-export interface ExternalImportCategoryStatus {
-  found: boolean;
-  count: number;
-  /** 解析器是否已实现；未实现的类别 UI 展示为可检测但不可导入。 */
-  supported: boolean;
-  /** `supported=false` 时的原因；UI 据此替换默认的"暂不支持"文案。 */
-  reason?: ExternalImportCategoryBlockReason;
-}
+/**
+ * 会话记录的检测状态。
+ *
+ * 做成联合类型是为了让"不支持却没有原因"在编译期就不成立：置灰的入口必须能说出
+ * 为什么，否则用户分不清它是设计如此还是坏了。
+ */
+export type ExternalImportSessionStatus =
+  | { supported: true; found: boolean; count: number }
+  | { supported: false; found: boolean; count: number; reason: ExternalImportSessionBlockReason };
 
 export interface ExternalImportSourceStatus {
   id: ExternalImportSourceId;
   detected: boolean;
   sourceDir: string;
-  categories: {
-    sessions: ExternalImportCategoryStatus;
-    automations: ExternalImportCategoryStatus;
-    memory: ExternalImportCategoryStatus;
-    mcp: ExternalImportCategoryStatus;
-  };
+  sessions: ExternalImportSessionStatus;
 }
 
 export interface ExternalImportInspectResult {
@@ -632,10 +624,6 @@ export interface ExternalImportRunRequest {
   sourceId: ExternalImportSourceId;
   workspacePath: string;
   workspaceIdentity?: string;
-  importMcp: boolean;
-  importMemory: boolean;
-  /** 是否解析任务记录（会话）；解析结果经 `sessionItems` 带回，由 renderer 落库。 */
-  importSessions?: boolean;
   /**
    * 要导入的会话及其目标工作区。
    *
@@ -647,9 +635,6 @@ export interface ExternalImportRunRequest {
 }
 
 export interface ExternalImportRunResult {
-  importedMcp: number;
-  /** 解析出的记忆条目；renderer 经 memoryService 落库后计入 importedMemory。 */
-  memoryItems: Array<{ fileName: string; content: string }>;
   /** 解析出的会话；renderer 经 quinTaskService 落库后计入 importedSessions。 */
   sessionItems: ExternalImportedSession[];
   skipped: string[];

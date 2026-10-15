@@ -123,6 +123,15 @@ const ZCODE_ALLOWED = [
   // 官方插件图标资产 CDN：上游发布的真实路径（含 zcode 段），换成 Quin 域会 404；
   // 客户端另有 packages/ui 的本地图标双保险，因此保留上游字面量。
   /cdn-zcode\.z\.ai(?:\/zcode)?/g,
+  // 数据导入来源的**代码标识符**：`zcode` 是本产品上游同源产品的名字，处理它的适配器、
+  // 类型与函数必须以它命名，才能在来源注册表里与 id 一一对应。这些是代码，不是品牌展示，
+  // 用户永远看不到（对比：UI 上的显示名走 externalImport.source.zcode 的 i18n）。
+  //
+  // 不能加 `\b` 前缀：标识符里的品牌词常在词中（extractZcodeConversation 的 `t` 与 `Z`
+  // 之间没有词边界），加了就漏掉一半。
+  /Zcode(?=[A-Z])/g, // extractZcodeConversation / ZcodeConversation
+  /zcode(?=[A-Z_])/g, // zcodeSessionAdapter / zcode_xxx
+  /\.zcode\b/g, // adapters.zcode（属性访问，与 .zcode/ 数据目录同源）
 ];
 
 /**

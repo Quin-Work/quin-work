@@ -164,16 +164,6 @@ export async function collectFiles(
   return results;
 }
 
-/** 目录枚举（不递归），用于 `<年>/<月>/<日>/<会话>` 这类已知层级。 */
-export async function listDirectories(dir: string): Promise<string[]> {
-  try {
-    const entries = await readdir(dir, { withFileTypes: true });
-    return entries.filter((entry) => entry.isDirectory()).map((entry) => join(dir, entry.name));
-  } catch {
-    return [];
-  }
-}
-
 /** DeepSeek Harness 的会话是 zstd 压缩的 `.jsonl.zstd`，和 `.jsonl` 一样算一条记录。 */
 export function isSessionRecordFileName(fileName: string): boolean {
   return fileName.endsWith(".jsonl") || fileName.endsWith(".jsonl.zstd");
@@ -200,15 +190,6 @@ export async function countJsonlFiles(dir: string, depth: number): Promise<numbe
     else if (entry.isFile() && isSessionRecordFileName(entry.name)) count += 1;
   }
   return count;
-}
-
-export async function listFiles(dir: string): Promise<string[]> {
-  try {
-    const entries = await readdir(dir, { withFileTypes: true });
-    return entries.filter((entry) => entry.isFile()).map((entry) => join(dir, entry.name));
-  } catch {
-    return [];
-  }
 }
 
 const SYSTEM_REMINDER_BLOCK_RE = /<system-reminder\b[^>]*>[\s\S]*?<\/system-reminder>/giu;

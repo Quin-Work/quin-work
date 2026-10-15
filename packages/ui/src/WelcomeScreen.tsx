@@ -495,13 +495,13 @@ function LoginPanelHeader({
 
 function LoginPanelLogo() {
   return (
-    // 登录 logo 壳是固定深色底，边框不能跟随浅色主题 token，否则浅色主题下边框过重。
+    // 品牌图标自带青绿底板与圆角，这里不再垫浅色底壳（垫了会套成「青绿方块外套一层白底」）。
     <div
-      className="relative mb-1 flex size-16 items-center justify-center rounded-2xl bg-[linear-gradient(180deg,#ffffff_0%,#eef3fe_100%)] shadow-lg/20 before:pointer-events-none before:absolute before:inset-0 before:rounded-2xl before:border before:border-[rgba(68,118,249,0.14)]"
+      className="mb-1 flex size-16 items-center justify-center"
       aria-label="Quin Work"
       role="img"
     >
-      <QuinAboutLogo className="size-10" />
+      <QuinAboutLogo className="size-16" />
     </div>
   );
 }

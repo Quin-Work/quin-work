@@ -150,6 +150,47 @@ describe("外部来源会话落库通道", () => {
     ]);
   });
 
+  it("会话落到它的目标工作区，而不是用户当前所在的 workspace", async () => {
+    process.env.QUIN_DATA_BASE_DIR = makeTempDir("quin-external-import-data-");
+    const { TaskIndexRepo, importExternalSessions } = await loadModules();
+
+    const currentWorkspace = makeTempDir("quin-external-import-current-");
+    const targetWorkspace = makeTempDir("quin-external-import-target-");
+    const repo = new TaskIndexRepo();
+
+    // 用户是在 current 里点的「从应用导入」，但这条会话的原路径匹配到了 target。
+    const report = await importExternalSessions({
+      taskIndexRepo: repo,
+      sessions: [buildSession({ workspacePath: targetWorkspace })],
+      workspacePath: currentWorkspace,
+      workspaceIdentity: "identity-current",
+      createImportedSession: async (item): Promise<QuinTaskMeta> => ({
+        taskId: (await import("#src/session/external-import/buildImportedExternalTaskFile.js"))
+          .buildImportedExternalTaskId(item.sourceId, item.workspacePath, item.sessionId),
+        traceId: "trace-demo",
+        title: "占位",
+        workspacePath: item.workspacePath,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+        mode: "default",
+        status: "completed",
+      }),
+      onTaskImported: () => {},
+    });
+
+    expect(report.imported).toHaveLength(1);
+    // 关键：只出现在目标工作区的列表里，不会因为"用户当时开着 current"就落到 current。
+    expect(
+      await repo.listTaskMetas({
+        workspacePath: currentWorkspace,
+        workspaceIdentity: "identity-current",
+      }),
+    ).toEqual([]);
+    expect(await repo.listTaskMetas({ workspacePath: targetWorkspace })).toEqual([
+      expect.objectContaining({ taskId: report.imported[0]?.taskId }),
+    ]);
+  });
+
   it("目标工作区不存在与同批重复都如实进 skipped，而不是假装导入成功", async () => {
     process.env.QUIN_DATA_BASE_DIR = makeTempDir("quin-external-import-data-");
     const { TaskIndexRepo, importExternalSessions } = await loadModules();

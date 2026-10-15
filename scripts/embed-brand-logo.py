@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-把品牌形象内联进 HTML / TS 里的 base64 logo（需 Pillow）
+把品牌图标内联进 HTML / TS 里的 base64 logo（需 Pillow）
 
 启动壳与「关于」窗口必须在 React 挂载前就显示品牌图，因此这几处不是 import 图片，
 而是把 PNG 直接内联进源码。generate-icons.py 不覆盖它们，所以单独用本脚本同步。
@@ -21,10 +21,9 @@ import re
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "小囊logo-毛绒质感.png")
+SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "小囊图标-Q字母-青绿底.png")
 
 CANVAS = 1024
-EMBLEM_RATIO = 0.80   # 与 generate-icons.py 的透明底变体保持一致
 
 BASE64_RE = re.compile(r"data:image/png;base64,([A-Za-z0-9+/=]+)")
 
@@ -35,19 +34,25 @@ TARGETS = [
 ]
 
 
-def load_emblem() -> Image.Image:
+def load_mark() -> Image.Image:
     im = Image.open(SRC).convert("RGBA")
     bbox = im.getchannel("A").getbbox()
     return im.crop(bbox) if bbox else im
 
 
-def render(emblem: Image.Image, size: int) -> str:
-    """按透明底变体的构图渲染指定尺寸，返回 data URI。"""
-    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    w, h = emblem.size
-    scale = round(CANVAS * EMBLEM_RATIO) / max(w, h)
-    e = emblem.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
-    canvas.paste(e, ((CANVAS - e.width) // 2, (CANVAS - e.height) // 2), e)
+def render(mark: Image.Image, size: int) -> str:
+    """按 generate-icons.py 的满画布构图渲染指定尺寸，返回 data URI。
+
+    构图必须与 generate-icons.py 的 make_flat() 逐行一致：web 启动壳里的 32x32
+    内联图要和 public/logo/icons/32x32.png 完全同源（有测试钉着这条），
+    所以两边的缩放与裁切算法不能各写一套。
+    """
+    w, h = mark.size
+    scale = CANVAS / min(w, h)
+    scaled = mark.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
+    left = (scaled.width - CANVAS) // 2
+    top = (scaled.height - CANVAS) // 2
+    canvas = scaled.crop((left, top, left + CANVAS, top + CANVAS))
 
     buf = io.BytesIO()
     canvas.resize((size, size), Image.LANCZOS).save(buf, "PNG", optimize=True)
@@ -58,7 +63,7 @@ def main() -> int:
     if not os.path.exists(SRC):
         raise SystemExit(f"找不到源图: {SRC}")
 
-    emblem = load_emblem()
+    mark = load_mark()
     cache: dict[int, str] = {}
 
     for rel, sizes in TARGETS:
@@ -79,7 +84,7 @@ def main() -> int:
         def swap(match: "re.Match[str]") -> str:
             size = next(order)
             if size not in cache:
-                cache[size] = render(emblem, size)
+                cache[size] = render(mark, size)
             return cache[size]
 
         updated = BASE64_RE.sub(swap, content)
