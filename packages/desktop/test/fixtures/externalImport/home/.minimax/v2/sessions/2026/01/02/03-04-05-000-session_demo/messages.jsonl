@@ -1,0 +1,4 @@
+{"message_id":"msg-user-v1-demo","turn_id":"turn-1","message":{"role":"user","content":[{"type":"text","text":"<system-reminder>\n<agent-context>\n  assistant: MiniMax Code\n  date: Fri Jan 02 2026\n</agent-context>\n</system-reminder>"}]}}
+{"message_id":"msg-assistant-v1-demo","turn_id":"turn-1","message":{"role":"assistant","content":[{"type":"thinking","thinking":"fixture 思考内容（不该进正文）"},{"type":"text","text":"fixture 里的第一条助手回复"}],"api":"anthropic-messages","provider":"minimax","model":"MiniMax-M2.7"}}
+{"message_id":"msg-user-v2-demo","turn_id":"turn-2","message":{"role":"user","content":[{"type":"text","text":"fixture 里的第一句用户输入"}]}}
+{"message_id":"msg-assistant-v2-demo","turn_id":"turn-2","message":{"role":"assistant","content":[{"type":"text","text":"fixture 里的第二条助手回复"}],"provider":"minimax","model":"MiniMax-M2.7"}}

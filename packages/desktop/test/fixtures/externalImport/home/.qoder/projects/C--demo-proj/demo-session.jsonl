@@ -1,0 +1,10 @@
+{"type":"workspace-directories","sessionId":"demo-session","directories":["D:\\demo-proj"]}
+{"type":"runtime-config","sessionId":"demo-session","model":"qfmodel","reasoningEffort":null,"timestamp":1767323045000}
+{"type":"worktree-state","sessionId":"demo-session","worktreeSession":null}
+{"type":"user","uuid":"uuid-1","timestamp":"2026-01-02T03:04:06.000Z","message":{"role":"user","content":[{"type":"text","text":"fixture 里的第一句用户输入"}]},"permissionMode":"auto","origin":{"kind":"human"},"sessionId":"demo-session","cwd":"D:\\demo-proj","isSidechain":false,"userType":"external"}
+{"type":"assistant","uuid":"uuid-2","timestamp":"2026-01-02T03:04:06.500Z","message":{"role":"assistant","model":"qfmodel","content":[{"type":"thinking","thinking":"fixture 思考内容（不该进正文）"}]},"parentUuid":"uuid-1","isSidechain":false}
+{"type":"assistant","uuid":"uuid-3","timestamp":"2026-01-02T03:04:07.000Z","message":{"role":"assistant","model":"qfmodel","stop_reason":"end_turn","content":[{"type":"text","text":"fixture 里的第一条助手回复"}]},"parentUuid":"uuid-2","isSidechain":false}
+{"type":"user","uuid":"uuid-4","timestamp":"2026-01-02T03:04:08.000Z","message":{"role":"user","content":[{"type":"tool_result","content":"fixture 工具结果（不该进正文）"}]},"origin":{"kind":"tool"},"cwd":"D:\\demo-proj","isSidechain":false}
+{"type":"user","uuid":"uuid-5","timestamp":"2026-01-02T03:05:00.000Z","message":{"role":"user","content":[{"type":"text","text":"fixture 里的第二句用户输入"}]},"origin":{"kind":"human"},"cwd":"D:\\demo-proj","isSidechain":false}
+{"type":"assistant","uuid":"uuid-6","timestamp":"2026-01-02T03:05:03.000Z","message":{"role":"assistant","model":"qfmodel","stop_reason":"end_turn","content":[{"type":"text","text":"fixture 里的第二条助手回复"}]},"parentUuid":"uuid-5","isSidechain":false}
+{"type":"last-prompt","sessionId":"demo-session","lastPrompt":"fixture 里的第二句用户输入"}

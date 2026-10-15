@@ -10,6 +10,8 @@ import type {
   ExternalImportInspectResult,
   ExternalImportRunRequest,
   ExternalImportRunResult,
+  ExternalImportScanSessionsRequest,
+  ExternalImportScanSessionsResult,
 } from "./index.js";
 import type { OAuthStateRegistration } from "./oauth.js";
 import type {
@@ -252,6 +254,8 @@ export const PlatformChannels = {
   MobilePairingGetStatus: "quin:mobile-pairing-get-status",
   /** Renderer → Main：检测可导入的外部编码工具数据 */
   ExternalImportInspect: "quin:external-import-inspect",
+  /** Renderer → Main：扫描某个来源的任务记录（会话）归属，供导入前做工作区匹配 */
+  ExternalImportScanSessions: "quin:external-import-scan-sessions",
   /** Renderer → Main：执行外部数据导入 */
   ExternalImportRun: "quin:external-import-run",
   /** Renderer → Main：写入系统剪贴板（Electron 下不受 renderer clipboard 许可限制） */
@@ -850,6 +854,10 @@ export interface PlatformChannelMap {
   [PlatformChannels.ExternalImportInspect]: {
     request: void;
     response: ExternalImportInspectResult;
+  };
+  [PlatformChannels.ExternalImportScanSessions]: {
+    request: ExternalImportScanSessionsRequest;
+    response: ExternalImportScanSessionsResult;
   };
   [PlatformChannels.ExternalImportRun]: {
     request: ExternalImportRunRequest;

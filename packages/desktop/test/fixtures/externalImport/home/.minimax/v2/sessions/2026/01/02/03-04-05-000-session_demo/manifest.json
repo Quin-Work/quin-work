@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "sessionId": "mvs_demo0000000000000000000000000000",
+  "createdAtMs": 1767323045000,
+  "updatedAtMs": 1767323103000,
+  "source": "local-runtime",
+  "layout": "v2-final-dated-session",
+  "paths": {
+    "sessionDir": "C:\\demo\\.minimax\\v2\\sessions\\2026\\01\\02\\03-04-05-000-session_demo",
+    "messages": "C:\\demo\\.minimax\\v2\\sessions\\2026\\01\\02\\03-04-05-000-session_demo\\messages.jsonl"
+  }
+}

@@ -1,4 +1,5 @@
 import { databaseStartupControlSchema, databaseStartupStateSchema } from "./database-startup.js";
+import { externalSessionImportSourceSchema } from "./externalImportSources.js";
 import { mcpAppInstanceSchema } from "./mcp-apps/instance.js";
 /* eslint-disable max-lines -- 运行时 schema 当前集中在共享包入口，外部 relay payload 校验加入后先保持单一导出面。 */
 import { z } from "zod";
@@ -876,7 +877,9 @@ export const hostLogResponseSchema = z.object({
 
 export { quinProviderSchema };
 
-export const quinTaskMigrationSourceSchema = z.enum(["claudeCode"]);
+// 迁移来源与导入来源是同一组取值：任务列表靠它把外部历史与本地新会话区分开，
+// 两处各自维护一份枚举必然漂移，这里显式取别名而不是复制字面量。
+export const quinTaskMigrationSourceSchema = externalSessionImportSourceSchema;
 
 export const hostAgentProcessSpawnedResponseSchema = z.object({
   type: z.literal("agent-process-spawned"),

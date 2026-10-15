@@ -523,8 +523,8 @@ export interface MobilePairingPlatformCapability {
  * 外部编码工具数据导入（数据导入「从应用导入」）。
  *
  * 检测与解析都在 Desktop main（要读其它应用的家目录数据）；导入结果里
- * `memoryItems` 只带回**内容**，落库仍由 renderer 经 memoryService 走正常
- * 写入路径——main 不绕过服务面直接写业务存储。
+ * `memoryItems` / `sessionItems` 只带回**内容**，落库仍由 renderer 经
+ * memoryService / quinTaskService 走正常写入路径——main 不绕过服务面直接写业务存储。
  */
 export type ExternalImportSourceId =
   | "claude-code"
@@ -538,11 +538,27 @@ export type ExternalImportSourceId =
   | "deepseek-harness"
   | "pi";
 
+/**
+ * 类别不可导入的机器可读原因。
+ *
+ * UI 必须按它给出**具体**说明（"该来源无定时任务" / "只留下会话记忆"），
+ * 而不是继续渲染一个长得像复选框的灰方块——后者会被用户读成"点了没反应"。
+ */
+export type ExternalImportCategoryBlockReason =
+  /** 该来源产品里根本没有定时任务这个概念。 */
+  | "noAutomations"
+  /** 只有每会话一条的记忆摘要，还原不出对话流水。 */
+  | "memorySummaryOnly"
+  /** 检测到了，但解析器还没落地。 */
+  | "notImplemented";
+
 export interface ExternalImportCategoryStatus {
   found: boolean;
   count: number;
   /** 解析器是否已实现；未实现的类别 UI 展示为可检测但不可导入。 */
   supported: boolean;
+  /** `supported=false` 时的原因；UI 据此替换默认的"暂不支持"文案。 */
+  reason?: ExternalImportCategoryBlockReason;
 }
 
 export interface ExternalImportSourceStatus {
@@ -561,24 +577,119 @@ export interface ExternalImportInspectResult {
   sources: ExternalImportSourceStatus[];
 }
 
+/**
+ * 来源会话里的一条可见消息（统一中间格式）。
+ *
+ * 只保留用户在来源产品里真正看到的一问一答：工具调用、系统注入、协议噪音都不进这里，
+ * 否则导入后的聊天记录会失真。
+ */
+export interface ExternalImportedSessionMessage {
+  role: "user" | "assistant";
+  content: string;
+  timestamp: number;
+}
+
+/** 扫描阶段的会话候选：只带归属与元信息，不带正文。 */
+export interface ExternalImportedSessionCandidate {
+  sourceId: ExternalImportSourceId;
+  sessionId: string;
+  /** 来源端记录的工作目录；缺失表示只能由调用方指定目标工作区。 */
+  workspacePath?: string;
+  sourcePath: string;
+  title?: string;
+  createdAt: number;
+  updatedAt: number;
+  /** 可见消息条数；扫描阶段已解析，用于让 UI 如实显示"这条到底导不导得动"。 */
+  messageCount: number;
+}
+
+/**
+ * 解析后的完整会话；正文交给 renderer 经 quinTaskService 落库。
+ *
+ * `workspacePath` 在这里是**必填**：调用方必须先按来源原路径匹配 Quin 已有工作区，
+ * 匹配不到时用用户指定的目标工作区补上——落库层不接受"归属未定"的会话。
+ */
+export interface ExternalImportedSession {
+  sourceId: ExternalImportSourceId;
+  sessionId: string;
+  workspacePath: string;
+  sourcePath: string;
+  title?: string;
+  createdAt: number;
+  updatedAt: number;
+  messages: ExternalImportedSessionMessage[];
+}
+
+export interface ExternalImportScanSessionsRequest {
+  sourceId: ExternalImportSourceId;
+}
+
+export interface ExternalImportScanSessionsResult {
+  candidates: ExternalImportedSessionCandidate[];
+}
+
 export interface ExternalImportRunRequest {
   sourceId: ExternalImportSourceId;
   workspacePath: string;
+  workspaceIdentity?: string;
   importMcp: boolean;
   importMemory: boolean;
+  /** 是否解析任务记录（会话）；解析结果经 `sessionItems` 带回，由 renderer 落库。 */
+  importSessions?: boolean;
+  /**
+   * 要导入的会话及其目标工作区。
+   *
+   * 目标工作区由 renderer 解析（先按来源原路径匹配 Quin 已有工作区，匹配不到时用用户在
+   * 导入向导里指定的那个）——main 不知道 Quin 有哪些工作区，让它猜就等于把归属交给运气。
+   * 未出现在这个列表里的会话不会被解析。
+   */
+  sessionTargets?: Array<{ sessionId: string; workspacePath: string }>;
 }
 
 export interface ExternalImportRunResult {
   importedMcp: number;
   /** 解析出的记忆条目；renderer 经 memoryService 落库后计入 importedMemory。 */
   memoryItems: Array<{ fileName: string; content: string }>;
+  /** 解析出的会话；renderer 经 quinTaskService 落库后计入 importedSessions。 */
+  sessionItems: ExternalImportedSession[];
   skipped: string[];
   errors: string[];
 }
 
 export interface ExternalImportPlatformCapability {
   inspect(): Promise<ExternalImportInspectResult>;
+  /** 只扫会话归属与条数，供 UI 在导入前展示"哪些能挂回原项目、哪些要指定目标工作区"。 */
+  scanSessions(
+    request: ExternalImportScanSessionsRequest,
+  ): Promise<ExternalImportScanSessionsResult>;
   run(request: ExternalImportRunRequest): Promise<ExternalImportRunResult>;
+}
+
+/**
+ * 会话落库报告：逐条如实记录挂到了哪个工作区、以及被跳过/失败的原因。
+ *
+ * 与 `QuinImportSessionsResult` 分开是因为导入来源不是 agent runtime provider——
+ * 复用那个类型会让 `provider: "claude"` 这种字段变成谎言。
+ */
+export interface ExternalImportSessionReport {
+  imported: Array<{
+    sourceId: ExternalImportSourceId;
+    sessionId: string;
+    taskId: string;
+    workspacePath: string;
+  }>;
+  skipped: Array<{
+    sourceId: ExternalImportSourceId;
+    sessionId: string;
+    reason: string;
+    workspacePath?: string;
+  }>;
+  failed: Array<{
+    sourceId: ExternalImportSourceId;
+    sessionId: string;
+    reason: string;
+    workspacePath?: string;
+  }>;
 }
 
 export interface EmbeddedBrowserOpenUrlRequest {

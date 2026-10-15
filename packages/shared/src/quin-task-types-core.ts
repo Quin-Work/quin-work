@@ -14,6 +14,7 @@ import type {
   QuinSessionActiveTurnKind,
 } from "./quin-protocol-legacy-types.js";
 import type { ErrorAttribution } from "./quin-protocol-v4/snapshot.js";
+import type { ExternalSessionImportSource } from "./externalImportSources.js";
 
 /**
  * Quin task/session 投影共享类型定义
@@ -57,8 +58,8 @@ export interface QuinGlmAgentModelStateUpdatePayload {
     tokens: number;
   };
 }
-/** 外部历史迁移来源。当前只落 Claude Code，后续其它来源继续在这里扩展。 */
-export type QuinTaskMigrationSource = "claudeCode";
+/** 外部历史迁移来源：与「数据导入 → 从应用导入」的来源标签同源（见 externalImportSources.ts）。 */
+export type QuinTaskMigrationSource = ExternalSessionImportSource;
 export type QuinTaskGoalStatus = "active" | "paused" | "budget_limited" | "complete";
 export type QuinTaskTargetChangedAction =
   | "set"

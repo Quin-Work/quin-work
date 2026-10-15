@@ -5,6 +5,8 @@ import type { CommandPayloadMap } from "@quin/shared/quin-protocol-v4";
 import type { ImportConflictMode, ImportReport } from "@quin/shared/legacy-import";
 import { createServiceDescriptor } from "#src/descriptors.js";
 import type {
+  ExternalImportedSession,
+  ExternalImportSessionReport,
   QuinImportSessionsResult,
   QuinImportableSessionCandidate,
   QuinSessionCompactResult,
@@ -654,6 +656,19 @@ export interface IQuinTaskService {
     workspaceIdentity?: string;
     sessionIds: string[];
   }): Promise<QuinImportSessionsResult>;
+
+  /**
+   * 落库「数据导入 → 从应用导入」解析出的外部来源会话。
+   *
+   * 解析在 Desktop main（要读其它应用的家目录），这里只负责把结果落成真实 Quin session +
+   * task index 行。`sessions[].workspacePath` 是调用方**已经解析好的目标工作区**：
+   * 先按来源会话原路径匹配 Quin 已有工作区，匹配不到时用用户指定的目标工作区覆盖。
+   */
+  importExternalSessions(params: {
+    sessions: ExternalImportedSession[];
+    workspacePath?: string;
+    workspaceIdentity?: string;
+  }): Promise<ExternalImportSessionReport>;
 
   /**
    * 旧数据目录一次性导入（PRD 3.8）的默认路径与源可用性；供设置页预填并提示。

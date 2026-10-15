@@ -3368,8 +3368,27 @@ const zhCN: Record<string, string> = {
   "externalImport.category.empty": "没有发现新的数据。",
   "externalImport.category.found": "发现 {count} 条可导入数据。",
   "externalImport.category.unsupported": "检测到 {count} 条，暂不支持迁移。",
+  "externalImport.category.noAutomations": "该来源没有定时任务。",
+  "externalImport.category.memorySummaryOnly":
+    "检测到 {count} 条会话记忆；那里只有每会话一条的摘要，还原不出对话，因此不导入。",
+  "externalImport.category.automationsNotImplemented":
+    "检测到 {count} 条定时任务；定时任务会按计划真实执行，其格式尚未验证，暂不导入。",
+  "externalImport.category.automationsNotImplementedEmpty":
+    "本机没有可导入的定时任务；该来源的定时任务格式尚未验证，暂不导入。",
+  "externalImport.sessions.scanning": "正在扫描任务记录…",
+  "externalImport.sessions.scanFailed": "扫描任务记录失败，请重试。",
+  "externalImport.sessions.empty": "没有可导入的任务记录（空会话或只有系统提示）。",
+  "externalImport.sessions.summary":
+    "共 {total} 条可导入：{matched} 条挂回原项目，{unmatched} 条需指定目标项目。",
+  "externalImport.sessions.allMatched": "共 {total} 条可导入，都能挂回各自的原项目。",
+  "externalImport.sessions.targetLabel": "未匹配的会话导入到",
+  "externalImport.sessions.noTarget": "当前没有可用的本地项目，未匹配的会话无法导入。",
   "externalImport.report.mcp": "已导入 {count} 个 MCP 服务器。",
   "externalImport.report.memory": "已导入 {count} 条记忆。",
+  "externalImport.report.sessions": "已导入 {count} 条任务记录。",
+  "externalImport.report.sessionsSkipped":
+    "跳过 {count} 条任务记录（未匹配到项目、来源侧已不存在或落库被拒；原因见日志）。",
+  "externalImport.report.sessionsFailed": "任务记录导入失败 {count} 条（原因见日志）。",
   "externalImport.report.errors": "部分项目导入失败，详见日志。",
   "externalImport.report.failed": "导入失败，请重试。",
   "settings.privacy.description":

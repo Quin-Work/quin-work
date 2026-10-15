@@ -3,28 +3,37 @@
  *
  * 检测与解析收敛在 main：只有这里能读其它应用的家目录数据。三个来源各按
  * 「能确定的默认路径」探测——路径不存在就是未检测到，不做模糊猜测。
- * 导入分两类实现：
+ * 导入分三类实现：
  * - MCP：解析各源配置，逐条 upsert 进 Quin 的 MCP 用户目录（复用既有服务面）；
  * - 记忆：只把 Markdown 内容带回 renderer，由 renderer 经 memoryService 落库
- *   （main 不绕过服务面直写业务存储）。
- * 任务记录 / 定时任务目前只做**检测计数**（supported=false）：各源会话格式差异大，
- * 在解析器落地前不给用户一个"导入了但打不开"的假成功。
+ *   （main 不绕过服务面直写业务存储）；
+ * - 任务记录：各来源解析器（`externalImport/`）产出**统一中间格式**，正文带回 renderer，
+ *   由 renderer 经 quinTaskService 落盘成真实 Quin session。
+ *
+ * 「定时任务」目前只做检测：有该概念的来源本机一条记录都没有，无法验证端到端写入，
+ * 与其给一个导入了却不会按时跑的定时任务，不如在 UI 上如实说明。
  */
 import { readFileSync } from "node:fs";
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   PlatformChannels,
+  type ExternalImportCategoryBlockReason,
+  type ExternalImportCategoryStatus,
   type ExternalImportInspectResult,
   type ExternalImportRunRequest,
   type ExternalImportRunResult,
+  type ExternalImportScanSessionsRequest,
+  type ExternalImportScanSessionsResult,
   type ExternalImportSourceId,
   type ExternalImportSourceStatus,
-  type ExternalImportCategoryStatus,
 } from "@quin/shared";
 import { ipcMain } from "electron";
 import { saveCliMcpToUserDirectory } from "./mcpUserDirectory/index.js";
+import { resolveExternalSessionSourceAdapter } from "./externalImport/sessionSourceRegistry.js";
+import { countAutomationRecords } from "./externalImport/automationDetection.js";
+import { countJsonlFiles, pathExists } from "./externalImport/sessionImportUtils.js";
 
 interface SourceDefinition {
   id: ExternalImportSourceId;
@@ -33,6 +42,13 @@ interface SourceDefinition {
   mcpJsonFiles: string[];
   /** codex 的 MCP 在 TOML 里，单独标注。 */
   mcpTomlFiles: string[];
+  /**
+   * 会话目录。
+   *
+   * 有解析器的来源由解析器自己决定扫哪里（本字段只用于 Trae 这类"检测得到但不能导入"的来源
+   * 做计数）；两者不一致时以解析器为准，`inspect` 的计数也跟着解析器走，
+   * 否则会出现"检测到 3 条、能导入 0 条"这种对不上的数字。
+   */
   sessionDir: string;
 }
 
@@ -70,10 +86,11 @@ function sourceDefinitions(): SourceDefinition[] {
       memoryFiles: [join(home, ".zcode", "AGENTS.md")],
       mcpJsonFiles: [join(home, ".zcode", "cli", "config.json")],
       mcpTomlFiles: [],
-      sessionDir: join(home, ".zcode", "cli", "rollout"),
+      sessionDir: join(home, ".zcode", "v2", "sessions"),
     },
     {
-      // WorkBuddy：记忆是根目录三份身份文件 + app/memory；会话在 app/session。
+      // WorkBuddy：记忆是根目录三份身份文件；会话在 projects/<编码目录>。
+      // （`app/session` 是 Electron 的 Chromium 用户数据目录，不是会话。）
       id: "workbuddy",
       dir: join(home, ".workbuddy"),
       memoryFiles: [
@@ -83,13 +100,12 @@ function sourceDefinitions(): SourceDefinition[] {
       ],
       mcpJsonFiles: [],
       mcpTomlFiles: [],
-      sessionDir: join(home, ".workbuddy", "app", "session"),
+      sessionDir: join(home, ".workbuddy", "projects"),
     },
     {
       // Qoder：agent 侧数据目录是 ~/.qoder（IDE 自身的 VS Code 用户数据另在
-      // %APPDATA%/Qoder，不是这里的探测目标）。用户级指令是 AGENTS.md，另有
-      // memory.md 作为跨项目记忆；MCP 读配置目录下的 mcp.json（也认 .mcp.json）；
-      // 会话落在 projects/<项目>/<会话>.jsonl。
+      // %APPDATA%/Qoder，不是这里的探测目标）。国内版用户的数据在 ~/.qoder-cn，
+      // 解析器两个根目录都会扫；这里的 sessionDir 只作展示用。
       id: "qoder",
       dir: join(home, ".qoder"),
       memoryFiles: [
@@ -119,8 +135,9 @@ function sourceDefinitions(): SourceDefinition[] {
     },
     {
       // Trae（国内版 Trae CN）：家目录数据在 ~/.trae-cn。MCP 服务器与用户规则由
-      // IDE 侧托管，落在 %APPDATA% 的 VS Code 存储里，没有可读的独立配置文件，
-      // 因此这里只探测会话记忆：memory/projects/<项目>/<日期>/session_memory_<会话>.jsonl。
+      // IDE 侧托管，落在 %APPDATA% 的 VS Code 存储里，没有可读的独立配置文件。
+      // memory/projects/<项目>/<日期>/session_memory_<会话>.jsonl 是**每会话一条的记忆摘要**
+      // （intent/actions/outcome/learned），不是对话流水，所以「任务记录」只检测不导入。
       id: "trae",
       dir: join(home, ".trae-cn"),
       memoryFiles: [],
@@ -132,7 +149,7 @@ function sourceDefinitions(): SourceDefinition[] {
       // DeepSeek Harness：harness home 默认 ~/.dsh（可用 DSH_HOME 覆盖）。
       // 用户全局指令是 $DSH_HOME/AGENTS.md；MCP 由 profile 的 cordis.patch.yml
       // 插件配置，没有独立配置文件，故不探测；会话在
-      // sessions/<项目>/<会话>/session.v4.jsonl.zstd（zstd 压缩）。
+      // sessions/<项目>/<会话>/session[.v4].jsonl.zstd（多帧 zstd）。
       id: "deepseek-harness",
       dir: join(home, ".dsh"),
       memoryFiles: [join(home, ".dsh", "AGENTS.md")],
@@ -154,42 +171,6 @@ function sourceDefinitions(): SourceDefinition[] {
   ];
 }
 
-async function pathExists(target: string): Promise<boolean> {
-  try {
-    await stat(target);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function countJsonlFiles(dir: string, depth: number): Promise<number> {
-  if (depth > 4) return 0;
-  let entries;
-  try {
-    entries = await readdir(dir, { withFileTypes: true });
-  } catch {
-    return 0;
-  }
-  let count = 0;
-  for (const entry of entries) {
-    const abs = join(dir, entry.name);
-    if (entry.isDirectory()) count += await countJsonlFiles(abs, depth + 1);
-    else if (entry.isFile() && isSessionRecord(entry.name)) count += 1;
-  }
-  return count;
-}
-
-/** DeepSeek Harness 的会话是 zstd 压缩的 .jsonl.zstd，和 .jsonl 一样算一条记录。 */
-function isSessionRecord(fileName: string): boolean {
-  return fileName.endsWith(".jsonl") || fileName.endsWith(".jsonl.zstd");
-}
-
-async function countSessions(sessionDir: string): Promise<number> {
-  if (!(await pathExists(sessionDir))) return 0;
-  return countJsonlFiles(sessionDir, 0);
-}
-
 async function firstExisting(paths: readonly string[]): Promise<string | null> {
   for (const path of paths) {
     if (await pathExists(path)) return path;
@@ -197,22 +178,49 @@ async function firstExisting(paths: readonly string[]): Promise<string | null> {
   return null;
 }
 
-function category(found: boolean, count: number, supported: boolean): ExternalImportCategoryStatus {
-  return { found, count, supported };
+function category(
+  found: boolean,
+  count: number,
+  supported: boolean,
+  reason?: ExternalImportCategoryBlockReason,
+): ExternalImportCategoryStatus {
+  return { found, count, supported, ...(reason ? { reason } : {}) };
+}
+
+/**
+ * 会话类别状态：**计数来自解析器真正会读的文件集合**。
+ * 用别的目录凑数字会让 UI 出现"检测到 3 条、能导入 0 条"，那比不显示更糟。
+ */
+async function inspectSessions(source: SourceDefinition): Promise<ExternalImportCategoryStatus> {
+  const adapter = resolveExternalSessionSourceAdapter(source.id);
+  if (adapter) {
+    const count = (await adapter.listSessionFiles()).length;
+    return category(count > 0, count, true);
+  }
+  if (source.id === "trae") {
+    const count = await countJsonlFiles(source.sessionDir, 0);
+    return category(count > 0, count, false, "memorySummaryOnly");
+  }
+  // 目前只有 Trae 没有会话解析器；这条兜底留给将来新增的"检测得到但不能导入"的来源，
+  // 计数按 0 报（没有解析器就没有可信的会话文件集合），而不是拿目录里的 jsonl 凑数。
+  return category(false, 0, false);
 }
 
 async function inspectSource(source: SourceDefinition): Promise<ExternalImportSourceStatus> {
-  const detected = await pathExists(source.dir);
-  const sessionCount = await countSessions(source.sessionDir);
-  const memoryPath = await firstExisting(source.memoryFiles);
-  const mcpPath = await firstExisting([...source.mcpJsonFiles, ...source.mcpTomlFiles]);
+  const [detected, sessions, automations, memoryPath, mcpPath] = await Promise.all([
+    pathExists(source.dir),
+    inspectSessions(source),
+    countAutomationRecords(source.id),
+    firstExisting(source.memoryFiles),
+    firstExisting([...source.mcpJsonFiles, ...source.mcpTomlFiles]),
+  ]);
   return {
     id: source.id,
     detected,
     sourceDir: source.dir,
     categories: {
-      sessions: category(sessionCount > 0, sessionCount, false),
-      automations: category(false, 0, false),
+      sessions,
+      automations,
       memory: category(memoryPath !== null, memoryPath ? 1 : 0, true),
       mcp: category(mcpPath !== null, mcpPath ? 1 : 0, true),
     },
@@ -304,6 +312,51 @@ function parseTomlMcpServers(filePath: string): ParsedMcpServer[] {
   return parsed.filter((server) => server.config.command || server.config.url);
 }
 
+/**
+ * 解析要导入的会话。
+ *
+ * `request.sessionTargets` 是 renderer 已经解析好的「会话 → 目标工作区」：
+ * 先按来源原路径匹配 Quin 已有工作区，匹配不到时用用户在向导里指定的那个。
+ * main 不知道 Quin 有哪些工作区，这里只负责按给定归属把正文解析出来。
+ */
+async function parseRequestedSessions(
+  request: ExternalImportRunRequest,
+  result: ExternalImportRunResult,
+): Promise<void> {
+  const targets = request.sessionTargets ?? [];
+  if (targets.length === 0) {
+    return;
+  }
+  const adapter = resolveExternalSessionSourceAdapter(request.sourceId);
+  if (!adapter) {
+    result.errors.push(`sessions: ${request.sourceId} 不支持导入任务记录`);
+    return;
+  }
+
+  const targetBySessionId = new Map(targets.map((target) => [target.sessionId, target.workspacePath]));
+  const candidates = await adapter.scan();
+  for (const candidate of candidates) {
+    const targetWorkspacePath = targetBySessionId.get(candidate.sessionId);
+    if (!targetWorkspacePath) {
+      continue;
+    }
+    try {
+      result.sessionItems.push(await adapter.parse(candidate, targetWorkspacePath));
+    } catch (error) {
+      result.errors.push(
+        `session ${candidate.sessionId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  const foundSessionIds = new Set(candidates.map((candidate) => candidate.sessionId));
+  for (const target of targets) {
+    if (!foundSessionIds.has(target.sessionId)) {
+      result.skipped.push(`session ${target.sessionId}`);
+    }
+  }
+}
+
 export function registerDesktopExternalImportIpc(): void {
   ipcMain.handle(PlatformChannels.ExternalImportInspect, async (): Promise<ExternalImportInspectResult> => {
     const sources = await Promise.all(sourceDefinitions().map(inspectSource));
@@ -311,10 +364,27 @@ export function registerDesktopExternalImportIpc(): void {
   });
 
   ipcMain.handle(
+    PlatformChannels.ExternalImportScanSessions,
+    async (_event, request: ExternalImportScanSessionsRequest): Promise<ExternalImportScanSessionsResult> => {
+      const adapter = resolveExternalSessionSourceAdapter(request.sourceId);
+      if (!adapter) {
+        return { candidates: [] };
+      }
+      return { candidates: await adapter.scan() };
+    },
+  );
+
+  ipcMain.handle(
     PlatformChannels.ExternalImportRun,
     async (_event, request: ExternalImportRunRequest): Promise<ExternalImportRunResult> => {
       const source = sourceDefinitions().find((candidate) => candidate.id === request.sourceId);
-      const result: ExternalImportRunResult = { importedMcp: 0, memoryItems: [], skipped: [], errors: [] };
+      const result: ExternalImportRunResult = {
+        importedMcp: 0,
+        memoryItems: [],
+        sessionItems: [],
+        skipped: [],
+        errors: [],
+      };
       if (!source) {
         result.errors.push(`unknown source: ${request.sourceId}`);
         return result;
@@ -359,9 +429,16 @@ export function registerDesktopExternalImportIpc(): void {
         }
       }
 
+      if (request.importSessions) {
+        await parseRequestedSessions(request, result);
+      }
+
       if (!request.importMcp) result.skipped.push("mcp");
       if (!request.importMemory) result.skipped.push("memory");
-      result.skipped.push("sessions", "automations");
+      if (!request.importSessions) result.skipped.push("sessions");
+      // 定时任务没有解析器：各来源本机都没有可导入记录，无法验证端到端写入，
+      // 这里如实跳过而不是返回一个"导入了但不会按时跑"的假成功。
+      result.skipped.push("automations");
       return result;
     },
   );

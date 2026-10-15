@@ -50,6 +50,7 @@ export function createDesktopPlatform(options: {
     externalImport: window.quin.externalImport
       ? {
           inspect: () => window.quin.externalImport.inspect(),
+          scanSessions: (request) => window.quin.externalImport.scanSessions(request),
           run: (request) => window.quin.externalImport.run(request),
         }
       : undefined,

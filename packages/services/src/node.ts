@@ -104,6 +104,12 @@ export {
 } from "./paths.js";
 export { createGitService } from "./git/gitService.js";
 export { GitCommitMessageGenerator } from "./git/gitCommitMessageGenerator.js";
+// 「数据导入 → 从应用导入」的 Claude Code 分支复用原生迁移的扫描/解析：
+// 两侧若各写一份，sidechain / worktree 过滤口径必然漂移。
+export { claudeNativeSessionImportRepo } from "./session/claude-native/claudeNativeSessionImportRepo.js";
+export { parseClaudeNativeSessionFile } from "./session/claude-native/claudeNativeSessionImportParser.js";
+// 会话标题口径只有一处：外部导入的候选预览与落库后的任务标题必须一致。
+export { deriveSessionTitle } from "./session/sessionTitle.js";
 export { createGitCheckpointService } from "./git/gitCheckpointService.js";
 export { createSystemService } from "./system/systemService.js";
 export { listSSHConfigAliasesFromLocalConfig } from "./system/sshConfigAlias.js";

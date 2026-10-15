@@ -72,6 +72,7 @@ import type {
   RemoteConnectionRuntimeLog,
   MobilePairingStatus,
   ExternalImportRunRequest,
+  ExternalImportScanSessionsRequest,
   WindowControlsOverlayMetrics,
   WindowControlsOverlayReadyPayload,
   CreateTempTextAttachmentRequest,
@@ -367,6 +368,8 @@ const quinBridge = {
   /** 外部编码工具数据导入：main 读家目录做检测与解析 */
   externalImport: {
     inspect: () => ipcRenderer.invoke(PlatformChannels.ExternalImportInspect),
+    scanSessions: (request: ExternalImportScanSessionsRequest) =>
+      ipcRenderer.invoke(PlatformChannels.ExternalImportScanSessions, request),
     run: (request: ExternalImportRunRequest) =>
       ipcRenderer.invoke(PlatformChannels.ExternalImportRun, request),
   },

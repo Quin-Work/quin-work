@@ -229,11 +229,24 @@ export type {
   MobilePairingStatus,
   ExternalImportSourceId,
   ExternalImportCategoryStatus,
+  ExternalImportCategoryBlockReason,
   ExternalImportSourceStatus,
   ExternalImportInspectResult,
+  ExternalImportedSessionMessage,
+  ExternalImportedSessionCandidate,
+  ExternalImportedSession,
+  ExternalImportScanSessionsRequest,
+  ExternalImportScanSessionsResult,
   ExternalImportRunRequest,
   ExternalImportRunResult,
+  ExternalImportPlatformCapability,
+  ExternalImportSessionReport,
 } from "./platform.js";
+export {
+  EXTERNAL_IMPORT_SESSION_SOURCE,
+  externalSessionImportSourceSchema,
+} from "./externalImportSources.js";
+export type { ExternalSessionImportSource } from "./externalImportSources.js";
 export type {
   SkinZoneKey,
   SkinEffect,

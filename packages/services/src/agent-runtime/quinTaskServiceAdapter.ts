@@ -20,6 +20,7 @@ import {
   createSessionTraceId,
   decodeCustomModelValue,
   deriveQuinTaskStatusFromSessionSnapshot,
+  EXTERNAL_IMPORT_SESSION_SOURCE,
   extractPlanStepsFromToolInput,
   extractPlanStepsFromToolOutput,
   generateTraceId,
@@ -62,6 +63,8 @@ import {
   type QuinConfigOption,
   type QuinEnqueueTaskCommandResult,
   type QuinError,
+  type ExternalImportedSession,
+  type ExternalImportSessionReport,
   type QuinGoalVerificationTimelineMeta,
   type QuinImportSessionsResult,
   type QuinImportableSessionCandidate,
@@ -176,6 +179,8 @@ import { claudeNativeSessionImportRepo } from "#src/session/claude-native/claude
 import { importClaudeNativeSessions } from "#src/session/claude-native/claudeNativeSessionImportService.js";
 import { buildImportedClaudeTaskId } from "#src/session/claude-native/buildImportedClaudeTaskFile.js";
 import { repairImportedClaudeSessionSnapshot } from "#src/session/claude-native/importedClaudeHistoryRepair.js";
+import { buildImportedExternalTaskId } from "#src/session/external-import/buildImportedExternalTaskFile.js";
+import { importExternalSessions as runExternalSessionImport } from "#src/session/external-import/externalImportSessionService.js";
 import { safeParseLegacyTaskSessionFile } from "#src/session/legacyTaskSessionFile.js";
 import {
   MODEL_CONFIG_ID,
@@ -3137,6 +3142,63 @@ export function createQuinTaskServiceAdapter(
           // 导入后的任务必须是真实 Quin session，setModel/sendPrompt 才能继续命中 runtime。
           // 同时保留 migrationSource，避免任务列表把 Claude Code 迁移历史当成本地新会话。
           return syncTaskIndexMeta({ ...meta, migrationSource: "claudeCode" });
+        },
+        onTaskImported: (meta) => {
+          rememberIndexedTaskMeta(meta);
+          emitWorkspaceTaskListChanged(
+            {
+              workspacePath: meta.workspacePath,
+              workspaceIdentity: meta.workspaceIdentity,
+              taskId: meta.taskId,
+            },
+            meta,
+            // 导入沿用 task_meta_changed 旧语义。
+            "task_meta_changed",
+          );
+        },
+      });
+    },
+
+    async importExternalSessions(params: {
+      sessions: ExternalImportedSession[];
+      workspacePath?: string;
+      workspaceIdentity?: string;
+    }): Promise<ExternalImportSessionReport> {
+      // 解析在 Desktop main（要读其它应用的家目录），这里只负责落库。
+      // 与 importClaudeSessions 共用同一套语义：真实 Quin session + 清洗过的 legacy 备份 + 索引行。
+      return runExternalSessionImport({
+        taskIndexRepo,
+        sessions: params.sessions,
+        workspacePath: params.workspacePath,
+        workspaceIdentity: params.workspaceIdentity,
+        createImportedSession: async (session, workspaceIdentity) => {
+          const migrationSource = EXTERNAL_IMPORT_SESSION_SOURCE[session.sourceId];
+          const snapshot = await options.quinAgentService.createSession({
+            workspacePath: session.workspacePath,
+            workspaceIdentity,
+            sessionId: buildImportedExternalTaskId(
+              session.sourceId,
+              session.workspacePath,
+              session.sessionId,
+            ),
+            sessionTraceId: createSessionTraceId(),
+            persistence: "immediate",
+            importedHistory: {
+              source: migrationSource,
+              title: session.title,
+              createdAt: session.createdAt,
+              updatedAt: session.updatedAt,
+              messages: session.messages.map((message) => ({
+                role: message.role,
+                content: message.content,
+                timestamp: message.timestamp,
+              })),
+            },
+          });
+          const meta = await syncTaskIndexSnapshot(snapshot);
+          // 导入后的任务必须是真实 Quin session，setModel/sendPrompt 才能继续命中 runtime。
+          // 同时保留 migrationSource，避免任务列表把外部迁移历史当成本地新会话。
+          return syncTaskIndexMeta({ ...meta, migrationSource });
         },
         onTaskImported: (meta) => {
           rememberIndexedTaskMeta(meta);

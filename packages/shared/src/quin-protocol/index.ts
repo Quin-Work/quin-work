@@ -8,6 +8,7 @@ import {
   databaseStartupErrorCodeSchema,
   databaseStartupErrorDetailsSchema,
 } from "../database-startup.js";
+import { externalSessionImportSourceSchema } from "../externalImportSources.js";
 import {
   MCP_APPS_APP_TOOLS_MAX_PER_INSTANCE,
   MCP_APPS_APP_TOOL_CALL_ID_MAX_CHARS,
@@ -872,7 +873,9 @@ export type QuinSessionImportMessage = z.infer<typeof quinSessionImportMessageSc
 export const quinSessionImportHistorySchema = z.discriminatedUnion("source", [
   z
     .object({
-      source: z.literal("claudeCode"),
+      // 所有外部编码工具（Claude Code / Codex / Kimi Code / …）共用这一份形状：
+      // CLI 侧除 `sharedContext` 外都走同一条通用历史导入路径，只是来源标签不同。
+      source: externalSessionImportSourceSchema,
       title: z.string().optional(),
       createdAt: timestampMsSchema.optional(),
       updatedAt: timestampMsSchema.optional(),

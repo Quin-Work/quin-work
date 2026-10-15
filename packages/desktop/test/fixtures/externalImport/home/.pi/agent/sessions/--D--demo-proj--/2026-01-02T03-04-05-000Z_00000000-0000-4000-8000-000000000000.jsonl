@@ -1,0 +1,9 @@
+{"type":"session","version":3,"id":"00000000-0000-4000-8000-000000000000","timestamp":"2026-01-02T03:04:05.000Z","cwd":"D:\\demo-proj"}
+{"type":"custom","customType":"demo/agent-preset","data":{"id":null,"version":1},"id":"aaaa1111","parentId":null,"timestamp":"2026-01-02T03:04:05.010Z"}
+{"type":"session_info","id":"bbbb2222","parentId":"aaaa1111","timestamp":"2026-01-02T03:04:05.020Z","name":"fixture 会话标题"}
+{"type":"message","id":"cccc3333","parentId":"bbbb2222","timestamp":"2026-01-02T03:04:06.000Z","message":{"role":"user","content":"fixture 里的第一句用户输入","timestamp":1767323046000}}
+{"type":"message","id":"dddd4444","parentId":"cccc3333","timestamp":"2026-01-02T03:04:07.000Z","message":{"role":"assistant","content":[{"type":"thinking","thinking":"fixture 思考内容（不该进正文）"},{"type":"text","text":"fixture 里的第一条助手回复"}],"provider":"demo","model":"demo-model","stopReason":"stop","timestamp":1767323047000}}
+{"type":"message","id":"eeee5555","parentId":"dddd4444","timestamp":"2026-01-02T03:04:08.000Z","message":{"role":"toolResult","toolCallId":"call_demo","toolName":"bash","content":[{"type":"text","text":"fixture 工具结果（不该进正文）"}],"isError":false,"timestamp":1767323048000}}
+{"type":"message","id":"ffff6666","parentId":"eeee5555","timestamp":"2026-01-02T03:05:00.000Z","message":{"role":"user","content":[{"type":"text","text":"fixture 里的第二句用户输入"}],"timestamp":1767323100000}}
+{"type":"message","id":"gggg7777","parentId":"ffff6666","timestamp":"2026-01-02T03:05:03.000Z","message":{"role":"assistant","content":[{"type":"text","text":"fixture 里的第二条助手回复"}],"provider":"demo","model":"demo-model","stopReason":"stop","timestamp":1767323103000}}
+{"type":"model_change","id":"hhhh8888","parentId":"gggg7777","timestamp":"2026-01-02T03:06:00.000Z","provider":"demo","modelId":"demo-model-2"}

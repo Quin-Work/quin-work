@@ -3576,8 +3576,30 @@ const enUS: Record<string, string> = {
   "externalImport.category.empty": "No new data found.",
   "externalImport.category.found": "{count} importable items found.",
   "externalImport.category.unsupported": "{count} items detected; migration not supported yet.",
+  "externalImport.category.noAutomations": "This app has no scheduled tasks.",
+  "externalImport.category.memorySummaryOnly":
+    "{count} session memories detected; they hold one summary per session, not a conversation, so they are not imported.",
+  "externalImport.category.automationsNotImplemented":
+    "{count} scheduled tasks detected; scheduled tasks really run on a timer and their format is unverified, so they are not imported yet.",
+  "externalImport.category.automationsNotImplementedEmpty":
+    "No importable scheduled tasks on this machine; this app's scheduled-task format is unverified, so it is not imported yet.",
+  "externalImport.sessions.scanning": "Scanning task history…",
+  "externalImport.sessions.scanFailed": "Failed to scan task history. Please retry.",
+  "externalImport.sessions.empty":
+    "No importable task history (empty sessions, or system prompts only).",
+  "externalImport.sessions.summary":
+    "{total} importable: {matched} go back to their original projects, {unmatched} need a target project.",
+  "externalImport.sessions.allMatched":
+    "{total} importable, all going back to their original projects.",
+  "externalImport.sessions.targetLabel": "Import unmatched sessions into",
+  "externalImport.sessions.noTarget":
+    "No local project is available, so unmatched sessions cannot be imported.",
   "externalImport.report.mcp": "Imported {count} MCP servers.",
   "externalImport.report.memory": "Imported {count} memories.",
+  "externalImport.report.sessions": "Imported {count} task history sessions.",
+  "externalImport.report.sessionsSkipped":
+    "Skipped {count} sessions (no matching project, gone from the source app, or rejected on save; see logs).",
+  "externalImport.report.sessionsFailed": "{count} sessions failed to import (see logs).",
   "externalImport.report.errors": "Some items failed to import; see logs.",
   "externalImport.report.failed": "Import failed. Please retry.",
   "settings.privacy.description":

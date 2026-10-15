@@ -1,0 +1,14 @@
+{
+  "id": "session_demo-0000",
+  "version": 2,
+  "cwd": "D:/demo-proj",
+  "createdAt": 1767323045000,
+  "updatedAt": 1767323103000,
+  "archived": false,
+  "agents": {
+    "main": {
+      "homedir": "C:/demo/.kimi-code/sessions/wd_demo_0000/session_demo-0000/agents/main",
+      "type": "main"
+    }
+  }
+}

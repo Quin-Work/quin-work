@@ -1,0 +1,11 @@
+{"type":"metadata","protocol_version":"1.4","created_at":1767323045000}
+{"type":"config.update","profileName":"agent","systemPrompt":"fixture 系统提示（不该进正文）"}
+{"type":"turn.prompt","input":[{"type":"text","text":"fixture 里的第一句用户输入"}],"origin":{"kind":"user"},"time":1767323046000}
+{"type":"agent.message.appended","message":{"message":{"role":"user","content":[{"type":"text","text":"fixture 里的第一句用户输入"}]},"meta":{"source":"input","promptId":"msg_demo_1","origin":{"kind":"user"}}},"time":1767323046000,"kind":"event"}
+{"type":"context.append_message","message":{"role":"user","content":[{"type":"text","text":"<system-reminder>\n插件已安装，本条是注入不是用户输入。\n</system-reminder>"}],"toolCalls":[],"origin":{"kind":"injection","variant":"plugin_change"}},"time":1767323046500}
+{"type":"agent.turn.started","turnId":0,"queueItemId":"msg_demo_1","time":1767323047000,"kind":"event"}
+{"type":"agent.message.appended","message":{"message":{"role":"assistant","content":[{"type":"think","think":"fixture 思考内容（不该进正文）"},{"type":"text","text":"fixture 里的第一条助手回复"}]},"meta":{"model":{"provider":"agent-loop","model":"agent-loop"},"source":"llm","finish":{"finishReason":"stop"}}},"time":1767323049000,"kind":"event"}
+{"type":"agent.message.appended","message":{"message":{"role":"tool","content":[{"type":"text","text":"fixture 工具结果（不该进正文）"}],"toolCallId":"call_demo"},"meta":{"source":"tool"}},"time":1767323050000,"kind":"event"}
+{"type":"turn.ended","agentId":"main","turnId":0,"reason":"completed","time":1767323051000}
+{"type":"agent.message.appended","message":{"message":{"role":"user","content":[{"type":"text","text":"fixture 里的第二句用户输入"}]},"meta":{"source":"input","promptId":"msg_demo_2","origin":{"kind":"user"}}},"time":1767323100000,"kind":"event"}
+{"type":"agent.message.appended","message":{"message":{"role":"assistant","content":[{"type":"text","text":"fixture 里的第二条助手回复"}]},"meta":{"source":"llm","finish":{"finishReason":"stop"}}},"time":1767323103000,"kind":"event"}

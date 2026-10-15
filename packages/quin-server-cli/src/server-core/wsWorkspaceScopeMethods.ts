@@ -54,11 +54,16 @@ export const SCOPED_READ_METHODS = new Set([
  * `restartWorkspaceProcess` 重启的是目标工作区的运行时；`deleteArchivedTasks` 删的是目标
  * 工作区的归档会话（实现按 `params.workspacePath` 逐项构键，别人的 taskId 只会落空）；
  * `importClaudeSessions` 把导入结果写进目标工作区的数据目录。
+ *
+ * `importExternalSessions` 也归这一列：它的 `sessions[].workspacePath` 才是真正的写入目标，
+ * 但顶层 `workspacePath`（当前 workspace）缺失时 `isAccessible` 一律拒绝——
+ * 受限连接宁可被挡在门外，也不能靠"省略 scope"把会话写进别人的工作区。
  */
 export const SCOPED_WRITE_METHODS = new Set([
   "createTask",
   "deleteArchivedTasks",
   "importClaudeSessions",
+  "importExternalSessions",
   "initialize",
   "releaseWorkspacePreparation",
   "restartWorkspaceProcess",

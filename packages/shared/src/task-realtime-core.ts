@@ -6,6 +6,7 @@
 
 import { z } from "zod";
 import type { QuinTaskMigrationSource, QuinTaskMode } from "./quin-task-types-core.js";
+import { externalSessionImportSourceSchema } from "./externalImportSources.js";
 import { legacyQuinProviderSchema } from "./quin-agent-policy.js";
 import { quinPermissionResponseSchema } from "./quin-protocol-legacy-types.js";
 // merge 冲突解决：两侧分别在相邻行新增独立 import（本分支 hook trust review
@@ -27,9 +28,9 @@ const quinTaskModeRealtimeValues = [
   "autoEdit",
   "build",
 ] as const satisfies readonly QuinTaskMode[];
-const quinTaskMigrationSourceRealtimeValues = [
-  "claudeCode",
-] as const satisfies readonly QuinTaskMigrationSource[];
+// 与 validation.ts 的迁移来源枚举同源：这里再抄一份字面量必然漂移，
+// 直接取 zod 枚举的选项，新增外部导入来源时两条链路一起生效。
+const quinTaskMigrationSourceRealtimeValues = externalSessionImportSourceSchema.options;
 const quinTaskChangeSummaryRealtimeSchema = z
   .object({
     fileCount: z.number().int().nonnegative(),

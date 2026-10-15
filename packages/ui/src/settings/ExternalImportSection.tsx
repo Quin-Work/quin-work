@@ -1,93 +1,40 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import type { ExternalImportInspectResult, ExternalImportSourceStatus } from "@quin/shared";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
-import { Checkbox } from "@/components/ui/checkbox.js";
+import { useAutomationProjectOptions } from "@/hooks/useAutomationProjectOptions.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
-  ClaudeCodeColorIcon,
-  CodexMonoIcon,
-  DeepSeekColorIcon,
-  KimiMonoIcon,
-  MinimaxColorIcon,
-  PiMonoIcon,
-  QoderColorIcon,
-  TencentColorIcon,
-  TraeColorIcon,
-  ZAIMonoIcon,
-  type LobeBrandIcon,
-} from "@/lib/lobeBrandIcons.js";
+  EMPTY_SELECTION,
+  ExternalImportSourceRow,
+  type CategoryKey,
+  type ScanState,
+  type SourceSelection,
+} from "@/settings/ExternalImportSourceRow.js";
+import {
+  normalizeWorkspacePath,
+  persistExternalSessions,
+  resolveTargetWorkspacePath,
+} from "@/settings/externalImportSessionTargets.js";
 import { logger } from "@/logger.js";
 
 /**
  * 数据导入「从应用导入」（外部编码工具：Claude Code / Codex / Kimi Code / Qoder /
  * MiniMax Code / Trae / DeepSeek Harness / PI 及上游同源产品与 WorkBuddy）。
  *
- * 检测与解析在 Desktop main（要读其它应用的家目录）；这里只做勾选与报告。
- * 导入是**加法**：不建立自动同步，也不改动来源产品的数据。
- * 任务记录 / 定时任务目前仅检测计数——解析器未落地前不可勾选导入，
- * 宁可明确说"暂不支持"，也不给一个导入了但打不开的假成功。
+ * 检测与解析在 Desktop main（要读其它应用的家目录）；这里负责勾选、工作区归属决策、
+ * 调用服务面落库与报告。导入是**加法**：不建立自动同步，也不改动来源产品的数据。
  *
- * 记忆落库走 memoryService 正常写入路径：main 只带回内容，这里找到当前
- * workspace 的记忆域后逐条写入。
- */
-
-type CategoryKey = "sessions" | "automations" | "memory" | "mcp";
-
-const SOURCE_LABEL_IDS: Record<ExternalImportSourceStatus["id"], string> = {
-  "claude-code": "externalImport.source.claude-code",
-  codex: "externalImport.source.codex",
-  "kimi-code": "externalImport.source.kimi-code",
-  zcode: "externalImport.source.zcode",
-  workbuddy: "externalImport.source.workbuddy",
-  qoder: "externalImport.source.qoder",
-  "minimax-code": "externalImport.source.minimax-code",
-  trae: "externalImport.source.trae",
-  "deepseek-harness": "externalImport.source.deepseek-harness",
-  pi: "externalImport.source.pi",
-};
-
-/**
- * 来源徽章图标：统一用 LobeHub 品牌图标（https://lobehub.com/zh/icons）。
+ * 任务记录的归属按「先按原路径匹配 Quin 已有工作区，匹配不到让用户指定目标工作区」处理：
+ * 匹配在 renderer 做（只有这里知道用户开了哪些项目），main 只按给定归属解析正文。
+ * 定时任务各来源本机都没有可导入记录，UI 如实说明原因而不是渲染一个灰方块。
  *
- * 两个是「借代」而非同名品牌，属于刻意选择：
- * - `zcode` 是本产品的上游同源产品，LobeHub 没有它的条目，用 `ZAI`（同属智谱生态）；
- * - `workbuddy` 用 `Tencent`（腾讯），按其归属品牌取图标。
- * 变体口径与 ProviderLogo 一致，见 @/lib/lobeBrandIcons.js。
+ * 记忆落库走 memoryService、任务记录落库走 quinTaskService 的正常写入路径：
+ * main 只带回内容，这里找到目标 workspace 后逐条写入。
  */
-const SOURCE_BADGE_ICONS: Partial<Record<ExternalImportSourceStatus["id"], LobeBrandIcon>> = {
-  "claude-code": ClaudeCodeColorIcon,
-  codex: CodexMonoIcon,
-  "kimi-code": KimiMonoIcon,
-  "minimax-code": MinimaxColorIcon,
-  trae: TraeColorIcon,
-  "deepseek-harness": DeepSeekColorIcon,
-  qoder: QoderColorIcon,
-  pi: PiMonoIcon,
-  zcode: ZAIMonoIcon,
-  workbuddy: TencentColorIcon,
-};
-
-/** 兜底：万一将来新增的来源没有配图标，退回两字母缩写，而不是渲染空白。 */
-const SOURCE_BADGE_TEXT: Partial<Record<ExternalImportSourceStatus["id"], string>> = {};
-
-function SourceBadge({ id }: { id: ExternalImportSourceStatus["id"] }) {
-  const Icon = SOURCE_BADGE_ICONS[id];
-  if (Icon) {
-    return <Icon className="size-4" aria-hidden="true" />;
-  }
-  return <>{SOURCE_BADGE_TEXT[id]}</>;
-}
-
-const CATEGORY_LABEL_IDS: Record<CategoryKey, string> = {
-  sessions: "externalImport.category.sessions",
-  automations: "externalImport.category.automations",
-  memory: "externalImport.category.memory",
-  mcp: "externalImport.category.mcp",
-};
 
 function tryUseTaskServices() {
   try {
@@ -108,11 +55,30 @@ export function ExternalImportSection({
   const platform = usePlatform();
   const capability = platform.externalImport;
   const taskServices = tryUseTaskServices();
+  const workspaceOptions = useAutomationProjectOptions();
   const [inspect, setInspect] = useState<ExternalImportInspectResult | null>(null);
   const [detecting, setDetecting] = useState(false);
   const [runningSource, setRunningSource] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Record<string, { mcp: boolean; memory: boolean }>>({});
+  const [selected, setSelected] = useState<Record<string, SourceSelection>>({});
+  const [scans, setScans] = useState<Record<string, ScanState>>({});
+  /** 未匹配到原工作区的会话导入到哪里；缺省是当前 workspace。 */
+  const [unmatchedTargets, setUnmatchedTargets] = useState<Record<string, string>>({});
   const [lastReport, setLastReport] = useState<string | null>(null);
+
+  const workspaceIndex = useMemo(() => {
+    const index = new Map<string, string>();
+    for (const option of workspaceOptions) {
+      index.set(normalizeWorkspacePath(option.workspacePath), option.workspacePath);
+    }
+    return index;
+  }, [workspaceOptions]);
+
+  const defaultUnmatchedTarget = useMemo(() => {
+    if (workspacePath && workspaceIndex.has(normalizeWorkspacePath(workspacePath))) {
+      return workspacePath;
+    }
+    return workspaceOptions[0]?.workspacePath ?? "";
+  }, [workspaceIndex, workspaceOptions, workspacePath]);
 
   const detect = useCallback(async () => {
     if (!capability) return;
@@ -123,7 +89,7 @@ export function ExternalImportSection({
       setSelected((previous) => {
         const next = { ...previous };
         for (const source of result.sources) {
-          next[source.id] = next[source.id] ?? { mcp: false, memory: false };
+          next[source.id] = next[source.id] ?? EMPTY_SELECTION;
         }
         return next;
       });
@@ -138,19 +104,83 @@ export function ExternalImportSection({
     void detect();
   }, [detect]);
 
+  const scanSessions = useCallback(
+    async (sourceId: ExternalImportSourceStatus["id"]) => {
+      if (!capability) return;
+      setScans((previous) => ({ ...previous, [sourceId]: { status: "loading" } }));
+      try {
+        const result = await capability.scanSessions({ sourceId });
+        setScans((previous) => ({
+          ...previous,
+          [sourceId]: { status: "ready", candidates: result.candidates },
+        }));
+      } catch (error) {
+        logger.warn("[ExternalImport] 扫描任务记录失败", error);
+        setScans((previous) => ({ ...previous, [sourceId]: { status: "error" } }));
+      }
+    },
+    [capability],
+  );
+
+  const handleToggleCategory = useCallback(
+    (sourceId: ExternalImportSourceStatus["id"], key: CategoryKey, value: boolean) => {
+      setSelected((previous) => ({
+        ...previous,
+        [sourceId]: {
+          ...(previous[sourceId] ?? EMPTY_SELECTION),
+          ...(key === "sessions"
+            ? { sessions: value }
+            : key === "memory"
+              ? { memory: value }
+              : { mcp: value }),
+        },
+      }));
+      // 勾选任务记录才去扫：扫描要真读一遍来源日志，不该在打开设置页时就替用户做掉。
+      if (key === "sessions" && value && !scans[sourceId]) {
+        void scanSessions(sourceId);
+      }
+    },
+    [scanSessions, scans],
+  );
+
+  const handleUnmatchedTargetChange = useCallback(
+    (sourceId: ExternalImportSourceStatus["id"], value: string) => {
+      setUnmatchedTargets((previous) => ({ ...previous, [sourceId]: value }));
+    },
+    [],
+  );
+
   const runImport = useCallback(
     async (source: ExternalImportSourceStatus) => {
       if (!capability || !workspacePath) return;
-      const selections = selected[source.id] ?? { mcp: false, memory: false };
-      if (!selections.mcp && !selections.memory) return;
+      const selections = selected[source.id] ?? EMPTY_SELECTION;
+      const scan = scans[source.id];
+      const importableCandidates =
+        selections.sessions && scan?.status === "ready"
+          ? scan.candidates.filter((candidate) => candidate.messageCount > 0)
+          : [];
+      if (!selections.mcp && !selections.memory && importableCandidates.length === 0) return;
+
+      const unmatchedTarget = unmatchedTargets[source.id] ?? defaultUnmatchedTarget;
+      const sessionTargets: Array<{ sessionId: string; workspacePath: string }> = [];
+      for (const candidate of importableCandidates) {
+        const target = resolveTargetWorkspacePath({ candidate, workspaceIndex, unmatchedTarget });
+        if (target) {
+          sessionTargets.push({ sessionId: candidate.sessionId, workspacePath: target });
+        }
+      }
+
       setRunningSource(source.id);
       setLastReport(null);
       try {
         const result = await capability.run({
           sourceId: source.id,
           workspacePath,
+          ...(workspaceIdentity ? { workspaceIdentity } : {}),
           importMcp: selections.mcp,
           importMemory: selections.memory,
+          importSessions: selections.sessions,
+          sessionTargets,
         });
 
         let memoryImported = 0;
@@ -159,8 +189,7 @@ export function ExternalImportSection({
           try {
             const workspaces = await memoryService.listProjectMemories();
             const target =
-              workspaces?.find((workspace) => workspace.id === workspacePath) ??
-              workspaces?.[0];
+              workspaces?.find((workspace) => workspace.id === workspacePath) ?? workspaces?.[0];
             for (const item of result.memoryItems) {
               if (!target) break;
               await memoryService.writeProjectMemoryFile({
@@ -175,20 +204,54 @@ export function ExternalImportSection({
           }
         }
 
+        const sessions = await persistExternalSessions({
+          sessions: result.sessionItems,
+          quinTaskService: taskServices?.quinTaskService,
+          workspacePath,
+          ...(workspaceIdentity ? { workspaceIdentity } : {}),
+        });
+
         const parts: string[] = [
-          intl.formatMessage(
-            { id: "externalImport.report.mcp" },
-            { count: result.importedMcp },
-          ),
-          intl.formatMessage(
-            { id: "externalImport.report.memory" },
-            { count: memoryImported },
-          ),
+          intl.formatMessage({ id: "externalImport.report.mcp" }, { count: result.importedMcp }),
+          intl.formatMessage({ id: "externalImport.report.memory" }, { count: memoryImported }),
         ];
+        if (selections.sessions) {
+          parts.push(
+            intl.formatMessage(
+              { id: "externalImport.report.sessions" },
+              { count: sessions.imported },
+            ),
+          );
+          // 勾选的条数减去真正落库成功与明确失败的，剩下的都是"没导进去"：
+          // 没匹配到项目、来源侧已不存在、或落库被拒。报告必须把它们算上，
+          // 否则用户会以为条数对不上。
+          const sessionsSkipped =
+            importableCandidates.length - sessions.imported - sessions.failed;
+          if (sessionsSkipped > 0) {
+            parts.push(
+              intl.formatMessage(
+                { id: "externalImport.report.sessionsSkipped" },
+                { count: sessionsSkipped },
+              ),
+            );
+          }
+          if (sessions.failed > 0) {
+            parts.push(
+              intl.formatMessage(
+                { id: "externalImport.report.sessionsFailed" },
+                { count: sessions.failed },
+              ),
+            );
+          }
+        }
         if (result.errors.length > 0) {
           parts.push(intl.formatMessage({ id: "externalImport.report.errors" }));
         }
         setLastReport(parts.join(" "));
+        // 导入后重扫：来源侧的条数/归属可能变化，让用户看到最新事实。
+        if (selections.sessions) {
+          void scanSessions(source.id);
+        }
         await detect();
       } catch (error) {
         logger.warn("[ExternalImport] 导入失败", error);
@@ -197,27 +260,25 @@ export function ExternalImportSection({
         setRunningSource(null);
       }
     },
-    [capability, detect, intl, selected, taskServices, workspacePath],
+    [
+      capability,
+      defaultUnmatchedTarget,
+      detect,
+      intl,
+      scanSessions,
+      scans,
+      selected,
+      taskServices,
+      unmatchedTargets,
+      workspaceIdentity,
+      workspaceIndex,
+      workspacePath,
+    ],
   );
 
   if (!capability) return null;
 
   const sources = inspect?.sources ?? [];
-
-  const describeCategory = (source: ExternalImportSourceStatus, key: CategoryKey): string => {
-    const status = source.categories[key];
-    if (!source.detected || !status.found || status.count === 0) {
-      return intl.formatMessage({ id: "externalImport.category.empty" });
-    }
-    return intl.formatMessage(
-      {
-        id: status.supported
-          ? "externalImport.category.found"
-          : "externalImport.category.unsupported",
-      },
-      { count: status.count },
-    );
-  };
 
   return (
     <Card data-external-import-section="true">
@@ -249,102 +310,21 @@ export function ExternalImportSection({
         ) : null}
 
         <div className="overflow-hidden rounded-xl border border-border">
-          {sources.map((source) => {
-            const selections = selected[source.id] ?? { mcp: false, memory: false };
-            const selectedCount =
-              (selections.mcp && source.categories.mcp.found ? 1 : 0) +
-              (selections.memory && source.categories.memory.found ? 1 : 0);
-            const runnable =
-              source.detected &&
-              ((selections.mcp && source.categories.mcp.found) ||
-                (selections.memory && source.categories.memory.found));
-            return (
-              <div key={source.id} className="border-b border-border last:border-b-0">
-                <div className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border text-ui-xs font-semibold">
-                      <SourceBadge id={source.id} />
-                    </span>
-                    <span className="truncate text-ui-base font-medium text-foreground">
-                      {intl.formatMessage({ id: SOURCE_LABEL_IDS[source.id] })}
-                    </span>
-                    {!source.detected ? (
-                      <span className="text-ui-sm text-foreground-subtle">
-                        {intl.formatMessage({ id: "externalImport.notDetected" })}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="text-ui-sm text-foreground-subtle">
-                      {intl.formatMessage(
-                        { id: "externalImport.selected" },
-                        { count: selectedCount },
-                      )}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!runnable || runningSource !== null}
-                      onClick={() => void runImport(source)}
-                    >
-                      {runningSource === source.id ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : null}
-                      {intl.formatMessage({ id: "externalImport.import" })}
-                    </Button>
-                  </div>
-                </div>
-                <div className="flex flex-col border-t border-border">
-                  {(Object.keys(CATEGORY_LABEL_IDS) as CategoryKey[]).map((key) => {
-                    const status = source.categories[key];
-                    const checkable = key === "mcp" || key === "memory";
-                    const checked =
-                      key === "mcp" ? selections.mcp : key === "memory" ? selections.memory : false;
-                    return (
-                      <label
-                        key={key}
-                        className="flex cursor-pointer items-start gap-3 border-b border-border px-6 py-3 last:border-b-0"
-                      >
-                        {checkable ? (
-                          <Checkbox
-                            checked={checked}
-                            disabled={!source.detected || !status.found}
-                            onCheckedChange={(next) => {
-                              setSelected((previous) => ({
-                                ...previous,
-                                [source.id]: {
-                                  mcp: key === "mcp" ? Boolean(next) : previous[source.id]?.mcp ?? false,
-                                  memory:
-                                    key === "memory" ? Boolean(next) : previous[source.id]?.memory ?? false,
-                                },
-                              }));
-                            }}
-                          />
-                        ) : (
-                          // 「任务记录 / 定时任务」这两类还没有解析器（supported=false），本就不可勾选。
-                          // 这里此前渲染的是一个与复选框同形的实线灰方块，用户会当成"点了没反应的复选框"。
-                          // 改成虚线边框 + 降低存在感，读起来才像"占位说明"而不是"坏掉的控件"。
-                          <span
-                            aria-hidden="true"
-                            className="size-4 shrink-0 rounded-sm border border-dashed border-border opacity-30"
-                          />
-                        )}
-                        <span className="min-w-0">
-                          <span className="block text-ui-base font-medium text-foreground">
-                            {intl.formatMessage({ id: CATEGORY_LABEL_IDS[key] })}
-                          </span>
-                          <span className="block text-ui-sm text-foreground-subtle">
-                            {describeCategory(source, key)}
-                          </span>
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+          {sources.map((source) => (
+            <ExternalImportSourceRow
+              key={source.id}
+              source={source}
+              selections={selected[source.id] ?? EMPTY_SELECTION}
+              scan={scans[source.id] ?? { status: "idle" }}
+              unmatchedTarget={unmatchedTargets[source.id] ?? defaultUnmatchedTarget}
+              workspaceOptions={workspaceOptions}
+              running={runningSource === source.id}
+              anyRunning={runningSource !== null}
+              onToggleCategory={handleToggleCategory}
+              onUnmatchedTargetChange={handleUnmatchedTargetChange}
+              onImport={runImport}
+            />
+          ))}
         </div>
 
         {lastReport ? (
