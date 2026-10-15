@@ -1,6 +1,7 @@
 {
   "name": "quin-work",
   "version": "3.15.1",
+  "description": "Quin Work —— 囊藏万卷，求索知章（Seek wisdom, empower team collaboration）",
   "private": true,
   "type": "module",
   "scripts": {

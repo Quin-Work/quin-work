@@ -53,7 +53,7 @@ const zhCN: Record<string, string> = {
   "occupationOnboarding.error": "保存失败，请重试。",
   "occupationOnboarding.stepRole": "工作方向",
   "occupationOnboarding.stepPreferences": "助手偏好",
-  "occupationOnboarding.heroTitle": "简单、迅捷、氛围十足！",
+  "occupationOnboarding.heroTitle": "囊藏万卷，求索知章",
   "occupationOnboarding.heroDescription": "多智能体协作完成复杂目标，随时随地尽在掌控。",
   "occupationOnboarding.title": "你的主要工作方向是？",
   "occupationOnboarding.description": "选择最接近你日常工作的一项，让 Quin Work 更懂你的工作。",

@@ -58,7 +58,9 @@ export function OccupationOnboardingVisual({
         </div>
         <h2
           className={cn(
-            "whitespace-nowrap text-[clamp(24px,7cqw,48px)] leading-[1.15] font-semibold tracking-[-0.035em]",
+            // 主标语中英长度差异大（中文 9 字 vs 英文 41 字符），不能锁死不换行；
+            // text-balance 让英文折成两行时左右长度接近，中文单行时无影响。
+            "text-balance text-[clamp(24px,7cqw,48px)] leading-[1.15] font-semibold tracking-[-0.035em]",
             palette.heading,
           )}
         >

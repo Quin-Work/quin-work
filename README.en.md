@@ -4,6 +4,10 @@
   <img src="public/logo/icons/1024x1024.png" alt="Quin Work" width="128" height="128" />
 </div>
 <p align="center">
+  <strong>Seek wisdom, empower team collaboration</strong><br />
+  囊藏万卷，求索知章
+</p>
+<p align="center">
   <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=47ag983c-8fcb-4d6d-814b-5395193a712c&amp;qr_code=true">Feishu community</a> ·
   <a href="https://discord.gg/z9aBcQXZQ3">Discord</a>
 </p>

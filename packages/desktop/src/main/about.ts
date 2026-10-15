@@ -68,6 +68,7 @@ const ABOUT_MESSAGES: Record<
     versionLabel: string;
     okButtonLabel: string;
     optimizedForAppleSilicon: string;
+    slogan: string;
     copyright: (year: number) => string;
   }
 > = {
@@ -76,6 +77,7 @@ const ABOUT_MESSAGES: Record<
     versionLabel: "版本",
     okButtonLabel: "确定",
     optimizedForAppleSilicon: "已针对 Apple Silicon 优化。",
+    slogan: "囊藏万卷，求索知章",
     copyright: (year) => `版权所有 © ${year} Quin Work。`,
   },
   "en-US": {
@@ -83,6 +85,7 @@ const ABOUT_MESSAGES: Record<
     versionLabel: "version",
     okButtonLabel: "OK",
     optimizedForAppleSilicon: "Optimized for Apple Silicon.",
+    slogan: "Seek wisdom, empower team collaboration",
     copyright: (year) => `Copyright © ${year} Quin Work.`,
   },
 };
@@ -280,6 +283,7 @@ export async function showAboutDialog(
         appVersion: snapshot.appVersion,
         copyright: formatAboutCopyright(undefined, locale),
         optimizationLine: formatAboutOptimizationLine(snapshot, locale),
+        slogan: aboutMessages.slogan,
         versionLabel: aboutMessages.versionLabel,
         okButtonLabel: aboutMessages.okButtonLabel,
       }),

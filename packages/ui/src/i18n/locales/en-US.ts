@@ -55,7 +55,7 @@ const enUS: Record<string, string> = {
   "occupationOnboarding.error": "Failed to save. Please try again.",
   "occupationOnboarding.stepRole": "Your work",
   "occupationOnboarding.stepPreferences": "Preferences",
-  "occupationOnboarding.heroTitle": "Simple, Fast, Vibe‑Ready!",
+  "occupationOnboarding.heroTitle": "Seek wisdom, empower team collaboration",
   "occupationOnboarding.heroDescription":
     "Tackle complex goals with multiple agents.\nStay in control, wherever you are.",
   "occupationOnboarding.title": "What do you do?",
