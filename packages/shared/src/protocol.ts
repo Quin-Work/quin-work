@@ -379,6 +379,12 @@ export interface AppSettings {
   closeToTrayOnWindows?: boolean;
   /** 存在执行中的闲时任务时阻止系统闲置休眠（手动开关，防不了合盖）。 */
   keepAwakeWhileRunning?: boolean;
+  /**
+   * 开机自启动（Windows/macOS 系统登录项）。默认关闭。
+   * Linux 上 Electron 不提供该能力（`app.setLoginItemSettings` 仅 win32/darwin），
+   * 设置页在 Linux 上不渲染该开关。
+   */
+  autoLaunchOnStartup?: boolean;
   /** Windows 关闭到托盘默认值是否已执行过一次性迁移；只用于设置迁移，不参与业务判断。 */
   closeToTrayOnWindowsMigrationInitialized?: boolean;
   /**

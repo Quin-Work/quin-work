@@ -574,6 +574,11 @@ export function createBrowserWindow(options: {
   deviceMid?: string;
   /** 桌面端持久化页面缩放档位；窗口创建时先应用，避免首屏回到默认大小。 */
   initialDesktopZoomLevel?: number;
+  /**
+   * 开机自启动静默启动：窗口照常创建并加载，但不显示、不抢焦点（托盘是此时的唯一入口）。
+   * 缺省（undefined）时保持 Electron 默认行为（创建即显示）。
+   */
+  startHidden?: boolean;
   /** 主进程设置服务读取的最近一次普通窗口尺寸与最大化状态。 */
   initialWindowSize?: DesktopWindowSize;
   /** 每次弹出原生菜单时读取，确保应用切换语言后无需重建窗口。 */
@@ -606,6 +611,9 @@ export function createBrowserWindow(options: {
     // Linux frameless 后部分桌面环境仍可能显示 Electron 原生菜单栏，自动隐藏避免顶部出现两套菜单。
     autoHideMenuBar: isLinuxDesktopWindow(),
     ...buildDesktopWindowVisualOptions(),
+    // 开机自启动静默启动：不显示窗口，等用户从托盘唤起。未请求时不下发该字段，
+    // 保持既有创建路径（Electron 默认显示）零变化。
+    ...(options.startHidden ? { show: false } : {}),
     webPreferences: {
       preload: options.preloadPath,
       contextIsolation: true,

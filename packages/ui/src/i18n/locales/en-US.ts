@@ -3420,6 +3420,9 @@ const enUS: Record<string, string> = {
   "settings.keepAwakeWhileRunning": "Keep computer running",
   "settings.keepAwakeWhileRunningDescription":
     "Prevent the system from sleeping due to idle. You can still sleep manually or by closing the lid. Desktop only.",
+  "settings.autoLaunchOnStartup": "Launch at startup",
+  "settings.autoLaunchOnStartupDescription":
+    "Start Quin Work automatically when you sign in. On Windows it stays in the system tray without opening the main window; click the tray icon to open the app.",
   "settings.messageStreamShowReasoning": "Show reasoning",
   "settings.messageStreamShowReasoningDescription":
     "Show full reasoning inside the message stream. When off, the first reasoning item in each turn remains visible.",

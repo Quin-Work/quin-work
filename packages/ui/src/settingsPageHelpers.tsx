@@ -56,6 +56,7 @@ export function GeneralSectionContent({
   notificationSoundEnabled,
   closeToTrayOnWindows,
   keepAwakeWhileRunning = false,
+  autoLaunchOnStartup = false,
   desktopChromiumHardwareAccelerationEnabled = true,
   receivePreviewUpdates,
   autoDownloadAndInstallUpdates,
@@ -75,6 +76,7 @@ export function GeneralSectionContent({
   isWindowsDesktop,
   isLinuxDesktop,
   linuxCloseToTray,
+  autoLaunchOnStartupSupported = false,
   showIntegratedTerminalShell = false,
   setLocalePreference,
   setNotificationEnabled,
@@ -105,6 +107,7 @@ export function GeneralSectionContent({
   onTaskAutoArchiveOlderThanDaysChange,
   onCloseToTrayOnWindowsChange,
   onKeepAwakeWhileRunningChange = async () => {},
+  onAutoLaunchOnStartupChange = async () => {},
   onDesktopChromiumHardwareAccelerationChange = async () => {},
   onReceivePreviewUpdatesChange,
   onAutoDownloadAndInstallUpdatesChange,
@@ -126,6 +129,7 @@ export function GeneralSectionContent({
   notificationSoundEnabled: boolean;
   closeToTrayOnWindows: boolean;
   keepAwakeWhileRunning?: boolean;
+  autoLaunchOnStartup?: boolean;
   desktopChromiumHardwareAccelerationEnabled?: boolean;
   receivePreviewUpdates: boolean;
   autoDownloadAndInstallUpdates: boolean;
@@ -154,6 +158,12 @@ export function GeneralSectionContent({
     /** GNOME 系桌面且无托盘（追加 AppIndicator 扩展安装提示） */
     gnomeLikeHint: boolean;
   };
+  /**
+   * 开机自启动能力（仅 Windows/macOS 桌面端为 true）。Linux 上 Electron 不提供该能力
+   * （`app.setLoginItemSettings` 只有 win32/darwin），此时整行不渲染——
+   * 不给一个点了没反应的开关。缺省 false：调用方没声明能力就不展示。
+   */
+  autoLaunchOnStartupSupported?: boolean;
   showIntegratedTerminalShell?: boolean;
   platform?: IPlatformService;
   setLocalePreference: (locale: LocalePreference) => void;
@@ -185,6 +195,7 @@ export function GeneralSectionContent({
   onTaskAutoArchiveOlderThanDaysChange: (days: number) => Promise<void>;
   onCloseToTrayOnWindowsChange: (enabled: boolean) => Promise<void>;
   onKeepAwakeWhileRunningChange?: (enabled: boolean) => Promise<void>;
+  onAutoLaunchOnStartupChange?: (enabled: boolean) => Promise<void>;
   onDesktopChromiumHardwareAccelerationChange?: (enabled: boolean) => Promise<void>;
   onReceivePreviewUpdatesChange: (enabled: boolean) => Promise<void>;
   onAutoDownloadAndInstallUpdatesChange: (enabled: boolean) => Promise<void>;
@@ -749,6 +760,26 @@ export function GeneralSectionContent({
                 disabled={Boolean(linuxCloseToTray?.disabled)}
                 onCheckedChange={(checked) => {
                   void onCloseToTrayOnWindowsChange(checked);
+                }}
+              />
+            }
+          />
+        ) : null}
+        {/* 开机自启动：Linux 上 Electron 无此能力，整行不渲染（能力由调用方按平台声明）。 */}
+        {autoLaunchOnStartupSupported ? (
+          <SettingsRow
+            label={intl.formatMessage({ id: "settings.autoLaunchOnStartup" })}
+            description={intl.formatMessage({
+              id: "settings.autoLaunchOnStartupDescription",
+            })}
+            control={
+              <Switch
+                aria-label={intl.formatMessage({
+                  id: "settings.autoLaunchOnStartup",
+                })}
+                checked={autoLaunchOnStartup}
+                onCheckedChange={(checked) => {
+                  void onAutoLaunchOnStartupChange(checked);
                 }}
               />
             }

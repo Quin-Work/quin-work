@@ -267,6 +267,11 @@ const linuxDesktopIntegrationIconPath =
     : iconPath;
 let currentApplicationLocale: Locale = DEFAULT_LOCALE;
 let closeToTrayOnWindows = true;
+// 开机自启动（Windows/macOS 系统登录项）。默认关闭；系统登录项由设置文件单向覆盖，
+// 变更时与每次启动都对齐一次，见 applyAutoLaunchLoginItem。
+let autoLaunchOnStartup = false;
+// 开机启动（Windows 登录项）携带的启动参数：静默驻留托盘、不弹主窗口。
+const AUTO_LAUNCH_HIDDEN_ARG = "--hidden";
 // CR-01：托盘实例创建结果（模块级，关窗分支读取）。DBus 能力探测通过不等于 Electron
 // Tray 创建成功；隐藏窗口前必须确认最终用户入口真实存在，否则隐藏即失联。
 let desktopTrayReady = false;
@@ -765,6 +770,9 @@ function extractOpenWorkspacePathFromDeepLinkUrl(url: string): string | null {
 
 const startupOpenWorkspaceArgPath = extractOpenWorkspacePathFromArgs(process.argv);
 const startupProtocolUrl = extractDeepLinkUrlFromArgs(process.argv);
+// 开机自启动携带 --hidden 时静默启动。读取即消费：只作用于开机启动创建的首个主窗口，
+// 之后经托盘/Dock/activate 新建的窗口照常显示。
+let pendingStartHiddenWindow = process.argv.includes(AUTO_LAUNCH_HIDDEN_ARG);
 const startupDeepLinkWorkspacePath = startupOpenWorkspaceArgPath
   ? null
   : extractOpenWorkspacePathFromDeepLinkUrl(startupProtocolUrl ?? "");
@@ -944,6 +952,57 @@ function syncCloseToTrayOnWindows(value: unknown) {
   logger.info(`[settings] closeToTrayOnWindows=${value}`);
 }
 
+/** 开机自启动是否受支持：Electron 的 setLoginItemSettings 只有 win32/darwin，Linux 无此能力。 */
+function isAutoLaunchSupportedPlatform(): boolean {
+  return process.platform === "win32" || process.platform === "darwin";
+}
+
+/**
+ * 把 autoLaunchOnStartup 落到系统登录项。
+ *
+ * 系统登录项与设置文件是两份状态，只能由设置文件单向覆盖，所以这里不做条件判断、
+ * 每次调用都重写一次：用户在系统设置（或 Windows 任务管理器启动项）里手动关掉、
+ * 应用换过安装路径导致旧记录指向已失效的 exe，都只能靠"变更时 + 每次启动"各写一次来校正。
+ * Windows 上额外带 --hidden，让开机启动静默驻留托盘、不弹主窗口（args 仅 win32 生效，
+ * macOS 13+ 的登录项由系统接管，不支持启动参数）。
+ */
+function applyAutoLaunchLoginItem(): void {
+  if (!isAutoLaunchSupportedPlatform()) {
+    return;
+  }
+
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: autoLaunchOnStartup,
+      ...(process.platform === "win32" ? { args: [AUTO_LAUNCH_HIDDEN_ARG] } : {}),
+    });
+    logger.info(`[auto-launch] login item applied openAtLogin=${autoLaunchOnStartup}`);
+  } catch (error) {
+    // 写系统登录项失败不阻断启动，也不回退内存值：设置页展示的是用户意图，下次启动重试。
+    logger.warn("[auto-launch] failed to apply login item settings", error);
+  }
+}
+
+/**
+ * 取用"首个主窗口是否静默启动"，只对开机启动创建的窗口生效一次。
+ *
+ * 隐藏后托盘是唯一入口，因此复用关窗驻留的能力裁决：托盘实例没创建成功时照常弹窗，
+ * 否则用户开机后会看到"应用在跑但什么都没有"（失联）。
+ */
+function takeStartHiddenWindow(): boolean {
+  const requested = pendingStartHiddenWindow;
+  pendingStartHiddenWindow = false;
+  if (!requested) {
+    return false;
+  }
+
+  return resolveCloseToTraySupported({
+    platform: process.platform,
+    desktopTrayReady,
+    capabilitySupported: closeToTrayCapabilityMonitor.getSync()?.supported,
+  });
+}
+
 // 参数是 IPC 校验后的 wire 类型（appSettingsPatchSchema），不是任意 Partial<AppSettings>：
 // patch schema 的 providerFamilyDomain 额外允许 "" 表示「清空」，AppSettings 里没有该取值。
 function syncImmediateAppSettings(patch: AppSettingsPatch) {
@@ -952,6 +1011,11 @@ function syncImmediateAppSettings(patch: AppSettingsPatch) {
   if (typeof patch.keepAwakeWhileRunning === "boolean") {
     keepAwakeWhileRunning = patch.keepAwakeWhileRunning;
     reconcileKeepAwakeBlocker();
+  }
+
+  if (typeof patch.autoLaunchOnStartup === "boolean") {
+    autoLaunchOnStartup = patch.autoLaunchOnStartup;
+    applyAutoLaunchLoginItem();
   }
 
   if (typeof patch.receivePreviewUpdates === "boolean") {
@@ -1662,6 +1726,8 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
     preloadPath,
     logger,
     forceQuitRef,
+    // 开机自启动带 --hidden 时静默驻留托盘（托盘不可用则忽略，见 takeStartHiddenWindow）。
+    startHidden: takeStartHiddenWindow(),
     handleBeforeClose: (win, label) =>
       handleDesktopWindowCloseRequest({
         platform: process.platform,
@@ -1948,6 +2014,8 @@ app.whenReady().then(async () => {
   // Bootstrap: 从设置文件读取自定义数据目录，在所有 host 进程启动前生效
   let loadedBootstrapLocale = false;
   let bootstrapSettings: AppSettings | undefined;
+  // 开机自启动的登录项要等 Windows AUMID 设定后再写，这里只记录"是否真的读到了设置"。
+  let autoLaunchBootstrapLoaded = false;
   try {
     bootstrapSettings = await mainSettingService.get();
     if (bootstrapSettings.dataBaseDir) {
@@ -1988,6 +2056,8 @@ app.whenReady().then(async () => {
       migrationPersisted: closeToTrayMigrationPersisted,
     });
     keepAwakeWhileRunning = bootstrapSettings.keepAwakeWhileRunning ?? false;
+    autoLaunchOnStartup = bootstrapSettings.autoLaunchOnStartup ?? false;
+    autoLaunchBootstrapLoaded = true;
     currentDesktopZoomLevel = clampDesktopZoomLevel(bootstrapSettings.desktopZoomLevel ?? 0);
     currentDesktopWindowSize = bootstrapSettings.desktopWindowSize;
     // 全局 keep-awake：启动时若设置已开，立刻持有 powerSaveBlocker，不必等设置变更事件。
@@ -2031,6 +2101,15 @@ app.whenReady().then(async () => {
       iconPath: iconPath,
       logger,
     });
+  }
+
+  if (autoLaunchBootstrapLoaded) {
+    // 开机自启动：启动时按设置文件校正一次系统登录项（用户可能在系统设置里手动关掉、
+    // 或应用换过安装路径导致旧记录指向已失效的 exe）。
+    // 放在这里而不是读取设置处：登录项在注册表里的值名默认取 AUMID，必须先设好 AUMID 再写，
+    // 否则会和后续设置变更写成两个不同名的条目（症状是"关掉开关后开机仍会启动"）。
+    // 读取设置失败时不能调用——那等于按"关闭"写一次，替用户删掉开机启动。
+    applyAutoLaunchLoginItem();
   }
 
   applyAppIcon(iconPath);

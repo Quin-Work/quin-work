@@ -50,6 +50,11 @@ export function createWindow(options: {
   agentWarmupTargets?: readonly StartupWorkspaceWarmupTarget[];
   agentSpawnFallbackCwd: string;
   deviceMid: string;
+  /**
+   * 开机自启动时静默启动：窗口照常创建与加载，但不显示、不抢焦点，等用户从托盘唤起。
+   * 缺省（undefined）时行为与以往完全一致。
+   */
+  startHidden?: boolean;
   initialDesktopZoomLevel?: number;
   initialWindowSize?: DesktopWindowSize;
   currentApplicationLocale?: () => Locale;
@@ -84,6 +89,7 @@ export function createWindow(options: {
     },
     logger: options.logger,
     deviceMid: options.deviceMid,
+    startHidden: options.startHidden,
     initialDesktopZoomLevel: options.initialDesktopZoomLevel,
     initialWindowSize: options.initialWindowSize,
     currentApplicationLocale: options.currentApplicationLocale,
@@ -137,7 +143,8 @@ export function createWindow(options: {
     const currentDomReadyGeneration = ++domReadyGeneration;
     options.logger.info(`[createWindow] dom-ready fired (${label})`);
 
-    if (process.platform === "win32" && !win.isDestroyed()) {
+    // 静默启动（开机自启动）时不抢焦点：托盘是此时的唯一入口，用户点了才显示。
+    if (process.platform === "win32" && !options.startHidden && !win.isDestroyed()) {
       win.show();
       win.focus();
     }

@@ -188,6 +188,9 @@ export function SettingsPage({
     [isDesktop, isMacDesktop, isWindowsDesktop],
   );
   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
+  // 开机自启动能力：Electron 的登录项 API（setLoginItemSettings）只有 win32/darwin 可用，
+  // Linux 上写了也不生效，因此按平台事实声明能力位、由「常规」分组决定是否渲染该开关。
+  const autoLaunchOnStartupSupported = Boolean(isDesktop && !isLinuxDesktop);
   const usesInlineWindowControls = Boolean(isWindowsDesktop || isLinuxDesktop);
   const platform = usePlatform();
   const [activeSection, setActiveSection] = useState<SettingsSectionId>(() => {
@@ -684,6 +687,13 @@ export function SettingsPage({
     },
     [updateSharedSettings],
   );
+  // 开机自启动：同样走 useSettings，写盘后由 syncAppSettings 让 main 立刻落到系统登录项。
+  const handleAutoLaunchOnStartupChange = useCallback(
+    async (enabled: boolean) => {
+      await updateSharedSettings({ autoLaunchOnStartup: enabled });
+    },
+    [updateSharedSettings],
+  );
   const handleDesktopChromiumHardwareAccelerationChange = useCallback(
     async (enabled: boolean) => {
       await services.settingService.update({ desktopChromiumHardwareAccelerationEnabled: enabled });
@@ -1106,6 +1116,8 @@ export function SettingsPage({
                             notificationSoundEnabled={notificationSoundEnabled}
                             closeToTrayOnWindows={closeToTrayOnWindows}
                             keepAwakeWhileRunning={sharedSettings?.keepAwakeWhileRunning ?? false}
+                            autoLaunchOnStartup={sharedSettings?.autoLaunchOnStartup ?? false}
+                            autoLaunchOnStartupSupported={autoLaunchOnStartupSupported}
                             desktopChromiumHardwareAccelerationEnabled={
                               desktopChromiumHardwareAccelerationEnabled
                             }
@@ -1169,6 +1181,7 @@ export function SettingsPage({
                             }
                             onCloseToTrayOnWindowsChange={handleCloseToTrayOnWindowsChange}
                             onKeepAwakeWhileRunningChange={handleKeepAwakeWhileRunningChange}
+                            onAutoLaunchOnStartupChange={handleAutoLaunchOnStartupChange}
                             onDesktopChromiumHardwareAccelerationChange={
                               handleDesktopChromiumHardwareAccelerationChange
                             }
