@@ -1,8 +1,8 @@
 import type { PostUpdateReleaseNotesPayload } from "@quin/shared";
 import { MessageResponse } from "@/components/ai-elements/message.js";
 import { Button } from "@/components/ui/button.js";
+import quinMarkUrl from "@/assets/quin-mark.png";
 import { cn } from "@/components/lib/utils.js";
-import { GlmMonochromeIcon } from "@/components/ui/GlmMonochromeIcon.js";
 import {
   Dialog,
   DialogContent,
@@ -49,7 +49,14 @@ export function PostUpdateReleaseNotesDialog({
       >
         <div className="flex flex-col px-8 py-6">
           <div className="flex min-w-0 shrink-0 items-center gap-2.5">
-            <GlmMonochromeIcon className="size-5 shrink-0" alt="Quin Work" />
+            {/* 这里放的是**本应用自己的**标识，此前误用了智谱 GLM 的图标（alt 却写着 Quin Work）。
+                改用品牌 mark，与引导页、侧边栏、关于页保持同一个形象。 */}
+            <img
+              src={quinMarkUrl}
+              alt="Quin Work"
+              draggable={false}
+              className="size-5 shrink-0 object-contain"
+            />
             <div className="min-w-0 flex-1">
               <DialogTitle className="text-lg leading-snug tracking-tight text-foreground">
                 {dialogHeading}

@@ -7,6 +7,17 @@ import { Checkbox } from "@/components/ui/checkbox.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import {
+  ClaudeCodeColorIcon,
+  CodexMonoIcon,
+  DeepSeekColorIcon,
+  KimiMonoIcon,
+  MinimaxColorIcon,
+  PiMonoIcon,
+  QoderColorIcon,
+  TraeColorIcon,
+  type LobeBrandIcon,
+} from "@/lib/lobeBrandIcons.js";
 import { logger } from "@/logger.js";
 
 /**
@@ -37,18 +48,34 @@ const SOURCE_LABEL_IDS: Record<ExternalImportSourceStatus["id"], string> = {
   pi: "externalImport.source.pi",
 };
 
-const SOURCE_BADGES: Record<ExternalImportSourceStatus["id"], string> = {
-  "claude-code": "CC",
-  codex: "CX",
-  "kimi-code": "KC",
+/**
+ * 来源徽章图标：有 LobeHub 对应品牌的用品牌图标，没有的（zcode / workbuddy）保留两字母缩写。
+ * 变体口径与 ProviderLogo 一致，见 @/lib/lobeBrandIcons.js。
+ */
+const SOURCE_BADGE_ICONS: Partial<Record<ExternalImportSourceStatus["id"], LobeBrandIcon>> = {
+  "claude-code": ClaudeCodeColorIcon,
+  codex: CodexMonoIcon,
+  "kimi-code": KimiMonoIcon,
+  "minimax-code": MinimaxColorIcon,
+  trae: TraeColorIcon,
+  "deepseek-harness": DeepSeekColorIcon,
+  qoder: QoderColorIcon,
+  pi: PiMonoIcon,
+};
+
+/** LobeHub 没有对应品牌的来源，继续用缩写，避免硬凑一个不相干的品牌图标。 */
+const SOURCE_BADGE_TEXT: Partial<Record<ExternalImportSourceStatus["id"], string>> = {
   zcode: "ZC",
   workbuddy: "WB",
-  qoder: "QD",
-  "minimax-code": "MM",
-  trae: "TR",
-  "deepseek-harness": "DS",
-  pi: "PI",
 };
+
+function SourceBadge({ id }: { id: ExternalImportSourceStatus["id"] }) {
+  const Icon = SOURCE_BADGE_ICONS[id];
+  if (Icon) {
+    return <Icon className="size-4" aria-hidden="true" />;
+  }
+  return <>{SOURCE_BADGE_TEXT[id]}</>;
+}
 
 const CATEGORY_LABEL_IDS: Record<CategoryKey, string> = {
   sessions: "externalImport.category.sessions",
@@ -231,7 +258,7 @@ export function ExternalImportSection({
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border text-ui-xs font-semibold">
-                      {SOURCE_BADGES[source.id]}
+                      <SourceBadge id={source.id} />
                     </span>
                     <span className="truncate text-ui-base font-medium text-foreground">
                       {intl.formatMessage({ id: SOURCE_LABEL_IDS[source.id] })}
@@ -290,7 +317,13 @@ export function ExternalImportSection({
                             }}
                           />
                         ) : (
-                          <span className="size-4 shrink-0 rounded-sm border border-border opacity-40" />
+                          // 「任务记录 / 定时任务」这两类还没有解析器（supported=false），本就不可勾选。
+                          // 这里此前渲染的是一个与复选框同形的实线灰方块，用户会当成"点了没反应的复选框"。
+                          // 改成虚线边框 + 降低存在感，读起来才像"占位说明"而不是"坏掉的控件"。
+                          <span
+                            aria-hidden="true"
+                            className="size-4 shrink-0 rounded-sm border border-dashed border-border opacity-30"
+                          />
                         )}
                         <span className="min-w-0">
                           <span className="block text-ui-base font-medium text-foreground">

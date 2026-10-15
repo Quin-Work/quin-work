@@ -12,10 +12,6 @@ vi.mock("@/components/ui/button.js", () => ({
     createElement("button", { type: "button" }, children),
 }));
 
-vi.mock("@/components/ui/GlmMonochromeIcon.js", () => ({
-  GlmMonochromeIcon: () => createElement("span", { "data-testid": "glm-icon" }),
-}));
-
 vi.mock("@/components/ui/dialog.js", () => ({
   Dialog: ({ open, children }: { open: boolean; children: unknown }) =>
     (open ? createElement("div", { "data-testid": "dialog-root" }, children) : null),

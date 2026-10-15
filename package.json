@@ -134,7 +134,9 @@
   "pnpm": {
     "overrides": {
       "react": "19.2.7",
-      "react-dom": "19.2.7"
+      "react-dom": "19.2.7",
+      "@lobehub/ui": "-",
+      "antd": "-"
     },
     "patchedDependencies": {
       "vitest@4.1.7": "patches/vitest@4.1.7.patch",

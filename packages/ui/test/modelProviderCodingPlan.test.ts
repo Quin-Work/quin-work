@@ -1603,10 +1603,11 @@ describe("model provider coding plan", () => {
     );
 
     expect(html).toContain("Z.ai");
-    expect(html).toContain("<img ");
-    expect(html).toContain("model-provider-zai-app.png");
+    // zai 现在渲染 LobeHub 的 Z.AI 品牌图标（svg），不再借用 Start Plan 的位图。
+    expect(html).toContain("<svg");
+    expect(html).toContain("<title>Z.ai</title>");
+    expect(html).toContain("size-4");
     expect(html).not.toContain("model-provider-start-plan.png");
-    expect(html).toContain("object-contain size-4");
     expect(html).toContain("border-border-hover bg-card-selected text-foreground");
     expect(html).not.toContain("border-card-border bg-surface");
     expect(html).toContain("flex h-8 w-full");

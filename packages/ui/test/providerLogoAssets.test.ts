@@ -28,12 +28,6 @@ function readSvgSize(source: string): { width: number; height: number } {
 }
 
 describe("Provider built-in logo assets", () => {
-  it("Z.AI PNG 原样复用无额外留白的应用图标，不再误用同名旧 SVG", () => {
-    const source = readFileSync(new URL("../../desktop/build/icons/128x128.png", import.meta.url));
-    const packaged = readFileSync(new URL("model-provider-zai-app.png", assetDirectory));
-    expect(packaged.equals(source)).toBe(true);
-    expect(readPngSize(packaged)).toEqual({ width: 128, height: 128 });
-  });
   it("来源清单中的每个内置 Logo 素材本身都是方形", () => {
     for (const { file } of manifest.logos) {
       const assetUrl = new URL(file, assetDirectory);
@@ -42,5 +36,15 @@ describe("Provider built-in logo assets", () => {
         : readSvgSize(readFileSync(assetUrl, "utf8"));
       expect(size, file).toEqual({ width: size.width, height: size.width });
     }
+  });
+
+  // 其余模型供应商图标已改用 LobeHub Icons，这里守住「不再往清单里塞回本地素材」。
+  it("清单只登记 LobeHub 没有可用变体、因而必须保留的本地素材", () => {
+    expect(manifest.logos.map((logo) => logo.file).sort()).toEqual([
+      "logo-bigmodel.svg",
+      "model-provider-openrouter-light.svg",
+      "model-provider-start-plan.png",
+      "model-provider-xiaomi-mimo.png",
+    ]);
   });
 });
