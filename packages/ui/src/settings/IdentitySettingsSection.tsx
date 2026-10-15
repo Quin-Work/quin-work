@@ -234,9 +234,7 @@ export function IdentitySettingsSection({
   if (loadState === "error") {
     return (
       <div className="min-w-0 space-y-3" data-identity-settings="true">
-        <h3 className="text-ui-lg font-semibold text-foreground">
-          {intl.formatMessage({ id: "settings.identity.title" })}
-        </h3>
+        {/* 标题由外层「称呼与身份」卡片提供，这里只报错误。 */}
         <Alert variant="destructive">
           <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
@@ -246,14 +244,8 @@ export function IdentitySettingsSection({
 
   return (
     <div className="min-w-0 space-y-3" data-identity-settings="true">
-      <div>
-        <h3 className="text-ui-lg font-semibold text-foreground">
-          {intl.formatMessage({ id: "settings.identity.title" })}
-        </h3>
-        <p className="mt-1 text-ui-base leading-6 text-foreground-subtle">
-          {intl.formatMessage({ id: "settings.identity.description" })}
-        </p>
-      </div>
+      {/* 标题与描述由外层「称呼与身份」卡片（personalization.identity）提供；
+          这里曾再渲染一份同名 h3，导致同屏出现两个标题。 */}
 
       {loadState === "loading" && !view ? (
         <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">

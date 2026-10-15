@@ -133,7 +133,8 @@ export function PersonalizationSection(input: {
               {REPLY_STYLES.map((style) => (
                 <SelectItem key={style} value={style}>
                   {intl.formatMessage({ id: `personalization.style.${style}` })}
-                  <span className="ms-2 block text-ui-xs text-foreground-subtlest">
+                  {/* 说明文字曾用 text-ui-xs + subtlest，下拉里小到几乎读不清；提到 ui-sm/subtle。 */}
+                  <span className="ms-2 block text-ui-sm text-foreground-subtle">
                     {intl.formatMessage({ id: `personalization.style.${style}.hint` })}
                   </span>
                 </SelectItem>
