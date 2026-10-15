@@ -7,7 +7,7 @@ import { createUsageStatsService } from "../src/usage-stats/usageStatsService.js
 /**
  * 官方额度面下线后的 usage-stats 契约（PRD FR-4.14 / D3）。
  *
- * 这一批用例钉的不是"happy path"，而是**七条官方方法各自的空值形态与错误码**：
+ * 这一批用例钉的不是"happy path"，而是**各条官方方法各自的空值形态与错误码**：
  * 删掉 provider 之后，最容易出的错不是编译不过，而是实现者"顺手"给调用方编一个
  * 看起来无害的返回值——空快照会被读成"查过，结果是零"，`{ used: true }` 会被读成
  * "重置已生效"。两者都在对用户说假话，所以必须逐条锁死。
@@ -23,20 +23,15 @@ const ACCOUNT_ACCESS = {
 
 const UNAVAILABLE_ERROR = "usage_stats_unavailable";
 
-type UsageAgentService = Pick<
-  IQuinAgentService,
-  "exportAppUsageStats" | "getAppUsageStats" | "recostAppUsageStats"
->;
+type UsageAgentService = Pick<IQuinAgentService, "getAppUsageStats">;
 
-/** App Usage 三条本地方法走 agent 账本；这里用"被调用即抛"的桩，确保官方用例不会偷偷走到本地链路。 */
+/** App Usage 走 agent 账本；这里用"被调用即抛"的桩，确保官方用例不会偷偷走到本地链路。 */
 function createAgentService(overrides: Partial<UsageAgentService> = {}): UsageAgentService {
   const notExpected = async (): Promise<never> => {
     throw new Error("agent_service_should_not_be_called");
   };
   return {
     getAppUsageStats: notExpected,
-    exportAppUsageStats: notExpected,
-    recostAppUsageStats: notExpected,
     ...overrides,
   };
 }
@@ -105,16 +100,6 @@ test("markCodingPlanResetHistoryRead：no-op 且正常 resolve（没有官方历
   });
 });
 
-test("getCodingPlanUsageSnapshot：抛稳定错误码 usage_stats_unavailable（该类型没有「不可用」变体，编空快照会让人以为查到过数据）", async () => {
-  await rejectsWithUnavailableError(() =>
-    createService().getCodingPlanUsageSnapshot({
-      range: "7d",
-      preferredProviderId: PROVIDER_ID,
-      accountAccess: ACCOUNT_ACCESS,
-    }),
-  );
-});
-
 test("useCodingPlanReset：抛稳定错误码 usage_stats_unavailable（CodingPlanResetUseResult 只有 used:true，没有「未获准」的自然结果）", async () => {
   await rejectsWithUnavailableError(() =>
     createService().useCodingPlanReset({
@@ -132,28 +117,13 @@ test("getSnapshot：抛稳定错误码 usage_stats_unavailable，不返回带 so
   );
 });
 
-test("本地链路不受影响：三条 App Usage 方法原样转发给 agent 账本", async () => {
+test("本地链路不受影响：App Usage 原样转发给 agent 账本", async () => {
   const seen: unknown[] = [];
   const snapshot = { range: "7d", source: "agent-db" } as unknown as AppUsageSnapshot;
   const service = createService({
     getAppUsageStats: async (params) => {
-      seen.push(["get", params]);
+      seen.push(params);
       return snapshot;
-    },
-    exportAppUsageStats: async (params) => {
-      seen.push(["export", params]);
-      return { content: "", format: "csv", kind: "text", rowCount: 0, truncated: false };
-    },
-    recostAppUsageStats: async (params) => {
-      seen.push(["recost", params]);
-      return {
-        applied: false,
-        scanned: 0,
-        updated: 0,
-        unchanged: 0,
-        skippedNoPricing: 0,
-        skippedNoUsage: 0,
-      };
     },
   });
 
@@ -161,12 +131,6 @@ test("本地链路不受影响：三条 App Usage 方法原样转发给 agent �
     await service.getAppUsageSnapshot({ range: "7d", timeZone: "Asia/Shanghai" }),
     snapshot,
   );
-  await service.exportAppUsageCost({ format: "csv", kind: "media", since: 1, until: 2 });
-  await service.recostAppUsageCost({ apply: true, limit: 10, since: 3, until: 4 });
 
-  assert.deepEqual(seen, [
-    ["get", { range: "7d", timeZone: "Asia/Shanghai" }],
-    ["export", { format: "csv", kind: "media", since: 1, until: 2 }],
-    ["recost", { apply: true, limit: 10, since: 3, until: 4 }],
-  ]);
+  assert.deepEqual(seen, [{ range: "7d", timeZone: "Asia/Shanghai" }]);
 });

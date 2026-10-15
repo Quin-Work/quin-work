@@ -9,10 +9,6 @@ import type { QuinAccountAccess, QuinProviderAccountAccess } from "./quin-protoc
 export const ESTIMATED_TOKEN_CHAR_DIVISOR = 3;
 
 export type UsageStatsRange = "all" | "7d" | "30d";
-export type CodingPlanUsageRange = "today" | "7d" | "30d" | "custom";
-export type CodingPlanUsageGranularity = "hour" | "day";
-export type CodingPlanUsageDetailMetric = "credits" | "usage";
-export type CodingPlanUsageDetailSubject = "model" | "tool";
 
 export interface UsageStatsRequest {
   range: UsageStatsRange;
@@ -30,17 +26,6 @@ export interface UsageStatsRequest {
    * 统计按调用端时区归桶。
    * UI 默认传入浏览器当前时区；缺省时 host 侧回退到系统时区。
    */
-  timeZone?: string;
-}
-
-export interface CodingPlanUsageRequest {
-  range: CodingPlanUsageRange;
-  /** 自定义日期范围。仅 range=custom 时生效，按调用端自然日解释，最大 30 天。 */
-  customStartDate?: string | null;
-  customEndDate?: string | null;
-  preferredProviderId: string;
-  /** Registry 静态访问类别，或本次 Team 查询绑定的动态账号访问上下文。 */
-  accountAccess: QuinProviderAccountAccess | QuinAccountAccess;
   timeZone?: string;
 }
 
@@ -363,111 +348,6 @@ export interface AppUsageCostRecostResult {
   unchanged: number;
   skippedNoPricing: number;
   skippedNoUsage: number;
-}
-
-export interface CodingPlanUsageSnapshot {
-  range: CodingPlanUsageRange;
-  rangeStartDate: string;
-  rangeEndDate: string;
-  generatedAt: number;
-  sourceProvider: UsageEntitlementProviderInfo;
-  quota: UsageQuotaSnapshot | null;
-  activity: CodingPlanActivitySnapshot;
-  detail: CodingPlanUsageDetailSnapshot;
-  modelUsage: CodingPlanModelUsageSnapshot;
-  toolUsage: CodingPlanToolUsageSnapshot;
-  health: CodingPlanHealthSnapshot;
-}
-
-export interface CodingPlanActivitySnapshot {
-  summary: CodingPlanActivitySummary;
-  heatmap: AppUsageHeatmap;
-}
-
-export interface CodingPlanActivitySummary {
-  totalTokens: number;
-  peakDailyTokens: number;
-  peakDailyTokensDate: string | null;
-  totalUsageDurationMs: number;
-  currentStreakDays: number;
-  longestStreakDays: number;
-  favoriteModelName: string | null;
-}
-
-export interface CodingPlanUsageDetailSnapshot {
-  model: CodingPlanUsageDetailSummary;
-  tool: CodingPlanUsageDetailSummary;
-}
-
-export interface CodingPlanUsageDetailSummary {
-  cacheHitRate: number | null;
-  cacheHitRateTrend: number | null;
-  totalCredits: number;
-  totalCreditsTrend: number | null;
-  averageDailyCredits: number;
-  averageDailyCreditsTrend: number | null;
-}
-
-export interface CodingPlanModelUsageSnapshot {
-  xTime: string[];
-  granularity: CodingPlanUsageGranularity;
-  totalModelCallCount: number;
-  totalTokensUsage: number;
-  modelDataList: CodingPlanModelData[];
-  modelSummaryList: CodingPlanModelSummary[];
-}
-
-export interface CodingPlanModelData {
-  modelName: string;
-  sortOrder: number;
-  tokensUsage: number[];
-  creditsUsage?: number[];
-  cachedInputTokensUsage?: number[];
-  uncachedInputTokensUsage?: number[];
-  outputTokensUsage?: number[];
-  cachedInputCreditsUsage?: number[];
-  uncachedInputCreditsUsage?: number[];
-  outputCreditsUsage?: number[];
-  totalTokens: number;
-  totalCredits?: number;
-}
-
-export interface CodingPlanModelSummary {
-  modelName: string;
-  totalTokens: number;
-  totalCredits?: number;
-  sortOrder: number;
-}
-
-export interface CodingPlanToolUsageSnapshot {
-  xTime: string[];
-  granularity: CodingPlanUsageGranularity;
-  toolDataList: CodingPlanToolData[];
-  toolSummaryList: CodingPlanToolSummary[];
-}
-
-export interface CodingPlanToolData {
-  toolCode: string;
-  toolName: string;
-  sortOrder: number;
-  usageCount: number[];
-  creditsUsage?: number[];
-  totalUsageCount: number;
-  totalCredits?: number;
-}
-
-export interface CodingPlanToolSummary {
-  toolCode: string;
-  toolName: string;
-  totalUsageCount: number;
-  totalCredits?: number;
-  sortOrder: number;
-}
-
-export interface CodingPlanHealthSnapshot {
-  xTime: string[];
-  proMaxDecodeSpeed: number[];
-  liteDecodeSpeed: number[];
 }
 
 export interface UsageStatsToolUsage {

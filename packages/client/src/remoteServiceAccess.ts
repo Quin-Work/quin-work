@@ -47,7 +47,6 @@ import {
   IIdentityService,
   IMemoryService,
   ICuaActionConfirmationService,
-  ISelfHostedEntitlementService,
   ILocalFeatureConfigService,
   INetworkActivityService,
   IToolArtifactsService,
@@ -121,8 +120,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly libraryService: ILibraryService;
   /** Computer Use 动作前确认（FR-7.7）：列出待确认并答复。 */
   readonly cuaActionConfirmationService: ICuaActionConfirmationService;
-  /** 自托管权益/额度（FR-4.15）：套餐与额度看板的数据源。 */
-  readonly selfHostedEntitlementService: ISelfHostedEntitlementService;
   /** 本机功能灰度面（闲时任务 / 动态工作流）：Host 读环境变量后的快照，UI 拿它决定入口。 */
   readonly localFeatureConfigService: ILocalFeatureConfigService;
   /** 进化面板；旧 host 不注册该 channel 时字段为 undefined（面板会如实说明）。 */
@@ -289,9 +286,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
     // 而不是让整个 accessor 构造失败（可选性只体现在类型上，供旧测试 double 使用）。
     this.libraryService = ProxyChannel.toService<ILibraryService>(
       channelClient.getChannel(ILibraryService.channelName),
-    );
-    this.selfHostedEntitlementService = ProxyChannel.toService<ISelfHostedEntitlementService>(
-      channelClient.getChannel(ISelfHostedEntitlementService.channelName),
     );
     this.localFeatureConfigService = ProxyChannel.toService<ILocalFeatureConfigService>(
       channelClient.getChannel(ILocalFeatureConfigService.channelName),

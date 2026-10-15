@@ -15,30 +15,6 @@ export type SidebarUsageCodingPlanSourceId =
 const SIDEBAR_USAGE_CODING_PLAN_PROVIDER_STORAGE_KEY =
   "quin:sidebar-usage-coding-plan-provider";
 
-const SIDEBAR_USAGE_CODING_PLAN_PROVIDER_IDS: SidebarUsageCodingPlanProviderId[] = [
-  BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan,
-  BUILTIN_MODEL_PROVIDER_IDS.zaiTeamCodingPlan,
-  BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-  BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan,
-];
-
-function isSidebarUsageCodingPlanProviderId(
-  providerId: string | null | undefined,
-): providerId is SidebarUsageCodingPlanProviderId {
-  return SIDEBAR_USAGE_CODING_PLAN_PROVIDER_IDS.includes(
-    providerId as SidebarUsageCodingPlanProviderId,
-  );
-}
-
-function isSidebarUsageCodingPlanSourceId(
-  sourceId: string | null | undefined,
-): sourceId is SidebarUsageCodingPlanSourceId {
-  return (
-    isSidebarUsageCodingPlanProviderId(sourceId) ||
-    sourceId?.startsWith("team:") === true
-  );
-}
-
 function getLocalStorage(): Storage | null {
   if (typeof window === "undefined") {
     return null;
@@ -55,33 +31,12 @@ function getLocalStorage(): Storage | null {
   }
 }
 
-export function readSidebarUsageCodingPlanProviderPreference():
-  | SidebarUsageCodingPlanProviderId
-  | undefined {
-  const value = readSidebarUsageCodingPlanSourcePreference();
-  return isSidebarUsageCodingPlanProviderId(value) ? value : undefined;
-}
-
-export function readSidebarUsageCodingPlanSourcePreference():
-  | SidebarUsageCodingPlanSourceId
-  | undefined {
-  const storage = getLocalStorage();
-  if (!storage) {
-    return undefined;
-  }
-  try {
-    const value = storage.getItem(
-      SIDEBAR_USAGE_CODING_PLAN_PROVIDER_STORAGE_KEY,
-    );
-    return isSidebarUsageCodingPlanSourceId(value) ? value : undefined;
-  } catch (error) {
-    logger.warn("[sidebarUsageCodingPlanProviderPreference] 读取偏好失败", {
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return undefined;
-  }
-}
-
+/**
+ * 记住"用户上次从哪个套餐来源进的剩余额度入口"。
+ *
+ * 读取方原本是设置页的 Coding Plan 使用统计 tab——该 tab 已随套餐面移除，
+ * 因此这里只剩写入。入口组件仍在跳转前记录选择，值暂时无人消费。
+ */
 export function writeSidebarUsageCodingPlanProviderPreference(
   providerId: SidebarUsageCodingPlanSourceId,
 ): void {

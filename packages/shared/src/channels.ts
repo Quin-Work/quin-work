@@ -194,11 +194,6 @@ export const ServiceChannels = {
   /** 审计事件查询（FR-4.7 的查看面；只读，写入口只有 Host 侧那一个 appendAudit） */
   AuditLog: "audit-log",
   /**
-   * 自托管权益与额度（PRD FR-4.15 的"接口位"）：套餐/额度看板改读它，
-   * 而不是读官方订阅服务。未配置时返回空态，由界面给配置引导。
-   */
-  SelfHostedEntitlement: "self-hosted-entitlement",
-  /**
    * 本机功能灰度面（闲时任务 / 动态工作流）：官方灰度开关下线后改读环境变量，
    * 而不是读官方 client/configs 曝光配置。未配置即关闭（与旧的 fail-closed 一致）。
    */

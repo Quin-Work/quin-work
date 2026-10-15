@@ -1920,10 +1920,6 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
             onLogin={onLogin}
             onLogout={onLogout}
             user={user}
-            workspacePath={workspacePath}
-            workspaceIdentity={workspaceIdentity}
-            workspaceRemoteSessionId={workspaceRemoteSessionId}
-            activeTaskId={activeTaskId}
             isDesktop={isDesktop}
           />
         </div>

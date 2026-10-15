@@ -5,7 +5,6 @@ import {
   resolveSelfHostedHandoff,
   type SelfHostedAccountFetch,
 } from "@quin/services";
-import { useSelfHostedEntitlement } from "@/hooks/useSelfHostedEntitlement.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
@@ -53,7 +52,6 @@ export function useSelfHostedAccountLogin(
   const { intl } = useQuinIntl();
   const platform = usePlatform();
   const { settings, update } = useSettings();
-  const { refresh: refreshEntitlement } = useSelfHostedEntitlement();
   const [status, setStatus] = useState<SelfHostedLoginStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -109,13 +107,12 @@ export function useSelfHostedAccountLogin(
       await update({
         selfHostedEntitlement: { baseUrl: pending.baseUrl, token: result.token },
       });
-      await refreshEntitlement();
       setStatus("success");
       setError(null);
       logger.info("[self-hosted-login] 已连接自托管实例");
       return true;
     },
-    [fetchImpl, intl, refreshEntitlement, update],
+    [fetchImpl, intl, update],
   );
 
   return { beginLogin, canBegin: baseUrl.length > 0, completeIfPending, error, status };

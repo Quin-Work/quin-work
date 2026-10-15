@@ -1,11 +1,6 @@
 import type {
-  AppUsageCostExportRequest,
-  AppUsageCostExportResult,
-  AppUsageCostRecostRequest,
-  AppUsageCostRecostResult,
   AppUsageRequest,
   AppUsageSnapshot,
-  CodingPlanUsageSnapshot,
   CodingPlanResetOpportunityResult,
   CodingPlanResetStatusSnapshot,
   CodingPlanResetUseResult,
@@ -17,10 +12,7 @@ import type { IUsageStatsService } from "./usageStats.js";
 
 interface UsageStatsServiceDependencies {
   /** App Usage 经 Quin Protocol 读取 agent 数据库真实统计。 */
-  quinAgentService: Pick<
-    IQuinAgentService,
-    "exportAppUsageStats" | "getAppUsageStats" | "recostAppUsageStats"
-  >;
+  quinAgentService: Pick<IQuinAgentService, "getAppUsageStats">;
 }
 
 /**
@@ -44,33 +36,6 @@ export function createUsageStatsService(
         range: request.range,
         timeZone: request.timeZone,
       });
-    },
-    async exportAppUsageCost(
-      request: AppUsageCostExportRequest,
-    ): Promise<AppUsageCostExportResult> {
-      // 只读导出与重算同源（agent 账本），Host 侧不留副本、不做二次序列化。
-      return dependencies.quinAgentService.exportAppUsageStats({
-        format: request.format,
-        ...(request.kind === undefined ? {} : { kind: request.kind }),
-        ...(request.since === undefined ? {} : { since: request.since }),
-        ...(request.until === undefined ? {} : { until: request.until }),
-      });
-    },
-    async recostAppUsageCost(
-      request: AppUsageCostRecostRequest,
-    ): Promise<AppUsageCostRecostResult> {
-      // 重算走同一份 agent 账本（事实源在 CLI 的 usage store），Host 侧不留副本、不做估算：
-      // 一次重算的结果必须与 `quin usage recost` 完全一致。
-      return dependencies.quinAgentService.recostAppUsageStats({
-        ...(request.apply === undefined ? {} : { apply: request.apply }),
-        ...(request.limit === undefined ? {} : { limit: request.limit }),
-        ...(request.since === undefined ? {} : { since: request.since }),
-        ...(request.until === undefined ? {} : { until: request.until }),
-      });
-    },
-    async getCodingPlanUsageSnapshot(): Promise<CodingPlanUsageSnapshot> {
-      // Coding Plan 用量只有官方 monitor 一条来源，本地账本不生产这个形状。
-      throw new Error(USAGE_STATS_UNAVAILABLE);
     },
     async getCodingPlanResetStatus(): Promise<CodingPlanResetStatusSnapshot> {
       // "没有可用重置"是自然空值，不是错误：调用方据此保持空态即可，

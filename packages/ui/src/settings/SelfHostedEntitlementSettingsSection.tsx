@@ -2,31 +2,23 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { useSelfHostedAccountLogin } from "@/hooks/useSelfHostedAccountLogin.js";
-import { useSelfHostedEntitlement } from "@/hooks/useSelfHostedEntitlement.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 
 /**
- * 自托管权益与额度的接入设置（PRD FR-4.15 的"接口位"，同时也是商业 UI 的新数据源入口）。
+ * 自托管实例的接入设置（服务地址 + 访问令牌 + 浏览器登录）。
  *
- * 为什么界面必须把"未配置"与"读不到"分开说：
- * - 未配置 → 引导用户填地址（**空态**，PRD 明确要求）；
- * - 读不到 → 显示服务端给的原因（超时/401/格式不认识），而不是一个 0——
- *   0 会被读成"额度用完"，那是最糟的一种撒谎。
+ * 这个分节**不再显示权益与额度**：套餐、额度与金额属于已移除的计费面。
+ * 保留它的唯一原因是「团队」分节与它共用同一份实例凭据——团队管理的地址与令牌
+ * 就在这里填写，删掉这里团队就没法配置了。
  *
- * 金额来自服务端时是**微单位整数**（与成本账本同口径），这里只做展示换算。
+ * 两个输入框仍然保留手工粘贴的通路：没有接 IdP 的部署、或想直接用服务端签发的
+ * 令牌时，它们是唯一通路。
  */
-const MICRO_UNITS_PER_USD = 1_000_000;
-
-function formatUsd(microUnits: number): string {
-  return `$${(microUnits / MICRO_UNITS_PER_USD).toFixed(2)}`;
-}
-
 export function SelfHostedEntitlementSettingsSection() {
   const { intl } = useQuinIntl();
   const { settings, update } = useSettings();
-  const { available, loading, refresh, snapshot } = useSelfHostedEntitlement();
   const {
     beginLogin,
     canBegin,
@@ -51,34 +43,6 @@ export function SelfHostedEntitlementSettingsSection() {
     setBaseUrlDraft(null);
     setTokenDraft(null);
   };
-
-  const statusText = (() => {
-    if (!available) return intl.formatMessage({ id: "settings.selfHostedEntitlement.unavailable" });
-    if (snapshot === null)
-      return intl.formatMessage({ id: "settings.selfHostedEntitlement.loading" });
-    if (!snapshot.configured) {
-      return intl.formatMessage({ id: "settings.selfHostedEntitlement.unconfigured" });
-    }
-    if (snapshot.error !== undefined) {
-      return intl.formatMessage(
-        { id: "settings.selfHostedEntitlement.error" },
-        { reason: snapshot.error },
-      );
-    }
-    const plan =
-      snapshot.plan?.name ?? intl.formatMessage({ id: "settings.selfHostedEntitlement.noPlan" });
-    const quota =
-      snapshot.quota === null
-        ? intl.formatMessage({ id: "settings.selfHostedEntitlement.noQuota" })
-        : intl.formatMessage(
-            { id: "settings.selfHostedEntitlement.quota" },
-            {
-              limit: formatUsd(snapshot.quota.limitMicroUnits),
-              used: formatUsd(snapshot.quota.usedMicroUnits),
-            },
-          );
-    return `${plan} · ${quota}`;
-  })();
 
   const connectText = (() => {
     if (connectStatus === "waiting") {
@@ -122,9 +86,8 @@ export function SelfHostedEntitlementSettingsSection() {
         }
       />
       {/*
-        用浏览器走一次自托管实例的 OIDC 登录（FR-4.15）：回来后把 baseUrl + 令牌一起写进设置，
-        不需要用户去别处复制一个长期令牌手工粘贴。手工粘贴那两个输入框仍然保留——没有接 IdP
-        的部署、或想直接用服务端签发的令牌时，它们是唯一通路。
+        用浏览器走一次自托管实例的 OIDC 登录：回来后把 baseUrl + 令牌一起写进设置，
+        不需要用户去别处复制一个长期令牌手工粘贴。
       */}
       <SettingsRow
         label={intl.formatMessage({ id: "settings.selfHostedEntitlement.connect.label" })}
@@ -144,29 +107,21 @@ export function SelfHostedEntitlementSettingsSection() {
       />
       <SettingsRow
         label={intl.formatMessage({ id: "settings.selfHostedEntitlement.status.label" })}
-        description={statusText}
+        description={
+          configuredBaseUrl.trim() === "" || configuredToken.trim() === ""
+            ? intl.formatMessage({ id: "settings.selfHostedEntitlement.unconfigured" })
+            : intl.formatMessage({ id: "settings.selfHostedEntitlement.configured" })
+        }
         control={
-          <div className="flex items-center gap-2">
-            <Button
-              data-self-hosted-entitlement-save="true"
-              onClick={() => void save()}
-              size="sm"
-              type="button"
-              variant="secondary"
-            >
-              {intl.formatMessage({ id: "settings.selfHostedEntitlement.save" })}
-            </Button>
-            <Button
-              data-self-hosted-entitlement-refresh="true"
-              disabled={loading || !available}
-              onClick={() => void refresh()}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              {intl.formatMessage({ id: "settings.selfHostedEntitlement.refresh" })}
-            </Button>
-          </div>
+          <Button
+            data-self-hosted-entitlement-save="true"
+            onClick={() => void save()}
+            size="sm"
+            type="button"
+            variant="secondary"
+          >
+            {intl.formatMessage({ id: "settings.selfHostedEntitlement.save" })}
+          </Button>
         }
       />
     </SettingsGroupCard>

@@ -5,12 +5,7 @@
  * 每加一组导出都要重新排版一次）。这里再 `export *` 一层，语义上等价于把两组导出直接写在根里。
  */
 
-export {
-  ENTITLEMENT_MICRO_UNITS_PER_USD,
-  ISelfHostedEntitlementService,
-  unconfiguredEntitlementSnapshot,
-} from "../entitlement/selfHostedEntitlement.js";
-export type { SelfHostedEntitlementSnapshot } from "../entitlement/selfHostedEntitlement.js";
+export { ENTITLEMENT_MICRO_UNITS_PER_USD } from "../entitlement/entitlementUnits.js";
 export {
   SELF_HOSTED_DESKTOP_PATHS,
   SELF_HOSTED_HANDOFF_FLOW,

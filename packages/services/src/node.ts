@@ -2676,15 +2676,10 @@ export function createLocalServices(options: {
     broadcast: broadcastService,
     logger: createServiceLogger("cua-action-confirmation"),
   });
-  const selfHostedEntitlementService = createSelfHostedEntitlementService({
-    fetchImpl: fetch,
-    readSettings: async () => (await settingService.get()).selfHostedEntitlement ?? {},
-  });
   const marketingAssets = createMarketingAssetRegistry({
     allowLoopback: QUIN_ENV === "test" || process.env.NODE_ENV === "development",
   });
   const services = new ServiceCollection()
-    .register(ISelfHostedEntitlementService, selfHostedEntitlementService)
     .register(ILocalFeatureConfigService, localFeatureConfigService)
     .register(
       IMarketingTouchService,
@@ -3151,8 +3146,6 @@ export {
   createFileAuditLog,
 } from "./audit/auditLog.js";
 import { IAuditLogService } from "./audit/auditLogService.js";
-import { ISelfHostedEntitlementService } from "./entitlement/selfHostedEntitlement.js";
-import { createSelfHostedEntitlementService } from "./entitlement/selfHostedEntitlementService.js";
 import { ILocalFeatureConfigService } from "./features/localFeatureConfig.js";
 import { createLocalFeatureConfigService } from "./features/localFeatureConfigService.js";
 import { createAuditLogService } from "./audit/auditLogServiceImpl.js";

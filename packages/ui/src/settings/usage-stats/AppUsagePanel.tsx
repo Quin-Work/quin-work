@@ -7,13 +7,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useAppUsageStats } from "@/hooks/useUsageStats.js";
 import { UsageChartLoadBoundary } from "@/settings/usage-stats/UsageChartLoadBoundary.js";
-import { AppUsageMediaCostSection } from "@/settings/usage-stats/AppUsageMediaCostSection.js";
-import { AppUsageTextCostSection } from "@/settings/usage-stats/AppUsageTextCostSection.js";
-import { UsageBudgetSection } from "@/settings/usage-stats/UsageBudgetSection.js";
-import { UsageRoutingSection } from "@/settings/usage-stats/UsageRoutingSection.js";
-import { SandboxSection } from "@/settings/usage-stats/SandboxSection.js";
-import { resolveUsageBudgetSpend } from "@/settings/usage-stats/usageBudgetViewModel.js";
-import { useSettings } from "@/hooks/useSettingService.js";
 import { UsageHeatmap } from "@/settings/usage-stats/UsageHeatmap.js";
 import { UsageStatsErrorNotice } from "@/settings/usage-stats/UsageStatsErrorNotice.js";
 import {
@@ -43,12 +36,6 @@ export function AppUsagePanel() {
   const [range, setRange] = useState<AppUsageRange>("7d");
   const { snapshot: lifetimeSnapshot, refresh: refreshLifetime } = useAppUsageStats("all");
   const { snapshot, loading, error, refresh } = useAppUsageStats(range);
-  const { settings, update } = useSettings();
-  // 预算按自然日/自然月切，因此只用 lifetime 快照的逐日成本，不跟随面板选中的区间。
-  const budgetSpend = resolveUsageBudgetSpend({
-    dailyCosts: lifetimeSnapshot?.dailyModelUsage ?? [],
-    now: new Date(),
-  });
 
   if (loading && !snapshot) {
     return (
@@ -115,38 +102,6 @@ export function AppUsagePanel() {
       >
         <AppUsageDailyModelTrendChart snapshot={snapshot} />
       </UsageChartLoadBoundary>
-      <AppUsageTextCostSection
-        costTotal={snapshot.summary.modelCostTotal}
-        costUnknownCount={snapshot.summary.modelCostUnknownCount}
-        models={snapshot.models}
-        onRecosted={async () => {
-          await Promise.all([refresh(), refreshLifetime()]);
-        }}
-      />
-      <AppUsageMediaCostSection
-        costAmount={snapshot.summary.toolCostAmount}
-        costUnknownCount={snapshot.summary.toolCostUnknownCount}
-        media={snapshot.media}
-      />
-      <UsageBudgetSection
-        budget={settings?.usageBudget}
-        onSave={async (next) => {
-          await update({ usageBudget: next });
-        }}
-        spend={budgetSpend}
-      />
-      <UsageRoutingSection
-        onSave={async (next) => {
-          await update({ usageRouting: next });
-        }}
-        routing={settings?.usageRouting}
-      />
-      <SandboxSection
-        onSave={async (next) => {
-          await update({ sandbox: next });
-        }}
-        sandbox={settings?.sandbox}
-      />
       <UsageChartLoadBoundary
         scope="settings.usage.app-model-pie-chart"
         resetKeys={[snapshot.range, snapshot.generatedAt, "model-pie"]}

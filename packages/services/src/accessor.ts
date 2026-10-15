@@ -55,7 +55,6 @@ import type { IOnboardingRecordService } from "./onboarding/onboardingRecord.js"
 import type { INetworkActivityService } from "./network/networkActivity.js";
 import type { IToolArtifactsService } from "./session/toolArtifacts.js";
 import type { IAuditLogService } from "./audit/auditLogService.js";
-import type { ISelfHostedEntitlementService } from "./entitlement/selfHostedEntitlement.js";
 import type { ILocalFeatureConfigService } from "./features/localFeatureConfig.js";
 import type { IConversationShareService } from "./conversation-share/conversationShare.js";
 
@@ -88,11 +87,6 @@ export interface IServiceAccessor {
   readonly hostFactsService?: IHostFactsService;
   /** 审计事件查询（FR-4.7）；只有建了审计文件的 Host 提供（缺席即说明"这次连接不提供审计"）。 */
   readonly auditLogService?: IAuditLogService;
-  /**
-   * 自托管权益/额度（FR-4.15）。永远注册（未配置时返回空态）——
-   * 与审计那种"没有文件就不注册"不同：这里的"未配置"本身就是要展示的状态。
-   */
-  readonly selfHostedEntitlementService?: ISelfHostedEntitlementService;
   /**
    * 本机功能灰度面（闲时任务 / 动态工作流）。永远注册：开关缺省是关闭，而不是"没有这个面"——
    * UI 据此拿到一份明确的 `enabled: false`，不用把缺席当成灰度未命中。

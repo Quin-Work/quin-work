@@ -256,7 +256,7 @@ const enUS: Record<string, string> = {
   "cua.confirmation.allowOnce": "Allow once",
   "cua.confirmation.allowAlways": "Always allow",
   "cua.confirmation.deny": "Deny",
-  "settings.selfHostedEntitlement.title": "Self-hosted plan",
+  "settings.selfHostedEntitlement.title": "Self-hosted instance",
   "settings.selfHostedEntitlement.connect.label": "Connect an instance",
   "settings.selfHostedEntitlement.connect.description":
     "Sign in on your self-hosted instance in the browser; the address and credential are written here when you come back. No copy-pasting a token.",
@@ -268,25 +268,17 @@ const enUS: Record<string, string> = {
   "settings.selfHostedEntitlement.connect.needsBaseUrl":
     "Fill in the self-hosted address first, then connect.",
   "settings.selfHostedEntitlement.connect.failed": "Could not connect: {reason}",
-  "settings.selfHostedEntitlement.cardTitle": "Plan and quota (self-hosted)",
   "settings.selfHostedEntitlement.baseUrl.label": "Self-hosted service URL",
   "settings.selfHostedEntitlement.baseUrl.description":
-    "The plan and quota panels read from here. Leave it empty when no self-hosted service is connected — the UI shows an empty state instead of 0.",
+    "Team management and self-hosted sign-in both connect to the instance from here. Leave it empty when no self-hosted service is connected.",
   "settings.selfHostedEntitlement.token.label": "Access token",
   "settings.selfHostedEntitlement.token.description":
     "Optional for loopback deployments; otherwise use the token issued by your self-hosted instance.",
   "settings.selfHostedEntitlement.status.label": "Current state",
-  "settings.selfHostedEntitlement.loading": "Loading…",
-  "settings.selfHostedEntitlement.unavailable":
-    "This connection does not provide the entitlement surface (older host).",
   "settings.selfHostedEntitlement.unconfigured":
-    "No self-hosted service yet: set the URL and save to see plan and quota.",
-  "settings.selfHostedEntitlement.error": "Unavailable: {reason}",
-  "settings.selfHostedEntitlement.noPlan": "No plan information",
-  "settings.selfHostedEntitlement.noQuota": "No quota information",
-  "settings.selfHostedEntitlement.quota": "{used} of {limit} used",
+    "No self-hosted service yet: set the URL and save so the Teams section can read the instance.",
+  "settings.selfHostedEntitlement.configured": "Connected to this instance; the credential is saved.",
   "settings.selfHostedEntitlement.save": "Save",
-  "settings.selfHostedEntitlement.refresh": "Refresh",
   "settings.computerUse.grants.title": "Allowed apps",
   "settings.computerUse.grants.hint":
     "These apps may be operated by Computer Use (clicks, typing). Revoking takes effect on the very next action — no restart needed.",
@@ -4779,8 +4771,6 @@ const enUS: Record<string, string> = {
     "Built-in Z.ai and BigModel providers with OAuth-assisted setup.",
   "settings.usage.sectionTitle": "Usage stats",
   "settings.usage.sectionDescription": "Built from local app session history.",
-  "settings.usage.tab.appUsage": "App usage",
-  "settings.usage.tab.codingPlan": "Individual Plan",
   "settings.usage.sectionDescriptionRemote":
     "Synced from the selected provider monitor API for real token and tool usage.",
   "settings.usage.remoteTokenHint": "From the selected provider model-usage API",
@@ -4873,7 +4863,6 @@ const enUS: Record<string, string> = {
   "settings.usage.entitlementStatusLoginRequired": "Login required",
   "settings.usage.entitlementStatusNoPlan": "Not subscribed",
   "settings.usage.entitlementStatusNotConfigured": "Not configured",
-  "sidebar.usage.summaryTitle": "Last 30 days",
   "sidebar.usage.plan.title": "Usage remaining",
   "sidebar.usage.plan.codingPlanTitle": "Coding Plan",
   "sidebar.usage.plan.audienceIndividual": "Individual",
@@ -4938,25 +4927,10 @@ const enUS: Record<string, string> = {
   "settings.usage.range.7d": "Last 7 days",
   "settings.usage.range.30d": "Last 30 days",
   "settings.usage.appUsageRangeTitle": "Time range",
-  "settings.usage.codingPlanRange.today": "Today",
-  "settings.usage.codingPlanRange.7d": "7 days",
-  "settings.usage.codingPlanRange.30d": "30 days",
-  "settings.usage.codingPlanRange.custom": "Custom",
-  "settings.usage.codingPlanMetric.credits": "Credits",
-  "settings.usage.codingPlanMetric.usage": "Usage",
-  "settings.usage.codingPlanSubject.model": "Models",
-  "settings.usage.codingPlanSubject.tool": "Tools",
-  "settings.usage.codingPlanLegendTotal": "Total",
-  "settings.usage.healthTitle": "System health",
-  "settings.usage.healthRange.7d": "Last 7 days",
-  "settings.usage.healthProMaxDecode": "Max&Pro peak average decode speed",
-  "settings.usage.healthLiteDecode": "Lite peak average decode speed",
   "settings.usage.refresh": "Refresh",
   "settings.usage.loadingTitle": "Computing usage",
   "settings.usage.appUsageLoadingDescription":
     "Reading local app session history, so it can take a moment.",
-  "settings.usage.codingPlanLoadingDescription":
-    "Reading the selected provider monitor API, so it can take a moment.",
   "settings.usage.lastRefreshTime": "Last refreshed: {time}",
   "settings.usage.error":
     "Unable to load usage stats. Try again later or check the network and provider configuration.",
@@ -4967,19 +4941,6 @@ const enUS: Record<string, string> = {
     "Unable to load usage stats. Try again later or check the network and provider configuration.",
   "settings.usage.emptyTitle": "No usage data yet",
   "settings.usage.emptyDescription": "The selected range has no usage data yet.",
-  "settings.usage.mediaCost.title": "Cost and media usage",
-  "settings.usage.mediaCost.costTotal": "Computed cost",
-  "settings.usage.mediaCost.unknown": "Not computed",
-  "settings.usage.mediaCost.unknownCount": "{count} not computed",
-  "settings.usage.mediaCost.callCount": "{count} calls",
-  "settings.usage.mediaCost.empty": "No image / video / speech generation in this range yet.",
-  "settings.usage.mediaCost.hint":
-    'Listed per capability and unit: different units cannot be added together, so no combined total is shown. "Not computed" means either no price is configured or the usage is unknown — it is not 0.',
-  "settings.usage.mediaCost.unit.image": "images",
-  "settings.usage.mediaCost.unit.second": "seconds",
-  "settings.usage.mediaCost.unit.minute": "minutes",
-  "settings.usage.mediaCost.unit.thousand-chars": "thousand chars",
-  "settings.usage.mediaCost.unit.token": "tokens",
   "settings.usage.estimationHint": "Estimated from local session history",
   "settings.usage.totalTokens": "Token usage",
   "settings.usage.tokenUnit": "tokens",
@@ -5027,12 +4988,6 @@ const enUS: Record<string, string> = {
   "settings.usage.toolUsageTitle": "Tool usage",
   "settings.usage.tokenTotal": "Total token usage",
   "settings.usage.timesUnit": " times",
-  "settings.usage.codingPlanNotConfiguredTitle": "Coding Plan is not connected",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "Connect a Z.ai or BigModel Coding Plan provider in Model Settings to view plan quota, model usage, and tool usage.",
-  "settings.usage.codingPlanCurrentConnectionTitle": "Current connection is not using Coding Plan",
-  "settings.usage.codingPlanCurrentConnectionDescription":
-    "Switch the workspace model connection to an Individual Plan or Team Plan to view its quota and usage here.",
   "settings.usage.modelChartDescription":
     "{model} currently has the highest share at about {share}.",
   "settings.usage.modelChart.other": "Other models",
@@ -8496,40 +8451,6 @@ const enUS: Record<string, string> = {
   "artifact.html.showSource": "Source",
   "artifact.html.showPreview": "Preview",
   "artifact.html.frameTitle": "HTML artifact preview (sandboxed)",
-  "settings.usage.textCost.title": "Text cost",
-  "settings.usage.textCost.total": "Total",
-  "settings.usage.textCost.unknown": "Not computed",
-  "settings.usage.textCost.unknownCount": "{count} call(s) unpriced",
-  "settings.usage.textCost.unknownModel": "Unknown model",
-  "settings.usage.textCost.recost.button": "Recompute history",
-  "settings.usage.textCost.recost.plan":
-    "{count} row(s) will be updated with the current price table (to recompute {count}, unchanged {unchanged}, unpriced {noPricing}, no tokens {noUsage}).",
-  "settings.usage.textCost.recost.confirm": "Recompute now",
-  "settings.usage.textCost.recost.cancel": "Cancel",
-  "settings.usage.textCost.recost.applied":
-    "Updated {count} row(s); token counts and timestamps untouched.",
-  "settings.usage.textCost.recost.nothing":
-    "The ledger already matches the current price table; nothing to recompute.",
-  "settings.usage.textCost.recost.unpriced":
-    "{count} row(s) have no matching model in the price table and kept their previous amounts.",
-  "settings.usage.textCost.recost.failed": "Recompute failed: {message}",
-  "settings.usage.budget.title": "Budget and alerts",
-  "settings.usage.budget.description":
-    "Warn at the limit; Block refuses new model calls before they start (same unit as the price table).",
-  "settings.usage.budget.day": "Daily budget",
-  "settings.usage.budget.month": "Monthly budget",
-  "settings.usage.budget.limitPlaceholder": "No limit",
-  "settings.usage.budget.action.warn": "Warn",
-  "settings.usage.budget.action.block": "Block",
-  "settings.usage.budget.status.unknown": "Amount unknown (some calls are unpriced)",
-  "settings.usage.budget.status.ok": "{spent} / {limit} used",
-  "settings.usage.budget.status.warning": "{spent} / {limit} used ({percent}%)",
-  "settings.usage.budget.status.exceeded": "Over budget: {spent} / {limit}",
-  "settings.usage.budget.invalidLimit":
-    "A budget must be a number greater than 0 (leave empty for none).",
-  "settings.usage.budget.save": "Save budget",
-  "settings.usage.budget.saved": "Saved",
-  "settings.usage.budget.saveFailed": "Save failed: {message}",
   "settings.modelProvider.discovery.detail.tools": "tools",
   "settings.modelProvider.discovery.detail.vision": "vision",
   "settings.modelProvider.discovery.detail.context": "{tokens}k context",
@@ -8539,64 +8460,13 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.discovery.already": "{model} (already added)",
   "settings.modelProvider.modelPricingMissing":
     "No price yet: this model's cost is recorded as unknown (not 0). Fill in a price in the model settings to see amounts here.",
-  "settings.usage.textCost.unpricedHint":
-    "No amounts showing means a model has no price yet. Add prices in Settings → Models.",
-  "settings.usage.textCost.export.button": "Export cost detail (CSV)",
-  "settings.usage.textCost.export.kind.text": "Text ledger",
-  "settings.usage.textCost.export.kind.media": "Media usage",
-  "settings.usage.textCost.export.done": "Exported {count} row(s) to a file.",
-  "settings.usage.textCost.export.truncated":
-    "This export hit its limit; earlier records may be missing. Use the CLI (quin usage export) for the full detail.",
-  "settings.usage.textCost.export.failed": "Export failed: {message}",
-  "settings.usage.textCost.export.unsupported":
-    "This host cannot save files (web / remote), so export is unavailable.",
-  "settings.usage.routing.title": "Routing strategy",
-  "settings.usage.routing.strategy.local-first": "Local first",
-  "settings.usage.routing.strategy.cheapest": "Cheapest",
-  "settings.usage.routing.strategy.fastest": "Fastest",
-  "settings.usage.routing.strategy.fixed": "My order",
-  "settings.usage.routing.hint.local-first":
-    "Use a local model whenever one is available; cloud only when you pick it explicitly. Local providers also lead the fallback order.",
-  "settings.usage.routing.hint.cheapest":
-    "Sort each capability by unit price and default to the cheapest; providers without a price come last (unknown is not cheap).",
-  "settings.usage.routing.hint.fastest":
-    "Sort each capability by measured duration. The number is the median of recent successful requests; providers with fewer than 3 samples count as unknown and come last (unknown is not fast).",
-  "settings.usage.routing.hint.fixed":
-    "Follow exactly the order you arranged in the provider list, with no reordering.",
-  "settings.usage.routing.saved": "Saved (applies from the next session)",
-  "settings.usage.routing.saveFailed": "Save failed: {message}",
-  "settings.sandbox.title": "Sandbox profile",
-  "settings.sandbox.hint":
-    "These switches **stack**: turning one on only tightens, it never turns another off (the config resolves them as a union). Changes apply the next time the agent starts.",
-  "settings.sandbox.preset.none.title": "No restrictions",
-  "settings.sandbox.preset.none.detail":
-    "Adds no extra constraint; tools run purely by their own permission declarations.",
-  "settings.sandbox.preset.workspace-write.title": "Allow workspace writes",
-  "settings.sandbox.preset.workspace-write.detail":
-    "Tools that declare writes can run. In the read-only profile they are refused outright.",
-  "settings.sandbox.preset.read-only.title": "Read-only",
-  "settings.sandbox.preset.read-only.detail":
-    "Tools declaring writes (or command execution) are **refused at the tool level**. Path-level limits (writing outside the workspace) need an OS sandbox and are not implemented yet.",
-  "settings.sandbox.preset.network-deny.title": "Deny network",
-  "settings.sandbox.preset.network-deny.detail":
-    "**Not enforced yet**: per-process network blocking needs Windows Firewall or a WFP driver.",
-  "settings.sandbox.preset.strict.title": "Strict",
-  "settings.sandbox.preset.strict.detail":
-    "Read-only + no network + no processes. Only the read-only part is actually enforced today.",
-  "settings.sandbox.enforcement":
-    "Only the filesystem axis is actually enforced today (tool-level refusal). Run `quin doctor` to see this machine's full verdict and the reasons.",
-  "settings.sandbox.osSandbox.title": "OS sandbox (workspace copy)",
-  "settings.sandbox.osSandbox.detail":
-    "When enabled, the session runs inside a sandboxed workspace copy: commands use a restricted token and cannot write outside the copy. Two things to know: changes stay in the copy and are not merged back into your workspace, and this currently works on Windows only (enabling it elsewhere makes startup fail).",
-  "settings.sandbox.saved": "Saved (applies the next time the agent starts)",
-  "settings.sandbox.saveFailed": "Save failed: {message}",
   // Teams and members (FR-5.1 / FR-5.2): copy for the "Teams" settings section.
   "settings.teams.title": "Teams",
   "settings.teams.description":
-    "Create teams and manage members and invites on this self-hosted instance. The address and token are shared with Self-hosted plan.",
+    "Create teams and manage members and invites on this self-hosted instance. The address and token are shared with Self-hosted instance.",
   "settings.teams.unconfigured.title": "Not connected to a self-hosted instance yet",
   "settings.teams.unconfigured.description":
-    "Team management needs an instance: fill in the service address and access token under Self-hosted plan (or use Connect to sign in once), then come back here and this section reads it automatically.",
+    "Team management needs an instance: fill in the service address and access token under Self-hosted instance (or use Connect to sign in once), then come back here and this section reads it automatically.",
   "settings.teams.list.label": "Teams",
   "settings.teams.list.description":
     "Pick a team to manage its members, invites and projects below.",

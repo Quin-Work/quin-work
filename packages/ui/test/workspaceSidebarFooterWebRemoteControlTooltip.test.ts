@@ -4,11 +4,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceSidebarFooter } from "@/WorkspaceSidebarFooter.js";
-import {
-  resolveSidebarFooterProfilePlanBadge,
-  resolveSidebarFooterPlanBadgeLabel,
-  WorkspaceSidebarFooterPlanBadge,
-} from "@/WorkspaceSidebarFooterUsageSummary.js";
 import { resolveSidebarCurrentCodingPlanUsageSource } from "@/lib/codingPlanUsageSources.js";
 import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 
@@ -115,184 +110,6 @@ describe("WorkspaceSidebarFooter web remote control tooltip", () => {
     expect(html).toContain("overflow-hidden");
     expect(html).toContain("text-left");
     expect(html).toContain("truncate text-ui-base font-semibold");
-  });
-
-  it("derives compact sidebar footer plan badge labels", () => {
-    expect(
-      resolveSidebarFooterPlanBadgeLabel({
-        generatedAt: 1,
-        authenticated: true,
-        provider: null,
-        remaining: null,
-        subscription: null,
-        quota: { level: "lite", limits: [] },
-      }),
-    ).toBe("Lite");
-    expect(
-      resolveSidebarFooterPlanBadgeLabel({
-        generatedAt: 1,
-        authenticated: true,
-        provider: null,
-        remaining: null,
-        subscription: {
-          identityType: "unknown",
-          identityMasked: null,
-          details: [
-            {
-              productId: "pro",
-              productName: "GLM Coding Pro",
-              purchaseTime: null,
-              beginTime: null,
-              expireTime: null,
-            },
-          ],
-        },
-        quota: null,
-      }),
-    ).toBe("Pro");
-    expect(
-      resolveSidebarFooterPlanBadgeLabel({
-        generatedAt: 1,
-        authenticated: true,
-        unavailableReason: "no_plan",
-        provider: null,
-        remaining: null,
-        subscription: null,
-        quota: null,
-      }),
-    ).toBeNull();
-  });
-
-  it("shows Team in the profile badge for team usage sources", () => {
-    const html = renderToStaticMarkup(
-      createElement(WorkspaceSidebarFooterPlanBadge, {
-        state: {
-          profilePlanBadge: {
-            audience: "team",
-          },
-          usageState: {
-            visibleSnapshot: {
-              generatedAt: 1,
-              authenticated: true,
-              provider: null,
-              remaining: null,
-              subscription: null,
-              quota: { level: "max", limits: [] },
-            },
-          },
-        },
-      }),
-    );
-
-    expect(html).toContain("sidebar.usage.plan.audienceTeam");
-    expect(html).toContain("text-ui-xs");
-    expect(html).not.toContain("text-ui-sm");
-    expect(html).not.toContain("Max");
-  });
-
-  it("prefers personal Coding Plan entitlement over Team entitlement", () => {
-    const snapshot = {
-      generatedAt: 1,
-      authenticated: true,
-      provider: {
-        id: BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-        name: "BigModel Coding Plan",
-      },
-      remaining: null,
-      subscription: {
-        identityType: "unknown" as const,
-        identityMasked: null,
-        details: [{ productId: "pro", productName: "GLM Coding Pro", expireTime: null }],
-      },
-      quota: null,
-    };
-
-    expect(
-      resolveSidebarFooterProfilePlanBadge({
-        hasTeamPlanEntitlement: true,
-        individualEntitlements: [
-          {
-            providerId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-            snapshot,
-          },
-        ],
-      }),
-    ).toEqual({
-      audience: "individual",
-      snapshot,
-    });
-  });
-
-  it("shows Team only from confirmed Team entitlement", () => {
-    expect(
-      resolveSidebarFooterProfilePlanBadge({
-        hasTeamPlanEntitlement: true,
-        individualEntitlements: [
-          {
-            providerId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-            snapshot: null,
-          },
-        ],
-      }),
-    ).toEqual({
-      audience: "team",
-    });
-  });
-
-  it("keeps stale BigModel Team Plan state out of the profile badge under Z.ai domain", () => {
-    mockFooterSettings.current = {
-      providerFamilyDomain: "zai",
-      modelProviderFamilySelectedKeys: {
-        bigmodel: "team:bigmodel:team-a:project-a",
-      },
-    };
-
-    const html = renderToStaticMarkup(
-      createElement(WorkspaceSidebarFooter, {
-        theme: "dark",
-        localeMenuValue: "zh-CN",
-        onLocaleChange: () => {},
-        onThemeChange: () => {},
-        onSettingsButtonClick: () => {},
-        user: {
-          id: "user-zai-domain",
-          username: "zai-user",
-          displayName: "Zai User",
-        },
-      }),
-    );
-
-    expect(html).not.toContain("sidebar.usage.plan.audienceTeam");
-  });
-
-  it("waits for personal Coding Plan entitlement before showing Team", () => {
-    expect(
-      resolveSidebarFooterProfilePlanBadge({
-        hasTeamPlanEntitlement: true,
-        individualEntitlements: [
-          {
-            providerId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-            snapshot: null,
-            loading: true,
-          },
-        ],
-      }),
-    ).toBeNull();
-  });
-
-  it("does not show Team from a selected Team Plan key without Team entitlement", () => {
-    expect(
-      resolveSidebarFooterProfilePlanBadge({
-        hasTeamPlanEntitlement: false,
-        individualEntitlements: [
-          {
-            providerId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-            snapshot: null,
-            loading: false,
-          },
-        ],
-      }),
-    ).toBeNull();
   });
 
   it("resolves sidebar usage to the current workspace connection only", () => {
@@ -474,35 +291,6 @@ describe("WorkspaceSidebarFooter web remote control tooltip", () => {
     expect(logoutIndex).toBeGreaterThan(separatorBeforeAuthIndex);
   });
 
-  it("keeps the always-visible upgrade entry inside the footer summary", () => {
-    const footerSource = readFileSync(
-      resolve(process.cwd(), "packages/ui/src/WorkspaceSidebarFooter.tsx"),
-      "utf8",
-    );
-    const summarySource = readFileSync(
-      resolve(process.cwd(), "packages/ui/src/WorkspaceSidebarFooterUsageSummary.tsx"),
-      "utf8",
-    );
-    const usageIndex = footerSource.indexOf("<WorkspaceSidebarFooterUsageSummary");
-
-    // 偏好设置与用量之间由 summary 统一管理分隔线，账号操作组另有分隔线。
-    const preferencesIndex = footerSource.indexOf('id: "settings.locale"');
-    expect(footerSource.slice(preferencesIndex, usageIndex)).not.toContain(
-      "<DropdownMenuSeparator />",
-    );
-    expect(summarySource).toContain("<DropdownMenuSeparator />");
-    expect(summarySource.indexOf("sidebar.usage.plan.openStats")).toBeLessThan(
-      summarySource.indexOf("onUpgradeClick?.("),
-    );
-    expect(summarySource).toContain("setPendingSettingsUsageIntent();");
-    expect(summarySource).toContain("onUsageClick?.();");
-    expect(summarySource).toContain("upgradeTargetProviderId");
-    expect(summarySource).toContain("onUpgradeClick?.(");
-    expect(summarySource).not.toContain("if (!upgradeProviderId");
-    expect(summarySource).not.toContain("if (!upgradeTargetProviderId");
-    expect(summarySource).toContain("<DropdownMenuSeparator />");
-    expect(summarySource).not.toContain("<CodingPlanUsageRemainingPanel");
-  });
 
   it("keeps settings-page usage stats separate from the back button", () => {
     const footerSource = readFileSync(
@@ -547,19 +335,7 @@ describe("WorkspaceSidebarFooter web remote control tooltip", () => {
     // 此用例验证菜单保持挂载，不应绑定会随国际化文案调整的宽度。
     expect(source).toMatch(/<DropdownMenuContent\b[^>]*\bforceMount\s*>/);
     expect(source).toContain("<WorkspaceSidebarFooterUsageSummary");
-    expect(source).toContain("enabled");
     expect(source).not.toContain("enabled={profileMenuOpen}");
   });
 
-  it("renders the profile plan badge from the shared usage summary state", () => {
-    const source = readFileSync(
-      resolve(process.cwd(), "packages/ui/src/WorkspaceSidebarFooter.tsx"),
-      "utf8",
-    );
-
-    expect(source).toContain("useWorkspaceSidebarFooterUsageSummaryState");
-    expect(source).toContain("<WorkspaceSidebarFooterPlanBadge state={usageSummaryState} />");
-    expect(source).toContain("<WorkspaceSidebarFooterUsageSummaryContent");
-    expect(source).toContain("state={usageSummaryState}");
-  });
 });

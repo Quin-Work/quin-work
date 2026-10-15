@@ -71,7 +71,7 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     groupId: "basics",
   },
   {
-    // 团队与成员（FR-5.1 / FR-5.2）：与「自托管权益」共用同一实例的地址与令牌，
+    // 团队与成员（FR-5.1 / FR-5.2）：与「自托管实例」共用同一实例的地址与令牌，
     // 但它是协作面（人、邀请、项目），不是数据面，所以放在基础设置里紧邻「通用」。
     id: "teams",
     icon: UsersIcon,
@@ -204,7 +204,8 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     groupId: "dataAndStats",
   },
   {
-    // FR-4.15 的接口位：套餐/额度看板的数据源（自托管）。空态时给配置引导。
+    // 自托管实例的接入设置（服务地址 / 令牌 / 浏览器登录）。团队分节与它共用同一份凭据，
+    // 因此这里保留入口；套餐与额度看板已随计费面移除，本分节不再显示权益。
     id: "selfHostedEntitlement",
     icon: Server,
     titleId: "settings.selfHostedEntitlement.title",
