@@ -31,6 +31,7 @@ export { default as OpenAIMonoIcon } from "@lobehub/icons/es/OpenAI/components/M
 export { default as OpenCodeMonoIcon } from "@lobehub/icons/es/OpenCode/components/Mono";
 export { default as PiMonoIcon } from "@lobehub/icons/es/Pi/components/Mono";
 export { default as QoderColorIcon } from "@lobehub/icons/es/Qoder/components/Color";
+export { default as TencentColorIcon } from "@lobehub/icons/es/Tencent/components/Color";
 export { default as TraeColorIcon } from "@lobehub/icons/es/Trae/components/Color";
 export { default as XAIMonoIcon } from "@lobehub/icons/es/XAI/components/Mono";
 export { default as ZAIMonoIcon } from "@lobehub/icons/es/ZAI/components/Mono";

@@ -15,7 +15,9 @@ import {
   MinimaxColorIcon,
   PiMonoIcon,
   QoderColorIcon,
+  TencentColorIcon,
   TraeColorIcon,
+  ZAIMonoIcon,
   type LobeBrandIcon,
 } from "@/lib/lobeBrandIcons.js";
 import { logger } from "@/logger.js";
@@ -49,7 +51,11 @@ const SOURCE_LABEL_IDS: Record<ExternalImportSourceStatus["id"], string> = {
 };
 
 /**
- * 来源徽章图标：有 LobeHub 对应品牌的用品牌图标，没有的（zcode / workbuddy）保留两字母缩写。
+ * 来源徽章图标：统一用 LobeHub 品牌图标（https://lobehub.com/zh/icons）。
+ *
+ * 两个是「借代」而非同名品牌，属于刻意选择：
+ * - `zcode` 是本产品的上游同源产品，LobeHub 没有它的条目，用 `ZAI`（同属智谱生态）；
+ * - `workbuddy` 用 `Tencent`（腾讯），按其归属品牌取图标。
  * 变体口径与 ProviderLogo 一致，见 @/lib/lobeBrandIcons.js。
  */
 const SOURCE_BADGE_ICONS: Partial<Record<ExternalImportSourceStatus["id"], LobeBrandIcon>> = {
@@ -61,13 +67,12 @@ const SOURCE_BADGE_ICONS: Partial<Record<ExternalImportSourceStatus["id"], LobeB
   "deepseek-harness": DeepSeekColorIcon,
   qoder: QoderColorIcon,
   pi: PiMonoIcon,
+  zcode: ZAIMonoIcon,
+  workbuddy: TencentColorIcon,
 };
 
-/** LobeHub 没有对应品牌的来源，继续用缩写，避免硬凑一个不相干的品牌图标。 */
-const SOURCE_BADGE_TEXT: Partial<Record<ExternalImportSourceStatus["id"], string>> = {
-  zcode: "ZC",
-  workbuddy: "WB",
-};
+/** 兜底：万一将来新增的来源没有配图标，退回两字母缩写，而不是渲染空白。 */
+const SOURCE_BADGE_TEXT: Partial<Record<ExternalImportSourceStatus["id"], string>> = {};
 
 function SourceBadge({ id }: { id: ExternalImportSourceStatus["id"] }) {
   const Icon = SOURCE_BADGE_ICONS[id];
