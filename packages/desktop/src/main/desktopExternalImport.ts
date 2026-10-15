@@ -85,6 +85,72 @@ function sourceDefinitions(): SourceDefinition[] {
       mcpTomlFiles: [],
       sessionDir: join(home, ".workbuddy", "app", "session"),
     },
+    {
+      // Qoder：agent 侧数据目录是 ~/.qoder（IDE 自身的 VS Code 用户数据另在
+      // %APPDATA%/Qoder，不是这里的探测目标）。用户级指令是 AGENTS.md，另有
+      // memory.md 作为跨项目记忆；MCP 读配置目录下的 mcp.json（也认 .mcp.json）；
+      // 会话落在 projects/<项目>/<会话>.jsonl。
+      id: "qoder",
+      dir: join(home, ".qoder"),
+      memoryFiles: [
+        join(home, ".qoder", "AGENTS.md"),
+        join(home, ".qoder", "memory.md"),
+      ],
+      mcpJsonFiles: [
+        join(home, ".qoder", "mcp.json"),
+        join(home, ".qoder", ".mcp.json"),
+      ],
+      mcpTomlFiles: [],
+      sessionDir: join(home, ".qoder", "projects"),
+    },
+    {
+      // MiniMax Code：数据目录默认 ~/.minimax（设置里可改，改了就不再命中）。
+      // MCP 现行布局在 mcp/mcp.json，旧布局在根 mcp.json；用户级记忆是
+      // memory/user.md；会话记录在 v2/sessions/<年>/<月>/<日>/<会话>/messages.jsonl。
+      id: "minimax-code",
+      dir: join(home, ".minimax"),
+      memoryFiles: [join(home, ".minimax", "memory", "user.md")],
+      mcpJsonFiles: [
+        join(home, ".minimax", "mcp", "mcp.json"),
+        join(home, ".minimax", "mcp.json"),
+      ],
+      mcpTomlFiles: [],
+      sessionDir: join(home, ".minimax", "v2", "sessions"),
+    },
+    {
+      // Trae（国内版 Trae CN）：家目录数据在 ~/.trae-cn。MCP 服务器与用户规则由
+      // IDE 侧托管，落在 %APPDATA% 的 VS Code 存储里，没有可读的独立配置文件，
+      // 因此这里只探测会话记忆：memory/projects/<项目>/<日期>/session_memory_<会话>.jsonl。
+      id: "trae",
+      dir: join(home, ".trae-cn"),
+      memoryFiles: [],
+      mcpJsonFiles: [],
+      mcpTomlFiles: [],
+      sessionDir: join(home, ".trae-cn", "memory", "projects"),
+    },
+    {
+      // DeepSeek Harness：harness home 默认 ~/.dsh（可用 DSH_HOME 覆盖）。
+      // 用户全局指令是 $DSH_HOME/AGENTS.md；MCP 由 profile 的 cordis.patch.yml
+      // 插件配置，没有独立配置文件，故不探测；会话在
+      // sessions/<项目>/<会话>/session.v4.jsonl.zstd（zstd 压缩）。
+      id: "deepseek-harness",
+      dir: join(home, ".dsh"),
+      memoryFiles: [join(home, ".dsh", "AGENTS.md")],
+      mcpJsonFiles: [],
+      mcpTomlFiles: [],
+      sessionDir: join(home, ".dsh", "sessions"),
+    },
+    {
+      // PI：用户级数据都在 agent 目录 ~/.pi/agent（可用 PI_CODING_AGENT_DIR 覆盖）。
+      // MCP 是 mcp.json 的 mcpServers 段；用户指令文件 AGENTS.md；
+      // 会话在 sessions/<工作目录>/<时间戳>_<会话 id>.jsonl。
+      id: "pi",
+      dir: join(home, ".pi", "agent"),
+      memoryFiles: [join(home, ".pi", "agent", "AGENTS.md")],
+      mcpJsonFiles: [join(home, ".pi", "agent", "mcp.json")],
+      mcpTomlFiles: [],
+      sessionDir: join(home, ".pi", "agent", "sessions"),
+    },
   ];
 }
 
@@ -109,9 +175,14 @@ async function countJsonlFiles(dir: string, depth: number): Promise<number> {
   for (const entry of entries) {
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) count += await countJsonlFiles(abs, depth + 1);
-    else if (entry.isFile() && entry.name.endsWith(".jsonl")) count += 1;
+    else if (entry.isFile() && isSessionRecord(entry.name)) count += 1;
   }
   return count;
+}
+
+/** DeepSeek Harness 的会话是 zstd 压缩的 .jsonl.zstd，和 .jsonl 一样算一条记录。 */
+function isSessionRecord(fileName: string): boolean {
+  return fileName.endsWith(".jsonl") || fileName.endsWith(".jsonl.zstd");
 }
 
 async function countSessions(sessionDir: string): Promise<number> {

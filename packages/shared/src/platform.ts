@@ -531,7 +531,12 @@ export type ExternalImportSourceId =
   | "codex"
   | "kimi-code"
   | "zcode"
-  | "workbuddy";
+  | "workbuddy"
+  | "qoder"
+  | "minimax-code"
+  | "trae"
+  | "deepseek-harness"
+  | "pi";
 
 export interface ExternalImportCategoryStatus {
   found: boolean;

@@ -10,7 +10,8 @@ import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 /**
- * 数据导入「从应用导入」（外部编码工具：Claude Code / Codex / Kimi Code 及上游同源产品与 WorkBuddy）。
+ * 数据导入「从应用导入」（外部编码工具：Claude Code / Codex / Kimi Code / Qoder /
+ * MiniMax Code / Trae / DeepSeek Harness / PI 及上游同源产品与 WorkBuddy）。
  *
  * 检测与解析在 Desktop main（要读其它应用的家目录）；这里只做勾选与报告。
  * 导入是**加法**：不建立自动同步，也不改动来源产品的数据。
@@ -29,6 +30,11 @@ const SOURCE_LABEL_IDS: Record<ExternalImportSourceStatus["id"], string> = {
   "kimi-code": "externalImport.source.kimi-code",
   zcode: "externalImport.source.zcode",
   workbuddy: "externalImport.source.workbuddy",
+  qoder: "externalImport.source.qoder",
+  "minimax-code": "externalImport.source.minimax-code",
+  trae: "externalImport.source.trae",
+  "deepseek-harness": "externalImport.source.deepseek-harness",
+  pi: "externalImport.source.pi",
 };
 
 const SOURCE_BADGES: Record<ExternalImportSourceStatus["id"], string> = {
@@ -37,6 +43,11 @@ const SOURCE_BADGES: Record<ExternalImportSourceStatus["id"], string> = {
   "kimi-code": "KC",
   zcode: "ZC",
   workbuddy: "WB",
+  qoder: "QD",
+  "minimax-code": "MM",
+  trae: "TR",
+  "deepseek-harness": "DS",
+  pi: "PI",
 };
 
 const CATEGORY_LABEL_IDS: Record<CategoryKey, string> = {
@@ -187,7 +198,7 @@ export function ExternalImportSection({
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <span className="text-ui-base font-medium text-foreground">
-            {intl.formatMessage({ id: "externalImport.fromApps" })}
+            {intl.formatMessage({ id: "externalImport.detectedApps" })}
           </span>
           <Button type="button" variant="ghost" size="sm" disabled={detecting} onClick={() => void detect()}>
             {detecting ? (
