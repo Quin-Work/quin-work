@@ -97,7 +97,7 @@
 
 ## 验证
 
-以下命令从 z-code 仓库根目录执行；若当前已在 `apps/quin-cli`，省略 `--dir apps/quin-cli`。
+以下命令从 quin-work 仓库根目录执行；若当前已在 `apps/quin-cli`，省略 `--dir apps/quin-cli`。
 
 - CLI 代码变更除根验证矩阵外，运行 `pnpm --dir apps/quin-cli typecheck`、`pnpm --dir apps/quin-cli lint`，以及受影响 CLI 包与调用方的测试。用 CLI 自身的 package scripts / Turbo 选择范围，不能用根 `pnpm test:unit:affected` 代替。
 - 无法可靠确定影响范围，或修改 CLI 公共配置、测试基础设施时，运行 `pnpm --dir apps/quin-cli test`。必要检查通过后不重复运行；纯文档、环境阻塞、提交条件均遵循根规则。
