@@ -286,7 +286,10 @@ function resolveModeColorKey(value: unknown): string | null {
   const normalized = value.toLocaleLowerCase();
   if (normalized === "plan") return "plan";
   if (normalized === "build") return "build";
-  if (/^(auto|agent|autoedit|edit)$/u.test(normalized)) return "edit";
+  // 这一组的成员必须与 resolveModeOptionIcon 里「盾牌图标」那一组保持一致：
+  // 曾经只列到 `edit`，而模式值后来改名为 `guarded`，于是自主模式拿得到盾牌图标、
+  // 却查不到颜色，掉回默认前景色（看起来像"白盾"）。两处集合再分叉就会重现。
+  if (/^(auto|acceptedits|agent|autoedit|dontask|edit|guarded)$/u.test(normalized)) return "edit";
   if (isHighPermissionModeValue(value)) return "yolo";
   return null;
 }
