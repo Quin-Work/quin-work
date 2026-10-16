@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 
-import { selectDefaultBranchRef } from "./affected-unit-test-baseline.mjs";
+import { resolveComparisonBase, selectDefaultBranchRef } from "./affected-unit-test-baseline.mjs";
 
 const CODE_EXTENSIONS = new Set([
   ".cjs",
@@ -292,9 +292,21 @@ function main() {
     return runFullUnitTests(root, "未找到可用于比较的 upstream 或默认 base");
   }
 
-  const comparisonBase = target.useMergeBase
-    ? runGit(["merge-base", target.base, target.head], { cwd: root })
-    : target.base;
+  // 两条历史可能没有共同祖先（推到全新远程、远程被重新初始化、换机器 clone 后等）。
+  // 此时算不出 affected 范围——退回全量单测：宁可多跑，不能因为边界情况把 push 拦死。
+  const comparisonBase = resolveComparisonBase({
+    base: target.base,
+    head: target.head,
+    useMergeBase: target.useMergeBase,
+    runGitMergeBase: (base, head) =>
+      runGit(["merge-base", base, head], { cwd: root, required: false }),
+  });
+  if (!comparisonBase) {
+    return runFullUnitTests(
+      root,
+      `${target.base} 与 ${target.head} 没有共同祖先，无法计算 affected 范围`,
+    );
+  }
   print(`使用 ${target.label} 计算 affected 范围：${comparisonBase}..${target.head}`);
 
   const changedFiles = collectPaths(
