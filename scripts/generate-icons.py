@@ -34,6 +34,7 @@ FR-2 图标资产生成器（需 Pillow + numpy）
 用法：python scripts/generate-icons.py
 """
 import os
+import shutil
 import struct
 
 import numpy as np
@@ -252,10 +253,13 @@ def main():
         made.append(write_png(flat.resize((s, s), Image.LANCZOS),
                               os.path.join(b, "icons", f"{s}x{s}.png")))
 
-    # 4) Web favicon
-    made.append(write_ico(flat.resize((256, 256), Image.LANCZOS),
-                          os.path.join(ROOT, "packages", "web", "public", "favicon.ico"),
-                          [16, 32, 48]))
+    # 4) Web favicon：直接复用桌面 icon.ico（字节级同源）。曾有测试钉住两者逐字节相等；
+    #    分别 write_ico 时即使档位相同，输入尺寸不同（flat 1024 vs resize 256）会让
+    #    各档降采样路径不同、字节对不上，所以这里直接 copyfile 而不是再写一遍。
+    icon_ico_path = os.path.join(b, "icon.ico")
+    favicon_path = os.path.join(ROOT, "packages", "web", "public", "favicon.ico")
+    shutil.copyfile(icon_ico_path, favicon_path)
+    made.append(favicon_path)
 
     # 5) Web PWA 图标（manifest.webmanifest 引用）
     web_public = os.path.join(ROOT, "packages", "web", "public")

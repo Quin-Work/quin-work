@@ -84,7 +84,21 @@ export default defineConfig({
             "packages/services/src/gen-ui/**/*.test.ts",
             "scripts/assert-safe-cua-helper-zip.test.mjs",
           ],
-          exclude: ["packages/desktop/test/e2e/**", ...forkIsolatedTests],
+          exclude: [
+            "packages/desktop/test/e2e/**",
+            ...forkIsolatedTests,
+            // 这八个是 node:test 风格（由 web 包自己的 test 脚本以 tsx --test 运行）。
+            // 不排除的话 vitest 会捞到它们，但 node:test 的 test() 在 vitest 里不算测试，
+            // 文件级直接报错，污染整个 web 目录的测试结果。
+            "packages/web/test/pwa.test.ts",
+            "packages/web/test/pwaInstall.test.ts",
+            "packages/web/test/serviceWorkerPush.test.ts",
+            "packages/web/test/sessionLogin.test.ts",
+            "packages/web/test/webAuthService.test.ts",
+            "packages/web/test/webPush.test.ts",
+            "packages/web/test/webPushWiring.test.ts",
+            "packages/web/test/webQuinAuth.test.ts",
+          ],
           // Node 24/macOS 的 threads 全量运行可触发 V8 SIGSEGV；诊断时切换进程隔离，测试范围不变。
           pool: process.env.QUIN_TEST_POOL === "forks" ? "forks" : "threads",
           maxWorkers: process.env.QUIN_TEST_POOL === "forks" ? 2 : 4,

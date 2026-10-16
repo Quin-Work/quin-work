@@ -60,8 +60,11 @@ describe("web remote control bootstrap shell", () => {
   });
 
   it.each([
-    ["zai-dark", "dark", "#161616"],
-    ["zai-light", "light", "#f8f8f8"],
+    // 期望值跟 index.html 的 BROWSER_THEME_COLORS 与 styles.css 的 --color-background 对齐：
+    // 深色画布是 #171717（styles.css 里就写着「#171717 画布」），浅色是 #fafafa。
+    // 这两个曾是 #161616 / #f8f8f8，主题改色后测试没跟着更新。
+    ["zai-dark", "dark", "#171717"],
+    ["zai-light", "light", "#fafafa"],
   ] as const)(
     "在业务 bundle 执行前把 %s 同步到浏览器主题表面",
     (storedTheme, resolvedTheme, expectedColor) => {

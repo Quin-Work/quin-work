@@ -57,7 +57,6 @@ import type {
   SessionConfigState,
 } from "@quin/shared/quin-protocol-v4";
 import {
-  ArrowUpIcon,
   BugIcon,
   CalendarClockIcon,
   ClipboardPenLineIcon,
@@ -65,6 +64,7 @@ import {
   MoonIcon,
   PresentationIcon,
   RotateCcwIcon,
+  SendIcon,
   SquareIcon,
   XIcon,
   type LucideIcon,
@@ -2223,7 +2223,7 @@ function ConversationComposerImpl({
               aria-label={resolvedSendTooltipTitle}
               className="cursor-pointer gap-1 rounded-lg bg-brand text-ui-base text-foreground-inverse hover:bg-brand/80"
             >
-              {pending ? <Spinner className="size-4" /> : <ArrowUpIcon className="size-4" />}
+              {pending ? <Spinner className="size-4" /> : <SendIcon className="size-4" />}
               <span className="sr-only">{resolvedSendTooltipTitle}</span>
             </Button>
           </ControlHintTooltip>
