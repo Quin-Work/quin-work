@@ -76,7 +76,8 @@ describe("ConversationShareLandingPage", () => {
     expect(html).not.toContain("bg-background/95");
     expect(html).toContain("Quin Work");
     expect(html).toContain("sticky");
-    expect(html).toContain("text-left");
+    // 用逻辑属性 text-start 而不是物理的 text-left，RTL 下起点才落在正确一侧。
+    expect(html).toContain("text-start");
     expect(html).not.toContain("grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]");
     expect(html).toContain("max-w-4xl");
     expect(html).toContain("sm:px-8");
@@ -269,8 +270,8 @@ describe("ConversationShareLandingPage", () => {
   });
 
   it.each([
-    ["zh-CN", "账号数据不互通", "回到首页"],
-    ["en-US", "do not share account data", "Back to home"],
+    ["zh-CN", "企业 SSO 与实例账号可能是两个不同的身份", "回到首页"],
+    ["en-US", "Enterprise SSO and instance accounts", "Back to home"],
   ] as const)(
     "offers account guidance and home navigation for not_found in %s",
     (locale, hint, home) => {
@@ -304,7 +305,9 @@ describe("ConversationShareLandingPage", () => {
         onRetry: () => {},
       }),
     );
-    expect(html).not.toContain("账号数据不互通");
+    // 账号排查提示只在 not_found 出现；用文案里独有的「实例账号」判定，
+    // 不用品牌词——品牌词在错误页的卡片抬头里本来就会出现。
+    expect(html).not.toContain("实例账号");
     expect(html).not.toContain("回到首页");
   });
 });

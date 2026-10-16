@@ -53,7 +53,7 @@ export const QUIN_DOWNLOAD_URL = "https://www.quinwork.com";
 
 export const COPY: Record<ConversationShareLandingLocale, Copy> = {
   "zh-CN": {
-    brand: "Quin 会话分享",
+    brand: "Quin Work 会话分享",
     loading: "正在加载分享内容",
     loadingDescription: "请稍候，我们正在验证分享链接。",
     loginTitle: "登录后查看分享",
@@ -80,17 +80,19 @@ export const COPY: Record<ConversationShareLandingLocale, Copy> = {
     unavailableTitle: "分享不可访问",
     unavailableDescription: "当前账号没有权限，或者分享内容已不存在。",
     retry: "重试",
-    continueInQuin: "去 Quin 继续",
+    continueInQuin: "去 Quin Work 继续",
     switchToDarkTheme: "切换到深色主题",
     switchToLightTheme: "切换到浅色主题",
     continueHelp: "如果没有自动打开 Quin，请先下载客户端，或再次尝试打开。",
-    downloadQuin: "下载 Quin",
+    // 下载入口指向站点首页：链接文案说「客户端」，与 continueHelp 的措辞一致，
+    // 复述品牌名在这里没有信息量（用户已经在 Quin Work 的分享页上）。
+    downloadQuin: "下载客户端",
     artifactCountOne: "{count} 个结果物",
     artifactCountOther: "{count} 个结果物",
     retryOpen: "再次打开",
   },
   "en-US": {
-    brand: "Quin Conversation Share",
+    brand: "Quin Work Conversation Share",
     loading: "Loading shared conversation",
     loadingDescription: "Please wait while we verify this share link.",
     loginTitle: "Sign in to view this share",
@@ -120,11 +122,11 @@ export const COPY: Record<ConversationShareLandingLocale, Copy> = {
     unavailableDescription:
       "This account is not allowed to view the share, or it no longer exists.",
     retry: "Try again",
-    continueInQuin: "Continue in Quin",
+    continueInQuin: "Continue in Quin Work",
     switchToDarkTheme: "Switch to dark theme",
     switchToLightTheme: "Switch to light theme",
     continueHelp: "If Quin did not open, download the app or try opening it again.",
-    downloadQuin: "Download Quin",
+    downloadQuin: "Download the app",
     artifactCountOne: "{count} artifact",
     artifactCountOther: "{count} artifacts",
     retryOpen: "Try again",

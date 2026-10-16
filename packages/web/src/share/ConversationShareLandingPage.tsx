@@ -252,9 +252,9 @@ export function ConversationShareLandingPage({
                   ref={brandRef}
                   data-share-brand="true"
                   className="shrink-0 text-ui-lg font-semibold text-foreground"
-                  aria-label="Quin"
+                  aria-label="Quin Work"
                 >
-                  Quin
+                  Quin Work
                 </div>
                 <h1
                   ref={titleRef}

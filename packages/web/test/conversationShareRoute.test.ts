@@ -33,19 +33,24 @@ describe("conversation share route", () => {
   it("结果物计数跟随语言，不再中英混排", () => {
     // Bug 根因：原本硬编码英文 artifact/artifacts 且手写复数，中文页会渲染成
     // 「2026年9月3日 11:55 · 1 artifact」。
-    const source = readFileSync("packages/web/src/share/ConversationShareLandingPage.tsx", "utf8");
-    expect(source).toContain("artifactCountOne");
-    expect(source).toContain("artifactCountOther");
-    expect(source).toContain("{count} 个结果物");
-    expect(source).not.toContain("artifact{artifactCount === 1");
+    // 文案已抽到 shareLandingCopy.ts（组件只负责按 copy 取值），断言因此分两处看。
+    const component = readFileSync(
+      "packages/web/src/share/ConversationShareLandingPage.tsx",
+      "utf8",
+    );
+    const copy = readFileSync("packages/web/src/share/shareLandingCopy.ts", "utf8");
+    expect(component).toContain("artifactCountOne");
+    expect(component).toContain("artifactCountOther");
+    expect(copy).toContain("{count} 个结果物");
+    expect(component).not.toContain("artifact{artifactCount === 1");
   });
 
   it("英文分享 OAuth callback 与中文 callback 走同一回调页面", () => {
     const mainSource = readFileSync("packages/web/src/main.tsx", "utf8");
-    const authSource = readFileSync("packages/web/src/auth/webAuthService.ts", "utf8");
     const stateSource = readFileSync("packages/web/src/auth/oauthStateCodec.ts", "utf8");
+    // callback 路径只在两处定义：main.tsx 的入口判定与 oauthStateCodec 的安全校验；
+    // webAuthService 只消费 handleCallback(url)，不参与路径匹配。
     expect(mainSource).toContain('"/share/callback"');
-    expect(authSource).toContain('"/share/callback"');
     expect(stateSource).toContain('"/share/callback"');
     expect(stateSource).toContain("const SHARE_PATH_PATTERN");
     expect(stateSource).toContain("cn\\/share|share");
@@ -75,7 +80,9 @@ describe("conversation share route", () => {
       /showContinueHelp \? \(\s*(?:\/\/[^\n]*\n\s*)*<ShareContentInset>/u,
     );
     // Bug 根因二：站点首页本身就是下载入口，/download 这个 path 是 404。
-    expect(source).toContain('const QUIN_DOWNLOAD_URL = "https://www.quinwork.com"');
-    expect(source).not.toContain("quin.z.ai/download");
+    // 常量随文案表抽到 shareLandingCopy.ts；组件侧只断言它被 import 并用作 href。
+    const copy = readFileSync("packages/web/src/share/shareLandingCopy.ts", "utf8");
+    expect(copy).toContain('export const QUIN_DOWNLOAD_URL = "https://www.quinwork.com"');
+    expect(copy).not.toContain("quin.z.ai/download");
   });
 });

@@ -37,9 +37,11 @@ describe("web remote control Assistant code-comment capability", () => {
       "const renderExternalRelayHomeOnlyRoot =",
       "bootstrapPairedSession =",
     );
+    // 普通 web+server Root 的标题不带 Work（区别于 remote control 那几条带 Work 的标题），
+    // marker 必须与 main.tsx 逐字一致，否则 indexOf 返回 -1。
     const ordinaryWebServerRoot = sliceBetween(
       source,
-      'document.title = "Quin Work - Web + Server";',
+      'document.title = "Quin - Web + Server";',
       "} catch (error) {",
     );
 

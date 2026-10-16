@@ -81,7 +81,7 @@ describe("web Vite config", () => {
     );
   });
 
-  it("显式 QUIN_ENV=production 时注入生产 ZAI OAuth 和 API 链接", async () => {
+  it("显式 QUIN_ENV=production 时注入生产 API 链接", async () => {
     vi.stubEnv("QUIN_ENV", "production");
     const webRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(webRoot, "vite.config.ts");
@@ -97,8 +97,9 @@ describe("web Vite config", () => {
       "silent",
     );
 
+    // 官方 ZAI OAuth 集成已随 FR-4.14 下线（见 shared 的守护用例
+    // quinEndpoint.test.ts「官方 OAuth 端点解析已下线」），这里只断言 API 基址注入。
     expect(result?.config.define).toMatchObject({
-      "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify("client_P8X5CMWmlaRO9gyO-KSqtg"),
       "import.meta.env.VITE_QUIN_BASE_URL": JSON.stringify("https://www.quinwork.com"),
     });
   });
@@ -107,12 +108,10 @@ describe("web Vite config", () => {
   const isWindows = process.platform === "win32";
 
   (isWindows ? it.skip : it)(
-    "uses the same public ZAI OAuth origin in local development mode",
+    "uses the same public endpoint origin in local development mode",
     async () => {
       vi.stubEnv("QUIN_ENV", "");
       vi.stubEnv("QUIN_BASE_URL", "");
-      vi.stubEnv("ZAI_OAUTH_ORIGIN", "");
-      vi.stubEnv("ZAI_OAUTH_CLIENT_ID", "");
       const webRoot = resolve(import.meta.dirname, "..");
       const configFile = resolve(webRoot, "vite.config.ts");
       const result = await loadConfigFromFile(
@@ -128,9 +127,7 @@ describe("web Vite config", () => {
       );
 
       expect(result?.config.define).toMatchObject({
-        "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify("client_P8X5CMWmlaRO9gyO-KSqtg"),
         "import.meta.env.VITE_QUIN_BASE_URL": JSON.stringify("https://www.quinwork.com"),
-        "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify("https://chat.z.ai"),
       });
     },
   );
