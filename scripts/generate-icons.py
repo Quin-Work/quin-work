@@ -3,8 +3,8 @@
 """
 FR-2 图标资产生成器（需 Pillow + numpy）
 
-输入：D:/projects/Quin/quin-logo/小囊图标-Q字母-青绿底.png（1024x1024 RGBA）
-      青绿圆角方块底 + 白色毛绒「Q」+ 金色流苏——它本身就是一枚完整的 app 图标。
+输入：D:/projects/Quin/quin-logo/小囊图标-Q字母-橙色底.png（1024x1024 RGBA）
+      橙红圆角方块底 + 白色毛绒「Q」+ 金色流苏——它本身就是一枚完整的 app 图标。
 
 输出：
   - public/logo/icons/{16,24,32,48,64,128,256,512,1024}.png
@@ -19,7 +19,7 @@ FR-2 图标资产生成器（需 Pillow + numpy）
 构图依据：
   ① 源图自带底板与圆角，所以**不再另画底板**。旧素材是透明底的吉祥物，脚本要在
      macOS 变体上补一层「暖白渐变 squircle」；换成自带青绿方块的图标后再补那一层，
-     就成了「青绿方块外套一圈白底」，必须去掉。现在所有变体共用一条规则：
+     就成了「橙色方块外套一圈白底」，必须去掉。现在所有变体共用一条规则：
      按 alpha bbox 裁到紧贴内容 → 等比缩放 → 居中。
   ② 满画布变体（Windows / Linux / favicon / UI 内品牌图 / Android）铺满整块画布：
      这些宿主不会替我们留白，缩到 80% 只会比同屏的其它图标小一圈。
@@ -28,7 +28,7 @@ FR-2 图标资产生成器（需 Pillow + numpy）
   ④ 圆形/遮罩场景（PWA maskable、Android 圆形图标）把底板收到 88%：金流苏最外沿在
      画布半径的 1.09 倍，照原样裁圆会把它切断。maskable 还要求整块不透明（部分启动器
      会把透明垫成怪色），所以先把透明处按邻近色外扩填平，再压成无 alpha 的 RGB。
-  ⑤ 配色：青绿底均值 #509559、毛绒 Q 为白、流苏为金。UI 侧的 --color-quin-brand 仍是
+  ⑤ 配色：橙红底均值 #ED6A4E、毛绒 Q 为白、流苏为金。UI 侧的 --color-quin-brand 仍是
      旧吉祥物的橄榄绿，未随本素材调整（见 packages/ui/src/styles.css）。
 
 用法：python scripts/generate-icons.py
@@ -40,7 +40,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "小囊图标-Q字母-青绿底.png")
+SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "小囊图标-Q字母-橙色底.png")
 
 CANVAS = 1024
 SAFE = 824          # macOS 图标内容安全区（Apple 网格：824/1024）
@@ -70,7 +70,7 @@ def fit_contain(mark, box_px):
 def make_flat(mark, box_px=CANVAS):
     """满画布变体：底板铺满整块方框，四角保留源图自带的透明圆角。
 
-    源图内容 889x870 略宽于高（生成时的轻微不规则），所以按**短边**贴合再居中裁掉
+    源图内容 904x862 略宽于高（生成时的轻微不规则），所以按**短边**贴合再居中裁掉
     多出来的那 1%：按长边贴合会在上下留两条透明边，按 alpha 各自拉满又会把圆角压歪。
     """
     w, h = mark.size
@@ -84,7 +84,7 @@ def make_flat(mark, box_px=CANVAS):
 def make_macos(mark):
     """macOS 变体：同一枚图标收进 824 安全区，四角透明。
 
-    不画底板：源图自带青绿圆角方块，再垫一层暖白就成了「青绿方块外一圈白边」。
+    不画底板：源图自带橙红圆角方块，再垫一层暖白就成了「橙色方块外一圈白边」。
     """
     canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
     icon = fit_contain(mark, SAFE)
@@ -152,7 +152,7 @@ def flatten_transparent(img):
 def make_circle_ready(mark):
     """圆形/遮罩场景的公共底板：整块不透明，内容收进 CIRCLE_FIT。
 
-    底板自带的圆角比圆更「方」，裁圆只会切掉四角那点青绿底；但金流苏伸到了画布半径
+    底板自带的圆角比圆更「方」，裁圆只会切掉四角那点橙红底；但金流苏伸到了画布半径
     的 1.09 倍，照原样裁圆会把流苏切断，所以先收到 88%（1.09 × 0.88 ≈ 0.96）再裁。
     透明处按邻近色填平：填色与底板边界连续，收进去的那圈看不出来，遮罩也不会露出透明。
     """

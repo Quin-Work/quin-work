@@ -25,6 +25,8 @@ let baseUrl = "";
 let lastRequest: { url: string; headers: nodeHttp.IncomingHttpHeaders; body: unknown } | undefined;
 /** 每个「上游 SSE 事件行」数组；`__status__` 开头模拟非 2xx，`__hang__` 模拟挂起。 */
 let upstreamEvents: string[] = [];
+/** 序列化响应队列（400 降级重试用例）：每次请求按次消费一项；空则回落 upstreamEvents。 */
+let upstreamResponses: Array<{ status?: number; errorText?: string; events?: string[] }> = [];
 
 beforeAll(async () => {
   server = nodeHttp.createServer((req, res) => {
@@ -36,6 +38,21 @@ beforeAll(async () => {
         headers: req.headers,
         body: JSON.parse(Buffer.concat(chunks).toString("utf8")),
       };
+      // 序列化脚本优先（400 → 降级重试用例每次请求各消费一项）。
+      const scripted = upstreamResponses.shift();
+      if (scripted) {
+        if (scripted.status !== undefined) {
+          res.writeHead(scripted.status, { "content-type": "application/json" });
+          res.end(scripted.errorText ?? "{}");
+          return;
+        }
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        for (const event of scripted.events ?? []) {
+          res.write(event);
+        }
+        res.end();
+        return;
+      }
       // 挂起模式：不写不结束，等客户端超时/中止主动断开（验证 abort 语义）。
       if (upstreamEvents.includes(HANG_MARKER)) {
         return;
@@ -66,6 +83,8 @@ afterAll(async () => {
 beforeEach(() => {
   baseUrl = liveBaseUrl;
   lastRequest = undefined;
+  upstreamEvents = [];
+  upstreamResponses = [];
 });
 
 /** 挂起标记：mock 收到后保持请求打开，用于超时/外部中止用例。 */
@@ -166,13 +185,129 @@ describe("callPromptPolishModel", () => {
     await expect(callPromptPolishModel(baseInput)).rejects.toMatchObject({ code });
   });
 
-  it("非 openai-chat-completions 协议抛 POLISH_MODEL_UNSUPPORTED", async () => {
+  it("openai-responses：请求 /v1/responses（instructions/input），聚合 output_text.delta 与 usage", async () => {
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    upstreamEvents = [
+      sseData({ type: "response.created" }),
+      sseData({ type: "response.output_text.delta", delta: "请" }),
+      sseData({ type: "response.reasoning_summary_text.delta", delta: "思考内容应被忽略" }),
+      sseData({ type: "response.output_text.delta", delta: "整理周报" }),
+      sseData({
+        type: "response.completed",
+        response: { usage: { input_tokens: 17, output_tokens: 4 } },
+      }),
+    ];
+    const deltas: string[] = [];
+    const result = await callPromptPolishModel(
+      { ...baseInput, credential: { ...credential(), protocol: "openai-responses" } },
+      (t) => deltas.push(t),
+    );
+    expect(lastRequest?.url).toBe("/v1/responses");
+    expect(lastRequest?.headers.authorization).toBe("Bearer sk-test");
+    const body = lastRequest?.body as Record<string, unknown>;
+    expect(body.model).toBe("test-model");
+    expect(body.instructions).toContain("role_id=general");
+    expect(body.input).toBe(JSON.stringify({ original_prompt: "帮我写周报" }));
+    expect(body.max_output_tokens).toBe(4096);
+    expect(body.temperature).toBe(0.2);
+    expect(body.stream).toBe(true);
+    expect(result.polishedPrompt).toBe("请整理周报");
+    expect(deltas).toEqual(["请", "整理周报"]); // reasoning 摘要 delta 被忽略
+    expect(result.usage).toEqual({ inputTokens: 17, outputTokens: 4 });
+    expect(result.model).toEqual({ protocol: "openai", model: "test-model" });
+  });
+
+  it("anthropic 400 且错误点名 thinking → 剔除 thinking 重试一次", async () => {
+    upstreamResponses = [
+      {
+        status: 400,
+        errorText: JSON.stringify({
+          type: "error",
+          error: { message: "thinking is not supported for this model" },
+        }),
+      },
+      {
+        events: [
+          sseData({ type: "content_block_delta", delta: { type: "text_delta", text: "ok" } }),
+          "data: [DONE]\n\n",
+        ],
+      },
+    ];
+    const result = await callPromptPolishModel({
+      ...baseInput,
+      credential: { ...credential(), protocol: "anthropic-messages" },
+    });
+    // 重试后（无 thinking）命中正常流。
+    expect(result.polishedPrompt).toBe("ok");
+    expect(lastRequest?.body).toBeDefined();
+    expect((lastRequest?.body as Record<string, unknown>).thinking).toBeUndefined();
+  });
+
+  it("openai-responses 400 且错误点名 temperature → 剔除 temperature 重试一次", async () => {
+    upstreamResponses = [
+      {
+        status: 400,
+        errorText: JSON.stringify({
+          error: { message: "temperature does not support 0.2 with this model" },
+        }),
+      },
+      { events: [sseData({ type: "response.output_text.delta", delta: "ok" }), "data: [DONE]\n\n"] },
+    ];
+    const result = await callPromptPolishModel({
+      ...baseInput,
+      credential: { ...credential(), protocol: "openai-responses" },
+    });
+    expect(result.polishedPrompt).toBe("ok");
+    expect((lastRequest?.body as Record<string, unknown>).temperature).toBeUndefined();
+  });
+
+  it("400 且错误不含已知线索 → 不重试，直接 POLISH_PROMPT_POLISH_FAILED（映射 FAILED）", async () => {
+    upstreamEvents = ["__status__ 400"];
+    await expect(callPromptPolishModel(baseInput)).rejects.toMatchObject({
+      code: "PROMPT_POLISH_FAILED",
+    });
+  });
+
+  it("anthropic-messages：请求 /v1/messages（system 顶层 + max_tokens），聚合 text_delta 与 usage", async () => {
+    // Anthropic 端点 baseUrl 通常不带 /v1（拼接层补 /v1/messages），这里取裸地址。
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    upstreamEvents = [
+      `event: message_start\ndata: ${JSON.stringify({ type: "message_start", message: { usage: { input_tokens: 21 } } })}\n\n`,
+      `event: content_block_delta\ndata: ${JSON.stringify({ type: "content_block_delta", delta: { type: "text_delta", text: "请" } })}\n\n`,
+      `event: content_block_delta\ndata: ${JSON.stringify({ type: "content_block_delta", delta: { type: "text_delta", text: "整理周报" } })}\n\n`,
+      `event: message_delta\ndata: ${JSON.stringify({ type: "message_delta", usage: { output_tokens: 9 } })}\n\n`,
+      `event: message_stop\ndata: ${JSON.stringify({ type: "message_stop" })}\n\n`,
+    ];
+    const deltas: string[] = [];
+    const result = await callPromptPolishModel(
+      { ...baseInput, credential: { ...credential(), protocol: "anthropic-messages" } },
+      (t) => deltas.push(t),
+    );
+    expect(lastRequest?.url).toBe("/v1/messages");
+    expect(lastRequest?.headers["x-api-key"]).toBe("sk-test");
+    expect(lastRequest?.headers["anthropic-version"]).toBe("2023-06-01");
+    const body = lastRequest?.body as Record<string, unknown>;
+    expect(body.model).toBe("test-model");
+    expect(body.system).toContain("role_id=general");
+    expect(body.max_tokens).toBe(4096);
+    expect(body.messages).toEqual([{ role: "user", content: JSON.stringify({ original_prompt: "帮我写周报" }) }]);
+    expect(body.temperature).toBe(0.2);
+    // Anthropic 官方标准参数：润色关闭思考（推理模型全思考会吃光 max_tokens 且无 text_delta）。
+    expect((body as { thinking?: unknown }).thinking).toEqual({ type: "disabled" });
+    expect(result.polishedPrompt).toBe("请整理周报");
+    expect(deltas).toEqual(["请", "整理周报"]);
+    expect(result.usage).toEqual({ inputTokens: 21, outputTokens: 9 });
+    expect(result.model).toEqual({ protocol: "anthropic", model: "test-model" });
+  });
+
+  it("anthropic-messages：上游 401 同样映射 POLISH_AUTH_FAILED", async () => {
+    upstreamEvents = ["__status__ 401"];
     await expect(
       callPromptPolishModel({
         ...baseInput,
         credential: { ...credential(), protocol: "anthropic-messages" },
       }),
-    ).rejects.toMatchObject({ code: "POLISH_MODEL_UNSUPPORTED" });
+    ).rejects.toMatchObject({ code: "POLISH_AUTH_FAILED" });
   });
 
   it("缺 apiKey 抛 POLISH_CREDENTIAL_UNAVAILABLE", async () => {

@@ -46,6 +46,7 @@ import {
   VOICE_AUTO_SEND_UNDO_SECONDS_DEFAULT,
   resolveVoiceAutoSendUndoSeconds,
   type HighspeedCardSnapshot,
+  type PromptPolishRoleId,
   type QuinProvider,
   type VoiceAutoSendMode,
 } from "@quin/shared";
@@ -179,6 +180,8 @@ import { EDITOR_COLLAB_BINDING_ENABLED } from "@/collab/lexicalCollabBinding.js"
 import { useCollabSessionStore } from "@/collab/collabSessionStore.js";
 import { V4ComposerCuaEntry } from "@/v4/composer/V4ComposerCuaEntry.js";
 import { VoiceInputButton } from "@/v4/composer/VoiceInputButton.js";
+import { PromptPolishControl } from "@/v4/composer/PromptPolishControl.js";
+import type { PromptPolishControlHandle } from "@/v4/composer/PromptPolishControl.js";
 import { GenerateImageControl } from "@/v4/composer/GenerateImageControl.js";
 import type { VoiceTranscriptionInput } from "@/v4/composer/useVoiceTranscription.js";
 import type { V4GenerateImagePayload } from "@quin/shared/quin-protocol-v4";
@@ -199,6 +202,20 @@ import { resolveAttachableShareContext } from "@/lib/conversationShareContext.js
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport.js";
 
 const MODEL_SELECTION_LOADING_STATE: ModelSelectionState = { status: "loading" };
+
+// 快捷任务胶囊（输入框正下方）：polishRole 决定选中后「智能优化提示词」用哪套
+// 服务端角色要点；不设回落 general。选中态只是「最近点击」，不持久化。
+const QUICK_TASK_CHIPS: ReadonlyArray<{
+  labelId: string;
+  promptId: string;
+  Icon: LucideIcon;
+  polishRole?: PromptPolishRoleId;
+}> = [
+  { labelId: "chat.quickTask.weeklyReport", promptId: "chat.quickTask.weeklyReport.prompt", Icon: CalendarClockIcon, polishRole: "document_writer" },
+  { labelId: "chat.quickTask.bugfix", promptId: "chat.quickTask.bugfix.prompt", Icon: BugIcon },
+  { labelId: "chat.quickTask.ppt", promptId: "chat.quickTask.ppt.prompt", Icon: PresentationIcon, polishRole: "presentation_designer" },
+  { labelId: "chat.quickTask.offPeak", promptId: "chat.quickTask.offPeak.prompt", Icon: MoonIcon, polishRole: "task_planner" },
+];
 
 export interface ConversationComposerSendOptions {
   /** 点击发送时复制的配置；null 表示未完成选择，Host 不得从 Session 补齐。 */
@@ -1564,6 +1581,7 @@ function ConversationComposerImpl({
   // Lexical onChange（首字符也稳定回传，见 LexicalChatInput.TextContentPlugin）。
   const handleEditorChange = useCallback(
     (value: string) => {
+      promptPolishRef.current?.notifyDraftEdited(value);
       updateText(value);
       // 正文先进入与 mode/model 相同的内存 Draft；防抖只负责补充最新 Lexical JSON。
       updateComposerContent({ text: value });
@@ -2093,6 +2111,13 @@ function ConversationComposerImpl({
   // 避免每个 token 批次都重建 Tooltip/Select 子树。
   const composerUsage = snapshot?.usage ?? null;
   const composerPhase = snapshot?.control.phase ?? null;
+  // ✨ 智能优化提示词：选中胶囊（最近点击）决定服务端角色；ref 供编辑器 onChange 通知。
+  const [selectedQuickTaskId, setSelectedQuickTaskId] = useState<string | null>(null);
+  const promptPolishRef = useRef<PromptPolishControlHandle | null>(null);
+  const applyPolishedInput = useCallback((text: string) => {
+    inputApiRef.current?.setText(text);
+    inputApiRef.current?.focus();
+  }, []);
   // 语音识别的文字追加到输入框末尾：appendText 自己会补一个分隔空格并把光标移到末尾，
   // 用户接着说的或接着打的都不会粘在一起。焦点也交还输入框（录完就该继续敲字）。
   //
@@ -2149,6 +2174,18 @@ function ConversationComposerImpl({
             onSendCompressionCommand={onSendCompressionCommand}
           />
         </span>
+        <PromptPolishControl
+          ref={promptPolishRef}
+          getText={() => textRef.current}
+          roleId={
+            QUICK_TASK_CHIPS.find((chip) => chip.labelId === selectedQuickTaskId)?.polishRole ??
+            "general"
+          }
+          applyInput={applyPolishedInput}
+          resetKey={sessionId ?? "__draft__"}
+          threadId={sessionId ?? undefined}
+          disabled={disabled}
+        />
         {onTranscribeVoice ? (
           <VoiceInputButton
             disabled={disabled}
@@ -2196,6 +2233,7 @@ function ConversationComposerImpl({
     [
       canSend,
       activeConfigPicker,
+      applyPolishedInput,
       composerPhase,
       composerUsage,
       disabled,
@@ -2228,6 +2266,7 @@ function ConversationComposerImpl({
       sendShortcut,
       sendTooltipTitle,
       sessionId,
+      selectedQuickTaskId,
       showStopControl,
       stopTooltipTitle,
       workspaceIdentity,
@@ -2291,16 +2330,6 @@ function ConversationComposerImpl({
 
   // v4 pendingInteractions 是 bottom dock 阻塞态；composer 必须保留挂载，
   // 只在视觉和可访问树中隐藏，避免权限/问答卡片出现时丢失草稿和编辑器内部状态。
-  const QUICK_TASK_CHIPS: ReadonlyArray<{
-    labelId: string;
-    promptId: string;
-    Icon: LucideIcon;
-  }> = [
-    { labelId: "chat.quickTask.weeklyReport", promptId: "chat.quickTask.weeklyReport.prompt", Icon: CalendarClockIcon },
-    { labelId: "chat.quickTask.bugfix", promptId: "chat.quickTask.bugfix.prompt", Icon: BugIcon },
-    { labelId: "chat.quickTask.ppt", promptId: "chat.quickTask.ppt.prompt", Icon: PresentationIcon },
-    { labelId: "chat.quickTask.offPeak", promptId: "chat.quickTask.offPeak.prompt", Icon: MoonIcon },
-  ];
   return (
     // 外层 bottom dock 负责 sticky 与横向主列宽度；composer 自身组织错误提示与输入壳。
     // centered（居中草稿布局，m5）：收窄 max-w-2xl（旧
@@ -2448,6 +2477,7 @@ function ConversationComposerImpl({
               key={chip.labelId}
               type="button"
               onClick={() => {
+                setSelectedQuickTaskId(chip.labelId);
                 inputApiRef.current?.setText(intl.formatMessage({ id: chip.promptId }));
                 inputApiRef.current?.focus();
               }}

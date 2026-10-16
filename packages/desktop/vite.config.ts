@@ -222,6 +222,19 @@ export default defineConfig(({ mode }) => {
     },
     // Electron 用 file:// 协议加载页面，资源路径必须是相对路径，否则会 ERR_FILE_NOT_FOUND
     base: "./",
+    server: {
+      // dev.mjs 写死轮询 5174（127.0.0.1 优先）——端口必须钉死；被占时报错
+      // （strictPort）而不是静默漂移到别的端口让 Electron 永远等不到。
+      port: 5174,
+      strictPort: true,
+      proxy: {
+        // dev 模式下 renderer 运行在本 Vite origin（http://localhost:<port>），
+        // `/api` HTTP 端点（如「智能优化提示词」POST /api/prompt-polish）由本地
+        // @quin/server（dev:runtime 并行拉起，默认 3030）承载——与 packages/web 的
+        // dev 代理同款。生产 renderer 走 file://，不经此代理。
+        "/api": { target: "http://localhost:3030" },
+      },
+    },
     worker: {
       rollupOptions: {
         // @pierre/diffs 的 worker 入口依赖 import 后注册 message 监听。

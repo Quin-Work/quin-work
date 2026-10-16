@@ -9,6 +9,8 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { buildAppContentSecurityPolicy, cspHeaderName, resolveCspEnforcement } from "@quin/shared";
 import { createCollabRoute, type CollabRouteHandle } from "./collab/collabRoute.js";
 import { registerPushRoutes } from "./push.js";
+import { registerPromptPolishRoutes } from "./promptPolish.js";
+import { resolvePromptPolishCredential } from "./promptPolishCredential.js";
 import {
   allowsBearerSharedToken,
   buildSharedTokenCookie,
@@ -391,6 +393,12 @@ export function createHttpServer(
   // 推送（FR-8）：公钥、登记、注销。鉴权由上面的 `/api/*` 中间件统一负责——
   // 这里不另造闸门，免得两套校验里有一处忘记上锁。
   registerPushRoutes(app);
+
+  // 智能优化提示词（POST /api/prompt-polish，SSE）：凭证从 IModelSelectionService
+  // 现取（用户已配置且已选择的模型），/api/ 前缀自动进入共享令牌闸门。
+  registerPromptPolishRoutes(app, {
+    resolveCredential: resolvePromptPolishCredential(services),
+  });
 
   // 普通 `/ws` 永远是 terminal-client；浏览器/任意客户端设置旧 mode header
   // 都不能再把自己提升为 trusted host。

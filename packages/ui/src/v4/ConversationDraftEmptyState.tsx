@@ -6,7 +6,7 @@
  * 手机远控复用同一组件，但继续保留 20px 紧凑标题；桌面草稿首页才按标题自身宽度适配。
  */
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
-import emptyStateLogoUrl from "@/assets/quin-mark.png";
+import emptyStateAnimationUrl from "@/assets/task-loop.webp";
 import { cn } from "@/components/lib/utils.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
@@ -209,8 +209,10 @@ export function ConversationDraftEmptyState({
        */}
       <div
         aria-hidden="true"
+        // 动画是 1:1 方图（旧素材是 5:4），容器比例随之改方正；它 absolute 在问候语
+        // 上方，变高只会向上伸展，不会挤压下方问候语与输入框的位置。
         className={cn(
-          "pointer-events-none absolute bottom-full left-1/2 mb-8 aspect-[5/4] w-[min(42vw,11rem)]",
+          "pointer-events-none absolute bottom-full left-1/2 mb-8 aspect-square w-[min(42vw,11rem)]",
           "-translate-x-1/2 text-foreground-subtlest",
         )}
       >
@@ -248,18 +250,16 @@ function QuinEmptyStateLogo({ className }: { className?: string }) {
   return (
     <>
       {/*
-       * 浅色主题此前渲染的是上游 ZCode 的线框「Z」内联 SVG——品牌迁移只替换文本，
-       * 改不到 SVG path 数据，于是浅色下留着别家的标记，与深色主题的品牌形象不一致。
-       * 现在两个主题共用同一张品牌图，只是不再叠加渐隐遮罩：资源自带渐变与透明度，
-       * 叠加会让它重复变淡。
+       * 空态品牌形象换成「小囊」动画（task-loop.webp，78 帧循环）。
+       * 用户要求两种主题用同一个动画：webp 动画自带完整画面，`<img>` 原生循环播放，
+       * 不需要按主题切换资源，也不叠加任何遮罩（遮罩会让动画重复变淡）。
        */}
       <img
         aria-hidden="true"
-        // 资源是 256×256 方图，容器是 5:4。h-full w-full 会横向拉伸，
-        // 必须 object-contain 让它在框内等比居中——这是"logo 变形"的唯一原因。
+        // 动画是 240×240 方图。h-full w-full 会拉伸变形，必须 object-contain 等比居中。
         className={cn(className, "object-contain")}
         data-v4-draft-logo="brand"
-        src={emptyStateLogoUrl}
+        src={emptyStateAnimationUrl}
         alt=""
       />
     </>

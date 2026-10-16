@@ -21,7 +21,7 @@ import re
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "小囊图标-Q字母-青绿底.png")
+SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "小囊图标-Q字母-橙色底.png")
 
 CANVAS = 1024
 
