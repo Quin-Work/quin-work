@@ -1,0 +1,287 @@
+name: Release Desktop
+
+# 桌面端四平台发版：mac-arm64 / mac-x64 / win-x64 / linux-x64。
+# 触发：push v* tag 自动；或手动 dispatch（可只选部分平台）。
+# 产物：未签名安装包 + electron-updater 更新清单，挂到 GitHub Release。
+# 客户端自动更新：构建期把 github.repository 烘焙进 build-meta.json（QUIN_UPDATE_GITHUB_REPO），
+# 安装后的客户端直连本仓库 GitHub Releases 检查更新（electron-updater 内置 github provider）。
+# 不签名：QUIN_ENABLE_MAC_SIGN / QUIN_ENABLE_WINDOWS_SIGN 均不注入（仓库内签名编排脚本已移除）。
+# 注意：linux.latest.yml 等更新清单的 publish.url 仍是构建占位（http://localhost:8081），
+# 运行时 provider 由 setFeedURL 覆盖，不依赖该字段。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Comma-separated plats (mac-arm64,mac-x64,win-x64,linux-x64) or 'all'"
+        required: true
+        default: "all"
+        type: string
+      release_tag:
+        description: "GitHub Release tag to attach to (v*); defaults to the pushed tag"
+        required: false
+        default: ""
+        type: string
+      attach_release:
+        description: "Upload artifacts to a GitHub Release"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+# 发布流不可被打断：连推两个 tag 时后一个排队，避免留下"半个 Release"。
+concurrency:
+  group: release-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # 不设 production 会产出 Preview 测试包（productName 带 Preview、文件名带 _TEST、连测试后端）。
+  QUIN_ENV: production
+  # 烘焙进 build-meta.json：安装后的客户端自动更新直连本仓库的 GitHub Releases。
+  QUIN_UPDATE_GITHUB_REPO: ${{ github.repository }}
+  PNPM_CONFIG_CONFIRM_MODULES_PURGE: "false"
+  # macOS 托管 runner 仅约 7GB RAM，串行构建 workspace 包防 OOM。
+  PNPM_CONFIG_WORKSPACE_CONCURRENCY: "1"
+  # 把 Electron runtime / electron-builder 辅助二进制下载物钉到 workspace 内，配合 actions/cache。
+  ELECTRON_CACHE: ${{ github.workspace }}/.electron-cache
+  ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.electron-builder-cache
+
+jobs:
+  select-platforms:
+    name: Select platforms
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        env:
+          PLATFORMS: ${{ github.event.inputs.platforms || 'all' }}
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import json
+          import os
+
+          all_plats = [
+              {"plat": "mac-arm64", "os": "macos-14", "quinOs": "mac", "quinArch": "arm64"},
+              {"plat": "mac-x64", "os": "macos-15-intel", "quinOs": "mac", "quinArch": "x64"},
+              {"plat": "win-x64", "os": "windows-latest", "quinOs": "win", "quinArch": "x64"},
+              {"plat": "linux-x64", "os": "ubuntu-latest", "quinOs": "linux", "quinArch": "x64"},
+          ]
+          wanted = {
+              part
+              for part in os.environ["PLATFORMS"].replace(" ", "").lower().split(",")
+              if part
+          }
+          if wanted == {"all"}:
+              include = all_plats
+          else:
+              known = {row["plat"] for row in all_plats}
+              unknown = wanted - known
+              if unknown:
+                  # 拼错平台名时直接失败，避免静默过滤后矩阵为空
+                  raise SystemExit(f"unknown platform(s): {', '.join(sorted(unknown))}")
+              include = [row for row in all_plats if row["plat"] in wanted]
+          if not include:
+              raise SystemExit("no platforms selected")
+          matrix = json.dumps({"include": include}, separators=(",", ":"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"matrix={matrix}\n")
+          print(matrix)
+          PY
+
+  package:
+    name: "desktop ${{ matrix.plat }}"
+    needs: select-platforms
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select-platforms.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      # 刻意不配 setup-node 的 cache: pnpm——它执行时 pnpm 尚未由 corepack 提供，会直接失败。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Enable pinned pnpm
+        run: corepack enable
+
+      - name: Cache Electron runtime and electron-builder binaries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ github.workspace }}/.electron-cache
+            ${{ github.workspace }}/.electron-builder-cache
+          key: ${{ runner.os }}-${{ matrix.quinArch }}-electron41.0.3-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.quinArch }}-electron41.0.3-
+
+      - name: Install Linux packaging system dependencies
+        if: matrix.quinOs == 'linux'
+        run: |
+          sudo apt-get update
+          # rpm target 由 fpm 调系统 rpmbuild（需 rpm + xz-utils）；pacman target 需 bsdtar（libarchive-tools）。
+          sudo apt-get install -y --no-install-recommends rpm xz-utils fakeroot libarchive-tools
+
+      - name: Verify tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match package.json version ${version}" >&2
+            exit 1
+          fi
+
+      # node-pty 的 postinstall 在 mac/linux 上会跑 electron-rebuild（Xcode CLT / gcc 托管 runner 自带）。
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 准备桌面运行时资产（agent bundle、native-search 仓库归档解包）。
+      # QUIN_SKIP_REMOTE_ASSETS=1 跳过跨平台 remote 预编译打包——正式包不需要，
+      # 且 bundle.mjs 传给子进程的环境不包含该开关，所以必须跳过整个 prepare 阶段改由这里显式准备。
+      - name: Prepare desktop runtime assets
+        run: pnpm prepare:desktop-runtime
+        env:
+          QUIN_SKIP_REMOTE_ASSETS: "1"
+
+      # 构建根 workspace（packages/* 除 desktop）+ desktop 自身（tsup/vite），
+      # 正好覆盖 bundle.mjs 被跳过的 prepare 与 build 两个阶段。
+      - name: Build workspace
+        run: pnpm run build:bootstrap
+
+      # 只执行 electron-builder + 运行时依赖校验 + 产物体积审计；目标平台取自 matrix（与宿主一致）。
+      - name: Package desktop app
+        run: pnpm bundle:desktop
+        env:
+          QUIN_SKIP_PREPARE: "1"
+          QUIN_SKIP_BUILD: "1"
+
+      # mac 双架构都会产出同名 latest-mac.yml，直接合并进同一个 Release 会互相覆盖；
+      # 先按架构改名上传，release job 再合并成单一 latest-mac.yml
+      #（electron-updater 的 findFile 按 process.arch 从 files 数组选取，合并后可正确分发）。
+      - name: Rename mac update manifest per arch
+        if: matrix.quinOs == 'mac'
+        run: |
+          set -euo pipefail
+          cd packages/desktop/dist
+          test -f latest-mac.yml
+          mv latest-mac.yml "latest-mac-${{ matrix.quinArch }}.yml"
+
+      - name: Collect installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuinWork-desktop-${{ matrix.plat }}
+          path: |
+            packages/desktop/dist/*.dmg
+            packages/desktop/dist/*.zip
+            packages/desktop/dist/*.exe
+            packages/desktop/dist/*.AppImage
+            packages/desktop/dist/*.deb
+            packages/desktop/dist/*.rpm
+            packages/desktop/dist/*.pkg.tar.zst
+            packages/desktop/dist/*.blockmap
+            packages/desktop/dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Attach packages to GitHub Release
+    needs: package
+    if: >-
+      always() && !cancelled() &&
+      needs.package.result == 'success' &&
+      (startsWith(github.ref, 'refs/tags/v') ||
+       (github.event_name == 'workflow_dispatch' &&
+        inputs.attach_release == true &&
+        inputs.release_tag != ''))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve release tag
+        id: rel
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-${GITHUB_REF_NAME}}"
+          case "$tag" in
+            v*) echo "tag=$tag" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Need a v* tag (run on a version tag, or pass release_tag)." >&2; exit 1 ;;
+          esac
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: QuinWork-desktop-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Merge mac update manifests
+        env:
+          VERSION: ${{ steps.rel.outputs.tag }}
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const crypto = require("node:crypto");
+          const dir = "release-assets";
+          const zips = fs
+            .readdirSync(dir)
+            .filter((f) => f.endsWith(".zip") && f.includes("-mac-"))
+            .sort();
+          if (zips.length === 0) {
+            console.log("no mac zips, skip latest-mac.yml merge");
+            process.exit(0);
+          }
+          // 每架构独立计 sha512/size；electron-updater 按 process.arch 在 files 里选 URL 含该 arch 的条目。
+          const files = zips.map((file) => {
+            const buf = fs.readFileSync(path.join(dir, file));
+            return {
+              url: file,
+              sha512: crypto.createHash("sha512").update(buf).digest("base64"),
+              size: buf.length,
+            };
+          });
+          const version = process.env.VERSION.replace(/^v/, "");
+          const lines = [
+            `version: ${version}`,
+            `releaseDate: '${new Date().toISOString()}'`,
+            `path: ${files[0].url}`,
+            `sha512: ${files[0].sha512}`,
+            "files:",
+            ...files.flatMap((f) => [
+              `  - url: ${f.url}`,
+              `    sha512: ${f.sha512}`,
+              `    size: ${f.size}`,
+            ]),
+          ];
+          fs.writeFileSync(path.join(dir, "latest-mac.yml"), `${lines.join("\n")}\n`);
+          for (const stale of fs.readdirSync(dir).filter((f) =>
+            /^latest-mac-(arm64|x64)\.yml$/.test(f)
+          )) {
+            fs.rmSync(path.join(dir, stale));
+          }
+          console.log(`merged latest-mac.yml (${files.length} entries):`);
+          console.log(fs.readFileSync(path.join(dir, "latest-mac.yml"), "utf8"));
+          JS
+
+      - name: List release assets
+        run: ls -lh release-assets/
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          files: release-assets/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true

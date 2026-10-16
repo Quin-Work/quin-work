@@ -21,6 +21,8 @@ interface DesktopBuildMetadata {
   buildCommitId?: string;
   buildTime?: string;
   electronBuilderVersion?: string;
+  // GitHub Releases 自动更新仓库地址（owner/repo），构建期由 QUIN_UPDATE_GITHUB_REPO 烘焙。
+  updateGitHubRepo?: string;
 }
 
 interface AboutSnapshot {

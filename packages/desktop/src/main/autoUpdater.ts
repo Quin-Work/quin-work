@@ -19,6 +19,7 @@ import {
   type UpdateCheckResultPayload,
   type UpdateStatePayload,
 } from "@quin/shared";
+import { readBuildMetadata } from "./about.js";
 import { logger } from "./logger.js";
 import { ManifestUpdateProvider, getElectronReleasePlatform } from "./manifestUpdateProvider.js";
 
@@ -778,6 +779,37 @@ async function syncAutoUpdateCheckChannelFromSettings(
   // 如果 begin 阶段仍用默认 stable 作为 expected channel，冷启动 preview 结果会被误判为 stale。
   availableUpdateChannel = nextChannel;
   activeAutoUpdateCheckChannel = nextChannel;
+}
+
+// GitHub Releases 发版分发：仓库地址优先读运行时 env（开发/测试显式覆盖），
+// 否则读构建期烘焙进 build-meta.json 的 QUIN_UPDATE_GITHUB_REPO。
+// 未配置时返回 null，走原服务端 manifest provider，行为与历史版本完全一致。
+function resolveGitHubUpdateRepo(): string | null {
+  const envRepo = process.env.QUIN_UPDATE_GITHUB_REPO?.trim();
+  if (envRepo) {
+    return envRepo;
+  }
+  return readBuildMetadata()?.updateGitHubRepo?.trim() || null;
+}
+
+function applyGitHubUpdateProvider(
+  githubUpdateRepo: string,
+  options: InitAutoUpdaterOptions,
+): void {
+  const slashIndex = githubUpdateRepo.indexOf("/");
+  const owner = slashIndex > 0 ? githubUpdateRepo.slice(0, slashIndex) : "";
+  const repo = slashIndex > 0 ? githubUpdateRepo.slice(slashIndex + 1) : "";
+  if (!owner || !repo || repo.includes("/")) {
+    logger.warn(
+      `[auto-update] invalid github update repo "${githubUpdateRepo}", expected "owner/repo"; falling back to service manifest provider`,
+    );
+    applyManifestUpdateProvider(options);
+    return;
+  }
+  // electron-updater 内置 GitHub provider：从 <owner>/<repo> 的最新 Release
+  // 拉取 latest-mac.yml / latest.yml / latest-linux.yml 并解析更新（仓库需公开可读）。
+  autoUpdater.setFeedURL({ provider: "github", owner, repo });
+  logger.info(`[auto-update] github releases provider applied owner=${owner} repo=${repo}`);
 }
 
 function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {
@@ -1549,7 +1581,14 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
   // 由 before-quit 主动安装，避免目标已经升高后退出装上旧包。
   autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.logger = logger;
-  applyManifestUpdateProvider(options);
+  // 构建期注入了 GitHub 仓库地址（GitHub Releases 发版分发）时直连 Releases 取更新；
+  // 否则维持服务端 manifest provider。
+  const githubUpdateRepo = resolveGitHubUpdateRepo();
+  if (githubUpdateRepo) {
+    applyGitHubUpdateProvider(githubUpdateRepo, options);
+  } else {
+    applyManifestUpdateProvider(options);
+  }
 
   const triggerCheckForUpdates = (reason: string) => {
     if (checkForUpdatesInFlight) {

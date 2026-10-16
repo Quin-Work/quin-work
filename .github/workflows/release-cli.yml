@@ -1,0 +1,218 @@
+name: Release CLI
+
+# CLI SEA 单文件四目标发版：darwin-arm64 / darwin-x64 / linux-x64 / win-x64。
+# CLI 与桌面端是两条独立版本线（apps/quin-cli/package.json），且不自动打 tag
+#（apps/quin-cli/.release-it.json 关闭了 git/npm/github release），因此只保留手动触发。
+# 产物挂到 cli-v<CLI 版本>（或显式 release_tag）的 GitHub Release。
+# SEA 构建会从 nodejs.org 下载目标平台 Node 二进制并校验 SHA-256；四目标均为宿主平台，
+# 构建结束会自动跑 --version 冒烟（macOS 额外 ad-hoc 签名）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Comma-separated targets (darwin-arm64,darwin-x64,linux-x64,win-x64) or 'all'"
+        required: true
+        default: "all"
+        type: string
+      release_tag:
+        description: "GitHub Release tag; defaults to cli-v<apps/quin-cli version>"
+        required: false
+        default: ""
+        type: string
+      attach_release:
+        description: "Upload binaries to a GitHub Release"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-cli-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # SEA 内嵌的 provider config 受它影响；与桌面发版保持同一环境语义。
+  QUIN_ENV: production
+  PNPM_CONFIG_WORKSPACE_CONCURRENCY: "1"
+  # 子 workspace 的 pnpm run 在 CI 上禁用依赖校验，避免误触发二次 install。
+  PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false"
+
+jobs:
+  select-targets:
+    name: Select targets
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+      cli_version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read CLI version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./apps/quin-cli/package.json').version")
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "cli version=${version}"
+
+      - id: set
+        env:
+          TARGETS: ${{ github.event.inputs.targets || 'all' }}
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import json
+          import os
+
+          all_targets = [
+              {
+                  "target": "darwin-arm64",
+                  "os": "macos-14",
+                  "binary": "quin-darwin-arm64",
+              },
+              {
+                  "target": "darwin-x64",
+                  "os": "macos-15-intel",
+                  "binary": "quin-darwin-x64",
+              },
+              {
+                  "target": "linux-x64",
+                  "os": "ubuntu-latest",
+                  "binary": "quin-linux-x64",
+              },
+              {
+                  "target": "win-x64",
+                  "os": "windows-latest",
+                  "binary": "quin-windows-x64.exe",
+              },
+          ]
+          wanted = {
+              part
+              for part in os.environ["TARGETS"].replace(" ", "").lower().split(",")
+              if part
+          }
+          if wanted == {"all"}:
+              include = all_targets
+          else:
+              known = {row["target"] for row in all_targets}
+              unknown = wanted - known
+              if unknown:
+                  raise SystemExit(f"unknown target(s): {', '.join(sorted(unknown))}")
+              include = [row for row in all_targets if row["target"] in wanted]
+          if not include:
+              raise SystemExit("no targets selected")
+          matrix = json.dumps({"include": include}, separators=(",", ":"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"matrix={matrix}\n")
+          print(matrix)
+          PY
+
+  build-sea:
+    name: "cli ${{ matrix.target }}"
+    needs: select-targets
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select-targets.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Enable pinned pnpm
+        run: corepack enable
+
+      # node-pty 的 postinstall 在 mac/linux 上会跑 electron-rebuild（托管 runner 自带工具链）。
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Assert Node version
+        run: pnpm ci:assert-node
+
+      # 根侧构建第一段：packages/shared 等包没有 build 脚本，其 dist 只由 tsc -b（typecheck）产出。
+      # SEA 的运行时包闭包以仓库根为解析根并对每个 workspace 包断言 dist/index.js，
+      # 只用 CLI 子 workspace 的 turbo 图会漏掉根 model-option-map 等 TUI 依赖（docs/cli-ci-packaging.md）。
+      - name: Build root workspace (tsc project references)
+        run: pnpm typecheck
+
+      # 根侧构建第二段：有 build 脚本的根包（model-option-map / provider-node / server 等）。
+      - name: Build root workspace packages
+        run: pnpm -r --filter "./packages/*" --filter "!@quin/desktop" build
+
+      - name: Assert root dist for SEA runtime closure
+        run: |
+          set -euo pipefail
+          test -f packages/shared/dist/index.js
+          test -f packages/model-option-map/dist/index.js
+
+      # CLI 嵌套 workspace：按依赖图构建 @quin/tui / core / adapters 等全部非 @quin/cli 包。
+      - name: Build CLI nested workspace
+        working-directory: apps/quin-cli
+        run: ../../node_modules/.bin/turbo run build --filter=!@quin/cli
+
+      - name: Build CLI bundle
+        working-directory: apps/quin-cli/packages/cli
+        run: pnpm build
+
+      - name: Build SEA binary
+        working-directory: apps/quin-cli/packages/cli
+        run: node scripts/build-sea.mjs --target ${{ matrix.target }}
+
+      # 产物 glob 必须精确到单个文件：dist/ 里还有 quin.cjs、*.sea.blob、sea-assets/、
+      # sea-node-cache/（含下载的 Node 二进制，上百 MB），用 dist/** 会把它们一并塞进 artifact。
+      - name: Upload SEA binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuinCLI-${{ matrix.target }}
+          path: apps/quin-cli/packages/cli/dist/${{ matrix.binary }}
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Attach binaries to GitHub Release
+    needs: [select-targets, build-sea]
+    if: >-
+      always() && !cancelled() &&
+      needs.build-sea.result == 'success' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.attach_release == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve release tag
+        id: rel
+        env:
+          CLI_VERSION: ${{ needs.select-targets.outputs.cli_version }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-cli-v${CLI_VERSION}}"
+          case "$tag" in
+            cli-v*|v*) echo "tag=$tag" >> "$GITHUB_OUTPUT" ;;
+            *) echo "release_tag must start with cli-v or v, got: ${tag}" >&2; exit 1 ;;
+          esac
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: QuinCLI-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets/
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          files: release-assets/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true

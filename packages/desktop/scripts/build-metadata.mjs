@@ -91,6 +91,10 @@ export function collectBuildMetadata() {
       "electron-builder",
       desktopPackageJson.devDependencies?.["electron-builder"],
     ),
+    // GitHub Releases 发版分发：构建期注入 QUIN_UPDATE_GITHUB_REPO=owner/repo 时，
+    // 该地址随 build-meta.json 进入安装包，客户端自动更新直连 GitHub Releases
+    //（运行时由 autoUpdater 的 resolveGitHubUpdateRepo 消费，不配置则维持服务端 manifest provider）。
+    updateGitHubRepo: process.env.QUIN_UPDATE_GITHUB_REPO?.trim() || undefined,
   };
 }
 
