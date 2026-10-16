@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import type { ExternalImportedSession, ExternalImportedSessionCandidate } from "@quin/shared";
 import {
   collectFiles,
+  dropInjectedUserMessage,
   emptySessionError,
   extractTextFromContentBlocks,
   finalizeVisibleMessages,
@@ -24,7 +25,6 @@ import {
   readJsonLines,
   readTrimmedString,
   statOrNull,
-  stripInjectedUserContext,
   type JsonRecord,
   type RawVisibleMessage,
 } from "./sessionImportUtils.js";
@@ -96,7 +96,7 @@ export function extractKimiConversation(
       if (readTrimmedString(origin?.kind) !== "user") {
         continue;
       }
-      const text = stripInjectedUserContext(
+      const text = dropInjectedUserMessage(
         extractTextFromContentBlocks(message.content, ["text"]),
       );
       if (!text) {

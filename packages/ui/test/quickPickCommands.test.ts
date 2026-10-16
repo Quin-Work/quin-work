@@ -305,10 +305,10 @@ describe("createQuickPickCommands", () => {
     expect(commands.some((command) => command.id === "community")).toBe(false);
   });
 
-  it("uses connection wording for app auth commands", () => {
+  it("uses unified sign-out wording for app auth commands", () => {
     expect(zhCN["quickPick.command.login"]).toBe("连接");
-    expect(zhCN["quickPick.command.logout"]).toBe("断开连接");
+    expect(zhCN["quickPick.command.logout"]).toBe("退出登录");
     expect(enUS["quickPick.command.login"]).toBe("Connect");
-    expect(enUS["quickPick.command.logout"]).toBe("Disconnect");
+    expect(enUS["quickPick.command.logout"]).toBe("Sign out");
   });
 });

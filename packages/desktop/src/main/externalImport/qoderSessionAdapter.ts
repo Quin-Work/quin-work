@@ -11,6 +11,7 @@ import type { ExternalImportedSession, ExternalImportedSessionCandidate } from "
 import {
   basenameWithoutExtension,
   collectFiles,
+  dropInjectedUserMessage,
   emptySessionError,
   extractTextFromContentBlocks,
   finalizeVisibleMessages,
@@ -19,7 +20,6 @@ import {
   readJsonLines,
   readTrimmedString,
   statOrNull,
-  stripInjectedUserContext,
   type JsonRecord,
   type RawVisibleMessage,
 } from "./sessionImportUtils.js";
@@ -109,7 +109,7 @@ export function extractQoderConversation(
       if (origin && readTrimmedString(origin.kind) !== "human") {
         continue;
       }
-      const text = stripInjectedUserContext(
+      const text = dropInjectedUserMessage(
         extractTextFromContentBlocks(message.content, ["text", "input_text"]),
       );
       if (!text) {

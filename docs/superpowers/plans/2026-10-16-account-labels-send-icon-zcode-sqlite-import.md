@@ -1,5 +1,7 @@
 # 账号文案、发送图标、ZCode SQLite 会话导入 实现计划
 
+<!-- @brand-check-exempt: 本计划描述「从 ZCode 导入会话」的适配器改造，必须点名来源产品 ZCode 与上游同源产品关系，否则任务边界说不清。 -->
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 统一账号状态文案（含命令面板）、把「编辑历史消息」输入框的发送按钮换成 Lucide Send 纸飞机、让「数据导入」页真正读到 ZCode 已迁到 SQLite 的会话。

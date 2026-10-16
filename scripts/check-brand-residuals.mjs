@@ -38,6 +38,9 @@ const EXCLUDED_DIRS = new Set([
   ".import-snapshots",
   ".e2e-cache",
   ".e2e-artifacts",
+  // superpowers 子智能体开发流程的本地台账/任务简报（自带 .gitignore `*`，不进版本库）。
+  // 它们必然点名 ZCode 才能描述导入适配器的改造，属工具产物而非仓库内容。
+  ".superpowers",
 ]);
 
 /** 仓库相对路径前缀级豁免。 */

@@ -687,7 +687,7 @@ const zhCN: Record<string, string> = {
   "quickPick.command.community": "用户社群",
   "quickPick.command.productDocs": "产品文档",
   "quickPick.command.login": "连接",
-  "quickPick.command.logout": "断开连接",
+  "quickPick.command.logout": "退出登录",
   "commandCenter.placeholder": "搜索操作、任务或文件",
   "commandCenter.open": "搜索",
   "commandCenter.noResults": "暂无相关结果",
@@ -1053,8 +1053,8 @@ const zhCN: Record<string, string> = {
 
   // 应用头部
   "app.currentTheme": "当前: {theme}",
-  "app.login": "连接使用",
-  "app.logout": "断开连接",
+  "app.login": "未登录",
+  "app.logout": "退出登录",
   "logout.confirm.title": "断开连接并重启 Quin Work？",
   "logout.confirm.descriptionWithRunningSessions":
     "检测到 {count} 个会话正在运行。断开连接会中断这些会话并重启 App。",
@@ -1065,7 +1065,7 @@ const zhCN: Record<string, string> = {
   "sidebar.profile.copyUserId": "点击复制用户 ID",
   "sidebar.profile.userIdCopied": "用户 ID 已复制",
   "sidebar.profile.userIdCopyFailed": "复制失败，请重试",
-  "sidebar.profile.notLoggedIn": "连接使用",
+  "sidebar.profile.notLoggedIn": "未登录",
   "app.selectFile": "选择文件以开始",
   "app.workspace": "工作区",
   "browser.title": "浏览器",

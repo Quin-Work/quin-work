@@ -196,21 +196,83 @@ const SYSTEM_REMINDER_BLOCK_RE = /<system-reminder\b[^>]*>[\s\S]*?<\/system-remi
 const USER_INFO_BLOCK_RE = /<user_info\b[^>]*>[\s\S]*?<\/user_info>/giu;
 const ENVIRONMENT_CONTEXT_BLOCK_RE =
   /<environment_context\b[^>]*>[\s\S]*?<\/environment_context>/giu;
+const TASK_NOTIFICATION_BLOCK_RE =
+  /<task-notification\b[^>]*>[\s\S]*?<\/task-notification>/giu;
+const PLUGIN_REFERENCE_BLOCK_RE =
+  /<plugin_reference\b[^>]*>[\s\S]*?<\/plugin_reference>/giu;
 
 /**
  * 只剥"整段都是注入上下文"的用户消息。
  *
- * 各来源都会把 system-reminder / user_info / environment_context 这类框架注入写成
- * **用户角色**（因为模型侧就是这么看的）。原样导入会让聊天记录里全是提示词噪音，
- * 所以这里判断"剥掉这些块之后还剩不剩人话"——剩了就是用户真说的，没剩就整条丢掉。
+ * 各来源都会把 system-reminder / user_info / environment_context / task-notification /
+ * plugin_reference 这类框架注入写成**用户角色**（因为模型侧就是这么看的）。原样导入会让
+ * 聊天记录里全是提示词噪音，所以这里判断"剥掉这些块之后还剩不剩人话"——
+ * 剩了就是用户真说的，没剩就整条丢掉。
  */
 export function stripInjectedUserContext(text: string): string {
   const stripped = text
     .replace(SYSTEM_REMINDER_BLOCK_RE, " ")
     .replace(USER_INFO_BLOCK_RE, " ")
     .replace(ENVIRONMENT_CONTEXT_BLOCK_RE, " ")
+    .replace(TASK_NOTIFICATION_BLOCK_RE, " ")
+    .replace(PLUGIN_REFERENCE_BLOCK_RE, " ")
     .replace(/\r\n/gu, "\n")
     .trim();
+  return stripped;
+}
+
+/**
+ * "整条即注入"的开头前缀：只要消息以它们开头，就整条丢弃。
+ *
+ * 这几个前缀全部是框架生成的注入句式（工具提醒、生成式参考清单、续写通知、目标状态播报、
+ * fork 通知），实测命中的消息**整条都只是这段注入**，真实用户输入不会以它们开头。
+ * 因此按 `^` 前缀判定整条丢弃是安全的——不需要去猜注入正文到哪里结束。
+ */
+const WHOLE_MESSAGE_INJECTION_PREFIXES = [
+  "The TodoWrite tool hasn't been used recently",
+  "Available agent types for the Agent tool:",
+  "This session is being continued from a previous conversation",
+  "The active session goal is",
+  "The session goal is active again",
+  "This session was forked from a previous session message.",
+] as const;
+
+/**
+ * "整条即注入"的框架句式：`Called the <tool> tool with the following input: …`。
+ *
+ * 该句式**锚定行首**匹配，命中即整条丢弃。实测命中的 12k / 14k 字符消息，句式之后整段都是
+ * **工具回执**（`110\t` / `448\t[448] 2614.51 -> 2615.49 (  0.98s) | item 3` 这类行号制表符
+ * 工具输出），没有任何用户文本，所以只剥首行是不够的、会漏出整段工具输出。
+ * 真实用户不可能以这句式开头，锚定行首整条丢弃是安全的——不要写成会误命中用户正文的宽松模式。
+ */
+const WHOLE_MESSAGE_INJECTION_RE = /^Called the [^\n]+? tool with the following input:/u;
+
+/**
+ * 判定一条 user 消息剥掉注入后是否还该留下。
+ *
+ * 与 `stripInjectedUserContext` 的分工：
+ * - 后者是**块剥离器**：只剥有标记的注入块，保留剩下的人话；
+ * - 本函数是**整条判定器**：先复用块剥离，再处理某些来源**没有块标记的裸文本注入**——
+ *   命中"整条即注入"的前缀或句式就整条丢弃，否则保留剥完块之后的正文。
+ *
+ * 返回 `null` 表示"这条消息整条都是注入，调用方应丢弃"；返回字符串则是可见正文。
+ *
+ * 边界原则：只做**整条匹配**，不做前缀剥离。少留一段噪音是可接受的，
+ * 把用户真说的话当成注入丢掉是不可接受的；同理，把整段工具回执当用户文本留下也不行。
+ */
+export function dropInjectedUserMessage(text: string): string | null {
+  const stripped = stripInjectedUserContext(text);
+  if (!stripped) {
+    return null;
+  }
+
+  if (
+    WHOLE_MESSAGE_INJECTION_PREFIXES.some((prefix) => stripped.startsWith(prefix)) ||
+    WHOLE_MESSAGE_INJECTION_RE.test(stripped)
+  ) {
+    return null;
+  }
+
   return stripped;
 }
 
@@ -290,6 +352,8 @@ export interface RawVisibleMessage {
  * 两件事：
  * 1. **合并连续助手消息**——多数来源会把助手一次回答拆成多条事件（先 reasoning 后 text、
  *    或多次 text 分片）。不合并的话，导入后的聊天记录会被切成很多碎片气泡，看起来像坏了。
+ *    合并时用空行（`\n\n`）分隔，与一条消息内多个 text part 的拼接口径一致：
+ *    零分隔会把两次回复的边界粘掉，整段读起来像一句连续的话。
  * 2. **补单调不减的时间戳**——来源日志偶尔漏写 time（注入、聚合后的分片最常缺）。
  *    留空会让落库层把整段历史压到同一个时间点上，导入后的会话排序就乱了。
  */
@@ -303,7 +367,7 @@ export function finalizeVisibleMessages(
     if (item.role === "assistant" && previous?.role === "assistant") {
       merged[merged.length - 1] = {
         role: "assistant",
-        content: `${previous.content}${item.content}`,
+        content: `${previous.content}\n\n${item.content}`,
         timestamp: item.timestamp ?? previous.timestamp,
       };
       continue;

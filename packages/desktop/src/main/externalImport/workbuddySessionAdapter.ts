@@ -15,6 +15,7 @@ import type { ExternalImportedSession, ExternalImportedSessionCandidate } from "
 import {
   basenameWithoutExtension,
   collectFiles,
+  dropInjectedUserMessage,
   emptySessionError,
   extractTextFromContentBlocks,
   finalizeVisibleMessages,
@@ -22,7 +23,6 @@ import {
   readJsonLines,
   readTrimmedString,
   statOrNull,
-  stripInjectedUserContext,
   type JsonRecord,
   type RawVisibleMessage,
 } from "./sessionImportUtils.js";
@@ -76,7 +76,7 @@ export function extractWorkBuddyConversation(
     const timestamp = firstTimestamp([entry.timestamp, entry.createdAt]);
     const text = extractTextFromContentBlocks(entry.content, ["input_text", "output_text", "text"]);
     // 注入上下文只在 user 侧出现；助手侧不做剥离，避免误伤正文里的代码块。
-    const visible = role === "user" ? stripInjectedUserContext(text) : text;
+    const visible = role === "user" ? dropInjectedUserMessage(text) : text;
     if (!visible) {
       continue;
     }

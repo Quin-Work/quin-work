@@ -15,6 +15,7 @@ import { basename, join } from "node:path";
 import type { ExternalImportedSession, ExternalImportedSessionCandidate } from "@quin/shared";
 import {
   collectFiles,
+  dropInjectedUserMessage,
   emptySessionError,
   extractTextFromContentBlocks,
   finalizeVisibleMessages,
@@ -24,7 +25,6 @@ import {
   readJsonLines,
   readTrimmedString,
   statOrNull,
-  stripInjectedUserContext,
   type JsonRecord,
   type RawVisibleMessage,
 } from "./sessionImportUtils.js";
@@ -83,7 +83,7 @@ export function extractMinimaxConversation(
     const timestamp = firstTimestamp([entry.timestamp, entry.time, entry.createdAt]);
     createdAt ??= timestamp;
     const text = extractTextFromContentBlocks(message.content, ["text", "input_text", "output_text"]);
-    const visible = role === "user" ? stripInjectedUserContext(text) : text;
+    const visible = role === "user" ? dropInjectedUserMessage(text) : text;
     if (!visible) {
       continue;
     }

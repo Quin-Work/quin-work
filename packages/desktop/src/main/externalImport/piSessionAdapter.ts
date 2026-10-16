@@ -16,6 +16,7 @@ import type { ExternalImportedSession, ExternalImportedSessionCandidate } from "
 import {
   basenameWithoutExtension,
   collectFiles,
+  dropInjectedUserMessage,
   emptySessionError,
   extractTextFromContentBlocks,
   finalizeVisibleMessages,
@@ -24,7 +25,6 @@ import {
   readJsonLines,
   readTrimmedString,
   statOrNull,
-  stripInjectedUserContext,
   type JsonRecord,
   type RawVisibleMessage,
 } from "./sessionImportUtils.js";
@@ -109,7 +109,7 @@ export function extractPiConversation(
 
     const acceptedTypes = role === "user" ? ["text", "input_text"] : ["text"];
     const text = extractTextFromContentBlocks(message.content, acceptedTypes);
-    const visible = role === "user" ? stripInjectedUserContext(text) : text;
+    const visible = role === "user" ? dropInjectedUserMessage(text) : text;
     if (!visible) {
       continue;
     }

@@ -281,6 +281,16 @@ describe("外部来源会话解析器", () => {
     expect((await zcode.scan()).map((candidate) => candidate.sessionId)).toEqual(["own-task"]);
   });
 
+  it("ZCode：fixture 家目录没有 SQLite 库时，枚举结果与纯 JSON 时代一致", async () => {
+    const { zcode } = await loadFixtureAdapters();
+
+    // fixture home 下不存在 `.zcode/cli/db/db.sqlite`，SQLite 分支必须安静退化成空集，
+    // 不能抛异常、也不能凭空多出候选——否则「检测到 N 条」会与真实可导入条数脱节。
+    expect(await zcode.listSessionFiles()).toEqual([
+      fixturePath(".zcode", "v2", "sessions", "fedcba987654", "own-task.json"),
+    ]);
+  });
+
   it("DeepSeek Harness：runtime-context 注入与 reasoning 不进正文，同 turn 的 step 合并", async () => {
     const { extractDeepseekHarnessConversation } = await loadFixtureAdapters();
     const { readJsonLines } = await import(
@@ -397,6 +407,64 @@ describe("会话正文清洗", () => {
     );
   });
 
+  it("ZCode 裸文本注入整条丢弃，真实用户输入不受影响", async () => {
+    const { dropInjectedUserMessage } = await import(
+      "../src/main/externalImport/sessionImportUtils.js"
+    );
+
+    // 整条即注入 → 丢弃
+    expect(
+      dropInjectedUserMessage(
+        "The TodoWrite tool hasn't been used recently. If you're working on tasks that would benefit from the todo list, use it.",
+      ),
+    ).toBeNull();
+    expect(
+      dropInjectedUserMessage("Available agent types for the Agent tool:\n- documents:visual-designer"),
+    ).toBeNull();
+    expect(
+      dropInjectedUserMessage("This session is being continued from a previous conversation."),
+    ).toBeNull();
+    expect(
+      dropInjectedUserMessage('<task-notification>\n<task-id>x</task-id>\n</task-notification>'),
+    ).toBeNull();
+    // 工具回执：整条就是 "Called the <tool> tool …" + 工具输出行，无用户文本 → 整条丢弃
+    expect(
+      dropInjectedUserMessage(
+        "Called the Read tool with the following input:\n1\tline one\n2\tline two",
+      ),
+    ).toBeNull();
+    // fork 通知
+    expect(
+      dropInjectedUserMessage("This session was forked from a previous session message.\nparentSession=x"),
+    ).toBeNull();
+
+    // 真实用户输入 → 原样保留
+    expect(dropInjectedUserMessage("继续")).toBe("继续");
+    expect(dropInjectedUserMessage("请完全按照附件UI效果来")).toBe("请完全按照附件UI效果来");
+    expect(
+      dropInjectedUserMessage("Note: D:\\BaiduNetdiskDownload\\demo\\lesson.mp4"),
+    ).toBe("Note: D:\\BaiduNetdiskDownload\\demo\\lesson.mp4");
+
+    // 注入块 + 人话混排 → 只剥块，保留人话
+    expect(
+      dropInjectedUserMessage("真问题\n<system-reminder>注入</system-reminder>"),
+    ).toBe("真问题");
+  });
+
+  it("连续助手消息用空行分隔，与消息内 text part 拼接口径一致", async () => {
+    const { finalizeVisibleMessages } = await import(
+      "../src/main/externalImport/sessionImportUtils.js"
+    );
+    const messages = finalizeVisibleMessages(
+      [
+        { role: "assistant", content: "第一段", timestamp: 1_000 },
+        { role: "assistant", content: "第二段", timestamp: 1_100 },
+      ],
+      500,
+    );
+    expect(messages.map((message) => message.content)).toEqual(["第一段\n\n第二段"]);
+  });
+
   it("连续助手消息合并成一条，缺失的时间戳按单调不减补齐", async () => {
     const { finalizeVisibleMessages } = await import(
       "../src/main/externalImport/sessionImportUtils.js"
@@ -411,7 +479,7 @@ describe("会话正文清洗", () => {
       500,
     );
 
-    expect(messages.map((message) => message.content)).toEqual(["问", "第一段第二段", "再问"]);
+    expect(messages.map((message) => message.content)).toEqual(["问", "第一段\n\n第二段", "再问"]);
     // 首条助手没有时间戳 → 继承 user 的时间；末条 user 也没有 → 继续单调推进。
     expect(messages.map((message) => message.timestamp)).toEqual([1_000, 1_500, 1_500]);
   });

@@ -11,7 +11,7 @@ import type {
 } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TID_CHAT_SEND_BUTTON } from "@quin/shared";
-import { ArrowUpIcon, Hand, XIcon } from "lucide-react";
+import { Hand, SendIcon, XIcon } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";
 import { Spinner } from "@/components/ui/spinner.js";
@@ -467,7 +467,7 @@ export function ChatPromptEditor({
                   aria-label={submitLabel}
                   className="gap-1 rounded-lg bg-brand text-ui-base text-foreground-inverse hover:bg-brand/80"
                 >
-                  {submitting ? <Spinner className="size-4" /> : <ArrowUpIcon className="size-4" />}
+                  {submitting ? <Spinner className="size-4" /> : <SendIcon className="size-4" />}
                   <span className="sr-only">{submitLabel}</span>
                 </Button>
               </ControlHintTooltip>

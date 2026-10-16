@@ -763,7 +763,7 @@ const enUS: Record<string, string> = {
   "quickPick.command.community": "Community",
   "quickPick.command.productDocs": "Product docs",
   "quickPick.command.login": "Connect",
-  "quickPick.command.logout": "Disconnect",
+  "quickPick.command.logout": "Sign out",
   "commandCenter.placeholder": "Search actions, tasks, or files",
   "commandCenter.open": "Search",
   "commandCenter.noResults": "No related results",
@@ -1162,8 +1162,8 @@ const enUS: Record<string, string> = {
 
   // App header
   "app.currentTheme": "Current: {theme}",
-  "app.login": "Connect",
-  "app.logout": "Disconnect",
+  "app.login": "Not signed in",
+  "app.logout": "Sign out",
   "logout.confirm.title": "Disconnect and restart Quin Work?",
   "logout.confirm.descriptionWithRunningSessions":
     "{count} session(s) are currently running. Disconnecting will interrupt them and restart the app.",
@@ -1175,7 +1175,7 @@ const enUS: Record<string, string> = {
   "sidebar.profile.copyUserId": "Click to copy user ID",
   "sidebar.profile.userIdCopied": "User ID copied",
   "sidebar.profile.userIdCopyFailed": "Copy failed. Please try again",
-  "sidebar.profile.notLoggedIn": "Connect",
+  "sidebar.profile.notLoggedIn": "Not signed in",
   "app.selectFile": "Select a file to get started",
   "app.workspace": "Workspace",
   "browser.title": "Browser",
