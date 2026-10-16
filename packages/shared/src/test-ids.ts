@@ -873,3 +873,9 @@ export const TID_SETTINGS_IDENTITY_OPEN_DIRECTORY = "settings-identity-open-dire
 export const TID_SETTINGS_IDENTITY_EXPORT = "settings-identity-export";
 /** 称呼与身份（FR-19）：导入身份文件 */
 export const TID_SETTINGS_IDENTITY_IMPORT = "settings-identity-import";
+
+// 智能优化提示词（Prompt Polish）按钮（v4 composer 工具行，语音输入左侧）。
+export const TID_V4_PROMPT_POLISH_BUTTON = "v4-prompt-polish-button";
+export const TID_V4_PROMPT_POLISH_ICON = "v4-prompt-polish-icon";
+export const TID_V4_PROMPT_POLISH_RESET_ICON = "v4-prompt-polish-reset-icon";
+export const TID_V4_PROMPT_POLISH_CANCEL_BUTTON = "v4-prompt-polish-cancel-button";

@@ -388,6 +388,7 @@ export * from "./voice-global-hotkey.js";
 export * from "./canvas-board.js";
 
 export * from "./web-push.js";
+export * from "./prompt-polish.js";
 export { API_KEY_USAGE_SCENE, type ApiKeyCreationUsageScene } from "./api-key-usage-scene.js";
 export {
   projectAccessTokenFingerprint,
