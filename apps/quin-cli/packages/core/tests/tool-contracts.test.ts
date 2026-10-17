@@ -101,7 +101,9 @@ const SOURCE_DERIVED_READ_SHORT_DESCRIPTION = [
   "- Results are returned using cat -n format, with line numbers starting at 1",
   "- Reads images (PNG, JPG, …) and presents them visually.",
   // video 输入一期新增能力行：Read 支持读取视频作为模型输入。
-  "- Reads videos (MP4, MOV, WEBM, …) and presents them as video input (subject to Quin Work's video input limit).",
+  // 品牌口径（品牌迁移轮次 2）：跟随实现（src/tool/handlers/read.ts "Quin's video input limit"），
+  // Agent 自称 "Quin"，产品对外名 "Quin Work" 属桌面/web 层。
+  "- Reads videos (MP4, MOV, WEBM, …) and presents them as video input (subject to Quin's video input limit).",
   "- Reading a directory, a missing file, or an empty file returns an error or system reminder rather than content.",
   "- Do NOT re-read a file you just edited to verify — Edit/Write would have errored if the change failed, and the harness tracks file state for you.",
 ].join("\n");

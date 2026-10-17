@@ -256,7 +256,8 @@ describe("runtime agent listing", () => {
       throw new Error("Agent is hidden");
     });
     respond.mockImplementation(async (request) => {
-      if (JSON.stringify(request.messages).includes("create a detailed summary")) {
+      // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
+      if (JSON.stringify(request.messages).includes("Create a handoff summary")) {
         compactCount++;
         return result;
       }
@@ -278,7 +279,7 @@ describe("runtime agent listing", () => {
     expect(ordinaryCount).toBe(trigger === CompactTrigger.Auto ? 4 : 5);
     expect(definitions).not.toHaveBeenCalled();
     const ordinary = requests.filter(
-      (r) => !JSON.stringify(r.messages).includes("create a detailed summary"),
+      (r) => !JSON.stringify(r.messages).includes("Create a handoff summary"),
     );
     expect(
       ordinary.every(

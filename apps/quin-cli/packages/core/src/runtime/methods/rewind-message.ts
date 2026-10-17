@@ -733,6 +733,8 @@ async function rebuildConversationDerivedState(
   ).length;
   this.currentTurnFileChanges = new Map();
   this.autoCompactConsecutiveFailures = 0;
+  // rewind 后历史已变，防抖基线作废。
+  this.lastAutoCompactedTokenCount = undefined;
 }
 
 function isRewindableUserPrompt(message: MessageWithParts): boolean {

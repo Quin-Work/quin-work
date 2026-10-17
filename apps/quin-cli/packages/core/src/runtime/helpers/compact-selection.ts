@@ -1,13 +1,9 @@
 import {
-  COMPACT_PROMPT_TOO_LONG_RETRY_MARKER,
   CompactTrigger,
-  MAX_COMPACT_PROMPT_TOO_LONG_RETRIES,
   countContextPrefixMessages,
   estimateMessageTokens,
   modelMessageContentToText,
-  traceContextToLogContext,
 } from "../deps.js";
-import type { TraceContext } from "../deps.js";
 import {
   cloneRuntimeMessageEntry,
   isRuntimeAttachmentEntry,
@@ -15,10 +11,6 @@ import {
 } from "../../agent/message-history.js";
 import { groupByAssistantStartedRounds } from "../../compact/rounds.js";
 import { buildProviderRequestMessages } from "./provider-request-messages.js";
-
-interface CompactRetryLogger {
-  warn(message: string, context?: Record<string, unknown>): void;
-}
 
 export interface CompactEntrySelection {
   entriesForSummary: RuntimeMessageEntry[];
@@ -164,48 +156,6 @@ export function estimateRuntimeEntryTokens(
   return estimateMessageTokens(providerMessages);
 }
 
-export function truncateCompactSummaryRequestEntriesAfterPromptTooLong(options: {
-  attempt: number;
-  cause: unknown;
-  entriesForSummary: readonly RuntimeMessageEntry[];
-  logger?: CompactRetryLogger;
-  traceContext: TraceContext;
-  useMidConversationSystem?: boolean;
-}): RuntimeMessageEntry[] | null {
-  if (options.attempt >= MAX_COMPACT_PROMPT_TOO_LONG_RETRIES) {
-    options.logger?.warn("Compact summary prompt was too long; retry limit reached", {
-      ...traceContextToLogContext(options.traceContext),
-      attempt: options.attempt,
-      event: "compact.prompt_too_long.retry_limit",
-      maxAttempts: MAX_COMPACT_PROMPT_TOO_LONG_RETRIES,
-      module: "core.runtime",
-      remainingMessages: options.entriesForSummary.length,
-    });
-    return null;
-  }
-
-  const truncated = truncateRuntimeEntriesForCompactRetry(
-    options.entriesForSummary,
-    options.cause,
-    { useMidConversationSystem: options.useMidConversationSystem },
-  );
-  if (!truncated) {
-    return null;
-  }
-
-  options.logger?.warn("Compact summary prompt was too long; retrying with older rounds dropped", {
-    ...traceContextToLogContext(options.traceContext),
-    attempt: options.attempt + 1,
-    droppedMessages: options.entriesForSummary.length - truncated.length,
-    event: "compact.prompt_too_long.retry",
-    maxAttempts: MAX_COMPACT_PROMPT_TOO_LONG_RETRIES,
-    module: "core.runtime",
-    remainingMessages: truncated.length,
-  });
-
-  return truncated;
-}
-
 function splitRuntimeEntriesForCompactSelection(
   inputEntries: readonly RuntimeMessageEntry[],
   trigger: CompactTrigger,
@@ -276,64 +226,6 @@ function estimateCompactGroupTokens(
   );
 }
 
-function truncateRuntimeEntriesForCompactRetry(
-  entries: readonly RuntimeMessageEntry[],
-  promptTooLongCause: unknown,
-  options: { useMidConversationSystem?: boolean } = {},
-): RuntimeMessageEntry[] | null {
-  const prefix: RuntimeMessageEntry[] = [];
-  let index = 0;
-  while (index < entries.length && isRuntimeContextPrefixEntry(entries[index]!)) {
-    prefix.push(cloneRuntimeEntry(entries[index]!));
-    index += 1;
-  }
-
-  let candidates = entries.slice(index);
-  if (candidates[0] && isCompactPromptTooLongRetryMarker(candidates[0])) {
-    candidates = candidates.slice(1);
-  }
-
-  const groups = groupRuntimeEntriesByCompactRound(candidates);
-  if (groups.length < 2) return null;
-
-  const tokenGap = getPromptTooLongTokenGap(promptTooLongCause);
-  let dropCount = 0;
-  if (tokenGap !== undefined) {
-    let droppedTokens = 0;
-    for (const group of groups) {
-      droppedTokens += estimateRuntimeEntryTokens(group, {
-        useMidConversationSystem: options.useMidConversationSystem,
-      });
-      dropCount += 1;
-      if (droppedTokens >= tokenGap) break;
-    }
-  } else {
-    dropCount = Math.max(1, Math.floor(groups.length * 0.2));
-  }
-
-  dropCount = Math.min(dropCount, groups.length - 1);
-  if (dropCount < 1) return null;
-
-  const sliced = groups.slice(dropCount).flat().map(cloneRuntimeEntry);
-  if (sliced.length === 0) return null;
-
-  const needsMarker = sliced[0] && runtimeEntryRole(sliced[0]) === "assistant";
-  return [
-    ...prefix,
-    ...(needsMarker
-      ? [
-          {
-            message: {
-              role: "user" as const,
-              content: COMPACT_PROMPT_TOO_LONG_RETRY_MARKER,
-            },
-          },
-        ]
-      : []),
-    ...sliced,
-  ];
-}
-
 function isRuntimeContextPrefixEntry(entry: RuntimeMessageEntry): boolean {
   if (isRuntimeAttachmentEntry(entry)) {
     return entry.metadata.source === "context_prefix" || entry.metadata.source === "skills_listing";
@@ -346,14 +238,6 @@ function isRuntimeContextPrefixEntry(entry: RuntimeMessageEntry): boolean {
   return modelMessageContentToText(entry.message.content)
     .trimStart()
     .startsWith("<system-reminder>");
-}
-
-function isCompactPromptTooLongRetryMarker(entry: RuntimeMessageEntry): boolean {
-  if (isRuntimeAttachmentEntry(entry)) return false;
-  return (
-    entry.message.role === "user" &&
-    modelMessageContentToText(entry.message.content) === COMPACT_PROMPT_TOO_LONG_RETRY_MARKER
-  );
 }
 
 function groupRuntimeEntriesByCompactRound(

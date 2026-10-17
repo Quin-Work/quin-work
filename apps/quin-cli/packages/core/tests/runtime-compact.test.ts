@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createTestModelSelection } from "./test-model-selection.js";
 import { createTestModelFormatProperties } from "./test-runtime-model.js";
 import {
@@ -315,7 +318,8 @@ describe("runtime compact helpers", () => {
       },
     ];
 
-    expect(estimateCurrentModelInputTokens(messages, [undefined])).toBe(14);
+    // 口径切换：Kimi 口径（ASCII 4:1）下 40 个 ASCII = ceil(40/4) = 10。
+    expect(estimateCurrentModelInputTokens(messages, [undefined])).toBe(10);
   });
 
   it.each([undefined, 0] as const)(
@@ -365,56 +369,46 @@ describe("runtime compact helpers", () => {
   });
 
   it("builds the compact prompt used by active compaction", () => {
+    // Kimi 复刻（Task 3）：9 段式模板与 TEXT ONLY 前置/后置段整体退役，
+    // buildCompactPrompt 切换为 Kimi 交接摘要模板（函数名保留兼容调用方）。
     const fullPrompt = buildCompactPrompt("Keep exact file paths.");
 
-    expect(fullPrompt).toContain("CRITICAL: Respond with TEXT ONLY. Do NOT call any tools.");
-    expect(fullPrompt).toContain("Tool calls will be REJECTED and will waste your only turn");
-    expect(fullPrompt).toContain(
-      "Preserve any security-relevant instructions or constraints verbatim",
-    );
-    expect(fullPrompt).toContain(
-      "Chronologically analyze each message and section of the conversation.",
-    );
-    expect(fullPrompt).toContain("full code snippets");
-    expect(fullPrompt).toContain("Here's an example of how your output should be structured:");
-    expect(fullPrompt).toContain(
-      "There may be additional summarization instructions provided in the included context.",
-    );
-    expect(fullPrompt).toContain("Current Work");
-    expect(fullPrompt).toContain("Optional Next Step");
-    expect(fullPrompt).toContain("Additional Instructions:\nKeep exact file paths.");
-
-    expect(fullPrompt).toContain("Tool calls will be rejected and you will fail the task.");
+    expect(fullPrompt).toContain("Create a handoff summary");
+    expect(fullPrompt).toContain("Respond with text only. Do not call any tools");
+    expect(fullPrompt).toContain("same language the conversation has been using");
+    expect(fullPrompt).toContain("do not transcribe it");
+    expect(fullPrompt).toContain("Optional user instruction:\nKeep exact file paths.");
   });
 
   it("formats compact summaries and continuation messages with the fixed continuation shape", () => {
-    expect(formatCompactSummary("<analysis>scratch</analysis><summary>abc</summary>")).toBe(
-      "Summary:\nabc",
-    );
+    // Kimi 复刻（Task 3）：formatCompactSummary 仅剥 <summary> 标签保留内容并归一化空行，
+    // 不再剥 <analysis>、不再加 "Summary:\n" 前缀（9 段式输出结构退役）。
+    expect(formatCompactSummary("<analysis>scratch</analysis><summary>abc</summary>")).toBe("abc");
     expect(
       formatCompactSummary(
         "<ANALYSIS>upper scratch</ANALYSIS><analysis>second scratch</analysis><SUMMARY>abc</SUMMARY>",
       ),
-    ).toBe("<ANALYSIS>upper scratch</ANALYSIS><SUMMARY>abc</SUMMARY>");
+    ).toBe(
+      "<ANALYSIS>upper scratch</ANALYSIS><analysis>second scratch</analysis><SUMMARY>abc</SUMMARY>",
+    );
     expect(
       formatCompactSummary(
         "<analysis>first</analysis><analysis>second</analysis><summary>abc</summary>",
       ),
-    ).toBe("<analysis>second</analysis>Summary:\nabc");
+    ).toBe("abc");
 
-    const continuation = buildCompactSummaryMessage("Summary:\nabc", {
-      replStateCleared: true,
-      suppressFollowup: true,
-      transcriptPath: "/tmp/session.jsonl",
+    // Kimi 复刻（Task 3）：buildCompactSummaryMessage = KIMI_SUMMARY_PREFIX + 摘要 +（可选）恢复脚注；
+    // 旧 options（replStateCleared / suppressFollowup / transcriptPath）随 9 段式退役，
+    // continuation 语义由 Task 6 的 compaction_continuation attachment 承担、
+    // transcriptPath 语义由 Task 7 的恢复脚注承担。
+    const continuation = buildCompactSummaryMessage("abc", {
+      recoveryFooter: "## Context Recovery\nwindow 1: lines 1-40",
     });
 
-    expect(continuation).toContain("ran out of context");
-    expect(continuation).toContain("covers the earlier portion");
-    expect(continuation).toContain("read the full transcript at: /tmp/session.jsonl");
-    expect(continuation).toContain(
-      "Variables defined in REPL calls before this point are no longer accessible — redefine any you still need.",
-    );
-    expect(continuation).toContain("Resume directly — do not acknowledge the summary");
+    expect(continuation).toContain("has been compacted");
+    expect(continuation).toContain("verify that yourself");
+    expect(continuation).toContain("abc");
+    expect(continuation).toContain("## Context Recovery\nwindow 1: lines 1-40");
   });
 
   it("selects auto compact recent context on assistant-message boundaries", () => {
@@ -580,8 +574,9 @@ describe("AgentRuntime manual compact", () => {
         modelFactory: createTestModelFactory({
           properties: { supportsMidConversationSystem: false },
           async generateText(request) {
+            // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
             const isCompact = providerContentToText(request.messages.at(-1)?.content).includes(
-              "create a detailed summary",
+              "Create a handoff summary",
             );
             if (isCompact) compactRequests.push(request);
             return {
@@ -620,7 +615,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 isCompact,
                 maxOutputTokens: request.options?.maxOutputTokens,
@@ -658,7 +653,7 @@ describe("AgentRuntime manual compact", () => {
     const modelImplementation = {
       async generateText(request: ModelRequest): Promise<ModelResult> {
         const isCompact = providerContentToText(request.messages.at(-1)?.content).includes(
-          "create a detailed summary",
+          "Create a handoff summary",
         );
         if (isCompact) {
           compactCalls.push({
@@ -675,7 +670,7 @@ describe("AgentRuntime manual compact", () => {
       },
       async *streamText(request: ModelRequest): AsyncGenerator<ModelStreamEvent> {
         const isCompact = providerContentToText(request.messages.at(-1)?.content).includes(
-          "create a detailed summary",
+          "Create a handoff summary",
         );
         if (isCompact) {
           compactCalls.push({
@@ -757,7 +752,7 @@ describe("AgentRuntime manual compact", () => {
               const requestText = request.messages
                 .map((message) => providerContentToText(message.content))
                 .join("\n");
-              const isCompact = requestText.includes("create a detailed summary");
+              const isCompact = requestText.includes("Create a handoff summary");
               const isNotification = requestText.includes("<task-notification>");
               const kind = isCompact
                 ? "compact"
@@ -861,7 +856,7 @@ describe("AgentRuntime manual compact", () => {
               });
 
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 return {
                   finishReason: "stop",
                   providerMetadata: undefined,
@@ -945,8 +940,10 @@ describe("AgentRuntime manual compact", () => {
     expect(compactRequest?.toolNames).toEqual(requests[0]?.toolNames);
     expect(compactRequest?.toolNames.length).toBeGreaterThan(0);
     expect(compactRequest?.messages.at(-1)?.content).toContain("keep file paths");
+    // Kimi 复刻（Task 3）：旧 9 段式的 NO_TOOLS 前置段退役，text-only 约束改由
+    // Kimi 模板末段自带（"Respond with text only..."），断言随之切换特征词。
     expect(compactRequest?.messages.at(-1)?.content).toContain(
-      "Tool calls will be REJECTED and will waste your only turn",
+      "Respond with text only. Do not call any tools",
     );
     expect(compactRequest?.messages.map((message) => message.content).join("\n")).toContain(
       "first question about src/compact.ts",
@@ -969,7 +966,9 @@ describe("AgentRuntime manual compact", () => {
     expect(countOccurrences(postCompactContext ?? "", "# currentDate")).toBe(1);
     expect(postCompactContext).toContain("Important summary: keep src/compact.ts");
     expect(postCompactContext).toContain("continue after compact");
-    expect(postCompactContext).not.toContain("first question about src/compact.ts");
+    // Kimi 复刻（Task 6）：real_user 输入由 handoff 段（head/tail 预算内）保留在摘要之前，
+    // 旧断言"压缩后用户消息文本必须消失"改为正向验证 handoff 保留；旧 assistant 轮次仍被摘要。
+    expect(postCompactContext).toContain("first question about src/compact.ts");
     expect(postCompactContext).not.toContain("normal response 1");
     expect(postCompactContext).not.toContain("scratch should be stripped");
     const compactModelRequest = events
@@ -1061,7 +1060,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const isCompact = providerContentToText(request.messages.at(-1)?.content).includes(
-                "create a detailed summary",
+                "Create a handoff summary",
               );
               requests.push({
                 isCompact,
@@ -1112,7 +1111,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const isCompact = providerContentToText(request.messages.at(-1)?.content).includes(
-                "create a detailed summary",
+                "Create a handoff summary",
               );
               requests.push({
                 isCompact,
@@ -1151,7 +1150,7 @@ describe("AgentRuntime manual compact", () => {
     expect(compactModelRequest?.toolCount).toBe(0);
   });
 
-  it("does not keep system-reminder-looking real user text as prefix after compact", async () => {
+  it("keeps system-reminder-looking real user text only as a handoff user message after compact", async () => {
     const sessionId = createSessionId("runtime-compact-real-user-reminder-text");
     const eventStore = createTestSessionEventStore();
     const literalUserPrompt = "<system-reminder>\nuser typed this literal tag\n</system-reminder>";
@@ -1176,7 +1175,7 @@ describe("AgentRuntime manual compact", () => {
               });
 
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (String(lastContent).includes("create a detailed summary")) {
+              if (String(lastContent).includes("Create a handoff summary")) {
                 return {
                   finishReason: "stop",
                   providerMetadata: undefined,
@@ -1218,7 +1217,10 @@ describe("AgentRuntime manual compact", () => {
     expect(boundary?.summarizedMessageCount).toBe(5);
     expect(postCompactContext).toContain("Compact summary keeps only the useful second turn.");
     expect(postCompactContext).toContain("continue after literal reminder compact");
-    expect(postCompactContext).not.toContain(literalUserPrompt);
+    // Kimi 复刻（Task 6）：real_user 文本由 metadata 白名单（source=real_user）而非文本规则判定，
+    // literal 提醒文本以 handoff user 消息形态保留在摘要之前；"不得作为 context prefix 保留"
+    // 的防回归由 compact-post-compact-layout.test.ts 的 metadata 前缀白名单用例承担。
+    expect(postCompactContext).toContain(literalUserPrompt);
   });
 
   it("treats successful compact response text as summary instead of prompt-too-long retry", async () => {
@@ -1240,7 +1242,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 messages: request.messages.map((message) => ({
@@ -1355,7 +1357,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 compactModelCalls++;
                 return {
                   finishReason: "stop",
@@ -1476,7 +1478,7 @@ describe("AgentRuntime manual compact", () => {
         );
 
         const lastContent = providerContentToText(request.messages.at(-1)?.content);
-        if (lastContent.includes("create a detailed summary")) {
+        if (lastContent.includes("Create a handoff summary")) {
           return {
             finishReason: "stop",
             text: "<summary>Resume summary keeps packages/core/src/runtime.ts and pending tests.</summary>",
@@ -1509,7 +1511,9 @@ describe("AgentRuntime manual compact", () => {
     );
 
     await runtime.executeTurn("old request that should be summarized");
-    await runtime.executeTurn("old detail that must not replay verbatim");
+    // Task 9（A7）审查移交：测试数据改名——该消息在 handoff 段按原文保留，旧名
+    // "must not replay verbatim" 语义已反转，容易误导后来者。
+    await runtime.executeTurn("old detail kept verbatim in handoff");
     await runtime.executeTurn("/compact preserve runtime path", undefined, {
       inputId: "command-compact-persisted",
     });
@@ -1592,8 +1596,172 @@ describe("AgentRuntime manual compact", () => {
       .join("\n");
     expect(postResumeContext).toContain("Resume summary keeps packages/core/src/runtime.ts");
     expect(postResumeContext).toContain("continue after resume");
-    expect(postResumeContext).not.toContain("old request that should be summarized");
-    expect(postResumeContext).not.toContain("old detail that must not replay verbatim");
+    // Kimi 复刻（Task 7）：handoff 段把预算内的 real_user 原话固化到 boundary 之后，
+    // 冷恢复按原文重建——两条旧请求分别是 head/tail 保留对象，不再断言"不回放"。
+    expect(postResumeContext).toContain("old request that should be summarized");
+    expect(postResumeContext).toContain("old detail kept verbatim in handoff");
+    // stale 历史保护的准确定位：被摘要的 assistant 回复在 resume 后不得回放。
+    expect(postResumeContext).not.toContain("normal response 1");
+  });
+
+  // Task 9（A2）审查移交：前缀校验失败重试的集成测试。
+  // 场景 = compact 执行期间 canonical 历史被 replaceMessages 改写 → isHistorySafeToCompact
+  // 校验失败（retryable）→ 第二 attempt 以新快照重建 selection 后成功。
+  // 断言：(a) 不留孤儿旁车 JSONL（boundaryId 在 attempt 循环外，同 id 覆盖写）；
+  // (b) 第二 attempt 成功（compact×2 请求后正常继续）；(c) boundaryId 不变。
+  it("retries auto compact on a fresh snapshot when canonical history is rewritten mid-compaction", async () => {
+    const sessionId = createSessionId("runtime-compact-history-rewritten-retry");
+    // 旁车 JSONL 落到临时目录，测试内直接断言目录内容（模式同 compact-recovery-log.test.ts）。
+    const recoveryRoot = await mkdtemp(join(tmpdir(), "quin-compact-retry-"));
+    const store = Object.assign(createRecordingSessionStore(), {
+      async getSessionStorageLocation() {
+        return recoveryRoot;
+      },
+    });
+    const autoEvents: SessionEvent[] = [];
+    const requests: Array<Array<{ role: string; content: string }>> = [];
+    let normalResponseCount = 0;
+    let compactRequestCount = 0;
+    let runtimeRef:
+      | {
+          messageHistory: {
+            borrowReadOnlyRuntimeEntries(): readonly RuntimeMessageEntry[];
+            replaceMessages(messages: readonly RuntimeMessageEntry[]): void;
+          };
+        }
+      | undefined;
+
+    const modelImplementation = {
+      async generateText(request) {
+        requests.push(
+          request.messages.map((message) => ({
+            role: message.role,
+            content: providerContentToText(message.content),
+          })),
+        );
+
+        const lastContent = providerContentToText(request.messages.at(-1)?.content);
+        if (lastContent.includes("Create a handoff summary")) {
+          compactRequestCount += 1;
+          if (compactRequestCount === 1) {
+            // 注入点（对现有 mock 模式侵入最小）：第一次摘要请求在途时改写 canonical
+            // 历史，模拟压缩期间的宿主并发改写。克隆最后一条 entry 并改写内容 → 引用
+            // 与旧快照不等 → 前缀校验失败。注意纯追加不会触发校验失败（前缀语义允许
+            // 尾部增长），必须改写既有元素。
+            const current = runtimeRef!.messageHistory.borrowReadOnlyRuntimeEntries();
+            const rewritten = current.map((entry, index) =>
+              index === current.length - 1
+                ? {
+                    ...entry,
+                    message: {
+                      ...entry.message,
+                      content: "rewritten by host during compaction",
+                    },
+                  }
+                : entry,
+            );
+            runtimeRef!.messageHistory.replaceMessages(rewritten);
+          }
+          return {
+            finishReason: "stop",
+            text: "<summary>Retried compact keeps the conversation summary.</summary>",
+            usage: { inputTokens: 90, outputTokens: 10, totalTokens: 100 },
+          };
+        }
+
+        normalResponseCount++;
+        return {
+          finishReason: "stop",
+          text: `normal response ${normalResponseCount}`,
+          usage: { inputTokens: 2, outputTokens: 3, totalTokens: 5 },
+        };
+      },
+    };
+
+    const runtime = createTestAgentRuntime(
+      sessionId,
+      {
+        systemPrompt: "You are a compact retry test agent.",
+        workingDirectory: "/tmp/quin-runtime-compact-retry",
+      },
+      {
+        eventStore: createTestSessionEventStore(),
+        modelFactory: createTestModelFactory(
+          withStreamTextFromGenerateText(modelImplementation) as never,
+        ),
+        sessionStore: store,
+      },
+    );
+    runtimeRef = runtime as never;
+
+    // auto 触发保留最近 1 组，需要 3 组历史才能凑够"至少 2 组进摘要"的门槛。
+    await runtime.executeTurn("first round before retried compact");
+    await runtime.executeTurn("second round before retried compact");
+    await runtime.executeTurn("third round before retried compact");
+
+    const runtimeInternals = runtime as unknown as {
+      compactActiveConversation(
+        customInstructions: string | undefined,
+        traceContext: { traceId: string },
+        events: SessionEvent[],
+        options: {
+          compactReason: CompactReason;
+          phase: CompactPhase;
+          trigger: CompactTrigger;
+        },
+      ): Promise<{ displayText: string; outcome: string }>;
+    };
+
+    const result = await runtimeInternals.compactActiveConversation(
+      undefined,
+      { traceId: "trace-history-rewritten-compact" },
+      autoEvents,
+      {
+        compactReason: CompactReason.ContextLimit,
+        phase: CompactPhase.PreRequest,
+        trigger: CompactTrigger.Auto,
+      },
+    );
+
+    // (b) 校验失败命中 retryable 分支：第二次 attempt 以新快照成功，请求恰好 2 次。
+    expect(result.outcome).toBe("compacted");
+    expect(compactRequestCount).toBe(2);
+
+    // (c) boundaryId 不变：两次 attempt 各发一次 CompactBoundary 事件，共享同一 id。
+    const boundaryIds = new Set(
+      autoEvents
+        .filter((event) => event.type === SessionEventType.CompactBoundary)
+        .map((event) => (event.payload as CompactBoundaryPayload).boundaryId),
+    );
+    expect(boundaryIds.size).toBe(1);
+
+    // (a) 不留孤儿旁车 JSONL：两次 attempt 以同一 boundaryId 覆盖写，目录里只有一份。
+    const boundaryId = [...boundaryIds][0]!;
+    expect(await readdir(join(recoveryRoot, sessionId))).toEqual([`${boundaryId}.jsonl`]);
+
+    // (d) retry 残留收敛（最终审查遗留项 3，锁定 Task 8 固有权衡）：前缀校验失败发生在
+    // 摘要落盘之后，第一次 attempt 的摘要消息不会回滚——store 中存在两套摘要（两个
+    // summaryMessageId）；但两次 attempt 共享同一 operationId，续聊/冷恢复按"最后一个
+    // boundary"收敛到第二套，第一套成为无害孤儿（slice(boundaryIndex) 天然丢弃）。
+    const storedAfterRetry = await store.messages({ sessionID: sessionId });
+    const boundaryPartsAfterRetry = storedAfterRetry.flatMap((message) =>
+      message.parts.filter((part) => part.type === "compaction" && part.compactBoundary),
+    );
+    expect(boundaryPartsAfterRetry).toHaveLength(2);
+    expect(
+      new Set(
+        boundaryPartsAfterRetry.map((part) =>
+          part.type === "compaction" ? part.operationId : undefined,
+        ),
+      ),
+    ).toHaveLength(1);
+
+    // 重试成功后后续 turn 正常（不再产生额外 compact 请求）。
+    await runtime.executeTurn("continue after retried compact");
+    expect(compactRequestCount).toBe(2);
+    expect(normalResponseCount).toBe(4);
+
+    await rm(recoveryRoot, { recursive: true, force: true });
   });
 
   it("does not restore current todos as a post-compact reminder", async () => {
@@ -1621,7 +1789,7 @@ describe("AgentRuntime manual compact", () => {
                 })),
               );
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 return {
                   finishReason: "stop",
                   providerMetadata: undefined,
@@ -1714,7 +1882,7 @@ describe("AgentRuntime manual compact", () => {
                 })),
               );
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 return {
                   finishReason: "stop",
                   text: "<summary>Read-state compact summary.</summary>",
@@ -1827,7 +1995,7 @@ describe("AgentRuntime manual compact", () => {
           })),
         );
         const lastContent = providerContentToText(request.messages.at(-1)?.content);
-        if (lastContent.includes("create a detailed summary")) {
+        if (lastContent.includes("Create a handoff summary")) {
           return {
             finishReason: "stop",
             text: "<summary>Persisted read reminder summary.</summary>",
@@ -1925,7 +2093,7 @@ describe("AgentRuntime manual compact", () => {
       }) {
         requests.push({ messages: request.messages });
         const lastContent = providerContentToText(request.messages.at(-1)?.content);
-        if (lastContent.includes("create a detailed summary")) {
+        if (lastContent.includes("Create a handoff summary")) {
           return {
             finishReason: "stop",
             text: "<summary>Compact summary keeps older conversation short.</summary>",
@@ -2404,7 +2572,7 @@ describe("AgentRuntime manual compact", () => {
     const modelImplementation = {
       async generateText(request) {
         const lastContent = providerContentToText(request.messages.at(-1)?.content);
-        if (lastContent.includes("create a detailed summary")) {
+        if (lastContent.includes("Create a handoff summary")) {
           return {
             finishReason: "stop",
             text: "<summary>Compacted immediately after resume.</summary>",
@@ -2502,7 +2670,7 @@ describe("AgentRuntime manual compact", () => {
             async generateText(request) {
               requestCount++;
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 expect(request.tools?.some((tool) => tool.name === "BadCompactTool")).toBe(true);
                 return {
                   finishReason: "tool-calls",
@@ -2574,7 +2742,7 @@ describe("AgentRuntime manual compact", () => {
             withStreamTextFromGenerateText({
               async generateText(request) {
                 const lastContent = providerContentToText(request.messages.at(-1)?.content);
-                if (lastContent.includes("create a detailed summary")) {
+                if (lastContent.includes("Create a handoff summary")) {
                   maxOutputTokens.push(request.options?.maxOutputTokens);
                   return {
                     finishReason: "stop",
@@ -2603,7 +2771,7 @@ describe("AgentRuntime manual compact", () => {
     },
   );
 
-  it("retries compact summaries with older rounds dropped when the compact prompt is too long", async () => {
+  it("retries compact summaries with history shrunk when the compact prompt is too long", async () => {
     const sessionId = createSessionId("runtime-compact-ptl-retry");
     const eventStore = createTestSessionEventStore();
     const requests: Array<{
@@ -2623,7 +2791,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 retry: (request as any).compactPromptTooLongRetry,
@@ -2688,19 +2856,26 @@ describe("AgentRuntime manual compact", () => {
 
     expect(compactResult.response).toBe("Compacted");
     expect(compactRequests).toHaveLength(2);
-    expect(compactModelRetries).toEqual([0, 1]);
+    // Task 8：truncation fallback 替换为比例收缩后，重试档位由 shrinkRatioIndex
+    // 跟踪，不再递增 compactPromptTooLongRetry 计数。
+    expect(compactModelRetries).toEqual([0, 0]);
     expect(boundary).toMatchObject({
       trigger: CompactTrigger.Manual,
-      summarizedMessageCount: 2,
+      // Task 8：比例收缩按 token 比例从最老条目丢起（此处 0.7 档丢 2 条），
+      // 保留条目多于原 truncation 的整轮丢弃。
+      summarizedMessageCount: 4,
     });
     expect(firstCompactContext).toContain("first compact ptl setup");
-    expect(retryCompactContext).not.toContain("first compact ptl setup");
-    expect(retryCompactContext).not.toContain("normal response 1");
-    expect(retryCompactContext).not.toContain("second compact ptl setup");
-    expect(retryCompactContext).toContain(COMPACT_PROMPT_TOO_LONG_RETRY_MARKER);
+    // Task 8：shrink 0.7 档在本场景从最老端收缩掉头部 prefix attachment（token
+    // 大头），四条真实对话全部保留；truncation 的 retry marker 不再插入。
+    expect(retryCompactContext).toContain("first compact ptl setup");
+    expect(retryCompactContext).toContain("normal response 1");
+    expect(retryCompactContext).toContain("second compact ptl setup");
+    expect(retryCompactContext).not.toContain(COMPACT_PROMPT_TOO_LONG_RETRY_MARKER);
     expect(retryCompactContext).toContain("normal response 2");
     expect(postCompactContext).toContain("PTL retry summary keeps the last assistant round");
-    expect(postCompactContext).not.toContain("first compact ptl setup");
+    // Kimi 复刻（Task 6）：最老 real_user 输入由 handoff head 段保留，不再要求消失。
+    expect(postCompactContext).toContain("first compact ptl setup");
   });
 
   it("retries compact summaries when the provider finish reason reports context overflow", async () => {
@@ -2721,7 +2896,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 messages: request.messages.map((message) => ({
@@ -2780,11 +2955,16 @@ describe("AgentRuntime manual compact", () => {
       .join("\n");
 
     expect(compactRequests).toHaveLength(2);
-    expect(compactModelRetries).toEqual([0, 1]);
+    // Task 8：比例收缩不递增 compactPromptTooLongRetry 计数。本场景 prefix 占
+    // token 大头，0.7 档从最老端逐条收缩至"至少保留 1 条"边界（只剩最新
+    // assistant 尾条）后请求即可通过。
+    expect(compactModelRetries).toEqual([0, 0]);
     expect(retryCompactContext).not.toContain("first finish reason compact setup");
-    expect(retryCompactContext).toContain("second finish reason compact setup");
+    expect(retryCompactContext).not.toContain("second finish reason compact setup");
+    expect(retryCompactContext).toContain("normal response 2");
     expect(postCompactContext).toContain("Finish reason retry summary keeps the newest setup");
-    expect(postCompactContext).not.toContain("first finish reason compact setup");
+    // Kimi 复刻（Task 6）：real_user 输入由 handoff 段保留，不再要求消失。
+    expect(postCompactContext).toContain("first finish reason compact setup");
   });
 
   it("retries compact summaries when length finish returns no text", async () => {
@@ -2805,7 +2985,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 messages: request.messages.map((message) => ({
@@ -2864,14 +3044,19 @@ describe("AgentRuntime manual compact", () => {
       .join("\n");
 
     expect(compactRequests).toHaveLength(2);
-    expect(compactModelRetries).toEqual([0, 1]);
+    // Task 8：比例收缩不递增 compactPromptTooLongRetry 计数。本场景 prefix 占
+    // token 大头，0.7 档从最老端逐条收缩至"至少保留 1 条"边界（只剩最新
+    // assistant 尾条）后请求即可通过。
+    expect(compactModelRetries).toEqual([0, 0]);
     expect(retryCompactContext).not.toContain("first empty length compact setup");
-    expect(retryCompactContext).toContain("second empty length compact setup");
+    expect(retryCompactContext).not.toContain("second empty length compact setup");
+    expect(retryCompactContext).toContain("normal response 2");
     expect(postCompactContext).toContain("Empty length retry summary keeps the newest setup");
-    expect(postCompactContext).not.toContain("first empty length compact setup");
+    // Kimi 复刻（Task 6）：real_user 输入由 handoff 段保留，不再要求消失。
+    expect(postCompactContext).toContain("first empty length compact setup");
   });
 
-  it("stops compact prompt-too-long retries after three older-round truncations", async () => {
+  it("stops compact prompt-too-long retries after three overflow shrink rounds", async () => {
     const sessionId = createSessionId("runtime-compact-ptl-retry-limit");
     const eventStore = createTestSessionEventStore();
     const requests: Array<"compact" | "normal"> = [];
@@ -2885,7 +3070,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push(isCompact ? "compact" : "normal");
 
               if (isCompact) {
@@ -2922,7 +3107,10 @@ describe("AgentRuntime manual compact", () => {
     const turnError = events.find((event) => event.type === SessionEventType.TurnError);
 
     expect(requests.filter((request) => request === "compact")).toHaveLength(4);
-    expect(compactModelRetries).toEqual([0, 1, 2, 3]);
+    // Kimi 复刻（Task 8）：truncation fallback 已替换为比例收缩（70% → 50% → 35%）。
+    // 比例收缩由独立 shrinkRatioIndex 跟踪档位，不递增 compactPromptTooLongRetry，
+    // 因此三次收缩重试的事件计数保持 0；档位耗尽后停止并抛 ModelContextExceeded。
+    expect(compactModelRetries).toEqual([0, 0, 0, 0]);
     expect(turnError?.payload).toMatchObject({
       error: { type: CoreErrorType.ModelContextExceeded },
     });
@@ -2945,7 +3133,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 return {
                   finishReason: "stop",
                   text: "<summary>summary that should be rolled back</summary>",
@@ -2999,7 +3187,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 return {
                   finishReason: "stop",
                   text: "<summary>summary whose reminders should be rolled back</summary>",
@@ -3096,7 +3284,7 @@ describe("AgentRuntime manual compact", () => {
               });
 
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 return {
                   finishReason: "stop",
                   text: "<summary>Auto summary preserves the latest user request and compact plan.</summary>",
@@ -3139,16 +3327,19 @@ describe("AgentRuntime manual compact", () => {
     expect(requests).toHaveLength(4);
     expect(requests[2]?.toolNames).toEqual(requests[0]?.toolNames);
     expect(requests[2]?.toolNames.length).toBeGreaterThan(0);
-    expect(requests[2]?.messages.at(-1)?.content).toContain("create a detailed summary");
+    expect(requests[2]?.messages.at(-1)?.content).toContain("Create a handoff summary");
+    // Kimi 复刻（Task 3）：旧 9 段式的 NO_TOOLS 前置段退役，text-only 约束改由
+    // Kimi 模板末段自带（"Respond with text only..."），断言随之切换特征词。
     expect(requests[2]?.messages.at(-1)?.content).toContain(
-      "Tool calls will be REJECTED and will waste your only turn",
+      "Respond with text only. Do not call any tools",
     );
     expect(requests[2]?.messages.at(-1)?.content).not.toContain(
       "RECENT portion of the conversation",
     );
     expect(compactRequest).not.toContain("continue with enough context to trigger auto compact");
     expect(boundary).toMatchObject({
-      autoCompactThreshold: 109,
+      // 阈值口径切换（Kimi 双条件）：floor((120 - 1) * 0.85) = 101，取代旧 effectiveWindow - buffer(109)。
+      autoCompactThreshold: 101,
       trigger: CompactTrigger.Auto,
       phase: CompactPhase.PreRequest,
       compactReason: CompactReason.ContextLimit,
@@ -3158,10 +3349,11 @@ describe("AgentRuntime manual compact", () => {
     expect(postCompactRequest).toContain("Auto summary preserves the latest user request");
     expect(postCompactRequest).toContain("continue with enough context to trigger auto compact");
     expect(postCompactRequest).not.toContain("Recent messages are preserved verbatim.");
-    expect(postCompactRequest).not.toContain(longPrompt);
+    // Kimi 复刻（Task 6）：tail 预算内的 real_user 长输入由 handoff 段保留，不再要求消失。
+    expect(postCompactRequest).toContain(longPrompt);
   });
 
-  it("retries auto compact up to three attempts before continuing the turn", async () => {
+  it("retries auto compact up to five attempts before continuing the turn", async () => {
     const sessionId = createSessionId("runtime-auto-compact-retry");
     const eventStore = createTestSessionEventStore();
     const requests: Array<{ kind: "compact" | "normal"; content: string; context: string }> = [];
@@ -3185,7 +3377,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 content: lastContent,
@@ -3199,7 +3391,7 @@ describe("AgentRuntime manual compact", () => {
                 return {
                   finishReason: "stop",
                   text:
-                    compactAttempts < 3
+                    compactAttempts < 5
                       ? ""
                       : "<summary>Auto retry summary preserves the second user request.</summary>",
                   usage: { inputTokens: 100, outputTokens: 10, totalTokens: 110 },
@@ -3238,10 +3430,12 @@ describe("AgentRuntime manual compact", () => {
     const postCompactRequest = requests.at(-1)?.context;
 
     expect(result.response).toBe("normal response 3");
-    expect(compactAttempts).toBe(3);
+    expect(compactAttempts).toBe(5);
     expect(requests.map((request) => request.kind)).toEqual([
       "normal",
       "normal",
+      "compact",
+      "compact",
       "compact",
       "compact",
       "compact",
@@ -3255,32 +3449,45 @@ describe("AgentRuntime manual compact", () => {
     expect(timelinePayloads).toEqual([
       expect.objectContaining({
         attempt: 1,
-        maxAttempts: 3,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Started,
         trigger: CompactTrigger.Auto,
       }),
       expect.objectContaining({
         attempt: 2,
-        maxAttempts: 3,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Retrying,
         trigger: CompactTrigger.Auto,
       }),
       expect.objectContaining({
         attempt: 3,
-        maxAttempts: 3,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Retrying,
         trigger: CompactTrigger.Auto,
       }),
       expect.objectContaining({
-        attempt: 3,
-        maxAttempts: 3,
+        attempt: 4,
+        maxAttempts: 5,
+        status: CompactTimelineStatus.Retrying,
+        trigger: CompactTrigger.Auto,
+      }),
+      expect.objectContaining({
+        attempt: 5,
+        maxAttempts: 5,
+        status: CompactTimelineStatus.Retrying,
+        trigger: CompactTrigger.Auto,
+      }),
+      expect.objectContaining({
+        attempt: 5,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Completed,
         trigger: CompactTrigger.Auto,
       }),
     ]);
     expect(postCompactRequest).toContain("Auto retry summary preserves the second user request");
     expect(postCompactRequest).toContain("continue after auto compact retry");
-    expect(postCompactRequest).not.toContain(longPrompt);
+    // Kimi 复刻（Task 6）：tail 预算内的 real_user 输入由 handoff 段保留，不再要求消失。
+    expect(postCompactRequest).toContain(longPrompt);
   });
 
   it("moves newer compact rounds into preserved context when auto compact prompt is too long", async () => {
@@ -3309,7 +3516,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               const context = request.messages
                 .map((message) => providerContentToText(message.content))
                 .join("\n");
@@ -3370,10 +3577,12 @@ describe("AgentRuntime manual compact", () => {
     expect(retryCompactContext).toContain("middle auto ptl setup");
     expect(retryCompactContext).not.toContain("latest auto ptl setup");
     expect(postCompactContext).toContain("Auto PTL summary covers earlier compact setup");
-    expect(postCompactContext).not.toContain("middle auto ptl setup");
+    // Kimi 复刻（Task 6）：middle/oldest real_user 输入由 handoff 段保留（tail 预算内），
+    // "中间轮次全文必须消失"的旧断言对用户消息不再成立；旧 assistant 轮次仍由摘要覆盖。
+    expect(postCompactContext).toContain("middle auto ptl setup");
     expect(postCompactContext).toContain("latest auto ptl setup");
     expect(postCompactContext).toContain("pending request after auto ptl retry");
-    expect(postCompactContext).not.toContain("oldest auto ptl setup");
+    expect(postCompactContext).toContain("oldest auto ptl setup");
     expect(boundary).toMatchObject({
       keptMessageCount: 4,
       summarizedMessageCount: 4,
@@ -3407,7 +3616,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               const context = request.messages
                 .map((message) => providerContentToText(message.content))
                 .join("\n");
@@ -3477,13 +3686,13 @@ describe("AgentRuntime manual compact", () => {
     expect(timelinePayloads).toEqual([
       expect.objectContaining({
         attempt: 1,
-        maxAttempts: 3,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Started,
         trigger: CompactTrigger.Auto,
       }),
       expect.objectContaining({
         attempt: 1,
-        maxAttempts: 3,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Completed,
         trigger: CompactTrigger.Auto,
       }),
@@ -3492,7 +3701,8 @@ describe("AgentRuntime manual compact", () => {
     expect(retryCompactContext).toContain("middle auto empty length setup");
     expect(retryCompactContext).not.toContain("latest auto empty length setup");
     expect(postCompactContext).toContain("Auto empty length retry summary covers earlier setup");
-    expect(postCompactContext).not.toContain("middle auto empty length setup");
+    // Kimi 复刻（Task 6）：middle real_user 输入由 handoff 段保留，不再要求消失。
+    expect(postCompactContext).toContain("middle auto empty length setup");
     expect(postCompactContext).toContain("latest auto empty length setup");
     expect(postCompactContext).toContain("pending request after auto empty length retry");
   });
@@ -3520,7 +3730,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({ kind: isCompact ? "compact" : "normal", content: lastContent });
 
               if (isCompact) {
@@ -3562,23 +3772,28 @@ describe("AgentRuntime manual compact", () => {
       .map((event) => event.payload as any);
 
     expect(result.response).toBe("normal response 3");
+    // Kimi 复刻（Task 8）：Auto 触发也开放比例收缩，内部链 = 首请求 + 三档收缩；
+    // 档位耗尽后抛 retryable: false 的 ModelContextExceeded，外层 attempt 循环不放大。
     expect(requests.map((request) => request.kind)).toEqual([
       "normal",
       "normal",
       "compact",
+      "compact",
+      "compact",
+      "compact",
       "normal",
     ]);
-    expect(compactModelRetries).toEqual([0]);
+    expect(compactModelRetries).toEqual([0, 0, 0, 0]);
     expect(timelinePayloads).toEqual([
       expect.objectContaining({
         attempt: 1,
-        maxAttempts: 3,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Started,
         trigger: CompactTrigger.Auto,
       }),
       expect.objectContaining({
         attempt: 1,
-        maxAttempts: 3,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Failed,
         trigger: CompactTrigger.Auto,
       }),
@@ -3608,7 +3823,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 messageCount: request.messages.length,
@@ -3654,7 +3869,8 @@ describe("AgentRuntime manual compact", () => {
       "normal",
     ]);
     expect(boundary).toMatchObject({
-      autoCompactThreshold: 109,
+      // 阈值口径切换（Kimi 双条件）：floor((120 - 1) * 0.85) = 101，取代旧 effectiveWindow - buffer(109)。
+      autoCompactThreshold: 101,
       trigger: CompactTrigger.Auto,
       phase: CompactPhase.PreRequest,
       compactReason: CompactReason.ContextLimit,
@@ -3705,7 +3921,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 messages: request.messages.map((message) => ({
@@ -4086,7 +4302,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 messages: request.messages.map((message) => ({
@@ -4156,11 +4372,13 @@ describe("AgentRuntime manual compact", () => {
     expect(compactRequest).not.toContain("trigger provider overflow");
     expect(compactRequest).toContain("second reactive compact setup");
     expect(postCompactRequest).toContain("Reactive summary keeps the latest overflow request");
-    expect(postCompactRequest).not.toContain("second reactive compact setup");
+    // Kimi 复刻（Task 6）：first/second real_user 输入由 handoff 段保留，不再要求消失；
+    // 旧 assistant 轮次（normal response 1）仍由摘要覆盖。
+    expect(postCompactRequest).toContain("second reactive compact setup");
     expect(postCompactRequest).toContain("normal response 2");
     expect(postCompactRequest).toContain("trigger provider overflow");
     expect(postCompactRequest).not.toContain("Recent messages are preserved verbatim.");
-    expect(postCompactRequest).not.toContain("first reactive compact setup");
+    expect(postCompactRequest).toContain("first reactive compact setup");
     expect(postCompactRequest).not.toContain("normal response 1");
   });
 
@@ -4185,7 +4403,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 context: request.messages
@@ -4244,7 +4462,8 @@ describe("AgentRuntime manual compact", () => {
     expect(postCompactRequest).toContain("fourth reactive gap setup");
     expect(postCompactRequest).toContain("normal response 4");
     expect(postCompactRequest).toContain("trigger reactive gap overflow");
-    expect(postCompactRequest).not.toContain("third reactive gap setup");
+    // Kimi 复刻（Task 6）：third real_user 输入由 handoff 段保留，不再要求消失。
+    expect(postCompactRequest).toContain("third reactive gap setup");
   });
 
   it("does not preserve extra reactive groups when the initial gap is covered by the latest tail", async () => {
@@ -4267,7 +4486,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push({
                 kind: isCompact ? "compact" : "normal",
                 context: request.messages
@@ -4332,7 +4551,7 @@ describe("AgentRuntime manual compact", () => {
     const modelImplementation = {
       async generateText(request) {
         const lastContent = providerContentToText(request.messages.at(-1)?.content);
-        const isCompact = lastContent.includes("create a detailed summary");
+        const isCompact = lastContent.includes("Create a handoff summary");
         requests.push({
           kind: isCompact ? "compact" : "normal",
           messages: request.messages.map((message) => ({
@@ -4394,11 +4613,14 @@ describe("AgentRuntime manual compact", () => {
       .at(-1)
       ?.messages.map((message) => message.content)
       .join("\n");
+    // Kimi 复刻（Task 6）：trigger real_user 消息同时出现在 handoff 段（摘要之前）与 preserved
+    // 最近组，indexOf 首现位置提前导致顺序断言失效；改为单独验证存在性，
+    // 顺序断言仅保留 [摘要 → preserved assistant → readState reminder]。
+    expect(postCompactContext).toContain("trigger reactive resume overflow");
     expect(
       indexOrder(postCompactContext ?? "", [
         "Reactive resume summary",
         "normal response 2",
-        "trigger reactive resume overflow",
         `Called the Read tool with the following input: {"file_path":"${readFilePath}"}`,
       ]),
     ).toBe(true);
@@ -4426,7 +4648,8 @@ describe("AgentRuntime manual compact", () => {
       .join("\n");
 
     expect(postResumeContext).toContain("Reactive resume summary");
-    expect(postResumeContext).not.toContain("second reactive resume setup");
+    // Kimi 复刻（Task 7）：setup 原话属于 handoff head/tail 保留对象，冷恢复按原文重建。
+    expect(postResumeContext).toContain("second reactive resume setup");
     expect(postResumeContext).toContain("normal response 2");
     expect(postResumeContext).toContain("trigger reactive resume overflow");
     expect(postResumeContext).toContain(
@@ -4435,16 +4658,20 @@ describe("AgentRuntime manual compact", () => {
     expect(postResumeContext).toContain("1\texport const reactiveResume = 42;");
     expect(postResumeContext).not.toContain("Recent file read before compact");
     expect(postResumeContext).toContain("continue after reactive compact resume");
+    // Kimi 布局对齐（最终审查 Critical 修复）：冷恢复 handoff 段已重排到摘要之前，
+    // "trigger reactive resume overflow" 的 handoff tail 副本首现位置提前到摘要之前，
+    // 与 live 侧（上方 postCompact 断言）同样的 indexOf 首现问题——从顺序数组中移除，
+    // 仅单独验证存在性；顺序断言保留 [摘要 → preserved assistant → preserved user →
+    // Read reminder → 后续输入]。preserved 副本仍在 handoff 之后，以下顺序不受影响。
     expect(
       indexOrder(postResumeContext ?? "", [
         "Reactive resume summary",
         "normal response 2",
-        "trigger reactive resume overflow",
         `Called the Read tool with the following input: {"file_path":"${readFilePath}"}`,
         "continue after reactive compact resume",
       ]),
     ).toBe(true);
-    expect(postResumeContext).not.toContain("first reactive resume setup");
+    expect(postResumeContext).toContain("first reactive resume setup");
     expect(postResumeContext).not.toContain("normal response 1");
   });
 
@@ -4459,7 +4686,7 @@ describe("AgentRuntime manual compact", () => {
     const modelImplementation = {
       async generateText(request) {
         const lastContent = providerContentToText(request.messages.at(-1)?.content);
-        const isCompact = lastContent.includes("create a detailed summary");
+        const isCompact = lastContent.includes("Create a handoff summary");
         requests.push({
           kind: isCompact ? "compact" : "normal",
           messages: request.messages.map((message) => ({
@@ -4598,7 +4825,8 @@ describe("AgentRuntime manual compact", () => {
     expect(postResumeContext).toContain("Auto summary covers the earlier setup only");
     expect(postResumeContext).toContain("normal response 2");
     expect(postResumeContext).toContain("pending user request after model-only context");
-    expect(postResumeContext).not.toContain("second summarized setup");
+    // Kimi 复刻（Task 7）：second summarized setup 属于 handoff tail 保留对象，冷恢复按原文重建。
+    expect(postResumeContext).toContain("second summarized setup");
     expect(postResumeContext).toContain("model-only continuation before pending");
   });
 
@@ -4622,7 +4850,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               requests.push(isCompact ? "compact" : "normal");
               continueCounts.push(countContinuePrompts(request.messages));
 
@@ -4688,7 +4916,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              const isCompact = lastContent.includes("create a detailed summary");
+              const isCompact = lastContent.includes("Create a handoff summary");
               const context = request.messages
                 .map((message) => providerContentToText(message.content))
                 .join("\n");
@@ -4781,7 +5009,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 compactAttempts++;
                 return {
                   finishReason: "stop",
@@ -4857,7 +5085,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 compactAttempts++;
                 return {
                   finishReason: "stop",
@@ -4935,7 +5163,7 @@ describe("AgentRuntime manual compact", () => {
           },
           async *streamText(request: ModelRequest): AsyncGenerator<ModelStreamEvent> {
             const lastContent = providerContentToText(request.messages.at(-1)?.content);
-            if (lastContent.includes("create a detailed summary")) {
+            if (lastContent.includes("Create a handoff summary")) {
               compactAttempts++;
               yield { id: "compact-summary", type: "text_start" };
               yield {
@@ -5024,7 +5252,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 compactAttempts++;
                 return {
                   finishReason: "stop",
@@ -5136,7 +5364,7 @@ describe("AgentRuntime manual compact", () => {
               const context = request.messages
                 .map((message) => providerContentToText(message.content))
                 .join("\n");
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 compactAttempts++;
                 return {
                   finishReason: "stop",
@@ -5241,7 +5469,7 @@ describe("AgentRuntime manual compact", () => {
               const context = request.messages
                 .map((message) => providerContentToText(message.content))
                 .join("\n");
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 compactAttempts++;
                 return {
                   finishReason: "stop",
@@ -5345,7 +5573,7 @@ describe("AgentRuntime manual compact", () => {
               const context = request.messages
                 .map((message) => providerContentToText(message.content))
                 .join("\n");
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 compactAttempts++;
                 return {
                   finishReason: "stop",
@@ -5453,7 +5681,7 @@ describe("AgentRuntime manual compact", () => {
               const context = request.messages
                 .map((message) => providerContentToText(message.content))
                 .join("\n");
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 compactAttempts++;
                 return {
                   finishReason: "stop",
@@ -5564,7 +5792,7 @@ describe("AgentRuntime manual compact", () => {
     await runtime.executeTurn("second " + "large context ".repeat(20));
 
     expect(requests).toHaveLength(2);
-    expect(requests.some((content) => content.includes("create a detailed summary"))).toBe(false);
+    expect(requests.some((content) => content.includes("Create a handoff summary"))).toBe(false);
   });
 
   it("stops retrying auto compact after consecutive failures reach the circuit breaker", async () => {
@@ -5589,7 +5817,7 @@ describe("AgentRuntime manual compact", () => {
           withStreamTextFromGenerateText({
             async generateText(request) {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
-              if (lastContent.includes("create a detailed summary")) {
+              if (lastContent.includes("Create a handoff summary")) {
                 compactAttempts++;
                 return {
                   finishReason: "stop",
@@ -5616,7 +5844,7 @@ describe("AgentRuntime manual compact", () => {
     await runtime.executeTurn("fourth circuit breaker prompt");
 
     const events = await eventStore.getEvents(sessionId);
-    expect(compactAttempts).toBe(6);
+    expect(compactAttempts).toBe(10);
     expect(normalAttempts).toBe(4);
     expect(
       events
@@ -5624,13 +5852,13 @@ describe("AgentRuntime manual compact", () => {
         .map((event) => event.payload as any),
     ).toEqual([
       expect.objectContaining({
-        attempt: 3,
-        maxAttempts: 3,
+        attempt: 5,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Failed,
       }),
       expect.objectContaining({
-        attempt: 3,
-        maxAttempts: 3,
+        attempt: 5,
+        maxAttempts: 5,
         status: CompactTimelineStatus.Failed,
       }),
     ]);

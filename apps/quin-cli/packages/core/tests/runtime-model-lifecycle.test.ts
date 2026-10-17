@@ -493,7 +493,8 @@ describe("Agent Runtime Model lifecycle", () => {
           },
           async generateText(request: ModelRequest): Promise<ModelResult> {
             const requestText = JSON.stringify(request.messages);
-            const compactRequest = requestText.includes("create a detailed summary");
+            // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
+            const compactRequest = requestText.includes("Create a handoff summary");
             callsByModel.push(`${modelSelection.modelId}:${compactRequest ? "compact" : "normal"}`);
             if (compactRequest) {
               return result(modelSelection, {

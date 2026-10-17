@@ -238,7 +238,9 @@ describe("Todo113 第二轮：原厂、聚合、快照必须有独立正确配�
       release.config.providerConfigRules.templateRules.find((t) => t.templateId === id)!.config
         .builtinModelIds;
     for (const t of release.config.providerConfigRules.templateRules) {
-      for (const id of t.config.builtinModelIds)
+      // 本地端点模板（local-*）不带内置模型成员（builtinModelIds 缺省），
+      // 逐成员配对校验对它们天然为空集，跳过即可。
+      for (const id of t.config.builtinModelIds ?? [])
         expect(
           release.config.modelConfigRules.templateModelRules.filter(
             (r) => r.templateId === t.templateId && r.modelId === id,

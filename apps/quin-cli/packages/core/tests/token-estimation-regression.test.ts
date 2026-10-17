@@ -12,7 +12,8 @@ describe("token estimation regression", () => {
 
     expect(ESTIMATED_TOKEN_CHAR_DIVISOR).toBe(3);
     expect(estimateTokens(text)).toBe(4);
-    expect(estimateMessageTokens([{ role: "user", content: text }])).toBe(4);
+    // 口径切换：estimateMessageTokens 改用 Kimi 口径（ASCII 4:1），10 个 ASCII 字符 = ceil(10/4) = 3。
+    expect(estimateMessageTokens([{ role: "user", content: text }])).toBe(3);
   });
 
   it("counts each tool call name and serialized input without counting its id", () => {
@@ -32,11 +33,12 @@ describe("token estimation regression", () => {
         input: undefined,
       },
     ];
-    const estimatedCharacters =
-      content.length +
+    // 口径切换：Kimi 口径（ASCII 4:1）下 content 与每个 toolCall 分段估算后再求和。
+    const estimatedTokens =
+      Math.ceil(content.length / 4) +
       toolCalls.reduce(
         (total, toolCall) =>
-          total + (toolCall.name + JSON.stringify(toolCall.input ?? {})).length,
+          total + Math.ceil((toolCall.name + JSON.stringify(toolCall.input ?? {})).length / 4),
         0,
       );
 
@@ -48,7 +50,7 @@ describe("token estimation regression", () => {
           toolCalls,
         },
       ]),
-    ).toBe(Math.ceil(estimatedCharacters / ESTIMATED_TOKEN_CHAR_DIVISOR));
+    ).toBe(estimatedTokens);
   });
 
   it("falls back to an empty object for non-JSON-safe tool call inputs", () => {
@@ -58,8 +60,9 @@ describe("token estimation regression", () => {
       { id: "bigint-input", name: "BigIntTool", input: 1n },
       { id: "circular-input", name: "CircularTool", input: circularInput },
     ];
-    const estimatedCharacters = toolCalls.reduce(
-      (total, toolCall) => total + `${toolCall.name}{}`.length,
+    // 口径切换：Kimi 口径（ASCII 4:1）下每个 toolCall 分段估算后再求和。
+    const estimatedTokens = toolCalls.reduce(
+      (total, toolCall) => total + Math.ceil(`${toolCall.name}{}`.length / 4),
       0,
     );
 
@@ -71,23 +74,25 @@ describe("token estimation regression", () => {
           toolCalls,
         },
       ]),
-    ).toBe(Math.ceil(estimatedCharacters / ESTIMATED_TOKEN_CHAR_DIVISOR));
+    ).toBe(estimatedTokens);
   });
 
   it("uses tool call inputs in local auto-compact decisions", () => {
     const toolCall = {
       name: "Bash",
-      input: { command: "x".repeat(300) },
+      // 口径切换：Kimi 口径（ASCII 4:1）下 300 字符不再越过旧阈值，加长到 400；
+      // 阈值口径切换（Kimi 双条件）：85% 线变为 floor(199 * 0.85) = 169，再加长到 800 以保留触发意图。
+      input: { command: "x".repeat(800) },
     };
     const messages = [
       { role: "user", content: "old context" },
       { role: "assistant", content: "", toolCalls: [toolCall] },
     ];
+    // 口径切换：Kimi 口径（ASCII 4:1）分段估算，ceil(11/4) + ceil(818/4) = 3 + 205 = 208 ≥ 阈值 169。
     const estimatedTokenCount =
-      Math.ceil(messages[0]!.content.length / ESTIMATED_TOKEN_CHAR_DIVISOR) +
+      Math.ceil(messages[0]!.content.length / 4) +
       Math.ceil(
-        (toolCall.name + JSON.stringify(toolCall.input)).length /
-          ESTIMATED_TOKEN_CHAR_DIVISOR,
+        (toolCall.name + JSON.stringify(toolCall.input)).length / 4,
       );
 
     expect(

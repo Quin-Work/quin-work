@@ -37,6 +37,10 @@ export const SYSTEM_REMINDER_PERSISTED_SOURCES = [
   "selection_side_chat",
   "queued_system_notification",
   "shell_environment_change",
+  // Kimi 复刻：压缩交接注记。elision 位于 handoff 段、随 handoffEntries 固化；
+  // continuation 位于摘要之后、随 postCompactReminderEntries 固化。两者冷恢复均按原文重建。
+  "compaction_elision",
+  "compaction_continuation",
 ] as const;
 
 export const SYSTEM_REMINDER_PER_REQUEST_SOURCES = [
@@ -174,6 +178,20 @@ const SYSTEM_REMINDER_DESCRIPTORS: Record<SystemReminderSource, DescriptorShape>
     "sr.shell_environment_change",
   ),
   diagnostics: descriptor("mid_turn_event", "mid_turn_event", true, "sr.diagnostics"),
+  // Kimi 复刻：压缩后用户消息中间省略注记，位于保留的 head 与 tail 用户消息之间。
+  compaction_elision: descriptor(
+    "history_continuity",
+    "resume_history",
+    true,
+    "sr.compaction_elision",
+  ),
+  // Kimi 复刻：压缩完成继续提醒，位于摘要消息之后。
+  compaction_continuation: descriptor(
+    "history_continuity",
+    "resume_history",
+    true,
+    "sr.compaction_continuation",
+  ),
   // 第四批 4a-0（2026-09-12）：原 plugin_ui_state 源已删除，插件给模型的信息改走 ui/update-model-context。
 };
 

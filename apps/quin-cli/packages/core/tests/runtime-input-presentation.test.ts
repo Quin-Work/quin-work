@@ -1,3 +1,7 @@
+// 品牌口径说明（品牌迁移轮次 2）：fixtures/runtime-input-presentation.json 中的期望文本已
+// 跟随实现（src/system-reminder/incoming-message.ts）统一为 Agent 自称 "Quin"
+// （"This is how Quin surfaces…"、"Another Quin session…"）；产品对外名 "Quin Work" 属
+// 桌面/web 层，不进系统注入文案。JSON fixture 本身不支持注释，口径说明落在本文件。
 import { cloneMessageForFork } from "../src/runtime/helpers/steering.js";
 import { createMessageId, createSessionId } from "@quin/contracts";
 import { findLatestMemoryRecallQuery } from "../src/memory/recall/index.js";

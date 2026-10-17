@@ -76,7 +76,9 @@ describe("MCS published capability boundaries", () => {
       ).toBe(true);
       for (const negative of [
         `${baseUrl}extra`,
-        baseUrl.replace("quin.z.ai", "quin.z.ai.evil.example"),
+        // 品牌迁移后站点端点已从 quin.z.ai 迁到 www.quinwork.com，
+        // 负样本同步改为对当前域名追加不受信后缀（域名不同则 siteRule 不得命中）。
+        baseUrl.replace("www.quinwork.com", "www.quinwork.com.evil.example"),
       ]) {
         expect(
           rules.resolve({

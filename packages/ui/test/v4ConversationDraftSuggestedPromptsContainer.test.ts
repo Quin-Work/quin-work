@@ -55,6 +55,16 @@ function render(ui: ReactNode) {
 
 vi.mock("@/components/ui/toast.js", () => ({ dismissToast, toast }));
 
+/*
+ * 品牌迁移口径（2026-10 官方插件市场 ID 收敛轮）：
+ * 官方插件市场 id 已按用户要求与 ZCode 插件市场对齐为 "zcode-plugins-official"
+ * （@quin/shared 的 QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID，plugin-marketplaces.ts 带
+ * @brand-check-exempt 注释）。推荐插入链路在 resolveDraftSuggestedPluginFlowStage 里
+ * 以该常量精确对照 result.marketplace 判定信任边界，fixture 若仍写旧 id
+ * "quin-plugins-official" 会被判 unavailable、一律退化为纯文本插入（不拼 mention、
+ * 不弹安装确认 Popover）。本文件全部旧 id 已整体替换为新 id，行为断言不变。
+ */
+
 // 推荐容器新增共享偏好读取；单测沿用独立 hook mock，避免依赖真实 ServiceProvider。
 vi.mock("@/hooks/useSettingService.js", () => {
   const value = {
@@ -236,8 +246,8 @@ const clientScenesResponse = {
               id: "document-skills",
               type: "plugin",
               contents: {
-                cn: "document-skills@quin-plugins-official",
-                en: "document-skills@quin-plugins-official",
+                cn: "document-skills@zcode-plugins-official",
+                en: "document-skills@zcode-plugins-official",
               },
               descs: { cn: "", en: "" },
               labels: { cn: "文档技能", en: "Document skills" },
@@ -262,18 +272,18 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
     getPluginReferenceCatalog.mockResolvedValue({ authority: "workspace", plugins: [] });
     resolveSuggestedPluginReference.mockReset();
     resolveSuggestedPluginReference.mockResolvedValue({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "unavailable",
       diagnostics: [],
     });
     installPlugin.mockReset();
     installPlugin.mockResolvedValue({
-      dependencyClosure: ["document-skills@quin-plugins-official"],
+      dependencyClosure: ["document-skills@zcode-plugins-official"],
       installedPlugins: [
         {
-          id: "document-skills@quin-plugins-official",
+          id: "document-skills@zcode-plugins-official",
           name: "document-skills",
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           enabled: true,
           scope: "user",
         },
@@ -502,9 +512,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
 
     act(() => {
       settleResolution({
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         status: "ready",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "document-skills",
         sourceTrust: "official",
         icon: "https://cdn.example/document-skills.svg",
@@ -518,13 +528,13 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
           .composerTextInsertRequest,
       ).toEqual({
         requestId: 1,
-        text: `[@文档技能](plugin://document-skills@quin-plugins-official) ${pluginPrompt}`,
+        text: `[@文档技能](plugin://document-skills@zcode-plugins-official) ${pluginPrompt}`,
         mention: expect.objectContaining({
-          id: "plugin:document-skills@quin-plugins-official",
+          id: "plugin:document-skills@zcode-plugins-official",
           category: "plugins",
-          value: "document-skills@quin-plugins-official",
+          value: "document-skills@zcode-plugins-official",
           data: {
-            pluginId: "document-skills@quin-plugins-official",
+            pluginId: "document-skills@zcode-plugins-official",
             icon: "https://cdn.example/document-skills.svg",
           },
         }),
@@ -535,7 +545,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
       workspacePath,
       workspaceIdentity,
       remoteSessionId: "remote-runtime",
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       operationId: expect.any(String),
       clientMode: "desktop-continuous",
       deliveryKind: "desktop-continuous",
@@ -549,9 +559,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
   it("uses the default Plugin icon when trusted resolution has no listing icon", async () => {
     const workspacePath = "/tmp/suggested-prompt-plugin-icon-fallback";
     resolveSuggestedPluginReference.mockResolvedValue({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "ready",
-      marketplace: "quin-plugins-official",
+      marketplace: "zcode-plugins-official",
       pluginName: "document-skills",
       sourceTrust: "official",
       diagnostics: [],
@@ -564,7 +574,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
       expect(
         useQuinSessionStore.getState().getWorkspaceState(workspacePath).composerTextInsertRequest
           ?.mention?.data,
-      ).toEqual({ pluginId: "document-skills@quin-plugins-official" }),
+      ).toEqual({ pluginId: "document-skills@zcode-plugins-official" }),
     );
     expect(getPluginReferenceCatalog).not.toHaveBeenCalled();
   });
@@ -594,7 +604,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
   it("rejects an actionable result that does not attest the canonical official source", async () => {
     const workspacePath = "/tmp/suggested-prompt-untrusted-result";
     resolveSuggestedPluginReference.mockResolvedValue({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "ready",
       marketplace: "personal",
       pluginName: "document-skills",
@@ -632,9 +642,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
     await act(async () => {
       advanceComposerDraftRevision(workspacePath);
       settleResolution({
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         status: "missing",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "document-skills",
         sourceTrust: "official",
         diagnostics: [],
@@ -653,17 +663,17 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
     const workspaceIdentity = "ssh://host/tmp/suggested-prompt-missing";
     resolveSuggestedPluginReference
       .mockResolvedValueOnce({
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         status: "missing",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "document-skills",
         sourceTrust: "official",
         diagnostics: [],
       })
       .mockResolvedValueOnce({
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         status: "ready",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "document-skills",
         sourceTrust: "official",
         icon: "https://cdn.example/document-skills.svg",
@@ -704,7 +714,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
         workspaceIdentity,
         remoteSessionId: "remote-runtime",
         pluginName: "document-skills",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         scope: "user",
         operationId: expect.any(String),
       }),
@@ -728,7 +738,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
       useQuinSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
         .composerTextInsertRequest?.mention?.data,
     ).toEqual({
-      pluginId: "document-skills@quin-plugins-official",
+      pluginId: "document-skills@zcode-plugins-official",
       icon: "https://cdn.example/document-skills.svg",
     });
     expect(screen.queryByText("安装成功")).toBeNull();
@@ -793,9 +803,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
 
     act(() => {
       settleResolution({
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         status: "missing",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "document-skills",
         sourceTrust: "official",
         diagnostics: [],
@@ -823,17 +833,17 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
     const workspacePath = "/tmp/suggested-prompt-disabled";
     resolveSuggestedPluginReference
       .mockResolvedValueOnce({
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         status: "disabled",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "document-skills",
         sourceTrust: "official",
         diagnostics: [],
       })
       .mockResolvedValueOnce({
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         status: "ready",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "document-skills",
         sourceTrust: "official",
         icon: "https://cdn.example/document-skills.svg",
@@ -873,7 +883,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
     await waitFor(() =>
       expect(setPluginEnabled).toHaveBeenCalledWith({
         workspacePath,
-        pluginId: "document-skills@quin-plugins-official",
+        pluginId: "document-skills@zcode-plugins-official",
         enabled: true,
         operationId: expect.any(String),
       }),
@@ -904,9 +914,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
   it("replaces the persistent enablement Popover with failure and never calls toast", async () => {
     const workspacePath = "/tmp/suggested-prompt-enable-failed";
     resolveSuggestedPluginReference.mockResolvedValue({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "disabled",
-      marketplace: "quin-plugins-official",
+      marketplace: "zcode-plugins-official",
       pluginName: "document-skills",
       sourceTrust: "official",
       diagnostics: [],
@@ -929,9 +939,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
     async (status) => {
       const workspacePath = `/tmp/suggested-prompt-${status}-confirmation-outside`;
       resolveSuggestedPluginReference.mockResolvedValue({
-        stableId: "document-skills@quin-plugins-official",
+        stableId: "document-skills@zcode-plugins-official",
         status,
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "document-skills",
         sourceTrust: "official",
         diagnostics: [],
@@ -996,9 +1006,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
   it("closes a confirmation and still applies the recommendation clicked outside it", async () => {
     const workspacePath = "/tmp/suggested-prompt-confirmation-outside-recommendation";
     resolveSuggestedPluginReference.mockResolvedValue({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "missing",
-      marketplace: "quin-plugins-official",
+      marketplace: "zcode-plugins-official",
       pluginName: "document-skills",
       sourceTrust: "official",
       diagnostics: [],
@@ -1027,9 +1037,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
     const workspacePath = "/tmp/suggested-prompt-install-failed";
     let settleInstall!: (value: Record<string, unknown>) => void;
     resolveSuggestedPluginReference.mockResolvedValue({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "missing",
-      marketplace: "quin-plugins-official",
+      marketplace: "zcode-plugins-official",
       pluginName: "document-skills",
       sourceTrust: "official",
       diagnostics: [],
@@ -1084,7 +1094,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
       expect.objectContaining({
         error: "offline",
         operationId: expect.any(String),
-        pluginId: "document-skills@quin-plugins-official",
+        pluginId: "document-skills@zcode-plugins-official",
         workspaceKey: workspacePath,
       }),
     );
@@ -1103,9 +1113,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
     const workspacePath = "/tmp/suggested-prompt-install-timeout";
     let settleLateInstall!: (value: Record<string, unknown>) => void;
     resolveSuggestedPluginReference.mockResolvedValue({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "missing",
-      marketplace: "quin-plugins-official",
+      marketplace: "zcode-plugins-official",
       pluginName: "document-skills",
       sourceTrust: "official",
       diagnostics: [],
@@ -1175,7 +1185,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
         expect.objectContaining({
           error: "安装超时",
           operationId: expect.any(String),
-          pluginId: "document-skills@quin-plugins-official",
+          pluginId: "document-skills@zcode-plugins-official",
           workspaceKey: workspacePath,
         }),
       );
@@ -1185,12 +1195,12 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
 
       await act(async () => {
         settleLateInstall({
-          dependencyClosure: ["document-skills@quin-plugins-official"],
+          dependencyClosure: ["document-skills@zcode-plugins-official"],
           installedPlugins: [
             {
-              id: "document-skills@quin-plugins-official",
+              id: "document-skills@zcode-plugins-official",
               name: "document-skills",
-              marketplace: "quin-plugins-official",
+              marketplace: "zcode-plugins-official",
               enabled: true,
               scope: "user",
             },
@@ -1214,7 +1224,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
   it("keeps the pure prompt and does not offer installation when refresh fails closed", async () => {
     const workspacePath = "/tmp/suggested-prompt-refresh-failed";
     resolveSuggestedPluginReference.mockResolvedValue({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "unavailable",
       diagnostics: [
         {
@@ -1251,9 +1261,9 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
     let resolveOld!: (value: Record<string, unknown>) => void;
     let resolveCancel!: (value: Record<string, unknown>) => void;
     resolveSuggestedPluginReference.mockResolvedValue({
-      stableId: "document-skills@quin-plugins-official",
+      stableId: "document-skills@zcode-plugins-official",
       status: "missing",
-      marketplace: "quin-plugins-official",
+      marketplace: "zcode-plugins-official",
       pluginName: "document-skills",
       sourceTrust: "official",
       diagnostics: [],
@@ -1316,12 +1326,12 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
 
     await act(async () => {
       resolveOld({
-        dependencyClosure: ["document-skills@quin-plugins-official"],
+        dependencyClosure: ["document-skills@zcode-plugins-official"],
         installedPlugins: [
           {
-            id: "document-skills@quin-plugins-official",
+            id: "document-skills@zcode-plugins-official",
             name: "document-skills",
-            marketplace: "quin-plugins-official",
+            marketplace: "zcode-plugins-official",
             enabled: true,
             scope: "user",
           },

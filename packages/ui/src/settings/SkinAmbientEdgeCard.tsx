@@ -91,7 +91,7 @@ export function SkinAmbientEdgeCard({
                   type="button"
                   title={palette.name}
                   onClick={() => setColors([...palette.colors])}
-                  className="flex h-6 w-10 overflow-hidden rounded border border-border"
+                  className="flex h-6 w-10 overflow-hidden rounded border border-border transition-colors hover:border-border-hover"
                 >
                   {palette.colors.map((color) => (
                     <span key={color} className="h-full flex-1" style={{ background: color }} />

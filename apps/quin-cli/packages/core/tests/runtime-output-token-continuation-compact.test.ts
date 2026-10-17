@@ -65,7 +65,8 @@ describe("output-token continuation with Compact", () => {
         modelFactory: createTestModelFactory({
           async generateText(request: any, observation) {
             const text = requestText(request.messages);
-            const compact = text.includes("create a detailed summary");
+            // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
+            const compact = text.includes("Create a handoff summary");
             requests.push({
               compact,
               model: `${observation.model.providerId}/${observation.model.modelId}`,
@@ -153,7 +154,7 @@ describe("output-token continuation with Compact", () => {
         modelAdapter: {
           async generateText(request: any) {
             const text = requestText(request.messages);
-            const compact = text.includes("create a detailed summary");
+            const compact = text.includes("Create a handoff summary");
             requests.push({ compact, text });
             if (compact) {
               return stopResult("<summary>Reactive recovery summary.</summary>", 100, 5);
@@ -211,7 +212,7 @@ describe("output-token continuation with Compact", () => {
         eventStore,
         modelAdapter: {
           async generateText(request: any) {
-            const compact = requestText(request.messages).includes("create a detailed summary");
+            const compact = requestText(request.messages).includes("Create a handoff summary");
             if (compact) {
               compactCallCount += 1;
               return stopResult("<summary>Keep the recovery count.</summary>", 100, 5);
@@ -291,7 +292,9 @@ describe("output-token continuation with Compact", () => {
             enabled: true,
             keepRecentToolResults: 1,
             minTokenSavings: 1,
-            thresholdTokens: 3_500,
+            // 口径切换：Kimi 口径（ASCII 4:1）下本地估算缩小约 3/4，
+            // 抬高触发阈值以保住"第 3 轮不触发、Continue 后第 4 轮触发"的用例窗口。
+            thresholdTokens: 4_000,
           },
           summaryReserveTokens: 0,
         },
@@ -334,7 +337,8 @@ describe("output-token continuation with Compact", () => {
               });
               return {
                 finishReason: "length",
-                text: "A ".repeat(2_000),
+                // 口径切换：Kimi 口径（ASCII 4:1）下加大该文本，确保 Continue 后的本地增量估算仍越过 microcompact 阈值。
+                text: "A ".repeat(6_000),
                 usage: { inputTokens: 2_000, outputTokens: 1, totalTokens: 2_001 },
               };
             }

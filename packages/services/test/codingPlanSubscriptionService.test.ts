@@ -9,6 +9,16 @@ import {
 import { ZaiCodingPlanSubscriptionProvider } from "../src/coding-plan-subscription/zaiCodingPlanSubscriptionProvider.js";
 import { createCodingPlanSubscriptionService } from "../src/coding-plan-subscription/codingPlanSubscriptionService.js";
 
+/*
+ * 品牌迁移口径（2026-10 域名收敛轮）：
+ * Z.ai 官方业务网关已随 FR-4.14/D3 切断，zai family 的业务/支付/企业接口基址统一收敛到
+ * 自有代理域名 www.quinwork.com（@quin/shared 的 resolveZaiBusinessBaseUrl 默认
+ * DEFAULT_QUIN_ENDPOINT_ORIGIN，且 TEST_QUIN_ENDPOINT_ORIGIN 与生产同值，
+ * QUIN_ENV=test 不再回退 api.z.ai）。本文件原断言中的 https://api.z.ai/** 均为旧域名期望，
+ * 已整体替换为 https://www.quinwork.com/**；接口路径、鉴权与 body 断言不变。
+ * 显式环境变量 QUIN_BUSINESS_BASE_URL 仍可覆盖基址（自部署场景）。
+ */
+
 function createJsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -475,7 +485,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     expect(result.productList).toHaveLength(1);
     expect(apiClient.request).toHaveBeenCalledTimes(1);
     expect(apiClient.request).toHaveBeenCalledWith(
-      "https://api.z.ai/api/biz/pay/batch-preview",
+      "https://www.quinwork.com/api/biz/pay/batch-preview",
       expect.objectContaining({
         method: "POST",
         headers: {
@@ -486,11 +496,11 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     );
   });
 
-  it("QUIN_ENV=test 时 Z.ai Coding Plan 业务接口使用 api.z.ai", async () => {
+  it("QUIN_ENV=test 时 Z.ai Coding Plan 业务接口跟随自有业务基址 www.quinwork.com", async () => {
     vi.stubEnv("QUIN_ENV", "test");
-    // 修复原因：开发机若设了 ZAI_BUSINESS_BASE_URL=https://api.z.ai，
-    // resolveZaiBusinessBaseUrl 会优先读它，覆盖 QUIN_ENV fallback，导致断言不稳定。
-    vi.stubEnv("ZAI_BUSINESS_BASE_URL", "");
+    // 修复原因：开发机若设了 QUIN_BUSINESS_BASE_URL，resolveZaiBusinessBaseUrl 会优先读它，
+    // 覆盖 QUIN_ENV fallback，导致断言不稳定（旧变量名 ZAI_BUSINESS_BASE_URL 已不被实现读取）。
+    vi.stubEnv("QUIN_BUSINESS_BASE_URL", "");
     const apiClient: ApiClient = {
       request: vi.fn(async (input) => {
         const url = String(input);
@@ -565,14 +575,14 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
     });
 
     expect(vi.mocked(apiClient.request).mock.calls.map((call) => String(call[0]))).toEqual([
-      "https://api.z.ai/api/biz/pay/batch-preview",
-      "https://api.z.ai/api/biz/product/info?productId=zai-product-pro",
-      "https://api.z.ai/api/biz/pay/zai-preview",
-      "https://api.z.ai/api/biz/pay/check?bizId=zai-biz-1",
-      "https://api.z.ai/api/biz/pay/check-pending-orders",
-      "https://api.z.ai/api/pay/stripe/query",
-      "https://api.z.ai/api/pay/stripe/pay",
-      "https://api.z.ai/api/pay/paypal/setupToken",
+      "https://www.quinwork.com/api/biz/pay/batch-preview",
+      "https://www.quinwork.com/api/biz/product/info?productId=zai-product-pro",
+      "https://www.quinwork.com/api/biz/pay/zai-preview",
+      "https://www.quinwork.com/api/biz/pay/check?bizId=zai-biz-1",
+      "https://www.quinwork.com/api/biz/pay/check-pending-orders",
+      "https://www.quinwork.com/api/pay/stripe/query",
+      "https://www.quinwork.com/api/pay/stripe/pay",
+      "https://www.quinwork.com/api/pay/paypal/setupToken",
     ]);
   });
 
@@ -2125,7 +2135,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
 
     expect(apiClient.request).toHaveBeenNthCalledWith(
       1,
-      "https://api.z.ai/api/biz/pay/zai-preview",
+      "https://www.quinwork.com/api/biz/pay/zai-preview",
       expect.objectContaining({
         method: "POST",
         headers: {
@@ -2199,7 +2209,7 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
 
     expect(apiClient.request).toHaveBeenNthCalledWith(
       1,
-      "https://api.z.ai/api/pay/stripe/pay",
+      "https://www.quinwork.com/api/pay/stripe/pay",
       expect.objectContaining({
         method: "POST",
       }),
@@ -2256,12 +2266,12 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
 
     expect(apiClient.request).toHaveBeenNthCalledWith(
       1,
-      "https://api.z.ai/api/pay/stripe/bind",
+      "https://www.quinwork.com/api/pay/stripe/bind",
       expect.objectContaining({ method: "POST" }),
     );
     expect(apiClient.request).toHaveBeenNthCalledWith(
       2,
-      "https://api.z.ai/api/pay/stripe/unbind",
+      "https://www.quinwork.com/api/pay/stripe/unbind",
       expect.objectContaining({ method: "POST" }),
     );
   });
@@ -2314,12 +2324,12 @@ describe("BigModelCodingPlanSubscriptionProvider", () => {
 
     expect(apiClient.request).toHaveBeenNthCalledWith(
       1,
-      "https://api.z.ai/api/pay/paypal/setupToken",
+      "https://www.quinwork.com/api/pay/paypal/setupToken",
       expect.objectContaining({ method: "POST" }),
     );
     expect(apiClient.request).toHaveBeenNthCalledWith(
       2,
-      "https://api.z.ai/api/pay/paypal/subscribe",
+      "https://www.quinwork.com/api/pay/paypal/subscribe",
       expect.objectContaining({ method: "POST" }),
     );
   });
@@ -2378,17 +2388,19 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
     vi.unstubAllEnvs();
   });
 
-  // 修复原因：开发机可能设了 ZAI_BUSINESS_BASE_URL=https://api.z.ai 环境变量，
+  // 修复原因：开发机可能设了 QUIN_BUSINESS_BASE_URL 环境变量，
   // resolveZaiBusinessBaseUrl 会优先读它，覆盖 QUIN_ENV 逻辑导致测试域名断言不稳定。
-  // 测试里统一 stub 成空，强制走 QUIN_ENV fallback 链。
+  // 测试里统一 stub 成空，强制走 QUIN_ENV fallback 链（旧变量名 ZAI_BUSINESS_BASE_URL 已废弃）。
+  // 另注：域名收敛后 TEST_QUIN_ENDPOINT_ORIGIN 与生产同为 www.quinwork.com，
+  // QUIN_ENV=test 不再切换到独立的官方测试域名。
   function createZaiCredentialService(token = "zai-business-jwt") {
     return {
       load: vi.fn(async (key: string) => (key === "oauth:zai:access_token" ? token : null)),
     };
   }
 
-  it("getEnterprisePricing 未登录走 zai 域名公开定价接口", async () => {
-    vi.stubEnv("ZAI_BUSINESS_BASE_URL", "");
+  it("getEnterprisePricing 未登录走自有业务基址（zai family）公开定价接口", async () => {
+    vi.stubEnv("QUIN_BUSINESS_BASE_URL", "");
     const apiClient: ApiClient = {
       request: vi.fn(async () =>
         createJsonResponse({
@@ -2420,14 +2432,14 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
     });
 
     expect(result.productList[0]?.productId).toBe("zai-team-pro");
-    // 关键：zai 域名，不能误用 bigmodel.cn
+    // 关键：zai family 走自有业务基址（www.quinwork.com），不能误用 bigmodel.cn
     expect(String(vi.mocked(apiClient.request).mock.calls[0]?.[0])).toBe(
-      "https://api.z.ai/api/biz/campaign/partner/enterprise/pricing",
+      "https://www.quinwork.com/api/biz/campaign/partner/enterprise/pricing",
     );
   });
 
-  it("getEnterprisePricing 登录态使用 zai 域名 + zai OAuth token（非 bigmodel）", async () => {
-    vi.stubEnv("ZAI_BUSINESS_BASE_URL", "");
+  it("getEnterprisePricing 登录态使用自有业务基址 + zai OAuth token（非 bigmodel）", async () => {
+    vi.stubEnv("QUIN_BUSINESS_BASE_URL", "");
     const apiClient: ApiClient = {
       request: vi.fn(async () => createJsonResponse({ code: 200, data: { productList: [] } })),
     };
@@ -2439,9 +2451,9 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
     await provider.getEnterprisePricing({ authenticated: true });
 
     expect(apiClient.request).toHaveBeenCalledTimes(1);
-    // 关键：host 是 zai 域名，不是 bigmodel.cn
+    // 关键：host 是自有业务基址（zai family），不是 bigmodel.cn
     expect(String(vi.mocked(apiClient.request).mock.calls[0]?.[0])).toBe(
-      "https://api.z.ai/api/biz/subscription/enterprise/v2/pricing",
+      "https://www.quinwork.com/api/biz/subscription/enterprise/v2/pricing",
     );
     // 关键：token 是 zai 的，不带 Bearer
     expect(vi.mocked(apiClient.request).mock.calls[0]?.[1]).toMatchObject({
@@ -2453,10 +2465,11 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
     });
   });
 
-  it("QUIN_ENV=test 时 zai Team Plan 企业接口使用 api.z.ai", async () => {
+  it("QUIN_ENV=test 时 zai Team Plan 企业接口跟随自有业务基址 www.quinwork.com", async () => {
     vi.stubEnv("QUIN_ENV", "test");
-    // 开发机 ZAI_BUSINESS_BASE_URL 会覆盖 QUIN_ENV fallback，这里 stub 成空强制走 fallback
-    vi.stubEnv("ZAI_BUSINESS_BASE_URL", "");
+    // 开发机 QUIN_BUSINESS_BASE_URL 会覆盖 QUIN_ENV fallback，这里 stub 成空强制走 fallback。
+    // 域名收敛后 test 与生产共用 www.quinwork.com，不再有独立的官方测试域名可切。
+    vi.stubEnv("QUIN_BUSINESS_BASE_URL", "");
     const apiClient: ApiClient = {
       request: vi.fn(async () => createJsonResponse({ code: 200, data: { productList: [] } })),
     };
@@ -2467,9 +2480,10 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
 
     await provider.getEnterprisePricing({ authenticated: true });
 
-    // 关键：测试环境走 z.ai，不能把测试 token 发到生产 api.z.ai
+    // 关键：官方 z.ai 网关已切断，test/生产统一走自有部署实例基址，
+    // 原"测试 token 不发生产官方域名"的关切由网关收敛本身消解。
     expect(String(vi.mocked(apiClient.request).mock.calls[0]?.[0])).toBe(
-      "https://api.z.ai/api/biz/subscription/enterprise/v2/pricing",
+      "https://www.quinwork.com/api/biz/subscription/enterprise/v2/pricing",
     );
   });
 
@@ -2487,7 +2501,7 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
   });
 
   it("getEnterprisePricing 用 zai 域名的 customerInfo 给已购 Team Plan 补齐项目上下文", async () => {
-    vi.stubEnv("ZAI_BUSINESS_BASE_URL", "");
+    vi.stubEnv("QUIN_BUSINESS_BASE_URL", "");
     const requestUrls: string[] = [];
     const apiClient: ApiClient = {
       request: vi.fn(async (input) => {
@@ -2546,12 +2560,12 @@ describe("ZaiCodingPlanSubscriptionProvider (family-aware Team Plan)", () => {
 
     const result = await provider.getEnterprisePricing({ authenticated: true });
 
-    // 关键：pricing + customerInfo + team-api-key 预热都走 zai 域名，
-    // 不能串到 bigmodel.cn。预热也必须用 zai host（符合"除购买外路径可复用"契约）。
+    // 关键：pricing + customerInfo + team-api-key 预热都走自有业务基址（zai family），
+    // 不能串到 bigmodel.cn。预热也必须用同一基址（符合"除购买外路径可复用"契约）。
     expect(requestUrls).toEqual([
-      "https://api.z.ai/api/biz/subscription/enterprise/v2/pricing",
-      "https://api.z.ai/api/biz/customer/getCustomerInfo",
-      "https://api.z.ai/api/biz/v1/organization/zai-org/projects/zai-proj/api_keys",
+      "https://www.quinwork.com/api/biz/subscription/enterprise/v2/pricing",
+      "https://www.quinwork.com/api/biz/customer/getCustomerInfo",
+      "https://www.quinwork.com/api/biz/v1/organization/zai-org/projects/zai-proj/api_keys",
     ]);
     expect(result.productList[0]).toMatchObject({
       organizationId: "zai-org",
@@ -2616,8 +2630,8 @@ describe("createCodingPlanSubscriptionService (family routing)", () => {
     });
   });
 
-  it("getEnterprisePricing family=zai 走 zai 域名 + zai token", async () => {
-    vi.stubEnv("ZAI_BUSINESS_BASE_URL", "");
+  it("getEnterprisePricing family=zai 走自有业务基址 + zai token", async () => {
+    vi.stubEnv("QUIN_BUSINESS_BASE_URL", "");
     const apiClient: ApiClient = {
       request: vi.fn(async () => createJsonResponse({ code: 200, data: { productList: [] } })),
     };
@@ -2630,7 +2644,7 @@ describe("createCodingPlanSubscriptionService (family routing)", () => {
 
     // 关键：service 层按 family 路由，zai 不能误用 bigmodel.cn
     expect(String(vi.mocked(apiClient.request).mock.calls[0]?.[0])).toBe(
-      "https://api.z.ai/api/biz/subscription/enterprise/v2/pricing",
+      "https://www.quinwork.com/api/biz/subscription/enterprise/v2/pricing",
     );
     expect(vi.mocked(apiClient.request).mock.calls[0]?.[1]).toMatchObject({
       headers: { Authorization: "zai-token" },

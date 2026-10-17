@@ -3,6 +3,7 @@ import { compileModelOptionMaps } from "@quin/model-option-map";
 import { fileURLToPath } from "node:url";
 import {
   ApiKeyAccessConfig,
+  LocalAccessConfig,
   ModelConfigRules,
   ProviderConfig,
   ProviderApiConfig,
@@ -543,7 +544,14 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         "account:zai-highspeed-card",
         "account:bigmodel-highspeed-card",
       ]);
+      // 本地推理端点（Ollama/llama.cpp/vLLM/LM Studio/OpenAI 兼容）为功能演进而新增，
+      // 排在清单最前（与 config/provider/quin-builtin.json 的 templateRules 顺序一致）。
       expect(snapshot.providerTemplates?.keys()).toEqual([
+        "local-ollama",
+        "local-llama-cpp",
+        "local-vllm",
+        "local-lm-studio",
+        "local-openai-compatible",
         "zai-api",
         "zai-standard-api",
         "bigmodel-api",
@@ -574,9 +582,13 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
           template.templateNameMap["en-US"]?.trim(),
           `${templateId} 缺少英文 Template 名称`,
         ).toBeTruthy();
-        expect(template.config.logo, `${templateId} 缺少 Built-in Logo 引用`).toMatchObject({
-          type: "builtin",
-        });
+        // 本地端点模板（local-*)不绑定厂商品牌，刻意不配 logo，UI 层使用通用本地服务图标兜底；
+        // 其余 Built-in 模板仍必须有 logo 引用。
+        if (!templateId.startsWith("local-")) {
+          expect(template.config.logo, `${templateId} 缺少 Built-in Logo 引用`).toMatchObject({
+            type: "builtin",
+          });
+        }
       }
       for (const [providerId, provider] of snapshot.providers.entries()) {
         expect(provider.logo, `${providerId} 缺少 Built-in Logo 引用`).toMatchObject({
@@ -965,21 +977,38 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
           return model.enabled !== false;
         });
         expectedModelIds.set(providerId, enabledModelIds);
-        expect(["api-key", "zhipu-coding-plan-api-key"]).toContain(template.config.access?.type);
+        // "local" 为本地推理端点模板的访问类型（无需 API Key，指向 127.0.0.1 本地服务）。
+        expect(["api-key", "zhipu-coding-plan-api-key", "local"]).toContain(
+          template.config.access?.type,
+        );
         if (template.config.access?.type !== "zhipu-account") {
           expect(template.config.access.apiKey, `${templateId} 不得保存 API Key`).toBeUndefined();
         }
-        personalProviders.push({
-          providerId,
-          templateId,
-          config: new ProviderConfig({
-            group: "standard-personal",
-            access: new ApiKeyAccessConfig({
-              type: template.config.access?.type,
-              apiKey: `test-key-for-${templateId}`,
+        // local 模板按生产装配（config-service 的"一键添加本地端点"路径）带入
+        // 免钥匙访问与模板端点；其余模板仍走"补 API Key 后入 Registry"的路径。
+        if (template.config.access?.type === "local") {
+          personalProviders.push({
+            providerId,
+            templateId,
+            config: new ProviderConfig({
+              group: "standard-personal",
+              access: new LocalAccessConfig(),
+              ...(template.config.api ? { api: template.config.api } : {}),
             }),
-          }),
-        });
+          });
+        } else {
+          personalProviders.push({
+            providerId,
+            templateId,
+            config: new ProviderConfig({
+              group: "standard-personal",
+              access: new ApiKeyAccessConfig({
+                type: template.config.access?.type,
+                apiKey: `test-key-for-${templateId}`,
+              }),
+            }),
+          });
+        }
       }
 
       const resolution = new ProviderConfigResolver().resolve({
@@ -1003,6 +1032,9 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         "account:bigmodel-offpeak-idle-plan",
         "account:zai-highspeed-card",
         "account:bigmodel-highspeed-card",
+        // 注意：local-* 模板实例（builtinModelIds 为空、无 personal 模型）没有可执行模型，
+        // 按 Registry 准入语义（resolver 要求 validModels 非空）不进入 registryProviders，
+        // 用户在其下添加模型后才出现；此处清单因此不含 template:local-*。
         "template:zai-api",
         "template:zai-standard-api",
         "template:bigmodel-api",

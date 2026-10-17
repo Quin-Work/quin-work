@@ -65,7 +65,8 @@ describe("compact media policy projection", () => {
       let normalResponseCount = 0;
       const generateText = async (request: { messages: ModelInputMessage[] }) => {
         const text = requestTextBlocks(request.messages).join("\n");
-        const isCompact = text.includes("create a detailed summary");
+        // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
+        const isCompact = text.includes("Create a handoff summary");
         requests.push({
           fileCount: requestFileBlocks(request.messages).length,
           imageCount: requestImageBlocks(request.messages).length,

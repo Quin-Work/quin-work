@@ -44,7 +44,8 @@ describe("output-token terminal errors across Compact persistence", () => {
         modelAdapter: {
           async generateText(request: any) {
             const text = requestText(request.messages);
-            const compact = text.includes("create a detailed summary");
+            // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
+            const compact = text.includes("Create a handoff summary");
             requests.push({ compact, text });
             if (compact) return stopResult("<summary>Retain the current task.</summary>", 20, 5);
             normalRequestCount += 1;
@@ -108,7 +109,7 @@ describe("output-token terminal errors across Compact persistence", () => {
           text: modelMessageContentToText(message.content),
         }));
         const text = requestText(request.messages);
-        const compact = text.includes("create a detailed summary");
+        const compact = text.includes("Create a handoff summary");
         requests.push({
           compact,
           lastText: messages.at(-1)?.text ?? "",
@@ -277,7 +278,7 @@ async function runCompactPersistenceScenario(input: {
       }));
       const text = requestText(request.messages);
       const lastText = messages.at(-1)?.text ?? "";
-      const compact = text.includes("create a detailed summary");
+      const compact = text.includes("Create a handoff summary");
       requests.push({ compact, lastText, messages, text });
 
       if (compact) {

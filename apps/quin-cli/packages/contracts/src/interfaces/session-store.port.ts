@@ -1269,6 +1269,12 @@ export interface SessionStorePort {
    * 实现只能更新 directory、path 和单调 time_updated，禁止写回其它 session 元数据。
    */
   repairRemoteSessionPaths?(input: RepairRemoteSessionPathsInput): Promise<boolean>;
+  /**
+   * Kimi 复刻（压缩恢复脚注）：返回会话存储的持久目录（模型可读的文件系统落点）；
+   * 旁车导出写在其下 compactions/<sessionId>/。宿主可不实现——未实现时压缩恢复
+   * 脚注自动跳过，摘要保持自足。
+   */
+  getSessionStorageLocation?(sessionID: SessionId): Promise<string | null>;
   saveMessage(input: MessageInfo, copyFrom?: { sessionID: SessionId; id: string }): Promise<void>;
   removeMessage(input: { sessionID: SessionId; messageID: MessageId }): Promise<void>;
   savePart(input: MessagePart, copyFrom?: { sessionID: SessionId; id: string }): Promise<void>;

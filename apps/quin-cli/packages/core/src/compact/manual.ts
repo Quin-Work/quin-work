@@ -1,5 +1,5 @@
 import { CompactTrigger } from "@quin/contracts";
-import { ESTIMATED_TOKEN_CHAR_DIVISOR } from "@quin/shared";
+import { estimateTokensByScript } from "./token-estimate.js";
 import type {
   CompactBoundaryPayload,
   CompactPhase,
@@ -101,15 +101,16 @@ export function buildManualCompactBoundary(
 
 export function estimateMessageTokens(messages: readonly CompactModelMessage[]): number {
   return messages.reduce((total, message) => {
-    let estimatedCharacterCount = modelMessageContentToTokenEstimateText(message.content).length;
-    // assistant toolCalls 独立保存在 content 之外，旧估算只读取 content，
-    // 大型工具入参会被完整发给 provider，却在 auto compact 和 preflight 中计为 0。
+    // Kimi 口径：分语种估算。toolCalls 入参与 content 同权计入。
+    let estimatedTokenCount = estimateTokensByScript(
+      modelMessageContentToTokenEstimateText(message.content),
+    );
     for (const toolCall of message.toolCalls ?? []) {
-      estimatedCharacterCount += (
-        toolCall.name + stringifyToolCallInputForTokenEstimate(toolCall.input)
-      ).length;
+      estimatedTokenCount += estimateTokensByScript(
+        toolCall.name + stringifyToolCallInputForTokenEstimate(toolCall.input),
+      );
     }
-    return total + Math.ceil(estimatedCharacterCount / ESTIMATED_TOKEN_CHAR_DIVISOR);
+    return total + estimatedTokenCount;
   }, 0);
 }
 

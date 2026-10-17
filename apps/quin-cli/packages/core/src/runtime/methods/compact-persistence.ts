@@ -6,6 +6,7 @@ import {
   SessionEventType,
   createMessageId,
   createPartId,
+  modelMessageContentToText,
   traceContextToLogContext,
 } from "../deps.js";
 import type {
@@ -29,6 +30,7 @@ import type { CompactTimelineContext } from "../types.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import {
   isRuntimeAttachmentEntry,
+  realUserRuntimeMetadata,
   type RuntimeMessageEntry,
   type RuntimeMessageMetadata,
 } from "../../agent/message-history.js";
@@ -296,6 +298,8 @@ export async function persistCompactSummary(
   options?: {
     model?: Model;
     operationId?: string;
+    /** Kimi 复刻：handoff 段（head/elision/tail），落 boundary 之后供冷恢复重建。 */
+    handoffEntries?: readonly RuntimeMessageEntry[];
     postCompactReminderEntries?: readonly RuntimeMessageEntry[];
   },
 ): Promise<void> {
@@ -364,6 +368,36 @@ export async function persistCompactSummary(
       },
       traceContext,
     );
+    // Kimi 复刻：handoff 段（head/elision/tail）固化在 boundary 之后——原始消息
+    // 位于 boundary 之前，冷恢复时会被丢弃，boundary 后的副本不构成双份。
+    // elision attachment 走 reminder 通道（persisted source，冷恢复 hydrator 自动
+    // 重建）；real_user 副本以 synthetic user message 固化。
+    // 布局对齐（最终审查 Critical 修复）：每条 handoff 副本落盘时写入
+    // compactHandoff.order 段内序号标记；冷恢复 compact-session 据此把 handoff 段
+    // 重排到摘要之前，最终布局 [handoff→摘要→preserved→reminders]，与 live 的
+    // [prefix→handoff→摘要→preserved→reminders]（除 live 特有 prefix 外）逐字一致。
+    const handoffEntries = options?.handoffEntries ?? [];
+    for (let index = 0; index < handoffEntries.length; index += 1) {
+      const entry = handoffEntries[index]!;
+      const handoffMessageId = isRuntimeAttachmentEntry(entry)
+        ? await persistCompactReminderMessage.call(
+            this,
+            entry,
+            created,
+            traceContext,
+            options?.model,
+            index,
+          )
+        : await persistCompactHandoffUserMessage.call(
+            this,
+            entry,
+            created,
+            traceContext,
+            options?.model,
+            index,
+          );
+      if (handoffMessageId) persistedMessageIds.push(handoffMessageId);
+    }
     for (const entry of options?.postCompactReminderEntries ?? []) {
       if (!isRuntimeAttachmentEntry(entry)) continue;
       const reminderMessageId = await persistCompactReminderMessage.call(
@@ -387,6 +421,8 @@ async function persistCompactReminderMessage(
   created: number,
   traceContext: TraceContext,
   model?: Model,
+  /** handoff 段内序号：传入即为 handoff 副本（冷恢复重排标记），postCompact reminder 不传。 */
+  handoffOrder?: number,
 ): Promise<MessageId | undefined> {
   if (!this.sessionStore || !isRuntimeAttachmentEntry(entry)) return;
 
@@ -402,7 +438,7 @@ async function persistCompactReminderMessage(
           created,
         },
         agent: this.config.agentName ?? "quin-agent",
-        metadata: compactReminderPartMetadata(entry.metadata),
+        metadata: compactReminderPartMetadata(entry.metadata, handoffOrder),
         modelSelection: currentModel,
         semantics: {
           origin: "agent_runtime",
@@ -431,7 +467,78 @@ async function persistCompactReminderMessage(
           start: created,
           end: created,
         },
-        metadata: compactReminderPartMetadata(entry.metadata),
+        metadata: compactReminderPartMetadata(entry.metadata, handoffOrder),
+      },
+      traceContext,
+    );
+    return messageID;
+  } catch (error) {
+    await removeCompactPersistenceMessagesBestEffort.call(this, [messageID], traceContext);
+    throw error;
+  }
+}
+
+// Kimi 复刻：handoff 的 real_user 副本以 synthetic user message 固化在 boundary 之后。
+// part metadata 带 runtimeMessage.source=real_user，冷恢复 hydrator 依据它把该消息
+// 还原为 real_user entry（见 session-history-hydrator 的 runtimeMessageMetadataFromPartMetadata）。
+// UI/transcript 维持 hidden：原始消息已在 boundary 之前的 UI 轨迹中可见，副本仅服务模型上下文。
+async function persistCompactHandoffUserMessage(
+  this: AgentRuntimeInternal,
+  entry: RuntimeMessageEntry,
+  created: number,
+  traceContext: TraceContext,
+  model?: Model,
+  /** handoff 段内序号（head → elision → tail 的落盘位置），供冷恢复重排还原段内顺序。 */
+  handoffOrder?: number,
+): Promise<MessageId | undefined> {
+  if (!this.sessionStore || isRuntimeAttachmentEntry(entry)) return;
+  if (entry.message.role !== "user") return;
+  // handoff 收集器只放行 source=real_user 的消息；metadata 缺失时按 real_user 兜底，
+  // 保证冷恢复 hydrator 的 runtimeMessageMetadataFromPartMetadata 能还原来源。
+  const handoffMetadata = entry.metadata ?? realUserRuntimeMetadata();
+
+  const messageID = createMessageId();
+  const currentModel = resolvePersistedModel(this, model);
+  try {
+    await this.persistMessage(
+      {
+        id: messageID,
+        sessionID: this.sessionId,
+        role: "user",
+        time: {
+          created,
+        },
+        agent: this.config.agentName ?? "quin-agent",
+        metadata: compactReminderPartMetadata(handoffMetadata, handoffOrder),
+        modelSelection: currentModel,
+        semantics: {
+          origin: "real_user",
+          kind: "user_prompt",
+          source: String(handoffMetadata.source ?? "real_user"),
+          uiVisibility: "hidden",
+          providerVisibility: "visible",
+          transcriptVisibility: "hidden",
+        },
+        system: this.config.systemPrompt,
+        synthetic: true,
+        tools: Object.fromEntries(this.getTools().map((tool) => [tool.name, true])),
+        visibility: "model-only",
+      },
+      traceContext,
+    );
+    await this.persistPart(
+      {
+        id: createPartId(),
+        sessionID: this.sessionId,
+        messageID,
+        type: "text",
+        text: modelMessageContentToText(entry.message.content),
+        synthetic: true,
+        time: {
+          start: created,
+          end: created,
+        },
+        metadata: compactReminderPartMetadata(handoffMetadata, handoffOrder),
       },
       traceContext,
     );
@@ -480,10 +587,15 @@ async function removeCompactPersistenceMessagesBestEffort(
 
 function compactReminderPartMetadata(
   runtimeMessage: RuntimeMessageMetadata,
+  handoffOrder?: number,
 ): Record<string, unknown> {
   return {
     runtimeMessage,
     source: runtimeMessage.source,
     visibility: "model-only",
+    // handoff 段标记（最终审查 Critical 修复）：order 为段内序号（head → elision →
+    // tail）。仅 handoff 副本携带；冷恢复 compact-session 据此把 handoff 段重排到
+    // 摘要之前，对齐 live 布局。postCompact reminders 不带该标记，保持在尾部。
+    ...(handoffOrder === undefined ? {} : { compactHandoff: { order: handoffOrder } }),
   };
 }

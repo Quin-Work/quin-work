@@ -27,6 +27,9 @@ function createHarness() {
       options: { reasoningLevel: "high" },
     }),
     getTools: () => [],
+    // persistAssistantMessage 落盘时读取 planEnabled（message-persistence.ts:319 调用
+    // this.getPlanEnabled()），fake 需补齐；本测试无 plan 场景，固定 false。
+    getPlanEnabled: () => false,
     async persistMessage(input: MessageInfo) {
       saved.push(input);
     },

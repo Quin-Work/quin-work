@@ -29,7 +29,11 @@ export const manualFullCompactCase = {
     return runRealFullCompactCase(input, {
       assert: assertManualOutcome,
       caseName: MANUAL_CASE_NAME,
-      compactConfig: { bufferTokens: 1_000, contextWindow: 1_000_000 },
+      // 阈值口径切换（Kimi 双条件）：旧 bufferTokens 已 deprecated 不再生效。
+      // triggerRatio: 1 + reservedContextSize: 0 = "达到有效窗口（1_000_000 − 21_000
+      // 输出预留 = 979_000）才触发"，等价旧"贴满窗才触发"意图，防御 auto compact
+      // 边界干扰下方 manual trigger 断言。
+      compactConfig: { contextWindow: 1_000_000, reservedContextSize: 0, triggerRatio: 1 },
       prompts: [
         "Manual compact setup A. Reply with MANUAL_SETUP_ALPHA_ACK only. Do not use tools.",
         "Manual compact setup B. Reply with MANUAL_SETUP_BETA_ACK only. Do not use tools.",
@@ -49,9 +53,13 @@ export const autoFullCompactCase = {
       autoSentinel: AUTO_SENTINEL,
       caseName: AUTO_CASE_NAME,
       compactConfig: {
-        bufferTokens: 1,
         contextWindow: 180,
         microcompact: { enabled: false },
+        // Kimi 双条件口径显式化：180 窗的有效窗口为 0，triggerRatio: 1 时阈值仍为 0
+        // （恒触发），reservedContextSize: 0 关闭保留区线——与旧 bufferTokens: 1
+        // （旧线 −1）的触线行为完全等价，仅替换失效死参数。
+        reservedContextSize: 0,
+        triggerRatio: 1,
       },
       prompts: [
         [

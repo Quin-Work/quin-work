@@ -28,7 +28,7 @@ describe("auto compact policy", () => {
           content: [{ type: "reasoning", text: "r".repeat(40) }],
         },
       ]),
-    ).toBe(14);
+    ).toBe(10); // 口径切换：Kimi 口径（ASCII 4:1）下 40 个 ASCII = ceil(40/4) = 10。
     expect(
       estimateMessageTokens([
         {
@@ -39,7 +39,7 @@ describe("auto compact policy", () => {
           ],
         },
       ]),
-    ).toBe(4);
+    ).toBe(3); // 口径切换："text\n\nthink" 共 11 个 ASCII = ceil(11/4) = 3。
   });
 
   it("uses reasoning-inclusive fallback only when provider usage is unavailable", () => {
@@ -57,11 +57,13 @@ describe("auto compact policy", () => {
       modelContextBudgetStrategy: "preflight-v1" as const,
     };
 
+    // 口径切换：Kimi 口径（ASCII 4:1）下 "u" + 4000 个 "r" = ceil(1/4) + ceil(4000/4) = 1 + 1000 = 1001。
+    // 阈值口径切换（Kimi 双条件）：85% 线 = floor(2000 * 0.85) = 1700，1001 不再越过触发线。
     expect(shouldAutoCompact({ config, messages })).toMatchObject({
-      estimatedTokenCount: 1_335,
-      reason: "above_threshold",
-      shouldCompact: true,
-      tokenCount: 1_335,
+      estimatedTokenCount: 1_001,
+      reason: "below_threshold",
+      shouldCompact: false,
+      tokenCount: 1_001,
       tokenSource: "estimate",
     });
     expect(
@@ -71,7 +73,7 @@ describe("auto compact policy", () => {
         tokenOverride: { source: "provider_usage", tokenCount: 999 },
       }),
     ).toMatchObject({
-      estimatedTokenCount: 1_335,
+      estimatedTokenCount: 1_001,
       reason: "below_threshold",
       shouldCompact: false,
       tokenCount: 999,
@@ -88,7 +90,8 @@ describe("auto compact policy", () => {
 
     expect(getAutoCompactOutputReserveTokens(config)).toBe(21_000);
     expect(getEffectiveContextWindowSize(config)).toBe(107_000);
-    expect(getAutoCompactThreshold(config)).toBe(94_000);
+    // 阈值口径切换（Kimi 双条件）：floor(107_000 * 0.85) = 90_950，取代旧 effectiveWindow - buffer(94_000)。
+    expect(getAutoCompactThreshold(config)).toBe(90_950);
     expect(MAX_OUTPUT_TOKENS_FOR_SUMMARY).toBe(20_000);
   });
 
@@ -100,7 +103,8 @@ describe("auto compact policy", () => {
 
     expect(getAutoCompactOutputReserveTokens(config)).toBe(16_000);
     expect(getEffectiveContextWindowSize(config)).toBe(184_000);
-    expect(getAutoCompactThreshold(config)).toBe(171_000);
+    // 阈值口径切换（Kimi 双条件）：floor(184_000 * 0.85) = 156_400。
+    expect(getAutoCompactThreshold(config)).toBe(156_400);
   });
 
   it("uses small effective output limits without raising them to the default", () => {
@@ -111,7 +115,8 @@ describe("auto compact policy", () => {
 
     expect(getAutoCompactOutputReserveTokens(config)).toBe(8_000);
     expect(getEffectiveContextWindowSize(config)).toBe(192_000);
-    expect(getAutoCompactThreshold(config)).toBe(179_000);
+    // 阈值口径切换（Kimi 双条件）：floor(192_000 * 0.85) = 163_200。
+    expect(getAutoCompactThreshold(config)).toBe(163_200);
   });
 
   it("defaults to preflight-v1 when the effective output target is unknown", () => {
@@ -121,7 +126,8 @@ describe("auto compact policy", () => {
 
     expect(DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS).toBe(32_000);
     expect(getEffectiveContextWindowSize(config)).toBe(179_000);
-    expect(getAutoCompactThreshold(config)).toBe(166_000);
+    // 阈值口径切换（Kimi 双条件）：floor(179_000 * 0.85) = 152_150。
+    expect(getAutoCompactThreshold(config)).toBe(152_150);
   });
 
   it("OTB06 兼容 legacy 输入也使用 21k reserve 和 94k threshold", () => {
@@ -133,7 +139,8 @@ describe("auto compact policy", () => {
 
     expect(getAutoCompactOutputReserveTokens(config)).toBe(21_000);
     expect(getEffectiveContextWindowSize(config)).toBe(107_000);
-    expect(getAutoCompactThreshold(config)).toBe(94_000);
+    // 阈值口径切换（Kimi 双条件）：floor(107_000 * 0.85) = 90_950（用例名中的 94k 为旧口径历史 ID）。
+    expect(getAutoCompactThreshold(config)).toBe(90_950);
   });
 
   it("OTB08 defaults to preflight-v1, preserves 21k, and removes the 95 percent threshold", () => {
@@ -144,7 +151,8 @@ describe("auto compact policy", () => {
 
     expect(getAutoCompactOutputReserveTokens(config)).toBe(21_000);
     expect(getEffectiveContextWindowSize(config)).toBe(107_000);
-    expect(getAutoCompactThreshold(config)).toBe(94_000);
+    // 阈值口径切换（Kimi 双条件）：floor(107_000 * 0.85) = 90_950。
+    expect(getAutoCompactThreshold(config)).toBe(90_950);
     expect(
       shouldAutoCompact({
         config,
@@ -156,7 +164,7 @@ describe("auto compact policy", () => {
       modelContextBudgetStrategy: "preflight-v1",
       outputReserveTokens: 21_000,
       shouldCompact: true,
-      threshold: 94_000,
+      threshold: 90_950,
       thresholdPercent: 100,
     });
   });
@@ -170,10 +178,13 @@ describe("auto compact policy", () => {
 
     expect(getAutoCompactOutputReserveTokens(config)).toBe(16_000);
     expect(getEffectiveContextWindowSize(config)).toBe(112_000);
-    expect(getAutoCompactThreshold(config)).toBe(99_000);
+    // 阈值口径切换（Kimi 双条件）：floor(112_000 * 0.85) = 95_200。
+    expect(getAutoCompactThreshold(config)).toBe(95_200);
   });
 
   it("兼容 legacy 输入仍以 preflight 阈值压缩并记录真实策略", () => {
+    // 阈值口径切换（Kimi 双条件）：有效窗口 107_000 下保留区线 = 107_000 - 50_000 = 57_000，
+    // 低于两线（保留区线 57_000、85% 线 90_950）的对照样本取 56_999（原旧口径样本 93_999 已在两线之上）。
     const below = shouldAutoCompact({
       config: {
         contextWindow: 128_000,
@@ -183,7 +194,7 @@ describe("auto compact policy", () => {
       messages: ENOUGH_MESSAGES,
       tokenOverride: {
         source: "provider_usage",
-        tokenCount: 93_999,
+        tokenCount: 56_999,
       },
     });
     const above = shouldAutoCompact({
@@ -203,7 +214,7 @@ describe("auto compact policy", () => {
       effectiveContextWindow: 107_000,
       outputReserveTokens: 21_000,
       reason: "below_threshold",
-      threshold: 94_000,
+      threshold: 90_950,
     });
     expect(above).toMatchObject({
       reason: "above_threshold",
@@ -214,6 +225,7 @@ describe("auto compact policy", () => {
   });
 
   it("旧 percent override 不再改变统一算法", () => {
+    // 阈值口径切换（Kimi 双条件）：floor(179_000 * 0.85) = 152_150，thresholdPercentOverride 依旧被忽略。
     expect(
       getAutoCompactThreshold({
         contextWindow: 200_000,
@@ -221,7 +233,7 @@ describe("auto compact policy", () => {
         modelContextBudgetStrategy: "legacy",
         thresholdPercentOverride: 50,
       }),
-    ).toBe(166_000);
+    ).toBe(152_150);
   });
 
   it("surfaces provider context usage as the token count truth source", () => {

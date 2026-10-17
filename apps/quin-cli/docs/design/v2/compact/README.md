@@ -53,7 +53,10 @@ Compact 至少需要三类触发路径。
 #### 1.2.1 本地 token 估算合同
 
 Provider usage 是上下文占用的权威来源；没有 usage anchor 或计算 anchor 后新增消息时，
-本地字符估算统一复用 `ESTIMATED_TOKEN_CHAR_DIVISOR = 3` 并向上取整。
+本地字符估算统一复用 Kimi 分语种口径 `estimateTokensByScript`（Task 1 复刻）：ASCII
+每 4 字符 ≈ 1 token，非 ASCII（中文/全角/emoji 等）每字符 ≈ 1 token，两段分别向上
+取整后相加。旧的 `ESTIMATED_TOKEN_CHAR_DIVISOR = 3` 均摊除数不再用于 compact 触发
+与预算判断，仅剩 context 预算提示、post-reminder 体积估算等非 compact 消费方沿用。
 
 消息估算覆盖文本 content、reasoning，以及每个 assistant tool call 的
 `name + JSON.stringify(input ?? {})`。tool call id 不计入；tool result 已由消息 content 计入。
@@ -205,7 +208,7 @@ Quin Work 自有配置和环境变量必须使用 `QUIN_` 前缀。
 
 - `autoCompactEnabled`：是否启用自动 compact。
 - `compact.maxSummaryOutputTokens`：summary 输出预算。
-- `compact.bufferTokens`：自动 compact 触发 buffer。
+- `compact.bufferTokens`：（已废弃）自 Kimi 双条件复刻后不再参与阈值计算；字段保留仅为宿主配置兼容，传入无效果。触发阈值现由 `compact.triggerRatio`（默认 0.85，条件1）与 `compact.reservedContextSize`（默认 50000，条件2）决定。
 - `compact.maxConsecutiveFailures`：自动 compact 失败熔断次数。
 - `compact.preserveRecentTokens`：session memory compact 或 partial compact 的最近上下文保留量。
 

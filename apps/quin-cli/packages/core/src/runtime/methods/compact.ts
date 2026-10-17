@@ -196,6 +196,8 @@ export async function autoCompactIfNeeded(
       modelMaxOutputTokens: context.model.optionSpecs.maxOutputTokens.max,
     }),
     modelContextBudgetStrategy: this.config.modelContextBudgetStrategy,
+    // Kimi 防抖基线：压缩后上下文未增长则不再触发。
+    lastCompactedTokenCount: this.lastAutoCompactedTokenCount,
   };
   const activeEntries = context.turnRequestState.entries;
   const activeProjection = buildRuntimeProviderRequestMessages(this, {
@@ -276,6 +278,7 @@ export async function autoCompactIfNeeded(
     }
     context.turnRequestState.entries = compactResult.entries;
     this.autoCompactConsecutiveFailures = 0;
+    this.lastAutoCompactedTokenCount = compactResult.truePostCompactTokenCount;
     this.logger?.info("Auto compact completed", {
       ...traceContextToLogContext(turnTraceContext),
       event: "compact.auto.completed",
@@ -421,6 +424,7 @@ export async function reactiveCompactAfterContextExceeded(
     }
     context.turnRequestState.entries = compactResult.entries;
     this.autoCompactConsecutiveFailures = 0;
+    this.lastAutoCompactedTokenCount = compactResult.truePostCompactTokenCount;
     this.logger?.info("Reactive compact completed; retrying model request", {
       ...traceContextToLogContext(turnTraceContext),
       event: "compact.reactive.completed",

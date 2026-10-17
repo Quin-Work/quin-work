@@ -15,9 +15,9 @@ import {
   maybeLocalMicrocompactMessages,
 } from "../src/compact/microcompact.js";
 import {
-  AUTOCOMPACT_BUFFER_TOKENS,
   DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS,
   DEFAULT_COMPACT_CONTEXT_WINDOW,
+  KIMI_TRIGGER_RATIO,
   getAutoCompactOutputReserveTokens,
   getAutoCompactThreshold,
   getEffectiveContextWindowSize,
@@ -47,7 +47,8 @@ test("token 估算：逐条向上取整，不是对总量取整", () => {
   // 每条消息独立 ceil 会得到更大的估算值——这是刻意的保守偏向：
   // 宁可略微早压缩，也不要撞上 provider 的硬窗口。
   assert.equal(estimateMessageTokens([userMessage("hello")]), 2);
-  assert.equal(estimateMessageTokens([userMessage("hellohi")]), 3);
+  // 口径切换：Kimi 口径（ASCII 4:1）下 7 个 ASCII = ceil(7/4) = 2（旧口径 ÷3 时为 3）。
+  assert.equal(estimateMessageTokens([userMessage("hellohi")]), 2);
 
   // 两条 1 字符的消息：逐条 ceil 得 1 + 1 = 2，对总量 ceil 只会得 ceil(2/3) = 1。
   // 这个差值就是「按条取整」这一策略的可观测后果。
@@ -61,9 +62,10 @@ test("token 估算：逐条向上取整，不是对总量取整", () => {
 test("token 估算：system 与 system-reminder 也计入体积", () => {
   // 它们虽然不参与「够不够压」的判定，却真实占用 provider 上下文。
   assert.ok(estimateMessageTokens([{ role: "system", content: "S" }]) > 0);
+  // 口径切换：Kimi 口径（ASCII 4:1）下 38 个 ASCII = ceil(38/4) = 10（旧口径 ÷3 时为 13）。
   assert.equal(
     estimateMessageTokens([userMessage("<system-reminder>ctx</system-reminder>")]),
-    13,
+    10,
   );
 });
 
@@ -158,9 +160,13 @@ test("轮次切分：assistant 开启新一轮，同 id 的连续 assistant 合�
 // 自动压缩策略
 // -----------------------------------------------
 
-test("自动压缩策略：阈值必须先扣掉输出预留，再扣缓冲区", () => {
+test("自动压缩策略：阈值先扣掉输出预留，再取 85% 触发线（Kimi 双条件口径）", () => {
   assert.equal(getEffectiveContextWindowSize({}), DEFAULT_COMPACT_CONTEXT_WINDOW - 21_000);
-  assert.equal(getAutoCompactThreshold({}), DEFAULT_COMPACT_CONTEXT_WINDOW - 21_000 - AUTOCOMPACT_BUFFER_TOKENS);
+  // 阈值口径切换（Kimi 双条件）：floor(有效窗口 * 0.85)，bufferTokens 不再参与阈值计算。
+  assert.equal(
+    getAutoCompactThreshold({}),
+    Math.floor((DEFAULT_COMPACT_CONTEXT_WINDOW - 21_000) * KIMI_TRIGGER_RATIO),
+  );
 
   // provider 的 context window 是 input + output 共享的；只让出输入侧，
   // 所以输出预留有硬上限，模型声明再大的 maxOutputTokens 也不会把阈值压得过低。
@@ -170,12 +176,12 @@ test("自动压缩策略：阈值必须先扣掉输出预留，再扣缓冲区",
   assert.ok(DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS > 21_000, "默认常量本身大于实际上限");
 });
 
-test("自动压缩策略：非法窗口回退默认，显式 0 被当作真实值", () => {
+test("自动压缩策略：非法窗口回退默认，阈值只随有效窗口按比例缩放", () => {
   assert.equal(getEffectiveContextWindowSize({ contextWindow: -100 }), 179_000);
   assert.equal(getEffectiveContextWindowSize({ contextWindow: Number.NaN }), 179_000);
 
-  // bufferTokens: 0 是有效覆盖值（阈值顶到有效窗口），不会被默认缓冲区吃掉。
-  assert.equal(getAutoCompactThreshold({ bufferTokens: 0 }), 179_000);
+  // 阈值口径切换（Kimi 双条件）：bufferTokens 已退出阈值计算，阈值恒为有效窗口的 85%。
+  assert.equal(getAutoCompactThreshold({ bufferTokens: 0 }), Math.floor(179_000 * KIMI_TRIGGER_RATIO));
 });
 
 test("自动压缩策略：判定优先级为 disabled → 消息不足 → 熔断 → 阈值", () => {

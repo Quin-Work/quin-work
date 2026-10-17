@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 31,
+  "revision": 32,
   "config": {
     "providerConfigRules": {
       "templateRules": [
@@ -4494,7 +4494,7 @@
         },
         {
           "modelMatch": ".*",
-          "baseUrlMatch": "https://quin\\.z\\.ai/api/v1/quin-plan/anthropic/?",
+          "baseUrlMatch": "https://www\\.quinwork\\.com/api/v1/quin-plan/anthropic/?",
           "config": {
             "properties": {
               "inputFormat": {
@@ -4506,7 +4506,7 @@
         },
         {
           "modelMatch": ".*",
-          "baseUrlMatch": "https://quin\\.z\\.ai/api/v1/highspeed/anthropic/?",
+          "baseUrlMatch": "https://www\\.quinwork\\.com/api/v1/highspeed/anthropic/?",
           "config": {
             "properties": {
               "inputFormat": {
@@ -4584,7 +4584,7 @@
         {
           "modelMatch": ".*",
           "apiTypeMatch": "anthropic-messages",
-          "baseUrlMatch": "https://quin\\.z\\.ai/api/v1/quin-plan/anthropic/?",
+          "baseUrlMatch": "https://www\\.quinwork\\.com/api/v1/quin-plan/anthropic/?",
           "config": {
             "properties": {
               "supportsNativeWebSearch": true,
@@ -4595,7 +4595,7 @@
         {
           "modelMatch": ".*",
           "apiTypeMatch": "anthropic-messages",
-          "baseUrlMatch": "https://quin\\.z\\.ai/api/v1/off-peak/anthropic/?",
+          "baseUrlMatch": "https://www\\.quinwork\\.com/api/v1/off-peak/anthropic/?",
           "config": {
             "properties": {
               "supportsNativeWebSearch": false,
@@ -4606,7 +4606,7 @@
         {
           "modelMatch": ".*",
           "apiTypeMatch": "anthropic-messages",
-          "baseUrlMatch": "https://quin\\.z\\.ai/api/v1/highspeed/anthropic/?",
+          "baseUrlMatch": "https://www\\.quinwork\\.com/api/v1/highspeed/anthropic/?",
           "config": {
             "properties": {
               "supportsNativeWebSearch": true,

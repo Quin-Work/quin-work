@@ -23,7 +23,8 @@ const MODEL_REF = `${CASE_NAME}/${MODEL}`;
 const SETUP_MARKER = "RESPONSES_COMPACT_SETUP_ACK";
 const SUMMARY_MARKER = "RESPONSES_COMPACT_SUMMARY_MARKER";
 const DONE_MARKER = "RESPONSES_COMPACT_DONE";
-const COMPACT_PROMPT_MARKER = "Your task is to create a detailed summary";
+// Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "Your task is to create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
+const COMPACT_PROMPT_MARKER = "Create a handoff summary";
 
 export const openAiResponsesCompactCase = {
   model: MODEL_REF,
@@ -56,9 +57,14 @@ export const openAiResponsesCompactCase = {
         runtimeConfig: {
           ...buildRuntimeConfig({
             compact: {
-              bufferTokens: 1,
               contextWindow: 1_000_000,
               microcompact: { enabled: false },
+              // 阈值口径切换（Kimi 双条件）：旧 bufferTokens: 1 已失效。改传
+              // triggerRatio: 1 + reservedContextSize: 0，把触发线固定在有效窗口
+              // （979_000）= 旧"贴满窗才触发"语义，保证 auto compact 永不误触发，
+              // 守住下方 boundaries.length === 1 的 manual-only 断言。
+              reservedContextSize: 0,
+              triggerRatio: 1,
             },
             workspace: paths.workspace,
           }),
@@ -137,7 +143,8 @@ function createResponsesHandler() {
       return {
         body: responsesJson({
           id: `resp-compact-${responseIndex}`,
-          text: `<analysis>compat e2e</analysis><summary>${SUMMARY_MARKER}: compact succeeded.</summary>`,
+          // Kimi 复刻（Task 3）：新模板要求纯文本摘要，mock 响应去掉旧 9 段式的 <analysis> 分段，仅保留 formatCompactSummary 会剥除的 <summary> 包装。
+          text: `<summary>${SUMMARY_MARKER}: compact succeeded.</summary>`,
           omitMessageId: true,
           omitAnnotations: true,
         }),

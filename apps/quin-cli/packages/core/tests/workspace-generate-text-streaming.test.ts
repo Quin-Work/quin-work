@@ -240,7 +240,9 @@ describe("workspace generateText streaming aggregation", () => {
     });
 
     expect(receivedRequest?.messages).toEqual([
-      { role: "system", content: "You are Quin Work connectivity probe." },
+      // 品牌口径（品牌迁移轮次 2）：探测 system 文案跟随实现
+      // （src/runtime/methods/workspace-generate-text.ts "You are Quin connectivity probe."）。
+      { role: "system", content: "You are Quin connectivity probe." },
       { role: "user", content: "hi" },
     ]);
     expect(receivedRequest?.tools).toBeUndefined();

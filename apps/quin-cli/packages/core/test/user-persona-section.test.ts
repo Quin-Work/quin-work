@@ -13,10 +13,12 @@ import { buildUserPersonaSection } from "../src/context/sections/user-persona.js
  *      而不是"请更主动一些"这种没法验收的形容词。
  */
 
-test("两个名字的默认值刻意不对称：助手名有默认「小囊」，用户称呼绝不凭空编", () => {
-  // FR-19.1：助手名默认「小囊」——所以**即使一个字段都没配**，段落里也有名字行。
+test("两个名字的默认值刻意不对称：助手名有默认「Quin」，用户称呼绝不凭空编", () => {
+  // FR-19.1：助手名默认 "Quin"（packages/shared/src/persona.ts 的 DEFAULT_ASSISTANT_NAME，
+  // 品牌迁移轮次 2：「小囊」为 Luan 时代旧名，已随迁移统一为 "Quin"）——所以**即使一个字段
+  // 都没配**，段落里也有名字行。
   const blank = buildUserPersonaContent(undefined);
-  assert.match(blank, /Introduce yourself as "小囊"/);
+  assert.match(blank, /Introduce yourself as "Quin"/);
 
   // FR-19.2：未配置时**不得**出现任何对用户的称呼（"不擅自编造称呼"）。
   for (const persona of [undefined, {}, { userName: "   " }, { userName: "" }] as const) {
@@ -32,7 +34,7 @@ test("两个名字的默认值刻意不对称：助手名有默认「小囊」�
 test("助手名可配置：显式值覆盖默认，空白值回落到默认", () => {
   assert.match(buildUserPersonaContent({ assistantName: "Quin Work" }), /"Quin Work"/);
   // 只写空白等于没写——回落默认，而不是注入一个空名字。
-  assert.match(buildUserPersonaContent({ assistantName: "   " }), /"小囊"/);
+  assert.match(buildUserPersonaContent({ assistantName: "   " }), /"Quin"/);
 });
 
 test("段落恒存在：默认名字让这一段的注入不再依赖「用户配没配」", () => {

@@ -232,6 +232,8 @@ export class AgentRuntime {
   private lastAssistantCompletedAtMs?: number;
   private lastEmittedLocalDate?: string;
   private autoCompactConsecutiveFailures = 0;
+  // Kimi 复刻防抖：最近一次压缩完成后的上下文基线（truePostCompactTokenCount）。
+  private lastAutoCompactedTokenCount: number | undefined = undefined;
   private runtimeCommandQueue: RuntimeCommandQueue;
   private runtimeCommandDrainActive = false;
   private activeForegroundExecution?: ActiveForegroundExecutionState;

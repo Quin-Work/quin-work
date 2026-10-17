@@ -19,7 +19,7 @@ describe("local microcompact", () => {
           },
         },
       ]),
-    ).toBe(14);
+    ).toBe(10); // 口径切换：Kimi 口径（ASCII 4:1）下 40 个 ASCII = ceil(40/4) = 10。
   });
 
   it("uses reasoning pressure when deciding whether to clear old tool results", () => {

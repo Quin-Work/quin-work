@@ -7,14 +7,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Emitter, setNetworkTelemetrySink } from "@quin/rpc";
+// 品牌迁移清理（FR-4.14 零遥测约束）：setNetworkTelemetrySink 接口已从 @quin/rpc 删除，此处不再导入
+import { Emitter } from "@quin/rpc";
 import type {
   SessionSummary,
   SessionsIndexTopicFrame,
   SessionsIndexTopicWireFrame,
   WorkspaceConfigTopicWireFrame,
 } from "@quin/shared/quin-protocol-v4";
-import type { NetworkObservation } from "@quin/rpc";
+// 品牌迁移清理：NetworkObservation 类型已随 setNetworkTelemetrySink 从 @quin/rpc 删除，导入一并移除
 import { getLegacyTaskSessionSnapshotPath, setDataBaseDir } from "../src/paths.js";
 import { createQuinTaskServiceAdapter } from "../src/agent-runtime/quinTaskServiceAdapter.js";
 import { createQuinTaskIndexSyncer } from "../src/agent-runtime/quinTaskIndexSyncer.js";
@@ -57,7 +58,8 @@ const BACKGROUND_AGENT_FAILED_SUMMARY = `Agent general-purpose task "Review" fai
 
 afterEach(() => {
   vi.useRealTimers();
-  setNetworkTelemetrySink(null);
+  // 品牌迁移清理（FR-4.14 零遥测约束）：移除 setNetworkTelemetrySink(null) 复位调用——
+  // 该遥测接口已从 @quin/rpc 删除，此调用会抛 TypeError 导致 afterEach 连锁失败全部用例
   while (disposables.length > 0) {
     disposables.pop()?.disposeAll();
   }
@@ -1274,55 +1276,9 @@ describe("Quin Work legacy task compat task index", () => {
     });
   });
 
-  it("records agent model network status events as HTTP network telemetry", async () => {
-    const observations: NetworkObservation[] = [];
-    setNetworkTelemetrySink((observation) => observations.push(observation));
-    const { eventEmitter, service } = createService();
-    const task = await service.createTask({ workspacePath: "/repo", provider: "glm" });
-    const disposable = service.onDynamicTaskEvent({
-      workspacePath: "/repo",
-      taskId: task.taskId,
-      deliveryKind: "continuous",
-    })(() => undefined);
-
-    try {
-      eventEmitter.fire({
-        type: "session.event",
-        event: {
-          eventId: "evt-model-completed",
-          sessionId: task.taskId,
-          seq: 1,
-          timestamp: 1_700_000_000_000,
-          type: "session.updated",
-          payload: {
-            type: "model_request_completed",
-            timestamp: "2026-06-05T00:00:00.000Z",
-            traceId: "trace-model-network",
-            requestId: "request-model-network",
-            model: { providerId: "glm", modelId: "glm-4.6" },
-            baseURL: "https://api.example.com/v1?token=secret",
-            providerKind: "openai-compatible",
-            transport: "sse",
-            attempt: 2,
-            maxAttempts: 3,
-            durationMs: 456,
-          },
-        },
-      });
-    } finally {
-      disposable.dispose();
-    }
-
-    expect(observations).toEqual([
-      {
-        transport: "http",
-        interface: "quin_agent.model.openai-compatible.sse.api.example.com/v1",
-        durationMs: 456,
-        ok: true,
-        attempt: 2,
-      },
-    ]);
-  });
+  // 品牌迁移清理（FR-4.14 零遥测约束）：删除用例 "records agent model network status events as
+  // HTTP network telemetry"——它测的 setNetworkTelemetrySink / NetworkObservation 遥测接口
+  // 已按零遥测约束从 @quin/rpc 整体删除，用例随之失去测试对象。
 
   it("projects user input response to elicitation response in dynamic task fallback subscriptions", async () => {
     const { eventEmitter, service } = createService();

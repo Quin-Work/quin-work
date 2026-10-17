@@ -26,7 +26,6 @@ export {
   selectCompactEntries,
   selectCompactEntriesAfterPromptTooLong,
   selectCompactEntriesForInitialPromptTooLong,
-  truncateCompactSummaryRequestEntriesAfterPromptTooLong,
 } from "./compact-selection.js";
 
 export interface RuntimeMicrocompactResult {
@@ -73,14 +72,17 @@ export function buildPostCompactRuntimeEntries(
   activeEntries: readonly RuntimeMessageEntry[],
   summaryEntry: RuntimeMessageEntry,
   options: {
+    handoffEntries?: readonly RuntimeMessageEntry[];
     postCompactReminderEntries?: readonly RuntimeMessageEntry[];
     preservedEntries?: readonly RuntimeMessageEntry[];
   } = {},
 ): RuntimeMessageEntry[] {
   // compact 后只保留 metadata 标记的 prefix，避免用户 literal <system-reminder> 被文本规则误留。
+  // Kimi 复刻布局：prefix → 保留的真实用户消息（head/elision/tail）→ 摘要 → reminders。
   const prefixCount = countContextPrefixMessages(activeEntries);
   return [
     ...activeEntries.slice(0, prefixCount).map(cloneRuntimeEntry),
+    ...(options.handoffEntries ?? []).map(cloneRuntimeEntry),
     cloneRuntimeEntry(summaryEntry),
     ...(options.preservedEntries ?? []).map(cloneCompactPreservedRuntimeEntry),
     ...(options.postCompactReminderEntries ?? []).map(cloneRuntimeEntry),

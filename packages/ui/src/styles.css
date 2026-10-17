@@ -73,6 +73,8 @@ body,
 }
 
 :root {
+  /* 原生控件（滑条/颜色选择器/滚动条/复选框等）按浅色 UA 方案渲染。 */
+  color-scheme: light;
   /* ---------------------------------------------------------------- Quin Work 品牌色
    * 取自「小囊」毛绒吉祥物本身的采样（源图 quin-logo/小囊logo-毛绒质感.png）：
    * 主体橄榄绿 #6E874B、深 #54693A、亮 #8FA969；夜底色沿用同一色相压暗。
@@ -356,6 +358,9 @@ html[data-document-hidden] *::after {
 }
 
 .dark {
+  /* 根因修复：缺失 color-scheme 时原生控件（滑条轨道、颜色选择器色板等）在
+   * 深色主题下仍按浅色 UA 方案渲染而突兀发白。四套主题块各自显式声明。 */
+  color-scheme: dark;
   --animated-gradient-text-strong: rgba(255, 255, 255, 1);
   --animated-gradient-text-soft: rgba(255, 255, 255, 0.2);
   /* Quin 深色层级（对齐参考稿的层级灰阶）：
@@ -525,6 +530,7 @@ html[data-document-hidden] *::after {
 
 .theme-zai-light {
   /* 浅色皮肤：层级令牌与 `@theme` 基座逐字相同（皮肤排后、优先级更高）。 */
+  color-scheme: light;
   --animated-gradient-text-strong: rgba(13, 13, 13, 1);
   --animated-gradient-text-soft: rgba(13, 13, 13, 0.22);
   --color-background: #fafafa;
@@ -673,6 +679,7 @@ html[data-document-hidden] *::after {
 .theme-zai-dark {
   /* 深色皮肤：层级令牌与上方 `.dark` 逐字相同（皮肤排后、优先级更高，
    * 只改 `.dark` 会被这里静默覆盖）。除层级外的强调色仍保留皮肤自己的取值。 */
+  color-scheme: dark;
   --animated-gradient-text-strong: rgba(255, 255, 255, 1);
   --animated-gradient-text-soft: rgba(255, 255, 255, 0.22);
   --color-background: #171717;
@@ -2716,4 +2723,38 @@ html[data-document-hidden] *::after {
 .quin-library-editor .ProseMirror ul[data-type="taskList"] li > div {
   min-width: 0;
   flex: 1;
+}
+
+/* === 原生颜色选择器主题化（皮肤设置页的色板 input[type="color"]）===
+ * Chromium 的 color input 自带内边距与描边，深色主题下色板边缘生硬。
+ * 这里只重绘 swatch 外观并把 hover/focus 态对齐 Input 组件的变量惯例
+ * （--color-input-border-hover / --color-input-border-focused），四套主题自动适配；
+ * 尺寸与圆角仍由使用处的 Tailwind 类控制。focus 环沿用全局禁用惯例（不额外加）。 */
+input[type="color"] {
+  padding: 0;
+  background: transparent;
+  transition: border-color 150ms;
+}
+
+input[type="color"]:hover {
+  border-color: var(--color-input-border-hover);
+}
+
+input[type="color"]:focus-visible {
+  border-color: var(--color-input-border-focused);
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: inherit;
+}
+
+/* Firefox 兜底（Web 端非 Chromium 浏览器）。 */
+input[type="color"]::-moz-color-swatch {
+  border: none;
+  border-radius: inherit;
 }

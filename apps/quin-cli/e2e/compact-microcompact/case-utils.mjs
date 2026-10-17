@@ -4,7 +4,6 @@ import { pathToFileURL } from "node:url";
 import {
   DEFAULT_PROVIDER,
   FAKE_PROVIDER,
-  FULL_COMPACT_BUFFER_TOKENS,
   FULL_COMPACT_CONTEXT_WINDOW,
   MAX_TURNS,
 } from "./constants.mjs";
@@ -50,13 +49,17 @@ export async function loadQuinModules(repoRoot) {
 export function buildRuntimeConfig(input) {
   return {
     compact: {
-      bufferTokens: input.compact?.bufferTokens ?? FULL_COMPACT_BUFFER_TOKENS,
       contextWindow: input.compact?.contextWindow ?? FULL_COMPACT_CONTEXT_WINDOW,
       enabled: input.compact?.enabled,
       maxConsecutiveFailures: input.compact?.maxConsecutiveFailures,
       microcompact: input.compact?.microcompact,
+      // 阈值口径切换（Kimi 双条件）：旧 bufferTokens 已 deprecated 且不再参与阈值计算，
+      // 兜底改传新公式参数——triggerRatio: 1 + reservedContextSize: 0 即"达到有效窗口才
+      // 触发"，与旧兜底 bufferTokens=1000（1M 窗下触发线 978_000 ≈ 贴近满窗）语义一致。
+      reservedContextSize: input.compact?.reservedContextSize ?? 0,
       summaryReserveTokens: input.compact?.summaryReserveTokens ?? 0,
       thresholdPercentOverride: input.compact?.thresholdPercentOverride,
+      triggerRatio: input.compact?.triggerRatio ?? 1,
     },
     maxTurns: input.maxTurns ?? MAX_TURNS,
     ...(input.modelContextBudgetStrategy

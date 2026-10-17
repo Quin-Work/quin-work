@@ -2306,7 +2306,14 @@ describe("autoUpdater ready state sync", () => {
   });
 
   it("强制升级自动更新复用检查时，无可用更新会反馈错误状态", async () => {
-    const { initAutoUpdater, requestForceAutoUpdate } = await import("../src/main/autoUpdater.js");
+    const { initAutoUpdater, requestForceAutoUpdate, setAutoUpdaterMenuLocale } = await import(
+      "../src/main/autoUpdater.js"
+    );
+    // 品牌迁移/i18n 分流适配：强更"无可用更新"文案现按 menuLocale 出中/英两版
+    // （autoUpdater.ts getForceAutoUpdateNoUpdateMessage），默认 locale 为英文、
+    // 由下方"按英文 locale"用例覆盖；本用例显式切 zh-CN，保留中文文案断言，
+    // 核心 Bugfix 语义（复用启动期检查、无更新也必须通知弹窗）不变。
+    setAutoUpdaterMenuLocale("zh-CN");
     const onStateChange = vi.fn();
 
     initAutoUpdater();

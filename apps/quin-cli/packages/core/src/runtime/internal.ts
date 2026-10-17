@@ -152,6 +152,7 @@ export interface AgentRuntimeInternal
   lastAssistantCompletedAtMs?: number;
   lastEmittedLocalDate?: string;
   autoCompactConsecutiveFailures: number;
+  lastAutoCompactedTokenCount: number | undefined;
   runtimeCommandQueue: RuntimeCommandQueue;
   runtimeCommandDrainActive: boolean;
   activeForegroundExecution?: ActiveForegroundExecutionState;

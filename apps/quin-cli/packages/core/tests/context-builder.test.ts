@@ -16,6 +16,13 @@ import { readToolEntry } from "../src/tool/handlers/read.js";
 import { createToolRegistry } from "../src/tool/registry.js";
 import type { ContextBuildResult, ContextMetaUserAttachmentSource } from "../src/context/types.js";
 
+// 品牌口径说明（品牌迁移轮次 2）：本文件的系统提示词断言统一跟随实现（Agent 自称 "Quin"，
+// 见 src/context/sections/cli-prefix.ts 的 "You are Quin, an interactive coding agent" 与
+// identity.ts 的 "You are an interactive Quin agent"）。产品对外名 "Quin Work" 属桌面/web
+// 层（desktop productName、README），不进 Agent 身份行——依据 identity.ts 注释引用的
+// PRD-Quin-Work.md FR-19.1（assistantName 自我指代机制）与 test/identity-section.test.ts
+// 侧已迁移的断言形态。
+
 const contextTestModel = createTestRuntimeModel({
   providerId: "openai",
   modelId: "gpt-5",
@@ -99,14 +106,14 @@ describe("ContextBuilder meta user context", () => {
       false,
       false,
     ]);
-    expect(result.systemMessages[0]?.content).toBe("You are Quin Work, an interactive coding agent");
+    expect(result.systemMessages[0]?.content).toBe("You are Quin, an interactive coding agent");
     expect(result.systemMessages[0]?.content).not.toContain("# Agent Identity");
     expect(result.systemMessages[0]?.content).not.toContain("# Task Behavior");
 
     const stableBody = String(result.systemMessages[1]?.content ?? "");
-    expect(stableBody).toMatch(/^\n?You are an interactive Quin Work agent/);
+    expect(stableBody).toMatch(/^\n?You are an interactive Quin agent/);
     expect(stableBody).not.toContain("# Agent Identity");
-    expect(stableBody).not.toContain("You are Quin Work, an interactive coding agent");
+    expect(stableBody).not.toContain("You are Quin, an interactive coding agent");
     expect(stableBody).toContain("# Harness");
     expect(stableBody).not.toContain("# Session-specific guidance");
     expect(stableBody).not.toContain("# Environment");
@@ -172,7 +179,7 @@ describe("ContextBuilder meta user context", () => {
     expect(dynamicSystem.split(AUTONOMY_APPENDIX_PROMPT)).toHaveLength(2);
   });
 
-  it("injects the stable Quin Work Desktop Context before dynamic behavior", () => {
+  it("injects the stable Quin Desktop Context before dynamic behavior", () => {
     const result = createContextBuilder({
       workingDirectory: "/workspace",
       presentationSurface: "quin_desktop",
@@ -190,14 +197,14 @@ describe("ContextBuilder meta user context", () => {
     );
     expect(desktopSections).toHaveLength(1);
     expect(desktopSections[0]).toMatchObject({
-      name: "Quin Work Desktop Context",
+      name: "Quin Desktop Context",
       source: "desktop_context",
       injectionTarget: "system",
       cacheHint: "stable",
     });
     expect(desktopSections[0]?.content).toBe(
       [
-        "# Quin Work Desktop Context",
+        "# Quin Desktop Context",
         "",
         "### Interactive views",
         "- No visualization output directory is supplied; inline Gen UI is unavailable.",
@@ -229,8 +236,8 @@ describe("ContextBuilder meta user context", () => {
     expect(desktopIndex).toBeLessThan(dynamicBehaviorIndex);
 
     expect(result.systemMessages).toHaveLength(3);
-    expect(result.systemMessages[1]?.content).toContain("# Quin Work Desktop Context");
-    expect(result.systemMessages[2]?.content).not.toContain("# Quin Work Desktop Context");
+    expect(result.systemMessages[1]?.content).toContain("# Quin Desktop Context");
+    expect(result.systemMessages[2]?.content).not.toContain("# Quin Desktop Context");
   });
 
   it("does not inject the Desktop context for the default terminal surface", () => {
@@ -264,7 +271,7 @@ describe("ContextBuilder meta user context", () => {
       cliPrefixPrompt: "legacy override",
     } as any).build();
 
-    expect(result.systemMessages[0]?.content).toBe("You are Quin Work, an interactive coding agent");
+    expect(result.systemMessages[0]?.content).toBe("You are Quin, an interactive coding agent");
   });
 
   it("covers default body safety, runtime, and tool-guidance semantic anchors", () => {
@@ -384,7 +391,7 @@ describe("ContextBuilder meta user context", () => {
     expect(result.metaUserAttachments.map((attachment) => attachment.source)).toEqual([
       "context_prefix",
     ]);
-    expect(result.systemMessages[0]?.content).toBe("You are Quin Work, an interactive coding agent");
+    expect(result.systemMessages[0]?.content).toBe("You are Quin, an interactive coding agent");
     expect(result.systemMessages[0]?.content).not.toContain("# Agent Identity");
     expect(result.systemMessages[1]?.content).toBe("\nYou are concise for this task.");
     expect(result.systemMessages[1]?.content).not.toContain("# Task Behavior");
@@ -822,12 +829,12 @@ describe("ContextBuilder meta user context", () => {
     const stableBody = result.systemMessages[1]?.content ?? "";
     const dynamicSystem = result.systemMessages[2]?.content ?? "";
     const meta = metaAttachment(result, "context_prefix");
-    expect(cliPrefix).toBe("You are Quin Work, an interactive coding agent");
+    expect(cliPrefix).toBe("You are Quin, an interactive coding agent");
     expect(cliPrefix).not.toContain("# Agent Identity");
     expect(cliPrefix).not.toContain("# Task Behavior");
     expect(stableBody).not.toContain("# Agent Identity");
-    expect(stableBody).toMatch(/^\n?You are an interactive Quin Work agent/);
-    expect(stableBody).not.toContain("You are Quin Work, an interactive coding agent");
+    expect(stableBody).toMatch(/^\n?You are an interactive Quin agent/);
+    expect(stableBody).not.toContain("You are Quin, an interactive coding agent");
     expect(stableBody).toContain("# Harness");
     expect(stableBody).not.toContain("# Session-specific guidance");
     expect(stableBody).not.toContain("# Environment");
@@ -866,9 +873,13 @@ describe("ContextBuilder meta user context", () => {
       injectionTarget: section.injectionTarget,
       cacheHint: section.cacheHint,
     }));
-    expect(sectionTargets.slice(0, 4)).toEqual([
+    // 品牌迁移行为面（FR-19.1）：默认助手名使 persona 段「恒存在」（见
+    // test/user-persona-section.test.ts 的「段落恒存在」用例），未配 persona 时也注入在
+    // 身份段之后、动态段之前，期望数组随之更新。
+    expect(sectionTargets.slice(0, 5)).toEqual([
       { name: "CLI Prefix", injectionTarget: "system", cacheHint: "stable" },
       { name: "Agent Identity", injectionTarget: "system", cacheHint: "stable" },
+      { name: "Addressing and Work Style", injectionTarget: "system", cacheHint: "stable" },
       { name: "Dynamic Behavior", injectionTarget: "system", cacheHint: "dynamic" },
       { name: "Environment Info", injectionTarget: "system", cacheHint: "dynamic" },
     ]);
@@ -1058,10 +1069,10 @@ describe("ContextBuilder meta user context", () => {
       "system",
     ]);
     expect(result.metaUserAttachments).toEqual([]);
-    expect(result.systemMessages[0]?.content).toBe("You are Quin Work, an interactive coding agent");
+    expect(result.systemMessages[0]?.content).toBe("You are Quin, an interactive coding agent");
     expect(result.systemMessages[0]?.content).not.toContain("# Agent Identity");
     expect(result.systemMessages[1]?.content).not.toContain("# Agent Identity");
-    expect(result.systemMessages[1]?.content).toMatch(/^\n?You are an interactive Quin Work agent/);
+    expect(result.systemMessages[1]?.content).toMatch(/^\n?You are an interactive Quin agent/);
     expect(result.systemMessages[1]?.content).toContain("# Harness");
     expect(result.systemMessages[1]?.content).not.toContain("# Session-specific guidance");
     expect(result.systemMessages[1]?.content).not.toContain("# Environment");
@@ -1329,14 +1340,16 @@ describe("ContextBuilder meta user context", () => {
     expect(section?.content).not.toContain("Recent commits:\n(none)");
   });
 
-  it("renders the fixed Quin Work CLI prefix and identity body without duplication", () => {
+  // 品牌口径：CLI prefix 与 identity body 均为 Agent 自称 "Quin"（产品对外名 "Quin Work" 属
+  // 桌面/web 层；core 系统提示词遵循 src/context/sections/cli-prefix.ts 与 identity.ts 的实现）。
+  it("renders the fixed Quin CLI prefix and identity body without duplication", () => {
     const prefixSection = buildCliPrefixSection();
     const identitySection = buildIdentitySection();
 
-    expect(prefixSection.content).toBe("You are Quin Work, an interactive coding agent");
-    expect(identitySection.content).toMatch(/^\n?You are an interactive Quin Work agent/);
+    expect(prefixSection.content).toBe("You are Quin, an interactive coding agent");
+    expect(identitySection.content).toMatch(/^\n?You are an interactive Quin agent/);
     expect(identitySection.content).not.toContain("# Agent Identity");
-    expect(identitySection.content).not.toContain("You are Quin Work, an interactive coding agent");
+    expect(identitySection.content).not.toContain("You are Quin, an interactive coding agent");
     expect(`${prefixSection.content}\n${identitySection.content}`).not.toContain("${");
     expect(`${prefixSection.content}\n${identitySection.content}`).not.toContain("an AI assistant");
   });
@@ -1344,7 +1357,7 @@ describe("ContextBuilder meta user context", () => {
   it("includes compact stable body boundaries", () => {
     const section = buildIdentitySection();
 
-    expect(section.content).toMatch(/^\n?You are an interactive Quin Work agent/);
+    expect(section.content).toMatch(/^\n?You are an interactive Quin agent/);
     expect(section.content).not.toContain("# Agent Identity");
     expect(section.content).toContain("# Harness");
     expect(section.content).toContain("IMPORTANT:");
@@ -1473,11 +1486,14 @@ describe("context builder — workflow actor identity", () => {
     expect(text).toContain("`submit_result`");
 
     // 交互式身份与面向用户对话的三段不在。
-    expect(text).not.toContain("interactive Quin Work agent that helps users");
+    // 品牌口径：交互式身份现为 "interactive Quin agent"（identity.ts），工作流子代理不得携带。
+    expect(text).not.toContain("interactive Quin agent that helps users");
     expect(text).not.toContain("# Communicating with the user");
     expect(text).not.toContain("For actions that are hard to reverse");
     expect(text).not.toContain("# Session-specific guidance");
-    expect(text).not.toContain("Quin Work Desktop");
+    // 品牌口径：Agent 自称层统一为 "Quin"（src/context/sections/desktop.ts 的段名即
+    // "Quin Desktop Context"），工作流子代理不注入桌面上下文段，断言按实现真实段名匹配。
+    expect(text).not.toContain("Quin Desktop Context");
     // 后续段照常。
     expect(text).toContain("# Environment");
   });
@@ -1493,7 +1509,7 @@ describe("context builder — workflow actor identity", () => {
     );
     expect(text).not.toContain('named "');
     expect(text).toContain("# Working inside a workflow");
-    expect(text).not.toContain("interactive Quin Work agent");
+    expect(text).not.toContain("interactive Quin agent");
   });
 
   // 产物（docs/dynamic-workflow/authoring.md「The system prompt」）：子代理仍然没有任何产物工具
@@ -1527,7 +1543,7 @@ describe("context builder — workflow actor identity", () => {
     ).toBe(true);
     expect(result.sections.map((section) => section.source)).not.toContain("cli_prefix");
     expect(result.systemMessages.map((m) => String(m.content)).join("\n")).not.toContain(
-      "You are Quin Work, an interactive coding agent",
+      "You are Quin, an interactive coding agent",
     );
   });
 
@@ -1598,7 +1614,7 @@ describe("context builder — workflow actor identity", () => {
   it("leaves the interactive identity byte-identical after the shared-helper refactor", () => {
     const text = systemText({ workingDirectory: "/workspace", envInfo });
     expect(text).toContain(
-      "\nYou are an interactive Quin Work agent that helps users with software engineering tasks.\n\nIMPORTANT: Assist with authorized security testing",
+      "\nYou are an interactive Quin agent that helps users with software engineering tasks.\n\nIMPORTANT: Assist with authorized security testing",
     );
     expect(text).toContain("\n\n# Harness\n- Text you output outside of tool use");
   });

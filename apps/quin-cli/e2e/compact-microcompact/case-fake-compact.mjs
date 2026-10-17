@@ -90,10 +90,15 @@ async function runScriptedCompactCase(input, scenario) {
       modules: input.modules,
       runtimeConfig: buildRuntimeConfig({
         compact: {
-          bufferTokens: 1,
           contextWindow: 220,
           maxConsecutiveFailures: scenario.maxConsecutiveFailures ?? 1,
           microcompact: { enabled: false },
+          // Kimi 双条件口径显式化：旧 bufferTokens: 1 已失效。220 窗的有效窗口为
+          // 0（输出预留 min(21_000, 220) = 220 全额抵扣），triggerRatio: 1 时阈值
+          // 仍为 0（恒触发），reservedContextSize: 0 关闭保留区线——与旧 bufferTokens: 1
+          //（旧线 −1）的触线行为完全等价，仅替换失效死参数。
+          reservedContextSize: 0,
+          triggerRatio: 1,
         },
         workspace: paths.workspace,
       }),
@@ -150,7 +155,8 @@ function createPtlRetryHandler() {
       }
       return {
         body: chatCompletion({
-          content: `<analysis>retry ok</analysis><summary>${PTL_SUMMARY_MARKER}: compact retry succeeded.</summary>`,
+          // Kimi 复刻（Task 3）：新模板要求纯文本摘要，mock 响应去掉旧 9 段式的 <analysis> 分段，仅保留 formatCompactSummary 会剥除的 <summary> 包装。
+          content: `<summary>${PTL_SUMMARY_MARKER}: compact retry succeeded.</summary>`,
           model: body?.model,
         }),
       };
@@ -175,7 +181,8 @@ function createReactiveHandler() {
       compactAttempts += 1;
       return {
         body: chatCompletion({
-          content: `<analysis>reactive ok</analysis><summary>${REACTIVE_SUMMARY_MARKER}: continue the user request.</summary>`,
+          // Kimi 复刻（Task 3）：同上，mock 响应去掉旧 9 段式的 <analysis> 分段。
+          content: `<summary>${REACTIVE_SUMMARY_MARKER}: continue the user request.</summary>`,
           model: body?.model,
         }),
       };
@@ -202,8 +209,9 @@ function assertPtlRetryOutcome(input) {
   const compactRequests = modelRequests(input.events, SessionEventType).filter(
     (event) => event.payload?.querySource === "compact",
   );
+  // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
   const compactStatuses = input.records
-    .filter((record) => record.requestBody.includes("create a detailed summary"))
+    .filter((record) => record.requestBody.includes("Create a handoff summary"))
     .map((record) => record.status);
 
   assertCondition(boundaries.length >= 1, "expected compact boundary after PTL retry");
@@ -248,9 +256,10 @@ function assertReactiveOutcome(input) {
 
 function isCompactRequest(body) {
   const messages = Array.isArray(body?.messages) ? body.messages : [];
+  // Kimi 复刻（Task 3）：mock 分类特征词随模板切换，由旧 9 段式首句改为 Kimi 模板首句 "Create a handoff summary"。
   return messages.some(
     (message) =>
       typeof message.content === "string" &&
-      message.content.includes("Your task is to create a detailed summary"),
+      message.content.includes("Create a handoff summary"),
   );
 }

@@ -163,7 +163,9 @@ function expectNoInjectedAgentsMd(request: any): void {
 }
 
 describe("subagent provider-visible prompt assembly", () => {
-  it("assembles Explore child system messages with Quin Work prefix, agent prompt, notes, and environment context", async () => {
+  // 品牌口径（品牌迁移轮次 2）：本文件全部品牌断言跟随实现，Agent 自称统一 "Quin"
+  // （cli-prefix.ts / explore.ts / general-purpose.ts），产品对外名 "Quin Work" 属桌面/web 层。
+  it("assembles Explore child system messages with Quin prefix, agent prompt, notes, and environment context", async () => {
     const sessionId = createSessionId("subagent-prompt-explore");
     const eventStore = createTestSessionEventStore();
     const childRequests: any[] = [];
@@ -242,8 +244,10 @@ describe("subagent provider-visible prompt assembly", () => {
     const systems = systemContents(childRequests[0]);
     expect(systems).toHaveLength(2);
     expect(systems.map((content) => content.endsWith("\n"))).toEqual([false, false]);
-    expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
-    expect(systems[1]).toMatch(/^\nYou are Quin Work Explore/u);
+    expect(systems[0]).toBe("You are Quin, an interactive coding agent");
+    // 品牌口径：Explore 子代理身份行跟随实现（src/subagent/explore.ts："You are Quin Explore,
+    // … for Quin CLI"），Agent 自称层统一 "Quin"，不含产品全名 "Quin Work"。
+    expect(systems[1]).toMatch(/^\nYou are Quin Explore/u);
     expect(systems[1]).toContain("READ-ONLY MODE");
     expect(systems[1]).toContain("\n\nNotes:");
     expect(systems[1]).toContain("Agent threads always have their cwd reset between bash calls");
@@ -343,8 +347,9 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached(childRequests[0]);
     const systems = systemContents(childRequests[0]);
     expect(systems).toHaveLength(2);
-    expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
-    expect(systems[1]).toContain("You are an agent for Quin Work CLI");
+    expect(systems[0]).toBe("You are Quin, an interactive coding agent");
+    // 品牌口径：通用子代理身份跟随实现（src/subagent/general-purpose.ts："an agent for Quin CLI"）。
+    expect(systems[1]).toContain("You are an agent for Quin CLI");
     expect(systems[1]).toContain("Complete the task fully—don't gold-plate");
     expect(systems[1]).toContain("the caller will relay this to the user");
     expect(systems[1]).not.toContain("fully--don't gold-plate");
@@ -445,7 +450,7 @@ describe("subagent provider-visible prompt assembly", () => {
       expectSystemMessagesCached(childRequests[0]);
       const systems = systemContents(childRequests[0]);
       expect(systems).toHaveLength(2);
-      expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
+      expect(systems[0]).toBe("You are Quin, an interactive coding agent");
       expect(systems[1]).toMatch(
         /^\nYou are a focused code researcher\. Return concise findings\.\n\nNotes:/u,
       );
@@ -474,7 +479,7 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached({ messages: result.systemMessages });
     const systems = systemContents({ messages: result.systemMessages });
     expect(systems).toHaveLength(2);
-    expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
+    expect(systems[0]).toBe("You are Quin, an interactive coding agent");
     expect(systems[1]).toMatch(/^\n\nNotes:/u);
     expect(systems[1]).toContain(
       "\n\nHere is useful information about the environment you are running in:",
@@ -674,7 +679,7 @@ describe("subagent provider-visible prompt assembly", () => {
       expectSystemMessagesCached(request);
       const systems = systemContents(request);
       expect(systems).toHaveLength(2);
-      expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
+      expect(systems[0]).toBe("You are Quin, an interactive coding agent");
       expect(systems[1]).toMatch(
         /^\nYou are a focused child agent\. Keep the result concise\.\n\nNotes:/u,
       );
@@ -686,7 +691,8 @@ describe("subagent provider-visible prompt assembly", () => {
       expect(allMessageText(request)).not.toContain(
         "You help the user with software engineering work in the current workspace.",
       );
-      expect(allMessageText(request)).not.toContain("# Quin Work Desktop Context");
+      // 品牌口径：桌面上下文段名跟随实现（src/context/sections/desktop.ts："Quin Desktop Context"）。
+      expect(allMessageText(request)).not.toContain("# Quin Desktop Context");
     }
   });
 });

@@ -565,6 +565,13 @@ function overlayProviderAccess(
       return current.overlay(next as ApiKeyAccessConfig);
     case "zhipu-account":
       return current.overlay(next as ZhipuAccountAccessConfig);
+    case "local":
+      // 修复：本地访问（FR-3.1/3.2 新增 LocalAccessConfig）同类型 overlay 时此前
+      // 落空返回 undefined，会把模板实例化/配置合并路径上的 access 整个丢掉，
+      // 导致 local provider 在 Registry 准入时报"缺少必填配置 access"。
+      // 注：LocalAccessConfig.overlay() 实现为 0 参方法（实现收窄，参数被忽略），
+      // 此处按实现签名调用以通过 tsc strict，行为与传参等价。
+      return current.overlay();
   }
 }
 

@@ -142,8 +142,9 @@ export function isCompactRequest(body) {
   const userContents = (body?.messages ?? [])
     .filter((message) => message?.role === "user" && typeof message?.content === "string")
     .map((message) => message.content);
+  // Kimi 复刻（Task 3）：mock 分类特征词随模板切换，由旧 9 段式首句改为 Kimi 模板首句 "Create a handoff summary"。
   return (
-    userContents.some((content) => content.includes("Your task is to create a detailed summary")) &&
+    userContents.some((content) => content.includes("Create a handoff summary")) &&
     !userContents.some((content) =>
       content.includes("This session is being continued from a previous conversation"),
     )

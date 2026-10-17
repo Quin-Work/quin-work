@@ -1,4 +1,3 @@
-import { BigModelUsageQuotaProvider } from "../../services/src/usage-stats/providers/bigmodelUsageQuotaProvider.js";
 import type { ReactElement } from "react";
 import type { Root } from "react-dom/client";
 import type { UsageEntitlementSnapshot, QuinAccountAccess } from "@quin/shared";
@@ -308,50 +307,38 @@ describe("刷新失败保留已确认订阅", () => {
             }
           : { type: "zhipu-account", family: "bigmodel", planKind: "individual-coding-plan" };
       const providerId = `account:bigmodel-${scope === "team" ? "team" : "individual"}-coding-plan`;
-      const provider = new BigModelUsageQuotaProvider({
-        env: { QUIN_ENV: "production" },
-        credentialService: { load: async () => "business" },
-        accountRequestAuthService: {
-          resolveAccessCurrent: vi.fn(),
-          resolveCurrent: vi.fn(async () => ({ apiKey: "personal.secret" })),
-          assertCurrent: vi.fn(),
-        },
-        apiClient: {
-          request: vi.fn(async (url) => {
-            if (mode === "failure") throw new Error("network offline");
-            const subscription =
-              String(url).includes("subscription/list") ||
-              String(url).includes("querySubscribeDetail");
-            // quota 始终失败，确认有效订阅仍可独立展示。
-            if (!subscription) throw new Error("quota offline");
-            const data =
-              mode === "unknown"
-                ? { invalid: true }
-                : scope === "team"
-                  ? {
-                      hasSubscription: mode !== "none",
-                      status: "EFFECTIVE",
-                      memberGrantStatus: "VALID",
-                      productId: "coding",
-                      productName: "Team Coding",
-                    }
-                  : mode === "none"
-                    ? []
-                    : [
-                        {
-                          productId: "coding",
-                          productName: "GLM Coding Lite",
-                          status: "VALID",
-                          inCurrentPeriod: true,
-                        },
-                      ];
-            return new Response(JSON.stringify({ success: true, data }));
-          }),
-        },
+      /*
+       * 品牌迁移口径：原用例借已随 FR-4.14 下线删除的 BigModelUsageQuotaProvider 充当
+       * 真实订阅服务实现；现改为手写 fake IUsageStatsService，按原 provider 的对外语义
+       * 模拟四态——active：有效订阅快照；failure/unknown：网络失败/响应不可解读 → reject；
+       * none：明确无套餐 → subscription=null 且 unavailableReason="no_plan"。
+       * hook 侧被测行为（失败保留快照与退避、明确无套餐才清除）不变。
+       */
+      const snapshotContext =
+        scope === "team"
+          ? { scope: "team" as const, organizationId: "org", projectId: "project" }
+          : { scope: "personal" as const, organizationId: null, projectId: null };
+      const confirmedSnapshot = createSnapshot({
+        organizationId: "org",
+        projectId: scope === "team" ? "project" : "personal",
       });
-      const getEntitlementSnapshot = vi.fn(() =>
-        provider.getSnapshotForRequest({ preferredProviderId: providerId, accountAccess }),
-      );
+      confirmedSnapshot.context = snapshotContext;
+      confirmedSnapshot.subscription = {
+        identityType: "unknown",
+        identityMasked: null,
+        details: [{ productId: "coding", productName: "GLM Coding Lite" }],
+      };
+      const noneSnapshot = createSnapshot({
+        organizationId: "org",
+        projectId: scope === "team" ? "project" : "personal",
+      });
+      noneSnapshot.context = snapshotContext;
+      noneSnapshot.unavailableReason = "no_plan";
+      const getEntitlementSnapshot = vi.fn(() => {
+        if (mode === "failure") return Promise.reject(new Error("network offline"));
+        if (mode === "unknown") return Promise.reject(new Error("quota offline"));
+        return Promise.resolve(mode === "none" ? noneSnapshot : confirmedSnapshot);
+      });
       const usageStatsService = { getEntitlementSnapshot } as unknown as IUsageStatsService;
       const cacheKey = `service-failure-${scope}`;
       const freshnessKey = buildEntitlementFreshnessKey({

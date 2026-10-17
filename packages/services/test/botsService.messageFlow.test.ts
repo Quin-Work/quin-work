@@ -4202,7 +4202,9 @@ describe("botsService messageFlow", () => {
       actor,
     });
 
-    expect(helpReplies[0]?.text).toContain("Quin Work 机器人命令");
+    // 品牌口径（品牌迁移轮次 2）：/帮助 标题跟随实现
+    // （packages/services/src/bots/messages.ts helpTitle: "Quin 机器人命令："）。
+    expect(helpReplies[0]?.text).toContain("Quin 机器人命令");
     expect(statusReplies[0]?.text).toContain("状态: 远端未连接");
     expect(statusReplies[0]?.text).toContain("**/重连**");
     expect(legacyTaskService.listTasks).not.toHaveBeenCalled();

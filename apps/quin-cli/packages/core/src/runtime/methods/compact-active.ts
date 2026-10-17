@@ -6,7 +6,9 @@ import {
   CompactTimelineStatus,
   MAX_OUTPUT_TOKENS_FOR_SUMMARY,
   SessionEventType,
+  CoreErrorType,
   createChildTraceContext,
+  createCoreError,
   isCoreError,
   createMessageId,
   createPartId,
@@ -22,6 +24,7 @@ import {
   defaultCompactPhaseForTrigger,
   defaultCompactReasonForTrigger,
   buildPostCompactReadStateReminderEntries,
+  buildTodoReminderBody,
   countCompactPreservedRuntimeMessages,
   buildPostCompactRuntimeEntries,
   compactFailureReasonFromError,
@@ -37,7 +40,6 @@ import {
   isModelMediaTooLargeError,
   logMediaBudgetProjection,
   logMediaCapabilityProjection,
-  truncateCompactSummaryRequestEntriesAfterPromptTooLong,
   projectCompactMediaForRetry,
   projectMessagesForModelMediaPolicy,
   logCompactMediaRetryProjection,
@@ -49,9 +51,23 @@ import type { AgentRuntimeInternal } from "../internal.js";
 import type { CompactAttemptOutcome } from "./turn-loop-state.js";
 import {
   legacySyntheticRuntimeMetadata,
+  systemReminderAttachmentEntry,
   type RuntimeMessageEntry,
 } from "../../agent/message-history.js";
+import {
+  HANDOFF_HEAD_BUDGET_TOKENS,
+  HANDOFF_TAIL_BUDGET_TOKENS,
+  buildHandoffEntries,
+  collectRealUserHandoffMessages,
+  splitRealUserMessagesByBudget,
+} from "../../compact/handoff.js";
+import { KIMI_CONTINUATION_REMINDER_BODY } from "../../compact/kimi-prompt.js";
 import { selectPersistedCompactTail } from "../helpers/compact-preservation.js";
+import {
+  KIMI_OVERFLOW_SHRINK_RATIOS,
+  isHistorySafeToCompact,
+  shrinkEntriesToTokenRatio,
+} from "../helpers/compact-shrink.js";
 import {
   buildCompactSummaryRequestMessages,
   createCompactContextExceededFinishError,
@@ -59,6 +75,7 @@ import {
   formatCompactSummaryOrThrow,
   persistCompactTimelineEvent,
 } from "./compact-active-helpers.js";
+import { deleteCompactionRecoveryLog, writeCompactionRecoveryLog } from "./compact-recovery-log.js";
 import { runCompactSummaryModelRequest } from "./compact-summary-model-request.js";
 import { resolveNormalRequestMaxOutputTokens } from "./model-token-limits.js";
 import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
@@ -70,7 +87,8 @@ import {
   preserveCanonicalContextPrefix,
 } from "./turn-output-token-continuation.js";
 
-const AUTO_COMPACT_MAX_ATTEMPTS = 3;
+// Kimi compactionMaxAttempts = 5：整体重试上限（含比例收缩与安全校验重来）。
+const AUTO_COMPACT_MAX_ATTEMPTS = 5;
 const COMPACT_TOOL_KEEP_MAX_COUNT = 100;
 
 export async function compactActiveConversation(
@@ -95,6 +113,7 @@ export async function compactActiveConversation(
   entries: readonly RuntimeMessageEntry[];
   outcome: Extract<CompactAttemptOutcome, "compacted" | "skipped">;
   tokenCount: number;
+  truePostCompactTokenCount: number;
 }> {
   return compactActiveConversationImpl.call(
     this,
@@ -127,6 +146,7 @@ async function compactActiveConversationImpl(
   entries: readonly RuntimeMessageEntry[];
   outcome: Extract<CompactAttemptOutcome, "compacted" | "skipped">;
   tokenCount: number;
+  truePostCompactTokenCount: number;
 }> {
   throwIfTurnAborted(options.abortSignal);
   const trigger = options.trigger ?? CompactTrigger.Manual;
@@ -141,9 +161,13 @@ async function compactActiveConversationImpl(
   // Active compact 会跨多个 await 保留这份成员浅快照；它依赖 RuntimeMessageEntry
   // 不可变约定。selection、provider render 和最终 replace 会创建各自拥有的副本，
   // 禁止在 compact 期间原地修改 activeEntries 内共享的 entry/message/content。
-  const activeEntries = [
+  // let：historySafeToCompact 校验失败重试时，以最新历史重新快照（见 retry 分支）。
+  let activeEntries = [
     ...(options.activeEntries ?? this.messageHistory.borrowReadOnlyRuntimeEntries()),
   ];
+  // 前缀校验基准必须是全量历史：auto 路径的 options.activeEntries 是 turn 增量投影
+  // （turnRequestState.entries），与 messageHistory 不构成前缀关系，不能直接对比。
+  let historySnapshotForSafety = [...this.messageHistory.borrowReadOnlyRuntimeEntries()];
   const useMidConversationSystem =
     this.config.midConversationSystem?.mode === "force" ||
     compactModel.properties.supportsMidConversationSystem;
@@ -155,14 +179,19 @@ async function compactActiveConversationImpl(
   });
   let currentSelection = initialSelection;
   let preservedEntries = currentSelection.preservedEntries;
-  const initialEntriesForSummary = currentSelection.entriesForSummary;
-  let entriesForSummary = initialEntriesForSummary;
+  let entriesForSummary = currentSelection.entriesForSummary;
   let entriesToSummarize = getRuntimeEntriesToSummarize(entriesForSummary);
   const preCompactTokenCount = estimateRuntimeEntryTokens(activeEntries, {
     useMidConversationSystem,
   });
   const maxAttempts = trigger === CompactTrigger.Auto ? AUTO_COMPACT_MAX_ATTEMPTS : 1;
   let attempt = 1;
+  // boundaryId 与 operationId 同作用域：一次 compact 操作一个 id。若放进 attempt
+  // 循环，重试会换 id 生成旁车 JSONL，留下无人引用的孤儿文件。
+  const boundaryId = createCompactBoundaryId();
+  // 本次操作已成功落盘旁车 JSONL 的 storageDir（同 boundaryId 覆盖写，只需记目录）；
+  // summary 最终失败时据此删除孤儿旁车，成功路径无需清理。
+  let writtenRecoveryStorageDir: string | undefined;
   const compactTimeline: CompactTimelineContext = {
     operationId: `cmp_${crypto.randomUUID()}`,
     messageId: createMessageId(),
@@ -195,6 +224,8 @@ async function compactActiveConversationImpl(
       entries: activeEntries,
       outcome: "skipped",
       tokenCount: preCompactTokenCount,
+      // skipped 未产生新基线：以上下文现状（压缩前估算）作为防抖基线，语义上等价于"当前就是压缩后的体量"。
+      truePostCompactTokenCount: preCompactTokenCount,
     };
   }
 
@@ -247,21 +278,25 @@ async function compactActiveConversationImpl(
         entriesToSummarize = getRuntimeEntriesToSummarize(entriesForSummary);
         return true;
       };
-      const truncateEntriesAfterPromptTooLong = (cause: unknown): boolean => {
-        if (!canUseCompactSummaryTruncationFallback(trigger)) return false;
-
-        const truncated = truncateCompactSummaryRequestEntriesAfterPromptTooLong({
-          attempt: compactPromptTooLongAttempts,
-          cause,
-          entriesForSummary,
-          logger: this.logger,
-          traceContext: modelTraceContext,
+      // Kimi 复刻：压缩请求自身超窗时按比例序列（70% → 50% → 35%）收缩历史重试，
+      // 对所有触发类型（含 Auto/Reactive）开放；档位耗尽或无可丢弃项则放弃该链路。
+      let shrinkRatioIndex = 0;
+      const shrinkEntriesAfterPromptTooLong = (cause: unknown): boolean => {
+        if (shrinkRatioIndex >= KIMI_OVERFLOW_SHRINK_RATIOS.length) return false;
+        const ratio = KIMI_OVERFLOW_SHRINK_RATIOS[shrinkRatioIndex]!;
+        shrinkRatioIndex += 1;
+        const shrunk = shrinkEntriesToTokenRatio(activeEntries, ratio, {
           useMidConversationSystem,
         });
-        if (!truncated) return false;
-
-        compactPromptTooLongAttempts += 1;
-        entriesForSummary = truncated;
+        if (!shrunk) return false;
+        this.logger?.info("Compact summary overflow; shrinking history for retry", {
+          ...traceContextToLogContext(modelTraceContext),
+          event: "compact.request.overflow_shrink.retry",
+          module: "core.runtime",
+          ratio,
+          droppedEntryCount: shrunk.droppedEntryCount,
+        });
+        entriesForSummary = shrunk.entries;
         entriesToSummarize = getRuntimeEntriesToSummarize(entriesForSummary);
         return true;
       };
@@ -400,7 +435,7 @@ async function compactActiveConversationImpl(
           }
           if (isModelContextExceededError(error)) {
             if (reselectEntriesAfterPromptTooLong(error)) continue;
-            if (truncateEntriesAfterPromptTooLong(error)) continue;
+            if (shrinkEntriesAfterPromptTooLong(error)) continue;
             throw createCompactPromptTooLongError({
               attempt: compactPromptTooLongAttempts,
               cause: error,
@@ -427,7 +462,7 @@ async function compactActiveConversationImpl(
           // compact summary 也可能以 finishReason 返回超窗而不是 throw；
           // 必须先进入同一套 recent preserve 重选逻辑，避免 finishReason 路径丢上下文。
           if (reselectEntriesAfterPromptTooLong(contextError)) continue;
-          if (truncateEntriesAfterPromptTooLong(contextError)) continue;
+          if (shrinkEntriesAfterPromptTooLong(contextError)) continue;
           throw createCompactPromptTooLongError({
             attempt: compactPromptTooLongAttempts,
             cause: contextError,
@@ -453,6 +488,33 @@ async function compactActiveConversationImpl(
         preservedEntries,
         options.agentListingTools ?? this.getTools(options.model ?? compactModel),
       );
+      // ---- Kimi 复刻：真实用户消息保留 + TODO 重挂 + 继续提醒 ----
+      const handoffSplit = splitRealUserMessagesByBudget(
+        collectRealUserHandoffMessages(activeEntries),
+        {
+          headBudget: HANDOFF_HEAD_BUDGET_TOKENS,
+          tailBudget: HANDOFF_TAIL_BUDGET_TOKENS,
+        },
+      );
+      const handoffEntries = buildHandoffEntries(handoffSplit);
+      // ---- Kimi 复刻：恢复脚注（旁车 JSONL） ----
+      // 宿主未实现 getSessionStorageLocation 时优雅关闭：摘要不带脚注，仍自足。
+      const storageLocation = this.sessionStore
+        ? await this.sessionStore.getSessionStorageLocation?.(this.sessionId)
+        : undefined;
+      const recoveryLog = storageLocation
+        ? await writeCompactionRecoveryLog({
+            boundaryId,
+            entries: entriesToSummarize,
+            sessionId: this.sessionId,
+            storageDir: storageLocation,
+          })
+        : undefined;
+      if (recoveryLog && storageLocation) {
+        // 仅在确实写成文件时更新跟踪；写失败（返回 undefined）不产生可清理对象。
+        writtenRecoveryStorageDir = storageLocation;
+      }
+      const todoReminderBody = await buildPostCompactTodoReminderBody(this, turnTraceContext);
       const postCompactReminderEntries = [
         ...(agentListingEntry ? [agentListingEntry] : []),
         ...(planFileReferenceEntry ? [planFileReferenceEntry] : []),
@@ -460,6 +522,13 @@ async function compactActiveConversationImpl(
           preservedEntries,
           readFileState: this.readFileState,
         }),
+        ...(todoReminderBody
+          ? [systemReminderAttachmentEntry("todo_reminder", todoReminderBody)]
+          : []),
+        systemReminderAttachmentEntry(
+          "compaction_continuation",
+          KIMI_CONTINUATION_REMINDER_BODY,
+        ),
       ];
 
       const modelCompleteEvent = this.createEvent(
@@ -478,7 +547,7 @@ async function compactActiveConversationImpl(
 
       const summaryMessageId = createMessageId();
       const summaryMessageContent = buildCompactSummaryMessage(persistedSummary, {
-        suppressFollowup: true,
+        ...(recoveryLog ? { recoveryFooter: recoveryLog.footer } : {}),
       });
       // Continue 没有对应 Session message；无 store 的统计也不能把它计入保留记录。
       const recordablePreservedEntries = filterOutputTokenContinuationEntries(preservedEntries);
@@ -500,6 +569,7 @@ async function compactActiveConversationImpl(
           metadata: legacySyntheticRuntimeMetadata(),
         },
         {
+          handoffEntries,
           postCompactReminderEntries,
           preservedEntries,
         },
@@ -509,7 +579,7 @@ async function compactActiveConversationImpl(
       });
       const providerPostCompactTokenCount = getUsageTotalTokens(result.usage);
       const compactBoundary = buildManualCompactBoundary({
-        boundaryId: createCompactBoundaryId(),
+        boundaryId,
         autoCompactThreshold: options.autoCompactThreshold,
         compactReason,
         customInstructions,
@@ -543,6 +613,7 @@ async function compactActiveConversationImpl(
         {
           model: compactModel,
           operationId: compactTimeline.operationId,
+          handoffEntries,
           postCompactReminderEntries,
         },
       );
@@ -576,6 +647,19 @@ async function compactActiveConversationImpl(
 
       this.latestConversationMessageId = summaryMessageId;
       const recordablePostCompactEntries = filterOutputTokenContinuationEntries(postCompactEntries);
+      // Kimi historySafeToCompact：压缩期间历史被并发改动作废重来。
+      if (
+        !isHistorySafeToCompact(
+          historySnapshotForSafety,
+          this.messageHistory.borrowReadOnlyRuntimeEntries(),
+        )
+      ) {
+        throw createCoreError(
+          CoreErrorType.ModelError,
+          "History changed during compaction; retrying with fresh snapshot",
+          { recoverable: true, retryable: true },
+        );
+      }
       this.messageHistory.replaceMessages(
         options.activeEntries
           ? preserveCanonicalContextPrefix(
@@ -592,6 +676,7 @@ async function compactActiveConversationImpl(
         entries: postCompactEntries,
         outcome: "compacted",
         tokenCount: providerPostCompactTokenCount,
+        truePostCompactTokenCount,
       };
     } catch (error) {
       if (
@@ -608,7 +693,7 @@ async function compactActiveConversationImpl(
           status: CompactTimelineStatus.Retrying,
         });
         // 自动 compact 的中间失败不能提前落成 failed 横线。
-        // 这里在同一个 operation 上发 retrying，直到第 3 次仍失败才写最终 failed。
+        // 这里在同一个 operation 上发 retrying，直到第 5 次（AUTO_COMPACT_MAX_ATTEMPTS）仍失败才写最终 failed。
         await persistCompactTimelineEvent(
           this,
           SessionEventType.CompactStarted,
@@ -625,9 +710,20 @@ async function compactActiveConversationImpl(
           module: "core.runtime",
           timelineStatus: CompactTimelineStatus.Retrying,
         });
-        currentSelection = initialSelection;
+        // historySafeToCompact 校验失败等场景下，过期快照上的 selection 不能复用：
+        // 以最新历史重新快照并重建初始 selection（boundaryId 保持不变，旁车 JSONL
+        // 仍按同 id 覆盖写，不产生孤儿文件）。压缩输入 activeEntries 同步刷新为
+        // 全量，保证 selection、handoff、postCompact 组装基于同一份最新快照。
+        activeEntries = [...this.messageHistory.borrowReadOnlyRuntimeEntries()];
+        historySnapshotForSafety = [...activeEntries];
+        currentSelection = selectInitialCompactEntriesForActiveConversation({
+          activeEntries,
+          initialPromptTooLongCause: options.initialPromptTooLongCause,
+          trigger,
+          useMidConversationSystem,
+        });
         preservedEntries = currentSelection.preservedEntries;
-        entriesForSummary = initialEntriesForSummary;
+        entriesForSummary = currentSelection.entriesForSummary;
         entriesToSummarize = getRuntimeEntriesToSummarize(entriesForSummary);
         continue;
       }
@@ -640,6 +736,11 @@ async function compactActiveConversationImpl(
         timeline: compactTimeline,
         traceContext: turnTraceContext,
       });
+      // summary 最终失败（含 auto 第 5 次 attempt 仍失败、manual 唯一一次失败）：
+      // 删除本次已写的旁车 JSONL，避免留下没有脚注引用的孤儿文件。
+      if (writtenRecoveryStorageDir) {
+        await deleteCompactionRecoveryLog(writtenRecoveryStorageDir, this.sessionId, boundaryId);
+      }
       throw error;
     }
   }
@@ -647,10 +748,6 @@ async function compactActiveConversationImpl(
 
 function isAutoCompactRetryableError(error: unknown): boolean {
   return isCoreError(error) ? error.retryable : true;
-}
-
-function canUseCompactSummaryTruncationFallback(trigger: CompactTrigger): boolean {
-  return trigger !== CompactTrigger.Auto && trigger !== CompactTrigger.Reactive;
 }
 
 function selectInitialCompactEntriesForActiveConversation(input: {
@@ -686,4 +783,26 @@ function capCompactSummaryMaxOutputTokens(model: Model): number {
     MAX_OUTPUT_TOKENS_FOR_SUMMARY,
   );
   return Math.min(desired, model.optionSpecs.maxOutputTokens.max);
+}
+
+// 压缩完成后重挂 TODO 活版本（Kimi：摘要不许转录 TODO，由 live source 重挂）。
+async function buildPostCompactTodoReminderBody(
+  runtime: AgentRuntimeInternal,
+  traceContext: TraceContext,
+): Promise<string | undefined> {
+  try {
+    const todos = await runtime.readSessionTodosForContext(traceContext);
+    if (!todos || todos.length === 0) return undefined;
+    return buildTodoReminderBody(todos);
+  } catch (error) {
+    // TODO 读取失败不阻断压缩主流程；下一轮 turn-loop 的常规 todo reminder 兜底。
+    // 静默吞错不利于排查，记一条 warn 便于诊断（Task 9 A8 审查移交）。
+    runtime.logger?.warn("Compact 后 TODO 重挂读取失败，跳过本次重挂", {
+      ...traceContextToLogContext(traceContext),
+      errorMessage: error instanceof Error ? error.message : String(error),
+      event: "compact.todo_reminder.read_failed",
+      module: "core.runtime",
+    });
+    return undefined;
+  }
 }

@@ -56,9 +56,14 @@ function fixture(provider: OAuthProviderId = "zai", responseStatus = 401) {
       },
     ],
   });
+  // 品牌迁移域名收敛：zai 业务接口基址已从官方 api.z.ai 迁到自有代理域名
+  // www.quinwork.com（@quin/shared 的 resolveZaiBusinessBaseUrl 默认
+  // DEFAULT_QUIN_ENDPOINT_ORIGIN = "https://www.quinwork.com"），
+  // isOAuthBusinessRequest 按 origin+pathname 精确匹配，fixture URL 必须跟随，
+  // 否则 401 分类器不识别 zai 请求，logoutIfCurrentCredentialRequest 直接返回 false。
   const url =
     provider === "zai"
-      ? "https://api.z.ai/api/biz/customer/getCustomerInfo"
+      ? "https://www.quinwork.com/api/biz/customer/getCustomerInfo"
       : "https://bigmodel.cn/api/biz/customer/getCustomerInfo";
   const headers = new Headers({ Authorization: "Bearer old-token" });
   const notified = vi.fn();

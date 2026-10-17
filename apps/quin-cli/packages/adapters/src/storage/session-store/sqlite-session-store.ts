@@ -1,4 +1,5 @@
 import * as permissionFullAccessRepository from "./repositories/permission-full-access.js";
+import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
   CollaborationMode,
@@ -300,6 +301,11 @@ export class SqliteSessionStore
 
   getDatabasePath(): string {
     return this.dbPath;
+  }
+
+  async getSessionStorageLocation(): Promise<string | null> {
+    // 旁车 JSONL 与 session db 同根：compactions/<sessionId>/ 由调用方创建。
+    return dirname(this.dbPath);
   }
 
   close(): void {

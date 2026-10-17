@@ -17,6 +17,7 @@ import { Card, CardContent } from "@/components/ui/card.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
+import { Slider } from "@/components/ui/slider.js";
 import {
   Select,
   SelectContent,
@@ -345,14 +346,19 @@ export function SkinSlider({
   return (
     <div className="flex items-center gap-3">
       <span className="w-24 shrink-0 text-ui-sm text-foreground-subtle">{label}</span>
-      <input
-        type="range"
+      {/* 原生 range 已替换为 ui 库 Slider（radix 标准件）：轨道/已填充/滑块的
+       * 深浅色与 hover/focus 态走主题变量，见 components/ui/slider.tsx。 */}
+      <Slider
         min={min}
         max={max}
         step={step}
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--color-primary)]"
+        value={[value]}
+        onValueChange={(values) => {
+          const next = values[0];
+          if (next !== undefined) onChange(next);
+        }}
+        aria-label={label || undefined}
+        className="min-w-0 flex-1"
       />
       <span className="w-12 shrink-0 text-end text-ui-sm tabular-nums text-foreground-subtle">
         {format(value)}

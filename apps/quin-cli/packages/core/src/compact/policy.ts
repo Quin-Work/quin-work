@@ -9,9 +9,12 @@ export const DEFAULT_COMPACT_CONTEXT_WINDOW = 200_000;
 export const DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS = 32_000;
 export const PREFLIGHT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS = 21_000;
 export const MAX_OUTPUT_TOKENS_FOR_SUMMARY = 20_000;
-export const AUTOCOMPACT_BUFFER_TOKENS = 13_000;
 export const DEFAULT_AUTOCOMPACT_THRESHOLD_PERCENT = 100;
 export const MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES = 3;
+// Kimi Code Full Compaction 触发参数（复刻）：
+// 条件1 = 用量达到有效窗口的 85%；条件2 = 用量 + 保留区 ≥ 有效窗口（剩余空间不足 5 万 tokens）。
+export const KIMI_TRIGGER_RATIO = 0.85;
+export const KIMI_RESERVED_CONTEXT_SIZE_TOKENS = 50_000;
 
 export interface AutoCompactPolicyConfig {
   enabled?: boolean;
@@ -19,10 +22,20 @@ export interface AutoCompactPolicyConfig {
   maxOutputTokens?: number;
   modelContextBudgetStrategy?: "legacy" | "preflight-v1";
   summaryReserveTokens?: number;
+  /**
+   * @deprecated Kimi 双条件复刻（85% 线 + 保留区线）后不再参与阈值计算；
+   * 字段保留仅为兼容宿主既有配置（传入不报错、也无效果），新配置不应再使用。
+   */
   bufferTokens?: number;
   thresholdPercentOverride?: number;
   maxConsecutiveFailures?: number;
   microcompact?: LocalMicrocompactPolicyConfig;
+  /** Kimi 复刻：触发比例（默认 0.85）。 */
+  triggerRatio?: number;
+  /** Kimi 复刻：保留区 tokens（默认 50000；设 0 可关闭条件2）。 */
+  reservedContextSize?: number;
+  /** Kimi 复刻防抖：上次压缩完成后的上下文基线；未超过则不重复压缩。 */
+  lastCompactedTokenCount?: number;
 }
 
 export type AutoCompactTokenSource = "estimate" | "provider_usage";
@@ -50,6 +63,8 @@ export interface AutoCompactDecision {
   providerIncrementalTokenCount?: number;
   providerOutputTokens?: number;
   threshold: number;
+  /** 保留区触发线的绝对 token 值（保留区关闭时为 Number.POSITIVE_INFINITY）。 */
+  reservedLine: number;
   contextWindow: number;
   effectiveContextWindow: number;
   maxOutputTokens?: number;
@@ -60,6 +75,7 @@ export interface AutoCompactDecision {
     | "disabled"
     | "not_enough_messages"
     | "circuit_breaker"
+    | "no_growth_after_compaction"
     | "below_threshold"
     | "above_threshold";
 }
@@ -83,8 +99,9 @@ export function getAutoCompactOutputReserveTokens(config: AutoCompactPolicyConfi
 
 export function getAutoCompactThreshold(config: AutoCompactPolicyConfig = {}): number {
   const effectiveContextWindow = getEffectiveContextWindowSize(config);
-  const buffer = positiveInt(config.bufferTokens) ?? AUTOCOMPACT_BUFFER_TOKENS;
-  return Math.max(0, effectiveContextWindow - buffer);
+  // 口径切换（Kimi 双条件）：85% 触发线取代旧 effectiveWindow - bufferTokens 公式；
+  // bufferTokens / thresholdPercentOverride 不再参与阈值计算（字段保留仅为配置兼容）。
+  return Math.floor(effectiveContextWindow * KIMI_TRIGGER_RATIO);
 }
 
 export function shouldAutoCompact(input: {
@@ -97,8 +114,22 @@ export function shouldAutoCompact(input: {
   const contextWindow = positiveInt(config.contextWindow) ?? DEFAULT_COMPACT_CONTEXT_WINDOW;
   const effectiveContextWindow = getEffectiveContextWindowSize(config);
   const outputReserveTokens = Math.min(getAutoCompactOutputReserveTokens(config), contextWindow);
-  const threshold = getAutoCompactThreshold(config);
-  const thresholdPercent = DEFAULT_AUTOCOMPACT_THRESHOLD_PERCENT;
+  const triggerRatio =
+    config.triggerRatio !== undefined &&
+    Number.isFinite(config.triggerRatio) &&
+    config.triggerRatio > 0 &&
+    config.triggerRatio <= 1
+      ? config.triggerRatio
+      : KIMI_TRIGGER_RATIO;
+  const reservedContextSize =
+    positiveInt(config.reservedContextSize) ?? KIMI_RESERVED_CONTEXT_SIZE_TOKENS;
+  // Kimi 条件1：85% 线。threshold 语义沿用（willRetriggerNextTurn 继续消费它）。
+  const threshold = Math.floor(effectiveContextWindow * triggerRatio);
+  // Kimi 条件2：保留区线。保留区为 0 或 ≥ 有效窗口时条件2 关闭。
+  const reservedLine =
+    reservedContextSize > 0 && reservedContextSize < effectiveContextWindow
+      ? effectiveContextWindow - reservedContextSize
+      : Number.POSITIVE_INFINITY;
   const estimatedTokenCount = estimateMessageTokens(input.messages);
   const tokenCount = input.tokenOverride?.tokenCount ?? estimatedTokenCount;
   const tokenSource = input.tokenOverride?.source ?? "estimate";
@@ -116,13 +147,23 @@ export function shouldAutoCompact(input: {
     providerIncrementalTokenCount: input.tokenOverride?.incrementalTokenCount,
     providerOutputTokens: input.tokenOverride?.outputTokens,
     threshold,
-    thresholdPercent,
+    reservedLine,
+    thresholdPercent: DEFAULT_AUTOCOMPACT_THRESHOLD_PERCENT,
     tokenCount,
     tokenSource,
   } satisfies Omit<AutoCompactDecision, "reason" | "shouldCompact">;
 
   if (config.enabled === false) {
     return { ...common, shouldCompact: false, reason: "disabled" };
+  }
+
+  // Kimi 防抖：压缩完成后上下文若未增长越过上次基线，说明上次压缩未产生效果，
+  // 不重复压缩（避免同体量历史反复摘要）。基线之后正常增长会重新越过阈值。
+  if (
+    config.lastCompactedTokenCount !== undefined &&
+    tokenCount <= config.lastCompactedTokenCount
+  ) {
+    return { ...common, shouldCompact: false, reason: "no_growth_after_compaction" };
   }
 
   if (!hasEnoughMessagesToCompact(input.messages)) {
@@ -143,7 +184,8 @@ export function shouldAutoCompact(input: {
     };
   }
 
-  if (tokenCount < threshold) {
+  // Kimi 双条件：85% 线 或 保留区线，任一达到即压缩。
+  if (tokenCount < threshold && tokenCount < reservedLine) {
     return {
       ...common,
       shouldCompact: false,

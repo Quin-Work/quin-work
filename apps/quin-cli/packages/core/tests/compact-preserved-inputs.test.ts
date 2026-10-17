@@ -102,7 +102,8 @@ describe("compact retained input persistence", () => {
       generateText: async (request) => {
         requests.push(request);
         return stopResult(
-          requestText(request.messages).includes("create a detailed summary")
+          // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
+          requestText(request.messages).includes("Create a handoff summary")
             ? "<summary>older work summary</summary>"
             : "finished",
           10,

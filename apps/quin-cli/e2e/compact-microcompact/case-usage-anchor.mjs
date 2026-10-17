@@ -128,11 +128,16 @@ async function runScenario(input) {
       modules: input.modules,
       runtimeConfig: buildRuntimeConfig({
         compact: {
-          bufferTokens: 1,
           contextWindow: CONTEXT_WINDOW,
           // Reactive 场景只关闭 auto compact，保留 overflow 后的 reactive compact。
           maxConsecutiveFailures: input.scenario === "reactive" ? 0 : 1,
           microcompact: { enabled: false },
+          // Kimi 双条件口径显式化：旧 bufferTokens: 1 已失效。20K 窗按 provider
+          // maxOutputTokens=16_000 抵扣后有效窗口为 4_000，本组场景 mock 全部上报
+          // 10K/15K/19K 的 usage（远超任何触发线），triggerRatio: 1 + reservedContextSize: 0
+          // 把触发线固定在有效窗口（4_000），不改变任何一条触发决策。
+          reservedContextSize: 0,
+          triggerRatio: 1,
         },
         modelContextBudgetStrategy: "preflight-v1",
         maxTurns: 8,
@@ -159,9 +164,11 @@ async function runScenario(input) {
         resume: true,
         runtimeConfig: buildRuntimeConfig({
           compact: {
-            bufferTokens: 1,
             contextWindow: CONTEXT_WINDOW,
             microcompact: { enabled: false },
+            // 同上：Kimi 双条件口径显式化，替换失效的 bufferTokens: 1（语义等价）。
+            reservedContextSize: 0,
+            triggerRatio: 1,
           },
           modelContextBudgetStrategy: "preflight-v1",
           maxTurns: 8,
@@ -206,9 +213,11 @@ async function runScenario(input) {
         resume: true,
         runtimeConfig: buildRuntimeConfig({
           compact: {
-            bufferTokens: 1,
             contextWindow: CONTEXT_WINDOW,
             microcompact: { enabled: false },
+            // 同上：Kimi 双条件口径显式化，替换失效的 bufferTokens: 1（语义等价）。
+            reservedContextSize: 0,
+            triggerRatio: 1,
           },
           modelContextBudgetStrategy: "preflight-v1",
           maxTurns: 8,

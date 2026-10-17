@@ -29,5 +29,6 @@ export const FAKE_CASE_NAMES = [
 ];
 
 export const FULL_COMPACT_CONTEXT_WINDOW = 1_000_000;
-export const FULL_COMPACT_BUFFER_TOKENS = 1_000;
+// 阈值口径切换（Kimi 双条件）后，旧 FULL_COMPACT_BUFFER_TOKENS 常量已随 bufferTokens
+// 一并退役：触发线改由 triggerRatio / reservedContextSize 表达（见 case-utils.mjs 兜底）。
 export const MAX_TURNS = 8;

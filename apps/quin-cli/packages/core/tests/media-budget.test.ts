@@ -356,7 +356,8 @@ describe("model request media budget", () => {
     const generateText = async (request: { messages: ModelInputMessage[] }) => {
       requests.push(request.messages);
       const requestText = requestTextBlocks(request.messages).join("\n");
-      const isCompact = requestText.includes("create a detailed summary");
+      // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
+      const isCompact = requestText.includes("Create a handoff summary");
       if (isCompact) {
         compactAttempts++;
         if (compactAttempts === 1) {
@@ -429,7 +430,7 @@ describe("model request media budget", () => {
     expect(retryCompactRequestText).toContain("[image]");
     expect(retryCompactRequestText).toContain("[document]");
     expect(retryCompactRequestText).not.toContain("Media omitted from provider request");
-    expect(retryCompactRequestText).toContain("create a detailed summary");
+    expect(retryCompactRequestText).toContain("Create a handoff summary");
   });
 
   it("textifies current user media for text-only models before applying media budget", async () => {
