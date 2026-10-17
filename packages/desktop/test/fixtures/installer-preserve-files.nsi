@@ -25,8 +25,8 @@ Var appExe
 
 Section
   SetOutPath "$INSTDIR"
-  File /oname=Quin.exe "${FIXTURE_EXE}"
-  StrCpy $appExe "$INSTDIR\Quin.exe"
+  File "/oname=Quin Work.exe" "${FIXTURE_EXE}"
+  StrCpy $appExe "$INSTDIR\Quin Work.exe"
   !ifndef OMIT_MANIFEST
     FileOpen $0 "$INSTDIR\.quin-install-manifest" w
     FileWrite $0 "owned-by-quin.txt$\r$\n"

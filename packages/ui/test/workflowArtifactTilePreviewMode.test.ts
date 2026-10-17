@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { previewModeFor } from "../src/app-shell/workflow-artifacts/WorkflowArtifactTilePreview.js";
 
 /**

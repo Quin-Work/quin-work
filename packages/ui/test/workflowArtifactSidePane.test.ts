@@ -105,6 +105,14 @@ vi.mock("@/components/ai-elements/code-block.js", () => ({
     createElement("pre", { "data-testid": "code-block", "data-language": language ?? "" }, code),
 }));
 
+// 产物预览按 useServices() 读 mediaPreviewService（可选）；这里只给 useServices 一份空服务，
+// useOptionalServices 仍返回 null，需要完整宿主的区块保持不挂载。
+const mockServices = vi.hoisted(() => ({}));
+vi.mock("@/hooks/useServices.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/useServices.js")>();
+  return { ...actual, useServices: () => mockServices };
+});
+
 // eslint-disable-next-line import/first -- 必须在全部 mock 之后再引入被测组件。
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 // eslint-disable-next-line import/first
@@ -337,7 +345,7 @@ describe("WorkflowArtifactSidePane 正文分派", () => {
   });
 });
 
-describe("WorkflowArtifactSidePane html 卡", () => {
+describe("WorkflowArtifactSidePane html 沙箱", () => {
   const htmlRecord = (sourcePath: string | undefined, versionCount = 1) =>
     record({
       id: "site",
@@ -359,10 +367,11 @@ describe("WorkflowArtifactSidePane html 卡", () => {
     workflowRunArtifacts.mockResolvedValue({ artifacts: [htmlRecord("out/site.html")] });
     const view = renderPane({ tab: tabOf({ artifactId: "site" }) });
 
-    await waitFor(() => expect(view.getByTestId("workflow-artifact-html-card")).toBeTruthy());
-    fireEvent.click(view.getByTestId("workflow-artifact-open-in-browser"));
+    // 有正文就走沙箱渲染，不再退回元数据卡（见 SandboxedHtmlArtifactBody 的文件头）。
+    await waitFor(() => expect(view.getByTestId("workflow-artifact-html-frame")).toBeTruthy());
+    fireEvent.click(view.getByTestId("workflow-artifact-html-open-browser"));
     expect(onOpenBrowserUrl).toHaveBeenCalledWith("file:///workspace/out/site.html");
-    // 卡上必须写明打开的是工作区那一份，而不是这一版被钉住的字节。
+    // 帧上方必须写明打开的是工作区那一份，而不是这一版被钉住的字节。
     expect(view.getByTestId("workflow-artifact-note").textContent).toContain("工作区");
   });
 
@@ -376,18 +385,21 @@ describe("WorkflowArtifactSidePane html 卡", () => {
       }),
     });
 
-    await waitFor(() => expect(view.getByTestId("workflow-artifact-html-card")).toBeTruthy());
-    expect(view.queryByTestId("workflow-artifact-open-in-browser")).toBeNull();
+    // 有正文就走沙箱渲染，不再退回元数据卡（见 SandboxedHtmlArtifactBody 的文件头）。
+    await waitFor(() => expect(view.getByTestId("workflow-artifact-html-frame")).toBeTruthy());
+    expect(view.queryByTestId("workflow-artifact-html-open-browser")).toBeNull();
     expect(view.getByTestId("workflow-artifact-note").textContent).toContain("仅本地工作区");
-    expect(view.queryByTestId("workflow-artifact-reveal")).toBeNull();
+    // 远程工作区拿不到本地文件路径：reveal 也不给（与 open 同一份 localSourcePath 前提）。
+    expect(view.queryByTestId("workflow-artifact-html-reveal")).toBeNull();
   });
 
   it("看的是旧版时不给「在浏览器中打开」——工作区原件早被同名覆盖了", async () => {
     workflowRunArtifacts.mockResolvedValue({ artifacts: [htmlRecord("out/site.html", 2)] });
     const view = renderPane({ tab: tabOf({ artifactId: "site", version: 1 }) });
 
-    await waitFor(() => expect(view.getByTestId("workflow-artifact-html-card")).toBeTruthy());
-    expect(view.queryByTestId("workflow-artifact-open-in-browser")).toBeNull();
+    // 有正文就走沙箱渲染，不再退回元数据卡（见 SandboxedHtmlArtifactBody 的文件头）。
+    await waitFor(() => expect(view.getByTestId("workflow-artifact-html-frame")).toBeTruthy());
+    expect(view.queryByTestId("workflow-artifact-html-open-browser")).toBeNull();
     expect(view.getByTestId("workflow-artifact-html-reveal")).toBeTruthy();
   });
 });

@@ -38,8 +38,9 @@ Var newDesktopLink
 Var keepShortcuts
 
 !include "${QUIN_INSTALLER_NSH}"
-; 回归原因：electron-builder 异步生成 header 时，自定义 include 可能先于插件目录注册。
-; 普通场景使用真实 UAC 判据，避免恒假替身掩盖插件尚未可用的编译错误。
+; Regression note: when electron-builder generates the header asynchronously, the custom include can
+; land before the plugin directory is registered. Normal scenarios use the real UAC predicate so a
+; always-false stub cannot hide compile errors caused by a plugin that is not available yet.
 !addplugindir /x86-unicode "${NSIS_PLUGIN_DIR}"
 !ifndef BUILD_UNINSTALLER
   ; electron-builder inserts customHeader after assistedInstaller.nsh generated the directory page.
@@ -56,8 +57,8 @@ Var keepShortcuts
 
 Section
   SetOutPath "$INSTDIR"
-  File /oname=Quin.exe "${FIXTURE_EXE}"
-  StrCpy $appExe "$INSTDIR\Quin.exe"
+  File "/oname=Quin Work.exe" "${FIXTURE_EXE}"
+  StrCpy $appExe "$INSTDIR\Quin Work.exe"
   StrCpy $launchLink "$INSTDIR\stale-target.exe"
   StrCpy $newStartMenuLink "$INSTDIR\start-menu.lnk"
   StrCpy $newDesktopLink "$INSTDIR\desktop.lnk"

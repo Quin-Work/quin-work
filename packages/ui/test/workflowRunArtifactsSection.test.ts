@@ -39,6 +39,14 @@ vi.mock("@/v4/V4ConversationContext.js", () => ({
   useHasV4Conversation: () => true,
 }));
 
+// 产物预览按 useServices() 读 mediaPreviewService（可选）；这里只给 useServices 一份空服务，
+// useOptionalServices 仍返回 null，需要完整宿主的区块保持不挂载。
+const mockServices = vi.hoisted(() => ({}));
+vi.mock("@/hooks/useServices.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/useServices.js")>();
+  return { ...actual, useServices: () => mockServices };
+});
+
 // eslint-disable-next-line import/first -- 必须在 mock 之后再引入被测组件。
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 // eslint-disable-next-line import/first

@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+import { createLocaleFormatters } from "@/i18n/formatters.js";
 
 vi.mock("@/ControlHintTooltip.js", () => ({
   ControlHintTooltip: ({ children }: { children?: ReactNode }) => children,
@@ -375,10 +376,13 @@ describe("WorkflowCompletionCard · 交付物", () => {
 });
 
 describe("formatCompactCount / workDuration", () => {
+  // 数字跟随应用语言：纯函数测试固定 en-US，避免跟随跑测机器的系统区域。
+  const formatters = createLocaleFormatters("en-US");
+
   it("tokens 紧凑写法：千位一位小数、百万两位；千以下原样", () => {
-    expect(formatCompactCount(812)).toEqual({ value: "812", unit: "" });
-    expect(formatCompactCount(386_412)).toEqual({ value: "386.4", unit: "k" });
-    expect(formatCompactCount(1_304_118)).toEqual({ value: "1.30", unit: "M" });
+    expect(formatCompactCount(812, formatters)).toEqual({ value: "812", unit: "" });
+    expect(formatCompactCount(386_412, formatters)).toEqual({ value: "386.4", unit: "k" });
+    expect(formatCompactCount(1_304_118, formatters)).toEqual({ value: "1.30", unit: "M" });
   });
 
   it("时长拆段：最多两段、至少 1 秒；与「工作了」的写法同源", () => {

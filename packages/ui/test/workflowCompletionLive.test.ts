@@ -22,9 +22,21 @@ const workflowRunArtifactRead = vi.fn();
 let hasConversation = true;
 
 vi.mock("@/v4/V4ConversationContext.js", () => ({
-  useV4Conversation: () => ({ workflowRunArtifacts, workflowRunArtifactData, workflowRunArtifactRead }),
+  useV4Conversation: () => ({
+    workflowRunArtifacts,
+    workflowRunArtifactData,
+    workflowRunArtifactRead,
+  }),
   useHasV4Conversation: () => hasConversation,
 }));
+
+// 产物预览按 useServices() 读 mediaPreviewService（可选）；这里只给 useServices 一份空服务，
+// useOptionalServices 仍返回 null，需要完整宿主的区块保持不挂载。
+const mockServices = vi.hoisted(() => ({}));
+vi.mock("@/hooks/useServices.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/useServices.js")>();
+  return { ...actual, useServices: () => mockServices };
+});
 
 // eslint-disable-next-line import/first -- 必须在 mock 之后再引入被测组件。
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
@@ -68,7 +80,14 @@ beforeEach(() => {
 /** 12 件产物：交付物 + 11 份笔记；载荷只带前 8 件（交付物在前）并置 artifactsTruncated。 */
 const IDS = Array.from({ length: 11 }, (_unused, index) => `note-${index + 1}`);
 const payloadArtifacts: WorkflowTurnCompletion["artifacts"] = [
-  { id: "report", kind: "markdown", title: "审计报告", version: 1, primary: true, description: "结论" },
+  {
+    id: "report",
+    kind: "markdown",
+    title: "审计报告",
+    version: 1,
+    primary: true,
+    description: "结论",
+  },
   ...IDS.slice(0, 7).map((id) => ({ id, kind: "markdown" as const, title: id, version: 1 })),
 ];
 const journalArtifacts: WorkflowRunArtifact[] = [

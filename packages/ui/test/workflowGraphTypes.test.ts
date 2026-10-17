@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import {
   IMPLICIT_PHASE_ID,
   SINK_NODE_ID,

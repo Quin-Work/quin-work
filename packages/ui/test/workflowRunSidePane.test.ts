@@ -250,6 +250,14 @@ const onOpenWorkflowArtifact = vi.fn();
 const onOpenWorkflowWorkspace = vi.fn();
 const onOpenWorkflowRun = vi.fn();
 
+// 产物预览按 useServices() 读 mediaPreviewService（可选）。这里只给 useServices 一份空服务：
+// useOptionalServices 仍返回 null，保存槽位等需要完整宿主的区块保持不挂载。
+const mockServices = vi.hoisted(() => ({}));
+vi.mock("@/hooks/useServices.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/useServices.js")>();
+  return { ...actual, useServices: () => mockServices };
+});
+
 function renderPane(
   locale: "en-US" | "zh-CN" = "en-US",
   options: {
@@ -1861,7 +1869,10 @@ describe("WorkflowRunSidePane 阶段名册", () => {
     createElement(
       QuinIntlProvider,
       { initialLocale: "en-US" },
-      createElement(WorkflowRunSidePane, { tab: { ...tab, ...overrides }, onOpenWorkflowActorSession }),
+      createElement(WorkflowRunSidePane, {
+        tab: { ...tab, ...overrides },
+        onOpenWorkflowActorSession,
+      }),
     );
 
   it("tab 带 focusPhaseId：那一站展开、门开着、节头滚到顶并亮一下；换 openedAt 再落；不带就不落", () => {

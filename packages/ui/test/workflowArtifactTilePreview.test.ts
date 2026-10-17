@@ -20,6 +20,8 @@ vi.mock("@/v4/V4ConversationContext.js", () => ({
 // eslint-disable-next-line import/first -- 必须在 mock 之后再引入被测组件。
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 // eslint-disable-next-line import/first
+import { ServiceProvider } from "@/hooks/useServices.js";
+// eslint-disable-next-line import/first
 import {
   WorkflowArtifactTilePreview,
   csvPreviewRows,
@@ -27,6 +29,8 @@ import {
 } from "@/app-shell/workflow-artifacts/WorkflowArtifactTilePreview.js";
 // eslint-disable-next-line import/first
 import type { WorkflowCompletionArtifact } from "@/components/workflow-timeline/WorkflowArtifactTile.js";
+// eslint-disable-next-line import/first
+import type { IServiceAccessor } from "@quin/services";
 
 afterEach(() => {
   cleanup();
@@ -59,20 +63,27 @@ function bytesOf(text: string, mediaType: string) {
   };
 }
 
+// 预览只读 mediaPreviewService（可选）；其余服务在这些用例里不会被触达。
+const services = {} as IServiceAccessor;
+
 function renderPreview(artifact: WorkflowCompletionArtifact) {
   return render(
     createElement(
       QuinIntlProvider,
       { initialLocale: "en-US" },
       createElement(
-        "div",
-        { style: { position: "relative" } },
-        createElement(WorkflowArtifactTilePreview, {
-          artifact,
-          runId: "run-1",
-          sessionId: "session-1",
-          theme: "system",
-        }),
+        ServiceProvider,
+        { services },
+        createElement(
+          "div",
+          { style: { position: "relative" } },
+          createElement(WorkflowArtifactTilePreview, {
+            artifact,
+            runId: "run-1",
+            sessionId: "session-1",
+            theme: "system",
+          }),
+        ),
       ),
     ),
   );

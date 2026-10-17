@@ -284,9 +284,10 @@ function WorkflowArtifactContent({
       return (
         <SandboxedHtmlArtifactBody
           html={text}
-          {...(onOpenBrowserUrl === undefined
-            ? {}
-            : { onOpenBrowserUrl: (url: string) => onOpenBrowserUrl(url) })}
+          isLatestVersion={isLatestVersion}
+          {...(localSourcePath === undefined ? {} : { localSourcePath })}
+          {...(onOpenBrowserUrl === undefined ? {} : { onOpenBrowserUrl })}
+          {...(onReveal === undefined ? {} : { onReveal })}
         />
       );
     }

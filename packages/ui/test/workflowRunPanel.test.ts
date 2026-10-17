@@ -18,10 +18,18 @@ import {
 // 升级问答的规则住在同族的 workflowRunQuestions.ts（拆出去是为了守住 max-lines 门），
 // 但它与上面那几组同属"详情页的纯规则"，所以钉在同一份用例里。
 import { workflowRunQuestionWaitedLabel } from "@/app-shell/workflowRunQuestions.js";
+import { createLocaleFormatters } from "@/i18n/formatters.js";
 
 /** 测试用 formatMessage：原样回 id，带插值时拼成 `id:v1/v2`，便于断言取到了哪个 key。 */
 const format = (descriptor: { id: string }, values?: Record<string, string>) =>
   values ? `${descriptor.id}:${Object.values(values).join("/")}` : descriptor.id;
+
+/** 事件行里的数字跟随应用语言；纯函数测试固定 en-US，避免跟随跑测机器的系统区域。 */
+const formatters = createLocaleFormatters("en-US");
+const eventLines = (
+  events: Parameters<typeof workflowRunEventLines>[0],
+  formatMessage: Parameters<typeof workflowRunEventLines>[1],
+) => workflowRunEventLines(events, formatMessage, formatters);
 
 function run(overrides: Partial<WorkflowRunState> = {}): WorkflowRunState {
   return {
@@ -122,7 +130,7 @@ describe("workflowRunQuestionWaitedLabel", () => {
 
 describe("workflowRunEventLines", () => {
   it("把引擎实际发出的每个种类摘成可读一行，而不是 dump JSON", () => {
-    const lines = workflowRunEventLines(
+    const lines = eventLines(
       [
         {
           sequence: 1,
@@ -164,7 +172,11 @@ describe("workflowRunEventLines", () => {
         {
           sequence: 10,
           type: "import-cache-closed",
-          payload: { instance: { siteId: "ask#2", ordinal: 1 }, cause: "mutating-tool", actorName: "fixer" },
+          payload: {
+            instance: { siteId: "ask#2", ordinal: 1 },
+            cause: "mutating-tool",
+            actorName: "fixer",
+          },
         },
         { sequence: 11, type: "run-settled", payload: { status: "completed" } },
       ],
@@ -196,7 +208,7 @@ describe("workflowRunEventLines", () => {
   });
 
   it("cached 命中在 settled 行上明说，failed 行带错误原文并标成失败色", () => {
-    const [cached, failed] = workflowRunEventLines(
+    const [cached, failed] = eventLines(
       [
         {
           sequence: 1,
@@ -229,7 +241,7 @@ describe("workflowRunEventLines", () => {
    * 特性在审计面上仅有的两条痕迹，显示成「未知事件 escalation-raised」等于没实现。
    */
   it("升级两行自成一类：qid 打头（唯一的关联键），actor 名缺席时退回站点实例", () => {
-    const [named, anonymous, answered] = workflowRunEventLines(
+    const [named, anonymous, answered] = eventLines(
       [
         {
           sequence: 1,
@@ -274,7 +286,7 @@ describe("workflowRunEventLines", () => {
 
   it("升级行的长正文按 detail 列的既有上限截断（完整正文归待答问题区）", () => {
     const long = "很长的问题".repeat(100);
-    const [raised] = workflowRunEventLines(
+    const [raised] = eventLines(
       [
         {
           sequence: 1,
@@ -289,7 +301,7 @@ describe("workflowRunEventLines", () => {
   });
 
   it("升级行的字段残缺时只丢那一截，不整行空白（有界化可能削掉深层字段）", () => {
-    const [noActor, noAnswer] = workflowRunEventLines(
+    const [noActor, noAnswer] = eventLines(
       [
         {
           sequence: 1,
@@ -305,7 +317,7 @@ describe("workflowRunEventLines", () => {
   });
 
   it("run-settled 的出错/停止同样标成失败色", () => {
-    const [failed, cancelled] = workflowRunEventLines(
+    const [failed, cancelled] = eventLines(
       [
         {
           sequence: 1,
@@ -326,7 +338,7 @@ describe("workflowRunEventLines", () => {
    * 也进 Results 区（而 `log` 只进事件日志），把它显示成「未知事件 report」是自相矛盾的。
    */
   it("report 自成一行：带实例，条目只给短摘要（完整预览归 Results 区）", () => {
-    const [text, object, empty] = workflowRunEventLines(
+    const [text, object, empty] = eventLines(
       [
         {
           sequence: 1,
@@ -353,7 +365,7 @@ describe("workflowRunEventLines", () => {
   });
 
   it("phase-entered 自成一行：名字，第二次起带轮次", () => {
-    const [first, second, bare] = workflowRunEventLines(
+    const [first, second, bare] = eventLines(
       [
         { sequence: 1, type: "phase-entered", payload: { name: "Verify", ordinal: 1 } },
         { sequence: 2, type: "phase-entered", payload: { name: "Verify", ordinal: 2 } },
@@ -371,7 +383,7 @@ describe("workflowRunEventLines", () => {
   it("未知种类退化成 type + 截断 JSON，既不崩也不假装认识它", () => {
     // compaction 是引擎为长上下文压缩预留的种类（v1 从不发出）。将来它一出现，
     // 事件日志必须仍然显示一条有信息量的行，而不是空白或异常。
-    const [line] = workflowRunEventLines(
+    const [line] = eventLines(
       [{ sequence: 1, type: "compaction", payload: { actor: { siteId: "actor#1", ordinal: 1 } } }],
       format,
     );
@@ -380,7 +392,7 @@ describe("workflowRunEventLines", () => {
   });
 
   it("超长未知载荷被截断，不把整条 journal 灌进 DOM", () => {
-    const [line] = workflowRunEventLines(
+    const [line] = eventLines(
       [{ sequence: 1, type: "mystery", payload: { blob: "x".repeat(5_000) } }],
       format,
     );
@@ -389,7 +401,7 @@ describe("workflowRunEventLines", () => {
   });
 
   it("载荷形状不符时不抛异常（有界化可能已经削掉字段）", () => {
-    const lines = workflowRunEventLines(
+    const lines = eventLines(
       [
         { sequence: 1, type: "node-settled", payload: {} },
         { sequence: 2, type: "actor-created", payload: { actor: "not-a-ref" } },
@@ -402,7 +414,7 @@ describe("workflowRunEventLines", () => {
   });
 
   it("truncated 事件原样透出标记，让读者知道原始事实要去 journal 取", () => {
-    const [line] = workflowRunEventLines(
+    const [line] = eventLines(
       [{ sequence: 9, type: "log", payload: { message: "partial" }, truncated: true }],
       format,
     );

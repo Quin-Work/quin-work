@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -20,7 +27,11 @@ const NSIS_RESOURCES_CHECKSUM =
   "Dqd6g+2buwwvoG1Vyf6BHR1b+25QMmPcwZx40atOT57gH27rkjOei1L0JTldxZu4NFoEmW4kJgZ3DlSWVON3+Q==";
 
 function normalizeWindowsPath(value) {
-  return resolve(value).replaceAll("/", "\\").toLowerCase();
+  const absolute = resolve(value);
+  // Bugfix: NSIS 从 /D= 拿到的可能是 8.3 短名（如 AUT-DE~1），而 Shell 写回 .lnk 的是长名；
+  // 两者指向同一路径，比较前先让文件系统规范化，避免把同一目录判成不同。
+  const canonical = existsSync(absolute) ? realpathSync.native(absolute) : absolute;
+  return canonical.replaceAll("/", "\\").toLowerCase();
 }
 
 function readInstallerLog(logPath) {
@@ -133,7 +144,9 @@ async function main() {
     getBinFromUrl("nsis-resources-3.4.1", "nsis-resources-3.4.1.7z", NSIS_RESOURCES_CHECKSUM),
   ]);
   const makensisPath = resolve(nsisDir, "makensis.exe");
-  const tempRoot = mkdtempSync(join(tmpdir(), "quin-installer-nsh-smoke-"));
+  // Bugfix: 使用长路径作为安装目录——NSIS 若拿到 8.3 短名（TEMP 常见），它写入的 $appExe
+  // 与 Shell 规范化后的 .lnk TargetPath 不一致，安装器会误判并重建快捷方式（丢掉参数）。
+  const tempRoot = realpathSync.native(mkdtempSync(join(tmpdir(), "quin-installer-nsh-smoke-")));
 
   try {
     const uninstallerFixturePath = join(tempRoot, "uninstaller-fixture.exe");

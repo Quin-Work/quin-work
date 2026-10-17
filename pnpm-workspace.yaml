@@ -4,6 +4,18 @@ packages:
   - apps/quin-cli
   - apps/quin-cli/packages/*
   - apps/quin-cli/tools/*
+# pnpm@10 起不再读 package.json 的 `pnpm` 字段（pnpm install 会打 WARN 并静默忽略），
+# overrides 与 patchedDependencies 必须住在这里——否则补丁根本不生效。见 https://pnpm.io/settings。
+overrides:
+  react: 19.2.7
+  react-dom: 19.2.7
+  "@lobehub/ui": "-"
+  antd: "-"
+patchedDependencies:
+  "@ai-sdk/anthropic@3.0.81": patches/@ai-sdk__anthropic@3.0.81.patch
+  "@ai-sdk/openai-compatible@2.0.60": patches/@ai-sdk__openai-compatible@2.0.60.patch
+  vitest@4.1.7: patches/vitest@4.1.7.patch
+  wdio-electron-service@9.2.1: patches/wdio-electron-service@9.2.1.patch
 supportedArchitectures:
   os:
     - current

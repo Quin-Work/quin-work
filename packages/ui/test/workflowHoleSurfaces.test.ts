@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import type { WorkflowCausalityGraphData } from "@/components/workflow-graph/types.js";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+import { createLocaleFormatters } from "@/i18n/formatters.js";
 
 vi.mock("@/ControlHintTooltip.js", () => ({
   ControlHintTooltip: ({ children }: { children?: ReactNode }) => children,
@@ -329,9 +330,14 @@ describe("run 卡与确认窗", () => {
         : descriptor.id.endsWith("card.phase") || descriptor.id.endsWith("card.phases")
           ? `${values?.count} 个阶段`
           : descriptor.id;
-    expect(workflowPhasesDetail(format, buildWorkflowTimeline(OPEN, undefined), OPEN)).toBe(
-      "1 个阶段 · 2 处留白",
-    );
+    expect(
+      workflowPhasesDetail(
+        format,
+        createLocaleFormatters("en-US"),
+        buildWorkflowTimeline(OPEN, undefined),
+        OPEN,
+      ),
+    ).toBe("1 个阶段 · 2 处留白");
   });
 
   it("确认窗的留白行：每处留白一枚芯片（笔、名；不画类型）加一句会暂停", () => {

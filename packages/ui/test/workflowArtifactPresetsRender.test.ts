@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   applyArtifactItems,
   type ArtifactItem,
 } from "@/app-shell/workflow-artifacts/presets/apply.js";
 import { chartPlotPropsEqual } from "@/app-shell/workflow-artifacts/presets/ArtifactChartView.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import {
   ArtifactBoard,
   ArtifactChart,
@@ -220,8 +221,13 @@ describe("ArtifactChart", () => {
     { round: 3, queryMs: 6, writeMs: 5 },
   );
 
+  // recharts 的 tooltip 内容走 useLocaleFormatters（跟随应用语言），必须有 intl 上下文。
+  function renderChart(node: ReactElement) {
+    return render(createElement(QuinIntlProvider, { initialLocale: "en-US" }, node));
+  }
+
   it("lazily renders a sparkline plus the latest value in the compact form", async () => {
-    render(createElement(ArtifactChart, { compact: true, items: stream, labels, spec }));
+    renderChart(createElement(ArtifactChart, { compact: true, items: stream, labels, spec }));
     // 懒加载：第一帧是骨架，recharts 落地后才有 SVG。
     expect(screen.getByTestId("artifact-chart-skeleton")).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId("artifact-chart-compact")).toBeTruthy());
@@ -232,7 +238,7 @@ describe("ArtifactChart", () => {
   });
 
   it("renders axes, a legend and the x-axis caption in the full form", async () => {
-    render(createElement(ArtifactChart, { items: stream, labels, spec }));
+    renderChart(createElement(ArtifactChart, { items: stream, labels, spec }));
     await waitFor(() => expect(screen.getByTestId("artifact-chart")).toBeTruthy());
     expect(screen.getByText("查询耗时")).toBeTruthy();
     // 图例永远在场，且每条带最新值——身份不只靠颜色（见 palette.ts 的次级编码那段）。
@@ -247,7 +253,7 @@ describe("ArtifactChart", () => {
   });
 
   it("shows the empty state before any item arrives", async () => {
-    render(createElement(ArtifactChart, { items: [], labels, spec }));
+    renderChart(createElement(ArtifactChart, { items: [], labels, spec }));
     await waitFor(() => expect(screen.getByTestId("artifact-preset-empty")).toBeTruthy());
   });
 
