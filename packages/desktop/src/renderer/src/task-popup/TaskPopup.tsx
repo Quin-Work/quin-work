@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 任务气泡的单任务/折叠/展开三形态与主题样式集中在一个组件里，拆分会让共享状态与布局更难跟踪。 */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Check, X } from "lucide-react";
 import type { DesktopPetActionResult, DesktopPetTaskPopupState, PetTask } from "@quin/shared";
