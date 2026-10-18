@@ -11,6 +11,11 @@ const WINDOWS_POWERSHELL_SECURITY_BOOTSTRAP = [
   "};",
 ].join("");
 
+// Node 统一按 UTF-8 读取子进程 stdout，而 Windows PowerShell 5.1 默认使用控制台代码页
+// （中文系统为 GBK）。含中文等非 ASCII 的动态值经脚本回写时会变成乱码，因此在脚本入口
+// 显式把输出编码固定为 UTF-8，保证跨机器、跨代码页得到一致结果。
+const POWERSHELL_UTF8_OUTPUT_BOOTSTRAP = "[Console]::OutputEncoding=[Text.Encoding]::UTF8;";
+
 function encodeUtf8Value(value) {
   return Buffer.from(value, "utf8").toString("base64");
 }
@@ -25,7 +30,10 @@ export function createEncodedPowerShellArgs(script, values = []) {
         `$quinArg${index}=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encodeUtf8Value(value)}'));`,
     )
     .join("");
-  const encodedCommand = Buffer.from(`${valueBindings}${script}`, "utf16le").toString("base64");
+  const encodedCommand = Buffer.from(
+    `${POWERSHELL_UTF8_OUTPUT_BOOTSTRAP}${valueBindings}${script}`,
+    "utf16le",
+  ).toString("base64");
   return [...POWERSHELL_COMMON_ARGS, "-EncodedCommand", encodedCommand];
 }
 

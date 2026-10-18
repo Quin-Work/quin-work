@@ -78,20 +78,31 @@ function parseCsvEnv(value: string | undefined): string[] {
     .filter(Boolean);
 }
 
+// cdn-zcode.z.ai 是上游 ZCode 的 CDN，其发布路径属于 ZCode 本体；
+// OSS_PATH_PREFIX 只覆盖 Quin 自己的 CDN，不能把 Quin 前缀套到上游路径上。
+const ZCODE_CDN_DOMAIN = "cdn-zcode.z.ai";
+const ZCODE_RELEASE_PATH_PREFIX = "zcode/electron/releases";
+const DEFAULT_RELEASE_PATH_PREFIX = "quin/electron/releases";
+
 export function resolveBuildRemoteCdnReleaseRoots(runtimeEnv: Record<string, string | undefined>) {
   const domains = parseCsvEnv(runtimeEnv.CDN_DOMAIN);
-  const pathPrefixes = parseCsvEnv(runtimeEnv.OSS_PATH_PREFIX || "quin/electron/releases");
+  const pathPrefixes = parseCsvEnv(runtimeEnv.OSS_PATH_PREFIX);
   if (domains.length === 0) {
     return [];
   }
-  if (pathPrefixes.length !== 1 && pathPrefixes.length !== domains.length) {
+  if (pathPrefixes.length > 1 && pathPrefixes.length !== domains.length) {
     throw new Error(
       `OSS_PATH_PREFIX must contain one value or match CDN_DOMAIN count (${domains.length}), got ${pathPrefixes.length}`,
     );
   }
 
   return domains.map((domain, index) => {
-    const pathPrefix = pathPrefixes.length === 1 ? pathPrefixes[0] : pathPrefixes[index];
+    const pathPrefix =
+      pathPrefixes.length > 1
+        ? pathPrefixes[index]
+        : domain.toLowerCase() === ZCODE_CDN_DOMAIN
+          ? ZCODE_RELEASE_PATH_PREFIX
+          : pathPrefixes[0] || DEFAULT_RELEASE_PATH_PREFIX;
     return `https://${domain}/${pathPrefix}`.replace(/\/+$/, "");
   });
 }

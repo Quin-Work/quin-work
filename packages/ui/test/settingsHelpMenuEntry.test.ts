@@ -16,13 +16,13 @@ describe("settings help menu entry", () => {
       "<WorkspaceHelpMenuButton isDesktop={Boolean(isDesktop)} />",
     );
     expect(settingsPageSource).toContain("relative flex flex-col");
-    expect(settingsPageSource).toContain("absolute right-2.5 top-2.5");
+    expect(settingsPageSource).toContain("absolute end-2.5 top-2.5");
     expect(settingsPageSource).toContain("在内容面板内定位");
     expect(settingsPageSource).not.toContain("mr-[165px]");
     expect(settingsPageSource).not.toContain('isWindowsDesktop && "h-12"');
   });
 
-  it("uses the macOS question-mark help entry before inline desktop controls", () => {
+  it("uses the shared question-mark help entry before inline desktop controls", () => {
     const settingsPageSource = readSource("packages/ui/src/SettingsPage.tsx");
 
     expect(settingsPageSource).not.toContain("import { WindowsCaptionMenuButton }");
@@ -34,7 +34,7 @@ describe("settings help menu entry", () => {
     expect(helpIndex).toBeGreaterThan(-1);
     expect(controlsIndex).toBeGreaterThan(helpIndex);
     expect(settingsPageSource).toContain("<DesktopWindowControls />");
-    expect(settingsPageSource).toContain('usesInlineWindowControls ? "mr-[134px]" : "mr-12"');
+    expect(settingsPageSource).toContain('usesInlineWindowControls ? "me-[134px]" : "me-12"');
   });
 
   it("passes desktop mode into the shared profile menu footer", () => {

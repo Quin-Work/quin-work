@@ -89,8 +89,6 @@ export function buildRemoteWorkspaceIdentity(
 ): string {
   const normalizedPath = normalizeWorkspacePathForIdentity(workspacePath);
   switch (target.kind) {
-    case "server":
-      return `remote:server:${target.url}:${normalizedPath}`;
     case "ssh":
       return `remote:ssh:${target.host.trim().toLowerCase()}:${target.port ?? 22}:${target.username.trim()}:${normalizedPath}`;
     case "wsl": {

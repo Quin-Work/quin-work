@@ -35,7 +35,7 @@ describe("settings MCP scope badge", () => {
     expect(badgeSource).toContain("`settings.scope.${scope}`");
     expect(source).toContain('data-mcp-status-dot-placement="icon-corner"');
     expect(source).toContain(
-      'className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-background"',
+      'className="absolute -end-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-background"',
     );
     expect(source).toContain("size-2.5 shrink-0 fill-current");
     expect(source).not.toContain("size-2 shrink-0 fill-current");

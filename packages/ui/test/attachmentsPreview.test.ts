@@ -130,7 +130,7 @@ describe("Attachment preview affordance", () => {
       ),
     );
 
-    expect(html).toContain("absolute inset-y-0 right-0");
+    expect(html).toContain("absolute inset-y-0 end-0");
     expect(html).toContain("bg-gradient-to-r from-transparent");
     expect(html).toContain("pointer-events-auto");
     expect(html).toContain('aria-label="移除附件"');

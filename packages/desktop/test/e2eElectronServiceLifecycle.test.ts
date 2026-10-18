@@ -87,11 +87,11 @@ describe("desktop e2e Electron service lifecycle", () => {
   });
 
   it("cancels the ContextId timeout after the default execution context is found", () => {
-    const rootPackageJson = JSON.parse(
-      readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
-    ) as {
-      pnpm?: { patchedDependencies?: Record<string, string> };
-    };
+    // pnpm 的 patchedDependencies 现由 pnpm-workspace.yaml 统一声明。
+    const workspaceConfig = readFileSync(
+      new URL("../../../pnpm-workspace.yaml", import.meta.url),
+      "utf8",
+    );
     const electronServiceSource = readFileSync(
       new URL(
         "../../../node_modules/wdio-electron-service/dist/esm/index.js",
@@ -108,11 +108,9 @@ describe("desktop e2e Electron service lifecycle", () => {
 
     // Bug 根因：上游 9.2.1 的 ContextId Promise 成功 resolve 后没有取消 timeout，
     // 定时器仍会在健康 case 运行期间打印误导性的 Timeout exceeded error。
-    expect(
-      rootPackageJson.pnpm?.patchedDependencies?.[
-        "wdio-electron-service@9.2.1"
-      ],
-    ).toBe("patches/wdio-electron-service@9.2.1.patch");
+    expect(workspaceConfig).toContain(
+      "wdio-electron-service@9.2.1: patches/wdio-electron-service@9.2.1.patch",
+    );
     expect(contextIdHandler).toContain("clearTimeout(timeout)");
     expect(contextIdHandler).toContain(
       "this.off('Runtime.executionContextCreated', onExecutionContextCreated)",

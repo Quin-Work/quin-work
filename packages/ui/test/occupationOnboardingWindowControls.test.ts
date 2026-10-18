@@ -15,21 +15,28 @@ describe("onboarding 窗口控制按钮", () => {
       "utf-8",
     );
     expect(source).toContain("showWindowControls?: boolean;");
+    // 窗控容器已改用逻辑属性（end/me），但仍必须由 showWindowControls 条件包裹。
     expect(source).toMatch(
-      /\{showWindowControls \? \(\s*<div className="absolute right-1 top-1[^"]*">\s*<DesktopWindowControls \/>/,
+      /\{showWindowControls \? \(\s*<div className="absolute end-1 top-1[^"]*">\s*<DesktopWindowControls \/>/,
     );
   });
 
-  it("引导页与设置页使用相同的窗控定位和内边距", async () => {
-    const sources = await Promise.all(
+  it("引导页与设置页使用相同的逻辑属性窗控布局", async () => {
+    const [onboardingSource, settingsSource] = await Promise.all(
       ["onboarding/OccupationOnboarding.tsx", "SettingsPage.tsx"].map((file) =>
         readFile(resolve(__dirname, "../src", file), "utf-8"),
       ),
     );
-    for (const source of sources) {
-      expect(source).toMatch(
-        /className="absolute right-1 top-1 z-30 mt-px mr-px flex h-12 items-center(?: gap-0\.5)? px-2/,
-      );
+    // 两页各自的 inset 值计入不同的外层留白，但都必须使用 end/me 逻辑属性，
+    // 并保持 h-12、items-center、px-2 的同一套窗控尺寸与内边距。
+    expect(onboardingSource).toMatch(
+      /className="absolute end-1 top-1 z-30 mt-px me-px flex h-12 items-center px-2"/,
+    );
+    expect(settingsSource).toMatch(
+      /className="absolute end-2 top-2 z-30 mt-px me-px flex h-12 items-center gap-0\.5 px-2/,
+    );
+    for (const source of [onboardingSource, settingsSource]) {
+      expect(source).not.toMatch(/className="absolute (?:right|left)-/);
     }
   });
 

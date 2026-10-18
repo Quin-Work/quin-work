@@ -15,6 +15,21 @@ import {
 
 const logger = createServiceLogger("subagentRuntimeConfig");
 const INITIAL_LOAD_WAIT_MS = 5000;
+// Windows 与默认配置的 macOS 文件系统大小写不敏感：仅重命名大小写时，watcher 可能
+// 先报告新路径的变更而漏掉旧路径的 remove。缓存键若保持大小写敏感，同一文件会留下
+// 两条 profile，因此在读入新路径前清理大小写等价的旧键。
+const CASE_INSENSITIVE_DOCUMENT_PATHS = process.platform === "win32" || process.platform === "darwin";
+
+function deleteDocument(next: Profiles, path: string): void {
+  if (next.delete(path) || !CASE_INSENSITIVE_DOCUMENT_PATHS) return;
+  const normalized = path.toLowerCase();
+  for (const key of next.keys()) {
+    if (key.toLowerCase() === normalized) {
+      next.delete(key);
+      return;
+    }
+  }
+}
 interface Workspace {
   workspacePath: string;
   workspaceIdentity?: string;
@@ -55,11 +70,11 @@ async function loadDocuments(
   await Promise.all(
     [...updates].map(async ([path, action]) => {
       if (action === "remove") {
-        next.delete(path);
+        deleteDocument(next, path);
         return;
       }
       if (!(await context.waitForStableFile(path))) {
-        next.delete(path);
+        deleteDocument(next, path);
         return;
       }
       context.signal.throwIfAborted();
@@ -69,12 +84,14 @@ async function loadDocuments(
         throw error;
       });
       if (content === undefined) {
-        next.delete(path);
+        deleteDocument(next, path);
         return;
       }
       context.signal.throwIfAborted();
       const parsed = parseAgentProfileFromMarkdown({ content, path, source });
       if (parsed.diagnostic) logger.warn(undefined, "Agent profile diagnostic", parsed.diagnostic);
+      // 清理大小写等价的旧键后再写入，避免大小写重命名留下重复 profile。
+      deleteDocument(next, path);
       next.set(path, parsed);
     }),
   );

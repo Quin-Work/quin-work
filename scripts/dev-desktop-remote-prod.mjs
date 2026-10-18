@@ -14,16 +14,22 @@ export function resolveProductionRemoteAssetCacheDir(
 ) {
   const pathApi = pathApiForPlatform(platform);
   if (platform === "darwin") {
-    return pathApi.join(homeDir, "Library", "Application Support", "Quin", "remote-assets-cache");
+    return pathApi.join(
+      homeDir,
+      "Library",
+      "Application Support",
+      "Quin Work",
+      "remote-assets-cache",
+    );
   }
 
   if (platform === "win32") {
     const appDataDir = env.APPDATA?.trim() || pathApi.join(homeDir, "AppData", "Roaming");
-    return pathApi.join(appDataDir, "Quin", "remote-assets-cache");
+    return pathApi.join(appDataDir, "Quin Work", "remote-assets-cache");
   }
 
   const configDir = env.XDG_CONFIG_HOME?.trim() || pathApi.join(homeDir, ".config");
-  return pathApi.join(configDir, "Quin", "remote-assets-cache");
+  return pathApi.join(configDir, "Quin Work", "remote-assets-cache");
 }
 
 export function buildDesktopRemoteProdEnv(

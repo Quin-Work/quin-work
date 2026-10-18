@@ -16,7 +16,7 @@ describe("SettingsSearchInput", () => {
     const input = screen.getByRole("searchbox");
     expect(input.className).toContain("h-9");
     expect(input.className).toContain("rounded-xl");
-    expect(input.className).toContain("pl-9");
+    expect(input.className).toContain("ps-9");
     expect(container.querySelector("svg")?.getAttribute("class")).toContain(
       "size-4",
     );

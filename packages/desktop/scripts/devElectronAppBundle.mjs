@@ -2,7 +2,7 @@ import { access, cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promis
 import { dirname, posix } from "node:path";
 
 export const DEV_ELECTRON_PROTOCOL_SCHEME = "quin";
-export const DEV_ELECTRON_APP_NAME = "Quin Dev";
+export const DEV_ELECTRON_APP_NAME = "Quin Work Dev";
 export const DEV_ELECTRON_APP_BUNDLE_ID = "dev.quin.app.development";
 // 副本布局版本，见 prepareDevElectronAppBundle 中的指纹说明。
 export const DEV_ELECTRON_BUNDLE_FORMAT = 2;

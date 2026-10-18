@@ -63,6 +63,7 @@ function createDraft(overrides: Partial<ProviderDraftValues> = {}): ProviderDraf
     apiFormat: "openai-chat-completions",
     baseUrlValue: "https://new.example.com/v1/chat/completions",
     apiKeyValue: "sk-new",
+    capabilities: ["text"],
     ...overrides,
   };
 }
@@ -109,6 +110,7 @@ describe("Provider draft uses formal Provider Config", () => {
           apiFormat: "anthropic-messages",
           baseUrlValue: "",
           apiKeyValue: "",
+          capabilities: ["text"],
         },
         now: () => 0,
       }),

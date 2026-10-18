@@ -2,12 +2,12 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import type { Locale } from "@quin/shared";
 
-const MENU_KEY_NAME = "Quin.OpenInQuin";
+const MENU_KEY_NAME = "Quin Work.OpenInQuin Work";
 const DIRECTORY_MENU_KEY = `HKCU\\Software\\Classes\\Directory\\shell\\${MENU_KEY_NAME}`;
 const DRIVE_MENU_KEY = `HKCU\\Software\\Classes\\Drive\\shell\\${MENU_KEY_NAME}`;
 const MENU_LABELS: Record<Locale, string> = {
-  "zh-CN": "在Quin中打开",
-  "en-US": "Open in Quin",
+  "zh-CN": "在 Quin Work 中打开",
+  "en-US": "Open in Quin Work",
 };
 
 type Logger = {

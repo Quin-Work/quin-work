@@ -30,14 +30,14 @@ describe("resolveWorkspaceShellWindowChromeClass", () => {
     ).toBe("rounded-xl border border-border");
   });
 
-  it("uses 5px corners in Windows 11 normal windows", () => {
+  it("uses 8px panel corners in Windows 11 normal windows", () => {
     expect(
       resolveWorkspaceShellWindowChromeClass({
         isWindowsDesktop: true,
         isWindowsMaximized: false,
         supportsNativeRoundedCorners: true,
       }),
-    ).toBe("rounded-[5px] border border-border");
+    ).toBe("rounded-[8px] border border-border");
   });
 
   it("keeps the inset panel rounded and fully bordered when Windows 11 is maximized", () => {
@@ -47,24 +47,24 @@ describe("resolveWorkspaceShellWindowChromeClass", () => {
         isWindowsMaximized: true,
         supportsNativeRoundedCorners: true,
       }),
-    ).toBe("rounded-[5px] border border-border");
+    ).toBe("rounded-[8px] border border-border");
   });
 
-  it("squares only the outer corners and preserves the full border on Windows 10", () => {
+  it("rounds the inner panel and preserves the full border on Windows 10", () => {
     expect(
       resolveWorkspaceShellWindowChromeClass({
         isWindowsDesktop: true,
         isWindowsMaximized: false,
         supportsNativeRoundedCorners: false,
       }),
-    ).toBe("rounded-l-[5px] border border-border");
+    ).toBe("rounded-[8px] border border-border");
     expect(
       resolveWorkspaceShellWindowChromeClass({
         isWindowsDesktop: true,
         isWindowsMaximized: true,
         supportsNativeRoundedCorners: false,
       }),
-    ).toBe("rounded-l-[5px] border border-border");
+    ).toBe("rounded-[8px] border border-border");
   });
 
   it("preserves the existing appearance while Windows capability is unknown", () => {
@@ -74,7 +74,7 @@ describe("resolveWorkspaceShellWindowChromeClass", () => {
         isWindowsMaximized: false,
         supportsNativeRoundedCorners: null,
       }),
-    ).toBe("rounded-[5px] border border-border");
+    ).toBe("rounded-[8px] border border-border");
   });
 });
 
@@ -99,7 +99,7 @@ describe("workspace shell resize handle inset", () => {
     ["macOS Sonoma", { isMacDesktop: true, macOSMajorVersion: 14 }, 6, 10],
     ["Web", {}, 12, 16],
     ["macOS Tahoe", { isMacDesktop: true, macOSMajorVersion: 26 }, 12, 16],
-    ["Windows", { isWindowsDesktop: true }, 5, 9],
+    ["Windows", { isWindowsDesktop: true }, 8, 12],
     ["Linux", { isLinuxDesktop: true }, 12, 16],
   ] as const)(
     "aligns %s handle with the start of the straight edge",

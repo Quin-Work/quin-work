@@ -68,8 +68,13 @@ describe("automation showcase templates", () => {
       "utf8",
     );
 
-    expect(source).toContain("AutomationTemplateSkeletonGrid");
-    expect(source.match(/automationTemplates\.loading \?/g)).toHaveLength(2);
+    // 两个可见模板区都必须在加载期渲染骨架；已缓存 scheduled 模板时第二个区域继续显示
+    // 旧结果，因此它的条件额外带了 scheduled.length === 0 的刷新保护。
+    expect(source.match(/<AutomationTemplateSkeletonGrid/g)).toHaveLength(2);
+    expect(source).toContain("automationTemplates.loading ? (");
+    expect(source).toContain(
+      "automationTemplates.loading && automationTemplates.scheduled.length === 0 ? (",
+    );
   });
 
   it("Client Scenes 目录为空时为定时与闲时模板区显示无可用模板", async () => {

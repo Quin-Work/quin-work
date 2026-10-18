@@ -239,7 +239,7 @@ describe("resolveFailedOffPeakQueueFooter", () => {
 describe("idle-time and scheduled tag colors", () => {
   it("uses the Figma purple semantic tokens for idle-time queue tags", () => {
     expect(offPeakTaskListSource).toContain(
-      "bg-idle-task-surface py-0.5 pl-1 pr-2 text-idle-task",
+      "bg-idle-task-surface py-0.5 ps-1 pe-2 text-idle-task",
     );
     expect(offPeakTaskListSource).not.toContain("bg-brand/15");
     expect(stylesSource).toContain("--color-idle-task: #9e77ed;");

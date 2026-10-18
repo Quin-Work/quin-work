@@ -34,9 +34,16 @@ describe("WorkspaceShellLayout sidebar resize performance", () => {
     const resizeStartBody = readCallbackBody(layoutSource, "handleWorkspaceSidebarResizeStart");
     const resizeFinishBody = readCallbackBody(layoutSource, "finishWorkspaceSidebarResize");
 
+    const panelClassSource = readSource(
+      "packages/ui/src/app-shell/workspaceSidebarPanelClass.ts",
+    );
+
     expect(layoutSource).toContain("setWorkspaceSidebarResizeActive");
     expect(layoutSource).toContain("data-workspace-shell");
-    expect(layoutSource).toContain("data-[workspace-sidebar-resizing=true]:transition-opacity");
+    // 拖拽态样式随面板类名一起抽到了 workspaceSidebarPanelClass.ts。
+    expect(panelClassSource).toContain(
+      "data-[workspace-sidebar-resizing=true]:transition-opacity",
+    );
     expect(resizeStartBody).toContain("setWorkspaceSidebarResizeActive({");
     expect(resizeStartBody).toContain("active: true");
     expect(resizeFinishBody).toContain("setWorkspaceSidebarResizeActive({");

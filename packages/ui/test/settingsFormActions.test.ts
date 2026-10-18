@@ -51,7 +51,7 @@ describe("settings form actions", () => {
 
   it("操作栏始终把取消与保存放到右侧", () => {
     const source = readSource("src/settings/SettingsFormActions.tsx");
-    expect(source).toContain("sm:ml-auto");
+    expect(source).toContain("sm:ms-auto");
     expect(source).toContain("justify-end");
   });
 

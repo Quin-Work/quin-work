@@ -228,7 +228,13 @@ export async function acquireFileLock(
         await rmdir(lockFile).catch(() => {});
       }
       const lostCreatedLock = createdLock && getErrorCode(error) === "ENOENT";
-      if (!isFileExistsError(error) && !lostCreatedLock) {
+      // Windows 下并发 mkdir 同一路径时，内核对已存在的目录可能返回 EPERM/EACCES
+      // 而不是 EEXIST（例如另一 writer 正在创建/持锁）。只有 mkdir 本身失败时才把
+      // 这两类错误当作锁竞争；创建目录后的 owner 写入/校验失败仍是真实权限错误。
+      const mkdirContention =
+        !createdLock &&
+        (getErrorCode(error) === "EPERM" || getErrorCode(error) === "EACCES");
+      if (!isFileExistsError(error) && !lostCreatedLock && !mkdirContention) {
         throw error;
       }
 

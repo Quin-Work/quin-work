@@ -23,7 +23,7 @@ describe("workspace file tree sticky layout", () => {
     expect(rowSource).toContain('layout?: "absolute" | "static"');
     expect(rowSource).not.toContain('layout === "sticky"');
     expect(rowSource).toContain(
-      'className="pointer-events-none absolute -inset-y-px left-2.5"',
+      'className="pointer-events-none absolute -inset-y-px start-2.5"',
     );
     expect(rowSource).not.toContain("-inset-y-0.5");
 

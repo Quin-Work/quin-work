@@ -6,8 +6,6 @@ import { buildSshRemoteHostKey } from "./remoteSshHostKey.js";
  */
 export function buildRemoteEnvironmentKey(target: RemoteTarget): string {
   switch (target.kind) {
-    case "server":
-      return `server:${target.url.trim()}`;
     case "ssh":
       return `ssh:${buildSshRemoteHostKey(target)}`;
     case "wsl":

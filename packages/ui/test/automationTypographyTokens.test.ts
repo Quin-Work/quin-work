@@ -122,7 +122,7 @@ describe("automation typography tokens", () => {
       expect(source).toContain("option={modeOption}");
       expect(source).toContain('triggerVariant="ghost"');
       expect(source).toContain('triggerSize="default"');
-      expect(source).toContain('labelVisibilityClassName="inline-flex min-w-0 truncate text-left"');
+      expect(source).toContain('labelVisibilityClassName="inline-flex min-w-0 truncate text-start"');
       expect(source).toContain("provider={QUIN_AGENT_PROVIDER}");
       expect(source).toContain("restoreFocusSelector={null}");
       expect(source).toContain("w-fit max-w-56 min-w-0 shrink justify-start gap-1 px-2");
@@ -130,8 +130,8 @@ describe("automation typography tokens", () => {
     expect(chatInputDisplaySource).toContain(
       'className: option.category === "mode" ? "w-64" : undefined',
     );
-    expect(chatInputDisplaySource).toContain("min-h-13 items-start gap-3 py-2 pl-2 pr-8");
-    expect(chatInputDisplaySource).toContain("truncate text-ui-base/relaxed text-foreground");
+    expect(chatInputDisplaySource).toContain("min-h-13 items-start gap-3 py-2 ps-2 pe-8");
+    expect(chatInputDisplaySource).toContain("truncate text-ui-base/relaxed");
     expect(chatInputDisplaySource).toContain(
       "line-clamp-2 text-ui-sm/relaxed text-foreground-subtle whitespace-nowrap",
     );
@@ -227,9 +227,11 @@ describe("automation typography tokens", () => {
 
     expect(automationEditSource).toContain("<ConfigSelect");
     expect(offPeakEditSource).toContain("<ConfigSelect");
-    expect(chatInputDisplaySource).toContain("isHighPermissionModeValue(option.currentValue)");
     expect(chatInputDisplaySource).toContain(
-      "text-warning hover:text-warning aria-expanded:text-warning",
+      "resolveModeTriggerColorClassName(option.currentValue)",
+    );
+    expect(chatInputDisplaySource).toContain(
+      'edit: "text-warning hover:text-warning aria-expanded:text-warning"',
     );
   });
 
@@ -337,7 +339,7 @@ describe("automation typography tokens", () => {
     const timeUnitSource = automationEditSource.slice(timeUnitStart, timePickerStart);
 
     expect(automationEditSource).toContain(
-      "rounded-full border-0 bg-hover py-px pl-2 text-ui-base leading-5 text-foreground",
+      "rounded-full border-0 bg-hover py-px ps-2 text-ui-base leading-5 text-foreground",
     );
     expect(customScheduleSource).toContain("rounded-full bg-hover py-px");
     expect(customScheduleSource).toContain("text-ui-base leading-5 text-foreground");

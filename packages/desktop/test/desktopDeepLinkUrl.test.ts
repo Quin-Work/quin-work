@@ -196,7 +196,7 @@ describe("desktop deep link url helpers", () => {
     const { buildWindowsOpenFolderRegistryOperations, getWindowsOpenFolderMenuName } =
       await import("../src/main/desktopWindowsOpenFolderContextMenu.js");
 
-    expect(getWindowsOpenFolderMenuName("zh-CN")).toBe("在Quin Work中打开");
+    expect(getWindowsOpenFolderMenuName("zh-CN")).toBe("在 Quin Work 中打开");
     expect(getWindowsOpenFolderMenuName("en-US")).toBe("Open in Quin Work");
 
     const operations = buildWindowsOpenFolderRegistryOperations({
@@ -210,7 +210,7 @@ describe("desktop deep link url helpers", () => {
         "HKCU\\Software\\Classes\\Directory\\shell\\Quin Work.OpenInQuin Work",
         "/ve",
         "/d",
-        "在Quin Work中打开",
+        "在 Quin Work 中打开",
         "/f",
       ],
     });
@@ -223,7 +223,7 @@ describe("desktop deep link url helpers", () => {
         "/t",
         "REG_SZ",
         "/d",
-        "在Quin Work中打开",
+        "在 Quin Work 中打开",
         "/f",
       ],
     });

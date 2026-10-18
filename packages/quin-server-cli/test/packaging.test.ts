@@ -393,14 +393,16 @@ describe("stageRelease", () => {
       plugins?: string[];
       components?: Array<{ id: string }>;
     };
+    // stage.ts 按插件目录名排序后写 manifest，保证跨平台/文件系统遍历顺序稳定；
+    // 因此期望值使用同样的字典序。
     expect(manifest.plugins).toEqual([
       "android-emulator",
       "browser-use",
       "document-skills",
       "ios-simulator",
+      "quin-guide",
       "restore-legacy-sessions",
       "skill-creator",
-      "quin-guide",
     ]);
     expect(manifest.components?.some((component) => component.id === "official-plugins")).toBe(true);
   });

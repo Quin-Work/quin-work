@@ -7528,10 +7528,10 @@ const zhCN: Record<string, string> = {
   "forms.validation.fileExists": "文件 {fileName} 已存在",
 
   // ---- 定时任务 / Automations ----
-  // 顶层入口统一叫「定时任务」：页内卡片、模板区、空态文案都用这个说法，
-  // 早先的「自动化」是对同一批功能的第二个名字，只会让用户怀疑是不是两个页面。
-  "workspace.openScheduledSettings": "定时任务",
-  "settings.automations.title": "定时任务",
+  // 顶层入口统一叫「自动化」；「定时任务」只保留给 scheduled-task 子类型，
+  // 避免把整个功能域和它的一个子类型混为一谈。
+  "workspace.openScheduledSettings": "自动化",
+  "settings.automations.title": "自动化",
   "automations.breadcrumbLabel": "定时任务路径",
   "settings.automations.betaBadge": "Beta",
   "automations.noWorkspace": "打开一个工作区以管理它的定时任务。",

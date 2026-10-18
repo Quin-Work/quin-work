@@ -50,7 +50,7 @@ describe("automation schedule input height", () => {
       "relative flex h-9 flex-nowrap items-center",
     );
     expect(selectedScheduleSource).toContain(
-      "rounded-xl border border-input-border bg-input py-1 pl-[7px]",
+      "rounded-xl border border-input-border bg-input py-1 ps-[7px]",
     );
     expect(selectedScheduleSource).toContain(
       "h-auto min-w-24 rounded-full border-0 bg-hover py-px",

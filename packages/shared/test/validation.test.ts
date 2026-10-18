@@ -196,9 +196,11 @@ describe("hostResponseMessageSchema", () => {
     expect(parsed.success).toBe(false);
   });
 
-  it("accepts network telemetry batch payload", () => {
+  // 本仓硬性约束为零遥测：network-telemetry-batch 是上游遥测上报消息，
+  // shared 协议刻意不声明该类型，因此这里断言必须被拒绝（而不是支持它）。
+  it("rejects upstream network telemetry batch payload（零遥测）", () => {
     const parsed = hostResponseMessageSchema.safeParse({
-      type: HostResponseTypes.NetworkTelemetryBatch,
+      type: "network-telemetry-batch",
       observations: [
         {
           transport: "rpc",
@@ -208,12 +210,14 @@ describe("hostResponseMessageSchema", () => {
         },
       ],
     });
-    expect(parsed.success).toBe(true);
+    expect(parsed.success).toBe(false);
   });
 
-  it("accepts a strict Agent resource sample and rejects identity fields", () => {
+  // agent-resource-sample 同样属于上游遥测链路（其字段注释明确标注“遥测新增”），
+  // 本仓不整合遥测，因此即使是结构合法的样本也必须拒绝。
+  it("rejects upstream Agent resource telemetry payload（零遥测）", () => {
     const payload = {
-      type: HostResponseTypes.AgentResourceSample,
+      type: "agent-resource-sample",
       runtimeSurface: "remote",
       sample: {
         arch: "x64",
@@ -226,7 +230,7 @@ describe("hostResponseMessageSchema", () => {
       },
     };
 
-    expect(hostResponseMessageSchema.safeParse(payload).success).toBe(true);
+    expect(hostResponseMessageSchema.safeParse(payload).success).toBe(false);
     expect(
       hostResponseMessageSchema.safeParse({
         ...payload,
@@ -471,12 +475,14 @@ describe("hostResponseMessageSchema", () => {
     ).toBe(true);
   });
 
-  it("defaults Memory to off and preserves an explicit user selection", () => {
+  it("defaults Memory to on and preserves an explicit user selection", () => {
     const defaults = appSettingsSchema.parse({});
     const explicitEnabled = appSettingsSchema.parse({ memoryEnabled: true });
     const explicitDisabled = appSettingsSchema.parse({ memoryEnabled: false });
 
-    expect(defaults.memoryEnabled).toBe(false);
+    // FR-18.M7：与 CLI 的 `features.memory ?? true` 对齐，默认开启；
+    // 用户仍可显式关闭（设置页/引导页）。
+    expect(defaults.memoryEnabled).toBe(true);
     expect(explicitEnabled.memoryEnabled).toBe(true);
     expect(explicitDisabled.memoryEnabled).toBe(false);
   });

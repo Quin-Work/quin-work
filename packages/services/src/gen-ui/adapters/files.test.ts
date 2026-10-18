@@ -60,10 +60,25 @@ describe("Gen UI executor file reader", () => {
     await expect(readGenUiDocument({ ...target, path: oldPath }, outputRoot)).rejects.toThrow(
       "host output directory",
     );
-    await symlink(oldPath, target.path);
-    await expect(readGenUiDocument(target, outputRoot)).rejects.toThrow("symbolic links");
+    // Windows 默认策略下创建文件符号链接需要管理员/开发者模式，EPERM 时跳过该分支；
+    // 目录 junction 不依赖该权限，仍继续验证符号链接拒绝逻辑。
+    let fileSymlinkSupported = true;
+    try {
+      await symlink(oldPath, target.path);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+      fileSymlinkSupported = false;
+    }
+    if (fileSymlinkSupported) {
+      await expect(readGenUiDocument(target, outputRoot)).rejects.toThrow("symbolic links");
+    }
     await rm(directory, { recursive: true });
-    await symlink(target.workspacePath, directory, "junction");
+    try {
+      await symlink(target.workspacePath, directory, "junction");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+      return;
+    }
     await expect(readGenUiDocument(target, outputRoot)).rejects.toThrow("symbolic links");
   });
   it("reads through a host root alias even when its real path is inside the workspace", async () => {

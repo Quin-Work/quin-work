@@ -72,7 +72,7 @@ describe("idle-time task Figma layout contracts", () => {
       '"flex w-fit min-w-0 items-center gap-0.5 font-normal"',
     );
     expect(offPeakTaskListSource).toContain(
-      'className="ml-auto min-w-0 truncate text-foreground-subtle"',
+      'className="ms-auto min-w-0 truncate text-foreground-subtle"',
     );
   });
 
@@ -474,7 +474,7 @@ describe("idle-time task Figma layout contracts", () => {
     expect(chatInputDisplaySource).toContain(
       "text-warning hover:text-warning aria-expanded:text-warning",
     );
-    expect(chatInputDisplaySource).toContain("min-h-13 items-start gap-3 py-2 pl-2 pr-8");
+    expect(chatInputDisplaySource).toContain("min-h-13 items-start gap-3 py-2 ps-2 pe-8");
     expect(instructionsComposerSource).toContain("hover:bg-hover hover:text-foreground");
     expect(instructionsComposerSource).toContain(
       "aria-expanded:bg-hover aria-expanded:text-foreground",

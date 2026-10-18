@@ -716,6 +716,8 @@ export const HostResponseTypes = {
   /** host 内的 agent 子进程启动失败 */
   AgentProcessError: "agent-process-error",
   AgentProcessException: "agent-process-exception",
+  /** host → main：host 进程自采的 CPU / RSS / heap 资源样本（本地诊断） */
+  HostResourceSample: "host-resource-sample",
   /** host → main：资源管理器采样结果（按 requestId 关联） */
   ResourceUsageSnapshotResult: "resource-usage-snapshot-result",
   NetworkCaptureBatch: "network-capture-batch",

@@ -24,7 +24,7 @@ describe("ContextAttachmentPill", () => {
 
     const trigger = screen.getByRole("button", { name: "Conversation context" });
     expect(trigger.className).toContain("px-3");
-    expect(trigger.className).not.toContain("pr-1.5");
+    expect(trigger.className).not.toContain("pe-1.5");
   });
 
   it("keeps one pill trigger while rendering details in the hover-card portal", async () => {
@@ -51,8 +51,8 @@ describe("ContextAttachmentPill", () => {
     expect(trigger.parentElement).toBe(area);
     expect(trigger.className).toContain("rounded-full");
     expect(trigger.className).toContain("bg-surface");
-    expect(trigger.className).toContain("pl-3");
-    expect(trigger.className).toContain("pr-1.5");
+    expect(trigger.className).toContain("ps-3");
+    expect(trigger.className).toContain("pe-1.5");
     const content = trigger.querySelector(":scope > span");
     expect(content?.className).toBe("flex min-w-0 items-center gap-1.5");
 

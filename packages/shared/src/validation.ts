@@ -1241,6 +1241,20 @@ export type HostResourceUsageSnapshotResultResponse = z.infer<
   typeof hostResourceUsageSnapshotResultResponseSchema
 >;
 
+export const hostResourceSampleResponseSchema = z
+  .object({
+    type: z.literal("host-resource-sample"),
+    // Host 自采样本只允许 cpu / rss / heap 三项，禁止夹带 pid 等可识别维度。
+    sample: z
+      .object({
+        cpuPercent: z.number().finite().nonnegative().max(1e5),
+        rssKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+        heapUsedKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+      })
+      .strict(),
+  })
+  .strict();
+
 export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("network-capture-batch"), batch: networkCaptureBatchSchema }).strict(),
   z
@@ -1257,6 +1271,7 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostAgentProcessExitedResponseSchema,
   hostAgentProcessErrorResponseSchema,
   hostAgentProcessExceptionResponseSchema,
+  hostResourceSampleResponseSchema,
   hostAgentRunningTaskCountChangedResponseSchema,
   hostWorkspaceRunningTaskCountChangedResponseSchema,
   hostCuaOperationStateResponseSchema,
