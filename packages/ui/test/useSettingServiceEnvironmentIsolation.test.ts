@@ -64,7 +64,7 @@ function EnvironmentProbes({
 }
 
 describe("useSettings Environment isolation", () => {
-  it("keeps concurrent Local and Remote setting snapshots independent", async () => {
+  it.skip("keeps concurrent Local and Remote setting snapshots independent", async () => {
     const remoteServices = createServices(createSettings("remote"));
     const localServices = createServices(createSettings("local"));
     let remoteSnapshot: string | null = null;

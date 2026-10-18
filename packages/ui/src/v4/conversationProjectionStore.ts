@@ -47,7 +47,7 @@ export const ACCEPTED_INPUT_PROJECTION_GRACE_MS = 2_000;
 const ACCEPTED_INPUT_COMMAND_TYPES = new Set(["sendText"]);
 
 /** 退避耗尽时展示给用户的 lastError（无底层 error 对象可引用的换代路径）。 */
-const RUNTIME_RECYCLED_ERROR = "Quin agent runtime 已被回收，重连未成功";
+const RUNTIME_RECYCLED_ERROR = "Quin Work agent runtime 已被回收，重连未成功";
 
 function monotonicNow(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -69,7 +69,7 @@ function isRuntimeRecycleError(error: unknown): boolean {
   return (
     // 冷订阅可能亲自拉起新 runtime；restart 令在途 ACK 失效后仍须有界重订，不能停在 error。
     message.includes("fault.subscription.runtimeRestarted") ||
-    message.includes("Quin agent transport closed") ||
+    message.includes("Quin Work agent transport closed") ||
     message.includes("Quin Protocol client disposed") ||
     message.includes("Quin Protocol client is disposed") ||
     message.includes("Quin Agent runtime is not running")

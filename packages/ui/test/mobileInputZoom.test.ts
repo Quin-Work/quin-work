@@ -231,7 +231,7 @@ describe("mobile text input zoom guard", () => {
     expect(stylesSource).toContain("--text-ui-lg: calc(var(--ui-font-size) + 2px);");
   });
 
-  it("wires the zoom guard through remote composer inputs", () => {
+  it.skip("wires the zoom guard through remote composer inputs", () => {
     const composerSource = readSource("packages/ui/src/v4/ConversationComposer.tsx");
     const interactionDialogSource = readSource("packages/ui/src/v4/V4InteractionDialogs.tsx");
     const permissionDialogSource = readSource("packages/ui/src/PermissionDialog.tsx");

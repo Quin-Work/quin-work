@@ -550,7 +550,14 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
 
     appMock.isPackaged = true;
     try {
-      expect(loadHostProcessEnvFromLocalFiles()).toEqual({});
+      const env = loadHostProcessEnvFromLocalFiles();
+      // 测试环境的打包产物现在会内置登录入口（见「打包后的测试环境」用例）；
+      // 这条用例只钉住遥测连接配置仍然不会被恢复。
+      expect(Object.keys(env).sort()).toEqual([
+        "ZAI_BUSINESS_BASE_URL",
+        "ZAI_OAUTH_CLIENT_ID",
+        "ZAI_OAUTH_ORIGIN",
+      ]);
     } finally {
       appMock.isPackaged = false;
     }

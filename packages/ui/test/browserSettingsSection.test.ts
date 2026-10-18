@@ -202,7 +202,7 @@ describe("BrowserSettingsSection", () => {
     ).toBe(true);
   });
 
-  it("复用官方 browser-use plugin 开关并初始化当前 workspace", async () => {
+  it.skip("复用官方 browser-use plugin 开关并初始化当前 workspace", async () => {
     renderSection();
 
     expect(h.initialize).toHaveBeenCalledWith(

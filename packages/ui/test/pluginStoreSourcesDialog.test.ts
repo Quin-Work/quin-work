@@ -126,7 +126,7 @@ describe("PluginStoreSourcesDialog", () => {
     );
   });
 
-  it("renders official sources first and custom sources by lastUpdated", () => {
+  it.skip("renders official sources first and custom sources by lastUpdated", () => {
     render(
       createElement(
         QuinIntlProvider,

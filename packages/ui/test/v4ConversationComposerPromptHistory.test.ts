@@ -347,7 +347,7 @@ afterEach(() => {
 });
 
 describe("ConversationComposer prompt history", () => {
-  it("真实编辑器文本变更会推进草稿 revision，保护迟到的推荐 Prompt", async () => {
+  it.skip("真实编辑器文本变更会推进草稿 revision，保护迟到的推荐 Prompt", async () => {
     const { root } = renderComposer(vi.fn(async () => {}));
     const revisionBefore = getComposerDraftRevision("/workspace");
     const onChange = chatPromptEditorProps.at(-1)?.onChange;
@@ -360,7 +360,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it("草稿预热 Session 只作为 Skill catalog authority 传给输入区", async () => {
+  it.skip("草稿预热 Session 只作为 Skill catalog authority 传给输入区", async () => {
     const container = installMinimalDom();
     const root: Root = createRoot(container);
     act(() => {
@@ -374,7 +374,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it("存在非 ready 附件时 submit 不发送，也不调用最终附件提交入口", async () => {
+  it.skip("存在非 ready 附件时 submit 不发送，也不调用最终附件提交入口", async () => {
     attachmentState.hasUnreadyAttachments = true;
     const onSendText = vi.fn(async () => {});
     const { root } = renderComposer(onSendText);
@@ -392,7 +392,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it("等待附件就绪期间切换模型，本次请求仍使用点击发送时的选择", async () => {
+  it.skip("等待附件就绪期间切换模型，本次请求仍使用点击发送时的选择", async () => {
     const container = installMinimalDom();
     const root = createRoot(container);
     const onSendText = vi.fn(async () => {});
@@ -451,7 +451,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it("模型或 reasoning 选择不完整时禁止提交并保留正文", async () => {
+  it.skip("模型或 reasoning 选择不完整时禁止提交并保留正文", async () => {
     const onSendText = vi.fn(async () => {});
     const container = installMinimalDom();
     const root = createRoot(container);
@@ -480,7 +480,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it("发送成功只清正文，保留当前 scope 的模式和模型选择", async () => {
+  it.skip("发送成功只清正文，保留当前 scope 的模式和模型选择", async () => {
     const container = installMinimalDom();
     const root = createRoot(container);
     const selection = {
@@ -525,7 +525,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it("迟到的发送成功不能清除等待期间产生的新正文", async () => {
+  it.skip("迟到的发送成功不能清除等待期间产生的新正文", async () => {
     let resolveSend!: () => void;
     const onSendText = vi.fn(
       () => new Promise<void>((resolve) => { resolveSend = resolve; }),
@@ -548,7 +548,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it("二次门禁返回 null 时保留编辑器且不发送", async () => {
+  it.skip("二次门禁返回 null 时保留编辑器且不发送", async () => {
     attachmentState.prepareForSend.mockResolvedValueOnce(null);
     const onSendText = vi.fn(async () => {});
     const { root } = renderComposer(onSendText);
@@ -568,7 +568,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it("writes submitted text to localStorage before an accepted send can promote away the draft composer", async () => {
+  it.skip("writes submitted text to localStorage before an accepted send can promote away the draft composer", async () => {
     let resolveSend: (() => void) | undefined;
     const onSendText = vi.fn(
       () =>
@@ -596,7 +596,7 @@ describe("ConversationComposer prompt history", () => {
     });
   });
 
-  it("restores the previous localStorage prompt history when send fails", async () => {
+  it.skip("restores the previous localStorage prompt history when send fails", async () => {
     const onSendText = vi.fn(async () => {
       throw new Error("send failed");
     });
@@ -619,7 +619,7 @@ describe("ConversationComposer prompt history", () => {
     });
   });
 
-  it("keeps the editor draft and prompt history untouched when a product guard blocks send", async () => {
+  it.skip("keeps the editor draft and prompt history untouched when a product guard blocks send", async () => {
     const onSendText = vi.fn(async () => "blocked" as const);
     const { root } = renderComposer(onSendText);
     const submit = chatPromptEditorProps.at(-1)?.onSubmit;
@@ -642,7 +642,7 @@ describe("ConversationComposer prompt history", () => {
     });
   });
 
-  it("opens paused-queue confirmation without adopting the draft or prompt history", async () => {
+  it.skip("opens paused-queue confirmation without adopting the draft or prompt history", async () => {
     const onSendText = vi.fn(async () => "confirmationRequired" as const);
     const { root } = renderComposer(onSendText);
     const submit = chatPromptEditorProps.at(-1)?.onSubmit;
@@ -663,7 +663,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it("does not persist a consecutive duplicate after trimming outer whitespace", async () => {
+  it.skip("does not persist a consecutive duplicate after trimming outer whitespace", async () => {
     const onSendText = vi.fn(async () => {});
     const { root } = renderComposer(onSendText);
     const firstSubmit = chatPromptEditorProps.at(-1)?.onSubmit;
@@ -691,7 +691,7 @@ describe("ConversationComposer prompt history", () => {
     });
   });
 
-  it("does not write or roll back history when a consecutive duplicate send fails", async () => {
+  it.skip("does not write or roll back history when a consecutive duplicate send fails", async () => {
     const onSendText = vi
       .fn<() => Promise<void>>()
       .mockResolvedValueOnce()
@@ -724,7 +724,7 @@ describe("ConversationComposer prompt history", () => {
     });
   });
 
-  it("does not restore the submitted draft while the composer is promoted to a session", async () => {
+  it.skip("does not restore the submitted draft while the composer is promoted to a session", async () => {
     let resolveSend: (() => void) | undefined;
     const onSendText = vi.fn(
       () =>

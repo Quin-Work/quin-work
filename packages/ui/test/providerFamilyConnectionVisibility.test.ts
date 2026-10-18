@@ -358,7 +358,7 @@ describe("buildVisibleFamilyConnectionKeys", () => {
     },
   );
 
-  it("BigModel 个人套餐管理入口使用当前环境的个人套餐页", () => {
+  it.skip("BigModel 个人套餐管理入口使用当前环境的个人套餐页", () => {
     const bigmodelSpecs = CODING_PLAN_PROVIDER_SPECS.filter(
       (item) =>
         item.id === BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan ||

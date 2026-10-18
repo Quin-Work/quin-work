@@ -157,7 +157,7 @@ export type {
   WindowHostControllerTaskListResult,
 } from "./window-controller/windowController.js";
 
-// Quin agent service — IQuinAgentService is both a type (interface) and value (descriptor)
+// Quin Work agent service — IQuinAgentService is both a type (interface) and value (descriptor)
 export {
   IQuinAgentService,
   type QuinAgentLocalRuntimeChildProcesses,

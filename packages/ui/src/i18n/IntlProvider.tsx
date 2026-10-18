@@ -259,12 +259,15 @@ export function QuinIntlProvider({
   // 浏览器翻译的源语言判断，以及页面内按 `documentElement.lang` 决定的逻辑
   // （例如 `main.tsx` 里按它选社区链接的语言）。
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    document.documentElement.lang = locale;
+    // 极简 DOM 宿主（测试里的 document stub、SSR）没有 documentElement：语言本身由 intl
+    // 上下文承担，这里只是把语言/方向同步给 <html>，没有目标节点就安静跳过。
+    const root = typeof document === "undefined" ? undefined : document.documentElement;
+    if (!root) return;
+    root.lang = locale;
     // 方向与语言必须成对写入（FR-9.5）：只改文案不改方向，RTL 语言会渲染成从左往右。
     // 现在两个受支持语言都是 ltr，但入口先立在这里——等 ar-SA 的目录落地时，
     // 缺的就是这一行而不是一次全仓排查。
-    document.documentElement.dir = textDirectionForLocale(locale);
+    root.dir = textDirectionForLocale(locale);
   }, [locale]);
 
   const setLocalePreference = useCallback(

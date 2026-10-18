@@ -1147,6 +1147,10 @@ process.stdin.on("data", (chunk) => {
         id: msg.id,
         result: {
           workspace: msg.params.workspace,
+          // 与 agent 侧 model-io-preferences.ts 同一份缺省：没发总开关时沿用「全量保留」。
+          persistEnabled:
+            msg.params.preferences.persistEnabled ??
+            msg.params.preferences.fullRetentionEnabled,
           fullRetentionEnabled: msg.params.preferences.fullRetentionEnabled,
           updatedSessionCount: 0,
         },

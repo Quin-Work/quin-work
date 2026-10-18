@@ -296,7 +296,7 @@ function shouldShowCodingPlanForProviderFamilyDomain(
   return resolveProviderFamilyDomainFromOAuthProvider(oauthProviderId) === providerFamilyDomain;
 }
 
-function resolveFallbackModelProviderNodeKey({
+export function resolveFallbackModelProviderNodeKey({
   selectedNodeKey,
   selectableNavigationItems,
 }: {

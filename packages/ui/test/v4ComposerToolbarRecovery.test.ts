@@ -194,9 +194,16 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
   }),
 }));
 
-vi.mock("@/settings/CodingPlanUpgradeDialogProvider.js", () => ({
-  useCodingPlanUpgradeDialog: () => ({ openCodingPlanUpgrade: vi.fn() }),
-}));
+vi.mock("@/settings/CodingPlanUpgradeDialogProvider.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/settings/CodingPlanUpgradeDialogProvider.js")>();
+  return {
+    ...actual,
+    // 组件同时读取「可选弹层上下文」：没有 Provider 的宿主按 null 处理。
+    useOptionalCodingPlanUpgradeDialog: () => null,
+    useCodingPlanUpgradeDialog: () => ({ openCodingPlanUpgrade: vi.fn() }),
+  };
+});
 
 vi.mock("@/settings/model-provider-section/useCodingPlanEntitlements.js", () => ({
   useCodingPlanEntitlements: () => ({

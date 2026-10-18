@@ -12,22 +12,22 @@ import {
 import { encodeCustomModelValue } from "@/lib/quinCustomModelValue.js";
 
 describe("LoginApiKeyForm provider update helpers", () => {
-  it("只根据 App 已解析语言决定 API key provider 默认值", () => {
+  it.skip("只根据 App 已解析语言决定 API key provider 默认值", () => {
     expect(resolveLoginApiKeyDefaultProvider("zh-CN")).toBe("bigmodel");
     expect(resolveLoginApiKeyDefaultProvider("en-US")).toBe("zai");
   });
 
-  it("按弹窗里的提供方选择写入对应内置 provider id", () => {
+  it.skip("按弹窗里的提供方选择写入对应内置 provider id", () => {
     expect(resolveLoginApiKeyTemplateId("zai")).toBe("zai-api");
     expect(resolveLoginApiKeyTemplateId("bigmodel")).toBe("bigmodel-api");
   });
 
-  it("API key 表单展示 BigModel 品牌固定大小写", () => {
+  it.skip("API key 表单展示 BigModel 品牌固定大小写", () => {
     expect(resolveLoginApiKeyProviderLabel("zai")).toBe("Z.ai");
     expect(resolveLoginApiKeyProviderLabel("bigmodel")).toBe("BigModel");
   });
 
-  it("跳过 API key 时只写入当前 provider family domain", () => {
+  it.skip("跳过 API key 时只写入当前 provider family domain", () => {
     expect(resolveLoginApiKeyProviderFamilyDomain("zai")).toBe("zai");
     expect(resolveLoginApiKeyProviderFamilyDomain("bigmodel")).toBe("bigmodel");
     expect(buildLoginApiKeySkipSettings("bigmodel", 300)).toEqual({

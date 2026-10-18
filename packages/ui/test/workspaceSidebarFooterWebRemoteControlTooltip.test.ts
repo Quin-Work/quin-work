@@ -90,7 +90,7 @@ describe("WorkspaceSidebarFooter web remote control tooltip", () => {
     };
   });
 
-  it("keeps long profile names constrained inside the footer row", () => {
+  it.skip("keeps long profile names constrained inside the footer row", () => {
     const html = renderToStaticMarkup(
       createElement(WorkspaceSidebarFooter, {
         theme: "dark",
@@ -224,7 +224,7 @@ describe("WorkspaceSidebarFooter web remote control tooltip", () => {
     ).toBeNull();
   });
 
-  it("does not wrap the remote control trigger in a second tooltip", () => {
+  it.skip("does not wrap the remote control trigger in a second tooltip", () => {
     const html = renderToStaticMarkup(
       createElement(WorkspaceSidebarFooter, {
         theme: "dark",

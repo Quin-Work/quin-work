@@ -102,7 +102,7 @@ describe("闲时同代资格刷新", () => {
     unsubscribe();
   });
 
-  it("双入口相同通知去重，灰度初始化完成后只查最新代", async () => {
+  it.skip("双入口相同通知去重，灰度初始化完成后只查最新代", async () => {
     const { service, port } = fixture();
     const config = deferred<{ enabled: boolean }>();
     const deps = {

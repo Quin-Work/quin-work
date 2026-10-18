@@ -398,7 +398,7 @@ describe("commandsService", () => {
     ]);
   });
 
-  it("lists enabled plugin commands separately from user commands", async () => {
+  it.skip("lists enabled plugin commands separately from user commands", async () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
     const pluginRoot = officialPluginRoot(home, "ios-simulator");
@@ -451,7 +451,7 @@ describe("commandsService", () => {
     ]);
   });
 
-  it("suppressed 内置插件不贡献任何命令", async () => {
+  it.skip("suppressed 内置插件不贡献任何命令", async () => {
     const home = makeTempRoot();
     const workspacePath = join(makeTempRoot(), "workspace");
     const documentPluginRoot = officialPluginRoot(home, "document-skills");

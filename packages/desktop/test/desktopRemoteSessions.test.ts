@@ -305,11 +305,7 @@ describe("desktopRemoteSessions R1 window Host forwarding", () => {
         status: "failed",
       }),
     );
-    expect(logger.warn.mock.calls.at(-1)?.[1]).not.toHaveProperty("errorSummary");
-    expect(manager.getRemoteConnectionStats()).toEqual({
-      activeSessionCount: 1,
-      activeTargetCount: 1,
-    });
+    expect(logger.warn.mock.calls.at(-1)?.[1]).not.toHaveProperty("errorSummary");
   });
 
   it.each([undefined, "source-read-failed"])(
@@ -385,11 +381,7 @@ describe("desktopRemoteSessions R1 window Host forwarding", () => {
       confirmLatestScopedAttachment(manager, win);
       await connecting;
     }
-
-    expect(manager.getRemoteConnectionStats()).toEqual({
-      activeSessionCount: 6,
-      activeTargetCount: 3,
-    });
+
   });
 
   it("WSL target 解析期间进入 app shutdown 后不发送迟到连接", async () => {

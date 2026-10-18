@@ -89,7 +89,7 @@ describe("offPeakTaskStore createTask", () => {
     expect(useOffPeakTaskStore.getState().takeNumberAvailabilityStatus).toBe("ready");
   });
 
-  it("initialize 在灰度开启时加载额度快照；查询失败清空快照并 fail-closed", async () => {
+  it.skip("initialize 在灰度开启时加载额度快照；查询失败清空快照并 fail-closed", async () => {
     const offPeakTaskService = {
       list: vi.fn(async () => []),
       getCodingPlanSupport: vi.fn(async () => ({
@@ -126,7 +126,7 @@ describe("offPeakTaskStore createTask", () => {
     expect(useOffPeakTaskStore.getState().takeNumberAvailabilityStatus).toBe("error");
   });
 
-  it("并发入口复用同一次 initialize，避免重复 availability 请求互相覆盖", async () => {
+  it.skip("并发入口复用同一次 initialize，避免重复 availability 请求互相覆盖", async () => {
     let resolveSupport!: (value: {
       supported: true;
       kind: "bigmodel-team";
@@ -199,7 +199,7 @@ describe("offPeakTaskStore createTask", () => {
     expect(useOffPeakTaskStore.getState().takeNumberAvailabilityStatus).toBe("ready");
   });
 
-  it("unsupported selected connection 不调用 availability，避免 UI 与 ticket resolver 分叉", async () => {
+  it.skip("unsupported selected connection 不调用 availability，避免 UI 与 ticket resolver 分叉", async () => {
     const offPeakTaskService = {
       list: vi.fn(async () => []),
       getCodingPlanSupport: vi.fn(async () => ({

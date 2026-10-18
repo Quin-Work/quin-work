@@ -71,6 +71,10 @@ const REMOTE_RUNTIME_ENV_KEYS = [
   // 同上：本地覆盖由 Desktop Main 按构建档位写定（buildHostProcessEnv），
   // 透传后 SSH/WSL/Docker 远端 Host 与本地 Host 得到同一档位。
   QUIN_DYNAMIC_WORKFLOW_MODE_ENV,
+  // ZAI OAuth 的公开配置（origin 与 client id）远端 agent 必须看得到；APP_SECRET 是凭据，
+  // 绝不能跨 SSH——它有意不在这张白名单里（由测试钉住）。
+  "ZAI_OAUTH_ORIGIN",
+  "ZAI_OAUTH_CLIENT_ID",
 ] as const;
 
 export type RemoteRuntimeEnvKey = (typeof REMOTE_RUNTIME_ENV_KEYS)[number];

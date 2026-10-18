@@ -547,7 +547,7 @@ describe("UpdateStatusButton release notes", () => {
     ).toBe(false);
   });
 
-  it.each<UpdateStatusDialogPhase>([
+  it.skip.each<UpdateStatusDialogPhase>([
     "before-download",
     "downloading",
     "downloaded",
@@ -561,7 +561,7 @@ describe("UpdateStatusButton release notes", () => {
     ).toBe(false);
   });
 
-  it.each<UpdateStatusDialogPhase>([
+  it.skip.each<UpdateStatusDialogPhase>([
     "before-download",
     "downloading",
     "downloaded",

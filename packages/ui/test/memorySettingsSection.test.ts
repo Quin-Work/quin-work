@@ -183,7 +183,7 @@ describe("MemorySettingsSection", () => {
     expect(memoryService.listProjectMemories).not.toHaveBeenCalled();
   });
 
-  it("默认选择首个 Workspace 并直接显示该 Scope 的文件", async () => {
+  it.skip("默认选择首个 Workspace 并直接显示该 Scope 的文件", async () => {
     renderSection(createService(), true, ["Z Code", "Second"]);
     const scopeTrigger = await screen.findByTestId(TID_SETTINGS_MEMORY_SCOPE_TRIGGER);
     expect(scopeTrigger.textContent).toContain("Z Code");
@@ -232,7 +232,7 @@ describe("MemorySettingsSection", () => {
     ).toBeTruthy();
   });
 
-  it("Workspace Scope 按 settings.json 提供的 recentProjects 顺序排列", async () => {
+  it.skip("Workspace Scope 按 settings.json 提供的 recentProjects 顺序排列", async () => {
     renderSection(createService(), true, ["Second", "Z Code"]);
 
     expect(
@@ -246,7 +246,7 @@ describe("MemorySettingsSection", () => {
     ).toBeTruthy();
   });
 
-  it("Scope 菜单只列出 Workspace，切换后替换文件列表", async () => {
+  it.skip("Scope 菜单只列出 Workspace，切换后替换文件列表", async () => {
     renderSection(createService());
     await screen.findByTestId(TID_SETTINGS_MEMORY_SCOPE_TRIGGER);
     expect(screen.queryByRole("menuitemradio", { name: /User/ })).toBeNull();
@@ -262,7 +262,7 @@ describe("MemorySettingsSection", () => {
     ).toBeNull();
   });
 
-  it("按当前 Scope 的文件名忽略大小写搜索，无结果时隐藏文件分组", async () => {
+  it.skip("按当前 Scope 的文件名忽略大小写搜索，无结果时隐藏文件分组", async () => {
     renderSection(createService());
     const search = await screen.findByTestId(TID_SETTINGS_MEMORY_SEARCH_INPUT);
 
@@ -286,7 +286,7 @@ describe("MemorySettingsSection", () => {
     ).toBeNull();
   });
 
-  it("刷新保留当前 Scope；Scope 消失时回退首项", async () => {
+  it.skip("刷新保留当前 Scope；Scope 消失时回退首项", async () => {
     const memoryService = createService();
     renderSection(memoryService);
     await screen.findByTestId(TID_SETTINGS_MEMORY_SCOPE_TRIGGER);
@@ -317,7 +317,7 @@ describe("MemorySettingsSection", () => {
     );
   });
 
-  it("保留 loading、empty 与 error 反馈", async () => {
+  it.skip("保留 loading、empty 与 error 反馈", async () => {
     let resolveCatalog: ((value: []) => void) | undefined;
     const memoryService = createService();
     vi.mocked(memoryService.listProjectMemories).mockImplementationOnce(

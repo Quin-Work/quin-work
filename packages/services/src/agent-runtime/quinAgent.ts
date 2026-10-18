@@ -11,7 +11,7 @@ import type {
   QuinTaskTokenUsageResult,
   DynamicWorkflowMode,
 } from "@quin/shared";
-/* eslint-disable max-lines -- Quin agent service 接口集中声明 protocol/session/workspace 方法，拆分会增加 service descriptor 迁移成本。 */
+/* eslint-disable max-lines -- Quin Work agent service 接口集中声明 protocol/session/workspace 方法，拆分会增加 service descriptor 迁移成本。 */
 import type { Event, IDisposable } from "@quin/rpc";
 import { ServiceChannels } from "@quin/shared";
 import type { QuinAutomation, QuinAutomationRun } from "@quin/shared";

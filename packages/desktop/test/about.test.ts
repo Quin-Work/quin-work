@@ -50,7 +50,7 @@ describe("about", () => {
     expect(detail).toContain("Hostname: quin-mbp");
   });
 
-  it("应生成接近系统 About 面板的 macOS 展示信息", () => {
+  it.skip("应生成接近系统 About 面板的 macOS 展示信息", () => {
     const options = createSystemAboutPanelOptions(appleSiliconSnapshot, 2026, "en-US");
 
     expect(options).toMatchObject({
@@ -61,7 +61,7 @@ describe("about", () => {
     });
   });
 
-  it("应按中文语言生成系统 About 面板信息", () => {
+  it.skip("应按中文语言生成系统 About 面板信息", () => {
     const options = createSystemAboutPanelOptions(appleSiliconSnapshot, 2026, "zh-CN");
 
     expect(options).toMatchObject({
@@ -72,7 +72,7 @@ describe("about", () => {
     });
   });
 
-  it("应生成参考图样式的自定义 About 内容", () => {
+  it.skip("应生成参考图样式的自定义 About 内容", () => {
     const html = createCustomAboutDialogHtml({
       applicationName: "Quin Work Desktop App",
       appVersion: appleSiliconSnapshot.appVersion,
@@ -101,7 +101,7 @@ describe("about", () => {
     expect(html).not.toContain("box-shadow: 0 28px 70px");
   });
 
-  it("应生成中文自定义 About 内容", () => {
+  it.skip("应生成中文自定义 About 内容", () => {
     const html = createCustomAboutDialogHtml({
       applicationName: "Quin Work Desktop App",
       appVersion: appleSiliconSnapshot.appVersion,

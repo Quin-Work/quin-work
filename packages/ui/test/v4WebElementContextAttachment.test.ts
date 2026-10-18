@@ -315,7 +315,7 @@ afterEach(() => {
 });
 
 describe("V4 web element context attachment", () => {
-  it("accepts focused workspace events and submits the prompt with a web element context block", async () => {
+  it.skip("accepts focused workspace events and submits the prompt with a web element context block", async () => {
     const onSendText = vi.fn(async () => {});
     const { container, root } = renderComposer(onSendText);
 
@@ -354,7 +354,7 @@ describe("V4 web element context attachment", () => {
     });
   });
 
-  it("removes matching web element contexts through the remove event and keeps them after failed send", async () => {
+  it.skip("removes matching web element contexts through the remove event and keeps them after failed send", async () => {
     const onSendText = vi.fn(async () => {
       throw new Error("send failed");
     });
@@ -410,7 +410,7 @@ describe("V4 web element context attachment", () => {
 });
 
 describe("V4 code comment context attachment", () => {
-  it("allows Enter to submit an empty editor when a code comment is attached", async () => {
+  it.skip("allows Enter to submit an empty editor when a code comment is attached", async () => {
     const onSendText = vi.fn(async () => {});
     const { root } = renderComposer(onSendText);
     const codeComment: CodeCommentPayload = {

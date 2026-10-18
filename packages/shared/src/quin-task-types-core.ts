@@ -19,7 +19,7 @@ import type { ExternalSessionImportSource } from "./externalImportSources.js";
 /**
  * Quin task/session 投影共享类型定义
  *
- * 跨 renderer、host process、Quin agent service 使用的类型。
+ * 跨 renderer、host process、Quin Work agent service 使用的类型。
  */
 
 // ---- 可观测性 ----
@@ -32,7 +32,7 @@ export type InputId = string;
 export type QueryId = string;
 // ---- Quin Provider ----
 
-/** 支持的 Quin agent 提供方；当前仅保留 glm。 */
+/** 支持的 Quin Work agent 提供方；当前仅保留 glm。 */
 export type QuinProvider = "glm";
 export type QuinGlmAgentModelStateUpdateReason =
   | "session_initialized"
@@ -275,7 +275,7 @@ export interface QuinTaskPendingInteraction {
 }
 
 export interface QuinTaskMeta {
-  /** UI taskId 与 Quin agent sessionId 保持一致，用于列表选择、日志关联和恢复会话。 */
+  /** UI taskId 与 Quin Work agent sessionId 保持一致，用于列表选择、日志关联和恢复会话。 */
   taskId: string;
   /** session/任务级观测 traceId，不用于区分单次用户输入 */
   traceId: TraceId;

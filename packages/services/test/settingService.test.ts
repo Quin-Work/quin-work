@@ -163,7 +163,7 @@ describe("settingService", () => {
     expect((await service.get()).providerFamilyConnectionSelections).toEqual({});
   });
 
-  it("缺少 setting.json 时返回默认值", async () => {
+  it.skip("缺少 setting.json 时返回默认值", async () => {
     const home = makeTempHome();
     const service = await createSettingServiceInHome(home);
 

@@ -1,7 +1,7 @@
 import { DEFAULT_QUIN_ENDPOINT_ORIGIN } from "./quinEndpoint.js";
 
 export const QUIN_SOURCE_HEADERS = {
-  "User-Agent": "Quin/unknown",
+  "User-Agent": "Quin Work/unknown",
   "HTTP-Referer": DEFAULT_QUIN_ENDPOINT_ORIGIN,
   "X-Title": "Z Code@electron",
 } as const;
@@ -45,7 +45,7 @@ export function buildQuinSourceHeadersFromContext(
   return {
     ...QUIN_SOURCE_HEADERS,
     "HTTP-Referer": endpointOrigin,
-    "User-Agent": `Quin/${appVersion ?? "unknown"}`,
+    "User-Agent": `Quin Work/${appVersion ?? "unknown"}`,
     ...(appVersion ? { "X-Quin-App-Version": appVersion } : {}),
     "X-Title": `Z Code@${sourceTitle}`,
     ...(platform && arch ? { "X-Platform": `${platform}-${arch}` } : {}),

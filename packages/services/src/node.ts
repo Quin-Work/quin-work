@@ -2559,7 +2559,7 @@ export function createLocalServices(options: {
   const gitService = createGitService({
     commitMessageGenerator: gitCommitMessageGenerator,
   });
-  // task wrapper 由 Quin task service adapter 提供；核心 session 状态由 Quin agent server 维护。
+  // task wrapper 由 Quin task service adapter 提供；核心 session 状态由 Quin Work agent server 维护。
   const quinTaskService = createQuinTaskServiceAdapter({
     quinAgentService,
     taskIndexRepo,

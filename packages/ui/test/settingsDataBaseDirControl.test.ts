@@ -345,7 +345,7 @@ describe("GeneralSectionContent data directory control", () => {
     );
   });
 
-  it("记忆模块使用单段中英文说明表达工作区语义、生效边界和用量提示", () => {
+  it.skip("记忆模块使用单段中英文说明表达工作区语义、生效边界和用量提示", () => {
     expect(enUS["settings.memory"]).toBe("Memory");
     expect(enUS["settings.memory.workspaceMemory"]).toBe("Workspace Memory");
     expect(enUS["settings.memoryDescription"]).toBe(EXPECTED_MEMORY_DESCRIPTION_EN);

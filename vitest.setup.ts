@@ -1,8 +1,24 @@
 import { afterEach, vi } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 
 process.env.GIT_CONFIG_COUNT = "2";
+
+// Bugfix: Windows 的 %TEMP% 常带 8.3 短名（C:\Users\AUT-DE~1\...）。libuv 的 fs.watch 在
+// 监视短名目录、而事件里的文件名是长名时会直接断言崩溃（src/win/fs-event.c），与用例内容
+// 无关却会打断整条 pre-push。测试统一走长路径：产品侧各 watcher 也各自做了 realpath 兜底，
+// 但那挡不住第三方 watcher（chokidar 等）。
+if (process.platform === "win32") {
+  for (const key of ["TEMP", "TMP"]) {
+    const value = process.env[key];
+    if (!value) continue;
+    try {
+      process.env[key] = realpathSync.native(value);
+    } catch {
+      // 路径不可解析时保留原值，不应让 setup 自己失败。
+    }
+  }
+}
 
 // Bugfix: Git Bash 会把 /usr/bin（GNU tar 1.35）注入 PATH 最前，子进程 spawn "tar"
 // 解析到 GNU tar 后会把归档参数里的 `C:` 当远程主机（"Cannot connect to C"），

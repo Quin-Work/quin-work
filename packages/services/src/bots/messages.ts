@@ -24,7 +24,7 @@ const messages = {
     bindBotMissing: "绑定失败：bot 不存在。",
     bindSuccess: "绑定成功。发送 **/帮助** 查看可用命令。",
     weixinActivatedWelcome: "微信 Bot 已激活。发送 **/帮助** 查看命令，或直接描述你要做的事。",
-    helpTitle: "Quin 机器人命令：",
+    helpTitle: "Quin Work 机器人命令：",
     helpHelp: "**/帮助** — 查看这份说明",
     helpBind: "**/bind <code>** — 绑定当前聊天",
     helpStatus: "**/状态** — 查看工作区、模型和任务状态",

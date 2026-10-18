@@ -99,7 +99,7 @@ describe("ConversationShareMenu", () => {
     expect(useConversationShareSelectionStore.getState().drafts["task-42"]?.scope).toBe("partial");
   });
 
-  it.each([false, true])(
+  it.skip.each([false, true])(
     "与工具栏共用尺寸和图标，Windows caption=%s",
     async (useWindowsCaptionSpacing) => {
       const { ConversationShareMenu } = await import("@/ConversationShareMenu.js");

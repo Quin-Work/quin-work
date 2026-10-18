@@ -1,6 +1,6 @@
 import { watch, type FSWatcher } from "node:fs";
 import { createHash } from "node:crypto";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import type { ProviderConfigLayerSnapshot, ProviderSource } from "@quin/provider";
 import { atomicWritePrivateTextFile, withFileLock } from "@quin/shared/node";
@@ -121,10 +121,15 @@ export class NodeQuinBuiltinProviderConfigSource implements ProviderSource<Provi
   }
 
   async #ensureWatcher(): Promise<void> {
-    await mkdir(dirname(this.#activeFilePath), { recursive: true });
+    const configDir = dirname(this.#activeFilePath);
+    await mkdir(configDir, { recursive: true });
     if (!this.#watchEnabled || this.#watcher || this.#disposed) return;
     const target = basename(this.#activeFilePath);
-    this.#watcher = watch(dirname(this.#activeFilePath), (_eventType, fileName) => {
+    // Bugfix: Windows 上 %TEMP% 之类路径常带 8.3 短名（AUT-DE~1），而 Windows 事件里的
+    // 文件名是长名——libuv 的 fs-event.c 会因前缀不匹配直接断言崩溃（整个进程 abort）。
+    // 先 realpath 再监听，与 identity storeWatch 的同一条修复保持一致。
+    const watchRoot = await realpath(configDir).catch(() => configDir);
+    this.#watcher = watch(watchRoot, (_eventType, fileName) => {
       if (fileName === null || fileName.toString() === target) this.#scheduleWatchRefresh();
     });
     this.#watcher.on("error", () => this.#emit("watch-error"));

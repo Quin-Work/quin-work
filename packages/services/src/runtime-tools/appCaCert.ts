@@ -60,7 +60,7 @@ function generateSelfSignedCa(): { certPem: string; keyPem: string } {
   cert.validity.notAfter = notAfter;
 
   const attrs = [
-    { name: "commonName", value: "Quin Network CA" },
+    { name: "commonName", value: "Quin Work Network CA" },
     { name: "organizationName", value: "Quin" },
   ];
   cert.setSubject(attrs);

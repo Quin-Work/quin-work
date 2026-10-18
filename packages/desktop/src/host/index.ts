@@ -684,7 +684,9 @@ async function dispatchOffPeakRun(request: OffPeakRunDispatchRequest): Promise<{
     });
     return { conversationId: taskId, sessionId: taskId };
   } catch (error) {
-    if (trackedKey) disposeOffPeakRunSubscription(trackedKey);
+    if (trackedKey) {
+      disposeOffPeakRunSubscription(trackedKey);
+    }
     throw error;
   }
 }
@@ -967,7 +969,9 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
     });
     return { taskId: task.taskId, sessionId: task.taskId };
   } catch (error) {
-    if (trackedKey) disposeCronRunSubscription(trackedKey);
+    if (trackedKey) {
+      disposeCronRunSubscription(trackedKey);
+    }
     markCronRunOutcome({
       runId: request.runId,
       automationId: request.automationId,
@@ -1498,12 +1502,12 @@ function warmUpQuinAgent(
       if (!result.available) {
         if (result.reasonCode === "provider_not_ready") {
           logger.info(
-            `Quin agent warmup waiting for provider/model (${reason}) workspace=${workspacePath}`,
+            `Quin Work agent warmup waiting for provider/model (${reason}) workspace=${workspacePath}`,
           );
           return;
         }
         logger.warn(
-          `Quin agent warmup unavailable (${reason}) workspace=${workspacePath} reason=${result.reason ?? "unknown"}`,
+          `Quin Work agent warmup unavailable (${reason}) workspace=${workspacePath} reason=${result.reason ?? "unknown"}`,
         );
         return;
       }
@@ -1511,11 +1515,11 @@ function warmUpQuinAgent(
       // presentation 只剩 mode 与 slash commands。预热不能为读取 presentation 额外创建
       // Agent App，否则其 MCP close 会占住协议通道并阻塞真正的 Session 初始化。
       logger.info(
-        `Quin agent warmup ready (${reason}) workspace=${workspacePath} transport=${result.transportKind ?? "unknown"}`,
+        `Quin Work agent warmup ready (${reason}) workspace=${workspacePath} transport=${result.transportKind ?? "unknown"}`,
       );
     })
     .catch((error) => {
-      logger.warn(`Quin agent warmup failed (${reason}) workspace=${workspacePath}:`, error);
+      logger.warn(`Quin Work agent warmup failed (${reason}) workspace=${workspacePath}:`, error);
     });
 }
 

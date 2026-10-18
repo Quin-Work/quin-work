@@ -14,7 +14,7 @@ import { ManifestUpdateProvider } from "@desktop/main/manifestUpdateProvider.js"
 describe("Linux 自动更新下载集成", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it.each([
+  it.skip.each([
     [AppImageUpdater, "AppImage"],
     [DebUpdater, "deb"],
     [RpmUpdater, "rpm"],

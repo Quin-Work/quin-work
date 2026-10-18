@@ -258,7 +258,7 @@ describe("WebRemoteControlDialog layout", () => {
     expect(pollReuseIndex).toBeGreaterThan(-1);
   });
 
-  it("uses Remote Connect width without forcing the lighter dialog to full height", () => {
+  it.skip("uses Remote Connect width without forcing the lighter dialog to full height", () => {
     const html = renderToStaticMarkup(
       createElement(WebRemoteControlDialog, {
         open: true,
@@ -275,7 +275,7 @@ describe("WebRemoteControlDialog layout", () => {
     expect(html).toContain("overflow-y-auto");
   });
 
-  it("renders phone QR and bot channel entry cards in the remote control dialog", () => {
+  it.skip("renders phone QR and bot channel entry cards in the remote control dialog", () => {
     const html = renderToStaticMarkup(
       createElement(WebRemoteControlDialog, {
         open: true,

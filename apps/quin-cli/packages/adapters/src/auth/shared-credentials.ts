@@ -307,7 +307,7 @@ async function readRawCredentialRecord(filePath: string): Promise<Record<string,
     // 先保留现场再失败，调用方必须显式处理恢复，不能静默覆盖。
     const backupPath = await backupCorruptFile(filePath).catch(() => undefined);
     const evidence = backupPath ? ` Backup: ${backupPath}` : "";
-    throw new Error(`Shared Quin credentials are corrupt: ${filePath}.${evidence}`, {
+    throw new Error(`Shared Quin Work credentials are corrupt: ${filePath}.${evidence}`, {
       cause: error,
     });
   }

@@ -390,6 +390,9 @@ function createMockWindow(webContentsId: number) {
   return {
     webContents: {
       id: webContentsId,
+      // 实现用它判断深链能否当场投递：未收到 renderer ready 信号前按「仍在加载」处理，
+      // 深链应进 pending 队列，等 deliverPendingDeepLink 把该窗口标记为 ready 后再投递。
+      isLoadingMainFrame: vi.fn(() => true),
       send: vi.fn(),
     },
     focus: vi.fn(),

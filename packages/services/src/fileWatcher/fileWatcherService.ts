@@ -1,4 +1,5 @@
 import { watch, type FSWatcher } from "node:fs";
+import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Emitter, Event, type Event as RpcEvent } from "@quin/rpc";
 import type { FileWatchEvent } from "@quin/shared";
@@ -63,8 +64,12 @@ export function createFileWatcherService(options?: {
 
       let fsWatcher: FSWatcher;
       try {
+        // Bugfix: Windows 上路径可能带 8.3 短名（%TEMP% 常见）或大小写差异，而事件里的
+        // 文件名是规范长名——libuv 的 fs-event.c 会因前缀不匹配直接断言崩溃（整个进程 abort）。
+        // 传给 fs.watch 的路径先 realpath；对外暴露的 instance.path 保持调用方传入的原样。
+        const watchRoot = await realpath(params.path).catch(() => params.path);
         // 默认非递归监视单个目录；Git 状态这类工作区级信号会显式打开 recursive。
-        fsWatcher = watch(params.path, { recursive }, (_eventType, fileName) => {
+        fsWatcher = watch(watchRoot, { recursive }, (_eventType, fileName) => {
           const instance = watchers.get(id);
           if (!instance) return;
 

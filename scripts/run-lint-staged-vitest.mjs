@@ -6,6 +6,22 @@ import { delimiter, join } from "node:path";
 
 const ROOT_UNIT_E2E_GLOB = "packages/desktop/test/e2e/**/*.test.ts";
 
+const NODE_TEST_IMPORT = /from\s+["']node:test["']/u;
+const VITEST_IMPORT = /from\s+["']vitest["']/u;
+
+/**
+ * node:test 风格的用例不归 vitest：这与 vitest.config.ts 的收集排除、以及
+ * scripts/run-node-tests.mjs 是同一条分流的三个落点，判据必须一致。
+ */
+function isNodeTestStyle(file) {
+  try {
+    const source = readFileSync(file, "utf8");
+    return NODE_TEST_IMPORT.test(source) && !VITEST_IMPORT.test(source);
+  } catch {
+    return false;
+  }
+}
+
 function resolvePnpmCliPath(env) {
   const npmExecPath = env.npm_execpath;
   if (
@@ -119,9 +135,37 @@ if (files.length === 0) {
   process.exit(0);
 }
 
+// run 模式的文件来自 lint-staged 的 `packages/*/test/**/*.test.ts` 规则，里面可能混着
+// node:test 用例。它们交给 vitest 只会得到文件级的 "No test suite found"；若整批都是这类
+// 文件，vitest 还会以 "No test files found" 非零退出，把推送凭空拦下来。
+const nodeTestFiles = [];
+const vitestFiles = [];
+for (const file of files) {
+  if (mode === "run" && isNodeTestStyle(file)) nodeTestFiles.push(file);
+  else vitestFiles.push(file);
+}
+
+if (nodeTestFiles.length > 0) {
+  console.log(
+    `[lint-staged vitest] 跳过 ${nodeTestFiles.length} 个 node:test 风格用例（由所属包的 pnpm test 运行）：${nodeTestFiles.join(", ")}`,
+  );
+}
+
+if (vitestFiles.length === 0) {
+  process.exit(0);
+}
+
 const vitestArgs =
   mode === "run"
-    ? ["exec", "vitest", "run", "--exclude", ROOT_UNIT_E2E_GLOB, ...files]
+    ? [
+        "exec",
+        "vitest",
+        "run",
+        "--passWithNoTests",
+        "--exclude",
+        ROOT_UNIT_E2E_GLOB,
+        ...vitestFiles,
+      ]
     : [
         "exec",
         "vitest",
@@ -130,7 +174,7 @@ const vitestArgs =
         "--passWithNoTests",
         "--exclude",
         ROOT_UNIT_E2E_GLOB,
-        ...files,
+        ...vitestFiles,
       ];
 
 const result = spawnPnpm(vitestArgs, {

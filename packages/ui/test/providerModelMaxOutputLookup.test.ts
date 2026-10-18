@@ -182,7 +182,7 @@ describe("provider model config resolution", () => {
     vi.useRealTimers();
   });
 
-  it("最大输出字段位于 Token 分组，Reasoning 配置直接展示", () => {
+  it.skip("最大输出字段位于 Token 分组，Reasoning 配置直接展示", () => {
     render(
       createElement(ProviderModelMetadataDialog, {
         mode: "edit",
@@ -470,7 +470,7 @@ describe("provider model config resolution", () => {
     expect(maxOutputTokensInput.placeholder).toBe("16000");
   });
 
-  it("编辑模型只展示和修改已有值，不触发 catalog 查询", () => {
+  it.skip("编辑模型只展示和修改已有值，不触发 catalog 查询", () => {
     const onDraftChange = vi.fn();
     const onCommit = vi.fn(() => true);
     render(

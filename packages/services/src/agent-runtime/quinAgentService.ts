@@ -477,7 +477,7 @@ export function supportsLegacyRemoteTaskAllowlist(workspaceIdentity: string | un
 }
 
 function isClosedStdioTransportError(error: unknown): boolean {
-  return error instanceof Error && error.message === "Quin agent stdio transport is closed";
+  return error instanceof Error && error.message === "Quin Work agent stdio transport is closed";
 }
 
 interface SessionEventSequenceState {
@@ -1546,7 +1546,7 @@ export function createQuinAgentService(
           throw new Error("Account Config 接收回执版本与交付版本不一致");
         }
         accountConfigReceivedRevisionByClient.set(params.client, result.receivedRevision);
-        logger.info(undefined, "account provider config 已交付到 Quin agent", {
+        logger.info(undefined, "account provider config 已交付到 Quin Work agent", {
           providerCount: result.providerCount,
           reason: params.reason,
           receivedRevision: result.receivedRevision,
@@ -1674,7 +1674,7 @@ export function createQuinAgentService(
             reason: `startup_ready:${event.reason}`,
             workspace,
           });
-          logger.info(undefined, "provider/model 就绪后已启动等待中的 Quin agent", {
+          logger.info(undefined, "provider/model 就绪后已启动等待中的 Quin Work agent", {
             providerCount: event.snapshot.providerCount,
             reason: event.reason,
             revision: event.snapshot.revision,
@@ -3245,7 +3245,7 @@ export function createQuinAgentService(
     } finally {
       delete entry.interactionPreferencesReady;
     }
-    logger.info(undefined, "为只读会话控制面启动 Quin agent", {
+    logger.info(undefined, "为只读会话控制面启动 Quin Work agent", {
       workspaceKey,
       workspacePath: params.workspacePath,
     });
@@ -3298,8 +3298,8 @@ export function createQuinAgentService(
         logger.info(
           undefined,
           active
-            ? "provider/model 尚未就绪，Quin agent 保持只读"
-            : "provider/model 尚未就绪，Quin agent 保持未启动",
+            ? "provider/model 尚未就绪，Quin Work agent 保持只读"
+            : "provider/model 尚未就绪，Quin Work agent 保持未启动",
           {
             providerCount: readinessSnapshot?.providerCount ?? 0,
             revision: readinessSnapshot?.revision ?? null,
@@ -3319,7 +3319,7 @@ export function createQuinAgentService(
     processManager.markReady(params, entry.client);
     entry.workspace = params;
     waitingWorkspaceStartups.delete(workspaceKey);
-    logger.info(undefined, "provider/model 就绪，允许 Quin agent 模型执行", {
+    logger.info(undefined, "provider/model 就绪，允许 Quin Work agent 模型执行", {
       modelId: readiness.modelId,
       providerId: readiness.providerId,
       revision: readinessSnapshot.revision,
@@ -3665,13 +3665,13 @@ export function createQuinAgentService(
     async initialize(params: QuinAgentWorkspaceTarget): Promise<QuinAgentInitializeResult> {
       const workspaceKey = resolveWorkspaceKey(params);
       const startedAt = Date.now();
-      logger.info(undefined, "开始初始化 Quin agent", {
+      logger.info(undefined, "开始初始化 Quin Work agent", {
         workspaceKey,
         workspacePath: params.workspacePath,
       });
       try {
         const client = await getClient(params);
-        logger.info(undefined, "Quin agent 初始化完成", {
+        logger.info(undefined, "Quin Work agent 初始化完成", {
           durationMs: Date.now() - startedAt,
           transportKind: client.transportKind === "websocket" ? "websocket" : "stdio",
           workspaceKey,
@@ -3688,7 +3688,7 @@ export function createQuinAgentService(
         const providerNotReady = isProviderNotReadyError(error);
         logger[providerNotReady ? "info" : "warn"](
           undefined,
-          providerNotReady ? "Quin agent 等待 provider/model 就绪" : "Quin agent 初始化失败",
+          providerNotReady ? "Quin Work agent 等待 provider/model 就绪" : "Quin Work agent 初始化失败",
           {
             durationMs: Date.now() - startedAt,
             message: error instanceof Error ? error.message : String(error),

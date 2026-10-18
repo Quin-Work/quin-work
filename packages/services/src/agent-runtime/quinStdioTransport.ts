@@ -81,7 +81,7 @@ export class QuinStdioTransport implements QuinProtocolTransport {
 
   async send(message: QuinProtocolMessage): Promise<void> {
     if (this.disposed || this.closed || this.child.killed || !this.child.stdin.writable) {
-      throw new Error("Quin agent stdio transport is closed");
+      throw new Error("Quin Work agent stdio transport is closed");
     }
     const frame = `${JSON.stringify(message)}\n`;
     await new Promise<void>((resolve, reject) => {

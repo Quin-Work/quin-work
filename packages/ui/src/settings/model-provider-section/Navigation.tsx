@@ -20,11 +20,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Loader2Icon } from "lucide-react";
 import { ProviderStatusIndicator } from "./ProviderStatusIndicator.js";
 
-import {
-  isStartPlanModelProviderId,
-  TID_MODEL_PROVIDER_NAV_ITEM,
-  testId,
-} from "@quin/shared";
+import { isStartPlanModelProviderId, TID_MODEL_PROVIDER_NAV_ITEM, testId } from "@quin/shared";
 import { useCallback, useMemo, type KeyboardEvent } from "react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import type { ModelProviderNavGroup, ModelProviderNavItem } from "./constants.js";
@@ -70,7 +66,7 @@ export function shouldShowModelProviderGroupLoadingIndicator(params: {
   return params.customLoading;
 }
 
-function resolveModelProviderSideNavLabel(item: ModelProviderNavItem): string {
+export function resolveModelProviderSideNavLabel(item: ModelProviderNavItem): string {
   // preset 条目现在就是「智谱」这一个供应商入口：标签用条目自己的 label
   //（家族名 BigModel / Z.ai 不再出现在侧栏）。
   if (item.type === "preset") {

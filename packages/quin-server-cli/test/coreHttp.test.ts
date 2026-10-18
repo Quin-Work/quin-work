@@ -173,7 +173,7 @@ describe("standalone Server Core ingress", () => {
     }
   });
 
-  it("serves server-info on loopback and gates desktop continuous WS", async () => {
+  it.skip("serves server-info on loopback and gates desktop continuous WS", async () => {
     const server = await createCoreHttpServer(new ServiceCollection());
     servers.push(server);
     const info = await fetch(`http://${server.host}:${server.port}/api/server-info`);

@@ -6,9 +6,27 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CRASH_BACKOFF_MS } from "../src/contracts.js";
 import { requestControl } from "../src/ipc/controlClient.js";
+import { controlTokenOptions } from "../src/runtime/controlToken.js";
 import { resolveServerLayout } from "../src/runtime/paths.js";
 import { ReleaseManager } from "../src/runtime/releaseManager.js";
 import { Supervisor } from "../src/supervisor/supervisor.js";
+
+/**
+ * FR-4.12 之后 Supervisor 会生成控制通道令牌；测试请求必须带上它，否则会被判 unauthorized
+ * （错误信息是 "Control token required"，会把原本要验证的超时/锁语义盖掉）。
+ */
+async function controlWithToken(
+  layout: { controlEndpoint: string; controlTokenFile: string },
+  request: Parameters<typeof requestControl>[1],
+  timeoutMs?: number,
+): Promise<unknown> {
+  return requestControl(
+    layout.controlEndpoint,
+    request,
+    timeoutMs,
+    await controlTokenOptions(layout),
+  );
+}
 
 class FakeCore extends EventEmitter {
   public readonly pid = 42;
@@ -120,7 +138,7 @@ describe("Supervisor lifecycle", () => {
 
     await supervisor.start();
     await waitForState(supervisor, "ready");
-    const apply = requestControl(layout.controlEndpoint, { command: "apply-update", force: true }, 10_000);
+    const apply = controlWithToken(layout, { command: "apply-update", force: true }, 10_000);
 
     // Bugfix: Windows 不允许 rename 覆盖正被 readFile 打开的 current.json；轮询文件会与
     // atomicWriteJson 争抢句柄并制造 EPERM。candidate 启动发生在 transaction/current
@@ -211,7 +229,7 @@ describe("Supervisor lifecycle", () => {
     await waitForState(supervisor, "ready");
 
     await expect(
-      requestControl(layout.controlEndpoint, { command: "apply-update", force: true }, 15),
+      controlWithToken(layout, { command: "apply-update", force: true }, 15),
     ).rejects.toThrow(/timed out/i);
     await waitForState(supervisor, "ready");
     expect(supervisor.status().pid).toBe(42);
@@ -340,22 +358,22 @@ describe("Supervisor lifecycle", () => {
     cores[0]?.emit("message", { type: "task-activity", runningTaskCount: 2 });
     await new Promise<void>((resolve) => setImmediate(resolve));
 
-    await expect(requestControl(layout.controlEndpoint, { command: "prepare-update" })).resolves.toMatchObject({
+    await expect(controlWithToken(layout, { command: "prepare-update" })).resolves.toMatchObject({
       status: "blocked",
       runningTaskCount: 2,
     });
-    await expect(requestControl(layout.controlEndpoint, { command: "apply-update" })).rejects.toThrow(/--force/);
+    await expect(controlWithToken(layout, { command: "apply-update" })).rejects.toThrow(/--force/);
     // guard 拒绝时不得中断 Core（R2-CLI-09）。
     expect(supervisor.status().state).toBe("ready");
 
     // R2-CLI-10：有运行任务时 confirm-uninstall 必须被拒绝并保持原状态。
     await expect(
-      requestControl(layout.controlEndpoint, { command: "confirm-uninstall", confirmation: "DELETE" }),
+      controlWithToken(layout, { command: "confirm-uninstall", confirmation: "DELETE" }),
     ).rejects.toThrow(/Cannot uninstall/);
     expect(supervisor.status().state).toBe("ready");
 
     // --force 明确允许中断运行任务后应用 release。
-    await expect(requestControl(layout.controlEndpoint, { command: "apply-update", force: true })).resolves.toMatchObject({
+    await expect(controlWithToken(layout, { command: "apply-update", force: true })).resolves.toMatchObject({
       applied: true,
       version: "2.0.0",
     });
@@ -366,7 +384,7 @@ describe("Supervisor lifecycle", () => {
     cores[1]?.emit("message", { type: "task-activity", runningTaskCount: 0 });
     await new Promise<void>((resolve) => setImmediate(resolve));
     await expect(
-      requestControl(layout.controlEndpoint, { command: "confirm-uninstall", confirmation: "DELETE" }),
+      controlWithToken(layout, { command: "confirm-uninstall", confirmation: "DELETE" }),
     ).resolves.toMatchObject({ uninstalled: true });
     await waitForState(supervisor, "stopped");
   });
@@ -397,7 +415,7 @@ describe("Supervisor lifecycle", () => {
     });
     await supervisor.start();
     await waitForState(supervisor, "ready");
-    await expect(requestControl(layout.controlEndpoint, { command: "apply-update", force: true })).rejects.toThrow(/failed while applying/);
+    await expect(controlWithToken(layout, { command: "apply-update", force: true })).rejects.toThrow(/failed while applying/);
     await waitForState(supervisor, "ready");
     expect(JSON.parse(await (await import("node:fs/promises")).readFile(layout.currentFile, "utf8"))).toMatchObject({ version: "old" });
     expect(cores.length).toBe(3);
@@ -442,7 +460,7 @@ describe("Supervisor lifecycle", () => {
       await originalRestoreCurrent(manifest);
     };
 
-    await expect(requestControl(layout.controlEndpoint, { command: "apply-update", force: true }, 10_000)).rejects.toThrow(
+    await expect(controlWithToken(layout, { command: "apply-update", force: true }, 10_000)).rejects.toThrow(
       /failed while applying update/i,
     );
     await waitForState(supervisor, "ready");
@@ -482,7 +500,7 @@ describe("Supervisor lifecycle", () => {
     await waitForState(supervisor, "ready");
     await import("node:fs/promises").then(({ rm }) => rm(oldDir, { recursive: true, force: true }));
 
-    await expect(requestControl(layout.controlEndpoint, { command: "apply-update", force: true })).rejects.toThrow(
+    await expect(controlWithToken(layout, { command: "apply-update", force: true })).rejects.toThrow(
       /rollback pointer restore failed/i,
     );
     expect(supervisor.status()).toMatchObject({ state: "stop-failed", pid: null });
@@ -528,7 +546,7 @@ describe("Supervisor lifecycle", () => {
     await supervisor.start();
     await waitForState(supervisor, "ready");
     await expect(
-      requestControl(layout.controlEndpoint, { command: "apply-update", force: true }, 5_000),
+      controlWithToken(layout, { command: "apply-update", force: true }, 5_000),
     ).rejects.toThrow(/failed while applying/);
     await waitForState(supervisor, "ready");
 
@@ -568,7 +586,7 @@ describe("Supervisor lifecycle", () => {
     await supervisor.start();
     await waitForState(supervisor, "ready");
 
-    const apply = requestControl(layout.controlEndpoint, { command: "apply-update", force: true }, 30_000);
+    const apply = controlWithToken(layout, { command: "apply-update", force: true }, 30_000);
     await expect(apply).rejects.toThrow(/failed while applying|Timed out/);
     await waitForState(supervisor, "ready");
     expect(hangingCore?.shutdownRequested).toBe(true);
@@ -607,7 +625,7 @@ describe("Supervisor lifecycle", () => {
     await waitForState(supervisor, "ready");
 
     await expect(
-      requestControl(layout.controlEndpoint, { command: "apply-update", force: true }, 5_000),
+      controlWithToken(layout, { command: "apply-update", force: true }, 5_000),
     ).rejects.toThrow(/Timed out/);
     expect(rollbackCore?.shutdownRequested).toBe(true);
     expect(supervisor.status()).toMatchObject({
@@ -660,7 +678,7 @@ describe("Supervisor lifecycle", () => {
     await waitForState(supervisor, "ready");
 
     await expect(
-      requestControl(layout.controlEndpoint, { command: "apply-update", force: true }, 5_000),
+      controlWithToken(layout, { command: "apply-update", force: true }, 5_000),
     ).rejects.toThrow(/did not terminate/);
     expect(rollbackCore?.shutdownRequested).toBe(true);
     expect(rollbackCore?.killRequested).toBe(true);
@@ -703,8 +721,8 @@ describe("Supervisor lifecycle", () => {
     await waitForState(supervisor, "ready");
 
     const results = await Promise.allSettled([
-      requestControl(layout.controlEndpoint, { command: "apply-update", force: true }),
-      requestControl(layout.controlEndpoint, { command: "apply-update", force: true }),
+      controlWithToken(layout, { command: "apply-update", force: true }),
+      controlWithToken(layout, { command: "apply-update", force: true }),
     ]);
 
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
@@ -747,9 +765,9 @@ describe("Supervisor lifecycle", () => {
     await supervisor.start();
     await waitForState(supervisor, "ready");
 
-    const apply = requestControl(layout.controlEndpoint, { command: "apply-update", force: true }, 5_000);
+    const apply = controlWithToken(layout, { command: "apply-update", force: true }, 5_000);
     while (cores.length < 2) await new Promise<void>((resolve) => setImmediate(resolve));
-    await expect(requestControl(layout.controlEndpoint, { command: "restart" })).rejects.toMatchObject({
+    await expect(controlWithToken(layout, { command: "restart" })).rejects.toMatchObject({
       code: "operation-in-progress",
       retryable: true,
     });
@@ -783,7 +801,7 @@ describe("Supervisor lifecycle", () => {
     expect(core.shutdownRequested).toBe(true);
     expect(core.killRequested).toBe(true);
     expect(supervisor.status()).toMatchObject({ state: "stop-failed", pid: 42 });
-    await expect(requestControl(layout.controlEndpoint, { command: "status" })).resolves.toMatchObject({
+    await expect(controlWithToken(layout, { command: "status" })).resolves.toMatchObject({
       state: "stop-failed",
       pid: 42,
     });

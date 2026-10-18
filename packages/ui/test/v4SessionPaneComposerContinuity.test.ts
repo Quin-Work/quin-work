@@ -198,6 +198,8 @@ vi.mock("@/v4/V4ConversationContext.js", () => ({
 }));
 
 vi.mock("@/store/StoreProvider.js", () => ({
+  // 协作相关 hook 走可选 store：没有 StoreProvider 的宿主按未登录处理（fail-closed）。
+  useOptionalQuinStore: () => null,
   useQuinStoreWithDefault: (_selector: unknown, fallback: unknown) => fallback,
 }));
 

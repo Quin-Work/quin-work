@@ -398,7 +398,7 @@ function resolveDeployedQuinAgentBinaryCommand(
   // 旧 resolver 只识别 QUIN_AGENT_SERVER_COMMAND env 和 monorepo 源码树。
   // SSH 远端把 quin-server.cjs 单文件部署到 ~/.quin/server/，宿主进程的 cwd 不在仓库内、
   // env 也不会被 ssh exec 继承，即使 quin-agent 已经部署到 ~/.quin/server/agents/glm/，
-  // resolver 也找不到，第一次 getClient 就抛 "Quin agent server command is not configured"。
+  // resolver 也找不到，第一次 getClient 就抛 "Quin Work agent server command is not configured"。
   // 这里复用 findQuinAgentRuntimeBinary 的候选链（含 GLM_BINARY_PATH env、
   // packagedResourcesPath、~/.quin/server/agents/glm、bundled-agents 等），
   // 把已部署的原生 binary 当成最终兜底，远端/桌面打包形态都能命中。
@@ -613,7 +613,7 @@ export class QuinAgentProcessManager {
       callback(reporter);
     } catch (error) {
       // 进程生命周期上报是旁路观测，临时失败不得阻断 agent 启动或回收。
-      warnLog("Quin agent process lifecycle reporter failed", error);
+      warnLog("Quin Work agent process lifecycle reporter failed", error);
     }
   }
 
@@ -649,7 +649,7 @@ export class QuinAgentProcessManager {
       ) {
         return;
       }
-      log("Quin agent process idle timeout; reclaiming", {
+      log("Quin Work agent process idle timeout; reclaiming", {
         workspaceKey,
         pid: managed.child.pid,
         runtimeIdentity: managed.runtimeIdentity.identity,
@@ -754,7 +754,7 @@ export class QuinAgentProcessManager {
       .disposeAndWait()
       .then(() => {
         cleanupCompleted = true;
-        log("Quin agent process cleanup completed", {
+        log("Quin Work agent process cleanup completed", {
           workspaceKey: managed.runtimeIdentity.workspaceKey,
           pid: managed.child.pid,
           runtimeIdentity: managed.runtimeIdentity.identity,
@@ -778,7 +778,7 @@ export class QuinAgentProcessManager {
       if (options.reportError === false) {
         return;
       }
-      errorLog("Quin agent process cleanup failed", {
+      errorLog("Quin Work agent process cleanup failed", {
         workspaceKey: managed.runtimeIdentity.workspaceKey,
         pid: managed.child.pid,
         runtimeIdentity: managed.runtimeIdentity.identity,
@@ -813,7 +813,7 @@ export class QuinAgentProcessManager {
       // 残留。restart/app quit 都不能把这种中间态暴露给调用方，需重试一次并复用
       // transport 内部快照；真实残留会在第二次 cleanup 继续抛出。
       const cleanupError = firstError as NodeJS.ErrnoException;
-      warnLog(`Quin agent process cleanup retrying during ${retryScope}`, {
+      warnLog(`Quin Work agent process cleanup retrying during ${retryScope}`, {
         workspaceKey: managed.runtimeIdentity.workspaceKey,
         pid: managed.child.pid,
         runtimeIdentity: managed.runtimeIdentity.identity,
@@ -825,7 +825,7 @@ export class QuinAgentProcessManager {
       try {
         await this.cleanupManagedProcess(managed, retryReason, { reportError: false });
       } catch (finalError) {
-        errorLog("Quin agent process cleanup failed", {
+        errorLog("Quin Work agent process cleanup failed", {
           workspaceKey: managed.runtimeIdentity.workspaceKey,
           pid: managed.child.pid,
           runtimeIdentity: managed.runtimeIdentity.identity,
@@ -843,7 +843,7 @@ export class QuinAgentProcessManager {
     workspaceIdentity?: string;
   }): Promise<QuinProtocolClient> {
     if (this.disposed) {
-      throw new Error("Quin agent process manager is disposed.");
+      throw new Error("Quin Work agent process manager is disposed.");
     }
     const workspaceKey = resolveWorkspaceKey(params);
     const existing = this.processesByWorkspaceKey.get(workspaceKey);
@@ -854,11 +854,11 @@ export class QuinAgentProcessManager {
     const starting = this.startingByWorkspaceKey.get(workspaceKey);
     if (starting) {
       const waitStartedAt = Date.now();
-      log("Quin agent process start already in progress", {
+      log("Quin Work agent process start already in progress", {
         workspaceKey,
       });
       const client = await starting;
-      log("Quin agent process start wait completed", {
+      log("Quin Work agent process start wait completed", {
         workspaceKey,
         durationMs: Date.now() - waitStartedAt,
       });
@@ -970,14 +970,14 @@ export class QuinAgentProcessManager {
     const resolveCommandDurationMs = Date.now() - resolveCommandStartedAt;
     if (!command) {
       throw new Error(
-        "Quin agent server command is not configured. Set QUIN_AGENT_SERVER_COMMAND before integration.",
+        "Quin Work agent server command is not configured. Set QUIN_AGENT_SERVER_COMMAND before integration.",
       );
     }
     if (admissionSignal.aborted) {
-      throw admissionSignal.reason ?? new Error("Quin agent process start was cancelled.");
+      throw admissionSignal.reason ?? new Error("Quin Work agent process start was cancelled.");
     }
     const effectiveCommand = wrapQuinAgentCommandWithStdioTapDevProxy(command, workspaceKey);
-    log("Quin agent command resolved", {
+    log("Quin Work agent command resolved", {
       workspaceKey,
       command: command.command,
       effectiveCommand: effectiveCommand.command,
@@ -994,12 +994,12 @@ export class QuinAgentProcessManager {
     if (this.disposed) {
       // app 正在关闭时，启动中的 warmup 可能刚完成 command/env resolve。
       // 这时继续 spawn 会绕过 disposeAllAndWait 的快照，重新制造一个无人托管的 agent 进程。
-      throw new Error("Quin agent process manager is disposed.");
+      throw new Error("Quin Work agent process manager is disposed.");
     }
     if ((this.restartGenerationByWorkspaceKey.get(workspaceKey) ?? 0) !== startGeneration) {
       // 切模型会重启单个 workspace。旧启动请求如果在重启后才恢复，
       // 不能继续 spawn 并写回进程池，否则新配置会被旧 agent 覆盖。
-      throw new Error("Quin agent process start was cancelled.");
+      throw new Error("Quin Work agent process start was cancelled.");
     }
     // cwd 探测也让出事件循环，必须放在最终 admission 与销毁/代际检查之前。
     const spawnPreflight = await buildQuinAgentSpawnPreflight(
@@ -1012,15 +1012,15 @@ export class QuinAgentProcessManager {
     // 再等待并复查代际，不能只依赖第一次 admission。
     await this.waitForSpawnAdmission?.({ ...params, workspaceKey, signal: admissionSignal });
     if (this.disposed) {
-      throw new Error("Quin agent process manager is disposed.");
+      throw new Error("Quin Work agent process manager is disposed.");
     }
     if ((this.restartGenerationByWorkspaceKey.get(workspaceKey) ?? 0) !== startGeneration) {
-      throw new Error("Quin agent process start was cancelled.");
+      throw new Error("Quin Work agent process start was cancelled.");
     }
     // app 以本地开发方式启动时，让 agent 子进程也带上 QUIN_RUNTIME_ENV=development；
     // 不再传 NODE_ENV，避免用户 shell/runtime 变量影响 Quin 运行模式或泄漏到 Bash 工具。
     const runtimeEnv = resolveQuinRuntimeEnv(process.env);
-    log("Quin agent spawn preflight", {
+    log("Quin Work agent spawn preflight", {
       workspaceKey,
       spawnPreflight,
     });
@@ -1184,7 +1184,7 @@ export class QuinAgentProcessManager {
         );
       }
       this.reportRuntimeReady(managed);
-      log("Quin agent process started", {
+      log("Quin Work agent process started", {
         workspaceKey,
         command: effectiveCommand.command,
         cwd: spawnPreflight.cwd,
@@ -1194,7 +1194,7 @@ export class QuinAgentProcessManager {
     });
     child.once("error", (error) => {
       errorLog(
-        `Quin agent process error${this.processLifecycleReporter?.onError ? ` ${QUIN_AGENT_LIFECYCLE_LOG_MARKER}` : ""}`,
+        `Quin Work agent process error${this.processLifecycleReporter?.onError ? ` ${QUIN_AGENT_LIFECYCLE_LOG_MARKER}` : ""}`,
         {
           workspaceKey,
           pid: child.pid,
@@ -1250,14 +1250,14 @@ export class QuinAgentProcessManager {
       };
       // 之前日志只有新的 "process started"，缺少旧 pid 的退出轨迹。
       // agent native crash 后 UI 只会看到 protocol close/Session is not active，无法判断是崩溃还是主动重启。
-      log("Quin agent process exited", exitContext);
+      log("Quin Work agent process exited", exitContext);
       if (terminationKind === "unexpected") {
         // Agent 顶层异常只写 stderr 并以非零 code 退出；stderr 过去仅走开发态
         // debug，生产日志只剩 code=1，无法还原异常。不能只按非零 code 判断：signal crash
         // 和长期运行的 Agent 自行 exit 0 同样是非预期退出。
         // 已有独立生命周期事件，显式标记包装日志，避免 Electron 将其再计为 JS 异常。
         errorLog(
-          `Quin agent process exited unexpectedly${this.processLifecycleReporter ? ` ${QUIN_AGENT_LIFECYCLE_LOG_MARKER}` : ""}`,
+          `Quin Work agent process exited unexpectedly${this.processLifecycleReporter ? ` ${QUIN_AGENT_LIFECYCLE_LOG_MARKER}` : ""}`,
           {
             ...exitContext,
             stderr,
@@ -1294,7 +1294,7 @@ export class QuinAgentProcessManager {
       }
       if (event.method === "workspace/cancelGenerateText") {
         warnLog(
-          "Quin agent cancel notification timed out; keeping client (best-effort control plane)",
+          "Quin Work agent cancel notification timed out; keeping client (best-effort control plane)",
           {
             workspaceKey,
             method: event.method,
@@ -1305,7 +1305,7 @@ export class QuinAgentProcessManager {
         );
         return;
       }
-      warnLog("Quin agent request timed out; disposing stale protocol client", {
+      warnLog("Quin Work agent request timed out; disposing stale protocol client", {
         workspaceKey,
         method: event.method,
         requestId: event.requestId,
@@ -1326,7 +1326,7 @@ export class QuinAgentProcessManager {
     });
     client.onClose(() => {
       const wasActiveClient = this.processesByWorkspaceKey.get(workspaceKey) === managed;
-      log("Quin agent protocol client closed", {
+      log("Quin Work agent protocol client closed", {
         workspaceKey,
         pid: child.pid,
         runtimeIdentity: runtimeIdentity.identity,
@@ -1359,7 +1359,7 @@ export class QuinAgentProcessManager {
     // runtime identity 是查询接口，旧实现却复用了启动型 getClient，
     // 导致 provider 保存等被动探测按 workspace 数量隐式 spawn Agent CLI。
     if (!managed || managed.exited || managed.child.killed) {
-      throw new Error("Quin agent runtime identity is unavailable.");
+      throw new Error("Quin Work agent runtime identity is unavailable.");
     }
     return managed.runtimeIdentity;
   }
@@ -1422,7 +1422,7 @@ export class QuinAgentProcessManager {
 
   private abortPendingStarts(
     workspaceKey: string,
-    reason = new Error("Quin agent process start was cancelled."),
+    reason = new Error("Quin Work agent process start was cancelled."),
   ): void {
     const controllers = this.startAdmissionAbortControllersByWorkspaceKey.get(workspaceKey);
     if (!controllers) {
@@ -1434,7 +1434,7 @@ export class QuinAgentProcessManager {
   }
 
   private abortAllPendingStarts(
-    reason = new Error("Quin agent process manager is disposed."),
+    reason = new Error("Quin Work agent process manager is disposed."),
   ): void {
     for (const workspaceKey of this.startAdmissionAbortControllersByWorkspaceKey.keys()) {
       this.abortPendingStarts(workspaceKey, reason);

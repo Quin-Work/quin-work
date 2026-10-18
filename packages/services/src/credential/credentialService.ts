@@ -68,7 +68,7 @@ async function readAll(credentialsFile = getCredentialsFile()): Promise<Record<s
       backupPath,
       credentialsFile,
     });
-    throw new Error(`Quin credentials are corrupt: ${credentialsFile}`, { cause: error });
+    throw new Error(`Quin Work credentials are corrupt: ${credentialsFile}`, { cause: error });
   }
 }
 

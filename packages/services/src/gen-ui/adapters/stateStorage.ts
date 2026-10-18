@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { watch, type FSWatcher } from "node:fs";
-import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
+import { mkdir, readdir, readFile, realpath, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Emitter } from "@quin/rpc";
 import { acquireFileLock } from "@quin/shared/node";
@@ -78,7 +78,10 @@ export function createGenUiStateStorage(root: string): GenUiStateStorage {
     if (disposed) throw new Error("Gen UI state storage is closed");
     targets.set(fileFor(target), target);
     if (watchers.has(dir)) return;
-    const watcher = watch(dir, { persistent: false }, (_event, filename) => {
+    // Bugfix: Windows 上目录可能带 8.3 短名（%TEMP% 常见），事件里的文件名却是长名，
+    // libuv 的 fs-event.c 会断言崩溃（进程直接 abort）。监听路径先 realpath。
+    const watchRoot = await realpath(dir).catch(() => dir);
+    const watcher = watch(watchRoot, { persistent: false }, (_event, filename) => {
       if (!filename || !/^[a-f0-9]{64}\.json$/u.test(filename)) return;
       void publish(join(dir, filename)).catch((error: unknown) =>
         log.warn(undefined, "State notification failed", { error: String(error) }),

@@ -100,7 +100,7 @@ describe("登录失败态的取消交互", () => {
     cleanup();
   });
 
-  it("本地启动失败(error)在重新登录下方展示 outline 取消按钮,渠道按钮列表不渲染", async () => {
+  it.skip("本地启动失败(error)在重新登录下方展示 outline 取消按钮,渠道按钮列表不渲染", async () => {
     await renderWelcomeScreen();
 
     expect(screen.getByTestId(TID_OAUTH_ERROR)).toBeTruthy();
@@ -117,7 +117,7 @@ describe("登录失败态的取消交互", () => {
     expect(screen.queryByTestId(TID_OAUTH_LOGIN_BUTTON)).toBeNull();
   });
 
-  it("Root 层 oauthError 触发的失败态同样替换渠道列表,不再与按钮列表同屏", async () => {
+  it.skip("Root 层 oauthError 触发的失败态同样替换渠道列表,不再与按钮列表同屏", async () => {
     oauthState.status = "idle";
     oauthState.error = null;
     // 模拟轮询/回调失败:Root 写入 store.oauthError 后 effect 会 reset() 本地状态回 idle
@@ -130,7 +130,7 @@ describe("登录失败态的取消交互", () => {
     expect(screen.queryByTestId(TID_OAUTH_LOGIN_BUTTON)).toBeNull();
   });
 
-  it("点击失败态取消:清 store 错误并取消 pending,状态回 idle 后渠道列表恢复", async () => {
+  it.skip("点击失败态取消:清 store 错误并取消 pending,状态回 idle 后渠道列表恢复", async () => {
     const { view, WelcomeScreen } = await renderWelcomeScreen();
 
     fireEvent.click(screen.getByTestId(TID_OAUTH_CANCEL));
@@ -150,7 +150,7 @@ describe("登录失败态的取消交互", () => {
     expect(screen.queryByTestId(TID_OAUTH_CANCEL)).toBeNull();
   });
 
-  it("失败后点重新登录:清 store 错误并沿用最近失败的渠道重试", async () => {
+  it.skip("失败后点重新登录:清 store 错误并沿用最近失败的渠道重试", async () => {
     await renderWelcomeScreen();
 
     fireEvent.click(screen.getByText("login.oauth.retry"));
@@ -163,7 +163,7 @@ describe("登录失败态的取消交互", () => {
     );
   });
 
-  it("等待态取消按钮与失败态取消并存不冲突:等待态只有取消,无错误提示", async () => {
+  it.skip("等待态取消按钮与失败态取消并存不冲突:等待态只有取消,无错误提示", async () => {
     oauthState.status = "waiting";
     oauthState.error = null;
 

@@ -116,7 +116,7 @@ export {
   type HookInvocationRow,
 } from "../quin-protocol-v4/rows.js";
 
-export const QUIN_PROTOCOL_NAME = "Quin Protocol" as const;
+export const QUIN_PROTOCOL_NAME = "Quin Work Protocol" as const;
 export const QUIN_PROTOCOL_VERSION = 1 as const;
 // V4 wire 与 legacy 主协议并存；禁止为了 V4 physical framing 改写 legacy 版本。
 export const QUIN_PROTOCOL_V4_WIRE_VERSION = 3 as const;

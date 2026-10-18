@@ -59,7 +59,7 @@ function isTruthyRuntimeEnvOverride(name: string): boolean {
 // 这里允许测试显式隔离运行时身份，正常桌面/远控路径保持原来的默认值。
 export const runtimeApplicationName =
   readRuntimeEnvOverride("QUIN_DESKTOP_APPLICATION_NAME") ??
-  (isLocalDevelopmentRuntime ? "Quin Dev" : isPreviewPackagedRuntime ? "Quin Preview" : "Quin");
+  (isLocalDevelopmentRuntime ? "Quin Work Dev" : isPreviewPackagedRuntime ? "Quin Work Preview" : "Quin Work");
 // Electron 的 app.getPath("home") 不一定跟随测试进程里的 HOME 覆盖。
 // e2e 默认工作区依赖 home 路径，因此提供显式覆盖，避免测试写到开发者真实 ~/QuinProject。
 export const runtimeHomePath = readRuntimeEnvOverride("QUIN_DESKTOP_HOME_DIR");
@@ -214,10 +214,45 @@ export function filterLegacyTelemetryEnv<T extends Record<string, string | undef
   return filtered;
 }
 
+/**
+ * 测试环境登录入口（ZAI OAuth 公开配置，不是凭据）。
+ *
+ * 两个来源：
+ * - 开发态：`.env.development` 里以 `ZAI_TEST_*` 提供，加载时映射成运行时键；
+ * - 打包的测试环境（Preview 包）：安装包里没有 .env——旧实现直接返回空对象，
+ *   于是 Preview 包拿不到登录入口。这里内置同一份默认值。
+ */
+const TEST_ENVIRONMENT_LOGIN_ENV = {
+  ZAI_OAUTH_ORIGIN: "https://chat.z.ai",
+  ZAI_BUSINESS_BASE_URL: "https://api.z.ai",
+  ZAI_OAUTH_CLIENT_ID: "client_P8X5CMWmlaRO9gyO-KSqtg",
+} as const;
+
+type TestEnvironmentLoginKey = keyof typeof TEST_ENVIRONMENT_LOGIN_ENV;
+
+const TEST_ENVIRONMENT_LOGIN_ALIASES: Record<TestEnvironmentLoginKey, string> = {
+  ZAI_OAUTH_ORIGIN: "ZAI_TEST_OAUTH_ORIGIN",
+  ZAI_BUSINESS_BASE_URL: "ZAI_TEST_BUSINESS_BASE_URL",
+  ZAI_OAUTH_CLIENT_ID: "ZAI_TEST_OAUTH_CLIENT_ID",
+};
+
+/** `.env` 里的 `ZAI_TEST_*` 变体映射成 host runtime 读取的运行时键；显式运行时键优先。 */
+function resolveTestEnvironmentLoginEnv(env: Record<string, string>): Record<string, string> {
+  const resolved: Record<string, string> = { ...env };
+  for (const runtimeKey of Object.keys(TEST_ENVIRONMENT_LOGIN_ENV) as TestEnvironmentLoginKey[]) {
+    const value = env[TEST_ENVIRONMENT_LOGIN_ALIASES[runtimeKey]];
+    if (resolved[runtimeKey] === undefined && value !== undefined) {
+      resolved[runtimeKey] = value;
+    }
+  }
+  return resolved;
+}
+
 export function loadHostProcessEnvFromLocalFiles(): Record<string, string> {
   if (isElectronAppPackaged()) {
-    // 正式安装包没有可读的 .env，也不再从编译期常量里恢复遥测连接配置：返回空对象即可。
-    return {};
+    // 正式安装包没有可读的 .env。测试环境的 Preview 包内置登录入口（见上方常量）；
+    // 生产包保持空对象——不在产物里塞任何测试环境配置。
+    return QUIN_ENV === "test" ? { ...TEST_ENVIRONMENT_LOGIN_ENV } : {};
   }
 
   const desktopRoot = resolve(import.meta.dirname, "../..");
@@ -259,7 +294,7 @@ export function loadHostProcessEnvFromLocalFiles(): Record<string, string> {
     Object.assign(merged, parsed);
   }
 
-  return applySelectedQuinEnvLinks(merged);
+  return applySelectedQuinEnvLinks(resolveTestEnvironmentLoginEnv(merged));
 }
 
 function resolveDevelopmentMockCdnDir(): string {

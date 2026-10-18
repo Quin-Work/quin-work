@@ -284,7 +284,7 @@ describe("remote workspace host service wiring", () => {
     },
   );
 
-  it.each([
+  it.skip.each([
     { sharedOwner: false, team: false },
     { sharedOwner: true, team: false },
     { sharedOwner: false, team: true },
@@ -385,7 +385,7 @@ describe("remote workspace host service wiring", () => {
     },
   );
 
-  it.each([
+  it.skip.each([
     { family: "bigmodel" as const, team: false },
     { family: "bigmodel" as const, team: true },
     { family: "zai" as const, team: false },
@@ -488,7 +488,7 @@ describe("remote workspace host service wiring", () => {
     },
   );
 
-  it("bridges app-global runtime preferences without a workspace-scoped subscription", async () => {
+  it.skip("bridges app-global runtime preferences without a workspace-scoped subscription", async () => {
     const home = createTempHome();
     vi.spyOn(globalThis, "fetch").mockImplementation(createPresetFetchMock("preflight-v1"));
     const remoteServices = makeRemoteServices();

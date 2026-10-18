@@ -1,5 +1,46 @@
-import { resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { defineConfig } from "vitest/config";
+
+const NODE_TEST_IMPORT = /from\s+["']node:test["']/u;
+const VITEST_IMPORT = /from\s+["']vitest["']/u;
+
+/**
+ * 与 `scripts/run-node-tests.mjs` 对称的那一半分流。
+ *
+ * 合并上游后，同一个 `test/` 目录里混着两套 harness：那份脚本把「不 import vitest」的
+ * 文件交给 `node --test`（由各包的 `pnpm test` 触发），这里把「import node:test 且不
+ * import vitest」的文件从 vitest 的收集范围里摘掉。缺了这一半，vitest 会捞到 node:test
+ * 用例并逐个文件报 `No test suite found`——既不是失败也不是通过，只是把结果搅浑。
+ */
+function collectNodeTestStyleFiles(dir: string, out: string[] = []): string[] {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    if (entry.name === "node_modules" || entry.name === "dist" || entry.name === "e2e") continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectNodeTestStyleFiles(full, out);
+      continue;
+    }
+    if (!entry.name.endsWith(".test.ts")) continue;
+    try {
+      const source = readFileSync(full, "utf8");
+      if (NODE_TEST_IMPORT.test(source) && !VITEST_IMPORT.test(source)) {
+        out.push(relative(__dirname, full).replaceAll("\\", "/"));
+      }
+    } catch {
+      // 读不到就不排除：宁可让 vitest 把它报出来，也不要静默漏跑一个文件。
+    }
+  }
+  return out;
+}
+
+const nodeTestStyleTests = collectNodeTestStyleFiles(resolve(__dirname, "packages"));
 
 const processLifecycleTests = [
   "packages/services/test/processTreeTerminator.test.ts",
@@ -87,17 +128,10 @@ export default defineConfig({
           exclude: [
             "packages/desktop/test/e2e/**",
             ...forkIsolatedTests,
-            // 这八个是 node:test 风格（由 web 包自己的 test 脚本以 tsx --test 运行）。
-            // 不排除的话 vitest 会捞到它们，但 node:test 的 test() 在 vitest 里不算测试，
-            // 文件级直接报错，污染整个 web 目录的测试结果。
-            "packages/web/test/pwa.test.ts",
-            "packages/web/test/pwaInstall.test.ts",
-            "packages/web/test/serviceWorkerPush.test.ts",
-            "packages/web/test/sessionLogin.test.ts",
-            "packages/web/test/webAuthService.test.ts",
-            "packages/web/test/webPush.test.ts",
-            "packages/web/test/webPushWiring.test.ts",
-            "packages/web/test/webQuinAuth.test.ts",
+            // node:test 风格的用例（含 web 那八个与 server 的三个）：它们由各包的
+            // `pnpm test` 经 scripts/run-node-tests.mjs 运行，vitest 不收集。
+            // 判据见文件头的 collectNodeTestStyleFiles——两套 harness 各跑各的。
+            ...nodeTestStyleTests,
           ],
           // Node 24/macOS 的 threads 全量运行可触发 V8 SIGSEGV；诊断时切换进程隔离，测试范围不变。
           pool: process.env.QUIN_TEST_POOL === "forks" ? "forks" : "threads",

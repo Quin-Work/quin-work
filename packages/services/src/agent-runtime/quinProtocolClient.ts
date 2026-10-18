@@ -123,7 +123,7 @@ export class QuinProtocolClient implements IDisposable {
       transport.onClose((event) => {
         this.storageStartup.dispose();
         const suffix = event.reason ? `: ${event.reason}` : "";
-        this.rejectAll(new Error(`Quin agent transport closed${suffix}`));
+        this.rejectAll(new Error(`Quin Work agent transport closed${suffix}`));
         this.closeEmitter.fire();
       }),
     );

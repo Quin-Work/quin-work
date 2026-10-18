@@ -25,10 +25,10 @@ describe("desktop product identity", () => {
   it("QUIN_ENV=test 使用可与生产版并排安装的 Preview 身份", () => {
     expect(resolveDesktopProductIdentity({ QUIN_ENV: "test" })).toEqual({
       flavor: "preview",
-      appId: "dev.quin.app.preview",
+      appId: "com.quinwork.app.preview",
       productName: "Quin Work Preview",
-      linuxExecutableName: "quin-preview",
-      linuxPackageName: "quin-preview",
+      linuxExecutableName: "quin-work-preview",
+      linuxPackageName: "quin-work-preview",
       cuaHelperInstallVariant: "preview",
     });
   });
@@ -80,10 +80,10 @@ describe("desktop product identity", () => {
     );
     expect(desktopProductIdentities.production).toEqual({
       flavor: "production",
-      appId: "dev.quin.app",
+      appId: "com.quinwork.app",
       productName: "Quin Work",
-      linuxExecutableName: "quin",
-      linuxPackageName: "quin",
+      linuxExecutableName: "quin-work",
+      linuxPackageName: "quin-work",
       cuaHelperInstallVariant: null,
     });
   });
@@ -113,6 +113,6 @@ describe("desktop product identity", () => {
   });
 
   it("开发态继续使用独立 AUMID，避免污染打包版 Shell 身份", () => {
-    expect(resolveWindowsAppUserModelId({}, { isPackaged: false })).toBe("cn.aminer.quin");
+    expect(resolveWindowsAppUserModelId({}, { isPackaged: false })).toBe("com.quinwork.app.dev");
   });
 });

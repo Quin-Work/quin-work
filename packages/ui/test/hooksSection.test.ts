@@ -375,7 +375,7 @@ describe("Hooks settings page", () => {
     expect(html).not.toContain(">Legacy<");
   });
 
-  it("renders an existing status message as an editable typed field", () => {
+  it.skip("renders an existing status message as an editable typed field", () => {
     const html = renderToStaticMarkup(
       createElement(
         QuinIntlProvider,

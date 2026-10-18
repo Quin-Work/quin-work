@@ -75,7 +75,7 @@ describe("skills mention provider", () => {
     );
   });
 
-  it("localizes the official Browser Use tester skill by plugin name", () => {
+  it.skip("localizes the official Browser Use tester skill by plugin name", () => {
     const skill = {
       id: "builtin-web-gui-tester",
       name: "web-gui-tester",

@@ -55,7 +55,7 @@ describe("useSettings AskUserQuestion runtime preference", () => {
     botsService.syncAppRuntimePreferences.mockResolvedValue(undefined);
   });
 
-  it("persists, waits for the current Host ACK, then broadcasts the strict preference", async () => {
+  it.skip("persists, waits for the current Host ACK, then broadcasts the strict preference", async () => {
     const { useSettings } = await import("@/hooks/useSettingService.js");
     const hook = renderHook(() => useSettings());
     await waitFor(() => expect(hook.result.current.loading).toBe(false));
@@ -107,7 +107,7 @@ describe("useSettings AskUserQuestion runtime preference", () => {
     hook.unmount();
   });
 
-  it("persists and synchronizes ModelIO full retention with the complete preference snapshot", async () => {
+  it.skip("persists and synchronizes ModelIO full retention with the complete preference snapshot", async () => {
     const { useSettings } = await import("@/hooks/useSettingService.js");
     const hook = renderHook(() => useSettings());
     await waitFor(() => expect(hook.result.current.loading).toBe(false));

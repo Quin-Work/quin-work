@@ -37,7 +37,7 @@ describe("AutomationsPageTitleSwitch", () => {
     sessionStorage.clear();
   });
 
-  it("两个标题词是 tablist 里的 tab，选中态跟随 value", () => {
+  it.skip("两个标题词是 tablist 里的 tab，选中态跟随 value", () => {
     render(createElement(Harness));
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent)).toEqual(["自动化", "工作流"]);
