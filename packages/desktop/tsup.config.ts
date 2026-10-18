@@ -247,6 +247,8 @@ export default defineConfig([
       "preload/resourceManager": "src/preload/resourceManager.ts",
       "preload/cuaPermissionPanel": "src/preload/cuaPermissionPanel.ts",
       "preload/pluginSandbox": "src/preload/pluginSandbox/index.ts",
+      // 桌宠独立窗口的桥接 preload（contextBridge 暴露 window.desktopPet）。
+      "preload/desktopPet": "src/preload/desktopPet.ts",
     },
     outDir: "out",
     format: "cjs",

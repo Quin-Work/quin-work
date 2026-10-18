@@ -507,4 +507,6 @@ export interface AppSettings {
   };
   /** 设置页里的临时 endpoint override；正式/测试默认 base url 由 QUIN_BASE_URL env 管理。 */
   quinEndpointOrigin?: string;
+  /** 桌面宠物总开关；缺省 true（首次启动播放开箱登场）。 */
+  desktopPetEnabled?: boolean;
 }

@@ -21,6 +21,7 @@ import {
   WandSparkles,
   Keyboard,
   Smartphone,
+  PawPrint,
   Archive,
   FileSearch,
   Import,
@@ -181,6 +182,13 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     id: "mobile",
     icon: Smartphone,
     titleId: "settings.mobile.title",
+    groupId: "basics",
+  },
+  // 桌面宠物：桌宠窗口的持久化显隐开关，收在基础设置尾部、归档之前。
+  {
+    id: "desktopPet",
+    icon: PawPrint,
+    titleId: "settings.desktopPet.title",
     groupId: "basics",
   },
   // 归档管理：归档任务的管理面（搜索/恢复/永久删除），收在基础设置尾部。

@@ -71,6 +71,7 @@ import {
   resolveQuinEndpointOrigin,
   type UpdateStatePayload,
   HostMessageTypes,
+  DesktopPetChannels,
 } from "@quin/shared";
 import { logger, webRemoteControlRelayLogger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
@@ -96,6 +97,13 @@ import {
   type AppShutdownKind,
 } from "./appShutdownPolicy.js";
 import { createPrimaryWindowCoordinator } from "./primaryWindowCoordinator.js";
+import {
+  getDesktopPetMenuWindow,
+  getDesktopPetRuntime,
+  getDesktopPetTaskPopupWindow,
+  getDesktopPetWindow,
+  registerDesktopPet,
+} from "./desktopPet/index.js";
 import { createTempTextAttachment } from "./tempTextAttachment.js";
 import { flushMainE2ECoverage } from "./e2eCoverage.js";
 import { resolveStartupWindowBootstrap, type StartupWindowBootstrap } from "./startupWorkspace.js";
@@ -1027,6 +1035,11 @@ function syncImmediateAppSettings(patch: AppSettingsPatch) {
     );
   }
 
+  if (typeof patch.desktopPetEnabled === "boolean") {
+    // 设置页开关：即时显示/隐藏三窗口，不必等待窗口重建或重启应用。
+    getDesktopPetRuntime()?.setEnabled(patch.desktopPetEnabled);
+  }
+
   if (patch.shortcutBindings !== undefined) {
     // 快捷键改绑：
     // 落盘已完成（useSettings.update 先 await settingService.update 再走本通道），
@@ -1500,8 +1513,18 @@ function resolveFocusedDesktopZoomLevel(): number {
 }
 
 function getApplicationWindowsExcludingCuaIndicator(): BrowserWindow[] {
+  // 桌宠、右键菜单与任务气泡是透明辅助窗口，不参与「最后窗口」判断、
+  // 对话框父窗口选择，也不能被任务桥当作主应用窗口。
+  const petWindow = getDesktopPetWindow();
+  const petMenuWindow = getDesktopPetMenuWindow();
+  const petTaskPopupWindow = getDesktopPetTaskPopupWindow();
   return BrowserWindow.getAllWindows().filter(
-    (win) => !win.isDestroyed() && !windowsCuaOperationIndicator.ownsWindow(win),
+    (win) =>
+      !win.isDestroyed() &&
+      !windowsCuaOperationIndicator.ownsWindow(win) &&
+      win !== petWindow &&
+      win !== petMenuWindow &&
+      win !== petTaskPopupWindow,
   );
 }
 
@@ -2420,6 +2443,34 @@ app.whenReady().then(async () => {
   if (forceUpdateGuardResult.blocked) {
     return;
   }
+
+  // 桌宠窗口：Task 7 接入热区穿透、拖拽与右键菜单，完整生命周期由 Task 11 扩展。
+  registerDesktopPet({
+    preloadPath: join(import.meta.dirname, "../preload/desktopPet.cjs"),
+    iconPath,
+    initialEnabled: (await mainSettingService.get()).desktopPetEnabled ?? true,
+    logger,
+    // 任务桥 IPC 来源校验：只认主应用窗口，排除桌宠/气泡/更新状态窗口。
+    getMainWindows: getMainApplicationWindows,
+    openMainWindow: () => {
+      void primaryWindowCoordinator.ensurePrimaryWindow("desktop-pet-menu");
+    },
+    // 菜单里的「停用」立即落盘，磁盘失败只记日志；窗口销毁由运行时负责。
+    setEnabledPreference: (desktopPetEnabled) => {
+      void mainSettingService.update({ desktopPetEnabled }).catch((error) => {
+        logger.warn("[desktop-pet] 保存宠物开关失败", error);
+      });
+      syncImmediateAppSettings({ desktopPetEnabled });
+    },
+    // 启用态/会话可用性变化：通知所有主窗口刷新设置快照（设置页开关随之置灰或恢复）。
+    onStateChanged: () => {
+      for (const win of getApplicationWindowsExcludingCuaIndicator()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send(DesktopPetChannels.StateChanged);
+        }
+      }
+    },
+  });
 
   logger.info("[startup] 创建主窗口");
   await primaryWindowCoordinator.ensurePrimaryWindow("app-ready");

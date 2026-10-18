@@ -234,5 +234,17 @@ export function createDesktopPlatform(options: {
     setTitleBarTheme: (theme) => window.quin.setTitleBarTheme(theme),
     getDeviceId: () =>
       (window as Window & { __QUIN_DEVICE_ID__?: string }).__QUIN_DEVICE_ID__ ?? "",
+    // 旧 preload 没有桌宠桥时按「不支持」兜底，UI 不展示相关入口。
+    desktopPet: {
+      getState: () =>
+        window.quin.desktopPet?.getState() ??
+        Promise.resolve({ supported: false, enabled: false, sessionDisabled: true }),
+      sendTaskSnapshot: (tasks) => window.quin.desktopPet?.sendTaskSnapshot(tasks),
+      sendTaskActionResult: (result) => window.quin.desktopPet?.sendTaskActionResult(result),
+      onTaskAction: (callback) => window.quin.desktopPet?.onTaskAction(callback) ?? (() => {}),
+      onStateChanged: (callback) =>
+        window.quin.desktopPet?.onStateChanged?.(callback) ?? (() => {}),
+      syncTheme: (theme) => window.quin.desktopPet?.syncTheme?.(theme),
+    },
   };
 }

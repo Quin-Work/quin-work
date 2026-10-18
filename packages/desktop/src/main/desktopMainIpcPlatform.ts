@@ -6,6 +6,7 @@ import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme } from "electron
 import { readQuinStdioTapDevState } from "@quin/services/node";
 import {
   DesktopCommandIds,
+  DesktopPetChannels,
   appSettingsPatchSchema,
   formatZodError,
   localeSchema,
@@ -70,6 +71,7 @@ import { registerDesktopVoiceGlobalHotkeyIpc } from "./desktopVoiceGlobalHotkey.
 import { registerDesktopCollabHub } from "./desktopCollabHub.js";
 import { registerDesktopPrintToPdfIpcHandler } from "./desktopPrintToPdf.js";
 import { registerCuaPipActiveSessionIpc } from "./desktopCuaPipIpc.js";
+import { getDesktopPetRuntime } from "./desktopPet/index.js";
 
 export function registerPlatformIpcHandlers(options: {
   fetchHelpConfig?: () => Promise<unknown>;
@@ -534,4 +536,18 @@ export function registerPlatformIpcHandlers(options: {
     // 返回值直通 renderer 的 executeDesktopCommand promise（GetCuaOsSupport 依赖此行为）。
     return await options.executeDesktopCommand(command as DesktopCommandId, senderWindow);
   });
+
+  // ---- 桌面宠物任务桥 ----
+  // 运行时尚未注册（启动早期/桌宠不可用）时返回保守的关闭态，主窗口据此隐藏入口。
+  ipcMain.handle(DesktopPetChannels.GetState, () => {
+    return (
+      getDesktopPetRuntime()?.getAvailability() ?? {
+        supported: true,
+        enabled: false,
+        sessionDisabled: true,
+      }
+    );
+  });
+
+  // 任务快照/动作结果的 IPC 由桌宠运行时注册，以便校验来源必须是主应用窗口。
 }

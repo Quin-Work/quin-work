@@ -544,6 +544,8 @@ export const PlatformChannels = {
 
 export type PlatformChannelName = (typeof PlatformChannels)[keyof typeof PlatformChannels];
 
+export { DesktopPetChannels } from "./desktop-pet.js";
+
 // ============================================================================
 // 内置 WebView 频道 —— 固定 guest preload ↔ embedder renderer
 // ============================================================================

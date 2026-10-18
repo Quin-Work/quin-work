@@ -26,6 +26,7 @@ export type SettingsSectionId =
   | "automations"
   | "shortcuts"
   | "mobile"
+  | "desktopPet"
   | "archived"
   | "teams"
   | "voice";
@@ -49,6 +50,10 @@ const HIDDEN_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   // 工作区搜索（.quinignore）设置入口先隐藏：规则文件仍生效并可手动编辑，
   // 编辑页代码保留，放开时从这里移除即可。
   "workspaceFileSearch",
+  // 团队与自托管实例暂时下线：后续以更强的企业协作能力重新提供。
+  // 先隐藏入口，保留历史设置数据与页面代码，不做破坏性删除。
+  "teams",
+  "selfHostedEntitlement",
 ]);
 
 export interface SettingsSectionIntentEventDetail {
@@ -86,6 +91,7 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
     value === "automations" ||
     value === "shortcuts" ||
     value === "mobile" ||
+    value === "desktopPet" ||
     value === "archived" ||
     value === "teams" ||
     value === "voice"

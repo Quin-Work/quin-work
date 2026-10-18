@@ -257,6 +257,10 @@ export default defineConfig(({ mode }) => {
           "cua-permission-panel": resolve(__dirname, "src/renderer/cua-permission-panel.html"),
           // 插件 UI 沙箱的受信 shell，经 quin-sandbox:// 提供
           "plugin-sandbox": resolve(__dirname, "src/renderer/plugin-sandbox.html"),
+          // 桌面宠物主窗口、右键菜单与任务气泡三个独立轻量渲染页。
+          "desktop-pet": resolve(__dirname, "src/renderer/desktop-pet.html"),
+          "pet-menu": resolve(__dirname, "src/renderer/pet-menu.html"),
+          "task-popup": resolve(__dirname, "src/renderer/task-popup.html"),
         },
       },
     },

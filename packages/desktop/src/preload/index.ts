@@ -82,6 +82,7 @@ import type {
   VoiceGlobalHotkeyTriggeredPayload,
 } from "@quin/shared";
 import {
+  DesktopPetChannels,
   InternalChannels,
   PlatformChannels,
   formatQuinRendererProcessName,
@@ -412,6 +413,29 @@ const quinBridge = {
     ipcRenderer.send(PlatformChannels.SyncWindowUnreadCount, count),
   syncActiveTaskSession: (sessionId: string | null) =>
     ipcRenderer.send(PlatformChannels.SyncActiveTaskSession, sessionId),
+  /**
+   * 桌面宠物桥：主窗口只上报任务事实和交互结果。
+   * 任务清洗、跨窗口合并与动画状态广播都在 main 进程完成。
+   */
+  desktopPet: {
+    getState: () => ipcRenderer.invoke(DesktopPetChannels.GetState),
+    sendTaskSnapshot: (tasks: unknown) =>
+      ipcRenderer.send(DesktopPetChannels.SyncTaskSnapshot, tasks),
+    sendTaskActionResult: (result: unknown) =>
+      ipcRenderer.send(DesktopPetChannels.TaskActionResult, result),
+    onTaskAction: (callback: (action: unknown) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, action: unknown) => callback(action);
+      ipcRenderer.on(DesktopPetChannels.TaskAction, listener);
+      return () => ipcRenderer.removeListener(DesktopPetChannels.TaskAction, listener);
+    },
+    onStateChanged: (callback: () => void) => {
+      const listener = () => callback();
+      ipcRenderer.on(DesktopPetChannels.StateChanged, listener);
+      return () => ipcRenderer.removeListener(DesktopPetChannels.StateChanged, listener);
+    },
+    syncTheme: (theme: "light" | "dark") =>
+      ipcRenderer.send(DesktopPetChannels.SyncTheme, theme),
+  },
   /** 同步需要 main 进程即时感知的应用设置 */
   syncAppSettings: (patch: Partial<AppSettings>) =>
     ipcRenderer.send(PlatformChannels.SyncAppSettings, patch),

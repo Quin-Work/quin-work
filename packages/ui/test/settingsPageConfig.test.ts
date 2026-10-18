@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BarChart3, Blocks, Cable, Package, WandSparkles } from "lucide-react";
+import { BarChart3, Blocks, Cable, Package, PawPrint, WandSparkles } from "lucide-react";
 import enUS from "../src/i18n/locales/en-US.js";
 import zhCN from "../src/i18n/locales/zh-CN.js";
 
@@ -97,6 +97,19 @@ describe("settingsPageConfig", () => {
     expect(SETTINGS_SECTIONS.find((section) => section.id === "plugin")?.icon).toBe(Blocks);
     expect(SETTINGS_SECTIONS.find((section) => section.id === "mcp")?.icon).toBe(Cable);
     expect(SETTINGS_SECTIONS.find((section) => section.id === "skill")?.icon).toBe(WandSparkles);
+  });
+
+  it("桌面宠物分区排在基础设置的归档之前", async () => {
+    const { createSettingsPageConfig } = await loadSettingsPageConfig("test");
+    const { settingsSectionGroups } = createSettingsPageConfig({});
+    const basics = settingsSectionGroups.find((group) => group.id === "basics");
+    const basicsIds = basics?.sections.map((section) => section.id) ?? [];
+    const desktopPetSection = basics?.sections.find((section) => section.id === "desktopPet");
+
+    expect(desktopPetSection?.icon).toBe(PawPrint);
+    expect(desktopPetSection?.titleId).toBe("settings.desktopPet.title");
+    expect(desktopPetSection?.groupId).toBe("basics");
+    expect(basicsIds.indexOf("desktopPet")).toBe(basicsIds.indexOf("archived") - 1);
   });
 
   it("Usage 分区文案和头像菜单使用统计入口保持一致", async () => {

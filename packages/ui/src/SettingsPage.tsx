@@ -72,6 +72,7 @@ import { MigrationSection } from "@/settings/MigrationSection.js";
 import { PrivacySection } from "@/settings/PrivacySection.js";
 import { MobileRemoteControlSection } from "@/settings/MobileRemoteControlSection.js";
 import { ArchivedTasksSettingsSection } from "@/settings/ArchivedTasksSettingsSection.js";
+import { DesktopPetSettingsSection } from "@/settings/DesktopPetSettingsSection.js";
 import { ExternalImportSection } from "@/settings/ExternalImportSection.js";
 import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
 import {
@@ -1387,6 +1388,8 @@ export function SettingsPage({
                             workspacePath={activeWorkspacePath}
                             workspaceIdentity={activeWorkspaceIdentity}
                           />
+                        ) : activeSection === "desktopPet" ? (
+                          <DesktopPetSettingsSection />
                         ) : activeSection === "archived" ? (
                           <ArchivedTasksSettingsSection
                             workspacePath={activeWorkspacePath ?? undefined}

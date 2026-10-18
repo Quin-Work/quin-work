@@ -44,6 +44,11 @@ import type {
   VoiceGlobalHotkeyRegistration,
   VoiceGlobalHotkeyTriggeredPayload,
 } from "./voice-global-hotkey.js";
+import type {
+  DesktopPetActionResult,
+  DesktopPetAvailability,
+  PetTask,
+} from "./desktop-pet.js";
 export type {
   PostUpdateReleaseNotesPayload,
   UpdateCheckResultPayload,
@@ -857,6 +862,23 @@ export interface IPlatformService {
    * web / 手机远控为 undefined，plugin-ui 据此回退到普通 MCP 工具卡片。
    */
   pluginSandbox?: PluginSandboxPlatformPort;
+
+  /**
+   * 桌面宠物（仅桌面端实现；Web/手机端缺省）。
+   *
+   * 主窗口经 sendTaskSnapshot 上报任务事实，主进程跨窗口合并后驱动宠物动画；
+   * 气泡交互动作由主进程通过 onTaskAction 回传，处理结果用 sendTaskActionResult 回报。
+   */
+  desktopPet?: {
+    getState(): Promise<DesktopPetAvailability>;
+    sendTaskSnapshot(tasks: PetTask[]): void;
+    sendTaskActionResult(result: DesktopPetActionResult): void;
+    onTaskAction(callback: (action: unknown) => void): () => void;
+    /** 主进程启用态/会话可用性变化（含异常停用、Wayland 等能力不足）时通知 UI 重新探测。 */
+    onStateChanged?(callback: () => void): () => void;
+    /** 主窗口把当前应用主题同步给主进程，气泡/菜单据此切换深浅色。 */
+    syncTheme?(theme: "light" | "dark"): void;
+  };
 
   /** 打开系统目录选择框，返回选中路径或 null */
   selectDirectory(): Promise<string | null>;

@@ -71,6 +71,7 @@ import { useTaskSidePaneMemoryBridge } from "@/app-shell/useTaskSidePaneMemoryBr
 import { resolveAppWorkspaceRpcTarget } from "@/app-shell/workspaceRpcTarget.js";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { useWorkspaceTerminalTaskNotifications } from "@/hooks/useTaskNotifications.js";
+import { useDesktopPetTaskBridge } from "@/desktopPet/useDesktopPetTaskBridge.js";
 import { useMarketingTaskCompletionRefresh } from "@/components/marketing-touch/useMarketingTaskCompletionRefresh.js";
 import { useOffPeakTaskNotifications } from "@/hooks/useOffPeakTaskNotifications.js";
 import type { AppProps, WorkspaceMainView } from "@/app-shell/types.js";
@@ -303,6 +304,15 @@ export function App({
     rpcReady: workspaceRpcReady,
     platform,
     formatMessage: intl.formatMessage,
+  });
+  // 桌宠任务桥：主窗口把当前 workspace 的任务事实投影给主进程（仅桌面端）。
+  // 桌宠任务能力独立于「任务通知」偏好：即便用户关闭通知，宠物仍应驱动任务动画与气泡。
+  useDesktopPetTaskBridge({
+    workspacePath: workspaceAbsPath,
+    ...(workspaceIdentity ? { workspaceIdentity } : {}),
+    ...(workspaceRemoteSessionId ? { remoteSessionId: workspaceRemoteSessionId } : {}),
+    rpcReady: workspaceRpcReady,
+    enabled: Boolean(isDesktop),
   });
   // 闲时任务终态/等确认通知：仅桌面本地链路，main 进程按 status:taskId 去重多窗口重复。
   useOffPeakTaskNotifications({
