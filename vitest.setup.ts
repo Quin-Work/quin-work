@@ -1,6 +1,13 @@
 import { afterEach, vi } from "vitest";
 import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { configure } from "@testing-library/react";
+
+// Bugfix: Testing Library 默认 asyncUtilTimeout 只有 1s。全量 4 worker 并发时，
+// Lexical 编辑器挂载、动态 import 与首帧渲染经常超过 1s，表现为「单独跑绿、全量跑红」
+// 的假失败（libraryFileViewer 的空 Markdown 用例即此类）。统一放宽异步等待预算；
+// 真正失败用例最多多等几秒，不会掩盖断言问题。
+configure({ asyncUtilTimeout: 5_000 });
 
 process.env.GIT_CONFIG_COUNT = "2";
 
