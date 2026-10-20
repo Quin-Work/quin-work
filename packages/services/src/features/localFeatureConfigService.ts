@@ -1,26 +1,29 @@
 /**
- * 官方灰度开关下线后，闲时任务与动态工作流的本机/自托管替代口径。
+ * 动态工作流的本机/自托管口径；闲时任务已下线。
  *
- * 为什么缺省是**关闭**：这两个开关原来的失败路径就是 fail-closed（远端读不到 = 关）。
- * 换成环境变量之后保持同一缺省才叫"只换数据源"；若改默认打开，未配置的部署会在升级后
- * 突然出现一个它们没有能力承载的功能（闲时任务要能连上闲时网关，动态工作流要能跑工作流），
- * 那是比不改更糟的行为变更。要开必须显式配置，且是每个部署自己的决定。
+ * 动态工作流分两层：
+ * - **提供（offer）**：环境变量覆盖或本机缺省决定。显式 `disabled` 是部署级关闭开关。
+ * - **用户选择（userMode）**：落在 AppSettings 里，不能越过「不提供」——
+ *   与上游 `applyDynamicWorkflowUserMode` 的不变量保持一致。
+ *
+ * 读设置失败一律回落（跟随 offer），不抛错、不阻断启动。
  */
 import {
-  DEFAULT_DYNAMIC_WORKFLOW_MODE,
+  DEFAULT_LOCAL_DYNAMIC_WORKFLOW_OFFER_MODE,
   QUIN_DYNAMIC_WORKFLOW_MODE_ENV,
+  applyDynamicWorkflowUserMode,
   createDynamicWorkflowClientConfig,
   normalizeDynamicWorkflowMode,
   type DynamicWorkflowClientConfig,
+  type DynamicWorkflowMode,
 } from "@quin/shared";
 import type { ModelSelectionView } from "@quin/provider";
 import { createServiceLogger } from "../logger/serviceLogger.js";
-import { readBoolean } from "../oauth/runtimeEnv.js";
 import type { ILocalFeatureConfigService, OffPeakClientConfig } from "./localFeatureConfig.js";
 
 /**
- * 闲时任务曝光开关的环境变量。取值容差与 `readBoolean` 一致（`0`/`false`/空白为假，
- * 其余非空为真），未设 = 关闭。
+ * 已下线：闲时任务依赖 Coding Plan 官方账号与闲时网关，本仓库不再提供该能力。
+ * 常量保留供部署脚本与旧测试引用，服务端不再读取。
  */
 export const QUIN_OFF_PEAK_TASKS_ENV = "QUIN_OFF_PEAK_TASKS";
 
@@ -33,6 +36,8 @@ export interface LocalFeatureConfigServiceOptions {
   env: Record<string, string | undefined>;
   /** 本机 Registry 的闲时模型投影（与官方服务无关）；读失败按"没有可用模型"处理。 */
   resolveModelSelectionView: () => Promise<ModelSelectionView>;
+  /** 本机设置里的动态工作流用户选择；未注入或读失败时跟随 offer。 */
+  resolveUserDynamicWorkflowMode?: () => Promise<DynamicWorkflowMode | undefined>;
 }
 
 const log = createServiceLogger("local-feature-config");
@@ -53,28 +58,37 @@ export function createLocalFeatureConfigService(
     }
   }
 
+  async function resolveUserDynamicWorkflowMode(): Promise<DynamicWorkflowMode | undefined> {
+    const read = options.resolveUserDynamicWorkflowMode;
+    if (!read) return undefined;
+    try {
+      return normalizeDynamicWorkflowMode(await read());
+    } catch (error) {
+      // 与 agent 侧同口径：读失败按"跟随 offer"处理，不把功能关掉。
+      log.warn(undefined, "动态工作流用户选择读取失败，按跟随缺省处理", {
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+      return undefined;
+    }
+  }
+
   return {
-    // forceRefresh 留在接口签名里（入口打开时补拉），这里刻意不接收：本地口径读的是
-    // 进程环境与注入端口，没有 1h 快照那类缓存可绕过，补拉与首次读取结果必然相同。
+    // forceRefresh 留在接口签名里（旧客户端兼容），这里刻意不接收：本地口径没有缓存可绕过。
     async getOffPeakClientConfig(): Promise<OffPeakClientConfig> {
       const modelSelectionView = await resolveModelSelectionView();
-      // 与旧口径同一道闸门：曝光开关为真 **且** 白名单非空才算可用——
-      // 空白名单放行只会得到一个建不出任务的入口。
-      const enabled =
-        readBoolean(options.env, QUIN_OFF_PEAK_TASKS_ENV, false) &&
-        modelSelectionView.providers.some((provider) => provider.models.length > 0);
-      return { enabled, modelSelectionView };
+      // 闲时任务依赖 Coding Plan 官方账号与闲时网关，本仓库不提供该能力：功能已下线。
+      // 入口恒不曝光；白名单照常返回，旧客户端/测试仍能安全解析这个形状。
+      return { enabled: false, modelSelectionView };
     },
 
-    getDynamicWorkflowClientConfig(): Promise<DynamicWorkflowClientConfig> {
+    async getDynamicWorkflowClientConfig(): Promise<DynamicWorkflowClientConfig> {
       // 判据（normalize）与快照构造都留在 shared，这里不复述取值域：合法值 → override，
-      // 未设或非法 → 缺省值 default（都不当异常处理）。
-      const mode = normalizeDynamicWorkflowMode(options.env[QUIN_DYNAMIC_WORKFLOW_MODE_ENV]);
-      return Promise.resolve(
-        mode
-          ? createDynamicWorkflowClientConfig(mode, "override")
-          : createDynamicWorkflowClientConfig(DEFAULT_DYNAMIC_WORKFLOW_MODE, "default"),
-      );
+      // 未设或非法 → 本机缺省 offer。随后应用用户选择，选择不能越过 offer。
+      const override = normalizeDynamicWorkflowMode(options.env[QUIN_DYNAMIC_WORKFLOW_MODE_ENV]);
+      const offer = override
+        ? createDynamicWorkflowClientConfig(override, "override")
+        : createDynamicWorkflowClientConfig(DEFAULT_LOCAL_DYNAMIC_WORKFLOW_OFFER_MODE, "default");
+      return applyDynamicWorkflowUserMode(offer, await resolveUserDynamicWorkflowMode());
     },
   };
 }

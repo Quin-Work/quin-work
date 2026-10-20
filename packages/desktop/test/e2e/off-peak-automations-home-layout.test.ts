@@ -18,9 +18,11 @@ import { prepareConversationE2E } from "./helpers/conversation-session.js";
 /**
  * Figma 4798:2443 空首页布局回归。
  *
- * 修复原因：旧首页把 keep-awake 提示条放在空状态之前，并把模板拉成三列；
+ * 修复原因：旧首页把 keep-awake 提示条放在空状态之前，模板列数与设计稿不一致；
  * 宽屏截图因此同时出现顺序、宽度和卡片密度偏差。这里验证真实 renderer 的
  * 几何关系，避免只靠 Tailwind class 静态阅读误判。
+ *
+ * 2026-10-20：定时任务模板墙按产品参考稿改为三列紧凑卡片，闲时模板仍保持双列。
  */
 describe("Automations 空首页 Figma 布局 E2E", () => {
   let rendererSizeSnapshot: ElectronRendererContentSizeSnapshot | undefined;
@@ -33,7 +35,7 @@ describe("Automations 空首页 Figma 布局 E2E", () => {
     await clearAppData();
   });
 
-  it("按空状态、保持唤醒、两组双列模板的顺序渲染", async function () {
+  it("按空状态、保持唤醒、闲时双列与定时三列模板的顺序渲染", async function () {
     this.timeout(150000);
 
     await prepareConversationE2E({ skipProvider: true });
@@ -85,62 +87,66 @@ describe("Automations 空首页 Figma 布局 E2E", () => {
       },
     );
 
-    const layout = await browser.execute((offPeakCreateTestId, manualCreateTestId) => {
-      const requireElement = (selector: string): HTMLElement => {
-        const element = document.querySelector<HTMLElement>(selector);
-        if (!element) throw new Error(`Missing element: ${selector}`);
-        return element;
-      };
-      const rect = (element: HTMLElement) => {
-        const value = element.getBoundingClientRect();
-        return {
-          top: value.top,
-          right: value.right,
-          bottom: value.bottom,
-          left: value.left,
-          width: value.width,
-          height: value.height,
+    const layout = await browser.execute(
+      (offPeakCreateTestId, manualCreateTestId) => {
+        const requireElement = (selector: string): HTMLElement => {
+          const element = document.querySelector<HTMLElement>(selector);
+          if (!element) throw new Error(`Missing element: ${selector}`);
+          return element;
         };
-      };
-      const gridMetrics = (section: HTMLElement) => {
-        const grid = section.querySelector<HTMLElement>(".grid");
-        if (!grid) throw new Error("Missing template grid");
-        return {
-          columns: getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length,
-          cards: grid.children.length,
-          firstCardRadius:
-            grid.querySelector("button") instanceof HTMLElement
-              ? getComputedStyle(grid.querySelector("button") as HTMLElement).borderRadius
-              : "",
+        const rect = (element: HTMLElement) => {
+          const value = element.getBoundingClientRect();
+          return {
+            top: value.top,
+            right: value.right,
+            bottom: value.bottom,
+            left: value.left,
+            width: value.width,
+            height: value.height,
+          };
         };
-      };
+        const gridMetrics = (section: HTMLElement) => {
+          const grid = section.querySelector<HTMLElement>(".grid");
+          if (!grid) throw new Error("Missing template grid");
+          return {
+            columns: getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length,
+            cards: grid.children.length,
+            firstCardRadius:
+              grid.querySelector("button") instanceof HTMLElement
+                ? getComputedStyle(grid.querySelector("button") as HTMLElement).borderRadius
+                : "",
+          };
+        };
 
-      const content = requireElement("[data-automations-content]");
-      const empty = requireElement("[data-automations-empty-state]");
-      const keepAwake = requireElement("[data-automations-keep-awake]");
-      const idle = requireElement("[data-automations-idle-templates]");
-      const scheduled = requireElement("[data-automations-scheduled-templates]");
-      const manualCreate = requireElement(`[data-testid="${manualCreateTestId}"]`);
-      const idleCreate = requireElement(`[data-testid="${offPeakCreateTestId}"]`);
-      const contentStyle = getComputedStyle(content);
+        const content = requireElement("[data-automations-content]");
+        const empty = requireElement("[data-automations-empty-state]");
+        const keepAwake = requireElement("[data-automations-keep-awake]");
+        const idle = requireElement("[data-automations-idle-templates]");
+        const scheduled = requireElement("[data-automations-scheduled-templates]");
+        const manualCreate = requireElement(`[data-testid="${manualCreateTestId}"]`);
+        const idleCreate = requireElement(`[data-testid="${offPeakCreateTestId}"]`);
+        const contentStyle = getComputedStyle(content);
 
-      return {
-        contentWidth:
-          content.getBoundingClientRect().width -
-          Number.parseFloat(contentStyle.paddingLeft) -
-          Number.parseFloat(contentStyle.paddingRight),
-        empty: rect(empty),
-        keepAwake: rect(keepAwake),
-        idle: rect(idle),
-        scheduled: rect(scheduled),
-        manualCreate: rect(manualCreate),
-        idleCreate: rect(idleCreate),
-        emptyRadius: getComputedStyle(empty).borderRadius,
-        keepAwakeRadius: getComputedStyle(keepAwake).borderRadius,
-        idleGrid: gridMetrics(idle),
-        scheduledGrid: gridMetrics(scheduled),
-      };
-    }, TID_OFFPEAK_CREATE_BUTTON, TID_AUTOMATION_CREATE_MANUALLY);
+        return {
+          contentWidth:
+            content.getBoundingClientRect().width -
+            Number.parseFloat(contentStyle.paddingLeft) -
+            Number.parseFloat(contentStyle.paddingRight),
+          empty: rect(empty),
+          keepAwake: rect(keepAwake),
+          idle: rect(idle),
+          scheduled: rect(scheduled),
+          manualCreate: rect(manualCreate),
+          idleCreate: rect(idleCreate),
+          emptyRadius: getComputedStyle(empty).borderRadius,
+          keepAwakeRadius: getComputedStyle(keepAwake).borderRadius,
+          idleGrid: gridMetrics(idle),
+          scheduledGrid: gridMetrics(scheduled),
+        };
+      },
+      TID_OFFPEAK_CREATE_BUTTON,
+      TID_AUTOMATION_CREATE_MANUALLY,
+    );
 
     // Settings 统一内容框当前为 max-w-4xl（896px）+ 左右 32px padding，内列应为 832px；
     // 旧 802px 是收敛 Settings 框架前的历史值，不能继续当作当前布局的回归基线。
@@ -164,8 +170,15 @@ describe("Automations 空首页 Figma 布局 E2E", () => {
         `圆角不符合设计映射：empty=${layout.emptyRadius}, keepAwake=${layout.keepAwakeRadius}`,
       );
     }
-    assertTemplateGrid(layout.idleGrid, "Idle-time task template", 3);
-    assertTemplateGrid(layout.scheduledGrid, "Scheduled task template", 4);
+    assertTemplateGrid(layout.idleGrid, "Idle-time task template", {
+      columns: 2,
+      cards: 3,
+    });
+    // 15 条内置定时模板 + mock Client Scenes 的 4 条远端模板。
+    assertTemplateGrid(layout.scheduledGrid, "Scheduled task template", {
+      columns: 3,
+      cards: 19,
+    });
 
     if (process.env.QUIN_E2E_VISUAL_CAPTURE === "1") {
       await browser.saveScreenshot(join(tmpdir(), "quin-automations-home-4798-2443.png"));
@@ -182,11 +195,15 @@ function assertNear(actual: number, expected: number, tolerance: number, label: 
 function assertTemplateGrid(
   grid: { columns: number; cards: number; firstCardRadius: string },
   label: string,
-  expectedCards: number,
+  expected: { columns: number; cards: number },
 ): void {
-  if (grid.columns !== 2 || grid.cards !== expectedCards || grid.firstCardRadius !== "12px") {
+  if (
+    grid.columns !== expected.columns ||
+    grid.cards !== expected.cards ||
+    grid.firstCardRadius !== "12px"
+  ) {
     throw new Error(
-      `${label} 应为双列 ${expectedCards} 卡且卡片圆角 12px，实际 columns=${grid.columns}, cards=${grid.cards}, radius=${grid.firstCardRadius}`,
+      `${label} 应为 ${expected.columns} 列 ${expected.cards} 卡且卡片圆角 12px，实际 columns=${grid.columns}, cards=${grid.cards}, radius=${grid.firstCardRadius}`,
     );
   }
 }

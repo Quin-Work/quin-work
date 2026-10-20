@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { MonitorSmartphone } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { useResolvedRemoteWorkspaceSessionId } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { WebRemoteControlDialog } from "@/WebRemoteControlDialog.js";
 
 /**
@@ -21,6 +23,19 @@ export function MobileRemoteControlSection({
 }) {
   const { intl } = useQuinIntl();
   const [open, setOpen] = useState(false);
+  // 设置页打开后 activeTab 不再是工作区，hook 会回落到 identity → sessionId 映射；
+  // SSH/WSL 远程工作区缺了它，main 进程会拒绝建立远控 bridge。
+  const remoteSessionId = useResolvedRemoteWorkspaceSessionId(
+    workspacePath,
+    undefined,
+    workspaceIdentity,
+  );
+  // 手机端用 initialTaskId 预选并定位桌面当前任务；取当前工作区自己的会话桶，避免拿到上次窗口的值。
+  const initialTaskId = useQuinSessionStore((state) =>
+    workspacePath
+      ? (state.getWorkspaceState(workspacePath, workspaceIdentity).activeTaskId ?? undefined)
+      : undefined,
+  );
 
   useEffect(() => {
     if (workspacePath) setOpen(true);
@@ -67,6 +82,8 @@ export function MobileRemoteControlSection({
           onOpenChange={setOpen}
           workspacePath={workspacePath}
           workspaceIdentity={workspaceIdentity}
+          remoteSessionId={remoteSessionId ?? undefined}
+          initialTaskId={initialTaskId}
         />
       ) : null}
     </Card>

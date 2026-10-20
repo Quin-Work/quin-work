@@ -26,7 +26,23 @@ describe("automation showcase templates", () => {
       "utf8",
     );
 
-    for (const icon of ["Activity", "FileText", "List", "Target"]) {
+    for (const icon of [
+      "Activity",
+      "AlarmClock",
+      "CalendarCheck",
+      "FileText",
+      "Film",
+      "Image as ImageIcon",
+      "Landmark",
+      "Languages",
+      "Lightbulb",
+      "List",
+      "ListChecks",
+      "MessageSquareText",
+      "Moon",
+      "Newspaper",
+      "Target",
+    ]) {
       expect(source).toContain(icon);
     }
     expect(source).toContain("size={16}");
@@ -44,22 +60,22 @@ describe("automation showcase templates", () => {
     expect(source.match(/iconName=\{template\.iconName\}/g)).toHaveLength(2);
   });
 
-  it("定时模板与闲时模板一样把时间放在描述下方", async () => {
+  it("定时模板使用参考稿的紧凑三列卡片，且不在卡片内重复调度时间", async () => {
     const source = await readFile(
       new URL("../src/settings/AutomationsSection.tsx", import.meta.url),
       "utf8",
     );
     const scheduledTemplates = source.slice(source.indexOf("data-automations-scheduled-templates"));
-    const titleRowEnd = scheduledTemplates.indexOf("</div>");
-    const scheduleCopy = "describeAutomationCardSchedule(";
-    const descriptionCopy = "resolveAutomationTemplateText(template.description";
 
-    expect(scheduledTemplates).toContain("min-h-[114px]");
-    expect(scheduledTemplates.slice(0, titleRowEnd)).not.toContain(scheduleCopy);
-    expect(scheduledTemplates.indexOf(scheduleCopy)).toBeGreaterThan(
-      scheduledTemplates.indexOf(descriptionCopy),
+    expect(scheduledTemplates).toContain("lg:grid-cols-3");
+    expect(scheduledTemplates).toContain("min-h-[72px]");
+    expect(scheduledTemplates).toContain("bg-card p-3");
+    expect(scheduledTemplates).toContain("line-clamp-1 text-ui-sm font-normal leading-5");
+    expect(scheduledTemplates).not.toContain("describeAutomationCardSchedule(");
+    // 空状态容器仍保留 114px 高度；这里只断言旧模板卡三段式签名已移除。
+    expect(scheduledTemplates).not.toContain(
+      "flex min-h-[114px] flex-col gap-2 overflow-hidden rounded-xl border border-card-border bg-background p-3 text-start",
     );
-    expect(scheduledTemplates).toContain("line-clamp-2 flex-1 text-ui-base font-normal leading-5");
   });
 
   it("Client Scenes 加载期间为两个可见模板区渲染两行骨架", async () => {

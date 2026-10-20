@@ -2,7 +2,7 @@
 
 ## 背景
 
-WorkspaceSidebar 顶部主导航承载新建任务、Command Center 搜索、自动化和 Plugins 设置入口。自动化入口属于用户高频查看的任务型能力，在支持该能力的端侧应紧邻 Search，Plugins 入口固定放在自动化下方。手机 `/remote` 不承载 Automations，只保留 Plugins 入口。
+WorkspaceSidebar 顶部主导航承载新建任务、Command Center 搜索、定时任务和 Plugins 设置入口。定时任务入口属于用户高频查看的任务型能力，在支持该能力的端侧应紧邻 Search，Plugins 入口固定放在定时任务下方。手机 `/remote` 不承载定时任务，只保留 Plugins 入口。
 
 ## 规范
 
@@ -15,7 +15,7 @@ New Task
 Search / Command Center
   |
   v
-Automations / 自动化
+Scheduled tasks / 定时任务
   |
   v
 Plugins / 插件（定位到 `plugins` 设置分区）

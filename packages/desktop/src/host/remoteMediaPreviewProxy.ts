@@ -206,8 +206,30 @@ export function createRemoteMediaPreviewProxy(options: {
     };
   }
 
+  // 远程 workspace 没有本地文件 URL 能力，按设计回退到既有 IFileService 通道；
+  // 仍先 resolvePath 并校验工作区边界，避免任意路径读取。
+  async function prepareFile({ path }: { path: string }): Promise<MediaPreviewPreparation> {
+    const resolvedPath = await options.fileService.resolvePath({ path });
+    if (!isPathWithinWorkspace(resolvedPath, options.scope.workspacePath)) {
+      throw new Error("Preview path is outside remote workspace");
+    }
+    const fileStat = await options.fileService.stat({ path: resolvedPath });
+    if (fileStat.type !== "file") {
+      throw new Error(`Path is not a file: ${path}`);
+    }
+    const preview = await options.fileService.readBinaryPreview({ path: resolvedPath });
+    return {
+      kind: "inline",
+      dataBase64: preview.dataBase64,
+      mediaType: "application/octet-stream",
+      path: resolvedPath,
+      size: preview.totalBytes,
+    };
+  }
+
   const service: IMediaPreviewService = {
     prepare,
+    prepareFile,
     async refreshPlaybackUrl({ previewId }) {
       const lease = leasesByPreviewId.get(previewId);
       if (!lease || !isLeaseAlive(lease)) {

@@ -1,13 +1,56 @@
-import { Activity, FileText, List, Target, type LucideIcon } from "lucide-react";
+import {
+  Activity,
+  AlarmClock,
+  CalendarCheck,
+  FileText,
+  Film,
+  Image as ImageIcon,
+  Landmark,
+  Languages,
+  Lightbulb,
+  List,
+  ListChecks,
+  MessageSquareText,
+  Moon,
+  Newspaper,
+  Target,
+  type LucideIcon,
+} from "lucide-react";
 import { ClientSceneLucideIcon } from "@/components/ClientSceneLucideIcon.js";
 
-export type AutomationScheduledTemplateIconName = "target" | "activity" | "file" | "list";
+export type AutomationScheduledTemplateIconName =
+  | "target"
+  | "activity"
+  | "file"
+  | "list"
+  | "newspaper"
+  | "languages"
+  | "moon"
+  | "film"
+  | "landmark"
+  | "lightbulb"
+  | "alarm"
+  | "calendar-check"
+  | "message"
+  | "list-checks"
+  | "image";
 
 const TEMPLATE_ICONS: Record<AutomationScheduledTemplateIconName, LucideIcon> = {
   target: Target,
   activity: Activity,
   file: FileText,
   list: List,
+  newspaper: Newspaper,
+  languages: Languages,
+  moon: Moon,
+  film: Film,
+  landmark: Landmark,
+  lightbulb: Lightbulb,
+  alarm: AlarmClock,
+  "calendar-check": CalendarCheck,
+  message: MessageSquareText,
+  "list-checks": ListChecks,
+  image: ImageIcon,
 };
 
 export function AutomationScheduledTemplateIcon({

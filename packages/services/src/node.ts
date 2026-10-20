@@ -6,7 +6,7 @@ import { channelReplyHostRequestSchema, channelReplyResultSchema } from "@quin/s
 import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import {
   createNodeProviderRuntimePathEnv,
   NodeModelSelectionConfigRepository,
@@ -22,6 +22,7 @@ import {
 } from "@quin/provider";
 import {
   buildLocalMediaPreviewUrl,
+  normalizeDynamicWorkflowMode,
   type DynamicWorkflowMode,
   type ProviderProvisioningTrigger,
 } from "@quin/shared";
@@ -554,6 +555,7 @@ import { createMemoryService } from "./memory/memoryService.js";
 import { createIdentityService } from "./identity/identityService.js";
 import { createCanvasService } from "./canvas/canvasService.js";
 import { createLibraryService } from "./library/libraryService.js";
+import { resolveLibraryDir } from "./library/libraryStore.js";
 import { createEvolutionService } from "./evolution/evolutionService.js";
 import { createOutputStyleService } from "./output-style/outputStyleService.js";
 import { createSettingsSyncService } from "./settings-sync/settingsSyncService.js";
@@ -2264,24 +2266,31 @@ export function createLocalServices(options: {
   // 开关读进程环境，闲时的模型白名单仍来自本机 Registry——不引入第二份模型清单。
   // 装配形态与旧口径一致：所有 Host 都注册这个面，是否暴露 Off-Peak 工具面由下面的
   // offPeakToolWiring 决定（desktop-attached-remote 仍不暴露）。
+  //
+  // 本机设置权威：desktop-local 与 standalone server 直接读自己的 settings；
+  // desktop-attached-remote 不注入——远端机器上的空设置文件会盖掉桌面推来的用户选择。
+  const hasLocalSettingsAuthority = options?.serviceAuthorityMode !== "desktop-attached-remote";
+  const resolveDynamicWorkflowUserMode =
+    options?.resolveDynamicWorkflowUserMode ??
+    (hasLocalSettingsAuthority
+      ? async () => {
+          const settings = await settingService.get();
+          return normalizeDynamicWorkflowMode(settings.dynamicWorkflowMode);
+        }
+      : undefined);
   const localFeatureConfigService = createLocalFeatureConfigService({
     env: process.env,
     resolveModelSelectionView: async () => {
       await providerRuntime.start();
       return buildOffPeakModelSelectionView(providerRuntime.registryService.getView());
     },
+    ...(resolveDynamicWorkflowUserMode
+      ? { resolveUserDynamicWorkflowMode: resolveDynamicWorkflowUserMode }
+      : {}),
   });
-  // OffPeakTaskService 单例在下方 DI register IIFE 中创建（晚于 agent service）；
-  // 用前向引用 holder 惰性绑定——offPeak/create 协议请求只会发生在服务集合装配完成后。
-  let offPeakTaskServiceForAgent: OffPeakTaskService | undefined;
-  // desktop-attached-remote 装配不暴露 Off-Peak 工具面（远程不在支持范围）。
-  const offPeakToolWiring =
-    options?.serviceAuthorityMode === "desktop-attached-remote"
-      ? {}
-      : {
-          resolveOffPeakClientConfig: () => localFeatureConfigService.getOffPeakClientConfig(),
-          resolveOffPeakTaskService: () => offPeakTaskServiceForAgent,
-        };
+  // 闲时任务已下线：依赖 Coding Plan 官方账号与闲时网关，本仓库不提供该能力。
+  // 不再向 agent 暴露 Off-Peak 工具面（任何装配形态都不暴露）。
+  const offPeakToolWiring = {};
   // 审计 sink 的唯一来源（FR-4.7）：缺省（纯 CLI 装配）时为 undefined，
   // record* 一律 no-op，不给"没开审计"的装配留第二条写入路径。
   const appendAudit: ((event: AuditEvent) => Promise<unknown>) | undefined =
@@ -2299,9 +2308,7 @@ export function createLocalServices(options: {
     // 是它自己那些 workspace 的唯一裁决者，灰度开启时远程 workspace 同样提供工作流。
     resolveDynamicWorkflowClientConfig: () =>
       localFeatureConfigService.getDynamicWorkflowClientConfig(),
-    ...(options?.resolveDynamicWorkflowUserMode
-      ? { resolveDynamicWorkflowUserMode: options.resolveDynamicWorkflowUserMode }
-      : {}),
+    ...(resolveDynamicWorkflowUserMode ? { resolveDynamicWorkflowUserMode } : {}),
     ...(options?.forwardDynamicWorkflowUserMode
       ? { forwardDynamicWorkflowUserMode: options.forwardDynamicWorkflowUserMode }
       : {}),
@@ -2632,10 +2639,18 @@ export function createLocalServices(options: {
   const fileService = createFileService({
     workspaceFileSearchFilter: options?.workspaceFileSearchFilter,
   });
+  const libraryPreviewRoot = resolve(resolveLibraryDir());
   const mediaPreviewService = createMediaPreviewService({
     fileService,
     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
     createLocalMediaPreviewUrl: buildLocalMediaPreviewUrl,
+    // 只允许预览资料库目录内的文件：renderer 不能凭裸路径把授权面扩大到任意文件。
+    // 判定在 Host 侧注入，避免 mediaPreview.ts 被 renderer 打包时引用 node:path。
+    isFilePreviewPathAllowed: (path) => {
+      const resolvedPath = resolve(path);
+      const relativePath = relative(libraryPreviewRoot, resolvedPath);
+      return relativePath === "" || (!relativePath.startsWith("..") && !isAbsolute(relativePath));
+    },
   });
   const conversationShareClient = new ConversationShareHttpClient({
     // 分享运行时始终走真实 API；测试/Mock 场景应在 service 单测或 Web fixture 中显式注入，
@@ -2850,9 +2865,7 @@ export function createLocalServices(options: {
             void originResolver.close().catch(() => undefined);
           },
         });
-        offPeakTaskService.startSync();
-        // 回写前向引用，供 quinAgentService 的 offPeak/create、offPeak/list 协议 handler 调用。
-        offPeakTaskServiceForAgent = offPeakTaskService;
+        // 闲时任务已下线：不启动轮询同步，避免访问官方闲时网关。
         return offPeakTaskService;
       })(),
     )

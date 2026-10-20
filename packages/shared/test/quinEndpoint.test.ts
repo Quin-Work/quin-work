@@ -95,10 +95,10 @@ test("运行时端点：QUIN_BASE_URL 优先于 QUIN_ENDPOINT_ORIGIN，空白视
     resolveRuntimeQuinEndpointOrigin({ QUIN_BASE_URL: "  ", QUIN_ENDPOINT_ORIGIN: "  " }),
     DEFAULT_QUIN_ENDPOINT_ORIGIN,
   );
-  // override 压过两者（企业自托管走这条路）。
+  // 非 production 下 override 压过两者（企业自托管走这条路）；production 有意忽略 override。
   assert.equal(
     resolveRuntimeQuinEndpointOrigin(
-      { QUIN_BASE_URL: "https://base.example" },
+      { QUIN_ENV: "test", QUIN_BASE_URL: "https://base.example" },
       { overrideOrigin: "https://self-hosted.example" },
     ),
     "https://self-hosted.example",
@@ -132,7 +132,7 @@ test("拼 URL：路径缺前导斜杠会补上，端点自身的路径不会重�
 test("URL 集合全部挂在同一个 origin 下（不会有一条漏回默认域）", () => {
   const urls = buildQuinEndpointUrls("https://self-hosted.example/base");
   // `origin` 自己不带尾斜杠，单独断言。
-  const { origin, ...rest } = urls;
+  const { origin, relayWsUrl, ...rest } = urls;
   for (const [key, value] of Object.entries(rest)) {
     assert.equal(
       value.startsWith("https://self-hosted.example/"),
@@ -140,6 +140,8 @@ test("URL 集合全部挂在同一个 origin 下（不会有一条漏回默认�
       `${key} 没有挂在自托管 origin 下：${value}`,
     );
   }
+  // relay 走 WebSocket 协议，不能按 https 前缀断言；host 仍必须是自托管实例。
+  assert.equal(relayWsUrl, "wss://self-hosted.example/ws");
   assert.equal(origin, "https://self-hosted.example");
   assert.equal(urls.apiBaseUrl, "https://self-hosted.example/api/v1");
   assert.equal(urls.webShareCallbackUrl, "https://self-hosted.example/cn/share/callback");

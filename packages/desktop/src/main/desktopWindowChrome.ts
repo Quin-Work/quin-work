@@ -57,7 +57,6 @@ const ALLOWED_EMBEDDED_BROWSER_PROTOCOLS = new Set([
 ]);
 const ALLOWED_EMBEDDED_BROWSER_NEW_WINDOW_PROTOCOLS = new Set(["http:", "https:"]);
 const EXTERNAL_BROWSER_DISPOSITIONS = new Set(["background-tab"]);
-const CODING_PLAN_ZAI_PAYPAL_RELAY_HOSTS = new Set(["api.z.ai", "api.z.ai"]);
 const embeddedBrowserJavaScriptDialogPreloadPath = join(
   import.meta.dirname,
   "../preload/embeddedBrowserJavaScriptDialog.cjs",
@@ -631,6 +630,28 @@ export function createBrowserWindow(options: {
   // 缩放命令原本只改当前运行窗口，没有在重启后恢复。
   // 创建窗口时由 main 进程先应用 setting.json 中的桌面缩放档位，同时覆盖 Chromium 可能残留的 per-host zoom。
   win.webContents.setZoomFactor(initialDesktopZoomFactor);
+  // 主窗口兜底安全策略：renderer 永远不能通过 window.open / target=_blank 创建
+  // 继承 preload 的新窗口。外链由页面通过平台 openExternal 打开。
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  // 只允许同源导航（开发服务器 HMR 同源刷新）；file: 只允许同一文档的 hash 路由，
+  // 阻止任意 file: 路径以及其他 origin 把应用窗口导航走。
+  win.webContents.on("will-navigate", (event, targetUrl) => {
+    const currentUrl = win.webContents.getURL();
+    if (!currentUrl) return;
+    try {
+      const current = new URL(currentUrl);
+      const target = new URL(targetUrl);
+      if (current.protocol === "file:" && target.protocol === "file:") {
+        if (target.pathname === current.pathname) return;
+        event.preventDefault();
+        return;
+      }
+      if (target.origin === current.origin) return;
+      event.preventDefault();
+    } catch {
+      event.preventDefault();
+    }
+  });
   // 语音输入（FR-14）要靠 renderer 的 getUserMedia 拿麦克风；Electron 默认不给媒体权限。
   applyMediaPermissionPolicy(win.webContents);
   if (process.platform === "win32") registerCustomWindowsControls(win);

@@ -1,4 +1,5 @@
 import { app, shell } from "electron";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -37,15 +38,21 @@ export function ensureWindowsDevTaskbarShortcut(input: {
       "Programs",
       "Quin Work (Dev).lnk",
     );
-    const written = shell.writeShortcutLink(linkPath, "create", {
-      appUserModelId: input.appUserModelId,
-      args: `"${input.appPath}"`,
-      cwd: input.appPath,
-      description: "Quin Work development instance",
-      icon: input.iconPath,
-      iconIndex: 0,
-      target: process.execPath,
-    });
+    const written = shell.writeShortcutLink(
+      linkPath,
+      // 已存在时用 replace：旧快捷方式可能指向已移动的 Electron 或旧图标，
+      // 单纯 create 在部分 Windows 版本上不会刷新 Shell 缓存，任务栏会继续显示原子图标。
+      existsSync(linkPath) ? "replace" : "create",
+      {
+        appUserModelId: input.appUserModelId,
+        args: `"${input.appPath}"`,
+        cwd: input.appPath,
+        description: "Quin Work development instance",
+        icon: input.iconPath,
+        iconIndex: 0,
+        target: process.execPath,
+      },
+    );
     if (written) {
       input.logger.info("[dev-taskbar] dev shortcut ensured", { linkPath });
     } else {

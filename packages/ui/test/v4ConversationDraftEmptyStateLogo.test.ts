@@ -5,7 +5,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 // 实现已把空态 logo 换成 task-loop.webp 动画（不再区分 light/dark 素材）；
 // 原用例针对已删除的 Z.svg，先停用，待空态视觉稳定后重写。
-import darkEmptyStateLogoUrl from "@/assets/task-loop.webp";
+import darkEmptyStateLogoUrl from "@/assets/home-task-loop.webp";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { ConversationDraftEmptyState } from "@/v4/ConversationDraftEmptyState.js";
 

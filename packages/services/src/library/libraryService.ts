@@ -1,5 +1,8 @@
+import { basename } from "node:path";
 import {
+  LIBRARY_EDITABLE_EXTENSIONS,
   LibraryError,
+  normalizeLibraryExtension,
   type ImportFailure,
   type LibraryItem,
   type LibrarySearchHit,
@@ -49,7 +52,16 @@ export function createLibraryService(
           if (directory) {
             await store.importDirectory({ parentId: input.parentId, sourcePath });
           } else {
-            items.push(await store.importFile({ parentId: input.parentId, sourcePath }));
+            // WorkBuddy 的 Markdown 导出包是 `<doc>.md + assets/` 的 zip；
+            // 能识别成包时还原为带附件的 md 条目，否则仍按普通压缩包导入。
+            const ext = normalizeLibraryExtension(basename(sourcePath));
+            const bundle =
+              ext === "zip"
+                ? await store.importItemBundle({ parentId: input.parentId, sourcePath })
+                : null;
+            items.push(
+              bundle ?? (await store.importFile({ parentId: input.parentId, sourcePath })),
+            );
           }
         } catch (error) {
           failures.push({
@@ -69,6 +81,11 @@ export function createLibraryService(
       await store.updateEntry(input);
     },
 
+    async recordOpened(input) {
+      await requireItem(input.itemId);
+      return store.recordOpened(input);
+    },
+
     async writeItemAsset(input) {
       await requireItem(input.itemId);
       return store.writeItemAsset(input);
@@ -77,6 +94,11 @@ export function createLibraryService(
     async readItemAsset(input) {
       await requireItem(input.itemId);
       return store.readItemAsset(input);
+    },
+
+    async exportItemBundle(input) {
+      await requireItem(input.itemId);
+      return store.exportItemBundle(input);
     },
 
     async deleteEntry(input) {
@@ -90,8 +112,7 @@ export function createLibraryService(
 
     async writeItemText(input) {
       const item = await requireItem(input.itemId);
-      const editable = ["md", "markdown", "txt", "log", "csv", "json", "htm", "html"];
-      if (!editable.includes(item.ext)) {
+      if (!(LIBRARY_EDITABLE_EXTENSIONS as readonly string[]).includes(item.ext)) {
         throw new LibraryError(`该格式不支持编辑: ${item.ext}`);
       }
       return store.writeItemText(input);

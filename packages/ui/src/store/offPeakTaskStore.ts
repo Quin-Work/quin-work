@@ -177,7 +177,9 @@ export const useOffPeakTaskStore = create<OffPeakTaskState>((set, get) => ({
         return [] as QuinOffPeakTask[];
       }),
     ]).then(([grayConfig, tasks]) => {
-      set({ grayConfig, tasks });
+      // 初始化期间的旧快照不能覆盖用户刚触发的灰度刷新（开关翻转会先写入新快照）：
+      // 只有在还没有值时，才接受初始化结果。
+      set((state) => ({ grayConfig: state.grayConfig ?? grayConfig, tasks }));
     });
     const run = get().refreshCodingPlanSupport(offPeakTaskService);
     initializeInFlight = run;

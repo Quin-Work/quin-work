@@ -155,3 +155,44 @@ test("store 直接构造：QUIN_LIBRARY_DIR 覆盖生效", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("Markdown 包导出/导入：md 与 assets 一起打包并可还原", async () => {
+  const { root, service } = await makeService();
+  try {
+    const tree = await service.getTree();
+    const item = await service.createTextItem({
+      parentId: tree.rootFolderId,
+      name: "带图文档.md",
+      ext: "md",
+      content: "# 图文\n\n![截图](assets/shot.png)\n",
+    });
+    const image = Buffer.from("fake-png-bytes", "utf8");
+    await service.writeItemAsset({
+      itemId: item.id,
+      name: "shot.png",
+      base64: image.toString("base64"),
+    });
+
+    const bundle = await service.exportItemBundle({ itemId: item.id });
+    assert.ok(bundle.fileName.endsWith(".zip"));
+    const zipPath = join(root, "bundle.zip");
+    await writeFile(zipPath, Buffer.from(bundle.dataBase64, "base64"));
+
+    const imported = await service.importFromPaths({
+      parentId: tree.rootFolderId,
+      paths: [zipPath],
+    });
+    assert.equal(imported.failures.length, 0);
+    const restored = imported.items[0];
+    assert.ok(restored);
+    assert.equal(restored.ext, "md");
+    assert.equal(restored.name, "带图文档.md");
+
+    const text = await service.readItemText({ itemId: restored.id });
+    assert.match(text.text, /assets\/shot\.png/u);
+    const asset = await service.readItemAsset({ itemId: restored.id, name: "shot.png" });
+    assert.deepEqual(Buffer.from(asset.base64, "base64"), image);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

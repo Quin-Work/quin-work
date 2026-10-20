@@ -25,7 +25,8 @@ for (const output of buildOutputs()) {
     missing.push(relative(repoRoot, target));
     continue;
   }
-  if (actual !== output.contents) drifted.push(relative(repoRoot, target));
+  // Windows checkout 可能把 JSON 转成 CRLF；漂移检测比较内容，不比较行尾风格。
+  if (actual.replace(/\r\n/gu, "\n") !== output.contents) drifted.push(relative(repoRoot, target));
 }
 
 if (missing.length > 0 || drifted.length > 0) {

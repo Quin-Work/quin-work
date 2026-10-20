@@ -13,7 +13,13 @@ describe("localMediaPreviewProtocol", () => {
     expect(protocol.registerSchemesAsPrivileged).toHaveBeenCalledWith([
       {
         scheme: "quin-media",
-        privileges: { standard: true, secure: true, stream: true },
+        privileges: {
+          standard: true,
+          secure: true,
+          stream: true,
+          supportFetchAPI: true,
+          corsEnabled: true,
+        },
       },
     ]);
   });

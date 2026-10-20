@@ -130,8 +130,9 @@ test("命令与审批按 id 幂等：重发只 +1 去重计数，不产生第二
 test("一致性向量：仓库里的 vectors.json 必须与参考实现逐字节一致", async () => {
   for (const output of buildOutputs()) {
     const onDisk = await readFile(join(sdkRoot, output.file), "utf8");
+    // Windows checkout 可能把 JSON 转成 CRLF；这条用例盯的是内容漂移，不是行尾风格。
     assert.equal(
-      onDisk,
+      onDisk.replace(/\r\n/gu, "\n"),
       output.contents,
       `${output.file} 与参考实现不一致：跑 \`pnpm native:sdk\``,
     );

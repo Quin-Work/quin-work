@@ -234,6 +234,22 @@ html[data-document-hidden] *::after {
   --color-surface: color-mix(in oklab, var(--color-neutral-950) 3%, transparent);
   --color-surface-hover: color-mix(in oklab, var(--color-neutral-950) 8%, transparent);
   --color-markdown-inline-code: var(--color-tag);
+  /* 代码高亮 token：浅色使用 VSCode Light+ 调色板（深色在 .dark / .theme-zai-dark 覆盖）。
+   * Lexical 的 CodeHighlightNode 与预览态 highlight.js 共用这一组变量。 */
+  --color-code-comment: #008000;
+  --color-code-punctuation: #000000;
+  --color-code-keyword: #0000ff;
+  --color-code-tag: #800000;
+  --color-code-string: #a31515;
+  --color-code-function: #795e26;
+  --color-code-number: #098658;
+  --color-code-property: #001080;
+  --color-code-operator: #000000;
+  --color-code-regex: #811f3f;
+  --color-code-type: #267f99;
+  --color-code-deleted: #cd3131;
+  --color-code-inserted: #098658;
+  --color-code-important: #0000ff;
   --color-card: var(--color-white);
   --color-card-selected: var(--color-neutral-200);
   --color-card-border: var(--color-border);
@@ -506,6 +522,21 @@ html[data-document-hidden] *::after {
   --color-tooltip-tag: #363636;
   --color-tooltip-tag-foreground: color-mix(in oklab, var(--color-neutral-50) 60%, transparent);
   --color-tag: var(--color-neutral-700);
+  /* 代码高亮 token：深色使用 VSCode Dark+ 调色板。 */
+  --color-code-comment: #6a9955;
+  --color-code-punctuation: #d4d4d4;
+  --color-code-keyword: #569cd6;
+  --color-code-tag: #569cd6;
+  --color-code-string: #ce9178;
+  --color-code-function: #dcdcaa;
+  --color-code-number: #b5cea8;
+  --color-code-property: #9cdcfe;
+  --color-code-operator: #d4d4d4;
+  --color-code-regex: #d16969;
+  --color-code-type: #4ec9b0;
+  --color-code-deleted: #f14c4c;
+  --color-code-inserted: #b5cea8;
+  --color-code-important: #569cd6;
   --color-file-node: color-mix(in oklab, var(--color-sky-400) 18%, transparent);
   --color-file-node-hover: color-mix(in oklab, var(--color-sky-400) 24%, transparent);
   --color-file-node-foreground: var(--color-sky-300);
@@ -804,6 +835,21 @@ html[data-document-hidden] *::after {
   --color-tooltip-tag: #363636;
   --color-tooltip-tag-foreground: #adadad;
   --color-tag: #363636;
+  /* 代码高亮 token：与 .dark 使用同一套深色配色（本皮肤排在 .dark 之后）。 */
+  --color-code-comment: #6a9955;
+  --color-code-punctuation: #d4d4d4;
+  --color-code-keyword: #569cd6;
+  --color-code-tag: #569cd6;
+  --color-code-string: #ce9178;
+  --color-code-function: #dcdcaa;
+  --color-code-number: #b5cea8;
+  --color-code-property: #9cdcfe;
+  --color-code-operator: #d4d4d4;
+  --color-code-regex: #d16969;
+  --color-code-type: #4ec9b0;
+  --color-code-deleted: #f14c4c;
+  --color-code-inserted: #b5cea8;
+  --color-code-important: #569cd6;
   --color-file-node: rgba(112, 174, 224, 0.16);
   --color-file-node-hover: rgba(112, 174, 224, 0.22);
   --color-file-node-foreground: #8fc5ef;
@@ -855,38 +901,6 @@ html[data-document-hidden] *::after {
 }
 
 *::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-/*
- * 资料库编辑区滚动条收窄：右侧目录指示线贴着滚动容器外缘，14px 全局滚动条
- * 会和指示线挤在一起显得笨重。此处仅对编辑器滚动容器收窄到 7px（thumb 视觉约 3px），
- * 保留全局的透明轨道、圆角与配色，其余面板不受影响。
- */
-.library-editor-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border) transparent;
-}
-
-.library-editor-scroll::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-.library-editor-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.library-editor-scroll::-webkit-scrollbar-thumb {
-  min-height: 24px;
-  min-width: 24px;
-  border: 2px solid transparent;
-  border-radius: 9999px;
-  background: var(--color-border);
-  background-clip: padding-box;
-}
-
-.library-editor-scroll::-webkit-scrollbar-corner {
   background: transparent;
 }
 
@@ -2445,23 +2459,23 @@ html[data-document-hidden] *::after {
   }
 }
 
-/* 资料库 Markdown 编辑器：代码高亮 token 配色（VSCode Dark+ 调色板，与 WorkBuddy 彩色高亮一致）。
-   迁移到 Tiptap 后高亮由 highlight.js/lowlight 输出 hljs-* class，Lexical 的 library-token-*
-   不再产生；两族 class 共用同一套配色，避免历史内容与新渲染出现色差。 */
+/* 资料库 Markdown 代码高亮 token 配色。
+   Lexical 编辑态由 `MARKDOWN_EDITOR_THEME.codeHighlight` 输出 `.library-token-*`，
+   只读预览由 highlight.js/lowlight 输出 `.hljs-*`；两族共用同一套主题变量，
+   浅色/深色与四套皮肤都通过 `--color-code-*` 自动适配。 */
 .library-token-comment,
 .library-token-prolog,
 .library-token-doctype,
 .library-token-cdata,
 .hljs-comment,
 .hljs-quote {
-  color: #6a9955;
+  color: var(--color-code-comment);
   font-style: italic;
 }
 .library-token-punctuation,
 .hljs-punctuation {
-  color: #d4d4d4;
+  color: var(--color-code-punctuation);
 }
-.library-token-tag,
 .library-token-keyword,
 .library-token-atrule,
 .hljs-keyword,
@@ -2470,7 +2484,10 @@ html[data-document-hidden] *::after {
 .hljs-section,
 .hljs-name,
 .hljs-meta {
-  color: #569cd6;
+  color: var(--color-code-keyword);
+}
+.library-token-tag {
+  color: var(--color-code-tag);
 }
 .library-token-string,
 .library-token-char,
@@ -2480,14 +2497,14 @@ html[data-document-hidden] *::after {
 .hljs-attribute,
 .hljs-addition,
 .hljs-meta .hljs-string {
-  color: #ce9178;
+  color: var(--color-code-string);
 }
 .library-token-function,
 .library-token-namespace,
 .hljs-title,
 .hljs-title.function_,
 .hljs-title.class_ {
-  color: #dcdcaa;
+  color: var(--color-code-function);
 }
 .library-token-number,
 .library-token-boolean,
@@ -2497,7 +2514,7 @@ html[data-document-hidden] *::after {
 .hljs-literal,
 .hljs-bullet,
 .hljs-symbol {
-  color: #b5cea8;
+  color: var(--color-code-number);
 }
 .library-token-property,
 .library-token-attr-name,
@@ -2508,18 +2525,18 @@ html[data-document-hidden] *::after {
 .hljs-params,
 .hljs-selector-class,
 .hljs-selector-id {
-  color: #9cdcfe;
+  color: var(--color-code-property);
 }
 .library-token-operator,
 .library-token-entity,
 .hljs-operator,
 .hljs-tag {
-  color: #d4d4d4;
+  color: var(--color-code-operator);
 }
 .library-token-regex,
 .library-token-variable,
 .hljs-regexp {
-  color: #d16969;
+  color: var(--color-code-regex);
 }
 .library-token-selector,
 .hljs-type,
@@ -2527,202 +2544,1347 @@ html[data-document-hidden] *::after {
 .hljs-class,
 .hljs-selector-attr,
 .hljs-selector-pseudo {
-  color: #4ec9b0;
+  color: var(--color-code-type);
 }
 .library-token-deleted,
 .hljs-deletion {
-  color: #f14c4c;
+  color: var(--color-code-deleted);
 }
 .library-token-inserted {
-  color: #b5cea8;
+  color: var(--color-code-inserted);
 }
 .library-token-important,
 .hljs-strong {
   font-weight: 600;
-  color: #569cd6;
+  color: var(--color-code-important);
 }
 .hljs-emphasis {
   font-style: italic;
 }
 
-/*
- * 资料库 Tiptap 编辑器（ProseMirror）排版：对齐迁移前 Lexical theme 的视觉
- * （标题层级/列表缩进/引用/代码块/分割线），并保证内容不足一屏时下方空白可点击聚焦。
- */
-.quin-library-editor {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
+/* === 资料库文件图标 ===
+ * 尺寸按 WorkBuddy 附件固定：文件夹 14×13，文件 12×13。
+ * SVG 内部已收紧 viewBox 且 preserveAspectRatio="none"，CSS 尺寸即最终墨迹尺寸。 */
+.library-file-icon {
+  display: block;
+  flex-shrink: 0;
 }
 
-.quin-library-editor .ProseMirror {
-  flex: 1;
-  min-height: 100%;
-  outline: none;
+.library-file-icon--folder {
+  width: 14px;
+  height: 13px;
+}
+
+.library-file-icon--file {
+  width: 13px;
+  height: 14px;
+}
+
+/*
+ * 资料库 Markdown 预览排版（react-markdown 管线输出）。
+ * Tailwind preflight 会重置标题、列表与表格样式，这里显式恢复。
+ * 颜色只使用主题变量，四套主题自动适配。
+ */
+.library-markdown {
+  /* 对齐 WorkBuddy markdown 主题：正文 14px / 行高 1.75，代码 14px。 */
+  --library-code-font-size: var(--text-ui-base);
+  --library-code-line-height: 1.7;
   font-size: var(--text-ui-base);
   line-height: 1.75;
   color: var(--color-foreground);
-  caret-color: #4ba3f5;
-  white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
-.quin-library-editor .ProseMirror p {
-  margin: 6px 0;
+.library-markdown p {
+  margin: 0 0 12px;
 }
 
-.quin-library-editor .ProseMirror h1,
-.quin-library-editor .ProseMirror h2,
-.quin-library-editor .ProseMirror h3,
-.quin-library-editor .ProseMirror h4,
-.quin-library-editor .ProseMirror h5,
-.quin-library-editor .ProseMirror h6 {
+.library-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.library-markdown h1,
+.library-markdown h2,
+.library-markdown h3,
+.library-markdown h4,
+.library-markdown h5,
+.library-markdown h6 {
   font-weight: 600;
+  line-height: 1.75;
   color: var(--color-foreground);
 }
 
-.quin-library-editor .ProseMirror h1 {
-  margin: 12px 0;
-  font-size: 24px;
-  line-height: 32px;
-}
-
-.quin-library-editor .ProseMirror h2 {
-  margin: 10px 0;
+.library-markdown h1 {
+  margin: 20px 0 16px;
   font-size: 20px;
-  line-height: 28px;
 }
 
-.quin-library-editor .ProseMirror h3 {
-  margin: 8px 0;
+.library-markdown h2 {
+  margin: 16px 0;
   font-size: 18px;
-  line-height: 24px;
-  font-weight: 500;
 }
 
-.quin-library-editor .ProseMirror h4,
-.quin-library-editor .ProseMirror h5,
-.quin-library-editor .ProseMirror h6 {
-  margin: 8px 0;
+.library-markdown h3 {
+  margin: 16px 0 4px;
+  font-size: 16px;
+}
+
+.library-markdown h4,
+.library-markdown h5,
+.library-markdown h6 {
+  margin: 8px 0 4px;
   font-size: var(--text-ui-base);
-  font-weight: 500;
-}
-
-.quin-library-editor .ProseMirror ul,
-.quin-library-editor .ProseMirror ol {
-  margin: 8px 0;
-  padding-inline-start: 24px;
-}
-
-.quin-library-editor .ProseMirror ul {
-  list-style: disc;
-}
-
-.quin-library-editor .ProseMirror ol {
-  list-style: decimal;
-}
-
-.quin-library-editor .ProseMirror li {
-  margin: 2px 0;
-}
-
-.quin-library-editor .ProseMirror li > ul,
-.quin-library-editor .ProseMirror li > ol {
-  margin: 2px 0;
-}
-
-.quin-library-editor .ProseMirror blockquote {
-  margin: 8px 0;
-  border-inline-start: 2px solid var(--color-border);
-  padding-inline-start: 12px;
-  color: var(--color-foreground-subtle);
-}
-
-.quin-library-editor .ProseMirror a {
-  color: #4ba3f5;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.quin-library-editor .ProseMirror strong {
   font-weight: 600;
 }
 
-.quin-library-editor .ProseMirror em {
-  font-style: italic;
+.library-markdown > :first-child {
+  margin-top: 0;
 }
 
-.quin-library-editor .ProseMirror s {
-  text-decoration: line-through;
+.library-markdown ul,
+.library-markdown ol {
+  margin: 4px 0 16px;
+  padding-inline-start: 24px;
 }
 
-.quin-library-editor .ProseMirror u {
-  text-decoration: underline;
+.library-markdown ul {
+  list-style: disc;
 }
 
-.quin-library-editor .ProseMirror code {
+.library-markdown ul ul {
+  list-style: circle;
+}
+
+.library-markdown ul ul ul {
+  list-style: square;
+}
+
+.library-markdown ol {
+  list-style: decimal;
+}
+
+.library-markdown li {
+  margin: 2px 0;
+}
+
+.library-markdown li > ul,
+.library-markdown li > ol {
+  margin: 2px 0;
+}
+
+.library-markdown blockquote {
+  margin: 12px 0;
+  border-inline-start: 4px solid var(--color-border);
+  padding: 0 16px;
+  color: color-mix(in srgb, var(--color-foreground) 50%, transparent);
+}
+
+.library-markdown code {
   border-radius: 4px;
   background: var(--color-surface);
-  padding: 2px 4px;
+  padding: 0.15em 4px;
   font-family: var(--font-mono);
-  font-size: var(--text-ui-sm);
+  font-size: 12px;
 }
 
-.quin-library-editor .ProseMirror pre {
+.library-markdown pre {
   margin: 12px 0;
   overflow-x: auto;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 16px;
   background: var(--color-surface);
-  padding: 12px;
+  padding: 14px 16px;
   font-family: var(--font-mono);
-  font-size: var(--text-ui-sm);
-  line-height: 1.6;
+  font-size: var(--library-code-font-size);
+  line-height: var(--library-code-line-height);
 }
 
-.quin-library-editor .ProseMirror pre code {
+.library-markdown pre code {
+  border-radius: 0;
   background: transparent;
   padding: 0;
   font-size: inherit;
 }
 
-.quin-library-editor .ProseMirror hr {
+.library-markdown a {
+  color: #08f;
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+.library-markdown a:hover {
+  text-decoration: underline;
+}
+
+.library-markdown img {
+  max-width: 100%;
+  margin: 12px 0 20px;
+  border: 1px solid color-mix(in srgb, var(--color-foreground) 8%, transparent);
+  border-radius: 12px;
+}
+
+/* Lexical 编辑态：容器沿用 .library-markdown 排版，这里只补编辑专属细节。 */
+.library-markdown-editor {
+  min-height: 100%;
+  outline: none;
+  color: var(--color-foreground);
+  caret-color: var(--color-primary);
+}
+
+.library-markdown-editor:focus,
+.library-markdown-editor:focus-visible {
+  outline: none;
+}
+
+/* CodeNode 在 Lexical 中渲染为块级 <code>，需要覆盖行内 code 的胶囊样式。 */
+.library-markdown .library-markdown-code-block {
+  display: block;
+  margin: 12px 0;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  /* 左侧留出行号槽，行号由 useMarkdownCodeLineGutters 覆盖渲染。 */
+  padding: 14px 16px 14px 52px;
+  font-family: var(--font-mono);
+  font-size: var(--library-code-font-size);
+  line-height: var(--library-code-line-height);
+  white-space: pre;
+  tab-size: 2;
+}
+
+/* 代码块行号槽：只读覆盖层，与代码块同字体、同行高。 */
+.library-markdown-code-line-gutter {
+  position: absolute;
+  z-index: 2;
+  width: 46px;
+  padding-top: 14px;
+  padding-right: 14px;
+  text-align: right;
+  white-space: pre;
+  font-family: var(--font-mono);
+  font-size: var(--library-code-font-size);
+  line-height: var(--library-code-line-height);
+  color: color-mix(in srgb, var(--color-foreground) 38%, transparent);
+  background: var(--color-surface);
+  user-select: none;
+  pointer-events: none;
+}
+
+.library-markdown .library-markdown-image-node {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+.library-markdown .library-markdown-image-node img {
+  margin: 0;
+}
+
+.library-markdown table {
+  display: block;
+  max-width: 100%;
+  margin: 12px 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--text-ui-sm);
+}
+
+.library-markdown th,
+.library-markdown td {
+  border: 1px solid var(--color-border);
+  padding: 7px 12px;
+  text-align: start;
+}
+
+.library-markdown th,
+.library-markdown thead td {
+  background: color-mix(in srgb, var(--color-foreground) 5%, var(--color-background));
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.library-markdown hr {
+  margin: 20px 0;
+  border: none;
+  border-top: 1px solid var(--color-border);
+}
+
+/* === 资料库 Markdown 编辑器与预览：细滚动条（6px）===
+ * 资料库左栏/列表不在本次允许改动的组件文件内，用结构选择器限定在
+ * 「包含 264px 资料库左栏的根布局」内部；编辑器/预览则显式命中。
+ * Firefox 用 scrollbar-width: thin 近似，Chromium 精确到 6px。 */
+.library-markdown,
+.library-markdown-editor,
+.library-markdown *,
+div:has(> nav[class~="w-[264px]"]) * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.library-markdown::-webkit-scrollbar,
+.library-markdown-editor::-webkit-scrollbar,
+.library-markdown *::-webkit-scrollbar,
+div:has(> nav[class~="w-[264px]"]) *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.library-markdown::-webkit-scrollbar-track,
+.library-markdown-editor::-webkit-scrollbar-track,
+.library-markdown *::-webkit-scrollbar-track,
+div:has(> nav[class~="w-[264px]"]) *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.library-markdown::-webkit-scrollbar-thumb,
+.library-markdown-editor::-webkit-scrollbar-thumb,
+.library-markdown *::-webkit-scrollbar-thumb,
+div:has(> nav[class~="w-[264px]"]) *::-webkit-scrollbar-thumb {
+  min-height: 24px;
+  min-width: 24px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: var(--color-border);
+  background-clip: padding-box;
+}
+
+.library-markdown::-webkit-scrollbar-thumb:hover,
+.library-markdown-editor::-webkit-scrollbar-thumb:hover,
+.library-markdown *::-webkit-scrollbar-thumb:hover,
+div:has(> nav[class~="w-[264px]"]) *::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-hover, var(--color-border));
+  background-clip: padding-box;
+}
+
+/* === Lexical 编辑态专属布局 === */
+.library-markdown-editor-surface {
+  padding: 16px 40px 16px 56px;
+}
+
+.library-markdown-editor-content {
+  min-height: 100%;
+}
+
+.library-markdown-editor-placeholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  color: var(--color-foreground-subtlest);
+  user-select: none;
+}
+
+.library-markdown .library-markdown-hr {
   margin: 16px 0;
   border: none;
   border-top: 1px solid var(--color-border);
 }
 
-.quin-library-editor .ProseMirror img {
+/* 块左侧 hover 控件：拖拽把手 + 加号；空行聚焦时只有加号。 */
+.library-markdown-block-gutter {
+  position: absolute;
+  left: -44px;
+  display: flex;
+  height: 24px;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-block-gutter-button {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  pointer-events: auto;
+  background: transparent;
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-block-gutter-button:hover {
+  background: var(--color-hover);
+  color: var(--color-foreground);
+}
+
+/* === 右侧 hover 目录（迷你地图）=== */
+/* 触发区放在滚动条左侧；上下各留 48px，避免贴边挡住顶部/底部操作。 */
+.library-markdown-outline {
+  position: absolute;
+  top: 48px;
+  right: 12px;
+  bottom: 48px;
+  z-index: 18;
+  width: 16px;
+}
+
+.library-markdown-outline-trigger {
+  display: flex;
+  width: 16px;
+  max-height: 100%;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px 0;
+  border-radius: 6px;
+  color: var(--color-foreground-subtlest);
+}
+
+.library-markdown-outline-trigger rect {
+  fill: currentColor;
+  opacity: 0.5;
+  transition:
+    opacity 120ms ease,
+    fill 120ms ease;
+}
+
+.library-markdown-outline-trigger:hover rect,
+.library-markdown-outline-trigger:focus-visible rect {
+  opacity: 0.9;
+}
+
+.library-markdown-outline-trigger rect.library-markdown-outline-tick-active {
+  fill: var(--color-primary);
+  opacity: 1;
+}
+
+.library-markdown-outline-panel {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 8px);
+  display: flex;
+  width: 200px;
+  max-height: 60vh;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 12px;
+  background: var(--color-menu);
+  padding: 10px 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+  transform-origin: 100% 0;
+  animation: library-toc-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes library-toc-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.library-markdown-outline-title {
+  padding: 2px 6px 5px;
+  font-size: var(--text-ui-sm);
+  font-weight: 600;
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-outline-body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+}
+
+.library-markdown-outline-item {
+  overflow: hidden;
+  border-radius: 4px;
+  padding: 4px 6px;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-outline-item:hover {
+  background: var(--color-hover);
+  color: var(--color-foreground);
+}
+
+.library-markdown-outline-item[data-active="true"] {
+  background: var(--color-hover);
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.library-markdown-outline-item[data-level="1"] {
+  padding-inline-start: 4px;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.library-markdown-outline-item[data-level="2"] {
+  padding-inline-start: 16px;
+}
+
+.library-markdown-outline-item[data-level="3"] {
+  padding-inline-start: 28px;
+}
+
+.library-markdown-outline-item[data-level="4"] {
+  padding-inline-start: 40px;
+}
+
+.library-markdown-outline-item[data-level="5"] {
+  padding-inline-start: 52px;
+}
+
+.library-markdown-outline-item[data-level="6"] {
+  padding-inline-start: 64px;
+}
+
+.library-markdown-outline-empty {
+  color: var(--color-foreground-subtlest);
+  font-style: italic;
+}
+
+.library-markdown-heading-flash {
+  animation: library-heading-flash 1.5s ease;
+}
+
+@keyframes library-heading-flash {
+  0%,
+  100% {
+    background: transparent;
+  }
+  20%,
+  70% {
+    background: var(--color-primary-alpha, rgb(255 255 255 / 10%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-markdown-outline-panel,
+  .library-markdown-heading-flash {
+    animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .library-markdown-outline {
+    display: none;
+  }
+}
+
+/* === 块菜单（斜杠 / 「+」共用）=== */
+.library-markdown-block-menu {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  width: 208px;
+  max-height: min(520px, calc(100vh - 32px));
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 12px;
+  background: var(--color-menu);
+  padding: 6px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
+}
+
+/* 顶部块类型宫格：与 WorkBuddy 的「T / 图片 / 链接 / H1」快捷选择一致。 */
+.library-markdown-block-menu > .library-markdown-block-picker {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px 2px 4px;
+}
+
+.library-markdown-block-picker-item {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-block-picker-item:hover {
+  background: var(--color-hover);
+  color: var(--color-foreground);
+}
+
+.library-markdown-block-picker-label {
+  font-size: var(--text-ui-sm);
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.library-markdown-block-menu-group {
+  padding: 8px 8px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-foreground-subtlest);
+}
+
+/* 分组容器与菜单项都撑满菜单宽度，hover 背景保持左右统一内边距。 */
+.library-markdown-block-menu > div[role="group"] {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.library-markdown-block-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  padding: 6px 7px;
+  text-align: start;
+  font-size: var(--text-ui-base);
+  color: var(--color-foreground);
+}
+
+.library-markdown-block-menu-item:hover,
+.library-markdown-block-menu-item[data-active="true"] {
+  background: var(--color-hover);
+}
+
+.library-markdown-block-menu-shortcut {
+  flex-shrink: 0;
+  font-size: var(--text-ui-xs);
+  color: var(--color-foreground-subtlest);
+}
+
+.library-markdown-block-menu-empty {
+  padding: 8px;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground-subtlest);
+}
+
+/* === 块工具条 === */
+.library-markdown-block-toolbar {
+  position: absolute;
+  right: 48px;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 8px;
+  background: var(--color-menu);
+  padding: 3px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+  pointer-events: auto;
+}
+
+.library-markdown-block-toolbar-button {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-block-toolbar-button:hover {
+  background: var(--color-hover);
+  color: var(--color-foreground);
+}
+
+.library-markdown-block-toolbar-button.is-danger:hover {
+  color: var(--color-destructive);
+}
+
+.library-markdown-code-language-trigger {
+  display: inline-flex;
+  max-width: 148px;
+  height: 24px;
+  align-items: center;
+  gap: 4px;
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--color-foreground-subtle);
+  font-size: var(--text-ui-sm);
+}
+
+.library-markdown-code-language-trigger:hover {
+  background: var(--color-hover);
+  color: var(--color-foreground);
+}
+
+.library-markdown-code-language-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-markdown-language-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  z-index: 45;
+  display: flex;
+  width: 232px;
+  max-height: 320px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 10px;
+  background: var(--color-menu);
+  padding: 4px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+}
+
+.library-markdown-language-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
+  padding: 4px 6px 7px;
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-language-search input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground);
+  outline: none;
+}
+
+.library-markdown-language-search input::placeholder {
+  color: var(--color-foreground-subtlest);
+}
+
+.library-markdown-language-list {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+}
+
+.library-markdown-language-item {
+  width: 100%;
+  flex: none;
+  border-radius: 5px;
+  padding: 5px 8px;
+  text-align: start;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground);
+}
+
+.library-markdown-language-item:hover,
+.library-markdown-language-item[data-active="true"] {
+  background: var(--color-hover);
+}
+
+.library-markdown-language-item[data-active="true"] {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.library-markdown-language-empty {
+  padding: 10px 8px;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground-subtlest);
+}
+
+/* === 块手柄菜单 === */
+.library-markdown-block-handle-menu {
+  position: absolute;
+  z-index: 32;
+  display: flex;
+  width: 228px;
+  flex-direction: column;
+  gap: 1px;
+  /* 子菜单要飞出主菜单右侧，不能被滚动容器裁剪。 */
+  overflow: visible;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 10px;
+  background: var(--color-menu);
+  padding: 6px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 20%);
+}
+
+.library-markdown-block-handle-ai,
+.library-markdown-block-handle-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 5px;
+  padding: 6px 8px;
+  text-align: start;
+  font-size: var(--text-ui-base);
+  color: var(--color-foreground);
+}
+
+.library-markdown-block-handle-ai:hover,
+.library-markdown-block-handle-item:hover {
+  background: var(--color-hover);
+}
+
+.library-markdown-block-handle-item.is-danger {
+  color: var(--color-destructive);
+}
+
+.library-markdown-block-handle-label {
+  padding: 6px 8px 3px;
+  font-size: var(--text-ui-xs);
+  color: var(--color-foreground-subtlest);
+}
+
+.library-markdown-block-type-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  padding: 0 2px 4px;
+}
+
+.library-markdown-block-type-button {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-block-type-label {
+  font-size: var(--text-ui-sm);
+  font-weight: 500;
+  color: var(--color-foreground);
+}
+
+.library-markdown-block-type-button:hover {
+  background: var(--color-hover);
+  color: var(--color-foreground);
+}
+
+.library-markdown-block-handle-separator {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--color-border);
+}
+
+.library-markdown-block-handle-flyout-anchor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 缩进和对齐：向右侧飞出的二级菜单（对齐 WorkBuddy 的弹出方向）。 */
+.library-markdown-block-handle-flyout {
+  position: absolute;
+  top: -4px;
+  left: calc(100% + 4px);
+  z-index: 2;
+  display: flex;
+  width: 168px;
+  flex-direction: column;
+  gap: 1px;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 10px;
+  background: var(--color-menu);
+  padding: 4px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 20%);
+}
+
+/* 覆盖主菜单与二级菜单之间的视觉间隙，鼠标横穿时不会触发 mouseleave。 */
+.library-markdown-block-handle-flyout::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 100%;
+  bottom: 0;
+  width: 6px;
+}
+
+.library-markdown-block-handle-flyout button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  padding: 6px 8px;
+  text-align: start;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-block-handle-flyout button:hover {
+  background: var(--color-hover);
+  color: var(--color-foreground);
+}
+
+.library-markdown-block-handle-flyout-check {
+  margin-inline-start: auto;
+  color: var(--color-primary);
+}
+
+.library-markdown-block-handle-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  border-top: 1px solid var(--color-border);
+  padding: 8px 8px 2px;
+  font-size: var(--text-ui-xs);
+  color: var(--color-foreground-subtle);
+}
+
+/* === AI 编辑弹层 === */
+.library-markdown-ai-popover {
+  position: absolute;
+  z-index: 40;
+  display: flex;
+  width: 320px;
+  max-width: calc(100% - 2rem);
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 10px;
+  background: var(--color-menu);
+  padding: 10px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
+}
+
+.library-markdown-ai-selection {
+  max-height: 72px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--color-surface);
+  padding: 6px 8px;
+  font-size: var(--text-ui-xs);
+  color: var(--color-foreground-subtle);
+  white-space: pre-wrap;
+}
+
+.library-markdown-ai-input {
+  min-height: 64px;
+  resize: vertical;
+  border: 1px solid var(--color-input-border);
+  border-radius: 6px;
+  background: var(--color-input);
+  padding: 6px 8px;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground);
+  outline: none;
+}
+
+.library-markdown-ai-input:focus-visible {
+  border-color: var(--color-input-border-focused);
+}
+
+/* === 拖拽排序 === */
+.library-markdown-drop-indicator {
+  position: absolute;
+  right: 48px;
+  left: 0;
+  z-index: 24;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  pointer-events: none;
+}
+
+.library-markdown-block-dragging {
+  opacity: 0.45;
+}
+
+/* 拖拽期间禁用正文选择，避免鼠标扫过时出现整段蓝色选区。 */
+.library-markdown-block-dragging-active {
+  user-select: none;
+}
+
+body.library-markdown-block-drag-cursor,
+body.library-markdown-block-drag-cursor * {
+  cursor: grabbing !important;
+}
+
+/* 跟随指针的块预览，仅用于视觉反馈。 */
+.library-markdown-block-drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  max-height: 160px;
+  overflow: hidden;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 8px;
+  background: var(--color-menu);
+  padding: 8px 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
+  font-size: var(--text-ui-base);
+  line-height: 1.6;
+  color: var(--color-foreground);
+  pointer-events: none;
+  opacity: 0.94;
+  transform: translate(14px, -50%);
+}
+
+/* === 视频块 === */
+.library-markdown-video-node {
+  margin: 12px 0 20px;
+}
+
+.library-markdown-video-node video {
   display: block;
-  max-width: 100%;
+  max-height: 28rem;
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--color-foreground) 8%, transparent);
+  border-radius: 12px;
+  background: #000;
+}
+
+/* === 自定义块（表格 / 公式 / 高亮 / 折叠 / 分栏） === */
+.library-markdown-custom-block-node {
   margin: 8px 0;
+}
+
+.library-custom-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: var(--text-ui-sm);
+}
+
+.library-custom-block-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.library-custom-block-toolbar button {
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-surface);
+  padding: 2px 8px;
+  font-size: var(--text-ui-xs);
+  color: var(--color-foreground-subtle);
+}
+
+.library-custom-block-toolbar button:hover {
+  background: var(--color-hover);
+  color: var(--color-foreground);
+}
+
+.library-custom-table-scroll {
+  overflow-x: auto;
+}
+
+.library-custom-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.library-custom-table td {
+  min-width: 120px;
+  border: 1px solid var(--color-border);
+  padding: 0;
+}
+
+.library-custom-table input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 6px 8px;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground);
+  outline: none;
+}
+
+.library-custom-table tr:first-child input {
+  background: var(--color-surface);
+  font-weight: 600;
+}
+
+.library-custom-equation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
+  padding: 10px;
+  background: var(--color-surface);
 }
 
-.quin-library-editor .ProseMirror img.ProseMirror-selectednode {
-  outline: 2px solid #4ba3f5;
+.library-custom-equation-preview {
+  overflow-x: auto;
+  text-align: center;
+  color: var(--color-foreground);
 }
 
-.quin-library-editor .ProseMirror ul[data-type="taskList"] {
-  padding-inline-start: 4px;
-  list-style: none;
+.library-custom-equation textarea,
+.library-custom-callout textarea,
+.library-custom-toggle input,
+.library-custom-toggle textarea,
+.library-custom-columns textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-input);
+  padding: 6px 8px;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground);
+  outline: none;
 }
 
-.quin-library-editor .ProseMirror ul[data-type="taskList"] li {
+.library-custom-callout {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-inline-start: 3px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-surface);
+  padding: 8px 10px;
+}
+
+.library-custom-callout[data-variant="warning"],
+.library-custom-callout[data-variant="caution"] {
+  border-inline-start-color: var(--color-terminal-bright-yellow);
+}
+
+.library-custom-callout select,
+.library-custom-columns label select {
+  align-self: flex-start;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-input);
+  padding: 2px 6px;
+  font-size: var(--text-ui-xs);
+  color: var(--color-foreground);
+}
+
+.library-custom-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.library-custom-toggle input {
+  font-weight: 600;
+}
+
+.library-custom-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.library-custom-columns label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-ui-xs);
+  color: var(--color-foreground-subtle);
+}
+
+.library-custom-columns-grid {
+  display: grid;
   gap: 8px;
 }
 
-.quin-library-editor .ProseMirror ul[data-type="taskList"] li > label {
-  flex-shrink: 0;
-  padding-top: 3px;
+/* === 表情选择器 === */
+.library-markdown-emoji-picker {
+  position: absolute;
+  z-index: 42;
+  width: 264px;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 10px;
+  background: var(--color-menu);
+  padding: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
 }
 
-.quin-library-editor .ProseMirror ul[data-type="taskList"] li > div {
-  min-width: 0;
-  flex: 1;
+.library-markdown-emoji-title {
+  padding: 2px 4px 6px;
+  font-size: var(--text-ui-xs);
+  color: var(--color-foreground-subtle);
+}
+
+.library-markdown-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+}
+
+.library-markdown-emoji-item {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  font-size: 16px;
+}
+
+.library-markdown-emoji-item:hover {
+  background: var(--color-hover);
+}
+
+/* === WorkBuddy 风格选区悬浮工具栏 === */
+.library-markdown-floating-toolbar {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  max-width: calc(100% - 1rem);
+  align-items: center;
+  gap: 1px;
+  overflow: visible;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 10px;
+  background: var(--color-menu);
+  padding: 4px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  white-space: nowrap;
+}
+
+.library-markdown-toolbar-separator {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  flex-shrink: 0;
+  background: var(--color-border);
+}
+
+.library-markdown-floating-toolbar-label {
+  gap: 5px;
+  padding-inline: 8px;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground);
+}
+
+.library-markdown-color-indicator {
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-terminal-bright-red);
+}
+
+.library-markdown-color-row {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+  border: 1px solid var(--color-popover-border);
+  border-radius: 8px;
+  background: var(--color-menu);
+  padding: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.library-markdown-color-row-swatch {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  color: #fff;
+  font-size: var(--text-ui-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.library-markdown-color-row-swatch:nth-child(1) {
+  border-color: var(--color-border);
+  color: var(--color-foreground);
+}
+
+.library-markdown-color-row-swatch:hover {
+  transform: scale(1.08);
+}
+
+/* === 选区工具栏内的下拉/弹层 === */
+.library-markdown-toolbar-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  min-width: 180px;
+  max-height: 300px;
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 8px;
+  background: var(--color-menu);
+  padding: 4px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+}
+
+.library-markdown-toolbar-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 5px;
+  padding: 5px 8px;
+  text-align: start;
+  font-size: var(--text-ui-sm);
+  color: var(--color-foreground);
+}
+
+.library-markdown-toolbar-menu-item:hover {
+  background: var(--color-hover);
+}
+
+.library-markdown-toolbar-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  width: 232px;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 8px;
+  background: var(--color-menu);
+  padding: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+}
+
+.library-markdown-color-palette {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(4, 18px);
+  gap: 6px;
+  border: 1px solid var(--color-popover-border);
+  border-radius: 8px;
+  background: var(--color-menu);
+  padding: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+}
+
+.library-markdown-color-swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+}
+
+.library-markdown-color-swatch:hover {
+  transform: scale(1.12);
 }
 
 /* === 原生颜色选择器主题化（皮肤设置页的色板 input[type="color"]）===
@@ -2757,4 +3919,56 @@ input[type="color"]::-webkit-color-swatch {
 input[type="color"]::-moz-color-swatch {
   border: none;
   border-radius: inherit;
+}
+
+/* === 资料库 Markdown 导出 PDF === */
+/* 打印专用克隆节点默认不可见；仅 @media print 时替换整页内容。 */
+.library-print-host {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  body > *:not(.library-print-host) {
+    display: none !important;
+  }
+
+  .library-print-host {
+    display: block !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  .library-print-host .library-markdown {
+    overflow: visible !important;
+    background: #fff !important;
+    color: #111 !important;
+    padding: 0 !important;
+  }
+
+  .library-print-host *:not(svg):not(path) {
+    color: #111 !important;
+    border-color: #d4d4d4 !important;
+  }
+
+  .library-print-host pre,
+  .library-print-host code {
+    background: #f5f5f5 !important;
+  }
+
+  .library-print-host img {
+    max-width: 100% !important;
+    break-inside: avoid;
+  }
+
+  .library-print-host h1,
+  .library-print-host h2,
+  .library-print-host h3,
+  .library-print-host h4 {
+    break-after: avoid;
+  }
 }

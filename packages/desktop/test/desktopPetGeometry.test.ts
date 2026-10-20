@@ -11,7 +11,7 @@ import {
   resolveWindowSize,
 } from "../src/main/desktopPet/desktopPetGeometry.js";
 
-const envelope = { left: 24, top: 20, right: 224, bottom: 236 };
+const envelope = { left: 13, top: 11, right: 119, bottom: 126 };
 const workArea = { x: 0, y: 0, width: 1920, height: 1040 };
 
 test("缩放按工作区高度计算并钳制在 0.8-1.0，绝不放大", () => {
@@ -20,25 +20,27 @@ test("缩放按工作区高度计算并钳制在 0.8-1.0，绝不放大", () => 
   assert.equal(resolveDisplayScale(4000), 1.0);
 });
 
-test("布局：1080p 下宠物 216px，透明窗口 346px", () => {
+test("布局：1080p 下宠物 115px，透明窗口 184px", () => {
   assert.deepEqual(resolvePetLayout(1040), {
     petScale: 0.9,
-    petSize: 216,
-    padding: 65,
-    windowSize: 346,
+    petSize: 115,
+    padding: 35,
+    windowSize: 184,
   });
   assert.equal(PET_WINDOW_RATIO, 1.6);
 });
 
 test("窗口尺寸为宠物尺寸乘 1.6 后取整的正方形", () => {
-  assert.deepEqual(resolveWindowSize(1040), { width: 346, height: 346 });
+  assert.deepEqual(resolveWindowSize(1040), { width: 184, height: 184 });
 });
 
 test("默认位置按可见包络右下角内缩 8px", () => {
   const layout = resolvePetLayout(1040);
   const position = resolveDefaultWindowPosition(workArea, layout, envelope);
-  assert.equal(position.x, 1920 - (layout.padding + Math.round(224 * 0.9)) - 8);
-  assert.equal(position.y, 1040 - (layout.padding + Math.round(236 * 0.9)) - 8);
+  // 以窗口原点为基准取可见包络偏移，与 resolveVisibleRect 的取整保持一致。
+  const visibleFromOrigin = resolveVisibleRect({ x: 0, y: 0, width: 184, height: 184 }, layout, envelope);
+  assert.equal(position.x, 1920 - (visibleFromOrigin.x + visibleFromOrigin.width) - 8);
+  assert.equal(position.y, 1040 - (visibleFromOrigin.y + visibleFromOrigin.height) - 8);
 });
 
 test("钳制保证可见包络完全落在工作区内", () => {
@@ -107,18 +109,18 @@ test("垂直方向超出工作区底部时钳制到下缘", () => {
 test("可见包络相对窗口原点偏移透明边距并按缩放取整", () => {
   const layout = resolvePetLayout(1040);
   const visible = resolveVisibleRect(
-    { x: 100, y: 200, width: 346, height: 346 },
+    { x: 100, y: 200, width: 184, height: 184 },
     layout,
     envelope,
   );
   assert.deepEqual(visible, {
-    x: 100 + layout.padding + Math.round(24 * layout.petScale),
-    y: 200 + layout.padding + Math.round(20 * layout.petScale),
-    width: Math.round((224 - 24) * layout.petScale),
-    height: Math.round((236 - 20) * layout.petScale),
+    x: 100 + layout.padding + Math.round(13 * layout.petScale),
+    y: 200 + layout.padding + Math.round(11 * layout.petScale),
+    width: Math.round((119 - 13) * layout.petScale),
+    height: Math.round((126 - 11) * layout.petScale),
   });
-  assert.equal(visible.x, 187);
-  assert.equal(visible.y, 283);
-  assert.equal(visible.width, 180);
-  assert.equal(visible.height, 194);
+  assert.equal(visible.x, 147);
+  assert.equal(visible.y, 245);
+  assert.equal(visible.width, 95);
+  assert.equal(visible.height, 104);
 });

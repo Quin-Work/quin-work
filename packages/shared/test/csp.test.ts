@@ -79,6 +79,22 @@ test("生产环境 connect-src 允许远端 workspace（用户自填地址）—
   assert.ok(prod["style-src"]?.includes("'unsafe-inline'"));
 });
 
+test("quin-media: 自定义协议在 img/media/connect 中放行（生产与开发均生效）", () => {
+  const prod = parsePolicy(
+    buildAppContentSecurityPolicy({ enforcement: "enforce", mode: "production" }),
+  );
+  assert.ok(prod["img-src"]?.includes("quin-media:"));
+  assert.ok(prod["media-src"]?.includes("quin-media:"));
+  assert.ok(prod["connect-src"]?.includes("quin-media:"));
+
+  const dev = parsePolicy(
+    buildAppContentSecurityPolicy({ enforcement: "report-only", mode: "development" }),
+  );
+  assert.ok(dev["img-src"]?.includes("quin-media:"));
+  assert.ok(dev["media-src"]?.includes("quin-media:"));
+  assert.ok(dev["connect-src"]?.includes("quin-media:"));
+});
+
 test("mode 由运行环境判定：dev 走开发策略、打包走生产策略", () => {
   assert.equal(resolveCspMode({ isDevelopment: true }), "development");
   assert.equal(resolveCspMode({ isDevelopment: false }), "production");

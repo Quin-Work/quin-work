@@ -143,7 +143,15 @@ export function registerLocalMediaPreviewScheme(
   protocol.registerSchemesAsPrivileged([
     {
       scheme: LOCAL_MEDIA_PREVIEW_SCHEME,
-      privileges: { standard: true, secure: true, stream: true },
+      privileges: {
+        standard: true,
+        secure: true,
+        stream: true,
+        // 资料库预览需要对 quin-media:// 执行 fetch()（文本 / Office / PDF），
+        // 只给 <video>/<img> 用的旧权限不够。
+        supportFetchAPI: true,
+        corsEnabled: true,
+      },
     },
     ...additionalSchemes,
   ]);

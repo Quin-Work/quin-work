@@ -13,14 +13,13 @@ import {
 } from "../src/features/localFeatureConfigService.js";
 
 /**
- * 本机功能灰度面（官方灰度开关下线后的替代口径）。
+ * 本机功能开关面（官方灰度开关下线后的替代口径）。
  *
- * 这一层的价值全在"缺省是什么"与"读不到算什么"，所以用例盯的是：
- *   ① **未设** → 关闭 / 缺省快照（原来是"远端请求失败 fail-closed"，换源后必须同一结果，
- *      否则未配置的部署升级后会突然出现一个它没有能力承载的功能）；
- *   ② **合法值** → 显式覆盖（override / enabled），且闲时任务同时带回本机模型白名单；
- *   ③ **非法值** → 落到缺省，**不抛**（环境变量写错不该让入口或建会话路径报错）；
- *   ④ **forceRefresh** → 不改变结果（本地口径没有可绕过的缓存）。
+ * 这一层的价值在「提供 / 用户选择」两层语义与失败收敛：
+ *   ① 闲时任务已下线：`enabled` 恒为 false，形状保持稳定；
+ *   ② 动态工作流：env override > 本机缺省 offer=onDemand，再应用用户选择；
+ *   ③ 用户选择不能越过「未提供」——与上游 `applyDynamicWorkflowUserMode` 同一不变量；
+ *   ④ 任何读失败都不抛：动态工作流按跟随 offer。
  */
 
 const MODEL_SELECTION_VIEW_WITH_MODELS: ModelSelectionView = {
@@ -41,61 +40,47 @@ const EMPTY_MODEL_SELECTION_VIEW: ModelSelectionView = {
   revision: 0,
 } as unknown as ModelSelectionView;
 
+interface CreateServiceOptions {
+  /** 用户设置里的动态工作流选择；undefined 表示未注入读取端口。 */
+  userWorkflowMode?: DynamicWorkflowMode;
+  /** 模拟设置服务读取失败。 */
+  failUserReads?: boolean;
+  onRead?: () => void;
+}
+
 function createService(
   env: Record<string, string | undefined>,
   modelSelectionView: ModelSelectionView = MODEL_SELECTION_VIEW_WITH_MODELS,
-  onRead: () => void = () => {},
+  options: CreateServiceOptions = {},
 ) {
+  const hasUserReads = options.failUserReads || options.userWorkflowMode !== undefined;
   return createLocalFeatureConfigService({
     env,
     resolveModelSelectionView: async () => {
-      onRead();
+      options.onRead?.();
       return modelSelectionView;
     },
+    ...(hasUserReads
+      ? {
+          resolveUserDynamicWorkflowMode: async () => {
+            if (options.failUserReads) throw new Error("settings unavailable");
+            return options.userWorkflowMode;
+          },
+        }
+      : {}),
   });
 }
 
-test("闲时任务：未设 QUIN_OFF_PEAK_TASKS → 关闭（与旧口径的 fail-closed 同一结果）", async () => {
-  const config = await createService({}).getOffPeakClientConfig();
-  assert.equal(config.enabled, false);
-  // 关闭不等于"没有模型视图"：白名单照常带出去，入口只由 enabled 决定。
-  assert.equal(config.modelSelectionView, MODEL_SELECTION_VIEW_WITH_MODELS);
-});
-
-test("闲时任务：设成真值 → 打开，并带回注入端口的模型白名单", async () => {
-  for (const value of ["1", "true", "yes"]) {
-    const service = createService({ [QUIN_OFF_PEAK_TASKS_ENV]: value });
-    const config = await service.getOffPeakClientConfig();
-    assert.equal(config.enabled, true, `${value} 应当算真`);
-    assert.equal(config.modelSelectionView.providers.length, 1);
+test("闲时任务已下线：无论 env 与用户开关如何，enabled 恒为 false", async () => {
+  for (const env of [{}, { [QUIN_OFF_PEAK_TASKS_ENV]: "1" }, { [QUIN_OFF_PEAK_TASKS_ENV]: "0" }]) {
+    const config = await createService(env).getOffPeakClientConfig();
+    assert.equal(config.enabled, false);
+    // 形状保持稳定：旧客户端仍能解析模型视图。
+    assert.equal(config.modelSelectionView, MODEL_SELECTION_VIEW_WITH_MODELS);
   }
 });
 
-test("闲时任务：取值容差与 readBoolean 一致（0/false/空白为假，其余非空为真）", async () => {
-  const cases: ReadonlyArray<readonly [string, boolean]> = [
-    ["0", false],
-    ["false", false],
-    ["  FALSE  ", false],
-    ["0 ", false],
-    [" ", false],
-    ["1", true],
-    ["on", true],
-  ];
-  for (const [value, expected] of cases) {
-    const service = createService({ [QUIN_OFF_PEAK_TASKS_ENV]: value });
-    const config = await service.getOffPeakClientConfig();
-    assert.equal(config.enabled, expected, `${JSON.stringify(value)} 的判定`);
-  }
-});
-
-test("闲时任务：白名单为空 → 关闭（曝光开也建不出任务，不能放行一个空入口）", async () => {
-  const service = createService({ [QUIN_OFF_PEAK_TASKS_ENV]: "1" }, EMPTY_MODEL_SELECTION_VIEW);
-  const config = await service.getOffPeakClientConfig();
-  assert.equal(config.enabled, false);
-  assert.deepEqual(config.modelSelectionView.providers, []);
-});
-
-test("闲时任务：模型端口读失败 → 不抛，按空白名单收敛为关闭", async () => {
+test("闲时任务已下线：模型端口读失败也不抛，白名单收敛为空", async () => {
   const service = createLocalFeatureConfigService({
     env: { [QUIN_OFF_PEAK_TASKS_ENV]: "1" },
     resolveModelSelectionView: async () => {
@@ -107,12 +92,13 @@ test("闲时任务：模型端口读失败 → 不抛，按空白名单收敛为
   assert.deepEqual(config.modelSelectionView.providers, []);
 });
 
-test("动态工作流：未设 QUIN_DYNAMIC_WORKFLOW_MODE → 缺省 disabled/default", async () => {
+test("动态工作流：未设 env → 本机缺省 offer=onDemand，默认可见", async () => {
   const service = createService({});
   assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
-    enabled: false,
-    mode: "disabled",
+    enabled: true,
+    mode: "onDemand",
     source: "default",
+    offeredMode: "onDemand",
   });
 });
 
@@ -128,19 +114,73 @@ test("动态工作流：合法取值域 → override 快照（只有 disabled �
       enabled,
       mode,
       source: "override",
+      offeredMode: mode,
     });
   }
 });
 
-test("动态工作流：非法值 / 空值 → 回落缺省且不抛", async () => {
+test("动态工作流：非法值 / 空值 → 回落本机缺省且不抛", async () => {
   for (const value of ["alwayson", "on", "enabled", "", "   ", "1"]) {
     const service = createService({ [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: value });
     assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
-      enabled: false,
-      mode: "disabled",
+      enabled: true,
+      mode: "onDemand",
       source: "default",
+      offeredMode: "onDemand",
     });
   }
+});
+
+test("动态工作流：用户选择覆盖 offer，并保留 offeredMode 供设置页显示默认项", async () => {
+  const service = createService({}, MODEL_SELECTION_VIEW_WITH_MODELS, {
+    userWorkflowMode: "alwaysOn",
+  });
+  assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
+    enabled: true,
+    mode: "alwaysOn",
+    source: "default",
+    offeredMode: "onDemand",
+    userMode: "alwaysOn",
+  });
+});
+
+test("动态工作流：用户选择不能把未提供的功能打开", async () => {
+  const service = createService(
+    { [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: "disabled" },
+    MODEL_SELECTION_VIEW_WITH_MODELS,
+    { userWorkflowMode: "alwaysOn" },
+  );
+  assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
+    enabled: false,
+    mode: "disabled",
+    source: "override",
+    offeredMode: "disabled",
+  });
+});
+
+test("动态工作流：用户选择 disabled 时仍保留 offer，设置页仍可见", async () => {
+  const service = createService({}, MODEL_SELECTION_VIEW_WITH_MODELS, {
+    userWorkflowMode: "disabled",
+  });
+  assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
+    enabled: false,
+    mode: "disabled",
+    source: "default",
+    offeredMode: "onDemand",
+    userMode: "disabled",
+  });
+});
+
+test("动态工作流：用户选择读取失败 → 跟随 offer，不把功能关掉", async () => {
+  const service = createService({}, MODEL_SELECTION_VIEW_WITH_MODELS, {
+    failUserReads: true,
+  });
+  assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
+    enabled: true,
+    mode: "onDemand",
+    source: "default",
+    offeredMode: "onDemand",
+  });
 });
 
 test("forceRefresh 不改变结果：本地口径没有可绕过的缓存", async () => {
@@ -148,8 +188,10 @@ test("forceRefresh 不改变结果：本地口径没有可绕过的缓存", asyn
   const service = createService(
     { [QUIN_OFF_PEAK_TASKS_ENV]: "1", [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: "alwaysOn" },
     MODEL_SELECTION_VIEW_WITH_MODELS,
-    () => {
-      reads += 1;
+    {
+      onRead: () => {
+        reads += 1;
+      },
     },
   );
   const offPeak = await service.getOffPeakClientConfig();

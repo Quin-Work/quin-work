@@ -432,9 +432,7 @@ const E2E_PROVIDER_PRESETS = {
   },
 } as const;
 type E2EProviderPresetName = keyof typeof E2E_PROVIDER_PRESETS;
-const upstreamE2EContextWindowOverride = readPositiveIntegerEnv(
-  "QUIN_E2E_UPSTREAM_CONTEXT_WINDOW",
-);
+const upstreamE2EContextWindowOverride = readPositiveIntegerEnv("QUIN_E2E_UPSTREAM_CONTEXT_WINDOW");
 const upstreamE2EMaxOutputTokensOverride = readPositiveIntegerEnv(
   "QUIN_E2E_UPSTREAM_MAX_OUTPUT_TOKENS",
 );
@@ -2497,7 +2495,7 @@ async function startDynamicWorkflowConfigE2EMock(specs: string[] = []) {
     await stopDynamicWorkflowConfigE2EMock();
     dynamicWorkflowConfigMockServer = await startDynamicWorkflowConfigMockServer(scenario);
   }
-  applyDynamicWorkflowConfigMockEnv(process.env, dynamicWorkflowConfigMockServer.baseUrl);
+  applyDynamicWorkflowConfigMockEnv(process.env, dynamicWorkflowConfigMockServer.baseUrl, scenario);
 }
 
 async function stopDynamicWorkflowConfigE2EMock() {

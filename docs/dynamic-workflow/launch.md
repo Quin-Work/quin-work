@@ -2413,9 +2413,9 @@ key: the standalone CLI does not read `/client/configs`. Its mode comes from the
 
 ```
 Host (packages/services)
-  BigModelCodingPlanSubscriptionProvider.getDynamicWorkflowClientConfig()
-    ← the cached /client/configs snapshot (1 h TTL, forceRefresh bypasses it)
-    ← QUIN_DYNAMIC_WORKFLOW_MODE (local override, see below)
+  localFeatureConfigService.getDynamicWorkflowClientConfig()
+    ← QUIN_DYNAMIC_WORKFLOW_MODE (deployment override, see below)
+    ← DEFAULT_LOCAL_DYNAMIC_WORKFLOW_OFFER_MODE = "onDemand" when unset or invalid
     → the offer: { offeredMode, source }                     (latched once per Host process)
   settings.dynamicWorkflowMode (the user's choice, absent = follow the offer)
     ← local and standalone-server Hosts: their own settings file, read at each use
@@ -2427,7 +2427,7 @@ Host (packages/services)
       │   and on every session/create, session/resume, v4 createSession:
       │      dynamicWorkflowEnabled: true, dynamicWorkflowMode         (only when enabled)
       │
-      └─► ICodingPlanSubscriptionService.getDynamicWorkflowClientConfig  (RPC to the renderer)
+      └─► ILocalFeatureConfigService.getDynamicWorkflowClientConfig  (RPC to the renderer)
              → the automations page and the run pane read `enabled` (effective)
              → the Settings row reads `offeredMode` and `mode`
 
@@ -2441,18 +2441,16 @@ CLI (apps/quin-cli, protocol server mode)
     → disabled only: the bundled `dynamic-workflows` SKILL.md is excluded from skill discovery
 ```
 
-The Host is the single owner of the decision, and it reads the server once per Host process:
-the first workspace client start awaits the snapshot and latches the offer, and every later
-policy sync, session create and resume in that process reuses it. The user's choice is not
-latched: it is applied to the latched offer at every use. A server flip therefore
-takes effect at the next app start, the same rule as the desktop context prompt gray. The
-latch is what keeps a session create from waiting on a network timeout when the machine is
-offline; the cost is that a Host that started offline stays disabled until restart. The
-provider's own 1 h envelope cache and `forceRefresh` serve the renderer's refresh, not the
-CLI gate. Remote Hosts over SSH, WSL and Docker evaluate the key themselves through their own
-`/client/configs` request, so a remote machine that cannot reach the server is disabled
-unless the override reaches it (below). The CLI never reads the key or the override;
-it only consumes what the Host sends, the way `offPeakToolEnabled` works. Old CLIs that do
+The Host is the single owner of the decision, and it reads the deployment override once per
+Host process: the first workspace client start latches the offer, and every later policy
+sync, session create and resume in that process reuses it. There is no network call and no
+TTL: an unset or invalid `QUIN_DYNAMIC_WORKFLOW_MODE` means the local default `onDemand`,
+while an explicit `disabled` is a deployment-level kill switch. The user's choice is not
+latched: it is applied to the latched offer at every use. Remote Hosts over SSH, WSL and
+Docker receive the key through `pickRemoteRuntimeEnv`; their user choice is pushed by the
+desktop (see "The user's choice"), so their own settings file cannot override it. The CLI
+never reads the key or the override; it only consumes what the Host sends, the way
+`offPeakToolEnabled` works. Old CLIs that do
 not know the policy method answer method-not-found, which the Host logs and ignores, and
 their `z.object` schemas drop the unknown session flag, so the pairing degrades to disabled.
 A workspace's live sessions keep the tool surface they started with; the flag is read on
@@ -2474,8 +2472,8 @@ is necessarily on, since a child only exists under a run.
 
 ### On demand: activation
 
-Status: specified, implementation pending. `onDemand` keeps every door of `alwaysOn` and
-defers only what the model sees. A session born under it registers its built-in tools with
+Status: implemented. `onDemand` is the local default offer and keeps every door of
+`alwaysOn`, deferring only what the model sees. A session born under it registers its built-in tools with
 the ten workflow tools left out and the `Agent`/`Task` descriptions without their
 CreateWorkflow line, exactly as `disabled` does; unlike `disabled`, the `/workflow` command
 stays in the slash catalog, the composer keeps its plus-menu and `/` panel entries, the
@@ -2629,15 +2627,22 @@ the same automations page.
 
 One environment variable, `QUIN_DYNAMIC_WORKFLOW_MODE`, read by the Host resolver before any
 network call. When it holds one of the three values the resolver returns it with
-`source: "override"` and skips the fetch, so there is no TTL and no first-Host race. Desktop
-Main is the gatekeeper: in `buildHostProcessEnv` it always writes or deletes the key before
-the Host starts, never passes it through untouched, so the Host trusts whatever it sees.
+`source: "override"` and skips the fetch, so there is no TTL and no first-Host race. When it is
+absent or invalid, the Host falls back to the local default offer `onDemand`
+(`DEFAULT_LOCAL_DYNAMIC_WORKFLOW_OFFER_MODE`): the official gray key is gone and the execution
+path is entirely local. Desktop Main only drops invalid values; valid values pass through in
+every build, so an explicit `disabled` stays a deployment-level kill switch.
 
 | Build | What Main writes into the Host env | Effect |
 |---|---|---|
 | unpackaged dev (`pnpm dev:desktop`) | the developer's shell value, if it is one of the three | any mode, for hand testing |
-| packaged preview (`QUIN_PRODUCT_FLAVOR === "preview"`, production backend) | the literal `alwaysOn` | preview users always have the feature; the server key is ignored |
-| packaged production | nothing; an inherited value is removed | the override cannot work |
+| packaged preview (`QUIN_PRODUCT_FLAVOR === "preview"`, production backend) | the shell value, if valid | same as dev |
+| packaged production | the shell value, if valid | `disabled` still turns the feature off for the deployment |
+
+The user's choice lives in `AppSettings.dynamicWorkflowMode`. Under local settings authority
+(desktop-local and standalone server) the Host reads that setting directly and applies it on
+top of the offer; a remote Host attached to a desktop uses the value pushed by the desktop
+instead, so its own settings file cannot override the user's choice.
 
 Remote Hosts started over SSH, WSL and Docker receive the same value through
 `pickRemoteRuntimeEnv`, so a preview build's remote workspaces match its local ones. The Web
@@ -2691,17 +2696,17 @@ What the terminal shows under `disabled`:
 
 | ID | Setup → action → assertion |
 |---|---|
-| DWG-01 | `resolveDynamicWorkflowClientConfig`: remote `{mode:"alwaysOn"}` → enabled/remote; remote absent, `null`, or `{mode:"bogus"}` → disabled/default; env override set → override wins over remote; `onDemand` → enabled with `mode` preserved as `onDemand` |
+| DWG-01 | `localFeatureConfigService.getDynamicWorkflowClientConfig`: unset or invalid env → offer `onDemand`/default; valid env → override wins; the user's mode applies only when the offer is enabled and cannot open a `disabled` offer. (`resolveDynamicWorkflowClientConfig` keeps its fail-closed `disabled` remote default for the legacy remote path only) |
 | DWG-02 | Host: policy sync sent with `enabled:true` and `mode` only when the snapshot is enabled; method-not-found from the CLI is ignored; create/resume/v4 createSession carry `dynamicWorkflowEnabled:true` and `dynamicWorkflowMode` only when enabled and omit both otherwise |
 | DWG-03 | CLI protocol server: no flag → none of the ten tools registered, `workflow` absent from the slash catalog, `/workflow` not expanded; flag on with mode absent or `alwaysOn` → all ten registered from the first request and the catalog pins `workflow` after `goal`; the legacy `Workflow` tool unaffected either way |
 | DWG-03b | CLI: the built-in tool set is registered from two places, session start and the embedded-search branch refresh (`refreshBranchAwareBuiltInTools`); both derive the gate from the same helper, so a disabled session stays without the ten tools after the refresh. Regression from the first real-app test, where the refresh re-added them |
 | DWG-03c | CLI: a protocol session with the gate off (which includes the server key being absent) gets an `Agent` tool description with no reference to CreateWorkflow; a session with the gate on, and a runtime where the config field is never set, keep the line |
 | DWG-04 | Core: a runtime whose config sets neither field (a subagent child, an in-process embedder) registers every tool; unset means on in core only. The standalone CLI never relies on it: without `--workflow-mode` the TUI and headless write `dynamicWorkflowEnabled: false`, and an absent server key always means off |
 | DWG-04b | Headless `-p` / `--prompt` / `--target`: `--resume` and `--continue` take the pair from this invocation's `--workflow-mode` (absent → disabled), never from the resumed session; an explicit `--disallowed-tools CreateWorkflow` still removes the tool under `alwaysOn`; `app-server --stdio` / `agent-server --stdio` receive no workflow field from the CLI entry |
-| DWG-05 | Desktop Main `buildHostProcessEnv`: dev + shell `disabled` → Host env `disabled`; dev + shell garbage → key absent; packaged preview + shell `disabled` → Host env `alwaysOn`; packaged production + shell `alwaysOn` → key absent |
+| DWG-05 | Desktop Main `buildHostProcessEnv`: any build + shell `disabled` → Host env `disabled`; any build + shell garbage or absent → key absent; packaged production + shell `alwaysOn` → Host env `alwaysOn` (valid values pass through in every build; `disabled` remains a deployment-level kill switch) |
 | DWG-06 | `pickRemoteRuntimeEnv` forwards the key when set |
 | DWG-07 | UI, disabled: automations page shows a plain 「自动化」 title and no workflow tab; a navigation request for the workflow tab lands on automations; the run pane, the transcript card and the digest of an existing run render but offer no Resume. Enabled: unchanged from before |
-| DWG-08 | Desktop E2E against a mock `/client/configs`: `disabled` → plus menu has no 「工作流」, `/` panel has no `workflow`, automations page has no tab; `alwaysOn` and `onDemand` → all three present |
+| DWG-08 | Desktop E2E with `QUIN_DYNAMIC_WORKFLOW_MODE=disabled` as the deployment-level kill switch: plus menu has no 「工作流」, `/` panel has no `workflow`, automations page has no tab; with the key unset (local default `onDemand`) or `alwaysOn` → all three present |
 | DWG-09 | CLI protocol server, mode `onDemand`: the session starts with none of the ten tools and an `Agent` description without the CreateWorkflow line, while `workflow` is in the slash catalog and the `dynamic-workflows` skill is discoverable; submitting `/workflow …` activates before the turn's first model request, which carries all ten tools and the restored `Agent` line; the `runtime/dynamic_workflow_activation` entry is persisted; a later branch refresh keeps the ten; a second `/workflow` changes nothing; a prose request without the command leaves the surface as it was |
 | DWG-10 | CLI resume, mode `onDemand`: a session with the activation entry has the ten tools before its first turn; a session without the entry but with a persisted `/workflow` user message, or a persisted `CreateWorkflow` (any of the ten) tool call, is activated on resume and gains the entry; a session with neither stays deferred. Mode `alwaysOn`: activated regardless |
 | DWG-11 | v4 `resumeWorkflowRun` / `amendWorkflowRunSettings` accepted on an unactivated `onDemand` session, and a saved workflow launched into it from the hub, activate it before the following turn is queued; a rejected command activates nothing |

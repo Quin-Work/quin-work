@@ -186,7 +186,7 @@ function resolveAssistantName(
   const setting = fromSetting?.trim();
   if (setting) return { value: setting, source: "setting" };
   if (fromFile) return { value: fromFile, source: "file" };
-  // 助手名有默认值「小囊」：产品自己的名字不算"编造"（FR-19.1）。
+  // 助手名有产品默认值（DEFAULT_ASSISTANT_NAME）：产品自己的名字不算"编造"（FR-19.1）。
   return { value: DEFAULT_ASSISTANT_NAME, source: "default" };
 }
 

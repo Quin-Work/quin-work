@@ -81,7 +81,7 @@ test("ghost key 是「ghost:」前缀加 provider、reason 与 identity", () => 
 test("ghost identity 先 trim 再 URI 编码", () => {
   assert.equal(buildGhostSupplierIdentity("abc"), "abc");
   assert.equal(buildGhostSupplierIdentity("  abc  "), "abc");
-  assert.equal(buildGhostSupplierIdentity("\t\n 小囊 \n"), "%E9%B8%BE");
+  assert.equal(buildGhostSupplierIdentity("\t\n 小囊 \n"), "%E5%B0%8F%E5%9B%8A");
   assert.equal(buildGhostSupplierIdentity("a/b c"), "a%2Fb%20c");
 });
 
@@ -99,8 +99,8 @@ test("ghost identity 的 160 上限作用在编码后长度：恰好 160 保留�
   assert.equal(buildGhostSupplierIdentity(ascii161), "hash=d65c9e8c8881");
 
   // 中文编码后每字 9 字节：17 字 + 7 个 ASCII 恰好编码为 160，再加 1 个字符就越界。
-  const encoded160 = "小囊".repeat(17) + "abc1234";
-  const encoded161 = "小囊".repeat(17) + "abc12345";
+  const encoded160 = "小".repeat(17) + "abc1234";
+  const encoded161 = "小".repeat(17) + "abc12345";
   assert.equal(encodeURIComponent(encoded160).length, 160);
   assert.equal(buildGhostSupplierIdentity(encoded160), encodeURIComponent(encoded160));
   assert.match(buildGhostSupplierIdentity(encoded161), /^hash=[0-9a-f]{12}$/);

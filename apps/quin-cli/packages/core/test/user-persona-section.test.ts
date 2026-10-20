@@ -14,9 +14,8 @@ import { buildUserPersonaSection } from "../src/context/sections/user-persona.js
  */
 
 test("两个名字的默认值刻意不对称：助手名有默认「Quin」，用户称呼绝不凭空编", () => {
-  // FR-19.1：助手名默认 "Quin"（packages/shared/src/persona.ts 的 DEFAULT_ASSISTANT_NAME，
-  // 品牌迁移轮次 2：「小囊」为 Luan 时代旧名，已随迁移统一为 "Quin"）——所以**即使一个字段
-  // 都没配**，段落里也有名字行。
+  // FR-19.1：助手名默认 "Quin"（packages/shared/src/persona.ts 的 DEFAULT_ASSISTANT_NAME）——
+  // 所以**即使一个字段都没配**，段落里也有名字行。
   const blank = buildUserPersonaContent(undefined);
   assert.match(blank, /Introduce yourself as "Quin"/);
 

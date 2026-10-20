@@ -278,11 +278,11 @@ async function selectOffPeakReasoning(): Promise<void> {
   await clickTestIdByWebDriver(testId(TID_CHAT_THOUGHT_LEVEL_SELECT_ITEM, "high"));
 }
 
-/** Settings header 中的 Automations breadcrumb 是编辑详情返回列表的真实入口。 */
+/** Settings header 中的「定时任务」breadcrumb 是编辑详情返回列表的真实入口。 */
 async function clickAutomationsBreadcrumbBack(): Promise<void> {
   const buttons = await browser.$$("nav[aria-label] button");
   for (const button of buttons) {
-    if (/Automations|自动化/u.test(await button.getText())) {
+    if (/Scheduled tasks|Automations|定时任务|自动化/u.test(await button.getText())) {
       await button.click();
       return;
     }

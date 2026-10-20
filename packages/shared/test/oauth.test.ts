@@ -244,8 +244,9 @@ test("JWT 过期判定：base64url 变体、带填充的标准 base64 与多字�
   }
 
   const paddedSegment = tokenOf({ n: "小囊", exp: expSeconds }, "base64").split(".")[1] ?? "";
+  // 「带填充的标准 base64」的关键是 `=` 与标准字符集；`+` 是否出现取决于具体字节，不能硬编码。
   assert.ok(
-    paddedSegment.endsWith("=") && paddedSegment.includes("+"),
+    paddedSegment.endsWith("=") && /^[A-Za-z0-9+/]+={1,2}$/u.test(paddedSegment),
     `样本需为带填充的标准 base64：${paddedSegment}`,
   );
   assert.deepEqual(resolveJwtExpiration(`header.${paddedSegment}.signature`, NOW), {

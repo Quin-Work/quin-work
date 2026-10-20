@@ -10,17 +10,23 @@ export const DYNAMIC_WORKFLOW_MODES = ["disabled", "onDemand", "alwaysOn"] as co
 export type DynamicWorkflowMode = (typeof DYNAMIC_WORKFLOW_MODES)[number];
 
 /**
- * 本地覆盖用的环境变量。语义按构建档位分三层，由 Desktop main 在 fork Host 前**改写或删除**
+ * 本地覆盖用的环境变量。语义由 Desktop main 在 fork Host 前决定
  * （desktopRuntimeEnv.ts 的 buildHostProcessEnv），Host 只消费不再分辨来源：
- *   - 未打包 dev：透传开发者 shell 里的合法取值；
- *   - 打包 preview：固定写入 `alwaysOn`，忽略 shell；
- *   - 打包 production：删除继承值，永不写入。
+ *   - 合法的继承值原样下发；非法或未设则不写入（Host 落到本机缺省 offer）；
+ *   - 显式 `disabled` 仍是部署级关闭开关。
  * 没有 main 的 Web/server Host 直接读进程环境（运维/开发者设置）。
  */
 export const QUIN_DYNAMIC_WORKFLOW_MODE_ENV = "QUIN_DYNAMIC_WORKFLOW_MODE";
 
 /** 服务端缺省、格式非法或请求失败时的取值：fail-closed，与闲时任务灰度一致。 */
 export const DEFAULT_DYNAMIC_WORKFLOW_MODE: DynamicWorkflowMode = "disabled";
+
+/**
+ * 本机/自托管部署的缺省 offer。与 `DEFAULT_DYNAMIC_WORKFLOW_MODE` 区分：
+ * 前者是**远端灰度读取失败**的 fail-closed 缺省；后者是官方灰度下线后，
+ * 本机有能力自行承载该功能时的缺省。执行链路完全本地，因此默认提供。
+ */
+export const DEFAULT_LOCAL_DYNAMIC_WORKFLOW_OFFER_MODE: DynamicWorkflowMode = "onDemand";
 
 export function normalizeDynamicWorkflowMode(value: unknown): DynamicWorkflowMode | undefined {
   if (typeof value !== "string") return undefined;

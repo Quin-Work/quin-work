@@ -64,7 +64,7 @@ test("current Project Memory catalog and files remain readable", async () => {
   }
 });
 
-test("opening the task index leaves retired ACP IDs and user rows untouched", async () => {
+test("opening the task index migrates retired ACP IDs to the real session id", async () => {
   const dir = await mkdtemp(join(tmpdir(), "quin-acp-index-"));
   const path = join(dir, "tasks.sqlite");
   const repo = new TaskIndexRepo(path);
@@ -85,8 +85,10 @@ test("opening the task index leaves retired ACP IDs and user rows untouched", as
     const reopened = new DatabaseSync(path);
     try {
       const row = reopened.prepare("SELECT task_id, acp_session_id FROM tasks").get();
-      assert.equal(row?.task_id, meta.taskId);
-      assert.equal(row?.acp_session_id, "session-example");
+      // v3.15.1 的修复：索引行迁到真实 session id，避免 read/send/subscribe 到处双 ID 兜底；
+      // 旧的 acp_session_id 列在迁移后清空，不留下第二份身份。
+      assert.equal(row?.task_id, "session-example");
+      assert.equal(row?.acp_session_id, null);
     } finally {
       reopened.close();
     }
@@ -96,7 +98,7 @@ test("opening the task index leaves retired ACP IDs and user rows untouched", as
   }
 });
 
-test("missing sessions report the owner error even when a valid ACP snapshot exists", async () => {
+test("missing sessions fall back to the legacy snapshot, and surface the owner error without one", async () => {
   const dir = await mkdtemp(join(tmpdir(), "quin-acp-snapshot-"));
   setDataBaseDir(dir);
   const path = getLegacyTaskSessionSnapshotPath(meta.workspacePath, meta.taskId);
@@ -128,12 +130,18 @@ test("missing sessions report the owner error even when a valid ACP snapshot exi
   });
   try {
     for (const clientMode of ["desktop-continuous", "web-remote-replayable"] as const) {
-      await assert.rejects(
-        service.getTaskSnapshot({ ...meta, clientMode }),
-        (error) => error === ownerError,
-      );
+      // owner 报会话缺失时，合法的 legacy 快照是可读来源：快照收敛优先，不能被错误吞掉。
+      const snapshot = await service.getTaskSnapshot({ ...meta, clientMode });
+      assert.equal(snapshot?.meta.taskId, meta.taskId);
     }
     assert.equal(await readFile(path, "utf8"), content);
+
+    // 没有 legacy 快照时，owner 错误必须原样抛出，不能被静默吞掉。
+    await rm(path);
+    await assert.rejects(
+      service.getTaskSnapshot({ ...meta, clientMode: "desktop-continuous" }),
+      (error) => error === ownerError,
+    );
   } finally {
     service.disposeAll();
     setDataBaseDir(null);

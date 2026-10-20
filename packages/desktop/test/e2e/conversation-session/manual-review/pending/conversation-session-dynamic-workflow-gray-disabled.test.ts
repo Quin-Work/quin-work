@@ -22,10 +22,10 @@ import {
 } from "../../../helpers/dynamic-workflow-gray.js";
 import { TID_SETTINGS_DYNAMIC_WORKFLOW_MODE_TRIGGER } from "@quin/shared";
 
-// DWG-08（disabled 档）：服务端 /client/configs 不下发 dynamicWorkflow key，
+// DWG-08（disabled 档）：部署级 QUIN_DYNAMIC_WORKFLOW_MODE=disabled（kill switch），
 // 三个入口必须同时消失——`+` 菜单的「工作流」、`/` 面板的 workflow、自动化页的「工作流」标签。
-// 服务端形状由 dynamic-workflow-config-mock-server.ts 按本文件名选档；
-// 契约见 docs/dynamic-workflow/launch.md「Gray release: the `dynamicWorkflow` feature key」。
+// 档位由 dynamic-workflow-config-mock-server.ts 按本文件名写入 worker 环境；
+// 契约见 docs/dynamic-workflow/launch.md「The local override」与 DWG-08。
 // E2E_DWF_GRAY：只读入口，不发送 prompt；空 provider fixture 是有意的合同。
 describe("动态工作流灰度未命中（disabled）", () => {
   before(async () => {
@@ -44,15 +44,11 @@ describe("动态工作流灰度未命中（disabled）", () => {
   it("DWG-08 关闭时 + 菜单、/ 面板与自动化页都没有工作流入口", async function () {
     this.timeout(180000);
 
-    // 0) 先证明 Host 确实从 case-local 网关取过灰度快照，且这一档没有下发 key。
-    //    否则后面的三个「缺席」断言可能只是证明 app 根本没连上这台 mock。
+    // 0) 部署级 kill switch 由 worker 环境写入，Host 的 offer 直接来自它。
+    //    仍确认 case-local 网关是本轮配置源（其它消费者会请求 /client/configs）。
     const status = await readDynamicWorkflowGrayMockStatus();
     expect(status.scenario).toBe("disabled");
-    expect(status.mode).toBe(null);
-    await browser.waitUntil(
-      async () => (await readDynamicWorkflowGrayMockStatus()).configRequests > 0,
-      { timeout: 60000, timeoutMsg: "Host 没有向 case-local 配置网关请求 /client/configs" },
-    );
+    expect(process.env.QUIN_DYNAMIC_WORKFLOW_MODE).toBe("disabled");
 
     // 1) `/` 面板：catalog 已送达（goal 在场）但 workflow 被整条剔除。
     const slashIds = await openSlashPanelWithCatalogReady();

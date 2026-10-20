@@ -6,9 +6,18 @@ import { resolveWorkspaceKey, type GitChangeSourceId, type WorkspacePurpose } fr
 import { useQuinStore } from "@/store/StoreProvider.js";
 import {
   LIBRARY_ADD_TO_TASK_EVENT,
+  LIBRARY_AI_EDIT_EVENT,
+  LIBRARY_BATCH_ADD_TO_TASK_EVENT,
+  LIBRARY_VISUALIZE_EVENT,
+  buildLibraryAiEditPrompt,
   buildLibraryFolderPrompt,
   buildLibraryRevisionPrompt,
+  buildLibraryVisualizePrompt,
+  createTaskFromLibraryBatch,
   type LibraryAddToTaskPayload,
+  type LibraryAiEditPayload,
+  type LibraryBatchAddToTaskPayload,
+  type LibraryVisualizePayload,
 } from "@/library/libraryTaskBridge.js";
 import { getVisibleTaskMetas, useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { useTaskQueryCacheStore } from "@/store/taskQueryCacheStore.js";
@@ -658,6 +667,81 @@ export function App({
     };
     window.addEventListener(LIBRARY_ADD_TO_TASK_EVENT, handler);
     return () => window.removeEventListener(LIBRARY_ADD_TO_TASK_EVENT, handler);
+  }, [handleCreateTaskIfWritable, services, workspaceAbsPath]);
+
+  // 资料库 AI 编辑：把选区与指令带入新任务，由 Agent 返回修改后的文本。
+  useEffect(() => {
+    const handler = (event: Event): void => {
+      const payload = (event as CustomEvent<LibraryAiEditPayload>).detail;
+      if (!payload || !payload.selection.trim()) return;
+      event.preventDefault();
+      handleCreateTaskIfWritable({
+        initialPrompt: buildLibraryAiEditPrompt(payload),
+        targetWorkspace: { workspacePath: workspaceAbsPath },
+      });
+    };
+    window.addEventListener(LIBRARY_AI_EDIT_EVENT, handler);
+    return () => window.removeEventListener(LIBRARY_AI_EDIT_EVENT, handler);
+  }, [handleCreateTaskIfWritable, workspaceAbsPath]);
+
+  // 资料库「一键可视化」：固化当前条目的修订，并创建以可视化为目标的新任务。
+  useEffect(() => {
+    const handler = (event: Event): void => {
+      const payload = (event as CustomEvent<LibraryVisualizePayload>).detail;
+      if (!payload) return;
+      event.preventDefault();
+      void (async () => {
+        const library = services.libraryService;
+        if (!library) return;
+        try {
+          const { revisionId, text } = await library.snapshotRevision({
+            itemId: payload.entryId,
+          });
+          handleCreateTaskIfWritable({
+            initialPrompt: buildLibraryVisualizePrompt({
+              name: payload.name,
+              revisionId,
+              text,
+            }),
+            targetWorkspace: { workspacePath: workspaceAbsPath },
+          });
+        } catch (error) {
+          logger.warn("[App] 资料库一键可视化失败", error);
+        }
+      })();
+    };
+    window.addEventListener(LIBRARY_VISUALIZE_EVENT, handler);
+    return () => window.removeEventListener(LIBRARY_VISUALIZE_EVENT, handler);
+  }, [handleCreateTaskIfWritable, services, workspaceAbsPath]);
+
+  // 资料库多选「添加到任务」：逐条固化修订后只创建一个任务（不是每条一个任务）。
+  useEffect(() => {
+    const handler = (event: Event): void => {
+      const payload = (event as CustomEvent<LibraryBatchAddToTaskPayload>).detail;
+      if (!payload || payload.entries.length === 0) return;
+      event.preventDefault();
+      void (async () => {
+        const library = services.libraryService;
+        if (!library) return;
+        try {
+          // 逐条固化修订后只回调一次，确保多选只创建一个任务。
+          await createTaskFromLibraryBatch({
+            entries: payload.entries,
+            library,
+            onCreateTask: (initialPrompt) => {
+              handleCreateTaskIfWritable({
+                initialPrompt,
+                targetWorkspace: { workspacePath: workspaceAbsPath },
+              });
+            },
+          });
+        } catch (error) {
+          logger.warn("[App] 资料库批量添加到任务失败", error);
+        }
+      })();
+    };
+    window.addEventListener(LIBRARY_BATCH_ADD_TO_TASK_EVENT, handler);
+    return () => window.removeEventListener(LIBRARY_BATCH_ADD_TO_TASK_EVENT, handler);
   }, [handleCreateTaskIfWritable, services, workspaceAbsPath]);
   const handleToggleTerminalIfWritable = useCallback(() => {
     if (!workspaceReadOnlyReason) {

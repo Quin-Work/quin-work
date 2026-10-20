@@ -7,11 +7,11 @@ import {
 } from "@/settings/automationTemplateCatalog.js";
 
 describe("Automations terminology", () => {
-  it("localizes the top-level area as Automations / 自动化", () => {
-    expect(enUS["workspace.openScheduledSettings"]).toBe("Automations");
-    expect(enUS["settings.automations.title"]).toBe("Automations");
-    expect(zhCN["workspace.openScheduledSettings"]).toBe("自动化");
-    expect(zhCN["settings.automations.title"]).toBe("自动化");
+  it("localizes the sidebar entry and top-level title as Scheduled tasks / 定时任务", () => {
+    expect(enUS["workspace.openScheduledSettings"]).toBe("Scheduled tasks");
+    expect(enUS["settings.automations.title"]).toBe("Scheduled tasks");
+    expect(zhCN["workspace.openScheduledSettings"]).toBe("定时任务");
+    expect(zhCN["settings.automations.title"]).toBe("定时任务");
   });
 
   it("keeps 定时任务 for the scheduled-task subtype", () => {

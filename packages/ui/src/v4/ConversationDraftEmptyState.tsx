@@ -6,7 +6,7 @@
  * 手机远控复用同一组件，但继续保留 20px 紧凑标题；桌面草稿首页才按标题自身宽度适配。
  */
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
-import emptyStateAnimationUrl from "@/assets/task-loop.webp";
+import emptyStateAnimationUrl from "@/assets/home-task-loop.webp";
 import { cn } from "@/components/lib/utils.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
@@ -246,22 +246,150 @@ export function ConversationDraftEmptyState({
   );
 }
 
+interface EmptyStateDecodedFrame {
+  image: CanvasImageSource & { close(): void };
+}
+
+interface EmptyStateImageDecoder {
+  tracks: {
+    ready: Promise<void>;
+    selectedTrack: { frameCount: number } | null;
+  };
+  decode(options: { frameIndex: number }): Promise<EmptyStateDecodedFrame>;
+  close(): void;
+}
+
+type EmptyStateImageDecoderConstructor = new (init: {
+  data: ArrayBuffer;
+  type: string;
+}) => EmptyStateImageDecoder;
+
+/**
+ * 找到动画所在页面的实际背景色。
+ *
+ * 透明 canvas 的空白区域在 Windows DWM 合成下可能残留上一层的低 alpha 像素
+ * （表现为左下角暗块）；每帧先用页面背景色铺底，就不再依赖窗口透明合成。
+ */
+function resolveAnimationBackground(canvas: HTMLCanvasElement): string {
+  let element: HTMLElement | null = canvas.parentElement;
+  while (element) {
+    const color = getComputedStyle(element).backgroundColor;
+    const isOpaque =
+      color !== "transparent" &&
+      color !== "rgba(0, 0, 0, 0)" &&
+      !/rgba\([^)]*,\s*0(?:\.0+)?\)$/u.test(color);
+    if (isOpaque) return color;
+    element = element.parentElement;
+  }
+  const bodyColor = getComputedStyle(document.body).backgroundColor;
+  return bodyColor && bodyColor !== "rgba(0, 0, 0, 0)" ? bodyColor : "#1a1a1c";
+}
+
+/**
+ * 用 canvas 逐帧播放 WebP 动画。
+ *
+ * 直接交给 `<img>` 播放时，WebP 帧切换可能把上一帧的低 alpha 像素残留在
+ * 合成层，表现为动画左下角的暗块（桌宠窗口此前有同样问题）。这里每帧
+ * 显式 `clearRect` 后再绘制，透明区域由 canvas 自己清空。
+ *
+ * 无 WebCodecs 的环境回退到原始 `<img>`，至少保留动画本身。
+ */
 function QuinEmptyStateLogo({ className }: { className?: string }) {
-  return (
-    <>
-      {/*
-       * 空态品牌形象换成「小囊」动画（task-loop.webp，78 帧循环）。
-       * 用户要求两种主题用同一个动画：webp 动画自带完整画面，`<img>` 原生循环播放，
-       * 不需要按主题切换资源，也不叠加任何遮罩（遮罩会让动画重复变淡）。
-       */}
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [useFallback, setUseFallback] = useState(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d", { alpha: true });
+    if (!canvas || !context) {
+      setUseFallback(true);
+      return;
+    }
+    const Decoder = (
+      window as unknown as { ImageDecoder?: EmptyStateImageDecoderConstructor }
+    ).ImageDecoder;
+    if (!Decoder) {
+      setUseFallback(true);
+      return;
+    }
+
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let decoder: EmptyStateImageDecoder | null = null;
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const run = async () => {
+      try {
+        const response = await fetch(emptyStateAnimationUrl);
+        if (!response.ok) throw new Error("empty-state animation fetch failed");
+        const data = await response.arrayBuffer();
+        decoder = new Decoder({ data, type: "image/webp" });
+        await decoder.tracks.ready;
+        const frameCount = Math.max(1, decoder.tracks.selectedTrack?.frameCount ?? 1);
+        let frame = 0;
+
+        const draw = async () => {
+          if (cancelled || !decoder) return;
+          try {
+            const decoded = await decoder.decode({ frameIndex: frame });
+            if (cancelled) {
+              decoded.image.close();
+              return;
+            }
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            // 用页面背景色铺满画布，避免透明区域触发 DWM 残留暗块。
+            context.fillStyle = resolveAnimationBackground(canvas);
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(decoded.image, 0, 0, canvas.width, canvas.height);
+            decoded.image.close();
+          } catch {
+            if (!cancelled) setUseFallback(true);
+            return;
+          }
+          if (reducedMotion) return;
+          frame = (frame + 1) % frameCount;
+          timer = setTimeout(() => {
+            void draw();
+          }, 1000 / 24);
+        };
+
+        void draw();
+      } catch {
+        if (!cancelled) setUseFallback(true);
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+      if (timer !== null) clearTimeout(timer);
+      decoder?.close();
+    };
+  }, []);
+
+
+  if (useFallback) {
+    return (
       <img
         aria-hidden="true"
-        // 动画是 240×240 方图。h-full w-full 会拉伸变形，必须 object-contain 等比居中。
         className={cn(className, "object-contain")}
         data-v4-draft-logo="brand"
         src={emptyStateAnimationUrl}
         alt=""
       />
-    </>
+    );
+  }
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={cn(className, "object-contain")}
+      data-v4-draft-logo="brand"
+      width={240}
+      height={240}
+    />
   );
 }

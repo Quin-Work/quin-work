@@ -129,11 +129,11 @@ export function UpdateStatusButton({
       aria-label={tooltipTitle}
       onClick={handleUpdateEntryClick}
       className={cn(
-        // 只把更新弹窗改成中性视觉，主页面更新入口要保留 success 色块，避免顶部状态提示变弱。
+        // 只把更新弹窗改成中性视觉，主页面更新入口用品牌蓝色块，避免顶部状态提示变弱。
         // 自动下载不会主动打开更新窗口；下载态入口必须保持可点，用户才能进入窗口取消下载。
         // xs button 的固定 h-5 和展开态固定宽度只适配默认字号，UI 字号调大后会裁切文案。
         // 改用最小高度配合内容宽度，默认仍保持紧凑，较大字号则由文字自然撑开按钮。
-        "h-auto min-h-5 gap-1 rounded-full py-0.5 font-medium leading-none text-ui-xs w-6 border-transparent bg-success text-success-foreground hover:bg-success/80 transition-all",
+        "h-auto min-h-5 gap-1 rounded-full py-0.5 font-medium leading-none text-ui-xs w-6 border-transparent bg-brand text-foreground-inverse hover:bg-brand/80 transition-all",
         dialogPhase !== "downloading" && expandWidthClass,
         className,
       )}

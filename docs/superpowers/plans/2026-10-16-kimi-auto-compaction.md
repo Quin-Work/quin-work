@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 将上游（ZCode 继承）的"仅长会话触发的保守自动压缩"升级为 Kimi-Code 的 Full Compaction 机制：双条件阈值触发、分语种 token 估算、真实用户消息按预算保留、恢复脚注（旁车 JSONL 可查证）、TODO 自动重挂、强化失败恢复。
+**Goal:** 将上游继承的"仅长会话触发的保守自动压缩"升级为 Kimi-Code 的 Full Compaction 机制：双条件阈值触发、分语种 token 估算、真实用户消息按预算保留、恢复脚注（旁车 JSONL 可查证）、TODO 自动重挂、强化失败恢复。
 
 **Architecture:** 不推倒现有压缩骨架（`compactActiveConversation` 执行链、CompactTimeline 事件、熔断器、provider usage 锚定全部保留），只替换/增强六个环节：token 估算口径（Task 1）、触发策略（Task 2）、提示词（Task 3）、系统注入源（Task 4）、上下文重建（Task 5+6）、恢复脚注（Task 7）与失败恢复（Task 8）。Auto / Reactive / Manual 三种触发统一切换到新机制（共用执行链，行为一致）。
 

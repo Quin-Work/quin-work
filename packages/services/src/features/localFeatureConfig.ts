@@ -24,7 +24,8 @@ export interface OffPeakClientConfig {
 
 export interface ILocalFeatureConfigService {
   /**
-   * 闲时任务曝光开关与模型白名单。**永不抛错**：读不到模型视图时按空白名单收敛（关闭）。
+   * 闲时任务曝光开关与模型白名单。**永不抛错**：读不到模型视图时按空白名单收敛。
+   * `enabled` 只表示入口是否展示；创建仍由白名单与 Coding Plan 支持共同校验。
    * forceRefresh 保留在签名里（入口打开时的补拉语义），本地读环境变量没有可绕过的缓存。
    */
   getOffPeakClientConfig(options?: { forceRefresh?: boolean }): Promise<OffPeakClientConfig>;

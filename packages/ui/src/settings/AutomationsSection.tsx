@@ -296,9 +296,7 @@ function automationPromptSummary(prompt: string): string {
   return normalized.length > 0 ? normalized : " ";
 }
 
-export function canRestartAutomation(
-  automation: Pick<QuinAutomation, "lifecycleStatus">,
-): boolean {
+export function canRestartAutomation(automation: Pick<QuinAutomation, "lifecycleStatus">): boolean {
   return automation.lifecycleStatus === "failed";
 }
 
@@ -613,9 +611,10 @@ export function AutomationsSection({
     return activeTab && isWorkspaceTab(activeTab) ? activeTab : undefined;
   });
   const currentWorkspaceIsRemote = isRemoteAutomationWorkspace(activeWorkspaceTab);
-  // 灰度中途翻转：只藏创建入口；有非终态存量仍展示并跑到终态。
-  const offPeakGrayEnabled = offPeakGrayConfig?.enabled === true;
-  const offPeakCreationEnabled = offPeakGrayEnabled && !currentWorkspaceIsRemote;
+  // 闲时任务依赖 Coding Plan 官方账号与闲时网关，Quin 不提供该能力：功能整体下线。
+  // 保留底层服务与历史数据，但不再渲染入口、模板与创建按钮。
+  const offPeakGrayEnabled = false;
+  const offPeakCreationEnabled = false;
   // 扫描全部 provider 会把未选中的 Coding Plan 当成当前执行凭证。
   // mock 演示字段仍可覆盖；真实路径只接受与当前 family/selectedKey 一致的脱敏 resolver 快照。
   const offPeakNoPlan =
@@ -623,8 +622,7 @@ export function AutomationsSection({
     (offPeakGrayConfig?.codingPlanActive === undefined &&
       !offPeakStoreLoading &&
       !isCurrentOffPeakCodingPlanSupported(offPeakCodingPlanSupport, sharedSettings));
-  const offPeakVisible =
-    !currentWorkspaceIsRemote && (offPeakGrayEnabled || offPeakTasks.length > 0);
+  const offPeakVisible = false;
   const hasAnyTasks = automations.length > 0 || offPeakTasks.length > 0;
   const visibleTabs = resolveVisibleAutomationTabs({
     hasAnyTasks,
@@ -1143,13 +1141,7 @@ export function AutomationsSection({
         toast(intl.formatMessage({ id: getAutomationRunNowToastId(result) }));
       }
     },
-    [
-      intl,
-      loadRuns,
-      onOpenSession,
-      runAutomationNow,
-      quinAgentService,
-    ],
+    [intl, loadRuns, onOpenSession, runAutomationNow, quinAgentService],
   );
 
   const handleDelete = useCallback(
@@ -1918,6 +1910,8 @@ export function AutomationsSection({
               {automationTemplates.loading && automationTemplates.scheduled.length === 0 ? (
                 <AutomationTemplateSkeletonGrid
                   label={intl.formatMessage({ id: "common.loading" })}
+                  columns={3}
+                  compact
                 />
               ) : automationTemplates.scheduled.length === 0 ? (
                 <div
@@ -1927,16 +1921,18 @@ export function AutomationsSection({
                   {intl.formatMessage({ id: "automations.templates.unavailable" })}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {/* 2026-10-20 产品确认：模板墙改为参考稿的紧凑三列卡片，
+                      图标与标题同行、描述单行截断，调度时间不再单独占一行。 */}
                   {automationTemplates.scheduled.map((template) => {
                     return (
                       <button
                         key={template.id}
                         type="button"
                         onClick={() => handleUseTemplate(template)}
-                        className="group flex min-h-[114px] flex-col gap-2 overflow-hidden rounded-xl border border-card-border bg-background p-3 text-start transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+                        className="flex min-h-[72px] w-full flex-col gap-2 overflow-hidden rounded-xl border border-card-border bg-card p-3 text-start transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
                       >
-                        <div className="flex min-w-0 items-center gap-1 text-foreground">
+                        <div className="flex min-w-0 items-center gap-2 text-foreground">
                           <span className="flex size-5 shrink-0 items-center justify-center">
                             <AutomationScheduledTemplateIcon
                               iconName={template.iconName}
@@ -1947,13 +1943,9 @@ export function AutomationsSection({
                             {resolveAutomationTemplateText(template.title, locale)}
                           </span>
                         </div>
-                        {/* Bug 原因：定时模板首次实现时把周期时间拼进标题行，和闲时模板的底部时间层级不一致。 */}
-                        <p className="line-clamp-2 flex-1 text-ui-base font-normal leading-5 text-foreground-subtle">
+                        <p className="line-clamp-1 text-ui-sm font-normal leading-5 text-foreground-subtle">
                           {resolveAutomationTemplateText(template.description, locale)}
                         </p>
-                        <div className="text-ui-base font-normal leading-5 text-foreground-subtle">
-                          {describeAutomationCardSchedule({ cronExpr: template.cronExpr }, intl)}
-                        </div>
                       </button>
                     );
                   })}

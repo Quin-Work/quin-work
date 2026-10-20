@@ -429,6 +429,11 @@ export interface AppSettings {
    * 提供的模式；只在功能已提供时生效。选回提供的模式时删除该字段，未改动的安装继续跟随服务端翻转。
    */
   dynamicWorkflowMode?: DynamicWorkflowMode;
+  /**
+   * 已下线：闲时任务依赖 Coding Plan 官方账号与闲时网关，Quin 不提供该能力。
+   * 字段仅为旧设置文件兼容保留，UI 不再读写。
+   */
+  offPeakTasksEnabled?: boolean;
   /** 已启用的内置 Agent CLI；UI 对外仍展示为“Install”，底层语义保持为启用内置能力。 */
   enabledBuiltinAgentCliProviders?: QuinProvider[];
   /** 设置页中每个 Provider Family 当前唯一的结构化连接选择。 */

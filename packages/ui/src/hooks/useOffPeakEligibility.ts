@@ -3,7 +3,10 @@ import type { AppSettings } from "@quin/shared";
 import { useServices } from "@/hooks/useServices.js";
 import { useOffPeakTaskStore } from "@/store/offPeakTaskStore.js";
 
-/** 两个闲时入口共享初始化/连接/Registry 通知边界，不在组件中另存资格。 */
+/**
+ * 闲时任务已下线，这里只保留任务历史的初始化与资格快照刷新；
+ * 不再监听设置开关（设置页开关已移除）。
+ */
 export function useOffPeakEligibility(
   settings: AppSettings | null | undefined,
   registryRevision: number | undefined,

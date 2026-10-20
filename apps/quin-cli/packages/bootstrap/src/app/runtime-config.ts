@@ -157,7 +157,7 @@ export async function resolveAppRuntimeConfig(input: {
     usageBudgetCandidate === undefined || Object.keys(usageBudgetCandidate).length === 0
       ? undefined
       : usageBudgetCandidate;
-  // 助手名有默认值「小囊」（FR-19.1）：名字是 agent 自我认知的一部分，
+  // 助手名有默认值（DEFAULT_ASSISTANT_NAME，FR-19.1）：名字是 agent 自我认知的一部分，
   // 而称呼没有默认值——凭空给用户安一个称呼正是 PRD 禁止的。
   const assistantName =
     resolvedPersona?.assistantName ??

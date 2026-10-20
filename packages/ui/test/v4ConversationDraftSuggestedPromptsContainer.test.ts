@@ -57,7 +57,7 @@ vi.mock("@/components/ui/toast.js", () => ({ dismissToast, toast }));
 
 /*
  * 品牌迁移口径（2026-10 官方插件市场 ID 收敛轮）：
- * 官方插件市场 id 已按用户要求与 ZCode 插件市场对齐为 "zcode-plugins-official"
+ * 官方插件市场 id 已按用户要求收敛为 "zcode-plugins-official"
  * （@quin/shared 的 QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID，plugin-marketplaces.ts 带
  * @brand-check-exempt 注释）。推荐插入链路在 resolveDraftSuggestedPluginFlowStage 里
  * 以该常量精确对照 result.marketplace 判定信任边界，fixture 若仍写旧 id
@@ -994,8 +994,7 @@ describe("ConversationDraftSuggestedPromptsContainer", () => {
         expect(screen.queryByRole("button", { name: "确认" })).toBeNull();
         expect(toast).not.toHaveBeenCalled();
         expect(
-          useQuinSessionStore.getState().getWorkspaceState(workspacePath)
-            .composerTextInsertRequest,
+          useQuinSessionStore.getState().getWorkspaceState(workspacePath).composerTextInsertRequest,
         ).toBeNull();
       } finally {
         vi.useRealTimers();

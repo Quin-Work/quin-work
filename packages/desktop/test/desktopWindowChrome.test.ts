@@ -14,12 +14,14 @@ const electronMocks = vi.hoisted(() => {
     setTitleBarOverlay: vi.fn(),
     webContents: {
       id: 17,
+      getURL: vi.fn(() => ""),
       getZoomFactor: vi.fn(() => 1),
       invalidate: vi.fn(),
       isDestroyed: vi.fn(() => false),
       on: vi.fn(),
       once: vi.fn(),
       send: vi.fn(),
+      setWindowOpenHandler: vi.fn(),
       // createBrowserWindow 会挂媒体权限策略（applyMediaPermissionPolicy）。
       session: {
         setPermissionCheckHandler: vi.fn(),
@@ -96,6 +98,9 @@ describe("desktopWindowChrome", () => {
     electronMocks.browserWindowInstance.maximize.mockClear();
     electronMocks.browserWindowInstance.setWindowButtonPosition.mockClear();
     electronMocks.browserWindowInstance.setTitleBarOverlay.mockClear();
+    electronMocks.browserWindowInstance.webContents.getURL.mockReset();
+    electronMocks.browserWindowInstance.webContents.getURL.mockReturnValue("");
+    electronMocks.browserWindowInstance.webContents.setWindowOpenHandler.mockClear();
     electronMocks.browserWindowInstance.webContents.getZoomFactor.mockReset();
     electronMocks.browserWindowInstance.webContents.getZoomFactor.mockReturnValue(1);
     electronMocks.browserWindowInstance.webContents.invalidate.mockClear();
@@ -217,6 +222,54 @@ describe("desktopWindowChrome", () => {
       PlatformChannels.DesktopWindowChromeStateChanged,
       expect.objectContaining({ isMaximized: false }),
     );
+  });
+
+  it("denies renderer window.open popups so no preload-bearing window is created", async () => {
+    const { createBrowserWindow } = await import("../src/main/desktopWindowChrome.js");
+
+    createBrowserWindow({
+      iconPath: "icon.png",
+      preloadPath: "preload.js",
+      logger: { warn: vi.fn() },
+    });
+
+    const handler =
+      electronMocks.browserWindowInstance.webContents.setWindowOpenHandler.mock.calls[0]?.[0];
+    expect(handler).toBeTypeOf("function");
+    expect(handler({ url: "https://example.com/" })).toEqual({ action: "deny" });
+  });
+
+  it("blocks cross-origin and arbitrary file: navigation but allows same document/origin", async () => {
+    const { createBrowserWindow } = await import("../src/main/desktopWindowChrome.js");
+
+    createBrowserWindow({
+      iconPath: "icon.png",
+      preloadPath: "preload.js",
+      logger: { warn: vi.fn() },
+    });
+    const navigate = getWebContentsHandler("will-navigate");
+
+    electronMocks.browserWindowInstance.webContents.getURL.mockReturnValue(
+      "http://localhost:5173/",
+    );
+    const sameOriginAllowed = { preventDefault: vi.fn() };
+    navigate(sameOriginAllowed, "http://localhost:5173/other");
+    expect(sameOriginAllowed.preventDefault).not.toHaveBeenCalled();
+
+    const crossOriginBlocked = { preventDefault: vi.fn() };
+    navigate(crossOriginBlocked, "https://evil.example/");
+    expect(crossOriginBlocked.preventDefault).toHaveBeenCalledOnce();
+
+    electronMocks.browserWindowInstance.webContents.getURL.mockReturnValue(
+      "file:///app/renderer/index.html",
+    );
+    const hashAllowed = { preventDefault: vi.fn() };
+    navigate(hashAllowed, "file:///app/renderer/index.html#/settings");
+    expect(hashAllowed.preventDefault).not.toHaveBeenCalled();
+
+    const otherFileBlocked = { preventDefault: vi.fn() };
+    navigate(otherFileBlocked, "file:///tmp/evil.html");
+    expect(otherFileBlocked.preventDefault).toHaveBeenCalledOnce();
   });
 
   it("logs main-frame renderer navigation failures with the original Chromium reason", async () => {

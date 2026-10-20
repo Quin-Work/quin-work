@@ -1,350 +1,364 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  ChevronDown,
-  Clock3,
-  FileText,
-  Folder,
-  FolderUp,
-  FileUp,
-  Link2,
-  ListPlus,
-  Pencil,
-  Plus,
-  Search,
-  Table,
-  Trash2,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  Clock3Icon,
+  FolderOpenIcon,
+  PlusIcon,
+  SearchIcon,
+  UsersIcon,
 } from "lucide-react";
-import type { LibraryEntry, LibraryItem, LibraryTree } from "@quin/services";
-import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import type { LibraryEntry, LibraryFolder, LibraryItem, LibraryTree } from "@quin/services";
 import { Input } from "@/components/ui/input.js";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu.js";
-import {
-  formatLibraryBytes,
-  resolveLibraryEntryIcon,
-  resolveLibraryEntryIconColor,
-} from "@/library/libraryPresentation.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { countLibraryTreeItems } from "@/library/libraryViewModel.js";
+import type {
+  LibraryEntryMenuAction,
+  LibraryFolderOption,
+} from "@/library/LibraryEntryContextMenu.js";
+import { CreateMenu, EntryActionsMenu, NavRow } from "@/library/LibraryNavParts.js";
+import { LibraryFileIcon } from "@/library/preview/libraryFileIcon.js";
+import { cn } from "@/components/lib/utils.js";
 
 /**
- * 资料库主视图的左列导航（WorkBuddy 布局）：搜索 / 最近 / 本地产物 三个导航行 +
- * 「我的资料」目录树。行样式与左侧主导航栏一致（h-9 / text-ui-base / size-4 图标）。
- * 纯渲染 + 命令转发，事实归 LibraryService（SPEC「状态所有者」）。
+ * 资料库内部左栏（WorkBuddy 布局）：搜索 / 最近 / 本地产物三个导航行 +
+ * 「我的资料」目录树 + 底部「团队空间」占位。
+ * 只做渲染与命令转发，事实仍归 LibraryService。
  */
 
-export type LibraryNavView = "search" | "recent" | "items";
+/** 左栏顶部导航视图：最近使用与本地产物（搜索走独立弹窗）。 */
+export type LibraryNavView = "recent" | "items";
 
 export interface LibraryNavColumnProps {
   tree: LibraryTree | null;
-  activeNav: "recent" | "localAssets";
-  renamingId: string | null;
-  renameValue: string;
-  folderOptions: ReadonlyArray<{ id: string; label: string; depth: number }>;
-  visibleTreeRows: ReadonlyArray<{ entry: LibraryEntry; depth: number }>;
-  rowLabels: {
-    entryMenu: string;
-    addToTask: string;
-    preview: string;
-    rename: string;
-    newSubfolder: string;
-    moveTo: string;
-    delete: string;
-  };
-  onUploadFiles(): void;
-  onUploadFolder(): void;
-  onCreateDoc(): void;
-  onCreateCsv(): void;
-  onAddLink(): void;
-  onCreateFolder(parentId: string): void;
-  onOpenLocalAssets(): void;
-  onViewRecent(): void;
-  onOpenSearch(): void;
-  onRenameChange(value: string): void;
-  onRenameCommit(): void;
-  onRenameCancel(): void;
+  activeView: LibraryNavView;
+  activeFolderId: string | null;
+  collapsedFolderIds: ReadonlySet<string>;
+  onSearch(): void;
+  onSelectRecent(): void;
+  onSelectItems(): void;
+  onSelectFolder(folderId: string): void;
   onToggleFolder(folderId: string): void;
-  onOpenItem(item: LibraryItem): void;
-  onBeginRename(entry: LibraryEntry): void;
-  onAddToTask(entry: LibraryEntry): void;
-  onDelete(entry: LibraryEntry): void;
-  onMove(entryId: string, targetId: string): void;
-  onPreview(entry: LibraryEntry): void;
+  onCreateFolder(parentId: string): void;
+  /** 左栏「+」菜单：新建文档 / 表格 / 文件夹、上传与添加链接。可带目标文件夹。 */
+  onCreateDoc?(parentId?: string): void;
+  onCreateCsv?(parentId?: string): void;
+  onUploadFiles?(parentId?: string): void;
+  onUploadFolder?(parentId?: string): void;
+  onAddLink?(parentId?: string): void;
+  /** 团队空间占位：点击右侧加号提示功能未开放。 */
+  onTeamSpacePlus?(): void;
+  /** 「移动到…」子菜单的候选文件夹；未提供时不展示任何文件夹选项。 */
+  folderOptions?: readonly LibraryFolderOption[];
+  /** 点击文件节点时打开预览。 */
+  onOpenItem?(item: LibraryItem): void;
+  /** 文件/文件夹行「…」菜单动作，由主视图统一编排服务调用。 */
+  onEntryAction?(
+    entry: LibraryEntry,
+    action: LibraryEntryMenuAction,
+    targetFolderId?: string,
+  ): void;
+  /**
+   * 左栏内联重命名：与文件列表共用主视图的同一份 renaming 状态。
+   * 菜单「重命名」后无需切换视图，当前节点立即进入输入态。
+   */
+  renamingId?: string | null;
+  renameValue?: string;
+  onRenameChange?(value: string): void;
+  onRenameCommit?(): void;
+  onRenameCancel?(): void;
 }
 
 export function LibraryNavColumn({
   tree,
-  activeNav,
-  renamingId,
-  renameValue,
-  folderOptions,
-  visibleTreeRows,
-  rowLabels,
-  onUploadFiles,
-  onUploadFolder,
+  activeView,
+  activeFolderId,
+  collapsedFolderIds,
+  onSearch,
+  onSelectRecent,
+  onSelectItems,
+  onSelectFolder,
+  onToggleFolder,
+  onCreateFolder,
   onCreateDoc,
   onCreateCsv,
+  onUploadFiles,
+  onUploadFolder,
   onAddLink,
-  onCreateFolder,
-  onOpenLocalAssets,
-  onViewRecent,
-  onOpenSearch,
+  onTeamSpacePlus,
+  folderOptions = [],
+  onOpenItem,
+  onEntryAction,
+  renamingId = null,
+  renameValue = "",
   onRenameChange,
   onRenameCommit,
   onRenameCancel,
-  onToggleFolder,
-  onOpenItem,
-  onBeginRename,
-  onAddToTask,
-  onDelete,
-  onMove,
-  onPreview,
 }: LibraryNavColumnProps) {
   const { intl } = useQuinIntl();
-  const [treeCollapsed, setTreeCollapsed] = useState(false);
+  const rootFolderId = tree?.rootFolderId ?? null;
+  const renameLabel = intl.formatMessage({ id: "library.menu.rename" });
+  // 两个 section 的折叠属于纯 UI 状态，与目录树自身的折叠互不影响。
+  const [myFilesExpanded, setMyFilesExpanded] = useState(true);
+  const [teamSpaceExpanded, setTeamSpaceExpanded] = useState(true);
 
-  const navRows: Array<{
-    key: "recent" | "localAssets";
-    label: string;
-    icon: typeof Clock3;
-    action: () => void;
-  }> = [
-    {
-      key: "recent",
-      label: intl.formatMessage({ id: "library.tab.recent" }),
-      icon: Clock3,
-      action: onViewRecent,
-    },
-    {
-      key: "localAssets",
-      label: intl.formatMessage({ id: "library.tab.items" }),
-      icon: Folder,
-      action: onOpenLocalAssets,
-    },
-  ];
+  /** Enter 提交、Escape 取消；与文件列表行保持一致的键盘语义。 */
+  const handleRenameKeyDown = (event: {
+    key: string;
+    preventDefault(): void;
+    stopPropagation(): void;
+  }) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      onRenameCommit?.();
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onRenameCancel?.();
+    }
+  };
+
+  const renderRenameInput = () => (
+    <Input
+      autoFocus
+      aria-label={renameLabel}
+      value={renameValue}
+      onChange={(event) => onRenameChange?.(event.target.value)}
+      onBlur={() => onRenameCommit?.()}
+      onKeyDown={handleRenameKeyDown}
+      className="h-6 min-w-0 flex-1"
+    />
+  );
+
+  /** 文件节点：主点击区域打开预览，行尾「…」承载全部操作；重命名时原位替换为输入框。 */
+  const renderItem = (item: LibraryItem, paddingLeft: number): ReactNode => (
+    <div
+      key={item.id}
+      className="group my-0.5 flex h-8 items-center gap-1 rounded-lg pe-1 hover:bg-surface-hover"
+      style={{ paddingLeft }}
+    >
+      {renamingId === item.id ? (
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <LibraryFileIcon fileName={item.name} size={14} />
+          {renderRenameInput()}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-2 text-left text-ui-base text-foreground-subtle transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          onClick={() => onOpenItem?.(item)}
+        >
+          <LibraryFileIcon fileName={item.name} size={14} />
+          <span className="min-w-0 truncate">{item.name}</span>
+        </button>
+      )}
+      <EntryActionsMenu
+        entryKind="item"
+        folderOptions={folderOptions}
+        onAction={(action, targetFolderId) =>
+          onEntryAction?.({ kind: "item", ...item }, action, targetFolderId)
+        }
+      />
+    </div>
+  );
+
+  const renderFolder = (folder: LibraryFolder, depth: number): ReactNode => {
+    const collapsed = collapsedFolderIds.has(folder.id);
+    const children = tree?.folders.filter((candidate) => candidate.parentId === folder.id) ?? [];
+    const folderItems = tree?.items.filter((item) => item.parentId === folder.id) ?? [];
+    // 只要文件夹里有子文件夹或文件，就应显示展开/折叠箭头。
+    const hasChildren = children.length > 0 || folderItems.length > 0;
+    // 与 Task 5 helper 保持一致：统计整棵子树（含所有子文件夹）的条目总数。
+    const itemCount = tree ? countLibraryTreeItems(tree, folder.id) : 0;
+    return (
+      <div key={folder.id}>
+        <div
+          className="group my-0.5 flex h-8 items-center gap-1 rounded-lg pe-1 hover:bg-surface-hover"
+          style={{ paddingLeft: `${depth * 14 + 8}px` }}
+        >
+          {hasChildren ? (
+            <button
+              type="button"
+              aria-label={intl.formatMessage({
+                id: collapsed ? "library.folder.expand" : "library.folder.collapse",
+              })}
+              aria-expanded={!collapsed}
+              className="grid size-5 shrink-0 place-items-center text-foreground-subtle"
+              onClick={() => onToggleFolder(folder.id)}
+            >
+              {collapsed ? (
+                <ChevronRightIcon className="size-3.5" />
+              ) : (
+                <ChevronDownIcon className="size-3.5" />
+              )}
+            </button>
+          ) : (
+            <span className="size-5 shrink-0" />
+          )}
+          {renamingId === folder.id ? (
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <LibraryFileIcon fileName={folder.name} isFolder size={14} />
+              {renderRenameInput()}
+            </div>
+          ) : (
+            <button
+              type="button"
+              aria-current={activeFolderId === folder.id ? "page" : undefined}
+              className={cn(
+                "flex min-w-0 flex-1 items-center gap-2 text-left text-ui-base",
+                activeFolderId === folder.id
+                  ? "text-foreground"
+                  : "text-foreground-subtle hover:text-foreground",
+              )}
+              onClick={() => onSelectFolder(folder.id)}
+            >
+              <LibraryFileIcon fileName={folder.name} isFolder size={14} />
+              <span className="min-w-0 truncate">{folder.name}</span>
+              <span className="ms-auto text-ui-xs text-foreground-subtlest">{itemCount || ""}</span>
+            </button>
+          )}
+          <EntryActionsMenu
+            entryKind="folder"
+            folderOptions={folderOptions}
+            onAction={(action, targetFolderId) =>
+              onEntryAction?.({ kind: "folder", ...folder }, action, targetFolderId)
+            }
+          />
+          <CreateMenu
+            ariaLabel={`${intl.formatMessage({ id: "library.createMenu" })} ${folder.name}`}
+            revealOnHover
+            rootAvailable
+            rootFolderId={folder.id}
+            onCreateDoc={() => onCreateDoc?.(folder.id)}
+            onCreateCsv={() => onCreateCsv?.(folder.id)}
+            onCreateFolder={onCreateFolder}
+            onUploadFiles={() => onUploadFiles?.(folder.id)}
+            onUploadFolder={() => onUploadFolder?.(folder.id)}
+            onAddLink={() => onAddLink?.(folder.id)}
+          />
+        </div>
+        {!collapsed ? (
+          <>
+            {children.map((child) => renderFolder(child, depth + 1))}
+            {/* 条目与子文件夹文字左缘对齐，视觉上明确归属在当前文件夹内。 */}
+            {folderItems.map((item) => renderItem(item, depth * 14 + 42))}
+          </>
+        ) : null}
+      </div>
+    );
+  };
+
+  const rootFolders = tree?.folders.filter((folder) => folder.parentId === rootFolderId) ?? [];
+  const rootItems = tree?.items.filter((item) => item.parentId === rootFolderId) ?? [];
+  const rootItemCount = rootItems.length;
 
   return (
-    <nav className="flex h-full min-h-0 w-72 shrink-0 flex-col border-r border-border bg-workspace-surface">
+    <nav
+      aria-label={intl.formatMessage({ id: "library.title" })}
+      className="flex h-full min-h-0 w-[264px] shrink-0 flex-col border-r border-border bg-workspace-surface"
+    >
       <div className="shrink-0 px-4 pt-4 pb-3">
         <h1 className="text-ui-lg font-semibold text-foreground">
           {intl.formatMessage({ id: "library.title" })}
         </h1>
       </div>
 
-      <div className="shrink-0 px-3">
+      <div className="flex shrink-0 flex-col gap-0.5 px-3">
+        <NavRow
+          active={false}
+          icon={<SearchIcon className="size-4 shrink-0" />}
+          label={intl.formatMessage({ id: "library.nav.search" })}
+          onClick={onSearch}
+        />
+        <NavRow
+          active={activeView === "recent" && activeFolderId === null}
+          icon={<Clock3Icon className="size-4 shrink-0" />}
+          label={intl.formatMessage({ id: "library.nav.recent" })}
+          onClick={onSelectRecent}
+        />
+        <NavRow
+          active={activeView === "items" && activeFolderId === null}
+          icon={<FolderOpenIcon className="size-4 shrink-0" />}
+          label={intl.formatMessage({ id: "library.nav.localArtifacts" })}
+          onClick={onSelectItems}
+        />
+      </div>
+
+      <div className="mt-4 flex shrink-0 items-center justify-between px-4 pb-1">
         <button
           type="button"
-          className="mb-0.5 flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-ui-base text-foreground-subtle transition-colors hover:bg-surface-hover hover:text-foreground"
-          onClick={onOpenSearch}
+          aria-expanded={myFilesExpanded}
+          className="flex min-w-0 items-center gap-1 rounded text-ui-sm font-semibold text-foreground-subtle hover:text-foreground"
+          onClick={() => setMyFilesExpanded((current) => !current)}
         >
-          <Search className="size-4 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 truncate">
-            {intl.formatMessage({ id: "library.nav.search" })}
-          </span>
+          {myFilesExpanded ? (
+            <ChevronDownIcon className="size-3.5 shrink-0" />
+          ) : (
+            <ChevronRightIcon className="size-3.5 shrink-0" />
+          )}
+          <span className="truncate">{intl.formatMessage({ id: "library.section.myFiles" })}</span>
         </button>
-        {navRows.map((row) => {
-          const Icon = row.icon;
-          const active = activeNav === row.key;
-          return (
+        <CreateMenu
+          ariaLabel={intl.formatMessage({ id: "library.createMenu" })}
+          rootAvailable={Boolean(rootFolderId)}
+          rootFolderId={rootFolderId}
+          onCreateDoc={onCreateDoc}
+          onCreateCsv={onCreateCsv}
+          onCreateFolder={onCreateFolder}
+          onUploadFiles={onUploadFiles}
+          onUploadFolder={onUploadFolder}
+          onAddLink={onAddLink}
+        />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        {myFilesExpanded ? (
+          <>
+            {rootFolders.map((folder) => renderFolder(folder, 0))}
+            {rootItems.map((item) => renderItem(item, 12))}
+            {tree !== null && rootFolders.length === 0 && rootItemCount === 0 ? (
+              <p className="px-3 py-2 text-ui-sm text-foreground-subtlest">
+                {intl.formatMessage({ id: "library.empty.folders" })}
+              </p>
+            ) : null}
+          </>
+        ) : null}
+
+        {/* 团队空间与「我的资料」同级、紧邻其下展示；当前仅为占位。 */}
+        <div className="mt-3 border-t border-border px-2 pt-2">
+          <div className="flex items-center justify-between">
             <button
-              key={row.key}
               type="button"
-              className={`mb-0.5 flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-ui-base transition-colors ${
-                active
-                  ? "bg-selected font-medium text-foreground"
-                  : "text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
-              }`}
-              onClick={() => row.action()}
+              aria-expanded={teamSpaceExpanded}
+              className="flex min-w-0 items-center gap-2 rounded text-ui-sm font-semibold text-foreground-subtle hover:text-foreground"
+              onClick={() => setTeamSpaceExpanded((current) => !current)}
             >
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 truncate">{row.label}</span>
+              {teamSpaceExpanded ? (
+                <ChevronDownIcon className="size-3.5 shrink-0" />
+              ) : (
+                <ChevronRightIcon className="size-3.5 shrink-0" />
+              )}
+              <UsersIcon className="size-4 shrink-0" />
+              <span className="truncate">
+                {intl.formatMessage({ id: "library.section.teamSpace" })}
+              </span>
             </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-3 flex shrink-0 items-center justify-between px-4 pt-1 pb-1">
-        <button
-          type="button"
-          className="flex min-w-0 items-center gap-1.5 text-ui-base font-medium text-foreground-subtle hover:text-foreground"
-          onClick={() => setTreeCollapsed((current) => !current)}
-        >
-          <ChevronDown
-            aria-hidden="true"
-            className={`size-4 shrink-0 transition-transform ${treeCollapsed ? "-rotate-90" : ""}`}
-          />
-          {intl.formatMessage({ id: "library.rootName" })}
-        </button>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={intl.formatMessage({ id: "library.createMenu" })}
-            title={intl.formatMessage({ id: "library.createMenu" })}
-            className="rounded-md p-1 text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuItem onSelect={onCreateDoc} className="gap-2">
-              <FileText className="size-4 text-emerald-500" />
-              {intl.formatMessage({ id: "library.create.doc" })}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onCreateCsv} className="gap-2">
-              <Table className="size-4 text-emerald-500" />
-              {intl.formatMessage({ id: "library.create.csv" })}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => {
-                if (tree) onCreateFolder(tree.rootFolderId);
-              }}
-              className="gap-2"
+            <button
+              type="button"
+              aria-label={intl.formatMessage({ id: "library.teamSpace.newMenu" })}
+              title={intl.formatMessage({ id: "library.teamSpace.comingSoon" })}
+              className="grid size-5 place-items-center rounded text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
+              onClick={() => onTeamSpacePlus?.()}
             >
-              <Folder className="size-4 text-[#ffd254]" />
-              {intl.formatMessage({ id: "library.newFolder" })}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="gap-2">
-                <FolderUp className="size-4" />
-                {intl.formatMessage({ id: "library.uploadAndImport" })}
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-44">
-                <DropdownMenuItem onSelect={onUploadFiles} className="gap-2">
-                  <FileUp className="size-4" />
-                  {intl.formatMessage({ id: "library.upload.files" })}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={onUploadFolder} className="gap-2">
-                  <FolderUp className="size-4" />
-                  {intl.formatMessage({ id: "library.upload.folder" })}
-                </DropdownMenuItem>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-            <DropdownMenuItem onSelect={onAddLink} className="gap-2">
-              <Link2 className="size-4" />
-              {intl.formatMessage({ id: "library.addLink" })}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {treeCollapsed
-          ? null
-          : visibleTreeRows.map((row) => {
-              const Icon = resolveLibraryEntryIcon(row.entry);
-              const iconColor = resolveLibraryEntryIconColor(row.entry);
-              const isRenaming = renamingId === row.entry.id;
-              return (
-                <div
-                  key={`${row.entry.kind}:${row.entry.id}`}
-                  className="group flex h-9 min-w-0 items-center gap-2.5 rounded-lg pr-1 hover:bg-surface-hover"
-                  style={{ paddingLeft: `${row.depth * 16 + 10}px` }}
-                >
-                  <button
-                    type="button"
-                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                    onClick={() => {
-                      if (row.entry.kind === "folder") onToggleFolder(row.entry.id);
-                      else onOpenItem(row.entry);
-                    }}
-                  >
-                    <Icon className="size-4 shrink-0 text-foreground-subtle" aria-hidden="true" />
-                    {isRenaming ? (
-                      <Input
-                        autoFocus
-                        value={renameValue}
-                        onChange={(event) => onRenameChange(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") onRenameCommit();
-                          if (event.key === "Escape") onRenameCancel();
-                        }}
-                        onBlur={onRenameCommit}
-                        className="h-7"
-                      />
-                    ) : (
-                      <span className="min-w-0 truncate text-ui-base text-foreground">
-                        {row.entry.name}
-                      </span>
-                    )}
-                  </button>
-                  {row.entry.kind === "item" ? (
-                    <span className="shrink-0 text-ui-xs text-foreground-subtle">
-                      {formatLibraryBytes(row.entry.size)}
-                    </span>
-                  ) : null}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      aria-label={rowLabels.entryMenu}
-                      className="rounded-md p-1 opacity-0 group-hover:opacity-100 hover:bg-surface-hover"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="text-ui-sm leading-none text-foreground-subtle"
-                      >
-                        ⋯
-                      </span>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      {row.entry.kind === "item" ? (
-                        <DropdownMenuItem onSelect={() => onAddToTask(row.entry)} className="gap-2">
-                          <ListPlus className="size-3.5" />
-                          {rowLabels.addToTask}
-                        </DropdownMenuItem>
-                      ) : null}
-                      {row.entry.kind === "item" ? (
-                        <DropdownMenuItem onSelect={() => onPreview(row.entry)}>
-                          {rowLabels.preview}
-                        </DropdownMenuItem>
-                      ) : null}
-                      <DropdownMenuItem onSelect={() => onBeginRename(row.entry)} className="gap-2">
-                        <Pencil className="size-3.5" />
-                        {rowLabels.rename}
-                      </DropdownMenuItem>
-                      {row.entry.kind === "folder" ? (
-                        <DropdownMenuItem onSelect={() => onCreateFolder(row.entry.id)}>
-                          {rowLabels.newSubfolder}
-                        </DropdownMenuItem>
-                      ) : null}
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger className="gap-2">
-                          {rowLabels.moveTo}
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className="max-h-64 overflow-y-auto">
-                          {folderOptions
-                            .filter((option) => option.id !== row.entry.id)
-                            .map((option) => (
-                              <DropdownMenuItem
-                                key={option.id}
-                                onSelect={() => onMove(row.entry.id, option.id)}
-                              >
-                                <span
-                                  style={{ paddingLeft: `${option.depth * 12}px` }}
-                                  className="truncate"
-                                >
-                                  {option.label}
-                                </span>
-                              </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        className="gap-2 text-destructive"
-                        onSelect={() => onDelete(row.entry)}
-                      >
-                        <Trash2 className="size-3.5" />
-                        {rowLabels.delete}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              );
-            })}
+              <PlusIcon className="size-3.5" />
+            </button>
+          </div>
+          {teamSpaceExpanded ? (
+            <p className="mt-1 ps-6 text-ui-xs text-foreground-subtlest">
+              {intl.formatMessage({ id: "library.teamSpace.unavailable" })}
+            </p>
+          ) : null}
+        </div>
       </div>
     </nav>
   );

@@ -827,8 +827,9 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
     expect(env.QUIN_CUA_HELPER_INSTALL_VARIANT).toBe("preview");
   });
 
-  // DWG-05（docs/dynamic-workflow/launch.md「Gray release」）：Main 对
-  // QUIN_DYNAMIC_WORKFLOW_MODE 只有「写」和「删」两种动作，先在纯函数上钉住三档语义。
+  // DWG-05（docs/dynamic-workflow/launch.md「Gray release」）：官方灰度下线后，
+  // 本机/自托管部署已是该功能的裁决者。Main 只丢弃非法值；合法值在各构建档位一致透传，
+  // 显式 disabled 仍是部署级关闭开关。
   describe("resolveDynamicWorkflowModeHostEnv", () => {
     it("未打包 dev 透传 shell 里的合法取值", async () => {
       const { resolveDynamicWorkflowModeHostEnv } =
@@ -843,7 +844,7 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
       ).toEqual({ QUIN_DYNAMIC_WORKFLOW_MODE: "disabled" });
     });
 
-    it("未打包 dev 丢弃非法取值和缺省值，而不是转发给 Host", async () => {
+    it("丢弃非法取值和缺省值，而不是转发给 Host", async () => {
       const { resolveDynamicWorkflowModeHostEnv } =
         await import("../src/main/desktopRuntimeEnv.js");
 
@@ -863,7 +864,7 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
       ).toEqual({});
     });
 
-    it("打包 preview 固定写入 alwaysOn，忽略 shell 的相反取值", async () => {
+    it("打包 preview 同样透传合法取值，不再强制改写", async () => {
       const { resolveDynamicWorkflowModeHostEnv } =
         await import("../src/main/desktopRuntimeEnv.js");
 
@@ -873,10 +874,10 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
           isPackaged: true,
           isPreview: true,
         }),
-      ).toEqual({ QUIN_DYNAMIC_WORKFLOW_MODE: "alwaysOn" });
+      ).toEqual({ QUIN_DYNAMIC_WORKFLOW_MODE: "disabled" });
     });
 
-    it("打包 production 永不写入，shell 的合法取值同样无效", async () => {
+    it("打包 production 同样透传合法取值，保留部署级关闭开关", async () => {
       const { resolveDynamicWorkflowModeHostEnv } =
         await import("../src/main/desktopRuntimeEnv.js");
 
@@ -886,7 +887,7 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
           isPackaged: true,
           isPreview: false,
         }),
-      ).toEqual({});
+      ).toEqual({ QUIN_DYNAMIC_WORKFLOW_MODE: "alwaysOn" });
     });
   });
 
@@ -904,7 +905,7 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
     expect(rebuilt({}).QUIN_DYNAMIC_WORKFLOW_MODE).toBeUndefined();
   });
 
-  it("打包 preview 的 host env 把 Dynamic Workflow 覆盖改写成 alwaysOn", async () => {
+  it("打包 preview 的 host env 透传 Dynamic Workflow 覆盖", async () => {
     appMock.isPackaged = true;
     productFlavorMock.value = "preview";
     Object.defineProperty(process, "resourcesPath", {
@@ -915,10 +916,10 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
 
     const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
 
-    expect(buildHostProcessEnv({}).QUIN_DYNAMIC_WORKFLOW_MODE).toBe("alwaysOn");
+    expect(buildHostProcessEnv({}).QUIN_DYNAMIC_WORKFLOW_MODE).toBe("disabled");
   });
 
-  it("打包 production 的 host env 删除继承的 Dynamic Workflow 覆盖", async () => {
+  it("打包 production 的 host env 透传合法覆盖，部署级关闭仍可用", async () => {
     appMock.isPackaged = true;
     productFlavorMock.value = "production";
     Object.defineProperty(process, "resourcesPath", {
@@ -929,11 +930,13 @@ describe("desktopRuntimeEnv buildHostProcessEnv", () => {
 
     const { buildHostProcessEnv } = await import("../src/main/desktopRuntimeEnv.js");
 
-    // shell 和 .env 两条继承路径都要被删干净，本机环境变量不能自行打开灰度。
-    expect(buildHostProcessEnv({}).QUIN_DYNAMIC_WORKFLOW_MODE).toBeUndefined();
+    expect(buildHostProcessEnv({}).QUIN_DYNAMIC_WORKFLOW_MODE).toBe("alwaysOn");
+
+    // 显式 disabled 是部署级 kill switch：进程环境未设时由 hostProcessLocalEnv 提供。
+    delete process.env["QUIN_DYNAMIC_WORKFLOW_MODE"];
     expect(
-      buildHostProcessEnv({ QUIN_DYNAMIC_WORKFLOW_MODE: "alwaysOn" }).QUIN_DYNAMIC_WORKFLOW_MODE,
-    ).toBeUndefined();
+      buildHostProcessEnv({ QUIN_DYNAMIC_WORKFLOW_MODE: "disabled" }).QUIN_DYNAMIC_WORKFLOW_MODE,
+    ).toBe("disabled");
   });
 });
 

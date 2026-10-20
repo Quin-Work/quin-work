@@ -178,11 +178,11 @@ test("负例：协议合法但不在白名单的 auto 被归一到 build（同�
   assert.equal(normalizeAvailableQuinMode("auto"), "build");
 });
 
-test("主路径：可用模式包含 edit，且顺序固定为 build/edit/plan/yolo", () => {
+test("主路径：可用模式包含 guarded，且顺序固定为 build/guarded/plan/yolo", () => {
   const modes = getQuinAgentAvailableModes();
   assert.deepEqual(
     modes.map((mode) => mode.id),
-    ["build", "edit", "plan", "yolo"],
+    ["build", "guarded", "plan", "yolo"],
   );
   for (const mode of modes) {
     assert.equal(mode.name.length > 0, true);
@@ -230,7 +230,7 @@ test("不变量：mode 项的当前值与候选都来自同一份白名单", () 
   assert.equal(modeConfig.currentValue, "edit");
   assert.deepEqual(
     modeConfig.options?.map((option) => option.value),
-    ["build", "edit", "plan", "yolo"],
+    ["build", "guarded", "plan", "yolo"],
   );
 });
 

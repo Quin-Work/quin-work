@@ -1,5 +1,5 @@
-export const PET_SOURCE_SIZE = 240;
-export const PET_VISIBLE_ENVELOPE = { left: 24, top: 20, right: 224, bottom: 236 } as const;
+export const PET_SOURCE_SIZE = 128;
+export const PET_VISIBLE_ENVELOPE = { left: 13, top: 11, right: 119, bottom: 126 } as const;
 export const PET_DEFAULT_PADDING = 8;
 /** 透明窗口与宠物图片的比例：宠物图片占窗口 62.5%，四周留透明边距。 */
 export const PET_WINDOW_RATIO = 1.6;
@@ -38,7 +38,7 @@ function clamp(value: number, min: number, max: number): number {
 
 /**
  * 按工作区高度解析宠物布局：
- * 1080p 下缩放约 0.9（宠物 216px），1440p 及以上封顶 1.0（240px），绝不放大。
+ * 1080p 下缩放约 0.9（宠物 115px），1440p 及以上封顶 1.0（128px），绝不放大。
  */
 export function resolvePetLayout(workAreaHeight: number): PetLayout {
   const petScale = clamp((0.9 * workAreaHeight) / 1040, 0.8, 1.0);
@@ -97,16 +97,36 @@ export function resolveWindowShape(
   ];
 }
 
+/**
+ * 可见包络相对窗口原点的四条边偏移。
+ *
+ * 右/下边由「左边 + 单独取整后的包络宽高」推导，与 `resolveVisibleRect`
+ * 的取整方式保持一致；否则包络两端各自取整可能比整体取整多出 1px，
+ * 钳制后贴边时会让可见区域溢出工作区 1px。
+ */
+function resolveEnvelopeOffsets(
+  layout: PetLayout,
+  envelope: Envelope,
+): { left: number; top: number; right: number; bottom: number } {
+  const left = layout.padding + Math.round(envelope.left * layout.petScale);
+  const top = layout.padding + Math.round(envelope.top * layout.petScale);
+  return {
+    left,
+    top,
+    right: left + Math.round((envelope.right - envelope.left) * layout.petScale),
+    bottom: top + Math.round((envelope.bottom - envelope.top) * layout.petScale),
+  };
+}
+
 export function resolveDefaultWindowPosition(
   workArea: WorkArea,
   layout: PetLayout,
   envelope: Envelope = PET_VISIBLE_ENVELOPE,
 ): { x: number; y: number } {
-  const right = layout.padding + Math.round(envelope.right * layout.petScale);
-  const bottom = layout.padding + Math.round(envelope.bottom * layout.petScale);
+  const offsets = resolveEnvelopeOffsets(layout, envelope);
   return {
-    x: workArea.x + workArea.width - right - PET_DEFAULT_PADDING,
-    y: workArea.y + workArea.height - bottom - PET_DEFAULT_PADDING,
+    x: workArea.x + workArea.width - offsets.right - PET_DEFAULT_PADDING,
+    y: workArea.y + workArea.height - offsets.bottom - PET_DEFAULT_PADDING,
   };
 }
 
@@ -116,13 +136,14 @@ export function clampWindowPosition(
   layout: PetLayout,
   envelope: Envelope = PET_VISIBLE_ENVELOPE,
 ): { x: number; y: number } {
-  const left = layout.padding + Math.round(envelope.left * layout.petScale);
-  const right = layout.padding + Math.round(envelope.right * layout.petScale);
-  const top = layout.padding + Math.round(envelope.top * layout.petScale);
-  const bottom = layout.padding + Math.round(envelope.bottom * layout.petScale);
+  const offsets = resolveEnvelopeOffsets(layout, envelope);
   return {
-    x: Math.round(clamp(win.x, workArea.x - left, workArea.x + workArea.width - right)),
-    y: Math.round(clamp(win.y, workArea.y - top, workArea.y + workArea.height - bottom)),
+    x: Math.round(
+      clamp(win.x, workArea.x - offsets.left, workArea.x + workArea.width - offsets.right),
+    ),
+    y: Math.round(
+      clamp(win.y, workArea.y - offsets.top, workArea.y + workArea.height - offsets.bottom),
+    ),
   };
 }
 

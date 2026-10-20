@@ -4,12 +4,12 @@ import { createServer, type ServerResponse } from "node:http";
 import { QUIN_DYNAMIC_WORKFLOW_MODE_ENV, type DynamicWorkflowMode } from "@quin/shared";
 
 /**
- * 动态工作流灰度（docs/dynamic-workflow/launch.md「Gray release: the `dynamicWorkflow` feature key」）
- * 的 case-local 配置网关。Host 从 `/api/v1/client/configs` 读 `data.configs.dynamicWorkflow.mode`，
- * 这里按 spec 文件名挑一个档位并改写共享 fixture 的这一个键，其余键原样下发。
+ * 动态工作流灰度（docs/dynamic-workflow/launch.md「Gray release」）的 case-local 配置网关。
  *
- * 只 mock 服务端 key，不使用 QUIN_DYNAMIC_WORKFLOW_MODE 本地覆盖：DWG-08 要验证的正是
- * 「服务端说了算」这条链路，覆盖会把它短路掉。
+ * 官方灰度接口下线后，Host 的 offer 已改由 `QUIN_DYNAMIC_WORKFLOW_MODE` 与本机缺省
+ * `onDemand` 决定，不再读取 `/client/configs` 的 `dynamicWorkflow` 键。这个网关仍保留，
+ * 因为它同时供给套餐/远端资源等其它消费者：它按 spec 文件名挑档位，并把档位写进
+ * worker 环境（disabled 是部署级 kill switch，alwaysOn 是部署级覆盖）。
  */
 const DISABLED_SPEC_FRAGMENT = "conversation-session-dynamic-workflow-gray-disabled";
 const ALWAYS_ON_SPEC_FRAGMENT = "conversation-session-dynamic-workflow-gray-always-on";
@@ -55,14 +55,14 @@ export function resolveDynamicWorkflowConfigMockScenario(
 export function applyDynamicWorkflowConfigMockEnv(
   environment: Record<string, string | undefined>,
   baseUrl: string,
+  scenario: DynamicWorkflowConfigMockScenario,
 ): void {
   environment.QUIN_BASE_URL = baseUrl;
   environment.QUIN_TEST_BASE_URL = baseUrl;
   environment.QUIN_ENDPOINT_ORIGIN = baseUrl;
-  // 未打包 dev 档位下 Main 会把开发者 shell 里的合法 QUIN_DYNAMIC_WORKFLOW_MODE 透传给 Host
-  // （docs/dynamic-workflow/launch.md「The local override」），那会盖掉本用例的服务端判定。
-  // worker 进程一轮只跑一个 spec 文件，这里直接删掉即可，不需要回填。
-  delete environment[QUIN_DYNAMIC_WORKFLOW_MODE_ENV];
+  // Host 的 offer 直接来自部署级覆盖：disabled 是 kill switch，alwaysOn 是显式覆盖。
+  // worker 进程一轮只跑一个 spec 文件，这里直接写入即可，不需要回填。
+  environment[QUIN_DYNAMIC_WORKFLOW_MODE_ENV] = scenario;
 }
 
 export function clearDynamicWorkflowConfigMockEnv(

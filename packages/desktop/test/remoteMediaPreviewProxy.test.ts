@@ -7,7 +7,7 @@ import {
   waitForDrainOrDisconnect,
 } from "../src/host/remoteMediaPreviewProxy.js";
 
-function createFileService(): IFileService {
+function createFileService(overrides: Partial<IFileService> = {}): IFileService {
   const content = Buffer.from("0123456789", "utf8");
   return {
     resolvePath: vi.fn(async ({ path }: { path: string }) => path),
@@ -21,8 +21,21 @@ function createFileService(): IFileService {
         new Uint8Array(content.subarray(offset, offset + length)),
     ),
     readMediaPreview: vi.fn(),
+    readBinaryPreview: vi.fn(async ({ path }: { path: string }) => ({
+      path,
+      dataBase64: "AQID",
+      totalBytes: content.length,
+    })),
+    ...overrides,
   } as unknown as IFileService;
 }
+
+const remoteScope = {
+  kind: "remote" as const,
+  remoteSessionId: "remote-session-a",
+  workspacePath: "/remote/workspace",
+  workspaceIdentity: "remote:ssh:host-a:/remote/workspace",
+};
 
 describe("remote media preview range proxy", () => {
   it("settles a backpressure wait when the client closes before drain", async () => {
@@ -386,6 +399,56 @@ describe("remote media preview range proxy", () => {
       "media-preview.range STALE",
       expect.objectContaining({ previewId: stalePrepared.previewId }),
     );
+    await proxy.dispose();
+  });
+});
+
+describe("remote media preview file fallback", () => {
+  it("returns an inline preview for files inside the remote workspace", async () => {
+    const fileService = createFileService();
+    const proxy = createRemoteMediaPreviewProxy({ fileService, scope: remoteScope });
+
+    await expect(proxy.service.prepareFile({ path: "/remote/workspace/notes.docx" })).resolves.toEqual({
+      kind: "inline",
+      dataBase64: "AQID",
+      mediaType: "application/octet-stream",
+      path: "/remote/workspace/notes.docx",
+      size: 10,
+    });
+    // 读取必须使用 resolvePath 之后的路径，且不会绕过文件服务直接读盘。
+    expect(fileService.readBinaryPreview).toHaveBeenCalledWith({
+      path: "/remote/workspace/notes.docx",
+    });
+    await proxy.dispose();
+  });
+
+  it("rejects paths outside the remote workspace before reading bytes", async () => {
+    const fileService = createFileService();
+    const proxy = createRemoteMediaPreviewProxy({ fileService, scope: remoteScope });
+
+    await expect(
+      proxy.service.prepareFile({ path: "/remote/other/notes.docx" }),
+    ).rejects.toThrow(/outside remote workspace/);
+    await expect(
+      proxy.service.prepareFile({ path: "/remote/workspace-evil/notes.docx" }),
+    ).rejects.toThrow(/outside remote workspace/);
+    expect(fileService.readBinaryPreview).not.toHaveBeenCalled();
+    await proxy.dispose();
+  });
+
+  it("rejects non-file entries before reading bytes", async () => {
+    const fileService = createFileService({
+      stat: vi.fn(async ({ path }: { path: string }) => ({
+        path,
+        type: "directory" as const,
+      })),
+    });
+    const proxy = createRemoteMediaPreviewProxy({ fileService, scope: remoteScope });
+
+    await expect(
+      proxy.service.prepareFile({ path: "/remote/workspace/folder" }),
+    ).rejects.toThrow(/not a file/);
+    expect(fileService.readBinaryPreview).not.toHaveBeenCalled();
     await proxy.dispose();
   });
 });

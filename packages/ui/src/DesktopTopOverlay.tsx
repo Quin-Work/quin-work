@@ -35,6 +35,7 @@ interface DesktopTopOverlayProps {
   canGoBack: boolean;
   canGoForward: boolean;
   showNewTaskButton?: boolean;
+  /** 保留以兼容既有调用方；Windows/Linux 左上角已改为直接的侧栏切换图标，不再使用该地址。 */
   appLogoUrl: string;
   platform: IPlatformService;
   onToggleSidebar: () => void;
@@ -65,7 +66,6 @@ export function DesktopTopOverlay({
   canGoBack: _canGoBack,
   canGoForward: _canGoForward,
   showNewTaskButton,
-  appLogoUrl,
   platform,
   onToggleSidebar,
   onCreateTask,
@@ -136,16 +136,10 @@ export function DesktopTopOverlay({
               title={toggleSidebarTitle}
               shortcut={toggleSidebarShortcutLabel}
               ariaLabel={toggleSidebarTitle}
-              buttonClassName="group relative overflow-hidden rounded-lg"
+              buttonClassName="rounded-lg"
               onClick={onToggleSidebar}
             >
-              <img
-                src={appLogoUrl}
-                alt="Quin"
-                className="size-5 transition-opacity duration-150 group-hover:opacity-0"
-                draggable={false}
-              />
-              <SidebarToggleIcon className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+              <SidebarToggleIcon className="size-4" />
             </DesktopTopOverlayActionButton>
           )}
 

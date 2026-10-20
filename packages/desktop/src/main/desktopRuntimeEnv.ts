@@ -59,7 +59,11 @@ function isTruthyRuntimeEnvOverride(name: string): boolean {
 // 这里允许测试显式隔离运行时身份，正常桌面/远控路径保持原来的默认值。
 export const runtimeApplicationName =
   readRuntimeEnvOverride("QUIN_DESKTOP_APPLICATION_NAME") ??
-  (isLocalDevelopmentRuntime ? "Quin Work Dev" : isPreviewPackagedRuntime ? "Quin Work Preview" : "Quin Work");
+  (isLocalDevelopmentRuntime
+    ? "Quin Work Dev"
+    : isPreviewPackagedRuntime
+      ? "Quin Work Preview"
+      : "Quin Work");
 // Electron 的 app.getPath("home") 不一定跟随测试进程里的 HOME 覆盖。
 // e2e 默认工作区依赖 home 路径，因此提供显式覆盖，避免测试写到开发者真实 ~/QuinProject。
 export const runtimeHomePath = readRuntimeEnvOverride("QUIN_DESKTOP_HOME_DIR");
@@ -534,28 +538,24 @@ export function resolveWindowsAppInstallDirForDataBaseDirGuard(
 }
 
 /**
- * Dynamic Workflow 灰度的本地覆盖按构建档位分三层
+ * Dynamic Workflow 灰度的本地覆盖：合法继承值原样下发，非法或未设则不写入。
  *
- *   - 未打包 dev：透传 shell 里的合法取值，方便手工切档；非法值直接丢弃而不是转发给 Host，
- *     Host 因此不必再判一次来源；
- *   - 打包 preview：固定写入 `alwaysOn`，忽略 shell，preview 用户始终拥有该功能；
- *   - 打包 production：不写入，且继承值必须被删除，否则本机环境变量就能自行打开灰度。
- * Main 是唯一决策者：对这个键只有「写」和「删」两种动作，绝不原样透传，
- * Host 端的 resolveDynamicWorkflowClientConfig 才能无条件相信读到的值。
+ * 官方灰度下线后，本机/自托管部署已是该功能的裁决者，因此 production 包同样保留这个
+ * 部署级开关：
+ *   - 合法值（disabled / onDemand / alwaysOn）→ 写入 Host env，作为 offer 覆盖；
+ *   - 未设或非法 → 不写入，Host 落到本机缺省 offer（onDemand）；
+ *   - 显式 `disabled` 即部署级 kill switch。
+ *
+ * `isPackaged` / `isPreview` 保留在签名里，供调用方与测试表达构建档位；档位差异
+ * 不再改变本键的透传语义。
  */
 export function resolveDynamicWorkflowModeHostEnv(options: {
   inheritedValue: string | undefined;
   isPackaged: boolean;
   isPreview: boolean;
 }): Record<string, string> {
-  if (!options.isPackaged) {
-    const mode = normalizeDynamicWorkflowMode(options.inheritedValue);
-    return mode ? { [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: mode } : {};
-  }
-  if (options.isPreview) {
-    return { [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: "alwaysOn" };
-  }
-  return {};
+  const mode = normalizeDynamicWorkflowMode(options.inheritedValue);
+  return mode ? { [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: mode } : {};
 }
 
 export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>) {
@@ -629,7 +629,7 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
     // Preview 与生产版共享任务、配置和凭据，但不同版本的 Helper 不能互相覆盖或触发降级保护。
     // 只隔离 computer-use 下的运行组件，不改写 QUIN_HOME / QUIN_DATA_BASE_DIR 业务数据根。
     ...(isPreviewPackagedRuntime ? { QUIN_CUA_HELPER_INSTALL_VARIANT: "preview" } : {}),
-    // Dynamic Workflow 灰度的本地覆盖：Main 决策后写入，production 包为空对象（继承值已在上面删除）。
+    // Dynamic Workflow 的本地覆盖：只有合法值会写入；production 同样保留部署级 disabled kill switch。
     ...dynamicWorkflowModeHostEnv,
     // 模型请求默认 header 由 agent 进程构造，过去只继承 shell env 导致桌面启动时拿不到 app 版本。
     // 这里从 main 进程显式下发，agent 子进程继承 host env 后即可稳定写入请求 header。

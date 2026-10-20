@@ -29,6 +29,19 @@ export function readBoolean(env: NodeJS.ProcessEnv, key: string, fallback: boole
   return raw !== "0" && raw.toLowerCase() !== "false";
 }
 
+/**
+ * 三态布尔读取：未设或空白 → `undefined`（调用方回落到用户设置），
+ * 其余取值容差与 `readBoolean` 一致。用于「部署级覆盖 > 用户设置」这类开关。
+ */
+export function readOptionalBoolean(env: NodeJS.ProcessEnv, key: string): boolean | undefined {
+  const raw = readEnv(env, key);
+  if (raw == null) {
+    return undefined;
+  }
+
+  return raw !== "0" && raw.toLowerCase() !== "false";
+}
+
 export function buildQuinApiUrlFromEnv(env: NodeJS.ProcessEnv, path: string): string {
   // OAuth provider 是运行时配置，必须跟随传入 env.QUIN_ENV；
   // 地址来自 .env 的通用变量，默认线上；登录与 token 交换必须使用同一配置来源。

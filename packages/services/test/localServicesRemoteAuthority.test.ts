@@ -425,4 +425,60 @@ describe("createLocalServices remote authority", () => {
       disposeServiceResources(services);
     }
   });
+
+  // 本机设置权威：desktop-local / standalone 直接读自己的 settings；
+  // desktop-attached-remote 必须沿用桌面推来的选择，不能被远端机器上的空设置覆盖。
+  it("applies dynamic workflow user mode only under local settings authority", async () => {
+    const home = makeTempHome();
+    process.env.HOME = home;
+    const inheritedMode = process.env["QUIN_DYNAMIC_WORKFLOW_MODE"];
+    delete process.env["QUIN_DYNAMIC_WORKFLOW_MODE"];
+    const [
+      { createLocalServices, disposeServiceResources },
+      { ISettingService },
+      { ILocalFeatureConfigService },
+    ] = await Promise.all([
+      import("../src/node.js"),
+      import("../src/index.js"),
+      import("../src/features/localFeatureConfig.js"),
+    ]);
+    const local = createLocalServices({
+      quinBuiltinProviderConfigFilePath: writeQuinBuiltinProviderConfig(home),
+    });
+    const remote = createLocalServices({
+      quinBuiltinProviderConfigFilePath: writeQuinBuiltinProviderConfig(home),
+      serviceAuthorityMode: "desktop-attached-remote",
+    });
+
+    try {
+      await local.get(ISettingService).update({ dynamicWorkflowMode: "alwaysOn" });
+      await remote.get(ISettingService).update({ dynamicWorkflowMode: "alwaysOn" });
+
+      expect(
+        await local.get(ILocalFeatureConfigService).getDynamicWorkflowClientConfig(),
+      ).toMatchObject({
+        offeredMode: "onDemand",
+        mode: "alwaysOn",
+        enabled: true,
+        userMode: "alwaysOn",
+      });
+      // 远端 Host 有自己的一份设置文件；这里刻意写成 alwaysOn，断言选择没有被本机设置覆盖。
+      expect(await remote.get(ILocalFeatureConfigService).getDynamicWorkflowClientConfig()).toEqual(
+        {
+          offeredMode: "onDemand",
+          mode: "onDemand",
+          enabled: true,
+          source: "default",
+        },
+      );
+    } finally {
+      disposeServiceResources(local);
+      disposeServiceResources(remote);
+      if (inheritedMode === undefined) {
+        delete process.env["QUIN_DYNAMIC_WORKFLOW_MODE"];
+      } else {
+        process.env["QUIN_DYNAMIC_WORKFLOW_MODE"] = inheritedMode;
+      }
+    }
+  });
 });

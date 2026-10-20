@@ -253,6 +253,16 @@ if (!shouldUseElectronDefaultUserDataPath) {
 }
 process.title = runtimeApplicationName;
 
+// Windows 任务栏身份必须在创建任何窗口之前声明；放在 app.whenReady 里虽然通常
+// 也能生效，但开发态若窗口先被预热/恢复，Shell 会先按 electron.exe 缓存 Electron 图标。
+if (process.platform === "win32") {
+  app.setAppUserModelId(
+    resolveWindowsAppUserModelIdForFlavor(QUIN_PRODUCT_FLAVOR, {
+      isPackaged: app.isPackaged,
+    }),
+  );
+}
+
 process.on("unhandledRejection", (reason) => {
   logger.error("unhandledRejection:", reason);
 });

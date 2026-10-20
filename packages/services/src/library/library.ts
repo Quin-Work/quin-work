@@ -30,6 +30,15 @@ export const LIBRARY_EXTRACTABLE_EXTENSIONS = [
 
 export type LibraryExtension = (typeof LIBRARY_EXTRACTABLE_EXTENSIONS)[number];
 
+/** 允许写回原文的文本类扩展名（Office / PDF / 媒体不可编辑）。 */
+export const LIBRARY_EDITABLE_EXTENSIONS = [
+  "md", "markdown", "txt", "log", "csv", "tsv", "json", "jsonl", "yaml", "yml",
+  "xml", "toml", "ini", "env", "html", "htm", "css", "scss", "less", "js", "mjs",
+  "cjs", "ts", "jsx", "tsx", "vue", "py", "java", "go", "php", "rb", "rs", "cs",
+  "kt", "swift", "dart", "lua", "r", "sh", "bash", "zsh", "fish", "bat", "cmd",
+  "ps1", "sql",
+] as const;
+
 export interface LibraryFolder {
   readonly id: string;
   /** null = 「我的资料」根目录。 */
@@ -53,6 +62,8 @@ export interface LibraryItem {
   readonly createdAt: number;
   readonly updatedAt: number;
   readonly lastOpenedAt: number | null;
+  /** 是否收藏（WorkBuddy「我的收藏」过滤）。 */
+  readonly favorite: boolean;
   /** 稳定文本字节数（0 = 抽取失败或空文档）。 */
   readonly textBytes: number;
   /** 稳定文本是否因超上限被截断。 */
@@ -110,12 +121,15 @@ export interface ILibraryService {
     ext: string;
     content: string;
   }): Promise<LibraryItem>;
-  /** 重命名 / 移动二合一（两者都是条目元数据更新，合并以控制公开方法数上限）。 */
+  /** 重命名 / 移动 / 收藏三合一（都是条目元数据更新，合并以控制公开方法数上限）。 */
   updateEntry(input: {
     entryId: string;
     name?: string;
     newParentId?: string;
+    favorite?: boolean;
   }): Promise<void>;
+  /** 预览打开后更新最近使用时间。 */
+  recordOpened(input: { itemId: string }): Promise<void>;
   /** 目录递归删除；条目连原始文件、稳定文本与修订一起删除。 */
   deleteEntry(input: { entryId: string }): Promise<void>;
   readItemText(input: { itemId: string }): Promise<ReadItemTextResult>;
@@ -133,6 +147,10 @@ export interface ILibraryService {
   }): Promise<{ relativePath: string }>;
   /** 读回条目附件（base64），供编辑器把相对路径解析成可显示图片。 */
   readItemAsset(input: { itemId: string; name: string }): Promise<{ base64: string; mimeType: string }>;
+  /** 导出 Markdown 包：`<doc>.md` + `assets/` 打成 zip（base64 返回给宿主另存为）。 */
+  exportItemBundle(input: {
+    itemId: string;
+  }): Promise<{ dataBase64: string; fileName: string }>;
   searchLibrary(input: { query: string; limit?: number }): Promise<LibrarySearchHit[]>;
 }
 

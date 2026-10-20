@@ -29,8 +29,8 @@ function remoteTemplate(id: string): ScheduledAutomationTemplate {
   };
 }
 
-test("内置模板：三条都在，且带完整中英文案与编辑得动的 5 段调度", () => {
-  assert.equal(BUILTIN_SCHEDULED_AUTOMATION_TEMPLATES.length, 3);
+test("内置模板：十五条都在，且带完整中英文案与编辑得动的 5 段调度", () => {
+  assert.equal(BUILTIN_SCHEDULED_AUTOMATION_TEMPLATES.length, 15);
 
   for (const template of BUILTIN_SCHEDULED_AUTOMATION_TEMPLATES) {
     assert.ok(template.title.cn?.trim(), `${template.id} 缺中文标题`);
@@ -52,7 +52,7 @@ test("内置模板：三条都在，且带完整中英文案与编辑得动的 5
   assert.equal(new Set(ids).size, ids.length, "内置模板 id 必须唯一");
 });
 
-test("内置模板：就是产品定的那三条（每日简报 / 每周回顾 / 跟进监控）", () => {
+test("内置模板：保留原有三条工作模板", () => {
   const byTitle = new Map(
     BUILTIN_SCHEDULED_AUTOMATION_TEMPLATES.map((template) => [template.title.cn, template]),
   );
@@ -68,7 +68,28 @@ test("内置模板：就是产品定的那三条（每日简报 / 每周回顾 /
   );
 });
 
-test("合并：远端为空时模板区不为空（三条内置），远端同 id 被内置覆盖", () => {
+test("内置模板：包含产品清单中的 12 条生活 / 效率模板", () => {
+  const titles = BUILTIN_SCHEDULED_AUTOMATION_TEMPLATES.map((template) => template.title.cn);
+
+  for (const expected of [
+    "每日 AI 新闻推送",
+    "每日 5 个英语单词",
+    "每日儿童睡前故事",
+    "每周工作周报",
+    "经典电影推荐",
+    "历史上的今天",
+    "每日一个为什么",
+    "父母联系提醒",
+    "体检预约提醒",
+    "面试准备提醒",
+    "会议前准备",
+    "可爱萌宠手机壁纸",
+  ]) {
+    assert.ok(titles.includes(expected), `缺少内置模板：${expected}`);
+  }
+});
+
+test("合并：远端为空时模板区不为空（十五条内置），远端同 id 被内置覆盖", () => {
   const onlyBuiltin = mergeScheduledAutomationTemplates([]);
   assert.deepEqual(
     onlyBuiltin.map((template) => template.id),

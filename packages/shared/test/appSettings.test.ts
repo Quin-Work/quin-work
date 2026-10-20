@@ -260,6 +260,22 @@ describe("app settings", () => {
   });
 });
 
+// 闲时任务已下线：字段仅为旧设置文件兼容保留，读写形状保持不变。
+describe("offPeakTasksEnabled 兼容字段", () => {
+  it("文件缺字段默认关闭，合法布尔原样读出", () => {
+    expect(appSettingsSchema.parse({}).offPeakTasksEnabled).toBe(false);
+    expect(appSettingsSchema.parse({ offPeakTasksEnabled: true }).offPeakTasksEnabled).toBe(true);
+    expect(appSettingsSchema.parse({ offPeakTasksEnabled: false }).offPeakTasksEnabled).toBe(false);
+  });
+
+  it("补丁只接受布尔值", () => {
+    expect(appSettingsPatchSchema.parse({ offPeakTasksEnabled: true })).toEqual({
+      offPeakTasksEnabled: true,
+    });
+    expect(appSettingsPatchSchema.safeParse({ offPeakTasksEnabled: "yes" }).success).toBe(false);
+  });
+});
+
 // DWG-19（docs/dynamic-workflow/launch.md「The user's choice」）：空串是删除选择的哨兵，
 // 读文件时的未知取值按「跟随」处理，不能把整份设置读坏。
 describe("dynamicWorkflowMode 设置（DWG-19）", () => {

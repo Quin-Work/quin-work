@@ -142,9 +142,9 @@ test("op 的上界按 Unicode 码点计，不是字节也不是 UTF-16 码元", 
   const withOp = (op: string) => workflowRunWorkspaceNodeSchema.safeParse(legacyNode({ op }));
   assert.equal(withOp("git-changed-files").success, true, "基准样本必须合法");
   // 32 个汉字 = 96 字节，仍然合法：上界不是字节数。
-  assert.equal(withOp("小囊".repeat(32)).success, true, "32 个码点的汉字合法");
-  assert.deepEqual(failureReasons(withOp("小囊".repeat(33))), ["op:too_big"]);
-  // 32 个码元对 = 64 个 UTF-16 码元，也合法：上界不是码元数。
+  assert.equal(withOp("小".repeat(32)).success, true, "32 个码点的汉字合法");
+  assert.deepEqual(failureReasons(withOp("小".repeat(33))), ["op:too_big"]);
+  // 32 个 emoji = 64 个 UTF-16 码元，仍然合法：上界不是码元数。
   assert.equal(withOp("🦢".repeat(32)).success, true, "32 个码点的 emoji 合法");
   assert.deepEqual(failureReasons(withOp("🦢".repeat(33))), ["op:too_big"]);
   // 空串不是「没有 op」：没有就缺席，有就必须非空。

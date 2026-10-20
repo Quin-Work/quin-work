@@ -53,17 +53,18 @@ export function buildAppContentSecurityPolicy(options: CspBuildOptions): string 
       ["'self'", "'unsafe-inline'", "'unsafe-eval'"]
     : ["'self'"];
 
+  // quin-media: 是资料库本地文件预览的自定义协议（Task 4），图片/音视频/fetch 都要放行。
   const connectSrc = development
-    ? ["'self'", "ws:", "wss:", ...LOCAL_DEV_ORIGINS]
-    : ["'self'", "https:", "wss:", "http:", "ws:"];
+    ? ["'self'", "ws:", "wss:", ...LOCAL_DEV_ORIGINS, "quin-media:"]
+    : ["'self'", "https:", "wss:", "http:", "ws:", "quin-media:"];
 
   const directives: Record<string, readonly string[]> = {
     "default-src": ["'self'"],
     "script-src": scriptSrc,
     // 见文件头第 1 条：内联样式是当前前端的既有事实，这一刀不动它。
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:"],
-    "media-src": ["'self'", "blob:", "data:"],
+    "img-src": ["'self'", "data:", "blob:", "quin-media:"],
+    "media-src": ["'self'", "blob:", "data:", "quin-media:"],
     "font-src": ["'self'", "data:"],
     "connect-src": connectSrc,
     "worker-src": ["'self'", "blob:"],

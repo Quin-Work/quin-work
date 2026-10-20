@@ -72,10 +72,18 @@ const DECLARED_EMPTY: Readonly<
         "两语皆空且当前无静态引用：保留待用，删除需先确认没有动态键构造",
       "settings.modelProvider.codingPlan.purchase.fromPriceSuffix":
         "价格后缀：中文为「起」，英文由 “from” 语序表达",
+      "manualClaimPlan.claim.success.description.prefix":
+        "句子前缀：中英文都无需前缀，状态由 suffix 承载",
+      "manualClaimPlan.claim.success.pending.description.prefix":
+        "句子前缀：中英文都无需前缀，时间由 beforeTime 承载",
     },
     "zh-CN": {
       "feedback.submit.bug.supplementalDescription":
         "同上：两语皆空、无静态引用。空值渲染为「无内容」，而删键会走缺键回落——两者行为不同，先不动。",
+      "manualClaimPlan.claim.success.description.prefix":
+        "句子前缀：中英文都无需前缀，状态由 suffix 承载",
+      "manualClaimPlan.claim.success.pending.description.prefix":
+        "句子前缀：中英文都无需前缀，时间由 beforeTime 承载",
     },
   },
 };
