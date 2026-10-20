@@ -82,6 +82,11 @@ const forkIsolatedTests = [
   // 波及面收敛到本文件，其余测试结果可完整收集；崩溃根因见
   // docs/windows-test-compatibility.md。
   "packages/ui/test/pdfJsCMapSupport.test.ts",
+  // Bugfix：这两个文件在 16000+ 用例的全量并发里会被调度饥饿打穿 30s（单独运行
+  // 分别约 13s / 0.5s）。它们分别要构建 Electron 字节码与等待事件代理，串行 fork
+  // 下保持原时限，避免把真实回归淹没在偶发超时里。
+  "packages/desktop/test/desktopAgentBytecode.test.ts",
+  "packages/rpc/test/proxy-channel.test.ts",
 ];
 
 export default defineConfig({

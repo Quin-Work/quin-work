@@ -113,11 +113,16 @@ describe("M2 completion boundary", () => {
     "migrateLegacyOpenAiCompatibleReasoningOptions",
     "isSystemDisabledCodingPlanProvider",
     "isUserDisabledCodingPlanProvider",
-  ])("生产源码不再公开或消费无有效调用方的旧 helper %s", async (retiredHelper) => {
-    expect(
-      await findProductionFilesMatching(new RegExp(`\\b${escapeRegExp(retiredHelper)}\\b`, "u")),
-    ).toEqual([]);
-  });
+  ])(
+    "生产源码不再公开或消费无有效调用方的旧 helper %s",
+    async (retiredHelper) => {
+      expect(
+        await findProductionFilesMatching(new RegExp(`\\b${escapeRegExp(retiredHelper)}\\b`, "u")),
+      ).toEqual([]);
+    },
+    // 该组会重复扫描全部生产源码；给足余量，避免全量并行时的磁盘争用把用例打成超时。
+    60_000,
+  );
 });
 
 async function findProductionFilesContaining(needle: string): Promise<string[]> {
@@ -129,17 +134,32 @@ async function findProductionFilesMatching(pattern: RegExp): Promise<string[]> {
 }
 
 async function findFilesMatching(roots: readonly string[], pattern: RegExp): Promise<string[]> {
-  const files = (
-    await Promise.all(roots.map((root) => collectSourceFiles(resolve(repositoryRoot, root))))
-  ).flat();
-  const matches: string[] = [];
-  for (const file of files) {
-    if (pattern.test(await readFile(file, "utf-8"))) {
-      // 路径作为跨平台模块标识，统一 POSIX 分隔符比较（Windows readdir 产出 \）。
-      matches.push(relative(repositoryRoot, file).replaceAll("\\", "/"));
-    }
-  }
-  return matches.sort();
+  const files = await listFilesForRoots(roots);
+  // 每个用例都会扫一遍同一批文件；并发读盘把「串行 20 轮」压成一次批量 IO。
+  const results = await Promise.all(
+    files.map(async (file) => {
+      if (pattern.test(await readFile(file, "utf-8"))) {
+        // 路径作为跨平台模块标识，统一 POSIX 分隔符比较（Windows readdir 产出 \）。
+        return relative(repositoryRoot, file).replaceAll("\\", "/");
+      }
+      return null;
+    }),
+  );
+  return results.filter((match): match is string => match !== null).sort();
+}
+
+/** 目录遍历只做一次：同一进程内 roots 不变，重复遍历是这套边界用例的主要成本。 */
+const sourceFilesByRoots = new Map<string, Promise<readonly string[]>>();
+
+function listFilesForRoots(roots: readonly string[]): Promise<readonly string[]> {
+  const key = roots.join("\n");
+  const cached = sourceFilesByRoots.get(key);
+  if (cached) return cached;
+  const pending = Promise.all(
+    roots.map((root) => collectSourceFiles(resolve(repositoryRoot, root))),
+  ).then((groups) => groups.flat());
+  sourceFilesByRoots.set(key, pending);
+  return pending;
 }
 
 function escapeRegExp(value: string): string {
