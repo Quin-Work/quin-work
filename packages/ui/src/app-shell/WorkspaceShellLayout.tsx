@@ -36,8 +36,11 @@ import {
 import { usePaneSessionPersistence } from "@/v4/usePaneSessionPersistence.js";
 import { requestV4ComposerDraftWorkspaceTransfer } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
 import { ChatEmptyWorkspacePreviewMenu } from "@/ChatEmptyState.js";
-import { DesktopTopOverlay } from "@/DesktopTopOverlay.js";
+
 import { DesktopWindowFrame } from "@/DesktopWindowFrame.js";
+import { WorkspaceTitleBar } from "@/app-shell/WorkspaceTitleBar.js";
+import { shouldRenderTitleBar } from "@/app-shell/titleBarLayout.js";
+import { usePlatform } from "@/hooks/usePlatform.js";
 import { WorkspacePluginPreview } from "@/WorkspacePluginPreview.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { GitBranchSwitcher } from "@/GitBranchSwitcher.js";
@@ -74,7 +77,6 @@ import { ensureTaskNavigationWorkspace } from "@/app-shell/taskNavigationWorkspa
 import {
   resolveWorkspaceShellPanelRadiusPx,
   resolveWorkspaceShellResizeHandleInsetPx,
-  resolveWorkspaceShellWindowChromeClass,
 } from "@/app-shell/workspaceShellWindowChrome.js";
 import {
   getDefaultWebRemoteNavigationHeightPx,
@@ -144,8 +146,8 @@ const WEB_REMOTE_CONTROL_COLLAPSE_ONCE_SESSION_KEY =
   "quin:web-remote-control:collapse-navigation-once";
 const WEB_REMOTE_CONTROL_VIEWPORT_HEIGHT_FALLBACK_PX = 800;
 const WEB_REMOTE_CONTROL_DRAG_CLICK_THRESHOLD_PX = 4;
-const WORKSPACE_SIDEBAR_DEFAULT_WIDTH_PX = 264;
-const WORKSPACE_SIDEBAR_MIN_WIDTH_PX = 264;
+const WORKSPACE_SIDEBAR_DEFAULT_WIDTH_PX = 256;
+const WORKSPACE_SIDEBAR_MIN_WIDTH_PX = 256;
 const WORKSPACE_SIDEBAR_MAX_WIDTH_RATIO = 0.5;
 const WORKSPACE_SIDEBAR_WIDTH_STORAGE_KEY =
   "quin:workspace-shell:sidebar-width-px";
@@ -417,8 +419,6 @@ export const WorkspaceShellLayout = memo(
     fileChangeFindNavigationRequestId,
     fileChangeFindQuery,
     onFileChangeFindMatchCountChange,
-    appLogoUrl,
-    platform,
     reloadSessionDisabled,
     reloadSessionPending,
     handleReloadSession,
@@ -435,9 +435,10 @@ export const WorkspaceShellLayout = memo(
     handleToggleBrowser,
     handleOpenBrowserTab,
     handleOpenBrowserPermissionSettings,
-    // quin 专属入口：画布 / 审计 / 资料库主视图（上游没有这三个面板）。
+    // quin 专属入口：画布 / 资料库主视图（上游没有这两个面板）。
+    // 审计面板已从右侧面板移除，handleOpenAudit 仍由上层保留但不再渲染入口。
     handleOpenCanvas,
-    handleOpenAudit,
+    handleOpenAudit: _handleOpenAudit,
     handleOpenLibrary,
     handleOpenTreemapping,
     handleOpenWhiteboard,
@@ -483,9 +484,6 @@ export const WorkspaceShellLayout = memo(
     const isWebRemoteControlShell = Boolean(webRemoteControlWorkspaceSwitcher);
     // 手机/窄窗口判定（PRD FR-8.6）：窄窗口时左栏变浮层抽屉（workspaceSidebarPanelClass）。
     const isMobileViewport = useIsMobileViewport();
-    // Windows/Linux 原先遗漏外层留白，导致独立面板贴住窗口边缘；桌面统一使用 4px 间距。
-    const hasDesktopPanelInset = isMacDesktop || isWindowsDesktop || isLinuxDesktop;
-    const usesInlineWindowControls = Boolean(isWindowsDesktop || isLinuxDesktop);
     const workspaceShellRadiusOptions = {
       isMacDesktop,
       isWindowsDesktop,
@@ -494,7 +492,8 @@ export const WorkspaceShellLayout = memo(
     };
     const workspacePanelRadiusPx = resolveWorkspaceShellPanelRadiusPx(workspaceShellRadiusOptions);
     const workspaceResizeHandleInsetPx = resolveWorkspaceShellResizeHandleInsetPx(workspaceShellRadiusOptions);
-    const collapsedSidebarWidthPx = hasDesktopPanelInset ? 4 : 0;
+    // 收起后侧栏宽度归零：不保留 4px 内缩，内容区直接贴到窗口左缘。
+    const collapsedSidebarWidthPx = 0;
     const [
       isWebRemoteControlNavigationCollapsed,
       setIsWebRemoteControlNavigationCollapsed,
@@ -522,7 +521,7 @@ export const WorkspaceShellLayout = memo(
     const fileTreeOpenRequestIdRef = useRef(0);
     const [fileTreeOpenRequest, setFileTreeOpenRequest] =
       useState<SidebarFileTreeOpenRequest | null>(null);
-    const [isSidebarFileTreeOpen, setIsSidebarFileTreeOpen] = useState(false);
+    const [, setIsSidebarFileTreeOpen] = useState(false);
     const [
       isWebRemoteControlMobileViewport,
       setIsWebRemoteControlMobileViewport,
@@ -636,10 +635,6 @@ export const WorkspaceShellLayout = memo(
       reloadSessionPending;
     const simplifyHeaderForNarrowRemote =
       isWebRemoteControlShell && isWebRemoteControlMobileViewport;
-    // 修复原因：文件树打开时任务列表整屏滑出，侧栏里的 New Task 入口也随之不可见。
-    // 顶部浮层需要临时露出 New Task，关闭文件树后继续沿用侧栏收起态规则。
-    const showTopOverlayNewTaskButton =
-      !isSidebarVisible || isSidebarFileTreeOpen;
     const workspaceSidebarResizeLabel = intl.formatMessage({
       id: "workspaceSidebar.resizeSidebar",
     });
@@ -1511,6 +1506,35 @@ export const WorkspaceShellLayout = memo(
       },
       [onCreateTask, showChatMainView, workspaceReadOnlyReason],
     );
+
+    const platform = usePlatform();
+    // 原生菜单（文件/编辑/视图/帮助）里涉及界面状态的项由 main 回传命令，这里统一分发。
+    useEffect(() => {
+      return platform.onDesktopMenuCommand?.((command) => {
+        switch (command) {
+          case "toggleSidebar":
+            handleToggleSidebar();
+            break;
+          case "toggleTerminal":
+            handleToggleTerminal();
+            break;
+          case "toggleSidePane":
+            handleToggleSidePane();
+            break;
+          case "newTask":
+            handleCreateTaskInChat();
+            break;
+          default:
+            break;
+        }
+      });
+    }, [
+      platform,
+      handleToggleSidebar,
+      handleToggleTerminal,
+      handleToggleSidePane,
+      handleCreateTaskInChat,
+    ]);
     const shellWorkbenchBinding = useMemo<WorkbenchSessionBinding | null>(
       () =>
         activeTaskId
@@ -2152,15 +2176,8 @@ export const WorkspaceShellLayout = memo(
         services={services}
         isDesktop={isDesktop}
         isWindowsDesktop={isWindowsDesktop}
-        frameClassName={resolveWorkspaceShellWindowChromeClass({
-          isMacDesktop,
-          isWindowsDesktop,
-          isLinuxDesktop,
-          macOSMajorVersion: desktopWindowChromeState?.macOSMajorVersion,
-          isWindowsMaximized: desktopWindowChromeState?.isMaximized ?? false,
-          supportsNativeRoundedCorners: desktopWindowChromeState?.supportsNativeRoundedCorners ?? null,
-        })}
-        showWindowControls={!options.mobileOverlay && usesInlineWindowControls}
+        // 右侧面板不再做圆角外框：区分线由 ResizableHandle 的 1px 线承担。
+        frameClassName="rounded-none"
         isFullscreen={isSidePaneFullscreen}
         onToggleFullscreen={toggleSidePaneFullscreen}
         isVisible={options.mobileOverlay ? isSidePaneOpen : isSidePaneVisible}
@@ -2208,7 +2225,6 @@ export const WorkspaceShellLayout = memo(
         onOpenBrowserTab={handleOpenBrowserTab}
         onOpenBrowserPermissionSettings={handleOpenBrowserPermissionSettings}
         onOpenCanvas={handleOpenCanvas}
-        onOpenAudit={handleOpenAudit}
         onOpenWhiteboard={handleOpenWhiteboard}
         onOpenDeveloperTools={handleOpenDeveloperTools}
         onOpenTerminalTab={handleOpenTerminalTab}
@@ -2261,10 +2277,6 @@ export const WorkspaceShellLayout = memo(
       () => [workspaceKey, activeTaskId ?? "draft"],
       [workspaceKey, activeTaskId],
     );
-    const workspaceSidebarVisibilityResetKeys = useMemo(
-      () => [workspaceKey, isSidebarVisible],
-      [workspaceKey, isSidebarVisible],
-    );
 
     if (
       isWebRemoteControlShell &&
@@ -2302,7 +2314,8 @@ export const WorkspaceShellLayout = memo(
                   scope="workspace-header"
                   resetKeys={workspaceOnlyResetKeys}
                   variant="compact"
-                  className="border-b"
+                  // 空状态（draft）不画分隔线，与 WorkspaceHeader 自身保持一致。
+                  className={cn(activeTaskId !== null && "border-b")}
                 >
                   <WorkspaceHeader
                     variant={activeTaskId === null ? "draft" : "task"}
@@ -2342,9 +2355,6 @@ export const WorkspaceShellLayout = memo(
                     isMacFullscreen={isMacFullscreen}
                     isWindowsDesktop={isWindowsDesktop}
                     isWebRemoteControl={isWebRemoteControlShell}
-                    windowsWindowControlsRightPaddingPx={
-                      windowsWindowControlsRightPaddingPx
-                    }
                     isDesktop={isDesktop}
                     simplifyForNarrowRemote
                     isSidebarVisible={isSidebarVisible}
@@ -2548,13 +2558,42 @@ export const WorkspaceShellLayout = memo(
           data-workspace-shell="true"
           style={workspaceShellSplitStyle}
           className={cn(
-            "relative flex h-full min-h-0 w-full overflow-hidden",
-            // 修复原因：窗口原生 resize 时，外层 react-resizable-panels 会把每一帧
-            // 都写进 layout store，连带侧栏 tooltip/menu 子树反复 commit。这里改成
-            // CSS 变量驱动的专用 split，普通窗口 resize 只走浏览器布局，不触发 React 状态。
-            isWebRemoteControlShell && "max-md:flex-col",
+            "relative flex h-full min-h-0 w-full flex-col overflow-hidden",
           )}
         >
+          {/* 40px 全宽标题栏（方案 B）：整窗拖拽区 + 侧栏切换 + 后退/前进 + 菜单 + 窗口控件。
+              右侧内容区（WorkspaceHeader / 会话 / 输入框）完全不受影响。 */}
+          {shouldRenderTitleBar({
+            isMacDesktop,
+            isWindowsDesktop,
+            isLinuxDesktop,
+          }) ? (
+            <WorkspaceTitleBar
+              isMacDesktop={isMacDesktop}
+              isWindowsDesktop={isWindowsDesktop}
+              isLinuxDesktop={isLinuxDesktop}
+              isSidebarVisible={isSidebarVisible}
+              onToggleSidebar={handleToggleSidebar}
+              toggleSidebarShortcutLabel={toggleSidebarShortcutLabel}
+              canGoBack={canPrimaryNavigationBack}
+              canGoForward={canTaskNavForward}
+              onGoBack={primaryNavigationBack}
+              onGoForward={handleTaskNavForward}
+              goBackShortcutLabel={goBackShortcutLabel}
+              goForwardShortcutLabel={goForwardShortcutLabel}
+            />
+          ) : null}
+          <div
+            // 设置页覆盖时只隐藏 body：标题栏继续可见、可拖拽、可点窗控。
+            aria-hidden={!isWorkspaceVisible || undefined}
+            inert={isWorkspaceVisible ? undefined : true}
+            data-workspace-body={isWorkspaceVisible ? "visible" : "hidden"}
+            className={cn(
+              "relative flex min-h-0 w-full flex-1 overflow-hidden",
+              isWebRemoteControlShell && "max-md:flex-col",
+              !isWorkspaceVisible && "pointer-events-none opacity-0",
+            )}
+          >
           <div
             ref={workspaceSidebarPanelElementRef}
             data-panel=""
@@ -2563,6 +2602,8 @@ export const WorkspaceShellLayout = memo(
             className={cn(
               // quin：桌面=固定列 + 可见性过渡；窄窗口=fixed 浮层抽屉（PRD FR-8.6）。
               resolveWorkspaceSidebarPanelClass({ isMobileViewport, isSidebarPanelVisible }),
+              // 侧栏与右侧内容区之间的 1px 分隔线（与设计稿一致）。
+              isSidebarPanelVisible && "border-e border-border",
               // 修复原因：拖动侧栏宽度时如果继续过渡 width，会让指针移动和实际宽度之间产生滞后。
               // 拖拽 active 通过 DOM 标记切 transition，避免 pointerdown/up 为了切 class 重渲染整棵 workspace。
               isWebRemoteControlShell &&
@@ -2698,10 +2739,12 @@ export const WorkspaceShellLayout = memo(
               onPointerMove={handleWorkspaceSidebarResizeMove}
               onPointerUp={(event) => finishWorkspaceSidebarResize(event)}
               className={cn(
-                "group/handle relative z-10 flex h-full w-1 shrink-0 touch-none cursor-ew-resize items-center justify-center bg-transparent outline-none [app-region:no-drag] focus:outline-none focus-visible:ring-0",
-                "after:pointer-events-none after:absolute after:rounded-full after:bg-foreground-subtlest/50 after:opacity-0 after:transition-opacity after:content-[''] after:inset-y-[var(--workspace-panel-radius)] after:w-0.5",
+                // 把手本身 0 宽：不再在侧栏与内容区之间撑出 4px 空隙。
+                // 命中区由 before 伪元素向两侧扩出，指针事件仍冒泡到本节点。
+                "group/handle relative z-10 flex h-full w-0 shrink-0 touch-none cursor-ew-resize items-center justify-center bg-transparent outline-none [app-region:no-drag] focus:outline-none focus-visible:ring-0",
+                "before:absolute before:inset-y-0 before:-inset-x-1 before:content-['']",
+                "after:pointer-events-none after:absolute after:rounded-full after:bg-foreground-subtlest/50 after:opacity-0 after:transition-opacity after:content-[''] after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2",
                 "hover:after:opacity-100 data-[separator=hover]:after:opacity-100 data-[separator=active]:after:opacity-100 focus-visible:after:opacity-100 [[data-workspace-sidebar-resizing=true]_&]:after:opacity-100",
-                hasDesktopPanelInset && "after:inset-y-[var(--workspace-resize-handle-inset)]",
                 isWebRemoteControlShell && "max-md:hidden",
               )}
             />
@@ -2720,16 +2763,12 @@ export const WorkspaceShellLayout = memo(
             data-panel=""
             id="content"
             className={cn(
-              "flex min-w-[320px] flex-1 flex-col",
-              hasDesktopPanelInset ? "p-1 pl-0 pt-0" : "p-0",
+              "flex min-w-[320px] flex-1 flex-col p-0",
               isWebRemoteControlShell &&
                 "max-md:!w-full max-md:!min-w-0 max-md:!flex-1 max-md:!basis-0",
             )}
          >
             {
-              hasDesktopPanelInset && (
-                <div className="h-1 w-full [app-region:drag]" />
-              ) /* 修复 macOS 顶部窗口控制按钮被 header 遮挡无法点击的问题 */
             }
               <ResizablePanelGroup
                 layoutId="workspace-body-layout"
@@ -2779,19 +2818,9 @@ export const WorkspaceShellLayout = memo(
                   <section
                     data-workspace-conversation-frame="true"
                     className={cn(
-                      "relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background",
-                      isSidePaneVisible ? "rounded-[var(--workspace-panel-radius)] border border-border" : resolveWorkspaceShellWindowChromeClass({
-                        isMacDesktop,
-                        isWindowsDesktop,
-                        isLinuxDesktop,
-                        macOSMajorVersion: desktopWindowChromeState?.macOSMajorVersion,
-                        isWindowsMaximized:
-                          desktopWindowChromeState?.isMaximized ?? false,
-                        supportsNativeRoundedCorners:
-                          desktopWindowChromeState?.supportsNativeRoundedCorners ??
-                          null,
-                      }),
-                      isTerminalVisible && "rounded-b-[var(--workspace-panel-radius)] border-b",
+                      // 右侧内容区改为整块直角表面：不再做圆角卡片与外框，
+                      // 与标题栏之间只靠 WorkspaceHeader 的 1px 分隔线区分层级。
+                      "relative flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-background",
                       isWebRemoteControlShell &&
                         "max-md:rounded-none max-md:border-x-0 max-md:border-b-0",
                     )}
@@ -2801,10 +2830,10 @@ export const WorkspaceShellLayout = memo(
                         scope="workspace-header"
                         resetKeys={workspaceOnlyResetKeys}
                         variant="compact"
-                        className="border-b"
+                        // 空状态（draft）不画分隔线，与 WorkspaceHeader 自身保持一致。
+                        className={cn(activeTaskId !== null && "border-b")}
                       >
                         <WorkspaceHeader
-                          reserveWindowControls={!isSidePaneVisible}
                           variant={activeTaskId === null ? "draft" : "task"}
                           draftDropTargetController={
                             activeTaskId === null
@@ -2842,9 +2871,6 @@ export const WorkspaceShellLayout = memo(
                           isMacFullscreen={isMacFullscreen}
                           isWindowsDesktop={isWindowsDesktop}
                           isWebRemoteControl={isWebRemoteControlShell}
-                          windowsWindowControlsRightPaddingPx={
-                            windowsWindowControlsRightPaddingPx
-                          }
                           isDesktop={isDesktop}
                           simplifyForNarrowRemote={simplifyHeaderForNarrowRemote}
                           isSidebarVisible={isSidebarVisible}
@@ -3108,17 +3134,9 @@ export const WorkspaceShellLayout = memo(
                     {isWebRemoteControlShell ||
                       (workspaceMainView !== "automations" && workspaceMainView !== "plugin-store") ? (
                           <AnimatedTerminalPanel
-                            frameClassName={cn(
-                              isSidePaneVisible ? "rounded-[var(--workspace-panel-radius)] border border-border" : resolveWorkspaceShellWindowChromeClass({
-                                isMacDesktop,
-                                isWindowsDesktop,
-                                isLinuxDesktop,
-                                macOSMajorVersion: desktopWindowChromeState?.macOSMajorVersion,
-                                isWindowsMaximized: desktopWindowChromeState?.isMaximized ?? false,
-                                supportsNativeRoundedCorners: desktopWindowChromeState?.supportsNativeRoundedCorners ?? null,
-                              }),
-                              "rounded-t-[var(--workspace-panel-radius)] border-t",
-                            )}
+                            // 终端面板不做圆角卡片、也不留四周间隙：
+                            // 顶部的 1px 分隔线由 ResizableHandle 自己画，面板保持无边框。
+                            frameClassName="rounded-none"
                             services={services}
                             workspaceAbsPath={workspaceAbsPath}
                             workspaceIdentity={workspaceIdentity}
@@ -3138,45 +3156,7 @@ export const WorkspaceShellLayout = memo(
                 {sidePanePanel}
               </ResizablePanelGroup>
           </div>
-          <ScopedErrorBoundary
-            scope="desktop-top-overlay"
-            resetKeys={workspaceSidebarVisibilityResetKeys}
-            variant="silent"
-          >
-            <DesktopTopOverlay
-              newTaskDisabledReason={workspaceReadOnlyReason}
-              workspaceAbsPath={workspaceAbsPath}
-              isMacDesktop={isMacDesktop}
-              isMacFullscreen={isMacFullscreen}
-              macWindowControlsLeftPaddingPx={macWindowControlsLeftPaddingPx}
-              windowsWindowControlsRightPaddingPx={
-                windowsWindowControlsRightPaddingPx
-              }
-              isWindowsDesktop={isWindowsDesktop}
-              isDesktop={isDesktop}
-              isSidebarVisible={isSidebarVisible}
-              updateReadyVersion={updateReadyVersion}
-              updateState={updateState}
-              toggleSidebarShortcutLabel={toggleSidebarShortcutLabel}
-              newTaskShortcutLabel={newTaskShortcutLabel}
-              goBackShortcutLabel={goBackShortcutLabel}
-              goForwardShortcutLabel={goForwardShortcutLabel}
-              canTaskNavBack={canPrimaryNavigationBack}
-              canTaskNavForward={canTaskNavForward}
-              canGoBack={canGoBack}
-              canGoForward={canGoForward}
-              showNewTaskButton={showTopOverlayNewTaskButton}
-              appLogoUrl={appLogoUrl}
-              platform={platform}
-              onToggleSidebar={handleToggleSidebar}
-              onCreateTask={handleCreateTaskInChat}
-              onGoBack={primaryNavigationBack}
-              onGoForward={handleTaskNavForward}
-              hideTaskNavigationButtons={simplifyHeaderForNarrowRemote}
-            />
-          </ScopedErrorBoundary>
-
-          {isWebRemoteControlShell && isWebRemoteControlTaskSwitching ? (
+                    {isWebRemoteControlShell && isWebRemoteControlTaskSwitching ? (
             <div
               className="absolute inset-0 z-40 flex items-center justify-center bg-background/72 backdrop-blur-[1px]"
               aria-live="polite"
@@ -3190,6 +3170,7 @@ export const WorkspaceShellLayout = memo(
               </div>
             </div>
           ) : null}
+          </div>
         </div>
       </DesktopWindowFrame>
       </SavedWorkflowHubProvider>

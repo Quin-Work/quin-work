@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quin Work · 顶部结构复刻预览（方案 B）</title>
+<style>
+  /* ============================================================
+   * 方案 B 预览：Qoder 式 40px 全宽标题栏
+   * 侧栏 / 会话区均按 Quin Work 现有结构与文案绘制
+   * 支持浅色 / 深色主题切换
+   * ============================================================ */
+  :root {
+    /* 浅色：对齐 theme-zai-light */
+    --bg: #fafafa;
+    --win-alt: #f5f5f5;
+    --sidebar: #f5f5f5;
+    --surface: rgba(13, 13, 13, 0.03);
+    --surface-hover: rgba(13, 13, 13, 0.08);
+    --selected: rgba(13, 13, 13, 0.08);
+    --border: rgba(13, 13, 13, 0.10);
+    --border-hover: rgba(13, 13, 13, 0.15);
+    --fg: #404040;
+    --fg-strong: #171717;
+    --fg-subtle: rgba(64, 64, 64, 0.60);
+    --fg-subtlest: rgba(64, 64, 64, 0.40);
+    --card: #ffffff;
+    --popover: #ffffff;
+    --primary: #171717;
+    --primary-fg: #ffffff;
+    --brand: #38bdf8;
+    --danger: #e5484d;
+    --shadow-shell: 0 26px 64px rgba(13, 13, 13, 0.16), 0 2px 8px rgba(13, 13, 13, 0.06);
+    --shadow-card: 0 1px 2px rgba(13, 13, 13, 0.05);
+    --shadow-composer: 0 12px 32px rgba(13, 13, 13, 0.08);
+    --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI",
+      "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    --sidebar-width: 256px;
+    --titlebar-h: 40px;
+    --content-header-h: 48px;
+  }
+
+  [data-theme="dark"] {
+    /* 深色：对齐 theme-zai-dark */
+    --bg: #171717;
+    --win-alt: #1a1a1a;
+    --sidebar: #1a1a1a;
+    --surface: rgba(255, 255, 255, 0.04);
+    --surface-hover: rgba(255, 255, 255, 0.10);
+    --selected: rgba(255, 255, 255, 0.10);
+    --border: rgba(250, 250, 250, 0.10);
+    --border-hover: rgba(250, 250, 250, 0.30);
+    --fg: #e5e5e5;
+    --fg-strong: #fafafa;
+    --fg-subtle: rgba(229, 229, 229, 0.60);
+    --fg-subtlest: rgba(229, 229, 229, 0.30);
+    --card: #262626;
+    --popover: #262626;
+    --primary: #fafafa;
+    --primary-fg: #171717;
+    --brand: #0ea5e9;
+    --danger: #ef4444;
+    --shadow-shell: 0 26px 64px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-composer: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #dcdcda;
+    color: var(--fg);
+    font-family: var(--ui-font);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 200ms ease;
+  }
+  html[data-theme="dark"] body { background: #0d0d0d; }
+
+  button { font: inherit; color: inherit; border: 0; background: transparent; cursor: pointer; }
+  svg { flex: none; }
+
+  /* ------------------------- 评审工具栏 ------------------------- */
+  .stage {
+    min-height: 100vh;
+    padding: 18px 18px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .preview-bar {
+    width: 1322px;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--fg);
+  }
+
+  .preview-title { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--fg-subtle); white-space: nowrap; }
+  .preview-title strong { font-size: 14px; color: var(--fg-strong); }
+  .preview-title .hint {
+    font-size: 11px; color: var(--fg-subtle);
+    border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px;
+  }
+
+  .preview-controls { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--fg-subtle); }
+
+  .segmented { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-hover); border-radius: 8px; }
+  .segmented button { height: 26px; padding: 0 11px; border-radius: 6px; font-size: 12px; color: var(--fg-subtle); }
+  .segmented button[aria-pressed="true"] { background: var(--card); color: var(--fg-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+
+  .demo-button {
+    height: 26px; padding: 0 11px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--card);
+    font-size: 12px; color: var(--fg-subtle);
+  }
+  .demo-button:hover { background: var(--surface-hover); color: var(--fg-strong); }
+
+  .measure-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+  .measure-toggle input { accent-color: var(--brand); }
+
+  .spec-strip {
+    width: 1322px; max-width: 100%;
+    font-size: 12px; line-height: 1.75; color: var(--fg-subtle); padding: 0 2px;
+  }
+  .spec-strip code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px; background: var(--surface-hover); border-radius: 4px; padding: 1px 5px;
+  }
+
+  /* ----------------------------- 窗口 ----------------------------- */
+  .shell {
+    /* 无外层 4px 留白、无外框；窗口圆角保留，内容贴边后由圆角裁切 */
+    width: 1322px; max-width: 100%; height: 801px;
+    padding: 0; border-radius: 12px;
+    background: var(--bg);
+    box-shadow: var(--shadow-shell);
+    position: relative;
+    overflow: hidden;
+    transition: background-color 200ms ease;
+  }
+  .shell[data-maximized="true"] { border-radius: 0; }
+
+  .panel {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    overflow: hidden; border: 0; border-radius: 0;
+    background: var(--bg);
+  }
+
+  /* --------------------------- 40px 标题栏 --------------------------- */
+  .titlebar {
+    position: relative; height: var(--titlebar-h); flex: 0 0 var(--titlebar-h);
+    display: flex; align-items: center; gap: 8px; padding: 0 14px 0 16px;
+    /* 底色与左侧面板一致（--color-sidebar），不是透明 */
+    background: var(--sidebar);
+    border-bottom: 1px solid var(--border);
+    -webkit-app-region: drag; user-select: none; z-index: 40;
+  }
+
+  .traffic { display: none; align-items: center; gap: 8px; margin-right: 16px; -webkit-app-region: no-drag; }
+  .traffic i { display: block; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14); }
+  .traffic .red { background: #ff5f57; }
+  .traffic .yellow { background: #febc2e; }
+  .traffic .green { background: #28c840; }
+
+  .tb-btn {
+    width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 6px; color: var(--fg-subtle); -webkit-app-region: no-drag;
+    transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+  }
+  .tb-btn:hover { background: var(--surface-hover); color: var(--fg-strong); }
+  .tb-btn[disabled] { opacity: 0.34; cursor: default; }
+  .tb-btn[disabled]:hover { background: transparent; color: var(--fg-subtle); }
+
+  .tb-menu { display: none; align-items: center; gap: 2px; margin-left: 8px; -webkit-app-region: no-drag; }
+  .tb-menu-item {
+    height: 28px; padding: 0 8px; border-radius: 6px; font-size: 13px; color: var(--fg-subtle);
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .tb-menu-item:hover, .tb-menu-item[aria-expanded="true"] { background: var(--surface-hover); color: var(--fg-strong); }
+  .tb-menu-item:active { background: var(--selected); }
+
+  .narrow-menu-btn {
+    display: none; margin-left: 8px; width: 24px; height: 24px;
+    align-items: center; justify-content: center; border-radius: 6px;
+    color: var(--fg-subtle); -webkit-app-region: no-drag;
+  }
+  .narrow-menu-btn:hover { background: var(--surface-hover); color: var(--fg-strong); }
+
+  .tb-spacer { flex: 1; min-width: 8px; }
+
+  .window-controls { display: none; align-items: center; gap: 8px; flex: none; -webkit-app-region: no-drag; }
+  .wc-btn {
+    width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; color: var(--fg-subtle);
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .wc-btn:hover { background: var(--surface-hover); color: var(--fg-strong); }
+  .wc-btn.close:hover { background: var(--danger); color: #fff; }
+  .wc-btn:active { transform: scale(0.97); }
+
+  /* --------------------------- 主体 --------------------------- */
+  .body { flex: 1; min-height: 0; display: flex; position: relative; overflow: hidden; }
+
+  /* 侧栏 */
+  .sidebar {
+    width: var(--sidebar-width); flex: 0 0 auto; height: 100%;
+    position: relative; overflow: hidden;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    transition: width 200ms cubic-bezier(0.2, 0, 0, 1), background-color 200ms ease;
+  }
+  .sidebar[data-collapsed="true"] {
+    width: 0;
+    border-right: 0;
+  }
+
+  .sidebar-full {
+    position: absolute; inset: 0 auto 0 0; width: var(--sidebar-width);
+    display: flex; flex-direction: column; opacity: 1; transition: opacity 120ms ease;
+  }
+  .sidebar[data-collapsed="true"] .sidebar-full { opacity: 0; pointer-events: none; transition-duration: 80ms; }
+
+  .sidebar-nav { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 4px; }
+
+  .side-btn {
+    width: 100%; height: 32px; display: flex; align-items: center; gap: 8px;
+    padding: 0 10px; border-radius: 8px; font-size: 13px; color: var(--fg);
+    transition: background-color 120ms ease;
+  }
+  .side-btn:hover { background: var(--surface-hover); }
+  .side-btn[aria-pressed="true"] { background: var(--selected); color: var(--fg-strong); }
+  .side-btn .label { min-width: 0; flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-btn .trailing { font-size: 11px; color: var(--fg-subtlest); }
+  .side-btn svg { color: var(--fg-subtle); }
+  .side-btn.new-task { font-weight: 500; }
+
+  .kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; padding: 0 4px;
+    border: 1px solid var(--border); border-radius: 4px;
+    background: var(--card); font-size: 10px; line-height: 1; color: var(--fg-subtle);
+  }
+  .kbd-group { display: inline-flex; gap: 4px; }
+
+  .side-divider { height: 1px; flex: none; margin: 4px 8px 0; background: var(--border); }
+
+  .tasks-area { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0 8px; }
+
+  .tasks-toolbar { display: flex; align-items: center; gap: 4px; padding: 8px 0 6px; flex: none; }
+  .view-switch { display: inline-flex; align-items: center; height: 26px; padding: 2px; border-radius: 999px; background: var(--surface-hover); }
+  .view-switch button {
+    display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px;
+    border-radius: 999px; font-size: 12px; color: var(--fg-subtle);
+  }
+  .view-switch button[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
+  .toolbar-spacer { flex: 1; }
+
+  .icon-btn {
+    width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 6px; color: var(--fg-subtle);
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .icon-btn:hover { background: var(--surface-hover); color: var(--fg-strong); }
+
+  .tasks-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px; }
+  .tasks-scroll::-webkit-scrollbar { width: 8px; }
+  .tasks-scroll::-webkit-scrollbar-thumb { background: var(--border-hover); border: 2px solid transparent; background-clip: padding-box; border-radius: 8px; }
+
+  .section-head {
+    display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px;
+    margin-top: 6px; color: var(--fg-subtle); font-size: 12px; font-weight: 500;
+  }
+  .section-head .title { flex: 1; }
+  .section-head button {
+    width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 6px; color: var(--fg-subtle);
+  }
+  .section-head button:hover { background: var(--surface-hover); color: var(--fg-strong); }
+
+  .task-row {
+    width: 100%; display: flex; align-items: center; gap: 8px;
+    height: 32px; padding: 0 8px; border-radius: 7px;
+    color: var(--fg); font-size: 13px; text-align: left;
+  }
+  .task-row:hover { background: var(--surface-hover); }
+  .task-row.active { background: var(--selected); }
+  .task-row svg { color: var(--fg-subtle); }
+  .task-row .label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-row .meta { font-size: 11px; color: var(--fg-subtlest); }
+  .task-row .badge-running { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+
+  .sidebar-footer { flex: none; border-top: 1px solid var(--border); padding: 8px; }
+
+  .profile-row {
+    display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px;
+  }
+  .profile-row:hover { background: var(--surface-hover); }
+  .avatar {
+    width: 24px; height: 24px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%; background: linear-gradient(135deg, #fb923c, #f97316);
+    color: #fff; font-size: 11px; font-weight: 600;
+  }
+  .profile-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--fg); }
+
+  /* --------------------------- 内容区 --------------------------- */
+  .content { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; background: var(--bg); }
+
+  /* 44px 内容头 */
+  .content-header {
+    height: var(--content-header-h); flex: 0 0 var(--content-header-h);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 0 14px 0 16px; border-bottom: 1px solid var(--border);
+    -webkit-app-region: drag; user-select: none;
+  }
+  .content-title { min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--fg-subtle); font-size: 13px; overflow: hidden; white-space: nowrap; }
+  .content-title .title-main { font-weight: 500; color: var(--fg-strong); overflow: hidden; text-overflow: ellipsis; }
+  .content-title .sep { color: var(--fg-subtlest); }
+  .content-title .meta { font-size: 12px; color: var(--fg-subtle); }
+  .content-title .chip {
+    display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px;
+    border: 1px solid var(--border); border-radius: 6px; font-size: 11px; color: var(--fg-subtle);
+  }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; flex: none; -webkit-app-region: no-drag; }
+  .header-action {
+    width: 32px; height: 33px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; color: var(--fg-subtle);
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .header-action:hover { background: var(--surface-hover); color: var(--fg-strong); }
+
+  /* 草稿空态 + 输入区 */
+  .draft {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 0;
+    padding: 24px 24px 32px;
+  }
+
+  .draft-logo {
+    width: 176px; height: 176px; object-fit: contain;
+    margin-bottom: 32px;
+    filter: none;
+  }
+  [data-theme="dark"] .draft-logo { filter: brightness(0.96); }
+
+  .greeting {
+    margin: 0 0 24px;
+    font-size: 30px; line-height: 1.2; font-weight: 500; color: var(--fg-strong);
+    text-align: center; letter-spacing: -0.01em;
+  }
+
+  .composer {
+    width: min(672px, 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--shadow-composer);
+    overflow: hidden;
+  }
+  [data-theme="dark"] .composer { background: #1f1f1f; }
+
+  .composer-context {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    padding: 6px 6px 0;
+  }
+  .context-chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px;
+    border-radius: 7px; font-size: 12px; color: var(--fg-subtle);
+  }
+  .context-chip:hover { background: var(--surface-hover); color: var(--fg-strong); }
+  .context-chip svg { color: var(--fg-subtle); }
+
+  .composer-input {
+    min-height: 72px; padding: 12px 16px 6px;
+    font-size: 14px; line-height: 1.6; color: var(--fg-subtlest);
+  }
+
+  .composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px 10px; }
+  .composer-left, .composer-right { display: flex; align-items: center; gap: 6px; }
+
+  .composer-icon {
+    width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; color: var(--fg-subtle);
+  }
+  .composer-icon:hover { background: var(--surface-hover); color: var(--fg-strong); }
+  .composer-icon.boxed { border: 1px solid var(--border); }
+  .composer-icon.boxed:hover { border-color: var(--border-hover); }
+
+  .model-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px;
+    border-radius: 7px; font-size: 12px; color: var(--fg-subtle);
+  }
+  .model-pill:hover { background: var(--surface-hover); color: var(--fg); }
+  .model-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+
+  .send-btn {
+    width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; background: var(--primary); color: var(--primary-fg);
+    transition: transform 120ms ease, opacity 120ms ease;
+  }
+  .send-btn:active { transform: scale(0.96); }
+
+  /* --------------------------- 模拟原生菜单 --------------------------- */
+  .native-menu {
+    position: absolute; z-index: 90; min-width: 208px; padding: 4px;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--popover);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.12);
+    font-size: 13px; color: var(--fg); display: none;
+    animation: menu-in 120ms ease-out;
+  }
+  .native-menu[data-open="true"] { display: block; }
+  @keyframes menu-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+  .menu-row { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--fg); }
+  .menu-row:hover { background: var(--surface-hover); }
+  .menu-row .shortcut { margin-left: auto; font-size: 11px; color: var(--fg-subtle); }
+  .menu-sep { height: 1px; margin: 4px 6px; background: var(--border); }
+
+  /* --------------------------- 尺寸标注 --------------------------- */
+  .measure-label {
+    display: none; position: absolute; z-index: 80; padding: 1px 6px; border-radius: 4px;
+    background: rgba(37, 99, 235, 0.92); color: #fff;
+    font: 500 10px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+    pointer-events: none; white-space: nowrap;
+  }
+  .show-measures .measure-label { display: block; }
+  .m-titlebar { left: 50%; top: 11px; transform: translateX(-50%); }
+  .m-header { left: 10px; bottom: 10px; }
+  .m-controls { right: 14px; top: 46px; }
+  .m-traffic { left: 8px; top: 44px; }
+  .m-sidebar { left: 6px; bottom: 8px; }
+
+  .show-measures .titlebar { outline: 1px dashed rgba(37, 99, 235, 0.5); outline-offset: -1px; }
+  .show-measures .content-header { outline: 1px dashed rgba(37, 99, 235, 0.5); outline-offset: -1px; }
+  .show-measures .sidebar { outline: 1px dashed rgba(37, 99, 235, 0.45); outline-offset: -1px; }
+
+  /* --------------------------- 平台分支 --------------------------- */
+  .shell[data-platform="macos"] .traffic { display: flex; }
+  .shell[data-platform="macos"] .tb-menu,
+  .shell[data-platform="macos"] .narrow-menu-btn,
+  .shell[data-platform="macos"] .window-controls { display: none !important; }
+
+  .shell[data-platform="windows"] .tb-menu,
+  .shell[data-platform="linux"] .tb-menu,
+  .shell[data-platform="windows"] .window-controls,
+  .shell[data-platform="linux"] .window-controls { display: flex; }
+
+  .shell[data-narrow="true"] .tb-menu { display: none; }
+  .shell[data-narrow="true"] .narrow-menu-btn { display: inline-flex; }
+  .shell[data-platform="macos"][data-narrow="true"] .narrow-menu-btn { display: none; }
+
+  @media (max-width: 1400px) { .stage { padding: 10px; } }
+</style>
+</head>
+<body data-theme="light">
+  <div class="stage">
+    <div class="preview-bar">
+      <div class="preview-title">
+        <strong>Quin Work</strong>
+        <span>顶部结构复刻 · 方案 B</span>
+        <span class="hint">静态稿 · 未改源码</span>
+      </div>
+      <div class="preview-controls">
+        <div class="segmented" role="group" aria-label="主题">
+          <button type="button" data-theme-btn="light" aria-pressed="true">浅色</button>
+          <button type="button" data-theme-btn="dark" aria-pressed="false">深色</button>
+        </div>
+        <div class="segmented" role="group" aria-label="平台">
+          <button type="button" data-platform-btn="macos" aria-pressed="true">macOS</button>
+          <button type="button" data-platform-btn="windows" aria-pressed="false">Windows</button>
+          <button type="button" data-platform-btn="linux" aria-pressed="false">Linux</button>
+        </div>
+        <button type="button" class="demo-button" id="toggle-sidebar">收起侧边栏</button>
+        <button type="button" class="demo-button" id="toggle-maximized">最大化</button>
+        <button type="button" class="demo-button" id="toggle-narrow">窄窗</button>
+        <label class="measure-toggle">
+          <input type="checkbox" id="measure-toggle" />
+          尺寸标注
+        </label>
+      </div>
+    </div>
+
+    <div class="spec-strip">
+      标题栏 <code>40px</code> 全宽、底色与左侧面板一致（<code>--color-sidebar</code>） · 侧栏 <code>256px</code>（收起后不显示窄栏，与现有行为一致）从 y=40 起 ·
+      右侧内容区（内容头 / 会话区 / 输入框）<strong>保持 Quin 现状，不调整</strong> ·
+      macOS 交通灯 <code>16,18</code> + 安全区 <code>88px</code> 且右侧留空 ·
+      Windows/Linux 菜单「文件 编辑 视图 帮助」+ 窗口按钮 <code>3×32 + 2×8</code>、右内边距 <code>14px</code>
+    </div>
+
+    <!-- ============================ 窗口 ============================ -->
+    <div class="shell" id="shell" data-platform="macos" data-maximized="false" data-narrow="false">
+      <div class="panel">
+        <!-- 40px 标题栏 -->
+        <header class="titlebar">
+          <div class="traffic" aria-hidden="true"><i class="red"></i><i class="yellow"></i><i class="green"></i></div>
+
+          <button type="button" class="tb-btn" id="tb-toggle" title="收起侧边栏 (Ctrl+B)" aria-label="收起侧边栏" aria-expanded="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path><path d="m16 15-3-3 3-3"></path>
+            </svg>
+          </button>
+
+          <button type="button" class="tb-btn" title="后退" aria-label="后退">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+          </button>
+          <button type="button" class="tb-btn" title="前进" aria-label="前进" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+          </button>
+
+          <nav class="tb-menu" aria-label="应用菜单">
+            <button type="button" class="tb-menu-item" data-menu="file">文件</button>
+            <button type="button" class="tb-menu-item" data-menu="edit">编辑</button>
+            <button type="button" class="tb-menu-item" data-menu="view">视图</button>
+            <button type="button" class="tb-menu-item" data-menu="help">帮助</button>
+          </nav>
+
+          <button type="button" class="narrow-menu-btn" id="narrow-menu" title="菜单" aria-label="菜单">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+          </button>
+
+          <div class="tb-spacer"></div>
+
+          <div class="window-controls" aria-label="窗口控制">
+            <button type="button" class="wc-btn" title="最小化" aria-label="最小化">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+            </button>
+            <button type="button" class="wc-btn" id="win-maximize" title="最大化" aria-label="最大化">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
+            </button>
+            <button type="button" class="wc-btn close" title="关闭" aria-label="关闭">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+            </button>
+          </div>
+
+          <span class="measure-label m-titlebar">标题栏 40px</span>
+          <span class="measure-label m-traffic">交通灯 16,18 · 安全区 88</span>
+          <span class="measure-label m-controls">32×32 · gap 8 · 右 14</span>
+        </header>
+
+        <div class="body">
+          <!-- ===================== 侧栏（Quin 实际结构） ===================== -->
+          <aside class="sidebar" id="sidebar" data-collapsed="false">
+            <div class="sidebar-full">
+              <div class="sidebar-nav">
+                <button type="button" class="side-btn new-task">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.412-.6A2 2 0 0 1 7.944 21a11.947 11.947 0 0 0 10.613-3.35A12 12 0 0 0 18.157 3.5 12 12 0 0 0 2.992 16.342"></path>
+                    <path d="M8 12h8"></path><path d="M12 8v8"></path>
+                  </svg>
+                  <span class="label">新建任务</span>
+                  <span class="kbd-group"><span class="kbd">Ctrl</span><span class="kbd">K</span></span>
+                </button>
+
+                <button type="button" class="side-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                  <span class="label">搜索</span>
+                  <span class="trailing">⌘K</span>
+                </button>
+
+                <button type="button" class="side-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"></path>
+                    <path d="M16 2v4M8 2v4M3 10h5"></path><circle cx="16" cy="16" r="6"></circle><path d="M16 14v2l1 1"></path>
+                  </svg>
+                  <span class="label">定时任务</span>
+                </button>
+
+                <button type="button" class="side-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"></path>
+                  </svg>
+                  <span class="label">插件市场</span>
+                </button>
+
+                <button type="button" class="side-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 7v14"></path>
+                    <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path>
+                  </svg>
+                  <span class="label">资料库</span>
+                </button>
+              </div>
+
+              <div class="side-divider"></div>
+
+              <div class="tasks-area">
+                <div class="tasks-toolbar">
+                  <div class="view-switch" role="group" aria-label="视图">
+                    <button type="button" aria-pressed="false">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"></path></svg>
+                      分组
+                    </button>
+                    <button type="button" aria-pressed="true">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>
+                      项目
+                    </button>
+                  </div>
+                  <div class="toolbar-spacer"></div>
+                  <button type="button" class="icon-btn" title="筛选和排序" aria-label="筛选和排序">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4"></path></svg>
+                  </button>
+                  <button type="button" class="icon-btn" title="归档" aria-label="归档">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="2" y="3" width="20" height="5" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="tasks-scroll">
+                  <div class="section-head">
+                    <span class="title">项目</span>
+                    <button type="button" title="添加项目" aria-label="添加项目">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                    </button>
+                  </div>
+
+                  <button type="button" class="task-row active">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
+                    </svg>
+                    <span class="label">Quin</span>
+                    <span class="meta">3</span>
+                  </button>
+
+                  <div class="section-head" style="margin-top: 10px;">
+                    <span class="title">任务</span>
+                    <button type="button" title="新建任务" aria-label="新建任务">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                    </button>
+                  </div>
+
+                  <button type="button" class="task-row">
+                    <span class="badge-running" aria-hidden="true"></span>
+                    <span class="label">主界面顶部结构复刻</span>
+                    <span class="meta">刚刚</span>
+                  </button>
+
+                  <button type="button" class="task-row">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+                    <span class="label">资料库导入与预览</span>
+                    <span class="meta">10/19</span>
+                  </button>
+
+                  <button type="button" class="task-row">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+                    <span class="label">Quin Work 品牌迁移收尾</span>
+                    <span class="meta">10/18</span>
+                  </button>
+
+                  <button type="button" class="task-row">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+                    <span class="label">Windows 标题栏菜单梳理</span>
+                    <span class="meta">10/16</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="sidebar-footer">
+                <div class="profile-row">
+                  <span class="avatar">A</span>
+                  <span class="profile-name">Aut-Design</span>
+                  <button type="button" class="icon-btn" title="设置" aria-label="设置">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </aside>
+
+          <!-- ===================== 内容区（Quin 草稿态） ===================== -->
+          <main class="content">
+            <header class="content-header">
+              <div class="content-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
+                </svg>
+                <span class="title-main">Quin</span>
+                <span class="sep">·</span>
+                <span class="meta">新建任务</span>
+              </div>
+
+              <div class="header-actions">
+                <button type="button" class="header-action" title="帮助" aria-label="帮助">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path>
+                  </svg>
+                </button>
+                <button type="button" class="header-action" title="终端" aria-label="终端">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="16" height="16" x="4" y="4" rx="2"></rect>
+                    <path d="m8 11 2-2-2-2"></path>
+                    <path d="M12 13h4"></path>
+                  </svg>
+                </button>
+                <button type="button" class="header-action" title="侧面板" aria-label="侧面板">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+                    <path d="M15 3v18"></path>
+                    <path d="m10 15-3-3 3-3"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <span class="measure-label m-header">内容头（现状 48px，不调整）</span>
+              <span class="measure-label m-sidebar">侧栏 256</span>
+            </header>
+
+            <div class="draft">
+              <img class="draft-logo" src="../../../packages/ui/src/assets/home-task-loop.webp" alt="" aria-hidden="true" />
+              <p class="greeting">下午好呀，接下来交给我吧</p>
+
+              <div class="composer">
+                <div class="composer-context">
+                  <button type="button" class="context-chip">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
+                    </svg>
+                    Quin
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                  </button>
+                  <button type="button" class="context-chip">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="6" r="3"></circle>
+                      <path d="M6 9v6M18 9a9 9 0 0 1-9 9"></path>
+                    </svg>
+                    main
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                  </button>
+                </div>
+
+                <div class="composer-input">向 Quin Work 提问，使用 @ 添加上下文，使用 / 选择命令或能力</div>
+
+                <div class="composer-bar">
+                  <div class="composer-left">
+                    <button type="button" class="composer-icon" title="添加上下文、技能或附件" aria-label="添加上下文、技能或附件">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+                    </button>
+                  </div>
+                  <div class="composer-right">
+                    <button type="button" class="model-pill">
+                      <span class="dot"></span>
+                      <span>deepseek-v4.1-flash</span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <button type="button" class="composer-icon" title="语音输入" aria-label="语音输入">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="9" y="2" width="6" height="13" rx="3"></rect><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"></path>
+                      </svg>
+                    </button>
+                    <button type="button" class="send-btn" title="发送" aria-label="发送">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"></path>
+                        <path d="m21.854 2.147-10.94 10.939"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+
+      <div class="native-menu" id="native-menu" role="menu" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var shell = document.getElementById("shell");
+      var sidebar = document.getElementById("sidebar");
+      var tbToggle = document.getElementById("tb-toggle");
+      var toggleSidebarButton = document.getElementById("toggle-sidebar");
+      var toggleMaximizedButton = document.getElementById("toggle-maximized");
+      var toggleNarrowButton = document.getElementById("toggle-narrow");
+      var measureToggle = document.getElementById("measure-toggle");
+      var platformButtons = document.querySelectorAll("[data-platform-btn]");
+      var themeButtons = document.querySelectorAll("[data-theme-btn]");
+      var menuButtons = document.querySelectorAll("[data-menu]");
+      var narrowMenuButton = document.getElementById("narrow-menu");
+      var nativeMenu = document.getElementById("native-menu");
+
+      var MENUS = {
+        file: [
+          { label: "新建任务", shortcut: "Ctrl+K" },
+          { label: "打开工作区…" },
+          { sep: true },
+          { label: "关闭窗口" }
+        ],
+        edit: [
+          { label: "撤销", shortcut: "Ctrl+Z" },
+          { label: "重做", shortcut: "Ctrl+Y" },
+          { sep: true },
+          { label: "剪切", shortcut: "Ctrl+X" },
+          { label: "复制", shortcut: "Ctrl+C" },
+          { label: "粘贴", shortcut: "Ctrl+V" },
+          { label: "全选", shortcut: "Ctrl+A" }
+        ],
+        view: [
+          { label: "切换侧边栏", shortcut: "Ctrl+B" },
+          { label: "切换终端" },
+          { label: "切换侧面板" },
+          { sep: true },
+          { label: "实际大小", shortcut: "Ctrl+0" },
+          { label: "放大", shortcut: "Ctrl+=" },
+          { label: "缩小", shortcut: "Ctrl+-" },
+          { sep: true },
+          { label: "切换全屏", shortcut: "F11" },
+          { label: "开发者工具", shortcut: "Ctrl+Shift+I" }
+        ],
+        help: [
+          { label: "产品文档" },
+          { label: "社区" },
+          { label: "反馈" },
+          { label: "报告漏洞" },
+          { sep: true },
+          { label: "检查更新" },
+          { label: "导出日志" },
+          { sep: true },
+          { label: "关于 Quin Work" }
+        ]
+      };
+
+      function closeMenu() {
+        nativeMenu.setAttribute("data-open", "false");
+        nativeMenu.setAttribute("aria-hidden", "true");
+        menuButtons.forEach(function (button) { button.setAttribute("aria-expanded", "false"); });
+        narrowMenuButton.setAttribute("aria-expanded", "false");
+      }
+
+      function openMenu(key, anchor) {
+        var items = MENUS[key] || [];
+        nativeMenu.innerHTML = items.map(function (item) {
+          if (item.sep) return '<div class="menu-sep"></div>';
+          return '<div class="menu-row" role="menuitem"><span>' + item.label + '</span>' +
+            (item.shortcut ? '<span class="shortcut">' + item.shortcut + "</span>" : "") + "</div>";
+        }).join("");
+
+        var rect = anchor.getBoundingClientRect();
+        var shellRect = shell.getBoundingClientRect();
+        nativeMenu.style.left = Math.round(rect.left - shellRect.left) + "px";
+        nativeMenu.style.top = Math.round(rect.bottom - shellRect.top + 4) + "px";
+        nativeMenu.setAttribute("data-open", "true");
+        nativeMenu.setAttribute("aria-hidden", "false");
+      }
+
+      menuButtons.forEach(function (button) {
+        button.addEventListener("click", function (event) {
+          event.stopPropagation();
+          var key = button.getAttribute("data-menu");
+          var isOpen = nativeMenu.getAttribute("data-open") === "true";
+          var expanded = button.getAttribute("aria-expanded") === "true";
+          closeMenu();
+          if (!isOpen || !expanded) {
+            button.setAttribute("aria-expanded", "true");
+            openMenu(key, button);
+          }
+        });
+      });
+
+      narrowMenuButton.addEventListener("click", function (event) {
+        event.stopPropagation();
+        var isOpen = nativeMenu.getAttribute("data-open") === "true";
+        closeMenu();
+        if (!isOpen) {
+          narrowMenuButton.setAttribute("aria-expanded", "true");
+          openMenu("file", narrowMenuButton);
+        }
+      });
+
+      document.addEventListener("click", closeMenu);
+      document.addEventListener("keydown", function (event) { if (event.key === "Escape") closeMenu(); });
+
+      function setCollapsed(collapsed) {
+        sidebar.setAttribute("data-collapsed", collapsed ? "true" : "false");
+        tbToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        tbToggle.title = collapsed ? "展开侧边栏 (Ctrl+B)" : "收起侧边栏 (Ctrl+B)";
+        tbToggle.innerHTML = collapsed
+          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path><path d="m14 9 3 3-3 3"></path></svg>'
+          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path><path d="m16 15-3-3 3-3"></path></svg>';
+        toggleSidebarButton.textContent = collapsed ? "展开侧边栏" : "收起侧边栏";
+      }
+
+      tbToggle.addEventListener("click", function (event) {
+        event.stopPropagation();
+        setCollapsed(sidebar.getAttribute("data-collapsed") !== "true");
+      });
+      toggleSidebarButton.addEventListener("click", function () {
+        setCollapsed(sidebar.getAttribute("data-collapsed") !== "true");
+      });
+      document.addEventListener("keydown", function (event) {
+        var key = event.key ? event.key.toLowerCase() : "";
+        if ((event.ctrlKey || event.metaKey) && key === "b") {
+          event.preventDefault();
+          setCollapsed(sidebar.getAttribute("data-collapsed") !== "true");
+        }
+      });
+
+      toggleMaximizedButton.addEventListener("click", function () {
+        var next = shell.getAttribute("data-maximized") !== "true";
+        shell.setAttribute("data-maximized", next ? "true" : "false");
+        toggleMaximizedButton.textContent = next ? "还原" : "最大化";
+      });
+
+      toggleNarrowButton.addEventListener("click", function () {
+        var next = shell.getAttribute("data-narrow") !== "true";
+        shell.setAttribute("data-narrow", next ? "true" : "false");
+        toggleNarrowButton.textContent = next ? "宽窗" : "窄窗";
+      });
+
+      platformButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          var platform = button.getAttribute("data-platform-btn");
+          shell.setAttribute("data-platform", platform);
+          platformButtons.forEach(function (other) {
+            other.setAttribute("aria-pressed", other.getAttribute("data-platform-btn") === platform ? "true" : "false");
+          });
+          closeMenu();
+        });
+      });
+
+      function setTheme(theme) {
+        document.body.setAttribute("data-theme", theme);
+        document.documentElement.setAttribute("data-theme", theme);
+        themeButtons.forEach(function (button) {
+          button.setAttribute("aria-pressed", button.getAttribute("data-theme-btn") === theme ? "true" : "false");
+        });
+      }
+
+      themeButtons.forEach(function (button) {
+        button.addEventListener("click", function () { setTheme(button.getAttribute("data-theme-btn")); });
+      });
+
+      measureToggle.addEventListener("change", function () {
+        shell.classList.toggle("show-measures", measureToggle.checked);
+      });
+    })();
+  </script>
+</body>
+</html>

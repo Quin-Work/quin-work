@@ -7,7 +7,15 @@ import { usePlatform } from "@/hooks/usePlatform.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
-export function DesktopWindowControls() {
+export function DesktopWindowControls({
+  /**
+   * titleBar：40px 标题栏内使用，按钮 32×32、间距 8px（Qoder 基准）。
+   * default：侧面板等既有调用点保持原样（28px、间距 2px）。
+   */
+  variant = "default",
+}: {
+  variant?: "default" | "titleBar";
+} = {}) {
   const platform = usePlatform();
   const { intl } = useQuinIntl();
   const [maximized, setMaximized] = useState(false);
@@ -53,14 +61,19 @@ export function DesktopWindowControls() {
   return (
     <div
       data-testid="desktop-window-controls"
-      className="flex shrink-0 items-center gap-0.5 [app-region:no-drag]"
+      data-variant={variant}
+      className={
+        variant === "titleBar"
+          ? "flex shrink-0 items-center gap-2 [app-region:no-drag]"
+          : "flex shrink-0 items-center gap-0.5 [app-region:no-drag]"
+      }
     >
       {items.map(({ id, label, command, Icon }) => (
         <Button
           key={id}
           type="button"
           variant="ghost"
-          size="icon-md"
+          size={variant === "titleBar" ? "icon-lg" : "icon-md"}
           data-testid={`window-control-${id}`}
           data-maximized={id === "maximize" ? maximized : undefined}
           className={`text-foreground [app-region:no-drag] ${id === "close" ? "hover:bg-destructive hover:text-destructive-foreground" : "hover:bg-hover hover:text-foreground"}`}

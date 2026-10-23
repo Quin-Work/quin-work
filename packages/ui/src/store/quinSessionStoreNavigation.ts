@@ -10,6 +10,9 @@ import {
   goForward as navGoForward,
   pushAutomationsNavEntry,
   pushPluginStoreNavEntry,
+  pushLibraryNavEntry,
+  pushSettingsNavEntry,
+  pushWorkspaceHomeNavEntry,
   removeTaskFromHistory,
   type AutomationsNavigationTab,
   type WorkspaceNavEntry,
@@ -45,6 +48,36 @@ export function createNavigationSlice(set: SetFn, get: GetFn) {
           workspaceIdentity,
           automationId,
           automationTab,
+        ),
+      }));
+    },
+
+    taskNavPushLibrary: (workspacePath: string, workspaceIdentity?: string) => {
+      set((state) => ({
+        taskNavHistory: pushLibraryNavEntry(
+          state.taskNavHistory,
+          workspacePath,
+          workspaceIdentity,
+        ),
+      }));
+    },
+
+    taskNavPushWorkspaceHome: (workspacePath: string, workspaceIdentity?: string) => {
+      set((state) => ({
+        taskNavHistory: pushWorkspaceHomeNavEntry(
+          state.taskNavHistory,
+          workspacePath,
+          workspaceIdentity,
+        ),
+      }));
+    },
+
+    taskNavPushSettings: (workspacePath: string, workspaceIdentity?: string) => {
+      set((state) => ({
+        taskNavHistory: pushSettingsNavEntry(
+          state.taskNavHistory,
+          workspacePath,
+          workspaceIdentity,
         ),
       }));
     },

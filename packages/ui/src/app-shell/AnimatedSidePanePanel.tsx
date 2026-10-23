@@ -27,7 +27,6 @@ import { PreviewPane } from "@/PreviewPane.js";
 import { SidePaneTerminalPane } from "@/SidePaneTerminalPane.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { WorkspaceSidePaneToggleButton } from "@/WorkspaceSidePaneToggleButton.js";
-import { DesktopWindowControls } from "@/DesktopWindowControls.js";
 import { BrowserUseSidePaneContent } from "@/browser-use/BrowserUseSidePaneContent.js";
 import { BrowserSitePermissionsPage } from "@/browser-use/BrowserSitePermissionsPage.js";
 import { findScreenshotSurfaceTabForRender } from "@/browser-use/useBrowserScreenshotSurfaceRequest.js";
@@ -47,7 +46,6 @@ import { useBoardCanvasPersistence } from "@/board/useBoardCanvasPersistence.js"
 import { useCanvasSelection } from "@/app-shell/canvas/useCanvasDocuments.js";
 import { canvasWorkspaceLabelFromPath } from "@/app-shell/canvas/canvasId.js";
 import { useCanvasArtifactItems } from "@/app-shell/canvas/useCanvasArtifactItems.js";
-import { AuditLogPane } from "@/app-shell/AuditLogPane.js";
 import { useToolArtifactCanvasItems } from "@/app-shell/canvas/useToolArtifactCanvasItems.js";
 import type { CanvasSidePaneTab } from "@/lib/workspaceSidePane.js";
 import { Button } from "@/components/ui/button.js";
@@ -121,9 +119,8 @@ import {
   SquareTerminalIcon,
   type LucideIcon,
   LayoutGridIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-  ScrollTextIcon,
+  Maximize,
+  Minimize,
 } from "lucide-react";
 
 const SIDE_PANE_CONTENT_WIDTH_LOCK_DURATION_MS = 200;
@@ -418,7 +415,6 @@ export function AnimatedSidePanePanel({
   onOpenBrowserPermissionSettings,
   onOpenWhiteboard: _onOpenWhiteboard,
   onOpenCanvas,
-  onOpenAudit,
   onOpenDeveloperTools,
   onOpenTerminalTab,
   onOpenReviewTab,
@@ -440,7 +436,6 @@ export function AnimatedSidePanePanel({
   onSelectGitSource,
   frameClassName = "rounded-xl border border-border",
   captionControlsStyle,
-  showWindowControls,
   isFullscreen = false,
   onCloseSidePane,
   onToggleFullscreen,
@@ -451,7 +446,6 @@ export function AnimatedSidePanePanel({
   services: IServiceAccessor;
   frameClassName?: string;
   captionControlsStyle?: CSSProperties;
-  showWindowControls?: boolean;
   /** 右侧面板是否处于全屏（撑满除左侧导航外的区域）。 */
   isFullscreen?: boolean;
   onCloseSidePane?: () => void;
@@ -495,7 +489,6 @@ export function AnimatedSidePanePanel({
   onOpenBrowserPermissionSettings?: (origin: string) => void;
   onOpenWhiteboard: () => void;
   onOpenCanvas: () => void;
-  onOpenAudit: () => void;
   onOpenDeveloperTools: () => void;
   onOpenTerminalTab: () => void;
   onOpenReviewTab: () => void;
@@ -543,7 +536,8 @@ export function AnimatedSidePanePanel({
       getVisibleSidePaneTabs(tabs, {
         workspaceKey,
         ownerTaskId: sidePaneOwnerId,
-      }),
+        // 审计面板已移除：持久化回来的旧审计 tab 不再出现在标签栏，也不再占用 activeTab。
+      }).filter((tab) => tab.type !== "audit"),
     [sidePaneOwnerId, tabs, workspaceKey],
   );
   const activeTabId = sidePaneState?.activeTabId ?? "";
@@ -860,15 +854,6 @@ export function AnimatedSidePanePanel({
             <span>{intl.formatMessage({ id: "canvas.title" })}</span>
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem
-          data-side-pane-add-item="audit"
-          onSelect={() => {
-            onOpenAudit();
-          }}
-        >
-          <ScrollTextIcon className="size-4" />
-          <span>{intl.formatMessage({ id: "audit.title" })}</span>
-        </DropdownMenuItem>
         {!isOfficeMode ? (
           <DropdownMenuItem
             data-side-pane-add-item="terminal"
@@ -935,12 +920,6 @@ export function AnimatedSidePanePanel({
       icon: LayoutGridIcon,
       onOpen: onOpenCanvas,
     },
-    audit: {
-      id: "audit",
-      label: intl.formatMessage({ id: "audit.title" }),
-      icon: ScrollTextIcon,
-      onOpen: onOpenAudit,
-    },
     terminal: {
       id: "terminal",
       label: intl.formatMessage({ id: "terminal.title" }),
@@ -963,22 +942,44 @@ export function AnimatedSidePanePanel({
   const openTabLauncherItems: OpenTabLauncherItem[] = resolveOpenTabLauncherItemIds({
     canOpenSelectionSideConversation,
     canOpenCanvas: !isOfficeMode,
-    canOpenAudit: !isOfficeMode,
     developerToolsEnabled,
     hasReviewTab,
     supportsEmbeddedBrowser,
   })
     .filter((itemId) => !isOfficeMode || (itemId !== "terminal" && itemId !== "review"))
     .map((itemId) => openTabLauncherItemById[itemId]);
+  // 全屏（参照 ChatGPT 的同类功能）：撑满除左侧导航外的区域，再点一次还原。
+  // 位置在标题栏右侧、紧邻「切换面板」按钮的左边，与它同一行的尺寸与形态。
+  const fullscreenToggleButton =
+    onToggleFullscreen === undefined ? null : (
+      <Button
+        aria-label={intl.formatMessage({
+          id: isFullscreen ? "sidePane.exitFullscreen" : "sidePane.enterFullscreen",
+        })}
+        className="size-7 shrink-0 rounded-md p-0 text-foreground hover:bg-hover"
+        data-side-pane-fullscreen={isFullscreen ? "on" : "off"}
+        onClick={onToggleFullscreen}
+        size="sm"
+        title={intl.formatMessage({
+          id: isFullscreen ? "sidePane.exitFullscreen" : "sidePane.enterFullscreen",
+        })}
+        type="button"
+        variant="ghost"
+      >
+        {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+      </Button>
+    );
   const closeSidePaneButton =
     isVisible && !mobileOverlay && onCloseSidePane ? (
       <div className="flex shrink-0 items-center gap-0.5 [app-region:no-drag]">
+        {fullscreenToggleButton}
         <WorkspaceSidePaneToggleButton
           isSidePaneOpen
           onToggleSidePane={onCloseSidePane}
           shortcutLabel={toggleSidePaneShortcutLabel}
         />
-        {showWindowControls ? <DesktopWindowControls /> : null}
+        {/* 面板自己的最小化/最大化/关闭按钮已移除：窗口控件只由外层标题栏承担，
+            面板标题栏不再重复一组窗控，避免与「切换面板」按钮挤在一起。 */}
       </div>
     ) : null;
   const openTabLauncher = (
@@ -986,7 +987,9 @@ export function AnimatedSidePanePanel({
       {!mobileOverlay ? (
         <div
           className={cn(
-            "flex h-12 shrink-0 items-center justify-end px-2",
+            // 空态也有标题分栏线：和「有标签」时的 TabsList 保持一致，避免面板打开后
+            // 顶部一行与内容之间完全没有边界。
+            "flex h-12 shrink-0 items-center justify-end border-b border-border bg-background px-2",
             isDesktop && "[app-region:drag]",
           )}
           style={captionControlsStyle}
@@ -1138,7 +1141,9 @@ export function AnimatedSidePanePanel({
                 <TabsList
                   style={mobileOverlay ? undefined : captionControlsStyle}
                   className={cn(
-                    "flex justify-start w-full rounded-none p-0 border-0 border-b border-border/50 bg-transparent shadow-none !h-12 overflow-hidden",
+                    // 标题栏背景固定在 background：空态 launcher 与有标签时用同一底色，
+                    // 不随面板容器的 card/background 切换而变色。
+                    "flex justify-start w-full rounded-none p-0 border-b border-border bg-background shadow-none !h-12 overflow-hidden",
                     // 独立面板将标签栏移至窗口顶部，需补充窗口拖拽区域；标签和按钮仍处理自身交互。
                     isDesktop &&
                       !mobileOverlay &&
@@ -1148,34 +1153,6 @@ export function AnimatedSidePanePanel({
                   <div className="flex items-center justify-start flex-1 min-w-0">
                     {/* 与 WorkspaceHeader 的 p-2 对齐，避免切换面板后左右操作区跳动。 */}
                     <div className="flex h-full shrink-0 items-center gap-1 p-2">
-                      {/* 全屏（参照 ChatGPT 的同类功能）：撑满除左侧导航外的区域，再点一次还原。
-                          放在切换面板图标**左侧**，与它同一行的尺寸与形态（size-4 图标 + 同样的按钮样式）。 */}
-                      {onToggleFullscreen === undefined ? null : (
-                        <Button
-                          aria-label={intl.formatMessage({
-                            id: isFullscreen
-                              ? "sidePane.exitFullscreen"
-                              : "sidePane.enterFullscreen",
-                          })}
-                          className="size-7 shrink-0 rounded-md p-0 text-foreground-subtle"
-                          data-side-pane-fullscreen={isFullscreen ? "on" : "off"}
-                          onClick={onToggleFullscreen}
-                          size="sm"
-                          title={intl.formatMessage({
-                            id: isFullscreen
-                              ? "sidePane.exitFullscreen"
-                              : "sidePane.enterFullscreen",
-                          })}
-                          type="button"
-                          variant="ghost"
-                        >
-                          {isFullscreen ? (
-                            <Minimize2Icon className="size-4" />
-                          ) : (
-                            <Maximize2Icon className="size-4" />
-                          )}
-                        </Button>
-                      )}
                       {sidePaneTabOverview}
                     </div>
                     <DndContext
@@ -1279,6 +1256,11 @@ export function AnimatedSidePanePanel({
 
                 <div className={cn("relative min-h-0 flex-1 isolate", mobileOverlay && "min-w-0")}>
                   {tabs.map((tab) => {
+                    // 审计面板已移除：持久化恢复的旧审计 tab 直接跳过，
+                    // 否则会落到最后的浏览器分支上，渲染成一个空 guest。
+                    if (tab.type === "audit") {
+                      return null;
+                    }
                     if (
                       (tab.type === "browser" || tab.type === "browser-use") &&
                       !shouldMountBrowserTabGuest(tab)
@@ -1519,11 +1501,6 @@ export function AnimatedSidePanePanel({
                             isWindowsDesktop={isWindowsDesktop}
                             onOpenBrowserUrl={onOpenBrowserUrl}
                           />
-                        ) : tab.type === "audit" ? (
-                          // 审计面要经 services 拿 Host 的只读查询通道（channel 缺席即"这次连接不提供审计"）。
-                          <ServiceProvider services={services}>
-                            <AuditLogPane enabled={isVisible && tab.id === visibleActiveTabId} />
-                          </ServiceProvider>
                         ) : tab.type === "browser-permissions" ? (
                           <BrowserSitePermissionsPage
                             origin={tab.origin}
@@ -1609,12 +1586,26 @@ export function AnimatedSidePanePanel({
         <ResizableHandle
           data-workspace-side-pane-resize-handle="true"
           className={cn(
-            // 拖动条占据真实 4px 间距，关闭时随 handle 一起移除，不为隐藏面板保留空隙。
-            "aria-[orientation=vertical]:w-1 aria-[orientation=vertical]:translate-x-0 aria-[orientation=vertical]:my-0 aria-[orientation=vertical]:h-full",
-            "hover:bg-transparent data-[separator=hover]:bg-transparent data-[separator=active]:bg-transparent focus-visible:bg-transparent",
-            "aria-[orientation=vertical]:[mask-image:none] aria-[orientation=vertical]:[-webkit-mask-image:none]",
-            "after:pointer-events-none after:absolute after:rounded-full after:bg-foreground-subtlest/50 after:opacity-0 after:transition-opacity after:content-[''] after:inset-y-[var(--workspace-panel-radius,var(--radius-xl))] after:w-0.5",
+            // 分隔线本体就是这条 1px 元素：和左侧面板的 border-e 同宽同色（bg-border）。
+            // 之前用「8px 元素 + 负外边距 + 伪元素画线」，DOM 里始终是 8px 宽，
+            // 基础样式里的 hover 背景会把整块 8px 染色——这才是"怎么调都像 4px"的根因。
+            "bg-border",
+            "aria-[orientation=vertical]:w-px",
+            "aria-[orientation=vertical]:h-full",
+            "aria-[orientation=vertical]:my-0",
+            "aria-[orientation=vertical]:translate-x-0",
+            // 禁掉基础样式的 hover 染色：hover 反馈改由下面的 2px 覆盖线承担，
+            // 否则 1px 元素会先被整块染色，宽度和颜色的反馈都不可控。
+            "hover:bg-border",
+            "data-[separator=hover]:bg-border",
+            "data-[separator=active]:bg-border",
+            "focus-visible:bg-border",
+            // 命中区：向两侧各扩 8px，只做指针命中，不参与视觉与布局。
+            "before:absolute before:inset-y-0 before:-inset-x-2 before:content-['']",
+            // hover / 拖动 / 键盘聚焦时叠一条 2px 线（居中，不改变 1px 元素的布局宽度）。
+            "after:pointer-events-none after:absolute after:left-1/2 after:top-0 after:h-full after:w-0.5 after:-translate-x-1/2 after:translate-y-0 after:rounded-none after:bg-border-hover after:opacity-0 after:transition-opacity after:content-['']",
             "hover:after:opacity-100 data-[separator=hover]:after:opacity-100 data-[separator=active]:after:opacity-100 focus-visible:after:opacity-100",
+            "aria-[orientation=vertical]:[mask-image:none] aria-[orientation=vertical]:[-webkit-mask-image:none]",
             mobileStacked && "max-md:hidden",
           )}
         />
@@ -1635,9 +1626,8 @@ export function AnimatedSidePanePanel({
         disabled={isResizeDisabled}
         className={cn(
           "!overflow-hidden transition-opacity duration-200 ease-out",
-          // 圆角浮层的**间隙**在这里给：四周 8px，与画布（外层内容表面）分开；
-          // 全屏时不留白（面板整幅，内容自己占满）。手机远控改用响应式满宽/堆叠类。
-          !isFullscreen && "p-2",
+          // 面板不再做圆角浮层：四周不留 8px 间隙，直接与会话区贴合，
+          // 分界交给内容层的 border-s（frameClassName）。全屏时同样无留白。
           mobileOverlay &&
             "max-md:!h-full max-md:!w-full max-md:!min-w-0 max-md:!max-w-none max-md:!flex-1 max-md:!basis-auto max-md:border-l",
           mobileStacked &&

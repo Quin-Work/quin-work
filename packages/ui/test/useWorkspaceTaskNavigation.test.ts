@@ -114,7 +114,13 @@ describe("useWorkspaceTaskNavigation", () => {
       workspaceIdentity: "remote:ssh:dev:22:user:/home/dev",
       automationTab: "idle",
     });
+    // 历史为空时先压一条「工作区」占位，保证从草稿态首次进入子页面也能后退。
     expect(useQuinSessionStore.getState().taskNavHistory.entries).toEqual([
+      {
+        kind: "workspace",
+        workspacePath: "/home/dev",
+        workspaceIdentity: "remote:ssh:dev:22:user:/home/dev",
+      },
       {
         kind: "automations",
         workspacePath: "/home/dev",

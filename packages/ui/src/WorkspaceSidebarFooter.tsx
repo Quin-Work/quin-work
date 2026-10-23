@@ -209,9 +209,9 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
 
   return (
     // footer 被 Settings 复用，页面专属边距由调用方传入，避免修改共享默认样式。
-    <footer className={cn("flex shrink-0 flex-col gap-2.5 px-4 pt-2 pb-4", className)}>
+    <footer className={cn("flex shrink-0 flex-col gap-2.5 border-t border-border px-4 py-2", className)}>
       {banner}
-      <div className="flex min-w-0 gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <DropdownMenu open={profileMenuOpen} onOpenChange={setProfileMenuOpen}>
           <DropdownMenuTrigger asChild>
             {/* Bugfix: 头像和 Login 之前直接绑定到登录动作，导致用户无法从这里打开偏好设置。
@@ -220,7 +220,11 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
               type="button"
               variant="ghost"
               size={"lg"}
-              className="min-w-0 flex-1 justify-start gap-2 overflow-hidden rounded-ss-2xl rounded-bs-2xl border-0 ps-0"
+              // 悬停背景：左侧与头像同心的圆、右侧原本的圆角矩形。
+              // 左侧必须写有限值（按钮 h-8 → 16px），不能用 9999px：
+              // 超大半径会触发 CSS 半径等比缩放，把右侧 12px 一起缩到接近 0，看起来就是直角。
+              className="min-w-0 flex-1 justify-start gap-2 overflow-hidden border-0 ps-0 pe-2"
+              style={{ borderRadius: "16px 12px 12px 16px" }}
               data-testid={TID_LOGIN_TRIGGER}
               aria-label={profileBadge}
             >

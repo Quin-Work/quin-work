@@ -1,6 +1,7 @@
 import { memo, useEffect } from "react";
 import { App } from "@/App.js";
 import { ScopedErrorBoundary } from "@/ErrorBoundary.js";
+import { cn } from "@/components/lib/utils.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 import { WorkspaceSettingsLayer } from "@/root/WorkspaceSettingsLayer.js";
@@ -106,10 +107,10 @@ export function RootWorkspaceContent({
   return (
     <>
       <div
-        className={isSettingsTabActive ? "h-full opacity-0 pointer-events-none" : "h-full"}
-        aria-hidden={isSettingsTabActive}
+        // 设置页覆盖期间保留标题栏：只把 shell 的 body 藏起来（见 WorkspaceShellLayout），
+        // 不再让整块工作区透明，否则 40px 标题栏会一起消失。
+        className="h-full"
         data-root-workspace-surface={isSettingsTabActive ? "inert" : "interactive"}
-        inert={isSettingsTabActive ? true : undefined}
       >
         {/* Bugfix: 设置页之前通过条件分支直接替换整个 App，关闭设置时会把主界面整棵树卸载再重建，
             聊天区、终端等本地 UI 状态都会被当成一次“重新进入 workspace”。
@@ -189,6 +190,7 @@ export function RootWorkspaceContent({
           scope="workspace-settings-layer"
           resetKeys={[workspaceKey, isSettingsTabActive]}
           variant="panel"
+          // 设置层只占用标题栏下方区域，保证 40px 标题栏始终可见可拖拽。
           className="absolute inset-0 z-10"
         >
           <WorkspaceSettingsLayer

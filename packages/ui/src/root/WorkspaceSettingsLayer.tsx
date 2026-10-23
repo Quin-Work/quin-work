@@ -28,7 +28,11 @@ export function WorkspaceSettingsLayer({
   }, []);
 
   return (
-    <div className="absolute inset-0 z-10">
+    // 只占用标题栏下方区域：40px 标题栏始终可见、可拖拽。
+    <div
+      className="absolute inset-x-0 bottom-0 z-10"
+      style={{ top: isDesktop ? "var(--titlebar-h)" : 0 }}
+    >
       {workspaceScopedServices ? (
         <ServiceProvider services={workspaceScopedServices}>
           <SettingsPage
@@ -37,6 +41,8 @@ export function WorkspaceSettingsLayer({
             isWindowsDesktop={isWindowsDesktop}
             isWebRemoteControl={isWebRemoteControl}
             windowsWindowControlsRightPaddingPx={windowsWindowControlsRightPaddingPx}
+            // 主窗口 40px 标题栏已经提供窗口按钮，设置页不再重复绘制。
+            showWindowControls={false}
             captionWorkspacePath={captionWorkspacePath}
             onBack={onBack}
             onCreateTask={onCreateTask}
@@ -54,6 +60,7 @@ export function WorkspaceSettingsLayer({
           isWindowsDesktop={isWindowsDesktop}
           isWebRemoteControl={isWebRemoteControl}
           windowsWindowControlsRightPaddingPx={windowsWindowControlsRightPaddingPx}
+          showWindowControls={false}
           captionWorkspacePath={captionWorkspacePath}
           onBack={onBack}
           onCreateTask={onCreateTask}

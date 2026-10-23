@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
-import { WINDOWS_CAPTION_CONTROL_CLASS } from "@/windowCaptionControls.js";
+import { WINDOWS_CAPTION_CONTROL_HEIGHT_CLASS } from "@/windowCaptionControls.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 
 export function WorkspaceTerminalToggleButton({
@@ -21,7 +21,10 @@ export function WorkspaceTerminalToggleButton({
 }) {
   const { intl } = useQuinIntl();
   const isOfficeMode = useIsOfficeMode();
-  const label = intl.formatMessage({ id: "terminal.toggle" });
+  // 提示按当前状态给动作：未打开时说"打开终端面板"，已打开时说"关闭终端面板"。
+  const label = intl.formatMessage({
+    id: isTerminalOpen ? "terminal.close" : "terminal.openPanel",
+  });
   // 展示 label 从快捷键生效表取，用户改键后 tooltip 跟随更新
   const toggleTerminalShortcutLabel = useShortcutCommandLabel("toggleTerminal");
 
@@ -40,7 +43,7 @@ export function WorkspaceTerminalToggleButton({
         data-testid={TID_TERMINAL_TOGGLE}
         className={cn(
           "text-foreground hover:bg-hover hover:text-foreground [app-region:no-drag]",
-          useWindowsCaptionSpacing && WINDOWS_CAPTION_CONTROL_CLASS,
+          useWindowsCaptionSpacing && WINDOWS_CAPTION_CONTROL_HEIGHT_CLASS,
           isTerminalOpen && "!bg-selected text-foreground",
         )}
         aria-label={label}

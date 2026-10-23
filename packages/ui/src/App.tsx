@@ -30,7 +30,7 @@ import { useWorkspaceProviderConfigFile } from "@/hooks/useWorkspaceProviderConf
 import { useWorkspaceActiveTaskState } from "@/hooks/useWorkspaceActiveTaskState.js";
 import { useEnsureWorkspaceMcpLoaded } from "@/hooks/useEnsureWorkspaceMcpLoaded.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
-import { isWorkspaceReadOnly, isWorkspaceTab } from "@/store/tabStore.js";
+import { isSettingsTab, isWorkspaceReadOnly, isWorkspaceTab } from "@/store/tabStore.js";
 import type { TaskChatMessage as TestChatMessage } from "@/lib/taskChatMessageTypes.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
@@ -463,6 +463,26 @@ export function App({
     setGitRefreshVersion((value) => value + 1);
   }, []);
   const openSettingsTab = useTabStore((state) => state.openSettingsTab);
+  const activeTabId = useTabStore((state) => state.activeTabId);
+  const settingsTabActive = useMemo(() => {
+    const activeTab = tabs.find((tab) => tab.id === activeTabId);
+    return activeTab ? isSettingsTab(activeTab) : false;
+  }, [activeTabId, tabs]);
+  // 设置页也是导航目标：激活时入栈「工作区占位 + 设置页」，标题栏前进/后退才能「进设置 / 退设置」。
+  // 历史头已经是 settings 时说明这次是前进恢复，不能再入栈（会截断前进历史）。
+  useEffect(() => {
+    if (!settingsTabActive) {
+      return;
+    }
+    const store = useQuinSessionStore.getState();
+    const history = store.taskNavHistory;
+    const head = history.cursor >= 0 ? history.entries[history.cursor] : null;
+    if (head?.kind === "settings") {
+      return;
+    }
+    store.taskNavPushWorkspaceHome(workspaceAbsPath, workspaceIdentity);
+    store.taskNavPushSettings(workspaceAbsPath, workspaceIdentity);
+  }, [settingsTabActive, workspaceAbsPath, workspaceIdentity]);
   const gitState = useGitRepository({
     workspacePath: workspaceAbsPath,
     activeTaskId,
@@ -1061,9 +1081,22 @@ export function App({
     setOpenAutomationTab(null);
   }, []);
   // 资料库是主视图（对齐 WorkBuddy：点击侧栏在左栏右侧整区展开，而非右侧副面板）。
-  const handleNavigateToLibraryMain = useCallback(() => {
+  const handleNavigateToChatView = useCallback(() => {
+    setWorkspaceMainView("chat");
+  }, []);
+  const handleNavigateToLibraryView = useCallback(() => {
     setWorkspaceMainView("library");
   }, []);
+  const handleNavigateToLibraryMain = useCallback(() => {
+    // 资料库同样是导航目标：入栈后标题栏前进/后退才能回到它。
+    // 历史为空时先压「工作区」占位，否则首次进入资料库时后退是禁用的。
+    const navStore = useQuinSessionStore.getState();
+    if (navStore.taskNavHistory.cursor < 0) {
+      navStore.taskNavPushWorkspaceHome(workspaceAbsPath, workspaceIdentity);
+    }
+    navStore.taskNavPushLibrary(workspaceAbsPath, workspaceIdentity);
+    setWorkspaceMainView("library");
+  }, [workspaceAbsPath, workspaceIdentity]);
   // 中枢深链（「已保存」芯片 → 那个工作流的详情页）：中枢定位后由它回调清空。
   const [openWorkflow, setOpenWorkflow] = useState<SavedWorkflowsOpenTarget | null>(null);
   const handleOpenWorkflowConsumed = useCallback(() => setOpenWorkflow(null), []);
@@ -1085,6 +1118,8 @@ export function App({
     onNavigateToTask: handleNavigateToTaskMain,
     onNavigateToAutomations: handleNavigateToAutomationsMain,
     onNavigateToPluginStore: handleNavigateToPluginStoreMain,
+    onNavigateToLibrary: handleNavigateToLibraryView,
+    onNavigateToWorkspaceHome: handleNavigateToChatView,
   });
   // 完成卡「已保存」芯片的落点（docs/dynamic-workflow/transcript-and-notifications.md「Saving the
   // run, and running it again」）：走「自动化」入口的同一条导航（进历史、切主视图），落在「工作流」

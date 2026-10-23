@@ -70,11 +70,11 @@ describe("RootWorkspaceContent", () => {
   it("keeps workspace layout mounted when settings is active so quickpick can stay visible", async () => {
     const html = await renderRootWorkspaceContent(true);
 
-    expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain("opacity-0");
-    expect(html).toContain("pointer-events-none");
+    // 设置页只覆盖标题栏下方区域：工作区表面不再整体透明/失效，
+    // 否则 40px 标题栏会被一起藏起来。body 的隐藏由 WorkspaceShellLayout 自己负责。
     expect(html).toContain('data-root-workspace-surface="inert"');
-    expect(html).toContain('inert=""');
+    expect(html).not.toContain('aria-hidden="true"');
+    expect(html).not.toContain("opacity-0");
     expect(html).not.toContain(" hidden ");
     expect(html).toContain('data-testid="workspace-app"');
     expect(html).toContain('data-testid="settings-layer"');

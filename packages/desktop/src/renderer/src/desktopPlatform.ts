@@ -227,6 +227,12 @@ export function createDesktopPlatform(options: {
     openInEditor: (editorId, path, editorOptions) =>
       window.quin.openInEditor(editorId, path, editorOptions),
     executeDesktopCommand: (command) => window.quin.executeDesktopCommand(command),
+    popupAppMenu: window.quin.popupAppMenu
+      ? (menuId, position) => window.quin.popupAppMenu!(menuId, position)
+      : undefined,
+    onDesktopMenuCommand: window.quin.onDesktopMenuCommand
+      ? (handler) => window.quin.onDesktopMenuCommand!(handler)
+      : undefined,
     setApplicationLocale: (locale) => window.quin.setApplicationLocale(locale),
     getSystemLocale: () =>
       window.quin.getSystemLocale?.() ??

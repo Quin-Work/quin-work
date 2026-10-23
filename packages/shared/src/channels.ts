@@ -215,6 +215,10 @@ export type ServiceChannelName = (typeof ServiceChannels)[keyof typeof ServiceCh
 
 /** Electron IPC 频道名。仅在 preload ↔ main 之间使用。 */
 export const PlatformChannels = {
+  /** Renderer → Main：在指定坐标弹出标题栏原生菜单（文件/编辑/视图/帮助） */
+  PopupAppMenu: "quin:popup-app-menu",
+  /** Main → Renderer：原生菜单触发的界面动作（切换侧栏/终端/侧面板、新建任务） */
+  DesktopMenuCommand: "quin:desktop-menu-command",
   /** renderer → main：释放插件 UI 沙箱（关闭 ports、撤 protocol handler、清 partition） */
   PluginSandboxDispose: "quin:plugin-sandbox-dispose",
   PluginSandboxCopyImage: "quin:plugin-sandbox-copy-image",

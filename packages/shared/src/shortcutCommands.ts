@@ -34,6 +34,7 @@ export type ShortcutCommandId =
   | "zoomIn"
   | "zoomOut"
   | "resetZoom"
+  | "toggleFullScreen"
   | "composerSend"
   | "composerInsertNewline";
 
@@ -86,6 +87,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommandEntry[] = [
   { id: "zoomIn", channel: "menu", defaultBindings: ["CmdOrCtrl+="] },
   { id: "zoomOut", channel: "menu", defaultBindings: ["CmdOrCtrl+-"] },
   { id: "resetZoom", channel: "menu", defaultBindings: ["CmdOrCtrl+0"] },
+  // 全屏：F11 是 Windows/Linux 的通用惯例；菜单项通过 accelerator 透传同一绑定。
+  { id: "toggleFullScreen", channel: "menu", defaultBindings: ["F11"] },
   // composer 作用域：由输入框 Lexical 插件消费，不进 useAppKeyboard / 菜单。
   // channel 仅作类型占位（渲染进程行为），分发方按 scope 识别。
   { id: "composerSend", channel: "window", scope: "composer", defaultBindings: ["Enter"] },

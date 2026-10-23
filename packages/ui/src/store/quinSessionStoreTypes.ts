@@ -460,6 +460,12 @@ export interface QuinSessionStoreState {
   ) => void;
   /** 记录插件市场主视图导航。 */
   taskNavPushPluginStore: (workspacePath: string, workspaceIdentity?: string) => void;
+  /** 打开资料库主视图时入栈。 */
+  taskNavPushLibrary: (workspacePath: string, workspaceIdentity?: string) => void;
+  /** 打开设置页时入栈，使标题栏前进/后退能回到设置页。 */
+  taskNavPushSettings: (workspacePath: string, workspaceIdentity?: string) => void;
+  /** 打开设置页前压入「回到工作区」占位，保证后退有落点。 */
+  taskNavPushWorkspaceHome: (workspacePath: string, workspaceIdentity?: string) => void;
   /** 后退，返回目标 entry；到头了返回 null */
   taskNavGoBack: () => WorkspaceNavEntry | null;
   /** 前进，返回目标 entry；到头了返回 null */

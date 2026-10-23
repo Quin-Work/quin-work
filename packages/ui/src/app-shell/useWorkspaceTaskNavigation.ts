@@ -6,6 +6,9 @@ import {
   canGoForward as navCanGoForward,
   isAutomationsNavEntry,
   isPluginStoreNavEntry,
+  isLibraryNavEntry,
+  isSettingsNavEntry,
+  isWorkspaceHomeNavEntry,
   type AutomationsNavigationTab,
 } from "@/lib/taskNavigationHistory.js";
 import { shouldBlockTaskSelectionDuringModelRestart } from "@/lib/taskSwitchGuard.js";
@@ -23,7 +26,7 @@ import {
 import { taskNavigationTargetExists } from "@/lib/taskNavigationTarget.js";
 import { getRemoteWorkspaceSession } from "@/store/remoteWorkspaceSessionStore.js";
 import { useTabStoreApi } from "@/store/TabStoreProvider.js";
-import { isWorkspaceTab } from "@/store/tabStore.js";
+import { isSettingsTab, isWorkspaceTab } from "@/store/tabStore.js";
 import { bumpTaskListMembershipVersion } from "@/v4/taskListMembershipVersion.js";
 
 export interface AutomationsNavigationTarget {
@@ -41,6 +44,8 @@ export function useWorkspaceTaskNavigation({
   onNavigateToTask,
   onNavigateToAutomations,
   onNavigateToPluginStore,
+  onNavigateToLibrary,
+  onNavigateToWorkspaceHome,
 }: {
   intl: { formatMessage: (descriptor: { id: string }) => string };
   workspaceAbsPath: string;
@@ -49,12 +54,24 @@ export function useWorkspaceTaskNavigation({
   onNavigateToTask?: () => void;
   onNavigateToAutomations?: (target: AutomationsNavigationTarget) => void;
   onNavigateToPluginStore?: (target: Omit<AutomationsNavigationTarget, "automationId">) => void;
+  onNavigateToLibrary?: () => void;
+  /** 回到「工作区」占位条目：关闭设置并回到聊天主视图。 */
+  onNavigateToWorkspaceHome?: () => void;
 }) {
   // 跨 workspace 选择会先同步切换 tab，但本次 React render 捕获的 ambient
   // services 仍可能属于旧 remote attachment。local 目标必须固定从 window base attachment
   // 发起，再由 Host Controller 路由，不能把本地路径送进旧 remote scope。
   const baseServices = useBaseWorkspaceServices();
   const tabStoreApi = useTabStoreApi();
+  // 不用 useTabStore 订阅：tab 变化时 App 已经会重渲染，这里直接读快照即可，
+  // 同时避免测试里只 mock 了 useTabStoreApi 的宿主拿不到新 hook。
+  const tabSnapshot = tabStoreApi.getState?.() as
+    | { tabs?: Array<{ id: string }>; activeTabId?: string | null }
+    | undefined;
+  const settingsTabActive = (() => {
+    const activeTab = tabSnapshot?.tabs?.find((tab) => tab.id === tabSnapshot.activeTabId);
+    return activeTab ? isSettingsTab(activeTab as never) : false;
+  })();
   const setActiveTaskId = useQuinSessionStore((s) => s.setActiveTaskId);
   const taskNavHistory = useQuinSessionStore((s) => s.taskNavHistory);
   const taskNavPushAutomations = useQuinSessionStore((s) => s.taskNavPushAutomations);
@@ -62,6 +79,20 @@ export function useWorkspaceTaskNavigation({
   const taskNavGoBack = useQuinSessionStore((s) => s.taskNavGoBack);
   const taskNavGoForward = useQuinSessionStore((s) => s.taskNavGoForward);
   const removeTaskFromNavHistory = useQuinSessionStore((s) => s.removeTaskFromNavHistory);
+
+  /** 当前停在设置页时，导航前先回到工作区，否则后退只会在覆盖层下面切任务。 */
+  const closeSettingsIfActive = useCallback(() => {
+    const tabState = tabStoreApi.getState();
+    const activeTab = tabState.tabs.find((tab) => tab.id === tabState.activeTabId);
+    if (!activeTab || !isSettingsTab(activeTab)) {
+      return false;
+    }
+    activateTabByPath(
+      workspaceAbsPath,
+      workspaceIdentity ? { workspaceIdentity } : undefined,
+    );
+    return true;
+  }, [activateTabByPath, tabStoreApi, workspaceAbsPath, workspaceIdentity]);
 
   const handleSelectTask = useCallback(
     (
@@ -197,12 +228,22 @@ export function useWorkspaceTaskNavigation({
     [activateTabByPath, intl, onNavigateToTask, baseServices, tabStoreApi, setActiveTaskId],
   );
 
+  /** 历史为空时先压一条「工作区」占位，保证首次进入子页面也能后退。 */
+  const seedWorkspaceHomeIfEmpty = useCallback(() => {
+    const store = useQuinSessionStore.getState();
+    if (store.taskNavHistory.cursor >= 0) {
+      return;
+    }
+    store.taskNavPushWorkspaceHome(workspaceAbsPath, workspaceIdentity);
+  }, [workspaceAbsPath, workspaceIdentity]);
+
   const handleOpenAutomations = useCallback(
     (automationId?: string, automationTab?: AutomationsNavigationTab) => {
       const normalizedAutomationId = automationId?.trim() || undefined;
       // Automations 过去只切换 WorkspaceShellLayout 的本地视图，完全绕过
       // 浏览器式导航历史，导致顶部前进/后退无法返回或恢复该页面。这里把它作为
       // workspace 身份隔离的正式导航目标入栈；历史回放只消费条目，不会再次入栈。
+      seedWorkspaceHomeIfEmpty();
       taskNavPushAutomations(
         workspaceAbsPath,
         workspaceIdentity,
@@ -216,13 +257,26 @@ export function useWorkspaceTaskNavigation({
         ...(automationTab ? { automationTab } : {}),
       });
     },
-    [onNavigateToAutomations, taskNavPushAutomations, workspaceAbsPath, workspaceIdentity],
+    [
+      onNavigateToAutomations,
+      seedWorkspaceHomeIfEmpty,
+      taskNavPushAutomations,
+      workspaceAbsPath,
+      workspaceIdentity,
+    ],
   );
 
   const handleOpenPluginStore = useCallback(() => {
+    seedWorkspaceHomeIfEmpty();
     taskNavPushPluginStore(workspaceAbsPath, workspaceIdentity);
     onNavigateToPluginStore?.({ workspacePath: workspaceAbsPath, workspaceIdentity });
-  }, [onNavigateToPluginStore, taskNavPushPluginStore, workspaceAbsPath, workspaceIdentity]);
+  }, [
+    onNavigateToPluginStore,
+    seedWorkspaceHomeIfEmpty,
+    taskNavPushPluginStore,
+    workspaceAbsPath,
+    workspaceIdentity,
+  ]);
 
   const handleTaskNavBack = useCallback(() => {
     const currentWorkspaceState = useQuinSessionStore
@@ -250,6 +304,32 @@ export function useWorkspaceTaskNavigation({
     const taskMetaByEntityKey = useTaskQueryCacheStore.getState().taskMetaByEntityKey;
     while (entry) {
       const currentEntry = entry;
+      if (isLibraryNavEntry(currentEntry)) {
+        activateTabByPath(
+          currentEntry.workspacePath,
+          currentEntry.workspaceIdentity
+            ? { workspaceIdentity: currentEntry.workspaceIdentity }
+            : undefined,
+        );
+        onNavigateToLibrary?.();
+        return;
+      }
+      if (isWorkspaceHomeNavEntry(currentEntry)) {
+        closeSettingsIfActive();
+        onNavigateToWorkspaceHome?.();
+        return;
+      }
+      if (isSettingsNavEntry(currentEntry)) {
+        // 回到设置页条目：工作区 tab 与设置 tab 同时存在，直接激活设置 tab。
+        activateTabByPath(
+          currentEntry.workspacePath,
+          currentEntry.workspaceIdentity
+            ? { workspaceIdentity: currentEntry.workspaceIdentity }
+            : undefined,
+        );
+        tabStoreApi.getState().openSettingsTab();
+        return;
+      }
       if (isAutomationsNavEntry(currentEntry)) {
         activateTabByPath(
           currentEntry.workspacePath,
@@ -302,12 +382,16 @@ export function useWorkspaceTaskNavigation({
     toast(intl.formatMessage({ id: "taskNav.noMoreBack" }));
   }, [
     activateTabByPath,
+    closeSettingsIfActive,
     handleSelectTask,
     intl,
     onNavigateToAutomations,
+    onNavigateToLibrary,
     onNavigateToPluginStore,
+    onNavigateToWorkspaceHome,
     removeTaskFromNavHistory,
     taskNavGoBack,
+    tabStoreApi,
     workspaceAbsPath,
   ]);
 
@@ -336,6 +420,30 @@ export function useWorkspaceTaskNavigation({
     const taskMetaByEntityKey = useTaskQueryCacheStore.getState().taskMetaByEntityKey;
     while (entry) {
       const currentEntry = entry;
+            if (isLibraryNavEntry(currentEntry)) {
+        activateTabByPath(
+          currentEntry.workspacePath,
+          currentEntry.workspaceIdentity
+            ? { workspaceIdentity: currentEntry.workspaceIdentity }
+            : undefined,
+        );
+        onNavigateToLibrary?.();
+        return;
+      }
+if (isWorkspaceHomeNavEntry(currentEntry)) {
+        closeSettingsIfActive();
+        return;
+      }
+      if (isSettingsNavEntry(currentEntry)) {
+        activateTabByPath(
+          currentEntry.workspacePath,
+          currentEntry.workspaceIdentity
+            ? { workspaceIdentity: currentEntry.workspaceIdentity }
+            : undefined,
+        );
+        tabStoreApi.getState().openSettingsTab();
+        return;
+      }
       if (isAutomationsNavEntry(currentEntry)) {
         activateTabByPath(
           currentEntry.workspacePath,
@@ -387,12 +495,16 @@ export function useWorkspaceTaskNavigation({
     toast(intl.formatMessage({ id: "taskNav.noMoreForward" }));
   }, [
     activateTabByPath,
+    closeSettingsIfActive,
     handleSelectTask,
     intl,
     onNavigateToAutomations,
+    onNavigateToLibrary,
     onNavigateToPluginStore,
+    onNavigateToWorkspaceHome,
     removeTaskFromNavHistory,
     taskNavGoForward,
+    tabStoreApi,
     workspaceAbsPath,
   ]);
 
@@ -403,7 +515,9 @@ export function useWorkspaceTaskNavigation({
     currentWorkspaceState.modelSwitchPending,
     currentWorkspaceState.modelSwitchStage,
   );
-  const canTaskNavBack = canGoBack && !isTaskSwitchLockedByModelRestart;
+  // 设置页即使没有历史条目，也允许「后退 = 返回工作区」。
+  const canTaskNavBack =
+    (canGoBack || settingsTabActive) && !isTaskSwitchLockedByModelRestart;
   const canTaskNavForward = canGoForward && !isTaskSwitchLockedByModelRestart;
 
   return {

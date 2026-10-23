@@ -34,7 +34,36 @@ export interface PluginStoreNavEntry extends WorkspaceNavEntryBase {
   kind: "plugin-store";
 }
 
-export type WorkspaceNavEntry = TaskNavEntry | AutomationsNavEntry | PluginStoreNavEntry;
+/**
+ * 设置页导航条目。
+ *
+ * 设置页不是 workspace 主视图，而是覆盖在工作区之上的独立 tab；
+ * 把它纳入历史后，标题栏的前进/后退才能像浏览器一样「进设置 / 退设置」。
+ */
+export interface LibraryNavEntry extends WorkspaceNavEntryBase {
+  kind: "library";
+}
+
+export interface SettingsNavEntry extends WorkspaceNavEntryBase {
+  kind: "settings";
+}
+
+/**
+ * 「回到工作区」占位条目。
+ *
+ * 设置页打开时先压一条它，后退才有落点（工作区可能是草稿态，没有 task 条目可用）。
+ */
+export interface WorkspaceHomeNavEntry extends WorkspaceNavEntryBase {
+  kind: "workspace";
+}
+
+export type WorkspaceNavEntry =
+  | TaskNavEntry
+  | AutomationsNavEntry
+  | PluginStoreNavEntry
+  | SettingsNavEntry
+  | LibraryNavEntry
+  | WorkspaceHomeNavEntry;
 
 export interface TaskNavigationHistory {
   entries: WorkspaceNavEntry[];
@@ -64,6 +93,20 @@ export function isPluginStoreNavEntry(entry: WorkspaceNavEntry): entry is Plugin
   return entry.kind === "plugin-store";
 }
 
+export function isLibraryNavEntry(entry: WorkspaceNavEntry): entry is LibraryNavEntry {
+  return entry.kind === "library";
+}
+
+export function isSettingsNavEntry(entry: WorkspaceNavEntry): entry is SettingsNavEntry {
+  return entry.kind === "settings";
+}
+
+export function isWorkspaceHomeNavEntry(
+  entry: WorkspaceNavEntry,
+): entry is WorkspaceHomeNavEntry {
+  return entry.kind === "workspace";
+}
+
 function isSameNavEntry(
   left: WorkspaceNavEntry,
   right: WorkspaceNavEntry,
@@ -77,6 +120,9 @@ function isSameNavEntry(
   }
 
   if (left.kind === "task") return left.taskId === (right as TaskNavEntry).taskId;
+  if (left.kind === "settings" || left.kind === "workspace" || left.kind === "library") {
+    return true;
+  }
   if (left.kind === "automations") {
     const rightAutomations = right as AutomationsNavEntry;
     return (
@@ -143,6 +189,33 @@ export function pushAutomationsNavEntry(
     ...(automationId ? { automationId } : {}),
     ...(automationTab ? { automationTab } : {}),
   });
+}
+
+/** 打开资料库主视图时入栈。 */
+export function pushLibraryNavEntry(
+  history: TaskNavigationHistory,
+  workspacePath: string,
+  workspaceIdentity?: string,
+): TaskNavigationHistory {
+  return pushEntry(history, { kind: "library", workspacePath, workspaceIdentity });
+}
+
+/** 打开设置页前先压「工作区」占位，保证后退有落点。 */
+export function pushWorkspaceHomeNavEntry(
+  history: TaskNavigationHistory,
+  workspacePath: string,
+  workspaceIdentity?: string,
+): TaskNavigationHistory {
+  return pushEntry(history, { kind: "workspace", workspacePath, workspaceIdentity });
+}
+
+/** 打开设置页时入栈（同一 workspace 连续打开会被相邻去重）。 */
+export function pushSettingsNavEntry(
+  history: TaskNavigationHistory,
+  workspacePath: string,
+  workspaceIdentity?: string,
+): TaskNavigationHistory {
+  return pushEntry(history, { kind: "settings", workspacePath, workspaceIdentity });
 }
 
 export function pushPluginStoreNavEntry(

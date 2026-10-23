@@ -284,6 +284,9 @@ const linuxDesktopIntegrationIconPath =
       : join(import.meta.dirname, "../../build/icons/512x512.png")
     : iconPath;
 let currentApplicationLocale: Locale = DEFAULT_LOCALE;
+// 快捷键用户覆盖的同步快照：标题栏弹出菜单（IPC handler 同步调用）需要立即拿到，
+// 不能为了一次 popup 去 await setting 服务。rebuildMenu 每次读设置时顺手刷新。
+let currentShortcutBindings: Record<string, string[]> | undefined;
 let closeToTrayOnWindows = true;
 // 开机自启动（Windows/macOS 系统登录项）。默认关闭；系统登录项由设置文件单向覆盖，
 // 变更时与每次启动都对齐一次，见 applyAutoLaunchLoginItem。
@@ -1498,6 +1501,7 @@ function resetShortcutRecordingForWebContents(webContentsId: number) {
 function rebuildMenu() {
   void Promise.all([resolveQuinEndpointSelection(), mainSettingService.get()]).then(
     ([quinEndpointSelection, settings]) => {
+      currentShortcutBindings = settings.shortcutBindings;
       rebuildApplicationMenu({
         currentApplicationLocale,
         quinEndpointSelection,
@@ -2360,6 +2364,8 @@ app.whenReady().then(async () => {
     windowUnreadCountMap,
     resolveSystemLocale: resolveSystemApplicationLocale,
     currentApplicationLocale: () => currentApplicationLocale,
+    getShortcutBindings: () => currentShortcutBindings,
+    isShortcutRecordingActive: () => shortcutRecordingActive,
     executeDesktopCommand: executeDesktopCommandForApp,
     acknowledgePostUpdateReleaseNotes: (version) =>
       acknowledgePostUpdateReleaseNotes(version, mainSettingService),

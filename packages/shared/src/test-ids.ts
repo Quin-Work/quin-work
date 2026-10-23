@@ -344,6 +344,8 @@ export const TID_TASK_SETTINGS_BUTTON = "task-settings-button";
 export const TID_SETTINGS_PAGE = "settings-page";
 /** 设置页返回工作区按钮 */
 export const TID_SETTINGS_BACK_BUTTON = "settings-back-button";
+/** 设置页左侧导航的搜索框 */
+export const TID_SETTINGS_SEARCH_INPUT = "settings-search-input";
 /** 设置页左侧分区入口（动态后缀为 section id） */
 export const TID_SETTINGS_SECTION_NAV = "settings-section-nav";
 /** 常规设置中的增强 Find/Grep 开关 */
@@ -564,6 +566,7 @@ export const TID_CHAT_REASONING_CONTENT = "chat-reasoning-content";
 // Workspace
 /** 主内容区 header */
 export const TID_WORKSPACE_HEADER = "workspace-header";
+export const TID_WORKSPACE_TITLE_BAR = "workspace-title-bar";
 /** 工作区标题 */
 export const TID_WORKSPACE_TITLE = "workspace-title";
 /** 工作区路径 */

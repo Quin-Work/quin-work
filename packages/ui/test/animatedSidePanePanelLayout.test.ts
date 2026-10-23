@@ -152,7 +152,7 @@ describe("AnimatedSidePanePanel layout", () => {
         hasReviewTab: false,
         supportsEmbeddedBrowser: false,
       }),
-    ).toEqual(["review", "canvas", "audit", "terminal"]);
+    ).toEqual(["review", "canvas", "terminal"]);
 
     expect(
       resolveOpenTabLauncherItemIds({
@@ -160,7 +160,7 @@ describe("AnimatedSidePanePanel layout", () => {
         hasReviewTab: false,
         supportsEmbeddedBrowser: true,
       }),
-    ).toEqual(["review", "canvas", "audit", "terminal", "browser"]);
+    ).toEqual(["review", "canvas", "terminal", "browser"]);
   });
 
   it("adds the side conversation launcher only when a desktop parent task is available", () => {
@@ -174,7 +174,6 @@ describe("AnimatedSidePanePanel layout", () => {
       "selection-side-conversation",
       "review",
       "canvas",
-      "audit",
       "terminal",
       "browser",
     ]);
@@ -184,7 +183,7 @@ describe("AnimatedSidePanePanel layout", () => {
         developerToolsEnabled: false,
         hasReviewTab: false,
       }),
-    ).toEqual(["review", "canvas", "audit", "terminal", "browser"]);
+    ).toEqual(["review", "canvas", "terminal", "browser"]);
   });
 
   it("hides the side conversation entry without an active task and on mobile", () => {

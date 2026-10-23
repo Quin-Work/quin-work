@@ -8,9 +8,13 @@ import {
   goForward,
   isAutomationsNavEntry,
   isPluginStoreNavEntry,
+  isSettingsNavEntry,
+  isWorkspaceHomeNavEntry,
   pushAutomationsNavEntry,
   pushNavEntry,
   pushPluginStoreNavEntry,
+  pushSettingsNavEntry,
+  pushWorkspaceHomeNavEntry,
   removeTaskFromHistory,
   type TaskNavigationHistory,
   type WorkspaceNavEntry,
@@ -336,4 +340,31 @@ test("删除 task 不会误伤 automations：automationId 与 taskId 同名也�
     removed.entries.map((entry) => entry.kind),
     ["automations", "plugin-store"],
   );
+});
+
+
+test("设置页与工作区占位条目参与前进/后退，并做相邻去重", () => {
+  let history = createTaskNavigationHistory();
+  history = pushNavEntry(history, "/w", "task-1");
+  history = pushWorkspaceHomeNavEntry(history, "/w");
+  history = pushSettingsNavEntry(history, "/w");
+
+  assert.equal(history.entries.length, 3);
+  assert.equal(canGoBack(history), true);
+  assert.equal(canGoForward(history), false);
+
+  const back = goBack(history);
+  assert.ok(back);
+  assert.equal(isWorkspaceHomeNavEntry(back.entry), true);
+  assert.equal(canGoForward(back.history), true);
+
+  const back2 = goBack(back.history);
+  assert.ok(back2);
+  assert.equal(isSettingsNavEntry(back2.entry), false);
+  assert.equal(back2.entry.kind, "task");
+
+  // 同一设置页连续入栈不会重复。
+  let duplicate = pushSettingsNavEntry(createTaskNavigationHistory(), "/w");
+  duplicate = pushSettingsNavEntry(duplicate, "/w");
+  assert.equal(duplicate.entries.length, 1);
 });

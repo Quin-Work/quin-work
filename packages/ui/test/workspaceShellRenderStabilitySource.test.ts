@@ -11,7 +11,8 @@ describe("WorkspaceShellLayout render stability source guards", () => {
 
     expect(source).toContain("workspaceOnlyResetKeys = useMemo");
     expect(source).toContain("workspaceDraftResetKeys = useMemo");
-    expect(source).toContain("workspaceSidebarVisibilityResetKeys = useMemo");
+    // 顶部浮层已退场，对应 resetKeys 随之删除；标题栏由 shell 直接挂载。
+    expect(source).toContain("<WorkspaceTitleBar");
     expect(source).not.toContain("resetKeys={[workspaceKey]");
   });
 });

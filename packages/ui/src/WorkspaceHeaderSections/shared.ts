@@ -78,6 +78,5 @@ export interface WorkspaceHeaderActionSectionProps {
   onSelectedEditorChange?: (editor: EditorInfo | null) => void;
   simplifyForNarrowRemote?: boolean;
   hideHelpMenu?: boolean;
-  showWindowControls?: boolean;
   useWindowsCaptionSpacing?: boolean;
 }

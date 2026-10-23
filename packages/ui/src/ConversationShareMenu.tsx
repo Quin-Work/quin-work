@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { useConversationShareSelectionStore } from "@/store/conversationShareSelectionStore.js";
-import { WINDOWS_CAPTION_CONTROL_CLASS } from "@/windowCaptionControls.js";
+import { WINDOWS_CAPTION_CONTROL_HEIGHT_CLASS } from "@/windowCaptionControls.js";
 
 export function ConversationShareMenu({
   taskId,
@@ -52,7 +52,7 @@ export function ConversationShareMenu({
       className={cn(
         "text-foreground hover:bg-hover hover:text-foreground [app-region:no-drag]",
         useWindowsCaptionSpacing ? "ms-3" : "ms-2.5",
-        useWindowsCaptionSpacing && WINDOWS_CAPTION_CONTROL_CLASS,
+        useWindowsCaptionSpacing && WINDOWS_CAPTION_CONTROL_HEIGHT_CLASS,
         active && "bg-selected",
       )}
       aria-label={intl.formatMessage({ id: "conversationShare.trigger" })}

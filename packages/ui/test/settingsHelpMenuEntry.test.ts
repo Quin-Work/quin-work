@@ -37,14 +37,11 @@ describe("settings help menu entry", () => {
     expect(settingsPageSource).toContain('usesInlineWindowControls ? "me-[134px]" : "me-12"');
   });
 
-  it("passes desktop mode into the shared profile menu footer", () => {
+  it("keeps the settings sidebar free of the profile footer", () => {
+    // 设置页左侧导航直接到底，不再复用工作区 footer（头像 / 登录 / 设置按钮）。
     const settingsPageSource = readSource("packages/ui/src/SettingsPage.tsx");
-    const footerIndex = settingsPageSource.indexOf("<WorkspaceSidebarFooter");
-    const footerCloseIndex = settingsPageSource.indexOf("/>", footerIndex);
-    const footerUsage = settingsPageSource.slice(footerIndex, footerCloseIndex);
 
-    expect(footerIndex).toBeGreaterThan(-1);
-    expect(footerUsage).toContain("isDesktop={isDesktop}");
-    expect(footerUsage).toContain("头像菜单是 WorkspaceSidebarFooter 的共享菜单");
+    expect(settingsPageSource).not.toContain("<WorkspaceSidebarFooter");
+    expect(settingsPageSource).not.toContain("WorkspaceSidebarFooter.js");
   });
 });

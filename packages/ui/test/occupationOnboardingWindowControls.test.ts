@@ -42,13 +42,16 @@ describe("onboarding 窗口控制按钮", () => {
 
   it("Root 按与主界面一致的条件传入 showWindowControls", async () => {
     const root = await readFile(resolve(__dirname, "../src/Root.tsx"), "utf-8");
-    const header = await readFile(resolve(__dirname, "../src/WorkspaceHeader.tsx"), "utf-8");
+    const titleBar = await readFile(
+      resolve(__dirname, "../src/app-shell/WorkspaceTitleBar.tsx"),
+      "utf-8",
+    );
     expect(root).toContain(
       "showWindowControls={Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop))}",
     );
-    // 与主界面 WorkspaceHeader 的内联窗控判定保持同一语义
-    expect(header).toContain(
-      "usesInlineWindowControls = Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop))",
-    );
+    // 主界面窗控已迁到 40px 标题栏：判定统一走 shouldRenderWindowControls，
+    // 并使用 32×32 的 titleBar 变体（引导页仍保留自己的绝对定位窗控）。
+    expect(titleBar).toContain("shouldRenderWindowControls(");
+    expect(titleBar).toContain('variant="titleBar"');
   });
 });

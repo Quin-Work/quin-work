@@ -379,6 +379,27 @@ export interface QuinStdioTapDevState {
 
 export type DesktopTitleBarTheme = "light" | "dark" | "system";
 
+/** 标题栏原生菜单标识（文件 / 编辑 / 视图 / 帮助）。 */
+export type DesktopAppMenuId = "file" | "edit" | "view" | "help";
+
+/** 原生菜单弹出位置（屏幕 DIP 坐标；Electron Menu.popup 的 x/y 语义）。 */
+export interface DesktopAppMenuPosition {
+  x: number;
+  y: number;
+}
+
+/**
+ * 原生菜单触发的 renderer 侧动作。
+ *
+ * main 进程无法直接改动 renderer 的界面状态（侧栏/终端/面板），
+ * 因此菜单点击后通过该命令回传，由 shell 统一分发。
+ */
+export type DesktopMenuCommand =
+  | "newTask"
+  | "toggleSidebar"
+  | "toggleTerminal"
+  | "toggleSidePane";
+
 export interface WindowScreenshotResult {
   dataBase64: string;
   filename: string;
@@ -1446,6 +1467,12 @@ export interface IPlatformService {
 
   /** 同步桌面标题栏亮/暗色，驱动原生窗口控制按钮配色 */
   setTitleBarTheme(theme: DesktopTitleBarTheme): Promise<void>;
+
+  /** 在指定坐标弹出标题栏原生菜单（仅 Windows/Linux 桌面实现） */
+  popupAppMenu?(menuId: DesktopAppMenuId, position: DesktopAppMenuPosition): Promise<void>;
+
+  /** 订阅原生菜单触发的界面动作，返回 disposer */
+  onDesktopMenuCommand?(callback: (command: DesktopMenuCommand) => void): () => void;
 
   /** 获取当前设备的稳定标识符
    *

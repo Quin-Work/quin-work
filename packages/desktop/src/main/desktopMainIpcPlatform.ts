@@ -71,6 +71,7 @@ import { registerDesktopVoiceGlobalHotkeyIpc } from "./desktopVoiceGlobalHotkey.
 import { registerDesktopCollabHub } from "./desktopCollabHub.js";
 import { registerDesktopPrintToPdfIpcHandler } from "./desktopPrintToPdf.js";
 import { registerCuaPipActiveSessionIpc } from "./desktopCuaPipIpc.js";
+import { popupDesktopAppMenu } from "./desktopAppMenu.js";
 import { getDesktopPetRuntime } from "./desktopPet/index.js";
 
 export function registerPlatformIpcHandlers(options: {
@@ -90,6 +91,10 @@ export function registerPlatformIpcHandlers(options: {
   onShutdown?: (cleanup: () => Promise<void>) => void;
   windowUnreadCountMap: Map<number, number>;
   currentApplicationLocale: () => Locale;
+  /** 当前快捷键用户覆盖（setting.json），用于标题栏弹出菜单的 accelerator。 */
+  getShortcutBindings?: () => Record<string, string[]> | undefined;
+  /** 快捷键设置页是否处于录制态：录制时菜单不带 accelerator。 */
+  isShortcutRecordingActive?: () => boolean;
   executeDesktopCommand: (
     command: DesktopCommandId,
     senderWindow?: BrowserWindow | null,
@@ -524,6 +529,42 @@ export function registerPlatformIpcHandlers(options: {
     (_event, payload: { editorId: string; path: string; options?: OpenInEditorOptions }) =>
       openInEditor(payload.editorId, payload.path, payload.options),
   );
+
+  // 标题栏原生菜单：renderer 只提供 menuId 与坐标，菜单内容与动作由 main 构建。
+  ipcMain.handle(PlatformChannels.PopupAppMenu, (event, payload: unknown) => {
+    const senderWindow = BrowserWindow.fromWebContents(event.sender);
+    if (!senderWindow || !payload || typeof payload !== "object") {
+      return;
+    }
+    const { menuId, position } = payload as {
+      menuId?: unknown;
+      position?: { x?: unknown; y?: unknown };
+    };
+    if (
+      menuId !== "file" &&
+      menuId !== "edit" &&
+      menuId !== "view" &&
+      menuId !== "help"
+    ) {
+      options.logger.warn("[title-bar-menu] invalid menu id:", menuId);
+      return;
+    }
+    const x = Number(position?.x);
+    const y = Number(position?.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return;
+    }
+    popupDesktopAppMenu({
+      window: senderWindow,
+      menuId,
+      position: { x, y },
+      locale: options.currentApplicationLocale(),
+      shortcutBindings: options.getShortcutBindings?.(),
+      disableShortcutAccelerators: options.isShortcutRecordingActive?.() ?? false,
+      executeDesktopCommand: (command) =>
+        options.executeDesktopCommand(command as DesktopCommandId, senderWindow),
+    });
+  });
 
   ipcMain.handle(PlatformChannels.ExecuteDesktopCommand, async (event, command: string) => {
     const senderWindow = BrowserWindow.fromWebContents(event.sender);

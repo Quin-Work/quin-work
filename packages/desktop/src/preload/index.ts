@@ -37,7 +37,10 @@ import type {
   BrowserViewportSize,
   DesktopZoomState,
   DesktopWindowChromeState,
+  DesktopAppMenuId,
+  DesktopAppMenuPosition,
   DesktopCommandId,
+  DesktopMenuCommand,
   DesktopTitleBarTheme,
   EmbeddedBrowserOpenUrlRequest,
   EmbeddedBrowserPermissionPromptEvent,
@@ -933,6 +936,17 @@ const quinBridge = {
   /** 同步标题栏亮暗色 */
   setTitleBarTheme: (theme: DesktopTitleBarTheme) =>
     ipcRenderer.invoke(PlatformChannels.SetTitleBarTheme, theme),
+  /** 在指定坐标弹出标题栏原生菜单（Windows/Linux） */
+  popupAppMenu: (menuId: DesktopAppMenuId, position: DesktopAppMenuPosition) =>
+    ipcRenderer.invoke(PlatformChannels.PopupAppMenu, { menuId, position }),
+  /** 订阅原生菜单触发的界面动作 */
+  onDesktopMenuCommand: (callback: (command: DesktopMenuCommand) => void) => {
+    const handler = (_event: unknown, command: DesktopMenuCommand) => callback(command);
+    ipcRenderer.on(PlatformChannels.DesktopMenuCommand, handler);
+    return () => {
+      ipcRenderer.removeListener(PlatformChannels.DesktopMenuCommand, handler);
+    };
+  },
 };
 
 /** renderer 侧 `window.quin` 的唯一类型来源；renderer 不再手写影子类型。 */

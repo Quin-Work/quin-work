@@ -129,7 +129,10 @@ export function WorkspaceEditorButtonGroup({
   }
 
   return (
-    <div className="flex items-center h-7 rounded-lg border border-border bg-input overflow-hidden p-0 hover:border-border-hover">
+    // 右侧留 10px：图标按钮之间是「内边距 6 + gap + 内边距 6」，而组与按钮之间是
+    // 「组边框 1 + 末位下拉按钮内边距 + gap」，实测差 4px；补齐后打开方式 / 分享 /
+    // 终端 / 侧边面板的视觉间隔一致。
+    <div className="me-2.5 flex items-center h-7 rounded-lg border border-border bg-input overflow-hidden p-0 hover:border-border-hover">
       <Button
         type="button"
         variant="ghost"
@@ -159,7 +162,9 @@ export function WorkspaceEditorButtonGroup({
             type="button"
             variant="ghost"
             size="icon-md"
-            className="rounded-none border-0 text-foreground-subtlest !w-5"
+            // 与左侧文件夹按钮同为 28px：下拉箭头居中后，组右边界到图标的留白
+            // 才和普通图标按钮（28px + 6px 内边距）同一节距，组与右侧图标的间隔才对得上。
+            className="rounded-none border-0 text-foreground-subtlest !w-7"
             disabled={Boolean(disabledReason)}
             aria-label={intl.formatMessage({ id: "appHeader.selectOpenApp" })}
             title={disabledReason ?? intl.formatMessage({ id: "appHeader.selectOpenApp" })}

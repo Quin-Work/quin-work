@@ -867,7 +867,8 @@ describe("WorkspaceShellLayout Web remote control mobile layout", () => {
 
     expect(html).toContain('data-workspace-header-variant="draft"');
     expect(html).not.toContain('data-testid="linux-window-controls"');
-    expect(html).toContain("rounded-xl");
+    // 右侧内容区改为整块直角表面：不再有圆角卡片，只靠内容头分隔线区分层级。
+    expect(html).not.toContain("rounded-xl");
   });
 
   it("renders the workspace header again after the draft is promoted to a task", async () => {
@@ -925,7 +926,7 @@ describe("WorkspaceShellLayout Web remote control mobile layout", () => {
     const html = await renderWorkspaceShell({ isDesktop: true, isMacDesktop: false, isWindowsDesktop: false });
     expect(html).not.toContain('data-testid="linux-window-controls"');
     expect(html).not.toContain("w-[120px]");
-    expect(html).toContain("rounded-xl");
+    expect(html).not.toContain("rounded-xl");
   });
 });
 
@@ -935,8 +936,11 @@ it.each([
   { isDesktop: true, isMacDesktop: false, isWindowsDesktop: false },
 ])("keeps desktop panel outer padding consistent: %j", async (platform) => {
   const html = await renderWorkspaceShell(platform);
-  expect(html).toMatch(/id="content"[^>]*p-1 pl-0 pt-0/);
-  expect(html).toContain('class="h-1 w-full [app-region:drag]"');
+  // 内容区四周统一 0 内边距：不再有 4px 外留白，也不再使用 p-1 的右/下间距。
+  expect(html).toMatch(/id="content"[^>]*p-0(?: |")/);
+  expect(html).not.toContain("p-1 pl-0 pt-0");
+  // 内容区顶部不再有 4px 拖拽条：拖拽区由 40px 标题栏承担。
+  expect(html).not.toContain('class="h-1 w-full [app-region:drag]"');
 });
 
 it("places the workspace header inside the independent conversation frame", async () => {

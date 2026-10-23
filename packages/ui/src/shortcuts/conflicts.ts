@@ -29,8 +29,12 @@ export const RESERVED_BINDINGS: ReadonlySet<string> = new Set([
   "CmdOrCtrl+Shift+i",
   "CmdOrCtrl+Shift+j",
   "CmdOrCtrl+Shift+c",
-  // 功能键整段（F1-F12 的任何含修饰组合）
-  ...Array.from({ length: 12 }, (_, index) => `F${index + 1}`),
+  // 功能键整段（F1-F12 的任何含修饰组合）。
+  // 例外：裸 F11 是桌面端「切换全屏」的通用惯例，由 toggleFullScreen 命令占用，
+  // 需要能在设置页里看到/修改，因此不再作为保留键；带修饰的 F11 仍然保留。
+  ...Array.from({ length: 12 }, (_, index) => `F${index + 1}`).filter(
+    (binding) => binding !== "F11",
+  ),
   ...Array.from({ length: 12 }, (_, index) => `CmdOrCtrl+F${index + 1}`),
   ...Array.from({ length: 12 }, (_, index) => `CmdOrCtrl+Shift+F${index + 1}`),
   // 方向键单键（组件固定交互）

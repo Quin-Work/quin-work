@@ -4,7 +4,6 @@ export type OpenTabLauncherItemId =
   | "selection-side-conversation"
   | "review"
   | "canvas"
-  | "audit"
   | "terminal"
   | "browser"
   | "developer-tools";
@@ -14,14 +13,12 @@ export function resolveOpenTabLauncherItemIds({
   hasReviewTab,
   canOpenSelectionSideConversation = false,
   canOpenCanvas = true,
-  canOpenAudit = true,
   supportsEmbeddedBrowser = true,
 }: {
   developerToolsEnabled: boolean;
   hasReviewTab: boolean;
   canOpenSelectionSideConversation?: boolean;
   canOpenCanvas?: boolean;
-  canOpenAudit?: boolean;
   supportsEmbeddedBrowser?: boolean;
 }): OpenTabLauncherItemId[] {
   const itemIds: OpenTabLauncherItemId[] = [];
@@ -39,12 +36,6 @@ export function resolveOpenTabLauncherItemIds({
   // 漏掉它会让"产物已经铺在画布上"这件事对第一次打开侧边栏的人完全不可见。
   if (canOpenCanvas) {
     itemIds.push("canvas");
-  }
-
-  // 审计同样只能在空态列表或标题栏「+」里进（它没有别的入口），所以排在内容面之后、
-  // 工具面之前：它是**翻阅面**，不是要天天用的工具。
-  if (canOpenAudit) {
-    itemIds.push("audit");
   }
 
   itemIds.push("terminal");

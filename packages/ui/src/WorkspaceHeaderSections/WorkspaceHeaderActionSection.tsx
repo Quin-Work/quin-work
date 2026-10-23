@@ -3,9 +3,7 @@ import { WorkspaceSidePaneToggleButton } from "@/WorkspaceSidePaneToggleButton.j
 import { WorkspaceTerminalToggleButton } from "@/WorkspaceTerminalToggleButton.js";
 import { cn } from "@/components/lib/utils.js";
 import type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSections/shared.js";
-import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
 import { ConversationShareMenu } from "@/ConversationShareMenu.js";
-import { DesktopWindowControls } from "@/DesktopWindowControls.js";
 
 export type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSections/shared.js";
 
@@ -27,7 +25,6 @@ export function WorkspaceHeaderActionSection({
   onSelectedEditorChange,
   simplifyForNarrowRemote = false,
   hideHelpMenu = false,
-  showWindowControls = false,
   useWindowsCaptionSpacing = false,
 }: WorkspaceHeaderActionSectionProps) {
   return (
@@ -36,7 +33,9 @@ export function WorkspaceHeaderActionSection({
         "flex shrink-0 items-center [app-region:no-drag]",
         // Windows header 内容区有 p-2，普通工具栏按钮 hover 只覆盖 32px 高度。
         // 标题栏按钮需要抵消这层垂直内边距，和原生窗控/右侧菜单保持同一个 48px hover 面。
-        useWindowsCaptionSpacing ? "-my-2 h-12 gap-0" : "gap-0.5",
+        // 图标之间统一 4px：按钮不再等分 46px 宽，间距只由这一处 gap 决定，
+        // 打开方式 / 分享 / 终端 / 侧边面板的间隔才一致。
+        useWindowsCaptionSpacing ? "-my-2 h-12 gap-1" : "gap-1",
       )}
     >
       {variant === "task" ? (
@@ -61,7 +60,7 @@ export function WorkspaceHeaderActionSection({
       ) : null}
       {!simplifyForNarrowRemote ? (
         <>
-          {!hideHelpMenu ? <WorkspaceHelpMenuButton isDesktop={Boolean(isDesktop)} /> : null}
+          {/* 帮助入口统一收到 40px 标题栏的「帮助」菜单；内容头不再重复放图标。 */}
           {/* Bugfix: 远程控制移动端头部空间过窄，终端入口在这里会和核心操作争抢宽度。 */}
           <WorkspaceTerminalToggleButton
             isTerminalOpen={isTerminalOpen}
@@ -80,7 +79,6 @@ export function WorkspaceHeaderActionSection({
           useWindowsCaptionSpacing={useWindowsCaptionSpacing}
         />
       ) : null}
-      {showWindowControls && !isSidePaneOpen ? <DesktopWindowControls /> : null}
     </div>
   );
 }

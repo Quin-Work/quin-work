@@ -99,9 +99,7 @@ export function WorkspaceHeader({
   isMacDesktop?: boolean;
   isMacFullscreen?: boolean;
   isWindowsDesktop?: boolean;
-  reserveWindowControls?: boolean;
   isWebRemoteControl?: boolean;
-  windowsWindowControlsRightPaddingPx?: number;
   isDesktop?: boolean;
   simplifyForNarrowRemote?: boolean;
   isSidebarVisible: boolean;
@@ -125,7 +123,6 @@ export function WorkspaceHeader({
   const [selectedEditor, setSelectedEditor] = useState<EditorInfo | null>(null);
   const shouldOffsetHeaderForWindowControls = !isSidebarVisible;
   // Linux 与 Windows 共用内联窗控，不再预留旧悬浮窗控的标题栏区域。
-  const usesInlineWindowControls = Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop));
 
   let headerWindowControlsPaddingClass: string | false = false;
   if (shouldOffsetHeaderForWindowControls) {
@@ -145,8 +142,10 @@ export function WorkspaceHeader({
       data-testid={TID_WORKSPACE_HEADER}
       data-workspace-header-variant={variant}
       className={cn(
-        "@container/workspace-header relative flex w-full shrink-0 h-12 border-b",
-        variant === "draft" ? "border-transparent" : "border-border/50",
+        "@container/workspace-header relative flex w-full shrink-0 h-12 border-b border-border",
+        // 空状态（draft）不画底部分隔线：欢迎页/新建任务页的内容表面与 header 连成一片，
+        // 只有真正打开任务时才用这条线划分标题与正文。
+        variant === "draft" && "border-b-0",
       )}
     >
       {variant === "draft" && draftDropTargetController?.active ? (
@@ -227,7 +226,6 @@ export function WorkspaceHeader({
           toggleSidePaneShortcutLabel={toggleSidePaneShortcutLabel}
           simplifyForNarrowRemote={simplifyForNarrowRemote}
           hideHelpMenu={false}
-          showWindowControls={usesInlineWindowControls}
           // 面板操作按钮沿用 macOS 紧凑样式，Windows/Linux 窗控跟随最右侧 Header。
           onSelectedEditorChange={setSelectedEditor}
         />

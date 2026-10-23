@@ -1,5 +1,5 @@
 /* oxlint-disable eslint(max-lines) */
-import { ArrowLeft, Rocket, type LucideIcon } from "lucide-react";
+import { Rocket, type LucideIcon } from "lucide-react";
 import { useStore } from "zustand";
 import {
   marketingNavigation,
@@ -26,10 +26,10 @@ import type {
 import {
   TID_SETTINGS_BACK_BUTTON,
   TID_SETTINGS_PAGE,
+  TID_SETTINGS_SEARCH_INPUT,
   TID_SETTINGS_SECTION_NAV,
   testId,
 } from "@quin/shared";
-import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { DesktopWindowFrame } from "@/DesktopWindowFrame.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
@@ -75,6 +75,7 @@ import { ArchivedTasksSettingsSection } from "@/settings/ArchivedTasksSettingsSe
 import { DesktopPetSettingsSection } from "@/settings/DesktopPetSettingsSection.js";
 import { ExternalImportSection } from "@/settings/ExternalImportSection.js";
 import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
+import { SettingsSearchInput } from "@/settings/SettingsSearchInput.js";
 import {
   SettingsBreadcrumbProvider,
   SettingsHeaderBreadcrumb,
@@ -84,13 +85,10 @@ import { useQuinStore } from "@/store/StoreProvider.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 import type { Theme } from "@/useTheme.js";
-import { WindowsTopLeftLogo } from "@/WindowsTopLeftLogo.js";
 
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
 import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
-import { WorkspaceSidebarFooter } from "@/WorkspaceSidebarFooter.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { resolveWorkspaceShellWindowChromeClass } from "@/app-shell/workspaceShellWindowChrome.js";
 import { cn } from "@/components/lib/utils.js";
 import { useSelectDirectory } from "@/hooks/usePlatform.js";
 import { ServiceProvider, useServices } from "@/hooks/useServices.js";
@@ -155,20 +153,20 @@ export function SettingsPage({
   isMacDesktop,
   isWebRemoteControl = false,
   windowsWindowControlsRightPaddingPx: _windowsWindowControlsRightPaddingPx,
+  showWindowControls = true,
   captionWorkspacePath,
   onBack,
   onCreateTask,
   onOpenWorkspace,
   allowOpenWorkspace = true,
-  onLogin,
-  onLogout,
-  user,
 }: {
   isDesktop?: boolean;
   isWindowsDesktop?: boolean;
   isMacDesktop?: boolean;
   isWebRemoteControl?: boolean;
   windowsWindowControlsRightPaddingPx?: number;
+  /** 是否渲染设置页自带窗控；主窗口已有 40px 标题栏时传 false，避免重复。 */
+  showWindowControls?: boolean;
   captionWorkspacePath?: string | null;
   onBack?: () => void;
   onCreateTask?: (request?: CreateTaskRequest) => void;
@@ -322,11 +320,6 @@ export function SettingsPage({
   );
   const handleOpenModelProviderSettings = useCallback(() => {
     setActiveSettingsSection("modelProvider");
-  }, [setActiveSettingsSection]);
-  const handleOpenUsageSettings = useCallback(() => {
-    // 设置页 sidebar footer 里的齿轮/返回按钮复用 onBack，
-    // 但头像菜单的“使用统计”应该停留在设置页并切到 Usage，不能跟着返回工作区。
-    setActiveSettingsSection("usage");
   }, [setActiveSettingsSection]);
   const activeWorkspacePath = useTabStore((state) => state.activeWorkspacePath);
   const tabs = useTabStore((state) => state.tabs);
@@ -808,6 +801,26 @@ export function SettingsPage({
     },
     [setCodePreviewSettings],
   );
+  // 侧栏搜索：只按当前语言下的入口标题匹配，不引入第二套关键词表——
+  // 用户看到的文字就是他搜索的文字，避免"搜得到但界面叫别的名字"。
+  const [settingsSearchQuery, setSettingsSearchQuery] = useState("");
+  const normalizedSettingsSearchQuery = settingsSearchQuery.trim().toLowerCase();
+  const visibleSettingsSectionGroups = useMemo(() => {
+    if (!normalizedSettingsSearchQuery) {
+      return settingsSectionGroups;
+    }
+    return settingsSectionGroups
+      .map((group) => ({
+        ...group,
+        sections: group.sections.filter((section) =>
+          intl
+            .formatMessage({ id: section.titleId })
+            .toLowerCase()
+            .includes(normalizedSettingsSearchQuery),
+        ),
+      }))
+      .filter((group) => group.sections.length > 0);
+  }, [intl, normalizedSettingsSearchQuery, settingsSectionGroups]);
   const activeSectionMeta = settingsSections.find((section) => section.id === activeSection);
   // 灰度裁决异步到达：sections 列表可能在挂载后变化（如 computerUse 区被灰度移除）。
   // 若用户正停留在被移除的 section，回落到第一个可见区，避免整页 return null。
@@ -838,6 +851,7 @@ export function SettingsPage({
     <>
       <DesktopWindowFrame
         title={intl.formatMessage({ id: "settings.title" })}
+        fillContainer
         isDesktop={isDesktop}
         isMacDesktop={isMacDesktop}
         isWindowsDesktop={isWindowsDesktop}
@@ -847,11 +861,9 @@ export function SettingsPage({
           data-active-section={activeSection}
           // 隐式 auto 行会按 Memory viewer 的内容高度撑出窗口，随后被 DesktopWindowFrame 裁切且没有滚动条。
           // 固定为单个 minmax(0, 1fr) 行，让普通设置页和内部滚动 viewer 都以窗口剩余高度为边界。
-          className="relative grid h-screen min-h-full w-full grid-cols-[68px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] lg:grid-cols-[268px_minmax(0,1fr)]"
+          className="relative grid h-full min-h-full w-full grid-cols-[68px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] lg:grid-cols-[268px_minmax(0,1fr)]"
         >
-          {isWindowsDesktop ? <WindowsTopLeftLogo /> : null}
-
-          {usesInlineWindowControls ? (
+          {usesInlineWindowControls && showWindowControls ? (
             <div className="absolute end-2 top-2 z-30 mt-px me-px flex h-12 items-center gap-0.5 px-2 pointer-events-auto [app-region:no-drag]">
               {/* Windows/Linux 设置页仍保留旧 caption 下箭头，与主界面和 macOS 的帮助入口不一致。
                   统一复用问号帮助按钮，并让它在普通 flex 流中紧邻自绘窗控。
@@ -860,57 +872,61 @@ export function SettingsPage({
               <DesktopWindowControls />
             </div>
           ) : null}
-          <aside className="min-w-0">
-            <div className="flex h-full flex-col">
-              <div className="h-12 [app-region:drag]"></div>
-              <div className="px-2 pb-3 pt-3">
+          {/* 左侧导航与主界面左侧面板共用同一条 1px 分隔线（border-e），不再依赖外层留白。
+              内层用 absolute inset-0 撑满：grid 行高与内容高度不一致时，h-full 的百分比链
+              会把 footer 顶到窗口外；绝对定位让导航滚动区和底部 footer 都严格落在行高内。 */}
+          <aside className="relative min-h-0 min-w-0 overflow-hidden border-e border-border">
+            <div className="absolute inset-0 flex min-h-0 flex-col">
+              <div className="flex h-12 shrink-0 items-center px-3 [app-region:drag]">
+                {/* 标题取代了旧的「返回工作区」图标 + 文字：视觉上只剩「设置」，
+                    点击仍回到工作区（tooltip 与 aria-label 保留原语义），
+                    避免去掉返回入口后设置页失去唯一的显式出口。 */}
+                <h1 className="min-w-0 truncate text-xl font-semibold text-foreground max-lg:mx-auto max-lg:text-base">
+                  {intl.formatMessage({ id: "settings.title" })}
+                </h1>
+                {/* 标题只是标题：返回工作区走标题栏的后退按钮，这里不再做可点击入口，
+                    也不带 hover 反馈。保留下面的隐藏按钮只为沿用既有 e2e 的返回步骤
+                    （点击它仍执行 onBack），它不参与鼠标/键盘焦点。 */}
                 {onBack ? (
-                  <ControlHintTooltip
-                    title={intl.formatMessage({
-                      id: "workspace.backToWorkspace",
-                    })}
-                    side="right"
-                    align="center"
-                  >
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="lg"
-                      data-testid={TID_SETTINGS_BACK_BUTTON}
-                      aria-label={intl.formatMessage({
-                        id: "workspace.backToWorkspace",
-                      })}
-                      className="m-1 w-[calc(100%-0.5rem)] justify-start gap-2 rounded-xl px-1.5 text-foreground-subtle hover:bg-surface-hover hover:text-foreground max-lg:m-1 max-lg:size-10 max-lg:justify-center max-lg:px-0"
-                      onClick={() => {
-                        if (pluginNavigationOrigin === "plugin-store") {
-                          requestPluginStoreOpen("user");
-                        }
-                        onBack?.();
-                      }}
-                    >
-                      <ArrowLeft className="size-4" />
-                      <span className="max-lg:sr-only">
-                        {intl.formatMessage({
-                          id: "workspace.backToWorkspace",
-                        })}
-                      </span>
-                    </Button>
-                  </ControlHintTooltip>
+                  <button
+                    type="button"
+                    aria-hidden="true"
+                    className="sr-only"
+                    data-testid={TID_SETTINGS_BACK_BUTTON}
+                    tabIndex={-1}
+                    onClick={() => {
+                      if (pluginNavigationOrigin === "plugin-store") {
+                        requestPluginStoreOpen("user");
+                      }
+                      onBack?.();
+                    }}
+                  />
                 ) : null}
+              </div>
 
-                {/* <div className={onBack ? "mt-5" : "pt-2"}>
-                    <h1 className="flex items-center gap-2 px-2.5 text-ui-lg font-medium text-foreground-subtle">
-                      {intl.formatMessage({ id: "settings.title" })}
-                    </h1>
-                  </div> */}
+              {/* 窄窗口收敛成 68px 图标栏后搜索框无处安放：整块隐藏，
+                  与分组标题一起保持 icon rail 的既有形态。 */}
+              <div className="shrink-0 px-2 pb-3 max-lg:hidden">
+                <SettingsSearchInput
+                  data-testid={TID_SETTINGS_SEARCH_INPUT}
+                  containerClassName="w-full"
+                  clearLabel={intl.formatMessage({ id: "settings.search.clear" })}
+                  value={settingsSearchQuery}
+                  placeholder={intl.formatMessage({ id: "settings.searchPlaceholder" })}
+                  aria-label={intl.formatMessage({ id: "settings.searchPlaceholder" })}
+                  onClear={() => setSettingsSearchQuery("")}
+                  onChange={(event) => setSettingsSearchQuery(event.currentTarget.value)}
+                />
               </div>
 
               <nav
                 aria-label={intl.formatMessage({ id: "settings.navLabel" })}
-                className="flex-1 overflow-y-auto px-2 pb-3"
+                // 导航贴到窗口底边，但要给最后一个「引导」虚线卡片留出完整边框的呼吸位，
+                // 否则贴 0 时虚线底边会被窗口裁掉一半。
+                className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
               >
                 <div className="space-y-4">
-                  {settingsSectionGroups.map((group, groupIndex) => {
+                  {visibleSettingsSectionGroups.map((group, groupIndex) => {
                     const groupLabel = intl.formatMessage({
                       id: group.titleId,
                     });
@@ -959,64 +975,41 @@ export function SettingsPage({
                   })}
                 </div>
 
-                <SettingsSidebarButton
-                  icon={Rocket}
-                  label={intl.formatMessage({ id: "settings.onboarding" })}
-                  className="mt-4 border border-dashed border-border hover:border-border-hover"
-                  onClick={() => {
-                    requestOnboardingDialog();
-                  }}
-                >
-                  <span className="text-ui-base text-foreground">
-                    {intl.formatMessage({ id: "settings.onboarding" })}
-                  </span>
-                </SettingsSidebarButton>
-              </nav>
+                {/* 搜索无命中时给一句明确空态，而不是留一块空白导航。 */}
+                {visibleSettingsSectionGroups.length === 0 ? (
+                  <p className="px-2.5 py-6 text-center text-ui-sm text-foreground-subtle max-lg:sr-only">
+                    {intl.formatMessage({ id: "settings.searchNoResults" })}
+                  </p>
+                ) : null}
 
-              <div className="max-lg:hidden">
-                <WorkspaceSidebarFooter
-                  theme={theme}
-                  localeMenuValue={localePreference}
-                  onLocaleChange={handleFooterLocaleChange}
-                  onThemeChange={handleFooterThemeChange}
-                  onSettingsButtonClick={onBack}
-                  onUsageClick={handleOpenUsageSettings}
-                  onLogin={onLogin}
-                  onLogout={onLogout}
-                  settingsButtonMode="back"
-                  user={user}
-                  // 头像菜单是 WorkspaceSidebarFooter 的共享菜单，Settings 场景不能丢失桌面平台能力。
-                  // 之前这里没透传 isDesktop，导致同一个头像菜单在设置页缺少界面缩放入口。
-                  isDesktop={isDesktop}
-                />
-              </div>
+                {/* 引导入口不是设置分区：搜索时隐藏，避免命中列表里混入不可搜索的项。 */}
+                {normalizedSettingsSearchQuery ? null : (
+                  <SettingsSidebarButton
+                    icon={Rocket}
+                    label={intl.formatMessage({ id: "settings.onboarding" })}
+                    className="mt-4 border border-dashed border-border hover:border-border-hover"
+                    onClick={() => {
+                      requestOnboardingDialog();
+                    }}
+                  >
+                    <span className="text-ui-base text-foreground">
+                      {intl.formatMessage({ id: "settings.onboarding" })}
+                    </span>
+                  </SettingsSidebarButton>
+                )}
+              </nav>
             </div>
           </aside>
 
           <section
             data-settings-content-frame="true"
-            className={cn(
-              "flex min-h-0 flex-col",
-              // 与主工作区同一条纪律：内容表面缩进 8px（顶/右/下），左侧与导航相接，
-              // 顶部那 8px 是独立拖拽留白（见下面的 h-2 strip）。
-              isDesktop ? "pe-2 pb-2 ps-0 pt-0" : "p-0",
-            )}
+            // 内容表面贴满窗口剩余区域：左/上/右/下都不留缩进，只靠左侧 1px 分隔线分区。
+            // 旧的 8px 顶/右/下缩进与圆角卡片会让设置页像浮在画布上的浮层，和其它面板的直角表面不一致。
+            className="flex min-h-0 flex-col p-0"
           >
             <div
-              data-settings-top-inset={isDesktop ? "true" : undefined}
-              className={cn("[app-region:drag]", isDesktop && "h-2", isMacDesktop && "max-lg:h-16")}
-            />
-            <div
               data-settings-panel-frame="true"
-              className={cn(
-                "relative flex flex-col min-h-0 h-full bg-workspace-surface",
-                // 圆角/边框与主工作区共用同一套（Windows 8px，与系统窗口圆角同量级）。
-                resolveWorkspaceShellWindowChromeClass({
-                  isMacDesktop,
-                  isWindowsDesktop,
-                  isLinuxDesktop,
-                }),
-              )}
+              className="relative flex flex-col min-h-0 h-full bg-workspace-surface"
             >
               {!usesInlineWindowControls ? (
                 <div

@@ -51,7 +51,7 @@ export function updateQuinStdioTapDevMenuState() {
 }
 
 /** 菜单通道命令的快捷键共享 options 类型（shortcutBindings 为 setting.json 里的用户覆盖）。 */
-interface ApplicationMenuShortcutOptions {
+export interface ApplicationMenuShortcutOptions {
   shortcutBindings?: Record<string, string[]>;
 }
 
@@ -61,7 +61,7 @@ interface ApplicationMenuShortcutOptions {
  * main 进程只需要"命令 → accelerator 字符串"，完整生效表语义在 ui 快捷键内核。
  * 录制态返回 undefined（菜单项不带 accelerator，仍可点击），防止录制按键触发原命令。
  */
-function resolveMenuAccelerator(
+export function resolveMenuAccelerator(
   options: ApplicationMenuShortcutOptions & { disableShortcutAccelerators?: boolean },
   commandId: string,
   fallback: string,
@@ -201,6 +201,8 @@ function buildApplicationMenuTemplate(options: {
         {
           label: getLabel(desktopMenuMessageIds.viewToggleFullScreen),
           role: "togglefullscreen" as const,
+          // 显式 accelerator 覆盖 role 默认值：让「切换全屏」也跟随快捷键设置（默认 F11）。
+          accelerator: resolveMenuAccelerator(options, "toggleFullScreen", "F11"),
           click: () => void options.executeDesktopCommand(DesktopCommandIds.ToggleFullScreen),
         },
         { type: "separator" as const },

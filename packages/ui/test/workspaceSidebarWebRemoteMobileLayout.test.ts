@@ -228,7 +228,8 @@ describe("WorkspaceSidebar Web remote mobile layout", () => {
     // Bugfix: 远控模式已把全局任务索引合并进主任务区，不再渲染重复的 workspace 列表项。
     // 这里显式断言缺失，防止回归到“同屏两段列表”。
     expect(html).not.toContain('data-testid="workspace-sidebar-item"');
-    expect(html).toContain("max-md:hidden");
+    // 顶部空白拖拽条已移交给 40px 全宽标题栏：侧栏自身不再声明拖拽区。
+    expect(html).not.toContain("[app-region:drag]");
     expect(html).not.toContain("bots.title");
     expect(html).not.toContain("workspace.openWorkspace");
 
