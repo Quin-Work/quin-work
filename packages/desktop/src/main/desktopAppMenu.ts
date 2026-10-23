@@ -8,7 +8,7 @@ import {
   type DesktopMenuCommand,
   type Locale,
 } from "@quin/shared";
-import { resolveMenuAccelerator } from "./desktopApplicationMenu.js";
+import { resolveMenuAccelerator } from "./menuAccelerator.js";
 
 /** 菜单触发后需要由 renderer 执行的界面动作（main 进程无法直接改界面状态）。 */
 function sendMenuCommand(

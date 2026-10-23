@@ -43,7 +43,11 @@ describe("stdio Desktop presentation surface", () => {
     restoreEnv(QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV, originalDesktopContextPromptEnabled);
     vi.restoreAllMocks();
     await Promise.all(
-      tempHomes.splice(0).map((home) => rm(home, { recursive: true, force: true })),
+      tempHomes.splice(0).map((home) =>
+        // Windows 上服务回收与临时目录删除存在竞态：dispose 返回后后台仍可能补写
+        // runtime/provider 目录，直接 rm 会偶发 ENOTEMPTY。带上重试让清理完成。
+        rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }),
+      ),
     );
   });
 

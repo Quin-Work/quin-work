@@ -123,7 +123,7 @@ describe("WorkspaceHeaderActionSection", () => {
       }),
     );
     expect(html).not.toContain("sidePane.collapse");
-    expect(html).not.toContain("sidePane.expand");
+    expect(html).not.toContain("sidePane.openPanel");
   });
 
   it("hides the editor selector but keeps shared actions in the draft variant", async () => {
@@ -146,8 +146,8 @@ describe("WorkspaceHeaderActionSection", () => {
     expect(html).not.toContain('data-testid="workspace-editor-buttons"');
     // 帮助入口统一收敛到 40px 标题栏的「帮助」菜单，内容头不再渲染帮助按钮。
     expect(html).not.toContain("workspaceHeader.help.menu");
-    expect(html).toContain("terminal.toggle");
-    expect(html).toContain("sidePane.expand");
+    expect(html).toContain("terminal.openPanel");
+    expect(html).toContain("sidePane.openPanel");
   });
 
   it("只在 Desktop local/SSH/WSL/Docker 已有任务显示分享入口", async () => {
@@ -214,8 +214,8 @@ describe("WorkspaceHeaderActionSection", () => {
     expect(html).not.toContain("workspaceHeader.help.menu");
     expect(html).not.toContain("workspaceHeader.help.issueReport");
     expect(html).not.toContain("titleBar.menu.help.exportLogs");
-    expect(html).toContain("terminal.toggle");
-    expect(html).toContain("sidePane.expand");
+    expect(html).toContain("terminal.openPanel");
+    expect(html).toContain("sidePane.openPanel");
   });
 
   it("hides the help menu and terminal toggle in narrow remote mode", async () => {
@@ -235,8 +235,8 @@ describe("WorkspaceHeaderActionSection", () => {
 
     expect(html).not.toContain("workspaceHeader.help.menu");
     expect(html).not.toContain("workspaceHeader.help.issueReport");
-    expect(html).not.toContain("terminal.toggle");
-    expect(html).toContain("sidePane.expand");
+    expect(html).not.toContain("terminal.openPanel");
+    expect(html).toContain("sidePane.openPanel");
   });
 
   it("hides only the help menu when Windows caption menu owns help actions", async () => {
@@ -256,8 +256,8 @@ describe("WorkspaceHeaderActionSection", () => {
 
     expect(html).not.toContain("workspaceHeader.help.menu");
     expect(html).not.toContain("workspaceHeader.help.issueReport");
-    expect(html).toContain("terminal.toggle");
-    expect(html).toContain("sidePane.expand");
+    expect(html).toContain("terminal.openPanel");
+    expect(html).toContain("sidePane.openPanel");
   });
 
   it("passes SSH remote context to the editor button group", async () => {

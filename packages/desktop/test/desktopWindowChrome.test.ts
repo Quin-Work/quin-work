@@ -551,8 +551,8 @@ describe("desktopWindowChrome", () => {
       Math.pow(1.1, 2),
     );
     expect(electronMocks.browserWindowInstance.setWindowButtonPosition).toHaveBeenCalledWith({
-      x: 22,
-      y: 30,
+      x: 16,
+      y: 18,
     });
     expect(electronMocks.browserWindowInstance.webContents.send).toHaveBeenCalledWith(
       PlatformChannels.WindowControlsOverlayChanged,

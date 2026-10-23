@@ -307,10 +307,9 @@ describe("WorkspaceSidebarFooter web remote control tooltip", () => {
       "const usageButtonClick = onUsageClick ?? onSettingsButtonClick;",
     );
     expect(footerSource).toContain("onUsageClick={usageButtonClick}");
-    expect(settingsSource).toContain("const handleOpenUsageSettings = useCallback(() => {");
-    expect(settingsSource).toContain('setActiveSettingsSection("usage");');
-    expect(settingsSource).toContain("onSettingsButtonClick={onBack}");
-    expect(settingsSource).toContain("onUsageClick={handleOpenUsageSettings}");
+    // 设置页左侧导航直接到底，不再复用工作区 footer：usage 入口与返回按钮都不在这里。
+    expect(settingsSource).not.toContain("<WorkspaceSidebarFooter");
+    expect(settingsSource).not.toContain("handleOpenUsageSettings");
   });
 
   it("keeps duplicated help actions out of the profile menu", () => {

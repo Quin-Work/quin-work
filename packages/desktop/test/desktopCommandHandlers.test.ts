@@ -384,7 +384,7 @@ describe("desktopCommandHandlers resolveFeedbackUrl", () => {
 
     updateDesktopZoomLevel(targetWindow, "in");
     expect(targetWindow.webContents.setZoomFactor).toHaveBeenLastCalledWith(Math.pow(1.1, 5));
-    expect(targetWindow.setWindowButtonPosition).toHaveBeenLastCalledWith({ x: 22, y: 44 });
+    expect(targetWindow.setWindowButtonPosition).toHaveBeenLastCalledWith({ x: 16, y: 27 });
     expect(targetWindow.webContents.send).toHaveBeenLastCalledWith(
       "quin:desktop-zoom-level-changed",
       { zoomLevel: 5 },
@@ -405,7 +405,7 @@ describe("desktopCommandHandlers resolveFeedbackUrl", () => {
     targetWindow.webContents.getZoomFactor.mockReturnValue(Math.pow(1.1, -3));
     updateDesktopZoomLevel(targetWindow, "out");
     expect(targetWindow.webContents.setZoomFactor).toHaveBeenLastCalledWith(Math.pow(1.1, -3));
-    expect(targetWindow.setWindowButtonPosition).toHaveBeenLastCalledWith({ x: 22, y: 14 });
+    expect(targetWindow.setWindowButtonPosition).toHaveBeenLastCalledWith({ x: 16, y: 9 });
     expect(targetWindow.webContents.send).toHaveBeenCalledWith(
       "quin:window-controls-overlay-changed",
       { leftPaddingPx: 128 },
@@ -418,7 +418,7 @@ describe("desktopCommandHandlers resolveFeedbackUrl", () => {
     targetWindow.webContents.getZoomFactor.mockReturnValue(Math.pow(1.1, 5));
     updateDesktopZoomLevel(targetWindow, "reset");
     expect(targetWindow.webContents.setZoomFactor).toHaveBeenLastCalledWith(1);
-    expect(targetWindow.setWindowButtonPosition).toHaveBeenLastCalledWith({ x: 22, y: 23 });
+    expect(targetWindow.setWindowButtonPosition).toHaveBeenLastCalledWith({ x: 16, y: 14 });
     expect(targetWindow.webContents.send).toHaveBeenCalledWith(
       "quin:window-controls-overlay-changed",
       { leftPaddingPx: 96 },

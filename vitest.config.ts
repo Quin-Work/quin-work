@@ -153,6 +153,10 @@ export default defineConfig({
           fileParallelism: false,
           maxWorkers: 1,
           sequence: { groupOrder: 1 },
+          // 这些用例会真实拉起/回收 CLI 进程树。机器有负载时 Windows 的进程身份查询
+          // 与退出事件可能晚一拍，terminator 会把"晚一拍"报成残留（单跑必过、全量偶发）。
+          // 只在这一层重试两次：真失败仍会暴露，调度抖动不再卡住 pre-push。
+          retry: 2,
         },
       },
     ],

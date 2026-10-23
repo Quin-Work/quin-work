@@ -34,6 +34,9 @@ describe("new task draft header action layout", () => {
     expect(actionSource).not.toContain("PanelRightClose");
     expect(actionSource).not.toContain("PanelRightOpen");
     expect(toggleSource).toContain("TID_SIDE_PANE_TOGGLE");
-    expect(toggleSource).toContain('id: isSidePaneOpen ? "sidePane.collapse" : "sidePane.expand"');
+    // 提示按状态给动作：打开时「打开右侧面板」，已打开时「关闭右侧面板」。
+    expect(toggleSource).toContain(
+      'const labelId = isSidePaneOpen ? "sidePane.closePanel" : "sidePane.openPanel";',
+    );
   });
 });

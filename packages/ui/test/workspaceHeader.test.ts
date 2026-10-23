@@ -100,13 +100,14 @@ describe("WorkspaceHeader", () => {
     expect(html).toContain('data-workspace-header-variant="draft"');
     expect(html).toContain('data-header-variant="draft"');
     expect(html).not.toContain('data-testid="workspace-header-title"');
-    // 草稿态内容头同样保留 1px 分隔线，颜色与侧栏分隔线同源（border-border）。
-    expect(html).toMatch(/border-b border-border"/);
+    // 空状态（draft）不画底部分隔线：欢迎页/新建任务页的内容表面与 header 连成一片。
+    expect(html).toMatch(/border-b-0"/);
+    expect(html).not.toMatch(/border-b border-border"/);
     expect(html).not.toContain("border-transparent");
     expect(html).toContain('data-summary-panel-toggle-prop="absent"');
   });
 
-  it("keeps the draft separator visible while the side pane is open", async () => {
+  it("keeps the draft separator hidden while the side pane is open", async () => {
     const html = await renderWorkspaceHeader({
       variant: "draft",
       activeTaskId: null,
@@ -114,7 +115,8 @@ describe("WorkspaceHeader", () => {
       isSidePaneOpen: true,
     });
 
-    expect(html).toMatch(/border-b border-border"/);
+    expect(html).toMatch(/border-b-0"/);
+    expect(html).not.toMatch(/border-b border-border"/);
     expect(html).not.toContain("border-transparent");
   });
 
