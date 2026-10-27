@@ -1,3 +1,4 @@
+import type { ToolSearchMode } from "@quin/contracts";
 import type { RequestVerificationReason } from "@quin/shared";
 import type { GetAgentDefinitions, LoadAgentDefinitions } from "../subagent/definitions.js";
 import type { RuntimeInputPresentation, TurnExecutionModelFallbackReason } from "@quin/contracts";
@@ -145,6 +146,13 @@ export interface AgentRuntimeConfig {
   targetCompletionVerification?: { enabled?: boolean };
   midConversationSystem?: {
     mode?: "auto" | "force";
+  };
+  /**
+   * 工具延迟暴露策略。Quin 只支持 off/local；auto 解析为 local，native 被拒绝。
+   * 缺省即 off，保持迁移前的工具面完全不变。
+   */
+  toolSearch?: {
+    mode?: ToolSearchMode;
   };
   subagents?: {
     enabled?: boolean;
@@ -478,6 +486,8 @@ export interface ModelExecutionContext {
   /** 仅当前 Turn 跳过自动 Project Memory Extraction；不修改 Session Memory 配置。 */
   memoryExtraction?: "skip";
   selectionScope: "execution";
+  /** 接纳加速输入前固定的 Session 候选；仅在内存中随本条命令传递。 */
+  highspeedFallbackSelection?: ModelSelection;
   requestDependencies?: ModelRequestDependencies;
   subagents?: {
     foregroundModel: "submission";
@@ -488,8 +498,8 @@ export interface ModelExecutionContext {
    * 模型），而不是让整轮直接失败。触发条件必须由发起方声明：`providerId` 限定只匹配本轮 execution
    * Selection 指向的 provider，`rules` 按声明顺序匹配、首个命中决定退回原因，`providerErrorCode` 缺省
    * 表示该 provider 的任何失败。core 不按 provider id、模型名或错误文案硬编码。
-   * 退回目标先取 `target`（发起方抽卡时的提交选择，即会话原模型），再取会话常驻 Session Selection；
-   * 两者都解析不出时无处可退，按真实错误失败。
+   * 退回目标先取 `target`（发起方抽卡时的提交选择，即会话原模型），再取本轮接纳前复制的会话常驻
+   * Session Selection；两者都解析不出时无处可退，按真实错误失败。
    */
   selectionFallback?: {
     providerId: string;
@@ -796,6 +806,8 @@ export interface PermissionDecisionResult {
 }
 
 export interface ExecuteToolsOptions {
+  /** 本次请求的 ToolSearch 决策快照；缺省即不启用延迟工具。 */
+  toolSearch?: import("@quin/contracts").ToolSearchExecutionContext;
   automationTurn?: boolean;
   offPeakTurn?: boolean;
   signal?: AbortSignal;

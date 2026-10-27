@@ -124,6 +124,31 @@ describe("useModelSelectionServiceView", () => {
     });
   });
 
+  it("调档/换模型导致 input 变化时保留同 Host 目录，只进入 loading 不丢 providers", async () => {
+    const reads: Array<{ resolve(value: ModelSelectionView): void }> = [];
+    const service: IModelSelectionService = {
+      getView: () => new Promise((resolve) => reads.push({ resolve })),
+      onDidChange: () => ({ dispose: vi.fn() }),
+    };
+    const first = { providerId: "account-old", modelId: "m1" };
+    const second = { providerId: "account-old", modelId: "m1", options: { reasoningLevel: "low" } };
+    const hook = renderHook(
+      ({ selection }) =>
+        useModelSelectionServiceView(service, true, "remote-waiting", { selection }),
+      { initialProps: { selection: first } },
+    );
+    const readyView = { ...view(3, "personal"), effectiveSelection: first };
+    await act(async () => reads[0]!.resolve(readyView));
+    expect(hook.result.current.state).toMatchObject({ status: "ready" });
+
+    hook.rerender({ selection: second });
+    // 菜单在 loading 帧仍能用保留目录渲染，不会被卸载后重新挂载。
+    expect(hook.result.current.state).toMatchObject({
+      status: "loading",
+      catalog: { revision: 3, providers: readyView.providers },
+    });
+  });
+
   it("公共事件只触发重读，不把别的调用者结果或空候选广播当自己的解析结果", async () => {
     let listener: ((next: ModelSelectionView) => void) | undefined;
     const selection = { providerId: "account-old", modelId: "m1" };

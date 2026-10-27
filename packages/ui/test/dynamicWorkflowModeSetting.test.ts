@@ -111,7 +111,7 @@ describe("DynamicWorkflowModeSetting（DWG-22）", () => {
     resetDynamicWorkflowAvailabilityStoreForTests();
   });
 
-  it("快照加载中、读取失败、服务端未提供时整行不渲染", () => {
+  it("快照加载中、读取失败时整行不渲染", () => {
     const { container, rerender } = render(createElement(DynamicWorkflowModeSetting));
     expect(container.innerHTML).toBe("");
 
@@ -124,10 +124,20 @@ describe("DynamicWorkflowModeSetting（DWG-22）", () => {
     );
     rerender(createElement(DynamicWorkflowModeSetting));
     expect(container.innerHTML).toBe("");
+  });
 
+  it("服务端默认 disabled 时行照样出现：显示「关闭」且「默认」在它上面，选开启写入该模式", async () => {
+    act(() => publish("disabled"));
+    render(createElement(DynamicWorkflowModeSetting));
+    expect(screen.getByTestId("select").getAttribute("data-value")).toBe("disabled");
+    expect(taggedOptions()).toEqual(["disabled"]);
+
+    await act(async () => mocks.onValueChange?.("alwaysOn"));
+    expect(mocks.update).toHaveBeenLastCalledWith({ dynamicWorkflowMode: "alwaysOn" });
+    // Host 套上选择后快照的生效值就是所选值，标签仍留在服务端默认的「关闭」上。
     act(() => publish("disabled", "alwaysOn"));
-    rerender(createElement(DynamicWorkflowModeSetting));
-    expect(container.innerHTML).toBe("");
+    expect(screen.getByTestId("select").getAttribute("data-value")).toBe("alwaysOn");
+    expect(taggedOptions()).toEqual(["disabled"]);
   });
 
   it("未选择时显示服务端提供的模式，「默认」标签只在它上面，列表在触发器下方展开", () => {

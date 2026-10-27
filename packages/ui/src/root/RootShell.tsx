@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AlertDialogHost } from "@/AlertDialogHost.js";
 import { ConfirmDialogHost } from "@/ConfirmDialog.js";
 import { CuaPermissionObservationAttachment } from "@/cua-permission/CuaPermissionObservationAttachment.js";
+import { PluginUiBackgroundHost } from "@/plugin-ui/adapters/PluginUiBackgroundHost.js";
 import { PluginUiFollowUpDialogHost } from "@/plugin-ui/index.js";
 
 export function RootShell({ children }: { children: ReactNode }) {
@@ -14,6 +15,7 @@ export function RootShell({ children }: { children: ReactNode }) {
       <AlertDialogHost />
       <ConfirmDialogHost />
       <PluginUiFollowUpDialogHost />
+      <PluginUiBackgroundHost />
     </div>
   );
 }

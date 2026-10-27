@@ -124,7 +124,10 @@ export function createPluginSandboxProtocolHandler(options: {
     if (!absolute.startsWith(root)) return notFound();
     try {
       const body = await readAsset(absolute);
-      return new Response(body, {
+      // readAsset 常返回 Node Buffer：它是内存池上的视图，底层 ArrayBuffer 往往大于实际内容。
+      // 复制成独立 Uint8Array（byteOffset=0、长度精确）后再构造 Response，二进制资源
+      // （PNG/woff2 等）不会带出视图外的池内字节，文本资源行为不变。
+      return new Response(new Uint8Array(body), {
         status: 200,
         headers: {
           "Content-Type": MIME_BY_EXTENSION[extname(absolute)] ?? "application/octet-stream",

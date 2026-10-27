@@ -8,6 +8,51 @@ import {
 } from "../src/runtime/helpers/turn-errors.js";
 
 describe("turn abort outcome", () => {
+  it("只在显式传入时把 Highspeed 无处可退事实写进 TurnError 归因", async () => {
+    // Renderer 退卡只看该事实；普通失败不得带上它，否则不相关的错误会误作废卡。
+    const coreError = createTurnFailureError(
+      Object.assign(new Error("highspeed card is invalid"), {
+        code: "invalid_model_request",
+        context: { providerCode: "3402", source: "provider", statusCode: 400 },
+      }),
+      undefined,
+      "Turn execution failed",
+    );
+    const capture = async (params: { highspeedFallbackUnavailable?: boolean }) => {
+      const events: Array<{ type: string; payload: unknown }> = [];
+      await appendTurnOutcomeEvent(
+        {
+          createEvent: (type: string, payload: unknown) => ({ type, payload }),
+          appendEvent: async (event: { type: string; payload: unknown }) => {
+            events.push(event);
+          },
+          logger: undefined,
+        } as never,
+        {
+          coreError,
+          events: [],
+          durationMs: 1,
+          turnPhase: "model",
+          traceContext: { traceId: "trace-highspeed-unavailable" } as never,
+          fallbackMessage: "Turn execution failed",
+          logEvent: "turn.failed",
+          logLabel: "Turn",
+          ...params,
+        },
+      );
+      return events[0]?.payload as {
+        error: { attribution?: Record<string, unknown> };
+      };
+    };
+
+    expect((await capture({ highspeedFallbackUnavailable: true })).error.attribution).toMatchObject(
+      { providerErrorCode: "3402", highspeedFallbackUnavailable: true },
+    );
+    expect(
+      (await capture({})).error.attribution?.highspeedFallbackUnavailable,
+    ).toBeUndefined();
+  });
+
   it("external protocol fault 持久化 TurnError，而普通 stop 仍是 TurnComplete(cancelled)", async () => {
     const protocolAbort = new AbortController();
     protocolAbort.abort(createExternalTurnFaultError("proto.payloadTooLarge"));

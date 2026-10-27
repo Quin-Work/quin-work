@@ -1,3 +1,9 @@
+import { ModelCallWrapperSchema } from "@quin/contracts";
+import {
+  hydrateToolSearchContent,
+  hydrateCompactDiscovery,
+  hydrateToolSearchAnnouncement,
+} from "./tool-search-hydration.js";
 import { parseAgentListingDelta } from "./agent-listing-metadata.js";
 import { runtimeInputMetadata } from "./runtime-input-presentation.js";
 // ============================================================
@@ -7,6 +13,7 @@ import { runtimeInputMetadata } from "./runtime-input-presentation.js";
 import { modelMessageContentToText, selectActiveConversationBranch } from "@quin/contracts";
 import type {
   FilePart,
+  Logger,
   MessagePart,
   MessageWithParts,
   ModelMessageContent,
@@ -53,6 +60,7 @@ export interface SessionHistoryHydrationResult {
 }
 
 export async function hydrateMessageHistoryFromSession(input: {
+  logger?: Logger;
   artifactStore?: ToolArtifactStorePort;
   branchCutAfterMessageId?: MessageId;
   history: MessageHistory;
@@ -125,6 +133,22 @@ export async function hydrateMessageHistoryFromSession(input: {
       const presentation = runtimeInputMetadata(
         (message.info.metadata as Record<string, unknown> | undefined)?.inputPresentation,
       );
+      // 压缩后首个用户消息承载发现检查点；冷恢复必须按边界事实重建已发现集合。
+      const boundaryPart = parts.find(isActiveCompactionBoundaryPart);
+      const compactBoundary =
+        boundaryPart?.type === "compaction"
+          ? hydrateCompactDiscovery(boundaryPart.compactBoundary)
+          : undefined;
+      if (compactBoundary && entries[0]) {
+        entries[0] = {
+          ...entries[0],
+          metadata: {
+            ...legacySyntheticRuntimeMetadata(),
+            ...entries[0].metadata,
+            compactBoundary,
+          },
+        };
+      }
       input.history.addEntries(
         presentation
           ? entries.map((entry) =>
@@ -156,7 +180,8 @@ export async function hydrateMessageHistoryFromSession(input: {
         (part): ToolCallInput => ({
           id: part.callID,
           input: part.state.input,
-          name: providerToolNameFromPart(part),
+          modelCallWrapper: modelCallWrapperFromPart(part),
+          name: historyToolNameFromPart(part),
         }),
       ),
       reasoning,
@@ -168,7 +193,8 @@ export async function hydrateMessageHistoryFromSession(input: {
     appliedMessageCount++;
 
     for (const part of toolParts) {
-      const providerToolName = providerToolNameFromPart(part);
+      const toolName = historyToolNameFromPart(part);
+      const modelCallWrapper = modelCallWrapperFromPart(part);
       if (part.state.status === "completed") {
         // live tool result 使用结构化媒体，但旧恢复只读取 output 摘要，
         // 导致模型切换或冷恢复后丢失 Read/MCP 产生的真实媒体。
@@ -188,8 +214,11 @@ export async function hydrateMessageHistoryFromSession(input: {
                 attachmentBlocks,
               )
             : undefined;
-        const content = projectedMediaContent ?? part.state.output;
-        input.history.addToolResult(part.callID, providerToolName, content, true);
+        const content =
+          hydrateToolSearchContent(part.state.metadata?.modelContent, input.logger) ??
+          projectedMediaContent ??
+          part.state.output;
+        input.history.addToolResult(part.callID, toolName, content, true, false, modelCallWrapper);
         continue;
       }
 
@@ -199,15 +228,24 @@ export async function hydrateMessageHistoryFromSession(input: {
         // 面向 UI / 日志的 state.error；优先使用持久化字符串并兼容旧 session。
         input.history.addToolResult(
           part.callID,
-          providerToolName,
+          toolName,
           typeof persistedModelContent === "string" ? persistedModelContent : part.state.error,
           false,
+          true,
+          modelCallWrapper,
         );
         continue;
       }
 
       interruptedToolCount++;
-      input.history.addToolResult(part.callID, providerToolName, INTERRUPTED_TOOL_RESULT, false);
+      input.history.addToolResult(
+        part.callID,
+        toolName,
+        INTERRUPTED_TOOL_RESULT,
+        false,
+        true,
+        modelCallWrapper,
+      );
     }
   }
 
@@ -557,8 +595,14 @@ function runtimeMessageMetadataFromPartMetadata(
   if (source === "real_user") {
     return realUserRuntimeMetadata();
   }
-  if (source === "legacy_synthetic") {
-    return legacySyntheticRuntimeMetadata();
+  if (source === "legacy_synthetic" || source === "tool_search_announcement") {
+    const announcement = hydrateToolSearchAnnouncement(runtimeMessage.toolSearchAnnouncement);
+    return {
+      ...legacySyntheticRuntimeMetadata(),
+      ...(announcement
+        ? { source: "tool_search_announcement" as const, toolSearchAnnouncement: announcement }
+        : {}),
+    };
   }
   if (source === "todo_reminder") {
     return todoReminderRuntimeMetadata();
@@ -606,7 +650,12 @@ function isToolPart(part: MessagePart): part is ToolPart {
   return part.type === "tool";
 }
 
-function providerToolNameFromPart(part: ToolPart): string {
+function modelCallWrapperFromPart(part: ToolPart) {
+  const parsed = ModelCallWrapperSchema.safeParse(part.metadata?.modelCallWrapper);
+  return parsed.success ? parsed.data : undefined;
+}
+
+function historyToolNameFromPart(part: ToolPart): string {
   const providerToolName = part.metadata?.providerToolName;
   // 空字符串在 cold hydration 中曾只能依赖 non-empty ToolPart.tool；
   // 必须按字段存在性恢复原值，不能用 truthy 判断把空名重新覆盖成占位值。

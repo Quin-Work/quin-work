@@ -1,3 +1,7 @@
+import { TOOL_SEARCH_NAME, type ModelToolContract } from "@quin/contracts";
+import { buildToolSearchAnnouncement, buildToolExposure } from "../../tool/search/exposure.js";
+import { prepareRuntimeProviderRequest } from "../helpers/runtime-provider-request-messages.js";
+import { collectDiscoveredTools, compactDiscoveryMetadata } from "../../tool/search/history.js";
 import { collectRuntimeAgentListing } from "../helpers/agent-listing.js";
 import {
   CompactPhase,
@@ -107,6 +111,8 @@ export async function compactActiveConversation(
     model?: Model;
     agentListingTools?: readonly { name: string }[];
     activeEntries?: readonly RuntimeMessageEntry[];
+    /** 继续执行作用域的工具面；公告必须按它判断当前可用性。 */
+    getContinuationTools?: () => readonly ModelToolContract[];
   } = {},
 ): Promise<{
   displayText: string;
@@ -140,6 +146,7 @@ async function compactActiveConversationImpl(
     model?: Model;
     agentListingTools?: readonly { name: string }[];
     activeEntries?: readonly RuntimeMessageEntry[];
+    getContinuationTools?: () => readonly ModelToolContract[];
   } = {},
 ): Promise<{
   displayText: string;
@@ -245,8 +252,30 @@ async function compactActiveConversationImpl(
   await this.initializeMcp(turnTraceContext);
   throwIfTurnAborted(options.abortSignal);
   const runtimeCompactTools = this.getTools(compactModel);
-  const compactTools =
-    runtimeCompactTools.length > COMPACT_TOOL_KEEP_MAX_COUNT ? [] : runtimeCompactTools;
+  const registry = this.getToolRegistry();
+  let compactCandidates = runtimeCompactTools.filter(
+    (tool) =>
+      tool.name === "Read" ||
+      tool.name === TOOL_SEARCH_NAME ||
+      tool.name === "DeferredToolCall" ||
+      registry.get(tool.name)?.metadata.mcpPresentation,
+  );
+  // Bug 根因：只看 provider 能力会在 ToolSearch 被禁用或全部常驻时绕过数量保护，
+  // 让大量 MCP schema 再次撑大压缩请求；实际不可启用时恢复原普通工具策略。
+  if (
+    !buildToolExposure({
+      model: compactModel,
+      mode: this.config.toolSearch?.mode,
+      tools: compactCandidates,
+      registry,
+      entries: [],
+    }).enabled
+  ) {
+    compactCandidates = runtimeCompactTools.filter(
+      (tool) => tool.name !== TOOL_SEARCH_NAME && tool.name !== "DeferredToolCall",
+    );
+    if (compactCandidates.length > COMPACT_TOOL_KEEP_MAX_COUNT) compactCandidates = [];
+  }
 
   while (true) {
     try {
@@ -302,17 +331,23 @@ async function compactActiveConversationImpl(
       };
 
       while (true) {
-        const requestMessages = buildCompactSummaryRequestMessages(
-          entriesForSummary,
-          compactPrompt,
-          { useMidConversationSystem },
-        );
-        const recordableEntries = filterOutputTokenContinuationEntries(entriesForSummary);
+        const prepared = prepareRuntimeProviderRequest(this, {
+          model: compactModel,
+          tools: compactCandidates,
+          registry,
+          entries: entriesForSummary,
+          prompt: compactPrompt,
+          applyCacheControl: true,
+          skipCacheWrite: true,
+        });
+        const requestMessages = prepared.request.messages;
+        const recordableEntries = filterOutputTokenContinuationEntries(prepared.entries);
         const recordableRequestMessages =
-          recordableEntries === entriesForSummary
+          recordableEntries === prepared.entries
             ? requestMessages
             : buildCompactSummaryRequestMessages(recordableEntries, compactPrompt, {
                 useMidConversationSystem,
+                loadedToolCallIds: prepared.loadedToolCallIds,
               });
         // Compact 曾只执行 capability projection，漏掉普通 turn 共用的聚合
         // 媒体预算；统一走模型媒体策略，避免 summary 请求绕过全局请求上限。
@@ -367,7 +402,7 @@ async function compactActiveConversationImpl(
             providerId: String(compactModel.providerId),
             modelId: String(compactModel.modelId),
             querySource: "compact",
-            toolCount: compactTools.length,
+            toolCount: prepared.request.tools.length,
             compactPromptTooLongRetry: compactPromptTooLongAttempts,
           },
           modelTraceContext,
@@ -391,7 +426,7 @@ async function compactActiveConversationImpl(
           // content block 提交前仍可丢弃并 HTTP fallback，block end 后则禁止任何重放。
           preserveProviderStreamBoundaries: true,
           traceContext: modelTraceContext,
-          tools: compactTools,
+          tools: prepared.request.tools,
           refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
             abortSignal: options.abortSignal,
             model: compactModel,
@@ -483,6 +518,25 @@ async function compactActiveConversationImpl(
             workspaceRoot: this.workspaceRoot,
           })
         : undefined;
+      // Bug 根因：compact 丢弃旧公告后曾依赖下一次请求补齐，纯 Continue 无正常收集机会。
+      // 在取消检查后按保留历史重建，使用继续执行的作用域，不使用摘要候选工具。
+      throwIfTurnAborted(options.abortSignal);
+      const preCompactDiscoveredTools = collectDiscoveredTools(activeEntries);
+      const discovery = compactDiscoveryMetadata({
+        boundaryId,
+        preCompactDiscoveredTools: [...preCompactDiscoveredTools],
+      });
+      // 新检查点尚未提交；公告使用同一候选分类，避免把即将提升的工具重新公告为待加载。
+      const toolAnnouncement = buildToolSearchAnnouncement(
+        {
+          model: compactModel,
+          mode: this.config.toolSearch?.mode,
+          tools: options.getContinuationTools?.() ?? this.getTools(compactModel),
+          registry,
+          entries: preservedEntries,
+        },
+        preCompactDiscoveredTools,
+      );
       const agentListingEntry = collectRuntimeAgentListing(
         this,
         preservedEntries,
@@ -518,6 +572,7 @@ async function compactActiveConversationImpl(
       const postCompactReminderEntries = [
         ...(agentListingEntry ? [agentListingEntry] : []),
         ...(planFileReferenceEntry ? [planFileReferenceEntry] : []),
+        ...(toolAnnouncement ? [toolAnnouncement] : []),
         ...buildPostCompactReadStateReminderEntries({
           preservedEntries,
           readFileState: this.readFileState,
@@ -559,15 +614,14 @@ async function compactActiveConversationImpl(
             summaryMessageId,
           })
         : { keptMessageCount: countCompactPreservedRuntimeMessages(recordablePreservedEntries) };
+      const summaryEntry = {
+        message: { role: "user" as const, content: summaryMessageContent },
+        // 发现检查点跟随 summary 原子保存；冷恢复据此恢复已发现集合。
+        metadata: { ...legacySyntheticRuntimeMetadata(), compactBoundary: discovery },
+      };
       const postCompactEntries = buildPostCompactRuntimeEntries(
         activeEntries,
-        {
-          message: {
-            role: "user",
-            content: summaryMessageContent,
-          },
-          metadata: legacySyntheticRuntimeMetadata(),
-        },
+        summaryEntry,
         {
           handoffEntries,
           postCompactReminderEntries,
@@ -579,7 +633,7 @@ async function compactActiveConversationImpl(
       });
       const providerPostCompactTokenCount = getUsageTotalTokens(result.usage);
       const compactBoundary = buildManualCompactBoundary({
-        boundaryId,
+        ...discovery,
         autoCompactThreshold: options.autoCompactThreshold,
         compactReason,
         customInstructions,

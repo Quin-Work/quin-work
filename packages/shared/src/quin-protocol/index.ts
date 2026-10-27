@@ -83,6 +83,7 @@ import { browserClientModeSchema, browserCommandSchema } from "../browser-use/co
 import { browserCommandResultSchema } from "../browser-use/result.js";
 import { OFFICIAL_MCP_AUTH_PORT_FAILURE_REASONS } from "../official-mcp-auth.js";
 import { integratedTerminalShellSelectionSchema } from "../validationAppSettings.js";
+import { appToolSearchModeSchema } from "../app-runtime-preferences.js";
 import {
   quinDeliveryKindSchema,
   quinInteractionRequestOriginSchema,
@@ -1873,6 +1874,8 @@ export type QuinModelContextBudgetStrategy = z.infer<typeof quinModelContextBudg
 export const quinSessionRuntimePreferencesResultSchema = z
   .object({
     nativeSearchEnhancementsEnabled: z.boolean(),
+    // 兼容旧 Host：缺席时视作 off，保持完整工具目录的既有行为。
+    toolSearchMode: appToolSearchModeSchema.default("off"),
     subagentRuntimeConfigEnabled: z.boolean().optional(),
     memoryEnabled: z.boolean().default(false),
     askUserQuestionAutoResolutionEnabled: z.boolean().default(true),
@@ -3428,6 +3431,8 @@ export const quinPluginStoreListingSchema = z
     descriptionI18n: z.record(z.string(), z.string()).optional(),
     icon: z.string().optional(),
     category: z.string().optional(),
+    /** 官方市场内的维护归属；只用于商店分段展示，不参与执行权限和安装来源判定。 */
+    publisherType: z.enum(["official", "community"]).optional(),
     author: z.string().optional(),
     authorUrl: z.string().optional(),
     homepage: z.string().optional(),

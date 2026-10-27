@@ -2599,8 +2599,22 @@ describe("Quin Work Protocol", () => {
     ).toMatchObject({
       askUserQuestionAutoResolutionEnabled: true,
       memoryEnabled: false,
+      // 旧 Host 不带工具搜索模式：缺席视作 off，保持完整工具目录。
+      toolSearchMode: "off",
       modelContextBudgetStrategy: DEFAULT_QUIN_MODEL_CONTEXT_BUDGET_STRATEGY,
     });
+    expect(
+      quinSessionRuntimePreferencesResultSchema.parse({
+        nativeSearchEnhancementsEnabled: true,
+        toolSearchMode: "local",
+      }).toolSearchMode,
+    ).toBe("local");
+    expect(() =>
+      quinSessionRuntimePreferencesResultSchema.parse({
+        nativeSearchEnhancementsEnabled: true,
+        toolSearchMode: "native",
+      }),
+    ).toThrow();
     expect(
       quinSessionRuntimePreferencesResultSchema.parse({
         nativeSearchEnhancementsEnabled: true,

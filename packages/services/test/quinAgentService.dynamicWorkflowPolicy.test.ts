@@ -515,17 +515,18 @@ describe("用户选择（DWG-20）", () => {
     }
   });
 
-  it("服务端未提供时用户选择不生效", async () => {
+  it("服务端未提供时用户选择仍生效（offeredMode 只作默认值）", async () => {
     const { service, request } = await setup({
       enabled: false,
       userModeResolver: async () => "alwaysOn",
     });
     try {
-      await service.createSession({ workspacePath: WORKSPACE_PATH, sessionId: "s-gated" });
-      expect(policyCalls(request)).toHaveLength(0);
-      expect(paramsOf(request, quinProtocolMethods.sessionCreate)[0]).not.toHaveProperty(
-        "dynamicWorkflowMode",
-      );
+      await service.createSession({ workspacePath: WORKSPACE_PATH, sessionId: "s-user-choice" });
+      expect(policyCalls(request)).toHaveLength(1);
+      expect(paramsOf(request, quinProtocolMethods.sessionCreate)[0]).toMatchObject({
+        dynamicWorkflowEnabled: true,
+        dynamicWorkflowMode: "alwaysOn",
+      });
     } finally {
       service.disposeAll();
     }

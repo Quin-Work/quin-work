@@ -1,3 +1,4 @@
+import type { ToolSearchExecutionContext } from "@quin/contracts";
 import type {
   AutomationPort,
   BackgroundResultOriginMeta,
@@ -183,6 +184,8 @@ export interface ToolExecutor {
 }
 
 export interface ToolExecuteOptions {
+  /** 本次请求的 ToolSearch 决策快照；缺省即不启用延迟工具。 */
+  toolSearch?: ToolSearchExecutionContext;
   automationTurn?: boolean;
   offPeakTurn?: boolean;
   signal?: AbortSignal;

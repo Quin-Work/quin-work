@@ -56,6 +56,7 @@ export function VirtualizedGroupedTaskList({
   onMoveTaskToTop,
   onStartRenameTask,
   onArchiveTask,
+  onDeleteTask,
   onMarkTaskAsUnread,
   activeDragTaskKey,
   tooltipsDisabled,
@@ -76,6 +77,8 @@ export function VirtualizedGroupedTaskList({
   onMoveTaskToTop: (task: QuinTaskMeta) => void;
   onStartRenameTask: (task: QuinTaskMeta) => void;
   onArchiveTask: (task: QuinTaskMeta) => void;
+  /** 永久删除；未接线时不渲染该菜单入口。 */
+  onDeleteTask?: (task: QuinTaskMeta) => void;
   onMarkTaskAsUnread: (task: QuinTaskMeta) => void;
   activeDragTaskKey?: string | null;
   tooltipsDisabled?: boolean;
@@ -170,6 +173,7 @@ export function VirtualizedGroupedTaskList({
         onMoveTaskToTop={onMoveTaskToTop}
         onStartRenameTask={onStartRenameTask}
         onArchiveTask={onArchiveTask}
+        onDeleteTask={onDeleteTask}
         onMarkTaskAsUnread={onMarkTaskAsUnread}
         dragId={taskKey(task)}
         dragging={activeDragTaskKey === taskKey(task)}
@@ -186,6 +190,7 @@ export function VirtualizedGroupedTaskList({
       groups,
       mobileActiveTaskKey,
       onArchiveTask,
+      onDeleteTask,
       onCloseTask,
       onMarkTaskAsUnread,
       onMoveTaskToGroup,

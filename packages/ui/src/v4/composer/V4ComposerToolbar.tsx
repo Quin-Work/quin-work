@@ -40,6 +40,7 @@ import type {
   SessionUsageState,
 } from "@quin/shared/quin-protocol-v4";
 import { ModelConfigSelect, type ModelSelectGroup } from "@/ModelConfigSelect.js";
+import type { ComposerModelOptions } from "@/chat-input-toolbar/ComposerModelMenu.js";
 import { Button } from "@/components/ui/button.js";
 import { HighspeedModelIndicator } from "@/highspeed/HighspeedModelIndicator.js";
 import { formatHighspeedRemainingTime } from "@/highspeed/highspeedTime.js";
@@ -53,7 +54,10 @@ import {
   type ChatStartPlanBalanceConfig,
 } from "@/chat-input-toolbar/StartPlanContextBalance.js";
 import { ThoughtLevelCycleControl } from "@/chat-input-toolbar/ThoughtLevelCycleControl.js";
-import { getNextThoughtLevelValue } from "@/chat-input-toolbar/thoughtLevelOptions.js";
+import {
+  getNextThoughtLevelValue,
+  getThoughtLevelLabel,
+} from "@/chat-input-toolbar/thoughtLevelOptions.js";
 import type { V4ComposerConfigPicker } from "@/v4/composer/configPickerState.js";
 import { useToolbarShortcutBindings } from "@/v4/composer/toolbarShortcuts.js";
 import {
@@ -94,6 +98,7 @@ import {
 } from "@/lib/sidebarUsageCodingPlanProviderPreference.js";
 import { resolveEntitledAccountProviderAccess } from "@/lib/accountProviderAccess.js";
 import { useEnterpriseCodingPlanProducts } from "@/settings/model-provider-section/useEnterpriseCodingPlanProducts.js";
+import { ProviderLogo } from "@/settings/model-provider-section/ProviderLogo.js";
 import {
   resolveDraftDisplayedConfig,
   resolveDraftModelThoughtOption,
@@ -1024,6 +1029,62 @@ function V4ComposerModelControlsImpl({
   const thoughtShortcutLabel = useShortcutCommandLabel("cycleThoughtLevel");
   const isModelOptionLocked = useCallback(() => false, []);
 
+  // Quin 的模型目录没有连接切换层：合并入口沿用现有分组与账号标签，
+  // 供应商行只负责导航并挑一个可用模型，选择和思考档位都回到 Composer owner。
+  const selectedPlanKey = modelSelectGroups.find((group) =>
+    group.items.some((item) => item.value === normalizedModelValue),
+  )?.key;
+  // 选择模型后，触发器左侧显示对应供应商图标。
+  const selectedProviderLogo = modelSelectGroups.find(
+    (group) => group.key === selectedPlanKey,
+  )?.logo;
+  const thoughtLevels = useMemo(
+    () =>
+      thoughtOption?.type === "select"
+        ? (thoughtOption.options ?? []).map((entry) => ({
+            value: entry.value,
+            label: getThoughtLevelLabel(intl, displayProvider, thoughtOption, entry),
+          }))
+        : [],
+    [displayProvider, intl, thoughtOption],
+  );
+  // 原因：内联对象会在无关渲染时使 memo 选择器失效；按展示事实和回调缓存选项。
+  const composerOptions = useMemo<ComposerModelOptions>(
+    () => ({
+      providerMenu: {
+        groups: modelSelectGroups,
+        selectedKey: selectedPlanKey,
+        pending: false,
+        error: null,
+        onSelect: (group) => {
+          // 同组已选时保持原选择，避免重复提交同一意图；模型锁在 Composer 层整体拦截。
+          const model =
+            group.items.find((item) => item.value === normalizedModelValue) ?? group.items[0];
+          if (model && model.value !== normalizedModelValue) handleModelValueChange(model.value);
+        },
+      },
+      providerLabel: intl.formatMessage({ id: "chat.toolbar.combined.provider" }),
+      modelsLabel: intl.formatMessage({ id: "chat.toolbar.combined.models" }),
+      effortLabel: intl.formatMessage({ id: "chat.toolbar.combined.effort" }),
+      effortShortcutLabel: thoughtShortcutLabel,
+      selectModelLabel: intl.formatMessage({ id: "chat.toolbar.combined.selectModel" }),
+      levels: thoughtLevels,
+      value: thoughtOption?.type === "select" ? String(thoughtOption.currentValue ?? "") : "",
+      onValueChange: handleThoughtValueChange,
+    }),
+    [
+      handleModelValueChange,
+      handleThoughtValueChange,
+      intl,
+      modelSelectGroups,
+      normalizedModelValue,
+      selectedPlanKey,
+      thoughtLevels,
+      thoughtOption,
+      thoughtShortcutLabel,
+    ],
+  );
+
   // 键盘热键（旧 useToolbarShortcutBindings）：Ctrl+M 打开模型菜单、Ctrl+T 循环思考深度。
   // 模式循环（Ctrl+Shift+M）由 V4ComposerModeSwitch 单独绑定（modeOption 在彼处）。
   // 模型留空是正常的待选择状态，包括已有会话；不能因为没有已选模型隐藏重选入口。
@@ -1118,11 +1179,10 @@ function V4ComposerModelControlsImpl({
       ) : modelMenuVisible ? (
         <ModelConfigSelect
           modelGroups={modelSelectGroups}
+          contentAlign="center"
           normalizedValue={normalizedModelValue}
-          triggerLabel={modelTriggerDisplay.fullLabel}
-          triggerLabelPrefix={modelTriggerDisplay.providerPrefix}
-          triggerLabelValue={modelTriggerDisplay.modelLabel}
-          triggerLabelPrefixClassName="composer-provider-prefix inline group-data-[composer-provider-compact=true]/toolbar:hidden"
+          triggerLabel={modelTriggerDisplay.modelLabel}
+          composerOptions={composerOptions}
           showManageModelsAction={showManageModelsAction}
           manageModelsLabel={manageModelsLabel}
           onManageModels={handleOpenModelProviderSettings}
@@ -1134,7 +1194,11 @@ function V4ComposerModelControlsImpl({
           isItemLocked={isModelOptionLocked}
           onValueChange={handleModelValueChange}
           disabled={
-            disabled || recoveryPending || modelLocked || modelSelectionState.status !== "ready"
+            disabled ||
+            recoveryPending ||
+            modelLocked ||
+            (modelSelectionState.status !== "ready" &&
+              !(modelSelectionState.status === "loading" && modelSelectionState.catalog))
           }
           tooltipTitle={modelTriggerDisplay.fullLabel}
           shortcutLabel={modelShortcutLabel}
@@ -1145,7 +1209,12 @@ function V4ComposerModelControlsImpl({
           labelVisibilityClassName="hidden @sm/composer:inline-flex"
           indicatorClassName="block group-data-[composer-model-icon=true]/toolbar:hidden"
           triggerLabelClassName="block min-w-0 text-start group-data-[composer-model-icon=true]/toolbar:hidden [&>span]:max-w-full [&>span>span]:block [&>span>span]:truncate"
-          triggerClassName="composer-model-trigger group-data-[composer-model-icon=true]/toolbar:size-7 group-data-[composer-model-icon=true]/toolbar:p-0 group-data-[composer-model-icon=true]/toolbar:gap-0 group-data-[composer-model-icon=true]/toolbar:justify-center"
+          triggerClassName="composer-model-trigger group-data-[composer-model-icon=true]/toolbar:px-1.5 group-data-[composer-model-icon=true]/toolbar:justify-center"
+          triggerIcon={
+            selectedProviderLogo ? (
+              <ProviderLogo logo={selectedProviderLogo} className="size-4 shrink-0" />
+            ) : undefined
+          }
           triggerIconClassName="hidden group-data-[composer-model-icon=true]/toolbar:inline-flex"
           focusSelectorOnClose={V4_COMPOSER_INPUT_SELECTOR}
           providerSubmenuClassName={providerSubmenuClassName}
@@ -1154,7 +1223,7 @@ function V4ComposerModelControlsImpl({
       {highspeedPresented && highspeedExpiresAt !== undefined ? (
         <HighspeedCountdown expiresAt={highspeedExpiresAt} />
       ) : null}
-      {thoughtOption ? (
+      {thoughtOption && (modelLocked || highspeedPresented) ? (
         <ThoughtLevelCycleControl
           composerCollapsePriority={3}
           labelVisibilityClassName="inline-flex"

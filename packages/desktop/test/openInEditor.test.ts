@@ -6,26 +6,42 @@ import { tmpdir } from "node:os";
 const {
   accessMock,
   execFileMock,
+  spawnMock,
+  statMock,
+  resolveFileApplicationPathMock,
   listWSLDistrosMock,
   openPathMock,
   showItemInFolderMock,
   loggerWarnMock,
-} =
-  vi.hoisted(() => ({
-    accessMock: vi.fn(),
-    execFileMock: vi.fn(),
-    listWSLDistrosMock: vi.fn(),
-    openPathMock: vi.fn(),
-    showItemInFolderMock: vi.fn(),
-    loggerWarnMock: vi.fn(),
-  }));
+} = vi.hoisted(() => ({
+  accessMock: vi.fn(),
+  execFileMock: vi.fn(),
+  spawnMock: vi.fn(),
+  statMock: vi.fn(),
+  resolveFileApplicationPathMock: vi.fn(),
+  listWSLDistrosMock: vi.fn(),
+  openPathMock: vi.fn(),
+  showItemInFolderMock: vi.fn(),
+  loggerWarnMock: vi.fn(),
+}));
 
 vi.mock("node:child_process", () => ({
   execFile: execFileMock,
+  spawn: spawnMock,
 }));
 
 vi.mock("node:fs/promises", () => ({
   access: accessMock,
+  stat: statMock,
+}));
+
+vi.mock("../src/main/fileApplications.js", () => ({
+  getFileApplicationDefs: () => [
+    { id: "reader", name: "Reader", appPath: "/usr/bin/reader", fileExtensions: ["pdf"] },
+  ],
+  matchesFileApplication: (def: { fileExtensions: string[] }, path?: string) =>
+    Boolean(path && path.toLowerCase().endsWith(".pdf") && def.fileExtensions.includes("pdf")),
+  resolveFileApplicationPath: resolveFileApplicationPathMock,
 }));
 
 vi.mock("electron", () => ({
@@ -65,6 +81,12 @@ vi.mock("../src/main/editors.js", () => ({
       appPath: "/Applications/QSpace Pro.app",
       command: null,
     },
+    {
+      id: "reader",
+      name: "Reader",
+      appPath: "/usr/bin/reader",
+      command: null,
+    },
   ],
   resolveEditorDefAppPath: (def: { appPath: string }) => def.appPath,
 }));
@@ -91,6 +113,21 @@ describe("openInEditor", () => {
     accessMock.mockReset();
     accessMock.mockResolvedValue(undefined);
     execFileMock.mockReset();
+    spawnMock.mockReset();
+    spawnMock.mockImplementation(() => {
+      const child = {
+        once: (event: string, callback: () => void) => {
+          if (event === "spawn") queueMicrotask(callback);
+          return child;
+        },
+        unref: vi.fn(),
+      };
+      return child;
+    });
+    statMock.mockReset();
+    statMock.mockResolvedValue({ isFile: () => true });
+    resolveFileApplicationPathMock.mockReset();
+    resolveFileApplicationPathMock.mockResolvedValue("/usr/bin/reader");
     listWSLDistrosMock.mockReset();
     openPathMock.mockReset();
     showItemInFolderMock.mockReset();
@@ -569,5 +606,72 @@ describe("openInEditor", () => {
       ["-a", "/Applications/QSpace Pro.app", tempDir],
       expect.any(Function),
     );
+  });
+
+  it("Windows 文件应用应通过参数数组启动，不经 shell 拼接", async () => {
+    setProcessPlatform("win32");
+    const filePath = join(tempDir, "输出 文件.PDF");
+    writeFileSync(filePath, "%PDF-1.4");
+
+    const result = await openInEditor("reader", filePath, { pathKind: "file" });
+
+    expect(result).toEqual({ success: true });
+    expect(execFileMock).not.toHaveBeenCalled();
+    expect(spawnMock).toHaveBeenCalledWith("/usr/bin/reader", [filePath], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: false,
+    });
+    expect(statMock).toHaveBeenCalledWith(filePath);
+  });
+
+  it("macOS 文件应用应通过 open -a 打开", async () => {
+    setProcessPlatform("darwin");
+    const filePath = join(tempDir, "报告.pdf");
+    writeFileSync(filePath, "%PDF-1.4");
+    execFileMock.mockImplementation(
+      (_file: string, _args: string[], callback: (error: Error | null) => void) => {
+        callback(null);
+      },
+    );
+
+    const result = await openInEditor("reader", filePath);
+
+    expect(result).toEqual({ success: true });
+    expect(execFileMock).toHaveBeenCalledWith(
+      "open",
+      ["-a", "/usr/bin/reader", filePath],
+      expect.any(Function),
+    );
+    expect(spawnMock).not.toHaveBeenCalled();
+  });
+
+  it("文件应用不匹配扩展名或不接收目录时失败关闭", async () => {
+    setProcessPlatform("win32");
+    const textPath = join(tempDir, "备注.txt");
+    writeFileSync(textPath, "text");
+
+    await expect(openInEditor("reader", textPath)).resolves.toEqual({
+      success: false,
+      error: "unsupported file application target",
+    });
+    await expect(
+      openInEditor("reader", tempDir, { pathKind: "directory" }),
+    ).resolves.toEqual({ success: false, error: "unsupported file application target" });
+    expect(spawnMock).not.toHaveBeenCalled();
+    expect(execFileMock).not.toHaveBeenCalled();
+  });
+
+  it("文件应用未安装时返回失败而不是启动空路径", async () => {
+    setProcessPlatform("win32");
+    const filePath = join(tempDir, "报告.pdf");
+    writeFileSync(filePath, "%PDF-1.4");
+    resolveFileApplicationPathMock.mockResolvedValue(null);
+
+    await expect(openInEditor("reader", filePath)).resolves.toEqual({
+      success: false,
+      error: "application is not installed",
+    });
+    expect(spawnMock).not.toHaveBeenCalled();
   });
 });

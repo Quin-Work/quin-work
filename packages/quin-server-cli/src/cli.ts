@@ -149,7 +149,17 @@ async function runServe(
   const daemonRequested = args.includes("--daemon");
   const supervisorProcess = args.includes("--supervisor");
   if (shouldRegisterService(daemonRequested, supervisorProcess)) {
-    const startupMode = daemonStartupMode();
+    let startupMode = daemonStartupMode();
+    const platform =
+      process.platform === "darwin" || process.platform === "linux" ? process.platform : "win32";
+    if (startupMode === "service") {
+      const { isServiceManagerAvailable } = await import("./platform/serviceManager.js");
+      if (!(await isServiceManagerAvailable(platform))) {
+        // SSH 过去把 transport 类型等同于“必有 systemd --user/launchd”。
+        // 容器、最小系统和无 user bus 的非交互会话因此在安装完成后必然连接失败。
+        startupMode = "fallback";
+      }
+    }
     const legacyIdentityMigration =
       startupMode === "service" && (await hasLegacyServiceRegistration(layout));
     const existing = await readControlStatus(layout, 500);
@@ -189,8 +199,6 @@ async function runServe(
     if (startupMode === "service") {
       const { createDaemonServiceDescriptor, registerService, serviceDescriptorPath } =
         await import("./platform/serviceManager.js");
-      const platform =
-        process.platform === "darwin" || process.platform === "linux" ? process.platform : "win32";
       await writeStableLauncher(layout, platform, {
         command: process.execPath,
         entry: process.argv[1] ?? fileURLToPath(import.meta.url),

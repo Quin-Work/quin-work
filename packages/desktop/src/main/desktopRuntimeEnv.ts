@@ -541,10 +541,10 @@ export function resolveWindowsAppInstallDirForDataBaseDirGuard(
  * Dynamic Workflow 灰度的本地覆盖：合法继承值原样下发，非法或未设则不写入。
  *
  * 官方灰度下线后，本机/自托管部署已是该功能的裁决者，因此 production 包同样保留这个
- * 部署级开关：
- *   - 合法值（disabled / onDemand / alwaysOn）→ 写入 Host env，作为 offer 覆盖；
+ * 本地覆盖：
+ *   - 合法值（disabled / onDemand / alwaysOn）→ 写入 Host env，作为 offer 默认值；
  *   - 未设或非法 → 不写入，Host 落到本机缺省 offer（onDemand）；
- *   - 显式 `disabled` 即部署级 kill switch。
+ *   - 显式 `disabled` 只决定默认模式：用户设置里的明确选择永远生效，可把它打开。
  *
  * `isPackaged` / `isPreview` 保留在签名里，供调用方与测试表达构建档位；档位差异
  * 不再改变本键的透传语义。

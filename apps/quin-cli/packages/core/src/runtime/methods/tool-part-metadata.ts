@@ -1,3 +1,4 @@
+import { PersistedToolSearchContentSchema } from "@quin/contracts";
 import {
   COMPLETED_TOOL_PART_METADATA_SCHEMA_VERSION,
   type CompletedToolPartMetadata,
@@ -19,6 +20,8 @@ export function mcpToolPartMetadata(
 export function completedToolPartMetadata(
   result: ToolExecutionResult,
 ): CompletedToolPartMetadata {
+  // 只有 ToolSearch 的引用结果需要结构化持久化；其它内容仍按 string/output 恢复。
+  const modelContent = PersistedToolSearchContentSchema.safeParse(result.modelContent);
   const serialization = result.serialization
     ? {
         truncated: result.serialization.truncated,
@@ -32,6 +35,7 @@ export function completedToolPartMetadata(
     : undefined;
   return {
     schemaVersion: COMPLETED_TOOL_PART_METADATA_SCHEMA_VERSION,
+    ...(modelContent.success ? { modelContent: modelContent.data } : {}),
     ...(result.display ? { display: result.display } : {}),
     ...(serialization ? { serialization } : {}),
     // resume 需要恢复模型当时真实读到的文件快照；只依赖 tool_result 文本

@@ -18,7 +18,7 @@ import {
  * 这一层的价值在「提供 / 用户选择」两层语义与失败收敛：
  *   ① 闲时任务已下线：`enabled` 恒为 false，形状保持稳定；
  *   ② 动态工作流：env override > 本机缺省 offer=onDemand，再应用用户选择；
- *   ③ 用户选择不能越过「未提供」——与上游 `applyDynamicWorkflowUserMode` 同一不变量；
+ *   ③ 用户选择永远生效，disabled 只是默认值——与上游 `applyDynamicWorkflowUserMode` 同一不变量；
  *   ④ 任何读失败都不抛：动态工作流按跟随 offer。
  */
 
@@ -144,17 +144,18 @@ test("动态工作流：用户选择覆盖 offer，并保留 offeredMode 供设�
   });
 });
 
-test("动态工作流：用户选择不能把未提供的功能打开", async () => {
+test("动态工作流：提供的默认是 disabled 时用户选择照样把功能打开", async () => {
   const service = createService(
     { [QUIN_DYNAMIC_WORKFLOW_MODE_ENV]: "disabled" },
     MODEL_SELECTION_VIEW_WITH_MODELS,
     { userWorkflowMode: "alwaysOn" },
   );
   assert.deepEqual(await service.getDynamicWorkflowClientConfig(), {
-    enabled: false,
-    mode: "disabled",
+    enabled: true,
+    mode: "alwaysOn",
     source: "override",
     offeredMode: "disabled",
+    userMode: "alwaysOn",
   });
 });
 

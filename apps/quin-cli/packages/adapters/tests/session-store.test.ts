@@ -307,6 +307,72 @@ describe("remote session path repair CAS", () => {
   });
 });
 
+describe("session update differential columns", () => {
+  it("does not let concurrent title and permission updates overwrite each other", async () => {
+    const store = createSqliteSessionStore({ dbPath: ":memory:" });
+    const sessionID = createSessionId("update-differential-columns");
+    try {
+      await store.createSession({
+        id: sessionID,
+        projectID: createProjectId("update-differential-columns"),
+        slug: "update-differential-columns",
+        directory: "/workspace/project",
+        title: "旧标题",
+        permission: { mode: "build" },
+        version: "0.1.0",
+        time: { created: 1, updated: 2 },
+      });
+
+      // 旧实现先读整行再写回，两个并发更新的旧快照会互相覆盖对方的列。
+      const [titled, permissioned] = await Promise.all([
+        store.updateSession({ id: sessionID, timeUpdated: 500, title: "并发新标题" }),
+        store.updateSession({ id: sessionID, permission: { mode: "yolo" }, timeUpdated: 100 }),
+      ]);
+
+      expect(titled.title).toBe("并发新标题");
+      expect(permissioned.permission).toEqual({ mode: "yolo" });
+      await expect(store.getSession(sessionID)).resolves.toMatchObject({
+        title: "并发新标题",
+        permission: { mode: "yolo" },
+        time: { updated: 500 },
+      });
+    } finally {
+      store.close();
+    }
+  });
+
+  it("never moves session activity time backwards", async () => {
+    const store = createSqliteSessionStore({ dbPath: ":memory:" });
+    const sessionID = createSessionId("update-time-monotonic");
+    try {
+      await store.createSession({
+        id: sessionID,
+        projectID: createProjectId("update-time-monotonic"),
+        slug: "update-time-monotonic",
+        directory: "/workspace/project",
+        title: "单调时间",
+        version: "0.1.0",
+        time: { created: 1, updated: 2 },
+      });
+
+      await store.updateSession({ id: sessionID, timeUpdated: 500 });
+      const staleWrite = await store.updateSession({
+        id: sessionID,
+        timeUpdated: 100,
+        title: "旧快照标题",
+      });
+
+      expect(staleWrite.time.updated).toBe(500);
+      await expect(store.getSession(sessionID)).resolves.toMatchObject({
+        title: "旧快照标题",
+        time: { updated: 500 },
+      });
+    } finally {
+      store.close();
+    }
+  });
+});
+
 describe("SQLite session store", () => {
   it("updates persisted execution paths without changing identity or activity time", async () => {
     const store = createSqliteSessionStore({ dbPath: ":memory:" });

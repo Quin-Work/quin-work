@@ -8,6 +8,7 @@ import { modelSelectionSchema } from "./model-selection.js";
 export const modelExecutionSelectionFallbackReasonSchema = z.enum([
   "highspeed_card_expired",
   "highspeed_request_failed",
+  "highspeed_selection_unavailable",
 ]);
 
 /** 文本与附件发送共用执行约束，凭据只属于单次执行，不进入 Session 配置。 */

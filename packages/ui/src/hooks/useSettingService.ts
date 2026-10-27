@@ -11,13 +11,13 @@ import type { ISettingService } from "@quin/services";
 import { useServices } from "./useServices.js";
 import { usePlatform } from "./usePlatform.js";
 
-type SettingsSnapshot = {
+export type SettingsSnapshot = {
   settings: AppSettings | null;
   loading: boolean;
   error: unknown | null;
 };
 
-interface SettingsStore {
+export interface SettingsStore {
   snapshot: SettingsSnapshot;
   inflightRefresh: Promise<void> | null;
   listeners: Set<(snapshot: SettingsSnapshot) => void>;
@@ -37,7 +37,8 @@ const unavailableSettingsStore: SettingsStore = {
   listeners: new Set(),
 };
 
-function getSettingsStore(settingService: ISettingService | undefined): SettingsStore {
+/** 供需要「无 ServiceProvider 也要安全读取」的调用方复用同一份快照；未注入服务时返回不可用快照。 */
+export function getSettingsStore(settingService: ISettingService | undefined): SettingsStore {
   if (
     !settingService ||
     (typeof settingService !== "object" && typeof settingService !== "function")
@@ -67,7 +68,7 @@ function emitSettingsSnapshot(store: SettingsStore) {
   }
 }
 
-async function refreshSettingsStore(settingService: ISettingService | undefined) {
+export async function refreshSettingsStore(settingService: ISettingService | undefined) {
   const store = getSettingsStore(settingService);
   if (!settingService) {
     return;

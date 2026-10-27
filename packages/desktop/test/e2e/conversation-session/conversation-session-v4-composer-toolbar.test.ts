@@ -17,7 +17,6 @@ import { UPSTREAM_PROVIDER_ID, UPSTREAM_SECONDARY_MODEL } from "../helpers/upstr
 import {
   TID_CHAT_MODE_SELECT_TRIGGER,
   TID_CHAT_MODEL_SELECT_TRIGGER,
-  TID_CHAT_THOUGHT_LEVEL_SELECT_TRIGGER,
   TID_V4_COMPOSER_INPUT,
 } from "@quin/shared";
 import {
@@ -45,8 +44,8 @@ const CUSTOM_SLASH_COMMAND_DIR = join(getE2EAppDataPaths().homeDir, ".quin", "co
 const CUSTOM_SLASH_COMMAND_PATH = join(CUSTOM_SLASH_COMMAND_DIR, `${CUSTOM_SLASH_COMMAND_NAME}.md`);
 const COMPOSER_PICKER_TRIGGER_IDS = {
   mode: TID_CHAT_MODE_SELECT_TRIGGER,
+  // 思考档位并入模型合并入口，不再是独立的第三个 picker。
   model: TID_CHAT_MODEL_SELECT_TRIGGER,
-  thought: TID_CHAT_THOUGHT_LEVEL_SELECT_TRIGGER,
 } as const;
 
 type ComposerPicker = keyof typeof COMPOSER_PICKER_TRIGGER_IDS;
@@ -61,24 +60,21 @@ async function waitForOnlyComposerPickerOpen(picker: ComposerPicker, transition:
   let latest: unknown = null;
   await browser.waitUntil(
     async () => {
-      latest = await browser.execute(
-        (triggerIds) => {
-          const expanded = Object.fromEntries(
-            Object.entries(triggerIds).map(([key, testId]) => [
-              key,
-              document
-                .querySelector<HTMLElement>(`[data-testid="${testId}"]`)
-                ?.getAttribute("aria-expanded") ?? null,
-            ]),
-          );
-          return {
-            expanded,
-            listboxes: document.querySelectorAll('[role="listbox"]').length,
-            menus: document.querySelectorAll('[role="menu"]').length,
-          };
-        },
-        COMPOSER_PICKER_TRIGGER_IDS,
-      );
+      latest = await browser.execute((triggerIds) => {
+        const expanded = Object.fromEntries(
+          Object.entries(triggerIds).map(([key, testId]) => [
+            key,
+            document
+              .querySelector<HTMLElement>(`[data-testid="${testId}"]`)
+              ?.getAttribute("aria-expanded") ?? null,
+          ]),
+        );
+        return {
+          expanded,
+          listboxes: document.querySelectorAll('[role="listbox"]').length,
+          menus: document.querySelectorAll('[role="menu"]').length,
+        };
+      }, COMPOSER_PICKER_TRIGGER_IDS);
       const state = latest as {
         expanded: Record<ComposerPicker, string | null>;
         listboxes: number;
@@ -293,8 +289,8 @@ describe("v4 M5 门禁：composer 工具条与 slash 候选面板", () => {
         const acks = await browser
           .execute(() =>
             JSON.stringify(
-              (window as Window & { __quinV4CommandAcksE2E?: unknown[] })
-                .__quinV4CommandAcksE2E ?? [],
+              (window as Window & { __quinV4CommandAcksE2E?: unknown[] }).__quinV4CommandAcksE2E ??
+                [],
             ),
           )
           .catch(() => "acks unavailable");
@@ -339,7 +335,7 @@ describe("v4 M5 门禁：composer 工具条与 slash 候选面板", () => {
     expect(projection.usageUsed).toBeGreaterThan(0);
   });
 
-  it("模式/模型/思考深度 picker 互斥，后打开者保持唯一可见", async () => {
+  it("模式/模型 picker 互斥，后打开者保持唯一可见", async () => {
     await ensureCompletedTask();
 
     await openComposerPicker("mode");
@@ -350,14 +346,8 @@ describe("v4 M5 门禁：composer 工具条与 slash 候选面板", () => {
 
     await openComposerPicker("model");
     await waitForOnlyComposerPickerOpen("model", "打开模型 picker");
-    await openComposerPicker("thought");
-    await waitForOnlyComposerPickerOpen("thought", "Dropdown→Select");
-    await closeComposerPicker();
-
     await openComposerPicker("mode");
-    await waitForOnlyComposerPickerOpen("mode", "重新打开模式 picker");
-    await openComposerPicker("thought");
-    await waitForOnlyComposerPickerOpen("thought", "Select→Select");
+    await waitForOnlyComposerPickerOpen("mode", "Dropdown→Select");
     await closeComposerPicker();
   });
 

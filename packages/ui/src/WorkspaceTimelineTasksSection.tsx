@@ -17,6 +17,7 @@ import {
 } from "@/lib/taskTimelineGroups.js";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import { compareQuinTaskListItems } from "@/lib/taskListOrdering.js";
+import { removeDeletedTaskFromCaches } from "@/lib/taskListMetaSync.js";
 import { buildWorkspaceServiceLookup } from "@/lib/workspaceServiceResolver.js";
 import { logger } from "@/logger.js";
 import {
@@ -993,6 +994,32 @@ export function WorkspaceTimelineTasksSection({
                     },
                     nextState: { pinned: false, archived: true },
                   });
+                });
+            }}
+            onDeleteTask={() => {
+              // 永久删除由菜单里的确认框发起，这里只保证落库成功后列表与远端缓存同步移除。
+              void contextMenuWorkspaceServices.services.quinTaskService
+                .deleteTask({
+                  taskId: contextMenuItem.taskId,
+                  workspacePath: contextMenuItem.workspacePath,
+                  ...(contextMenuItem.workspaceIdentity
+                    ? { workspaceIdentity: contextMenuItem.workspaceIdentity }
+                    : {}),
+                })
+                .then(() => {
+                  removeDeletedTaskFromCaches({
+                    workspacePath: contextMenuItem.workspacePath,
+                    workspaceIdentity: contextMenuItem.workspaceIdentity,
+                    taskId: contextMenuItem.taskId,
+                  });
+                })
+                .catch((error) => {
+                  logger.warn("[WorkspaceTimelineTasksSection] 永久删除任务失败", {
+                    taskId: contextMenuItem.taskId,
+                    workspacePath: contextMenuItem.workspacePath,
+                    error: error instanceof Error ? error.message : String(error),
+                  });
+                  toast(intl.formatMessage({ id: "taskList.deleteFailed" }));
                 });
             }}
             onMarkTaskAsUnread={() => {

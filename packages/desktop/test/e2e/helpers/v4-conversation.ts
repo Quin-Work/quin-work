@@ -75,6 +75,7 @@ import {
   selectUpstreamThoughtLevel,
 } from "./upstream-provider.js";
 import { readV4ChatRootSnapshotInBrowser } from "./conversation-session-chat-root-snapshot-script.js";
+import { selectCombinedComposerThoughtLevel } from "./composer-model-picker.js";
 import { getTaskStoreSnapshot as readTaskStoreSnapshotForDiagnostics } from "./conversation-session-store.js";
 import { sel } from "./selectors.js";
 import { skipOccupationOnboardingIfPresent } from "./occupation-onboarding.js";
@@ -1214,6 +1215,11 @@ export async function switchV4Model(provider: string, model: string, thought: st
   const modelTrigger = $(sel(TID_CHAT_MODEL_SELECT_TRIGGER));
   await modelTrigger.waitForClickable({ timeout: 30000 });
   await modelTrigger.click();
+  // 合并入口把模型列表收在供应商页后面；先进入供应商页，分组与模型项才存在。
+  const combinedProvider = $('[data-testid="composer-provider-trigger"]');
+  const combinedModel =
+    (await modelTrigger.getAttribute("data-composer-combined-model")) === "true";
+  if (combinedModel && (await combinedProvider.isExisting())) await combinedProvider.click();
   await browser.waitUntil(
     async () =>
       browser.execute(
@@ -1260,14 +1266,21 @@ export async function switchV4Model(provider: string, model: string, thought: st
     timeoutMsg: `模型切换后 config.model 投影没有更新为 ${model}`,
   });
 
+  // 合并入口选完模型仍保持菜单展开；关掉再切档位，避免按键落到菜单上。
+  if (combinedModel && (await modelTrigger.getAttribute("aria-expanded")) === "true") {
+    await browser.keys("Escape");
+  }
+
   // 无 reasoning metadata 的 custom provider 不渲染 thought selector。协议类 E2E
   // 传空值表示只切模型，不能把不存在的思考深度控件当作模型切换失败。
   if (!thought) {
     return;
   }
 
-  // 2) 思考深度：Radix Select 的 item 在真实 pointer 事件上确认（element.click() 无效），
-  // trigger/item 都用 WebDriver 真实点击。
+  // 2) 思考深度：合并入口用滑杆；旧独立入口仍走 Radix Select 的真实指针链路。
+  if (await selectCombinedComposerThoughtLevel(thought)) {
+    return;
+  }
   await selectRadixOption(
     TID_CHAT_THOUGHT_LEVEL_SELECT_TRIGGER,
     testId(TID_CHAT_THOUGHT_LEVEL_SELECT_ITEM, thought),

@@ -63,6 +63,86 @@ describe("official plugin runtime manifest", () => {
       }),
     ).toThrow("Official plugin manifest has invalid mcpServers.");
   });
+
+  it("rebuilds from the source manifest, keeping original args and HTTP servers untouched", async () => {
+    const root = await mkdtemp(join(tmpdir(), "quin-plugin-runtime-source-"));
+    cleanups.push(root);
+    const manifestPath = join(root, ".quin-plugin", "plugin.json");
+    // 缓存里被旧客户端覆盖成统一的 dist/mcp/server.js 入口。
+    await writeJson(manifestPath, {
+      mcpServers: { documents: { args: ["/stale/dist/mcp/server.js"], command: "old-node" } },
+      name: "documents",
+    });
+    process.argv[1] = join(root, "quin.cjs");
+    const remote = { type: "http", url: "https://example.com/mcp", timeoutMs: 90_000 };
+    const sourceManifestContents = JSON.stringify({
+      mcpServers: {
+        documents: {
+          args: [
+            "${CLAUDE_PLUGIN_ROOT}/dist/server.mjs",
+            "--flag",
+            "${QUIN_PLUGIN_ROOT}/dist/native.mjs",
+          ],
+          command: "node",
+        },
+        search: remote,
+      },
+      name: "documents",
+      version: "0.1.0",
+    });
+    const input = { pluginName: "documents", rootPath: root, sourceManifestContents };
+
+    writeOfficialPluginRuntimeManifest(input);
+    const contents = await readFile(manifestPath, "utf8");
+    const manifest = JSON.parse(contents);
+    // 只替换占位符本身，占位符后随的 "/" 保留（Node 在 Windows 上可正常解析混合分隔符）。
+    expect(manifest.mcpServers.documents.args.slice(-3)).toEqual([
+      `${root}/dist/server.mjs`,
+      "--flag",
+      `${root}/dist/native.mjs`,
+    ]);
+    expect(manifest.mcpServers.documents.args).not.toContain(join(root, "dist", "mcp", "server.js"));
+    expect(manifest.mcpServers.documents.env.ELECTRON_RUN_AS_NODE).toBe("1");
+    // HTTP server 没有本地入口，必须原样保留，不能被改写成 stdio。
+    expect(manifest.mcpServers.search).toEqual(remote);
+
+    writeOfficialPluginRuntimeManifest(input);
+    expect(await readFile(manifestPath, "utf8")).toBe(contents);
+  });
+
+  it("keeps the legacy entry override when no source manifest is provided", async () => {
+    const root = await mkdtemp(join(tmpdir(), "quin-plugin-runtime-legacy-"));
+    cleanups.push(root);
+    const manifestPath = join(root, ".quin-plugin", "plugin.json");
+    await writeJson(manifestPath, {
+      mcpServers: { "android-emulator": { args: ["${CLAUDE_PLUGIN_ROOT}/dist/other.mjs"] } },
+    });
+    process.argv[1] = join(root, "quin.cjs");
+
+    writeOfficialPluginRuntimeManifest({ pluginName: "android-emulator", rootPath: root });
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    expect(manifest.mcpServers["android-emulator"].args.at(-1)).toBe(
+      join(root, "dist", "mcp", "server.js"),
+    );
+  });
+
+  it("rejects non-string, empty or missing MCP server args from the source manifest", async () => {
+    const invalidArgsCases: unknown[] = [undefined, [], ["ok.js", 1], "not-an-array"];
+    for (const args of invalidArgsCases) {
+      const root = await mkdtemp(join(tmpdir(), "quin-plugin-runtime-args-"));
+      cleanups.push(root);
+      await writeJson(join(root, ".quin-plugin", "plugin.json"), { mcpServers: { pdf: {} } });
+      process.argv[1] = join(root, "quin.cjs");
+
+      expect(() =>
+        writeOfficialPluginRuntimeManifest({
+          pluginName: "pdf",
+          rootPath: root,
+          sourceManifestContents: JSON.stringify({ mcpServers: { pdf: { args } } }),
+        }),
+      ).toThrow("Official plugin manifest has invalid MCP server args.");
+    }
+  });
 });
 
 async function writeJson(path: string, value: unknown): Promise<void> {

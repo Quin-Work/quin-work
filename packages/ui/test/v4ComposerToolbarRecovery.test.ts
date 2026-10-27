@@ -613,21 +613,12 @@ describe("V4ComposerModelControls recovery", () => {
     await act(async () => root.unmount());
   });
 
-  it("将供应商配置名称传给模型触发器展示", () => {
+  it("合并入口只显示模型名，供应商保留在提示与菜单", () => {
     renderToolbarMarkup();
 
-    expect(captured.modelSelectProps?.triggerLabel).toBe("Custom OpenAI/gpt-4o");
-    expect(captured.modelSelectProps?.indicatorClassName).not.toContain("@sm/composer");
-    expect(captured.modelSelectProps?.indicatorClassName).toContain(
-      "group-data-[composer-model-icon=true]/toolbar:hidden",
-    );
-    expect(captured.modelSelectProps?.triggerClassName).toContain(
-      "group-data-[composer-model-icon=true]/toolbar:size-7",
-    );
-    expect(captured.modelSelectProps?.triggerLabelPrefixClassName).not.toContain("@2xl/composer");
-    expect(captured.modelSelectProps?.triggerLabelPrefixClassName).toContain(
-      "group-data-[composer-provider-compact=true]/toolbar:hidden",
-    );
+    expect(captured.modelSelectProps?.triggerLabel).toBe("gpt-4o");
+    expect(captured.modelSelectProps?.tooltipTitle).toBe("Custom OpenAI/gpt-4o");
+    expect(captured.modelSelectProps?.triggerLabelPrefix).toBeUndefined();
   });
 
   it("Registry 已发布时只使用 Registry providerName", () => {
@@ -652,7 +643,8 @@ describe("V4ComposerModelControls recovery", () => {
 
     renderToolbarMarkup();
 
-    expect(captured.modelSelectProps?.triggerLabel).toBe("Registry OpenAI/gpt-4o");
+    expect(captured.modelSelectProps?.triggerLabel).toBe("gpt-4o");
+    expect(captured.modelSelectProps?.tooltipTitle).toBe("Registry OpenAI/gpt-4o");
   });
 
   it("prewarm 未就绪时不把旧 configOptions 模型当作 Selection 来源", async () => {
@@ -788,12 +780,13 @@ describe("V4ComposerModelControls recovery", () => {
     const onSelectThought = vi.fn();
 
     renderToolbarMarkup({ onSelectThought });
-    expect(captured.thoughtControlProps?.indicatorClassName).toBe("block");
-    expect(captured.thoughtControlProps?.composerCollapsePriority).toBe(3);
-    captured.thoughtControlProps?.onValueChange("");
+    // 合并入口在未锁模型时取代独立 Think 控件，档位改动统一走 composerOptions。
+    expect(captured.thoughtControlProps).toBeNull();
+    expect(captured.modelSelectProps?.composerOptions).toBeDefined();
+    captured.modelSelectProps?.composerOptions?.onValueChange("");
     expect(onSelectThought).not.toHaveBeenCalled();
 
-    captured.thoughtControlProps?.onValueChange("high");
+    captured.modelSelectProps?.composerOptions?.onValueChange("high");
     expect(onSelectThought).toHaveBeenCalledWith("high", {
       provider: "custom-openai",
       model: "gpt-4o",
@@ -831,7 +824,7 @@ describe("V4ComposerModelControls recovery", () => {
       },
     });
 
-    expect(captured.thoughtControlProps?.option.options?.map(({ value }) => value)).toEqual([
+    expect(captured.modelSelectProps?.composerOptions?.levels.map(({ value }) => value)).toEqual([
       "low",
       "high",
       "max",
@@ -851,7 +844,7 @@ describe("V4ComposerModelControls recovery", () => {
           mode: "build",
         },
       });
-      expect(captured.thoughtControlProps?.option.currentValue).toBe("");
+      expect(captured.modelSelectProps?.composerOptions?.value).toBe("");
     },
   );
 
@@ -876,9 +869,9 @@ describe("V4ComposerModelControls recovery", () => {
       },
     });
 
-    expect(captured.thoughtControlProps?.option).toMatchObject({
-      currentValue: "disabled",
-      options: [{ value: "disabled" }],
+    expect(captured.modelSelectProps?.composerOptions).toMatchObject({
+      value: "disabled",
+      levels: [{ value: "disabled" }],
     });
   });
 

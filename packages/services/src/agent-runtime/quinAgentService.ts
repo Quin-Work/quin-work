@@ -4,7 +4,10 @@ import {
   requestVerificationInteractionAvailable,
 } from "@quin/shared";
 import { quinMcpUiSamplingResultSchema } from "@quin/shared";
-import { MCP_APPS_SAMPLING_TRANSPORT_TIMEOUT_MS } from "@quin/shared/mcp-apps";
+import {
+  MCP_APPS_SAMPLING_TRANSPORT_TIMEOUT_MS,
+  pluginUiToolResultNotificationSchema,
+} from "@quin/shared/mcp-apps";
 import {
   channelReplyRequestSchema,
   type ChannelReplyHostRequest,
@@ -242,6 +245,7 @@ import type {
   QuinAgentListMcpServerStatusesParams,
   QuinAgentWorkspaceTarget,
   QuinAgentCuaPermissionObservation,
+  QuinAgentPluginUiToolResult,
   QuinAgentCreateAutomationParams,
   QuinAgentUpdateAutomationParams,
   QuinAgentAutomationIdParams,
@@ -1262,6 +1266,7 @@ export function createQuinAgentService(
   const conversationFrameEmitters = new Map<string, Emitter<ConversationTopicWireCandidate>>();
   const conversationActivityFactEmitters = new Map<string, Emitter<ConversationActivityFact>>();
   const cuaPermissionObservationEmitter = new Emitter<QuinAgentCuaPermissionObservation>();
+  const pluginUiToolResultEmitter = new Emitter<QuinAgentPluginUiToolResult>();
   // sessions-index 帧 fan-out：与 conversation 同一 conversationFrame 通知，按 topic 前缀分流到此 emitter。
   const sessionsIndexFrameEmitters = new Map<string, Emitter<SessionsIndexTopicWireCandidate>>();
   // workspace-config 帧 fan-out：配置目录活性（task-index syncer 消费），同一通知按前缀分流。
@@ -2187,6 +2192,39 @@ export function createQuinAgentService(
           } else if (!parsed.success) {
             // 原因：权限观察会触发 renderer 副作用，未知字段必须 fail closed，不能宽松透传。
             logger.warn(undefined, "丢弃无效 v4 CUA 权限观察", {
+              issues: parsed.error.issues.map((issue) => ({
+                code: issue.code,
+                message: issue.message,
+                path: issue.path.join("."),
+              })),
+              workspaceKey: resolveWorkspaceKey(workspace),
+            });
+          }
+          return;
+        }
+
+        if (message.method === V4_NOTIFICATIONS.pluginUiToolResult) {
+          const parsed = pluginUiToolResultNotificationSchema.safeParse(message.params);
+          // 只接受当前本地 runtime；旧进程迟到结果和远程客户端不能在本窗口创建 UI。
+          if (
+            parsed.success &&
+            !workspace.remoteSessionId &&
+            !(
+              workspace.workspaceIdentity &&
+              isRemoteWorkspaceIdentity(workspace.workspaceIdentity)
+            ) &&
+            activeClientsByWorkspaceKey.get(resolveWorkspaceKey(workspace))?.client === client
+          ) {
+            pluginUiToolResultEmitter.fire({
+              ...parsed.data,
+              workspacePath: workspace.workspacePath,
+              ...(workspace.workspaceIdentity
+                ? { workspaceIdentity: workspace.workspaceIdentity }
+                : {}),
+            });
+          } else if (!parsed.success) {
+            // 原因：该通知会触发 renderer 创建沙箱副作用，未知字段必须 fail closed。
+            logger.warn(undefined, "丢弃无效 v4 插件 UI 工具结果", {
               issues: parsed.error.issues.map((issue) => ({
                 code: issue.code,
                 message: issue.message,
@@ -3454,6 +3492,7 @@ export function createQuinAgentService(
     }
     conversationActivityFactEmitters.clear();
     cuaPermissionObservationEmitter.dispose();
+    pluginUiToolResultEmitter.dispose();
     for (const emitter of workspaceConfigFrameEmitters.values()) {
       emitter.dispose();
     }
@@ -6370,6 +6409,10 @@ export function createQuinAgentService(
 
     onDynamicCuaPermissionObservation() {
       return cuaPermissionObservationEmitter.event;
+    },
+
+    onDynamicPluginUiToolResult() {
+      return pluginUiToolResultEmitter.event;
     },
 
     // ── sessions-index 通道（列表活性）：复用 conversationSubscribe RPC，

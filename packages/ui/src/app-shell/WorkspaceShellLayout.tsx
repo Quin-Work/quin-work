@@ -15,6 +15,14 @@ import { sidePaneTerminalSessionRegistry } from "@/terminal/sidePaneTerminalSess
 import { V4ChatPane } from "@/v4/V4ChatPane.js";
 import { V4WorkspaceChatArea } from "@/v4/V4WorkspaceChatArea.js";
 import {
+  readFloatingAnchorPreference,
+  SidePaneFullViewConversationHost,
+  writeFloatingAnchorPreference,
+  type FloatingAnchor,
+  type SidePaneFullViewFloating,
+  type SidePaneFullViewHostMode,
+} from "@/side-pane-full-view/index.js";
+import {
   V4SplitPaneEntryProvider,
   type V4SplitPaneSessionTarget,
 } from "@/v4/splitPaneEntryContext.js";
@@ -57,9 +65,10 @@ import type {
 } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
 import { AutomationsMainBreadcrumbFrame } from "@/settings/AutomationsMainBreadcrumbFrame.js";
 import { PluginStorePage } from "@/settings/PluginStorePage.js";
+import { ProjectSidebarMount } from "@/project-sidebar/ProjectSidebarMount.js";
 import { TaskFindDialog } from "@/quickpick/TaskFindDialog.js";
 import { WebRemoteControlMobileShell } from "@/WebRemoteControlMobileShell.js";
-import { WorkspaceHeader } from "@/WorkspaceHeader.js";
+import { resolveTopOverlayLeadingPaddingClass, WorkspaceHeader } from "@/WorkspaceHeader.js";
 import {
   WorkspaceSidebar,
   type SidebarFileTreeOpenRequest,
@@ -94,7 +103,6 @@ import {
 import { toast } from "@/components/ui/toast.js";
 import {
   isRememberableSideBySideLayout,
-  isWorkspaceBodyLayoutAt,
   readWorkspaceBodyLayout,
   resolveConversationColumnMinSize,
   resolveSidePaneFullBleed,
@@ -103,7 +111,6 @@ import {
   WORKSPACE_BODY_DEFAULT_CONVERSATION_SIZE,
   WORKSPACE_BODY_DEFAULT_SIDE_PANE_SIZE,
   WORKSPACE_BODY_LAYOUT_MAX_REPAIR_ATTEMPTS,
-  WORKSPACE_BODY_LAYOUT_TOLERANCE,
   WORKSPACE_BODY_SIDE_PANE_PANEL_ID,
   type WorkspaceBodySideBySideLayout,
 } from "@/app-shell/workspaceBodyPanelLayout.js";
@@ -167,8 +174,6 @@ const EMPTY_REMOTE_WORKSPACE_SESSIONS: NonNullable<
 > = [];
 const CONVERSATION_AUTO_COLLAPSE_SIDEBAR_WIDTH_PX = 360;
 const CONVERSATION_AUTO_COLLAPSE_RESIZE_IDLE_MS = 300;
-/** 退出全屏后允许继续"拉回并排宽度"的时间窗（覆盖库按旧像素重算布局的几帧）。 */
-const FULLSCREEN_RESTORE_WINDOW_MS = 1500;
 // 性能修复：ResizablePanelGroup 收到深相等的新 panelIds 数组，
 // 会跟随 chat streaming render 重算布局上下文；固定数组语义上不会随消息变化。
 const WORKSPACE_BODY_PANEL_IDS = ["conversation-column", "browser"];
@@ -376,6 +381,7 @@ export const WorkspaceShellLayout = memo(
     goBackShortcutLabel,
     goForwardShortcutLabel,
     toggleSidePaneShortcutLabel,
+    toggleSidePaneFullViewShortcutLabel,
     canGoBack,
     canGoForward,
     canTaskNavBack,
@@ -383,6 +389,7 @@ export const WorkspaceShellLayout = memo(
     isTerminalOpen,
     isSidebarVisible,
     isSidePaneOpen,
+    sidePaneFullView,
     isBrowserOpen,
     supportsEmbeddedBrowser,
     summaryPanelVariantOverride,
@@ -444,6 +451,7 @@ export const WorkspaceShellLayout = memo(
     handleOpenWhiteboard,
     handleOpenDeveloperTools,
     handleOpenTerminalTab,
+    handleOpenWorkspaceFileTree,
     handleToggleGit,
     handleOpenGitReview,
     handleToggleSidePane,
@@ -563,6 +571,8 @@ export const WorkspaceShellLayout = memo(
     const workspaceSidebarPanelElementRef = useRef<HTMLDivElement | null>(null);
     const conversationPanelElementRef = useRef<HTMLDivElement | null>(null);
     // 右侧面板全屏状态：会话列的自动收起判定要用它，故声明在会话列状态之前。
+    // ⚠ 面板头部旧的全屏入口已移除（与完整视图 toggle 功能重复），因此它目前恒为 false；
+    // 布局修正与自动收起仍按它分流，收敛掉它要连 workspaceBodyPanelLayout 的全屏模式一起重构。
     const [isSidePaneFullscreen, setIsSidePaneFullscreen] = useState(false);
     const conversationAutoCollapseStateRef = useRef({
       handleToggleSidebar,
@@ -601,13 +611,45 @@ export const WorkspaceShellLayout = memo(
         (entry) => Boolean(entry.workspaceKey) && !retained.has(entry.workspaceKey),
       );
     }, [openWorkspaceKeys]);
+    // 完整视图（docs/ui/side-pane-full-view.md）只读派生：不改侧栏、面板宽度等原有状态，退出后自然恢复。
+    const fullViewController = isWebRemoteControlShell ? undefined : sidePaneFullView;
+    const activeFullView =
+      workspaceMainView === "chat" ? (fullViewController?.fullView ?? null) : null;
+    const isFullView = activeFullView !== null;
+    const fullViewMode: SidePaneFullViewHostMode = !activeFullView
+      ? "normal"
+      : activeFullView.surface === "conversation"
+        ? "conversation"
+        : "floating";
+    const isFloatingFullView = fullViewMode === "floating";
+    const isFullViewRef = useRef(isFullView);
+    isFullViewRef.current = isFullView;
+    const [fullViewSlotElement, setFullViewSlotElement] = useState<HTMLDivElement | null>(null);
+    const [floatingAnchor, setFloatingAnchor] = useState<FloatingAnchor>(
+      readFloatingAnchorPreference,
+    );
+    const handleFloatingAnchorChange = useCallback((anchor: FloatingAnchor) => {
+      setFloatingAnchor(anchor);
+      writeFloatingAnchorPreference(anchor);
+    }, []);
+    const handleFullViewFloatingChange = useCallback(
+      (floating: SidePaneFullViewFloating) => fullViewController?.setFloating(floating),
+      [fullViewController],
+    );
+    const handleOpenFullViewConversation = useCallback(
+      () => fullViewController?.setSurface("conversation"),
+      [fullViewController],
+    );
+    const fullViewConversationTitle =
+      activeTaskTitle?.trim() || intl.formatMessage({ id: "taskList.untitled" });
     const isSidebarPanelVisible = isSidebarVisible;
     const {
       panelRef: terminalPanelRef,
       panelElementRef: terminalPanelElementRef,
       isVisible: isTerminalVisible,
     } = useAnimatedResizablePanel({
-      open: isTerminalOpen,
+      // 浮窗只承载对话本身；终端只在普通视图和完整视图的对话 tab 中显示，开合状态不变。
+      open: isTerminalOpen && !isFloatingFullView,
       expandedSize: "30%",
       rememberExpandedSize: true,
     });
@@ -658,7 +700,7 @@ export const WorkspaceShellLayout = memo(
     const bodyPanelGroupRef = useRef<GroupImperativeHandle | null>(null);
     /** 会话列的面板句柄：右侧面板全屏时要把这一栏折叠起来。 */
     const conversationColumnPanelRef = useRef<PanelImperativeHandle | null>(null);
-    // 退出全屏 / 重新打开面板时要还原的并排宽度。只有"两栏都真的有宽度、且不落在约束边界上"
+    // 重新打开面板时要还原的并排宽度。只有"两栏都真的有宽度、且不落在约束边界上"
     // 的布局才会被记进来——0/100（全屏）与退出全屏瞬间被夹出来的 35/65 都不算。
     const sideBySideBodyLayoutRef = useRef<WorkspaceBodySideBySideLayout>({
       conversation: WORKSPACE_BODY_DEFAULT_CONVERSATION_SIZE,
@@ -670,15 +712,6 @@ export const WorkspaceShellLayout = memo(
         [WORKSPACE_BODY_SIDE_PANE_PANEL_ID]: layout.side,
       });
     }, []);
-    /**
-     * 退出全屏后的"还原窗口"。
-     *
-     * 退出全屏时约束会从句中恢复（会话列 0%→35%、面板 100%→65%），库会用**当时的像素**重新拟合布局，
-     * 而那一帧的 DOM 还是全屏的 0/100，于是被夹成 35/65。只在点击那一刻写一次尺寸会被这次拟合覆盖，
-     * 所以这里给一个很短的窗口：窗口内只要还没还原成并排宽度就再写一次（写下去之后库会按新像素重算，不再夹）。
-     * 窗口结束（或已经还原）后一律不再强行写，之后用户拖拽的分栏不会被抢。
-     */
-    const restoreSideBySideUntilRef = useRef(0);
     /**
      * "窄窗口单列"（FR-8.6）：窄窗口下打开右侧面板时面板整幅占用（会话列折到 0）。
      * 窄窗口若还按 52/48 分栏，会话区只剩一百多像素——那不是布局，是没法看。
@@ -692,22 +725,6 @@ export const WorkspaceShellLayout = memo(
      * 所以都不能把当前布局写成用户偏好（否则下次启动会把会话列还原成 0 宽）。
      */
     const isWorkspaceBodyLayoutForced = isSidePaneFullscreen || isSidePaneFullBleed;
-    const toggleSidePaneFullscreen = useCallback(() => {
-      if (isSidePaneFullscreen) {
-        applyWorkspaceBodyLayout(sideBySideBodyLayoutRef.current);
-        restoreSideBySideUntilRef.current = Date.now() + FULLSCREEN_RESTORE_WINDOW_MS;
-      } else {
-        // 进全屏前先记下当前分栏，退出时按它还原。
-        const layout = bodyPanelGroupRef.current?.getLayout();
-        if (layout && isRememberableSideBySideLayout(layout)) {
-          const current = readWorkspaceBodyLayout(layout);
-          if (current) {
-            sideBySideBodyLayoutRef.current = current;
-          }
-        }
-      }
-      setIsSidePaneFullscreen((current) => !current);
-    }, [applyWorkspaceBodyLayout, isSidePaneFullscreen]);
     const bodyLayoutRepairAttemptsRef = useRef(0);
 
     // 面板不可见时自动退出全屏：否则面板会以"记忆宽度"留在右侧，
@@ -736,20 +753,6 @@ export const WorkspaceShellLayout = memo(
             conversation: current.conversation,
             side: current.side,
           };
-        }
-      }
-
-      if (Date.now() < restoreSideBySideUntilRef.current && !isWorkspaceBodyLayoutForced) {
-        const current = readWorkspaceBodyLayout(layout);
-        const target = sideBySideBodyLayoutRef.current;
-        if (
-          isSidePaneVisible &&
-          isWorkspaceBodyLayoutAt(layout, target, WORKSPACE_BODY_LAYOUT_TOLERANCE)
-        ) {
-          restoreSideBySideUntilRef.current = 0;
-        } else if (isSidePaneVisible) {
-          applyWorkspaceBodyLayout(target);
-          return;
         }
       }
 
@@ -833,7 +836,7 @@ export const WorkspaceShellLayout = memo(
      // quin：全屏时返回 null——两个自动收起分支都按"量不到宽度"直接返回，
       // 避免窗口缩放把全屏（会话列 0 宽）误判成"太窄"而顺手关掉面板/侧栏。
       const readConversationWidthPx = () => {
-        if (isSidePaneFullscreenRef.current) {
+        if (isSidePaneFullscreenRef.current || isFullViewRef.current) {
           return null;
         }
         return conversationPanelElementRef.current?.getBoundingClientRect().width ?? null;
@@ -2171,6 +2174,11 @@ export const WorkspaceShellLayout = memo(
         });
       }
     }, [activeTaskId, workspaceKey]);
+    const hasUpdateStatusButton =
+      updateReadyVersion !== null ||
+      updateState?.kind === "update-available" ||
+      updateState?.kind === "download-progress" ||
+      updateState?.kind === "update-downloaded";
     const renderSidePanePanel = (options: { mobileOverlay?: boolean } = {}) => (
       <AnimatedSidePanePanel
         services={services}
@@ -2179,10 +2187,34 @@ export const WorkspaceShellLayout = memo(
         // 右侧面板不再做圆角外框：区分线由 ResizableHandle 的 1px 线承担。
         frameClassName="rounded-none"
         isFullscreen={isSidePaneFullscreen}
-        onToggleFullscreen={toggleSidePaneFullscreen}
         isVisible={options.mobileOverlay ? isSidePaneOpen : isSidePaneVisible}
         onCloseSidePane={handleToggleSidePane}
         toggleSidePaneShortcutLabel={toggleSidePaneShortcutLabel}
+        fullViewToggle={
+          !options.mobileOverlay && fullViewController
+            ? {
+                active: isFullView,
+                onToggle: fullViewController.toggle,
+                shortcutLabel: toggleSidePaneFullViewShortcutLabel,
+              }
+            : undefined
+        }
+        fullView={
+          !options.mobileOverlay && activeFullView && fullViewController
+            ? {
+                surface: activeFullView.surface,
+                conversationTitle: fullViewConversationTitle,
+                leadingInsetClassName: resolveTopOverlayLeadingPaddingClass({
+                  isSidebarVisible,
+                  isMacDesktop,
+                  isMacFullscreen,
+                  hasUpdateReady: hasUpdateStatusButton,
+                }),
+                onSelectSurface: fullViewController.setSurface,
+              }
+            : null
+        }
+        fullViewSlotRef={options.mobileOverlay ? undefined : setFullViewSlotElement}
         sidePaneState={sidePaneState}
         recentClosedSidePaneTabs={recentClosedSidePaneTabs}
         isBrowserOpen={isBrowserOpen}
@@ -2225,6 +2257,13 @@ export const WorkspaceShellLayout = memo(
         onOpenBrowserTab={handleOpenBrowserTab}
         onOpenBrowserPermissionSettings={handleOpenBrowserPermissionSettings}
         onOpenCanvas={handleOpenCanvas}
+        onOpenFileManager={() =>
+          handleOpenWorkspaceFileTree({
+            workspacePath: workspaceAbsPath,
+            workspaceIdentity,
+            workspaceRemoteSessionId,
+          })
+        }
         onOpenWhiteboard={handleOpenWhiteboard}
         onOpenDeveloperTools={handleOpenDeveloperTools}
         onOpenTerminalTab={handleOpenTerminalTab}
@@ -2254,11 +2293,6 @@ export const WorkspaceShellLayout = memo(
       />
     );
     const sidePanePanel = renderSidePanePanel();
-    const hasUpdateStatusButton =
-      updateReadyVersion !== null ||
-      updateState?.kind === "update-available" ||
-      updateState?.kind === "download-progress" ||
-      updateState?.kind === "update-downloaded";
     // 修复原因：Draft 之前维护一套独立轻量 header，导致 side pane、caption 安全区和拖拽入口
     // 与 Task Header 分叉。桌面端统一复用 WorkspaceHeader，只由 variant 裁剪 task 专属内容；
     // 手机远控无 active task 时仍不渲染桌面 chrome，继续遵守 replayable overlay 边界。
@@ -2652,6 +2686,12 @@ export const WorkspaceShellLayout = memo(
                   onOpenSession={handleOpenSessionInSplitPane}
                 >
                   <WorkflowRunOpenProvider onOpenRun={handleOpenSidebarWorkflowRun}>
+                  {/* 项目侧栏开关默认关闭：未开启时返回 null，现有侧栏的布局与行为零变化。 */}
+                  <ProjectSidebarMount
+                    onSelectTask={handleSelectTaskInChat}
+                    onCreateTask={handleCreateTaskInChat}
+                    onOpenCommandCenter={handleOpenCommandCenter}
+                  />
                   <WorkspaceSidebar
                     workspacePath={workspaceAbsPath}
                     workspaceRemoteSessionId={workspaceRemoteSessionId}
@@ -2660,6 +2700,13 @@ export const WorkspaceShellLayout = memo(
                     onStartDraftInWorkspace={handleCreateProjectDraft}
                     onOpenCodeViewer={handleOpenCodeViewer}
                     onOpenBrowserUrl={handleOpenBrowserUrl}
+                    // 文件浏览优先开成右侧面板 tab（多标签页）。手机/窄窗口与 Web 远控没有
+                    // 合适的并排空间，继续用侧栏内浮层。
+                    onOpenFileTreeInSidePane={
+                      isWebRemoteControlShell || isMobileViewport
+                        ? undefined
+                        : handleOpenWorkspaceFileTree
+                    }
                     fileTreeOpenRequest={fileTreeOpenRequest}
                     onCreateTask={handleCreateTaskInChat}
                     onCreateConversationTask={
@@ -2776,6 +2823,11 @@ export const WorkspaceShellLayout = memo(
                 className={cn(
                   "min-h-0 flex-1",
                   isWebRemoteControlShell && "max-md:!flex-col",
+                  // 完整视图：面板外框以 Group 为定位容器铺满整行，对话内容由宿主 fixed 定位。
+                  // 修复原因：曾用 CSS 把对话列 flex 压成 0，react-resizable-panels 以各 panel offsetWidth
+                  // 之和作为 group 尺寸，面板从收起展开时两者皆为 0，resize 得到 NaN，面板一直停在收起态。
+                  // 这里不改库管理的 flex，已保存的面板占比也不写入。
+                  isFullView && "relative",
                 )}
                 groupRef={bodyPanelGroupRef}
                 // 全屏布局（0/100）是临时态，一旦落盘，下次启动就会在没有全屏状态的情况下
@@ -2804,17 +2856,26 @@ export const WorkspaceShellLayout = memo(
                       : undefined
                   }
                 >
-                  <ResizablePanelGroup
-                    orientation="vertical"
-                    layoutId="workspace-conversation-column-layout"
-                    panelIds={WORKSPACE_CONVERSATION_PANEL_IDS}
-                    className="h-full min-h-0"
+                  <SidePaneFullViewConversationHost
+                    mode={fullViewMode}
+                    floating={activeFullView?.floating ?? "collapsed"}
+                    anchor={floatingAnchor}
+                    slotElement={fullViewSlotElement}
+                    onFloatingChange={handleFullViewFloatingChange}
+                    onAnchorChange={handleFloatingAnchorChange}
+                    onOpenConversation={handleOpenFullViewConversation}
                   >
-                    <ResizablePanel
-                      id="conversation"
-                      elementRef={conversationPanelElementRef}
-                      minSize="35%"
+                    <ResizablePanelGroup
+                      orientation="vertical"
+                      layoutId="workspace-conversation-column-layout"
+                      panelIds={WORKSPACE_CONVERSATION_PANEL_IDS}
+                      className="h-full min-h-0"
                     >
+                      <ResizablePanel
+                        id="conversation"
+                        elementRef={conversationPanelElementRef}
+                        minSize="35%"
+                      >
                   <section
                     data-workspace-conversation-frame="true"
                     className={cn(
@@ -2825,7 +2886,7 @@ export const WorkspaceShellLayout = memo(
                         "max-md:rounded-none max-md:border-x-0 max-md:border-b-0",
                     )}
                   >
-                    {shouldRenderWorkspaceHeader ? (
+                    {shouldRenderWorkspaceHeader && !isFullView ? (
                       <ScopedErrorBoundary
                         scope="workspace-header"
                         resetKeys={workspaceOnlyResetKeys}
@@ -3149,7 +3210,8 @@ export const WorkspaceShellLayout = memo(
                             onOpenBrowserUrl={handleOpenBrowserUrl}
                           />
                     ) : null}
-                  </ResizablePanelGroup>
+                    </ResizablePanelGroup>
+                  </SidePaneFullViewConversationHost>
                 </ResizablePanel>
                 {/* Bugfix：Browser Guest Host 必须与主视图路由解耦，避免 automations/plugin
                     切换时卸载 Guest；截图请求期间由上层临时展开真实面板承载可合成的 WebContents。 */}

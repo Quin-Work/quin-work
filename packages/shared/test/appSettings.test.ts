@@ -97,6 +97,14 @@ describe("app settings", () => {
     );
   });
 
+  it("defaults task auto-archive retention to 30 days and keeps explicit values", () => {
+    // 上游 v3.16.2：默认保留期从 7 天放宽到 30 天，避免升级后立刻归档历史任务。
+    expect(appSettingsSchema.parse({}).taskAutoArchiveOlderThanDays).toBe(30);
+    expect(
+      appSettingsSchema.parse({ taskAutoArchiveOlderThanDays: 14 }).taskAutoArchiveOlderThanDays,
+    ).toBe(14);
+  });
+
   it("drops the removed CUA overlay/pip/background settings keys from stored configs", () => {
     // 2026-08-17 设置面收敛：三个 key 已从 schema 删除；存量配置里的旧值被 zod strip 静默忽略，
     // 不报错也不回流（overlay/PiP 由 services 装配层恒传 true，见 cuaGhostCursorSettingsWiring）。
@@ -296,5 +304,29 @@ describe("dynamicWorkflowMode 设置（DWG-19）", () => {
     expect(appSettingsSchema.parse({ dynamicWorkflowMode: "future" }).dynamicWorkflowMode).toBe(
       undefined,
     );
+  });
+});
+
+describe("toolSearchMode 设置（D1）", () => {
+  it("文件缺字段默认 off，合法值原样读出", () => {
+    expect(appSettingsSchema.parse({}).toolSearchMode).toBe("off");
+    for (const value of ["auto", "local", "off"] as const) {
+      expect(appSettingsSchema.parse({ toolSearchMode: value }).toolSearchMode).toBe(value);
+    }
+  });
+
+  it("补丁接受三档模式，拒绝 native 与未知值", () => {
+    for (const value of ["auto", "local", "off"] as const) {
+      expect(appSettingsPatchSchema.parse({ toolSearchMode: value })).toEqual({
+        toolSearchMode: value,
+      });
+    }
+    for (const value of ["native", "bogus", ""]) {
+      expect(appSettingsPatchSchema.safeParse({ toolSearchMode: value }).success).toBe(false);
+    }
+  });
+
+  it("文件里的非法值不通过校验", () => {
+    expect(appSettingsSchema.safeParse({ toolSearchMode: "native" }).success).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import { extname } from "node:path";
 import { formatJson, type PresentationSurface } from "@quin/core";
 import type { RunContext, GlobalOptions } from "@quin/shared-types";
+import type { ToolSearchMode } from "@quin/contracts";
 import { loadBootstrapModule } from "./bootstrap-loader.js";
 import {
   buildManualSkillPrompt,
@@ -78,6 +79,7 @@ export const runPrompt = async (
   forceMcs = false,
   presentationSurface: PresentationSurface = "terminal",
   workflowMode: DynamicWorkflowMode = DEFAULT_CLI_WORKFLOW_MODE,
+  toolSearchMode?: ToolSearchMode,
 ): Promise<number> => {
   if (prompt.trim().length === 0) {
     ctx.stderr.write(`${EMPTY_PROMPT_ERROR}\n`);
@@ -244,6 +246,7 @@ export const runPrompt = async (
         ...(mode ? { mode } : {}),
         ...(toolDisallowlist ? { toolDisallowlist } : {}),
         ...(forceMcs ? { midConversationSystem: { mode: "force" as const } } : {}),
+        ...(toolSearchMode ? { toolSearch: { mode: toolSearchMode } } : {}),
         ...resolveWorkflowModeRuntimeConfig(workflowMode),
         memory: { extractionEnabled: options.memoryBench === true },
         modelStreaming: "on",

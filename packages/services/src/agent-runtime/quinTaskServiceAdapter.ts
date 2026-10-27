@@ -1144,7 +1144,7 @@ export function createQuinTaskServiceAdapter(
         return null;
       }
       return {
-        olderThanDays: settings.taskAutoArchiveOlderThanDays ?? 7,
+        olderThanDays: settings.taskAutoArchiveOlderThanDays ?? 30,
       };
     } catch (error) {
       logger.warn(undefined, "读取 task 自动归档设置失败，跳过本轮自动归档", error);

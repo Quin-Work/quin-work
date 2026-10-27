@@ -27,6 +27,7 @@ const labels: SidePaneTabPresentationLabels = {
   workflowActorTitle: "Workflow subagent",
   workflowArtifactTitle: "Artifact",
   workflowScriptTitle: "Script steps",
+  workspaceFileTreeTitle: "Files",
 };
 
 const workflowActorTab: Extract<WorkspaceSidePaneTab, { type: "workflow-actor-session" }> = {
@@ -173,5 +174,37 @@ describe("workflow-workspace tab presentation", () => {
     expect(getLocalizedSidePaneTabTitle(workflowWorkspaceTab, labels)).toBe("Fan-out review");
     const { workflowName: _dropped, ...unnamed } = workflowWorkspaceTab;
     expect(getLocalizedSidePaneTabTitle(unnamed, labels)).toBe("Script steps");
+  });
+});
+
+// 文件浏览 tab（侧栏「查看文件」搬进右侧面板）。总览里的三件套必须显式覆盖，
+// 否则会兜底成「代码预览」——这正是一条漏掉分支时最容易发生的错误。
+describe("workspace-file-tree tab presentation", () => {
+  const fileTreeTab: Extract<WorkspaceSidePaneTab, { type: "workspace-file-tree" }> = {
+    id: "workspace-file-tree:1111",
+    type: "workspace-file-tree",
+    workspaceKey: "/workspace",
+    workspacePath: "/workspace/packages/ui",
+    workspaceName: "ui",
+    title: "ui",
+    revealPath: "/workspace/packages/ui/src/App.tsx",
+  };
+
+  it("makes the tab searchable by its title and the browsed workspace path", () => {
+    const hint = getSidePaneTabSearchHint(fileTreeTab);
+    expect(hint).toContain("ui");
+    expect(hint).toContain("/workspace/packages/ui");
+    expect(hint).toContain("workspace files directory tree");
+  });
+
+  it("labels the type as files rather than falling through to code preview", () => {
+    expect(getSidePaneTabTypeLabel(fileTreeTab, labels)).toBe("Files");
+    expect(getSidePaneTabTypeLabel(fileTreeTab, labels)).not.toBe(labels.codeViewerTitle);
+  });
+
+  it("keeps the captured workspace name and falls back to the localized label", () => {
+    expect(getLocalizedSidePaneTabTitle(fileTreeTab, labels)).toBe("ui");
+    const { title: _dropped, ...untitled } = fileTreeTab;
+    expect(getLocalizedSidePaneTabTitle(untitled, labels)).toBe("Files");
   });
 });

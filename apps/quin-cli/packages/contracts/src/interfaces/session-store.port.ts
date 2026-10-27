@@ -67,6 +67,8 @@ export const SYNTHETIC_USER_MESSAGE_SOURCES = [
   // origin=real_user、kind=user_prompt，与其余「运行时注入的提醒」类来源不同档。
   "workflow_launch",
   "shared_context",
+  // ToolSearch 的延迟工具公告：运行时按目录变化注入的 synthetic 提醒。
+  "tool_search_announcement",
 ] as const;
 export type SyntheticUserMessageSource = (typeof SYNTHETIC_USER_MESSAGE_SOURCES)[number];
 

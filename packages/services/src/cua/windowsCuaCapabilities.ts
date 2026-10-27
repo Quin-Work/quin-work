@@ -5,7 +5,6 @@ import {
   DESCRIBE_APP_FOREGROUND_SCRIPT,
   dragScript,
   FIND_ELEMENT_SCRIPT,
-  LAUNCH_SCRIPT,
   moveScript,
   normalizeKeyName,
   PASTE_SCRIPT,
@@ -16,6 +15,16 @@ import {
   WINDOW_LIST_SCRIPT,
   WRITE_CLIPBOARD_SCRIPT,
 } from "./windowsCuaScripts.js";
+import {
+  buildCuaCaptureTimeoutDiagnostic,
+  CuaCaptureTimeoutError,
+} from "./windowsCuaCaptureDiagnostics.js";
+import {
+  createWindowsCuaAppSurface,
+  type CuaLaunchResult,
+  type WindowsCuaAppSurface,
+} from "./windowsCuaAppSurface.js";
+import type { CuaInstalledApplication, CuaResolvedTarget } from "./windowsCuaAppIdentity.js";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -50,6 +59,8 @@ export interface CuaCommandResult {
   readonly exitCode: number | null;
   readonly stderr: string;
   readonly stdout: string;
+  /** 执行端口因超时被杀（而不是脚本自己失败）：超时诊断据此区分"卡住"与"报错"。 */
+  readonly timedOut?: boolean | undefined;
 }
 
 /** 命令执行端口：注入即可在没有 Windows 的环境里测脚本构造与解析。 */
@@ -69,6 +80,15 @@ export interface CuaWindowInfo {
     readonly y: number;
   };
   readonly title: string;
+  /**
+   * DWM 把窗口标成 cloaked（`DWMWA_CLOAKED != 0`）：UWP 挂起时窗口"存在、可见、不最小化"，
+   * 但屏幕上没有像素。调用方据此避免把一个看不见也点不到的窗口当成正常窗口。
+   */
+  readonly cloaked: boolean;
+  /** 最小化。UIA 树仍然完整；只有**截图**物理上需要先 `SW_RESTORE`。 */
+  readonly iconic: boolean;
+  /** 可执行文件完整路径；拿不到（系统进程/权限）时缺省。解析身份时**不猜**。 */
+  readonly processPath?: string | undefined;
 }
 
 export interface CuaScreenshot {
@@ -127,8 +147,20 @@ export interface WindowsCuaCapabilities {
   typeText(text: string): Promise<void>;
   /** 按下组合键，例如 `["Control_L", "c"]`。 */
   pressKeys(keys: readonly string[]): Promise<void>;
-  /** 启动应用或打开路径（`Start-Process`；不等待窗口出现，调用方自己看窗口列表）。 */
-  launchApp(input: { readonly target: string }): Promise<void>;
+  /**
+   * 按身份拉起应用（FR-7）。返回**实测**事实而不是承诺：
+   * AUMID 走 `ActivateApplication(AO_NONE)`（不抢焦点）；`.exe` 走 CreateProcess（**会抢焦点**，
+   * Windows 上不存在能抑制它的机制）。`foreground_changed` 只说"前后台窗口变了"。
+   */
+  launchApp(input: { readonly target: string }): Promise<CuaLaunchResult>;
+  /** 已安装应用清单（`shell:AppsFolder`；Helper 内缓存，miss 时重枚举一次）。 */
+  listInstalledApplications(forceRefresh?: boolean): Promise<readonly CuaInstalledApplication[]>;
+  /** 名字 → 目标：已安装名精确匹配优先，其次窗口标题子串；多命中抛歧义错。 */
+  resolveAppTarget(name: string): Promise<CuaResolvedTarget>;
+  /** 按已解析的身份拉起（不做名字解析）。 */
+  launchApplication(application: CuaInstalledApplication): Promise<CuaLaunchResult>;
+  /** 恢复最小化窗口（`SW_RESTORE`）：**会改变用户桌面并可能抢焦点**，只由显式取像素的调用触发。 */
+  restoreWindow(handle: number): Promise<void>;
   /** 拖拽：从一点按到另一点再松开。 */
   drag(input: {
     readonly fromX: number;
@@ -190,10 +222,13 @@ export function createPowerShellCuaRunner(): CuaCommandRunner {
         [...args],
         { maxBuffer: 64 * 1024 * 1024, timeout: input.timeoutMs, windowsHide: true },
         (error, stdout, stderr) => {
+          // 超时被杀与脚本报错必须分开：前者要带结构化诊断（卡在哪个阶段），后者带退出码。
+          const timedOut = error !== null && (error as { killed?: boolean }).killed === true;
           resolve({
             exitCode: error === null ? 0 : ((error as { code?: number }).code ?? null),
             stderr: String(stderr ?? ""),
             stdout: String(stdout ?? ""),
+            ...(timedOut ? { timedOut: true } : {}),
           });
         },
       );
@@ -208,13 +243,20 @@ function requireFiniteNumber(value: number, name: string): number {
   return Math.round(value);
 }
 
-/** 解析 `listWindows` 的 TSV 输出：`handle<TAB>pid<TAB>x<TAB>y<TAB>w<TAB>h<TAB>title`。 */
+/**
+ * 解析 `listWindows` 的 TSV。扩展格式（10 列）：
+ * `handle<TAB>pid<TAB>x<TAB>y<TAB>w<TAB>h<TAB>cloaked<TAB>iconic<TAB>path<TAB>title`。
+ * 老工件只有 7 列（没有 cloaked/iconic/path）：按"未知即 false"处理，不拒绝整行——
+ * 降级要能看出降级，但不能让老工件直接变成"一个窗口都没有"。
+ */
 export function parseWindowList(stdout: string): readonly CuaWindowInfo[] {
   const windows: CuaWindowInfo[] = [];
-  for (const line of stdout.split(/\r?\n/u)) {
-    const trimmed = line.trim();
-    if (trimmed === "") continue;
-    const parts = trimmed.split("\t");
+  for (const rawLine of stdout.split(/\r?\n/u)) {
+    // **不能**对整行 trim：空标题是合法值（无标题的辅助窗口），行尾的那个制表符是第 10 列，
+    // 裁掉它会让整行退化成老格式、把 cloaked/iconic/路径当成标题（真机踩过）。
+    const line = rawLine.replace(/\r$/u, "");
+    if (line.trim() === "") continue;
+    const parts = line.split("\t");
     if (parts.length < 6) continue;
     const [handleRaw, pidRaw, xRaw, yRaw, widthRaw, heightRaw] = parts;
     const handle = Number(handleRaw);
@@ -225,12 +267,19 @@ export function parseWindowList(stdout: string): readonly CuaWindowInfo[] {
     const height = Number(heightRaw);
     if (![handle, processId, x, y, width, height].every((value) => Number.isFinite(value)))
       continue;
+    // 列数足够且第 7/8 列是数字才认扩展格式；否则按老格式解析（标题里可能有制表符）。
+    // 第 7 列按"任意整数 = 真"处理：DWM 的 cloaked 是位掩码，老脚本可能原样输出 2。
+    const extended =
+      parts.length >= 10 && /^\d{1,9}$/u.test(parts[6] ?? "") && /^[01]$/u.test(parts[7] ?? "");
+    const processPath = extended ? (parts[8] ?? "").trim() : "";
     windows.push({
       handle,
       processId,
       rect: { height, width, x, y },
-      // 标题里可能带制表符（少见但存在）：只切前 6 列，剩下的整段当标题。
-      title: parts.slice(6).join("\t"),
+      title: (extended ? parts.slice(9) : parts.slice(6)).join("\t"),
+      cloaked: extended && Number(parts[6]) !== 0,
+      iconic: parts[7] === "1" && extended,
+      ...(processPath === "" ? {} : { processPath }),
     });
   }
   return windows;
@@ -276,7 +325,16 @@ export function createWindowsCuaCapabilities(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   const run = async (script: string, values: readonly string[] = []): Promise<CuaCommandResult> => {
+    const startedAt = Date.now();
     const result = await runner({ script, timeoutMs, values });
+    const elapsedMs = Date.now() - startedAt;
+    // 超时先于"非零退出"判断：被杀的进程退出码是 null，按退出码报会变成一句没用的
+    // "退出码 null"，而这正是最需要结构化诊断（卡在哪个阶段）的时候。
+    if (result.timedOut === true) {
+      throw new CuaCaptureTimeoutError(
+        buildCuaCaptureTimeoutDiagnostic({ elapsedMs, stderr: result.stderr, timedOut: true }),
+      );
+    }
     if (result.exitCode !== 0) {
       const detail = result.stderr.trim() || `退出码 ${String(result.exitCode)}`;
       throw new Error(`Computer Use 命令失败：${detail}`);
@@ -284,10 +342,18 @@ export function createWindowsCuaCapabilities(
     return result;
   };
 
+  const listWindows = async (): Promise<readonly CuaWindowInfo[]> => {
+    const result = await run(WINDOW_LIST_SCRIPT);
+    return parseWindowList(result.stdout);
+  };
+
+  // 应用身份与拉起单独成层（`windowsCuaAppSurface`）：名字解析、清单缓存、AUMID/CreateProcess
+  // 分流都在那里，这一层只负责"怎么执行 PowerShell"。
+  const appSurface: WindowsCuaAppSurface = createWindowsCuaAppSurface({ listWindows, run });
+
   return {
     async listWindows() {
-      const result = await run(WINDOW_LIST_SCRIPT);
-      return parseWindowList(result.stdout);
+      return await listWindows();
     },
 
     async screenshot() {
@@ -381,14 +447,7 @@ export function createWindowsCuaCapabilities(
       await run(pressKeysScript(normalized));
     },
 
-    async launchApp(input) {
-      const target = input.target.trim();
-      if (target === "") {
-        throw new Error("launchApp 的目标不能为空");
-      }
-      // 目标经编码值传入（可以是 exe 路径、`ms-settings:` 这类协议，或文件名）。
-      await run(LAUNCH_SCRIPT, [target]);
-    },
+    ...appSurface,
 
     async drag(input) {
       const fromX = requireFiniteNumber(input.fromX, "fromX");

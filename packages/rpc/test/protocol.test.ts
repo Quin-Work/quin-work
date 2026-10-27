@@ -281,4 +281,79 @@ describe("MessagePortProtocol connection flow sideband", () => {
     left.disconnect();
     right.disconnect();
   });
+
+  it("rejects control objects that carry extra keys", () => {
+    const leftPort = new FakeMessagePort();
+    const rightPort = new FakeMessagePort();
+    leftPort.peer = rightPort;
+    rightPort.peer = leftPort;
+    const left = new MessagePortProtocol(leftPort);
+    const right = new MessagePortProtocol(rightPort);
+    const binary: string[] = [];
+    const flow: string[] = [];
+    right.onMessage((message) => binary.push(message.toString()));
+    (
+      right as MessagePortProtocol & {
+        onFlowState(listener: (state: string) => void): { dispose(): void };
+      }
+    ).onFlowState((state) => flow.push(state));
+
+    rightPort.emit({
+      __quinRpcControl: "connection-flow-v1",
+      state: "saturated",
+      extra: true,
+    });
+
+    expect(flow).toEqual([]);
+    expect(binary).toEqual([]);
+    left.disconnect();
+    right.disconnect();
+  });
+
+  it("checks the control marker before enumerating keys", () => {
+    const leftPort = new FakeMessagePort();
+    const rightPort = new FakeMessagePort();
+    leftPort.peer = rightPort;
+    rightPort.peer = leftPort;
+    const left = new MessagePortProtocol(leftPort);
+    const right = new MessagePortProtocol(rightPort);
+    const binary: string[] = [];
+    const flow: string[] = [];
+    right.onMessage((message) => binary.push(message.toString()));
+    (
+      right as MessagePortProtocol & {
+        onFlowState(listener: (state: string) => void): { dispose(): void };
+      }
+    ).onFlowState((state) => flow.push(state));
+
+    // 二进制载荷可能有数百万字节：非控制对象不得被逐键枚举。
+    const ownKeys = vi.fn(() => {
+      throw new Error("keys enumerated");
+    });
+    const largePayload = new Proxy({ byteLength: 4 * 1024 * 1024 }, { ownKeys });
+
+    expect(() => rightPort.emit(largePayload)).not.toThrow();
+    expect(ownKeys).not.toHaveBeenCalled();
+    expect(flow).toEqual([]);
+    expect(binary).toEqual([]);
+    left.disconnect();
+    right.disconnect();
+  });
+
+  it("delivers large binary payloads without flow control inspection cost", () => {
+    const leftPort = new FakeMessagePort();
+    const rightPort = new FakeMessagePort();
+    leftPort.peer = rightPort;
+    rightPort.peer = leftPort;
+    const left = new MessagePortProtocol(leftPort);
+    const right = new MessagePortProtocol(rightPort);
+    const received: number[] = [];
+    right.onMessage((message) => received.push(message.byteLength));
+
+    rightPort.emit(new Uint8Array(4 * 1024 * 1024));
+
+    expect(received).toEqual([4 * 1024 * 1024]);
+    left.disconnect();
+    right.disconnect();
+  });
 });

@@ -1,5 +1,6 @@
 import { getDefaultConfigPath, updateUiLocaleInFileConfig } from "@quin/adapters/config";
 import type { SessionEvent } from "@quin/contracts";
+import type { ToolSearchMode } from "@quin/contracts";
 import type { QuinAppOptions } from "@quin/bootstrap";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@quin/i18n";
 import type { TuiRequestPermission } from "@quin/tui";
@@ -57,6 +58,7 @@ export function createTuiSubmitPrompt(
   browserUse?: GlobalOptions["browserUse"],
   browserExecutable?: GlobalOptions["browserExecutable"],
   workflowMode: DynamicWorkflowMode = DEFAULT_CLI_WORKFLOW_MODE,
+  toolSearchMode?: ToolSearchMode,
 ): TuiPromptHandler {
   let app: Awaited<ReturnType<NonNullable<RunDependencies["createQuinApp"]>>> | undefined;
   let activeUiLocale = uiLocale;
@@ -160,6 +162,7 @@ export function createTuiSubmitPrompt(
           ...(modeState.override ? { mode: modeState.override } : {}),
           ...(toolDisallowlist ? { toolDisallowlist } : {}),
           ...(forceMcs ? { midConversationSystem: { mode: "force" as const } } : {}),
+          ...(toolSearchMode ? { toolSearch: { mode: toolSearchMode } } : {}),
           // 首个 app 与 /new、/resume、fork 都经这里创建，mode 因此在进程内一致。
           ...resolveWorkflowModeRuntimeConfig(workflowMode),
           modelStreaming: "on",

@@ -1,8 +1,27 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@quin/pdf-plugin",
-  "version": "0.1.7",
+  "version": "0.2.1",
   "private": true,
+  "description": "PDF production skills and a PDF viewer panel, published as an official Quin plugin.",
   "license": "SEE LICENSE IN skills/pdf/LICENSE.txt",
-  "description": "PDF document production skills, published as an official Quin plugin."
+  "type": "module",
+  "scripts": {
+    "build": "node ../office-runtime/scripts/build.mjs",
+    "clean": "node ../../scripts/clean-dist.mjs",
+    "smoke": "node ../office-runtime/scripts/smoke.mjs",
+    "test:e2e": "node ../office-runtime/scripts/e2e.mjs"
+  },
+  "devDependencies": {
+    "@quin/office-runtime": "workspace:*"
+  },
+  "office": {
+    "title": {
+      "en": "PDF",
+      "zh-CN": "PDF"
+    },
+    "kinds": [
+      "pdf"
+    ]
+  }
 }

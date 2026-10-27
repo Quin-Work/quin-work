@@ -26,6 +26,7 @@ import {
   recordCompletedToolBatch,
 } from "./turn-loop-state.js";
 import { settleToolResults, type ToolResultPart } from "./tool-result-settlement.js";
+import type { ToolSearchExecutionContext } from "@quin/contracts";
 
 export async function executeToolCallsForModelStep(
   this: AgentRuntimeInternal,
@@ -37,6 +38,7 @@ export async function executeToolCallsForModelStep(
     result: RuntimeModelTextResult;
     streamedToolResults?: StreamedToolExecutionResult[];
     toolCalls: ModelToolCall[];
+    toolSearch?: ToolSearchExecutionContext;
   },
 ): Promise<"continue" | "break"> {
   const model = state.model;
@@ -162,6 +164,7 @@ export async function executeToolCallsForModelStep(
       traceContext: options.modelTraceContext,
       subagentModelOverride: state.subagentModelOverride,
       model: state.model,
+      toolSearch: options.toolSearch,
       onBatchStart: async (toolCallIds) => {
         // 已取消的 batch 仍由 executor 返回 cancelled results，但不能把从未进入
         // handler 的 tool parts 误标记为 running。

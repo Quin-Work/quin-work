@@ -23,8 +23,6 @@ import { buildPluginSandboxScopeId } from "@quin/shared/mcp-apps";
 import { clearPluginUiSurfaceFeed } from "../app/pluginUiSurfaceFeedStore.js";
 import {
   PLUGIN_UI_CARD_DEFAULT_HEIGHT_PX,
-  PLUGIN_UI_CARD_MAX_HEIGHT_PX,
-  PLUGIN_UI_CARD_MIN_HEIGHT_PX,
 } from "../contract.js";
 import { buildPluginUiHostCapabilities } from "../domain/buildPluginUiHostCapabilities.js";
 import { buildPluginUiHostContext } from "../domain/buildPluginUiHostContext.js";
@@ -34,8 +32,9 @@ import type { IServiceAccessor } from "@quin/services";
 import type { IPlatformService } from "@quin/shared";
 import { buildPluginUiSessionKey } from "../contract.js";
 import type { Page, UsePluginUiHostInput, UsePluginUiHostResult } from "./pluginUiHostTypes.js";
-import { createPluginUiPagePlane } from "./pluginUiPagePlane.js";
+import { createPluginUiPagePlane, clampPluginUiCardHeight } from "./pluginUiPagePlane.js";
 import { pluginUiPages } from "./pluginUiPageRegistry.js";
+import { pluginUiStateKey } from "./pluginUiStateKey.js";
 import { attachPluginUiResourceDeltaFeed } from "./pluginUiResourceDeltaFeed.js";
 type Platform = IPlatformService;
 type Services = IServiceAccessor;
@@ -51,6 +50,7 @@ export function createPage(
   const latest = { current: input };
   const listeners = new Set<() => void>();
   let controller: PluginUiHostController | null = null;
+  let surfaceStateKey: string | undefined;
   let releaseFeed: (() => void) | undefined;
   let releaseLease: (() => void) | undefined;
   let disposed = false;
@@ -61,6 +61,7 @@ export function createPage(
   let lastFeed = "";
   let lastContext = "";
   let appIdentity: string | undefined;
+  let executionKey = "";
   const notify = () => {
     for (const listener of listeners) listener();
   };
@@ -87,6 +88,7 @@ export function createPage(
     appIdentity = handle.instance.appIdentity;
     patch({ handle });
     plane.mount(handle);
+    syncExecution();
   };
   const setHeight = (height: number) => patch({ height });
   const setError = (error: string) => patch({ error });
@@ -96,18 +98,32 @@ export function createPage(
     onVisibility(visible) {
       if (page.visible !== visible) pluginUiPages.visibility(page, visible);
       if (visible) ensure();
+      syncExecution();
     },
     onCrash() {
       void page.suspend(true);
       patch({ phase: "error", error: "MCP App page stopped" });
     },
   });
+  /** 保留的页面必须保持可执行；握手完成与 session 空闲都不代表插件内部已无工作。 */
+  function syncExecution() {
+    const active = controller !== null;
+    plane.setExecutionActive(active);
+    const handle = snapshot.handle;
+    const nextKey = handle ? `${handle.sandboxId}:${handle.initId}:${active}` : "";
+    if (nextKey === executionKey) return;
+    executionKey = nextKey;
+    // 不申请全窗口背景节流豁免，只记录目标 guest 的执行状态切换。
+    if (handle) logger.lifecycle.info("[plugin-ui] background execution", { nextKey });
+  }
   async function ensure() {
     if (disposed || controller || starting || snapshot.phase === "error") return;
     starting = true;
     const epoch = ++incarnation;
     try {
       await releasing;
+      // 只下发 surfaceKey 的摘要：窗口恢复键不能泄露工作区路径或会话身份。
+      surfaceStateKey = await pluginUiStateKey(surfaceKey).catch(() => undefined);
       if (disposed || epoch !== incarnation) return;
       await pluginUiPages.reserve(page);
     } catch (error) {
@@ -208,7 +224,9 @@ export function createPage(
           canSample: Boolean(services?.pluginUiSamplingService && getPluginUiSessionActions(scope)),
           canSubscribeResources: true,
           canDownloadFile: Boolean(platformInteractions?.onDownloadFile),
-          ...(scope.scope.kind === "surface" ? { surfaceId: scope.scope.surfaceId } : {}),
+          ...(scope.scope.kind === "surface"
+            ? { surfaceId: scope.scope.surfaceId, surfaceStateKey }
+            : {}),
         }),
       ...platformInteractions,
       // 经 latest ref 转调，回调 identity 变化不触发 controller 重建；缺省回 -32601（端口层翻译成 ProtocolError）。
@@ -243,7 +261,7 @@ export function createPage(
           setHandle(detail.handle);
           // 资源声明的初始高度替代固定 240；仍受 min / max clamp。
           const hint = detail.handle.resourceMeta?.heightHint;
-          if (hint !== undefined) setHeight(clampCardHeight(hint, detail.handle));
+          if (hint !== undefined) setHeight(clampPluginUiCardHeight(hint, detail.handle));
           // 资源声明的浏览器权限随句柄到达（早于端口），进 hostContext 让页面 feature detect（规范草案 `permissions`）。
           const permissions = detail.handle.resourceMeta?.permissions;
           if (permissions?.length) {
@@ -263,7 +281,7 @@ export function createPage(
         if (controller === nextController) pluginUiPages.settled(page);
       },
       onAppCapabilities: setAppCapabilities,
-      onHeight: (next) => setHeight(clampCardHeight(next, snapshot.handle)),
+      onHeight: (next) => setHeight(clampPluginUiCardHeight(next, snapshot.handle)),
       onDisplayModeRequest: (mode) => latest.current.onDisplayModeRequest?.(mode) ?? mode,
       onOpenExternal: (url) => latest.current.onOpenExternal?.(url),
       log: (message, detail) => logger.warn(message, detail),
@@ -290,6 +308,7 @@ export function createPage(
     task,
     visible: false,
     snapshot: () => snapshot,
+    start: () => void ensure(),
     subscribe(listener) {
       listeners.add(listener);
       return () => {
@@ -336,6 +355,11 @@ export function createPage(
           controller?.updateHostContext(context);
         }
       }
+      page.updateToolFeed(next);
+    },
+    updateToolFeed(next) {
+      if (disposed) return;
+      latest.current = { ...latest.current, ...next };
       const feed = JSON.stringify([
         next.toolCallId,
         next.toolInput,
@@ -350,15 +374,14 @@ export function createPage(
       }
     },
     async suspend(force = false) {
-      const candidate = controller;
-      if (!force && (starting || (candidate && !(await candidate.tryRecycle().catch(() => false)))))
-        return false;
-      // 审批接纳与后台回收在 Agent 原子裁决；等待期间替换的 controller 不受旧结果影响。
-      if (!force && candidate !== controller) return false;
+      // 未保存文档在 guest 内存中，离屏期限与容量都不能回收；删除、重载与来源失效走 force。
+      if (!force) return false;
       incarnation++;
       starting = false;
       const previous = controller;
       controller = null;
+      plane.setExecutionActive(false);
+      executionKey = "";
       const previousHandle = snapshot.handle;
       const offFeed = releaseFeed,
         offLease = releaseLease;
@@ -376,11 +399,10 @@ export function createPage(
         pluginUiPages.released(page);
       });
       await releasing;
-      // 等待 Agent 回收答复时锚点可能重新可见；释放完成后由同一 owner 恢复，避免停在空页面。
-      if (!force && page.visible && !disposed) void ensure();
       return true;
     },
     destroy() {
+      document.removeEventListener("visibilitychange", syncExecution);
       workspaceEvents.dispose();
       clearPluginUiSurfaceFeed(key);
       disposed = true;
@@ -389,11 +411,8 @@ export function createPage(
       listeners.clear();
     },
   };
+  document.addEventListener("visibilitychange", syncExecution);
   return page;
 }
 
 /** 卡片高度 clamp：下限取资源 `minFrameHeight` 与宿主最小值的较大者，上限固定。 */
-function clampCardHeight(next: number, handle: PluginSandboxHandle | null): number {
-  const min = Math.max(PLUGIN_UI_CARD_MIN_HEIGHT_PX, handle?.resourceMeta?.minFrameHeight ?? 0);
-  return Math.min(PLUGIN_UI_CARD_MAX_HEIGHT_PX, Math.max(min, next));
-}

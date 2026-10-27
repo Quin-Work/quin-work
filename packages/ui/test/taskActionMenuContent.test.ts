@@ -5,14 +5,15 @@ import { TaskActionMenuContent } from "@/TaskActionMenuContent.js";
 
 const PIN_ITEM_INDEX = 0;
 const RENAME_ITEM_INDEX = 1;
-const ARCHIVE_ITEM_INDEX = 2;
-const UNREAD_ITEM_INDEX = 3;
-const OPEN_IN_SPLIT_ITEM_INDEX = 4;
-const FILE_MANAGER_ITEM_INDEX = 4;
-const WORKSPACE_PATH_ITEM_INDEX = 5;
-const TASK_PATH_ITEM_INDEX = 6;
-const TASK_LOG_PATH_ITEM_INDEX = 7;
-const PROVIDER_CONFIG_ITEM_INDEX = 8;
+const UNREAD_ITEM_INDEX = 2;
+const OPEN_IN_SPLIT_ITEM_INDEX = 3;
+const FILE_MANAGER_ITEM_INDEX = 3;
+const WORKSPACE_PATH_ITEM_INDEX = 4;
+const TASK_PATH_ITEM_INDEX = 5;
+const TASK_LOG_PATH_ITEM_INDEX = 6;
+const PROVIDER_CONFIG_ITEM_INDEX = 7;
+// 归档沉到菜单最下方；默认不传 onDeleteTask 时「永久删除」不渲染。
+const ARCHIVE_ITEM_INDEX = 8;
 
 function renderMenu(
   overrides: Partial<React.ComponentProps<typeof TaskActionMenuContent>> = {},

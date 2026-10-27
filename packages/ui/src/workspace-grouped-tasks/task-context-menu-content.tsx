@@ -7,6 +7,11 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu.js";
+import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
+import {
+  requestTaskArchiveConfirmation,
+  requestTaskDeletionConfirmation,
+} from "@/lib/taskContextMenuConfirmation.js";
 import { TaskGroupColorDot } from "@/workspace-grouped-tasks/colors.js";
 import type { TaskGroupMenuItem } from "@/workspace-grouped-tasks/types.js";
 
@@ -23,6 +28,7 @@ export function GroupedTaskContextMenuContent({
   onMoveTaskToTop,
   onStartRenameTask,
   onArchiveTask,
+  onDeleteTask,
   onMarkTaskAsUnread,
   onOpenTaskPathInFileManager,
   onCopyText,
@@ -34,7 +40,10 @@ export function GroupedTaskContextMenuContent({
   currentGroupId?: string;
   groups: TaskGroupMenuItem[];
   intl: {
-    formatMessage: (desc: { id: string }) => string;
+    formatMessage: (
+      desc: { id: string },
+      values?: Record<string, string>,
+    ) => string;
   };
   fileManagerLabel: string;
   taskSessionFile: { loading: boolean; path: string | null };
@@ -44,6 +53,8 @@ export function GroupedTaskContextMenuContent({
   onMoveTaskToTop: (task: QuinTaskMeta) => void;
   onStartRenameTask: (task: QuinTaskMeta) => void;
   onArchiveTask: (task: QuinTaskMeta) => void;
+  /** 永久删除；未接线时菜单不渲染该入口。 */
+  onDeleteTask?: (task: QuinTaskMeta) => void;
   onMarkTaskAsUnread: (task: QuinTaskMeta) => void;
   onOpenTaskPathInFileManager: () => void;
   onCopyText: (label: string, text: string | null) => void;
@@ -51,6 +62,33 @@ export function GroupedTaskContextMenuContent({
   onOpenTaskFeedback: () => void;
   disabledReason?: string;
 }) {
+  const confirmDialog = useConfirmDialog();
+
+  const requestArchiveTask = () => {
+    void (async () => {
+      const confirmed = await requestTaskArchiveConfirmation({
+        requestConfirmation: confirmDialog,
+        intl,
+        taskTitle: task.title,
+      });
+      if (confirmed) {
+        onArchiveTask(task);
+      }
+    })();
+  };
+
+  const requestDeleteTask = () => {
+    void (async () => {
+      const confirmed = await requestTaskDeletionConfirmation({
+        requestConfirmation: confirmDialog,
+        intl,
+      });
+      if (confirmed) {
+        onDeleteTask?.(task);
+      }
+    })();
+  };
+
   return (
     <ContextMenuContent className="w-56">
       <ContextMenuSub>
@@ -109,17 +147,6 @@ export function GroupedTaskContextMenuContent({
         }}
       >
         {intl.formatMessage({ id: "taskList.rename" })}
-      </ContextMenuItem>
-      <ContextMenuItem
-        disabled={Boolean(disabledReason)}
-        title={disabledReason}
-        onSelect={() => {
-          if (!disabledReason) {
-            onArchiveTask(task);
-          }
-        }}
-      >
-        {intl.formatMessage({ id: "taskList.archive" })}
       </ContextMenuItem>
       <ContextMenuItem
         disabled={Boolean(disabledReason)}
@@ -200,6 +227,34 @@ export function GroupedTaskContextMenuContent({
       <ContextMenuItem onSelect={onOpenTaskFeedback}>
         {intl.formatMessage({ id: "taskList.feedback" })}
       </ContextMenuItem>
+      {/* 与普通任务菜单保持一致：归档/永久删除沉到最下方，并用 destructive 语义区分日常动作。 */}
+      <ContextMenuSeparator />
+      <ContextMenuItem
+        variant="destructive"
+        disabled={Boolean(disabledReason)}
+        title={disabledReason}
+        onSelect={() => {
+          if (!disabledReason) {
+            requestArchiveTask();
+          }
+        }}
+      >
+        {intl.formatMessage({ id: "taskList.archive" })}
+      </ContextMenuItem>
+      {onDeleteTask ? (
+        <ContextMenuItem
+          variant="destructive"
+          disabled={Boolean(disabledReason)}
+          title={disabledReason}
+          onSelect={() => {
+            if (!disabledReason) {
+              requestDeleteTask();
+            }
+          }}
+        >
+          {intl.formatMessage({ id: "taskList.deletePermanently" })}
+        </ContextMenuItem>
+      ) : null}
     </ContextMenuContent>
   );
 }

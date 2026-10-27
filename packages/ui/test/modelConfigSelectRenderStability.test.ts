@@ -25,7 +25,12 @@ vi.mock("lucide-react", () => {
     AlertCircle: createIcon("alert-circle"),
     CheckIcon: createIcon("check"),
     ChevronDownIcon: createIcon("chevron-down"),
+    ChevronRightIcon: createIcon("chevron-right"),
+    Loader2Icon: createIcon("loader-2"),
     LoaderIcon: createIcon("loader"),
+    // 合并入口的供应商子菜单与 ProviderLogo 也在 ModelConfigSelect 的导入图里；
+    // 品牌图标包初始化时需要 createLucideIcon，封闭 mock 缺它会直接抛错。
+    createLucideIcon: (name: string) => createIcon(name),
     // Bugfix: ModelConfigSelect 的 trigger 会无条件渲染 PackageIcon；封闭 mock 漏掉它时，
     // render stability 用例会在进入菜单延迟渲染断言前直接崩溃。
     PackageIcon: createIcon("package"),

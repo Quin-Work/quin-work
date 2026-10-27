@@ -10,6 +10,7 @@ import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import { compareQuinTaskListItems } from "@/lib/taskListOrdering.js";
+import { removeDeletedTaskFromCaches } from "@/lib/taskListMetaSync.js";
 import { resolveTaskFileTreeTargetFromTabs } from "@/lib/taskFileTreeTarget.js";
 import { MemoTaskItem, TaskListItemContextMenuContent } from "@/TaskListItem.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
@@ -711,6 +712,27 @@ export function WorkspacePinnedTasksSection({
                     previousState: { pinned: true, archived: false },
                     nextState: { pinned: false, archived: true },
                   });
+                });
+            }}
+            onDeleteTask={() => {
+              // 永久删除由菜单里的确认框发起，这里只保证落库成功后列表与远端缓存同步移除。
+              void contextMenuServices.quinTaskService
+                .deleteTask({
+                  taskId: contextMenuItem.taskId,
+                  workspacePath: contextMenuItem.workspacePath,
+                  ...(contextMenuItem.workspaceIdentity
+                    ? { workspaceIdentity: contextMenuItem.workspaceIdentity }
+                    : {}),
+                })
+                .then(() => {
+                  removeDeletedTaskFromCaches({
+                    workspacePath: contextMenuItem.workspacePath,
+                    workspaceIdentity: contextMenuItem.workspaceIdentity,
+                    taskId: contextMenuItem.taskId,
+                  });
+                })
+                .catch(() => {
+                  toast(intl.formatMessage({ id: "taskList.deleteFailed" }));
                 });
             }}
             onMarkTaskAsUnread={() => {

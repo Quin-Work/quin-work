@@ -130,6 +130,8 @@ function seedBundledOfficialPlugins(input: {
       withOfficialPluginSeedLock(
         targetRoot,
         () => {
+          // 缓存里的插件入口可能已被旧客户端覆盖，重写必须以内置源 manifest 为准。
+          const sourceManifestContents = readSeedManifestContents(source, plugin);
           // 桌面会并发预热多个 workspace Agent；复制插件资源时，
           // 多进程会互删 target 并在 Windows rename 时触发 EPERM。拿锁后必须二次检查，
           // 让等待者直接复用首个进程已经提交的完整缓存。
@@ -139,6 +141,7 @@ function seedBundledOfficialPlugins(input: {
               pluginName: plugin.definition.name,
               retryBudget,
               rootPath: targetRoot,
+              sourceManifestContents,
             });
             if (manifestWritten) return;
           }
@@ -170,6 +173,7 @@ function seedBundledOfficialPlugins(input: {
               pluginName: plugin.definition.name,
               retryBudget,
               rootPath: targetRoot,
+              sourceManifestContents,
             });
           } catch (error) {
             try {
@@ -214,6 +218,7 @@ function tryWriteOfficialPluginRuntimeManifest(input: {
   pluginName: string;
   retryBudget: OfficialPluginCacheRetryBudget;
   rootPath: string;
+  sourceManifestContents?: string;
 }): boolean {
   try {
     writeOfficialPluginRuntimeManifest(input);
@@ -417,6 +422,10 @@ function writeOfficialMarketplace(storageRoot: string, source: OfficialPluginSee
         const description = readSeedPluginDescription(source, plugin);
         return {
           cachePath: officialPluginCacheRoot(storageRoot, plugin.definition),
+          // 未安装/已卸载时商店读目录条目的 componentTypes 判断「UI 插件」；缺失会掉进分类分组。
+          ...(plugin.definition.componentTypes
+            ? { componentTypes: [...plugin.definition.componentTypes] }
+            : {}),
           ...(description ? { description } : {}),
           name: plugin.definition.name,
           source: source.kind,
@@ -428,6 +437,20 @@ function writeOfficialMarketplace(storageRoot: string, source: OfficialPluginSee
     },
     storageRoot,
   });
+}
+
+/**
+ * 读取内置源 manifest 原文，供 runtime manifest 重写以原始 args 为准。
+ * 源清单缺失时返回 undefined，退化为既有「按 dist/mcp/server.js 覆盖」行为，
+ * 不因单个插件缺件把 seed 流程整体打断。
+ */
+function readSeedManifestContents(
+  source: OfficialPluginSeedSource,
+  plugin: OfficialPluginSeedPluginSource,
+): string | undefined {
+  const manifestFile = plugin.files.find((file) => file.path === ".quin-plugin/plugin.json");
+  if (!manifestFile) return undefined;
+  return readSeedFileBytes(source, plugin, manifestFile).toString("utf8");
 }
 
 /** 从 seed 文件集中读插件 plugin.json 的 description；读取/解析失败按 undefined 降级。 */

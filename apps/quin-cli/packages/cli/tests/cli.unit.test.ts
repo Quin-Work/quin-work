@@ -5410,6 +5410,71 @@ test("passes force MCS into headless runtime config", async () => {
   assert.equal(ctx.stdout.output(), "hello force mcs\n");
 });
 
+test("passes --toolsearch-mode into headless runtime config", async () => {
+  const ctx = createContext(["--toolsearch-mode", "local", "--prompt", "hello toolsearch"]);
+  const exitCode = await run(ctx, {
+    ...createPromptDeps(),
+    createQuinApp: (options) => {
+      assert.deepEqual((options?.runtimeConfig as any)?.toolSearch, { mode: "local" });
+      return {
+        sessionId: "session-test",
+        traceId: "trace-test",
+        runtime: {} as never,
+        submitPrompt: async (prompt: string) => ({
+          events: [],
+          projection: fakeProjection as never,
+          response: prompt,
+          traceId: "trace-test" as never,
+          turnId: "turn-test" as never,
+        }),
+      } as never;
+    },
+  });
+
+  assert.equal(exitCode, 0);
+  assert.equal(ctx.stdout.output(), "hello toolsearch\n");
+});
+
+test("defaults --toolsearch-mode to off and rejects native", async () => {
+  const defaultCtx = createContext(["--prompt", "hello default"]);
+  const defaultExit = await run(defaultCtx, {
+    ...createPromptDeps(),
+    createQuinApp: (options) => {
+      assert.equal((options?.runtimeConfig as any)?.toolSearch, undefined);
+      return {
+        sessionId: "session-test",
+        traceId: "trace-test",
+        runtime: {} as never,
+        submitPrompt: async (prompt: string) => ({
+          events: [],
+          projection: fakeProjection as never,
+          response: prompt,
+          traceId: "trace-test" as never,
+          turnId: "turn-test" as never,
+        }),
+      } as never;
+    },
+  });
+  assert.equal(defaultExit, 0);
+
+  for (const mode of ["native", "typo"]) {
+    const rejected = createContext(["--toolsearch-mode", mode, "--prompt", "hello"]);
+    const exitCode = await run(rejected, createPromptDeps());
+    assert.equal(exitCode, 1);
+    assert.match(rejected.stderr.output(), /--toolsearch-mode must be one of auto, local, off/);
+  }
+});
+
+test("rejects --toolsearch-mode outside prompt, target, or TUI commands", async () => {
+  const ctx = createContext(["doctor", "--toolsearch-mode", "local"]);
+  const exitCode = await run(ctx, createPromptDeps());
+  assert.equal(exitCode, 1);
+  assert.match(
+    ctx.stderr.output(),
+    /--toolsearch-mode can only be used with --prompt, --target, or tui/,
+  );
+});
+
 test("passes --disallowedTools into headless runtime config", async () => {
   const ctx = createContext([
     "--prompt",

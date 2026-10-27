@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { quinPluginStoreListingSchema } from "@quin/shared";
 import { describeMarketplacePlugin } from "../src/plugins/index.js";
 import {
   loadMarketplaceManifestSync,
@@ -52,6 +53,7 @@ describe("marketplace store listing", () => {
             examplePrompts: ["Try the example"],
             examplePrompts_i18n: { "zh-CN": ["试试这个示例"] },
             requiresPaidPlan: true,
+            publisherType: "community",
             source: {
               source: "url",
               type: "zip",
@@ -68,6 +70,7 @@ describe("marketplace store listing", () => {
             // requiresPaidPlan 只认布尔 true：歧义写法按无需套餐处理。
             name: "ambiguous-plan-plugin",
             requiresPaidPlan: "true",
+            publisherType: "Community",
             source: { source: "github", repo: "acme/ambiguous" },
           },
         ],
@@ -86,6 +89,7 @@ describe("marketplace store listing", () => {
       descriptionI18n: { "zh-CN": "一个最小模板插件" },
       icon: "https://cdn-zcode.z.ai/icons/example.png",
       category: "template",
+      publisherType: "community",
       author: "Z.ai",
       authorUrl: "https://z.ai",
       homepage: "https://z.ai/plugins/example",
@@ -101,6 +105,7 @@ describe("marketplace store listing", () => {
     expect(bare?.listing).toBeUndefined();
 
     const ambiguous = manifest?.plugins.find((entry) => entry.name === "ambiguous-plan-plugin");
+    // publisherType 只认两个小写合法值，写错按未声明处理（不阻断条目本身）。
     expect(ambiguous?.listing).toBeUndefined();
   });
 
@@ -113,6 +118,21 @@ describe("marketplace store listing", () => {
     expect(normalizeAuthorValue("   ")).toBeUndefined();
     expect(normalizeAuthorValue(42)).toBeUndefined();
     expect(parseEntryStoreListing({ name: "x", author: "Acme" })).toEqual({ author: "Acme" });
+  });
+
+  it("parses publisherType only for the two supported marketplace values", () => {
+    expect(parseEntryStoreListing({ name: "x", publisherType: "official" })).toEqual({
+      publisherType: "official",
+    });
+    expect(parseEntryStoreListing({ name: "x", publisherType: "community" })).toEqual({
+      publisherType: "community",
+    });
+    expect(parseEntryStoreListing({ name: "x", publisherType: "vendor" })).toBeUndefined();
+    expect(parseEntryStoreListing({ name: "x", publisherType: 42 })).toBeUndefined();
+    // 协议 schema 是 .strict() 的：listing 新增字段必须同步，否则解析出的目录条目会在协议边界抛错。
+    expect(quinPluginStoreListingSchema.parse({ publisherType: "community" })).toEqual({
+      publisherType: "community",
+    });
   });
 
   it("returns manifest display metadata from describeMarketplacePlugin for installed plugins", async () => {
@@ -157,6 +177,66 @@ describe("marketplace store listing", () => {
       authorUrl: "https://acme.dev",
       homepage: "https://acme.dev/hello",
       version: "1.2.3",
+    });
+  });
+
+  // Task 1.7：详情读取不再整体持 storage lock，只有 manifest 懒加载写入才进锁。
+  describe("describeMarketplacePlugin write lock", () => {
+    async function writeMarketplaceManifest(storageRoot: string): Promise<void> {
+      const marketplaceDir = join(storageRoot, "marketplaces", "hello-market");
+      await mkdir(marketplaceDir, { recursive: true });
+      await writeFile(
+        join(marketplaceDir, "marketplace.json"),
+        JSON.stringify({
+          name: "hello-market",
+          plugins: [
+            {
+              name: "other-plugin",
+              source: { source: "github", repo: "acme/other-plugin" },
+            },
+          ],
+        }),
+      );
+    }
+
+    it("does not take the write lock when the manifest is already cached", async () => {
+      const storageRoot = await makeStorageRoot("quin-describe-lock-cached-");
+      await writeMarketplaceManifest(storageRoot);
+
+      let lockCalls = 0;
+      const result = await describeMarketplacePlugin({
+        marketplace: "hello-market",
+        name: "hello",
+        storageRoot,
+        withWriteLock: (write) => {
+          lockCalls += 1;
+          return write();
+        },
+      });
+
+      expect(lockCalls).toBe(0);
+      // 走完 manifest 阶段才会报 plugin_not_found；若仍报 marketplace_invalid 说明没读到 manifest。
+      expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain("plugin_not_found");
+    });
+
+    it("takes the write lock exactly once when the manifest is missing", async () => {
+      const storageRoot = await makeStorageRoot("quin-describe-lock-missing-");
+
+      let lockCalls = 0;
+      const result = await describeMarketplacePlugin({
+        marketplace: "missing-market",
+        name: "hello",
+        storageRoot,
+        withWriteLock: (write) => {
+          lockCalls += 1;
+          return write();
+        },
+      });
+
+      expect(lockCalls).toBe(1);
+      expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+        "plugin_marketplace_invalid",
+      );
     });
   });
 });

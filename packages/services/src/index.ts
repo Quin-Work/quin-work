@@ -183,6 +183,7 @@ export type {
   QuinAgentAttachmentTerminalParams,
   QuinAgentCreateSessionParams,
   QuinAgentCuaPermissionObservation,
+  QuinAgentPluginUiToolResult,
   QuinAgentInitializeResult,
   QuinAgentStorageStartupSnapshot,
   QuinAgentRuntimeLifecycleEvent,
@@ -555,3 +556,17 @@ export { createHighspeedMockTransport } from "./highspeed/highspeedMockTransport
 
 export { IGenUiService } from "./gen-ui/contract.js";
 export type { GenUiPrepareParams } from "./gen-ui/contract.js";
+
+// 项目组织态 DTO：UI 侧栏与 Host 共用同一份投影口径。
+// 只导出类型与冻结常量——实现（SQLite 写入）在 `#src/project-storage`，不进浏览器入口。
+export {
+  LEGACY_SINGLE_ROOT_PROJECT_PREFIX,
+  type ProjectDirectories,
+  type ProjectRepositoryContract,
+  type ProjectRoot,
+  type ProjectTask,
+  type ProjectTaskRef,
+  type ProjectTree,
+  type SaveProjectInput,
+  type VirtualProject,
+} from "./project-storage/contract.js";

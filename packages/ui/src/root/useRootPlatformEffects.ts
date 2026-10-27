@@ -1,6 +1,7 @@
 /* oxlint-disable eslint(max-lines) -- 平台事件和分享导入共用同一生命周期。 */
 import { useEffect, useRef, useState } from "react";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
+import { useQuinStoreWithDefault } from "@/store/StoreProvider.js";
 import type { IPlatformService } from "@quin/shared";
 import { isWorkspaceTab, type TabStoreState, type WindowTabState } from "@/store/tabStore.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
@@ -89,6 +90,13 @@ export function useRootPlatformEffects({
   isRestoringOAuthSession: boolean;
 }) {
   const didBootstrapInitialWorkspaceRef = useRef(false);
+  // 任务通知开关同时门控任务栏/托盘角标：关掉通知 = 连常驻提醒一起关闭
+  // （同步 0 清空角标），侧栏蓝点作为应用内状态不受影响。
+  // 用容错版 hook：宿主无 StoreProvider（内嵌视图/单测）时按默认开启降级。
+  const notificationEnabled = useQuinStoreWithDefault(
+    (state) => state.notificationEnabled,
+    true,
+  );
   const baseServices = useOptionalBaseWorkspaceServices();
   const pendingShareImportRef = useRef<ShareImportIntent | null>(null);
   const [shareImportRevision, setShareImportRevision] = useState(0);
@@ -613,8 +621,9 @@ export function useRootPlatformEffects({
   useEffect(() => {
     // Dock badge 一期只统计“后台完成后还没点开”的 task 数。
     // 失败态红点和 permission tag 仍留在各自 UI 语义里，避免把平台徽标混成泛化告警数。
-    platform.syncWindowUnreadCount(totalUnreadTaskCount);
-  }, [platform, totalUnreadTaskCount]);
+    // 关闭通知时传 0：跨窗口广播 notificationEnabled 后角标需要立刻消失。
+    platform.syncWindowUnreadCount(notificationEnabled ? totalUnreadTaskCount : 0);
+  }, [notificationEnabled, platform, totalUnreadTaskCount]);
 
   const activeTabId = useTabStore((state: TabStoreState) => state.activeTabId);
   const activeTabCandidate = useTabStore((state: TabStoreState) =>

@@ -11,6 +11,7 @@ import {
   formatCanonicalPluginName,
   formatCanonicalMarketplaceName,
   groupItemsByCategory,
+  isItemBusy,
   resolveItemDisplayName,
   resolvePluginDisplayName,
   resolveUniquePluginListingByName,
@@ -569,6 +570,48 @@ describe("pluginStoreListing", () => {
       "quin-plugins-test",
       "never-refreshed",
     ]);
+  });
+});
+
+describe("isItemBusy", () => {
+  const itemB = {
+    id: "b@quin-plugins-official",
+    name: "b",
+    marketplace: "quin-plugins-official",
+  };
+  const itemA = {
+    id: "a@quin-plugins-official",
+    name: "a",
+    marketplace: "quin-plugins-official",
+  };
+
+  it("keeps other plugins operable while one plugin is installing", () => {
+    const installingA = {
+      operationId: "plugin:install:a@quin-plugins-official",
+      togglingPluginId: null,
+    };
+    expect(isItemBusy(itemA, installingA)).toBe(true);
+    expect(isItemBusy(itemB, installingA)).toBe(false);
+    expect(
+      isItemBusy(itemB, { operationId: "plugin:update:a@quin-plugins-official", togglingPluginId: null }),
+    ).toBe(false);
+  });
+
+  it.each([
+    "plugin:install:b@quin-plugins-official",
+    "plugin:restore:b@quin-plugins-official",
+    "plugin:uninstall:b@quin-plugins-official",
+    "plugin:update:b@quin-plugins-official",
+    "plugin:reset-config:b@quin-plugins-official",
+    "plugin:configure:b@quin-plugins-official",
+  ])("blocks the same plugin's controls while %s runs", (operationId) => {
+    expect(isItemBusy(itemB, { operationId, togglingPluginId: null })).toBe(true);
+    expect(isItemBusy(itemB, { operationId: null, togglingPluginId: null })).toBe(false);
+  });
+
+  it("treats the enable toggle as same-plugin work only", () => {
+    expect(isItemBusy(itemB, { operationId: null, togglingPluginId: itemB.id })).toBe(true);
+    expect(isItemBusy(itemB, { operationId: null, togglingPluginId: itemA.id })).toBe(false);
   });
 });
 

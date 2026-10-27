@@ -19,6 +19,7 @@ import type {
   HookRunResult,
   MessageId,
   MessagePart,
+  ModelSelection,
   QueryId,
   SessionEvent,
   SessionGoal,
@@ -68,10 +69,16 @@ import { scheduleProjectMemoryExtraction } from "../helpers/project-memory-extra
 import { appendBrowserTurnScreenshot } from "./browser-turn-screenshot.js";
 import { clearBrowserTurnState } from "../../repl/browser-turn-state.js";
 import {
+  acceptSubmissionModelSelection,
+  captureHighspeedFallbackSelection,
   applySubmissionExecutionState,
   createTurnModel,
   resolveExecutionModelRetryBudget,
 } from "./turn-model.js";
+import {
+  matchExecutionSelectionCreationFallback,
+  resolveExecutionFallbackCandidates,
+} from "./turn-execution-fallback.js";
 import { rebuildContextPrefix } from "./context-refresh.js";
 
 const TARGET_RUN_HEARTBEAT_MS = 15_000;
@@ -82,8 +89,25 @@ export async function executeTurn(
   attachments?: TurnState["attachments"],
   options?: ExecuteTurnOptions,
 ): Promise<TurnResult> {
+  if (options?.modelExecution) {
+    options = {
+      ...options,
+      modelExecution: captureHighspeedFallbackSelection(this, options.modelExecution),
+    };
+  }
   return await enqueueCancellableRuntimeCommand<TurnResult, PromptRuntimeCommand>(this, {
     abortSignal: options?.abortSignal,
+    onCommandAccepted: () => {
+      // 原始 executeTurn 与协议 admission 共用接纳语义；Loop 开始后不再倒写旧选择。
+      void acceptSubmissionModelSelection(
+        this,
+        options?.intent,
+        options?.traceContext ?? this.rootTraceContext,
+        options?.modelExecution,
+      ).catch((error) => {
+        this.logger?.warn("Accepted model selection projection failed", { error: String(error) });
+      });
+    },
     createCommand: ({ reject, resolve }) => ({
       attachments,
       createdAt: new Date(),
@@ -110,6 +134,12 @@ export async function executeTurnCommand(
   // 初始化期间发生的切模会越过 admission 边界，错误影响已经开始的 Turn。
   // 这里在任何 await 之前冻结本轮事实；后续配置变化只作用于下一轮。
   const admittedModelSelection = options?.intent?.modelSelection ?? this.getSessionModelSelection();
+  // 加速轮期间新输入可以更新 Session 续跑选择；卡过期必须回到本轮启动时的普通模型。
+  const highspeedFallbackSelection = options?.modelExecution?.selectionFallback
+    ? structuredClone(
+        options.modelExecution.highspeedFallbackSelection ?? this.getSessionModelSelection(),
+      )
+    : undefined;
   const admittedOutputStyle = this.config.outputStyle;
   const compactInstructions = parseCompactCommand(input);
   const rewindCommand = parseRewindCommand(input);
@@ -174,6 +204,16 @@ export async function executeTurnCommand(
       const executionStartedAt = performance.timeOrigin + performance.now();
       throwIfTurnAborted(turnAbortSignal);
       let admittedModel;
+      // 创建期退回成功后不再把加速声明带进 Loop，避免请求期二次退回。
+      let creationFallback:
+        | {
+            reason: "highspeed_selection_unavailable";
+            fromModelSelection: ModelSelection;
+            toModelSelection: ModelSelection;
+          }
+        | undefined;
+      let effectiveExecutionSelection = options?.intent?.modelSelection;
+      let effectiveRequestDependencies = options?.modelExecution?.requestDependencies;
       try {
         admittedModel =
           rewindCommand === null
@@ -188,22 +228,111 @@ export async function executeTurnCommand(
               })
             : undefined;
       } catch (error) {
-        // 同步滞后/模型失效可在内层 Turn try 之前创建失败。只写日志会让已接纳输入
-        // 没有终态、桌面与手机都看不到错误；复用 outcome，不等待同步、不改原选择。
-        turnFailureHandled = true;
-        const coreError = createTurnFailureError(error, turnAbortSignal, "Model creation failed");
-        await appendTurnOutcomeEvent(this, {
-          coreError,
-          events,
-          durationMs: Date.now() - turnStartedAtMs,
-          turnPhase: "model_creation",
-          inputId: options?.inputId,
-          traceContext: turnTraceContext,
-          fallbackMessage: "Model creation failed",
-          logEvent: "turn.failed",
-          logLabel: "Turn",
+        let reportedCreationError = error;
+        let creationFallbackUnavailable = false;
+        const creationFallbackMatch = matchExecutionSelectionCreationFallback({
+          error,
+          selection: admittedModelSelection,
+          selectionFallback: options?.modelExecution?.selectionFallback,
+          selectionScope: options?.modelExecution?.selectionScope,
         });
-        throw coreError;
+        const selectionFallback = options?.modelExecution?.selectionFallback;
+        if (creationFallbackMatch && admittedModelSelection && selectionFallback) {
+          const skippedCandidates: Array<{
+            source: string;
+            providerId: string;
+            modelId: string;
+            error: string;
+          }> = [];
+          const candidates = resolveExecutionFallbackCandidates({
+            declaredTarget: selectionFallback.target,
+            executionProviderId: admittedModelSelection.providerId,
+            sessionSelection: highspeedFallbackSelection,
+          });
+          for (const candidate of candidates) {
+            try {
+              admittedModel = createTurnModel(this, { selection: candidate.selection });
+              effectiveExecutionSelection = candidate.selection;
+              effectiveRequestDependencies = undefined;
+              creationFallback = {
+                reason: creationFallbackMatch.reason,
+                fromModelSelection: admittedModelSelection,
+                toModelSelection: candidate.selection,
+              };
+              this.logger?.warn(
+                "Execution model selection was unavailable; falling back before the request",
+                {
+                  ...traceContextToLogContext(turnTraceContext),
+                  event: "model.execution_selection.creation_fallback",
+                  module: "core.runtime",
+                  status: "completed",
+                  reason: creationFallbackMatch.reason,
+                  fromProviderId: admittedModelSelection.providerId,
+                  fromModelId: admittedModelSelection.modelId,
+                  toProviderId: candidate.selection.providerId,
+                  toModelId: candidate.selection.modelId,
+                  toSource: candidate.source,
+                  ...(skippedCandidates.length > 0 ? { skippedCandidates } : {}),
+                  errorMessage: error instanceof Error ? error.message : String(error),
+                },
+              );
+              break;
+            } catch (fallbackError) {
+              // Highspeed 已确认不可用后，若普通模型也无法创建，用户应看到可操作的普通模型错误，
+              // 不能继续暴露隐藏执行 Provider 的 Registry 错误。
+              reportedCreationError = fallbackError;
+              skippedCandidates.push({
+                source: candidate.source,
+                providerId: candidate.selection.providerId,
+                modelId: candidate.selection.modelId,
+                error:
+                  fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+              });
+            }
+          }
+          if (!creationFallback) {
+            creationFallbackUnavailable = true;
+            this.logger?.warn(
+              "Execution model selection was unavailable and no fallback model could be created",
+              {
+                ...traceContextToLogContext(turnTraceContext),
+                event: "model.execution_selection.creation_fallback_unavailable",
+                module: "core.runtime",
+                status: "failed",
+                reason: creationFallbackMatch.reason,
+                fromProviderId: admittedModelSelection.providerId,
+                fromModelId: admittedModelSelection.modelId,
+                skippedCandidates,
+                errorMessage: error instanceof Error ? error.message : String(error),
+              },
+            );
+          }
+        }
+        // Bug 根因：Provider/Model 在 Registry 中短暂缺失时，旧逻辑在请求前直接结束 Turn，
+        // 请求期 selectionFallback 永远没有机会运行。成功创建声明目标后继续既有 Turn 主链。
+        if (!admittedModel) {
+          // 同步滞后/模型失效可在内层 Turn try 之前创建失败。只写日志会让已接纳输入
+          // 没有终态、桌面与手机都看不到错误；复用 outcome，不等待同步、不改原选择。
+          turnFailureHandled = true;
+          const coreError = createTurnFailureError(
+            reportedCreationError,
+            turnAbortSignal,
+            "Model creation failed",
+          );
+          await appendTurnOutcomeEvent(this, {
+            coreError,
+            events,
+            durationMs: Date.now() - turnStartedAtMs,
+            turnPhase: "model_creation",
+            inputId: options?.inputId,
+            highspeedFallbackUnavailable: creationFallbackUnavailable,
+            traceContext: turnTraceContext,
+            fallbackMessage: "Model creation failed",
+            logEvent: "turn.failed",
+            logLabel: "Turn",
+          });
+          throw coreError;
+        }
       }
       let phaseStartedAt = startTurnPhase("context_initialization");
       // 记忆检索（FR-18.M2）：用**本轮输入**做查询，取 top-k 片段替代"索引全文塞进上下文"。
@@ -339,6 +468,21 @@ export async function executeTurnCommand(
         traceContext: turnTraceContext,
       });
       completeTurnPhase("target_accounting", phaseStartedAt);
+      if (creationFallback) {
+        // 退回事实关联同一输入行：TurnStarted 与用户消息已在主链先行落库。
+        const fallbackEvent = this.createEvent(
+          SessionEventType.TurnExecutionModelFallback,
+          {
+            ...(options?.inputId ? { inputId: options.inputId } : {}),
+            reason: creationFallback.reason,
+            fromModelSelection: creationFallback.fromModelSelection,
+            toModelSelection: creationFallback.toModelSelection,
+          },
+          turnTraceContext,
+        );
+        await this.appendEvent(fallbackEvent, turnTraceContext);
+        events.push(fallbackEvent);
+      }
       if (startedTarget && this.sessionStore?.heartbeatTargetRun) {
         targetRunHeartbeat = setInterval(() => {
           void this.trackResidencyBlockingWork(
@@ -601,14 +745,18 @@ export async function executeTurnCommand(
             ? { modelSelectionScope: "execution" as const }
             : {}),
           // 加速卡在工具执行期间过期时，本轮不整体失败，改为退回 Session Selection 跑完。
-          ...(options?.modelExecution?.selectionFallback
-            ? { selectionFallback: options.modelExecution.selectionFallback }
+          // 创建期已退回时不再带声明，避免请求期二次退回。
+          ...(options?.modelExecution?.selectionFallback && !creationFallback
+            ? {
+                selectionFallback: options.modelExecution.selectionFallback,
+                highspeedFallbackSelection,
+              }
             : {}),
-          ...(options?.modelExecution?.subagents && options.intent?.modelSelection
+          ...(options?.modelExecution?.subagents && effectiveExecutionSelection
             ? {
                 subagentModelOverride: {
-                  selection: options.intent.modelSelection,
-                  requestDependencies: options.modelExecution.requestDependencies,
+                  selection: effectiveExecutionSelection,
+                  requestDependencies: effectiveRequestDependencies,
                   background: options.modelExecution.subagents.background,
                 },
               }
@@ -803,6 +951,7 @@ export async function executeTurnCommand(
           durationMs: Date.now() - turnMachine.state.startedAt.getTime(),
           turnPhase: turnMachine.state.phase,
           inputId: options?.inputId,
+          highspeedFallbackUnavailable: loopState?.highspeedFallbackUnavailable === true,
           traceContext: turnTraceContext,
           fallbackMessage: "Turn execution failed",
           logEvent: "turn.failed",

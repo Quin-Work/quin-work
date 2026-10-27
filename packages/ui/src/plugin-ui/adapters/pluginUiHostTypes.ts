@@ -59,7 +59,13 @@ export interface Page {
   visible: boolean;
   snapshot(): UsePluginUiHostResult;
   subscribe(listener: () => void): () => void;
+  /** 准入后立即启动；不依赖 React 锚点或后续 update。 */
+  start(): void;
   update(input: UsePluginUiHostInput): void;
+  /** 后台工具结果只更新页面工具数据，不覆盖尺寸、展示模式与交互回调。 */
+  updateToolFeed(
+    input: Pick<UsePluginUiHostInput, "toolCallId" | "toolInput" | "toolResult" | "toolCancelled">,
+  ): void;
   bind(node: HTMLElement, sidebar: boolean): () => void;
   busy(): boolean;
   running(): boolean;

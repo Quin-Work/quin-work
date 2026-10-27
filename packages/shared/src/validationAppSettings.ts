@@ -17,6 +17,7 @@ import { usageBudgetSettingsSchema } from "./usage-budget.js";
 import { usageRoutingSettingsSchema } from "./usage-routing.js";
 import { imageSafetySettingsSchema } from "./image-safety-settings.js";
 import { botNotificationSettingsSchema } from "./bot-notifications.js";
+import { appToolSearchModeSchema } from "./app-runtime-preferences.js";
 import { sandboxSettingsSchema } from "./sandbox.js";
 import {
   VOICE_AUTO_SEND_MODE_DEFAULT,
@@ -622,9 +623,11 @@ const appSettingsObjectSchema = z.object({
   // default 只对缺省字段生效，显式存过 false 的用户仍保持展示。
   computerUseComposerEntryHidden: z.boolean().default(true),
   taskAutoArchiveEnabled: z.boolean().default(false),
-  taskAutoArchiveOlderThanDays: z.number().int().positive().max(365).default(7),
+  taskAutoArchiveOlderThanDays: z.number().int().positive().max(365).default(30),
   closeToTrayOnWindows: z.boolean().default(true),
   desktopPetEnabled: z.boolean().default(true),
+  // 项目侧栏默认关闭：组织态数据面尚未接通，先保证现有侧栏行为不变。
+  projectSidebarEnabled: z.boolean().default(false),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().default(true),
   // default(false)：新装与存量用户首次启动都视为未归位，由 main 进程按平台决定是否迁移。
   closeToTrayLinuxMigrationInitialized: z.boolean().default(false),
@@ -655,6 +658,7 @@ const appSettingsObjectSchema = z.object({
   providerFamilyDomainUpdatedAt: z.number().int().nonnegative().optional(),
   providerFamilyDomainMigrated: z.boolean().default(false),
   nativeSearchEnhancementsEnabled: z.boolean().default(true),
+  toolSearchMode: appToolSearchModeSchema.default("off"),
   onboardingOccupation: appSettingsOccupationSchema.nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   // FR-18.M7：与 CLI 统一为默认开启（CLI 侧 `features.memory ?? true`）。
@@ -749,6 +753,7 @@ export const appSettingsPatchSchema = z.object({
   taskAutoArchiveOlderThanDays: z.number().int().positive().max(365).optional(),
   closeToTrayOnWindows: z.boolean().optional(),
   desktopPetEnabled: z.boolean().optional(),
+  projectSidebarEnabled: z.boolean().optional(),
   keepAwakeWhileRunning: z.boolean().optional(),
   autoLaunchOnStartup: z.boolean().optional(),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().optional(),
@@ -776,6 +781,7 @@ export const appSettingsPatchSchema = z.object({
   providerFamilyDomainUpdatedAt: z.number().int().nonnegative().optional(),
   providerFamilyDomainMigrated: z.boolean().optional(),
   nativeSearchEnhancementsEnabled: z.boolean().optional(),
+  toolSearchMode: appToolSearchModeSchema.optional(),
   onboardingOccupation: z
     .enum([
       "office",

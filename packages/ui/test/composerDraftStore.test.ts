@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  clearV4ComposerDraft,
   getV4ComposerDraftStorageKey,
   persistV4ComposerDraft,
   readV4ComposerDraft,
@@ -21,7 +20,7 @@ const storage = {
 const workspace = "/workspace";
 const read = (scope = "session-a") => readV4ComposerDraft(workspace, undefined, scope);
 
-describe("Composer Draft 持久选择", () => {
+describe("Composer Draft 只持久化文字草稿", () => {
   beforeEach(() => {
     values.clear();
     vi.stubGlobal("window", { localStorage: storage });
@@ -31,39 +30,72 @@ describe("Composer Draft 持久选择", () => {
     vi.restoreAllMocks();
   });
 
-  it("空文本仍保留 mode、选择；显式清理才删除 scope", () => {
-    persistV4ComposerDraft(workspace, undefined, "session-a", {
-      text: "",
-      mode: "edit",
+  it.each(["", " \n\t"])("TD01 空正文 %j 不因配置或元数据写盘", (text) => {
+    const write = vi.spyOn(storage, "setItem");
+    persistV4ComposerDraft(workspace, undefined, V4_DRAFT_SCOPE_ROOT, {
+      text,
+      mode: "yolo",
       modelSelection: selection,
+      editorStateJson: "{}",
     });
-    expect(read()).toMatchObject({ text: "", mode: "edit", modelSelection: selection });
-    clearV4ComposerDraft(workspace, undefined, "session-a");
-    expect(read()).toBeNull();
+    expect(read(V4_DRAFT_SCOPE_ROOT)).toBeNull();
+    expect(write).not.toHaveBeenCalled();
   });
 
-  it("初始化过的空选择持久保留，mode 区分它与旧文本草稿", () => {
-    persistV4ComposerDraft(workspace, undefined, "session-a", { text: "", mode: "build" });
-    expect(read()).toMatchObject({ text: "", mode: "build" });
+  it("TD04 删空后移除记录，保留其他 Session 的文字草稿", () => {
+    persistV4ComposerDraft(workspace, undefined, "other", { text: "keep", mode: "build" });
+    persistV4ComposerDraft(workspace, undefined, "session-a", { text: "draft", mode: "yolo" });
+    persistV4ComposerDraft(workspace, undefined, "session-a", { text: " ", mode: "yolo" });
+    expect(read()).toBeNull();
+    expect(read("other")?.text).toBe("keep");
+  });
+
+  it("CS08 读取不写盘，显式写入清理旧空白记录并保留有文字草稿", () => {
+    const key = getV4ComposerDraftStorageKey(workspace);
+    storage.setItem(
+      key,
+      JSON.stringify({
+        version: 1,
+        scopes: {
+          __draft__: { text: "", mode: "yolo", modelSelection: selection, updatedAt: 1 },
+          other: { text: "keep", mode: "build", updatedAt: 2 },
+        },
+      }),
+    );
+    const write = vi.spyOn(storage, "setItem");
+    const remove = vi.spyOn(storage, "removeItem");
+    expect(read(V4_DRAFT_SCOPE_ROOT)).toBeNull();
+    expect(write).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    persistV4ComposerDraft(workspace, undefined, V4_DRAFT_SCOPE_ROOT, { text: "" });
+    expect(JSON.parse(storage.getItem(key)!).scopes.__draft__).toBeUndefined();
+    expect(read("other")?.text).toBe("keep");
+  });
+
+  it("文字草稿保留已初始化的空选择", () => {
+    persistV4ComposerDraft(workspace, undefined, "session-a", { text: "draft", mode: "build" });
+    expect(read()).toMatchObject({ text: "draft", mode: "build" });
     expect(read()?.modelSelection).toBeUndefined();
   });
 
-  it("清空已发送文本不会删除执行选择", () => {
+  it("发送后清空正文也删除持久配置", () => {
     const draft = { text: "prompt", mode: "plan" as const, modelSelection: selection };
     persistV4ComposerDraft(workspace, undefined, "session-a", draft);
+    expect(read()).toMatchObject({ text: "prompt", mode: "build", planEnabled: true });
     persistV4ComposerDraft(workspace, undefined, "session-a", { ...draft, text: "" });
-    expect(read()).toMatchObject({
-      text: "",
-      mode: "build",
-      planEnabled: true,
-      modelSelection: selection,
-    });
+    expect(read()).toBeNull();
   });
 
   it("同路径不同远端与 Root/Session scope 互相隔离", () => {
-    persistV4ComposerDraft(workspace, "remote-a", V4_DRAFT_SCOPE_ROOT, { text: "", mode: "edit" });
-    persistV4ComposerDraft(workspace, "remote-b", V4_DRAFT_SCOPE_ROOT, { text: "", mode: "plan" });
-    persistV4ComposerDraft(workspace, "remote-a", "session-a", { text: "", mode: "yolo" });
+    persistV4ComposerDraft(workspace, "remote-a", V4_DRAFT_SCOPE_ROOT, {
+      text: "draft",
+      mode: "edit",
+    });
+    persistV4ComposerDraft(workspace, "remote-b", V4_DRAFT_SCOPE_ROOT, {
+      text: "draft",
+      mode: "plan",
+    });
+    persistV4ComposerDraft(workspace, "remote-a", "session-a", { text: "draft", mode: "yolo" });
     expect(readV4ComposerDraft("/other-path", "remote-a", V4_DRAFT_SCOPE_ROOT)?.mode).toBe("edit");
     expect(readV4ComposerDraft(workspace, "remote-b", V4_DRAFT_SCOPE_ROOT)).toMatchObject({
       mode: "build",
@@ -75,7 +107,7 @@ describe("Composer Draft 持久选择", () => {
 
   it("冷启动初始化 Root scope 时保留已有 Session scope", () => {
     persistV4ComposerDraft(workspace, undefined, "session-a", {
-      text: "",
+      text: "draft",
       mode: "edit",
       modelSelection: {
         providerId: "e2e-deepseek",
@@ -84,7 +116,7 @@ describe("Composer Draft 持久选择", () => {
       },
     });
     persistV4ComposerDraft(workspace, undefined, V4_DRAFT_SCOPE_ROOT, {
-      text: "",
+      text: "draft",
       mode: "build",
       modelSelection: {
         providerId: "e2e-deepseek",
@@ -110,6 +142,7 @@ describe("Composer Draft 持久选择", () => {
             updatedAt: 2,
           },
           invalid: { text: 42, mode: "edit", updatedAt: 3 },
+          legacyEmpty: { text: "", mode: "yolo", modelSelection: selection, updatedAt: 4 },
         },
       }),
     );
@@ -120,13 +153,38 @@ describe("Composer Draft 持久选择", () => {
     });
     expect(read()?.mode).toBe("edit");
     expect(read("invalid")).toBeNull();
+    // 旧版本空草稿只过滤，不再阻挡默认值。
+    expect(read("legacyEmpty")).toBeNull();
+  });
+
+  it("旧事件消费字段与初始化标记不再参与文字恢复", () => {
+    storage.setItem(
+      getV4ComposerDraftStorageKey(workspace),
+      JSON.stringify({
+        version: 1,
+        scopes: {
+          "session-a": {
+            text: "keep",
+            mode: "build",
+            initializeFromNewTask: true,
+            lastPermissionGrantId: "old",
+            lastPlanTransitionId: "old",
+            updatedAt: 1,
+          },
+        },
+      }),
+    );
+    expect(read()).toEqual({ text: "keep", mode: "build", planEnabled: false, updatedAt: 1 });
   });
 
   it("长期使用的模型选择不会因 scope 数量被静默淘汰", () => {
     let now = 0;
     vi.spyOn(Date, "now").mockImplementation(() => ++now);
     for (let index = 0; index < 501; index++) {
-      persistV4ComposerDraft(workspace, undefined, `scope-${index}`, { text: "", mode: "build" });
+      persistV4ComposerDraft(workspace, undefined, `scope-${index}`, {
+        text: "draft",
+        mode: "build",
+      });
       if (index === 50 || index === 499) expect(read("scope-0")).not.toBeNull();
     }
     expect(read("scope-0")).not.toBeNull();

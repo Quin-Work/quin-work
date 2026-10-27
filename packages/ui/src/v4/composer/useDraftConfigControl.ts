@@ -1,13 +1,11 @@
-import { applyComposerPermissionGrant } from "@/v4/composer/composerPermissionGrant.js";
 /* eslint-disable max-lines -- Composer 草稿 owner 同时收口选择、正文与提交生命周期，保持单一状态边界。 */
-// Composer 的模式/模型选择与正文使用同一 scope 草稿；Session 只提供一次初始化种子。
+// 当前编辑由 Composer 持有；进入已有 Session 从当前快照恢复权限/Plan，在线只响应新变化。
 // 菜单点击立即保存 Renderer 意图，Prewarm 与 Submission 只消费它，不反向覆盖。
 //
 // Workspace presentation 水合只提供 mode 与 slash commands；模型候选、能力和首选值
 // 统一来自目标 Host ModelSelectionView。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QUIN_AGENT_PROVIDER, resolveExecutionState } from "@quin/shared";
-import { applyComposerPlanTransition } from "@/v4/composer/composerPlanTransition.js";
 import type {
   QuinConfigOption,
   ModelSelection,
@@ -26,7 +24,11 @@ import { prepareWorkspaceWithQuinSessionService } from "@/hooks/useWorkspacePrep
 import { useQuinSessionService } from "@/hooks/useQuinSessionService.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { parseModelPickerValue } from "@/lib/quinSessionProjection.js";
-import { initializeNewTaskDraft } from "@/v4/composer/newTaskDraft.js";
+import {
+  peekImportedSessionDraftConfig,
+  consumeImportedSessionDraftConfig,
+  initializeNewTaskDraft,
+} from "@/v4/composer/newTaskDraft.js";
 import {
   clearV4ComposerDraft,
   persistV4ComposerDraft,
@@ -99,6 +101,15 @@ export interface DraftConfigControl {
   handleDraftSwitchMode: (mode: string) => void;
 }
 
+interface ComposerState {
+  scopeKey: string;
+  workspaceKey: string;
+  draft: V4ComposerDraft;
+  initialization: "new-task" | "session" | "promotion";
+  observedConfig?: { permissionGrantId?: string; planTransitionId?: string };
+  promotedSessionId?: string;
+}
+
 export function useDraftConfigControl(params: {
   workspacePath: string;
   workspaceIdentity?: string;
@@ -126,19 +137,43 @@ export function useDraftConfigControl(params: {
   const { settings: sharedSettings } = useSettings();
   const appFollowupMode = resolveAppFollowupMode(sharedSettings);
   const scopeId = sessionId ?? V4_DRAFT_SCOPE_ROOT;
-  const scopeKey = JSON.stringify([workspaceKey, scopeId]);
-  const loadedScope = useMemo(
-    () => ({
-      scopeKey,
-      draft: readV4ComposerDraft(workspacePath, workspaceIdentity, scopeId) ?? {
-        text: "",
-        updatedAt: 0,
-      },
-    }),
-    [scopeKey],
+  const draftFocusVersion = useQuinSessionStore((state) =>
+    sessionId === null ? (state.workspaces[workspaceKey]?.draftFocusVersion ?? 0) : 0,
   );
+  // 显式 New Task 可复用同一个 pane：无文字时必须重新取 Recent，不能只清磁盘留旧内存。
+  const scopeKey = JSON.stringify([
+    workspaceKey,
+    scopeId,
+    sessionId === null ? draftFocusVersion : 0,
+  ]);
+  const loadedScope = useMemo<ComposerState>(() => {
+    const saved = readV4ComposerDraft(workspacePath, workspaceIdentity, scopeId);
+    // 首次分享导入的初始化配置只在内存交付一次，不存在的会话 scope 没有文字草稿。
+    const importedConfig = sessionId
+      ? peekImportedSessionDraftConfig(workspacePath, workspaceIdentity, sessionId)
+      : undefined;
+    return {
+      scopeKey,
+      workspaceKey,
+      draft: saved ?? { text: "", updatedAt: 0, ...importedConfig },
+      initialization:
+        sessionId === null || (!saved && importedConfig !== undefined) ? "new-task" : "session",
+    };
+  }, [scopeKey]);
   const [storedState, setStoredState] = useState(loadedScope);
-  let currentState = storedState.scopeKey === scopeKey ? storedState : loadedScope;
+  // 首发是同一 pane 的地址迁移，保持其间的新编辑；换页或卸载不保留第二份配置。
+  let currentState: ComposerState =
+    storedState.scopeKey === scopeKey
+      ? storedState
+      : storedState.workspaceKey === workspaceKey && storedState.promotedSessionId === sessionId
+        ? {
+            ...storedState,
+            scopeKey,
+            initialization: "promotion",
+            observedConfig: undefined,
+            promotedSessionId: undefined,
+          }
+        : loadedScope;
   let draft = currentState.draft;
   const modelSelectionRead = useModelSelectionServiceView(
     modelSelectionService,
@@ -150,25 +185,51 @@ export function useDraftConfigControl(params: {
   );
   const modelSelectionView =
     modelSelectionRead.state.status === "ready" ? modelSelectionRead.state.view : null;
-  const initializeAsNewTask = sessionId === null || draft.initializeFromNewTask === true;
-  if (!draft.mode && (initializeAsNewTask ? modelSelectionView !== null : sessionConfig != null)) {
-    const mode = submissionModeSchema.safeParse(sessionConfig?.mode);
+  if (currentState.initialization === "new-task" && !draft.mode && modelSelectionView) {
     // Recent 是初始化原意图，不先按旧 Provider 是否仍在候选中删掉；下一次输入读取
     // 由同一解析入口对应当前账号，或暂时留空。否则冷启动会绕过统一账号对应规则。
-    // mode 是已初始化标记：历史恢复给出的空选择也是确定结果，后续 Snapshot 不得填满。
-    draft =
-      initializeAsNewTask && modelSelectionView
-        ? initializeNewTaskDraft(draft, workspacePath, workspaceIdentity, modelSelectionView)
-        : {
-            ...draft,
-            mode: mode.success && mode.data !== "plan" ? mode.data : "build",
-            planEnabled: resolveExecutionState(sessionConfig ?? {}).planEnabled,
-            modelSelection: sessionConfig?.modelSelection,
-          };
+    draft = initializeNewTaskDraft(draft, workspacePath, workspaceIdentity, modelSelectionView);
   }
-  if (sessionConfig) {
-    draft = applyComposerPlanTransition(draft, sessionConfig.planTransition);
-    draft = applyComposerPermissionGrant(draft, sessionConfig.permissionGrant);
+  if (sessionId && sessionConfig) {
+    const previous = currentState.observedConfig;
+    const observedConfig = {
+      permissionGrantId: sessionConfig.permissionGrant?.interactionId,
+      planTransitionId: sessionConfig.planTransition?.toolCallId,
+    };
+    const firstSnapshot = !previous;
+    const mode = submissionModeSchema.safeParse(sessionConfig.mode);
+    const currentMode = mode.success && mode.data !== "plan" ? mode.data : "build";
+    const currentPlan = resolveExecutionState(sessionConfig).planEnabled;
+    if (firstSnapshot && currentState.initialization === "session") {
+      // 历史授权曾被当成新指令重放，覆盖最新确认模式。恢复直接采用当前事实，文字只恢复模型。
+      draft = {
+        ...draft,
+        mode: currentMode,
+        planEnabled: currentPlan,
+        modelSelection: draft.mode ? draft.modelSelection : sessionConfig.modelSelection,
+      };
+    } else if (previous) {
+      // 只处理本次打开后出现的新关联；使用最新快照值，不能从历史事件推导固定 yolo/Plan。
+      const permissionChanged =
+        observedConfig.permissionGrantId &&
+        observedConfig.permissionGrantId !== previous.permissionGrantId;
+      const planChanged =
+        observedConfig.planTransitionId &&
+        observedConfig.planTransitionId !== previous.planTransitionId;
+      if (permissionChanged || planChanged)
+        draft = {
+          ...draft,
+          ...(permissionChanged ? { mode: currentMode } : {}),
+          ...(planChanged ? { planEnabled: currentPlan } : {}),
+        };
+    }
+    if (
+      firstSnapshot ||
+      observedConfig.permissionGrantId !== previous.permissionGrantId ||
+      observedConfig.planTransitionId !== previous.planTransitionId
+    ) {
+      currentState = { ...currentState, observedConfig };
+    }
   }
   if (draft !== currentState.draft) currentState = { ...currentState, draft };
   if (currentState !== storedState) setStoredState(currentState);
@@ -181,33 +242,75 @@ export function useDraftConfigControl(params: {
     : draft.modelSelection;
   const draftConfig = useMemo<Partial<SessionConfigState>>(
     () => ({
-      mode: draft.mode,
+      // 已有 Session 的首份 Snapshot 尚未到达时，不提供可能过期的权限给提交。
+      mode:
+        currentState.initialization === "session" && !currentState.observedConfig
+          ? undefined
+          : draft.mode,
       planEnabled: draft.planEnabled ?? false,
       modelSelection: effectiveSelection,
       provider: effectiveSelection?.providerId ?? "",
       model: effectiveSelection?.modelId ?? "",
       thought: effectiveSelection?.options?.reasoningLevel ?? "",
     }),
-    [draft.mode, draft.planEnabled, effectiveSelection],
+    [
+      draft.mode,
+      draft.planEnabled,
+      effectiveSelection,
+      currentState.initialization,
+      currentState.observedConfig,
+    ],
   );
   const draftConfigRef = useRef(draftConfig);
   draftConfigRef.current = draftConfig;
+  const persistDraft = useCallback(
+    (value: V4ComposerDraft) =>
+      persistV4ComposerDraft(
+        workspacePath,
+        workspaceIdentity,
+        // 首发已绑定但 React 尚未切换地址时，新输入也属于已创建的会话。
+        stateRef.current.promotedSessionId ?? scopeId,
+        value,
+      ),
+    [workspacePath, workspaceIdentity, scopeId],
+  );
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (sessionId)
+      consumeImportedSessionDraftConfig(workspacePath, workspaceIdentity, sessionId);
+  }, [sessionId, workspacePath, workspaceIdentity]);
+  const isCurrentScope = useCallback(
+    () =>
+      mountedRef.current &&
+      stateRef.current.scopeKey === scopeKey &&
+      (sessionId !== null ||
+        (useQuinSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+          .draftFocusVersion ?? 0) === draftFocusVersion),
+    [scopeKey, sessionId, workspacePath, workspaceIdentity, draftFocusVersion],
+  );
   const lastPersistedDraftRef = useRef<V4ComposerDraft | null>(null);
   useEffect(() => {
     if (
-      (draft.mode || draft.initializeFromNewTask) &&
+      draft.mode &&
       draft !== lastPersistedDraftRef.current &&
       stateRef.current.draft === draft &&
       stateRef.current.scopeKey === scopeKey
     ) {
-      persistV4ComposerDraft(workspacePath, workspaceIdentity, scopeId, draft);
+      // 存储层只接受非空白正文；空白页的初始化配置留在内存。
+      persistDraft(draft);
       lastPersistedDraftRef.current = draft;
     }
-  }, [draft, scopeKey]);
+  }, [draft, scopeKey, persistDraft]);
   const updateComposerDraft = useCallback(
     (update: (current: V4ComposerDraft) => V4ComposerDraft) => {
       // 旧 scope 的延迟编辑器回调不能写入刚切换到的会话。
-      if (stateRef.current.scopeKey !== scopeKey) return;
+      if (!isCurrentScope()) return;
       const previous = stateRef.current.draft;
       const next = update(previous);
       const nextState = { ...stateRef.current, draft: next };
@@ -225,10 +328,10 @@ export function useDraftConfigControl(params: {
         thought: selection?.options?.reasoningLevel ?? "",
       };
       setStoredState(nextState);
-      persistV4ComposerDraft(workspacePath, workspaceIdentity, scopeId, next);
+      persistDraft(next);
       lastPersistedDraftRef.current = next;
     },
-    [scopeKey, workspacePath, workspaceIdentity, scopeId],
+    [isCurrentScope, persistDraft],
   );
   const updateDraftConfig = useCallback(
     (update: (current: Partial<SessionConfigState>) => Partial<SessionConfigState>) => {
@@ -238,10 +341,8 @@ export function useDraftConfigControl(params: {
         ...current,
         mode: mode.success ? mode.data : current.mode,
         modelSelection: next.modelSelection,
-        // 用户已经显式改选，不能再由导入时等待的默认初始化覆盖。
-        ...(current.initializeFromNewTask
-          ? { mode: mode.success ? mode.data : "build", initializeFromNewTask: undefined }
-          : {}),
+        // 导入等待目录期间的显式选择也是有效选择，不能再被默认初始化覆盖。
+        ...(current.mode ? {} : { mode: mode.success ? mode.data : "build" }),
       }));
     },
     [updateComposerDraft],
@@ -291,23 +392,17 @@ export function useDraftConfigControl(params: {
   );
   const replaceComposerDraft = useCallback(
     (replacement: Omit<V4ComposerDraft, "updatedAt">) => {
-      // 撤回编辑替换正文/配置，但不能忘记已经消费的授权，否则旧快照会再次覆盖新选择。
-      updateComposerDraft((current) => ({
-        ...replacement,
-        lastPermissionGrantId: current.lastPermissionGrantId,
-        updatedAt: Date.now(),
-      }));
+      updateComposerDraft(() => ({ ...replacement, updatedAt: Date.now() }));
     },
     [updateComposerDraft],
   );
 
   const promoteComposerDraft = useCallback(
     (createdSessionId: string) => {
-      if (stateRef.current.scopeKey !== scopeKey || scopeId !== V4_DRAFT_SCOPE_ROOT) return;
+      if (!isCurrentScope() || scopeId !== V4_DRAFT_SCOPE_ROOT) return;
       const targetSessionId = createdSessionId.trim();
       if (!targetSessionId) return;
-      // 首发成功曾直接删除 Root scope，真实 Session 没有 Composer Draft，
-      // 重挂载后又从 Snapshot 初始化。先写目标、再删来源，保留完整正文/模式/选择。
+      // 首发 Snapshot 可能迟到：空正文只在内存交接配置，有新文字则先写目标再删来源。
       const written = persistV4ComposerDraft(
         workspacePath,
         workspaceIdentity,
@@ -315,9 +410,12 @@ export function useDraftConfigControl(params: {
         stateRef.current.draft,
       );
       if (!written) return;
+      const next = { ...stateRef.current, promotedSessionId: targetSessionId };
+      stateRef.current = next;
+      setStoredState(next);
       clearV4ComposerDraft(workspacePath, workspaceIdentity, V4_DRAFT_SCOPE_ROOT);
     },
-    [scopeId, scopeKey, workspaceIdentity, workspacePath],
+    [scopeId, isCurrentScope, workspaceIdentity, workspacePath],
   );
 
   // ── workspace 目录水合（见文件头说明）──
@@ -408,13 +506,19 @@ export function useDraftConfigControl(params: {
   ]);
 
   const handleDraftSelectModel = useCallback(
-    (modelProvider: string, model: string) => {
+    (modelProvider: string, model: string, reasoningLevel?: string) => {
       const modelId = modelProvider ? `${modelProvider}/${model}` : model;
       const parsedSelection = parseModelPickerValue(modelId);
-      // 用户点击模型只确定模型身份；Reasoning 没有默认值，保持为空并等待用户选择。
-      const modelSelection = modelSelectionView
-        ? (completeNewModelSelection(modelSelectionView, parsedSelection) ?? parsedSelection)
-        : parsedSelection;
+      // 调档后解析尚未返回时，菜单仍使用同 Host 的保留目录；只读 ready view
+      // 会把随后主动选模写成无档位意图，永久显示“—”。目录仅用于选模，不放行提交。
+      const catalog =
+        modelSelectionView ??
+        (modelSelectionRead.state.status === "loading" ? modelSelectionRead.state.catalog : null);
+      const modelSelection = reasoningLevel
+        ? { ...parsedSelection, options: { reasoningLevel } }
+        : catalog
+          ? (completeNewModelSelection(catalog, parsedSelection) ?? parsedSelection)
+          : parsedSelection;
       logger.debug("[v4-draft-config] select model", {
         modelProvider,
         model,
@@ -426,7 +530,13 @@ export function useDraftConfigControl(params: {
       });
       updateDraftConfig((current) => applyDraftModelSelection(current, modelSelection));
     },
-    [modelSelectionView, updateDraftConfig, workspaceIdentity, workspacePath],
+    [
+      modelSelectionView,
+      modelSelectionRead.state,
+      updateDraftConfig,
+      workspaceIdentity,
+      workspacePath,
+    ],
   );
 
   const handleDraftSelectThought = useCallback(
@@ -464,7 +574,6 @@ export function useDraftConfigControl(params: {
           ...current,
           mode: current.mode === "plan" ? "build" : (current.mode ?? "build"),
           planEnabled: mode === "plan",
-          initializeFromNewTask: undefined,
         }));
         return;
       }
@@ -474,7 +583,6 @@ export function useDraftConfigControl(params: {
         updateComposerDraft((current) => ({
           ...current,
           mode: parsed.data,
-          initializeFromNewTask: undefined,
         }));
     },
     [updateComposerDraft],

@@ -8,6 +8,7 @@ import {
   BugIcon,
   FileCode2Icon,
   FileDiffIcon,
+  FolderIcon,
   LayoutGridIcon,
   MapIcon,
   MessageSquareTextIcon,
@@ -343,6 +344,11 @@ export function SidePaneTabIcon({ tab }: { tab: WorkspaceSidePaneTab }) {
     return <SquareTerminalIcon className="size-3.5" />;
   }
 
+  // 文件浏览：与侧栏「查看文件」入口的文件夹树语义一致，且与两枚目录页（ListTree）区分开。
+  if (tab.type === "workspace-file-tree") {
+    return <FolderIcon className="size-3.5" />;
+  }
+
   // 同 getSidePaneTabTitle——browser-use tab 无 source，若不在此拦截会 fallthrough
   // 到下方 `tab.source.type` 读 undefined.type 崩溃。
   // agent 导航后由 <webview> favicon 事件回填 faviconUrl，与 human browser tab 一致地展示真实图标；
@@ -566,6 +572,11 @@ export function getSidePaneTabTitle(
 
   if (tab.type === "terminal" || tab.type === "bash-output") {
     return tab.title || formatMessage({ id: "terminal.title" });
+  }
+
+  // 文件浏览 tab：展示名是打开时冻结的 workspace 名，缺省回到本地化的「文件」。
+  if (tab.type === "workspace-file-tree") {
+    return tab.title?.trim() || formatMessage({ id: "sidePane.fileTree" });
   }
 
   // browser-use tab 之前未在此分派，会 fallthrough 到底部 `tab.source.title`，

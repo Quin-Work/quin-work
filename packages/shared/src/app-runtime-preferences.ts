@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/**
+ * 工具搜索模式：auto 在 Quin 解析为 local（支持工具调用的 provider），native 不可用。
+ * 默认 off —— 不改变既有会话的完整工具目录行为。
+ */
+export const appToolSearchModeSchema = z.enum(["auto", "local", "off"]);
+export type AppToolSearchMode = z.infer<typeof appToolSearchModeSchema>;
+
 export const APP_RUNTIME_PREFERENCES_CHANGED_BROADCAST_CHANNEL = "settings:app-runtime-preferences";
 export const ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV = "QUIN_E2E_ASK_USER_QUESTION_CLOCK_SCALE";
 

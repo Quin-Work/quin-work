@@ -8,28 +8,161 @@
  * 绝不出现在脚本文本里——见主文件顶部第 1 条安全规则。
  */
 
+import { CUA_PROGRESS_MARKER_PREFIX } from "./windowsCuaCaptureDiagnostics.js";
+
 // ---- 脚本（**全部是静态文本**；动态值一律通过 `$quinArgN` 传入） ----
 
+/** 进度标记：只写阶段/操作/节点数，**绝不写控件文本或窗口标题**（见诊断模块）。 */
+function progressMarker(input: {
+  readonly expression: string;
+  readonly op: string;
+  readonly phase: string;
+}): string {
+  return (
+    `[Console]::Error.WriteLine(('${CUA_PROGRESS_MARKER_PREFIX} phase=${input.phase} op=${input.op} nodes={0}' -f ${input.expression}));`
+  );
+}
+
+/**
+ * 窗口清单：`handle<TAB>pid<TAB>x<TAB>y<TAB>w<TAB>h<TAB>cloaked<TAB>iconic<TAB>path<TAB>title`。
+ *
+ * 为什么要 `cloaked`：UWP 挂起时 DWM 会把窗口标成 cloaked（屏幕上没有像素），
+ * 但 `IsWindowVisible` 仍是 true、`IsIconic` 是 false。不标出来的话，调用方会把一个
+ * 看不见也点不到的窗口当成"正常窗口"（上游实测：挂起的设置页 UIA 树只剩 1 个元素）。
+ */
 export const WINDOW_LIST_SCRIPT = [
   "Add-Type -AssemblyName System.Windows.Forms;",
-  // 用 P/Invoke 拿窗口矩形：Get-Process 只给 MainWindowHandle，不给位置尺寸。
+  // 用 P/Invoke 拿窗口矩形与 cloaked：Get-Process 只给 MainWindowHandle，其它都不给。
   "$src=@'",
   "using System;using System.Runtime.InteropServices;using System.Text;",
   "public struct RECT{public int Left;public int Top;public int Right;public int Bottom;}",
   "public class QuinWin{",
   '  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);',
   '  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);',
+  '  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);',
+  // DWMWA_CLOAKED=14：0 表示没被挂起，2 是 DWM_CLOAKED_SHELL（UWP 挂起）。
+  '  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int value, int size);',
   "}",
   "'@;",
   "Add-Type -TypeDefinition $src;",
   "Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object {",
   "  $h=$_.MainWindowHandle; if (-not [QuinWin]::IsWindowVisible($h)) { return };",
   "  $r=New-Object RECT; [void][QuinWin]::GetWindowRect($h,[ref]$r);",
+  // DWMWA_CLOAKED=14 是**位掩码**（1=APP、2=SHELL、4=INHERITED），不是布尔值：
+  // 这里统一压成 0/1，解析侧只认布尔语义（2 这类值曾让解析盘错列，真机踩过）。
+  "  $cloaked=0; $c=[int]0; try { if ([QuinWin]::DwmGetWindowAttribute($h,14,[ref]$c,4) -eq 0 -and $c -ne 0) { $cloaked=1 } } catch {};",
+  "  $iconic=0; if ([QuinWin]::IsIconic($h)) { $iconic=1 };",
+  // 路径拿不到（系统进程）就留空：解析侧据此不猜身份。
+  "  $path=''; try { $path=$_.Path } catch {};",
   // 分隔符必须用**双引号**的格式串：单引号里 PowerShell 不解析反引号转义，
   // 那样输出会字面包含反引号加 t 而不是制表符，解析侧于是永远拿到 0 个窗口（真机踩过）。
-  '  "{0}`t{1}`t{2}`t{3}`t{4}`t{5}`t{6}" -f $h.ToInt64(), $_.Id, $r.Left, $r.Top, ($r.Right-$r.Left), ($r.Bottom-$r.Top), $_.MainWindowTitle',
+  '  "{0}`t{1}`t{2}`t{3}`t{4}`t{5}`t{6}`t{7}`t{8}`t{9}" -f $h.ToInt64(), $_.Id, $r.Left, $r.Top, ($r.Right-$r.Left), ($r.Bottom-$r.Top), $cloaked, $iconic, $path, $_.MainWindowTitle',
   "}",
 ].join("\n");
+
+/**
+ * 已安装应用清单（`shell:AppsFolder`）：`name<TAB>aumid<TAB>targetPath`。
+ *
+ * 上游实测这条通道在本机 134 条、约 280ms；调用方要缓存（见 `windowsCuaAppSurface`）。
+ * 只读三个属性，不碰注册表、不装任何东西。
+ */
+export const INSTALLED_APPLICATIONS_SCRIPT = [
+  "$shell=New-Object -ComObject Shell.Application;",
+  "$folder=$shell.NameSpace('shell:AppsFolder');",
+  "if ($null -eq $folder) { [Console]::Error.WriteLine('无法打开 shell:AppsFolder'); exit 4 };",
+  "foreach ($item in $folder.Items()) {",
+  "  $name=[string]$item.Name; $aumid=''; $target='';",
+  "  try { $a=[string]$item.ExtendedProperty('System.AppUserModel.ID'); if ($a) { $aumid=$a } } catch {};",
+  "  try { $t=[string]$item.ExtendedProperty('System.Link.TargetParsingPath'); if ($t) { $target=$t } } catch {};",
+  // 制表符/换行会把 TSV 结构弄坏：先压成空格（名字保留可读性）。
+  "  $name=$name -replace \"[`t`r`n]\",' '; $aumid=$aumid -replace \"[`t`r`n]\",' '; $target=$target -replace \"[`t`r`n]\",' ';",
+  '  "{0}`t{1}`t{2}" -f $name,$aumid,$target',
+  "}",
+].join("\n");
+
+/**
+ * 按 AUMID 拉起：`IApplicationActivationManager::ActivateApplication(AO_NONE)`。
+ *
+ * **不抢焦点**是上游两次独立测量的结果（含冷启动），不是我们抑制出来的——
+ * Windows 上根本不存在可用的抑制机制（`PreventActivation` 是诚实的 no-op）。
+ * 输出 `pid<TAB>foregroundChanged`；`foregroundChanged` 是**实测**（前后台窗口是否变化），
+ * 不是归因证明：期间别的窗口也可能抢走前台，所以调用方只能说"测到变化"。
+ */
+export const ACTIVATE_APPLICATION_SCRIPT = [
+  "$sig=@'",
+  "using System;using System.Runtime.InteropServices;",
+  '[ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]',
+  "public interface IQuinAppActivationManager{",
+  "  [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,[MarshalAs(UnmanagedType.LPWStr)] string arguments,int options,out uint processId);",
+  "  [PreserveSig] int ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,IntPtr itemArray,[MarshalAs(UnmanagedType.LPWStr)] string verb,out uint processId);",
+  "  [PreserveSig] int ActivateForProtocol([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,IntPtr itemArray,out uint processId);",
+  "}",
+  '[ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]',
+  "public class QuinAppActivationManager{}",
+  "public class QuinActivate{",
+  '  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();',
+  "  public static int Activate(string aumid,out uint pid){",
+  "    pid=0; var manager=(IQuinAppActivationManager)new QuinAppActivationManager();",
+  // AO_NONE=0：不要求任何 UI 选项（也就是不做过任何"后台化"处理——那条路不存在）。
+  "    return manager.ActivateApplication(aumid,null,0,out pid);",
+  "  }",
+  "}",
+  "'@;",
+  "Add-Type -TypeDefinition $sig;",
+  "$before=[QuinActivate]::GetForegroundWindow();",
+  "$procId=[uint32]0;",
+  "$hr=[QuinActivate]::Activate($quinArg0,[ref]$procId);",
+  "if ($hr -lt 0) { [Console]::Error.WriteLine(('ActivateApplication 失败 hr=0x{0:X8}' -f $hr)); exit 5 };",
+  "Start-Sleep -Milliseconds 1200;",
+  "$after=[QuinActivate]::GetForegroundWindow();",
+  "$changed=0; if ($before -ne $after) { $changed=1 };",
+  '"{0}`t{1}" -f $procId, $changed',
+].join("\n");
+
+/**
+ * 按 `.exe` 目标拉起：`ProcessStartInfo` + `UseShellExecute=$false`，也就是 **CreateProcess**。
+ *
+ * 这条路径**会抢焦点**（上游实测 `FOREGROUND_CHANGED=true`，`SW_SHOWNOACTIVATE` 也拦不住——
+ * 应用自己会调 `SetForegroundWindow`）。我们不尝试抑制，只如实测量并回报。
+ * 带协议（`ms-settings:`）的目标走 `LAUNCH_SCRIPT`（ShellExecute），那条路不测量前台。
+ */
+export const CREATE_PROCESS_SCRIPT = [
+  "$sig=@'",
+  "using System;using System.Runtime.InteropServices;",
+  "public class QuinFocus{",
+  '  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();',
+  "}",
+  "'@;",
+  "Add-Type -TypeDefinition $sig;",
+  "$before=[QuinFocus]::GetForegroundWindow();",
+  "$info=New-Object System.Diagnostics.ProcessStartInfo;",
+  "$info.FileName=$quinArg0;",
+  "$info.UseShellExecute=$false;",
+  "$p=[System.Diagnostics.Process]::Start($info);",
+  "if ($null -eq $p) { [Console]::Error.WriteLine('CreateProcess 没有返回进程句柄'); exit 6 };",
+  "Start-Sleep -Milliseconds 1200;",
+  "$after=[QuinFocus]::GetForegroundWindow();",
+  "$changed=0; if ($before -ne $after) { $changed=1 };",
+  '"{0}`t{1}" -f $p.Id, $changed',
+].join("\n");
+
+/** 恢复最小化窗口（`SW_RESTORE`）。**会改变用户桌面并可能抢焦点**，只由显式取像素的调用触发。 */
+export const RESTORE_WINDOW_SCRIPT = [
+  "$sig=@'",
+  "using System;using System.Runtime.InteropServices;",
+  "public class QuinRestore{",
+  '  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);',
+  '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);',
+  "}",
+  "'@;",
+  "Add-Type -TypeDefinition $sig;",
+  "$h=[IntPtr][int64]$quinArg0;",
+  "if (-not [QuinRestore]::IsIconic($h)) { Write-Output 'ok not_iconic'; exit 0 };",
+  // SW_RESTORE=9。不做 SetForegroundWindow：能不能拿到前台由系统决定，我们不假装能控制。
+  "[void][QuinRestore]::ShowWindow($h,9);",
+  "Write-Output 'ok restored';",
+].join("\n");
+
 
 /**
  * 截图脚本（PRD FR-7.8：密码框不进截图）。
@@ -62,12 +195,15 @@ export const SCREENSHOT_SCRIPT = [
   "try {",
   "  $trueCond=[System.Windows.Automation.Condition]::TrueCondition;",
   "  $root=[System.Windows.Automation.AutomationElement]::RootElement;",
+  // 阶段标记（超时诊断用）：只报阶段与节点数，**不报任何控件文本或窗口标题**。
+  `  ${progressMarker({ expression: "0", op: "RootElement.FindAll", phase: "window_enumerate" })}`,
   "  $windows=$root.FindAll([System.Windows.Automation.TreeScope]::Children,$trueCond);",
   "  foreach ($w in $windows) {",
   "    $windowRect=$null;",
   "    try { $windowRect=$w.Current.BoundingRectangle } catch { $windowRect=$null };",
   "    $walked=$false;",
   "    try {",
+  `      ${progressMarker({ expression: "$elements", op: "Element.FindAll", phase: "element_scan" })}`,
   "      $desc=$w.FindAll([System.Windows.Automation.TreeScope]::Descendants,$trueCond);",
   "      $walked=$true;",
   "      foreach ($el in $desc) {",
@@ -94,6 +230,7 @@ export const SCREENSHOT_SCRIPT = [
   "  exit 3;",
   "}",
   "$b=[System.Windows.Forms.SystemInformation]::VirtualScreen;",
+  `${progressMarker({ expression: "$elements", op: "Graphics.CopyFromScreen", phase: "screen_copy" })}`,
   "$bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height;",
   "$g=[System.Drawing.Graphics]::FromImage($bmp);",
   "$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size);",
@@ -109,6 +246,7 @@ export const SCREENSHOT_SCRIPT = [
   "  $masked=$masked+1;",
   "}",
   "$brush.Dispose();",
+  `${progressMarker({ expression: "$elements", op: "Bitmap.Save", phase: "save" })}`,
   "$bmp.Save($path,[System.Drawing.Imaging.ImageFormat]::Png);",
   "$g.Dispose(); $bmp.Dispose();",
   "Write-Output ('ok masked={0}' -f $masked);",

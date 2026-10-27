@@ -823,6 +823,7 @@ export function TaskListItemContextMenuContent({
   onTogglePinTask,
   onStartRenameTask,
   onArchiveTask,
+  onDeleteTask,
   onMarkTaskAsUnread,
   disableTaskActions = false,
   disabledReason,
@@ -835,6 +836,8 @@ export function TaskListItemContextMenuContent({
   onTogglePinTask: (taskId: string, pinned: boolean) => void;
   onStartRenameTask: (taskId: string, currentTitle: string) => void;
   onArchiveTask: (taskId: string) => void;
+  /** 永久删除；未接线时菜单不渲染该入口。 */
+  onDeleteTask?: (taskId: string) => void;
   onMarkTaskAsUnread: (taskId: string) => void;
   disableTaskActions?: boolean;
   disabledReason?: string;
@@ -937,6 +940,7 @@ export function TaskListItemContextMenuContent({
       activeSessionId={task.taskId}
       taskNativeSessionLogFile={taskNativeSessionLogFile}
       providerConfigFile={providerConfigFile}
+      taskTitle={taskTitle}
       disableTaskActions={workspaceActionsDisabled}
       disabledReason={workspaceActionsDisabledReason}
       onTogglePinTask={() => {
@@ -948,6 +952,13 @@ export function TaskListItemContextMenuContent({
       onArchiveTask={() => {
         onArchiveTask(task.taskId);
       }}
+      onDeleteTask={
+        onDeleteTask
+          ? () => {
+              onDeleteTask(task.taskId);
+            }
+          : undefined
+      }
       onMarkTaskAsUnread={() => {
         onMarkTaskAsUnread(task.taskId);
       }}

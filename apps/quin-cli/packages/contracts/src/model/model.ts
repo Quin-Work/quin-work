@@ -9,6 +9,7 @@ import type {
 } from "./index.js";
 import { modelSelectionSchema, type ModelSelection } from "@quin/shared/model-selection";
 import type { ModelPropertiesData, ModelOptionSpecsData } from "@quin/shared/model-config";
+import type { ToolSearchCapability } from "../tools/tool-search.js";
 
 export type { ModelSelection } from "@quin/shared/model-selection";
 
@@ -29,6 +30,8 @@ export interface ModelOptions {
 }
 
 export interface ModelRequest {
+  /** 仅 native 模式置 true；Quin 不启用 native，恒为缺省。 */
+  toolSearchEnabled?: boolean;
   messages: ModelInputMessage[];
   tools?: ModelToolContract[];
   responseJsonSchema?: JsonSchema;
@@ -42,6 +45,8 @@ export type ModelResult = ModelTextResult;
 export type ModelEvent = ModelStreamEvent;
 
 export interface Model {
+  /** Provider 能力声明；Quin 只读取 toolSearch 用于模式解析，不派生默认开启。 */
+  readonly requestCapabilities?: { readonly toolSearch?: ToolSearchCapability };
   readonly providerId: ModelProviderId;
   readonly modelId: ModelId;
   readonly displayName?: string;

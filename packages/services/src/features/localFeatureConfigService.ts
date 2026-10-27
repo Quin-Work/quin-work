@@ -2,8 +2,8 @@
  * 动态工作流的本机/自托管口径；闲时任务已下线。
  *
  * 动态工作流分两层：
- * - **提供（offer）**：环境变量覆盖或本机缺省决定。显式 `disabled` 是部署级关闭开关。
- * - **用户选择（userMode）**：落在 AppSettings 里，不能越过「不提供」——
+ * - **提供（offer）**：环境变量覆盖或本机缺省决定默认值。
+ * - **用户选择（userMode）**：落在 AppSettings 里，永远生效；offer 只决定默认值——
  *   与上游 `applyDynamicWorkflowUserMode` 的不变量保持一致。
  *
  * 读设置失败一律回落（跟随 offer），不抛错、不阻断启动。
@@ -83,7 +83,7 @@ export function createLocalFeatureConfigService(
 
     async getDynamicWorkflowClientConfig(): Promise<DynamicWorkflowClientConfig> {
       // 判据（normalize）与快照构造都留在 shared，这里不复述取值域：合法值 → override，
-      // 未设或非法 → 本机缺省 offer。随后应用用户选择，选择不能越过 offer。
+      // 未设或非法 → 本机缺省 offer。随后应用用户选择：选择永远生效，offer 只决定默认值。
       const override = normalizeDynamicWorkflowMode(options.env[QUIN_DYNAMIC_WORKFLOW_MODE_ENV]);
       const offer = override
         ? createDynamicWorkflowClientConfig(override, "override")

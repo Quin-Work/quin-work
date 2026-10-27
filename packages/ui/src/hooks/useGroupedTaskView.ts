@@ -813,7 +813,11 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
 
   useEffect(() => {
     const authoritativeTaskKeys = collectGroupedViewTaskKeys(view);
-    const promotedGroupTasks: QuinTaskMeta[] = [];
+    const promotedGroupPlacements: Array<{
+      task: QuinTaskMeta;
+      groupId: string;
+      creationId: string;
+    }> = [];
     const settledRootTasks: QuinTaskMeta[] = [];
     for (const overlay of optimisticTaskOverlayByWorkspaceKey.values()) {
       for (const [taskId, promotedDraft] of Object.entries(
@@ -835,30 +839,53 @@ export function useGroupedTaskView(params: { workspaceTabs: WorkspaceTabState[] 
           (authoritativeTaskKeys.has(key) || visibleMissingTaskKeysRef.current.has(key)) &&
           !isTaskFirstInGroup(view, key, promotedDraft.placement.groupId)
         ) {
-          promotedGroupTasks.push(task);
+          // 带上 draftId 作为创建凭据：服务端只接受同一 task 的第一次创建回包，
+          // 迟到的回包不会再用旧视图覆盖用户期间的整理。
+          promotedGroupPlacements.push({
+            task,
+            groupId: promotedDraft.placement.groupId,
+            creationId: promotedDraft.draftId || key,
+          });
         }
       }
     }
     for (const task of settledRootTasks) {
       clearPromotedGroupedDraftTask(task.workspacePath, task.taskId, task.workspaceIdentity);
     }
-    if (promotedGroupTasks.length === 0) {
+    if (promotedGroupPlacements.length === 0) {
       return;
     }
-    const signature = promotedGroupTasks.map(buildTaskEntityKey).sort().join("|");
+    const signature = promotedGroupPlacements
+      .map(({ task }) => buildTaskEntityKey(task))
+      .sort()
+      .join("|");
     if (promotedGroupPersistenceRef.current.has(signature)) {
       return;
     }
     promotedGroupPersistenceRef.current.add(signature);
     // group 内 New task 过去只在 optimistic view 继承草稿位置，SQLite 仍按 root
-    // 新任务置顶，刷新后任务会掉出 group。task 已进入 optimistic index 后，将同一份展示
-    // view 作为完整排序事务落库，使 membership 和组内第一位顺序一起收敛。
+    // 新任务置顶，刷新后任务会掉出 group。task 已进入 optimistic index 后，只把这份草稿的
+    // 首次位置落库（membership + 组内第一位）；整份乐观视图快照不再作为排序事务提交，
+    // 否则迟到的创建回包会把用户之后的手动整理一起盖掉。
     void services.quinTaskService
-      .applyGroupedTaskViewOrder(viewToOrderInput({ view: displayedView }))
+      .applyGroupedTaskViewOrder({
+        workspaceScopes: collectViewWorkspaceScopes(displayedView),
+        topLevelNodes: [],
+        groups: [],
+        promotedPlacements: promotedGroupPlacements.map(({ task, groupId, creationId }) => ({
+          task: {
+            workspacePath: task.workspacePath,
+            workspaceIdentity: task.workspaceIdentity,
+            taskId: task.taskId,
+          },
+          groupId,
+          creationId,
+        })),
+      })
       .then(() => {
         invalidateRemoteData();
         return refreshRef.current().then(() => {
-          for (const task of promotedGroupTasks) {
+          for (const { task } of promotedGroupPlacements) {
             clearPromotedGroupedDraftTask(task.workspacePath, task.taskId, task.workspaceIdentity);
           }
         });

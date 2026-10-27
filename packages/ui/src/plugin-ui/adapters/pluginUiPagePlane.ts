@@ -1,6 +1,19 @@
 import { autoUpdate } from "@floating-ui/dom";
 import type { PluginSandboxHandle } from "@quin/shared/mcp-apps";
-import type { SandboxPagePlacement } from "../contract.js";
+import {
+  PLUGIN_UI_CARD_MAX_HEIGHT_PX,
+  PLUGIN_UI_CARD_MIN_HEIGHT_PX,
+  type SandboxPagePlacement,
+} from "../contract.js";
+
+/** 卡片高度 clamp：下限取资源 `minFrameHeight` 与宿主最小值的较大者，上限固定。 */
+export function clampPluginUiCardHeight(
+  next: number,
+  handle: PluginSandboxHandle | null,
+): number {
+  const min = Math.max(PLUGIN_UI_CARD_MIN_HEIGHT_PX, handle?.resourceMeta?.minFrameHeight ?? 0);
+  return Math.min(PLUGIN_UI_CARD_MAX_HEIGHT_PX, Math.max(min, next));
+}
 
 function parkingRoot(): HTMLElement {
   const existing = document.querySelector<HTMLElement>("[data-sandbox-page-parking]");
@@ -28,6 +41,8 @@ export function createPluginUiPagePlane(events: {
   let stopLayout: (() => void) | undefined;
   let stopPreview: (() => void) | undefined;
   let preview: HTMLElement | null = null;
+  let executionActive = false;
+  let backgroundSize = { width: 640, height: 480 };
   let disposed = false,
     loaded = false,
     pluginLoaded = false,
@@ -90,10 +105,23 @@ export function createPluginUiPagePlane(events: {
   };
   const layout = () => {
     if (disposed) return;
-    const candidates = [...anchors].filter(([, a]) => a.placement.node.isConnected);
+    // forceMount 的隐藏 tab 仍连接 DOM，但尺寸为零；不能让它夺走后台初始化的承载表面。
+    const candidates = [...anchors].filter(([, a]) => {
+      const node = a.placement.node;
+      const rect = node.getBoundingClientRect();
+      return (
+        node.isConnected &&
+        node.checkVisibility({ visibilityProperty: true }) &&
+        rect.width > 0 &&
+        rect.height > 0
+      );
+    });
     const chosen = candidates.find(([, a]) => a.placement.kind === "sidebar") ?? candidates.at(-1);
     visibility(Boolean(chosen && (chosen[1].visible || preview)));
     if (chosen && chosen[0] === current) return;
+    const bounds = root.getBoundingClientRect();
+    if (bounds.width > 0 && bounds.height > 0)
+      backgroundSize = { width: bounds.width, height: bounds.height };
     current = chosen?.[0];
     stopLayout?.();
     stopLayout = undefined;
@@ -103,6 +131,18 @@ export function createPluginUiPagePlane(events: {
       move(parkingRoot());
       root.style.display = "none";
       root.inert = true;
+      if (executionActive) {
+        // display:none 会停止编辑器依赖的 rAF；保留的 MCP 页面始终需要可执行且不接收输入的表面。
+        Object.assign(root.style, {
+          display: "block",
+          position: "fixed",
+          top: "0",
+          left: "0",
+          width: `${backgroundSize.width}px`,
+          height: `${backgroundSize.height}px`,
+          opacity: "0.001",
+        });
+      }
       return;
     }
     root.inert = false;
@@ -110,7 +150,14 @@ export function createPluginUiPagePlane(events: {
     const parent = kind === "sidebar" ? parkingRoot() : (container ?? node);
     move(parent);
     if (kind !== "flow" && parent !== node)
-      stopLayout = track(node, () => position(node, parent, kind === "sidebar", layer));
+      stopLayout = track(node, () => {
+        const rect = node.getBoundingClientRect();
+        if (!node.checkVisibility({ visibilityProperty: true }) || !rect.width || !rect.height) {
+          layout();
+          return;
+        }
+        position(node, parent, kind === "sidebar", layer);
+      });
   };
   const intersection = new IntersectionObserver((entries) => {
     for (const entry of entries)
@@ -146,6 +193,12 @@ export function createPluginUiPagePlane(events: {
     handleId = null;
   };
   return {
+    /** 页面对应 guest 存活时保持可执行表面；不依赖 tool call 卡片或 SessionPane 挂载。 */
+    setExecutionActive(active: boolean) {
+      if (executionActive === active) return;
+      executionActive = active;
+      layout();
+    },
     bind(placement: SandboxPagePlacement) {
       const token = Symbol();
       anchors.set(token, { placement, visible: true });

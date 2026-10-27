@@ -273,6 +273,8 @@ export function createDefaultSubagentPort(
           modelStreaming: this.config.modelStreaming,
           bashTimeoutPolicy: this.config.bashTimeoutPolicy,
           midConversationSystem: this.config.midConversationSystem,
+          // 工具延迟暴露必须结构性继承：父开着而子关着会让子代理看到父已隐藏的 schema。
+          toolSearch: this.config.toolSearch,
           bashShellSelection,
           // child 只复用父 runtime 已解析的 instructions snapshot；Project Context 仍不继承。
           currentDate: this.contextSourceSnapshot?.currentDate ?? this.config.currentDate,

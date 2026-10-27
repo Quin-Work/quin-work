@@ -32,6 +32,8 @@ export const quinSyntheticUserMessageSourceSchema = z.enum([
   // SYNTHETIC_USER_MESSAGE_SOURCES 保持同一词表，否则 v3 mapper 收窄该 source 会 tsc 失败。
   "workflow_launch",
   "shared_context",
+  // 与 contracts 的 SYNTHETIC_USER_MESSAGE_SOURCES 同词表：ToolSearch 延迟工具公告。
+  "tool_search_announcement",
 ]);
 export const quinWorkspaceRefSchema = z
   .object({
@@ -91,6 +93,19 @@ export const quinSessionKindSchema = z.enum([
   "subagent_child",
   "nested_workflow_child",
 ]);
+// 修复原因：只识别 subagent_child 会漏掉工作流与辅助对话的父归属、隐藏索引规则。
+// fork 和 workflow_parent 是独立任务，即使有 parentSessionId 也不能沿父链改写项目。
+export function isAuxiliarySessionKind(kind: string | undefined): boolean {
+  return isReadonlyAgentSessionKind(kind) || kind === "selection_side_chat";
+}
+
+// 辅助对话可继续输入；只有由 Agent / 工作流驱动的子会话对用户只读。
+export function isReadonlyAgentSessionKind(kind: string | undefined): boolean {
+  return (
+    kind === "subagent_child" || kind === "workflow_child" || kind === "nested_workflow_child"
+  );
+}
+
 export const quinSessionGoalSchema = z
   .object({
     sessionId: nonEmptyString,

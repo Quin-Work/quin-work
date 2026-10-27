@@ -16,6 +16,10 @@ type SeaModule = typeof import("node:sea");
 
 const MCP_SERVER_RELATIVE_PATH = ["dist", "mcp", "server.js"] as const;
 
+// 内置插件 manifest 里的插件根占位符：官方 manifest 沿用 Claude 兼容写法（args 中使用），
+// Quin 自有写法出现在 env 中；两者都指向插件运行根目录。
+const PLUGIN_ROOT_PLACEHOLDERS = ["${CLAUDE_PLUGIN_ROOT}", "${QUIN_PLUGIN_ROOT}"] as const;
+
 export function createBundledMcpRuntimeConfig(input: {
   cwd: string;
   env?: Record<string, string>;
@@ -46,12 +50,20 @@ interface OfficialRuntimeManifestInput {
   pluginName: string;
   retryBudget?: OfficialPluginCacheRetryBudget;
   rootPath: string;
+  /**
+   * 内置源 manifest 原文。缓存里的入口可能已被旧客户端覆盖，
+   * 传入时必须从原始 manifest 重新生成，而不是沿用缓存内容。
+   */
+  sourceManifestContents?: string;
 }
 
 export function writeOfficialPluginRuntimeManifest(input: OfficialRuntimeManifestInput): void {
   const manifestPath = join(input.rootPath, ".quin-plugin", "plugin.json");
   const currentContents = readFileSync(manifestPath, "utf8");
-  const manifest = JSON.parse(currentContents) as Record<string, unknown>;
+  const manifest = JSON.parse(input.sourceManifestContents ?? currentContents) as Record<
+    string,
+    unknown
+  >;
   // skill-only / command-only 类型的 official plugin 不带 mcpServers，直接跳过 rewrite。
   // 之前这里无脑 asRecord(manifest.mcpServers) 会对 undefined 抛错，
   // 把 seed 流程整个阻断，连带 listQuinSkills 拉不出 plugin skill。
@@ -64,9 +76,27 @@ export function writeOfficialPluginRuntimeManifest(input: OfficialRuntimeManifes
   // 不会进入这个分支，也不会生成独立的 CUA MCP server。
   for (const [serverKey, serverRaw] of Object.entries(mcpServers)) {
     const mcpServer = asRecord(serverRaw);
+    // HTTP/SSE 插件没有本地入口；按 stdio 校验会让 image-search 阻断整个会话初始化。
+    if (mcpServer.type !== undefined && mcpServer.type !== "stdio") continue;
     const mcpServerEnv = isRecord(mcpServer.env) ? mcpServer.env : {};
+    // 未提供源 manifest 时保持旧行为；提供时以 manifest 原始 args 为准，
+    // 不能统一覆盖成 dist/mcp/server.js（部分插件入口是 dist/server.mjs）。
+    const serverArgs =
+      input.sourceManifestContents === undefined
+        ? [join(input.rootPath, ...MCP_SERVER_RELATIVE_PATH)]
+        : mcpServer.args;
+    if (
+      !Array.isArray(serverArgs) ||
+      !serverArgs.every((arg): arg is string => typeof arg === "string") ||
+      serverArgs.length === 0
+    ) {
+      throw new Error("Official plugin manifest has invalid MCP server args.");
+    }
     mcpServer.command = process.execPath;
-    mcpServer.args = [...hostPrefixArgs, join(input.rootPath, ...MCP_SERVER_RELATIVE_PATH)];
+    mcpServer.args = [
+      ...hostPrefixArgs,
+      ...serverArgs.map((arg) => replacePluginRootPlaceholders(arg, input.rootPath)),
+    ];
     mcpServer.env = {
       ...mcpServerEnv,
       // 桌面打包态的 process.execPath 是 Quin Helper。
@@ -108,6 +138,14 @@ function isSeaRuntime(): boolean {
   } catch {
     return false;
   }
+}
+
+/** 把 manifest args 中的插件根占位符替换为实际 rootPath；用 split/join 避免 `$` 被当作替换模式。 */
+function replacePluginRootPlaceholders(value: string, rootPath: string): string {
+  return PLUGIN_ROOT_PLACEHOLDERS.reduce(
+    (result, placeholder) => result.split(placeholder).join(rootPath),
+    value,
+  );
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

@@ -94,8 +94,7 @@
     "test": "vitest tests",
     "coverage": "vitest run tests --coverage",
     "lint": "oxlint src",
-    "lint:fix": "oxlint --write src",
-    "test": "node ../../../../node_modules/tsx/dist/cli.mjs --test test/*.test.ts"
+    "lint:fix": "oxlint --write src"
   },
   "dependencies": {
     "@quin/shared": "workspace:*",

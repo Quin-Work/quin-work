@@ -101,6 +101,7 @@ import type { LexicalChatInputHandle } from "@/LexicalChatInput.js";
 import { ChatPromptEditor } from "@/prompt-editor/ChatPromptEditor.js";
 import { usePromptEditorDragState } from "@/prompt-editor/usePromptEditorDragState.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { formatConversationWorkDuration } from "@/v4/conversationWorkDuration.js";
 import { advanceComposerDraftRevision } from "@/v4/composer/composerDraftRevision.js";
 import { VoiceAutoSendUndoBar } from "@/v4/composer/VoiceAutoSendUndoBar.js";
 import { resolveVoiceAutoSendAction } from "@/v4/composer/voiceAutoSend.js";
@@ -200,6 +201,8 @@ import type { AttachmentPutFn } from "@/v4/composer/attachmentUpload.js";
 import type { ComposerSubmissionConfig } from "@/v4/composer/composerSubmissionConfig.js";
 import { resolveAttachableShareContext } from "@/lib/conversationShareContext.js";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport.js";
+import { useConversationPanePresentation } from "@/side-pane-full-view/conversationPanePresentation.js";
+import { shouldRenderConversationDraftSuggestedPrompts } from "@/v4/conversationDraftPromptsVisibility.js";
 
 const MODEL_SELECTION_LOADING_STATE: ModelSelectionState = { status: "loading" };
 
@@ -425,6 +428,13 @@ export interface ConversationComposerProps {
   contextHeader?: ReactNode;
   /** 居中草稿布局（旧 shouldUseCenteredDraftChatLayout）：收窄 max-w-2xl、去 sticky。 */
   centered?: boolean;
+  /** 输入框布局，见 ChatPromptEditor；inline 是 Side Pane 完整视图浮窗的单行形态。 */
+  layout?: "stacked" | "inline";
+  /**
+   * 单行布局下对话运行中的工作时长（与流式消息「工作中 N 秒」同值），
+   * 占位文字改为「工作中 {时长}」；undefined 时沿用原占位。
+   */
+  workingDurationMs?: number;
   /**
    * v4 bottom dock 阻塞交互 id。存在时 composer 只隐藏不卸载，保留草稿、附件与编辑器实例。
    */
@@ -568,6 +578,8 @@ function ConversationComposerImpl({
   createSubmissionFromComposer,
   contextHeader,
   centered = false,
+  layout = "stacked",
+  workingDurationMs,
   blockingRequestId = null,
   disabled = false,
   highspeedCard = null,
@@ -615,6 +627,7 @@ function ConversationComposerImpl({
   onDropTargetControllerChange,
 }: ConversationComposerProps) {
   const { intl, locale } = useQuinIntl();
+  const panePresentation = useConversationPanePresentation();
   const services = useOptionalServices();
   const draftScopeId = sessionId ?? V4_DRAFT_SCOPE_ROOT;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
@@ -1699,14 +1712,22 @@ function ConversationComposerImpl({
   }, [listenAddToChatEvents, updateText, workspaceIdentity, workspacePath]);
 
   // 动态 placeholder（旧 chatViewPlaceholder 语义）：无历史 → newTask；
-  // 有历史空闲 → followUpAsk；有历史处理中 → followUpQueue。
-  const placeholder = intl.formatMessage({
-    id: resolveChatPlaceholderKey({
-      hasHistoryMessages: (snapshot?.rows.totalCount ?? 0) > 0,
-      isTaskProcessing: canStop,
-      compactNewTask: compactMobilePlaceholder,
-    }),
-  });
+  // 有历史空闲 → followUpAsk；有历史处理中 → followUpQueue；
+  // 完整视图浮窗（单行）运行中 → 「工作中 {时长}」，与流式消息同值同格式。
+  const workingDurationLabel =
+    layout === "inline" && canStop
+      ? formatConversationWorkDuration(workingDurationMs, intl, locale)
+      : null;
+  const placeholder = workingDurationLabel
+    ? intl.formatMessage({ id: "chat.history.workingFor" }, { duration: workingDurationLabel })
+    : intl.formatMessage({
+        id: resolveChatPlaceholderKey({
+          hasHistoryMessages: (snapshot?.rows.totalCount ?? 0) > 0,
+          isTaskProcessing: canStop,
+          // 单行输入框放不下完整的新任务提示，沿用手机远控的短文案。
+          compactNewTask: compactMobilePlaceholder || layout === "inline",
+        }),
+      });
   const sendTooltipTitle = intl.formatMessage({
     id: mode === "enqueue" ? "chat.queue.enqueue" : "chat.send",
   });
@@ -2451,6 +2472,7 @@ function ConversationComposerImpl({
           enableMentionPanel
           leadingActions={leadingActionsNode}
           submitControl={submitControlNode}
+          layout={layout}
           className="p-0"
           shellClassName={
             highspeedCard
@@ -2470,7 +2492,7 @@ function ConversationComposerImpl({
           </p>
         ) : null}
       </div>
-      {!pending ? (
+      {!pending && shouldRenderConversationDraftSuggestedPrompts(panePresentation) ? (
         <div className="mt-3 flex flex-wrap items-center justify-center gap-3 px-1" data-testid="composer-quick-tasks">
           {QUICK_TASK_CHIPS.map((chip) => (
             <button

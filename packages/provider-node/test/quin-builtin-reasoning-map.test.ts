@@ -124,6 +124,8 @@ describe("Todo95 专用 Map 合法请求等价", () => {
       ".*deepseek-v4[.-]1-flash(?:[.\\-:/\\[].*)?",
       ".*qwen3\\.(?:7-(?:max|plus|flash)|6-(?:plus|flash))(?:-20\\d{2}(?:-?\\d{2}){2})?(?:[:/\\[].*)?",
       ".*qwen3\\.8-omni-flash(?:-20\\d{2}(?:-?\\d{2}){2})?(?:[:/\\[].*)?",
+      // MiMo V2.6 与 V2.5 同协议、同映射，只新增型号锚定，不扩宽到家族通配。
+      ".*mimo-v2\\.6-(?:pro|flash)(?:[.\\-:/\\[].*)?",
     ]);
     const current = ["modelApiRules", "providerSiteRules"].flatMap((scope) =>
       rules[scope]!.flatMap((rule) =>

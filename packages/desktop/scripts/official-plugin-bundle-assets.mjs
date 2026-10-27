@@ -20,6 +20,9 @@ const browserUseRequiredRuntimePaths = [
   "skills/web-gui-tester/SKILL.md",
 ];
 
+// 文档插件查看面板的构建产物：@quin/office-runtime 构建进各插件 dist/，插件包自身没有 TS 源码。
+const officeViewerRuntimePaths = ["dist/server.mjs", "dist/ui/assets.json", "dist/ui/panel.html"];
+
 /**
  * 全部 14 个官方插件包（含不进市场展示的 node-repl-host 宿主）。
  * requiresRuntime + runtimeBuildScript 仅用于打包链的「先构建再拷贝」；内容型插件
@@ -69,8 +72,15 @@ export const officialPluginBundlePackages = [
   {
     packageName: "@quin/documents-plugin",
     relativePath: "apps/quin-cli/packages/documents-plugin",
-    requiresRuntime: false,
-    requiredSeedPaths: ["agents/visual-judge.md", "skills/docx/SKILL.md"],
+    // 0.2.0 起带查看面板：构建 office-runtime 产物后再暂存，缺 server/panel 即失败。
+    requiresRuntime: true,
+    requiredRuntimePaths: officeViewerRuntimePaths,
+    requiredSeedPaths: [
+      "agents/visual-judge.md",
+      "skills/docx/SKILL.md",
+      "skills/docx-viewer/SKILL.md",
+    ],
+    runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/documents-plugin",
   },
   {
@@ -102,8 +112,15 @@ export const officialPluginBundlePackages = [
   {
     packageName: "@quin/pdf-plugin",
     relativePath: "apps/quin-cli/packages/pdf-plugin",
-    requiresRuntime: false,
-    requiredSeedPaths: ["agents/visual-judge.md", "skills/pdf/SKILL.md"],
+    // 0.2.1 起带查看面板（含中日韩字体回退）。
+    requiresRuntime: true,
+    requiredRuntimePaths: officeViewerRuntimePaths,
+    requiredSeedPaths: [
+      "agents/visual-judge.md",
+      "skills/pdf/SKILL.md",
+      "skills/pdf-viewer/SKILL.md",
+    ],
+    runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/pdf-plugin",
   },
   {
@@ -125,8 +142,14 @@ export const officialPluginBundlePackages = [
   {
     packageName: "@quin/presentations-plugin",
     relativePath: "apps/quin-cli/packages/presentations-plugin",
-    requiresRuntime: false,
-    requiredSeedPaths: ["agents/visual-judge.md", "skills/pptx/SKILL.md"],
+    requiresRuntime: true,
+    requiredRuntimePaths: officeViewerRuntimePaths,
+    requiredSeedPaths: [
+      "agents/visual-judge.md",
+      "skills/pptx/SKILL.md",
+      "skills/pptx-viewer/SKILL.md",
+    ],
+    runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/presentations-plugin",
   },
   {
@@ -146,8 +169,14 @@ export const officialPluginBundlePackages = [
   {
     packageName: "@quin/spreadsheets-plugin",
     relativePath: "apps/quin-cli/packages/spreadsheets-plugin",
-    requiresRuntime: false,
-    requiredSeedPaths: ["agents/visual-judge.md", "skills/xlsx/SKILL.md"],
+    requiresRuntime: true,
+    requiredRuntimePaths: officeViewerRuntimePaths,
+    requiredSeedPaths: [
+      "agents/visual-judge.md",
+      "skills/xlsx/SKILL.md",
+      "skills/xlsx-viewer/SKILL.md",
+    ],
+    runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/spreadsheets-plugin",
   },
 ];

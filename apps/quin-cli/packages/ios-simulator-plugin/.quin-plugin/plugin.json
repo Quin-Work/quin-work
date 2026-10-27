@@ -10,12 +10,8 @@
   "commands": "commands",
   "mcpServers": {
     "ios-simulator": {
-      "command": "C:\\Program Files\\Quin\\Quin.exe",
-      "args": [
-        "C:\\Program Files\\Quin\\resources\\glm\\quin.cjs",
-        "__quin-plugin-host",
-        "C:\\Users\\Aut-Design\\.quin\\cli\\plugins\\cache\\zcode-plugins-official\\ios-simulator\\0.1.0\\dist\\mcp\\server.js"
-      ],
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/mcp/server.js"],
       "cwd": "${QUIN_PROJECT_DIR}",
       "env": {
         "IOS_SIM_PACKAGE_ROOT": "${QUIN_PLUGIN_ROOT}",

@@ -366,8 +366,8 @@ declare global {
       acknowledgePostUpdateReleaseNotes(version: string): Promise<void>;
       /** 用户确认重启安装更新 */
       quitAndInstallUpdate(): Promise<void>;
-      /** 获取已安装的编辑器/终端列表（含图标） */
-      getInstalledEditors(): Promise<EditorInfo[]>;
+      /** 获取已安装的编辑器/终端列表（含图标）；传入文件路径时追加匹配扩展名的阅读器 */
+      getInstalledEditors(filePath?: string): Promise<EditorInfo[]>;
       /** 按兼容 bundle id 或结构化 locator 获取系统应用图标 */
       getApplicationIcon?(
         request: string | ApplicationIconRequest,

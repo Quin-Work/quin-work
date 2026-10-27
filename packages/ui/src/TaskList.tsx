@@ -45,6 +45,7 @@ export const TaskList = memo(function TaskList({
   onRenameTask,
   onSetTaskPinned,
   onArchiveTask,
+  onDeleteTask,
   onSetTaskUnread,
   mobileActiveTaskKey,
   readOnlyReason,
@@ -67,6 +68,8 @@ export const TaskList = memo(function TaskList({
   onRenameTask: (taskId: string, title: string) => Promise<QuinTaskMeta | null>;
   onSetTaskPinned: (taskId: string, pinned: boolean) => Promise<QuinTaskMeta | null>;
   onArchiveTask: (taskId: string) => Promise<QuinTaskMeta | null>;
+  /** 从右键菜单发起永久删除；未提供时菜单不显示该入口。 */
+  onDeleteTask?: (taskId: string) => void;
   onSetTaskUnread: (taskId: string, unread: boolean) => Promise<QuinTaskMeta | null>;
   mobileActiveTaskKey?: string | null;
   readOnlyReason?: string;
@@ -464,6 +467,7 @@ export const TaskList = memo(function TaskList({
                   onTogglePinTask={handleTogglePinTask}
                   onStartRenameTask={handleStartRenameTask}
                   onArchiveTask={handleArchiveTask}
+                  onDeleteTask={onDeleteTask}
                   onMarkTaskAsUnread={handleMarkTaskAsUnread}
                   disableTaskActions={Boolean(readOnlyReason)}
                   disabledReason={readOnlyReason}

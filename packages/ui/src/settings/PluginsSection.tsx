@@ -70,6 +70,7 @@ import { usePluginUninstall } from "@/settings/usePluginUninstall.js";
 import {
   buildStoreItems,
   canUpdatePluginItem,
+  isItemBusy,
   resolveManagedPluginDisplay,
   resolvePluginDisplayName,
 } from "@/settings/pluginStoreListing.js";
@@ -194,6 +195,12 @@ function PluginList({
   const resetPluginConfig = usePluginManagementStore((state) => state.resetPluginConfig);
   const togglingPluginId = usePluginManagementStore((state) => state.togglingPluginId);
   const operationId = usePluginManagementStore((state) => state.operationId);
+  // 已安装插件只需按 id 判定忙碌；name/marketplace 仅用于市场安装操作，这里不会命中。
+  const isInstalledPluginBusy = (pluginId: string): boolean =>
+    isItemBusy(
+      { id: pluginId, name: "", marketplace: "" },
+      { operationId, togglingPluginId },
+    );
   const [selectedPluginId, setSelectedPluginId] = useState<string | null>(null);
   const [pluginOptionsDrafts, setPluginOptionsDrafts] = useState<
     Record<string, Record<string, PluginOptionDraftValue>>
@@ -561,7 +568,7 @@ function PluginList({
                 <DropdownMenuContent align="end">
                   {canUpdatePluginItem(storeItemById.get(plugin.id)) ? (
                     <DropdownMenuItem
-                      disabled={operationId !== null}
+                      disabled={isInstalledPluginBusy(plugin.id)}
                       onSelect={() => void handleUpdatePlugin(plugin.id)}
                     >
                       <RefreshCw className="size-4" aria-hidden="true" />
@@ -572,7 +579,7 @@ function PluginList({
                   ) : null}
                   {configScope === "workspace" && plugin.enabledSource === "workspace" ? (
                     <DropdownMenuItem
-                      disabled={operationId !== null || togglingPluginId === plugin.id}
+                      disabled={isInstalledPluginBusy(plugin.id)}
                       onSelect={() => void handleResetPluginConfig(plugin.id)}
                     >
                       <RotateCcw className="size-4" aria-hidden="true" />
@@ -583,7 +590,7 @@ function PluginList({
                   ) : null}
                   <DropdownMenuItem
                     variant="destructive"
-                    disabled={operationId !== null}
+                    disabled={isInstalledPluginBusy(plugin.id)}
                     onSelect={() => uninstall.requestUninstall(plugin.id)}
                   >
                     <Trash2 className="size-4" aria-hidden="true" />

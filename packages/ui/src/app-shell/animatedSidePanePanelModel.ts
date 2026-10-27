@@ -1,6 +1,7 @@
 export const MIN_PREVIEW_PANE_HEAVY_CONTENT_VISIBLE_INLINE_SIZE_PX = 96;
 
 export type OpenTabLauncherItemId =
+  | "files"
   | "selection-side-conversation"
   | "review"
   | "canvas"
@@ -11,37 +12,42 @@ export type OpenTabLauncherItemId =
 export function resolveOpenTabLauncherItemIds({
   developerToolsEnabled,
   hasReviewTab,
+  canOpenFileManager = true,
   canOpenSelectionSideConversation = false,
   canOpenCanvas = true,
   supportsEmbeddedBrowser = true,
 }: {
   developerToolsEnabled: boolean;
   hasReviewTab: boolean;
+  canOpenFileManager?: boolean;
   canOpenSelectionSideConversation?: boolean;
   canOpenCanvas?: boolean;
   supportsEmbeddedBrowser?: boolean;
 }): OpenTabLauncherItemId[] {
+  // 对齐上游 ZCode：文件是**一个**入口（打开文件管理器），不按文件类型拆项。
   const itemIds: OpenTabLauncherItemId[] = [];
 
-  if (canOpenSelectionSideConversation) {
-    itemIds.push("selection-side-conversation");
+  if (canOpenFileManager) {
+    itemIds.push("files");
   }
+
+  if (supportsEmbeddedBrowser) {
+    itemIds.push("browser");
+  }
+
+  itemIds.push("terminal");
 
   if (!hasReviewTab) {
     itemIds.push("review");
   }
 
-  // 画布排在终端/浏览器之前：它是**内容面**（产物铺开对比），后两个是工具面。
-  // 这个空态列表是用户在没有标签页时唯一能看到的入口，画布只能从这里或标题栏的「+」进；
-  // 漏掉它会让"产物已经铺在画布上"这件事对第一次打开侧边栏的人完全不可见。
+  // Quin 额外保留画布 / 选中内容对话 / 开发者工具入口。
   if (canOpenCanvas) {
     itemIds.push("canvas");
   }
 
-  itemIds.push("terminal");
-
-  if (supportsEmbeddedBrowser) {
-    itemIds.push("browser");
+  if (canOpenSelectionSideConversation) {
+    itemIds.push("selection-side-conversation");
   }
 
   if (developerToolsEnabled) {

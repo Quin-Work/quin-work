@@ -16,6 +16,7 @@ import type {
   ToolRegistry,
   ContextBuilder,
 } from "../deps.js";
+import { resolveToolSearchMode } from "../../tool/search/exposure.js";
 import { isInspectablePermissionBroker, projectIdFromDirectory } from "../helpers/index.js";
 import {
   deriveChildClientPorts,
@@ -139,6 +140,13 @@ export function getTools(this: AgentRuntimeInternal, model?: Model): ModelToolCo
     this.cachedTools = filterRuntimeVisibleTools.call(this, this.registry.toContracts());
   }
   return this.cachedTools
+    // 控制入口只在对应模式启用时进入模型作用域；off 时与迁移前完全一致。
+    .filter(
+      (tool) =>
+        (tool.name !== "ToolSearch" && tool.name !== "DeferredToolCall") ||
+        !model ||
+        resolveToolSearchMode(model, this.config.toolSearch?.mode) !== "off",
+    )
     .filter((tool) => tool.name !== "WebSearch" || shouldExposeWebSearch.call(this, model))
     .map((tool) =>
       projectToolModelContract(tool, this.registry.get(tool.name), {

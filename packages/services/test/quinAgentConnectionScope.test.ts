@@ -16,6 +16,7 @@ import type {
   IQuinAgentService,
   QuinAgentRuntimeLifecycleEvent,
   QuinAgentCuaPermissionObservation,
+  QuinAgentPluginUiToolResult,
 } from "../src/agent-runtime/quinAgent.js";
 import {
   createQuinAgentConnectionScope,
@@ -54,6 +55,7 @@ function setupBase() {
   const conversationFrames = new Emitter<ConversationTopicWireFrame>();
   const conversationActivityFacts = new Emitter<ConversationActivityFact>();
   const cuaPermissionObservations = new Emitter<QuinAgentCuaPermissionObservation>();
+  const pluginUiToolResults = new Emitter<QuinAgentPluginUiToolResult>();
   const sessionsIndexFrames = new Emitter<SessionsIndexTopicWireFrame>();
   const workspaceConfigFrames = new Emitter<WorkspaceConfigTopicWireFrame>();
   const runtimeRestarts = new Emitter<{ workspaceKey: string }>();
@@ -86,6 +88,7 @@ function setupBase() {
     onDynamicConversationFrame: vi.fn(() => conversationFrames.event),
     onDynamicConversationActivityFact: vi.fn(() => conversationActivityFacts.event),
     onDynamicCuaPermissionObservation: vi.fn(() => cuaPermissionObservations.event),
+    onDynamicPluginUiToolResult: vi.fn(() => pluginUiToolResults.event),
     subscribeSessionsIndexV4: vi.fn(async (params: unknown) => ({
       ack: {
         subscriptionId: nextId(params),
@@ -148,6 +151,7 @@ function setupBase() {
     conversationFrames,
     conversationActivityFacts,
     cuaPermissionObservations,
+    pluginUiToolResults,
     sessionsIndexFrames,
     workspaceConfigFrames,
     runtimeRestarts,
@@ -468,6 +472,35 @@ describe("QuinAgent connection-scoped service facade", () => {
     expect(desktopSeen).toHaveLength(1);
     expect(mobileSeen).toHaveLength(0);
     expect(base.onDynamicCuaPermissionObservation).toHaveBeenCalledTimes(1);
+  });
+
+  it("只有可信 desktop-continuous attachment 能订阅窗口级插件 UI 工具结果", () => {
+    const { base, pluginUiToolResults } = setupBase();
+    const desktop = createQuinAgentConnectionScope(base, {
+      connectionId: "desktop-plugin-ui",
+      clientMode: "desktop-continuous",
+    });
+    const mobile = createQuinAgentConnectionScope(base, {
+      connectionId: "mobile-plugin-ui",
+      clientMode: "web-remote-replayable",
+    });
+    const desktopSeen: QuinAgentPluginUiToolResult[] = [];
+    const mobileSeen: QuinAgentPluginUiToolResult[] = [];
+
+    desktop.service.onDynamicPluginUiToolResult()((event) => desktopSeen.push(event));
+    mobile.service.onDynamicPluginUiToolResult()((event) => mobileSeen.push(event));
+
+    pluginUiToolResults.fire({
+      workspacePath: "/repo",
+      sessionId: "background",
+      toolCallId: "open-1",
+      serverName: "plugin:editor:editor",
+      ui: { pluginId: "editor@example", resourceUri: "ui://editor" },
+    });
+
+    expect(desktopSeen).toHaveLength(1);
+    expect(mobileSeen).toHaveLength(0);
+    expect(base.onDynamicPluginUiToolResult).toHaveBeenCalledTimes(1);
   });
 
   it("physical ACK staging 超 1024 片时清空整批、拒绝 subscribe 并反向退订", async () => {

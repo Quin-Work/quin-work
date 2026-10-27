@@ -13,7 +13,6 @@ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { Cloud, Ellipsis, Folder, GitBranch, LoaderIcon } from "lucide-react";
-import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
 import {
   useBaseWorkspaceServices,
@@ -56,6 +55,8 @@ import {
 import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/quinDraftSkillInvalidation.js";
 import { refreshSharedSkillStoreForWorkspace } from "@/lib/skillStoreRefresh.js";
 import { refreshWorkspacePluginCapabilitiesAfterRemoteSync } from "@/lib/remotePluginSyncRefresh.js";
+import { removeDeletedTaskFromCaches } from "@/lib/taskListMetaSync.js";
+import { logger } from "@/logger.js";
 import { useMcpStore } from "@/store/mcpStore.js";
 
 export type { WorkspaceHeaderState, WorkspaceHeaderTitleSectionProps };
@@ -112,7 +113,6 @@ export function WorkspaceHeaderTitleSection({
 }: WorkspaceHeaderTitleSectionProps) {
   const { intl } = useQuinIntl();
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
-  const confirmDialog = useConfirmDialog();
   const services = useWorkspaceServices(
     workspaceAbsPath,
     remoteSessionId,
@@ -361,26 +361,8 @@ export function WorkspaceHeaderTitleSection({
       return;
     }
 
-    // Header 更多菜单之前点击“归档任务”会直接执行，
-    // 和 Sidebar 的二次确认心智不一致，用户容易在查看菜单时误触归档。
-    // 这里统一先走现成 ConfirmDialog，再复用原有归档链路。
-    const confirmed = await confirmDialog({
-      title: intl.formatMessage({ id: "confirmDialog.taskArchiveTitle" }),
-      description: intl.formatMessage(
-        { id: "confirmDialog.taskArchiveDescription" },
-        {
-          taskTitle:
-            activeTaskMeta?.title?.trim() ||
-            activeTaskTitle?.trim() ||
-            intl.formatMessage({ id: "taskList.untitled" }),
-        },
-      ),
-      confirmLabel: intl.formatMessage({ id: "taskList.archive" }),
-    });
-    if (!confirmed) {
-      return;
-    }
-
+    // 归档前的二次确认已下沉到 TaskActionMenuContent（并按“不再提示”偏好决定是否弹框），
+    // Header 这里只保留原归档链路，避免同一个动作弹两次确认。
     handleCancelRenameTask();
     void services.quinTaskService
       .archiveTask({
@@ -418,6 +400,36 @@ export function WorkspaceHeaderTitleSection({
           previousState: { pinned: isPinned, archived: false },
           nextState: { pinned: false, archived: true },
         });
+      });
+  };
+
+  const handleDeleteTask = () => {
+    if (!resolvedTaskActionTaskId) {
+      return;
+    }
+
+    // 永久删除先落库，成功后统一清理本地列表/运行态和远端 pinned、timeline 缓存。
+    void services.quinTaskService
+      .deleteTask({
+        taskId: resolvedTaskActionTaskId,
+        workspacePath: workspaceAbsPath,
+        ...(workspaceIdentity ? { workspaceIdentity } : {}),
+      })
+      .then(() => {
+        removeDeletedTaskFromCaches({
+          workspacePath: workspaceAbsPath,
+          workspaceIdentity,
+          taskId: resolvedTaskActionTaskId,
+        });
+      })
+      .catch((error) => {
+        logger.warn("[WorkspaceHeaderSections] 永久删除任务失败", {
+          workspaceAbsPath,
+          workspaceIdentity,
+          taskId: resolvedTaskActionTaskId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        toast(intl.formatMessage({ id: "taskList.deleteFailed" }));
       });
   };
 
@@ -552,6 +564,9 @@ export function WorkspaceHeaderTitleSection({
               activeSessionId={activeSessionId}
               taskNativeSessionLogFile={taskNativeSessionLogFile}
               providerConfigFile={providerConfigFile}
+              taskTitle={
+                activeTaskMeta?.title?.trim() || activeTaskTitle?.trim() || undefined
+              }
               disableTaskTargetActions={
                 disableTaskTargetActions || taskMenuMembershipLoading
               }
@@ -680,6 +695,7 @@ export function WorkspaceHeaderTitleSection({
               onArchiveTask={() => {
                 void handleArchiveTask();
               }}
+              onDeleteTask={handleDeleteTask}
               onMarkTaskAsUnread={() => {
                 if (!resolvedTaskActionTaskId) {
                   return;

@@ -18,8 +18,7 @@
     "demo:messageport": "node --loader ts-node/esm examples/03-messageport-ipc.ts",
     "demo:remote": "node --loader ts-node/esm examples/04-remote-connection.ts",
     "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
-    "test": "node ../../node_modules/tsx/dist/cli.mjs --test test/*.test.ts"
+    "lint:fix": "oxlint --fix"
   },
   "devDependencies": {
     "ts-node": "^10.9.0",

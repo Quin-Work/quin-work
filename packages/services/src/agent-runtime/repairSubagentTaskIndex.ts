@@ -1,4 +1,8 @@
-import { resolveWorkspaceKey, QUIN_AGENT_PROVIDER } from "@quin/shared";
+import {
+  isAuxiliarySessionKind,
+  resolveWorkspaceKey,
+  QUIN_AGENT_PROVIDER,
+} from "@quin/shared";
 import type { TaskIndexRepo } from "#src/session/taskIndexRepo.js";
 import type { IQuinAgentService, QuinAgentWorkspaceTarget } from "#src/agent-runtime/quinAgent.js";
 
@@ -31,7 +35,7 @@ export async function repairSubagentTaskIndex(params: {
     for (const session of sessions) {
       if (!isCurrent()) return;
       if (
-        session.sessionKind !== "subagent_child" ||
+        !isAuxiliarySessionKind(session.sessionKind) ||
         !batch.includes(session.sessionId) ||
         resolveWorkspaceKey(session.workspace) !== resolveWorkspaceKey(target)
       )

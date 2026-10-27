@@ -1,4 +1,5 @@
 import { getTurnTools } from "./turn-tool-visibility.js";
+import { buildToolSearchAnnouncement } from "../../tool/search/exposure.js";
 import { appendRuntimeAgentListing } from "../helpers/agent-listing.js";
 import {
   CompactPhase,
@@ -13,6 +14,7 @@ import {
   buildRuntimeOutputStyleReminderBody,
   buildTodoReminderBody,
   buildRuntimeProviderRequestMessages,
+  prepareRuntimeProviderRequest,
   createCompactRapidRefillError,
   throwIfTurnAborted,
   shouldBuildTodoReminder,
@@ -168,6 +170,27 @@ export async function runRegularTurnLoop(
         systemReminderAttachmentEntry("output_style", outputStyleReminderBody),
       ]);
     }
+    if (!outputTokenRecoveryActive) {
+      const toolSearchAnnouncement = buildToolSearchAnnouncement({
+        model: state.model,
+        mode: this.config.toolSearch?.mode,
+        tools,
+        registry: this.getToolRegistry(),
+        entries: state.turnRequestState.entries,
+      });
+      if (toolSearchAnnouncement) {
+        // 公告正文和增量事实必须先一起落盘；否则 fork/resume 会把已公告工具重新当成首次出现。
+        commitTurnRequestEntries(this, state.turnRequestState, [toolSearchAnnouncement]);
+        await this.persistSyntheticUserNoticeForSession({
+          messageID: createMessageId(),
+          metadata: { runtimeMessage: toolSearchAnnouncement.metadata },
+          sessionId: this.sessionId,
+          source: "tool_search_announcement",
+          text: toolSearchAnnouncement.content,
+          traceContext: state.turnTraceContext,
+        });
+      }
+    }
     // （2026-09-12）：原"回合开始注入 plugin_ui_state reminder"已删除，插件给模型的信息
     // 一律走 ui/update-model-context。
     const providerEntries = [...state.turnRequestState.entries];
@@ -179,18 +202,22 @@ export async function runRegularTurnLoop(
     const requestEntries = memoryUpdate ? [...providerEntries, memoryUpdate] : providerEntries;
     // 修复原因：provider-visible user ordering projection 会改变最终 latest user 落点，
     // cache-control 必须在 projection 后统一设置，避免 raw synthetic entry 抢占缓存锚点。
-    const providerProjection = buildRuntimeProviderRequestMessages(this, {
+    const prepared = prepareRuntimeProviderRequest(this, {
+      model: state.model,
+      tools,
+      registry: this.getToolRegistry(),
       entries: requestEntries,
       applyCacheControl: true,
-      model: state.model,
     });
-    const { messages } = providerProjection;
-    const recordableEntries = filterOutputTokenContinuationEntries(requestEntries);
+    const providerProjection = prepared.projection;
+    const { messages } = prepared.request;
+    const recordableEntries = filterOutputTokenContinuationEntries(prepared.entries);
     const recordableProjection =
-      recordableEntries === requestEntries
+      recordableEntries === prepared.entries
         ? providerProjection
         : buildRuntimeProviderRequestMessages(this, {
             entries: recordableEntries,
+            loadedToolCallIds: prepared.loadedToolCallIds,
             applyCacheControl: true,
             model: state.model,
           });
@@ -219,7 +246,8 @@ export async function runRegularTurnLoop(
       sourceEntries: providerProjection.sourceEntries,
       requestEntries,
       recordedMessages: recordableProjection.messages,
-      tools,
+      tools: prepared.request.tools,
+      toolSearch: prepared.toolSearch,
     });
 
     if (result === "break") {

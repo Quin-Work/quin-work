@@ -19,43 +19,40 @@ describe("side pane toggle empty state", () => {
     expect(toggleSource).not.toContain("handleOpenGit(");
   });
 
-  it("renders an Open tab launcher when the side pane has no tabs", () => {
+  it("renders an Open tab launcher aligned with upstream (one files entry)", () => {
     const source = readSource("packages/ui/src/app-shell/AnimatedSidePanePanel.tsx");
-    const styles = readSource("packages/ui/src/styles.css");
+    const rowSource = readSource("packages/ui/src/app-shell/SidePaneLauncherRow.tsx");
 
+    expect(source).toContain('id: "files"');
     expect(source).toContain('id: "terminal"');
     expect(source).toContain('id: "browser"');
     expect(source).toContain('id: "review"');
     expect(source).toContain('id: "selection-side-conversation"');
     expect(source).toContain('data-side-pane-add-item="selection-side-conversation"');
-    expect(source).toContain("data-side-pane-open-tab-item={item.id}");
+    expect(source).toContain("<SidePaneLauncherRow");
+    expect(source).toContain('id: "fileManager.title"');
+    expect(source).toContain('id: "fileManager.empty"');
     expect(source).toContain('id: "sidePane.openTab"');
-    expect(source).toContain('id: "sidePane.openTabDescription"');
+    // 文件是**一个**入口，不按 pdf/docx/xlsx/pptx 拆成多项。
+    expect(source).not.toContain('id: "files.pdf"');
+    expect(source).not.toContain('id: "files.docx"');
+    expect(source).not.toContain('id: "files.xlsx"');
+    expect(source).not.toContain('id: "files.pptx"');
     expect(source).toContain("hasRenderedSidePane ? (");
-    expect(source).toContain("visibleTabs.length === 0 ? openTabLauncher : null");
+    // 完整视图下面板 tab 栏仍在（对话 tab 固定在第一位），空标签集合改由内容区覆盖层承接启动页。
+    expect(source).toContain("visibleTabs.length === 0 && !fullView ? openTabLauncher : null");
     // 截图 surface prepare 期间，即使当前对话没有可见 tab，也要保留后台 browser-use
     // 的实际布局，不能回退为 display:none。
-    expect(source).toContain('visibleTabs.length === 0 && !screenshotSurfaceRequest && "hidden"');
+    expect(source).toContain(
+      'visibleTabs.length === 0 && !screenshotSurfaceRequest && !fullView && "hidden"',
+    );
     expect(source).toContain("保留 TabsContent 挂载");
     expect(source).toContain("openTabLauncher");
-    expect(source).toContain("flex-1 items-center justify-center");
     expect(source).toContain("side-pane-open-tab-shell");
-    expect(source).toContain("side-pane-open-tab-list");
-    expect(styles).toContain("container: side-pane-open-tab / inline-size");
-    expect(styles).toContain("@container side-pane-open-tab (min-width: 480px)");
-    expect(styles).toContain("grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr))");
-    expect(styles).toContain("flex-direction: column");
-    expect(styles).toContain("height: 5.5rem");
-    expect(styles).toContain("text-align: center");
-    expect(source).toContain("rounded-xl");
-    expect(source).toContain("bg-surface");
-    expect(source).toContain("hover:bg-surface-hover");
-    expect(source).not.toContain("border border-card-border bg-card");
-    expect(source).toContain("text-ui-base");
-    expect(source).toContain("size-4 text-foreground-subtle");
-    expect(source).not.toContain(
-      '<div className="flex h-12 shrink-0 items-center justify-end border-b border-border px-3">',
-    );
+    expect(source).toContain("@container/launcher");
+    expect(rowSource).toContain("data-side-pane-open-tab-item={itemId}");
+    expect(rowSource).toContain("size-6 text-foreground-subtle");
+    expect(rowSource).toContain("buttonVariants");
   });
 
   it("collapses the side pane after closing the final tab", () => {

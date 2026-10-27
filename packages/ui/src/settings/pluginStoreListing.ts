@@ -69,6 +69,26 @@ export interface StorePluginItem {
   installedMeta?: QuinInstalledPluginSummary;
 }
 
+/**
+ * 按插件的忙碌判定：只匹配该条目自己的操作，别的插件在安装/更新时本条目仍可操作。
+ * 列表卡片、详情菜单与行内按钮共用，避免各处各写一份漏判（例如 configure）。
+ */
+export function isItemBusy(
+  item: Pick<StorePluginItem, "id" | "name" | "marketplace">,
+  actions: { operationId: string | null; togglingPluginId: string | null },
+): boolean {
+  return (
+    actions.operationId === `plugin:install:${item.name}@${item.marketplace}` ||
+    actions.operationId === `plugin:restore:${item.id}` ||
+    actions.operationId === `plugin:uninstall:${item.id}` ||
+    actions.operationId === `plugin:update:${item.id}` ||
+    actions.operationId === `plugin:reset-config:${item.id}` ||
+    // 保存配置也是同插件写操作；漏掉它时恢复默认、更新可在保存期间被点击。
+    actions.operationId === `plugin:configure:${item.id}` ||
+    actions.togglingPluginId === item.id
+  );
+}
+
 export type PluginUpdateStatus = NonNullable<QuinInstalledPluginSummary["updateStatus"]>;
 
 export function isPluginUpdatePending(

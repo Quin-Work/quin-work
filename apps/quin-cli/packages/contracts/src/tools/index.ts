@@ -65,3 +65,5 @@ export * from "./sandbox-backend.js";
 
 // Shared types (only once to avoid duplicates)
 export type { DiffHunk, GitDiff } from "./write.js";
+export * from "./tool-search.js";
+export * from "./deferred-tool-call.js";

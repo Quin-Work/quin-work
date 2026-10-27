@@ -13,48 +13,6 @@ var import_node_net = require("node:net");
 // packages/services/src/audit/cuaActionAudit.ts
 var import_node_crypto = require("node:crypto");
 
-// packages/shared/src/shortcutCommands.ts
-var NAMED_KEYS = /* @__PURE__ */ new Set([
-  ...Array.from({ length: 12 }, (_, index) => `F${index + 1}`),
-  "ArrowUp",
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  "Home",
-  "End",
-  "PageUp",
-  "PageDown",
-  "Delete",
-  "Insert",
-  "Enter"
-]);
-
-// packages/shared/src/env.ts
-function normalizeQuinEnv(value) {
-  return value?.trim().toLowerCase() === "production" ? "production" : "test";
-}
-var QUIN_ENV = normalizeQuinEnv(
-  typeof __QUIN_ENV__ !== "undefined" ? __QUIN_ENV__ : void 0
-);
-function normalizeQuinProductFlavor(value, quinEnv) {
-  const normalized = value?.trim().toLowerCase();
-  if (normalized === "production" || normalized === "preview") {
-    return normalized;
-  }
-  return quinEnv === "production" ? "production" : "preview";
-}
-var QUIN_PRODUCT_FLAVOR = normalizeQuinProductFlavor(
-  typeof __QUIN_PRODUCT_FLAVOR__ !== "undefined" ? __QUIN_PRODUCT_FLAVOR__ : void 0,
-  QUIN_ENV
-);
-var RUNTIME_QUIN_DEBUG = typeof process !== "undefined" ? process.env.QUIN_DEBUG : void 0;
-var telemetryEnvFlag = (() => {
-  if (typeof process === "undefined") return "";
-  return String(process.env.QUIN_TELEMETRY ?? "").trim().toLowerCase();
-})();
-var QUIN_TELEMETRY_REPORT_ENDPOINT = typeof process !== "undefined" ? process.env.QUIN_TELEMETRY_REPORT_ENDPOINT ?? "" : "";
-var QUIN_ARMS_RUM_ENDPOINT = typeof process !== "undefined" ? process.env.QUIN_ARMS_RUM_ENDPOINT ?? "" : "";
-
 // node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
@@ -2868,21 +2826,21 @@ var asciiTabOrNewline = /[\t\n\r]/g;
 function stripTabAndNewline(value) {
   return value.replace(asciiTabOrNewline, "");
 }
-function urlHostnameOk(url2, hostname3) {
+function urlHostnameOk(url4, hostname3) {
   hostname3.lastIndex = 0;
-  return hostname3.test(url2.hostname);
+  return hostname3.test(url4.hostname);
 }
-function urlProtocolOk(url2, protocol) {
+function urlProtocolOk(url4, protocol) {
   protocol.lastIndex = 0;
-  return protocol.test(url2.protocol.endsWith(":") ? url2.protocol.slice(0, -1) : url2.protocol);
+  return protocol.test(url4.protocol.endsWith(":") ? url4.protocol.slice(0, -1) : url4.protocol);
 }
 var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
   $ZodStringFormat.init(inst, def);
   inst._zod.check = (payload) => {
     try {
       const trimmed = payload.value.trim();
-      const url2 = validateURL(trimmed, def);
-      if (url2 === URL_BAD_FORMAT) {
+      const url4 = validateURL(trimmed, def);
+      if (url4 === URL_BAD_FORMAT) {
         payload.issues.push({
           code: "invalid_format",
           format: "url",
@@ -2893,7 +2851,7 @@ var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
         });
         return;
       }
-      if (url2 === URL_UNPARSEABLE) {
+      if (url4 === URL_UNPARSEABLE) {
         payload.issues.push({
           code: "invalid_format",
           format: "url",
@@ -2903,11 +2861,11 @@ var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
         });
         return;
       }
-      if (url2 === true) {
+      if (url4 === true) {
         payload.value = stripTabAndNewline(trimmed);
         return;
       }
-      if (def.hostname && !urlHostnameOk(url2, def.hostname)) {
+      if (def.hostname && !urlHostnameOk(url4, def.hostname)) {
         payload.issues.push({
           code: "invalid_format",
           format: "url",
@@ -2918,7 +2876,7 @@ var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
           continue: !def.abort
         });
       }
-      if (def.protocol && !urlProtocolOk(url2, def.protocol)) {
+      if (def.protocol && !urlProtocolOk(url4, def.protocol)) {
         payload.issues.push({
           code: "invalid_format",
           format: "url",
@@ -2929,7 +2887,7 @@ var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
           continue: !def.abort
         });
       }
-      payload.value = def.normalize ? url2.href : stripTabAndNewline(trimmed);
+      payload.value = def.normalize ? url4.href : stripTabAndNewline(trimmed);
       return;
     } catch (_) {
       payload.issues.push({
@@ -3634,15 +3592,15 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     const syms = normalized.symbolKeys;
     const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
     const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
-    const prefixStr = (id, k) => `
-          let ${id}_ab = false;
-          for (let i = 0; i < ${id}.issues.length; i++) {
-            const iss = ${id}.issues[i];
+    const prefixStr = (id3, k) => `
+          let ${id3}_ab = false;
+          for (let i = 0; i < ${id3}.issues.length; i++) {
+            const iss = ${id3}.issues[i];
             iss.path = iss.path ? [${k}, ...iss.path] : [${k}];
             payload.issues.push(iss);
-            if (iss.continue !== true) ${id}_ab = true;
+            if (iss.continue !== true) ${id3}_ab = true;
           }
-          if (${id}_ab && ctx && ctx.abortEarly) {
+          if (${id3}_ab && ctx && ctx.abortEarly) {
             payload.value = newResult;
             return payload;
           }`;
@@ -3656,34 +3614,34 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     for (const key of normalized.allKeys) {
       if (key === "__proto__")
         continue;
-      const id = ids[key];
+      const id3 = ids[key];
       const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
       const isPresent = `${k} in input`;
       const schema = shape[key];
       const optin = schema?._zod?.optin;
       const isOptionalIn = optin !== void 0;
       const isOptionalOut = schema?._zod?.optout === "optional";
-      doc.write(`const ${id} = ${parseStr(k)};`);
+      doc.write(`const ${id3} = ${parseStr(k)};`);
       if (isOptionalIn && isOptionalOut) {
-        const assign = optin === "optional" ? `${id}_present` : `${id}.value !== undefined || ${id}_present`;
+        const assign = optin === "optional" ? `${id3}_present` : `${id3}.value !== undefined || ${id3}_present`;
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (!${id}.issues.length || ${id}_present) {
-          if (${id}.issues.length) {${prefixStr(id, k)}
+        const ${id3}_present = ${isPresent};
+        if (!${id3}.issues.length || ${id3}_present) {
+          if (${id3}.issues.length) {${prefixStr(id3, k)}
           }
 
           if (${assign}) {
-            newResult[${k}] = ${id}.value;
+            newResult[${k}] = ${id3}.value;
           }
         }
 
       `);
       } else if (!isOptionalIn) {
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (${id}.issues.length) {${prefixStr(id, k)}
+        const ${id3}_present = ${isPresent};
+        if (${id3}.issues.length) {${prefixStr(id3, k)}
         }
-        if (!${id}_present && !${id}.issues.length) {
+        if (!${id3}_present && !${id3}.issues.length) {
           payload.issues.push({
             code: "invalid_type",
             expected: "nonoptional",
@@ -3696,22 +3654,22 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
           }
         }
 
-        if (${id}_present) {
-          newResult[${k}] = ${id}.value;
+        if (${id3}_present) {
+          newResult[${k}] = ${id3}.value;
         }
 
       `);
       } else {
         doc.write(`
-        if (${id}.issues.length) {${prefixStr(id, k)}
+        if (${id3}.issues.length) {${prefixStr(id3, k)}
         }
       `);
         if (optin === "defaulted") {
-          doc.write(`newResult[${k}] = ${id}.value;`);
+          doc.write(`newResult[${k}] = ${id3}.value;`);
         } else {
           doc.write(`
-        if (${id}.value !== undefined || ${isPresent}) {
-          newResult[${k}] = ${id}.value;
+        if (${id3}.value !== undefined || ${isPresent}) {
+          newResult[${k}] = ${id3}.value;
         }
       `);
         }
@@ -9364,8 +9322,8 @@ function ko_default() {
 }
 
 // node_modules/zod/v4/locales/lt.js
-var capitalizeFirstCharacter = (text) => {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+var capitalizeFirstCharacter = (text2) => {
+  return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
 function getUnitTypeFromNumber(number4) {
   const abs = Math.abs(number4);
@@ -12957,8 +12915,8 @@ function registry() {
 var globalRegistry = globalThis.__zod_globalRegistry;
 
 // node_modules/zod/v4/core/compile.js
-var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
-var FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
+var INVALID = Symbol.for("zod.compile.invalid");
+var FALLBACK_FLAG = Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
   constructor(message = "z.compile does not support async refinements, transforms, or checks") {
     super(message);
@@ -15729,26 +15687,26 @@ function extractDefs(ctx, schema) {
     return;
   const idToSchema = /* @__PURE__ */ new Map();
   for (const entry of ctx.seen.entries()) {
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
-      const existing = idToSchema.get(id);
+    const id3 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id3) {
+      const existing = idToSchema.get(id3);
       if (existing && existing !== entry[0]) {
-        throw new Error(`Duplicate schema id "${id}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+        throw new Error(`Duplicate schema id "${id3}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
       }
-      idToSchema.set(id, entry[0]);
+      idToSchema.set(id3, entry[0]);
     }
   }
   const makeURI = (entry) => {
     const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
     if (ctx.external) {
       const externalId = ctx.external.registry.get(entry[0])?.id;
-      const uriGenerator = ctx.external.uri ?? ((id2) => id2);
+      const uriGenerator = ctx.external.uri ?? ((id4) => id4);
       if (externalId) {
         return { ref: uriGenerator(externalId) };
       }
-      const id = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
-      entry[1].defId = id;
-      return { defId: id, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id)}` };
+      const id3 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
+      entry[1].defId = id3;
+      return { defId: id3, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id3)}` };
     }
     const uriPrefix = `#`;
     const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
@@ -15796,8 +15754,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         continue;
       }
     }
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
+    const id3 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id3) {
       extractToDef(entry);
       continue;
     }
@@ -16030,10 +15988,10 @@ function finalize(ctx, schema) {
   } else {
   }
   if (ctx.external?.uri) {
-    const id = ctx.external.registry.get(schema)?.id;
-    if (!id)
+    const id3 = ctx.external.registry.get(schema)?.id;
+    if (!id3)
       throw new Error("Schema is missing an `id` property");
-    result.$id = ctx.external.uri(id);
+    result.$id = ctx.external.uri(id3);
   }
   assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
   const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
@@ -16639,7 +16597,7 @@ function stringifyKeyNames(bySchema, json2, visited) {
   const values = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
     return json2;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id, ...rest } = json2;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id3, ...rest } = json2;
   if (rest.enum)
     rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
   else if (typeof rest.const === "number")
@@ -16738,7 +16696,7 @@ var nonoptionalProcessor = (schema, ctx, _json, params) => {
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
 };
-var UNREPRESENTABLE_DEFAULT = /* @__PURE__ */ Symbol();
+var UNREPRESENTABLE_DEFAULT = Symbol();
 function serializeDefaultValue(value, schema, ctx, json2, params) {
   let unrepresentable = false;
   const serialized = JSON.stringify(value, (_, val) => {
@@ -19273,8 +19231,8 @@ function convertBaseSchema(schema, ctx) {
         const looseRecords = [];
         for (const pattern of patternKeys) {
           const patternValue = convertSchema(patternProps[pattern], ctx);
-          const keySchema = z.string().regex(new RegExp(pattern));
-          looseRecords.push(z.looseRecord(keySchema, patternValue));
+          const keySchema2 = z.string().regex(new RegExp(pattern));
+          looseRecords.push(z.looseRecord(keySchema2, patternValue));
         }
         const schemasToIntersect = [];
         if (Object.keys(shape).length > 0) {
@@ -19331,12 +19289,12 @@ function convertBaseSchema(schema, ctx) {
       const minProperties = typeof schema.minProperties === "number" ? schema.minProperties : void 0;
       const maxProperties = typeof schema.maxProperties === "number" ? schema.maxProperties : void 0;
       if (hasKeyGuard || minProperties !== void 0 || maxProperties !== void 0) {
-        let keySchema;
+        let keySchema2;
         if (hasKeyGuard) {
           const keyJSONSchema = typeof schema.propertyNames === "object" && schema.propertyNames.type === void 0 ? { type: "string", ...schema.propertyNames } : schema.propertyNames;
-          keySchema = convertSchema(keyJSONSchema, ctx);
+          keySchema2 = convertSchema(keyJSONSchema, ctx);
         }
-        zodSchema = checkObjectGuards(zodSchema, { keySchema, minProperties, maxProperties });
+        zodSchema = checkObjectGuards(zodSchema, { keySchema: keySchema2, minProperties, maxProperties });
       }
       break;
     }
@@ -19502,7 +19460,7 @@ function fromJSONSchema(schema, params) {
 }
 
 // node_modules/zod/v4/core/visit.js
-var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
+var RESOLVING = Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
     const h = fnOrHandlers[node2._zod.def.type];
@@ -19723,6 +19681,220 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
+// packages/shared/src/cloudContent.ts
+var cloudButtonThemeSchema = external_exports.object({
+  variant: external_exports.enum(["", "default", "outline", "secondary", "ghost", "destructive", "warning", "link"]).optional().transform((value) => value || "default"),
+  class: external_exports.string().max(512).optional(),
+  style: external_exports.string().max(512).optional()
+});
+var url2 = external_exports.string().max(4096).url().refine(
+  (value) => URL.canParse(value) && /^https?:\/\//iu.test(value) && !new URL(value).username && !new URL(value).password
+);
+var id = external_exports.string().min(1).max(128);
+var image = external_exports.object({
+  type: external_exports.literal("image"),
+  src: url2,
+  darkSrc: url2.optional(),
+  alt: external_exports.string().max(500),
+  fit: external_exports.enum(["cover", "contain"]).optional()
+});
+var contentBundleSchema = external_exports.object({
+  format: external_exports.literal("zip"),
+  url: url2,
+  entry: external_exports.string().min(1).max(240),
+  sha256: external_exports.string().regex(/^[a-f0-9]{64}$/u),
+  sizeBytes: external_exports.number().int().positive().max(8 * 1024 * 1024).optional()
+});
+var hero = external_exports.discriminatedUnion("type", [
+  image,
+  external_exports.object({
+    type: external_exports.literal("video"),
+    src: url2,
+    darkSrc: url2.optional(),
+    poster: url2,
+    autoplay: external_exports.boolean().optional(),
+    loop: external_exports.boolean().optional(),
+    muted: external_exports.literal(true),
+    fit: external_exports.enum(["cover", "contain"]).optional()
+  }),
+  external_exports.object({
+    type: external_exports.literal("lottie"),
+    src: url2,
+    darkSrc: url2.optional(),
+    autoplay: external_exports.boolean().optional(),
+    loop: external_exports.boolean().optional(),
+    speed: external_exports.number().min(0.1).max(4).optional(),
+    fallback: image.optional()
+  }),
+  external_exports.object({
+    type: external_exports.literal("interactive_bundle"),
+    runtime: external_exports.literal("quin-hero-sandbox-v1"),
+    bundle: contentBundleSchema,
+    viewport: external_exports.object({ aspectRatio: external_exports.literal("4:3") }),
+    data: external_exports.record(external_exports.string(), external_exports.unknown()).refine((value) => JSON.stringify(value).length <= 64e3),
+    events: external_exports.record(id, id).refine((value) => Object.keys(value).length <= 16),
+    fallback: image.optional()
+  })
+]);
+var action = external_exports.discriminatedUnion("type", [
+  external_exports.object({ type: external_exports.literal("close") }),
+  external_exports.object({ type: external_exports.literal("dismiss_content") }),
+  external_exports.object({
+    type: external_exports.literal("navigate"),
+    destination: external_exports.enum(["model_settings", "plugin_store", "settings"])
+  }),
+  external_exports.object({ type: external_exports.literal("copy_text"), text: external_exports.string().max(2e4) }),
+  external_exports.object({ type: external_exports.literal("open_external"), url: url2 }),
+  external_exports.object({ type: external_exports.literal("claim_plan"), planId: id })
+]);
+var cloudContentPayloadSchema = external_exports.object({
+  schemaVersion: external_exports.literal(1),
+  id,
+  revision: external_exports.number().int().positive(),
+  kind: external_exports.enum(["campaign", "feature", "notice"]),
+  locale: external_exports.enum(["zh-CN", "en-US"]),
+  dialog: external_exports.object({
+    title: external_exports.string().min(1).max(500),
+    description: external_exports.object({
+      format: external_exports.enum(["plain_text", "html", "markdown"]),
+      text: external_exports.string().max(2e4)
+    }),
+    hero,
+    buttons: external_exports.array(
+      external_exports.object({
+        id,
+        label: external_exports.string().min(1).max(200),
+        variant: external_exports.enum(["primary", "secondary", "link"]),
+        theme: cloudButtonThemeSchema.nullish(),
+        actionId: id
+      })
+    ).max(4)
+  }),
+  actions: external_exports.record(id, action).refine((value) => Object.keys(value).length <= 16)
+}).superRefine((payload, context) => {
+  const ids = /* @__PURE__ */ new Set();
+  for (const button2 of payload.dialog.buttons) {
+    if (ids.has(button2.id) || !Object.hasOwn(payload.actions, button2.actionId))
+      context.addIssue({ code: "custom", message: "Duplicate button or missing action" });
+    ids.add(button2.id);
+  }
+});
+
+// packages/shared/src/networkCapture.ts
+var networkCaptureControlSchema = external_exports.object({
+  captureId: external_exports.string().min(1).max(100).nullable()
+}).strict();
+var networkRequestRecordSchema = external_exports.object({
+  timestamp: external_exports.number().int().nonnegative(),
+  processType: external_exports.enum(["main", "host", "renderer", "cli"]),
+  pid: external_exports.number().int().nonnegative(),
+  method: external_exports.string().min(1).max(32),
+  url: external_exports.string().max(2048)
+}).strict();
+var networkCaptureBatchSchema = external_exports.object({
+  captureId: external_exports.string().min(1).max(100),
+  records: external_exports.array(networkRequestRecordSchema).max(100),
+  dropped: external_exports.number().int().nonnegative()
+}).strict();
+
+// packages/shared/src/shortcutCommands.ts
+var MODIFIER_ORDER = [
+  ["CmdOrCtrl", "cmdOrCtrl"],
+  ["Ctrl", "ctrl"],
+  ["Alt", "alt"],
+  ["Shift", "shift"],
+  ["AltGr", "altGr"]
+];
+var KEY_ALIASES = {
+  Plus: "=",
+  Equal: "=",
+  Minus: "-"
+};
+var SINGLE_CHAR_KEY = /^[a-z0-9[\]=\-,./;'\\`]$/;
+var NAMED_KEYS = /* @__PURE__ */ new Set([
+  ...Array.from({ length: 12 }, (_, index) => `F${index + 1}`),
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+  "Delete",
+  "Insert",
+  "Enter"
+]);
+function normalizeShortcutKey(rawKey) {
+  const aliased = KEY_ALIASES[rawKey] ?? rawKey;
+  if (SINGLE_CHAR_KEY.test(aliased)) {
+    return aliased;
+  }
+  return NAMED_KEYS.has(aliased) ? aliased : null;
+}
+function parseShortcutBinding(binding) {
+  const tokens = binding.split("+");
+  const keyToken = tokens[tokens.length - 1];
+  if (keyToken === void 0 || keyToken === "") {
+    return null;
+  }
+  const parsed = {
+    cmdOrCtrl: false,
+    ctrl: false,
+    alt: false,
+    shift: false,
+    altGr: false,
+    key: ""
+  };
+  for (const token of tokens.slice(0, -1)) {
+    const modifier = MODIFIER_ORDER.find(([name]) => name === token);
+    if (!modifier || parsed[modifier[1]]) {
+      return null;
+    }
+    parsed[modifier[1]] = true;
+  }
+  const key = normalizeShortcutKey(keyToken);
+  if (key === null) {
+    return null;
+  }
+  parsed.key = key;
+  return parsed;
+}
+function serializeShortcutBinding(parsed) {
+  const key = normalizeShortcutKey(parsed.key);
+  if (key === null) {
+    return null;
+  }
+  const parts = [];
+  for (const [name, field] of MODIFIER_ORDER) {
+    if (parsed[field]) {
+      parts.push(name);
+    }
+  }
+  parts.push(key);
+  return parts.join("+");
+}
+
+// packages/shared/src/env.ts
+function normalizeQuinEnv(value) {
+  return value?.trim().toLowerCase() === "production" ? "production" : "test";
+}
+var QUIN_ENV = normalizeQuinEnv(
+  typeof __QUIN_ENV__ !== "undefined" ? __QUIN_ENV__ : void 0
+);
+function normalizeQuinProductFlavor(value, quinEnv) {
+  const normalized = value?.trim().toLowerCase();
+  if (normalized === "production" || normalized === "preview") {
+    return normalized;
+  }
+  return quinEnv === "production" ? "production" : "preview";
+}
+var QUIN_PRODUCT_FLAVOR = normalizeQuinProductFlavor(
+  typeof __QUIN_PRODUCT_FLAVOR__ !== "undefined" ? __QUIN_PRODUCT_FLAVOR__ : void 0,
+  QUIN_ENV
+);
+var RUNTIME_QUIN_DEBUG = typeof process !== "undefined" ? process.env.QUIN_DEBUG : void 0;
+
 // packages/shared/src/rendererActionTrace.ts
 var RENDERER_ACTION_TRACE_SERVICE_NAME = "quin-desktop-renderer";
 var RENDERER_ACTION_TRACE_MAX_SAMPLE_RATIO = 0.2;
@@ -19894,47 +20066,26 @@ var databaseStartupControlSchema = external_exports.discriminatedUnion("action",
   external_exports.object({ action: external_exports.literal("retry"), attemptId: external_exports.string().min(1).max(128) }).strict()
 ]);
 
-// packages/shared/src/sessionCreateTelemetry.ts
-var sessionCreateTelemetrySchema = external_exports.object({
-  elementName: external_exports.literal("session_create"),
-  eventRegion: external_exports.literal("app"),
-  eventType: external_exports.literal("result"),
-  talkId: external_exports.string().min(1).max(512),
-  messageId: external_exports.string().min(1).max(512),
-  context: external_exports.object({
-    clientTimezone: external_exports.string().max(128),
-    clientLanguage: external_exports.string().max(128),
-    screenResolution: external_exports.string().max(64)
-  }).strict(),
-  eventExtraDetail: external_exports.object({
-    create_source: external_exports.enum(["group", "project", "session"]),
-    client_kind: external_exports.literal("mobile"),
-    workspace_kind: external_exports.enum(["local", "remote"]),
-    remote_kind: external_exports.enum(["", "ssh", "wsl", "docker", "server"])
-  }).strict()
-}).strict();
-var automationSessionCreateTelemetrySchema = sessionCreateTelemetrySchema.extend({
-  eventExtraDetail: sessionCreateTelemetrySchema.shape.eventExtraDetail.extend({
-    create_source: external_exports.enum(["automation_idle", "automation_scheduled"]),
-    client_kind: external_exports.literal("desktop")
-  })
-});
+// packages/shared/src/externalImportSources.ts
+var externalSessionImportSourceSchema = external_exports.enum([
+  "claudeCode",
+  "codex",
+  "kimiCode",
+  "zcode",
+  "workbuddy",
+  "qoder",
+  "minimaxCode",
+  "trae",
+  "deepseekHarness",
+  "pi"
+]);
 
-// packages/shared/src/process-diagnostic.ts
-var QUIN_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS = 128;
-var QUIN_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS = 4e3;
-var QUIN_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS = 16e3;
-var QUIN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS = 128 * 1024;
-var processErrorKindSchema = external_exports.enum(["uncaughtException", "unhandledRejection"]);
-var quinProcessDiagnosticSchema = external_exports.object({
-  version: external_exports.literal(1),
-  errorId: external_exports.uuid(),
-  kind: processErrorKindSchema,
-  origin: processErrorKindSchema,
-  name: external_exports.string().min(1).max(QUIN_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS),
-  message: external_exports.string().max(QUIN_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS),
-  stack: external_exports.string().max(QUIN_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS).optional(),
-  occurredAt: external_exports.number().int().nonnegative()
+// packages/shared/src/mcp-apps/instance.ts
+var mcpAppInstanceSchema = external_exports.object({
+  runtimeId: external_exports.string().min(1),
+  generation: external_exports.number().int().positive(),
+  appIdentity: external_exports.string().regex(/^[a-f0-9]{64}$/),
+  token: external_exports.string().min(1)
 }).strict();
 
 // packages/shared/src/browser-use/command-metadata.ts
@@ -20470,7 +20621,9 @@ var browserCommandSchema = external_exports.discriminatedUnion("method", [
     deliverable: external_exports.boolean().optional()
   }).strict(),
   external_exports.object({ method: external_exports.literal("turnEnded"), turnId: external_exports.string().min(1).optional() }).strict(),
-  external_exports.object({ method: external_exports.literal("closeSession") }).strict(),
+  // closeTabs：连同该 session 名下的 tab 一起关（含已释放回该 session 的）。只给永不回来认领的
+  // session 用——dwf 子代理（docs/browser-use/2026-07-14-browser-tab-conversation-isolation-spec.md §2.3）。
+  external_exports.object({ method: external_exports.literal("closeSession"), closeTabs: external_exports.boolean().optional() }).strict(),
   external_exports.object({ method: external_exports.literal("cancelRequest"), requestId: external_exports.string().min(1) }).strict(),
   // close：关闭指定受控 tab（tabId 缺省=当前 tab）。manager 层处理：detach + 通知 renderer 卸载 webview。
   external_exports.object({ method: external_exports.literal("close"), tabId: external_exports.string().optional() }).strict(),
@@ -20653,124 +20806,6 @@ var browserCommandResultSchema = external_exports.object({
   elapsedMs: external_exports.number().nonnegative()
 }).strict();
 
-// packages/shared/src/remoteAssetInstallMode.ts
-var REMOTE_ASSET_INSTALL_MODES = ["local-download-upload", "remote-download"];
-
-// packages/shared/src/processResourceTelemetry.ts
-var PROCESS_RESOURCE_CLI_LANES = ["chat", "plugin", "mcp-status"];
-var PROCESS_RESOURCE_EVENT_NAMES = {
-  processWindow: "perf_process_window",
-  systemWindow: "perf_system_window",
-  toolExecResource: "perf_tool_exec_resource"
-};
-var PROCESS_RESOURCE_GLOBAL_PROPERTY_KEYS = [
-  "platform",
-  "app_version",
-  "arms_env",
-  "device_mid"
-];
-var PERF_PROCESS_WINDOW_PROPERTY_KEYS = [
-  ...PROCESS_RESOURCE_GLOBAL_PROPERTY_KEYS,
-  "process_role",
-  "runtime_surface",
-  "arch",
-  "logical_cpu_count",
-  "total_memory_gb",
-  "mcp_id",
-  "background_ratio",
-  "uptime_minutes",
-  "cpu_percent_p95",
-  "cpu_percent_peak",
-  "rss_kb_total_mean",
-  "rss_kb_total_peak",
-  "rss_kb_max_process_peak",
-  "heap_used_kb_mean",
-  "heap_used_kb_peak",
-  "process_count_peak",
-  "sample_count"
-];
-var PERF_SYSTEM_WINDOW_PROPERTY_KEYS = [
-  ...PROCESS_RESOURCE_GLOBAL_PROPERTY_KEYS,
-  "arch",
-  "logical_cpu_count",
-  "total_memory_gb",
-  "background_ratio",
-  "app_uptime_minutes",
-  "system_cpu_percent_p95",
-  "system_free_memory_kb_min",
-  "app_cpu_percent_p95",
-  "app_rss_kb_total_mean",
-  "app_rss_kb_total_peak",
-  "process_count_total_peak",
-  "sample_count",
-  "telemetry_self_ms"
-];
-var PERF_TOOL_EXEC_RESOURCE_PROPERTY_KEYS = [
-  ...PROCESS_RESOURCE_GLOBAL_PROPERTY_KEYS,
-  "runtime_surface",
-  "tool_name",
-  "exit_kind",
-  "tree_rss_kb_peak",
-  "tree_cpu_time_ms",
-  "sample_count",
-  "cli_rss_kb",
-  "system_free_memory_kb"
-];
-var PROPERTY_KEY_WHITELIST = {
-  [PROCESS_RESOURCE_EVENT_NAMES.processWindow]: PERF_PROCESS_WINDOW_PROPERTY_KEYS,
-  [PROCESS_RESOURCE_EVENT_NAMES.systemWindow]: PERF_SYSTEM_WINDOW_PROPERTY_KEYS,
-  [PROCESS_RESOURCE_EVENT_NAMES.toolExecResource]: PERF_TOOL_EXEC_RESOURCE_PROPERTY_KEYS
-};
-
-// packages/shared/src/remoteResourcePackages.ts
-var REMOTE_RESOURCE_PACKAGE_IDS = [
-  "server-bundle",
-  "node-runtime",
-  "node-pty",
-  "glm",
-  "bfs",
-  "ripgrep",
-  "ugrep"
-];
-var ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS = [
-  "server-bundle",
-  "node-runtime",
-  "node-pty",
-  "glm",
-  "bfs",
-  "ripgrep",
-  "ugrep"
-];
-var REQUIRED_REMOTE_RESOURCE_PACKAGE_IDS = [
-  "server-bundle",
-  "node-runtime"
-];
-var OPTIONAL_REMOTE_RESOURCE_PACKAGE_IDS = ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS.filter(
-  (id) => !REQUIRED_REMOTE_RESOURCE_PACKAGE_IDS.includes(
-    id
-  )
-);
-var REMOTE_RESOURCE_PACKAGE_ID_SET = new Set(
-  REMOTE_RESOURCE_PACKAGE_IDS
-);
-var ACTIVE_REMOTE_RESOURCE_PACKAGE_ID_SET = new Set(
-  ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS
-);
-var REQUIRED_REMOTE_RESOURCE_PACKAGE_ID_SET = new Set(
-  REQUIRED_REMOTE_RESOURCE_PACKAGE_IDS
-);
-function isKnownRemoteResourcePackageId(packageId) {
-  return REMOTE_RESOURCE_PACKAGE_ID_SET.has(packageId);
-}
-
-// packages/shared/src/providers.ts
-var QUIN_PROVIDERS = ["glm"];
-var quinProviderSchema = external_exports.enum(QUIN_PROVIDERS);
-
-// packages/shared/src/quin-agent-policy.ts
-var QUIN_AGENT_PROVIDER = "glm";
-var quinAgentProviderSchema = external_exports.literal(QUIN_AGENT_PROVIDER);
-
 // packages/shared/src/model-selection.ts
 var modelSelectionSchema = external_exports.object({
   providerId: external_exports.string().trim().min(1),
@@ -20778,6 +20813,23 @@ var modelSelectionSchema = external_exports.object({
   options: external_exports.object({
     reasoningLevel: external_exports.string().trim().min(1).optional()
   }).strict().optional()
+}).strict();
+
+// packages/shared/src/process-diagnostic.ts
+var QUIN_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS = 128;
+var QUIN_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS = 4e3;
+var QUIN_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS = 16e3;
+var QUIN_PROCESS_DIAGNOSTIC_MAX_LINE_CHARS = 128 * 1024;
+var processErrorKindSchema = external_exports.enum(["uncaughtException", "unhandledRejection"]);
+var quinProcessDiagnosticSchema = external_exports.object({
+  version: external_exports.literal(1),
+  errorId: external_exports.uuid(),
+  kind: processErrorKindSchema,
+  origin: processErrorKindSchema,
+  name: external_exports.string().min(1).max(QUIN_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS),
+  message: external_exports.string().max(QUIN_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS),
+  stack: external_exports.string().max(QUIN_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS).optional(),
+  occurredAt: external_exports.number().int().nonnegative()
 }).strict();
 
 // packages/shared/src/provider-family-connection-selection.ts
@@ -20829,12 +20881,27 @@ var providerProvisioningCredentialEntrySchema = external_exports.object({
   value: external_exports.string()
 }).strict();
 var providerProvisioningEnvelopeSchema = external_exports.object({
-  schemaVersion: external_exports.literal(1),
+  // v2 的缺失账号 Key 不再代表删除；旧 Target 必须在任何写入前拒绝该信封。
+  schemaVersion: external_exports.union([external_exports.literal(1), external_exports.literal(2)]),
   syncId: nonEmptyString2,
   personalConfig: providerProvisioningPersonalConfigSchema,
   accountSettings: providerProvisioningAccountSettingsSchema,
   credentials: external_exports.array(providerProvisioningCredentialEntrySchema).max(256)
-}).strict();
+}).strict().refine(
+  (value) => value.schemaVersion === 1 || value.credentials.every((entry) => entry.scope === "oauth-session"),
+  { message: "Provisioning v2 only accepts OAuth credentials", path: ["credentials"] }
+);
+var providerProvisioningErrorCodeSchema = external_exports.enum([
+  "source-read-failed",
+  "target-call-failed",
+  "target-write-failed",
+  "target-refresh-failed",
+  "target-commit-failed",
+  "target-apply-failed",
+  "capability-unavailable",
+  "session-unavailable",
+  "host-execution-failed"
+]);
 var providerProvisioningResultSchema = external_exports.object({
   syncId: nonEmptyString2,
   status: external_exports.enum(["applied", "already-applied", "unsupported", "failed", "rollback_failed"]),
@@ -20842,65 +20909,57 @@ var providerProvisioningResultSchema = external_exports.object({
   credentialCount: external_exports.number().int().nonnegative(),
   configRevision: nonEmptyString2.optional(),
   errorMessage: external_exports.string().optional(),
+  errorCode: providerProvisioningErrorCodeSchema.optional(),
   rolledBack: external_exports.boolean()
 }).strict();
 
-// packages/shared/src/bash-output-display.ts
-var bashOutputDisplaySchema = external_exports.object({
-  kind: external_exports.literal("bash_output"),
-  output: external_exports.string().max(15e4),
-  truncated: external_exports.boolean(),
-  outputPath: external_exports.string().min(1).max(32768).optional()
-}).strict();
+// packages/shared/src/providers.ts
+var QUIN_PROVIDERS = ["glm"];
+var quinProviderSchema = external_exports.enum(QUIN_PROVIDERS);
 
-// packages/shared/src/background-bash-output.ts
-var BACKGROUND_BASH_OUTPUT_MAX_BYTES = 8192;
-var backgroundBashOutputSchema = external_exports.strictObject({
-  kind: external_exports.literal("output"),
-  workId: external_exports.string().min(1),
-  status: external_exports.enum(["running", "completed", "failed", "timed_out", "cancelled", "spawn_error"]),
-  output: external_exports.string().max(BACKGROUND_BASH_OUTPUT_MAX_BYTES),
-  truncated: external_exports.boolean(),
-  outputPath: external_exports.string().min(1)
-});
-var backgroundBashOutputResultSchema = external_exports.union([
-  backgroundBashOutputSchema,
-  external_exports.strictObject({
-    kind: external_exports.enum(["unavailable", "unsupported", "read_failed"]),
-    workId: external_exports.string().min(1),
-    code: external_exports.string().optional()
-  })
-]);
+// packages/shared/src/remoteAssetInstallMode.ts
+var REMOTE_ASSET_INSTALL_MODES = ["local-download-upload", "remote-download"];
 
-// packages/shared/src/execution-output-preview.ts
-var OUTPUT_PREVIEW_MAX_CHARACTERS = 4096;
-var executionOutputPreviewSchema = external_exports.object({
-  text: external_exports.string().max(OUTPUT_PREVIEW_MAX_CHARACTERS),
-  fullText: external_exports.string().max(OUTPUT_PREVIEW_MAX_CHARACTERS),
-  totalLines: external_exports.number().int().nonnegative(),
-  totalBytes: external_exports.number().int().nonnegative(),
-  linesEstimated: external_exports.boolean()
-}).strict();
-
-// packages/shared/src/quin-protocol-v4/shared-context-import.ts
-var sharedContextImportV2StateSchema = external_exports.object({
-  contextId: external_exports.string().trim().min(1),
-  title: external_exports.string().trim().min(1),
-  shareUrl: external_exports.string().url().refine((value) => {
-    try {
-      const url2 = new URL(value);
-      return (url2.protocol === "https:" || url2.protocol === "http:") && url2.search === "" && url2.hash === "" && /^\/cn\/share\/[^/]+$/u.test(url2.pathname);
-    } catch {
-      return false;
-    }
-  }, "shareUrl must use the canonical /cn/share/<code> path"),
-  status: external_exports.enum(["pending", "reserved", "attached", "discarded"])
-}).strict();
-var legacySharedContextImportStateSchema = external_exports.object({ title: external_exports.string().trim().min(1) }).strict();
-var sharedContextImportStateSchema = external_exports.union([
-  sharedContextImportV2StateSchema,
-  legacySharedContextImportStateSchema
-]);
+// packages/shared/src/remoteResourcePackages.ts
+var REMOTE_RESOURCE_PACKAGE_IDS = [
+  "server-bundle",
+  "node-runtime",
+  "node-pty",
+  "glm",
+  "bfs",
+  "ripgrep",
+  "ugrep"
+];
+var ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS = [
+  "server-bundle",
+  "node-runtime",
+  "node-pty",
+  "glm",
+  "bfs",
+  "ripgrep",
+  "ugrep"
+];
+var REQUIRED_REMOTE_RESOURCE_PACKAGE_IDS = [
+  "server-bundle",
+  "node-runtime"
+];
+var OPTIONAL_REMOTE_RESOURCE_PACKAGE_IDS = ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS.filter(
+  (id3) => !REQUIRED_REMOTE_RESOURCE_PACKAGE_IDS.includes(
+    id3
+  )
+);
+var REMOTE_RESOURCE_PACKAGE_ID_SET = new Set(
+  REMOTE_RESOURCE_PACKAGE_IDS
+);
+var ACTIVE_REMOTE_RESOURCE_PACKAGE_ID_SET = new Set(
+  ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS
+);
+var REQUIRED_REMOTE_RESOURCE_PACKAGE_ID_SET = new Set(
+  REQUIRED_REMOTE_RESOURCE_PACKAGE_IDS
+);
+function isKnownRemoteResourcePackageId(packageId) {
+  return REMOTE_RESOURCE_PACKAGE_ID_SET.has(packageId);
+}
 
 // packages/shared/src/quin-media-policy.ts
 var VIDEO_INPUT_MAX_BYTES = 30 * 1024 * 1024;
@@ -20951,66 +21010,762 @@ var PROTOCOL_V4_LIMITS = {
   attachmentUnreferencedTtlMs: 24 * 60 * 60 * 1e3
 };
 
-// packages/shared/src/quin-protocol-v4/attachment-ref.ts
-var attachmentRefSchema = external_exports.object({
-  ref: external_exports.string(),
-  fileName: external_exports.string(),
-  mime: external_exports.string(),
-  bytes: external_exports.number(),
-  previewRef: external_exports.string().optional()
+// packages/shared/src/quin-protocol-v4/workflow-artifacts.ts
+var workflowRunArtifactKindSchema = external_exports.enum([
+  "file",
+  "markdown",
+  "chart",
+  "table",
+  "metrics",
+  "board"
+]);
+var WORKFLOW_ARTIFACT_LIMITS = {
+  maxIdLength: 64,
+  maxTitleLength: 120,
+  maxDescriptionLength: 500,
+  /** 每 id ≤ 16 版（`ARTIFACT_CAPS.maxVersionsPerArtifact`）。 */
+  maxVersions: 16,
+  /** `workflowRunArtifactData` 一页的条目上界；`limit` 的钳制在网关侧。 */
+  maxItemsPerPage: 500,
+  /** 一页的缺省条数（调用方不传 limit 时网关用它）。 */
+  defaultItemsPerPage: 200,
+  /**
+   * `workflowRunArtifactData` 一页的字节上界（按存储里的序列化字节计），由网关传给存储层。
+   * 取协议单帧上限（16 MiB）的四分之一：条数上界单独管不住字节——500 条 × 32 KiB 就顶到了
+   * 单帧上限，于是一页可能根本发不出去。一页至少带一条，所以单条的上限（`REPORT_CAPS`）
+   * 必须远小于单帧上限。
+   */
+  maxPageBytes: PROTOCOL_V4_LIMITS.logicalFrameAssemblyMaxBytes / 4,
+  /** `workflowRunArtifactData` 一次最多点名几个字段路径（一张看板的 spec 用不到这么多）。 */
+  maxFieldsPerRequest: 32,
+  /** 一个字段路径的最大长度。 */
+  maxFieldPathLength: 256,
+  /**
+   * 一个字段值的序列化字节上界。超过的值回成一段截短的字符串（前 1,000 个字符加「…」）：
+   * 图表只用数值，表格与看板的格子本来就只显示短文本。
+   */
+  maxFieldValueBytes: 4096
+};
+var workflowRunArtifactVersionSchema = external_exports.object({
+  version: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
+  title: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxTitleLength).optional(),
+  description: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxDescriptionLength).optional(),
+  contentType: external_exports.string().min(1).max(128).optional(),
+  /** 该版本在 store 里的字节数（内容成员才有）。 */
+  bytes: external_exports.number().int().nonnegative().optional(),
+  /** store 的 `quin-artifact://…`；**只给 CLI 侧用**，模型与 renderer 都读不了它。 */
+  uri: external_exports.string().min(1).max(512).optional(),
+  /** 工作区相对的原路径（`file` 才有）——卡片的「在工作区显示」按它定位。 */
+  sourcePath: external_exports.string().min(1).max(1024).optional(),
+  /** 预置看板的 spec（canonical）。形状由 UI 的四个渲染器各自解释，协议不复述。 */
+  spec: external_exports.unknown().optional(),
+  /** 发布时刻（epoch 毫秒）。 */
+  publishedAt: external_exports.number().int().nonnegative(),
+  /** 这一版属于 run 的交付物；引擎盖章，按 id 粘着。 */
+  primary: external_exports.literal(true).optional()
+}).strict();
+var workflowRunArtifactSchema = external_exports.object({
+  id: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxIdLength),
+  kind: workflowRunArtifactKindSchema,
+  title: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxTitleLength).optional(),
+  description: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxDescriptionLength).optional(),
+  contentType: external_exports.string().min(1).max(128).optional(),
+  sourcePath: external_exports.string().min(1).max(1024).optional(),
+  spec: external_exports.unknown().optional(),
+  /** 最新版号（= `versions` 末项的 version）。 */
+  version: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
+  /** 版本升序。失败的发布**不在**这里：失败行不认领 id / 种类 / 版本。 */
+  versions: external_exports.array(workflowRunArtifactVersionSchema).max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
+  /** 打了这个 id 标签的 `report` 条目数（预置看板的数据量；内容产物恒 0）。 */
+  itemCount: external_exports.number().int().nonnegative(),
+  /** run 的交付物（至多一件）；清单以它带头。 */
+  primary: external_exports.literal(true).optional()
+}).strict();
+var workflowRunArtifactSummarySchema = external_exports.object({
+  id: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxIdLength),
+  kind: workflowRunArtifactKindSchema,
+  title: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxTitleLength).optional(),
+  version: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
+  contentType: external_exports.string().min(1).max(128).optional(),
+  bytes: external_exports.number().int().nonnegative().optional(),
+  itemCount: external_exports.number().int().nonnegative().optional(),
+  /** run 的交付物（至多一件）。UI 据它排先后与选形态；缺席即不是。 */
+  primary: external_exports.literal(true).optional()
+}).strict();
+var v4ConversationWorkflowRunArtifactsParamsSchema = external_exports.object({
+  sessionId: external_exports.string().min(1),
+  runId: external_exports.string().min(1)
+}).strict();
+var v4ConversationWorkflowRunArtifactsResultSchema = external_exports.object({
+  /** 按首次出现顺序（= journal 里该 id 第一条 artifact 行的 ordinal）。 */
+  artifacts: external_exports.array(workflowRunArtifactSchema)
+}).strict();
+var v4ConversationWorkflowRunArtifactDataParamsSchema = external_exports.object({
+  sessionId: external_exports.string().min(1),
+  runId: external_exports.string().min(1),
+  artifactId: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxIdLength),
+  /** 只取 sequence 严格大于该值的条目；缺省从头取。 */
+  afterSequence: external_exports.number().int().nonnegative().optional(),
+  /** 缺省 200、钳 [1, 500]——两者都在网关侧执行（存储层不得自造页大小，也不得再钳）。 */
+  limit: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxItemsPerPage).optional(),
+  /**
+   * 只取这些字段路径（{@link readWorkflowArtifactField} 的规则），而不是整条 item：看板只读
+   * spec 里点名的字段，一条 1 MiB 的 item 不该为了一个数被整条搬进渲染器。给了它，结果每条
+   * 带 `fields` 而不带 `item`。缺省 = 整条 item（老渲染器的形状）。
+   *
+   * 偏斜：老 CLI 的 strict schema 不认这个键、整条请求被拒；渲染器据此退回不带它重试。
+   */
+  fields: external_exports.array(external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxFieldPathLength)).min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxFieldsPerRequest).optional()
+}).strict();
+var v4ConversationWorkflowRunArtifactDataResultSchema = external_exports.object({
+  items: external_exports.array(
+    external_exports.object({
+      /** journal sequence——回传成 `afterSequence` 就是下一页的游标。 */
+      sequence: external_exports.number().int().nonnegative(),
+      /** 产出该条目的 report 站点（如 `report#1`）。 */
+      siteId: external_exports.string().min(1).max(64),
+      ordinal: external_exports.number().int().nonnegative(),
+      /**
+       * 条目原值，**不做预览序列化**：看板的纯函数要按字段路径取数
+       * （`ChartSpec.x.field` 形如 "timing.after"），拿到一段 pretty JSON 文本就没法取了。
+       * 单条由写入侧的 `REPORT_CAPS.maxItemSerializedBytes` 有界，一页由
+       * `WORKFLOW_ARTIFACT_LIMITS.maxPageBytes` 有界。请求带 `fields` 时缺席。
+       */
+      item: external_exports.unknown(),
+      /**
+       * 请求带 `fields` 时：路径 → 值。走不通的路径不在表里（= `undefined`）；超过
+       * `maxFieldValueBytes` 的值是一段截短的字符串。
+       */
+      fields: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+    }).strict()
+  ),
+  /** 本页之后仍有条目（页可能因条数或字节上界提前收尾；由存储层判定）。 */
+  hasMore: external_exports.boolean()
+}).strict();
+var v4ConversationWorkflowRunArtifactReadParamsSchema = external_exports.object({
+  sessionId: external_exports.string().min(1),
+  runId: external_exports.string().min(1),
+  artifactId: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxIdLength),
+  version: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
+  offset: external_exports.number().int().nonnegative(),
+  limit: external_exports.number().int().positive().max(PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes)
+}).strict();
+var v4ConversationWorkflowRunArtifactReadResultSchema = external_exports.object({
+  /** base64（不带 data: 前缀）；解码后 ≤ attachmentChunkMaxBytes。 */
+  dataBase64: external_exports.string(),
+  /**
+   * 该版本的 contentType，取 journal 记录上的值（driver 按扩展名表算出、`opts.contentType`
+   * 可覆盖）——那是 UI 分派渲染器的**精确匹配**契约。刻意不像 attachmentRead 那样把
+   * mediaType 限死在 image/video/pdf：产物的合法类型就是 driver 那张 17 项扩展名表加
+   * `application/octet-stream`，限死会让 markdown 与 office 文件整条读不出来。
+   */
+  mediaType: external_exports.string().min(1).max(128),
+  /** 该版本的总字节数（≤ ARTIFACT_CAPS.maxFileBytes = attachmentMaxBytes）。 */
+  totalBytes: external_exports.number().int().nonnegative().max(PROTOCOL_V4_LIMITS.attachmentMaxBytes),
+  /** 下一块的 offset；本块读到尾时为 null。 */
+  nextOffset: external_exports.number().int().positive().nullable()
+}).strict().superRefine((value, context) => {
+  const decodedBytes2 = decodedBase64ByteLength(value.dataBase64);
+  if (decodedBytes2 === null) {
+    context.addIssue({ code: "custom", message: "invalid base64", path: ["dataBase64"] });
+    return;
+  }
+  if (decodedBytes2 > PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes) {
+    context.addIssue({
+      code: "too_big",
+      maximum: PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes,
+      origin: "string",
+      inclusive: true,
+      message: "workflow artifact read chunk exceeds decoded byte limit",
+      path: ["dataBase64"]
+    });
+  }
+  if (value.nextOffset !== null && value.nextOffset > value.totalBytes) {
+    context.addIssue({
+      code: "custom",
+      message: "nextOffset exceeds totalBytes",
+      path: ["nextOffset"]
+    });
+  }
+});
+function decodedBase64ByteLength(value) {
+  if (value.length === 0) return 0;
+  if (value.length % 4 !== 0) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
+  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
+  return value.length / 4 * 3 - padding;
+}
+
+// packages/shared/src/quin-protocol-v4/workflow-runs.ts
+var WORKFLOW_RUNS_LIMITS = {
+  /** 最近若干个 run；超出按最旧淘汰。 */
+  maxRuns: 8,
+  /**
+   * actors 与 nodes **同界**。每个节点都属于某个 actor，所以 nodes 的界已经隐含了 actor
+   * 数的量级；把 actors 压得更低（曾是 32）只会让一个平常的 50 路 fan-out 在检视器里
+   * 静默少掉 18 个子代理，而节点表、引擎、图三层都装得下。
+   *
+   * 2026-09-20 从 256 抬到 1024：原来那条界的理由是「状态键按事件整体重发，无界即 O(N²)
+   * 字节」，而键级增量（workflow-runs-delta.ts）落地后每条事件只发改动量，那条理由没了。
+   * 剩下的两条理由都还在，而且都不需要 256 这么紧：挡住「疯掉的脚本在循环里 `agent()`」，
+   * 以及让单条 run 的字节数有个上界。**跨 run** 的总量另有 {@link maxTotalEntries} 管。
+   * 它仍然不是产品意义上的子代理上限。
+   */
+  maxActors: 1024,
+  maxNodes: 1024,
+  /**
+   * 整个状态键的条目预算：所有 run 的 `nodes.length + actors.length` 之和。
+   *
+   * 单条 run 的界乘以 {@link maxRuns} 是 16384 条，按每条约 150 字节算就是 ~2.5 MB ——
+   * 离 16 MiB 的快照上限不远，而快照是要整份序列化的。预算把最坏情形压回 ~1 MB，
+   * 代价是**最旧的终态 run** 会提前离场（它的完整事实仍在 journal 里，详情页照样查得到）。
+   * 归约在超预算时只淘汰终态 run，绝不动在跑的 run，也绝不动事件所属的那条。
+   */
+  maxTotalEntries: 6144,
+  /**
+   * 详情页 Results 区的**展示**预算，刻意远小于引擎的 run 级 report 上限（`REPORT_CAPS.maxItemsPerRun`）：
+   * 协议线上的界是展示预算，引擎的界才是契约，两者不必相等。超出这个界的条目仍在
+   * journal 里（`dwf_node.kind = "report"`），只是不进这条高频状态键。
+   */
+  maxReports: 64,
+  maxReportPreviewLength: 2048,
+  maxResultPreviewLength: 2048,
+  maxErrorLength: 2048,
+  /**
+   * 同时停驻的升级问题条数。引擎侧的真实上界是
+   * per-ask 3 条 × 在飞 ask 数（maxConcurrency），32 因此在任何现实 caps 下都够用；
+   * 它同时是一道防线——一个疯掉的脚本不该能把一个高频状态键撑爆。
+   */
+  maxPendingQuestions: 32,
+  /** 问题与补充说明的展示上界。与事件载荷的字符串界（2048）同值，所以正常路径永不截断。 */
+  maxQuestionLength: 2048,
+  /** 并发桶的 provider key（`${providerId}/${modelId}`）上界。 */
+  maxConcurrencyKeyLength: 256,
+  /**
+   * 子代理模型串（`providerId/modelId`，可带 `$reasoningLevel` 后缀）的线上上界。与并发桶的
+   * provider key 同值：两者是同一族标识串，只是这一条可能多一个推理档后缀。
+   */
+  maxSubagentModelLength: 256,
+  /**
+   * actor `sessionId` 的线上上界。会话 id 是铸出来或读出来的标识，不是展示文本：超界的值
+   * 整条丢弃而不是截断——一个被砍短的会话 id 指向的是另一条（或不存在的）会话。
+   */
+  maxSessionIdLength: 256,
+  /**
+   * `run.concurrencyCeiling`（默认并发 D）的上界。D 按 `max(4, min(16, cores − 2))` 推导，这条界只挡坏载荷
+   * （reducer 读到界外的值当作读不出，沿用已知值）。
+   */
+  maxConcurrencyCeiling: 1024,
+  /**
+   * 子代理展示名的线上上界（actor.name 与 pendingQuestion.actorName 同值）。名字是脚本作者
+   * 写的任意字符串（`agent("reader-" + paths.join("+"))`），reducer 必须按这条界裁剪后再上线：
+   * 曾因一个 131 字的名字让父会话之后的每一帧被渲染端拒收，订阅永久失效。
+   */
+  maxActorNameLength: 128,
+  /**
+   * 用户面产物的条数。与引擎侧的
+   * `ARTIFACT_CAPS.maxArtifactsPerRun` **同值**，理由与 maxReports 的「展示预算 <
+   * 引擎契约」相反：产物的引擎上限本来就是 32，把展示界压得更低只会让一个跑在上限上的
+   * 脚本在侧板里静默少掉几张卡，而这些卡正是这个特性存在的全部理由。
+   */
+  maxArtifacts: 32,
+  /**
+   * 被进入过的阶段条数。与 display
+   * 载荷的 `CREATE_WORKFLOW_GRAPH_MAX_PHASES` 同值：时间线上画不出的阶段，投影里也不必记。
+   */
+  maxPhases: 32,
+  /** 阶段名的线上上界，与 display 的 `CREATE_WORKFLOW_GRAPH_MAX_NAME_CHARS` 同值（UI 按名字关联两边）。 */
+  maxPhaseNameLength: 128,
+  /**
+   * 一条 run 记得的留白条数（docs/dynamic-workflow/presentation.md「Holes on the timeline」）。与 display
+   * 载荷的 `holes` 同界：时间线上画不出的留白，投影里也不必记。一个留白就是一个阶段，所以它天然
+   * 不会多过 `maxPhases`。
+   */
+  maxHoles: 32,
+  /** 留白类型原文（`Plan`）的线上上界，与 display 的同名字段同值。 */
+  maxHoleTypeLength: 128,
+  /** 留白的提示语在 run 状态里的上限（侧板等待体要画它）；超长时截到 499 字加 `…`。 */
+  maxHolePromptLength: 500,
+  /**
+   * 一次 ask 的**任务摘要**上界（`node-queued` 的 `instructionsHead`）。与引擎侧的
+   * `INSTRUCTIONS_HEAD_MAX_CHARS` 同值：那一头已经按这条界切好，这里是线上的第二道闸。
+   * 240 是「一眼看出这个子代理被派去干什么」所需的长度——再长就是在协议线上搬运指令全文，
+   * 而指令全文有 journal 与子代理转录两处可去。
+   */
+  maxInstructionsHeadLength: 240,
+  /** 最近一次工具调用的工具名上界（与 actor/node 的 siteId 同量级，工具名是标识符不是文本）。 */
+  maxLastToolNameLength: 64,
+  /**
+   * 最近一次工具调用的**目标**上界（文件路径、命令头）。与引擎侧的
+   * `LAST_TOOL_TARGET_MAX_CHARS` 同值。这条界同时是一条安全界：它只放得下一个路径或命令头，
+   * 放不下参数全文或文件内容——后两者永远不该出现在这条高频状态键上。
+   */
+  maxLastToolTargetLength: 120
+};
+var workflowRunPhaseSchema = external_exports.object({
+  name: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength),
+  rounds: external_exports.number().int().positive()
+});
+var workflowRunUnlistedPhaseSchema = external_exports.object({
+  phaseName: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional(),
+  actors: external_exports.number().int().nonnegative(),
+  actorsSettled: external_exports.number().int().nonnegative().optional(),
+  actorsFailed: external_exports.number().int().nonnegative().optional(),
+  settled: external_exports.number().int().nonnegative()
+});
+var workflowRunUsageSchema = external_exports.object({
+  spentTokens: external_exports.number().int().nonnegative(),
+  nodesUsed: external_exports.number().int().nonnegative(),
+  /**
+   * 撞上 {@link WORKFLOW_RUNS_LIMITS.maxNodes} 被**拒之表外**的实例数，以及其中已结算的条数
+   * （docs/dynamic-workflow/presentation.md）。`truncated` 只说得出「有东西没进来」，说不出
+   * 有多少——于是一个 3000 路 fan-out 的 run 在读面上会显示成「1024 步」，那是一句假话。
+   *
+   * 两条都是**加出来**的计数（被拒实例根本不在表里，没有可去重的身份），所以归约只在事件
+   * **抬过水位**时才计，重传的队尾事件不会把它们越推越高。`run-started` 连同整个 usage 一起
+   * 清零：resume 会把脚本前缀重发一遍，不清零等于把两世的步数加在一起。零时整个键缺席。
+   */
+  nodesUnlisted: external_exports.number().int().nonnegative().optional(),
+  nodesUnlistedSettled: external_exports.number().int().nonnegative().optional()
+});
+var workflowRunActorSchema = external_exports.object({
+  siteId: external_exports.string().min(1).max(64),
+  ordinal: external_exports.number().int().nonnegative(),
+  name: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxActorNameLength).optional(),
+  sessionId: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxSessionIdLength).optional(),
+  status: external_exports.enum(["waiting", "running", "completed"]),
+  /**
+   * 这个实例**出生**在哪个阶段：它的 ordinal 被铸造的那一刻，控制流所在的 `phase("…")` 标记名。UI 按**名字**与 `phases[].name`
+   * 关联——名字是引擎与分析器唯一共享的词汇，所以界与 `maxPhaseNameLength` 同值。
+   *
+   * 缺席有两种读法，消费者都要认：出生在任何标记之前（脚本没写 `phase()`，或写在后面），
+   * 或者发事件的是不带这个键的旧 CLI。
+   */
+  phaseName: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional(),
+  /**
+   * 这个子代理的模型：persona 点名了模型时，宿主按本 run 的绑定表解析出的规范串
+   * `providerId/modelId[$level]`（docs/dynamic-workflow/presentation.md「Reduction」）。缺席即它跑在
+   * run 的子代理模型上（或发事件的是不带这个键的旧 CLI）。与 `subagentModel` 同界。
+   */
+  model: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxSubagentModelLength).optional()
+});
+var workflowRunNodeLastToolSchema = external_exports.object({
+  name: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxLastToolNameLength),
+  target: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxLastToolTargetLength).optional()
+});
+var workflowRunNodeSchema = external_exports.object({
+  siteId: external_exports.string().min(1).max(64),
+  ordinal: external_exports.number().int().nonnegative(),
+  kind: external_exports.enum(["ask", "world-read"]).optional(),
+  phase: external_exports.enum(["queued", "dispatched", "executing", "waiting", "repairing", "nudged", "settled"]),
+  outcome: external_exports.enum(["ok", "failed", "cancelled"]).optional(),
+  cached: external_exports.boolean().optional(),
+  /** 该节点所属 actor 的站点 id（world-read 无 actor）。 */
+  actorSiteId: external_exports.string().min(1).max(64).optional(),
+  actorOrdinal: external_exports.number().int().nonnegative().optional(),
+  /**
+   * 这个实例**出生**在哪个阶段，
+   * 语义与 {@link workflowRunActorSchema} 的同名键逐字相同：ordinal 被铸造那一刻的
+   * `phase("…")` 标记名，UI 按名字与 `phases[].name` 关联；缺席 = 出生在任何标记之前，或旧 CLI。
+   *
+   * ⚠ 与上面的 `phase` **不是**一回事：`phase` 是节点的生命周期相位（queued / executing /
+   * settled…），`phaseName` 是脚本阶段坐标。字段特意不叫 `phase` 就是为了不把两个概念揉在一起。
+   *
+   * 引擎只在**出生事件**上打戳（`node-queued`，以及 replay 命中时直接发的
+   * `node-settled { cached: true }`）；其余 `node-*` 不带，由 reducer 向前携带。
+   */
+  phaseName: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional(),
+  /**
+   * 这次 ask 的**任务**：作者写的 `instructions` 的头 240 字，随 `node-queued` 到达。读面据它回答「这个子代理被派去干什么」——
+   * 相位只说得出「在跑」，说不出在跑什么。
+   *
+   * 是**作者原文**的头，不含引擎后来追加的尾注（那些是运行时脚手架，不是任务）。
+   * 缺席有两种读法，消费者都要认：world-read 节点（没有指令），或不带这个键的旧 CLI/旧 journal。
+   */
+  instructionsHead: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxInstructionsHeadLength).optional(),
+  /**
+   * 这次 ask 走到第几个已解析轮次（1 起，nudge 轮次计入），以及累计工具调用数与最近一次
+   * 工具调用——随 `node-progress` 到达，每个已解析轮次一条。
+   *
+   * 三者一起回答「它在动吗」：一个卡在 `executing` 十分钟的 ask，只有这几个读数能分出
+   * 「在干一件长活」与「已经死了」。**没有 `node-progress` 的旧 journal 上三键全缺席**，
+   * 读面必须把缺席显示成「不知道」，而不是显示成 0 —— 0 是「一个工具都没调过」的事实。
+   *
+   * 归约是**后来者覆盖**而不是取 max（与 `phases[].rounds` 相反）：同一实例在 resume 里被
+   * 重新 queue 时是一次全新的 ask，轮次从 1 重新数，取 max 会把上一世的读数冻在这里。
+   */
+  turn: external_exports.number().int().positive().optional(),
+  toolCalls: external_exports.number().int().nonnegative().optional(),
+  lastTool: workflowRunNodeLastToolSchema.optional()
+});
+var workflowRunConcurrencySchema = external_exports.object({
+  key: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxConcurrencyKeyLength).optional(),
+  cap: external_exports.number().int().positive(),
+  ceiling: external_exports.number().int().positive(),
+  limit: external_exports.number().int().positive().optional(),
+  cooldownMs: external_exports.number().int().nonnegative().optional()
+});
+var workflowRunReportSchema = external_exports.object({
+  siteId: external_exports.string().min(1).max(64),
+  ordinal: external_exports.number().int().nonnegative(),
+  preview: external_exports.string().max(WORKFLOW_RUNS_LIMITS.maxReportPreviewLength),
+  /**
+   * `report(item, artifactId)` 的第二实参：这条条目喂给哪个**预置看板**。缺席 = 没打标签，照旧只进 Results 区。
+   *
+   * 带标签的条目**仍然进 `reports`**：一条通道一套上限，标签只是多一个去处，不是改道。
+   * 上界与产物 id 同（64），因为它就是一个产物 id。
+   */
+  artifactId: external_exports.string().min(1).max(64).optional()
+});
+var workflowRunPendingQuestionSchema = external_exports.object({
+  /** 全局唯一的问题 id（形如 `dwfq-<runId 片段>-<seq>`）。主代理按它作答。 */
+  qid: external_exports.string().min(1).max(128),
+  actorSiteId: external_exports.string().min(1).max(64).optional(),
+  actorOrdinal: external_exports.number().int().nonnegative().optional(),
+  actorName: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxActorNameLength).optional(),
+  question: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxQuestionLength),
+  context: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxQuestionLength).optional(),
+  /**
+   * 提问时刻（epoch 毫秒），由事件携带——本模块是纯归约，没有时钟可用。
+   *
+   * 事件侧**必填**（driver 是唯一生产者，与停驻记录取同一个 `Date.now()`），这里仍然 optional：
+   * 老开发机上的 journal 可能重放出 askedAt 之前的事件。所以渲染侧按「有则显示等待时长」处理，
+   * 缺席不是错误。
+   */
+  askedAt: external_exports.number().int().nonnegative().optional()
+});
+var workflowRunHoleSchema = external_exports.object({
+  siteId: external_exports.string().min(1).max(64),
+  ordinal: external_exports.number().int().nonnegative(),
+  name: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength),
+  type: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxHoleTypeLength).optional(),
+  /** 主代理收到的提示语（`hole-reached` 载荷的 `prompt`），已按 {@link WORKFLOW_RUNS_LIMITS.maxHolePromptLength} 截断。 */
+  prompt: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxHolePromptLength).optional(),
+  state: external_exports.enum(["waiting", "filled"]),
+  since: external_exports.number().int().nonnegative().optional(),
+  filledAt: external_exports.number().int().nonnegative().optional(),
+  filledBy: external_exports.string().min(1).max(128).optional()
+});
+var workflowRunSchema = external_exports.object({
+  runId: external_exports.string().min(1).max(128),
+  /** 发起该 run 的 CreateWorkflow 工具调用（工具卡 → 详情页的关联键）。 */
+  toolCallId: external_exports.string().min(1).max(128).optional(),
+  status: external_exports.enum(["pending", "running", "completed", "errored", "stopped"]),
+  /** `status === "stopped"` 才在场。 */
+  stopReason: external_exports.enum(["user", "model", "provider", "interrupted", "superseded"]).optional(),
+  /**
+   * lineage 的两端：本 run 修订自哪个 run
+   * （`run-started` 载荷的 `resumedFrom`），以及本 run 被哪次修订停下并替代（`run-settled` 载荷的
+   * `supersededBy`，只随 `stopReason: "superseded"` 出现）。两者都 optional，理由与 `reports` 同：
+   * 往已有状态键追加字段，旧 CLI 不发它们时少一个键是退化，不是整帧被丢。
+   */
+  resumedFrom: external_exports.string().min(1).max(128).optional(),
+  supersededBy: external_exports.string().min(1).max(128).optional(),
+  usage: workflowRunUsageSchema,
+  error: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxErrorLength).optional(),
+  /**
+   * 可恢复。**为真才在场**。
+   *
+   * 由 CLI 在 `run-settled` 载荷上按 resume 门的同一个谓词给出（live 由 toProgressPayload 算，
+   * 冷回放由补种按 journal 行算），reducer 只搬运——UI 绝不自行按 status + failureCode 推导
+   * （两处谓词总有一天不一致：按钮亮着但命令被拒）。optional 的理由与 `reports` 同：往已有
+   * 状态键追加字段，旧 CLI 不发它时少一个键是退化，不是整帧被丢。
+   */
+  resumable: external_exports.literal(true).optional(),
+  resultPreview: external_exports.string().max(WORKFLOW_RUNS_LIMITS.maxResultPreviewLength).optional(),
+  actors: external_exports.array(workflowRunActorSchema).max(WORKFLOW_RUNS_LIMITS.maxActors),
+  nodes: external_exports.array(workflowRunNodeSchema).max(WORKFLOW_RUNS_LIMITS.maxNodes),
+  /**
+   * `report(item)` 交出的渐进产物，按报告顺序。**零条时整个键缺席**（不是空数组）：
+   * Results 区据此整区不渲染，而不是给不用 `report` 的工作流留一节空壳。
+   *
+   * 刻意 optional 而不是必填：这是往一个**已有状态键**上追加字段，而已知键上的解析错误
+   * 不会被剥离——它会让整个 `state.updated` patch 失败、整帧被丢。
+   * 必填意味着任何一个不发 reports 的旧 CLI 都会触发那一档；optional 让它退化成「少一个键」。
+   */
+  reports: external_exports.array(workflowRunReportSchema).max(WORKFLOW_RUNS_LIMITS.maxReports).optional(),
+  /**
+   * 停驻中的升级问题，按提问顺序。**零条时整个键缺席**（不是空数组），与 `reports` 同一条
+   * 惯例：侧栏据此整区不渲染，而不是给一个没人提问的 run 留一节空壳。
+   *
+   * 「零条」是这个键的**常态**，而且它会来回进出：问题一被作答就从表里消失，答完最后一个
+   * 又退回缺席。所以消费者不能把「见过一次这个键」当成它会一直在。
+   *
+   * optional 的第二个理由与 `reports` 相同：这是往一个**已有状态键**上追加字段，而已知键上的
+   * 解析错误不会被剥离——必填会让任何一个不发该字段的旧 CLI 整帧被丢。
+   */
+  pendingQuestions: external_exports.array(workflowRunPendingQuestionSchema).max(WORKFLOW_RUNS_LIMITS.maxPendingQuestions).optional(),
+  /**
+   * 并发现状（见 {@link workflowRunConcurrencySchema}）。收到过 `concurrency-changed`（共享桶动过），
+   * 或 `run-started` / `run-caps-changed` 带来一个 ≠ 默认并发的 `limit`（用户给这次 run 定了界）时
+   * 在场。两者都没有的 run 一直跑在默认上，没有可说的。
+   * optional 的理由与 `reports` / `pendingQuestions` 同。
+   */
+  concurrency: workflowRunConcurrencySchema.optional(),
+  /**
+   * 默认并发 D（`run-started` 载荷的 `concurrencyCeiling`，CLI 铸载荷时拼进去的进程事实；键名早于
+   * 「默认并发」这个概念，为兼容旧端保留）。它是起点不是上限。与 `concurrency` 不同，它**只要读得到
+   * 就在**，不论本 run 有没有自己的界——「配置」弹层据它写「默认 N」、判「等于默认 = 不设自己的界」
+   * （docs/dynamic-workflow/concurrency.md「Protocol state」）。optional 的理由与 `concurrency` 同：
+   * 老 CLI 不发，少一个键是退化。
+   */
+  concurrencyCeiling: external_exports.number().int().positive().max(WORKFLOW_RUNS_LIMITS.maxConcurrencyCeiling).optional(),
+  /**
+   * 这次 run 的**子代理**跑在哪个模型上（`CreateWorkflow` / `AmendWorkflow` 的 `subagent_model`
+   * 落到载荷的 `subagentModel`），规范串 `providerId/modelId`，可带 `$reasoningLevel` 后缀。
+   * 随 `run-started` 到达、整条 run 不动——与 `concurrency.limit` 同族：用户给这次 run 定下的
+   * 条件，不随运行时涨落。
+   *
+   * **只在用户给这次 run 指定过模型时在场**：不指定的 run 里子代理跟随会话模型，没有可说的。
+   * 主代理无论如何都留在会话模型上，所以这个键说的只是子代理那一侧。
+   * optional 的理由与 `reports` / `concurrency` 逐字相同：往已有状态键追加字段，旧 CLI 不发它时
+   * 少一个键是退化，不是整帧被丢。
+   */
+  subagentModel: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxSubagentModelLength).optional(),
+  /**
+   * 本 run 发布的**用户面产物**，按首次出现顺序，每项只带**最新版**的元数据。**零件时整个键缺席**（不是空数组）：
+   * 侧板的 Artifacts 区据此整区不渲染——「无则缺席」与 `reports` / `pendingQuestions` 同规。
+   *
+   * optional 的第二个理由与 `reports` 逐字相同，也是这里真正要紧的那个：这是往一个**已有
+   * 状态键**上追加字段，而已知键上的解析错误不会被剥离——必填会让任何一个不发产物的旧 CLI
+   * 整帧被丢。少一个键是退化，不是错误。
+   *
+   * ⚠ 术语：这里的 artifact 是脚本发布给用户看的产出，不是 `resultPreview` 背后那个
+   * 「脚本顶层返回值」（引擎内部也叫 artifact）。见 workflow-artifacts.ts 的文件头。
+   */
+  artifacts: external_exports.array(workflowRunArtifactSummarySchema).max(WORKFLOW_RUNS_LIMITS.maxArtifacts).optional(),
+  /**
+   * 被进入过的阶段，按首次进入顺序。
+   * **零条时整个键缺席**；optional 的理由与 `reports` 逐字相同（旧 CLI 不发它，少一个键是退化
+   * 不是错误）。时间线据它给零成员的站点灯、给所有站补「第一个 ask 派发之前」那段的 running。
+   */
+  phases: external_exports.array(workflowRunPhaseSchema).max(WORKFLOW_RUNS_LIMITS.maxPhases).optional(),
+  /** 控制流最后进入的阶段名（最后一条 `phase-entered`）；从未进入过任何阶段时缺席。 */
+  currentPhase: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional(),
+  /**
+   * 脚本**声明**的阶段表，按声明序（`run-launched.phaseNames`）。与 `phases`（已进入的）互补：侧栏迷你轨道据此画出前方还没到的站点。
+   * 零条 / 旧 CLI / 无标记脚本时整个键缺席。
+   */
+  phaseNames: external_exports.array(external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength)).max(WORKFLOW_RUNS_LIMITS.maxPhases).optional(),
+  /**
+   * 与 `phaseNames` **按位置对齐**的「同时在跑」表（`run-launched.phaseAlongside`）：
+   * `phaseAlongside[i]` 是进入 `phaseNames[i]` 时 strand 仍在跑的其他阶段的**下标**，下标落在
+   * `phaseNames` 这张表上。侧栏迷你轨道据此把并行的两站之间画成双线段
+   *
+   * 依附 `phaseNames`：后者不在场时它一定不在场；没有任何阶段并行时同样缺席——缺席就是
+   * 「这条轨道是一条直线」。归约保证每个下标都落在被接受的那张表里（workflow-runs-phases.ts）。
+   */
+  phaseAlongside: external_exports.array(external_exports.array(external_exports.number().int().nonnegative()).max(WORKFLOW_RUNS_LIMITS.maxPhases)).max(WORKFLOW_RUNS_LIMITS.maxPhases).optional(),
+  /**
+   * `phaseNames` 里哪几站是**还开着的留白**（下标表，`run-launched.holes` / `hole-filled.holes`；
+   * docs/dynamic-workflow/presentation.md「Holes on the timeline」的「The model」）。侧栏只从 `phaseNames`
+   * 画迷你轨道，没有 display 载荷可查，所以这张表是它把留白画成虚线灯的唯一依据。补全之后那一站
+   * 不再是留白，表随 `hole-filled` 整张换新。依附 `phaseNames`：后者不在场时它一定不在场；一个都没有
+   * 时同样缺席。
+   */
+  phaseHoles: external_exports.array(external_exports.number().int().nonnegative()).max(WORKFLOW_RUNS_LIMITS.maxPhases).optional(),
+  /**
+   * 这条 run 的留白（见 {@link workflowRunHoleSchema}），按首次到达顺序。**零条时整个键缺席**，与
+   * `pendingQuestions` 同规。optional 的理由与 `reports` 逐字相同：往已有状态键追加字段，旧 CLI 不发它
+   * 时少一个键是退化，不是整帧被丢。
+   */
+  holes: external_exports.array(workflowRunHoleSchema).max(WORKFLOW_RUNS_LIMITS.maxHoles).optional(),
+  /**
+   * 界在各个出生阶段上花掉了多少（见 {@link workflowRunUnlistedPhaseSchema}）。**一格都没有时
+   * 整个键缺席**。表长比 `maxPhases` 多一格：那一格是「无阶段」，它与具名阶段共用同一张表。
+   *
+   * 表满之后新阶段的归属**丢掉**，run 级两个计数器照旧准——一个站点可以少一个它本来就没有的
+   * 数字，run 的总数不可以说假话。
+   */
+  unlistedByPhase: external_exports.array(workflowRunUnlistedPhaseSchema).max(WORKFLOW_RUNS_LIMITS.maxPhases + 1).optional(),
+  /**
+   * actors / nodes / reports / pendingQuestions / artifacts / phases 触到上限后置位；
+   * 原始事实仍在 journal。淘汰（给活的新人腾位）同样置位：这条 run 的条目表已经装不下它
+   * 自己的事实了，而 `run-started` 正是按这一位决定新一世要不要从空表重开。
+   */
+  truncated: external_exports.boolean().optional(),
+  /** 最后一条已归约事件的 journal sequence；抬升即事件日志重取的触发条件。 */
+  lastEventSequence: external_exports.number().int().nonnegative()
+});
+var workflowRunsStateSchema = external_exports.object({
+  revision: external_exports.number().int().nonnegative(),
+  runs: external_exports.array(workflowRunSchema).max(WORKFLOW_RUNS_LIMITS.maxRuns)
+});
+
+// packages/shared/src/quin-protocol-v4/sessions-index-workflow-activity.ts
+var SESSION_WORKFLOW_ACTIVITY_MAX_RUNS = 4;
+var sessionWorkflowPhaseStatusSchema = external_exports.enum(["pending", "running", "done", "failed"]);
+var sessionWorkflowPhaseSummarySchema = external_exports.object({
+  name: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength),
+  status: sessionWorkflowPhaseStatusSchema,
+  /**
+   * 进入本站时仍在跑的其他站的**下标**（下标落在本 `phases` 数组上），来自
+   * `run.phaseAlongside`。侧栏据此把并行的两站之间画成双线段。只有声明表那条路有这个事实——
+   * 退化路（已进入的 phase）是按进入序拼出来的，没有并行可言，所以那时整个键缺席。
+   */
+  alongside: external_exports.array(external_exports.number().int().nonnegative()).max(WORKFLOW_RUNS_LIMITS.maxPhases).optional(),
+  /**
+   * 这一站是一处**还开着的留白**（docs/dynamic-workflow/presentation.md「Holes on the timeline」）：
+   * `open` = 还没走到，`waiting` = run 停在这里等主代理补全。侧栏据此把灯画成虚线（等待时警示色）。
+   * 补全之后它就是一个普通的站，键缺席。只有声明表那条路有这个事实（`run.phaseHoles`）。
+   */
+  hole: external_exports.enum(["open", "waiting"]).optional()
+});
+var sessionWorkflowRunSummarySchema = external_exports.object({
+  runId: external_exports.string().min(1),
+  /** 发起行的工具调用 id：点击运行行打开 run pane 的键；直接启动的 run 也有（`launch-` 前缀）。 */
+  toolCallId: external_exports.string().min(1).optional(),
+  /** 工作流后台工作的标题（= run 的展示名）；投影里没有对应后台工作时缺席。 */
+  name: external_exports.string().min(1).optional(),
+  status: workflowRunSchema.shape.status,
+  stopReason: workflowRunSchema.shape.stopReason,
+  /** 后台工作的开始时刻，tooltip 的 elapsed 用；没有后台工作时缺席。 */
+  startedAt: timestampSchema.optional(),
+  /**
+   * 站点表，声明序：`run.phaseNames`（run-launched 带来的声明表）在场用它，否则退化为已进入的
+   * phase + 当前 phase（进入序）。两者都没有时为空数组，UI 画一个隐含站点「Workflow」。
+   */
+  phases: external_exports.array(sessionWorkflowPhaseSummarySchema).max(WORKFLOW_RUNS_LIMITS.maxPhases),
+  currentPhase: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional(),
+  /** status === "running" 的子代理数（tooltip 的「{n} agents working」）。 */
+  agentsWorking: external_exports.number().int().nonnegative(),
+  /**
+   * 正在等主代理补全的留白名（`run.holes` 里第一条 waiting 的 `name`）：侧栏运行行写
+   * 「{name} · 等待补全」（docs/dynamic-workflow/presentation.md「Holes on the timeline」的「The sidebar」）。
+   * 没有停驻的留白时缺席。
+   */
+  waitingHole: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional()
+});
+var sessionWorkflowActivitySchema = external_exports.object({
+  runs: external_exports.array(sessionWorkflowRunSummarySchema).max(SESSION_WORKFLOW_ACTIVITY_MAX_RUNS)
+});
+
+// packages/shared/src/quin-protocol-v4/wire-binary.ts
+var topicWireBase64Schema = external_exports.string().min(4).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u);
+var BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function encodeWireBytesBase64(bytes) {
+  let result = "";
+  let block = [];
+  for (let offset = 0; offset < bytes.byteLength; offset += 3) {
+    const a = bytes[offset] ?? 0;
+    const hasB = offset + 1 < bytes.byteLength;
+    const hasC = offset + 2 < bytes.byteLength;
+    const b = hasB ? bytes[offset + 1] ?? 0 : 0;
+    const c = hasC ? bytes[offset + 2] ?? 0 : 0;
+    block.push(
+      BASE64_ALPHABET[a >>> 2],
+      BASE64_ALPHABET[(a & 3) << 4 | b >>> 4],
+      hasB ? BASE64_ALPHABET[(b & 15) << 2 | c >>> 6] : "=",
+      hasC ? BASE64_ALPHABET[c & 63] : "="
+    );
+    if (block.length >= 16384) {
+      result += block.join("");
+      block = [];
+    }
+  }
+  return result + block.join("");
+}
+function decodeWireBase64(value) {
+  if (!topicWireBase64Schema.safeParse(value).success) return null;
+  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
+  const output2 = new Uint8Array(value.length / 4 * 3 - padding);
+  let writeOffset = 0;
+  for (let offset = 0; offset < value.length; offset += 4) {
+    const a = BASE64_ALPHABET.indexOf(value[offset]);
+    const b = BASE64_ALPHABET.indexOf(value[offset + 1]);
+    const c = value[offset + 2] === "=" ? 0 : BASE64_ALPHABET.indexOf(value[offset + 2]);
+    const d = value[offset + 3] === "=" ? 0 : BASE64_ALPHABET.indexOf(value[offset + 3]);
+    if (a < 0 || b < 0 || c < 0 || d < 0) return null;
+    const combined = a << 18 | b << 12 | c << 6 | d;
+    if (writeOffset < output2.length) output2[writeOffset++] = combined >>> 16;
+    if (writeOffset < output2.length) {
+      output2[writeOffset++] = combined >>> 8 & 255;
+    }
+    if (writeOffset < output2.length) output2[writeOffset++] = combined & 255;
+  }
+  return output2;
+}
+
+// packages/shared/src/web-remote-control-rpc-transport.ts
+var WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS = {
+  maxPhysicalFrameBytes: PROTOCOL_V4_LIMITS.maxFrameBytes,
+  maxMessageBytes: 16 * 1024 * 1024,
+  maxFragments: 64,
+  assemblyTimeoutMs: 3e4,
+  transportIdMaxChars: PROTOCOL_V4_LIMITS.transportEnvelopeIdMaxChars
+};
+var positiveSafeIntegerSchema = external_exports.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+var nonnegativeSafeIntegerSchema = external_exports.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+var webRemoteControlRpcTransportIdSchema = external_exports.string().min(1).max(WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS.transportIdMaxChars).regex(/^[A-Za-z0-9._~-]+$/u);
+var webRemoteControlRpcTransportIdentitySchema = external_exports.object({
+  bridgeSessionId: webRemoteControlRpcTransportIdSchema,
+  bridgeGeneration: nonnegativeSafeIntegerSchema.optional(),
+  recoveryId: webRemoteControlRpcTransportIdSchema.optional()
+}).strict();
+var webRemoteControlRpcTransportChecksumSchema = external_exports.object({
+  algorithm: external_exports.literal("crc32"),
+  value: external_exports.string().regex(/^[0-9a-f]{8}$/u)
+}).strict();
+function isCanonicalBase64(value) {
+  if (value.length < 4 || value.length > WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS.maxPhysicalFrameBytes) {
+    return false;
+  }
+  const decoded = decodeWireBase64(value);
+  return decoded !== null && decoded.byteLength > 0 && encodeWireBytesBase64(decoded) === value;
+}
+var webRemoteControlRpcTransportFrameSchema = external_exports.object({
+  quin_type: external_exports.literal("rpc-frame"),
+  bridgeSessionId: webRemoteControlRpcTransportIdSchema,
+  bridgeGeneration: nonnegativeSafeIntegerSchema.optional(),
+  recoveryId: webRemoteControlRpcTransportIdSchema.optional(),
+  seq: positiveSafeIntegerSchema,
+  messageSeq: positiveSafeIntegerSchema,
+  fragmentIndex: external_exports.number().int().nonnegative().max(WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS.maxFragments - 1),
+  fragmentCount: external_exports.number().int().positive().max(WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS.maxFragments),
+  messageBytes: external_exports.number().int().positive().max(WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS.maxMessageBytes),
+  checksum: webRemoteControlRpcTransportChecksumSchema,
+  // 先做字符串长度硬闸，再进入 decode/refine，避免恶意超长 base64 先分配 decoded buffer。
+  dataBase64: external_exports.string().min(4).max(WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS.maxPhysicalFrameBytes).refine(isCanonicalBase64)
+}).strict().superRefine((value, context) => {
+  if (value.fragmentIndex >= value.fragmentCount) {
+    context.addIssue({
+      code: "custom",
+      path: ["fragmentIndex"],
+      message: "fragmentIndex must be smaller than fragmentCount"
+    });
+  }
+  if (value.fragmentCount > value.messageBytes) {
+    context.addIssue({
+      code: "custom",
+      path: ["fragmentCount"],
+      message: "non-empty fragments cannot exceed message bytes"
+    });
+  }
+});
+var webRemoteControlRpcTransportAckSchema = external_exports.object({
+  quin_type: external_exports.literal("rpc-frame-ack"),
+  bridgeSessionId: webRemoteControlRpcTransportIdSchema,
+  bridgeGeneration: nonnegativeSafeIntegerSchema.optional(),
+  recoveryId: webRemoteControlRpcTransportIdSchema.optional(),
+  ackMessageSeq: positiveSafeIntegerSchema
+}).strict();
+var webRemoteControlRpcTransportPayloadSchema = external_exports.union([
+  webRemoteControlRpcTransportFrameSchema,
+  webRemoteControlRpcTransportAckSchema
+]);
+var webRemoteControlRpcRelayEnvelopeSchema = external_exports.object({
+  type: external_exports.literal("data"),
+  payload: webRemoteControlRpcTransportPayloadSchema,
+  client_ts: nonnegativeSafeIntegerSchema.optional(),
+  server_ts: nonnegativeSafeIntegerSchema.optional()
 }).strict();
 
-// packages/shared/src/quin-protocol-v4/submission.ts
-var submissionModeSchema = external_exports.enum(["build", "edit", "plan", "yolo"]);
-
-// packages/shared/src/quin-protocol-v4/shared-context-ref.ts
-var sharedContextRefSchema = external_exports.object({
-  kind: external_exports.literal("shared_context_import"),
-  context_id: external_exports.string().trim().min(1)
-}).strict();
-
-// packages/shared/src/quin-protocol-v4/input-intent.ts
-var conversationInputDeliverySchema = external_exports.object({
-  requested: external_exports.enum(["auto", "startNow", "queue", "guide"]),
-  admitted: external_exports.enum(["startNow", "queue", "guide"]),
-  fallbackReasonCode: external_exports.string().optional()
-}).strict();
-var conversationInputOrderSchema = external_exports.object({
-  admissionSeq: external_exports.number().int().nonnegative(),
-  queuePosition: external_exports.number().int().nonnegative().optional()
-}).strict();
-var conversationInputSteerSchema = external_exports.object({
-  state: external_exports.enum(["notRequested", "submitting", "steering", "guided", "fellBack"]),
-  reasonCode: external_exports.string().optional()
-}).strict();
-var conversationInputDispatchSchema = external_exports.object({
-  state: external_exports.enum(["admitted", "queued", "reserved", "promoting", "drained"]),
-  reservationId: external_exports.string().optional()
-}).strict();
-var conversationInputIntentSchema = external_exports.object({
-  sourceCommandId: external_exports.string().min(1),
-  queueItemId: external_exports.string().min(1),
-  clientId: external_exports.string().min(1),
-  // compact 是可排队的维护意图；消费时走 compact lifecycle，不投影为 user row。
-  kind: external_exports.enum(["sendText", "sendGoalCommand", "compact"]),
-  text: external_exports.string(),
-  attachments: external_exports.array(attachmentRefSchema).default([]),
-  // optional 只服务旧 snapshot hydration；新 admission 必须填入完整 Submission。
-  modelSelection: modelSelectionSchema.optional(),
-  mode: submissionModeSchema.optional(),
-  planEnabled: external_exports.boolean().optional(),
-  sharedContextRefs: external_exports.array(sharedContextRefSchema).max(1).optional(),
-  delivery: conversationInputDeliverySchema,
-  order: conversationInputOrderSchema,
-  steer: conversationInputSteerSchema,
-  dispatch: conversationInputDispatchSchema,
-  admittedAt: timestampSchema,
-  provenance: external_exports.object({
-    sourceCommandId: external_exports.string().min(1),
-    queueItemId: external_exports.string().min(1).optional(),
-    clientId: external_exports.string().min(1).optional()
-  }).strict().optional()
-}).strict();
+// packages/shared/src/quin-agent-policy.ts
+var QUIN_AGENT_PROVIDER = "glm";
+var legacyQuinProviderSchema = external_exports.enum(["claude", "opencode", "gemini", "codex", "glm"]).transform(() => QUIN_AGENT_PROVIDER);
+var QUIN_ENABLED_AGENT_PROVIDERS = [
+  QUIN_AGENT_PROVIDER
+];
 
 // packages/shared/src/quin-protocol-legacy-types.ts
 var nonEmptyString3 = external_exports.string().trim().min(1);
@@ -21019,11 +21774,13 @@ var timestampMsSchema = external_exports.number().int().nonnegative();
 var quinDeliveryKindSchema = external_exports.enum(["desktop-continuous", "web-remote-replayable"]);
 var quinMessageVisibilitySchema = external_exports.enum(["user-visible", "model-only"]);
 var quinSyntheticUserMessageSourceSchema = external_exports.enum([
+  "agent_listing_delta",
   "background_task",
   "fork",
   "goal_state_change",
   "goal-continuation",
   "plugin_reference",
+  "bot_topic_context",
   "rewind",
   "selection_side_chat",
   "subagent",
@@ -21059,7 +21816,7 @@ var quinPermissionResponseSchema = external_exports.object({
   modifiedInput: external_exports.unknown().optional(),
   permissionUpdates: external_exports.array(quinPermissionUpdateSchema).optional()
 }).strict();
-var quinSessionModeSchema = external_exports.enum(["plan", "build", "edit", "yolo", "auto"]);
+var quinSessionModeSchema = external_exports.enum(["plan", "build", "edit", "yolo", "guarded", "auto"]);
 var quinSessionStatusSchema = external_exports.enum([
   "idle",
   "running",
@@ -21430,6 +22187,798 @@ var quinSessionRuntimeStateSchema = external_exports.object({
   goalVerificationTimeline: external_exports.array(quinSessionGoalVerificationTimelineSchema).optional()
 }).strict();
 
+// packages/shared/src/quin-protocol-v4/workspace-hook-review.ts
+var nonEmptyStringSchema = external_exports.string().trim().min(1);
+var positiveIntegerSchema = external_exports.number().int().positive();
+var nonnegativeIntegerSchema = external_exports.number().int().nonnegative();
+var sha256DigestSchema = external_exports.string().regex(/^[a-f0-9]{64}$/u);
+var workspaceHookReviewTrustStateSchema = external_exports.enum([
+  "not_applicable",
+  "pending_trust",
+  "trusted_persistent",
+  "blocked_untrusted",
+  "blocked_policy",
+  "revoked",
+  "stale_digest"
+]);
+var workspaceHookReviewDecisionSchema = external_exports.object({
+  action: external_exports.literal("trust_selected"),
+  reviewItemIds: external_exports.array(nonEmptyStringSchema).min(1)
+}).strict().superRefine((decision, context) => {
+  if ("reviewItemIds" in decision && decision.reviewItemIds) {
+    addDuplicateItemIssue(decision.reviewItemIds, context, ["reviewItemIds"]);
+  }
+});
+var workspaceHookReviewCommandTargetSchema = external_exports.object({
+  sessionId: nonEmptyStringSchema,
+  taskId: nonEmptyStringSchema,
+  runId: nonEmptyStringSchema,
+  remoteSessionId: nonEmptyStringSchema.optional(),
+  workspaceIdentity: nonEmptyStringSchema,
+  bundleDigest: sha256DigestSchema,
+  reviewFlowId: nonEmptyStringSchema,
+  generation: positiveIntegerSchema,
+  interactionId: nonEmptyStringSchema
+}).strict();
+var workspaceHookTrustRevokeTargetSchema = external_exports.object({
+  sessionId: nonEmptyStringSchema,
+  remoteSessionId: nonEmptyStringSchema.optional(),
+  workspaceIdentity: nonEmptyStringSchema,
+  bundleDigest: sha256DigestSchema,
+  hookDeclarationDigests: external_exports.array(sha256DigestSchema).min(1)
+}).strict().superRefine((target, context) => {
+  addDuplicateItemIssue(target.hookDeclarationDigests, context, ["hookDeclarationDigests"]);
+});
+var requestWorkspaceHookReviewTargetSchema = external_exports.object({
+  sessionId: nonEmptyStringSchema,
+  remoteSessionId: nonEmptyStringSchema.optional(),
+  workspaceIdentity: nonEmptyStringSchema,
+  bundleDigest: sha256DigestSchema
+}).strict();
+var workspaceHookReviewRequestPayloadSchema = external_exports.object({
+  kind: external_exports.literal("workspaceHookReview"),
+  reviewFlowId: nonEmptyStringSchema,
+  generation: positiveIntegerSchema,
+  interactionId: nonEmptyStringSchema,
+  sessionId: nonEmptyStringSchema,
+  taskId: nonEmptyStringSchema,
+  runId: nonEmptyStringSchema,
+  workspaceIdentity: nonEmptyStringSchema,
+  workspaceLabel: nonEmptyStringSchema,
+  remoteSessionId: nonEmptyStringSchema.optional(),
+  bundleDigest: sha256DigestSchema,
+  createdAt: timestampSchema,
+  deadlineAt: timestampSchema,
+  sourceFiles: external_exports.array(
+    external_exports.object({
+      path: nonEmptyStringSchema,
+      displayPath: nonEmptyStringSchema,
+      editable: external_exports.boolean()
+    }).strict()
+  ),
+  summary: external_exports.object({
+    eventCount: nonnegativeIntegerSchema,
+    hookCount: nonnegativeIntegerSchema,
+    pendingCount: nonnegativeIntegerSchema
+  }).strict(),
+  items: external_exports.array(
+    external_exports.object({
+      reviewItemId: nonEmptyStringSchema,
+      event: external_exports.enum([
+        "SessionStart",
+        "UserPromptSubmit",
+        "PreToolUse",
+        "PermissionRequest",
+        "PostToolUse",
+        "PostToolUseFailure",
+        "Stop"
+      ]),
+      matcher: external_exports.string().optional(),
+      type: external_exports.enum(["command", "process"]),
+      displayName: nonEmptyStringSchema,
+      displayCommand: nonEmptyStringSchema,
+      sourcePath: nonEmptyStringSchema,
+      resolvedTimeoutMs: positiveIntegerSchema,
+      resolvedMaxOutputBytes: positiveIntegerSchema,
+      executionMode: external_exports.enum(["foreground", "background"]),
+      configuredEnabled: external_exports.boolean(),
+      editable: external_exports.boolean(),
+      trustState: workspaceHookReviewTrustStateSchema
+    }).strict()
+  ),
+  warningCode: external_exports.literal("workspace_hooks_execute_code")
+}).strict().superRefine((request, context) => {
+  if (request.deadlineAt < request.createdAt) {
+    context.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["deadlineAt"],
+      message: "deadlineAt must not precede createdAt"
+    });
+  }
+  if (request.summary.hookCount !== request.items.length) {
+    context.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["summary", "hookCount"],
+      message: "hookCount must match the immutable request items"
+    });
+  }
+  const eventCount = new Set(request.items.map((item) => item.event)).size;
+  if (request.summary.eventCount !== eventCount) {
+    context.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["summary", "eventCount"],
+      message: "eventCount must match the immutable request items"
+    });
+  }
+  const pendingCount = request.items.filter(
+    (item) => ["pending_trust", "revoked", "stale_digest"].includes(item.trustState)
+  ).length;
+  if (request.summary.pendingCount !== pendingCount) {
+    context.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["summary", "pendingCount"],
+      message: "pendingCount must match pending admission items"
+    });
+  }
+  addDuplicateItemIssue(
+    request.items.map((item) => item.reviewItemId),
+    context,
+    ["items"]
+  );
+});
+var presentWorkspaceHookReviewRequestSchema = external_exports.object({
+  reviewFlowId: nonEmptyStringSchema,
+  generation: positiveIntegerSchema,
+  interactionId: nonEmptyStringSchema,
+  sessionId: nonEmptyStringSchema,
+  workspaceIdentity: nonEmptyStringSchema,
+  bundleDigest: sha256DigestSchema,
+  settingsSection: external_exports.literal("hooks"),
+  settingsScope: external_exports.literal("workspace")
+}).strict();
+function addDuplicateItemIssue(values, context, path) {
+  if (new Set(values).size === values.length) return;
+  context.addIssue({
+    code: external_exports.ZodIssueCode.custom,
+    path,
+    message: "review item ids must be unique"
+  });
+}
+
+// packages/shared/src/quin-protocol-v4/shared-context-import.ts
+var sharedContextImportV2StateSchema = external_exports.object({
+  contextId: external_exports.string().trim().min(1),
+  title: external_exports.string().trim().min(1),
+  shareUrl: external_exports.string().url().refine((value) => {
+    try {
+      const url4 = new URL(value);
+      return (url4.protocol === "https:" || url4.protocol === "http:") && url4.search === "" && url4.hash === "" && /^\/cn\/share\/[^/]+$/u.test(url4.pathname);
+    } catch {
+      return false;
+    }
+  }, "shareUrl must use the canonical /cn/share/<code> path"),
+  status: external_exports.enum(["pending", "reserved", "attached", "discarded"])
+}).strict();
+var legacySharedContextImportStateSchema = external_exports.object({ title: external_exports.string().trim().min(1) }).strict();
+var sharedContextImportStateSchema = external_exports.union([
+  sharedContextImportV2StateSchema,
+  legacySharedContextImportStateSchema
+]);
+
+// packages/shared/src/conversationSelection.ts
+var CONVERSATION_SELECTION_MAX_TEXT_LENGTH = 8e3;
+var CONVERSATION_SELECTION_MAX_COUNT = 8;
+var CONVERSATION_SELECTION_MAX_TOTAL_LENGTH = 16e3;
+var conversationQuoteSchema = external_exports.object({
+  text: external_exports.string().max(CONVERSATION_SELECTION_MAX_TEXT_LENGTH),
+  path: external_exports.string().optional(),
+  senderName: external_exports.string().optional(),
+  senderId: external_exports.string().optional(),
+  messageId: external_exports.string().optional(),
+  sentAt: external_exports.string().datetime({ offset: true }).optional()
+});
+var conversationQuotesSchema = external_exports.array(conversationQuoteSchema).max(CONVERSATION_SELECTION_MAX_COUNT).refine(
+  (quotes) => quotes.reduce((sum, quote) => sum + quote.text.length, 0) <= CONVERSATION_SELECTION_MAX_TOTAL_LENGTH
+);
+
+// packages/shared/src/quin-protocol/trace.ts
+var quinProtocolTraceSchema = external_exports.object({
+  traceId: external_exports.string().min(1).optional(),
+  parentId: external_exports.string().min(1).optional(),
+  spanId: external_exports.string().min(1).optional(),
+  traceparent: external_exports.string().min(1).optional()
+}).strict();
+
+// packages/shared/src/channel-mention.ts
+var channelMentionSchema = external_exports.object({
+  type: external_exports.literal("channelMention"),
+  refId: external_exports.string().min(1).max(200),
+  name: external_exports.string().min(1).max(200),
+  channel: external_exports.enum(["feishu", "lark"]),
+  targetId: external_exports.string().max(128).regex(/^ou_[a-zA-Z0-9_-]+$/u),
+  idType: external_exports.literal("open_id"),
+  entityType: external_exports.enum(["user", "bot", "unknown"])
+}).strict();
+var channelContentPartSchema = external_exports.union([
+  external_exports.object({ type: external_exports.literal("text"), text: external_exports.string().max(1e5) }).strict(),
+  channelMentionSchema
+]);
+var channelContentPartsSchema = external_exports.array(channelContentPartSchema).max(200);
+var channelReplyPartsSchema = external_exports.array(
+  external_exports.union([
+    external_exports.object({ type: external_exports.literal("text"), text: external_exports.string().max(2e3) }).strict(),
+    external_exports.object({ type: external_exports.literal("mention"), refId: external_exports.string().min(1).max(200) }).strict(),
+    external_exports.object({
+      type: external_exports.literal("mentionName"),
+      name: external_exports.string().trim().min(1).max(200),
+      candidateRef: external_exports.string().min(1).max(200).optional()
+    }).strict()
+  ])
+).min(1).max(50);
+var channelReplyRequestSchema = external_exports.object({
+  taskId: external_exports.string().min(1),
+  inputId: external_exports.string().min(1),
+  authorizationId: external_exports.string().min(1).optional(),
+  toolCallId: external_exports.string().min(1),
+  parts: channelReplyPartsSchema
+}).strict();
+var channelDeliveryResultSchema = external_exports.object({
+  status: external_exports.enum(["sent", "failed", "unknown", "invalidated"]),
+  deliveryId: external_exports.string(),
+  providerMessageId: external_exports.string().optional(),
+  error: external_exports.string().optional()
+}).strict();
+var channelMentionClarificationSchema = external_exports.object({
+  status: external_exports.literal("needs_clarification"),
+  unresolved: external_exports.array(
+    external_exports.object({
+      name: external_exports.string().max(200),
+      reason: external_exports.enum(["ambiguous", "not_found", "unavailable", "selection_expired"]),
+      candidates: external_exports.array(
+        external_exports.object({
+          ref: external_exports.string().max(200),
+          name: external_exports.string().max(200),
+          label: external_exports.string().max(250),
+          kind: external_exports.enum(["user", "bot", "unknown"])
+        }).strict()
+      ).max(10),
+      truncated: external_exports.boolean()
+    }).strict()
+  ).min(1).max(50)
+}).strict();
+var channelReplyResultSchema = external_exports.union([
+  channelDeliveryResultSchema,
+  channelMentionClarificationSchema
+]);
+var channelReplyHostRequestSchema = channelReplyRequestSchema.extend({
+  trace: quinProtocolTraceSchema.optional(),
+  workspacePath: external_exports.string().min(1),
+  workspaceIdentity: external_exports.string().optional(),
+  remoteSessionId: external_exports.string().optional()
+}).strict();
+
+// packages/shared/src/bots.ts
+var botProviders = [
+  "telegram",
+  "webhook",
+  "feishu",
+  "lark",
+  "weixin",
+  "discord",
+  "wecom"
+];
+var quinAutomationBotDeliveryTargetSchema = external_exports.object({
+  provider: external_exports.enum(["feishu", "lark", "weixin"]),
+  botId: external_exports.string().trim().min(1),
+  providerUserId: external_exports.string().trim().min(1),
+  chatType: external_exports.enum(["private", "group"]),
+  threadId: external_exports.string().min(1).optional(),
+  rootMessageId: external_exports.string().min(1).optional()
+}).strict();
+var botGroupDeliverySchema = external_exports.object({
+  /** 名字解析前的请求指纹；重复调用只读原回执，不因目录变化改发给其他人。 */
+  channelReplyRequestHash: external_exports.string().regex(/^[a-f0-9]{64}$/u).optional(),
+  appId: external_exports.string().optional(),
+  trace: quinProtocolTraceSchema.optional(),
+  authorizationId: external_exports.string().optional(),
+  id: external_exports.string().min(1),
+  taskId: external_exports.string().min(1),
+  sourceCommandId: external_exports.string().min(1).optional(),
+  text: external_exports.string(),
+  replyToMessageId: external_exports.string().optional(),
+  mentionedUserIds: external_exports.array(external_exports.string().min(1)).max(200).optional(),
+  contentParts: channelContentPartsSchema.optional(),
+  providerMessageId: external_exports.string().optional(),
+  threadId: external_exports.string().min(1).optional(),
+  rootMessageId: external_exports.string().optional(),
+  status: external_exports.enum(["pending", "sent", "failed", "unknown", "invalidated"]),
+  lastError: external_exports.string().optional(),
+  updatedAt: external_exports.number()
+}).strict();
+var botGroupCardSchema = external_exports.object({
+  chatId: external_exports.string().min(1),
+  threadId: external_exports.string().min(1).optional(),
+  conversationThreadId: external_exports.string().min(1).nullable().optional(),
+  taskId: external_exports.string().nullable(),
+  authorizationId: external_exports.string().min(1)
+}).strict();
+var botTopicMessageSchema = external_exports.object({
+  id: external_exports.string().min(1),
+  chatId: external_exports.string().min(1),
+  threadId: external_exports.string().min(1),
+  senderId: external_exports.string(),
+  senderName: external_exports.string().optional(),
+  parentId: external_exports.string().optional(),
+  attachments: external_exports.array(external_exports.object({ name: external_exports.string(), kind: external_exports.string() }).strict()).optional(),
+  senderType: external_exports.enum(["user", "app"]),
+  text: external_exports.string(),
+  createdAt: external_exports.number(),
+  kind: external_exports.string(),
+  controlCard: external_exports.boolean().optional(),
+  deleted: external_exports.boolean().optional()
+}).strict();
+var botTopicContextSchema = external_exports.object({
+  messages: external_exports.array(botTopicMessageSchema).max(201),
+  checkpoint: external_exports.string().min(1),
+  hasGap: external_exports.boolean()
+}).strict();
+var botIdentitySchema = external_exports.object({ name: external_exports.string().min(1), openId: external_exports.string().min(1).optional() }).strict();
+var botBackgroundHistorySchema = external_exports.object({ revision: external_exports.string().min(1), checkpoint: external_exports.string().min(1).optional() }).strict();
+var botAutoReplyGuardSchema = external_exports.object({
+  consecutive: external_exports.number().int().min(0).max(5),
+  messageIds: external_exports.array(external_exports.string().min(1))
+}).strict();
+var botGroupInputStatusSchema = external_exports.enum([
+  "waiting",
+  "working",
+  "done",
+  "failed",
+  "stopped",
+  "cancelled",
+  "discarded"
+]);
+var botTopicPreparationSchema = external_exports.object({
+  contentParts: channelContentPartsSchema.optional(),
+  messageId: external_exports.string().min(1),
+  senderName: external_exports.string(),
+  text: external_exports.string(),
+  status: external_exports.enum(["preparing", "waitingStop", "failed"]),
+  error: external_exports.string().optional()
+}).strict();
+var botGroupInputProgressSchema = external_exports.object({
+  status: botGroupInputStatusSchema,
+  interruptionReason: external_exports.literal("newMessage").optional(),
+  cardMessageId: external_exports.string().min(1).optional(),
+  cardStatus: botGroupInputStatusSchema.optional()
+}).strict();
+var botTopicHistorySourceSchema = external_exports.object({
+  checkpoint: external_exports.string().min(1).max(256),
+  hasGap: external_exports.boolean(),
+  messageCount: external_exports.number().int().min(0).max(201),
+  resourceMessages: external_exports.array(
+    external_exports.object({
+      messageId: external_exports.string().min(1).max(256),
+      count: external_exports.number().int().min(1).max(1e3)
+    }).strict()
+  ).max(201)
+}).strict();
+var botTopicInputMessageSchema = external_exports.object({
+  contentParts: channelContentPartsSchema.optional(),
+  messageId: external_exports.string().min(1),
+  senderId: external_exports.string().min(1),
+  senderName: external_exports.string(),
+  mentionedBot: external_exports.boolean().optional(),
+  text: external_exports.string(),
+  conversationQuotes: conversationQuotesSchema.optional(),
+  attachmentIndexes: external_exports.array(external_exports.number().int().nonnegative())
+}).strict();
+var botGroupInputSourceSchema = external_exports.object({
+  botIdentity: botIdentitySchema.optional(),
+  appId: external_exports.string().min(1).optional(),
+  contentParts: channelContentPartsSchema.optional(),
+  authorizationId: external_exports.string().min(1).optional(),
+  botId: external_exports.string().min(1),
+  provider: external_exports.enum(["feishu", "lark"]),
+  chatId: external_exports.string().min(1),
+  threadId: external_exports.string().min(1).optional(),
+  rootMessageId: external_exports.string().optional(),
+  senderId: external_exports.string().min(1),
+  senderName: external_exports.string(),
+  mentionedBot: external_exports.boolean().optional(),
+  messageId: external_exports.string().min(1),
+  messages: external_exports.array(botTopicInputMessageSchema).min(1).max(200).optional(),
+  topicContext: botTopicContextSchema.optional(),
+  topicHistory: botTopicHistorySourceSchema.optional()
+}).strict().superRefine((source, ctx) => {
+  if (source.messages && (!source.threadId || source.messages.at(-1)?.messageId !== source.messageId || new Set(source.messages.map((message) => message.messageId)).size !== source.messages.length)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["messages"],
+      message: "Topic batch boundary mismatch"
+    });
+  }
+  if (source.topicHistory && (!source.threadId || source.topicHistory.checkpoint !== source.messageId)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["topicHistory"],
+      message: "Topic history scope mismatch"
+    });
+  }
+  if (source.topicContext && (!source.threadId || source.topicContext.checkpoint !== source.messageId || source.topicContext.messages.some(
+    (m) => m.chatId !== source.chatId || m.threadId !== source.threadId
+  )))
+    ctx.addIssue({
+      code: "custom",
+      path: ["topicContext"],
+      message: "Topic context scope mismatch"
+    });
+});
+var botAllowedCommandsSchema = external_exports.object({
+  status: external_exports.boolean(),
+  new: external_exports.boolean(),
+  workspace: external_exports.boolean(),
+  model: external_exports.boolean(),
+  mode: external_exports.boolean().optional(),
+  thoughtLevel: external_exports.boolean(),
+  sandboxMode: external_exports.boolean().optional(),
+  approvalPolicy: external_exports.boolean().optional(),
+  // 兼容旧 bot-config.json；/cli 命令已移除，新配置不会再写入这个字段。
+  cli: external_exports.boolean().optional(),
+  reply: external_exports.boolean()
+}).strict();
+var legacyBotAgentProviderSchema = external_exports.enum(["codex", "claude", "opencode", "gemini", "glm"]).transform(() => QUIN_AGENT_PROVIDER);
+var botCurrentOptionsSchema = external_exports.object({
+  modelSelection: modelSelectionSchema.optional(),
+  mode: external_exports.string().min(1).optional(),
+  sandboxMode: external_exports.string().min(1).optional(),
+  approvalPolicy: external_exports.string().min(1).optional(),
+  // 兼容旧 bot-config.json；CLI provider 现在统一由 Quin Work Protocol 侧配置决定。
+  cli: legacyBotAgentProviderSchema.optional()
+}).strict();
+var botDraftOptionsSchema = external_exports.object({
+  provider: legacyBotAgentProviderSchema,
+  modelSelection: modelSelectionSchema.optional(),
+  mode: external_exports.string().min(1).optional()
+}).strict();
+var botElicitationOptionSchema = external_exports.object({
+  value: external_exports.string(),
+  label: external_exports.string(),
+  description: external_exports.string().optional()
+}).strict();
+var botElicitationQuestionSchema = external_exports.object({
+  question: external_exports.string(),
+  header: external_exports.string(),
+  options: external_exports.array(botElicitationOptionSchema),
+  multiSelect: external_exports.boolean().optional()
+}).strict();
+var botPendingElicitationSchema = external_exports.object({
+  taskId: external_exports.string().min(1),
+  requestId: external_exports.string().min(1),
+  runId: external_exports.string().min(1),
+  origin: quinInteractionRequestOriginSchema.optional(),
+  actorKey: external_exports.string().min(1).optional(),
+  currentQuestionIndex: external_exports.number().int().min(0),
+  questions: external_exports.array(botElicitationQuestionSchema),
+  answers: external_exports.record(external_exports.string(), external_exports.array(external_exports.string())),
+  renderContext: external_exports.object({
+    kind: external_exports.literal("plan_approval"),
+    plan: external_exports.string().min(1)
+  }).strict().optional(),
+  expandedCustomAnswerQuestionIndexes: external_exports.array(external_exports.number().int().min(0)).optional(),
+  handledAt: external_exports.number().optional()
+}).strict();
+var botConfigSchema = external_exports.object({
+  id: external_exports.string().min(1),
+  name: external_exports.string(),
+  provider: external_exports.enum(botProviders),
+  enabled: external_exports.boolean(),
+  credentialRef: external_exports.string().min(1).optional(),
+  webhookSecretRef: external_exports.string().min(1).optional(),
+  webhookUrl: external_exports.string().url().optional(),
+  webhookAuthHeaderName: external_exports.string().min(1).optional(),
+  feishuAppId: external_exports.string().min(1).optional(),
+  providerUserId: external_exports.string().min(1).optional(),
+  displayName: external_exports.string().optional(),
+  allowedWorkspaces: external_exports.array(external_exports.string().min(1)),
+  allowedCommands: botAllowedCommandsSchema,
+  currentOptions: botCurrentOptionsSchema,
+  replyMode: external_exports.enum([
+    "assistant_changes",
+    "assistant_toolcalls_changes",
+    "summary_changes",
+    "streaming_card"
+  ])
+}).strict();
+var botsConfigFileSchema = external_exports.object({
+  version: external_exports.literal(3),
+  bots: external_exports.array(botConfigSchema)
+}).strict();
+var botsStateFileSchema = external_exports.object({
+  version: external_exports.literal(3),
+  bots: external_exports.record(
+    external_exports.string(),
+    external_exports.object({
+      botId: external_exports.string().min(1),
+      group: external_exports.object({
+        chatId: external_exports.string().trim().min(1),
+        chatMode: external_exports.enum(["group", "topic"]).optional(),
+        threadId: external_exports.string().trim().min(1).optional(),
+        rootMessageId: external_exports.string().min(1).optional(),
+        topicTitle: external_exports.string().optional(),
+        topicUrl: external_exports.string().url().optional(),
+        historyEnabled: external_exports.boolean().optional(),
+        topicActive: external_exports.boolean().optional(),
+        preparation: external_exports.array(botTopicPreparationSchema).optional(),
+        topicAliases: external_exports.record(
+          external_exports.string(),
+          external_exports.object({ taskId: external_exports.string().min(1), rootMessageId: external_exports.string().min(1) }).strict()
+        ).optional(),
+        name: external_exports.string(),
+        ownerId: external_exports.string().min(1),
+        enabled: external_exports.boolean(),
+        taskIds: external_exports.array(external_exports.string().min(1)),
+        taskWorkspaces: external_exports.record(
+          external_exports.string(),
+          external_exports.object({
+            workspacePath: external_exports.string().min(1),
+            workspaceIdentity: external_exports.string().optional()
+          }).strict()
+        ).optional(),
+        currentOptions: botCurrentOptionsSchema,
+        initiatorId: external_exports.string().optional(),
+        authorizationId: external_exports.string().optional(),
+        deliveries: external_exports.record(external_exports.string(), botGroupDeliverySchema).optional(),
+        autoReplyGuard: botAutoReplyGuardSchema.optional(),
+        backgroundHistory: botBackgroundHistorySchema.optional(),
+        inputs: external_exports.record(
+          external_exports.string(),
+          external_exports.object({
+            taskId: external_exports.string().min(1),
+            source: botGroupInputSourceSchema,
+            admission: external_exports.enum(["pending", "accepted", "rejected"]).optional(),
+            progress: botGroupInputProgressSchema.optional()
+          }).strict()
+        ).optional()
+      }).strict().optional(),
+      workspacePath: external_exports.string().min(1),
+      workspaceIdentity: external_exports.string().min(1).optional(),
+      workspaceId: external_exports.string().min(1).optional(),
+      mode: external_exports.enum(["draft", "task"]),
+      activeTaskId: external_exports.string().min(1).nullable(),
+      draftOptions: botDraftOptionsSchema.optional(),
+      pendingPermissionOptions: external_exports.array(
+        external_exports.object({
+          requestId: external_exports.string().min(1),
+          optionId: external_exports.string().min(1),
+          command: external_exports.enum(["approve", "deny"]),
+          label: external_exports.string().min(1),
+          response: quinPermissionResponseSchema,
+          handledAt: external_exports.number().optional()
+        })
+      ).optional(),
+      pendingElicitation: botPendingElicitationSchema.optional(),
+      telegramOffset: external_exports.number().optional(),
+      weixinGetUpdatesBuf: external_exports.string().optional(),
+      weixinActivatedAt: external_exports.number().optional(),
+      privateBindingId: external_exports.string().min(1).optional(),
+      privateRecipientId: external_exports.string().min(1).optional(),
+      updatedAt: external_exports.number()
+    })
+  )
+}).strict();
+
+// packages/shared/src/attachment-source.ts
+var attachmentSourceKindSchema = external_exports.enum(["clipboard-text", "topic-history"]);
+
+// packages/shared/src/quin-protocol-v4/attachment-ref.ts
+var attachmentRefSchema = external_exports.object({
+  ref: external_exports.string(),
+  fileName: external_exports.string(),
+  mime: external_exports.string(),
+  bytes: external_exports.number(),
+  sourceKind: attachmentSourceKindSchema.optional(),
+  messageCount: external_exports.number().int().nonnegative().optional(),
+  previewRef: external_exports.string().optional()
+}).strict();
+
+// packages/shared/src/model-execution.ts
+var modelExecutionSelectionFallbackReasonSchema = external_exports.enum([
+  "highspeed_card_expired",
+  "highspeed_request_failed",
+  "highspeed_selection_unavailable"
+]);
+var modelExecutionSchema = external_exports.object({
+  memoryExtraction: external_exports.literal("skip").optional(),
+  selectionScope: external_exports.literal("execution"),
+  requestAuth: external_exports.object({
+    apiKey: external_exports.string().min(1).optional(),
+    apiKeyId: external_exports.string().trim().min(1).optional(),
+    accountScope: external_exports.string().regex(/^[a-f0-9]{64}$/).optional(),
+    headers: external_exports.record(external_exports.string().min(1), external_exports.string().min(1)).optional()
+  }).strict().optional(),
+  subagents: external_exports.object({
+    foregroundModel: external_exports.literal("submission"),
+    background: external_exports.literal("deny")
+  }).strict().optional(),
+  /**
+   * 本次执行的 Selection 失败时，同一 Turn 内退回原模型继续跑完，而不是让整轮失败。
+   * 触发条件由发起方声明：`providerId` 限定只匹配本轮 execution Selection 指向的 provider；
+   * `rules` 按声明顺序匹配，首个命中的规则决定退回原因，`providerErrorCode` 缺省表示该 provider
+   * 的任何失败（用户取消与上下文超窗除外）。CLI 不按 provider id 前缀、模型名或错误文案硬编码。
+   * 退回目标先取 `target`（发起方抽卡时的提交选择，即会话原模型），再取 runtime 会话常驻 Selection：
+   * execution 作用域从不改写会话选择，但常驻选择只在 runtime 内存里，冷恢复竞态下可能未绑定，
+   * 所以发起方必须声明 `target`（docs/highspeed/highspeed-card-spec.md §2.2）。
+   */
+  selectionFallback: external_exports.object({
+    providerId: external_exports.string().min(1),
+    rules: external_exports.array(
+      external_exports.object({
+        reason: modelExecutionSelectionFallbackReasonSchema,
+        providerErrorCode: external_exports.string().min(1).optional()
+      }).strict()
+    ).min(1),
+    target: modelSelectionSchema.optional()
+  }).strict().optional()
+}).strict();
+
+// packages/shared/src/model-provider-types.ts
+var BUILTIN_MODEL_PROVIDER_IDS = {
+  zaiIndividualCodingPlan: "account:zai-individual-coding-plan",
+  zaiTeamCodingPlan: "account:zai-team-coding-plan",
+  zaiStartPlan: "account:zai-start-plan",
+  bigmodelIndividualCodingPlan: "account:bigmodel-individual-coding-plan",
+  bigmodelTeamCodingPlan: "account:bigmodel-team-coding-plan",
+  bigmodelStartPlan: "account:bigmodel-start-plan"
+};
+
+// packages/shared/src/highspeed.ts
+var HIGHSPEED_DRAW_PROVIDER_IDS = {
+  zai: "builtin:zai-coding-plan",
+  bigmodel: "builtin:bigmodel-coding-plan"
+};
+var HIGHSPEED_DRAW_PROVIDER_ID_BY_PROVIDER_ID = /* @__PURE__ */ new Map([
+  [BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan, HIGHSPEED_DRAW_PROVIDER_IDS.zai],
+  [BUILTIN_MODEL_PROVIDER_IDS.zaiTeamCodingPlan, HIGHSPEED_DRAW_PROVIDER_IDS.zai],
+  [BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan, HIGHSPEED_DRAW_PROVIDER_IDS.bigmodel],
+  [BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan, HIGHSPEED_DRAW_PROVIDER_IDS.bigmodel]
+]);
+var highspeedCardSchema = external_exports.object({
+  card_id: external_exports.string().min(1),
+  task_id: external_exports.string().min(1),
+  provider: external_exports.string().min(1),
+  model: external_exports.string().min(1),
+  issued_at: external_exports.number().int().nonnegative(),
+  expires_at: external_exports.number().int().nonnegative()
+});
+var highspeedMessageMetaSchema = external_exports.object({
+  schemaVersion: external_exports.literal(1),
+  cardId: external_exports.string().min(1),
+  taskId: external_exports.string().min(1),
+  provider: external_exports.string().min(1),
+  model: external_exports.string().min(1),
+  issuedAt: external_exports.number().int().nonnegative(),
+  expiresAt: external_exports.number().int().nonnegative(),
+  /** 发送该轮时从 Coding Plan 健康检查采样的普通 Pro/Max decode TPS。 */
+  regularTps: external_exports.number().positive().optional(),
+  /** 完成态统计；这些字段由同一次 CLI 持久化更新原子写入。 */
+  outputTokens: external_exports.number().int().nonnegative().optional(),
+  durationMs: external_exports.number().nonnegative().optional(),
+  /** 卡到期后从 Highspeed healthy usage 采样的卡级平均 completion TPS。 */
+  highspeedTps: external_exports.number().positive().optional(),
+  savedDurationMs: external_exports.number().nonnegative().optional(),
+  /** CLI 从运行时事件聚合的真实耗时拆分；缺省时客户端回退到 20/80 估算。 */
+  modelDurationMs: external_exports.number().nonnegative().optional(),
+  toolDurationMs: external_exports.number().nonnegative().optional(),
+  otherDurationMs: external_exports.number().nonnegative().optional(),
+  /** Turn 内加速请求失败并回落普通模型的时刻；只用于投影降级提示，不改变分享统计。 */
+  fallbackAt: external_exports.number().int().nonnegative().optional(),
+  /** 回落原因：卡过期或其他加速请求失败；Renderer 据此选择提示文案，缺省按卡过期处理旧数据。 */
+  fallbackReason: modelExecutionSelectionFallbackReasonSchema.optional()
+}).strict();
+var highspeedDrawRequestSchema = external_exports.object({
+  task_id: external_exports.string().min(1),
+  provider: external_exports.string().min(1),
+  model: external_exports.string().min(1)
+});
+var highspeedDrawResponseSchema = external_exports.object({
+  code: external_exports.number().int(),
+  msg: external_exports.string(),
+  data: external_exports.object({
+    card: highspeedCardSchema.nullable(),
+    next_draw_at: external_exports.number().int().nonnegative()
+  })
+});
+var highspeedHealthyResponseSchema = external_exports.object({
+  code: external_exports.number().int(),
+  msg: external_exports.string(),
+  data: external_exports.object({
+    card_id: external_exports.string().min(1),
+    prompt_tokens: external_exports.number().int().nonnegative(),
+    completion_tokens: external_exports.number().int().nonnegative(),
+    duration_seconds: external_exports.number().int().nonnegative()
+  })
+});
+
+// packages/shared/src/quin-protocol-v4/submission.ts
+var submissionModeSchema = external_exports.enum(["build", "edit", "plan", "yolo", "guarded"]);
+
+// packages/shared/src/quin-protocol-v4/shared-context-ref.ts
+var sharedContextRefSchema = external_exports.object({
+  kind: external_exports.literal("shared_context_import"),
+  context_id: external_exports.string().trim().min(1)
+}).strict();
+
+// packages/shared/src/quin-protocol-v4/input-intent.ts
+var pluginUiInputSourceSchema = external_exports.object({
+  kind: external_exports.literal("pluginUi"),
+  pluginId: external_exports.string().min(1),
+  toolCallId: external_exports.string().min(1)
+}).strict();
+var conversationInputSourceSchema = external_exports.discriminatedUnion("kind", [
+  pluginUiInputSourceSchema,
+  external_exports.object({
+    kind: external_exports.literal("genUi"),
+    path: external_exports.string().min(1).max(4096),
+    title: external_exports.string().max(250).optional()
+  }).strict()
+]);
+var conversationInputDeliverySchema = external_exports.object({
+  requested: external_exports.enum(["auto", "startNow", "queue", "guide"]),
+  admitted: external_exports.enum(["startNow", "queue", "guide"]),
+  fallbackReasonCode: external_exports.string().optional()
+}).strict();
+var conversationInputOrderSchema = external_exports.object({
+  admissionSeq: external_exports.number().int().nonnegative(),
+  queuePosition: external_exports.number().int().nonnegative().optional()
+}).strict();
+var conversationInputSteerSchema = external_exports.object({
+  state: external_exports.enum(["notRequested", "submitting", "steering", "guided", "fellBack"]),
+  reasonCode: external_exports.string().optional()
+}).strict();
+var conversationInputDispatchSchema = external_exports.object({
+  state: external_exports.enum(["admitted", "queued", "reserved", "promoting", "drained"]),
+  reservationId: external_exports.string().optional()
+}).strict();
+var conversationInputIntentSchema = external_exports.object({
+  inputOrigin: external_exports.enum(["desktop", "mobile"]).optional(),
+  botGroupSource: botGroupInputSourceSchema.optional(),
+  conversationQuotes: conversationQuotesSchema.optional(),
+  sourceCommandId: external_exports.string().min(1),
+  queueItemId: external_exports.string().min(1),
+  clientId: external_exports.string().min(1),
+  // compact 是可排队的维护意图；消费时走 compact lifecycle，不投影为 user row。
+  kind: external_exports.enum(["sendText", "sendGoalCommand", "compact"]),
+  text: external_exports.string(),
+  attachments: external_exports.array(attachmentRefSchema).default([]),
+  // optional 只服务旧 snapshot hydration；新 admission 必须填入完整 Submission。
+  modelSelection: modelSelectionSchema.optional(),
+  mode: submissionModeSchema.optional(),
+  planEnabled: external_exports.boolean().optional(),
+  sharedContextRefs: external_exports.array(sharedContextRefSchema).max(1).optional(),
+  delivery: conversationInputDeliverySchema,
+  order: conversationInputOrderSchema,
+  steer: conversationInputSteerSchema,
+  dispatch: conversationInputDispatchSchema,
+  admittedAt: timestampSchema,
+  highspeed: highspeedMessageMetaSchema.optional(),
+  provenance: external_exports.object({
+    sourceCommandId: external_exports.string().min(1),
+    queueItemId: external_exports.string().min(1).optional(),
+    clientId: external_exports.string().min(1).optional()
+  }).strict().optional(),
+  source: conversationInputSourceSchema.optional()
+}).strict();
+
+// packages/shared/src/execution-output-preview.ts
+var OUTPUT_PREVIEW_MAX_CHARACTERS = 4096;
+var executionOutputPreviewSchema = external_exports.object({
+  text: external_exports.string().max(OUTPUT_PREVIEW_MAX_CHARACTERS),
+  fullText: external_exports.string().max(OUTPUT_PREVIEW_MAX_CHARACTERS),
+  totalLines: external_exports.number().int().nonnegative(),
+  totalBytes: external_exports.number().int().nonnegative(),
+  linesEstimated: external_exports.boolean()
+}).strict();
+
 // packages/shared/src/quin-protocol-v4/create-workflow-display.ts
 var namePatternSchema = external_exports.object({
   head: external_exports.string().min(1).max(128).optional(),
@@ -21444,7 +22993,10 @@ var toolCallCreateWorkflowCausalityGraphSchema = external_exports.object({
   steps: external_exports.array(
     external_exports.object({
       id: external_exports.string().min(1).max(64),
-      kind: external_exports.enum(["ask", "world-read"]),
+      // `hole`：开着的留白自己的站点（docs/dynamic-workflow/presentation.md「Holes on the timeline」），
+      // 车道恒为 `main`、阶段是留白自己的阶段（无成员）；run 的 `holes[]` 按 siteId 与它相接。
+      // 与 contracts 的 CREATE_WORKFLOW_STEP_KINDS 同步。
+      kind: external_exports.enum(["ask", "world-read", "hole"]),
       label: external_exports.string().min(1).max(128),
       // 内联 `agent()` receiver 让 label 落到兜底串时，那个名字的静态形状。
       labelPattern: namePatternSchema.optional(),
@@ -21458,7 +23010,12 @@ var toolCallCreateWorkflowCausalityGraphSchema = external_exports.object({
       // 作者用 `phase("…")` 标记划入的阶段。
       // 与图的 phases / phaseEdges / exits 同进同退：全在场或全缺席。
       phase: external_exports.string().min(1).max(64).optional(),
-      repeat: external_exports.enum(["stack", "serial"]).optional()
+      repeat: external_exports.enum(["stack", "serial"]).optional(),
+      // 这个站点是某次补全写进来的（docs/dynamic-workflow/presentation.md「Holes on the timeline」）：
+      // 值是那个留白的站点 id（名字键 `hole#<8 位十六进制>`）；留白**自己的**阶段 / 站上是包着它的
+      // 留白（嵌套关系只在这里，id 里没有）。时间线据阶段上的同名键画补全的头与区域，step 上的这一份
+      // 是检视器素材。additive：旧载荷不带它照常通过 .strict()。
+      fill: external_exports.string().min(1).max(64).optional()
     }).strict()
   ).max(64),
   lanes: external_exports.array(
@@ -21499,10 +23056,28 @@ var toolCallCreateWorkflowCausalityGraphSchema = external_exports.object({
       // 进入本阶段时还在跑的其他阶段（它们的 strand 尚未 join），阶段表序，不含自己，
       // 为空时缺席。是节点事实而不是边——控制没有从那里转移过来，所以不进 phaseEdges。
       // 时间轴据此把相邻阶段折成一条分叉的「带」，侧栏迷你轨道画成双线段。
-      alongside: external_exports.array(external_exports.string().min(1).max(64)).min(1).max(32).optional()
+      alongside: external_exports.array(external_exports.string().min(1).max(64)).min(1).max(32).optional(),
+      // 这个阶段是某次补全写进来的：值是那个留白的站点 id。时间线把同一个 `fill` 的连续几站折成
+      // 一段「补全的头 + 区域」（docs/dynamic-workflow/presentation.md「Holes on the timeline」）。
+      fill: external_exports.string().min(1).max(64).optional()
     }).strict()
   ).max(32).optional(),
   phaseEdges: external_exports.array(workflowEdgeSchema).max(128).optional(),
+  // 阶段流（docs/dynamic-workflow/presentation.md「Streams」）：两端互为 alongside 的 data 边，
+  // 只有 {from, to}——不是 runs after，不进 phaseEdges、不带 back。与词汇表同进同退。
+  phaseStreams: external_exports.array(external_exports.object({ from: external_exports.string().min(1).max(64), to: external_exports.string().min(1).max(64) }).strict()).max(128).optional(),
+  // 还开着的留白，源码序（docs/dynamic-workflow/authoring.md「Holes」）：一个留白就是一个阶段（id =
+  // 站点 id、name = 字面量），所以它同时在 `phases` 里；这张表只补阶段表说不出的两件事——它是留白、
+  // 它的类型原文——外加 `tail`（它是脚本的尾巴：轨道要在它之后多跑 40px 再淡出）。补全过的留白不在这里。
+  holes: external_exports.array(
+    external_exports.object({
+      siteId: external_exports.string().min(1).max(64),
+      name: external_exports.string().min(1).max(128),
+      type: external_exports.string().min(1).max(128),
+      phase: external_exports.string().min(1).max(64).optional(),
+      tail: external_exports.boolean().optional()
+    }).strict()
+  ).max(32).optional(),
   // 控制流可在其后正常完成的阶段（阶段视图的「阶段 → 返回物」箭头）；组内可为空数组。
   exits: external_exports.array(external_exports.string().min(1).max(64)).max(32).optional(),
   sink: external_exports.array(external_exports.string().min(1).max(64)).max(64).optional(),
@@ -21521,472 +23096,17 @@ var toolCallCreateWorkflowDisplaySchema = external_exports.object({
     }).strict()
   ).max(100),
   causalityGraph: toolCallCreateWorkflowCausalityGraphSchema.optional(),
-  truncated: external_exports.boolean().optional()
-}).strict();
-
-// packages/shared/src/quin-protocol-v4/workflow-artifacts.ts
-var workflowRunArtifactKindSchema = external_exports.enum([
-  "file",
-  "markdown",
-  "chart",
-  "table",
-  "metrics",
-  "board"
-]);
-var WORKFLOW_ARTIFACT_LIMITS = {
-  maxIdLength: 64,
-  maxTitleLength: 120,
-  maxDescriptionLength: 500,
-  /** 每 id ≤ 16 版（`ARTIFACT_CAPS.maxVersionsPerArtifact`）。 */
-  maxVersions: 16,
-  /** `workflowRunArtifactData` 一页的条目上界；`limit` 的钳制在网关侧。 */
-  maxItemsPerPage: 500,
-  /** 一页的缺省条数（调用方不传 limit 时网关用它）。 */
-  defaultItemsPerPage: 200
-};
-var workflowRunArtifactVersionSchema = external_exports.object({
-  version: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
-  title: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxTitleLength).optional(),
-  description: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxDescriptionLength).optional(),
-  contentType: external_exports.string().min(1).max(128).optional(),
-  /** 该版本在 store 里的字节数（内容成员才有）。 */
-  bytes: external_exports.number().int().nonnegative().optional(),
-  /** store 的 `quin-artifact://…`；**只给 CLI 侧用**，模型与 renderer 都读不了它。 */
-  uri: external_exports.string().min(1).max(512).optional(),
-  /** 工作区相对的原路径（`file` 才有）——卡片的「在工作区显示」按它定位。 */
-  sourcePath: external_exports.string().min(1).max(1024).optional(),
-  /** 预置看板的 spec（canonical）。形状由 UI 的四个渲染器各自解释，协议不复述。 */
-  spec: external_exports.unknown().optional(),
-  /** 发布时刻（epoch 毫秒）。 */
-  publishedAt: external_exports.number().int().nonnegative(),
-  /** 这一版属于 run 的交付物；引擎盖章，按 id 粘着。 */
-  primary: external_exports.literal(true).optional()
-}).strict();
-var workflowRunArtifactSchema = external_exports.object({
-  id: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxIdLength),
-  kind: workflowRunArtifactKindSchema,
-  title: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxTitleLength).optional(),
-  description: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxDescriptionLength).optional(),
-  contentType: external_exports.string().min(1).max(128).optional(),
-  sourcePath: external_exports.string().min(1).max(1024).optional(),
-  spec: external_exports.unknown().optional(),
-  /** 最新版号（= `versions` 末项的 version）。 */
-  version: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
-  /** 版本升序。失败的发布**不在**这里：失败行不认领 id / 种类 / 版本。 */
-  versions: external_exports.array(workflowRunArtifactVersionSchema).max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
-  /** 打了这个 id 标签的 `report` 条目数（预置看板的数据量；内容产物恒 0）。 */
-  itemCount: external_exports.number().int().nonnegative(),
-  /** run 的交付物（至多一件）；清单以它带头。 */
-  primary: external_exports.literal(true).optional()
-}).strict();
-var workflowRunArtifactSummarySchema = external_exports.object({
-  id: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxIdLength),
-  kind: workflowRunArtifactKindSchema,
-  title: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxTitleLength).optional(),
-  version: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
-  contentType: external_exports.string().min(1).max(128).optional(),
-  bytes: external_exports.number().int().nonnegative().optional(),
-  itemCount: external_exports.number().int().nonnegative().optional(),
-  /** run 的交付物（至多一件）。UI 据它排先后与选形态；缺席即不是。 */
-  primary: external_exports.literal(true).optional()
-}).strict();
-var v4ConversationWorkflowRunArtifactsParamsSchema = external_exports.object({
-  sessionId: external_exports.string().min(1),
-  runId: external_exports.string().min(1)
-}).strict();
-var v4ConversationWorkflowRunArtifactsResultSchema = external_exports.object({
-  /** 按首次出现顺序（= journal 里该 id 第一条 artifact 行的 ordinal）。 */
-  artifacts: external_exports.array(workflowRunArtifactSchema)
-}).strict();
-var v4ConversationWorkflowRunArtifactDataParamsSchema = external_exports.object({
-  sessionId: external_exports.string().min(1),
-  runId: external_exports.string().min(1),
-  artifactId: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxIdLength),
-  /** 只取 sequence 严格大于该值的条目；缺省从头取。 */
-  afterSequence: external_exports.number().int().nonnegative().optional(),
-  /** 缺省 200、钳 [1, 500]——两者都在网关侧执行（存储层不得自造页大小，也不得再钳）。 */
-  limit: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxItemsPerPage).optional()
-}).strict();
-var v4ConversationWorkflowRunArtifactDataResultSchema = external_exports.object({
-  items: external_exports.array(
-    external_exports.object({
-      /** journal sequence——回传成 `afterSequence` 就是下一页的游标。 */
-      sequence: external_exports.number().int().nonnegative(),
-      /** 产出该条目的 report 站点（如 `report#1`）。 */
-      siteId: external_exports.string().min(1).max(64),
-      ordinal: external_exports.number().int().nonnegative(),
-      /**
-       * 条目原值，**不做预览序列化**：看板的纯函数要按字段路径取数
-       * （`ChartSpec.x.field` 形如 "timing.after"），拿到一段 pretty JSON 文本就没法取了。
-       * 单条在线上已由 `REPORT_CAPS.maxItemSerializedBytes`（32KB）与事件载荷有界化
-       * 双重保证，这里不再叠一层界。
-       */
-      item: external_exports.unknown()
-    }).strict()
-  ),
-  /** 本页取满 limit 且后面仍有条目（网关多取一条判定）。 */
-  hasMore: external_exports.boolean()
-}).strict();
-var v4ConversationWorkflowRunArtifactReadParamsSchema = external_exports.object({
-  sessionId: external_exports.string().min(1),
-  runId: external_exports.string().min(1),
-  artifactId: external_exports.string().min(1).max(WORKFLOW_ARTIFACT_LIMITS.maxIdLength),
-  version: external_exports.number().int().positive().max(WORKFLOW_ARTIFACT_LIMITS.maxVersions),
-  offset: external_exports.number().int().nonnegative(),
-  limit: external_exports.number().int().positive().max(PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes)
-}).strict();
-var v4ConversationWorkflowRunArtifactReadResultSchema = external_exports.object({
-  /** base64（不带 data: 前缀）；解码后 ≤ attachmentChunkMaxBytes。 */
-  dataBase64: external_exports.string(),
-  /**
-   * 该版本的 contentType，取 journal 记录上的值（driver 按扩展名表算出、`opts.contentType`
-   * 可覆盖）——那是 UI 分派渲染器的**精确匹配**契约。刻意不像 attachmentRead 那样把
-   * mediaType 限死在 image/video/pdf：产物的合法类型就是 driver 那张 17 项扩展名表加
-   * `application/octet-stream`，限死会让 markdown 与 office 文件整条读不出来。
-   */
-  mediaType: external_exports.string().min(1).max(128),
-  /** 该版本的总字节数（≤ ARTIFACT_CAPS.maxFileBytes = attachmentMaxBytes）。 */
-  totalBytes: external_exports.number().int().nonnegative().max(PROTOCOL_V4_LIMITS.attachmentMaxBytes),
-  /** 下一块的 offset；本块读到尾时为 null。 */
-  nextOffset: external_exports.number().int().positive().nullable()
-}).strict().superRefine((value, context) => {
-  const decodedBytes = decodedBase64ByteLength(value.dataBase64);
-  if (decodedBytes === null) {
-    context.addIssue({ code: "custom", message: "invalid base64", path: ["dataBase64"] });
-    return;
-  }
-  if (decodedBytes > PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes) {
-    context.addIssue({
-      code: "too_big",
-      maximum: PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes,
-      origin: "string",
-      inclusive: true,
-      message: "workflow artifact read chunk exceeds decoded byte limit",
-      path: ["dataBase64"]
-    });
-  }
-  if (value.nextOffset !== null && value.nextOffset > value.totalBytes) {
-    context.addIssue({
-      code: "custom",
-      message: "nextOffset exceeds totalBytes",
-      path: ["nextOffset"]
-    });
-  }
-});
-function decodedBase64ByteLength(value) {
-  if (value.length === 0) return 0;
-  if (value.length % 4 !== 0) return null;
-  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
-  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
-  return value.length / 4 * 3 - padding;
-}
-
-// packages/shared/src/quin-protocol-v4/workflow-runs.ts
-var WORKFLOW_RUNS_LIMITS = {
-  /** 最近若干个 run；超出按最旧淘汰。 */
-  maxRuns: 8,
-  /**
-   * actors 与 nodes **同界**。每个节点都属于某个 actor，所以 nodes 的界已经隐含了 actor
-   * 数的量级；把 actors 压得更低（曾是 32）只会让一个平常的 50 路 fan-out 在检视器里
-   * 静默少掉 18 个子代理，而节点表、引擎、图三层都装得下。这条界的唯一职责是挡住
-   * 「疯掉的脚本在循环里 `agent()`」——状态键按事件整体重发，无界会是 O(N²) 字节——
-   * 不是产品意义上的子代理上限。
-   */
-  maxActors: 256,
-  maxNodes: 256,
-  /**
-   * 详情页 Results 区的**展示**预算，刻意远小于引擎的 run 级 report 上限（256 条）：
-   * 协议线上的界是展示预算，引擎的界才是契约，两者不必相等。超出这个界的条目仍在
-   * journal 里（`dwf_node.kind = "report"`），只是不进这条高频状态键。
-   */
-  maxReports: 64,
-  maxReportPreviewLength: 2048,
-  maxResultPreviewLength: 2048,
-  maxErrorLength: 2048,
-  /**
-   * 同时停驻的升级问题条数。引擎侧的真实上界是
-   * per-ask 3 条 × 在飞 ask 数（maxConcurrency），32 因此在任何现实 caps 下都够用；
-   * 它同时是一道防线——一个疯掉的脚本不该能把一个高频状态键撑爆。
-   */
-  maxPendingQuestions: 32,
-  /** 问题与补充说明的展示上界。与事件载荷的字符串界（2048）同值，所以正常路径永不截断。 */
-  maxQuestionLength: 2048,
-  /** 并发桶的 provider key（`${providerId}/${modelId}`）上界。 */
-  maxConcurrencyKeyLength: 256,
-  /**
-   * 子代理模型串（`providerId/modelId`，可带 `$reasoningLevel` 后缀）的线上上界。与并发桶的
-   * provider key 同值：两者是同一族标识串，只是这一条可能多一个推理档后缀。
-   */
-  maxSubagentModelLength: 256,
-  /**
-   * `run.concurrencyCeiling` 的上界。天花板按 `min(16, cores − 2)` 推导，这条界只挡坏载荷
-   * （reducer 读到界外的值当作读不出，沿用已知值）。
-   */
-  maxConcurrencyCeiling: 1024,
-  /**
-   * 子代理展示名的线上上界（actor.name 与 pendingQuestion.actorName 同值）。名字是脚本作者
-   * 写的任意字符串（`agent("reader-" + paths.join("+"))`），reducer 必须按这条界裁剪后再上线：
-   * 曾因一个 131 字的名字让父会话之后的每一帧被渲染端拒收，订阅永久失效。
-   */
-  maxActorNameLength: 128,
-  /**
-   * 用户面产物的条数。与引擎侧的
-   * `ARTIFACT_CAPS.maxArtifactsPerRun` **同值**，理由与 maxReports 的「展示预算 <
-   * 引擎契约」相反：产物的引擎上限本来就是 32，把展示界压得更低只会让一个跑在上限上的
-   * 脚本在侧板里静默少掉几张卡，而这些卡正是这个特性存在的全部理由。
-   */
-  maxArtifacts: 32,
-  /**
-   * 被进入过的阶段条数。与 display
-   * 载荷的 `CREATE_WORKFLOW_GRAPH_MAX_PHASES` 同值：时间线上画不出的阶段，投影里也不必记。
-   */
-  maxPhases: 32,
-  /** 阶段名的线上上界，与 display 的 `CREATE_WORKFLOW_GRAPH_MAX_NAME_CHARS` 同值（UI 按名字关联两边）。 */
-  maxPhaseNameLength: 128,
-  /**
-   * 一次 ask 的**任务摘要**上界（`node-queued` 的 `instructionsHead`）。与引擎侧的
-   * `INSTRUCTIONS_HEAD_MAX_CHARS` 同值：那一头已经按这条界切好，这里是线上的第二道闸。
-   * 240 是「一眼看出这个子代理被派去干什么」所需的长度——再长就是在协议线上搬运指令全文，
-   * 而指令全文有 journal 与子代理转录两处可去。
-   */
-  maxInstructionsHeadLength: 240,
-  /** 最近一次工具调用的工具名上界（与 actor/node 的 siteId 同量级，工具名是标识符不是文本）。 */
-  maxLastToolNameLength: 64,
-  /**
-   * 最近一次工具调用的**目标**上界（文件路径、命令头）。与引擎侧的
-   * `LAST_TOOL_TARGET_MAX_CHARS` 同值。这条界同时是一条安全界：它只放得下一个路径或命令头，
-   * 放不下参数全文或文件内容——后两者永远不该出现在这条高频状态键上。
-   */
-  maxLastToolTargetLength: 120
-};
-var workflowRunPhaseSchema = external_exports.object({
-  name: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength),
-  rounds: external_exports.number().int().positive()
-});
-var workflowRunUsageSchema = external_exports.object({
-  spentTokens: external_exports.number().int().nonnegative(),
-  nodesUsed: external_exports.number().int().nonnegative()
-});
-var workflowRunActorSchema = external_exports.object({
-  siteId: external_exports.string().min(1).max(64),
-  ordinal: external_exports.number().int().nonnegative(),
-  name: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxActorNameLength).optional(),
-  sessionId: external_exports.string().min(1).max(256).optional(),
-  status: external_exports.enum(["waiting", "running", "completed"]),
-  /**
-   * 这个实例**出生**在哪个阶段：它的 ordinal 被铸造的那一刻，控制流所在的 `phase("…")` 标记名。UI 按**名字**与 `phases[].name`
-   * 关联——名字是引擎与分析器唯一共享的词汇，所以界与 `maxPhaseNameLength` 同值。
-   *
-   * 缺席有两种读法，消费者都要认：出生在任何标记之前（脚本没写 `phase()`，或写在后面），
-   * 或者发事件的是不带这个键的旧 CLI。
-   */
-  phaseName: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional()
-});
-var workflowRunNodeLastToolSchema = external_exports.object({
-  name: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxLastToolNameLength),
-  target: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxLastToolTargetLength).optional()
-});
-var workflowRunNodeSchema = external_exports.object({
-  siteId: external_exports.string().min(1).max(64),
-  ordinal: external_exports.number().int().nonnegative(),
-  kind: external_exports.enum(["ask", "world-read"]).optional(),
-  phase: external_exports.enum(["queued", "dispatched", "executing", "waiting", "repairing", "nudged", "settled"]),
-  outcome: external_exports.enum(["ok", "failed", "cancelled"]).optional(),
-  cached: external_exports.boolean().optional(),
-  /** 该节点所属 actor 的站点 id（world-read 无 actor）。 */
-  actorSiteId: external_exports.string().min(1).max(64).optional(),
-  actorOrdinal: external_exports.number().int().nonnegative().optional(),
-  /**
-   * 这个实例**出生**在哪个阶段，
-   * 语义与 {@link workflowRunActorSchema} 的同名键逐字相同：ordinal 被铸造那一刻的
-   * `phase("…")` 标记名，UI 按名字与 `phases[].name` 关联；缺席 = 出生在任何标记之前，或旧 CLI。
-   *
-   * ⚠ 与上面的 `phase` **不是**一回事：`phase` 是节点的生命周期相位（queued / executing /
-   * settled…），`phaseName` 是脚本阶段坐标。字段特意不叫 `phase` 就是为了不把两个概念揉在一起。
-   *
-   * 引擎只在**出生事件**上打戳（`node-queued`，以及 replay 命中时直接发的
-   * `node-settled { cached: true }`）；其余 `node-*` 不带，由 reducer 向前携带。
-   */
-  phaseName: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional(),
-  /**
-   * 这次 ask 的**任务**：作者写的 `instructions` 的头 240 字，随 `node-queued` 到达。读面据它回答「这个子代理被派去干什么」——
-   * 相位只说得出「在跑」，说不出在跑什么。
-   *
-   * 是**作者原文**的头，不含引擎后来追加的尾注（那些是运行时脚手架，不是任务）。
-   * 缺席有两种读法，消费者都要认：world-read 节点（没有指令），或不带这个键的旧 CLI/旧 journal。
-   */
-  instructionsHead: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxInstructionsHeadLength).optional(),
-  /**
-   * 这次 ask 走到第几个已解析轮次（1 起，nudge 轮次计入），以及累计工具调用数与最近一次
-   * 工具调用——随 `node-progress` 到达，每个已解析轮次一条。
-   *
-   * 三者一起回答「它在动吗」：一个卡在 `executing` 十分钟的 ask，只有这几个读数能分出
-   * 「在干一件长活」与「已经死了」。**没有 `node-progress` 的旧 journal 上三键全缺席**，
-   * 读面必须把缺席显示成「不知道」，而不是显示成 0 —— 0 是「一个工具都没调过」的事实。
-   *
-   * 归约是**后来者覆盖**而不是取 max（与 `phases[].rounds` 相反）：同一实例在 resume 里被
-   * 重新 queue 时是一次全新的 ask，轮次从 1 重新数，取 max 会把上一世的读数冻在这里。
-   */
-  turn: external_exports.number().int().positive().optional(),
-  toolCalls: external_exports.number().int().nonnegative().optional(),
-  lastTool: workflowRunNodeLastToolSchema.optional()
-});
-var workflowRunConcurrencySchema = external_exports.object({
-  key: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxConcurrencyKeyLength).optional(),
-  cap: external_exports.number().int().positive(),
-  ceiling: external_exports.number().int().positive(),
-  limit: external_exports.number().int().positive().optional(),
-  cooldownMs: external_exports.number().int().nonnegative().optional()
-});
-var workflowRunReportSchema = external_exports.object({
-  siteId: external_exports.string().min(1).max(64),
-  ordinal: external_exports.number().int().nonnegative(),
-  preview: external_exports.string().max(WORKFLOW_RUNS_LIMITS.maxReportPreviewLength),
-  /**
-   * `report(item, artifactId)` 的第二实参：这条条目喂给哪个**预置看板**。缺席 = 没打标签，照旧只进 Results 区。
-   *
-   * 带标签的条目**仍然进 `reports`**：一条通道一套上限，标签只是多一个去处，不是改道。
-   * 上界与产物 id 同（64），因为它就是一个产物 id。
-   */
-  artifactId: external_exports.string().min(1).max(64).optional()
-});
-var workflowRunPendingQuestionSchema = external_exports.object({
-  /** 全局唯一的问题 id（形如 `dwfq-<runId 片段>-<seq>`）。主代理按它作答。 */
-  qid: external_exports.string().min(1).max(128),
-  actorSiteId: external_exports.string().min(1).max(64).optional(),
-  actorOrdinal: external_exports.number().int().nonnegative().optional(),
-  actorName: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxActorNameLength).optional(),
-  question: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxQuestionLength),
-  context: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxQuestionLength).optional(),
-  /**
-   * 提问时刻（epoch 毫秒），由事件携带——本模块是纯归约，没有时钟可用。
-   *
-   * 事件侧**必填**（driver 是唯一生产者，与停驻记录取同一个 `Date.now()`），这里仍然 optional：
-   * 老开发机上的 journal 可能重放出 askedAt 之前的事件。所以渲染侧按「有则显示等待时长」处理，
-   * 缺席不是错误。
-   */
-  askedAt: external_exports.number().int().nonnegative().optional()
-});
-var workflowRunSchema = external_exports.object({
-  runId: external_exports.string().min(1).max(128),
-  /** 发起该 run 的 CreateWorkflow 工具调用（工具卡 → 详情页的关联键）。 */
-  toolCallId: external_exports.string().min(1).max(128).optional(),
-  status: external_exports.enum(["pending", "running", "completed", "errored", "stopped"]),
-  /** `status === "stopped"` 才在场。 */
-  stopReason: external_exports.enum(["user", "model", "provider", "interrupted", "superseded"]).optional(),
-  /**
-   * lineage 的两端：本 run 修订自哪个 run
-   * （`run-started` 载荷的 `resumedFrom`），以及本 run 被哪次修订停下并替代（`run-settled` 载荷的
-   * `supersededBy`，只随 `stopReason: "superseded"` 出现）。两者都 optional，理由与 `reports` 同：
-   * 往已有状态键追加字段，旧 CLI 不发它们时少一个键是退化，不是整帧被丢。
-   */
-  resumedFrom: external_exports.string().min(1).max(128).optional(),
-  supersededBy: external_exports.string().min(1).max(128).optional(),
-  usage: workflowRunUsageSchema,
-  error: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxErrorLength).optional(),
-  /**
-   * 可恢复。**为真才在场**。
-   *
-   * 由 CLI 在 `run-settled` 载荷上按 resume 门的同一个谓词给出（live 由 toProgressPayload 算，
-   * 冷回放由补种按 journal 行算），reducer 只搬运——UI 绝不自行按 status + failureCode 推导
-   * （两处谓词总有一天不一致：按钮亮着但命令被拒）。optional 的理由与 `reports` 同：往已有
-   * 状态键追加字段，旧 CLI 不发它时少一个键是退化，不是整帧被丢。
-   */
-  resumable: external_exports.literal(true).optional(),
-  resultPreview: external_exports.string().max(WORKFLOW_RUNS_LIMITS.maxResultPreviewLength).optional(),
-  actors: external_exports.array(workflowRunActorSchema).max(WORKFLOW_RUNS_LIMITS.maxActors),
-  nodes: external_exports.array(workflowRunNodeSchema).max(WORKFLOW_RUNS_LIMITS.maxNodes),
-  /**
-   * `report(item)` 交出的渐进产物，按报告顺序。**零条时整个键缺席**（不是空数组）：
-   * Results 区据此整区不渲染，而不是给不用 `report` 的工作流留一节空壳。
-   *
-   * 刻意 optional 而不是必填：这是往一个**已有状态键**上追加字段，而已知键上的解析错误
-   * 不会被剥离——它会让整个 `state.updated` patch 失败、整帧被丢。
-   * 必填意味着任何一个不发 reports 的旧 CLI 都会触发那一档；optional 让它退化成「少一个键」。
-   */
-  reports: external_exports.array(workflowRunReportSchema).max(WORKFLOW_RUNS_LIMITS.maxReports).optional(),
-  /**
-   * 停驻中的升级问题，按提问顺序。**零条时整个键缺席**（不是空数组），与 `reports` 同一条
-   * 惯例：侧栏据此整区不渲染，而不是给一个没人提问的 run 留一节空壳。
-   *
-   * 「零条」是这个键的**常态**，而且它会来回进出：问题一被作答就从表里消失，答完最后一个
-   * 又退回缺席。所以消费者不能把「见过一次这个键」当成它会一直在。
-   *
-   * optional 的第二个理由与 `reports` 相同：这是往一个**已有状态键**上追加字段，而已知键上的
-   * 解析错误不会被剥离——必填会让任何一个不发该字段的旧 CLI 整帧被丢。
-   */
-  pendingQuestions: external_exports.array(workflowRunPendingQuestionSchema).max(WORKFLOW_RUNS_LIMITS.maxPendingQuestions).optional(),
-  /**
-   * 并发现状（见 {@link workflowRunConcurrencySchema}）。只在**两条界里有一条低于天花板**时
-   * 在场：收到过 `concurrency-changed`（共享桶被限流压低），或 `run-started` 带来一个低于天花板
-   * 的 `limit`（用户给这次 run 定了上限）。两者都没有的 run 一直跑在天花板上，没有可说的。
-   * optional 的理由与 `reports` / `pendingQuestions` 同。
-   */
-  concurrency: workflowRunConcurrencySchema.optional(),
-  /**
-   * 本机的并发天花板（`run-started` 载荷的 `concurrencyCeiling`，CLI 铸载荷时拼进去的进程事实）。
-   * 与 `concurrency.ceiling` 不同：那是读数芯片自己的水位，只随芯片在场；这一个**只要读得到就在**，
-   * 不论本 run 是否低于它——「配置」弹层的步进器停在这里。optional 的理由与 `concurrency` 同：老 CLI 不发，少一个键是退化。
-   */
-  concurrencyCeiling: external_exports.number().int().positive().max(WORKFLOW_RUNS_LIMITS.maxConcurrencyCeiling).optional(),
-  /**
-   * 这次 run 的**子代理**跑在哪个模型上（`CreateWorkflow` / `AmendWorkflow` 的 `subagent_model`
-   * 落到载荷的 `subagentModel`），规范串 `providerId/modelId`，可带 `$reasoningLevel` 后缀。
-   * 随 `run-started` 到达、整条 run 不动——与 `concurrency.limit` 同族：用户给这次 run 定下的
-   * 条件，不随运行时涨落。
-   *
-   * **只在用户给这次 run 指定过模型时在场**：不指定的 run 里子代理跟随会话模型，没有可说的。
-   * 主代理无论如何都留在会话模型上，所以这个键说的只是子代理那一侧。
-   * optional 的理由与 `reports` / `concurrency` 逐字相同：往已有状态键追加字段，旧 CLI 不发它时
-   * 少一个键是退化，不是整帧被丢。
-   */
-  subagentModel: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxSubagentModelLength).optional(),
-  /**
-   * 本 run 发布的**用户面产物**，按首次出现顺序，每项只带**最新版**的元数据。**零件时整个键缺席**（不是空数组）：
-   * 侧板的 Artifacts 区据此整区不渲染——「无则缺席」与 `reports` / `pendingQuestions` 同规。
-   *
-   * optional 的第二个理由与 `reports` 逐字相同，也是这里真正要紧的那个：这是往一个**已有
-   * 状态键**上追加字段，而已知键上的解析错误不会被剥离——必填会让任何一个不发产物的旧 CLI
-   * 整帧被丢。少一个键是退化，不是错误。
-   *
-   * ⚠ 术语：这里的 artifact 是脚本发布给用户看的产出，不是 `resultPreview` 背后那个
-   * 「脚本顶层返回值」（引擎内部也叫 artifact）。见 workflow-artifacts.ts 的文件头。
-   */
-  artifacts: external_exports.array(workflowRunArtifactSummarySchema).max(WORKFLOW_RUNS_LIMITS.maxArtifacts).optional(),
-  /**
-   * 被进入过的阶段，按首次进入顺序。
-   * **零条时整个键缺席**；optional 的理由与 `reports` 逐字相同（旧 CLI 不发它，少一个键是退化
-   * 不是错误）。时间线据它给零成员的站点灯、给所有站补「第一个 ask 派发之前」那段的 running。
-   */
-  phases: external_exports.array(workflowRunPhaseSchema).max(WORKFLOW_RUNS_LIMITS.maxPhases).optional(),
-  /** 控制流最后进入的阶段名（最后一条 `phase-entered`）；从未进入过任何阶段时缺席。 */
-  currentPhase: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional(),
-  /**
-   * 脚本**声明**的阶段表，按声明序（`run-launched.phaseNames`）。与 `phases`（已进入的）互补：侧栏迷你轨道据此画出前方还没到的站点。
-   * 零条 / 旧 CLI / 无标记脚本时整个键缺席。
-   */
-  phaseNames: external_exports.array(external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength)).max(WORKFLOW_RUNS_LIMITS.maxPhases).optional(),
-  /**
-   * 与 `phaseNames` **按位置对齐**的「同时在跑」表（`run-launched.phaseAlongside`）：
-   * `phaseAlongside[i]` 是进入 `phaseNames[i]` 时 strand 仍在跑的其他阶段的**下标**，下标落在
-   * `phaseNames` 这张表上。侧栏迷你轨道据此把并行的两站之间画成双线段
-   *
-   * 依附 `phaseNames`：后者不在场时它一定不在场；没有任何阶段并行时同样缺席——缺席就是
-   * 「这条轨道是一条直线」。归约保证每个下标都落在被接受的那张表里（workflow-runs-phases.ts）。
-   */
-  phaseAlongside: external_exports.array(external_exports.array(external_exports.number().int().nonnegative()).max(WORKFLOW_RUNS_LIMITS.maxPhases)).max(WORKFLOW_RUNS_LIMITS.maxPhases).optional(),
-  /**
-   * actors / nodes / reports / pendingQuestions / artifacts / phases 触到上限后置位；
-   * 原始事实仍在 journal。
-   */
   truncated: external_exports.boolean().optional(),
-  /** 最后一条已归约事件的 journal sequence；抬升即事件日志重取的触发条件。 */
-  lastEventSequence: external_exports.number().int().nonnegative()
-});
-var workflowRunsStateSchema = external_exports.object({
-  revision: external_exports.number().int().nonnegative(),
-  runs: external_exports.array(workflowRunSchema).max(WORKFLOW_RUNS_LIMITS.maxRuns)
-});
+  // FillWorkflowHole 行补的是哪处留白（docs/dynamic-workflow/presentation.md「The fill row」）：站点 id、
+  // **名字**、草稿路径与行号。行靠它给自己起名、卡的联接靠它累积头的标签——transcript 只存模型自己的
+  // 入参，resolveInput 回填的 `hole` 块到不了行，所以名字必须随 display 走。成功与被拒都在场。
+  fill: external_exports.object({
+    siteId: external_exports.string().min(1).max(64),
+    name: external_exports.string().min(1).max(128),
+    draftPath: external_exports.string().min(1).max(1024).optional(),
+    line: external_exports.number().int().positive().optional()
+  }).strict().optional()
+}).strict();
 
 // packages/shared/src/quin-protocol-v4/workflow-row-meta.ts
 var workflowNotificationMetaSchema = external_exports.discriminatedUnion("kind", [
@@ -22035,6 +23155,23 @@ var workflowNotificationMetaSchema = external_exports.discriminatedUnion("kind",
     context: external_exports.string().max(4e3).optional(),
     askedAt: external_exports.number().optional()
   }),
+  // 留白（docs/dynamic-workflow/transcript-and-notifications.md「The payload」的 `hole` 种类）：run 走到一个
+  // 开着的 `hole<T>()`，那条分支停驻、主代理欠一段代码。`type` 是作者写的类型原文（`Plan`）；`before` /
+  // `after` 是留白两侧的阶段名；`draftPath` / `line` 指向草稿文件里留白所在的那一行。prompt 与升级问题
+  // 同一条 4000 上界，发射侧先截。与契约同名（apps/quin-cli contracts 侧手工镜像）。
+  external_exports.object({
+    kind: external_exports.literal("hole"),
+    siteId: external_exports.string().min(1).max(64),
+    ordinal: external_exports.number().int().nonnegative(),
+    name: external_exports.string().min(1).max(128),
+    type: external_exports.string().min(1).max(128),
+    prompt: external_exports.string().max(4e3).optional(),
+    draftPath: external_exports.string().max(1024).optional(),
+    line: external_exports.number().int().positive().optional(),
+    before: external_exports.string().max(128).optional(),
+    after: external_exports.string().max(128).optional(),
+    reachedAt: external_exports.number().optional()
+  }),
   // run 级停滞：每个 stall 段一条，不是终态。
   external_exports.object({
     kind: external_exports.literal("stall"),
@@ -22055,7 +23192,12 @@ var backgroundResultOriginMetaSchema = external_exports.object({
 });
 var workflowSubagentModelTextSchema = external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxSubagentModelLength);
 var workflowSettingsAmendMetaSchema = external_exports.object({
-  predecessorRunId: external_exports.string().min(1).max(128),
+  // 修订自哪个 run。**缺席 = 就地生效**（docs/dynamic-workflow/concurrency.md）：只改并发上限、run
+  // 又在飞时，那次「配置」不停这次 run、也不另起一次，于是没有前驱可指——`runId` 指的就是被调整的
+  // 那一个。渲染端据此只出那一行、不再出卡（同一条 run 画两张卡会读成两次运行）。
+  // 记录在案的偏斜（与下方 scope / path 同一档）：旧桌面上它是必填，就地生效的设置轮在那里 parse
+  // 失败、整行被丢——丢的是一行记录，run 卡与运行本身不受影响。
+  predecessorRunId: external_exports.string().min(1).max(128).optional(),
   subagentModel: external_exports.object({
     from: workflowSubagentModelTextSchema.optional(),
     to: workflowSubagentModelTextSchema.optional()
@@ -22090,13 +23232,22 @@ var workflowLaunchMetaSchema = external_exports.object({
   description: external_exports.string().max(500).optional(),
   // 启动前编译得到的 create_workflow display（有界因果图 + 诊断）：run 详情侧板按 toolCallId 找
   // 「发起行」取图，直接启动没有工具行，图从这里取。与工具行 display 同一 schema。
-  display: toolCallCreateWorkflowDisplaySchema.optional(),
+  // 同样不设门：图解析失败只是这一行没有图，不拒整帧（见 toolDisplay.ts 注释）。
+  display: toolCallCreateWorkflowDisplaySchema.optional().catch(void 0),
   // 本次 run 实际执行的脚本原文（侧板 Script 区），对应工具行的 input.script；上界与 contracts
   // WORKFLOW_LAUNCH_SCRIPT_MAX_CHARS 同值。
   script: external_exports.string().max(256e3).optional(),
   // 设置轮才在场：这次 run 是用「配置」从哪个 run 修订来的、改了什么。
   amend: workflowSettingsAmendMetaSchema.optional()
 });
+
+// packages/shared/src/bash-output-display.ts
+var bashOutputDisplaySchema = external_exports.object({
+  kind: external_exports.literal("bash_output"),
+  output: external_exports.string().max(15e4),
+  truncated: external_exports.boolean(),
+  outputPath: external_exports.string().min(1).max(32768).optional()
+}).strict();
 
 // packages/shared/src/official-mcp-tool-error.ts
 var OFFICIAL_MCP_TOOL_ERROR_CODES = ["quota_exceeded", "coding_plan_required"];
@@ -22119,6 +23270,69 @@ var cuaPermissionObservationSchema = external_exports.object({
   turnId: external_exports.string().min(1).optional(),
   toolCallId: external_exports.string().min(1),
   permissionStatus: cuaRequestAccessStatusSchema
+}).strict();
+
+// packages/shared/src/mcp-apps/resourceMime.ts
+var MCP_APPS_UI_READ_RESOURCE_MAX_BYTES = 8 * 1024 * 1024;
+
+// packages/shared/src/mcp-apps/contract.ts
+var MCP_APPS_SURFACE_ID_MAX_CHARS = 128;
+var MCP_APPS_SURFACE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+var MCP_APPS_RESOURCE_URI_MAX_CHARS = 2048;
+var MCP_APPS_STRUCTURED_CONTENT_MAX_BYTES = 64 * 1024;
+var MCP_APPS_WIDGET_META_MAX_BYTES = 16 * 1024;
+var MCP_APPS_CONTENT_MAX_BYTES = 32 * 1024;
+var MCP_APPS_HTML_MAX_BYTES = 16 * 1024 * 1024;
+var MCP_APPS_IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"];
+var MCP_APPS_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
+
+// packages/shared/src/mcp-apps/schemas.ts
+var mcpAppsDisplayModeSchema = external_exports.enum(["inline", "fullscreen", "pip"]);
+var mcpAppsToolVisibilitySchema = external_exports.enum(["model", "app"]);
+var mcpAppsSurfaceIdSchema = external_exports.string().min(1).max(MCP_APPS_SURFACE_ID_MAX_CHARS).regex(MCP_APPS_SURFACE_ID_PATTERN);
+var mcpToolUiCspSchema = external_exports.object({
+  connectDomains: external_exports.array(external_exports.string().min(1).max(512)).optional(),
+  resourceDomains: external_exports.array(external_exports.string().min(1).max(512)).optional(),
+  frameDomains: external_exports.array(external_exports.string().min(1).max(512)).optional(),
+  baseUriDomains: external_exports.array(external_exports.string().min(1).max(512)).optional()
+}).strict();
+var mcpAppCspRelaxationsSchema = external_exports.object({ unsafeEval: external_exports.boolean().optional(), wasmUnsafeEval: external_exports.boolean().optional() }).strict();
+var mcpToolUiDescriptorSchema = external_exports.object({
+  resourceUri: external_exports.string().min(1).max(MCP_APPS_RESOURCE_URI_MAX_CHARS),
+  visibility: external_exports.array(mcpAppsToolVisibilitySchema).optional(),
+  preferredDisplayMode: mcpAppsDisplayModeSchema.optional(),
+  csp: mcpToolUiCspSchema.optional(),
+  prefersBorder: external_exports.boolean().optional(),
+  surface: mcpAppsSurfaceIdSchema.optional(),
+  showInline: external_exports.boolean().optional()
+}).strict();
+var mcpToolDisplayUiSchema = external_exports.object({
+  pluginId: external_exports.string().min(1).max(256),
+  resourceUri: external_exports.string().min(1).max(MCP_APPS_RESOURCE_URI_MAX_CHARS),
+  preferredDisplayMode: mcpAppsDisplayModeSchema.optional(),
+  prefersBorder: external_exports.boolean().optional(),
+  csp: mcpToolUiCspSchema.optional(),
+  // 上限按 UTF-8 字节由 agent 侧保证；这里的 max 按字符数只是兜底（字符数 ≤ 字节数）。
+  structuredContent: external_exports.string().max(MCP_APPS_STRUCTURED_CONTENT_MAX_BYTES).optional(),
+  widgetMeta: external_exports.string().max(MCP_APPS_WIDGET_META_MAX_BYTES).optional(),
+  /** 原始 `content` 数组的 JSON 文本（≤ 32 KiB），页面 tool-result 用它而不是拼接的纯文本。 */
+  content: external_exports.string().max(MCP_APPS_CONTENT_MAX_BYTES).optional(),
+  truncated: external_exports.boolean().optional(),
+  /** 被省略字段的 UTF-8 字节数之和。 */
+  truncatedBytes: external_exports.number().int().nonnegative().optional(),
+  /** MCP 结果 `isError: true`（调用本身完成、工具报错）；页面 tool-result 带 isError，面板不用它覆盖上一份成功快照。 */
+  isError: external_exports.literal(true).optional(),
+  /** 工具级强制常驻（`openai/widgetShowCodexWidgetInline`），卡片不进折叠区。 */
+  showInline: external_exports.literal(true).optional(),
+  // 所属面板；contracts 侧 mcpToolDisplayUiPayloadSchema 同步。
+  surface: mcpAppsSurfaceIdSchema.optional()
+}).strict();
+var pluginUiToolResultNotificationSchema = external_exports.object({
+  sessionId: external_exports.string().min(1),
+  toolCallId: external_exports.string().min(1),
+  serverName: external_exports.string().min(1),
+  ui: mcpToolDisplayUiSchema.refine((ui) => !ui.isError),
+  input: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
 }).strict();
 
 // packages/shared/src/quin-protocol-v4/workflow-observation-display.ts
@@ -22395,7 +23609,9 @@ var toolResultDisplaySchema = external_exports.discriminatedUnion("kind", [
     description: external_exports.string().min(1).max(4 * 1024).optional(),
     // 与 toolCallMcpDisplaySchema 同源：不在这里声明，zod 会把 agent 下发的 unavailable
     // 静默 strip 掉，官方 MCP 额度提示在 v4 链路上失效（同本文件顶部 display strip 的坑）。
-    unavailable: external_exports.object({ code: external_exports.enum(OFFICIAL_MCP_TOOL_ERROR_CODES) }).strict().optional()
+    unavailable: external_exports.object({ code: external_exports.enum(OFFICIAL_MCP_TOOL_ERROR_CODES) }).strict().optional(),
+    // 插件 UI 元数据；与 CLI contracts 的 mcpToolResultDisplayPayloadSchema 同源复用，见 mcp-apps/schemas.ts。
+    ui: mcpToolDisplayUiSchema.optional()
   }),
   // buildToolOutput 把 CLI 侧 ToolResultDisplayPayload 原样塞进 toolOutput.display，
   // 而这条 union 是 strict 的——create_workflow 不在成员里，CreateWorkflow 的 display 会被整段
@@ -22413,15 +23629,18 @@ var toolResultDisplaySchema = external_exports.discriminatedUnion("kind", [
 ]);
 var toolOutputSchema = external_exports.object({
   text: external_exports.string(),
-  display: toolResultDisplaySchema.optional(),
+  display: toolResultDisplaySchema.optional().catch(void 0),
   truncated: external_exports.object({
     totalBytes: external_exports.number(),
     ref: external_exports.string()
   }).optional()
 });
 var toolProgressSchema = external_exports.object({
-  bytes: external_exports.number(),
+  bytes: external_exports.number().optional(),
   previewLine: external_exports.string().optional(),
+  fraction: external_exports.number().min(0).max(1).optional(),
+  total: external_exports.number().optional(),
+  message: external_exports.string().max(200).optional(),
   updatedAt: timestampSchema
 });
 var toolCallNodeReplCuaAppDisplaySchema = external_exports.object({
@@ -22464,7 +23683,8 @@ var toolCallMcpDisplaySchema = external_exports.object({
    * 与 CLI contracts 的 mcpToolResultDisplayPayloadSchema 必须同步——两侧都是 strict，
    * 少加一处会让整条 row 校验失败。
    */
-  unavailable: external_exports.object({ code: external_exports.enum(OFFICIAL_MCP_TOOL_ERROR_CODES) }).strict().optional()
+  unavailable: external_exports.object({ code: external_exports.enum(OFFICIAL_MCP_TOOL_ERROR_CODES) }).strict().optional(),
+  ui: mcpToolDisplayUiSchema.optional()
 }).strict();
 var toolCallDisplaySchema = external_exports.discriminatedUnion("kind", [
   toolCallNodeReplImageDisplaySchema,
@@ -22532,6 +23752,12 @@ var turnHeaderRowSchema = external_exports.object({
   endedAt: timestampSchema.optional(),
   // 权威工时：排除权限等待/用户输入等待/verifier 等待。
   activeMs: external_exports.number().optional(),
+  // 当前 product turn 内主链路 ModelComplete 的 output usage 累计；optional 兼容旧快照。
+  outputTokens: external_exports.number().int().nonnegative().optional(),
+  // CLI 从运行时事件聚合的真实耗时；optional 兼容旧快照及普通 turn。
+  modelDurationMs: external_exports.number().nonnegative().optional(),
+  toolDurationMs: external_exports.number().nonnegative().optional(),
+  otherDurationMs: external_exports.number().nonnegative().optional(),
   // guide 不切 product turn，但每条 accepted guide 都开启独立视觉工作段。
   // 普通 turn 缺省以保持旧 snapshot 兼容；一旦出现 guide，CLI 负责完整投影首段与后续段。
   workSegments: external_exports.array(turnWorkSegmentSchema).optional(),
@@ -22548,6 +23774,9 @@ var turnHeaderRowSchema = external_exports.object({
 var userInputRowSchema = external_exports.object({
   ...rowBaseFields,
   kind: external_exports.literal("userInput"),
+  inputOrigin: external_exports.enum(["desktop", "mobile"]).optional(),
+  botGroupSource: botGroupInputSourceSchema.optional(),
+  conversationQuotes: conversationQuotesSchema.optional(),
   text: external_exports.string(),
   // text 从此下标起是引擎附加文本（dwf ask 尾注 /
   // nudge），GUI 把它折进默认收起的披露；0 = 整条都是；缺席 = 无（老转录、非工作流会话）。
@@ -22581,15 +23810,12 @@ var userInputRowSchema = external_exports.object({
   rootSourceCommandId: external_exports.string().optional(),
   // 提交端身份由 CLI admission 写入；旧 transcript 可缺省。
   clientId: external_exports.string().optional(),
-  attachments: external_exports.array(
-    external_exports.object({
-      ref: external_exports.string(),
-      fileName: external_exports.string(),
-      mime: external_exports.string(),
-      bytes: external_exports.number(),
-      previewRef: external_exports.string().optional()
-    })
-  ).optional()
+  // accelerated 历史展示的持久事实；缺省兼容普通消息和旧 snapshot。
+  highspeed: highspeedMessageMetaSchema.optional(),
+  // 重复定义曾在出队后的 row 校验中剥掉来源，导致历史附件丢失预览入口；与入站引用共用 schema。
+  attachments: external_exports.array(attachmentRefSchema).optional(),
+  // 插件 UI 代发的消息带来源；卡片显示"来自插件 X"。旧 transcript 可缺省。
+  source: conversationInputSourceSchema.optional()
 });
 var assistantTextRowSchema = external_exports.object({
   ...rowBaseFields,
@@ -22627,10 +23853,13 @@ var toolCallRowSchema = external_exports.object({
   input: external_exports.unknown().optional(),
   cuaApp: cuaAppIdentitySchema.optional(),
   output: toolOutputSchema.optional(),
-  display: toolCallDisplaySchema.optional(),
+  // display 解析失败只丢这张卡的载荷，不拒整条 row（理由见 toolDisplay.ts 的 toolOutputSchema
+  // 注释：装饰载荷不得决定 row/帧/订阅的生死）。
+  display: toolCallDisplaySchema.optional().catch(void 0),
+  // （2026-09-12）：原 widgetState / widgetStateVisibility 已删除，插件 UI 界面状态不再进 row。
   // status=error 时必带。
   error: external_exports.object({ code: external_exports.string(), message: external_exports.string() }).optional(),
-  // 仅 replayable 档运行中出现，终态清除。
+  // 运行中出现（ToolCallProgress 事件），终态清除。
   progress: toolProgressSchema.optional(),
   // continuous/replayable 共用的有界 Bash 内容，终态或后台移交时清除。
   outputPreview: executionOutputPreviewSchema.optional(),
@@ -22815,164 +24044,6 @@ var conversationRowSchema = external_exports.discriminatedUnion("kind", [
   timelineMarkerRowSchema
 ]);
 
-// packages/shared/src/quin-protocol-v4/workspace-hook-review.ts
-var nonEmptyStringSchema = external_exports.string().trim().min(1);
-var positiveIntegerSchema = external_exports.number().int().positive();
-var nonnegativeIntegerSchema = external_exports.number().int().nonnegative();
-var sha256DigestSchema = external_exports.string().regex(/^[a-f0-9]{64}$/u);
-var workspaceHookReviewTrustStateSchema = external_exports.enum([
-  "not_applicable",
-  "pending_trust",
-  "trusted_persistent",
-  "blocked_untrusted",
-  "blocked_policy",
-  "revoked",
-  "stale_digest"
-]);
-var workspaceHookReviewDecisionSchema = external_exports.object({
-  action: external_exports.literal("trust_selected"),
-  reviewItemIds: external_exports.array(nonEmptyStringSchema).min(1)
-}).strict().superRefine((decision, context) => {
-  if ("reviewItemIds" in decision && decision.reviewItemIds) {
-    addDuplicateItemIssue(decision.reviewItemIds, context, ["reviewItemIds"]);
-  }
-});
-var workspaceHookReviewCommandTargetSchema = external_exports.object({
-  sessionId: nonEmptyStringSchema,
-  taskId: nonEmptyStringSchema,
-  runId: nonEmptyStringSchema,
-  remoteSessionId: nonEmptyStringSchema.optional(),
-  workspaceIdentity: nonEmptyStringSchema,
-  bundleDigest: sha256DigestSchema,
-  reviewFlowId: nonEmptyStringSchema,
-  generation: positiveIntegerSchema,
-  interactionId: nonEmptyStringSchema
-}).strict();
-var workspaceHookTrustRevokeTargetSchema = external_exports.object({
-  sessionId: nonEmptyStringSchema,
-  remoteSessionId: nonEmptyStringSchema.optional(),
-  workspaceIdentity: nonEmptyStringSchema,
-  bundleDigest: sha256DigestSchema,
-  hookDeclarationDigests: external_exports.array(sha256DigestSchema).min(1)
-}).strict().superRefine((target, context) => {
-  addDuplicateItemIssue(target.hookDeclarationDigests, context, ["hookDeclarationDigests"]);
-});
-var requestWorkspaceHookReviewTargetSchema = external_exports.object({
-  sessionId: nonEmptyStringSchema,
-  remoteSessionId: nonEmptyStringSchema.optional(),
-  workspaceIdentity: nonEmptyStringSchema,
-  bundleDigest: sha256DigestSchema
-}).strict();
-var workspaceHookReviewRequestPayloadSchema = external_exports.object({
-  kind: external_exports.literal("workspaceHookReview"),
-  reviewFlowId: nonEmptyStringSchema,
-  generation: positiveIntegerSchema,
-  interactionId: nonEmptyStringSchema,
-  sessionId: nonEmptyStringSchema,
-  taskId: nonEmptyStringSchema,
-  runId: nonEmptyStringSchema,
-  workspaceIdentity: nonEmptyStringSchema,
-  workspaceLabel: nonEmptyStringSchema,
-  remoteSessionId: nonEmptyStringSchema.optional(),
-  bundleDigest: sha256DigestSchema,
-  createdAt: timestampSchema,
-  deadlineAt: timestampSchema,
-  sourceFiles: external_exports.array(
-    external_exports.object({
-      path: nonEmptyStringSchema,
-      displayPath: nonEmptyStringSchema,
-      editable: external_exports.boolean()
-    }).strict()
-  ),
-  summary: external_exports.object({
-    eventCount: nonnegativeIntegerSchema,
-    hookCount: nonnegativeIntegerSchema,
-    pendingCount: nonnegativeIntegerSchema
-  }).strict(),
-  items: external_exports.array(
-    external_exports.object({
-      reviewItemId: nonEmptyStringSchema,
-      event: external_exports.enum([
-        "SessionStart",
-        "UserPromptSubmit",
-        "PreToolUse",
-        "PermissionRequest",
-        "PostToolUse",
-        "PostToolUseFailure",
-        "Stop"
-      ]),
-      matcher: external_exports.string().optional(),
-      type: external_exports.enum(["command", "process"]),
-      displayName: nonEmptyStringSchema,
-      displayCommand: nonEmptyStringSchema,
-      sourcePath: nonEmptyStringSchema,
-      resolvedTimeoutMs: positiveIntegerSchema,
-      resolvedMaxOutputBytes: positiveIntegerSchema,
-      executionMode: external_exports.enum(["foreground", "background"]),
-      configuredEnabled: external_exports.boolean(),
-      editable: external_exports.boolean(),
-      trustState: workspaceHookReviewTrustStateSchema
-    }).strict()
-  ),
-  warningCode: external_exports.literal("workspace_hooks_execute_code")
-}).strict().superRefine((request, context) => {
-  if (request.deadlineAt < request.createdAt) {
-    context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["deadlineAt"],
-      message: "deadlineAt must not precede createdAt"
-    });
-  }
-  if (request.summary.hookCount !== request.items.length) {
-    context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["summary", "hookCount"],
-      message: "hookCount must match the immutable request items"
-    });
-  }
-  const eventCount = new Set(request.items.map((item) => item.event)).size;
-  if (request.summary.eventCount !== eventCount) {
-    context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["summary", "eventCount"],
-      message: "eventCount must match the immutable request items"
-    });
-  }
-  const pendingCount = request.items.filter(
-    (item) => ["pending_trust", "revoked", "stale_digest"].includes(item.trustState)
-  ).length;
-  if (request.summary.pendingCount !== pendingCount) {
-    context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["summary", "pendingCount"],
-      message: "pendingCount must match pending admission items"
-    });
-  }
-  addDuplicateItemIssue(
-    request.items.map((item) => item.reviewItemId),
-    context,
-    ["items"]
-  );
-});
-var presentWorkspaceHookReviewRequestSchema = external_exports.object({
-  reviewFlowId: nonEmptyStringSchema,
-  generation: positiveIntegerSchema,
-  interactionId: nonEmptyStringSchema,
-  sessionId: nonEmptyStringSchema,
-  workspaceIdentity: nonEmptyStringSchema,
-  bundleDigest: sha256DigestSchema,
-  settingsSection: external_exports.literal("hooks"),
-  settingsScope: external_exports.literal("workspace")
-}).strict();
-function addDuplicateItemIssue(values, context, path) {
-  if (new Set(values).size === values.length) return;
-  context.addIssue({
-    code: external_exports.ZodIssueCode.custom,
-    path,
-    message: "review item ids must be unique"
-  });
-}
-
 // packages/shared/src/quin-protocol-v4/session-config.ts
 var sessionConfigStateSchema = external_exports.object({
   /** Session 接受并持久化的稀疏选择意图；provider/model/thought 仅为 UI effective 投影。 */
@@ -23041,6 +24112,7 @@ var activeWorkSummarySchema = external_exports.object({
     "turnSteer"
   ]),
   foregroundExecutionId: external_exports.string().min(1).optional(),
+  sourceCommandId: external_exports.string().min(1).optional(),
   startedAt: timestampSchema
 });
 var errorAttributionSchema = external_exports.object({
@@ -23176,7 +24248,8 @@ var permissionRequestPayloadSchema = external_exports.object({
   freeText: external_exports.boolean().optional(),
   origin: quinInteractionRequestOriginSchema.optional(),
   // 工具自报的确认预览，复用 row 的 display 投影（同一有界形状）。缺省 = 纯文本 ask。
-  display: toolCallDisplaySchema.optional(),
+  // 同样不设门：预览解析失败退化成纯文本 ask，不拒整份 snapshot（见 toolDisplay.ts 注释）。
+  display: toolCallDisplaySchema.optional().catch(void 0),
   // 独立 additive 能力：旧 UI 忽略此字段，仍只显示原 options，不出现半实现授权入口。
   fullAccessOption: permissionOptionSchema.extend({
     optionId: external_exports.literal(PERMISSION_FULL_ACCESS_OPTION_ID),
@@ -23388,9 +24461,2726 @@ var conversationSnapshotSchema = external_exports.object({
   // 旧快照/旧发送端不携带此字段 → 解析得 null,不破坏兼容性(遵守冻结规则)。
   // pendingCount === 0 时投影层置 null(提示条消失)。
   workspaceHookAdmission: workspaceHookAdmissionStateSchema.nullable().default(null),
+  // （2026-09-12）：原 additive 字段 pluginUiSurfaces 已删除，插件面板 widgetState 只留在
+  // 宿主 renderer 内存。
   // B 区
   rows: rowsWindowSchema
 });
+
+// packages/shared/src/task-realtime-core.ts
+var nonEmptyString4 = external_exports.string().trim().min(1);
+var quinTaskModeRealtimeValues = [
+  "default",
+  "yolo",
+  "guarded",
+  "plan",
+  "edit",
+  "acceptEdits",
+  "auto",
+  "dontAsk",
+  "bypassPermissions",
+  "autoEdit",
+  "build"
+];
+var quinTaskMigrationSourceRealtimeValues = externalSessionImportSourceSchema.options;
+var quinTaskChangeSummaryRealtimeSchema = external_exports.object({
+  fileCount: external_exports.number().int().nonnegative(),
+  added: external_exports.number().int().nonnegative(),
+  removed: external_exports.number().int().nonnegative(),
+  files: external_exports.array(
+    external_exports.object({
+      path: external_exports.string(),
+      added: external_exports.number().int().nonnegative(),
+      removed: external_exports.number().int().nonnegative(),
+      writeCount: external_exports.number().int().positive(),
+      lastTurnIndex: external_exports.number().int().nonnegative()
+    }).strict()
+  )
+}).strict();
+var taskMetaRealtimeSchema = external_exports.object({
+  taskId: nonEmptyString4,
+  traceId: nonEmptyString4,
+  title: external_exports.string(),
+  titleOverridden: external_exports.boolean().optional(),
+  workspacePath: nonEmptyString4,
+  workspaceIdentity: nonEmptyString4.optional(),
+  createdAt: external_exports.number().int().nonnegative(),
+  updatedAt: external_exports.number().int().nonnegative(),
+  // realtime deliver 的运行时 schema 之前把 mode 放宽成 string，
+  // schema 推导类型因此无法回到 QuinTaskMeta，host typecheck 也就无法覆盖这条链路。
+  mode: external_exports.enum(quinTaskModeRealtimeValues),
+  model: external_exports.string().optional(),
+  runtimeEpoch: external_exports.number().int().nonnegative().optional(),
+  // relay payload 可能由旧版本桌面投影；历史 provider 值在此归一为 glm。
+  provider: legacyQuinProviderSchema.optional(),
+  migrationSource: external_exports.enum(quinTaskMigrationSourceRealtimeValues).optional(),
+  forkedFromTaskId: nonEmptyString4.optional(),
+  unreadAt: external_exports.number().int().nonnegative().optional(),
+  status: external_exports.enum(["running", "completed", "error"]).optional(),
+  lastError: external_exports.object({
+    code: external_exports.string().optional(),
+    message: external_exports.string().min(1),
+    traceId: nonEmptyString4.optional(),
+    taskId: nonEmptyString4.optional(),
+    // 旧 realtime schema 会静默剥离 lastError.attribution，导致手机 replayable
+    // task meta 与桌面 snapshot 的归因不一致；这里沿用共享 schema 保持 wire 约束一致。
+    attribution: errorAttributionSchema.optional()
+  }).optional(),
+  changeSummary: quinTaskChangeSummaryRealtimeSchema.optional()
+});
+function resolveWorkspaceKey(params) {
+  return params.workspaceIdentity?.trim() || params.workspacePath;
+}
+var taskRealtimeReasonSchema = external_exports.enum([
+  "task_created",
+  "user_message_saved",
+  "assistant_message_saved",
+  "task_status_changed",
+  "task_meta_changed",
+  // 切模型等纯配置变更独立成 reason，避免被当成归属相关 meta 变更触发列表整刷。
+  "task_model_changed",
+  // 标题更新（首条消息/自动标题）与归属无关且高频，独立 reason 避免全局 membership 重拉。
+  "task_title_changed",
+  "task_pinned",
+  "task_unpinned",
+  "task_archived",
+  "task_unarchived",
+  "task_deleted",
+  "stream_mirror_gap",
+  "stream_mirror_owner_lost"
+]);
+var taskRealtimeDeliveryPurposeSchema = external_exports.enum(["observer", "relay_owner"]);
+var taskRealtimeHostDeliveryKindSchema = external_exports.enum(["desktop_window", "relay_bridge"]);
+var taskRealtimeEnvelopeSchema = external_exports.object({
+  eventId: nonEmptyString4,
+  workspacePath: nonEmptyString4,
+  workspaceIdentity: nonEmptyString4.optional(),
+  workspaceKey: nonEmptyString4,
+  traceId: nonEmptyString4,
+  createdAt: external_exports.number().int().nonnegative()
+}).strict();
+var taskStreamWatermarkSchema = external_exports.object({
+  runId: nonEmptyString4,
+  opSeq: external_exports.number().int().nonnegative()
+}).strict();
+var taskRealtimeInvalidationBaseEventSchema = taskRealtimeEnvelopeSchema.extend({
+  reason: taskRealtimeReasonSchema,
+  streamWatermark: taskStreamWatermarkSchema.optional()
+}).strict();
+var addWorkspaceKeyIssue = (ctx, event) => {
+  const expectedWorkspaceKey = resolveWorkspaceKey(event);
+  if (event.workspaceKey !== expectedWorkspaceKey) {
+    ctx.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["workspaceKey"],
+      message: "workspaceKey must match workspaceIdentity fallback rule"
+    });
+  }
+};
+var addRunIdTraceIdIssue = (ctx, target) => {
+  if (target.runId !== target.traceId) {
+    ctx.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["runId"],
+      message: "runId must match traceId"
+    });
+  }
+};
+var taskSnapshotInvalidatedEventSchema = taskRealtimeInvalidationBaseEventSchema.extend({
+  type: external_exports.literal("task_snapshot_invalidated"),
+  taskId: nonEmptyString4
+}).strict();
+var workspaceTaskListInvalidatedEventSchema = taskRealtimeInvalidationBaseEventSchema.extend({
+  type: external_exports.literal("workspace_task_list_invalidated"),
+  taskId: nonEmptyString4.optional(),
+  taskMeta: taskMetaRealtimeSchema.optional()
+}).strict();
+var quinPromptAttachmentSchema = external_exports.discriminatedUnion("kind", [
+  external_exports.object({
+    kind: external_exports.literal("image"),
+    filename: external_exports.string(),
+    mimeType: external_exports.string(),
+    sizeBytes: external_exports.number().int().nonnegative().optional(),
+    dataBase64: external_exports.string().optional(),
+    localPath: external_exports.string().optional()
+  }).strict(),
+  external_exports.object({
+    kind: external_exports.literal("audio"),
+    filename: external_exports.string(),
+    mimeType: external_exports.string(),
+    dataBase64: external_exports.string().optional(),
+    localPath: external_exports.string().optional()
+  }).strict(),
+  // 附件类型新增 video 后，replayable schema 未同步，手机远控会拒绝合法附件。
+  external_exports.object({
+    kind: external_exports.literal("video"),
+    filename: external_exports.string(),
+    mimeType: external_exports.string(),
+    sizeBytes: external_exports.number().int().nonnegative().optional(),
+    dataBase64: external_exports.string().optional(),
+    localPath: external_exports.string().optional()
+  }).strict(),
+  external_exports.object({
+    kind: external_exports.literal("pdf"),
+    filename: external_exports.string(),
+    mimeType: external_exports.string(),
+    sizeBytes: external_exports.number().int().nonnegative().optional(),
+    dataBase64: external_exports.string().optional(),
+    localPath: external_exports.string().optional()
+  }).strict(),
+  external_exports.object({
+    kind: external_exports.literal("file"),
+    filename: external_exports.string(),
+    mimeType: external_exports.string(),
+    sizeBytes: external_exports.number().int().nonnegative(),
+    dataBase64: external_exports.string().optional(),
+    textContent: external_exports.string().optional(),
+    localPath: external_exports.string().optional()
+  }).strict()
+]);
+var taskStreamMirrorableEventSchema = external_exports.object({
+  type: nonEmptyString4,
+  taskId: nonEmptyString4,
+  traceId: nonEmptyString4
+}).passthrough();
+var taskStreamMirrorUserMessagePublishOpSchema = external_exports.object({
+  kind: external_exports.literal("user_message"),
+  messageId: nonEmptyString4,
+  content: external_exports.string(),
+  attachments: external_exports.array(quinPromptAttachmentSchema).optional(),
+  timestamp: external_exports.number().finite()
+}).strict();
+var taskStreamMirrorStreamEventPublishOpSchema = external_exports.object({
+  kind: external_exports.literal("stream_event"),
+  event: taskStreamMirrorableEventSchema
+}).strict();
+var taskStreamMirrorPublishOpSchema = external_exports.discriminatedUnion("kind", [
+  taskStreamMirrorUserMessagePublishOpSchema,
+  taskStreamMirrorStreamEventPublishOpSchema
+]);
+var taskStreamMirrorOpSchema = external_exports.discriminatedUnion("kind", [
+  taskStreamMirrorUserMessagePublishOpSchema.extend({
+    seq: external_exports.number().int().positive()
+  }).strict(),
+  taskStreamMirrorStreamEventPublishOpSchema.extend({
+    seq: external_exports.number().int().positive()
+  }).strict()
+]);
+var taskStreamMirrorTargetRawSchema = external_exports.object({
+  workspacePath: nonEmptyString4,
+  workspaceIdentity: nonEmptyString4.optional(),
+  workspaceKey: nonEmptyString4,
+  taskId: nonEmptyString4,
+  runId: nonEmptyString4,
+  traceId: nonEmptyString4,
+  ownerClientId: nonEmptyString4.optional(),
+  ownerDeviceLabel: nonEmptyString4.optional()
+}).strict();
+var taskStreamMirrorTargetSchema = taskStreamMirrorTargetRawSchema.superRefine(
+  (target, ctx) => {
+    addWorkspaceKeyIssue(ctx, target);
+    addRunIdTraceIdIssue(ctx, target);
+  }
+);
+var taskStreamMirrorBatchEventRawSchema = taskRealtimeEnvelopeSchema.extend({
+  type: external_exports.literal("task_stream_mirror_batch"),
+  taskId: nonEmptyString4,
+  runId: nonEmptyString4,
+  ownerClientId: nonEmptyString4.optional(),
+  ownerDeviceLabel: nonEmptyString4.optional(),
+  batchSeq: external_exports.number().int().positive(),
+  fromSeq: external_exports.number().int().positive(),
+  toSeq: external_exports.number().int().positive(),
+  ops: external_exports.array(taskStreamMirrorOpSchema),
+  terminal: external_exports.boolean()
+}).strict();
+var taskRunLeaseTargetSchema = taskStreamMirrorTargetSchema;
+var taskRunLeaseAcquireRequestSchema = taskStreamMirrorTargetRawSchema.extend({
+  leaseRequestId: nonEmptyString4
+}).strict().superRefine((request, ctx) => {
+  addWorkspaceKeyIssue(ctx, request);
+  addRunIdTraceIdIssue(ctx, request);
+});
+var taskRunLeaseResultSchema = external_exports.discriminatedUnion("acquired", [
+  external_exports.object({
+    leaseRequestId: nonEmptyString4,
+    acquired: external_exports.literal(true),
+    ownerHostId: nonEmptyString4
+  }).strict(),
+  external_exports.object({
+    leaseRequestId: nonEmptyString4,
+    acquired: external_exports.literal(false),
+    ownerHostId: nonEmptyString4,
+    reason: external_exports.literal("owned_by_other_host")
+  }).strict()
+]);
+var taskOwnerCommandBaseSchema = external_exports.object({
+  commandRequestId: nonEmptyString4,
+  workspacePath: nonEmptyString4,
+  workspaceIdentity: nonEmptyString4.optional(),
+  workspaceKey: nonEmptyString4,
+  taskId: nonEmptyString4,
+  runId: nonEmptyString4
+}).strict();
+var taskStopGenerationOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
+  type: external_exports.literal("stop_generation")
+}).strict();
+var taskRespondPermissionOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
+  type: external_exports.literal("respond_permission"),
+  permissionRequestId: nonEmptyString4,
+  optionId: nonEmptyString4,
+  response: quinPermissionResponseSchema
+}).strict();
+var taskRespondElicitationOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
+  type: external_exports.literal("respond_elicitation"),
+  elicitationRequestId: nonEmptyString4,
+  action: external_exports.enum(["accept", "decline", "cancel"]),
+  content: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict();
+var taskRespondWorkspaceHookReviewOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
+  type: external_exports.literal("respond_workspace_hook_review"),
+  remoteSessionId: nonEmptyString4.optional(),
+  sessionId: nonEmptyString4,
+  bundleDigest: external_exports.string().regex(/^[a-f0-9]{64}$/u),
+  reviewFlowId: nonEmptyString4,
+  generation: external_exports.number().int().positive(),
+  interactionId: nonEmptyString4,
+  decision: workspaceHookReviewDecisionSchema
+}).strict().superRefine((command, context) => {
+  if (command.remoteSessionId && !command.workspaceIdentity) {
+    context.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["workspaceIdentity"],
+      message: "remote workspace Hook review response requires workspaceIdentity"
+    });
+  }
+});
+var quinTaskRuntimeCommandBaseSchema = external_exports.object({
+  commandId: nonEmptyString4,
+  taskId: nonEmptyString4,
+  traceId: nonEmptyString4,
+  workspacePath: nonEmptyString4,
+  workspaceIdentity: nonEmptyString4.optional(),
+  workspaceKey: nonEmptyString4,
+  status: external_exports.enum(["accepted", "running", "failed"]),
+  createdAt: external_exports.number().int().nonnegative(),
+  updatedAt: external_exports.number().int().nonnegative(),
+  clientId: nonEmptyString4.optional(),
+  clientLabel: nonEmptyString4.optional(),
+  error: external_exports.string().optional()
+}).strict();
+var quinTaskRuntimeCommandSchema = external_exports.discriminatedUnion("type", [
+  quinTaskRuntimeCommandBaseSchema.extend({
+    type: external_exports.literal("send_prompt"),
+    content: external_exports.string(),
+    attachments: external_exports.array(quinPromptAttachmentSchema).optional(),
+    automationId: nonEmptyString4.optional()
+  }).strict()
+]);
+var taskEnqueueCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
+  type: external_exports.literal("enqueue_task_command"),
+  taskCommand: quinTaskRuntimeCommandSchema
+}).strict();
+var taskPromoteCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
+  type: external_exports.literal("promote_task_command"),
+  commandId: nonEmptyString4,
+  clientMode: external_exports.literal("web-remote-replayable")
+}).strict();
+var taskCancelCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
+  type: external_exports.literal("cancel_task_command"),
+  commandId: nonEmptyString4,
+  clientMode: external_exports.literal("web-remote-replayable")
+}).strict();
+var taskOwnerCommandRequestSchema = external_exports.discriminatedUnion("type", [
+  taskStopGenerationOwnerCommandRequestSchema,
+  taskRespondPermissionOwnerCommandRequestSchema,
+  taskRespondElicitationOwnerCommandRequestSchema,
+  taskRespondWorkspaceHookReviewOwnerCommandRequestSchema,
+  taskEnqueueCommandOwnerCommandRequestSchema,
+  taskPromoteCommandOwnerCommandRequestSchema,
+  taskCancelCommandOwnerCommandRequestSchema
+]).superRefine((command, ctx) => {
+  addWorkspaceKeyIssue(ctx, command);
+});
+var taskOwnerCommandDeliverySchema = external_exports.discriminatedUnion("type", [
+  taskStopGenerationOwnerCommandRequestSchema.extend({
+    requesterHostId: nonEmptyString4
+  }).strict(),
+  taskRespondPermissionOwnerCommandRequestSchema.extend({
+    requesterHostId: nonEmptyString4
+  }).strict(),
+  taskRespondElicitationOwnerCommandRequestSchema.extend({
+    requesterHostId: nonEmptyString4
+  }).strict(),
+  taskRespondWorkspaceHookReviewOwnerCommandRequestSchema.extend({
+    requesterHostId: nonEmptyString4
+  }).strict(),
+  taskEnqueueCommandOwnerCommandRequestSchema.extend({
+    requesterHostId: nonEmptyString4
+  }).strict(),
+  taskPromoteCommandOwnerCommandRequestSchema.extend({
+    requesterHostId: nonEmptyString4
+  }).strict(),
+  taskCancelCommandOwnerCommandRequestSchema.extend({
+    requesterHostId: nonEmptyString4
+  }).strict()
+]).superRefine((command, ctx) => {
+  addWorkspaceKeyIssue(ctx, command);
+});
+var taskOwnerCommandErrorCodeSchema = external_exports.enum([
+  "NO_ACTIVE_TASK_OWNER",
+  "STALE_TASK_OWNER_COMMAND",
+  "OWNER_COMMAND_FAILED"
+]);
+var taskOwnerCommandResultSchema = external_exports.discriminatedUnion("success", [
+  external_exports.object({
+    commandRequestId: nonEmptyString4,
+    success: external_exports.literal(true),
+    taskCommand: quinTaskRuntimeCommandSchema.optional()
+  }).strict(),
+  external_exports.object({
+    commandRequestId: nonEmptyString4,
+    success: external_exports.literal(false),
+    error: external_exports.string(),
+    code: taskOwnerCommandErrorCodeSchema.optional()
+  }).strict()
+]);
+var taskRealtimeEventSchema = external_exports.discriminatedUnion("type", [
+  taskSnapshotInvalidatedEventSchema,
+  workspaceTaskListInvalidatedEventSchema,
+  taskStreamMirrorBatchEventRawSchema
+]).superRefine((event, ctx) => {
+  addWorkspaceKeyIssue(ctx, event);
+  if (event.type === "task_stream_mirror_batch") {
+    addRunIdTraceIdIssue(ctx, event);
+  }
+});
+var taskRealtimeDeliveredEventSchema = external_exports.discriminatedUnion("type", [
+  taskSnapshotInvalidatedEventSchema.extend({
+    originHostId: nonEmptyString4,
+    deliveryPurpose: taskRealtimeDeliveryPurposeSchema.optional()
+  }).strict(),
+  workspaceTaskListInvalidatedEventSchema.extend({
+    originHostId: nonEmptyString4,
+    deliveryPurpose: taskRealtimeDeliveryPurposeSchema.optional()
+  }).strict(),
+  taskStreamMirrorBatchEventRawSchema.extend({
+    originHostId: nonEmptyString4,
+    deliveryPurpose: taskRealtimeDeliveryPurposeSchema.optional()
+  }).strict()
+]).superRefine((event, ctx) => {
+  addWorkspaceKeyIssue(ctx, event);
+  if (event.type === "task_stream_mirror_batch") {
+    addRunIdTraceIdIssue(ctx, event);
+  }
+});
+
+// packages/shared/src/wslUserValidation.ts
+var WSL_USER_MAX_LENGTH = 64;
+function isValidWslUser(value) {
+  const user = value.trim();
+  return user.length > 0 && user.length <= WSL_USER_MAX_LENGTH && !containsControlCharacter(user) && !user.includes(":") && !user.includes("/") && !user.includes("\\");
+}
+function containsControlCharacter(value) {
+  for (const char of value) {
+    const codePoint = char.codePointAt(0) ?? 0;
+    if (codePoint < 32 || codePoint === 127) {
+      return true;
+    }
+  }
+  return false;
+}
+var wslUserSchema = external_exports.string().trim().max(WSL_USER_MAX_LENGTH).refine((value) => value.length === 0 || isValidWslUser(value), {
+  message: "Invalid WSL user"
+});
+
+// packages/shared/src/quin-task-mode-schema.ts
+var quinTaskModeSchema = external_exports.enum([
+  "default",
+  "yolo",
+  "guarded",
+  "plan",
+  "edit",
+  "acceptEdits",
+  "auto",
+  "dontAsk",
+  "bypassPermissions",
+  "autoEdit",
+  "build"
+]);
+
+// packages/shared/src/dynamic-workflow-feature.ts
+var DYNAMIC_WORKFLOW_MODES = ["disabled", "onDemand", "alwaysOn"];
+
+// packages/shared/src/quinEndpoint.ts
+var DEFAULT_BIGMODEL_API_ORIGIN = "https://bigmodel.cn";
+var TEST_BIGMODEL_API_ORIGIN = "https://bigmodel.cn";
+function readRuntimeEnvValue(env, key) {
+  const value = env[key]?.trim();
+  return value ? value : void 0;
+}
+function normalizeQuinEndpointOrigin(value) {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    throw new Error("Quin endpoint origin is empty");
+  }
+  const parsed = new URL(trimmed);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Quin endpoint origin must use http or https");
+  }
+  return parsed.origin;
+}
+function resolveRuntimeQuinEnv(env = {}) {
+  return env.QUIN_ENV?.trim().toLowerCase() === "test" ? "test" : "production";
+}
+function resolveBigModelApiOrigin(env = {}) {
+  const quinEnv = resolveRuntimeQuinEnv(env);
+  const scopedBaseOrigin = quinEnv === "production" ? readRuntimeEnvValue(env, "BIGMODEL_PRODUCTION_API_BASE_URL") : readRuntimeEnvValue(env, "BIGMODEL_TEST_API_BASE_URL");
+  const fallbackOrigin = quinEnv === "production" ? DEFAULT_BIGMODEL_API_ORIGIN : TEST_BIGMODEL_API_ORIGIN;
+  return normalizeQuinEndpointOrigin(
+    readRuntimeEnvValue(env, "BIGMODEL_API_BASE_URL") ?? scopedBaseOrigin ?? fallbackOrigin
+  );
+}
+function buildBigModelApiUrl(env = {}, path) {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${resolveBigModelApiOrigin(env)}${normalizedPath}`;
+}
+function buildBigModelCodingPlanTeamManageUrl(env = {}) {
+  return buildBigModelApiUrl(env, "/coding-plan/team/plans");
+}
+
+// packages/shared/src/skin.ts
+var SKIN_ZONE_KEYS = [
+  "backgroundWinAlt",
+  "background",
+  "backgroundAlt",
+  "surface",
+  "surfaceHover",
+  "sidebar",
+  "header",
+  "panel",
+  "card",
+  "input",
+  "tooltip",
+  "menu",
+  "terminal",
+  "border"
+];
+var SKIN_EFFECTS = ["none", "stars", "snow", "aurora"];
+var hexColor = external_exports.string().regex(/^$|^#[0-9a-fA-F]{6}$/u, "color must be #rrggbb or empty");
+var timeOfDay = external_exports.string().regex(/^\d{1,2}:\d{2}$/u, "time must be HH:MM");
+var skinGlowStateSchema = external_exports.object({
+  on: external_exports.boolean().optional(),
+  boost: external_exports.number().min(0).max(100).optional(),
+  speedup: external_exports.number().min(1).max(10).optional(),
+  dim: external_exports.number().min(0).max(100).optional(),
+  color: hexColor.optional(),
+  dur: external_exports.number().min(0.1).max(10).optional(),
+  mode: external_exports.enum(["flow", "static", "breath"]).optional(),
+  period: external_exports.number().min(1).max(60).optional(),
+  pulses: external_exports.number().int().min(1).max(6).optional()
+});
+var skinInputGlowSchema = external_exports.object({
+  enabled: external_exports.boolean().optional(),
+  mode: external_exports.enum(["lounge", "aurora", "reactive", "custom"]).optional(),
+  colors: external_exports.array(hexColor).min(1).max(6).optional(),
+  direction: external_exports.enum(["cw", "ccw", "alt"]).optional(),
+  period: external_exports.number().min(2).max(60).optional(),
+  brightness: external_exports.number().min(0).max(100).optional(),
+  trackWidth: external_exports.number().min(0.5).max(8).optional(),
+  glowBlur: external_exports.number().min(0).max(40).optional(),
+  glowOpacity: external_exports.number().min(0).max(100).optional(),
+  hotspotPct: external_exports.number().min(0).max(80).optional(),
+  cometMode: external_exports.boolean().optional(),
+  breatheAmp: external_exports.number().min(0).max(1).optional(),
+  breathePeriod: external_exports.number().min(2).max(30).optional(),
+  breatheStyle: external_exports.enum(["dim", "glow"]).optional(),
+  pauseOnHide: external_exports.boolean().optional(),
+  hueCycle: external_exports.boolean().optional(),
+  hueRange: external_exports.number().min(0).max(360).optional(),
+  states: external_exports.object({
+    focus: skinGlowStateSchema.optional(),
+    typing: skinGlowStateSchema.optional(),
+    blur: skinGlowStateSchema.optional(),
+    send: skinGlowStateSchema.optional(),
+    working: skinGlowStateSchema.optional(),
+    done: skinGlowStateSchema.optional(),
+    error: skinGlowStateSchema.optional(),
+    idleBack: external_exports.number().min(0.5).max(30).optional()
+  }).optional(),
+  night: external_exports.object({
+    on: external_exports.boolean().optional(),
+    from: timeOfDay.optional(),
+    to: timeOfDay.optional(),
+    dim: external_exports.number().min(0).max(80).optional()
+  }).optional(),
+  easing: external_exports.string().regex(/^[a-z-]+(\([^)]*\))?$/iu, "easing must be a CSS easing value").optional(),
+  // userPresets 是用户手写的完整 inputGlow 配置块，引擎侧防御性读取；schema 层不递归校验（会自引用）。
+  userPresets: external_exports.record(external_exports.string().min(1).max(30), external_exports.lazy(() => skinInputGlowSchema)).optional()
+});
+var skinStatusColorSchema = external_exports.object({
+  error: hexColor.optional(),
+  unread: hexColor.optional(),
+  idle: hexColor.optional(),
+  success: hexColor.optional(),
+  failPulse: external_exports.boolean().optional(),
+  failSize: external_exports.number().min(6).max(40).optional(),
+  failOpacity: external_exports.number().min(0.1).max(0.9).optional()
+});
+var skinSettingsSchema = external_exports.object({
+  enabled: external_exports.boolean().optional(),
+  wallpaper: external_exports.string().optional(),
+  wallpaperBlur: external_exports.number().min(0).max(60).optional(),
+  videoSpeed: external_exports.number().min(0.25).max(4).optional(),
+  videoPaused: external_exports.boolean().optional(),
+  tint: external_exports.string().regex(/^\d{1,3},\d{1,3},\d{1,3}$/u, 'tint must be "r,g,b"').optional(),
+  // partialRecord：enum 键各自可选（z.record 对 enum 键会要求全部键都出现，
+  // 而 14 区允许只调其中几个）。
+  opacities: external_exports.partialRecord(external_exports.enum(SKIN_ZONE_KEYS), external_exports.number().min(0).max(1)).optional(),
+  blurPanel: external_exports.number().min(0).max(60).optional(),
+  effect: external_exports.enum(SKIN_EFFECTS).optional(),
+  /** 输入框氛围灯（Ambient Edge）。 */
+  glow: skinInputGlowSchema.optional(),
+  /** 状态指示染色。 */
+  statusColors: skinStatusColorSchema.optional()
+});
+
+// packages/shared/src/usage-budget.ts
+var USAGE_BUDGET_ACTIONS = ["warn", "block"];
+var usageBudgetEntrySchema = external_exports.object({
+  /** 金额上限（正数；单位与价格表一致）。 */
+  limit: external_exports.number().finite().positive(),
+  /** 达到多少比例开始提醒；缺省 0.8。 */
+  warnRatio: external_exports.number().min(0.1).max(1).optional(),
+  /** `warn` = 只提醒；`block` = 超限后拒绝新的模型调用（运行时落地见 FR-10.6 的阻断半）。 */
+  action: external_exports.enum(USAGE_BUDGET_ACTIONS).optional()
+}).strict();
+var usageBudgetSettingsSchema = external_exports.object({
+  day: usageBudgetEntrySchema.optional(),
+  month: usageBudgetEntrySchema.optional(),
+  session: usageBudgetEntrySchema.optional()
+}).strict();
+
+// packages/shared/src/usage-routing.ts
+var CAPABILITY_ROUTING_STRATEGIES = [
+  "local-first",
+  "cheapest",
+  "fastest",
+  "fixed"
+];
+var capabilityRoutingStrategySchema = external_exports.enum(CAPABILITY_ROUTING_STRATEGIES);
+var usageRoutingSettingsSchema = external_exports.object({ strategy: capabilityRoutingStrategySchema }).strict();
+
+// packages/shared/src/image-safety-settings.ts
+var imageSafetySettingsSchema = external_exports.object({
+  /** 是否在保存产物之前做内容过滤。默认关闭（结构体缺席即关闭）。 */
+  enabled: external_exports.boolean(),
+  /**
+   * 本地审核服务地址。协议见 `@quin/shared` 的 `IMAGE_SAFETY_CLASSIFIER_*`：
+   * `POST <url>` 收 `{ imageBase64, mimeType }`，回 `{ blocked, reason?, score? }`。
+   * 故意只支持这一种**我们自己定义的**形状：与其猜某个厂商的端点格式，
+   * 不如让任何本地服务用 20 行适配。
+   */
+  classifierUrl: external_exports.string().trim().min(1).optional(),
+  /** 判定阈值（0–1）：`score >= threshold` 视为拦截。缺省 `0.5`。 */
+  threshold: external_exports.number().min(0).max(1).optional()
+}).strict();
+
+// packages/shared/src/bot-notifications.ts
+var BOT_NOTIFICATION_PROGRESS_AFTER_MS_DEFAULT = 6e4;
+var BOT_NOTIFICATION_PROGRESS_AFTER_MS_MIN = 5e3;
+var BOT_NOTIFICATION_PROGRESS_AFTER_MS_MAX = 6e5;
+var BOT_NOTIFICATIONS_ENABLED_DEFAULT = true;
+var botNotificationSettingsSchema = external_exports.object({
+  enabled: external_exports.boolean().catch(BOT_NOTIFICATIONS_ENABLED_DEFAULT).optional(),
+  progressAfterMs: external_exports.number().int().min(BOT_NOTIFICATION_PROGRESS_AFTER_MS_MIN).max(BOT_NOTIFICATION_PROGRESS_AFTER_MS_MAX).catch(BOT_NOTIFICATION_PROGRESS_AFTER_MS_DEFAULT).optional()
+}).catch({}).optional();
+
+// packages/shared/src/sandbox.ts
+var SANDBOX_PRESET_NAMES = [
+  /** 不设任何限制（默认之外的显式选择）。 */
+  "none",
+  /** 允许写工作区。 */
+  "workspace-write",
+  /** 只读：声明会写的工具在工具级被拒。 */
+  "read-only",
+  /** 拒绝出网（**今天没有 OS 级强制**，见沙箱后端能力报告）。 */
+  "network-deny",
+  /** 只读 + 禁网 + 禁进程（后两轴今天同样没有强制）。 */
+  "strict"
+];
+var sandboxPresetNameSchema = external_exports.enum(SANDBOX_PRESET_NAMES);
+var sandboxSettingsSchema = external_exports.object({
+  presets: external_exports.array(sandboxPresetNameSchema),
+  /**
+   * OS 级沙箱（PRD-Quin-Work.md FR-6.2）：**默认关闭**。
+   *
+   * 开启后的语义（不是"多一层检查"，而是换一个工作区）：会话在**沙箱工作副本**里干活——
+   * 副本被递归打上低完整性标签，命令以受限令牌运行、写不了副本之外的东西。
+   * 代价要写清楚：改动留在副本里，**不会自动合并回原工作区**。
+   */
+  osEnabled: external_exports.boolean().optional()
+}).strict();
+
+// packages/shared/src/voice-global-hotkey.ts
+var VOICE_GLOBAL_HOTKEY_MAX_LENGTH = 64;
+var MODIFIER_NAME_BY_LOWER_CASE = /* @__PURE__ */ new Map([
+  ["cmdorctrl", "CmdOrCtrl"],
+  ["ctrl", "Ctrl"],
+  ["alt", "Alt"],
+  ["shift", "Shift"],
+  ["altgr", "AltGr"]
+]);
+function canonicalizeAcceleratorInput(raw) {
+  const tokens = raw.split("+");
+  const keyToken = tokens[tokens.length - 1] ?? "";
+  const modifiers = tokens.slice(0, -1).map((token) => MODIFIER_NAME_BY_LOWER_CASE.get(token.toLowerCase()) ?? token);
+  const key = keyToken.length === 1 ? keyToken.toLowerCase() : keyToken;
+  return [...modifiers, key].join("+");
+}
+function resolveVoiceGlobalHotkeyAccelerator(raw) {
+  if (typeof raw !== "string") {
+    return { kind: "none" };
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return { kind: "none" };
+  }
+  const parsed = parseShortcutBinding(canonicalizeAcceleratorInput(trimmed));
+  if (parsed === null) {
+    return { kind: "invalid", problem: "invalid-format" };
+  }
+  const accelerator = serializeShortcutBinding(parsed);
+  if (accelerator === null) {
+    return { kind: "invalid", problem: "invalid-format" };
+  }
+  if (!parsed.cmdOrCtrl && !parsed.ctrl && !parsed.alt && !parsed.altGr) {
+    return { kind: "invalid", problem: "needs-modifier" };
+  }
+  return { kind: "ok", accelerator };
+}
+
+// packages/shared/src/voice-settings.ts
+var VOICE_AUTO_SEND_MODES = ["confirm", "auto", "auto-with-undo"];
+var VOICE_AUTO_SEND_MODE_DEFAULT = "confirm";
+var VOICE_AUTO_SEND_UNDO_SECONDS_MIN = 1;
+var VOICE_AUTO_SEND_UNDO_SECONDS_MAX = 30;
+var VOICE_AUTO_SEND_UNDO_SECONDS_DEFAULT = 8;
+
+// packages/shared/src/validationAppSettings.ts
+var appSettingsOccupationSchema = external_exports.enum([
+  "office",
+  "developer",
+  "independent",
+  "infrastructure",
+  "product",
+  "design",
+  "student",
+  "creator",
+  "operations",
+  "marketing",
+  "finance",
+  "accounting",
+  "legal",
+  "other"
+]);
+var nonEmptyStringSchema2 = external_exports.string().trim().min(1);
+var localeSchema = external_exports.enum(["zh-CN", "en-US"]);
+var localePreferenceSchema = external_exports.enum(["system", "zh-CN", "en-US"]);
+var quinInteractionBehaviorSchema = external_exports.enum(["queue", "guide"]);
+var dynamicWorkflowModeSettingSchema = external_exports.enum(DYNAMIC_WORKFLOW_MODES).optional().catch(void 0);
+var electronReleaseChannelSchema = external_exports.enum(["stable", "preview"]);
+var desktopZoomLevelSchema = external_exports.number().int().min(-3).max(5);
+var desktopWindowSizeSchema = external_exports.object({
+  width: external_exports.number().int().min(480),
+  height: external_exports.number().int().min(640),
+  maximized: external_exports.boolean()
+});
+var integratedTerminalShellSelectionSchema = external_exports.discriminatedUnion("mode", [
+  external_exports.object({
+    mode: external_exports.literal("auto")
+  }),
+  external_exports.object({
+    mode: external_exports.literal("shell"),
+    dialect: external_exports.enum(["cmd", "git-bash"]),
+    id: nonEmptyStringSchema2,
+    label: nonEmptyStringSchema2,
+    path: nonEmptyStringSchema2
+  })
+]);
+var enabledBuiltinAgentCliProvidersSchema = external_exports.array(external_exports.enum(["claude", "opencode", "gemini", "codex", "glm"])).transform(() => [...QUIN_ENABLED_AGENT_PROVIDERS]);
+var providerFamilyDomainSchema = external_exports.enum(["zai", "bigmodel"]);
+var postUpdateReleaseNotesPayloadSchema = external_exports.object({
+  version: nonEmptyStringSchema2,
+  title: nonEmptyStringSchema2,
+  markdown: nonEmptyStringSchema2,
+  releaseDate: nonEmptyStringSchema2.optional(),
+  releaseNotesByLocale: external_exports.partialRecord(
+    localeSchema,
+    external_exports.object({ title: nonEmptyStringSchema2, markdown: nonEmptyStringSchema2 })
+  ).optional()
+});
+var skippedElectronUpdateVersionsSchema = external_exports.partialRecord(electronReleaseChannelSchema, nonEmptyStringSchema2).default({});
+var remoteWorkspaceTargetSchema = external_exports.discriminatedUnion("kind", [
+  external_exports.object({
+    kind: external_exports.literal("ssh"),
+    host: nonEmptyStringSchema2,
+    port: external_exports.number().int().positive().max(65535).optional(),
+    username: nonEmptyStringSchema2,
+    sshConfigAlias: nonEmptyStringSchema2.optional(),
+    privateKeyPath: external_exports.string().optional(),
+    assetInstallMode: external_exports.enum(REMOTE_ASSET_INSTALL_MODES).optional(),
+    resourcePackages: external_exports.object({
+      selectedPackageIds: external_exports.array(external_exports.string().refine(isKnownRemoteResourcePackageId)).optional()
+    }).optional(),
+    passwordCredentialKey: nonEmptyStringSchema2.optional(),
+    privateKeyPassphraseCredentialKey: nonEmptyStringSchema2.optional()
+  }),
+  external_exports.object({
+    kind: external_exports.literal("wsl"),
+    distro: external_exports.string().optional(),
+    // 远程历史重连会直接使用 settings 中的 WSL user，必须和连接入口共用校验，避免绕过 UI 后污染 identity/日志。
+    user: wslUserSchema.optional()
+  }),
+  external_exports.object({
+    kind: external_exports.literal("docker"),
+    container: nonEmptyStringSchema2
+  }),
+  external_exports.object({
+    kind: external_exports.literal("server"),
+    url: external_exports.string().url(),
+    name: nonEmptyStringSchema2.optional(),
+    workspacePath: external_exports.string().optional(),
+    serverId: nonEmptyStringSchema2.optional(),
+    tokenCredentialKey: nonEmptyStringSchema2.optional()
+  })
+]);
+var appWorkspaceSessionEntrySchema = external_exports.discriminatedUnion("kind", [
+  external_exports.object({
+    kind: external_exports.literal("local"),
+    workspacePath: nonEmptyStringSchema2,
+    workspacePurpose: external_exports.enum(["project", "conversation"]).default("project")
+  }),
+  external_exports.object({
+    kind: external_exports.literal("remote"),
+    workspacePath: nonEmptyStringSchema2,
+    localWorkspacePath: nonEmptyStringSchema2.optional(),
+    workspaceIdentity: nonEmptyStringSchema2.optional(),
+    target: remoteWorkspaceTargetSchema,
+    lastOpenedAt: external_exports.number().int().nonnegative(),
+    lastConnectionStatus: external_exports.enum(["connected", "failed"]),
+    lastConnectionError: external_exports.string().optional()
+  })
+]);
+var webRemoteControlExternalRelayDeviceSchema = external_exports.object({
+  deviceSid: nonEmptyStringSchema2
+});
+var webRemoteControlLastEnabledContextSchema = external_exports.object({
+  workspacePath: nonEmptyStringSchema2,
+  workspaceIdentity: nonEmptyStringSchema2.optional(),
+  initialTaskId: nonEmptyStringSchema2.optional()
+});
+var quinEndpointOriginSchema = external_exports.preprocess((value) => {
+  if (typeof value !== "string") {
+    return void 0;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return void 0;
+  }
+  try {
+    return normalizeQuinEndpointOrigin(trimmed);
+  } catch {
+    return void 0;
+  }
+}, external_exports.string().optional());
+function sanitizeQuinEndpointOrigin(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value;
+  if (!("quinEndpointOrigin" in raw)) {
+    return value;
+  }
+  const parsed = quinEndpointOriginSchema.safeParse(raw.quinEndpointOrigin);
+  if (parsed.success && typeof parsed.data === "string") {
+    return { ...raw, quinEndpointOrigin: parsed.data };
+  }
+  const { quinEndpointOrigin: _quinEndpointOrigin, ...next } = raw;
+  return next;
+}
+function sanitizeDesktopWindowSize(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value;
+  if (!("desktopWindowSize" in raw)) {
+    return value;
+  }
+  const parsed = desktopWindowSizeSchema.safeParse(raw.desktopWindowSize);
+  if (parsed.success) {
+    return value;
+  }
+  const { desktopWindowSize: _desktopWindowSize, ...next } = raw;
+  return next;
+}
+function sanitizeEmbeddedBrowserViewportPreference(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value;
+  if (!("embeddedBrowserViewportPreference" in raw)) {
+    return value;
+  }
+  const parsed = embeddedBrowserViewportPreferenceSchema.safeParse(
+    raw.embeddedBrowserViewportPreference
+  );
+  if (parsed.success) {
+    return value;
+  }
+  const { embeddedBrowserViewportPreference: _embeddedBrowserViewportPreference, ...next } = raw;
+  return next;
+}
+function migrateCloseToTrayOnWindowsDefault(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value;
+  if (raw.closeToTrayOnWindowsMigrationInitialized === true) {
+    return value;
+  }
+  return {
+    ...raw,
+    // 初始化原因：旧版会把默认 false 和用户手动关闭都保存成同一个值，无法可靠区分。
+    // 本版本统一开启一次；写入迁移标记后，后续再按用户明确选择保留 true/false。
+    closeToTrayOnWindows: true,
+    closeToTrayOnWindowsMigrationInitialized: true
+  };
+}
+function migrateMessageStreamShowReasoningDefault(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value;
+  if (raw.messageStreamShowReasoningMigrationInitialized === true) {
+    return value;
+  }
+  return {
+    ...raw,
+    // 初始化原因：旧版会把默认 false 和用户手动关闭都保存成同一个值，无法可靠区分。
+    // 本版本统一开启一次；写入迁移标记后，后续再按用户明确选择保留 true/false。
+    messageStreamShowReasoning: true,
+    messageStreamShowReasoningMigrationInitialized: true
+  };
+}
+function migrateLegacyLocalePreference(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value;
+  if ("localePreference" in raw || !("locale" in raw)) {
+    return value;
+  }
+  const parsedLocale = localeSchema.safeParse(raw.locale);
+  if (!parsedLocale.success) {
+    return value;
+  }
+  return {
+    ...raw,
+    // 旧 setting.json 只有 locale，无法区分“用户显式选择 zh-CN”和“默认值 zh-CN”。
+    // 对已经落盘的旧配置保留原 locale 作为显式偏好，避免升级后误切到 system。
+    localePreference: parsedLocale.data
+  };
+}
+var legacyRemoteWorkspaceHistoryEntrySchema = external_exports.object({
+  id: nonEmptyStringSchema2,
+  workspacePath: nonEmptyStringSchema2,
+  localWorkspacePath: nonEmptyStringSchema2.optional(),
+  workspaceIdentity: nonEmptyStringSchema2.optional(),
+  target: remoteWorkspaceTargetSchema,
+  lastOpenedAt: external_exports.number().int().nonnegative(),
+  lastConnectionStatus: external_exports.enum(["connected", "failed"]),
+  lastConnectionError: external_exports.string().optional()
+});
+function migrateLegacyBuiltinAgentCliProviders(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value;
+  return {
+    ...raw,
+    enabledBuiltinAgentCliProviders: [...QUIN_ENABLED_AGENT_PROVIDERS]
+  };
+}
+function stripHistoricalRemoteResourcePackages(target) {
+  if (!target || typeof target !== "object" || Array.isArray(target)) {
+    return target;
+  }
+  const rawTarget = target;
+  if (rawTarget.kind !== "ssh" || !("resourcePackages" in rawTarget)) {
+    return target;
+  }
+  const { resourcePackages: _resourcePackages, ...nextTarget } = rawTarget;
+  return nextTarget;
+}
+function migrateLegacyWorkspaceSession(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value;
+  const migrated = { ...raw };
+  const lastWorkspaceSession = Array.isArray(raw.lastWorkspaceSession) ? raw.lastWorkspaceSession : [];
+  const hasLegacyRemoteEntries = lastWorkspaceSession.some((entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return false;
+    }
+    return "historyId" in entry;
+  });
+  const legacyRemoteHistory = Array.isArray(raw.remoteWorkspaceHistory) ? raw.remoteWorkspaceHistory : [];
+  const legacyRemoteHistoryById = new Map(
+    legacyRemoteHistory.flatMap((entry) => {
+      const sanitizedEntry = entry && typeof entry === "object" && !Array.isArray(entry) ? {
+        ...entry,
+        // 更老的 remoteWorkspaceHistory 可能保存了已退役资源包 ID。
+        // 先剥离历史选择再走 schema，避免迁移阶段误删整条远程历史。
+        target: stripHistoricalRemoteResourcePackages(
+          entry.target
+        )
+      } : entry;
+      const parsed = legacyRemoteWorkspaceHistoryEntrySchema.safeParse(sanitizedEntry);
+      return parsed.success ? [[parsed.data.id, parsed.data]] : [];
+    })
+  );
+  const migratedWorkspaceSessionEntries = lastWorkspaceSession.length > 0 ? lastWorkspaceSession.flatMap((entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return [];
+    }
+    const rawEntry = entry;
+    if (rawEntry.kind === "local" && typeof rawEntry.workspacePath === "string") {
+      return [
+        {
+          kind: "local",
+          workspacePath: rawEntry.workspacePath,
+          workspacePurpose: rawEntry.workspacePurpose === "conversation" ? "conversation" : "project"
+        }
+      ];
+    }
+    if (rawEntry.kind === "remote") {
+      if (typeof rawEntry.workspacePath === "string" && rawEntry.target) {
+        return [
+          {
+            ...rawEntry,
+            target: stripHistoricalRemoteResourcePackages(rawEntry.target)
+          }
+        ];
+      }
+      if (typeof rawEntry.historyId === "string") {
+        const legacyRemoteEntry = legacyRemoteHistoryById.get(rawEntry.historyId);
+        return legacyRemoteEntry ? [
+          {
+            kind: "remote",
+            workspacePath: legacyRemoteEntry.workspacePath,
+            ...legacyRemoteEntry.localWorkspacePath ? { localWorkspacePath: legacyRemoteEntry.localWorkspacePath } : {},
+            ...legacyRemoteEntry.workspaceIdentity ? { workspaceIdentity: legacyRemoteEntry.workspaceIdentity } : {},
+            target: stripHistoricalRemoteResourcePackages(legacyRemoteEntry.target),
+            lastOpenedAt: legacyRemoteEntry.lastOpenedAt,
+            lastConnectionStatus: legacyRemoteEntry.lastConnectionStatus,
+            ...legacyRemoteEntry.lastConnectionError ? { lastConnectionError: legacyRemoteEntry.lastConnectionError } : {}
+          }
+        ] : [];
+      }
+    }
+    return [];
+  }) : [];
+  const migratedLegacyLocalEntries = Array.isArray(raw.lastOpenTabs) ? raw.lastOpenTabs.flatMap(
+    (workspacePath) => typeof workspacePath === "string" ? [
+      {
+        kind: "local",
+        workspacePath,
+        workspacePurpose: "project"
+      }
+    ] : []
+  ) : [];
+  const existingLocalWorkspacePaths = new Set(
+    migratedWorkspaceSessionEntries.flatMap(
+      (entry) => entry.kind === "local" && typeof entry.workspacePath === "string" ? [entry.workspacePath] : []
+    )
+  );
+  const nextWorkspaceSession = [
+    ...migratedWorkspaceSessionEntries,
+    ...migratedLegacyLocalEntries.filter(
+      (entry) => !existingLocalWorkspacePaths.has(entry.workspacePath)
+    )
+  ];
+  if (nextWorkspaceSession.length > 0 || hasLegacyRemoteEntries || Array.isArray(raw.lastOpenTabs)) {
+    migrated.lastWorkspaceSession = nextWorkspaceSession;
+  }
+  delete migrated.lastOpenTabs;
+  delete migrated.remoteWorkspaceHistory;
+  return migrated;
+}
+var cuaAppGrantSchema = external_exports.object({
+  exePath: nonEmptyStringSchema2,
+  name: external_exports.string().trim().max(120).optional(),
+  allowedAtMs: external_exports.number().int().nonnegative().optional(),
+  /** 授权到期时间；缺省 = 不限期（由用户在设置里撤销）。 */
+  expiresAtMs: external_exports.number().int().nonnegative().optional()
+}).strict();
+var cuaAppGrantsSchema = external_exports.array(cuaAppGrantSchema).max(200).optional();
+var selfHostedEntitlementSchema = external_exports.object({
+  baseUrl: external_exports.string().trim().max(2048).optional(),
+  token: external_exports.string().trim().max(4096).optional()
+}).strict().optional();
+var personaSettingsSchema = external_exports.object({
+  assistantName: nonEmptyStringSchema2.optional(),
+  userName: nonEmptyStringSchema2.optional(),
+  tone: external_exports.enum(["concise", "formal", "neutral", "playful", "warm"]).optional(),
+  autonomy: external_exports.enum(["act-first", "ask-first", "balanced"]).optional()
+}).strict().optional();
+var voiceSettingsSchema = external_exports.object({
+  sttProviderId: nonEmptyStringSchema2.optional(),
+  // ISO-639-1；上限与协议侧的 language 字段一致（2..16）。
+  sttLanguage: external_exports.string().trim().min(2).max(16).optional(),
+  ttsProviderId: nonEmptyStringSchema2.optional(),
+  ttsVoice: nonEmptyStringSchema2.optional(),
+  // 语速边界与 `v4SpeakTextPayloadSchema` 一致（0.25–4）。
+  ttsSpeed: external_exports.number().min(0.25).max(4).optional(),
+  /**
+   * 自动发送档位（FR-14.17 / FR-14.28）。
+   *
+   * `catch(confirm)` 是**必需的**：这个对象在顶层是 `.strict()`，字段非法会让整个
+   * `voice` 校验失败，而设置读取失败会退回默认设置——症状是"设置页看起来全丢了"，
+   * 比丢掉一个档位严重得多。认不出的档位一律回落"仅插入待确认"（把内容发出去的动作
+   * 不能靠猜）。
+   */
+  autoSendMode: external_exports.enum(VOICE_AUTO_SEND_MODES).catch(VOICE_AUTO_SEND_MODE_DEFAULT).optional(),
+  // 撤销窗口秒数；上限 30 的取舍见 `voice-settings.ts`。同样 catch，不牵连整个设置。
+  autoSendUndoSeconds: external_exports.number().int().min(VOICE_AUTO_SEND_UNDO_SECONDS_MIN).max(VOICE_AUTO_SEND_UNDO_SECONDS_MAX).catch(VOICE_AUTO_SEND_UNDO_SECONDS_DEFAULT).optional(),
+  /**
+   * 全局热键（FR-14.14 ③）：开关 + accelerator。
+   *
+   * 两个字段仍然 `catch` 而不是裸 schema——本对象是 `.strict()`，字段非法会让整个
+   * `voice` 校验失败，症状是"设置页看起来全丢了"（与 autoSendMode 同一条纪律）。
+   * 键位校验直接复用 shared 的解析器：**界面、设置读取、main 侧注册判定共用一份规则**，
+   * 否则手改 setting.json 写入的"界面录不出来、main 也注册不了"的键位会一路静默。
+   */
+  globalHotkeyEnabled: external_exports.boolean().catch(false).optional(),
+  globalHotkey: external_exports.string().trim().min(1).max(VOICE_GLOBAL_HOTKEY_MAX_LENGTH).refine((value) => resolveVoiceGlobalHotkeyAccelerator(value).kind === "ok").optional().catch(void 0)
+}).strict().optional();
+var appSettingsObjectSchema = external_exports.object({
+  recentProjects: external_exports.array(external_exports.string()).default([]),
+  locale: localeSchema.default("zh-CN"),
+  // 快捷键用户覆盖（语义校验在 ui/src/shortcuts 生效表阶段容错，schema 只管形状）
+  shortcutBindings: external_exports.record(external_exports.string(), external_exports.array(external_exports.string())).optional(),
+  localePreference: localePreferenceSchema.default("system"),
+  terminalInheritSystemProfile: external_exports.boolean().default(true),
+  terminalFontFamily: nonEmptyStringSchema2.optional(),
+  integratedTerminalShell: integratedTerminalShellSelectionSchema.optional(),
+  httpProxy: nonEmptyStringSchema2.optional(),
+  httpProxyNoProxy: nonEmptyStringSchema2.optional(),
+  httpProxyCaCertPath: nonEmptyStringSchema2.optional(),
+  // FR-3.5：离线模式默认关闭；打开后只允许本机与白名单出网。
+  offlineMode: external_exports.boolean().default(false),
+  networkAllowlist: nonEmptyStringSchema2.optional(),
+  // 称呼与身份（N7）：缺省没有配置。
+  persona: personaSettingsSchema,
+  /** 皮肤设置（外观-皮肤设置）：壁纸/14 区透明度/毛玻璃/动态特效。缺省 = 关闭。 */
+  skin: skinSettingsSchema.optional(),
+  /** Computer Use 逐应用授权（FR-7.6）：缺省 = 没有任何应用被允许（写动作会被拒）。 */
+  cuaAppGrants: cuaAppGrantsSchema,
+  selfHostedEntitlement: selfHostedEntitlementSchema,
+  /**
+   * 选中的插件人设（FR-19.18）：`<pluginId>:<名字>`；空串表示跟随身份文件。
+   *
+   * 必须出现在**两处** schema 里（完整设置与 patch）：zod 会剥掉未声明的键，
+   * 漏一处就是"选了没用"或"存不住"。
+   */
+  outputStyleRef: nonEmptyStringSchema2.optional(),
+  // 语音设置（FR-14）：缺省没有配置 = 自动选 provider、自动判语言。
+  voice: voiceSettingsSchema,
+  /**
+   * 聊天 Bot 出站通知（FR-16.5）：完成通知与进度通知的开关与阈值。
+   *
+   * 两个 schema 引用**同一个** `botNotificationSettingsSchema`（不是抄两份）：
+   * 它自带逐字段 `.catch` 回落，抄一份就等于把回落纪律抄漏一次，
+   * 那种漏法表现为"改了不生效"或"存不住"，且只在某个入口下复现。
+   */
+  botNotifications: botNotificationSettingsSchema,
+  /** 用量预算与告警（FR-10.6）：同样必须出现在两处 schema 里，否则"设了不生效"。 */
+  usageBudget: usageBudgetSettingsSchema.optional(),
+  /** 路由策略（FR-10.7）：与预算同一条搬运路径，同样必须两处都有。 */
+  usageRouting: usageRoutingSettingsSchema.optional(),
+  /** 本地生成内容过滤（FR-15.10）：同样必须两处都有。 */
+  imageSafety: imageSafetySettingsSchema.optional(),
+  /**
+   * 沙箱档位（FR-6.5）：设置与 agent 配置同样分属两个文件，靠 personaSync 搬运。
+   * 名字取自 `@quin/shared` 的同一份词典——两处各写一遍名字的后果是
+   * "设置里能选、agent 侧不认识 → 静默忽略"，用户以为设了其实没设。
+   */
+  sandbox: sandboxSettingsSchema.optional(),
+  embeddedBrowserAllowInsecureCertificates: external_exports.boolean().default(false),
+  embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.default(
+    DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE
+  ),
+  // 输入框电脑操作入口改为默认不展示，设置项保留、默认关闭。
+  // default 只对缺省字段生效，显式存过 false 的用户仍保持展示。
+  computerUseComposerEntryHidden: external_exports.boolean().default(true),
+  taskAutoArchiveEnabled: external_exports.boolean().default(false),
+  taskAutoArchiveOlderThanDays: external_exports.number().int().positive().max(365).default(30),
+  closeToTrayOnWindows: external_exports.boolean().default(true),
+  desktopPetEnabled: external_exports.boolean().default(true),
+  closeToTrayOnWindowsMigrationInitialized: external_exports.boolean().default(true),
+  // default(false)：新装与存量用户首次启动都视为未归位，由 main 进程按平台决定是否迁移。
+  closeToTrayLinuxMigrationInitialized: external_exports.boolean().default(false),
+  keepAwakeWhileRunning: external_exports.boolean().default(false),
+  // 开机自启动：用户明确要求默认关闭，不跟随任何平台默认值。
+  autoLaunchOnStartup: external_exports.boolean().default(false),
+  desktopZoomLevel: desktopZoomLevelSchema.optional(),
+  desktopWindowSize: desktopWindowSizeSchema.optional(),
+  desktopChromiumHardwareAccelerationEnabled: external_exports.boolean().default(true),
+  messageStreamShowReasoning: external_exports.boolean().default(true),
+  messageStreamShowReasoningMigrationInitialized: external_exports.boolean().default(true),
+  messageStreamShowTodos: external_exports.boolean().default(false),
+  toolGroupingExploreEnabled: external_exports.boolean().default(true),
+  toolGroupingTerminalEnabled: external_exports.boolean().default(true),
+  toolGroupingChangesEnabled: external_exports.boolean().default(false),
+  quinInteractionBehavior: quinInteractionBehaviorSchema.default("queue"),
+  askUserQuestionAutoResolutionEnabled: external_exports.boolean().default(true),
+  modelIoPersistEnabled: external_exports.boolean().default(false),
+  modelIoFullRetentionEnabled: external_exports.boolean().default(false),
+  dynamicWorkflowMode: dynamicWorkflowModeSettingSchema,
+  offPeakTasksEnabled: external_exports.boolean().default(false),
+  enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.default([
+    ...QUIN_ENABLED_AGENT_PROVIDERS
+  ]),
+  startPlanRecommendationDismissed: external_exports.boolean().default(false),
+  providerFamilyConnectionSelections: providerFamilyConnectionSelectionSettingsSchema.default({}),
+  providerFamilyDomain: providerFamilyDomainSchema.optional(),
+  providerFamilyDomainUpdatedAt: external_exports.number().int().nonnegative().optional(),
+  providerFamilyDomainMigrated: external_exports.boolean().default(false),
+  nativeSearchEnhancementsEnabled: external_exports.boolean().default(true),
+  onboardingOccupation: appSettingsOccupationSchema.nullish(),
+  proactiveSuggestionsEnabled: external_exports.boolean().optional(),
+  // FR-18.M7：与 CLI 统一为默认开启（CLI 侧 `features.memory ?? true`）。
+  // 用户仍可在设置里关掉；引导页会先问一次并解释成本。
+  memoryEnabled: external_exports.boolean().default(true),
+  /**
+   * 记忆生命周期巡检的间隔（小时）。`0` = 关闭。
+   *
+   * 默认 24 小时：巡检**只写报告与留痕、绝不删除**（N3 默认人工审批），
+   * 所以默认开着是可接受的；不想让它跑的人把这里设成 0。
+   */
+  memorySweepIntervalHours: external_exports.number().int().min(0).max(720).default(24),
+  /**
+   * 自动进化周期（小时，FR-18.E9/E11）：0 = 关闭。默认每周——
+   * 进化的产物是资产修订，日更只会把审批队列变成负担；用户随时能关。
+   */
+  evolutionAutoCycleIntervalHours: external_exports.number().int().min(0).max(720).default(168),
+  lastWorkspaceSession: external_exports.array(appWorkspaceSessionEntrySchema).default([]),
+  lastActiveTabIndex: external_exports.number().int().nonnegative().default(0),
+  lastActiveTaskByWorkspace: external_exports.record(external_exports.string(), external_exports.string()).optional(),
+  dataBaseDir: external_exports.string().trim().min(1).optional(),
+  pendingPostUpdateReleaseNotes: postUpdateReleaseNotesPayloadSchema.optional(),
+  receivePreviewUpdates: external_exports.boolean().default(false),
+  autoDownloadAndInstallUpdates: external_exports.boolean().default(false),
+  skippedElectronUpdateVersions: skippedElectronUpdateVersionsSchema,
+  settingsSyncFirstRunPromptHandled: external_exports.boolean().optional(),
+  webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
+  webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
+  quinEndpointOrigin: quinEndpointOriginSchema.optional()
+});
+var appSettingsSchema = external_exports.preprocess(
+  (value) => sanitizeEmbeddedBrowserViewportPreference(
+    sanitizeDesktopWindowSize(
+      migrateMessageStreamShowReasoningDefault(
+        migrateCloseToTrayOnWindowsDefault(
+          migrateLegacyLocalePreference(
+            sanitizeQuinEndpointOrigin(
+              migrateLegacyWorkspaceSession(migrateLegacyBuiltinAgentCliProviders(value))
+            )
+          )
+        )
+      )
+    )
+  ),
+  appSettingsObjectSchema
+);
+var appSettingsPatchSchema = external_exports.object({
+  recentProjects: external_exports.array(external_exports.string()).optional(),
+  locale: localeSchema.optional(),
+  shortcutBindings: external_exports.record(external_exports.string(), external_exports.array(external_exports.string())).optional(),
+  localePreference: localePreferenceSchema.optional(),
+  terminalInheritSystemProfile: external_exports.boolean().optional(),
+  terminalFontFamily: nonEmptyStringSchema2.optional(),
+  integratedTerminalShell: integratedTerminalShellSelectionSchema.optional(),
+  httpProxy: nonEmptyStringSchema2.optional(),
+  httpProxyNoProxy: nonEmptyStringSchema2.optional(),
+  httpProxyCaCertPath: nonEmptyStringSchema2.optional(),
+  offlineMode: external_exports.boolean().optional(),
+  networkAllowlist: nonEmptyStringSchema2.optional(),
+  /** 称呼与身份（N7）：用户本人级别，同步进 agent 配置的 `persona`。 */
+  persona: personaSettingsSchema,
+  /** 皮肤设置（外观-皮肤设置）：壁纸/14 区透明度/毛玻璃/动态特效。 */
+  skin: skinSettingsSchema.optional(),
+  /** Computer Use 逐应用授权（FR-7.6）：同样必须两处都有，否则"允许了不生效"。 */
+  cuaAppGrants: cuaAppGrantsSchema,
+  selfHostedEntitlement: selfHostedEntitlementSchema,
+  /**
+   * 选中的插件人设（FR-19.18）：`<pluginId>:<名字>`；空串表示跟随身份文件。
+   *
+   * 必须出现在**两处** schema 里（完整设置与 patch）：zod 会剥掉未声明的键，
+   * 漏一处就是"选了没用"或"存不住"。
+   */
+  outputStyleRef: nonEmptyStringSchema2.optional(),
+  /** 语音设置（FR-14）：转写 provider 与语言提示，随下一个 `transcribeVoice` 生效。 */
+  voice: voiceSettingsSchema,
+  /** 聊天 Bot 出站通知（FR-16.5）：与完整设置引用同一份 schema（见上面的说明）。 */
+  botNotifications: botNotificationSettingsSchema,
+  usageBudget: usageBudgetSettingsSchema.optional(),
+  /** 路由策略（FR-10.7）：能力链排序，随下一次应用配置重建 port 生效。 */
+  usageRouting: usageRoutingSettingsSchema.optional(),
+  /** 本地生成内容过滤（FR-15.10）。 */
+  imageSafety: imageSafetySettingsSchema.optional(),
+  /** 沙箱档位（FR-6.5）：只收紧不放松，随下一次 agent 启动生效。 */
+  sandbox: sandboxSettingsSchema.optional(),
+  embeddedBrowserAllowInsecureCertificates: external_exports.boolean().optional(),
+  embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.optional(),
+  computerUseComposerEntryHidden: external_exports.boolean().optional(),
+  taskAutoArchiveEnabled: external_exports.boolean().optional(),
+  taskAutoArchiveOlderThanDays: external_exports.number().int().positive().max(365).optional(),
+  closeToTrayOnWindows: external_exports.boolean().optional(),
+  desktopPetEnabled: external_exports.boolean().optional(),
+  keepAwakeWhileRunning: external_exports.boolean().optional(),
+  autoLaunchOnStartup: external_exports.boolean().optional(),
+  closeToTrayOnWindowsMigrationInitialized: external_exports.boolean().optional(),
+  closeToTrayLinuxMigrationInitialized: external_exports.boolean().optional(),
+  desktopZoomLevel: desktopZoomLevelSchema.optional(),
+  desktopWindowSize: desktopWindowSizeSchema.optional(),
+  desktopChromiumHardwareAccelerationEnabled: external_exports.boolean().optional(),
+  messageStreamShowReasoning: external_exports.boolean().optional(),
+  messageStreamShowReasoningMigrationInitialized: external_exports.boolean().optional(),
+  messageStreamShowTodos: external_exports.boolean().optional(),
+  toolGroupingExploreEnabled: external_exports.boolean().optional(),
+  toolGroupingTerminalEnabled: external_exports.boolean().optional(),
+  toolGroupingChangesEnabled: external_exports.boolean().optional(),
+  quinInteractionBehavior: quinInteractionBehaviorSchema.optional(),
+  askUserQuestionAutoResolutionEnabled: external_exports.boolean().optional(),
+  modelIoPersistEnabled: external_exports.boolean().optional(),
+  modelIoFullRetentionEnabled: external_exports.boolean().optional(),
+  // 空串是「删除选择、回到跟随」的哨兵：RPC 会吞掉 undefined，normalizeSettingsPatch 把它归一成删除。
+  dynamicWorkflowMode: external_exports.union([external_exports.enum(DYNAMIC_WORKFLOW_MODES), external_exports.literal("")]).optional(),
+  offPeakTasksEnabled: external_exports.boolean().optional(),
+  enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.optional(),
+  startPlanRecommendationDismissed: external_exports.boolean().optional(),
+  providerFamilyConnectionSelections: providerFamilyConnectionSelectionSettingsSchema.optional(),
+  providerFamilyDomain: external_exports.union([providerFamilyDomainSchema, external_exports.literal("")]).optional(),
+  providerFamilyDomainUpdatedAt: external_exports.number().int().nonnegative().optional(),
+  providerFamilyDomainMigrated: external_exports.boolean().optional(),
+  nativeSearchEnhancementsEnabled: external_exports.boolean().optional(),
+  onboardingOccupation: external_exports.enum([
+    "office",
+    "developer",
+    "independent",
+    "infrastructure",
+    "product",
+    "design",
+    "student",
+    "creator",
+    "operations",
+    "marketing",
+    "finance",
+    "accounting",
+    "legal",
+    "other"
+  ]).nullish(),
+  proactiveSuggestionsEnabled: external_exports.boolean().optional(),
+  memoryEnabled: external_exports.boolean().optional(),
+  memorySweepIntervalHours: external_exports.number().int().min(0).max(720).optional(),
+  evolutionAutoCycleIntervalHours: external_exports.number().int().min(0).max(720).optional(),
+  lastWorkspaceSession: external_exports.array(appWorkspaceSessionEntrySchema).optional(),
+  lastActiveTabIndex: external_exports.number().int().nonnegative().optional(),
+  lastActiveTaskByWorkspace: external_exports.record(external_exports.string(), external_exports.string()).optional(),
+  dataBaseDir: external_exports.string().trim().min(1).optional(),
+  pendingPostUpdateReleaseNotes: postUpdateReleaseNotesPayloadSchema.optional(),
+  receivePreviewUpdates: external_exports.boolean().optional(),
+  autoDownloadAndInstallUpdates: external_exports.boolean().optional(),
+  skippedElectronUpdateVersions: external_exports.partialRecord(electronReleaseChannelSchema, nonEmptyStringSchema2).optional(),
+  settingsSyncFirstRunPromptHandled: external_exports.boolean().optional(),
+  webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
+  webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
+  quinEndpointOrigin: quinEndpointOriginSchema.optional()
+});
+
+// packages/shared/src/validation.ts
+var nonEmptyStringSchema3 = external_exports.string().trim().min(1);
+var stringArraySchema = external_exports.array(external_exports.string());
+var webRemoteControlTransportIdSchema = nonEmptyStringSchema3.max(PROTOCOL_V4_LIMITS.transportEnvelopeIdMaxChars).regex(/^[A-Za-z0-9._~-]+$/u);
+var webRemoteControlWorkspaceTargetSchema = external_exports.object({
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3.optional(),
+  remoteSessionId: nonEmptyStringSchema3.optional(),
+  label: nonEmptyStringSchema3,
+  workspacePurpose: external_exports.enum(["project", "conversation"]).optional(),
+  kind: external_exports.enum(["local", "remote"]),
+  connectionState: external_exports.enum(["connected", "disconnected", "reconnecting"]).optional(),
+  lastConnectionError: external_exports.string().optional()
+});
+var webRemoteControlWorkspaceTargetsSchema = external_exports.array(
+  webRemoteControlWorkspaceTargetSchema
+);
+var webRemoteControlReconnectWorkspaceRequestSchema = external_exports.object({
+  requestId: nonEmptyStringSchema3,
+  workspaceKey: nonEmptyStringSchema3
+});
+var webRemoteControlReconnectWorkspaceResultSchema = external_exports.union([
+  external_exports.object({
+    requestId: nonEmptyStringSchema3,
+    workspaceKey: nonEmptyStringSchema3,
+    success: external_exports.literal(true)
+  }),
+  external_exports.object({
+    requestId: nonEmptyStringSchema3,
+    workspaceKey: nonEmptyStringSchema3,
+    success: external_exports.literal(false),
+    error: external_exports.string()
+  })
+]);
+var webRemoteControlTaskTargetSchema = external_exports.object({
+  taskId: nonEmptyStringSchema3,
+  title: external_exports.string(),
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3.optional(),
+  remoteSessionId: nonEmptyStringSchema3.optional(),
+  workspaceLabel: nonEmptyStringSchema3,
+  workspaceKind: external_exports.enum(["local", "remote"]),
+  createdAt: external_exports.number().finite(),
+  updatedAt: external_exports.number().finite(),
+  provider: quinProviderSchema.optional(),
+  unreadAt: external_exports.number().finite().optional(),
+  displayStatus: external_exports.enum(["idle", "running", "completed", "error"]).optional(),
+  hasBackgroundWork: external_exports.boolean().optional(),
+  workflowActivity: sessionWorkflowActivitySchema.optional(),
+  pinned: external_exports.boolean().optional(),
+  archived: external_exports.boolean().optional()
+});
+var webRemoteControlTaskTargetsSchema = external_exports.array(webRemoteControlTaskTargetSchema);
+var webRemoteControlFailureReasonSchema = external_exports.enum([
+  "session-not-found",
+  "session-expired",
+  "session-conflict",
+  "workspace-closed",
+  "desktop-disconnected",
+  "invalid-mobile-connection",
+  "desktop-bootstrap-timeout",
+  "connection-recovery-timeout",
+  "relay-unavailable",
+  "unsupported-action",
+  "unexpected-error"
+]);
+var webRemoteControlExternalWorkspaceBridgeSchema = external_exports.discriminatedUnion("kind", [
+  external_exports.object({
+    bridgeSessionId: webRemoteControlTransportIdSchema,
+    bridgeGeneration: external_exports.number().int().nonnegative().optional(),
+    recoveryId: webRemoteControlTransportIdSchema.optional(),
+    kind: external_exports.literal("local"),
+    workspaceKey: nonEmptyStringSchema3,
+    workspacePath: nonEmptyStringSchema3,
+    initialTaskId: nonEmptyStringSchema3.optional()
+  }),
+  external_exports.object({
+    bridgeSessionId: webRemoteControlTransportIdSchema,
+    bridgeGeneration: external_exports.number().int().nonnegative().optional(),
+    recoveryId: webRemoteControlTransportIdSchema.optional(),
+    kind: external_exports.literal("remote"),
+    workspaceKey: nonEmptyStringSchema3,
+    workspacePath: nonEmptyStringSchema3,
+    workspaceIdentity: nonEmptyStringSchema3,
+    remoteSessionId: nonEmptyStringSchema3,
+    initialTaskId: nonEmptyStringSchema3.optional()
+  })
+]);
+var webRemoteControlMobileViewStateSchema = external_exports.object({
+  activeWorkspaceKey: nonEmptyStringSchema3.optional(),
+  activeTaskId: nonEmptyStringSchema3.optional(),
+  updatedAt: external_exports.number().finite()
+});
+var webRemoteControlMobileDeviceInfoSchema = external_exports.object({
+  platform: nonEmptyStringSchema3,
+  version: nonEmptyStringSchema3,
+  name: nonEmptyStringSchema3,
+  userAgent: external_exports.string().optional(),
+  language: external_exports.string().optional(),
+  languages: external_exports.array(external_exports.string()).optional(),
+  browserPlatform: external_exports.string().optional(),
+  viewport: external_exports.object({
+    width: external_exports.number().finite(),
+    height: external_exports.number().finite(),
+    devicePixelRatio: external_exports.number().finite()
+  }).optional(),
+  screen: external_exports.object({
+    width: external_exports.number().finite(),
+    height: external_exports.number().finite()
+  }).optional(),
+  timezone: external_exports.string().optional(),
+  online: external_exports.boolean().optional(),
+  updatedAt: external_exports.number().finite()
+});
+var webRemoteControlWindowBootstrapResultSchema = external_exports.object({
+  windowControlSessionId: nonEmptyStringSchema3,
+  desktopAppVersion: nonEmptyStringSchema3.optional(),
+  workspaces: webRemoteControlWorkspaceTargetsSchema,
+  tasks: webRemoteControlTaskTargetsSchema,
+  initialViewState: webRemoteControlMobileViewStateSchema.optional(),
+  mobileViewState: webRemoteControlMobileViewStateSchema.optional()
+});
+var webRemoteControlWorkspaceListResultSchema = external_exports.object({
+  workspaces: webRemoteControlWorkspaceTargetsSchema,
+  tasks: webRemoteControlTaskTargetsSchema.optional(),
+  activeWorkspaceKey: nonEmptyStringSchema3.optional(),
+  activeTaskId: nonEmptyStringSchema3.optional()
+});
+var webRemoteControlPlatformMethodSchema = external_exports.enum([
+  "isDockerAvailable",
+  "listWSLDistros",
+  "listDockerContainers",
+  "listSSHConfigAliases",
+  "loadMcpFromUserDirectory",
+  "saveMcpToUserDirectory",
+  "migrateLegacyCommonMcp"
+]);
+var webRemoteControlAppPayloadSchemas = [
+  external_exports.object({
+    quin_type: external_exports.literal("bootstrap-request"),
+    requestId: nonEmptyStringSchema3
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("bootstrap-response"),
+    requestId: nonEmptyStringSchema3,
+    success: external_exports.literal(true),
+    result: webRemoteControlWindowBootstrapResultSchema
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("workspace-list-request"),
+    requestId: nonEmptyStringSchema3
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("workspace-list-response"),
+    requestId: nonEmptyStringSchema3,
+    success: external_exports.literal(true),
+    result: webRemoteControlWorkspaceListResultSchema
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("workspace-list-updated"),
+    result: webRemoteControlWorkspaceListResultSchema
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("workspace-bridge-open"),
+    requestId: nonEmptyStringSchema3,
+    bridgeSessionId: webRemoteControlTransportIdSchema,
+    bridgeGeneration: external_exports.number().int().nonnegative().optional(),
+    recoveryId: webRemoteControlTransportIdSchema.optional(),
+    workspaceKey: nonEmptyStringSchema3,
+    taskId: nonEmptyStringSchema3.optional()
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("workspace-bridge-ready"),
+    requestId: nonEmptyStringSchema3,
+    bridgeSessionId: webRemoteControlTransportIdSchema,
+    bridgeGeneration: external_exports.number().int().nonnegative().optional(),
+    recoveryId: webRemoteControlTransportIdSchema.optional(),
+    bridge: webRemoteControlExternalWorkspaceBridgeSchema
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("workspace-bridge-error"),
+    requestId: nonEmptyStringSchema3,
+    bridgeSessionId: webRemoteControlTransportIdSchema.optional(),
+    bridgeGeneration: external_exports.number().int().nonnegative().optional(),
+    recoveryId: webRemoteControlTransportIdSchema.optional(),
+    reason: webRemoteControlFailureReasonSchema,
+    error: external_exports.string()
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("workspace-reconnect-request"),
+    requestId: nonEmptyStringSchema3,
+    workspaceKey: nonEmptyStringSchema3
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("workspace-reconnect-response"),
+    requestId: nonEmptyStringSchema3,
+    workspaceKey: nonEmptyStringSchema3,
+    success: external_exports.literal(true)
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("workspace-reconnect-response"),
+    requestId: nonEmptyStringSchema3,
+    workspaceKey: nonEmptyStringSchema3,
+    success: external_exports.literal(false),
+    error: external_exports.string()
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("mobile-view-state-update"),
+    viewState: webRemoteControlMobileViewStateSchema,
+    deviceInfo: webRemoteControlMobileDeviceInfoSchema.optional()
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("platform-request"),
+    requestId: nonEmptyStringSchema3,
+    method: webRemoteControlPlatformMethodSchema,
+    args: external_exports.unknown().optional()
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("platform-response"),
+    requestId: nonEmptyStringSchema3,
+    method: webRemoteControlPlatformMethodSchema,
+    success: external_exports.literal(true),
+    result: external_exports.unknown()
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("platform-response"),
+    requestId: nonEmptyStringSchema3,
+    method: webRemoteControlPlatformMethodSchema,
+    success: external_exports.literal(false),
+    error: external_exports.string()
+  }),
+  // Bugfix：04D-3 必须让 fragment/ACK 与 acknowledged adapter 原子切换。
+  // 继续接受 legacy 单片会让 raw bytes 绕过 ACK/replay owner 和 1MiB 外壳硬边界。
+  webRemoteControlRpcTransportFrameSchema,
+  webRemoteControlRpcTransportAckSchema,
+  external_exports.object({
+    quin_type: external_exports.literal("bridge-degraded"),
+    bridgeSessionId: webRemoteControlTransportIdSchema,
+    bridgeGeneration: external_exports.number().int().nonnegative().optional(),
+    recoveryId: webRemoteControlTransportIdSchema.optional(),
+    reason: external_exports.enum(["rpc-transport-fault", "rpc-frame-gap", "buffer-overflow", "buffer-timeout"]),
+    seq: external_exports.number().int().nonnegative().optional(),
+    expectedSeq: external_exports.number().int().nonnegative().optional(),
+    droppedCount: external_exports.number().int().nonnegative().optional()
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("app-error"),
+    requestId: nonEmptyStringSchema3.optional(),
+    bridgeSessionId: webRemoteControlTransportIdSchema.optional(),
+    reason: webRemoteControlFailureReasonSchema,
+    error: external_exports.string()
+  }),
+  external_exports.object({
+    quin_type: external_exports.literal("mobile-diagnostic"),
+    event: external_exports.enum([
+      "state-transition",
+      "socket-close",
+      "socket-error",
+      "recover-start",
+      "recover-scheduled",
+      "pair-status",
+      "failure"
+    ]),
+    timestamp: external_exports.number().int().nonnegative(),
+    state: external_exports.string().optional(),
+    previousState: external_exports.string().optional(),
+    pairStatus: external_exports.enum(["waiting", "matched"]).optional(),
+    closeCode: external_exports.number().int().optional(),
+    closeReason: external_exports.string().optional(),
+    wasClean: external_exports.boolean().optional(),
+    wasPaired: external_exports.boolean().optional(),
+    failureReason: webRemoteControlFailureReasonSchema.optional(),
+    failureMessage: external_exports.string().optional(),
+    visibilityState: external_exports.string().optional(),
+    online: external_exports.boolean().optional(),
+    hiddenDurationMs: external_exports.number().int().nonnegative().optional()
+  })
+];
+var webRemoteControlAppPayloadSchema = external_exports.union(webRemoteControlAppPayloadSchemas);
+var credentialRecordSchema = external_exports.record(external_exports.string(), external_exports.string());
+var credentialValueSchema = external_exports.string();
+var sshConnectOptionsSchema = external_exports.object({
+  kind: external_exports.literal("ssh"),
+  host: nonEmptyStringSchema3,
+  port: external_exports.number().int().positive().max(65535).optional(),
+  username: nonEmptyStringSchema3,
+  sshConfigAlias: nonEmptyStringSchema3.optional(),
+  password: external_exports.string().optional(),
+  privateKeyPath: external_exports.string().optional(),
+  privateKeyPassphrase: external_exports.string().optional(),
+  assetInstallMode: external_exports.enum(REMOTE_ASSET_INSTALL_MODES).optional(),
+  resourcePackages: external_exports.object({
+    selectedPackageIds: external_exports.array(external_exports.string().refine(isKnownRemoteResourcePackageId)).optional()
+  }).optional()
+});
+var wslConnectOptionsSchema = external_exports.object({
+  kind: external_exports.literal("wsl"),
+  distro: external_exports.string().optional(),
+  user: wslUserSchema.optional()
+});
+var dockerConnectOptionsSchema = external_exports.object({
+  kind: external_exports.literal("docker"),
+  container: nonEmptyStringSchema3
+});
+var serverConnectOptionsSchema = external_exports.object({
+  kind: external_exports.literal("server"),
+  url: external_exports.string().url(),
+  name: nonEmptyStringSchema3.optional(),
+  token: external_exports.string().optional(),
+  workspacePath: external_exports.string().optional(),
+  serverId: nonEmptyStringSchema3.optional()
+});
+var remoteTargetSchema = external_exports.discriminatedUnion("kind", [
+  sshConnectOptionsSchema,
+  wslConnectOptionsSchema,
+  dockerConnectOptionsSchema,
+  serverConnectOptionsSchema
+]);
+var helloMessageSchema = external_exports.object({
+  type: external_exports.literal("quin-hello"),
+  version: external_exports.string(),
+  platform: external_exports.string(),
+  arch: external_exports.string(),
+  pid: external_exports.number().int()
+});
+var helloAckMessageSchema = external_exports.object({
+  type: external_exports.literal("quin-hello-ack"),
+  version: external_exports.string(),
+  clientId: nonEmptyStringSchema3
+});
+var rendererLogPayloadSchema = external_exports.object({
+  level: external_exports.enum(["info", "warn", "error"]),
+  args: external_exports.array(external_exports.unknown())
+});
+var taskNotificationPayloadSchema = external_exports.object({
+  taskId: nonEmptyStringSchema3,
+  status: external_exports.enum([
+    "completed",
+    "failed",
+    "permission_request",
+    "elicitation_request",
+    "feedback_update"
+  ]),
+  requestId: nonEmptyStringSchema3.optional(),
+  title: external_exports.string(),
+  body: external_exports.string()
+});
+var broadcastMessageSchema = external_exports.object({
+  channel: nonEmptyStringSchema3,
+  payload: external_exports.unknown(),
+  sourceWindowId: external_exports.number().int().optional()
+});
+var remoteAssetDirsSchema = external_exports.object({
+  mockCdnDir: external_exports.string().optional(),
+  remoteCdnBaseUrl: external_exports.string().optional(),
+  remoteCdnBaseUrls: external_exports.array(external_exports.string()).optional(),
+  remoteCacheDir: external_exports.string().optional()
+});
+var hostAgentWarmupTargetSchema = external_exports.object({
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3.optional()
+});
+var hostInitLocalMessageSchema = external_exports.object({
+  type: external_exports.literal("init-local"),
+  databaseStartupId: external_exports.string().min(1).max(128).optional(),
+  hostId: nonEmptyStringSchema3.optional(),
+  deliveryKind: taskRealtimeHostDeliveryKindSchema.optional(),
+  deviceMid: external_exports.string().optional(),
+  feedbackApiBase: external_exports.string().url().optional(),
+  workspacePath: nonEmptyStringSchema3.optional(),
+  workspaceIdentity: nonEmptyStringSchema3.optional(),
+  // 启动只预热 active workspace（desktop STARTUP_AGENT_WARMUP_LIMIT = 1），协议层同步收紧上限。
+  agentWarmupTargets: external_exports.array(hostAgentWarmupTargetSchema).max(1).optional(),
+  agentSpawnFallbackCwd: nonEmptyStringSchema3.optional(),
+  quinBuiltinProviderConfigFilePath: nonEmptyStringSchema3,
+  runtimeProcessEnvPatch: external_exports.record(external_exports.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), external_exports.string()).optional()
+});
+var windowHostRemoteWorkspaceDescriptorSchema = external_exports.object({
+  remoteSessionId: nonEmptyStringSchema3,
+  target: remoteTargetSchema,
+  workspacePath: nonEmptyStringSchema3.optional(),
+  workspaceIdentity: nonEmptyStringSchema3.optional(),
+  generation: external_exports.number().int().positive()
+}).strict();
+var windowHostAttachmentScopeSchema = external_exports.discriminatedUnion("kind", [
+  external_exports.object({ kind: external_exports.literal("local") }).strict(),
+  external_exports.object({
+    kind: external_exports.literal("remote"),
+    remoteSessionId: nonEmptyStringSchema3,
+    workspacePath: nonEmptyStringSchema3,
+    workspaceIdentity: nonEmptyStringSchema3
+  }).strict()
+]);
+var hostConnectRemoteWorkspaceMessageSchema = external_exports.object({
+  type: external_exports.literal("connect-remote-workspace"),
+  requestId: nonEmptyStringSchema3,
+  target: remoteTargetSchema,
+  remoteAssets: remoteAssetDirsSchema,
+  workspacePath: nonEmptyStringSchema3.optional(),
+  workspaceIdentity: nonEmptyStringSchema3.optional()
+}).strict();
+var hostCancelRemoteWorkspaceConnectMessageSchema = external_exports.object({
+  type: external_exports.literal("cancel-remote-workspace-connect"),
+  requestId: nonEmptyStringSchema3
+}).strict();
+var hostBindRemoteWorkspaceContextMessageSchema = external_exports.object({
+  type: external_exports.literal("bind-remote-workspace-context"),
+  requestId: nonEmptyStringSchema3,
+  remoteSessionId: nonEmptyStringSchema3,
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3
+}).strict();
+var hostDisposeRemoteWorkspaceSessionMessageSchema = external_exports.object({
+  type: external_exports.literal("dispose-remote-workspace-session"),
+  requestId: nonEmptyStringSchema3,
+  remoteSessionId: nonEmptyStringSchema3
+}).strict();
+var hostAttachServicePortMessageSchema = external_exports.object({
+  type: external_exports.literal("attach-service-port"),
+  // main 只能声明 attachment 来源；connectionId 仍由 host process 分配。
+  // desktop reload/remote reattach 必须显式 continuous，手机 shared-host 必须 replayable。
+  requestId: nonEmptyStringSchema3,
+  attachmentId: nonEmptyStringSchema3,
+  clientMode: external_exports.enum(["desktop-continuous", "web-remote-replayable"]),
+  scope: windowHostAttachmentScopeSchema
+}).strict();
+var hostDetachServicePortMessageSchema = external_exports.object({
+  type: external_exports.literal("detach-service-port"),
+  attachmentId: nonEmptyStringSchema3
+});
+var hostDisposeMessageSchema = external_exports.object({
+  type: external_exports.literal("dispose")
+});
+var hostBroadcastEnvelopeSchema = external_exports.object({
+  type: external_exports.literal("broadcast"),
+  message: broadcastMessageSchema
+});
+var hostBroadcastClaimResultMessageSchema = external_exports.discriminatedUnion("status", [
+  external_exports.object({
+    type: external_exports.literal("broadcast-claim-result"),
+    requestId: nonEmptyStringSchema3,
+    status: external_exports.literal("acquired"),
+    claimToken: nonEmptyStringSchema3
+  }),
+  external_exports.object({
+    type: external_exports.literal("broadcast-claim-result"),
+    requestId: nonEmptyStringSchema3,
+    status: external_exports.literal("busy"),
+    retryAfterMs: external_exports.number().int().nonnegative()
+  }),
+  external_exports.object({
+    type: external_exports.literal("broadcast-claim-result"),
+    requestId: nonEmptyStringSchema3,
+    status: external_exports.literal("committed")
+  })
+]);
+var hostTaskRealtimeDeliverMessageSchema = external_exports.object({
+  type: external_exports.literal("task-realtime-deliver"),
+  event: taskRealtimeDeliveredEventSchema
+});
+var hostTaskRunLeaseResultMessageSchema = external_exports.object({
+  type: external_exports.literal("task-run-lease-result"),
+  result: taskRunLeaseResultSchema
+});
+var hostTaskOwnerCommandDeliverMessageSchema = external_exports.object({
+  type: external_exports.literal("task-owner-command-deliver"),
+  command: taskOwnerCommandDeliverySchema
+});
+var hostTaskOwnerCommandResultMessageSchema = external_exports.object({
+  type: external_exports.literal("task-owner-command-result"),
+  result: taskOwnerCommandResultSchema
+});
+var hostBotRemoteWorkspaceReconnectResultMessageSchema = external_exports.object({
+  type: external_exports.literal("bot-remote-workspace-reconnect-result"),
+  requestId: nonEmptyStringSchema3,
+  ok: external_exports.boolean(),
+  sessionId: nonEmptyStringSchema3.optional(),
+  error: external_exports.string().optional()
+});
+var hostBotRemoteWorkspaceConnectionStatusResultMessageSchema = external_exports.object({
+  type: external_exports.literal("bot-remote-workspace-connection-status-result"),
+  requestId: nonEmptyStringSchema3,
+  ok: external_exports.boolean(),
+  connected: external_exports.boolean().optional(),
+  error: external_exports.string().optional()
+});
+var hostBotRemoteWorkspaceRuntimePortMessageSchema = external_exports.object({
+  type: external_exports.literal("bot-remote-workspace-runtime-port"),
+  requestId: nonEmptyStringSchema3,
+  ok: external_exports.boolean(),
+  error: external_exports.string().optional()
+});
+var sessionMessageRequestSchema = external_exports.object({
+  content: nonEmptyStringSchema3,
+  createdAt: nonEmptyStringSchema3,
+  fromSessionId: nonEmptyStringSchema3,
+  messageId: nonEmptyStringSchema3,
+  requestId: nonEmptyStringSchema3,
+  toSessionId: nonEmptyStringSchema3
+});
+var sessionMessageDeliveryResultSchema = external_exports.object({
+  error: external_exports.string().optional(),
+  messageId: nonEmptyStringSchema3,
+  requestId: nonEmptyStringSchema3,
+  sessionId: nonEmptyStringSchema3,
+  status: external_exports.enum(["success", "failed"])
+});
+var sessionRouteSchema = external_exports.object({
+  sessionId: nonEmptyStringSchema3
+});
+var hostSessionMessageDeliverMessageSchema = external_exports.object({
+  type: external_exports.literal("session-message-deliver"),
+  request: sessionMessageRequestSchema
+});
+var hostSessionMessageDeliveryResultMessageSchema = external_exports.object({
+  type: external_exports.literal("session-message-delivery-result"),
+  result: sessionMessageDeliveryResultSchema
+});
+var hostFeedbackLogArchiveResultMessageSchema = external_exports.object({
+  type: external_exports.literal("feedback-log-archive-result"),
+  requestId: nonEmptyStringSchema3,
+  ok: external_exports.boolean(),
+  path: external_exports.string().optional(),
+  size: external_exports.number().int().nonnegative().optional(),
+  error: external_exports.string().optional()
+});
+var hostCronRunMessageSchema = external_exports.object({
+  type: external_exports.literal("cron-run"),
+  automationId: nonEmptyStringSchema3,
+  runId: nonEmptyStringSchema3,
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: external_exports.string().optional(),
+  prompt: nonEmptyStringSchema3,
+  targetTaskId: nonEmptyStringSchema3.optional(),
+  modelSelection: modelSelectionSchema.optional(),
+  mode: external_exports.string().optional()
+});
+var hostOffPeakRunMessageSchema = external_exports.object({
+  type: external_exports.literal("off-peak-run"),
+  offPeakTaskId: nonEmptyStringSchema3,
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: external_exports.string().optional(),
+  prompt: nonEmptyStringSchema3,
+  // 权限四档映射现有 QuinTaskMode；与 cron-run 的 mode 同样按宽松 string 传输
+  permissionMode: nonEmptyStringSchema3,
+  modelSelection: modelSelectionSchema,
+  conversationId: external_exports.string().optional(),
+  sessionId: external_exports.string().optional(),
+  serverTicketId: external_exports.string().optional()
+});
+var hostBrowserExecuteResultMessageSchema = external_exports.object({
+  type: external_exports.literal("browser-execute-result"),
+  requestId: nonEmptyStringSchema3,
+  result: browserCommandResultSchema
+});
+var hostLocalMediaPreviewPathAuthorizeResultMessageSchema = external_exports.object({
+  type: external_exports.literal("local-media-preview-path-authorize-result"),
+  requestId: nonEmptyStringSchema3,
+  ok: external_exports.boolean(),
+  path: nonEmptyStringSchema3.optional(),
+  error: external_exports.string().optional()
+}).strict();
+var hostPluginSandboxRegisterResultMessageSchema = external_exports.object({
+  type: external_exports.literal("plugin-sandbox-register-result"),
+  requestId: nonEmptyStringSchema3,
+  ok: external_exports.boolean(),
+  instance: mcpAppInstanceSchema.optional(),
+  sandboxId: nonEmptyStringSchema3.optional(),
+  initId: external_exports.number().int().nonnegative().optional(),
+  shellUrl: nonEmptyStringSchema3.optional(),
+  partition: nonEmptyStringSchema3.optional(),
+  // 登记时生效的呈现字段（资源级优先合并后的值），回 renderer 定初始高度 / 边框。
+  // Bugfix：这条 schema 是 strict 的——句柄多带一个未声明字段，整条回包会被 host 拒收，桥永远等不到句柄，
+  // 卡片卡在 preparing（2026-09-12 inline e2e 复现）。改 PluginSandboxHandle 必须同步这里。
+  resourceMeta: external_exports.object({
+    prefersBorder: external_exports.boolean().optional(),
+    heightHint: external_exports.number().int().positive().optional(),
+    minFrameHeight: external_exports.number().int().positive().optional(),
+    showInline: external_exports.boolean().optional(),
+    // 资源声明的浏览器权限随句柄回 renderer（进 hostContext.permissions）；与登记请求的 permissions 同一枚举。
+    permissions: external_exports.array(external_exports.enum(["camera", "microphone", "geolocation", "clipboardWrite"])).optional()
+  }).strict().optional(),
+  error: external_exports.string().optional()
+}).strict();
+var hostCuaPipFocusChangedMessageSchema = external_exports.object({
+  type: external_exports.literal("cua-pip-focus-changed"),
+  event: external_exports.object({
+    kind: external_exports.literal("focus-changed"),
+    revision: external_exports.number().int().nonnegative().safe(),
+    sourceWindowId: nonEmptyStringSchema3.max(255),
+    sessionId: nonEmptyStringSchema3.max(255).nullable()
+  }).strict()
+}).strict();
+var hostProviderProvisioningExecuteMessageSchema = external_exports.object({
+  type: external_exports.literal("provider-provisioning-execute"),
+  requestId: nonEmptyStringSchema3,
+  environmentKey: nonEmptyStringSchema3,
+  remoteSessionId: nonEmptyStringSchema3,
+  trigger: providerProvisioningTriggerSchema
+}).strict();
+var hostResourceUsageSnapshotRequestMessageSchema = external_exports.object({
+  type: external_exports.literal("resource-usage-snapshot-request"),
+  requestId: nonEmptyStringSchema3
+}).strict();
+var hostIncomingMessageSchema = external_exports.discriminatedUnion("type", [
+  external_exports.object({ type: external_exports.literal("network-capture"), control: networkCaptureControlSchema }).strict(),
+  external_exports.object({ type: external_exports.literal("database-startup-control"), control: databaseStartupControlSchema }).strict(),
+  hostResourceUsageSnapshotRequestMessageSchema,
+  external_exports.object({ type: external_exports.literal("resource-usage-snapshot-cancel"), requestId: nonEmptyStringSchema3 }).strict(),
+  hostInitLocalMessageSchema,
+  hostConnectRemoteWorkspaceMessageSchema,
+  hostCancelRemoteWorkspaceConnectMessageSchema,
+  hostBindRemoteWorkspaceContextMessageSchema,
+  hostDisposeRemoteWorkspaceSessionMessageSchema,
+  hostAttachServicePortMessageSchema,
+  hostDetachServicePortMessageSchema,
+  hostDisposeMessageSchema,
+  hostBroadcastEnvelopeSchema,
+  hostBroadcastClaimResultMessageSchema,
+  hostTaskRealtimeDeliverMessageSchema,
+  hostTaskRunLeaseResultMessageSchema,
+  hostTaskOwnerCommandDeliverMessageSchema,
+  hostTaskOwnerCommandResultMessageSchema,
+  hostBotRemoteWorkspaceReconnectResultMessageSchema,
+  hostBotRemoteWorkspaceConnectionStatusResultMessageSchema,
+  hostBotRemoteWorkspaceRuntimePortMessageSchema,
+  hostSessionMessageDeliverMessageSchema,
+  hostSessionMessageDeliveryResultMessageSchema,
+  hostFeedbackLogArchiveResultMessageSchema,
+  hostCronRunMessageSchema,
+  hostOffPeakRunMessageSchema,
+  hostBrowserExecuteResultMessageSchema,
+  hostLocalMediaPreviewPathAuthorizeResultMessageSchema,
+  hostPluginSandboxRegisterResultMessageSchema,
+  hostCuaPipFocusChangedMessageSchema,
+  hostProviderProvisioningExecuteMessageSchema
+]);
+var hostRemoteWorkspaceConnectedResponseSchema = external_exports.object({
+  type: external_exports.literal("remote-workspace-connected"),
+  requestId: nonEmptyStringSchema3,
+  descriptor: windowHostRemoteWorkspaceDescriptorSchema
+}).strict();
+var hostRemoteWorkspaceConnectionLogResponseSchema = external_exports.object({
+  type: external_exports.literal("remote-workspace-connection-log"),
+  requestId: nonEmptyStringSchema3,
+  level: external_exports.enum(["info", "warn", "error"]),
+  message: nonEmptyStringSchema3
+}).strict();
+var hostRemoteWorkspaceConnectFailedResponseSchema = external_exports.object({
+  type: external_exports.literal("remote-workspace-connect-failed"),
+  requestId: nonEmptyStringSchema3,
+  error: nonEmptyStringSchema3
+}).strict();
+var hostRemoteWorkspaceClosedResponseSchema = external_exports.object({
+  type: external_exports.literal("remote-workspace-closed"),
+  remoteSessionId: nonEmptyStringSchema3,
+  reason: external_exports.enum(["connection-closed", "disposed", "connect-cancelled"]),
+  exitCode: external_exports.number().int().nullable().optional(),
+  signal: external_exports.string().nullable().optional(),
+  error: external_exports.string().optional()
+}).strict();
+var hostLogResponseSchema = external_exports.object({
+  type: external_exports.literal("log"),
+  level: external_exports.enum(["info", "warn", "error"]),
+  source: external_exports.string(),
+  message: external_exports.string()
+});
+var quinTaskMigrationSourceSchema = externalSessionImportSourceSchema;
+var hostAgentProcessSpawnedResponseSchema = external_exports.object({
+  type: external_exports.literal("agent-process-spawned"),
+  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
+  lane: nonEmptyStringSchema3.optional(),
+  pid: external_exports.number().int().positive(),
+  provider: quinProviderSchema,
+  workspacePath: nonEmptyStringSchema3,
+  command: external_exports.string(),
+  args: external_exports.array(external_exports.string()),
+  startedAt: external_exports.number().int().nonnegative(),
+  runtimeGeneration: external_exports.number().int().positive().optional(),
+  runtimeInstanceId: nonEmptyStringSchema3.optional()
+});
+var hostAgentProcessReadyResponseSchema = external_exports.object({
+  type: external_exports.literal("agent-process-ready"),
+  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
+  lane: nonEmptyStringSchema3.optional(),
+  pid: external_exports.number().int().positive(),
+  provider: quinProviderSchema,
+  workspacePath: nonEmptyStringSchema3,
+  readyAt: external_exports.number().int().nonnegative(),
+  startupDurationMs: external_exports.number().int().nonnegative(),
+  runtimeGeneration: external_exports.number().int().positive(),
+  runtimeInstanceId: nonEmptyStringSchema3
+});
+var hostAgentProcessExitedResponseSchema = external_exports.object({
+  type: external_exports.literal("agent-process-exited"),
+  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
+  lane: nonEmptyStringSchema3.optional(),
+  pid: external_exports.number().int().positive(),
+  provider: quinProviderSchema,
+  workspacePath: nonEmptyStringSchema3,
+  exitCode: external_exports.number().int().nullable(),
+  signal: external_exports.string().nullable(),
+  endedAt: external_exports.number().int().nonnegative(),
+  terminationKind: external_exports.enum(["expected", "unexpected", "watchdog_recycle"]),
+  terminationReason: external_exports.string().optional(),
+  /** rolling-upgrade 兼容：旧 Host 缺字段时 desktop 映射 crash_phase=unknown。 */
+  runtimeReady: external_exports.boolean().optional(),
+  runtimeGeneration: external_exports.number().int().positive(),
+  runtimeInstanceId: nonEmptyStringSchema3.optional(),
+  uptimeMs: external_exports.number().int().nonnegative(),
+  stderrLineCount: external_exports.number().int().nonnegative(),
+  stderrTail: external_exports.array(external_exports.string().max(1100)).max(20).optional()
+});
+var hostAgentProcessErrorResponseSchema = external_exports.object({
+  type: external_exports.literal("agent-process-error"),
+  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
+  lane: nonEmptyStringSchema3.optional(),
+  pid: external_exports.number().int().positive().nullable(),
+  provider: quinProviderSchema,
+  workspacePath: nonEmptyStringSchema3,
+  command: external_exports.string(),
+  args: external_exports.array(external_exports.string()),
+  errorName: nonEmptyStringSchema3,
+  errorCode: external_exports.string().optional(),
+  errorMessage: external_exports.string(),
+  errorStack: external_exports.string().optional(),
+  runtimeGeneration: external_exports.number().int().positive(),
+  runtimeInstanceId: nonEmptyStringSchema3.optional(),
+  occurredAt: external_exports.number().int().nonnegative()
+});
+var hostAgentProcessExceptionResponseSchema = external_exports.object({
+  type: external_exports.literal("agent-process-exception"),
+  lane: nonEmptyStringSchema3.optional(),
+  pid: external_exports.number().int().positive(),
+  provider: quinProviderSchema,
+  workspacePath: nonEmptyStringSchema3,
+  runtimeGeneration: external_exports.number().int().positive(),
+  runtimeInstanceId: nonEmptyStringSchema3,
+  diagnostic: quinProcessDiagnosticSchema
+}).strict();
+var hostAgentRunningTaskCountChangedResponseSchema = external_exports.object({
+  type: external_exports.literal("agent-running-task-count-changed"),
+  runningTaskCount: external_exports.number().int().nonnegative()
+});
+var hostWorkspaceRunningTaskCountChangedResponseSchema = external_exports.object({
+  type: external_exports.literal("workspace-running-task-count-changed"),
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3.optional(),
+  runningTaskCount: external_exports.number().int().nonnegative()
+});
+var hostCuaOperationStateResponseSchema = external_exports.object({
+  type: external_exports.literal("cua-operation-state"),
+  active: external_exports.boolean(),
+  sessionId: nonEmptyStringSchema3,
+  turnId: nonEmptyStringSchema3,
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3.optional()
+}).strict();
+var hostBroadcastClaimRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("broadcast-claim-request"),
+  requestId: nonEmptyStringSchema3,
+  key: nonEmptyStringSchema3.max(1024)
+});
+var hostBroadcastClaimCommitResponseSchema = external_exports.object({
+  type: external_exports.literal("broadcast-claim-commit"),
+  key: nonEmptyStringSchema3.max(1024),
+  claimToken: nonEmptyStringSchema3
+});
+var hostBroadcastClaimReleaseResponseSchema = external_exports.object({
+  type: external_exports.literal("broadcast-claim-release"),
+  key: nonEmptyStringSchema3.max(1024),
+  claimToken: nonEmptyStringSchema3
+});
+var hostTaskRealtimePublishResponseSchema = external_exports.object({
+  type: external_exports.literal("task-realtime-publish"),
+  event: taskRealtimeEventSchema
+});
+var hostTaskStreamOpPublishResponseSchema = external_exports.object({
+  type: external_exports.literal("task-stream-op-publish"),
+  target: taskStreamMirrorTargetSchema,
+  op: taskStreamMirrorPublishOpSchema
+});
+var hostTaskRunLeaseAcquireResponseSchema = external_exports.object({
+  type: external_exports.literal("task-run-lease-acquire"),
+  request: taskRunLeaseAcquireRequestSchema
+});
+var hostTaskRunLeaseReleaseResponseSchema = external_exports.object({
+  type: external_exports.literal("task-run-lease-release"),
+  target: taskRunLeaseTargetSchema
+});
+var hostTaskOwnerCommandRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("task-owner-command-request"),
+  command: taskOwnerCommandRequestSchema
+});
+var hostTaskOwnerCommandResultResponseSchema = external_exports.object({
+  type: external_exports.literal("task-owner-command-result"),
+  result: taskOwnerCommandResultSchema
+});
+var hostBotRemoteWorkspaceReconnectRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("bot-remote-workspace-reconnect-request"),
+  requestId: nonEmptyStringSchema3,
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3,
+  target: remoteTargetSchema
+});
+var hostBotRemoteWorkspaceConnectionStatusRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("bot-remote-workspace-connection-status-request"),
+  requestId: nonEmptyStringSchema3,
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3,
+  target: remoteTargetSchema
+});
+var hostBotRemoteWorkspaceRuntimePortRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("bot-remote-workspace-runtime-port-request"),
+  requestId: nonEmptyStringSchema3,
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3,
+  target: remoteTargetSchema
+});
+var hostSessionMessageSendRequestedResponseSchema = external_exports.object({
+  type: external_exports.literal("session-message-send-requested"),
+  request: sessionMessageRequestSchema
+});
+var hostSessionRouteAnnounceResponseSchema = external_exports.object({
+  type: external_exports.literal("session-route-announce"),
+  route: sessionRouteSchema
+});
+var hostSessionMessageDeliverResultResponseSchema = external_exports.object({
+  type: external_exports.literal("session-message-deliver-result"),
+  result: sessionMessageDeliveryResultSchema
+});
+var hostFeedbackLogArchiveRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("feedback-log-archive-request"),
+  requestId: nonEmptyStringSchema3,
+  sourceDir: nonEmptyStringSchema3
+});
+var hostCronRunResultResponseSchema = external_exports.object({
+  type: external_exports.literal("cron-run-result"),
+  runId: nonEmptyStringSchema3,
+  ok: external_exports.boolean(),
+  taskId: external_exports.string().optional(),
+  sessionId: external_exports.string().optional(),
+  error: external_exports.string().optional(),
+  failureKind: external_exports.enum(["transient", "permanent"]).optional()
+});
+var hostOffPeakRunResultResponseSchema = external_exports.object({
+  type: external_exports.literal("off-peak-run-result"),
+  offPeakTaskId: nonEmptyStringSchema3,
+  ok: external_exports.boolean(),
+  conversationId: external_exports.string().optional(),
+  sessionId: external_exports.string().optional(),
+  error: external_exports.string().optional(),
+  failureKind: external_exports.enum(["transient", "permanent"]).optional()
+});
+var hostCronSchedulerWakeRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("cron-scheduler-wake-request"),
+  automationId: nonEmptyStringSchema3
+});
+var hostOffPeakSchedulerWakeRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("off-peak-scheduler-wake-request"),
+  offPeakTaskId: external_exports.string().optional()
+});
+var hostBrowserExecuteRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("browser-execute-request"),
+  requestId: nonEmptyStringSchema3,
+  // 迁移兼容：旧 host bundle 没有 browserId/context；新 browser-client 链路始终携带。
+  browserId: nonEmptyStringSchema3.optional(),
+  browserGeneration: external_exports.number().int().nonnegative().optional(),
+  sessionId: nonEmptyStringSchema3,
+  turnId: nonEmptyStringSchema3.optional(),
+  workspaceKey: nonEmptyStringSchema3.optional(),
+  workspacePath: nonEmptyStringSchema3.optional(),
+  workspaceIdentity: nonEmptyStringSchema3.optional(),
+  remoteSessionId: nonEmptyStringSchema3.optional(),
+  clientMode: external_exports.enum(["desktop-continuous", "web-remote-replayable"]).optional(),
+  sessionContext: external_exports.enum(["live", "cached"]).optional(),
+  command: browserCommandSchema
+});
+var hostLocalMediaPreviewPathAuthorizeRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("local-media-preview-path-authorize-request"),
+  requestId: nonEmptyStringSchema3,
+  path: nonEmptyStringSchema3
+}).strict();
+var hostPluginSandboxRegisterRequestResponseSchema = external_exports.object({
+  type: external_exports.literal("plugin-sandbox-register-request"),
+  instance: mcpAppInstanceSchema,
+  requestId: nonEmptyStringSchema3,
+  workspacePath: external_exports.string().optional(),
+  workspaceIdentity: external_exports.string().optional(),
+  ownerWebContentsId: external_exports.number().int().nonnegative(),
+  sessionId: nonEmptyStringSchema3,
+  contentKind: external_exports.literal("gen-ui").optional(),
+  pluginId: nonEmptyStringSchema3.optional(),
+  // 资源所属 MCP server 运行时名：沙箱 partition 按它派生。
+  serverName: nonEmptyStringSchema3.optional(),
+  // 沙箱作用域 id（`tool:<toolCallId>` / `surface:<surfaceId>`），main 只当不透明字符串。
+  scopeId: nonEmptyStringSchema3,
+  html: external_exports.string(),
+  // MCP Apps 资源级 CSP 的四类域；与 mcp-apps 的 mcpToolUiCspSchema 同步。
+  csp: external_exports.object({
+    connectDomains: external_exports.array(external_exports.string()).optional(),
+    resourceDomains: external_exports.array(external_exports.string()).optional(),
+    frameDomains: external_exports.array(external_exports.string()).optional(),
+    baseUriDomains: external_exports.array(external_exports.string()).optional()
+  }).strict().optional(),
+  // 资源级 `_meta["quin/csp"]` 放宽项；与 mcp-apps 的 mcpAppCspRelaxationsSchema 同步。
+  cspRelaxations: external_exports.object({ unsafeEval: external_exports.boolean().optional(), wasmUnsafeEval: external_exports.boolean().optional() }).strict().optional(),
+  // 资源级 `_meta.ui.permissions`（规范四键）；与 mcp-apps 的 MCP_APPS_RESOURCE_PERMISSIONS 同步。
+  permissions: external_exports.array(external_exports.enum(["camera", "microphone", "geolocation", "clipboardWrite"])).optional(),
+  prefersBorder: external_exports.boolean().optional(),
+  // 资源级尺寸提示，main 原样放进句柄的 resourceMeta。strict schema：改 PluginSandboxRegisterRequestPayload 必须同步这里。
+  heightHint: external_exports.number().int().positive().optional(),
+  minFrameHeight: external_exports.number().int().positive().optional(),
+  showInline: external_exports.boolean().optional()
+}).strict().refine(
+  (value) => value.contentKind === "gen-ui" ? !value.pluginId && !value.serverName && !value.permissions?.length : Boolean(value.pluginId && value.serverName),
+  "Invalid sandbox provenance"
+);
+var hostProviderProvisioningSourceChangedResponseSchema = external_exports.object({
+  type: external_exports.literal("provider-provisioning-source-changed"),
+  trigger: providerProvisioningTriggerSchema.exclude(["environment-online"])
+}).strict();
+var hostProviderProvisioningExecutionResultResponseSchema = external_exports.object({
+  type: external_exports.literal("provider-provisioning-execution-result"),
+  requestId: nonEmptyStringSchema3,
+  environmentKey: nonEmptyStringSchema3,
+  status: external_exports.enum(["applied", "already-applied", "unsupported", "failed", "rollback_failed"]),
+  error: external_exports.string().optional(),
+  errorCode: providerProvisioningErrorCodeSchema.optional()
+}).strict();
+var hostResourceUsageProcessSchema = external_exports.object({
+  pid: external_exports.number().int().positive(),
+  name: nonEmptyStringSchema3,
+  category: external_exports.enum(["base", "builtin-plugin", "community-plugin"]),
+  groupKey: nonEmptyStringSchema3,
+  groupLabel: nonEmptyStringSchema3,
+  cpuPercent: external_exports.number().finite().nonnegative(),
+  memoryBytes: external_exports.number().finite().nonnegative()
+}).strict();
+var hostResourceUsageSnapshotResultResponseSchema = external_exports.object({
+  type: external_exports.literal("resource-usage-snapshot-result"),
+  requestId: nonEmptyStringSchema3,
+  sampledAt: external_exports.number().int().nonnegative(),
+  processes: external_exports.array(hostResourceUsageProcessSchema).max(1e4)
+}).strict();
+var hostResourceSampleResponseSchema = external_exports.object({
+  type: external_exports.literal("host-resource-sample"),
+  // Host 自采样本只允许 cpu / rss / heap 三项，禁止夹带 pid 等可识别维度。
+  sample: external_exports.object({
+    cpuPercent: external_exports.number().finite().nonnegative().max(1e5),
+    rssKb: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    heapUsedKb: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER)
+  }).strict()
+}).strict();
+var hostResponseMessageSchema = external_exports.discriminatedUnion("type", [
+  external_exports.object({ type: external_exports.literal("network-capture-batch"), batch: networkCaptureBatchSchema }).strict(),
+  external_exports.object({ type: external_exports.literal("database-startup-state"), state: databaseStartupStateSchema }).strict(),
+  hostResourceUsageSnapshotResultResponseSchema,
+  hostRemoteWorkspaceConnectionLogResponseSchema,
+  hostRemoteWorkspaceConnectedResponseSchema,
+  hostRemoteWorkspaceConnectFailedResponseSchema,
+  hostRemoteWorkspaceClosedResponseSchema,
+  hostLogResponseSchema,
+  hostAgentProcessSpawnedResponseSchema,
+  hostAgentProcessReadyResponseSchema,
+  hostAgentProcessExitedResponseSchema,
+  hostAgentProcessErrorResponseSchema,
+  hostAgentProcessExceptionResponseSchema,
+  hostResourceSampleResponseSchema,
+  hostAgentRunningTaskCountChangedResponseSchema,
+  hostWorkspaceRunningTaskCountChangedResponseSchema,
+  hostCuaOperationStateResponseSchema,
+  hostBroadcastEnvelopeSchema,
+  hostBroadcastClaimRequestResponseSchema,
+  hostBroadcastClaimCommitResponseSchema,
+  hostBroadcastClaimReleaseResponseSchema,
+  hostTaskRealtimePublishResponseSchema,
+  hostTaskStreamOpPublishResponseSchema,
+  hostTaskRunLeaseAcquireResponseSchema,
+  hostTaskRunLeaseReleaseResponseSchema,
+  hostTaskOwnerCommandRequestResponseSchema,
+  hostTaskOwnerCommandResultResponseSchema,
+  hostBotRemoteWorkspaceReconnectRequestResponseSchema,
+  hostBotRemoteWorkspaceConnectionStatusRequestResponseSchema,
+  hostBotRemoteWorkspaceRuntimePortRequestResponseSchema,
+  hostSessionMessageSendRequestedResponseSchema,
+  hostSessionRouteAnnounceResponseSchema,
+  hostSessionMessageDeliverResultResponseSchema,
+  hostFeedbackLogArchiveRequestResponseSchema,
+  hostBrowserExecuteRequestResponseSchema,
+  hostLocalMediaPreviewPathAuthorizeRequestResponseSchema,
+  hostPluginSandboxRegisterRequestResponseSchema,
+  hostProviderProvisioningSourceChangedResponseSchema,
+  hostProviderProvisioningExecutionResultResponseSchema,
+  hostCronRunResultResponseSchema,
+  hostOffPeakRunResultResponseSchema,
+  hostCronSchedulerWakeRequestResponseSchema,
+  hostOffPeakSchedulerWakeRequestResponseSchema
+]);
+var quinTaskPersistStatusSchema = external_exports.enum(["running", "completed", "error"]);
+var quinPromptImageAttachmentSchema = external_exports.object({
+  kind: external_exports.literal("image"),
+  filename: external_exports.string(),
+  mimeType: external_exports.string(),
+  sizeBytes: external_exports.number().int().nonnegative().optional(),
+  dataBase64: external_exports.string().optional(),
+  localPath: external_exports.string().optional()
+});
+var quinPromptVideoAttachmentSchema = external_exports.object({
+  kind: external_exports.literal("video"),
+  filename: external_exports.string(),
+  mimeType: external_exports.string(),
+  sizeBytes: external_exports.number().int().nonnegative().optional(),
+  dataBase64: external_exports.string().optional(),
+  localPath: external_exports.string().optional()
+});
+var quinPromptPdfAttachmentSchema = external_exports.object({
+  kind: external_exports.literal("pdf"),
+  filename: external_exports.string(),
+  mimeType: external_exports.string(),
+  sizeBytes: external_exports.number().int().nonnegative().optional(),
+  dataBase64: external_exports.string().optional(),
+  localPath: external_exports.string().optional()
+});
+var quinPromptFileAttachmentSchema = external_exports.object({
+  kind: external_exports.literal("file"),
+  filename: external_exports.string(),
+  mimeType: external_exports.string(),
+  sizeBytes: external_exports.number().int().nonnegative(),
+  dataBase64: external_exports.string().optional(),
+  textContent: external_exports.string().optional(),
+  localPath: external_exports.string().optional()
+});
+var quinPromptAttachmentSchema2 = external_exports.discriminatedUnion("kind", [
+  quinPromptImageAttachmentSchema,
+  quinPromptVideoAttachmentSchema,
+  quinPromptPdfAttachmentSchema,
+  quinPromptFileAttachmentSchema
+]);
+var quinPersistedToolCallSchema = external_exports.object({
+  toolName: external_exports.string().optional(),
+  title: external_exports.string().optional(),
+  kind: external_exports.string().optional(),
+  status: external_exports.enum(["completed", "failed", "denied", "stopped"]).optional(),
+  input: external_exports.unknown(),
+  output: external_exports.unknown().optional(),
+  error: external_exports.string().optional(),
+  raw: external_exports.unknown().optional(),
+  snapshotRefs: external_exports.array(
+    external_exports.object({
+      field: external_exports.enum(["input", "output", "raw"]),
+      refId: external_exports.string(),
+      hash: external_exports.string(),
+      fullBytes: external_exports.number().int().nonnegative(),
+      previewBytes: external_exports.number().int().nonnegative()
+    })
+  ).optional()
+});
+var quinPersistedMessagePartSchema = external_exports.discriminatedUnion("type", [
+  external_exports.object({ type: external_exports.literal("content"), content: external_exports.string() }),
+  external_exports.object({ type: external_exports.literal("thought"), content: external_exports.string() }),
+  external_exports.object({
+    type: external_exports.literal("tool-call"),
+    toolIndex: external_exports.number().int().nonnegative()
+  })
+]);
+var quinPersistedMessageSchema = external_exports.object({
+  id: external_exports.string().optional(),
+  role: external_exports.enum(["user", "assistant"]),
+  content: external_exports.string(),
+  timestamp: external_exports.number().int().nonnegative(),
+  model: external_exports.string().optional(),
+  characterCount: external_exports.number().int().nonnegative().optional(),
+  // assistant 历史耗时已经在服务层落盘为 durationMs，
+  // 但校验 schema 没同步，saveTask/getTaskSnapshot 解析时会把它静默剥掉，
+  // 导致新消息结束后 UI 仍然只能看到“Worked”。这里补上字段以保留持久化值。
+  durationMs: external_exports.number().int().nonnegative().optional(),
+  interrupted: external_exports.boolean().optional(),
+  feedback: external_exports.enum(["like", "dislike"]).optional(),
+  attachments: external_exports.array(quinPromptAttachmentSchema2).optional(),
+  tools: external_exports.array(quinPersistedToolCallSchema).optional(),
+  thought: external_exports.string().optional(),
+  parts: external_exports.array(quinPersistedMessagePartSchema).optional(),
+  checkpointState: external_exports.enum(["partial"]).optional(),
+  checkpointReason: external_exports.enum(["tool_completed", "part_boundary", "periodic"]).optional(),
+  checkpointUpdatedAt: external_exports.number().int().nonnegative().optional(),
+  turnIndex: external_exports.number().int().nonnegative().optional(),
+  // snapshot 按需加载依赖 bodyRefs（content/thought -> refId）定位完整内容；
+  // 若 schema 缺字段，Zod 会在解析 session 文件时静默剥离，导致“加载完整内容”功能失效。
+  bodyRefs: external_exports.array(
+    external_exports.object({
+      field: external_exports.enum(["content", "thought"]),
+      refId: external_exports.string(),
+      hash: external_exports.string(),
+      fullBytes: external_exports.number().int().nonnegative(),
+      previewBytes: external_exports.number().int().nonnegative()
+    })
+  ).optional(),
+  toolSlice: external_exports.object({
+    persistedMessageIndex: external_exports.number().int().nonnegative(),
+    totalTools: external_exports.number().int().nonnegative(),
+    startToolIndex: external_exports.number().int().nonnegative(),
+    endToolIndexExclusive: external_exports.number().int().nonnegative()
+  }).optional()
+});
+var quinTaskGoalStatusSchema = external_exports.enum(["active", "paused", "budget_limited", "complete"]);
+var quinTaskTargetChangedActionSchema = external_exports.enum([
+  "set",
+  "status_updated",
+  "cleared",
+  "usage_accounted",
+  "run_started",
+  "run_finished",
+  "summary_updated"
+]);
+var quinTaskTargetChangedSourceSchema = external_exports.enum(["command", "tool", "runtime"]);
+var quinTaskGoalSchema = external_exports.object({
+  sessionID: nonEmptyStringSchema3,
+  targetID: nonEmptyStringSchema3,
+  objective: nonEmptyStringSchema3,
+  // 2.15.0 之前的 /goal 历史任务没有写 summaryTitle。
+  // 读取 task index 老数据时要补成 null，否则整个任务列表会被运行时 schema 拒绝。
+  summaryTitle: external_exports.string().min(1).nullable().default(null),
+  status: quinTaskGoalStatusSchema,
+  tokenBudget: external_exports.number().int().positive().nullable(),
+  tokensUsed: external_exports.number().int().nonnegative(),
+  timeUsedSeconds: external_exports.number().int().nonnegative(),
+  activeInputId: nonEmptyStringSchema3.nullable().optional(),
+  activeRunStartedAtMs: external_exports.number().int().nonnegative().nullable().optional(),
+  activeRunLastSeenAtMs: external_exports.number().int().nonnegative().nullable().optional(),
+  time: external_exports.object({
+    created: external_exports.number().int().nonnegative(),
+    updated: external_exports.number().int().nonnegative()
+  })
+});
+var quinTaskGoalChangedPatchSchema = external_exports.object({
+  action: quinTaskTargetChangedActionSchema,
+  source: quinTaskTargetChangedSourceSchema,
+  target: quinTaskGoalSchema.nullable(),
+  previousTarget: quinTaskGoalSchema.nullable().optional()
+});
+var quinTaskMetaSchema = external_exports.object({
+  taskId: nonEmptyStringSchema3,
+  traceId: nonEmptyStringSchema3,
+  title: external_exports.string(),
+  titleOverridden: external_exports.boolean().optional(),
+  workspacePath: nonEmptyStringSchema3,
+  workspaceIdentity: nonEmptyStringSchema3.optional(),
+  workspacePurpose: external_exports.enum(["project", "conversation"]).optional(),
+  createdAt: external_exports.number().int().nonnegative(),
+  updatedAt: external_exports.number().int().nonnegative(),
+  mode: quinTaskModeSchema,
+  model: external_exports.string().optional(),
+  thoughtLevel: nonEmptyStringSchema3.optional(),
+  runtimeEpoch: external_exports.number().int().nonnegative().optional(),
+  // meta 直接解析自 tasks-index/旧 session 文件；历史 provider 值在此归一为 glm。
+  provider: legacyQuinProviderSchema.optional(),
+  migrationSource: quinTaskMigrationSourceSchema.optional(),
+  forkedFromTaskId: nonEmptyStringSchema3.optional(),
+  // cron automation 身份：随 meta_json 一起持久化（单一来源），同时在写入时投影到 tasks 表
+  // cron_automation_id 索引列，供按 automation 反查 session。runId 属于 automation_runs /
+  // 投递 metadata，不属于 task 表。
+  cronAutomationId: nonEmptyStringSchema3.optional(),
+  // off-peak 身份：与 cron 同款持久化策略——meta_json 单一来源 + tasks 表
+  // off_peak_task_id 索引投影列（兜底/反查）。
+  offPeakTaskId: nonEmptyStringSchema3.optional(),
+  unreadAt: external_exports.number().int().nonnegative().optional(),
+  status: quinTaskPersistStatusSchema.optional(),
+  lastError: external_exports.object({
+    code: external_exports.string().optional(),
+    detail: external_exports.string().optional(),
+    message: external_exports.string().min(1),
+    traceId: nonEmptyStringSchema3.optional(),
+    taskId: nonEmptyStringSchema3.optional(),
+    attribution: errorAttributionSchema.optional()
+  }).optional(),
+  repairState: external_exports.object({
+    claudeNativeSnapshotAssistantContentVersion: external_exports.number().int().nonnegative().optional(),
+    codexNativeSnapshotSubagentToolsVersion: external_exports.number().int().nonnegative().optional()
+  }).optional(),
+  changeSummary: external_exports.object({
+    fileCount: external_exports.number().int().nonnegative(),
+    added: external_exports.number().int().nonnegative(),
+    removed: external_exports.number().int().nonnegative(),
+    files: external_exports.array(
+      external_exports.object({
+        path: external_exports.string(),
+        added: external_exports.number().int().nonnegative(),
+        removed: external_exports.number().int().nonnegative(),
+        writeCount: external_exports.number().int().positive(),
+        lastTurnIndex: external_exports.number().int().nonnegative()
+      })
+    )
+  }).optional(),
+  target: quinTaskGoalSchema.nullable().optional()
+});
+var quinTaskSessionBindingStateSchema = external_exports.enum([
+  "idle",
+  "syncing",
+  "ready",
+  "stale",
+  "failed"
+]);
+var quinTaskSessionBindingSchema = external_exports.object({
+  // 绑定状态由 services 从持久化数据投影；旧绑定残留的历史 provider 值在此归一为 glm。
+  provider: legacyQuinProviderSchema,
+  sessionId: nonEmptyStringSchema3,
+  // 绑定锚点需要支持空 task 的 -1，所以这里不能套 nonnegative。
+  lastSyncedTurnIndex: external_exports.number().int(),
+  state: quinTaskSessionBindingStateSchema
+});
+var quinTaskIndexEntrySchema = external_exports.object({
+  workspaceHash: nonEmptyStringSchema3,
+  taskId: nonEmptyStringSchema3
+});
+var quinPinnedTasksFileSchema = external_exports.object({
+  version: external_exports.literal("1"),
+  tasks: external_exports.array(quinTaskIndexEntrySchema)
+});
+var quinPersistedFileSnapshotSchema = external_exports.object({
+  path: external_exports.string(),
+  beforeContent: external_exports.string().nullable(),
+  afterContent: external_exports.string(),
+  writeCount: external_exports.number().int().positive(),
+  contentRefs: external_exports.array(
+    external_exports.object({
+      field: external_exports.enum(["beforeContent", "afterContent"]),
+      refId: external_exports.string(),
+      hash: external_exports.string(),
+      fullBytes: external_exports.number().int().nonnegative(),
+      previewBytes: external_exports.number().int().nonnegative()
+    })
+  ).optional()
+});
+var quinPersistedFileChangeSchema = external_exports.object({
+  turnIndex: external_exports.number().int().nonnegative(),
+  snapshots: external_exports.array(quinPersistedFileSnapshotSchema),
+  fileState: external_exports.enum(["applied", "reverted"]).optional()
+});
+var quinPersistedTurnCheckpointSchema = external_exports.object({
+  turnIndex: external_exports.number().int().nonnegative(),
+  baseFileCheckpointId: nonEmptyStringSchema3,
+  resultFileCheckpointId: nonEmptyStringSchema3.optional()
+});
+var quinSessionFileSchema = external_exports.object({
+  meta: quinTaskMetaSchema,
+  messages: external_exports.array(quinPersistedMessageSchema),
+  fileChanges: external_exports.array(quinPersistedFileChangeSchema).optional(),
+  turnCheckpoints: external_exports.array(quinPersistedTurnCheckpointSchema).optional()
+});
+
+// packages/shared/src/request-security-edition/verification-policy.ts
+var requestVerificationReasons = ["model-request"];
+
+// packages/shared/src/mcp-apps/appTools.ts
+var MCP_APPS_APP_TOOLS_MAX_PER_INSTANCE = 50;
+var MCP_APPS_APP_TOOL_NAME_MAX_CHARS = 128;
+var MCP_APPS_APP_TOOL_TITLE_MAX_CHARS = 256;
+var MCP_APPS_APP_TOOL_DESCRIPTION_MAX_CHARS = 4096;
+var MCP_APPS_APP_TOOL_SCHEMA_MAX_BYTES = 64 * 1024;
+var MCP_APPS_APP_TOOL_RESULT_MAX_BYTES = 10 * 1024 * 1024;
+var MCP_APPS_APP_TOOL_ARGUMENTS_MAX_BYTES = 1024 * 1024;
+var MCP_APPS_APP_TOOL_ERROR_MESSAGE_MAX_CHARS = 4096;
+var MCP_APPS_APP_TOOL_CALL_ID_MAX_CHARS = 128;
+var utf8Bytes = (value) => new TextEncoder().encode(value).length;
+var objectSchemaSchema = external_exports.record(external_exports.string(), external_exports.unknown()).refine((value) => value.type === "object", { message: "schema type must be object" }).refine((value) => utf8Bytes(JSON.stringify(value)) <= MCP_APPS_APP_TOOL_SCHEMA_MAX_BYTES, {
+  message: "schema is too large"
+});
+var mcpAppsAppToolAnnotationsSchema = external_exports.strictObject({
+  title: external_exports.string().max(MCP_APPS_APP_TOOL_TITLE_MAX_CHARS).optional(),
+  readOnlyHint: external_exports.boolean().optional(),
+  destructiveHint: external_exports.boolean().optional(),
+  idempotentHint: external_exports.boolean().optional(),
+  openWorldHint: external_exports.boolean().optional()
+});
+var mcpAppsAppToolDescriptorSchema = external_exports.strictObject({
+  name: external_exports.string().min(1).max(MCP_APPS_APP_TOOL_NAME_MAX_CHARS),
+  title: external_exports.string().max(MCP_APPS_APP_TOOL_TITLE_MAX_CHARS).optional(),
+  description: external_exports.string().max(MCP_APPS_APP_TOOL_DESCRIPTION_MAX_CHARS).optional(),
+  inputSchema: objectSchemaSchema,
+  outputSchema: objectSchemaSchema.optional(),
+  annotations: mcpAppsAppToolAnnotationsSchema.optional()
+});
+var mcpAppsAppToolCallResultSchema = external_exports.object({
+  content: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())),
+  structuredContent: external_exports.unknown().optional(),
+  isError: external_exports.boolean().optional(),
+  _meta: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+});
+
+// packages/shared/src/mcp-apps/sampling.ts
+var MCP_APPS_SAMPLING_MAX_BYTES = 8 * 1024 * 1024;
+var MCP_APPS_SAMPLING_MAX_BLOCKS = 64;
+var utf8Bytes2 = (text2) => new TextEncoder().encode(text2).byteLength;
+var annotations = external_exports.object({
+  audience: external_exports.array(external_exports.enum(["user", "assistant"])).optional(),
+  priority: external_exports.number().min(0).max(1).optional(),
+  lastModified: external_exports.string().optional()
+}).strict().optional();
+var samplingBlockSchema = external_exports.discriminatedUnion("type", [
+  external_exports.object({
+    type: external_exports.literal("text"),
+    text: external_exports.string().max(MCP_APPS_SAMPLING_MAX_BYTES),
+    annotations,
+    _meta: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+  }).strict(),
+  external_exports.object({
+    type: external_exports.literal("image"),
+    mimeType: external_exports.enum(MCP_APPS_IMAGE_MIME_TYPES),
+    data: external_exports.string().min(1).max(Math.ceil(MCP_APPS_IMAGE_MAX_BYTES / 3) * 4).refine((data) => data.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(data)).refine((data) => decodedBytes(data) <= MCP_APPS_IMAGE_MAX_BYTES),
+    annotations,
+    _meta: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+  }).strict()
+]);
+var priority = external_exports.number().min(0).max(1).optional();
+var mcpAppsSamplingParamsSchema = external_exports.object({
+  messages: external_exports.array(
+    external_exports.object({
+      role: external_exports.enum(["user", "assistant"]),
+      content: external_exports.union([
+        samplingBlockSchema,
+        external_exports.array(samplingBlockSchema).min(1).max(MCP_APPS_SAMPLING_MAX_BLOCKS)
+      ])
+    }).strict()
+  ).min(1).max(MCP_APPS_SAMPLING_MAX_BLOCKS),
+  systemPrompt: external_exports.string().max(MCP_APPS_SAMPLING_MAX_BYTES).optional(),
+  maxTokens: external_exports.number().int().positive().safe(),
+  includeContext: external_exports.literal("none").optional(),
+  modelPreferences: external_exports.object({
+    hints: external_exports.array(external_exports.object({ name: external_exports.string().max(256).optional() }).strict()).max(16).optional(),
+    costPriority: priority,
+    speedPriority: priority,
+    intelligencePriority: priority
+  }).strict().optional(),
+  metadata: external_exports.record(external_exports.string(), external_exports.unknown()).optional(),
+  _meta: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict().superRefine((params, ctx) => {
+  const blocks = params.messages.flatMap(
+    (message) => Array.isArray(message.content) ? message.content : [message.content]
+  );
+  let bytes = utf8Bytes2(params.systemPrompt ?? "");
+  for (const block of blocks)
+    bytes += block.type === "image" ? decodedBytes(block.data) : utf8Bytes2(block.text);
+  const metadataBytes = utf8Bytes2(
+    JSON.stringify({
+      metadata: params.metadata,
+      _meta: params._meta,
+      blockMetadata: blocks.map((b) => ({ _meta: b._meta, annotations: b.annotations }))
+    })
+  );
+  if (blocks.length > MCP_APPS_SAMPLING_MAX_BLOCKS || bytes + metadataBytes > MCP_APPS_SAMPLING_MAX_BYTES)
+    ctx.addIssue({ code: "custom", message: "Sampling content exceeds host limits" });
+});
+function decodedBytes(data) {
+  return data.length * 3 / 4 - (data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0);
+}
+var mcpAppsSamplingResultSchema = external_exports.object({
+  role: external_exports.literal("assistant"),
+  model: external_exports.string().min(1),
+  content: external_exports.object({ type: external_exports.literal("text"), text: external_exports.string().max(MCP_APPS_SAMPLING_MAX_BYTES) }).strict(),
+  stopReason: external_exports.string().min(1)
+}).strict();
+
+// packages/shared/src/account-provider-state.ts
+var accountProviderUnavailableReasonSchema = external_exports.enum([
+  "not-authenticated",
+  "not-connected",
+  "credential-failed",
+  "not-entitled"
+]);
 
 // packages/shared/src/model-pricing.ts
 var nonNegativeAmount = external_exports.number().finite().nonnegative();
@@ -23597,8 +27387,6 @@ var Parser = class {
     this.tokens = tokens;
     this.variableName = variableName;
   }
-  tokens;
-  variableName;
   #index = 0;
   parse() {
     const expression = this.parseConditional();
@@ -24010,28 +27798,6 @@ var modelConfigDataSchema = external_exports.object({
   pricing: capabilityPricingDataSchema.nullable().optional()
 }).strict();
 
-// packages/shared/src/account-provider-state.ts
-var accountProviderUnavailableReasonSchema = external_exports.enum([
-  "not-authenticated",
-  "not-connected",
-  "credential-failed",
-  "not-entitled"
-]);
-
-// packages/shared/src/model-execution.ts
-var modelExecutionSchema = external_exports.object({
-  memoryExtraction: external_exports.literal("skip").optional(),
-  selectionScope: external_exports.literal("execution"),
-  requestAuth: external_exports.object({
-    apiKey: external_exports.string().min(1).optional(),
-    headers: external_exports.record(external_exports.string().min(1), external_exports.string().min(1)).optional()
-  }).strict().optional(),
-  subagents: external_exports.object({
-    foregroundModel: external_exports.literal("submission"),
-    background: external_exports.literal("deny")
-  }).strict().optional()
-}).strict();
-
 // packages/shared/src/usage-stats.ts
 var APP_USAGE_RANGES = ["all", "7d", "30d"];
 var appUsageFavoriteModelSchema = external_exports.object({
@@ -24157,703 +27923,24 @@ var appUsageSnapshotSchema = external_exports.object({
   media: external_exports.array(appUsageMediaUsageSchema)
 });
 
-// packages/shared/src/wslUserValidation.ts
-var WSL_USER_MAX_LENGTH = 64;
-function isValidWslUser(value) {
-  const user = value.trim();
-  return user.length > 0 && user.length <= WSL_USER_MAX_LENGTH && !containsControlCharacter(user) && !user.includes(":") && !user.includes("/") && !user.includes("\\");
-}
-function containsControlCharacter(value) {
-  for (const char of value) {
-    const codePoint = char.codePointAt(0) ?? 0;
-    if (codePoint < 32 || codePoint === 127) {
-      return true;
-    }
-  }
-  return false;
-}
-var wslUserSchema = external_exports.string().trim().max(WSL_USER_MAX_LENGTH).refine((value) => value.length === 0 || isValidWslUser(value), {
-  message: "Invalid WSL user"
+// packages/shared/src/background-bash-output.ts
+var BACKGROUND_BASH_OUTPUT_MAX_BYTES = 8192;
+var backgroundBashOutputSchema = external_exports.strictObject({
+  kind: external_exports.literal("output"),
+  workId: external_exports.string().min(1),
+  status: external_exports.enum(["running", "completed", "failed", "timed_out", "cancelled", "spawn_error"]),
+  output: external_exports.string().max(BACKGROUND_BASH_OUTPUT_MAX_BYTES),
+  truncated: external_exports.boolean(),
+  outputPath: external_exports.string().min(1)
 });
-
-// packages/shared/src/quinEndpoint.ts
-var DEFAULT_BIGMODEL_API_ORIGIN = "https://bigmodel.cn";
-function pickProductEndpointEnv(env) {
-  const keys = [
-    "QUIN_BASE_URL",
-    "QUIN_ENDPOINT_ORIGIN",
-    "BIGMODEL_API_BASE_URL",
-    // 业务网关基址由部署方指向自己的实例；官方 OAuth / 官方业务域名的键已随 D3 删除。
-    "QUIN_BUSINESS_BASE_URL"
-  ];
-  return Object.fromEntries(
-    keys.flatMap((key) => env[key]?.trim() ? [[key, env[key].trim()]] : [])
-  );
-}
-function readProductEndpointEnv() {
-  return {
-    ...typeof __QUIN_ENDPOINT_ENV__ === "undefined" ? {} : __QUIN_ENDPOINT_ENV__,
-    ...pickProductEndpointEnv(typeof process === "undefined" ? {} : process.env)
-  };
-}
-function readRuntimeEnvValue(env, key) {
-  const value = env[key]?.trim();
-  return value ? value : void 0;
-}
-function normalizeQuinEndpointOrigin(value) {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    throw new Error("Quin endpoint origin is empty");
-  }
-  const parsed = new URL(trimmed);
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw new Error("Quin endpoint origin must use http or https");
-  }
-  return parsed.origin;
-}
-function resolveBigModelApiOrigin(env = readProductEndpointEnv()) {
-  return normalizeQuinEndpointOrigin(
-    readRuntimeEnvValue(env, "BIGMODEL_API_BASE_URL") ?? DEFAULT_BIGMODEL_API_ORIGIN
-  );
-}
-function buildBigModelApiUrl(env = readProductEndpointEnv(), path) {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${resolveBigModelApiOrigin(env)}${normalizedPath}`;
-}
-function buildBigModelCodingPlanTeamManageUrl(env = readProductEndpointEnv()) {
-  return buildBigModelApiUrl(env, "/coding-plan/team/plans");
-}
-
-// packages/shared/src/usage-budget.ts
-var USAGE_BUDGET_ACTIONS = ["warn", "block"];
-var usageBudgetEntrySchema = external_exports.object({
-  /** 金额上限（正数；单位与价格表一致）。 */
-  limit: external_exports.number().finite().positive(),
-  /** 达到多少比例开始提醒；缺省 0.8。 */
-  warnRatio: external_exports.number().min(0.1).max(1).optional(),
-  /** `warn` = 只提醒；`block` = 超限后拒绝新的模型调用（运行时落地见 FR-10.6 的阻断半）。 */
-  action: external_exports.enum(USAGE_BUDGET_ACTIONS).optional()
-}).strict();
-var usageBudgetSettingsSchema = external_exports.object({
-  day: usageBudgetEntrySchema.optional(),
-  month: usageBudgetEntrySchema.optional(),
-  session: usageBudgetEntrySchema.optional()
-}).strict();
-
-// packages/shared/src/usage-routing.ts
-var CAPABILITY_ROUTING_STRATEGIES = [
-  "local-first",
-  "cheapest",
-  "fastest",
-  "fixed"
-];
-var capabilityRoutingStrategySchema = external_exports.enum(CAPABILITY_ROUTING_STRATEGIES);
-var usageRoutingSettingsSchema = external_exports.object({ strategy: capabilityRoutingStrategySchema }).strict();
-
-// packages/shared/src/image-safety-settings.ts
-var imageSafetySettingsSchema = external_exports.object({
-  /** 是否在保存产物之前做内容过滤。默认关闭（结构体缺席即关闭）。 */
-  enabled: external_exports.boolean(),
-  /**
-   * 本地审核服务地址。协议见 `@quin/shared` 的 `IMAGE_SAFETY_CLASSIFIER_*`：
-   * `POST <url>` 收 `{ imageBase64, mimeType }`，回 `{ blocked, reason?, score? }`。
-   * 故意只支持这一种**我们自己定义的**形状：与其猜某个厂商的端点格式，
-   * 不如让任何本地服务用 20 行适配。
-   */
-  classifierUrl: external_exports.string().trim().min(1).optional(),
-  /** 判定阈值（0–1）：`score >= threshold` 视为拦截。缺省 `0.5`。 */
-  threshold: external_exports.number().min(0).max(1).optional()
-}).strict();
-
-// packages/shared/src/sandbox.ts
-var SANDBOX_PRESET_NAMES = [
-  /** 不设任何限制（默认之外的显式选择）。 */
-  "none",
-  /** 允许写工作区。 */
-  "workspace-write",
-  /** 只读：声明会写的工具在工具级被拒。 */
-  "read-only",
-  /** 拒绝出网（**今天没有 OS 级强制**，见沙箱后端能力报告）。 */
-  "network-deny",
-  /** 只读 + 禁网 + 禁进程（后两轴今天同样没有强制）。 */
-  "strict"
-];
-var sandboxPresetNameSchema = external_exports.enum(SANDBOX_PRESET_NAMES);
-var sandboxSettingsSchema = external_exports.object({
-  presets: external_exports.array(sandboxPresetNameSchema),
-  /**
-   * OS 级沙箱（PRD-Quin-Work.md FR-6.2）：**默认关闭**。
-   *
-   * 开启后的语义（不是"多一层检查"，而是换一个工作区）：会话在**沙箱工作副本**里干活——
-   * 副本被递归打上低完整性标签，命令以受限令牌运行、写不了副本之外的东西。
-   * 代价要写清楚：改动留在副本里，**不会自动合并回原工作区**。
-   */
-  osEnabled: external_exports.boolean().optional()
-}).strict();
-
-// packages/shared/src/validationAppSettings.ts
-var appSettingsOccupationSchema = external_exports.enum([
-  "office",
-  "developer",
-  "independent",
-  "infrastructure",
-  "product",
-  "design",
-  "student",
-  "creator",
-  "operations",
-  "marketing",
-  "finance",
-  "accounting",
-  "legal",
-  "other"
-]);
-var nonEmptyStringSchema2 = external_exports.string().trim().min(1);
-var localeSchema = external_exports.enum(["zh-CN", "en-US"]);
-var localePreferenceSchema = external_exports.enum(["system", "zh-CN", "en-US"]);
-var quinInteractionBehaviorSchema = external_exports.enum(["queue", "guide"]);
-var electronReleaseChannelSchema = external_exports.enum(["stable", "preview"]);
-var desktopZoomLevelSchema = external_exports.number().int().min(-3).max(5);
-var desktopWindowSizeSchema = external_exports.object({
-  width: external_exports.number().int().min(480),
-  height: external_exports.number().int().min(640),
-  maximized: external_exports.boolean()
-});
-var integratedTerminalShellSelectionSchema = external_exports.discriminatedUnion("mode", [
-  external_exports.object({
-    mode: external_exports.literal("auto")
-  }),
-  external_exports.object({
-    mode: external_exports.literal("shell"),
-    dialect: external_exports.enum(["cmd", "git-bash"]),
-    id: nonEmptyStringSchema2,
-    label: nonEmptyStringSchema2,
-    path: nonEmptyStringSchema2
+var backgroundBashOutputResultSchema = external_exports.union([
+  backgroundBashOutputSchema,
+  external_exports.strictObject({
+    kind: external_exports.enum(["unavailable", "unsupported", "read_failed"]),
+    workId: external_exports.string().min(1),
+    code: external_exports.string().optional()
   })
 ]);
-var providerFamilyDomainSchema = external_exports.enum(["zai", "bigmodel"]);
-var postUpdateReleaseNotesPayloadSchema = external_exports.object({
-  version: nonEmptyStringSchema2,
-  title: nonEmptyStringSchema2,
-  markdown: nonEmptyStringSchema2,
-  releaseDate: nonEmptyStringSchema2.optional(),
-  releaseNotesByLocale: external_exports.partialRecord(
-    localeSchema,
-    external_exports.object({ title: nonEmptyStringSchema2, markdown: nonEmptyStringSchema2 })
-  ).optional()
-});
-var skippedElectronUpdateVersionsSchema = external_exports.partialRecord(electronReleaseChannelSchema, nonEmptyStringSchema2).default({});
-var remoteWorkspaceTargetSchema = external_exports.discriminatedUnion("kind", [
-  external_exports.object({
-    kind: external_exports.literal("ssh"),
-    host: nonEmptyStringSchema2,
-    port: external_exports.number().int().positive().max(65535).optional(),
-    username: nonEmptyStringSchema2,
-    sshConfigAlias: nonEmptyStringSchema2.optional(),
-    privateKeyPath: external_exports.string().optional(),
-    assetInstallMode: external_exports.enum(REMOTE_ASSET_INSTALL_MODES).optional(),
-    resourcePackages: external_exports.object({
-      selectedPackageIds: external_exports.array(external_exports.string().refine(isKnownRemoteResourcePackageId)).optional()
-    }).optional(),
-    passwordCredentialKey: nonEmptyStringSchema2.optional(),
-    privateKeyPassphraseCredentialKey: nonEmptyStringSchema2.optional()
-  }),
-  external_exports.object({
-    kind: external_exports.literal("wsl"),
-    distro: external_exports.string().optional(),
-    // 远程历史重连会直接使用 settings 中的 WSL user，必须和连接入口共用校验，避免绕过 UI 后污染 identity/日志。
-    user: wslUserSchema.optional()
-  }),
-  external_exports.object({
-    kind: external_exports.literal("docker"),
-    container: nonEmptyStringSchema2
-  })
-]);
-var appWorkspaceSessionEntrySchema = external_exports.discriminatedUnion("kind", [
-  external_exports.object({
-    kind: external_exports.literal("local"),
-    workspacePath: nonEmptyStringSchema2,
-    workspacePurpose: external_exports.enum(["project", "conversation"]).default("project")
-  }),
-  external_exports.object({
-    kind: external_exports.literal("remote"),
-    workspacePath: nonEmptyStringSchema2,
-    localWorkspacePath: nonEmptyStringSchema2.optional(),
-    workspaceIdentity: nonEmptyStringSchema2.optional(),
-    target: remoteWorkspaceTargetSchema,
-    lastOpenedAt: external_exports.number().int().nonnegative(),
-    lastConnectionStatus: external_exports.enum(["connected", "failed"]),
-    lastConnectionError: external_exports.string().optional()
-  })
-]);
-var quinEndpointOriginSchema = external_exports.preprocess((value) => {
-  if (typeof value !== "string") {
-    return void 0;
-  }
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return void 0;
-  }
-  try {
-    return normalizeQuinEndpointOrigin(trimmed);
-  } catch {
-    return void 0;
-  }
-}, external_exports.string().optional());
-function sanitizeQuinEndpointOrigin(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  const raw = value;
-  if (!("quinEndpointOrigin" in raw)) {
-    return value;
-  }
-  const parsed = quinEndpointOriginSchema.safeParse(raw.quinEndpointOrigin);
-  if (parsed.success && typeof parsed.data === "string") {
-    return { ...raw, quinEndpointOrigin: parsed.data };
-  }
-  const { quinEndpointOrigin: _quinEndpointOrigin, ...next } = raw;
-  return next;
-}
-function sanitizeDesktopWindowSize(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  const raw = value;
-  if (!("desktopWindowSize" in raw)) {
-    return value;
-  }
-  const parsed = desktopWindowSizeSchema.safeParse(raw.desktopWindowSize);
-  if (parsed.success) {
-    return value;
-  }
-  const { desktopWindowSize: _desktopWindowSize, ...next } = raw;
-  return next;
-}
-function sanitizeEmbeddedBrowserViewportPreference(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  const raw = value;
-  if (!("embeddedBrowserViewportPreference" in raw)) {
-    return value;
-  }
-  const parsed = embeddedBrowserViewportPreferenceSchema.safeParse(
-    raw.embeddedBrowserViewportPreference
-  );
-  if (parsed.success) {
-    return value;
-  }
-  const { embeddedBrowserViewportPreference: _embeddedBrowserViewportPreference, ...next } = raw;
-  return next;
-}
-function migrateCloseToTrayOnWindowsDefault(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  const raw = value;
-  if (raw.closeToTrayOnWindowsMigrationInitialized === true) {
-    return value;
-  }
-  return {
-    ...raw,
-    // 初始化原因：旧版会把默认 false 和用户手动关闭都保存成同一个值，无法可靠区分。
-    // 本版本统一开启一次；写入迁移标记后，后续再按用户明确选择保留 true/false。
-    closeToTrayOnWindows: true,
-    closeToTrayOnWindowsMigrationInitialized: true
-  };
-}
-function migrateMessageStreamShowReasoningDefault(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  const raw = value;
-  if (raw.messageStreamShowReasoningMigrationInitialized === true) {
-    return value;
-  }
-  return {
-    ...raw,
-    // 初始化原因：旧版会把默认 false 和用户手动关闭都保存成同一个值，无法可靠区分。
-    // 本版本统一开启一次；写入迁移标记后，后续再按用户明确选择保留 true/false。
-    messageStreamShowReasoning: true,
-    messageStreamShowReasoningMigrationInitialized: true
-  };
-}
-function migrateLegacyLocalePreference(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  const raw = value;
-  if ("localePreference" in raw || !("locale" in raw)) {
-    return value;
-  }
-  const parsedLocale = localeSchema.safeParse(raw.locale);
-  if (!parsedLocale.success) {
-    return value;
-  }
-  return {
-    ...raw,
-    // 旧 setting.json 只有 locale，无法区分“用户显式选择 zh-CN”和“默认值 zh-CN”。
-    // 对已经落盘的旧配置保留原 locale 作为显式偏好，避免升级后误切到 system。
-    localePreference: parsedLocale.data
-  };
-}
-var legacyRemoteWorkspaceHistoryEntrySchema = external_exports.object({
-  id: nonEmptyStringSchema2,
-  workspacePath: nonEmptyStringSchema2,
-  localWorkspacePath: nonEmptyStringSchema2.optional(),
-  workspaceIdentity: nonEmptyStringSchema2.optional(),
-  target: remoteWorkspaceTargetSchema,
-  lastOpenedAt: external_exports.number().int().nonnegative(),
-  lastConnectionStatus: external_exports.enum(["connected", "failed"]),
-  lastConnectionError: external_exports.string().optional()
-});
-function stripHistoricalRemoteResourcePackages(target) {
-  if (!target || typeof target !== "object" || Array.isArray(target)) {
-    return target;
-  }
-  const rawTarget = target;
-  if (rawTarget.kind !== "ssh" || !("resourcePackages" in rawTarget)) {
-    return target;
-  }
-  const { resourcePackages: _resourcePackages, ...nextTarget } = rawTarget;
-  return nextTarget;
-}
-function migrateLegacyWorkspaceSession(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  const raw = value;
-  const migrated = { ...raw };
-  const lastWorkspaceSession = Array.isArray(raw.lastWorkspaceSession) ? raw.lastWorkspaceSession : [];
-  const hasLegacyRemoteEntries = lastWorkspaceSession.some((entry) => {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      return false;
-    }
-    return "historyId" in entry;
-  });
-  const legacyRemoteHistory = Array.isArray(raw.remoteWorkspaceHistory) ? raw.remoteWorkspaceHistory : [];
-  const legacyRemoteHistoryById = new Map(
-    legacyRemoteHistory.flatMap((entry) => {
-      const sanitizedEntry = entry && typeof entry === "object" && !Array.isArray(entry) ? {
-        ...entry,
-        // 更老的 remoteWorkspaceHistory 可能保存了已退役资源包 ID。
-        // 先剥离历史选择再走 schema，避免迁移阶段误删整条远程历史。
-        target: stripHistoricalRemoteResourcePackages(
-          entry.target
-        )
-      } : entry;
-      const parsed = legacyRemoteWorkspaceHistoryEntrySchema.safeParse(sanitizedEntry);
-      return parsed.success ? [[parsed.data.id, parsed.data]] : [];
-    })
-  );
-  const migratedWorkspaceSessionEntries = lastWorkspaceSession.length > 0 ? lastWorkspaceSession.flatMap((entry) => {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      return [];
-    }
-    const rawEntry = entry;
-    if (rawEntry.kind === "local" && typeof rawEntry.workspacePath === "string") {
-      return [
-        {
-          kind: "local",
-          workspacePath: rawEntry.workspacePath,
-          workspacePurpose: rawEntry.workspacePurpose === "conversation" ? "conversation" : "project"
-        }
-      ];
-    }
-    if (rawEntry.kind === "remote") {
-      if (typeof rawEntry.workspacePath === "string" && rawEntry.target) {
-        return [
-          {
-            ...rawEntry,
-            target: stripHistoricalRemoteResourcePackages(rawEntry.target)
-          }
-        ];
-      }
-      if (typeof rawEntry.historyId === "string") {
-        const legacyRemoteEntry = legacyRemoteHistoryById.get(rawEntry.historyId);
-        return legacyRemoteEntry ? [
-          {
-            kind: "remote",
-            workspacePath: legacyRemoteEntry.workspacePath,
-            ...legacyRemoteEntry.localWorkspacePath ? { localWorkspacePath: legacyRemoteEntry.localWorkspacePath } : {},
-            ...legacyRemoteEntry.workspaceIdentity ? { workspaceIdentity: legacyRemoteEntry.workspaceIdentity } : {},
-            target: stripHistoricalRemoteResourcePackages(legacyRemoteEntry.target),
-            lastOpenedAt: legacyRemoteEntry.lastOpenedAt,
-            lastConnectionStatus: legacyRemoteEntry.lastConnectionStatus,
-            ...legacyRemoteEntry.lastConnectionError ? { lastConnectionError: legacyRemoteEntry.lastConnectionError } : {}
-          }
-        ] : [];
-      }
-    }
-    return [];
-  }) : [];
-  const migratedLegacyLocalEntries = Array.isArray(raw.lastOpenTabs) ? raw.lastOpenTabs.flatMap(
-    (workspacePath) => typeof workspacePath === "string" ? [
-      {
-        kind: "local",
-        workspacePath,
-        workspacePurpose: "project"
-      }
-    ] : []
-  ) : [];
-  const existingLocalWorkspacePaths = new Set(
-    migratedWorkspaceSessionEntries.flatMap(
-      (entry) => entry.kind === "local" && typeof entry.workspacePath === "string" ? [entry.workspacePath] : []
-    )
-  );
-  const nextWorkspaceSession = [
-    ...migratedWorkspaceSessionEntries,
-    ...migratedLegacyLocalEntries.filter(
-      (entry) => !existingLocalWorkspacePaths.has(entry.workspacePath)
-    )
-  ];
-  if (nextWorkspaceSession.length > 0 || hasLegacyRemoteEntries || Array.isArray(raw.lastOpenTabs)) {
-    migrated.lastWorkspaceSession = nextWorkspaceSession;
-  }
-  delete migrated.lastOpenTabs;
-  delete migrated.remoteWorkspaceHistory;
-  return migrated;
-}
-var cuaAppGrantSchema = external_exports.object({
-  exePath: nonEmptyStringSchema2,
-  name: external_exports.string().trim().max(120).optional(),
-  allowedAtMs: external_exports.number().int().nonnegative().optional(),
-  /** 授权到期时间；缺省 = 不限期（由用户在设置里撤销）。 */
-  expiresAtMs: external_exports.number().int().nonnegative().optional()
-}).strict();
-var cuaAppGrantsSchema = external_exports.array(cuaAppGrantSchema).max(200).optional();
-var selfHostedEntitlementSchema = external_exports.object({
-  baseUrl: external_exports.string().trim().max(2048).optional(),
-  token: external_exports.string().trim().max(4096).optional()
-}).strict().optional();
-var personaSettingsSchema = external_exports.object({
-  assistantName: nonEmptyStringSchema2.optional(),
-  userName: nonEmptyStringSchema2.optional(),
-  tone: external_exports.enum(["concise", "formal", "neutral", "playful", "warm"]).optional(),
-  autonomy: external_exports.enum(["act-first", "ask-first", "balanced"]).optional()
-}).strict().optional();
-var voiceSettingsSchema = external_exports.object({
-  sttProviderId: nonEmptyStringSchema2.optional(),
-  // ISO-639-1；上限与协议侧的 language 字段一致（2..16）。
-  sttLanguage: external_exports.string().trim().min(2).max(16).optional(),
-  ttsProviderId: nonEmptyStringSchema2.optional(),
-  ttsVoice: nonEmptyStringSchema2.optional(),
-  // 语速边界与 `v4SpeakTextPayloadSchema` 一致（0.25–4）。
-  ttsSpeed: external_exports.number().min(0.25).max(4).optional()
-}).strict().optional();
-var appSettingsObjectSchema = external_exports.object({
-  recentProjects: external_exports.array(external_exports.string()).default([]),
-  locale: localeSchema.default("zh-CN"),
-  // 快捷键用户覆盖（语义校验在 ui/src/shortcuts 生效表阶段容错，schema 只管形状）
-  shortcutBindings: external_exports.record(external_exports.string(), external_exports.array(external_exports.string())).optional(),
-  localePreference: localePreferenceSchema.default("system"),
-  terminalInheritSystemProfile: external_exports.boolean().default(true),
-  terminalFontFamily: nonEmptyStringSchema2.optional(),
-  integratedTerminalShell: integratedTerminalShellSelectionSchema.optional(),
-  httpProxy: nonEmptyStringSchema2.optional(),
-  httpProxyNoProxy: nonEmptyStringSchema2.optional(),
-  httpProxyCaCertPath: nonEmptyStringSchema2.optional(),
-  // FR-3.5：离线模式默认关闭；打开后只允许本机与白名单出网。
-  offlineMode: external_exports.boolean().default(false),
-  networkAllowlist: nonEmptyStringSchema2.optional(),
-  // FR-3.6：遥测默认关闭。
-  telemetryEnabled: external_exports.boolean().default(false),
-  // 称呼与身份（N7）：缺省没有配置。
-  persona: personaSettingsSchema,
-  /** Computer Use 逐应用授权（FR-7.6）：缺省 = 没有任何应用被允许（写动作会被拒）。 */
-  cuaAppGrants: cuaAppGrantsSchema,
-  selfHostedEntitlement: selfHostedEntitlementSchema,
-  /**
-   * 选中的插件人设（FR-19.18）：`<pluginId>:<名字>`；空串表示跟随身份文件。
-   *
-   * 必须出现在**两处** schema 里（完整设置与 patch）：zod 会剥掉未声明的键，
-   * 漏一处就是"选了没用"或"存不住"。
-   */
-  outputStyleRef: nonEmptyStringSchema2.optional(),
-  // 语音设置（FR-14）：缺省没有配置 = 自动选 provider、自动判语言。
-  voice: voiceSettingsSchema,
-  /** 用量预算与告警（FR-10.6）：同样必须出现在两处 schema 里，否则"设了不生效"。 */
-  usageBudget: usageBudgetSettingsSchema.optional(),
-  /** 路由策略（FR-10.7）：与预算同一条搬运路径，同样必须两处都有。 */
-  usageRouting: usageRoutingSettingsSchema.optional(),
-  /** 本地生成内容过滤（FR-15.10）：同样必须两处都有。 */
-  imageSafety: imageSafetySettingsSchema.optional(),
-  /**
-   * 沙箱档位（FR-6.5）：设置与 agent 配置同样分属两个文件，靠 personaSync 搬运。
-   * 名字取自 `@quin/shared` 的同一份词典——两处各写一遍名字的后果是
-   * "设置里能选、agent 侧不认识 → 静默忽略"，用户以为设了其实没设。
-   */
-  sandbox: sandboxSettingsSchema.optional(),
-  embeddedBrowserAllowInsecureCertificates: external_exports.boolean().default(false),
-  embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.default(
-    DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE
-  ),
-  // 输入框电脑操作入口改为默认不展示，设置项保留、默认关闭。
-  // default 只对缺省字段生效，显式存过 false 的用户仍保持展示。
-  computerUseComposerEntryHidden: external_exports.boolean().default(true),
-  taskAutoArchiveEnabled: external_exports.boolean().default(false),
-  taskAutoArchiveOlderThanDays: external_exports.number().int().positive().max(365).default(7),
-  closeToTrayOnWindows: external_exports.boolean().default(true),
-  closeToTrayOnWindowsMigrationInitialized: external_exports.boolean().default(true),
-  keepAwakeWhileRunning: external_exports.boolean().default(false),
-  desktopZoomLevel: desktopZoomLevelSchema.optional(),
-  desktopWindowSize: desktopWindowSizeSchema.optional(),
-  desktopChromiumHardwareAccelerationEnabled: external_exports.boolean().default(true),
-  messageStreamShowReasoning: external_exports.boolean().default(true),
-  messageStreamShowReasoningMigrationInitialized: external_exports.boolean().default(true),
-  messageStreamShowTodos: external_exports.boolean().default(false),
-  toolGroupingExploreEnabled: external_exports.boolean().default(true),
-  toolGroupingTerminalEnabled: external_exports.boolean().default(true),
-  toolGroupingChangesEnabled: external_exports.boolean().default(false),
-  quinInteractionBehavior: quinInteractionBehaviorSchema.default("queue"),
-  askUserQuestionAutoResolutionEnabled: external_exports.boolean().default(true),
-  modelIoPersistEnabled: external_exports.boolean().default(false),
-  modelIoFullRetentionEnabled: external_exports.boolean().default(false),
-  startPlanRecommendationDismissed: external_exports.boolean().default(false),
-  providerFamilyConnectionSelections: providerFamilyConnectionSelectionSettingsSchema.default({}),
-  providerFamilyDomain: providerFamilyDomainSchema.optional(),
-  providerFamilyDomainUpdatedAt: external_exports.number().int().nonnegative().optional(),
-  providerFamilyDomainMigrated: external_exports.boolean().default(false),
-  nativeSearchEnhancementsEnabled: external_exports.boolean().default(true),
-  onboardingOccupation: appSettingsOccupationSchema.nullish(),
-  proactiveSuggestionsEnabled: external_exports.boolean().optional(),
-  // FR-18.M7：与 CLI 统一为默认开启（CLI 侧 `features.memory ?? true`）。
-  // 用户仍可在设置里关掉；引导页会先问一次并解释成本。
-  memoryEnabled: external_exports.boolean().default(true),
-  /**
-   * 记忆生命周期巡检的间隔（小时）。`0` = 关闭。
-   *
-   * 默认 24 小时：巡检**只写报告与留痕、绝不删除**（N3 默认人工审批），
-   * 所以默认开着是可接受的；不想让它跑的人把这里设成 0。
-   */
-  memorySweepIntervalHours: external_exports.number().int().min(0).max(720).default(24),
-  /**
-   * 自动进化周期（小时，FR-18.E9/E11）：0 = 关闭。默认每周——
-   * 进化的产物是资产修订，日更只会把审批队列变成负担；用户随时能关。
-   */
-  evolutionAutoCycleIntervalHours: external_exports.number().int().min(0).max(720).default(168),
-  lastWorkspaceSession: external_exports.array(appWorkspaceSessionEntrySchema).default([]),
-  lastActiveTabIndex: external_exports.number().int().nonnegative().default(0),
-  lastActiveTaskByWorkspace: external_exports.record(external_exports.string(), external_exports.string()).optional(),
-  dataBaseDir: external_exports.string().trim().min(1).optional(),
-  pendingPostUpdateReleaseNotes: postUpdateReleaseNotesPayloadSchema.optional(),
-  receivePreviewUpdates: external_exports.boolean().default(false),
-  autoDownloadAndInstallUpdates: external_exports.boolean().default(false),
-  skippedElectronUpdateVersions: skippedElectronUpdateVersionsSchema,
-  settingsSyncFirstRunPromptHandled: external_exports.boolean().optional(),
-  quinEndpointOrigin: quinEndpointOriginSchema.optional()
-});
-var appSettingsSchema = external_exports.preprocess(
-  (value) => sanitizeEmbeddedBrowserViewportPreference(
-    sanitizeDesktopWindowSize(
-      migrateMessageStreamShowReasoningDefault(
-        migrateCloseToTrayOnWindowsDefault(
-          migrateLegacyLocalePreference(
-            sanitizeQuinEndpointOrigin(migrateLegacyWorkspaceSession(value))
-          )
-        )
-      )
-    )
-  ),
-  appSettingsObjectSchema
-);
-var appSettingsPatchSchema = external_exports.object({
-  recentProjects: external_exports.array(external_exports.string()).optional(),
-  locale: localeSchema.optional(),
-  shortcutBindings: external_exports.record(external_exports.string(), external_exports.array(external_exports.string())).optional(),
-  localePreference: localePreferenceSchema.optional(),
-  terminalInheritSystemProfile: external_exports.boolean().optional(),
-  terminalFontFamily: nonEmptyStringSchema2.optional(),
-  integratedTerminalShell: integratedTerminalShellSelectionSchema.optional(),
-  httpProxy: nonEmptyStringSchema2.optional(),
-  httpProxyNoProxy: nonEmptyStringSchema2.optional(),
-  httpProxyCaCertPath: nonEmptyStringSchema2.optional(),
-  offlineMode: external_exports.boolean().optional(),
-  networkAllowlist: nonEmptyStringSchema2.optional(),
-  telemetryEnabled: external_exports.boolean().optional(),
-  /** 称呼与身份（N7）：用户本人级别，同步进 agent 配置的 `persona`。 */
-  persona: personaSettingsSchema,
-  /** Computer Use 逐应用授权（FR-7.6）：同样必须两处都有，否则"允许了不生效"。 */
-  cuaAppGrants: cuaAppGrantsSchema,
-  selfHostedEntitlement: selfHostedEntitlementSchema,
-  /**
-   * 选中的插件人设（FR-19.18）：`<pluginId>:<名字>`；空串表示跟随身份文件。
-   *
-   * 必须出现在**两处** schema 里（完整设置与 patch）：zod 会剥掉未声明的键，
-   * 漏一处就是"选了没用"或"存不住"。
-   */
-  outputStyleRef: nonEmptyStringSchema2.optional(),
-  /** 语音设置（FR-14）：转写 provider 与语言提示，随下一个 `transcribeVoice` 生效。 */
-  voice: voiceSettingsSchema,
-  usageBudget: usageBudgetSettingsSchema.optional(),
-  /** 路由策略（FR-10.7）：能力链排序，随下一次应用配置重建 port 生效。 */
-  usageRouting: usageRoutingSettingsSchema.optional(),
-  /** 本地生成内容过滤（FR-15.10）。 */
-  imageSafety: imageSafetySettingsSchema.optional(),
-  /** 沙箱档位（FR-6.5）：只收紧不放松，随下一次 agent 启动生效。 */
-  sandbox: sandboxSettingsSchema.optional(),
-  embeddedBrowserAllowInsecureCertificates: external_exports.boolean().optional(),
-  embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.optional(),
-  computerUseComposerEntryHidden: external_exports.boolean().optional(),
-  taskAutoArchiveEnabled: external_exports.boolean().optional(),
-  taskAutoArchiveOlderThanDays: external_exports.number().int().positive().max(365).optional(),
-  closeToTrayOnWindows: external_exports.boolean().optional(),
-  keepAwakeWhileRunning: external_exports.boolean().optional(),
-  closeToTrayOnWindowsMigrationInitialized: external_exports.boolean().optional(),
-  desktopZoomLevel: desktopZoomLevelSchema.optional(),
-  desktopWindowSize: desktopWindowSizeSchema.optional(),
-  desktopChromiumHardwareAccelerationEnabled: external_exports.boolean().optional(),
-  messageStreamShowReasoning: external_exports.boolean().optional(),
-  messageStreamShowReasoningMigrationInitialized: external_exports.boolean().optional(),
-  messageStreamShowTodos: external_exports.boolean().optional(),
-  toolGroupingExploreEnabled: external_exports.boolean().optional(),
-  toolGroupingTerminalEnabled: external_exports.boolean().optional(),
-  toolGroupingChangesEnabled: external_exports.boolean().optional(),
-  quinInteractionBehavior: quinInteractionBehaviorSchema.optional(),
-  askUserQuestionAutoResolutionEnabled: external_exports.boolean().optional(),
-  modelIoPersistEnabled: external_exports.boolean().optional(),
-  modelIoFullRetentionEnabled: external_exports.boolean().optional(),
-  startPlanRecommendationDismissed: external_exports.boolean().optional(),
-  providerFamilyConnectionSelections: providerFamilyConnectionSelectionSettingsSchema.optional(),
-  providerFamilyDomain: external_exports.union([providerFamilyDomainSchema, external_exports.literal("")]).optional(),
-  providerFamilyDomainUpdatedAt: external_exports.number().int().nonnegative().optional(),
-  providerFamilyDomainMigrated: external_exports.boolean().optional(),
-  nativeSearchEnhancementsEnabled: external_exports.boolean().optional(),
-  onboardingOccupation: external_exports.enum([
-    "office",
-    "developer",
-    "independent",
-    "infrastructure",
-    "product",
-    "design",
-    "student",
-    "creator",
-    "operations",
-    "marketing",
-    "finance",
-    "accounting",
-    "legal",
-    "other"
-  ]).nullish(),
-  proactiveSuggestionsEnabled: external_exports.boolean().optional(),
-  memoryEnabled: external_exports.boolean().optional(),
-  memorySweepIntervalHours: external_exports.number().int().min(0).max(720).optional(),
-  evolutionAutoCycleIntervalHours: external_exports.number().int().min(0).max(720).optional(),
-  lastWorkspaceSession: external_exports.array(appWorkspaceSessionEntrySchema).optional(),
-  lastActiveTabIndex: external_exports.number().int().nonnegative().optional(),
-  lastActiveTaskByWorkspace: external_exports.record(external_exports.string(), external_exports.string()).optional(),
-  dataBaseDir: external_exports.string().trim().min(1).optional(),
-  pendingPostUpdateReleaseNotes: postUpdateReleaseNotesPayloadSchema.optional(),
-  receivePreviewUpdates: external_exports.boolean().optional(),
-  autoDownloadAndInstallUpdates: external_exports.boolean().optional(),
-  skippedElectronUpdateVersions: external_exports.partialRecord(electronReleaseChannelSchema, nonEmptyStringSchema2).optional(),
-  settingsSyncFirstRunPromptHandled: external_exports.boolean().optional(),
-  quinEndpointOrigin: quinEndpointOriginSchema.optional()
-});
-
-// packages/shared/src/quin-task-mode-schema.ts
-var quinTaskModeSchema = external_exports.enum(["yolo", "plan", "edit", "auto", "autoEdit", "build"]);
 
 // packages/shared/src/official-mcp-auth.ts
 var OFFICIAL_MCP_AUTH_HEADER_NAMES = {
@@ -25007,16 +28094,71 @@ var localTtftBatchSchema = external_exports.object({
   dropped: external_exports.number().int().nonnegative()
 }).strict();
 
+// packages/shared/src/subagent-profile.ts
+var agentProfileSchema = external_exports.object({
+  name: external_exports.string().min(1),
+  description: external_exports.string(),
+  source: external_exports.enum(["built-in", "project", "user"]),
+  systemPrompt: external_exports.string(),
+  path: external_exports.string().optional(),
+  modelSelection: modelSelectionSchema.optional(),
+  background: external_exports.boolean().optional(),
+  injectAgentsMd: external_exports.boolean().optional(),
+  color: external_exports.enum(["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"]).optional(),
+  permissionMode: external_exports.enum(["acceptEdits", "auto", "bypassPermissions", "default", "dontAsk", "plan"]).optional(),
+  memory: external_exports.enum(["user", "project", "local"]).optional(),
+  maxTurns: external_exports.number().int().positive().optional(),
+  tools: external_exports.array(external_exports.string()).readonly().optional(),
+  disallowedTools: external_exports.array(external_exports.string()).readonly().optional(),
+  skills: external_exports.array(external_exports.string()).readonly().optional(),
+  mcpServers: external_exports.array(external_exports.string()).readonly().optional()
+}).strict();
+
+// packages/shared/src/subagent-runtime-config.ts
+var subagentRuntimeStateSchema = external_exports.object({
+  disabledAgentIds: external_exports.array(external_exports.string()),
+  builtInModelSelectionOverrides: external_exports.object({
+    Explore: modelSelectionSchema.optional(),
+    "general-purpose": modelSelectionSchema.optional()
+  }).strict(),
+  pluginAgentModelSelectionOverrides: external_exports.record(external_exports.string(), modelSelectionSchema)
+}).strict();
+var subagentRuntimeConfigSchema = external_exports.discriminatedUnion("kind", [
+  external_exports.object({
+    kind: external_exports.literal("ready"),
+    profiles: external_exports.array(agentProfileSchema.refine((profile) => profile.source !== "built-in")),
+    builtInModelSelectionOverrides: subagentRuntimeStateSchema.shape.builtInModelSelectionOverrides,
+    pluginAgentModelSelectionOverrides: subagentRuntimeStateSchema.shape.pluginAgentModelSelectionOverrides
+  }).strict(),
+  external_exports.object({ kind: external_exports.literal("built-in-fallback") }).strict()
+]);
+
 // packages/shared/src/quin-protocol/index.ts
-var QUIN_PROTOCOL_NAME = "Quin Protocol";
+var quinTopicResourceReadParamsSchema = external_exports.object({
+  requestId: external_exports.string().min(1).max(256),
+  taskId: external_exports.string().min(1).max(256),
+  inputId: external_exports.string().min(1).max(256),
+  authorizationId: external_exports.string().min(1).max(256),
+  messageId: external_exports.string().min(1).max(256),
+  resourceIndex: external_exports.number().int().nonnegative()
+}).strict();
+var quinTopicResourceReadResultSchema = external_exports.object({
+  ref: external_exports.string().min(1),
+  fileName: external_exports.string().min(1).max(1024),
+  mime: external_exports.string().min(1).max(256),
+  bytes: external_exports.number().int().min(0).max(PROTOCOL_V4_LIMITS.attachmentMaxBytes)
+}).strict();
+var quinTopicResourceCancelParamsSchema = external_exports.object({ requestId: external_exports.string().min(1).max(256), taskId: external_exports.string().min(1).max(256) }).strict();
+var quinTopicResourceCancelResultSchema = external_exports.object({ cancelled: external_exports.boolean() }).strict();
+var QUIN_PROTOCOL_NAME = "Quin Work Protocol";
 var QUIN_PROTOCOL_VERSION = 1;
 var quinRuntimeCapabilitiesSchema = external_exports.object({
   independentPlanState: external_exports.boolean().optional()
 });
-var nonEmptyString4 = external_exports.string().trim().min(1);
+var nonEmptyString5 = external_exports.string().trim().min(1);
 var jsonObjectSchema2 = external_exports.record(external_exports.string(), external_exports.unknown());
 var timestampMsSchema2 = external_exports.number().int().nonnegative();
-var protocolInstantSchema = external_exports.union([timestampMsSchema2, nonEmptyString4, external_exports.date()]);
+var protocolInstantSchema = external_exports.union([timestampMsSchema2, nonEmptyString5, external_exports.date()]);
 var quinNodeReplImageToolResultDisplaySchema = external_exports.object({
   kind: external_exports.literal("node_repl_images"),
   images: external_exports.array(
@@ -25041,7 +28183,8 @@ var quinCreateWorkflowCausalityGraphDisplaySchema = external_exports.object({
   steps: external_exports.array(
     external_exports.object({
       id: external_exports.string().min(1).max(64),
-      kind: external_exports.enum(["ask", "world-read"]),
+      // `hole`：开着的留白自己的站点（docs/dynamic-workflow/presentation.md「Holes on the timeline」）；镜像 v4。
+      kind: external_exports.enum(["ask", "world-read", "hole"]),
       label: external_exports.string().min(1).max(128),
       // 内联 `agent()` receiver 让 label 落到兜底串时，那个名字的静态形状。
       labelPattern: quinWorkflowNamePatternSchema.optional(),
@@ -25055,7 +28198,9 @@ var quinCreateWorkflowCausalityGraphDisplaySchema = external_exports.object({
       // 作者用 `phase("…")` 标记划入的阶段。
       // 与图的 phases / phaseEdges / exits 同进同退：全在场或全缺席。
       phase: external_exports.string().min(1).max(64).optional(),
-      repeat: external_exports.enum(["stack", "serial"]).optional()
+      repeat: external_exports.enum(["stack", "serial"]).optional(),
+      // 这个站点是某次补全写进来的：值是那个留白的站点 id；镜像 v4。
+      fill: external_exports.string().min(1).max(64).optional()
     }).strict()
   ).max(64),
   lanes: external_exports.array(
@@ -25094,10 +28239,25 @@ var quinCreateWorkflowCausalityGraphDisplaySchema = external_exports.object({
       // 进入本阶段时还在跑的其他阶段（它们的 strand 尚未 join），阶段表序，不含自己，
       // 为空时缺席。是节点事实而不是边——控制没有从那里转移过来，所以不进 phaseEdges。
       // 时间轴据此把相邻阶段折成一条分叉的「带」，侧栏迷你轨道画成双线段。
-      alongside: external_exports.array(external_exports.string().min(1).max(64)).min(1).max(32).optional()
+      alongside: external_exports.array(external_exports.string().min(1).max(64)).min(1).max(32).optional(),
+      // 这个阶段是某次补全写进来的：值是那个留白的站点 id；镜像 v4。
+      fill: external_exports.string().min(1).max(64).optional()
     }).strict()
   ).max(32).optional(),
   phaseEdges: external_exports.array(quinWorkflowEdgeSchema).max(128).optional(),
+  // 阶段流（docs/dynamic-workflow/presentation.md「Streams」）：两端互为 alongside 的 data 边，
+  // 只有 {from, to}——不是 runs after，不进 phaseEdges、不带 back。与词汇表同进同退。
+  phaseStreams: external_exports.array(external_exports.object({ from: external_exports.string().min(1).max(64), to: external_exports.string().min(1).max(64) }).strict()).max(128).optional(),
+  // 还开着的留白，源码序（docs/dynamic-workflow/authoring.md「Holes」）；镜像 v4。
+  holes: external_exports.array(
+    external_exports.object({
+      siteId: external_exports.string().min(1).max(64),
+      name: external_exports.string().min(1).max(128),
+      type: external_exports.string().min(1).max(128),
+      phase: external_exports.string().min(1).max(64).optional(),
+      tail: external_exports.boolean().optional()
+    }).strict()
+  ).max(32).optional(),
   // 控制流可在其后正常完成的阶段（阶段视图的「阶段 → 返回物」箭头）；组内可为空数组。
   exits: external_exports.array(external_exports.string().min(1).max(64)).max(32).optional(),
   sink: external_exports.array(external_exports.string().min(1).max(64)).max(64).optional(),
@@ -25116,7 +28276,16 @@ var quinCreateWorkflowToolResultDisplaySchema = external_exports.object({
     }).strict()
   ).max(100),
   causalityGraph: quinCreateWorkflowCausalityGraphDisplaySchema.optional(),
-  truncated: external_exports.boolean().optional()
+  truncated: external_exports.boolean().optional(),
+  // FillWorkflowHole 行补的是哪处留白（docs/dynamic-workflow/presentation.md「The fill row」）；镜像 v4。
+  // 修复原因：dwf-recursive 只给 contracts 与 v4 加了留白字段，v3 的 .strict() 拒掉整条 tool.updated，
+  // 桌面端 v3 订阅于是把含留白的 CreateWorkflow / FillWorkflowHole 结果当无效事件丢掉。
+  fill: external_exports.object({
+    siteId: external_exports.string().min(1).max(64),
+    name: external_exports.string().min(1).max(128),
+    draftPath: external_exports.string().min(1).max(1024).optional(),
+    line: external_exports.number().int().positive().optional()
+  }).strict().optional()
 }).strict();
 var quinToolResultObjectSchema = jsonObjectSchema2.superRefine((result, context) => {
   const display = result.display;
@@ -25138,20 +28307,35 @@ var quinToolResultObjectSchema = jsonObjectSchema2.superRefine((result, context)
   }
 });
 var quinProtocolRequestIdSchema = external_exports.union([external_exports.string(), external_exports.number().int()]);
-var quinProtocolTraceSchema = external_exports.object({
-  traceparent: nonEmptyString4.optional(),
-  traceId: nonEmptyString4.optional(),
-  parentId: nonEmptyString4.optional(),
-  spanId: nonEmptyString4.optional()
+var TOPIC_RESOURCE_RELAY_CHUNK_BYTES = 384 * 1024;
+var quinTopicResourceRelayRequestSchema = quinTopicResourceReadParamsSchema.extend({
+  workspacePath: external_exports.string().min(1).max(4096),
+  workspaceIdentity: external_exports.string().min(1).max(4096),
+  remoteSessionId: external_exports.string().min(1).max(256),
+  trace: quinProtocolTraceSchema.optional()
+}).strict();
+var quinTopicResourceRelayKeySchema = quinTopicResourceCancelParamsSchema;
+var quinTopicResourceRelayChunkRequestSchema = quinTopicResourceRelayKeySchema.extend({
+  index: external_exports.number().int().nonnegative()
+}).strict();
+var quinTopicResourceRelayMetadataSchema = external_exports.object({
+  fileName: external_exports.string().min(1).max(1024),
+  mime: external_exports.string().min(1).max(256),
+  bytes: external_exports.number().int().min(0).max(PROTOCOL_V4_LIMITS.attachmentMaxBytes),
+  totalChunks: external_exports.number().int().min(0).max(Math.ceil(PROTOCOL_V4_LIMITS.attachmentMaxBytes / TOPIC_RESOURCE_RELAY_CHUNK_BYTES)),
+  checksum: external_exports.string().regex(/^sha256:[a-f0-9]{64}$/)
+}).strict();
+var quinTopicResourceRelayChunkSchema = external_exports.object({
+  dataBase64: external_exports.string().max(TOPIC_RESOURCE_RELAY_CHUNK_BYTES / 3 * 4)
 }).strict();
 var quinProtocolRequestSchema = external_exports.object({
   id: quinProtocolRequestIdSchema,
-  method: nonEmptyString4,
+  method: nonEmptyString5,
   params: external_exports.unknown().optional(),
   trace: quinProtocolTraceSchema.optional()
 }).strict();
 var quinProtocolNotificationSchema = external_exports.object({
-  method: nonEmptyString4,
+  method: nonEmptyString5,
   params: external_exports.unknown().optional(),
   trace: quinProtocolTraceSchema.optional()
 }).strict();
@@ -25163,7 +28347,7 @@ var quinProtocolErrorSchema = external_exports.object({
   id: quinProtocolRequestIdSchema,
   error: external_exports.object({
     code: external_exports.number().int(),
-    message: nonEmptyString4,
+    message: nonEmptyString5,
     data: external_exports.unknown().optional()
   }).strict()
 }).strict();
@@ -25191,163 +28375,13 @@ var quinStorageStartupStateSchema = external_exports.object({
   if (state.phase === "failed" && !state.errorCode)
     context.addIssue({ code: "custom", message: "failed requires errorCode" });
 });
-var quinMcpTelemetryPlatformSchema = external_exports.enum([
-  "aix",
-  "android",
-  "darwin",
-  "freebsd",
-  "haiku",
-  "linux",
-  "netbsd",
-  "openbsd",
-  "sunos",
-  "win32",
-  "cygwin"
-]);
-var quinMcpTelemetryArchSchema = external_exports.enum([
-  "arm",
-  "arm64",
-  "ia32",
-  "loong64",
-  "mips",
-  "mipsel",
-  "ppc",
-  "ppc64",
-  "riscv64",
-  "s390",
-  "s390x",
-  "x64"
-]);
-var quinMcpTelemetryBaseSchema = external_exports.object({
-  arch: quinMcpTelemetryArchSchema,
-  occurredAt: external_exports.number().int().nonnegative(),
-  platform: quinMcpTelemetryPlatformSchema
-}).strict();
-var quinMcpProcessTelemetryBaseShape = {
-  mcpId: external_exports.string().regex(
-    /^(?:builtin:(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?::(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*|(?:plugin|custom):[a-f0-9]{12})$/
-  ),
-  mcpInstanceId: nonEmptyString4,
-  mcpIsolation: external_exports.enum(["session", "workspace"]),
-  mcpSource: external_exports.enum(["builtin", "plugin", "custom"])
-};
-var quinMcpTelemetryEventSchema = external_exports.discriminatedUnion("kind", [
-  quinMcpTelemetryBaseSchema.extend({
-    kind: external_exports.literal("process_start"),
-    ...quinMcpProcessTelemetryBaseShape
-  }).strict(),
-  quinMcpTelemetryBaseSchema.extend({
-    kind: external_exports.literal("process_crash"),
-    ...quinMcpProcessTelemetryBaseShape,
-    affectedSessionCount: external_exports.number().int().nonnegative().max(1e4),
-    exitCode: external_exports.number().int().nullable(),
-    signal: nonEmptyString4.nullable(),
-    uptimeMs: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER)
-  }).strict(),
-  quinMcpTelemetryBaseSchema.extend({
-    kind: external_exports.literal("session_startup"),
-    configuredCount: external_exports.number().int().nonnegative().max(1e4),
-    connectedCount: external_exports.number().int().nonnegative().max(1e4),
-    failedCount: external_exports.number().int().nonnegative().max(1e4),
-    processCount: external_exports.number().int().nonnegative().max(1e4),
-    sessionId: nonEmptyString4
-  }).strict(),
-  quinMcpTelemetryBaseSchema.extend({
-    kind: external_exports.literal("memory"),
-    ...quinMcpProcessTelemetryBaseShape,
-    memoryKb: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    memoryScope: external_exports.enum(["process_tree", "direct_process"]),
-    orphanSuspected: external_exports.boolean(),
-    ownerSessionCount: external_exports.number().int().nonnegative().max(1e4),
-    unownedSeconds: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER)
-  }).strict()
-]);
-var QUIN_MCP_RESOURCE_SAMPLE_INTERVAL_MS = 5 * 6e4;
-var quinMcpResourceSampleSchema = external_exports.object({
-  mcpId: quinMcpProcessTelemetryBaseShape.mcpId,
-  instanceToken: external_exports.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
-  sampledAt: external_exports.number().int().nonnegative(),
-  intervalMs: external_exports.number().finite().positive(),
-  processCount: external_exports.number().int().positive().max(1e5),
-  rssKbTotal: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  rssKbMaxProcess: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  cpuTimeMsDelta: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  uptimeMinutes: external_exports.number().int().nonnegative(),
-  platform: quinMcpTelemetryPlatformSchema,
-  arch: quinMcpTelemetryArchSchema,
-  logicalCpuCount: external_exports.number().int().positive().max(4096),
-  totalMemoryGb: external_exports.number().int().nonnegative().max(1048576)
-}).strict();
-var quinMcpResourceSamplesSchema = external_exports.array(quinMcpResourceSampleSchema).max(1024);
-var BASH_RESOURCE_SAMPLE_INTERVAL_MS = 15e3;
-var BASH_RESOURCE_MAX_SAMPLES = 20;
-var quinToolExecResourceSchema = external_exports.object({
-  // 同一完成事实可能经多个 Host 转发；随机标识仅供 main 去重，旧 CLI 缺字段仍兼容。
-  completionToken: external_exports.string().uuid().optional(),
-  platform: quinMcpTelemetryPlatformSchema,
-  toolName: external_exports.literal("bash"),
-  durationMs: external_exports.number().finite().min(BASH_RESOURCE_SAMPLE_INTERVAL_MS),
-  exitKind: external_exports.enum(["completed", "timeout", "killed", "error"]),
-  treeRssKbPeak: external_exports.number().finite().nonnegative().optional(),
-  treeCpuTimeMs: external_exports.number().finite().nonnegative().optional(),
-  sampleCount: external_exports.number().int().nonnegative().max(BASH_RESOURCE_MAX_SAMPLES),
-  cliRssKb: external_exports.number().finite().nonnegative(),
-  systemFreeMemoryKb: external_exports.number().finite().nonnegative()
-}).strict();
-var quinProcessResourceSampleSchema = external_exports.object({
-  platform: external_exports.enum([
-    "aix",
-    "android",
-    "darwin",
-    "freebsd",
-    "haiku",
-    "linux",
-    "netbsd",
-    "openbsd",
-    "sunos",
-    "win32",
-    "cygwin"
-  ]),
-  arch: external_exports.enum([
-    "arm",
-    "arm64",
-    "ia32",
-    "loong64",
-    "mips",
-    "mipsel",
-    "ppc",
-    "ppc64",
-    "riscv64",
-    "s390",
-    "s390x",
-    "x64"
-  ]),
-  logicalCpuCount: external_exports.number().int().positive().max(4096),
-  intervalMs: external_exports.number().int().positive().max(7 * 24 * 60 * 60 * 1e3),
-  cpuCores: external_exports.number().finite().nonnegative().max(4096),
-  cpuPercent: external_exports.number().finite().nonnegative().max(1e5),
-  rssKb: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  /**
-   * 以下四项为遥测新增字段，全部可选：旧 CLI 发来的样本仍能通过校验，因此
-   * **不递增协议握手版本号**（握手版本是兼容性开关，不是字段版本）。
-   */
-  heapUsedKb: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
-  uptimeMinutes: external_exports.number().int().nonnegative().max(10 * 365 * 24 * 60).optional(),
-  totalMemoryGb: external_exports.number().int().nonnegative().max(1048576).optional(),
-  /**
-   * CLI 进程启动时随机生成的实例标识，仅供 app 侧 main 统计「同时存活几个 CLI 进程」
-   * 与「最大单进程 RSS」。不进 ARMS 属性、不含 pid。收紧字符集是隐私红线的机械保障：
-   * 路径、workspace 标识这类内容不可能通过校验。
-   */
-  instanceToken: external_exports.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional()
-}).strict();
 var quinProcessChildProcessesParamsSchema = external_exports.object({}).strict();
 var quinProcessChildProcessSchema = external_exports.object({
   pid: external_exports.number().int().positive(),
-  serverName: nonEmptyString4,
+  serverName: nonEmptyString5,
   mcpSource: external_exports.enum(["builtin", "plugin", "custom"]),
   /** 官方/第三方插件的插件名（`plugin:<name>:<key>` 的 name，或官方 host MCP 对应插件）；custom 无 */
-  pluginName: nonEmptyString4.optional()
+  pluginName: nonEmptyString5.optional()
 }).strict();
 var quinProcessChildProcessesResultSchema = external_exports.object({
   processes: external_exports.array(quinProcessChildProcessSchema).max(1e4)
@@ -25355,37 +28389,37 @@ var quinProcessChildProcessesResultSchema = external_exports.object({
 var quinTurnInputSourceSchema = quinSyntheticUserMessageSourceSchema;
 var quinSessionPersistenceSchema = external_exports.enum(["immediate", "deferred"]);
 var quinPermissionOptionSchema = external_exports.object({
-  optionId: nonEmptyString4,
-  kind: nonEmptyString4,
-  name: nonEmptyString4,
+  optionId: nonEmptyString5,
+  kind: nonEmptyString5,
+  name: nonEmptyString5,
   description: external_exports.string().optional(),
   response: quinPermissionResponseSchema
 }).strict();
 var quinProtocolMcpEntrySchema = external_exports.object({
-  name: nonEmptyString4,
+  name: nonEmptyString5,
   value: external_exports.string()
 }).strict();
 var quinProtocolMcpOAuthSchema = external_exports.union([
   external_exports.object({
     type: external_exports.literal("client_credentials"),
-    clientId: nonEmptyString4,
-    clientSecret: nonEmptyString4,
-    clientName: nonEmptyString4.optional(),
+    clientId: nonEmptyString5,
+    clientSecret: nonEmptyString5,
+    clientName: nonEmptyString5.optional(),
     scope: external_exports.string().optional()
   }).strict(),
   external_exports.object({
     type: external_exports.literal("authorization_code"),
-    clientId: nonEmptyString4.optional(),
-    clientSecret: nonEmptyString4.optional(),
-    clientName: nonEmptyString4.optional(),
-    redirectPath: nonEmptyString4.optional(),
+    clientId: nonEmptyString5.optional(),
+    clientSecret: nonEmptyString5.optional(),
+    clientName: nonEmptyString5.optional(),
+    redirectPath: nonEmptyString5.optional(),
     scope: external_exports.string().optional()
   }).strict()
 ]);
 var quinProtocolMcpServerSchema = external_exports.union([
   external_exports.object({
-    name: nonEmptyString4,
-    command: nonEmptyString4,
+    name: nonEmptyString5,
+    command: nonEmptyString5,
     args: external_exports.array(external_exports.string()),
     env: external_exports.array(quinProtocolMcpEntrySchema),
     isolation: external_exports.enum(["session", "workspace"]).optional(),
@@ -25393,9 +28427,9 @@ var quinProtocolMcpServerSchema = external_exports.union([
     timeoutMs: external_exports.number().int().positive().optional()
   }).strict(),
   external_exports.object({
-    name: nonEmptyString4,
+    name: nonEmptyString5,
     type: external_exports.enum(["http", "sse"]),
-    url: nonEmptyString4,
+    url: nonEmptyString5,
     headers: external_exports.array(quinProtocolMcpEntrySchema),
     oauth: quinProtocolMcpOAuthSchema.optional(),
     isolation: external_exports.enum(["session", "workspace"]).optional(),
@@ -25437,15 +28471,15 @@ var quinMcpServerStatusSnapshotSchema = external_exports.object({
   status: quinMcpServerStatusKindSchema,
   transport: external_exports.enum(["stdio", "http", "sse"]),
   toolCount: external_exports.number().int().nonnegative(),
-  updatedAt: nonEmptyString4,
+  updatedAt: nonEmptyString5,
   error: external_exports.string().optional(),
   failureKind: mcpServerFailureKindSchema.optional(),
-  serverRequestId: nonEmptyString4.optional(),
+  serverRequestId: nonEmptyString5.optional(),
   protocolEra: external_exports.enum(["legacy", "modern"]).optional(),
   authorization: external_exports.object({
     type: external_exports.literal("oauth_authorization_code"),
-    authorizationUrl: nonEmptyString4,
-    startedAt: nonEmptyString4
+    authorizationUrl: nonEmptyString5,
+    startedAt: nonEmptyString5
   }).strict().optional()
 }).strict();
 var quinMcpListModeSchema = external_exports.enum(["connect", "status"]);
@@ -25457,6 +28491,123 @@ var quinMcpListParamsSchema = external_exports.object({
 var quinMcpListResultSchema = external_exports.object({
   statuses: external_exports.record(external_exports.string(), quinMcpServerStatusSnapshotSchema)
 }).strict();
+var quinMcpUiOpenInstanceParamsSchema = external_exports.object({
+  accountContext: external_exports.string().max(256).optional(),
+  workspace: quinWorkspaceRefSchema,
+  sessionId: nonEmptyString5,
+  pluginId: nonEmptyString5,
+  serverName: nonEmptyString5,
+  scopeId: nonEmptyString5.max(4096),
+  resourceUri: nonEmptyString5.max(2048),
+  ownerWebContentsId: external_exports.number().int().positive()
+}).strict();
+var quinMcpUiOpenInstanceResultSchema = mcpAppInstanceSchema;
+var quinMcpUiPluginScopeShape = {
+  instance: mcpAppInstanceSchema,
+  workspace: quinWorkspaceRefSchema,
+  sessionId: nonEmptyString5,
+  pluginId: nonEmptyString5,
+  serverName: nonEmptyString5
+};
+var quinMcpUiCloseInstanceParamsSchema = external_exports.object({ ...quinMcpUiPluginScopeShape, onlyIfIdle: external_exports.boolean().optional() }).strict();
+var quinMcpUiCloseInstanceResultSchema = external_exports.object({ closed: external_exports.boolean() }).strict();
+var quinMcpReadResourceParamsSchema = external_exports.object({ ...quinMcpUiPluginScopeShape, uri: nonEmptyString5.max(2048) }).strict();
+var quinMcpResourceContentSchema = external_exports.object({
+  uri: external_exports.string(),
+  mimeType: external_exports.string().optional(),
+  text: external_exports.string().optional(),
+  blob: external_exports.string().optional(),
+  _meta: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict();
+var quinMcpReadResourceResultSchema = external_exports.object({ contents: external_exports.array(quinMcpResourceContentSchema) }).strict();
+var quinMcpUiReadResourceParamsSchema = quinMcpReadResourceParamsSchema;
+var quinMcpUiResourceContentSchema = external_exports.object({
+  uri: external_exports.string(),
+  mimeType: external_exports.string().optional(),
+  text: external_exports.string().optional(),
+  blob: external_exports.string().optional()
+}).strict();
+var quinMcpUiReadResourceResultSchema = external_exports.object({ contents: external_exports.array(quinMcpUiResourceContentSchema) }).strict();
+var quinMcpUiSamplingParamsSchema = external_exports.object({
+  ...quinMcpUiPluginScopeShape,
+  operationId: nonEmptyString5.max(128),
+  request: mcpAppsSamplingParamsSchema
+}).strict();
+var quinMcpUiCancelSamplingParamsSchema = external_exports.object({ ...quinMcpUiPluginScopeShape, operationId: nonEmptyString5.max(128) }).strict();
+var quinMcpUiSamplingResultSchema = mcpAppsSamplingResultSchema;
+var quinMcpUiCallToolParamsSchema = external_exports.object({
+  ...quinMcpUiPluginScopeShape,
+  toolName: nonEmptyString5,
+  arguments: external_exports.record(external_exports.string(), external_exports.unknown()).optional(),
+  /** 宿主生成的调用 id，配合 `mcp/uiCancelCall` 取消进行中的调用。 */
+  callId: nonEmptyString5.max(128)
+}).strict();
+var quinMcpUiCancelCallParamsSchema = external_exports.object({ ...quinMcpUiPluginScopeShape, callId: nonEmptyString5.max(128) }).strict();
+var quinMcpUiCancelCallResultSchema = external_exports.object({ cancelled: external_exports.boolean() }).strict();
+var quinMcpUiListResourcesParamsSchema = external_exports.object({ ...quinMcpUiPluginScopeShape, cursor: nonEmptyString5.max(2048).optional() }).strict();
+var quinMcpUiResourceDescriptorSchema = external_exports.object({
+  uri: external_exports.string(),
+  name: external_exports.string().optional(),
+  title: external_exports.string().optional(),
+  description: external_exports.string().optional(),
+  mimeType: external_exports.string().optional(),
+  // MCP Resource 的标准字段；规范把资源级 csp / prefersBorder 放在这里，宿主读 HTML 项缺 _meta 时回退用。
+  _meta: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict();
+var quinMcpUiListResourcesResultSchema = external_exports.object({
+  resources: external_exports.array(quinMcpUiResourceDescriptorSchema),
+  nextCursor: external_exports.string().optional()
+}).strict();
+var quinMcpUiListResourceTemplatesResultSchema = external_exports.object({
+  resourceTemplates: external_exports.array(
+    external_exports.object({
+      uriTemplate: external_exports.string(),
+      name: external_exports.string().optional(),
+      title: external_exports.string().optional(),
+      description: external_exports.string().optional(),
+      mimeType: external_exports.string().optional()
+    }).strict()
+  ),
+  nextCursor: external_exports.string().optional()
+}).strict();
+var quinMcpUiResourceSubscriptionParamsSchema = external_exports.object({
+  ...quinMcpUiPluginScopeShape,
+  scopeId: nonEmptyString5.max(256),
+  generation: external_exports.number().int().nonnegative(),
+  uri: nonEmptyString5.max(2048)
+}).strict();
+var quinMcpUiResourceSubscriptionResultSchema = external_exports.object({}).strict();
+var quinMcpUiAppToolInstanceShape = {
+  ...quinMcpUiPluginScopeShape,
+  scopeId: nonEmptyString5.max(256),
+  generation: external_exports.number().int().nonnegative()
+};
+var quinMcpUiRegisterAppToolsParamsSchema = external_exports.object({
+  ...quinMcpUiAppToolInstanceShape,
+  tools: external_exports.array(mcpAppsAppToolDescriptorSchema).max(MCP_APPS_APP_TOOLS_MAX_PER_INSTANCE)
+}).strict();
+var quinMcpUiRegisterAppToolsResultSchema = external_exports.object({ tools: external_exports.array(external_exports.object({ name: external_exports.string(), modelName: external_exports.string() }).strict()) }).strict();
+var quinMcpUiUnregisterAppToolsParamsSchema = external_exports.object(quinMcpUiAppToolInstanceShape).strict();
+var quinMcpUiUnregisterAppToolsResultSchema = external_exports.object({ removed: external_exports.number().int().nonnegative() }).strict();
+var quinMcpUiClaimAppToolCallParamsSchema = external_exports.object({
+  ...quinMcpUiAppToolInstanceShape,
+  callId: nonEmptyString5.max(MCP_APPS_APP_TOOL_CALL_ID_MAX_CHARS)
+}).strict();
+var quinMcpUiAppToolAcceptedResultSchema = external_exports.object({ accepted: external_exports.boolean() }).strict();
+var quinMcpUiResolveAppToolCallParamsSchema = external_exports.object({
+  ...quinMcpUiAppToolInstanceShape,
+  callId: nonEmptyString5.max(MCP_APPS_APP_TOOL_CALL_ID_MAX_CHARS),
+  result: mcpAppsAppToolCallResultSchema.optional(),
+  error: external_exports.object({ message: external_exports.string().max(MCP_APPS_APP_TOOL_ERROR_MESSAGE_MAX_CHARS) }).strict().optional()
+}).strict().refine((value) => value.result === void 0 !== (value.error === void 0), {
+  message: "exactly one of result or error is required"
+});
+var quinMcpUiCallToolResultSchema = external_exports.object({
+  content: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())),
+  structuredContent: external_exports.unknown().optional(),
+  isError: external_exports.boolean().optional(),
+  _meta: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict();
 var quinSessionImportMessageSchema = external_exports.object({
   role: external_exports.enum(["user", "assistant"]),
   content: external_exports.string(),
@@ -25464,7 +28615,9 @@ var quinSessionImportMessageSchema = external_exports.object({
 }).strict();
 var quinSessionImportHistorySchema = external_exports.discriminatedUnion("source", [
   external_exports.object({
-    source: external_exports.literal("claudeCode"),
+    // 所有外部编码工具（Claude Code / Codex / Kimi Code / …）共用这一份形状：
+    // CLI 侧除 `sharedContext` 外都走同一条通用历史导入路径，只是来源标签不同。
+    source: externalSessionImportSourceSchema,
     title: external_exports.string().optional(),
     createdAt: timestampMsSchema2.optional(),
     updatedAt: timestampMsSchema2.optional(),
@@ -25494,13 +28647,13 @@ var quinSessionImportHistorySchema = external_exports.discriminatedUnion("source
   }).strict()
 ]);
 var quinThoughtLevelOptionSchema = external_exports.object({
-  value: nonEmptyString4,
-  label: nonEmptyString4,
+  value: nonEmptyString5,
+  label: nonEmptyString5,
   description: external_exports.string().optional()
 }).strict();
 var quinModelReasoningOptionsSchema = external_exports.object({
   levels: external_exports.array(quinThoughtLevelOptionSchema),
-  defaultLevel: nonEmptyString4.optional()
+  defaultLevel: nonEmptyString5.optional()
 }).strict();
 var quinModelFormatPropertiesSchema = completeModelPropertiesDataSchema.pick({
   inputFormat: true,
@@ -25508,8 +28661,8 @@ var quinModelFormatPropertiesSchema = completeModelPropertiesDataSchema.pick({
 });
 var quinModelOptionSchema = external_exports.object({
   ref: modelSelectionSchema,
-  label: nonEmptyString4,
-  providerLabel: nonEmptyString4.optional(),
+  label: nonEmptyString5,
+  providerLabel: nonEmptyString5.optional(),
   description: external_exports.string().optional(),
   contextWindow: external_exports.number().int().positive().optional(),
   maxOutputTokens: external_exports.number().int().positive().optional(),
@@ -25532,19 +28685,27 @@ var quinAccountAccessSchema = external_exports.discriminatedUnion("planKind", [
     type: external_exports.literal("zhipu-account"),
     family: external_exports.enum(["zai", "bigmodel"]),
     planKind: external_exports.literal("team-coding-plan"),
-    productId: nonEmptyString4,
-    organizationId: nonEmptyString4,
-    projectId: nonEmptyString4
+    productId: nonEmptyString5,
+    organizationId: nonEmptyString5,
+    projectId: nonEmptyString5
   }).strict()
 ]);
 var quinProviderAccountAccessSchema = external_exports.object({
   type: external_exports.literal("zhipu-account"),
   accountType: external_exports.enum(["zai", "bigmodel"]),
-  mode: external_exports.enum(["start-plan", "individual-coding-plan", "team-coding-plan", "off-peak"]),
+  // `highspeed` 指加速卡这一账号访问类别（隐藏 Provider + 免签网关），与模型名
+  // GLM-5.1-Highspeed 无关，仅字面重合。见 docs/highspeed/highspeed-access-mode-migration.md。
+  mode: external_exports.enum([
+    "start-plan",
+    "individual-coding-plan",
+    "team-coding-plan",
+    "off-peak",
+    "highspeed"
+  ]),
   entitled: external_exports.boolean()
 }).strict();
 var quinSessionTodoItemSchema = external_exports.object({
-  content: nonEmptyString4,
+  content: nonEmptyString5,
   status: external_exports.enum(["pending", "in_progress", "completed"]),
   priority: external_exports.enum(["high", "medium", "low"])
 }).strict();
@@ -25558,10 +28719,10 @@ var quinSessionGoalStatsSchema = external_exports.object({
   iterationCount: external_exports.number().int().nonnegative()
 }).strict();
 var quinSessionTodoGroupSchema = external_exports.object({
-  id: nonEmptyString4,
+  id: nonEmptyString5,
   source: external_exports.enum(["goal_iteration", "session"]),
   goalIteration: external_exports.number().int().positive().optional(),
-  targetId: nonEmptyString4.optional(),
+  targetId: nonEmptyString5.optional(),
   startedAt: timestampMsSchema2.optional(),
   updatedAt: timestampMsSchema2.optional(),
   todos: external_exports.array(quinSessionTodoItemSchema)
@@ -25575,8 +28736,8 @@ var quinSessionSettingsStateSchema = external_exports.object({
   }).strict(),
   thoughtLevel: external_exports.object({
     enabled: external_exports.boolean(),
-    current: nonEmptyString4.optional(),
-    defaultLevel: nonEmptyString4.optional(),
+    current: nonEmptyString5.optional(),
+    defaultLevel: nonEmptyString5.optional(),
     available: external_exports.array(quinThoughtLevelOptionSchema)
   }).strict(),
   mode: external_exports.object({
@@ -25588,9 +28749,9 @@ var quinSessionSettingsStateSchema = external_exports.object({
   }).strict().optional()
 }).strict();
 var quinPendingPermissionSchema = external_exports.object({
-  requestId: nonEmptyString4,
-  toolCallId: nonEmptyString4,
-  toolName: nonEmptyString4,
+  requestId: nonEmptyString5,
+  toolCallId: nonEmptyString5,
+  toolName: nonEmptyString5,
   reason: external_exports.string(),
   riskLevel: external_exports.enum(["low", "medium", "high", "critical"]),
   input: external_exports.unknown().optional(),
@@ -25599,34 +28760,34 @@ var quinPendingPermissionSchema = external_exports.object({
   requestedAt: timestampMsSchema2
 }).strict();
 var quinActiveToolCallSchema = external_exports.object({
-  toolCallId: nonEmptyString4,
-  toolName: nonEmptyString4,
+  toolCallId: nonEmptyString5,
+  toolName: nonEmptyString5,
   status: external_exports.enum(["pending", "running", "completed", "failed", "denied"]),
   startedAt: timestampMsSchema2.optional()
 }).strict();
 var quinSessionProjectionSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   status: quinSessionStatusSchema,
   mode: quinSessionModeSchema,
   turnCount: external_exports.number().int().nonnegative(),
   totalTokenCount: external_exports.number().int().nonnegative(),
   contextUsed: external_exports.number().int().nonnegative(),
   contextWindow: external_exports.number().int().nonnegative(),
-  currentTurnId: nonEmptyString4.optional(),
+  currentTurnId: nonEmptyString5.optional(),
   pendingPermissions: external_exports.array(quinPendingPermissionSchema),
   activeToolCalls: external_exports.array(quinActiveToolCallSchema),
   backgroundJobs: external_exports.array(jsonObjectSchema2),
   target: quinSessionGoalSchema.nullable().optional(),
   lastError: external_exports.object({
-    type: nonEmptyString4,
-    code: nonEmptyString4.optional(),
-    message: nonEmptyString4,
+    type: nonEmptyString5,
+    code: nonEmptyString5.optional(),
+    message: nonEmptyString5,
     detail: external_exports.string().optional(),
     attribution: errorAttributionSchema.optional()
   }).strict().optional()
 }).strict();
 var quinSlashCommandSchema = external_exports.object({
-  name: nonEmptyString4,
+  name: nonEmptyString5,
   description: external_exports.string(),
   inputHint: external_exports.string().optional(),
   source: external_exports.enum(["builtin", "custom"]).optional()
@@ -25673,37 +28834,37 @@ var quinSessionStateSnapshotSchema = external_exports.object({
   slashCommands: external_exports.array(quinSlashCommandSchema).optional()
 }).strict();
 var quinEventEnvelopeSchema = external_exports.object({
-  eventId: nonEmptyString4,
-  sessionId: nonEmptyString4,
-  turnId: nonEmptyString4.optional(),
+  eventId: nonEmptyString5,
+  sessionId: nonEmptyString5,
+  turnId: nonEmptyString5.optional(),
   seq: external_exports.number().int().nonnegative(),
-  traceId: nonEmptyString4.optional(),
+  traceId: nonEmptyString5.optional(),
   timestamp: timestampMsSchema2,
   deliveryKind: quinDeliveryKindSchema.optional()
 }).strict();
 var quinComputerUseOperationEventBaseSchema = external_exports.object({
-  eventId: nonEmptyString4,
+  eventId: nonEmptyString5,
   sequenceNumber: external_exports.number().int().nonnegative(),
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   timestamp: timestampMsSchema2
 }).strict();
 var quinComputerUseTurnStartedEventSchema = quinComputerUseOperationEventBaseSchema.extend({
   kind: external_exports.literal("turn-started"),
-  turnId: nonEmptyString4
+  turnId: nonEmptyString5
 });
 var quinComputerUseTurnCompletedEventSchema = quinComputerUseOperationEventBaseSchema.extend({
   kind: external_exports.literal("turn-completed"),
-  turnId: nonEmptyString4
+  turnId: nonEmptyString5
 });
 var quinComputerUseTurnFailedEventSchema = quinComputerUseOperationEventBaseSchema.extend({
   kind: external_exports.literal("turn-failed"),
-  turnId: nonEmptyString4
+  turnId: nonEmptyString5
 });
 var quinComputerUseToolScheduledEventSchema = quinComputerUseOperationEventBaseSchema.extend({
   kind: external_exports.literal("tool-scheduled"),
-  turnId: nonEmptyString4,
-  toolCallId: nonEmptyString4,
-  toolName: nonEmptyString4,
+  turnId: nonEmptyString5,
+  toolCallId: nonEmptyString5,
+  toolName: nonEmptyString5,
   // 这个 cell 是否在用 Computer Use。只表达布尔事实，不再携带动作名——旧的
   // operationAction 靠从模型源码里抽取动作名得到，SDK 面一变就整体失配（见
   // bootstrap/src/quin-protocol/computer-use-operation-event.ts 的 usesComputerUse）。
@@ -25712,9 +28873,9 @@ var quinComputerUseToolScheduledEventSchema = quinComputerUseOperationEventBaseS
 });
 var quinComputerUseToolStartedEventSchema = quinComputerUseOperationEventBaseSchema.extend({
   kind: external_exports.literal("tool-started"),
-  turnId: nonEmptyString4.optional(),
-  toolCallId: nonEmptyString4,
-  toolName: nonEmptyString4.optional()
+  turnId: nonEmptyString5.optional(),
+  toolCallId: nonEmptyString5,
+  toolName: nonEmptyString5.optional()
 });
 var quinComputerUseSessionClosedEventSchema = quinComputerUseOperationEventBaseSchema.extend({
   kind: external_exports.literal("session-closed")
@@ -25755,8 +28916,8 @@ var quinSessionEventTypeSchema = external_exports.enum([
   "streamRecovery.updated"
 ]);
 var quinProtocolErrorDetailSchema = external_exports.object({
-  type: nonEmptyString4,
-  message: nonEmptyString4,
+  type: nonEmptyString5,
+  message: nonEmptyString5,
   stack: external_exports.string().optional(),
   code: external_exports.string().optional(),
   detail: external_exports.string().optional(),
@@ -25771,7 +28932,7 @@ var quinSessionCreatedEventPayloadSchema = external_exports.object({
   contextWindow: external_exports.number().int().nonnegative()
 }).strict();
 var quinSessionResumedEventPayloadSchema = external_exports.object({
-  directory: nonEmptyString4,
+  directory: nonEmptyString5,
   interruptedToolCount: external_exports.number().int().nonnegative(),
   messageCount: external_exports.number().int().nonnegative(),
   partCount: external_exports.number().int().nonnegative(),
@@ -25780,22 +28941,24 @@ var quinSessionResumedEventPayloadSchema = external_exports.object({
   resumedTodoCount: external_exports.number().int().nonnegative().optional()
 }).strict();
 var quinSessionTitleUpdatedEventPayloadSchema = external_exports.object({
-  messageID: nonEmptyString4.optional(),
+  messageID: nonEmptyString5.optional(),
   previousTitle: external_exports.string(),
   source: external_exports.enum(["default", "first_input", "generated", "custom"]),
   title: external_exports.string()
 }).strict();
 var quinTurnStartedEventPayloadSchema = external_exports.object({
+  // CLI 的高精度执行时间可含小数；漏声明会使 strict 校验丢弃整条开始事件，Bot 因此无法清空上一轮回复。
+  executionStartedAt: external_exports.number().nonnegative().optional(),
   turnNumber: external_exports.number().int().nonnegative(),
   input: external_exports.string(),
-  inputId: nonEmptyString4.optional(),
-  queryId: nonEmptyString4.optional(),
+  inputId: nonEmptyString5.optional(),
+  queryId: nonEmptyString5.optional(),
   inputSource: quinTurnInputSourceSchema.optional(),
   inputVisibility: quinMessageVisibilitySchema.optional(),
   executionKind: external_exports.enum(["agent", "controlOnly"]).optional(),
-  targetId: nonEmptyString4.optional(),
-  messageId: nonEmptyString4.optional(),
-  foregroundExecutionId: nonEmptyString4.optional(),
+  targetId: nonEmptyString5.optional(),
+  messageId: nonEmptyString5.optional(),
+  foregroundExecutionId: nonEmptyString5.optional(),
   intent: jsonObjectSchema2.optional(),
   originMeta: jsonObjectSchema2.optional(),
   // runtime 会透传后台唤醒来源，strict schema 必须同步声明以免丢弃整条事件。
@@ -25806,33 +28969,33 @@ var quinTurnSteerSourceSchema = external_exports.enum(["plan_approval_feedback",
 var quinTurnSteerCommandKindSchema = external_exports.enum(["sendText", "sendGoalCommand", "compact"]);
 var quinTurnSteerDeliverySchema = external_exports.enum(["queue", "guide"]);
 var quinTurnSteerQueuedEventPayloadSchema = external_exports.object({
-  pendingInputId: nonEmptyString4,
-  inputId: nonEmptyString4.optional(),
-  queryId: nonEmptyString4.optional(),
+  pendingInputId: nonEmptyString5,
+  inputId: nonEmptyString5.optional(),
+  queryId: nonEmptyString5.optional(),
   input: external_exports.string(),
   inputPreview: external_exports.string(),
   inputSize: external_exports.number().int().nonnegative(),
   commandKind: quinTurnSteerCommandKindSchema.optional(),
   source: quinTurnSteerSourceSchema.optional(),
-  toolDisallowlist: external_exports.array(nonEmptyString4).optional(),
+  toolDisallowlist: external_exports.array(nonEmptyString5).optional(),
   delivery: quinTurnSteerDeliverySchema.optional(),
-  targetTurnId: nonEmptyString4,
+  targetTurnId: nonEmptyString5,
   queueLength: external_exports.number().int().nonnegative(),
   intent: jsonObjectSchema2.optional()
 }).strict();
 var quinTurnSteerDrainedEventPayloadSchema = external_exports.object({
-  pendingInputIds: external_exports.array(nonEmptyString4),
-  queryIds: external_exports.array(nonEmptyString4).optional(),
-  targetTurnId: nonEmptyString4,
-  injectedMessageIds: external_exports.array(nonEmptyString4),
+  pendingInputIds: external_exports.array(nonEmptyString5),
+  queryIds: external_exports.array(nonEmptyString5).optional(),
+  targetTurnId: nonEmptyString5,
+  injectedMessageIds: external_exports.array(nonEmptyString5),
   drainedInputs: external_exports.array(
     external_exports.object({
-      pendingInputId: nonEmptyString4,
-      messageId: nonEmptyString4,
+      pendingInputId: nonEmptyString5,
+      messageId: nonEmptyString5,
       text: external_exports.string(),
       delivery: quinTurnSteerDeliverySchema.optional(),
       intent: jsonObjectSchema2.optional(),
-      toolDisallowlist: external_exports.array(nonEmptyString4).optional()
+      toolDisallowlist: external_exports.array(nonEmptyString5).optional()
     }).strict()
   ).optional()
 }).strict();
@@ -25851,7 +29014,7 @@ var quinTurnCompletedEventPayloadSchema = external_exports.object({
     lastCacheHit: external_exports.boolean(),
     cacheReadTokens: external_exports.number().int().nonnegative().optional()
   }).strict().optional(),
-  inputId: nonEmptyString4.optional(),
+  inputId: nonEmptyString5.optional(),
   resultType: external_exports.enum([
     "success",
     // "cancelled": 用户主动中断属于正常结束，复用 turn.completed 上报，避免被映射成 turn.failed。
@@ -25866,7 +29029,7 @@ var quinTurnCompletedEventPayloadSchema = external_exports.object({
 var quinTurnFailedEventPayloadSchema = external_exports.object({
   error: quinProtocolErrorDetailSchema,
   turnPhase: external_exports.string(),
-  inputId: nonEmptyString4.optional(),
+  inputId: nonEmptyString5.optional(),
   backgroundSubagentResultConsumed: external_exports.boolean().optional()
 }).strict();
 var quinMessageUpsertedEventPayloadSchema = external_exports.object({
@@ -25877,12 +29040,12 @@ var quinMessageUpsertedEventPayloadSchema = external_exports.object({
   compactBoundary: external_exports.unknown().optional()
 }).strict();
 var quinMessageRemovedEventPayloadSchema = external_exports.object({
-  messageId: nonEmptyString4,
+  messageId: nonEmptyString5,
   reason: external_exports.string().optional()
 }).strict();
 var quinMessagePartDeltaEventPayloadSchema = external_exports.object({
-  messageId: nonEmptyString4,
-  partId: nonEmptyString4,
+  messageId: nonEmptyString5,
+  partId: nonEmptyString5,
   field: external_exports.enum(["text", "reasoning", "input", "output"]).optional(),
   delta: external_exports.string()
 }).strict();
@@ -25890,34 +29053,34 @@ var quinMessagePartUpsertedEventPayloadSchema = external_exports.object({
   part: quinMessagePartSchema
 }).strict();
 var quinMessagePartRemovedEventPayloadSchema = external_exports.object({
-  messageId: nonEmptyString4,
-  partId: nonEmptyString4,
+  messageId: nonEmptyString5,
+  partId: nonEmptyString5,
   reason: external_exports.string().optional()
 }).strict();
 var quinToolCallBasePayloadSchema = external_exports.object({
-  toolCallId: nonEmptyString4,
+  toolCallId: nonEmptyString5,
   toolName: external_exports.string().optional(),
-  parentToolCallId: nonEmptyString4.optional(),
+  parentToolCallId: nonEmptyString5.optional(),
   source: external_exports.enum(["subagent"]).optional(),
-  agentId: nonEmptyString4.optional(),
-  agentType: nonEmptyString4.optional(),
+  agentId: nonEmptyString5.optional(),
+  agentType: nonEmptyString5.optional(),
   // subagent mirror 会携带后台归因；strict schema 漏字段会让 session/event 整条被丢弃。
   background: external_exports.boolean().optional(),
-  childSessionId: nonEmptyString4.optional(),
-  childToolCallId: nonEmptyString4.optional(),
+  childSessionId: nonEmptyString5.optional(),
+  childToolCallId: nonEmptyString5.optional(),
   description: external_exports.string().optional()
 }).strict();
 var quinToolUpdatedEventPayloadSchema = external_exports.discriminatedUnion("kind", [
   quinToolCallBasePayloadSchema.extend({
     kind: external_exports.literal("scheduled"),
     // 修复：CLI 调度事件已携带所属消息 ID；漏声明会让严格校验丢弃整条事件。
-    assistantMessageId: nonEmptyString4.optional(),
-    toolName: nonEmptyString4,
+    assistantMessageId: nonEmptyString5.optional(),
+    toolName: nonEmptyString5,
     input: external_exports.unknown().optional(),
     inputByteLength: external_exports.number().int().nonnegative().optional(),
     inputOmitted: external_exports.boolean().optional(),
     inputRef: external_exports.literal("model_stream").optional(),
-    dependencies: external_exports.array(nonEmptyString4).optional(),
+    dependencies: external_exports.array(nonEmptyString5).optional(),
     parallelGroupIndex: external_exports.number().int().nonnegative().optional(),
     canRunParallel: external_exports.boolean().optional(),
     schedule: jsonObjectSchema2.optional()
@@ -25948,7 +29111,7 @@ var quinToolUpdatedEventPayloadSchema = external_exports.discriminatedUnion("kin
   }).strict(),
   external_exports.object({
     kind: external_exports.literal("batch"),
-    toolCallIds: external_exports.array(nonEmptyString4),
+    toolCallIds: external_exports.array(nonEmptyString5),
     successCount: external_exports.number().int().nonnegative(),
     errorCount: external_exports.number().int().nonnegative()
   }).strict(),
@@ -25958,37 +29121,38 @@ var quinToolUpdatedEventPayloadSchema = external_exports.discriminatedUnion("kin
   }).strict()
 ]);
 var quinPermissionRequestedEventPayloadSchema = external_exports.object({
-  requestId: nonEmptyString4.optional(),
-  toolCallId: nonEmptyString4,
-  toolName: nonEmptyString4,
+  requestId: nonEmptyString5.optional(),
+  toolCallId: nonEmptyString5,
+  toolName: nonEmptyString5,
   riskLevel: external_exports.enum(["low", "medium", "high", "critical"]),
   reason: external_exports.string(),
   input: external_exports.unknown(),
   suggestedPermissionUpdates: external_exports.array(quinPermissionUpdateSchema).optional(),
+  approvalMode: external_exports.literal("user-once").optional(),
   origin: quinInteractionRequestOriginSchema.optional(),
   options: external_exports.array(quinPermissionOptionSchema).min(1),
-  childSessionId: nonEmptyString4.optional(),
+  childSessionId: nonEmptyString5.optional(),
   background: external_exports.boolean().optional()
 }).strict();
 var quinPermissionResolvedEventPayloadSchema = external_exports.object({
-  requestId: nonEmptyString4.optional(),
-  toolCallId: nonEmptyString4,
-  toolName: nonEmptyString4.optional(),
+  requestId: nonEmptyString5.optional(),
+  toolCallId: nonEmptyString5,
+  toolName: nonEmptyString5.optional(),
   decision: quinPermissionDecisionSchema.optional(),
   reason: external_exports.string().optional(),
   modifiedInput: external_exports.unknown().optional(),
   inputSummary: external_exports.unknown().optional(),
-  childSessionId: nonEmptyString4.optional(),
+  childSessionId: nonEmptyString5.optional(),
   background: external_exports.boolean().optional()
 }).strict();
 var quinUserInputRequestedEventPayloadSchema = external_exports.object({
-  requestId: nonEmptyString4,
+  requestId: nonEmptyString5,
   prompt: external_exports.string(),
   inputType: external_exports.enum(["text", "choice", "confirm"]).optional(),
   choices: external_exports.array(external_exports.string()).optional()
 }).strict();
 var quinUserInputResolvedEventPayloadSchema = external_exports.object({
-  requestId: nonEmptyString4,
+  requestId: nonEmptyString5,
   value: external_exports.unknown().optional(),
   cancelled: external_exports.boolean().optional()
 }).strict();
@@ -26038,19 +29202,19 @@ var quinStateUpdatedNotificationSchema = external_exports.object({
   type: external_exports.literal("state.updated"),
   scope: external_exports.enum(["server", "workspace", "session"]),
   workspace: quinWorkspaceRefSchema.optional(),
-  sessionId: nonEmptyString4.optional(),
+  sessionId: nonEmptyString5.optional(),
   revision: external_exports.number().int().nonnegative(),
   reason: external_exports.string().optional(),
   patch: external_exports.unknown()
 }).strict();
 var quinSessionSubscribeParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   deliveryKind: quinDeliveryKindSchema,
   afterSeq: external_exports.number().int().nonnegative().optional(),
   includeSnapshot: external_exports.boolean().default(false)
 }).strict();
 var quinSessionSubscribeResultSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   eventSeq: external_exports.number().int().nonnegative(),
   events: external_exports.array(quinSessionEventSchema),
   snapshot: quinSessionStateSnapshotSchema.optional()
@@ -26059,11 +29223,11 @@ var quinSessionListResultSchema = external_exports.object({
   sessions: external_exports.array(quinSessionInfoSchema)
 }).strict();
 var quinSessionSubagentBaseSchema = external_exports.object({
-  childSessionId: nonEmptyString4,
-  agentId: nonEmptyString4.optional(),
-  toolCallId: nonEmptyString4.optional(),
-  subagentType: nonEmptyString4,
-  title: nonEmptyString4,
+  childSessionId: nonEmptyString5,
+  agentId: nonEmptyString5.optional(),
+  toolCallId: nonEmptyString5.optional(),
+  subagentType: nonEmptyString5,
+  title: nonEmptyString5,
   summary: external_exports.string().optional(),
   startedAt: external_exports.number().int().nonnegative().optional(),
   endedAt: external_exports.number().int().nonnegative().optional()
@@ -26076,58 +29240,63 @@ var quinSessionEndedSubagentSchema = quinSessionSubagentBaseSchema.extend({
 });
 var quinSessionSubagentsResultSchema = external_exports.object({
   revision: external_exports.number().int().nonnegative(),
-  childSessionIds: external_exports.array(nonEmptyString4),
+  childSessionIds: external_exports.array(nonEmptyString5),
   running: external_exports.array(quinSessionRunningSubagentSchema),
   ended: external_exports.object({
     total: external_exports.number().int().nonnegative(),
     items: external_exports.array(quinSessionEndedSubagentSchema),
-    nextCursor: nonEmptyString4.optional()
+    nextCursor: nonEmptyString5.optional()
   }).strict()
 }).strict();
+var quinDynamicWorkflowModeSchema = external_exports.enum(DYNAMIC_WORKFLOW_MODES);
 var quinSessionCreateParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4.optional(),
+  sessionId: nonEmptyString5.optional(),
   workspace: quinWorkspaceRefSchema,
-  parentSessionId: nonEmptyString4.optional(),
+  parentSessionId: nonEmptyString5.optional(),
   mode: quinSessionModeSchema.optional(),
   model: modelSelectionSchema.optional(),
   persistence: quinSessionPersistenceSchema.optional(),
-  thoughtLevel: nonEmptyString4.optional(),
+  thoughtLevel: nonEmptyString5.optional(),
   titleGenerationEnabled: external_exports.boolean().optional(),
   mcpServers: external_exports.array(quinProtocolMcpServerSchema).optional(),
-  toolAllowlist: external_exports.array(nonEmptyString4).optional(),
-  toolDenylist: external_exports.array(nonEmptyString4).optional(),
+  toolAllowlist: external_exports.array(nonEmptyString5).optional(),
+  toolDenylist: external_exports.array(nonEmptyString5).optional(),
   importedHistory: quinSessionImportHistorySchema.optional(),
   // host 只按本地服务装配/远程/端形态决定是否注册工具，不读取灰度；
   // 缺省不下发 = 不注册；灰度与套餐准入在实际创建的 Host handler 校验。
   offPeakToolEnabled: external_exports.boolean().optional(),
   // 动态工作流灰度：与 offPeakToolEnabled 同一
   // 模式——host 裁决后下发，缺省不下发 = 不注册工作流工具簇（fail-closed）。
-  dynamicWorkflowEnabled: external_exports.boolean().optional()
+  dynamicWorkflowEnabled: external_exports.boolean().optional(),
+  // 灰度 mode 随布尔同行下发（launch.md「On demand: activation」）：`onDemand` 让 CLI 把十个
+  // 工具推迟到会话首次 `/workflow` 才注册；缺席 = 按布尔行事（alwaysOn），供旧 Host 配对。
+  dynamicWorkflowMode: quinDynamicWorkflowModeSchema.optional()
 }).strict();
 var quinSessionResumeParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   workspace: quinWorkspaceRefSchema.optional(),
   // 旧 session 尚无 runtime/model_selection entry 时，由同 task 的索引元数据提供迁移 hint。
-  thoughtLevel: nonEmptyString4.optional(),
+  thoughtLevel: nonEmptyString5.optional(),
   mcpServers: external_exports.array(quinProtocolMcpServerSchema).optional(),
   // 冷恢复重建 runtime 时必须沿用 create 的工具面约束（否则会绕过 allow/deny，尤其 CUA 会话）。
-  toolAllowlist: external_exports.array(nonEmptyString4).optional(),
-  toolDenylist: external_exports.array(nonEmptyString4).optional(),
+  toolAllowlist: external_exports.array(nonEmptyString5).optional(),
+  toolDenylist: external_exports.array(nonEmptyString5).optional(),
   // 与 create 同语义；resume 不带会导致冷恢复丢 Off-Peak 工具面。
   offPeakToolEnabled: external_exports.boolean().optional(),
   // 与 create 同语义；resume 不带会导致冷恢复丢工作流工具簇。
-  dynamicWorkflowEnabled: external_exports.boolean().optional()
+  dynamicWorkflowEnabled: external_exports.boolean().optional(),
+  dynamicWorkflowMode: quinDynamicWorkflowModeSchema.optional()
 }).strict();
 var quinSessionListParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema.optional(),
   // 显式身份查询包含隐藏会话；普通列表仍只返回主任务，避免索引修复激活 runtime。
-  sessionIds: external_exports.array(nonEmptyString4).min(1).max(64).optional(),
+  sessionIds: external_exports.array(nonEmptyString5).min(1).max(64).optional(),
   includeArchived: external_exports.boolean().default(false),
   limit: external_exports.number().int().positive().optional()
 }).strict();
 var quinSessionSubagentsParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
-  endedCursor: nonEmptyString4.optional(),
+  sessionId: nonEmptyString5,
+  endedCursor: nonEmptyString5.optional(),
   endedLimit: external_exports.number().int().positive().max(100).default(20)
 }).strict();
 var quinUsageStatsParamsSchema = external_exports.object({
@@ -26135,10 +29304,10 @@ var quinUsageStatsParamsSchema = external_exports.object({
   timeZone: external_exports.string().optional()
 }).strict();
 var quinTaskTokenUsageParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4
+  sessionId: nonEmptyString5
 }).strict();
 var quinTaskTokenUsageResultSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   totalTokens: external_exports.number().int().nonnegative(),
   inputTokens: external_exports.number().int().nonnegative(),
   outputTokens: external_exports.number().int().nonnegative(),
@@ -26150,18 +29319,21 @@ var quinTaskTokenUsageResultSchema = external_exports.object({
   inputBaselineBySource: external_exports.record(external_exports.string(), external_exports.number().int().nonnegative())
 }).strict();
 var quinSessionReadParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   deliveryKind: quinDeliveryKindSchema.optional(),
   messageLimit: external_exports.number().int().positive().optional(),
-  afterSeq: external_exports.number().int().nonnegative().optional()
+  afterSeq: external_exports.number().int().nonnegative().optional(),
+  // "index"：仅 task index resync 使用，返回剥离 tool/reasoning/data URL 大载荷的同结构 snapshot，
+  // 结果禁止回写 UI 状态；缺省等同 "full"。
+  contentProfile: external_exports.enum(["full", "index"]).optional()
 }).strict();
 var quinSessionMessagesParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
-  afterMessageId: nonEmptyString4.optional(),
+  sessionId: nonEmptyString5,
+  afterMessageId: nonEmptyString5.optional(),
   limit: external_exports.number().int().positive().optional()
 }).strict();
 var quinSessionEventsParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   afterSeq: external_exports.number().int().nonnegative().optional(),
   limit: external_exports.number().int().positive().optional()
 }).strict();
@@ -26169,14 +29341,16 @@ var quinSessionRuntimePreferencesScopeSchema = external_exports.enum([
   "runtime-materialization",
   "user-execution"
 ]);
+var quinSubagentsReadRuntimeConfigParamsSchema = external_exports.object({ sessionId: nonEmptyString5 }).strict();
 var quinSessionRequestRuntimePreferencesParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   scope: quinSessionRuntimePreferencesScopeSchema
 }).strict();
 var DEFAULT_QUIN_MODEL_CONTEXT_BUDGET_STRATEGY = "preflight-v1";
 var quinModelContextBudgetStrategySchema = external_exports.enum(["legacy", "preflight-v1"]);
 var quinSessionRuntimePreferencesResultSchema = external_exports.object({
   nativeSearchEnhancementsEnabled: external_exports.boolean(),
+  subagentRuntimeConfigEnabled: external_exports.boolean().optional(),
   memoryEnabled: external_exports.boolean().default(false),
   askUserQuestionAutoResolutionEnabled: external_exports.boolean().default(true),
   integratedTerminalShell: integratedTerminalShellSelectionSchema.optional(),
@@ -26190,20 +29364,21 @@ var quinBrowserAmbientContextSchema = external_exports.object({
   currentUrl: external_exports.string().trim().min(1).max(4096).optional()
 }).strict();
 var quinSessionSendParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   modelSelection: modelSelectionSchema.optional(),
   modelExecution: modelExecutionSchema.optional(),
-  inputId: nonEmptyString4.optional(),
-  queryId: nonEmptyString4.optional(),
+  inputId: nonEmptyString5.optional(),
+  queryId: nonEmptyString5.optional(),
   content: external_exports.string(),
   attachments: external_exports.array(jsonObjectSchema2).optional(),
   browserAmbientContext: quinBrowserAmbientContextSchema.optional(),
   expectedRevision: external_exports.number().int().nonnegative().optional(),
-  expectedProviderRevision: nonEmptyString4.optional(),
-  automationId: nonEmptyString4.optional(),
-  offPeakTaskId: nonEmptyString4.optional(),
+  expectedProviderRevision: nonEmptyString5.optional(),
+  automationId: nonEmptyString5.optional(),
+  offPeakTaskId: nonEmptyString5.optional(),
   offPeakRunType: external_exports.enum(["init", "resume"]).optional(),
-  toolDenylist: external_exports.array(nonEmptyString4).optional()
+  botDeliveryTarget: quinAutomationBotDeliveryTargetSchema.optional(),
+  toolDenylist: external_exports.array(nonEmptyString5).optional()
 }).strict().superRefine((payload, context) => {
   if (payload.automationId && payload.offPeakTaskId) {
     context.addIssue({
@@ -26227,7 +29402,7 @@ var quinSessionSendParamsSchema = external_exports.object({
   }
 });
 var quinSessionSendResultSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   accepted: external_exports.literal(true),
   stateRevision: external_exports.number().int().nonnegative()
 }).strict();
@@ -26238,34 +29413,34 @@ var quinSessionHistoryTargetSchema = external_exports.discriminatedUnion("kind",
   }).strict(),
   external_exports.object({
     kind: external_exports.literal("message"),
-    messageId: nonEmptyString4
+    messageId: nonEmptyString5
   }).strict(),
   external_exports.object({
     kind: external_exports.literal("checkpoint"),
-    checkpointId: nonEmptyString4
+    checkpointId: nonEmptyString5
   }).strict(),
   external_exports.object({
     kind: external_exports.literal("latestCheckpoint")
   }).strict()
 ]);
 var quinSessionForkParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   target: quinSessionHistoryTargetSchema.default({
     kind: "latestCheckpoint"
   }),
   expectedRevision: external_exports.number().int().nonnegative().optional()
 }).strict();
 var quinSessionForkResultSchema = external_exports.object({
-  forkedSessionId: nonEmptyString4,
-  parentSessionId: nonEmptyString4.optional(),
-  targetMessageId: nonEmptyString4.optional(),
-  targetCheckpointId: nonEmptyString4.optional(),
+  forkedSessionId: nonEmptyString5,
+  parentSessionId: nonEmptyString5.optional(),
+  targetMessageId: nonEmptyString5.optional(),
+  targetCheckpointId: nonEmptyString5.optional(),
   response: external_exports.string(),
   snapshot: quinSessionStateSnapshotSchema
 }).strict();
 var quinSessionCompactParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
-  inputId: nonEmptyString4.optional(),
+  sessionId: nonEmptyString5,
+  inputId: nonEmptyString5.optional(),
   instructions: external_exports.string().optional(),
   expectedRevision: external_exports.number().int().nonnegative().optional()
 }).strict();
@@ -26274,8 +29449,8 @@ var quinSessionCompactResultSchema = external_exports.object({
   snapshot: quinSessionStateSnapshotSchema,
   compact: external_exports.object({
     state: external_exports.enum(["accepted", "already_running"]),
-    inputId: nonEmptyString4.optional(),
-    operationId: nonEmptyString4.optional()
+    inputId: nonEmptyString5.optional(),
+    operationId: nonEmptyString5.optional()
   }).strict().optional()
 }).strict();
 var quinSessionGoalActionSchema = external_exports.enum([
@@ -26287,8 +29462,8 @@ var quinSessionGoalActionSchema = external_exports.enum([
   "clear"
 ]);
 var quinSessionGoalParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
-  inputId: nonEmptyString4.optional(),
+  sessionId: nonEmptyString5,
+  inputId: nonEmptyString5.optional(),
   action: quinSessionGoalActionSchema,
   objective: external_exports.string().optional(),
   expectedRevision: external_exports.number().int().nonnegative().optional()
@@ -26299,7 +29474,7 @@ var quinSessionGoalResultSchema = external_exports.object({
   startedTurn: external_exports.boolean().optional()
 }).strict();
 var quinSessionStopParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4
+  sessionId: nonEmptyString5
 }).strict();
 var quinBackgroundTaskInfoStatusSchema = external_exports.enum([
   "running",
@@ -26311,9 +29486,9 @@ var quinBackgroundTaskInfoStatusSchema = external_exports.enum([
   "lost"
 ]);
 var quinBackgroundTaskInfoSchema = external_exports.object({
-  taskId: nonEmptyString4,
-  toolCallId: nonEmptyString4.optional(),
-  toolName: nonEmptyString4.optional(),
+  taskId: nonEmptyString5,
+  toolCallId: nonEmptyString5.optional(),
+  toolName: nonEmptyString5.optional(),
   taskKind: external_exports.enum(["bash", "subagent"]).optional(),
   blocked: external_exports.boolean().optional(),
   blockedReason: external_exports.string().optional(),
@@ -26335,38 +29510,38 @@ var quinBackgroundTaskInfoSchema = external_exports.object({
   stderrTail: external_exports.string().optional(),
   stdoutBytes: external_exports.number().int().nonnegative().optional(),
   stdoutTail: external_exports.string().optional(),
-  terminalId: nonEmptyString4.optional()
+  terminalId: nonEmptyString5.optional()
 }).strict();
 var quinSessionCancelBackgroundTaskParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
-  taskId: nonEmptyString4
+  sessionId: nonEmptyString5,
+  taskId: nonEmptyString5
 }).strict();
 var quinSessionCancelBackgroundTaskResultSchema = external_exports.object({
   cancelled: external_exports.boolean(),
   reason: external_exports.string().optional(),
   snapshot: quinBackgroundTaskInfoSchema.optional(),
   status: quinBackgroundTaskInfoStatusSchema,
-  taskId: nonEmptyString4
+  taskId: nonEmptyString5
 }).strict();
 var quinSessionSetModelParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   model: modelSelectionSchema,
   expectedRevision: external_exports.number().int().nonnegative().optional(),
   persistAsWorkspaceLastUsed: external_exports.boolean().default(true)
 }).strict();
 var quinSessionSetThoughtLevelParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
-  thoughtLevel: nonEmptyString4.optional(),
+  sessionId: nonEmptyString5,
+  thoughtLevel: nonEmptyString5.optional(),
   expectedRevision: external_exports.number().int().nonnegative().optional(),
   persistAsWorkspaceLastUsed: external_exports.boolean().default(true)
 }).strict();
 var quinSessionSetModeParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   mode: quinSessionModeSchema,
   expectedRevision: external_exports.number().int().nonnegative().optional()
 }).strict();
 var quinSessionCloseParamsSchema = external_exports.object({
-  sessionId: nonEmptyString4,
+  sessionId: nonEmptyString5,
   expectedPersistence: quinSessionPersistenceSchema.optional()
 }).strict();
 var quinSessionCloseResultSchema = external_exports.object({
@@ -26397,8 +29572,8 @@ var quinWorkspaceHookTrustGrantResultSchema = external_exports.object({
   reasonCode: quinWorkspaceHookTrustGrantReasonCodeSchema.optional()
 }).strict();
 var quinWorkspaceModelToolCallSchema = external_exports.object({
-  id: nonEmptyString4,
-  name: nonEmptyString4,
+  id: nonEmptyString5,
+  name: nonEmptyString5,
   input: external_exports.unknown()
 }).strict();
 var quinWorkspaceModelMessageSchema = external_exports.discriminatedUnion("role", [
@@ -26412,25 +29587,25 @@ var quinWorkspaceModelMessageSchema = external_exports.discriminatedUnion("role"
   external_exports.object({
     role: external_exports.literal("tool"),
     content: external_exports.string(),
-    toolCallId: nonEmptyString4,
-    toolName: nonEmptyString4,
+    toolCallId: nonEmptyString5,
+    toolName: nonEmptyString5,
     isError: external_exports.boolean().optional()
   }).strict()
 ]);
 var quinWorkspaceModelToolSchema = external_exports.object({
-  name: nonEmptyString4,
+  name: nonEmptyString5,
   description: external_exports.string().optional(),
   inputSchema: external_exports.record(external_exports.string(), external_exports.unknown())
 }).strict();
 var quinWorkspaceGenerateTextParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
   selection: modelSelectionSchema,
-  prompt: nonEmptyString4.optional(),
+  prompt: nonEmptyString5.optional(),
   messages: external_exports.array(quinWorkspaceModelMessageSchema).min(1).optional(),
   tools: external_exports.array(quinWorkspaceModelToolSchema).optional(),
-  querySource: nonEmptyString4,
+  querySource: nonEmptyString5,
   maxOutputTokens: external_exports.number().int().positive().optional(),
-  operationId: nonEmptyString4.optional()
+  operationId: nonEmptyString5.optional()
 }).strict().refine((value) => value.prompt !== void 0 || value.messages !== void 0, {
   message: "prompt \u6216 messages \u81F3\u5C11\u9700\u8981\u63D0\u4F9B\u4E00\u4E2A"
 });
@@ -26453,8 +29628,8 @@ var quinWorkspaceGenerateTextResultSchema = external_exports.object({
     }).strict().optional()
   }).strict().optional()
 }).strict();
-var quinWorkspaceCancelGenerateTextParamsSchema = external_exports.object({ operationId: nonEmptyString4 }).strict();
-var quinWorkspaceCancelGenerateTextResultSchema = external_exports.object({ operationId: nonEmptyString4, cancelled: external_exports.boolean() }).strict();
+var quinWorkspaceCancelGenerateTextParamsSchema = external_exports.object({ operationId: nonEmptyString5 }).strict();
+var quinWorkspaceCancelGenerateTextResultSchema = external_exports.object({ operationId: nonEmptyString5, cancelled: external_exports.boolean() }).strict();
 var quinProviderTestModelConnectivityParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
   selection: modelSelectionSchema
@@ -26462,7 +29637,7 @@ var quinProviderTestModelConnectivityParamsSchema = external_exports.object({
 var quinProviderTestModelConnectivityResultSchema = external_exports.object({ success: external_exports.literal(true) }).strict();
 var quinProviderDiscoverModelsParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  providerId: nonEmptyString4,
+  providerId: nonEmptyString5,
   /** 缺省按 baseUrl 推断（带 /v1 → OpenAI 形状，否则 Ollama 原生）。 */
   protocol: external_exports.enum(["openai-models", "ollama-tags"]).optional()
 }).strict();
@@ -26472,20 +29647,20 @@ var quinProviderDiscoverModelsResultSchema = external_exports.object({
    * **optional**：OpenAI 兼容端点没有等价接口；旧 host 也不带这个字段。
    */
   details: external_exports.record(
-    nonEmptyString4,
+    nonEmptyString5,
     external_exports.object({
       contextWindow: external_exports.number().int().positive().optional(),
       supportsImage: external_exports.boolean().optional(),
       supportsToolCall: external_exports.boolean().optional()
     }).strict()
   ).optional(),
-  endpoint: nonEmptyString4,
-  models: external_exports.array(nonEmptyString4),
+  endpoint: nonEmptyString5,
+  models: external_exports.array(nonEmptyString5),
   protocol: external_exports.enum(["openai-models", "ollama-tags"])
 }).strict();
 var quinProviderUpdateAccountConfigParamsSchema = external_exports.object({
-  revision: nonEmptyString4,
-  basedOnQuinBuiltinRevision: nonEmptyString4,
+  revision: nonEmptyString5,
+  basedOnQuinBuiltinRevision: nonEmptyString5,
   // Provider Config 的字段校验由 @quin/provider 负责；协议层只约束可传输信封。
   providers: external_exports.record(external_exports.string(), external_exports.unknown()),
   // 账号状态与 Overlay 必须一起传递，否则 Worker 会丢失非当前套餐的执行门禁。
@@ -26503,7 +29678,7 @@ var quinProviderUpdateAccountConfigParamsSchema = external_exports.object({
 }).strict();
 var quinProviderUpdateAccountConfigResultSchema = external_exports.object({
   // 收到账号结果不代表配套 Built-in 已到达；应用版本只能读取 Registry 快照。
-  receivedRevision: nonEmptyString4,
+  receivedRevision: nonEmptyString5,
   providerCount: external_exports.number().int().nonnegative(),
   status: external_exports.enum(["received", "unchanged"])
 }).strict();
@@ -26548,18 +29723,20 @@ var quinWorkspaceUpdateOffPeakToolPolicyResultSchema = external_exports.object({
 }).strict();
 var quinWorkspaceUpdateDynamicWorkflowPolicyParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  enabled: external_exports.boolean()
+  enabled: external_exports.boolean(),
+  // launch.md「On demand: activation」：mode 与布尔同行；缺席时 CLI 按布尔行事（alwaysOn）。
+  mode: quinDynamicWorkflowModeSchema.optional()
 }).strict();
 var quinWorkspaceUpdateDynamicWorkflowPolicyResultSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
   enabled: external_exports.boolean()
 }).strict();
 var quinPermissionRequestParamsSchema = external_exports.object({
-  requestId: nonEmptyString4,
-  sessionId: nonEmptyString4,
-  turnId: nonEmptyString4.optional(),
-  toolCallId: nonEmptyString4,
-  toolName: nonEmptyString4,
+  requestId: nonEmptyString5,
+  sessionId: nonEmptyString5,
+  turnId: nonEmptyString5.optional(),
+  toolCallId: nonEmptyString5,
+  toolName: nonEmptyString5,
   reason: external_exports.string(),
   riskLevel: external_exports.enum(["low", "medium", "high", "critical"]),
   input: external_exports.unknown(),
@@ -26567,50 +29744,50 @@ var quinPermissionRequestParamsSchema = external_exports.object({
   options: external_exports.array(quinPermissionOptionSchema).min(1)
 }).strict();
 var quinBrowserListParamsSchema = external_exports.object({
-  requestId: nonEmptyString4,
-  sessionId: nonEmptyString4,
-  turnId: nonEmptyString4.optional(),
-  workspaceKey: nonEmptyString4,
-  workspacePath: nonEmptyString4,
-  workspaceIdentity: nonEmptyString4.optional(),
-  remoteSessionId: nonEmptyString4.optional(),
+  requestId: nonEmptyString5,
+  sessionId: nonEmptyString5,
+  turnId: nonEmptyString5.optional(),
+  workspaceKey: nonEmptyString5,
+  workspacePath: nonEmptyString5,
+  workspaceIdentity: nonEmptyString5.optional(),
+  remoteSessionId: nonEmptyString5.optional(),
   clientMode: browserClientModeSchema,
   sessionContext: browserSessionContextKindSchema
 }).strict();
 var quinBrowserListResultSchema = browserBackendListResultSchema;
 var quinBrowserExecuteParamsSchema = external_exports.object({
-  requestId: nonEmptyString4,
-  sessionId: nonEmptyString4,
-  turnId: nonEmptyString4.optional(),
-  browserId: nonEmptyString4.optional(),
+  requestId: nonEmptyString5,
+  sessionId: nonEmptyString5,
+  turnId: nonEmptyString5.optional(),
+  browserId: nonEmptyString5.optional(),
   browserGeneration: external_exports.number().int().nonnegative().optional(),
-  workspaceKey: nonEmptyString4.optional(),
-  workspacePath: nonEmptyString4.optional(),
-  workspaceIdentity: nonEmptyString4.optional(),
-  remoteSessionId: nonEmptyString4.optional(),
+  workspaceKey: nonEmptyString5.optional(),
+  workspacePath: nonEmptyString5.optional(),
+  workspaceIdentity: nonEmptyString5.optional(),
+  remoteSessionId: nonEmptyString5.optional(),
   clientMode: browserClientModeSchema.optional(),
   sessionContext: browserSessionContextKindSchema.optional(),
   command: browserCommandSchema
 }).strict();
 var quinBrowserExecuteResultSchema = browserCommandResultSchema;
 var quinUserInputOptionSchema = external_exports.object({
-  value: nonEmptyString4,
-  label: nonEmptyString4,
+  value: nonEmptyString5,
+  label: nonEmptyString5,
   description: external_exports.string().optional(),
   preview: external_exports.string().optional()
 }).strict();
 var quinUserInputQuestionSchema = external_exports.object({
-  question: nonEmptyString4,
-  header: nonEmptyString4,
+  question: nonEmptyString5,
+  header: nonEmptyString5,
   options: external_exports.array(quinUserInputOptionSchema).min(1),
   multiSelect: external_exports.boolean().optional()
 }).strict();
 var quinUserInputRequestParamsSchema = external_exports.object({
-  requestId: nonEmptyString4,
-  sessionId: nonEmptyString4,
-  turnId: nonEmptyString4.optional(),
-  toolCallId: nonEmptyString4.optional(),
-  toolName: nonEmptyString4.optional(),
+  requestId: nonEmptyString5,
+  sessionId: nonEmptyString5,
+  turnId: nonEmptyString5.optional(),
+  toolCallId: nonEmptyString5.optional(),
+  toolName: nonEmptyString5.optional(),
   prompt: external_exports.string().optional(),
   questions: external_exports.array(quinUserInputQuestionSchema).min(1).optional(),
   input: external_exports.unknown().optional(),
@@ -26622,20 +29799,22 @@ var quinUserInputResponseSchema = external_exports.object({
   content: jsonObjectSchema2.optional(),
   reason: external_exports.string().optional()
 }).strict();
-var quinProviderRuntimeHeadersRequestReasonSchema = external_exports.enum(["model-request"]);
+var quinProviderRuntimeHeadersRequestReasonSchema = external_exports.enum(requestVerificationReasons);
 var quinProviderRuntimeHeadersRequestParamsSchema = external_exports.object({
-  requestId: nonEmptyString4,
-  sessionId: nonEmptyString4,
-  turnId: nonEmptyString4.optional(),
+  requestId: nonEmptyString5,
+  sessionId: nonEmptyString5,
+  turnId: nonEmptyString5.optional(),
   workspace: quinWorkspaceRefSchema,
   modelSelection: modelSelectionSchema,
-  providerId: nonEmptyString4,
+  providerId: nonEmptyString5,
   accountAccess: quinProviderAccountAccessSchema.optional(),
+  expectedAccountScope: external_exports.string().regex(/^[a-f0-9]{64}$/).optional(),
+  rejectedProjectTokenFingerprint: external_exports.string().regex(/^[a-f0-9]{64}$/).optional(),
   reason: quinProviderRuntimeHeadersRequestReasonSchema
 }).strict();
 var quinProviderRuntimeHeadersCancelledSchema = external_exports.object({
-  requestId: nonEmptyString4,
-  sessionId: nonEmptyString4,
+  requestId: nonEmptyString5,
+  sessionId: nonEmptyString5,
   workspace: quinWorkspaceRefSchema
 }).strict();
 var quinProviderRuntimeHeadersResponseSchema = external_exports.discriminatedUnion("headersApplied", [
@@ -26643,22 +29822,24 @@ var quinProviderRuntimeHeadersResponseSchema = external_exports.discriminatedUni
     headersApplied: external_exports.literal(true),
     // 合并重接：成功必须携带当前请求的鉴权材料，不依赖旧 Registry 已被写入。
     requestAuth: external_exports.object({
-      apiKey: nonEmptyString4.optional(),
-      headers: external_exports.record(nonEmptyString4, nonEmptyString4).optional()
+      apiKey: nonEmptyString5.optional(),
+      apiKeyId: external_exports.string().trim().min(1).optional(),
+      accountScope: external_exports.string().regex(/^[a-f0-9]{64}$/).optional(),
+      headers: external_exports.record(nonEmptyString5, nonEmptyString5).optional()
     }).strict(),
-    errorMessage: nonEmptyString4.optional()
+    errorMessage: nonEmptyString5.optional()
   }).strict(),
   external_exports.object({
     headersApplied: external_exports.literal(false),
-    errorMessage: nonEmptyString4.optional()
+    errorMessage: nonEmptyString5.optional()
   }).strict()
 ]);
 var quinOfficialMcpAuthHeadersRequestParamsSchema = external_exports.object({
-  requestId: nonEmptyString4,
+  requestId: nonEmptyString5,
   workspace: quinWorkspaceRefSchema,
-  pluginId: nonEmptyString4,
-  mcpKey: nonEmptyString4,
-  targetOrigin: nonEmptyString4
+  pluginId: nonEmptyString5,
+  mcpKey: nonEmptyString5,
+  targetOrigin: nonEmptyString5
 }).strict();
 var quinOfficialMcpAuthFailureReasonSchema = external_exports.enum(
   OFFICIAL_MCP_AUTH_PORT_FAILURE_REASONS
@@ -26676,10 +29857,10 @@ var quinOfficialMcpAuthHeadersResponseSchema = external_exports.discriminatedUni
 var quinPluginOptionValueSchema = external_exports.union([external_exports.string(), external_exports.number(), external_exports.boolean()]);
 var quinPluginScopeSchema = external_exports.enum(["user", "workspace"]);
 var quinPluginHookDetailSchema = external_exports.object({
-  event: nonEmptyString4,
+  event: nonEmptyString5,
   matcher: external_exports.string().optional(),
   type: external_exports.enum(["command", "process"]),
-  command: nonEmptyString4,
+  command: nonEmptyString5,
   args: external_exports.array(external_exports.string()).optional(),
   async: external_exports.boolean().optional(),
   shell: external_exports.union([external_exports.literal(true), external_exports.string()]).optional(),
@@ -26707,7 +29888,7 @@ var quinPluginComponentKindSchema = external_exports.enum([
   "outputStyle"
 ]);
 var quinPluginComponentItemSchema = external_exports.object({
-  name: nonEmptyString4,
+  name: nonEmptyString5,
   // 描述来自组件 frontmatter（SKILL.md / command / agent）或 manifest；缺失时省略，不伪造。
   description: external_exports.string().optional()
 }).strict();
@@ -26724,13 +29905,13 @@ var quinPluginUiSectionSchema = external_exports.object({
 }).strict();
 var quinPluginUiContributionsSchema = external_exports.object({ settingsSections: external_exports.array(quinPluginUiSectionSchema) }).strict();
 var quinPluginInfoSchema = external_exports.object({
-  id: nonEmptyString4,
-  name: nonEmptyString4,
+  id: nonEmptyString5,
+  name: nonEmptyString5,
   description: external_exports.string().optional(),
   version: external_exports.string().optional(),
   enabled: external_exports.boolean(),
-  source: nonEmptyString4,
-  marketplace: nonEmptyString4,
+  source: nonEmptyString5,
+  marketplace: nonEmptyString5,
   // manifest（plugin.json）的作者/主页回退字段；商店 listing 缺失时详情页信息区用它兜底。
   author: external_exports.string().optional(),
   authorUrl: external_exports.string().optional(),
@@ -26775,12 +29956,25 @@ var quinPluginsListResultSchema = external_exports.object({
   plugins: external_exports.array(quinPluginInfoSchema),
   diagnostics: external_exports.array(quinPluginDiagnosticSchema)
 }).strict();
+var quinPluginUiSurfaceSchema = external_exports.object({
+  pluginId: nonEmptyString5,
+  pluginName: nonEmptyString5,
+  id: nonEmptyString5.max(128),
+  title: external_exports.union([nonEmptyString5, external_exports.record(external_exports.string(), external_exports.string())]),
+  icon: external_exports.string().optional(),
+  // 运行时 namespaced server 名（plugin:<name>:<server>），可直接用于 mcp/uiReadResource。
+  server: nonEmptyString5,
+  resourceUri: nonEmptyString5.max(2048),
+  availability: external_exports.literal("session")
+}).strict();
+var quinPluginsListUiSurfacesParamsSchema = external_exports.object({ workspace: quinWorkspaceRefSchema }).strict();
+var quinPluginsListUiSurfacesResultSchema = external_exports.object({ surfaces: external_exports.array(quinPluginUiSurfaceSchema) }).strict();
 var quinPluginReferenceCatalogEntrySchema = external_exports.object({
   // 仅 referenceCatalogWithCategory 返回；旧入口保持原结构。
-  category: nonEmptyString4.optional(),
-  pluginId: nonEmptyString4,
-  name: nonEmptyString4,
-  marketplace: nonEmptyString4,
+  category: nonEmptyString5.optional(),
+  pluginId: nonEmptyString5,
+  name: nonEmptyString5,
+  marketplace: nonEmptyString5,
   icon: external_exports.string().optional(),
   // 商店 listing 的 display-only 本地化显示名投影（沿 icon 先例）：让 Picker 能按
   // 中文显示名搜索/展示；locale 解析复用 shared 的 plugin-display-name helper。
@@ -26792,36 +29986,36 @@ var quinPluginReferenceCatalogEntrySchema = external_exports.object({
   enabled: external_exports.boolean(),
   // 非空 = 与其他 enabled Plugin 共享 manifest name 的 V1 fail closed 冲突：
   // Picker 禁选并展示原因，runtime 解析按 ambiguous 跳过。
-  conflictingPluginIds: external_exports.array(nonEmptyString4),
-  skillQualifiedNames: external_exports.array(nonEmptyString4),
-  mcpServerNames: external_exports.array(nonEmptyString4),
+  conflictingPluginIds: external_exports.array(nonEmptyString5),
+  skillQualifiedNames: external_exports.array(nonEmptyString5),
+  mcpServerNames: external_exports.array(nonEmptyString5),
   // 旧 Host 不投影该字段时按空数组兼容；只有新 Agent 会把它用于 reminder live 交集。
-  subagentNames: external_exports.array(nonEmptyString4).default([])
+  subagentNames: external_exports.array(nonEmptyString5).default([])
 }).strict();
 var quinPluginsReferenceCatalogParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
   // 已有 Session 的 Picker 必须带 sessionId 才能拿到 session-owned catalog；
   // session 不存在时按协议错误 fail closed，禁止静默回退 workspace authority。
-  sessionId: nonEmptyString4.optional()
+  sessionId: nonEmptyString5.optional()
 }).strict();
 var quinPluginsReferenceCatalogResultSchema = external_exports.object({
   authority: external_exports.enum(["session", "workspace"]),
   plugins: external_exports.array(quinPluginReferenceCatalogEntrySchema)
 }).strict();
 var quinSkillReferenceCatalogEntrySchema = external_exports.object({
-  id: nonEmptyString4,
-  name: nonEmptyString4,
+  id: nonEmptyString5,
+  name: nonEmptyString5,
   description: external_exports.string(),
-  path: nonEmptyString4,
+  path: nonEmptyString5,
   scope: external_exports.enum(["workspace", "user", "plugin"]),
   enabled: external_exports.literal(true),
-  pluginName: nonEmptyString4.optional()
+  pluginName: nonEmptyString5.optional()
 }).strict();
 var quinSkillsReferenceCatalogParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
   // 带 sessionId 时必须命中该进程内的 resident Session；未知 Session fail closed，
   // 禁止回退到 workspace 当前目录而把新 Skill 泄漏进旧对话。
-  sessionId: nonEmptyString4.optional()
+  sessionId: nonEmptyString5.optional()
 }).strict();
 var quinSkillsReferenceCatalogResultSchema = external_exports.object({
   authority: external_exports.enum(["session", "workspace"]),
@@ -26839,20 +30033,20 @@ var quinSavedWorkflowArgsDeclarationSchema = external_exports.record(
   quinSavedWorkflowArgDeclarationSchema
 );
 var quinSavedWorkflowMetaSchema = external_exports.object({
-  description: nonEmptyString4,
-  whenToUse: nonEmptyString4.optional(),
+  description: nonEmptyString5,
+  whenToUse: nonEmptyString5.optional(),
   args: quinSavedWorkflowArgsDeclarationSchema.optional()
 }).strict();
 var quinSavedWorkflowScopeSchema = external_exports.enum(["project", "global"]);
 var quinSavedWorkflowEntrySchema = external_exports.object({
-  name: nonEmptyString4,
+  name: nonEmptyString5,
   description: external_exports.string(),
   whenToUse: external_exports.string().optional(),
   args: quinSavedWorkflowArgsDeclarationSchema.optional(),
   scope: quinSavedWorkflowScopeSchema,
-  path: nonEmptyString4
+  path: nonEmptyString5
 }).strict();
-var quinSavedWorkflowInvalidEntrySchema = external_exports.object({ path: nonEmptyString4, reason: nonEmptyString4 }).strict();
+var quinSavedWorkflowInvalidEntrySchema = external_exports.object({ path: nonEmptyString5, reason: nonEmptyString5 }).strict();
 var quinSavedWorkflowFailureReasonSchema = external_exports.enum([
   "invalid_name",
   "not_found",
@@ -26874,19 +30068,19 @@ var quinWorkflowsListResultSchema = external_exports.object({
   workflows: external_exports.array(quinSavedWorkflowEntrySchema),
   invalid: external_exports.array(quinSavedWorkflowInvalidEntrySchema),
   // 扫过的目录（本地绝对路径），即使目录还不存在也回：GUI 的文件监听靠它 watch。
-  dir: nonEmptyString4
+  dir: nonEmptyString5
 }).strict();
 var quinWorkflowsGetParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  name: nonEmptyString4,
+  name: nonEmptyString5,
   // 缺省 `project`；`global` 时只查本机全局根。`workspace` 语义同 list（全局档只当载体）。
   scope: quinSavedWorkflowScopeSchema.optional()
 }).strict();
 var quinWorkflowsGetResultSchema = external_exports.union([
   external_exports.object({
     ok: external_exports.literal(true),
-    name: nonEmptyString4,
-    path: nonEmptyString4,
+    name: nonEmptyString5,
+    path: nonEmptyString5,
     scope: quinSavedWorkflowScopeSchema,
     meta: quinSavedWorkflowMetaSchema,
     /** 脚本本体（frontmatter 之后逐字节），即被类型检查与执行的那一份。 */
@@ -26896,30 +30090,30 @@ var quinWorkflowsGetResultSchema = external_exports.union([
 ]);
 var quinWorkflowsUpdateMetaParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  name: nonEmptyString4,
+  name: nonEmptyString5,
   meta: quinSavedWorkflowMetaSchema,
   // 缺省 `project`；`global` 时只写本机全局根那一份。`workspace` 语义同 list。
   scope: quinSavedWorkflowScopeSchema.optional()
 }).strict();
 var quinWorkflowsUpdateMetaResultSchema = external_exports.union([
-  external_exports.object({ ok: external_exports.literal(true), path: nonEmptyString4 }).strict(),
+  external_exports.object({ ok: external_exports.literal(true), path: nonEmptyString5 }).strict(),
   quinSavedWorkflowFailureSchema
 ]);
 var quinWorkflowsDeleteParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  name: nonEmptyString4,
+  name: nonEmptyString5,
   // 缺省 `project`；`global` 时按 scope 选根删除（不再写死 roots[0]）。`workspace` 语义同 list。
   scope: quinSavedWorkflowScopeSchema.optional()
 }).strict();
 var quinWorkflowsDeleteResultSchema = external_exports.union([
-  external_exports.object({ ok: external_exports.literal(true), path: nonEmptyString4 }).strict(),
+  external_exports.object({ ok: external_exports.literal(true), path: nonEmptyString5 }).strict(),
   quinSavedWorkflowFailureSchema
 ]);
 var QUIN_WORKFLOWS_RUNS_MAX_LIMIT = 50;
 var quinWorkflowsRunsParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
   /** 只要这个名字的 run（`dwf_run.name` 字面等值）；缺省即本项目全部 run。 */
-  name: nonEmptyString4.optional(),
+  name: nonEmptyString5.optional(),
   limit: external_exports.number().int().min(1).max(QUIN_WORKFLOWS_RUNS_MAX_LIMIT),
   // 缺省 `project`：只查 `dwf_run.cwd === workspacePath` 的 run。`global` 时**不**按 cwd 过滤，
   // 跨所有项目取该名字的运行历史（全局工作流在任何项目里跑，历史因此跨 cwd）；结果行带 `cwd`
@@ -26941,7 +30135,7 @@ var quinSavedWorkflowRunStopReasonSchema = external_exports.enum([
   "superseded"
 ]);
 var quinSavedWorkflowRunSchema = external_exports.object({
-  runId: nonEmptyString4,
+  runId: nonEmptyString5,
   name: external_exports.string().optional(),
   status: quinSavedWorkflowRunStatusSchema,
   // `status === "stopped"` 才在场。
@@ -26963,7 +30157,7 @@ var quinSavedWorkflowRunSchema = external_exports.object({
   // optional，照上面 `cwd` 的先例：老 CLI 不发，少一个键是退化不是错误。
   artifacts: external_exports.array(
     external_exports.object({
-      id: nonEmptyString4,
+      id: nonEmptyString5,
       kind: external_exports.enum(["file", "markdown", "chart", "table", "metrics", "board"]),
       title: external_exports.string().optional(),
       version: external_exports.number(),
@@ -26978,15 +30172,15 @@ var quinWorkflowsRunsResultSchema = external_exports.object({
 }).strict();
 var quinWorkflowsMoveParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  name: nonEmptyString4
+  name: nonEmptyString5
 }).strict();
 var quinWorkflowsMoveResultSchema = external_exports.union([
   external_exports.object({
     ok: external_exports.literal(true),
     /** 源落点路径（全局根，搬走前）。 */
-    from: nonEmptyString4,
+    from: nonEmptyString5,
     /** 目标落点路径（项目根，搬到处）。 */
-    to: nonEmptyString4
+    to: nonEmptyString5
   }).strict(),
   external_exports.object({
     ok: external_exports.literal(false),
@@ -26997,6 +30191,61 @@ var quinWorkflowsMoveResultSchema = external_exports.union([
     detail: external_exports.string().optional()
   }).strict()
 ]);
+var quinSavedWorkflowShadowingSchema = external_exports.enum(["hides_global", "hidden_by_project"]);
+var quinWorkflowsSaveParamsSchema = external_exports.object({
+  // 两用：既是载体运行时，也是这次 run 的项目——journal 在它那里，项目根也在它那里。
+  // 全局档同样带它（与 list/get 的「全局只当载体」不同）：脚本必须从这个 agent 的 journal 读。
+  workspace: quinWorkspaceRefSchema,
+  runId: nonEmptyString5,
+  name: nonEmptyString5,
+  meta: quinSavedWorkflowMetaSchema,
+  // 缺省 `project`。
+  scope: quinSavedWorkflowScopeSchema.optional(),
+  // 只有 GUI 已经把覆盖警告摆给用户看过时才为 true；缺省即「目标已存在就拒绝」——
+  // 覆盖是用户的决定，不是一次保存的副作用（与 `workflows/move` 不覆盖同一条纪律）。
+  overwrite: external_exports.boolean().optional()
+}).strict();
+var quinWorkflowsSaveResultSchema = external_exports.union([
+  external_exports.object({
+    ok: external_exports.literal(true),
+    name: nonEmptyString5,
+    scope: quinSavedWorkflowScopeSchema,
+    path: nonEmptyString5,
+    /** 写的那一刻重新判定，不回抄入参里的 `overwrite`（与 SaveWorkflow 的 `overwritten` 同源）。 */
+    overwritten: external_exports.boolean(),
+    shadowing: quinSavedWorkflowShadowingSchema.optional()
+  }).strict(),
+  external_exports.object({
+    ok: external_exports.literal(false),
+    // run_not_found：journal 里没有这条 run；script_missing：老记录没存脚本原文；
+    // target_exists：目标已存在而调用方没说覆盖；compile_failed：类型检查没过，一个字节都没写。
+    reason: external_exports.enum([
+      "invalid_name",
+      "run_not_found",
+      "script_missing",
+      "target_exists",
+      "compile_failed",
+      "write_error"
+    ]),
+    path: external_exports.string().optional(),
+    detail: external_exports.string().optional()
+  }).strict()
+]);
+var quinWorkflowsForRunCandidateSchema = external_exports.object({ name: nonEmptyString5, scope: quinSavedWorkflowScopeSchema.optional() }).strict();
+var QUIN_WORKFLOWS_FOR_RUN_MAX_CANDIDATES = 8;
+var quinWorkflowsForRunParamsSchema = external_exports.object({
+  workspace: quinWorkspaceRefSchema,
+  runId: nonEmptyString5,
+  candidates: external_exports.array(quinWorkflowsForRunCandidateSchema).max(QUIN_WORKFLOWS_FOR_RUN_MAX_CANDIDATES).optional()
+}).strict();
+var quinWorkflowsForRunResultSchema = external_exports.object({
+  /** 命中的定义；缺席即这次 run 还没有对应的已保存工作流。 */
+  entry: quinSavedWorkflowEntrySchema.optional(),
+  /** 命中的是哪一条规则（诊断与测试用；UI 只看 entry 在不在）。 */
+  match: external_exports.enum(["candidate", "script", "name"]).optional(),
+  /** 这次 run 跑时用的实参（journal 原样），供「再次运行」预填实参窗。 */
+  runArgs: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+}).strict();
 var quinPluginSuggestedReferenceStatusSchema = external_exports.enum([
   "ready",
   "disabled",
@@ -27015,21 +30264,21 @@ var quinPluginOperationStateSchema = external_exports.enum([
   "failed"
 ]);
 var quinPluginOperationProgressNotificationSchema = external_exports.object({
-  operationId: nonEmptyString4,
+  operationId: nonEmptyString5,
   state: external_exports.literal("refreshing")
 }).strict();
 var quinPluginsResolveSuggestedReferenceParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  stableId: nonEmptyString4,
-  operationId: nonEmptyString4,
+  stableId: nonEmptyString5,
+  operationId: nonEmptyString5,
   clientMode: quinDeliveryKindSchema,
   deliveryKind: quinDeliveryKindSchema
 }).strict();
 var quinPluginsSetEnabledParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginId: nonEmptyString4,
+  pluginId: nonEmptyString5,
   enabled: external_exports.boolean(),
-  operationId: nonEmptyString4.optional(),
+  operationId: nonEmptyString5.optional(),
   scope: quinPluginScopeSchema.optional()
 }).strict();
 var quinPluginsSetEnabledResultSchema = external_exports.object({
@@ -27038,9 +30287,9 @@ var quinPluginsSetEnabledResultSchema = external_exports.object({
 }).strict();
 var quinPluginsSetHookTrustParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginId: nonEmptyString4,
+  pluginId: nonEmptyString5,
   trusted: external_exports.boolean(),
-  operationId: nonEmptyString4.optional()
+  operationId: nonEmptyString5.optional()
 }).strict();
 var quinPluginsSetHookTrustResultSchema = external_exports.object({
   plugin: quinPluginInfoSchema,
@@ -27053,6 +30302,8 @@ var quinPluginStoreListingSchema = external_exports.object({
   descriptionI18n: external_exports.record(external_exports.string(), external_exports.string()).optional(),
   icon: external_exports.string().optional(),
   category: external_exports.string().optional(),
+  /** 官方市场内的维护归属；只用于商店分段展示，不参与执行权限和安装来源判定。 */
+  publisherType: external_exports.enum(["official", "community"]).optional(),
   author: external_exports.string().optional(),
   authorUrl: external_exports.string().optional(),
   homepage: external_exports.string().optional(),
@@ -27069,10 +30320,10 @@ var quinPluginStoreListingSchema = external_exports.object({
   requiresPaidPlan: external_exports.boolean().optional()
 }).strict();
 var quinPluginsResolveSuggestedReferenceResultSchema = external_exports.object({
-  stableId: nonEmptyString4,
+  stableId: nonEmptyString5,
   status: quinPluginSuggestedReferenceStatusSchema,
-  marketplace: nonEmptyString4.optional(),
-  pluginName: nonEmptyString4.optional(),
+  marketplace: nonEmptyString5.optional(),
+  pluginName: nonEmptyString5.optional(),
   sourceTrust: external_exports.literal("official").optional(),
   // 官方 Marketplace listing 的可选展示投影；不参与身份、安装或权限判断。
   icon: external_exports.string().optional(),
@@ -27090,8 +30341,8 @@ var quinPluginsResolveSuggestedReferenceResultSchema = external_exports.object({
   }
 });
 var quinPluginMarketplaceSummarySchema = external_exports.object({
-  id: nonEmptyString4,
-  name: nonEmptyString4,
+  id: nonEmptyString5,
+  name: nonEmptyString5,
   source: jsonObjectSchema2,
   description: external_exports.string().optional(),
   lastUpdated: external_exports.string().optional(),
@@ -27106,9 +30357,9 @@ var quinPluginMarketplaceSummarySchema = external_exports.object({
   }).strict().optional()
 }).strict();
 var quinAvailablePluginSummarySchema = external_exports.object({
-  id: nonEmptyString4,
-  name: nonEmptyString4,
-  marketplace: nonEmptyString4,
+  id: nonEmptyString5,
+  name: nonEmptyString5,
+  marketplace: nonEmptyString5,
   description: external_exports.string().optional(),
   version: external_exports.string().optional(),
   installed: external_exports.boolean(),
@@ -27116,9 +30367,9 @@ var quinAvailablePluginSummarySchema = external_exports.object({
   listing: quinPluginStoreListingSchema.optional()
 }).strict();
 var quinInstalledPluginSummarySchema = external_exports.object({
-  id: nonEmptyString4,
-  name: nonEmptyString4,
-  marketplace: nonEmptyString4,
+  id: nonEmptyString5,
+  name: nonEmptyString5,
+  marketplace: nonEmptyString5,
   description: external_exports.string().optional(),
   version: external_exports.string().optional(),
   enabled: external_exports.boolean(),
@@ -27150,18 +30401,18 @@ var quinPluginsOverviewResultSchema = external_exports.object({
 }).strict();
 var quinPluginsMarketplaceAddParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  source: nonEmptyString4,
+  source: nonEmptyString5,
   dryRun: external_exports.boolean().optional(),
-  operationId: nonEmptyString4.optional()
+  operationId: nonEmptyString5.optional()
 }).strict();
 var quinPluginsMarketplaceRemoveParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  marketplace: nonEmptyString4
+  marketplace: nonEmptyString5
 }).strict();
 var quinPluginsMarketplaceUpdateParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  marketplace: nonEmptyString4.optional(),
-  operationId: nonEmptyString4.optional()
+  marketplace: nonEmptyString5.optional(),
+  operationId: nonEmptyString5.optional()
 }).strict();
 var quinPluginsMarketplaceMutationResultSchema = external_exports.object({
   marketplace: quinPluginMarketplaceSummarySchema.optional(),
@@ -27170,24 +30421,24 @@ var quinPluginsMarketplaceMutationResultSchema = external_exports.object({
 }).strict();
 var quinPluginsInstallParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginName: nonEmptyString4,
-  marketplace: nonEmptyString4,
+  pluginName: nonEmptyString5,
+  marketplace: nonEmptyString5,
   scope: quinPluginScopeSchema.optional(),
   dryRun: external_exports.boolean().optional(),
-  operationId: nonEmptyString4.optional()
+  operationId: nonEmptyString5.optional()
 }).strict();
 var quinPluginsCancelOperationParamsSchema = external_exports.object({
-  operationId: nonEmptyString4
+  operationId: nonEmptyString5
 }).strict();
 var quinPluginsCancelOperationResultSchema = external_exports.object({
-  operationId: nonEmptyString4,
+  operationId: nonEmptyString5,
   cancelled: external_exports.boolean()
 }).strict();
 var quinPluginsUninstallParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginId: nonEmptyString4.optional(),
-  pluginName: nonEmptyString4.optional(),
-  marketplace: nonEmptyString4.optional(),
+  pluginId: nonEmptyString5.optional(),
+  pluginName: nonEmptyString5.optional(),
+  marketplace: nonEmptyString5.optional(),
   removeCache: external_exports.boolean().optional()
 }).strict();
 var quinPluginsInstallResultSchema = external_exports.object({
@@ -27201,39 +30452,39 @@ var quinPluginsUninstallResultSchema = external_exports.object({
 }).strict();
 var quinPluginsUpdateParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginId: nonEmptyString4.optional(),
-  marketplace: nonEmptyString4.optional()
+  pluginId: nonEmptyString5.optional(),
+  marketplace: nonEmptyString5.optional()
 }).strict();
 var quinPluginsRestoreBuiltinParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginId: nonEmptyString4
+  pluginId: nonEmptyString5
 }).strict();
 var quinPluginsRestoreBuiltinResultSchema = external_exports.object({
-  pluginId: nonEmptyString4,
+  pluginId: nonEmptyString5,
   diagnostics: external_exports.array(quinPluginDiagnosticSchema)
 }).strict();
 var quinPluginsConfigureParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginId: nonEmptyString4,
+  pluginId: nonEmptyString5,
   options: jsonObjectSchema2,
-  clearOptionKeys: external_exports.array(nonEmptyString4).optional(),
+  clearOptionKeys: external_exports.array(nonEmptyString5).optional(),
   scope: quinPluginScopeSchema.optional(),
   dryRun: external_exports.boolean().optional()
 }).strict();
 var quinPluginsConfigureResultSchema = external_exports.object({
-  pluginId: nonEmptyString4,
+  pluginId: nonEmptyString5,
   diagnostics: external_exports.array(quinPluginDiagnosticSchema)
 }).strict();
 var quinPluginsResetConfigParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginId: nonEmptyString4,
+  pluginId: nonEmptyString5,
   scope: quinPluginScopeSchema.optional()
 }).strict();
 var quinPluginsValidateParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginName: nonEmptyString4.optional(),
-  marketplace: nonEmptyString4.optional(),
-  source: nonEmptyString4.optional()
+  pluginName: nonEmptyString5.optional(),
+  marketplace: nonEmptyString5.optional(),
+  source: nonEmptyString5.optional()
 }).strict();
 var quinPluginsValidateResultSchema = external_exports.object({
   ok: external_exports.boolean(),
@@ -27246,8 +30497,8 @@ var quinPluginsValidateResultSchema = external_exports.object({
 }).strict();
 var quinPluginsDescribeParamsSchema = external_exports.object({
   workspace: quinWorkspaceRefSchema,
-  pluginName: nonEmptyString4,
-  marketplace: nonEmptyString4
+  pluginName: nonEmptyString5,
+  marketplace: nonEmptyString5
 }).strict();
 var quinPluginsDescribeResultSchema = external_exports.object({
   components: external_exports.array(quinPluginComponentGroupSchema),
@@ -27281,13 +30532,13 @@ var quinAutomationIntervalUnitSchema = external_exports.enum([
   "yearly"
 ]);
 var quinAutomationProtocolSchema = external_exports.object({
-  automationId: nonEmptyString4,
+  automationId: nonEmptyString5,
   title: external_exports.string(),
-  cronExpr: nonEmptyString4,
-  prompt: nonEmptyString4,
+  cronExpr: nonEmptyString5,
+  prompt: nonEmptyString5,
   modelSelection: modelSelectionSchema.optional(),
   mode: quinTaskModeSchema.optional(),
-  targetTaskId: nonEmptyString4.optional(),
+  targetTaskId: nonEmptyString5.optional(),
   enabled: external_exports.boolean(),
   lifecycleStatus: external_exports.enum(["active", "completed", "failed", "paused"]),
   nextRunAt: timestampMsSchema2.optional(),
@@ -27301,12 +30552,13 @@ var quinAutomationProtocolSchema = external_exports.object({
 }).strict();
 var quinAutomationCreateParamsSchema = external_exports.object({
   title: external_exports.string().optional(),
-  cronExpr: nonEmptyString4,
+  cronExpr: nonEmptyString5,
   relativeDelayMinutes: external_exports.number().int().positive().max(525600).optional(),
-  prompt: nonEmptyString4,
+  prompt: nonEmptyString5,
   modelSelection: modelSelectionSchema.optional(),
   mode: quinTaskModeSchema.optional(),
-  targetTaskId: nonEmptyString4.optional(),
+  targetTaskId: nonEmptyString5.optional(),
+  botDeliveryTarget: quinAutomationBotDeliveryTargetSchema.optional(),
   recurring: external_exports.boolean().optional(),
   maxRuns: external_exports.number().int().positive().optional(),
   // 会话侧自定义重复 carrier：每 N 分钟/小时/天/周/月/年均通过此字段归一化为权威 scheduleRule，
@@ -27328,10 +30580,10 @@ var quinAutomationCreateParamsSchema = external_exports.object({
 });
 var quinAutomationCreateResultSchema = external_exports.object({ automation: quinAutomationProtocolSchema }).strict();
 var quinAutomationUpdateParamsSchema = external_exports.object({
-  automationId: nonEmptyString4,
-  title: nonEmptyString4.optional(),
-  cronExpr: nonEmptyString4.optional(),
-  prompt: nonEmptyString4.optional(),
+  automationId: nonEmptyString5,
+  title: nonEmptyString5.optional(),
+  cronExpr: nonEmptyString5.optional(),
+  prompt: nonEmptyString5.optional(),
   recurring: external_exports.boolean().optional(),
   maxRuns: external_exports.number().int().positive().nullable().optional(),
   // 会话侧自定义重复 carrier（同 create 侧语义）。
@@ -27362,26 +30614,32 @@ var quinAutomationUpdateParamsSchema = external_exports.object({
 var quinAutomationUpdateResultSchema = external_exports.object({ automation: quinAutomationProtocolSchema }).strict();
 var quinAutomationListParamsSchema = external_exports.object({}).strict();
 var quinAutomationListResultSchema = external_exports.object({ automations: external_exports.array(quinAutomationProtocolSchema) }).strict();
-var quinAutomationCheckTaskBindingParamsSchema = external_exports.object({ targetTaskId: nonEmptyString4 }).strict();
+var quinAutomationCheckTaskBindingParamsSchema = external_exports.object({ targetTaskId: nonEmptyString5 }).strict();
 var quinAutomationCheckTaskBindingResultSchema = external_exports.object({ bound: external_exports.boolean() }).strict();
-var quinAutomationDeleteParamsSchema = external_exports.object({ automationId: nonEmptyString4 }).strict();
+var quinAutomationDeleteParamsSchema = external_exports.object({ automationId: nonEmptyString5 }).strict();
 var quinAutomationDeleteResultSchema = external_exports.object({ deleted: external_exports.boolean() }).strict();
-var quinOffPeakPermissionModeSchema = external_exports.enum(["build", "edit", "plan", "yolo"]);
+var quinOffPeakPermissionModeSchema = external_exports.enum([
+  "build",
+  "edit",
+  "plan",
+  "yolo",
+  "guarded"
+]);
 var quinOffPeakCreateParamsSchema = external_exports.object({
-  title: nonEmptyString4,
-  prompt: nonEmptyString4,
+  title: nonEmptyString5,
+  prompt: nonEmptyString5,
   permissionMode: quinOffPeakPermissionModeSchema.optional(),
-  model: nonEmptyString4.optional(),
-  thoughtLevel: nonEmptyString4.optional(),
+  model: nonEmptyString5.optional(),
+  thoughtLevel: nonEmptyString5.optional(),
   // 会话内创建绑定当前会话（对齐 automation/create 的 targetTaskId），由 CLI 端口填入。
-  boundSessionId: nonEmptyString4.optional()
+  boundSessionId: nonEmptyString5.optional()
 }).strict();
 var quinOffPeakTaskSnapshotSchema = external_exports.object({
-  offPeakTaskId: nonEmptyString4,
+  offPeakTaskId: nonEmptyString5,
   title: external_exports.string(),
   status: external_exports.enum(["queued", "paused", "running", "completed", "failed", "cancelled"]),
   queuePosition: external_exports.number().int().positive().optional(),
-  sessionId: nonEmptyString4.optional(),
+  sessionId: nonEmptyString5.optional(),
   createdAt: external_exports.number().int().nonnegative()
 }).strict();
 var quinOffPeakCreateResultSchema = external_exports.discriminatedUnion("ok", [
@@ -27411,6 +30669,7 @@ var quinProtocolMethods = {
   sessionList: "session/list",
   sessionSubagents: "session/subagents",
   sessionRequestRuntimePreferences: "session/requestRuntimePreferences",
+  subagentsReadRuntimeConfig: "subagents/readRuntimeConfig",
   sessionRead: "session/read",
   sessionMessages: "session/messages",
   sessionEvents: "session/events",
@@ -27459,8 +30718,27 @@ var quinProtocolMethods = {
   // 端点模型探测（FR-3.3）：只读、无状态、超时重发安全。
   providerDiscoverModels: "provider/discoverModels",
   mcpList: "mcp/list",
+  mcpReadResource: "mcp/readResource",
+  mcpUiOpenInstance: "mcp/uiOpenInstance",
+  mcpUiCloseInstance: "mcp/uiCloseInstance",
+  mcpUiValidateInstance: "mcp/uiValidateInstance",
+  mcpUiSampling: "mcp/uiSampling",
+  mcpUiCancelSampling: "mcp/uiCancelSampling",
+  mcpUiCallTool: "mcp/uiCallTool",
+  mcpUiCancelCall: "mcp/uiCancelCall",
+  mcpUiReadResource: "mcp/uiReadResource",
+  mcpUiListResources: "mcp/uiListResources",
+  mcpUiListResourceTemplates: "mcp/uiListResourceTemplates",
+  mcpUiSubscribeResource: "mcp/uiSubscribeResource",
+  mcpUiUnsubscribeResource: "mcp/uiUnsubscribeResource",
+  // App-Provided Tools：页面工具登记 / 注销，与模型调用的认领 / 回传（信箱投递走 v4 live 增量）。
+  mcpUiRegisterAppTools: "mcp/uiRegisterAppTools",
+  mcpUiUnregisterAppTools: "mcp/uiUnregisterAppTools",
+  mcpUiClaimAppToolCall: "mcp/uiClaimAppToolCall",
+  mcpUiResolveAppToolCall: "mcp/uiResolveAppToolCall",
   pluginsList: "plugins/list",
   pluginsReferenceCatalog: "plugins/referenceCatalog",
+  pluginsListUiSurfaces: "plugins/listUiSurfaces",
   pluginsReferenceCatalogWithCategory: "plugins/referenceCatalogWithCategory",
   skillsReferenceCatalog: "skills/referenceCatalog",
   // 已保存工作流的 GUI 中枢：workspace 级、无会话。
@@ -27471,6 +30749,10 @@ var quinProtocolMethods = {
   workflowsRuns: "workflows/runs",
   // 在项目档 / 全局档之间移动同名文件。
   workflowsMove: "workflows/move",
+  // 完成卡的「直接保存」与「已保存」判定（docs/dynamic-workflow/transcript-and-notifications.md）：
+  // 前者按 runId 从 journal 取脚本落盘，后者回答「这次 run 对应哪个已保存工作流」。
+  workflowsSave: "workflows/save",
+  workflowsForRun: "workflows/forRun",
   pluginsResolveSuggestedReference: "plugins/resolveSuggestedReference",
   pluginsSetEnabled: "plugins/setEnabled",
   pluginsSetHookTrust: "plugins/setHookTrust",
@@ -27488,6 +30770,9 @@ var quinProtocolMethods = {
   pluginsValidate: "plugins/validate",
   pluginsDescribe: "plugins/describe",
   automationCreate: "automation/create",
+  topicResourceRead: "topic/resource/read",
+  channelReply: "bot/channel/reply",
+  topicResourceCancel: "topic/resource/cancel",
   automationUpdate: "automation/update",
   automationCheckTaskBinding: "automation/checkTaskBinding",
   automationList: "automation/list",
@@ -27503,6 +30788,7 @@ var quinProtocolMethods = {
   sessionUsage: "session/usage",
   // 资源管理器：CLI 回报其 MCP 子进程 pid 与插件归属（纯内存，无 I/O），采样在 Host 侧完成。
   processChildProcesses: "process/childProcesses",
+  processNetworkCapture: "process/networkCapture",
   interactionRequestPermission: "interaction/requestPermission",
   interactionRequestUserInput: "interaction/requestUserInput",
   interactionRequestProviderRuntimeHeaders: "interaction/requestProviderRuntimeHeaders",
@@ -27513,6 +30799,18 @@ var quinProtocolMethods = {
 };
 var quinProtocolEmptyResultSchema = external_exports.object({}).strict();
 var quinProtocolSessionMethodContracts = {
+  [quinProtocolMethods.mcpUiOpenInstance]: {
+    params: quinMcpUiOpenInstanceParamsSchema,
+    result: quinMcpUiOpenInstanceResultSchema
+  },
+  [quinProtocolMethods.mcpUiCloseInstance]: {
+    params: quinMcpUiCloseInstanceParamsSchema,
+    result: quinMcpUiCloseInstanceResultSchema
+  },
+  [quinProtocolMethods.mcpUiValidateInstance]: {
+    params: quinMcpUiCloseInstanceParamsSchema,
+    result: quinMcpUiResourceSubscriptionResultSchema
+  },
   [quinProtocolMethods.workspaceHookTrustGrant]: {
     params: quinWorkspaceHookTrustGrantParamsSchema,
     result: quinWorkspaceHookTrustGrantResultSchema
@@ -27520,6 +30818,62 @@ var quinProtocolSessionMethodContracts = {
   [quinProtocolMethods.mcpList]: {
     params: quinMcpListParamsSchema,
     result: quinMcpListResultSchema
+  },
+  [quinProtocolMethods.mcpReadResource]: {
+    params: quinMcpReadResourceParamsSchema,
+    result: quinMcpReadResourceResultSchema
+  },
+  [quinProtocolMethods.mcpUiSampling]: {
+    params: quinMcpUiSamplingParamsSchema,
+    result: quinMcpUiSamplingResultSchema
+  },
+  [quinProtocolMethods.mcpUiCancelSampling]: {
+    params: quinMcpUiCancelSamplingParamsSchema,
+    result: quinMcpUiCancelCallResultSchema
+  },
+  [quinProtocolMethods.mcpUiCallTool]: {
+    params: quinMcpUiCallToolParamsSchema,
+    result: quinMcpUiCallToolResultSchema
+  },
+  [quinProtocolMethods.mcpUiCancelCall]: {
+    params: quinMcpUiCancelCallParamsSchema,
+    result: quinMcpUiCancelCallResultSchema
+  },
+  [quinProtocolMethods.mcpUiReadResource]: {
+    params: quinMcpUiReadResourceParamsSchema,
+    result: quinMcpUiReadResourceResultSchema
+  },
+  [quinProtocolMethods.mcpUiListResources]: {
+    params: quinMcpUiListResourcesParamsSchema,
+    result: quinMcpUiListResourcesResultSchema
+  },
+  [quinProtocolMethods.mcpUiListResourceTemplates]: {
+    params: quinMcpUiListResourcesParamsSchema,
+    result: quinMcpUiListResourceTemplatesResultSchema
+  },
+  [quinProtocolMethods.mcpUiSubscribeResource]: {
+    params: quinMcpUiResourceSubscriptionParamsSchema,
+    result: quinMcpUiResourceSubscriptionResultSchema
+  },
+  [quinProtocolMethods.mcpUiUnsubscribeResource]: {
+    params: quinMcpUiResourceSubscriptionParamsSchema,
+    result: quinMcpUiResourceSubscriptionResultSchema
+  },
+  [quinProtocolMethods.mcpUiRegisterAppTools]: {
+    params: quinMcpUiRegisterAppToolsParamsSchema,
+    result: quinMcpUiRegisterAppToolsResultSchema
+  },
+  [quinProtocolMethods.mcpUiUnregisterAppTools]: {
+    params: quinMcpUiUnregisterAppToolsParamsSchema,
+    result: quinMcpUiUnregisterAppToolsResultSchema
+  },
+  [quinProtocolMethods.mcpUiClaimAppToolCall]: {
+    params: quinMcpUiClaimAppToolCallParamsSchema,
+    result: quinMcpUiAppToolAcceptedResultSchema
+  },
+  [quinProtocolMethods.mcpUiResolveAppToolCall]: {
+    params: quinMcpUiResolveAppToolCallParamsSchema,
+    result: quinMcpUiAppToolAcceptedResultSchema
   },
   [quinProtocolMethods.interactionBrowserList]: {
     params: quinBrowserListParamsSchema,
@@ -27539,1365 +30893,6 @@ var quinStoragePreparationFrameSchema = external_exports.discriminatedUnion("met
   external_exports.object({ method: external_exports.literal("startup/storageState"), params: quinStorageStartupStateSchema }).strict()
 ]);
 var quinStoragePathReadySchema = external_exports.object({ method: external_exports.literal("startup/storagePathReady"), reuse: external_exports.boolean().optional() }).strict();
-
-// packages/shared/src/quin-protocol-v4/sessions-index-workflow-activity.ts
-var SESSION_WORKFLOW_ACTIVITY_MAX_RUNS = 4;
-var sessionWorkflowPhaseStatusSchema = external_exports.enum(["pending", "running", "done", "failed"]);
-var sessionWorkflowPhaseSummarySchema = external_exports.object({
-  name: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength),
-  status: sessionWorkflowPhaseStatusSchema,
-  /**
-   * 进入本站时仍在跑的其他站的**下标**（下标落在本 `phases` 数组上），来自
-   * `run.phaseAlongside`。侧栏据此把并行的两站之间画成双线段。只有声明表那条路有这个事实——
-   * 退化路（已进入的 phase）是按进入序拼出来的，没有并行可言，所以那时整个键缺席。
-   */
-  alongside: external_exports.array(external_exports.number().int().nonnegative()).max(WORKFLOW_RUNS_LIMITS.maxPhases).optional()
-});
-var sessionWorkflowRunSummarySchema = external_exports.object({
-  runId: external_exports.string().min(1),
-  /** 发起行的工具调用 id：点击运行行打开 run pane 的键；直接启动的 run 也有（`launch-` 前缀）。 */
-  toolCallId: external_exports.string().min(1).optional(),
-  /** 工作流后台工作的标题（= run 的展示名）；投影里没有对应后台工作时缺席。 */
-  name: external_exports.string().min(1).optional(),
-  status: workflowRunSchema.shape.status,
-  stopReason: workflowRunSchema.shape.stopReason,
-  /** 后台工作的开始时刻，tooltip 的 elapsed 用；没有后台工作时缺席。 */
-  startedAt: timestampSchema.optional(),
-  /**
-   * 站点表，声明序：`run.phaseNames`（run-launched 带来的声明表）在场用它，否则退化为已进入的
-   * phase + 当前 phase（进入序）。两者都没有时为空数组，UI 画一个隐含站点「Workflow」。
-   */
-  phases: external_exports.array(sessionWorkflowPhaseSummarySchema).max(WORKFLOW_RUNS_LIMITS.maxPhases),
-  currentPhase: external_exports.string().min(1).max(WORKFLOW_RUNS_LIMITS.maxPhaseNameLength).optional(),
-  /** status === "running" 的子代理数（tooltip 的「{n} agents working」）。 */
-  agentsWorking: external_exports.number().int().nonnegative()
-});
-var sessionWorkflowActivitySchema = external_exports.object({
-  runs: external_exports.array(sessionWorkflowRunSummarySchema).max(SESSION_WORKFLOW_ACTIVITY_MAX_RUNS)
-});
-
-// packages/shared/src/task-realtime-core.ts
-var nonEmptyString5 = external_exports.string().trim().min(1);
-var quinTaskModeRealtimeValues = [
-  "yolo",
-  "plan",
-  "edit",
-  "auto",
-  "autoEdit",
-  "build"
-];
-var quinTaskMigrationSourceRealtimeValues = [
-  "claudeCode"
-];
-var quinTaskChangeSummaryRealtimeSchema = external_exports.object({
-  fileCount: external_exports.number().int().nonnegative(),
-  added: external_exports.number().int().nonnegative(),
-  removed: external_exports.number().int().nonnegative(),
-  files: external_exports.array(
-    external_exports.object({
-      path: external_exports.string(),
-      added: external_exports.number().int().nonnegative(),
-      removed: external_exports.number().int().nonnegative(),
-      writeCount: external_exports.number().int().positive(),
-      lastTurnIndex: external_exports.number().int().nonnegative()
-    }).strict()
-  )
-}).strict();
-var taskMetaRealtimeSchema = external_exports.object({
-  taskId: nonEmptyString5,
-  traceId: nonEmptyString5,
-  title: external_exports.string(),
-  titleOverridden: external_exports.boolean().optional(),
-  workspacePath: nonEmptyString5,
-  workspaceIdentity: nonEmptyString5.optional(),
-  createdAt: external_exports.number().int().nonnegative(),
-  updatedAt: external_exports.number().int().nonnegative(),
-  // realtime deliver 的运行时 schema 之前把 mode 放宽成 string，
-  // schema 推导类型因此无法回到 QuinTaskMeta，host typecheck 也就无法覆盖这条链路。
-  mode: external_exports.enum(quinTaskModeRealtimeValues),
-  model: external_exports.string().optional(),
-  runtimeEpoch: external_exports.number().int().nonnegative().optional(),
-  provider: quinAgentProviderSchema.optional(),
-  migrationSource: external_exports.enum(quinTaskMigrationSourceRealtimeValues).optional(),
-  forkedFromTaskId: nonEmptyString5.optional(),
-  unreadAt: external_exports.number().int().nonnegative().optional(),
-  status: external_exports.enum(["running", "completed", "error"]).optional(),
-  lastError: external_exports.object({
-    code: external_exports.string().optional(),
-    message: external_exports.string().min(1),
-    traceId: nonEmptyString5.optional(),
-    taskId: nonEmptyString5.optional(),
-    // 旧 realtime schema 会静默剥离 lastError.attribution，导致手机 replayable
-    // task meta 与桌面 snapshot 的归因不一致；这里沿用共享 schema 保持 wire 约束一致。
-    attribution: errorAttributionSchema.optional()
-  }).optional(),
-  changeSummary: quinTaskChangeSummaryRealtimeSchema.optional()
-});
-function resolveWorkspaceKey(params) {
-  return params.workspaceIdentity?.trim() || params.workspacePath;
-}
-var taskRealtimeReasonSchema = external_exports.enum([
-  "task_created",
-  "user_message_saved",
-  "assistant_message_saved",
-  "task_status_changed",
-  "task_meta_changed",
-  // 切模型等纯配置变更独立成 reason，避免被当成归属相关 meta 变更触发列表整刷。
-  "task_model_changed",
-  // 标题更新（首条消息/自动标题）与归属无关且高频，独立 reason 避免全局 membership 重拉。
-  "task_title_changed",
-  "task_pinned",
-  "task_unpinned",
-  "task_archived",
-  "task_unarchived",
-  "task_deleted",
-  "stream_mirror_gap",
-  "stream_mirror_owner_lost"
-]);
-var taskRealtimeDeliveryPurposeSchema = external_exports.enum(["observer", "relay_owner"]);
-var taskRealtimeHostDeliveryKindSchema = external_exports.enum(["desktop_window", "relay_bridge"]);
-var taskRealtimeEnvelopeSchema = external_exports.object({
-  eventId: nonEmptyString5,
-  workspacePath: nonEmptyString5,
-  workspaceIdentity: nonEmptyString5.optional(),
-  workspaceKey: nonEmptyString5,
-  traceId: nonEmptyString5,
-  createdAt: external_exports.number().int().nonnegative()
-}).strict();
-var taskStreamWatermarkSchema = external_exports.object({
-  runId: nonEmptyString5,
-  opSeq: external_exports.number().int().nonnegative()
-}).strict();
-var taskRealtimeInvalidationBaseEventSchema = taskRealtimeEnvelopeSchema.extend({
-  reason: taskRealtimeReasonSchema,
-  streamWatermark: taskStreamWatermarkSchema.optional()
-}).strict();
-var addWorkspaceKeyIssue = (ctx, event) => {
-  const expectedWorkspaceKey = resolveWorkspaceKey(event);
-  if (event.workspaceKey !== expectedWorkspaceKey) {
-    ctx.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["workspaceKey"],
-      message: "workspaceKey must match workspaceIdentity fallback rule"
-    });
-  }
-};
-var addRunIdTraceIdIssue = (ctx, target) => {
-  if (target.runId !== target.traceId) {
-    ctx.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["runId"],
-      message: "runId must match traceId"
-    });
-  }
-};
-var taskSnapshotInvalidatedEventSchema = taskRealtimeInvalidationBaseEventSchema.extend({
-  type: external_exports.literal("task_snapshot_invalidated"),
-  taskId: nonEmptyString5
-}).strict();
-var workspaceTaskListInvalidatedEventSchema = taskRealtimeInvalidationBaseEventSchema.extend({
-  type: external_exports.literal("workspace_task_list_invalidated"),
-  taskId: nonEmptyString5.optional(),
-  taskMeta: taskMetaRealtimeSchema.optional()
-}).strict();
-var quinPromptAttachmentSchema = external_exports.discriminatedUnion("kind", [
-  external_exports.object({
-    kind: external_exports.literal("image"),
-    filename: external_exports.string(),
-    mimeType: external_exports.string(),
-    sizeBytes: external_exports.number().int().nonnegative().optional(),
-    dataBase64: external_exports.string().optional(),
-    localPath: external_exports.string().optional()
-  }).strict(),
-  external_exports.object({
-    kind: external_exports.literal("audio"),
-    filename: external_exports.string(),
-    mimeType: external_exports.string(),
-    dataBase64: external_exports.string().optional(),
-    localPath: external_exports.string().optional()
-  }).strict(),
-  // 附件类型新增 video 后，replayable schema 未同步，手机远控会拒绝合法附件。
-  external_exports.object({
-    kind: external_exports.literal("video"),
-    filename: external_exports.string(),
-    mimeType: external_exports.string(),
-    sizeBytes: external_exports.number().int().nonnegative().optional(),
-    dataBase64: external_exports.string().optional(),
-    localPath: external_exports.string().optional()
-  }).strict(),
-  external_exports.object({
-    kind: external_exports.literal("pdf"),
-    filename: external_exports.string(),
-    mimeType: external_exports.string(),
-    sizeBytes: external_exports.number().int().nonnegative().optional(),
-    dataBase64: external_exports.string().optional(),
-    localPath: external_exports.string().optional()
-  }).strict(),
-  external_exports.object({
-    kind: external_exports.literal("file"),
-    filename: external_exports.string(),
-    mimeType: external_exports.string(),
-    sizeBytes: external_exports.number().int().nonnegative(),
-    dataBase64: external_exports.string().optional(),
-    textContent: external_exports.string().optional(),
-    localPath: external_exports.string().optional()
-  }).strict()
-]);
-var taskStreamMirrorableEventSchema = external_exports.object({
-  type: nonEmptyString5,
-  taskId: nonEmptyString5,
-  traceId: nonEmptyString5
-}).passthrough();
-var taskStreamMirrorUserMessagePublishOpSchema = external_exports.object({
-  kind: external_exports.literal("user_message"),
-  messageId: nonEmptyString5,
-  content: external_exports.string(),
-  attachments: external_exports.array(quinPromptAttachmentSchema).optional(),
-  timestamp: external_exports.number().finite()
-}).strict();
-var taskStreamMirrorStreamEventPublishOpSchema = external_exports.object({
-  kind: external_exports.literal("stream_event"),
-  event: taskStreamMirrorableEventSchema
-}).strict();
-var taskStreamMirrorPublishOpSchema = external_exports.discriminatedUnion("kind", [
-  taskStreamMirrorUserMessagePublishOpSchema,
-  taskStreamMirrorStreamEventPublishOpSchema
-]);
-var taskStreamMirrorOpSchema = external_exports.discriminatedUnion("kind", [
-  taskStreamMirrorUserMessagePublishOpSchema.extend({
-    seq: external_exports.number().int().positive()
-  }).strict(),
-  taskStreamMirrorStreamEventPublishOpSchema.extend({
-    seq: external_exports.number().int().positive()
-  }).strict()
-]);
-var taskStreamMirrorTargetRawSchema = external_exports.object({
-  workspacePath: nonEmptyString5,
-  workspaceIdentity: nonEmptyString5.optional(),
-  workspaceKey: nonEmptyString5,
-  taskId: nonEmptyString5,
-  runId: nonEmptyString5,
-  traceId: nonEmptyString5,
-  ownerClientId: nonEmptyString5.optional(),
-  ownerDeviceLabel: nonEmptyString5.optional()
-}).strict();
-var taskStreamMirrorTargetSchema = taskStreamMirrorTargetRawSchema.superRefine(
-  (target, ctx) => {
-    addWorkspaceKeyIssue(ctx, target);
-    addRunIdTraceIdIssue(ctx, target);
-  }
-);
-var taskStreamMirrorBatchEventRawSchema = taskRealtimeEnvelopeSchema.extend({
-  type: external_exports.literal("task_stream_mirror_batch"),
-  taskId: nonEmptyString5,
-  runId: nonEmptyString5,
-  ownerClientId: nonEmptyString5.optional(),
-  ownerDeviceLabel: nonEmptyString5.optional(),
-  batchSeq: external_exports.number().int().positive(),
-  fromSeq: external_exports.number().int().positive(),
-  toSeq: external_exports.number().int().positive(),
-  ops: external_exports.array(taskStreamMirrorOpSchema),
-  terminal: external_exports.boolean()
-}).strict();
-var taskRunLeaseTargetSchema = taskStreamMirrorTargetSchema;
-var taskRunLeaseAcquireRequestSchema = taskStreamMirrorTargetRawSchema.extend({
-  leaseRequestId: nonEmptyString5
-}).strict().superRefine((request, ctx) => {
-  addWorkspaceKeyIssue(ctx, request);
-  addRunIdTraceIdIssue(ctx, request);
-});
-var taskRunLeaseResultSchema = external_exports.discriminatedUnion("acquired", [
-  external_exports.object({
-    leaseRequestId: nonEmptyString5,
-    acquired: external_exports.literal(true),
-    ownerHostId: nonEmptyString5
-  }).strict(),
-  external_exports.object({
-    leaseRequestId: nonEmptyString5,
-    acquired: external_exports.literal(false),
-    ownerHostId: nonEmptyString5,
-    reason: external_exports.literal("owned_by_other_host")
-  }).strict()
-]);
-var taskOwnerCommandBaseSchema = external_exports.object({
-  commandRequestId: nonEmptyString5,
-  workspacePath: nonEmptyString5,
-  workspaceIdentity: nonEmptyString5.optional(),
-  workspaceKey: nonEmptyString5,
-  taskId: nonEmptyString5,
-  runId: nonEmptyString5
-}).strict();
-var taskStopGenerationOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
-  type: external_exports.literal("stop_generation")
-}).strict();
-var taskRespondPermissionOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
-  type: external_exports.literal("respond_permission"),
-  permissionRequestId: nonEmptyString5,
-  optionId: nonEmptyString5,
-  response: quinPermissionResponseSchema
-}).strict();
-var taskRespondElicitationOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
-  type: external_exports.literal("respond_elicitation"),
-  elicitationRequestId: nonEmptyString5,
-  action: external_exports.enum(["accept", "decline", "cancel"]),
-  content: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
-}).strict();
-var taskRespondWorkspaceHookReviewOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
-  type: external_exports.literal("respond_workspace_hook_review"),
-  remoteSessionId: nonEmptyString5.optional(),
-  sessionId: nonEmptyString5,
-  bundleDigest: external_exports.string().regex(/^[a-f0-9]{64}$/u),
-  reviewFlowId: nonEmptyString5,
-  generation: external_exports.number().int().positive(),
-  interactionId: nonEmptyString5,
-  decision: workspaceHookReviewDecisionSchema
-}).strict().superRefine((command, context) => {
-  if (command.remoteSessionId && !command.workspaceIdentity) {
-    context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["workspaceIdentity"],
-      message: "remote workspace Hook review response requires workspaceIdentity"
-    });
-  }
-});
-var quinTaskRuntimeCommandBaseSchema = external_exports.object({
-  commandId: nonEmptyString5,
-  taskId: nonEmptyString5,
-  traceId: nonEmptyString5,
-  workspacePath: nonEmptyString5,
-  workspaceIdentity: nonEmptyString5.optional(),
-  workspaceKey: nonEmptyString5,
-  status: external_exports.enum(["accepted", "running", "failed"]),
-  createdAt: external_exports.number().int().nonnegative(),
-  updatedAt: external_exports.number().int().nonnegative(),
-  clientId: nonEmptyString5.optional(),
-  clientLabel: nonEmptyString5.optional(),
-  error: external_exports.string().optional()
-}).strict();
-var quinTaskRuntimeCommandSchema = external_exports.discriminatedUnion("type", [
-  quinTaskRuntimeCommandBaseSchema.extend({
-    type: external_exports.literal("send_prompt"),
-    content: external_exports.string(),
-    attachments: external_exports.array(quinPromptAttachmentSchema).optional(),
-    automationId: nonEmptyString5.optional()
-  }).strict()
-]);
-var taskEnqueueCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
-  type: external_exports.literal("enqueue_task_command"),
-  taskCommand: quinTaskRuntimeCommandSchema
-}).strict();
-var taskPromoteCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
-  type: external_exports.literal("promote_task_command"),
-  commandId: nonEmptyString5,
-  clientMode: external_exports.literal("web-remote-replayable")
-}).strict();
-var taskCancelCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema.extend({
-  type: external_exports.literal("cancel_task_command"),
-  commandId: nonEmptyString5,
-  clientMode: external_exports.literal("web-remote-replayable")
-}).strict();
-var taskOwnerCommandRequestSchema = external_exports.discriminatedUnion("type", [
-  taskStopGenerationOwnerCommandRequestSchema,
-  taskRespondPermissionOwnerCommandRequestSchema,
-  taskRespondElicitationOwnerCommandRequestSchema,
-  taskRespondWorkspaceHookReviewOwnerCommandRequestSchema,
-  taskEnqueueCommandOwnerCommandRequestSchema,
-  taskPromoteCommandOwnerCommandRequestSchema,
-  taskCancelCommandOwnerCommandRequestSchema
-]).superRefine((command, ctx) => {
-  addWorkspaceKeyIssue(ctx, command);
-});
-var taskOwnerCommandDeliverySchema = external_exports.discriminatedUnion("type", [
-  taskStopGenerationOwnerCommandRequestSchema.extend({
-    requesterHostId: nonEmptyString5
-  }).strict(),
-  taskRespondPermissionOwnerCommandRequestSchema.extend({
-    requesterHostId: nonEmptyString5
-  }).strict(),
-  taskRespondElicitationOwnerCommandRequestSchema.extend({
-    requesterHostId: nonEmptyString5
-  }).strict(),
-  taskRespondWorkspaceHookReviewOwnerCommandRequestSchema.extend({
-    requesterHostId: nonEmptyString5
-  }).strict(),
-  taskEnqueueCommandOwnerCommandRequestSchema.extend({
-    requesterHostId: nonEmptyString5
-  }).strict(),
-  taskPromoteCommandOwnerCommandRequestSchema.extend({
-    requesterHostId: nonEmptyString5
-  }).strict(),
-  taskCancelCommandOwnerCommandRequestSchema.extend({
-    requesterHostId: nonEmptyString5
-  }).strict()
-]).superRefine((command, ctx) => {
-  addWorkspaceKeyIssue(ctx, command);
-});
-var taskOwnerCommandErrorCodeSchema = external_exports.enum([
-  "NO_ACTIVE_TASK_OWNER",
-  "STALE_TASK_OWNER_COMMAND",
-  "OWNER_COMMAND_FAILED"
-]);
-var taskOwnerCommandResultSchema = external_exports.discriminatedUnion("success", [
-  external_exports.object({
-    commandRequestId: nonEmptyString5,
-    success: external_exports.literal(true),
-    taskCommand: quinTaskRuntimeCommandSchema.optional()
-  }).strict(),
-  external_exports.object({
-    commandRequestId: nonEmptyString5,
-    success: external_exports.literal(false),
-    error: external_exports.string(),
-    code: taskOwnerCommandErrorCodeSchema.optional()
-  }).strict()
-]);
-var taskRealtimeEventSchema = external_exports.discriminatedUnion("type", [
-  taskSnapshotInvalidatedEventSchema,
-  workspaceTaskListInvalidatedEventSchema,
-  taskStreamMirrorBatchEventRawSchema
-]).superRefine((event, ctx) => {
-  addWorkspaceKeyIssue(ctx, event);
-  if (event.type === "task_stream_mirror_batch") {
-    addRunIdTraceIdIssue(ctx, event);
-  }
-});
-var taskRealtimeDeliveredEventSchema = external_exports.discriminatedUnion("type", [
-  taskSnapshotInvalidatedEventSchema.extend({
-    originHostId: nonEmptyString5,
-    deliveryPurpose: taskRealtimeDeliveryPurposeSchema.optional()
-  }).strict(),
-  workspaceTaskListInvalidatedEventSchema.extend({
-    originHostId: nonEmptyString5,
-    deliveryPurpose: taskRealtimeDeliveryPurposeSchema.optional()
-  }).strict(),
-  taskStreamMirrorBatchEventRawSchema.extend({
-    originHostId: nonEmptyString5,
-    deliveryPurpose: taskRealtimeDeliveryPurposeSchema.optional()
-  }).strict()
-]).superRefine((event, ctx) => {
-  addWorkspaceKeyIssue(ctx, event);
-  if (event.type === "task_stream_mirror_batch") {
-    addRunIdTraceIdIssue(ctx, event);
-  }
-});
-
-// packages/shared/src/validation.ts
-var nonEmptyStringSchema3 = external_exports.string().trim().min(1);
-var stringArraySchema = external_exports.array(external_exports.string());
-var credentialRecordSchema = external_exports.record(external_exports.string(), external_exports.string());
-var credentialValueSchema = external_exports.string();
-var sshConnectOptionsSchema = external_exports.object({
-  kind: external_exports.literal("ssh"),
-  host: nonEmptyStringSchema3,
-  port: external_exports.number().int().positive().max(65535).optional(),
-  username: nonEmptyStringSchema3,
-  sshConfigAlias: nonEmptyStringSchema3.optional(),
-  password: external_exports.string().optional(),
-  privateKeyPath: external_exports.string().optional(),
-  privateKeyPassphrase: external_exports.string().optional(),
-  assetInstallMode: external_exports.enum(REMOTE_ASSET_INSTALL_MODES).optional(),
-  resourcePackages: external_exports.object({
-    selectedPackageIds: external_exports.array(external_exports.string().refine(isKnownRemoteResourcePackageId)).optional()
-  }).optional()
-});
-var wslConnectOptionsSchema = external_exports.object({
-  kind: external_exports.literal("wsl"),
-  distro: external_exports.string().optional(),
-  user: wslUserSchema.optional()
-});
-var dockerConnectOptionsSchema = external_exports.object({
-  kind: external_exports.literal("docker"),
-  container: nonEmptyStringSchema3
-});
-var remoteTargetSchema = external_exports.discriminatedUnion("kind", [
-  sshConnectOptionsSchema,
-  wslConnectOptionsSchema,
-  dockerConnectOptionsSchema
-]);
-var helloMessageSchema = external_exports.object({
-  type: external_exports.literal("quin-hello"),
-  version: external_exports.string(),
-  platform: external_exports.string(),
-  arch: external_exports.string(),
-  pid: external_exports.number().int()
-});
-var helloAckMessageSchema = external_exports.object({
-  type: external_exports.literal("quin-hello-ack"),
-  version: external_exports.string(),
-  clientId: nonEmptyStringSchema3
-});
-var rendererLogPayloadSchema = external_exports.object({
-  level: external_exports.enum(["info", "warn", "error"]),
-  args: external_exports.array(external_exports.unknown())
-});
-var taskNotificationPayloadSchema = external_exports.object({
-  taskId: nonEmptyStringSchema3,
-  status: external_exports.enum([
-    "completed",
-    "failed",
-    "permission_request",
-    "elicitation_request",
-    "feedback_update"
-  ]),
-  requestId: nonEmptyStringSchema3.optional(),
-  title: external_exports.string(),
-  body: external_exports.string()
-});
-var telemetryRendererContextSchema = external_exports.object({
-  clientTimezone: nonEmptyStringSchema3,
-  clientLanguage: nonEmptyStringSchema3,
-  screenResolution: nonEmptyStringSchema3
-});
-var rendererTelemetryEventPayloadSchema = external_exports.object({
-  context: telemetryRendererContextSchema,
-  elementName: nonEmptyStringSchema3,
-  eventRegion: nonEmptyStringSchema3,
-  eventType: nonEmptyStringSchema3,
-  eventText: external_exports.string().optional(),
-  eventExtraDetail: external_exports.record(external_exports.string(), external_exports.string()),
-  userId: external_exports.string().optional(),
-  talkId: external_exports.string().optional(),
-  messageId: external_exports.string().optional()
-});
-var armsCustomEventPayloadSchema = external_exports.object({
-  name: nonEmptyStringSchema3,
-  group: nonEmptyStringSchema3,
-  value: external_exports.number().finite().optional(),
-  properties: external_exports.record(external_exports.string(), external_exports.union([external_exports.string(), external_exports.number().finite(), external_exports.boolean(), external_exports.undefined()])).optional()
-});
-var broadcastMessageSchema = external_exports.object({
-  channel: nonEmptyStringSchema3,
-  payload: external_exports.unknown(),
-  sourceWindowId: external_exports.number().int().optional()
-});
-var remoteAssetDirsSchema = external_exports.object({
-  mockCdnDir: external_exports.string().optional(),
-  remoteCdnBaseUrl: external_exports.string().optional(),
-  remoteCdnBaseUrls: external_exports.array(external_exports.string()).optional(),
-  remoteCacheDir: external_exports.string().optional()
-});
-var hostAgentWarmupTargetSchema = external_exports.object({
-  workspacePath: nonEmptyStringSchema3,
-  workspaceIdentity: nonEmptyStringSchema3.optional()
-});
-var hostInitLocalMessageSchema = external_exports.object({
-  type: external_exports.literal("init-local"),
-  databaseStartupId: external_exports.string().min(1).max(128).optional(),
-  hostId: nonEmptyStringSchema3.optional(),
-  deliveryKind: taskRealtimeHostDeliveryKindSchema.optional(),
-  deviceMid: external_exports.string().optional(),
-  feedbackApiBase: external_exports.string().url().optional(),
-  workspacePath: nonEmptyStringSchema3.optional(),
-  workspaceIdentity: nonEmptyStringSchema3.optional(),
-  agentWarmupTargets: external_exports.array(hostAgentWarmupTargetSchema).max(3).optional(),
-  agentSpawnFallbackCwd: nonEmptyStringSchema3.optional(),
-  quinBuiltinProviderConfigFilePath: nonEmptyStringSchema3,
-  runtimeProcessEnvPatch: external_exports.record(external_exports.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), external_exports.string()).optional()
-});
-var windowHostRemoteWorkspaceDescriptorSchema = external_exports.object({
-  remoteSessionId: nonEmptyStringSchema3,
-  target: remoteTargetSchema,
-  workspacePath: nonEmptyStringSchema3.optional(),
-  workspaceIdentity: nonEmptyStringSchema3.optional(),
-  generation: external_exports.number().int().positive()
-}).strict();
-var windowHostAttachmentScopeSchema = external_exports.discriminatedUnion("kind", [
-  external_exports.object({ kind: external_exports.literal("local") }).strict(),
-  external_exports.object({
-    kind: external_exports.literal("remote"),
-    remoteSessionId: nonEmptyStringSchema3,
-    workspacePath: nonEmptyStringSchema3,
-    workspaceIdentity: nonEmptyStringSchema3
-  }).strict()
-]);
-var hostConnectRemoteWorkspaceMessageSchema = external_exports.object({
-  type: external_exports.literal("connect-remote-workspace"),
-  requestId: nonEmptyStringSchema3,
-  target: remoteTargetSchema,
-  remoteAssets: remoteAssetDirsSchema,
-  workspacePath: nonEmptyStringSchema3.optional(),
-  workspaceIdentity: nonEmptyStringSchema3.optional()
-}).strict();
-var hostCancelRemoteWorkspaceConnectMessageSchema = external_exports.object({
-  type: external_exports.literal("cancel-remote-workspace-connect"),
-  requestId: nonEmptyStringSchema3
-}).strict();
-var hostBindRemoteWorkspaceContextMessageSchema = external_exports.object({
-  type: external_exports.literal("bind-remote-workspace-context"),
-  requestId: nonEmptyStringSchema3,
-  remoteSessionId: nonEmptyStringSchema3,
-  workspacePath: nonEmptyStringSchema3,
-  workspaceIdentity: nonEmptyStringSchema3
-}).strict();
-var hostDisposeRemoteWorkspaceSessionMessageSchema = external_exports.object({
-  type: external_exports.literal("dispose-remote-workspace-session"),
-  requestId: nonEmptyStringSchema3,
-  remoteSessionId: nonEmptyStringSchema3
-}).strict();
-var hostAttachServicePortMessageSchema = external_exports.object({
-  type: external_exports.literal("attach-service-port"),
-  // main 只能声明 attachment 来源；connectionId 仍由 host process 分配。
-  // desktop reload/remote reattach 必须显式 continuous，手机 shared-host 必须 replayable。
-  requestId: nonEmptyStringSchema3,
-  attachmentId: nonEmptyStringSchema3,
-  clientMode: external_exports.enum(["desktop-continuous", "web-remote-replayable"]),
-  scope: windowHostAttachmentScopeSchema
-}).strict();
-var hostDetachServicePortMessageSchema = external_exports.object({
-  type: external_exports.literal("detach-service-port"),
-  attachmentId: nonEmptyStringSchema3
-});
-var hostDisposeMessageSchema = external_exports.object({
-  type: external_exports.literal("dispose")
-});
-var hostBroadcastEnvelopeSchema = external_exports.object({
-  type: external_exports.literal("broadcast"),
-  message: broadcastMessageSchema
-});
-var hostBroadcastClaimResultMessageSchema = external_exports.discriminatedUnion("status", [
-  external_exports.object({
-    type: external_exports.literal("broadcast-claim-result"),
-    requestId: nonEmptyStringSchema3,
-    status: external_exports.literal("acquired"),
-    claimToken: nonEmptyStringSchema3
-  }),
-  external_exports.object({
-    type: external_exports.literal("broadcast-claim-result"),
-    requestId: nonEmptyStringSchema3,
-    status: external_exports.literal("busy"),
-    retryAfterMs: external_exports.number().int().nonnegative()
-  }),
-  external_exports.object({
-    type: external_exports.literal("broadcast-claim-result"),
-    requestId: nonEmptyStringSchema3,
-    status: external_exports.literal("committed")
-  })
-]);
-var hostTaskRealtimeDeliverMessageSchema = external_exports.object({
-  type: external_exports.literal("task-realtime-deliver"),
-  event: taskRealtimeDeliveredEventSchema
-});
-var hostTaskRunLeaseResultMessageSchema = external_exports.object({
-  type: external_exports.literal("task-run-lease-result"),
-  result: taskRunLeaseResultSchema
-});
-var hostTaskOwnerCommandDeliverMessageSchema = external_exports.object({
-  type: external_exports.literal("task-owner-command-deliver"),
-  command: taskOwnerCommandDeliverySchema
-});
-var hostTaskOwnerCommandResultMessageSchema = external_exports.object({
-  type: external_exports.literal("task-owner-command-result"),
-  result: taskOwnerCommandResultSchema
-});
-var sessionMessageRequestSchema = external_exports.object({
-  content: nonEmptyStringSchema3,
-  createdAt: nonEmptyStringSchema3,
-  fromSessionId: nonEmptyStringSchema3,
-  messageId: nonEmptyStringSchema3,
-  requestId: nonEmptyStringSchema3,
-  toSessionId: nonEmptyStringSchema3
-});
-var sessionMessageDeliveryResultSchema = external_exports.object({
-  error: external_exports.string().optional(),
-  messageId: nonEmptyStringSchema3,
-  requestId: nonEmptyStringSchema3,
-  sessionId: nonEmptyStringSchema3,
-  status: external_exports.enum(["success", "failed"])
-});
-var sessionRouteSchema = external_exports.object({
-  sessionId: nonEmptyStringSchema3
-});
-var hostSessionMessageDeliverMessageSchema = external_exports.object({
-  type: external_exports.literal("session-message-deliver"),
-  request: sessionMessageRequestSchema
-});
-var hostSessionMessageDeliveryResultMessageSchema = external_exports.object({
-  type: external_exports.literal("session-message-delivery-result"),
-  result: sessionMessageDeliveryResultSchema
-});
-var hostFeedbackLogArchiveResultMessageSchema = external_exports.object({
-  type: external_exports.literal("feedback-log-archive-result"),
-  requestId: nonEmptyStringSchema3,
-  ok: external_exports.boolean(),
-  path: external_exports.string().optional(),
-  size: external_exports.number().int().nonnegative().optional(),
-  error: external_exports.string().optional()
-});
-var hostCronRunMessageSchema = external_exports.object({
-  type: external_exports.literal("cron-run"),
-  automationId: nonEmptyStringSchema3,
-  runId: nonEmptyStringSchema3,
-  workspacePath: nonEmptyStringSchema3,
-  workspaceIdentity: external_exports.string().optional(),
-  prompt: nonEmptyStringSchema3,
-  targetTaskId: nonEmptyStringSchema3.optional(),
-  modelSelection: modelSelectionSchema.optional(),
-  mode: external_exports.string().optional()
-});
-var hostOffPeakRunMessageSchema = external_exports.object({
-  type: external_exports.literal("off-peak-run"),
-  offPeakTaskId: nonEmptyStringSchema3,
-  workspacePath: nonEmptyStringSchema3,
-  workspaceIdentity: external_exports.string().optional(),
-  prompt: nonEmptyStringSchema3,
-  // 权限四档映射现有 QuinTaskMode；与 cron-run 的 mode 同样按宽松 string 传输
-  permissionMode: nonEmptyStringSchema3,
-  modelSelection: modelSelectionSchema,
-  conversationId: external_exports.string().optional(),
-  sessionId: external_exports.string().optional(),
-  serverTicketId: external_exports.string().optional()
-});
-var hostBrowserExecuteResultMessageSchema = external_exports.object({
-  type: external_exports.literal("browser-execute-result"),
-  requestId: nonEmptyStringSchema3,
-  result: browserCommandResultSchema
-});
-var hostLocalMediaPreviewPathAuthorizeResultMessageSchema = external_exports.object({
-  type: external_exports.literal("local-media-preview-path-authorize-result"),
-  requestId: nonEmptyStringSchema3,
-  ok: external_exports.boolean(),
-  path: nonEmptyStringSchema3.optional(),
-  error: external_exports.string().optional()
-}).strict();
-var hostCuaPipFocusChangedMessageSchema = external_exports.object({
-  type: external_exports.literal("cua-pip-focus-changed"),
-  event: external_exports.object({
-    kind: external_exports.literal("focus-changed"),
-    revision: external_exports.number().int().nonnegative().safe(),
-    sourceWindowId: nonEmptyStringSchema3.max(255),
-    sessionId: nonEmptyStringSchema3.max(255).nullable()
-  }).strict()
-}).strict();
-var hostProviderProvisioningExecuteMessageSchema = external_exports.object({
-  type: external_exports.literal("provider-provisioning-execute"),
-  requestId: nonEmptyStringSchema3,
-  environmentKey: nonEmptyStringSchema3,
-  remoteSessionId: nonEmptyStringSchema3,
-  trigger: providerProvisioningTriggerSchema
-}).strict();
-var hostResourceUsageSnapshotRequestMessageSchema = external_exports.object({
-  type: external_exports.literal("resource-usage-snapshot-request"),
-  requestId: nonEmptyStringSchema3
-}).strict();
-var hostIncomingMessageSchema = external_exports.discriminatedUnion("type", [
-  external_exports.object({ type: external_exports.literal("database-startup-control"), control: databaseStartupControlSchema }).strict(),
-  hostResourceUsageSnapshotRequestMessageSchema,
-  external_exports.object({ type: external_exports.literal("resource-usage-snapshot-cancel"), requestId: nonEmptyStringSchema3 }).strict(),
-  hostInitLocalMessageSchema,
-  hostConnectRemoteWorkspaceMessageSchema,
-  hostCancelRemoteWorkspaceConnectMessageSchema,
-  hostBindRemoteWorkspaceContextMessageSchema,
-  hostDisposeRemoteWorkspaceSessionMessageSchema,
-  hostAttachServicePortMessageSchema,
-  hostDetachServicePortMessageSchema,
-  hostDisposeMessageSchema,
-  hostBroadcastEnvelopeSchema,
-  hostBroadcastClaimResultMessageSchema,
-  hostTaskRealtimeDeliverMessageSchema,
-  hostTaskRunLeaseResultMessageSchema,
-  hostTaskOwnerCommandDeliverMessageSchema,
-  hostTaskOwnerCommandResultMessageSchema,
-  hostSessionMessageDeliverMessageSchema,
-  hostSessionMessageDeliveryResultMessageSchema,
-  hostFeedbackLogArchiveResultMessageSchema,
-  hostCronRunMessageSchema,
-  hostOffPeakRunMessageSchema,
-  hostBrowserExecuteResultMessageSchema,
-  hostLocalMediaPreviewPathAuthorizeResultMessageSchema,
-  hostCuaPipFocusChangedMessageSchema,
-  hostProviderProvisioningExecuteMessageSchema
-]);
-var hostRemoteWorkspaceConnectedResponseSchema = external_exports.object({
-  type: external_exports.literal("remote-workspace-connected"),
-  requestId: nonEmptyStringSchema3,
-  descriptor: windowHostRemoteWorkspaceDescriptorSchema
-}).strict();
-var hostRemoteWorkspaceConnectionLogResponseSchema = external_exports.object({
-  type: external_exports.literal("remote-workspace-connection-log"),
-  requestId: nonEmptyStringSchema3,
-  level: external_exports.enum(["info", "warn", "error"]),
-  message: nonEmptyStringSchema3
-}).strict();
-var hostRemoteWorkspaceConnectFailedResponseSchema = external_exports.object({
-  type: external_exports.literal("remote-workspace-connect-failed"),
-  requestId: nonEmptyStringSchema3,
-  error: nonEmptyStringSchema3
-}).strict();
-var hostRemoteWorkspaceClosedResponseSchema = external_exports.object({
-  type: external_exports.literal("remote-workspace-closed"),
-  remoteSessionId: nonEmptyStringSchema3,
-  reason: external_exports.enum(["connection-closed", "disposed", "connect-cancelled"]),
-  exitCode: external_exports.number().int().nullable().optional(),
-  signal: external_exports.string().nullable().optional(),
-  error: external_exports.string().optional()
-}).strict();
-var hostLogResponseSchema = external_exports.object({
-  type: external_exports.literal("log"),
-  level: external_exports.enum(["info", "warn", "error"]),
-  source: external_exports.string(),
-  message: external_exports.string()
-});
-var quinTaskMigrationSourceSchema = external_exports.enum(["claudeCode"]);
-var hostAgentProcessSpawnedResponseSchema = external_exports.object({
-  type: external_exports.literal("agent-process-spawned"),
-  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
-  lane: nonEmptyStringSchema3.optional(),
-  pid: external_exports.number().int().positive(),
-  provider: quinProviderSchema,
-  workspacePath: nonEmptyStringSchema3,
-  command: external_exports.string(),
-  args: external_exports.array(external_exports.string()),
-  startedAt: external_exports.number().int().nonnegative(),
-  runtimeGeneration: external_exports.number().int().positive().optional(),
-  runtimeInstanceId: nonEmptyStringSchema3.optional()
-});
-var hostAgentProcessReadyResponseSchema = external_exports.object({
-  type: external_exports.literal("agent-process-ready"),
-  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
-  lane: nonEmptyStringSchema3.optional(),
-  pid: external_exports.number().int().positive(),
-  provider: quinProviderSchema,
-  workspacePath: nonEmptyStringSchema3,
-  readyAt: external_exports.number().int().nonnegative(),
-  startupDurationMs: external_exports.number().int().nonnegative(),
-  runtimeGeneration: external_exports.number().int().positive(),
-  runtimeInstanceId: nonEmptyStringSchema3
-});
-var hostAgentProcessExitedResponseSchema = external_exports.object({
-  type: external_exports.literal("agent-process-exited"),
-  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
-  lane: nonEmptyStringSchema3.optional(),
-  pid: external_exports.number().int().positive(),
-  provider: quinProviderSchema,
-  workspacePath: nonEmptyStringSchema3,
-  exitCode: external_exports.number().int().nullable(),
-  signal: external_exports.string().nullable(),
-  endedAt: external_exports.number().int().nonnegative(),
-  terminationKind: external_exports.enum(["expected", "unexpected", "watchdog_recycle"]),
-  terminationReason: external_exports.string().optional(),
-  /** rolling-upgrade 兼容：旧 Host 缺字段时 desktop 映射 crash_phase=unknown。 */
-  runtimeReady: external_exports.boolean().optional(),
-  runtimeGeneration: external_exports.number().int().positive(),
-  runtimeInstanceId: nonEmptyStringSchema3.optional(),
-  uptimeMs: external_exports.number().int().nonnegative(),
-  stderrLineCount: external_exports.number().int().nonnegative(),
-  stderrTail: external_exports.array(external_exports.string().max(1100)).max(20).optional()
-});
-var hostAgentProcessErrorResponseSchema = external_exports.object({
-  type: external_exports.literal("agent-process-error"),
-  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
-  lane: nonEmptyStringSchema3.optional(),
-  pid: external_exports.number().int().positive().nullable(),
-  provider: quinProviderSchema,
-  workspacePath: nonEmptyStringSchema3,
-  command: external_exports.string(),
-  args: external_exports.array(external_exports.string()),
-  errorName: nonEmptyStringSchema3,
-  errorCode: external_exports.string().optional(),
-  errorMessage: external_exports.string(),
-  errorStack: external_exports.string().optional(),
-  runtimeGeneration: external_exports.number().int().positive(),
-  runtimeInstanceId: nonEmptyStringSchema3.optional(),
-  occurredAt: external_exports.number().int().nonnegative()
-});
-var hostAgentProcessExceptionResponseSchema = external_exports.object({
-  type: external_exports.literal("agent-process-exception"),
-  lane: nonEmptyStringSchema3.optional(),
-  pid: external_exports.number().int().positive(),
-  provider: quinProviderSchema,
-  workspacePath: nonEmptyStringSchema3,
-  runtimeGeneration: external_exports.number().int().positive(),
-  runtimeInstanceId: nonEmptyStringSchema3,
-  diagnostic: quinProcessDiagnosticSchema
-}).strict();
-var processResourceCliLaneSchema = external_exports.enum(PROCESS_RESOURCE_CLI_LANES);
-var agentLaneResourceSampleSchema = quinProcessResourceSampleSchema.extend({ lane: processResourceCliLaneSchema.optional() }).strict();
-var resourceTelemetryEnvironmentKeySchema = external_exports.string().regex(/^[a-f0-9]{64}$/);
-var hostAgentResourceSampleResponseSchema = external_exports.object({
-  type: external_exports.literal("agent-resource-sample"),
-  runtimeSurface: external_exports.enum(["local", "remote"]),
-  environmentKey: resourceTelemetryEnvironmentKeySchema.optional(),
-  sample: agentLaneResourceSampleSchema
-}).strict();
-var nodeSelfResourceSampleSchema = external_exports.object({
-  /**
-   * 整机归一化 CPU 百分比，100 表示所有逻辑核占满。
-   * 上限刻意放宽（与 CLI 的 `quinProcessResourceSampleSchema` 同口径）：读数异常时宁可让
-   * 样本带着离谱数值上去、由平台侧数值异常规则暴露，也不在客户端静默丢样本。
-   */
-  cpuPercent: external_exports.number().finite().nonnegative().max(1e5),
-  rssKb: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  heapUsedKb: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER)
-}).strict();
-var rendererHeapSampleSchema = external_exports.object({
-  heapUsedKb: external_exports.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER)
-}).strict();
-var hostResourceSampleResponseSchema = external_exports.object({
-  type: external_exports.literal("host-resource-sample"),
-  sample: nodeSelfResourceSampleSchema
-}).strict();
-var hostMcpResourceSamplesResponseSchema = external_exports.object({
-  type: external_exports.literal("mcp-resource-samples"),
-  runtimeSurface: external_exports.enum(["local", "remote"]),
-  environmentKey: resourceTelemetryEnvironmentKeySchema.optional(),
-  samples: quinMcpResourceSamplesSchema
-}).strict();
-var hostToolExecResourceResponseSchema = external_exports.object({
-  type: external_exports.literal("tool-exec-resource"),
-  runtimeSurface: external_exports.enum(["local", "remote"]),
-  sample: quinToolExecResourceSchema
-}).strict();
-var hostMcpTelemetryResponseSchema = external_exports.object({
-  type: external_exports.literal("mcp-telemetry"),
-  runtimeSurface: external_exports.enum(["local", "remote"]),
-  event: quinMcpTelemetryEventSchema
-}).strict();
-var hostSessionCreateTelemetryResponseSchema = external_exports.object({
-  type: external_exports.literal("session-create-telemetry"),
-  event: automationSessionCreateTelemetrySchema
-}).strict();
-var hostAgentRunningTaskCountChangedResponseSchema = external_exports.object({
-  type: external_exports.literal("agent-running-task-count-changed"),
-  runningTaskCount: external_exports.number().int().nonnegative()
-});
-var hostWorkspaceRunningTaskCountChangedResponseSchema = external_exports.object({
-  type: external_exports.literal("workspace-running-task-count-changed"),
-  workspacePath: nonEmptyStringSchema3,
-  workspaceIdentity: nonEmptyStringSchema3.optional(),
-  runningTaskCount: external_exports.number().int().nonnegative()
-});
-var hostCuaOperationStateResponseSchema = external_exports.object({
-  type: external_exports.literal("cua-operation-state"),
-  active: external_exports.boolean(),
-  sessionId: nonEmptyStringSchema3,
-  turnId: nonEmptyStringSchema3,
-  workspacePath: nonEmptyStringSchema3,
-  workspaceIdentity: nonEmptyStringSchema3.optional()
-}).strict();
-var hostBroadcastClaimRequestResponseSchema = external_exports.object({
-  type: external_exports.literal("broadcast-claim-request"),
-  requestId: nonEmptyStringSchema3,
-  key: nonEmptyStringSchema3.max(1024)
-});
-var hostBroadcastClaimCommitResponseSchema = external_exports.object({
-  type: external_exports.literal("broadcast-claim-commit"),
-  key: nonEmptyStringSchema3.max(1024),
-  claimToken: nonEmptyStringSchema3
-});
-var hostBroadcastClaimReleaseResponseSchema = external_exports.object({
-  type: external_exports.literal("broadcast-claim-release"),
-  key: nonEmptyStringSchema3.max(1024),
-  claimToken: nonEmptyStringSchema3
-});
-var hostTaskRealtimePublishResponseSchema = external_exports.object({
-  type: external_exports.literal("task-realtime-publish"),
-  event: taskRealtimeEventSchema
-});
-var hostTaskStreamOpPublishResponseSchema = external_exports.object({
-  type: external_exports.literal("task-stream-op-publish"),
-  target: taskStreamMirrorTargetSchema,
-  op: taskStreamMirrorPublishOpSchema
-});
-var hostTaskRunLeaseAcquireResponseSchema = external_exports.object({
-  type: external_exports.literal("task-run-lease-acquire"),
-  request: taskRunLeaseAcquireRequestSchema
-});
-var hostTaskRunLeaseReleaseResponseSchema = external_exports.object({
-  type: external_exports.literal("task-run-lease-release"),
-  target: taskRunLeaseTargetSchema
-});
-var hostTaskOwnerCommandRequestResponseSchema = external_exports.object({
-  type: external_exports.literal("task-owner-command-request"),
-  command: taskOwnerCommandRequestSchema
-});
-var hostTaskOwnerCommandResultResponseSchema = external_exports.object({
-  type: external_exports.literal("task-owner-command-result"),
-  result: taskOwnerCommandResultSchema
-});
-var hostSessionMessageSendRequestedResponseSchema = external_exports.object({
-  type: external_exports.literal("session-message-send-requested"),
-  request: sessionMessageRequestSchema
-});
-var hostSessionRouteAnnounceResponseSchema = external_exports.object({
-  type: external_exports.literal("session-route-announce"),
-  route: sessionRouteSchema
-});
-var hostSessionMessageDeliverResultResponseSchema = external_exports.object({
-  type: external_exports.literal("session-message-deliver-result"),
-  result: sessionMessageDeliveryResultSchema
-});
-var hostFeedbackLogArchiveRequestResponseSchema = external_exports.object({
-  type: external_exports.literal("feedback-log-archive-request"),
-  requestId: nonEmptyStringSchema3,
-  sourceDir: nonEmptyStringSchema3
-});
-var hostCronRunResultResponseSchema = external_exports.object({
-  type: external_exports.literal("cron-run-result"),
-  runId: nonEmptyStringSchema3,
-  ok: external_exports.boolean(),
-  taskId: external_exports.string().optional(),
-  sessionId: external_exports.string().optional(),
-  error: external_exports.string().optional(),
-  failureKind: external_exports.enum(["transient", "permanent"]).optional()
-});
-var hostOffPeakRunResultResponseSchema = external_exports.object({
-  type: external_exports.literal("off-peak-run-result"),
-  offPeakTaskId: nonEmptyStringSchema3,
-  ok: external_exports.boolean(),
-  conversationId: external_exports.string().optional(),
-  sessionId: external_exports.string().optional(),
-  error: external_exports.string().optional(),
-  failureKind: external_exports.enum(["transient", "permanent"]).optional()
-});
-var hostCronSchedulerWakeRequestResponseSchema = external_exports.object({
-  type: external_exports.literal("cron-scheduler-wake-request"),
-  automationId: nonEmptyStringSchema3
-});
-var hostOffPeakSchedulerWakeRequestResponseSchema = external_exports.object({
-  type: external_exports.literal("off-peak-scheduler-wake-request"),
-  offPeakTaskId: external_exports.string().optional()
-});
-var hostBrowserExecuteRequestResponseSchema = external_exports.object({
-  type: external_exports.literal("browser-execute-request"),
-  requestId: nonEmptyStringSchema3,
-  // 迁移兼容：旧 host bundle 没有 browserId/context；新 browser-client 链路始终携带。
-  browserId: nonEmptyStringSchema3.optional(),
-  browserGeneration: external_exports.number().int().nonnegative().optional(),
-  sessionId: nonEmptyStringSchema3,
-  turnId: nonEmptyStringSchema3.optional(),
-  workspaceKey: nonEmptyStringSchema3.optional(),
-  workspacePath: nonEmptyStringSchema3.optional(),
-  workspaceIdentity: nonEmptyStringSchema3.optional(),
-  remoteSessionId: nonEmptyStringSchema3.optional(),
-  clientMode: external_exports.enum(["desktop-continuous", "web-remote-replayable"]).optional(),
-  sessionContext: external_exports.enum(["live", "cached"]).optional(),
-  command: browserCommandSchema
-});
-var hostLocalMediaPreviewPathAuthorizeRequestResponseSchema = external_exports.object({
-  type: external_exports.literal("local-media-preview-path-authorize-request"),
-  requestId: nonEmptyStringSchema3,
-  path: nonEmptyStringSchema3
-}).strict();
-var networkObservationSchema = external_exports.object({
-  transport: external_exports.enum(["http", "websocket", "rpc"]),
-  interface: external_exports.string(),
-  durationMs: external_exports.number(),
-  ok: external_exports.boolean(),
-  statusCode: external_exports.number().optional(),
-  errorKind: external_exports.string().optional(),
-  attempt: external_exports.number().int().positive().optional(),
-  dnsMs: external_exports.number().optional(),
-  tcpMs: external_exports.number().optional(),
-  tlsMs: external_exports.number().optional(),
-  ttfbMs: external_exports.number().optional(),
-  downloadMs: external_exports.number().optional()
-});
-var hostNetworkTelemetryBatchResponseSchema = external_exports.object({
-  type: external_exports.literal("network-telemetry-batch"),
-  observations: external_exports.array(networkObservationSchema).max(500)
-});
-var hostProviderProvisioningSourceChangedResponseSchema = external_exports.object({
-  type: external_exports.literal("provider-provisioning-source-changed"),
-  trigger: providerProvisioningTriggerSchema.exclude(["environment-online"])
-}).strict();
-var hostProviderProvisioningExecutionResultResponseSchema = external_exports.object({
-  type: external_exports.literal("provider-provisioning-execution-result"),
-  requestId: nonEmptyStringSchema3,
-  environmentKey: nonEmptyStringSchema3,
-  status: external_exports.enum(["applied", "already-applied", "unsupported", "failed", "rollback_failed"]),
-  error: external_exports.string().optional()
-}).strict();
-var hostResourceUsageProcessSchema = external_exports.object({
-  pid: external_exports.number().int().positive(),
-  name: nonEmptyStringSchema3,
-  category: external_exports.enum(["base", "builtin-plugin", "community-plugin"]),
-  groupKey: nonEmptyStringSchema3,
-  groupLabel: nonEmptyStringSchema3,
-  cpuPercent: external_exports.number().finite().nonnegative(),
-  memoryBytes: external_exports.number().finite().nonnegative()
-}).strict();
-var hostResourceUsageSnapshotResultResponseSchema = external_exports.object({
-  type: external_exports.literal("resource-usage-snapshot-result"),
-  requestId: nonEmptyStringSchema3,
-  sampledAt: external_exports.number().int().nonnegative(),
-  processes: external_exports.array(hostResourceUsageProcessSchema).max(1e4)
-}).strict();
-var hostResponseMessageSchema = external_exports.discriminatedUnion("type", [
-  external_exports.object({ type: external_exports.literal("database-startup-state"), state: databaseStartupStateSchema }).strict(),
-  hostResourceUsageSnapshotResultResponseSchema,
-  hostRemoteWorkspaceConnectionLogResponseSchema,
-  hostRemoteWorkspaceConnectedResponseSchema,
-  hostRemoteWorkspaceConnectFailedResponseSchema,
-  hostRemoteWorkspaceClosedResponseSchema,
-  hostLogResponseSchema,
-  hostAgentProcessSpawnedResponseSchema,
-  hostAgentProcessReadyResponseSchema,
-  hostAgentProcessExitedResponseSchema,
-  hostAgentProcessErrorResponseSchema,
-  hostAgentProcessExceptionResponseSchema,
-  hostAgentResourceSampleResponseSchema,
-  hostResourceSampleResponseSchema,
-  hostMcpTelemetryResponseSchema,
-  hostMcpResourceSamplesResponseSchema,
-  hostToolExecResourceResponseSchema,
-  hostSessionCreateTelemetryResponseSchema,
-  hostAgentRunningTaskCountChangedResponseSchema,
-  hostWorkspaceRunningTaskCountChangedResponseSchema,
-  hostCuaOperationStateResponseSchema,
-  hostBroadcastEnvelopeSchema,
-  hostBroadcastClaimRequestResponseSchema,
-  hostBroadcastClaimCommitResponseSchema,
-  hostBroadcastClaimReleaseResponseSchema,
-  hostTaskRealtimePublishResponseSchema,
-  hostTaskStreamOpPublishResponseSchema,
-  hostTaskRunLeaseAcquireResponseSchema,
-  hostTaskRunLeaseReleaseResponseSchema,
-  hostTaskOwnerCommandRequestResponseSchema,
-  hostTaskOwnerCommandResultResponseSchema,
-  hostSessionMessageSendRequestedResponseSchema,
-  hostSessionRouteAnnounceResponseSchema,
-  hostSessionMessageDeliverResultResponseSchema,
-  hostFeedbackLogArchiveRequestResponseSchema,
-  hostBrowserExecuteRequestResponseSchema,
-  hostLocalMediaPreviewPathAuthorizeRequestResponseSchema,
-  hostNetworkTelemetryBatchResponseSchema,
-  hostProviderProvisioningSourceChangedResponseSchema,
-  hostProviderProvisioningExecutionResultResponseSchema,
-  hostCronRunResultResponseSchema,
-  hostOffPeakRunResultResponseSchema,
-  hostCronSchedulerWakeRequestResponseSchema,
-  hostOffPeakSchedulerWakeRequestResponseSchema
-]);
-var quinTaskPersistStatusSchema = external_exports.enum(["running", "completed", "error"]);
-var quinPromptImageAttachmentSchema = external_exports.object({
-  kind: external_exports.literal("image"),
-  filename: external_exports.string(),
-  mimeType: external_exports.string(),
-  sizeBytes: external_exports.number().int().nonnegative().optional(),
-  dataBase64: external_exports.string().optional(),
-  localPath: external_exports.string().optional()
-});
-var quinPromptVideoAttachmentSchema = external_exports.object({
-  kind: external_exports.literal("video"),
-  filename: external_exports.string(),
-  mimeType: external_exports.string(),
-  sizeBytes: external_exports.number().int().nonnegative().optional(),
-  dataBase64: external_exports.string().optional(),
-  localPath: external_exports.string().optional()
-});
-var quinPromptPdfAttachmentSchema = external_exports.object({
-  kind: external_exports.literal("pdf"),
-  filename: external_exports.string(),
-  mimeType: external_exports.string(),
-  sizeBytes: external_exports.number().int().nonnegative().optional(),
-  dataBase64: external_exports.string().optional(),
-  localPath: external_exports.string().optional()
-});
-var quinPromptFileAttachmentSchema = external_exports.object({
-  kind: external_exports.literal("file"),
-  filename: external_exports.string(),
-  mimeType: external_exports.string(),
-  sizeBytes: external_exports.number().int().nonnegative(),
-  dataBase64: external_exports.string().optional(),
-  textContent: external_exports.string().optional(),
-  localPath: external_exports.string().optional()
-});
-var quinPromptAttachmentSchema2 = external_exports.discriminatedUnion("kind", [
-  quinPromptImageAttachmentSchema,
-  quinPromptVideoAttachmentSchema,
-  quinPromptPdfAttachmentSchema,
-  quinPromptFileAttachmentSchema
-]);
-var quinPersistedToolCallSchema = external_exports.object({
-  toolName: external_exports.string().optional(),
-  title: external_exports.string().optional(),
-  kind: external_exports.string().optional(),
-  status: external_exports.enum(["completed", "failed", "denied", "stopped"]).optional(),
-  input: external_exports.unknown(),
-  output: external_exports.unknown().optional(),
-  error: external_exports.string().optional(),
-  raw: external_exports.unknown().optional(),
-  snapshotRefs: external_exports.array(
-    external_exports.object({
-      field: external_exports.enum(["input", "output", "raw"]),
-      refId: external_exports.string(),
-      hash: external_exports.string(),
-      fullBytes: external_exports.number().int().nonnegative(),
-      previewBytes: external_exports.number().int().nonnegative()
-    })
-  ).optional()
-});
-var quinPersistedMessagePartSchema = external_exports.discriminatedUnion("type", [
-  external_exports.object({ type: external_exports.literal("content"), content: external_exports.string() }),
-  external_exports.object({ type: external_exports.literal("thought"), content: external_exports.string() }),
-  external_exports.object({
-    type: external_exports.literal("tool-call"),
-    toolIndex: external_exports.number().int().nonnegative()
-  })
-]);
-var quinPersistedMessageSchema = external_exports.object({
-  id: external_exports.string().optional(),
-  role: external_exports.enum(["user", "assistant"]),
-  content: external_exports.string(),
-  timestamp: external_exports.number().int().nonnegative(),
-  model: external_exports.string().optional(),
-  characterCount: external_exports.number().int().nonnegative().optional(),
-  // assistant 历史耗时已经在服务层落盘为 durationMs，
-  // 但校验 schema 没同步，saveTask/getTaskSnapshot 解析时会把它静默剥掉，
-  // 导致新消息结束后 UI 仍然只能看到“Worked”。这里补上字段以保留持久化值。
-  durationMs: external_exports.number().int().nonnegative().optional(),
-  interrupted: external_exports.boolean().optional(),
-  feedback: external_exports.enum(["like", "dislike"]).optional(),
-  attachments: external_exports.array(quinPromptAttachmentSchema2).optional(),
-  tools: external_exports.array(quinPersistedToolCallSchema).optional(),
-  thought: external_exports.string().optional(),
-  parts: external_exports.array(quinPersistedMessagePartSchema).optional(),
-  checkpointState: external_exports.enum(["partial"]).optional(),
-  checkpointReason: external_exports.enum(["tool_completed", "part_boundary", "periodic"]).optional(),
-  checkpointUpdatedAt: external_exports.number().int().nonnegative().optional(),
-  turnIndex: external_exports.number().int().nonnegative().optional(),
-  // snapshot 按需加载依赖 bodyRefs（content/thought -> refId）定位完整内容；
-  // 若 schema 缺字段，Zod 会在解析 session 文件时静默剥离，导致“加载完整内容”功能失效。
-  bodyRefs: external_exports.array(
-    external_exports.object({
-      field: external_exports.enum(["content", "thought"]),
-      refId: external_exports.string(),
-      hash: external_exports.string(),
-      fullBytes: external_exports.number().int().nonnegative(),
-      previewBytes: external_exports.number().int().nonnegative()
-    })
-  ).optional(),
-  toolSlice: external_exports.object({
-    persistedMessageIndex: external_exports.number().int().nonnegative(),
-    totalTools: external_exports.number().int().nonnegative(),
-    startToolIndex: external_exports.number().int().nonnegative(),
-    endToolIndexExclusive: external_exports.number().int().nonnegative()
-  }).optional()
-});
-var quinTaskGoalStatusSchema = external_exports.enum(["active", "paused", "budget_limited", "complete"]);
-var quinTaskTargetChangedActionSchema = external_exports.enum([
-  "set",
-  "status_updated",
-  "cleared",
-  "usage_accounted",
-  "run_started",
-  "run_finished",
-  "summary_updated"
-]);
-var quinTaskTargetChangedSourceSchema = external_exports.enum(["command", "tool", "runtime"]);
-var quinTaskGoalSchema = external_exports.object({
-  sessionID: nonEmptyStringSchema3,
-  targetID: nonEmptyStringSchema3,
-  objective: nonEmptyStringSchema3,
-  // 2.15.0 之前的 /goal 历史任务没有写 summaryTitle。
-  // 读取 task index 老数据时要补成 null，否则整个任务列表会被运行时 schema 拒绝。
-  summaryTitle: external_exports.string().min(1).nullable().default(null),
-  status: quinTaskGoalStatusSchema,
-  tokenBudget: external_exports.number().int().positive().nullable(),
-  tokensUsed: external_exports.number().int().nonnegative(),
-  timeUsedSeconds: external_exports.number().int().nonnegative(),
-  activeInputId: nonEmptyStringSchema3.nullable().optional(),
-  activeRunStartedAtMs: external_exports.number().int().nonnegative().nullable().optional(),
-  activeRunLastSeenAtMs: external_exports.number().int().nonnegative().nullable().optional(),
-  time: external_exports.object({
-    created: external_exports.number().int().nonnegative(),
-    updated: external_exports.number().int().nonnegative()
-  })
-});
-var quinTaskGoalChangedPatchSchema = external_exports.object({
-  action: quinTaskTargetChangedActionSchema,
-  source: quinTaskTargetChangedSourceSchema,
-  target: quinTaskGoalSchema.nullable(),
-  previousTarget: quinTaskGoalSchema.nullable().optional()
-});
-var quinTaskMetaSchema = external_exports.object({
-  taskId: nonEmptyStringSchema3,
-  traceId: nonEmptyStringSchema3,
-  title: external_exports.string(),
-  titleOverridden: external_exports.boolean().optional(),
-  workspacePath: nonEmptyStringSchema3,
-  workspaceIdentity: nonEmptyStringSchema3.optional(),
-  workspacePurpose: external_exports.enum(["project", "conversation"]).optional(),
-  createdAt: external_exports.number().int().nonnegative(),
-  updatedAt: external_exports.number().int().nonnegative(),
-  mode: quinTaskModeSchema,
-  model: external_exports.string().optional(),
-  thoughtLevel: nonEmptyStringSchema3.optional(),
-  runtimeEpoch: external_exports.number().int().nonnegative().optional(),
-  provider: quinAgentProviderSchema.optional(),
-  migrationSource: quinTaskMigrationSourceSchema.optional(),
-  forkedFromTaskId: nonEmptyStringSchema3.optional(),
-  // cron automation 身份：随 meta_json 一起持久化（单一来源），同时在写入时投影到 tasks 表
-  // cron_automation_id 索引列，供按 automation 反查 session。runId 属于 automation_runs /
-  // 投递 metadata，不属于 task 表。
-  cronAutomationId: nonEmptyStringSchema3.optional(),
-  // off-peak 身份：与 cron 同款持久化策略——meta_json 单一来源 + tasks 表
-  // off_peak_task_id 索引投影列（兜底/反查）。
-  offPeakTaskId: nonEmptyStringSchema3.optional(),
-  unreadAt: external_exports.number().int().nonnegative().optional(),
-  status: quinTaskPersistStatusSchema.optional(),
-  lastError: external_exports.object({
-    code: external_exports.string().optional(),
-    detail: external_exports.string().optional(),
-    message: external_exports.string().min(1),
-    traceId: nonEmptyStringSchema3.optional(),
-    taskId: nonEmptyStringSchema3.optional(),
-    attribution: errorAttributionSchema.optional()
-  }).optional(),
-  changeSummary: external_exports.object({
-    fileCount: external_exports.number().int().nonnegative(),
-    added: external_exports.number().int().nonnegative(),
-    removed: external_exports.number().int().nonnegative(),
-    files: external_exports.array(
-      external_exports.object({
-        path: external_exports.string(),
-        added: external_exports.number().int().nonnegative(),
-        removed: external_exports.number().int().nonnegative(),
-        writeCount: external_exports.number().int().positive(),
-        lastTurnIndex: external_exports.number().int().nonnegative()
-      })
-    )
-  }).optional(),
-  target: quinTaskGoalSchema.nullable().optional()
-});
-var quinTaskIndexEntrySchema = external_exports.object({
-  workspaceHash: nonEmptyStringSchema3,
-  taskId: nonEmptyStringSchema3
-});
-var quinPinnedTasksFileSchema = external_exports.object({
-  version: external_exports.literal("1"),
-  tasks: external_exports.array(quinTaskIndexEntrySchema)
-});
-var quinPersistedFileSnapshotSchema = external_exports.object({
-  path: external_exports.string(),
-  beforeContent: external_exports.string().nullable(),
-  afterContent: external_exports.string(),
-  writeCount: external_exports.number().int().positive(),
-  contentRefs: external_exports.array(
-    external_exports.object({
-      field: external_exports.enum(["beforeContent", "afterContent"]),
-      refId: external_exports.string(),
-      hash: external_exports.string(),
-      fullBytes: external_exports.number().int().nonnegative(),
-      previewBytes: external_exports.number().int().nonnegative()
-    })
-  ).optional()
-});
-var quinPersistedFileChangeSchema = external_exports.object({
-  turnIndex: external_exports.number().int().nonnegative(),
-  snapshots: external_exports.array(quinPersistedFileSnapshotSchema),
-  fileState: external_exports.enum(["applied", "reverted"]).optional()
-});
-var quinPersistedTurnCheckpointSchema = external_exports.object({
-  turnIndex: external_exports.number().int().nonnegative(),
-  baseFileCheckpointId: nonEmptyStringSchema3,
-  resultFileCheckpointId: nonEmptyStringSchema3.optional()
-});
-var quinSessionFileSchema = external_exports.object({
-  meta: quinTaskMetaSchema,
-  messages: external_exports.array(quinPersistedMessageSchema),
-  fileChanges: external_exports.array(quinPersistedFileChangeSchema).optional(),
-  turnCheckpoints: external_exports.array(quinPersistedTurnCheckpointSchema).optional()
-});
 
 // packages/shared/src/tool-artifacts.ts
 var ARTIFACT_ID_SOURCE = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -29186,15 +31181,57 @@ var serverRemoteInfoSchema = external_exports.object({
   workspaces: external_exports.array(serverRemoteWorkspaceInfoSchema),
   capabilities: external_exports.object({
     desktopContinuous: external_exports.literal(true),
-    websocketRpc: external_exports.literal(true),
-    // 旧 Server 缺少新增 dynamic event，必须先声明能力再订阅，避免异常打进对端读循环。
-    processResourceTelemetry: external_exports.boolean().optional()
+    websocketRpc: external_exports.literal(true)
   })
 });
 var serverRemoteHostCapabilitySchema = external_exports.object({
   capability: external_exports.string().trim().min(1),
   expiresAt: external_exports.number().int().positive()
 }).strict();
+
+// packages/shared/src/desktop-pet.ts
+var petTaskStatusSchema = external_exports.enum(["running", "completed", "error", "attention"]);
+var permissionOptionSchema2 = external_exports.object({
+  optionId: external_exports.string().min(1).max(128),
+  label: external_exports.string().min(1).max(120),
+  variant: external_exports.enum(["allow", "deny", "neutral"])
+});
+var interactionSchema = external_exports.discriminatedUnion("kind", [
+  external_exports.object({
+    kind: external_exports.literal("permission"),
+    interactionId: external_exports.string().min(1).max(128),
+    summary: external_exports.string().max(2e3),
+    freeText: external_exports.boolean(),
+    options: external_exports.array(permissionOptionSchema2).max(8)
+  }),
+  external_exports.object({
+    kind: external_exports.literal("userInput"),
+    interactionId: external_exports.string().min(1).max(128),
+    prompt: external_exports.string().max(2e3),
+    freeText: external_exports.boolean(),
+    questions: external_exports.array(
+      external_exports.object({
+        question: external_exports.string().max(2e3),
+        header: external_exports.string().max(200),
+        multiSelect: external_exports.boolean(),
+        options: external_exports.array(
+          external_exports.object({
+            value: external_exports.string().max(512),
+            label: external_exports.string().max(200),
+            description: external_exports.string().max(512).optional()
+          })
+        ).max(20)
+      })
+    ).max(20)
+  })
+]);
+var desktopPetTaskSchema = external_exports.object({
+  threadId: external_exports.string().min(1),
+  title: external_exports.string(),
+  status: petTaskStatusSchema,
+  attentionCount: external_exports.number().int().min(0).max(999).optional(),
+  interaction: interactionSchema.nullable().optional()
+});
 
 // packages/shared/src/oauth.ts
 var BIGMODEL_PROVIDER_ID = "bigmodel";
@@ -29283,6 +31320,18 @@ var statePatchSchema = external_exports.object({
   // 软门禁：null = pending 清零(提示条消失);对象 = 待审核状态更新。
   workspaceHookAdmission: workspaceHookAdmissionStateSchema.nullable().optional()
 });
+var pluginUiResourceSubscriberSchema = external_exports.object({
+  scopeId: external_exports.string(),
+  generation: external_exports.number().int().nonnegative(),
+  instance: mcpAppInstanceSchema
+}).strict();
+var workflowRunHeaderSchema = workflowRunSchema.omit({ actors: true, nodes: true });
+var workflowRunHeaderPatchSchema = workflowRunHeaderSchema.partial();
+var workflowRunHeaderKeySchema = workflowRunHeaderSchema.keyof();
+var workflowRunEntryRefSchema = workflowRunActorSchema.pick({
+  siteId: true,
+  ordinal: true
+});
 var conversationDeltaSchema = external_exports.discriminatedUnion("op", [
   // 追加到尾部（99%）。
   external_exports.object({ op: external_exports.literal("row.appended"), row: conversationRowSchema }),
@@ -29297,7 +31346,70 @@ var conversationDeltaSchema = external_exports.discriminatedUnion("op", [
     path: streamablePathSchema,
     append: external_exports.string()
   }),
-  external_exports.object({ op: external_exports.literal("state.updated"), patch: statePatchSchema })
+  external_exports.object({ op: external_exports.literal("state.updated"), patch: statePatchSchema }),
+  // 插件 UI 订阅的 MCP 资源通知。live-only：不改快照（apply 为 no-op）、不进冷恢复；
+  // renderer 按 subscribers 派发给对应沙箱实例。
+  external_exports.object({
+    op: external_exports.literal("pluginUi.resourceUpdated"),
+    pluginId: external_exports.string(),
+    serverName: external_exports.string(),
+    uri: external_exports.string(),
+    subscribers: external_exports.array(pluginUiResourceSubscriberSchema)
+  }),
+  external_exports.object({
+    op: external_exports.literal("pluginUi.resourceListChanged"),
+    pluginId: external_exports.string(),
+    serverName: external_exports.string(),
+    subscribers: external_exports.array(pluginUiResourceSubscriberSchema)
+  }),
+  external_exports.object({
+    op: external_exports.literal("pluginUi.instanceClosed"),
+    pluginId: external_exports.string(),
+    serverName: external_exports.string(),
+    subscribers: external_exports.array(pluginUiResourceSubscriberSchema)
+  }),
+  // App-Provided Tools 的"实例信箱"：模型发起的页面工具调用，live-only 投递给唯一实例（subscribers 恰一项）；
+  // 渲染端认领后页面 tools/call，结果经 mcp/uiResolveAppToolCall 回传。不改快照、不进冷恢复。
+  external_exports.object({
+    op: external_exports.literal("pluginUi.appToolCall"),
+    activity: external_exports.boolean().optional(),
+    cancelled: external_exports.boolean().optional(),
+    pluginId: external_exports.string(),
+    serverName: external_exports.string(),
+    subscribers: external_exports.array(pluginUiResourceSubscriberSchema),
+    callId: external_exports.string(),
+    toolName: external_exports.string(),
+    arguments: external_exports.record(external_exports.string(), external_exports.unknown())
+  }),
+  /**
+   * 一条 dwf run 的键级增量。`revision` 是**这次变化之后**的 `workflowRuns.revision`（绝对值）；
+   * 一条引擎事件最多产生一条本 op（节点相位、派生的 actor 状态、用量、水位一起落地，原子）。
+   *
+   * 六个载荷各有各的语义：`run` 按键整体替换、`cleared` 说哪些键变成了缺席、
+   * `removedActors` / `removedNodes` 按 (siteId, ordinal) 删条目、`actors` / `nodes` 按同一个键
+   * 整条 upsert。四张表的界与状态键同值——增量不该能拼出一个非法的状态。
+   *
+   * **施加序是 header → 删除 → upsert**，写在这里也写在字段序上：同一个键在一条 op 里被删又被加
+   * （溢出过的 run 在 resume 时清表重开，或一个条目被淘汰后又回来）必须落在表尾，才与顺序施加
+   * 两条 op 的结果一致。
+   */
+  external_exports.object({
+    op: external_exports.literal("workflowRun.updated"),
+    runId: workflowRunSchema.shape.runId,
+    revision: workflowRunsStateSchema.shape.revision,
+    run: workflowRunHeaderPatchSchema.optional(),
+    cleared: external_exports.array(workflowRunHeaderKeySchema).max(workflowRunHeaderKeySchema.options.length).optional(),
+    removedActors: external_exports.array(workflowRunEntryRefSchema).max(WORKFLOW_RUNS_LIMITS.maxActors).optional(),
+    removedNodes: external_exports.array(workflowRunEntryRefSchema).max(WORKFLOW_RUNS_LIMITS.maxNodes).optional(),
+    actors: external_exports.array(workflowRunActorSchema).max(WORKFLOW_RUNS_LIMITS.maxActors).optional(),
+    nodes: external_exports.array(workflowRunNodeSchema).max(WORKFLOW_RUNS_LIMITS.maxNodes).optional()
+  }),
+  /** 这条 run 被生产者淘汰了（只有生产者淘汰，而且必须说出来——客户端永远不自行施加上界）。 */
+  external_exports.object({
+    op: external_exports.literal("workflowRun.removed"),
+    runId: workflowRunSchema.shape.runId,
+    revision: workflowRunsStateSchema.shape.revision
+  })
 ]);
 
 // packages/shared/src/quin-protocol-v4/workspace-config.ts
@@ -29343,9 +31455,6 @@ var workspaceConfigSnapshotSchema = external_exports.object({
 var workspaceConfigDeltaSchema = external_exports.discriminatedUnion("op", [
   external_exports.object({ op: external_exports.literal("config.updated"), config: workspaceConfigStateSchema })
 ]);
-
-// packages/shared/src/quin-protocol-v4/wire-binary.ts
-var topicWireBase64Schema = external_exports.string().min(4).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u);
 
 // packages/shared/src/quin-protocol-v4/wire.ts
 var topicWireChecksumSchema = external_exports.object({
@@ -29455,7 +31564,13 @@ var hostCapabilitiesSchema = external_exports.object({
   compression: external_exports.enum(["none", "permessage-deflate"]),
   // Wire-compatible：旧 Host 缺失等价于 false；调用方必须用 === true 判断。
   workspaceHookReview: external_exports.boolean().optional(),
-  independentPlanState: external_exports.boolean().optional()
+  independentPlanState: external_exports.boolean().optional(),
+  /**
+   * 本 Host 会发 `workflowRun.*` 键级增量（delta.ts 的两条 op），因而 `workflowRuns` 的
+   * actors / nodes 可以到 1024 而不是旧界的 256。没有这个位的消费者收到的仍是整键
+   * `state.updated`，并且先经 `clampWorkflowRunsForLegacy` 裁到旧界。
+   */
+  workflowRunDeltas: external_exports.boolean().optional()
 });
 var helloMessageSchema2 = external_exports.object({
   kind: external_exports.literal("hello"),
@@ -29485,7 +31600,15 @@ var clientHelloSchema = external_exports.object({
   clientKind: external_exports.enum(["desktop", "web", "mobileRemote", "mobileApp"]).optional(),
   appVersion: external_exports.string(),
   // 缺失代表旧客户端，不具备 Settings-centered review UI。
-  capabilities: external_exports.object({ workspaceHookReviewUi: external_exports.boolean().optional() }).strict().optional()
+  capabilities: external_exports.object({
+    workspaceHookReviewUi: external_exports.boolean().optional(),
+    /**
+     * 本客户端认得 `workflowRun.*` 增量。⚠ 声明规则是**单向**的：客户端只有在 Host 的
+     * hello 里见到 `workflowRunDeltas === true` 时才能带上这个键——这个 capabilities 对象
+     * 是 `.strict()` 的，老 Host 见到不认识的键会整条 clientHello 解析失败、连接握不上手。
+     */
+    workflowRunDeltas: external_exports.boolean().optional()
+  }).strict().optional()
 }).strict();
 var subscribeParamsSchema = external_exports.object({
   // "conversation/<sessionId>" | "sessions-index/<workspaceId>" | ...
@@ -29654,7 +31777,13 @@ var v4ConversationSubscribeParamsSchema = subscribeParamsSchema.extend({
   /** host 从当前 remote workspace 的 tasks-index 精确读取的旧任务归属 allowlist。 */
   legacyTaskIds: external_exports.array(external_exports.string().min(1)).max(MAX_LEGACY_TASK_IDS_PER_SUBSCRIBE).optional(),
   // 仅供 host→CLI cold resume 使用；live conversation 不消费该 hint。
-  resumeThoughtLevel: external_exports.string().trim().min(1).optional()
+  resumeThoughtLevel: external_exports.string().trim().min(1).optional(),
+  /**
+   * 这条订阅收不收 `workflowRun.*` 键级增量。与 `clientMode` 同族：由**可信 host** 从该连接的
+   * clientHello 注入，面向 UI 的 subscribe 选不了它——一个客户端能不能认得增量是连接的事实，
+   * 不是某一次订阅可以自选的口味。缺席 = 按旧消费者处理（整键 patch + 旧界裁剪）。
+   */
+  workflowRunDeltas: external_exports.boolean().optional()
 });
 var v4ConversationSubscribeResultSchema = external_exports.object({
   ack: conversationSubscribeAckSchema
@@ -29741,12 +31870,16 @@ var v4ConversationFileChangesResultSchema = external_exports.object({
     }).strict()
   )
 }).strict();
+var WORKFLOW_RUN_EVENTS_PAGE_LIMITS = {
+  maxEvents: 500,
+  maxBytes: PROTOCOL_V4_LIMITS.logicalFrameAssemblyMaxBytes / 4
+};
 var v4ConversationWorkflowRunEventsParamsSchema = external_exports.object({
   sessionId: external_exports.string().min(1),
   runId: external_exports.string().min(1),
   /** 只取 sequence 严格大于该值的事件；缺省从头取。 */
   afterSequence: external_exports.number().int().nonnegative().optional(),
-  limit: external_exports.number().int().positive().max(500).optional()
+  limit: external_exports.number().int().positive().max(WORKFLOW_RUN_EVENTS_PAGE_LIMITS.maxEvents).optional()
 }).strict();
 var v4ConversationWorkflowRunEventsResultSchema = external_exports.object({
   events: external_exports.array(
@@ -29759,7 +31892,7 @@ var v4ConversationWorkflowRunEventsResultSchema = external_exports.object({
       truncated: external_exports.boolean().optional()
     }).strict()
   ),
-  /** 本页取满 limit 且后面仍有事件。 */
+  /** 本页之后仍有事件（页可能因条数或字节上界提前收尾）。 */
   hasMore: external_exports.boolean()
 }).strict();
 var v4ConversationWorkflowRunsParamsSchema = external_exports.object({
@@ -29960,12 +32093,12 @@ var v4AttachmentChunkParamsSchema = external_exports.object({
   chunkIndex: external_exports.number().int().nonnegative(),
   dataBase64: external_exports.string()
 }).strict().superRefine((value, context) => {
-  const decodedBytes = decodedBase64ByteLength2(value.dataBase64);
-  if (decodedBytes === null) {
+  const decodedBytes2 = decodedBase64ByteLength2(value.dataBase64);
+  if (decodedBytes2 === null) {
     context.addIssue({ code: "custom", message: "invalid base64", path: ["dataBase64"] });
     return;
   }
-  if (decodedBytes > PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes) {
+  if (decodedBytes2 > PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes) {
     context.addIssue({
       code: "too_big",
       maximum: PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes,
@@ -30030,28 +32163,31 @@ var v4AttachmentPreviewSourceResultSchema = external_exports.union([
 var v4AttachmentReadResultSchema = external_exports.object({
   dataBase64: external_exports.string(),
   mediaType: external_exports.string().refine(
-    (value) => value.startsWith("image/") || value.startsWith("video/") || value.split(";", 1)[0]?.trim().toLowerCase() === "application/pdf",
-    "attachment preview only supports image/video/pdf media types"
+    (value) => value.startsWith("image/") || value.startsWith("video/") || value.split(";", 1)[0]?.trim().toLowerCase() === "application/pdf" || value.split(";", 1)[0]?.trim().toLowerCase() === "text/plain",
+    "attachment preview only supports image/video/pdf/plain text types"
   ),
   totalBytes: external_exports.number().int().nonnegative().max(PROTOCOL_V4_LIMITS.attachmentPreviewMaxBytes),
   nextOffset: external_exports.number().int().positive().nullable()
 }).strict().superRefine((value, context) => {
-  if (value.mediaType.startsWith("image/") && value.totalBytes > PROTOCOL_V4_LIMITS.attachmentMaxBytes) {
+  if (
+    // 根因：运行时已支持材料文本，响应 schema 仍只接受媒体，导致跨进程预览失败。
+    (value.mediaType.startsWith("image/") || value.mediaType.split(";", 1)[0]?.trim().toLowerCase() === "text/plain") && value.totalBytes > PROTOCOL_V4_LIMITS.attachmentMaxBytes
+  ) {
     context.addIssue({
       code: "too_big",
       maximum: PROTOCOL_V4_LIMITS.attachmentMaxBytes,
       origin: "number",
       inclusive: true,
-      message: "image preview exceeds total byte limit",
+      message: "image/text preview exceeds total byte limit",
       path: ["totalBytes"]
     });
   }
-  const decodedBytes = decodedBase64ByteLength2(value.dataBase64);
-  if (decodedBytes === null) {
+  const decodedBytes2 = decodedBase64ByteLength2(value.dataBase64);
+  if (decodedBytes2 === null) {
     context.addIssue({ code: "custom", message: "invalid base64", path: ["dataBase64"] });
     return;
   }
-  if (decodedBytes > PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes) {
+  if (decodedBytes2 > PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes) {
     context.addIssue({
       code: "too_big",
       maximum: PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes,
@@ -30083,12 +32219,12 @@ var v4ConversationAttachmentReadResultSchema = external_exports.object({
   totalBytes: external_exports.number().int().nonnegative().max(PROTOCOL_V4_LIMITS.attachmentPreviewMaxBytes),
   nextOffset: external_exports.number().int().positive().nullable()
 }).strict().superRefine((value, context) => {
-  const decodedBytes = decodedBase64ByteLength2(value.dataBase64);
-  if (decodedBytes === null) {
+  const decodedBytes2 = decodedBase64ByteLength2(value.dataBase64);
+  if (decodedBytes2 === null) {
     context.addIssue({ code: "custom", message: "invalid base64", path: ["dataBase64"] });
     return;
   }
-  if (decodedBytes > PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes) {
+  if (decodedBytes2 > PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes) {
     context.addIssue({
       code: "too_big",
       maximum: PROTOCOL_V4_LIMITS.attachmentChunkMaxBytes,
@@ -30322,67 +32458,29 @@ var onboardingRecordEntrySchema = external_exports.object({
   interfaceMode: onboardingInterfaceModeSchema,
   memoryEnabled: external_exports.boolean().nullable(),
   proactiveSuggestionsEnabled: external_exports.boolean().nullable(),
-  /**
-   * FR-3.6 的首次运行询问结果。
-   *
-   * **可选**：这个字段是后加的，`~/.quin/v2/onboarding-record.json` 里已经躺着没有它的记录。
-   * 写成必填会让旧文件整份校验失败，而那会把老用户重新推进引导流程——为加一个可选项
-   * 付这个代价不值得。缺省语义是"没问过"，与 `null`（问了但跳过）由消费方区分。
-   */
-  telemetryEnabled: external_exports.boolean().nullable().optional(),
   completedAt: external_exports.string().min(1),
   uploadState: external_exports.literal("pending")
 });
-var onboardingRecordFileSchema = external_exports.object({
+var onboardingDecisionSchema = external_exports.object({
+  userId: external_exports.string().min(1).nullable(),
+  status: external_exports.enum(["dismissed", "existing_local_user"]),
+  reason: external_exports.enum(["user_closed", "existing_local_task"]),
+  decidedAt: external_exports.string().min(1)
+});
+var onboardingRecordFileV1Schema = external_exports.object({
   version: external_exports.literal(1),
   deviceMid: external_exports.string().min(1),
   entries: external_exports.array(onboardingRecordEntrySchema)
 });
-
-// packages/shared/src/model-provider-types.ts
-var BUILTIN_MODEL_PROVIDER_IDS = {
-  zaiIndividualCodingPlan: "account:zai-individual-coding-plan",
-  zaiTeamCodingPlan: "account:zai-team-coding-plan",
-  zaiStartPlan: "account:zai-start-plan",
-  bigmodelIndividualCodingPlan: "account:bigmodel-individual-coding-plan",
-  bigmodelTeamCodingPlan: "account:bigmodel-team-coding-plan",
-  bigmodelStartPlan: "account:bigmodel-start-plan"
-};
-
-// packages/shared/src/official-glm-model-id.ts
-var canonicalIds = [
-  "GLM-5.3",
-  "GLM-5.3-Flash",
-  "GLM-5V-Turbo",
-  "GLM-5.2",
-  "GLM-5.1",
-  "GLM-5.1-Highspeed",
-  "GLM-5",
-  "GLM-5-Turbo",
-  "GLM-4.7",
-  "GLM-4.7-FlashX",
-  "GLM-4.7-Flash",
-  "GLM-4.6",
-  "GLM-4.5-Air",
-  "GLM-4.5",
-  "GLM-4.6V",
-  "GLM-4.6V-Flash",
-  "GLM-4.6V-FlashX",
-  "GLM-4.1V-Thinking-FlashX",
-  "GLM-4.1V-Thinking-Flash",
-  "GLM-4-FlashX-250414",
-  "GLM-4-Flash-250414",
-  "GLM-4V-Flash"
-];
-var byLowercase = new Map(canonicalIds.map((id) => [id.toLowerCase(), id]));
-var OFFICIAL_GLM_MODEL_IDS = canonicalIds;
-
-// packages/shared/src/telemetryRedaction.ts
-var TELEMETRY_LEGACY_BUILTIN_MODEL_IDS = ["charglm-4", "codegeex-4", "emohaa"];
-var TELEMETRY_SAFE_BUILTIN_MODEL_IDS = /* @__PURE__ */ new Set([
-  ...OFFICIAL_GLM_MODEL_IDS.map((id) => id.toLowerCase()),
-  ...TELEMETRY_LEGACY_BUILTIN_MODEL_IDS
-]);
+var onboardingRecordFileV2Schema = external_exports.object({
+  version: external_exports.literal(2),
+  deviceMid: external_exports.string().min(1),
+  entries: external_exports.array(onboardingRecordEntrySchema),
+  decisions: external_exports.array(onboardingDecisionSchema)
+});
+var onboardingRecordFileSchema = external_exports.union([onboardingRecordFileV1Schema, onboardingRecordFileV2Schema]).transform(
+  (file2) => file2.version === 1 ? { ...file2, version: 2, decisions: [] } : file2
+);
 
 // packages/shared/src/quin-agent-model-state.ts
 var QUIN_AGENT_MODE_OPTIONS = [
@@ -30392,9 +32490,9 @@ var QUIN_AGENT_MODE_OPTIONS = [
     description: "Ask before each file changes."
   },
   {
-    id: "edit",
-    name: "Edit automatically",
-    description: "Edit selected files or relevant workspace files automatically."
+    id: "guarded",
+    name: "Autonomous mode",
+    description: "Ask when there\u2019s risk"
   },
   {
     id: "plan",
@@ -30407,7 +32505,10 @@ var QUIN_AGENT_MODE_OPTIONS = [
     description: "Edit and run commands with fewer confirmations."
   }
 ];
-var QUIN_AGENT_MODE_ID_SET = new Set(QUIN_AGENT_MODE_OPTIONS.map((mode) => mode.id));
+var QUIN_AGENT_MODE_ID_SET = /* @__PURE__ */ new Set([
+  ...QUIN_AGENT_MODE_OPTIONS.map((mode) => mode.id),
+  "edit"
+]);
 
 // packages/shared/src/log-format.ts
 function formatTimestamp(date5 = /* @__PURE__ */ new Date()) {
@@ -30462,11 +32563,35 @@ var MODEL_PROVIDER_FAMILY_ID_BY_PROVIDER_ID = new Map(
   )
 );
 
+// packages/shared/src/official-glm-model-id.ts
+var canonicalIds = [
+  "GLM-5.3",
+  "GLM-5.3-Flash",
+  "GLM-5V-Turbo",
+  "GLM-5.2",
+  "GLM-5.1",
+  "GLM-5.1-Highspeed",
+  "GLM-5",
+  "GLM-5-Turbo",
+  "GLM-4.7",
+  "GLM-4.7-FlashX",
+  "GLM-4.7-Flash",
+  "GLM-4.6",
+  "GLM-4.5-Air",
+  "GLM-4.5",
+  "GLM-4.6V",
+  "GLM-4.6V-Flash",
+  "GLM-4.6V-FlashX",
+  "GLM-4.1V-Thinking-FlashX",
+  "GLM-4.1V-Thinking-Flash",
+  "GLM-4-FlashX-250414",
+  "GLM-4-Flash-250414",
+  "GLM-4V-Flash"
+];
+var byLowercase = new Map(canonicalIds.map((id3) => [id3.toLowerCase(), id3]));
+
 // packages/shared/src/memory-lifecycle.ts
 var DEFAULT_STALE_AFTER_MS = 180 * 24 * 60 * 60 * 1e3;
-
-// packages/shared/src/theme-install-link.ts
-var THEME_INSTALL_MAX_BYTES = 256 * 1024;
 
 // packages/shared/src/app-runtime-preferences.ts
 var appRuntimePreferencesChangedBroadcastPayloadSchema = external_exports.object({
@@ -30477,7 +32602,7 @@ var appRuntimePreferencesChangedBroadcastPayloadSchema = external_exports.object
 }).strict();
 
 // packages/shared/src/plugin-marketplaces.ts
-var QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID = "quin-plugins-official";
+var QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID = "zcode-plugins-official";
 
 // packages/shared/src/runtime-tool-runtime.ts
 function resolvePlatformBinaryName(binaryName, platform) {
@@ -30556,6 +32681,9 @@ var QUIN_KNOWN_TOOL_NAMES = [
   // 修订入口：登记进 workflow family 让确认窗
   // 按 family 选中运行确认块；工具行侧则按名先分流（resolveRenderer.ts），family 兜底不会吞掉它。
   "AmendWorkflow",
+  // 留白补全（docs/dynamic-workflow/launch.md「The `FillWorkflowHole` tool」）：同 AmendWorkflow 登记进
+  // workflow family——确认窗按 family 选运行确认块；工具行侧按名先分流到 CreateWorkflow 渲染器换留白词汇。
+  "FillWorkflowHole",
   // wire 名就是 snake_case 的 submit_result（仓库里唯一一个），下划线必须字面在场：
   // 未登记时 UI identity 退回 unknown，动态工作流 actor 的提交会落到 raw fallback renderer。
   "submit_result"
@@ -30628,7 +32756,7 @@ var nodeReplBrowserBrokerResponseSchema = external_exports.discriminatedUnion("o
 ]);
 
 // packages/shared/src/execution-state.ts
-var executionPermissionModeSchema = external_exports.enum(["build", "edit", "yolo", "auto"]);
+var executionPermissionModeSchema = external_exports.enum(["build", "edit", "yolo", "guarded", "auto"]);
 var executionStateSchema = external_exports.object({
   mode: executionPermissionModeSchema,
   planEnabled: external_exports.boolean()
@@ -30646,13 +32774,19 @@ var pluginStoreOrderSchema = external_exports.object({
 });
 
 // packages/shared/src/clientConfig.ts
+var zsrcSchema = external_exports.object({
+  url: external_exports.string().trim().url().refine((value) => /^https?:\/\//i.test(value))
+});
 var clientConfigReadOptionsSchema = external_exports.object({
   forceRefresh: external_exports.boolean().optional()
 });
 var envelopeSchema2 = external_exports.object({
   code: external_exports.literal(0),
   data: external_exports.object({
-    configs: external_exports.object({ pluginStoreOrder: external_exports.unknown().optional() }).nullish()
+    configs: external_exports.object({
+      pluginStoreOrder: external_exports.unknown().optional(),
+      zsrc: external_exports.unknown().optional()
+    }).nullish()
   }).nullish()
 });
 
@@ -30663,6 +32797,136 @@ var DOCUMENT_PLUGIN_RANKS = new Map(
     index
   ])
 );
+
+// packages/shared/src/marketingTouch.ts
+var id2 = external_exports.string().trim().min(1).max(128);
+var url3 = external_exports.string().max(4096).url().refine((value) => {
+  if (!URL.canParse(value)) return false;
+  const parsed = new URL(value);
+  return ["http:", "https:"].includes(parsed.protocol) && !parsed.username && !parsed.password;
+});
+var marketingAssetSchema = external_exports.object({
+  src: url3,
+  sha256: external_exports.string().regex(/^[a-f0-9]{64}$/u)
+});
+var text = external_exports.object({
+  format: external_exports.enum(["plaintext", "html", "markdown"]),
+  content: external_exports.string().max(2e4)
+});
+var marketingNavigationSchema = external_exports.discriminatedUnion("page", [
+  external_exports.object({ page: external_exports.literal("upgrade") }).strict(),
+  external_exports.object({ page: external_exports.literal("rewards") }).strict(),
+  external_exports.object({
+    page: external_exports.literal("settings"),
+    section: external_exports.enum([
+      "general",
+      "appearance",
+      "models",
+      "browser",
+      "computer_use",
+      "memory",
+      "subagents",
+      "plugins",
+      "mcp",
+      "skills",
+      "commands",
+      "hooks",
+      "usage"
+    ]).optional(),
+    provider_id: id2.optional()
+  }).strict().refine((args2) => args2.provider_id === void 0 || args2.section === "models"),
+  external_exports.object({
+    page: external_exports.literal("plugin_marketplace"),
+    plugin_id: id2.regex(/^[^@\s]+@[^@\s]+$/u).optional()
+  }).strict()
+]);
+var marketingActionSchema = external_exports.discriminatedUnion("type", [
+  external_exports.object({ type: external_exports.literal("close") }),
+  external_exports.object({ type: external_exports.literal("open_url"), args: external_exports.object({ url: url3 }) }),
+  external_exports.object({ type: external_exports.literal("claim_quin_plan"), args: external_exports.object({ plan_id: id2 }) }),
+  external_exports.object({ type: external_exports.literal("navigate"), args: marketingNavigationSchema }),
+  external_exports.object({
+    type: external_exports.literal("copy_text"),
+    args: external_exports.object({
+      text: external_exports.string().max(2e4).refine((value) => value.trim().length > 0)
+    }).strict()
+  })
+]);
+var button = external_exports.object({
+  text,
+  action: marketingActionSchema,
+  theme: cloudButtonThemeSchema.nullish()
+});
+var bannerButton = button.omit({ theme: true }).extend({
+  text: text.extend({
+    format: external_exports.enum(["", "plaintext", "html", "markdown"]).transform((value) => value || "plaintext")
+  })
+});
+var layout = external_exports.enum(["", "v1"]).optional();
+var visualArgs = external_exports.record(external_exports.string(), external_exports.unknown()).refine((value) => JSON.stringify(value).length <= 64e3).optional();
+var image2 = external_exports.object({
+  type: external_exports.literal("image"),
+  image: external_exports.object({ default: marketingAssetSchema, dark: marketingAssetSchema.nullish() }),
+  args: visualArgs
+});
+var marketingVisualSchema = external_exports.discriminatedUnion("type", [
+  image2,
+  external_exports.object({
+    type: external_exports.literal("video"),
+    video: external_exports.object({ src: marketingAssetSchema, fallback: marketingAssetSchema }),
+    args: visualArgs
+  }),
+  external_exports.object({
+    type: external_exports.literal("bundle"),
+    bundle: external_exports.object({
+      bundle: marketingAssetSchema,
+      entry: external_exports.string().min(1).max(240).refine(
+        (value) => !value.includes("\\") && value.split("/").every((part) => part && part !== "." && part !== "..")
+      ),
+      fallback: marketingAssetSchema.nullish()
+    }),
+    args: visualArgs
+  })
+]);
+var marketingPopupSchema = external_exports.object({
+  layout,
+  title: text,
+  description: text,
+  hero: marketingVisualSchema.nullish(),
+  buttons: external_exports.array(button).max(4)
+});
+var banner = external_exports.object({
+  layout,
+  background: marketingVisualSchema,
+  buttons: external_exports.array(bannerButton).max(2),
+  success_popup: marketingPopupSchema.nullish()
+}).refine(
+  (value) => value.buttons.filter((b) => b.action.type === "close").length <= 1 && value.buttons.filter((b) => b.action.type !== "close").length <= 1
+);
+var deliveryBase = { campaign_id: id2, priority: external_exports.number().int().min(0).max(100) };
+var marketingDeliverySchema = external_exports.discriminatedUnion("resource_position", [
+  external_exports.object({ ...deliveryBase, resource_position: external_exports.literal("banner"), banner }),
+  external_exports.object({ ...deliveryBase, resource_position: external_exports.literal("popup"), popup: marketingPopupSchema })
+]);
+var envelope = external_exports.object({
+  code: external_exports.literal(0),
+  data: external_exports.object({
+    server_time: external_exports.number().finite(),
+    language: external_exports.enum(["zh-CN", "en-US"]),
+    deliveries: external_exports.array(external_exports.unknown()).max(32)
+  })
+});
+
+// packages/shared/src/rewardsEmbedded.ts
+var rewardsContextSchema = external_exports.object({
+  theme: external_exports.enum(["zai-light", "zai-dark"]),
+  locale: external_exports.enum(["zh-CN", "en-US"]),
+  auth: external_exports.object({
+    status: external_exports.enum(["ready", "anonymous"]),
+    provider: external_exports.enum(["zai", "bigmodel"]).nullable(),
+    revision: external_exports.number().int().nonnegative()
+  })
+});
 
 // packages/shared/src/session-debug.ts
 var SESSION_DEBUG_LIMITS = { rounds: 200, network: 100, dedupe: 2e3 };
@@ -30814,9 +33078,10 @@ var generateImageOutputSchema = external_exports.object({
 // packages/shared/src/video-generation.ts
 var GENERATE_VIDEO_TOOL_DESCRIPTION = [
   "Generate a short video from a text prompt using the configured video provider.",
-  "Video generation is slow (often minutes): the call waits for the task to finish,",
-  "so do not start a second one for the same request.",
-  "Returns the video as an artifact that appears in the conversation;",
+  "Video generation is slow (often minutes) and runs as a background task: the call returns",
+  "a task id immediately, so do not start a second one for the same request;",
+  "poll the task with TaskOutput to get progress and the final result.",
+  "The video is saved as an artifact that appears in the conversation;",
   "use read tools on the returned artifact id to inspect it."
 ].join(" ");
 var GENERATE_VIDEO_SIZES = ["1280x720", "720x1280"];
@@ -30989,18 +33254,107 @@ var webPushNotifySchema = external_exports.object({
   tag: external_exports.string().min(1).optional()
 }).strict();
 
+// packages/shared/src/prompt-polish.ts
+var promptPolishRoleIdSchema = external_exports.enum([
+  "general",
+  "task_planner",
+  "debate_facilitator",
+  "researcher",
+  "presentation_designer",
+  "data_analyst",
+  "visualization_designer",
+  "document_writer",
+  "spreadsheet_analyst",
+  "financial_analyst",
+  "video_producer"
+]);
+var promptPolishRequestSchema = external_exports.object({
+  /** 待润色的用户正文（不含前导结构化前缀），trim 后 1~12000 字符。 */
+  prompt: external_exports.string().trim().min(1).max(12e3),
+  roleId: promptPolishRoleIdSchema,
+  threadId: external_exports.string().min(1).max(500).optional(),
+  agentId: external_exports.string().min(1).max(200).optional()
+}).strict();
+
+// packages/shared/src/project-access-token-response.ts
+var projectTokenSuccessCodeSchema = external_exports.union([
+  external_exports.literal(200),
+  external_exports.literal(0),
+  external_exports.literal("200"),
+  external_exports.literal("0")
+]);
+
+// packages/shared/src/project-access-token.ts
+var SECOND_MS = 1e3;
+var REFRESH_LEAD_MS = 120 * SECOND_MS;
+var REFRESH_JITTER_MS = 60 * SECOND_MS;
+var REFRESH_RETRY_BACKOFF_MS = 5 * SECOND_MS;
+var responseSchema = external_exports.preprocess(
+  (raw) => {
+    if (raw && typeof raw === "object" && "data" in raw && raw.data && typeof raw.data === "object" && !("enable" in raw.data)) {
+      return { ...raw, data: { ...raw.data, enable: true } };
+    }
+    return raw;
+  },
+  external_exports.object({
+    code: projectTokenSuccessCodeSchema,
+    data: external_exports.discriminatedUnion("enable", [
+      external_exports.object({ enable: external_exports.literal(false) }),
+      external_exports.object({
+        enable: external_exports.literal(true),
+        accessToken: external_exports.string().trim().min(1),
+        tokenType: external_exports.literal("Bearer"),
+        expiresIn: external_exports.number().finite().positive(),
+        expiresAt: external_exports.number().finite().positive()
+      })
+    ])
+  })
+);
+
+// packages/shared/src/project-access-token-client.ts
+var customerSchema = external_exports.object({
+  organizations: external_exports.array(
+    external_exports.object({
+      organizationId: external_exports.string(),
+      organizationName: external_exports.string().nullish(),
+      projects: external_exports.array(
+        external_exports.object({
+          projectId: external_exports.string(),
+          projectName: external_exports.string().nullish(),
+          projectType: external_exports.union([external_exports.string(), external_exports.number()]).nullish()
+        })
+      ).default([])
+    })
+  ).default([])
+});
+var keySchema = external_exports.object({
+  apiKey: external_exports.string().trim().min(1),
+  name: external_exports.string().nullish(),
+  keyType: external_exports.number().nullish()
+});
+var envelopeSchema3 = external_exports.object({
+  code: projectTokenSuccessCodeSchema,
+  data: external_exports.unknown()
+});
+var locationSchema = external_exports.object({
+  organizationId: external_exports.string().min(1),
+  projectId: external_exports.string().min(1),
+  apiKeyId: external_exports.string().min(1)
+});
+
 // packages/services/src/runtime-tools/nodeEnv.ts
-function resolveEffectiveNodeEnv(env = process.env) {
+var readProcessEnv2 = () => typeof process === "undefined" ? {} : process.env;
+function resolveEffectiveNodeEnv(env = readProcessEnv2()) {
   const runtimeEnv = resolveQuinRuntimeEnv(env);
   return runtimeEnv === "development" ? "development" : "production";
 }
-function isEffectiveDevelopmentNodeEnv(env = process.env) {
+function isEffectiveDevelopmentNodeEnv(env = readProcessEnv2()) {
   return resolveEffectiveNodeEnv(env) === "development";
 }
 
 // packages/services/src/logger/serviceLogger.ts
 function createServiceLogger(scope, options) {
-  const pid = options?.pid ?? process.pid;
+  const pid = options?.pid ?? (typeof process === "undefined" ? 0 : process.pid);
   const sink = options?.sink ?? console;
   const debugOption = options?.isDebugEnabled;
   const resolveDebugEnabled = typeof debugOption === "function" ? debugOption : typeof debugOption === "boolean" ? () => debugOption : () => isEffectiveDevelopmentNodeEnv();
@@ -31037,7 +33391,17 @@ var AuditEventClass = {
   /** 分享（发布、导入、访问）。 */
   Share: "share",
   /** Bot 审批。 */
-  BotApproval: "bot_approval"
+  BotApproval: "bot_approval",
+  /**
+   * Bot 触发的 turn（FR-16.8：受理与结束各一条）。
+   *
+   * 为什么开第九类而不是并进已有类：一次「聊天里的人让 agent 在这个工作区跑了一轮」
+   * 在其余八类里都没有如实的落点——`login` 是鉴权、`permission_grant` 是授权决定、
+   * `bot_approval` 在界面上就叫「Bot 审批」、`destructive_tool` 是单次工具执行。
+   * 硬塞会让**按类别过滤/建 SIEM 规则**的人拿到与名字不符的记录，而审计文件只追加、
+   * 不可修改（NFR-S8），写错的类别事后没法纠正。
+   */
+  BotTurn: "bot_turn"
 };
 var AUDIT_EVENT_CLASSES = Object.values(AuditEventClass);
 var AuditOutcome = {
@@ -31090,12 +33454,12 @@ function cuaResultElementName(result) {
 // packages/services/src/cua/cuaElementAddressing.ts
 var SELECTOR_KEYS = ["autoId", "name", "nameContains", "type"];
 function parseCuaSelector(raw) {
-  const text = raw.trim();
-  if (text === "") {
+  const text2 = raw.trim();
+  if (text2 === "") {
     throw new Error("\u5143\u7D20\u9009\u62E9\u5668\u4E0D\u80FD\u4E3A\u7A7A\uFF08\u4F8B\uFF1AautoId=saveButton;type=Button\uFF09");
   }
   const selector = {};
-  for (const part of text.split(";")) {
+  for (const part of text2.split(";")) {
     const trimmed = part.trim();
     if (trimmed === "") continue;
     const index = trimmed.indexOf("=");
@@ -31201,12 +33565,12 @@ function isReadOnlyCuaMethod(method) {
 function redactCuaParams(method, params) {
   if (params === void 0) return {};
   if (method === "type" || method === "write_clipboard") {
-    const text = typeof params.text === "string" ? params.text : "";
-    return { textLength: text.length };
+    const text2 = typeof params.text === "string" ? params.text : "";
+    return { textLength: text2.length };
   }
   return { ...params };
 }
-async function dispatch(capabilities, request) {
+async function dispatch(capabilities, request, info) {
   const params = request.params ?? {};
   const numberParam = (key) => {
     const value = params[key];
@@ -31241,10 +33605,18 @@ async function dispatch(capabilities, request) {
       return { clicked: true, element };
     }
     case "get_app_state": {
-      const [windows, screenshot] = await Promise.all([
-        capabilities.listWindows(),
-        capabilities.screenshot()
-      ]);
+      const includeScreenshot = params.include_screenshot !== false;
+      const explicitScreenshot = params.include_screenshot === true;
+      const windows = await capabilities.listWindows();
+      const handle = typeof params.handle === "number" ? params.handle : void 0;
+      if (explicitScreenshot && handle !== void 0) {
+        const target = windows.find((window) => window.handle === handle);
+        if (target?.iconic === true) {
+          await capabilities.restoreWindow(handle);
+          info(`[cua-captureapp-restore] \u6062\u590D\u4E86\u6700\u5C0F\u5316\u7A97\u53E3 handle=${String(handle)}\uFF08\u4F1A\u6539\u53D8\u524D\u53F0\uFF09`);
+        }
+      }
+      const screenshot = includeScreenshot ? await capabilities.screenshot() : null;
       return { screenshot, windows };
     }
     case "read_clipboard":
@@ -31287,8 +33659,7 @@ async function dispatch(capabilities, request) {
       });
       return { ok: true };
     case "launch_app":
-      await capabilities.launchApp({ target: stringParam("target") });
-      return { ok: true };
+      return await capabilities.launchApp({ target: stringParam("target") });
     default:
       return void 0;
   }
@@ -31297,6 +33668,9 @@ function createWindowsCuaHelperServer(options) {
   const now = options.now ?? Date.now;
   let server = null;
   const sockets = /* @__PURE__ */ new Set();
+  const info = (message) => {
+    if (options.logger?.info !== void 0) options.logger.info(message);
+  };
   const respond = (socket, response) => {
     socket.write(`${JSON.stringify(response)}
 `);
@@ -31355,7 +33729,7 @@ function createWindowsCuaHelperServer(options) {
       return;
     }
     try {
-      const result = await dispatch(options.capabilities, request);
+      const result = await dispatch(options.capabilities, request, info);
       if (result === void 0) {
         respond(
           socket,
@@ -31465,26 +33839,157 @@ function buildErrorControlMessage(message) {
 // packages/services/src/cua/windowsCuaCapabilities.ts
 var import_node_child_process = require("node:child_process");
 
+// packages/services/src/cua/windowsCuaCaptureDiagnostics.ts
+var CUA_PROGRESS_MARKER_PREFIX = "[quin-cua-progress]";
+var MARKER_PATTERN = /^\[quin-cua-progress\] phase=([a-z_]{1,40}) op=([A-Za-z][A-Za-z0-9.]{0,59}) nodes=(\d{1,9})$/u;
+function parseCuaProgressMarker(line) {
+  const match = MARKER_PATTERN.exec(line.trim());
+  if (match === null) return void 0;
+  return {
+    last_ax_operation: match[2] ?? "",
+    nodes_visited: Number(match[3]),
+    phase: match[1] ?? ""
+  };
+}
+function findLastCuaProgressMarker(stderr) {
+  const lines = stderr.split(/\r?\n/u);
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const marker = parseCuaProgressMarker(lines[index] ?? "");
+    if (marker !== void 0) return marker;
+  }
+  return void 0;
+}
+function buildCuaCaptureTimeoutDiagnostic(input2) {
+  const marker = findLastCuaProgressMarker(input2.stderr);
+  return {
+    deadline_exceeded: input2.timedOut,
+    elapsed_ms: Math.max(0, Math.round(input2.elapsedMs)),
+    // 没收到过标记 = 卡在进程启动/脚本加载之前；如实说 "spawn"，不编一个更"好看"的阶段。
+    last_ax_operation: marker?.last_ax_operation ?? null,
+    nodes_visited: marker?.nodes_visited ?? 0,
+    phase: marker?.phase ?? "spawn"
+  };
+}
+var CuaCaptureTimeoutError = class extends Error {
+  diagnostic;
+  constructor(diagnostic) {
+    super(
+      `Computer Use \u91C7\u96C6\u8D85\u8FC7 ${String(diagnostic.elapsed_ms)}ms \u672A\u8FD4\u56DE\uFF08phase=${diagnostic.phase}\uFF0Clast_ax_operation=${diagnostic.last_ax_operation ?? "none"}\uFF0Cnodes_visited=${String(diagnostic.nodes_visited)}\uFF09`
+    );
+    this.name = "CuaCaptureTimeoutError";
+    this.diagnostic = diagnostic;
+  }
+};
+
 // packages/services/src/cua/windowsCuaScripts.ts
+function progressMarker(input2) {
+  return `[Console]::Error.WriteLine(('${CUA_PROGRESS_MARKER_PREFIX} phase=${input2.phase} op=${input2.op} nodes={0}' -f ${input2.expression}));`;
+}
 var WINDOW_LIST_SCRIPT = [
   "Add-Type -AssemblyName System.Windows.Forms;",
-  // 用 P/Invoke 拿窗口矩形：Get-Process 只给 MainWindowHandle，不给位置尺寸。
+  // 用 P/Invoke 拿窗口矩形与 cloaked：Get-Process 只给 MainWindowHandle，其它都不给。
   "$src=@'",
   "using System;using System.Runtime.InteropServices;using System.Text;",
   "public struct RECT{public int Left;public int Top;public int Right;public int Bottom;}",
   "public class QuinWin{",
   '  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);',
   '  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);',
+  '  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);',
+  // DWMWA_CLOAKED=14：0 表示没被挂起，2 是 DWM_CLOAKED_SHELL（UWP 挂起）。
+  '  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int value, int size);',
   "}",
   "'@;",
   "Add-Type -TypeDefinition $src;",
   "Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object {",
   "  $h=$_.MainWindowHandle; if (-not [QuinWin]::IsWindowVisible($h)) { return };",
   "  $r=New-Object RECT; [void][QuinWin]::GetWindowRect($h,[ref]$r);",
+  // DWMWA_CLOAKED=14 是**位掩码**（1=APP、2=SHELL、4=INHERITED），不是布尔值：
+  // 这里统一压成 0/1，解析侧只认布尔语义（2 这类值曾让解析盘错列，真机踩过）。
+  "  $cloaked=0; $c=[int]0; try { if ([QuinWin]::DwmGetWindowAttribute($h,14,[ref]$c,4) -eq 0 -and $c -ne 0) { $cloaked=1 } } catch {};",
+  "  $iconic=0; if ([QuinWin]::IsIconic($h)) { $iconic=1 };",
+  // 路径拿不到（系统进程）就留空：解析侧据此不猜身份。
+  "  $path=''; try { $path=$_.Path } catch {};",
   // 分隔符必须用**双引号**的格式串：单引号里 PowerShell 不解析反引号转义，
   // 那样输出会字面包含反引号加 t 而不是制表符，解析侧于是永远拿到 0 个窗口（真机踩过）。
-  '  "{0}`t{1}`t{2}`t{3}`t{4}`t{5}`t{6}" -f $h.ToInt64(), $_.Id, $r.Left, $r.Top, ($r.Right-$r.Left), ($r.Bottom-$r.Top), $_.MainWindowTitle',
+  '  "{0}`t{1}`t{2}`t{3}`t{4}`t{5}`t{6}`t{7}`t{8}`t{9}" -f $h.ToInt64(), $_.Id, $r.Left, $r.Top, ($r.Right-$r.Left), ($r.Bottom-$r.Top), $cloaked, $iconic, $path, $_.MainWindowTitle',
   "}"
+].join("\n");
+var INSTALLED_APPLICATIONS_SCRIPT = [
+  "$shell=New-Object -ComObject Shell.Application;",
+  "$folder=$shell.NameSpace('shell:AppsFolder');",
+  "if ($null -eq $folder) { [Console]::Error.WriteLine('\u65E0\u6CD5\u6253\u5F00 shell:AppsFolder'); exit 4 };",
+  "foreach ($item in $folder.Items()) {",
+  "  $name=[string]$item.Name; $aumid=''; $target='';",
+  "  try { $a=[string]$item.ExtendedProperty('System.AppUserModel.ID'); if ($a) { $aumid=$a } } catch {};",
+  "  try { $t=[string]$item.ExtendedProperty('System.Link.TargetParsingPath'); if ($t) { $target=$t } } catch {};",
+  // 制表符/换行会把 TSV 结构弄坏：先压成空格（名字保留可读性）。
+  "  $name=$name -replace \"[`t`r`n]\",' '; $aumid=$aumid -replace \"[`t`r`n]\",' '; $target=$target -replace \"[`t`r`n]\",' ';",
+  '  "{0}`t{1}`t{2}" -f $name,$aumid,$target',
+  "}"
+].join("\n");
+var ACTIVATE_APPLICATION_SCRIPT = [
+  "$sig=@'",
+  "using System;using System.Runtime.InteropServices;",
+  '[ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]',
+  "public interface IQuinAppActivationManager{",
+  "  [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,[MarshalAs(UnmanagedType.LPWStr)] string arguments,int options,out uint processId);",
+  "  [PreserveSig] int ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,IntPtr itemArray,[MarshalAs(UnmanagedType.LPWStr)] string verb,out uint processId);",
+  "  [PreserveSig] int ActivateForProtocol([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,IntPtr itemArray,out uint processId);",
+  "}",
+  '[ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]',
+  "public class QuinAppActivationManager{}",
+  "public class QuinActivate{",
+  '  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();',
+  "  public static int Activate(string aumid,out uint pid){",
+  "    pid=0; var manager=(IQuinAppActivationManager)new QuinAppActivationManager();",
+  // AO_NONE=0：不要求任何 UI 选项（也就是不做过任何"后台化"处理——那条路不存在）。
+  "    return manager.ActivateApplication(aumid,null,0,out pid);",
+  "  }",
+  "}",
+  "'@;",
+  "Add-Type -TypeDefinition $sig;",
+  "$before=[QuinActivate]::GetForegroundWindow();",
+  "$procId=[uint32]0;",
+  "$hr=[QuinActivate]::Activate($quinArg0,[ref]$procId);",
+  "if ($hr -lt 0) { [Console]::Error.WriteLine(('ActivateApplication \u5931\u8D25 hr=0x{0:X8}' -f $hr)); exit 5 };",
+  "Start-Sleep -Milliseconds 1200;",
+  "$after=[QuinActivate]::GetForegroundWindow();",
+  "$changed=0; if ($before -ne $after) { $changed=1 };",
+  '"{0}`t{1}" -f $procId, $changed'
+].join("\n");
+var CREATE_PROCESS_SCRIPT = [
+  "$sig=@'",
+  "using System;using System.Runtime.InteropServices;",
+  "public class QuinFocus{",
+  '  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();',
+  "}",
+  "'@;",
+  "Add-Type -TypeDefinition $sig;",
+  "$before=[QuinFocus]::GetForegroundWindow();",
+  "$info=New-Object System.Diagnostics.ProcessStartInfo;",
+  "$info.FileName=$quinArg0;",
+  "$info.UseShellExecute=$false;",
+  "$p=[System.Diagnostics.Process]::Start($info);",
+  "if ($null -eq $p) { [Console]::Error.WriteLine('CreateProcess \u6CA1\u6709\u8FD4\u56DE\u8FDB\u7A0B\u53E5\u67C4'); exit 6 };",
+  "Start-Sleep -Milliseconds 1200;",
+  "$after=[QuinFocus]::GetForegroundWindow();",
+  "$changed=0; if ($before -ne $after) { $changed=1 };",
+  '"{0}`t{1}" -f $p.Id, $changed'
+].join("\n");
+var RESTORE_WINDOW_SCRIPT = [
+  "$sig=@'",
+  "using System;using System.Runtime.InteropServices;",
+  "public class QuinRestore{",
+  '  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);',
+  '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);',
+  "}",
+  "'@;",
+  "Add-Type -TypeDefinition $sig;",
+  "$h=[IntPtr][int64]$quinArg0;",
+  "if (-not [QuinRestore]::IsIconic($h)) { Write-Output 'ok not_iconic'; exit 0 };",
+  // SW_RESTORE=9。不做 SetForegroundWindow：能不能拿到前台由系统决定，我们不假装能控制。
+  "[void][QuinRestore]::ShowWindow($h,9);",
+  "Write-Output 'ok restored';"
 ].join("\n");
 var SCREENSHOT_SCRIPT = [
   "Add-Type -AssemblyName System.Windows.Forms,System.Drawing;",
@@ -31496,12 +34001,15 @@ var SCREENSHOT_SCRIPT = [
   "try {",
   "  $trueCond=[System.Windows.Automation.Condition]::TrueCondition;",
   "  $root=[System.Windows.Automation.AutomationElement]::RootElement;",
+  // 阶段标记（超时诊断用）：只报阶段与节点数，**不报任何控件文本或窗口标题**。
+  `  ${progressMarker({ expression: "0", op: "RootElement.FindAll", phase: "window_enumerate" })}`,
   "  $windows=$root.FindAll([System.Windows.Automation.TreeScope]::Children,$trueCond);",
   "  foreach ($w in $windows) {",
   "    $windowRect=$null;",
   "    try { $windowRect=$w.Current.BoundingRectangle } catch { $windowRect=$null };",
   "    $walked=$false;",
   "    try {",
+  `      ${progressMarker({ expression: "$elements", op: "Element.FindAll", phase: "element_scan" })}`,
   "      $desc=$w.FindAll([System.Windows.Automation.TreeScope]::Descendants,$trueCond);",
   "      $walked=$true;",
   "      foreach ($el in $desc) {",
@@ -31528,6 +34036,7 @@ var SCREENSHOT_SCRIPT = [
   "  exit 3;",
   "}",
   "$b=[System.Windows.Forms.SystemInformation]::VirtualScreen;",
+  `${progressMarker({ expression: "$elements", op: "Graphics.CopyFromScreen", phase: "screen_copy" })}`,
   "$bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height;",
   "$g=[System.Drawing.Graphics]::FromImage($bmp);",
   "$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size);",
@@ -31543,6 +34052,7 @@ var SCREENSHOT_SCRIPT = [
   "  $masked=$masked+1;",
   "}",
   "$brush.Dispose();",
+  `${progressMarker({ expression: "$elements", op: "Bitmap.Save", phase: "save" })}`,
   "$bmp.Save($path,[System.Drawing.Imaging.ImageFormat]::Png);",
   "$g.Dispose(); $bmp.Dispose();",
   "Write-Output ('ok masked={0}' -f $masked);"
@@ -31744,6 +34254,241 @@ var FIND_ELEMENT_SCRIPT = [
   "Write-Output '';"
 ].join("\n");
 
+// packages/services/src/cua/windowsCuaAppIdentity.ts
+var CuaAppTargetAmbiguousError = class extends Error {
+  candidates;
+  constructor(name, candidates) {
+    super(`\u5E94\u7528\u540D "${name}" \u547D\u4E2D ${String(candidates.length)} \u4E2A\u5019\u9009\uFF0C\u8BF7\u6539\u7528\u80FD\u552F\u4E00\u786E\u5B9A\u7684\u540D\u5B57`);
+    this.name = "CuaAppTargetAmbiguousError";
+    this.candidates = candidates;
+  }
+};
+var CuaAppTargetNotFoundError = class extends Error {
+  constructor(name) {
+    super(`\u627E\u4E0D\u5230\u540D\u4E3A "${name}" \u7684\u5DF2\u5B89\u88C5\u5E94\u7528\u6216\u7A97\u53E3`);
+    this.name = "CuaAppTargetNotFoundError";
+  }
+};
+function isValidCuaAumid(value) {
+  return /^[^!\s]+![^!\s]+$/u.test(value.trim());
+}
+function classifyInstalledApplication(input2) {
+  const name = input2.name.trim();
+  if (name === "") return void 0;
+  const aumid = input2.aumid.trim();
+  const targetPath = input2.targetPath.trim();
+  return {
+    aumid: isValidCuaAumid(aumid) ? aumid : null,
+    name,
+    targetPath: /\.exe$/iu.test(targetPath) ? targetPath : null
+  };
+}
+function parseInstalledApplicationList(stdout) {
+  const seen = /* @__PURE__ */ new Set();
+  const applications = [];
+  for (const line of stdout.split(/\r?\n/u)) {
+    if (line.trim() === "") continue;
+    const parts = line.split("	");
+    if (parts.length < 3) continue;
+    const application = classifyInstalledApplication({
+      aumid: parts[1] ?? "",
+      name: parts[0] ?? "",
+      targetPath: parts[2] ?? ""
+    });
+    if (application === void 0) continue;
+    const key = `${application.name}\0${application.aumid ?? ""}\0${application.targetPath ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    applications.push(application);
+  }
+  return applications;
+}
+function isUninstallerApplication(application) {
+  const haystacks = [application.name, application.targetPath ?? ""];
+  return haystacks.some((value) => /uninstall|卸载/iu.test(value));
+}
+function assertLaunchableApplication(application) {
+  if (isUninstallerApplication(application)) {
+    throw new Error(`\u62D2\u7EDD\u62C9\u8D77\u5378\u8F7D\u7A0B\u5E8F\uFF1A"${application.name}"`);
+  }
+  if (application.aumid !== null) return "aumid";
+  if (application.targetPath !== null) return "create_process";
+  throw new Error(`"${application.name}" \u65E2\u6CA1\u6709\u53EF\u7528\u7684 AUMID\uFF0C\u4E5F\u6CA1\u6709\u53EF\u6267\u884C\u7684 .exe \u76EE\u6807\uFF0C\u65E0\u6CD5\u62C9\u8D77`);
+}
+function pickPrimaryWindowForProcess(windows, processId) {
+  const forProcess = windows.filter((window) => window.processId === processId);
+  if (forProcess.length === 0) return null;
+  const uncloaked = forProcess.filter((window) => !window.cloaked);
+  const pool = uncloaked.length > 0 ? uncloaked : forProcess;
+  const restored = pool.filter((window) => !window.iconic);
+  const finalPool = restored.length > 0 ? restored : pool;
+  return finalPool.reduce((best, window) => {
+    if (best === null) return window;
+    return window.rect.width * window.rect.height > best.rect.width * best.rect.height ? window : best;
+  }, null);
+}
+function findRunningWindow(application, windows) {
+  if (application.targetPath === null) return null;
+  const expected = application.targetPath.toLowerCase();
+  const matches = windows.filter(
+    (window) => window.processPath?.toLowerCase() === expected
+  );
+  if (matches.length === 0) return null;
+  const windowsByPid = /* @__PURE__ */ new Map();
+  for (const window of matches) {
+    const list = windowsByPid.get(window.processId) ?? [];
+    list.push(window);
+    windowsByPid.set(window.processId, list);
+  }
+  const [firstPid] = windowsByPid.keys();
+  if (firstPid === void 0) return null;
+  return pickPrimaryWindowForProcess(matches, firstPid);
+}
+function resolveCuaAppTarget(input2) {
+  const query = input2.name.trim();
+  if (query === "") throw new CuaAppTargetNotFoundError(input2.name);
+  const lower = query.toLowerCase();
+  const installedMatches = input2.installed.filter(
+    (application2) => application2.name.toLowerCase() === lower
+  );
+  if (installedMatches.length > 1) {
+    throw new CuaAppTargetAmbiguousError(
+      query,
+      installedMatches.map((application2) => application2.name)
+    );
+  }
+  const application = installedMatches[0];
+  if (application !== void 0) {
+    return {
+      app: application,
+      kind: "installed",
+      matchedBy: "installed-name",
+      window: findRunningWindow(application, input2.windows)
+    };
+  }
+  const titleMatches = input2.windows.filter((window2) => window2.title.toLowerCase().includes(lower));
+  if (titleMatches.length > 1) {
+    throw new CuaAppTargetAmbiguousError(
+      query,
+      titleMatches.map((window2) => window2.title)
+    );
+  }
+  const window = titleMatches[0];
+  if (window === void 0) throw new CuaAppTargetNotFoundError(query);
+  return { kind: "window", matchedBy: "title-substring", window };
+}
+
+// packages/services/src/cua/windowsCuaAppSurface.ts
+function parseLaunchOutput(stdout) {
+  const line = stdout.trim();
+  if (line === "") return { foregroundChanged: null, processId: null };
+  const [pidRaw = "", changedRaw = ""] = line.split("	");
+  const pid = Number(pidRaw);
+  return {
+    foregroundChanged: changedRaw === "1" ? true : changedRaw === "0" ? false : null,
+    processId: Number.isInteger(pid) && pid > 0 ? pid : null
+  };
+}
+function looksLikeExecutableTarget(value) {
+  return /\.exe$/iu.test(value) || /^[a-z]:[\\/]/iu.test(value) || /[\\/]/u.test(value);
+}
+function looksLikeProtocol(value) {
+  return /^[a-z][a-z0-9+.-]*:/iu.test(value) && !/^[a-z]:[\\/]/iu.test(value);
+}
+function assertNotUninstallerTarget(value) {
+  if (/uninstall|卸载/iu.test(value)) {
+    throw new Error(`\u62D2\u7EDD\u62C9\u8D77\u5378\u8F7D\u7A0B\u5E8F\uFF1A"${value}"`);
+  }
+}
+function createWindowsCuaAppSurface(options) {
+  let installedCache = null;
+  const listInstalledApplications = async (forceRefresh = false) => {
+    if (!forceRefresh && installedCache !== null) return installedCache;
+    const result = await options.run(INSTALLED_APPLICATIONS_SCRIPT);
+    installedCache = parseInstalledApplicationList(result.stdout);
+    return installedCache;
+  };
+  const resolveAppTarget = async (name) => {
+    const windows = await options.listWindows();
+    const installed = await listInstalledApplications();
+    try {
+      return resolveCuaAppTarget({ installed, name, windows });
+    } catch (error62) {
+      if (!(error62 instanceof CuaAppTargetNotFoundError)) throw error62;
+      const refreshed = await listInstalledApplications(true);
+      return resolveCuaAppTarget({ installed: refreshed, name, windows });
+    }
+  };
+  const launchByAumid = async (aumid) => {
+    const result = await options.run(ACTIVATE_APPLICATION_SCRIPT, [aumid]);
+    const parsed = parseLaunchOutput(result.stdout);
+    return {
+      aumid,
+      foreground_changed: parsed.foregroundChanged,
+      process_id: parsed.processId,
+      strategy: "aumid",
+      target_path: null
+    };
+  };
+  const launchByTargetPath = async (targetPath) => {
+    const result = await options.run(CREATE_PROCESS_SCRIPT, [targetPath]);
+    const parsed = parseLaunchOutput(result.stdout);
+    return {
+      aumid: null,
+      foreground_changed: parsed.foregroundChanged,
+      process_id: parsed.processId,
+      strategy: "create_process",
+      target_path: targetPath
+    };
+  };
+  const launchApplication = async (application) => {
+    const strategy = assertLaunchableApplication(application);
+    if (strategy === "aumid") {
+      if (application.aumid === null) throw new Error("AUMID \u7F3A\u5931\uFF08\u5185\u90E8\u9519\u8BEF\uFF09");
+      return await launchByAumid(application.aumid);
+    }
+    if (application.targetPath === null) throw new Error("\u76EE\u6807\u8DEF\u5F84\u7F3A\u5931\uFF08\u5185\u90E8\u9519\u8BEF\uFF09");
+    return await launchByTargetPath(application.targetPath);
+  };
+  return {
+    listInstalledApplications,
+    resolveAppTarget,
+    launchApplication,
+    async launchApp(input2) {
+      const target = input2.target.trim();
+      if (target === "") throw new Error("launchApp \u7684\u76EE\u6807\u4E0D\u80FD\u4E3A\u7A7A");
+      if (isValidCuaAumid(target)) return await launchByAumid(target);
+      if (looksLikeExecutableTarget(target)) {
+        assertNotUninstallerTarget(target);
+        return await launchByTargetPath(target);
+      }
+      if (looksLikeProtocol(target)) {
+        await options.run(LAUNCH_SCRIPT, [target]);
+        return {
+          aumid: null,
+          foreground_changed: null,
+          process_id: null,
+          strategy: "shell_execute",
+          target_path: target
+        };
+      }
+      const resolved = await resolveAppTarget(target);
+      if (resolved.kind === "window") {
+        throw new Error(
+          `\u5DF2\u5B89\u88C5\u5E94\u7528\u91CC\u6CA1\u6709 "${target}"\uFF08\u53EA\u5339\u914D\u5230\u7A97\u53E3\u6807\u9898\uFF09\uFF0C\u65E0\u6CD5\u6309\u540D\u5B57\u62C9\u8D77\uFF1B\u8BF7\u7528\u5E94\u7528\u540D\u3001AUMID \u6216\u53EF\u6267\u884C\u8DEF\u5F84`
+        );
+      }
+      return await launchApplication(resolved.app);
+    },
+    async restoreWindow(handle) {
+      if (!Number.isInteger(handle) || handle <= 0) {
+        throw new Error(`restoreWindow \u9700\u8981\u4E00\u4E2A\u6B63\u6574\u6570\u7A97\u53E3\u53E5\u67C4\uFF08\u6536\u5230 ${String(handle)}\uFF09`);
+      }
+      await options.run(RESTORE_WINDOW_SCRIPT, [String(handle)]);
+    }
+  };
+}
+
 // packages/services/src/cua/windowsCuaCapabilities.ts
 var import_promises = require("node:fs/promises");
 var import_node_os = require("node:os");
@@ -31780,10 +34525,12 @@ function createPowerShellCuaRunner() {
         [...args2],
         { maxBuffer: 64 * 1024 * 1024, timeout: input2.timeoutMs, windowsHide: true },
         (error62, stdout, stderr) => {
+          const timedOut = error62 !== null && error62.killed === true;
           resolve({
             exitCode: error62 === null ? 0 : error62.code ?? null,
             stderr: String(stderr ?? ""),
-            stdout: String(stdout ?? "")
+            stdout: String(stdout ?? ""),
+            ...timedOut ? { timedOut: true } : {}
           });
         }
       );
@@ -31798,10 +34545,10 @@ function requireFiniteNumber(value, name) {
 }
 function parseWindowList(stdout) {
   const windows = [];
-  for (const line of stdout.split(/\r?\n/u)) {
-    const trimmed = line.trim();
-    if (trimmed === "") continue;
-    const parts = trimmed.split("	");
+  for (const rawLine of stdout.split(/\r?\n/u)) {
+    const line = rawLine.replace(/\r$/u, "");
+    if (line.trim() === "") continue;
+    const parts = line.split("	");
     if (parts.length < 6) continue;
     const [handleRaw, pidRaw, xRaw, yRaw, widthRaw, heightRaw] = parts;
     const handle = Number(handleRaw);
@@ -31812,12 +34559,16 @@ function parseWindowList(stdout) {
     const height = Number(heightRaw);
     if (![handle, processId, x, y, width, height].every((value) => Number.isFinite(value)))
       continue;
+    const extended2 = parts.length >= 10 && /^\d{1,9}$/u.test(parts[6] ?? "") && /^[01]$/u.test(parts[7] ?? "");
+    const processPath = extended2 ? (parts[8] ?? "").trim() : "";
     windows.push({
       handle,
       processId,
       rect: { height, width, x, y },
-      // 标题里可能带制表符（少见但存在）：只切前 6 列，剩下的整段当标题。
-      title: parts.slice(6).join("	")
+      title: (extended2 ? parts.slice(9) : parts.slice(6)).join("	"),
+      cloaked: extended2 && Number(parts[6]) !== 0,
+      iconic: parts[7] === "1" && extended2,
+      ...processPath === "" ? {} : { processPath }
     });
   }
   return windows;
@@ -31843,17 +34594,28 @@ function createWindowsCuaCapabilities(options = {}) {
   const runner = options.runner ?? createPowerShellCuaRunner();
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const run = async (script, values = []) => {
+    const startedAt = Date.now();
     const result = await runner({ script, timeoutMs, values });
+    const elapsedMs = Date.now() - startedAt;
+    if (result.timedOut === true) {
+      throw new CuaCaptureTimeoutError(
+        buildCuaCaptureTimeoutDiagnostic({ elapsedMs, stderr: result.stderr, timedOut: true })
+      );
+    }
     if (result.exitCode !== 0) {
       const detail = result.stderr.trim() || `\u9000\u51FA\u7801 ${String(result.exitCode)}`;
       throw new Error(`Computer Use \u547D\u4EE4\u5931\u8D25\uFF1A${detail}`);
     }
     return result;
   };
+  const listWindows = async () => {
+    const result = await run(WINDOW_LIST_SCRIPT);
+    return parseWindowList(result.stdout);
+  };
+  const appSurface = createWindowsCuaAppSurface({ listWindows, run });
   return {
     async listWindows() {
-      const result = await run(WINDOW_LIST_SCRIPT);
-      return parseWindowList(result.stdout);
+      return await listWindows();
     },
     async screenshot() {
       const dir = await (0, import_promises.mkdtemp)((0, import_node_path.join)(options.tempRoot ?? (0, import_node_os.tmpdir)(), "quin-cua-shot-"));
@@ -31889,8 +34651,8 @@ function createWindowsCuaCapabilities(options = {}) {
       const result = await run(READ_CLIPBOARD_SCRIPT);
       return result.stdout.replace(/\r?\n$/u, "");
     },
-    async writeClipboard(text) {
-      await run(WRITE_CLIPBOARD_SCRIPT, [text]);
+    async writeClipboard(text2) {
+      await run(WRITE_CLIPBOARD_SCRIPT, [text2]);
     },
     async moveMouse(input2) {
       const x = requireFiniteNumber(input2.x, "x");
@@ -31900,8 +34662,8 @@ function createWindowsCuaCapabilities(options = {}) {
     async click(input2) {
       const x = requireFiniteNumber(input2.x, "x");
       const y = requireFiniteNumber(input2.y, "y");
-      const button = input2.button ?? "left";
-      await run(clickScript({ button, double: input2.double === true, x, y }));
+      const button2 = input2.button ?? "left";
+      await run(clickScript({ button: button2, double: input2.double === true, x, y }));
     },
     async scroll(input2) {
       const x = requireFiniteNumber(input2.x, "x");
@@ -31909,12 +34671,12 @@ function createWindowsCuaCapabilities(options = {}) {
       const amount = requireFiniteNumber(input2.amount, "amount");
       await run(scrollScript(x, y, amount));
     },
-    async typeText(text) {
+    async typeText(text2) {
       const previous = await run(READ_CLIPBOARD_SCRIPT).then(
         (result) => result.stdout.replace(/\r?\n$/u, ""),
         () => null
       );
-      await run(WRITE_CLIPBOARD_SCRIPT, [text]);
+      await run(WRITE_CLIPBOARD_SCRIPT, [text2]);
       await run(PASTE_SCRIPT);
       if (previous !== null) {
         await run(WRITE_CLIPBOARD_SCRIPT, [previous]).catch(() => {
@@ -31928,13 +34690,7 @@ function createWindowsCuaCapabilities(options = {}) {
       }
       await run(pressKeysScript(normalized));
     },
-    async launchApp(input2) {
-      const target = input2.target.trim();
-      if (target === "") {
-        throw new Error("launchApp \u7684\u76EE\u6807\u4E0D\u80FD\u4E3A\u7A7A");
-      }
-      await run(LAUNCH_SCRIPT, [target]);
-    },
+    ...appSurface,
     async drag(input2) {
       const fromX = requireFiniteNumber(input2.fromX, "fromX");
       const fromY = requireFiniteNumber(input2.fromY, "fromY");
@@ -32007,15 +34763,15 @@ function createWindowsDevHelper(options) {
   let server = null;
   const askParent = async (input2) => {
     permissionCounter += 1;
-    const id = `perm-${permissionCounter}-${now()}`;
+    const id3 = `perm-${permissionCounter}-${now()}`;
     const targetApp = input2.isReadOnly ? void 0 : await resolveTargetApp(capabilities, input2.method, input2.params);
     const answered = new Promise(
       (resolve) => {
-        pendingPermissions.set(id, resolve);
+        pendingPermissions.set(id3, resolve);
       }
     );
     const sent = options.sendToParent({
-      id,
+      id: id3,
       isReadOnly: input2.isReadOnly,
       method: input2.method,
       params: input2.params,
@@ -32024,13 +34780,13 @@ function createWindowsDevHelper(options) {
       type: "permission_request"
     });
     if (!sent) {
-      pendingPermissions.delete(id);
+      pendingPermissions.delete(id3);
       return denyBecauseUnanswered(input2, "\u6CA1\u6709\u4E0E\u5BBF\u4E3B\u5EFA\u7ACB IPC \u901A\u9053");
     }
     const timeout = new Promise(
       (resolve) => {
         const timer = setTimeout(() => {
-          pendingPermissions.delete(id);
+          pendingPermissions.delete(id3);
           resolve(denyBecauseUnanswered(input2, `\u5BBF\u4E3B ${permissionTimeoutMs}ms \u5185\u6CA1\u6709\u56DE\u7B54\u6743\u9650\u8BE2\u95EE`));
         }, permissionTimeoutMs);
         timer.unref?.();
@@ -32083,10 +34839,10 @@ function createWindowsDevHelper(options) {
       if (typeof message !== "object" || message === null) return;
       const value = message;
       if (value.type === "permission_response") {
-        const id = typeof value.id === "string" ? value.id : "";
-        const resolve = pendingPermissions.get(id);
+        const id3 = typeof value.id === "string" ? value.id : "";
+        const resolve = pendingPermissions.get(id3);
         if (resolve === void 0) return;
-        pendingPermissions.delete(id);
+        pendingPermissions.delete(id3);
         resolve({
           allowed: value.allowed === true,
           ...typeof value.reason === "string" ? { reason: value.reason } : {},
@@ -32100,8 +34856,8 @@ function createWindowsDevHelper(options) {
       }
     },
     async stop() {
-      for (const [id, resolve] of pendingPermissions) {
-        pendingPermissions.delete(id);
+      for (const [id3, resolve] of pendingPermissions) {
+        pendingPermissions.delete(id3);
         resolve({ allowed: false, reason: "Helper \u6B63\u5728\u5173\u95ED" });
       }
       const current = server;

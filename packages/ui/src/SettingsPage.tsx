@@ -16,6 +16,7 @@ import {
 } from "react";
 import type {
   AppSettings,
+  AppToolSearchMode,
   DesktopCloseToTrayCapability,
   IntegratedTerminalShellOption,
   IntegratedTerminalShellSelection,
@@ -387,6 +388,8 @@ export function SettingsPage({
   // 记忆巡检间隔（FR-18.M3）：schema 默认 24 小时，0 = 关闭定时巡检。此前界面只能读、不能改。
   const memorySweepIntervalHours = sharedSettings?.memorySweepIntervalHours ?? 24;
   const nativeSearchEnhancementsEnabled = sharedSettings?.nativeSearchEnhancementsEnabled !== false;
+  // 工具搜索模式：默认 off（完整工具目录），仅对新会话/重启后恢复的会话生效。
+  const toolSearchMode = sharedSettings?.toolSearchMode ?? "off";
   const askUserQuestionAutoResolutionEnabled =
     sharedSettings?.askUserQuestionAutoResolutionEnabled !== false;
   const modelIoFullRetentionEnabled = sharedSettings?.modelIoFullRetentionEnabled === true;
@@ -408,7 +411,7 @@ export function SettingsPage({
   const [embeddedBrowserAllowInsecureCertificates, setEmbeddedBrowserAllowInsecureCertificates] =
     useState(false);
   const [taskAutoArchiveEnabled, setTaskAutoArchiveEnabled] = useState(false);
-  const [taskAutoArchiveOlderThanDays, setTaskAutoArchiveOlderThanDays] = useState(7);
+  const [taskAutoArchiveOlderThanDays, setTaskAutoArchiveOlderThanDays] = useState(30);
   const [closeToTrayOnWindows, setCloseToTrayOnWindows] = useState(Boolean(isWindowsDesktop));
   const [
     desktopChromiumHardwareAccelerationEnabled,
@@ -468,7 +471,7 @@ export function SettingsPage({
           settings.embeddedBrowserAllowInsecureCertificates ?? false,
         );
         setTaskAutoArchiveEnabled(settings.taskAutoArchiveEnabled ?? false);
-        setTaskAutoArchiveOlderThanDays(settings.taskAutoArchiveOlderThanDays ?? 7);
+        setTaskAutoArchiveOlderThanDays(settings.taskAutoArchiveOlderThanDays ?? 30);
         setCloseToTrayOnWindows(settings.closeToTrayOnWindows ?? Boolean(isWindowsDesktop));
         setDesktopChromiumHardwareAccelerationEnabled(
           settings.desktopChromiumHardwareAccelerationEnabled ?? true,
@@ -542,6 +545,12 @@ export function SettingsPage({
   const handleNativeSearchEnhancementsEnabledChange = useCallback(
     async (enabled: boolean) => {
       await updateSharedSettings({ nativeSearchEnhancementsEnabled: enabled });
+    },
+    [updateSharedSettings],
+  );
+  const handleToolSearchModeChange = useCallback(
+    async (mode: AppToolSearchMode) => {
+      await updateSharedSettings({ toolSearchMode: mode });
     },
     [updateSharedSettings],
   );
@@ -1122,6 +1131,8 @@ export function SettingsPage({
                             terminalFontFamily={terminalFontFamily}
                             integratedTerminalShell={integratedTerminalShell}
                             integratedTerminalShellOptions={integratedTerminalShellOptions}
+                            toolSearchMode={toolSearchMode}
+                            onToolSearchModeChange={handleToolSearchModeChange}
                             nativeSearchEnhancementsEnabled={nativeSearchEnhancementsEnabled}
                             httpProxy={httpProxy}
                             httpProxyNoProxy={httpProxyNoProxy}

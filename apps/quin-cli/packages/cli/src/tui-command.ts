@@ -1,4 +1,5 @@
 import type { RunContext, GlobalOptions } from "@quin/shared-types";
+import type { ToolSearchMode } from "@quin/contracts";
 import { resolveQuinRuntimeEnv, type DynamicWorkflowMode } from "@quin/shared";
 import { createNodeClipboardImageReader } from "./clipboard-image.js";
 import { createNodeClipboardTextWriter } from "./clipboard-text.js";
@@ -24,6 +25,7 @@ export const runTuiCommand = async (
   toolDisallowlist?: readonly string[],
   forceMcs = false,
   workflowMode: DynamicWorkflowMode = DEFAULT_CLI_WORKFLOW_MODE,
+  toolSearchMode?: ToolSearchMode,
 ): Promise<number> => {
   try {
     const modeState = createCliModeState(mode);
@@ -49,6 +51,7 @@ export const runTuiCommand = async (
       options.browserUse,
       options.browserExecutable,
       workflowMode,
+      toolSearchMode,
     );
     const unregisterShutdownHandlers = registerCliShutdownHandlers({
       cleanup: async () => {

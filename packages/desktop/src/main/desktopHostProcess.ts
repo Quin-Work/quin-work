@@ -247,6 +247,9 @@ export function spawnHostProcess(
   const child = electronUtilityProcess.fork(hostModulePath, [], {
     serviceName: formatQuinHostProcessName(label),
     execArgv,
+    // 显式 pipe 才能拿到 host 的 stdout/stderr；默认 inherit 时 child.stderr 为 null，
+    // host 在监听器挂载前崩溃会完全丢失首条错误。
+    stdio: "pipe",
     env: {
       ...buildHostProcessEnv(dependencies.hostProcessLocalEnv),
       ...buildHostE2ECoverageEnv(),

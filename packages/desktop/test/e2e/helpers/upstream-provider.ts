@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- Upstream E2E 初始化包含设置页、provider store、模型选择三段探针，集中维护方便失败诊断 */
+import { selectCombinedComposerThoughtLevel } from "./composer-model-picker.js";
 import {
   TID_CHAT_MODEL_SELECT_GROUP,
   TID_CHAT_MODEL_SELECT_ITEM,
@@ -684,6 +685,12 @@ export async function selectRegistryProviderModelById(
         includePlainModelFallback,
         providerId,
       });
+      // 合并入口选完模型仍保持菜单展开，收尾按键不能落在菜单上。
+      if (
+        (await trigger.getAttribute("data-composer-combined-model")) === "true" &&
+        (await trigger.getAttribute("aria-expanded")) === "true"
+      )
+        await browser.keys("Escape");
     }
 
     await waitForModelSwitchIdle(`${providerName} 模型 ${modelId} 切换持久化没有完成`);
@@ -795,6 +802,10 @@ export async function selectUpstreamThoughtLevelValue(thoughtLevel: string) {
     return;
   }
 
+  if (await selectCombinedComposerThoughtLevel(thoughtLevel)) {
+    await waitForUpstreamThoughtLevelSelectedValue(thoughtLevel);
+    return;
+  }
   await waitForTestIdByDom(TID_CHAT_THOUGHT_LEVEL_SELECT_TRIGGER, {
     timeout: 45000,
     timeoutMsg: "聊天工具栏没有出现 上游 思考深度选择器",
@@ -1095,6 +1106,14 @@ async function openModelMenuUntilModelVisible(
   // 直接展开为模型项列表。用例的语义是“用户能选择目标模型”，不能强绑某一种菜单层级。
   if (await hasAnyExactTestId(modelItemTestIds)) {
     return true;
+  }
+  // 合并入口把模型列表收在供应商页后面；先进入供应商页，分组 test id 才存在。
+  const combinedProvider = $('[data-testid="composer-provider-trigger"]');
+  if (
+    (await combinedProvider.isExisting()) &&
+    (await combinedProvider.getAttribute("aria-expanded")) !== "true"
+  ) {
+    await combinedProvider.click();
   }
   for (const providerGroupTestId of providerGroupTestIds) {
     if (!(await hasExactTestId(providerGroupTestId))) {

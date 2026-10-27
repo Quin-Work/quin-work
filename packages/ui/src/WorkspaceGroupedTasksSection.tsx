@@ -33,6 +33,7 @@ import {
 } from "@/hooks/useGroupedTaskView.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
+import { removeDeletedTaskFromCaches } from "@/lib/taskListMetaSync.js";
 import { getPathLeaf } from "@/lib/path.js";
 import { resolveTaskFileTreeTargetFromTabs } from "@/lib/taskFileTreeTarget.js";
 import { toast } from "@/components/ui/toast.js";
@@ -1272,6 +1273,47 @@ export function WorkspaceGroupedTasksSection({
     [intl, removeTaskState, workspaceServiceLookup],
   );
 
+  const handleDeleteTask = useCallback(
+    (task: QuinTaskMeta) => {
+      const workspaceServices = workspaceServiceLookup.get(
+        buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity),
+      );
+      if (!workspaceServices) {
+        return;
+      }
+
+      // 删除确认在菜单里完成；这里只负责落库成功后清理列表、运行态和远端缓存。
+      void workspaceServices.services.quinTaskService
+        .deleteTask({
+          taskId: task.taskId,
+          workspacePath: task.workspacePath,
+          ...(task.workspaceIdentity
+            ? { workspaceIdentity: task.workspaceIdentity }
+            : {}),
+        })
+        .then(() => {
+          bumpTaskListMembershipVersion();
+          removeDeletedTaskFromCaches({
+            workspacePath: task.workspacePath,
+            workspaceIdentity: task.workspaceIdentity,
+            taskId: task.taskId,
+          });
+          // 权威列表刷新前的过渡：先按 taskKey 屏蔽该行，避免已删除任务在分组视图里残留一帧。
+          const deletedTaskKey = taskKey(task);
+          setArchivingTaskKeys((current) => {
+            if (current.has(deletedTaskKey)) {
+              return current;
+            }
+            return new Set(current).add(deletedTaskKey);
+          });
+        })
+        .catch(() => {
+          toast(intl.formatMessage({ id: "taskList.deleteFailed" }));
+        });
+    },
+    [intl, workspaceServiceLookup],
+  );
+
   const handleRenameGroup = useCallback(
     (groupId: string, title: string) => {
       void renameGroup(groupId, title).catch(() => {
@@ -1747,6 +1789,7 @@ export function WorkspaceGroupedTasksSection({
             onMoveTaskToTop={handleMoveTaskToTop}
             onStartRenameTask={handleStartRenameTask}
             onArchiveTask={handleCloseTask}
+            onDeleteTask={handleDeleteTask}
             onMarkTaskAsUnread={handleMarkTaskAsUnread}
             newGroupSetup={newGroupSetupId === node.group.id}
             onNewGroupSetupStarted={handleNewGroupSetupStarted}
@@ -1775,6 +1818,7 @@ export function WorkspaceGroupedTasksSection({
           onMoveTaskToTop={handleMoveTaskToTop}
           onStartRenameTask={handleStartRenameTask}
           onArchiveTask={handleCloseTask}
+          onDeleteTask={handleDeleteTask}
           onMarkTaskAsUnread={handleMarkTaskAsUnread}
           dragId={taskKey(node.task)}
           dragging={activeDragTaskKey === taskKey(node.task)}
@@ -1796,6 +1840,7 @@ export function WorkspaceGroupedTasksSection({
       groups,
       handleCloseGroupedDraftTask,
       handleCloseTask,
+      handleDeleteTask,
       handleCreateGroupDraftTask,
       onOpenAutomations,
       handleMoveTaskToGroup,
@@ -1867,6 +1912,7 @@ export function WorkspaceGroupedTasksSection({
             onMoveTaskToTop={handleMoveTaskToTop}
             onStartRenameTask={handleStartRenameTask}
             onArchiveTask={handleCloseTask}
+            onDeleteTask={handleDeleteTask}
             onMarkTaskAsUnread={handleMarkTaskAsUnread}
             dragId={activeDragTaskKey ?? undefined}
             dragOverlay

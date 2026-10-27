@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { subagentProfilesFromSnapshot } from "../subagent-runtime-config.js";
 import { isAbsolute, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import {
   createInMemorySessionEventStore,
   createNodeToolArtifactStore,
@@ -640,6 +641,8 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
           caCertFile: configResult.config.network.caCertFile,
         },
         outputRootDir: join(storageRoot, "cli", "exec"),
+        // Bash 输出优先写系统临时目录：搜索数据目录会把正在写入的输出再次读回。
+        bashOutputTempDir: tmpdir(),
         processEnv: options.env ?? process.env,
       });
     const ownsExecutionPort = options.executionPort === undefined;

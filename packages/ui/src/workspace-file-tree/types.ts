@@ -11,6 +11,10 @@ export interface WorkspaceFileTreeProps {
   revealPath?: string;
   temporaryExternalDirectory?: boolean;
   canOpenLocalFileManager?: boolean;
+  /** 侧栏内浮层显示返回入口；作为右侧面板 tab 时由 tab 关闭按钮承担，隐藏该行。 */
+  showBackButton?: boolean;
+  /** 右侧面板 tab 形态：顶部显示「收起文件导航」按钮 + 分隔线 + 文件标题。 */
+  sidePaneHeader?: boolean;
   activePreviewPath?: string | null;
   onClose: () => void;
   onOpenBrowserUrl?: (url: string) => void;

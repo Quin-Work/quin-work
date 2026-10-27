@@ -1,4 +1,9 @@
 import { TID_V4_TASK_OPEN_IN_SPLIT } from "@quin/shared";
+import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
+import {
+  requestTaskArchiveConfirmation,
+  requestTaskDeletionConfirmation,
+} from "@/lib/taskContextMenuConfirmation.js";
 
 interface TaskActionMenuItemProps {
   children: React.ReactNode;
@@ -6,6 +11,7 @@ interface TaskActionMenuItemProps {
   disabled?: boolean;
   onSelect?: () => void;
   title?: string;
+  variant?: "default" | "destructive";
 }
 
 interface TaskActionMenuSeparatorProps {
@@ -20,6 +26,7 @@ export function TaskActionMenuContent({
   activeSessionId,
   taskNativeSessionLogFile,
   providerConfigFile,
+  taskTitle,
   disableTaskActions = false,
   disableTaskTargetActions = false,
   disablePinTaskAction = false,
@@ -30,6 +37,7 @@ export function TaskActionMenuContent({
   onTogglePinTask,
   onStartRenameTask,
   onArchiveTask,
+  onDeleteTask,
   onMarkTaskAsUnread,
   onOpenInSplitPane,
   openInSplitPaneDisabled = false,
@@ -58,6 +66,8 @@ export function TaskActionMenuContent({
     exists: boolean;
   };
   providerConfigFile: { loading: boolean; path: string | null; exists: boolean };
+  /** 归档确认框标题需要展示任务名；缺省回退到“未命名任务”。 */
+  taskTitle?: string;
   disableTaskActions?: boolean;
   disableTaskTargetActions?: boolean;
   disablePinTaskAction?: boolean;
@@ -68,6 +78,8 @@ export function TaskActionMenuContent({
   onTogglePinTask: () => void;
   onStartRenameTask: () => void;
   onArchiveTask: () => void;
+  /** 「永久删除」的落库动作；未提供时不渲染该入口（例如无法访问 task 服务的场景）。 */
+  onDeleteTask?: () => void;
   onMarkTaskAsUnread: () => void;
   /** 「在分屏打开」（仅桌面 shell 传入；手机远控不显示该入口）。 */
   onOpenInSplitPane?: () => void;
@@ -84,6 +96,34 @@ export function TaskActionMenuContent({
 }) {
   const taskTargetActionsDisabled =
     disableTaskActions || disableTaskTargetActions;
+  const confirmDialog = useConfirmDialog();
+
+  // 归档与永久删除都从菜单里发起二次确认：菜单关闭后由全局 ConfirmDialogHost 承接，
+  // 因此这里只负责“确认通过后再执行上游传入的动作”。
+  const requestArchiveTask = () => {
+    void (async () => {
+      const confirmed = await requestTaskArchiveConfirmation({
+        requestConfirmation: confirmDialog,
+        intl,
+        taskTitle,
+      });
+      if (confirmed) {
+        onArchiveTask();
+      }
+    })();
+  };
+
+  const requestDeleteTask = () => {
+    void (async () => {
+      const confirmed = await requestTaskDeletionConfirmation({
+        requestConfirmation: confirmDialog,
+        intl,
+      });
+      if (confirmed) {
+        onDeleteTask?.();
+      }
+    })();
+  };
 
   return (
     <>
@@ -108,17 +148,6 @@ export function TaskActionMenuContent({
         }}
       >
         {intl.formatMessage({ id: "taskList.rename" })}
-      </Item>
-      <Item
-        disabled={taskTargetActionsDisabled}
-        title={disabledReason}
-        onSelect={() => {
-          if (!taskTargetActionsDisabled) {
-            onArchiveTask();
-          }
-        }}
-      >
-        {intl.formatMessage({ id: "taskList.archive" })}
       </Item>
       <Item
         disabled={taskTargetActionsDisabled}
@@ -238,6 +267,35 @@ export function TaskActionMenuContent({
             {intl.formatMessage({ id: "taskList.feedback" })}
           </Item>
         </>
+      ) : null}
+      {/* 归档会让任务离开当前列表，永久删除更是不可恢复；两项统一沉到菜单最下方并加分隔线，
+          用 destructive 语义和置顶/重命名/复制路径这类日常动作区分开。 */}
+      <Separator />
+      <Item
+        variant="destructive"
+        disabled={taskTargetActionsDisabled}
+        title={taskTargetActionsDisabled ? disabledReason : undefined}
+        onSelect={() => {
+          if (!taskTargetActionsDisabled) {
+            requestArchiveTask();
+          }
+        }}
+      >
+        {intl.formatMessage({ id: "taskList.archive" })}
+      </Item>
+      {onDeleteTask ? (
+        <Item
+          variant="destructive"
+          disabled={taskTargetActionsDisabled}
+          title={taskTargetActionsDisabled ? disabledReason : undefined}
+          onSelect={() => {
+            if (!taskTargetActionsDisabled) {
+              requestDeleteTask();
+            }
+          }}
+        >
+          {intl.formatMessage({ id: "taskList.deletePermanently" })}
+        </Item>
       ) : null}
     </>
   );

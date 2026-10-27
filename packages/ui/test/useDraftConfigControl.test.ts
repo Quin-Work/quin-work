@@ -7,9 +7,16 @@ import type { IModelSelectionService, ModelSelectionView } from "@quin/services"
 import { resolveEffectiveModelSelection, type ProviderRegistryView } from "@quin/provider";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { useDraftConfigControl as useActualDraftConfigControl } from "@/v4/composer/useDraftConfigControl.js";
-import { persistV4ComposerDraft, readV4ComposerDraft } from "@/v4/composer/composerDraftStore.js";
+import {
+  persistV4ComposerDraft,
+  readV4ComposerDraft,
+} from "@/v4/composer/composerDraftStore.js";
 import { captureComposerRecentSubmission } from "@/lib/composerRecent.js";
-import { seedImportedSessionDraft } from "@/v4/composer/newTaskDraft.js";
+import {
+  clearImportedSessionDraftConfigs,
+  peekImportedSessionDraftConfig,
+  seedImportedSessionDraft,
+} from "@/v4/composer/newTaskDraft.js";
 
 const { prepareWorkspaceMock } = vi.hoisted(() => ({
   prepareWorkspaceMock: vi.fn(),
@@ -296,7 +303,7 @@ describe("useDraftConfigControl slash command hydration", () => {
       else expect(control!.draftConfig.modelSelection?.modelId).toBe("model");
       if (edited === "model")
         expect(control!.draftConfig.modelSelection?.options?.reasoningLevel).toBe("low");
-      expect(control!.composerDraft.initializeFromNewTask).toBeUndefined();
+      expect(control!.composerDraft).not.toHaveProperty("initializeFromNewTask");
       act(() => root.unmount());
     },
   );
@@ -310,29 +317,31 @@ describe("useDraftConfigControl slash command hydration", () => {
     });
     persistV4ComposerDraft(workspacePath, undefined, "__draft__", { text: "local", mode: "plan" });
     seedImportedSessionDraft({ workspacePath, sessionId: "new", reused: false });
-    expect(readV4ComposerDraft(workspacePath, undefined, "new")).toMatchObject({
-      text: "",
+    expect(readV4ComposerDraft(workspacePath, undefined, "new")).toBeNull();
+    expect(peekImportedSessionDraftConfig(workspacePath, undefined, "new")).toMatchObject({
       mode: "build",
       planEnabled: true,
     });
-    expect(readV4ComposerDraft(workspacePath, "ssh://one/same", "new")).toBeNull();
+    expect(peekImportedSessionDraftConfig(workspacePath, "ssh://one/same", "new")).toBeUndefined();
     seedImportedSessionDraft({
       workspacePath,
       workspaceIdentity: "ssh://two/same",
       sessionId: "new",
       reused: false,
     });
-    expect(readV4ComposerDraft(workspacePath, "ssh://two/same", "new")?.mode).toBeUndefined();
+    expect(peekImportedSessionDraftConfig(workspacePath, "ssh://two/same", "new")).toEqual({});
     persistV4ComposerDraft(workspacePath, undefined, "new", {
       text: "already edited",
       mode: "edit",
     });
     seedImportedSessionDraft({ workspacePath, sessionId: "new", reused: false });
+    expect(peekImportedSessionDraftConfig(workspacePath, undefined, "new")).toBeUndefined();
     expect(readV4ComposerDraft(workspacePath, undefined, "new")).toMatchObject({
       text: "already edited",
       mode: "edit",
     });
     seedImportedSessionDraft({ workspacePath, sessionId: "history", reused: true });
+    expect(peekImportedSessionDraftConfig(workspacePath, undefined, "history")).toBeUndefined();
     expect(readV4ComposerDraft(workspacePath, undefined, "history")).toBeNull();
   });
 
@@ -340,6 +349,7 @@ describe("useDraftConfigControl slash command hydration", () => {
     selectionServices.clear();
     prepareWorkspaceMock.mockReset();
     toastMock.mockReset();
+    clearImportedSessionDraftConfigs();
     useQuinSessionStore.setState((state) => ({
       ...state,
       workspaces: {},
@@ -741,11 +751,9 @@ describe("useDraftConfigControl slash command hydration", () => {
       mode: "edit",
       modelSelection: { modelId: "new" },
     });
-    expect(readV4ComposerDraft(workspacePath, undefined, "session")).toMatchObject({
-      text: "",
-      mode: "edit",
-      modelSelection: { modelId: "new" },
-    });
+    // 没有非空白正文就没有持久草稿；内存中的当前编辑仍被保留。
+    expect(control!.composerDraft).toMatchObject({ mode: "edit" });
+    expect(readV4ComposerDraft(workspacePath, undefined, "session")).toBeNull();
     act(() => root.unmount());
   });
 
@@ -817,9 +825,10 @@ describe("useDraftConfigControl slash command hydration", () => {
     expect(control!.draftConfig.mode).toBe("build");
     act(() => control!.handleDraftSwitchMode("edit"));
     await act(async () => root.render(createElement(Probe, { sessionId: null })));
-    expect(control!.draftConfig).toMatchObject({ mode: "yolo", planEnabled: true });
+    expect(control!.draftConfig).toMatchObject({ mode: "yolo", planEnabled: false });
     await act(async () => root.render(createElement(Probe, { sessionId: "session" })));
-    expect(control!.draftConfig.mode).toBe("edit");
+    // 无文字草稿不写盘：重新进入会话按当前 Snapshot 恢复权限，菜单临时选择不外溢。
+    expect(control!.draftConfig.mode).toBe("build");
     expect(
       JSON.parse(window.localStorage.getItem(`quin-model-selection-recent-v1:${workspacePath}`)!),
     ).toMatchObject({ mode: "yolo" });
@@ -857,9 +866,9 @@ describe("useDraftConfigControl slash command hydration", () => {
       root.render(createElement(Probe));
     });
     expect(control!.draftConfig.modelSelection).toEqual(effective);
-    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")?.modelSelection).toEqual(
-      original,
-    );
+    // 空白新任务只保留内存原意图，不伪造持久草稿，也不改 Recent。
+    expect(control!.composerDraft.modelSelection).toEqual(original);
+    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")).toBeNull();
     act(() => root.unmount());
   });
 
@@ -902,7 +911,8 @@ describe("useDraftConfigControl slash command hydration", () => {
       root.render(createElement(Probe, { view }));
     });
     expect(control!.draftConfig.modelSelection).toEqual({ providerId: "provider", modelId: "old" });
-    expect(control!.draftConfig).toMatchObject({ mode: "build", planEnabled: true });
+    // 有文字草稿恢复正文与草稿模型；权限/Plan 取当前 Snapshot。
+    expect(control!.draftConfig).toMatchObject({ mode: "build", planEnabled: false });
     expect(
       readV4ComposerDraft(workspacePath, undefined, "session")?.modelSelection?.options
         ?.reasoningLevel,
@@ -967,13 +977,21 @@ describe("useDraftConfigControl slash command hydration", () => {
     });
     expect(control!.composerDraft).toMatchObject({
       text: "草稿 A",
-      mode: "yolo",
+      // 再次进入已有 Session：正文与模型来自草稿，权限/Plan 取当前 Snapshot。
+      mode: "build",
       modelSelection: {
         providerId: "provider",
         modelId: "new",
       },
     });
-    expect(readV4ComposerDraft(workspacePath, undefined, "a")).toBeNull();
+    expect(readV4ComposerDraft(workspacePath, "ssh://demo/workspace", "a")).toMatchObject({
+      text: "草稿 A",
+      mode: "build",
+      modelSelection: {
+        providerId: "provider",
+        modelId: "new",
+      },
+    });
     act(() => root.unmount());
   });
 
@@ -1039,7 +1057,7 @@ describe("useDraftConfigControl slash command hydration", () => {
     expect(readV4ComposerDraft(workspacePath, undefined, "created-session")).toBeNull();
     act(() => root.unmount());
   });
-  it("PA158 授权按 scope 消费一次，保留 Plan/草稿；撤回编辑不重放旧授权", async () => {
+  it("PA158 已有 Session 的权限/Plan 取当前快照；撤回编辑不重放旧授权", async () => {
     const root = createRoot(installMinimalDom());
     const workspacePath = "/permission-grant";
     persistV4ComposerDraft(workspacePath, undefined, "s", {
@@ -1062,10 +1080,11 @@ describe("useDraftConfigControl slash command hydration", () => {
       return null;
     }
     await act(async () => root.render(createElement(Probe, { sessionId: "s" })));
+    // 历史授权不再重放；快照 mode/Plan 是当前事实，正文来自文字草稿。
     expect(control!.composerDraft).toMatchObject({
       text: "draft",
       mode: "yolo",
-      planEnabled: true,
+      planEnabled: false,
     });
     act(() => control!.handleDraftSwitchMode("build"));
     await act(async () => root.render(createElement(Probe, { sessionId: "s" })));
@@ -1077,12 +1096,268 @@ describe("useDraftConfigControl slash command hydration", () => {
       text: "later queue",
       mode: "edit",
       planEnabled: false,
-      lastPermissionGrantId: "p",
     });
     await act(async () => root.render(createElement(Probe, { sessionId: "other" })));
     expect(control!.composerDraft.mode).toBe("build");
     await act(async () => root.render(createElement(Probe, { sessionId: "s" })));
-    expect(control!.composerDraft.mode).toBe("edit");
+    expect(control!.composerDraft.mode).toBe("yolo");
+    act(() => root.unmount());
+  });
+
+  it.each([false, true])(
+    "CS01/02/10 恢复当前权限/Plan，忽略历史授权，有文字=%s",
+    async (hasText) => {
+      const workspacePath = "/restore-current-config";
+      const root = createRoot(installMinimalDom());
+      if (hasText)
+        persistV4ComposerDraft(workspacePath, undefined, "s", {
+          text: "keep text",
+          mode: "yolo",
+          planEnabled: true,
+          modelSelection: { providerId: "provider", modelId: "draft-model" },
+        });
+      let control: ReturnType<typeof useDraftConfigControl>;
+      function Probe({ sessionId }: { sessionId: string }) {
+        control = useDraftConfigControl({
+          workspacePath,
+          sessionId,
+          agentStartupAllowed: false,
+          modelSelectionView: null,
+          sessionConfig: {
+            mode: "build",
+            planEnabled: false,
+            modelSelection: { providerId: "provider", modelId: "session-model" },
+            permissionGrant: { interactionId: "old" },
+            planTransition: { toolCallId: "old", planEnabled: true },
+          },
+        });
+        return null;
+      }
+      await act(async () => root.render(createElement(Probe, { sessionId: "s" })));
+      expect(control!.composerDraft).toMatchObject({
+        text: hasText ? "keep text" : "",
+        mode: "build",
+        planEnabled: false,
+        modelSelection: { modelId: hasText ? "draft-model" : "session-model" },
+      });
+      act(() => {
+        control!.handleDraftSwitchMode("yolo");
+        control!.handleDraftSwitchMode("plan");
+      });
+      await act(async () => root.render(createElement(Probe, { sessionId: "s" })));
+      expect(control!.draftConfig).toMatchObject({ mode: "yolo", planEnabled: true });
+      await act(async () => root.render(createElement(Probe, { sessionId: "other" })));
+      await act(async () => root.render(createElement(Probe, { sessionId: "s" })));
+      expect(control!.draftConfig).toMatchObject({ mode: "build", planEnabled: false });
+      const persisted = readV4ComposerDraft(workspacePath, undefined, "s");
+      expect(persisted ?? {}).not.toHaveProperty("lastPermissionGrantId");
+      expect(persisted ?? {}).not.toHaveProperty("lastPlanTransitionId");
+      act(() => root.unmount());
+    },
+  );
+
+  it("CS03/04 首帧迟到仍取最新权限，后续只响应新关联并使用最新快照值", async () => {
+    const root = createRoot(installMinimalDom());
+    const workspacePath = "/observe-config";
+    persistV4ComposerDraft(workspacePath, undefined, "s", {
+      text: "keep",
+      mode: "yolo",
+      planEnabled: true,
+    });
+    let control: ReturnType<typeof useDraftConfigControl>;
+    function Probe({ config }: { config: Partial<SessionConfigState> | null }) {
+      control = useDraftConfigControl({
+        workspacePath,
+        sessionId: "s",
+        sessionConfig: config,
+        agentStartupAllowed: false,
+        modelSelectionView: null,
+      });
+      return null;
+    }
+    const config = {
+      mode: "build",
+      planEnabled: false,
+      permissionGrant: { interactionId: "old" },
+      planTransition: { toolCallId: "old", planEnabled: true },
+    };
+    await act(async () => root.render(createElement(Probe, { config: null })));
+    await act(async () => root.render(createElement(Probe, { config })));
+    expect(control!.draftConfig).toMatchObject({ mode: "build", planEnabled: false });
+    act(() => control!.handleDraftSwitchMode("plan"));
+    const granted = { ...config, mode: "yolo", permissionGrant: { interactionId: "new" } };
+    await act(async () => root.render(createElement(Probe, { config: granted })));
+    expect(control!.draftConfig).toMatchObject({ mode: "yolo", planEnabled: true });
+    act(() => control!.handleDraftSwitchMode("edit"));
+    await act(async () => root.render(createElement(Probe, { config: null })));
+    await act(async () => root.render(createElement(Probe, { config: { ...granted } })));
+    expect(control!.draftConfig.mode).toBe("edit");
+    // 新关联到达时快照可能已包含之后的模式改变，不能硬编码重新执行 yolo/旧 Plan。
+    const latest = {
+      ...granted,
+      mode: "build",
+      planEnabled: false,
+      permissionGrant: { interactionId: "newer" },
+      planTransition: { toolCallId: "newer", planEnabled: true },
+    };
+    await act(async () => root.render(createElement(Probe, { config: latest })));
+    expect(control!.draftConfig).toMatchObject({ mode: "build", planEnabled: false });
+    expect(control!.composerDraft.text).toBe("keep");
+    act(() => root.unmount());
+  });
+
+  it("TD05 首发清空后仅内存交接配置，Snapshot 迟到不覆盖，离开后不遗留空草稿", async () => {
+    const workspacePath = "/empty-promotion";
+    const root = createRoot(installMinimalDom());
+    let control: ReturnType<typeof useDraftConfigControl>;
+    function Probe({ sessionId }: { sessionId: string | null }) {
+      control = useDraftConfigControl({
+        workspacePath,
+        sessionId,
+        sessionConfig: { mode: "build" },
+        agentStartupAllowed: false,
+        modelSelectionView: modelSelectionView(1, ["model"], "model"),
+      });
+      return null;
+    }
+    await act(async () => root.render(createElement(Probe, { sessionId: null })));
+    act(() => {
+      control!.handleDraftSwitchMode("yolo");
+      control!.promoteComposerDraft("created");
+    });
+    expect(readV4ComposerDraft(workspacePath, undefined, "created")).toBeNull();
+    await act(async () => root.render(createElement(Probe, { sessionId: "created" })));
+    expect(control!.draftConfig.mode).toBe("yolo");
+    await act(async () => root.render(createElement(Probe, { sessionId: null })));
+    await act(async () => root.render(createElement(Probe, { sessionId: "created" })));
+    expect(control!.draftConfig.mode).toBe("build");
+    act(() => root.unmount());
+  });
+
+  it("CS05 同一 pane 首发绑定保留后续新输入和选择，后续普通恢复才采用会话权限", async () => {
+    const workspacePath = "/promote-live-edit";
+    const root = createRoot(installMinimalDom());
+    let control: ReturnType<typeof useDraftConfigControl>;
+    function Probe({ sessionId }: { sessionId: string | null }) {
+      control = useDraftConfigControl({
+        workspacePath,
+        sessionId,
+        sessionConfig: { mode: "build" },
+        agentStartupAllowed: false,
+        modelSelectionView: modelSelectionView(1, ["model"], "model"),
+      });
+      return null;
+    }
+    await act(async () => root.render(createElement(Probe, { sessionId: null })));
+    act(() => {
+      control!.promoteComposerDraft("created");
+      control!.updateComposerContent({ text: "typed after acceptance" });
+      control!.handleDraftSwitchMode("yolo");
+    });
+    await act(async () => root.render(createElement(Probe, { sessionId: "created" })));
+    expect(control!.composerDraft).toMatchObject({ text: "typed after acceptance", mode: "yolo" });
+    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")).toBeNull();
+    await act(async () => root.render(createElement(Probe, { sessionId: "other" })));
+    await act(async () => root.render(createElement(Probe, { sessionId: "created" })));
+    expect(control!.composerDraft).toMatchObject({ text: "typed after acceptance", mode: "build" });
+    act(() => root.unmount());
+  });
+
+  it("TD02/04 两次提交后重开空白页继承 B，重复 New Task 不保留空配置", async () => {
+    const workspacePath = "/text-only-regression";
+    const root = createRoot(installMinimalDom());
+    const view = modelSelectionView(1, ["A", "B"], "A");
+    let control: ReturnType<typeof useDraftConfigControl>;
+    function Probe({ sessionId }: { sessionId: string | null }) {
+      control = useDraftConfigControl({
+        workspacePath,
+        sessionId,
+        sessionConfig: { mode: "yolo", modelSelection: view.preferredSelection },
+        agentStartupAllowed: false,
+        modelSelectionView: view,
+      });
+      return null;
+    }
+    await act(async () => root.render(createElement(Probe, { sessionId: null })));
+    await act(async () => {
+      control!.handleDraftSwitchMode("yolo");
+      control!.handleDraftSelectModel("provider", "A");
+    });
+    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")).toBeNull();
+    act(() =>
+      captureComposerRecentSubmission(workspacePath, {
+        mode: "yolo",
+        modelSelection: control!.draftConfig.modelSelection!,
+      })(),
+    );
+    await act(async () => root.render(createElement(Probe, { sessionId: "session" })));
+    await act(async () => root.render(createElement(Probe, { sessionId: null })));
+    await act(async () => root.render(createElement(Probe, { sessionId: "session" })));
+    await act(async () => {
+      control!.handleDraftSwitchMode("build");
+      control!.handleDraftSelectModel("provider", "B");
+    });
+    act(() =>
+      captureComposerRecentSubmission(workspacePath, {
+        mode: "build",
+        modelSelection: control!.draftConfig.modelSelection!,
+      })(),
+    );
+    await act(async () => root.render(createElement(Probe, { sessionId: null })));
+    expect(control!.draftConfig).toMatchObject({ mode: "build", model: "B" });
+    act(() => control!.handleDraftSwitchMode("yolo"));
+    await act(async () => useQuinSessionStore.getState().startDraft(workspacePath));
+    expect(control!.draftConfig).toMatchObject({ mode: "build", model: "B" });
+    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")).toBeNull();
+    act(() => root.unmount());
+  });
+
+  it("发送乐观清空删除草稿；失败恢复原文，接纳后更新 Recent", async () => {
+    const workspacePath = "/send-lifecycle";
+    const root = createRoot(installMinimalDom());
+    const selection = { providerId: "provider", modelId: "model" };
+    let control: ReturnType<typeof useDraftConfigControl>;
+    function Probe() {
+      control = useDraftConfigControl({
+        workspacePath,
+        sessionId: null,
+        agentStartupAllowed: false,
+        modelSelectionView: modelSelectionView(1, ["model"], "model"),
+      });
+      return null;
+    }
+    await act(async () => root.render(createElement(Probe)));
+    act(() => {
+      control!.updateComposerContent({ text: "第一条" });
+      control!.handleDraftSwitchMode("yolo");
+    });
+    const submitted = control!.composerDraft;
+    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")).toMatchObject({
+      text: "第一条",
+      mode: "yolo",
+    });
+    // 发送：冻结 Submission 后乐观清空正文与记录。
+    act(() => control!.updateComposerContent({ text: "" }));
+    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")).toBeNull();
+    // 失败且未被后续编辑取代：恢复冻结的正文与配置。
+    act(() => control!.updateComposerContent(submitted));
+    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")).toMatchObject({
+      text: "第一条",
+      mode: "yolo",
+    });
+    // accepted：清空本次提交并更新 Recent；后续空白新任务继承该配置。
+    const acceptRecent = captureComposerRecentSubmission(workspacePath, {
+      mode: "yolo",
+      modelSelection: selection,
+    });
+    act(() => {
+      control!.updateComposerContent({ text: "" });
+      acceptRecent();
+    });
+    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")).toBeNull();
+    expect(
+      JSON.parse(window.localStorage.getItem(`quin-model-selection-recent-v1:${workspacePath}`)!),
+    ).toMatchObject({ modelSelection: selection, mode: "yolo" });
     act(() => root.unmount());
   });
 });

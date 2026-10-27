@@ -6,7 +6,9 @@ import { Worker } from "node:worker_threads";
 import { once } from "node:events";
 import { build } from "esbuild";
 import { afterEach, describe, expect, it } from "vitest";
+import { CRON_DEFAULT_GROUP_ID, OFF_PEAK_DEFAULT_GROUP_ID } from "@quin/shared";
 import { runTasksDatabaseMigrations } from "../src/session/tasksDatabase/migrations.js";
+import { TASK_GROUP_ADMISSIONS_MIGRATION_SQL } from "../src/session/tasksDatabase/task-group-admissions-v4.js";
 
 describe("DB109 App 库统一迁移", () => {
   const databases: DatabaseSync[] = [];
@@ -19,7 +21,7 @@ describe("DB109 App 库统一迁移", () => {
     for (const db of databases.splice(0)) db.close();
   });
 
-  it("DB109-02/03：任意 Repo 所需八张表一次创建，重开不改账本", () => {
+  it("DB109-02/03：任意 Repo 所需九张表一次创建，重开不改账本", () => {
     const db = open();
     runTasksDatabaseMigrations(db);
     const tables = db
@@ -29,6 +31,7 @@ describe("DB109 App 库统一迁移", () => {
       "automation_runs",
       "automations",
       "off_peak_tasks",
+      "task_group_admissions",
       "task_group_members",
       "task_group_view_node_orders",
       "task_group_workspace_bootstraps",
@@ -37,7 +40,7 @@ describe("DB109 App 库统一迁移", () => {
       "tasks_schema_migration",
     ]);
     const ledger = db.prepare("SELECT * FROM tasks_schema_migration").all();
-    expect(ledger).toHaveLength(3);
+    expect(ledger).toHaveLength(4);
     runTasksDatabaseMigrations(db);
     expect(db.prepare("SELECT * FROM tasks_schema_migration").all()).toEqual(ledger);
   });
@@ -138,6 +141,71 @@ describe("DB109 App 库统一迁移", () => {
         ?.model_selection,
     ).toBeNull();
     expect(db.prepare("SELECT * FROM tasks_schema_migration ORDER BY id").all()).toEqual(ledger);
+  });
+
+  it("D12：admission 账本迁移幂等，旧库升级只补登记不改整理事实", () => {
+    const db = open();
+    runTasksDatabaseMigrations(db);
+    // 回退成旧版账本：删掉 0004 记录与表，模拟尚未升级的库。
+    db.exec(
+      "DELETE FROM tasks_schema_migration WHERE id='0004_task_group_admissions'; DROP TABLE task_group_admissions;",
+    );
+    // 存量数据：仍在系统分组内的任务应登记 system_kind；已被用户移出的任务应登记 user_organized，
+    // 否则升级后的首次自愈会把它们重新拉回系统分组。
+    db.exec(`
+      INSERT INTO task_groups(group_id,title,color,created_at,updated_at) VALUES
+        ('quin-default-group-cron','cron','blue',1,1),
+        ('quin-default-group-off-peak','off-peak','purple',1,1);
+      INSERT INTO tasks(workspace_key,workspace_path,task_id,title,created_at,updated_at,cron_automation_id)
+        VALUES ('/ws','/ws','task-in-group','t',1,1,'auto-1'),
+               ('/ws','/ws','task-moved-out','t',1,1,'auto-2');
+      INSERT INTO tasks(workspace_key,workspace_path,task_id,title,created_at,updated_at,off_peak_task_id)
+        VALUES ('/ws','/ws','task-off-peak','t',1,1,'off-1');
+      INSERT INTO task_group_members(group_id,workspace_key,workspace_path,workspace_identity,task_id,sort_order,added_at,created_at,updated_at)
+        VALUES ('quin-default-group-cron','/ws','/ws',NULL,'task-in-group',1,1,1,1);
+    `);
+    runTasksDatabaseMigrations(db);
+    const rows = db
+      .prepare(
+        "SELECT task_id, group_id, system_kind, user_organized FROM task_group_admissions ORDER BY task_id",
+      )
+      .all();
+    expect(rows.map((row) => ({ ...row }))).toEqual([      {
+        task_id: "task-in-group",
+        group_id: "quin-default-group-cron",
+        system_kind: "cron",
+        user_organized: 0,
+      },
+      {
+        task_id: "task-moved-out",
+        group_id: null,
+        system_kind: "cron",
+        user_organized: 1,
+      },
+      {
+        task_id: "task-off-peak",
+        group_id: null,
+        system_kind: "off-peak",
+        user_organized: 1,
+      },
+    ]);
+    const ledger = db.prepare("SELECT * FROM tasks_schema_migration").all();
+    expect(ledger).toHaveLength(4);
+    // 重复执行既不重跑 SQL，也不改写已登记账本。
+    runTasksDatabaseMigrations(db);
+    expect(db.prepare("SELECT * FROM tasks_schema_migration").all()).toEqual(ledger);
+    expect(
+      db
+        .prepare(
+          "SELECT task_id, group_id, system_kind, user_organized FROM task_group_admissions ORDER BY task_id",
+        )
+        .all(),
+    ).toEqual(rows);
+  });
+
+  it("D12：迁移里的系统分组 id 与 shared 契约一致（冻结字面量不能漂移）", () => {
+    expect(TASK_GROUP_ADMISSIONS_MIGRATION_SQL).toContain(CRON_DEFAULT_GROUP_ID);
+    expect(TASK_GROUP_ADMISSIONS_MIGRATION_SQL).toContain(OFF_PEAK_DEFAULT_GROUP_ID);
   });
 
   it("DB109-05/07：SQL 故障不记成功，checksum 错误不重跑", () => {
@@ -257,7 +325,7 @@ describe("DB109 App 库统一迁移", () => {
       Atomics.store(new Int32Array(gate), 0, 1);
       Atomics.notify(new Int32Array(gate), 0);
       expect(await Promise.all(exits)).toEqual([[0], [0]]);
-      expect(db.prepare("SELECT * FROM tasks_schema_migration").all()).toHaveLength(3);
+      expect(db.prepare("SELECT * FROM tasks_schema_migration").all()).toHaveLength(4);
       expect(db.prepare("SELECT * FROM migration_probe").all()).toHaveLength(1);
       expect(db.prepare("PRAGMA integrity_check").get()?.integrity_check).toBe("ok");
     } finally {

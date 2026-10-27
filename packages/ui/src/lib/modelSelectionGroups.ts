@@ -50,6 +50,8 @@ export function buildRegistryModelSelectGroups(
         key: `registry-provider:${provider.providerId}`,
         label: accountPresentation?.label || provider.providerName?.trim() || provider.providerId,
         ...(accountPresentation?.labelBadge ? { labelBadge: accountPresentation.labelBadge } : {}),
+        // 合并模型菜单的供应商行展示品牌图标；非合并菜单不读取此字段。
+        ...(provider.config.logo ? { logo: provider.config.logo } : {}),
         ...(accountPresentation ? { directItems: true } : {}),
         items: provider.models.map(({ modelId, config }) => ({
           key: `registry-provider:${provider.providerId}:${modelId}`,

@@ -35,6 +35,7 @@ import type { V4InteractionRegistry } from "../quin-protocol-v4/interaction-regi
 import type { ConversationV4Gateway } from "../quin-protocol-v4/v4-gateway.js";
 import type { SessionResidentPool, SessionResidentPoolOptions } from "./session-resident-pool.js";
 import type { DynamicWorkflowMode } from "@quin/shared";
+import type { AppToolSearchMode } from "@quin/shared";
 
 export interface ParamsSchema<T> {
   parse(input: unknown): T;
@@ -98,6 +99,8 @@ export interface QuinProtocolSessionRecord {
   subagentRuntimeConfigEnabled?: boolean;
   memoryEnabled: boolean;
   nativeSearchEnhancementsEnabled: boolean;
+  /** Session 创建/冷恢复时冻结的工具搜索模式；子 Session 继承父值。 */
+  toolSearchMode: AppToolSearchMode;
   modelContextBudgetStrategy: QuinModelContextBudgetStrategy;
   createdAt: number;
   deliveryKind?: QuinDeliveryKind;

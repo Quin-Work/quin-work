@@ -1,10 +1,27 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, it, vi } from "vitest";
-import { prepareTasksIndexStorage } from "../src/session/tasksDatabase/startup.js";
+import {
+  prepareTasksIndexStorage,
+  type TasksStorageStartupOptions,
+} from "../src/session/tasksDatabase/startup.js";
 import { runTasksDatabaseMigrations } from "../src/session/tasksDatabase/migrations.js";
+
+/**
+ * 项目组织态迁移默认落到 ~/.quin/backup；单测必须指到库文件旁边的临时目录，
+ * 否则会在开发机真实的用户数据目录里留下备份。
+ */
+const prepareWithTempBackup = (
+  path: string,
+  onProgress: Parameters<typeof prepareTasksIndexStorage>[1],
+  options?: TasksStorageStartupOptions,
+) =>
+  prepareTasksIndexStorage(path, onProgress, {
+    backupDirectories: [join(dirname(path), "backup")],
+    ...options,
+  });
 
 it("prepares the same frozen ledger as the old runner and preserves completed data", async () => {
   const dir = await mkdtemp(join(tmpdir(), "quin-startup-"));
@@ -13,7 +30,7 @@ it("prepares the same frozen ledger as the old runner and preserves completed da
     runTasksDatabaseMigrations(expected);
     const path = join(dir, "tasks.sqlite");
     const phases: string[] = [];
-    await prepareTasksIndexStorage(path, (phase) => {
+    await prepareWithTempBackup(path, (phase) => {
       phases.push(phase);
     });
     const db = new DatabaseSync(path);
@@ -27,7 +44,7 @@ it("prepares the same frozen ledger as the old runner and preserves completed da
     } finally {
       db.close();
     }
-    await prepareTasksIndexStorage(path, () => {});
+    await prepareWithTempBackup(path, () => {});
     const reopened = new DatabaseSync(path);
     try {
       expect(reopened.prepare("SELECT value FROM preserved").get()?.value).toBe("user change");
@@ -66,7 +83,7 @@ it("retains the primary preparation failure when repository cleanup also fails",
     throw new Error("cleanup failed");
   });
   try {
-    await expect(prepareTasksIndexStorage(join(dir, "tasks.sqlite"), () => {})).rejects.toBe(
+    await expect(prepareWithTempBackup(join(dir, "tasks.sqlite"), () => {})).rejects.toBe(
       primary,
     );
   } finally {
@@ -81,7 +98,7 @@ it("SILENTDB-01/02: reports maintenance separately and no migration for a prepar
   const path = join(dir, "tasks.sqlite");
   try {
     const first: unknown[] = [];
-    await prepareTasksIndexStorage(path, (phase, migration) => first.push({ phase, migration }));
+    await prepareWithTempBackup(path, (phase, migration) => first.push({ phase, migration }));
     expect(
       (first.at(-1) as { migration: { lastAppliedMigrationId: unknown } }).migration
         .lastAppliedMigrationId,
@@ -94,17 +111,17 @@ it("SILENTDB-01/02: reports maintenance separately and no migration for a prepar
       expect.objectContaining({
         migration: {
           kind: "initialize",
-          executedCount: 3,
-          committedCount: 3,
+          executedCount: 4,
+          committedCount: 4,
           lastAppliedMigrationId: null,
         },
       }),
     );
     const second: { phase: string; migration: unknown }[] = [];
-    await prepareTasksIndexStorage(path, (phase, migration) => second.push({ phase, migration }));
+    await prepareWithTempBackup(path, (phase, migration) => second.push({ phase, migration }));
     expect(second.some((s) => s.phase === "migrating")).toBe(false);
     expect(second.at(-1)).toMatchObject({
-      migration: { lastAppliedMigrationId: "0003_official_glm_selection" },
+      migration: { lastAppliedMigrationId: "0004_task_group_admissions" },
     });
     expect(second.some((s) => s.phase === "maintaining")).toBe(true);
     expect(second).toContainEqual(
@@ -128,15 +145,15 @@ it("retains committed facts if closing the migration connection fails", async ()
   const states: { phase: string; migration: unknown }[] = [];
   try {
     await expect(
-      prepareTasksIndexStorage(join(dir, "tasks.sqlite"), (phase, migration) => {
+      prepareWithTempBackup(join(dir, "tasks.sqlite"), (phase, migration) => {
         states.push({ phase, migration });
       }),
     ).rejects.toBe(primary);
     expect(states.at(-1)).toMatchObject({
       migration: {
         kind: "initialize",
-        executedCount: 3,
-        committedCount: 3,
+        executedCount: 4,
+        committedCount: 4,
         lastAppliedMigrationId: null,
       },
     });
@@ -159,7 +176,7 @@ it("updates wait visibility after migration precheck even if journal setup alrea
     });
   const waits: unknown[] = [];
   try {
-    await prepareTasksIndexStorage(join(dir, "tasks.sqlite"), (phase, migration) => {
+    await prepareWithTempBackup(join(dir, "tasks.sqlite"), (phase, migration) => {
       if (phase === "waiting_for_lock") waits.push(migration?.kind);
     });
     expect(waits).toEqual([undefined, "initialize"]);
@@ -173,7 +190,7 @@ it("keeps the pre-upgrade task ledger ID after committing the remaining migratio
   const dir = await mkdtemp(join(tmpdir(), "quin-task-baseline-"));
   const path = join(dir, "tasks.sqlite");
   try {
-    await prepareTasksIndexStorage(path, () => {});
+    await prepareWithTempBackup(path, () => {});
     const db = new DatabaseSync(path);
     try {
       db.exec("DELETE FROM tasks_schema_migration WHERE id='0003_official_glm_selection'");
@@ -181,14 +198,15 @@ it("keeps the pre-upgrade task ledger ID after committing the remaining migratio
       db.close();
     }
     const states: unknown[] = [];
-    await prepareTasksIndexStorage(path, (phase, migration) => states.push({ phase, migration }));
+    await prepareWithTempBackup(path, (phase, migration) => states.push({ phase, migration }));
     expect(states.at(-1)).toMatchObject({
       phase: "ready",
       migration: {
         kind: "upgrade",
         executedCount: 1,
         committedCount: 1,
-        lastAppliedMigrationId: "0002_provider_selection",
+        // 只回退 0003 时账本里还剩 0004，升级前基线就是最后一个已应用版本。
+        lastAppliedMigrationId: "0004_task_group_admissions",
       },
     });
   } finally {

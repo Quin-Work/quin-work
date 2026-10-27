@@ -1,3 +1,4 @@
+import type { ToolSearchExecutionContext, ModelCallWrapper } from "@quin/contracts";
 import type { McpToolUiDescriptor } from "@quin/shared/mcp-apps";
 // ============================================================
 // Tool Types - Core tool types for registry and executor
@@ -66,6 +67,12 @@ import type {
 // -----------------------------------------------
 
 export interface ToolMetadata {
+  /** 由 ToolSearch 延迟暴露：未加载前只出现在目录与公告里。 */
+  shouldDefer?: boolean;
+  /** 强制常驻：即使其它规则命中 deferred 也不延迟。 */
+  alwaysLoad?: boolean;
+  /** 工具检索的额外关键词（仅用于 ToolSearch 打分）。 */
+  searchHint?: string;
   name: string;
   description?: string;
   modelInstructions?: readonly string[];
@@ -133,6 +140,8 @@ export interface BackgroundTaskControlPort {
 }
 
 export interface ToolExecutionContext {
+  /** 当前请求的 ToolSearch 决策快照；off 或缺省时 ToolSearch 不可执行。 */
+  toolSearch?: ToolSearchExecutionContext;
   toolCallId: string;
   /** 当前工具调用是否属于 automation 派发轮；写工具 handler 用它做最终权限校验。 */
   automationTurn?: boolean;
@@ -520,6 +529,8 @@ export interface ToolBatchResult {
 // -----------------------------------------------
 
 export interface ExecutableToolCall {
+  /** 模型原始调用是 DeferredToolCall 时记录包装身份；内部消费者只读目标 name/input。 */
+  modelCallWrapper?: ModelCallWrapper;
   id: string;
   name: string;
   input: unknown;

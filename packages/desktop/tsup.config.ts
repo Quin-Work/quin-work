@@ -189,6 +189,9 @@ function createDevReadyMarkerHook(target: "main" | "host" | "preload"): string {
 export default defineConfig([
   {
     name: "main",
+    // tsup 默认会把 node:sqlite 剥成 sqlite（后者不是合法包名），宿主启动即 ERR_MODULE_NOT_FOUND。
+    // 目标运行时是 Node 22，保留 node: 前缀即可。
+    removeNodeProtocol: false,
     entry: {
       "main/index": "src/main/index.ts",
       "main/browserWebmRecorder": "src/main/browserView/electronBrowserWebmRecorder.ts",
@@ -239,6 +242,7 @@ export default defineConfig([
   },
   {
     name: "preload",
+    removeNodeProtocol: false,
     entry: {
       "preload/embeddedBrowserJavaScriptDialog": "src/preload/embeddedBrowserJavaScriptDialog.ts",
       "preload/codingPlanWebview": "src/preload/codingPlanWebview.ts",
@@ -291,6 +295,7 @@ export default defineConfig([
   },
   {
     name: "host",
+    removeNodeProtocol: false,
     entry: {
       "host/index": "src/host/index.ts",
       "host/tasksStorageWorker": "src/host/tasksStorageWorker.ts",
@@ -326,6 +331,7 @@ export default defineConfig([
   },
   {
     name: "scheduler",
+    removeNodeProtocol: false,
     entry: { "scheduler/index": "src/scheduler/index.ts" },
     outDir: "out",
     format: "esm",

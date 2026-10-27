@@ -511,6 +511,7 @@ describe("remote workspace host service wiring", () => {
       await services.get(ISettingService).update({
         askUserQuestionAutoResolutionEnabled: false,
         nativeSearchEnhancementsEnabled: false,
+        toolSearchMode: "local",
         integratedTerminalShell: {
           mode: "shell",
           dialect: "git-bash",
@@ -539,6 +540,7 @@ describe("remote workspace host service wiring", () => {
               askUserQuestionAutoResolutionEnabled: false,
               nativeSearchEnhancementsEnabled: false,
               memoryEnabled: false,
+              toolSearchMode: "local",
               modelContextBudgetStrategy: "preflight-v1",
             },
           },
@@ -563,6 +565,7 @@ describe("remote workspace host service wiring", () => {
               askUserQuestionAutoResolutionEnabled: false,
               nativeSearchEnhancementsEnabled: false,
               memoryEnabled: false,
+              toolSearchMode: "local",
               modelContextBudgetStrategy: "preflight-v1",
               integratedTerminalShell: {
                 mode: "shell",
@@ -630,6 +633,7 @@ describe("remote workspace host service wiring", () => {
             askUserQuestionAutoResolutionEnabled: false,
             nativeSearchEnhancementsEnabled: false,
             memoryEnabled: false,
+            toolSearchMode: "off",
             modelContextBudgetStrategy: "preflight-v1",
           },
         },

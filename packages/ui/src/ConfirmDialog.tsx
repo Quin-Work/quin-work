@@ -149,16 +149,18 @@ export function ConfirmDialogHost() {
           >
             <Button
               type="button"
-              variant={compact ? "outline" : "secondary"}
-              size={"lg"}
+              variant={displayedRequest?.cancelVariant ?? (compact ? "outline" : "secondary")}
+              size={compact ? "sm" : "lg"}
               onClick={() => settleConfirmation(false)}
               className={cn(
-                "h-9 gap-3 px-4",
-                displayedRequest?.showKeyboardHints !== false && "justify-between sm:min-w-28",
+                compact ? "h-7 gap-2 px-3 text-ui-sm" : "h-9 gap-3 px-4",
+                !compact &&
+                  displayedRequest?.showKeyboardHints !== false &&
+                  "justify-between sm:min-w-28",
               )}
             >
               <span>{cancelLabel}</span>
-              {displayedRequest?.showKeyboardHints !== false ? (
+              {!compact && displayedRequest?.showKeyboardHints !== false ? (
                 <span className="font-mono text-ui-base text-foreground-subtle">esc</span>
               ) : null}
             </Button>
@@ -167,16 +169,18 @@ export function ConfirmDialogHost() {
               autoFocus
               // 普通确认沿用主按钮；仅显式声明 destructive 的不可恢复动作使用危险色。
               variant={displayedRequest?.confirmVariant ?? "default"}
-              size={"lg"}
+              size={compact ? "sm" : "lg"}
               data-testid={TID_CONFIRM_DIALOG_CONFIRM}
               onClick={handleConfirm}
               className={cn(
-                "h-9 gap-3 px-4",
-                displayedRequest?.showKeyboardHints !== false && "justify-between sm:min-w-32",
+                compact ? "h-7 gap-2 px-3 text-ui-sm" : "h-9 gap-3 px-4",
+                !compact &&
+                  displayedRequest?.showKeyboardHints !== false &&
+                  "justify-between sm:min-w-32",
               )}
             >
               <span>{confirmLabel}</span>
-              {displayedRequest?.showKeyboardHints !== false ? (
+              {!compact && displayedRequest?.showKeyboardHints !== false ? (
                 <span
                   className={
                     displayedRequest?.confirmVariant === "destructive"

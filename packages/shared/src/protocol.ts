@@ -13,6 +13,7 @@ import type { ImageSafetySettings } from "./image-safety-settings.js";
 import type { SandboxSettings } from "./sandbox.js";
 import type { VoiceAutoSendMode } from "./voice-settings.js";
 import type { BotNotificationSettings } from "./bot-notifications.js";
+import type { AppToolSearchMode } from "./app-runtime-preferences.js";
 
 // ── Domain types ──
 
@@ -446,6 +447,8 @@ export interface AppSettings {
   providerFamilyDomainMigrated?: boolean;
   /** 新建或冷恢复 Session 是否为 Bash 注入 bfs/ugrep 增强；默认启用。 */
   nativeSearchEnhancementsEnabled?: boolean;
+  /** 新建或冷恢复 Session 的工具搜索模式（auto 在 Quin 落到 local）；默认 off。 */
+  toolSearchMode?: AppToolSearchMode;
   /** 新建或冷恢复 Session 是否启用 Memory；默认关闭。 */
   memoryEnabled?: boolean;
   /** 记忆生命周期巡检间隔（小时）；0 = 关闭。巡检只出报告，不删除。 */
@@ -514,4 +517,9 @@ export interface AppSettings {
   quinEndpointOrigin?: string;
   /** 桌面宠物总开关；缺省 true（首次启动播放开箱登场）。 */
   desktopPetEnabled?: boolean;
+  /**
+   * 项目侧栏（project-sidebar）总开关；缺省 false。
+   * 关闭时完全走现有 WorkspaceSidebar，行为与布局零变化；开启时在该位置挂载项目侧栏。
+   */
+  projectSidebarEnabled?: boolean;
 }

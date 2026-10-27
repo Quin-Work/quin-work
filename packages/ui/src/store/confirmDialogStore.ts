@@ -10,6 +10,8 @@ export interface ConfirmDialogRequest {
   confirmLabel?: string;
   cancelLabel?: string;
   confirmVariant?: "default" | "destructive";
+  /** 取消按钮视觉；compact 任务确认用灰色实心，默认沿用 secondary/outline。 */
+  cancelVariant?: "secondary" | "outline";
   showCloseButton?: boolean;
   showKeyboardHints?: boolean;
   compact?: boolean;

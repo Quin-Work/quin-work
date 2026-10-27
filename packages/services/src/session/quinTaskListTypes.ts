@@ -108,6 +108,16 @@ export interface QuinGroupedTaskViewOrderInput {
     groupId: string;
     taskRefs: QuinGroupedTaskRef[];
   }>;
+  /**
+   * 草稿提升的创建回包：只落这里列出的 task 的首次位置，忽略整份视图快照。
+   * 迟到回包不得回放用户整理前的旧视图；同一 task 只接受第一次生效的创建回包。
+   * creationId 使用 renderer 的草稿 id（创建事件的唯一凭据）。
+   */
+  promotedPlacements?: Array<{
+    task: QuinGroupedTaskRef;
+    groupId: string | null;
+    creationId: string;
+  }>;
 }
 
 export interface QuinWorkspaceEventSubscriptionParams {

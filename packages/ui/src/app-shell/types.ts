@@ -158,6 +158,10 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   goBackShortcutLabel: string;
   goForwardShortcutLabel: string;
   toggleSidePaneShortcutLabel: string;
+  /** Side Pane 完整视图快捷键展示文案；缺省表示平台不提供入口（Web / 手机远控）。 */
+  toggleSidePaneFullViewShortcutLabel?: string;
+  /** Side Pane 完整视图 controller（docs/ui/side-pane-full-view.md）；缺省表示不支持。 */
+  sidePaneFullView?: import("@/side-pane-full-view/index.js").SidePaneFullViewController;
   canGoBack: boolean;
   canGoForward: boolean;
   canTaskNavBack: boolean;
@@ -258,6 +262,10 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   handleOpenWhiteboard: () => void;
   handleOpenDeveloperTools: () => void;
   handleOpenTerminalTab: () => void;
+  /** 打开文件浏览 tab（侧栏「查看文件」与消息里的目录链接都落到这里）；每次调用追加新 tab。 */
+  handleOpenWorkspaceFileTree: (
+    request: import("@/lib/workspaceSidePane.js").OpenWorkspaceFileTreeSideTabRequest,
+  ) => void;
   handleToggleGit: () => void;
   handleOpenGitReview: (sourceId?: GitChangeSourceId) => void;
   handleToggleSidePane: () => void;

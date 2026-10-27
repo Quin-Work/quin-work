@@ -143,6 +143,7 @@ describe("stageRelease", () => {
     distDir: string;
     workspaceNodeModulesDir: string;
     agentBundlePath: string;
+    bundledSkillsDir: string;
     nodeBinaryPath: string;
     outputDir: string;
   }> {
@@ -176,6 +177,15 @@ describe("stageRelease", () => {
       files: { "prebuilds/linux-x64/pty.node": "linux-binary" },
     });
 
+    const bundledSkillsDir = join(root, "bundled-skills");
+    await mkdir(join(bundledSkillsDir, "skills/dynamic-workflows"), { recursive: true });
+    await writeFile(join(bundledSkillsDir, "README.md"), "bundled skills", "utf8");
+    // 发布白名单之外的本地临时文件：不应进入发行包或组件归档。
+    await writeFile(join(bundledSkillsDir, "scratch.txt"), "local only", "utf8");
+    for (const name of ["SKILL.md", "patterns.md", "examples.md"]) {
+      await writeFile(join(bundledSkillsDir, "skills/dynamic-workflows", name), `fixture ${name}`, "utf8");
+    }
+
     const agentBundlePath = join(root, "quin.cjs");
     await writeFile(agentBundlePath, "// fake agent bundle\n", "utf8");
     const nodeBinaryPath = join(root, "node-binary");
@@ -187,7 +197,7 @@ describe("stageRelease", () => {
       node: "Copyright Node\nComplete runtime terms\n",
       nodeSource: '{"version":"22.16.0"}\n',
     };
-    return { distDir, workspaceNodeModulesDir, agentBundlePath, nodeBinaryPath, outputDir, notices };
+    return { distDir, workspaceNodeModulesDir, agentBundlePath, bundledSkillsDir, nodeBinaryPath, outputDir, notices };
   }
 
   async function writeFakeNativeTools(toolsDir: string, tools: Record<string, string>): Promise<void> {
@@ -405,6 +415,69 @@ describe("stageRelease", () => {
       "skill-creator",
     ]);
     expect(manifest.components?.some((component) => component.id === "official-plugins")).toBe(true);
+  });
+
+  it("bundled workflow skills ship in the agent component and affect its hash", async () => {
+    const fixture = await makeStageFixture();
+    const officialPluginsDir = join(await makeTempDir(), "packages");
+    await mkdir(join(officialPluginsDir, "quin-guide-plugin"), { recursive: true });
+    await writeFile(join(officialPluginsDir, "quin-guide-plugin", "README.md"), "guide", "utf8");
+    // 插件缓存里即使存在同名 bundled-skills 也不参与组装：技能包只从 Agent 源复制。
+    await mkdir(join(officialPluginsDir, "bundled-skills"), { recursive: true });
+    await writeFile(join(officialPluginsDir, "bundled-skills", "README.md"), "stale cached pack", "utf8");
+    const options = { target: "linux-x64" as const, appVersion: "9.9.9-test", archive: false, officialPluginsDir, ...fixture };
+
+    const staged = await stageRelease(options);
+    const stagedPackDir = join(staged.releaseDir, "runtime/packages/bundled-skills");
+    expect(await readFile(join(stagedPackDir, "README.md"), "utf8")).toBe("bundled skills");
+    for (const name of ["SKILL.md", "patterns.md", "examples.md"]) {
+      expect(await readFile(join(stagedPackDir, "skills/dynamic-workflows", name), "utf8")).toBe(`fixture ${name}`);
+    }
+    await expect(stat(join(stagedPackDir, "scratch.txt"))).rejects.toThrow();
+
+    const manifest = JSON.parse(await readFile(join(staged.releaseDir, "manifest.json"), "utf8")) as {
+      plugins: string[];
+      components: Array<{ id: string; sha256: string; paths: string[]; archivePath: string }>;
+    };
+    expect(manifest.plugins).toEqual(["quin-guide"]);
+    const agentComponent = manifest.components.find((entry) => entry.id === "agent-runtime");
+    expect(agentComponent?.paths).toContain("runtime/packages/bundled-skills");
+    const agentExtractDir = await makeTempDir();
+    await runTar(["-xf", join(fixture.outputDir, agentComponent?.archivePath ?? ""), "-C", agentExtractDir]);
+    expect(
+      await readFile(
+        join(agentExtractDir, "runtime/packages/bundled-skills/skills/dynamic-workflows/SKILL.md"),
+        "utf8",
+      ),
+    ).toBe("fixture SKILL.md");
+    await expect(stat(join(agentExtractDir, "runtime/packages/bundled-skills/scratch.txt"))).rejects.toThrow();
+
+    // 技能包只归 agent-runtime 交付，official-plugins 组件不能把它二次打包。
+    const pluginComponent = manifest.components.find((entry) => entry.id === "official-plugins");
+    const pluginExtractDir = await makeTempDir();
+    await runTar(["-xf", join(fixture.outputDir, pluginComponent?.archivePath ?? ""), "-C", pluginExtractDir]);
+    await expect(stat(join(pluginExtractDir, "runtime/packages/quin-guide-plugin"))).resolves.toBeTruthy();
+    await expect(stat(join(pluginExtractDir, "runtime/packages/bundled-skills"))).rejects.toThrow();
+
+    // 技能内容参与 agent-runtime 的内容哈希，但不影响 official-plugins。
+    await writeFile(join(fixture.bundledSkillsDir, "skills/dynamic-workflows/examples.md"), "updated example", "utf8");
+    const updated = await stageRelease(options);
+    const nextManifest = JSON.parse(await readFile(join(updated.releaseDir, "manifest.json"), "utf8")) as typeof manifest;
+    expect(nextManifest.components.find((entry) => entry.id === "agent-runtime")?.sha256).not.toBe(agentComponent?.sha256);
+    expect(nextManifest.components.find((entry) => entry.id === "official-plugins")?.sha256).toBe(pluginComponent?.sha256);
+  });
+
+  it.each(["SKILL.md", "patterns.md", "examples.md", "entire-pack"])("rejects missing bundled skill asset %s", async (missing) => {
+    const fixture = await makeStageFixture();
+    await rm(
+      missing === "entire-pack"
+        ? fixture.bundledSkillsDir
+        : join(fixture.bundledSkillsDir, "skills/dynamic-workflows", missing),
+      { recursive: true },
+    );
+    await expect(
+      stageRelease({ target: "linux-x64", appVersion: "9.9.9-test", archive: false, ...fixture }),
+    ).rejects.toThrow(/bundled skill/u);
   });
 
   it("removes stale component archives before restaging a target", async () => {

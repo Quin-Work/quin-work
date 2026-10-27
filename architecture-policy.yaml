@@ -172,6 +172,21 @@ modules:
     layers:
       app: "."
     owner: plugin
+  # 内置文档插件的查看面板共享运行时（documents / pdf / presentations / spreadsheets）。
+  # 上游以 managed 登记；Quin 的 maxFileLines 为 400，而查看器与面板单文件普遍 430-800 行，
+  # 先以 unmanaged 登记边界，避免用一长串行数例外掩盖治理口径。
+  - id: office-runtime
+    roots: [apps/quin-cli/packages/office-runtime]
+    managed: false
+    requires: []
+    publicEntrypoints:
+      [
+        apps/quin-cli/packages/office-runtime/index.ts,
+        apps/quin-cli/packages/office-runtime/contract.ts,
+      ]
+    layers:
+      app: "."
+    owner: plugin
   - id: plugin-sandbox
     roots:
       - packages/desktop/src/main/pluginSandbox
@@ -220,6 +235,10 @@ global:
   managedOnly: true
 
 exceptions:
+  - id: plugin-ui-managed-page-size
+    rule: max-file-lines
+    paths: [packages/ui/src/plugin-ui/adapters/pluginUiManagedPage.ts]
+    reason: 单页生命周期（准入、握手、工具流、执行态、回收）必须保持在同一闭包内；拆分会让启动/挂起时序出现两套 owner。
   - id: gen-ui-tweak-runtime-size
     rule: max-file-lines
     paths: [packages/desktop/src/renderer/src/plugin-sandbox/genUiTweakRuntime.js]

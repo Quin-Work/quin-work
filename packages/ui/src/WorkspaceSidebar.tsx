@@ -233,6 +233,7 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   onStartDraftInWorkspace,
   onOpenCodeViewer,
   onOpenBrowserUrl,
+  onOpenFileTreeInSidePane,
   fileTreeOpenRequest,
   onCreateTask,
   onCreateConversationTask,
@@ -287,6 +288,11 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   onStartDraftInWorkspace: (targetWorkspacePath: string, targetWorkspaceIdentity?: string) => void;
   onOpenCodeViewer?: (source: CodeViewerSource) => void;
   onOpenBrowserUrl?: (url: string) => void;
+  /**
+   * 文件浏览的首选落点：右侧面板 tab（支持多标签页，关闭/恢复/记忆沿用 side pane）。
+   * 缺席时退回侧栏内浮层——Web 远控/移动端没有面板宿主，浮层是唯一可行的形态。
+   */
+  onOpenFileTreeInSidePane?: (target: SidebarFileTreeTarget) => void;
   fileTreeOpenRequest?: SidebarFileTreeOpenRequest | null;
   onCreateTask: (request?: CreateTaskRequest) => void;
   onCreateConversationTask: () => void;
@@ -404,8 +410,41 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   const [archivedActionsContainer, setArchivedActionsContainer] = useState<HTMLDivElement | null>(
     null,
   );
-  const [isFileTreeOpen, setIsFileTreeOpen] = useState(false);
+  // 文件面板显隐按 workspace 持久化：同一目录在别的 Tab / 重启后恢复上次的展开状态。
+  // 偏好缺席时默认展开；但面板只在有 target 时才算打开，避免空面板盖住侧栏。
+  const fileManagerNavigationOpenByWorkspace = useQuinStore(
+    (state) => state.fileManagerNavigationOpenByWorkspace,
+  );
+  const setFileManagerNavigationOpen = useQuinStore((state) => state.setFileManagerNavigationOpen);
   const [fileTreeTarget, setFileTreeTarget] = useState<SidebarFileTreeTarget | null>(null);
+  const fileTreeWorkspaceKey = fileTreeTarget
+    ? buildTaskWorkspaceKey(fileTreeTarget.workspacePath, fileTreeTarget.workspaceIdentity)
+    : null;
+  const isFileTreeOpen =
+    fileTreeWorkspaceKey !== null &&
+    (fileManagerNavigationOpenByWorkspace[fileTreeWorkspaceKey] ?? true);
+  const setFileTreeOpen = useCallback(
+    (target: SidebarFileTreeTarget, open: boolean) => {
+      setFileManagerNavigationOpen(
+        buildTaskWorkspaceKey(target.workspacePath, target.workspaceIdentity),
+        open,
+      );
+    },
+    [setFileManagerNavigationOpen],
+  );
+  const openFileTree = useCallback(
+    (target: SidebarFileTreeTarget) => {
+      // 文件浏览优先落成右侧面板 tab：多标签页、与其它 pane 并排，跟随 side pane 的
+      // 关闭/恢复/记忆机制。没有面板宿主的壳层（Web 远控/移动端）继续用侧栏内浮层。
+      if (onOpenFileTreeInSidePane) {
+        onOpenFileTreeInSidePane(target);
+        return;
+      }
+      setFileTreeTarget(target);
+      setFileTreeOpen(target, true);
+    },
+    [onOpenFileTreeInSidePane, setFileTreeOpen],
+  );
   const [groupedStickyHeader, setGroupedStickyHeader] = useState<ReactNode | null>(null);
   const [taskOrganizeBy, setTaskOrganizeBy] = useState<TaskOrganizeBy>(
     () => readSidebarTaskPreferences().organizeBy,
@@ -595,9 +634,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
     if (!fileTreeOpenRequest) {
       return;
     }
-    setFileTreeTarget(fileTreeOpenRequest.target);
-    setIsFileTreeOpen(true);
-  }, [fileTreeOpenRequest]);
+    // 外部请求打开文件树：目标 workspace 的偏好同步写成展开，读写在同一份 store 里。
+    openFileTree(fileTreeOpenRequest.target);
+  }, [fileTreeOpenRequest, openFileTree]);
   useEffect(() => {
     onFileTreeOpenChange?.(isFileTreeOpen);
   }, [isFileTreeOpen, onFileTreeOpenChange]);
@@ -734,10 +773,12 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
       increaseWorkspaceTaskVisibleLimit(current, workspaceKey),
     );
   }, []);
-  const handleOpenWorkspaceFileTree = useCallback((target: SidebarFileTreeTarget) => {
-    setFileTreeTarget(target);
-    setIsFileTreeOpen(true);
-  }, []);
+  const handleOpenWorkspaceFileTree = useCallback(
+    (target: SidebarFileTreeTarget) => {
+      openFileTree(target);
+    },
+    [openFileTree],
+  );
   const mobileMissingTaskRefreshRef = useRef<string | null>(null);
   useEffect(() => {
     const mobileViewState = webRemoteControlStatus.mobileViewState;
@@ -1595,8 +1636,7 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
                   mobileActiveTaskKey={mobileActiveTaskKey}
                   onSelectTask={handleTaskRowSelect}
                   onOpenFileTree={(target) => {
-                    setFileTreeTarget(target);
-                    setIsFileTreeOpen(true);
+                    openFileTree(target);
                   }}
                 />
               ) : null}
@@ -1654,8 +1694,7 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
                     onSelectTask={onSelectTask}
                     onCreateTask={onCreateTask}
                     onOpenFileTree={(target) => {
-                      setFileTreeTarget(target);
-                      setIsFileTreeOpen(true);
+                      openFileTree(target);
                     }}
                     onCreateGroupActionChange={handleCreateGroupActionChange}
                     onCreateDraftTaskActionChange={handleCreateDraftTaskActionChange}
@@ -1937,7 +1976,9 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
               temporaryExternalDirectory={fileTreeTarget.temporaryExternalDirectory}
               canOpenLocalFileManager={isDesktop}
               activePreviewPath={activePreviewPath}
-              onClose={() => setIsFileTreeOpen(false)}
+              onClose={() => {
+                setFileTreeOpen(fileTreeTarget, false);
+              }}
               onOpenBrowserUrl={isDesktop ? onOpenBrowserUrl : undefined}
               onOpenPreview={(source) => {
                 // 文件树可以查看非当前 workspace 的文件。

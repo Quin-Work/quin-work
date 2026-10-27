@@ -221,7 +221,7 @@ export function createDesktopPlatform(options: {
       window.quin.acknowledgePostUpdateReleaseNotes(version),
     skipUpdateVersion: (version) => window.quin.skipUpdateVersion?.(version) ?? Promise.resolve(),
     quitAndInstallUpdate: () => window.quin.quitAndInstallUpdate(),
-    getInstalledEditors: () => window.quin.getInstalledEditors(),
+    getInstalledEditors: (filePath) => window.quin.getInstalledEditors(filePath),
     getApplicationIcon: (bundleId) =>
       window.quin.getApplicationIcon?.(bundleId) ?? Promise.resolve(null),
     openInEditor: (editorId, path, editorOptions) =>

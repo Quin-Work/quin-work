@@ -99,6 +99,8 @@ const browserUseRequiredRuntimePaths = [
   "skills/control-browser/SKILL.md",
   "skills/web-gui-tester/SKILL.md",
 ];
+// 文档插件查看面板的构建产物（office-runtime 输出到各插件 dist/）。
+const officeViewerRuntimePaths = ["dist/server.mjs", "dist/ui/assets.json", "dist/ui/panel.html"];
 const remoteOfficialPluginPackages = [
   {
     packageName: "@quin/android-emulator-plugin",
@@ -111,7 +113,11 @@ const remoteOfficialPluginPackages = [
   {
     packageName: "@quin/documents-plugin",
     relativePath: "apps/quin-cli/packages/documents-plugin",
-    requiresRuntime: false,
+    // 0.2.0 起带查看面板：远端资产合同要求 office-runtime 构建出的 server 与面板资源。
+    requiresRuntime: true,
+    requiredRuntimePaths: officeViewerRuntimePaths,
+    requiredSeedPaths: ["skills/docx-viewer/SKILL.md"],
+    runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/documents-plugin",
   },
   {
@@ -123,19 +129,28 @@ const remoteOfficialPluginPackages = [
   {
     packageName: "@quin/pdf-plugin",
     relativePath: "apps/quin-cli/packages/pdf-plugin",
-    requiresRuntime: false,
+    requiresRuntime: true,
+    requiredRuntimePaths: officeViewerRuntimePaths,
+    requiredSeedPaths: ["skills/pdf-viewer/SKILL.md"],
+    runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/pdf-plugin",
   },
   {
     packageName: "@quin/presentations-plugin",
     relativePath: "apps/quin-cli/packages/presentations-plugin",
-    requiresRuntime: false,
+    requiresRuntime: true,
+    requiredRuntimePaths: officeViewerRuntimePaths,
+    requiredSeedPaths: ["skills/pptx-viewer/SKILL.md"],
+    runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/presentations-plugin",
   },
   {
     packageName: "@quin/spreadsheets-plugin",
     relativePath: "apps/quin-cli/packages/spreadsheets-plugin",
-    requiresRuntime: false,
+    requiresRuntime: true,
+    requiredRuntimePaths: officeViewerRuntimePaths,
+    requiredSeedPaths: ["skills/xlsx-viewer/SKILL.md"],
+    runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/spreadsheets-plugin",
   },
   {
@@ -585,10 +600,13 @@ function buildRemoteOfficialPluginRuntimeForBootstrap(plugin) {
   // 官方插件 runtime 只在 stage 资源时需要，这里用当前 Node 执行等价构建，避免再嵌套 pnpm/tsc shim。
   // browser-use 的 MCP server 与 browser-client 必须来自同一次构建；只凭旧 server.js 判定可复用
   // 会让远端资源混入陈旧或缺失的 client，因此 bootstrap 模式下对该插件无条件重建。
-  runCommand(process.execPath, ["../../node_modules/typescript/bin/tsc"], {
-    cwd: pluginRoot,
-    env: process.env,
-  });
+  // 文档插件没有自己的 tsconfig（源码在 office-runtime），直接跑 tsc 会因找不到工程配置失败。
+  if (existsSync(join(pluginRoot, "tsconfig.json"))) {
+    runCommand(process.execPath, ["../../node_modules/typescript/bin/tsc"], {
+      cwd: pluginRoot,
+      env: process.env,
+    });
+  }
   runCommand(process.execPath, [plugin.runtimeBuildScript], {
     cwd: pluginRoot,
     env: process.env,

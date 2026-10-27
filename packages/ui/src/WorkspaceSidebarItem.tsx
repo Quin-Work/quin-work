@@ -89,6 +89,7 @@ import {
 } from "@/lib/workspaceRemovalSafety.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { toast } from "@/components/ui/toast.js";
+import { removeDeletedTaskFromCaches } from "@/lib/taskListMetaSync.js";
 
 export type SortableBindings = Pick<ReturnType<typeof useSortable>, "attributes" | "listeners">;
 
@@ -670,6 +671,39 @@ export const WorkspaceSidebarItem = memo(function WorkspaceSidebarItem({
     ],
   );
 
+  const handleDeleteTask = useCallback(
+    (taskId: string) => {
+      if (readOnlyReason) {
+        return;
+      }
+
+      // 永久删除不可恢复：先落库成功，再动本地缓存，避免请求失败时任务从列表里凭空消失。
+      void quinTaskService
+        .deleteTask({
+          taskId,
+          workspacePath: tab.workspacePath,
+          ...(tab.workspaceIdentity ? { workspaceIdentity: tab.workspaceIdentity } : {}),
+        })
+        .then(() => {
+          removeDeletedTaskFromCaches({
+            workspacePath: tab.workspacePath,
+            workspaceIdentity: tab.workspaceIdentity,
+            taskId,
+          });
+        })
+        .catch((error) => {
+          logger.warn("[WorkspaceSidebarItem] 永久删除任务失败", {
+            workspacePath: tab.workspacePath,
+            workspaceIdentity: tab.workspaceIdentity,
+            taskId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+          toast(intl.formatMessage({ id: "taskList.deleteFailed" }));
+        });
+    },
+    [intl, quinTaskService, readOnlyReason, tab.workspaceIdentity, tab.workspacePath],
+  );
+
   const handleSetTaskUnread = useCallback(
     async (taskId: string, unread: boolean) => {
       if (readOnlyReason) {
@@ -1139,6 +1173,7 @@ export const WorkspaceSidebarItem = memo(function WorkspaceSidebarItem({
             onRenameTask={handleRenameTask}
             onSetTaskPinned={handleSetTaskPinned}
             onArchiveTask={handleArchiveTask}
+            onDeleteTask={handleDeleteTask}
             onSetTaskUnread={handleSetTaskUnread}
             readOnlyReason={readOnlyReason}
           />

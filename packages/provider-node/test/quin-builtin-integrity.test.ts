@@ -298,6 +298,53 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         supportsAudio: true,
       });
 
+      // MiMo 两张模板共用图标与模型规则，但 Base URL 与成员各自独立；
+      // 按量 API 保留 V2.5 成员供旧选择继续解析，Token Plan 只提供 V2.6。
+      const mimoApi = snapshot.providerTemplates?.get("xiaomi-mimo")?.config;
+      expect(mimoApi?.api?.baseUrl).toBe("https://api.xiaomimimo.com/anthropic");
+      expect(mimoApi?.builtinModelIds).toEqual([
+        "mimo-v2.6-pro",
+        "mimo-v2.6-flash",
+        "mimo-v2.5-pro",
+        "mimo-v2.5",
+      ]);
+      const mimoTokenPlan = snapshot.providerTemplates?.get("xiaomi-mimo-token-plan")?.config;
+      expect(mimoTokenPlan?.api).toMatchObject({
+        type: "anthropic-messages",
+        baseUrl: "https://token-plan-cn.xiaomimimo.com/anthropic",
+      });
+      expect(mimoTokenPlan?.builtinModelIds).toEqual(["mimo-v2.6-pro", "mimo-v2.6-flash"]);
+
+      const mimo26 = snapshot.models.resolve({
+        providerId: "personal-mimo",
+        templateId: "xiaomi-mimo-token-plan",
+        modelId: "mimo-v2.6-pro",
+        apiType: "anthropic-messages",
+        baseUrl: "https://token-plan-cn.xiaomimimo.com/anthropic",
+      });
+      expect(mimo26.enabled).toBe(true);
+      expect(mimo26.properties?.toJSON()).toMatchObject({
+        contextWindow: 1_000_000,
+        inputFormat: {
+          supportsText: true,
+          supportsImage: true,
+          supportsVideo: true,
+          supportsAudio: true,
+        },
+      });
+      expect(mimo26.optionSpecs?.maxOutputTokens?.max).toBe(131_072);
+      expect(mimo26.optionSpecs?.reasoningLevel?.values).toEqual(["disabled", "enabled"]);
+      const mimo26Maps = compileModelOptionMaps({
+        reasoningLevel: { map: mimo26.optionSpecs!.reasoningLevel!.map! },
+        maxOutputTokens: { map: '{"max_tokens": maxOutputTokens}' },
+      });
+      for (const reasoningLevel of ["disabled", "enabled"]) {
+        expect(mimo26Maps.apply({}, { reasoningLevel, maxOutputTokens: 1000 })).toMatchObject({
+          thinking: { type: reasoningLevel },
+          max_tokens: 1000,
+        });
+      }
+
       const kimiCode = resolve(
         "moonshot-kimi",
         "kimi-k2.7-code",
@@ -562,6 +609,7 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         "qwen-alibaba-model-studio-cn",
         "qwen-alibaba-model-studio-intl",
         "xiaomi-mimo",
+        "xiaomi-mimo-token-plan",
         "openai",
         "anthropic",
         "xai",
@@ -1045,6 +1093,8 @@ describe("Quin Work Built-in Provider Config 完整性", () => {
         "template:qwen-alibaba-model-studio-cn",
         "template:qwen-alibaba-model-studio-intl",
         "template:xiaomi-mimo",
+        // Token Plan 与按量 API 共用 xiaomi-mimo 图标与模型规则，但地址、成员各自独立。
+        "template:xiaomi-mimo-token-plan",
         "template:openai",
         "template:anthropic",
         "template:xai",

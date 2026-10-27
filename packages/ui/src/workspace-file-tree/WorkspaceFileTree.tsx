@@ -14,6 +14,7 @@ import {
   Ellipsis,
   FolderOpen,
   GitCommitVertical,
+  PanelLeftClose,
   RefreshCw,
   Search,
   X,
@@ -93,6 +94,8 @@ export function WorkspaceFileTree({
   revealPath,
   temporaryExternalDirectory = false,
   canOpenLocalFileManager = false,
+  showBackButton = true,
+  sidePaneHeader = false,
   activePreviewPath,
   onClose,
   onOpenBrowserUrl,
@@ -647,21 +650,41 @@ export function WorkspaceFileTree({
       className="flex h-full min-h-0 flex-col text-foreground"
       data-testid={TID_WORKSPACE_FILE_TREE_PANEL}
     >
-      <div className="px-2 pb-3 pt-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="lg"
-          className="w-full justify-start gap-2 rounded-xl px-2.5 text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
-          onClick={onClose}
-        >
-          <ArrowLeft className="size-4 shrink-0" />
-          <span className="min-w-0 truncate">
-            {intl.formatMessage({ id: "workspaceFileTree.backToTasks" })}
+      {sidePaneHeader ? (
+        <div className="flex h-10 shrink-0 items-center gap-2 px-2 pt-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="size-7 rounded-md bg-surface text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
+            onClick={onClose}
+            aria-label={intl.formatMessage({ id: "workspaceFileTree.collapseNavigation" })}
+            title={intl.formatMessage({ id: "workspaceFileTree.collapseNavigation" })}
+          >
+            <PanelLeftClose className="size-4" />
+          </Button>
+          <span aria-hidden="true" className="h-4 w-px bg-border" />
+          <span className="min-w-0 truncate text-ui-base font-medium text-foreground">
+            {intl.formatMessage({ id: "fileManager.title" })}
           </span>
-        </Button>
-      </div>
-      <div className="flex shrink-0 items-center px-2 pb-2">
+        </div>
+      ) : showBackButton ? (
+        <div className="px-2 pb-3 pt-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            className="w-full justify-start gap-2 rounded-xl px-2.5 text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
+            onClick={onClose}
+          >
+            <ArrowLeft className="size-4 shrink-0" />
+            <span className="min-w-0 truncate">
+              {intl.formatMessage({ id: "workspaceFileTree.backToTasks" })}
+            </span>
+          </Button>
+        </div>
+      ) : null}
+      <div className={cn("flex shrink-0 items-center px-2 pb-2", sidePaneHeader && "pt-1")}>
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 text-foreground-subtlest" />
           <Input

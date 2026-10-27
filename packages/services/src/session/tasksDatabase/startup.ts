@@ -1,6 +1,6 @@
-import type { DatabaseMigrationFacts } from "@quin/shared";
+import type { AppSettings, DatabaseMigrationFacts } from "@quin/shared";
 import { mkdir } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 // 与既有 Repo 一致：避免构建器把 node:sqlite 改写成不存在的 npm sqlite 包。
 const { DatabaseSync } = createRequire(import.meta.url)(
@@ -9,6 +9,8 @@ const { DatabaseSync } = createRequire(import.meta.url)(
 import { TaskIndexRepo } from "#src/session/taskIndexRepo.js";
 import { AutomationRepo } from "#src/session/automationRepo.js";
 import { OffPeakTaskRepo } from "#src/session/offPeakTaskRepo.js";
+import { projectStorage } from "#src/project-storage/index.js";
+import { getQuinDataRootDir } from "#src/paths.js";
 import {
   runTasksDatabaseMigrations,
   inspectTasksMigrationKind,
@@ -27,10 +29,55 @@ export type TasksStoragePhase =
   | "ready";
 const LOCK_WAIT_MS = 60 * 60_000;
 
+/** 项目组织态迁移的注入点；缺省值只在真正启动时展开，测试可整体替换。 */
+export interface TasksStorageStartupOptions {
+  /** 迁移备份落点；空数组会让 runner 直接拒绝，必须由调用方给足。 */
+  backupDirectories?: readonly string[];
+  /** 本机稳定标识；本地桌面固定 "local"，远端镜像才另填 Host 身份。 */
+  hostId?: string;
+  settings?: Pick<AppSettings, "lastWorkspaceSession" | "recentProjects">;
+  warn?: (message: string, details?: Record<string, unknown>) => void;
+}
+
+/** ~/.quin/backup：与 storageCatalog 的 backups 分类同义，runner 自行建档并只保留最新一份。 */
+export function getProjectMigrationBackupDirectories(): readonly string[] {
+  return [join(getQuinDataRootDir(), "backup")];
+}
+
+/**
+ * 项目组织态迁移：独立账本（schema_migration 的 0005-0007），与任务库 0001-0004 的
+ * tasks_schema_migration 事务完全分离。任意一步失败都向上抛，避免出现"任务库已提交、
+ * 项目组织态半迁移"的启动态。
+ */
+async function migrateProjectOrganization(
+  path: string,
+  options: TasksStorageStartupOptions,
+): Promise<void> {
+  const db = new DatabaseSync(path);
+  try {
+    db.exec("PRAGMA busy_timeout = 5000");
+    db.exec("PRAGMA foreign_keys = ON");
+    await projectStorage.migrate(db, {
+      hostId: options.hostId ?? "local",
+      backupDirectories: options.backupDirectories ?? getProjectMigrationBackupDirectories(),
+      settings: options.settings,
+      warn: options.warn,
+    });
+  } finally {
+    // 不在 finally 里直接抛 close 失败：迁移异常才是首因，不能被关闭错误盖掉。
+    try {
+      db.close();
+    } catch {
+      /* 迁移结果已随原异常或正常返回决定，close 失败不改变结论。 */
+    }
+  }
+}
+
 /** 由 Host Worker 调用，SQL 和迁移后修复与旧 Repo 共用，只有获取写锁异步等待。 */
 export async function prepareTasksIndexStorage(
   path: string,
   onProgress: (phase: TasksStoragePhase, migration?: DatabaseMigrationFacts) => void,
+  options: TasksStorageStartupOptions = {},
 ): Promise<void> {
   // 回调拿到的是当时事实，不共享后续执行会继续递增的内部对象。
   const report = (phase: TasksStoragePhase, migration?: DatabaseMigrationFacts) =>
@@ -100,6 +147,8 @@ export async function prepareTasksIndexStorage(
   }
   if (closeError !== undefined) throw closeError;
   markTasksStorageMigrated(path);
+  // 0001-0004 已提交；项目组织态走自己的账本与事务，失败在此中止启动（不吞错）。
+  await migrateProjectOrganization(path, options);
   const repos = [
     new TaskIndexRepo(path, LOCK_WAIT_MS),
     new AutomationRepo(path, LOCK_WAIT_MS),

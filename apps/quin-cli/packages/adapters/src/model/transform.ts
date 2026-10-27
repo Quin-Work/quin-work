@@ -192,6 +192,13 @@ function contentBlockToAiSdkToolResultParts(
     case "text":
       return block.text.length > 0 ? [{ type: "text", text: block.text }] : [];
 
+    case "tool_reference":
+      // Quin 只实现 local：工具引用应在 core 的请求投影里展开成定义文本，绝不到达 provider。
+      throw new AiSdkModelAdapterError(
+        ModelErrorCode.InvalidModelRequest,
+        "Tool references require native ToolSearch, which Quin does not support",
+      );
+
     case "reasoning":
       return [];
 
@@ -296,6 +303,12 @@ function contentBlockToAiSdkAssistantParts(
   options: AiSdkAssistantTransformOptions,
 ): AiSdkAssistantContentPart[] {
   switch (block.type) {
+    case "tool_reference":
+      throw new AiSdkModelAdapterError(
+        ModelErrorCode.InvalidModelRequest,
+        "Tool references must appear inside tool results",
+      );
+
     case "text":
       return block.text.length > 0 ? [{ type: "text", text: block.text }] : [];
 
@@ -405,6 +418,12 @@ function contentBlockToAiSdkUserParts(
   options: AiSdkMessageTransformOptions,
 ): Extract<AiSdkUserContent, unknown[]> {
   switch (block.type) {
+    case "tool_reference":
+      throw new AiSdkModelAdapterError(
+        ModelErrorCode.InvalidModelRequest,
+        "Tool references must appear inside tool results",
+      );
+
     case "text":
       return block.text.length > 0 ? [{ type: "text", text: block.text }] : [];
 

@@ -224,6 +224,9 @@ export interface QuinAgentRuntimeLifecycleEvent extends QuinAgentWorkspaceTarget
 
 export type QuinAgentCuaPermissionObservation = CuaPermissionObservation & QuinAgentWorkspaceTarget;
 
+export type QuinAgentPluginUiToolResult =
+  import("@quin/shared/mcp-apps").PluginUiToolResultNotification & QuinAgentWorkspaceTarget;
+
 export interface QuinAgentCreateSessionParams extends QuinAgentWorkspaceTarget {
   sessionId?: string;
   sessionTraceId?: TraceId;
@@ -979,6 +982,8 @@ export interface IQuinAgentService {
   ): Event<ConversationActivityFact>;
   /** 当前窗口全部本地 live task 的 CUA 权限观察；历史、远程与 replayable 不在此事件面。 */
   onDynamicCuaPermissionObservation(): Event<QuinAgentCuaPermissionObservation>;
+  /** 本地桌面窗口创建插件页面；不依赖 conversation 订阅，不用于历史回放。 */
+  onDynamicPluginUiToolResult(): Event<QuinAgentPluginUiToolResult>;
   // ── sessions-index 通道（列表活性）──
   subscribeSessionsIndexV4(
     params: QuinAgentSessionsIndexSubscribeParams,

@@ -192,6 +192,9 @@ vi.mock("@/store/StoreProvider.js", () => ({
       setUser: mockSetUser,
       setOAuthError: mockSetOAuthError,
     }),
+  // 容错版：测试未注入真实 store 时按默认值降级（与真实实现的无 Provider 分支一致）。
+  useQuinStoreWithDefault: (_selector: (state: unknown) => unknown, defaultValue: unknown) =>
+    defaultValue,
 }));
 
 vi.mock("@/store/quinSessionStore.js", () => ({

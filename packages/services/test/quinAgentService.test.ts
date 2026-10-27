@@ -2032,12 +2032,14 @@ describe("createQuinAgentService", () => {
           askUserQuestionAutoResolutionEnabled: false,
           nativeSearchEnhancementsEnabled: false,
           memoryEnabled: false,
+          toolSearchMode: "local" as const,
         })),
         expectedResult: {
           askUserQuestionAutoResolutionEnabled: false,
           nativeSearchEnhancementsEnabled: false,
           subagentRuntimeConfigEnabled: false,
           memoryEnabled: false,
+          toolSearchMode: "local",
           modelContextBudgetStrategy: "preflight-v1" as const,
         },
         expectedResolverCalls: 1,
@@ -2049,6 +2051,7 @@ describe("createQuinAgentService", () => {
           nativeSearchEnhancementsEnabled: true,
           subagentRuntimeConfigEnabled: false,
           memoryEnabled: false,
+          toolSearchMode: "off",
           modelContextBudgetStrategy: "preflight-v1" as const,
         },
         expectedResolverCalls: 0,
@@ -2105,6 +2108,7 @@ describe("createQuinAgentService", () => {
                   nativeSearchEnhancementsEnabled: boolean;
                   subagentRuntimeConfigEnabled: boolean;
                   memoryEnabled: boolean;
+                  toolSearchMode: "auto" | "local" | "off";
                   modelContextBudgetStrategy: "legacy" | "preflight-v1";
                 };
               },

@@ -1,6 +1,6 @@
 import type { EditorInfo } from "@quin/shared";
 import { ChevronDownIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import type { MessageFileLinkTarget } from "@/components/ai-elements/message.js";
@@ -71,6 +71,18 @@ export function OpenSplitButton({
   const [editors, setEditors] = useState<EditorInfo[]>([]);
   const [editorsLoaded, setEditorsLoaded] = useState(false);
   const [loadingEditors, setLoadingEditors] = useState(false);
+  const filePath = target.type === "file" ? target.path : undefined;
+  const editorRequest = useRef(0);
+  useEffect(() => {
+    setEditors([]);
+    setEditorsLoaded(false);
+    setLoadingEditors(false);
+    // 卡片虚拟行重用时旧目标的异步应用结果不能覆盖新目标。
+    editorRequest.current += 1;
+    return () => {
+      editorRequest.current += 1;
+    };
+  }, [filePath]);
   const sortedEditors = useMemo(
     () =>
       isRemoteSource && !openInEditorRemoteTarget
@@ -105,16 +117,27 @@ export function OpenSplitButton({
     }
 
     setLoadingEditors(true);
+    const request = ++editorRequest.current;
     try {
-      setEditors(await platform.getInstalledEditors());
+      // 文件卡片按当前文件扩展名追加已安装的阅读器；无路径语义不变。
+      const result = await platform.getInstalledEditors(target.path);
+      if (request !== editorRequest.current) {
+        return;
+      }
+      setEditors(result);
       setEditorsLoaded(true);
     } catch (error) {
+      if (request !== editorRequest.current) {
+        return;
+      }
       logger.warn("[OpenSplitButton] 获取第三方打开方式失败", {
         path: target.path,
         error: error instanceof Error ? error.message : String(error),
       });
     } finally {
-      setLoadingEditors(false);
+      if (request === editorRequest.current) {
+        setLoadingEditors(false);
+      }
     }
   }, [editorsLoaded, loadingEditors, platform, target]);
 

@@ -25,6 +25,7 @@ import {
   openWhiteboardSidePane,
   openModelTrajectorySidePane,
   openTerminalSidePane,
+  openWorkspaceFileTreeSidePane,
   openSubagentSessionSidePane,
   openSubagentDirectorySidePane,
   openSelectionSideChatPane,
@@ -73,6 +74,7 @@ import {
   type OpenScopedWorkflowActorSessionSideTabRequest,
   type OpenScopedWorkflowArtifactSideTabRequest,
   type OpenScopedWorkflowWorkspaceSideTabRequest,
+  type OpenWorkspaceFileTreeSideTabRequest,
   type WorkspaceSidePaneState,
   type WorkspaceSidePaneTab,
 } from "@/lib/workspaceSidePane.js";
@@ -847,6 +849,26 @@ export function useAppPanels(options: {
       return next;
     });
   }, [commitOpenedSidePaneState, revealSidePaneForCurrentOwner, workspaceAbsPath]);
+
+  /**
+   * 打开文件浏览 tab（侧栏「查看文件」与消息里的目录链接都落到这里）。
+   *
+   * 每次调用都是一个新 tab：多标签页对照是这次改造的目标，所以不复用已有 tab。
+   * 归属与 workspace scope 由 `commitOpenedSidePaneState` 统一冻结。
+   */
+  const handleOpenWorkspaceFileTree = useCallback(
+    (request: OpenWorkspaceFileTreeSideTabRequest) => {
+      revealSidePaneForCurrentOwner();
+      commitOpenedSidePaneState((current) => {
+        const next = openWorkspaceFileTreeSidePane(current, request);
+        logger.info(
+          `[App] 打开右侧面板 mode=workspace-file-tree workspace=${request.workspacePath} tabs=${next.tabs.length}`,
+        );
+        return next;
+      });
+    },
+    [commitOpenedSidePaneState, revealSidePaneForCurrentOwner],
+  );
 
   const handleOpenTerminalTab = useCallback(() => {
     if (isOfficeMode) return;
@@ -1670,6 +1692,7 @@ export function useAppPanels(options: {
     handleOpenWhiteboard,
     handleOpenDeveloperTools,
     handleOpenTerminalTab,
+    handleOpenWorkspaceFileTree,
     handleOpenModelTrajectory,
     handleOpenSubagentSession,
     handleOpenBackgroundBash,

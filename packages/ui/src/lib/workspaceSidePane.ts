@@ -7,6 +7,7 @@ import {
 import type { PluginUiSidePaneTab } from "@/plugin-ui/contract.js";
 import { inferMediaPreview, isPptxPreviewPath, type CodeViewerSource } from "@/lib/codeViewer.js";
 import { normalizeCodeViewerSource } from "@/lib/codeViewerSource.js";
+import { getPathLeaf } from "@/lib/path.js";
 
 export interface BrowserSidePaneTab {
   id: string;
@@ -141,6 +142,34 @@ export interface TerminalSidePaneTab {
   title: string;
   cwd?: string;
   remoteSessionId?: string | null;
+}
+
+/**
+ * 工作区文件浏览 tab。
+ *
+ * 每次打开都追加一个新 tab（不做结构化去重）：同一个 workspace 连开两次得到两棵各自独立
+ * 滚动位置与搜索状态的树，这是「多标签页浏览文件」的全部意义。因此 id 带 uuid。
+ *
+ * `workspaceKey` 刻意不在创建时写入，交给 `stampSidePaneTabsOwnership` 冻结成**打开时的
+ * 当前 workspace**：文件树允许浏览另一个项目的目录（侧栏一直允许，且不切换当前 workspace），
+ * 但面板归属必须是当前 workspace，否则切走后这个 tab 会立刻不可见。
+ */
+export interface WorkspaceFileTreeSidePaneTab {
+  id: string;
+  type: "workspace-file-tree";
+  ownerTaskId?: string | null;
+  workspaceKey?: string | null;
+  openedAt?: number;
+  /** 被浏览的 workspace 绝对路径（可能是当前 workspace 之外的项目）。 */
+  workspacePath: string;
+  workspaceName?: string;
+  workspaceIdentity?: string;
+  workspaceRemoteSessionId?: string;
+  revealPath?: string;
+  /** 临时外部目录（消息里指向的任意本地目录）：不启用 workspace 特性查询。 */
+  temporaryExternalDirectory?: boolean;
+  /** 打开时冻结的展示名，仅作标题兜底。 */
+  title?: string;
 }
 
 /** browser-use 受控浏览器视图（renderer `<webview>` + main CDP）。 */
@@ -573,6 +602,7 @@ export type WorkspaceSidePaneTab =
   | ModelTrajectorySidePaneTab
   | DeveloperToolsSidePaneTab
   | TerminalSidePaneTab
+  | WorkspaceFileTreeSidePaneTab
   | BrowserUseSidePaneTab
   | SubagentSessionSidePaneTab
   | SubagentDirectorySidePaneTab
@@ -1820,6 +1850,41 @@ export function openTerminalSidePane(
   options: { title: string; cwd?: string; remoteSessionId?: string | null },
 ): WorkspaceSidePaneState {
   return activateSidePaneTab(current, createTerminalSidePaneTab(options));
+}
+
+/** 打开文件浏览 tab 的请求：一个 workspace（可能是当前 workspace 之外的目录）+ 可选落点。 */
+export interface OpenWorkspaceFileTreeSideTabRequest {
+  workspacePath: string;
+  workspaceName?: string;
+  workspaceIdentity?: string;
+  workspaceRemoteSessionId?: string;
+  revealPath?: string;
+  temporaryExternalDirectory?: boolean;
+}
+
+/**
+ * 打开一个文件浏览 tab。**每次都追加新 tab**（多标签页），同 workspace 重复打开也各开一个：
+ * 去重会把「在另一个目录位置上再开一棵树」这个唯一的使用理由抹掉。
+ */
+export function openWorkspaceFileTreeSidePane(
+  current: WorkspaceSidePaneState | null,
+  options: OpenWorkspaceFileTreeSideTabRequest,
+): WorkspaceSidePaneState {
+  const title = options.workspaceName?.trim() || getPathLeaf(options.workspacePath);
+  return activateSidePaneTab(current, {
+    id: `workspace-file-tree:${createUuid()}`,
+    type: "workspace-file-tree",
+    openedAt: Date.now(),
+    workspacePath: options.workspacePath,
+    ...(options.workspaceName ? { workspaceName: options.workspaceName } : {}),
+    ...(options.workspaceIdentity ? { workspaceIdentity: options.workspaceIdentity } : {}),
+    ...(options.workspaceRemoteSessionId
+      ? { workspaceRemoteSessionId: options.workspaceRemoteSessionId }
+      : {}),
+    ...(options.revealPath ? { revealPath: options.revealPath } : {}),
+    ...(options.temporaryExternalDirectory ? { temporaryExternalDirectory: true } : {}),
+    ...(title ? { title } : {}),
+  });
 }
 
 export function openSubagentSessionSidePane(

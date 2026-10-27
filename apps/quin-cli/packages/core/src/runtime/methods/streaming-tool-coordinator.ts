@@ -1,4 +1,5 @@
 import { TurnMachineImpl, createPartId } from "../deps.js";
+import { resolveDeferredToolCall } from "../../tool/deferred-call.js";
 import type {
   MessageId,
   Model,
@@ -14,6 +15,7 @@ import {
   throwIfTurnAborted,
 } from "../helpers/index.js";
 import type { AgentRuntimeInternal } from "../internal.js";
+import type { ToolSearchExecutionContext } from "@quin/contracts";
 import type { StreamedToolExecutionResult } from "../types.js";
 import { createSyntheticStreamedToolResult } from "./streaming-tool-synthetic-result.js";
 import {
@@ -44,21 +46,31 @@ export function createStreamingToolCoordinator(
   options: {
     assistantMessageId: MessageId;
     model: Model;
+    toolSearch?: ToolSearchExecutionContext;
     traceContext: TraceContext;
   },
 ) {
   const abortController = new AbortController();
   const handles = new Map<string, Promise<StreamedToolExecutionResult | undefined>>();
-  const acceptedToolCalls = new Map<string, ModelToolCall>();
+  const acceptedToolCalls = new Map<string, { call: ToolCall; error?: Error }>();
   let discardedReasoningBytes = 0;
   let discardedTextBytes = 0;
 
   const abortOnTurnCancel = () => abortController.abort();
   state.turnAbortSignal.addEventListener("abort", abortOnTurnCancel, { once: true });
 
+  // 流式准入与 executor 共用同一解包边界：包装调用的展示/落盘身份是目标工具。
+  const admit = (toolCall: ModelToolCall) => {
+    const accepted = acceptedToolCalls.get(toolCall.id);
+    if (accepted) return accepted;
+    const admission = resolveDeferredToolCall(toolCall, options.toolSearch, runtime.registry);
+    acceptedToolCalls.set(toolCall.id, admission);
+    return admission;
+  };
+
   const prepareAcceptedToolSettlement = async () => {
     abortController.abort();
-    const toolCalls = Array.from(acceptedToolCalls.values());
+    const toolCalls = Array.from(acceptedToolCalls.values(), ({ call }) => call);
     const settledResults = await collectCompletedResults(handles, toolCalls);
     const settledResultById = new Map(settledResults.map((result) => [result.toolCallId, result]));
     return {
@@ -101,17 +113,20 @@ export function createStreamingToolCoordinator(
       },
       streamedToolResults: settlement.streamedToolResults,
       toolCalls: settlement.toolCalls,
+      toolSearch: options.toolSearch,
     });
     state.turnAbortSignal.removeEventListener("abort", abortOnTurnCancel);
   };
 
   return {
+    admit: (toolCall: ModelToolCall) => admit(toolCall).call,
     accept(toolCall: ModelToolCall) {
       // 保留 runtime admission 后的空名，使正常 finish 走 registry miss，断流则保留 synthetic interrupted error。
       const normalizedToolCall = { ...toolCall };
       if (normalizedToolCall.providerExecuted) return;
-      acceptedToolCalls.set(normalizedToolCall.id, normalizedToolCall);
-      if (!shouldExecuteToolDuringStream(runtime, normalizedToolCall)) return;
+      const admission = admit(normalizedToolCall);
+      const acceptedCall = admission.call;
+      if (admission.error || !shouldExecuteToolDuringStream(runtime, acceptedCall)) return;
       if (handles.has(normalizedToolCall.id)) return;
       const promise = executeDuringStream(runtime, state, {
         abortSignal: abortController.signal,
@@ -119,7 +134,8 @@ export function createStreamingToolCoordinator(
         // model admission 已去重；只读工具可能先落盘，序号必须来自全部本地声明。
         declarationIndex: acceptedToolCalls.size - 1,
         model: options.model,
-        toolCall: normalizedToolCall,
+        toolSearch: options.toolSearch,
+        toolCall: acceptedCall,
         traceContext: options.traceContext,
       }).catch(async (error) => {
         runtime.logger?.warn("Streaming tool execution fell back to end-of-stream execution", {
@@ -139,7 +155,7 @@ export function createStreamingToolCoordinator(
       abortController.abort();
       const status = reason === "cancelled" ? "tool_cancelled" : "tool_abandoned";
       await Promise.all(
-        Array.from(acceptedToolCalls.values()).map((toolCall) =>
+        Array.from(acceptedToolCalls.values()).map(({ call: toolCall }) =>
           emitStreamingToolLedgerUpdate(runtime, state.events, options.traceContext, {
             assistantMessageId: options.assistantMessageId,
             toolCall: {
@@ -248,27 +264,30 @@ async function executeDuringStream(
     assistantMessageId: MessageId;
     declarationIndex: number;
     model: Model;
-    toolCall: ModelToolCall;
+    toolSearch?: ToolSearchExecutionContext;
+    toolCall: ToolCall;
     traceContext: TraceContext;
   },
 ): Promise<StreamedToolExecutionResult | undefined> {
   throwIfTurnAborted(state.turnAbortSignal);
-  const toolName = requireRuntimeToolCallName(options.toolCall, {
+  const toolCall = options.toolCall;
+  requireRuntimeToolCallName(toolCall, {
     logger: runtime.logger,
     model: options.model,
     source: "streamingToolCoordinator.executeDuringStream",
     traceContext: options.traceContext,
   });
-  const toolCall: ToolCall = {
-    id: options.toolCall.id as ToolCallId,
-    input: options.toolCall.input,
-    name: toolName,
-  };
   const partID = createPartId();
   const input = toRecordInput(toolCall.input);
-  const metadata = mcpToolPartMetadata(
+  const baseMetadata = mcpToolPartMetadata(
     runtime.registry.getMetadata(toolCall.name)?.mcpPresentation,
   );
+  // 包装身份是冷恢复重建 provider 协议的必要事实；与 MCP 展示元数据一同落盘。
+  const metadata = (
+    toolCall.modelCallWrapper
+      ? { ...baseMetadata, modelCallWrapper: toolCall.modelCallWrapper }
+      : baseMetadata
+  ) as unknown as typeof baseMetadata;
   // during_stream 是 pending/running part 的首个 durable writer；若绕过
   // turn-tools 的 metadata 写入，Stop 发生在 drain 前时冷恢复只能退化成通用工具卡。
   await persistPendingToolPart(runtime, {
@@ -308,6 +327,7 @@ async function executeDuringStream(
   const execution = await runtime.executeTools([toolCall], schedule, {
     subagentModelOverride: state.subagentModelOverride,
     model: state.model,
+    toolSearch: options.toolSearch,
     automationTurn: isAutomationMutationRestrictedTurn(state),
     offPeakTurn: isOffPeakCreateRestrictedTurn(state),
     signal: options.abortSignal,

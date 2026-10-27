@@ -8,6 +8,12 @@ export const GEN_UI_CONTEXT_MAX_BYTES = 64 * 1024;
 export const GEN_UI_GLOBALS_EVENT = "quin:set_globals";
 export const GEN_UI_STATE_CONTEXT_KEY = "quin/genUiState";
 export const GEN_UI_TWEAK_CONTEXT_KEY = "quin/genUiTweaks";
+/** Gen UI 控件专用颜色：与标准 MCP styles.variables 分离，不改变图表 / 链接的强调色。 */
+export const GEN_UI_STYLE_CONTEXT_KEY = "quin/genUiStyles";
+export const genUiStyleVariablesSchema = z.record(
+  z.string().regex(/^--gen-ui-[a-z-]+$/),
+  z.string(),
+);
 export const GEN_UI_STATE_METHOD = "quin/gen-ui/state";
 export const GEN_UI_FOLLOW_UP_METHOD = "quin/gen-ui/follow-up";
 export const GEN_UI_TWEAK_METHOD = "quin/gen-ui/tweak";

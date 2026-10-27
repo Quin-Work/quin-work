@@ -5,7 +5,7 @@
 // 旧键清理仍归 chatComposerDraftStorage 的 janitor。
 // 语义：scope = sessionId（draft 态 = "__draft__"）；保存 text + editorStateJson，外部预填在
 // Lexical 尚未挂载时额外保存 mention（保证重挂载不降级为纯文本）。
-// mode/modelSelection 与正文同 scope 保存；发送只清内容，显式清理才删除整个 scope。
+// 仅有非空白正文才持久化；mode/modelSelection 随正文保存，删空后删除整个 scope。
 // 附件不入草稿（objectUrl/File 不可序列化，localPath 附件重启后归属难校验——
 // 与「v4 composer 不做附件草稿持久化」的裁决一致）。
 import { logger } from "@/logger.js";
@@ -20,12 +20,7 @@ export interface V4ComposerDraft {
   /** 有合法 mode 表示已经初始化；没有模型仍是明确空态，不能按旧文本草稿补默认。 */
   mode?: SubmissionMode;
   planEnabled?: boolean;
-  /** 已处理的工具变更，防止重连快照再次覆盖用户选择。 */
-  lastPlanTransitionId?: string;
-  lastPermissionGrantId?: string;
   modelSelection?: ModelSelection;
-  /** 首次分享导入等待公共新任务初始化；不能由空 Session snapshot 抢先填充。 */
-  initializeFromNewTask?: true;
   updatedAt: number;
 }
 
@@ -93,7 +88,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function readDraft(value: unknown): V4ComposerDraft | null {
-  if (!isRecord(value) || typeof value.text !== "string") return null;
+  // 旧版本可能留下空正文记录；读取只过滤，物理清理由显式写入负责。
+  if (!isRecord(value) || typeof value.text !== "string" || !value.text.trim()) return null;
   const mode = submissionModeSchema.safeParse(value.mode);
   const selection = modelSelectionSchema.safeParse(value.modelSelection);
   // 坏 options 不应连带丢掉可确定的模型身份；不读取旧 provider/model/thought 别名。
@@ -129,16 +125,7 @@ function readDraft(value: unknown): V4ComposerDraft | null {
       : mode.success
         ? { planEnabled: mode.data === "plan" }
         : {}),
-    ...(typeof value.lastPermissionGrantId === "string"
-      ? { lastPermissionGrantId: value.lastPermissionGrantId }
-      : {}),
-    ...(typeof value.lastPlanTransitionId === "string"
-      ? { lastPlanTransitionId: value.lastPlanTransitionId }
-      : {}),
     ...(modelSelection ? { modelSelection } : {}),
-    ...(value.initializeFromNewTask === true && !mode.success
-      ? { initializeFromNewTask: true as const }
-      : {}),
     updatedAt:
       typeof value.updatedAt === "number" && Number.isFinite(value.updatedAt) ? value.updatedAt : 0,
   };
@@ -150,11 +137,16 @@ function writeDraftFile(key: string, file: V4DraftFile) {
     return false;
   }
   try {
-    if (Object.keys(file.scopes).length === 0) {
-      storage.removeItem(key);
+    // 空白页的显式落盘可能是无意义的重复写入；内容一致时不触碰 localStorage。
+    const serialized = Object.keys(file.scopes).length > 0 ? JSON.stringify(file) : null;
+    if (storage.getItem(key) === serialized) {
       return true;
     }
-    storage.setItem(key, JSON.stringify(file));
+    if (serialized === null) {
+      storage.removeItem(key);
+    } else {
+      storage.setItem(key, serialized);
+    }
     warnedStorageKeys.delete(key);
     return true;
   } catch (error) {
@@ -185,14 +177,8 @@ export function persistV4ComposerDraft(
 ) {
   const key = getV4ComposerDraftStorageKey(workspacePath, workspaceIdentity);
   const file = readDraftFile(key);
-  if (
-    !draft.text.trim() &&
-    !draft.editorStateJson &&
-    !draft.mention &&
-    !draft.mode &&
-    !draft.modelSelection &&
-    !draft.initializeFromNewTask
-  ) {
+  // 空白页的配置只留在 Composer 内存：没有非空白正文就没有持久草稿。
+  if (!draft.text.trim()) {
     delete file.scopes[scopeId];
   } else {
     file.scopes[scopeId] = { ...draft, updatedAt: Date.now() };

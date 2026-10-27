@@ -125,6 +125,34 @@ describe("ChannelServer + ChannelClient", () => {
     dispose();
   });
 
+  it("should propagate retryable metadata on thrown errors", async () => {
+    const { server, client, dispose } = createPair();
+
+    const channel: IServerChannel = {
+      call() {
+        return Promise.reject(
+          Object.assign(new Error("channel busy"), { code: "EBUSY", retryable: true }),
+        );
+      },
+      listen() {
+        return Event.None;
+      },
+    };
+
+    server.registerChannel("retryable", channel);
+    const ch = client.getChannel("retryable");
+    const error = await ch.call("anything").then(
+      () => undefined,
+      (reason: unknown) => reason as Error & Record<string, unknown>,
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error?.message).toBe("channel busy");
+    expect(error?.code).toBe("EBUSY");
+    expect(error?.retryable).toBe(true);
+    dispose();
+  });
+
   it("should reject in-flight calls when the client is disposed", async () => {
     const { server, client } = createPair();
     const call = vi.fn(() => new Promise(() => {}));

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { collectSeaOfficialPluginAssets } from "../scripts/sea-official-plugin-assets.mjs";
+import { collectSeaOfficialPluginAssets, officialSeaPlugins } from "../scripts/sea-official-plugin-assets.mjs";
 
 test("includes the document judge agent in official SEA assets", async () => {
   const stagingDirectory = await mkdtemp(join(tmpdir(), "quin-sea-document-agent-"));
@@ -18,16 +18,22 @@ test("includes the document judge agent in official SEA assets", async () => {
       manifest.plugins.some((plugin) => plugin.name === "document-skills"),
       false,
     );
-    for (const [name, skill] of [
-      ["documents", "docx"],
-      ["pdf", "pdf"],
-      ["presentations", "pptx"],
-      ["spreadsheets", "xlsx"],
+    for (const [name, skill, version] of [
+      ["documents", "docx", "0.2.0"],
+      ["pdf", "pdf", "0.2.1"],
+      ["presentations", "pptx", "0.2.0"],
+      ["spreadsheets", "xlsx", "0.2.0"],
     ]) {
       const plugin = manifest.plugins.find((plugin) => plugin.name === name);
       assert.ok(plugin, `missing ${name} SEA manifest entry`);
-      assert.equal(plugin.version, "0.1.6");
-      for (const path of ["agents/visual-judge.md", `skills/${skill}/SKILL.md`])
+      assert.equal(plugin.version, version);
+      // 0.2.x 起插件带查看面板：viewer 技能必须随 SEA 资产进入；
+      // dist 产物只在 requireRuntime 分支校验（干净检出未构建 dist 时本用例仍应通过）。
+      for (const path of [
+        "agents/visual-judge.md",
+        `skills/${skill}/SKILL.md`,
+        `skills/${skill}-viewer/SKILL.md`,
+      ])
         assert.ok(
           plugin.files.some((file) => file.path === path),
           `${name}: ${path}`,
@@ -61,7 +67,16 @@ test("rejects an incomplete documents SEA seed", async () => {
   const stagingDirectory = join(directory, "staging");
 
   try {
-    await writeTestFile(root, "packages/android-emulator-plugin/.quin-plugin/plugin.json", "{}");
+    // 采集按 officialSeaPlugins 顺序逐项校验：先为其它插件补齐 manifest 与 seed 资产，
+    // 失败点才会收敛到 documents（否则会先在 visualize 上报缺失 manifest）。
+    // requireRuntime 缺省为 false，runtime 产物不在本用例的校验范围。
+    for (const plugin of officialSeaPlugins) {
+      if (plugin.name === "documents") continue;
+      const prefix = plugin.rootPath.replaceAll("\\", "/");
+      await writeTestFile(root, `${prefix}/.quin-plugin/plugin.json`, "{}");
+      for (const path of plugin.requiredSeedPaths ?? [])
+        await writeTestFile(root, `${prefix}/${path}`, "");
+    }
     await writeTestFile(root, "packages/documents-plugin/.quin-plugin/plugin.json", "{}");
 
     await assert.rejects(

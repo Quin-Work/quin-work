@@ -3743,6 +3743,7 @@ describe("QuinProtocolAgentServer", () => {
     let nativeSearchEnabled = false;
     let memoryEnabled = false;
     let modelContextBudgetStrategy: "legacy" | "preflight-v1" = "legacy";
+    let toolSearchMode: "auto" | "local" | "off" = "off";
     const server = new QuinProtocolAgentServer({
       createQuinApp: (options) => {
         createdAppOptions.push(options);
@@ -3755,6 +3756,7 @@ describe("QuinProtocolAgentServer", () => {
       nativeSearchEnhancementsEnabled: nativeSearchEnabled,
       memoryEnabled,
       modelContextBudgetStrategy,
+      toolSearchMode,
     }));
 
     const disabled = quinSessionStateSnapshotSchema.parse(
@@ -3767,6 +3769,7 @@ describe("QuinProtocolAgentServer", () => {
     nativeSearchEnabled = true;
     memoryEnabled = true;
     modelContextBudgetStrategy = "preflight-v1";
+    toolSearchMode = "local";
     await requestResult(server, {
       id: 2,
       method: quinProtocolMethods.sessionResume,
@@ -3785,7 +3788,10 @@ describe("QuinProtocolAgentServer", () => {
     expect(createdAppOptions[0]?.runtimeConfig?.nativeSearchEnhancementsEnabled).toBe(false);
     expect(createdAppOptions[0]?.runtimeConfig?.memory?.enabled).toBe(false);
     expect(createdAppOptions[0]?.runtimeConfig?.modelContextBudgetStrategy).toBe("preflight-v1");
+    // off 是默认值：runtime 不注册 ToolSearch/DeferredToolCall，与迁移前工具面一致。
+    expect(createdAppOptions[0]?.runtimeConfig?.toolSearch).toEqual({ mode: "off" });
     expect(createdAppOptions[1]?.runtimeConfig?.nativeSearchEnhancementsEnabled).toBe(true);
+    expect(createdAppOptions[1]?.runtimeConfig?.toolSearch).toEqual({ mode: "local" });
     expect(createdAppOptions[1]?.runtimeConfig?.modelContextBudgetStrategy).toBe("preflight-v1");
     // 开启 Settings 只解除总开关，不覆盖底层 features.memory/use 配置。
     expect(createdAppOptions[1]?.runtimeConfig?.memory?.enabled).toBeUndefined();

@@ -31,6 +31,7 @@ import {
 import { getRuntimeInfo, type PresentationSurface } from "@quin/core";
 import { color, formatJson, supportsColor } from "@quin/core";
 import { getQuinCopy, isUiLocale, type UiLocale } from "@quin/i18n";
+import type { ToolSearchMode } from "@quin/contracts";
 import type { RunContext, GlobalOptions, GlobalOutputFormat } from "@quin/shared-types";
 import {
   applyCliRuntimeEnvSanitization,
@@ -82,6 +83,10 @@ const version = typeof __CLI_VERSION__ === "string" ? __CLI_VERSION__ : "0.0.0";
 const EMPTY_TARGET_ERROR = "--target requires non-empty text.";
 const DEFAULT_HEADLESS_PROMPT_MODE: CliPermissionMode = "yolo";
 const FORCE_MCS_SCOPE_ERROR = "--force-mcs can only be used with --prompt, --target, or tui.";
+const TOOLSEARCH_SCOPE_ERROR =
+  "--toolsearch-mode can only be used with --prompt, --target, or tui.";
+const TOOLSEARCH_INVALID_ERROR =
+  "--toolsearch-mode must be one of auto, local, off. (native is not available in Quin.)";
 const TARGET_REPLACE_REQUIRES_TARGET_ERROR = "--target-replace requires --target.";
 const TARGET_CONFLICTS_WITH_PROMPT_ERROR =
   '--target cannot be used with --prompt. Use either --target <objective> or --prompt "/goal <objective>".';
@@ -663,6 +668,16 @@ export const run = async (ctx: RunContext, deps: RunDependencies = {}): Promise<
     outputFormat,
   );
   const forceMcs = parsed.values["force-mcs"] === true;
+  // Quin 只实现 local；auto 在 core 解析为 local，native 明确拒绝而不是静默降级。
+  const rawToolSearchMode = parsed.values["toolsearch-mode"];
+  let toolSearchMode: ToolSearchMode | undefined;
+  if (rawToolSearchMode !== undefined) {
+    if (rawToolSearchMode !== "auto" && rawToolSearchMode !== "local" && rawToolSearchMode !== "off") {
+      ctx.stderr.write(`${TOOLSEARCH_INVALID_ERROR}\n`);
+      return 1;
+    }
+    toolSearchMode = rawToolSearchMode;
+  }
   let targetRequest: CliTargetRequest | undefined;
   try {
     targetRequest = normalizeTargetRequest(parsed.values);
@@ -735,14 +750,14 @@ export const run = async (ctx: RunContext, deps: RunDependencies = {}): Promise<
   const workflowMode = workflowModeOption ?? DEFAULT_CLI_WORKFLOW_MODE;
 
   if (
-    forceMcs &&
+    (forceMcs || toolSearchMode !== undefined) &&
     !isForceMcsSupportedInvocation({
       positionals: parsed.positionals,
       prompt: parsed.values.prompt as string | undefined,
       targetRequest,
     })
   ) {
-    ctx.stderr.write(`${FORCE_MCS_SCOPE_ERROR}\n`);
+    ctx.stderr.write(`${forceMcs ? FORCE_MCS_SCOPE_ERROR : TOOLSEARCH_SCOPE_ERROR}\n`);
     return 1;
   }
 
@@ -785,6 +800,7 @@ export const run = async (ctx: RunContext, deps: RunDependencies = {}): Promise<
       forceMcs,
       presentationSurface,
       workflowMode,
+      toolSearchMode,
     );
   }
 
@@ -802,6 +818,7 @@ export const run = async (ctx: RunContext, deps: RunDependencies = {}): Promise<
       forceMcs,
       presentationSurface,
       workflowMode,
+      toolSearchMode,
     );
   }
 
@@ -934,6 +951,7 @@ export const run = async (ctx: RunContext, deps: RunDependencies = {}): Promise<
         toolDisallowlist,
         forceMcs,
         workflowMode,
+        toolSearchMode,
       );
     default:
       ctx.stderr.write(`Unknown command: ${commandName(parsed.positionals)}\n\n`);

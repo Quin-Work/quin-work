@@ -104,6 +104,15 @@ interface TaskGroupMemberRow {
   updated_at: number;
 }
 
+/** 分组 admission：只增账本，登记首次出现/首次系统类型/首次创建回包，绝不回退整理事实。 */
+interface TaskGroupAdmissionRow {
+  group_id: string | null;
+  system_kind: string | null;
+  user_organized: number;
+  creation_id: string | null;
+  created_at: number;
+}
+
 interface TaskGroupViewNodeOrderRow {
   node_type: "group" | "task";
   node_key: string;
@@ -877,6 +886,8 @@ export class TaskIndexRepo {
         WHERE node_type = 'task' AND (node_key = ? OR node_key = ?)`,
       )
       .run(JSON.stringify([workspaceKeyValue, taskId]), workspaceKeyValue);
+    // 删除墓碑：删除事实可能晚到或重放，登记后缺少删除标记的投影也不能把 task 重新自动归组。
+    this.admitGroupTask({ workspaceKey: workspaceKeyValue, taskId, userOrganized: true, groupId: null });
   }
 
   private cleanupDeletedTaskGroupingReferences(): void {
@@ -1749,6 +1760,7 @@ export class TaskIndexRepo {
       groupId: CRON_DEFAULT_GROUP_ID,
       title: "cron",
       color: "blue",
+      systemKind: "cron",
     });
   }
 
@@ -1768,15 +1780,23 @@ export class TaskIndexRepo {
       groupId: OFF_PEAK_DEFAULT_GROUP_ID,
       title: "off-peak",
       color: "purple",
+      systemKind: "off-peak",
     });
   }
 
   private ensureSystemGroupMembership(
     meta: Pick<QuinTaskMeta, "workspacePath" | "workspaceIdentity" | "taskId">,
-    params: { groupId: string; title: string; color: string },
+    params: { groupId: string; title: string; color: string; systemKind: "cron" | "off-peak" },
   ): void {
     const database = this.getDatabase();
     const now = Date.now();
+    const key = workspaceKey(meta);
+    // admission 是只增账本：用户已手动整理，或系统类型已登记过，都说明首次归组已经完成。
+    // 刷新（每次都跑的闲时存量回填）不得再覆盖用户后来的移出/改组结果。
+    const admission = this.getGroupAdmission(key, meta.taskId);
+    if (admission?.user_organized === 1 || admission?.system_kind) {
+      return;
+    }
     database
       .prepare(
         `INSERT OR IGNORE INTO task_groups (group_id, title, color, created_at, updated_at)
@@ -1807,7 +1827,7 @@ export class TaskIndexRepo {
       )
       .run(
         params.groupId,
-        workspaceKey(meta),
+        key,
         meta.workspacePath,
         meta.workspaceIdentity ?? null,
         meta.taskId,
@@ -1815,6 +1835,98 @@ export class TaskIndexRepo {
         now,
         now,
       );
+    // 成员关系先落库再登记：登记中途失败时下次自愈仍会重试（成员写入幂等）。
+    this.admitGroupTask({
+      workspaceKey: key,
+      taskId: meta.taskId,
+      groupId: params.groupId,
+      systemKind: params.systemKind,
+    });
+  }
+
+  private getGroupAdmission(
+    workspaceKeyValue: string,
+    taskId: string,
+  ): TaskGroupAdmissionRow | undefined {
+    return this.getDatabase()
+      .prepare(
+        `SELECT group_id, system_kind, user_organized, creation_id, created_at
+        FROM task_group_admissions
+        WHERE workspace_key = ? AND task_id = ?`,
+      )
+      .get(workspaceKeyValue, taskId) as TaskGroupAdmissionRow | undefined;
+  }
+
+  /**
+   * 登记分组事实，只写「第一次」：
+   * - 行不存在时插入首次出现；
+   * - system_kind 只在 NULL 时写一次（首次系统类型标记）；
+   * - user_organized 只从 0 变 1，绝不回退；
+   * - creation_id 只在 NULL 时写一次（首次创建回包）。
+   * 读取结构本身不写账本，只有自动归组/创建回包/用户整理这些真实事件会调用。
+   */
+  private admitGroupTask(params: {
+    workspaceKey: string;
+    taskId: string;
+    groupId?: string | null;
+    systemKind?: "cron" | "off-peak";
+    userOrganized?: boolean;
+    creationId?: string;
+  }): void {
+    const database = this.getDatabase();
+    database
+      .prepare(
+        `INSERT OR IGNORE INTO task_group_admissions (
+          workspace_key,
+          task_id,
+          group_id,
+          system_kind,
+          user_organized,
+          creation_id,
+          created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        params.workspaceKey,
+        params.taskId,
+        params.groupId ?? null,
+        params.systemKind ?? null,
+        params.userOrganized ? 1 : 0,
+        params.creationId ?? null,
+        Date.now(),
+      );
+    if (params.systemKind) {
+      database
+        .prepare(
+          `UPDATE task_group_admissions
+          SET system_kind = ?, group_id = coalesce(?, group_id)
+          WHERE workspace_key = ? AND task_id = ? AND system_kind IS NULL`,
+        )
+        .run(params.systemKind, params.groupId ?? null, params.workspaceKey, params.taskId);
+    }
+    if (params.userOrganized) {
+      // 用户显式保存的最终视图是事实源，允许改写 group_id；user_organized 本身只增不减。
+      database
+        .prepare(
+          `UPDATE task_group_admissions SET user_organized = 1, group_id = ?
+          WHERE workspace_key = ? AND task_id = ?`,
+        )
+        .run(params.groupId ?? null, params.workspaceKey, params.taskId);
+    }
+    if (params.creationId) {
+      database
+        .prepare(
+          `UPDATE task_group_admissions SET creation_id = ?
+          WHERE workspace_key = ? AND task_id = ? AND creation_id IS NULL`,
+        )
+        .run(params.creationId, params.workspaceKey, params.taskId);
+    }
+  }
+
+  private hasTaskGroup(groupId: string): boolean {
+    return Boolean(
+      this.getDatabase().prepare("SELECT 1 FROM task_groups WHERE group_id = ?").get(groupId),
+    );
   }
 
   /**
@@ -2392,6 +2504,11 @@ export class TaskIndexRepo {
       return false;
     }
     const database = this.getDatabase();
+    const key = workspaceKey(params);
+    // 用户已经显式整理过（含从系统分组移出）：创建回包迟到也不能再补一个顶部位置。
+    if (this.getGroupAdmission(key, params.taskId)?.user_organized === 1) {
+      return false;
+    }
     const existingMember = database
       .prepare(
         `SELECT 1 AS found
@@ -2399,7 +2516,7 @@ export class TaskIndexRepo {
         WHERE workspace_key = ? AND task_id = ?
         LIMIT 1`,
       )
-      .get(workspaceKey(params), params.taskId) as { found: number } | undefined;
+      .get(key, params.taskId) as { found: number } | undefined;
     const nodeKey = taskOrderNodeKey(params);
     const existingTopOrder = database
       .prepare(
@@ -2422,6 +2539,8 @@ export class TaskIndexRepo {
       sortOrder: this.getNextGroupedTopSortOrder(),
       now,
     });
+    // 首次出现才登记 admission；系统类型/创建回包稍后各自只补一次。
+    this.admitGroupTask({ workspaceKey: key, taskId: params.taskId });
     return true;
   }
 
@@ -2718,10 +2837,156 @@ export class TaskIndexRepo {
     return { groups, members, topLevelOrders };
   }
 
+  /**
+   * 创建回包只落「首次位置」。
+   *
+   * 草稿提升曾在落库前把整份乐观视图当成最终排序提交：创建回包只要晚于用户的下一次
+   * 整理，就会用旧视图覆盖用户刚做的移出/改组。这里只按 admission 落这一次 placement，
+   * 用户已整理（user_organized=1）或同一 task 的创建回包已生效（creation_id 非空）时直接丢弃。
+   */
+  private applyPromotedGroupPlacements(
+    params: QuinGroupedTaskViewOrderInput & { provider?: QuinProvider },
+  ): void {
+    const placements = params.promotedPlacements ?? [];
+    if (placements.length === 0) {
+      return;
+    }
+    const database = this.getDatabase();
+    const workspaceKeys = new Set(normalizeWorkspaceKeys(params.workspaceScopes));
+    const now = Date.now();
+    // 与整份保存一致：创建回包也算用户显式落位，后续查询不再执行 workspace 自动初始化。
+    const markWorkspaceBootstrapDisabled = database.prepare(
+      `INSERT INTO task_group_workspace_bootstraps (
+        workspace_key,
+        group_id,
+        created_at,
+        updated_at
+      ) VALUES (?, NULL, ?, ?)
+      ON CONFLICT(workspace_key) DO UPDATE SET
+        updated_at = excluded.updated_at`,
+    );
+    const deleteMembership = database.prepare(
+      `DELETE FROM task_group_members
+      WHERE workspace_key = ? AND task_id = ?`,
+    );
+    const insertMembership = database.prepare(
+      `INSERT INTO task_group_members (
+        group_id,
+        workspace_key,
+        workspace_path,
+        workspace_identity,
+        task_id,
+        sort_order,
+        added_at,
+        created_at,
+        updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const deleteTaskOrder = database.prepare(
+      `DELETE FROM task_group_view_node_orders
+      WHERE node_type = 'task' AND node_key = ?`,
+    );
+    const findTaskOrder = database.prepare(
+      `SELECT 1 AS found FROM task_group_view_node_orders
+      WHERE node_type = 'task' AND node_key = ?`,
+    );
+    const findMinGroupSortOrder = database.prepare(
+      `SELECT MIN(sort_order) AS min_sort_order
+      FROM task_group_members
+      WHERE group_id = ?`,
+    );
+    // 同一批回包可能提升多条草稿：先按目标分组预留下整批位置，保证组内先后与
+    // placements 顺序一致（逐条取 MIN-STEP 会把先插入的那条压到后面）。
+    const groupBatchSize = new Map<string, number>();
+    for (const placement of placements) {
+      const groupId =
+        placement.groupId && this.hasTaskGroup(placement.groupId) ? placement.groupId : null;
+      if (groupId) groupBatchSize.set(groupId, (groupBatchSize.get(groupId) ?? 0) + 1);
+    }
+    const groupSortCursors = new Map<string, number>();
+    database.exec("BEGIN IMMEDIATE");
+    try {
+      for (const placement of placements) {
+        const taskKey = workspaceKey(placement.task);
+        if (!workspaceKeys.has(taskKey)) {
+          throw new Error("Grouped task order 包含当前 scope 外的 task");
+        }
+        const row = this.getTaskRow(placement.task);
+        if (!row || row.deleted === 1 || row.archived === 1 || row.pinned === 1) {
+          continue;
+        }
+        if (params.provider && row.provider !== params.provider) {
+          continue;
+        }
+        const admission = this.getGroupAdmission(taskKey, placement.task.taskId);
+        if (admission?.user_organized === 1 || admission?.creation_id) {
+          continue;
+        }
+        const groupId =
+          placement.groupId && this.hasTaskGroup(placement.groupId) ? placement.groupId : null;
+        const nodeKey = taskOrderNodeKey(placement.task);
+        deleteMembership.run(taskKey, placement.task.taskId);
+        if (groupId) {
+          let sortOrder = groupSortCursors.get(groupId);
+          if (sortOrder === undefined) {
+            const minRow = findMinGroupSortOrder.get(groupId) as
+              | { min_sort_order: number | null }
+              | undefined;
+            sortOrder =
+              (minRow?.min_sort_order ?? 0) -
+              (groupBatchSize.get(groupId) ?? 1) * GROUPED_TASK_ORDER_STEP;
+          }
+          groupSortCursors.set(groupId, sortOrder + GROUPED_TASK_ORDER_STEP);
+          insertMembership.run(
+            groupId,
+            taskKey,
+            placement.task.workspacePath,
+            placement.task.workspaceIdentity ?? null,
+            placement.task.taskId,
+            sortOrder,
+            now,
+            now,
+            now,
+          );
+          // 进入分组后必须清掉顶层顺序，否则同一 task 会同时出现在组内和顶层。
+          deleteTaskOrder.run(nodeKey);
+        } else if (!findTaskOrder.get(nodeKey)) {
+          // 顶层回包：缺序时补到顶部（已有顶层位置说明创建时已初始化，不重排）。
+          this.upsertGroupedTopOrder({
+            nodeType: "task",
+            nodeKey,
+            sortOrder: this.getNextGroupedTopSortOrder(),
+            now,
+          });
+        }
+        // 回包已把 task 放到用户指定的位置，视为一次用户整理：之后系统自愈不再自动归组。
+        this.admitGroupTask({
+          workspaceKey: taskKey,
+          taskId: placement.task.taskId,
+          groupId,
+          userOrganized: true,
+          creationId: placement.creationId,
+        });
+      }
+      markWorkspaceBootstrapDisabled.run(GROUPED_WORKSPACE_BOOTSTRAP_ONCE_KEY, now, now);
+      database.exec("COMMIT");
+    } catch (error) {
+      database.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
   async applyGroupedTaskViewOrder(
     params: QuinGroupedTaskViewOrderInput & { provider?: QuinProvider },
   ): Promise<QuinGroupedTaskView> {
     await this.ensureReady();
+    if (params.promotedPlacements?.length) {
+      this.applyPromotedGroupPlacements(params);
+      return this.queryGroupedTaskView({
+        workspaceScopes: params.workspaceScopes,
+        provider: params.provider,
+      });
+    }
     const workspaceKeys = new Set(normalizeWorkspaceKeys(params.workspaceScopes));
     const now = Date.now();
     const database = this.getDatabase();
@@ -2850,6 +3115,13 @@ export class TaskIndexRepo {
           throw new Error("Grouped task order 顶层 task key 非法");
         }
         deleteMembership.run(targetWorkspaceKey, taskId);
+        // 用户显式把 task 放在顶层（含从系统分组移出）：登记后刷新/自愈不得再自动归组。
+        this.admitGroupTask({
+          workspaceKey: targetWorkspaceKey,
+          taskId,
+          groupId: null,
+          userOrganized: true,
+        });
       }
       for (const group of visibleGroups) {
         group.taskRefs.forEach((taskRef, index) => {
@@ -2865,6 +3137,13 @@ export class TaskIndexRepo {
             now,
             now,
           );
+          // 用户显式整理出的组内位置同样写入账本，后续自动归组/迟到回包都以本次为准。
+          this.admitGroupTask({
+            workspaceKey: targetWorkspaceKey,
+            taskId: taskRef.taskId,
+            groupId: group.groupId,
+            userOrganized: true,
+          });
         });
       }
 

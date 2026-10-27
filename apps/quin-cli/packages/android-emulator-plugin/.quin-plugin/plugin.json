@@ -10,12 +10,8 @@
   "commands": "commands",
   "mcpServers": {
     "android-emulator": {
-      "command": "C:\\Program Files\\Quin\\Quin.exe",
-      "args": [
-        "C:\\Program Files\\Quin\\resources\\glm\\quin.cjs",
-        "__quin-plugin-host",
-        "C:\\Users\\Aut-Design\\.quin\\cli\\plugins\\cache\\zcode-plugins-official\\android-emulator\\0.1.0\\dist\\mcp\\server.js"
-      ],
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/mcp/server.js"],
       "cwd": "${QUIN_PROJECT_DIR}",
       "env": {
         "ANDROID_PLUGIN_DATA": "${QUIN_PLUGIN_DATA}",

@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { createTestModelSelection } from "./test-model-selection.js";
 import {
   CoreErrorType,
+  ModelErrorCode,
+  ModelProtocolError,
   ModelRetryBudget,
   SessionEventType,
   createModelId,
@@ -613,6 +615,77 @@ describe("AgentRuntime model selection event", () => {
     },
   );
 
+  it.each([ModelErrorCode.ProviderNotFound, ModelErrorCode.ModelNotFound])(
+    "falls back before the request when execution Selection creation fails with %s",
+    async (code) => {
+      const sessionId = createSessionId(`runtime-execution-selection-creation-${code}`);
+      const eventStore = createTestSessionEventStore();
+      const highspeedProviderId = "account:bigmodel-highspeed-card";
+      const created: Array<{ providerId: string; modelId: string }> = [];
+      const runtime = createTestAgentRuntime(
+        sessionId,
+        {
+          modelSelection: createTestModelSelection("user-provider/user-model"),
+          titleGeneration: { enabled: false },
+          workingDirectory: "/workspace/project",
+        },
+        {
+          eventStore,
+          modelFactory: createTestModelFactory({
+            onCreate(input) {
+              created.push(input.selection);
+              if (input.selection.providerId === highspeedProviderId) {
+                throw new ModelProtocolError(code, "Highspeed selection is unavailable");
+              }
+            },
+            async generateText(_request, observation) {
+              return {
+                finishReason: "stop",
+                model: observation.model,
+                text: "continued with the original model",
+                usage: { inputTokens: 1, outputTokens: 2, totalTokens: 3 },
+              };
+            },
+          }),
+        },
+      );
+
+      const result = await runtime.executeTurn("continue before request", undefined, {
+        inputId: `command-creation-${code}`,
+        intent: {
+          sourceCommandId: `command-creation-${code}`,
+          kind: "sendText",
+          requestedDelivery: "start-now",
+          modelSelection: { providerId: highspeedProviderId, modelId: "GLM-5.3" },
+        },
+        modelExecution: {
+          selectionScope: "execution",
+          selectionFallback: {
+            providerId: highspeedProviderId,
+            rules: cardExpiryFallbackRules,
+            target: { providerId: "user-provider", modelId: "user-model" },
+          },
+        },
+      });
+
+      expect(result.response).toBe("continued with the original model");
+      expect(created).toEqual([
+        { providerId: highspeedProviderId, modelId: "GLM-5.3" },
+        { providerId: "user-provider", modelId: "user-model" },
+      ]);
+      const fallbackEvents = (await eventStore.getEvents(sessionId)).filter(
+        (event) => event.type === SessionEventType.TurnExecutionModelFallback,
+      );
+      expect(fallbackEvents).toHaveLength(1);
+      expect(fallbackEvents[0]?.payload).toMatchObject({
+        inputId: `command-creation-${code}`,
+        reason: "highspeed_selection_unavailable",
+        fromModelSelection: { providerId: highspeedProviderId, modelId: "GLM-5.3" },
+        toModelSelection: { providerId: "user-provider", modelId: "user-model" },
+      });
+    },
+  );
+
   it("falls back to the Session Selection inside the same turn when the declared provider error hits", async () => {
     const sessionId = createSessionId("runtime-execution-selection-fallback");
     const eventStore = createTestSessionEventStore();
@@ -840,8 +913,8 @@ describe("AgentRuntime model selection event", () => {
       fromModelSelection: { providerId: highspeedProviderId, modelId: "GLM-5.3" },
       toModelSelection: target,
     });
-    // 退回只作用于本轮，不借机改写会话常驻选择。
-    expect(runtime.getSessionModelSelection()).toBeUndefined();
+    // 接纳用户消息时保存其普通选择；执行和回退不会把加速端点写入 Session。
+    expect(runtime.getSessionModelSelection()).toEqual(target);
     expect(warn).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({
@@ -889,10 +962,8 @@ describe("AgentRuntime model selection event", () => {
     });
 
     expect(requests).toEqual([{ providerId: highspeedProviderId, modelId: "GLM-5.3" }, target]);
-    expect(runtime.getSessionModelSelection()).toMatchObject({
-      providerId: "user-provider",
-      modelId: "user-model",
-    });
+    // 接纳加速输入时写入发起方声明的普通选择，而不是 runtime 内存里的常驻选择。
+    expect(runtime.getSessionModelSelection()).toEqual(target);
   });
 
   it("skips a declared target the model factory cannot resolve and falls back to the Session Selection", async () => {

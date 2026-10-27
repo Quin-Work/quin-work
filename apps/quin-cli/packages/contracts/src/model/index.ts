@@ -2,6 +2,7 @@
 // Model Protocol - provider-neutral model contracts
 // ============================================================
 
+import type { ModelToolReferenceContentBlock } from "../tools/tool-search.js";
 import type { QueryId, SessionId, TraceId, TurnId } from "../interfaces/shared.js";
 import type {
   ProviderNativeToolSpec,
@@ -401,6 +402,7 @@ export interface ModelResourceLinkContentBlock {
 }
 
 export type ModelMessageContentBlock =
+  | ModelToolReferenceContentBlock
   | ModelTextContentBlock
   | ModelReasoningContentBlock
   | ModelImageContentBlock
@@ -440,6 +442,8 @@ export function modelMessageContentBlockToText(block: ModelMessageContentBlock):
       return block.text;
     case "reasoning":
       return "";
+    case "tool_reference":
+      return block.toolName;
     case "image":
       return attachmentPlaceholder("Attached", block.mediaType, block.source?.placeholder);
     case "video":
@@ -477,6 +481,8 @@ export type ModelToolSideEffectScope =
   | "userInteraction";
 
 export interface ModelToolContract {
+  /** 见 ToolSearch：native 模式让 provider 延迟加载该工具定义。 */
+  deferLoading?: boolean;
   name: string;
   description?: string;
   capability?: string;
@@ -651,6 +657,8 @@ export interface ModelRequestSettings {
 }
 
 export interface ModelTextRequest extends ModelRequestSettings {
+  /** 仅 native 模式置 true；local/off 恒为 false 或缺省。 */
+  toolSearchEnabled?: boolean;
   messages: ModelInputMessage[];
   tools?: ModelToolContract[];
   toolChoice?: ModelToolChoice;
@@ -861,6 +869,15 @@ const attachmentRefJsonSchema = {
 
 const modelMessageContentBlockJsonSchema = {
   oneOf: [
+    {
+      type: "object",
+      required: ["type", "toolName"],
+      additionalProperties: false,
+      properties: {
+        type: { enum: ["tool_reference"] },
+        toolName: { type: "string", minLength: 1 },
+      },
+    },
     {
       type: "object",
       required: ["type", "text"],

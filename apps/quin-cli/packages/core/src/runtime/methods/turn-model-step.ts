@@ -1,3 +1,4 @@
+import type { ToolSearchExecutionContext } from "@quin/contracts";
 import { getTurnTools } from "./turn-tool-visibility.js";
 
 import {
@@ -101,6 +102,7 @@ export async function runModelBackedTurnStep(
     recordedMessages: RunModelTextRequestOptions["messages"];
     requestEntries: readonly RuntimeMessageEntry[];
     tools: ModelToolContract[];
+    toolSearch?: ToolSearchExecutionContext;
   },
 ): Promise<ModelStepResult> {
   const assistantMessageId = createMessageId();
@@ -118,6 +120,7 @@ async function runModelBackedTurnStepImpl(
     recordedMessages: RunModelTextRequestOptions["messages"];
     requestEntries: readonly RuntimeMessageEntry[];
     tools: ModelToolContract[];
+    toolSearch?: ToolSearchExecutionContext;
   },
   assistantMessageId: MessageId,
 ): Promise<ModelStepResult> {
@@ -184,6 +187,7 @@ async function runModelBackedTurnStepImpl(
   const streamingToolCoordinator = createStreamingToolCoordinator(this, state, {
     assistantMessageId,
     model,
+    toolSearch: options.toolSearch,
     traceContext: modelTraceContext,
   });
   const networkEventStartIndex = state.events.length;
@@ -742,6 +746,7 @@ async function runModelBackedTurnStepImpl(
     modelTraceContext,
     result,
     toolCalls: executableToolCalls,
+    toolSearch: options.toolSearch,
     streamedToolResults,
   });
   return toolStepResult;

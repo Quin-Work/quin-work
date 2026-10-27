@@ -418,6 +418,8 @@ export const V4_NOTIFICATIONS = {
   conversationActivityFact: "v4/activity/event",
   // 仅当前进程 live ToolCallResult 产生；历史与 replayable 链路不得补造。
   cuaPermissionObservation: "v4/cua/permission-observation",
+  // 成功 UI 工具结果的窗口副作用；与 conversation 订阅、历史 hydration 无关。
+  pluginUiToolResult: "v4/plugin-ui/tool-result",
 } as const;
 
 /** 3.3.6 SSH 历史任务归属证明与 sessions-index 冷种子共享同一有界窗口。 */

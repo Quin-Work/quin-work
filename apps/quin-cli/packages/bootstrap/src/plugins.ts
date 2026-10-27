@@ -243,6 +243,8 @@ export interface ValidateQuinPluginOptions extends ResolveQuinPluginsOptions {
 export interface DescribeQuinPluginOptions extends ResolveQuinPluginsOptions {
   marketplace: string;
   pluginName: string;
+  /** 仅用于懒加载 manifest 写入；详情读取本身不再整体持 storage lock。 */
+  withWriteLock?: <T>(write: () => Promise<T>) => Promise<T>;
 }
 
 export interface QuinPluginInstallData {
@@ -377,6 +379,9 @@ export function getQuinPluginsOverview(
       marketplace: QUIN_OFFICIAL_PLUGIN_MARKETPLACE,
       version: def.version,
       installed: false,
+      // 可恢复条目没有运行时信息，商店只能靠定义里的 componentTypes 判断「UI 插件」；
+      // 漏了它，卸载后的文档插件会从「UI 插件」掉进分类分组。
+      ...(def.componentTypes ? { componentTypes: [...def.componentTypes] } : {}),
       ...(listing ? { listing } : {}),
     };
   });
@@ -1087,11 +1092,13 @@ export async function describeQuinPlugin(
   options: DescribeQuinPluginOptions,
 ): Promise<DescribeMarketplacePluginResult> {
   const { pluginStorageRoot } = resolvePluginContext(options);
-  ensureDefaultPluginMarketplaces(pluginStorageRoot);
+  // 默认市场登记由 ensureMarketplaceManifestAvailable 在写锁内按需完成；
+  // 这里不再无锁写 known 列表，否则详情读会和并发安装/刷新交错。
   return describeMarketplacePlugin({
     marketplace: options.marketplace,
     name: options.pluginName,
     storageRoot: pluginStorageRoot,
+    ...(options.withWriteLock ? { withWriteLock: options.withWriteLock } : {}),
   });
 }
 
@@ -1323,6 +1330,8 @@ function inferComponentTypes(raw: Record<string, unknown>): string[] {
   if ("hooks" in raw) types.push("hook");
   if ("mcpServers" in raw) types.push("mcp");
   if ("lspServers" in raw) types.push("lsp");
+  // Claude Marketplace 条目可在目录里显式声明 ui；raw 无 surfaces 结构时仍以目录声明为准。
+  if (Array.isArray(raw.componentTypes) && raw.componentTypes.includes("ui")) types.push("ui");
   return types;
 }
 
@@ -1338,6 +1347,8 @@ function inferComponentTypesFromMetadata(plugin: PluginMetadata): string[] {
     types.push("mcp");
   }
   if (plugin.hookDetails.length > 0) types.push("hook");
+  // ui.surfaces 解析成功才代表插件真的带可渲染面板；声明了但全非法时不算。
+  if (plugin.uiSurfaces?.length) types.push("ui");
   return types;
 }
 

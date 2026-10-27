@@ -124,7 +124,7 @@ export interface CuaHelperServerOptions {
       }>)
     | undefined;
   readonly audit?: ((entry: CuaHelperAuditEntry) => void) | undefined;
-  readonly logger?: { warn(message: string): void } | undefined;
+  readonly logger?: { warn(message: string): void; info?(message: string): void } | undefined;
   readonly now?: (() => number) | undefined;
 }
 
@@ -138,6 +138,7 @@ export interface CuaHelperServer {
 async function dispatch(
   capabilities: WindowsCuaCapabilities,
   request: CuaHelperRequest,
+  info: (message: string) => void,
 ): Promise<unknown | undefined> {
   const params = request.params ?? {};
   const numberParam = (key: string): number => {
@@ -177,10 +178,23 @@ async function dispatch(
     }
     case "get_app_state": {
       // 一次调用同时给"看到了什么"：窗口列表 + 截图。模型据此决定下一步。
-      const [windows, screenshot] = await Promise.all([
-        capabilities.listWindows(),
-        capabilities.screenshot(),
-      ]);
+      // `include_screenshot:false` 是**唯一的省事开关**：树/窗口够用时不该额外抓一次全屏。
+      const includeScreenshot = params.include_screenshot !== false;
+      // 恢复最小化窗口要**显式**要像素（`include_screenshot: true`），不能靠缺省值：
+      // 这是用户可见的桌面变化，而 `get_app_state` 在权限口径里是只读方法。
+      const explicitScreenshot = params.include_screenshot === true;
+      const windows = await capabilities.listWindows();
+      const handle = typeof params.handle === "number" ? params.handle : undefined;
+      if (explicitScreenshot && handle !== undefined) {
+        const target = windows.find((window) => window.handle === handle);
+        // 最小化窗口**物理上**产不出像素（采集只认可见非最小化窗口），而 UIA 树仍然完整。
+        // 所以只在这一个条件下恢复：模型显式要了画面。这是用户可见的桌面变化，必须留痕。
+        if (target?.iconic === true) {
+          await capabilities.restoreWindow(handle);
+          info(`[cua-captureapp-restore] 恢复了最小化窗口 handle=${String(handle)}（会改变前台）`);
+        }
+      }
+      const screenshot = includeScreenshot ? await capabilities.screenshot() : null;
       return { screenshot, windows };
     }
     case "read_clipboard":
@@ -225,8 +239,8 @@ async function dispatch(
       });
       return { ok: true };
     case "launch_app":
-      await capabilities.launchApp({ target: stringParam("target") });
-      return { ok: true };
+      // 拉起是"按身份"的（AUMID / .exe / 名字解析），结果里带策略与实测的前台变化事实。
+      return await capabilities.launchApp({ target: stringParam("target") });
     default:
       return undefined;
   }
@@ -236,6 +250,10 @@ export function createWindowsCuaHelperServer(options: CuaHelperServerOptions): C
   const now = options.now ?? Date.now;
   let server: Server | null = null;
   const sockets = new Set<Socket>();
+  /** 只用于"用户可见的桌面变化"（目前只有最小化窗口恢复）；没有 logger 时静默。 */
+  const info = (message: string): void => {
+    if (options.logger?.info !== undefined) options.logger.info(message);
+  };
 
   const respond = (socket: Socket, response: CuaHelperResponse): void => {
     socket.write(`${JSON.stringify(response)}\n`);
@@ -305,7 +323,7 @@ export function createWindowsCuaHelperServer(options: CuaHelperServerOptions): C
 
     // 2) 能力调用。
     try {
-      const result = await dispatch(options.capabilities, request);
+      const result = await dispatch(options.capabilities, request, info);
       if (result === undefined) {
         respond(
           socket,

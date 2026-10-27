@@ -78,6 +78,7 @@ export function GroupItem({
   onMoveTaskToTop,
   onStartRenameTask,
   onArchiveTask,
+  onDeleteTask,
   onMarkTaskAsUnread,
   newGroupSetup,
   onNewGroupSetupStarted,
@@ -115,6 +116,8 @@ export function GroupItem({
   onMoveTaskToTop: (task: QuinTaskMeta) => void;
   onStartRenameTask: (task: QuinTaskMeta) => void;
   onArchiveTask: (task: QuinTaskMeta) => void;
+  /** 永久删除；未接线时不渲染该菜单入口。 */
+  onDeleteTask?: (task: QuinTaskMeta) => void;
   onMarkTaskAsUnread: (task: QuinTaskMeta) => void;
   newGroupSetup: boolean;
   onNewGroupSetupStarted: (groupId: string) => void;
@@ -750,6 +753,7 @@ export function GroupItem({
                     onMoveTaskToTop={onMoveTaskToTop}
                     onStartRenameTask={onStartRenameTask}
                     onArchiveTask={onArchiveTask}
+                    onDeleteTask={onDeleteTask}
                     onMarkTaskAsUnread={onMarkTaskAsUnread}
                     activeDragTaskKey={activeDragTaskKey}
                     tooltipsDisabled={tooltipsDisabled}
@@ -781,6 +785,7 @@ export function GroupItem({
                       onMoveTaskToTop={onMoveTaskToTop}
                       onStartRenameTask={onStartRenameTask}
                       onArchiveTask={onArchiveTask}
+                      onDeleteTask={onDeleteTask}
                       onMarkTaskAsUnread={onMarkTaskAsUnread}
                       activeDragTaskKey={activeDragTaskKey}
                       tooltipsDisabled={tooltipsDisabled}

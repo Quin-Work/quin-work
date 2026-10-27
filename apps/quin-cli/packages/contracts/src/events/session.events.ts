@@ -730,9 +730,13 @@ export interface ModelSelectedPayload {
 
 /**
  * 执行 Selection 退回会话 Selection 的原因，与 @quin/shared 的 selectionFallback 规则同值域：
- * 卡过期由声明的 provider 错误码命中，其余任何加速请求失败归为 request_failed。
+ * 卡过期由声明的 provider 错误码命中，其余任何加速请求失败归为 request_failed；
+ * selection_unavailable 是请求发出前就被 Registry 拒绝（Provider/Model 已不可解析）。
  */
-export type TurnExecutionModelFallbackReason = "highspeed_card_expired" | "highspeed_request_failed";
+export type TurnExecutionModelFallbackReason =
+  | "highspeed_card_expired"
+  | "highspeed_request_failed"
+  | "highspeed_selection_unavailable";
 
 export interface TurnExecutionModelFallbackPayload {
   inputId?: string;
@@ -1220,6 +1224,11 @@ export interface ErrorAttribution {
   statusCode?: number;
   providerErrorCode?: string;
   retryable?: boolean;
+  /**
+   * true=本轮 Highspeed 创建期或请求期失败已命中退回声明，但所有退回目标都无法创建，整轮按真实错误
+   * 结束。Renderer 据此作废匹配卡；不再按错误码推断，请求期 3402/网络失败的 code 是 provider 错误码。
+   */
+  highspeedFallbackUnavailable?: boolean;
 }
 
 // CollaborationMode and RiskLevel are re-exported from ports

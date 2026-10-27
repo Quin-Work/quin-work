@@ -405,3 +405,78 @@ test("点击元素：审计里记下「真的点到了谁」（选择器之外�
   assert.deepEqual(clicks, [{ x: 310, y: 265 }], "点的是元素中心");
   assert.equal(audit[0]?.elementName, "保存");
 });
+
+test("get_app_state：include_screenshot=false 时不抓图（树够用就别多抓一屏）", async () => {
+  const { calls, capabilities } = fakeCapabilities();
+  const server = createWindowsCuaHelperServer({
+    capabilities,
+    isAllowed: async () => ({ allowed: true }),
+  });
+  const socketPath = await socketPathFor("quin-cua-state-noshot");
+  await server.listen(socketPath);
+
+  const response = await requestOnce(socketPath, {
+    method: "get_app_state",
+    params: { include_screenshot: false },
+  });
+  await server.close();
+
+  assert.equal(response.ok, true);
+  assert.deepEqual(calls, ["listWindows"], "没要像素就不该调用 screenshot");
+  assert.equal((response.result as { screenshot: unknown }).screenshot, null);
+});
+
+test("最小化窗口：只有显式要截图的观察才会 SW_RESTORE（默认路径不动用户桌面）", async () => {
+  const restored: number[] = [];
+  const base = fakeCapabilities();
+  const capabilities = {
+    ...base.capabilities,
+    async listWindows() {
+      return [
+        {
+          handle: 77,
+          processId: 88,
+          rect: { height: 500, width: 700, x: 0, y: 0 },
+          title: "画图",
+          cloaked: false,
+          iconic: true,
+        },
+      ];
+    },
+    async restoreWindow(handle: number) {
+      restored.push(handle);
+    },
+  } as unknown as WindowsCuaCapabilities;
+  const logs: string[] = [];
+  const server = createWindowsCuaHelperServer({
+    capabilities,
+    isAllowed: async () => ({ allowed: true }),
+    logger: { info: (message) => logs.push(message), warn: () => {} },
+  });
+  const socketPath = await socketPathFor("quin-cua-state-restore");
+  await server.listen(socketPath);
+
+  const withoutShot = await requestOnce(socketPath, {
+    method: "get_app_state",
+    params: { handle: 77, include_screenshot: false },
+  });
+  assert.deepEqual(restored, [], "不要像素时不该恢复窗口");
+  assert.equal(withoutShot.ok, true);
+
+  const implicitShot = await requestOnce(socketPath, {
+    method: "get_app_state",
+    params: { handle: 77 },
+  });
+  assert.deepEqual(restored, [], "缺省值不算「显式要像素」：恢复必须由调用方明说");
+
+  const withShot = await requestOnce(socketPath, {
+    method: "get_app_state",
+    params: { handle: 77, include_screenshot: true },
+  });
+  await server.close();
+
+  assert.equal(implicitShot.ok, true);
+  assert.equal(withShot.ok, true);
+  assert.deepEqual(restored, [77], "显式要像素且窗口最小化时才恢复");
+  assert.equal(logs.some((line) => line.includes("[cua-captureapp-restore]")), true, "恢复要留痕");
+});

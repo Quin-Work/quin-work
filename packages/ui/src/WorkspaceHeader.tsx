@@ -18,6 +18,29 @@ import {
 } from "@/WorkspaceHeaderSections.js";
 import type { WorkspaceHeaderVariant } from "@/WorkspaceHeaderSections/shared.js";
 
+/**
+ * 侧栏收起时为左上角浮层按钮组留出的左侧留白。
+ * WorkspaceHeader 与 Side Pane 完整视图的 tab 栏共用同一条规则（spec：docs/ui/side-pane-full-view.md）。
+ */
+export function resolveTopOverlayLeadingPaddingClass({
+  isSidebarVisible,
+  isMacDesktop,
+  isMacFullscreen,
+  hasUpdateReady,
+}: {
+  isSidebarVisible: boolean;
+  isMacDesktop?: boolean;
+  isMacFullscreen?: boolean;
+  hasUpdateReady?: boolean;
+}): string | false {
+  if (isSidebarVisible) return false;
+  if (isMacDesktop) {
+    if (hasUpdateReady) return isMacFullscreen ? "ps-48" : "ps-66";
+    return isMacFullscreen ? "ps-38" : "ps-58";
+  }
+  return hasUpdateReady ? "ps-44" : "ps-38";
+}
+
 export function WorkspaceHeader({
   variant = "task",
 
@@ -121,21 +144,13 @@ export function WorkspaceHeader({
   allowOpenWorkspace?: boolean;
 }) {
   const [selectedEditor, setSelectedEditor] = useState<EditorInfo | null>(null);
-  const shouldOffsetHeaderForWindowControls = !isSidebarVisible;
   // Linux 与 Windows 共用内联窗控，不再预留旧悬浮窗控的标题栏区域。
-
-  let headerWindowControlsPaddingClass: string | false = false;
-  if (shouldOffsetHeaderForWindowControls) {
-    if (isMacDesktop) {
-      if (hasUpdateReady) {
-        headerWindowControlsPaddingClass = isMacFullscreen ? "ps-48" : "ps-66";
-      } else {
-        headerWindowControlsPaddingClass = isMacFullscreen ? "ps-38" : "ps-58";
-      }
-    } else {
-      headerWindowControlsPaddingClass = hasUpdateReady ? "ps-44" : "ps-38";
-    }
-  }
+  const headerWindowControlsPaddingClass = resolveTopOverlayLeadingPaddingClass({
+    isSidebarVisible,
+    isMacDesktop,
+    isMacFullscreen,
+    hasUpdateReady,
+  });
 
   return (
     <header

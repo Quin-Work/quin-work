@@ -480,7 +480,7 @@ describe("ConversationComposer prompt history", () => {
     await act(async () => root.unmount());
   });
 
-  it.skip("发送成功只清正文，保留当前 scope 的模式和模型选择", async () => {
+  it.skip("发送成功后正文与持久草稿一起清空，不保留空配置", async () => {
     const container = installMinimalDom();
     const root = createRoot(container);
     const selection = {
@@ -517,11 +517,7 @@ describe("ConversationComposer prompt history", () => {
       (chatPromptEditorProps.at(-1)!.onSubmit as (text: string) => boolean)("会被发送");
       await flushAsyncWork();
     });
-    expect(readV4ComposerDraft("/workspace", undefined, "session-a")).toMatchObject({
-      text: "",
-      mode: "yolo",
-      modelSelection: selection,
-    });
+    expect(readV4ComposerDraft("/workspace", undefined, "session-a")).toBeNull();
     await act(async () => root.unmount());
   });
 

@@ -13,6 +13,8 @@ import {
   type TaskListMembershipState,
 } from "@/store/taskQueryCacheStore.js";
 import { buildTaskEntityKey, buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
+import { useRemotePinnedTaskStore } from "@/store/remotePinnedTaskStore.js";
+import { useRemoteTimelineTaskStore } from "@/store/remoteTimelineTaskStore.js";
 
 const ABSENT_MEMBERSHIP: TaskListMembershipState = {
   pinned: true,
@@ -215,6 +217,28 @@ export function removeTaskFromTaskCaches(params: {
   }
   store.removeTaskState(params.workspacePath, params.taskId, params.workspaceIdentity);
   return removeTaskFromTaskQueryCaches(params);
+}
+
+/**
+ * 任务被永久删除后的统一本地清理：普通列表/运行态/query cache 交给
+ * removeTaskFromTaskCaches，远端 workspace 另有 pinned/timeline 两份独立缓存，
+ * 必须一起移除，否则已删除任务会残留到下一次远端推送。
+ */
+export function removeDeletedTaskFromCaches(params: {
+  workspacePath: string;
+  workspaceIdentity?: string;
+  taskId: string;
+}): boolean {
+  const removed = removeTaskFromTaskCaches(params);
+  if (params.workspaceIdentity) {
+    useRemotePinnedTaskStore
+      .getState()
+      .removeTask(params.workspacePath, params.taskId, params.workspaceIdentity);
+    useRemoteTimelineTaskStore
+      .getState()
+      .removeTask(params.workspacePath, params.taskId, params.workspaceIdentity);
+  }
+  return removed;
 }
 
 export function patchTaskMetaInTaskCaches(params: {

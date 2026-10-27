@@ -64,6 +64,7 @@ function GroupedTaskItemComponent({
   onMoveTaskToTop,
   onStartRenameTask,
   onArchiveTask,
+  onDeleteTask,
   onMarkTaskAsUnread,
   dragId,
   dragging,
@@ -86,6 +87,8 @@ function GroupedTaskItemComponent({
   onMoveTaskToTop: (task: QuinTaskMeta) => void;
   onStartRenameTask: (task: QuinTaskMeta) => void;
   onArchiveTask: (task: QuinTaskMeta) => void;
+  /** 永久删除；未接线时不渲染该菜单入口。 */
+  onDeleteTask?: (task: QuinTaskMeta) => void;
   onMarkTaskAsUnread: (task: QuinTaskMeta) => void;
   dragId?: UniqueIdentifier;
   dragging?: boolean;
@@ -111,6 +114,7 @@ function GroupedTaskItemComponent({
         onMoveTaskToTop={onMoveTaskToTop}
         onStartRenameTask={onStartRenameTask}
         onArchiveTask={onArchiveTask}
+        onDeleteTask={onDeleteTask}
         onMarkTaskAsUnread={onMarkTaskAsUnread}
         dragId={dragId}
         dragging={dragging}

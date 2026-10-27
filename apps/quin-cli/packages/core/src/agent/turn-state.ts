@@ -10,10 +10,13 @@ import type {
   TraceId,
   TurnId,
 } from "@quin/contracts";
-import type { ModelToolCall as ToolCall } from "@quin/contracts";
+import type { ModelToolCall, ModelCallWrapper } from "@quin/contracts";
 
 // Re-export ToolCall for consumers of this module
-export type { ModelToolCall as ToolCall } from "@quin/contracts";
+export interface ToolCall extends ModelToolCall {
+  /** 模型原始调用被 DeferredToolCall 包装时记录包装身份。 */
+  modelCallWrapper?: ModelCallWrapper;
+}
 
 // Note: ModelMessage is defined locally to avoid conflicts with contracts' ModelMessage
 // which uses ToolCallPayload[] instead of ModelToolCall[]
