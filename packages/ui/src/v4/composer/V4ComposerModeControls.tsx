@@ -122,7 +122,7 @@ function V4ComposerModeSwitchImpl({
               aria-label={intl.formatMessage({ id: "chat.toolbar.mode.label" })}
               className={cn(
                 "group/mode h-7 gap-1 rounded-lg px-2 text-ui-base data-[composer-compact=true]:w-7 data-[composer-compact=true]:px-0",
-                // 四档模式各自带颜色（计划 蓝 / 变更前确认 绿 / 自动编辑 黄 / 完全访问 红），
+                // 仅高权限档位（完全访问）染红示警，其余档位沿用默认前景色；
                 // hover/展开态由映射里的变体一起带上，指针经过不闪回默认色。
                 resolveModeTriggerColorClassName(selected.id),
               )}
@@ -151,7 +151,9 @@ function V4ComposerModeSwitchImpl({
             checked={draftConfig?.planEnabled ?? false}
             onCheckedChange={(checked) => onSwitchMode(checked ? "plan" : "plan-off")}
             data-testid={testId(TID_CHAT_MODE_SELECT_ITEM, "plan")}
-            className="min-h-13 items-start gap-3 py-2"
+            className={cn("min-h-13 items-start gap-3 py-2", resolveModeItemColorClassName(plan.id))}
+            // 勾号跟随条目自身的语义色：高权限档位整体（含勾号）才变红，其余保持常规前景色。
+            indicatorClassName="text-current"
           >
             <LightbulbIcon
               className={cn(
@@ -162,7 +164,12 @@ function V4ComposerModeSwitchImpl({
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className={resolveModeItemColorClassName(plan.id)}>{planLabel}</span>
               {planDescriptionId && (
-                <span className="text-ui-sm text-foreground-subtle">
+                <span
+                  className={cn(
+                    "text-ui-sm",
+                    resolveModeItemColorClassName(plan.id) ?? "text-foreground-subtle",
+                  )}
+                >
                   {intl.formatMessage({ id: planDescriptionId })}
                 </span>
               )}
@@ -180,7 +187,12 @@ function V4ComposerModeSwitchImpl({
                   key={mode.id}
                   value={mode.id}
                   data-testid={testId(TID_CHAT_MODE_SELECT_ITEM, mode.id)}
-                  className="min-h-13 items-start gap-3 py-2"
+                  className={cn(
+                    "min-h-13 items-start gap-3 py-2",
+                    resolveModeItemColorClassName(mode.id),
+                  )}
+                  // 勾号跟随条目自身的语义色：高权限档位整体（含勾号）才变红，其余保持常规前景色。
+                  indicatorClassName="text-current"
                 >
                   <ModeIcon
                     className={cn(
@@ -191,7 +203,12 @@ function V4ComposerModeSwitchImpl({
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className={resolveModeItemColorClassName(mode.id)}>{label(mode)}</span>
                     {descriptionId && (
-                      <span className="text-ui-sm text-foreground-subtle">
+                      <span
+                        className={cn(
+                          "text-ui-sm",
+                          resolveModeItemColorClassName(mode.id) ?? "text-foreground-subtle",
+                        )}
+                      >
                         {intl.formatMessage({ id: descriptionId })}
                       </span>
                     )}

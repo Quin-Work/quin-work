@@ -9,3 +9,9 @@ declare module "*?url" {
   const src: string;
   export default src;
 }
+
+// Vite 的 `?inline` 资源导入：强制内联成 data URI，不走网络请求。
+declare module "*?inline" {
+  const src: string;
+  export default src;
+}

@@ -19,8 +19,8 @@ const enUS: Record<string, string> = {
   "project.hasUnread": "Project has unread tasks",
   "project.projectOrder": "Project order",
   "project.taskOrder": "Task order",
-  "project.browseHint": "ZCode can read and edit these folders",
-  "project.connectAndBrowseHint": "Device status: {status}. ZCode connects first.",
+  "project.browseHint": "Quin Work can read and edit these folders",
+  "project.connectAndBrowseHint": "Device status: {status}. Quin Work connects first.",
   "project.selectHost": "Choose a remote connection",
   "project.back": "Back",
   "project.next": "Next",
@@ -33,7 +33,7 @@ const enUS: Record<string, string> = {
   "project.trustFolderTitle": "Trust this folder?",
   "project.trustFoldersTitle": "Trust these folders?",
   "project.trustFoldersDescription":
-    "ZCode can read and edit files in these folders and run commands within your current permission settings. Continue only if you trust every folder listed.",
+    "Quin Work can read and edit files in these folders and run commands within your current permission settings. Continue only if you trust every folder listed.",
   "project.trustFoldersAndCreate": "Trust folders and create",
   "project.trustFoldersAndRestore": "Trust folders and restore",
   "project.existingOnDeviceHint": "Already have projects on this device?",
@@ -296,9 +296,9 @@ const enUS: Record<string, string> = {
   "chat.quickTask.bugfix.prompt": "Investigate current errors in the project and fix them.",
   "chat.quickTask.ppt": "PPT deck",
   "chat.quickTask.ppt.prompt": "Help me create a PPT presentation.",
-  "chat.quickTask.offPeak": "Off-peak task",
-  "chat.quickTask.offPeak.prompt":
-    "Create an off-peak task to run in the background when compute is free.",
+  "chat.quickTask.scheduled": "Scheduled task",
+  "chat.quickTask.scheduled.prompt":
+    "Create a scheduled task that runs automatically at the time I set.",
   "chat.promptPolish.title": "Optimize prompt",
   "chat.promptPolish.loading": "Optimizing...",
   "chat.promptPolish.cancel": "Cancel",

@@ -4,7 +4,7 @@ import { cn } from "@/components/lib/utils.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 
 /**
- * 「打开标签页」条目：对齐上游 ZCode 的横向行（图标 + 标题/描述 + 右侧「打开」胶囊）。
+ * 「打开标签页」条目：对齐上游的横向行（图标 + 标题/描述 + 右侧「打开」胶囊）。
  * 整行是一个按钮，尾部胶囊只做视觉提示，避免按钮嵌套按钮。
  */
 export function SidePaneLauncherRow({

@@ -510,7 +510,7 @@ export function AnimatedSidePanePanel({
   onOpenBrowserPermissionSettings?: (origin: string) => void;
   onOpenWhiteboard: () => void;
   onOpenCanvas: () => void;
-  /** 打开文件管理器（对齐上游 ZCode：一个「文件」入口，不按文件类型拆项）。 */
+  /** 打开文件管理器（对齐上游：一个「文件」入口，不按文件类型拆项）。 */
   onOpenFileManager?: () => void;
   onOpenDeveloperTools: () => void;
   onOpenTerminalTab: () => void;

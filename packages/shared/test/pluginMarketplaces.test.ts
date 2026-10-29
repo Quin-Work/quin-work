@@ -2,6 +2,20 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PLUGIN_MARKETPLACES, isPublicStoreMarketplaceId } from "../src/index.js";
 
 describe("DEFAULT_PLUGIN_MARKETPLACES", () => {
+  it("keeps marketplace ids unique", () => {
+    // 历史上 claude-plugins-official 用字面量和常量各声明了一次，落盘后市场源弹窗
+    // 会显示两个「Claude Code 插件」。这里钉住清单本身不允许出现重复 id。
+    const ids = DEFAULT_PLUGIN_MARKETPLACES.map((marketplace) => marketplace.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("includes the official CDN marketplace, Claude official and OpenAI", () => {
+    const ids = DEFAULT_PLUGIN_MARKETPLACES.map((marketplace) => marketplace.id);
+    expect(ids).toContain("zcode-plugins-official");
+    expect(ids).toContain("claude-plugins-official");
+    expect(ids).toContain("openai-curated");
+  });
+
   it.skip("includes the official CDN marketplace and the Claude official marketplace", () => {
     expect(DEFAULT_PLUGIN_MARKETPLACES).toEqual([
       expect.objectContaining({

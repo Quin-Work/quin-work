@@ -36,7 +36,7 @@ it("内嵌网页导航保留顶部和左右间距，移除底部内边距", asyn
   expect(source).toContain('className="bg-background px-6 py-4 pb-0 max-sm:px-4"');
 });
 
-it("奖励中心使用礼物图标，账号头像仍使用 User", async () => {
+it("奖励中心使用礼物图标，未登录头像使用品牌标", async () => {
   const source = await readFile("packages/ui/src/WorkspaceSidebarFooter.tsx", "utf8");
   const entry = source.split('data-testid="rewards-menu-item"')[1]?.split("</DropdownMenuItem>")[0];
   expect(entry).toContain('<Gift className="size-4" />');
@@ -44,7 +44,9 @@ it("奖励中心使用礼物图标，账号头像仍使用 User", async () => {
   expect(entry).toContain('id: "rewards.menuTitle"');
   expect(entry).toContain('id: "rewards.menuBadge"');
   expect(source).toMatch(/\{user \? \(\s*<DropdownMenuItem[^\n]*data-testid="rewards-menu-item"/);
-  expect(source).toContain('<User className="size-4" />');
+  // 未登录头像不再用 lucide 的 User 占位，改用 Quin Work 标准标（圆形裁切）。
+  expect(source).toContain('<QuinAboutLogo className="size-full rounded-full" />');
+  expect(source).not.toContain('<User className="size-4" />');
 });
 
 it("菜单保留邀请好友及奖励徽标，页面标题独立为奖励中心", async () => {

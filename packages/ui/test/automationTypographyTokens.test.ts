@@ -221,7 +221,7 @@ describe("automation typography tokens", () => {
     );
   });
 
-  it("完全访问模式复用会话 composer 的 warning 强调色", () => {
+  it("只有完全访问模式带强调色，其余档位沿用默认前景色", () => {
     const automationEditSource = sourceByFile.get("AutomationEditView.tsx") ?? "";
     const offPeakEditSource = sourceByFile.get("OffPeakEditView.tsx") ?? "";
 
@@ -231,8 +231,13 @@ describe("automation typography tokens", () => {
       "resolveModeTriggerColorClassName(option.currentValue)",
     );
     expect(chatInputDisplaySource).toContain(
-      'edit: "text-warning hover:text-warning aria-expanded:text-warning"',
+      'yolo: "text-destructive hover:text-destructive aria-expanded:text-destructive"',
     );
+    // 安全档位不再各自配色：蓝色/绿色/黄色都已从映射表移除，
+    // 否则日常档位会带上"警告"意味，反而弱化真正的风险提示。
+    expect(chatInputDisplaySource).not.toContain("text-warning hover:text-warning");
+    expect(chatInputDisplaySource).not.toContain("text-sky-500");
+    expect(chatInputDisplaySource).not.toContain("text-success hover:text-success");
   });
 
   it("全部调度频率都通过同一非透明语义背景展示选中值", () => {

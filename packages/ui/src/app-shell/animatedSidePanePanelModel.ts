@@ -24,7 +24,7 @@ export function resolveOpenTabLauncherItemIds({
   canOpenCanvas?: boolean;
   supportsEmbeddedBrowser?: boolean;
 }): OpenTabLauncherItemId[] {
-  // 对齐上游 ZCode：文件是**一个**入口（打开文件管理器），不按文件类型拆项。
+  // 对齐上游：文件是**一个**入口（打开文件管理器），不按文件类型拆项。
   const itemIds: OpenTabLauncherItemId[] = [];
 
   if (canOpenFileManager) {

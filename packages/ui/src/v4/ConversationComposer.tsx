@@ -61,11 +61,11 @@ import {
   CalendarClockIcon,
   ClipboardPenLineIcon,
   InfoIcon,
-  MoonIcon,
   PresentationIcon,
   RotateCcwIcon,
   SendIcon,
   SquareIcon,
+  TimerIcon,
   XIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -217,7 +217,7 @@ const QUICK_TASK_CHIPS: ReadonlyArray<{
   { labelId: "chat.quickTask.weeklyReport", promptId: "chat.quickTask.weeklyReport.prompt", Icon: CalendarClockIcon, polishRole: "document_writer" },
   { labelId: "chat.quickTask.bugfix", promptId: "chat.quickTask.bugfix.prompt", Icon: BugIcon },
   { labelId: "chat.quickTask.ppt", promptId: "chat.quickTask.ppt.prompt", Icon: PresentationIcon, polishRole: "presentation_designer" },
-  { labelId: "chat.quickTask.offPeak", promptId: "chat.quickTask.offPeak.prompt", Icon: MoonIcon, polishRole: "task_planner" },
+  { labelId: "chat.quickTask.scheduled", promptId: "chat.quickTask.scheduled.prompt", Icon: TimerIcon, polishRole: "task_planner" },
 ];
 
 export interface ConversationComposerSendOptions {

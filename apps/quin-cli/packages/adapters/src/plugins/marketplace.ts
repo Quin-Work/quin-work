@@ -64,6 +64,9 @@ const DEFAULT_VERSION = "0.0.0";
 const GIT_CLONE_MAX_ATTEMPTS = 3;
 const GIT_COMMAND_TIMEOUT_MS = 90_000;
 const GIT_CLONE_RETRY_DELAY_MS = 1_000;
+// Claude 官方 market 只提供可选目录，外部网络不可达时必须尽快中止底层请求，不能拖住
+// 其他插件市场。这个上限刻意压得比 git 命令超时（90s）短：一旦放宽到同一量级，
+// archive 中止与 git 回退的定时器就会交叉，刷新反而卡在回退链上不返回。
 const CLAUDE_MARKETPLACE_REFRESH_TIMEOUT_MS = 30_000;
 const MARKETPLACE_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 const PLUGIN_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,127}$/;
@@ -333,12 +336,31 @@ export async function parseMarketplaceSourceInput(input: string): Promise<Market
   throw new Error(`Unsupported marketplace source: ${input}`);
 }
 
+/**
+ * 按 id 去重，同一 id 只保留最后一条写入的记录。
+ *
+ * 存量数据里可能已经有重复项：早期默认市场清单用字面量和常量各声明了一次同一个
+ * claude-plugins-official，落盘后成了两条同名记录，市场源弹窗会显示两个
+ * 「Claude Code 插件」。只改清单清不掉用户本地已写死的记录，读取时收敛一次。
+ */
+function dedupeMarketplacesById(
+  records: readonly KnownMarketplaceRecord[],
+): KnownMarketplaceRecord[] {
+  const byId = new Map<string, KnownMarketplaceRecord>();
+  for (const record of records) {
+    byId.set(record.id, record);
+  }
+  return [...byId.values()];
+}
+
 export function loadKnownMarketplacesSync(storageRoot: string): KnownMarketplaceRecord[] {
   const parsed = readJsonFileSync(join(storageRoot, KNOWN_MARKETPLACES_FILE));
   if (!isRecord(parsed)) return [];
   const value = parsed.marketplaces;
-  if (Array.isArray(value)) return value.filter(isKnownMarketplaceRecord);
-  if (isRecord(value)) return Object.values(value).filter(isKnownMarketplaceRecord);
+  if (Array.isArray(value)) return dedupeMarketplacesById(value.filter(isKnownMarketplaceRecord));
+  if (isRecord(value)) {
+    return dedupeMarketplacesById(Object.values(value).filter(isKnownMarketplaceRecord));
+  }
   return [];
 }
 
@@ -346,19 +368,26 @@ export function ensureDefaultPluginMarketplaces(storageRoot: string): KnownMarke
   const known = loadKnownMarketplacesSync(storageRoot);
   const existingIds = new Set(known.map((record) => record.id));
   const now = new Date().toISOString();
+  // 清单自身也要防重：同一个 id 在 DEFAULT_PLUGIN_MARKETPLACES 里出现两次时，
+  // 只按第一次的声明补一条，避免又把重复项写回磁盘。
   const missing = DEFAULT_PLUGIN_MARKETPLACES.filter(
     (marketplace) => !existingIds.has(marketplace.id),
-  ).map(
-    (marketplace): KnownMarketplaceRecord => ({
-      id: marketplace.id,
-      source: defaultMarketplaceSourceFromString(marketplace.source),
-      name: marketplace.name,
-      description: marketplace.description,
-      addedAt: now,
-      ...(marketplace.lastUpdated ? { lastUpdated: marketplace.lastUpdated } : {}),
-      pluginCount: marketplace.pluginCount,
-    }),
-  );
+  )
+    .filter(
+      (marketplace, index, all) =>
+        all.findIndex((entry) => entry.id === marketplace.id) === index,
+    )
+    .map(
+      (marketplace): KnownMarketplaceRecord => ({
+        id: marketplace.id,
+        source: defaultMarketplaceSourceFromString(marketplace.source),
+        name: marketplace.name,
+        description: marketplace.description,
+        addedAt: now,
+        ...(marketplace.lastUpdated ? { lastUpdated: marketplace.lastUpdated } : {}),
+        pluginCount: marketplace.pluginCount,
+      }),
+    );
   if (missing.length === 0) return known;
   const next = [...known, ...missing];
   writeKnownMarketplacesSync(storageRoot, next);

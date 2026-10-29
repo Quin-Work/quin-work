@@ -76,17 +76,17 @@ body,
   /* 原生控件（滑条/颜色选择器/滚动条/复选框等）按浅色 UA 方案渲染。 */
   color-scheme: light;
   /* ---------------------------------------------------------------- Quin Work 品牌色
-   * 取自「小囊」毛绒吉祥物本身的采样（源图 quin-logo/小囊logo-毛绒质感.png）：
-   * 主体橄榄绿 #6E874B、深 #54693A、亮 #8FA969；夜底色沿用同一色相压暗。
+   * 取自官方标识本身的配色（品牌素材 quinwork-icon-dark.svg）：
+   * 墨黑底板 #0F0D0C、纯白 Q、群青尾段 #2743D9；深 / 亮两档由群青派生。
    * 与任何一家的既有品牌色都不同——它就是这个形象的颜色。
    * 主题包可以覆盖这些 token（与其它 --color-* 一样走同一套覆盖机制）。
    */
-  --color-quin-brand: #6e874b;
-  --color-quin-brand-deep: #54693a;
-  --color-quin-brand-bright: #8fa969;
-  --color-quin-night: #1a2416;
-  --color-quin-night-soft: #222d1d;
-  --color-quin-night-deep: #2d3b26;
+  --color-quin-brand: #2743d9;
+  --color-quin-brand-deep: #1b31a6;
+  --color-quin-brand-bright: #5a6ff0;
+  --color-quin-night: #0f0d0c;
+  --color-quin-night-soft: #1a1817;
+  --color-quin-night-deep: #262321;
   /* 工作区底层表面（正文所在的那一层底）。
    * 默认就是主题底色，于是"没有壁纸"与从前逐像素一致；带壁纸的主题包会由运行时
    * 把根元素上的这个变量换成半透明（见 themeWallpaper.ts 的 WALLPAPER_SURFACE_ALPHA），

@@ -495,7 +495,7 @@ function LoginPanelHeader({
 
 function LoginPanelLogo() {
   return (
-    // 品牌图标自带青绿底板与圆角，这里不再垫浅色底壳（垫了会套成「青绿方块外套一层白底」）。
+    // 品牌图标自带墨黑底板与圆角，这里不再垫浅色底壳（垫了会套成「墨黑方块外套一层白底」）。
     <div
       className="mb-1 flex size-16 items-center justify-center"
       aria-label="Quin Work"

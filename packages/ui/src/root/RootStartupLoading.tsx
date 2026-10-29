@@ -25,7 +25,7 @@ export function RootStartupLoading({ label, children, busy = true }: RootStartup
   );
 }
 
-/** 初始化与引导共用品牌图标：直接用「蓝紫渐变 + 黑底」应用图标，不再套浅色渐变外壳。 */
+/** 初始化与引导共用品牌图标：直接用「墨黑 squircle 底板 + 白 Q」应用图标，不再套浅色渐变外壳。 */
 export function QuinStartupLogoBadge({ animated = true }: { animated?: boolean }) {
   return (
     <img

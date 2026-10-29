@@ -10,6 +10,7 @@ import {
 } from "@quin/shared";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar.js";
+import { QuinAboutLogo } from "@/components/ui/QuinAboutLogo.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
@@ -38,7 +39,6 @@ import {
   Maximize,
   Palette,
   Settings,
-  User,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -80,8 +80,9 @@ function getSidebarProfileBadge(
 }
 
 function getAvatarFallbackText(user: UserInfo | null | undefined): string {
-  const source = user?.displayName?.trim() || user?.username?.trim() || "Z";
-  return source[0]?.toUpperCase() ?? "Z";
+  // 已登录但没填名字时用 Quin 的首字母兜底（历史上这里是品牌迁移遗留的 "Z"）。
+  const source = user?.displayName?.trim() || user?.username?.trim() || "Q";
+  return source[0]?.toUpperCase() ?? "Q";
 }
 
 export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterComponent({
@@ -151,7 +152,9 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
               <span className="sr-only">{intl.formatMessage({ id: "common.loading" })}</span>
             </>
           ) : (
-            <User className="size-4" />
+            // 未登录头像用 Quin Work 标准标：品牌标自带 squircle 底板，填满后按圆形裁切，
+            // 与已登录用户的圆形头像占位一致。
+            <QuinAboutLogo className="size-full rounded-full" />
           )}
         </AvatarFallback>
       </Avatar>
@@ -250,7 +253,11 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
                       <AvatarImage src={user.avatarUrl} alt={profileBadge} />
                     ) : null}
                     <AvatarFallback className="bg-background text-foreground">
-                      {avatarFallbackText}
+                      {user ? (
+                        avatarFallbackText
+                      ) : (
+                        <QuinAboutLogo className="size-full rounded-full" />
+                      )}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex min-w-0 flex-1 flex-col">

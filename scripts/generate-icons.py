@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-FR-2 图标资产生成器（需 Pillow + numpy）
+FR-2 图标资产生成器（需 Pillow + numpy + PyMuPDF）
 
-输入：D:/projects/Quin/quin-logo/小囊图标-Q字母-橙色底.png（1024x1024 RGBA）
-      橙红圆角方块底 + 白色毛绒「Q」+ 金色流苏——它本身就是一枚完整的 app 图标。
+输入：D:/projects/Quin/quin-logo/quinwork-icon-dark.svg（1024x1024 矢量）
+      墨黑（#0F0D0C）连续曲率 squircle 底 + 纯白「Q」+ 群青（#2743D9）尾段——
+      它本身就是一枚完整的 app 图标，任何分辨率都从矢量重新栅格化，不再缩放位图。
 
 输出：
   - public/logo/icons/{16,24,32,48,64,128,256,512,1024}.png
@@ -18,61 +19,73 @@ FR-2 图标资产生成器（需 Pillow + numpy）
 
 构图依据：
   ① 源图自带底板与圆角，所以**不再另画底板**。旧素材是透明底的吉祥物，脚本要在
-     macOS 变体上补一层「暖白渐变 squircle」；换成自带青绿方块的图标后再补那一层，
-     就成了「橙色方块外套一圈白底」，必须去掉。现在所有变体共用一条规则：
+     macOS 变体上补一层「暖白渐变 squircle」；换成自带底板的图标后再补那一层，
+     就成了「方块外套一圈白底」，必须去掉。现在所有变体共用一条规则：
      按 alpha bbox 裁到紧贴内容 → 等比缩放 → 居中。
-  ② 满画布变体（Windows / Linux / favicon / UI 内品牌图 / Android）铺满整块画布：
-     这些宿主不会替我们留白，缩到 80% 只会比同屏的其它图标小一圈。
-  ③ macOS 变体把内容收进 824 安全区（Apple 图标网格），四角透明，
-     Dock 里与其它 app 占位一致。
-  ④ 圆形/遮罩场景（PWA maskable、Android 圆形图标）把底板收到 88%：金流苏最外沿在
-     画布半径的 1.09 倍，照原样裁圆会把它切断。maskable 还要求整块不透明（部分启动器
-     会把透明垫成怪色），所以先把透明处按邻近色外扩填平，再压成无 alpha 的 RGB。
-  ⑤ 配色：橙红底均值 #ED6A4E、毛绒 Q 为白、流苏为金。UI 侧的 --color-quin-brand 仍是
-     旧吉祥物的橄榄绿，未随本素材调整（见 packages/ui/src/styles.css）。
+  ② 满画布变体（Windows / macOS / Linux / favicon / UI 内品牌图 / Android）铺满整块
+     画布：这些宿主不会替我们留白，缩到 80% 只会比同屏的其它图标小一圈。
+  ③ macOS 沿用满画布：Apple 的 824 安全区约束的是图形内容而非底板，底板必须铺满
+     1024、只留四角透明；矢量源的 Q 标记高约画布 52%，本就在安全区内。
+  ④ 圆形/遮罩场景（PWA maskable、Android 圆形图标）把底板收到 88%：squircle 四角
+     的可见内容最外沿在画布半径的 0.99 倍，照原样裁圆会切掉一点点边。maskable
+     还要求整块不透明（部分启动器会把透明垫成怪色），所以先把透明处按邻近色外扩
+     填平，再压成无 alpha 的 RGB。
+  ⑤ 配色：墨黑底 #0F0D0C、纯白 Q #FFFFFF、群青尾段 #2743D9。UI 侧的
+     --color-quin-brand* / --color-quin-night* 与之一致（见 packages/ui/src/styles.css）。
 
 用法：python scripts/generate-icons.py
 """
 import os
 import shutil
 import struct
+import xml.etree.ElementTree as ET
 
+import pymupdf as fitz  # PyMuPDF：矢量源按目标尺寸重新栅格化，避免小档位从位图降采样
 import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "小囊图标-Q字母-橙色底.png")
+SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "quinwork-icon-dark.svg")
 
 CANVAS = 1024
-SAFE = 824          # macOS 图标内容安全区（Apple 网格：824/1024）
-CIRCLE_FIT = 0.88   # 圆形遮罩下底板的占画布比例（把金流苏收进圆内，见 make_circle_ready）
+CIRCLE_FIT = 0.88   # 圆形遮罩下底板的占画布比例（让 squircle 边完全落进圆内，见 make_circle_ready）
 FILL_WORK = 128     # 填平透明处的中间分辨率（小图上迭代外扩，快且够准）
 
 # 八邻域：逐圈外扩填色时每个像素向哪些方向找已定色的邻居。
 NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
 
 
+def render_svg(px=CANVAS):
+    """把矢量源栅格化成 px×px 的 RGBA 图（保留底板外的透明四角）。"""
+    with open(SRC, encoding="utf-8") as fh:
+        svg = fh.read()
+    doc = fitz.open("svg", svg.encode("utf-8"))
+    try:
+        page = doc[0]
+        k = px / page.rect.width
+        pix = page.get_pixmap(matrix=fitz.Matrix(k, k), alpha=True)
+        arr = np.frombuffer(pix.samples, np.uint8).reshape(
+            pix.height, pix.stride // pix.n, pix.n
+        )[:, :pix.width, :4]
+        return Image.fromarray(arr.copy(), "RGBA")
+    finally:
+        doc.close()
+
+
 def load_mark():
-    """加载图标并按内容 bbox 裁到紧贴边缘（bbox 取的是内容外沿，不会裁掉圆角）。"""
-    im = Image.open(SRC).convert("RGBA")
+    """渲染矢量源，并按内容 bbox 裁到紧贴边缘（bbox 取的是内容外沿，不会裁掉圆角）。"""
+    im = render_svg()
     bbox = im.getchannel("A").getbbox()
     if bbox:
         im = im.crop(bbox)
     return im
 
 
-def fit_contain(mark, box_px):
-    """等比缩放到 box_px 的方框内（长边贴合），不拉伸。"""
-    w, h = mark.size
-    scale = box_px / max(w, h)
-    return mark.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
-
-
 def make_flat(mark, box_px=CANVAS):
     """满画布变体：底板铺满整块方框，四角保留源图自带的透明圆角。
 
-    源图内容 904x862 略宽于高（生成时的轻微不规则），所以按**短边**贴合再居中裁掉
-    多出来的那 1%：按长边贴合会在上下留两条透明边，按 alpha 各自拉满又会把圆角压歪。
+    矢量源的 squircle 在 1024 画布内四角本就透明，内容 bbox 近正方；按**短边**贴合
+    再居中裁掉可能多出来的亚像素，能保证边到边不留透明缝，圆角也不会被拉歪。
     """
     w, h = mark.size
     scale = box_px / min(w, h)
@@ -83,14 +96,15 @@ def make_flat(mark, box_px=CANVAS):
 
 
 def make_macos(mark):
-    """macOS 变体：同一枚图标收进 824 安全区，四角透明。
+    """macOS 变体：与满画布同图。
 
-    不画底板：源图自带橙红圆角方块，再垫一层暖白就成了「橙色方块外一圈白边」。
+    Apple 的 824 安全区约束的是**图形内容**，不是底板本身：底板要铺满 1024 画布、
+    只留四角透明。把整枚图标再缩到 824 会让 Dock 里的图标比系统图标小一圈，还多出
+    一圈透明边。矢量源里的 Q 标记本就落在中心（高约画布的 52%），已满足安全区。
+
+    也不画底板：源图自带 squircle 底板，再垫一层暖白就成了「方块外一圈白边」。
     """
-    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    icon = fit_contain(mark, SAFE)
-    canvas.paste(icon, ((CANVAS - icon.width) // 2, (CANVAS - icon.height) // 2), icon)
-    return canvas
+    return make_flat(mark)
 
 
 def shift(src, dy, dx):
@@ -153,8 +167,8 @@ def flatten_transparent(img):
 def make_circle_ready(mark):
     """圆形/遮罩场景的公共底板：整块不透明，内容收进 CIRCLE_FIT。
 
-    底板自带的圆角比圆更「方」，裁圆只会切掉四角那点橙红底；但金流苏伸到了画布半径
-    的 1.09 倍，照原样裁圆会把流苏切断，所以先收到 88%（1.09 × 0.88 ≈ 0.96）再裁。
+    底板自带的圆角比圆更「方」，裁圆只会切掉四角那块墨黑底；而 squircle 的边在画布
+    半径 0.99 倍处仍在，照原样裁圆会削掉一圈可见边，所以先收到 88% 再裁。
     透明处按邻近色填平：填色与底板边界连续，收进去的那圈看不出来，遮罩也不会露出透明。
     """
     canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))

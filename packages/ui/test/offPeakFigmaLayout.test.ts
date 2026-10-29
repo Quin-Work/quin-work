@@ -471,8 +471,9 @@ describe("idle-time task Figma layout contracts", () => {
     expect(editViewSource).toContain("containerSize={20}");
     expect(editViewSource).toContain("<ConfigSelect");
     expect(editViewSource).toContain("option={modeOption}");
+    // 权限下拉与触发器共用同一套配色契约：只有完全访问染红，其余档位不参与配色。
     expect(chatInputDisplaySource).toContain(
-      "text-warning hover:text-warning aria-expanded:text-warning",
+      'yolo: "text-destructive hover:text-destructive aria-expanded:text-destructive"',
     );
     expect(chatInputDisplaySource).toContain("min-h-13 items-start gap-3 py-2 ps-2 pe-8");
     expect(instructionsComposerSource).toContain("hover:bg-hover hover:text-foreground");

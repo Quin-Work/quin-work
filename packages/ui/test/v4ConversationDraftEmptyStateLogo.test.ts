@@ -3,9 +3,8 @@
 import { createElement } from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-// 实现已把空态 logo 换成 task-loop.webp 动画（不再区分 light/dark 素材）；
-// 原用例针对已删除的 Z.svg，先停用，待空态视觉稳定后重写。
-import darkEmptyStateLogoUrl from "@/assets/home-task-loop.webp";
+import inkMarkUrl from "@/assets/quin-mark-ink.svg?inline";
+import paperMarkUrl from "@/assets/quin-mark-paper.svg?inline";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { ConversationDraftEmptyState } from "@/v4/ConversationDraftEmptyState.js";
 
@@ -14,7 +13,7 @@ afterEach(() => {
 });
 
 describe("ConversationDraftEmptyState logo", () => {
-  it.skip("uses the supplied Z.svg asset only in dark mode", () => {
+  it("按主题二选一渲染静态品牌标", () => {
     const { container } = render(
       createElement(
         QuinIntlProvider,
@@ -23,24 +22,23 @@ describe("ConversationDraftEmptyState logo", () => {
       ),
     );
 
-    const lightLogo = container.querySelector("svg");
-    const darkLogo = container.querySelector('[data-v4-draft-logo="dark"]');
-    const logoContainer = darkLogo?.parentElement;
-    const lightLogoClassName = lightLogo?.getAttribute("class") ?? "";
-    const darkLogoClassName = darkLogo?.getAttribute("class") ?? "";
-    const logoContainerClassName = logoContainer?.getAttribute("class") ?? "";
+    const inkLogo = container.querySelector('[data-v4-draft-logo="ink"]');
+    const paperLogo = container.querySelector('[data-v4-draft-logo="paper"]');
 
-    expect(lightLogo).not.toBeNull();
-    expect(lightLogoClassName).toContain("dark:hidden");
-    expect(lightLogoClassName).toContain("opacity-70");
-    expect(lightLogoClassName).toContain("mask-image:linear-gradient");
-    expect(darkLogo).not.toBeNull();
-    expect(darkLogo?.getAttribute("src")).toBe(darkEmptyStateLogoUrl);
-    expect(darkLogoClassName).toContain("hidden");
-    expect(darkLogoClassName).toContain("dark:block");
-    expect(darkLogoClassName).not.toContain("opacity-70");
-    expect(darkLogoClassName).not.toContain("mask-image:linear-gradient");
-    expect(logoContainerClassName).not.toContain("opacity-70");
-    expect(logoContainerClassName).not.toContain("mask-image:linear-gradient");
+    // 两张图同名同源，靠 dark: 工具类切换：亮色用墨 Q，暗色用白 Q。
+    expect(inkLogo?.getAttribute("src")).toBe(inkMarkUrl);
+    expect(paperLogo?.getAttribute("src")).toBe(paperMarkUrl);
+
+    const inkClassName = inkLogo?.getAttribute("class") ?? "";
+    const paperClassName = paperLogo?.getAttribute("class") ?? "";
+    expect(inkClassName).toContain("dark:hidden");
+    expect(paperClassName).toContain("dark:block");
+
+    // 必须内联成 data URI：走 HTTP 时切换会话会让图反复挂载、先渲染出一个空白盒。
+    expect(inkMarkUrl.startsWith("data:")).toBe(true);
+    expect(paperMarkUrl.startsWith("data:")).toBe(true);
+
+    // 空态不再播动画：没有 canvas，也不会去请求 WebP 帧数据。
+    expect(container.querySelector("canvas")).toBeNull();
   });
 });

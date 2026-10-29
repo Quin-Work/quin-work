@@ -96,3 +96,4 @@ export {
 } from "./lib/uiFontSize.js";
 export { generateMobileDeviceFingerprint, setStreamClientId } from "./lib/streamClientId.js";
 export { GlobalDatabaseStartupLoading } from "./root/GlobalDatabaseStartupLoading.js";
+export { QuinAboutLogo, QuinWordmarkLogo } from "./components/ui/QuinAboutLogo.js";

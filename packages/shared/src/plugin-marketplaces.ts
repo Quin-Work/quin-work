@@ -52,15 +52,6 @@ export const DEFAULT_PLUGIN_MARKETPLACES: DefaultPluginMarketplace[] = [
     pluginCount: 0,
   },
   {
-    // Claude Code 官方插件目录（对齐上游客户端可见的「Claude Code 插件」源）。
-    id: "claude-plugins-official",
-    source: "anthropics/claude-plugins-official",
-    name: "claude-plugins-official",
-    description:
-      "Directory of popular Claude Code extensions including development tools, productivity plugins, and MCP integrations",
-    pluginCount: 0,
-  },
-  {
     // OpenAI 官方插件市场（github.com/openai/plugins，.agents 协议清单）。
     // id/name 必须用上游清单自报的 "openai-curated"：marketplace 记录 id 一律跟随
     // 拉取到的 manifest.name，自拟 id 会导致刷新后分裂出一个 0 计数的死记录。
@@ -72,12 +63,17 @@ export const DEFAULT_PLUGIN_MARKETPLACES: DefaultPluginMarketplace[] = [
     pluginCount: 0,
   },
   {
+    // Claude Code 官方插件目录（对齐上游客户端可见的「Claude Code 插件」源）。
+    // 只内置官方 catalog 来源，不把远端 manifest 快照打包进仓库；首次刷新前数量未知。
+    //
+    // 注意：这里只能有一条。本数组曾同时用字面量与常量各写了一遍同一市场，
+    // 落盘后变成两条同名记录（市场源弹窗里出现两个「Claude Code 插件」）。
+    // 单元测试会钉住「默认市场 id 唯一」。
     id: CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
     source: "anthropics/claude-plugins-official",
     name: CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
     description:
       "Directory of popular Claude Code extensions including development tools, productivity plugins, and MCP integrations",
-    // 只内置官方 catalog 来源，不把远端 manifest 快照打包进仓库；首次刷新前数量未知。
     pluginCount: 0,
   },
 ];

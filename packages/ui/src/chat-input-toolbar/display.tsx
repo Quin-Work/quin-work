@@ -254,44 +254,28 @@ export function isHighPermissionModeValue(value: unknown): boolean {
 }
 
 /**
- * 权限模式的文字/图标颜色（四档一眼可辨，颜色与风险同向）：
- * - `plan` 计划模式 → 品牌蓝（先规划，不动手）；
- * - `build` 变更前确认 → 绿色（安全默认档）；
- * - `edit` / `auto*` 自动编辑 → 黄色（省事，但有代价）；
- * - `yolo` 完全访问 → 红色（最高风险）。
+ * 权限模式的文字/图标颜色。
+ *
+ * 只有「完全访问」这类高权限档位用红色示警，其余档位一律沿用默认前景色——
+ * 四档各配一色（蓝/绿/黄/红）会让日常使用的安全档位也带上"警告"意味，
+ * 反而弱化了真正的风险提示。模式之间的区分交给图标与文案。
  *
  * 触发器要显式写出 hover / aria-expanded 变体：工具栏 hover 会把文字压回默认色，
- * 不写变体时高权限态只在静止时可见（这正是之前 yolo 单独处理的原因，现在四档统一）。
+ * 不写变体时高权限态只在静止时可见。
  */
 const MODE_TRIGGER_COLOR_CLASSNAMES: Readonly<Record<string, string>> = {
-  build: "text-success hover:text-success aria-expanded:text-success",
-  edit: "text-warning hover:text-warning aria-expanded:text-warning",
-  // 计划模式不用 `text-brand`：品牌色会被主题皮肤（`.theme-*`）覆盖成白/黑，
-  // 在"四种模式必须一眼可辨"的诉求下用稳定的天蓝（与设置页徽章同一套明暗配对）。
-  plan: "text-sky-500 hover:text-sky-500 aria-expanded:text-sky-500 dark:text-sky-400 dark:hover:text-sky-400 dark:aria-expanded:text-sky-400",
   yolo: "text-destructive hover:text-destructive aria-expanded:text-destructive",
 };
 
 const MODE_ITEM_COLOR_CLASSNAMES: Readonly<Record<string, string>> = {
-  build: "text-success",
-  edit: "text-warning",
-  plan: "text-sky-500 dark:text-sky-400",
-  yolo: "text-destructive",
+  // 下拉项基类带了 `data-[highlighted]:text-foreground`，必须同时改写悬停变体，
+  // 否则指针划过高权限项时红色会被压回默认前景色。
+  yolo: "text-destructive data-[highlighted]:text-destructive",
 };
 
+/** 只有高权限档位需要染色；其余档位返回 null，沿用默认前景色。 */
 function resolveModeColorKey(value: unknown): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const normalized = value.toLocaleLowerCase();
-  if (normalized === "plan") return "plan";
-  if (normalized === "build") return "build";
-  // 这一组的成员必须与 resolveModeOptionIcon 里「盾牌图标」那一组保持一致：
-  // 曾经只列到 `edit`，而模式值后来改名为 `guarded`，于是自主模式拿得到盾牌图标、
-  // 却查不到颜色，掉回默认前景色（看起来像"白盾"）。两处集合再分叉就会重现。
-  if (/^(auto|acceptedits|agent|autoedit|dontask|edit|guarded)$/u.test(normalized)) return "edit";
-  if (isHighPermissionModeValue(value)) return "yolo";
-  return null;
+  return isHighPermissionModeValue(value) ? "yolo" : null;
 }
 
 /** 下拉项里模式标题的颜色（认不出的模式不加色，沿用默认前景色）。 */
@@ -406,7 +390,7 @@ export function ConfigSelect({
     option.category === "mode" || option.category === "thought_level";
   const ResolvedLeadingIcon =
     option.category === "mode" ? resolveModeOptionIcon(option.currentValue) : LeadingIcon;
-  // 四档权限模式各有自己的文字色（plan 蓝 / 变更前确认 绿 / 自动编辑 黄 / 完全访问 红）：
+  // 只有高权限档位染红（见 MODE_TRIGGER_COLOR_CLASSNAMES）；
   // 图标沿用 `text-current` 跟随触发器颜色，保证图标与文字同色、hover/展开不闪回默认色。
   const modeTriggerColorClassName =
     option.category === "mode"
@@ -544,7 +528,7 @@ export function ConfigSelect({
                 option,
                 entry,
               );
-              // 四档模式在下拉里也要用各自的颜色区分文字（与触发器同一套映射）。
+              // 下拉项与触发器共用同一套映射：只有高权限档位染红，其余沿用默认前景色。
               const itemColorClassName = resolveModeItemColorClassName(entry.value);
 
               return (
@@ -571,7 +555,14 @@ export function ConfigSelect({
                         {optionLabel}
                       </span>
                       {optionDescription?.trim() ? (
-                        <span className="line-clamp-2 text-ui-sm/relaxed text-foreground-subtle whitespace-nowrap">
+                        <span
+                          // 高权限档位的描述同样染红：cn 里 itemColorClassName 在后者，
+                          // twMerge 会用 text-destructive 覆盖默认的弱化前景色。
+                          className={cn(
+                            "line-clamp-2 text-ui-sm/relaxed text-foreground-subtle whitespace-nowrap",
+                            itemColorClassName,
+                          )}
+                        >
                           {optionDescription}
                         </span>
                       ) : null}

@@ -91,10 +91,13 @@ function DropdownMenuCheckboxItem({
   className,
   children,
   checked,
+  indicatorClassName,
   inset,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem> & {
   inset?: boolean;
+  /** 勾号颜色。默认是弱化的前景色；需要让勾号跟随条目语义色时传 `text-current`。 */
+  indicatorClassName?: string;
 }) {
   return (
     <DropdownMenuPrimitive.CheckboxItem
@@ -112,7 +115,7 @@ function DropdownMenuCheckboxItem({
         data-slot="dropdown-menu-checkbox-item-indicator"
       >
         <DropdownMenuPrimitive.ItemIndicator>
-          <CheckIcon className="size-4 text-foreground-subtle" />
+          <CheckIcon className={cn("size-4", indicatorClassName ?? "text-foreground-subtle")} />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -136,10 +139,13 @@ function DropdownMenuRadioGroup({
 function DropdownMenuRadioItem({
   className,
   children,
+  indicatorClassName,
   inset,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
   inset?: boolean;
+  /** 勾号颜色。默认是弱化的前景色；需要让勾号跟随条目语义色时传 `text-current`。 */
+  indicatorClassName?: string;
 }) {
   return (
     <DropdownMenuPrimitive.RadioItem
@@ -156,7 +162,7 @@ function DropdownMenuRadioItem({
         data-slot="dropdown-menu-radio-item-indicator"
       >
         <DropdownMenuPrimitive.ItemIndicator>
-          <CheckIcon className="size-4 text-foreground-subtle" />
+          <CheckIcon className={cn("size-4", indicatorClassName ?? "text-foreground-subtle")} />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}

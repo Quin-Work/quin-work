@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-把品牌图标内联进 HTML / TS 里的 base64 logo（需 Pillow）
+把品牌图标内联进 HTML / TS 里的 base64 logo（需 Pillow + PyMuPDF）
 
 启动壳与「关于」窗口必须在 React 挂载前就显示品牌图，因此这几处不是 import 图片，
 而是把 PNG 直接内联进源码。generate-icons.py 不覆盖它们，所以单独用本脚本同步。
+
+源图是矢量（quinwork-icon-dark.svg）：每个目标尺寸都从矢量重新栅格化，
+而不是把某个位图档位缩放过去。
 
 处理位置（按出现顺序匹配原图尺寸）：
   - packages/desktop/src/renderer/index.html  启动壳 logo（128x128）
@@ -18,10 +21,12 @@ import io
 import os
 import re
 
+import pymupdf as fitz  # PyMuPDF
+import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "小囊图标-Q字母-橙色底.png")
+SRC = os.path.join(os.path.dirname(ROOT), "quin-logo", "quinwork-icon-dark.svg")
 
 CANVAS = 1024
 
@@ -35,7 +40,21 @@ TARGETS = [
 
 
 def load_mark() -> Image.Image:
-    im = Image.open(SRC).convert("RGBA")
+    """把矢量源栅格化成 CANVAS 主图，并按 alpha bbox 裁到内容外沿。"""
+    with open(SRC, encoding="utf-8") as fh:
+        svg = fh.read()
+    doc = fitz.open("svg", svg.encode("utf-8"))
+    try:
+        page = doc[0]
+        k = CANVAS / page.rect.width
+        pix = page.get_pixmap(matrix=fitz.Matrix(k, k), alpha=True)
+        arr = np.frombuffer(pix.samples, np.uint8).reshape(
+            pix.height, pix.stride // pix.n, pix.n
+        )[:, :pix.width, :4]
+    finally:
+        doc.close()
+
+    im = Image.fromarray(arr.copy(), "RGBA")
     bbox = im.getchannel("A").getbbox()
     return im.crop(bbox) if bbox else im
 
