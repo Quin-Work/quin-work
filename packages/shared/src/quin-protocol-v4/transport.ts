@@ -365,6 +365,9 @@ export const V4_METHODS = {
   // 故收敛为 v4 query 而非 host 直连；旧词 usage/stats、session/usage 就此消费清零。
   usageStats: "v4/usage/stats",
   conversationUsage: "v4/conversation/usage",
+  // 单会话用量明细（状态栏「会话」格）：会话聚合 + 按模型分组 + 最近一轮逐请求测速。
+  // 只读、无状态、超时重发安全；新方法天然偏斜安全——旧桌面不会调用，旧 CLI 回 -32601。
+  usageSessionDetail: "v4/usage/sessionDetail",
   // 历史成本重算（FR-10.4）：usage 族里唯一有副作用的方法，因此 **不幂等可重发**
   // ——重发同一次 apply 是安全的（写面按 id 覆盖、价格没变就不写），但界面上仍应
   // 走"先计划再确认"。旧无对应词，是新增能力。
@@ -886,6 +889,112 @@ export const v4ConversationUsageResultSchema = z
   })
   .strict();
 export type V4ConversationUsageResult = z.infer<typeof v4ConversationUsageResultSchema>;
+
+// 单会话用量明细（方案 B，状态栏「会话」格）。
+//
+// 口径与原插件一致：只统计 `status = 'completed'`，请求数 = 行数（重试算多次），
+// **不按 `query_source` 过滤**。结果字段全部显式、缺席一律用 `null`（不是省略），
+// 便于 UI 把「未知」渲染成 `—`；`lastTurn.tps` 无有效样本时同样是 `null`。
+// 会话级 `tps` 与原插件一致：无有效样本时为 0（字段缺省才表示旧 CLI 未提供）。
+//
+// 会话不存在（或旧 CLI 无此方法）时整体结果为 `null`。
+export const v4UsageSessionDetailParamsSchema = z
+  .object({
+    sessionId: z.string().min(1),
+  })
+  .strict();
+export type V4UsageSessionDetailParams = z.infer<typeof v4UsageSessionDetailParamsSchema>;
+
+const v4UsageSessionModelRowSchema = z
+  .object({
+    modelId: z.string().nullable(),
+    requests: z.number().int().nonnegative(),
+    inputTokens: z.number().int().nonnegative(),
+    outputTokens: z.number().int().nonnegative(),
+    totalTokens: z.number().int().nonnegative(),
+  })
+  .strict();
+
+const v4UsageSessionLastTurnSchema = z
+  .object({
+    turnId: z.string().nullable(),
+    requests: z.number().int().nonnegative(),
+    startedAt: z.number().int().nonnegative().nullable(),
+    endedAt: z.number().int().nonnegative().nullable(),
+    /** 旧 CLI 不返回这些兜底字段；缺省时 UI 回退原快照逻辑。 */
+    inputTokens: z.number().int().nonnegative().optional(),
+    outputTokens: z.number().int().nonnegative(),
+    cacheReadTokens: z.number().int().nonnegative().optional(),
+    /** 该轮首请求的首字延迟；缺测量或旧 CLI 时缺省/null。 */
+    timeToFirstTokenMs: z.number().int().nonnegative().nullable().optional(),
+    ratedOutputTokens: z.number().int().nonnegative(),
+    unratedOutputTokens: z.number().int().nonnegative(),
+    /** 有效生成窗口之和（毫秒）。 */
+    genMs: z.number().int().nonnegative(),
+    /** `ratedOutputTokens / (genMs / 1000)`；无有效样本时为 null。 */
+    tps: z.number().nonnegative().nullable(),
+  })
+  .strict();
+
+const v4UsageSessionToolRowSchema = z
+  .object({
+    toolName: z.string(),
+    calls: z.number().int().nonnegative(),
+    errors: z.number().int().nonnegative(),
+    /** 该工具全部调用的耗时之和（毫秒）。 */
+    durationMs: z.number().int().nonnegative(),
+  })
+  .strict();
+
+/** 子会话 completed 用量汇总；无子会话时整个对象为 null。 */
+const v4UsageSessionSubagentUsageSchema = z
+  .object({
+    requests: z.number().int().nonnegative(),
+    inputTokens: z.number().int().nonnegative(),
+    outputTokens: z.number().int().nonnegative(),
+    cacheReadTokens: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export const v4UsageSessionDetailResultSchema = z
+  .object({
+    sessionId: z.string().min(1),
+    /** completed 请求行数（重试算多次）。 */
+    requests: z.number().int().nonnegative(),
+    /** completed 的不同轮次数；旧 CLI 缺省。 */
+    turns: z.number().int().nonnegative().optional(),
+    /** 工具调用 / 错误行数；旧 CLI 缺省。 */
+    toolCalls: z.number().int().nonnegative().optional(),
+    toolErrors: z.number().int().nonnegative().optional(),
+    /** 子会话数；旧 CLI 缺省。 */
+    subagents: z.number().int().nonnegative().optional(),
+    /** 子会话 completed 用量汇总；无子会话时为 null，旧 CLI 缺省。 */
+    subagentUsage: v4UsageSessionSubagentUsageSchema.nullable().optional(),
+    /** 按工具类型分组的调用统计；旧 CLI 缺省（UI 回退窗口统计）。 */
+    tools: z.array(v4UsageSessionToolRowSchema).optional(),
+    /** 无 completed 请求时回退 `session.time_created`。 */
+    startedAt: z.number().int().nonnegative().nullable(),
+    endedAt: z.number().int().nonnegative().nullable(),
+    inputTokens: z.number().int().nonnegative(),
+    outputTokens: z.number().int().nonnegative(),
+    reasoningTokens: z.number().int().nonnegative(),
+    cacheReadTokens: z.number().int().nonnegative(),
+    cacheWriteTokens: z.number().int().nonnegative(),
+    /** 按 total 降序，最多 6 条。 */
+    models: z.array(v4UsageSessionModelRowSchema),
+    lastTurn: v4UsageSessionLastTurnSchema.nullable(),
+    /**
+     * 会话级加权速度（与 lastTurn 同窗口规则，跨全部 completed 请求汇总）。
+     * 旧 CLI 不返回时缺省；`tps` 无有效样本时为 0（原插件口径）。
+     */
+    ratedOutputTokens: z.number().int().nonnegative().optional(),
+    genMs: z.number().int().nonnegative().optional(),
+    tps: z.number().nonnegative().optional(),
+  })
+  .strict()
+  .nullable();
+export type V4UsageSessionDetailResult = z.infer<typeof v4UsageSessionDetailResultSchema>;
+
 
 // ── 附件上行事务 ──
 // UI 高层仍用 put(input)->ref；这份 full-data schema 只描述 renderer 内部调用，绝不作为

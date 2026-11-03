@@ -122,6 +122,30 @@ test("模块常量：换算分母与 range 取值就是对外契约", () => {
   assert.deepEqual([...APP_USAGE_RANGES], ["all", "7d", "30d"]);
 });
 
+test("按日模型分项可穿透解析；旧 host 只带 totalTokens 仍合法", () => {
+  const detailed = {
+    date: "2026-09-01",
+    models: [
+      {
+        modelId: "kimi-k2",
+        totalTokens: 700,
+        inputTokens: 500,
+        outputTokens: 200,
+        reasoningTokens: 20,
+        cacheReadTokens: 300,
+        requestCount: 2,
+      },
+    ],
+  };
+  const parsed = appUsageSnapshotSchema.parse(SNAPSHOT({ dailyModelUsage: [detailed] }));
+  // zod 默认会剥掉未声明字段；这里必须原样保留，否则今日三项到 UI 就丢了。
+  assert.deepEqual(parsed.dailyModelUsage, [detailed]);
+
+  // 旧 host 的按日行只有 modelId + totalTokens：分项全部 optional，不能被判非法。
+  const legacy = { date: "2026-09-01", models: [{ modelId: null, totalTokens: 1 }] };
+  assert.equal(appUsageSnapshotSchema.safeParse(SNAPSHOT({ dailyModelUsage: [legacy] })).success, true);
+});
+
 test("range：枚举内三种取值全过，枚举外一律拒", () => {
   for (const range of APP_USAGE_RANGES) {
     assert.equal(appUsageSnapshotSchema.safeParse(SNAPSHOT({ range })).success, true, range);

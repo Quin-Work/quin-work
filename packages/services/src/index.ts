@@ -329,6 +329,12 @@ export { IOAuthService } from "./oauth/oauth.js";
 
 // UsageStats service — IUsageStatsService is both a type (interface) and value (descriptor)
 export { IUsageStatsService } from "./usage-stats/usageStats.js";
+// 额度快照：renderer 只消费类型（数据由服务端查询后经 RPC 回传，凭据不出进程）。
+export type {
+  UsageBalanceSnapshot,
+  UsageBalanceUnavailableReason,
+  UsageBalanceWindow,
+} from "./usage-stats/providers/types.js";
 
 // Storage（资源管理器「存储」tab）：数据类型在 @quin/shared；这里只导出服务接口与卷分组纯函数
 export type { IStorageService } from "./storage/contract.js";

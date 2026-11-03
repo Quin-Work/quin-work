@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input.js";
 import { Button } from "@/components/ui/button.js";
 import { SettingsBadge, SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { DataBaseDirControl } from "@/settings/DataBaseDirControl.js";
+import { UsageDataRetentionSetting } from "@/settings/UsageDataRetentionSetting.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { ProactiveSuggestionsSetting } from "@/settings/ProactiveSuggestionsSetting.js";
@@ -125,6 +126,8 @@ export function GeneralSectionContent({
   onAskUserQuestionAutoResolutionEnabledChange = async () => {},
   onModelIoFullRetentionEnabledChange = async () => {},
   onModelIoPersistEnabledChange = async () => {},
+  usageDataRetentionDays = null,
+  onUsageDataRetentionDaysChange = async () => {},
   onOpenOnboardingDialog,
 }: {
   localePreference: LocalePreference;
@@ -186,6 +189,8 @@ export function GeneralSectionContent({
   askUserQuestionAutoResolutionEnabled?: boolean;
   modelIoFullRetentionEnabled?: boolean;
   modelIoPersistEnabled?: boolean;
+  /** 用量明细保留天数；`null` = 永久保留（默认）。 */
+  usageDataRetentionDays?: number | null;
   onDataBaseDirChange: (dir: string) => Promise<void>;
   onSelectDataBaseDir: () => Promise<string | null>;
   onTerminalInheritSystemProfileChange: (enabled: boolean) => Promise<void>;
@@ -215,6 +220,7 @@ export function GeneralSectionContent({
   onAskUserQuestionAutoResolutionEnabledChange?: (enabled: boolean) => Promise<void>;
   onModelIoFullRetentionEnabledChange?: (enabled: boolean) => Promise<void>;
   onModelIoPersistEnabledChange?: (enabled: boolean) => Promise<void>;
+  onUsageDataRetentionDaysChange?: (days: number | null) => Promise<void>;
   onOpenOnboardingDialog: () => void;
 }) {
   const { intl } = useQuinIntl();
@@ -1059,6 +1065,10 @@ export function GeneralSectionContent({
               onSelectDataBaseDir={onSelectDataBaseDir}
             />
           }
+        />
+        <UsageDataRetentionSetting
+          value={usageDataRetentionDays}
+          onChange={onUsageDataRetentionDaysChange}
         />
       </SettingsGroupCard>
 

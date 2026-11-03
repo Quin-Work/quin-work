@@ -7,6 +7,13 @@ export const QUIN_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY =
 export const QUIN_REMOTE_HTTP_PROXY_ENV_KEY = "QUIN_REMOTE_HTTP_PROXY";
 export const QUIN_REMOTE_NO_PROXY_ENV_KEY = "QUIN_REMOTE_NO_PROXY";
 export const QUIN_AGENT_CA_CERT_ENV_KEY = "QUIN_AGENT_CA_CERT";
+/**
+ * 用量明细保留天数（Host → Agent）。
+ *
+ * 语义：正数 = 保留最近 N 天；`0`、空串或缺省 = **永久保留**（与当前默认行为一致）。
+ * Host 每次 spawn Agent 时都会显式下发该键（永久时写 `0`），避免继承来的旧值继续生效。
+ */
+export const QUIN_USAGE_RETENTION_DAYS_ENV_KEY = "QUIN_USAGE_RETENTION_DAYS";
 export const QUIN_TOOL_ENV_PASSTHROUGH_ENV_KEY = "QUIN_TOOL_ENV_PASSTHROUGH_JSON";
 /** Desktop Main 将服务端裁决的单功能灰度结果传给 Local/Remote Host。 */
 export const QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV = "QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED";

@@ -4,14 +4,14 @@
 // loading 反馈。本文件锁定补齐后的三条语义：hover 触发、refreshing spinner、触发器兜底。
 
 import { createElement, type ComponentProps } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import {
   ChatStartPlanBalancePanel,
   hasChatStartPlanBalance,
 } from "../src/chat-input-toolbar/StartPlanContextBalance.js";
-import { ChatContextUsage } from "../src/chat-input-toolbar/contextUsage.js";
+import type { ChatContextUsage } from "../src/chat-input-toolbar/contextUsage.js";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("../src/i18n/IntlProvider.js", () => ({
@@ -160,86 +160,5 @@ describe("ChatStartPlanBalancePanel refreshing spinner", () => {
     );
 
     expect(html).not.toContain("animate-spin");
-  });
-});
-
-describe("ChatContextUsage start plan hover 刷新", () => {
-  it("只有 startPlanBalance.onAccess 时 hover 打开触发一次静默刷新，关闭不触发", async () => {
-    let resolveAccess!: () => void;
-    const onAccess = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          resolveAccess = resolve;
-        }),
-    );
-
-    render(
-      createElement(ChatContextUsage, {
-        startPlanBalance: {
-          loading: false,
-          onAccess,
-          snapshot: createStartPlanSnapshot(),
-        },
-        intl: createIntl(),
-        locale: "en-US",
-        selectedProvider: "glm",
-        taskUsage: null,
-      }),
-    );
-
-    expect(document.querySelector(".animate-spin")).toBeNull();
-
-    fireEvent.click(screen.getByTestId("context-open"));
-
-    expect(onAccess).toHaveBeenCalledTimes(1);
-    // hover 触发的静默刷新进行中：spinner 跟随本次 promise，而不是 entitlement.loading。
-    expect(document.querySelector(".animate-spin")).not.toBeNull();
-
-    await act(async () => {
-      resolveAccess();
-    });
-
-    expect(document.querySelector(".animate-spin")).toBeNull();
-
-    fireEvent.click(screen.getByTestId("context-close"));
-
-    expect(onAccess).toHaveBeenCalledTimes(1);
-  });
-
-  it("Coding Plan 与 Start Plan 同时提供 onAccess 时互斥只触发 Coding Plan 一侧", () => {
-    const codingPlanOnAccess = vi.fn();
-    const startPlanOnAccess = vi.fn();
-
-    render(
-      createElement(ChatContextUsage, {
-        codingPlanUsageRemaining: {
-          availableProviders: [],
-          entitlements: [
-            {
-              providerId: BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan,
-              snapshot: null,
-              loading: false,
-              error: null,
-            },
-          ],
-          modelProvidersLoading: false,
-          onAccess: codingPlanOnAccess,
-        },
-        startPlanBalance: {
-          loading: false,
-          onAccess: startPlanOnAccess,
-          snapshot: createStartPlanSnapshot(),
-        },
-        intl: createIntl(),
-        locale: "en-US",
-        selectedProvider: "glm",
-        taskUsage: null,
-      }),
-    );
-
-    fireEvent.click(screen.getByTestId("context-open"));
-
-    expect(codingPlanOnAccess).toHaveBeenCalledTimes(1);
-    expect(startPlanOnAccess).not.toHaveBeenCalled();
   });
 });

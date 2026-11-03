@@ -70,6 +70,7 @@ import {
   recordMainTurnCacheHitUsage,
   recordMainTurnModelUsage,
 } from "./turn-model-step-usage.js";
+import { firstModelTokenAt } from "./usage-observability.js";
 import { estimateCurrentModelInputTokens } from "./compact.js";
 import {
   resolveModelStepMaxOutputTokens,
@@ -630,6 +631,12 @@ async function runModelBackedTurnStepImpl(
         ? { contextUsageBreakdown: result.contextUsageBreakdown }
         : {}),
       toolCallCount: toolCalls.length,
+      ...(() => {
+        const firstTokenAt = firstModelTokenAt(state.events, networkEventStartIndex);
+        return firstTokenAt === undefined
+          ? {}
+          : { timeToFirstTokenMs: Math.max(0, firstTokenAt - modelStartedAt) };
+      })(),
     },
     modelTraceContext,
   );

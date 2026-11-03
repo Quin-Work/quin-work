@@ -1,4 +1,9 @@
-import { isApiKeyAccess, type ProviderApiType, type ProviderCapability } from "@quin/provider";
+import {
+  isApiKeyAccess,
+  type ProviderApiType,
+  type ProviderCapability,
+  type ProviderUsageQueryData,
+} from "@quin/provider";
 import {
   getProviderFormLabel,
   type ProviderSettingsFormProvider,
@@ -14,6 +19,11 @@ export interface ProviderDraftValues {
    * 表单展示的初始值必须与"没声明时按文本处理"一致，否则未动过的表单一保存就写出一份显式声明。
    */
   capabilities: readonly ProviderCapability[];
+  /**
+   * 额度查询配置（用量状态栏）。`undefined` 表示本次表单不管理该字段（保持原值）；
+   * `null` 表示用户清除了配置。凭据值从不在这里——只存适配器与凭据来源。
+   */
+  usageQuery?: ProviderUsageQueryData | null;
 }
 
 /** 能力比较与顺序无关：勾选顺序不该产生一次"脏保存"。 */
@@ -25,6 +35,25 @@ function sameCapabilities(
   const left = [...a].sort();
   const right = [...b].sort();
   return left.every((value, index) => value === right[index]);
+}
+
+/**
+ * 额度查询配置的逐字段比较。
+ *
+ * 不用 `JSON.stringify`：对象键序不同会被当成内容变化，产生一次无意义的写盘。
+ * `undefined` 与 `null` 语义不同（不管理 vs 清除），所以只在都为空时视为相同。
+ */
+function sameUsageQuery(
+  a: ProviderUsageQueryData | null | undefined,
+  b: ProviderUsageQueryData | null | undefined,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.adapterId === b.adapterId &&
+    a.enabled === b.enabled &&
+    a.credentialMode === b.credentialMode
+  );
 }
 
 function normalizeConfiguredBaseUrl(value: string): string {
@@ -71,7 +100,18 @@ export function resolvePendingProviderDraftSave({
     draft.apiKeyValue !== (provider.config.access.apiKey ?? "");
   const currentCapabilities = provider.config.capabilities ?? ["text"];
   const capabilitiesChanged = !sameCapabilities(draft.capabilities, currentCapabilities);
-  if (!labelChanged && !typeChanged && !urlChanged && !keyChanged && !capabilitiesChanged) {
+  // `undefined` 表示表单不管理额度查询，不能把"没渲染过"当成一次清空。
+  const usageQueryChanged =
+    draft.usageQuery !== undefined &&
+    !sameUsageQuery(draft.usageQuery, provider.config.usageQuery);
+  if (
+    !labelChanged &&
+    !typeChanged &&
+    !urlChanged &&
+    !keyChanged &&
+    !capabilitiesChanged &&
+    !usageQueryChanged
+  ) {
     return null;
   }
 
@@ -93,6 +133,8 @@ export function resolvePendingProviderDraftSave({
     api,
     // 能力是叶字段：只在真的改过时写入，避免把"未声明"物化成显式 `["text"]`。
     ...(capabilitiesChanged ? { capabilities: [...draft.capabilities] } : {}),
+    // 额度查询同理：只写变化过的值。`null` 表示清除，undefined 键在序列化时被丢弃。
+    ...(usageQueryChanged ? { usageQuery: draft.usageQuery ?? undefined } : {}),
   };
 
   const personalConfig = {
@@ -110,9 +152,18 @@ export function resolvePendingProviderDraftSave({
       ? { api: { ...provider.personalConfig.api, ...apiChanges } }
       : {}),
     ...(capabilitiesChanged ? { capabilities: [...draft.capabilities] } : {}),
+    ...(usageQueryChanged ? { usageQuery: draft.usageQuery ?? undefined } : {}),
   };
 
-  if (!labelChanged && JSON.stringify(config) === JSON.stringify(provider.config)) {
+  // 终判同样按字段比较 usageQuery：否则键序差异会被当作"其实改了"，产出无意义保存。
+  const configChangedIgnoringUsageQuery =
+    JSON.stringify({ ...config, usageQuery: undefined }) !==
+    JSON.stringify({ ...provider.config, usageQuery: undefined });
+  if (
+    !labelChanged &&
+    !configChangedIgnoringUsageQuery &&
+    sameUsageQuery(config.usageQuery, provider.config.usageQuery)
+  ) {
     return null;
   }
   return {

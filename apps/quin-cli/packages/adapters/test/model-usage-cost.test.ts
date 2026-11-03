@@ -53,7 +53,7 @@ const usageRecord = (overrides: Partial<ModelUsageRecord> = {}): ModelUsageRecor
   providerId: "deepseek",
   modelId: "deepseek-chat",
   status: "completed",
-  // 必须用"现在"：账本有 30 天保留期，写过去的时间戳会被 pruneUsage 当场清掉。
+  // 自动保留已关闭（保留全历史）；仍用"现在"作为稳定基准。
   startedAt: Date.now(),
   inputTokens: 1000,
   outputTokens: 200,

@@ -63,7 +63,9 @@ export const Context = ({ usedTokens, maxTokens, usage, modelId, ...props }: Con
 
   return (
     <ContextContext.Provider value={contextValue}>
-      <HoverCard closeDelay={0} openDelay={0} {...props} />
+      {/* 悬停延迟参照模型面板的稳定行为：0/0 延迟会让鼠标穿越触发器时反复开关，
+              内容高度变化又触发 Radix 重定位，表现为闪动。 */}
+      <HoverCard closeDelay={300} openDelay={150} {...props} />
     </ContextContext.Provider>
   );
 };

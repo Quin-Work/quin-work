@@ -66,6 +66,9 @@ export function serializeRegistryProviderConfig(
     ...(config.personalModelIds == null ? {} : { personalModelIds: [...config.personalModelIds] }),
     ...(config.modelOrder == null ? {} : { modelOrder: [...config.modelOrder] }),
     ...(config.visibility === undefined ? {} : { visibility: config.visibility }),
+    // 额度查询配置不是 Built-in 专用：Personal Provider 也会经
+    // projectModelSelectionProviderView 进入 ModelSelectionView，漏掉就再也读不回来。
+    ...(config.usageQuery === undefined ? {} : { usageQuery: config.usageQuery }),
   };
 }
 

@@ -57,7 +57,10 @@ interface InternalProcessTreeTerminatorOptions extends ProcessTreeTerminatorOpti
   onForceTimerScheduled?: (timer: ReturnType<typeof setTimeout>) => void;
   onGracefulCleanupScheduled?: (flight: Promise<void>) => void;
   resolvedOwnership?: ProcessTreeOwnershipResolution;
-  /** 进程身份查询失败，只观察原 ChildProcess，禁止向裸 PID 发送 taskkill。 */
+  /**
+   * 进程身份查询失败，只信任原 ChildProcess 句柄：禁止沿裸 PID 发现/认领后代，
+   * 但仍允许向该句柄对应的 root 发信号（句柄存活本身就是所有权证明）。
+   */
   unverifiedRootOnly?: boolean;
 }
 
@@ -187,23 +190,30 @@ async function forceTerminateWindowsProcessTree(
   const { childStillOwned, currentIdentities } =
     verifiedOwnership ??
     (await resolveCurrentOwnedIdentitiesAsync(child, knownIdentities, options, false));
-  // 旧快照和滞后的 Node exitCode 都不能证明 deadline 时 PID 仍属于原进程树。
-  // deadline 路径只允许强杀预留窗口内重新核对过 CreationDate 的 root/后代；查询失败的
-  // 旧身份继续交给 waiter 报告残留，但绝不作为 /F 目标，避免 PID 复用误杀。
+  // 旧快照和已失效的身份信息都不能证明 deadline 时 PID 仍属于原进程树。
+  // deadline 路径只允许强杀预留窗口内重新核对过 CreationDate 的 root/后代；查询失败
+  // 的旧身份继续交给 waiter 报告残留，但绝不作为 /F 目标，避免 PID 复用误杀。
+  // 唯一例外是仍存活的 ChildProcess 句柄：exitCode === null && signalCode === null
+  // 表示 Node 仍持有该子进程句柄，Windows 只要还有打开的进程句柄就不会回收该 PID，
+  // 因此「/PID 命中复用 PID」的前提不成立；该句柄直接证明 root 属于当前 Host。
+  // unverifiedRootOnly 只约束沿裸 PID 发现/认领后代，不阻止向自身 spawn 的 root 发信号。
+  // isPidAlive 不是安全闸门，只是 fail-closed 的额外存活判断（EPERM 会被当作不存在）；
+  // 把仍存活但无查询权限的 root 判死会跳过兜底，这是已知取舍：宁可漏杀并报告残留，
+  // 也不冒误杀风险。
   const targets = new Set(
     deadlineSnapshotOnly
       ? deadlineVerifiedIdentities.map((identity) => identity.pid)
       : currentIdentities.map((identity) => identity.pid),
   );
-  const unverifiedRootOnly = (options as InternalProcessTreeTerminatorOptions).unverifiedRootOnly;
-  if (childStillOwned && child.pid != null && !unverifiedRootOnly && !deadlineSnapshotOnly) {
+  if (childStillOwned && child.pid != null && !deadlineSnapshotOnly) {
     targets.add(child.pid);
   }
   // 定向 CIM 复核超时不应让仍由 ChildProcess 句柄持有的 root 永久残留。
-  // 句柄确认 root 仍存活后，taskkill /T 只针对该 root，不会按失效快照认领新 PID。
+  // 句柄确认 root 仍存活后，taskkill /F 只针对该 root，不会按失效快照认领新 PID。
+  // 安全性来自句柄本身（见上）：exitCode/signalCode 仍为 null 时系统不会复用该 PID，
+  // 因此不存在「/PID 打到复用进程」的窗口；isPidAlive 只做 fail-closed 的额外确认。
   if (
     deadlineSnapshotOnly &&
-    !unverifiedRootOnly &&
     child.pid != null &&
     typeof child.kill === "function" &&
     child.exitCode === null &&
@@ -228,8 +238,15 @@ function terminateWindowsProcessTreeWithOwnership(
 ): void {
   const pid = child.pid!;
   const internalOptions = options as InternalProcessTreeTerminatorOptions;
+  // 仍存活的 ChildProcess 句柄可以证明 root 属于当前 Host。CIM 查询在高负载下可能
+  // 超过一次 cleanup deadline，unverifiedRootOnly 也不能因此阻止向自身 spawn 的 root
+  // 发信号——它只用于禁止沿裸 PID 发现/认领后代。否则快照不可用时 gracefulTargets
+  // 为空且兜底被短路，root 永远不会被终止并误报 cleanup incomplete。
+  // 安全前提：exitCode === null && signalCode === null 表示 Node 仍持有该子进程句柄，
+  // Windows 在句柄关闭前不会回收该 PID，因此 /PID 不会命中复用的新进程。
+  // isPidAlive 不是安全闸门，只是 fail-closed 的额外存活判断（EPERM 视为不存在）；
+  // 它把仍存活但无查询权限的 root 判死时会跳过兜底，这是已知取舍。
   const childHandleOwnsLiveRoot =
-    !internalOptions.unverifiedRootOnly &&
     typeof child.kill === "function" &&
     child.exitCode === null &&
     child.signalCode === null &&
@@ -238,10 +255,10 @@ function terminateWindowsProcessTreeWithOwnership(
     ownership.childStillOwned && !internalOptions.unverifiedRootOnly
       ? [pid]
       : ownership.currentIdentities.map((identity) => identity.pid);
-  // CIM 查询在系统高负载下可能超过一次 cleanup deadline，但仍存活的
-  // ChildProcess 句柄可以证明 root 属于当前 Host。此时允许用 root /T 作为安全兜底，
-  // 只扩大到该句柄对应的活进程，不沿裸 PID 重新发现或认领进程树。
-  if (gracefulTargets.length === 0 && childHandleOwnsLiveRoot) gracefulTargets.push(pid);
+  // 只要句柄仍持有存活的 root，就确保它进入 graceful 目标集——包括「快照不可用但仍
+  // 有已验证后代」的混合形态。只扩大到该句柄对应的活进程，不沿裸 PID 重新发现或认领。
+  // 安全性同上：存活的子进程句柄本身保证 PID 未被系统复用。
+  if (childHandleOwnsLiveRoot && !gracefulTargets.includes(pid)) gracefulTargets.push(pid);
   const gracefulFlight = Promise.all(
     [...new Set(gracefulTargets)].map((targetPid) => runWindowsTaskkill(targetPid, false, options)),
   ).then(() => undefined);
@@ -454,17 +471,28 @@ export async function terminateProcessTreeAndWait(
           knownIdentities: [...snapshotIdentities],
         }
       : await resolveCurrentOwnedIdentitiesAsync(child, snapshotIdentities, options);
+  // 只要 waiter 期间大概率会有真实 taskkill 命令在途，就预留一份命令超时：
+  // 已验证 identity、已验证 childStillOwned，或身份不可用时仍由存活 ChildProcess
+  // 句柄持有的 root（graceful /T 与 force /F 都会发往它）。仅当连句柄兜底也不成立
+  // （拿不到 kill 能力或子进程已退出）时两条 flight 才必然为空，此时不预留，
+  // 避免 Host 在无法执行任何动作的状态下白等完整命令超时。
+  // 预算只按上面确定的目标事实计算，禁止按 Promise 的瞬时 settle 状态激进缩短边界。
+  const hasWindowsTaskkillTargets =
+    initialOwnership.currentIdentities.length > 0 ||
+    (!identityVerificationUnavailable && initialOwnership.childStillOwned) ||
+    (identityVerificationUnavailable &&
+      typeof child.kill === "function" &&
+      child.pid != null &&
+      child.exitCode === null &&
+      child.signalCode === null &&
+      isPidAlive(child.pid));
   return await waitForProcessTreeTermination(
     child,
     identityVerificationUnavailable
       ? ({ ...options, unverifiedRootOnly: true } as ProcessTreeTerminatorWaitOptions)
       : options,
     initialOwnership,
-    // 身份查询失败且没有已验证 identity 时，terminator 的 graceful/force
-    // targets 都为空。只有存在真实信号目标才为 taskkill flight 预留命令超时；其余
-    // 情况保持完整预算，禁止按 Promise 的瞬时 settle 状态激进缩短边界。
-    initialOwnership.currentIdentities.length > 0 ||
-      (!identityVerificationUnavailable && initialOwnership.childStillOwned),
+    hasWindowsTaskkillTargets,
     terminateProcessTree,
   );
 }

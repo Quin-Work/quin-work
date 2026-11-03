@@ -183,6 +183,8 @@ import { V4ComposerCuaEntry } from "@/v4/composer/V4ComposerCuaEntry.js";
 import { VoiceInputButton } from "@/v4/composer/VoiceInputButton.js";
 import { PromptPolishControl } from "@/v4/composer/PromptPolishControl.js";
 import type { PromptPolishControlHandle } from "@/v4/composer/PromptPolishControl.js";
+import { V4UsageStatusBar } from "@/v4/composer/usageStatusBar/V4UsageStatusBar.js";
+import { createStreamRateTracker } from "@/v4/composer/usageStatusBar/streamRateTracker.js";
 import { GenerateImageControl } from "@/v4/composer/GenerateImageControl.js";
 import type { VoiceTranscriptionInput } from "@/v4/composer/useVoiceTranscription.js";
 import type { V4GenerateImagePayload } from "@quin/shared/quin-protocol-v4";
@@ -2132,6 +2134,50 @@ function ConversationComposerImpl({
   // 避免每个 token 批次都重建 Tooltip/Select 子树。
   const composerUsage = snapshot?.usage ?? null;
   const composerPhase = snapshot?.control.phase ?? null;
+  // 状态栏「本轮」格的数据源：窗口内最后一个 turnHeader（P1 抽成选择器前的内联派生）。
+  const latestTurnHeader = useMemo(() => {
+    const rows = snapshot?.rows.window ?? [];
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+      const row = rows[i];
+      if (row?.kind === "turnHeader") return row;
+    }
+    return null;
+  }, [snapshot?.rows.window]);
+  // 流式速度估算：tracker 只建一次（放 ref，不随渲染重建），rows.window 引用变化时
+  // 才喂一次新快照并读取最新速率；完成态由视图模型优先改用 turnHeader 的真实速率。
+  // 采样每帧都做（保证速率准确），但 state 提交按 500ms 节流：流式每个 token 批次
+  // 都会换 rows.window 引用，无条件 setState 会让 2600 行的 composer 每帧多渲染一次。
+  const streamTrackerRef = useRef<ReturnType<typeof createStreamRateTracker> | null>(null);
+  if (streamTrackerRef.current === null) streamTrackerRef.current = createStreamRateTracker();
+  const [streamRate, setStreamRate] = useState<number | null>(null);
+  const rowsWindow = snapshot?.rows.window;
+  const streamSessionKeyRef = useRef<string | null>(sessionId);
+  const lastStreamEmitAtRef = useRef(0);
+  useEffect(() => {
+    const tracker = streamTrackerRef.current;
+    if (!tracker) return;
+    // 会话切换：tracker 与提交节拍一起清空，避免新会话沿用上一段的速度。
+    if (streamSessionKeyRef.current !== sessionId) {
+      streamSessionKeyRef.current = sessionId;
+      tracker.reset();
+      lastStreamEmitAtRef.current = 0;
+      setStreamRate(null);
+    }
+    // 快照可能短暂缺 rows：同样清掉，避免旧速率残留。
+    if (!rowsWindow) {
+      tracker.reset();
+      lastStreamEmitAtRef.current = 0;
+      setStreamRate(null);
+      return;
+    }
+    tracker.ingest(rowsWindow);
+    const next = tracker.read();
+    const nowMs = performance.now();
+    if (next === null || nowMs - lastStreamEmitAtRef.current >= 500) {
+      lastStreamEmitAtRef.current = nowMs;
+      setStreamRate(next);
+    }
+  }, [rowsWindow, sessionId]);
   // ✨ 智能优化提示词：选中胶囊（最近点击）决定服务端角色；ref 供编辑器 onChange 通知。
   const [selectedQuickTaskId, setSelectedQuickTaskId] = useState<string | null>(null);
   const promptPolishRef = useRef<PromptPolishControlHandle | null>(null);
@@ -2349,6 +2395,12 @@ function ConversationComposerImpl({
   );
   const isBlockedByInteraction = blockingRequestId !== null;
 
+  // 额度格跟随当前模型选择：选择事实由 SessionPane 传入，Composer 只做只读投影。
+  const quotaProviderId = modelSelectionView?.effectiveSelection?.providerId;
+  const quotaTemplateId = modelSelectionView?.providers.find(
+    (item) => item.providerId === quotaProviderId,
+  )?.templateId;
+
   // v4 pendingInteractions 是 bottom dock 阻塞态；composer 必须保留挂载，
   // 只在视觉和可访问树中隐藏，避免权限/问答卡片出现时丢失草稿和编辑器内部状态。
   return (
@@ -2484,6 +2536,22 @@ function ConversationComposerImpl({
           onSubmit={handleEditorSubmit}
           onWhiteboardMentionSelected={attachmentsApi.handleWhiteboardMentionSelected}
           onPaste={attachmentsApi.handlePaste}
+          bottomContent={
+            <V4UsageStatusBar
+              usage={composerUsage}
+              turn={latestTurnHeader}
+              locale={locale}
+              streamRate={streamRate}
+              // 会话明细（请求数 / 时间范围 / 按模型 / 最近一轮速度）：草稿态为 null。
+              sessionId={sessionId}
+              // 工具/子智能体口径由状态栏自行从窗口行过滤，Composer 只传原始行。
+              rowsWindow={rowsWindow}
+              providerId={quotaProviderId}
+              templateId={quotaTemplateId ?? undefined}
+              // 今日格刷新信号：最近一轮结束时重取（已完成轮优先 endedAt，运行中回退 startedAt）。
+              todayRefreshKey={latestTurnHeader?.endedAt ?? latestTurnHeader?.startedAt}
+            />
+          }
         />
         {attachmentsApi.attachmentError ? (
           <p className="flex items-start gap-2 p-3 text-ui-base text-warning">

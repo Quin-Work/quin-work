@@ -395,6 +395,8 @@ export function SettingsPage({
   const modelIoFullRetentionEnabled = sharedSettings?.modelIoFullRetentionEnabled === true;
   // FR-3.7 的总开关：默认关闭（PRD P0），此前只有"完整保留"这一级暴露在界面上。
   const modelIoPersistEnabled = sharedSettings?.modelIoPersistEnabled === true;
+  // 用量明细保留天数：缺省 = 永久保留（升级前的全历史行为）。
+  const usageDataRetentionDays = sharedSettings?.usageDataRetentionDays ?? null;
   const [dataBaseDir, setDataBaseDir] = useState("");
   const [terminalInheritSystemProfile, setTerminalInheritSystemProfile] = useState(true);
   const [terminalFontFamily, setTerminalFontFamily] = useState("");
@@ -581,6 +583,12 @@ export function SettingsPage({
   const handleModelIoFullRetentionEnabledChange = useCallback(
     async (enabled: boolean) => {
       await updateSharedSettings({ modelIoFullRetentionEnabled: enabled });
+    },
+    [updateSharedSettings],
+  );
+  const handleUsageDataRetentionDaysChange = useCallback(
+    async (days: number | null) => {
+      await updateSharedSettings({ usageDataRetentionDays: days });
     },
     [updateSharedSettings],
   );
@@ -1159,6 +1167,8 @@ export function SettingsPage({
                             }
                             modelIoFullRetentionEnabled={modelIoFullRetentionEnabled}
                             modelIoPersistEnabled={modelIoPersistEnabled}
+                            usageDataRetentionDays={usageDataRetentionDays}
+                            onUsageDataRetentionDaysChange={handleUsageDataRetentionDaysChange}
                             onDataBaseDirChange={handleDataBaseDirChange}
                             onSelectDataBaseDir={selectDirectory}
                             onTerminalInheritSystemProfileChange={

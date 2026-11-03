@@ -70,9 +70,10 @@ export async function waitForProcessTreeTermination(
   const windowsTaskkillBudgetMs = hasWindowsTaskkillTargets
     ? Math.max(options.windowsTaskkillTimeoutMs ?? DEFAULT_WINDOWS_TASKKILL_TIMEOUT_MS, 1)
     : 0;
-  // Windows 的 graceful taskkill 与 force timer 并发；只要存在已验证信号目标，就保守地
-  // 保留一份终态 taskkill 上限。身份不可用且目标集为空时，两条 taskkill flight 都必然
-  // 为空，继续预留命令超时只会让 Host 在无法执行任何动作的状态下白等。
+  // Windows 的 graceful taskkill 与 force timer 并发；只要存在已验证信号目标，或身份
+  // 不可用时仍由存活 ChildProcess 句柄持有的 root，就保守地保留一份终态 taskkill 上限
+  // （graceful /T 与 force /F 都会发往该 root）。只有连句柄兜底也不成立、两条 taskkill
+  // flight 都必然为空时，才不预留命令超时，避免 Host 在无法执行任何动作的状态下白等。
   const windowsRelativeDeadlineMs = forceAfterMs + windowsTaskkillBudgetMs + waitAfterForceMs;
   const windowsTransportDeadlineRemainingMs =
     options.windowsCleanupDeadlineAtMs === undefined
@@ -82,9 +83,9 @@ export async function waitForProcessTreeTermination(
   // 会重新追加完整 taskkill + exit 宽限，导致总 cleanup 突破 Host 3.5s phase。这里把
   // waiter 相对边界夹在 transport 从 cleanup 起点固定的绝对边界内；扣减只来自确定的
   // wall-clock 消耗，不依赖 Promise 的瞬时 settle 状态。
-  // 最终重试无法取得可验证身份时没有 taskkill 目标，不能把 transport
-  // 尚余的观察预算压缩成 waitAfterForceMs（生产为 250ms），把随后 code=0 的 exit
-  // 误报成持久残留。此路径不发送裸 PID 信号，只在既有绝对 deadline 内继续观察；
+  // 最终重试无法取得可验证身份、且存活句柄兜底也不可用时没有 taskkill 目标，不能把
+  // transport 尚余的观察预算压缩成 waitAfterForceMs（生产为 250ms），把随后 code=0 的
+  // exit 误报成持久残留。此路径不发送裸 PID 信号，只在既有绝对 deadline 内继续观察；
   // 750ms 上限同时保证新增的纯观察路径与首次 3.25s cleanup 组合不突破 4s 强杀点。
   const windowsObservationDeadlineMs = Math.max(
     windowsRelativeDeadlineMs,

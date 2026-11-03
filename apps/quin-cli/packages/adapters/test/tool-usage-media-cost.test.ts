@@ -48,7 +48,7 @@ const usageRecord = (overrides: Partial<ToolUsageRecord> = {}): ToolUsageRecord 
   id: "usage_tool_1",
   sessionID: "session-1" as ToolUsageRecord["sessionID"],
   status: "completed",
-  // 必须用"现在"：账本有 30 天保留期，写一个过去的时间戳会被 pruneUsage 当场清掉。
+  // 自动保留已关闭（保留全历史）；用"现在"作为稳定基准。
   startedAt: Date.now(),
   toolCallID: "call-1",
   toolName: "generate_image",

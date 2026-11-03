@@ -50,7 +50,7 @@ const toolCall = (overrides: Partial<ToolUsageRecord> = {}): ToolUsageRecord => 
   return {
     id: `usage_tool_${sequence}`,
     sessionID: "session-1" as ToolUsageRecord["sessionID"],
-    // 保留期是 30 天：必须用"现在"，否则写入会被 pruneUsage 当场清掉。
+    // 自动保留已关闭（保留全历史）；仍用"现在"作为稳定基准，便于断言。
     startedAt: NOW,
     status: "completed",
     toolCallID: `call-${sequence}`,

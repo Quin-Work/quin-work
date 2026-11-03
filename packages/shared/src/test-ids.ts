@@ -497,6 +497,8 @@ export const TID_SETTINGS_ASK_USER_QUESTION_AUTO_RESOLUTION_SWITCH =
   "settings-ask-user-question-auto-resolution-switch";
 /** 常规设置中的「模型 I/O 落盘」总开关（FR-3.7） */
 export const TID_SETTINGS_MODEL_IO_PERSIST_SWITCH = "settings-model-io-persist-switch";
+/** 常规设置中的用量数据保留天数下拉触发器 */
+export const TID_SETTINGS_USAGE_RETENTION_SELECT = "settings-usage-retention-select";
 /** 设置页通用分区的界面语言下拉触发器 */
 export const TID_SETTINGS_LOCALE_SELECT_TRIGGER = "settings-locale-select-trigger";
 /** 设置页通用分区的界面语言下拉项（动态后缀为 locale preference） */

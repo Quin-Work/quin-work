@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   V4_METHODS,
+  sessionUsageStateSchema,
   v4ConversationUsageParamsSchema,
   v4ConversationUsageResultSchema,
   v4UsageStatsParamsSchema,
@@ -57,6 +58,39 @@ describe("quin protocol v4 usage query", () => {
       v4ConversationUsageResultSchema.safeParse({
         ...result,
         totalTokens: -1,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts session usage snapshots with and without turnCount", () => {
+    const legacy = {
+      contextWindow: null,
+      cumulative: {
+        inputTokens: 1_200,
+        outputTokens: 300,
+        cacheReadTokens: 500,
+        cacheWriteTokens: 0,
+      },
+    };
+    // 旧快照/旧 CLI 不带轮次字段：可选，不得拒收，也不得补成 0。
+    expect(sessionUsageStateSchema.parse(legacy)).toEqual(legacy);
+
+    const withTurnCount = {
+      ...legacy,
+      cumulative: { ...legacy.cumulative, turnCount: 3 },
+    };
+    expect(sessionUsageStateSchema.parse(withTurnCount).cumulative.turnCount).toBe(3);
+    // 轮次是非负整数（投影不变量）。
+    expect(
+      sessionUsageStateSchema.safeParse({
+        ...legacy,
+        cumulative: { ...legacy.cumulative, turnCount: -1 },
+      }).success,
+    ).toBe(false);
+    expect(
+      sessionUsageStateSchema.safeParse({
+        ...legacy,
+        cumulative: { ...legacy.cumulative, turnCount: 1.5 },
       }).success,
     ).toBe(false);
   });

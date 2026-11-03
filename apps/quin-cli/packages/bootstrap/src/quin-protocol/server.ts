@@ -39,6 +39,7 @@ import {
   forkSession,
   generateWorkspaceText,
   goalSession,
+  getSessionUsageDetail,
   getTaskTokenUsage,
   getUsageStats,
   listSessions,
@@ -621,6 +622,9 @@ export class QuinProtocolAgentServer {
         return await getUsageStats(this.context, request.params);
       case V4_METHODS.conversationUsage:
         return await getTaskTokenUsage(this.context, request.params);
+      // 单会话用量明细（状态栏「会话」格，方案 B）：同层只读查询，不经 v4Gateway。
+      case V4_METHODS.usageSessionDetail:
+        return await getSessionUsageDetail(this.context, request.params);
       // 历史成本重算（FR-10.4）：usage 族唯一的写方法，与只读查询同层（不经 v4Gateway）。
       case V4_METHODS.usageRecost:
         return await recostUsage(this.context, request.params);

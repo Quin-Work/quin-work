@@ -106,8 +106,15 @@ function createPresetFetchMock(modelContextBudgetStrategy: "legacy" | "preflight
 
 function makeRemoteServices() {
   const runtimePreferencesEmitter = new Emitter<QuinAgentSessionRuntimePreferencesRequest>();
+  const appUsageSnapshot = {
+    range: "7d",
+    generatedAt: 0,
+    timeZone: "Asia/Shanghai",
+    source: "agent-db",
+  } as never;
 
   return {
+    appUsageSnapshot,
     fileService: { remote: "file" },
     gitService: { remote: "git" },
     gitCheckpointService: { remote: "git-checkpoint" },
@@ -116,6 +123,7 @@ function makeRemoteServices() {
     quinAgentService: {
       onDynamicSessionRuntimePreferencesRequest: vi.fn(() => runtimePreferencesEmitter.event),
       respondSessionRuntimePreferences: vi.fn(async () => undefined),
+      getAppUsageStats: vi.fn(async () => appUsageSnapshot),
     },
     runtimePreferencesEmitter,
     quinTaskService: { sendPrompt: vi.fn() },
@@ -213,6 +221,48 @@ describe("remote workspace host service wiring", () => {
     expect(services.get(ICommandsService)).toBe(remoteServices.commandsService);
     expect(services.get(ISubagentsService)).toBeTruthy();
     expect(services.get(ISettingsSyncService)).toBeTruthy();
+  });
+
+  it("远端 workspace 只禁用额度查询凭据，App Usage 统计仍可用", async () => {
+    const remoteServices = makeRemoteServices();
+    const services = createRemoteWorkspaceServiceCollection({
+      clientConfigService,
+      connectionServices: remoteServices,
+      ...remoteWorkspaceHostOptions(),
+      parentPort: null,
+      createRemotePromptAttachmentTaskService: passthroughService,
+      createRemotePromptAttachmentSessionService: passthroughService,
+      createReportingRemoteQuinTaskService: passthroughService,
+    });
+    const usageStatsService = services.get(IUsageStatsService);
+
+    // App Usage 读的是远端 agent 的账本数据，不依赖本机 credentials.json，必须保持可用。
+    await expect(
+      usageStatsService.getAppUsageSnapshot({ range: "7d", timeZone: "Asia/Shanghai" }),
+    ).resolves.toBe(remoteServices.appUsageSnapshot);
+    expect(remoteServices.quinAgentService.getAppUsageStats).toHaveBeenCalledWith({
+      range: "7d",
+      timeZone: "Asia/Shanghai",
+    });
+    // 账单快照是服务自身的类型化不可用结果，不是桩抛错。
+    await expect(usageStatsService.getEntitlementSnapshot()).resolves.toMatchObject({
+      authenticated: false,
+      unavailableReason: "unavailable",
+    });
+
+    await expect(
+      usageStatsService.saveUsageQueryCredential({
+        providerId: "openrouter",
+        field: "apiKey",
+        value: "sk-should-not-land",
+      }),
+    ).rejects.toThrow("usage_stats_unavailable");
+    await expect(
+      usageStatsService.hasUsageQueryCredential({ providerId: "openrouter" }),
+    ).rejects.toThrow("usage_stats_unavailable");
+    await expect(
+      usageStatsService.clearUsageQueryCredentials({ providerId: "openrouter" }),
+    ).rejects.toThrow("usage_stats_unavailable");
   });
 
   it.each(["desktop-attached", "server"] as const)(

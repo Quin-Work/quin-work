@@ -121,6 +121,21 @@ export const personalProviderApiDataSchema = providerApiDataSchema.extend({
   baseUrl: z.string().nullable().optional(),
 });
 
+/**
+ * 额度查询配置（对话底部用量状态栏，Task 12）：**只存适配器与凭据来源，不存凭据值本身**。
+ *
+ * 凭据按 `providerId` 引用（Task 12b 落到 credentials.json），这样 `provider_config.json`
+ * 依旧可以安全地同步/分享，而不会把 Key 带出去。
+ */
+export const providerUsageQueryDataSchema = z
+  .object({
+    adapterId: z.string().min(1),
+    enabled: z.boolean(),
+    credentialMode: z.enum(["reuse-api-key", "dedicated", "account-oauth"]),
+  })
+  .strict();
+export type ProviderUsageQueryData = z.infer<typeof providerUsageQueryDataSchema>;
+
 const modelIdsDataSchema = z.array(z.string().min(1)).readonly().nullable().optional();
 export const providerConfigDataSchema = z
   .object({
@@ -134,6 +149,8 @@ export const providerConfigDataSchema = z
     visibility: providerVisibilityDataSchema.nullable().optional(),
     /** 缺省 = `["text"]`（见 `resolveProviderCapabilities`）。 */
     capabilities: providerCapabilitiesDataSchema.nullable().optional(),
+    /** 缺省 = 未配置额度查询（状态栏不显示额度格）。 */
+    usageQuery: providerUsageQueryDataSchema.optional(),
   })
   .strict();
 export const completeProviderConfigDataSchema = providerConfigDataSchema.extend({

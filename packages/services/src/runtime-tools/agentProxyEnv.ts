@@ -2,6 +2,7 @@ import {
   QUIN_AGENT_CA_CERT_ENV_KEY,
   QUIN_HTTP_PROXY_ENV_KEY,
   QUIN_NO_PROXY_ENV_KEY,
+  QUIN_USAGE_RETENTION_DAYS_ENV_KEY,
   QUIN_WORKSPACE_IDENTITY_ENV,
 } from "@quin/shared";
 
@@ -72,6 +73,23 @@ export function buildAgentRuntimeEnv(input: {
     ...buildAgentNoProxyEnv(input.noProxy),
     ...buildAgentCaCertEnv(input.caCertPath),
   };
+}
+
+/**
+ * 把设置页的「用量数据保留天数」翻译成 agent 子进程 env。
+ *
+ * 永久保留会**显式下发 `0`**，而不是省略键：spawn env 叠加在继承的 `process.env` 之上，
+ * 省略会让用户 shell（或上一次配置）里的 `QUIN_USAGE_RETENTION_DAYS` 继续生效，
+ * 升级后想把保留策略改回永久时反而删不掉旧限制。CLI 侧把 `0`/空串/缺省都解析为 Infinity。
+ */
+export function buildAgentUsageRetentionEnv(
+  retentionDays: number | null | undefined,
+): Record<string, string> {
+  const normalized =
+    typeof retentionDays === "number" && Number.isFinite(retentionDays) && retentionDays > 0
+      ? String(Math.floor(retentionDays))
+      : "0";
+  return { [QUIN_USAGE_RETENTION_DAYS_ENV_KEY]: normalized };
 }
 
 /**

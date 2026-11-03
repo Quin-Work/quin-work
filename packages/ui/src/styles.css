@@ -328,6 +328,17 @@ html[data-document-hidden] *::after {
   --color-foreground-inverse: var(--color-white);
   --color-success: var(--color-green-600);
   --color-success-foreground: var(--color-foreground-inverse);
+  /* 速度档位色：与 ZCode 插件一致，跨主题固定（不随深浅色变化）。 */
+  --color-speed-0: #ff6b57;
+  --color-speed-1: #eeb444;
+  --color-speed-2: #3ecf8e;
+  --color-speed-3: #2dd4bf;
+  --color-speed-4: #38bdf8;
+  --color-speed-5: #6d9fff;
+  --color-speed-6: #9b8cff;
+  --color-speed-7: #bb86fc;
+  --color-speed-8: #d88cff;
+  --color-speed-9: #d88cff;
   --color-idle-task: var(--color-violet-600);
   --color-idle-task-surface: var(--color-violet-50);
   --color-destructive: var(--color-red-600);

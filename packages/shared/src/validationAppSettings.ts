@@ -624,6 +624,8 @@ const appSettingsObjectSchema = z.object({
   computerUseComposerEntryHidden: z.boolean().default(true),
   taskAutoArchiveEnabled: z.boolean().default(false),
   taskAutoArchiveOlderThanDays: z.number().int().positive().max(365).default(30),
+  // 用量明细保留天数：null = 永久保留（默认，保持升级前的全历史行为）。
+  usageDataRetentionDays: z.number().int().positive().max(3650).nullable().default(null),
   closeToTrayOnWindows: z.boolean().default(true),
   desktopPetEnabled: z.boolean().default(true),
   // 项目侧栏默认关闭：组织态数据面尚未接通，先保证现有侧栏行为不变。
@@ -751,6 +753,7 @@ export const appSettingsPatchSchema = z.object({
   computerUseComposerEntryHidden: z.boolean().optional(),
   taskAutoArchiveEnabled: z.boolean().optional(),
   taskAutoArchiveOlderThanDays: z.number().int().positive().max(365).optional(),
+  usageDataRetentionDays: z.number().int().positive().max(3650).nullable().optional(),
   closeToTrayOnWindows: z.boolean().optional(),
   desktopPetEnabled: z.boolean().optional(),
   projectSidebarEnabled: z.boolean().optional(),

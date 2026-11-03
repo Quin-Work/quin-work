@@ -11,6 +11,7 @@ import type {
   QuinTaskTokenUsageResult,
   DynamicWorkflowMode,
 } from "@quin/shared";
+import type { V4UsageSessionDetailResult } from "@quin/shared/quin-protocol-v4";
 /* eslint-disable max-lines -- Quin Work agent service 接口集中声明 protocol/session/workspace 方法，拆分会增加 service descriptor 迁移成本。 */
 import type { Event, IDisposable } from "@quin/rpc";
 import { ServiceChannels } from "@quin/shared";
@@ -278,6 +279,19 @@ export interface QuinAgentDiscoverProviderModelsParams extends QuinAgentWorkspac
 }
 
 export interface QuinAgentTaskTokenUsageParams extends QuinAgentSessionTarget {}
+
+/**
+ * 单会话用量明细（状态栏「会话」格，方案 B）。
+ *
+ * `workspace*` 用于把查询发到**该会话所属 client**；缺省时在 Host 已连接的 client 中
+ * 按会话归属查找，不会拿「任一连接」顶替（远端 workspace 的库彼此独立）。
+ */
+export interface QuinAgentSessionUsageDetailParams {
+  sessionId: string;
+  workspacePath?: string;
+  workspaceIdentity?: string;
+  remoteSessionId?: string;
+}
 
 export interface QuinAgentReadSessionParams extends QuinAgentSessionTarget {
   deliveryKind?: QuinDeliveryKind;
@@ -673,6 +687,13 @@ export interface IQuinAgentService {
     params: QuinAgentAppUsageExportParams,
   ): Promise<QuinAgentAppUsageExportResult>;
   getTaskTokenUsage(params: QuinAgentTaskTokenUsageParams): Promise<QuinTaskTokenUsageResult>;
+  /**
+   * 单会话用量明细（只读）。会话不存在、或该 client 是旧 CLI（未知方法）时返回 `null`，
+   * 让界面降级为 `—`，不影响其它格子。
+   */
+  getSessionUsageDetail(
+    params: QuinAgentSessionUsageDetailParams,
+  ): Promise<V4UsageSessionDetailResult>;
   readSession(params: QuinAgentReadSessionParams): Promise<QuinSessionStateSnapshot>;
   readSessionMessages(params: QuinAgentReadSessionMessagesParams): Promise<QuinMessageWithParts[]>;
   readSessionDebug(params: QuinAgentSessionTarget): Promise<SessionDebugSnapshot>;

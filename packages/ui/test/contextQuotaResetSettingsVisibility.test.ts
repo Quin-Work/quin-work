@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { createElement, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+/**
+ * 上下文容量面板不再承载额度重置提醒 / 「剩余额度」区块。
+ * 这里锁住移除后的契约：即使额度侧仍有提醒状态，面板也只渲染上下文容量。
+ */
+import { createElement } from "react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ChatContextUsage } from "@/chat-input-toolbar/contextUsage.js";
-import { TabStoreProvider, useTabStoreApi } from "@/store/TabStoreProvider.js";
-import { type TabStore } from "@/store/tabStore.js";
 
 const state = vi.hoisted(() => ({
   phase: "initial" as "initial" | "urgent" | null,
@@ -21,17 +22,6 @@ vi.mock("@/chat-input-toolbar/contextQuotaResetOpportunityReminder.js", async (o
     dismiss: state.dismiss,
   },
 }));
-vi.mock("@/ControlHintTooltip.js", () => ({
-  ControlHintTooltip: ({
-    children,
-    title,
-    open,
-  }: {
-    children: ReactNode;
-    title: ReactNode;
-    open: boolean;
-  }) => createElement("div", null, children, open ? createPortal(title, document.body) : null),
-}));
 vi.mock("@/i18n/IntlProvider.js", () => ({
   useQuinIntl: () => ({
     intl: { formatMessage: ({ id }: { id: string }) => id },
@@ -45,48 +35,20 @@ afterEach(() => {
 });
 
 it.each(["initial", "urgent"] as const)(
-  "hides %s portals without consuming reminders while settings is active",
+  "does not render quota reset portals or remaining quota in the context panel (%s)",
   (phase) => {
     state.phase = phase;
-    let store: TabStore;
-    function Probe() {
-      store = useTabStoreApi();
-      return null;
-    }
-    const view = () =>
-      createElement(
-        TabStoreProvider,
-        null,
-        createElement(Probe),
-        createElement(ChatContextUsage, {
-          intl: { formatMessage: ({ id }: { id: string }) => id } as never,
-          locale: "en-US",
-          selectedProvider: "glm",
-          taskUsage: { used: 1, size: 100 },
-        }),
-      );
-    const rendered = render(view());
-    const query = () => document.querySelector(`[data-context-reset-reminder="${phase}"]`);
-    expect(query()).not.toBeNull();
-    const trigger = screen.getByRole("button", { name: "chat.contextUsage" });
-    let workspaceId: string;
-    act(() => {
-      workspaceId = store!.getState().addTab("/workspace");
-      store!.getState().openSettingsTab();
-    });
-    expect(query()).toBeNull();
-    fireEvent.pointerDown(document.body);
-    expect(state.dismiss).not.toHaveBeenCalled();
-    // 设置期间新机会到达也不能打开 Portal。
-    state.phase = null;
-    rendered.rerender(view());
-    state.phase = phase;
-    rendered.rerender(view());
-    expect(query()).toBeNull();
-    act(() => store!.getState().activateTab(workspaceId!));
-    expect(query()).not.toBeNull();
-    expect(screen.getByRole("button", { name: "chat.contextUsage" })).toBe(trigger);
-    fireEvent.pointerDown(document.body);
-    expect(state.dismiss).toHaveBeenCalledTimes(1);
+    render(
+      createElement(ChatContextUsage, {
+        intl: { formatMessage: ({ id }: { id: string }) => id } as never,
+        locale: "en-US",
+        selectedProvider: "glm",
+        taskUsage: { used: 1, size: 100 },
+      }),
+    );
+
+    expect(screen.getByRole("button", { name: "chat.contextUsage" })).toBeTruthy();
+    expect(document.querySelector(`[data-context-reset-reminder="${phase}"]`)).toBeNull();
+    expect(document.body.textContent).not.toContain("sidebar.usage.plan.title");
   },
 );

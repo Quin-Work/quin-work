@@ -63,6 +63,7 @@ export function ChatPromptEditor({
   isDraggingOver = false,
   dragAttachmentHint,
   topContent,
+  bottomContent,
   inputLeadingContent,
   leadingActions,
   attachmentAction,
@@ -119,6 +120,8 @@ export function ChatPromptEditor({
   isDraggingOver?: boolean;
   dragAttachmentHint?: string;
   topContent?: ReactNode;
+  /** 输入卡内底部内容（例如用量状态栏）；渲染在工具栏之后、卡片底边内。 */
+  bottomContent?: ReactNode;
   /** 与输入正文同一行的前置内容；Highspeed 使用紧凑 Fast 标签。 */
   inputLeadingContent?: ReactNode;
   leadingActions?: ReactNode;
@@ -498,6 +501,10 @@ export function ChatPromptEditor({
             )}
           </div>
         </div>
+        {/* 输入卡内底部区（用量状态栏）：与工具栏同属一张卡片，靠卡片底边收口。 */}
+        {bottomContent ? (
+          <div className={cn("relative z-10 min-w-0", isInline && "basis-full")}>{bottomContent}</div>
+        ) : null}
       </div>
     </form>
   );

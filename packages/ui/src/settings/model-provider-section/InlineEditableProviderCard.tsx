@@ -12,6 +12,7 @@ import {
   isApiKeyAccess,
   type ProviderApiType,
   type ProviderCapability,
+  type ProviderUsageQueryData,
   type SavePersonalModelDraftInput,
 } from "@quin/provider";
 import { logger } from "@/logger.js";
@@ -29,6 +30,7 @@ import {
 } from "./ProviderCardSections.js";
 import { resolveModelProviderDisplayName } from "./constants.js";
 import { useProviderDetailFeedback } from "./ProviderDetailFeedback.js";
+import { ProviderUsageQuerySection } from "./ProviderUsageQuerySection.js";
 import { MODEL_PROVIDER_TEXT_IDLE_TRIGGER_MS, useIdleTrigger } from "./useIdleTrigger.js";
 import { useOptimisticReorder } from "./useOptimisticReorder.js";
 
@@ -203,6 +205,10 @@ export function InlineEditableProviderCard({
   const [baseUrlValue, setBaseUrlValue] = useState(provider.config.api?.baseUrl ?? "");
   const [apiKeyValue, setApiKeyValue] = useState(getProviderFormApiKey(provider));
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
+  // 额度查询配置与连接字段共用同一份草稿：切换开关后随既有 idle/blur 保存一起落盘。
+  const [usageQuery, setUsageQuery] = useState<ProviderUsageQueryData | undefined>(
+    provider.config.usageQuery,
+  );
   const [savingEnabled, setSavingEnabled] = useState(false);
   const authoritativeModels = useMemo(
     () => resolveVisibleProviderModelsForEdit(provider),
@@ -245,6 +251,8 @@ export function InlineEditableProviderCard({
     capabilities: provider.config.capabilities ?? ["text"],
     baseUrlValue: provider.config.api?.baseUrl ?? "",
     apiKeyValue: getProviderFormApiKey(provider),
+    // `undefined` 表示本次表单不管理额度查询；只有用户改过开关才写入对象。
+    usageQuery: provider.config.usageQuery,
   });
 
   useEffect(() => {
@@ -280,6 +288,7 @@ export function InlineEditableProviderCard({
     );
     syncField("baseUrlValue", resolvedBaseUrl, setBaseUrlValue);
     syncField("apiKeyValue", resolvedApiKey, setApiKeyValue);
+    syncField("usageQuery", provider.config.usageQuery, setUsageQuery as never);
   }, [provider]);
 
   const markDraftDirty = useCallback((field: keyof ProviderDraftValues) => {
@@ -610,6 +619,15 @@ export function InlineEditableProviderCard({
     },
     [commitPendingDraft, markDraftDirty],
   );
+  const handleUsageQueryChange = useCallback(
+    (next: ProviderUsageQueryData) => {
+      markDraftDirty("usageQuery");
+      draftRef.current.usageQuery = next;
+      setUsageQuery(next);
+      void commitPendingDraft("usage-query-change").catch(() => undefined);
+    },
+    [commitPendingDraft, markDraftDirty],
+  );
 
   const handleApiKeyBlur = useCallback(() => {
     void commitPendingDraft("api-key-blur").catch(() => undefined);
@@ -897,6 +915,15 @@ export function InlineEditableProviderCard({
             onToggleApiKeyVisibility={() => setApiKeyVisible((value) => !value)}
           />
         ) : null}
+
+        <ProviderUsageQuerySection
+          // 切换 provider 时重建区块，丢弃上一张卡片未保存的凭据草稿。
+          key={provider.providerId}
+          providerId={provider.providerId}
+          templateId={provider.templateId ?? undefined}
+          value={usageQuery}
+          onValueChange={handleUsageQueryChange}
+        />
 
         <ProviderModelsSection
           // 不同 Provider 可以有同名模型；不能复用上一供应商的打开中草稿和版本。

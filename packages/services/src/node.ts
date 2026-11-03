@@ -256,6 +256,7 @@ export {
 export { createAccountProjectTokenClient } from "./model-provider/accountProjectTokenClient.js";
 export { createAccountProviderCredentialService } from "./model-provider/accountProviderCredentialService.js";
 export { createUsageStatsService } from "./usage-stats/usageStatsService.js";
+export type { UsageQueryCredentialStore } from "./usage-stats/usageQueryCredentialStore.js";
 // Storage：service 与 adapters 工厂；desktop host 负责组装（Worker runner 在 desktop 包内）
 export { createStorageService } from "./storage/app/storageService.js";
 export type {
@@ -530,6 +531,7 @@ import {
   type IAccountRequestAuthService,
 } from "./model-provider/accountRequestAuthService.js";
 import { createUsageStatsService } from "./usage-stats/usageStatsService.js";
+import { withAppUsageInvalidation } from "./usage-stats/appUsageInvalidationWatcher.js";
 import { createClientConfigService } from "./client-config/clientConfigService.js";
 import { IClientConfigService } from "./client-config/clientConfig.js";
 import { createClientScenesService } from "./client-scenes/clientScenesService.js";
@@ -578,6 +580,7 @@ import { initializeRuntimeProcessEnv } from "./runtime-tools/runtimeCommandEnv.j
 import {
   buildAgentEndpointOriginEnv,
   buildAgentRuntimeEnv,
+  buildAgentUsageRetentionEnv,
 } from "./runtime-tools/agentProxyEnv.js";
 import { ensureAppCaCert } from "./runtime-tools/appCaCert.js";
 import { buildHelperOpenArgs, isCuaLocalDevelopmentRuntime } from "@quin/cua/broker/server";
@@ -2462,6 +2465,8 @@ export function createLocalServices(options: {
           noProxy: agentNetwork.noProxy,
           caCertPath: settings.httpProxyCaCertPath,
         }),
+        // 用量明细保留：null = 永久（Host 侧显式下发 0，覆盖继承的旧值）。
+        ...buildAgentUsageRetentionEnv(settings.usageDataRetentionDays),
         // FR-6.13：**显式清掉桌面的凭据密钥**。桌面（main）会把 safeStorage 保护的密钥
         // 写进自己的 process.env，而 agent 继承 host 的 env——不清就会覆盖 agent 自己的
         // OS 钥匙串后端（CLI 侧已实现并真机验证），把桌面密钥的所有权扩散到 agent 的凭据上。
@@ -2780,7 +2785,16 @@ export function createLocalServices(options: {
       IUsageStatsService,
       // 官方额度面已下线（FR-4.14 / D3），本服务只剩 agent 账本这一条本地链路，
       // 因此不再注入 apiClient / 账号鉴权 / 官方 MCP 凭证来源。
-      createUsageStatsService({ quinAgentService }),
+      // 额度查询读取本机 Provider 配置与凭据：providerSettings 提供 baseUrl / access.apiKey。
+      // 包装层监听 agent 用量库写入并广播失效通知，让各窗口「今日」格跟手刷新。
+      withAppUsageInvalidation(
+        createUsageStatsService({
+          quinAgentService,
+          credentialService,
+          providerSettings: providerRuntime.providerSettings,
+        }),
+        broadcastService,
+      ),
     )
     .register(
       IClientConfigService,
@@ -3088,6 +3102,8 @@ export function disposeServiceResources(services: ServiceCollection): void {
     services.getOptional(IFileWatcherService),
     services.getOptional(ISubagentsService),
     services.getOptional(IOffPeakTaskService),
+    // 释放 agent 用量库的 fs.watch 句柄（Windows 上悬着句柄会影响临时目录清理）。
+    services.getOptional(IUsageStatsService),
   ].filter((service) => service !== undefined);
 
   for (const service of disposableServices) {
@@ -3129,6 +3145,8 @@ export async function disposeServiceResourcesAndWait(services: ServiceCollection
     services.getOptional(IFileWatcherService),
     services.getOptional(ISubagentsService),
     services.getOptional(IOffPeakTaskService),
+    // 释放 agent 用量库的 fs.watch 句柄（Windows 上悬着句柄会影响临时目录清理）。
+    services.getOptional(IUsageStatsService),
   ].filter((service) => service !== undefined);
 
   for (const service of disposableServices) {

@@ -392,6 +392,13 @@ export interface AgentRuntime {
   ): Promise<void>;
   getSessionModelSelection(): ModelSelection | undefined;
   setSessionModelSelection(selection: ModelSelection | undefined): void;
+  /**
+   * 当前会话的自动压缩策略只读快照。
+   *
+   * 状态栏「距压缩阈值」与冷恢复 usage 种子需要与真实运行时同源计算：
+   * 阈值还依赖 compact.enabled，宿主不应从 UI 侧另猜一份配置。
+   */
+  getCompactPolicyConfig(): AgentRuntimeConfig["compact"];
   getProjectId(): ProjectId;
   ensureSessionPersistedForExternalActivity(
     input: string,

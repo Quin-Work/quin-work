@@ -202,6 +202,8 @@ export const sessionUsageStateSchema = z.object({
     outputTokens: z.number(),
     cacheReadTokens: z.number(),
     cacheWriteTokens: z.number(),
+    /** 本会话已开始的轮次数；旧快照缺省（UI 显示未知，不补 0）。 */
+    turnCount: z.number().int().nonnegative().optional(),
   }),
 });
 export type SessionUsageState = z.infer<typeof sessionUsageStateSchema>;

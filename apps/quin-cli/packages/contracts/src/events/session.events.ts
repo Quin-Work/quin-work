@@ -834,10 +834,14 @@ export interface ModelCompletePayload {
   contextUsageBreakdown?: ContextUsageBreakdownItem[];
   contextWindow?: number;
   fileChanges?: TurnFileChangeSummary;
+  /** 冷恢复合成的摘要事件：不含逐请求真实用量，投影不得据此累加本轮明细。 */
+  hydrationOnly?: boolean;
   querySource?: string;
   stopReason: string;
   /** 当前模型请求组装出的完整 tool call 数量；旧事件可能缺失。 */
   toolCallCount?: number;
+  /** 首个模型 token 相对请求开始的毫秒数；无网络事件证据时缺省。 */
+  timeToFirstTokenMs?: number;
   usage: TokenUsage | ModelUsage;
 }
 

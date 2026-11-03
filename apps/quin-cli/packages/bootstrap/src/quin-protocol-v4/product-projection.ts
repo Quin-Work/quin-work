@@ -664,6 +664,20 @@ export class ProductProjection {
     };
   }
 
+  /**
+   * 会话级 usage 种子（context 水位 + 累计用量）。
+   *
+   * 注意：本轮明细（turnHeader 的 input/cache/reasoning/modelRequestCount/toolCallCount/
+   * timeToFirstTokenMs）不在种子回填——该种子只承载运行时会话级用量，投影此处没有
+   * turn_usage 的 DB 读取能力，恢复走事件重放。冷恢复合成的 ModelComplete 带
+   * `hydrationOnly` 标记，投影跳过本轮明细累加，因此重开会话后这些明细降级为未知
+   * （查不到不补零）；turn_usage 的 DB 回填仍未在此接线。
+   *
+   * 会话轮次（cumulative.turnCount）同理：种子类型可承载，但当前 seed 构造
+   * （sessionUsageSeedFromRuntimeContextUsage）只带 contextWindow，拿不到持久轮数，
+   * 因此这里保持缺省（UI 显示未知）。恢复时轮次由持久 TurnStarted 事件重放累加；
+   * 纯 transcript 合成重放（HYDRATION_TRACE_ID）不累加，避免与未来种子回填叠加翻倍。
+   */
   seedUsage(seed: SessionUsageSeed): void {
     const current = this.snapshot.usage;
     const currentContextWindow = current.contextWindow;
@@ -678,15 +692,23 @@ export class ProductProjection {
     if (!Number.isFinite(seededContextWindow.usedTokens) || seededContextWindow.usedTokens <= 0) {
       return;
     }
+    const seededTurnCount = seed.cumulative?.turnCount ?? current.cumulative.turnCount;
     const cumulative = {
       inputTokens: seed.cumulative?.inputTokens ?? current.cumulative.inputTokens,
       outputTokens: seed.cumulative?.outputTokens ?? current.cumulative.outputTokens,
       cacheReadTokens: seed.cumulative?.cacheReadTokens ?? current.cumulative.cacheReadTokens,
       cacheWriteTokens: seed.cumulative?.cacheWriteTokens ?? current.cumulative.cacheWriteTokens,
+      // 缺省时不写键（不补 0）：旧种子/旧 DB 不提供轮次 → UI 显示未知。
+      ...(seededTurnCount === undefined ? {} : { turnCount: seededTurnCount }),
     };
     if (this.contextWindowState.touchedByEvent) {
       // 同类守卫：显式 ModelSelected.contextWindow（含 null）是日志权威容量，
       // hydration seed 只能补回更准确的 token 事实，不得覆盖 maxTokens 或重新显示 null。
+      // autoCompactThresholdTokens 是运行时按当前模型配置算出的派生真值，日志事件不携带；
+      // 当前值为 null 时允许 hydration 种子补齐（已有非 null 值仍以事件为准）。
+      const currentThreshold = currentContextWindow?.autoCompactThresholdTokens ?? null;
+      const seededThreshold =
+        currentThreshold === null ? seededContextWindow.autoCompactThresholdTokens : currentThreshold;
       this.contextWindowState.usedTokens = seededContextWindow.usedTokens;
       this.snapshot = {
         ...this.snapshot,
@@ -695,6 +717,9 @@ export class ProductProjection {
             ? {
                 ...currentContextWindow,
                 usedTokens: seededContextWindow.usedTokens,
+                ...(currentThreshold === null && seededThreshold !== null
+                  ? { autoCompactThresholdTokens: seededThreshold }
+                  : {}),
               }
             : null,
           cumulative,
@@ -2004,6 +2029,38 @@ export class ProductProjection {
     ];
   }
 
+  /**
+   * 会话轮次增量（cumulative.turnCount）。
+   *
+   * 只有新的一轮真正开始时才计一次：TurnStarted 新建 turnHeader、queue drain 切出
+   * 新 product turn。冷恢复合成事件（HYDRATION_TRACE_ID）只是重新物化历史，
+   * 调用方必须跳过，否则会与种子回填的持久轮数叠加、重开会话时翻倍。
+   *
+   * 同一事件可能开出多轮（一次 drain 多条 queue 输入），因此增量必须按批计算：
+   * state.updated 的 usage 是整体替换，在循环里各发一条 patch 会互相覆盖。
+   */
+  private turnCountDelta(increment: number): ConversationDelta | null {
+    if (increment <= 0) return null;
+    const usage = this.snapshot.usage;
+    return {
+      op: "state.updated",
+      patch: {
+        usage: {
+          ...usage,
+          cumulative: {
+            ...usage.cumulative,
+            turnCount: (usage.cumulative.turnCount ?? 0) + increment,
+          },
+        },
+      },
+    };
+  }
+
+  /** 冷恢复合成事件（transcript 重放）不是新发生的轮次，不得计入会话轮次。 */
+  private isHydrationReplayEvent(event: SessionEvent): boolean {
+    return String(event.traceId) === HYDRATION_TRACE_ID;
+  }
+
   private onTurnStarted(fact: CanonicalUserIntentFact): ConversationDelta[] {
     const event = fact.event;
     const runtimeTurnId = fact.runtimeTurnId;
@@ -2116,6 +2173,11 @@ export class ProductProjection {
     };
     this.turnHeaderRowIdByTurnId.set(turnId, header.rowId);
     deltas.push({ op: "row.appended", row: header });
+    // 新的一轮真正开始：会话轮次 +1。冷恢复合成 TurnStarted 不累加（见 isHydrationReplayEvent）。
+    if (!this.isHydrationReplayEvent(event)) {
+      const turnCountDelta = this.turnCountDelta(1);
+      if (turnCountDelta) deltas.push(turnCountDelta);
+    }
 
     // model-only 输入（goal continuation 等）不产生可见 userInput row。
     if (fact.visibility === "visible") {
@@ -3826,12 +3888,14 @@ export class ProductProjection {
       });
 
     const deltas: ConversationDelta[] = [];
+    let splitTurnCount = 0;
     for (const item of items) {
       const delivery =
         item.delivery ?? this.deliveryByPendingInputId.get(item.pendingInputId) ?? "queue";
       // queue 消费 = product turn 边界（每条一轮：收口上一段
       // header、开新 turnHeader、后续 assistant 归新轮）；guide steer 内联当前轮。
       if (delivery === "queue") {
+        splitTurnCount += 1;
         deltas.push(
           ...this.splitProductTurn(
             event,
@@ -3925,6 +3989,11 @@ export class ProductProjection {
       }
       deltas.push({ op: "row.appended", row });
       this.deliveryByPendingInputId.delete(item.pendingInputId);
+    }
+    // 每个 queue drain 切出的 product turn 都是一次新轮次；同事件内按批累加一次。
+    if (!this.isHydrationReplayEvent(event)) {
+      const turnCountDelta = this.turnCountDelta(splitTurnCount);
+      if (turnCountDelta) deltas.push(turnCountDelta);
     }
     return [...deltas, ...this.removeQueueItems(payload.pendingInputIds)];
   }
@@ -4846,8 +4915,31 @@ export class ProductProjection {
             ...fileChanges,
             // Bug 根因：Renderer 观察 running 快照的时机不可靠，continuous 可合并更新，
             // replayable 也可能首次恢复即终态。单 Turn token 必须在权威事件投影中累计。
+            // 本轮用量口径：payload.usage / payload.toolCallCount 都是**单个模型请求**的值，
+            // 因此除 timeToFirstTokenMs 外全部按轮累计；toolErrorCount 归工具生命周期维护，
+            // 不在 ModelComplete 累加（后续任务接入）。
             ...(isMainTurn
-              ? { outputTokens: (headerRow.outputTokens ?? 0) + (usage.outputTokens ?? 0) }
+              ? {
+                  outputTokens: (headerRow.outputTokens ?? 0) + (usage.outputTokens ?? 0),
+                  // 冷恢复合成的摘要事件只有零用量占位：本轮明细保持未知，
+                  // 不能据此累加成 0（查不到不补零）。
+                  ...(payload.hydrationOnly
+                    ? {}
+                    : {
+                        inputTokens: (headerRow.inputTokens ?? 0) + (usage.inputTokens ?? 0),
+                        cacheReadTokens: (headerRow.cacheReadTokens ?? 0) + (usage.cacheReadTokens ?? 0),
+                        cacheWriteTokens: (headerRow.cacheWriteTokens ?? 0) + (usage.cacheWriteTokens ?? 0),
+                        reasoningTokens: (headerRow.reasoningTokens ?? 0) + (usage.reasoningTokens ?? 0),
+                        modelRequestCount: (headerRow.modelRequestCount ?? 0) + 1,
+                        toolCallCount: (headerRow.toolCallCount ?? 0) + (payload.toolCallCount ?? 0),
+                        // TTFT 语义：本轮**首个模型请求**的首字延迟。只在尚未写入时落第一个值，
+                        // 后续主轮请求不覆盖（不是累计、平均或最大值）。
+                        ...(payload.timeToFirstTokenMs !== undefined &&
+                        headerRow.timeToFirstTokenMs === undefined
+                          ? { timeToFirstTokenMs: payload.timeToFirstTokenMs }
+                          : {}),
+                      }),
+                }
               : {}),
           },
         });
@@ -4882,6 +4974,9 @@ export class ProductProjection {
             outputTokens: cumulative.outputTokens + (usage.outputTokens ?? 0),
             cacheReadTokens: cumulative.cacheReadTokens + (usage.cacheReadTokens ?? 0),
             cacheWriteTokens: cumulative.cacheWriteTokens + (usage.cacheWriteTokens ?? 0),
+            // 轮次由 turn 开始事件独立维护；这里重建 cumulative 时必须原样带走，
+            // 否则每次 ModelComplete 都会把已累计的轮次抹成 undefined。
+            ...(cumulative.turnCount === undefined ? {} : { turnCount: cumulative.turnCount }),
           },
         },
       },

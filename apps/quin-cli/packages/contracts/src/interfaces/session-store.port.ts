@@ -1172,7 +1172,20 @@ export interface AppUsageDayRow {
 export interface AppUsageDayModelRow {
   dayIndex: number;
   modelId: string | null;
+  /** 当天该模型的总 token（历史语义：包含所有状态的行）。 */
   totalTokens: number;
+  /**
+   * 以下分项与原插件口径一致：**只统计 `status = 'completed'` 的行**。
+   *
+   * optional：旧实现/旧测试构造的行可能只带 `totalTokens`；聚合器必须把“没提供”
+   * 继续表示为 undefined（界面显示 —），不能补 0。
+   */
+  inputTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  cacheReadTokens?: number;
+  /** 请求数 = completed 行数（重试算多次）；不按 `query_source` 过滤。 */
+  requestCount?: number;
 }
 
 export interface AppUsageQueryResult {
@@ -1204,6 +1217,120 @@ export interface TaskUsageQueryResult {
   inputBaselineBySource: Record<string, number>;
 }
 
+/** 会话用量明细的查询入参（状态栏「会话」格，方案 B）。 */
+export interface SessionUsageDetailQueryInput {
+  sessionID: SessionId;
+}
+
+/**
+ * 按模型分组的会话用量行（与原插件 `render_session_detail` 同口径）：
+ * 只统计 `status = 'completed'`，请求数 = 行数（重试算多次），不按 `query_source` 过滤。
+ */
+export interface SessionUsageModelRow {
+  modelId: string | null;
+  requests: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+}
+
+/**
+ * 按工具类型分组的调用统计（与原插件工具面板同口径）：
+ * 只统计 `tool_usage` 已落终态的行（`running` 不计），按调用次数降序截断。
+ */
+export interface SessionUsageToolRow {
+  toolName: string;
+  calls: number;
+  errors: number;
+  /** 该工具全部调用的耗时之和（毫秒）；缺测时按 0 计。 */
+  durationMs: number;
+}
+
+/**
+ * 最近一轮（最新 `turn_id`）的逐请求测速结果。
+ *
+ * 口径与原插件 `_turn_rate` 一致：
+ * - 生成窗口默认 `completed_at - first_token_at`；`reasoning_tokens > 0` 或模型属
+ *   Claude 系列时改用 `completed_at - started_at`；
+ * - 只有 `200ms ≤ 窗口 < 1h` 且 `output_tokens > 0` 的请求参与测速；
+ * - `tps = ratedOutputTokens / (genMs / 1000)`，无有效样本时为 `null`（未知，不是 0）。
+ */
+export interface SessionUsageLastTurn {
+  turnID: TurnId | null;
+  /** 该轮 completed 请求行数（重试算多次）。 */
+  requests: number;
+  startedAt: number | null;
+  endedAt: number | null;
+  /** 该轮 completed 请求的输入 token 之和；旧 CLI 不返回时缺省（UI 回退原逻辑）。 */
+  inputTokens?: number;
+  outputTokens: number;
+  /** 该轮 completed 请求的缓存读 token 之和；旧 CLI 不返回时缺省。 */
+  cacheReadTokens?: number;
+  /** 该轮首请求的首字延迟；缺 `first_token_at` 时 null，旧 CLI 不返回时缺省。 */
+  timeToFirstTokenMs?: number | null;
+  ratedOutputTokens: number;
+  unratedOutputTokens: number;
+  genMs: number;
+  tps: number | null;
+}
+
+/**
+ * 子会话（`session.parent_id = 本会话`）的 completed 用量汇总。
+ * 口径与主会话一致：请求数 = 行数（重试算多次），token 为 raw 求和。
+ */
+export interface SessionSubagentUsage {
+  requests: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+}
+
+/**
+ * 单会话用量明细（只读；缺失一律用 `null`，不省略字段，便于 UI 区分「未知」）。
+ *
+ * 时间范围取 `min(started_at)` / `max(completed_at)`；会话没有任何 completed 请求时，
+ * 起点回退 `session.time_created`。
+ */
+export interface SessionUsageDetail {
+  sessionID: SessionId;
+  /** completed 请求行数（重试算多次）。 */
+  requests: number;
+  /** completed 的不同轮次数；旧 CLI 不返回时缺省（UI 回退快照逻辑）。 */
+  turns?: number;
+  /** 会话内工具调用行数；0 是真实值，旧 CLI 不返回时缺省。 */
+  toolCalls?: number;
+  /** 其中 `status = 'error'` 的工具行数；旧 CLI 不返回时缺省。 */
+  toolErrors?: number;
+  /** `session.parent_id` 指向本会话的子会话数；旧 CLI 不返回时缺省。 */
+  subagents?: number;
+  /** 子会话 completed 用量汇总；无子会话时为 null。旧 CLI 不返回时缺省。 */
+  subagentUsage?: SessionSubagentUsage | null;
+  /** 按工具类型分组的调用次数/错误数/总耗时；旧 CLI 不返回时缺省（UI 回退窗口统计）。 */
+  tools?: SessionUsageToolRow[];
+  startedAt: number | null;
+  endedAt: number | null;
+  inputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  /** 按 total 降序截断到 6 条。 */
+  models: SessionUsageModelRow[];
+  lastTurn: SessionUsageLastTurn | null;
+  /**
+   * 会话级有效输出 token 之和：口径与 `lastTurn` 完全一致（窗口规则相同），
+   * 但跨全部 completed 请求/轮次汇总。旧 store 不返回时缺省。
+   */
+  ratedOutputTokens?: number;
+  /** 会话级有效生成窗口之和（毫秒）；旧 store 不返回时缺省。 */
+  genMs?: number;
+  /**
+   * 会话级加权平均速度 = `ratedOutputTokens / (genMs / 1000)`，保留一位小数。
+   * **无有效样本时为 0**（与原插件一致），旧 store 不返回时缺省（UI 显示 `—`）。
+   */
+  tps?: number;
+}
+
 export interface UsageStorePort {
   recordModelUsage(input: ModelUsageRecord): Promise<void>;
   upsertTurnUsage(input: TurnUsageRecord): Promise<void>;
@@ -1217,6 +1344,11 @@ export interface UsageStorePort {
   pruneUsage(input?: { beforeTime?: number }): Promise<void>;
   queryAppUsage(input: AppUsageQueryInput): Promise<AppUsageQueryResult>;
   queryTaskUsage(input: TaskUsageQueryInput): Promise<TaskUsageQueryResult>;
+  /**
+   * 单会话用量明细（方案 B）：会话聚合 + 按模型分组 + 最近一轮逐请求测速。
+   * 会话不存在时返回 `null`（与「查询了但没数据」区分）。
+   */
+  querySessionUsageDetail(input: SessionUsageDetailQueryInput): Promise<SessionUsageDetail | null>;
   /** 重算的读面（FR-10.4）：只取记过 token 的行——没记 token 的行谈不上定价。 */
   listModelUsageForRecost(input: ModelUsageRecostQueryInput): Promise<ModelUsageRecostRow[]>;
   /** 重算的写面（FR-10.4）：按 id 覆盖金额列，同一次重算跑两次结果一致。 */

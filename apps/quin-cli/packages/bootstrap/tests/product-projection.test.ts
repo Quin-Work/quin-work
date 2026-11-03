@@ -7042,6 +7042,8 @@ describe("fork / modelChange marker", () => {
       outputTokens: 50,
       cacheReadTokens: 20,
       cacheWriteTokens: 10,
+      // 新快照的初始轮次是真实的 0；种子没带轮次时保持该值。
+      turnCount: 0,
     });
 
     projection.applyEvent(
@@ -7566,6 +7568,8 @@ describe("fork / modelChange marker", () => {
       outputTokens: 0,
       cacheReadTokens: 0,
       cacheWriteTokens: 0,
+      // 会话轮次由 TurnStarted 维护（subagent ModelComplete 不改变它）。
+      turnCount: 1,
     });
   });
 

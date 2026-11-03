@@ -56,11 +56,12 @@ import {
   createAccountProjectTokenClient,
   createSettingsSyncService,
   createBotsService,
-  createUsageStatsService,
   createMediaPreviewService,
   createClientScenesService,
   createServiceLogger,
   createSubagentsService,
+  createUsageStatsService,
+  type UsageQueryCredentialStore,
   createEvolutionService,
   createMemoryService,
   createOutputStyleService,
@@ -93,6 +94,24 @@ function createUnsupportedRemoteConversationShareService(): IConversationShareSe
       });
     },
   });
+}
+
+/**
+ * 远端 SSH workspace 的额度查询凭据存储：所有读写都报不可用。
+ *
+ * 额度查询依赖本机 credentials.json；远端 workspace 的 provider 属于远端环境，
+ * 暂不提供，避免跨环境凭据串用。只禁用凭据链路，App Usage / 账单快照仍走远端 agent。
+ */
+function createUnavailableUsageQueryCredentialStore(): UsageQueryCredentialStore {
+  const unavailable = async (): Promise<never> => {
+    throw new Error("usage_stats_unavailable");
+  };
+  return {
+    save: unavailable,
+    load: unavailable,
+    has: unavailable,
+    clear: unavailable,
+  };
 }
 
 export function createRemoteWorkspaceServiceCollection(params: {
@@ -316,8 +335,13 @@ export function createRemoteWorkspaceServiceCollection(params: {
     .register(IProviderSettingsService, params.connectionServices.providerSettingsService)
     .register(
       IUsageStatsService,
-      // 官方额度面已下线（FR-4.14 / D3）：远端 workspace 也只保留 agent 账本这一条本地链路。
-      createUsageStatsService({ quinAgentService: params.connectionServices.quinAgentService }),
+      // 额度查询依赖本机 credentials.json；远端 workspace 的 provider 属于远端环境，暂不提供，避免跨环境凭据串用。
+      createUsageStatsService({
+        quinAgentService: params.connectionServices.quinAgentService,
+        credentialService: localCredentialService,
+        // 仅凭据读写不可用；App Usage / 账单快照保持原有实现（远端 agent 数据）。
+        usageQueryCredentialStore: createUnavailableUsageQueryCredentialStore(),
+      }),
     )
     .register(IClientConfigService, params.clientConfigService)
     .register(IClientScenesService, createClientScenesService({ apiClient: localApiClient }))

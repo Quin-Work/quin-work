@@ -80,6 +80,42 @@ function resolveUsageStartDayIndex(
   return Math.min(...dayIndexes);
 }
 
+/** 按日+模型聚合时的累加器；分项缺失保持 undefined，不补 0。 */
+interface DailyModelAggregate {
+  totalTokens: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  cacheReadTokens?: number;
+  requestCount?: number;
+}
+
+/** 累加可选分项：来源缺失时保持 undefined；有值才累加。 */
+function addOptionalCount(
+  current: number | undefined,
+  value: number | undefined,
+): number | undefined {
+  if (value === undefined) return current;
+  return (current ?? 0) + value;
+}
+
+/** 组装协议行：只展开真正提供的分项，旧 host 缺字段时键不存在（= undefined）。 */
+function dailyModelItem(modelId: string | null, aggregate: DailyModelAggregate) {
+  return {
+    modelId,
+    totalTokens: aggregate.totalTokens,
+    ...(aggregate.inputTokens === undefined ? {} : { inputTokens: aggregate.inputTokens }),
+    ...(aggregate.outputTokens === undefined ? {} : { outputTokens: aggregate.outputTokens }),
+    ...(aggregate.reasoningTokens === undefined
+      ? {}
+      : { reasoningTokens: aggregate.reasoningTokens }),
+    ...(aggregate.cacheReadTokens === undefined
+      ? {}
+      : { cacheReadTokens: aggregate.cacheReadTokens }),
+    ...(aggregate.requestCount === undefined ? {} : { requestCount: aggregate.requestCount }),
+  };
+}
+
 export function buildAppUsageSnapshot(
   result: AppUsageQueryResult,
   opts: BuildAppUsageOptions,
@@ -165,11 +201,20 @@ export function buildAppUsageSnapshot(
     weeks,
   };
 
-  // trend：按日聚合 dayModels
-  const dailyMap = new Map<number, Map<string | null, number>>();
+  // trend：按日聚合 dayModels。
+  // 分项（input/output/reasoning/cacheRead/requestCount）与原插件同口径，只来自
+  // completed 行；旧 host 的行缺字段时继续保持 undefined（界面显示 —），不能补 0。
+  const dailyMap = new Map<number, Map<string | null, DailyModelAggregate>>();
   for (const dm of result.dayModels) {
-    const inner = dailyMap.get(dm.dayIndex) ?? new Map<string | null, number>();
-    inner.set(dm.modelId, (inner.get(dm.modelId) ?? 0) + dm.totalTokens);
+    const inner = dailyMap.get(dm.dayIndex) ?? new Map<string | null, DailyModelAggregate>();
+    const aggregate = inner.get(dm.modelId) ?? { totalTokens: 0 };
+    aggregate.totalTokens += dm.totalTokens;
+    aggregate.inputTokens = addOptionalCount(aggregate.inputTokens, dm.inputTokens);
+    aggregate.outputTokens = addOptionalCount(aggregate.outputTokens, dm.outputTokens);
+    aggregate.reasoningTokens = addOptionalCount(aggregate.reasoningTokens, dm.reasoningTokens);
+    aggregate.cacheReadTokens = addOptionalCount(aggregate.cacheReadTokens, dm.cacheReadTokens);
+    aggregate.requestCount = addOptionalCount(aggregate.requestCount, dm.requestCount);
+    inner.set(dm.modelId, aggregate);
     dailyMap.set(dm.dayIndex, inner);
   }
   // 日成本单独成图：dayModels 只带 token，预算（FR-10.6）要的是"今天花了多少"。
@@ -189,7 +234,7 @@ export function buildAppUsageSnapshot(
     dailyModelUsage.push({
       date: dayIndexToDate(di),
       models: inner
-        ? [...inner.entries()].map(([modelId, totalTokens]) => ({ modelId, totalTokens }))
+        ? [...inner.entries()].map(([modelId, aggregate]) => dailyModelItem(modelId, aggregate))
         : [],
       costTotal: cost?.costTotal ?? null,
       costUnknownCount: cost?.costUnknownCount ?? 0,

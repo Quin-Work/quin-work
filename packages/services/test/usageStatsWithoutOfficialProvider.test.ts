@@ -37,7 +37,24 @@ function createAgentService(overrides: Partial<UsageAgentService> = {}): UsageAg
 }
 
 function createService(overrides: Partial<UsageAgentService> = {}) {
-  return createUsageStatsService({ quinAgentService: createAgentService(overrides) });
+  return createUsageStatsService({
+    quinAgentService: createAgentService(overrides),
+    credentialService: createCredentialService(),
+  });
+}
+
+/** 官方额度用例不触碰凭据链路；这里给一个空内存实现满足依赖。 */
+function createCredentialService() {
+  const values = new Map<string, string>();
+  return {
+    load: async (key: string) => values.get(key) ?? null,
+    save: async (key: string, value: string) => {
+      values.set(key, value);
+    },
+    delete: async (key: string) => {
+      values.delete(key);
+    },
+  };
 }
 
 async function rejectsWithUnavailableError(run: () => Promise<unknown>): Promise<void> {

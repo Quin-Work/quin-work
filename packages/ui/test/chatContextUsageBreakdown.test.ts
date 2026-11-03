@@ -3,7 +3,7 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import {
@@ -832,78 +832,52 @@ describe("formatContextCacheHitRateLabel", () => {
 });
 
 describe("ChatContextUsage", () => {
-  it("在 Context 面板外点击时关闭额度重置提醒并清理监听器", async () => {
-    codingPlanQuotaResetUiMock.current = {
-      ...codingPlanQuotaResetUiMock.createValue(),
-      enabled: true,
-      entry: {
-        status: "available",
-        opportunityCount: 1,
-        opportunityExpiresAt: Date.now() + 60_000,
-        startedAt: null,
-        completedAt: null,
-        observedAt: null,
-        quotaOverridePending: false,
-        nextResetAt: null,
-        idempotencyKey: "context-outside-dismiss",
-        error: null,
-      },
-      opportunityVisible: true,
-    };
+  it("只渲染上下文容量，传入额度配置也不再渲染「剩余额度」", () => {
     const provider = createCodingPlanProvider(BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan);
-    render(
-      createElement(
-        TooltipProvider,
-        null,
-        createElement(ChatContextUsage, {
-          codingPlanUsageRemaining: {
-            availableProviders: [provider],
-            entitlements: [
-              {
-                providerId: provider.providerId,
-                loading: false,
-                error: null,
-                snapshot: {
-                  generatedAt: 1,
-                  authenticated: true,
-                  provider: { id: provider.providerId, name: provider.label },
-                  remaining: null,
-                  subscription: activeSubscription,
-                  quota: {
-                    level: "pro",
-                    limits: [
-                      {
-                        type: "TOKENS_LIMIT",
-                        unit: 3,
-                        number: 5,
-                        percentage: 35,
-                        usageDetails: [],
-                      },
-                    ],
-                  },
+    const html = renderToStaticMarkup(
+      createElement(ChatContextUsage, {
+        codingPlanUsageRemaining: {
+          availableProviders: [provider],
+          entitlements: [
+            {
+              providerId: provider.providerId,
+              loading: false,
+              error: null,
+              snapshot: {
+                generatedAt: 1,
+                authenticated: true,
+                provider: { id: provider.providerId, name: provider.label },
+                remaining: null,
+                subscription: activeSubscription,
+                quota: {
+                  level: "pro",
+                  limits: [
+                    {
+                      type: "TOKENS_LIMIT",
+                      unit: 3,
+                      number: 5,
+                      percentage: 35,
+                      usageDetails: [],
+                    },
+                  ],
                 },
               },
-            ],
-            modelProvidersLoading: false,
-          },
-          intl: {
-            formatMessage: ({ id }: { id: string }) => id,
-          } as never,
-          locale: "en-US",
-          selectedProvider: "glm",
-          taskUsage: null,
-        }),
-      ),
+            },
+          ],
+          modelProvidersLoading: false,
+        },
+        intl: {
+          formatMessage: ({ id }: { id: string }) => id,
+        } as never,
+        locale: "en-US",
+        selectedProvider: "glm",
+        taskUsage: { used: 17_000, size: 1_000_000 },
+      }),
     );
 
-    expect(
-      screen.getAllByText("codingPlan.quotaReset.contextReminder.expiresIn").length,
-    ).toBeGreaterThan(0);
-    fireEvent.pointerDown(document.body);
-
-    await waitFor(() => {
-      expect(screen.queryAllByText("codingPlan.quotaReset.contextReminder.expiresIn")).toEqual([]);
-    });
+    expect(html).toContain("chat.contextUsage.title");
+    expect(html).not.toContain("sidebar.usage.plan.title");
+    expect(html).not.toContain("sidebar.usage.plan.fiveHour");
   });
 
   it("does not render derived zero-usage capacity without task usage or plan data", () => {
@@ -966,7 +940,7 @@ describe("ChatContextUsage", () => {
     expect(html).toContain("4.8%");
   });
 
-  it("renders Coding Plan quota without real task context usage", () => {
+  it("没有上下文用量时不因额度数据出现触发器", () => {
     const availableProviders = [
       createCodingPlanProvider(BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan),
     ];
@@ -1014,8 +988,8 @@ describe("ChatContextUsage", () => {
       }),
     );
 
-    expect(html).toContain("sidebar.usage.plan.title");
-    expect(html).toContain("sidebar.usage.plan.fiveHour");
+    expect(html).not.toContain("sidebar.usage.plan.title");
+    expect(html).not.toContain("sidebar.usage.plan.fiveHour");
   });
 
   it("does not render per-source token counts in the breakdown rows", () => {

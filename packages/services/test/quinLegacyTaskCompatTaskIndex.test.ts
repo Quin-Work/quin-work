@@ -318,6 +318,19 @@ function createAgentMock() {
       modelErrorCount: 0,
       inputBaselineBySource: {},
     })),
+    getSessionUsageDetail: vi.fn(async (params) => ({
+      sessionId: params.sessionId,
+      requests: 0,
+      startedAt: null,
+      endedAt: null,
+      inputTokens: 0,
+      outputTokens: 0,
+      reasoningTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      models: [],
+      lastTurn: null,
+    })),
     readSession: vi.fn(
       async (params) =>
         snapshots.get(params.sessionId) ??

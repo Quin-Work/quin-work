@@ -1548,6 +1548,8 @@ function collectTurnOutput(options: {
           content: "",
           stopReason: "length",
           querySource: "main_turn",
+          // 合成事件只有零用量占位：标记后投影跳过本轮明细累加（查不到不补零）。
+          hydrationOnly: true,
           toolCallCount: 0,
           usage: {
             inputTokens: 0,
@@ -1716,6 +1718,8 @@ export function synthesizeEventsFromMessages(
         content: "",
         stopReason: "end_turn",
         querySource: "main_turn",
+        // 合成事件只有零用量占位：标记后投影跳过本轮明细累加（查不到不补零）。
+        hydrationOnly: true,
         // 冷恢复曾把合成事件的窗口固定成 20 万，覆盖同一模型在
         // workspace provider registry 中的 1M 能力；这里沿用调用方解析出的当前模型真值。
         contextWindow,

@@ -1016,13 +1016,23 @@ function V4ComposerModelControlsImpl({
   const taskUsage = useMemo(() => {
     const contextWindow = usage?.contextWindow;
     if (!contextWindow) return null;
+    // 快照没有逐窗口 cache 时，用会话累计的 cacheRead/input 推导平均命中率，
+    // 保证上下文面板的「平均缓存命中率」行有数据可展示（与原插件同口径）。
+    const cumulative = usage?.cumulative;
+    const fallbackHitRate =
+      cumulative && cumulative.inputTokens > 0
+        ? cumulative.cacheReadTokens / cumulative.inputTokens
+        : null;
+    const cache =
+      contextWindow.cache ??
+      (fallbackHitRate !== null ? { hitRate: fallbackHitRate } : undefined);
     return {
       used: contextWindow.usedTokens,
       size: contextWindow.maxTokens,
-      ...(contextWindow.cache ? { cache: contextWindow.cache } : {}),
+      ...(cache ? { cache } : {}),
       ...(contextWindow.breakdown ? { breakdown: contextWindow.breakdown } : {}),
     };
-  }, [usage?.contextWindow]);
+  }, [usage?.contextWindow, usage?.cumulative]);
   // 工具条热键已转正为命令表命令：tooltip 快捷键文案读生效表，
   // 改绑后按钮提示即时跟随（不能用硬编码文案）。
   const modelShortcutLabel = useShortcutCommandLabel("openModelMenu");

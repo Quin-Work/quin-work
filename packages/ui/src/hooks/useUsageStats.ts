@@ -176,8 +176,53 @@ export function useUsageStats(
   };
 }
 
-export function useAppUsageStats(range: AppUsageRange) {
+export interface AppUsageStatsOptions {
+  /**
+   * 成功快照在内存中保留的时长；默认 0 = 不缓存（设置页每次打开都取新数据）。
+   * 状态栏等常驻组件可传 60_000，避免同一会话内反复拉全量统计。
+   */
+  cacheTtlMs?: number;
+}
+
+export interface AppUsageRefreshOptions {
+  /**
+   * 跳过缓存直接请求。跨午夜等「缓存键没变但数据语义已过期」的场景需要，
+   * 否则刚缓存的昨日快照会被原样复用。
+   */
+  bypassCache?: boolean;
+}
+
+interface AppUsageCacheEntry {
+  snapshot: AppUsageSnapshot;
+  cachedAt: number;
+}
+
+/**
+ * 按服务实例分桶的短期缓存：App Usage 是全局数据，但远端 workspace 的 service
+ * 可能返回另一台 Host 的答案，因此不能跨 service 复用（WeakMap 不阻止回收）。
+ */
+const appUsageCacheByService = new WeakMap<object, Map<string, AppUsageCacheEntry>>();
+
+function readCachedAppUsage(
+  service: object,
+  key: string,
+  ttlMs: number,
+): AppUsageSnapshot | null {
+  if (ttlMs <= 0) return null;
+  const entry = appUsageCacheByService.get(service)?.get(key);
+  if (!entry) return null;
+  return Date.now() - entry.cachedAt < ttlMs ? entry.snapshot : null;
+}
+
+function writeCachedAppUsage(service: object, key: string, snapshot: AppUsageSnapshot): void {
+  const byKey = appUsageCacheByService.get(service) ?? new Map<string, AppUsageCacheEntry>();
+  byKey.set(key, { snapshot, cachedAt: Date.now() });
+  appUsageCacheByService.set(service, byKey);
+}
+
+export function useAppUsageStats(range: AppUsageRange, options: AppUsageStatsOptions = {}) {
   const { usageStatsService } = useServices();
+  const cacheTtlMs = options.cacheTtlMs ?? 0;
   const [state, setState] = useState<AppUsageStatsState>({
     snapshot: null,
     loading: false,
@@ -185,10 +230,19 @@ export function useAppUsageStats(range: AppUsageRange) {
   });
   const requestVersionRef = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (refreshOptions: AppUsageRefreshOptions = {}) => {
     const requestVersion = requestVersionRef.current + 1;
     requestVersionRef.current = requestVersion;
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // 时区参与归桶，缓存键必须带上它：跨时区旅行后不能沿用旧日期序列。
+    const cacheKey = `${range}|${timeZone}`;
+    const cached = refreshOptions.bypassCache
+      ? null
+      : readCachedAppUsage(usageStatsService, cacheKey, cacheTtlMs);
+    if (cached) {
+      setState({ snapshot: cached, loading: false, error: null });
+      return;
+    }
     setState((current) => ({
       snapshot: current.snapshot,
       loading: true,
@@ -202,6 +256,8 @@ export function useAppUsageStats(range: AppUsageRange) {
       if (requestVersionRef.current !== requestVersion) {
         return;
       }
+      // 只有显式开启缓存（ttl > 0）才写入，避免默认设置页把「查一次」变成「留一份」。
+      if (cacheTtlMs > 0) writeCachedAppUsage(usageStatsService, cacheKey, snapshot);
       setState({ snapshot, loading: false, error: null });
     } catch (error) {
       if (requestVersionRef.current !== requestVersion) {
@@ -219,7 +275,7 @@ export function useAppUsageStats(range: AppUsageRange) {
         error: message,
       }));
     }
-  }, [range, usageStatsService]);
+  }, [cacheTtlMs, range, usageStatsService]);
 
   useEffect(() => {
     void refresh();

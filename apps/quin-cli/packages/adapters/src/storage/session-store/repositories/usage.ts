@@ -1,4 +1,5 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import { QUIN_USAGE_RETENTION_DAYS_ENV_KEY } from "@quin/shared";
 import type {
   AppUsageDayModelRow,
   AppUsageDayRow,
@@ -16,8 +17,27 @@ import type {
 } from "@quin/contracts";
 import { encodeJson } from "../json.js";
 
-const USAGE_RETENTION_DAYS = 30;
-const USAGE_RETENTION_MS = USAGE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+// 会话用量明细（方案 B）单独成文件，避免本文件继续膨胀；在此 re-export，
+// 让 usage 仓储的调用方仍从同一入口取到 `querySessionUsageDetail`。
+export { querySessionUsageDetail } from "./usageSessionDetail.js";
+
+/**
+ * 自动保留策略：由 Host 通过 `QUIN_USAGE_RETENTION_DAYS` 下发。
+ *
+ * - 正数 = 保留最近 N 天，更早的用量明细在下次写库时清理；
+ * - `0` / 空串 / 缺省 / 非法值 = **永久保留**（默认，与原插件全历史口径一致）。
+ *
+ * 永久保留时 `pruneUsage()` 的默认 `beforeTime` 为 `-Infinity`，直接跳过；
+ * 显式传入有限 `beforeTime` 的手动清理仍然生效。
+ */
+export function resolveUsageRetentionDays(raw: string | undefined): number {
+  const trimmed = raw?.trim();
+  if (!trimmed) return Number.POSITIVE_INFINITY;
+  const days = Number(trimmed);
+  return Number.isFinite(days) && days > 0 ? Math.floor(days) : Number.POSITIVE_INFINITY;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function recordModelUsage(db: DatabaseSync, input: ModelUsageRecord): Promise<void> {
   const computedTotalTokens =
@@ -398,7 +418,11 @@ export async function pruneUsage(
   db: DatabaseSync,
   input: { beforeTime?: number } = {},
 ): Promise<void> {
-  const beforeTime = input.beforeTime ?? Date.now() - USAGE_RETENTION_MS;
+  const retentionDays = resolveUsageRetentionDays(process.env[QUIN_USAGE_RETENTION_DAYS_ENV_KEY]);
+  const beforeTime = input.beforeTime ?? Date.now() - retentionDays * DAY_MS;
+  // 自动保留关闭（Infinity）时 beforeTime 为 -Infinity：直接跳过，不删任何行。
+  // 显式传入有限 beforeTime 的手动清理仍然生效。
+  if (!Number.isFinite(beforeTime)) return;
   db.exec("begin immediate");
   try {
     db.prepare("delete from model_usage where started_at < ?").run(beforeTime);
@@ -648,7 +672,20 @@ export async function queryAppUsage(
       `select
          cast((started_at + ?) / ? as integer) as dayIndex,
          model_id as modelId,
-         coalesce(sum(computed_total_tokens), 0) as totalTokens
+         coalesce(sum(computed_total_tokens), 0) as totalTokens,
+         -- 分项与原插件同口径：只统计 status = 'completed' 的行；
+         -- totalTokens 保持历史语义（全部状态），避免改变既有趋势图。
+         coalesce(sum(case when status = 'completed' then input_tokens else 0 end), 0)
+           as inputTokens,
+         coalesce(sum(case when status = 'completed' then output_tokens else 0 end), 0)
+           as outputTokens,
+         coalesce(sum(case when status = 'completed' then reasoning_tokens else 0 end), 0)
+           as reasoningTokens,
+         coalesce(sum(case when status = 'completed' then cache_read_input_tokens else 0 end), 0)
+           as cacheReadTokens,
+         -- 请求数 = 行数（重试算多次）；与原插件一致，不按 query_source 过滤。
+         coalesce(sum(case when status = 'completed' then 1 else 0 end), 0)
+           as requestCount
        from model_usage
        where started_at >= ? and started_at <= ?
        group by dayIndex, model_id`,
@@ -714,6 +751,11 @@ export async function queryAppUsage(
       dayIndex: Number(d.dayIndex),
       modelId: d.modelId ?? null,
       totalTokens: Number(d.totalTokens),
+      inputTokens: Number(d.inputTokens ?? 0),
+      outputTokens: Number(d.outputTokens ?? 0),
+      reasoningTokens: Number(d.reasoningTokens ?? 0),
+      cacheReadTokens: Number(d.cacheReadTokens ?? 0),
+      requestCount: Number(d.requestCount ?? 0),
     })),
   };
 }

@@ -235,6 +235,8 @@ export class ProviderConfig extends ConfigOverlay<ProviderConfig> {
   readonly modelOrder?: ProviderConfigObject["modelOrder"];
   readonly visibility?: ProviderConfigObject["visibility"];
   readonly capabilities?: ProviderConfigObject["capabilities"];
+  /** 额度查询配置（只含适配器与凭据来源，凭据值不在配置里）。 */
+  readonly usageQuery?: ProviderConfigObject["usageQuery"];
 
   constructor(input: ProviderConfigInput = {}) {
     super();
@@ -247,6 +249,7 @@ export class ProviderConfig extends ConfigOverlay<ProviderConfig> {
     this.modelOrder = freezeModelIds(input.modelOrder);
     this.visibility = input.visibility;
     this.capabilities = input.capabilities;
+    this.usageQuery = input.usageQuery ? Object.freeze({ ...input.usageQuery }) : input.usageQuery;
     Object.freeze(this);
   }
 
@@ -261,6 +264,7 @@ export class ProviderConfig extends ConfigOverlay<ProviderConfig> {
       personalModelIds: this.overlayValue(this.personalModelIds, next.personalModelIds),
       modelOrder: this.overlayValue(this.modelOrder, next.modelOrder),
       visibility: this.overlayValue(this.visibility, next.visibility),
+      usageQuery: this.overlayValue(this.usageQuery, next.usageQuery),
     });
   }
 
@@ -286,6 +290,7 @@ export class ProviderConfig extends ConfigOverlay<ProviderConfig> {
       modelOrder: this.modelOrder,
       visibility: this.visibility,
       capabilities: this.capabilities,
+      usageQuery: this.usageQuery,
     });
   }
 
@@ -300,6 +305,7 @@ export class ProviderConfig extends ConfigOverlay<ProviderConfig> {
       personalModelIds: source?.personalModelIds,
       modelOrder: source?.modelOrder,
       visibility: this.visibility,
+      usageQuery: this.usageQuery,
     });
   }
 
@@ -319,6 +325,7 @@ export class ProviderConfig extends ConfigOverlay<ProviderConfig> {
       personalModelIds: this.personalModelIds,
       modelOrder: this.modelOrder,
       visibility: this.visibility,
+      usageQuery: this.usageQuery,
     });
   }
 }

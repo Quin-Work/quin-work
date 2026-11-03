@@ -11,6 +11,7 @@ import {
   buildAgentNoProxyEnv,
   buildAgentProxyEnv,
   buildAgentRuntimeEnv,
+  buildAgentUsageRetentionEnv,
   buildAgentWorkspaceIdentityEnv,
 } from "../src/runtime-tools/agentProxyEnv.js";
 
@@ -105,6 +106,16 @@ describe("buildAgentRuntimeEnv", () => {
       NODE_EXTRA_CA_CERTS: "/tmp/root-ca.pem",
       QUIN_AGENT_CA_CERT: "/tmp/root-ca.pem",
     });
+  });
+});
+
+describe("buildAgentUsageRetentionEnv", () => {
+  it("把有限天数编码成字符串，永久/null 显式下发 0", () => {
+    expect(buildAgentUsageRetentionEnv(30)).toEqual({ QUIN_USAGE_RETENTION_DAYS: "30" });
+    expect(buildAgentUsageRetentionEnv(365.9)).toEqual({ QUIN_USAGE_RETENTION_DAYS: "365" });
+    expect(buildAgentUsageRetentionEnv(null)).toEqual({ QUIN_USAGE_RETENTION_DAYS: "0" });
+    expect(buildAgentUsageRetentionEnv(undefined)).toEqual({ QUIN_USAGE_RETENTION_DAYS: "0" });
+    expect(buildAgentUsageRetentionEnv(0)).toEqual({ QUIN_USAGE_RETENTION_DAYS: "0" });
   });
 });
 

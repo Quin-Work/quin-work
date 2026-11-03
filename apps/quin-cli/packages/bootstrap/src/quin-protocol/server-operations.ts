@@ -92,6 +92,7 @@ import {
   USAGE_EXPORT_UI_MAX_ROWS,
   v4UsageExportParamsSchema,
   v4UsageRecostParamsSchema,
+  v4UsageSessionDetailParamsSchema,
 } from "@quin/shared/quin-protocol-v4";
 import {
   buildSessionSnapshot,
@@ -3045,6 +3046,96 @@ export async function getTaskTokenUsage(
     modelRequestCount: usage.modelRequestCount,
     modelErrorCount: usage.modelErrorCount,
     inputBaselineBySource: usage.inputBaselineBySource,
+  };
+}
+
+/**
+ * 单会话用量明细（方案 B，状态栏「会话」格）。
+ *
+ * 与 `getTaskTokenUsage` 的区别：那条是「增量 input」的会话累计口径，本方法是
+ * 与原插件一致的 raw 求和 + 按模型分组 + 最近一轮精确测速。会话不存在、或 store
+ * 未实现该方法时返回 `null`（不是空对象），让 UI 区分「未知」与「零」。
+ */
+export async function getSessionUsageDetail(
+  context: QuinProtocolAgentServerContext,
+  rawParams: unknown,
+) {
+  const params = parseParams(v4UsageSessionDetailParamsSchema, rawParams ?? {});
+  const usageStore = context.deps.sessionStore as Partial<UsageStorePort> | undefined;
+  if (!usageStore?.querySessionUsageDetail) {
+    return null;
+  }
+
+  const detail = await usageStore.querySessionUsageDetail({
+    sessionID: params.sessionId as SessionId,
+  });
+  if (!detail) {
+    return null;
+  }
+
+  return {
+    sessionId: detail.sessionID,
+    requests: detail.requests,
+    // 历史会话兜底字段：store 未提供时省略（旧适配器），UI 回退快照逻辑。
+    ...(detail.turns === undefined ? {} : { turns: detail.turns }),
+    ...(detail.toolCalls === undefined ? {} : { toolCalls: detail.toolCalls }),
+    ...(detail.toolErrors === undefined ? {} : { toolErrors: detail.toolErrors }),
+    ...(detail.subagents === undefined ? {} : { subagents: detail.subagents }),
+    // 子会话 completed 用量；旧 store 不返回时省略，UI 四行保持 —。
+    ...(detail.subagentUsage === undefined ? {} : { subagentUsage: detail.subagentUsage }),
+    // 工具面板分组；旧 store 不返回时省略，UI 回退到可见窗口统计。
+    ...(detail.tools === undefined
+      ? {}
+      : {
+          tools: detail.tools.map((row) => ({
+            toolName: row.toolName,
+            calls: row.calls,
+            errors: row.errors,
+            durationMs: row.durationMs,
+          })),
+        }),
+    startedAt: detail.startedAt,
+    endedAt: detail.endedAt,
+    inputTokens: detail.inputTokens,
+    outputTokens: detail.outputTokens,
+    reasoningTokens: detail.reasoningTokens,
+    cacheReadTokens: detail.cacheReadTokens,
+    cacheWriteTokens: detail.cacheWriteTokens,
+    models: detail.models.map((row) => ({
+      modelId: row.modelId,
+      requests: row.requests,
+      inputTokens: row.inputTokens,
+      outputTokens: row.outputTokens,
+      totalTokens: row.totalTokens,
+    })),
+    lastTurn: detail.lastTurn
+      ? {
+          turnId: detail.lastTurn.turnID,
+          requests: detail.lastTurn.requests,
+          startedAt: detail.lastTurn.startedAt,
+          endedAt: detail.lastTurn.endedAt,
+          ...(detail.lastTurn.inputTokens === undefined
+            ? {}
+            : { inputTokens: detail.lastTurn.inputTokens }),
+          outputTokens: detail.lastTurn.outputTokens,
+          ...(detail.lastTurn.cacheReadTokens === undefined
+            ? {}
+            : { cacheReadTokens: detail.lastTurn.cacheReadTokens }),
+          ...(detail.lastTurn.timeToFirstTokenMs === undefined
+            ? {}
+            : { timeToFirstTokenMs: detail.lastTurn.timeToFirstTokenMs }),
+          ratedOutputTokens: detail.lastTurn.ratedOutputTokens,
+          unratedOutputTokens: detail.lastTurn.unratedOutputTokens,
+          genMs: detail.lastTurn.genMs,
+          tps: detail.lastTurn.tps,
+        }
+      : null,
+    // 会话级加权速度（与最近一轮同口径）；旧 store 不返回时省略，UI 回退实时速率。
+    ...(detail.ratedOutputTokens === undefined
+      ? {}
+      : { ratedOutputTokens: detail.ratedOutputTokens }),
+    ...(detail.genMs === undefined ? {} : { genMs: detail.genMs }),
+    ...(detail.tps === undefined ? {} : { tps: detail.tps }),
   };
 }
 

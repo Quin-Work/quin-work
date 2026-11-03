@@ -19,6 +19,8 @@ function emptyResult(): AppUsageQueryResult {
       modelRequestCount: 0,
       modelErrorCount: 0,
       avgTimeToFirstTokenMs: null,
+      modelCostTotal: null,
+      modelCostUnknownCount: 0,
     },
     turnTotals: {
       totalSessions: 0,
@@ -26,11 +28,17 @@ function emptyResult(): AppUsageQueryResult {
       avgTurnDurationMs: null,
       longestSessionMs: 0,
     },
-    toolTotals: { toolCallCount: 0, toolErrorCount: 0 },
+    toolTotals: {
+      toolCallCount: 0,
+      toolErrorCount: 0,
+      toolCostAmount: null,
+      toolCostUnknownCount: 0,
+    },
     models: [],
     tools: [],
     days: [],
     dayModels: [],
+    media: [],
   };
 }
 
@@ -111,6 +119,55 @@ describe("buildAppUsageSnapshot", () => {
 
     expect(snapshot.models[0].share).toBeCloseTo(0.8, 5);
     expect(snapshot.tools[0].errorRate).toBeCloseTo(2 / 12, 5);
+  });
+
+  it("按日模型分项原样透传；旧行缺字段时保持 undefined（不补 0）", () => {
+    const until = 7 * DAY;
+    const since = until - 7 * DAY;
+    const result = emptyResult();
+    result.dayModels = [
+      {
+        dayIndex: 7,
+        modelId: "a",
+        totalTokens: 500,
+        inputTokens: 420,
+        outputTokens: 80,
+        reasoningTokens: 10,
+        cacheReadTokens: 300,
+        requestCount: 3,
+      },
+      // 旧 host 形态：只有 modelId + totalTokens。
+      { dayIndex: 7, modelId: "legacy", totalTokens: 100 },
+    ];
+
+    const snapshot = buildAppUsageSnapshot(result, {
+      range: "7d",
+      timeZone: "UTC",
+      tzOffsetMs: 0,
+      generatedAt: until,
+      since,
+      until,
+    });
+
+    const today = snapshot.dailyModelUsage.at(-1);
+    const detailed = today?.models.find((model) => model.modelId === "a");
+    expect(detailed).toEqual({
+      modelId: "a",
+      totalTokens: 500,
+      inputTokens: 420,
+      outputTokens: 80,
+      reasoningTokens: 10,
+      cacheReadTokens: 300,
+      requestCount: 3,
+    });
+
+    const legacy = today?.models.find((model) => model.modelId === "legacy");
+    expect(legacy?.totalTokens).toBe(100);
+    expect(legacy?.inputTokens).toBeUndefined();
+    expect(legacy?.outputTokens).toBeUndefined();
+    expect(legacy?.reasoningTokens).toBeUndefined();
+    expect(legacy?.cacheReadTokens).toBeUndefined();
+    expect(legacy?.requestCount).toBeUndefined();
   });
 
   it("computes all-time peak tokens, longest chat duration and longest streak", () => {

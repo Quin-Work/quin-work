@@ -13,6 +13,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSqliteSessionStore } from "@quin/adapters/storage";
 import {
@@ -753,6 +754,74 @@ const remoteWorkspace = {
   workspacePath: WORKSPACE_PATH,
 };
 type TestSessionStore = ReturnType<typeof createSqliteSessionStore>;
+
+const PROVIDER_MODEL_SELECTION_MIGRATION_ID = "0020_provider_model_selection";
+
+/**
+ * 旧数据必须从磁盘播种：新版 writer 会把 Selection 包装成 `{ modelSelection }`，
+ * 不能拿它伪造升级前状态（同 tests/helpers/legacy-selection-store.ts）。
+ * 播种后删除 0020 账本并由启动门禁重跑迁移，让冷恢复读到真实升级后的 durable 事实。
+ */
+function runLegacyProviderModelSelectionMigration(dbPath: string): void {
+  const db = new DatabaseSync(dbPath);
+  try {
+    db.exec(`delete from schema_migration where id = '${PROVIDER_MODEL_SELECTION_MIGRATION_ID}'`);
+  } finally {
+    db.close();
+  }
+  createSqliteSessionStore({ dbPath }).close();
+}
+
+/** 旧版平铺选型 entry（providerId/modelId/thoughtLevel）只能直接写盘，writer 会重新包装。 */
+function insertLegacyModelSelectionEntry(
+  dbPath: string,
+  sessionID: SessionId,
+  data: Record<string, unknown>,
+): void {
+  const db = new DatabaseSync(dbPath);
+  try {
+    db.prepare(
+      "insert into session_entry(id, session_id, type, time_created, time_updated, data) values(?,?,?,?,?,?)",
+    ).run(
+      `${sessionID}:runtime-model-selection`,
+      sessionID,
+      SESSION_ENTRY_MODEL_SELECTION,
+      5,
+      5,
+      JSON.stringify(data),
+    );
+  } finally {
+    db.close();
+  }
+}
+
+/** 旧版 message 行同样必须原始写盘，否则 writer 会把 legacy `model` 覆盖成 `{}`。 */
+function insertLegacyMessageRow(
+  dbPath: string,
+  input: {
+    id: MessageId;
+    sessionID: SessionId;
+    sequence: number;
+    created: number;
+    data: Record<string, unknown>;
+  },
+): void {
+  const db = new DatabaseSync(dbPath);
+  try {
+    db.prepare(
+      "insert into message(id, session_id, sequence, time_created, time_updated, data) values(?,?,?,?,?,?)",
+    ).run(
+      String(input.id),
+      input.sessionID,
+      input.sequence,
+      input.created,
+      input.created,
+      JSON.stringify(input.data),
+    );
+  } finally {
+    db.close();
+  }
+}
 
 async function requestResult(server: QuinProtocolAgentServer, message: QuinProtocolMessage) {
   const response = await server.handleMessage(message);
@@ -2493,18 +2562,13 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
   it("重启后冷订阅：优先从 Agent durable selection 恢复 task-local thought", async () => {
     const dbPath = join(tempRoot, "sessions.db");
     await seedPersistedSession(dbPath);
-    const seedStore = createSqliteSessionStore({ dbPath });
-    try {
-      await seedStore.saveSessionEntry({
-        id: `${SESSION_ID}:runtime-model-selection`,
-        sessionID: SESSION_ID,
-        type: SESSION_ENTRY_MODEL_SELECTION,
-        time: { created: 5, updated: 5 },
-        data: { modelId: "glm-4.6", providerId: "glm", thoughtLevel: "deep" },
-      });
-    } finally {
-      seedStore.close();
-    }
+    // 旧版平铺 entry + 一次性 0020 升级：恢复必须拿到 Provider/Model/thought。
+    insertLegacyModelSelectionEntry(dbPath, SESSION_ID, {
+      modelId: "glm-4.6",
+      providerId: "glm",
+      thoughtLevel: "deep",
+    });
+    runLegacyProviderModelSelectionMigration(dbPath);
 
     const { server, close } = bootRealRestartedServer(dbPath);
     try {
@@ -2555,29 +2619,35 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
         version: "test-version",
         time: { created: 1, updated: 4 },
       });
-      await seedStore.saveMessage({
+      // 隐藏 fork notice 的旧版 `model.variant` 只有原始写盘才会保留；
+      // 新版 writer 会把它覆盖成 `{}`，测试就失去“相邻消息带档位”的对照组。
+      insertLegacyMessageRow(dbPath, {
         id: hiddenMessageId,
         sessionID: legacyForkSessionId,
-        role: "user",
-        time: { created: 1 },
-        agent: "quin-agent",
-        model: {
-          providerID: "glm" as ModelProviderId,
-          modelID: "glm-4-air" as ModelId,
-          variant: "deep",
+        sequence: 0,
+        created: 1,
+        data: {
+          role: "user",
+          time: { created: 1 },
+          agent: "quin-agent",
+          model: {
+            providerID: "glm",
+            modelID: "glm-4-air",
+            variant: "deep",
+          },
+          metadata: { forkOrigin },
+          semantics: {
+            origin: "system",
+            kind: "fork_notice",
+            uiVisibility: "hidden",
+            providerVisibility: "hidden",
+            transcriptVisibility: "hidden",
+          },
+          source: "fork",
+          synthetic: true,
+          visibility: "model-only",
+          tools: {},
         },
-        metadata: { forkOrigin },
-        semantics: {
-          origin: "system",
-          kind: "fork_notice",
-          uiVisibility: "hidden",
-          providerVisibility: "hidden",
-          transcriptVisibility: "hidden",
-        },
-        source: "fork",
-        synthetic: true,
-        visibility: "model-only",
-        tools: {},
       });
       await seedStore.savePart({
         id: `${hiddenMessageId}_text` as MessagePart["id"],
@@ -2625,6 +2695,9 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
     } finally {
       seedStore.close();
     }
+    // 0020 从旧 transcript 生成唯一的 durable 选型（rank=1 是末条 assistant notice，
+    // 不含档位），隐藏 fork notice 的 deep 不能借给它。
+    runLegacyProviderModelSelectionMigration(dbPath);
 
     const { server, close } = bootRealRestartedServer(dbPath);
     try {
@@ -2713,6 +2786,8 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
   it("重启后冷订阅：旧 transcript 无档位时留空，不读取 task-index 提示", async () => {
     const dbPath = join(tempRoot, "sessions.db");
     await seedPersistedSession(dbPath);
+    // 旧 transcript 经 0020 升级后得到模型身份、但没有档位；resume hint 不能替用户补选。
+    runLegacyProviderModelSelectionMigration(dbPath);
 
     const { server, close } = bootRealRestartedServer(dbPath);
     try {

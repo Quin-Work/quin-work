@@ -1238,7 +1238,7 @@ describe("createQuinAgentService", () => {
   it("does not resolve or spawn a command while provider/model is unavailable", async () => {
     const commandResolver = vi.fn(() => ({
       command: process.execPath,
-      args: ["-e", "setInterval(() => {}, 1000);"],
+      args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
     }));
     const processLifecycleReporter = {
       onSpawn: vi.fn(),
@@ -1557,7 +1557,7 @@ describe("createQuinAgentService", () => {
     createdDirs.push(workspacePath);
     const commandResolver = vi.fn(() => ({
       command: process.execPath,
-      args: ["-e", "setInterval(() => {}, 1000);"],
+      args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
     }));
     const processLifecycleReporter = {
       onSpawn: vi.fn(),

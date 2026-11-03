@@ -376,6 +376,13 @@ export interface AppSettings {
   taskAutoArchiveEnabled?: boolean;
   /** 自动归档阈值；当任务最后更新时间早于该天数时允许被归档 */
   taskAutoArchiveOlderThanDays?: number;
+  /**
+   * 用量明细（模型请求 / 轮次 / 工具调用）保留天数；`null`（默认）= 永久保留。
+   *
+   * 旧设置没有该键时按 `null` 处理，保证升级后不会静默删除历史用量。
+   * 值只在 Host spawn Agent 时注入 `QUIN_USAGE_RETENTION_DAYS`，因此「下次 Agent 启动」生效。
+   */
+  usageDataRetentionDays?: number | null;
   /** 桌面端关闭窗口时隐藏到托盘驻留（Windows/Linux；spec：docs/desktop/linux-close-to-tray.md） */
   closeToTrayOnWindows?: boolean;
   /** 存在执行中的闲时任务时阻止系统闲置休眠（手动开关，防不了合盖）。 */

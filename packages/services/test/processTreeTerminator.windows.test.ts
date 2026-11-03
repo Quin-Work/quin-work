@@ -643,7 +643,7 @@ describe("terminateProcessTree Windows", () => {
     );
   });
 
-  it("没有 taskkill 目标时使用 transport 剩余预算观察延迟正常退出", async () => {
+  it("未验证 root 的句柄兜底计入 taskkill 预算，但仍观察延迟正常退出", async () => {
     const child = Object.assign(new EventEmitter(), {
       exitCode: null as number | null,
       pid: 4242,
@@ -673,19 +673,59 @@ describe("terminateProcessTree Windows", () => {
       child.emit("exit", 0, null);
     }, 600);
 
-    // Bug 回归：没有可安全发送 taskkill 的身份时，旧 waiter 会把 1s 绝对预算
-    // 压缩为 waitAfterForceMs=30ms，把随后正常 code=0 的 exit 误报为残留。
+    // Bug 回归：身份快照不可用时，存活句柄会对 root 发 graceful + force taskkill；
+    // I1 后这也算真实 taskkill 目标并预留命令预算。waiter 仍不能因此把绝对预算压缩为
+    // waitAfterForceMs=30ms，把随后正常 code=0 的 exit 误报为残留。
     await vi.advanceTimersByTimeAsync(30);
     expect(result).toBeUndefined();
     await vi.advanceTimersByTimeAsync(570);
 
     await expect(resultPromise).resolves.toEqual({ remainingPids: [] });
-    expect(execFileMock).not.toHaveBeenCalledWith(
+    // Bugfix: 快照为空不再意味着完全跳过 taskkill；存活 ChildProcess 句柄必须兜底
+    // 终止自身 spawn 的 root，否则 root 会永久残留。
+    expect(execFileMock).toHaveBeenCalledWith(
       "taskkill",
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
+      ["/PID", "4242", "/T"],
+      expect.objectContaining({ windowsHide: true }),
+      expect.any(Function),
     );
+  });
+
+  it("未验证 root 的存活句柄会为相对 deadline 预留 taskkill 预算", async () => {
+    const child = Object.assign(new EventEmitter(), {
+      exitCode: null as number | null,
+      pid: 4243,
+      signalCode: null as NodeJS.Signals | null,
+      kill: vi.fn(),
+    }) as unknown as ChildProcess;
+    alivePids.add(4243);
+    let result: Awaited<ReturnType<typeof terminateProcessTreeAndWait>> | undefined;
+
+    const resultPromise = terminateProcessTreeAndWait(child, {
+      forceAfterMs: 0,
+      snapshot: {
+        rootPid: 4243,
+        descendantPids: [],
+        identities: [],
+        identityVerification: "unavailable",
+      },
+      waitAfterForceMs: 30,
+      windowsTaskkillTimeoutMs: 100,
+    });
+    void resultPromise.then((value) => {
+      result = value;
+    });
+
+    // 判别力：hasWindowsTaskkillTargets 为 true 时相对 deadline = force 0 + taskkill 100
+    // + wait 30 = 130ms。若该标志回退为 false，taskkill 预算归零，相对 deadline 会收缩为
+    // 0 + 30 = 30ms（未传 windowsCleanupDeadlineAtMs 时 750ms 观察上限不生效），
+    // 129ms 时早已 settle，本用例必红。
+    await vi.advanceTimersByTimeAsync(129);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(resultPromise).resolves.toEqual({ remainingPids: [] });
+    alivePids.delete(4243);
   });
 
   it("纯观察窗口不突破 Local Host 四秒总上界", async () => {

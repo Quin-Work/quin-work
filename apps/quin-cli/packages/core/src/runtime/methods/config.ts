@@ -97,6 +97,12 @@ export function getSessionModelSelection(this: AgentRuntimeInternal): ModelSelec
   return this.sessionModelSelection && cloneModelSelection(this.sessionModelSelection);
 }
 
+export function getCompactPolicyConfig(
+  this: AgentRuntimeInternal,
+): AgentRuntimeConfig["compact"] {
+  return this.config.compact;
+}
+
 export function setSessionModelSelection(
   this: AgentRuntimeInternal,
   selection: ModelSelection | undefined,

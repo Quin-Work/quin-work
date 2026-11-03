@@ -79,6 +79,8 @@ export function createInitialConversationSnapshot(
         outputTokens: 0,
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
+        // 新会话的 0 轮是真实值（不是未知）；缺省只在旧快照/旧 CLI 出现。
+        turnCount: 0,
       },
     },
     queue: { items: [], autoDrain: true },

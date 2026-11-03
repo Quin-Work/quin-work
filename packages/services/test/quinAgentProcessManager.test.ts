@@ -350,7 +350,7 @@ describe("resolveDefaultQuinAgentCommand", () => {
 
     command.resolve({
       command: process.execPath,
-      args: ["-e", "setInterval(() => {}, 1000);"],
+      args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
       cwd: workspacePath,
     });
 
@@ -368,7 +368,7 @@ describe("resolveDefaultQuinAgentCommand", () => {
     const recoveryEpoch = gate.beginRecovery();
     const commandResolver = vi.fn<() => QuinAgentCommand>(() => ({
       command: process.execPath,
-      args: ["-e", "setInterval(() => {}, 1000);"],
+      args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
       cwd: workspacePath,
     }));
     const manager = new QuinAgentProcessManager({
@@ -405,7 +405,7 @@ describe("resolveDefaultQuinAgentCommand", () => {
     await Promise.resolve();
     command.resolve({
       command: process.execPath,
-      args: ["-e", "setInterval(() => {}, 1000);"],
+      args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
       cwd: workspacePath,
     });
     await vi.waitFor(() => expect(gate.isRecovering()).toBe(true));
@@ -488,7 +488,7 @@ describe("resolveDefaultQuinAgentCommand", () => {
         command: process.execPath,
         args: [
           "-e",
-          `require("node:fs").writeFileSync(${JSON.stringify(markerPath)}, JSON.stringify({ official: process.env.QUIN_BUILTIN_PROVIDER_CONFIG_FILE, personal: process.env.QUIN_PERSONAL_PROVIDER_CONFIG_FILE })); setInterval(() => {}, 1000);`,
+          `require("node:fs").writeFileSync(${JSON.stringify(markerPath)}, JSON.stringify({ official: process.env.QUIN_BUILTIN_PROVIDER_CONFIG_FILE, personal: process.env.QUIN_PERSONAL_PROVIDER_CONFIG_FILE })); process.stdin.resume(); process.stdin.on("end", () => process.exit(0)); setInterval(() => {}, 1000);`,
         ],
         cwd: workspacePath,
       }),
@@ -515,7 +515,7 @@ describe("resolveDefaultQuinAgentCommand", () => {
     createdDirs.push(workspacePath);
     const commandResolver = vi.fn<() => QuinAgentCommand>(() => ({
       command: process.execPath,
-      args: ["-e", "setInterval(() => {}, 1000);"],
+      args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
       cwd: workspacePath,
     }));
     const manager = new QuinAgentProcessManager({ commandResolver });
@@ -532,7 +532,7 @@ describe("resolveDefaultQuinAgentCommand", () => {
     createdDirs.push(workspacePath);
     const commandResolver = vi.fn<() => QuinAgentCommand>(() => ({
       command: process.execPath,
-      args: ["-e", "setInterval(() => {}, 1000);"],
+      args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
       cwd: workspacePath,
     }));
     const manager = new QuinAgentProcessManager({ commandResolver });
@@ -566,7 +566,7 @@ describe("resolveDefaultQuinAgentCommand", () => {
     const manager = new QuinAgentProcessManager({
       commandResolver: () => ({
         command: process.execPath,
-        args: ["-e", "setInterval(() => {}, 1000);"],
+        args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
         cwd: workspacePath,
       }),
     });
@@ -595,7 +595,7 @@ describe("resolveDefaultQuinAgentCommand", () => {
     const manager = new QuinAgentProcessManager({
       commandResolver: () => ({
         command: process.execPath,
-        args: ["-e", "setInterval(() => {}, 1000);"],
+        args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
         cwd: workspacePath,
       }),
     });
@@ -624,7 +624,7 @@ describe("resolveDefaultQuinAgentCommand", () => {
     createdDirs.push(workspacePath);
     let command: QuinAgentCommand = {
       command: process.execPath,
-      args: ["-e", "setInterval(() => {}, 1000);"],
+      args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
       cwd: workspacePath,
     };
     const manager = new QuinAgentProcessManager({
@@ -1059,7 +1059,7 @@ setInterval(() => {}, 1000);
     const manager = new QuinAgentProcessManager({
       commandResolver: () => ({
         command: process.execPath,
-        args: ["-e", "setInterval(() => {}, 1000);"],
+        args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
         cwd: workspacePath,
       }),
       processLifecycleReporter: reporter,
@@ -1093,7 +1093,7 @@ setInterval(() => {}, 1000);
     const manager = new QuinAgentProcessManager({
       commandResolver: () => ({
         command: process.execPath,
-        args: ["-e", "setInterval(() => {}, 1000);"],
+        args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
         cwd: workspacePath,
       }),
       processLifecycleReporter: reporter,
@@ -1207,7 +1207,7 @@ setInterval(() => {}, 1000);
           cwd: workspacePath,
           args: [
             "-e",
-            `process.stderr.write(${JSON.stringify(frame)}); setInterval(() => {}, 1000);`,
+            `process.stderr.write(${JSON.stringify(frame)}); process.stdin.resume(); process.stdin.on("end", () => process.exit(0)); setInterval(() => {}, 1000);`,
           ],
         }),
         processLifecycleReporter: reporter,
@@ -1256,7 +1256,7 @@ setInterval(() => {}, 1000);
     const manager = new QuinAgentProcessManager({
       commandResolver: () => ({
         command: process.execPath,
-        args: ["-e", "setInterval(() => {}, 1000);"],
+        args: ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);"],
         cwd: workspacePath,
       }),
       processLifecycleReporter: reporter,

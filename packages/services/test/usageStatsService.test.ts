@@ -44,6 +44,19 @@ function createAppUsageSnapshot(): AppUsageSnapshot {
   } as AppUsageSnapshot;
 }
 
+function createCredentialService() {
+  const values = new Map<string, string>();
+  return {
+    load: async (key: string) => values.get(key) ?? null,
+    save: async (key: string, value: string) => {
+      values.set(key, value);
+    },
+    delete: async (key: string) => {
+      values.delete(key);
+    },
+  };
+}
+
 function createUsageStatsServiceForTest(params: {
   getAppUsageStats?: IQuinAgentService["getAppUsageStats"];
 }) {
@@ -51,6 +64,7 @@ function createUsageStatsServiceForTest(params: {
     quinAgentService: {
       getAppUsageStats: params.getAppUsageStats ?? vi.fn(async () => createAppUsageSnapshot()),
     },
+    credentialService: createCredentialService(),
   });
 }
 

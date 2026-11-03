@@ -593,6 +593,72 @@ descendant.once("message", () => {
     },
   );
 
+  it.runIf(process.platform === "win32")(
+    "身份快照不可用时仍会用存活 ChildProcess 句柄兜底终止 root 进程树",
+    async () => {
+      const child = spawn(
+        process.execPath,
+        ["-e", "setInterval(() => {}, 1000)"],
+        {
+          detached: shouldSpawnInDetachedProcessGroup(),
+          stdio: ["ignore", "pipe", "pipe"],
+          windowsHide: true,
+        },
+      );
+      activeChildren.add(child);
+      await delay(50);
+      const rootPid = child.pid!;
+      expect(isPidAlive(rootPid)).toBe(true);
+
+      const taskkillCalls: Array<{ force: boolean; pid: number; timeoutMs: number }> = [];
+      try {
+        // Bugfix: CIM 身份快照在系统高负载下超时（identityVerification: "unavailable"）
+        // 时，快照里没有任何已验证身份。此时仍存活的 ChildProcess 句柄本身就是 root
+        // 属于当前 Host 的所有权证明，必须至少对自身 spawn 的 root 发一次 graceful
+        // taskkill /T，否则 root 永远不会被终止并误报 cleanup incomplete。
+        // fake runner 在 force 阶段真正结束进程（模拟 taskkill /F 成功的真实结局），
+        // 这样「不再误报残留」才由返回值断言证明，而不是靠 finally 兜底掩盖。
+        const result = await terminateProcessTreeAndWait(child, {
+          snapshot: {
+            rootPid,
+            descendantPids: [],
+            identities: [],
+            identityVerification: "unavailable",
+          },
+          windowsTaskkillRunner: async (request) => {
+            taskkillCalls.push({ ...request });
+            if (request.force) {
+              try {
+                process.kill(request.pid, "SIGKILL");
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+              }
+            }
+            return {};
+          },
+          forceAfterMs: 50,
+          waitAfterForceMs: 500,
+          windowsTaskkillTimeoutMs: 100,
+        });
+
+        // 回归：graceful + force 都命中 root 并成功结束后，必须返回无残留，
+        // I1 的 taskkill 预算预留保证 force /F 有完整命令窗口，不因高负载误报。
+        expect(result).toEqual({ remainingPids: [] });
+        expect(taskkillCalls.length).toBeGreaterThan(0);
+        expect(taskkillCalls).toContainEqual({
+          force: false,
+          pid: rootPid,
+          timeoutMs: 100,
+        });
+        expect(taskkillCalls.some((call) => call.force && call.pid === rootPid)).toBe(true);
+      } finally {
+        child.kill();
+        await waitForPidExit(rootPid, 2_000);
+        activeChildren.delete(child);
+      }
+    },
+  );
+
   it.runIf(process.platform !== "win32")(
     "健康 runtime 提前退出时不会固定等待兜底窗口",
     async () => {

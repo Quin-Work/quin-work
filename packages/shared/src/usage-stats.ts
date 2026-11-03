@@ -227,6 +227,18 @@ export const appUsageHeatmapSchema = z.object({
 export const appUsageDailyModelItemSchema = z.object({
   modelId: z.string().nullable(),
   totalTokens: z.number(),
+  /**
+   * 今日分项（与原插件同口径：只统计 `status = 'completed'` 的请求）。
+   *
+   * **全部 optional 兼容旧 host**：旧版 agent 的按日聚合只带 `totalTokens`；
+   * 字段缺失时界面显示 —，不能把“没测到”误读成 0。
+   */
+  inputTokens: z.number().optional(),
+  outputTokens: z.number().optional(),
+  reasoningTokens: z.number().optional(),
+  cacheReadTokens: z.number().optional(),
+  /** completed 行数（重试算多次）；不按 query_source 过滤。 */
+  requestCount: z.number().optional(),
 });
 
 export const appUsageDailyModelUsageSchema = z.object({

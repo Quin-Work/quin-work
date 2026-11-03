@@ -208,6 +208,7 @@ import type {
   QuinAgentSessionTarget,
   QuinAgentSessionRuntimePreferencesRequest,
   QuinAgentTaskTokenUsageParams,
+  QuinAgentSessionUsageDetailParams,
   QuinAgentSetModeParams,
   QuinAgentSetModelParams,
   QuinAgentSetPluginEnabledParams,
@@ -327,6 +328,7 @@ import {
   v4SessionsIndexSubscribeResultSchema,
   v4UsageExportResultSchema,
   v4UsageRecostResultSchema,
+  v4UsageSessionDetailResultSchema,
   v4UsageStatsResultSchema,
   v4WorkspaceConfigSubscribeResultSchema,
   workspaceConfigTopic,
@@ -3399,6 +3401,42 @@ export function createQuinAgentService(
     return (await getOrStartReadOnlyClient(params)).client;
   }
 
+  /**
+   * 会话用量明细的载体 client：带 workspace 时按 workspace 路由（与 getTaskTokenUsage 同路），
+   * 缺省时只在**已连接**的 client 里按 sessionList 归属查找——不拉起新 runtime，
+   * 也不用「任一连接」顶替（远端 workspace 的库彼此独立，取错库会把别人的会话当成不存在）。
+   */
+  async function resolveSessionUsageClient(
+    params: QuinAgentSessionUsageDetailParams,
+  ): Promise<QuinProtocolClient | null> {
+    if (params.workspacePath) {
+      return getReadOnlyClient(params as QuinAgentSessionTarget);
+    }
+    for (const active of activeClientsByWorkspaceKey.values()) {
+      if (!isReusableActiveClientEntry(active.workspace, active)) continue;
+      const listed = await active.client
+        .request(
+          quinProtocolMethods.sessionList,
+          {
+            workspace: buildWorkspaceRef(active.workspace),
+            includeArchived: true,
+            limit: 1,
+            sessionIds: [params.sessionId],
+          },
+          quinSessionListResultSchema,
+        )
+        .catch((error) => {
+          // 旧 CLI 没有该方法时直接跳过，保留其它候选；非降级错误继续上抛。
+          if (isProtocolMethodNotFoundError(error)) return null;
+          throw error;
+        });
+      if (listed && listed.sessions.length > 0) {
+        return active.client;
+      }
+    }
+    return null;
+  }
+
   async function getPluginManagementClient(): Promise<QuinProtocolClient> {
     const workspace = { workspacePath: ensurePluginManagementWorkspacePath() };
     const client = await pluginProcessManager.getClient(workspace);
@@ -4068,6 +4106,20 @@ export function createQuinAgentService(
         V4_METHODS.conversationUsage,
         { sessionId: params.sessionId },
         v4ConversationUsageResultSchema,
+      );
+    },
+
+    async getSessionUsageDetail(params: QuinAgentSessionUsageDetailParams) {
+      // 新方法：只读；走该会话所属 client。旧 CLI 抛 -32601 由上层（usageStatsService）
+      // 转成 null（界面降级 —），这里不吞错，保留真实传输故障。
+      const client = await resolveSessionUsageClient(params);
+      if (!client) {
+        return null;
+      }
+      return client.request(
+        V4_METHODS.usageSessionDetail,
+        { sessionId: params.sessionId },
+        v4UsageSessionDetailResultSchema,
       );
     },
 

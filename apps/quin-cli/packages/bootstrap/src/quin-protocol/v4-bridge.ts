@@ -112,6 +112,7 @@ import type {
   QuinProtocolSessionRecord,
 } from "./server-types.js";
 import { createProtocolLogger } from "./server-types.js";
+import { resolveSessionAutoCompactThreshold } from "./session-auto-compact-threshold.js";
 
 function normalizeStoredTitleSource(
   source: string | undefined,
@@ -124,6 +125,7 @@ function normalizeStoredTitleSource(
 function sessionUsageSeedFromRuntimeContextUsage(
   contextUsage: QuinSessionContextUsage | undefined,
   contextWindowOverride?: number,
+  autoCompactThresholdTokens: number | null = null,
 ): SessionUsageSeed | null {
   if (!contextUsage || contextUsage.used <= 0) {
     return null;
@@ -132,11 +134,27 @@ function sessionUsageSeedFromRuntimeContextUsage(
     contextWindow: {
       usedTokens: contextUsage.used,
       maxTokens: contextWindowOverride ?? null,
-      autoCompactThresholdTokens: null,
+      autoCompactThresholdTokens,
       ...(contextUsage.cache ? { cache: contextUsage.cache } : {}),
       ...(contextUsage.breakdown ? { breakdown: contextUsage.breakdown } : {}),
     },
   };
+}
+
+/**
+ * 冷恢复种子里的压缩阈值：与运行时同源，取当前模型容量 + compact 配置。
+ * 模型被删（拿不到 option）或 compact 关闭时保持 null，状态栏显示「—」。
+ */
+function resolveSessionAutoCompactThresholdForRecord(
+  record: QuinProtocolSessionRecord,
+): number | null {
+  const selection = record.app.runtime.getSessionModelSelection() ?? record.restoredModelSelection;
+  const option = selection ? record.app.getModelOption?.(selection) : undefined;
+  return resolveSessionAutoCompactThreshold({
+    contextWindow: option?.contextWindow,
+    maxOutputTokens: option?.maxOutputTokens,
+    compact: record.app.runtime.getCompactPolicyConfig?.(),
+  });
 }
 
 const STABLE_FORK_MODES = new Set<CollaborationMode>([
@@ -1733,6 +1751,7 @@ export function createConversationV4Gateway(
       return sessionUsageSeedFromRuntimeContextUsage(
         contextUsage,
         resolveSessionModelContextWindow(context, record),
+        resolveSessionAutoCompactThresholdForRecord(record),
       );
     },
     // ── sessions-index hooks（workspace 分桶 + 冷启动 store 种子）──────────
@@ -2045,6 +2064,7 @@ export function createConversationV4Gateway(
       const usageSeed = sessionUsageSeedFromRuntimeContextUsage(
         await readSessionContextUsage(context, sessionId, source.messages),
         contextWindow,
+        resolveSessionAutoCompactThresholdForRecord(record),
       );
       const merged = mergeColdConversationEvents({
         contextWindow,
