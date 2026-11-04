@@ -1,19 +1,7 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ITheme } from "@xterm/xterm";
 import { restrictInheritedTerminalTheme } from "@/terminal/terminalTheme.js";
-
-function readCssBlock(selector: string): string {
-  const styles = readFileSync("packages/ui/src/styles.css", "utf8");
-  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = styles.match(new RegExp(`${escapedSelector}\\s*\\{([\\s\\S]*?)\\n\\}`));
-  return match?.[1] ?? "";
-}
-
-function readCssToken(block: string, token: string): string | undefined {
-  const escapedToken = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return block.match(new RegExp(`${escapedToken}:\\s*([^;]+);`))?.[1]?.trim();
-}
+import { readCssBlock, readCssToken } from "./helpers/stylesSource.js";
 
 describe("terminalTheme", () => {
   it("keeps app-controlled readable colors out of inherited profile colors", () => {

@@ -47,6 +47,7 @@ import type {
 import type {
   DesktopPetActionResult,
   DesktopPetAvailability,
+  DesktopPetTheme,
   PetTask,
 } from "./desktop-pet.js";
 export type {
@@ -897,8 +898,8 @@ export interface IPlatformService {
     onTaskAction(callback: (action: unknown) => void): () => void;
     /** 主进程启用态/会话可用性变化（含异常停用、Wayland 等能力不足）时通知 UI 重新探测。 */
     onStateChanged?(callback: () => void): () => void;
-    /** 主窗口把当前应用主题同步给主进程，气泡/菜单据此切换深浅色。 */
-    syncTheme?(theme: "light" | "dark"): void;
+    /** 主窗口把当前应用主题（含 Zai 皮肤名）同步给主进程，气泡/菜单据此切换配色。 */
+    syncTheme?(theme: DesktopPetTheme): void;
   };
 
   /** 打开系统目录选择框，返回选中路径或 null */
@@ -1090,6 +1091,9 @@ export interface IPlatformService {
 
   /** 订阅 main 进程打开我的工单面板事件（Desktop） */
   onOpenTicketsPanel?(handler: () => void): () => void;
+
+  /** 订阅 main 进程打开设置页并定位分区事件（Desktop） */
+  onOpenSettingsSection?(handler: (section: string) => void): () => void;
 
   /** 打开用户社群入口，由平台自行解析当前语言对应渠道 */
   openCommunity(): Promise<void>;

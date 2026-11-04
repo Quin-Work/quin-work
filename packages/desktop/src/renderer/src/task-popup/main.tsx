@@ -1,3 +1,5 @@
+// 气泡页与主应用共用同一套 Quin 主题变量（Vite 别名 @ → packages/ui/src）。
+import "@/theme-tokens.css";
 import { createRoot } from "react-dom/client";
 import { TaskPopup } from "./TaskPopup.js";
 

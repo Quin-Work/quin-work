@@ -7,7 +7,9 @@ import {
   resolveWindowShape,
   type Envelope,
   type PetLayout,
+  type WindowRect,
 } from "./desktopPetGeometry.js";
+import { installDesktopPetTopmostGuard } from "./desktopPetTopmost.js";
 
 export interface DesktopPetWindowOptions {
   preloadPath: string;
@@ -19,8 +21,31 @@ export interface DesktopPetWindowOptions {
   /** 已持久化的窗口边界（含显示器 id）；缺省时按当前主显示器落到右下角。 */
   initialBounds?: DesktopPetBounds;
   logger: { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void };
+  /** 拖拽期间返回 true：置顶守护只跳过 moveTop，不打断拖拽中的窗口位置。 */
+  shouldSkipMoveTop?: () => boolean;
   /** 窗口销毁、渲染进程崩溃或加载失败时回调，供运行时清理引用。 */
   onClosed: () => void;
+}
+
+/**
+ * 直接应用一组窗口裁剪矩形。
+ *
+ * Windows/Linux 用原生窗口 region 裁掉透明区域；macOS 不使用 setShape。
+ * 平台不支持或调用失败时保留完整透明窗口作为降级，不抛错。
+ */
+export function applyDesktopPetWindowRegions(
+  win: BrowserWindow,
+  regions: readonly WindowRect[],
+  logger: { warn: (...args: unknown[]) => void },
+): void {
+  if (process.platform === "darwin") return;
+  if (typeof win.setShape !== "function") return;
+  if (regions.length === 0) return;
+  try {
+    win.setShape(regions.map((region) => ({ ...region })));
+  } catch (error) {
+    logger.warn("[desktop-pet] setShape failed", error);
+  }
 }
 
 /**
@@ -36,13 +61,7 @@ export function applyDesktopPetWindowShape(
   envelope: Envelope,
   logger: { warn: (...args: unknown[]) => void },
 ): void {
-  if (process.platform === "darwin") return;
-  if (typeof win.setShape !== "function") return;
-  try {
-    win.setShape(resolveWindowShape(layout, envelope));
-  } catch (error) {
-    logger.warn("[desktop-pet] setShape failed", error);
-  }
+  applyDesktopPetWindowRegions(win, resolveWindowShape(layout, envelope), logger);
 }
 
 /** 开发态走 Vite dev server，生产态加载构建后的静态页。 */
@@ -132,13 +151,15 @@ export function createDesktopPetWindow(options: DesktopPetWindowOptions): Browse
   win.on("close", (event) => event.preventDefault());
   win.on("closed", () => options.onClosed());
 
-  if (process.platform === "darwin") {
-    // macOS 上浮在所有普通窗口之上，并跟随用户切换 Space / 全屏应用。
-    win.setAlwaysOnTop(true, "floating");
-    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  } else {
-    win.setAlwaysOnTop(true);
-  }
+  // 统一置顶守护：声明最高层级 + show/focus/blur 时 moveTop + 3 秒低频重申，
+  // 防止被最大化 IDE 等普通窗口或其它 topmost 窗口压住。
+  // macOS 额外要求全部 Space（含全屏应用）可见，由守护内部按平台分叉。
+  installDesktopPetTopmostGuard(win, {
+    logger: options.logger,
+    shouldSkipMoveTop: options.shouldSkipMoveTop,
+    // 宠物被别的窗口抢走焦点时也要重新冒到最前；moveTop 不抢回焦点。
+    reassertOnBlur: true,
+  });
 
   loadPetPage(win).catch((error) => {
     options.logger.warn("[desktop-pet] load failed", error);

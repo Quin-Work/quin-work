@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readStylesSource } from "./helpers/stylesSource.js";
 
 /**
  * 读取仓库源码用于文本契约断言。
@@ -24,7 +25,7 @@ const automationConfirmDialogPresentationSource = readSource(
   new URL("../src/settings/automationConfirmDialogPresentation.ts", import.meta.url),
 );
 const buttonSource = readSource(new URL("../src/components/ui/button.tsx", import.meta.url));
-const stylesSource = readSource(new URL("../src/styles.css", import.meta.url));
+const stylesSource = readStylesSource();
 const automationPrimitivesSource = readSource(
   new URL("../src/settings/AutomationDesignPrimitives.tsx", import.meta.url),
 );

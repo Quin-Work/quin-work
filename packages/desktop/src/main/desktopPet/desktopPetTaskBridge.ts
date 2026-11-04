@@ -19,7 +19,14 @@ export interface TaskBridgeState {
   reportSeqBySender: Map<number, number>;
   /** 被关闭的任务：记录关闭时刻与当时的任务状态，供 TTL 内过滤与状态变化后重新出现。 */
   dismissed: Map<string, { at: number; status: PetTask["status"] }>;
+  /**
+   * 完成边沿时刻：threadId → 首次观察到 completed 的时间戳。
+   * 气泡据此在完成后保留约 1.5s 的完成态；非 completed 或任务消失时清理。
+   */
+  completedAt: Map<string, number>;
   completionToken: number;
+  /** 错误边沿 token：错误任务数从 0 变为 >0 时递增。 */
+  errorToken: number;
 }
 
 export function createTaskBridgeState(): TaskBridgeState {
@@ -29,7 +36,9 @@ export function createTaskBridgeState(): TaskBridgeState {
     nextReportSeq: 0,
     reportSeqBySender: new Map(),
     dismissed: new Map(),
+    completedAt: new Map(),
     completionToken: 0,
+    errorToken: 0,
   };
 }
 
@@ -77,6 +86,15 @@ function collapseSenderTasks(state: TaskBridgeState): PetTask[] {
     .map((entry) => entry.task);
 }
 
+/** 清理已完成边沿记录：任务已不在聚合结果中时不再保留时间戳。 */
+function pruneCompletedMarks(state: TaskBridgeState, tasks: readonly PetTask[]): void {
+  if (state.completedAt.size === 0) return;
+  const alive = new Set(tasks.map((task) => task.threadId));
+  for (const threadId of state.completedAt.keys()) {
+    if (!alive.has(threadId)) state.completedAt.delete(threadId);
+  }
+}
+
 /**
  * 移除某个 sender（主窗口 webContents.id）的任务桶，并重算聚合任务。
  *
@@ -88,6 +106,7 @@ export function removeTaskSender(state: TaskBridgeState, senderId: number): bool
   if (!removed) return false;
   state.reportSeqBySender.delete(senderId);
   state.tasks = collapseSenderTasks(state);
+  pruneCompletedMarks(state, state.tasks);
   return true;
 }
 
@@ -120,13 +139,20 @@ export function resolveTaskSender(
  * - 同一 threadId 出现在多个窗口时，后遍历的 sender 覆盖；
  * - dismiss TTL 内的任务忽略，防止关闭后又被快照拉起；
  * - 任意状态（含 attention/error）→ completed 的边沿累加 completionToken，
- *   供宠物播放完成礼花；连续上报 completed 不重复计数。
+ *   供宠物播放完成礼花；连续上报 completed 不重复计数；
+ * - 错误任务数从 0 变为 >0 的边沿累加 errorToken，供宠物播放一次失败动画。
  */
 export function mergeTaskSnapshot(
   state: TaskBridgeState,
   senderWebContentsId: number,
   incoming: readonly unknown[],
-): { tasks: PetTask[]; completionToken: number } {
+): {
+  tasks: PetTask[];
+  completionToken: number;
+  errorToken: number;
+  attentionCount: number;
+  errorCount: number;
+} {
   const now = Date.now();
   // 先记录上报序号：后续合并按它决定哪个 sender 的快照更新。
   state.nextReportSeq += 1;
@@ -155,6 +181,7 @@ export function mergeTaskSnapshot(
   state.tasksBySender.set(senderWebContentsId, incomingByThread);
 
   const previousStatuses = new Map(state.tasks.map((task) => [task.threadId, task.status]));
+  const previousErrorCount = errorCount(state.tasks);
   const next = collapseSenderTasks(state);
 
   for (const task of next) {
@@ -172,8 +199,34 @@ export function mergeTaskSnapshot(
       task.status === "completed",
   );
   state.tasks = next;
+  // 记录完成边沿时刻：只在「非 completed → completed」时打时间戳；持续上报 completed
+  // 不重置，保证气泡的 1.5s 完成态从第一次完成时开始计时。回到其他状态则清除。
+  for (const task of next) {
+    const previousStatus = previousStatuses.get(task.threadId);
+    if (task.status === "completed") {
+      if (
+        previousStatus !== undefined &&
+        previousStatus !== "completed" &&
+        !state.completedAt.has(task.threadId)
+      ) {
+        state.completedAt.set(task.threadId, now);
+      }
+    } else {
+      state.completedAt.delete(task.threadId);
+    }
+  }
+  pruneCompletedMarks(state, next);
   if (completed) state.completionToken += 1;
-  return { tasks: next, completionToken: state.completionToken };
+  const nextErrorCount = errorCount(next);
+  // 只在「错误数量 0 → >0」的边沿递增，持续错误不会反复播放失败动画。
+  if (previousErrorCount === 0 && nextErrorCount > 0) state.errorToken += 1;
+  return {
+    tasks: next,
+    completionToken: state.completionToken,
+    errorToken: state.errorToken,
+    attentionCount: attentionCount(next),
+    errorCount: nextErrorCount,
+  };
 }
 
 /**
@@ -185,13 +238,24 @@ export function dismissTask(state: TaskBridgeState, threadId: string): void {
   if (task) {
     state.dismissed.set(threadId, { at: Date.now(), status: task.status });
   }
+  state.completedAt.delete(threadId);
   for (const senderTasks of state.tasksBySender.values()) {
     senderTasks.delete(threadId);
   }
   state.tasks = collapseSenderTasks(state);
 }
 
-/** 宠物进入任务动画的条件：运行中或等待用户处理（错误/完成不算运行）。 */
+/** 宠物进入任务动画的条件：只统计真正在运行的任务（attention/error 不计入）。 */
 export function runningCount(tasks: readonly PetTask[]): number {
-  return tasks.filter((task) => task.status === "running" || task.status === "attention").length;
+  return tasks.filter((task) => task.status === "running").length;
+}
+
+/** 需要用户处理的会话数（权限/提问）：渲染层据此循环 waiting。 */
+export function attentionCount(tasks: readonly PetTask[]): number {
+  return tasks.filter((task) => task.status === "attention").length;
+}
+
+/** 失败任务数：用于判定错误边沿，不直接驱动动画。 */
+export function errorCount(tasks: readonly PetTask[]): number {
+  return tasks.filter((task) => task.status === "error").length;
 }

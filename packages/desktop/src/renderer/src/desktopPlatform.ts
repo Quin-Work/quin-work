@@ -103,14 +103,16 @@ export function createDesktopPlatform(options: {
     // 桌面端协作：主进程就是本机房间服务（不开本地端口），帧走既有 IPC 通道。
     createCollabSocket: (handlers) => {
       const dispose =
-        window.quin.onCollabFrame?.((payload) => handlers.onMessage(payload)) ?? (() => {});
+        window.quin.onCollabFrame?.(
+          (payload: Parameters<typeof handlers.onMessage>[0]) => handlers.onMessage(payload),
+        ) ?? (() => {});
       // 进程内通道注册即可用：立即宣告 open，让客户端开始握手。
       queueMicrotask(() => handlers.onOpen());
       return {
         close: () => dispose(),
         send: (payload) => {
           void (window.quin.sendCollabFrame?.(payload) ?? Promise.resolve({ ok: true })).then(
-            (result) => {
+            (result: { ok: boolean; error?: string }) => {
               if (!result.ok) handlers.onError(new Error(result.error ?? "协同帧被拒绝"));
             },
           );
@@ -178,6 +180,8 @@ export function createDesktopPlatform(options: {
     onOpenWorkspacePath: (handler) => window.quin.onOpenWorkspacePath?.(handler) ?? (() => {}),
     onOpenFeedbackDialog: (handler) => window.quin.onOpenFeedbackDialog?.(handler) ?? (() => {}),
     onOpenTicketsPanel: (handler) => window.quin.onOpenTicketsPanel?.(handler) ?? (() => {}),
+    onOpenSettingsSection: (handler) =>
+      window.quin.onOpenSettingsSection?.(handler) ?? (() => {}),
     onWindowFullscreenChanged: (handler) => window.quin.onWindowFullscreenChanged(handler),
     getDesktopWindowChromeState: window.quin.getDesktopWindowChromeState
       ? () => window.quin.getDesktopWindowChromeState!()

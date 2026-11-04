@@ -9,11 +9,12 @@ interface QuestionDraft {
 
 const EMPTY_DRAFT: QuestionDraft = { selected: [], custom: "" };
 
-/** 权限选项按变体着色；气泡固定浅色样式，不跟随主应用主题。 */
+/** 权限选项按变体着色；颜色来自随主应用皮肤下发的 Quin 主题变量。 */
 function permissionOptionBackground(variant: "allow" | "deny" | "neutral"): string {
-  if (variant === "allow") return "var(--pet-accent-bg)";
-  if (variant === "deny") return "var(--pet-deny-bg)";
-  return "var(--pet-card)";
+  if (variant === "allow") return "var(--color-accent, #001d3d)";
+  if (variant === "deny")
+    return "color-mix(in oklab, var(--color-destructive, #ff5c5c) 14%, transparent)";
+  return "var(--color-card, #262626)";
 }
 
 /** 结果回执文案：成功 / 已处理 / 失败。 */
@@ -46,7 +47,10 @@ export function InteractionCard(props: {
       style={{
         marginTop: 6,
         fontSize: 11,
-        color: result.status === "failed" ? "#c5221f" : "#188038",
+        color:
+          result.status === "failed"
+            ? "var(--color-destructive, #ff5c5c)"
+            : "var(--color-success, #46bf72)",
       }}
     >
       {resultText(result)}
@@ -55,8 +59,8 @@ export function InteractionCard(props: {
 
   if (interaction.kind === "permission") {
     return (
-      <div style={{ borderTop: "1px solid #f0f0f0", marginTop: 8, paddingTop: 8 }}>
-        <div style={{ fontSize: 12, color: "var(--pet-muted)", marginBottom: 6 }}>{interaction.summary}</div>
+      <div style={{ borderTop: "1px solid var(--color-border, rgba(255,255,255,0.1))", marginTop: 8, paddingTop: 8 }}>
+        <div style={{ fontSize: 12, color: "var(--color-foreground-subtle, rgba(212,212,212,0.6))", marginBottom: 6 }}>{interaction.summary}</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {interaction.options.map((option) => (
             <button
@@ -74,9 +78,9 @@ export function InteractionCard(props: {
                 height: 28,
                 padding: "0 10px",
                 borderRadius: 8,
-                border: "1px solid #e0e0e0",
+                border: "1px solid var(--color-border, rgba(255,255,255,0.1))",
                 background: permissionOptionBackground(option.variant),
-                color: "var(--pet-text)",
+                color: "var(--color-foreground, #d4d4d4)",
                 fontSize: 12,
                 cursor: busy ? "default" : "pointer",
                 opacity: busy ? 0.6 : 1,
@@ -97,12 +101,12 @@ export function InteractionCard(props: {
               boxSizing: "border-box",
               height: 26,
               marginTop: 6,
-              border: "1px solid #e0e0e0",
+              border: "1px solid var(--color-border, rgba(255,255,255,0.1))",
               borderRadius: 6,
               padding: "0 8px",
               fontSize: 12,
-              color: "var(--pet-text)",
-              background: "var(--pet-card)",
+              color: "var(--color-foreground, #d4d4d4)",
+              background: "var(--color-card, #262626)",
             }}
           />
         ) : null}
@@ -161,13 +165,13 @@ export function InteractionCard(props: {
   };
 
   return (
-    <div style={{ borderTop: "1px solid #f0f0f0", marginTop: 8, paddingTop: 8 }}>
-      <div style={{ fontSize: 12, color: "var(--pet-muted)", marginBottom: 6 }}>{interaction.prompt}</div>
+    <div style={{ borderTop: "1px solid var(--color-border, rgba(255,255,255,0.1))", marginTop: 8, paddingTop: 8 }}>
+      <div style={{ fontSize: 12, color: "var(--color-foreground-subtle, rgba(212,212,212,0.6))", marginBottom: 6 }}>{interaction.prompt}</div>
       {interaction.questions.map((question, index) => {
         const draft = drafts[index] ?? EMPTY_DRAFT;
         return (
           <div key={`${question.header}-${index}`} style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 12, color: "var(--pet-text)", marginBottom: 4 }}>{question.question}</div>
+            <div style={{ fontSize: 12, color: "var(--color-foreground, #d4d4d4)", marginBottom: 4 }}>{question.question}</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {question.options.map((option) => (
                 <button
@@ -180,11 +184,11 @@ export function InteractionCard(props: {
                     height: 26,
                     padding: "0 8px",
                     borderRadius: 8,
-                    border: "1px solid #e0e0e0",
+                    border: "1px solid var(--color-border, rgba(255,255,255,0.1))",
                     background: draft.selected.includes(option.value)
-                      ? "var(--pet-accent-bg)"
-                      : "var(--pet-card)",
-                    color: "var(--pet-text)",
+                      ? "var(--color-accent, #001d3d)"
+                      : "var(--color-card, #262626)",
+                    color: "var(--color-foreground, #d4d4d4)",
                     fontSize: 12,
                     cursor: busy ? "default" : "pointer",
                     opacity: busy ? 0.6 : 1,
@@ -219,12 +223,12 @@ export function InteractionCard(props: {
                   boxSizing: "border-box",
                   height: 26,
                   marginTop: 6,
-                  border: "1px solid #e0e0e0",
+                  border: "1px solid var(--color-border, rgba(255,255,255,0.1))",
                   borderRadius: 6,
                   padding: "0 8px",
                   fontSize: 12,
-                  color: "var(--pet-text)",
-                  background: "var(--pet-card)",
+                  color: "var(--color-foreground, #d4d4d4)",
+                  background: "var(--color-card, #262626)",
                 }}
               />
             ) : null}
@@ -240,8 +244,8 @@ export function InteractionCard(props: {
           padding: "0 12px",
           borderRadius: 8,
           border: 0,
-          background: "var(--pet-primary-bg)",
-          color: "var(--pet-primary-text)",
+          background: "var(--color-primary, #ffffff)",
+          color: "var(--color-primary-foreground, #000000)",
           fontSize: 12,
           cursor: busy ? "default" : "pointer",
           opacity: busy ? 0.6 : 1,

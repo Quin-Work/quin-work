@@ -4,7 +4,7 @@ import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 const DRAG_THRESHOLD_PX = 6;
 
 export interface PetDragOptions {
-  /** 用户与宠物发生交互（按下左键）时回调，用于状态机与空闲计时复位。 */
+  /** 用户与宠物发生交互（按下左键）时回调，用于状态机唤醒/打断走动。 */
   onInteract: () => void;
   /** 右键菜单请求；实际菜单由主进程创建。 */
   onOpenMenu: () => void;
@@ -64,6 +64,9 @@ export function usePetDrag(options: PetDragOptions): PetDragHandlers {
     dragging,
     onPointerDown(event) {
       if (event.button !== 0) return;
+      // 左键点宠物视为「点到菜单外部」：菜单的失焦关闭会放行指针在宠物上的情况，
+      // 所以这里必须显式收起，否则点宠物只会触发互动、菜单赖着不走。
+      window.desktopPet.dismissMenu();
       // 指针捕获保证拖出窗口后仍能收到 move/up，不会卡在拖拽态。
       event.currentTarget.setPointerCapture(event.pointerId);
       const current = state.current;
@@ -99,9 +102,9 @@ export function usePetDrag(options: PetDragOptions): PetDragHandlers {
       finishDrag(event);
     },
     onContextMenu(event) {
-      // 右键同样视为用户交互，用于状态机唤醒与空闲计时复位。
+      // 右键同样视为用户交互，用于状态机唤醒。
       options.onInteract();
-      // 右键不进入浏览器默认菜单，改为主进程创建的宠物菜单窗口。
+      // 右键不进入浏览器默认菜单，改由主进程弹出常驻自绘菜单。
       event.preventDefault();
       options.onOpenMenu();
     },

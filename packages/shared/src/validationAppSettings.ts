@@ -1,6 +1,11 @@
 /* oxlint-disable eslint(max-lines) -- AppSettings schema 聚合历史迁移、默认值和 patch 校验，拆分会削弱设置迁移的单一入口。 */
 import { z } from "zod";
 import type { AppSettings } from "./protocol.js";
+import {
+  DESKTOP_PET_SCALE_DEFAULT,
+  DESKTOP_PET_SCALE_MAX,
+  DESKTOP_PET_SCALE_MIN,
+} from "./desktopPetScale.js";
 import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
 import { wslUserSchema } from "./wslUserValidation.js";
@@ -60,6 +65,23 @@ const quinInteractionBehaviorSchema = z.enum(["queue", "guide"]);
 const dynamicWorkflowModeSettingSchema = z.enum(DYNAMIC_WORKFLOW_MODES).optional().catch(undefined);
 const electronReleaseChannelSchema = z.enum(["stable", "preview"]);
 const desktopZoomLevelSchema = z.number().int().min(-3).max(5);
+/**
+ * 桌宠悬浮大小倍率：1 = 当前基准大小（默认值），2/3 = 下限，4/3 = 上限。
+ * 设置页滑块 75% 对应 1.0，两端围绕默认值对称；
+ * 旧版本保存的 1.0~1.5 倍率会被下方 transform 钳制到 [2/3, 4/3]。
+ */
+export {
+  DESKTOP_PET_SCALE_DEFAULT,
+  DESKTOP_PET_SCALE_MAX,
+  DESKTOP_PET_SCALE_MIN,
+} from "./desktopPetScale.js";
+// 外观偏好不值得拒绝整份设置：越界值钳制到范围内，非数字回落默认。
+const desktopPetScaleSchema = z
+  .number()
+  .transform((value) =>
+    Math.min(DESKTOP_PET_SCALE_MAX, Math.max(DESKTOP_PET_SCALE_MIN, value)),
+  )
+  .catch(DESKTOP_PET_SCALE_DEFAULT);
 const desktopWindowSizeSchema = z.object({
   width: z.number().int().min(480),
   height: z.number().int().min(640),
@@ -628,6 +650,10 @@ const appSettingsObjectSchema = z.object({
   usageDataRetentionDays: z.number().int().positive().max(3650).nullable().default(null),
   closeToTrayOnWindows: z.boolean().default(true),
   desktopPetEnabled: z.boolean().default(true),
+  // 桌宠大小倍率：缺失/非法回落默认 1，越界值由 schema 内 transform 钳制。
+  desktopPetScale: desktopPetScaleSchema,
+  // 允许宠物四处走动；缺省开启，关闭后宠物只停在当前位置。
+  desktopPetWalkEnabled: z.boolean().default(true),
   // 项目侧栏默认关闭：组织态数据面尚未接通，先保证现有侧栏行为不变。
   projectSidebarEnabled: z.boolean().default(false),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().default(true),
@@ -756,6 +782,8 @@ export const appSettingsPatchSchema = z.object({
   usageDataRetentionDays: z.number().int().positive().max(3650).nullable().optional(),
   closeToTrayOnWindows: z.boolean().optional(),
   desktopPetEnabled: z.boolean().optional(),
+  desktopPetScale: desktopPetScaleSchema.optional(),
+  desktopPetWalkEnabled: z.boolean().optional(),
   projectSidebarEnabled: z.boolean().optional(),
   keepAwakeWhileRunning: z.boolean().optional(),
   autoLaunchOnStartup: z.boolean().optional(),

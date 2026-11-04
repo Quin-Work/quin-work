@@ -2,9 +2,9 @@
 
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readStylesSource } from "./helpers/stylesSource.js";
 import { BUILTIN_MODEL_PROVIDER_IDS } from "@quin/shared";
 import {
   ChatCodingPlanUsageRemainingPanel,
@@ -268,7 +268,7 @@ describe("ChatCodingPlanUsageRemainingPanel MCP 额度", () => {
   });
 
   it("Quin Work MCP 文字保持普通前景色，进度条复用图表黄色", () => {
-    const styles = readFileSync("packages/ui/src/styles.css", "utf8");
+    const styles = readStylesSource();
 
     expect(styles).toContain("--color-usage-chart-5: #e07b00;");
     expect(styles).toContain("--color-usage-chart-5: #ff8a30;");

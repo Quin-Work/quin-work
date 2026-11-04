@@ -6,6 +6,7 @@ import {
   PET_POPUP_MIN_HEIGHT,
   PET_POPUP_MIN_WIDTH,
 } from "@quin/shared";
+import { installDesktopPetTopmostGuard } from "./desktopPetTopmost.js";
 
 export interface DesktopPetTaskPopupWindowOptions {
   preloadPath: string;
@@ -59,6 +60,10 @@ export function createDesktopPetTaskPopupWindow(
   win.setMenuBarVisibility(false);
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (event) => event.preventDefault());
+
+  // 气泡在长期隐藏期间由守护跳过重申，showInactive 出现时再立即提到最前；
+  // 焦点留在用户正在操作的主窗口上（moveTop 不抢焦点）。
+  installDesktopPetTopmostGuard(win, { logger: options.logger });
   win.on("closed", options.onClosed);
   // 渲染进程崩溃 / 主文档加载失败：直接销毁，closed 会把运行时引用置 null，
   // 下一次 refreshPopupVisibility 会按需重建；绝不能让异常冒泡到主进程事件循环。

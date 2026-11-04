@@ -525,6 +525,13 @@ export interface AppSettings {
   /** 桌面宠物总开关；缺省 true（首次启动播放开箱登场）。 */
   desktopPetEnabled?: boolean;
   /**
+   * 桌面宠物悬浮大小倍率；缺省 1（2/3~4/3 可调，1 = 当前基准大小）。
+   * 只影响悬浮宠物窗口，不影响灵动岛等其它界面。
+   */
+  desktopPetScale?: number;
+  /** 是否允许宠物空闲时四处走动；缺省 true（关闭后宠物停在当前位置）。 */
+  desktopPetWalkEnabled?: boolean;
+  /**
    * 项目侧栏（project-sidebar）总开关；缺省 false。
    * 关闭时完全走现有 WorkspaceSidebar，行为与布局零变化；开启时在该位置挂载项目侧栏。
    */

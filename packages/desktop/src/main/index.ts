@@ -72,6 +72,7 @@ import {
   type UpdateStatePayload,
   HostMessageTypes,
   DesktopPetChannels,
+  DESKTOP_PET_SCALE_DEFAULT,
 } from "@quin/shared";
 import { logger, webRemoteControlRelayLogger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
@@ -1053,6 +1054,16 @@ function syncImmediateAppSettings(patch: AppSettingsPatch) {
     getDesktopPetRuntime()?.setEnabled(patch.desktopPetEnabled);
   }
 
+  if (typeof patch.desktopPetScale === "number") {
+    // 设置页「宠物大小」滑块：即时按新倍率重排窗口、形状与锚定浮层。
+    getDesktopPetRuntime()?.setSizeFactor(patch.desktopPetScale);
+  }
+
+  if (typeof patch.desktopPetWalkEnabled === "boolean") {
+    // 设置页「允许宠物四处走动」：关闭时立即停下当前走动，后续请求一律拒绝。
+    getDesktopPetRuntime()?.setWalkEnabled(patch.desktopPetWalkEnabled);
+  }
+
   if (patch.shortcutBindings !== undefined) {
     // 快捷键改绑：
     // 落盘已完成（useSettings.update 先 await settingService.update 再走本通道），
@@ -1527,18 +1538,19 @@ function resolveFocusedDesktopZoomLevel(): number {
 }
 
 function getApplicationWindowsExcludingCuaIndicator(): BrowserWindow[] {
-  // 桌宠、右键菜单与任务气泡是透明辅助窗口，不参与「最后窗口」判断、
+  // 桌宠与任务气泡是透明辅助窗口，不参与「最后窗口」判断、
   // 对话框父窗口选择，也不能被任务桥当作主应用窗口。
   const petWindow = getDesktopPetWindow();
-  const petMenuWindow = getDesktopPetMenuWindow();
   const petTaskPopupWindow = getDesktopPetTaskPopupWindow();
+  // 右键菜单是常驻可见的透明辅助窗口，同样不得参与主窗口筛选。
+  const petMenuWindow = getDesktopPetMenuWindow();
   return BrowserWindow.getAllWindows().filter(
     (win) =>
       !win.isDestroyed() &&
       !windowsCuaOperationIndicator.ownsWindow(win) &&
       win !== petWindow &&
-      win !== petMenuWindow &&
-      win !== petTaskPopupWindow,
+      win !== petTaskPopupWindow &&
+      win !== petMenuWindow,
   );
 }
 
@@ -2461,15 +2473,37 @@ app.whenReady().then(async () => {
   }
 
   // 桌宠窗口：Task 7 接入热区穿透、拖拽与右键菜单，完整生命周期由 Task 11 扩展。
+  // 开关与大小倍率都来自同一份设置快照，只读一次避免两处取值不一致。
+  const desktopPetSettings = await mainSettingService.get();
   registerDesktopPet({
     preloadPath: join(import.meta.dirname, "../preload/desktopPet.cjs"),
     iconPath,
-    initialEnabled: (await mainSettingService.get()).desktopPetEnabled ?? true,
+    initialEnabled: desktopPetSettings.desktopPetEnabled ?? true,
+    initialSizeFactor: desktopPetSettings.desktopPetScale ?? DESKTOP_PET_SCALE_DEFAULT,
+    initialWalkEnabled: desktopPetSettings.desktopPetWalkEnabled ?? true,
     logger,
     // 任务桥 IPC 来源校验：只认主应用窗口，排除桌宠/气泡/更新状态窗口。
     getMainWindows: getMainApplicationWindows,
     openMainWindow: () => {
-      void primaryWindowCoordinator.ensurePrimaryWindow("desktop-pet-menu");
+      void primaryWindowCoordinator.ensurePrimaryWindow("desktop-pet");
+    },
+    // 桌宠菜单「设置…」：确保主窗口存在后，通知 renderer 打开设置页的桌宠分区。
+    // 主窗口可能正在加载，此时等 did-finish-load 再发，避免事件早于 renderer 订阅。
+    openSettingsSection: (section) => {
+      void primaryWindowCoordinator.ensurePrimaryWindow("desktop-pet-settings").then(() => {
+        const target = getMainApplicationWindows()[0];
+        if (!target || target.isDestroyed()) return;
+        const send = () => {
+          if (!target.isDestroyed()) {
+            target.webContents.send(PlatformChannels.OpenSettingsSection, section);
+          }
+        };
+        if (target.webContents.isLoading()) {
+          target.webContents.once("did-finish-load", send);
+        } else {
+          send();
+        }
+      });
     },
     // 菜单里的「停用」立即落盘，磁盘失败只记日志；窗口销毁由运行时负责。
     setEnabledPreference: (desktopPetEnabled) => {

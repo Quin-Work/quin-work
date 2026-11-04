@@ -20,6 +20,7 @@ import {
   resolveMobileInputTextSizeClassName,
   shouldAvoidIosInputFocusZoom,
 } from "@/lib/mobileTextInput.js";
+import { readStylesSource } from "./helpers/stylesSource.js";
 
 function readSource(path: string) {
   return readFileSync(resolve(process.cwd(), path), "utf8");
@@ -220,7 +221,7 @@ describe("mobile text input zoom guard", () => {
     const className = resolveMobileInputTextSizeClassName({
       avoidIosInputFocusZoom: true,
     });
-    const stylesSource = readSource("packages/ui/src/styles.css");
+    const stylesSource = readStylesSource();
 
     expect(className).toBe("text-mobile-input-safe leading-6");
     expect(cn("text-ui-base", className)).toBe("text-mobile-input-safe leading-6");

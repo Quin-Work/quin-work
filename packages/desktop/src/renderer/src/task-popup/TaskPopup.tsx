@@ -1,7 +1,14 @@
 /* eslint-disable max-lines -- 任务气泡的单任务/折叠/展开三形态与主题样式集中在一个组件里，拆分会让共享状态与布局更难跟踪。 */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
-import type { DesktopPetActionResult, DesktopPetTaskPopupState, PetTask } from "@quin/shared";
+import {
+  normalizeDesktopPetTheme,
+  type DesktopPetActionResult,
+  type DesktopPetTaskPopupState,
+  type DesktopPetTheme,
+  type DesktopPetThemeSkin,
+  type PetTask,
+} from "@quin/shared";
 import { InteractionCard } from "./InteractionCard.js";
 
 const EMPTY: DesktopPetTaskPopupState = { tasks: [] };
@@ -11,6 +18,11 @@ const ROTATE_INTERVAL_MS = 5_000;
 const TITLE_PREVIEW_CHARS = 30;
 /** 卡片四周各留 8px 透明槽，供阴影渲染；窗口尺寸 = 卡片尺寸 + 16。 */
 const WINDOW_SHADOW_MARGIN = 8;
+/** 指向宠物的小尾巴：进深 8px，底边 16px（上下各 8px），颜色与卡片背景一致。 */
+const TAIL_DEPTH = 8;
+const TAIL_HALF_BASE = 8;
+/** 卡片背景色变量；尾巴必须与卡片同色才能无缝衔接。 */
+const CARD_BACKGROUND = "var(--color-card, #262626)";
 
 /** 任务列表身份：threadId / 状态 / 交互任一变化都视为“换了一批任务”。 */
 function taskListKey(tasks: readonly PetTask[]): string {
@@ -39,7 +51,7 @@ function StatusIcon({
           padding: "0 4px",
           boxSizing: "border-box",
           borderRadius: 8,
-          background: "#d93025",
+          background: "var(--color-destructive, #ff5c5c)",
           color: "#fff",
           fontSize: 10,
           lineHeight: "16px",
@@ -52,10 +64,10 @@ function StatusIcon({
     );
   }
   if (status === "completed") {
-    return <Check size={16} strokeWidth={2.5} color="#188038" aria-hidden="true" style={{ flexShrink: 0 }} />;
+    return <Check size={16} strokeWidth={2.5} color="var(--color-success, #46bf72)" aria-hidden="true" style={{ flexShrink: 0 }} />;
   }
   if (status === "error") {
-    return <X size={16} strokeWidth={2.5} color="#d93025" aria-hidden="true" style={{ flexShrink: 0 }} />;
+    return <X size={16} strokeWidth={2.5} color="var(--color-destructive, #ff5c5c)" aria-hidden="true" style={{ flexShrink: 0 }} />;
   }
   return (
     <div
@@ -64,7 +76,7 @@ function StatusIcon({
         flexShrink: 0,
         width: 16,
         height: 16,
-        backgroundImage: "url(./desktop-pet/assets/task-loading-sprite.webp)",
+        backgroundImage: "url(./desktop-pet/icons/task-loading-sprite.webp)",
         backgroundSize: "16px 240px",
         backgroundRepeat: "no-repeat",
         animation: `pet-spin ${reducedMotion ? 2 : 1}s steps(15) infinite`,
@@ -77,11 +89,11 @@ const CARD_STYLE = `
 html,body,#root{margin:0;background:transparent;overflow:hidden}
 @keyframes pet-spin{from{background-position-y:0}to{background-position-y:-240px}}
 .pet-popup-button{line-height:1}
-.pet-popup-button:hover{background:var(--pet-hover)!important;color:var(--pet-text)}
-.pet-popup-button:active{background:var(--pet-hover)!important}
-.pet-popup-button:focus-visible{outline:2px solid var(--pet-border);outline-offset:-2px}
+.pet-popup-button:hover{background:var(--color-surface-hover, rgba(255,255,255,0.1))!important;color:var(--color-foreground, #d4d4d4)}
+.pet-popup-button:active{background:var(--color-surface-hover, rgba(255,255,255,0.1))!important}
+.pet-popup-button:focus-visible{outline:2px solid var(--color-border, rgba(255,255,255,0.1));outline-offset:-2px}
 .pet-popup-scroll::-webkit-scrollbar{width:4px;height:4px}
-.pet-popup-scroll::-webkit-scrollbar-thumb{background:#c0c0c0;border-radius:2px}
+.pet-popup-scroll::-webkit-scrollbar-thumb{background:var(--color-foreground-subtlest, rgba(212,212,212,0.3));border-radius:2px}
 .pet-popup-scroll::-webkit-scrollbar-track{background:transparent}
 `;
 
@@ -95,7 +107,7 @@ html,body,#root{margin:0;background:transparent;overflow:hidden}
  */
 export function TaskPopup() {
   const [state, setState] = useState<DesktopPetTaskPopupState>(EMPTY);
-  const [petTheme, setPetTheme] = useState<"light" | "dark">("dark");
+  const [petTheme, setPetTheme] = useState<DesktopPetThemeSkin>("zai-dark");
   const [expanded, setExpanded] = useState(false);
   const [rotatingIndex, setRotatingIndex] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -119,17 +131,17 @@ export function TaskPopup() {
     currentThreadIdRef.current = current?.threadId ?? null;
   }, [current?.threadId]);
 
-  // 气泡窗口跟随主应用主题；初始值由主进程提供，之后订阅变更。
+  // 气泡窗口跟随主应用皮肤；初始值由主进程提供，之后订阅变更。
   useEffect(() => {
     let active = true;
     void window.desktopPet
       .getTheme()
-      .then((theme: "light" | "dark") => {
-        if (active) setPetTheme(theme);
+      .then((theme: DesktopPetTheme) => {
+        if (active) setPetTheme(normalizeDesktopPetTheme(theme));
       })
       .catch(() => {});
-    const off = window.desktopPet.onThemeChanged((theme: "light" | "dark") =>
-      setPetTheme(theme),
+    const off = window.desktopPet.onThemeChanged((theme: DesktopPetTheme) =>
+      setPetTheme(normalizeDesktopPetTheme(theme)),
     );
     return () => {
       active = false;
@@ -137,34 +149,19 @@ export function TaskPopup() {
     };
   }, []);
 
-  const themeVars =
-    petTheme === "dark"
-      ? ({
-          "--pet-card": "#1f2023",
-          "--pet-text": "#e8eaed",
-          "--pet-muted": "#9aa0a6",
-          "--pet-border": "#3c4043",
-          "--pet-row": "#2a2b2e",
-          "--pet-hover": "#303134",
-          "--pet-accent-bg": "#263a4d",
-          "--pet-deny-bg": "#4a2424",
-          "--pet-primary-bg": "#e8eaed",
-          "--pet-primary-text": "#202124",
-          "--pet-shadow": "0 2px 12px #00000066",
-        } as CSSProperties)
-      : ({
-          "--pet-card": "#fff",
-          "--pet-text": "#202124",
-          "--pet-muted": "#5f6368",
-          "--pet-border": "#f0f0f0",
-          "--pet-row": "#fafafa",
-          "--pet-hover": "#f5f5f5",
-          "--pet-accent-bg": "#eef6ff",
-          "--pet-deny-bg": "#fce8e6",
-          "--pet-primary-bg": "#202124",
-          "--pet-primary-text": "#fff",
-          "--pet-shadow": "0 2px 12px #00000029",
-        } as CSSProperties);
+  // 把皮肤 class 挂到 <html>，让 theme-tokens.css 里的变量在页面内生效。
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("theme-zai-light", petTheme === "zai-light");
+    root.classList.toggle("theme-zai-dark", petTheme === "zai-dark");
+    root.style.colorScheme = petTheme === "zai-dark" ? "dark" : "light";
+  }, [petTheme]);
+
+  // 阴影不是主题色，但暗色下需要更深，避免卡片在深底上“浮不起来”。
+  const isDark = petTheme === "zai-dark";
+  const cardShadow = isDark
+    ? "0 2px 12px rgba(0,0,0,0.5)"
+    : "0 2px 12px rgba(0,0,0,0.16)";
 
   useEffect(() => {
     const offState = window.desktopPet.onTaskPopupState(
@@ -179,8 +176,17 @@ export function TaskPopup() {
           const keepIndex = keepThreadId
             ? next.tasks.findIndex((task) => task.threadId === keepThreadId)
             : -1;
-          // 当前任务已消失时才回到第一条，确保新出现的 attention 任务可见。
-          setRotatingIndex(keepIndex >= 0 ? keepIndex : 0);
+          const keepTask = keepIndex >= 0 ? next.tasks[keepIndex] : undefined;
+          const attentionIndex = next.tasks.findIndex(
+            (task) => task.status === "attention",
+          );
+          // 完成态只是短暂的过渡：期间出现新的 attention 任务时立即切走，
+          // 其余情况仍保持当前展示任务，避免正在填写的交互卡被切走。
+          if (keepTask?.status === "completed" && attentionIndex >= 0) {
+            setRotatingIndex(attentionIndex);
+          } else {
+            setRotatingIndex(keepIndex >= 0 ? keepIndex : 0);
+          }
         }
         // 任务不足两条时展开列表没有意义，自动收起。
         if (next.tasks.length <= 1) setExpanded(false);
@@ -271,6 +277,35 @@ export function TaskPopup() {
 
   if (!current) return null;
 
+  // 尾巴由主进程按「气泡相对宠物的方位 + 宠物可见区域中心」计算：
+  // left 表示尾巴在卡片左侧（气泡在宠物右侧），right 反之；
+  // offset 是尾巴尖端中心距窗口顶部的距离，已经钳制在卡片上下 16px 内。
+  const tail = state.tail;
+  const tailStyle =
+    tail && tail.side !== "none"
+      ? ({
+          position: "absolute",
+          top: tail.offset,
+          transform: "translateY(-50%)",
+          width: 0,
+          height: 0,
+          pointerEvents: "none",
+          ...(tail.side === "left"
+            ? {
+                left: 0,
+                borderTop: `${TAIL_HALF_BASE}px solid transparent`,
+                borderBottom: `${TAIL_HALF_BASE}px solid transparent`,
+                borderRight: `${TAIL_DEPTH}px solid ${CARD_BACKGROUND}`,
+              }
+            : {
+                right: 0,
+                borderTop: `${TAIL_HALF_BASE}px solid transparent`,
+                borderBottom: `${TAIL_HALF_BASE}px solid transparent`,
+                borderLeft: `${TAIL_DEPTH}px solid ${CARD_BACKGROUND}`,
+              }),
+        } as const)
+      : null;
+
   const submit = (answer: Record<string, unknown>) => {
     const interaction = current.interaction;
     if (!interaction) return;
@@ -302,7 +337,7 @@ export function TaskPopup() {
   const iconButtonStyle = {
     border: 0,
     background: "transparent",
-    color: "var(--pet-muted)",
+    color: "var(--color-foreground-subtle, rgba(212,212,212,0.6))",
     width: 22,
     height: 22,
     borderRadius: 6,
@@ -313,24 +348,30 @@ export function TaskPopup() {
 
   return (
     <div
-      ref={rootRef}
-      className="pet-popup-scroll"
       style={{
+        position: "relative",
         boxSizing: "border-box",
-        width: 340,
-        maxHeight: 720,
-        overflowY: "auto",
-        margin: WINDOW_SHADOW_MARGIN,
-        borderRadius: 16,
-        background: "var(--pet-card)",
-        boxShadow: "var(--pet-shadow)",
-        padding: 10,
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        color: "var(--pet-text)",
-        colorScheme: petTheme,
-        ...themeVars,
+        // 透明槽由外层容器承担；卡片不再使用 margin，避免外边距折叠导致尾巴坐标偏移。
+        padding: WINDOW_SHADOW_MARGIN,
       }}
     >
+      <div
+        ref={rootRef}
+        className="pet-popup-scroll"
+        style={{
+          boxSizing: "border-box",
+          width: 340,
+          maxHeight: 720,
+          overflowY: "auto",
+          borderRadius: 16,
+          background: CARD_BACKGROUND,
+          boxShadow: cardShadow,
+          padding: 10,
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+          color: "var(--color-foreground, #d4d4d4)",
+          colorScheme: isDark ? "dark" : "light",
+        }}
+      >
       {expanded ? (
         <>
           <div
@@ -341,7 +382,7 @@ export function TaskPopup() {
               marginBottom: 8,
             }}
           >
-            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--pet-text)" }}>任务执行</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--color-foreground, #d4d4d4)" }}>任务执行</span>
             <div style={{ display: "flex", gap: 2 }}>
               <button
                 type="button"
@@ -391,7 +432,7 @@ export function TaskPopup() {
                   borderRadius: 6,
                   marginBottom: 2,
                   padding: "0 6px",
-                  background: "var(--pet-row)",
+                  background: "var(--color-surface, rgba(255,255,255,0.04))",
                 }}
               >
                 <StatusIcon status={task.status} attentionCount={task.attentionCount} />
@@ -399,7 +440,7 @@ export function TaskPopup() {
                   style={{
                     flex: 1,
                     fontSize: 12,
-                    color: "var(--pet-text)",
+                    color: "var(--color-foreground, #d4d4d4)",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
@@ -419,7 +460,7 @@ export function TaskPopup() {
               style={{
                 flex: 1,
                 fontSize: 13,
-                color: "var(--pet-text)",
+                color: "var(--color-foreground, #d4d4d4)",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -460,8 +501,8 @@ export function TaskPopup() {
               onSubmit={submit}
             />
           ) : current.status === "attention" ? (
-            <div style={{ borderTop: "1px solid #f0f0f0", marginTop: 8, paddingTop: 8 }}>
-              <div style={{ fontSize: 12, color: "var(--pet-muted)", marginBottom: 6 }}>
+            <div style={{ borderTop: "1px solid var(--color-border, rgba(255,255,255,0.1))", marginTop: 8, paddingTop: 8 }}>
+              <div style={{ fontSize: 12, color: "var(--color-foreground-subtle, rgba(212,212,212,0.6))", marginBottom: 6 }}>
                 有新操作需要你确认
               </div>
               <button
@@ -472,8 +513,8 @@ export function TaskPopup() {
                   padding: "0 12px",
                   borderRadius: 8,
                   border: 0,
-                  background: "var(--pet-primary-bg)",
-                  color: "var(--pet-primary-text)",
+                  background: "var(--color-primary, #ffffff)",
+                  color: "var(--color-primary-foreground, #000000)",
                   fontSize: 12,
                   cursor: "pointer",
                 }}
@@ -485,6 +526,8 @@ export function TaskPopup() {
         </>
       )}
       <style>{CARD_STYLE}</style>
+      </div>
+      {tailStyle ? <div aria-hidden="true" style={tailStyle} /> : null}
     </div>
   );
 }

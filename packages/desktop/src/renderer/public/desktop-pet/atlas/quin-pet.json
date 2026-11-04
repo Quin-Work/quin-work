@@ -1,0 +1,214 @@
+{
+  "cellWidth": 192,
+  "cellHeight": 208,
+  "columns": 8,
+  "rows": [
+    {
+      "row": 0,
+      "key": "idle",
+      "frames": 6,
+      "durationsMs": [
+        280,
+        110,
+        110,
+        140,
+        140,
+        320
+      ],
+      "loop": true,
+      "static": false
+    },
+    {
+      "row": 1,
+      "key": "running-right",
+      "frames": 8,
+      "durationsMs": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ],
+      "loop": true,
+      "static": false
+    },
+    {
+      "row": 2,
+      "key": "running-left",
+      "frames": 8,
+      "durationsMs": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ],
+      "loop": true,
+      "static": false
+    },
+    {
+      "row": 3,
+      "key": "waving",
+      "frames": 4,
+      "durationsMs": [
+        140,
+        140,
+        140,
+        280
+      ],
+      "loop": false,
+      "static": false
+    },
+    {
+      "row": 4,
+      "key": "jumping",
+      "frames": 5,
+      "durationsMs": [
+        140,
+        140,
+        140,
+        140,
+        280
+      ],
+      "loop": false,
+      "static": false
+    },
+    {
+      "row": 5,
+      "key": "failed",
+      "frames": 8,
+      "durationsMs": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        240
+      ],
+      "loop": false,
+      "static": false
+    },
+    {
+      "row": 6,
+      "key": "waiting",
+      "frames": 6,
+      "durationsMs": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        260
+      ],
+      "loop": true,
+      "static": false
+    },
+    {
+      "row": 7,
+      "key": "running",
+      "frames": 6,
+      "durationsMs": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        220
+      ],
+      "loop": true,
+      "static": false
+    },
+    {
+      "row": 8,
+      "key": "review",
+      "frames": 6,
+      "durationsMs": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        280
+      ],
+      "loop": true,
+      "static": false
+    },
+    {
+      "row": 9,
+      "key": "look-000",
+      "frames": 8,
+      "durationsMs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "loop": false,
+      "static": true
+    },
+    {
+      "row": 10,
+      "key": "look-180",
+      "frames": 8,
+      "durationsMs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "loop": false,
+      "static": true
+    },
+    {
+      "row": 11,
+      "key": "sleeping",
+      "frames": 8,
+      "durationsMs": [
+        300,
+        300,
+        300,
+        300,
+        300,
+        300,
+        300,
+        420
+      ],
+      "loop": true,
+      "static": false
+    }
+  ],
+  "lookDegrees": [
+    0.0,
+    22.5,
+    45.0,
+    67.5,
+    90.0,
+    112.5,
+    135.0,
+    157.5,
+    180.0,
+    202.5,
+    225.0,
+    247.5,
+    270.0,
+    292.5,
+    315.0,
+    337.5
+  ]
+}

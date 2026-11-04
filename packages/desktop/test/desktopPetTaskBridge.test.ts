@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   DISMISS_TTL_MS,
+  attentionCount,
   createTaskBridgeState,
   dismissTask,
+  errorCount,
   mergeTaskSnapshot,
   removeTaskSender,
   resolveTaskSender,
@@ -307,13 +309,96 @@ test("清洗非法任务并截断超长字段", () => {
   assert.equal(state.tasks[0]?.threadId, "ok");
 });
 
-test("运行计数只包含 running 与 attention", () => {
+test("运行计数只统计真正 running；attention/error 独立计数", () => {
   const state = createTaskBridgeState();
-  mergeTaskSnapshot(state, 1, [
+  const merged = mergeTaskSnapshot(state, 1, [
     { threadId: "run", title: "运行", status: "running" },
     { threadId: "ask", title: "等待", status: "attention" },
     { threadId: "done", title: "完成", status: "completed" },
     { threadId: "err", title: "失败", status: "error" },
   ]);
-  assert.equal(runningCount(state.tasks), 2);
+  assert.equal(runningCount(state.tasks), 1);
+  assert.equal(attentionCount(state.tasks), 1);
+  assert.equal(errorCount(state.tasks), 1);
+  // 聚合结果同步暴露计数，供主进程广播直接消费。
+  assert.equal(merged.attentionCount, 1);
+  assert.equal(merged.errorCount, 1);
+  assert.equal(merged.errorToken, 1);
+});
+
+test("错误数量 0→>0 才递增 errorToken，持续错误不重复计数", () => {
+  const state = createTaskBridgeState();
+  // 首次上报即含错误：错误数从 0 变为 1，产生一次边沿。
+  const first = mergeTaskSnapshot(state, 1, [
+    { threadId: "err", title: "失败", status: "error" },
+  ]);
+  assert.equal(first.errorToken, 1);
+
+  // 重复上报同一错误任务：错误数仍为 1，不产生新边沿。
+  const repeated = mergeTaskSnapshot(state, 1, [
+    { threadId: "err", title: "失败", status: "error" },
+  ]);
+  assert.equal(repeated.errorToken, 1);
+
+  // 错误消失后再新增错误：重新从 0 → >0，边沿再次递增。
+  mergeTaskSnapshot(state, 1, [
+    { threadId: "err", title: "失败", status: "completed" },
+  ]);
+  const again = mergeTaskSnapshot(state, 1, [
+    { threadId: "err2", title: "再次失败", status: "error" },
+  ]);
+  assert.equal(again.errorToken, 2);
+  assert.equal(again.errorCount, 1);
+  assert.equal(again.completionToken, 1);
+});
+
+test("完成边沿记录时间戳：持续 completed 不重置，回到 running 后清除", () => {
+  const originalNow = Date.now;
+  let now = 2_000_000;
+  Date.now = () => now;
+  try {
+    const state = createTaskBridgeState();
+    // 首次出现 completed（历史快照）不记录，避免主窗口最小化后拉起陈旧完成气泡。
+    mergeTaskSnapshot(state, 1, [
+      { threadId: "old", title: "历史", status: "completed" },
+    ]);
+    assert.equal(state.completedAt.has("old"), false);
+
+    mergeTaskSnapshot(state, 1, [{ threadId: "run", title: "运行", status: "running" }]);
+    now += 10;
+    mergeTaskSnapshot(state, 1, [{ threadId: "run", title: "运行", status: "completed" }]);
+    assert.equal(state.completedAt.get("run"), now);
+
+    // 持续上报 completed：时间戳保持第一次完成时刻，气泡的 1.5s 不会被续期。
+    now += 700;
+    mergeTaskSnapshot(state, 1, [{ threadId: "run", title: "运行", status: "completed" }]);
+    assert.equal(state.completedAt.get("run"), now - 700);
+
+    // 重新运行：清除完成标记，再次完成时重新计时。
+    now += 10;
+    mergeTaskSnapshot(state, 1, [{ threadId: "run", title: "运行", status: "running" }]);
+    assert.equal(state.completedAt.has("run"), false);
+    now += 10;
+    mergeTaskSnapshot(state, 1, [{ threadId: "run", title: "运行", status: "completed" }]);
+    assert.equal(state.completedAt.get("run"), now);
+  } finally {
+    Date.now = originalNow;
+  }
+});
+
+test("任务消失或被 dismiss 时清理完成时间戳", () => {
+  const state = createTaskBridgeState();
+  mergeTaskSnapshot(state, 1, [{ threadId: "a", title: "任务", status: "running" }]);
+  mergeTaskSnapshot(state, 1, [{ threadId: "a", title: "任务", status: "completed" }]);
+  assert.equal(state.completedAt.has("a"), true);
+
+  dismissTask(state, "a");
+  assert.equal(state.completedAt.has("a"), false);
+
+  // 再次完成后随窗口销毁被移除：时间戳同步清理，不残留到下一次任务出现。
+  mergeTaskSnapshot(state, 1, [{ threadId: "a", title: "任务", status: "running" }]);
+  mergeTaskSnapshot(state, 1, [{ threadId: "a", title: "任务", status: "completed" }]);
+  assert.equal(state.completedAt.has("a"), true);
+  removeTaskSender(state, 1);
+  assert.equal(state.completedAt.has("a"), false);
 });

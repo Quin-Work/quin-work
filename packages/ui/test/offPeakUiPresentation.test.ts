@@ -8,6 +8,7 @@ import {
   resolveOffPeakStatusFooter,
   shouldShowOffPeakModelSelectionIssue,
 } from "@/settings/offPeakUiPresentation.js";
+import { readStylesSource } from "./helpers/stylesSource.js";
 
 const remainingWaitMessages: Record<string, string> = {
   "offPeak.create.remaining.hoursMinutes": "{hours} 小时 {minutes} 分钟",
@@ -50,10 +51,7 @@ const offPeakEditViewSource = readFileSync(
   new URL("../src/settings/OffPeakEditView.tsx", import.meta.url),
   "utf8",
 );
-const stylesSource = readFileSync(
-  new URL("../src/styles.css", import.meta.url),
-  "utf8",
-);
+const stylesSource = readStylesSource();
 describe("resolveLocalizedOffPeakCreateTitle", () => {
   it("updates an untouched localized default when the locale changes", () => {
     expect(

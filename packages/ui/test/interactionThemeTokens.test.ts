@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readStylesSource } from "./helpers/stylesSource.js";
 
-const styles = readFileSync("packages/ui/src/styles.css", "utf8");
+const styles = readStylesSource();
 
 describe("blocking interaction theme tokens", () => {
   it("defines Ask blue and confirmation green semantics for every supported theme", () => {

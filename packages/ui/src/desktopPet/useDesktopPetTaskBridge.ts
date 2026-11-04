@@ -256,13 +256,21 @@ export function useDesktopPetTaskBridge(options: {
   const platform = usePlatform();
 
   // 气泡/菜单是独立窗口，无法直接读主窗口的 localStorage 主题；
-  // 这里监听 <html> 的 dark class 变化，把解析后的主题同步给主进程。
+  // 这里监听 <html> 的皮肤 class 变化，把完整皮肤名（而非二值深浅色）同步给主进程。
   useEffect(() => {
     const desktopPet = platform.desktopPet;
     if (!desktopPet?.syncTheme) return;
     const sync = () => {
-      const isDark = document.documentElement.classList.contains("dark");
-      desktopPet.syncTheme?.(isDark ? "dark" : "light");
+      const classes = document.documentElement.classList;
+      // 皮肤 class 优先；两者都缺失时回落到 .dark 判断，兼容旧主题实现。
+      const theme = classes.contains("theme-zai-light")
+        ? "zai-light"
+        : classes.contains("theme-zai-dark")
+          ? "zai-dark"
+          : classes.contains("dark")
+            ? "dark"
+            : "light";
+      desktopPet.syncTheme?.(theme);
     };
     sync();
     const observer = new MutationObserver(sync);

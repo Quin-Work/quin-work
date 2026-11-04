@@ -1,49 +1,146 @@
-import { useEffect, useRef, useState } from "react";
-import type { DesktopPetState } from "@quin/shared";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  PET_ANIMATIONS,
-  imageReady,
-  type PetAnimationKey,
-  type PetAnimationMeta,
-} from "./petAnimations.js";
+  PET_ATLAS_CELL_HEIGHT,
+  PET_ATLAS_CELL_WIDTH,
+  atlasRowForKey,
+  type DesktopPetState,
+  type PetAtlasRowKey,
+} from "@quin/shared";
+import { PetAtlasPlayer } from "./PetAtlasPlayer.js";
+import { useLookDirection } from "./useLookDirection.js";
 import { usePetDrag } from "./usePetDrag.js";
 import { createPetStateMachine } from "./usePetStateMachine.js";
 
-/** 无交互 10 分钟后请求走动，60 分钟后请求入睡。 */
-const WALK_IDLE_MS = 10 * 60_000;
-const SLEEP_IDLE_MS = 60 * 60_000;
-
-/** celebrate 素材在窗口中的视觉下移补偿（素材内 14 / 240 px）。 */
-const CELEBRATE_TRANSFORM = "translateY(5.83%)";
-
-/** 宠物图片在透明窗口内居中，占窗口 62.5%（1 / 1.6），四周留白。 */
+/** 宠物在正方形透明窗口内占 62.5%（1 / 1.6）高度，四周留白。 */
 const PET_VIEW_RATIO = 1 / 1.6;
-const PET_VIEW_OFFSET = (1 - PET_VIEW_RATIO) / 2;
-const PET_VIEW_STYLE = {
-  position: "absolute" as const,
-  left: `${PET_VIEW_OFFSET * 100}%`,
-  top: `${PET_VIEW_OFFSET * 100}%`,
-  width: `${PET_VIEW_RATIO * 100}%`,
-  height: `${PET_VIEW_RATIO * 100}%`,
-  objectFit: "contain" as const,
-  pointerEvents: "none" as const,
+
+/** sleeping 行（图集第 11 行）alpha 包络上沿：源像素 26 / 单元格高 208。 */
+const SLEEPING_HEAD_TOP_RATIO = 26 / PET_ATLAS_CELL_HEIGHT;
+/** 主进程 setShape 裁剪用的可见包络上沿：源像素 8 / 单元格高 208。 */
+const VISIBLE_ENVELOPE_TOP_RATIO = 8 / PET_ATLAS_CELL_HEIGHT;
+/** zzz 单枚「z」从头顶浮到可见上沿的一个周期。 */
+const ZZZ_RISE_DURATION_MS = 2400;
+
+/** 允许在 style 里写 CSS 自定义属性的类型（用于给关键帧传透明度峰值与浮升距离）。 */
+type ZzzGlyphStyle = CSSProperties & {
+  "--zzz-peak"?: number;
+  "--zzz-rise"?: string;
 };
 
+/** 三枚 z 的相对水平位置、字号比例、透明度峰值与动画延迟。 */
+const ZZZ_GLYPHS = [
+  { left: "4%", scale: 0.58, peak: 0.85, delayRatio: 0 },
+  { left: "34%", scale: 0.76, peak: 0.6, delayRatio: 1 / 3 },
+  { left: "64%", scale: 0.96, peak: 0.4, delayRatio: 2 / 3 },
+] as const;
+
 /**
- * 桌宠渲染舞台：把状态机输出的动画键映射到 <img> / canvas，
+ * 睡眠提示：在「宠物头顶」与「窗口可见上沿」之间的空白带里渲染三枚上浮的 z。
+ *
+ * 纯 DOM + CSS，不引入图片资源；水平居中略偏右，模拟从头顶飘出的感觉。
+ * 整块 `pointer-events: none`，不遮挡热区与拖拽。
+ * 可见上沿由主进程 setShape 按包络裁剪，越界的部分会被直接切掉，
+ * 因此容器严格落在这条窄带内（睡眠行头顶 y≈26，包络上沿 y=8，源像素）。
+ */
+function SleepingZzz({
+  cellHeight,
+  padding,
+  reducedMotion,
+}: {
+  /** 宠物单元格在窗口内的显示高度（px）。 */
+  cellHeight: number;
+  /** 正方形窗口上下透明边距（px），单元格垂直居中。 */
+  padding: number;
+  reducedMotion: boolean;
+}) {
+  // +1px 内缩：避开 setShape 与渲染层的取整误差，保证最上方不被裁掉。
+  const bandTop = padding + cellHeight * VISIBLE_ENVELOPE_TOP_RATIO + 1;
+  const headTop = padding + cellHeight * SLEEPING_HEAD_TOP_RATIO;
+  // 小窗口/小倍率下这条带可能只有几像素，兜住最小高度避免字号为负。
+  const bandHeight = Math.max(6, headTop - bandTop);
+
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        position: "absolute",
+        top: bandTop,
+        left: "50%",
+        // 宽度按单元格高度缩放，跟随用户调整的宠物大小。
+        width: cellHeight * 0.34,
+        height: bandHeight,
+        // 负向平移让整簇略偏右，像从头顶右侧冒出来。
+        transform: "translateX(-8%)",
+        pointerEvents: "none",
+        color: "var(--color-foreground, #3f3f46)",
+      }}
+    >
+      {ZZZ_GLYPHS.map((glyph) => {
+        const fontSize = Math.max(5, bandHeight * glyph.scale);
+        const style: ZzzGlyphStyle = {
+          position: "absolute",
+          bottom: 0,
+          left: glyph.left,
+          fontSize,
+          lineHeight: 1,
+          fontWeight: 600,
+          fontFamily: "system-ui, sans-serif",
+          // 浅色墙纸下深色 z 清晰，深色墙纸下靠白色描边保底可见。
+          textShadow:
+            "0 0 2px rgba(255, 255, 255, 0.9), 0 0 5px rgba(255, 255, 255, 0.5)",
+        };
+        if (reducedMotion) {
+          // 减少动态效果：静态三枚 z，仅保留大小与透明度层次。
+          style.opacity = glyph.peak;
+        } else {
+          style.opacity = 0;
+          style["--zzz-peak"] = glyph.peak;
+          // 浮到可见带上沿附近淡出；距离按字号扣掉，避免顶部被裁掉。
+          style["--zzz-rise"] = `-${Math.max(2, bandHeight - fontSize)}px`;
+          style.animation = `quin-pet-zzz-rise ${ZZZ_RISE_DURATION_MS}ms ease-out ${Math.round(
+            ZZZ_RISE_DURATION_MS * glyph.delayRatio,
+          )}ms infinite`;
+        }
+        return (
+          <span key={glyph.left} style={style}>
+            z
+          </span>
+        );
+      })}
+      {reducedMotion ? null : (
+        <style>{`@keyframes quin-pet-zzz-rise{0%{transform:translateY(0);opacity:0}25%{opacity:var(--zzz-peak,0.8)}70%{opacity:var(--zzz-peak,0.8)}100%{transform:translateY(var(--zzz-rise,-6px));opacity:0}}`}</style>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 桌宠渲染舞台：把状态机输出的图集行键交给 <PetAtlasPlayer>，
  * 并把任务状态、reduced-motion 与空闲计时接入状态机。
  */
 export function PetStage() {
-  const [animation, setAnimation] = useState<PetAnimationKey>("idle-standing");
-  const [playToken, setPlayToken] = useState(0);
+  const [rowKey, setRowKey] = useState<PetAtlasRowKey>("idle");
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const machineRef = useRef<ReturnType<typeof createPetStateMachine> | null>(null);
-  const walkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** 播放请求序号：素材解码是异步的，用它保证只有最新请求能落地。 */
-  const playRequestRef = useRef(0);
+  const machineRef = useRef<ReturnType<typeof createPetStateMachine> | null>(
+    null,
+  );
+  // 舞台根节点引用：观察器以它的实际宽度为准重算宠物显示尺寸。
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  // 舞台宽度：主进程 setBounds 改窗口尺寸时不会触发 React 更新，
+  // 必须把宽度放进 state 才能驱动重渲染（否则只有鼠标交互偶然触发重算才刷新）。
+  const [stageWidth, setStageWidth] = useState(() => window.innerWidth);
+
+  // 图集加载失败统一走主进程的 assetError 通道；保持引用稳定，避免播放器重复预加载。
+  const handleAssetError = useCallback(() => {
+    window.desktopPet.assetError();
+  }, []);
+
+  // 把播放器当前图集单元上报给主进程，用于按「行+列」查热区。
+  const handleFrameChange = useCallback((row: number, col: number) => {
+    window.desktopPet.hitTestCell(row, col);
+  }, []);
 
   // 系统“减少动态效果”偏好变化时同步给状态机。
   useEffect(() => {
@@ -56,28 +153,35 @@ export function PetStage() {
     return () => media.removeEventListener("change", onChange);
   }, []);
 
+  // 跟随窗口尺寸：拖动设置页滑块时主进程只调 setBounds，不触发 React 状态变化，
+  // 因此用 ResizeObserver 观察根节点宽度并写入 state，尺寸一变立即重算显示尺寸。
+  useEffect(() => {
+    const element = stageRef.current;
+    if (!element) return;
+    const sync = () => {
+      // clientWidth 在极端首帧可能为 0，此时回落到窗口宽度，避免算出 0 尺寸。
+      setStageWidth(element.clientWidth || window.innerWidth);
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(element);
+    // 观察器首次回调前先同步一次，保证挂载后立刻与窗口尺寸对齐。
+    sync();
+    return () => observer.disconnect();
+  }, []);
+
   // 创建状态机：先取引导状态，再订阅任务状态并启动。
   useEffect(() => {
     let active = true;
     let machine: ReturnType<typeof createPetStateMachine> | null = null;
     let offState: (() => void) | null = null;
+    let offWalkDirection: (() => void) | null = null;
+    let offWalkRejected: (() => void) | null = null;
+    let offIdleTrigger: (() => void) | null = null;
 
-    const play = async (key: PetAnimationKey) => {
-      const request = ++playRequestRef.current;
-      try {
-        await imageReady(PET_ANIMATIONS[key].src);
-      } catch {
-        // 素材加载失败只上报，不阻塞状态机计时，避免窗口永久卡住。
-        if (active && request === playRequestRef.current) window.desktopPet.assetError();
-        return;
-      }
-      // 解码期间可能已发起更新的播放请求，旧请求完成后不得覆盖最新动画。
-      if (!active || request !== playRequestRef.current) return;
-      setAnimation(key);
-      setPlayToken((token) => token + 1);
-      window.desktopPet.hitTestFrame(key, 0);
-      // WebP 切帧后透明区域可能残留上一帧的低 alpha 像素，主动请求重绘清除残影。
-      window.desktopPet.requestRedraw();
+    const play = async (key: PetAtlasRowKey) => {
+      // 图集是单张静态图，切换行不再需要解码等待；保留函数签名让状态机顺序不变。
+      if (!active) return;
+      setRowKey(key);
     };
 
     const start = async () => {
@@ -94,17 +198,42 @@ export function PetStage() {
           onPlay: play,
           onIntroComplete: (generation, skipped) =>
             window.desktopPet.completeIntro(generation, skipped),
-          onSleepPhase: (generation, phase) => window.desktopPet.sleepPhase(generation, phase),
-          onSleepEnded: (generation) => window.desktopPet.sleepEnded(generation),
+          onSleepPhase: (generation, phase) =>
+            window.desktopPet.sleepPhase(generation, phase),
+          onSleepEnded: (generation) =>
+            window.desktopPet.sleepEnded(generation),
         },
         {
           introCompleted: bootState.introCompleted,
-          reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches,
         },
       );
       machineRef.current = machine;
       offState = window.desktopPet.onState((state: DesktopPetState) => {
-        machine?.notifyTaskState(state.taskRunningCount, state.taskCompletionToken);
+        machine?.notifyTaskState(
+          state.taskRunningCount,
+          state.taskCompletionToken,
+          state.dndActive,
+          state.attentionCount ?? 0,
+          state.taskErrorToken ?? 0,
+        );
+      });
+      // 主进程平移碰到工作区边界时反向：只切换行走行，不重置走动时长。
+      offWalkDirection = window.desktopPet.onWalkDirectionChanged((payload) => {
+        machine?.updateWalkDirection(payload.direction);
+      });
+      // 设置关闭走动：主进程拒绝/终止平移后通知渲染层，立即回到站立 idle。
+      offWalkRejected = window.desktopPet.onWalkRejected(() => {
+        machine?.rejectWalk();
+      });
+      // 系统级空闲由主进程判定后下发：渲染层只负责把请求交给状态机裁决。
+      offIdleTrigger = window.desktopPet.onIdleTrigger((trigger) => {
+        if (trigger.action === "walk") {
+          machine?.requestWalk(trigger.direction ?? "right");
+          return;
+        }
+        machine?.requestSleep();
       });
       machine.boot();
     };
@@ -113,63 +242,21 @@ export function PetStage() {
     return () => {
       active = false;
       offState?.();
+      offWalkDirection?.();
+      offWalkRejected?.();
+      offIdleTrigger?.();
       machine?.dispose();
       machineRef.current = null;
     };
   }, []);
 
-  // 空闲计时只负责发出请求，具体能否走动/入睡由状态机按优先级裁决。
+  // 本地不再维护走动/睡眠计时器：系统级空闲由主进程 16ms 轮询统一判定，
+  // 避免「系统判定 + 本地计时」双重触发。这里只把宠物上的点击上报为一次活动。
   useEffect(() => {
-    const resetIdle = () => {
-      if (walkTimerRef.current) clearTimeout(walkTimerRef.current);
-      if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
-      walkTimerRef.current = setTimeout(() => machineRef.current?.requestWalk(), WALK_IDLE_MS);
-      sleepTimerRef.current = setTimeout(() => machineRef.current?.requestSleep(), SLEEP_IDLE_MS);
-    };
-    resetIdle();
-    window.addEventListener("pointerdown", resetIdle);
-    return () => {
-      window.removeEventListener("pointerdown", resetIdle);
-      if (walkTimerRef.current) clearTimeout(walkTimerRef.current);
-      if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
-    };
+    const reportActivity = () => window.desktopPet.reportActivity();
+    window.addEventListener("pointerdown", reportActivity);
+    return () => window.removeEventListener("pointerdown", reportActivity);
   }, []);
-
-  // 按素材真实时长把当前帧号上报给主进程，供 celebrate 等逐帧身体热区使用。
-  useEffect(() => {
-    if (reducedMotion) {
-      window.desktopPet.hitTestFrame(animation, 0);
-      return;
-    }
-    const meta = PET_ANIMATIONS[animation];
-    const frameDurationMs = meta.durationMs / meta.frames;
-    const startedAt = performance.now();
-    let frameIndex = 0;
-    let frameHandle = 0;
-    let cancelled = false;
-
-    const tick = () => {
-      if (cancelled) return;
-      const elapsed = performance.now() - startedAt;
-      let nextFrame = Math.floor(elapsed / frameDurationMs);
-      nextFrame = meta.loop
-        ? nextFrame % meta.frames
-        : Math.min(nextFrame, meta.frames - 1);
-      if (nextFrame !== frameIndex) {
-        frameIndex = nextFrame;
-        window.desktopPet.hitTestFrame(animation, frameIndex);
-      }
-      if (meta.loop || elapsed < meta.durationMs) {
-        frameHandle = requestAnimationFrame(tick);
-      }
-    };
-    frameHandle = requestAnimationFrame(tick);
-
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(frameHandle);
-    };
-  }, [animation, playToken, reducedMotion]);
 
   // 拖拽与右键菜单：拖动时窗口跟随指针移动，右键由主进程弹出原生菜单窗口。
   const drag = usePetDrag({
@@ -177,18 +264,36 @@ export function PetStage() {
     onOpenMenu: () => window.desktopPet.openMenu(),
   });
 
-  const meta = PET_ANIMATIONS[animation];
-  const transform = animation === "celebrate" ? CELEBRATE_TRANSFORM : undefined;
+  // 视线只在 idle 生效：视线行（9/10）的身体与 idle 首帧逐像素一致，
+  // 若在 waiting/sleeping 期间也启用，鼠标一动宠物姿态就会从「等审批/睡眠」
+  // 跳回 idle 站姿，与当前状态语义冲突。动作行同理保持各自姿态。
+  const lookActive = rowKey === "idle";
+  const lookCell = useLookDirection(lookActive);
+  const baseSpec = atlasRowForKey(rowKey);
+  // 视线行 9/10 的身体与 idle 首帧一致、只移动瞳孔；有方向时整格切到视线行。
+  const lookSpec = lookCell
+    ? atlasRowForKey(lookCell.row === 10 ? "look-180" : "look-000")
+    : null;
+  const spec = lookSpec ?? baseSpec;
+  // 播放器只在静态行（视线行）使用该列；null 表示回落到正面。
+  const lookCol = lookSpec ? lookCell?.col ?? null : null;
+  // 窗口为正方形；单元格按 192:208 等比换算，使高度占窗口 62.5%。
+  const displayWidth = Math.round(
+    (stageWidth * PET_VIEW_RATIO * PET_ATLAS_CELL_WIDTH) / PET_ATLAS_CELL_HEIGHT,
+  );
 
   return (
     <div
+      ref={stageRef}
       style={{
         position: "relative",
         width: "100%",
         height: "100%",
         backgroundColor: "transparent",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
         transform: drag.dragging ? "scale(0.7)" : undefined,
-        transformOrigin: "center 55%",
         transition: "transform 120ms ease-out",
       }}
       onPointerDown={drag.onPointerDown}
@@ -198,138 +303,23 @@ export function PetStage() {
       onLostPointerCapture={drag.onLostPointerCapture}
       onContextMenu={drag.onContextMenu}
     >
-      <PetCanvas
-        key={`${animation}-${playToken}`}
-        meta={meta}
+      <PetAtlasPlayer
+        row={spec}
+        lookCol={lookCol}
+        displayWidth={displayWidth}
         reducedMotion={reducedMotion}
-        transform={transform}
+        onAssetError={handleAssetError}
+        onFrameChange={handleFrameChange}
       />
+      {/* 睡眠提示只在 sleeping 行挂载，醒来即卸载，避免残留。 */}
+      {rowKey === "sleeping" ? (
+        <SleepingZzz
+          cellHeight={stageWidth * PET_VIEW_RATIO}
+          padding={(stageWidth * (1 - PET_VIEW_RATIO)) / 2}
+          reducedMotion={reducedMotion}
+        />
+      ) : null}
       <style>{`html,body,#root{width:100%;height:100%;margin:0;overflow:hidden;background:transparent}`}</style>
     </div>
-  );
-}
-
-interface DecodedFrame {
-  image: CanvasImageSource & { close(): void };
-}
-
-interface ImageDecoderLike {
-  tracks: {
-    ready: Promise<void>;
-    selectedTrack: { frameCount: number } | null;
-  };
-  decode(options: { frameIndex: number }): Promise<DecodedFrame>;
-  close(): void;
-}
-
-type ImageDecoderConstructor = new (init: { data: ArrayBuffer; type: string }) => ImageDecoderLike;
-
-/**
- * 用 canvas 逐帧播放 WebP 动画。
- *
- * 透明窗口里直接播放 <img> 动图时，WebP 帧切换可能让上一帧的低 alpha 像素
- * 残留在 DWM 合成层，形成宠物旁边的小暗块。canvas 每帧显式 clearRect 后
- * 再 drawImage，透明区域由我们自己清空；同时逐帧上报热区，命中更精确。
- */
-function PetCanvas({
-  meta,
-  reducedMotion,
-  transform,
-}: {
-  meta: PetAnimationMeta;
-  reducedMotion: boolean;
-  transform?: string;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [fallbackSrc, setFallbackSrc] = useState<string | null>(null);
-
-  useEffect(() => {
-    const canvas = ref.current;
-    const context = canvas?.getContext("2d", { alpha: true });
-    if (!canvas || !context) return;
-    const Decoder = (
-      window as unknown as { ImageDecoder?: ImageDecoderConstructor }
-    ).ImageDecoder;
-    if (!Decoder) {
-      // 旧运行时没有 WebCodecs 时回退到静态首帧，避免整只宠物消失。
-      setFallbackSrc(meta.src);
-      return;
-    }
-
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let decoder: ImageDecoderLike | null = null;
-
-    const run = async () => {
-      try {
-        const response = await fetch(meta.src);
-        if (!response.ok) throw new Error(`pet asset fetch failed: ${meta.src}`);
-        const data = await response.arrayBuffer();
-        decoder = new Decoder({ data, type: "image/webp" });
-        await decoder.tracks.ready;
-        const frameCount = Math.max(1, decoder.tracks.selectedTrack?.frameCount ?? 1);
-        let frame = 0;
-
-        const draw = async () => {
-          if (cancelled || !decoder) return;
-          try {
-            const decoded = await decoder.decode({ frameIndex: frame });
-            if (cancelled) {
-              decoded.image.close();
-              return;
-            }
-            context.clearRect(0, 0, canvas.width, canvas.height);
-            context.drawImage(decoded.image, 0, 0, canvas.width, canvas.height);
-            decoded.image.close();
-            window.desktopPet.hitTestFrame(meta.key, frame);
-            window.desktopPet.requestRedraw();
-          } catch {
-            return;
-          }
-          if (reducedMotion) return;
-          frame += 1;
-          if (!meta.loop && frame >= frameCount) return;
-          frame %= frameCount;
-          timer = setTimeout(() => {
-            void draw();
-          }, 1000 / 24);
-        };
-
-        void draw();
-      } catch {
-        if (!cancelled) window.desktopPet.assetError();
-      }
-    };
-
-    void run();
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-      decoder?.close();
-    };
-  }, [meta, reducedMotion]);
-
-  if (fallbackSrc) {
-    return (
-      <img
-        src={fallbackSrc}
-        alt=""
-        draggable={false}
-        onError={() => window.desktopPet.assetError()}
-        style={{ ...PET_VIEW_STYLE, transform }}
-      />
-    );
-  }
-
-  return (
-    <canvas
-      ref={ref}
-      width={240}
-      height={240}
-      style={{
-        ...PET_VIEW_STYLE,
-        transform,
-      }}
-    />
   );
 }

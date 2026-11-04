@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readStylesSource } from "./helpers/stylesSource.js";
 
-const styles = readFileSync("packages/ui/src/styles.css", "utf8");
+const styles = readStylesSource();
 const codeViewerSource = readFileSync(
   "packages/ui/src/components/ui/code-viewer.tsx",
   "utf8",

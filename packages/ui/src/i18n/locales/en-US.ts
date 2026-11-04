@@ -2975,6 +2975,13 @@ const enUS: Record<string, string> = {
     "Turn off to hide the pet window and task popup. You can re-enable it here anytime.",
   "settings.desktopPet.unavailable":
     "The desktop pet is unavailable in this session. Restart the app to try again.",
+  "settings.desktopPet.size": "Size",
+  "settings.desktopPet.sizeDescription":
+    "Adjusts the floating pet's size only; the dynamic island is unaffected.",
+  "settings.desktopPet.sizeValue": "{value}%",
+  "settings.desktopPet.walkEnabled": "Let the pet walk around",
+  "settings.desktopPet.walkEnabledDescription":
+    "When off, the pet stays where it is and no longer wanders on its own.",
   "settings.locale": "Language",
   "settings.localeDescription": "Choose the display language used by the application UI.",
   "settings.terminalProfile": "Inherit system terminal profile",

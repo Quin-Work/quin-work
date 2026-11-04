@@ -44,6 +44,9 @@ export {
   appSettingsOccupationEnum,
   appSettingsPatchSchema,
   appSettingsSchema,
+  DESKTOP_PET_SCALE_DEFAULT,
+  DESKTOP_PET_SCALE_MAX,
+  DESKTOP_PET_SCALE_MIN,
   localeSchema,
   postUpdateReleaseNotesPayloadSchema,
 } from "./validationAppSettings.js";

@@ -417,3 +417,10 @@ export {
 export * from "./request-security-edition/verification-policy.js";
 
 export * from "./desktop-pet.js";
+export * from "./desktop-pet-atlas.js";
+export {
+  DESKTOP_PET_PERCENT_MAX,
+  DESKTOP_PET_PERCENT_MIN,
+  desktopPetPercentToScale,
+  desktopPetScaleToPercent,
+} from "./desktopPetScale.js";

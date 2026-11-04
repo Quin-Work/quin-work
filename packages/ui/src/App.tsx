@@ -926,6 +926,14 @@ export function App({
     },
     [openSettingsTab],
   );
+  // 桌宠右键菜单「设置…」：主进程指定分区打开设置页；分区值会经
+  // consumePendingSettingsSection / 意图事件做白名单校验，未知值回落「通用」。
+  useEffect(() => {
+    const dispose = platform.onOpenSettingsSection?.((section) => {
+      handleOpenSettingsSection(section as SettingsSectionId);
+    });
+    return () => dispose?.();
+  }, [handleOpenSettingsSection, platform]);
   const { reloadSessionPending, handleReloadSession } = useWorkspaceSessionReload({
     intl,
     services,

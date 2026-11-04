@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readStylesSource } from "./helpers/stylesSource.js";
 
 const readSource = (path: string) => readFileSync(path, "utf8");
 
@@ -17,7 +18,7 @@ describe("assistant markdown type scale", () => {
     const conversationRowSource = readSource(
       "packages/ui/src/v4/ConversationRowView.tsx",
     );
-    const stylesSource = readSource("packages/ui/src/styles.css");
+    const stylesSource = readStylesSource();
     // 用户输入气泡已拆到 ConversationUserInputBubble，排版断言随组件迁移。
     const userInputBubbleSource = readSource(
       "packages/ui/src/v4/ConversationUserInputBubble.tsx",

@@ -89,6 +89,7 @@ import {
   InternalChannels,
   PlatformChannels,
   formatQuinRendererProcessName,
+  type DesktopPetTheme,
 } from "@quin/shared";
 import { createOAuthCallbackHandler } from "./oauthCallbackBridge.js";
 
@@ -100,6 +101,8 @@ let latestReadyUpdateVersion: string | null = null;
 let latestUpdateState: UpdateStatePayload | null = null;
 let latestPostUpdateReleaseNotes: PostUpdateReleaseNotesPayload | null = null;
 const pendingOpenWorkspacePaths: string[] = [];
+const openSettingsSectionCallbacks = new Set<(section: string) => void>();
+const pendingOpenSettingsSections: string[] = [];
 const shareImportCallbacks = new Set<(payload: { shareCode: string }) => void>();
 const pendingShareImports: { shareCode: string }[] = [];
 const MACOS_WINDOW_CONTROLS_BASE_LEFT_PADDING_PX = 96;
@@ -187,6 +190,19 @@ ipcRenderer.on(PlatformChannels.OpenWorkspacePath, (_event: unknown, path: strin
 
   for (const callback of openWorkspacePathCallbacks) {
     callback(path);
+  }
+});
+
+ipcRenderer.on(PlatformChannels.OpenSettingsSection, (_event: unknown, section: string) => {
+  if (openSettingsSectionCallbacks.size === 0) {
+    // 冷启动时主窗口页面可能尚未完成 React effect 订阅：preload 先缓存这条请求，
+    // 等 UI 注册 onOpenSettingsSection 后立即回放，避免「设置…」导航永久丢失。
+    pendingOpenSettingsSections.push(section);
+    return;
+  }
+
+  for (const callback of openSettingsSectionCallbacks) {
+    callback(section);
   }
 });
 
@@ -436,7 +452,7 @@ const quinBridge = {
       ipcRenderer.on(DesktopPetChannels.StateChanged, listener);
       return () => ipcRenderer.removeListener(DesktopPetChannels.StateChanged, listener);
     },
-    syncTheme: (theme: "light" | "dark") =>
+    syncTheme: (theme: DesktopPetTheme) =>
       ipcRenderer.send(DesktopPetChannels.SyncTheme, theme),
   },
   /** 同步需要 main 进程即时感知的应用设置 */
@@ -668,6 +684,18 @@ const quinBridge = {
     const handler = () => callback();
     ipcRenderer.on(PlatformChannels.OpenTicketsPanel, handler);
     return () => ipcRenderer.removeListener(PlatformChannels.OpenTicketsPanel, handler);
+  },
+  /** 注册 main 进程打开设置页指定分区的回调（桌宠菜单「设置…」），返回 disposer */
+  onOpenSettingsSection: (callback: (section: string) => void): (() => void) => {
+    openSettingsSectionCallbacks.add(callback);
+    // 订阅建立前到达的请求先回放；数组在订阅时清空，避免重复导航。
+    while (pendingOpenSettingsSections.length > 0) {
+      const section = pendingOpenSettingsSections.shift();
+      if (section) {
+        callback(section);
+      }
+    }
+    return () => openSettingsSectionCallbacks.delete(callback);
   },
   /** 注册窗口全屏状态变化回调，返回 disposer */
   onWindowFullscreenChanged: (callback: (isFullscreen: boolean) => void): (() => void) => {

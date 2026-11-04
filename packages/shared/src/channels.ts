@@ -359,6 +359,8 @@ export const PlatformChannels = {
   OpenFeedbackDialog: "quin:open-feedback-dialog",
   /** Main → Renderer：打开我的工单面板 */
   OpenTicketsPanel: "quin:open-tickets-panel",
+  /** Main → Renderer：打开设置页并定位到指定分区（当前用于桌宠菜单的「设置…」） */
+  OpenSettingsSection: "quin:open-settings-section",
   /** Main → Renderer：窗口全屏状态变化 */
   WindowFullscreenChanged: "quin:window-fullscreen-changed",
   /** Renderer → Main：读取窗口最大化状态与系统原生圆角能力 */

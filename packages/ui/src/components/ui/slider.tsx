@@ -39,7 +39,7 @@ function Slider({
       min={min}
       max={max}
       className={cn(
-        "relative flex w-full touch-none items-center select-none data-disabled:opacity-50",
+        "relative flex w-full touch-none cursor-pointer items-center select-none data-disabled:cursor-default data-disabled:opacity-50",
         className,
       )}
       {...props}
@@ -57,7 +57,7 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
-          className="border-primary bg-background block size-3.5 shrink-0 rounded-full border shadow-sm outline-none transition-[color,box-shadow,transform] hover:ring-4 hover:ring-primary/20 focus-visible:ring-2 focus-visible:ring-input-border-focused/30 active:scale-95 disabled:pointer-events-none disabled:opacity-50"
+          className="border-primary bg-background block size-3.5 shrink-0 cursor-grab rounded-full border shadow-sm outline-none transition-[color,box-shadow,transform] hover:ring-4 hover:ring-primary/20 focus-visible:ring-2 focus-visible:ring-input-border-focused/30 active:cursor-grabbing active:scale-95 disabled:pointer-events-none disabled:opacity-50 data-disabled:cursor-default"
         />
       ))}
     </SliderPrimitive.Root>

@@ -2812,6 +2812,12 @@ const zhCN: Record<string, string> = {
   "settings.desktopPet.showDescription":
     "关闭后宠物窗口和任务气泡都会隐藏，随时可以在这里重新开启。",
   "settings.desktopPet.unavailable": "本次会话宠物不可用，重启应用后可重试。",
+  "settings.desktopPet.size": "宠物大小",
+  "settings.desktopPet.sizeDescription": "只调整悬浮宠物的大小，不影响灵动岛。",
+  "settings.desktopPet.sizeValue": "{value}%",
+  "settings.desktopPet.walkEnabled": "允许宠物四处走动",
+  "settings.desktopPet.walkEnabledDescription":
+    "关闭后宠物会一直待在当前位置，不会再自动走动。",
   "settings.locale": "界面语言",
   "settings.localeDescription": "选择应用 UI 的显示语言。",
   "settings.terminalProfile": "继承系统终端 Profile",
