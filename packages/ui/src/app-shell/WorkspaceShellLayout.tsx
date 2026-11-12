@@ -146,6 +146,8 @@ import {
 import type { WorkspaceShellLayoutProps } from "@/app-shell/types.js";
 import { useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
+import type { DraftPluginUiOpenRequest } from "@/plugin-ui/index.js";
+import { usePaneLayoutStore } from "@/v4/paneLayoutStore.js";
 import type { ComposerMentionPrefill } from "@/store/quinSessionStoreTypes.js";
 
 const WEB_REMOTE_CONTROL_MOBILE_QUERY = "(max-width: 767px)";
@@ -486,6 +488,13 @@ export const WorkspaceShellLayout = memo(
     const isOfficeMode = useIsOfficeMode();
     const baseServices = useBaseWorkspaceServices();
     const tabStoreApi = useTabStoreApi();
+    // 插件界面按聚焦 pane 打开：没有 pane 上下文（独立设置窗口）时市场页不能开界面。
+    const pluginUiFocusedPaneId = usePaneLayoutStore((state) => state.focusedPaneId);
+    const handlePluginUiOpenRequest = useCallback(
+      (request: DraftPluginUiOpenRequest) =>
+        useQuinSessionStore.getState().requestPluginUiOpen(request),
+      [],
+    );
     const isLinuxDesktop = Boolean(
       isDesktop && !isMacDesktop && !isWindowsDesktop,
     );
@@ -1835,19 +1844,22 @@ export const WorkspaceShellLayout = memo(
         targetWorkspacePath: string,
         targetWorkspaceIdentity?: string,
         targetWorkspacePurpose?: import("@quin/shared").WorkspacePurpose,
+        options?: { projectId?: string | null },
       ) => {
         showChatMainView();
         handleStartDraftInWorkspace(
           targetWorkspacePath,
           targetWorkspaceIdentity,
           targetWorkspacePurpose,
+          options,
         );
       },
       [handleStartDraftInWorkspace, showChatMainView],
     );
+    // 手机端“项目行新建任务”会把项目归属一并交付；缺省（undefined）沿用已有归属。
     const handleCreateProjectDraft = useCallback(
-      (path: string, identity?: string) =>
-        handleStartDraftInWorkspaceInChat(path, identity, undefined),
+      (path: string, identity?: string, projectId?: string | null) =>
+        handleStartDraftInWorkspaceInChat(path, identity, undefined, { projectId }),
       [handleStartDraftInWorkspaceInChat],
     );
     const activeWorkspacePurpose =
@@ -2484,6 +2496,8 @@ export const WorkspaceShellLayout = memo(
                     <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
                       <div className="mx-auto flex w-full max-w-4xl flex-col px-4 py-4 md:px-6 md:py-6">
                         <PluginStorePage
+                          paneId={pluginUiFocusedPaneId}
+                          onOpenPluginUiRequest={handlePluginUiOpenRequest}
                           isWebRemoteControl={isWebRemoteControlShell}
                           key={`plugin-store:${pluginStoreOpenVersion}`}
                           workspacePath={workspaceAbsPath}
@@ -3074,6 +3088,8 @@ export const WorkspaceShellLayout = memo(
                         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
                           <div className="mx-auto flex w-full max-w-4xl flex-col px-4 py-4 md:px-6 md:py-6">
                             <PluginStorePage
+                          paneId={pluginUiFocusedPaneId}
+                          onOpenPluginUiRequest={handlePluginUiOpenRequest}
                           isWebRemoteControl={isWebRemoteControlShell}
                               key={`plugin-store:${pluginStoreOpenVersion}`}
                               workspacePath={workspaceAbsPath}

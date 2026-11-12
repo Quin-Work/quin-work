@@ -149,6 +149,7 @@ export function createFakeApp(
         return true;
       },
       stopActiveForegroundExecution: () => ({ kind: "idle" }),
+      beginShutdown: () => {},
       updateConfig: (patch) => {
         if ("contextWindow" in patch) {
           runtimeContextWindow = patch.contextWindow ?? 0;

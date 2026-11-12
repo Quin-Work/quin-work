@@ -56,14 +56,16 @@ import {
   type RuntimeMessageEntry,
 } from "../src/agent/message-history.js";
 import { createInMemoryHookRunner } from "../src/hooks/index.js";
+// buildPostCompactReadStateReminderEntries 属于 compact-post-reminders 模块，未从 helpers/index 转出。
+import { buildPostCompactReadStateReminderEntries } from "../src/runtime/helpers/compact-post-reminders.js";
 import {
-  buildPostCompactReadStateReminderEntries,
   buildPostCompactRuntimeEntries,
   selectCompactEntries,
   toTokenUsageInfo,
 } from "../src/runtime/helpers/index.js";
 import { createToolRegistry } from "../src/tool/registry.js";
-import { createReadFileStateKey } from "../src/tool/read-file-state.js";
+// 现行契约：readFileState 每个文件一条记录，键只由文件路径决定（不再按 offset/limit 分行）。
+import { createReadFileStatePathKey } from "../src/tool/read-file-state.js";
 import type { ReadFileStateMap } from "../src/tool/types.js";
 import { estimateCurrentModelInputTokens } from "../src/runtime/methods/compact.js";
 import { MemoryFileSystem } from "./memory-test-utils.js";
@@ -453,13 +455,13 @@ describe("runtime compact helpers", () => {
     const preservedFile = "/tmp/quin-compact-preserved-read/src/current.ts";
     const reminderFile = "/tmp/quin-compact-preserved-read/src/other.ts";
     const readFileState: ReadFileStateMap = new Map();
-    readFileState.set(createReadFileStateKey(preservedFile, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(preservedFile), {
       content: "export const preserved = 1;\n",
       isPartialView: false,
       path: preservedFile,
       readAt: new Date(5_000),
     });
-    readFileState.set(createReadFileStateKey(reminderFile, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(reminderFile), {
       content: "export const reminder = 2;\n",
       isPartialView: false,
       path: reminderFile,
@@ -510,7 +512,7 @@ describe("runtime compact helpers", () => {
   it("uses the file path, not range input JSON, for oversized post-compact read references", () => {
     const largeFile = "/tmp/quin-compact-large-read/src/large.ts";
     const readFileState: ReadFileStateMap = new Map();
-    readFileState.set(createReadFileStateKey(largeFile, 100, 20), {
+    readFileState.set(createReadFileStatePathKey(largeFile), {
       content: "export const large = 1;\n".repeat(100),
       isPartialView: true,
       limit: 20,
@@ -1910,13 +1912,13 @@ describe("AgentRuntime manual compact", () => {
     const writtenFile = "/tmp/quin-runtime-compact-read-state/src/written.ts";
     const planFile = "/tmp/quin-runtime-compact-read-state/docs/superpowers/plans/secret-plan.md";
     const memoryFile = "/Users/dev/.codex/memories/private-note.md";
-    readFileState.set(createReadFileStateKey(smallFile, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(smallFile), {
       content: "export const current = 42;\n",
       isPartialView: false,
       path: smallFile,
       readAt: new Date(4_000),
     });
-    readFileState.set(createReadFileStateKey(rangeFile, 3, 2), {
+    readFileState.set(createReadFileStatePathKey(rangeFile), {
       content: "third line\nfourth line\n",
       isPartialView: false,
       limit: 2,
@@ -1924,26 +1926,26 @@ describe("AgentRuntime manual compact", () => {
       path: rangeFile,
       readAt: new Date(4_500),
     });
-    readFileState.set(createReadFileStateKey(largeFile, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(largeFile), {
       content: "large-content ".repeat(25_000),
       isPartialView: false,
       path: largeFile,
       readAt: new Date(3_000),
     });
-    readFileState.set(createReadFileStateKey(writtenFile, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(writtenFile), {
       content: "do not expose write state",
       isPartialView: false,
       path: writtenFile,
       readAt: new Date(7_000),
       sourceTool: "Write",
     });
-    readFileState.set(createReadFileStateKey(planFile, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(planFile), {
       content: "do not expose plan file",
       isPartialView: false,
       path: planFile,
       readAt: new Date(5_000),
     });
-    readFileState.set(createReadFileStateKey(memoryFile, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(memoryFile), {
       content: "do not expose memory file",
       isPartialView: false,
       path: memoryFile,
@@ -2030,7 +2032,7 @@ describe("AgentRuntime manual compact", () => {
     const readFileState = (runtime as unknown as { readFileState: Map<string, unknown> })
       .readFileState;
     const filePath = "/tmp/quin-runtime-compact-read-state-resume/src/current.ts";
-    readFileState.set(createReadFileStateKey(filePath, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(filePath), {
       content: "export const persisted = 42;\n",
       isPartialView: false,
       path: filePath,
@@ -2084,7 +2086,14 @@ describe("AgentRuntime manual compact", () => {
     const requests: Array<{ messages: Array<{ content: unknown; role: string }> }> = [];
     const planMarker = "E2E_PLAN_FILE_COMPACT_CONTINUITY_MARKER";
     const fileSystemPort = new MemoryFileSystem({
-      "/workspace/project/.quin/plans/plan-sess_runtime-compact-plan-file-reference.md": `1. Preserve ${planMarker}\n2. Continue after compact`,
+      // 计划文件路径由 resolveApprovedPlanFilePath 用 path.join 拼出，MemoryFileSystem
+      // 以传入路径原样作键，因此夹具也必须用 join 构造（Windows 上分隔符不同）。
+      [join(
+        "/workspace/project",
+        ".quin",
+        "plans",
+        "plan-sess_runtime-compact-plan-file-reference.md",
+      )]: `1. Preserve ${planMarker}\n2. Continue after compact`,
     });
     const modelImplementation = {
       async generateText(request: {
@@ -3210,13 +3219,13 @@ describe("AgentRuntime manual compact", () => {
       .readFileState;
     const firstFile = "/tmp/quin-runtime-compact-reminder-persist-fail/src/first.ts";
     const secondFile = "/tmp/quin-runtime-compact-reminder-persist-fail/src/second.ts";
-    readFileState.set(createReadFileStateKey(firstFile, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(firstFile), {
       content: `export const first = "${firstReminderMarker}";\n`,
       isPartialView: false,
       path: firstFile,
       readAt: new Date(6_000),
     });
-    readFileState.set(createReadFileStateKey(secondFile, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(secondFile), {
       content: `export const second = "${secondReminderMarker}";\n`,
       isPartialView: false,
       path: secondFile,
@@ -4091,14 +4100,21 @@ describe("AgentRuntime manual compact", () => {
       .map((call) => call[1])
       .find((context) => context?.event === "compact.auto.skipped");
     expect(mainRequestMaxOutputTokens).toBe(64_000);
+    // 现行口径（src/compact/policy.ts:29-41、95-107）：
+    // - 输出保留固定收敛到至多 PREFLIGHT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS(21K)，
+    //   不再按模型 maxOutputTokens 全额预留，故 effectiveWindow = 128000 - 21000 = 107000；
+    // - 触发线改用 Kimi 85% 比例，threshold = floor(107000 * 0.85) = 90950；
+    // - decision.modelContextBudgetStrategy 恒为 DEFAULT（preflight-v1），入参 legacy 仅作兼容。
     expect(autoCompactLog).toMatchObject({
       maxOutputTokens: 64_000,
-      modelContextBudgetStrategy: "legacy",
-      outputReserveTokens: 64_000,
-      threshold: 51_000,
+      modelContextBudgetStrategy: "preflight-v1",
+      outputReserveTokens: 21_000,
+      threshold: 90_950,
     });
+    // microcompact 阈值 = buildDefaultMicrocompactThreshold(90950)
+    //   = min(floor(90950 * 0.9), 90950 - 2000) = 81855。
     expect(microcompactLog).toMatchObject({
-      thresholdTokens: 45_900,
+      thresholdTokens: 81_855,
     });
   });
 
@@ -4601,7 +4617,7 @@ describe("AgentRuntime manual compact", () => {
     const readFileState = (runtime as unknown as { readFileState: Map<string, unknown> })
       .readFileState;
     const readFilePath = "/tmp/quin-reactive-compact-resume-tail/src/current.ts";
-    readFileState.set(createReadFileStateKey(readFilePath, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(readFilePath), {
       content: "export const reactiveResume = 42;\n",
       isPartialView: false,
       path: readFilePath,
@@ -5549,7 +5565,10 @@ describe("AgentRuntime manual compact", () => {
         riskLevel: "low",
         sideEffectScope: "none",
       },
-      handler: async () => "rapid progress complete",
+      // 夹具说明：Kimi 防抖（src/compact/policy.ts:163-171）只在上下文真正增长越过上次
+      // 压缩后的基线时才允许再次 auto compact，因此每轮工具结果逐步变大，模拟持续的
+      // rapid refill；固定体量的结果会让上下文停在同一水平，永不触发第二次 auto compact。
+      handler: async () => "rapid progress complete ".repeat(30 * targetModelRequests),
     });
 
     const runtime = createTestAgentRuntime(
@@ -5619,7 +5638,8 @@ describe("AgentRuntime manual compact", () => {
       context: {
         consecutiveRapidRefills: 3,
         reason: "compact_rapid_refill_breaker",
-        toolTurnsSinceCompact: 1,
+        // 防抖要求「增长越基线」才再次压缩，第 3 次熔断前多走了一轮工具调用。
+        toolTurnsSinceCompact: 2,
       },
       type: CoreErrorType.ModelContextExceeded,
     });
@@ -5629,7 +5649,7 @@ describe("AgentRuntime manual compact", () => {
       .filter((event) => event.type === SessionEventType.CompactBoundary)
       .map((event) => event.payload as CompactBoundaryPayload);
 
-    expect(targetModelRequests).toBe(4);
+    expect(targetModelRequests).toBe(6);
     expect(compactAttempts).toBe(3);
     expect(compactBoundaries.map((boundary) => boundary.trigger)).toEqual([
       CompactTrigger.Reactive,
@@ -5657,7 +5677,8 @@ describe("AgentRuntime manual compact", () => {
         riskLevel: "low",
         sideEffectScope: "none",
       },
-      handler: async () => "reactive rapid progress complete",
+      // 同上：防抖要求上下文真实增长才能再次 auto compact，因此结果体量随轮次变大。
+      handler: async () => "reactive rapid progress complete ".repeat(30 * targetModelRequests),
     });
 
     const runtime = createTestAgentRuntime(
@@ -5735,7 +5756,8 @@ describe("AgentRuntime manual compact", () => {
       context: {
         consecutiveRapidRefills: 3,
         reason: "compact_rapid_refill_breaker",
-        toolTurnsSinceCompact: 1,
+        // 该序列里第 2、3 次压缩发生在工具批次完成之前，故计数为 0。
+        toolTurnsSinceCompact: 0,
       },
       type: CoreErrorType.ModelContextExceeded,
     });

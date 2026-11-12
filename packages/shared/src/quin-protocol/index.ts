@@ -123,7 +123,26 @@ export const QUIN_PROTOCOL_VERSION = 1 as const;
 export const QUIN_PROTOCOL_V4_WIRE_VERSION = 3 as const;
 export const quinRuntimeCapabilitiesSchema = z.object({
   independentPlanState: z.boolean().optional(),
+  /**
+   * CLI 能按持久化父链给出会话的目录归属（`session/list` 的 `directorySessionId`）。
+   * 只由协商过本能力的 CLI 回报；旧 CLI 缺席 = Host 不得沿父链回溯目录。
+   */
+  sessionDirectorySource: z.boolean().optional(),
 });
+/**
+ * Host 侧能力上报参数。协商必须先于发布：CLI 严格校验本方法参数，
+ * 未经协商就下发的新字段会让旧进程整条请求失败。
+ */
+export const quinRuntimeCapabilitiesParamsSchema = z
+  .object({
+    hostCapabilities: z
+      .object({
+        sessionDirectorySource: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
 export const quinProtocolErrorCodes = {
   sessionUnavailable: -32004,
 } as const;
@@ -1713,6 +1732,8 @@ export const quinDynamicWorkflowModeSchema = z.enum(DYNAMIC_WORKFLOW_MODES);
 
 export const quinSessionCreateParamsSchema = z
   .object({
+    // 附加工作目录不是权限层：只影响环境 prompt 与 skill/agent/命令的发现根。
+    additionalDirectories: z.array(nonEmptyString).max(256).optional(),
     sessionId: nonEmptyString.optional(),
     workspace: quinWorkspaceRefSchema,
     parentSessionId: nonEmptyString.optional(),
@@ -1742,6 +1763,8 @@ export const quinSessionResumeParamsSchema = z
   .object({
     sessionId: nonEmptyString,
     workspace: quinWorkspaceRefSchema.optional(),
+    // attachment 的附加目录随冷恢复一起还原；缺省等价于不追加目录。
+    additionalDirectories: z.array(nonEmptyString).max(256).optional(),
     // 旧 session 尚无 runtime/model_selection entry 时，由同 task 的索引元数据提供迁移 hint。
     thoughtLevel: nonEmptyString.optional(),
     mcpServers: z.array(quinProtocolMcpServerSchema).optional(),
@@ -1859,6 +1882,9 @@ export const quinSessionRequestRuntimePreferencesParamsSchema = z
   .object({
     sessionId: nonEmptyString,
     scope: quinSessionRuntimePreferencesScopeSchema,
+    // CLI 依据持久化父链给出目录归属会话；目标 sessionId 仍保留子会话身份。
+    // 缺席 = Host 按 sessionId 直查，行为与协商前一致。
+    directorySessionId: nonEmptyString.optional(),
   })
   .strict();
 export type QuinSessionRequestRuntimePreferencesParams = z.infer<
@@ -1873,6 +1899,8 @@ export type QuinModelContextBudgetStrategy = z.infer<typeof quinModelContextBudg
 
 export const quinSessionRuntimePreferencesResultSchema = z
   .object({
+    // 附加工作目录由 Host 按 attachment 决议；缺席等价于没有附加目录。
+    additionalDirectories: z.array(nonEmptyString).max(256).optional(),
     nativeSearchEnhancementsEnabled: z.boolean(),
     // 兼容旧 Host：缺席时视作 off，保持完整工具目录的既有行为。
     toolSearchMode: appToolSearchModeSchema.default("off"),
@@ -3913,9 +3941,12 @@ export type QuinAutomationCheckTaskBindingProtocolResult = z.infer<
 >;
 
 export const quinAutomationDeleteParamsSchema = z.object({ automationId: nonEmptyString }).strict();
+export const quinAutomationPauseParamsSchema = z.object({ automationId: nonEmptyString }).strict();
 export type QuinAutomationDeleteProtocolParams = z.infer<typeof quinAutomationDeleteParamsSchema>;
 export const quinAutomationDeleteResultSchema = z.object({ deleted: z.boolean() }).strict();
 export type QuinAutomationDeleteProtocolResult = z.infer<typeof quinAutomationDeleteResultSchema>;
+export const quinAutomationPauseResultSchema = z.object({ paused: z.boolean() }).strict();
+export type QuinAutomationPauseProtocolResult = z.infer<typeof quinAutomationPauseResultSchema>;
 
 // ---- Off-Peak（闲时任务）会话内创建协议----
 // 与 automation 兄弟并列（独立域，禁止互相复用标记/表）。workspace 由 host 端从
@@ -3994,6 +4025,13 @@ export const quinProtocolMethods = {
   sessionResume: "session/resume",
   sessionList: "session/list",
   sessionSubagents: "session/subagents",
+  // Session 运行实例生命周期；不同于 session/stop（停止生成）。
+  sessionLifecycleGetState: "session/lifecycle/getState",
+  sessionLifecycleEnsureReady: "session/lifecycle/ensureReady",
+  sessionLifecycleStop: "session/lifecycle/stop",
+  sessionLifecycleRestart: "session/lifecycle/restart",
+  /** 生命周期快照变更通知（服务端主动推送）。 */
+  sessionLifecycleChanged: "session/lifecycle/changed",
   sessionRequestRuntimePreferences: "session/requestRuntimePreferences",
   subagentsReadRuntimeConfig: "subagents/readRuntimeConfig",
   sessionRead: "session/read",
@@ -4103,6 +4141,7 @@ export const quinProtocolMethods = {
   automationCheckTaskBinding: "automation/checkTaskBinding",
   automationList: "automation/list",
   automationDelete: "automation/delete",
+  automationPause: "automation/pause",
   // Off-Peak 会话内创建：与 automation 兄弟并列的独立方法族。
   offPeakCreate: "offPeak/create",
   offPeakList: "offPeak/list",
@@ -4256,3 +4295,38 @@ export {
   type BotTopicHistoryBatch,
   type BotTopicMessage,
 } from "../bots.js";
+
+// Session 运行实例生命周期；不同于 session/stop（停止生成）。
+export const sessionLifecycleParamsSchema = z.object({ sessionId: z.string().min(1) }).strict();
+export const sessionLifecycleActivationParamsSchema = sessionLifecycleParamsSchema.extend({
+  workspace: quinWorkspaceRefSchema.optional(),
+});
+export const sessionLifecycleStateSchema = z.enum([
+  "unloaded",
+  "starting",
+  "ready",
+  "stopping",
+  "faulted",
+]);
+export const sessionLifecycleOperationSchema = z.enum(["ensureReady", "stop", "restart"]);
+export const sessionLifecycleFailureSchema = z
+  .object({
+    operation: sessionLifecycleOperationSchema,
+    code: z.string(),
+    message: z.string(),
+  })
+  .strict();
+export const sessionLifecycleSnapshotSchema = z
+  .object({
+    sessionId: z.string().min(1),
+    state: sessionLifecycleStateSchema,
+    generation: z.number().int().nonnegative().default(0),
+    revision: z.number().int().nonnegative().default(0),
+    lastError: sessionLifecycleFailureSchema.nullable(),
+  })
+  .strict();
+export const sessionLifecycleResultSchema = z.object({ completed: z.literal(true) }).strict();
+export type SessionLifecycleState = z.infer<typeof sessionLifecycleStateSchema>;
+export type SessionLifecycleOperation = z.infer<typeof sessionLifecycleOperationSchema>;
+export type SessionLifecycleFailure = z.infer<typeof sessionLifecycleFailureSchema>;
+export type SessionLifecycleSnapshot = z.infer<typeof sessionLifecycleSnapshotSchema>;

@@ -96,7 +96,7 @@ describe.skipIf(!nativeE2eEnabled)("native embedded search E2E", () => {
   afterAll(async () => {
     // Bugfix：fixture 初始化失败时 adapter 尚未创建，清理阶段不能覆盖最初的环境错误。
     await Promise.all([adapter?.close(), systemRgAdapter?.close()]);
-    if (fixtureRoot) await rm(fixtureRoot, { recursive: true, force: true });
+    if (fixtureRoot) await rm(fixtureRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   // Bugfix：Windows Git Bash 会串行启动多次原生进程，完整契约用例不能受 Vitest 5 秒单测默认值限制。

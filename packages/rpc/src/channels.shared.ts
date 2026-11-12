@@ -28,6 +28,7 @@ export const enum ResponseType {
   PromiseError = 202,
   PromiseErrorObj = 203,
   EventFire = 204,
+  EventError = 205,
 }
 
 export type IRawResponse =
@@ -50,10 +51,17 @@ export type IRawResponse =
         taskId?: unknown;
         traceId?: unknown;
         retryable?: unknown;
+        profileId?: unknown;
       };
     }
   | { type: ResponseType.PromiseErrorObj; id: number; data: any }
-  | { type: ResponseType.EventFire; id: number; data: any };
+  | { type: ResponseType.EventFire; id: number; data: any }
+  | {
+      // 订阅建立失败。单独成帧，避免错误对象被写进终端等正常事件流。
+      type: ResponseType.EventError;
+      id: number;
+      data: { name: string; message: string; stack?: string[] };
+    };
 
 export type IHandler = (response: IRawResponse) => void;
 

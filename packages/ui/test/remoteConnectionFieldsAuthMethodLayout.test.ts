@@ -91,9 +91,24 @@ describe("RemoteConnectionFields authentication method layout", () => {
     const zhHtml = renderRemoteConnectionFields("zh-CN");
     const enHtml = renderRemoteConnectionFields("en-US");
 
+    // 认证方式现在的结构是「标签 + 分段控件」同一行：分段控件用 w-fit 撑开而不被压缩，
+    // 每个选项固定 whitespace-nowrap（wrap 参数未开），因此中英文长标签都不会折行。
     for (const html of [zhHtml, enHtml]) {
-      expect(html).toContain("sm:grid-cols-[minmax(0,1fr)_12rem]");
+      expect(html).toContain('data-slot="toggle-group"');
+      expect(html).toContain("w-fit max-w-full");
       expect(html).toContain("whitespace-nowrap");
+      expect(html).not.toContain("whitespace-normal");
+      expect(html).toContain('data-testid="ssh-auth-password"');
+      expect(html).toContain('data-testid="ssh-auth-private-key"');
+      // 分段控件通过 aria-labelledby 关联左侧「认证方式」标签，保留可访问名称。
+      expect(html).toContain("aria-labelledby=");
     }
+
+    expect(zhHtml).toContain("认证方式");
+    expect(zhHtml).toContain("密码");
+    expect(zhHtml).toContain("私钥");
+    expect(enHtml).toContain("Authentication method");
+    expect(enHtml).toContain("Password");
+    expect(enHtml).toContain("Private key");
   });
 });

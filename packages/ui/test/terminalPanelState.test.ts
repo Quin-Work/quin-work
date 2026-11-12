@@ -250,14 +250,15 @@ test("手动关闭不变量：无论关掉头、中、尾哪个 tab，活动 tab
   }
 });
 
-test("手动关闭负例：单 tab 与未知 id 都原样返回同一个 state，收面板交给调用方", () => {
+test("手动关闭负例：最后一个 tab 连记录一起删，未知 id 原样返回", () => {
   const single = buildState([{ id: "a", index: 1, workspaceKey: "ws" }]);
   const three = buildState([
     { id: "a", index: 1, workspaceKey: "ws" },
     { id: "b", index: 2, workspaceKey: "ws" },
   ]);
 
-  assert.equal(closeTerminalSession(single, "a"), single);
+  // 最后一个 tab 关闭时要真正销毁 session/workspace 记录，否则重新打开会命中已销毁的 PTY。
+  assert.deepEqual(closeTerminalSession(single, "a"), { sessions: {}, workspaces: {} });
   assert.equal(closeTerminalSession(three, "nope"), three);
 });
 

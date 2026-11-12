@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import { createNodeExecutionAdapter } from "@quin/adapters/exec";
 import { createNodeFileSystemAdapter } from "@quin/adapters/fs";
 import { createJimpImageProcessorAdapter } from "@quin/adapters/image";
-import { AiSdkModelAdapter, AiSdkModelRegistry } from "@quin/adapters/model";
 import { createPopplerPdfDocumentAdapter } from "@quin/adapters/pdf";
 import {
   createInMemorySessionEventStore,
@@ -22,9 +21,20 @@ import {
   createToolCallId,
   createTurnId,
   type ImageProcessorPort,
+  type Model,
   type PdfDocumentPort,
 } from "@quin/contracts";
 import { AgentRuntime } from "@quin/core";
+import {
+  createRegistryModelConfig,
+  createRegistryProviderConfig,
+  ModelConfig,
+  ModelOptionSpecsConfig,
+  ModelPropertiesConfig,
+  parseProviderConfig,
+} from "@quin/provider";
+import { createRuntimeAiSdkModelExecutionConfig } from "../src/model-config.js";
+import { createModelAdapter } from "../src/model-factory.js";
 
 const CHAT_MODEL = {
   providerId: createModelProviderId("pdf-capture"),
@@ -62,7 +72,11 @@ describe("Read PDF provider and cold-resume E2E", () => {
           mode: "yolo",
           modelInputMediaCapabilities: { supportsImages: true, supportsPdf: true },
           modelProviderOptions: { apiFormat: "openai-chat-completions" },
-          modelRef: CHAT_MODEL,
+          modelSelection: {
+            providerId: CHAT_MODEL.providerId,
+            modelId: CHAT_MODEL.modelId,
+            options: { reasoningLevel: "disabled", maxOutputTokens: 4096 },
+          },
           modelStreaming: "off",
           workingDirectory: root,
         },
@@ -71,7 +85,7 @@ describe("Read PDF provider and cold-resume E2E", () => {
           eventStore: createInMemorySessionEventStore(),
           fileSystemPort: createNodeFileSystemAdapter(),
           imageProcessorPort: passthroughImageProcessor,
-          modelAdapter: createChatModelAdapter(capture.baseURL),
+          modelFactory: () => createChatModel(capture.baseURL),
           pdfDocumentPort: deterministicPdfDocument,
           sessionStore,
         },
@@ -103,7 +117,7 @@ describe("Read PDF provider and cold-resume E2E", () => {
       if (!liveStoreClosed) liveStore.close();
       resumedStore?.close();
       await closeServer(capture.server);
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }, 30_000);
 });
@@ -173,7 +187,7 @@ describe.skipIf(!popplerAvailable)("Read PDF Poppler E2E", () => {
       expect(pageDataUrls[0]).not.toBe(pageDataUrls[1]);
     } finally {
       await executionPort.close();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }, 30_000);
 });
@@ -184,25 +198,53 @@ async function commandSucceeds(command: string, args: string[]): Promise<boolean
   });
 }
 
-function createChatModelAdapter(baseURL: string): AiSdkModelAdapter {
+function createChatModel(baseURL: string): Model {
   const providerId = String(CHAT_MODEL.providerId);
   const modelId = String(CHAT_MODEL.modelId);
-  return new AiSdkModelAdapter({
-    registry: new AiSdkModelRegistry({
-      env: {},
-      inputMediaCapabilities: {
-        [`${providerId}/${modelId}`]: { supportsImages: true, supportsPdf: true },
-      },
-      providers: {
-        [providerId]: {
-          apiKey: "pdf-e2e-key",
-          baseURL: `${baseURL}/v1`,
-          kind: "openai-compatible",
-          providerOptions: { apiFormat: "openai-chat-completions" },
-        },
-      },
+  // 适配器不再持有 Registry：模型由宿主按 Provider/Model 配置在调用点创建。
+  const provider = createRegistryProviderConfig(
+    parseProviderConfig({
+      group: "standard-personal",
+      access: { type: "api-key", apiKey: "pdf-e2e-key" },
+      api: { type: "openai-chat-completions", baseUrl: `${baseURL}/v1` },
     }),
-    retry: { maxAttempts: 1 },
+  );
+  const model = createRegistryModelConfig(
+    new ModelConfig({
+      enabled: true,
+      properties: new ModelPropertiesConfig({
+        contextWindow: 200_000,
+        requiresMfjsToolSchema: false,
+        inputFormat: {
+          supportsText: true,
+          supportsImage: true,
+          supportsVideo: false,
+          supportsAudio: false,
+          supportsPdf: true,
+        },
+        outputFormat: { supportsText: true },
+        supportsToolCall: true,
+        supportsJsonSchemaOutput: false,
+        supportsNativeWebSearch: false,
+        supportsMidConversationSystem: false,
+      }),
+      optionSpecs: new ModelOptionSpecsConfig({
+        reasoningLevel: { values: ["disabled"], map: "{}" },
+        maxOutputTokens: { max: 4096, map: "{}" },
+      }),
+    }),
+  );
+  if (!provider.ok || !model.ok) throw new Error("invalid read-pdf fixture");
+  const adapter = createModelAdapter({
+    executionConfig: createRuntimeAiSdkModelExecutionConfig({}, {}),
+    env: {},
+  });
+  return adapter.createModel({
+    providerId,
+    modelId,
+    providerConfig: provider.config,
+    modelConfig: model.config,
+    options: { reasoningLevel: "disabled", maxOutputTokens: 4096 },
   });
 }
 

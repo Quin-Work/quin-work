@@ -91,6 +91,10 @@ describe("bash runtime permission capability", () => {
     ];
 
     for (const command of commands) {
+      // Windows 上 xargs 不参与只读判定（见 src/tool/handlers/bash-readonly-policy-argv.ts:43），
+      // 这里保留 POSIX 语义断言，跳过该条而不是放宽期望。
+      if (process.platform === "win32" && command.startsWith("xargs ")) continue;
+
       expect(isBashInputReadOnly({ command }), command).toBe(true);
       expect(isBashInputConcurrencySafe({ command }), command).toBe(true);
 

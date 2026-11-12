@@ -22,3 +22,4 @@ export {
   SqliteSchemaMigrationChecksumError,
 } from "./legacy.js";
 export type { SqliteSchemaMigration } from "./legacy.js";
+export { SESSION_DATABASE_IDENTITY_MIGRATION, runSessionDatabaseIdentityMigration } from "./legacy.js";

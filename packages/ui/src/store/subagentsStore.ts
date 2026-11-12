@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 子智能体 store 集中维护加载、刷新与跨工作区分发，拆分会打乱刷新顺序。 */
 import { create } from "zustand";
 import {
   normalizeAgentProviderToQuinAgent,
@@ -11,6 +12,7 @@ import type { ISubagentsService } from "@quin/services";
 import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
 import { logger } from "@/logger.js";
 import { getSubagentsContextKey, useSubagentsContextStore } from "@/store/subagentsContextStore.js";
+import { getRemoteWorkspaceServicesForIdentity } from "@/store/remoteWorkspaceSessionStore.js";
 
 interface SubagentsStoreState {
   workspacePath: string | null;
@@ -408,4 +410,23 @@ export async function refreshLoadedSubagentsStoreForWorkspace(params: {
     );
   }
   await Promise.all(refreshes);
+}
+
+
+/** 数据同步推送后刷新该设备上已打开项目的子智能体列表。 */
+export async function refreshSubagentsStoreForRemoteWorkspaces(
+  workspaces: readonly { workspacePath: string; workspaceIdentity?: string | null }[],
+): Promise<void> {
+  await Promise.all(
+    workspaces.map(async ({ workspacePath, workspaceIdentity }) => {
+      const identity = workspaceIdentity?.trim();
+      const services = identity ? getRemoteWorkspaceServicesForIdentity(identity) : null;
+      if (!services) return;
+      await refreshLoadedSubagentsStoreForWorkspace({
+        workspacePath,
+        workspaceIdentity: identity,
+        subagentsService: services.subagentsService,
+      });
+    }),
+  );
 }

@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createNodeFileSystemAdapter } from "@quin/adapters/fs";
-import { AiSdkModelAdapter, AiSdkModelRegistry } from "@quin/adapters/model";
 import {
   createInMemorySessionEventStore,
   createNodeToolArtifactStore,
@@ -17,12 +16,24 @@ import {
   createRootTraceContext,
   createSessionId,
   DefaultRuntimeConfig,
+  type Model,
   type ModelCatalogConfig,
   type ModelRef,
   type PdfDocumentPort,
   type RuntimeModelConfig,
 } from "@quin/contracts";
 import { AgentRuntime } from "@quin/core";
+import {
+  createRegistryModelConfig,
+  createRegistryProviderConfig,
+  ModelConfig,
+  ModelOptionSpecsConfig,
+  ModelPropertiesConfig,
+  parseProviderConfig,
+  ProviderRegistry,
+} from "@quin/provider";
+import { createRuntimeAiSdkModelExecutionConfig } from "../src/model-config.js";
+import { createModelAdapter } from "../src/model-factory.js";
 
 import { createSessionFacade } from "../src/app/session-facade.js";
 
@@ -52,7 +63,11 @@ describe("Read PDF model capability switching E2E", () => {
         mode: "yolo",
         modelInputMediaCapabilities: { supportsImages: true, supportsPdf: true },
         modelProviderOptions: { apiFormat: "openai-chat-completions" },
-        modelRef: PDF_CAPABLE_MODEL,
+        modelSelection: {
+          providerId: PDF_CAPABLE_MODEL.providerId,
+          modelId: PDF_CAPABLE_MODEL.modelId,
+          options: { reasoningLevel: "disabled", maxOutputTokens: 4096 },
+        },
         modelStreaming: "off",
         workingDirectory: root,
       },
@@ -64,7 +79,8 @@ describe("Read PDF model capability switching E2E", () => {
         }),
         eventStore: createInMemorySessionEventStore(),
         fileSystemPort: createNodeFileSystemAdapter(),
-        modelAdapter: createModelSwitchChatAdapter(capture.baseURL),
+        modelFactory: (factoryInput) =>
+          createSwitchModel(factoryInput.selection, capture.baseURL),
         pdfDocumentPort,
         sessionStore,
       },
@@ -99,7 +115,7 @@ describe("Read PDF model capability switching E2E", () => {
       runtime.beginShutdown();
       sessionStore.close();
       await closeServer(capture.server);
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }, 30_000);
 });
@@ -130,6 +146,8 @@ function createModelSwitcher(input: {
       [formatModel(PDF_INCAPABLE_MODEL)]: { supportsImages: true, supportsPdf: false },
     },
   };
+  // 选择解析已改为走 Provider Registry：facade 需要能解析两个模型的 Registry 视图。
+  const providerRegistry = createSwitchRegistry(input.baseURL);
   return createSessionFacade({
     configResult: {
       config: { ...DefaultRuntimeConfig, model: modelConfig, modelCatalog },
@@ -140,6 +158,7 @@ function createModelSwitcher(input: {
     executionPort: {} as never,
     logger: { info() {} } as never,
     loggerFactory: {} as never,
+    providerRegistry,
     modelOverlay: {
       getModelCatalog: () => modelCatalog,
       getModelConfig: () => modelConfig,
@@ -176,31 +195,80 @@ function formatModel(model: ModelRef): string {
   return `${model.providerId}/${model.modelId}`;
 }
 
-function createModelSwitchChatAdapter(baseURL: string): AiSdkModelAdapter {
-  const providerId = String(PROVIDER_ID);
-  return new AiSdkModelAdapter({
-    registry: new AiSdkModelRegistry({
-      env: {},
-      inputMediaCapabilities: {
-        [`${providerId}/${PDF_CAPABLE_MODEL.modelId}`]: {
-          supportsImages: true,
-          supportsPdf: true,
-        },
-        [`${providerId}/${PDF_INCAPABLE_MODEL.modelId}`]: {
-          supportsImages: true,
-          supportsPdf: false,
-        },
+function createSwitchModelConfig(supportsPdf: boolean): ModelConfig {
+  return new ModelConfig({
+    enabled: true,
+    properties: new ModelPropertiesConfig({
+      contextWindow: 200_000,
+      requiresMfjsToolSchema: false,
+      inputFormat: {
+        supportsText: true,
+        supportsImage: true,
+        supportsVideo: false,
+        supportsAudio: false,
+        supportsPdf,
       },
-      providers: {
-        [providerId]: {
-          apiKey: "pdf-model-switch-e2e-key",
-          baseURL: `${baseURL}/v1`,
-          kind: "openai-compatible",
-          providerOptions: { apiFormat: "openai-chat-completions" },
-        },
-      },
+      outputFormat: { supportsText: true },
+      supportsToolCall: true,
+      supportsJsonSchemaOutput: false,
+      supportsNativeWebSearch: false,
+      supportsMidConversationSystem: false,
     }),
-    retry: { maxAttempts: 1 },
+    optionSpecs: new ModelOptionSpecsConfig({
+      reasoningLevel: { values: ["disabled"], map: "{}" },
+      maxOutputTokens: { max: 4096, map: "{}" },
+    }),
+  });
+}
+
+function createSwitchRegistry(baseURL: string): ProviderRegistry {
+  const provider = createRegistryProviderConfig(
+    parseProviderConfig({
+      group: "standard-personal",
+      access: { type: "api-key", apiKey: "pdf-model-switch-e2e-key" },
+      api: { type: "openai-chat-completions", baseUrl: `${baseURL}/v1` },
+    }),
+  );
+  if (!provider.ok) throw new Error("invalid read-pdf model-switch provider fixture");
+  return new ProviderRegistry([
+    {
+      providerId: PROVIDER_ID,
+      config: provider.config,
+      models: [
+        { modelId: PDF_CAPABLE_MODEL.modelId, config: createSwitchModelConfig(true) },
+        { modelId: PDF_INCAPABLE_MODEL.modelId, config: createSwitchModelConfig(false) },
+      ],
+    },
+  ]);
+}
+
+function createSwitchModel(
+  selection: { providerId: ModelRef["providerId"]; modelId: ModelRef["modelId"] },
+  baseURL: string,
+): Model {
+  const providerId = String(selection.providerId);
+  const modelId = String(selection.modelId);
+  // 能力按模型区分：只有 PDF-capable 那个模型声明 supportsPdf，切换后凭据才应回退成文本。
+  const supportsPdf = modelId === String(PDF_CAPABLE_MODEL.modelId);
+  const provider = createRegistryProviderConfig(
+    parseProviderConfig({
+      group: "standard-personal",
+      access: { type: "api-key", apiKey: "pdf-model-switch-e2e-key" },
+      api: { type: "openai-chat-completions", baseUrl: `${baseURL}/v1` },
+    }),
+  );
+  const model = createRegistryModelConfig(createSwitchModelConfig(supportsPdf));
+  if (!provider.ok || !model.ok) throw new Error("invalid read-pdf model-switch fixture");
+  const adapter = createModelAdapter({
+    executionConfig: createRuntimeAiSdkModelExecutionConfig({}, {}),
+    env: {},
+  });
+  return adapter.createModel({
+    providerId,
+    modelId,
+    providerConfig: provider.config,
+    modelConfig: model.config,
+    options: { reasoningLevel: "disabled", maxOutputTokens: 4096 },
   });
 }
 

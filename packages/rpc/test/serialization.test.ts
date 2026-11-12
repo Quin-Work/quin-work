@@ -56,6 +56,28 @@ describe("serialization", () => {
     expect([...result]).toEqual([1, 2, 3, 4]);
   });
 
+  it("should roundtrip Node Buffer as binary, not as a JSON object", () => {
+    // 回归：JSON.stringify 会先调 Buffer.toJSON() 再调 replacer，Buffer 到 replacer 时
+    // 已被展开成 {type:"Buffer",data:[...]}，旧实现因此漏判，归档体积膨胀约 3.6 倍。
+    const original = Buffer.from("gzip-archive-bytes");
+    const result = roundtrip(original);
+    expect(result).toBeInstanceOf(Uint8Array);
+    expect(Buffer.from(result as Uint8Array).toString()).toBe("gzip-archive-bytes");
+    expect(result).not.toHaveProperty("type", "Buffer");
+  });
+
+  it("should keep nested Buffer payloads compact", () => {
+    const payload = Buffer.alloc(64 * 1024, 7);
+    const writer = new BufferWriter();
+    serialize(writer, { archive: payload });
+    // 展开成 data:[...] 时每个字节至少 2 字节文本；base64 约为 4/3 倍，远小于此。
+    expect(writer.buffer.byteLength).toBeLessThan(payload.byteLength * 2);
+
+    const decoded = deserialize(new BufferReader(writer.buffer)) as { archive: Uint8Array };
+    expect(decoded.archive).toBeInstanceOf(Uint8Array);
+    expect(decoded.archive.byteLength).toBe(payload.byteLength);
+  });
+
   it("should roundtrip floats via JSON fallback", () => {
     expect(roundtrip(3.14)).toBeCloseTo(3.14);
   });

@@ -583,7 +583,32 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
     },
   };
 
-  return port;
+  // 关闭 owner：先沿单任务停止链停掉全部未终态子任务（终态先落库），再中止所有在飞 controller。
+  // 失败聚合为 AggregateError，且缓存清空让重试真正重来，而不是永久返回旧 rejection。
+  let closePromise: Promise<void> | undefined;
+  const closePort: NonNullable<SubagentPort["close"]> = () => {
+    closePromise ??= (async () => {
+      const stopped = await Promise.allSettled(
+        Object.values(registry.all())
+          .filter((task) => task.type === "local_agent" && !isTerminalRuntimeTask(task))
+          .map((task) => port.stopTask!(task.taskId)),
+      );
+      for (const controller of abortControllers.values()) {
+        controller.abort(new Error("Session runtime closed"));
+      }
+      abortControllers.clear();
+      const errors = stopped.flatMap((result) =>
+        result.status === "rejected" ? [result.reason] : [],
+      );
+      if (errors.length) throw new AggregateError(errors, "Subagent cleanup failed");
+    })().catch((error: unknown) => {
+      closePromise = undefined;
+      throw error;
+    });
+    return closePromise;
+  };
+
+  return { ...port, close: closePort };
 }
 
 interface SubagentLifecycle {

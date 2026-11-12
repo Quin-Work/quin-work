@@ -165,6 +165,36 @@ describe("WebRemoteControlDialog layout", () => {
     expect(feedbackMocks.error).not.toHaveBeenCalled();
   });
 
+  it("侧栏配对弹窗：手机已连接时不把状态文案挤成一字一行", async () => {
+    // 侧栏手机图标打开的是 web-remote-control/WebRemoteControlDialog（与设置页那份是两个组件）。
+    const { WebRemoteControlDialog: PairingDialog } = await import(
+      "@/web-remote-control/WebRemoteControlDialog.js"
+    );
+    platformMock.getWebRemoteControlStatus.mockResolvedValueOnce({
+      status: "running",
+      sessionId: "sid-1",
+      mobileConnected: true,
+      workspacePath: "/tmp/project",
+      mobileDeviceInfo: { name: "Windows x86_64", platform: "", version: "", updatedAt: 0 },
+    });
+
+    const view = render(
+      createElement(PairingDialog, {
+        open: true,
+        onOpenChange: vi.fn(),
+        workspacePath: "/tmp/project",
+      }),
+    );
+
+    // 回归：手机已连接时多出「拉取手机日志」按钮，文本块曾只有 min-w-0 flex-1，
+    // 被两个 shrink-0 按钮压到每行一两个字（中文表现成一字一行的竖排）。
+    const card = await view.findByTestId("web-remote-control-connection-card");
+    const pullLogs = await view.findByTestId("web-remote-control-pull-mobile-logs");
+    expect(card.innerHTML).toContain("min-w-[min(100%,15rem)]");
+    expect(card.innerHTML).toContain("shrink-0 flex-wrap items-center justify-end gap-2");
+    expect(pullLogs.className).toContain("whitespace-nowrap");
+  });
+
   it("仅在 workspace 与 remoteSessionId 都匹配时复用远控状态", () => {
     expect(
       isSameWebRemoteControlTarget(

@@ -11,7 +11,7 @@ describe("official plugin runtime manifest", () => {
 
   afterEach(async () => {
     process.argv[1] = originalEntrypoint;
-    await Promise.all(cleanups.splice(0).map((root) => rm(root, { force: true, recursive: true })));
+    await Promise.all(cleanups.splice(0).map((root) => rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 })));
   });
 
   it("does not rewrite an unchanged runtime manifest", async () => {
@@ -97,9 +97,9 @@ describe("official plugin runtime manifest", () => {
     const manifest = JSON.parse(contents);
     // 只替换占位符本身，占位符后随的 "/" 保留（Node 在 Windows 上可正常解析混合分隔符）。
     expect(manifest.mcpServers.documents.args.slice(-3)).toEqual([
-      `${root}/dist/server.mjs`,
+      join(root, "dist", "server.mjs"),
       "--flag",
-      `${root}/dist/native.mjs`,
+      join(root, "dist", "native.mjs"),
     ]);
     expect(manifest.mcpServers.documents.args).not.toContain(join(root, "dist", "mcp", "server.js"));
     expect(manifest.mcpServers.documents.env.ELECTRON_RUN_AS_NODE).toBe("1");

@@ -27,7 +27,7 @@ it("prepares the same frozen ledger as the old runner and preserves completed da
   const dir = await mkdtemp(join(tmpdir(), "quin-startup-"));
   const expected = new DatabaseSync(":memory:");
   try {
-    runTasksDatabaseMigrations(expected);
+    await runTasksDatabaseMigrations(expected);
     const path = join(dir, "tasks.sqlite");
     const phases: string[] = [];
     await prepareWithTempBackup(path, (phase) => {
@@ -65,7 +65,7 @@ it("does not reuse an in-process preparation marker after the database was repla
   try {
     markTasksStoragePrepared("/replacement-test");
     expect(isTasksStoragePrepared("/replacement-test", db)).toBe(false);
-    runTasksDatabaseMigrations(db);
+    await runTasksDatabaseMigrations(db);
     expect(isTasksStoragePrepared("/replacement-test", db)).toBe(true);
     db.exec("UPDATE tasks_schema_migration SET checksum='invalid'");
     expect(() => isTasksStoragePrepared("/replacement-test", db)).toThrow("checksum mismatch");
@@ -111,8 +111,8 @@ it("SILENTDB-01/02: reports maintenance separately and no migration for a prepar
       expect.objectContaining({
         migration: {
           kind: "initialize",
-          executedCount: 4,
-          committedCount: 4,
+          executedCount: 5,
+          committedCount: 5,
           lastAppliedMigrationId: null,
         },
       }),
@@ -121,7 +121,7 @@ it("SILENTDB-01/02: reports maintenance separately and no migration for a prepar
     await prepareWithTempBackup(path, (phase, migration) => second.push({ phase, migration }));
     expect(second.some((s) => s.phase === "migrating")).toBe(false);
     expect(second.at(-1)).toMatchObject({
-      migration: { lastAppliedMigrationId: "0004_task_group_admissions" },
+      migration: { lastAppliedMigrationId: "0005_project_execution_scopes" },
     });
     expect(second.some((s) => s.phase === "maintaining")).toBe(true);
     expect(second).toContainEqual(
@@ -152,8 +152,8 @@ it("retains committed facts if closing the migration connection fails", async ()
     expect(states.at(-1)).toMatchObject({
       migration: {
         kind: "initialize",
-        executedCount: 4,
-        committedCount: 4,
+        executedCount: 5,
+        committedCount: 5,
         lastAppliedMigrationId: null,
       },
     });
@@ -205,8 +205,8 @@ it("keeps the pre-upgrade task ledger ID after committing the remaining migratio
         kind: "upgrade",
         executedCount: 1,
         committedCount: 1,
-        // 只回退 0003 时账本里还剩 0004，升级前基线就是最后一个已应用版本。
-        lastAppliedMigrationId: "0004_task_group_admissions",
+        // 只回退 0003 时账本里还剩 0004/0005，升级前基线就是最后一个已应用版本。
+        lastAppliedMigrationId: "0005_project_execution_scopes",
       },
     });
   } finally {

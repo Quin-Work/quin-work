@@ -32,19 +32,22 @@ describe("Published MCS and search final Anthropic wire", () => {
       true,
       true,
     ],
+    // off-peak 网关在发布配置里显式关闭了 provider-native WebSearch
+    // （config/provider/quin-builtin.json 的 off-peak/anthropic 站点规则），
+    // 所以 search 列为 false：不注入 web_search 工具。
     [
       "account:zai-offpeak-idle-plan",
       "https://www.quinwork.com/api/v1/off-peak/anthropic",
       "GLM-5.3-Flash",
       true,
-      true,
+      false,
     ],
     [
       "account:bigmodel-offpeak-idle-plan",
       "https://www.quinwork.com/api/v1/off-peak/anthropic",
       "GLM-5.3-Flash",
       true,
-      true,
+      false,
     ],
     ["fixture", "https://api.anthropic.com/v1", "claude-sonnet-5", false, true],
     ["fixture", "https://proxy.invalid/v1", "vendor/claude-opus-4-8", true, false],

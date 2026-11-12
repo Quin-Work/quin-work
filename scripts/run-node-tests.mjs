@@ -13,10 +13,14 @@
  * 用法：node scripts/run-node-tests.mjs [目录或 glob 前缀 …]（默认 test）
  */
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const VITEST_IMPORT = /from\s+["']vitest["']|require\(\s*["']vitest["']\s*\)/u;
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
 const collect = (dir, out = []) => {
   let entries;
@@ -75,7 +79,37 @@ console.log(
   `[run-node-tests] 运行 ${nodeTestFiles.length} 个 node:test 文件（已跳过 ${files.length - nodeTestFiles.length} 个 vitest 文件）。`,
 );
 
-const tsx = resolve(process.cwd(), "../../node_modules/tsx/dist/cli.mjs");
+// tsx 的解析基准必须是「脚本自身位置」，不能是 process.cwd()：
+// 同一个脚本既要在 packages/<pkg>（`../../node_modules` 恰好是仓库根）下跑，
+// 也要在 apps/<app>/packages/<pkg>（`../../node_modules` 落在 apps/<app> 下，没有 tsx）下跑。
+// 两者唯一稳定的事实是脚本始终位于仓库根的 scripts/ 目录，因此用 createRequire 以脚本为起点
+// 解析 tsx；解析不到时再沿脚本所在目录向上逐级找 node_modules/tsx 兜底。
+function resolveTsxCli() {
+  try {
+    const resolved = createRequire(import.meta.url).resolve("tsx/cli");
+    if (existsSync(resolved)) return resolved;
+  } catch {
+    // tsx 未安装或 exports 变体不同，落到下面的目录遍历兜底。
+  }
+
+  let dir = SCRIPT_DIR;
+  for (;;) {
+    const candidate = join(dir, "node_modules", "tsx", "dist", "cli.mjs");
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
+  }
+}
+
+const tsx = resolveTsxCli();
+if (!tsx) {
+  console.error(
+    "[run-node-tests] 找不到 tsx（已尝试从脚本位置解析与逐级向上查找 node_modules/tsx），请先在仓库根安装依赖。",
+  );
+  process.exit(1);
+}
+
 const result = spawnSync(
   process.execPath,
   [tsx, "--test", ...nodeTestFiles.map((file) => relative(process.cwd(), file))],

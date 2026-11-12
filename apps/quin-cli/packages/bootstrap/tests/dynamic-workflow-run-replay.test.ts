@@ -40,7 +40,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await store.close?.();
-  await rm(tempRoot, { force: true, recursive: true });
+  await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
 });
 
 function createRun(runId: string): void {

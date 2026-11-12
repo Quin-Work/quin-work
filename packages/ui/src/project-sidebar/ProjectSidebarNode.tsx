@@ -78,8 +78,9 @@ export const ProjectSidebarNode = memo(
         onExpandedChange={(expanded) => onExpandedChange(project, expanded)}
         onCreate={() =>
           runProjectAction(async () => {
-            // 组织态还没有接到任务创建端口；先按普通新建处理，避免静默写入无主 projectId。
-            onCreateTask();
+            // 项目行「新建任务」就是草稿归属的交付点：同 cwd 可属于多个项目，
+            // 必须由用户点的这一行决定归属，不能留给后续按目录猜测。
+            onCreateTask({ projectId: project.id });
           })
         }
         onEdit={() => onEdit({ project })}

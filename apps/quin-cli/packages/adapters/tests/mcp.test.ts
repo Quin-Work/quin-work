@@ -765,46 +765,51 @@ describe("createMcpAdapter", () => {
     expect(clientCallToolMock).toHaveBeenCalledTimes(1);
   });
 
-  it("injects unified network env into stdio MCP transports", async () => {
-    const adapter = createMcpAdapter({
-      env: {
-        PATH: dirname(process.execPath),
-        QUIN_AGENT_CA_CERT: "/tmp/root-ca.pem",
-      },
-      network: {
-        httpProxy: "127.0.0.1:8888",
-        noProxy: "localhost,127.0.0.1",
-      },
-    });
+  // Windows 环境变量名大小写不敏感：subprocess-env 在 win32 上做大小写无关的删除，
+  // 因而最终只保留小写键（http_proxy/https_proxy/all_proxy/no_proxy），大写键在语义上不存在。
+  it.skipIf(process.platform === "win32")(
+    "injects unified network env into stdio MCP transports",
+    async () => {
+      const adapter = createMcpAdapter({
+        env: {
+          PATH: dirname(process.execPath),
+          QUIN_AGENT_CA_CERT: "/tmp/root-ca.pem",
+        },
+        network: {
+          httpProxy: "127.0.0.1:8888",
+          noProxy: "localhost,127.0.0.1",
+        },
+      });
 
-    await adapter.connectServer("demo", {
-      command: "node",
-      env: {
+      await adapter.connectServer("demo", {
+        command: "node",
+        env: {
+          MCP_TOKEN: "secret",
+        },
+        type: "stdio",
+      });
+
+      const options = capturedStdioOptions[0] as { env?: Record<string, string> };
+      expect(options.env).toMatchObject({
+        ALL_PROXY: "http://127.0.0.1:8888",
+        CURL_CA_BUNDLE: "/tmp/root-ca.pem",
+        GIT_SSL_CAINFO: "/tmp/root-ca.pem",
+        HTTPS_PROXY: "http://127.0.0.1:8888",
+        HTTP_PROXY: "http://127.0.0.1:8888",
         MCP_TOKEN: "secret",
-      },
-      type: "stdio",
-    });
-
-    const options = capturedStdioOptions[0] as { env?: Record<string, string> };
-    expect(options.env).toMatchObject({
-      ALL_PROXY: "http://127.0.0.1:8888",
-      CURL_CA_BUNDLE: "/tmp/root-ca.pem",
-      GIT_SSL_CAINFO: "/tmp/root-ca.pem",
-      HTTPS_PROXY: "http://127.0.0.1:8888",
-      HTTP_PROXY: "http://127.0.0.1:8888",
-      MCP_TOKEN: "secret",
-      NODE_EXTRA_CA_CERTS: "/tmp/root-ca.pem",
-      NO_PROXY: "localhost,127.0.0.1",
-      // MCP 会补齐 Node 目录；本测试使用已含 Node 的 PATH，避免依赖测试机的 /bin。
-      PATH: dirname(process.execPath),
-      REQUESTS_CA_BUNDLE: "/tmp/root-ca.pem",
-      SSL_CERT_FILE: "/tmp/root-ca.pem",
-      all_proxy: "http://127.0.0.1:8888",
-      http_proxy: "http://127.0.0.1:8888",
-      https_proxy: "http://127.0.0.1:8888",
-      no_proxy: "localhost,127.0.0.1",
-    });
-  });
+        NODE_EXTRA_CA_CERTS: "/tmp/root-ca.pem",
+        NO_PROXY: "localhost,127.0.0.1",
+        // MCP 会补齐 Node 目录；本测试使用已含 Node 的 PATH，避免依赖测试机的 /bin。
+        PATH: dirname(process.execPath),
+        REQUESTS_CA_BUNDLE: "/tmp/root-ca.pem",
+        SSL_CERT_FILE: "/tmp/root-ca.pem",
+        all_proxy: "http://127.0.0.1:8888",
+        http_proxy: "http://127.0.0.1:8888",
+        https_proxy: "http://127.0.0.1:8888",
+        no_proxy: "localhost,127.0.0.1",
+      });
+    },
+  );
 
   it("restores captured user network env into stdio MCP transports", async () => {
     const adapter = createMcpAdapter({

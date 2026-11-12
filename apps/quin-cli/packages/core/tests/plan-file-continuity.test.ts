@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { join } from "node:path";
 import {
   createRootTraceContext,
   createSessionId,
@@ -69,7 +70,9 @@ describe("plan file continuity", () => {
   it("returns a model-only plan_file_reference entry when the plan file exists", async () => {
     const sessionId = createSessionId("plan-file-reference");
     const fileSystemPort = new MemoryFileSystem({
-      "/workspace/project/.quin/plans/plan-sess_plan-file-reference.md":
+      // 计划文件路径由 resolveApprovedPlanFilePath 用 path.join 拼出，
+      // MemoryFileSystem 以传入路径原样作键，因此夹具也必须用 join 构造（Windows 上分隔符不同）。
+      [join("/workspace/project", ".quin", "plans", "plan-sess_plan-file-reference.md")]:
         "1. Preserve plan marker E2E_PLAN_FILE_CONTINUITY",
     });
 

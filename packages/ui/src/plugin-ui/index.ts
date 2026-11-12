@@ -3,6 +3,14 @@ export { createPluginUiMessagePortTransport } from "./adapters/messagePortTransp
 export { createPluginUiPagePlane } from "./adapters/pluginUiPagePlane.js";
 export { readPluginUiStyleVariables } from "./adapters/readPluginUiStyleVariables.js";
 export { getPluginUiSessionActions } from "./adapters/pluginUiSessionActions.js";
+export { useMarketPluginUi, type MarketPluginUiTarget } from "./adapters/useMarketPluginUi.js";
+export { useDraftPluginUiOpenRequest } from "./adapters/usePluginUiOpenRequest.js";
+export {
+  getPluginUiPaneSession,
+  registerPluginUiPaneSession,
+  retainPluginUiSession,
+  usePluginUiPaneTarget,
+} from "./adapters/pluginUiPaneSession.js";
 export { PluginUiToolCallBlock, shouldRenderPluginUi } from "./PluginUiToolCallBlock.js";
 export { formatPluginDisplayName } from "./domain/pluginDisplayName.js";
 export {

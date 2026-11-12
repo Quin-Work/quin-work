@@ -22,9 +22,19 @@ const { execFileMock, gitCalls, resetGitMock, setGitResponse } = vi.hoisted(
     const calls: GitCall[] = [];
     const responses = new Map<string, GitResponse>();
     const commandKey = (args: string[]) => args.join("\0");
+    // 新实现会给每条 git 命令加一组 `-c` 加固前缀；匹配预设响应前先剥离它们。
+    const withoutLeadingConfig = (args: string[]) => {
+      let index = 0;
+      while (args[index] === "-c" && index + 1 < args.length) index += 2;
+      return args.slice(index);
+    };
     const runGitMock = (command: string, args: string[], options: GitCall["options"]) => {
       calls.push({ args: [...args], command, options });
-      const response = responses.get(commandKey(args)) ?? { code: 1, stdout: "", stderr: "" };
+      const response = responses.get(commandKey(withoutLeadingConfig(args))) ?? {
+        code: 1,
+        stdout: "",
+        stderr: "",
+      };
       const stdout = response.stdout ?? "";
       const stderr = response.stderr ?? "";
       if (response.code === 0) {
@@ -89,7 +99,7 @@ describe("resolveGitSnapshot command semantics", () => {
 
   it("keeps the local three second timeout for every git snapshot command", async () => {
     setGitResponse(["rev-parse", "--is-inside-work-tree"], { code: 0, stdout: "true\n" });
-    setGitResponse(["rev-parse", "--abbrev-ref", "HEAD"], { code: 0, stdout: "feature\n" });
+    setGitResponse(["symbolic-ref", "--short", "-q", "HEAD"], { code: 0, stdout: "feature\n" });
     setGitResponse(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], {
       code: 0,
       stdout: "origin/main\n",
@@ -108,11 +118,12 @@ describe("resolveGitSnapshot command semantics", () => {
     });
 
     const { resolveGitSnapshot } = await import("../src/context/git-snapshot.js");
-    const snapshot = await resolveGitSnapshot("/workspace");
+    // 第三个参数跳过 `.git` 真实查找：本用例只验证输出组装。
+    const snapshot = await resolveGitSnapshot("/workspace", undefined, true);
 
     expect(snapshot.isGitRepository).toBe(true);
     expect(gitCalls).not.toHaveLength(0);
-    expect(gitCalls.every((call) => call.command === "git")).toBe(true);
+    expect(gitCalls.every((call) => /git(\.exe)?$/i.test(call.command))).toBe(true);
     expect(gitCalls.every((call) => call.options.cwd === "/workspace")).toBe(true);
     expect(gitCalls.every((call) => call.options.maxBuffer === 1024 * 1024)).toBe(true);
     expect(gitCalls.every((call) => call.options.timeout === 3000)).toBe(true);
@@ -121,7 +132,7 @@ describe("resolveGitSnapshot command semantics", () => {
 
   it("drops stdout from failed optional git commands and keeps the snapshot usable", async () => {
     setGitResponse(["rev-parse", "--is-inside-work-tree"], { code: 0, stdout: "true\n" });
-    setGitResponse(["rev-parse", "--abbrev-ref", "HEAD"], { code: 0, stdout: "feature\n" });
+    setGitResponse(["symbolic-ref", "--short", "-q", "HEAD"], { code: 0, stdout: "feature\n" });
     setGitResponse(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], {
       code: 1,
       stdout: "origin/should-not-leak\n",
@@ -143,7 +154,7 @@ describe("resolveGitSnapshot command semantics", () => {
     });
 
     const { resolveGitSnapshot } = await import("../src/context/git-snapshot.js");
-    const snapshot = await resolveGitSnapshot("/workspace");
+    const snapshot = await resolveGitSnapshot("/workspace", undefined, true);
 
     expect(snapshot).toMatchObject({
       isGitRepository: true,

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { parseBase64DataEntries } from "./generation-payload.js";
-import { mediaUsageSchema } from "./media-usage.js";
+import { mediaGenerationRoutingSchema, mediaUsageSchema } from "./media-usage.js";
 
 /**
  * `generate_image` 工具的接口契约（PRD-Quin-Work.md FR-15.5）。
@@ -155,6 +155,8 @@ export const generateImageOutputSchema = z
     images: z.array(generatedImageArtifactSchema).min(1),
     /** 用量（FR-10.12）：图像按实际写出的张数。缺席表示未知。 */
     usage: mediaUsageSchema.optional(),
+    /** 降级标注（FR-10.8）：只在真降级时出现。 */
+    routing: mediaGenerationRoutingSchema.optional(),
   })
   .strict();
 export type GenerateImageOutput = z.infer<typeof generateImageOutputSchema>;

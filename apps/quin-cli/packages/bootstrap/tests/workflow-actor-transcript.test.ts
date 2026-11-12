@@ -131,7 +131,7 @@ async function withStore(body: (store: Store) => Promise<void>): Promise<void> {
     await body(store);
   } finally {
     store.close();
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 

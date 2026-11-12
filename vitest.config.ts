@@ -159,6 +159,12 @@ export default defineConfig({
           retry: 2,
         },
       },
+      // CLI 三包不在 packages/ 下，根 include 收不到；它们各自带 vitest.config.ts
+      // （`test/` 是 node:test 风格，vitest 只收 `tests/`）。作为独立 project 挂上来，
+      // `pnpm test:unit` 才会覆盖到，否则这三包整体游离在 pre-push 门禁之外。
+      "apps/quin-cli/packages/adapters",
+      "apps/quin-cli/packages/contracts",
+      "apps/quin-cli/packages/core",
     ],
     coverage: {
       provider: "v8",

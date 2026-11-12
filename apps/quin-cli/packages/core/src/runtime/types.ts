@@ -1,5 +1,5 @@
 import type { ToolSearchMode } from "@quin/contracts";
-import type { RequestVerificationReason } from "@quin/shared";
+import type { ExecutionState, RequestVerificationReason } from "@quin/shared";
 import type { GetAgentDefinitions, LoadAgentDefinitions } from "../subagent/definitions.js";
 import type { RuntimeInputPresentation, TurnExecutionModelFallbackReason } from "@quin/contracts";
 /* eslint-disable max-lines -- Runtime 类型集中承载 core/runtime 对外结构，拆分需要单独迁移。 */
@@ -283,6 +283,11 @@ export interface AgentRuntimeConfig {
   usageBudget?: UsageBudgetSettings;
   workingDirectory?: string; // Required for context builder
   /**
+   * 附加工作目录（不是权限层）：只投影到环境 prompt 的静态列表。
+   * 能力发现（skill/agent/命令根）由装配层另行展开，这里不读取。
+   */
+  additionalDirectories?: readonly string[];
+  /**
    * 调用方传入的实际工作区路径表示，用于 session 持久化与本地身份恢复。
    * 文件和命令执行仍只使用规范化后的 workingDirectory。
    */
@@ -307,6 +312,11 @@ export interface ResumeSessionOptions {
    * 必须高于历史 session mode；交互式 resume 未指定时保持 undefined，让历史 mode 生效。
    */
   modeOverride?: CollaborationMode;
+  /**
+   * 调用方给出的完整执行状态（mode + planEnabled），最后生效，覆盖历史 mode 与落盘状态。
+   * 用于子会话恢复：父会话从 yolo 改成 build 后，被唤醒的旧子会话不能沿用落盘的宽松模式。
+   */
+  executionStateOverride?: ExecutionState;
 }
 
 export interface MainTurnCacheHitAggregate {
@@ -793,7 +803,6 @@ export interface ResumeSessionResult extends SessionHistoryHydrationResult {
   /** resume 是否写回了当前 materialization 无法完整反映的 compact 修补事实。 */
   persistedMessagesReloadRequired: boolean;
   readFileStateRestoredCount: number;
-  readFileStateSkippedRangeReadCount: number;
   readFileStateSkippedUnreadableEditCount: number;
   traceId: TraceId;
 }
@@ -809,6 +818,8 @@ export interface ExecuteToolsOptions {
   /** 本次请求的 ToolSearch 决策快照；缺省即不启用延迟工具。 */
   toolSearch?: import("@quin/contracts").ToolSearchExecutionContext;
   automationTurn?: boolean;
+  /** Host 准入注入的本轮 automationId；CronPauseSelf 唯一的暂停目标。 */
+  automationId?: string;
   offPeakTurn?: boolean;
   signal?: AbortSignal;
   traceContext?: TraceContext;

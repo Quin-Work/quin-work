@@ -1,4 +1,5 @@
 import { DatabaseStartupAdmission } from "./databaseStartupAdmission.js";
+import { handleSourceSettingsServicePortMessage } from "./sourceSettingsServicePortBridge.js";
 import { createRoot } from "react-dom/client";
 import { useEffect } from "react";
 import {
@@ -300,7 +301,8 @@ function handleServicePortMessage(event: MessageEvent): void {
 
 function initializeBusinessRoot(port: MessagePort): void {
   appInitialized = true;
-  const services = connectViaMessagePort(port);
+  // 桌面 base 连接提供设备管理服务；远端 workspace 走各自的 scoped accessor，不继承此能力。
+  const services = connectViaMessagePort(port, { sourceServerManagementService: true });
   baseServicesForRemoteSessions = services;
   registerBaseWorkspaceServices(services);
   flushPendingRemoteWorkspaceServicePorts();
@@ -338,6 +340,7 @@ function initializeBusinessRoot(port: MessagePort): void {
 }
 
 window.addEventListener("message", handleServicePortMessage);
+window.addEventListener("message", handleSourceSettingsServicePortMessage);
 if (windowKind !== "update-status") {
   renderDatabaseStartup();
   sendStartupControl({ action: "snapshot" });

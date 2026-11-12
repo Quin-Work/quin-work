@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- Quin Protocol 的 session/workspace 方法共享同一个 server context 与 snapshot helpers，迁移期先集中维护。 */
+import { isAbsolute, resolve } from "node:path";
 import { observeSessionDebug } from "./session-debug.js";
 import {
   TASK_LIST_SESSION_TYPES,
@@ -86,6 +87,7 @@ import {
   type QuinSessionResumeParams,
   type QuinSessionPersistence,
   type QuinWorkspaceRef,
+  isAuxiliarySessionKind,
   type QuinStateUpdatedNotification,
 } from "@quin/shared";
 import {
@@ -134,7 +136,12 @@ import {
   projectSessionSubagents,
 } from "./subagent-session-query.js";
 import { runSessionModelConfigMutation } from "../quin-protocol-v4/model-config-mutation.js";
-import { runWithSessionResidencyFinalization } from "./session-residency.js";
+import {
+  runWithSessionResidencyFinalization,
+  getSessionLifecycle,
+  closeSessionRuntime,
+  discardSessionRuntime,
+} from "./session-residency.js";
 import { describePromptAdmissionRejection } from "./prompt-rejection.js";
 import { resolveDynamicWorkflowRuntimeGate } from "./dynamic-workflow-policy.js";
 import { abortMcpUiToolCallsForSession, clearMcpUiAppToolsForSession } from "./mcp-ui/index.js";
@@ -166,6 +173,7 @@ type QuinSessionRecordParams = (
 ) & { taskType?: SessionTaskType };
 
 interface SessionStartupPreferences {
+  additionalDirectories?: readonly string[];
   subagentRuntimeConfigEnabled?: boolean;
   memoryEnabled: boolean;
   modelContextBudgetStrategy: QuinModelContextBudgetStrategy;
@@ -1276,16 +1284,49 @@ async function createSessionWithProjection<T>(
   ) => Promise<{ value: T; phaseDurationsMs?: SnapshotPhaseDurationsMs; messageCount?: number }>,
 ): Promise<T> {
   const params = parseParams(quinSessionCreateParamsSchema, rawParams);
-  const startedAt = Date.now();
-  if (params.sessionId && !params.importedHistory) {
-    // 普通 session/create 若允许外部指定 id，会覆盖 context.sessions 里的 active record，
-    // 造成运行中会话被接管、runtime 泄漏或后续 setModel/sendPrompt 路由错位。
-    throw new ProtocolRequestError(
-      -32602,
-      "sessionId is only supported for imported history creates",
-    );
-  }
+  // 外部指定 id 有两种来源：Host 创建预留（归属/幂等）与 importedHistory 导入。
+  // 两者都不允许覆盖已有 record：下面的 sessions/claims/sessionStore 三重检查在任何
+  // await 之前占用 ID，覆盖运行中会话或泄漏 runtime 的路径仍然被封死。
   const sessionId = (params.sessionId ?? createSessionId()) as SessionId;
+  const claims = (context.sessionCreationIds ??= new Set<string>());
+  // Host 预留只决定身份与归属，不能覆盖 CLI 已有/软删/正在创建的会话。
+  // 在任何 await 前占用 ID，防止 native 与 V4 并发 materialize 同一 runtime。
+  if (context.sessions.has(sessionId) || claims.has(sessionId))
+    throw new ProtocolRequestError(-32602, "sessionId already exists");
+  claims.add(sessionId);
+  try {
+    if (await context.deps.sessionStore?.getSession(sessionId))
+      throw new ProtocolRequestError(-32602, "sessionId already exists");
+    let result!: T;
+    await getSessionLifecycle(context).initialize(
+      sessionId,
+      async () => {
+        result = await materializeCreatedSession(
+          context,
+          { ...params, sessionId } as QuinSessionCreateParams & { sessionId: string },
+          trace,
+          project,
+        );
+      },
+      params.workspace,
+      "create",
+    );
+    return result;
+  } finally {
+    claims.delete(sessionId);
+  }
+}
+
+async function materializeCreatedSession<T>(
+  context: QuinProtocolAgentServerContext,
+  params: QuinSessionCreateParams & { sessionId: string },
+  trace: QuinProtocolTrace | undefined,
+  project: (
+    record: QuinProtocolSessionRecord,
+  ) => Promise<{ value: T; phaseDurationsMs?: SnapshotPhaseDurationsMs; messageCount?: number }>,
+): Promise<T> {
+  const startedAt = Date.now();
+  const sessionId = params.sessionId as SessionId;
   const workspace = params.workspace;
   context.logger?.info("Quin Protocol session/create started", {
     event: "quin_protocol.session_create.started",
@@ -1432,6 +1473,16 @@ export interface ActivatedSessionForResume {
   persistedMessages?: MessageWithParts[];
 }
 
+/** 只拆掉本次失败的 record；不删除持久历史或 gateway publisher。 */
+export async function discardFailedSessionResume(
+  context: QuinProtocolAgentServerContext,
+  sessionId: string,
+  record: QuinProtocolSessionRecord,
+): Promise<void> {
+  if (context.sessions.get(sessionId) !== record) return;
+  await discardSessionRuntime(context, sessionId);
+}
+
 /**
  * 只恢复 session runtime 生命周期，不物化任何协议表示。
  *
@@ -1442,7 +1493,26 @@ export interface ActivatedSessionForResume {
 export async function activateSessionForResume(
   context: QuinProtocolAgentServerContext,
   params: QuinSessionResumeParams,
-  options: { reusePersistedMessages?: boolean } = {},
+  options: { reusePersistedMessages?: boolean; persistedMessages?: MessageWithParts[] } = {},
+): Promise<ActivatedSessionForResume> {
+  let activated: ActivatedSessionForResume | undefined;
+  await getSessionLifecycle(context).initialize(
+    params.sessionId,
+    async () => {
+      activated = await activateSessionRuntime(context, params, options);
+    },
+    params.workspace,
+  );
+  const record = activated?.record ?? context.sessions.get(params.sessionId);
+  if (!record) throw new Error("Session runtime unavailable after initialization");
+  return activated ?? { record };
+}
+
+/** 生命周期 owner 专用的初始化执行面；外部恢复必须调用 activateSessionForResume。 */
+export async function activateSessionRuntime(
+  context: QuinProtocolAgentServerContext,
+  params: QuinSessionResumeParams,
+  options: { reusePersistedMessages?: boolean; persistedMessages?: MessageWithParts[] } = {},
 ): Promise<ActivatedSessionForResume> {
   const resumeStartedAt = Date.now();
   const activeBeforeWait = context.sessions.has(params.sessionId);
@@ -1453,15 +1523,12 @@ export async function activateSessionForResume(
     module: "bootstrap.quin_protocol",
     sessionId: params.sessionId,
   });
-  // 再激活闸门：该 session 正在容量去激活（app.close 收尾未完成）时先等待，
-  // 防止新旧 app 对同一 session 资源交错读写。无 in-flight 时立即返回。
-  await context.sessionResidentPool?.waitForDeactivation(params.sessionId);
   const existing = context.sessions.get(params.sessionId);
   if (existing) {
     return { record: existing };
   }
   let session = await getPersistedSession(context, params.sessionId);
-  if (!session) {
+  if (!session || session.time.deleted !== undefined) {
     // 诊断：冷恢复只有在持久化记录也不存在时才会走到这里；单凭错误文本无法和
     // readSession 的“runtime 尚未活跃”区分，因此把两层状态和等待耗时一起落盘。
     context.logger?.warn("Quin Protocol session resume found no persisted record", {
@@ -1488,7 +1555,8 @@ export async function activateSessionForResume(
       workspaceIdentity: session.workspaceID,
       workspacePath: session.path ?? session.directory,
     });
-  let persistedMessages = await readPersistedSessionMessages(context, params.sessionId);
+  let persistedMessages =
+    options.persistedMessages ?? (await readPersistedSessionMessages(context, params.sessionId));
   const mode = derivePersistedSessionMode(persistedMessages);
   // shell 设置变更只对新 session 生效；冷恢复必须使用创建时落库的
   // Bash shell 快照。runtime.resumeFromStore 会读取快照；这里只负责不把
@@ -1554,6 +1622,80 @@ export async function resumeSession(context: QuinProtocolAgentServerContext, raw
   return await snapshot(context, activated.record, activated.knownSession);
 }
 
+function resolveLegacyRemoteSessionWorkspace(
+  context: QuinProtocolAgentServerContext,
+  session: SessionInfo,
+) {
+  const directory = session.path ?? session.directory;
+  return !session.workspaceID && session.directory === directory
+    ? resolveLegacyRemoteWorkspace(context, directory)
+    : null;
+}
+
+async function resolvePersistedDirectorySession(
+  context: QuinProtocolAgentServerContext,
+  session: SessionInfo,
+  workspace: QuinWorkspaceRef,
+  resolveOwner: boolean,
+): Promise<SessionInfo | null> {
+  const expectedKey = workspace.workspaceIdentity?.trim() || workspace.workspacePath;
+  const visited = new Set<string>();
+  let current: SessionInfo | null = session;
+  while (current && current.time.deleted === undefined && !visited.has(current.id)) {
+    visited.add(current.id);
+    // 旧 WSL 记录必须先按原修复规则解释归属，否则新增预检会挡住本来可恢复的数据。
+    const legacy = resolveLegacyRemoteSessionWorkspace(context, current);
+    const identity = current.workspaceID?.trim() || legacy?.workspaceIdentity;
+    const path = legacy?.workspacePath ?? (current.path || current.directory);
+    const key = identity || path;
+    const auxiliary = isAuxiliarySessionKind(current.taskType);
+    // 旧 root 曾保存规范化 cwd；只在目标 OS 的绝对路径词法等价时兼容，绝不重写身份 key。
+    const samePath =
+      path === workspace.workspacePath ||
+      (isAbsolute(path) &&
+        isAbsolute(workspace.workspacePath) &&
+        resolve(path) === resolve(workspace.workspacePath));
+    const sameIdentity =
+      key === expectedKey || (!identity && !workspace.workspaceIdentity?.trim() && samePath);
+    if (samePath && sameIdentity && (!resolveOwner || !auxiliary)) return current;
+    // 历史 child 的执行 cwd 不能否定完整父链；显式身份、缺父、删除、环仍不能跨归属。
+    if (!auxiliary || !current.parentID || (identity && (!sameIdentity || !samePath))) return null;
+    current = (await context.deps.sessionStore?.getSession(current.parentID)) ?? null;
+  }
+  return null;
+}
+
+export async function validateSessionActivationWorkspace(
+  context: QuinProtocolAgentServerContext,
+  sessionId: string,
+  workspace?: QuinWorkspaceRef,
+): Promise<void> {
+  if (!workspace) return; // 旧协议调用仍由持久记录提供上下文。
+  const active = context.sessions.get(sessionId);
+  if (active) {
+    // key 相同不保证显式 identity 相同；与在途操作一样逐字段校验，避免错误请求关闭原实例。
+    if (
+      active.workspace.workspaceKey !== workspace.workspaceKey ||
+      active.workspace.workspacePath !== workspace.workspacePath ||
+      active.workspace.workspaceIdentity !== workspace.workspaceIdentity ||
+      active.workspace.remoteSessionId !== workspace.remoteSessionId
+    )
+      throw new Error("project.session-lineage-invalid");
+    return;
+  }
+  const session = await getPersistedSession(context, sessionId);
+  if (
+    !session ||
+    !(await resolvePersistedDirectorySession(
+      context,
+      session,
+      workspace,
+      context.sessionDirectorySourceEnabled === true,
+    ))
+  )
+    throw new Error("project.session-lineage-invalid");
+}
+
 async function repairLegacyRemoteSessionWorkspaceForResume(
   context: QuinProtocolAgentServerContext,
   session: SessionInfo,
@@ -1562,8 +1704,8 @@ async function repairLegacyRemoteSessionWorkspaceForResume(
     return session;
   }
   const legacyWorkspaceDirectory = session.path ?? session.directory;
-  if (session.directory !== legacyWorkspaceDirectory) return session;
-  const legacyRemote = resolveLegacyRemoteWorkspace(context, legacyWorkspaceDirectory);
+  // 预检与修复共用同一套精确识别规则（见 resolveLegacyRemoteSessionWorkspace）。
+  const legacyRemote = resolveLegacyRemoteSessionWorkspace(context, session);
   if (!legacyRemote) return session;
 
   const repaired = await context.deps.sessionStore.repairLegacyRemoteSessionWorkspace({
@@ -1655,34 +1797,50 @@ export async function listSessions(context: QuinProtocolAgentServerContext, rawP
   const params = parseParams(quinSessionListParamsSchema, rawParams ?? {});
   const store = context.deps.sessionStore;
   // 显式 ID 查询只读持久化身份，供 Host 修复旧索引；不能为了识别 child 激活 runtime。
-  const stored = (
-    params.sessionIds
-      ? await Promise.all(params.sessionIds.map((id) => store?.getSession(id as SessionId) ?? null))
-      : store
-        ? await store.listSessions({
-            directory: params.workspace?.workspacePath,
-            includeArchived: params.includeArchived,
-            limit: params.limit ?? 50,
-            taskTypes: [...TASK_LIST_SESSION_TYPES],
-          })
-        : []
-  ).filter((session): session is SessionInfo => {
-    if (!session) return false;
-    return (
-      (params.includeArchived || session.time.archived === undefined) &&
-      (!params.workspace ||
-        (session.workspaceID?.trim() || session.path || session.directory) ===
-          (params.workspace.workspaceIdentity?.trim() || params.workspace.workspacePath))
-    );
-  });
-  const storedIds = new Set(stored.map((session) => String(session.id)));
-  const sessions = stored.map((session) =>
-    mapSessionInfo({
+  const candidates = params.sessionIds
+    ? await Promise.all(params.sessionIds.map((id) => store?.getSession(id as SessionId) ?? null))
+    : store
+      ? await store.listSessions({
+          directory: params.workspace?.workspacePath,
+          includeArchived: params.includeArchived,
+          limit: params.limit ?? 50,
+          taskTypes: [...TASK_LIST_SESSION_TYPES],
+        })
+      : [];
+  const scoped = await Promise.all(
+    candidates.map(async (session) => {
+      // 软删除的会话不再出现在任何列表里（历史仍在库里，只是不再可寻址）。
+      if (!session || session.time.deleted !== undefined) return null;
+      // 归属判定走词法等价 + 辅助子会话链上溯；显式 ID 查询额外允许按持久化 directory 识别。
+      const includeDirectorySource = Boolean(
+        params.sessionIds && context.sessionDirectorySourceEnabled,
+      );
+      const source = params.workspace
+        ? await resolvePersistedDirectorySession(
+            context,
+            session,
+            params.workspace,
+            includeDirectorySource,
+          )
+        : session;
+      if (!source) return null;
+      return {
+        session,
+        directorySessionId:
+          includeDirectorySource && params.workspace ? String(source.id) : undefined,
+      };
+    }),
+  );
+  const stored = scoped.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  const storedIds = new Set(stored.map(({ session }) => String(session.id)));
+  const sessions = stored.map(({ session, directorySessionId }) => ({
+    ...mapSessionInfo({
       session,
       workspace:
         params.workspace ?? buildWorkspaceRef({ workspacePath: session.path ?? session.directory }),
     }),
-  );
+    ...(directorySessionId ? { directorySessionId } : {}),
+  }));
   if (params.sessionIds) return { sessions };
   for (const record of context.sessions.values()) {
     if (record.persistence === "deferred") continue;
@@ -2359,6 +2517,22 @@ export async function forkSession(context: QuinProtocolAgentServerContext, rawPa
  * 但不会进入 forkSession 的 active-turn guard / workspace fork；runtimeConfig 可固定在 fork 点。
  */
 export async function registerForkedSession(
+  ...args: Parameters<typeof registerForkedSessionRuntime>
+) {
+  const [context, record, fork] = args;
+  let result: Awaited<ReturnType<typeof registerForkedSessionRuntime>> | undefined;
+  await getSessionLifecycle(context).initialize(
+    fork.forkedSessionId,
+    async () => {
+      result = await registerForkedSessionRuntime(...args);
+    },
+    record.workspace,
+  );
+  if (!result) throw new Error("Fork runtime already initialized");
+  return result;
+}
+
+async function registerForkedSessionRuntime(
   context: QuinProtocolAgentServerContext,
   record: QuinProtocolSessionRecord,
   fork: Awaited<ReturnType<QuinProtocolSessionRecord["app"]["forkFromCheckpoint"]>>,
@@ -2823,21 +2997,7 @@ export async function closeSession(context: QuinProtocolAgentServerContext, rawP
     // immediate；条件关闭必须在 Agent record 上原子判断，不能依赖 renderer 的旧快照。
     return { closed: false };
   }
-  record.unsubscribe?.();
-  // 会话关闭时 abort 仍在进行的插件 UI 工具调用，登记表不留孤儿。
-  abortMcpUiToolCallsForSession(params.sessionId);
-  // App-Provided Tools：结束本会话全部待执行的页面调用并丢弃登记。
-  clearMcpUiAppToolsForSession(context, params.sessionId);
-  // 清掉本会话全部资源订阅（refcount 归零的 uri 才真正向 server 退订）。
-  await record.app.unsubscribeMcpResourcesForUi?.(`${params.sessionId}|`).catch(() => 0);
-  await record.app.close?.();
-  // v4 通道：会话关闭同时清 publisher / 订阅调度；重开会话走 snapshot 冷启动。
-  // dispose 必须先于注册表删除——gateway 靠 getSessionWorkspaceId
-  // （读 context.sessions）定位 workspace 才能推 session.removed 给 sessions-index 订阅者。
-  context.v4Gateway?.disposeSession(params.sessionId);
-  context.sessions.delete(params.sessionId);
-  // 内存 event store 随 record 释放。
-  await record.eventStore.deleteSession(params.sessionId as SessionId);
+  await closeSessionRuntime(context, params.sessionId);
   return { closed: true };
 }
 
@@ -3359,6 +3519,7 @@ async function requestSessionRuntimePreferences(
   sessionId: SessionId,
   scope: QuinSessionRuntimePreferencesScope,
   trace?: QuinProtocolTrace,
+  directorySessionId?: string,
 ): Promise<QuinSessionRuntimePreferencesResult> {
   const startedAt = Date.now();
   // QuinProtocolTrace.traceId 是协议层的 string；LogContext 需要 branded TraceId，
@@ -3374,7 +3535,13 @@ async function requestSessionRuntimePreferences(
   try {
     const result = await context.requestClient(
       quinProtocolMethods.sessionRequestRuntimePreferences,
-      { sessionId, scope },
+      {
+        sessionId,
+        scope,
+        // 反向请求直接带持久化目录归属，避免 Host 再发 session/list 排在当前恢复请求之后互等；
+        // 缺席（未协商 / 主任务）时字段整键消失，旧 Host 的严格 schema 不受影响。
+        ...(directorySessionId ? { directorySessionId } : {}),
+      },
       quinSessionRuntimePreferencesResultSchema,
       {
         timeoutMs: QUIN_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
@@ -3432,6 +3599,7 @@ async function resolveSessionStartupPreferences(
   sessionId: SessionId,
   source: SessionStartupPreferencesSource,
   trace?: QuinProtocolTrace,
+  directorySessionId?: string,
 ): Promise<SessionStartupPreferences> {
   if (source.kind === "inherit") {
     const inheritedShellSelection = source.parent.app.runtime.getSessionShellSelection();
@@ -3450,12 +3618,14 @@ async function resolveSessionStartupPreferences(
     sessionId,
     "runtime-materialization",
     trace,
+    directorySessionId,
   );
   // 必须在 session runtime 可发出第一次提问前应用；关闭路径会等待已有 snooze 持久化完成。
   await context.v4Interactions.initializeAskUserQuestionAutoResolutionEnabled(
     runtimePreferences.askUserQuestionAutoResolutionEnabled,
   );
   return {
+    additionalDirectories: runtimePreferences.additionalDirectories,
     subagentRuntimeConfigEnabled: runtimePreferences.subagentRuntimeConfigEnabled,
     memoryEnabled: runtimePreferences.memoryEnabled,
     modelContextBudgetStrategy: DEFAULT_QUIN_MODEL_CONTEXT_BUDGET_STRATEGY,
@@ -3484,11 +3654,30 @@ async function materializeSessionRecord(
   source: SessionStartupPreferencesSource,
   trace?: QuinProtocolTrace,
 ): Promise<QuinProtocolSessionRecord> {
+  let directorySessionId: string | undefined;
+  if (source.kind === "host" && context.sessionDirectorySourceEnabled) {
+    directorySessionId = sessionId;
+    if (resume) {
+      // 冷恢复曾把 child 当主任务查项目。这里先按持久化父链解出目录归属方，
+      // 让 Host 一次拿到权威 sessionId，不必再插一条 session/list 与本次恢复互等。
+      const persisted = await getPersistedSession(context, sessionId);
+      const workspace =
+        "workspace" in params && params.workspace
+          ? params.workspace
+          : buildWorkspaceRef({ workspacePath: context.deps.cwd ?? process.cwd() });
+      const directorySession = persisted
+        ? await resolvePersistedDirectorySession(context, persisted, workspace, true)
+        : null;
+      if (!directorySession) throw new Error("project.session-lineage-invalid");
+      directorySessionId = directorySession.id;
+    }
+  }
   const startupPreferences = await resolveSessionStartupPreferences(
     context,
     sessionId,
     source,
     trace,
+    directorySessionId,
   );
   return createRecord(context, params, sessionId, resume, startupPreferences, trace);
 }
@@ -3532,6 +3721,8 @@ async function createRecord(
     env: context.deps.env,
     eventStore,
     resume,
+    // 本次 create/resume 参数优先，缺席时用 Host 在 runtime-materialization 阶段给的目录快照。
+    additionalDirectories: params.additionalDirectories ?? startupPreferences.additionalDirectories,
     runtimeConfig: {
       mode: "mode" in params ? params.mode : undefined,
       modelSelection: "model" in params ? toRuntimeModelSelection(initialModel) : undefined,

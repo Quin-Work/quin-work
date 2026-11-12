@@ -133,9 +133,10 @@ describe("component cache", () => {
     expect((await stat(release)).ino).toBe(originalInode);
     await expect(readFile(join(release, "runtime", "server-core.js"), "utf8")).resolves.toBe("new");
 
+    // 内容被篡改的 release 属于 damaged：按同一身份自愈重放，而不是抛冲突。
     await writeFile(join(release, "runtime", "server-core.js"), "tampered", "utf8");
-    await expect(cache.assemble(assembleOptions)).rejects.toThrow(/immutable release conflict/i);
-    await expect(readFile(join(release, "runtime", "server-core.js"), "utf8")).resolves.toBe("tampered");
+    await cache.assemble(assembleOptions);
+    await expect(readFile(join(release, "runtime", "server-core.js"), "utf8")).resolves.toBe("new");
   });
 
   it("ignores a cache entry whose archive bytes no longer match its marker", async () => {

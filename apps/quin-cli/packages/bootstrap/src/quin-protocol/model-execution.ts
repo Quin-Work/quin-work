@@ -1,30 +1,3 @@
-import type { ModelRequestAuth } from "@quin/contracts";
-import type { CommandPayloadMap } from "@quin/shared/quin-protocol-v4";
-import type { SendInputOptions } from "../app/types.js";
-
-/** 两种输入协议共用执行材料投影；不把 Secret/Ticket 放入可持久化的 intent。 */
-export function createModelExecutionContext(
-  input: NonNullable<CommandPayloadMap["sendText"]["modelExecution"]>,
-): NonNullable<SendInputOptions["modelExecution"]> {
-  const requestAuth = input.requestAuth ? freezeRequestAuth(input.requestAuth) : undefined;
-  return {
-    ...(input.memoryExtraction ? { memoryExtraction: input.memoryExtraction } : {}),
-    selectionScope: "execution",
-    ...(requestAuth
-      ? {
-          requestDependencies: { requestAuth: { source: { resolve: async () => requestAuth } } },
-        }
-      : {}),
-    ...(input.subagents ? { subagents: input.subagents } : {}),
-    ...(input.selectionFallback ? { selectionFallback: input.selectionFallback } : {}),
-  };
-}
-
-function freezeRequestAuth(input: ModelRequestAuth): ModelRequestAuth {
-  return Object.freeze({
-    ...(input.accountScope ? { accountScope: input.accountScope } : {}),
-    ...(input.apiKey ? { apiKey: input.apiKey } : {}),
-    ...(input.apiKeyId ? { apiKeyId: input.apiKeyId } : {}),
-    ...(input.headers ? { headers: Object.freeze({ ...input.headers }) } : {}),
-  });
-}
+// 旧协议目录的兼容薄壳：实现已下沉到 `quin-protocol-v4/commands/model-execution.ts`
+// （v4 原生层不得 import 旧协议目录；方向只允许旧 → 新）。
+export { createModelExecutionContext } from "../quin-protocol-v4/commands/model-execution.js";

@@ -8,7 +8,7 @@ const tempDirs: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    tempDirs.splice(0).map((dir) => rm(dir, { force: true, recursive: true })),
+    tempDirs.splice(0).map((dir) => rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 })),
   );
 });
 

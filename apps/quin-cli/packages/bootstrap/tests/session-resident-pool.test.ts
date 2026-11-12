@@ -797,7 +797,7 @@ describe("session resident pool（集成：真 sqlite + server + binder）", () 
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("空闲 session 被去激活：注册表摘除、无 session.removed、再订阅冷恢复", async () => {

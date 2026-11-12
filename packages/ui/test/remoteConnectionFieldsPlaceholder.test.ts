@@ -30,7 +30,10 @@ const platform: IPlatformService = {
   selectFile: vi.fn(),
 };
 
-function renderRemoteConnectionFields(kind: "ssh" | "docker") {
+function renderRemoteConnectionFields(
+  kind: "ssh" | "docker",
+  options: { dockerContainer?: string } = {},
+) {
   return renderToStaticMarkup(
     createElement(
       PlatformProvider,
@@ -50,7 +53,7 @@ function renderRemoteConnectionFields(kind: "ssh" | "docker") {
           privateKeyPassphrase: "",
           wslDistro: "",
           wslDistros: [],
-          dockerContainer: "",
+          dockerContainer: options.dockerContainer ?? "",
           manualDockerContainer: "",
           serverUrl: "",
           serverName: "",
@@ -95,12 +98,22 @@ describe("RemoteConnectionFields placeholder", () => {
   });
 
   it("Docker 容器选择器无可用容器时展示空态提示，并提供独立手动输入框", () => {
-    const html = renderRemoteConnectionFields("docker");
+    // 没选过容器时表单默认落在「手动输入容器」模式：手动输入框的示例提示与手动输入说明都在这里校验。
+    const manualHtml = renderRemoteConnectionFields("docker");
 
-    expect(html).toContain("未检测到运行中容器");
-    expect(html).toContain('placeholder="输入容器名或 ID，例如 my-container"');
-    expect(html).toContain(
+    expect(manualHtml).toContain('data-testid="docker-container-input"');
+    expect(manualHtml).toContain('placeholder="输入容器名或 ID，例如 my-container"');
+    expect(manualHtml).toContain(
       "如果运行中的容器列表不完整，可以手动输入容器名或 ID 连接。",
     );
+
+    // 保留了已选容器（容器已退出 / 列表刷新失败）时走「选择运行中的容器」模式，
+    // 选择器下方要给出「未检测到运行中容器」的空态提示。
+    const chooserHtml = renderRemoteConnectionFields("docker", {
+      dockerContainer: "quin-dev",
+    });
+
+    expect(chooserHtml).toContain('data-testid="docker-container-select"');
+    expect(chooserHtml).toContain("未检测到运行中容器");
   });
 });

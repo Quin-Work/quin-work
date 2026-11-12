@@ -105,6 +105,8 @@ export interface OutputStylePromptConfig {
 
 export interface ContextBuilderConfig {
   workingDirectory: string;
+  /** 附加工作目录：环境 prompt 只做静态列表投影，不参与快照或增量公告。 */
+  additionalDirectories?: readonly string[];
   envInfo: EnvInfo;
   /** 当前步骤的执行对象，不进入 Context Source 或持久化环境快照。 */
   model?: Model;

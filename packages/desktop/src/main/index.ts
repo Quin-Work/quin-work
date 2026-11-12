@@ -1,3 +1,5 @@
+import { createMobileLogSink, type MobileLogSink } from "./web-remote-relay/mobileLogSink.js";
+import { getAppConfigDir } from "@quin/services/node";
 import { installRequestSecurityDiagnostics } from "./request-security-edition/index.js";
 /* eslint-disable max-lines */
 import "./desktopEarlyDataBaseDirBootstrap.js";
@@ -24,6 +26,10 @@ import {
 } from "./localMediaPreviewProtocol.js";
 import { createDesktopBrowserScreenshotSurfaceCoordinator } from "./browserView/browserScreenshotSurfaceCoordinatorWiring.js";
 import { EMBEDDED_BROWSER_PARTITION } from "./browserDataManager.js";
+import {
+  BROWSER_LOCAL_PREVIEW_PRIVILEGES,
+  installBrowserLocalPreview,
+} from "./browser-local-preview/index.js";
 import { EmbeddedBrowserJavaScriptDialogController } from "./embeddedBrowserJavaScriptDialog.js";
 import {
   browserOperationResetsResizeBaseline,
@@ -34,12 +40,14 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  MessageChannelMain,
   nativeImage,
   protocol,
   session,
   webContents,
 } from "electron";
 import type { UtilityProcess as ElectronUtilityProcess } from "electron";
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import { homedir, hostname } from "node:os";
@@ -71,6 +79,7 @@ import {
   resolveQuinEndpointOrigin,
   type UpdateStatePayload,
   HostMessageTypes,
+  InternalChannels,
   DesktopPetChannels,
   DESKTOP_PET_SCALE_DEFAULT,
 } from "@quin/shared";
@@ -229,7 +238,10 @@ import {
   installPluginSandboxHost,
 } from "./pluginSandbox/index.js";
 
-registerLocalMediaPreviewScheme(protocol, [PLUGIN_SANDBOX_PRIVILEGED_SCHEME]);
+registerLocalMediaPreviewScheme(protocol, [
+  PLUGIN_SANDBOX_PRIVILEGED_SCHEME,
+  BROWSER_LOCAL_PREVIEW_PRIVILEGES,
+]);
 const localMediaPreviewPathRegistry = createLocalMediaPreviewPathRegistry();
 
 // e2e 由 Chromedriver 管理远程调试端口；如果这里继续固定到 9229，
@@ -734,6 +746,11 @@ app.on("browser-window-focus", (_event, win) => {
 });
 app.on("browser-window-blur", (_event, win) => {
   cuaPipFocusRouter.blurWindow(resolveCuaPipWindowKey(win));
+  // 由 main 转发失焦，renderer 据此立刻关闭模态弹窗。
+  // 不能用 renderer 自己的 window blur：后台窗口的该事件可能被推迟到重新可见时才处理。
+  if (!win.isDestroyed()) {
+    win.webContents.send(PlatformChannels.WindowBlur);
+  }
 });
 app.on("browser-window-created", (_event, win) => {
   const windowKey = resolveCuaPipWindowKey(win);
@@ -805,6 +822,17 @@ let startupOpenWorkspaceRequest: ExplicitStartupWorkspaceRequest | null =
     : startupDeepLinkWorkspacePath
       ? { path: startupDeepLinkWorkspacePath, source: "deep-link" }
       : null;
+
+// 手机实时日志落盘目录：放在 logs/ 下，「导出日志」打包时自动带上。
+function getMobileRealtimeLogDir(): string {
+  return join(getAppConfigDir(), "logs", "mobile");
+}
+let mobileLogSink: MobileLogSink | undefined;
+// 首次收到 mobile-log 时再创建：数据目录在启动后才最终确定，不能在模块加载时固化路径。
+function getMobileLogSink(): MobileLogSink {
+  mobileLogSink ??= createMobileLogSink({ rootDir: getMobileRealtimeLogDir(), logger });
+  return mobileLogSink;
+}
 
 const webRemoteControlManager = createWebRemoteControlManager({
   getEndpointUrls: async () => {
@@ -1947,6 +1975,9 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
     // 已恢复 workspace 建立后台索引。始终注入 canonical fallback，才能覆盖非 active 历史目录已删除的情况。
     agentSpawnFallbackCwd: getConversationWorkspaceDir(),
     deviceMid,
+    // init-local 需要远端资源目录才能解析 Source Server 安装包。
+    resolveRemoteAssetDirs: () =>
+      resolveRemoteAssetDirs({ locale: currentApplicationLocale }, hostProcessLocalEnv),
     runtimeProcessEnvPatchPromise: runtimeProcessEnvPreparation.patchPromise,
     runtimeProcessEnvFallbackPatch: runtimeProcessEnvPreparation.fallbackPatch,
     initialDesktopZoomLevel: currentDesktopZoomLevel,
@@ -2197,6 +2228,8 @@ app.whenReady().then(async () => {
   embeddedBrowserPermissionUiBridge.registerResolveListener();
   setActiveEmbeddedBrowserPermissionUiBridge(embeddedBrowserPermissionUiBridge);
   try {
+    // 本地 HTML 预览：只作用于内置浏览器 partition，并先封死原始 file 协议。
+    installBrowserLocalPreview(session.fromPartition(EMBEDDED_BROWSER_PARTITION));
     await applyEmbeddedBrowserPermissionPolicy(session.fromPartition(EMBEDDED_BROWSER_PARTITION), {
       logger,
       prompt: embeddedBrowserPermissionUiBridge.promptPermission,
@@ -2433,6 +2466,29 @@ app.whenReady().then(async () => {
       remoteSessionManager.cancelPendingRemoteWorkspaceSessionsForWindow,
     bindRemoteWorkspaceSessionContext: remoteSessionManager.bindRemoteWorkspaceSessionContext,
     confirmRendererAttachmentReady: remoteSessionManager.confirmRendererAttachmentReady,
+    attachSourceSettings: (sender, sourceServerId) => {
+      const child = windowHostProcessMap.get(sender.id);
+      if (!child) throw new Error("Desktop Window Host is unavailable");
+      const { port1, port2 } = new MessageChannelMain();
+      const attachmentId = `source-settings-${randomUUID()}`;
+      // Host 侧按 source-settings scope 解析远端配置服务面；手机不提供该 scope（registry 会拒绝）。
+      child.postMessage(
+        {
+          type: HostMessageTypes.AttachServicePort,
+          requestId: randomUUID(),
+          attachmentId,
+          clientMode: "desktop-continuous",
+          scope: { kind: "source-settings", sourceServerId },
+        },
+        [port2],
+      );
+      sender.postMessage(
+        InternalChannels.SourceSettingsServicePort,
+        { attachmentId, sourceServerId },
+        [port1],
+      );
+      return { attachmentId };
+    },
     isDockerDaemonAvailable,
     listAvailableWSLDistros,
     listAvailableDockerContainers,

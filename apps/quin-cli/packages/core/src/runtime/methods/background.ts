@@ -301,7 +301,7 @@ async function stopLocalBashBackgroundTask(
 
 export async function cancelRunningRuntimeBackgroundTasks(
   this: AgentRuntimeInternal,
-  input: { reason: "subagent_cancelled"; traceContext?: TraceContext },
+  input: { reason: "subagent_cancelled" | "session_closed"; traceContext?: TraceContext },
 ): Promise<void> {
   if (this.config.taskType !== "subagent_child") return;
   const traceContext = input.traceContext ?? this.rootTraceContext;

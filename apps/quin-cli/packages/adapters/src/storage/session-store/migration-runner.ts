@@ -186,7 +186,9 @@ function* migrationSteps(
           total: SQLITE_MIGRATIONS.length,
         };
         // 本 hotfix 只调整启动等待；执行与账本校验共用冻结原 SQL，避免维护两套转换语义。
-        db.exec(migration.sql);
+        // 需要条件执行时（如「列不存在才 ALTER」）由 apply 覆盖，checksum 仍取冻结 SQL。
+        if (migration.apply) migration.apply(db);
+        else db.exec(migration.sql);
         if (migrationFacts) migrationFacts.executedCount++;
         db.prepare(
           "insert into schema_migration (id, checksum, app_version, time_applied) values (?, ?, ?, ?)",

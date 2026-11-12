@@ -313,7 +313,7 @@ describe("PermissionService mode policy", () => {
     }
   });
 
-  it("allows non-destructive MCP tools in plan mode without requiring readOnly metadata", () => {
+  it("asks once for non-destructive MCP tools in plan mode without requiring readOnly metadata", () => {
     const service = new PermissionService();
 
     const decision = service.checkPermission(
@@ -326,9 +326,13 @@ describe("PermissionService mode policy", () => {
       mcpCapability,
     );
 
+    // Plan 模式现在要求非破坏性 MCP 工具单次确认，且不提供「始终允许」
+    // （见 src/permission/service.ts checkPlanMode）。
     expect(decision).toMatchObject({
-      allowed: true,
-      decision: "allow",
+      allowed: false,
+      approvalMode: "user-once",
+      decision: "ask",
+      optionsPolicy: "no-always-allow",
       ruleId: "mode.plan.mcp",
       sideEffectScope: "network",
     });

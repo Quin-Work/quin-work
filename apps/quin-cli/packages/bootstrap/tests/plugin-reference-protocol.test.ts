@@ -34,7 +34,7 @@ import type {
 afterAll(async () => {
   const fakeHome = (globalThis as { __pluginReferenceFakeHome?: string }).__pluginReferenceFakeHome;
   if (fakeHome) {
-    await rm(fakeHome, { force: true, recursive: true });
+    await rm(fakeHome, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -156,10 +156,11 @@ describe("plugins/referenceCatalog protocol", () => {
         expect(entry.pluginId).toBe(`${entry.name}@${entry.marketplace}`);
       }
       const quinGuide = result.plugins.find(
-        (entry) => entry.pluginId === "quin-guide@quin-plugins-official",
+        (entry) => entry.pluginId === "quin-guide@zcode-plugins-official",
       );
+      // CDN 上该插件目录仍是 zcode-guide；路径跟着 CDN 走，不改名（本地 quin-guide.png 兜底）。
       expect(quinGuide?.icon).toBe(
-        "https://cdn-zcode.z.ai/zcode/official-plugin/assets/quin-guide/icon.png",
+        "https://cdn-zcode.z.ai/zcode/official-plugin/assets/zcode-guide/icon.png",
       );
       // 内置 seed listing 的本地化显示名沿 display-only 通道进入 catalog，
       // 供 Picker 中文搜索/展示（插件 @ 引用中文搜索）。
@@ -178,8 +179,8 @@ describe("plugins/referenceCatalog protocol", () => {
         result.plugins.map((x) => x.pluginId),
       );
       expect(() => quinPluginsReferenceCatalogResultSchema.parse(enriched)).not.toThrow();
-      expect(quinGuide?.displayName).toBe("Quin Work Guide");
-      expect(quinGuide?.displayNameI18n?.["zh-CN"]).toBe("Quin Work 使用指南");
+      expect(quinGuide?.displayName).toBe("Quin Guide");
+      expect(quinGuide?.displayNameI18n?.["zh-CN"]).toBe("Quin 使用指南");
       expect(quinGuide?.description).toEqual(expect.any(String));
       expect(quinGuide?.descriptionI18n?.["zh-CN"]).toEqual(expect.any(String));
       expect(
@@ -189,7 +190,7 @@ describe("plugins/referenceCatalog protocol", () => {
     } finally {
       if (previousStorageDir === undefined) delete process.env.QUIN_STORAGE_DIR;
       else process.env.QUIN_STORAGE_DIR = previousStorageDir;
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

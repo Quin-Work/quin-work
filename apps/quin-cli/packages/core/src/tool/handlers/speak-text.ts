@@ -9,6 +9,7 @@ import {
   SPEAK_TEXT_TOOL_LIMITS,
   SPEAK_TEXT_TOOL_NAME,
   speakTextInputSchema,
+  speakTextOutputSchema,
   usagePatch,
 } from "@quin/shared";
 import type { ToolEntry, ToolExecutionContext, ToolHandler } from "../types.js";
@@ -120,6 +121,7 @@ export const speakTextToolEntry: ToolEntry = {
     type: "object",
   },
   runtimeInputSchema: speakTextInputSchema,
+  runtimeOutputSchema: speakTextOutputSchema,
   permission: {
     denyPriority: "beforeAsk",
     needsApproval: SPEAK_TEXT_TOOL_LIMITS.needsApproval,

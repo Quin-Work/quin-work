@@ -14,7 +14,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImagePreviewDialog } from "@/components/ai-elements/image-preview-dialog.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
@@ -116,6 +116,19 @@ function renderImageToolCall(source?: "browser_turn_end", imageCount = 1) {
     ),
   );
 }
+
+// jsdom 没有 ResizeObserver，而 ImagePreviewSurface 用它量视口尺寸。这里只提供空实现：
+// observe 不回调，视口尺寸保持组件初始的 {0,0}，与真实 DOM 在 jsdom 下的 0 尺寸一致，
+// 断言关注的缩放/翻页/下载行为不依赖真实布局测量。
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", ResizeObserverMock);
+});
 
 afterEach(() => {
   cleanup();

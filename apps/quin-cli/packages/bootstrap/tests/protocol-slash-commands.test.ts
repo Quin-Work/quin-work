@@ -67,7 +67,7 @@ describe("protocol slash command surface", () => {
       );
       expect(commands.some((command) => command.name === "offline")).toBe(false);
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -103,7 +103,7 @@ describe("protocol slash command surface", () => {
         undefined,
       );
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -147,7 +147,7 @@ describe("protocol slash command surface", () => {
         undefined,
       );
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -176,11 +176,11 @@ describe("protocol slash command surface", () => {
         undefined,
       );
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
-  it("runs shell expansion for plugin commands with plugin and session variables", async () => {
+  it("hands plugin command shell steps to the model with plugin variables resolved", async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "quin-plugin-command-shell-"));
     const workspace = join(tempRoot, "workspace");
     const pluginRoot = join(tempRoot, "ralph-loop");
@@ -237,28 +237,23 @@ describe("protocol slash command surface", () => {
         workingDirectory: workspace,
       });
 
-      expect(prompt).toContain("ralph setup output");
+      // 自定义命令的 shell 步骤不再由 CLI 执行：改写成交给模型 Bash 工具运行的指令块，
+      // 插件变量按插件根解析成文本（Windows 用正斜杠），是否放行仍由权限服务决定。
+      expect(prompt).toContain(
+        "This shell step comes from the /ralph-loop command file (user/plugin)",
+      );
+      expect(prompt).toContain(
+        `echo "${pluginRoot.replaceAll("\\", "/")}/scripts/setup-ralph-loop.sh" "build demo"`,
+      );
       expect(prompt).not.toContain("```!");
-      expect(capturedRequest?.command).toMatchObject({
-        command: 'echo "${CLAUDE_PLUGIN_ROOT}/scripts/setup-ralph-loop.sh" "build demo"',
-        mode: "shell",
-      });
-      expect(capturedRequest?.cwd).toBe(workspace);
-      expect(capturedRequest?.env?.set).toMatchObject({
-        CLAUDE_CODE_SESSION_ID: sessionId,
-        CLAUDE_PLUGIN_ROOT: pluginRoot,
-        CLAUDE_PROJECT_DIR: workspace,
-        CLAUDE_SESSION_ID: sessionId,
-        QUIN_PLUGIN_ROOT: pluginRoot,
-        QUIN_PROJECT_DIR: workspace,
-        QUIN_SESSION_ID: sessionId,
-      });
+      expect(prompt).not.toContain("ralph setup output");
+      expect(capturedRequest).toBeUndefined();
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
-  it("fails shell-expanded custom commands that request unavailable contexts", async () => {
+  it("marks custom command shell steps with unresolvable variables as not run", async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "quin-command-shell-missing-context-"));
     const workspace = join(tempRoot, "workspace");
     const home = join(tempRoot, "home");
@@ -294,15 +289,20 @@ describe("protocol slash command surface", () => {
         workingDirectory: workspace,
       };
 
-      await expect(resolveQuinCustomCommandPrompt("/skill-context", options)).rejects.toThrow(
-        "Custom command /skill-context variable requires a skill context: CLAUDE_SKILL_DIR",
+      // 解析不再有失败路径：解析不了的变量整块标成「未执行」，绝不把变量原样交给 shell。
+      const skillPrompt = await resolveQuinCustomCommandPrompt("/skill-context", options);
+      expect(skillPrompt).toContain("was not run");
+      expect(skillPrompt).toContain("CLAUDE_SKILL_DIR");
+      expect(skillPrompt).not.toContain("```!");
+      // 会话变量不属于可在解析期替换的文本变量，因此整块交给模型按原文执行。
+      const sessionPrompt = await resolveQuinCustomCommandPrompt("/session-context", options);
+      expect(sessionPrompt).toContain(
+        "This shell step comes from the /session-context command file",
       );
-      await expect(resolveQuinCustomCommandPrompt("/session-context", options)).rejects.toThrow(
-        "Custom command /session-context variable requires a runtime session context: CLAUDE_SESSION_ID",
-      );
+      expect(sessionPrompt).not.toContain("```!");
       expect(executionCalled).toBe(false);
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

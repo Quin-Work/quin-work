@@ -45,6 +45,7 @@ import {
 } from "../src/exec/bash-shell-provider.js";
 import { resolveBashMaxOutputLength } from "../src/exec/bash-output-policy.js";
 import { createCwdCapturePlan, normalizeCapturedCwdForHost } from "../src/exec/cwd-capture.js";
+import { isExpectedChildStdinClosureError } from "../src/exec/execution-utils.js";
 import {
   type BackgroundExecutionSnapshot,
   type BackgroundExecutionStartResult,
@@ -1299,35 +1300,15 @@ describe("NodeExecutionAdapter", () => {
     expect(events.at(-1)?.type).toBe("completed");
   });
 
-  it("captures final cwd for successful foreground shell commands when requested", async () => {
-    const root = await mkdtemp(join(tmpdir(), "quin-exec-cwd-"));
-    const child = join(root, " child with spaces ");
-    await mkdir(child);
-
-    try {
-      const adapter = new NodeExecutionAdapter();
-      const result = await adapter.run({
-        command: {
-          mode: "shell",
-          command: `cd ${JSON.stringify(child)}`,
-        },
-        cwd: root,
-        captureCwdAfterSuccess: true,
-      });
-
-      expect(result.status).toBe("completed");
-      expect(result.exitCode).toBe(0);
-      expect(result.resolvedCwd).toBe(await realpath(child));
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
-  });
-
-  it.skipIf(process.platform !== "win32")(
-    "captures final cwd for Windows cmd shell commands when requested",
+  // cwd 捕获脚本在 Windows cmd 上走单行 `&&` / `||` 串联（见 src/exec/cwd-capture.ts），
+  // 两端平台都能写出 cwd 文件，因此不再按平台跳过。
+  it(
+    "captures final cwd for successful foreground shell commands when requested",
     async () => {
-      const root = await mkdtemp(join(tmpdir(), "quin-exec-win-cwd-"));
-      const child = join(root, "child");
+      const root = await mkdtemp(join(tmpdir(), "quin-exec-cwd-"));
+      // 只用前导空格 + 中间空格：Windows 文件名不能以空格结尾（mkdir 会被系统裁掉尾部空格），
+      // 带尾空格的夹具会造出「路径字符串 ≠ 真实目录」，与被测的引号处理无关。
+      const child = join(root, " child with spaces");
       await mkdir(child);
 
       try {
@@ -1335,7 +1316,7 @@ describe("NodeExecutionAdapter", () => {
         const result = await adapter.run({
           command: {
             mode: "shell",
-            command: `cd /d "${child}"`,
+            command: `cd ${JSON.stringify(child)}`,
           },
           cwd: root,
           captureCwdAfterSuccess: true,
@@ -1349,6 +1330,33 @@ describe("NodeExecutionAdapter", () => {
       }
     },
   );
+
+  // Windows cmd 专属用例：验证单行串联真的写出 cwd 文件，并保留成功退出码 0。
+  it.runIf(process.platform === "win32")(
+    "captures final cwd for Windows cmd shell commands when requested",
+    async () => {
+    const root = await mkdtemp(join(tmpdir(), "quin-exec-win-cwd-"));
+    const child = join(root, "child");
+    await mkdir(child);
+
+    try {
+      const adapter = new NodeExecutionAdapter();
+      const result = await adapter.run({
+        command: {
+          mode: "shell",
+          command: `cd /d "${child}"`,
+        },
+        cwd: root,
+        captureCwdAfterSuccess: true,
+      });
+
+      expect(result.status).toBe("completed");
+      expect(result.exitCode).toBe(0);
+      expect(result.resolvedCwd).toBe(await realpath(child));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
   it("does not capture cwd for generic shell commands by default", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-exec-cwd-default-"));
@@ -2227,9 +2235,11 @@ describe("NodeExecutionAdapter", () => {
       mode: "shell",
     });
     expect(windowsPlan.command.command).toContain("cd C:\\repo");
-    expect(windowsPlan.command.command).toContain('set "__quin_status=%ERRORLEVEL%"');
-    expect(windowsPlan.command.command).toContain('if "%__quin_status%"=="0" cd > "');
-    expect(windowsPlan.command.command).toContain("exit /b %__quin_status%");
+    // 必须是单行 `&&` / `||` 串联：cmd 只解析 `/c` 后的第一行，多行脚本会被截断。
+    expect(windowsPlan.command.command).not.toMatch(/[\r\n]/u);
+    expect(windowsPlan.command.command).toMatch(/cd C:\\repo && cd > "[^"]+" \|\| exit \/b$/u);
+    // 同一行内 `%ERRORLEVEL%` 会在解析阶段就被展开成命令执行前的值，不能用来在串联后取状态。
+    expect(windowsPlan.command.command).not.toContain("%ERRORLEVEL%");
   });
 
   it("does not create a cwd capture wrapper for argv commands", () => {
@@ -3384,22 +3394,40 @@ describe("NodeExecutionAdapter", () => {
     expect(result.stderr.text).toBe("bad");
   });
 
-  it("keeps the Agent alive when a successful child closes stdin before a large write", async () => {
-    const adapter = new NodeExecutionAdapter();
+  // 子进程提前关闭 stdin 时：POSIX/管道报 EPIPE，Windows 上 libuv 把写失败的 errno 报成 `EOF`。
+  // 两者都已被 isExpectedChildStdinClosureError 视为「对端已关闭」的正常收尾，两端都应判 completed。
+  it("treats EPIPE and Windows EOF stdin write failures as expected child closure", () => {
+    const withCode = (code: string) => Object.assign(new Error(code), { code });
 
-    const result = await adapter.run({
-      command: {
-        mode: "argv",
-        file: process.execPath,
-        args: ["-e", "process.stdin.destroy(); setTimeout(() => process.exit(0), 20);"],
-      },
-      stdin: "x".repeat(1024 * 1024),
-    });
-
-    expect(result.status).toBe("completed");
-    expect(result.exitCode).toBe(0);
-    expect(result.error).toBeUndefined();
+    // 对端已关闭：两端都要认。
+    expect(isExpectedChildStdinClosureError(withCode("EPIPE"))).toBe(true);
+    expect(isExpectedChildStdinClosureError(withCode("EOF"))).toBe(true);
+    expect(isExpectedChildStdinClosureError(withCode("ERR_STREAM_DESTROYED"))).toBe(true);
+    // EAGAIN 只是缓冲区暂满、连接仍在，必须继续算真实失败，不能被静默吞掉。
+    expect(isExpectedChildStdinClosureError(withCode("EAGAIN"))).toBe(false);
+    expect(isExpectedChildStdinClosureError(withCode("ECONNRESET"))).toBe(false);
+    expect(isExpectedChildStdinClosureError(new Error("no code"))).toBe(false);
   });
+
+  it(
+    "keeps the Agent alive when a successful child closes stdin before a large write",
+    async () => {
+      const adapter = new NodeExecutionAdapter();
+
+      const result = await adapter.run({
+        command: {
+          mode: "argv",
+          file: process.execPath,
+          args: ["-e", "process.stdin.destroy(); setTimeout(() => process.exit(0), 20);"],
+        },
+        stdin: "x".repeat(1024 * 1024),
+      });
+
+      expect(result.status).toBe("completed");
+      expect(result.exitCode).toBe(0);
+      expect(result.error).toBeUndefined();
+    },
+  );
 
   it("preserves a non-zero exit when the child closes stdin before a large write", async () => {
     const adapter = new NodeExecutionAdapter();
@@ -3467,13 +3495,18 @@ describe("NodeExecutionAdapter", () => {
     // 回归：protected-resource sandbox 时代计时器被提前到准备阶段（覆盖 capability probe），
     // sandbox 撤除后该行为一度被保留——shell 初始化较慢或 timeout 较短时，命令还没 spawn
     // 就返回 timed_out。计时器必须在 spawn 之后才启动。
+    //
+    // 余量口径：准备阶段 2s 远大于 timeout 1.5s，所以一旦计时器被提前到准备阶段，
+    // 命令必然在准备期就被判 timed_out（鉴别力不变）；而 spawn 之后留 1.5s 给
+    // `process.exit(0)`，在 Windows 上并行跑全量时进程创建本身要几十到几百毫秒，
+    // 用原先 150ms/60ms 的紧余量会被调度抖动打穿成假失败。
     const adapter = new NodeExecutionAdapter();
     const internals = adapter as unknown as {
       prepareChildSpawn: (request: unknown) => Promise<unknown>;
     };
     const originalPrepare = internals.prepareChildSpawn.bind(adapter);
     internals.prepareChildSpawn = async (request: unknown) => {
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
       return originalPrepare(request);
     };
 
@@ -3483,7 +3516,7 @@ describe("NodeExecutionAdapter", () => {
         file: process.execPath,
         args: ["-e", "process.exit(0)"],
       },
-      timeoutMs: 60,
+      timeoutMs: 1_500,
     });
 
     expect(result.status).toBe("completed");
@@ -4257,6 +4290,10 @@ describe("NodeExecutionAdapter", () => {
     "settles the background task at root exit before late descendant output",
     async () => {
       const bashPath = POSIX_BASH_PATH ?? WINDOWS_GIT_BASH_PATH!;
+      // 方言必须跟可执行文件匹配：Windows 上跑的是 Git Bash，方言就是 git-bash。
+      // 把 Windows 的 Git Bash 标成 posix 会让 shell-init snapshot 的 PATH 导出走 Windows 形态
+      // （分号 + 反斜杠），bash 无法解析，`sleep` 之类的外部命令直接找不到。
+      const bashDialect = POSIX_BASH_PATH ? "posix" : "git-bash";
       const outputRootDir = await mkdtemp(join(tmpdir(), "quin-exec-bash-descendant-progress-"));
       const adapter = new NodeExecutionAdapter({
         outputRootDir,
@@ -4273,7 +4310,7 @@ describe("NodeExecutionAdapter", () => {
               command: "(sleep 0.5; printf late) & printf early",
               shellProfile: "posix-bash",
               shellOverride: {
-                dialect: "posix",
+                dialect: bashDialect,
                 display: { name: "bash" },
                 path: bashPath,
                 source: "auto-detected",
@@ -4820,12 +4857,16 @@ describe("NodeExecutionAdapter", () => {
     const child = join(root, "child");
     await mkdir(child);
     const adapter = new NodeExecutionAdapter();
+    // 通用 shell 在 Windows 上是 cmd：它没有 `printf`，`;` 也不是命令分隔符，
+    // 所以改用两个平台都支持的 `cd ... && echo bg`。cmd 的 echo 输出带 CRLF，POSIX sh 只有 LF。
+    const command = `cd ${JSON.stringify(child)} && echo bg`;
+    const expectedStdout = process.platform === "win32" ? "bg\r\n" : "bg\n";
 
     try {
       const started = await adapter.start({
         command: {
           mode: "shell",
-          command: `cd ${JSON.stringify(child)}; printf bg`,
+          command,
         },
         cwd: root,
         captureCwdAfterSuccess: true,
@@ -4838,7 +4879,7 @@ describe("NodeExecutionAdapter", () => {
       }
 
       expect(snapshot?.status).toBe("completed");
-      expect(snapshot?.result?.stdout.text).toBe("bg");
+      expect(snapshot?.result?.stdout.text).toBe(expectedStdout);
       expect(snapshot?.result?.resolvedCwd).toBeUndefined();
     } finally {
       await rm(root, { recursive: true, force: true });

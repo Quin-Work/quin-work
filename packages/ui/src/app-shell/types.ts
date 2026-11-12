@@ -7,6 +7,7 @@ import type {
   DesktopWindowChromeState,
   IPlatformService,
   RemoteTarget,
+  SourceServerUpdateTarget,
   RemoteWorkspaceSessionEntry,
   UpdateStatePayload,
   UserInfo,
@@ -70,9 +71,74 @@ export interface CreateTaskOptions {
   initialPromptMention?: ComposerMentionPrefill;
   /** 新任务落在哪个 workspace；缺省取活动 workspace。 */
   targetWorkspace?: { workspacePath: string; workspaceIdentity?: string };
+  /**
+   * 新草稿的项目归属：字符串 = 具体项目，null = 显式未归类，
+   * 缺省 = 由当前草稿归属决定（沿用或继承，不在入口静默清空）。
+   * 远端 workspace 的草稿必须先有归属才能预热与首发。
+   */
+  projectId?: string | null;
 }
 
 export type CreateTaskRequest = QuinProvider | CreateTaskOptions;
+
+
+export interface RemoteWorkspaceRecoveryStatus {
+  mode: "automatic" | "manual";
+  attempt?: number;
+  limit?: number;
+}
+
+/** 仅用于 Renderer 连接反馈，不传入 Host 的恢复/遥测协议。 */
+export interface RemoteConnectionFeedbackOptions {
+  announceReusedConnection?: boolean;
+}
+
+export type DeviceAdditionResult =
+  | { kind: "connected"; sourceServerId: string | undefined }
+  | { kind: "cancelled"; background?: boolean };
+
+/** 仅当前 renderer 内存中的原 owner 引用；不序列化草稿或凭据。 */
+export interface DeviceAdditionReturnTarget {
+  /**
+   * 已有设备连接留在原项目页；只有新增设备往返设置。
+   * data-sync：从「设置 → 数据同步」发起（连接已有设备或新增设备），完成后留在数据同步页，
+   * 不跳到「远程设备」页。
+   */
+  kind: "connect-device" | "add-device" | "data-sync";
+  isCurrent(): boolean;
+  /** 只投递连接层可见性；原 owner 决定自己的提交门禁。 */
+  onVisibilityChange?(visible: boolean): void;
+  /** 返回导航前由原 owner 校验异步成员资格；Root 随后重验原意图。 */
+  canFinish?(result: DeviceAdditionResult): Promise<boolean>;
+  finish(result: DeviceAdditionResult): void | Promise<void>;
+}
+
+export interface RemoteConnectionOpenPreference {
+  returnTarget?: DeviceAdditionReturnTarget;
+  /** 完成意图由发起入口确定；凭据、安装和重试不得替换它。 */
+  completion?: "device-management";
+  /** 原地重连交接的失败/等待事实；打开时只展示，不自动重发。 */
+  initialFailure?: {
+    code?: string;
+    message: string;
+    logs?: RemoteConnectionLogEntry[];
+    profileId?: string;
+    /** 交接前固定的非敏感失败身份，不从最新 Profile 重建。 */
+    failedTarget?: SourceServerUpdateTarget;
+    resolvedWslTarget?: Required<Extract<RemoteTarget, { kind: "wsl" }>>;
+  };
+  /** 已有项目的连接意图；安装、升级和凭据交互结束后仍打开该目录。 */
+  preferredDirectoryPath?: string;
+  preferredWorkspaceTabId?: string;
+  /** 未加载 tab 的已保存项目；完成后恢复该入口，不进入新建项目选择。 */
+  preferredProjectEntryId?: string;
+  preferredTarget?: RemoteTarget;
+  preferredKind?: RemoteTarget["kind"];
+  preferredWslDistro?: string;
+  preferredSourceServerId?: string;
+  /** 用户从设备/连接记录点击“连接”时精确选择的 Profile；弹窗消费后直达第 4 步。 */
+  preferredProfileId?: string;
+}
 
 export interface AppProps {
   services: IServiceAccessor;
@@ -245,6 +311,8 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
     targetWorkspacePath: string,
     targetWorkspaceIdentity?: string,
     targetWorkspacePurpose?: import("@quin/shared").WorkspacePurpose,
+    /** 草稿归属：手机端项目行显式交付；缺省沿用持久化作用域，不改写既有归属。 */
+    options?: { projectId?: string | null },
   ) => void;
   handleOpenCommandCenter: () => void;
   handleRefreshGit: () => void;

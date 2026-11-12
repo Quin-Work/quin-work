@@ -324,6 +324,21 @@ function normalizeSessionTaskTypes(taskTypes: readonly SessionTaskType[] | undef
   return [...new Set(taskTypes.filter((taskType) => valid.has(taskType)))];
 }
 
+/**
+ * 软删除：只写 time_deleted，保留 message/part 与活动时间。
+ * 幂等（coalesce 保留首次时间戳），旧 create/upsert 不能清除此字段。
+ */
+export function softDeleteSession(
+  db: DatabaseSync,
+  sessionID: SessionId,
+  timeDeleted: number,
+): void {
+  db.prepare("update session set time_deleted = coalesce(time_deleted, ?) where id = ?").run(
+    timeDeleted,
+    sessionID,
+  );
+}
+
 function mustGetSession(db: DatabaseSync, sessionID: SessionId): SessionInfo {
   const session = getSession(db, sessionID);
   if (!session) {

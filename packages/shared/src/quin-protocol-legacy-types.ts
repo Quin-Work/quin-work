@@ -165,6 +165,12 @@ export const quinSessionInfoSchema = z
     createdAt: timestampMsSchema,
     updatedAt: timestampMsSchema,
     archivedAt: timestampMsSchema.optional(),
+    /**
+     * 附加目录的归属会话：CLI 只在 Host 协商 `sessionDirectorySource` 后、且按显式 sessionIds
+     * 查询时下发。子会话按设计不进主任务索引，Host 凭它把目录查询改指向主任务。
+     * 缺席（旧 CLI 未协商）= Host 维持「按 sessionId 直查、查不到即空」的既有合同。
+     */
+    directorySessionId: nonEmptyString.optional(),
   })
   .strict();
 export type QuinSessionInfo = z.infer<typeof quinSessionInfoSchema>;

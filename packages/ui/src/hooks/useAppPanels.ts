@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createUuid } from "@quin/shared";
 import type { EmbeddedBrowserOpenUrlRequest, IPlatformService } from "@quin/shared";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
@@ -91,6 +91,7 @@ import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { clearSelectionSideChat } from "@/lib/selectionSideChatRuntime.js";
 import { clearConversationSelectionReferenceScope } from "@/lib/conversationSelectionReference.js";
 import { subscribeTaskLifecycle } from "@/lib/taskLifecycleEvents.js";
+import { usePluginUiPaneTarget } from "@/plugin-ui/index.js";
 
 export interface BrowserNavigationRequest {
   id: string;
@@ -187,6 +188,19 @@ export function useAppPanels(options: {
   const activeWorkspaceKey = workspaceIdentity?.trim() || workspaceAbsPath;
   const { quinAgentService, quinSessionService } = useServices();
   const isOfficeMode = useIsOfficeMode();
+  // 插件 UI 跟随 pane 的有效会话：同一对话的不同分屏各自看到自己的插件界面。
+  const pluginUiTarget = usePluginUiPaneTarget({
+    workspacePath: workspaceAbsPath,
+    workspaceIdentity,
+    sessionId: activeTaskId,
+  });
+  const pluginUiWorkspaceKey =
+    pluginUiTarget.workspaceIdentity?.trim() || pluginUiTarget.workspacePath;
+  const pluginUiScopeRef = useRef({
+    pluginUiSessionId: pluginUiTarget.sessionId,
+    pluginUiWorkspaceKey,
+  });
+  pluginUiScopeRef.current = { pluginUiSessionId: pluginUiTarget.sessionId, pluginUiWorkspaceKey };
   const sidePaneMemoryKey = useMemo(
     () =>
       buildTaskSidePaneMemoryKey({
@@ -207,7 +221,7 @@ export function useAppPanels(options: {
   const [sidePaneState, setSidePaneState] = useState<WorkspaceSidePaneState | null>(
     initialSidePaneMemoryState.sidePaneState,
   );
-  const [isSidePaneCollapsed, setIsSidePaneCollapsed] = useState(
+  const [isSidePaneCollapsed, setIsSidePaneCollapsedState] = useState(
     getSidePaneCollapsedPreference(initialSidePaneMemoryState, sidePaneOwnerId) ??
       initialSidePaneMemoryState.isSidePaneCollapsed,
   );
@@ -236,12 +250,31 @@ export function useAppPanels(options: {
     isSidePaneCollapsed,
   };
 
+  const mountedRef = useRef(true);
+  useLayoutEffect(() => {
+    mountedRef.current = true;
+    // 关闭等异步操作可能晚于 App 重挂；同步撤销旧实例，避免旧快照覆盖新实例的标签和折叠态。
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  // 折叠态参与同一批事件的后续决策，统一同步 ref，避免 React 提交前读到旧值。
+  const setIsSidePaneCollapsed = useCallback((value: boolean | ((current: boolean) => boolean)) => {
+    if (!mountedRef.current) return;
+    const next =
+      typeof value === "function"
+        ? value(latestSidePaneMemoryRef.current.isSidePaneCollapsed)
+        : value;
+    latestSidePaneMemoryRef.current.isSidePaneCollapsed = next;
+    saveTaskSidePaneMemoryState(activeSidePaneMemoryKeyRef.current, {
+      isSidePaneCollapsed: next,
+    });
+    setIsSidePaneCollapsedState(next);
+  }, []);
+
   const revealSidePaneForCurrentOwner = useCallback(() => {
     setIsSidePaneCollapsed(false);
-    latestSidePaneMemoryRef.current = {
-      ...latestSidePaneMemoryRef.current,
-      isSidePaneCollapsed: false,
-    };
     saveTaskSidePaneCollapsedPreference(
       activeSidePaneMemoryKeyRef.current,
       sidePaneOwnerIdRef.current,
@@ -251,6 +284,7 @@ export function useAppPanels(options: {
 
   const commitSidePaneState = useCallback(
     (updater: (current: WorkspaceSidePaneState | null) => WorkspaceSidePaneState | null) => {
+      if (!mountedRef.current) return latestSidePaneMemoryRef.current.sidePaneState;
       const next = updater(latestSidePaneMemoryRef.current.sidePaneState);
       // 普通侧栏交互和 BrowserView IPC 可在同一 React batch 内相邻到达。
       // 若只有 BrowserView 更新同步 ref，后到的具体值会覆盖尚未提交的打开、激活或排序更新。
@@ -259,6 +293,12 @@ export function useAppPanels(options: {
         ...latestSidePaneMemoryRef.current,
         sidePaneState: next,
       };
+      // bridge 换代时，新组件先 render，旧组件后 cleanup；等卸载才保存会让新实例读到旧标签，
+      // 留下仍存活却失去入口的 PTY。状态提交时同步写入既有 memory，使重挂读取同一份已提交状态。
+      saveTaskSidePaneMemoryState(
+        activeSidePaneMemoryKeyRef.current,
+        latestSidePaneMemoryRef.current,
+      );
       setSidePaneState(next);
       return next;
     },
@@ -284,10 +324,8 @@ export function useAppPanels(options: {
       return;
     }
 
-    // side pane 原来是 workspace 组件内的瞬时状态，跨 workspace 切换会被新渲染覆盖。
-    // 这里在 key 变更前先把旧 workspace 的 tabs/折叠态写入内存，再恢复新 workspace，避免不同 workspace 串状态。
+    // tabs/折叠态已在提交时保存，切换只恢复目标 workspace，不再用旧组件快照覆盖 memory。
     // 同一 workspace 内切换 task 不应该影响 side pane，所以 key 已经不再按 task 维度切分。
-    saveTaskSidePaneMemoryState(previousKey, latestSidePaneMemoryRef.current);
     const restored = readTaskSidePaneMemoryState(sidePaneMemoryKey);
     activeSidePaneMemoryKeyRef.current = sidePaneMemoryKey;
     commitSidePaneState(() => restored.sidePaneState);
@@ -296,15 +334,6 @@ export function useAppPanels(options: {
         restored.isSidePaneCollapsed,
     );
   }, [commitSidePaneState, sidePaneMemoryKey]);
-
-  useEffect(() => {
-    return () => {
-      saveTaskSidePaneMemoryState(
-        activeSidePaneMemoryKeyRef.current,
-        latestSidePaneMemoryRef.current,
-      );
-    };
-  }, []);
 
   const hasVisibleSidePaneTabs = useCallback(
     (next: WorkspaceSidePaneState | null) =>
@@ -341,7 +370,11 @@ export function useAppPanels(options: {
       );
       const resolved = resolveSidePaneScopeState(
         current,
-        { workspaceKey: activeWorkspaceKey, ownerTaskId: sidePaneOwnerId },
+        {
+          workspaceKey: activeWorkspaceKey,
+          ownerTaskId: sidePaneOwnerId,
+          ...pluginUiScopeRef.current,
+        },
         preferredTabId,
         collapsedPreference,
       );

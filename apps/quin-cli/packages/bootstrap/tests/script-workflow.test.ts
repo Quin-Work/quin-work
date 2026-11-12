@@ -63,7 +63,7 @@ describe("script workflow runtime", () => {
       expect(result.value).toEqual({ ok: true });
       expect(events).toEqual(["phase", "log"]);
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -116,7 +116,7 @@ describe("script workflow runtime", () => {
         scriptPath: result.scriptPath,
       });
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -166,7 +166,7 @@ describe("script workflow runtime", () => {
       expect(result.scriptPath).not.toBe(sourcePath);
       expect(await readFile(result.scriptPath!, "utf8")).toContain("review");
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -240,11 +240,14 @@ describe("script workflow runtime", () => {
       });
     } finally {
       runMayFinish.resolve();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
-  it("persists child sessions before linking workflow activities", async () => {
+  // 用例在临时 PATH 放一个 POSIX shell（zsh）并断言被选中；Windows 只能解析到 git-bash。
+  it.skipIf(process.platform === "win32")(
+    "persists child sessions before linking workflow activities",
+    async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "quin-workflow-child-session-"));
     const workflowDir = join(tempRoot, ".quin", "workflows");
     const shellDir = join(tempRoot, "bin");
@@ -328,7 +331,7 @@ describe("script workflow runtime", () => {
       expect(providerText).not.toContain("- Shell: fish");
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -382,7 +385,7 @@ describe("script workflow runtime", () => {
       await app.close?.();
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

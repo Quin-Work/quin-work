@@ -30,8 +30,10 @@ import {
   type WebRemoteControlTaskTarget,
   type WebRemoteControlWorkspaceTarget,
   type WindowControlsOverlayReadyPayload,
+  type FileApplicationTarget,
 } from "@quin/shared";
-import { getInstalledEditors } from "./editors.js";
+import { getAppIconDataUrl, getInstalledEditors } from "./editors.js";
+import { createFileApplicationService } from "./file-open-apps/index.js";
 import { getApplicationIcon } from "./applicationIcons.js";
 import { exportLogs } from "./exportLogs.js";
 import { resolveCommunityUrl } from "./desktopCommandHandlers.js";
@@ -195,11 +197,16 @@ export function registerPlatformIpcHandlers(options: {
 
   // 系统剪贴板：renderer 的 navigator.clipboard 受焦点/许可限制（失焦即拒），
   // Electron main 的 clipboard 模块没有这些约束，「复制链接」必须确定性成功。
-  ipcMain.handle(PlatformChannels.WriteClipboardText, (_event, payload: { text?: string }) => {
-    const text = typeof payload?.text === "string" ? payload.text : "";
-    clipboard.writeText(text);
-    return { ok: true };
-  });
+  ipcMain.handle(
+    PlatformChannels.WriteClipboardText,
+    async (_event, payload: { text?: string }) => {
+      const text = typeof payload?.text === "string" ? payload.text : "";
+      // Electron 44 起 clipboard.writeText 返回 Promise：必须等真正写完再回 ok，
+      // 否则写入失败会被吞掉，renderer 侧看到"复制成功"而剪贴板没变。
+      await clipboard.writeText(text);
+      return { ok: true };
+    },
+  );
   registerDesktopPrintToPdfIpcHandler(options.logger);
   // 语音输入全局热键（FR-14.14 ③）：renderer 请求 → main 注册 / 注销；只有持有注册的
   // 那个窗口会被投递触发。main 不读设置，也不因注册失败去改设置。
@@ -516,6 +523,18 @@ export function registerPlatformIpcHandlers(options: {
   });
   ipcMain.handle(PlatformChannels.GetInstalledEditors, (_event, filePath?: string) =>
     getInstalledEditors(typeof filePath === "string" ? filePath : undefined),
+  );
+  const fileApplications = createFileApplicationService({
+    getIcon: (id, path) => getAppIconDataUrl(id, path),
+    logger: options.logger,
+  });
+  ipcMain.handle(PlatformChannels.GetFileApplications, (_event, target: FileApplicationTarget) =>
+    fileApplications.getFileApplications(target),
+  );
+  ipcMain.handle(
+    PlatformChannels.OpenFileWithApplication,
+    (_event, payload: { applicationId: string; target: FileApplicationTarget }) =>
+      fileApplications.openFileWithApplication(payload?.applicationId, payload?.target),
   );
   ipcMain.handle(
     PlatformChannels.GetApplicationIcon,

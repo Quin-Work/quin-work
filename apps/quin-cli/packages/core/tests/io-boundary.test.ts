@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const repoRoot = join(import.meta.dirname, "..", "..", "..");
@@ -11,9 +11,12 @@ const allowedNetworkBoundaryFiles = new Set([
   // 通过调用方注入的 fetch 执行正式 Adapter 网络边界。
   "packages/adapters/src/model/model-option-map-fetch.ts",
   "packages/adapters/src/model/provider-endpoint-routing-fetch.ts",
+  // MCP stdio/HTTP 传输的出口装配：把注入的 proxy-fetch 交给 MCP 客户端。
+  "packages/adapters/src/mcp/network.ts",
   // 只读 node:http 的 IncomingMessage 类型，把已到手的响应交给 http/index.ts 与 proxy-fetch.ts，不发请求。
   "packages/adapters/src/network/incoming-response.ts",
   "packages/adapters/src/network/proxy-fetch.ts",
+  "packages/cli/src/bot-http-boundaries.ts",
   "packages/cli/src/provider-runtime-env.ts",
   // WebFetch 工具只读取 node:http 状态码，真实请求由注入的执行端口完成。
   "packages/core/src/tool/handlers/webfetch.ts",
@@ -74,7 +77,8 @@ describe("core I/O boundaries", () => {
     const violations: string[] = [];
 
     for (const file of files) {
-      const relativePath = relative(repoRoot, file);
+      // Windows 下 relative 返回反斜杠，白名单按 POSIX 风格书写，比较前统一归一化。
+      const relativePath = relative(repoRoot, file).split(sep).join("/");
       if (allowedNetworkBoundaryFiles.has(relativePath)) {
         continue;
       }

@@ -62,7 +62,13 @@ function requireModelSelectionForExecution(
 export const commandPayloadSchemas = {
   // firstInput 缺省 → phase=draft 空会话；携带 → 直接 turnHeader+userInput rows。
   createSession: z.object({
+    // Host 预留归属使用稳定 ID；CLI 仍负责拒绝覆盖既有会话。
+    // 归属只存在于 Host（ProjectTree tasks[].projectId），CLI 侧只消费这个身份。
+    sessionId: z.string().min(1).optional(),
     workspaceId: z.string(),
+    // 附加工作目录与 legacy session/create 同语义：不是权限层，只影响环境 prompt
+    // 与 skill/agent/命令的发现根。additive，旧 CLI 的 z.object 静默丢弃该键。
+    additionalDirectories: z.array(z.string().min(1)).max(256).optional(),
     permissionScope: z.literal("session").optional(),
     firstInput: z
       .object({

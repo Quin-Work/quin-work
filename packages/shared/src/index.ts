@@ -1,6 +1,9 @@
 /* oxlint-disable eslint(max-lines) -- 对外 barrel：上游 v3.15.1 与 Quin 的导出面并集后超过 400 行，拆分反而让「公开 API 唯一入口」变成两处维护。 */
 export { cloudContentPayloadSchema, contentBundleSchema } from "./cloudContent.js";
 export * from "./networkCapture.js";
+export * from "./userInstructions.js";
+export * from "./mobileLog.js";
+export * from "./source-server/index.js";
 export type {
   CloudContentPayload,
   CloudContentBundle,
@@ -154,10 +157,14 @@ export * from "./plan-identity.js";
 export {
   BROWSER_SCREENSHOT_SURFACE_PREPARE_TIMEOUT_MS,
   BROWSER_VIEW_RESTORE_BOOTSTRAP_URL,
+  BROWSER_LOCAL_PREVIEW_SCHEME,
+  browserPreviewSourceUrl,
   LOCAL_MEDIA_PREVIEW_SCHEME,
   DesktopCommandIds,
   buildLocalMediaPreviewUrl,
   createOpenInEditorRemoteTarget,
+  type FileApplicationInfo,
+  type FileApplicationTarget,
 } from "./platform.js";
 export type { LaunchMarks } from "./launchMarks.js";
 export { LAUNCH_MARKS_QUERY_KEY, parseLaunchMarks, serializeLaunchMarks } from "./launchMarks.js";

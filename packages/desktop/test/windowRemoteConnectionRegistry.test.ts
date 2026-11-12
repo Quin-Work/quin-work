@@ -146,7 +146,9 @@ describe("WindowRemoteConnectionRegistry", () => {
     await registry.dispose();
   });
 
-  it("Docker 和 Server 为每个 logical session 建立 dedicated connection", async () => {
+  // 连接身份按 transport 归一：同一 container、同一 Source origin（含 `/ws` 后缀变体）复用同一条
+  // 物理连接，不同 target 之间必须各自建连，不能因为同为 Docker 或 Server 就串到一条连接上。
+  it("Docker 和 Server 的连接按 transport 身份隔离：同 target 复用，不同 target 各自建连", async () => {
     let connectionId = 0;
     const connect = vi.fn(async () => createHandle(`services-${++connectionId}`).handle);
     let sessionId = 0;
@@ -155,6 +157,7 @@ describe("WindowRemoteConnectionRegistry", () => {
       createId: () => `remote-session-${++sessionId}`,
     });
 
+    // 同一 container 的两个 logical session 复用同一条连接。
     await registry.connect({
       requestId: "docker-1",
       target: { kind: "docker", container: "demo" },
@@ -165,6 +168,17 @@ describe("WindowRemoteConnectionRegistry", () => {
       target: { kind: "docker", container: "demo" },
       remoteAssets: {},
     });
+    expect(connect).toHaveBeenCalledTimes(1);
+
+    // 另一个 container 必须是独立的 dedicated 连接。
+    await registry.connect({
+      requestId: "docker-3",
+      target: { kind: "docker", container: "other-demo" },
+      remoteAssets: {},
+    });
+    expect(connect).toHaveBeenCalledTimes(2);
+
+    // 同一 Source origin（`/ws` 只用来说明 websocket 路径）复用同一条连接。
     await registry.connect({
       requestId: "server-1",
       target: { kind: "server", url: "https://server.example.com" },
@@ -175,8 +189,17 @@ describe("WindowRemoteConnectionRegistry", () => {
       target: { kind: "server", url: "https://server.example.com/ws" },
       remoteAssets: {},
     });
+    expect(connect).toHaveBeenCalledTimes(3);
 
+    // 另一个 Source origin 必须是独立的 dedicated 连接。
+    await registry.connect({
+      requestId: "server-3",
+      target: { kind: "server", url: "https://other.example.com" },
+      remoteAssets: {},
+    });
     expect(connect).toHaveBeenCalledTimes(4);
+
+    expect(registry.getStats()).toEqual({ connectionCount: 4, logicalSessionCount: 6 });
   });
 
   // docs/dynamic-workflow/launch.md「The user's choice」：用户选择变化后要推给本窗口每个在线的远程 Host，

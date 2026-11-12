@@ -58,33 +58,55 @@ vi.mock("react", async () => {
   };
 });
 
-vi.mock("lucide-react", () => ({
-  AlertTriangle: (props: Record<string, unknown>) => createElement("svg", props),
-  ChevronDown: (props: Record<string, unknown>) => createElement("svg", props),
-  ChevronDownIcon: (props: Record<string, unknown>) => createElement("svg", props),
-  ChevronRight: (props: Record<string, unknown>) => createElement("svg", props),
-  ChevronUpIcon: (props: Record<string, unknown>) => createElement("svg", props),
-  CheckIcon: (props: Record<string, unknown>) => createElement("svg", props),
-  Download: (props: Record<string, unknown>) => createElement("svg", props),
-  ExternalLink: (props: Record<string, unknown>) => createElement("svg", props),
-  Folder: (props: Record<string, unknown>) => createElement("svg", props),
-  Import: (props: Record<string, unknown>) => createElement("svg", props),
-  SquareArrowRightEnter: (props: Record<string, unknown>) => createElement("svg", props),
-  LayersPlus: (props: Record<string, unknown>) => createElement("svg", props),
-  Loader2: (props: Record<string, unknown>) => createElement("svg", props),
-  Loader2Icon: (props: Record<string, unknown>) => createElement("svg", props),
-  MinusIcon: (props: Record<string, unknown>) => createElement("svg", props),
-  MoreHorizontal: (props: Record<string, unknown>) => createElement("svg", props),
-  Plus: (props: Record<string, unknown>) => createElement("svg", props),
-  RefreshCcw: (props: Record<string, unknown>) => createElement("svg", props),
-  Cable: (props: Record<string, unknown>) => createElement("svg", props),
-  Search: (props: Record<string, unknown>) => createElement("svg", props),
-  Settings2: (props: Record<string, unknown>) => createElement("svg", props),
-  Trash2: (props: Record<string, unknown>) => createElement("svg", props),
-  UploadCloud: (props: Record<string, unknown>) => createElement("svg", props),
-  UserRound: (props: Record<string, unknown>) => createElement("svg", props),
-  WandSparkles: (props: Record<string, unknown>) => createElement("svg", props),
-}));
+vi.mock("lucide-react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("lucide-react")>();
+  const stub = (props: Record<string, unknown>) => createElement("svg", props);
+  const stubbed = Object.fromEntries(
+    [
+      "AlertTriangle",
+      "ChevronDown",
+      "ChevronDownIcon",
+      "ChevronRight",
+      "ChevronUpIcon",
+      "CheckIcon",
+      "Download",
+      "ExternalLink",
+      "Folder",
+      "Import",
+      "SquareArrowRightEnter",
+      "LayersPlus",
+      "Loader2",
+      "Loader2Icon",
+      "MinusIcon",
+      "MoreHorizontal",
+      "Plus",
+      "RefreshCcw",
+      "Cable",
+      "Search",
+      "Settings2",
+      "Trash2",
+      "UploadCloud",
+      "UserRound",
+      "WandSparkles",
+    ].map((name) => [name, stub]),
+  );
+  return { ...actual, ...stubbed };
+});
+
+// 同步入口已统一到 data-sync：本套件只关心「有远端会话时出现同步按钮」，
+// 设备解析与弹窗内容由 data-sync 自己的测试覆盖。
+vi.mock("@/data-sync/index.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/data-sync/index.js")>();
+  return {
+    ...actual,
+    useSettingsDataSyncEntry: () => ({
+      visible: Boolean(activeRemoteSessionId && activeRemoteTarget),
+      disabled: false,
+      open: vi.fn(),
+      dialog: null,
+    }),
+  };
+});
 
 vi.mock("@/components/ui/button.js", () => ({
   Button: ({ children, ...props }: { children: unknown; [key: string]: unknown }) => {
@@ -278,6 +300,8 @@ vi.mock("@/components/ui/toast.js", () => ({
 }));
 
 vi.mock("@/hooks/useServices.js", () => ({
+  // 设备历史来自设置快照；本套件不提供 ServiceContext，走 identity 解析路径。
+  useOptionalServices: () => null,
   useServices: () => ({
     skillsService: {
       list: mockSkillsServiceList,

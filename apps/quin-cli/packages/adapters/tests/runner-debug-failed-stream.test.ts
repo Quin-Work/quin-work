@@ -57,6 +57,8 @@ describe("recordStreamTextDebug failed-stream aggregate settling", () => {
       debugDir,
       error: new Error("v4 session stopped"),
       isDev: true,
+      // FR-3.7：模型 I/O 落盘总开关默认关闭，这里必须显式打开才会真的写文件。
+      modelIoPersistEnabled: true,
       normalizedToolCalls: [],
       options,
       recordModelIO: true,
@@ -94,6 +96,8 @@ describe("recordStreamTextDebug failed-stream aggregate settling", () => {
       debugDir,
       error: new Error("provider 500"),
       isDev: true,
+      // FR-3.7：模型 I/O 落盘总开关默认关闭，这里必须显式打开才会真的写文件。
+      modelIoPersistEnabled: true,
       normalizedToolCalls: [],
       options,
       recordModelIO: true,

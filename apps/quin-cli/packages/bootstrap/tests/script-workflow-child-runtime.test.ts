@@ -87,7 +87,7 @@ describe("script workflow child runtime — actor transcript 直播通道", () =
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   // 父会话的 model factory：生产里 child 与主 turn 共用 create-app 造的那一份（见
@@ -349,7 +349,7 @@ describe("script workflow child runtime — 与父会话共享 model factory", (
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   function baseDeps(parentRuntime: AgentRuntime): ScriptWorkflowAgentRuntimeDeps {
@@ -530,7 +530,7 @@ describe("script workflow child runtime — 对外交互端口由父 runtime 铸
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   // 真实 adapter 在每次 attempt 发出前刷新 runtime headers；这里照做，好让断言落在真实链路上
@@ -680,7 +680,7 @@ describe("script workflow child runtime — 子代理经父 broker 请求权限�
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   // 第一次请求发出 firstToolCall；拿到工具结果后结束。
@@ -983,7 +983,7 @@ describe("script workflow child runtime — 子代理的 Browser Use", () => {
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const browserModelFactory = createTestModelFactoryFromAdapter({
@@ -1146,7 +1146,7 @@ describe("script workflow child runtime — 子代理的技能清单", () => {
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   function skillDeps(input: { pluginSkillRoots: SkillRoot[] }) {
@@ -1179,7 +1179,7 @@ describe("script workflow child runtime — 子代理的技能清单", () => {
             priority: 1_000,
             scope: "system",
             source: "plugin",
-            pluginId: "browser-use@quin-plugins-official",
+            pluginId: "browser-use@zcode-plugins-official",
           },
         ],
       }),

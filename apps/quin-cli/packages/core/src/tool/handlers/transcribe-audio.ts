@@ -8,6 +8,7 @@ import {
   TRANSCRIBE_AUDIO_TOOL_LIMITS,
   TRANSCRIBE_AUDIO_TOOL_NAME,
   transcribeAudioInputSchema,
+  transcribeAudioOutputSchema,
 } from "@quin/shared";
 import type { ToolEntry, ToolExecutionContext, ToolHandler } from "../types.js";
 
@@ -108,6 +109,7 @@ export const transcribeAudioToolEntry: ToolEntry = {
     type: "object",
   },
   runtimeInputSchema: transcribeAudioInputSchema,
+  runtimeOutputSchema: transcribeAudioOutputSchema,
   permission: {
     denyPriority: "beforeAsk",
     needsApproval: TRANSCRIBE_AUDIO_TOOL_LIMITS.needsApproval,

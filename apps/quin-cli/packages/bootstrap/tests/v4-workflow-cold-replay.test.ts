@@ -171,7 +171,7 @@ describe("v4 冷物化 · dwf run 的冷回放", () => {
 
   afterEach(async () => {
     store.close();
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function createSessionRow(sessionId: SessionId, parentId?: SessionId): Promise<void> {

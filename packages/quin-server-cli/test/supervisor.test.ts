@@ -767,7 +767,10 @@ describe("Supervisor lifecycle", () => {
 
     const apply = controlWithToken(layout, { command: "apply-update", force: true }, 5_000);
     while (cores.length < 2) await new Promise<void>((resolve) => setImmediate(resolve));
-    await expect(controlWithToken(layout, { command: "restart" })).rejects.toMatchObject({
+    // control `restart` 已按 R2 §8.1 删除（整棵进程树重启交给发起命令的 CLI），但这条用例的原意
+    // 仍成立：ack 型 lifecycle 请求必须在回 ack 之前被判 operation-in-progress，而不是排队等前一个
+    // operation 结束。`stop` 是现存 ack 型命令，用它继续守住这条语义。
+    await expect(controlWithToken(layout, { command: "stop" })).rejects.toMatchObject({
       code: "operation-in-progress",
       retryable: true,
     });

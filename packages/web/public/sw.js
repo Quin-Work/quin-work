@@ -14,7 +14,10 @@
  * 版本号与缓存名绑定：升级发布时改 VERSION，`activate` 会清掉旧缓存。
  */
 
-const VERSION = "quin-web-v1";
+// v2（2026-11-12）：品牌图标从旧橙色吉祥物换成墨黑/群青 Q 标。图标文件名不变
+// （/icon-192.png 等），只改 VERSION 才能让已安装 PWA 的客户端在 activate 时丢掉旧缓存，
+// 否则手机主屏与页面里的 logo 会一直是安装时那份。
+const VERSION = "quin-web-v2";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 /** 离线回落：SPA 的壳。路径与 vite 的产物一致。 */

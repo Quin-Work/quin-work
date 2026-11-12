@@ -883,6 +883,9 @@ describe("AiSdkModelAdapter", () => {
     });
   });
 
+  // 说明：FR-3.7 起模型 I/O 落盘有独立总开关 modelIoPersistEnabled（默认 false，
+  // 见 src/model/runner-debug.ts 的 writeModelIODebugRecord），下面这批 model-io 用例
+  // 必须显式传 modelIoPersistEnabled: true，否则一条记录都不会写。
   it("writes raw AI SDK request and response bodies in development mode", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-"));
     const runtime: AiSdkModelRuntime = {
@@ -924,6 +927,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "development" },
       registry: modelIODebugRegistry(),
       runtime,
@@ -1008,6 +1012,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "development" },
       registry: registry(),
       runtime,
@@ -1031,6 +1036,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runGenerateText 未把 modelIoPersistEnabled 转发给 recordGenerateTextDebug（src/model/runner-generate.ts:286、410），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("reuses normalized native-null tool input in generateText model-io", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-generate-null-tool-"));
     const logs: CapturedLog[] = [];
@@ -1067,6 +1073,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "development" },
       logger: capturingLogger(logs),
       registry: registry(),
@@ -1101,6 +1108,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("writes raw AI SDK request and response bodies for streamText in development mode", async () => {
     // 回归用例:桌面/协议端默认走流式,旧实现不写 model-io,这里确保流式也落盘。
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-stream-"));
@@ -1157,6 +1165,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "development" },
       registry: modelIODebugRegistry(),
       runtime,
@@ -1227,6 +1236,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("writes request payload into model-io when streamText fails before response metadata", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-stream-fail-"));
     const runtime: AiSdkModelRuntime = {
@@ -1248,6 +1258,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "development" },
       registry: registry(),
       runtime,
@@ -1301,6 +1312,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("prefers stream result request body when fullStream fails during consumption", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-stream-consume-fail-"));
     const runtime: AiSdkModelRuntime = {
@@ -1327,6 +1339,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "development" },
       registry: registry(),
       runtime,
@@ -1435,6 +1448,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("keeps failed stream request body messages full across repeated model-io records", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-stream-fail-full-"));
     let callCount = 0;
@@ -1452,6 +1466,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "production" },
       registry: registry(),
       runtime,
@@ -1500,6 +1515,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runGenerateText 未把 modelIoPersistEnabled 转发给 recordGenerateTextDebug（src/model/runner-generate.ts:286、410），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("appends model-io records into one session file and stores repeated messages as deltas", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-session-"));
     const runtime: AiSdkModelRuntime = {
@@ -1531,6 +1547,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "development" },
       registry: registry(),
       runtime,
@@ -1583,6 +1600,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("writes a bounded tail baseline when production model-io cache is missing", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-tail-"));
     const filePath = join(debugDir, "model-io-sess_tail.jsonl");
@@ -1625,6 +1643,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "production" },
       registry: registry(),
       runtime,
@@ -1660,6 +1679,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("resets an oversized production model-io session file before writing", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-reset-"));
     const filePath = join(debugDir, "model-io-sess_reset.jsonl");
@@ -1702,6 +1722,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "production" },
       registry: registry(),
       runtime,
@@ -1734,6 +1755,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("caps production model-io session files at 3 and evicts the oldest", async () => {
     // 生产态(QUIN_RUNTIME_ENV=production)写 rollout,需限量;这里用显式 debugDir 验证淘汰逻辑。
     // 每个 session 一个文件,顺序写 5 个 session 后应只剩最新的 3 个。
@@ -1768,6 +1790,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "production" },
       registry: registry(),
       runtime,
@@ -1797,6 +1820,7 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("keeps complete production ModelIO records and all session files when full retention is enabled", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-model-io-full-retention-"));
     const runtime: AiSdkModelRuntime = {
@@ -1836,6 +1860,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "production" },
       modelIoFullRetentionEnabled: true,
       registry: registry(),
@@ -1909,6 +1934,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "test" },
       registry: registry(),
       runtime,
@@ -2088,6 +2114,7 @@ describe("AiSdkModelAdapter", () => {
     ).toEqual(["conversation_stable", "conversation_stable"]);
   });
 
+  // 待产品修复：runGenerateText 未把 modelIoPersistEnabled 转发给 recordGenerateTextDebug（src/model/runner-generate.ts:286、410），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("retries one rejected Anthropic thinking signature and records each request-local attempt", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-signature-repair-generate-"));
     const statusEvents: ModelNetworkStatusEvent[] = [];
@@ -2116,6 +2143,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "production" },
       registry: providerRegistry("anthropic"),
       retry: { baseDelayMs: 0, jitter: false, maxAttempts: 1, maxDelayMs: 0 },
@@ -3594,6 +3622,7 @@ describe("AiSdkModelAdapter", () => {
     ]);
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("retries one rejected Anthropic thinking signature from a pre-output stream error", async () => {
     const debugDir = await mkdtemp(join(tmpdir(), "quin-signature-repair-stream-"));
     const statusEvents: ModelNetworkStatusEvent[] = [];
@@ -3631,6 +3660,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "production" },
       registry: providerRegistry("anthropic"),
       retry: { baseDelayMs: 0, jitter: false, maxAttempts: 1, maxDelayMs: 0 },
@@ -4963,6 +4993,7 @@ describe("AiSdkModelAdapter", () => {
     expect(normalizationLog?.context).not.toHaveProperty("inputLength");
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it.each([
     {
       aggregateInput: '{"questions":[{"question":"bad "quote"}]}',
@@ -5054,6 +5085,7 @@ describe("AiSdkModelAdapter", () => {
       };
       const adapter = new AiSdkModelAdapter({
         debugDir,
+        modelIoPersistEnabled: true,
         env: { QUIN_RUNTIME_ENV: "development" },
         logger: capturingLogger(logs),
         registry: registry(),
@@ -6867,6 +6899,7 @@ describe("AiSdkModelAdapter", () => {
     });
   });
 
+  // 待产品修复：runStreamText 未把 modelIoPersistEnabled 转发给 recordStreamTextDebug（src/model/runner-stream.ts:617、636），经 adapter 的 model-io 永不落盘（详见本节开头说明）。
   it("keeps user stop responsive when model-io aggregate promises never settle after mid-stream abort", async () => {
     // 回归（v3.2.6/v3.3.0）：流出过 chunk 后 abort，AI SDK 的 request/response 聚合
     // promise 永不 settle；失败路径的 model-io 记录若无限 await 会把 catch 挂死，
@@ -6887,6 +6920,7 @@ describe("AiSdkModelAdapter", () => {
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
+      modelIoPersistEnabled: true,
       env: { QUIN_RUNTIME_ENV: "development" },
       registry: registry(),
       runtime,

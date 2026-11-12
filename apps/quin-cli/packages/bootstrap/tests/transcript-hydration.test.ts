@@ -660,7 +660,7 @@ describe("transcript→event 合成", () => {
       name: "legacy protocol session stop",
       error: {
         name: "Error",
-        data: { message: "Quin Work Protocol session stopped" },
+        data: { message: "Quin Protocol session stopped" },
       },
     },
   ])("cold $name restores interrupted completion instead of TurnError", ({ error }) => {

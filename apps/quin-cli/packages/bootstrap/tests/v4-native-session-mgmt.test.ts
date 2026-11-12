@@ -1,6 +1,6 @@
 // L2：v4 原生会话管理命令组（renameSession / deleteSession）——验证语义保真：
 // rename 直驱 core runtime.setCustomSessionTitle（titleSource=custom 粘性归 core），
-// delete = closeSession 语义（关闭+清理，非真删 record），经 host.closeSession 过渡钩子。
+// delete = 软删除 + 关闭（先写 time_deleted 再释放运行实例），经 host.deleteSession 过渡钩子。
 // 08-phasing M4 完成定义的 L2 层（命令 → core 调用 → 状态推进，不经旧协议代码）。
 import { describe, expect, it, vi } from "vitest";
 import { SessionEventType } from "@quin/contracts";
@@ -89,32 +89,32 @@ describe("v4 原生 renameSession", () => {
 });
 
 describe("v4 原生 deleteSession", () => {
-  it("正路径：语义 = closeSession，经 host.closeSession 钩子执行关闭", async () => {
+  it("正路径：语义 = 软删除 + 关闭，经 host.deleteSession 钩子执行", async () => {
     const record = makeRecord();
-    const closeSession = vi.fn().mockResolvedValue(undefined);
-    await new V4CommandExecutor(makeHost(record, { closeSession })).execute(
+    const deleteSession = vi.fn().mockResolvedValue(undefined);
+    await new V4CommandExecutor(makeHost(record, { deleteSession })).execute(
       envelope("deleteSession", {}),
     );
-    expect(closeSession).toHaveBeenCalledTimes(1);
-    expect(closeSession).toHaveBeenCalledWith("s1");
+    expect(deleteSession).toHaveBeenCalledTimes(1);
+    expect(deleteSession).toHaveBeenCalledWith("s1");
   });
 
-  it("session 不存在：拒绝，且不触碰 closeSession 钩子", async () => {
+  it("session 不存在：拒绝，且不触碰 deleteSession 钩子", async () => {
     const record = makeRecord();
-    const closeSession = vi.fn().mockResolvedValue(undefined);
+    const deleteSession = vi.fn().mockResolvedValue(undefined);
     await expect(
-      new V4CommandExecutor(makeHost(record, { closeSession })).execute(
+      new V4CommandExecutor(makeHost(record, { deleteSession })).execute(
         envelope("deleteSession", {}, "missing"),
       ),
     ).rejects.toThrow(V4SessionNotFoundError);
-    expect(closeSession).not.toHaveBeenCalled();
+    expect(deleteSession).not.toHaveBeenCalled();
   });
 
-  it("closeSession 钩子缺失：显式失败（关闭不能静默降级）", async () => {
+  it("deleteSession 钩子缺失：显式失败（删除不能静默降级成只关闭）", async () => {
     const record = makeRecord();
     await expect(
       new V4CommandExecutor(makeHost(record)).execute(envelope("deleteSession", {})),
-    ).rejects.toThrow(/closeSession/);
+    ).rejects.toThrow(/deleteSession/);
   });
 });
 

@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { CustomCommandRoot, CustomCommandSource } from "@quin/contracts";
 
 const COMMANDS_DIR = "commands";
@@ -11,6 +11,8 @@ const QUIN_DIR = ".quin";
 const AGENTS_DIR = ".agents";
 
 export interface CustomCommandRootResolutionOptions {
+  /** 附加工作目录：每个目录的 `.quin`/`.agents` commands 以 `basename` 作 namespace。 */
+  additionalDirectories?: readonly string[];
   extraRoots?: string[];
   extraResolvedRoots?: CustomCommandRoot[];
   homeDirectory?: string;
@@ -51,6 +53,19 @@ export async function resolveDefaultCustomCommandRoots(
     if (includeQuin) {
       roots.push(...commandRootsForBase(directory, "project", nextPriority));
     }
+  }
+
+  // 附加目录不是权限层：只为发现加根，并以 basename 作 namespace 避免与主目录同名。
+  for (const directory of new Set(
+    (options.additionalDirectories ?? []).map((path) => resolve(path)),
+  )) {
+    if (directory === resolvedWorkingDirectory) continue;
+    roots.push(
+      ...commandRootsForBase(directory, "project", nextPriority).map((item) => ({
+        ...item,
+        namespace: basename(directory),
+      })),
+    );
   }
 
   roots.push(...(options.extraResolvedRoots ?? []));

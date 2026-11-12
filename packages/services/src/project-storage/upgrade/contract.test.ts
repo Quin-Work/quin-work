@@ -23,7 +23,7 @@ async function legacyDatabase() {
   directories.push(directory);
   const db = new DatabaseSync(":memory:");
   databases.push(db);
-  runTasksDatabaseMigrations(db);
+  await runTasksDatabaseMigrations(db);
   db.exec(`INSERT INTO tasks(workspace_key,workspace_path,workspace_identity,task_id,title,task_status,provider,created_at,updated_at)
       VALUES ('/work/a','/work/a',NULL,'t1','任务一','completed','glm',100,200),
              ('/work/a','/work/a',NULL,'t2','任务二',NULL,'glm',110,210),
@@ -63,7 +63,8 @@ describe("旧任务库（0001-0004）升级到项目 schema", () => {
     const { db, context } = await legacyDatabase();
     const taskLedgerBefore = ledger(db, "tasks_schema_migration");
     const factsBefore = facts(db);
-    expect(taskLedgerBefore).toHaveLength(4);
+    // tasks 库现在按 base / controller-remote / source-server 三 scope 建账（0001-0004 + source-server 0005）。
+    expect(taskLedgerBefore).toHaveLength(5);
 
     const result = await projectStorage.migrate(db, context);
 
@@ -71,6 +72,9 @@ describe("旧任务库（0001-0004）升级到项目 schema", () => {
       "0005_projects",
       "0006_default_workspace_tasks",
       "0007_initial_workspace_order",
+      "0008_remote_entry_deleted_cache",
+      "0009_session_creation_commands",
+      "0010_remote_task_ownership",
     ]);
     // 有历史表可保护时必须真的落盘备份，不能静默跳过。
     expect(result.backupSkipped).toBe(false);
@@ -81,6 +85,9 @@ describe("旧任务库（0001-0004）升级到项目 schema", () => {
       "0005_projects",
       "0006_default_workspace_tasks",
       "0007_initial_workspace_order",
+      "0008_remote_entry_deleted_cache",
+      "0009_session_creation_commands",
+      "0010_remote_task_ownership",
     ]);
     expect(facts(db)).toEqual(factsBefore);
     expect(db.prepare("SELECT count(*) AS n FROM tasks").get()?.n).toBe(4);
@@ -144,7 +151,7 @@ describe("旧任务库（0001-0004）升级到项目 schema", () => {
     expect(second.backupPath).toBeUndefined();
     expect(second.backupSkipped).toBe(false);
     expect(snapshot()).toBe(before);
-    expect(db.prepare("SELECT count(*) AS n FROM schema_migration").get()?.n).toBe(3);
+    expect(db.prepare("SELECT count(*) AS n FROM schema_migration").get()?.n).toBe(6);
   });
 
   it("checksum 漂移会被拒绝且不写入任何项目表", async () => {
@@ -167,6 +174,6 @@ describe("旧任务库（0001-0004）升级到项目 schema", () => {
     });
     expect(result.backupSkipped).toBe(false);
     expect(db.prepare("SELECT count(*) AS n FROM projects").get()?.n).toBe(0);
-    expect(db.prepare("SELECT count(*) AS n FROM schema_migration").get()?.n).toBe(3);
+    expect(db.prepare("SELECT count(*) AS n FROM schema_migration").get()?.n).toBe(6);
   });
 });

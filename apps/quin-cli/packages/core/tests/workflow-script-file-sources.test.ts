@@ -561,7 +561,8 @@ describe("AmendWorkflow — file sources", () => {
       ).toEqual(["kept.dwf.ts"]);
       const output = outcome.result.output as CreateWorkflowOutput;
       expect(output.response).toContain("started unchanged in the background");
-      expect(output.response).toContain(`${WORKFLOW_DRAFTS_DIR}/kept.dwf.ts`);
+      // response 里的脚本位置是工作区相对写法，分隔符随平台，用 join 构造期望值。
+      expect(output.response).toContain(join(WORKFLOW_DRAFTS_DIR, "kept.dwf.ts"));
     });
 
     it("writes a fresh draft when the predecessor's file has been edited since", async () => {

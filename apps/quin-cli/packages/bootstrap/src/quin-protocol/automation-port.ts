@@ -11,6 +11,7 @@ import {
   quinAutomationCreateResultSchema,
   quinAutomationDeleteResultSchema,
   quinAutomationListResultSchema,
+  quinAutomationPauseResultSchema,
   quinAutomationUpdateResultSchema,
   quinProtocolMethods,
   type QuinAutomationProtocol,
@@ -221,6 +222,16 @@ export function createProtocolAutomationPort(
         quinAutomationDeleteResultSchema,
       );
       return result.deleted;
+    },
+    async pause(input) {
+      // 目标 id 由 core 执行器从 loop automationId 注入，这里只透传给 Host 做条件暂停；
+      // 旧 Host 不认识 automation/pause 时返回 -32601，直接作为工具错误冒泡，不做兜底。
+      const result = await context.requestClient(
+        quinProtocolMethods.automationPause,
+        { automationId: input.id },
+        quinAutomationPauseResultSchema,
+      );
+      return result.paused;
     },
   };
 }

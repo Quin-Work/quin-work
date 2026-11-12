@@ -193,6 +193,10 @@ export class AgentRuntime {
   private mcpPort?: McpPort;
   private mcpStartupPromise?: Promise<McpConnectionSnapshot>;
   private residencyBlockingWorkCount = 0;
+  /** 所属工作关闭的 flight：并发 close 共享同一次收口，失败只清缓存让下次重试。 */
+  private ownedWorkClose?: Promise<void>;
+  /** 浏览器等运行时资源的关闭 flight：与自然释放共用，避免重复关闭同一份资源。 */
+  private resourceClose?: Promise<void>;
   private mcpInitialized = false;
   private mcpToolsRegistered = false;
   private registeredMcpToolNames?: string[];
@@ -370,11 +374,60 @@ export class AgentRuntime {
     // 因此必须先终止该 runtime 的 Extraction，不能只在超时后放弃等待。
     this.memoryExtractionScheduler?.shutdown();
   }
+
+  /**
+   * 强制停止本 runtime 的全部所属工作与运行时资源。
+   *
+   * 分成两段：先收口「所属工作」（子代理 / 后台任务 / Memory Extraction），再释放「运行时资源」
+   * （浏览器会话）。两段各自聚合错误，任意一段失败都不吞掉另一段。
+   */
+  async close(): Promise<void> {
+    const work = await Promise.allSettled([this.closeOwnedWork()]);
+    const resources = await Promise.allSettled([this.releaseRuntimeResources()]);
+    const errors = [...work, ...resources].flatMap((result) =>
+      result.status === "rejected" ? [result.reason] : [],
+    );
+    if (errors.length) throw new AggregateError(errors, "Runtime cleanup failed");
+  }
+
+  private releaseRuntimeResources(): Promise<void> {
+    this.resourceClose ??= this.closeBrowserSession().catch((error) => {
+      // 失败不留缓存：下次 close 必须重新尝试释放，而不是永久返回旧 rejection。
+      this.resourceClose = undefined;
+      throw error;
+    });
+    return this.resourceClose;
+  }
+
+  /** 关闭所属工作；与自然释放共用 flight，重复调用只等同一次收口。 */
+  closeOwnedWork(): Promise<void> {
+    this.beginShutdown();
+    this.stopActiveForegroundExecution({ reason: "session_closed" });
+    this.ownedWorkClose ??= (async () => {
+      const results = await Promise.allSettled([
+        this.subagentPort?.close?.(),
+        this.cancelRunningRuntimeBackgroundTasks({ reason: "session_closed" }),
+        this.drainMemoryExtractions(null),
+      ]);
+      const errors = results.flatMap((result) =>
+        result.status === "rejected" ? [result.reason] : [],
+      );
+      if (errors.length) throw new AggregateError(errors, "Session owned work cleanup failed");
+    })().catch((error) => {
+      this.ownedWorkClose = undefined;
+      throw error;
+    });
+    return this.ownedWorkClose;
+  }
 }
 
 export interface AgentRuntime {
   lastPermissionGrantId?: string;
   beginShutdown(): void;
+  /** 强制停止所属工作与运行时资源；失败聚合为 AggregateError。 */
+  close(): Promise<void>;
+  /** 只收口所属工作（子代理 / 后台任务 / Memory Extraction），不释放资源。 */
+  closeOwnedWork(): Promise<void>;
   closeBrowserSession(): Promise<void>;
   updateConfig(
     patch: Pick<AgentRuntimeConfig, "mode" | "planEnabled" | "language" | "outputStyle">,
@@ -652,7 +705,7 @@ export interface AgentRuntime {
     options: RuntimeBackgroundStopOptions,
   ): Promise<RuntimeBackgroundStopResult>;
   cancelRunningRuntimeBackgroundTasks(input: {
-    reason: "subagent_cancelled";
+    reason: "subagent_cancelled" | "session_closed";
     traceContext?: TraceContext;
   }): Promise<void>;
   sealBackgroundTaskNotifications(input: {

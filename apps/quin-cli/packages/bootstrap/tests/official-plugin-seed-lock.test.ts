@@ -45,7 +45,7 @@ describe("official plugin seed lock", () => {
       expect(Date.now() - startedAt).toBeGreaterThanOrEqual(150);
       expect(existsSync(lockRoot)).toBe(false);
     } finally {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -68,7 +68,7 @@ describe("official plugin seed lock", () => {
       ).toBe("recovered");
       expect(existsSync(lockRoot)).toBe(false);
     } finally {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -96,7 +96,7 @@ describe("official plugin seed lock", () => {
       expect(actionCalled).toBe(false);
       expect(existsSync(lockRoot)).toBe(true);
     } finally {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

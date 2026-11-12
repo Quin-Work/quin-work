@@ -57,7 +57,7 @@ export function buildCliQuinSourceHeaders(
   const timezone = normalizePrintableHeaderValue(Intl.DateTimeFormat().resolvedOptions().timeZone);
   return {
     "HTTP-Referer": resolveRuntimeQuinEndpointOrigin(env),
-    "User-Agent": `Quin/${appVersion ?? "unknown"}`,
+    "User-Agent": `Quin Work/${appVersion ?? "unknown"}`,
     ...(appVersion ? { "X-Quin-App-Version": appVersion } : {}),
     "X-Title": `Z Code@${sourceTitle}`,
     "X-Release-Channel": resolveRuntimeQuinEnv(env),

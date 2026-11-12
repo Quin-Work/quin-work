@@ -101,12 +101,11 @@ export const officialPluginBundlePackages = [
     packageName: "@quin/quin-guide-plugin",
     relativePath: "apps/quin-cli/packages/quin-guide-plugin",
     requiresRuntime: false,
-    requiredSeedPaths: [
-      "commands/workflow.md",
-      "skills/dynamic-workflows/SKILL.md",
-      "skills/dynamic-workflows/examples.md",
-      "skills/dynamic-workflows/patterns.md",
-    ],
+    // `commands/workflow.md` 引用的 `dynamic-workflows` skill **不在本插件内**：
+    // 它由 `apps/quin-cli/packages/bundled-skills` 提供，另经 prepare-agent-node-bundle.mjs
+    // 单独 stage 到 `packages/bundled-skills`。过去这里误把这 3 个文件列为本插件的必带种子，
+    // 校验必然失败（源目录里从来没有它们），直接挡住桌面端 dev 构建。
+    requiredSeedPaths: ["commands/workflow.md"],
     stagedPath: "packages/quin-guide-plugin",
   },
   {

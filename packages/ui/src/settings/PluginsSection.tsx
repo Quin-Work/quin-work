@@ -25,10 +25,7 @@ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { TID_PLUGIN_STORE_BROWSE } from "@quin/shared";
 import type { QuinPluginInfo, QuinPluginScope, QuinPluginUserConfigOption } from "@quin/shared";
 import type { CreateTaskRequest } from "@/app-shell/types.js";
-import {
-  useBaseWorkspaceServices,
-  useWorkspaceServicesResolution,
-} from "@/hooks/useWorkspaceServices.js";
+import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { getPathLeaf } from "@/lib/path.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { McpSettingsSection } from "@/settings/McpSettingsSection.js";
@@ -61,7 +58,12 @@ import {
   buildPluginConfigPatch,
   type PluginOptionDraftValue,
 } from "@/settings/pluginConfigPatch.js";
-import { formatRemoteSkillSyncTarget } from "@/settings/RemoteSkillSyncDialog.js";
+import {
+  formatRemoteSyncTargetLabel,
+  useDataSyncEntrySourceServerId,
+  shouldShowRemoteSyncActions,
+  useSettingsDataSyncEntry,
+} from "@/data-sync/index.js";
 import {
   buildPluginStoreTryMention,
   buildPluginStoreTryPrompt,
@@ -93,11 +95,6 @@ import {
   getPluginWorkspaceKey,
   isPluginScopeWorkspaceConnected,
 } from "@/settings/PluginScopeMenu.js";
-import {
-  RemoteSyncDialogs,
-  shouldShowRemoteSyncActions,
-  useRemoteSyncDialogIntent,
-} from "@/settings/RemoteSyncActions.js";
 
 type PluginTabTarget = "plugins" | "mcps" | "skills" | "commands";
 type PluginTab = Exclude<PluginTabTarget, "commands">;
@@ -171,7 +168,6 @@ function PluginList({
     target?.workspaceIdentity,
     target?.remoteTarget,
   );
-  const baseServices = useBaseWorkspaceServices();
   // Scope 可选择非激活 workspace，若继续从当前 ServiceProvider 取服务，
   // 会把 B 的路径发往 A 的 host。插件读写必须和 Scope target 共用同一服务解析结果。
   const { pluginManagementService } = targetServiceResolution.services;
@@ -212,8 +208,7 @@ function PluginList({
     shouldShowRemoteSyncActions({
       remoteSessionId: target?.remoteSessionId,
       remoteTarget: target?.remoteTarget,
-      clientMode: isWebRemoteControl ? "web-remote-replayable" : "desktop-continuous",
-      hasLocalSourceService: Boolean(baseServices.pluginSyncService),
+      isWebRemoteControl,
     }) &&
     target?.workspacePath
       ? target.remoteTarget
@@ -221,17 +216,15 @@ function PluginList({
   // 设置页重构时只迁移了插件远程同步操作，遗漏了当前远端工作区提示，
   // 用户无法确认插件列表实际对应的是哪个远程目标。
   const remotePluginSyncTargetLabel = connectedRemoteSyncTarget
-    ? formatRemoteSkillSyncTarget(connectedRemoteSyncTarget, target?.workspacePath ?? "")
+    ? formatRemoteSyncTargetLabel(connectedRemoteSyncTarget, target?.workspacePath ?? "")
     : "";
+  // 同步入口打开数据同步弹窗：设备取自当前 Scope 选中的远端 tab。
+  const dataSyncSourceServerId = useDataSyncEntrySourceServerId({
+    workspacePath: target?.workspacePath ?? "",
+    workspaceIdentity: target?.workspaceIdentity,
+    remoteTarget: target?.remoteTarget,
+  });
   const targetKey = target ? workspaceKey(target) : "";
-  const pluginSyncTargetKey = target
-    ? `${targetKey}\u0000${target.remoteSessionId?.trim() ?? ""}`
-    : "";
-  const { open: remotePluginSyncOpen, setOpen: setRemotePluginSyncOpen } =
-    useRemoteSyncDialogIntent({
-      rpcReady: targetServiceResolution.rpcReady,
-      targetKey: pluginSyncTargetKey,
-    });
   const storeKey = currentWorkspaceIdentity?.trim() || currentWorkspacePath || "";
   const storeMatchesTarget = storeKey === targetKey && currentConfigScope === configScope;
   const storeItemById = useMemo(
@@ -327,6 +320,20 @@ function PluginList({
       pluginService: pluginManagementService,
     });
   }, [initialize, pluginManagementService, configScope, target, targetServiceResolution.rpcReady]);
+  // 设置页按当前 Scope 项目传本地↔远端映射；推送后刷新本页插件列表。
+  const dataSync = useSettingsDataSyncEntry({
+    category: "plugins",
+    sourceServerId: dataSyncSourceServerId,
+    ...(target?.localWorkspacePath && target.workspacePath
+      ? {
+          workspace: {
+            sourceWorkspacePath: target.localWorkspacePath,
+            targetWorkspacePath: target.workspacePath,
+          },
+        }
+      : {}),
+    onPushFinished: refreshAfterPluginChange,
+  });
   const handleSetEnabled = useCallback(
     async (pluginId: string, enabled: boolean) => {
       const plugin = plugins.find((candidate) => candidate.id === pluginId);
@@ -801,7 +808,7 @@ function PluginList({
             </span>
           </h3>
           <div className="flex flex-wrap items-center gap-2">
-            {connectedRemoteSyncTarget ? (
+            {dataSync.visible ? (
               <ControlHintTooltip
                 title={intl.formatMessage({
                   id: "settings.plugins.remoteSync.open",
@@ -811,10 +818,11 @@ function PluginList({
                   type="button"
                   variant="outline"
                   size="icon-md"
+                  disabled={dataSync.disabled}
                   aria-label={intl.formatMessage({
                     id: "settings.plugins.remoteSync.open",
                   })}
-                  onClick={() => setRemotePluginSyncOpen(true)}
+                  onClick={dataSync.open}
                 >
                   <UploadCloud className="size-3.5" aria-hidden="true" />
                 </Button>
@@ -925,30 +933,7 @@ function PluginList({
         onCancel={uninstall.cancelUninstall}
         onConfirm={() => void uninstall.confirmUninstall()}
       />
-      <RemoteSyncDialogs
-        canSyncSkills={false}
-        canSyncMcp={false}
-        canSyncPlugins={Boolean(connectedRemoteSyncTarget && target?.workspacePath)}
-        skillOpen={false}
-        mcpOpen={false}
-        pluginOpen={remotePluginSyncOpen}
-        onSkillOpenChange={() => {}}
-        onMcpOpenChange={() => {}}
-        onPluginOpenChange={setRemotePluginSyncOpen}
-        localPluginSyncService={baseServices.pluginSyncService}
-        remotePluginSyncService={targetServiceResolution.services.pluginSyncService}
-        localQuinAgentService={baseServices.quinAgentService}
-        remoteQuinAgentService={targetServiceResolution.services.quinAgentService}
-        remoteTarget={connectedRemoteSyncTarget}
-        skillWorkspacePath=""
-        mcpWorkspacePath=""
-        pluginWorkspacePath={target?.workspacePath ?? ""}
-        pluginLocalWorkspacePath={target?.localWorkspacePath}
-        workspaceIdentity={target?.workspaceIdentity}
-        onSkillsSynced={() => {}}
-        onMcpSynced={() => {}}
-        onPluginsSynced={refreshAfterPluginChange}
-      />
+      {dataSync.dialog}
     </section>
   );
 }

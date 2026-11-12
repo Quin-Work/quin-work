@@ -1348,7 +1348,9 @@ describe("AgentRuntime trace propagation", () => {
       "system",
       "user",
     ]);
-    expect(requests[0]?.[0]?.cacheControl).toEqual({ type: "ephemeral" });
+    // 现行契约：CLI 前缀 system 段（source=cli_prefix）不是缓存断点，
+    // 断点只打在 stable/dynamic system 段与最新真实用户消息上（src/context/builder.ts）。
+    expect(requests[0]?.[0]?.cacheControl).toBeUndefined();
     expect(requests[0]?.[1]?.cacheControl).toEqual({ type: "ephemeral" });
     expect(requests[0]?.[2]?.cacheControl).toEqual({ type: "ephemeral" });
     expect(requests[0]?.[3]?.content).toContain("first question");

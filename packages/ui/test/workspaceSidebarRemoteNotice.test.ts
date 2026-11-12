@@ -26,11 +26,13 @@ vi.mock("border-beam", () => ({
     createElement("div", { "data-testid": "border-beam" }, children),
 }));
 
-vi.mock("lucide-react", () => {
+vi.mock("lucide-react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("lucide-react")>();
   const createIcon = (name: string) => (props: Record<string, unknown>) =>
     createElement("svg", { "data-icon": name, ...props });
 
   return {
+    ...actual,
     CheckIcon: createIcon("check"),
     CircleAlert: createIcon("circle-alert"),
     Cloud: createIcon("cloud"),
@@ -46,6 +48,9 @@ vi.mock("lucide-react", () => {
     RefreshCwIcon: createIcon("refresh"),
     MessageCirclePlus: createIcon("message-circle-plus"),
     UploadCloud: createIcon("upload-cloud"),
+    WandIcon: createIcon("wand"),
+    CableIcon: createIcon("cable"),
+    BlocksIcon: createIcon("blocks"),
     XIcon: createIcon("x"),
   };
 });
@@ -137,6 +142,10 @@ vi.mock("@/i18n/IntlProvider.js", () => ({
             "工作区目录不存在或无法访问，当前仅可查看历史记录。恢复该目录后重启 Quin Work 即可继续使用。",
           "settings.skills.remoteSync.open": "同步 Skill",
           "settings.mcp.remoteSync.open": "同步 MCP",
+          "remote.syncSkills": "同步 Skill",
+          "remote.syncMcp": "同步 MCP",
+          "remote.syncPlugins": "同步 Plugin",
+          "remote.syncAll": "一键同步",
           "taskList.newThread": "新建任务",
         };
         return messages[id] ?? id;
@@ -199,18 +208,21 @@ vi.mock("@/hooks/useWorkspaceServices.js", () => ({
   }),
 }));
 
-vi.mock("@/settings/RemoteSkillSyncDialog.js", () => ({
-  RemoteSkillSyncDialog: () => createElement("div", { "data-testid": "remote-skill-sync-dialog" }),
+const { dataSyncEntryState } = vi.hoisted(() => ({
+  // 由 renderWorkspaceItem 按 tab 是否有 remoteSessionId 设置，等价于「已连接」。
+  dataSyncEntryState: { sourceServerId: null as string | null },
 }));
 
-vi.mock("@/settings/RemoteMcpSyncDialog.js", () => ({
-  RemoteMcpSyncDialog: () => createElement("div", { "data-testid": "remote-mcp-sync-dialog" }),
-}));
-
-vi.mock("@/settings/RemotePluginSyncDialog.js", () => ({
-  RemotePluginSyncDialog: () =>
-    createElement("div", { "data-testid": "remote-plugin-sync-dialog" }),
-}));
+vi.mock("@/data-sync/index.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/data-sync/index.js")>();
+  return {
+    ...actual,
+    // 同步入口已统一到 data-sync：这里只按「已连接」开关入口，设备解析走 data-sync 自身测试。
+    useDataSyncEntrySourceServerId: () => dataSyncEntryState.sourceServerId,
+    useDataSyncDeviceOnline: () => true,
+    useDataSyncEntry: () => ({ available: true, open: () => {}, dialog: null }),
+  };
+});
 
 vi.mock("@/store/taskQueryCacheStore.js", () => ({
   applyTaskQueryCacheMutation: () => {},
@@ -267,6 +279,7 @@ function renderWorkspaceItem(params?: {
   taskItems?: Parameters<typeof WorkspaceSidebarItem>[0]["taskItems"];
 }) {
   const tab = params?.tab ?? createRemoteWorkspaceTab();
+  dataSyncEntryState.sourceServerId = tab.remoteSessionId ? "source-1" : null;
 
   return renderToStaticMarkup(
     createElement(WorkspaceSidebarItem, {
@@ -441,7 +454,8 @@ describe("WorkspaceSidebarItem remote notice", () => {
       tab: createRemoteWorkspaceTab({ remoteSessionId: "remote-session-1" }),
     });
 
-    expect(html).toContain('data-icon="upload-cloud"');
+    expect(html).toContain('data-testid="data-sync-entry-skills"');
+    expect(html).toContain('data-testid="data-sync-entry-mcp"');
     expect(html).toContain("同步 Skill");
     expect(html).toContain("同步 MCP");
   });

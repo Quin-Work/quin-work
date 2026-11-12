@@ -54,8 +54,16 @@ export interface ConversationTransport {
   resync(params: ConversationResyncParams): Promise<V4ConversationResyncResult>;
   /** v4/conversation/unsubscribe。 */
   unsubscribe(subscriptionId: string): Promise<void>;
-  /** v4/command。 */
-  sendCommand(envelope: CommandEnvelope): Promise<CommandAck>;
+  /**
+   * v4/command。
+   *
+   * context.projectId 只给 Host 消费：它决定 createSession 的项目归属（Host 预留
+   * sessionId 与执行目录），不进入 CLI wire。代理换代必须原样保留。
+   */
+  sendCommand(
+    envelope: CommandEnvelope,
+    context?: { projectId?: string | null },
+  ): Promise<CommandAck>;
   /** v4/commands/query：重连后按 commandId 与 CLI 权威事实对账。 */
   queryCommands(params: CommandsQueryParams): Promise<CommandsQueryResult>;
   /** v4/conversation/rowsRange（loadOlder）：按游标向上取一窗历史行。 */

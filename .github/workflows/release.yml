@@ -351,6 +351,9 @@ jobs:
             {
               file: "latest-mac.yml",
               match: (f) => f.endsWith(".zip") && f.includes("-mac-"),
+              // electron-updater 比较 os.release()：macOS 13 对应 Darwin 22。
+              // Electron 44 起最低 macOS 13，必须靠清单拦住 macOS 12 用户。
+              minimumSystemVersion: "22.0.0",
             },
             {
               file: "latest.yml",
@@ -378,6 +381,9 @@ jobs:
             const lines = [
               `version: ${version}`,
               `releaseDate: '${new Date().toISOString()}'`,
+              ...(group.minimumSystemVersion
+                ? [`minimumSystemVersion: '${group.minimumSystemVersion}'`]
+                : []),
               `path: ${files[0].url}`,
               `sha512: ${files[0].sha512}`,
               "files:",

@@ -91,7 +91,7 @@ describe("v4/usage/sessionDetail", () => {
       });
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -129,7 +129,7 @@ describe("v4/usage/sessionDetail", () => {
       expect(absent).toBeNull();
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

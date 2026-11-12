@@ -45,6 +45,8 @@ export async function fixture(savedWorkspaces: readonly string[] = []) {
       now: () => 10,
       settings: {
         recentProjects: [],
+        sourceServers: [],
+        connectionProfiles: [],
         lastWorkspaceSession: savedWorkspaces.map((workspacePath) => ({
           kind: "local" as const,
           workspacePath,

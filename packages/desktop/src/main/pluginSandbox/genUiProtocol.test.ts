@@ -9,7 +9,8 @@ function fixture(kind: "gen-ui" | "mcp-app", html = fragment, missing = false) {
   const instance = { runtimeId: "a", generation: 1, token: "one", appIdentity: "a".repeat(64) };
   const handle = registry.register({
     instance,
-    contentKind: kind,
+    // 合同里 contentKind 只显式标 gen-ui；缺省即 mcp-app，因此不能显式传 "mcp-app"。
+    ...(kind === "gen-ui" ? { contentKind: "gen-ui" as const } : {}),
     ownerWebContentsId: 1,
     workspacePath: "/repo",
     sessionId: "s",

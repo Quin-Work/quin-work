@@ -1,5 +1,6 @@
 import type { WebRemoteControlWorkspaceTarget } from "@quin/shared";
 import { isWorkspaceTab, type WindowTabState } from "@/store/tabStore.js";
+import { readComposerWorkspaceScope } from "@/v4/composer/composerDraftStore.js";
 
 export function buildWebRemoteControlWorkspaceTargets({
   tabs,
@@ -16,6 +17,8 @@ export function buildWebRemoteControlWorkspaceTargets({
     const isRemote = Boolean(tab.workspaceIdentity || tab.remoteTarget || tab.remoteSessionId);
     const workspaceKey = tab.workspaceIdentity?.trim() || tab.workspacePath;
     const lastConnectionError = remoteWorkspaceErrorByWorkspaceKey[workspaceKey]?.trim();
+    // 手机端“新建任务”必须带着归属进入草稿：这里发布桌面端记住的草稿归属（桌面命名空间）。
+    const draftScope = readComposerWorkspaceScope(tab.workspacePath, tab.workspaceIdentity);
     return {
       workspacePath: tab.workspacePath,
       label: tab.label,
@@ -32,6 +35,7 @@ export function buildWebRemoteControlWorkspaceTargets({
       ...(tab.workspaceIdentity ? { workspaceIdentity: tab.workspaceIdentity } : {}),
       ...(tab.workspacePurpose ? { workspacePurpose: tab.workspacePurpose } : {}),
       ...(tab.remoteSessionId ? { remoteSessionId: tab.remoteSessionId } : {}),
+      ...(draftScope ? { projectId: draftScope.projectId } : {}),
       ...(isRemote && lastConnectionError ? { lastConnectionError } : {}),
     };
   });

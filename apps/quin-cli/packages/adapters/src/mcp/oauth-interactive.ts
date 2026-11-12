@@ -315,7 +315,9 @@ class InteractiveAuthorizationProvider implements OAuthClientProvider {
 
   get clientMetadata(): OAuthClientMetadata {
     return {
-      client_name: this.config.clientName ?? `Quin ${this.serverName}`,
+      // client_name 会出现在第三方授权页上，按对外展示名 Quin Work 统一
+      // （与 oauth.ts 的 clientMetadata 一致；"Quin" 仅用于 Agent/CLI 自称）。
+      client_name: this.config.clientName ?? `Quin Work ${this.serverName}`,
       grant_types: ["authorization_code", "refresh_token"],
       redirect_uris: [this.redirectUrl],
       response_types: ["code"],

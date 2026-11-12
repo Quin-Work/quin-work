@@ -5,6 +5,8 @@ import { migrateProjects } from "#src/project-storage/migrate-projects.js";
 describe("project-storage migration order", () => {
   const mixedSettings = {
     recentProjects: [],
+        sourceServers: [],
+        connectionProfiles: [],
     lastWorkspaceSession: [
       { kind: "local" as const, workspacePath: "/a" },
       {

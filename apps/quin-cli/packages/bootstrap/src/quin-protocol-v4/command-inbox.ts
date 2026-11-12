@@ -29,6 +29,8 @@ export interface CommandInboxHost {
   getLogEpoch(sessionId: string): string | null;
   /** row-targeting command 的 entity/action 同源 resolver 裁决。 */
   validateRowTarget?(envelope: CommandEnvelope): GuardDecision;
+  /** guard 之前的异步准入（例如等会话生命周期就绪）；抛错即拒绝这条命令。 */
+  prepareDecision?(envelope: CommandEnvelope): Promise<void>;
   /** 业务 guard（product-protocol guard id）。缺省一律放行。 */
   guard?(envelope: CommandEnvelope): GuardDecision;
   /** 以下回调顺序就是持久化事实优先级；实现必须精确匹配 sourceCommandId。 */
@@ -152,6 +154,8 @@ export class CommandInbox {
           return this.ackOnly(this.retryAck(afterWait));
         }
 
+        // 准入必须在裁决之前：会话还没就绪时不该先判 stale，也不该跑业务规则。
+        await this.host.prepareDecision?.(envelope);
         const decision = this.decide(envelope);
         if (decision.kind === "ack") {
           if (decision.remember) this.rememberSettled(bucketKey, envelope.commandId, decision.ack);
@@ -266,6 +270,16 @@ export class CommandInbox {
     this.settled.delete(bucketKey);
     this.admissionSeq.delete(bucketKey);
     return true;
+  }
+
+  /** 仅供已关闭执行准入并释放旧实例的换代路径；终态事实仍从持久账本回源。 */
+  async resetReleasedSession(sessionId: string): Promise<void> {
+    const bucketKey = this.bucketKey(sessionId);
+    await Promise.all(
+      [...(this.inFlight.get(bucketKey)?.values() ?? [])].map((entry) => entry.final),
+    );
+    this.liveInputs.delete(bucketKey);
+    this.clearSession(sessionId);
   }
 
   private async queryOne(

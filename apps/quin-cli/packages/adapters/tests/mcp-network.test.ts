@@ -1,6 +1,6 @@
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, delimiter, join } from "node:path";
+import { delimiter, dirname, join, win32 } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildMcpStdioEnv,
@@ -22,7 +22,8 @@ describe("MCP stdio environment", () => {
 
   it("preserves an existing PATH when another executable node is already available", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-mcp-node-path-"));
-    const nodePath = join(root, "node");
+    // Windows 上运行目录检查的是 `node.exe`，只建无扩展名的 `node` 会被判为不可执行。
+    const nodePath = join(root, process.platform === "win32" ? "node.exe" : "node");
     try {
       await writeFile(nodePath, "#!/bin/sh\nexit 0\n");
       await chmod(nodePath, 0o755);
@@ -36,15 +37,25 @@ describe("MCP stdio environment", () => {
   });
 
   it("normalizes Windows separators and case before adding the running node directory", () => {
-    const env = prependRunningNodeDirectory(
-      { Path: "C:\\Quin Work\\Node;C:\\Windows\\System32" },
-      {
-        execPath: "c:/quin/node/node.exe",
-        isExecutable: () => false,
-        platform: "win32",
-      },
-    );
+    const options = {
+      execPath: "c:/quin/node/node.exe",
+      isExecutable: () => false,
+      platform: "win32" as const,
+    };
 
-    expect(env).toEqual({ Path: "C:\\Quin Work\\Node;C:\\Windows\\System32" });
+    // 同一目录以正斜杠和小写形式出现时视为已存在，不重复添加。
+    expect(
+      prependRunningNodeDirectory({ Path: "C:/QUIN/NODE;C:\\Windows\\System32" }, options),
+    ).toEqual({ Path: "C:/QUIN/NODE;C:\\Windows\\System32" });
+
+    // 不是同一目录时才把运行目录插到最前，并保留 win32 分隔符。
+    expect(
+      prependRunningNodeDirectory(
+        { Path: "C:\\Quin Work\\Node;C:\\Windows\\System32" },
+        options,
+      ),
+    ).toEqual({
+      Path: `${win32.dirname(options.execPath)};C:\\Quin Work\\Node;C:\\Windows\\System32`,
+    });
   });
 });

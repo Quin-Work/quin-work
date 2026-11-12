@@ -4,6 +4,29 @@ import { access, cp, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promi
 import { basename, dirname, join, resolve } from "node:path";
 import { appendPluginSourceCleanupError, cleanupPluginSourceBestEffort } from "./helpers.js";
 
+/**
+ * Windows 上刚写完的目录/文件常被杀毒与索引器短暂占用，`rename` 会抛 EPERM/EBUSY/EACCES。
+ * 这类占用是瞬时的（几毫秒到几百毫秒），重试即可完成；POSIX 上几乎不会触发。
+ */
+async function renameWithRetry(
+  from: string,
+  to: string,
+  attempts = 12,
+  delayMs = 25,
+): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      const transient = code === "EPERM" || code === "EBUSY" || code === "EACCES";
+      if (!transient || attempt >= attempts) throw error;
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, delayMs * attempt));
+    }
+  }
+}
+
 export interface ActivateDirectoryAtomicallyInput {
   authorityPath?: string;
   prepare?: (stagedPath: string) => Promise<void>;
@@ -278,11 +301,11 @@ export async function activateDirectoryAtomically(
     });
     transactionWritten = true;
     if (hadTarget) {
-      await rename(input.targetPath, backupPath);
+      await renameWithRetry(input.targetPath, backupPath);
       targetMoved = true;
     }
     try {
-      await rename(stagedPath, input.targetPath);
+      await renameWithRetry(stagedPath, input.targetPath);
       committed = true;
     } catch (error) {
       if (targetMoved && !(await pathExists(input.targetPath))) {
@@ -376,7 +399,7 @@ export async function writeFileAtomically(path: string, data: string | Uint8Arra
     try {
       // POSIX 可直接原子替换同目录文件，不制造 target 缺失窗口。
       // Windows 若拒绝覆盖已有目标，再进入带确定性 backup 的可恢复路径。
-      await rename(temporaryPath, path);
+      await renameWithRetry(temporaryPath, path);
       committed = true;
       return;
     } catch (replaceError) {

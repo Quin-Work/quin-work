@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSessionId, type SessionTaskType } from "@quin/contracts";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { resolveProjectMemoryRoot } from "../src/memory/project-root.js";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
@@ -185,19 +185,28 @@ describe("AgentRuntime project Memory context", () => {
     });
 
     expect(result.providerText).toContain(`\`${rootDir}/\``);
-    expect(rootDir).toContain("/project-");
-    expect(rootDir).not.toContain("/workspace-");
+    // node:path 在 Windows 下产出反斜杠，断言里的分隔符要先归一化。
+    const posixRootDir = rootDir.replace(/\\/gu, "/");
+    expect(posixRootDir).toContain("/project-");
+    expect(posixRootDir).not.toContain("/workspace-");
   });
 
   it("leaves legacy summary/topics and explicit remember producers outside the active path", async () => {
-    const legacyParent = resolveProjectMemoryRoot({
-      cliStorageRoot: CLI_STORAGE_ROOT,
-      workspacePath: WORKSPACE_PATH,
-    }).replace(/\/memory$/u, "");
+    // 旧的 summary/topics 是 memory 目录的**同级**文件，必须用 dirname 取父目录：
+    // 原来的 `/\/memory$/` 正则匹配不到 Windows 的反斜杠路径，会把 legacy 文件塞进 memory 目录内，
+    // 从而被现行的「忽略项扫描」当成本目录文件读一遍。
+    const legacyParent = dirname(
+      resolveProjectMemoryRoot({
+        cliStorageRoot: CLI_STORAGE_ROOT,
+        workspacePath: WORKSPACE_PATH,
+      }),
+    );
+    const legacySummaryPath = join(legacyParent, "memory_summary.md");
+    const legacyTopicPath = join(legacyParent, "topics", "project_old.md");
     const result = await executeMemoryTurn({
       files: {
-        [`${legacyParent}/memory_summary.md`]: "legacy summary",
-        [`${legacyParent}/topics/project_old.md`]: "legacy topic",
+        [legacySummaryPath]: "legacy summary",
+        [legacyTopicPath]: "legacy topic",
       },
       prompt: "remember that tests use pnpm test",
     });
@@ -215,8 +224,8 @@ describe("AgentRuntime project Memory context", () => {
       },
     ]);
     expect(result.fileSystemPort.files).toEqual({
-      [`${legacyParent}/memory_summary.md`]: "legacy summary",
-      [`${legacyParent}/topics/project_old.md`]: "legacy topic",
+      [legacySummaryPath]: "legacy summary",
+      [legacyTopicPath]: "legacy topic",
     });
     expect(result.providerText).not.toContain("legacy summary");
     expect(result.providerText).not.toContain("legacy topic");

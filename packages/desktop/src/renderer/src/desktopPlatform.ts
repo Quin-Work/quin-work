@@ -35,6 +35,15 @@ export function createDesktopPlatform(options: {
           onStatus: (handler) => window.quin.mobilePairing.onStatus(handler),
         }
       : undefined,
+    requestSourceSettingsAttachment: window.quin.requestSourceSettingsAttachment
+      ? (sourceServerId) => window.quin.requestSourceSettingsAttachment(sourceServerId)
+      : undefined,
+    browserViewLoadUrl: window.quin.browserViewLoadUrl
+      ? (payload) => window.quin.browserViewLoadUrl(payload)
+      : undefined,
+    onWindowBlur: window.quin.onWindowBlur
+      ? (handler) => window.quin.onWindowBlur(handler)
+      : undefined,
     writeClipboardText: window.quin.writeClipboardText
       ? async (text) => {
           const result = await window.quin.writeClipboardText(text);
@@ -226,6 +235,9 @@ export function createDesktopPlatform(options: {
     skipUpdateVersion: (version) => window.quin.skipUpdateVersion?.(version) ?? Promise.resolve(),
     quitAndInstallUpdate: () => window.quin.quitAndInstallUpdate(),
     getInstalledEditors: (filePath) => window.quin.getInstalledEditors(filePath),
+    getFileApplications: (target) => window.quin.getFileApplications(target),
+    openFileWithApplication: (applicationId, target) =>
+      window.quin.openFileWithApplication(applicationId, target),
     getApplicationIcon: (bundleId) =>
       window.quin.getApplicationIcon?.(bundleId) ?? Promise.resolve(null),
     openInEditor: (editorId, path, editorOptions) =>

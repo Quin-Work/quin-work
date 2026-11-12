@@ -15,6 +15,8 @@ import {
 const EXPECTED_SOURCES = [
   "context_prefix",
   "skills_listing",
+  // 已加载工具公告：与 agent_listing_delta 同批，随 resume_history 固化。
+  "tool_search_announcement",
   "agent_listing_delta",
   "todo_reminder",
   "task_status",
@@ -46,6 +48,8 @@ const EXPECTED_SOURCES = [
   "model_anomaly",
   "prompt_attachment",
   "diagnostics",
+  // Read 部分视图提示：紧跟在该批 tool result 之后按当前轮投影，不进 tool_result。
+  "read_truncation_notice",
 ] as const satisfies readonly SystemReminderSource[];
 
 function expectExactlyOneSystemReminderWrapper(reminder: string): void {
@@ -65,6 +69,7 @@ describe("system reminder source descriptors", () => {
   it("groups every active system-reminder source by lifecycle bucket", () => {
     expect(SYSTEM_REMINDER_PREFIX_SOURCES).toEqual(["context_prefix", "skills_listing"]);
     expect(SYSTEM_REMINDER_PERSISTED_SOURCES).toEqual([
+      "tool_search_announcement",
       "agent_listing_delta",
       "todo_reminder",
       "task_status",
@@ -98,6 +103,7 @@ describe("system reminder source descriptors", () => {
       "model_anomaly",
       "prompt_attachment",
       "diagnostics",
+      "read_truncation_notice",
     ]);
 
     const groupedSources = [

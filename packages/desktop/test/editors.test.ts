@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { DarwinIconScriptRunner } from "../src/main/editors.js";
+
 vi.mock("electron", () => ({
   app: {
     getFileIcon: vi.fn(),
@@ -173,6 +175,105 @@ describe("editors", () => {
         windowsCommandAppNames: ["Code.exe"],
       }),
     ).not.toThrow();
+  });
+});
+
+describe("macOS 图标回退（.icns 全透明 → NSWorkspace → file icon）", () => {
+  it("只把 alpha 全为 0 的位图判定为透明占位", async () => {
+    const { isBitmapFullyTransparent } = await import("../src/main/editors.js");
+
+    // BGRA 每 4 字节一组，第 4 字节是 alpha
+    expect(isBitmapFullyTransparent(Buffer.from([10, 20, 30, 0, 1, 2, 3, 0]))).toBe(true);
+    // RGB 全白但 alpha 为 0 的 icns 占位图同样是透明
+    expect(isBitmapFullyTransparent(Buffer.from([255, 255, 255, 0]))).toBe(true);
+    // 只要有一个像素不透明就不算透明占位
+    expect(isBitmapFullyTransparent(Buffer.from([10, 20, 30, 0, 1, 2, 3, 1]))).toBe(false);
+    // 空位图按透明处理（与旧 isEmpty 判断的语义互补，不额外放宽）
+    expect(isBitmapFullyTransparent(Buffer.alloc(0))).toBe(true);
+    // 尾部不足一组的残字节不参与判断
+    expect(isBitmapFullyTransparent(Buffer.from([0, 0, 0, 0, 99]))).toBe(true);
+  });
+
+  it("NSWorkspace 读到真图标时返回 PNG data URL，并按 5 秒超时调用 osascript", async () => {
+    const { nativeImage } = await import("electron");
+    const png = Buffer.from("workspace-png");
+    vi.mocked(nativeImage.createFromBuffer).mockReturnValue({
+      isEmpty: () => false,
+      toBitmap: () => Buffer.from([1, 2, 3, 255]),
+      toPNG: () => png,
+    } as never);
+    const runIconScript = vi.fn<DarwinIconScriptRunner>(async () => ({ stdout: "iVBORw0KGgo=" }));
+    const { getWorkspaceIconDataUrl } = await import("../src/main/editors.js");
+
+    await expect(
+      getWorkspaceIconDataUrl("books", "/System/Applications/Books.app", runIconScript),
+    ).resolves.toBe(`data:image/png;base64,${png.toString("base64")}`);
+
+    expect(runIconScript).toHaveBeenCalledTimes(1);
+    const [call] = runIconScript.mock.calls;
+    expect(call?.[0]).toBe("/usr/bin/osascript");
+    expect(call?.[1].slice(0, 3)).toEqual(["-l", "JavaScript", "-e"]);
+    expect(call?.[1][3]).toContain("NSWorkspace");
+    expect(call?.[1][4]).toBe("/System/Applications/Books.app");
+    expect(call?.[2]).toEqual({ encoding: "utf8", timeout: 5000, maxBuffer: 1024 * 1024 });
+  });
+
+  it("NSWorkspace 图标为空或全透明时视为失败，交给 file icon 兜底", async () => {
+    const { nativeImage } = await import("electron");
+    const { logger } = await import("../src/main/logger.js");
+    const { getWorkspaceIconDataUrl } = await import("../src/main/editors.js");
+    const runIconScript = vi.fn<DarwinIconScriptRunner>(async () => ({ stdout: "" }));
+
+    vi.mocked(nativeImage.createFromBuffer).mockReturnValue({
+      isEmpty: () => false,
+      toBitmap: () => Buffer.from([9, 9, 9, 0]),
+      toPNG: () => Buffer.from("transparent"),
+    } as never);
+    await expect(
+      getWorkspaceIconDataUrl("books", "/System/Applications/Books.app", runIconScript),
+    ).resolves.toBeNull();
+
+    vi.mocked(nativeImage.createFromBuffer).mockReturnValue({
+      isEmpty: () => true,
+      toBitmap: () => Buffer.alloc(0),
+      toPNG: () => Buffer.from("empty"),
+    } as never);
+    await expect(
+      getWorkspaceIconDataUrl("books", "/System/Applications/Books.app", runIconScript),
+    ).resolves.toBeNull();
+
+    expect(vi.mocked(logger.warn)).toHaveBeenCalled();
+  });
+
+  it("osascript 抛错时安静返回 null，不把异常抛给调用方", async () => {
+    const { getWorkspaceIconDataUrl } = await import("../src/main/editors.js");
+    const runIconScript = vi.fn<DarwinIconScriptRunner>(async () => {
+      throw new Error("spawn osascript ENOENT");
+    });
+
+    await expect(
+      getWorkspaceIconDataUrl("books", "/System/Applications/Books.app", runIconScript),
+    ).resolves.toBeNull();
+  });
+
+  it("非 macOS 平台不启动 osascript，行为与原实现一致（直接走 app.getFileIcon）", async () => {
+    setProcessPlatform("win32");
+    const execFile = vi.fn();
+    vi.doMock("node:child_process", async () => {
+      const actual = await vi.importActual<typeof import("node:child_process")>("node:child_process");
+      return { ...actual, execFile };
+    });
+    const { app } = await import("electron");
+    vi.mocked(app.getFileIcon).mockResolvedValue({
+      toPNG: () => Buffer.from("win-icon"),
+    } as never);
+    const { getAppIconDataUrl } = await import("../src/main/editors.js");
+
+    await expect(getAppIconDataUrl("vscode", "C:\\Code.exe")).resolves.toBe(
+      `data:image/png;base64,${Buffer.from("win-icon").toString("base64")}`,
+    );
+    expect(app.getFileIcon).toHaveBeenCalledWith("C:\\Code.exe", { size: "normal" });
+    expect(execFile).not.toHaveBeenCalled();
   });
 });
 

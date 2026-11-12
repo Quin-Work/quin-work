@@ -2,7 +2,11 @@
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
 		"strict": true,
-		"outDir": "out/scheduler",
+		// 不能落在 out/ 下：`pre-dev` 会 rm -rf out（清 tsup 产物），而复合工程的 .d.ts
+		// 一旦被一起删掉、tsbuildinfo 还在包根，tsc -b 就会认为「已是最新」并对消费方报
+		// TS6305（Output file ... has not been built from source file）。放进 .tsbuild/ 后
+		// 类型产物与运行时产物彻底分开，dev 清理不再破坏类型构建。
+		"outDir": ".tsbuild/scheduler",
 		"rootDir": "src/scheduler",
 		"lib": ["es2025"],
 		// scheduler 只把 Electron.MessageEvent 当类型用、不 import "electron" 值，

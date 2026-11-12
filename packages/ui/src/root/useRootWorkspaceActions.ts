@@ -15,6 +15,8 @@ import { resolveLogoutProviderFamilyDomain } from "@/lib/providerFamilyDomainSet
 import { isRendererReloadNavigation } from "@/lib/rendererNavigation.js";
 import { parseWslUncWorkspacePath } from "@/lib/wslUncWorkspace.js";
 import { logger } from "@/logger.js";
+import { useComposerClientNamespace } from "@/hooks/composerClientNamespace.js";
+import { resolveComposerDraftProjectIntent } from "@/root/composerDraftIntent.js";
 import { openFolderFromWorkspaceEntry } from "@/root/openWorkspaceFolderEntry.js";
 import { useConversationWorkspaceActions } from "@/root/useConversationWorkspaceActions.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
@@ -144,15 +146,29 @@ export function useRootWorkspaceActions({
     }
   }, [workbenchGroupClientMode]);
 
+  const composerClientNamespace = useComposerClientNamespace();
   const startDraftInWorkspace = useCallback(
-    (workspacePath: string, workspaceIdentity?: string) => {
+    (
+      workspacePath: string,
+      workspaceIdentity?: string,
+      options?: { projectId?: string | null },
+    ) => {
       if (workbenchGroupClientMode === "desktop-continuous") {
         useWorkbenchGroupStore.getState().deactivateActiveGroup();
         usePaneLayoutStore.getState().resetToPrimaryPane();
       }
-      useQuinSessionStore.getState().startDraft(workspacePath, undefined, workspaceIdentity);
+      // 显式归属优先；缺省读导航作用域，让重启后的草稿仍带着项目归属（否则远端草稿不预热）。
+      const projectId = resolveComposerDraftProjectIntent(
+        workspacePath,
+        workspaceIdentity,
+        options?.projectId,
+        composerClientNamespace,
+      );
+      useQuinSessionStore
+        .getState()
+        .startDraft(workspacePath, undefined, workspaceIdentity, { projectId });
     },
-    [workbenchGroupClientMode],
+    [composerClientNamespace, workbenchGroupClientMode],
   );
 
   const startNewTaskFromActiveWorkspace = useCallback(
@@ -237,6 +253,15 @@ export function useRootWorkspaceActions({
       const initialPrompt = rawInitialPrompt?.trim() ? rawInitialPrompt : undefined;
       const initialPromptMention =
         typeof request === "string" ? undefined : request?.initialPromptMention;
+      // 归属只由入口显式交付：字符串 = 具体项目，null = 显式未归类，
+      // 缺省 = startDraft 沿用当前草稿归属（同 workspace 重入不能丢项目）。
+      // 显式交付同时写入导航作用域，冷恢复才能把 draftProjectId 还原回来。
+      const projectId = resolveComposerDraftProjectIntent(
+        newTaskTarget.workspacePath,
+        newTaskTarget.workspaceIdentity ?? undefined,
+        typeof request === "string" ? undefined : request?.projectId,
+        composerClientNamespace,
+      );
       logger.info(`[Root] ${source}:`, newTaskTarget.workspacePath, provider ?? "default-provider");
       // Cmd/Ctrl+N 是创建新的单 panel 草稿，不是在当前 workbench
       // group / paneLayout 中继续拆一个 draft；目标 workspace 取 focused pane。
@@ -248,7 +273,7 @@ export function useRootWorkspaceActions({
           newTaskTarget.workspacePath,
           provider,
           newTaskTarget.workspaceIdentity ?? undefined,
-          { groupedDraftPlacement },
+          { groupedDraftPlacement, projectId },
         );
       if (initialPrompt) {
         // insert request 被首个 composer 消费后会清空；如果随后因 pane/config
@@ -273,7 +298,7 @@ export function useRootWorkspaceActions({
           );
       }
     },
-    [addTab, intl, tabStoreApi, workbenchGroupClientMode],
+    [addTab, composerClientNamespace, intl, tabStoreApi, workbenchGroupClientMode],
   );
 
   const handleLogout = useCallback(async () => {

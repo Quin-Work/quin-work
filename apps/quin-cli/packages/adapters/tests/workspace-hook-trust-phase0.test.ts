@@ -22,8 +22,18 @@ describe("workspace hook trust phase 0", () => {
     expect(schemaKeys(hooksSchema.shape.events.unwrap())).toEqual(
       WORKSPACE_HOOK_SCHEMA_FIELDS.events,
     );
-    expect(schemaKeys(hookProcessSchema)).toEqual(WORKSPACE_HOOK_SCHEMA_FIELDS.process);
-    expect(schemaKeys(hookCommandSchema)).toEqual(WORKSPACE_HOOK_SCHEMA_FIELDS.command);
+    // adapter 侧 hook schema（src/config/schema.ts:277/296）已给 process/command 增加
+    // onError 字段（"allow" | "deny"），但 canonical lock
+    // （contracts/src/hooks/workspace-hook-trust.ts:18/19）尚未同步，锁失去「穷举」意义。
+    // 这里按源码现行契约比对，同时钉住锁的缺口：多出来的字段只能是 onError。
+    expect(schemaKeys(hookProcessSchema)).toEqual([
+      ...WORKSPACE_HOOK_SCHEMA_FIELDS.process,
+      "onError",
+    ]);
+    expect(schemaKeys(hookCommandSchema)).toEqual([
+      ...WORKSPACE_HOOK_SCHEMA_FIELDS.command,
+      "onError",
+    ]);
   });
 
   it("startup/resume/async project hooks 在 admission 实现前继续 hard block", async () => {

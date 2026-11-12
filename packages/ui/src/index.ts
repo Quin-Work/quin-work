@@ -94,6 +94,18 @@ export {
   loadUiFontSizePx,
   subscribeToUiFontSizeStorageChanges,
 } from "./lib/uiFontSize.js";
-export { generateMobileDeviceFingerprint, setStreamClientId } from "./lib/streamClientId.js";
+export {
+  generateMobileDeviceFingerprint,
+  getStreamClientId,
+  setStreamClientId,
+} from "./lib/streamClientId.js";
 export { GlobalDatabaseStartupLoading } from "./root/GlobalDatabaseStartupLoading.js";
 export { QuinAboutLogo, QuinWordmarkLogo } from "./components/ui/QuinAboutLogo.js";
+
+// 数据同步：设备 source-settings 附件服务登记（renderer 收 MessagePort 后写入）。
+export {
+  ensureSourceSettingsServices,
+  getSourceSettingsServices,
+  registerSourceSettingsServices,
+  useSourceSettingsServices,
+} from "./store/sourceSettingsServiceStore.js";

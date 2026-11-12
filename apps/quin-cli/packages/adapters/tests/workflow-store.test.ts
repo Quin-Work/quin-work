@@ -84,7 +84,8 @@ describe("Node workflow store", () => {
       });
       const artifact = await store.writeArtifact("wf_test", "artifacts/clarify.md", "# ok\n");
 
-      expect(artifact.relativePath).toBe("artifacts/clarify.md");
+      // relativePath 由 path.relative 得出，分隔符随平台（Windows 为 `\`），不写死 `/`。
+      expect(artifact.relativePath).toBe(join("artifacts", "clarify.md"));
       expect((await store.readRun("wf_test"))?.task).toBe("work");
       expect((await store.readLatestRun({ cwd: "/repo", kind: "expert" }))?.runId).toBe("wf_test");
       expect(await store.readEvents("wf_test")).toHaveLength(1);

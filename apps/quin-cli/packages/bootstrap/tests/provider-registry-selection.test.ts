@@ -16,8 +16,9 @@ describe("listRegistryBackedModels", () => {
     const registry = new ProviderRegistry([
       {
         providerId: "provider-a",
+        // 名称与模板已从 config 外移到 Registry 条目元数据。
+        providerName: "Provider A",
         config: createApiKeyProviderConfig({
-          label: "Provider A",
           models: ["model-a", "model-b"],
         }),
         models: [

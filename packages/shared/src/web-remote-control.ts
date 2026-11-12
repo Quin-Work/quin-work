@@ -1,3 +1,4 @@
+import { z } from "zod";
 /* eslint-disable max-lines -- Web 远程控制共享协议同时保留旧 /web-remote 类型和新外部 relay 类型，后续拆分时再按 transport/app payload 分文件。 */
 import type { DockerContainerInfo, SSHConfigAliasOption, WSLDistro } from "./platform.js";
 import type {
@@ -35,6 +36,7 @@ export type WebRemoteControlStatusKind =
   | "running"
   | "connecting"
   | "active"
+  | "auth-required"
   | "error";
 
 export type WebRemoteControlFailureReason =
@@ -48,6 +50,8 @@ export type WebRemoteControlFailureReason =
   | "connection-recovery-timeout"
   | "relay-unavailable"
   | "unsupported-action"
+  | "device-not-owned"
+  | "auth-required"
   | "unexpected-error";
 
 export interface WebRemoteControlFailure {
@@ -717,6 +721,11 @@ export interface WebRemoteControlWorkspaceTarget {
   remoteSessionId?: string;
   label: string;
   workspacePurpose?: WorkspacePurpose;
+  /**
+   * 该 workspace 在桌面端记住的草稿项目归属（`null` = 显式未归类）。
+   * 手机端「新建任务」需要带着它进入草稿，否则远端草稿缺归属不会预热；旧 desktop 快照没有该字段。
+   */
+  projectId?: string | null;
   kind: "local" | "remote";
   connectionState?: "connected" | "disconnected" | "reconnecting";
   lastConnectionError?: string;
@@ -1036,3 +1045,31 @@ export type RelayDesktopControlEvent =
   | WebRemoteControlWorkspaceControlResponse
   | WebRemoteControlWindowControlRequest
   | WebRemoteControlWindowControlResponse;
+
+export interface WebRemoteControlMobileTaskView {
+  workspacePath: string;
+  workspaceIdentity?: string;
+  taskId: string;
+}
+
+export interface WebRemoteControlMobileTaskViewRequestPayload {
+  quin_type: "mobile-task-view-request";
+  epoch: string;
+}
+
+export interface WebRemoteControlMobileTaskViewUpdatePayload {
+  quin_type: "mobile-task-view-update";
+  epoch: string;
+  seq: number;
+  bridgeSessionId: string;
+  bridgeGeneration?: number;
+  view: WebRemoteControlMobileTaskView | null;
+}
+
+export type WebRemoteControlAuthStateChange = z.infer<typeof webRemoteControlAuthStateChangeSchema>;
+
+export const webRemoteControlAuthStateChangeSchema = z
+  .object({
+    state: z.enum(["signed-in", "signed-out"]),
+  })
+  .strict();

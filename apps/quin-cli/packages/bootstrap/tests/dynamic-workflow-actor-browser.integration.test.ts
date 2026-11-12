@@ -62,7 +62,7 @@ describe("dwf 子代理的 Browser Use（真 app 装配）", () => {
 
   afterEach(async () => {
     sessionStore.close();
-    await rm(root, { force: true, recursive: true });
+    await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("actor 的浏览器请求以自己的 sessionId、父会话的 workspace 到达桌面；run 结束连 tab 一起关", async () => {

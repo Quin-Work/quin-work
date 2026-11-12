@@ -1,16 +1,22 @@
+/* eslint-disable max-lines -- 窗口生命周期要同时维护创建、失焦、关闭与 Host 重连，拆分会打散时序约束。 */
 import { getDatabaseStartupPortPayload } from "./databaseStartupRelay.js";
 import { randomUUID } from "node:crypto";
 import { release as readPlatformRelease } from "node:os";
 import { app, BrowserWindow, Menu, MessageChannelMain, nativeImage } from "electron";
 import type { UtilityProcess as ElectronUtilityProcess } from "electron";
-import { HostMessageTypes, InternalChannels, PlatformChannels, type Locale } from "@quin/shared";
+import {
+  HostMessageTypes,
+  InternalChannels,
+  PlatformChannels,
+  type Locale,
+} from "@quin/shared";
+import type { RemoteAssetDirs } from "./desktopRuntimeEnv.js";
 import { createBrowserWindow } from "./desktopWindowChrome.js";
 import type { HostInitMessage, WindowBootstrapOptions } from "./desktopHostProcess.js";
 import type { StartupWorkspaceWarmupTarget } from "./startupWorkspace.js";
 import { handleDarwinWindowCloseRequest } from "./desktopDarwinCloseBehavior.js";
 import { deliverPendingDeepLink } from "./desktopOAuthDeepLink.js";
 import { supportsNativeWindowsRoundedCorners } from "./desktopWindowChromeState.js";
-import { applyDesktopTrayUnreadBadge } from "./desktopTray.js";
 import {
   createWindowsTaskbarOverlayApplier,
   maxWindowUnreadCounts,
@@ -55,6 +61,11 @@ export function createWindow(options: {
   agentWarmupTargets?: readonly StartupWorkspaceWarmupTarget[];
   agentSpawnFallbackCwd: string;
   deviceMid: string;
+  /**
+   * 远端资源目录（CDN / mock-cdn / 缓存）。init-local 必须带上它，
+   * 否则 Host 侧解析不到 Source Server 安装包，远端连接会停在"需要确认安装"之后。
+   */
+  resolveRemoteAssetDirs?: () => RemoteAssetDirs;
   /**
    * 开机自启动时静默启动：窗口照常创建与加载，但不显示、不抢焦点，等用户从托盘唤起。
    * 缺省（undefined）时行为与以往完全一致。
@@ -223,6 +234,10 @@ export function createWindow(options: {
         // 同一窗口会后台索引所有已恢复 workspace，不只索引启动时的 active workspace。
         // fallback 必须跟随 local Host 生命周期常驻，否则非 active 历史目录被删除后会用失效 cwd 反复 spawn。
         agentSpawnFallbackCwd: options.agentSpawnFallbackCwd,
+        // 远端连接的 Source Server 安装包要靠它定位；缺省时 Host 侧拿不到任何 release 资产。
+        ...(options.resolveRemoteAssetDirs
+          ? { remoteAssets: options.resolveRemoteAssetDirs() }
+          : {}),
       });
       options.windowHostProcessMap.set(wcId, child);
       options.onHostProcessReady?.(wcId);
@@ -374,8 +389,6 @@ export function syncApplicationUnreadBadge(windowUnreadCountMap: Map<number, num
     },
     applyOverlay: applyWindowsTaskbarOverlay,
   });
-  // 托盘角标：Windows/Linux 托盘右上角小徽章（macOS 无托盘，由 Dock 角标承担）。
-  applyDesktopTrayUnreadBadge(totalUnreadCount);
 }
 
 export function handleWindowUnreadCountSync(

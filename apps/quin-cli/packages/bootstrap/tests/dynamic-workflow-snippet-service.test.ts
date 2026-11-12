@@ -198,7 +198,7 @@ describe("dynamic workflow snippet service", () => {
 
 describe("dynamic workflow snippet service — world.run", () => {
   const outputRoot = mkdtempSync(join(tmpdir(), "dwf-snippet-world-run-"));
-  afterAll(() => rmSync(outputRoot, { force: true, recursive: true }));
+  afterAll(() => rmSync(outputRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 }));
 
   function makeWorldRunService() {
     return createDynamicWorkflowSnippetService({

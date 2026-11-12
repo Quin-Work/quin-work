@@ -73,7 +73,9 @@ function stripFacadeBlock(text: string): string {
 }
 
 async function readSkillFile(name: string): Promise<string> {
-  return readFile(join(SKILL_DIR, name), "utf8");
+  // 仓库里技能文件以 LF 存储，Windows 检出会转成 CRLF；下面的逐字 facade 比对与多行
+  // 文案断言都按 LF 书写，读入时统一归一，避免平台差异被当成内容漂移。
+  return (await readFile(join(SKILL_DIR, name), "utf8")).replaceAll("\r\n", "\n");
 }
 
 async function readAllContent(): Promise<{ name: string; text: string }[]> {

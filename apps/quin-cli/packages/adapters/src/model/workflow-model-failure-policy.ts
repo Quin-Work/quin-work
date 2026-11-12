@@ -54,6 +54,37 @@ export const WORKFLOW_QUOTA_PROVIDER_CODES: ReadonlySet<string> = new Set([
   "exceeded_current_quota_error",
 ]);
 
+/**
+ * 分类器不认识的业务码（reason = unknown 且带业务码）在同一次请求里**连续**出现的上限，含首次。
+ *
+ * 根因：服务端对一批账号确定性地返回同一个未知码时，分类器不认识它，workflow 无上限
+ * 预算于是一直重试，run 永远挂着、只剩 stall 通知。不认识的码可能是瞬态的，所以不首次即停；
+ * 同一次请求里连续 10 次都是不认识的码（全是它时退避后约 6 分钟），就当它是确定性的，以 kind
+ * `other` 停下（可 Resume）。数的是**连续**出现，不是尝试次数：中间夹一次别的失败（网络错误、
+ * 5xx、限流）就从零重数。与主对话的 `DEFAULT_MAX_RETRIES = 10` 同量级。
+ */
+export const WORKFLOW_UNRECOGNIZED_CODE_MAX_CONSECUTIVE = 10;
+
+/** 这一次失败是不是「分类器不认识的业务码」：reason = unknown 且带 provider 业务码。 */
+export function isUnrecognizedProviderCodeFailure(
+  failure: Pick<ClassifiedModelFailure, "reason">,
+  providerCode: string | undefined,
+): boolean {
+  return failure.reason === ModelFailureReason.Unknown && providerCode !== undefined;
+}
+
+/**
+ * runner 每次失败后更新连续计数：这一次仍是不认识的业务码就 +1，否则清零。计数只活在一次请求的
+ * attempt 循环里（成功即结束循环），runner 把它传给策略表，并随 adapter 错误带给 driver。
+ */
+export function nextUnrecognizedCodeStreak(
+  previous: number,
+  failure: Pick<ClassifiedModelFailure, "reason">,
+  providerCode: string | undefined,
+): number {
+  return isUnrecognizedProviderCodeFailure(failure, providerCode) ? previous + 1 : 0;
+}
+
 /** 「provider 没配好 / 选型无效」一族的 ModelErrorCode（reason 不一定是 provider_not_configured）。 */
 const NOT_CONFIGURED_ERROR_CODES: ReadonlySet<string> = new Set([
   ModelErrorCode.ProviderNotFound,
@@ -78,6 +109,7 @@ export type WorkflowModelFailurePolicy =
 export function resolveWorkflowModelFailurePolicy(
   failure: Pick<ClassifiedModelFailure, "code" | "reason" | "retryable">,
   providerCode: string | undefined,
+  unrecognizedCodeStreak = 1,
 ): WorkflowModelFailurePolicy {
   if (failure.reason === ModelFailureReason.Cancelled) return { decision: "cancelled" };
   if (providerCode !== undefined && WORKFLOW_QUOTA_PROVIDER_CODES.has(providerCode)) {
@@ -103,6 +135,12 @@ export function resolveWorkflowModelFailurePolicy(
   ) {
     return { decision: "stop", kind: "invalid_request" };
   }
+  if (
+    isUnrecognizedProviderCodeFailure(failure, providerCode) &&
+    unrecognizedCodeStreak >= WORKFLOW_UNRECOGNIZED_CODE_MAX_CONSECUTIVE
+  ) {
+    return { decision: "stop", kind: "other" };
+  }
   return { decision: "retry" };
 }
 
@@ -115,9 +153,13 @@ export function retryAllowedByFailurePolicy(
   failure: ClassifiedModelFailure,
   retryBudget: ModelRetryBudget | undefined,
   providerCode: string | undefined,
+  unrecognizedCodeStreak?: number,
 ): boolean {
   if (!isUnboundedRetryBudget(retryBudget)) return isRetryableFailure(failure);
-  return resolveWorkflowModelFailurePolicy(failure, providerCode).decision === "retry";
+  return (
+    resolveWorkflowModelFailurePolicy(failure, providerCode, unrecognizedCodeStreak).decision ===
+    "retry"
+  );
 }
 
 /** driver 侧从 adapter 错误读出的事实：策略裁决 + 拼 `ProviderStopDetails` 要的字段。 */
@@ -150,6 +192,10 @@ export function inspectWorkflowModelFailure(
   const reason = stringValue(context.reason);
   if (reason === undefined) return undefined;
   const providerCode = codeValue(context.providerCode);
+  // runner 放弃时不认识的业务码已连续出现几次（runner 随 toAdapterError 写进 context）：与 runner
+  // 闸门读同一个数。
+  const unrecognizedCodeStreak =
+    typeof context.unrecognizedCodeStreak === "number" ? context.unrecognizedCodeStreak : undefined;
   const policy = resolveWorkflowModelFailurePolicy(
     {
       code: code as ClassifiedModelFailure["code"],
@@ -157,6 +203,7 @@ export function inspectWorkflowModelFailure(
       retryable: context.retryable === true,
     },
     providerCode,
+    unrecognizedCodeStreak,
   );
   const retryAfterMs = context.retryAfterMs;
   const inspection: WorkflowModelFailureInspection = { policy, reason };

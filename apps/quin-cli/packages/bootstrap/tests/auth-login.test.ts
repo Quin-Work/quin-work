@@ -40,7 +40,7 @@ describe("Quin Work CLI login", () => {
         hasConfiguredStandaloneCodingPlan({ credentialStore, env: TEST_ENV }),
       ).resolves.toBe(false);
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -232,7 +232,7 @@ describe("Quin Work CLI login", () => {
         },
       });
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -279,7 +279,7 @@ describe("Quin Work CLI login", () => {
       ).toBeNull();
       expect(await credentialStore.load(accountProviderCredentialKey)).toBeNull();
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -311,7 +311,7 @@ describe("Quin Work CLI login", () => {
         raw[legacyKey],
       );
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -385,7 +385,7 @@ describe("Quin Work CLI login", () => {
         }),
       ).resolves.toBe(true);
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

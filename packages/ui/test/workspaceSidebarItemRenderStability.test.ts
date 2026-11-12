@@ -27,11 +27,14 @@ vi.mock("border-beam", () => ({
   BorderBeam: ({ children }: { children: ReactNode }) => createElement("div", null, children),
 }));
 
-vi.mock("lucide-react", () => {
+vi.mock("lucide-react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("lucide-react")>();
   const createIcon = (name: string) => (props: Record<string, unknown>) =>
     createElement("svg", { "data-icon": name, ...props });
 
+  // 只桩掉断言用到的图标；其余（含 data-sync 入口依赖的图标）保留真实实现。
   return {
+    ...actual,
     CheckIcon: createIcon("check"),
     Cloud: createIcon("cloud"),
     CopyIcon: createIcon("copy"),

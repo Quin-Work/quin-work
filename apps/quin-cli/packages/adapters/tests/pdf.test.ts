@@ -1,6 +1,6 @@
 import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   PdfDocumentPortError,
@@ -56,8 +56,9 @@ describe("Poppler PDF adapter", () => {
       },
       timeoutMs: 120_000,
     });
+    // 临时目录前缀的拼接分隔符随平台（Windows 为 `\`），用 sep 构造正则而不是写死 `/`。
     expect(dirname((requests[1]!.command as { args: string[] }).args.at(-1)!)).toMatch(
-      new RegExp(`^${escapeRegExp(tempRoot)}/quin-read-pdf-`, "u"),
+      new RegExp(`^${escapeRegExp(tempRoot + sep)}quin-read-pdf-`, "u"),
     );
     expect(basename((requests[1]!.command as { args: string[] }).args.at(-1)!)).toBe("page");
   });

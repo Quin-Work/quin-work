@@ -24,10 +24,11 @@ import {
 import { globHandler } from "../src/tool/handlers/glob.js";
 import { grepHandler } from "../src/tool/handlers/grep.js";
 import { readHandler, readToolEntry } from "../src/tool/handlers/read.js";
+import { formatReadBatchNotice } from "../src/tool/handlers/read-text.js";
 import { writeHandler } from "../src/tool/handlers/write.js";
 import { editHandler } from "../src/tool/handlers/edit.js";
 import { applyPatchHandler } from "../src/tool/handlers/apply-patch.js";
-import { createReadFileStateKey } from "../src/tool/read-file-state.js";
+import { createReadFileStatePathKey } from "../src/tool/read-file-state.js";
 import type { ReadFileStateMap, ToolExecutionContext } from "../src/tool/types.js";
 
 const workspaceRoot = resolve("/work");
@@ -183,13 +184,21 @@ describe("file tool handlers", () => {
     });
     expect(output.numLines).toBeGreaterThan(0);
     expect(output.numLines).toBeLessThan(1800);
-    expect(output.partialViewNotice).toContain("partial view");
-    expect(output.partialViewNotice).toContain(`offset ${output.numLines + 1}`);
+    // 现行横幅文案首字母大写，且翻页提示是 `offset=N limit=M` 形式（见 src/tool/handlers/read-text.ts 的
+    // READ_TRUNCATION_BANNER_PREFIX 与 partialViewNotice 拼装）。
+    expect(output.partialViewNotice).toContain("PARTIAL view");
+    expect(output.partialViewNotice).toContain(`offset=${output.numLines + 1}`);
 
     const modelContent = readToolEntry.formatModelContent?.(output);
-    expect(modelContent).toContain("<system-reminder>");
-    expect(modelContent).toContain("partial view");
+    // 现行契约：tool_result 只含带行号的正文，部分视图提示改由工具批次之后的附件发送
+    // （见 src/tool/handlers/read.ts 的 formatReadTextToolResult 与 read-text.ts 的 formatReadBatchNotice）。
+    expect(modelContent).not.toContain("<system-reminder>");
+    expect(modelContent).not.toContain("PARTIAL view");
     expect(modelContent).toContain("1\t1:");
+    expect(formatReadBatchNotice(output)).toMatchObject({
+      source: "read_truncation_notice",
+      content: expect.stringContaining("PARTIAL view"),
+    });
   });
 
   it("returns Read model content that can be copied into Edit without escaped tab drift", async () => {
@@ -1294,7 +1303,7 @@ function createReadFileState(filePath: string, content: string): ReadFileStateMa
   const revision = revisionFor(filePath, content);
   return new Map([
     [
-      createReadFileStateKey(filePath, 1, undefined),
+      createReadFileStatePathKey(filePath),
       {
         path: filePath,
         content: normalizeTestLineEndings(content),

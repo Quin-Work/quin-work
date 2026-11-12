@@ -59,6 +59,9 @@ describe("project-storage migration contract", () => {
       { id: "0005_projects" },
       { id: "0006_default_workspace_tasks" },
       { id: "0007_initial_workspace_order" },
+      { id: "0008_remote_entry_deleted_cache" },
+      { id: "0009_session_creation_commands" },
+      { id: "0010_remote_task_ownership" },
     ]);
   });
 
@@ -81,6 +84,9 @@ describe("project-storage migration contract", () => {
       "0005_projects",
       "0006_default_workspace_tasks",
       "0007_initial_workspace_order",
+      "0008_remote_entry_deleted_cache",
+      "0009_session_creation_commands",
+      "0010_remote_task_ownership",
     ]);
     expect(
       db.prepare("SELECT id,checksum FROM schema_migration WHERE id='0005_projects'").all(),
@@ -204,6 +210,8 @@ describe("project-storage migration contract", () => {
     const { db, context } = await fixture();
     const settings = {
       recentProjects: [],
+        sourceServers: [],
+        connectionProfiles: [],
       lastWorkspaceSession: [
         {
           kind: "remote" as const,

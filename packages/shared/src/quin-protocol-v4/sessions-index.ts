@@ -35,6 +35,8 @@ export const sessionSummarySchema = z.object({
   // custom = 用户显式重命名；default/generated 都不是产品语义上的手动标题。
   // optional 是为了兼容旧 sessions-index frame / 旧持久化摘要。
   titleSource: sessionMetaStateSchema.shape.titleSource.optional(),
+  /** 上一次运行的终态；侧栏据此显示完成/失败/中断标记。optional 兼容旧 frame。 */
+  lastOutcome: z.enum(["completed", "error", "interrupted"]).optional(),
   phase: sessionPhaseSchema,
   sessionEnded: z.boolean(),
   // 列表小圆点用（此处保留布尔，避免为侧栏订阅整个 backgroundWorks）。
@@ -83,3 +85,37 @@ export function parseSessionsIndexTopic(topic: string): string | null {
   const workspaceId = topic.slice("sessions-index/".length);
   return workspaceId.length > 0 ? workspaceId : null;
 }
+
+export const sessionsIndexReconcileParamsSchema = z
+  .object({
+    workspaceId: z.string().min(1),
+    sessionIds: z.array(z.string().min(1)).max(256),
+  })
+  .strict();
+export type SessionsIndexReconcileParams = z.infer<typeof sessionsIndexReconcileParamsSchema>;
+export const sessionsIndexReconcileResultSchema = z
+  .object({
+    sessions: z
+      .array(
+        z.discriminatedUnion("exists", [
+          z
+            .object({ sessionId: z.string(), exists: z.literal(false), deleted: z.literal(false) })
+            .strict(),
+          z
+            .object({
+              sessionId: z.string(),
+              exists: z.literal(true),
+              deleted: z.boolean(),
+              title: z.string(),
+              titleSource: sessionMetaStateSchema.shape.titleSource,
+              createdAt: timestampSchema,
+              updatedAt: timestampSchema,
+              lastOutcome: z.enum(["completed", "error", "interrupted"]).optional(),
+            })
+            .strict(),
+        ]),
+      )
+      .max(256),
+  })
+  .strict();
+export type SessionsIndexReconcileResult = z.infer<typeof sessionsIndexReconcileResultSchema>;

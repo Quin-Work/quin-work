@@ -23,6 +23,7 @@ import { createNodeSessionMailboxAdapter } from "@quin/adapters/mailbox";
 import { createNodeContextSourceAdapter } from "@quin/adapters/context";
 import { createNodeSkillAdapter } from "@quin/adapters/skills";
 import { createMcpAdapter } from "@quin/adapters/mcp";
+import { resolveMcpNodeFallbackProvider } from "./mcp-node-fallback.js";
 import {
   AgentRuntime,
   normalizeAgentProfiles,
@@ -396,7 +397,12 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
     });
     const quinSubagentProfileOutcome = hostSubagentSnapshot
       ? subagentProfilesFromSnapshot(hostSubagentSnapshot)
-      : await loadQuinAgentProfiles({ logger, storageRoot, workingDirectory });
+      : await loadQuinAgentProfiles({
+          logger,
+          storageRoot,
+          workingDirectory,
+          additionalDirectories: options.additionalDirectories,
+        });
     const quinSubagentProfiles = quinSubagentProfileOutcome.profiles;
     const pluginOutcome = resolveStartupPlugins({
       cliStorageRoot,
@@ -621,6 +627,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
             clientVersion: appVersion,
             env: options.env,
             logger,
+            nodeFallback: resolveMcpNodeFallbackProvider({ cliStorageRoot, logger }),
             network: {
               httpProxy: configResult.config.network.httpProxy,
               noProxy: configResult.config.network.noProxy,
@@ -800,8 +807,8 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
     // 不排队、不看冷却，但计入在飞并喂信号。进程级单例——配额本就在账号上，不按会话分。
     // 不再经 adapter 级 addStatusSink 喂信号：同一事件只能沿 ticket 喂一次。
     const workflowConcurrencyGovernor = getWorkflowConcurrencyGovernor();
-    modelAdapter.setModelIoFullRetentionEnabled(options.modelIoFullRetentionEnabled ?? false);
-    modelAdapter.setModelIoPersistEnabled(
+    modelAdapter.setModelIoFullRetentionEnabled?.(options.modelIoFullRetentionEnabled ?? false);
+    modelAdapter.setModelIoPersistEnabled?.(
       options.modelIoPersistEnabled ?? options.modelIoFullRetentionEnabled ?? false,
     );
     providerModelRuntime = new ApiProviderModelRuntime({
@@ -1202,6 +1209,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
         configResult.config.features.skill && configResult.config.skills.enabled
           ? (options.skillPort ??
             createNodeSkillAdapter({
+              additionalDirectories: options.additionalDirectories,
               extraRoots: configResult.config.skills.roots,
               extraResolvedRoots: [...pluginOutcome.skillRoots, ...bundledSkillRoots],
               disabledPaths: [
@@ -1272,6 +1280,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
           return builtin.prompt;
         }
         return await resolveQuinCustomCommandPrompt(text, {
+          additionalDirectories: options.additionalDirectories,
           env: options.env,
           executionPort,
           logger,
@@ -1467,8 +1476,8 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       reloadWorkspaceHookTrust: () =>
         workspaceHookRuntimeSecurity?.reloadTrust() ?? Promise.resolve(),
       setModelIoFullRetentionEnabled: (enabled) =>
-        modelAdapter.setModelIoFullRetentionEnabled(enabled),
-      setModelIoPersistEnabled: (enabled) => modelAdapter.setModelIoPersistEnabled(enabled),
+        modelAdapter.setModelIoFullRetentionEnabled?.(enabled),
+      setModelIoPersistEnabled: (enabled) => modelAdapter.setModelIoPersistEnabled?.(enabled),
       readToolResultArtifact: (uri) =>
         artifactStore.readToolResultArtifact({ uri, trace: traceContext }),
       // wire/staging 全程是 decoded chunk；只有完整 checksum commit 后才在

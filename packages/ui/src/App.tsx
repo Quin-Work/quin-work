@@ -27,6 +27,8 @@ import { useGitRepository } from "@/hooks/useGitRepository.js";
 import { useAppKeyboard } from "@/hooks/useAppKeyboard.js";
 import { useSidePaneFullView } from "@/side-pane-full-view/index.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
+import { useComposerClientNamespace } from "@/hooks/composerClientNamespace.js";
+import { resolveComposerDraftProjectIntent } from "@/root/composerDraftIntent.js";
 import { useWorkspaceProviderConfigFile } from "@/hooks/useWorkspaceProviderConfigFile.js";
 import { useWorkspaceActiveTaskState } from "@/hooks/useWorkspaceActiveTaskState.js";
 import { useEnsureWorkspaceMcpLoaded } from "@/hooks/useEnsureWorkspaceMcpLoaded.js";
@@ -940,11 +942,13 @@ export function App({
     workspaceAbsPath,
     reloadSessionDisabled,
   });
+  const composerClientNamespace = useComposerClientNamespace();
   const handleStartDraftInWorkspace = useCallback(
     (
       targetWorkspacePath: string,
       targetWorkspaceIdentity?: string,
       targetWorkspacePurpose?: WorkspacePurpose,
+      draftOptions?: { projectId?: string | null },
     ) => {
       const store = useQuinSessionStore.getState();
       const resolvedTargetWorkspaceIdentity =
@@ -1006,7 +1010,17 @@ export function App({
         targetWorkspacePath,
         targetSelectedProvider,
         resolvedTargetWorkspaceIdentity,
-        { groupedDraftPlacement },
+        {
+          groupedDraftPlacement,
+          // 手机端项目行会显式交付归属；其余入口缺省读持久化作用域，
+          // 保证切 workspace 后不会把已记住的项目归属清空。
+          projectId: resolveComposerDraftProjectIntent(
+            targetWorkspacePath,
+            resolvedTargetWorkspaceIdentity,
+            draftOptions?.projectId,
+            composerClientNamespace,
+          ),
+        },
       );
       if (
         groupedDraftPlacement &&
@@ -1021,6 +1035,7 @@ export function App({
     [
       activateTabByPath,
       addTab,
+      composerClientNamespace,
       tabs,
       workspaceAbsPath,
       workspaceIdentity,

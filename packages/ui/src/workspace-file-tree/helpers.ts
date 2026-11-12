@@ -32,6 +32,17 @@ function isWindowsLike(): boolean {
   return /windows/i.test(navigator.userAgent);
 }
 
+/** 系统自带「定位并选中文件」的编辑器 id；其他平台没有该能力。 */
+export function getSystemFileLocatorEditorId(): "finder" | "explorer" | null {
+  if (isMacLike()) {
+    return "finder";
+  }
+  if (isWindowsLike()) {
+    return "explorer";
+  }
+  return null;
+}
+
 export function getFileManagerLabel(intl: { formatMessage: (desc: { id: string }) => string }) {
   if (isMacLike()) {
     return intl.formatMessage({ id: "appHeader.openInFinder" });

@@ -30,6 +30,7 @@ import {
   getWorkspaceInitState,
   updateWorkspaceState,
 } from "@/store/quinSessionStoreSelectors.js";
+import type { DraftPluginUiOpenRequest } from "@/plugin-ui/contract.js";
 
 type SetFn = (
   partial:
@@ -401,6 +402,37 @@ export function createWorkspaceSlice(set: SetFn) {
       );
     },
 
+    requestPluginUiOpen: (request: DraftPluginUiOpenRequest) => {
+      set((state) =>
+        updateWorkspaceState(state, request.workspacePath, (current) => ({
+          ...current,
+          pluginUiOpenVersion: current.pluginUiOpenVersion + 1,
+          pluginUiOpenRequest: {
+            ...request,
+            requestId: current.pluginUiOpenVersion + 1,
+            // 记住请求发出时的能力快照版本：版本变了说明草稿会话已换代，旧请求作废。
+            invalidationVersion: current.draftRuntimeInvalidationVersion,
+          },
+        })),
+      );
+    },
+    clearPluginUiOpenRequest: (
+      workspacePath: string,
+      requestId: number,
+      workspaceIdentity?: string,
+    ) => {
+      set((state) =>
+        updateWorkspaceState(
+          state,
+          workspacePath,
+          (current) =>
+            current.pluginUiOpenRequest?.requestId === requestId
+              ? { ...current, pluginUiOpenRequest: null }
+              : current,
+          workspaceIdentity,
+        ),
+      );
+    },
     invalidateDraftRuntime: (workspacePath: string, workspaceIdentity?: string) => {
       set((state) =>
         updateWorkspaceState(
@@ -411,6 +443,8 @@ export function createWorkspaceSlice(set: SetFn) {
             // protocol-v4 的草稿预热会话只存在于 SessionPane 内，不能仅清空
             // legacy draftSessionId。递增版本让 pane 精确回收未提升的预热会话并重建能力快照。
             draftRuntimeInvalidationVersion: current.draftRuntimeInvalidationVersion + 1,
+            // 能力换代后旧草稿的待打开请求不再有效。
+            pluginUiOpenRequest: null,
             draftSessionId: null,
           }),
           workspaceIdentity,
@@ -513,6 +547,8 @@ export function createWorkspaceSlice(set: SetFn) {
       workspaceIdentity?: string,
       options?: {
         groupedDraftPlacement?: GroupedDraftTaskPlacement;
+        /** 草稿的项目归属：字符串 = 具体项目，null = 显式未归类，undefined = 尚未交付。 */
+        projectId?: string | null;
       },
     ) => {
       const normalizedProvider = provider
@@ -558,6 +594,11 @@ export function createWorkspaceSlice(set: SetFn) {
               current.activeTaskId && inheritedDraftConfigOptions
                 ? (current.taskConfigOptionsStatusByTaskId[current.activeTaskId] ?? "ready")
                 : current.configOptionsStatus;
+            // 归属只在调用方显式交付时改写；缺省沿用当前草稿归属。
+            // 现有入口里「重入同一草稿」（插件 UI、同项目再点新建）必须保留项目，
+            // 无条件覆盖成 undefined 会让远端草稿失去归属而无法预热/首发。
+            const nextDraftProjectId =
+              options?.projectId !== undefined ? options.projectId : current.draftProjectId;
             const nextGroupedDraftTask = (() => {
               const placement = options?.groupedDraftPlacement;
               if (!placement) {
@@ -593,6 +634,13 @@ export function createWorkspaceSlice(set: SetFn) {
               ...current,
               activeTaskId: null,
               groupedDraftTask: nextGroupedDraftTask,
+              // 草稿归属同属本次新建意图：显式值覆盖，缺省沿用（见上方 nextDraftProjectId）。
+              draftProjectId: nextDraftProjectId,
+              // 同 cwd 可属于多个项目；换归属不能复用前一个项目的预热 runtime
+              // 与执行目录范围，必须让 pane 重建预热会话。
+              draftRuntimeInvalidationVersion:
+                current.draftRuntimeInvalidationVersion +
+                Number(current.draftProjectId !== nextDraftProjectId),
               draftRuntime: { status: "idle", error: null },
               // 从已有 task 点 New Task 时，草稿输入框必须继承当前 task 的完整配置。
               // 否则后续 workspace prepare 会按 Team Plan / 默认模型重建草稿，把已选的其他模型回弹成 GLM。

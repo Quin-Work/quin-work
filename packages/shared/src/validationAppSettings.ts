@@ -9,6 +9,11 @@ import {
 import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
 import { wslUserSchema } from "./wslUserValidation.js";
+import {
+  connectionProfileSchema,
+  sourceServerRecordSchema,
+  sourceServerWorkspaceHistoryEntrySchema,
+} from "./source-server/index.js";
 import { QUIN_ENABLED_AGENT_PROVIDERS } from "./quin-agent-policy.js";
 import { DYNAMIC_WORKFLOW_MODES } from "./dynamic-workflow-feature.js";
 import { normalizeQuinEndpointOrigin } from "./quinEndpoint.js";
@@ -588,6 +593,27 @@ const voiceSettingsSchema = z
 
 const appSettingsObjectSchema = z.object({
   recentProjects: z.array(z.string()).default([]),
+  lastActiveWorkspace: appWorkspaceSessionEntrySchema.nullable().optional(),
+  /** 每个 Source Server 已解析的 canonical conversation backing workspace（R3）。 */
+  remoteConversationWorkspaceBySourceServerId: z
+    .record(
+      nonEmptyStringSchema,
+      z
+        .object({
+          workspacePath: nonEmptyStringSchema,
+          lastResolvedAt: z.number().int().nonnegative(),
+        })
+        .strict(),
+    )
+    .optional(),
+  sourceServers: z.array(sourceServerRecordSchema).default([]),
+  connectionProfiles: z.array(connectionProfileSchema).default([]),
+  /** R3 workspace 打开历史；连接线路与 workspace 实体分离。 */
+  sourceServerWorkspaceHistory: z.array(sourceServerWorkspaceHistoryEntrySchema).default([]),
+  sourceServerDirectoryMigrationVersion: z.literal(1).optional(),
+  // 该开关必须同时出现在完整 schema：patch 合并后再走完整 schema 时，缺失会把显式 false 剥离，
+  // 导致重启后恢复为默认开启。
+  remoteStartupAutoReconnectEnabled: z.boolean().optional(),
   locale: localeSchema.default("zh-CN"),
   // 快捷键用户覆盖（语义校验在 ui/src/shortcuts 生效表阶段容错，schema 只管形状）
   shortcutBindings: z.record(z.string(), z.array(z.string())).optional(),
@@ -738,6 +764,23 @@ export const appSettingsSchema = z.preprocess(
 
 export const appSettingsPatchSchema = z.object({
   recentProjects: z.array(z.string()).optional(),
+  lastActiveWorkspace: appWorkspaceSessionEntrySchema.nullable().optional(),
+  remoteConversationWorkspaceBySourceServerId: z
+    .record(
+      nonEmptyStringSchema,
+      z
+        .object({
+          workspacePath: nonEmptyStringSchema,
+          lastResolvedAt: z.number().int().nonnegative(),
+        })
+        .strict(),
+    )
+    .optional(),
+  sourceServers: z.array(sourceServerRecordSchema).optional(),
+  connectionProfiles: z.array(connectionProfileSchema).optional(),
+  sourceServerWorkspaceHistory: z.array(sourceServerWorkspaceHistoryEntrySchema).optional(),
+  sourceServerDirectoryMigrationVersion: z.literal(1).optional(),
+  remoteStartupAutoReconnectEnabled: z.boolean().optional(),
   locale: localeSchema.optional(),
   shortcutBindings: z.record(z.string(), z.array(z.string())).optional(),
   localePreference: localePreferenceSchema.optional(),

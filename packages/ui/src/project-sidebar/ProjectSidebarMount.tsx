@@ -118,7 +118,8 @@ export function ProjectSidebarMount({
   onOpenCommandCenter,
 }: {
   onSelectTask: ProjectSidebarProps["onSelectTask"];
-  onCreateTask: () => void;
+  /** 项目行新建任务会带 projectId 交付草稿归属；缺省 request 表示未指定归属。 */
+  onCreateTask: ProjectSidebarProps["onCreateTask"];
   onOpenCommandCenter: () => void;
 }) {
   const settings = useOptionalProjectSidebarSettings();

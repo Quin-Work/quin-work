@@ -3,6 +3,11 @@ import { join } from "node:path";
 import { getAppConfigDir, getWorkspaceHash } from "../../paths.js";
 import type { GitCheckpointMeta } from "@quin/shared";
 
+/** 某个 workspace 的 checkpoint 目录；与 GitCheckpointStore 的默认布局同源。 */
+export function getWorkspaceCheckpointDirectory(workspacePath: string, rootDir?: string): string {
+  return join(rootDir ?? join(getAppConfigDir(), "checkpoints"), getWorkspaceHash(workspacePath));
+}
+
 function isGitCheckpointMeta(value: unknown): value is GitCheckpointMeta {
   if (typeof value !== "object" || value === null) {
     return false;

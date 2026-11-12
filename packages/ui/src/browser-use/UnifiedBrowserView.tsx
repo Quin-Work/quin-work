@@ -5,6 +5,7 @@ import type {
   EmbeddedBrowserViewportPreference,
 } from "@quin/shared";
 import { cn } from "@/components/lib/utils.js";
+import { browserPreviewSourceUrl } from "@quin/shared";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useWebElementPicker } from "@/hooks/useWebElementPicker.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
@@ -226,9 +227,23 @@ export function UnifiedBrowserView({
   // 已消费的 initialUrl / navigationRequest，避免重复导航。
   const lastAppliedInitialUrlRef = useRef<string | null>(null);
   const lastHandledNavigationRequestIdRef = useRef<string | null>(null);
-  const lastRestorableUrlRef = useRef<string | null>(
-    initialUrl && initialUrl !== DEFAULT_BROWSER_URL ? initialUrl : null,
-  );
+  // 只记录主框架已提交的 URL。附件 URL 会开始下载但不提交页面，曾在导航前被写入恢复状态，
+  // 每次 rebind / 重新挂载都会再下载一次。
+  const lastRestorableUrlRef = useRef<string | null>(null);
+  // 本次导航中已确认是下载的 URL 集合；用来把"下载导致的 loadURL 拒绝"与真实网络失败区分开。
+  const downloadNavigationRef = useRef({ urls: new Set<string>(), failedUrl: "" });
+  // 一次导航结束后恢复 URL 跟随已提交的 URL：下载响应、ERR_ABORTED、ERR_FAILED 都不提交页面，
+  // 回落后 initialUrl / 恢复 URL 不再指向附件，重新挂载时不会再次下载。
+  const settleRestorableUrl = (target: ElectronWebviewTag) => {
+    const committedUrl = safeWebviewCall(() => target.getURL(), "") || DEFAULT_BROWSER_URL;
+    lastRestorableUrlRef.current = committedUrl === DEFAULT_BROWSER_URL ? null : committedUrl;
+    onUrlChangeRef.current?.(committedUrl);
+  };
+  const isDownloadNavigationFailure = (url: string, message: string): boolean => {
+    if (!message.includes("ERR_FAILED")) return false;
+    downloadNavigationRef.current.failedUrl = url;
+    return downloadNavigationRef.current.urls.has(url);
+  };
   const guestRecoveryInProgressRef = useRef(false);
   // 失败 guest 接到外部导航时，回执必须等替代 guest 实际接管 loadURL 后再完成。
   const pendingGuestNavigationCompletionRef = useRef<PendingGuestNavigationCompletion | null>(null);
@@ -457,6 +472,21 @@ export function UnifiedBrowserView({
   useEffect(() => {
     if (!webview) return;
 
+    const stopDownloadSubscription = platform.onBrowserViewDownloadStarted?.((payload) => {
+      if (safeWebviewCall(() => webview.getWebContentsId(), -1) !== payload.webContentsId) return;
+      const navigation = downloadNavigationRef.current;
+      payload.urls.forEach((url) => navigation.urls.add(url));
+      // will-download 与 loadURL 拒绝可先后到达；晚到时只清除同 URL 的下载错误。
+      if (navigation.urls.has(navigation.failedUrl)) {
+        setBrowserState((prev) => ({
+          ...prev,
+          errorMessage: null,
+          loadErrorCode: null,
+          isLoading: false,
+        }));
+      }
+    });
+
     const handleDidAttach = () => {
       // navigationHistory.restore 只能用于从未加载过页面的新 guest。若等到
       // dom-ready 才上报，默认 about:blank 已提交，只能退化为 URL 重载；attach 后立即上报，
@@ -485,10 +515,22 @@ export function UnifiedBrowserView({
         setBrowserState((prev) => ({ ...prev, isReady: true }));
         void (async () => {
           try {
-            await webview.loadURL(pending);
+            // 本地 HTML 必须先经 main 授予目录权限并换成 quin-html:// 签名地址，
+            // 直接 loadURL 会让 file:// 页面获得读任意本机文件的能力。
+            if (platform.browserViewLoadUrl) {
+              await platform.browserViewLoadUrl({
+                webContentsId: webview.getWebContentsId(),
+                url: pending,
+              });
+            } else {
+              await webview.loadURL(pending);
+            }
           } catch (loadError: unknown) {
             const message = loadError instanceof Error ? loadError.message : String(loadError);
-            if (!message.includes("ERR_ABORTED")) {
+            if (
+              !message.includes("ERR_ABORTED") &&
+              !isDownloadNavigationFailure(pending, message)
+            ) {
               setBrowserState((prev) => ({
                 ...prev,
                 errorMessage: intl.formatMessage({ id: "browser.loadFailed" }, { message }),
@@ -496,6 +538,7 @@ export function UnifiedBrowserView({
               }));
             }
           } finally {
+            settleRestorableUrl(webview);
             // 只把外部请求写入 pendingUrl 后就回执是不够的：失败 guest 永远不会消费它。
             // 替代 guest 到达 dom-ready 并完成一次 loadURL 尝试，才算真正接管该导航意图。
             completePendingGuestNavigation(pendingCompletion);
@@ -508,6 +551,7 @@ export function UnifiedBrowserView({
     };
 
     const handleDidStartLoading = () => {
+      downloadNavigationRef.current = { urls: new Set(), failedUrl: "" };
       void cancelWebElementPicking();
       setBrowserState((prev) => ({
         ...prev,
@@ -645,6 +689,7 @@ export function UnifiedBrowserView({
     webview.addEventListener("render-process-gone", handleRenderProcessGone);
 
     return () => {
+      stopDownloadSubscription?.();
       webview.removeEventListener("did-attach", handleDidAttach);
       webview.removeEventListener("dom-ready", handleDomReady);
       webview.removeEventListener("did-start-loading", handleDidStartLoading);

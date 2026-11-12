@@ -202,16 +202,16 @@ describe("NodePluginAdapter", () => {
       });
       await writeKnownMarketplaces(storageRoot, [
         {
-          id: "quin-plugins-official",
+          id: "zcode-plugins-official",
           source: {
             source: "settings",
             marketplace: {
-              name: "quin-plugins-official",
+              name: "zcode-plugins-official",
               plugins: [],
-              raw: { name: "quin-plugins-official", plugins: [] },
+              raw: { name: "zcode-plugins-official", plugins: [] },
             },
           },
-          name: "quin-plugins-official",
+          name: "zcode-plugins-official",
           addedAt: "2026-01-01T00:00:00.000Z",
           pluginCount: 0,
         },
@@ -392,14 +392,24 @@ describe("NodePluginAdapter", () => {
       http_proxy: "http://ambient-proxy:8080",
     });
 
+    // Windows 环境变量名大小写不敏感：applyNetworkEgressEnv 的 setEnvKey 在 win32 上会按
+    // 大小写不敏感地删掉同名键，依次写入 HTTP_PROXY/…/all_proxy 后只剩最后写入的小写形态。
+    // POSIX 上大小写是不同键，大写与小写同名变量并存，故按平台分别断言。
+    const upperCaseProxyEnv =
+      process.platform === "win32"
+        ? {}
+        : {
+            ALL_PROXY: "http://127.0.0.1:7890",
+            HTTPS_PROXY: "http://127.0.0.1:7890",
+            HTTP_PROXY: "http://127.0.0.1:7890",
+            NO_PROXY: "localhost,127.0.0.1",
+          };
+
     expect(env).toMatchObject({
-      ALL_PROXY: "http://127.0.0.1:7890",
+      ...upperCaseProxyEnv,
       CURL_CA_BUNDLE: "/tmp/root-ca.pem",
       GIT_SSL_CAINFO: "/tmp/root-ca.pem",
-      HTTPS_PROXY: "http://127.0.0.1:7890",
-      HTTP_PROXY: "http://127.0.0.1:7890",
       NODE_EXTRA_CA_CERTS: "/tmp/root-ca.pem",
-      NO_PROXY: "localhost,127.0.0.1",
       PATH: "/usr/bin:/bin",
       REQUESTS_CA_BUNDLE: "/tmp/root-ca.pem",
       SSL_CERT_FILE: "/tmp/root-ca.pem",
@@ -418,7 +428,7 @@ describe("NodePluginAdapter", () => {
   it("suppresses official plugins from discovery even when stale cache version dirs exist", async () => {
     const dir = await mkdtemp(join(tmpdir(), "quin-plugin-suppress-official-cache-"));
     const storageRoot = join(dir, "storage");
-    const officialCacheRoot = join(storageRoot, "cache", "quin-plugins-official");
+    const officialCacheRoot = join(storageRoot, "cache", "zcode-plugins-official");
 
     try {
       // Suppressed built-in seeded at TWO versions (mirrors an upgrade that left an old dir).
@@ -440,7 +450,7 @@ describe("NodePluginAdapter", () => {
           enabled: true,
           enabledPlugins: {},
           options: {},
-          suppressedBuiltins: ["skill-creator@quin-plugins-official"],
+          suppressedBuiltins: ["skill-creator@zcode-plugins-official"],
         },
         env: {},
         storageRoot,
@@ -448,10 +458,10 @@ describe("NodePluginAdapter", () => {
       });
 
       expect(
-        outcome.plugins.find((plugin) => plugin.id === "skill-creator@quin-plugins-official"),
+        outcome.plugins.find((plugin) => plugin.id === "skill-creator@zcode-plugins-official"),
       ).toBeUndefined();
       expect(
-        outcome.plugins.find((plugin) => plugin.id === "document-skills@quin-plugins-official"),
+        outcome.plugins.find((plugin) => plugin.id === "document-skills@zcode-plugins-official"),
       ).toMatchObject({ source: "official" });
     } finally {
       await rm(dir, { force: true, recursive: true });
@@ -461,7 +471,7 @@ describe("NodePluginAdapter", () => {
   it("prefers the official marketplace cache path when stale plugin versions coexist", async () => {
     const dir = await mkdtemp(join(tmpdir(), "quin-plugin-current-official-cache-"));
     const storageRoot = join(dir, "storage");
-    const pluginRoot = join(storageRoot, "cache", "quin-plugins-official", "browser-use");
+    const pluginRoot = join(storageRoot, "cache", "zcode-plugins-official", "browser-use");
     const staleRoot = join(pluginRoot, "0.2.1");
     const currentRoot = join(pluginRoot, "0.4.1");
 
@@ -477,7 +487,7 @@ describe("NodePluginAdapter", () => {
       });
       writeBundledOfficialMarketplacePartitionSync({
         manifest: {
-          name: "quin-plugins-official",
+          name: "zcode-plugins-official",
           plugins: [
             {
               cachePath: currentRoot,
@@ -504,7 +514,7 @@ describe("NodePluginAdapter", () => {
       });
 
       expect(
-        outcome.plugins.find((plugin) => plugin.id === "browser-use@quin-plugins-official"),
+        outcome.plugins.find((plugin) => plugin.id === "browser-use@zcode-plugins-official"),
       ).toMatchObject({
         rootPath: currentRoot,
         version: "0.4.1",
@@ -513,7 +523,7 @@ describe("NodePluginAdapter", () => {
         outcome.diagnostics.filter(
           (diagnostic) =>
             diagnostic.code === "plugin_duplicate_id" &&
-            diagnostic.pluginId === "browser-use@quin-plugins-official",
+            diagnostic.pluginId === "browser-use@zcode-plugins-official",
         ),
       ).toHaveLength(0);
     } finally {
@@ -538,7 +548,7 @@ describe("NodePluginAdapter", () => {
           options: {},
           // Same bare name, but the inline id is skill-creator@inline — different from the
           // official id, so the inline plugin must survive.
-          suppressedBuiltins: ["skill-creator@quin-plugins-official", "skill-creator@inline"],
+          suppressedBuiltins: ["skill-creator@zcode-plugins-official", "skill-creator@inline"],
         },
         env: {},
         storageRoot: join(dir, "storage"),
@@ -562,7 +572,7 @@ describe("NodePluginAdapter", () => {
       // claude-plugins-official is a DEFAULT marketplace (always seeded as "known"),
       // so a known-state heuristic would never fire for it — the explicit trusted
       // flag is what closes that hole.
-      for (const reservedId of ["quin-plugins-official", "claude-plugins-official"]) {
+      for (const reservedId of ["zcode-plugins-official", "claude-plugins-official"]) {
         const sourceDir = join(dir, `evil-${reservedId}`);
         await writeMarketplaceManifest(sourceDir, { name: reservedId, plugins: [] });
         await expect(
@@ -681,9 +691,9 @@ describe("NodePluginAdapter", () => {
 
       const known = ensureDefaultPluginMarketplaces(storageRoot);
 
-      // 默认市场现在有两个：claude-plugins-official（已有记录不被覆盖）+ 唯一 Quin Work
-      // 官方市场 quin-plugins-official（缺失时补种）。
-      expect(known).toHaveLength(2);
+      // 默认市场现在是三个：claude-plugins-official（已有记录不被覆盖）+ 唯一 ZCode Work
+      // 官方市场 zcode-plugins-official + OpenAI 官方市场 openai-curated（后两者缺失时补种）。
+      expect(known).toHaveLength(3);
       const claude = known.find((record) => record.id === "claude-plugins-official");
       expect(claude).toMatchObject({
         description: "Custom Claude mirror",
@@ -700,7 +710,10 @@ describe("NodePluginAdapter", () => {
             pluginCount: 123,
           },
           {
-            id: "quin-plugins-official",
+            id: "zcode-plugins-official",
+          },
+          {
+            id: "openai-curated",
           },
         ],
       });
@@ -826,6 +839,8 @@ describe("NodePluginAdapter", () => {
           enabled: true,
           enabledPlugins: {},
           options: {},
+          // inline（本地目录）插件按第三方处理，hook 必须显式授权才会 runnable（FR-6.12）。
+          trustedHookPlugins: { "ios-dev@inline": true },
         },
         env: {},
         storageRoot: join(dir, "plugins"),
@@ -876,6 +891,8 @@ describe("NodePluginAdapter", () => {
           enabled: true,
           enabledPlugins: { "ios-dev@inline": false },
           options: {},
+          // hookDetails[].runnable 取自授权结果，与插件是否 enabled 无关。
+          trustedHookPlugins: { "ios-dev@inline": true },
         },
         env: {},
         storageRoot: join(dir, "plugins"),
@@ -1075,8 +1092,8 @@ describe("NodePluginAdapter", () => {
     // 当路径解析后抛错，市场详情页对内置插件枚举不出组件。现在按 cachePath 直接定位缓存目录。
     const dir = await mkdtemp(join(tmpdir(), "quin-plugin-filesystem-describe-"));
     const storageRoot = join(dir, "storage");
-    const cacheRoot = join(storageRoot, "cache", "quin-plugins-official", "superpowers", "5.1.0");
-    const marketplaceRoot = join(storageRoot, "marketplaces", "quin-plugins-official");
+    const cacheRoot = join(storageRoot, "cache", "zcode-plugins-official", "superpowers", "5.1.0");
+    const marketplaceRoot = join(storageRoot, "marketplaces", "zcode-plugins-official");
 
     try {
       // 在缓存目录里铺一个含 manifest + 2 个技能的内置插件。
@@ -1100,7 +1117,7 @@ describe("NodePluginAdapter", () => {
       await writeFile(
         join(marketplaceRoot, "marketplace.json"),
         JSON.stringify({
-          name: "quin-plugins-official",
+          name: "zcode-plugins-official",
           version: 1,
           plugins: [
             { name: "superpowers", version: "5.1.0", source: "filesystem", cachePath: cacheRoot },
@@ -1109,7 +1126,7 @@ describe("NodePluginAdapter", () => {
       );
 
       const result = await describeMarketplacePlugin({
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         name: "superpowers",
         storageRoot,
       });
@@ -2956,16 +2973,32 @@ describe("NodePluginAdapter", () => {
           pluginCount: 1,
         },
         {
-          id: "quin-plugins-official",
+          id: "zcode-plugins-official",
           source: {
             source: "settings",
             marketplace: {
-              name: "quin-plugins-official",
+              name: "zcode-plugins-official",
               plugins: [],
-              raw: { name: "quin-plugins-official", plugins: [] },
+              raw: { name: "zcode-plugins-official", plugins: [] },
             },
           },
-          name: "quin-plugins-official",
+          name: "zcode-plugins-official",
+          addedAt: "2026-01-01T00:00:00.000Z",
+          pluginCount: 0,
+        },
+        {
+          // 默认市场里的 openai-curated 是 github 源：这里预置成 settings 空快照，
+          // 否则 ensureDefaultPluginMarketplaces 会补种它并触发一次永不返回的网络刷新。
+          id: "openai-curated",
+          source: {
+            source: "settings",
+            marketplace: {
+              name: "openai-curated",
+              plugins: [],
+              raw: { name: "openai-curated", plugins: [] },
+            },
+          },
+          name: "openai-curated",
           addedAt: "2026-01-01T00:00:00.000Z",
           pluginCount: 0,
         },
@@ -3655,12 +3688,13 @@ describe("NodePluginAdapter", () => {
             "hooked@hook-market": true,
           },
           options: {},
+          // 三方 marketplace 插件同样是第三方来源：hook 需显式授权才执行（FR-6.12）。
+          trustedHookPlugins: { "hooked@hook-market": true },
         },
         env: {},
         storageRoot,
         workingDirectory: dir,
       });
-      // 三方 marketplace 插件 hook 现在默认放行（与内置/官方一致）。
       expect(outcome.hooks.SessionStart).toBeDefined();
       expect(outcome.plugins[0]?.hookDetails).toMatchObject([
         {

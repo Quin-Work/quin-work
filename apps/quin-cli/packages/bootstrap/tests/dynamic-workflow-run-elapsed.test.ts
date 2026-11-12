@@ -233,7 +233,7 @@ describe("runLineageActiveMs — 对着真实 sqlite journal", () => {
     } finally {
       vi.useRealTimers();
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

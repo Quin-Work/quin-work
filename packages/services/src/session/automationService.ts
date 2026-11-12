@@ -428,6 +428,14 @@ export class AutomationService {
     return this.repo.delete(automationId, resolveScopeKey(scope));
   }
 
+  /**
+   * 条件暂停（执行轮自暂停）：只有 active 且 enabled 的任务会转 paused，返回是否真的改了状态。
+   * 与 setEnabled 的区别是不碰 next_run_at / run_count，用户恢复后仍按原计划走。
+   */
+  async pause(automationId: string, scope?: AutomationWorkspaceScope): Promise<boolean> {
+    return this.repo.pause(automationId, resolveScopeKey(scope));
+  }
+
   /** 暂停 / 恢复。 */
   async setEnabled(
     automationId: string,

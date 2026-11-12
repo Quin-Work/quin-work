@@ -387,6 +387,12 @@ process.stdin.on("data", (chunk) => {
       send({ id: msg.id, result: snapshot(msg.params.workspace, msg.params.sessionId) });
       continue;
     }
+    if (msg.method === "runtime/capabilities" && msg.id !== undefined) {
+      // 旧 CLI：忽略 Host 上报的 hostCapabilities，只回报自己认识的能力；
+      // Host 据此判定目录来源未协商，仍按 sessionId 直查附加目录。
+      send({ id: msg.id, result: { independentPlanState: true } });
+      continue;
+    }
     if (msg.method === "session/send" && msg.id !== undefined) {
       record(msg);
       if (rejectBrowserAmbient && msg.params.browserAmbientContext !== undefined) {
@@ -528,6 +534,110 @@ process.stdin.on("data", (chunk) => {
         error: msg.error,
       });
       completeCreateRequest();
+    }
+  }
+});
+`;
+
+const SUBAGENT_DIRECTORY_LINEAGE_FAKE_AGENT = `
+const fs = require("node:fs");
+const logPath = process.argv[2];
+const parentSessionId = "sess_parent_main";
+const childSessionId = "sess_child_subagent";
+let buf = "";
+function send(obj) { process.stdout.write(JSON.stringify(obj) + "\\n"); }
+function record(obj) { fs.appendFileSync(logPath, JSON.stringify(obj) + "\\n"); }
+function sessionInfo(sessionId, workspace) {
+  const child = sessionId === childSessionId;
+  return {
+    sessionId,
+    workspace,
+    sessionKind: child ? "subagent_child" : "interactive",
+    ...(child ? { parentSessionId } : { directorySessionId: sessionId }),
+    title: child ? "child" : "main",
+    mode: "build",
+    status: "idle",
+    createdAt: 1,
+    updatedAt: 2,
+  };
+}
+function workspaceState(workspace) {
+  return {
+    workspace,
+    settings: {
+      model: {
+        current: { providerId: "zai-api", modelId: "glm-4.6" },
+        available: [{ ref: { providerId: "zai-api", modelId: "glm-4.6" }, label: "GLM 4.6", properties: ${protocolModelPropertiesJson} }],
+      },
+      thoughtLevel: { enabled: false, available: [] },
+      mode: { current: "build" },
+    },
+  };
+}
+function snapshot(workspace, sessionId) {
+  return {
+    protocol: { name: "Quin Work Protocol", version: 1 },
+    session: {
+      sessionId,
+      workspace,
+      sessionKind: sessionId === childSessionId ? "subagent_child" : "interactive",
+      title: "lineage",
+      mode: "build",
+      status: "idle",
+      createdAt: 1,
+      updatedAt: 2,
+    },
+    settings: workspaceState(workspace).settings,
+    projection: {
+      sessionId,
+      status: "idle",
+      mode: "build",
+      turnCount: 1,
+      totalTokenCount: 0,
+      contextUsed: 0,
+      contextWindow: 128000,
+      pendingPermissions: [],
+      activeToolCalls: [],
+      backgroundJobs: [],
+    },
+    runtime: { eventSeq: 0, stateRevision: 1, pendingRequestIds: [] },
+    messages: [],
+  };
+}
+process.stdin.on("data", (chunk) => {
+  buf += chunk.toString("utf8");
+  let idx;
+  while ((idx = buf.indexOf("\\n")) >= 0) {
+    const line = buf.slice(0, idx);
+    buf = buf.slice(idx + 1);
+    if (!line.trim()) continue;
+    let msg;
+    try { msg = JSON.parse(line); } catch { continue; }
+    if (msg.method === "runtime/capabilities" && msg.id !== undefined) {
+      record(msg);
+      // 新 CLI：回报目录来源能力，列表随后才允许下发 directorySessionId。
+      send({ id: msg.id, result: { independentPlanState: true, sessionDirectorySource: true } });
+      continue;
+    }
+    if (msg.method === "session/list" && msg.id !== undefined) {
+      record(msg);
+      send({
+        id: msg.id,
+        result: {
+          sessions: (msg.params.sessionIds ?? []).map((sessionId) =>
+            sessionInfo(sessionId, msg.params.workspace),
+          ),
+        },
+      });
+      continue;
+    }
+    if (msg.method === "session/resume" && msg.id !== undefined) {
+      record(msg);
+      send({
+        id: msg.id,
+        result: snapshot(msg.params.workspace, msg.params.sessionId),
+      });
+      continue;
     }
   }
 });
@@ -1793,6 +1903,178 @@ describe("createQuinAgentService", () => {
     }
 
     await service.disposeAllAndWait();
+  });
+
+  it("passes explicit additional directories through session/create and patches the materialization response", async () => {
+    const workspacePath = mkdtempSync(join(tmpdir(), "quin-agent-additional-directories-"));
+    createdDirs.push(workspacePath);
+    const scriptPath = join(workspacePath, "runtime-preferences-agent.cjs");
+    const logPath = join(workspacePath, "protocol.log");
+    writeFileSync(scriptPath, RUNTIME_PREFERENCES_FAKE_AGENT);
+    const resolveSessionDirectories = vi.fn(async () => ["/project/packages", "/project/docs"]);
+    const service = createReadyQuinAgentService({
+      commandResolver: () => ({ command: process.execPath, args: [scriptPath, logPath] }),
+      resolveSessionDirectories,
+    });
+
+    try {
+      await service.createSession({
+        additionalDirectories: ["/explicit/root"],
+        workspacePath,
+      });
+
+      const entries = readFileSync(logPath, "utf8")
+        .trim()
+        .split("\n")
+        .map(
+          (line) =>
+            JSON.parse(line) as {
+              method: string;
+              params?: { additionalDirectories?: string[] };
+              result?: { additionalDirectories?: string[] };
+            },
+        );
+      // 调用方显式给的值原样下发；Host 的解析结果只用于运行时偏好回包，不覆盖调用方。
+      expect(
+        entries.find((entry) => entry.method === "session/create")?.params?.additionalDirectories,
+      ).toEqual(["/explicit/root"]);
+      // runtime-materialization 的回包必须带上 Host 按项目归属解析出的附加目录。
+      expect(resolveSessionDirectories.mock.calls.map((call) => call[0]).at(0)).toMatchObject({
+        sessionId: "sess_runtime_preferences",
+        workspacePath,
+      });
+      expect(
+        entries.find((entry) => entry.method === "session/requestRuntimePreferences:response")
+          ?.result?.additionalDirectories,
+      ).toEqual(["/project/packages", "/project/docs"]);
+    } finally {
+      await service.disposeAllAndWait();
+    }
+  });
+
+  it("resolves additional directories for resume when the caller does not supply them", async () => {
+    const workspacePath = mkdtempSync(join(tmpdir(), "quin-agent-additional-directories-resume-"));
+    createdDirs.push(workspacePath);
+    const scriptPath = join(workspacePath, "shell-settings-agent.cjs");
+    const logPath = join(workspacePath, "protocol.log");
+    writeFileSync(scriptPath, SHELL_SETTINGS_SNAPSHOT_FAKE_AGENT);
+    const resolveSessionDirectories = vi.fn(async () => ["/project/docs"]);
+    const service = createReadyQuinAgentService({
+      commandResolver: () => ({ command: process.execPath, args: [scriptPath, logPath] }),
+      resolveSessionDirectories,
+    });
+
+    try {
+      const created = await service.createSession({ workspacePath });
+      await service.resumeSession({
+        workspacePath,
+        sessionId: created.session.sessionId,
+      });
+
+      const resumeRequest = readFileSync(logPath, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { method: string; params: Record<string, unknown> })
+        .find((entry) => entry.method === "session/resume");
+      expect(resumeRequest?.params.additionalDirectories).toEqual(["/project/docs"]);
+      expect(resolveSessionDirectories).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: created.session.sessionId, workspacePath }),
+      );
+    } finally {
+      await service.disposeAllAndWait();
+    }
+  });
+
+  it("cold-resumes a subagent child with the main task's additional directories", async () => {
+    const workspacePath = mkdtempSync(join(tmpdir(), "quin-agent-subagent-lineage-"));
+    createdDirs.push(workspacePath);
+    const scriptPath = join(workspacePath, "subagent-lineage-agent.cjs");
+    const logPath = join(workspacePath, "protocol.log");
+    writeFileSync(scriptPath, SUBAGENT_DIRECTORY_LINEAGE_FAKE_AGENT);
+    // 子会话在项目库里没有自己的行：只有落到主任务 sessionId 上才有附加目录。
+    const resolveSessionDirectories = vi.fn(async (target: { sessionId: string }) =>
+      target.sessionId === "sess_parent_main" ? ["/project/packages", "/project/docs"] : [],
+    );
+    const service = createReadyQuinAgentService({
+      commandResolver: () => ({ command: process.execPath, args: [scriptPath, logPath] }),
+      resolveSessionDirectories,
+    });
+
+    try {
+      await service.resumeSession({ workspacePath, sessionId: "sess_child_subagent" });
+
+      const entries = readFileSync(logPath, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { method: string; params: Record<string, unknown> });
+      // 目录归属回溯到主任务：子会话自己是拿不到项目行的。
+      expect(resolveSessionDirectories).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: "sess_parent_main", workspacePath }),
+      );
+      expect(
+        entries.find((entry) => entry.method === "session/resume")?.params.additionalDirectories,
+      ).toEqual(["/project/packages", "/project/docs"]);
+      // 协商只发一次，且明确上报 Host 能裁决目录来源。
+      const negotiations = entries.filter((entry) => entry.method === "runtime/capabilities");
+      expect(negotiations).toHaveLength(1);
+      expect(negotiations[0]?.params).toEqual({
+        hostCapabilities: { sessionDirectorySource: true },
+      });
+      const listedSessionIds = entries
+        .filter((entry) => entry.method === "session/list")
+        .map((entry) => entry.params.sessionIds);
+      expect(listedSessionIds).toEqual([["sess_child_subagent"], ["sess_parent_main"]]);
+    } finally {
+      await service.disposeAllAndWait();
+    }
+  });
+
+  it("patches additional directories into externally resolved runtime preferences", async () => {
+    const workspacePath = mkdtempSync(
+      join(tmpdir(), "quin-agent-additional-directories-external-"),
+    );
+    createdDirs.push(workspacePath);
+    const scriptPath = join(workspacePath, "runtime-preferences-agent.cjs");
+    const logPath = join(workspacePath, "protocol.log");
+    writeFileSync(scriptPath, RUNTIME_PREFERENCES_FAKE_AGENT);
+    const service = createReadyQuinAgentService({
+      commandResolver: () => ({ command: process.execPath, args: [scriptPath, logPath] }),
+      resolveSessionDirectories: async () => ["/project/packages"],
+      sessionRuntimePreferencesAuthority: "external",
+    });
+    const subscription = service.onDynamicSessionRuntimePreferencesRequest()((request) => {
+      void service.respondSessionRuntimePreferences({
+        requestId: request.requestId,
+        resolution: {
+          status: "resolved",
+          preferences: {
+            askUserQuestionAutoResolutionEnabled: false,
+            nativeSearchEnhancementsEnabled: false,
+            memoryEnabled: false,
+          },
+        },
+      });
+    });
+
+    try {
+      await service.createSession({ workspacePath });
+      const response = readFileSync(logPath, "utf8")
+        .trim()
+        .split("\n")
+        .map(
+          (line) =>
+            JSON.parse(line) as {
+              method: string;
+              result?: { additionalDirectories?: string[] };
+            },
+        )
+        .find((entry) => entry.method === "session/requestRuntimePreferences:response");
+      // 远端设置权威不掌握目录事实：附加目录仍由本 Host 的项目归属补齐。
+      expect(response?.result?.additionalDirectories).toEqual(["/project/packages"]);
+    } finally {
+      subscription.dispose();
+      await service.disposeAllAndWait();
+    }
   });
 
   it("adds bounded IAB ambient context to session/send without changing prompt content", async () => {

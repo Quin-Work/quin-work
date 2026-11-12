@@ -78,6 +78,22 @@ const PLAN_MODE_EXIT_REMINDER = [
   `You have exited plan mode. You can now make edits, run tools, and take actions.`,
 ];
 
+/**
+ * 子会话的精简 Plan 提醒。
+ *
+ * 子代理没有 ExitPlanMode，也不参与交互式五阶段流程，发完整流程只会让它试图调用不存在的工具；
+ * 这里只保留「只读 + 完整回答」两条硬约束。
+ */
+function planModeSubagentReminder(askUserQuestionAvailable: boolean): string[] {
+  return [
+    "Plan mode is active. You are a subagent, so only perform read-only operations and answer the delegated query completely in your final message.",
+    "You MUST NOT make any edits, run any non-readonly tools (including changing configs or making commits), or otherwise make any changes to the system.",
+    ...(askUserQuestionAvailable
+      ? [`If you must clarify requirements, use ${ASK_USER_QUESTION_TOOL_NAME}.`]
+      : []),
+  ];
+}
+
 export const TODO_REMINDER_CONFIG = Object.freeze({
   TURNS_SINCE_WRITE: 10,
   TURNS_BETWEEN_REMINDERS: 10,
@@ -187,6 +203,8 @@ export function buildRuntimeModeReminderBody(
   entries: readonly RuntimeMessageEntry[],
   mode: CollaborationMode,
   planEnabled = mode === "plan",
+  /** 子会话传入：只发精简提醒；askUserQuestionAvailable 表示子会话能看到 AskUserQuestion。 */
+  subagent?: { askUserQuestionAvailable: boolean },
 ): string | null {
   if (!planEnabled) return null;
 
@@ -197,6 +215,11 @@ export function buildRuntimeModeReminderBody(
     humanTurnsSinceReminder < RUNTIME_MODE_REMINDER_CONFIG.TURNS_BETWEEN_ATTACHMENTS
   ) {
     return null;
+  }
+
+  // 子会话没有 ExitPlanMode，也不参与交互式五阶段流程，只发精简提醒。
+  if (subagent) {
+    return planModeSubagentReminder(subagent.askUserQuestionAvailable).join("\n");
   }
 
   const nextReminderCount = countRuntimeModeReminders(entries) + 1;

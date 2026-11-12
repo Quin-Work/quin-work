@@ -17,6 +17,7 @@ import { Hand } from "lucide-react";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
   buildCustomSupplierKey,
+  isRemoteWorkspaceIdentity,
   TID_CHAT_EMPTY,
   TID_V4_SESSION_PANE,
   testId,
@@ -327,6 +328,7 @@ import {
   dispatchConversationSelectionAdd,
   type ConversationSelectionReference,
 } from "@/lib/conversationSelectionReference.js";
+import { useDraftPluginUiOpenRequest } from "@/plugin-ui/index.js";
 
 export interface SessionPaneProps {
   paneId: string;
@@ -1545,6 +1547,10 @@ export function SessionPane({
     (store) =>
       store.getWorkspaceState(workspacePath, workspaceIdentity).draftRuntimeInvalidationVersion,
   );
+  // 草稿 owner 的项目归属：预热与首发都以它为创建前置（归属只由 Host 落地）。
+  const draftProjectId = useQuinSessionStore(
+    (store) => store.getWorkspaceState(workspacePath, workspaceIdentity).draftProjectId,
+  );
   const handleExternalTextInsertApplied = useCallback(
     (requestId: number) => {
       useQuinSessionStore
@@ -1629,7 +1635,7 @@ export function SessionPane({
   });
 
   const {
-    agentStartupAllowed: draftAgentStartupAllowed,
+    agentStartupAllowed: providerAgentStartupAllowed,
     error: draftModelReadinessError,
     dismissError: dismissDraftModelReadinessError,
     ensureReadyForSend: ensureDraftModelReadyForSend,
@@ -1642,6 +1648,15 @@ export function SessionPane({
     modelSelectionService,
   });
 
+  // 冷恢复可能先连上远端、后恢复项目归属；此时预热会发出缺 projectId 的创建并反复失败。
+  // 草稿 owner 的归属因此是创建前置：正式会话与本地 workspace 不受限，
+  // 只有「远端草稿 + 归属未交付」才挡住预热与首发，选择项目后自然恢复。
+  const draftProjectReady =
+    sessionId !== null ||
+    !isRemoteWorkspaceIdentity(workspaceIdentity ?? "") ||
+    Boolean(draftProjectId);
+  const draftAgentStartupAllowed = providerAgentStartupAllowed && draftProjectReady;
+
   // Composer 保存下一次 Submission 的 renderer intent；prewarm session 仅承载草稿预热。
   const {
     composerDraft,
@@ -1652,6 +1667,7 @@ export function SessionPane({
     handleDraftSelectModel,
     handleDraftSelectThought,
     handleDraftSwitchMode,
+    observeDraftPermissionGrant,
     promoteComposerDraft,
     captureAcceptedModelSelection,
     replaceComposerDraft,
@@ -1801,6 +1817,8 @@ export function SessionPane({
       highspeedCard?: HighspeedCardSnapshot,
       onEnvelopeCreated?: (envelope: CommandEnvelope) => void,
       recentSubmissionOverride?: ComposerSubmissionConfig | null,
+      /** 仅 createSession 消费：覆盖本次创建的项目归属；缺省读草稿 owner 的归属。 */
+      creationProjectId?: string | null,
     ): Promise<CommandAck> => {
       const submission = submissionConfigFromCommand(type, payload);
       // 加速轮 payload 的 modelSelection 会被执行材料覆盖为隐藏加速 Provider；Recent 记录的是
@@ -1847,9 +1865,21 @@ export function SessionPane({
           issuedAt: envelope.issuedAt,
         });
       }
+      // 创建归属在发送时冻结：同 cwd 可属于多个项目，迟到 ACK 与切页都不得改写目标。
+      // 显式入参优先（重放/特殊入口），否则取草稿 owner 的归属。
+      const creationProjectIdForCreate =
+        type === "createSession"
+          ? creationProjectId !== undefined
+            ? creationProjectId
+            : useQuinSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+                .draftProjectId
+          : undefined;
       let ack: CommandAck;
       try {
-        ack = await sendCommand(envelope);
+        ack =
+          creationProjectIdForCreate !== undefined
+            ? await sendCommand(envelope, { projectId: creationProjectIdForCreate })
+            : await sendCommand(envelope);
       } catch (error) {
         if (lease?.store) {
           lease.store.settleCommand(envelope.commandId);
@@ -2692,6 +2722,18 @@ export function SessionPane({
     // 预热会话只消费当前 Root Composer Draft 的一次性初始化结果。
     resolveInitialConfig: resolveInitialDraftConfig,
   });
+
+  // 草稿态「打开插件界面」请求：预热会话就绪后由本 pane 消费（状态机在 session store）。
+  useDraftPluginUiOpenRequest({
+    workspacePath,
+    workspaceIdentity,
+    paneId,
+    focused,
+    sessionId,
+    readOnly,
+    effectiveSessionId: prewarmBinding?.sessionId ?? null,
+    draftRuntimeInvalidationVersion,
+  });
   const prewarmBindingRef = useRef(prewarmBinding);
   prewarmBindingRef.current = prewarmBinding;
   const prewarmSessionId = prewarmBinding?.sessionId ?? null;
@@ -2709,6 +2751,19 @@ export function SessionPane({
     async () => undefined,
   );
   const effectiveSessionId = sessionId ?? prewarmSessionId;
+  // 草稿 pane 没有正式会话身份：预热会话就绪后的授权事实必须回到 Composer，
+  // 否则首发会沿用旧 mode 撤销刚获得的完全访问。只观察本 pane 已订阅到的预热会话。
+  const draftGrantSourceReady =
+    sessionId === null &&
+    effectiveSessionId !== null &&
+    lease?.sessionId === effectiveSessionId &&
+    snapshot?.sessionId === effectiveSessionId &&
+    (!snapshot.runtimeInitialization || snapshot.runtimeInitialization.status === "ready");
+  const draftGrantConfig = draftGrantSourceReady ? snapshot?.config : undefined;
+  useEffect(() => {
+    if (!effectiveSessionId || !draftGrantConfig) return;
+    observeDraftPermissionGrant(effectiveSessionId, draftGrantConfig);
+  }, [draftGrantConfig, effectiveSessionId, observeDraftPermissionGrant]);
   const showModelChangeNotice = useCallback(
     (sourceModel: ModelSelectionSource | null, targetModel: ModelSelectionSource) => {
       // Bug 原因：草稿尚未形成实际会话，模型选择本身已经在 composer 中可见；
@@ -3119,7 +3174,9 @@ export function SessionPane({
         if (!slashCommand.task) return "sent" as const;
       }
 
-      if (!(await ensureDraftModelReadyForSend())) {
+      // 远端草稿缺项目归属时不能进入任何创建路径：预热会反复失败，现场创建会生成
+      // 无法归属的会话。与 UI 的禁用态共用同一判定，避免按钮与行为不一致。
+      if (!draftProjectReady || !(await ensureDraftModelReadyForSend())) {
         return "blocked" as const;
       }
 
@@ -3450,6 +3507,7 @@ export function SessionPane({
       captureAcceptedModelSelection,
       dispatchSlashCommand,
       ensureDraftModelReadyForSend,
+      draftProjectReady,
       availableSelectionSideSlashCommandNames,
       appSlashCommands,
       appFollowupMode,
@@ -4960,6 +5018,8 @@ export function SessionPane({
       // Snapshot 仍服务用量、路由与运行态；工具栏的 mode/model 只读下方 Composer Draft。
       snapshot={snapshot}
       sessionId={sessionId}
+      // 插件 UI 的模型上下文按本 pane 的有效会话接收：草稿用预热会话 id，正式会话即 sessionId。
+      pluginUiSessionId={effectiveSessionId}
       // 草稿 taskId 仍为 null，但 prewarm 已经拥有独立 AgentRuntime。
       // 只给 Skill catalog 下发 effective id，避免 UI 扫到 prewarm runtime 尚未加载的新 Skill。
       skillCatalogSessionId={effectiveSessionId}
@@ -4967,7 +5027,7 @@ export function SessionPane({
       draftConfig={draftConfig}
       composerDraft={composerDraft}
       replaceComposerDraft={replaceComposerDraft}
-      submissionReady={composerSubmissionReady}
+      submissionReady={draftProjectReady && composerSubmissionReady}
       updateComposerContent={updateComposerContent}
       createSubmissionFromComposer={createSubmissionFromComposer}
       // 完整视图浮窗默认是一条输入框：草稿项目栏不进入浮窗，切到对话 tab 再选择项目。
@@ -5563,4 +5623,4 @@ export function SessionPane({
       </div>
     </PluginUiSessionProvider>
   );
-}
+}

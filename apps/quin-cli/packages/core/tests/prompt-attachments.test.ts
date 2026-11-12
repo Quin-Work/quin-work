@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { resolve } from "node:path";
 import { createFileSystemError, createSessionId, VIDEO_INPUT_MAX_BYTES } from "@quin/contracts";
 import { buildProviderRequestMessages } from "../src/runtime/helpers/provider-request-messages.js";
 import {
@@ -49,7 +50,9 @@ describe("prompt attachment provider content order", () => {
   });
 
   it("reads and snapshots a local PDF with a bounded binary read", async () => {
-    const path = "/tmp/project/report.pdf";
+    // 附件路径会被 path.resolve(workingDirectory, …) 归一化（Windows 上带盘符和反斜杠），
+    // 断言与工具使用同一套解析，输入仍保持用例原本的相对路径。
+    const path = resolve("/tmp/project", "report.pdf");
     const pdfBytes = Buffer.from("%PDF-1.7\\nbody");
     const readBinaryFile = vi.fn(async () => ({
       path,
@@ -960,7 +963,9 @@ describe("prompt attachment provider content order", () => {
     const path = "/Users/test/.quin/tmp/paste-attachments/2026-06-30/pasted-text.txt";
     const fileSystemPort = {
       async stat(request) {
-        expect(request.path).toBe(path);
+        // 工具用 path.resolve(workingDirectory, 绝对 POSIX 路径) 归一化，Windows 上会带盘符，
+        // 所以在夹具里同样用 resolve() 计算期望值，而不是比较原始字面量。
+        expect(request.path).toBe(resolve("/Users/test/project", path));
         return {
           path,
           kind: "file",

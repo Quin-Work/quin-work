@@ -301,21 +301,16 @@ describe("Plugin settings section", () => {
     const source = readSource("src/settings/PluginsSection.tsx");
 
     expect(source).toContain('id: "settings.plugins.remoteSync.open"');
-    expect(source).toContain("canSyncPlugins");
-    expect(source).toContain("remotePluginSyncOpen");
-    expect(source).toContain("localPluginSyncService={baseServices.pluginSyncService}");
-    expect(source).toContain(
-      "remotePluginSyncService={targetServiceResolution.services.pluginSyncService}",
-    );
-    expect(source).toContain("<RemoteSyncDialogs");
+    expect(source).toContain("useSettingsDataSyncEntry({");
+    expect(source).toContain('category: "plugins"');
+    expect(source).toContain("{dataSync.dialog}");
   });
 
   it("shows the connected remote workspace context on the Plugin tab", () => {
     const source = readSource("src/settings/PluginsSection.tsx");
 
-    expect(source).toContain(
-      'import { formatRemoteSkillSyncTarget } from "@/settings/RemoteSkillSyncDialog.js";',
-    );
+    expect(source).toContain("formatRemoteSyncTargetLabel");
+    expect(source).toContain('} from "@/data-sync/index.js";');
     expect(source).toContain("const remotePluginSyncTargetLabel = connectedRemoteSyncTarget");
     expect(source).toContain('id: "settings.plugins.remoteContext"');
     expect(source).toMatch(

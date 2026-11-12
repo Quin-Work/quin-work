@@ -173,7 +173,7 @@ describe("mcp/list connection revalidation", () => {
     } finally {
       if (previousStorageDir === undefined) delete process.env.QUIN_STORAGE_DIR;
       else process.env.QUIN_STORAGE_DIR = previousStorageDir;
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

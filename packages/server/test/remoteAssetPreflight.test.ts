@@ -102,7 +102,28 @@ describe("detectRemoteAssetTools", () => {
       { log: () => undefined },
     );
 
-    expect(tools).toEqual({ download: "wget", tar: "tar", sha256: "shasum" });
+    // 预检命令未输出 progress 行时，按“无进度能力”处理（见 remoteAssetPreflight 的 supportsProgress 语义）。
+    expect(tools).toEqual({
+      download: "wget",
+      tar: "tar",
+      sha256: "shasum",
+      supportsProgress: false,
+    });
+  });
+
+  it("reports progress capability only when the remote shell has the needed helpers", async () => {
+    // progress=full 表示远端同时具备 awk/wc/date/sleep，可输出下载进度。
+    const withProgress = await detectRemoteAssetTools(
+      new PreflightBackend("download=curl\ntar=tar\nsha256=sha256sum\nprogress=full\n"),
+      { log: () => undefined },
+    );
+    expect(withProgress.supportsProgress).toBe(true);
+
+    const withoutProgress = await detectRemoteAssetTools(
+      new PreflightBackend("download=curl\ntar=tar\nsha256=sha256sum\nprogress=basic\n"),
+      { log: () => undefined },
+    );
+    expect(withoutProgress.supportsProgress).toBe(false);
   });
 
   it("fails clearly when no download tool exists", async () => {
@@ -146,7 +167,12 @@ describe("detectRemoteAssetTools", () => {
       }),
     ]);
 
-    expect(tools).toEqual({ download: "curl", tar: "tar", sha256: "openssl" });
+    expect(tools).toEqual({
+      download: "curl",
+      tar: "tar",
+      sha256: "openssl",
+      supportsProgress: false,
+    });
   });
 
   it("keeps collecting stdout when close fires before data", async () => {
@@ -162,6 +188,7 @@ describe("detectRemoteAssetTools", () => {
       download: "curl",
       tar: "tar",
       sha256: "sha256sum",
+      supportsProgress: false,
     });
   });
 });

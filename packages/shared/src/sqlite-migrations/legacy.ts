@@ -55,3 +55,38 @@ function isMigrationApplied(db: DatabaseSync, migration: SqliteSchemaMigration):
   }
   return true;
 }
+
+export const SESSION_DATABASE_IDENTITY_MIGRATION: SqliteSchemaMigration = {
+  id: "0024_session_database_identity",
+  appVersion: "0.16.9",
+  sql: `
+    CREATE TABLE IF NOT EXISTS quin_database_identity (
+      scope TEXT PRIMARY KEY,
+      identity TEXT NOT NULL
+    );
+    SELECT scope, identity FROM quin_database_identity WHERE 0;
+  `,
+};
+
+/** Source 可能先于 Agent 启动；只接管独立附加表，不代跑 Agent 的历史业务转换。 */
+export function runSessionDatabaseIdentityMigration(db: DatabaseSync): void {
+  // 已有 alias 的解析也执行此入口，重复抢写锁会被 Agent 写入阻塞。
+  // 只读校验已登记项；未登记时由下面事务内的应用原语重新检查并原子记账。
+  if (
+    db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migration'")
+      .get() &&
+    isMigrationApplied(db, SESSION_DATABASE_IDENTITY_MIGRATION)
+  ) {
+    return;
+  }
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    ensureSqliteSchemaMigrationTable(db);
+    applySqliteSchemaMigration(db, SESSION_DATABASE_IDENTITY_MIGRATION);
+    db.exec("COMMIT");
+  } catch (error) {
+    if (db.isTransaction) db.exec("ROLLBACK");
+    throw error;
+  }
+}

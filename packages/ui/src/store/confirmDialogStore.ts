@@ -6,7 +6,13 @@ export interface ConfirmDialogRequest {
   testId?: string;
   description?: string;
   /** 特定业务弹框的稳定视觉规范；默认确认框不受影响。 */
-  presentation?: "automation-confirmation";
+  presentation?: "automation-confirmation" | "source-server-boundary";
+  /** 远程设备相关确认的业务意图，仅用于区分同名确认框。 */
+  intent?: string;
+  /** 必须勾选确认才能继续（如源设备边界介绍）。 */
+  requiredAcknowledgement?: boolean;
+  /** 说明区域可滚动（长文案不撑高弹框）。 */
+  scrollableDescription?: boolean;
   confirmLabel?: string;
   cancelLabel?: string;
   confirmVariant?: "default" | "destructive";

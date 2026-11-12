@@ -268,6 +268,24 @@ export function isQuinCuaMcpPackageArg(value: string): boolean {
   return matchesQuinCuaSpec(value) || matchesQuinCuaSpec(quinCuaArgLeaf(value));
 }
 
+/** 审核摘要与 Host DTO 共用 Windows 命令归一化，避免批准 cmd /c 后执行 npx 被误拒绝。 */
+export function normalizeMcpStdioCommand(command: string, args: string[] = []) {
+  const isWin32 =
+    (typeof process !== "undefined" && process.platform === "win32") ||
+    (typeof navigator !== "undefined" && /win/i.test(navigator.platform));
+  const lowerCmd = command.toLowerCase();
+  const unwrappedCommand = args[1];
+  if (
+    isWin32 &&
+    (lowerCmd === "cmd" || lowerCmd === "cmd.exe") &&
+    args[0] === "/c" &&
+    unwrappedCommand
+  ) {
+    return { command: unwrappedCommand, args: args.slice(2) };
+  }
+  return { command, args };
+}
+
 export function convertToQuinAgentMcpServer(
   name: string,
   config: McpServerConfig,

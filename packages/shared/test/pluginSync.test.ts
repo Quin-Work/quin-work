@@ -241,11 +241,15 @@ const _marketplaceSourceArchiveExport: PluginSyncMarketplaceSourceArchiveExportR
 // 运行时契约
 // ---------------------------------------------------------------------------
 
-test("模块可导入且运行时导出面为空：整个文件都是类型声明", async () => {
+// 上游 v3.17.x 起该文件带两个运行时常量/函数（同步上限 + 可移植 options 投影），
+// 其余仍然是纯类型声明。这条用例把「运行时导出面」钉死在这两个名字上。
+test("运行时导出面只有同步上限与可移植 options 投影，其余都是类型声明", async () => {
   const namespace = (await import("../src/plugin-sync.js")) as unknown as Record<string, unknown>;
 
-  assert.deepEqual(Object.keys(namespace), []);
-  assert.deepEqual(Object.getOwnPropertyNames(namespace), []);
+  assert.deepEqual(Object.keys(namespace).sort(), [
+    "PLUGIN_DATA_SYNC_MAX_ITEM_BYTES",
+    "pickPortablePluginOptions",
+  ]);
   assert.equal("default" in namespace, false);
 });
 

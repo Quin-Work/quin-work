@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { normalize } from "node:path";
 import {
   CoreErrorType,
   READ_PDF_EXTRACT_MAX_INPUT_BYTES,
@@ -18,7 +19,9 @@ import { readHandler, readToolEntry } from "../src/tool/handlers/read.js";
 import type { ToolExecutionContext } from "../src/tool/types.js";
 import { createTestRuntimeModel } from "./test-runtime-model.js";
 
-const PDF_PATH = "/tmp/report.pdf";
+// Read 工具会用 resolveWorkspacePath() 归一化路径；Windows 上 "/tmp/report.pdf" 会变成
+// "\tmp\report.pdf"。夹具用同一个 normalize() 生成路径，断言与工具输出处于同一形态。
+const PDF_PATH = normalize("/tmp/report.pdf");
 
 describe("Read PDF handling", () => {
   it("returns the page summary followed by ordered prepared page images", async () => {

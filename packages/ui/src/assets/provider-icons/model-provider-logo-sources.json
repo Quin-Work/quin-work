@@ -7,7 +7,9 @@
       "brand": "OpenRouter",
       "file": "model-provider-openrouter-light.svg",
       "darkFile": "model-provider-openrouter-dark.svg",
-      "providerIds": ["openrouter"],
+      "providerIds": [
+        "openrouter"
+      ],
       "sourceUrl": "https://openrouter.ai/brand/logos/transparent/glyph/svg/glyph-grape-square.svg",
       "darkSourceUrl": "https://openrouter.ai/brand/logos/transparent/glyph/svg/glyph-volt-square.svg",
       "sourceOwner": "OpenRouter",
@@ -16,7 +18,10 @@
     {
       "brand": "Start Plan",
       "file": "model-provider-start-plan.png",
-      "providerIds": ["account:zai-start-plan", "account:bigmodel-start-plan"],
+      "providerIds": [
+        "account:zai-start-plan",
+        "account:bigmodel-start-plan"
+      ],
       "sourceUrl": "user-provided:icon_512.png",
       "sourceOwner": "User-provided asset",
       "normalization": "Byte-for-byte copy of the user-provided 128x128 RGBA PNG on 2026-09-17. Shared by both Start Plans in light and dark themes. Kept after the LobeHub migration: LobeHub has no Start Plan entry."
@@ -37,10 +42,60 @@
     {
       "brand": "Xiaomi MiMo",
       "file": "model-provider-xiaomi-mimo.png",
-      "providerIds": ["xiaomi-mimo"],
+      "providerIds": [
+        "xiaomi-mimo"
+      ],
       "sourceUrl": "https://platform.xiaomimimo.com/static/logo.5c3d18dc51d9cbea.jpg",
       "sourceOwner": "Xiaomi MiMo",
       "normalization": "Official 256x256 embedded source image downsampled to 80x80 RGB. Kept after the LobeHub migration: LobeHub's XiaomiMiMo variant is a horizontal wordmark, illegible at 16~20px."
+    },
+    {
+      "brand": "Tencent Cloud",
+      "file": "model-provider-tencent-cloud.png",
+      "providerIds": [
+        "tencent-tokenhub-cn",
+        "tencent-tokenhub-intl"
+      ],
+      "sourceUrl": "https://github.com/TencentCloud.png?size=80",
+      "sourcePage": "https://github.com/TencentCloud",
+      "sourceOwner": "Tencent Cloud",
+      "normalization": "Official GitHub organization avatar, unchanged 80x80 RGBA PNG. Retrieved 2026-10-15. Shared by both regions and themes."
+    },
+    {
+      "brand": "Volcano Engine",
+      "file": "model-provider-volcengine.png",
+      "providerIds": [
+        "volcengine-ark",
+        "volcengine-coding-plan",
+        "volcengine-agent-plan"
+      ],
+      "sourceUrl": "https://github.com/volcengine.png?size=80",
+      "sourcePage": "https://github.com/volcengine",
+      "sourceOwner": "volcengine",
+      "normalization": "Official 80x80 GitHub organization avatar. JPEG decoded to PNG; no resize or visual edits. Retrieved 2026-10-15; shared by both themes."
+    },
+    {
+      "brand": "StepFun",
+      "file": "model-provider-stepfun.png",
+      "providerIds": [
+        "stepfun",
+        "stepfun-step-plan"
+      ],
+      "sourceUrl": "https://github.com/stepfun-ai.png?size=80",
+      "sourcePage": "https://github.com/stepfun-ai",
+      "sourceOwner": "stepfun-ai",
+      "normalization": "Official 80x80 GitHub organization avatar. JPEG decoded to PNG; no resize or visual edits. Retrieved 2026-10-15; shared by both themes."
+    },
+    {
+      "brand": "SiliconFlow",
+      "file": "model-provider-siliconflow.png",
+      "providerIds": [
+        "siliconflow-cn"
+      ],
+      "sourceUrl": "https://github.com/siliconflow.png?size=80",
+      "sourcePage": "https://github.com/siliconflow",
+      "sourceOwner": "siliconflow",
+      "normalization": "Official 80x80 GitHub organization avatar. PNG unchanged. Retrieved 2026-10-15; shared by both themes."
     }
   ]
 }

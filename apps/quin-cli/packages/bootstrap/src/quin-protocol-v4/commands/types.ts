@@ -282,6 +282,11 @@ export interface V4CommandCoreHost {
    */
   afterLegacyStateMutation?(record: V4SessionRecordView, reason: string): Promise<void>;
   /**
+   * 会话删除（deleteSession 的执行面：先持久化软删除事实，再释放运行实例）。
+   * 缺失时 handler 必须失败，不能静默降级成「只关闭」——那会让会话留在归属校验里。
+   */
+  deleteSession?(sessionId: string): Promise<void>;
+  /**
    * 会话关闭（deleteSession 的执行面：退订事件 → app.close → 注册表摘除 → gateway 清通道）。
    * 过渡形态：会话注册表现归旧协议宿主，binder 内联实现（顺序对齐旧 closeSession op，
    * 见 quin-protocol/server-operations.ts）；v4 自持会话注册表后收编为原生实现。
@@ -294,6 +299,9 @@ export interface V4CommandCoreHost {
    * 语义决策（draft persistence / firstInput 提交）留在原生 handler，不进钩子。
    */
   createSessionRecord?(params: {
+    /** Host 预留的会话身份；缺省由 record 建立时分配。CLI 只拒绝覆盖已有会话。 */
+    sessionId?: string;
+    additionalDirectories?: string[];
     workspaceId: string;
     permissionScope?: "session";
     mcpServers?: CommandPayloadMap["createSession"]["mcpServers"];

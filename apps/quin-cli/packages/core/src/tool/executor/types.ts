@@ -187,6 +187,8 @@ export interface ToolExecuteOptions {
   /** 本次请求的 ToolSearch 决策快照；缺省即不启用延迟工具。 */
   toolSearch?: ToolSearchExecutionContext;
   automationTurn?: boolean;
+  /** Host 准入注入的本轮 automationId；CronPauseSelf 唯一的暂停目标。 */
+  automationId?: string;
   offPeakTurn?: boolean;
   signal?: AbortSignal;
   traceContext?: TraceContext;

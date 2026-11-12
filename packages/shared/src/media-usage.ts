@@ -51,6 +51,21 @@ export const mediaUsageSchema = z
 export type MediaUsage = z.infer<typeof mediaUsageSchema>;
 
 /**
+ * 生成类工具（图像 / 视频）的降级路由标注（FR-10.8）。
+ * 只在**真的发生降级**时出现在输出里，没降级时输出形状与历史逐字一致。
+ */
+export const mediaGenerationRoutingSchema = z
+  .object({
+    /** 依次尝试过的 provider 链（含最终成功的那个）。 */
+    attempted: z.array(z.string().trim().min(1)),
+    downgraded: z.literal(true),
+    /** 实际产出结果的 provider。 */
+    provider_id: z.string().trim().min(1),
+  })
+  .strict();
+export type MediaGenerationRouting = z.infer<typeof mediaGenerationRoutingSchema>;
+
+/**
  * 造一条用量，单位由能力决定（`unit` 只能省略，不能乱填成别的单位）。
  * 数量非法时返回 undefined：宁可记"没有用量"，也不写一个假数进账。
  */

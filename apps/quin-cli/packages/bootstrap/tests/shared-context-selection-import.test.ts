@@ -14,7 +14,11 @@ describe("分享上下文导入与当前选择合同", () => {
       >(async () => {});
       const resume = vi.fn(async () => undefined);
       const server = new QuinProtocolAgentServer({
-        sessionStore: { commitSharedContextImportBundle } as unknown as SessionStorePort,
+        // create 入口会在物化前检查同 ID 是否已存在于 store；这里没有持久会话。
+        sessionStore: {
+          commitSharedContextImportBundle,
+          getSession: async () => null,
+        } as unknown as SessionStorePort,
         createQuinApp: (options) => createFakeApp(options, { getModel: () => model, resume }),
       });
       const context = (server as unknown as { context: QuinProtocolAgentServerContext }).context;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolve } from "node:path";
 import {
   SessionEventType,
   createSessionEvent,
@@ -199,7 +200,9 @@ describe("subagent tool event projection", () => {
       {
         eventStore,
         fileSystemPort: new MemoryFileSystem({
-          "/workspace/project/README.md": "Quin Work Explore reads this file.\n",
+          // Read 工具用 resolve(workingDirectory, file_path) 解析路径，MemoryFileSystem 又是精确 key
+          // 查表；Windows 上 resolve 会带上盘符与反斜杠，夹具必须用同一个 resolve() 生成 key。
+          [resolve("/workspace/project", "README.md")]: "Quin Work Explore reads this file.\n",
         }),
         modelFactory: createTestModelFactory({
           async generateText(request: any) {

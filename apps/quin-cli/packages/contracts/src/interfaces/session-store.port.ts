@@ -173,6 +173,11 @@ export interface SessionInfo {
     titleUpdated?: number;
     compacting?: number;
     archived?: number;
+    /**
+     * 软删除时间。与 `archived` 是两个不同事实：归档是「先放一边」，会话仍然存在、可恢复；
+     * 删除是「要求抹掉」，归属校验与远端恢复必须当成不存在。
+     */
+    deleted?: number;
   };
 }
 
@@ -1385,6 +1390,11 @@ export interface SessionStorePort {
   transitionSharedContextImport?(input: SharedContextImportTransition): Promise<boolean>;
   updateSession(input: UpdateSessionInput): Promise<SessionInfo>;
   getSession(sessionID: SessionId): Promise<SessionInfo | null>;
+  /**
+   * 软删除会话：只写 `time.deleted`，历史消息与活动时间保留。
+   * 幂等；缺省时间戳由实现取当前时间。
+   */
+  softDeleteSession?(sessionID: SessionId, timeDeleted?: number): Promise<void>;
   listSessions(input?: ListSessionsInput): Promise<SessionInfo[]>;
   /**
    * 用 host task-index allowlist 为旧远端 session 补写 workspace identity。

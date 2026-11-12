@@ -1690,7 +1690,7 @@ describe("QuinProtocolAgentServer", () => {
         },
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1762,7 +1762,7 @@ describe("QuinProtocolAgentServer", () => {
         },
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1844,7 +1844,7 @@ describe("QuinProtocolAgentServer", () => {
         },
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1934,7 +1934,7 @@ describe("QuinProtocolAgentServer", () => {
         },
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1996,7 +1996,7 @@ describe("QuinProtocolAgentServer", () => {
       finishConnect();
     } finally {
       finishConnect?.();
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2850,14 +2850,16 @@ describe("QuinProtocolAgentServer", () => {
     }
   });
 
-  it("rejects caller-provided session ids outside imported history creates", async () => {
+  it("accepts a host-preallocated session id and still rejects reusing an existing one", async () => {
     const server = new QuinProtocolAgentServer({
       createQuinApp: (options) => createFakeApp(options),
       cwd: workspace.workspacePath,
       version: "test-version",
     });
 
-    const response = await server.handleMessage({
+    // Host 侧会先预留身份（services 的 reserveCreatedTask），再把 sessionId 下发给 CLI；
+    // 因此「调用方指定 sessionId」本身是合法合同，只有「覆盖已存在的会话」才必须拒绝。
+    const created = await requestResult(server, {
       id: 1,
       method: quinProtocolMethods.sessionCreate,
       params: {
@@ -2865,12 +2867,18 @@ describe("QuinProtocolAgentServer", () => {
         sessionId: "external-session-id",
       },
     });
+    expect(created).toMatchObject({ session: { sessionId: "external-session-id" } });
 
-    expect(response).toMatchObject({
-      error: {
-        code: -32602,
-        message: "sessionId is only supported for imported history creates",
+    const duplicate = await server.handleMessage({
+      id: 2,
+      method: quinProtocolMethods.sessionCreate,
+      params: {
+        workspace,
+        sessionId: "external-session-id",
       },
+    });
+    expect(duplicate).toMatchObject({
+      error: { code: -32602, message: "sessionId already exists" },
     });
   });
 
@@ -3873,12 +3881,19 @@ describe("QuinProtocolAgentServer", () => {
           void server.handleMessage({
             id: message.id,
             result: {
-              documents: [{ path: "/agents/reviewer.md", source: "user", content }],
-              state: {
-                disabledAgentIds: [],
-                builtInModelSelectionOverrides: {},
-                pluginAgentModelSelectionOverrides: {},
-              },
+              // Host 运行时配置已改为 discriminated union（kind: ready / built-in-fallback）。
+              kind: "ready",
+              profiles: [
+                {
+                  name: "reviewer",
+                  description: "reviewer profile",
+                  source: "user",
+                  systemPrompt: content,
+                  path: "/agents/reviewer.md",
+                },
+              ],
+              builtInModelSelectionOverrides: {},
+              pluginAgentModelSelectionOverrides: {},
             },
           });
         }
@@ -3904,9 +3919,15 @@ describe("QuinProtocolAgentServer", () => {
         signal: new AbortController().signal,
         traceContext: { traceId: createTraceId(), sessionId: options[0]!.sessionId! },
       };
-      expect((await reader!(input)).documents[0]?.content).toBe("old");
+      // 运行时配置现在是 `kind: ready | built-in-fallback` 联合，profile 走 profiles 字段。
+      const readProfiles = async () => {
+        const outcome = await reader!(input);
+        if (outcome.kind !== "ready") throw new Error(`unexpected kind: ${outcome.kind}`);
+        return outcome.profiles;
+      };
+      expect((await readProfiles())[0]?.systemPrompt).toBe("old");
       content = "new";
-      expect((await reader!(input)).documents[0]?.content).toBe("new");
+      expect((await readProfiles())[0]?.systemPrompt).toBe("new");
       expect(reads).toEqual([
         { sessionId: options[0]!.sessionId },
         { sessionId: options[0]!.sessionId },
@@ -4039,7 +4060,7 @@ describe("QuinProtocolAgentServer", () => {
       expect(logs).toContainEqual(
         expect.objectContaining({
           level: "warn",
-          message: "Quin Work Protocol runtime preferences request timed out",
+          message: "Quin Protocol runtime preferences request timed out",
           context: expect.objectContaining({
             errorCode: -32022,
             scope: "runtime-materialization",
@@ -4206,7 +4227,7 @@ describe("QuinProtocolAgentServer", () => {
         preferenceRequests.map((request) => (request.params as { scope: string }).scope),
       ).toEqual(["runtime-materialization", "user-execution"]);
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
 
     expect(createdAppOptions[0]?.runtimeConfig?.bashShellSelection).toBeUndefined();
@@ -4357,7 +4378,7 @@ describe("QuinProtocolAgentServer", () => {
         preferenceRequests.map((request) => (request.params as { scope: string }).scope),
       ).toEqual(["runtime-materialization", "user-execution"]);
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
 
     expect(shellInitializations).toEqual([
@@ -4425,7 +4446,7 @@ describe("QuinProtocolAgentServer", () => {
         },
       });
     } finally {
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
 
     expect(createdAppOptions[0]?.runtimeConfig?.bashShellSelection).toBeUndefined();
@@ -4574,7 +4595,8 @@ describe("QuinProtocolAgentServer", () => {
 
     expect(updated.settings.model.current).toEqual({ providerId: "glm", modelId: "glm-4-air" });
     expect(updated.runtime.stateRevision).toBe(created.runtime.stateRevision + 1);
-    expect(notifications).toMatchObject([
+    // 创建/切模型现在还会推送 session/lifecycle/changed；这里只钉住状态本身的通知。
+    expect(notifications.filter((notification) => notification.method === "state.updated")).toMatchObject([
       {
         method: "state.updated",
         params: {
@@ -4820,12 +4842,16 @@ describe("QuinProtocolAgentServer", () => {
     expect(snapshot?.revision).toBe("account-1");
     expect(snapshot?.basedOnQuinBuiltinRevision).toBe("quin-builtin:1");
     expect(snapshot?.states?.["account:zai-individual-coding-plan"].current).toBe(false);
-    expect(snapshot?.providers.toJSON()).toEqual({
-      "account:zai-individual-coding-plan": {
-        access: { type: "zhipu-account", entitled: true },
-        builtinModelIds: ["GLM-5.2"],
+    // Provider 配置容器改为规则数组（ProviderConfigMap.toJSON → ProviderConfigRuleData[]）。
+    expect(snapshot?.providers.toJSON()).toEqual([
+      {
+        providerId: "account:zai-individual-coding-plan",
+        config: {
+          access: { type: "zhipu-account", entitled: true },
+          builtinModelIds: ["GLM-5.2"],
+        },
       },
-    });
+    ]);
   });
 
   it("workspace presentation rejects legacy runtimeModel", async () => {
@@ -6347,7 +6373,7 @@ describe("QuinProtocolAgentServer", () => {
     );
 
     await vi.waitFor(() => {
-      expect(abortReasons).toContain("Quin Work Protocol goal paused");
+      expect(abortReasons).toContain("Quin Protocol goal paused");
     });
     expect(target?.status).toBe("paused");
     expect(pauseResult).toMatchObject({
@@ -6467,7 +6493,7 @@ describe("QuinProtocolAgentServer", () => {
     });
 
     await vi.waitFor(() => {
-      expect(abortReasons).toContain("Quin Work Protocol session stopped");
+      expect(abortReasons).toContain("Quin Protocol session stopped");
     });
     expect(goalResult.startedTurn).toBe(true);
     expect(target?.status).toBe("paused");
@@ -7553,6 +7579,9 @@ describe("QuinProtocolAgentServer", () => {
       await saveSyntheticForkNotice(store, sessionId, "msg_fork_notice" as MessageId, 6);
       await saveCompactSummary(store, sessionId, "msg_compact_summary" as MessageId, 7);
 
+      // 生产语义：每次 fork 产出新的 child id（生命周期 owner 不复用同一实例），
+      // 用例在同一父会话上 fork 两次，fake 必须同样给出唯一 id。
+      let forkSequence = 0;
       const server = new QuinProtocolAgentServer({
         createQuinApp: (options) =>
           createFakeApp(options, {
@@ -7561,7 +7590,7 @@ describe("QuinProtocolAgentServer", () => {
                 targetCheckpointId: target?.targetCheckpointId,
                 targetMessageId: target?.targetMessageId,
               });
-              const forkedSessionId = "sess_forked" as SessionId;
+              const forkedSessionId = `sess_forked_${++forkSequence}` as SessionId;
               // fake 必须遵守 core fork 契约：返回前 child 已落 store。旧夹具只返回 id，
               // registerForkedSession 按生产语义回读时必然报 Persisted child not found。
               if (!(await store.getSession(forkedSessionId))) {

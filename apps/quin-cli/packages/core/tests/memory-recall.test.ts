@@ -28,7 +28,7 @@ import {
   scanMemoryManifest,
   type MemoryManifestEntry,
 } from "../src/memory/recall/index.js";
-import { createReadFileStateKey } from "../src/tool/read-file-state.js";
+import { createReadFileStatePathKey } from "../src/tool/read-file-state.js";
 import type { ReadFileStateMap } from "../src/tool/types.js";
 import { createTestModelFormatProperties } from "./test-runtime-model.js";
 
@@ -73,15 +73,20 @@ describe("Semantic Memory manifest", () => {
       "nested/project-policy.md",
       "plain.md",
     ]);
+    // 现行契约：manifest 项始终带 pinned / ignored 两个生命周期标记（frontmatter 未写即 false）。
     expect(manifest[0]).toEqual({
       filePath: `${MEMORY_ROOT}/broken.md`,
       filename: "broken.md",
+      ignored: false,
       mtimeMs: 70,
+      pinned: false,
     });
     expect(manifest[1]).toEqual({
       filePath: `${MEMORY_ROOT}/incomplete.md`,
       filename: "incomplete.md",
+      ignored: false,
       mtimeMs: 65,
+      pinned: false,
     });
     expect(manifest[3]).toMatchObject({
       description: "Keep the provider request stable.",
@@ -417,7 +422,7 @@ describe("Semantic Memory selection and content", () => {
     const manifest = Array.from({ length: 8 }, (_, index) => manifestEntry(`memory-${index}.md`));
     const readFileState: ReadFileStateMap = new Map();
     const readEntry = manifest[1]!;
-    readFileState.set(createReadFileStateKey(readEntry.filePath, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(readEntry.filePath), {
       content: "read",
       isPartialView: false,
       path: readEntry.filePath,
@@ -507,7 +512,9 @@ describe("Semantic Memory selection and content", () => {
   });
 
   it("renders the frozen relevant-memory MCS body and stale warning", async () => {
-    const fixture = readFileSync(join(TEST_DIR, "fixtures/memory/recalled-memory.md"), "utf8");
+    const fixture = readFileSync(join(TEST_DIR, "fixtures/memory/recalled-memory.md"), "utf8")
+      // 夹具在 Windows 检出时是 CRLF，源码拼装固定 LF，读取时先归一化行尾。
+      .replace(/\r\n/gu, "\n");
     const path = `${MEMORY_ROOT}/database-test-policy.md`;
     const content = `${[
       "---",

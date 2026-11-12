@@ -41,7 +41,8 @@ describe("managed CDP browser adapter", () => {
     expect(descriptors).toHaveLength(1);
     expect(descriptors[0]).toMatchObject({
       type: "cdp",
-      name: "Quin Work Headless Chromium",
+      // 品牌名已从 "Quin Work" 收敛为 "Quin"（见 src/browser/descriptor.ts:11）。
+      name: "Quin Headless Chromium",
       metadata: { headless: "true", launchMode: "managed", provider: "quin-cli" },
     });
     expect(descriptors[0]?.id).toMatch(/^cdp:/u);

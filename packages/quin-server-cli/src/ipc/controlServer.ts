@@ -1,7 +1,8 @@
 import { createServer, type Server, type Socket } from "node:net";
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { chmod, mkdir, rm } from "node:fs/promises";
 import {
+  CONTROL_CLOSE_TIMEOUT_MS,
   controlRequestSchema,
   controlResponseSchema,
   type ControlRequest,
@@ -10,35 +11,13 @@ import {
 import { encodeJsonLine, JsonLineDecoder } from "./framing.js";
 import { ControlRequestError } from "./controlError.js";
 
-const CONTROL_CLOSE_TIMEOUT_MS = 2_000;
-
 export interface ControlHandler {
   (request: ControlRequest): Promise<unknown>;
-}
-
-export interface ControlServerOptions {
-  /**
-   * FR-4.12：可选控制令牌。配置后每个请求都必须携带匹配的 token。
-   *
-   * 为什么这条在 Windows 上尤其重要：unix 那一半靠 `chmod(endpoint, 0o600)` 限制访问，
-   * 而**命名管道不支持 chmod**（那次调用会被 `.catch` 吞掉），于是 Windows 上只剩
-   * 创建者自身的默认 DACL —— 令牌是唯一一层由我们掌控的鉴权。
-   */
-  token?: string;
-}
-
-function tokensMatch(presented: string | undefined, expected: string): boolean {
-  if (presented === undefined) return false;
-  // 两边各自 sha256 再定时比较：长度天然相等，且不因长度差异提前返回。
-  const a = createHash("sha256").update(presented, "utf8").digest();
-  const b = createHash("sha256").update(expected, "utf8").digest();
-  return timingSafeEqual(a, b);
 }
 
 export async function createControlServer(
   endpoint: string,
   handler: ControlHandler,
-  options: ControlServerOptions = {},
 ): Promise<{ server: Server; close: () => Promise<void> }> {
   await rm(endpoint, { force: true }).catch(() => undefined);
   await mkdir(endpoint.includes("/") ? endpoint.slice(0, endpoint.lastIndexOf("/")) : ".", {
@@ -48,7 +27,7 @@ export async function createControlServer(
   const server = createServer((socket) => {
     sockets.add(socket);
     socket.once("close", () => sockets.delete(socket));
-    handleSocket(socket, handler, options);
+    handleSocket(socket, handler);
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -88,11 +67,7 @@ export async function createControlServer(
   };
 }
 
-function handleSocket(
-  socket: Socket,
-  handler: ControlHandler,
-  options: ControlServerOptions,
-): void {
+function handleSocket(socket: Socket, handler: ControlHandler): void {
   const decoder = new JsonLineDecoder();
   // 客户端超时会主动 destroy socket，迟到的 response write 可能异步发出
   // EPIPE/ECONNRESET。socket 的 error 若无人消费会升级成未处理事件并退出 Supervisor；
@@ -115,7 +90,7 @@ function handleSocket(
       return;
     }
     for (const frame of frames) {
-      void dispatch(socket, frame, handler, options);
+      void dispatch(socket, frame, handler);
     }
   });
   socket.on("end", () => {
@@ -127,28 +102,13 @@ function handleSocket(
   });
 }
 
-async function dispatch(
-  socket: Socket,
-  raw: unknown,
-  handler: ControlHandler,
-  options: ControlServerOptions,
-): Promise<void> {
+async function dispatch(socket: Socket, raw: unknown, handler: ControlHandler): Promise<void> {
   const parsed = controlRequestSchema.safeParse(raw);
   if (!parsed.success) {
     writeResponse(socket, {
       id: randomUUID(),
       ok: false,
       error: { code: "invalid-request", message: "Invalid control request" },
-    });
-    return;
-  }
-  // 令牌校验在 schema 之后、handler 之前：请求体形状错误与鉴权失败是两类不同的拒绝，
-  // 报错里不区分「没带令牌」与「令牌不对」，避免给探测者额外信息。
-  if (options.token !== undefined && !tokensMatch(parsed.data.token, options.token)) {
-    writeResponse(socket, {
-      id: parsed.data.id,
-      ok: false,
-      error: { code: "unauthorized", message: "Control token required" },
     });
     return;
   }

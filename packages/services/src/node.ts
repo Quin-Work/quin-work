@@ -1,3 +1,12 @@
+import { IUserConfigSyncService } from "#src/data-sync/contract.js";
+import { createUserConfigSyncService } from "#src/data-sync/userConfigSyncService.js";
+import { SourceServerWorkspaceAliasRepo } from "#src/session/sourceServerWorkspaceAliasRepo.js";
+import { createSourceServerWorkspaceService } from "#src/source-server-workspace/sourceServerWorkspaceService.js";
+import { SourceServerWorkspaceIdentityMapper } from "#src/source-server-workspace/sourceServerWorkspaceIdentityChannelServer.js";
+import {
+  buildServerRemoteWorkspaceIdentity,
+  remoteHostIdFromWorkspaceIdentity,
+} from "@quin/shared";
 import { IGenUiService } from "./gen-ui/contract.js";
 import { createGenUiService } from "./gen-ui/node.js";
 import { channelReplyHostRequestSchema, channelReplyResultSchema } from "@quin/shared";
@@ -86,6 +95,12 @@ export type {
   FsFaultRuleConfig,
   InjectedFsFaultError,
 } from "./fs/fsFaultInjection.js";
+// config.json 多写入方共用的「严格读取 + 写前重读 + 原子替换（0600）」（主进程 MCP 设置页也用）。
+export {
+  JsonObjectFileUnreadableError,
+  readJsonObjectFileForUpdate,
+  updateJsonObjectFile,
+} from "./fs/atomicFileUtils.js";
 export {
   setDataBaseDir,
   getDataBaseDir,
@@ -461,6 +476,15 @@ import type { WorkspaceFileSearchFilter } from "./file/workspaceFileMentionFilte
 import { createGitService } from "./git/gitService.js";
 import { GitCommitMessageGenerator } from "./git/gitCommitMessageGenerator.js";
 import { createGitCheckpointService } from "./git/gitCheckpointService.js";
+import { getWorkspaceCheckpointDirectory } from "./git/repo/gitCheckpointStore.js";
+import { createProjectService } from "./project/index.js";
+import { IProjectService } from "./project/contract.js";
+import { createProjectDataPort } from "./project/data/project-data-port.js";
+import {
+  createRemoteProjectService,
+  IRemoteProjectService,
+} from "./remote-projects/index.js";
+import { getQuinDataRootDir } from "./paths.js";
 import { createSystemService } from "./system/systemService.js";
 import { createTerminalService } from "./terminal/terminalService.js";
 import { createSettingServiceWithMigrations } from "./setting/settingService.js";
@@ -476,6 +500,8 @@ import { createQuinTaskServiceAdapter } from "./agent-runtime/quinTaskServiceAda
 import { createQuinSessionService } from "./session-runtime/quinSessionService.js";
 import { createQuinTaskIndexSyncer } from "./agent-runtime/quinTaskIndexSyncer.js";
 import { TaskIndexRepo } from "./session/taskIndexRepo.js";
+import { AutomationRepo } from "./session/automationRepo.js";
+import type { AppSettings } from "@quin/shared";
 import { createBotsService } from "./bots/botsService.js";
 import { createBotRemoteWorkspaceService } from "./bots/botRemoteWorkspaceBridge.js";
 import type { SessionMessageSendRequested } from "#src/session/sessionMailbox.js";
@@ -1369,6 +1395,10 @@ export function createLocalServices(options: {
   runtimeSurface?: "desktop_local_host" | "remote_workspace_host";
   /** 设备身份读取入口；marketing touch 请求按它带 `X-Device-Mid`（缺省时由该服务自行降级）。 */
   deviceMid?: () => string | undefined;
+  /** 可信持库 Server 身份；独立 Server 装配时传入，Desktop 本地为空。 */
+  projectStorageHostId?: string;
+  /** 独立 Server 的 workspace 身份服务；缺省时按本地语义创建。 */
+  sourceServerWorkspaceService?: unknown;
   /** browser-use 执行桥（host→main WebContentsView+CDP）；desktop host 注入，缺省则 browser 不可用。 */
   browserControlExecutor?: {
     list(input: {
@@ -1484,7 +1514,7 @@ export function createLocalServices(options: {
   const systemService = createSystemService();
   // onboarding 资格与任务列表共用同一份全局 tasks-index；repo 懒加载数据库，提前构造不会
   // 增加启动 I/O，后续 session syncer 也继续复用这一实例。
-  const taskIndexRepo = new TaskIndexRepo();
+  const taskIndexRepo = new TaskIndexRepo(undefined, options?.projectStorageHostId);
   // onboarding 完成记录：userId 由登录态补全（apikey/未登录为 null），见 docs/onboarding-record-spec.md。
   const onboardingRecordService = createOnboardingRecordService({
     loadUserId: async () => (await oauthCredentialRepo.loadActiveUserProfile())?.id ?? null,
@@ -2489,6 +2519,35 @@ export function createLocalServices(options: {
     ...(!isDesktopAttachedRemote
       ? { readSubagentRuntimeConfig: subagentsService.readRuntimeConfig }
       : {}),
+    // 创建归属预留：Host 在 CLI 首发之前分配 sessionId、固化项目归属与执行目录。
+    // 归属必须早于 CLI 事实：sessions-index 投影以先落地的 project_id 为准，迟到写不覆盖。
+    // 同一 (clientId, commandId) 重试幂等返回同一 sessionId，ACK 丢包后的重发不产生额外任务。
+    prepareSessionCreation: async (target) => {
+      const repository = await taskIndexRepo.getProjectRepository();
+      const prepared = repository.reserveCreatedTask({
+        task: {
+          workspacePath: target.workspacePath,
+          ...(target.workspaceIdentity !== undefined
+            ? { workspaceIdentity: target.workspaceIdentity }
+            : {}),
+          ...(target.sessionId !== undefined ? { taskId: target.sessionId } : {}),
+        },
+        projectId: target.projectId,
+        ...(target.creationCommand ? { creationCommand: target.creationCommand } : {}),
+        ...(target.additionalDirectories !== undefined
+          ? { additionalDirectories: target.additionalDirectories }
+          : {}),
+      });
+      return { sessionId: prepared.taskId, additionalDirectories: prepared.additionalDirectories };
+    },
+    // 附加工作目录的权威来源：项目 roots 去掉本会话主目录（任务行缺失时回退到项目 roots）。
+    // 会话未归属项目 → 空数组 → agent service 下发「无附加目录」，与迁移前行为一致。
+    // 本地与 desktop-attached remote 两种装配都要给：远端 Host 才是它那些 workspace 的裁决者。
+    resolveSessionDirectories: async (target) => {
+      const repository = await taskIndexRepo.getProjectRepository();
+      return repository.resolveSessionDirectories({ ...target, taskId: target.sessionId })
+        .additionalDirectories;
+    },
     ...(isDesktopAttachedRemote
       ? { sessionRuntimePreferencesAuthority: "external" as const }
       : {
@@ -2646,6 +2705,41 @@ export function createLocalServices(options: {
   const fileService = createFileService({
     workspaceFileSearchFilter: options?.workspaceFileSearchFilter,
   });
+  // 项目 / 远端项目组织面：SQLite 已提交后广播，旧字段只在设置 owner 的锁内从最新目录派生。
+  const publishProjectChange = async () => {
+    await broadcastService.send({ channel: "state:projects", payload: {} });
+  };
+  const remoteProjectService = createRemoteProjectService({
+    controller: !options?.projectStorageHostId || options.projectStorageHostId === "local",
+    database: () => taskIndexRepo.getOrganizationDatabase(),
+    afterChange: publishProjectChange,
+  });
+  const projectService = createProjectService({
+    directories: {
+      home: async () => (await systemService.info()).homedir,
+      read: (params) => fileService.readdir(params),
+    },
+    ownerHostId: options?.projectStorageHostId,
+    repository: () => taskIndexRepo.getProjectRepository(),
+    workspaceDirectory: join(getQuinDataRootDir(), "workspace"),
+    afterChange: publishProjectChange,
+    data: {
+      repository: () => taskIndexRepo.getProjectDataRepository(),
+      // CLI 侧的会话数据测量/清理（V4SessionData）尚未迁移到 Quin 的 agent 服务；
+      // 端口按契约抛 data-unavailable，删除项目时会明确失败而不是静默丢数据。
+      port: createProjectDataPort({
+        agent: {
+          measure: () => {
+            throw new Error("project.data-unavailable");
+          },
+          purge: () => {
+            throw new Error("project.data-unavailable");
+          },
+        },
+        checkpointDirectory: (workspacePath) => getWorkspaceCheckpointDirectory(workspacePath),
+      }),
+    },
+  });
   const libraryPreviewRoot = resolve(resolveLibraryDir());
   const mediaPreviewService = createMediaPreviewService({
     fileService,
@@ -2762,6 +2856,8 @@ export function createLocalServices(options: {
     .register(IQuinTaskService, quinTaskService)
     .register(IQuinAgentService, quinAgentService)
     .register(IQuinSessionService, quinSessionService)
+    .register(IProjectService, projectService)
+    .register(IRemoteProjectService, remoteProjectService)
     .register(ICuaPermissionService, cuaPermissionService)
     .register(ICuaPipSessionService, cuaPipSessionService)
     .register(IConversationShareService, conversationShareService)
@@ -2986,18 +3082,15 @@ export function createLocalServices(options: {
     // 合并 MCP/Plugin Management 服务装配时误删了 plugin-sync 注册，
     // RemoteServiceAccess 仍会请求该频道，导致本地候选枚举超时、远端同步无法开始。
     .register(IPluginSyncService, pluginSyncService)
+    // 数据同步：子智能体 / 命令 / 钩子共用的用户配置同步通道，本机与远端 Host 都经此注册。
+    .register(IUserConfigSyncService, createUserConfigSyncService())
     .register(IPluginsService, createPluginsService({ isDesktopRuntime: true }))
     // 设置页插件管理薄服务——plugins/* 旧协议词的 host 侧唯一消费点。
     .register(IPluginManagementService, createPluginManagementService({ quinAgentService }))
     .register(ISubagentsService, subagentsService)
-    .register(ICommandsService, createCommandsService({ isDesktopRuntime: true }))
-    .register(
-      IHooksService,
-      createHooksService({
-        grantWorkspaceHookTrust: (params) => quinAgentService.grantWorkspaceHookTrust(params),
-      }),
-    )
-    .register(IMemoryService, createMemoryService())
+    .register(ICommandsService, commandsService)
+    .register(IHooksService, hooksService)
+    .register(IMemoryService, memoryService)
     .register(IIdentityService, createIdentityService())
     .register(ICanvasService, createCanvasService())
     .register(ILibraryService, createLibraryService())
@@ -3082,6 +3175,76 @@ export function createLocalServices(options: {
   }
 
   return services;
+}
+
+
+
+/** 独立 Server 共用的迁移屏障：Automation / OffPeak / TaskIndex 三个库在同一 host 身份下先跑完迁移。 */
+export async function migrateApplicationStorage(
+  settings?: Pick<AppSettings, "lastWorkspaceSession" | "recentProjects">,
+  hostId?: string,
+): Promise<{ backupSkipped: boolean }> {
+  const automations = new AutomationRepo();
+  const offPeak = new OffPeakTaskRepo();
+  const tasks = new TaskIndexRepo(settings, hostId);
+  try {
+    await automations.ensureReady();
+    await offPeak.ensureReady();
+    await tasks.ensureReady();
+    return {
+      backupSkipped:
+        tasks.migrationBackupSkipped ||
+        automations.migrationBackupSkipped ||
+        offPeak.migrationBackupSkipped,
+    };
+  } finally {
+    tasks.close();
+    offPeak.close();
+    automations.close();
+  }
+}
+
+/**
+ * 独立 Source Server 的 Host services 装配：项目存储、workspace 身份与通道服务共用同一套
+ * canonical 别名，与 Desktop 本地装配保持相同的服务集合语义。
+ * 注：上游在此处初始化遥测 deviceMid，Quin 不整合遥测，故不包含该段。
+ */
+export async function createServerHostServices(options: {
+  topicResourceRelayChannel?: NonNullable<Parameters<typeof createLocalServices>[0]>["topicResourceRelayChannel"];
+  sourceServerId: string;
+  quinBuiltinProviderConfigFilePath: string;
+  providerProvisioningTargetEnabled?: boolean;
+}) {
+  const projectStorageHostId = remoteHostIdFromWorkspaceIdentity(
+    buildServerRemoteWorkspaceIdentity({ serverId: options.sourceServerId, workspacePath: "/" }),
+  );
+  if (!projectStorageHostId) throw new Error("Invalid Source Server storage identity");
+  await migrateApplicationStorage(await createSettingServiceWithMigrations().service.get(), projectStorageHostId);
+  const workspaceAliasRepo = new SourceServerWorkspaceAliasRepo();
+  const workspaceIdentityMapper = new SourceServerWorkspaceIdentityMapper();
+  const sourceServerWorkspaceService = createSourceServerWorkspaceService(workspaceAliasRepo, {
+    defaultWorkspaceIdentity: (workspacePath) =>
+      buildServerRemoteWorkspaceIdentity({ serverId: options.sourceServerId, workspacePath }),
+    onResolved: ({ workspacePath, canonicalWorkspaceKey }) => {
+      workspaceIdentityMapper.register({
+        stableIdentity: buildServerRemoteWorkspaceIdentity({
+          serverId: options.sourceServerId,
+          workspacePath,
+        }),
+        canonicalIdentity: canonicalWorkspaceKey,
+      });
+    },
+  });
+  const migrationFailedPathCount = await workspaceAliasRepo.getFailedPathCount();
+  const services = createLocalServices({
+    quinBuiltinProviderConfigFilePath: options.quinBuiltinProviderConfigFilePath,
+    providerProvisioningTargetEnabled: options.providerProvisioningTargetEnabled,
+    serviceAuthorityMode: "standalone-server",
+    topicResourceRelayChannel: options.topicResourceRelayChannel,
+    projectStorageHostId,
+    sourceServerWorkspaceService,
+  });
+  return { services, workspaceIdentityMapper, migrationFailedPathCount };
 }
 
 export function disposeServiceResources(services: ServiceCollection): void {
@@ -3267,3 +3430,24 @@ export type {
 } from "./accounts/accountAuthService.js";
 export { localRuntimeNetworkCapture } from "./agent-runtime/localRuntimeNetworkCapture.js";
 export { createCodingPlanSubscriptionService } from "./coding-plan-subscription/codingPlanSubscriptionService.js";
+
+export { createSourceServerWorkspaceService } from "./source-server-workspace/sourceServerWorkspaceService.js";
+// 数据同步的 Node 实现（读写 ~/.quin 下的配置与插件目录），不能进浏览器 barrel。
+export {
+  createDeviceSyncStateService,
+  createUserConfigSyncService,
+} from "./data-sync/node.js";
+export {
+  SourceServerWorkspaceIdentityChannelServer,
+  SourceServerWorkspaceIdentityMapper,
+} from "./source-server-workspace/sourceServerWorkspaceIdentityChannelServer.js";
+export { SourceServerWorkspaceAliasRepo } from "./session/sourceServerWorkspaceAliasRepo.js";
+export { migrateControllerRemoteWorkspaceIdentity } from "./session/controllerRemoteIdentityMigration.js";
+// 成员关系装配只属于 Node/Host：它读凭据并写 remote_project_entries，不能进浏览器入口。
+export { prepareRemoteServerConnection } from "./remote-projects/index.js";
+export type {
+  ControllerRemoteIdentityMigrationOptions,
+  ControllerRemoteIdentityMigrationReport,
+} from "./session/controllerRemoteIdentityMigration.js";
+export { scopeConversationShareServiceForAttachment } from "./conversation-share/conversationShareConnectionScope.js";
+export { createHostProviderProvisioningStatus } from "./provider-provisioning-status/node.js";

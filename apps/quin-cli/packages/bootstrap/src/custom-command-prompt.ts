@@ -1,7 +1,5 @@
 import {
   expandCustomCommandPrompt,
-  expandCustomCommandTemplate,
-  formatCustomCommandPrompt,
   type ExecutionPort,
   type SessionId,
   type TraceContext,
@@ -10,13 +8,13 @@ import {
   loadQuinCustomCommand,
   type ListQuinCustomCommandsOptions,
 } from "./custom-commands.js";
-import { expandCustomCommandShellSyntax } from "./custom-command-shell-expansion.js";
 import { isReservedQuinSlashCommandName } from "./slash-command-surface.js";
 
 const CUSTOM_COMMAND_NOT_FOUND_PATTERN = /not found/i;
 const PROMPT_CUSTOM_COMMAND_PATTERN = /^\/([^\s]+)(?:\s+([\s\S]*))?$/;
 
 export interface ResolveQuinCustomCommandPromptOptions extends ListQuinCustomCommandsOptions {
+  /** 已不再使用：`!` 块改为交给模型执行，解析阶段不碰执行面。保留字段兼容既有调用方。 */
   executionPort?: ExecutionPort;
   sessionId?: SessionId;
   signal?: AbortSignal;
@@ -39,34 +37,9 @@ export async function resolveQuinCustomCommandPrompt(
       ...options,
       name: invocation.name,
     });
-    if (options.executionPort) {
-      // 调用 slash command 时先执行并替换输出，避免 unsupported error
-      // 在 turn 创建前抛出后让 UI 长时间停在“正在思考”。
-      //
-      // 复用 contracts 的底层 template/format 函数，而非 expandCustomCommandPrompt：
-      // 后者内部 detectUnsupportedDynamicSyntax 会对 `!` 语法直接抛错，而本路径
-      // 恰恰要支持 shell 展开，只能在 expandCustomCommandTemplate 与
-      // formatCustomCommandPrompt 之间插入 expandCustomCommandShellSyntax。
-      const expanded = expandCustomCommandTemplate({
-        args: invocation.args,
-        command,
-      });
-      const body = await expandCustomCommandShellSyntax({
-        command,
-        content: expanded.body,
-        executionPort: options.executionPort,
-        sessionId: options.sessionId,
-        signal: options.signal,
-        traceContext: options.traceContext,
-        workingDirectory: options.workingDirectory ?? process.cwd(),
-      });
-      return formatCustomCommandPrompt({
-        argumentCount: expanded.argumentCount,
-        body,
-        command,
-        usedArgumentsPlaceholder: expanded.usedArgumentsPlaceholder,
-      }).prompt;
-    }
+    // `!` 块由 contracts 在解析期改写成「来源说明 + bash 代码块」交给模型，
+    // 不再于解析阶段直接执行 shell：真正执行发生在 Bash 工具调用，走完整权限链（Plan 闸门 /
+    // allow-deny-ask / hooks / 审批卡），用户看得到也批得了。
     return expandCustomCommandPrompt({
       args: invocation.args,
       command,

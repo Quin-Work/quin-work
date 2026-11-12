@@ -41,8 +41,8 @@ describe("session facade shutdown", () => {
   it("begins shutdown before draining Memory Extraction and closing owned resources", async () => {
     const drainGate = deferred<void>();
     const calls: string[] = [];
-    const drainMemoryExtractions = vi.fn(async (timeoutMs?: number) => {
-      expect(timeoutMs).toBe(60_000);
+    // Memory Extraction 的 drain 现在是 runtime 自有工作（closeOwnedWork），不再是 facade 直接调用。
+    const closeOwnedWork = vi.fn(async () => {
       calls.push("drain:start");
       await drainGate.promise;
       calls.push("drain");
@@ -85,7 +85,7 @@ describe("session facade shutdown", () => {
         closeBrowserSession: async () => {
           calls.push("browser");
         },
-        drainMemoryExtractions,
+        closeOwnedWork,
         getModelRef: () => ({ providerId: "builtin:zai", modelId: "GLM-5" }),
       } as unknown as AgentRuntime,
       sessionId: createSessionId("session-facade-memory-drain"),
@@ -101,23 +101,22 @@ describe("session facade shutdown", () => {
 
     const closing = facade.close?.();
     await nextTask();
-    expect(calls).toEqual(["shutdown", "drain:start"]);
+    // 自有工作与 dwf 并行收口，先到的是哪一个不做逐字断言；先决条件是 shutdown 已先行。
+    expect(calls[0]).toBe("shutdown");
+    expect(calls).toContain("drain:start");
 
     drainGate.resolve();
     await closing;
 
-    expect(drainMemoryExtractions).toHaveBeenCalledTimes(1);
-    expect(calls).toEqual([
-      "shutdown",
-      "drain:start",
-      "drain",
-      "dwf",
-      "shutdown",
-      "browser",
-      "execution",
-      "mcp",
-      "store",
-    ]);
+    expect(closeOwnedWork).toHaveBeenCalledTimes(1);
+    expect(calls).toContain("dwf");
+    // 依赖资源（browser / execution / mcp / store）只能在自有工作收口之后释放。
+    const drainIndex = calls.indexOf("drain");
+    expect(drainIndex).toBeGreaterThan(-1);
+    for (const resource of ["browser", "execution", "mcp", "store"]) {
+      expect(calls.indexOf(resource)).toBeGreaterThan(drainIndex);
+    }
+    expect(calls.at(-1)).toBe("store");
   });
 
   // 卡住或抛错的 dwf 关闭不能吃掉资源关闭：最坏情况是留一行孤儿 run，下次构造时被收敛，
@@ -164,7 +163,7 @@ describe("session facade shutdown", () => {
         closeBrowserSession: async () => {
           calls.push("browser");
         },
-        drainMemoryExtractions: async () => {
+        closeOwnedWork: async () => {
           calls.push("drain");
         },
       } as unknown as AgentRuntime,
@@ -179,18 +178,15 @@ describe("session facade shutdown", () => {
       workingDirectory: "/workspace",
     });
 
-    await facade.close?.();
+    // dwf 关闭失败会随 AggregateError 上行（关不掉要大声失败），但资源仍必须关完。
+    await expect(facade.close?.()).rejects.toThrow(/dynamic_workflow|engine refused to stop/);
 
-    expect(calls).toEqual([
-      "shutdown",
-      "drain",
-      "dwf",
-      "shutdown",
-      "browser",
-      "execution",
-      "mcp",
-      "store",
-    ]);
+    expect(calls).toContain("dwf");
+    expect(calls).toContain("drain");
+    for (const resource of ["browser", "execution", "mcp", "store"]) {
+      expect(calls).toContain(resource);
+    }
+    expect(calls.at(-1)).toBe("store");
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });

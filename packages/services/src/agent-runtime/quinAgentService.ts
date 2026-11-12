@@ -52,6 +52,7 @@ import {
   QUIN_AGENT_PROVIDER_NOT_READY_REASON,
   QUIN_MODEL_REASONING_SEPARATOR,
   isRemoteWorkspaceIdentity,
+  isAuxiliarySessionKind,
   QUIN_PROTOCOL_NAME,
   QUIN_PROTOCOL_VERSION,
   quinMcpListResultSchema,
@@ -97,6 +98,7 @@ import {
   quinAutomationCheckTaskBindingParamsSchema,
   quinAutomationCreateParamsSchema,
   quinAutomationDeleteParamsSchema,
+  quinAutomationPauseParamsSchema,
   quinAutomationListParamsSchema,
   quinAutomationUpdateParamsSchema,
   quinOffPeakCreateParamsSchema,
@@ -111,6 +113,7 @@ import {
   summarizeOfficialMcpIdentityHeaders,
   quinProtocolEmptyResultSchema,
   quinProtocolMethods,
+  quinRuntimeCapabilitiesSchema,
   quinProtocolNotifications,
   quinSessionCloseResultSchema,
   quinSessionCompactResultSchema,
@@ -402,6 +405,8 @@ interface PendingSessionRuntimePreferencesRequest extends PendingPermissionReque
   request: QuinAgentSessionRuntimePreferencesRequest;
   timeout: ReturnType<typeof setTimeout>;
   workspaceKey: string;
+  /** 转发给远端 Host 时保留目标：回包要补丁附加目录，必须带上同一 workspace 身份。 */
+  workspace: QuinAgentWorkspaceTarget;
 }
 
 type SessionCreateCompatField =
@@ -683,6 +688,9 @@ function buildSessionCreateParams(
 ) {
   return {
     sessionId: params.sessionId,
+    // 附加工作目录不是权限层：只影响环境 prompt 与 skill/agent/命令的发现根。
+    // 未解析到时这里是 undefined，JSON 序列化整键丢弃——缺省等价于不追加目录（fail-closed）。
+    additionalDirectories: params.additionalDirectories,
     workspace: buildWorkspaceRef(params),
     parentSessionId: params.parentSessionId,
     mode: params.mode,
@@ -752,6 +760,8 @@ function buildSessionResumeParams(
 ) {
   return {
     sessionId: params.sessionId,
+    // 冷恢复同样要还原附加目录：CLI attachment 依赖它重建环境 prompt 与发现根。
+    additionalDirectories: params.additionalDirectories,
     workspace: buildWorkspaceRef(params),
     ...(params.thoughtLevel !== undefined && !omittedFields.has("thoughtLevel")
       ? { thoughtLevel: params.thoughtLevel }
@@ -964,9 +974,29 @@ interface CreateQuinAgentServiceOptions extends Omit<
     workspaceIdentity?: string;
   }) => Promise<SubagentRuntimeConfig>;
   sessionRuntimePreferencesAuthority?: "local" | "external";
+  /**
+   * 会话创建预留：Host 在 CLI 首发之前分配 sessionId 并固化项目归属与执行目录。
+   * 缺省不传（纯 CLI / 未装配项目仓储的 Host）= 不支持带归属创建；此时显式下发
+   * projectId 必须拒绝（project.creation-unavailable），不能静默创建成无归属任务。
+   * 同一 creationCommand 重试必须幂等返回同一个 sessionId。
+   */
+  prepareSessionCreation?: (
+    target: Omit<QuinAgentSessionTarget, "sessionId"> & {
+      sessionId?: string;
+      projectId: string | null;
+      creationCommand?: { clientId: string; commandId: string };
+      additionalDirectories?: string[];
+    },
+  ) => Promise<{ sessionId: string; additionalDirectories: string[] }>;
   resolveSessionRuntimePreferences?: (
     scope: QuinSessionRuntimePreferencesScope,
   ) => Promise<QuinSessionRuntimePreferencesResult>;
+  /**
+   * 附加工作目录的权威来源：由持有项目归属的 Host 按 sessionId 解析（项目 roots 去掉主目录）。
+   * 缺省不传（纯 CLI / 未装配项目服务的 Host）= 永不追加目录，与迁移前行为完全一致。
+   * 解析失败必须上抛，让调用方按错误响应处理，不能静默降级成「无附加目录」以外的新行为。
+   */
+  resolveSessionDirectories?: (target: QuinAgentSessionTarget) => Promise<string[] | undefined>;
   /** manual run 落库后由当前 host 直接派发；返回时 prompt 必须已被 session 接受。 */
   onAutomationManualRunRequested?: (params: {
     automation: QuinAutomation;
@@ -1334,6 +1364,8 @@ export function createQuinAgentService(
   const accountConfigSyncByClient = new WeakMap<QuinProtocolClient, Promise<void>>();
   // 此缓存只去重已交付的账号快照，不表示 Worker 的 Registry 已应用该版本。
   const accountConfigReceivedRevisionByClient = new WeakMap<QuinProtocolClient, string>();
+  // 目录来源协商结果按 client 缓存：每个 CLI 进程只问一次，未协商成功即长期按旧合同处理。
+  const sessionDirectorySourceSupport = new WeakMap<QuinProtocolClient, boolean>();
   const sessionTraceIdBySessionKey = new Map<string, TraceId>();
   const accountRequestAuthService = options?.accountRequestAuthService;
   const accountProviderConfigSource = options?.accountProviderConfigSource;
@@ -2402,6 +2434,18 @@ export function createQuinAgentService(
                     workspace.workspaceIdentity &&
                     isRemoteWorkspaceIdentity(workspace.workspaceIdentity)
                   );
+                // 附加目录只由本 Host 的项目归属决议；只在 runtime 物化时机补丁，
+                // user-execution 不得覆盖已经固定的目录事实。
+                // CLI 协商成功后直接给出目录归属方（子会话 → 主任务），缺省仍是本会话。
+                if (
+                  parsed.data.scope === "runtime-materialization" &&
+                  options?.resolveSessionDirectories
+                ) {
+                  preferences.additionalDirectories = await resolveSessionDirectories(
+                    { ...workspace, sessionId: parsed.data.sessionId },
+                    parsed.data.directorySessionId,
+                  );
+                }
               } catch (error) {
                 await client.respondError(request.id, {
                   code: -32603,
@@ -2430,6 +2474,7 @@ export function createQuinAgentService(
               QUIN_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS,
             ),
             workspaceKey: resolveWorkspaceKey(workspace),
+            workspace,
           });
           logger.info(undefined, "运行时偏好请求已转发给 Host", {
             event: "quin_agent.runtime_preferences.host_request_dispatched",
@@ -3090,6 +3135,31 @@ export function createQuinAgentService(
           return;
         }
 
+        if (request.method === quinProtocolMethods.automationPause) {
+          const parsed = quinAutomationPauseParamsSchema.safeParse(request.params);
+          if (!parsed.success) {
+            void client.respondError(request.id, {
+              code: -32602,
+              message: "Invalid automation pause params",
+              data: parsed.error.flatten(),
+            });
+            return;
+          }
+          void (async () => {
+            try {
+              // 条件暂停：只有 active 且 enabled 的任务会转 paused；其余返回 false 表示没改状态。
+              const paused = await automationService.pause(parsed.data.automationId, workspace);
+              await client.respond(request.id, { paused });
+            } catch (error) {
+              await client.respondError(request.id, {
+                code: -32603,
+                message: error instanceof Error ? error.message : String(error),
+              });
+            }
+          })();
+          return;
+        }
+
         void client.respondError(request.id, {
           code: -32601,
           message: `Unsupported Quin Protocol request: ${request.method}`,
@@ -3653,6 +3723,101 @@ export function createQuinAgentService(
     return current;
   }
 
+  /**
+   * 解析会话的附加工作目录（项目 roots 去掉主目录）。未装配项目服务 / 会话未归属项目时返回
+   * undefined 或空数组，都等价于「不追加目录」，保持与会话创建前完全一致的行为。
+   * directorySessionId 缺省即本会话：目录归属与目标会话同一份，反向偏好请求可只带其一。
+   */
+  async function resolveSessionDirectories(
+    target: QuinAgentSessionTarget,
+    directorySessionId = target.sessionId,
+  ): Promise<string[] | undefined> {
+    return options?.resolveSessionDirectories?.({ ...target, sessionId: directorySessionId });
+  }
+
+  /**
+   * 协商「目录来源」能力：只有 CLI 明确回报 sessionDirectorySource 才允许沿持久化父链回溯，
+   * 否则（旧 CLI / 请求失败）一律按 sessionId 直查。结果按 client 缓存，每进程只问一次。
+   * 协商本身是尽力而为：失败方向是 fail-closed（退回旧合同），不得阻断会话工作。
+   */
+  async function supportsSessionDirectorySource(client: QuinProtocolClient): Promise<boolean> {
+    const cached = sessionDirectorySourceSupport.get(client);
+    if (cached !== undefined) return cached;
+    let supported = false;
+    const canResolve = Boolean(options?.resolveSessionDirectories);
+    try {
+      const capabilities = await client.request(
+        quinProtocolMethods.runtimeCapabilities,
+        {
+          // 只有能裁决目录的 Host 才上报；未装配项目服务时保持缺席，CLI 不会多发目录字段。
+          hostCapabilities: { sessionDirectorySource: canResolve },
+        },
+        quinRuntimeCapabilitiesSchema,
+      );
+      supported = capabilities.sessionDirectorySource === true && canResolve;
+    } catch (error) {
+      // -32601 是旧 CLI 未实现该方法的正常降级；其它错误也只降级，不阻断会话工作。
+      if (!isProtocolMethodNotFoundError(error)) {
+        logger.warn(undefined, "目录来源能力协商失败，按 sessionId 直查附加目录", {
+          errorMessage: error instanceof Error ? error.message : String(error),
+        });
+      }
+      supported = false;
+    }
+    sessionDirectorySourceSupport.set(client, supported);
+    return supported;
+  }
+
+  /**
+   * 读取会话的附加目录归属方。子会话按设计不进主任务索引，直接查 child 的项目会被必选项目校验
+   * 拒绝；因此按 CLI 的持久化父链上溯到主任务，再交回 Host 的项目归属解析。
+   * 未协商该能力的 CLI 维持原合同：按 sessionId 直查，查不到即空数组（fail-closed）。
+   */
+  async function readSessionDirectories(
+    client: QuinProtocolClient,
+    params: QuinAgentSessionTarget,
+  ): Promise<string[] | undefined> {
+    let directorySessionId = params.sessionId;
+    if (options?.resolveSessionDirectories && (await supportsSessionDirectorySource(client))) {
+      // 环检测与前缀归属校验都由 CLI 给出的事实驱动；任何不一致都按项目谱系损坏上抛，
+      // 不能静默回退到「无附加目录」，否则子会话会悄悄丢目录。
+      const visited = new Set<string>();
+      for (;;) {
+        if (visited.has(directorySessionId)) throw new Error("project.session-lineage-invalid");
+        visited.add(directorySessionId);
+        const { sessions } = await client.request(
+          quinProtocolMethods.sessionList,
+          { workspace: buildWorkspaceRef(params), sessionIds: [directorySessionId] },
+          quinSessionListResultSchema,
+        );
+        const session = sessions.find((entry) => entry.sessionId === directorySessionId);
+        if (!session) {
+          // 起点就查不到 = 本会话不属于本项目，保持空数组；中途断链说明谱系已被破坏。
+          if (directorySessionId !== params.sessionId) {
+            throw new Error("project.session-lineage-invalid");
+          }
+          break;
+        }
+        if (
+          resolveWorkspaceKey(session.workspace) !== resolveWorkspaceKey(params) ||
+          session.workspace.workspacePath !== params.workspacePath
+        ) {
+          throw new Error("project.session-lineage-invalid");
+        }
+        if (session.directorySessionId) {
+          // 新版 CLI 已按持久化父链解出归属方，Host 只信这一个结果。
+          directorySessionId = session.directorySessionId;
+          break;
+        }
+        // 旧 CLI 未协商目录来源时保留原查询合同；新版只信 CLI 的持久化父链结果。
+        if (!isAuxiliarySessionKind(session.sessionKind)) break;
+        if (!session.parentSessionId) throw new Error("project.session-lineage-invalid");
+        directorySessionId = session.parentSessionId;
+      }
+    }
+    return resolveSessionDirectories(params, directorySessionId);
+  }
+
   /** 三条创建路径共用：布尔 + mode 的下发对（关闭时两者都缺席）。 */
   async function resolveDynamicWorkflowSessionFlags(): Promise<{
     dynamicWorkflowEnabled: boolean;
@@ -3669,17 +3834,36 @@ export function createQuinAgentService(
   ): Promise<CommandEnvelope> {
     const envelope = params.envelope;
     if (envelope.type === "createSession") {
+      // 归属只由 Host 落地：带 projectId 创建必须先由 Host 预留身份与归属，
+      // 未装配项目仓储时显式拒绝，不能静默创建成无归属任务。
+      if (params.projectId !== undefined && !options?.prepareSessionCreation) {
+        throw new Error("project.creation-unavailable");
+      }
       // V4 createSession 绕过 legacy session/create 的参数构造，工具面 flag 必须在
       // 信封处同源注入；门禁 false 时不写字段（缺省即 fail-closed，与 legacy 一致）。
       const { dynamicWorkflowEnabled, dynamicWorkflowMode } =
         await resolveDynamicWorkflowSessionFlags();
       const offPeakToolEnabled = isOffPeakToolSupported(params);
-      if (!offPeakToolEnabled && !dynamicWorkflowEnabled) return envelope;
+      if (!options?.prepareSessionCreation && !offPeakToolEnabled && !dynamicWorkflowEnabled) {
+        return envelope;
+      }
       const payload = commandPayloadSchemas.createSession.parse(envelope.payload);
+      const prepared = await options?.prepareSessionCreation?.({
+        ...params,
+        sessionId: payload.sessionId,
+        projectId: params.projectId ?? null,
+        creationCommand: { clientId: envelope.clientId, commandId: envelope.commandId },
+        additionalDirectories: payload.additionalDirectories,
+      });
+      const sessionId = prepared?.sessionId ?? payload.sessionId;
+      const additionalDirectories =
+        prepared?.additionalDirectories ?? payload.additionalDirectories;
       return {
         ...envelope,
         payload: {
           ...payload,
+          ...(sessionId ? { sessionId } : {}),
+          ...(additionalDirectories !== undefined ? { additionalDirectories } : {}),
           ...(offPeakToolEnabled ? { offPeakToolEnabled: true } : {}),
           // 动态工作流灰度：V4 createSession 是桌面新会话的实际创建路径，不透传则九个工具
           // 永不注册。
@@ -3823,6 +4007,21 @@ export function createQuinAgentService(
     },
 
     async createSession(params: QuinAgentCreateSessionParams) {
+      // 归属必须先于 CLI 首发：Host 预留 sessionId 并固化项目归属/执行目录，
+      // 未装配预留能力时显式拒绝带 projectId 的创建。
+      if (options?.prepareSessionCreation) {
+        const prepared = await options.prepareSessionCreation({
+          ...params,
+          projectId: params.projectId ?? null,
+        });
+        params = {
+          ...params,
+          sessionId: prepared.sessionId,
+          additionalDirectories: params.additionalDirectories ?? prepared.additionalDirectories,
+        };
+      } else if (params.projectId !== undefined) {
+        throw new Error("project.creation-unavailable");
+      }
       const startedAt = Date.now();
       const client = await getClient(params);
       await ensureAccountProviderConfigSynced({
@@ -3939,6 +4138,14 @@ export function createQuinAgentService(
     async resumeSession(params: QuinAgentResumeSessionParams) {
       const startedAt = Date.now();
       const client = await getClient(params);
+      // 冷恢复要还原附加目录：调用方没带就按本 Host 的项目归属解析——未装配项目服务、会话未归属
+      // 项目都得到 undefined，行为与迁移前一致。子会话按 CLI 的持久化父链回溯到主任务
+      // （需先协商 directorySessionId 能力），未协商的旧 CLI 仍只按 sessionId 查本机项目库。
+      params = {
+        ...params,
+        additionalDirectories:
+          params.additionalDirectories ?? (await readSessionDirectories(client, params)),
+      };
       await ensureAccountProviderConfigSynced({
         client,
         reason: "session_resume",
@@ -5554,6 +5761,17 @@ export function createQuinAgentService(
         preferences = quinSessionRuntimePreferencesResultSchema.parse(
           params.resolution.preferences,
         );
+        // 远端设置权威回包不能覆盖本机目录事实：附加目录仍按本 Host 的项目归属解析。
+        // CLI 给出的 directorySessionId（子会话 → 主任务）优先，缺席即本会话。
+        if (
+          pending.request.scope === "runtime-materialization" &&
+          options?.resolveSessionDirectories
+        ) {
+          preferences.additionalDirectories = await resolveSessionDirectories(
+            { ...pending.workspace, sessionId: pending.request.sessionId },
+            pending.request.directorySessionId,
+          );
+        }
       } catch (error) {
         logger.warn(undefined, "Host 返回运行时偏好格式非法", {
           ...responseContext,
@@ -5959,6 +6177,10 @@ export function createQuinAgentService(
           return undefined;
         });
       const taskMetaReadMs = Math.max(0, Math.round(performance.now() - taskMetaStartedAt));
+      // 冷恢复要还原附加目录：历史会话打开（desktop-continuous）与手机 relay 都走这一条订阅。
+      // 未装配项目服务、或会话未归属项目时得到 undefined，字段整键缺席 = CLI 按无附加目录恢复。
+      // 子会话按 CLI 的持久化父链回溯主任务，未协商该能力的旧 CLI 仍按 sessionId 直查。
+      const additionalDirectories = await readSessionDirectories(client, params);
       const cliRequestStartedAt = performance.now();
       const result = await client.request(
         V4_METHODS.conversationSubscribe,
@@ -5974,6 +6196,7 @@ export function createQuinAgentService(
           // workspace 身份；该路径已可能被 path.resolve 改写。当前 attachment 才是权威来源。
           workspace: buildWorkspaceRef(params),
           ...(resumeThoughtLevel ? { resumeThoughtLevel } : {}),
+          ...(additionalDirectories !== undefined ? { additionalDirectories } : {}),
           ...(params.base ? { base: params.base } : {}),
           ...(params.visibility ? { visibility: params.visibility } : {}),
         },

@@ -5,6 +5,7 @@ import { usePlatform } from "@/hooks/usePlatform.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { getContainingDirectoryPath } from "@/lib/path.js";
 import { logger } from "@/logger.js";
+import { getSystemFileLocatorEditorId } from "@/workspace-file-tree/helpers.js";
 
 interface FileContextActionOptions {
   canOpenLocalFileManager?: boolean;
@@ -108,11 +109,40 @@ export function useFileContextActions(options: FileContextActionOptions = {}) {
     [canRevealInFileManager, openFailedMessage, platform, remoteTarget, workspaceIdentity],
   );
 
+  /** 定位并选中文件本身；平台没有系统定位器或目标是目录时回退到打开所在目录。 */
+  const revealFileInFileManager = useCallback(
+    async (target: FileContextActionTarget) => {
+      if (!canRevealInFileManager(target)) {
+        return;
+      }
+      const locatorId = remoteTarget?.kind === "wsl" ? "explorer" : getSystemFileLocatorEditorId();
+      if (!locatorId || target.kind === "directory") {
+        await revealInFileManager(target);
+        return;
+      }
+      const result = await platform.openInEditor(locatorId, target.path, {
+        pathKind: "file",
+        ...(remoteTarget?.kind === "wsl" ? { remoteTarget, workspaceIdentity } : {}),
+      });
+      if (result.success) {
+        return;
+      }
+      logger.warn("[FileContextActions] 定位并选中文件失败，回退到打开所在目录", {
+        path: target.path,
+        locatorId,
+        error: result.error ?? "unknown-error",
+      });
+      await revealInFileManager(target);
+    },
+    [canRevealInFileManager, platform, remoteTarget, revealInFileManager, workspaceIdentity],
+  );
+
   return {
     canRevealInFileManager,
     copyAbsolutePath,
     copyPath,
     copyRelativePath,
+    revealFileInFileManager,
     revealInFileManager,
   };
 }

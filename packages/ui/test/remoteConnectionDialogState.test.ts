@@ -2,73 +2,42 @@ import { describe, expect, it } from "vitest";
 import {
   getRemoteConnectionCompletionDialogState,
   getRemoteConnectionDirectoryFailureState,
-  getRemoteConnectionDialogResumeStep,
   isRemoteConnectionFlowActive,
-  shouldResetRemoteConnectionOnOpen,
   type RemoteConnectionDialogSnapshot,
 } from "@/lib/remoteConnectionDialogState.js";
 
 const baseSnapshot: RemoteConnectionDialogSnapshot = {
-  currentStep: "kind",
+  currentStep: "device",
   loading: false,
   connectedSessionId: null,
 };
 
+// 打开弹窗时的「重置 / 断点续跑」现在由 remote-connection-flow 的状态机自己持有
+// （`step` + 最小化流程），本模块只保留三件事：流程是否仍在进行、连接完成后的落点、
+// 目录阶段失败后的落点。
 describe("remoteConnectionDialogState", () => {
-  it("keeps minimized connecting flow active and resumes the connecting step", () => {
-    const snapshot: RemoteConnectionDialogSnapshot = {
-      ...baseSnapshot,
-      currentStep: "connecting",
-      loading: true,
-    };
-
-    expect(isRemoteConnectionFlowActive(snapshot)).toBe(true);
-    expect(shouldResetRemoteConnectionOnOpen(snapshot)).toBe(false);
-    expect(getRemoteConnectionDialogResumeStep(snapshot)).toBe("connecting");
+  it("treats a minimized connecting flow as still active", () => {
+    expect(isRemoteConnectionFlowActive({ ...baseSnapshot, loading: true })).toBe(true);
+    expect(
+      isRemoteConnectionFlowActive({ ...baseSnapshot, currentStep: "connecting", loading: true }),
+    ).toBe(true);
   });
 
-  it("keeps connected directory selection active after minimizing", () => {
-    const snapshot: RemoteConnectionDialogSnapshot = {
-      ...baseSnapshot,
-      currentStep: "directory",
-      connectedSessionId: "session-1",
-    };
-
-    expect(isRemoteConnectionFlowActive(snapshot)).toBe(true);
-    expect(shouldResetRemoteConnectionOnOpen(snapshot)).toBe(false);
-    expect(getRemoteConnectionDialogResumeStep(snapshot)).toBe("directory");
+  it("treats a connected session as active even without loading", () => {
+    expect(
+      isRemoteConnectionFlowActive({ ...baseSnapshot, connectedSessionId: "session-1" }),
+    ).toBe(true);
   });
 
-  it("resets idle flow when opened again", () => {
-    const snapshot: RemoteConnectionDialogSnapshot = {
-      ...baseSnapshot,
-      currentStep: "kind",
-      loading: false,
-      connectedSessionId: null,
-    };
-
-    expect(isRemoteConnectionFlowActive(snapshot)).toBe(false);
-    expect(shouldResetRemoteConnectionOnOpen(snapshot)).toBe(true);
-    expect(getRemoteConnectionDialogResumeStep(snapshot)).toBe("kind");
+  it("is inactive when nothing is loading and no session is connected", () => {
+    expect(isRemoteConnectionFlowActive(baseSnapshot)).toBe(false);
   });
 
-  it("keeps failed connecting step so users can see the failure context", () => {
-    const snapshot: RemoteConnectionDialogSnapshot = {
-      ...baseSnapshot,
-      currentStep: "connecting",
-      loading: false,
-      connectedSessionId: null,
-    };
-
-    expect(isRemoteConnectionFlowActive(snapshot)).toBe(false);
-    expect(shouldResetRemoteConnectionOnOpen(snapshot)).toBe(true);
-    expect(getRemoteConnectionDialogResumeStep(snapshot)).toBe("connecting");
-  });
-
-  it("reopens minimized dialog at directory step after connection succeeds", () => {
+  it("reopens the dialog and stops at the connecting result step", () => {
+    // 连接成功后先停在连接阶段，让用户明确点击「前往选择目录」再进入下一步。
     expect(getRemoteConnectionCompletionDialogState("success")).toEqual({
       open: true,
-      step: "directory",
+      step: "connecting",
     });
   });
 
@@ -77,6 +46,12 @@ describe("remoteConnectionDialogState", () => {
       open: true,
       step: "connecting",
     });
+  });
+
+  it("goes straight to the directory step for the direct-to-directory flow", () => {
+    expect(
+      getRemoteConnectionCompletionDialogState("success", { directToDirectory: true }),
+    ).toEqual({ open: true, step: "directory" });
   });
 
   it("returns to settings when directory finalization disposed the logical session", () => {

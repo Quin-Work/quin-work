@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   GET_WORKFLOW_RUN_TOOL_NAME,
@@ -244,7 +245,9 @@ describe("GetWorkflowRun handler — running snapshot", () => {
     };
     const output = await call("dwfrun-running", stubDetailPort({ "dwfrun-running": detail }));
 
-    expect(output.scriptPath).toBe(".quin/workflow-drafts/audit.dwf.ts");
+    // describeWorkflowScriptPath 用 path.relative 产出「工作区相对写法」，分隔符随平台；
+    // 期望值用 join 构造，不硬编码任一种分隔符。
+    expect(output.scriptPath).toBe(join(".quin", "workflow-drafts", "audit.dwf.ts"));
   });
 
   it("keeps a script file outside the working directory absolute", async () => {

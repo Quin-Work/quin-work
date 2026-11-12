@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { resolveCanonicalServerLayout, resolveServerLayout } from "../src/runtime/paths.js";
+import { RELEASE_INTEGRITY_FILE } from "../src/runtime/immutableRelease.js";
 import { ReleaseInstaller } from "../src/runtime/releaseInstaller.js";
 import { ReleaseManager } from "../src/runtime/releaseManager.js";
 import { writeStableLauncher } from "../src/runtime/stableLauncher.js";
@@ -61,7 +62,11 @@ describe("release installer", () => {
     await new ReleaseInstaller(layout).installArchive({ archivePath, target: "win32-x64", version: "1.2.4" });
     const launcher = await readFile(join(layout.stableBinDir, "quin.cmd"), "utf8");
     expect(launcher).toContain("QUIN_SERVER_ROOT");
-    expect(launcher).toContain("Invalid current Quin Work Server release");
+    // 越界校验已改为 PowerShell 内联比较 releases 前缀，失配时 `exit 1`；批处理侧只负责
+    // 把 errorlevel 翻成 fail-closed 的提示并退出。提示文案统一用产品内的 "Quin Server"。
+    expect(launcher).toContain("[IO.Path]::DirectorySeparatorChar");
+    expect(launcher).toContain("if errorlevel 1 (");
+    expect(launcher).toContain("Invalid current Quin Server release");
   });
 
   // Bugfix: 该用例验证 POSIX shell 版 stable launcher 的 fail-closed 输出，靠 shebang
@@ -77,13 +82,13 @@ describe("release installer", () => {
         if (error) reject(new Error(`${error.message}: ${stderr}`));
         else resolve();
       });
-    })).rejects.toThrow(/Invalid current Quin Work Server release/);
+    })).rejects.toThrow(/Invalid current Quin Server release/);
   });
 
   // Bugfix: 远端以 "$HOME/.quin/server/bin/quin" 调用 launcher，NAS 等环境的 $HOME 经过符号链接
   // （/var/services/homes -> /volume1/homes）。update 写 current.json 前把 root 收敛为 realpath，launcher
   // 却用逻辑 pwd 计算 root，两者前缀不同，合法 release 被判越界，SSH 连接固定报
-  // "Invalid current Quin Work Server release"。这里按真实调用方式，从别名路径执行 launcher。
+  // "Invalid current Quin Server release"。这里按真实调用方式，从别名路径执行 launcher。
   it.skipIf(process.platform === "win32")("runs the canonical current release when the POSIX launcher is invoked through a symlinked root", async () => {
     const root = await realpath(await mkdtemp(join(tmpdir(), "quin-release-launcher-alias-")));
     await mkdir(join(root, "volume1", "homes", "dev"), { recursive: true });
@@ -174,7 +179,10 @@ describe("release installer", () => {
     await new Promise<void>((resolve, reject) => execFile("tar", ["-czf", archivePath, "quin-server-linux-x64"], { cwd: root }, (error) => error ? reject(error) : resolve()));
     const installer = new ReleaseInstaller(layout);
     const first = await installer.installArchive({ archivePath, target: "linux-x64", version: "2.1.0" });
-    await writeFile(join(first.releaseDir, "runtime", "server-core.js"), "tampered", "utf8");
+    // `.release-integrity.json` 是“该目录即本 archive 副本”的唯一证据。记录缺失时无法证明
+    // 可复用，必须按不可变 release 冲突拒绝；记录存在但内容被篡改属于 damaged 自愈重放路径，
+    // 由 componentCache 的用例覆盖，这里只锁住“身份缺失即拒绝”。
+    await rm(join(first.releaseDir, RELEASE_INTEGRITY_FILE), { force: true });
 
     await expect(
       installer.installArchive({ archivePath, target: "linux-x64", version: "2.1.0" }),

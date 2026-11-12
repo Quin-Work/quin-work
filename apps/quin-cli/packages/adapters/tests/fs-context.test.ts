@@ -14,9 +14,9 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, relative, sep } from "node:path";
 import { promisify } from "node:util";
+import iconv from "iconv-lite";
 import { describe, expect, it, vi } from "vitest";
 import { READ_MAX_FILE_SIZE_BYTES } from "@quin/contracts";
 import { createNodeContextSourceAdapter } from "../src/context/index.js";
@@ -27,10 +27,30 @@ import {
 } from "../src/fs/index.js";
 
 const execFile = promisify(execFileCallback);
-// Bugfix: 这些测试可能从仓库根或 apps/quin-cli 子工程启动；fixture 路径必须绑定到当前测试文件位置。
-const TEST_DIR = dirname(fileURLToPath(import.meta.url));
-const GB2312_FIXTURE_PATH = join(TEST_DIR, "..", "..", "..", "tests", "gb2312.js");
+// GB2312 夹具字节在测试内现造：仓库里的 tests/gb2312.js 已被有损转成 UTF-8
+// （内容中含 U+FFFD 替换符），它自身已不是合法 GB2312 字节流，不能作为夹具。
+// 这里用 iconv 生成真实 GB2312 编码，断言仍然验证「检测 GB2312 + 按原编码回写」的真实契约。
+const GB2312_SOURCE_TEXT = [
+  "// 这是一个变量",
+  "var a = 1;",
+  "// 这是一个函数",
+  "function go() {",
+  "    return 1",
+  "}",
+  "// 你好",
+  "console.log(a)",
+].join("\r\n");
 const GB2312_THIS_IS_BYTES = Buffer.from([0xd5, 0xe2, 0xca, 0xc7]);
+
+/** 构造 GB2312 编码的夹具字节；每次调用返回新 Buffer，避免用例之间互相改写。 */
+function gb2312FixtureBytes(): Buffer {
+  return iconv.encode(GB2312_SOURCE_TEXT, "gb2312");
+}
+
+/** 把绝对路径归一化成相对测试目录的 POSIX 形式，保证断言在 Windows / POSIX 都成立。 */
+function relativePosix(root: string, path: string): string {
+  return relative(root, path).split(sep).join("/");
+}
 
 class HangingRipgrepWorker extends EventEmitter {
   terminated = false;
@@ -303,7 +323,7 @@ describe("Node file and context adapters", () => {
     const fs = createNodeFileSystemAdapter();
 
     try {
-      await writeFile(path, await readFile(GB2312_FIXTURE_PATH));
+      await writeFile(path, gb2312FixtureBytes());
 
       const read = await fs.readTextFile({ path });
       expect(read.encoding).toBe("gb2312");
@@ -328,7 +348,7 @@ describe("Node file and context adapters", () => {
     const fs = createNodeFileSystemAdapter();
 
     try {
-      await writeFile(path, await readFile(GB2312_FIXTURE_PATH));
+      await writeFile(path, gb2312FixtureBytes());
       const read = await fs.readTextFile({ path });
 
       await fs.writeTextFile({
@@ -357,7 +377,7 @@ describe("Node file and context adapters", () => {
     const fs = createNodeFileSystemAdapter();
 
     try {
-      const originalBytes = await readFile(GB2312_FIXTURE_PATH);
+      const originalBytes = gb2312FixtureBytes();
       await writeFile(path, originalBytes);
       const read = await fs.readTextFile({ path });
 
@@ -454,11 +474,12 @@ describe("Node file and context adapters", () => {
         headLimit: 1,
       });
 
-      expect(files.files.map((path) => path.slice(dir.length + 1)).sort()).toEqual([
+      // FileSystemPort 返回绝对路径，且分隔符跟平台走；断言前先归一化成 POSIX 相对路径。
+      expect(files.files.map((path) => relativePosix(dir, path)).sort()).toEqual([
         "src/index.test.ts",
         "src/index.ts",
       ]);
-      expect(grepFiles.files.map((path) => path.slice(dir.length + 1)).sort()).toEqual([
+      expect(grepFiles.files.map((path) => relativePosix(dir, path)).sort()).toEqual([
         "src/index.test.ts",
         "src/index.ts",
       ]);
@@ -529,7 +550,7 @@ describe("Node file and context adapters", () => {
       });
 
       expect(counts.numMatches).toBe(2);
-      expect(counts.entries.map((entry) => entry.path.slice(dir.length + 1)).sort()).toEqual([
+      expect(counts.entries.map((entry) => relativePosix(dir, entry.path)).sort()).toEqual([
         "src/app.ts",
         "src/view.tsx",
       ]);
@@ -867,7 +888,9 @@ describe("Node file and context adapters", () => {
 
       expect(snapshot.envInfo.cwd).toBe(dir);
       expect(snapshot.envInfo.shell).toBe("zsh");
-      expect(snapshot.envInfo.isGitRepository).toBe(false);
+      // 现行契约：是否仓库只看文件系统事实（向上查找 `.git` 目录或 gitdir 文件），不再跑 git rev-parse。
+      // 这里建了空的 `.git` 目录，因此判定为仓库，即使 git 命令本身会失败。
+      expect(snapshot.envInfo.isGitRepository).toBe(true);
       expect(snapshot.userInstructions?.content).toBe("project instructions");
       expect(snapshot.projectContext).toMatchObject({
         type: "node",
@@ -1114,7 +1137,9 @@ describe("Node file and context adapters", () => {
 
       expect(snapshot.envInfo.gitStatus).toBe("dirty");
       expect(statusText).toContain("... (truncated because it exceeds 2k characters.");
-      expect(statusText).toContain('run "git status" using Bash');
+      // 截断提示里的工具名跟平台走：Windows 上是 PowerShell，其他平台是 Bash。
+      const statusToolName = process.platform === "win32" ? "PowerShell" : "Bash";
+      expect(statusText).toContain(`run "git status" using ${statusToolName}`);
       expect(statusText).not.toContain("git status truncated after 20 entries");
       expect(statusText.length).toBeGreaterThan(2000);
     } finally {

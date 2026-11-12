@@ -1,3 +1,5 @@
+import { isCredentialDecryptError } from "@quin/shared";
+import type { ConnectionProfile } from "@quin/shared";
 import type { Dispatch, SetStateAction } from "react";
 import type { IPlatformService, RemoteWorkspaceSessionEntry } from "@quin/shared";
 import { stripRemoteTargetSecrets } from "@quin/shared";
@@ -74,6 +76,8 @@ export interface ReconnectRemoteWorkspaceOptions {
   showErrorToast?: boolean;
   requestId?: string;
   throwOnFailure?: boolean;
+  /** 仅使用已存凭据，缺失时不回读历史/不弹凭据输入。 */
+  requireStoredCredentials?: boolean;
   /** 共享 Host ready 后，sibling 复用 initiator 凭据附着，禁止再次读取各自历史凭据。 */
   sshCredentialsOverride?: SshReconnectCredentials;
   /** logical connect 已返回，表示共享 SSH Host ready；workspace 初始化仍可能继续或失败。 */
@@ -269,3 +273,39 @@ export async function reconnectRemoteWorkspaceHistoryEntry({
     );
   }
 }
+
+async function loadUsableProfileCredential(
+  loadCredential: IServiceAccessor["credentialService"]["load"],
+  key: string,
+): Promise<string | null> {
+  try {
+    return await loadCredential(key);
+  } catch (error) {
+    if (!isCredentialDecryptError(error)) throw error;
+    logger.warn("[RemoteWorkspace] Profile 凭据在本机无法解密，按缺失处理");
+    return null;
+  }
+}
+
+export async function loadConnectionProfileCredentials(params: {
+  profile: ConnectionProfile;
+  loadCredential: IServiceAccessor["credentialService"]["load"];
+}): Promise<SshReconnectCredentials | null> {
+  if (params.profile.target.kind !== "ssh") return null;
+  const target = params.profile.target;
+  if (!target.passwordCredentialKey && !target.privateKeyPassphraseCredentialKey) {
+    return { password: null, privateKeyPassphrase: null };
+  }
+  return {
+    password: target.passwordCredentialKey
+      ? await loadUsableProfileCredential(params.loadCredential, target.passwordCredentialKey)
+      : null,
+    privateKeyPassphrase: target.privateKeyPassphraseCredentialKey
+      ? await loadUsableProfileCredential(
+          params.loadCredential,
+          target.privateKeyPassphraseCredentialKey,
+        )
+      : null,
+  };
+}
+

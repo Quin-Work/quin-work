@@ -14,6 +14,7 @@ import {
   GENERATE_VIDEO_TOOL_LIMITS,
   GENERATE_VIDEO_TOOL_NAME,
   generateVideoInputSchema,
+  generateVideoRuntimeOutputSchema,
   usagePatch,
 } from "@quin/shared";
 import type { ToolEntry, ToolExecutionContext, ToolHandler } from "../types.js";
@@ -212,6 +213,8 @@ export const generateVideoToolEntry: ToolEntry = {
     type: "object",
   },
   runtimeInputSchema: generateVideoInputSchema,
+  // 两种返回形态（同步成品 / 后台句柄）都要被运行期校验接受。
+  runtimeOutputSchema: generateVideoRuntimeOutputSchema,
   permission: {
     denyPriority: "beforeAsk",
     needsApproval: GENERATE_VIDEO_TOOL_LIMITS.needsApproval,

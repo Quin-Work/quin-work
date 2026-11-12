@@ -39,6 +39,7 @@ import {
   Maximize,
   Palette,
   Settings,
+  Smartphone,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -48,6 +49,7 @@ import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { useQuinStore } from "@/store/StoreProvider.js";
 import { normalizeInterfaceMode } from "@/lib/interfaceMode.js";
+import { WorkspaceWebRemoteControlTrigger } from "@/WorkspaceWebRemoteControlTrigger.js";
 import type { Theme } from "@/useTheme.js";
 import { WorkspaceSidebarFooterUsageSummaryContent } from "@/WorkspaceSidebarFooterUsageSummary.js";
 
@@ -97,6 +99,10 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   settingsButtonMode = "settings",
   user,
   isDesktop = false,
+  workspacePath,
+  workspaceIdentity,
+  workspaceRemoteSessionId,
+  activeTaskId,
   banner,
   className,
 }: {
@@ -111,6 +117,11 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   settingsButtonMode?: "settings" | "back";
   user?: UserInfo | null;
   isDesktop?: boolean;
+  /** 移动端远程控制入口所需的工作区上下文。 */
+  workspacePath?: string;
+  workspaceIdentity?: string;
+  workspaceRemoteSessionId?: string;
+  activeTaskId?: string | null;
   banner?: ReactNode;
   className?: string;
 }) {
@@ -443,6 +454,16 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
           </DropdownMenuContent>
         </DropdownMenu>
         <div className="flex shrink-0 items-center gap-1.5">
+          {/* 移动端远程控制入口：与上游一致，放在设置齿轮左侧，带连接状态。 */}
+          {isDesktop && workspacePath ? (
+            <WorkspaceWebRemoteControlTrigger
+              workspacePath={workspacePath}
+              workspaceIdentity={workspaceIdentity}
+              remoteSessionId={workspaceRemoteSessionId}
+              initialTaskId={activeTaskId ?? undefined}
+              compact
+            />
+          ) : null}
           <ControlHintTooltip title={settingsButtonLabel}>
             <Button
               type="button"

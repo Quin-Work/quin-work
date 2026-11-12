@@ -5,6 +5,8 @@ import { remoteAgentServiceGeneration } from "@/lib/remoteAgentServiceGeneration
 import { createRemoteWorkspaceDisconnectedError } from "@/lib/remoteWorkspaceServiceError.js";
 
 export interface RemoteWorkspaceSession {
+  /** 该 logical session 归属的 Source 设备；旧记录可缺省。 */
+  sourceServerId?: string;
   sessionId: string;
   target?: RemoteTarget;
   services: IServiceAccessor;

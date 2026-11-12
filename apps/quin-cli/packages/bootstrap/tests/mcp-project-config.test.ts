@@ -75,12 +75,14 @@ describe("project MCP config", () => {
       expect(statuses.project?.error).toBeUndefined();
 
       await app.submitPrompt("hello");
-      expect(connectedServerSets).toEqual([["project", "node_repl"]]);
+      // 默认启用的官方插件也会各自挂 MCP server；这里只钉住本用例关心的项目 server 与 node_repl。
+      expect(connectedServerSets).toHaveLength(1);
+      expect(connectedServerSets[0]).toEqual(expect.arrayContaining(["project", "node_repl"]));
 
       await app.close();
     } finally {
       sessionStore.close();
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -129,9 +131,10 @@ describe("project MCP config", () => {
       });
 
       await app.submitPrompt("hello");
-      expect(connectedServerSets).toEqual([
-        ["plugin:ios-dev:ios-simulator", "node_repl"],
-      ]);
+      expect(connectedServerSets).toHaveLength(1);
+      expect(connectedServerSets[0]).toEqual(
+        expect.arrayContaining(["plugin:ios-dev:ios-simulator", "node_repl"]),
+      );
       expect(connectedConfigs[0]?.["plugin:ios-dev:ios-simulator"]).toMatchObject({
         args: [join(pluginRoot, "server.js")],
         command: "node",
@@ -141,7 +144,7 @@ describe("project MCP config", () => {
       await app.close();
     } finally {
       sessionStore.close();
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -254,9 +257,10 @@ describe("project MCP config", () => {
       expect(statuses.shared?.status).toBe("disconnected");
 
       await app.submitPrompt("hello");
-      expect(connectedServerSets).toEqual([
-        ["project-only", "shared", "node_repl"],
-      ]);
+      expect(connectedServerSets).toHaveLength(1);
+      expect(connectedServerSets[0]).toEqual(
+        expect.arrayContaining(["project-only", "shared", "node_repl"]),
+      );
       expect(connectedConfigs[0]?.["project-only"]).toMatchObject({
         command: "project-only-server",
         type: "stdio",
@@ -269,7 +273,7 @@ describe("project MCP config", () => {
       await app.close();
     } finally {
       sessionStore.close();
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -332,7 +336,9 @@ describe("project MCP config", () => {
       });
 
       await app.submitPrompt("hello");
-      expect(connectedServerSets).toEqual([["other", "node_repl"]]);
+      // 默认启用的官方插件也会各自挂 MCP server；这里只钉住 other 与 node_repl。
+      expect(connectedServerSets).toHaveLength(1);
+      expect(connectedServerSets[0]).toEqual(expect.arrayContaining(["other", "node_repl"]));
       expect(connectedConfigs[0]?.["quin-cua"]).toBeUndefined();
       expect(connectedConfigs[0]?.other).toMatchObject({
         type: "stdio",
@@ -353,7 +359,7 @@ describe("project MCP config", () => {
         process.env[LEGACY_BROKER_TOKEN_ENV] = previousToken;
       }
       sessionStore.close();
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -417,7 +423,9 @@ describe("project MCP config", () => {
       expect(statuses.other?.status).toBe("disconnected");
 
       await app.submitPrompt("hello");
-      expect(connectedServerSets).toEqual([["other", "node_repl"]]);
+      // 默认启用的官方插件也会各自挂 MCP server；这里只钉住 other 与 node_repl。
+      expect(connectedServerSets).toHaveLength(1);
+      expect(connectedServerSets[0]).toEqual(expect.arrayContaining(["other", "node_repl"]));
       expect(connectedConfigs[0]?.["quin-cua"]).toBeUndefined();
       expect(connectedConfigs[0]?.other).toMatchObject({
         type: "stdio",
@@ -443,7 +451,7 @@ describe("project MCP config", () => {
         process.env[QUIN_CUA_BROKER_UNAVAILABLE_ENV] = previousUnavailable;
       }
       sessionStore.close();
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

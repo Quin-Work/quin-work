@@ -126,7 +126,9 @@ describe("MCP waitForAppConnection（连接池层）", () => {
     await lease.close();
     markConnected();
     handshake.resolve(createStatus());
-    await connecting;
+    // 新语义：lease 关闭会 abort 在途连接，acquire 侧以中止原因 reject；
+    // 这里只关心 waitForAppConnection 不复活已关闭连接。
+    await connecting.catch(() => undefined);
     await expect(waiting).resolves.toBeNull();
     await pool.close();
   });

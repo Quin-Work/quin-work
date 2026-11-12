@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, normalize, resolve } from "node:path";
 import {
   QUIN_OFFICIAL_PLUGIN_MARKETPLACE,
   QUIN_PLUGIN_HOST_COMMAND,
@@ -142,10 +142,14 @@ function isSeaRuntime(): boolean {
 
 /** 把 manifest args 中的插件根占位符替换为实际 rootPath；用 split/join 避免 `$` 被当作替换模式。 */
 function replacePluginRootPlaceholders(value: string, rootPath: string): string {
-  return PLUGIN_ROOT_PLACEHOLDERS.reduce(
+  const replaced = PLUGIN_ROOT_PLACEHOLDERS.reduce(
     (result, placeholder) => result.split(placeholder).join(rootPath),
     value,
   );
+  // 源 manifest 用 POSIX 分隔符书写（`${ROOT}/dist/mcp/server.js`）。逐字替换会在
+  // Windows 上得到 `C:\...\0.1.0/dist/mcp/server.js` 这种混合路径：spawn 能跑，但路径
+  // 比较、缓存键与日志出现两种形态。命中占位符的值必然是路径，统一归一。
+  return replaced === value ? value : normalize(replaced);
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

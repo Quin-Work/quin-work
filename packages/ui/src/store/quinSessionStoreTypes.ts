@@ -25,6 +25,7 @@ import {
   type InputId,
 } from "@quin/shared";
 import type { QuinUiError } from "@/lib/quinUiError.js";
+import type { DraftPluginUiOpenRequest } from "@/plugin-ui/contract.js";
 import type {
   AutomationsNavigationTab,
   TaskNavigationHistory,
@@ -148,6 +149,14 @@ export interface WorkspaceQuinUIState {
   /** 当前 workspace 激活中的 task */
   activeTaskId: string | null;
   /**
+   * 当前草稿的项目归属。
+   *
+   * undefined = 尚未交付归属（冷恢复早期）；null = 显式未归类（全局任务）。
+   * 远端 workspace 的草稿必须先有归属才能预热/发送：缺归属时 CLI 会创建无项目会话，
+   * 后续归属交接只能靠移动任务，冷恢复因此会反复失败。
+   */
+  draftProjectId?: string | null;
+  /**
    * Quin Agent 的 workspace 初始化状态。
    *
    * 单 Quin Agent 迁移后继续按 provider 分桶会保留多份已经不会再被真实运行时更新的旧状态，
@@ -164,6 +173,11 @@ export interface WorkspaceQuinUIState {
    * legacy 草稿通过 draftSessionId 关闭，protocol-v4 草稿用该版本重建 pane 内预热会话。
    */
   draftRuntimeInvalidationVersion: number;
+  /** 草稿态打开插件 UI 的请求版本；与 invalidationVersion 一起判定请求是否仍属于当前草稿能力快照。 */
+  pluginUiOpenVersion: number;
+  pluginUiOpenRequest:
+    | (DraftPluginUiOpenRequest & { requestId: number; invalidationVersion: number })
+    | null;
   composerTextInsertVersion: number;
   composerTextInsertRequest: ComposerTextInsertRequest | null;
   timelineBottomRequestVersion: number;
@@ -235,6 +249,14 @@ export interface QuinSessionStoreState {
     workspaceIdentity?: string,
   ) => void;
   invalidateDraftRuntime: (workspacePath: string, workspaceIdentity?: string) => void;
+  /** 草稿态请求打开插件 UI：递增版本并记录请求，由 pane 侧消费。 */
+  requestPluginUiOpen: (request: DraftPluginUiOpenRequest) => void;
+  /** 消费/丢弃待打开请求；requestId 不匹配说明已被新请求取代，不能误清。 */
+  clearPluginUiOpenRequest: (
+    workspacePath: string,
+    requestId: number,
+    workspaceIdentity?: string,
+  ) => void;
   requestComposerTextInsert: (
     workspacePath: string,
     text: string,
@@ -263,6 +285,8 @@ export interface QuinSessionStoreState {
     workspaceIdentity?: string,
     options?: {
       groupedDraftPlacement?: GroupedDraftTaskPlacement;
+      /** 草稿的项目归属：字符串 = 具体项目，null = 显式未归类，undefined = 尚未交付。 */
+      projectId?: string | null;
     },
   ) => void;
   clearGroupedDraftTask: (workspacePath: string, workspaceIdentity?: string) => void;
@@ -519,6 +543,8 @@ export function createDefaultWorkspaceState(selectedProvider: QuinProvider): Wor
     draftRuntime: { status: "idle", error: null },
     draftSessionId: null,
     draftRuntimeInvalidationVersion: 0,
+    pluginUiOpenVersion: 0,
+    pluginUiOpenRequest: null,
     composerTextInsertVersion: 0,
     composerTextInsertRequest: null,
     timelineBottomRequestVersion: 0,

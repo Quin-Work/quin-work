@@ -718,7 +718,7 @@ describe("ConversationV4Gateway sessions-index 集成", () => {
       clientMode: "desktop-continuous",
     });
     const before = indexFrames(stub).length;
-    gateway.disposeSession("live-1");
+    gateway.disposeSession("live-1", { deleted: true });
     const emitted = indexFrames(stub).slice(before);
     const removed = emitted.find(
       (f) =>
@@ -755,7 +755,7 @@ describe("ConversationV4Gateway sessions-index 集成", () => {
 
     // disposeSession 的删除必须更新无订阅者 publisher；否则已有 publisher 会把已删除会话
     // 带进下一次 snapshot，造成任务复活。
-    gateway.disposeSession("live-1");
+    gateway.disposeSession("live-1", { deleted: true });
 
     const second = await gateway.subscribeSessionsIndex({
       topic: "sessions-index/ws-1",
@@ -767,6 +767,58 @@ describe("ConversationV4Gateway sessions-index 集成", () => {
     } else {
       throw new Error("Expected sessions-index snapshot");
     }
+  });
+
+  it("普通 close（releaseSessionProjection）不把已持久会话从 index 摘掉，只有删除才摘", async () => {
+    const stub: Stub = {
+      frames: [],
+      sessions: new Set(["live-1"]),
+      sessionWorkspace: new Map([["live-1", "ws-1"]]),
+      stored: [],
+    };
+    const gateway = makeGateway(stub, { withIndexHooks: true });
+    gateway.ingest(
+      "live-1",
+      event("live-1", 1, SessionEventType.SessionCreated, {
+        mode: "default",
+        contextWindow: 200_000,
+      }),
+    );
+    const first = await gateway.subscribeSessionsIndex({
+      topic: "sessions-index/ws-1",
+      connectionId: "conn-1",
+      clientMode: "desktop-continuous",
+    });
+    expect(first.initialFrame?.payload.kind).toBe("snapshot");
+
+    // session/close 走的是 releaseSessionProjection + finishSessionRelease：
+    // 会话仍然持久存在，只是运行实例被释放，任务列表不能因此丢条目。
+    await gateway.releaseSessionProjection("live-1");
+    await gateway.finishSessionRelease("live-1");
+
+    const second = await gateway.subscribeSessionsIndex({
+      topic: "sessions-index/ws-1",
+      connectionId: "conn-2",
+      clientMode: "desktop-continuous",
+    });
+    if (second.initialFrame?.payload.kind !== "snapshot") {
+      throw new Error("Expected sessions-index snapshot");
+    }
+    expect(second.initialFrame.payload.snapshot.sessions.map((item) => item.sessionId)).toContain(
+      "live-1",
+    );
+
+    // 真正删除时才摘除（草稿的清理路径走的就是 deleteSession）。
+    gateway.disposeSession("live-1", { deleted: true });
+    const third = await gateway.subscribeSessionsIndex({
+      topic: "sessions-index/ws-1",
+      connectionId: "conn-3",
+      clientMode: "desktop-continuous",
+    });
+    if (third.initialFrame?.payload.kind !== "snapshot") {
+      throw new Error("Expected sessions-index snapshot");
+    }
+    expect(third.initialFrame.payload.snapshot.sessions).toEqual([]);
   });
 
   it("旧宿主（无 index hooks）→ sessions-index 路径 no-op，conversation ingest 不受影响", () => {

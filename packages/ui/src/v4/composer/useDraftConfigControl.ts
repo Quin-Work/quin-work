@@ -99,6 +99,11 @@ export interface DraftConfigControl {
   handleDraftSelectModel: (modelProvider: string, model: string) => void;
   handleDraftSelectThought: (thought: string) => void;
   handleDraftSwitchMode: (mode: string) => void;
+  /** 预热身份就绪后观察所属草稿的新授权，不改变 Composer 的 root scope。 */
+  observeDraftPermissionGrant: (
+    sourceSessionId: string,
+    config: Partial<SessionConfigState>,
+  ) => void;
 }
 
 interface ComposerState {
@@ -106,7 +111,12 @@ interface ComposerState {
   workspaceKey: string;
   draft: V4ComposerDraft;
   initialization: "new-task" | "session" | "promotion";
-  observedConfig?: { permissionGrantId?: string; planTransitionId?: string };
+  observedConfig?: {
+    /** 观察来源：草稿态预热会话与正式会话身份不同，不能共用同一份关联。 */
+    sourceSessionId?: string;
+    permissionGrantId?: string;
+    planTransitionId?: string;
+  };
   promotedSessionId?: string;
 }
 
@@ -346,6 +356,35 @@ export function useDraftConfigControl(params: {
       }));
     },
     [updateComposerDraft],
+  );
+  // 草稿态没有正式会话身份：预热会话上报的授权只能按来源会话观察，且不写回
+  // 正式会话的 observedConfig 语义（那份观察以当前 session 的快照为基准）。
+  const observeDraftPermissionGrant = useCallback(
+    (sourceSessionId: string, config: Partial<SessionConfigState>) => {
+      // 已绑定正式会话、scope 已切换或首发已提升时，草稿不再接受预热会话的事实。
+      if (sessionId !== null || !isCurrentScope() || stateRef.current.promotedSessionId) return;
+      const previous = stateRef.current.observedConfig;
+      const permissionGrantId = config.permissionGrant?.interactionId;
+      if (
+        previous?.sourceSessionId === sourceSessionId &&
+        previous.permissionGrantId === permissionGrantId
+      )
+        return;
+      const next = { ...stateRef.current, observedConfig: { sourceSessionId, permissionGrantId } };
+      stateRef.current = next;
+      setStoredState(next);
+      // 草稿此前未观察授权，首发会携带旧 mode 撤销完全访问；只消费同一来源的新授权。
+      if (previous?.sourceSessionId !== sourceSessionId || !permissionGrantId) return;
+      const mode = submissionModeSchema.safeParse(config.mode);
+      if (!mode.success || mode.data === "plan") return;
+      logger.info("[v4-composer] 草稿同步完全访问授权", {
+        sourceSessionId,
+        permissionGrantId,
+        mode: mode.data,
+      });
+      updateComposerDraft((current) => ({ ...current, mode: mode.data }));
+    },
+    [sessionId, isCurrentScope, updateComposerDraft],
   );
   const captureAcceptedModelSelection = useCallback(
     (selection: ModelSelection, expectedSelection: ModelSelection = selection): (() => void) => {
@@ -601,6 +640,7 @@ export function useDraftConfigControl(params: {
     handleDraftSelectModel,
     handleDraftSelectThought,
     handleDraftSwitchMode,
+    observeDraftPermissionGrant,
   };
 }
 

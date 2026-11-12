@@ -9,15 +9,22 @@ import { describe, expect, it } from "vitest";
 //  1. 真实 node 子进程从 dist 产物加载子路径并核对导出面；
 //  2. staging 形态（只有 producer dist/ + package.json，无 node_modules）同样可加载。
 // The subpath export is ESM-only ("import" condition), so CJS require.resolve
-// cannot see it. Locate the pnpm-hoisted producer copy by walking up from this
+// cannot see it. Locate the pnpm-linked producer copy by walking up from this
 // test file to the workspace root.
+// 注意：producer 的包名是 `@quin/cua`（目录 node_modules/@quin/cua，链接到仓库的
+// packages/quin-cua），不是 `@quin/quin-cua`——按包名而不是源码目录名查找。
+const PRODUCER_PACKAGE_DIR = join("node_modules", "@quin", "cua");
 function findProducerPackageRoot(): string {
   let dir = import.meta.dirname;
   while (true) {
-    const candidate = join(dir, "node_modules", "@quin", "quin-cua", "package.json");
+    const candidate = join(dir, PRODUCER_PACKAGE_DIR, "package.json");
     if (existsSync(candidate)) return dirname(candidate);
     const parent = dirname(dir);
-    if (parent === dir) throw new Error("workspace root not found from " + import.meta.dirname);
+    if (parent === dir) {
+      throw new Error(
+        `producer package root not found from ${import.meta.dirname} (looked for ${PRODUCER_PACKAGE_DIR}/package.json)`,
+      );
+    }
     dir = parent;
   }
 }

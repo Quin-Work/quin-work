@@ -9,6 +9,7 @@ import {
   type SessionStorePort,
 } from "@quin/contracts";
 import { AgentRuntime } from "../src/runtime.js";
+import { selectExecutionErrorMessage } from "../src/errors/error-payload.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import {
   createTestModelFactory,
@@ -123,9 +124,15 @@ describe("未绑定模型的 Session 历史恢复", () => {
       },
       { eventStore: createTestSessionEventStore(), modelFactory: factory },
     );
-    await expect(runtime.executeTurn("not ready")).rejects.toThrow(
-      "Select a model before continuing",
+    // 现行契约：Turn 层把创建期失败统一包装成 wrapper 错误（turn.ts），
+    // 用户可见消息由错误载荷投影取非 wrapper 的根因帧，仍是可操作的选模提示。
+    const error: unknown = await runtime.executeTurn("not ready").then(
+      () => undefined,
+      (thrown: unknown) => thrown,
     );
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("Model creation failed");
+    expect(selectExecutionErrorMessage(error)).toBe("Select a model before continuing");
     expect(factory).not.toHaveBeenCalled();
     expect(runtime.getSessionModelSelection()).toBeUndefined();
   });

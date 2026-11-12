@@ -7,7 +7,7 @@ import type {
 import { relative } from "node:path";
 import { resolveWorkspacePath } from "../path-policy.js";
 import {
-  createReadFileStateKey,
+  createReadFileStatePathKey,
   findLatestReadFileState,
   normalizeReadFileStateMtimeMs,
 } from "../read-file-state.js";
@@ -155,7 +155,7 @@ async function backfillReadFileStateFromBash(input: BashReadFileStateEffectsInpu
           sizeBytes: read.revision?.sizeBytes ?? stat.revision?.sizeBytes ?? stat.sizeBytes,
         };
         readFileState.set(
-          createReadFileStateKey(resolvedPath, selected.offset ?? 1, selected.limit),
+          createReadFileStatePathKey(resolvedPath),
           entry,
         );
       } catch {

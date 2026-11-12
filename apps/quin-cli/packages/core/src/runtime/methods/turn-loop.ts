@@ -1,4 +1,5 @@
 import { getTurnTools } from "./turn-tool-visibility.js";
+import { ASK_USER_QUESTION_TOOL_NAME } from "@quin/contracts";
 import { buildToolSearchAnnouncement } from "../../tool/search/exposure.js";
 import { appendRuntimeAgentListing } from "../helpers/agent-listing.js";
 import {
@@ -134,6 +135,14 @@ export async function runRegularTurnLoop(
           state.turnRequestState.entries,
           this.getMode(),
           this.getPlanEnabled(),
+          // 子会话没有 ExitPlanMode，也不参与交互式五阶段流程：只发精简提醒。
+          this.config.taskType === "subagent_child"
+            ? {
+                askUserQuestionAvailable: tools.some(
+                  (tool) => tool.name === ASK_USER_QUESTION_TOOL_NAME,
+                ),
+              }
+            : undefined,
         );
     if (runtimeModeReminderBody) {
       commitTurnRequestEntries(this, state.turnRequestState, [

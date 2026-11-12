@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -17,7 +19,9 @@ describe("project Memory retrieval branch", () => {
 
   it("loads and seeds MEMORY.md only for the default-index branch", async () => {
     const memoryRoot = "/storage/memories/projects/project-0123456789abcdef/memory";
-    const indexPath = `${memoryRoot}/MEMORY.md`;
+    // 必须用 node:path 拼路径：runtime 内部同样走 join，Windows 下才是反斜杠，
+    // 否则夹具里的键与 runtime 读的路径对不上（会被当成文件缺失）。
+    const indexPath = join(memoryRoot, "MEMORY.md");
     const content = "- [Database policy](database-policy.md) — use the real database";
     const defaultFileSystem = new MemoryFileSystem({ [indexPath]: content });
     const defaultReadFileState = new Map();
@@ -54,7 +58,9 @@ describe("project Memory retrieval branch", () => {
     { content: "<!-- hidden top-level comment -->\n", name: "top-level-comment-only" },
   ])("does not seed read state for $name MEMORY.md", async ({ content }) => {
     const memoryRoot = "/storage/memories/projects/project-0123456789abcdef/memory";
-    const indexPath = `${memoryRoot}/MEMORY.md`;
+    // 必须用 node:path 拼路径：runtime 内部同样走 join，Windows 下才是反斜杠，
+    // 否则夹具里的键与 runtime 读的路径对不上（会被当成文件缺失）。
+    const indexPath = join(memoryRoot, "MEMORY.md");
     const fileSystem = new MemoryFileSystem({ [indexPath]: content });
     const readFileState = new Map();
     const runtime = {

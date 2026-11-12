@@ -59,6 +59,8 @@ describe("server remote target", () => {
     );
     expect(parseRemoteWorkspaceIdentity(identity)).toEqual({
       kind: "server",
+      // 身份串里的 server id 会回填到 sourceServerId，供远端资产归属判定使用。
+      sourceServerId: "studio-server-01",
       workspacePath: "/Users/dev/QuinProject",
     });
     expect(isRemoteWorkspaceIdentity(identity)).toBe(true);

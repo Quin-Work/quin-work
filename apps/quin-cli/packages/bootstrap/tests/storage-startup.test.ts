@@ -9,7 +9,7 @@ import { openProtocolStartupStorage } from "../src/quin-protocol/storage-startup
 
 const dirs: string[] = [];
 afterEach(async () => {
-  for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 describe("迁移前的 stdio 启动控制帧", () => {
   it("真实 Writable 回调完成前不执行 SQL；无账号/Provider 参数也能准备数据库", async () => {

@@ -36,8 +36,21 @@ export interface WebRemoteControlWorkspaceSwitcherApi {
   reconnectWorkspace?(workspaceKey: string): Promise<void>;
   startDraft?(
     workspaceKey: string,
-    options?: { mobileNavigationIntent?: WebRemoteControlMobileNavigationIntent },
+    options?: {
+      mobileNavigationIntent?: WebRemoteControlMobileNavigationIntent;
+      /** 目标 workspace 的草稿项目归属；`null` = 显式未归类，缺省沿用已记住的归属。 */
+      projectId?: string | null;
+    },
   ): Promise<void>;
+  /** 账号级设备导航由 Web 入口注入，不通过 workspace bridge/RPC 访问。 */
+  deviceNavigation?: {
+    deviceName?: string;
+    /** 目标电脑平台（darwin / win32 / linux），来自本机记住的设备记录，只用于展示图标。 */
+    devicePlatform?: string;
+    chooseOtherDevice(): void;
+  };
+  /** 手机端任务视图更新。 */
+  updateMobileTaskView?: (view: unknown) => void;
 }
 
 export interface RootProps {
@@ -53,6 +66,16 @@ export interface RootProps {
   initialWorkspaceIdentity?: string;
   /** 初始要打开的 task，从全局 task 列表进入时透传 */
   initialTaskId?: string;
+  /**
+   * 初始草稿的项目归属（手机端从项目行新建任务时由 bridge 入口带入）。
+   * `null` = 显式未归类，undefined = 沿用已持久化的导航作用域。
+   */
+  initialDraftProjectId?: string | null;
+  /**
+   * Composer 客户端命名空间：同一份 localStorage 可能服务多台设备（手机同源连多台桌面），
+   * 草稿归属作用域按它隔离。缺省 desktop。
+   */
+  composerClientNamespace?: string;
   /** Electron renderer 传 true，用于启用自绘标题栏 */
   isDesktop?: boolean;
   /** macOS 桌面端需要给红绿灯按钮预留安全区 */

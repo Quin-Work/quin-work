@@ -16,6 +16,8 @@ import { createServiceDescriptor } from "../descriptors.js";
  * provider 管理、state 生命周期、token 交换、凭据存储。
  */
 export interface IOAuthService {
+  /** 会话状态变化；Web 远控据此把登录态同步到 pairing 服务。 */
+  readonly onDidChangeSession?: import("@quin/rpc").Event<unknown>;
   /** 获取可用 provider 列表（仅返回 enabled=true） */
   getProviders(): Promise<OAuthProviderMeta[]>;
 

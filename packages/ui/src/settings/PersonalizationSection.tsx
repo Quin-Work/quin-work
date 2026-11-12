@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { IdentitySettingsSection } from "@/settings/IdentitySettingsSection.js";
+import { UserInstructionsSection } from "@/settings/UserInstructionsSection.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
 import {
@@ -77,6 +78,10 @@ export function PersonalizationSection(input: {
   readonly settingsPersona?: { assistantName?: string; userName?: string } | undefined;
   readonly outputStyleRef: string | undefined;
   readonly onOutputStyleRefChange: (next: string | undefined) => Promise<void>;
+  /** 用户级默认指令（~/.quin/AGENTS.md）的读写；缺省时不渲染编辑器。 */
+  readonly settingService?: Parameters<typeof UserInstructionsSection>[0]["settingService"];
+  /** 仅本地桌面可编辑用户指令：手机远控的服务集合可能归属远程 Source。 */
+  readonly isDesktop?: boolean;
 }) {
   const { intl } = useQuinIntl();
   const [prefs, setPrefs] = useState<PersonalizationPrefs>(() => readPrefs());
@@ -214,6 +219,27 @@ export function PersonalizationSection(input: {
           )}
         </CardContent>
       </Card>
+
+      {/* 用户级默认指令：唯一事实源是 ~/.quin/AGENTS.md，注入所有会话；
+          Quin 自有的回复风格 / 欢迎语 / 人设仍走本地偏好，两者共用同一页但互不覆盖。 */}
+      {input.settingService ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {intl.formatMessage({ id: "settings.personalization.title" })}
+            </CardTitle>
+            <CardDescription>
+              {intl.formatMessage({ id: "settings.personalization.description" })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <UserInstructionsSection
+              settingService={input.settingService}
+              isDesktop={input.isDesktop ?? false}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

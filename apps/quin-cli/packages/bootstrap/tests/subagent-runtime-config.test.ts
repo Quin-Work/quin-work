@@ -209,7 +209,7 @@ describe("subagent initialization source", () => {
         initial.resolve(hostConfig("INITIAL_PROFILE"));
         await (app ?? (await creating?.catch(() => undefined)))?.close?.();
         vi.restoreAllMocks();
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
       }
     },
   );
@@ -277,7 +277,7 @@ describe("subagent initialization source", () => {
     } finally {
       await app?.close?.();
       vi.restoreAllMocks();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -304,7 +304,7 @@ describe("subagent initialization source", () => {
     } finally {
       await app?.close?.();
       vi.restoreAllMocks();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

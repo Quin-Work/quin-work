@@ -54,7 +54,7 @@ describe("DB109：配置可失效，回滚和再升级的内容读取不可报�
     store?.close();
     store = undefined;
     db.close();
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   function seedMessage(id: string, extra: Record<string, unknown>) {

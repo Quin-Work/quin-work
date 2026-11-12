@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- 纯 re-export barrel：按模块分区逐行维护公开面，拆文件只会增加跳转成本。 */
 // Descriptors & collection (browser-safe)
 export { type ServiceDescriptor, createServiceDescriptor } from "./descriptors.js";
-export { ServiceCollection } from "./collection.js";
+export { ServiceCollection, type ServiceExposurePolicy } from "./collection.js";
 export {
   IModelSelectionService,
   IProviderSettingsService,
@@ -341,6 +341,11 @@ export type { IStorageService } from "./storage/contract.js";
 
 // 本机功能灰度面（闲时任务 / 动态工作流）：官方灰度开关下线后的替代口径，同样压进子 barrel 控行数。
 export * from "./features/index.js";
+
+// 数据同步：这里只导出契约，Node 实现走 services/node.ts（barrel 不能带入 node:fs）。
+export { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
+export { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
+export type { IDataSyncCategoryService } from "./data-sync/index.js";
 export {
   IClientScenesService,
   type ClientSceneConfig,
@@ -576,3 +581,29 @@ export {
   type SaveProjectInput,
   type VirtualProject,
 } from "./project-storage/contract.js";
+export {
+  ISourceServerManagementService,
+  type UpdateConnectionProfileInput,
+} from "./source-server-management/sourceServerManagement.js";
+export { ISourceServerWorkspaceService } from "./source-server-workspace/sourceServerWorkspace.js";
+
+// 项目 / 分组 / 目录导航：端口与 DTO；实现只在 Node 入口（node.ts）导出。
+export { IProjectService } from "./project/contract.js";
+export { ITaskGroupService } from "./task-groups/contract.js";
+export type {
+  TaskGroup,
+  TaskGroupColor,
+  TaskGroupStructure,
+  GroupTaskRef,
+  GroupNode,
+  MoveGroupNode,
+} from "./task-groups/contract.js";
+export { readProjectCatalog, projectSelectionId } from "./project-catalog/index.js";
+export type { ProjectCatalogPort, ProjectCatalogSnapshot } from "./project-catalog/contract.js";
+export { IRemoteProjectService } from "./remote-projects/contract.js";
+export type {
+  RemoteProjectHost,
+  RemoteProjectEntry,
+  RemoteProjectCache,
+  RemoteProjectDirectory,
+} from "./remote-projects/contract.js";

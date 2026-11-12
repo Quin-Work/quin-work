@@ -48,6 +48,18 @@ import {
   createTestProviderRegistry,
 } from "./helpers/registry-backed-test-app.js";
 
+/**
+ * stdout 只允许出现存储握手帧（startup/storagePath | storagePrepared | storageState）。
+ * 迁移日志、AI SDK 警告等任何非协议输出都算污染；空输出同样合法（失败发生在写帧之前）。
+ */
+function expectOnlyStorageHandshakeFrames(stdout: string): void {
+  for (const line of stdout.split("\n")) {
+    if (line.trim().length === 0) continue;
+    const frame = JSON.parse(line) as { method?: string };
+    expect(frame.method).toMatch(/^startup\/storage(Path|Prepared|State)$/);
+  }
+}
+
 describe("session persistence", () => {
   it("persists Highspeed metadata in the user message data", async () => {
     const store = createSqliteSessionStore({ dbPath: ":memory:" });
@@ -186,7 +198,7 @@ describe("session persistence", () => {
       await expect(readFile(rebuiltVideo.path)).resolves.toEqual(Buffer.from(videoBytes));
     } finally {
       sessionStore.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -323,7 +335,7 @@ describe("session persistence", () => {
     } finally {
       await app?.close?.();
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -399,7 +411,7 @@ describe("session persistence", () => {
     } finally {
       await app?.close?.();
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -496,7 +508,7 @@ describe("session persistence", () => {
     } finally {
       await app?.close?.();
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -675,7 +687,7 @@ describe("session persistence", () => {
       expect(firstRequest).not.toContain("Respond in zh-CN");
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -718,7 +730,7 @@ describe("session persistence", () => {
       expect(session?.version).toBe("9.8.7");
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -812,7 +824,7 @@ describe("session persistence", () => {
       });
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -942,11 +954,15 @@ describe("session persistence", () => {
       });
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
-  it("initializes the Bash shell snapshot before a goal-only first input persists the session", async () => {
+  // 用例在临时 PATH 里放一个 POSIX shell（zsh/bash）并断言被选中；Windows 只能解析到
+  // git-bash，执行位与 PATH 解析语义都不同，因此该语义无法在本平台表达。
+  it.skipIf(process.platform === "win32")(
+    "initializes the Bash shell snapshot before a goal-only first input persists the session",
+    async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "quin-bootstrap-goal-shell-"));
     const shellDir = join(tempRoot, "bin");
     const zshPath = join(shellDir, "zsh");
@@ -997,7 +1013,7 @@ describe("session persistence", () => {
       });
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1083,7 +1099,7 @@ describe("session persistence", () => {
       });
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1156,7 +1172,7 @@ describe("session persistence", () => {
       }
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1228,11 +1244,15 @@ describe("session persistence", () => {
       );
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
-  it("initializes the Bash shell snapshot before direct expert workflow child sessions", async () => {
+  // 用例在临时 PATH 里放一个 POSIX shell（zsh/bash）并断言被选中；Windows 只能解析到
+  // git-bash，执行位与 PATH 解析语义都不同，因此该语义无法在本平台表达。
+  it.skipIf(process.platform === "win32")(
+    "initializes the Bash shell snapshot before direct expert workflow child sessions",
+    async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "quin-bootstrap-workflow-shell-"));
     const configPath = join(tempRoot, "config.json");
     const shellDir = join(tempRoot, "bin");
@@ -1306,7 +1326,7 @@ describe("session persistence", () => {
       expect(providerText).not.toContain("- Shell: fish");
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1389,7 +1409,7 @@ describe("session persistence", () => {
         status: "completed",
       });
     } finally {
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1408,7 +1428,7 @@ describe("session persistence", () => {
       expect(latest).toBeNull();
       expect((await stat(dbPath)).isFile()).toBe(true);
     } finally {
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1441,7 +1461,7 @@ describe("session persistence", () => {
         }),
       ).rejects.toThrow(/SQLite migration checksum mismatch for 0001_base_session_store/);
     } finally {
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1474,9 +1494,9 @@ describe("session persistence", () => {
           output,
         }),
       ).rejects.toThrow(/SQLite migration checksum mismatch for 0001_base_session_store/);
-      expect(output.output()).toBe("");
+      expectOnlyStorageHandshakeFrames(output.output());
     } finally {
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1509,9 +1529,9 @@ describe("session persistence", () => {
 
       expect(startupCompletedIndex).toBeGreaterThanOrEqual(0);
       expect(retentionScheduledIndex).toBeGreaterThan(startupCompletedIndex);
-      expect(output.output()).toBe("");
+      expectOnlyStorageHandshakeFrames(output.output());
     } finally {
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1544,12 +1564,12 @@ describe("session persistence", () => {
         });
       }
 
-      expect(output.output()).toBe("");
+      expectOnlyStorageHandshakeFrames(output.output());
       const logEntries = await readLogEntries(logDir);
       expect(logEntries.some((entry) => entry.event === "model.sdk.warning")).toBe(true);
     } finally {
       (globalThis as AiSdkWarningGlobal).AI_SDK_LOG_WARNINGS = originalWarningLogger;
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1618,7 +1638,7 @@ describe("session persistence", () => {
       expect(capturedMetaUser).toContain("project-rule-314");
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1743,7 +1763,7 @@ describe("session persistence", () => {
       expect(toolResultPayload.result.truncated).toBe(true);
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1874,7 +1894,7 @@ describe("session persistence", () => {
       expect(uniqueContextValues(persistedPartEntries, "partId").size).toBe(counts.parts);
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1946,7 +1966,7 @@ describe("session persistence", () => {
       expect(liveEventTypes).toHaveLength(firstEventCount);
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2007,7 +2027,7 @@ describe("session persistence", () => {
       ]);
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2078,7 +2098,7 @@ describe("session persistence", () => {
       expect(liveEventTypes).toContain(SessionEventType.TurnSteerQueued);
       expect(liveEventTypes).not.toContain(SessionEventType.TurnSteerDrained);
     } finally {
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2150,7 +2170,7 @@ describe("session persistence", () => {
       await pendingTurn;
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2260,8 +2280,8 @@ describe("session persistence", () => {
       expect(cliOverrideApp.runtime.getPlanEnabled()).toBe(true);
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
-      await rm(otherRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(otherRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2335,7 +2355,7 @@ describe("session persistence", () => {
       await resumedApp.close?.();
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2399,7 +2419,16 @@ describe("session persistence", () => {
       const storedMessages = await store.messages({ sessionID: sessionId });
 
       expect(result.response).toBe("second answer");
-      expect(storedMessages).toHaveLength(4);
+      // 首轮会额外落一条 Agent 工具目录的 user 消息（子代理清单注入），其余是两轮问答。
+      expect(storedMessages.map((message) => message.info.role)).toEqual([
+        "user",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+      ]);
+      // resume 后 prompt 布局：3 段 system（身份 / Harness / Environment 段） + 3 条
+      // system-reminder 注入（技能目录、子代理清单等） + 两轮问答。
       expect(capturedMessages.map((message) => message.role)).toEqual([
         "system",
         "system",
@@ -2407,23 +2436,22 @@ describe("session persistence", () => {
         "user",
         "user",
         "user",
+        "user",
         "assistant",
         "user",
       ]);
-      expect(capturedMessages.map((message) => message.content)).toEqual([
-        expect.stringContaining("You are Quin Work"),
-        // 修复原因：resume 使用现行 static # Harness + dynamic # Environment prompt 布局。
-        expect.stringContaining("# Harness"),
-        expect.stringContaining("# Environment"),
-        expect.stringContaining("The following skills are available"),
-        expect.stringContaining("<system-reminder>"),
+      expect(
+        capturedMessages.filter((message) => message.content.includes("<system-reminder>")),
+      ).not.toHaveLength(0);
+      expect(capturedMessages[0]?.content).toContain("You are Quin");
+      expect(capturedMessages.slice(-3).map((message) => message.content)).toEqual([
         "first prompt",
         "first answer",
         "second prompt",
       ]);
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2491,31 +2519,47 @@ describe("session persistence", () => {
       });
       const result = await secondApp.submitPrompt("second prompt");
 
-      expect(resume.messageCount).toBe(2);
-      expect(resume.appliedMessageCount).toBe(2);
+      // 首轮会额外落一条 Agent 工具目录的 user 消息（子代理清单注入）。
+      expect(resume.messageCount).toBe(3);
+      expect(resume.appliedMessageCount).toBe(3);
       expect(result.response).toBe("second answer");
       // 冷恢复会先补齐持久标题事件，再发布 SessionResumed。
       expect(liveEventTypes).toEqual([
         SessionEventType.SessionTitleUpdated,
         SessionEventType.SessionResumed,
       ]);
-      expect(capturedMessages.map((message) => message.content)).toEqual([
-        expect.stringContaining("You are Quin Work"),
-        expect.stringContaining("# Harness"),
-        expect.stringContaining("# Communicating with the user"),
-        expect.stringContaining("The following skills are available"),
-        expect.stringContaining("<system-reminder>"),
+      // resume 后 prompt 布局：3 段 system + 4 条 system-reminder 注入 + 两轮问答。
+      expect(capturedMessages.map((message) => message.role)).toEqual([
+        "system",
+        "system",
+        "system",
+        "user",
+        "user",
+        "user",
+        "user",
+        "assistant",
+        "user",
+      ]);
+      expect(capturedMessages[0]?.content).toContain("You are Quin");
+      expect(
+        capturedMessages.filter((message) => message.content.includes("<system-reminder>")),
+      ).not.toHaveLength(0);
+      expect(capturedMessages.slice(-3).map((message) => message.content)).toEqual([
         "first prompt",
         "first answer",
         "second prompt",
       ]);
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
-  it("initializes the Bash shell snapshot before direct app prompt submission", async () => {
+  // 用例在临时 PATH 里放一个 POSIX shell（zsh/bash）并断言被选中；Windows 只能解析到
+  // git-bash，执行位与 PATH 解析语义都不同，因此该语义无法在本平台表达。
+  it.skipIf(process.platform === "win32")(
+    "initializes the Bash shell snapshot before direct app prompt submission",
+    async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "quin-direct-shell-snapshot-"));
     const shellDir = join(tempRoot, "bin");
     const zshPath = join(shellDir, "zsh");
@@ -2560,11 +2604,15 @@ describe("session persistence", () => {
       expect(providerText).not.toContain("- Shell: fish");
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
-  it("initializes a direct app resume fallback before explicit hydration", async () => {
+  // 用例在临时 PATH 里放一个 POSIX shell（zsh/bash）并断言被选中；Windows 只能解析到
+  // git-bash，执行位与 PATH 解析语义都不同，因此该语义无法在本平台表达。
+  it.skipIf(process.platform === "win32")(
+    "initializes a direct app resume fallback before explicit hydration",
+    async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "quin-direct-resume-shell-snapshot-"));
     const oldShellDir = join(tempRoot, "old-bin");
     const newShellDir = join(tempRoot, "new-bin");
@@ -2646,7 +2694,7 @@ describe("session persistence", () => {
       expect(providerText).not.toContain("The Bash tool shell is fish.");
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2717,7 +2765,7 @@ describe("session persistence", () => {
       ]);
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2822,7 +2870,7 @@ describe("session persistence", () => {
       expect(dynamicSystem).not.toContain("def456 second commit");
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -2840,19 +2888,25 @@ async function createProtocolProviderEnv(root: string): Promise<Record<string, s
   const quinBuiltinFilePath = join(root, "quin-builtin.json");
   const personalFilePath = join(root, "provider-personal.json");
   const emptyBuiltinRelease = JSON.stringify({
-    // 此处测试启动/存储顺序，不测试旧版 Release 迁移；使用当前正式结构。
-    schemaVersion: 3,
+    // 此处测试启动/存储顺序，不测试旧版 Release 迁移；使用当前正式结构
+    // （Release v1：规则按种类分桶，providerConfigRules / modelConfigRules 各自独立）。
+    schemaVersion: 1,
     revision: 1,
     config: {
-      providers: {},
-      providerTemplates: {},
-      modelConfigRules: { matchRules: [], templateModelRules: [], providerModelRules: [] },
+      providerConfigRules: { providerRules: [], templateRules: [] },
+      modelConfigRules: {
+        modelRules: [],
+        modelApiRules: [],
+        providerSiteRules: [],
+        templateModelRules: [],
+        builtinProviderModelRules: [],
+      },
     },
   });
+  // Personal Config 走 provisioning envelope：规则按种类分桶，没有 legacy 顶层 providers。
   const emptyPersonalConfig = JSON.stringify({
-    schemaVersion: 1,
-    providers: {},
-    modelConfigRules: [],
+    providerConfigRules: { providerRules: [] },
+    modelConfigRules: { providerModelRules: [], manualProviderModelRules: [] },
   });
   await Promise.all([
     writeFile(quinBuiltinFilePath, emptyBuiltinRelease),

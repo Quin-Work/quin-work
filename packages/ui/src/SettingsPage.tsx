@@ -1,5 +1,7 @@
 /* oxlint-disable eslint(max-lines) */
 import { Rocket, type LucideIcon } from "lucide-react";
+import { useSourceServerManagementSnapshot } from "@/hooks/useSourceServerManagementSnapshot.js";
+import { DataSyncSection } from "@/data-sync/index.js";
 import { useStore } from "zustand";
 import {
   marketingNavigation,
@@ -59,6 +61,7 @@ import { PluginsSection } from "@/settings/PluginsSection.js";
 import { HooksSection } from "@/settings/HooksSection.js";
 import { WorkspaceFileSearchSection } from "@/settings/WorkspaceFileSearchSection.js";
 import { EvolutionSettingsSection } from "@/settings/EvolutionSettingsSection.js";
+import { SourceServerManagementPanel } from "@/settings/SourceServerManagementPanel.js";
 import { PersonalizationSection } from "@/settings/PersonalizationSection.js";
 import { MemorySettingsSection } from "@/settings/MemorySettingsSection.js";
 import { HostFactsSection } from "@/settings/HostFactsSection.js";
@@ -93,6 +96,7 @@ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
 import { useSelectDirectory } from "@/hooks/usePlatform.js";
 import { ServiceProvider, useServices } from "@/hooks/useServices.js";
+import { useRemoteConnectionDialogStore } from "@/store/remoteConnectionDialogStore.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import type { CreateTaskRequest } from "@/app-shell/types.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
@@ -160,6 +164,7 @@ export function SettingsPage({
   onCreateTask,
   onOpenWorkspace,
   allowOpenWorkspace = true,
+  onOpenRemoteWorkspace,
 }: {
   isDesktop?: boolean;
   isWindowsDesktop?: boolean;
@@ -173,6 +178,8 @@ export function SettingsPage({
   onCreateTask?: (request?: CreateTaskRequest) => void;
   onOpenWorkspace?: () => void;
   allowOpenWorkspace?: boolean;
+  /** 从设置页发起新建远程连接（打开全局连接对话框）。 */
+  onOpenRemoteWorkspace?: () => void;
   onLogin?: () => void;
   onLogout?: () => void;
   user?: UserInfo | null;
@@ -366,6 +373,12 @@ export function SettingsPage({
   const services = useServices();
   const onboardingRecordService = services.onboardingRecordService;
   const localHostServices = useBaseWorkspaceServices();
+
+  // 数据同步分区需要设备管理快照：只在进入该分区时拉取，避免设置页一打开就打满 RPC。
+  const dataSyncManagementSnapshot = useSourceServerManagementSnapshot(
+    localHostServices.sourceServerManagementService,
+    { enabled: activeSection === "dataSync" },
+  );
   // 可选的插件人设（FR-19.18）：hook 里会初始化插件清单（只读启用中的插件）。
   const availableOutputStyles = usePluginOutputStyles({ enabled: activeSection === "general" });
 
@@ -1108,6 +1121,46 @@ export function SettingsPage({
                           />
                         ) : null}
                         {activeSection === "general" ? <HostFactsSection /> : null}
+                        {activeSection === "dataSync" &&
+                        localHostServices.sourceServerManagementService ? (
+                          <DataSyncSection
+                            snapshot={dataSyncManagementSnapshot.snapshot}
+                            sourceServices={localHostServices}
+                            deviceSyncStateService={localHostServices.deviceSyncStateService}
+                            requestSourceSettingsAttachment={
+                              platform.requestSourceSettingsAttachment
+                            }
+                            onOpenRemoteConnection={() =>
+                              useRemoteConnectionDialogStore
+                                .getState()
+                                .requestOpen("device-management")
+                            }
+                            onOpenMigration={() => setActiveSection("migration")}
+                          />
+                        ) : null}
+                        {activeSection === "remoteDevices" && localHostServices.sourceServerManagementService ? (
+                          <SourceServerManagementPanel
+                            management={localHostServices.sourceServerManagementService}
+                            onCreateConnection={() =>
+                              useRemoteConnectionDialogStore.getState().requestOpen("device-management")
+                            }
+                            // 上游在没有 remoteWorkspaceController 时同样走「打开设备管理弹窗并预选 profile」；
+                            // Quin 也没有该 controller，因此复用同一个弹窗入口。
+                            onConnectProfile={(profileId) =>
+                              useRemoteConnectionDialogStore
+                                .getState()
+                                .requestOpen({ completion: "device-management", preferredProfileId: profileId })
+                            }
+                            onDisconnectSource={async (sourceServerId) => {
+                              await localHostServices.sourceServerManagementService?.disconnectSource(
+                                sourceServerId,
+                              );
+                            }}
+                            workspaceTabs={workspaceTabs}
+                            settings={sharedSettings ?? null}
+                            onUpdateSettings={updateSharedSettings}
+                          />
+                        ) : null}
                         {activeSection === "general" ? (
                           <GeneralSectionHeader localePreference={localePreference} />
                         ) : null}
@@ -1256,6 +1309,8 @@ export function SettingsPage({
                         ) : activeSection === "personalization" ? (
                           <PersonalizationSection
                             identityService={localHostServices.identityService}
+                            settingService={localHostServices.settingService}
+                            isDesktop={isDesktop}
                             pluginOutputStyles={availableOutputStyles}
                             settingsPersona={sharedSettings?.persona}
                             outputStyleRef={sharedSettings?.outputStyleRef}

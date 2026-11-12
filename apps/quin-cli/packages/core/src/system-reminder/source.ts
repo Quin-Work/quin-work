@@ -57,6 +57,8 @@ export const SYSTEM_REMINDER_PER_REQUEST_SOURCES = [
   "model_anomaly",
   "prompt_attachment",
   "diagnostics",
+  // Read 部分视图提示：紧跟在该批 tool result 之后投影，不进 tool_result。
+  "read_truncation_notice",
 ] as const;
 
 export type SystemReminderPrefixSource = (typeof SYSTEM_REMINDER_PREFIX_SOURCES)[number];
@@ -103,6 +105,12 @@ const SYSTEM_REMINDER_DESCRIPTORS: Record<SystemReminderSource, DescriptorShape>
   ),
   agent_listing_delta: descriptor("current_turn", "resume_history", true, "sr.agent_listing_delta"),
   incoming_message: descriptor("mid_turn_event", "mid_turn_event", true, "sr.incoming_message"),
+  read_truncation_notice: descriptor(
+    "current_turn",
+    "resume_history",
+    true,
+    "sr.read_truncation_notice",
+  ),
   bot_topic_context: descriptor(
     "history_continuity",
     "resume_history",

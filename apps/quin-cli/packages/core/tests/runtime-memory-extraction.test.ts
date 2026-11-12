@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { join } from "node:path";
 import {
   createPartId,
   createSessionId,
@@ -18,7 +19,7 @@ import {
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
 import { createTestModelSelection } from "./test-model-selection.js";
 import { resolveProjectMemoryRoot } from "../src/memory/project-root.js";
-import { createReadFileStateKey } from "../src/tool/read-file-state.js";
+import { createReadFileStatePathKey } from "../src/tool/read-file-state.js";
 import { createToolRegistry, type ToolRegistry } from "../src/tool/registry.js";
 import { MemoryFileSystem } from "./memory-test-utils.js";
 import { createTestImageArtifactStore } from "./test-image-artifact-store.js";
@@ -138,9 +139,13 @@ describe("AgentRuntime background Memory extraction", () => {
     const extractionRequests: ModelRequest[] = [];
     let extractionContext: ModelInvocationContext | undefined;
     let headerRefreshCount = 0;
+    let mainRequestToolNames: string[] = [];
     const runtime = createExtractionRuntime({
       async generateText(request, observation) {
-        if (!isExtractionRequest(request)) return textResult(request, "main answer");
+        if (!isExtractionRequest(request)) {
+          mainRequestToolNames = request.tools?.map((tool) => tool.name) ?? [];
+          return textResult(request, "main answer");
+        }
         extractionRequests.push(request);
         extractionContext = observation.invocationContext;
         await observation.invocationContext?.refreshRuntimeHeadersBeforeAttempt?.({
@@ -165,12 +170,10 @@ describe("AgentRuntime background Memory extraction", () => {
     expect(requestText).toContain("remember this durable project preference");
     expect(requestText).toContain("main answer");
     expect(requestText).toContain(EXTRACTION_PROMPT_MARKER);
-    expect(request.tools?.map((tool) => tool.name)).toEqual(
-      runtime
-        .getTools()
-        .map((tool) => tool.name)
-        .filter((name) => name !== "WebSearch"),
-    );
+    // 现行契约：Extraction 冻结的是 Main 这一轮真正发给 provider 的工具目录
+    //（按 Turn 活跃模型投影）。模型无关的 runtime.getTools() 是另一套视图，
+    // 会额外保留 ToolSearch / DeferredToolCall，不能作为期望值。
+    expect(request.tools?.map((tool) => tool.name)).toEqual(mainRequestToolNames);
     expect(headerRefreshCount).toBe(1);
 
     extractionResponse.resolve(textResult(request, "Nothing to save."));
@@ -500,7 +503,9 @@ describe("AgentRuntime background Memory extraction", () => {
       cliStorageRoot: CLI_STORAGE_ROOT,
       workspacePath: WORKSPACE_PATH,
     });
-    const memoryPath = `${memoryRoot}/fact.md`;
+    // 文件系统与 read-state 都必须用 node:path 拼路径：Edit 执行边界会先把路径归一化
+    //（Windows 下是反斜杠），用字符串拼接的 "/" 会指向另一把键、被判成文件不存在。
+    const memoryPath = join(memoryRoot, "fact.md");
     const fileSystemPort = new MemoryFileSystem({ [memoryPath]: "old fact" });
     const toolRegistry = createToolRegistry();
     let extractionTurn = 0;
@@ -532,7 +537,7 @@ describe("AgentRuntime background Memory extraction", () => {
         return textResult(request, "Nothing to save.");
       },
     });
-    (runtime as any).readFileState.set(createReadFileStateKey(memoryPath, 1, undefined), {
+    (runtime as any).readFileState.set(createReadFileStatePathKey(memoryPath), {
       path: memoryPath,
       content: "old fact",
       isPartialView: false,

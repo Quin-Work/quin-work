@@ -43,7 +43,11 @@ describe("Provider built-in logo assets", () => {
     expect(manifest.logos.map((logo) => logo.file).sort()).toEqual([
       "logo-bigmodel.svg",
       "model-provider-openrouter-light.svg",
+      "model-provider-siliconflow.png",
       "model-provider-start-plan.png",
+      "model-provider-stepfun.png",
+      "model-provider-tencent-cloud.png",
+      "model-provider-volcengine.png",
       "model-provider-xiaomi-mimo.png",
     ]);
   });

@@ -9,7 +9,7 @@ import type {
   CommandResult,
 } from "@quin/shared/quin-protocol-v4";
 import { isHighspeedProviderId } from "@quin/shared";
-import { createModelExecutionContext } from "../../../quin-protocol/model-execution.js";
+import { createModelExecutionContext } from "../model-execution.js";
 import { mapAttachmentRefsToTurnAttachments } from "../attachment-refs.js";
 import { inputIntentMetadataFromQueueItem } from "../input-intent.js";
 import { startPromptTurn } from "../prompt-turn.js";

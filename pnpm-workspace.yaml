@@ -11,9 +11,14 @@ overrides:
   react-dom: 19.2.7
   "@lobehub/ui": "-"
   antd: "-"
+  # Electron 44：@electron/rebuild 自带的 node-abi 4.28 不认识 ABI 149；
+  # electron-to-chromium 1.5.336 查 44.7.0 得 undefined（builder 用来算 Chromium 目标）。
+  "@electron/rebuild>node-abi": "4.37.0"
+  "electron-to-chromium": "1.5.452"
 patchedDependencies:
   "@ai-sdk/anthropic@3.0.81": patches/@ai-sdk__anthropic@3.0.81.patch
   "@ai-sdk/openai-compatible@2.0.60": patches/@ai-sdk__openai-compatible@2.0.60.patch
+  "@extend-ai/react-xlsx@0.16.0": patches/@extend-ai__react-xlsx@0.16.0.patch
   vitest@4.1.7: patches/vitest@4.1.7.patch
   wdio-electron-service@9.2.1: patches/wdio-electron-service@9.2.1.patch
 supportedArchitectures:

@@ -35,6 +35,12 @@ export const hostCapabilitiesSchema = z.object({
    * `state.updated`，并且先经 `clampWorkflowRunsForLegacy` 裁到旧界。
    */
   workflowRunDeltas: z.boolean().optional(),
+  /** 本端先发历史再发实时增量；缺失等价于 false。 */
+  historyFirst: z.boolean().optional(),
+  /** 本端开启 `v4/conversation/inputPrediction`；缺失等价于 false。 */
+  inputPrediction: z.boolean().optional(),
+  /** 本端支持 rowsRange 的 `residency: "resident-only"`；缺失等价于 false。 */
+  residentRowsRange: z.boolean().optional(),
 });
 export type HostCapabilities = z.infer<typeof hostCapabilitiesSchema>;
 
@@ -445,6 +451,16 @@ export const v4ConversationSubscribeParamsSchema = subscribeParamsSchema.extend(
    * 不是某一次订阅可以自选的口味。缺席 = 按旧消费者处理（整键 patch + 旧界裁剪）。
    */
   workflowRunDeltas: z.boolean().optional(),
+  /** 本端先发历史再发实时增量；缺失等价于 false。 */
+  historyFirst: z.boolean().optional(),
+  /** 本端开启 `v4/conversation/inputPrediction`；缺失等价于 false。 */
+  inputPrediction: z.boolean().optional(),
+  /** 本端支持 rowsRange 的 `residency: "resident-only"`；缺失等价于 false。 */
+  residentRowsRange: z.boolean().optional(),
+  /** cold resume 时一并恢复的附加目录（与 workspace 同级，不改变归属）。 */
+  additionalDirectories: z.array(z.string().min(1)).optional(),
+  /** 重试某个已失败的 runtime 初始化 attempt；只用于显式重试，不参与常规恢复。 */
+  retryInitialization: z.string().min(1).optional(),
 });
 export type V4ConversationSubscribeParams = z.infer<typeof v4ConversationSubscribeParamsSchema>;
 
@@ -526,6 +542,11 @@ export const v4ConversationRowsRangeParamsSchema = z.object({
   // 取 rowId < beforeRowId 的行；缺省 = 从当前尾部向前。
   beforeRowId: z.number().optional(),
   limit: z.number().min(1).max(PROTOCOL_V4_LIMITS.rowsRangeMaxLimit),
+  /**
+   * 手机预加载只读热会话：会话不在内存就报 proto.sessionNotResident，不冷恢复、不重建投影；
+   * Host 同时只复用已运行的工作区 CLI，不为它拉起进程。缺省 = 现有行为（按需冷恢复）。
+   */
+  residency: z.literal("resident-only").optional(),
 });
 export type V4ConversationRowsRangeParams = z.infer<typeof v4ConversationRowsRangeParamsSchema>;
 

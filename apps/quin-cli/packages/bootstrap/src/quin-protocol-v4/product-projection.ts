@@ -529,6 +529,20 @@ export class ProductProjection {
     return this.droppedContentStreamEventCount;
   }
 
+  /** 生命周期状态独立于 run phase；更新必须推进水位，避免旧 base 漏掉门禁。 */
+  setRuntimeInitialization(
+    state: NonNullable<ConversationSnapshot["runtimeInitialization"]>,
+    minimumSeq = this.snapshot.seq + 1,
+    minimumRevision = this.snapshot.revision + 1,
+  ): void {
+    this.snapshot = {
+      ...this.snapshot,
+      runtimeInitialization: state,
+      seq: Math.max(this.snapshot.seq, minimumSeq),
+      revision: Math.max(this.snapshot.revision, minimumRevision),
+    };
+  }
+
   getNormalizationDiagnostics(): readonly ConversationNormalizationDiagnostic[] {
     return this.normalizationDiagnostics;
   }

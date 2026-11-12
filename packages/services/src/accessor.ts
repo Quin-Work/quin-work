@@ -101,6 +101,20 @@ export interface IServiceAccessor {
   readonly quinSessionService: IQuinSessionService;
   // CUA 是 opt-in 内测特性：local macOS host 提供，远端 等 host 没有。可选避免连锁必填。
   readonly cuaPermissionService?: ICuaPermissionService;
+  /** R3：Source Server 设备管理；非独立 Server 宿主不提供。 */
+  readonly sourceServerManagementService?: import("#src/source-server-management/sourceServerManagement.js").ISourceServerManagementService;
+  /** Source Server 端 workspace 身份解析；本地 Host 也注册一份以保持合同一致。 */
+  readonly sourceServerWorkspaceService?: import("#src/source-server-workspace/sourceServerWorkspace.js").ISourceServerWorkspaceService;
+  /** R3：本 Host 权威项目服务（项目树、目录分配、会话准备）。 */
+  readonly projectService?: import("./project/contract.js").IProjectService;
+  /** R3：远端项目（Source 设备）目录与缓存。 */
+  readonly remoteProjectService?: import("./remote-projects/contract.js").IRemoteProjectService;
+  /** 数据同步：设备配置下发进度（可选，非设备宿主不提供）。 */
+  readonly providerProvisioningStatusService?: import("#src/provider-provisioning-status/contract.js").IProviderProvisioningStatusService;
+  /** 数据同步：设备级同步状态（上次推送结果）。 */
+  readonly deviceSyncStateService?: import("#src/data-sync/contract.js").IDeviceSyncStateService;
+  /** 数据同步：用户配置面（技能/MCP/插件/命令/hooks）。 */
+  readonly userConfigSyncService?: import("#src/data-sync/contract.js").IUserConfigSyncService;
   readonly conversationShareService: IConversationShareService;
   readonly botsService: IBotsService;
   readonly fileWatcherService: IFileWatcherService;

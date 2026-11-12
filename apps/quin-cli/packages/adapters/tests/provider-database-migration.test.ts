@@ -84,11 +84,28 @@ describe("DB109 会话库正式数据迁移", () => {
       .sort();
     expect(allTables).toEqual([...unrelated, "session", "session_entry", "message", "part"].sort());
     expect(allTables).toHaveLength(22);
-    const before = unrelated.map((table) => db.prepare(`SELECT * FROM ${table}`).all());
+    // 0023/0024 会给 model_usage / tool_usage 追加成本与用量列（旧行取 null）——那属于
+    // 「表结构随迁移演进」，不是「迁移改写了这些表的行」。因此快照只投影迁移前已存在的列。
+    const columnsByTable = new Map(
+      unrelated.map((table) => [
+        table,
+        (db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map(
+          (column) => column.name,
+        ),
+      ]),
+    );
+    const snapshotUnrelated = () =>
+      unrelated.map((table) => {
+        const projection = (columnsByTable.get(table) ?? [])
+          .map((column) => `"${column}"`)
+          .join(", ");
+        return db.prepare(`SELECT ${projection} FROM ${table}`).all();
+      });
+    const before = snapshotUnrelated();
     const ledger = db.prepare("SELECT * FROM schema_migration ORDER BY id").all();
     entry({ providerId: legacyProvider, modelId: "GLM-5.3" });
     store = createSqliteSessionStore({ dbPath: path });
-    expect(unrelated.map((table) => db.prepare(`SELECT * FROM ${table}`).all())).toEqual(before);
+    expect(snapshotUnrelated()).toEqual(before);
     expect(
       db.prepare("SELECT * FROM schema_migration WHERE id<? ORDER BY id").all(migrationId),
     ).toEqual(ledger);
@@ -153,10 +170,20 @@ describe("DB109 会话库正式数据迁移", () => {
         "INSERT INTO part(id,message_id,session_id,time_created,time_updated,data,sequence) VALUES(?,?,?,?,?,?,?)",
       ).run(part.id, "assistant", sessionID, 11, 12, JSON.stringify(part.value), index);
     }
-    const sessionBefore = db.prepare("SELECT * FROM session").get();
+    // 0025 会给 session 追加 time_deleted 列：快照只投影迁移前已存在的列，
+    // 比对的是「迁移没改写既有会话行」，而不是表结构没变。
+    const sessionColumns = (db.prepare("PRAGMA table_info(session)").all() as Array<{
+      name: string;
+    }>).map((column) => column.name);
+    const readSession = () =>
+      db
+        .prepare(`SELECT ${sessionColumns.map((column) => `"${column}"`).join(", ")} FROM session`)
+        .get();
+    const sessionBefore = readSession();
     store = createSqliteSessionStore({ dbPath: path });
     expect(store.debugMigrationIds()).toContain(migrationId);
-    expect(store.debugMigrationIds().at(-1)).toBe("0022_backfilled_session_reasoning");
+    // 打开库会跑完全部账本迁移，顶点是当前最后一条（0025 会话软删除）。
+    expect(store.debugMigrationIds().at(-1)).toBe(SQLITE_MIGRATIONS.at(-1)?.id);
     expect(raw("session_entry", "selection")).toEqual({
       ...oldEntry,
       modelSelection: currentSelection,
@@ -178,7 +205,7 @@ describe("DB109 会话库正式数据迁移", () => {
       modelSelection: historicalSelection,
     });
     expect(raw("part", "body")).toEqual(parts[0]!.value);
-    expect(db.prepare("SELECT * FROM session").get()).toEqual(sessionBefore);
+    expect(readSession()).toEqual(sessionBefore);
     const history = await store.messages({ sessionID });
     expect(history[0]?.info).not.toHaveProperty("model");
     expect(history[1]?.info).not.toHaveProperty("providerID");

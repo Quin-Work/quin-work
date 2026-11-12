@@ -290,6 +290,19 @@ export class ConversationTopicPublisher {
     return this.projection.getSnapshot();
   }
 
+  /**
+   * 生命周期初始化状态变更。
+   *
+   * Quin 的 publisher 没有上游的 delta 追加通道：状态更新后由既有快照通道带到订阅者，
+   * 生命周期通知本身走 gateway 的 onChange → notify，不依赖这里广播。
+   */
+  setRuntimeInitialization(
+    state: NonNullable<ConversationSnapshot["runtimeInitialization"]>,
+  ): void {
+    this.projection.setRuntimeInitialization(state);
+    this.wireSnapshotBytesUpperBound = this.measureWireSnapshotBytes(this.getWireSnapshot());
+  }
+
   /** 测试/闸门共用的 logical TopicFrame 字节口径（不是裸 snapshot 大小）。 */
   getWireSnapshotLogicalBytes(): number {
     return this.measureWireSnapshotBytes(this.getWireSnapshot());

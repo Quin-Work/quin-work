@@ -255,6 +255,7 @@ function getFailureDescription(
     case "unexpected-error":
       return formatMessage({ id: "webRemoteControl.failure.unexpectedError" });
   }
+  return null;
 }
 
 export const WebRemoteControlDialog = memo(function WebRemoteControlDialogComponent({
@@ -720,9 +721,10 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
                     data-testid="web-remote-control-connection-card"
                     className="mb-3 rounded-lg bg-surface px-3 py-2"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex min-w-0 items-center gap-2">
+                    {/* 与侧栏那份弹窗同一条约束：文本块保底宽度，按钮成组并允许整组换行。 */}
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                      <div className="min-w-[min(100%,15rem)] flex-1 space-y-1">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <div className="text-ui-base font-medium text-foreground">
                             {statusLabel}
                           </div>
@@ -737,21 +739,23 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
                           {statusDetail}
                         </div>
                       </div>
-                      {loading ? (
-                        <LoaderCircle className="size-4 animate-spin text-foreground-subtle" />
-                      ) : (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="default"
-                          className="shrink-0 gap-2 enabled:cursor-pointer"
-                          onClick={() => void handleStop()}
-                          disabled={status.status === "idle"}
-                        >
-                          <Unplug className="size-3.5" />
-                          {intl.formatMessage({ id: "webRemoteControl.stop" })}
-                        </Button>
-                      )}
+                      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                        {loading ? (
+                          <LoaderCircle className="size-4 animate-spin text-foreground-subtle" />
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="default"
+                            className="shrink-0 gap-2 whitespace-nowrap enabled:cursor-pointer"
+                            onClick={() => void handleStop()}
+                            disabled={status.status === "idle"}
+                          >
+                            <Unplug className="size-3.5" />
+                            {intl.formatMessage({ id: "webRemoteControl.stop" })}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     {failureDescription ? (
                       <div className="mt-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-ui-base/relaxed text-destructive">

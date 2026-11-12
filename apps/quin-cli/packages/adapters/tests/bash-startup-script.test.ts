@@ -67,8 +67,9 @@ describe("bash source script materializer", () => {
       shellPath: "/c/Users/me/AppData/Local/Quin Work/startup.sh",
     };
 
+    // 现行契约：source 路径含空格时会加单引号（quoteSourcePath 走 shellQuote），依赖旧的无引号输出已不成立。
     expect(applyBashSourceScript("echo ok", materialized)).toBe(
-      ". /c/Users/me/AppData/Local/Quin Work/startup.sh\necho ok",
+      ". '/c/Users/me/AppData/Local/Quin Work/startup.sh'\necho ok",
     );
   });
 
@@ -144,8 +145,9 @@ describe("bash source script materializer", () => {
         shellDialect: "git-bash",
       });
 
+      // 含空格的 source 路径现在会被单引号包裹（shellQuote），两行 source 都带引号。
       expect(rewritten.command.command).toMatch(
-        /^\. \/c\/Users\/me\/AppData\/Local\/Quin Work\/shell-snapshots\/snapshot-bash-1\.sh 2>\/dev\/null \|\| true\n\. '.+embedded-search-startup-.+\.sh'\ngrep needle file\.txt$/u,
+        /^\. '\/c\/Users\/me\/AppData\/Local\/Quin Work\/shell-snapshots\/snapshot-bash-1\.sh' 2>\/dev\/null \|\| true\n\. '.+embedded-search-startup-.+\.sh'\ngrep needle file\.txt$/u,
       );
 
       const startupDir = join(rootDir, "bash-startup", "session");

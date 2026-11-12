@@ -4,8 +4,8 @@ import {
   SESSION_ENTRY_MODEL_SELECTION,
   parseModelSelectionValue,
 } from "@quin/contracts";
-import type { SubagentRunOptions } from "@quin/contracts";
-import { inheritPermissionMode } from "@quin/contracts";
+import type { SubagentRunOptions, WorkspaceId } from "@quin/contracts";
+import { inheritPermissionMode, restrictPermissionMode } from "@quin/contracts";
 import {
   defaultScheduler,
   PermissionService,
@@ -264,6 +264,11 @@ export function createDefaultSubagentPort(
           modelSelection: cloneModelSelection(childSelection),
           modelContextBudgetStrategy: this.config.modelContextBudgetStrategy,
           workingDirectory: request.workingDirectory,
+          // Bash cd 只改变执行 cwd；若丢失绑定身份，child 会落到另一个 workspace，重启后无法打开。
+          workspacePath: this.config.workspacePath ?? request.workspaceRoot,
+          workspaceIdentity:
+            this.config.workspaceIdentity ??
+            (this.config.memory?.workspaceIdentity?.trim() as WorkspaceId | undefined),
           // 执行模型只由 child Active Model 投影进 Context；envInfo 不保存第二份模型事实。
           envInfo: childRuntimeEnvInfo,
           // Explore 子运行时之前没有继承主会话的流式配置，Protocol 桌面端虽已默认
@@ -333,10 +338,9 @@ export function createDefaultSubagentPort(
             parentToolCallId,
             enqueue: (input) => this.enqueueSubagentMessage(input),
           }),
-          // Explore 使用独立只读权限配置；general-purpose 和自定义 agent 继承父权限服务。
-          permissionService: builtInExplore
-            ? new PermissionService(defaultPermissionConfig)
-            : this.permissionService,
+          // Explore 也继承父会话的权限服务：父会话的 allowedTools / disallowedTools /
+          // 会话内授权对 Explore 生效，不再用独立只读配置绕过父会话策略。
+          permissionService: this.permissionService,
           toolScheduler: deps.toolScheduler ?? defaultScheduler,
           executionPort: deps.executionPort,
           fileSystemPort: deps.fileSystemPort,
@@ -535,19 +539,24 @@ function resolveSubagentPermissionMode(
   permissionMode: ExploreSubagentRuntimeRequest["permissionMode"],
   builtInExplore: boolean,
 ): AgentRuntimeInternal["config"]["mode"] {
+  // 父模式缺失时按 build 处理：收紧判定需要一个可比较的基准。
+  const parent = parentMode ?? "build";
   switch (permissionMode) {
     case "bypassPermissions":
     case "dontAsk":
-      return inheritPermissionMode(parentMode, "yolo");
+      // 插件 / 自定义 agent 的 frontmatter 不能放宽父会话权限：显式要求的 yolo 也要按严格度收紧。
+      return restrictPermissionMode(parent, "yolo");
     case "acceptEdits":
-      return "edit";
+      return restrictPermissionMode(parent, "edit");
     case "auto":
-      return "auto";
+      return restrictPermissionMode(parent, "auto");
     case "plan":
       return "plan";
     case "default":
     case undefined:
-      return inheritPermissionMode(parentMode, builtInExplore ? "yolo" : parentMode);
+      // Explore 不再固定升到 yolo：直接继承父会话模式。父会话在 plan/build/guarded 下，
+      // 子代理受同样约束（此前内置 Explore 无论父模式如何都以 yolo 运行，属提权面）。
+      return inheritPermissionMode(parentMode, parentMode);
     default:
       return parentMode;
   }

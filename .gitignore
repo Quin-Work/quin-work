@@ -5,6 +5,9 @@ dist-release/
 # Bugfix: macOS CI 按架构隔离 electron-builder 输出目录，这些仍是构建产物。
 packages/desktop/dist-*/
 out/
+# 复合工程（scheduler / guestRuntime）的类型产物，与 out/ 的运行时产物分开，
+# 避免 `pre-dev` 的 rm -rf out 破坏 tsc -b 的增量状态。
+.tsbuild/
 prebuilds/
 bundled-resources/
 mock-cdn/

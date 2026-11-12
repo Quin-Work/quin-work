@@ -51,7 +51,7 @@ import { withPluginStorageLock } from "../src/lib/plugin-storage-lock.js";
 import type { QuinProtocolAgentServerContext } from "../src/quin-protocol/server-types.js";
 
 afterAll(async () => {
-  await rm(FAKE_HOME, { force: true, recursive: true });
+  await rm(FAKE_HOME, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
 });
 
 // 协议契约层面的回归: 确保 plugins/list 与 plugins/setEnabled 已注册且 schema 可用。
@@ -103,7 +103,7 @@ describe("plugins protocol contracts", () => {
       await blocker;
       if (previousStorageDir === undefined) delete process.env.QUIN_STORAGE_DIR;
       else process.env.QUIN_STORAGE_DIR = previousStorageDir;
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -138,11 +138,11 @@ describe("plugins protocol contracts", () => {
     const parsed = quinPluginsListResultSchema.parse({
       plugins: [
         {
-          id: "skill-creator@quin-plugins-official",
+          id: "skill-creator@zcode-plugins-official",
           name: "skill-creator",
           enabled: true,
           source: "official",
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           skillCount: 1,
           skillRootCount: 1,
           commandRootCount: 0,
@@ -207,13 +207,13 @@ describe("plugins protocol contracts", () => {
         rootSource: "workspace",
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
   it("keeps the User projection independent from Workspace enable overrides", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-plugin-config-view-"));
-    const pluginId = "skill-creator@quin-plugins-official";
+    const pluginId = "skill-creator@zcode-plugins-official";
     const userConfigPath = join(FAKE_HOME, ".quin", "cli", "config.json");
     try {
       await writeTestFile(
@@ -258,7 +258,7 @@ describe("plugins protocol contracts", () => {
       });
     } finally {
       await rm(userConfigPath, { force: true });
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -298,7 +298,7 @@ describe("plugins protocol contracts", () => {
       });
     } finally {
       await rm(userConfigPath, { force: true });
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -331,7 +331,7 @@ describe("plugins protocol contracts", () => {
         packageStatus: "missing",
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -345,13 +345,13 @@ describe("plugins protocol contracts", () => {
         workspace: { workspacePath: root, workspaceKey: root },
       });
       expect(
-        result.plugins.find((plugin) => plugin.id === "browser-use@quin-plugins-official")
+        result.plugins.find((plugin) => plugin.id === "browser-use@zcode-plugins-official")
           ?.hostMcpServerNames,
       ).toEqual(["node_repl"]);
     } finally {
       if (previousStorageDir === undefined) delete process.env.QUIN_STORAGE_DIR;
       else process.env.QUIN_STORAGE_DIR = previousStorageDir;
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -368,7 +368,7 @@ describe("plugins protocol contracts", () => {
     expect(
       quinPluginsSetEnabledParamsSchema.parse({
         workspace: { workspacePath: "/w", workspaceKey: "/w" },
-        pluginId: "document-skills@quin-plugins-official",
+        pluginId: "document-skills@zcode-plugins-official",
         enabled: true,
         operationId: "suggested-enable-1",
       }).operationId,
@@ -535,7 +535,7 @@ describe("updatePlugin handler diagnostics", () => {
         force: true,
         recursive: true,
       });
-      await rm(marketplaceRoot, { force: true, recursive: true });
+      await rm(marketplaceRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
 
       const result = await updatePlugin(noopContext, {
         workspace: { workspacePath: root, workspaceKey: root },
@@ -545,7 +545,7 @@ describe("updatePlugin handler diagnostics", () => {
       expect(result.diagnostics.length).toBeGreaterThan(0);
       expect(result.installedPlugins).toHaveLength(0);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -556,7 +556,7 @@ describe("updatePlugin handler diagnostics", () => {
 // ~/.quin/cli/config.json（文件头部已把 homedir 重定向到 FAKE_HOME，故落在隔离目录）。
 describe("restoreBuiltinPlugin handler", () => {
   const noopContext = {} as unknown as QuinProtocolAgentServerContext;
-  const builtinId = "skill-creator@quin-plugins-official";
+  const builtinId = "skill-creator@zcode-plugins-official";
   const userConfigPath = join(FAKE_HOME, ".quin", "cli", "config.json");
   let previousStorageDir: string | undefined;
 
@@ -604,7 +604,7 @@ describe("restoreBuiltinPlugin handler", () => {
       });
       expect(after.restorableBuiltins.find((p) => p.id === builtinId)).toBeUndefined();
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -628,7 +628,7 @@ describe("restoreBuiltinPlugin handler", () => {
       const result = await Promise.race([
         installPlugin(noopContext, {
           workspace: { workspacePath: root, workspaceKey: root },
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           pluginName: "skill-creator",
         }),
         new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 1000)),
@@ -640,7 +640,7 @@ describe("restoreBuiltinPlugin handler", () => {
         diagnostics: [],
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

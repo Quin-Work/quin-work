@@ -1,3 +1,4 @@
+import type { SourceServerRunningTask } from "@quin/shared";
 import { Emitter, type Event, type IDisposable } from "@quin/rpc";
 import type {
   IQuinAgentService,
@@ -9,6 +10,7 @@ import type { ConversationActivityFact } from "@quin/shared/quin-protocol-v4";
 export interface TaskActivityTracker extends IDisposable {
   readonly onDidChangeRunningTaskCount: Event<number>;
   readRunningTaskCount(): number;
+  readRunningTasks(): SourceServerRunningTask[];
 }
 
 type AgentActivitySource = Pick<
@@ -17,9 +19,10 @@ type AgentActivitySource = Pick<
 >;
 
 interface WorkspaceActivity {
+  target: QuinAgentWorkspaceTarget;
   activeSessionIds: Set<string>;
   runtimeIdentity: string;
-  activity: IDisposable;
+  telemetry: IDisposable;
 }
 
 function workspaceKey(target: QuinAgentWorkspaceTarget): string {
@@ -47,7 +50,7 @@ export function createTaskActivityTracker(
   const removeWorkspace = (key: string, runtimeIdentity?: string): void => {
     const current = workspaces.get(key);
     if (!current || (runtimeIdentity && current.runtimeIdentity !== runtimeIdentity)) return;
-    current.activity.dispose();
+    current.telemetry.dispose();
     workspaces.delete(key);
     publishCount();
   };
@@ -74,14 +77,16 @@ export function createTaskActivityTracker(
     }
     removeWorkspace(key);
     const activeSessionIds = new Set<string>();
-    const activity = source?.onDynamicConversationActivityFact(event)((fact) =>
-      acceptFact(key, fact),
-    );
-    if (!activity) return;
+    const telemetry = source?.onDynamicConversationActivityFact(event)((fact) => acceptFact(key, fact));
+    if (!telemetry) return;
     workspaces.set(key, {
       activeSessionIds,
+      target: {
+        workspacePath: event.workspacePath,
+        ...(event.workspaceIdentity ? { workspaceIdentity: event.workspaceIdentity } : {}),
+      },
       runtimeIdentity: event.runtimeIdentity.identity,
-      activity,
+      telemetry,
     });
   };
 
@@ -89,11 +94,15 @@ export function createTaskActivityTracker(
   return {
     onDidChangeRunningTaskCount: changed.event,
     readRunningTaskCount: () => runningTaskCount,
+    readRunningTasks: () =>
+      [...workspaces.values()].flatMap((workspace) =>
+        [...workspace.activeSessionIds].map((sessionId) => ({ ...workspace.target, sessionId })),
+      ),
     dispose: () => {
       if (disposed) return;
       disposed = true;
       lifecycle?.dispose();
-      for (const workspace of workspaces.values()) workspace.activity.dispose();
+      for (const workspace of workspaces.values()) workspace.telemetry.dispose();
       workspaces.clear();
       runningTaskCount = 0;
       changed.dispose();

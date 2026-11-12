@@ -1,3 +1,4 @@
+import { relative, resolve } from "node:path";
 import { withoutAgentListingMessages } from "./test-agent-listing.js";
 import { describe, expect, it, vi } from "vitest";
 import { createTestModelSelection } from "./test-model-selection.js";
@@ -2586,8 +2587,9 @@ describe("AgentRuntime tool loop", () => {
   it("persists successful foreground Bash cwd across tool calls", async () => {
     const sessionId = createSessionId("runtime-bash-cwd-persistence");
     const eventStore = createTestSessionEventStore();
-    const initialCwd = "/tmp/quin-runtime-initial";
-    const nextCwd = "/tmp/quin-runtime-initial/next";
+    // 运行时按平台原生语义解析工作目录，夹具同样用 resolve 构造，避免硬编码分隔符。
+    const initialCwd = resolve("/tmp/quin-runtime-initial");
+    const nextCwd = resolve(initialCwd, "next");
     const requests: Parameters<ExecutionPort["run"]>[0][] = [];
     const rootObservations: string[] = [];
     const registry = createToolRegistry();
@@ -2793,8 +2795,9 @@ describe("AgentRuntime tool loop", () => {
   it("resets Bash cwd to workspace root after a successful command leaves the workspace", async () => {
     const sessionId = createSessionId("runtime-bash-cwd-reset-reminder");
     const eventStore = createTestSessionEventStore();
-    const workspaceRoot = "/tmp/quin-bash-root";
-    const outsideCwd = "/tmp/quin-bash-outside";
+    // 同上：用平台原生绝对路径，否则 Windows 上断言会退化成反斜杠字符串比较。
+    const workspaceRoot = resolve("/tmp/quin-bash-root");
+    const outsideCwd = resolve("/tmp/quin-bash-outside");
     const requests: Parameters<ExecutionPort["run"]>[0][] = [];
     let secondRequestMessages: Array<{ content?: unknown }> = [];
     const now = new Date();
@@ -2890,8 +2893,8 @@ describe("AgentRuntime tool loop", () => {
     const sessionId = createSessionId("runtime-bash-cwd-stable-message-root");
     const eventStore = createTestSessionEventStore();
     const sessionStore = new RecordingSessionStore();
-    const initialCwd = "/tmp/quin-runtime-root";
-    const nextCwd = "/tmp/quin-runtime-root/subdir";
+    const initialCwd = resolve("/tmp/quin-runtime-root");
+    const nextCwd = resolve(initialCwd, "subdir");
     const now = new Date();
     const executionPort: ExecutionPort = {
       async run() {
@@ -7060,7 +7063,7 @@ describe("AgentRuntime tool loop", () => {
                 request.tools
                   .map((tool: { name: string }) => tool.name)
                   .filter((name: string) => name.startsWith("Cron")),
-              ).toEqual(["CronList"]);
+              ).toEqual(["CronList", "CronPauseSelf"]);
               // 模拟 provider 无视声明工具面，直接返回三种 mutation tool call。
               return {
                 finishReason: "tool-calls",
@@ -9843,7 +9846,7 @@ describe("AgentRuntime tool loop", () => {
       toolName: "UnknownFixture",
     });
     expect(providerContentToText(unknownToolResult?.content)).toContain(
-      "Tool not found: UnknownFixture",
+      "<tool_use_error>Error: No such tool available: UnknownFixture</tool_use_error>",
     );
     expect(emptyNameToolResult).toMatchObject({
       isError: true,
@@ -11831,9 +11834,13 @@ describe("AgentRuntime tool loop", () => {
     const registry = createToolRegistry();
     const artifactStore = new RecordingArtifactStore();
     const sessionStore = new RecordingSessionStore();
+    // 运行时会把工具路径解析成平台原生绝对路径，夹具用同一套路径，避免 Windows 反斜杠错配。
+    const workspaceRoot = resolve("/work");
+    const fileA = resolve(workspaceRoot, "src/a.ts");
+    const fileB = resolve(workspaceRoot, "src/b.ts");
     const fileSystemPort = new MemoryFileSystem({
-      "/work/src/a.ts": "a1\n",
-      "/work/src/b.ts": "b1\n",
+      [fileA]: "a1\n",
+      [fileB]: "b1\n",
     });
     let modelCallCount = 0;
 
@@ -11852,7 +11859,7 @@ describe("AgentRuntime tool loop", () => {
         fileSystemPort.files.set(input.path, input.after);
         return {
           content: input.after,
-          filePath: input.path.replace("/work/", ""),
+          filePath: relative(workspaceRoot, input.path),
           originalFile: input.before,
           structuredPatch: [
             {
@@ -11870,7 +11877,7 @@ describe("AgentRuntime tool loop", () => {
 
     const runtime = createTestAgentRuntime(
       sessionId,
-      { mode: "yolo", workingDirectory: "/work" },
+      { mode: "yolo", workingDirectory: workspaceRoot },
       {
         artifactStore,
         eventStore,
@@ -11889,7 +11896,7 @@ describe("AgentRuntime tool loop", () => {
                   {
                     id: "write-a",
                     name: "WriteLike",
-                    input: { path: "/work/src/a.ts", before: "a1\n", after: "a2\n" },
+                    input: { path: fileA, before: "a1\n", after: "a2\n" },
                   },
                 ],
                 usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
@@ -11904,7 +11911,7 @@ describe("AgentRuntime tool loop", () => {
                   {
                     id: "write-b",
                     name: "WriteLike",
-                    input: { path: "/work/src/b.ts", before: "b1\n", after: "b2\n" },
+                    input: { path: fileB, before: "b1\n", after: "b2\n" },
                   },
                 ],
                 usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
@@ -11926,8 +11933,8 @@ describe("AgentRuntime tool loop", () => {
       .filter((message) => message.info.role === "assistant")
       .map((message) => message.info.id as MessageId);
     expect(assistants.length).toBeGreaterThanOrEqual(2);
-    expect(fileSystemPort.files.get("/work/src/a.ts")).toBe("a2\n");
-    expect(fileSystemPort.files.get("/work/src/b.ts")).toBe("b2\n");
+    expect(fileSystemPort.files.get(fileA)).toBe("a2\n");
+    expect(fileSystemPort.files.get(fileB)).toBe("b2\n");
 
     const preview = await runtime.previewWorkspaceFileRewind({
       targetMessageIds: assistants.slice(0, 2),
@@ -11936,16 +11943,13 @@ describe("AgentRuntime tool loop", () => {
       targetMessageIds: assistants.slice(0, 2),
     });
 
-    expect(preview.safeFiles.map((file) => file.path).sort()).toEqual([
-      "/work/src/a.ts",
-      "/work/src/b.ts",
-    ]);
+    expect(preview.safeFiles.map((file) => file.path).sort()).toEqual([fileA, fileB].sort());
     expect(applied.applied).toBe(true);
-    expect(fileSystemPort.files.get("/work/src/a.ts")).toBe("a1\n");
-    expect(fileSystemPort.files.get("/work/src/b.ts")).toBe("b1\n");
+    expect(fileSystemPort.files.get(fileA)).toBe("a1\n");
+    expect(fileSystemPort.files.get(fileB)).toBe("b1\n");
 
-    fileSystemPort.files.set("/work/src/a.ts", "a2\n");
-    fileSystemPort.files.set("/work/src/b.ts", "b2\n");
+    fileSystemPort.files.set(fileA, "a2\n");
+    fileSystemPort.files.set(fileB, "b2\n");
     const rejected = await runtime.applyWorkspaceFileRewind({
       targetMessageIds: assistants.slice(0, 2),
       commitAfterApply: async () => {
@@ -11960,8 +11964,8 @@ describe("AgentRuntime tool loop", () => {
         expect.objectContaining({ message: "conversation admission rejected" }),
       ]),
     );
-    expect(fileSystemPort.files.get("/work/src/a.ts")).toBe("a2\n");
-    expect(fileSystemPort.files.get("/work/src/b.ts")).toBe("b2\n");
+    expect(fileSystemPort.files.get(fileA)).toBe("a2\n");
+    expect(fileSystemPort.files.get(fileB)).toBe("b2\n");
   });
 
   // Bugfix 回归：message 目标 fork 曾恢复目标回合自身 checkpoint 的 beforeContent，

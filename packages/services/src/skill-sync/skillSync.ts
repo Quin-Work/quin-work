@@ -1,4 +1,5 @@
 import type {
+  SkillDataSyncPayload,
   SkillSyncArchiveExportResult,
   SkillSyncCandidateListResult,
   SkillSyncImportResult,
@@ -7,8 +8,9 @@ import type {
 } from "@quin/shared";
 import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
+import type { IDataSyncCategoryService } from "../data-sync/contract.js";
 
-export interface ISkillSyncService {
+export interface ISkillSyncService extends IDataSyncCategoryService<SkillDataSyncPayload> {
   listLocalUserSkillCandidates(): Promise<SkillSyncCandidateListResult>;
   listRemoteUserSkillStatuses(params: {
     directoryNames: string[];

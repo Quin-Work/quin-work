@@ -164,10 +164,16 @@ export async function resolveToolPermission(
     }
 
     // 工具预览只能控制普通审批，不能覆盖 Guarded 的单次确认。
-    const approval =
+    const toolApproval =
       decision.approvalMode === "user-once"
         ? { gate: "ask" as const }
         : resolveToolApproval(deps, toolCall, entry, executionInput, traceContext);
+    // 判定自带的选项策略（Plan 下的 MCP 询问 = no-always-allow）覆盖工具声明的策略；
+    // 上面的 user-once 分支重建 approval 时要显式并回，否则确认窗仍会出现「始终允许」。
+    const approval =
+      decision.optionsPolicy && toolApproval.gate === "ask"
+        ? { ...toolApproval, optionsPolicy: decision.optionsPolicy }
+        : toolApproval;
     if (approval.gate === "proceed") {
       return { allowed: true, executionInput, permissionWaitMs };
     }

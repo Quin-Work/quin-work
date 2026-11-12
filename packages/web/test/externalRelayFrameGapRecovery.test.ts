@@ -54,6 +54,7 @@ vi.mock("@quin/ui", () => ({
   installDocumentHiddenMotionPause: vi.fn(),
   playTaskNotificationSound: vi.fn(),
   setStreamClientId: vi.fn(),
+  getStreamClientId: vi.fn(() => "test-stream-client"),
   setWebRemoteControlTerminalTransportState: vi.fn(),
 }));
 

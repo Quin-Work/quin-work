@@ -1191,7 +1191,7 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
   });
 
   afterEach(async () => {
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   /** 第一段人生：往 store 写入一段 user/assistant transcript 后关库（模拟 CLI 退出）。 */

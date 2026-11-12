@@ -9,13 +9,16 @@ import {
   Sun,
   AudioLines,
   BarChart3,
+  RefreshCw,
   Server,
   Terminal,
   AlarmClock,
   Anchor,
   Brain,
   Blocks,
+  Globe,
   Globe2,
+  HardDrive,
   Cable,
   Sparkles,
   WandSparkles,
@@ -158,8 +161,15 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   },
   {
     id: "browser",
-    icon: Globe2,
+    icon: Globe,
     titleId: "settings.browser.title",
+    groupId: "basics",
+  },
+  // 原型导航顺序：浏览器之后才是远程设备；电脑控制继续紧随其后。
+  {
+    id: "remoteDevices",
+    icon: HardDrive,
+    titleId: "settings.remoteDevicesTitle",
     groupId: "basics",
   },
   // 电脑控制紧跟「浏览器」：两者都是给 Agent 用的本机操控入口，
@@ -178,12 +188,6 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     groupId: "basics",
   },
   // 移动端（FR-8）：手机扫码 + Bot Channel 两个远控入口都从设置进入；侧栏 footer 不再放重复入口。
-  {
-    id: "mobile",
-    icon: Smartphone,
-    titleId: "settings.mobile.title",
-    groupId: "basics",
-  },
   // 桌面宠物：桌宠窗口的持久化显隐开关，收在基础设置尾部、归档之前。
   {
     id: "desktopPet",
@@ -204,6 +208,14 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     icon: FileSearch,
     titleId: "settings.workspaceFileSearch.title",
     groupId: "basics",
+  },
+  // 数据同步是「数据与统计」的第一项，仅桌面端显示（与上游原型位置一致）。
+  {
+    id: "dataSync",
+    icon: RefreshCw,
+    titleId: "remoteSync.title",
+    contentTitleId: "remoteSync.title",
+    groupId: "dataAndStats",
   },
   {
     id: "usage",

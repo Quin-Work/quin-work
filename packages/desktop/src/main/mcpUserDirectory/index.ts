@@ -15,8 +15,9 @@ import type {
   NativeMcpServerRecord,
   SaveCliMcpToUserDirectoryRequest,
 } from "@quin/shared";
+import { readJsonObjectFileForUpdate, updateJsonObjectFile } from "@quin/services/node";
 import type { McpConfigKeyName } from "./types.js";
-import { isRecord, readJsonObject, writeTextAtomic } from "./utils.js";
+import { isRecord } from "./utils.js";
 import { migrateLegacyCommonMcp } from "./legacy.js";
 
 // 重新导出类型和函数
@@ -145,14 +146,6 @@ function writeServerMapToJson(
   };
 }
 
-async function readUserCliConfig(): Promise<Record<string, unknown>> {
-  return (await readJsonObject(getUserCliConfigPath())) ?? {};
-}
-
-async function writeUserCliConfig(config: Record<string, unknown>): Promise<void> {
-  await writeTextAtomic(getUserCliConfigPath(), `${JSON.stringify(config, null, 2)}\n`);
-}
-
 function readServerEnabled(config: Record<string, unknown>): boolean {
   return config[ENABLED_KEY] !== false;
 }
@@ -230,15 +223,25 @@ function findDescriptorByLocation(location: SettingsDirectoryLocation): Director
   return descriptor;
 }
 
+// 修复：设置页的三个写入方原来用宽松读取（读失败、JSON 损坏或根节点不是对象都当作空对象），
+// 再用不设权限的原子写落盘，会把整份 config.json（provider、MCP secret）冲成只剩 MCP 字段，且权限跟随 umask。
+// 现在统一走 updateJsonObjectFile：严格读取（损坏时抛错、字节不变）+ 写前重读 + 原子替换（0600）。
+// 没有改动时先用严格读取判断并直接返回，不新建或重写文件。
 async function cleanupLegacyMcpEnabledOverride(
   location: SettingsDirectoryLocation,
   name: string,
 ): Promise<void> {
-  const userConfig = await readUserCliConfig();
-  const result = removeLegacyMcpEnabledOverride(userConfig, location, name);
-  if (result.changed) {
-    await writeUserCliConfig(result.config);
+  const filePath = getUserCliConfigPath();
+  if (
+    !removeLegacyMcpEnabledOverride(await readJsonObjectFileForUpdate(filePath), location, name)
+      .changed
+  ) {
+    return;
   }
+  await updateJsonObjectFile(
+    filePath,
+    (current) => removeLegacyMcpEnabledOverride(current, location, name).config,
+  );
 }
 
 async function writeServerEnabledToFile(
@@ -250,25 +253,26 @@ async function writeServerEnabledToFile(
   const scope: Exclude<McpScope, "common"> = location.scope === "project" ? "workspace" : "user";
   const workspacePath = scope === "workspace" ? location.projectPath : undefined;
   const filePath = buildDirectoryConfigPath(descriptor, scope, workspacePath);
-  const current = (await readJsonObject(filePath)) ?? {};
-  const serverMap = readServerMapFromJson(current, descriptor.configKeyName);
-  const currentServer = serverMap[name];
-  if (!isRecord(currentServer)) {
+  const hasServer = (current: Record<string, unknown>) =>
+    isRecord(readServerMapFromJson(current, descriptor.configKeyName)[name]);
+  if (!hasServer(await readJsonObjectFileForUpdate(filePath))) {
     return;
   }
 
-  // MCP 自身已有 mcp.servers/mcpServers 结构；禁用状态写在 server 配置对象内，
-  // 避免把目录路径写到 mcp 顶层后和真实 MCP 配置混在一起。
-  const nextServerMap = {
-    ...serverMap,
-    [name]: setServerEnabled(currentServer, enabled),
-  };
-  let next = writeServerMapToJson(current, descriptor.configKeyName, nextServerMap);
-  const legacyCleanup = removeLegacyMcpEnabledOverride(next, location, name);
-  if (legacyCleanup.changed) {
-    next = legacyCleanup.config;
-  }
-  await writeTextAtomic(filePath, `${JSON.stringify(next, null, 2)}\n`);
+  await updateJsonObjectFile(filePath, (current) => {
+    if (!hasServer(current)) {
+      return current;
+    }
+    const serverMap = readServerMapFromJson(current, descriptor.configKeyName);
+    // MCP 自身已有 mcp.servers/mcpServers 结构；禁用状态写在 server 配置对象内，
+    // 避免把目录路径写到 mcp 顶层后和真实 MCP 配置混在一起。
+    const nextServerMap = {
+      ...serverMap,
+      [name]: setServerEnabled(serverMap[name]!, enabled),
+    };
+    const next = writeServerMapToJson(current, descriptor.configKeyName, nextServerMap);
+    return removeLegacyMcpEnabledOverride(next, location, name).config;
+  });
 }
 
 async function readDirectoryServersFromFile(
@@ -288,8 +292,14 @@ async function readDirectoryServersFromFile(
       // 就地把存量 enable 折叠成 enabled 并落盘，用户无感；没有残留时不写文件，保证幂等。
       // 写盘失败（只读目录、权限不足等）不应阻断加载：内存结果已是正确口径，下次加载会重试。
       try {
-        const next = writeServerMapToJson(parsed, descriptor.configKeyName, serverMap);
-        await writeTextAtomic(filePath, `${JSON.stringify(next, null, 2)}\n`);
+        await updateJsonObjectFile(filePath, (current) =>
+          writeServerMapToJson(
+            current,
+            descriptor.configKeyName,
+            migrateLegacyEnableFlag(readServerMapFromJson(current, descriptor.configKeyName))
+              .servers,
+          ),
+        );
       } catch (error) {
         console.warn("[mcp-user-directory] legacy enable migration failed:", filePath, error);
       }
@@ -342,9 +352,9 @@ async function writeQuinServersToFile(
   workspacePath?: string,
 ): Promise<void> {
   const filePath = buildDirectoryConfigPath(QUIN_MCP_DESCRIPTOR, scope, workspacePath);
-  const current = (await readJsonObject(filePath)) ?? {};
-  const next = writeServerMapToJson(current, QUIN_MCP_DESCRIPTOR.configKeyName, servers);
-  await writeTextAtomic(filePath, `${JSON.stringify(next, null, 2)}\n`);
+  await updateJsonObjectFile(filePath, (current) =>
+    writeServerMapToJson(current, QUIN_MCP_DESCRIPTOR.configKeyName, servers),
+  );
 }
 
 export async function loadCliMcpFromUserDirectory(

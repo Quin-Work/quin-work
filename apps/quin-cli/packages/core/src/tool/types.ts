@@ -1,5 +1,6 @@
 import type { ToolSearchExecutionContext, ModelCallWrapper } from "@quin/contracts";
 import type { McpToolUiDescriptor } from "@quin/shared/mcp-apps";
+import type { SystemReminderSource } from "../system-reminder/source.js";
 // ============================================================
 // Tool Types - Core tool types for registry and executor
 // ============================================================
@@ -145,6 +146,8 @@ export interface ToolExecutionContext {
   toolCallId: string;
   /** 当前工具调用是否属于 automation 派发轮；写工具 handler 用它做最终权限校验。 */
   automationTurn?: boolean;
+  /** Host 准入注入的本轮 automationId；CronPauseSelf 唯一的暂停目标，不来自模型输入。 */
+  automationId?: string;
   /** 当前工具调用是否属于闲时任务派发轮；OffPeakCreate handler 用它做最终拒绝。 */
   offPeakTurn?: boolean;
   traceContext?: TraceContext;
@@ -246,9 +249,17 @@ export interface ReadFileStateEntry {
   isPartialView: boolean;
   readAt: Date;
   sourceTool?: PersistedReadFileStateTool;
+  /**
+   * 工具输入里 `file_path` 的原始写法，和 path 不同时才有。读权限规则按原始字符串匹配。
+   */
+  requestedPath?: string;
   revisionId?: string;
   mtimeMs?: number;
   sizeBytes?: number;
+  /** 会话开始由 context 写入（MEMORY.md 索引）；只在进程内使用，不进 tool part metadata。 */
+  seededFromContext?: true;
+  /** 冷恢复从 tool part 快照写入；只在进程内使用。compaction 选择补回文件时按读取时间排序。 */
+  restoredFromSession?: true;
 }
 
 export type ReadFileStateMap = Map<string, ReadFileStateEntry>;
@@ -322,6 +333,8 @@ export interface ToolEntry extends ToolContractDeclaration {
   /** 宿主资源在审批之前固定归属；所有返回路径均释放，撤销信号进入现有取消链。 */
   retainExecution?: (callId: string) => { signal: AbortSignal; release(): void };
   aliases?: readonly string[];
+  /** 工具批次结算后紧跟在这批结果之后的提示，不进 tool_result（例如 Read 部分视图的截断说明）。 */
+  formatBatchNotice?: (output: unknown) => ToolBatchNotice | undefined;
   /**
    * Host-issued atomicity policy for model content. Only an authority-verified
    * registration path may set this; executor code must never infer it from a
@@ -465,6 +478,11 @@ export interface ToolExecutionModelContext {
 // -----------------------------------------------
 // Execution Results
 // -----------------------------------------------
+
+export interface ToolBatchNotice {
+  source: SystemReminderSource;
+  content: string;
+}
 
 export interface ToolExecutionResult {
   toolCallId: string;

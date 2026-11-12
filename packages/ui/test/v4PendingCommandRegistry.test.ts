@@ -126,6 +126,40 @@ describe("V4 pending command registry", () => {
     ).toEqual({ workspace: { workspacePath: "/repo" }, groupedDraftTask });
   });
 
+  it("createSession 重发丢掉已持久化的旧 sessionId，同命令重试保留原信封", () => {
+    const registry = new PendingCommandRegistry({ storage: new MemoryStorage(), now: () => 1_000 });
+    registry.record(
+      envelope({
+        commandId: "create-session-2",
+        sessionId: null,
+        type: "createSession",
+        payload: {
+          workspaceId: "/repo",
+          sessionId: "stale-session",
+          firstInput: { text: "hello" },
+        },
+      }),
+    );
+
+    const replay = registry.consumeReplay({ sessionId: null, commandId: "create-session-2" });
+    // 首发 admission 已持久化旧会话，沿用旧 ID 会被 CLI 拒绝。
+    expect(replay?.payload.sessionId).toBeUndefined();
+    expect(replay?.payload.workspaceId).toBe("/repo");
+
+    registry.record(
+      envelope({
+        commandId: "send-1",
+        sessionId: "session-1",
+        type: "sendText",
+        payload: { sessionId: "session-1", text: "hello" },
+      }),
+    );
+    // 同命令重试仍保留原信封。
+    expect(
+      registry.consumeReplay({ sessionId: "session-1", commandId: "send-1" })?.payload.sessionId,
+    ).toBe("session-1");
+  });
+
   it("createSession workspace key 优先使用 identity 并兼容旧 payload", () => {
     const registry = new PendingCommandRegistry({ storage: new MemoryStorage() });
     registry.record(
@@ -332,7 +366,7 @@ describe("V4 pending command registry", () => {
     ]);
   });
 
-  it("unknown 静默清账，restart discarded 按 delivery 只保留 startNow 确认", () => {
+  it("unknown 保留线索不清账，restart discarded 按 delivery 只保留 startNow 确认", () => {
     const registry = new PendingCommandRegistry({
       storage: new MemoryStorage(),
       now: () => 1_000,
@@ -380,7 +414,8 @@ describe("V4 pending command registry", () => {
     expect(registry.listRecoverable("session-1").map((entry) => entry.recovery)).toEqual([
       "discarded",
     ]);
-    expect(registry.list("session-1").map((entry) => entry.commandId)).not.toContain("unknown");
+    // 未命中不是拒绝：提前清账会恢复已发送正文并丢掉迟到 ACK 的结算订阅，交给 TTL 收口。
+    expect(registry.list("session-1").map((entry) => entry.commandId)).toContain("unknown");
     expect(registry.list("session-1").map((entry) => entry.commandId)).not.toContain(
       "discarded-queue",
     );

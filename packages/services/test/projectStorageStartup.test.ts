@@ -11,6 +11,9 @@ const PROJECT_MIGRATION_IDS = [
   "0005_projects",
   "0006_default_workspace_tasks",
   "0007_initial_workspace_order",
+  "0008_remote_entry_deleted_cache",
+  "0009_session_creation_commands",
+  "0010_remote_task_ownership",
 ];
 
 /** 造一个"上一版本"的库：只有任务库 0001-0004，没有任何项目组织态表。 */
@@ -18,7 +21,7 @@ async function createLegacyTasksDatabase(dir: string): Promise<string> {
   const path = join(dir, "tasks-index.sqlite");
   const db = new DatabaseSync(path);
   try {
-    runTasksDatabaseMigrations(db);
+    await runTasksDatabaseMigrations(db);
     db.prepare(
       `INSERT INTO tasks(workspace_key, workspace_path, task_id, title, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?)`,

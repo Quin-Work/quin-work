@@ -226,7 +226,10 @@ async function executeBashHandler(
   const runResult = await runCommand();
 
   if (runResult.kind === "backgrounded") {
-    return toBackgroundedBashOutput(runResult.task, parsed);
+    // auto_on_timeout 只在超时计时器到点时转后台，所以这里记录的就是触发转后台的超时。
+    const timedOutAfterMs =
+      !parsed.run_in_background && eligibleForAutoBackground ? request.timeoutMs : undefined;
+    return toBackgroundedBashOutput(runResult.task, parsed, timedOutAfterMs);
   }
 
   const result = runResult.result;
@@ -273,6 +276,7 @@ function emptyBashOutput(input: BashInput): BashOutput {
 function toBackgroundedBashOutput(
   task: BackgroundExecutionStartResult,
   input: BashInput,
+  timedOutAfterMs: number | undefined,
 ): BashOutput {
   return attachToolExecutionTelemetry(
     {
@@ -281,6 +285,7 @@ function toBackgroundedBashOutput(
       interrupted: false,
       status: "backgrounded",
       backgroundTaskId: task.taskId,
+      ...(timedOutAfterMs !== undefined && timedOutAfterMs > 0 ? { timedOutAfterMs } : {}),
       rawOutputPath: task.outputPath,
       persistedOutputPath: task.outputPath,
       stdoutPersistedOutputPath: task.stdoutPersistedOutputPath,
@@ -340,6 +345,19 @@ async function emitProgressEvent(
   });
 }
 
+function createBashSessionEnv(context: ToolExecutionContext): Record<string, string> {
+  // 工作区根目录是会话创建时的工作目录，不随 `cd` 变化。
+  // 变量名沿用上游（CLAUDE_/ZCODE_ 前缀）：第三方 skill 与 hook 脚本按这些名字取值，
+  // 改名会让它们静默失配（用户已拍板保留上游名）。
+  return {
+    CLAUDE_CODE_SESSION_ID: context.sessionId,
+    CLAUDE_PROJECT_DIR: context.workspaceRoot,
+    CLAUDE_SESSION_ID: context.sessionId,
+    ZCODE_PROJECT_DIR: context.workspaceRoot,
+    ZCODE_SESSION_ID: context.sessionId,
+  };
+}
+
 function createExecutionRequest(
   input: BashInput,
   context: ToolExecutionContext,
@@ -372,6 +390,7 @@ function createExecutionRequest(
       workspaceRoot: context.workspaceRoot,
     }),
     ...(bashPrelude ? { bashPrelude } : {}),
+    env: { set: createBashSessionEnv(context) },
     captureCwdAfterSuccess: input.run_in_background ? undefined : true,
     timeoutMs: resolveBashTimeoutMs(input.timeout, timeoutPolicy),
     outputLimit: {

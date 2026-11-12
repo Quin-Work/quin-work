@@ -186,6 +186,8 @@ export interface QuinAgentResumeSessionParams extends QuinAgentSessionTarget {
   model?: ModelSelection;
   thoughtLevel?: string;
   mcpServers?: QuinAgentMcpServer[];
+  /** 附加工作目录：缺省时由 Host 按本机项目归属解析（未归属项目即不追加目录）。 */
+  additionalDirectories?: string[];
   // 冷恢复会重建 runtime，工具面隔离必须和 create 保持同一安全边界（CUA 只放行 quin-cua 工具、
   // 禁 Bash 等）。否则 resume 后模型可见工具面/执行权限会比创建时更宽。
   toolAllowlist?: string[];
@@ -229,6 +231,16 @@ export type QuinAgentPluginUiToolResult =
   import("@quin/shared/mcp-apps").PluginUiToolResultNotification & QuinAgentWorkspaceTarget;
 
 export interface QuinAgentCreateSessionParams extends QuinAgentWorkspaceTarget {
+  /**
+   * 仅 Host 消费的创建归属；显式 null 表示全局（未归类）任务。
+   * 项目概念不进入 CLI wire：Host 先预留 sessionId 与归属，CLI 只消费身份。
+   */
+  projectId?: string | null;
+  /**
+   * 附加工作目录：只影响 CLI 的环境 prompt 与 skill/agent/命令发现根，不是权限层。
+   * 缺省 = 不追加目录（与迁移前行为一致）。
+   */
+  additionalDirectories?: string[];
   sessionId?: string;
   sessionTraceId?: TraceId;
   parentSessionId?: string;
@@ -527,6 +539,8 @@ export interface QuinAgentConversationFileRewindPreviewParams extends QuinAgentS
 }
 
 export interface QuinAgentConversationCommandParams extends QuinAgentWorkspaceTarget {
+  /** 仅 Host 消费；显式 NULL 表示全局任务，不向 CLI 发送项目概念。 */
+  projectId?: string | null;
   envelope: CommandEnvelope;
   /** 仅 host 内部用于 Browser Use runtime 边界，不进入 v4 wire envelope。 */
   clientMode?: QuinTaskClientMode;

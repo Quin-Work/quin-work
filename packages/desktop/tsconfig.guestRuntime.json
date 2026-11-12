@@ -3,7 +3,9 @@
   "compilerOptions": {
     // 访客页运行时函数需要 dom 类型；main 的 lib 故意不含 dom（见本目录源码注释），
     // 所以单独建一个工程，main 通过 project reference 消费它的声明产物。
-    "outDir": "out/guest-runtime",
+    // 与 tsconfig.scheduler.json 同理：不能写进 out/，否则 `pre-dev` 的 rm -rf out
+    // 会删掉声明产物而留下 tsbuildinfo，消费方随即报 TS6305。
+    "outDir": ".tsbuild/guest-runtime",
     "rootDir": "src/guestRuntime",
     "lib": ["es2025", "dom", "dom.iterable"]
   },

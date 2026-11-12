@@ -18,6 +18,7 @@ import type {
   PluginSyncCandidate,
   PluginSyncComponentType,
   PluginSyncImportResult,
+  PluginSyncMarketplaceMirrorInspection,
   PluginSyncRemoteStatus,
 } from "@quin/shared";
 import type { IPluginSyncService } from "./pluginSync.js";
@@ -29,18 +30,23 @@ import {
 } from "./pluginSyncArchive.js";
 import { normalizePluginSyncRelativePath, resolvePluginSyncPathWithin } from "./pluginSyncPath.js";
 import { checkRemoteSyncDirectoriesWriteAccess } from "../remote-sync/remoteSyncWriteAccess.js";
+import { createInlinePluginDataSyncMethods } from "../data-sync/inlinePluginDataSync.js";
 
-interface PluginManifestInfo {
+export interface PluginManifestInfo {
   name: string;
   pluginId: string;
   description?: string;
   version?: string;
   componentTypes: PluginSyncComponentType[];
+  /** manifest 的 userConfig（options schema），原样保留（数据同步用）。 */
+  userConfig: Record<string, unknown>;
 }
 
-interface UserPluginConfigState {
+export interface UserPluginConfigState {
   dirs: string[];
   enabledOverrides: Map<string, boolean>;
+  /** config.json 的 plugins.options，按 pluginId 原样保留大小写（数据同步用）。 */
+  options: Record<string, unknown>;
 }
 
 interface MarketplaceManifestInfo {
@@ -85,6 +91,7 @@ export function createPluginSyncService(options?: {
 }): IPluginSyncService {
   const maxArchiveBytes = options?.maxArchiveBytes ?? DEFAULT_MAX_ARCHIVE_BYTES;
   return {
+  ...createInlinePluginDataSyncMethods({ maxItemBytes: maxArchiveBytes }),
     async listLocalUserPluginCandidates() {
       return {
         candidates: await collectLocalUserPluginCandidates(),
@@ -198,6 +205,22 @@ export function createPluginSyncService(options?: {
         dirname(getUserQuinConfigPath()),
       ]);
     },
+    async inspectMarketplaceSourceMirror(params) {
+      const marketplaceId = normalizeMarketplaceId(params.marketplaceId);
+      const loaded = await loadMarketplaceSource(params.source);
+      const blocked: PluginSyncMarketplaceMirrorInspection["blocked"] = {};
+      for (const pluginName of new Set(params.pluginNames)) {
+        try {
+          resolveMarketplacePluginClosure(loaded.manifest, marketplaceId, [pluginName]);
+        } catch (error) {
+          if (error instanceof CrossMarketplaceDependencyError) {
+            blocked[pluginName] = "cross-marketplace-dependency";
+          }
+          // 其他错误留到推送时由镜像导出报告，不在列表阶段猜测。
+        }
+      }
+      return { blocked };
+    },
     async importMarketplaceSourceArchive(params) {
       if (params.overwrite) {
         throw new Error("plugin marketplace source overwrite is not supported");
@@ -212,15 +235,15 @@ export function createPluginSyncService(options?: {
   };
 }
 
-function resolveUserHomeDir(): string {
+export function resolveUserHomeDir(): string {
   return process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir();
 }
 
-function getUserQuinConfigPath(): string {
+export function getUserQuinConfigPath(): string {
   return join(resolveUserHomeDir(), ".quin", "cli", "config.json");
 }
 
-function getUserQuinPluginRoot(): string {
+export function getUserQuinPluginRoot(): string {
   return join(resolveUserHomeDir(), ".quin", "plugins");
 }
 
@@ -399,7 +422,7 @@ async function importMarketplaceSourceArchiveInternal(
   }
 }
 
-async function readUserPluginConfigState(): Promise<UserPluginConfigState> {
+export async function readUserPluginConfigState(): Promise<UserPluginConfigState> {
   const parsed = await readJsonFileOrEmpty(getUserQuinConfigPath());
   const plugins = isRecord(parsed.plugins) ? parsed.plugins : {};
   const enabledPlugins = isRecord(plugins.enabledPlugins) ? plugins.enabledPlugins : {};
@@ -412,6 +435,7 @@ async function readUserPluginConfigState(): Promise<UserPluginConfigState> {
   return {
     dirs: readStringArray(plugins.dirs),
     enabledOverrides,
+    options: isRecord(plugins.options) ? plugins.options : {},
   };
 }
 
@@ -710,6 +734,16 @@ function resolveMarketplacePluginClosure(
   return result;
 }
 
+/** 跨 marketplace 依赖：SSH 来源镜像不支持，列表阶段要据此把插件标为不可同步。 */
+class CrossMarketplaceDependencyError extends Error {
+  constructor(dependency: string, requiredBy: string) {
+    super(
+      `cross-marketplace dependency is not supported for SSH source mirror: ${dependency} required by ${requiredBy}`,
+    );
+    this.name = "CrossMarketplaceDependencyError";
+  }
+}
+
 function normalizeMarketplaceDependency(
   dependency: string,
   marketplaceId: string,
@@ -935,7 +969,7 @@ async function addPluginDirToUserConfig(
   });
 }
 
-async function readPluginManifestInfo(pluginRoot: string): Promise<PluginManifestInfo | null> {
+export async function readPluginManifestInfo(pluginRoot: string): Promise<PluginManifestInfo | null> {
   for (const segments of PLUGIN_MANIFEST_RELATIVE_PATHS) {
     const manifestPath = join(pluginRoot, ...segments);
     let raw: string;
@@ -967,6 +1001,7 @@ async function readPluginManifestInfo(pluginRoot: string): Promise<PluginManifes
         ? { version: parsed.version.trim() }
         : {}),
       componentTypes: await resolvePluginComponentTypes(pluginRoot, parsed),
+      userConfig: isRecord(parsed.userConfig) ? parsed.userConfig : {},
     };
   }
   return null;
@@ -1047,7 +1082,7 @@ function createUniqueDirectoryName(
   return dedupedName;
 }
 
-function toSafeDirectoryName(value: string): string {
+export function toSafeDirectoryName(value: string): string {
   const sanitized = value.trim().replace(/[\\/:]/gu, "-") || "plugin";
   try {
     return normalizePluginSyncRelativePath(sanitized);
@@ -1060,7 +1095,7 @@ function createCandidateId(pluginId: string, pluginRoot: string): string {
   return createShortHash(`${pluginId}:${pluginRoot}`);
 }
 
-function createShortHash(value: string): string {
+export function createShortHash(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
@@ -1076,7 +1111,7 @@ function normalizeMarketplaceId(marketplaceId: string): string {
   return normalizePluginId(marketplaceId);
 }
 
-function normalizePluginIdKey(pluginId: string): string {
+export function normalizePluginIdKey(pluginId: string): string {
   return normalizePluginId(pluginId).toLowerCase();
 }
 

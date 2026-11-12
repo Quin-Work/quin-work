@@ -58,7 +58,11 @@ describe("Todo144：迁移启动状态与真实 SQLite 锁", () => {
     expect(states.at(-1)?.phase).toBe("ready");
     expect(states.at(-1)?.migration?.lastAppliedMigrationId).toBeNull();
     // 本 hotfix 不改迁移算法；状态通知不能让执行路径偏离账本对应的冻结原 SQL。
-    const frozenSql = SQLITE_MIGRATIONS.map((migration) => migration.sql);
+    // 带 apply 的迁移（目前是 0025 会话软删除）走条件执行，冻结 SQL 只用于 checksum，
+    // 不会以原文进入 db.exec，因此比对范围只取「无 apply」的迁移。
+    const frozenSql = SQLITE_MIGRATIONS.filter((migration) => !migration.apply).map(
+      (migration) => migration.sql,
+    );
     expect(exec.mock.calls.map(([sql]) => sql).filter((sql) => frozenSql.includes(sql))).toEqual(
       frozenSql,
     );
@@ -196,7 +200,9 @@ it("SILENTDB-02/04: reports real migration kind and counts only committed SQL as
     committedCount: 0,
     lastAppliedMigrationId: SQLITE_MIGRATIONS.at(-1)?.id,
   });
-  db.exec("DELETE FROM schema_migration WHERE id >= '0020'");
+  // 只回收 0020~0022（纯数据迁移，可重复执行）；0023 起的迁移是 ALTER TABLE 加列，
+  // 删账本重跑会因 "duplicate column name" 失败，不能用来伪造升级态。
+  db.exec("DELETE FROM schema_migration WHERE id >= '0020' AND id <= '0022'");
   const failed: SqliteMigrationProgress[] = [];
   await expect(
     runSqliteSessionMigrationsAsync(db, ":memory:", {
@@ -208,10 +214,11 @@ it("SILENTDB-02/04: reports real migration kind and counts only committed SQL as
   ).rejects.toThrow("commit barrier failed");
   expect(failed.find((s) => s.phase === "migrating")?.migration?.kind).toBe("upgrade");
   expect(failed.every((s) => !s.migration?.committedCount)).toBe(true);
-  expect(failed.at(-1)?.migration?.lastAppliedMigrationId).toBe(
-    SQLITE_MIGRATIONS.find((m) => m.id.startsWith("0019"))?.id,
-  );
-  expect(db.prepare("SELECT 1 FROM schema_migration WHERE id >= '0020'").get()).toBeUndefined();
+  // 基线取锁内账本的顶点：0023~0025 仍在账本里，所以是最后一条迁移。
+  expect(failed.at(-1)?.migration?.lastAppliedMigrationId).toBe(SQLITE_MIGRATIONS.at(-1)?.id);
+  expect(
+    db.prepare("SELECT 1 FROM schema_migration WHERE id >= '0020' AND id <= '0022'").get(),
+  ).toBeUndefined();
 });
 
 it("SILENTDB-03: another writer can finish the observed migrations without this waiter executing any", async () => {
@@ -220,7 +227,8 @@ it("SILENTDB-03: another writer can finish the observed migrations without this 
   const path = join(dir, "db.sqlite");
   const holder = open(path);
   runSqliteSessionMigrations(holder, path);
-  holder.exec("DELETE FROM schema_migration WHERE id >= '0020'; BEGIN IMMEDIATE");
+  // 同上：只回收可重复执行的数据迁移 0020~0022 制造「有待执行项」的升级态。
+  holder.exec("DELETE FROM schema_migration WHERE id >= '0020' AND id <= '0022'; BEGIN IMMEDIATE");
   const waiter = open(path);
   const states: SqliteMigrationProgress[] = [];
   const exec = vi.spyOn(waiter, "exec");

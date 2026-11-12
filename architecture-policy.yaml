@@ -14,6 +14,16 @@ modules:
   - id: shared
     roots: [packages/shared/src]
     managed: false
+  # 内置浏览器本地 HTML 预览：main 侧对文件目录签名并逐次校验真实路径，
+  # 该 partition 的原始 file 协议被无条件封死，避免预览页读任意本机文件。
+  - id: browser-local-preview
+    roots: [packages/desktop/src/main/browser-local-preview]
+    managed: true
+    requires: ["shared"]
+    publicEntrypoints:
+      - packages/desktop/src/main/browser-local-preview/index.ts
+      - packages/desktop/src/main/browser-local-preview/contract.ts
+    owner: platform-runtime
   - id: provider
     roots: [packages/provider/src]
     managed: false

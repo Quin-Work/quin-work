@@ -29,6 +29,7 @@ export function useRootPlatformEffects({
   initialWorkspaceIdentity,
   initialWorkspacePurpose,
   initialTaskId,
+  initialDraftProjectId,
   canBootstrapInitialWorkspace = true,
   addTab,
   setIsBootstrappingInitialWorkspace,
@@ -58,6 +59,8 @@ export function useRootPlatformEffects({
   initialWorkspaceIdentity?: string;
   initialWorkspacePurpose?: import("@quin/shared").WorkspacePurpose;
   initialTaskId?: string;
+  /** 手机端从项目行新建任务时显式交付的草稿归属；undefined 表示沿用持久化作用域。 */
+  initialDraftProjectId?: string | null;
   canBootstrapInitialWorkspace?: boolean;
   addTab: (
     workspacePath: string,
@@ -69,7 +72,11 @@ export function useRootPlatformEffects({
   setIsBootstrappingInitialWorkspace: (value: boolean) => void;
   platform: IPlatformService;
   activateTabByPath: (workspacePath: string, options?: { workspaceIdentity?: string }) => boolean;
-  startDraftInWorkspace: (workspacePath: string, workspaceIdentity?: string) => void;
+  startDraftInWorkspace: (
+    workspacePath: string,
+    workspaceIdentity?: string,
+    options?: { projectId?: string | null },
+  ) => void;
   startNewTaskFromActiveWorkspace: (source: string) => void;
   openWorkspace: () => void;
   openWorkspacePath: (workspacePath: string) => void;
@@ -131,7 +138,12 @@ export function useRootPlatformEffects({
         // main 注入 initial workspace 只表达工作区入口；没有显式 taskId
         // 的 app 冷启动必须进入草稿，不能让 renderer-local last-session/group/pane
         // 抢回历史会话；同一 renderer reload 则保留当前 session 续流资格。
-        startDraftInWorkspace(initialWorkspaceAbsPath, initialWorkspaceIdentity);
+        // 手机端从项目行新建任务会把归属随入口一起带进来，草稿必须先有归属才预热。
+        startDraftInWorkspace(
+          initialWorkspaceAbsPath,
+          initialWorkspaceIdentity,
+          initialDraftProjectId !== undefined ? { projectId: initialDraftProjectId } : undefined,
+        );
       }
     }
     // Dock 最近项目会通过 initialWorkspaceAbsPath 直达工作区。
@@ -142,6 +154,7 @@ export function useRootPlatformEffects({
   }, [
     addTab,
     canBootstrapInitialWorkspace,
+    initialDraftProjectId,
     initialTaskId,
     initialWorkspaceAbsPath,
     initialWorkspaceIdentity,

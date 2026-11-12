@@ -111,8 +111,8 @@ describe("resolveAppRuntimeConfig", () => {
       expected: { defaultTimeoutMs: 250, maxTimeoutMs: 900 },
       name: "leading decimal digits with unit suffixes",
     },
-  ])("injects the Bash timeout policy from $name env", ({ env, expected }) => {
-    const resolved = resolveAppRuntimeConfig({
+  ])("injects the Bash timeout policy from $name env", async ({ env, expected }) => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: { env },
@@ -124,8 +124,8 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.bashTimeoutPolicy).toEqual(expected);
   });
 
-  it("preserves an explicitly injected Bash timeout policy", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("preserves an explicitly injected Bash timeout policy", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {
@@ -145,8 +145,8 @@ describe("resolveAppRuntimeConfig", () => {
     });
   });
 
-  it("projects canonical memory inputs and supported switches", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("projects canonical memory inputs and supported switches", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfig({
         cliOverrides: {
@@ -182,8 +182,8 @@ describe("resolveAppRuntimeConfig", () => {
     });
   });
 
-  it("defaults the runtime memory switches to enabled", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("defaults the runtime memory switches to enabled", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {},
@@ -203,8 +203,8 @@ describe("resolveAppRuntimeConfig", () => {
     });
   });
 
-  it("preserves an explicit disabled memory Extraction gate and logs it", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("preserves an explicit disabled memory Extraction gate and logs it", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {
@@ -225,13 +225,13 @@ describe("resolveAppRuntimeConfig", () => {
     });
   });
 
-  it("passes the initial Session Selection without recreating ModelSelection state", () => {
+  it("passes the initial Session Selection without recreating ModelSelection state", async () => {
     const sessionModelSelection = {
       providerId: "deepseek-custom",
       modelId: "deepseek-v4-pro",
       options: { reasoningLevel: "high" },
     };
-    const resolved = resolveAppRuntimeConfig({
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createMainOnlyConfigResult(),
       options: {
@@ -250,9 +250,9 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig).not.toHaveProperty("liteModelProviderOptions");
   });
 
-  it("进程 Registry 模式不从通用 RuntimeConfig 补全未知模型", () => {
+  it("进程 Registry 模式不从通用 RuntimeConfig 补全未知模型", async () => {
     const configResult = createMainOnlyConfigResult();
-    const resolved = resolveAppRuntimeConfig({
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult,
       options: {
@@ -274,8 +274,8 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.maxOutputTokens).toBeUndefined();
   });
 
-  it("keeps default title generation bound to the current runtime model", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("keeps default title generation bound to the current runtime model", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {
@@ -292,8 +292,8 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.titleGeneration).toEqual({ timeoutMs: 60_000 });
   });
 
-  it("preserves an explicit title generation timeout override", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("preserves an explicit title generation timeout override", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {
@@ -312,7 +312,7 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.titleGeneration?.timeoutMs).toBe(30_000);
   });
 
-  it("keeps model format facts on Registry Models instead of Runtime Config", () => {
+  it("keeps model format facts on Registry Models instead of Runtime Config", async () => {
     const providerRegistry = new ProviderRegistry([
       {
         providerId: "provider:test",
@@ -354,7 +354,7 @@ describe("resolveAppRuntimeConfig", () => {
       },
     ]);
 
-    const resolved = resolveAppRuntimeConfig({
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: { providerRegistry },
@@ -366,7 +366,7 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig).not.toHaveProperty("modelInputMediaCapabilities");
   });
 
-  it("projects explicit session tool filters into the runtime tool surface", () => {
+  it("projects explicit session tool filters into the runtime tool surface", async () => {
     // Explicit filters come from Quin Work Protocol session/create or the headless CLI
     // flags; they are the only inputs that shape the provider-visible tool surface.
     const configResult = createConfig({
@@ -385,7 +385,7 @@ describe("resolveAppRuntimeConfig", () => {
       workingDirectory,
     });
 
-    const resolved = resolveAppRuntimeConfig({
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult,
       options: {
@@ -404,7 +404,7 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.toolDisallowlist).toEqual(["TodoWrite"]);
   });
 
-  it("does not project config permission.allowedTools into the runtime tool surface", () => {
+  it("does not project config permission.allowedTools into the runtime tool surface", async () => {
     // permission.allowedTools/disallowedTools keep their original semantics
     // (auto-approve / execution-time deny). Projecting them into tool
     // registration would silently hide every other tool for existing configs.
@@ -428,7 +428,7 @@ describe("resolveAppRuntimeConfig", () => {
       workingDirectory,
     });
 
-    const resolved = resolveAppRuntimeConfig({
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult,
       options: {
@@ -445,13 +445,13 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.toolDisallowlist).toBeUndefined();
   });
 
-  it("preserves an explicit title generation model override", () => {
+  it("preserves an explicit title generation model override", async () => {
     const titleModelSelection = {
       providerId: "builtin:title-provider",
       modelId: "title-model",
       options: { reasoningLevel: "high" },
     };
-    const resolved = resolveAppRuntimeConfig({
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {
@@ -470,8 +470,8 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.titleGeneration?.modelSelection).toEqual(titleModelSelection);
   });
 
-  it("configures the explicit internal embedded search compatibility backend", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("configures the explicit internal embedded search compatibility backend", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {
@@ -489,12 +489,12 @@ describe("resolveAppRuntimeConfig", () => {
     });
   });
 
-  it("preserves an explicit embedded search backend override", () => {
+  it("preserves an explicit embedded search backend override", async () => {
     const backend = {
       kind: "argv0-dispatch" as const,
       command: "/tmp/quin-argv0",
     };
-    const resolved = resolveAppRuntimeConfig({
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {
@@ -509,8 +509,8 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.embeddedSearchBackend).toBe(backend);
   });
 
-  it("enables runtime hooks when enabled plugins provide hooks", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("enables runtime hooks when enabled plugins provide hooks", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {},
@@ -526,7 +526,7 @@ describe("resolveAppRuntimeConfig", () => {
                 command: "echo hook",
                 plugin: {
                   dataPath: "/tmp/plugin-data",
-                  id: "superpowers@quin-plugins-official",
+                  id: "superpowers@zcode-plugins-official",
                   name: "superpowers",
                   rootPath: "/tmp/superpowers",
                 },
@@ -545,8 +545,8 @@ describe("resolveAppRuntimeConfig", () => {
     });
   });
 
-  it("merges plugin MCP servers when protocol provides user MCP overrides", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("merges plugin MCP servers when protocol provides user MCP overrides", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {
@@ -591,7 +591,7 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.mcp?.servers).toEqual(resolved.configuredMcpServers);
   });
 
-  it("keeps official CUA provenance only while the bundled plugin config is unmodified", () => {
+  it("keeps official CUA provenance only while the bundled plugin config is unmodified", async () => {
     const name = "plugin:computer-use:computer-use";
     const officialPluginConfig = {
       type: "stdio" as const,
@@ -607,13 +607,13 @@ describe("resolveAppRuntimeConfig", () => {
       workingDirectory,
     };
 
-    const official = resolveAppRuntimeConfig({
+    const official = await resolveAppRuntimeConfig({
       ...baseInput,
       options: { runtimeConfig: { mcp: { enabled: true } }, workingDirectory },
     });
     expect(official.runtimeConfig.mcp?.trustedOfficialCuaServerNames).toEqual([name]);
 
-    const projectSpoof = resolveAppRuntimeConfig({
+    const projectSpoof = await resolveAppRuntimeConfig({
       ...baseInput,
       options: {
         runtimeConfig: {
@@ -637,13 +637,13 @@ describe("resolveAppRuntimeConfig", () => {
     });
   });
 
-  it("keeps the host node_repl identity reserved from user MCP overrides", () => {
+  it("keeps the host node_repl identity reserved from user MCP overrides", async () => {
     const builtInNodeRepl = {
       type: "stdio" as const,
       command: process.execPath,
       args: ["/runtime/node-repl.js"],
     };
-    const resolved = resolveAppRuntimeConfig({
+    const resolved = await resolveAppRuntimeConfig({
       builtInMcpServers: { node_repl: builtInNodeRepl },
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
@@ -665,8 +665,8 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.configuredMcpServers.node_repl).toEqual(builtInNodeRepl);
   });
 
-  it("injects CUA bridge credentials without granting node_repl official-frame authority", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("injects CUA bridge credentials without granting node_repl official-frame authority", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       builtInMcpServers: {
         node_repl: { type: "stdio", command: process.execPath, args: ["/runtime/node-repl.js"] },
       },
@@ -682,8 +682,8 @@ describe("resolveAppRuntimeConfig", () => {
     expect(resolved.runtimeConfig.mcp?.trustedOfficialCuaServerNames).toEqual([]);
   });
 
-  it("merges loaded subagent profiles into runtime config", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("merges loaded subagent profiles into runtime config", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       options: {
@@ -719,8 +719,8 @@ describe("resolveAppRuntimeConfig", () => {
     ]);
   });
 
-  it("merges built-in subagent model overrides with explicit runtime config taking precedence", () => {
-    const resolved = resolveAppRuntimeConfig({
+  it("merges built-in subagent model overrides with explicit runtime config taking precedence", async () => {
+    const resolved = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli",
       configResult: createConfigResult(),
       builtInSubagentModelSelectionOverrides: {
@@ -768,8 +768,8 @@ describe("resolveAppRuntimeConfig：dynamicWorkflowEnabled 透传", () => {
     { input: { dynamicWorkflowEnabled: true }, expected: true },
     // 未参与灰度的调用方（TUI / headless）不写该字段，装配层也不能替它决定。
     { input: {}, expected: undefined },
-  ])("%j", ({ input, expected }) => {
-    const { runtimeConfig } = resolveAppRuntimeConfig({
+  ])("%j", async ({ input, expected }) => {
+    const { runtimeConfig } = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli-storage",
       configResult: createConfigResult(),
       options: { runtimeConfig: input },
@@ -784,8 +784,8 @@ describe("resolveAppRuntimeConfig：dynamicWorkflowEnabled 透传", () => {
     { input: { dynamicWorkflowToolsOnDemand: true }, expected: true },
     { input: { dynamicWorkflowToolsOnDemand: false }, expected: false },
     { input: {}, expected: undefined },
-  ])("dynamicWorkflowToolsOnDemand %j", ({ input, expected }) => {
-    const { runtimeConfig } = resolveAppRuntimeConfig({
+  ])("dynamicWorkflowToolsOnDemand %j", async ({ input, expected }) => {
+    const { runtimeConfig } = await resolveAppRuntimeConfig({
       cliStorageRoot: "/tmp/quin-cli-storage",
       configResult: createConfigResult(),
       options: { runtimeConfig: input },

@@ -28,13 +28,14 @@ describe("resolveChatPlaceholderKey", () => {
     expect(zhCN["chat.placeholder.newTaskMobile"]).toBe("向 Quin Work 提问…");
   });
 
-  it("returns newTask while first turn is processing", () => {
+  it("returns followUpQueue while first turn is processing", () => {
+    // 首发已提交但消息投影尚未到达时仍是处理态，不能因空历史闪回新任务提示。
     expect(
       resolveChatPlaceholderKey({
         hasHistoryMessages: false,
         isTaskProcessing: true,
       }),
-    ).toBe("chat.placeholder.newTask");
+    ).toBe("chat.placeholder.followUpQueue");
   });
 
   it("returns followUpAsk when conversation is idle", () => {

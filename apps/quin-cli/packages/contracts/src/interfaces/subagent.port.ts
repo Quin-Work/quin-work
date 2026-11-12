@@ -60,7 +60,7 @@ export interface SubagentSendMessageRequest {
   turnId?: TurnId;
   parentToolCallId: ToolCallId | string;
   to: string;
-  summary: string;
+  summary?: string;
   message: string;
   workingDirectory: string;
   workspaceRoot: string;
@@ -112,6 +112,8 @@ export interface SubagentTaskSnapshot {
 
 export interface SubagentPort {
   launch(request: SubagentLaunchRequest, options?: SubagentLaunchOptions): Promise<AgentOutput>;
+  /** 关闭 owner：停止全部未终态子任务并中止在飞执行；失败聚合为 AggregateError。 */
+  close?(): Promise<void>;
   run(request: SubagentRunRequest, options?: SubagentRunOptions): Promise<AgentOutput>;
   start?(
     request: SubagentStartRequest,

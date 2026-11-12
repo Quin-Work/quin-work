@@ -18,6 +18,7 @@ import {
 import {
   clickTestIdByWebDriver,
   setInputValueByTestIdDom,
+  switchToNewestWindow,
   waitForWorkspaceApp,
 } from "./desktop-app.js";
 import { resolveSeededReplayBaseUrl } from "./custom-openai-provider-store.js";
@@ -33,6 +34,27 @@ import {
 
 export const SSH_CONNECT_TIMEOUT_MS = 10 * 60_000;
 export const SSH_WORKSPACE_READY_TIMEOUT_MS = 2 * 60_000;
+
+/**
+ * SSH 用例的统一首屏前置（迁移自上游同名 helper）：
+ * 切到最新窗口并等到「引导页 / v4 会话 pane / 使用 API Key 登录」三者之一出现，
+ * 引导页残留时用 Escape 收起。只保证可操作首屏，不替用例做登录或引导选择。
+ */
+export async function prepareSSHConnectionPage(caseMarker: string): Promise<void> {
+  await switchToNewestWindow();
+  await browser.waitUntil(
+    async () =>
+      await browser.execute(() =>
+        Boolean(
+          document.querySelector(
+            '[data-testid="onboarding-page"], [data-testid^="v4-session-pane-"], [data-testid="login-use-api-key-button"]',
+          ),
+        ),
+      ),
+    { timeout: 30000, timeoutMsg: `${caseMarker}: SSH 测试首屏未就绪` },
+  );
+  if (await $('[data-testid="onboarding-page"]').isDisplayed()) await browser.keys("Escape");
+}
 
 export interface SSHConnectionConfig {
   host: string;

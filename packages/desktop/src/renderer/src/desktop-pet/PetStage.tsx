@@ -293,6 +293,9 @@ export function PetStage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
+        // 窗口只保留宠物轮廓可命中（main 侧 setShape），所以整个舞台就代表宠物本体。
+        // 用抓手光标告诉用户这里可以拖动；拖动中切成抓取态，与缩放反馈保持一致。
+        cursor: drag.dragging ? "grabbing" : "grab",
         transform: drag.dragging ? "scale(0.7)" : undefined,
         transition: "transform 120ms ease-out",
       }}

@@ -5,12 +5,13 @@ export function bindBotGroupTaskScope<T extends object>(
   params: T,
   scope: WindowHostAttachmentScope,
 ): T {
-  return scope.kind === "local"
-    ? params
-    : {
+  // 只有 remote attachment 有工作区与会话身份；local / source-settings 不绑定任何远程字段。
+  return scope.kind === "remote"
+    ? {
         ...params,
         workspacePath: scope.workspacePath,
         workspaceIdentity: scope.workspaceIdentity,
         remoteSessionId: scope.remoteSessionId,
-      };
+      }
+    : params;
 }

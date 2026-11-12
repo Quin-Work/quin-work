@@ -41,7 +41,10 @@ interface ConcurrentStartupResult {
 }
 
 const CONCURRENT_STARTUP_ATTEMPTS = 5;
-const CONCURRENT_STARTUP_TEST_TIMEOUT_MS = 10_000;
+// 该用例要真实拉起 5×2 个子进程各自跑一遍完整迁移账本，Windows 上并行跑全量时
+// 进程创建 + SQLite 文件锁排队会把 10s 打穿成假失败（单跑约 3s）。放宽到与本包
+// 全局 testTimeout 同量级以上的 60s，断言强度不变。
+const CONCURRENT_STARTUP_TEST_TIMEOUT_MS = 60_000;
 
 function openSessionStoreInConcurrentProcesses(dbPath: string): Promise<ConcurrentStartupResult[]> {
   const workerUrl = new URL("./fixtures/session-store-concurrent-process.ts", import.meta.url);
@@ -451,7 +454,8 @@ describe("SQLite session store", () => {
   it("keeps the existing in-memory session store path working", () => {
     const store = createSqliteSessionStore({ dbPath: ":memory:" });
     try {
-      expect(store.debugMigrationIds()).toHaveLength(22);
+      // 迁移账本现行共 25 条。
+      expect(store.debugMigrationIds()).toHaveLength(25);
     } finally {
       store.close();
     }
@@ -575,8 +579,12 @@ describe("SQLite session store", () => {
       "0018_session_input_failed_status",
       "0019_dwf_journal",
       "0020_provider_model_selection",
-        "0021_official_glm_selection",
-        "0022_backfilled_session_reasoning",
+      "0021_official_glm_selection",
+      "0022_backfilled_session_reasoning",
+      // 0023~0025 为账本后续递增的三条迁移（媒体成本、模型成本、会话软删除）。
+      "0023_tool_usage_media_cost",
+      "0024_model_usage_cost",
+      "0025_session_soft_delete",
     ];
 
     try {
@@ -613,6 +621,10 @@ describe("SQLite session store", () => {
         "0.16.5",
         "0.16.5",
         "0.16.5",
+        // 0023 仍属 0.16.5 系列，0024 是 0.16.9，0025 随 1.0.0 引入。
+        "0.16.5",
+        "0.16.9",
+        "1.0.0",
       ]);
       const modelUsageColumns = db.prepare("pragma table_info(model_usage)").all() as Array<{
         name: string;
@@ -654,7 +666,8 @@ describe("SQLite session store", () => {
         ]),
       );
       expect(attempts.flat().filter((result) => !result.ok)).toEqual([]);
-      expect(attempts.flat().every((result) => result.migrationIds?.length === 22)).toBe(true);
+      // 当前迁移账本共 25 条，两个进程都应看到同一份完整账本。
+      expect(attempts.flat().every((result) => result.migrationIds?.length === 25)).toBe(true);
     },
     CONCURRENT_STARTUP_TEST_TIMEOUT_MS,
   );
@@ -877,6 +890,9 @@ describe("SQLite session store", () => {
         "0020_provider_model_selection",
         "0021_official_glm_selection",
         "0022_backfilled_session_reasoning",
+        "0023_tool_usage_media_cost",
+        "0024_model_usage_cost",
+        "0025_session_soft_delete",
       ]);
       store.close();
     } finally {

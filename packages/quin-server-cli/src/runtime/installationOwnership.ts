@@ -25,9 +25,7 @@ async function readOwnership(layout: ServerLayout): Promise<ServerInstallOwnersh
   try {
     return serverInstallOwnershipSchema.parse(JSON.parse(await readFile(layout.installFile, "utf8")));
   } catch (error) {
-    throw new Error(`Quin Server ownership marker is invalid: ${layout.installFile}`, {
-      cause: error,
-    });
+    throw new Error(`Quin Server ownership marker is invalid: ${layout.installFile}`, { cause: error });
   }
 }
 
@@ -67,9 +65,7 @@ export async function validateServerInstallOwnership(layout: ServerLayout): Prom
   const [ownership, canonicalServerRoot] = await Promise.all([
     readOwnership(layout),
     realpath(layout.serverRoot).catch((error: unknown) => {
-      throw new Error(`Quin Server ownership root cannot be resolved: ${layout.serverRoot}`, {
-        cause: error,
-      });
+      throw new Error(`Quin Server ownership root cannot be resolved: ${layout.serverRoot}`, { cause: error });
     }),
   ]);
   if (ownership.canonicalServerRoot !== canonicalServerRoot) {

@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   ShellInitSnapshotManager,
@@ -8,6 +8,11 @@ import {
   detectShellInitConfigPath,
   supportsShellInitSnapshot,
 } from "../src/exec/shell-init-snapshot.js";
+
+/** 归一化成 POSIX 分隔符再比对：快照路径由 `node:path.join` 拼出，分隔符跟平台走。 */
+function toPosixPath(path: string): string {
+  return path.split(sep).join("/");
+}
 
 describe("shell init snapshot", () => {
   it("supports only POSIX and Git Bash dialects", () => {
@@ -18,24 +23,25 @@ describe("shell init snapshot", () => {
   });
 
   it("detects rc file path from shell kind", () => {
+    // 实现用 node:path.join 拼 rc 路径，期望值同样用 join，避免把分隔符写死成 POSIX 形式。
     expect(
       detectShellInitConfigPath({
         env: { HOME: "/home/user" },
         shellPath: "/bin/zsh",
       }),
-    ).toBe("/home/user/.zshrc");
+    ).toBe(join("/home/user", ".zshrc"));
     expect(
       detectShellInitConfigPath({
         env: { HOME: "/home/user" },
         shellPath: "/bin/bash",
       }),
-    ).toBe("/home/user/.bashrc");
+    ).toBe(join("/home/user", ".bashrc"));
     expect(
       detectShellInitConfigPath({
         env: { HOME: "/home/user" },
         shellPath: "/bin/sh",
       }),
-    ).toBe("/home/user/.profile");
+    ).toBe(join("/home/user", ".profile"));
   });
 
   it("detects Git Bash rc file path from USERPROFILE when HOME is unavailable", () => {
@@ -132,7 +138,9 @@ describe("shell init snapshot", () => {
       if (!first) throw new Error("expected ready snapshot");
       expect(second).toEqual(first);
       expect(execFile).toHaveBeenCalledTimes(1);
-      expect(first.path).toMatch(/\/shell-snapshots\/snapshot-bash-\d+-[a-z0-9]{6}\.sh$/u);
+      expect(toPosixPath(first.path)).toMatch(
+        /\/shell-snapshots\/snapshot-bash-\d+-[a-z0-9]{6}\.sh$/u,
+      );
       expect(first.path).not.toContain("/session/");
 
       const cleanup = await manager.cleanup();
@@ -228,8 +236,12 @@ describe("shell init snapshot", () => {
       }
       expect(execFile).toHaveBeenCalledTimes(2);
       expect(bash.path).not.toBe(zsh.path);
-      expect(bash.path).toMatch(/\/shell-snapshots\/snapshot-bash-\d+-[a-z0-9]{6}\.sh$/u);
-      expect(zsh.path).toMatch(/\/shell-snapshots\/snapshot-zsh-\d+-[a-z0-9]{6}\.sh$/u);
+      expect(toPosixPath(bash.path)).toMatch(
+        /\/shell-snapshots\/snapshot-bash-\d+-[a-z0-9]{6}\.sh$/u,
+      );
+      expect(toPosixPath(zsh.path)).toMatch(
+        /\/shell-snapshots\/snapshot-zsh-\d+-[a-z0-9]{6}\.sh$/u,
+      );
       expect(await readFile(bash.path, "utf8")).toBe("# bash\n");
       expect(await readFile(zsh.path, "utf8")).toBe("# zsh\n");
 
@@ -286,47 +298,53 @@ describe("shell init snapshot", () => {
     }
   });
 
-  it("uses host paths in creation scripts and Git Bash paths when sourcing snapshots", async () => {
-    const rootDir = await mkdtemp(join(tmpdir(), "quin-shell-init-snapshot-"));
-    const windowsLikeRoot = join(rootDir, "C:\\Users\\me\\Quin Work");
-    let creationSnapshotPath = "";
-    const execFile = vi.fn(async (_file: string, args: string[]) => {
-      if (args[0] === "-lc") return { stdout: "/usr/bin:/bin\n", stderr: "" };
+  // 平台原因：该用例把 Windows 盘符字面量（`C:\Users\me\Quin Work`）当作临时目录下的一级目录名，
+  // 借助 POSIX 允许在文件名里出现 `:` 与 `\` 才成立。Windows 上这样的目录根本无法创建
+  // （mkdir 直接 ENOENT），所以「Git Bash 风格的 rootDir」这件事在 Windows 上无法表达。
+  it.skipIf(process.platform === "win32")(
+    "uses host paths in creation scripts and Git Bash paths when sourcing snapshots",
+    async () => {
+      const rootDir = await mkdtemp(join(tmpdir(), "quin-shell-init-snapshot-"));
+      const windowsLikeRoot = join(rootDir, "C:\\Users\\me\\Quin Work");
+      let creationSnapshotPath = "";
+      const execFile = vi.fn(async (_file: string, args: string[]) => {
+        if (args[0] === "-lc") return { stdout: "/usr/bin:/bin\n", stderr: "" };
 
-      const script = args.at(-1) ?? "";
-      const match = script.match(/SNAPSHOT_FILE='([^']+)'/u);
-      if (!match) throw new Error("missing snapshot path");
-      creationSnapshotPath = match[1];
-      expect(creationSnapshotPath).toContain("C:\\Users\\me\\Quin Work");
-      await mkdir(dirname(creationSnapshotPath), { recursive: true });
-      await writeFile(creationSnapshotPath, "alias ll='ls -l git-bash'\n");
-      return { stdout: "", stderr: "" };
-    });
-
-    try {
-      const manager = new ShellInitSnapshotManager({ execFile });
-      const result = await manager.getOrCreate({
-        env: { HOME: rootDir },
-        rootDir: windowsLikeRoot,
-        shellDialect: "git-bash",
-        shellPath: "C:\\Program Files\\Git\\bin\\bash.exe",
+        const script = args.at(-1) ?? "";
+        const match = script.match(/SNAPSHOT_FILE='([^']+)'/u);
+        if (!match) throw new Error("missing snapshot path");
+        creationSnapshotPath = match[1];
+        expect(creationSnapshotPath).toContain("C:\\Users\\me\\Quin Work");
+        await mkdir(dirname(creationSnapshotPath), { recursive: true });
+        await writeFile(creationSnapshotPath, "alias ll='ls -l git-bash'\n");
+        return { stdout: "", stderr: "" };
       });
 
-      expect(result).toBeDefined();
-      if (!result) throw new Error("expected ready snapshot");
-      expect(result.path).toContain("C:\\Users\\me\\Quin Work");
-      expect(result.path).toBe(creationSnapshotPath);
-      expect(result.shellPath).toContain("C:/Users/me/Quin Work");
-      expect(result.shellPath).not.toContain("\\");
-      expect(execFile).toHaveBeenCalledTimes(2);
+      try {
+        const manager = new ShellInitSnapshotManager({ execFile });
+        const result = await manager.getOrCreate({
+          env: { HOME: rootDir },
+          rootDir: windowsLikeRoot,
+          shellDialect: "git-bash",
+          shellPath: "C:\\Program Files\\Git\\bin\\bash.exe",
+        });
 
-      const cleanup = await manager.cleanup();
-      expect(cleanup).toEqual({ deleted: 1, errors: 0 });
-      await expect(stat(result.path)).rejects.toHaveProperty("code", "ENOENT");
-    } finally {
-      await rm(rootDir, { recursive: true, force: true });
-    }
-  });
+        expect(result).toBeDefined();
+        if (!result) throw new Error("expected ready snapshot");
+        expect(result.path).toContain("C:\\Users\\me\\Quin Work");
+        expect(result.path).toBe(creationSnapshotPath);
+        expect(result.shellPath).toContain("C:/Users/me/Quin Work");
+        expect(result.shellPath).not.toContain("\\");
+        expect(execFile).toHaveBeenCalledTimes(2);
+
+        const cleanup = await manager.cleanup();
+        expect(cleanup).toEqual({ deleted: 1, errors: 0 });
+        await expect(stat(result.path)).rejects.toHaveProperty("code", "ENOENT");
+      } finally {
+        await rm(rootDir, { recursive: true, force: true });
+      }
+    },
+  );
 
   it("caches failed snapshot creation and keeps later calls failed", async () => {
     const rootDir = await mkdtemp(join(tmpdir(), "quin-shell-init-snapshot-"));

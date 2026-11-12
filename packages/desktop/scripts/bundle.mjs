@@ -23,6 +23,7 @@ import {
   runCommandAndReadStdout,
 } from "../../../scripts/spawn-command.mjs";
 import { resolveIntranetDepsBaseUrl } from "../../../scripts/intranetDefaults.mjs";
+import { stampMacosUpdateManifests } from "./macos-update-manifest.mjs";
 
 const desktopRoot = resolve(import.meta.dirname, "..");
 const workspaceRoot = resolve(desktopRoot, "../..");
@@ -88,6 +89,8 @@ const commandStdoutMaxBuffer = 64 * 1024 * 1024;
 const requiredRuntimeModules = [
   "module-details-from-path",
   "pngjs",
+  // 26.17.0 的 pnpm collector 仍可能漏掉 deduped 传递依赖；最终包从 updater 入口校验完整闭包。
+  "electron-updater",
   // @babel/runtime 挂在部分依赖的 peerDependencies 上，pnpm workspace 开发态通常能解析，
   // 但如果生产包没把它带进 app.asar，已安装应用会在启动阶段直接崩溃。
   // 这里把 @babel/runtime 纳入 bundle 后机械校验，防止坏包继续流出。
@@ -184,6 +187,9 @@ export function resolveElectronBuilderBinariesMirror(env = process.env) {
 
 export function createElectronBuilderBinariesMirrorEnv(mirror) {
   return {
+    // 26.17.0 默认拒绝非 localhost HTTP 工具镜像。只对明确的 HTTP builder 子进程放行，
+    // HTTPS 时清空父环境中的宽松开关，避免扩大到其他下载链路。
+    ELECTRON_BUILDER_BINARIES_ALLOW_HTTP: /^http:\/\//i.test(mirror.trim()) ? "true" : "",
     // electron-builder 的 DOWNLOAD_OVERRIDE_URL 优先级高于 mirror。
     // CI 若把它误配到 Electron runtime 目录，会完全绕过 mirror fallback 并继续 404。
     ELECTRON_BUILDER_BINARIES_DOWNLOAD_OVERRIDE_URL: "",
@@ -194,6 +200,27 @@ export function createElectronBuilderBinariesMirrorEnv(mirror) {
     npm_config_electron_builder_binaries_mirror: mirror,
     npm_package_config_electron_builder_binaries_download_override_url: "",
     npm_package_config_electron_builder_binaries_mirror: mirror,
+  };
+}
+
+export function createBundleProcessEnvs({ os, arch, electronMirror, electronBuilderMirror }) {
+  const commonEnv = {
+    QUIN_TARGET_OS: os,
+    QUIN_TARGET_ARCH: arch,
+    ...createElectronRuntimeMirrorEnv(electronMirror),
+  };
+  const clearedElectronBuilderEnv = createElectronBuilderBinariesMirrorEnv("");
+
+  return {
+    // 资产准备和常规编译不得继承 Builder 的 HTTP 授权或工具镜像。
+    buildEnv: {
+      ...commonEnv,
+      ...clearedElectronBuilderEnv,
+    },
+    electronBuilderEnv: {
+      ...commonEnv,
+      ...createElectronBuilderBinariesMirrorEnv(electronBuilderMirror),
+    },
   };
 }
 
@@ -712,12 +739,12 @@ async function main() {
   console.log(`[bundle] target=${os}/${arch}`);
   console.log(`[bundle] skipPrepare=${skipPrepare} skipBuild=${skipBuild}`);
 
-  const buildEnv = {
-    QUIN_TARGET_OS: os,
-    QUIN_TARGET_ARCH: arch,
-    ...createElectronRuntimeMirrorEnv(resolveElectronMirror()),
-    ...createElectronBuilderBinariesMirrorEnv(resolveElectronBuilderBinariesMirror()),
-  };
+  const { buildEnv, electronBuilderEnv } = createBundleProcessEnvs({
+    os,
+    arch,
+    electronMirror: resolveElectronMirror(),
+    electronBuilderMirror: resolveElectronBuilderBinariesMirror(),
+  });
 
   if (dryRun) {
     console.log(`[bundle] dry-run: ${pnpmCommand} ${buildArgs.join(" ")}`);
@@ -733,8 +760,12 @@ async function main() {
   }
 
   await runTimedAsync("bundle:electron-builder", () =>
-    runElectronBuilderWithRetry(buildArgs, buildEnv),
+    runElectronBuilderWithRetry(buildArgs, electronBuilderEnv),
   );
+
+  // electron-builder 产出的 latest-mac*.yml 需要显式写入系统下限（Darwin 22 = macOS 13），
+  // 否则 electron-updater 会把包推给不兼容的 macOS 12。
+  await stampMacosUpdateManifests({ outputDir: desktopDistRoot, platform: os });
 
   runTimedSync("bundle:verify-runtime-dependencies", () =>
     verifyPackagedRuntimeDependencies(os, arch),

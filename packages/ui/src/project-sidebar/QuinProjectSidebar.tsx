@@ -60,7 +60,8 @@ export function QuinProjectSidebar({
   /** 分组结构（可选）：接入后由 group 端口读取，未接入时为 undefined。 */
   groups?: TaskGroupStructure;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
-  onCreateTask: () => void;
+  /** 项目行新建任务会带 projectId；任务分区的「新建」不带 request（未指定归属）。 */
+  onCreateTask: ProjectSidebarProps["onCreateTask"];
   onAddProject: () => void;
   onReorderProjects?: (ids: string[]) => void;
   onRefresh?: () => Promise<void>;
@@ -179,7 +180,9 @@ export function QuinProjectSidebar({
             renderProject={renderProject}
             onSelect={onSelectTask}
             refresh={refresh}
-              onCreate={onCreateTask}
+              // 任务分区的「新建」没有单一项目语境：显式不传 request，
+              // 由调用方沿用当前草稿归属；不能把 DOM 事件当 request 透传。
+              onCreate={() => onCreateTask()}
             onAddProject={onAddProject}
             hasExpandedProjects={expandedKeys.size > 0}
             canToggleProjects={projects.length > 0}

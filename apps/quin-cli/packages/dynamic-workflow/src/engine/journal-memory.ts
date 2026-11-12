@@ -45,6 +45,14 @@ export class InMemoryJournalStore implements JournalStorePort {
   private readonly actors = new Map<string, Map<string, ActorRecord>>();
   private readonly nodes = new Map<string, Map<string, NodeRecord>>();
   private readonly events = new Map<string, StoredEvent[]>();
+  /**
+   * 每个 run 的 report 事件 sequence 序列（append 时增量维护）。
+   *
+   * `listEvents` 的 report 名次是「全 run 计」的，若每次分页读都重扫全量事件，
+   * 65k 条事件 × 上千次分页就是 O(n²)（实测单用例 >4 分钟）。这里把名次表物化，
+   * 让每次分页只做一次切片 + 从 cursor 开始的流式拷贝。
+   */
+  private readonly reportSequences = new Map<string, number[]>();
 
   createRun(record: RunRecord): void {
     if (this.runs.has(record.runId)) {
@@ -54,6 +62,7 @@ export class InMemoryJournalStore implements JournalStorePort {
     this.actors.set(record.runId, new Map());
     this.nodes.set(record.runId, new Map());
     this.events.set(record.runId, []);
+    this.reportSequences.set(record.runId, []);
   }
 
   getRun(runId: string): RunRecord | undefined {
@@ -194,41 +203,38 @@ export class InMemoryJournalStore implements JournalStorePort {
       timeCreated: Date.now(),
     };
     list.push(stored);
+    if (stored.event.type === "report") this.reportSequences.get(runId)?.push(stored.sequence);
     return clone(stored);
   }
 
   listEvents(runId: string, opts: ListEventsOptions): StoredEvent[] {
     const list = this.events.get(runId);
     if (list === undefined) return [];
-    // report 的排名按**全 run** 计（与 types / cursor / limit 无关），所以先在未过滤的序列上
-    // 给每条 report 事件定名次，再过滤——SQLite 侧的 row_number() 也开在过滤之前。
+    // report 的排名按**全 run** 计（与 types / cursor / limit 无关），SQLite 侧的 row_number()
+    // 也开在过滤之前。名次表在 append 时增量维护，这里只切出「超出 reportLimit」的 sequence，
+    // 不再每次分页重扫全量事件（65k 事件 × 上千次分页曾退化为 O(n²)）。
     const reportLimit = opts.reportItems === "all" ? undefined : opts.reportItems.limit;
-    const stripped = new Set<number>();
-    if (reportLimit !== undefined) {
-      let rank = 0;
-      for (const stored of list) {
-        if (stored.event.type !== "report") continue;
-        rank += 1;
-        if (rank > reportLimit) stripped.add(stored.sequence);
-      }
-    }
+    const stripped =
+      reportLimit === undefined
+        ? undefined
+        : new Set((this.reportSequences.get(runId) ?? []).slice(reportLimit));
     // sequence 与数组下标在内存实现里恒等（appendEvent 用 list.length 分配），但这里仍按
     // sequence 比较而不是按下标偏移：cursor 的语义是"严格大于该 sequence"，SQLite 侧也是
     // `where sequence > ?`。两侧共用同一份契约测，语义必须逐字相同。
     const types = opts.types;
-    const after = opts.afterSequence;
-    const filtered = list.filter(
-      (e) =>
-        (types === "all" || types.includes(e.event.type)) &&
-        (after === undefined || e.sequence > after),
-    );
-    const limited =
-      opts.limit === undefined ? filtered : filtered.slice(0, Math.max(0, opts.limit));
-    return limited.map((stored) => {
+    const limit = opts.limit === undefined ? Number.POSITIVE_INFINITY : Math.max(0, opts.limit);
+    // 从 cursor 起流式收集，凑够 limit 即停：分页读不再拷贝整段历史。
+    const out: StoredEvent[] = [];
+    const start = opts.afterSequence === undefined ? 0 : opts.afterSequence + 1;
+    for (let index = Math.max(0, start); index < list.length && out.length < limit; index += 1) {
+      const stored = list[index];
+      if (stored === undefined) break;
+      if (types !== "all" && !types.includes(stored.event.type)) continue;
       const copy = clone(stored);
-      if (stripped.has(stored.sequence)) delete (copy.event as { item?: unknown }).item;
-      return copy;
-    });
+      if (stripped?.has(stored.sequence)) delete (copy.event as { item?: unknown }).item;
+      out.push(copy);
+    }
+    return out;
   }
 
   private requireActorBucket(runId: string): Map<string, ActorRecord> {

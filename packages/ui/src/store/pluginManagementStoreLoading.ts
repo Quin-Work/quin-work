@@ -192,3 +192,42 @@ async function runLoadInto(
     }
   }
 }
+
+/**
+ * 插件管理变更通知：数据同步等外部写入后广播失效信号，派生视图自行重查。
+ * 与上游同语义；Quin 当前没有共享 owner/revision 缓存，这里只保留订阅与发布。
+ */
+export interface PluginManagementChange {
+  workspacePath: string;
+  workspaceIdentity: string | null;
+  authorityKey: string | null;
+  scope: QuinPluginScope;
+}
+
+const changeListeners = new Set<(change: PluginManagementChange) => void | Promise<void>>();
+let pluginManagementRevision = 0;
+
+export const getPluginManagementRevision = () => pluginManagementRevision;
+
+export function subscribePluginManagementChanges(
+  listener: (change: PluginManagementChange) => void | Promise<void>,
+): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+export function notifyPluginManagementChange(change: PluginManagementChange): void {
+  pluginManagementRevision += 1;
+  // 派生视图不能拖住已成功的写入；发布失效信号后，后台查询各自收口。
+  for (const listener of changeListeners) {
+    void Promise.resolve()
+      .then(() => listener(change))
+      .catch((error: unknown) => {
+        logger.warn("[plugins] background projection refresh failed", {
+          message: toMessage(error),
+        });
+      });
+  }
+}

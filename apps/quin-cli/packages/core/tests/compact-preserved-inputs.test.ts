@@ -25,6 +25,9 @@ import { createTestModelFactory } from "./test-runtime-model.js";
 const golden = JSON.parse(
   await readFile(new URL("./fixtures/runtime-input-presentation.json", import.meta.url), "utf8"),
 );
+// 压缩前的 assistant 回复用一个可辨识的哨兵串，便于断言它被摘要取代后没有回流。
+const PRE_COMPACT_ASSISTANT_REPLY = "PRE_COMPACT_ASSISTANT_REPLY";
+
 const inputs = [
   { text: "coordinator payload", inputPresentation: "coordinator_steer" },
   {
@@ -105,7 +108,7 @@ describe("compact retained input persistence", () => {
           // Kimi 复刻（Task 3）：compact 请求特征词随模板切换，由旧 9 段式首句 "create a detailed summary" 改为 Kimi 模板首句 "Create a handoff summary"。
           requestText(request.messages).includes("Create a handoff summary")
             ? "<summary>older work summary</summary>"
-            : "finished",
+            : PRE_COMPACT_ASSISTANT_REPLY,
           10,
         );
       },
@@ -255,7 +258,14 @@ describe("compact retained input persistence", () => {
         }
       }
       expect(request.messages.filter((message) => message.role === "tool")).toHaveLength(2);
-      expect(requestText(request.messages)).not.toContain("old setup one");
+      // Kimi 复刻的 handoff 按预算把真实用户原文逐字保留下来（src/compact/handoff.ts:13-15），
+      // 所以压缩前的 "old setup one/two" 留在请求里是现行契约——但只能留一份（不得与摘要重复），
+      // 而它们对应的旧 assistant 回复被摘要取代，不得回流。
+      const requestAll = requestText(request.messages);
+      for (const legacyUserText of ["old setup one", "old setup two"]) {
+        expect(requestAll.split(legacyUserText), legacyUserText).toHaveLength(2);
+      }
+      expect(requestAll).not.toContain(PRE_COMPACT_ASSISTANT_REPLY);
     }
   });
 });

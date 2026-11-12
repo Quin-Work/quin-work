@@ -938,7 +938,7 @@ describe("ConversationTurnGroup assistant history status", () => {
     expect(html).not.toContain('data-highspeed-output-share="true"');
   });
 
-  it("Highspeed 生成期间只显示标签，不提前显示持久化的节省时间", () => {
+  it("Highspeed 生成期间不渲染历史状态条，也不提前显示持久化的节省时间", () => {
     const input = userInputRow(2, {
       sourceCommandId: "command-highspeed-running",
       highspeed: {
@@ -970,10 +970,12 @@ describe("ConversationTurnGroup assistant history status", () => {
       { nowMs: 9_999 },
     );
 
-    expect(html).toContain('data-highspeed-status-tag="true"');
     expect(html).toContain('data-highspeed-gradient="true"');
     expect(html).toContain("highspeed-animated-gradient-text");
-    expect(html).toContain("HighSpeed");
+    // 运行中回合的历史状态条整体不渲染（上游 v3.17.1 迁移 §1.8「运行中回合重复显示 → 排除 running」），
+    // HighSpeed 状态标签只随终态状态条出现；running 期间只保留整轮的 gradient 视觉。
+    expect(html).not.toContain('data-highspeed-status-tag="true"');
+    expect(html).not.toContain("HighSpeed");
     expect(html).not.toContain('data-highspeed-saved-duration="true"');
     expect(html).not.toContain("节省约");
   });
@@ -1190,11 +1192,16 @@ describe("ConversationTurnGroup assistant history status", () => {
     expect(html).toContain("Goal");
     expect(html).toContain("开发一个招投标管理系统");
     expect(html).not.toContain("已工作 1 秒");
-    expect(html.match(/工作中 3 秒/g)).toHaveLength(1);
-    expect(html.match(/chat-assistant-history-trigger/g)).toHaveLength(1);
+    // 运行中回合不再渲染历史状态条（上游 v3.17.1 迁移 §1.8「运行中回合重复显示 → 排除 running」，
+    // 见 src/v4/ConversationTurnGroup.tsx 的 shouldShowHistoryStatus），工作状态由本轮 loading 承担。
+    // 因此 control-only 的 /goal query 与 continuation 都不会出现“工作中 N 秒”，
+    // 整个回合序列里只允许 continuation 那一个运行中指示。
+    expect(html).not.toContain("工作中");
+    expect(html.match(/data-testid="chat-loading"/g)).toHaveLength(1);
+    expect(html).not.toContain("chat-assistant-history-trigger");
   });
 
-  it("labels a running turn as working with the elapsed duration", () => {
+  it("labels a running turn with the turn loading instead of a history status", () => {
     const html = renderUnit(
       baseUnit({
         isRunning: true,
@@ -1203,7 +1210,12 @@ describe("ConversationTurnGroup assistant history status", () => {
       }),
     );
 
-    expect(html).toContain("工作中 5 秒");
+    // 运行中回合的“正在工作”指示由本轮 loading 承担，历史状态条整体不渲染
+    // （上游 v3.17.1 迁移 §1.8「运行中回合重复显示 → 排除 running」），
+    // 也就不会把尚未收口的 durationMs 提前写成“工作中 N 秒”或“已工作 N 秒”。
+    expect(html).toContain('data-testid="chat-loading"');
+    expect(html).not.toContain("工作中");
+    expect(html).not.toContain("已工作 5 秒");
   });
 
   it("ETS01/ETS03：运行工作段尾部的单个 Explore 工具不创建父分组", () => {

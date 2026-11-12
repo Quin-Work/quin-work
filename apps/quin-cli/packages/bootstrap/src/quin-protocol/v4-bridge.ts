@@ -81,6 +81,7 @@ import type {
   ForkCommitBundle,
   GoalStatus,
   MessageId,
+  MessageWithParts,
   SessionEvent,
   SessionEventStorePort,
   SessionId,
@@ -107,6 +108,7 @@ import {
   registerForkedSession,
   readSessionContextUsage,
 } from "./server-operations.js";
+import { closeSessionRuntime } from "./session-residency.js";
 import type {
   QuinProtocolAgentServerContext,
   QuinProtocolSessionRecord,
@@ -1268,7 +1270,23 @@ export function createConversationV4Gateway(
       await afterStateMutation(context, record as QuinProtocolSessionRecord, reason);
       await autoDrainV4QueueIfReady(record as QuinProtocolSessionRecord);
     },
-    // deleteSession 的执行面：内联旧 closeSession op 的 4 步（不 import 旧 op——
+    // deleteSession 的执行面：先由 CLI 持久化软删除事实，再释放运行实例。
+    // 软删与关闭是两件事：软删让会话从归属校验与远端恢复里消失，历史消息仍保留；
+    // 关闭保证注册表里不再有它的活实例，重开走 snapshot 冷启动。
+    deleteSession: async (sessionId) => {
+      if (!context.deps.sessionStore?.softDeleteSession) {
+        throw new Error("Session soft deletion is unavailable");
+      }
+      await context.deps.sessionStore.softDeleteSession(sessionId as SessionId);
+      const record = context.sessions.get(sessionId);
+      if (!record) {
+        // handler 已校验存在性；此处只兜并发竞态（重复删除幂等成功）。
+        return;
+      }
+      await closeSessionRuntime(context, sessionId, true);
+      queuedTurnExecutions.delete(sessionId);
+    },
+    // closeSession 的执行面：内联旧 closeSession op 的 4 步（不 import 旧 op——
     // 语义与 server-operations.ts closeSession 对齐，随会话注册表归 v4 后收编）。
     closeSession: async (sessionId) => {
       const record = context.sessions.get(sessionId);
@@ -1291,6 +1309,8 @@ export function createConversationV4Gateway(
     // createSession op 内（半初始化 record 的回收顺序修过 bug，不重复实现）。
     // 语义决策（draft persistence / firstInput 走原生 prompt turn）在原生 handler。
     createSessionRecord: async ({
+      sessionId,
+      additionalDirectories,
       workspaceId,
       mcpServers,
       offPeakToolEnabled,
@@ -1310,6 +1330,9 @@ export function createConversationV4Gateway(
       // shared parser 统一兼容 WSL legacy 与显式 user identity；非远程格式继续按
       // 本地 workspacePath 处理。
       const created = await createSessionRecordForV4(context, {
+        // Host 预留身份：只决定身份与归属，覆盖冲突由 createSessionWithProjection 拒绝。
+        ...(sessionId !== undefined ? { sessionId } : {}),
+        ...(additionalDirectories !== undefined ? { additionalDirectories } : {}),
         workspace: resolveWorkspaceRefFromId(workspaceId),
         // 群任务已经由首条真实需求触发，先落盘隔离授权，再开放任务与配置。
         // 普通 Desktop draft 仍保持 deferred。
@@ -1663,9 +1686,11 @@ export function createConversationV4Gateway(
       sessionId,
       resumeThoughtLevel,
       workspace?: QuinWorkspaceRef,
+      additionalDirectories?: string[],
+      persistedMessages?: MessageWithParts[],
     ) => {
       const persisted = await context.deps.sessionStore?.getSession(sessionId as SessionId);
-      if (!persisted) {
+      if (!persisted || persisted.time.deleted !== undefined) {
         context.logger?.warn("Quin Protocol v4 cold resume has no persisted session", {
           activeSessionCount: context.sessions.size,
           event: "quin_protocol.v4.resume_persisted_missing",
@@ -1674,6 +1699,8 @@ export function createConversationV4Gateway(
         });
         return { status: "notFound" };
       }
+      // 冷恢复必须走 session lifecycle owner：restart 要在旧 opening 收口后才重建实例，
+      // 迟到的旧读取不能再加入新的激活。
       const activated = await activateSessionForResume(
         context,
         {
@@ -1681,9 +1708,10 @@ export function createConversationV4Gateway(
           // session.path 可能是规范化后的执行 cwd，不能覆盖当前 attachment
           // 已知的 workspace 身份。旧 session 没有 attachment 上下文时仍走原有持久化回退。
           ...(workspace ? { workspace } : {}),
+          ...(additionalDirectories !== undefined ? { additionalDirectories } : {}),
           ...(resumeThoughtLevel ? { thoughtLevel: resumeThoughtLevel } : {}),
         },
-        { reusePersistedMessages: true },
+        { reusePersistedMessages: true, persistedMessages },
       );
       return {
         status: "resumed",

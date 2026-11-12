@@ -44,6 +44,17 @@ export type PluginUiOpenTarget =
   | { toolCallId: string; surfaceId?: never; serverName?: string }
   | { surfaceId: string; serverName: string; toolCallId?: never };
 
+/**
+ * 草稿态（尚未首发）打开插件 UI 的请求：草稿没有工具调用，只能走面板 surface 入口。
+ */
+export type DraftPluginUiOpenRequest = Omit<
+  OpenPluginUiSideTabRequest,
+  "parentSessionId" | "toolCallId" | "surfaceId" | "serverName"
+> & {
+  surfaceId: string;
+  serverName: string;
+};
+
 export type OpenPluginUiSideTabRequest = PluginUiOpenTarget & {
   parentSessionId: string;
   pluginId: string;
@@ -149,6 +160,15 @@ export type PluginUiOpenSurfaceRequest = PluginUiOpenTarget & {
 export interface PluginUiToolBinding {
   scope: PluginUiSessionScope & { toolCallId: string };
   onOpenSidePane?: (request: PluginUiOpenSurfaceRequest) => void;
+}
+
+/**
+ * 文档类面板每次打开都要一个新的实例号：同一资源在两个 pane 里要各自独立。
+ */
+export function documentViewerInstance(resourceUri: string): { instanceId?: string } {
+  return /^ui:\/\/(documents|pdf|presentations|spreadsheets)\/panel\.html$/.test(resourceUri)
+    ? { instanceId: crypto.randomUUID() }
+    : {};
 }
 
 export function buildPluginUiSessionKey(target: PluginUiSessionScope): string {

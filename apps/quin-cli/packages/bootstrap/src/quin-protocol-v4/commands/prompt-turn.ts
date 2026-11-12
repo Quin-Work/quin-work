@@ -7,8 +7,8 @@ import { type TurnBackgroundAttribution, type TurnInputIntentMetadata } from "@q
 import type { TurnAttachment } from "@quin/core";
 import type { QuinAutomationBotDeliveryTarget } from "@quin/shared";
 import type { SendInputOptions, SendInputResult } from "../../app/types.js";
-import { runWithSessionResidencyFinalization } from "../../quin-protocol/session-residency.js";
-import { describePromptAdmissionRejection } from "../../quin-protocol/prompt-rejection.js";
+import { runWithSessionResidencyFinalization } from "../../session-execution/index.js";
+import { describePromptAdmissionRejection } from "./prompt-rejection.js";
 import type { V4CommandCoreHost, V4SessionRecordView } from "./types.js";
 
 export interface StartPromptTurnParamsBase {

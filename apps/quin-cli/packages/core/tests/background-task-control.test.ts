@@ -1427,6 +1427,9 @@ describe("background task per-tool provider lookup", () => {
   //
   // 端口在快照上给绝对路径（run 身份的一部分），追踪器交给指引的是**工作区相对**写法：
   // 主代理接下来要 Edit 这个文件，而那是它在别处读写文件时用的那一种路径。
+  // 该转换走 path.relative（src/tool/handlers/workflow-script-path.ts:25-32），分隔符是平台原生的：
+  // 契约只要求「工作区相对」，Windows 上自然是 `\`，所以期望值也用 join 构造。
+  const scriptWorkspaceRelative = join(".quin", "workflow-drafts", "audit.dwf.ts");
   it("errored 的指引带上快照里的脚本文件，写成工作区相对路径", async () => {
     const text = await notificationWithReports("dwf-script-path-errored", {
       status: "failed",
@@ -1436,11 +1439,11 @@ describe("background task per-tool provider lookup", () => {
     });
 
     expect(text).toContain(
-      'The run\'s script is at .quin/workflow-drafts/audit.dwf.ts. Edit that file in place, then call AmendWorkflow (run_id="dwfrun-1", path=".quin/workflow-drafts/audit.dwf.ts")',
+      `The run's script is at ${scriptWorkspaceRelative}. Edit that file in place, then call AmendWorkflow (run_id="dwfrun-1", path="${scriptWorkspaceRelative}")`,
     );
     expect(text).not.toContain("Fix the script and submit it with AmendWorkflow");
     // 路径只进指引，不进 XML 块：用户面一概不显示它（spec 的「What the user sees」）。
-    expect(text.indexOf(".quin/workflow-drafts")).toBeGreaterThan(
+    expect(text.indexOf(scriptWorkspaceRelative)).toBeGreaterThan(
       text.indexOf("</task-notification>"),
     );
   });
@@ -1465,7 +1468,7 @@ describe("background task per-tool provider lookup", () => {
     });
 
     expect(text).toContain(
-      "Its script is at .quin/workflow-drafts/audit.dwf.ts: edit that file and pass `path`.",
+      `Its script is at ${scriptWorkspaceRelative}: edit that file and pass \`path\`.`,
     );
   });
 

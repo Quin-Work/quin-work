@@ -207,6 +207,9 @@ export class OffPeakTaskRepo {
     if (options?.throwOnError && closeError) throw closeError;
   }
 
+  /** 迁移前备份因磁盘空间等原因被跳过；调用方据此上报，不阻断启动。 */
+  migrationBackupSkipped = false;
+
   private async initialize(path: string): Promise<void> {
     await mkdir(dirname(path), { recursive: true });
     if (!this.db) {
@@ -218,7 +221,7 @@ export class OffPeakTaskRepo {
     }
     // Worker 已完成该路径的原始准备，业务连接不再重复全表修复。
     if (isTasksStoragePrepared(path, this.db)) return;
-    if (!isTasksStorageMigrated(path, this.db)) runTasksDatabaseMigrations(this.db);
+    if (!isTasksStorageMigrated(path, this.db)) this.migrationBackupSkipped = (await runTasksDatabaseMigrations(this.db)).backupSkipped;
     // 早期预留了 awaiting_approval，但生产链路从未写入，UI 却把它包装成可用能力。
     // 当前确认只走普通 session；迁移遗留行回 running，随后由启动回收按真实进程状态处理。
     this.getDatabase()

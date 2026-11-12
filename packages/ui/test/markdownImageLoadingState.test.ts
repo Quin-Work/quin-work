@@ -25,6 +25,14 @@ vi.mock("@/hooks/useServices.js", () => ({
   useOptionalServices: () => optionalServices,
 }));
 
+// jsdom 没有 ResizeObserver，而图片预览面板（ImagePreviewSurface）用它测量视口尺寸。
+// 本文件只验证加载/失败/卸载状态与焦点恢复，视口测量不参与断言，故给出不回调的空实现。
+(globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 function renderMarkdownImage(src: string, workspacePath?: string) {
   return render(
     createElement(

@@ -217,7 +217,7 @@ describe("tool order through runtime and SQLite", () => {
         pendingRelease.resolve();
         runtime.beginShutdown();
         store.close();
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
       }
     },
     15_000,

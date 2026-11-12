@@ -99,7 +99,7 @@ describe("loadQuinAgentProfiles", () => {
       });
       expect(await readFile(path, "utf8")).toBe(markdown);
     } finally {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -148,7 +148,7 @@ description: 项目级中文审查 agent
         "项目级中文审查 agent",
       ]);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -187,7 +187,7 @@ permissionMode: bypassPermissions
       expect(userProfile?.permissionMode).toBe("bypassPermissions");
       expect(projectProfile?.permissionMode).toBeUndefined();
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -212,7 +212,7 @@ prompt`,
       expect(result.diagnostics).toHaveLength(1);
       expect(result.diagnostics[0]?.code).toBe("agent_missing_required_frontmatter");
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -252,7 +252,7 @@ description: 用户级运行 agent
       expect(result.diagnostics).toEqual([]);
       expect(result.profiles.map((profile) => profile.name)).toEqual(["quin-runner"]);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -303,7 +303,7 @@ description: 用户级运行 agent
         },
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -360,7 +360,7 @@ describe("loadPluginAgentProfiles", () => {
         for (const path of paths.slice(1)) expect(await readFile(path, "utf8")).toBe(markdown);
       }
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -402,7 +402,7 @@ tools:
         systemPrompt: "架构 prompt",
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -428,19 +428,19 @@ thoughtLevel: low
         join(storageRoot, "v2", "agents-state.json"),
         JSON.stringify({
           pluginAgentModelOverrides: {
-            "plugin:document-skills@quin-plugins-official:code-architect":
+            "plugin:document-skills@zcode-plugins-official:code-architect":
               "custom:custom-openai:glm-5.2",
-            "plugin:other@quin-plugins-official:code-architect": "custom:custom-openai:ignored",
+            "plugin:other@zcode-plugins-official:code-architect": "custom:custom-openai:ignored",
           },
           pluginAgentThoughtLevelOverrides: {
-            "plugin:document-skills@quin-plugins-official:code-architect": "high",
+            "plugin:document-skills@zcode-plugins-official:code-architect": "high",
           },
         }),
         "utf8",
       );
       const plugins = [
         pluginMetadata({
-          id: "document-skills@quin-plugins-official",
+          id: "document-skills@zcode-plugins-official",
           name: "document-skills",
           rootPath: pluginRoot,
         }),
@@ -477,7 +477,7 @@ thoughtLevel: low
         join(storageRoot, "v2", "agents-state.json"),
         JSON.stringify({
           pluginAgentModelOverrides: {
-            "plugin:document-skills@quin-plugins-official:code-architect":
+            "plugin:document-skills@zcode-plugins-official:code-architect":
               "custom:custom-openai:glm-5.2",
           },
         }),
@@ -493,7 +493,7 @@ thoughtLevel: low
         modelId: "glm-5.2",
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -545,7 +545,7 @@ architect prompt`,
         "agent_ambiguous_name",
       ]);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

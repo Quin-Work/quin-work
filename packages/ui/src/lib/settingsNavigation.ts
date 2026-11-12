@@ -3,6 +3,8 @@ import { logger } from "@/logger.js";
 
 export type SettingsSectionId =
   | "general"
+  | "remoteDevices"
+  | "dataSync"
   | "appearance"
   | "personalization"
   | "migration"

@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 import { createSessionId, createTraceId } from "@quin/contracts";
 
@@ -69,7 +71,9 @@ describe("Memory file metadata", () => {
   });
 
   it("adds a missing origin session through the Edit write boundary", async () => {
-    const filePath = `${MEMORY_ROOT}/edited-memory.md`;
+    // editHandler 内部会把路径归一化成平台形式（Windows 下是反斜杠），
+    // 夹具里的键必须用同一套 node:path 语义，否则会被判成文件不存在。
+    const filePath = join(MEMORY_ROOT, "edited-memory.md");
     const original = [
       "---",
       "name: edited-memory",

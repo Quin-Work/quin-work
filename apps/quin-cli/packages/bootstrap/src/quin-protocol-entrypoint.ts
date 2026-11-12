@@ -1,4 +1,4 @@
-import { createConfig } from "@quin/adapters/config";
+import { createConfig, resolvePath } from "@quin/adapters/config";
 import type { McpElicitationPort, McpNotificationPort } from "@quin/contracts";
 import { createNodeModelSelectionFacade } from "@quin/provider-node";
 import { createNodeLoggerFactory } from "@quin/adapters/logging";
@@ -14,6 +14,8 @@ import type { McpPort, ModelSelection } from "@quin/contracts";
 import type { PresentationSurface } from "@quin/core";
 import type { RunQuinProtocolAgentOptions, QuinAppOptions } from "./app/types.js";
 import { createQuinApp } from "./app/create-app.js";
+import { resolveMcpNodeFallbackProvider } from "./app/mcp-node-fallback.js";
+import { getCliStorageRoot } from "./app/paths.js";
 import {
   createNodeReplBrowserBroker,
   type NodeReplBrowserBroker,
@@ -229,6 +231,10 @@ export async function runQuinProtocolAgent(
             clientVersion: options.version ?? "0.0.0",
             env: options.env,
             logger,
+            nodeFallback: resolveMcpNodeFallbackProvider({
+              cliStorageRoot: getCliStorageRoot(resolvePath(configResult.config.storage.dir)),
+              logger,
+            }),
             network: {
               httpProxy: configResult.config.network.httpProxy,
               noProxy: configResult.config.network.noProxy,

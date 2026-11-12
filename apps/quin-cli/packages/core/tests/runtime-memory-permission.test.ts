@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { join } from "node:path";
 import { createSessionId, SessionEventType } from "@quin/contracts";
 import type { PermissionDecisionResult } from "../src/permission/service.js";
 import { createInMemoryHookRunner } from "../src/hooks/index.js";
@@ -93,11 +94,16 @@ describe("project Memory foreground permission", () => {
     const fileSystemPort = new MemoryFileSystem({});
     const workspaceIdentity = "project-boundary";
     const sessionId = createSessionId("memory-permission-write-boundary");
-    const target = `${resolveProjectMemoryRoot({
-      cliStorageRoot: "/storage",
-      workspaceIdentity,
-      workspacePath: "/workspace",
-    })}/runtime-boundary.md`;
+    // Write 执行边界会先把路径归一化（Windows 下是反斜杠），夹具的键必须同源，
+    // 否则写入落在另一把键上、断言读到 undefined。
+    const target = join(
+      resolveProjectMemoryRoot({
+        cliStorageRoot: "/storage",
+        workspaceIdentity,
+        workspacePath: "/workspace",
+      }),
+      "runtime-boundary.md",
+    );
     const requestedContent = [
       "---",
       "name: runtime-boundary",
@@ -189,10 +195,14 @@ describe("project Memory foreground permission", () => {
       const sessionId = createSessionId(sessionName);
       const eventStore = createTestSessionEventStore();
       const fileSystemPort = new MemoryFileSystem({});
-      const target = `${resolveProjectMemoryRoot({
-        cliStorageRoot: "/storage",
-        workspacePath: "/workspace",
-      })}/${targetSuffix}`;
+      // 同上：hook 改写后的 file_path 会走 Write 执行边界的路径归一化，键必须同源。
+      const target = join(
+        resolveProjectMemoryRoot({
+          cliStorageRoot: "/storage",
+          workspacePath: "/workspace",
+        }),
+        targetSuffix,
+      );
       let brokerCallCount = 0;
       let brokerAnswerCount = 0;
       let hookCallCount = 0;

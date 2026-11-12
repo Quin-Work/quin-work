@@ -109,6 +109,8 @@ export function PluginStoreDetailView({
   onRetryDescribe: () => void;
   /** 试用：标准新建任务并预填 canonical Plugin 引用 + 示例提示词（不自动发送）；未安装时先引导安装。 */
   onUsePrompt: (item: StorePluginItem, prompt: string) => void;
+  /** 打开插件自带 UI（无 surface 时由调用方提示）。 */
+  onOpenPluginUi?: (pluginId: string) => void;
   /** 高级折叠区（rootPath/Hook 明细/配置项），仅已安装且有运行时信息时由父级注入。 */
   advanced?: ReactNode;
 }) {

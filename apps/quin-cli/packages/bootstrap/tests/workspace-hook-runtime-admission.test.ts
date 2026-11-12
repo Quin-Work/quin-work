@@ -15,7 +15,7 @@ import { createRegistryBackedTestApp as createQuinApp } from "./helpers/registry
 const roots: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { force: true, recursive: true })));
+  await Promise.all(roots.splice(0).map((root) => rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 })));
 });
 
 describe("createQuinApp workspace Hook admission", () => {

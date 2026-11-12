@@ -259,3 +259,8 @@ function shellQuote(value: string): string {
 function escapeXml(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
+
+/** systemd 注册失败的阶段：load 为 daemon-reload / enable，本次没有启动任何 unit。 */
+export function isServiceLoadFailure(error: unknown): boolean {
+  return error instanceof Error && (error as { stage?: unknown }).stage === "load";
+}

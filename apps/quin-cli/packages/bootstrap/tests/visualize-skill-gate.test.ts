@@ -14,7 +14,7 @@ import { getSkillReferenceCatalog } from "../src/quin-protocol/skill-reference-c
 import type { QuinProtocolAgentServerContext } from "../src/quin-protocol/server-types.js";
 import { createWorkspaceQuinApp } from "../src/quin-protocol/workspace-model-runtime.js";
 
-const VISUALIZE_PLUGIN_ID = "visualize@quin-plugins-official";
+const VISUALIZE_PLUGIN_ID = "visualize@zcode-plugins-official";
 const VISUALIZE_SKILL = "visualize:visualize";
 const logger = {
   debug() {},
@@ -33,7 +33,7 @@ describe("visualize protocol-only skill discovery", () => {
   });
 
   afterEach(async () => {
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it.each([undefined, false, true])(

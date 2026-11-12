@@ -136,7 +136,7 @@ describe("skills/referenceCatalog protocol", () => {
       );
       expect(() => quinSkillsReferenceCatalogResultSchema.parse(result)).not.toThrow();
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

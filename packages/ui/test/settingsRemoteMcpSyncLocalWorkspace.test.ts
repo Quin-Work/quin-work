@@ -15,11 +15,16 @@ describe("settings remote sync local workspace path", () => {
       "packages/ui/src/settings/McpSettingsSection.tsx",
     );
 
+    // 数据同步入口按 Scope 项目做本地↔远端映射，项目级 MCP/插件配置才推得到对应目录。
     expect(pluginSource).toContain(
-      "localWorkspacePath={mcpTarget.localWorkspacePath}",
+      "sourceWorkspacePath: target.localWorkspacePath",
     );
     expect(mcpSettingsSectionSource).toContain(
-      "mcpLocalWorkspacePath={localWorkspacePath}",
+      "sourceWorkspacePath: localWorkspacePath",
+    );
+    expect(pluginSource).toContain("targetWorkspacePath: target.workspacePath");
+    expect(mcpSettingsSectionSource).toContain(
+      "targetWorkspacePath: activeWorkspacePath",
     );
   });
 });

@@ -99,6 +99,7 @@ export function WebRemoteControlMobileShell({
   onStartDraftInWorkspace?: (
     targetWorkspacePath: string,
     targetWorkspaceIdentity?: string,
+    projectId?: string | null,
   ) => void;
   renderChatHeader: (options: { onBackHome: () => void }) => ReactNode;
   chatContent: ReactNode;

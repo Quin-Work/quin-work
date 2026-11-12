@@ -41,12 +41,12 @@ import {
 } from "../src/plugins.js";
 import { StartupTimer } from "../src/startup-logging.js";
 
-const IOS_SIMULATOR_PLUGIN_ID = "ios-simulator@quin-plugins-official";
+const IOS_SIMULATOR_PLUGIN_ID = "ios-simulator@zcode-plugins-official";
 
 it("Settings 默认启用集合与 CLI 的官方插件声明一致", () => {
   expect([...DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS].sort()).toEqual(
     OFFICIAL_PLUGIN_DEFINITIONS.filter((definition) => definition.defaultEnabled)
-      .map((definition) => `${definition.name}@quin-plugins-official`)
+      .map((definition) => `${definition.name}@zcode-plugins-official`)
       .sort(),
   );
 });
@@ -58,21 +58,21 @@ it("computer-use 默认不启用（电脑控制需用户在设置页显式开启
   const cua = OFFICIAL_PLUGIN_DEFINITIONS.find((definition) => definition.name === "computer-use");
   expect(cua).toBeDefined();
   expect(cua?.defaultEnabled ?? false).toBe(false);
-  expect(DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS.has("computer-use@quin-plugins-official")).toBe(
+  expect(DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS.has("computer-use@zcode-plugins-official")).toBe(
     false,
   );
 });
-const ANDROID_EMULATOR_PLUGIN_ID = "android-emulator@quin-plugins-official";
+const ANDROID_EMULATOR_PLUGIN_ID = "android-emulator@zcode-plugins-official";
 const IOS_SIMULATOR_MCP_ID = "plugin:ios-simulator:ios-simulator";
 const ANDROID_EMULATOR_MCP_ID = "plugin:android-emulator:android-emulator";
-const BROWSER_USE_PLUGIN_ID = "browser-use@quin-plugins-official";
-const DOCUMENTS_PLUGIN_ID = "documents@quin-plugins-official";
-const RESTORE_LEGACY_SESSIONS_PLUGIN_ID = "restore-legacy-sessions@quin-plugins-official";
-const SKILL_CREATOR_PLUGIN_ID = "skill-creator@quin-plugins-official";
-const QUIN_GUIDE_PLUGIN_ID = "quin-guide@quin-plugins-official";
+const BROWSER_USE_PLUGIN_ID = "browser-use@zcode-plugins-official";
+const DOCUMENTS_PLUGIN_ID = "documents@zcode-plugins-official";
+const RESTORE_LEGACY_SESSIONS_PLUGIN_ID = "restore-legacy-sessions@zcode-plugins-official";
+const SKILL_CREATOR_PLUGIN_ID = "skill-creator@zcode-plugins-official";
+const QUIN_GUIDE_PLUGIN_ID = "quin-guide@zcode-plugins-official";
 const OFFICIAL_COMPUTER_USE_PLUGIN_CACHE_PATH = join(
   "cache",
-  "quin-plugins-official",
+  "zcode-plugins-official",
   "computer-use",
   // 从官方定义推导，不硬编码：producer bump 会改定义版本，硬编码过一次就漂过一次——
   // 2026-09-11 bump 到 0.5.14 时这里还写着 0.5.13，packaged glm seed 用例一直找不存在的目录。
@@ -92,43 +92,43 @@ function createNoopStartupTimer(): StartupTimer {
 }
 const OFFICIAL_PLUGIN_CACHE_PATH = join(
   "cache",
-  "quin-plugins-official",
+  "zcode-plugins-official",
   "ios-simulator",
   "0.1.0",
 );
 const OFFICIAL_ANDROID_PLUGIN_CACHE_PATH = join(
   "cache",
-  "quin-plugins-official",
+  "zcode-plugins-official",
   "android-emulator",
   "0.1.0",
 );
 const OFFICIAL_BROWSER_USE_PLUGIN_CACHE_PATH = join(
   "cache",
-  "quin-plugins-official",
+  "zcode-plugins-official",
   "browser-use",
   "0.5.1",
 );
 const OFFICIAL_DOCUMENTS_PLUGIN_CACHE_PATH = join(
   "cache",
-  "quin-plugins-official",
+  "zcode-plugins-official",
   "documents",
   "0.1.6",
 );
 const OFFICIAL_RESTORE_LEGACY_SESSIONS_PLUGIN_CACHE_PATH = join(
   "cache",
-  "quin-plugins-official",
+  "zcode-plugins-official",
   "restore-legacy-sessions",
   "0.1.0",
 );
 const OFFICIAL_SKILL_CREATOR_PLUGIN_CACHE_PATH = join(
   "cache",
-  "quin-plugins-official",
+  "zcode-plugins-official",
   "skill-creator",
   "0.1.0",
 );
 const OFFICIAL_QUIN_GUIDE_PLUGIN_CACHE_PATH = join(
   "cache",
-  "quin-plugins-official",
+  "zcode-plugins-official",
   "quin-guide",
   "0.3.0",
 );
@@ -189,7 +189,7 @@ describe("Quin Work plugins", () => {
       });
     } finally {
       vi.unstubAllGlobals();
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -245,7 +245,7 @@ describe("Quin Work plugins", () => {
       await writeFile(
         userConfigPath,
         JSON.stringify({
-          plugins: { enabledPlugins: { "documents@quin-plugins-official": false } },
+          plugins: { enabledPlugins: { "documents@zcode-plugins-official": false } },
         }),
       );
       const outcome = resolveQuinPlugins({
@@ -258,7 +258,7 @@ describe("Quin Work plugins", () => {
       for (const name of ["pdf", "presentations", "spreadsheets", "image-search"])
         expect(outcome.plugins.find((plugin) => plugin.name === name)?.enabled).toBe(true);
     } finally {
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -297,14 +297,14 @@ describe("Quin Work plugins", () => {
         workingDirectory: root,
       });
 
-      expect(outcome.pluginListingsById?.["computer-use@quin-plugins-official"]).toMatchObject({
+      expect(outcome.pluginListingsById?.["computer-use@zcode-plugins-official"]).toMatchObject({
         displayName: "Computer Use",
       });
       expect(outcome.pluginListingsById?.["computer-use@custom-marketplace"]).toMatchObject({
         displayName: "Custom Computer Use",
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -331,7 +331,7 @@ describe("Quin Work plugins", () => {
       // Synthetic marketplace.json 保留被抑制插件，避免详情请求变成 plugin_not_found。
       const manifest = JSON.parse(
         await readFile(
-          join(pluginStorageRoot, "marketplaces", "quin-plugins-official", "marketplace.json"),
+          join(pluginStorageRoot, "marketplaces", "zcode-plugins-official", "marketplace.json"),
           "utf8",
         ),
       );
@@ -341,7 +341,7 @@ describe("Quin Work plugins", () => {
         source: "filesystem",
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -369,7 +369,7 @@ describe("Quin Work plugins", () => {
 
       expect(outcome.plugins.find((p) => p.id === SKILL_CREATOR_PLUGIN_ID)).toBeUndefined();
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -439,7 +439,7 @@ describe("Quin Work plugins", () => {
       expect(target?.updateStatus).toBe("update-available");
       expect(target?.latestVersion).toBe("2.0.0");
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -512,7 +512,7 @@ describe("Quin Work plugins", () => {
       expect(target?.updateStatus).toBe("update-available");
       expect(target?.latestVersion).toBe("newsha1"); // short 7-char sha label
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -580,7 +580,7 @@ describe("Quin Work plugins", () => {
       expect(target?.updateStatus).toBe("update-available");
       expect(target?.latestVersion).toBe("bbbbbbb");
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -607,7 +607,7 @@ describe("Quin Work plugins", () => {
       });
       expect(overview.restorableBuiltins.map((p) => p.id)).toContain(SKILL_CREATOR_PLUGIN_ID);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -626,9 +626,9 @@ describe("Quin Work plugins", () => {
       expect(overview.marketplaces).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            id: "quin-plugins-official",
+            id: "zcode-plugins-official",
             isOfficial: true,
-            name: "quin-plugins-official",
+            name: "zcode-plugins-official",
             pluginCount: 14,
             source: {
               source: "url",
@@ -647,20 +647,26 @@ describe("Quin Work plugins", () => {
           }),
         ]),
       );
+      // 默认市场的落盘顺序由 DEFAULT_PLUGIN_MARKETPLACES 决定，断言只关心集合。
       expect(
-        JSON.parse(await readFile(join(pluginStorageRoot, "known_marketplaces.json"), "utf8")),
-      ).toMatchObject({
-        marketplaces: [
+        JSON.parse(await readFile(join(pluginStorageRoot, "known_marketplaces.json"), "utf8"))
+          .marketplaces,
+      ).toEqual(
+        expect.arrayContaining([
           expect.objectContaining({
-            id: "quin-plugins-official",
+            id: "zcode-plugins-official",
           }),
           expect.objectContaining({
             id: "claude-plugins-official",
           }),
-        ],
-      });
+          // 与上游同一批默认市场：OpenAI 官方清单（github.com/openai/plugins）。
+          expect.objectContaining({
+            id: "openai-curated",
+          }),
+        ]),
+      );
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -731,7 +737,7 @@ describe("Quin Work plugins", () => {
       };
       expect(persisted.plugins?.enabledPlugins?.["hello@lazy-market"]).toBe(true);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -829,7 +835,7 @@ describe("Quin Work plugins", () => {
       });
     } finally {
       await closeServer(server);
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -888,7 +894,7 @@ describe("Quin Work plugins", () => {
       };
       expect(persisted.plugins?.enabledPlugins?.["hello@lazy-market"]).toBe(false);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -972,7 +978,7 @@ describe("Quin Work plugins", () => {
       });
       expect(parsed.plugins.options).toEqual({});
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -980,11 +986,11 @@ describe("Quin Work plugins", () => {
     const root = await mkdtemp(join(tmpdir(), "quin-bootstrap-uninstall-official-cdn-"));
     const pluginStorageRoot = join(root, "plugins");
     const userConfigPath = join(root, "config.json");
-    const pluginId = "example-plugin@quin-plugins-official";
+    const pluginId = "example-plugin@zcode-plugins-official";
     const installPath = join(
       pluginStorageRoot,
       "cache",
-      "quin-plugins-official",
+      "zcode-plugins-official",
       "example-plugin",
       "0.2.0",
     );
@@ -1007,7 +1013,7 @@ describe("Quin Work plugins", () => {
             {
               id: pluginId,
               name: "example-plugin",
-              marketplace: "quin-plugins-official",
+              marketplace: "zcode-plugins-official",
               version: "0.2.0",
               installPath,
               installedAt: "2026-07-15T00:00:00.000Z",
@@ -1045,7 +1051,7 @@ describe("Quin Work plugins", () => {
       expect(config.plugins.enabledPlugins?.[pluginId]).toBeUndefined();
       expect(config.plugins.options?.[pluginId]).toBeUndefined();
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1053,11 +1059,11 @@ describe("Quin Work plugins", () => {
     const root = await mkdtemp(join(tmpdir(), "quin-bootstrap-uninstall-stale-suppression-"));
     const pluginStorageRoot = join(root, "plugins");
     const userConfigPath = join(root, "config.json");
-    const pluginId = "example-plugin@quin-plugins-official";
+    const pluginId = "example-plugin@zcode-plugins-official";
     const installPath = join(
       pluginStorageRoot,
       "cache",
-      "quin-plugins-official",
+      "zcode-plugins-official",
       "example-plugin",
       "0.2.0",
     );
@@ -1075,7 +1081,7 @@ describe("Quin Work plugins", () => {
             {
               id: pluginId,
               name: "example-plugin",
-              marketplace: "quin-plugins-official",
+              marketplace: "zcode-plugins-official",
               version: "0.2.0",
               installPath,
               installedAt: "2026-07-15T00:00:00.000Z",
@@ -1104,7 +1110,7 @@ describe("Quin Work plugins", () => {
       );
       expect(installedState.plugins).toEqual([]);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1158,7 +1164,7 @@ describe("Quin Work plugins", () => {
 
       const detail = await describeQuinPlugin({
         pluginName: "skill-creator",
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginStorageRoot,
         userConfigPath,
         workingDirectory: root,
@@ -1178,7 +1184,7 @@ describe("Quin Work plugins", () => {
       });
       expect(second).toBeNull();
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1214,7 +1220,7 @@ describe("Quin Work plugins", () => {
       const after = await facade.listPlugins();
       expect(after.plugins.find((item) => item.id === SKILL_CREATOR_PLUGIN_ID)).toBeUndefined();
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1259,7 +1265,7 @@ describe("Quin Work plugins", () => {
       });
       expect(outcome.plugins.find((p) => p.id === SKILL_CREATOR_PLUGIN_ID)).toBeDefined();
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1287,7 +1293,7 @@ describe("Quin Work plugins", () => {
       });
 
       const result = await installQuinMarketplacePlugin({
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "skill-creator",
         pluginStorageRoot,
         userConfigPath,
@@ -1301,7 +1307,7 @@ describe("Quin Work plugins", () => {
         plugins: { suppressedBuiltins: [SKILL_CREATOR_PLUGIN_ID] },
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1346,7 +1352,7 @@ describe("Quin Work plugins", () => {
       const manifestPath = join(
         pluginStorageRoot,
         "marketplaces",
-        "quin-plugins-official",
+        "zcode-plugins-official",
         "marketplace.json",
       );
       const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as {
@@ -1359,7 +1365,7 @@ describe("Quin Work plugins", () => {
       await writeFile(manifestPath, JSON.stringify(manifest));
 
       const result = await installQuinMarketplacePlugin({
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         pluginName: "documents",
         pluginStorageRoot,
         userConfigPath,
@@ -1373,7 +1379,7 @@ describe("Quin Work plugins", () => {
       expect(config.plugins?.suppressedBuiltins ?? []).not.toContain(DOCUMENTS_PLUGIN_ID);
       expect(existsSync(join(pluginStorageRoot, "installed_plugins.json"))).toBe(true);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1390,7 +1396,7 @@ describe("Quin Work plugins", () => {
       });
       expect(removed).toBeNull();
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1427,7 +1433,7 @@ describe("Quin Work plugins", () => {
         }),
       ]);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1496,7 +1502,7 @@ describe("Quin Work plugins", () => {
         }),
       );
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1550,11 +1556,15 @@ describe("Quin Work plugins", () => {
         }),
       ]);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
-  it("reseeds official plugin cache when hook executable mode changes", async () => {
+  // NTFS 没有 POSIX 执行位：`mode & 0o111` 在 Windows 上恒为 0，本用例断言的语义
+  // （重 seed 后恢复可执行位）在该平台无法表达，因此跳过而不是放宽断言。
+  it.skipIf(process.platform === "win32")(
+    "reseeds official plugin cache when hook executable mode changes",
+    async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-bootstrap-plugin-mode-reseed-"));
     const entryRoot = join(root, "resources", "glm");
     const pluginStorageRoot = join(root, "plugins");
@@ -1593,7 +1603,7 @@ describe("Quin Work plugins", () => {
         join(targetRoot, ".quin-plugin-seed.json"),
         JSON.stringify({
           hash: hashText(JSON.stringify(seedFiles.map(({ path, sha256 }) => [path, sha256]))),
-          marketplace: "quin-plugins-official",
+          marketplace: "zcode-plugins-official",
           plugin: "skill-creator",
           pluginVersion: "0.1.0",
           source: "filesystem",
@@ -1608,9 +1618,10 @@ describe("Quin Work plugins", () => {
       expect((await stat(join(targetRoot, "hooks", "run-hook.cmd"))).mode & 0o111).not.toBe(0);
     } finally {
       process.argv[1] = originalEntrypoint;
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
-  });
+    },
+  );
 
   it("projects restore legacy sessions skills and commands only when enabled", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-bootstrap-restore-plugin-enabled-"));
@@ -1671,7 +1682,7 @@ describe("Quin Work plugins", () => {
       );
       expect(Object.keys(outcome.mcpServers)).not.toContain("restore-legacy-sessions");
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1726,7 +1737,7 @@ describe("Quin Work plugins", () => {
       expect(server?.args?.at(-1)).toContain(
         join(
           "cache",
-          "quin-plugins-official",
+          "zcode-plugins-official",
           "ios-simulator",
           "0.1.0",
           "dist",
@@ -1736,7 +1747,7 @@ describe("Quin Work plugins", () => {
       );
       await expect(
         readFile(
-          join(pluginStorageRoot, "marketplaces", "quin-plugins-official", "marketplace.json"),
+          join(pluginStorageRoot, "marketplaces", "zcode-plugins-official", "marketplace.json"),
           "utf8",
         ),
       ).resolves.toContain(IOS_SIMULATOR_PLUGIN_ID.split("@")[0] ?? "ios-simulator");
@@ -1753,7 +1764,7 @@ describe("Quin Work plugins", () => {
         ]),
       );
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1824,7 +1835,7 @@ describe("Quin Work plugins", () => {
       expect(server?.args?.at(-1)).toContain(
         join(
           "cache",
-          "quin-plugins-official",
+          "zcode-plugins-official",
           "android-emulator",
           "0.1.0",
           "dist",
@@ -1845,7 +1856,7 @@ describe("Quin Work plugins", () => {
         ]),
       );
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -1963,7 +1974,7 @@ describe("Quin Work plugins", () => {
       expect(workspaceConfig.plugins?.options?.[pluginId]?.token).toBeUndefined();
       expect(workspaceConfig.plugins?.options?.[pluginId]?.region).toBe("eu-west-1");
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2012,7 +2023,7 @@ describe("Quin Work plugins", () => {
         },
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2070,7 +2081,7 @@ describe("Quin Work plugins", () => {
       expect(reloaded.config.plugins.enabledPlugins[pluginId]).toBe(true);
       expect(reloaded.sources.plugins.enabled[pluginId]).toBe("workspace");
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2120,7 +2131,7 @@ describe("Quin Work plugins", () => {
         },
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2276,7 +2287,7 @@ describe("Quin Work plugins", () => {
         ],
       });
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2315,7 +2326,7 @@ describe("Quin Work plugins", () => {
         expect.arrayContaining([expect.objectContaining({ id: marketplaceId })]),
       );
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2356,7 +2367,7 @@ describe("Quin Work plugins", () => {
         ]),
       );
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2370,7 +2381,7 @@ describe("Quin Work plugins", () => {
         JSON.stringify({
           plugins: {
             extraKnownMarketplaces: {
-              "quin-plugins-official": {
+              "zcode-plugins-official": {
                 source: { source: "directory", path: "./untrusted-official" },
               },
             },
@@ -2386,7 +2397,7 @@ describe("Quin Work plugins", () => {
       });
 
       expect(
-        overview.marketplaces.find((marketplace) => marketplace.id === "quin-plugins-official"),
+        overview.marketplaces.find((marketplace) => marketplace.id === "zcode-plugins-official"),
       ).toMatchObject({
         pluginCount: 14,
         source: {
@@ -2398,13 +2409,13 @@ describe("Quin Work plugins", () => {
         expect.arrayContaining([
           expect.objectContaining({
             code: "plugin_marketplace_declaration_reserved",
-            pluginId: "quin-plugins-official",
+            pluginId: "zcode-plugins-official",
             severity: "warning",
           }),
         ]),
       );
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2477,7 +2488,7 @@ describe("Quin Work plugins", () => {
         originalSource,
       );
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2541,7 +2552,7 @@ describe("Quin Work plugins", () => {
       ) as { marketplaces: Array<{ id: string }> };
       expect(known.marketplaces.some((item) => item.id === marketplaceId)).toBe(false);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2590,7 +2601,7 @@ describe("Quin Work plugins", () => {
       ) as { marketplaces: Array<{ id: string }> };
       expect(known.marketplaces.some((item) => item.id === marketplaceId)).toBe(false);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -2631,10 +2642,11 @@ describe("Quin Work plugins", () => {
         skillCount: 1,
         skillRootCount: 1,
       });
+      // 0.2.0 起 documents 同时提供 docx 与 docx-viewer 两个 skill，并带查看面板的 MCP server。
       expect(documentPlugin).toMatchObject({
         enabled: true,
         name: "documents",
-        skillCount: 1,
+        skillCount: 2,
         skillRootCount: 1,
       });
       // 回归原因：启动发现链路与 overview 使用同一份 browser-use 内置内容，
@@ -2647,7 +2659,7 @@ describe("Quin Work plugins", () => {
       });
       expect(outcome.skillRoots.length).toBeGreaterThan(0);
     } finally {
-      await rm(root, { force: true, recursive: true });
+      await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

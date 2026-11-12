@@ -15,6 +15,16 @@ export const MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES = 3;
 // 条件1 = 用量达到有效窗口的 85%；条件2 = 用量 + 保留区 ≥ 有效窗口（剩余空间不足 5 万 tokens）。
 export const KIMI_TRIGGER_RATIO = 0.85;
 export const KIMI_RESERVED_CONTEXT_SIZE_TOKENS = 50_000;
+/**
+ * output 预留相对 contextWindow 的封顶比例：预留最多吃掉一半窗口。
+ *
+ * 修因：小窗口模型（8K/16K 本地模型，或把 contextWindow 配得很小的自建模型）下，
+ * 绝对预留（21K）会把有效窗口压成 0 → 85% 触发线也变成 0，压缩判定失去意义：
+ * 每个模型步骤都"越过"0 线而反复触发压缩，压缩连续失败 3 次后进入 circuit_breaker，
+ * 同一 turn 内不再有任何压缩，模型可以一直调工具把上下文撑到 OOM。
+ * 因此有效窗口必须有下界：output 预留按窗口比例封顶后，effectiveWindow ≥ 窗口的一半。
+ */
+export const MAX_AUTOCOMPACT_OUTPUT_RESERVE_WINDOW_RATIO = 0.5;
 
 export interface AutoCompactPolicyConfig {
   enabled?: boolean;
@@ -84,8 +94,8 @@ export function getEffectiveContextWindowSize(config: AutoCompactPolicyConfig = 
   const contextWindow = positiveInt(config.contextWindow) ?? DEFAULT_COMPACT_CONTEXT_WINDOW;
   // provider 的 context window 是 input + output 共享窗口；自动压缩只能让出输入侧，
   // 因此阈值分母必须先扣掉当前模型允许的 output token，而不是继续吃完整 contextWindow。
-  const reserve = Math.min(getAutoCompactOutputReserveTokens(config), contextWindow);
-  return Math.max(0, contextWindow - reserve);
+  // 预留本身还要受窗口比例约束，否则小窗口会被扣成 0（见 MAX_AUTOCOMPACT_OUTPUT_RESERVE_WINDOW_RATIO）。
+  return Math.max(0, contextWindow - resolveEffectiveOutputReserveTokens(contextWindow, config));
 }
 
 export function getAutoCompactOutputReserveTokens(config: AutoCompactPolicyConfig = {}): number {
@@ -94,6 +104,23 @@ export function getAutoCompactOutputReserveTokens(config: AutoCompactPolicyConfi
   return Math.min(
     maxOutputTokens ?? DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS,
     PREFLIGHT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS,
+  );
+}
+
+/**
+ * 阈值计算实际使用的 output 预留：绝对预留再按窗口比例封顶。
+ *
+ * 保证 `contextWindow - reserve > 0`（窗口 ≥ 2 时严格大于 0），从而让 85% 触发线与
+ * 保留区线都建立在正数窗口上；窗口极小时退回"预留窗口一半"的最小口径。
+ */
+function resolveEffectiveOutputReserveTokens(
+  contextWindow: number,
+  config: AutoCompactPolicyConfig = {},
+): number {
+  const relativeCap = Math.floor(contextWindow * MAX_AUTOCOMPACT_OUTPUT_RESERVE_WINDOW_RATIO);
+  return Math.max(
+    0,
+    Math.min(getAutoCompactOutputReserveTokens(config), relativeCap, contextWindow),
   );
 }
 
@@ -113,7 +140,9 @@ export function shouldAutoCompact(input: {
   const config = input.config ?? {};
   const contextWindow = positiveInt(config.contextWindow) ?? DEFAULT_COMPACT_CONTEXT_WINDOW;
   const effectiveContextWindow = getEffectiveContextWindowSize(config);
-  const outputReserveTokens = Math.min(getAutoCompactOutputReserveTokens(config), contextWindow);
+  // 日志/决策里的 outputReserveTokens 必须与阈值计算同口径（含窗口比例封顶），
+  // 否则小窗口下会出现"预留 > 窗口"的自相矛盾记录。
+  const outputReserveTokens = resolveEffectiveOutputReserveTokens(contextWindow, config);
   const triggerRatio =
     config.triggerRatio !== undefined &&
     Number.isFinite(config.triggerRatio) &&

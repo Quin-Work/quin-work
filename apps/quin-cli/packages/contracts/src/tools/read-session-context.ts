@@ -7,7 +7,8 @@ export const READ_SESSION_CONTEXT_MAX_TOKENS = 12000;
 
 // 最小 JSON Schema 校验器不检查 pattern；联合字符串会在 oneOf 中同时匹配，错误拒绝 current。
 // 用单个字符串模式，具体身份格式继续由运行时 schema 严格验证。
-const SESSION_ID_PATTERN = /^(?:current|sess_[A-Za-z0-9._-]+)$/;
+// 旧 Host 的 session_ 前缀已进入持久化正文，读取时必须原样透传，不能因前缀被拒。
+const SESSION_ID_PATTERN = /^(?:current|(?:sess|session)_[A-Za-z0-9._-]+)$/;
 
 export const ReadSessionContextStrategySchema = z.enum(["relevant", "handoff", "topic"]);
 

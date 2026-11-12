@@ -20,6 +20,20 @@ export interface EnvInfo {
   recentCommits?: string[];
 }
 
+/**
+ * isGitRepository 由目录的真实路径（解析链接，与 git 一致）向上查找 `.git` 得到，总是确定的结论，不启动 git 进程。
+ */
+export type GitContext = Pick<
+  EnvInfo,
+  | "isGitRepository"
+  | "gitBranch"
+  | "gitMainBranch"
+  | "gitUser"
+  | "gitStatus"
+  | "gitStatusLines"
+  | "recentCommits"
+>;
+
 export interface UserInstructionsOptions {
   workingDirectory: string;
   projectRoot?: string;

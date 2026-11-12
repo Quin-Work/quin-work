@@ -17,11 +17,20 @@ describe("ControlHintTooltip", () => {
       resolve(process.cwd(), "packages/ui/src/ControlHintTooltip.tsx"),
       "utf8",
     );
+    // 快捷键徽标样式已收敛到 ControlShortcutBadge（kbd 的唯一来源），
+    // 提示组件只负责组合，因此 xs 字号要在徽标组件上校验。
+    const shortcutBadgeSource = readFileSync(
+      resolve(process.cwd(), "packages/ui/src/ControlShortcutBadge.tsx"),
+      "utf8",
+    );
 
     expect(tooltipSource).toContain("text-ui-sm text-tooltip-foreground");
     expect(tooltipSource).not.toContain("text-ui-base text-tooltip-foreground");
     expect(controlHintSource).not.toContain("text-ui-base");
-    expect(controlHintSource).toContain("text-ui-xs font-medium text-tooltip-tag-foreground");
+    expect(shortcutBadgeSource).toContain("text-ui-xs font-medium text-tooltip-tag-foreground");
+    // 承重项：快捷键字号不能被提升为提示正文，也不能在提示组件里再抄一份徽标样式。
+    expect(controlHintSource).not.toContain("text-ui-xs");
+    expect(controlHintSource).not.toContain("text-tooltip-tag-foreground");
   });
 
   it("only creates a Radix tooltip provider for standalone tooltip instances", () => {
@@ -30,16 +39,26 @@ describe("ControlHintTooltip", () => {
       "utf8",
     );
 
+    // 只统计 ControlHintTooltip 组件本体：同文件的 SidebarTooltipProvider 会合法地再建一个
+    // 带延迟参数的 Provider，整文件计数会把它误判成"重复建 Provider"的回归。
+    const componentStart = source.indexOf("export function ControlHintTooltip(");
+    const componentEnd = source.indexOf("const SidebarTooltipContext");
+    expect(componentStart).toBeGreaterThanOrEqual(0);
+    expect(componentEnd).toBeGreaterThan(componentStart);
+    const componentSource = source.slice(componentStart, componentEnd);
+
     // 共享 Provider 统一放在 Root（见 Root.tsx）。这里只允许 `standalone` 逃生舱各自建一个，
     // 因此断言的是"Provider 必须被 standalone 门控"，而不是"源码里不许出现 Provider"——
     // 后者会把 standalone 这个有意的能力一并禁掉。
-    expect(source).toContain("standalone ? <TooltipProvider>{tooltip}</TooltipProvider> : tooltip");
-    expect(source.match(/<TooltipProvider>/g)).toHaveLength(1);
-    expect(source.match(/<\/TooltipProvider>/g)).toHaveLength(1);
+    expect(componentSource).toContain(
+      "standalone ? <TooltipProvider>{tooltip}</TooltipProvider> : tooltip",
+    );
+    expect(componentSource.match(/<TooltipProvider>/g)).toHaveLength(1);
+    expect(componentSource.match(/<\/TooltipProvider>/g)).toHaveLength(1);
 
     // 承重项：默认必须是 false。一旦默认值翻转，大会话里每条消息动作都会各建一个
     // Provider，Radix 上下文树被放大到消息数量级——这正是本用例要挡住的退化。
-    expect(source).toContain("standalone = false");
+    expect(componentSource).toContain("standalone = false");
   });
 
   it("keeps the composed trigger ref stable across Radix asChild renders", () => {

@@ -20,6 +20,7 @@ import type {
 } from "@quin/shared";
 import type { IMcpSyncService } from "./mcpSync.js";
 import { checkRemoteSyncDirectoryWriteAccess } from "../remote-sync/remoteSyncWriteAccess.js";
+import { createMcpDataSyncMethods } from "../data-sync/mcpDataSync.js";
 
 type McpConfigKeyName = "mcp.servers" | "mcpServers";
 
@@ -32,7 +33,7 @@ interface DirectoryMcpDescriptor {
   configKeyName: McpConfigKeyName;
 }
 
-interface UserMcpRecord {
+export interface UserMcpRecord {
   name: string;
   config: McpServerConfig;
   enabled: boolean;
@@ -82,6 +83,7 @@ export function createMcpSyncService(
   dependencies: McpSyncServiceDependencies = {},
 ): IMcpSyncService {
   return {
+  ...createMcpDataSyncMethods(),
     async loadMcpFromUserDirectory(request) {
       return loadMcpFromUserDirectory(request);
     },
@@ -153,7 +155,7 @@ export function createMcpSyncService(
   };
 }
 
-function resolveUserHomeDir(): string {
+export function resolveUserHomeDir(): string {
   return (
     process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir()
   );
@@ -177,11 +179,11 @@ function buildDirectoryConfigPath(
   return join(baseDir, ...segments, descriptor.fileName);
 }
 
-function buildUserConfigPath(descriptor: DirectoryMcpDescriptor): string {
+export function buildUserConfigPath(descriptor: DirectoryMcpDescriptor): string {
   return buildDirectoryConfigPath(descriptor, "user");
 }
 
-function getUserQuinMcpConfigPath(): string {
+export function getUserQuinMcpConfigPath(): string {
   return buildUserConfigPath(QUIN_MCP_DESCRIPTOR);
 }
 
@@ -213,7 +215,7 @@ function findDescriptorByLocation(
   return descriptor;
 }
 
-async function collectEffectiveUserMcpRecords(): Promise<UserMcpRecord[]> {
+export async function collectEffectiveUserMcpRecords(): Promise<UserMcpRecord[]> {
   const quinRecords = await readUserMcpRecordsFromFile(QUIN_MCP_DESCRIPTOR);
   if (quinRecords.length > 0) {
     return sortMcpRecords(quinRecords);
@@ -330,7 +332,7 @@ async function readDirectoryServersFromPreferredSources(
   );
 }
 
-async function readDirectoryServersFromFile(
+export async function readDirectoryServersFromFile(
   descriptor: DirectoryMcpDescriptor,
   scope: Exclude<McpScope, "common">,
   workspacePath?: string,
@@ -470,7 +472,7 @@ async function writeServerEnabledToFile(
   await writeTextAtomic(filePath, `${JSON.stringify(next, null, 2)}\n`);
 }
 
-async function readUserMcpRecordsFromFile(
+export async function readUserMcpRecordsFromFile(
   descriptor: DirectoryMcpDescriptor,
 ): Promise<UserMcpRecord[]> {
   const filePath = buildUserConfigPath(descriptor);
@@ -509,15 +511,15 @@ function createCandidateId(record: UserMcpRecord): string {
     .digest("hex");
 }
 
-function normalizeMcpNameKey(name: string): string {
+export function normalizeMcpNameKey(name: string): string {
   return name.trim().toLowerCase();
 }
 
-function readServerEnabled(config: Record<string, unknown>): boolean {
+export function readServerEnabled(config: Record<string, unknown>): boolean {
   return config[ENABLED_KEY] !== false;
 }
 
-function setServerEnabled(
+export function setServerEnabled(
   config: McpServerConfig,
   enabled: boolean,
 ): McpServerConfig {
@@ -857,7 +859,7 @@ function joinRemotePath(remoteBasePath: string, relativePath: string): string {
   return posix.join(normalizedBasePath.replaceAll("\\", "/"), ...segments);
 }
 
-function cloneMcpConfig(config: McpServerConfig): McpServerConfig {
+export function cloneMcpConfig(config: McpServerConfig): McpServerConfig {
   return JSON.parse(JSON.stringify(config)) as McpServerConfig;
 }
 
@@ -925,4 +927,48 @@ async function writeTextAtomic(
     await rm(tempPath, { force: true });
     throw error;
   }
+}
+
+/** 数据同步用 `config.json` 的 `mcp.servers` 路径改写入参。 */
+export interface McpPathRewrite {
+  sourceHomeDir: string;
+  sourceWorkspacePath?: string;
+  targetHomeDir: string;
+  targetWorkspacePath?: string;
+}
+
+/** 读取 `config.json` 的 `mcp.servers`（已折叠历史 enable 字段），供数据同步在写前重读后使用。 */
+export function readQuinServerMap(
+  config: Record<string, unknown>,
+): Record<string, Record<string, unknown>> {
+  return migrateLegacyEnableFlag(readServerMapFromJson(config, QUIN_MCP_DESCRIPTOR.configKeyName))
+    .servers;
+}
+
+/** 把 `mcp.servers` 写回 `config.json`，返回新的 config 对象（不改入参）。 */
+export function writeQuinServerMap(
+  config: Record<string, unknown>,
+  servers: Record<string, Record<string, unknown>>,
+): Record<string, unknown> {
+  return writeServerMapToJson(config, QUIN_MCP_DESCRIPTOR.configKeyName, servers);
+}
+
+/**
+ * 数据同步用的 filesystem MCP 路径改写适配层。
+ *
+ * 内部 `rewriteFilesystemMcpConfig` 用的是 local/remote 前缀（本机 → 远端推送），
+ * 数据同步的语义是 source/target（来源端 → 目标端），字段一一对应；这里做翻译，
+ * 避免改动既有调用点。
+ */
+export function rewriteFilesystemMcpConfigForSync(
+  name: string,
+  config: McpServerConfig,
+  paths: McpPathRewrite,
+): McpServerConfig {
+  return rewriteFilesystemMcpConfig(name, config, {
+    localHomeDir: paths.sourceHomeDir,
+    localWorkspacePath: paths.sourceWorkspacePath,
+    remoteHomeDir: paths.targetHomeDir,
+    remoteWorkspacePath: paths.targetWorkspacePath,
+  });
 }

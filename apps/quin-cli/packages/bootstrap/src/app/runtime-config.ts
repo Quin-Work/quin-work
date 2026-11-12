@@ -220,6 +220,8 @@ export async function resolveAppRuntimeConfig(input: {
       : {}),
     titleGeneration,
     workingDirectory,
+    // 附加目录不是权限层：它只投影到环境 prompt 与 skill/agent/命令的发现根。
+    additionalDirectories: options.additionalDirectories,
     userInstructions: {
       ...userInstructions,
       workingDirectory: userInstructions.workingDirectory ?? workingDirectory,

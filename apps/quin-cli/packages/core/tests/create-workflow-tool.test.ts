@@ -1063,7 +1063,8 @@ describe("CreateWorkflow tool", () => {
     const forward: Edge[] = [];
     const loops: Edge[] = [];
     const exits = new Set<string>();
-    for (const line of mmd.split("\n")) {
+    // 期望文件按 CRLF 存盘（跨平台），先归一化换行再逐行解析，否则行尾 \r 会让正则全部落空。
+    for (const line of mmd.replace(/\r\n?/g, "\n").split("\n")) {
       const match = /^\s*(\S+) -->(?:\|"([^"]*)"\|)? (\S+)$/.exec(line);
       if (match === null) continue;
       const [, rawFrom, labels, rawTo] = match;

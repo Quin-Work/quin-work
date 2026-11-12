@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { SkillRoot, SkillSource } from "@quin/contracts";
 
 const GIT_MARKER = ".git";
@@ -12,6 +12,8 @@ const AGENTS_DIR = ".agents";
 
 export interface SkillRootResolutionOptions {
   homeDirectory?: string;
+  /** 附加工作目录：每个目录的 `.quin`/`.agents` skills 以 `basename` 作 namespace。 */
+  additionalDirectories?: readonly string[];
   extraRoots?: string[];
   extraResolvedRoots?: SkillRoot[];
   includeQuinSkills?: boolean;
@@ -51,6 +53,19 @@ export async function resolveDefaultSkillRoots(
     if (includeQuin) {
       roots.push(...skillRootsForBase(directory, "project", nextPriority));
     }
+  }
+
+  // 附加目录不是权限层：只为发现加根，并以 basename 作 namespace 避免与主目录同名。
+  for (const directory of new Set(
+    (options.additionalDirectories ?? []).map((path) => resolve(path)),
+  )) {
+    if (directory === resolvedWorkingDirectory) continue;
+    roots.push(
+      ...skillRootsForBase(directory, "project", nextPriority).map((item) => ({
+        ...item,
+        namespace: basename(directory),
+      })),
+    );
   }
 
   roots.push(...(options.extraResolvedRoots ?? []));

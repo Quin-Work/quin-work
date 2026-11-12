@@ -22,7 +22,11 @@ describe("OpenSplitButton open-with ordering", () => {
 
     expect(source).toContain("resolveWorkspaceEditorSelection({");
     expect(source).toContain("remoteTarget: openInEditorRemoteTarget");
-    expect(source).toContain("sortedEditors.map((editor)");
+    // open-with 列表已抽到共享的 FileApplicationChoices（内部负责按默认应用优先排序与去重），
+    // 这里守住两条入口（下拉与右键）都只喂排好序的 sortedEditors，而不是原始 editors。
+    expect(
+      source.match(/applications=\{sortedEditors\}/g),
+    ).toHaveLength(2);
     expect(source).not.toContain("editors.map((editor)");
   });
 

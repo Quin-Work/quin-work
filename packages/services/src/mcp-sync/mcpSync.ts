@@ -1,4 +1,5 @@
 import type {
+  McpDataSyncPayload,
   LoadCliMcpFromUserDirectoryRequest,
   LoadCliMcpFromUserDirectoryResult,
   McpSyncCandidateListResult,
@@ -14,8 +15,9 @@ import type {
 } from "@quin/shared";
 import { ServiceChannels } from "@quin/shared";
 import { createServiceDescriptor } from "../descriptors.js";
+import type { IDataSyncCategoryService } from "../data-sync/contract.js";
 
-export interface IMcpSyncService {
+export interface IMcpSyncService extends IDataSyncCategoryService<McpDataSyncPayload> {
   loadMcpFromUserDirectory(
     request?: LoadCliMcpFromUserDirectoryRequest,
   ): Promise<LoadCliMcpFromUserDirectoryResult>;

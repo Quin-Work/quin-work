@@ -33,6 +33,8 @@ describe("memory extraction prompt", () => {
       new URL("./fixtures/memory/extraction-prompt.md", import.meta.url),
       "utf8",
     )
+      // 夹具在 Windows 检出时是 CRLF，源码模板固定 LF，读取时先归一化行尾。
+      .replace(/\r\n/gu, "\n")
       .trimEnd()
       .replace("<TIMESTAMP>", timestamp);
 

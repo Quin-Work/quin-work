@@ -426,23 +426,34 @@ describe("Server CLI routing", () => {
     const control = await createControlServer(layout.controlEndpoint, async (request) => {
       commands.push(request.command);
       if (request.command === "prepare-update") return { status: "ready", runningTaskCount: 0 };
+      // 真实 Supervisor 的 apply-update 会把 pending.json 切换成 current.json，CLI 随后从
+      // current.json 读取实际应用的版本（缺失时报 "Applied release is missing"）。桩必须
+      // 复刻这次指针切换，只返回 { applied: true } 会让 CLI 判定 apply 失败并退出 1。
+      await new ReleaseManager(layout).applyPending();
       return { applied: true, version: "3.1.0" };
     });
     const output: string[] = [];
     vi.stubEnv("QUIN_SERVER_RELEASE_MANIFEST_URL", "");
+    // update 成功后 CLI 会经 updateDaemonHandoff 真实重启 Supervisor；本用例的 release 目录是
+    // 手写的占位目录（没有可执行的 runtime/node），handoff 必然失败。这里只验证离线 pending
+    // 的应用路径，握手行为由 updateCommand/updateHandoff 的用例覆盖。
+    const updateDaemonHandoff = { converge: async (): Promise<void> => undefined };
     try {
       const exit = await runServerCli(["update", "--server-root", layout.serverRoot, "--json"], {
         stdout: { write: (value) => output.push(value) },
-      });
+      }, { updateDaemonHandoff });
       expect(exit).toBe(0);
       expect(commands).toEqual(["prepare-update", "apply-update"]);
       expect(JSON.parse(output.join(""))).toMatchObject({ applied: true, version: "3.1.0" });
 
+      // 真实 apply-update 会把 pending.json 切成 current.json 并删掉 pending；--force 重放
+      // 依赖的仍是“已有离线 pending”这一前提，所以重新准备一次再验证强制路径。
+      await releases.writePending({ version: "3.1.0", releaseDir });
       commands.length = 0;
       const forcedOutput: string[] = [];
       const forcedExit = await runServerCli(["update", "--server-root", layout.serverRoot, "--json", "--force"], {
         stdout: { write: (value) => forcedOutput.push(value) },
-      });
+      }, { updateDaemonHandoff });
       expect(forcedExit).toBe(0);
       expect(commands).toEqual(["apply-update"]);
       expect(JSON.parse(forcedOutput.join(""))).toMatchObject({ applied: true, version: "3.1.0" });
@@ -513,7 +524,9 @@ describe("Server CLI routing", () => {
       expect(exit).toBe(0);
       expect(JSON.parse(output.join(""))).toMatchObject({
         uninstalled: true,
-        preservedPaths: ["taxes.pdf"],
+        // install.json 是设备身份标记，必须随用户数据保留：删除它会让 App 把同一台设备
+        // 当成新设备并拆出新连接（见 cli.ts finishUninstall 的根因注释）。
+        preservedPaths: ["install.json", "taxes.pdf"],
       });
       // spec §8：卸载后写出 uninstalled 标记，供后续 Controller/Transport 读取。
       const marker = JSON.parse(await readFile(join(layout.serverRoot, "uninstalled.json"), "utf8")) as {
@@ -521,7 +534,8 @@ describe("Server CLI routing", () => {
       };
       expect(marker.uninstalled).toBe(true);
       await expect(access(join(layout.serverRoot, "current.json"))).rejects.toMatchObject({ code: "ENOENT" });
-      await expect(access(layout.installFile)).rejects.toMatchObject({ code: "ENOENT" });
+      // 身份标记不随卸载删除：保留设备身份，避免重装后 App 把同一台设备当成新连接。
+      await expect(access(layout.installFile)).resolves.toBeUndefined();
       await expect(access(layout.releasesDir)).rejects.toMatchObject({ code: "ENOENT" });
       await expect(readFile(join(layout.serverRoot, "taxes.pdf"), "utf8")).resolves.toBe("user data inside custom root");
       await expect(readFile(join(workspaceDir, "keep.txt"), "utf8")).resolves.toBe("user data");

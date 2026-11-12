@@ -247,15 +247,21 @@ describe("RemoteConnectionFields Docker refresh", () => {
 
   it("shows an empty Docker container hint in the chooser when no containers are available", () => {
     const html = renderDockerFields({
+      // 表单在「没有已选容器」时默认落在手动输入模式（见源码 dockerInputMode 初值），
+      // 因此这里保留一个已选容器名，才能进入「选择」模式、渲染出下拉弹层与它的空态。
+      dockerContainer: "quin-dev",
       dockerContainers: [],
       refreshDockerContainers: vi.fn(),
     });
 
-    expect(html).toContain("未检测到运行中容器");
+    const emptySlotIndex = html.indexOf('data-slot="command-empty"');
+    expect(emptySlotIndex).toBeGreaterThan(-1);
+    expect(html.slice(emptySlotIndex)).toContain("未检测到运行中容器");
   });
 
   it("shows the same short hint when Docker availability detection reports unavailable", () => {
     const html = renderDockerFields({
+      dockerContainer: "quin-dev",
       dockerAvailable: false,
       dockerContainers: [],
       refreshDockerContainers: vi.fn(),
@@ -265,7 +271,7 @@ describe("RemoteConnectionFields Docker refresh", () => {
     expect(html).not.toContain("当前环境未检测到可用的 Docker 运行环境");
   });
 
-  it("renders an independent manual container input without replacing the selected container label", () => {
+  it("renders the manual container input instead of the chooser when manual mode is active", () => {
     const html = renderDockerFields({
       dockerContainer: "quin-dev",
       manualDockerContainer: "manual-dev",
@@ -274,11 +280,17 @@ describe("RemoteConnectionFields Docker refresh", () => {
 
     expect(html).toContain('data-testid="docker-container-input"');
     expect(html).toContain('value="manual-dev"');
-    expect(html).toContain("quin-dev");
+    // 「选择运行中的容器 / 手动输入容器」是分段控件里的互斥模式：
+    // 手动模式下选择器整体不渲染，所以这里断言选择器与已选容器标签都不出现。
+    expect(html).not.toContain('data-testid="docker-container-select"');
+    expect(html).not.toContain("quin-dev");
+    expect(selectMockState.popoverProps).toHaveLength(0);
   });
 
   it("shows a helper hint when the manual Docker container input is empty", () => {
     const html = renderDockerFields({
+      // 清空已选容器即可让表单进入手动输入模式，手动输入框的提示才会渲染。
+      dockerContainer: "",
       manualDockerContainer: "",
       refreshDockerContainers: vi.fn(),
     });

@@ -14,7 +14,7 @@ import { importLegacyCliPersonalProviderConfig } from "../src/app/legacy-cli-per
 const directories: string[] = [];
 afterEach(async () => {
   await Promise.all(
-    directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
+    directories.splice(0).map((path) => rm(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })),
   );
 });
 

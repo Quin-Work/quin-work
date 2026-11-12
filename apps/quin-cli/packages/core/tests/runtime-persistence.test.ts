@@ -9,6 +9,7 @@ import {
   READ_IMAGE_MAX_BASE64_BYTES,
   READ_IMAGE_TARGET_BYTES,
   READ_MAX_FILE_SIZE_BYTES,
+  READ_MAX_OUTPUT_TOKENS,
   SESSION_ENTRY_BASH_SHELL_SELECTION,
   SESSION_ENTRY_MODEL_SELECTION,
   SESSION_ENTRY_USER_INPUT_AUTO_RESOLUTION,
@@ -2693,8 +2694,12 @@ describe("AgentRuntime session persistence", () => {
     expect(providerText).toContain(
       'Called the Read tool with the following input: {"file_path":"long.md"}',
     );
-    expect(providerText).toContain("The file is too large to display in full");
-    expect(providerText).toContain("partial view");
+    expect(providerText).toContain("Result of calling the Read tool:");
+    // 现行契约：超 token 上限的 Read 结果由 read-text.ts 的截断横幅说明部分视图
+    expect(providerText).toContain("[Truncated: PARTIAL view");
+    expect(providerText).toContain("of 1800 total");
+    expect(providerText).toContain(`cap ${READ_MAX_OUTPUT_TOKENS}`);
+    expect(providerText).toContain("Call Read with offset=");
     expect(providerText).toContain("1\t1:");
   });
 
@@ -2786,8 +2791,10 @@ describe("AgentRuntime session persistence", () => {
     expect(providerText).toContain(
       'Called the Read tool with the following input: {"file_path":"huge-lines.md"}',
     );
-    expect(providerText).toContain("The file is too large to display in full");
-    expect(providerText).toContain("Showing a partial view");
+    // 现行契约：同样由截断横幅承载部分视图说明，且仍按 token 上限裁剪
+    expect(providerText).toContain("[Truncated: PARTIAL view");
+    expect(providerText).toContain("of 2100 total");
+    expect(providerText).toContain(`cap ${READ_MAX_OUTPUT_TOKENS}`);
     expect(providerText).toContain("1\t1:");
     expect(providerText).not.toContain("2000\t2000:");
   });
@@ -3554,10 +3561,11 @@ describe("AgentRuntime session persistence", () => {
       querySource: "git_commit_message",
     });
 
+    // reasoningLevel 只体现在 Model options 上：ModelApiCallObservation
+    // （contracts/src/model/model-api-call.ts）已不含 reasoning 字段。
     expect(capturedModel?.options.reasoningLevel).toBe("disabled");
     expect(capturedModelCall?.modelCall).toEqual({
       operation: "workspace_git_commit_message",
-      reasoning: { requestedLevel: "disabled" },
     });
   });
 
@@ -3602,9 +3610,9 @@ describe("AgentRuntime session persistence", () => {
       modelId: modelSelection.modelId,
       options: { reasoningLevel: "low" },
     });
+    // 同上：调用观测只保留 operation，降级后的 reasoningLevel 由 Model options 断言覆盖。
     expect(capturedModelCall).toEqual({
       operation: "workspace_git_commit_message",
-      reasoning: { requestedLevel: "low" },
     });
     expect(capturedModelSelection).toMatchObject({
       options: { maxOutputTokens: 5_000, reasoningLevel: "low" },

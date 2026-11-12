@@ -120,13 +120,22 @@ describe("Todo121：只补 0020 回填后未动过的会话档位", () => {
     seed();
     applyBefore(REPAIR_ID);
     const messages = db.prepare("SELECT * FROM message").all();
-    const session = db.prepare("SELECT * FROM session").get();
+    // 0025 会给 session 追加 time_deleted 列：快照只投影迁移前已存在的列，
+    // 断言的是「未改写既有会话行」，不包含后续迁移带来的表结构演进。
+    const sessionColumns = (db.prepare("PRAGMA table_info(session)").all() as Array<{
+      name: string;
+    }>).map((column) => column.name);
+    const readSession = () =>
+      db
+        .prepare(`SELECT ${sessionColumns.map((column) => `"${column}"`).join(", ")} FROM session`)
+        .get();
+    const session = readSession();
     const entry = db.prepare("SELECT * FROM session_entry").get();
     const ledger = db.prepare("SELECT * FROM schema_migration ORDER BY id").all();
     store = createSqliteSessionStore({ dbPath: path });
     expect(readEntry().modelSelection.options).toEqual({ reasoningLevel: "max" });
     expect(db.prepare("SELECT * FROM message").all()).toEqual(messages);
-    expect(db.prepare("SELECT * FROM session").get()).toEqual(session);
+    expect(readSession()).toEqual(session);
     expect(db.prepare("SELECT * FROM session_entry").get()).toEqual({
       ...entry,
       data: JSON.stringify(readEntry()),

@@ -11,6 +11,8 @@ import { resolveQuinPlugins } from "./plugins.js";
 import { collectDisabledPaths } from "./skill-command-overrides.js";
 
 export interface ListQuinCustomCommandsOptions {
+  /** 附加工作目录：每个目录的 `.quin/commands` 以 `basename` 作 namespace。 */
+  additionalDirectories?: readonly string[];
   env?: NodeJS.ProcessEnv;
   homeDirectory?: string;
   logger?: Logger;
@@ -89,6 +91,7 @@ function createCustomCommandDiscovery(options: ListQuinCustomCommandsOptions) {
   });
   return {
     adapter: createNodeCustomCommandAdapter({
+      additionalDirectories: options.additionalDirectories,
       extraResolvedRoots: pluginOutcome.commandRoots,
       disabledPaths: collectDisabledPaths(configResult.config.commandOverrides),
       homeDirectory: options.homeDirectory,

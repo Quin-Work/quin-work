@@ -272,7 +272,7 @@ describe("AgentRuntime MCP integration", () => {
     expect(toolNames).toContain("mcp__local__ping");
   });
 
-  it("executes non-destructive MCP tools in plan mode without readOnlyHint", async () => {
+  it("asks once before executing non-destructive MCP tools in plan mode without readOnlyHint", async () => {
     const sessionId = createSessionId("runtime-mcp-plan-mode");
     const eventStore = createTestSessionEventStore();
     let modelCallCount = 0;
@@ -280,12 +280,16 @@ describe("AgentRuntime MCP integration", () => {
     let permissionRequestCount = 0;
 
     const permissionBroker: PermissionBrokerPort = {
-      async requestPermission() {
+      async requestPermission(request) {
         permissionRequestCount++;
-        return {
-          decision: "deny",
-          reason: "permission broker should not be called for plan-mode MCP allow",
-        };
+
+        // Plan 模式对非破坏性 MCP 工具要求单次确认（见 src/permission/service.ts checkPlanMode）。
+        expect(request.ruleId).toBe("mode.plan.mcp");
+        expect(request.approvalMode).toBe("user-once");
+        // 回归：permission-flow 重建 user-once approval 时必须并回判定自带的选项策略，
+        // 否则确认窗会重新出现「始终允许」，一次点击永久放开 Plan 的收紧。
+        expect(request.optionsPolicy).toBe("no-always-allow");
+        return { decision: "allow" };
       },
     };
 
@@ -392,7 +396,8 @@ describe("AgentRuntime MCP integration", () => {
 
     expect(result.response).toBe("done");
     expect(mcpCallCount).toBe(1);
-    expect(permissionRequestCount).toBe(0);
+    // 非破坏性 MCP 在 Plan 模式需要一次确认，但不会重复询问。
+    expect(permissionRequestCount).toBe(1);
   });
 
   it("denies destructive MCP tools in plan mode before calling the MCP server", async () => {

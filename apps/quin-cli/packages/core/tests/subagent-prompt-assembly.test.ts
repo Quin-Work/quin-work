@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { join } from "node:path";
 import { createTestModelSelection } from "./test-model-selection.js";
 import {
   createModelId,
@@ -504,8 +505,11 @@ describe("subagent provider-visible prompt assembly", () => {
         storageRoot: "/storage",
         workspaceRoot: "/repo",
       });
+      // 修复原因：MemoryFileSystem 按精确 key 查表，而 loadPersistentAgentMemory 用 join()
+      // 拼 MEMORY.md 路径；在 Windows 上 join 产出反斜杠，手写的 `${memoryRoot}/MEMORY.md`
+      // 与之不匹配，索引被当成空文件。这里用同一套 join() 生成 key。
       const fileSystemPort = new MemoryFileSystem({
-        [`${memoryRoot}/MEMORY.md`]: "- [Review style](review-style.md) — keep reviews concise",
+        [join(memoryRoot, "MEMORY.md")]: "- [Review style](review-style.md) — keep reviews concise",
       });
       const parentRequests: any[] = [];
       const childRequests: any[] = [];
@@ -620,7 +624,10 @@ describe("subagent provider-visible prompt assembly", () => {
       expect(childToolNames).not.toContain("Edit");
       expect(childToolNames).not.toContain("Read");
       expect(fileSystemPort.createdDirectories).toContain(memoryRoot);
-      expect(fileSystemPort.files[`${memoryRoot}/review-style.md`]).toBe("Keep reviews concise.");
+      // 写入路径会被工具侧按 node:path 归一化（Windows 上是反斜杠），断言同样用 join() 拼。
+      expect(fileSystemPort.files[join(memoryRoot, "review-style.md")]).toBe(
+        "Keep reviews concise.",
+      );
       expect(
         parentRequests[0].messages
           .map((message: any) => modelMessageContentToText(message.content))

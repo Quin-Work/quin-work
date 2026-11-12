@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -39,7 +39,10 @@ const NOW = Date.parse("2026-07-16T12:00:00.000Z");
 const MEMORY_UPDATE_FIXTURE = readFileSync(
   new URL("./fixtures/memory/memory-update.md", import.meta.url),
   "utf8",
-).trimEnd();
+)
+  // 夹具在 Windows 检出时是 CRLF，源码拼装固定 LF，读取时先归一化行尾。
+  .replace(/\r\n/gu, "\n")
+  .trimEnd();
 const temporaryDirectories: string[] = [];
 
 afterEach(async () => {
@@ -267,7 +270,9 @@ describe("AgentRuntime Dream handler", () => {
     expect(recallState.recalledContentCharacters).toBe(123);
 
     await runtime.executeTurn("next");
-    const expectedUpdate = MEMORY_UPDATE_FIXTURE.replaceAll("<MEMORY_ROOT>", memoryRoot);
+    // 夹具里的 <MEMORY_ROOT>/ 表示「记忆根目录 + 分隔符」，源码用 node:path 拼接，
+    // Windows 下分隔符是反斜杠，所以这里用 sep 而不是硬编码 "/"。
+    const expectedUpdate = MEMORY_UPDATE_FIXTURE.replaceAll("<MEMORY_ROOT>/", `${memoryRoot}${sep}`);
     const nextRequest = mainRequests[1] ?? [];
     const updateIndex = nextRequest.findIndex(
       (message) => message.role === "system" && message.content === expectedUpdate,

@@ -55,7 +55,10 @@ describe("subagent background notifications", () => {
         "<tool-use-id>toolu_123</tool-use-id>",
         "<output-file>/tmp/quin-agents/sess/agent/output.txt</output-file>",
         "<status>completed</status>",
-        "<summary>Agent &quot;Audit tests&quot; completed</summary>",
+        // 现行契约（src/runtime-task/notification.ts:149-157）：summary 只转义 & < >，引号原样；
+        // summary 后固定跟一句 <note>，失败原因并入 summary 而不单独出 <error>。
+        '<summary>Agent "Audit tests" completed</summary>',
+        "<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>",
         "<result>child result</result>",
         "<usage><subagent_tokens>9</subagent_tokens><tool_uses>2</tool_uses><duration_ms>42</duration_ms></usage>",
         "</task-notification>",
@@ -112,18 +115,20 @@ describe("subagent background notifications", () => {
     expect(completed).toContain("<status>completed</status>");
     expect(completed).toContain("<result>looks good</result>");
     expect(completed).toContain(
-      "<summary>Agent custom-reviewer task &quot;Review changes&quot; completed.</summary>",
+      '<summary>Agent custom-reviewer task "Review changes" completed.</summary>',
     );
     expect(completed).not.toContain("<error>");
     expect(completed).toContain("<subagent_tokens>7</subagent_tokens>");
     expect(failed).toContain("<status>failed</status>");
+    // 现行契约：provider 原因并入 summary，不再单独出 <error>
+    // （src/runtime-task/notification.ts:149-157 + src/subagent/completion-notification.ts:54-59）。
     expect(failed).toContain(
-      "<summary>Agent custom-reviewer task &quot;Review changes&quot; failed. child failed</summary>",
+      '<summary>Agent custom-reviewer task "Review changes" failed. child failed</summary>',
     );
-    expect(failed).toContain("<error>child failed</error>");
+    expect(failed).not.toContain("<error>");
     expect(stopped).toContain("<status>stopped</status>");
     expect(stopped).toContain(
-      "<summary>Agent custom-reviewer task &quot;Review changes&quot; stopped.</summary>",
+      '<summary>Agent custom-reviewer task "Review changes" stopped.</summary>',
     );
     expect(stopped).not.toContain("<error>");
     expect(stopped).not.toContain("Explore");
@@ -264,9 +269,11 @@ describe("subagent background notifications", () => {
     expect(notificationTexts[2]).not.toContain("<task-id>agent_idle_3</task-id>");
     const firstNotificationMessage = notificationInputs[0];
     expect(firstNotificationMessage?.role).toBe("user");
-    expect(modelMessageContentToText(firstNotificationMessage?.content)).not.toContain(
-      "<system-reminder>",
-    );
+    // 现行契约：task_notification 呈现会包一层 <system-reminder> 并带上防注入前缀。
+    const firstNotificationText = modelMessageContentToText(firstNotificationMessage?.content);
+    expect(firstNotificationText).toContain("<system-reminder>");
+    expect(firstNotificationText).toContain("[SYSTEM NOTIFICATION - NOT USER INPUT]");
+    expect(firstNotificationText).toContain("<task-id>agent_idle_1</task-id>");
     expect(hookEvents).toEqual([]);
     expect(requestCount).toBe(3);
     const backgroundMessages = sessionStore.savedMessages.filter(
@@ -1392,9 +1399,10 @@ describe("subagent background notifications", () => {
 
     const notification = notifications[0]!;
     expect(notification).toContain(
-      `<summary>Agent general-purpose task &quot;Auto background test&quot; failed. ${providerMessage}</summary>`,
+      `<summary>Agent general-purpose task "Auto background test" failed. ${providerMessage}</summary>`,
     );
-    expect(notification).toContain(`<error>${providerMessage}</error>`);
+    // 现行契约：local_agent 通知不出 <error>，provider 全文就在 summary 里。
+    expect(notification).not.toContain("<error>");
     expect(notification).not.toContain("Turn execution failed");
     expect(await port.getTask?.("agent_background_rate_limit")).toMatchObject({
       status: "failed",
@@ -1598,7 +1606,8 @@ describe("subagent background notifications", () => {
       ...actualFs,
       writeFile: vi.fn(async (...args: Parameters<typeof actualFs.writeFile>) => {
         const [path] = args;
-        if (String(path).endsWith("/output.txt") && !outputWriteStarted) {
+        // Windows 上分隔符是反斜杠，只比较文件名，避免平台相关的路径拼接。
+        if (String(path).endsWith("output.txt") && !outputWriteStarted) {
           outputWriteStarted = true;
           await blockedArtifactWrite.promise;
         }

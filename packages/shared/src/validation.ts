@@ -137,6 +137,8 @@ export const webRemoteControlFailureReasonSchema = z.enum([
   "connection-recovery-timeout",
   "relay-unavailable",
   "unsupported-action",
+  "device-not-owned",
+  "auth-required",
   "unexpected-error",
 ]);
 
@@ -487,6 +489,8 @@ export const hostInitLocalMessageSchema = z.object({
   // 启动只预热 active workspace（desktop STARTUP_AGENT_WARMUP_LIMIT = 1），协议层同步收紧上限。
   agentWarmupTargets: z.array(hostAgentWarmupTargetSchema).max(1).optional(),
   agentSpawnFallbackCwd: nonEmptyStringSchema.optional(),
+  // R3：源设备 release 资产目录（Source Server 安装/升级与启动恢复都要用）。
+  remoteAssets: remoteAssetDirsSchema.optional(),
   quinBuiltinProviderConfigFilePath: nonEmptyStringSchema,
   runtimeProcessEnvPatch: z
     .record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), z.string())
@@ -510,7 +514,14 @@ export const windowHostAttachmentScopeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("local") }).strict(),
   z
     .object({
+      kind: z.literal("source-settings"),
+      sourceServerId: nonEmptyStringSchema,
+    })
+    .strict(),
+  z
+    .object({
       kind: z.literal("remote"),
+      sourceServerId: nonEmptyStringSchema.optional(),
       remoteSessionId: nonEmptyStringSchema,
       workspacePath: nonEmptyStringSchema,
       workspaceIdentity: nonEmptyStringSchema,
@@ -855,6 +866,8 @@ export const hostRemoteWorkspaceConnectionLogResponseSchema = z
 export const hostRemoteWorkspaceConnectFailedResponseSchema = z
   .object({
     type: z.literal("remote-workspace-connect-failed"),
+    /** 已解析的 WSL 目标；失败后 UI 可直接展示而无需重解析。 */
+    resolvedWslTarget: z.object({ kind: z.literal("wsl"), distro: z.string(), user: z.string() }).optional(),
     requestId: nonEmptyStringSchema,
     error: nonEmptyStringSchema,
   })

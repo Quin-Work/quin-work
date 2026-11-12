@@ -122,7 +122,8 @@ export async function prepareTasksIndexStorage(
     });
     report("checking", migration);
     await acquire("BEGIN IMMEDIATE");
-    runTasksDatabaseMigrations(db, { transactionOpen: true, migration, onProgress: report });
+    // 迁移已异步化：必须等它连同 COMMIT 一起落定，否则 finally 会关掉仍在跑的库连接。
+    await runTasksDatabaseMigrations(db, { transactionOpen: true, migration, onProgress: report });
     // COMMIT 已成功，先发布事实；后续 close 失败不能把已提交误报为未提交。
     report("maintaining", migration);
   } catch (error) {
@@ -150,7 +151,7 @@ export async function prepareTasksIndexStorage(
   // 0001-0004 已提交；项目组织态走自己的账本与事务，失败在此中止启动（不吞错）。
   await migrateProjectOrganization(path, options);
   const repos = [
-    new TaskIndexRepo(path, LOCK_WAIT_MS),
+    new TaskIndexRepo(undefined, undefined, path, LOCK_WAIT_MS),
     new AutomationRepo(path, LOCK_WAIT_MS),
     new OffPeakTaskRepo(path, LOCK_WAIT_MS),
   ];

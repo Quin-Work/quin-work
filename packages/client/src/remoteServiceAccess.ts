@@ -1,4 +1,10 @@
-import { IGenUiService } from "@quin/services";
+import {
+  IGenUiService,
+  IProjectService,
+  IRemoteProjectService,
+  ISourceServerWorkspaceService,
+  ISourceServerManagementService,
+} from "@quin/services";
 import { ProxyChannel, type IChannelClient } from "@quin/rpc";
 import {
   IFileService,
@@ -138,10 +144,20 @@ export class RemoteServiceAccess implements IServiceAccessor {
   /** Coding Plan 订阅（上游 v3.15.1）：desktop 远端连接装配注册；旧连接可不提供。 */
   readonly codingPlanSubscriptionService?: ICodingPlanSubscriptionService;
   readonly settingsSyncService: ISettingsSyncService;
+  /** 项目 / 远端项目：R3 组织态投影。 */
+  readonly projectService: IProjectService;
+  readonly remoteProjectService: IRemoteProjectService;
+  /** Source 端 workspace 身份解析；本地 Host 也注册一份。 */
+  readonly sourceServerWorkspaceService: ISourceServerWorkspaceService;
+  /** 桌面窗口 Host 专属的设备管理服务；远端/Web 连接不提供。 */
+  readonly sourceServerManagementService?: ISourceServerManagementService;
   readonly feedbackService: IFeedbackService;
   readonly promptAttachmentTransferService: IPromptAttachmentTransferService;
 
-  constructor(channelClient: IChannelClient) {
+  constructor(
+    channelClient: IChannelClient,
+    options: { sourceServerManagementService?: boolean } = {},
+  ) {
     this.fileService = ProxyChannel.toService<IFileService>(
       channelClient.getChannel(IFileService.channelName),
     );
@@ -320,6 +336,20 @@ export class RemoteServiceAccess implements IServiceAccessor {
     );
     this.settingsSyncService = ProxyChannel.toService<ISettingsSyncService>(
       channelClient.getChannel(ISettingsSyncService.channelName),
+    );
+    this.projectService = ProxyChannel.toService<IProjectService>(
+      channelClient.getChannel(IProjectService.channelName),
+    );
+    this.remoteProjectService = ProxyChannel.toService<IRemoteProjectService>(
+      channelClient.getChannel(IRemoteProjectService.channelName),
+    );
+    this.sourceServerWorkspaceService = ProxyChannel.toService<ISourceServerWorkspaceService>(
+      channelClient.getChannel(ISourceServerWorkspaceService.channelName),
+    );
+    // ProxyChannel 是惰性的：只有桌面窗口 Host 注册该 channel，其它宿主调用会明确报错，
+    // 面板据此降级（rsm 是“能力”，不是“连接”）。
+    this.sourceServerManagementService = ProxyChannel.toService<ISourceServerManagementService>(
+      channelClient.getChannel(ISourceServerManagementService.channelName),
     );
     this.feedbackService = ProxyChannel.toService<IFeedbackService>(
       channelClient.getChannel(IFeedbackService.channelName),

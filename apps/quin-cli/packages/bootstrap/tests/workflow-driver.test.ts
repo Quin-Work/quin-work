@@ -547,7 +547,7 @@ async function withSessionStore(run: (store: SessionStorePort) => Promise<void>)
     await run(store as unknown as SessionStorePort);
   } finally {
     (store as unknown as { close(): void }).close();
-    await rm(root, { force: true, recursive: true });
+    await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 

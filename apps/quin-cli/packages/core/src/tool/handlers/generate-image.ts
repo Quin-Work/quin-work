@@ -9,6 +9,7 @@ import {
   GENERATE_IMAGE_TOOL_LIMITS,
   GENERATE_IMAGE_TOOL_NAME,
   generateImageInputSchema,
+  generateImageOutputSchema,
   usagePatch,
 } from "@quin/shared";
 import { inferImageMimeFromPath } from "./read-image.js";
@@ -196,6 +197,7 @@ export const generateImageToolEntry: ToolEntry = {
     type: "object",
   },
   runtimeInputSchema: generateImageInputSchema,
+  runtimeOutputSchema: generateImageOutputSchema,
   permission: {
     denyPriority: "beforeAsk",
     needsApproval: GENERATE_IMAGE_TOOL_LIMITS.needsApproval,

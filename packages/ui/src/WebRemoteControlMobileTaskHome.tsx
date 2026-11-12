@@ -114,6 +114,7 @@ export function WebRemoteControlMobileTaskHome({
   onStartDraftInWorkspace?: (
     targetWorkspacePath: string,
     targetWorkspaceIdentity?: string,
+    projectId?: string | null,
   ) => void;
   onNavigateHome?: () => void;
   onNavigateToChat?: () => void;
@@ -346,14 +347,23 @@ export function WebRemoteControlMobileTaskHome({
         // Bugfix: 手机端“新建任务”如果只切 workspace 不清空 activeTask，
         // 远控会继续带着旧 taskId 进入聊天页，看起来像按钮无效。
         // 这里统一走 startDraft（可选）或 switchWorkspace(不带 taskId)，确保进入草稿态。
+        // 归属必须随入口交付：远端草稿缺 draftProjectId 时不预热、也发不出去。
+        const projectId = workspace.projectId;
         if (switcher.startDraft) {
-          await switcher.startDraft(workspaceKey, { mobileNavigationIntent: "chat" });
+          await switcher.startDraft(workspaceKey, {
+            mobileNavigationIntent: "chat",
+            ...(projectId !== undefined ? { projectId } : {}),
+          });
         } else {
           await switcher.switchWorkspace(workspaceKey, { mobileNavigationIntent: "chat" });
           await switcher.updateMobileViewState?.(workspaceKey);
         }
         if (!isCrossWorkspace) {
-          onStartDraftInWorkspace?.(workspace.workspacePath, workspace.workspaceIdentity);
+          onStartDraftInWorkspace?.(
+            workspace.workspacePath,
+            workspace.workspaceIdentity,
+            projectId,
+          );
           onNavigateToChat?.();
         }
       } catch (err) {

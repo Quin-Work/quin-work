@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -13,10 +13,13 @@ import {
 import { formatAgentProfilesForPrompt, type AgentProfile } from "../src/subagent/profile.js";
 import { MemoryFileSystem } from "./memory-test-utils.js";
 
+// 夹具在 Windows 检出时是 CRLF，源码模板固定 LF，读取时先归一化行尾。
 const fixture = readFileSync(
   new URL("./fixtures/memory/custom-agent-memory.md", import.meta.url),
   "utf8",
-).replace(/\n$/u, "");
+)
+  .replace(/\r\n/gu, "\n")
+  .replace(/\n$/u, "");
 
 const scopeGuidance = JSON.parse(
   readFileSync(
@@ -32,9 +35,16 @@ describe("persistent custom-agent memory", () => {
     expect(sanitizePersistentAgentMemoryKey("!!!")).toBe("---");
     expect(sanitizePersistentAgentMemoryKey("")).toBe("unknown");
 
-    expect(root("user")).toBe("/storage/agent-memory/reviewer-a-b");
-    expect(root("project")).toBe("/workspace/app/.quin/agent-memory/reviewer-a-b");
-    expect(root("local")).toBe("/workspace/app/.quin/agent-memory-local/reviewer-a-b");
+    expect(toPosixPath(root("user"))).toBe("/storage/agent-memory/reviewer-a-b");
+    // Windows 下 path.resolve("/workspace/app") 会补上当前盘符（D:\workspace\app），
+    // 所以 project/local 的期望值也必须走同一层 path.resolve 才能跨平台成立。
+    const workspace = resolve("/workspace/app");
+    expect(toPosixPath(root("project"))).toBe(
+      toPosixPath(join(workspace, ".quin", "agent-memory", "reviewer-a-b")),
+    );
+    expect(toPosixPath(root("local"))).toBe(
+      toPosixPath(join(workspace, ".quin", "agent-memory-local", "reviewer-a-b")),
+    );
   });
 
   it.each(["user", "project", "local"] as const)(
@@ -45,9 +55,12 @@ describe("persistent custom-agent memory", () => {
         .replace("<MEMORY_ROOT>", memoryRoot)
         .replace("<SCOPE_GUIDANCE>", scopeGuidance[scope]);
 
+      // 两端都归一化分隔符：node:path 在 Windows 下产出反斜杠。
       expect(
-        buildPersistentAgentMemoryPrompt({ indexContent: "", rootDir: memoryRoot, scope }),
-      ).toBe(expected);
+        toPosixPath(
+          buildPersistentAgentMemoryPrompt({ indexContent: "", rootDir: memoryRoot, scope }),
+        ),
+      ).toBe(toPosixPath(expected));
     },
   );
 
@@ -165,10 +178,15 @@ describe("persistent custom-agent memory", () => {
       workspaceRoot: "/workspace/app",
     });
 
-    expect(loaded?.rootDir).toBe("/storage/agent-memory/reviewer-a-b");
+    expect(toPosixPath(loaded?.rootDir ?? "")).toBe("/storage/agent-memory/reviewer-a-b");
     expect(loaded?.prompt).toContain("# Persistent Agent Memory");
   });
 });
+
+/** 归一化路径分隔符：node:path 在 Windows 下产出反斜杠。 */
+function toPosixPath(value: string): string {
+  return value.replace(/\\/gu, "/");
+}
 
 function root(scope: "user" | "project" | "local"): string {
   return resolvePersistentAgentMemoryRoot({

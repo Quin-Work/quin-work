@@ -64,14 +64,16 @@ describe("settings frame content layout", () => {
   });
 
   it("returns to chat before creating a task from plugin detail prompts", () => {
+    // 窗口放宽到 800：Desktop 那处用法在 onCreateTask 之前带了一段说明「独立插件页曾绕过
+    // 包装回调」的根因注释，纯 500 字窗口会把注释本身挤出匹配范围。
     const pluginStoreUsages = workspaceShellSource.match(
-      /<PluginStorePage[\s\S]{0,500}?onCreateTask=\{handleCreateTaskInChat\}/g,
+      /<PluginStorePage[\s\S]{0,800}?onCreateTask=\{handleCreateTaskInChat\}/g,
     );
 
     // Desktop 与窄屏 Shell 都必须使用包含 showChatMainView 的包装回调。
     expect(pluginStoreUsages).toHaveLength(2);
     expect(workspaceShellSource).not.toMatch(
-      /<PluginStorePage[\s\S]{0,500}?onCreateTask=\{onCreateTask\}/,
+      /<PluginStorePage[\s\S]{0,800}?onCreateTask=\{onCreateTask\}/,
     );
   });
 

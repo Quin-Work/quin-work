@@ -1206,6 +1206,70 @@ describe("useDraftConfigControl slash command hydration", () => {
     act(() => root.unmount());
   });
 
+  it("C6 草稿态观察预热会话授权：只消费同一来源的新 grant，首发不再撤销完全访问", async () => {
+    const root = createRoot(installMinimalDom());
+    const workspacePath = "/observe-draft-grant";
+    persistV4ComposerDraft(workspacePath, undefined, "__draft__", {
+      text: "keep",
+      mode: "build",
+      planEnabled: false,
+    });
+    let control: ReturnType<typeof useDraftConfigControl>;
+    function Probe() {
+      control = useDraftConfigControl({
+        workspacePath,
+        sessionId: null,
+        sessionConfig: null,
+        agentStartupAllowed: false,
+        modelSelectionView: null,
+      });
+      return null;
+    }
+    await act(async () => root.render(createElement(Probe)));
+    // 首帧只建立来源基线：草稿此前未观察授权，不能把历史 grant 当成新指令。
+    act(() =>
+      control!.observeDraftPermissionGrant("prewarm-a", {
+        mode: "yolo",
+        permissionGrant: { interactionId: "g1" },
+      }),
+    );
+    expect(control!.composerDraft.mode).toBe("build");
+    // 同一来源出现新授权：草稿同步快照里的当前 mode，首发才不会撤销完全访问。
+    act(() =>
+      control!.observeDraftPermissionGrant("prewarm-a", {
+        mode: "yolo",
+        permissionGrant: { interactionId: "g2" },
+      }),
+    );
+    expect(control!.composerDraft.mode).toBe("yolo");
+    expect(readV4ComposerDraft(workspacePath, undefined, "__draft__")?.mode).toBe("yolo");
+    // 重复快照不重放：用户改回 build 后，同一 grant 不能再次刷成完全访问。
+    act(() => control!.handleDraftSwitchMode("build"));
+    act(() =>
+      control!.observeDraftPermissionGrant("prewarm-a", {
+        mode: "yolo",
+        permissionGrant: { interactionId: "g2" },
+      }),
+    );
+    expect(control!.composerDraft.mode).toBe("build");
+    // 换预热会话（来源身份变化）同样只建立基线，不跨来源消费授权。
+    act(() =>
+      control!.observeDraftPermissionGrant("prewarm-b", {
+        mode: "yolo",
+        permissionGrant: { interactionId: "g2" },
+      }),
+    );
+    expect(control!.composerDraft.mode).toBe("build");
+    act(() =>
+      control!.observeDraftPermissionGrant("prewarm-b", {
+        mode: "yolo",
+        permissionGrant: { interactionId: "g3" },
+      }),
+    );
+    expect(control!.composerDraft.mode).toBe("yolo");
+    act(() => root.unmount());
+  });
+
   it("TD05 首发清空后仅内存交接配置，Snapshot 迟到不覆盖，离开后不遗留空草稿", async () => {
     const workspacePath = "/empty-promotion";
     const root = createRoot(installMinimalDom());

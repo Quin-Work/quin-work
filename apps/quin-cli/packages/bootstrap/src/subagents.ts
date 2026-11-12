@@ -1,6 +1,6 @@
 import { parseRuntimeSubagentConfig } from "./subagent-runtime-config.js";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { migrateUserSubagentMarkdown, migrateSubagentStateFile } from "@quin/shared/node";
 import {
   parseAgentProfileFromMarkdown,
@@ -20,6 +20,8 @@ interface LoadQuinAgentProfilesInput {
   logger?: Logger;
   storageRoot: string;
   workingDirectory: string;
+  /** 附加工作目录：每个目录的 `.quin/agents` 以 `basename` 作 namespace。 */
+  additionalDirectories?: readonly string[];
 }
 
 interface LoadQuinAgentProfilesResult {
@@ -50,10 +52,21 @@ export async function loadQuinAgentProfiles(
 ): Promise<LoadQuinAgentProfilesResult> {
   const migration = await migrateUserSubagentMarkdown(join(input.storageRoot, "agents"));
   await migrateSubagentStateFile(join(input.storageRoot, "v2", "agents-state.json"));
-  const roots = [
+  const roots: Array<{ path: string; source: "user" | "project"; namespace?: string }> = [
     { path: join(input.storageRoot, "agents"), source: "user" as const },
     { path: join(input.workingDirectory, ".quin", "agents"), source: "project" as const },
   ];
+  // 附加目录不是权限层：只为 agent profile 发现加根，basename 作 namespace 区分同名 profile。
+  for (const directory of new Set(
+    (input.additionalDirectories ?? []).map((path) => resolve(path)),
+  )) {
+    if (directory === resolve(input.workingDirectory)) continue;
+    roots.push({
+      path: join(directory, ".quin", "agents"),
+      source: "project",
+      namespace: basename(directory),
+    });
+  }
   const diagnostics: AgentProfileParseDiagnostic[] = [];
   for (const failure of migration.failures) {
     diagnostics.push({
@@ -72,6 +85,7 @@ export async function loadQuinAgentProfiles(
     listMarkdownFiles(root.path).map((path) => ({
       path,
       source: root.source,
+      namespace: root.namespace,
       content: readFileSync(path, "utf8"),
     })),
   );

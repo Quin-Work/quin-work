@@ -22,12 +22,24 @@ export interface ColdSessionResumeHost {
     sessionId: string,
     resumeThoughtLevel?: string,
     workspace?: QuinWorkspaceRef,
+    additionalDirectories?: string[],
+    persistedMessages?: MessageWithParts[],
   ): Promise<ColdSessionResumeOutcome>;
   onDebug?(message: string): void;
   onError?(scope: string, error: unknown, context?: Record<string, unknown>): void;
 }
 
 /** 订阅不可用会话的结构化错误（reasonCode 见文件头）。 */
+/** 会话不在内存注册表里：冷恢复必须先把它自己拉起来，调用方不能当作「已就绪」继续。 */
+export class V4SessionNotResidentError extends Error {
+  readonly reasonCode = "proto.sessionNotResident";
+
+  constructor(readonly sessionId: string) {
+    super(`session is not resident: ${sessionId} (proto.sessionNotResident)`);
+    this.name = "V4SessionNotResidentError";
+  }
+}
+
 export class V4SubscribeSessionUnavailableError extends Error {
   constructor(
     readonly sessionId: string,
@@ -50,6 +62,8 @@ export class ColdSessionResumeCoordinator {
     sessionId: string,
     resumeThoughtLevel?: string,
     workspace?: QuinWorkspaceRef,
+    additionalDirectories?: string[],
+    persistedMessages?: MessageWithParts[],
   ): Promise<MessageWithParts[] | undefined> {
     const inFlight = this.flights.get(sessionId);
     if (inFlight) {
@@ -57,7 +71,13 @@ export class ColdSessionResumeCoordinator {
       return inFlight;
     }
     this.host.onDebug?.(`cold resume flight created session=${sessionId}`);
-    const flight = this.resume(sessionId, resumeThoughtLevel, workspace).finally(() => {
+    const flight = this.resume(
+      sessionId,
+      resumeThoughtLevel,
+      workspace,
+      additionalDirectories,
+      persistedMessages,
+    ).finally(() => {
       this.flights.delete(sessionId);
       this.host.onDebug?.(`cold resume flight cleared session=${sessionId}`);
     });
@@ -73,6 +93,8 @@ export class ColdSessionResumeCoordinator {
     sessionId: string,
     resumeThoughtLevel?: string,
     workspace?: QuinWorkspaceRef,
+    additionalDirectories?: string[],
+    persistedMessages?: MessageWithParts[],
   ): Promise<MessageWithParts[] | undefined> {
     const resume = this.host.resumePersistedSession;
     if (!resume) {
@@ -84,9 +106,14 @@ export class ColdSessionResumeCoordinator {
     }
     let outcome: ColdSessionResumeOutcome;
     try {
-      outcome = workspace
-        ? await resume.call(this.host, sessionId, resumeThoughtLevel, workspace)
-        : await resume.call(this.host, sessionId, resumeThoughtLevel);
+      outcome = await resume.call(
+        this.host,
+        sessionId,
+        resumeThoughtLevel,
+        workspace,
+        additionalDirectories,
+        persistedMessages,
+      );
     } catch (error) {
       this.host.onError?.("v4.subscribe.resume", error, {
         phase: "resumePersistedSession",

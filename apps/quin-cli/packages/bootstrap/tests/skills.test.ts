@@ -29,7 +29,8 @@ describe("inspectQuinSkill", () => {
         env: {},
         name: "demo",
         skipUserConfig: true,
-        workingDirectory: dir,
+        homeDirectory: dir,
+                workingDirectory: dir,
       });
 
       expect(inspection.diagnostics).toEqual([]);
@@ -38,7 +39,7 @@ describe("inspectQuinSkill", () => {
       expect(inspection.skill.content).toContain("# Demo Skill");
       expect(inspection.skill.content).not.toContain("description:");
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -51,11 +52,12 @@ describe("inspectQuinSkill", () => {
           env: {},
           name: "missing",
           skipUserConfig: true,
-          workingDirectory: dir,
+          homeDirectory: dir,
+                    workingDirectory: dir,
         }),
       ).rejects.toThrow("Skill not found: missing");
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -68,7 +70,8 @@ describe("inspectQuinSkill", () => {
       const outcome = await listQuinSkills({
         env: { QUIN_STORAGE_DIR: join(dir, "storage") },
         skipUserConfig: true,
-        workingDirectory: dir,
+        homeDirectory: dir,
+                workingDirectory: dir,
       });
       const skill = outcome.skills.find((entry) => entry.name === "dynamic-workflows");
 
@@ -79,7 +82,7 @@ describe("inspectQuinSkill", () => {
         skill?.path.endsWith(join("bundled-skills", "skills", "dynamic-workflows", "SKILL.md")),
       ).toBe(true);
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -91,7 +94,8 @@ describe("inspectQuinSkill", () => {
       const outcome = await listQuinSkills({
         env,
         skipUserConfig: true,
-        workingDirectory: dir,
+        homeDirectory: dir,
+                workingDirectory: dir,
       });
       const bundledSkills = outcome.skills.filter((skill) =>
         ["control-browser", "docx", "pdf", "pptx", "web-gui-tester", "xlsx"].includes(skill.name),
@@ -127,11 +131,12 @@ describe("inspectQuinSkill", () => {
         env,
         name: "pptx",
         skipUserConfig: true,
-        workingDirectory: dir,
+        homeDirectory: dir,
+                workingDirectory: dir,
       });
       expect(pptxInspection.skill.content).toContain("pptxgenjs");
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

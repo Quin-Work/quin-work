@@ -21,7 +21,7 @@ import type {
   ExecutionShellSelection,
   SessionEvent,
 } from "@quin/contracts";
-import { createReadFileStateKey } from "../src/tool/read-file-state.js";
+import { createReadFileStatePathKey } from "../src/tool/read-file-state.js";
 import type { ReadFileStateMap, ToolExecutionContext } from "../src/tool/types.js";
 
 const workspaceRoot = resolve("/work");
@@ -29,32 +29,41 @@ const projectRoot = resolve(workspaceRoot, "project");
 const defaultCommandRoot = resolve("/tmp");
 
 describe("Bash cwd policy", () => {
-  it("keeps cwd when resolved cwd stays inside workspace", () => {
-    expect(
-      decideBashCwdPolicy({
-        status: "completed",
-        exitCode: 0,
-        resolvedCwd: "/repo/subdir",
-        workspaceRoot: "/repo",
-        runtimeScope: "main",
-      }),
-    ).toEqual({ nextWorkingDirectory: "/repo/subdir" });
-  });
+  // 这几个用例验证 POSIX 语义。`normalizeToolPathForComparison` 的非 win32 分支用的是
+  // 平台原生 `path.normalize`（见 src/tool/path-normalization.ts:17），在 Windows 上会把
+  // `/repo/subdir` 归一化成 `\repo\subdir`，POSIX 期望值在此平台无法表达，故跳过而不是放宽断言。
+  it.skipIf(process.platform === "win32")(
+    "keeps cwd when resolved cwd stays inside workspace",
+    () => {
+      expect(
+        decideBashCwdPolicy({
+          status: "completed",
+          exitCode: 0,
+          resolvedCwd: "/repo/subdir",
+          workspaceRoot: "/repo",
+          runtimeScope: "main",
+        }),
+      ).toEqual({ nextWorkingDirectory: "/repo/subdir" });
+    },
+  );
 
-  it("resets cwd and returns provider-visible stderr suffix when resolved cwd leaves workspace", () => {
-    expect(
-      decideBashCwdPolicy({
-        status: "completed",
-        exitCode: 0,
-        resolvedCwd: "/tmp/outside",
-        workspaceRoot: "/repo",
-        runtimeScope: "main",
-      }),
-    ).toEqual({
-      nextWorkingDirectory: "/repo",
-      stderrSuffix: "Shell cwd was reset to /repo",
-    });
-  });
+  it.skipIf(process.platform === "win32")(
+    "resets cwd and returns provider-visible stderr suffix when resolved cwd leaves workspace",
+    () => {
+      expect(
+        decideBashCwdPolicy({
+          status: "completed",
+          exitCode: 0,
+          resolvedCwd: "/tmp/outside",
+          workspaceRoot: "/repo",
+          runtimeScope: "main",
+        }),
+      ).toEqual({
+        nextWorkingDirectory: "/repo",
+        stderrSuffix: "Shell cwd was reset to /repo",
+      });
+    },
+  );
 
   it("does not update cwd for subagent scope", () => {
     expect(
@@ -68,17 +77,20 @@ describe("Bash cwd policy", () => {
     ).toEqual({});
   });
 
-  it("treats macOS /private/tmp aliases as the same cwd boundary", () => {
-    expect(
-      decideBashCwdPolicy({
-        status: "completed",
-        exitCode: 0,
-        resolvedCwd: "/private/tmp/repo/subdir",
-        workspaceRoot: "/tmp/repo",
-        runtimeScope: "main",
-      }),
-    ).toEqual({ nextWorkingDirectory: "/tmp/repo/subdir" });
-  });
+  it.skipIf(process.platform === "win32")(
+    "treats macOS /private/tmp aliases as the same cwd boundary",
+    () => {
+      expect(
+        decideBashCwdPolicy({
+          status: "completed",
+          exitCode: 0,
+          resolvedCwd: "/private/tmp/repo/subdir",
+          workspaceRoot: "/tmp/repo",
+          runtimeScope: "main",
+        }),
+      ).toEqual({ nextWorkingDirectory: "/tmp/repo/subdir" });
+    },
+  );
 
   it.skipIf(process.platform === "win32")(
     "keeps cwd when a symlink workspace resolves to a physical child path",
@@ -188,15 +200,19 @@ describe("Bash cwd policy", () => {
   );
 
   it("keeps cwd for workspace child directories whose names start with dot-dot", () => {
-    expect(
-      decideBashCwdPolicy({
-        status: "completed",
-        exitCode: 0,
-        resolvedCwd: "/repo/..cache",
-        workspaceRoot: "/repo",
-        runtimeScope: "main",
-      }),
-    ).toEqual({ nextWorkingDirectory: "/repo/..cache" });
+    // POSIX 分支在 Windows 上走平台原生 normalize，`/repo/..cache` 会被改成反斜杠；
+    // 这里只在 POSIX 平台验证该形态，Windows 形态由下面的显式 platform: "win32" 断言覆盖。
+    if (process.platform !== "win32") {
+      expect(
+        decideBashCwdPolicy({
+          status: "completed",
+          exitCode: 0,
+          resolvedCwd: "/repo/..cache",
+          workspaceRoot: "/repo",
+          runtimeScope: "main",
+        }),
+      ).toEqual({ nextWorkingDirectory: "/repo/..cache" });
+    }
 
     expect(
       decideBashCwdPolicy({
@@ -290,7 +306,16 @@ describe("bashHandler", () => {
       shellProfile: "posix-bash",
     });
     expect(capturedRequest?.cwd).toBe(projectRoot);
-    expect(capturedRequest?.env).toBeUndefined();
+    // Bash 现在总会注入会话环境变量（见 src/tool/handlers/bash.ts createBashSessionEnv）。
+    expect(capturedRequest?.env).toEqual({
+      set: {
+        CLAUDE_CODE_SESSION_ID: "sess_test",
+        CLAUDE_PROJECT_DIR: projectRoot,
+        CLAUDE_SESSION_ID: "sess_test",
+        ZCODE_PROJECT_DIR: projectRoot,
+        ZCODE_SESSION_ID: "sess_test",
+      },
+    });
     expect(capturedRequest?.timeoutMs).toBe(123);
     expect(capturedRequest?.outputLimit).toEqual({
       maxInlineBytes: 30_000,
@@ -1862,7 +1887,7 @@ describe("bashHandler", () => {
       contextWith(executionPort, { fileSystemPort, readFileState }),
     );
 
-    const entry = readFileState.get(createReadFileStateKey(filePath, 1, undefined));
+    const entry = readFileState.get(createReadFileStatePathKey(filePath));
     expect(entry).toMatchObject({
       path: filePath,
       content: "FOO=bar\n",
@@ -1921,7 +1946,7 @@ describe("bashHandler", () => {
       );
 
       const entry = readFileState.get(
-        createReadFileStateKey(filePath, testCase.expectedOffset, testCase.expectedLimit),
+        createReadFileStatePathKey(filePath),
       );
       expect(entry).toMatchObject({
         path: filePath,
@@ -1957,7 +1982,7 @@ describe("bashHandler", () => {
       contextWith(successPort, { fileSystemPort, readFileState: successState }),
     );
 
-    expect(successState.get(createReadFileStateKey(filePath, 1, undefined))).toMatchObject({
+    expect(successState.get(createReadFileStatePathKey(filePath))).toMatchObject({
       path: filePath,
       content: "needle\nhaystack\n",
       offset: undefined,
@@ -2008,7 +2033,7 @@ describe("bashHandler", () => {
       contextWith(executionPort, { fileSystemPort, readFileState }),
     );
 
-    expect(readFileState.get(createReadFileStateKey(filePath, 1, undefined))).toBeUndefined();
+    expect(readFileState.get(createReadFileStatePathKey(filePath))).toBeUndefined();
   });
 
   it("does not backfill readFileState for complex or unsafe Bash read commands", async () => {
@@ -2053,7 +2078,7 @@ describe("bashHandler", () => {
   it("emits stale read hint when a write-like Bash command modifies a previously read file", async () => {
     const filePath = resolve(defaultCommandRoot, "fixture.ts");
     const readFileState: ReadFileStateMap = new Map();
-    readFileState.set(createReadFileStateKey(filePath, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(filePath), {
       path: filePath,
       content: "old\n",
       isPartialView: false,
@@ -2092,7 +2117,7 @@ describe("bashHandler", () => {
   it("does not emit stale hint when write-like Bash exits with provider error", async () => {
     const filePath = resolve(defaultCommandRoot, "fixture.ts");
     const readFileState: ReadFileStateMap = new Map();
-    readFileState.set(createReadFileStateKey(filePath, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(filePath), {
       path: filePath,
       content: "old\n",
       isPartialView: false,
@@ -2133,7 +2158,7 @@ describe("bashHandler", () => {
     );
     const readFileState: ReadFileStateMap = new Map();
     for (const filePath of changedFilePaths) {
-      readFileState.set(createReadFileStateKey(filePath, 1, undefined), {
+      readFileState.set(createReadFileStatePathKey(filePath), {
         path: filePath,
         content: "old\n",
         isPartialView: false,
@@ -2182,7 +2207,7 @@ describe("bashHandler", () => {
     );
     const readFileState: ReadFileStateMap = new Map();
     for (const filePath of changedFilePaths) {
-      readFileState.set(createReadFileStateKey(filePath, 1, undefined), {
+      readFileState.set(createReadFileStatePathKey(filePath), {
         path: filePath,
         content: "old\n",
         isPartialView: false,
@@ -2322,7 +2347,7 @@ describe("bashHandler", () => {
       );
 
       expect(
-        readFileState.get(createReadFileStateKey(filePath, testCase.keyOffset, testCase.keyLimit)),
+        readFileState.get(createReadFileStatePathKey(filePath)),
       ).toMatchObject({
         content: testCase.expectedContent,
         offset: testCase.expectedOffset,
@@ -2362,7 +2387,7 @@ describe("bashHandler", () => {
   it("does not backfill readFileState for files over 10MB or existing read state paths", async () => {
     const largePath = resolve(defaultCommandRoot, "large.txt");
     const existingPath = resolve(defaultCommandRoot, "existing.txt");
-    const existingKey = createReadFileStateKey(existingPath, 1, undefined);
+    const existingKey = createReadFileStatePathKey(existingPath);
     const readFileState: ReadFileStateMap = new Map([
       [
         existingKey,
@@ -2406,7 +2431,7 @@ describe("bashHandler", () => {
       contextWith(executionPort, { fileSystemPort, readFileState }),
     );
 
-    expect(readFileState.get(createReadFileStateKey(largePath, 1, undefined))).toBeUndefined();
+    expect(readFileState.get(createReadFileStatePathKey(largePath))).toBeUndefined();
     expect(readFileState.get(existingKey)?.content).toBe("old\n");
   });
 
@@ -2435,7 +2460,7 @@ describe("bashHandler", () => {
       contextWith(executionPort, { fileSystemPort, readFileState }),
     );
 
-    expect(readFileState.get(createReadFileStateKey(filePath, 1, undefined))).toBeUndefined();
+    expect(readFileState.get(createReadFileStatePathKey(filePath))).toBeUndefined();
   });
 
   it("does not backfill readFileState when Bash stdout is truncated", async () => {
@@ -2463,7 +2488,7 @@ describe("bashHandler", () => {
       contextWith(executionPort, { fileSystemPort, readFileState }),
     );
 
-    expect(readFileState.get(createReadFileStateKey(filePath, 1, undefined))).toBeUndefined();
+    expect(readFileState.get(createReadFileStatePathKey(filePath))).toBeUndefined();
   });
 
   it("does not reject completed Bash output when read-state parsing sees an empty path", async () => {
@@ -2493,7 +2518,7 @@ describe("bashHandler", () => {
   it("ignores stale hint candidates unless mtime is newer than both Bash start and read state", async () => {
     const filePath = resolve(defaultCommandRoot, "fixture.ts");
     const readFileState: ReadFileStateMap = new Map();
-    readFileState.set(createReadFileStateKey(filePath, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(filePath), {
       path: filePath,
       content: "old\n",
       isPartialView: false,
@@ -2530,7 +2555,7 @@ describe("bashHandler", () => {
   it("ignores stale hint candidates that cannot be stat'ed", async () => {
     const filePath = resolve(defaultCommandRoot, "missing.ts");
     const readFileState: ReadFileStateMap = new Map();
-    readFileState.set(createReadFileStateKey(filePath, 1, undefined), {
+    readFileState.set(createReadFileStatePathKey(filePath), {
       path: filePath,
       content: "old\n",
       isPartialView: false,

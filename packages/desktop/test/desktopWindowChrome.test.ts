@@ -600,6 +600,11 @@ describe("desktopWindowChrome", () => {
       on: vi.fn(),
       getURL: vi.fn(() => "about:blank"),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guest);
     const navigate = guest.on.mock.calls.find(([event]) => event === "will-navigate")?.[1];
@@ -629,6 +634,11 @@ describe("desktopWindowChrome", () => {
     const guestWebContents = {
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     const didAttach = getWebContentsHandler("did-attach-webview");
     didAttach({}, guestWebContents);
@@ -666,6 +676,11 @@ describe("desktopWindowChrome", () => {
       getURL: vi.fn(() => "https://www.sandbox.paypal.com/checkoutnow?token=abc"),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -706,6 +721,11 @@ describe("desktopWindowChrome", () => {
       getURL: vi.fn(() => "https://acs.bank.example/challenge"),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -734,6 +754,11 @@ describe("desktopWindowChrome", () => {
     const guestWebContents = {
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -809,6 +834,11 @@ describe("desktopWindowChrome", () => {
     const guestWebContents = {
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -842,6 +872,11 @@ describe("desktopWindowChrome", () => {
       getURL: vi.fn(() => "https://www.quinwork.com/coding-plan?provider=zai&embedded=app"),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -870,6 +905,11 @@ describe("desktopWindowChrome", () => {
       getURL: vi.fn(() => "https://www.quinwork.com/coding-plan?provider=zai&embedded=app"),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -901,6 +941,11 @@ describe("desktopWindowChrome", () => {
       getURL: vi.fn(() => "https://www.quinwork.com/coding-plan?provider=zai&embedded=app"),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -931,6 +976,11 @@ describe("desktopWindowChrome", () => {
       getURL: vi.fn(() => "https://www.quinwork.com/coding-plan?provider=zai&embedded=app"),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -959,6 +1009,11 @@ describe("desktopWindowChrome", () => {
       getURL: vi.fn(() => "https://www.sandbox.paypal.com/pay/billing?token=BA-123"),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -991,6 +1046,11 @@ describe("desktopWindowChrome", () => {
       getURL: vi.fn(() => "https://www.sandbox.paypal.com/pay/billing?token=BA-123"),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -1026,6 +1086,11 @@ describe("desktopWindowChrome", () => {
       loadURL: vi.fn(() => Promise.resolve()),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -1062,6 +1127,11 @@ describe("desktopWindowChrome", () => {
       loadURL: vi.fn(() => Promise.resolve()),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 
@@ -1098,6 +1168,11 @@ describe("desktopWindowChrome", () => {
       loadURL: vi.fn(() => Promise.resolve()),
       on: vi.fn(),
       setWindowOpenHandler: vi.fn(),
+      session: { on: vi.fn(), removeListener: vi.fn() },
+      once: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
+      id: 23,
     };
     getWebContentsHandler("did-attach-webview")({}, guestWebContents);
 

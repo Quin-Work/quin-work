@@ -10,6 +10,11 @@ import { collectDisabledPaths } from "./skill-command-overrides.js";
 
 export interface ListQuinSkillsOptions {
   env?: NodeJS.ProcessEnv;
+  /**
+   * 用户级 skill 根（`~/.quin/skills`、`~/.agents/skills`）的 home 目录。
+   * 缺省取 `os.homedir()`；测试与嵌入式宿主需要隔离真实用户目录时显式传入。
+   */
+  homeDirectory?: string;
   /** 协议宿主草稿目录使用；CLI 命令缺省关闭。 */
   includeVisualize?: boolean;
   logger?: Logger;
@@ -124,6 +129,7 @@ function createSkillDiscovery(options: ListQuinSkillsOptions):
         ...filterVisualizeSkillRoots(pluginOutcome.skillRoots, options.includeVisualize),
         ...bundledSkillRoots,
       ],
+      ...(options.homeDirectory ? { homeDirectory: options.homeDirectory } : {}),
       disabledPaths: collectDisabledPaths(configResult.config.skillOverrides),
     }),
     workingDirectory,

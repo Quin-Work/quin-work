@@ -1982,7 +1982,7 @@ describe("dynamic workflow run service — 本 run 的子代理模型", () => {
       expect(journal.getActor(runA, "actor#1", 1)?.resolvedModel).toBe("pinned/from-predecessor");
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -2956,7 +2956,7 @@ describe("dynamic workflow run service — actor sessions", () => {
       expect(node?.stats?.tokens).toBeGreaterThan(0);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -4063,7 +4063,7 @@ describe("dynamic workflow run service — 孤儿 run 收敛", () => {
       expect((await harness.service.listEvents("dwfrun-sqlite-orphan", {})).events).toHaveLength(1);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -4093,7 +4093,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await rm(introspectCwdRoot, { force: true, recursive: true });
+  await rm(introspectCwdRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
 });
 
 /**
@@ -4115,7 +4115,7 @@ async function withSqliteJournal(
     await run(journal as JournalStorePort & DwfRunIntrospectionQueries);
   } finally {
     store.close();
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 
@@ -6471,7 +6471,7 @@ describe("dynamic workflow run service — amend-resume 的温启动", () => {
       ]);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -6576,7 +6576,7 @@ describe("dynamic workflow run service — amend-resume 的温启动", () => {
       expect((await store.messages({ sessionID: revisedSession! })).length).toBeGreaterThan(0);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -6668,7 +6668,7 @@ describe("dynamic workflow run service — amend-resume 的温启动", () => {
       );
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -6804,7 +6804,7 @@ describe("dynamic workflow run service — amend-resume 的温启动", () => {
       expect(carried?.messageBoundary).toBe(amendedTranscript.length);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -6852,7 +6852,7 @@ describe("dynamic workflow run service — amend-resume 的温启动", () => {
       expect(amendedTranscript).not.toContain(predecessorTranscript[prefixBoundary]);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -6909,7 +6909,7 @@ describe("dynamic workflow run service — amend-resume 的温启动", () => {
       );
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -7012,7 +7012,7 @@ describe("dynamic workflow run service — 用量沿 lineage 累计", () => {
       expect(journal.getRun(runB.runId)?.spentTokens).toBe(totalB);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -7100,7 +7100,7 @@ describe("dynamic workflow run service — 用量沿 lineage 累计", () => {
       await settle(harness, fresh);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -7184,7 +7184,7 @@ describe("dynamic workflow run service — amend-resume 的崩溃后重建", () 
       expect(resumed.actorRuntimeInputs[0]!.pinnedModel).toBe("sentinel/from-journal");
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -7293,7 +7293,7 @@ describe("dynamic workflow run service — amend-resume 的崩溃后重建", () 
       ).toHaveLength(0);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -7356,7 +7356,7 @@ describe("dynamic workflow run service — amend-resume 的崩溃后重建", () 
       ).toBe(true);
     } finally {
       store.close();
-      await rm(tempRoot, { force: true, recursive: true });
+      await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -8060,7 +8060,7 @@ describe("dynamic workflow run service · 出生阶段（phaseName）", () => {
       expect(workflowRunsStateSchema.parse(state)).toEqual(state);
     } finally {
       store.close();
-      await rm(tempRoot, { recursive: true, force: true });
+      await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -8669,7 +8669,7 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () => 
       expect((await cold.service.getTask(draftless))?.scriptPath).toBe(mintPath);
       expect((await cold.service.getRunDetail?.(draftless))?.scriptPath).toBe(mintPath);
     });
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   /** 两个 future 各停在一处留白：两处可以同时在等，模型也会把两次补全放进同一个并行批里。 */
@@ -8916,7 +8916,7 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () => 
         JSON.stringify(harness.actorModelRequests["actor#2@1"]?.requests.at(-1)?.messages),
       ).toContain("execute seed/draft");
     });
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   // 修复原因：留白 id 曾逐层拼接（`hole#1/hole#1/…`，每层 7 个字符），十层的接龙里最里层的 id 就过了

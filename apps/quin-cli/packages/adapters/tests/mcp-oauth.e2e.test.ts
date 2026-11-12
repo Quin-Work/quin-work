@@ -1412,6 +1412,8 @@ describe("MCP OAuth client credentials e2e", () => {
       ]);
       expect(registrationRequests).toHaveLength(1);
       expect(registrationRequests[0]).toMatchObject({
+        // 缺省 client_name 由交互式授权模块拼成 `Quin Work <serverName>`
+        // （src/mcp/oauth-interactive.ts:318，与 oauth.ts 的对外展示名口径一致）。
         client_name: "Quin Work notion",
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],

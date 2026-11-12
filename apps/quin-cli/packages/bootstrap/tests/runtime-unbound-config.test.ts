@@ -63,8 +63,12 @@ function createRegistry() {
   ]);
 }
 
-function resolve(resume: boolean, modelSelection?: ModelSelection, registry = createRegistry()) {
-  return resolveAppRuntimeConfig({
+async function resolve(
+  resume: boolean,
+  modelSelection?: ModelSelection,
+  registry = createRegistry(),
+) {
+  const resolved = await resolveAppRuntimeConfig({
     cliStorageRoot: "/test/cli",
     configResult: createConfig({ env: {}, skipUserConfig: true, workingDirectory: "/test" }),
     options: {
@@ -75,19 +79,21 @@ function resolve(resume: boolean, modelSelection?: ModelSelection, registry = cr
     },
     subagentOutputRootDir: "/test/agents",
     workingDirectory: "/test",
-  }).runtimeConfig;
+  });
+  return resolved.runtimeConfig;
 }
 
 describe("Runtime 创建与未绑定恢复的边界", () => {
-  it("新建空白会话没有 configured default 时保持未绑定，等待显式提交选择", () => {
-    const config = resolveAppRuntimeConfig({
+  it("新建会话没有 configured default 时使用正式初始推荐，历史恢复仍保持未绑定", async () => {
+    const config = await resolveAppRuntimeConfig({
       cliStorageRoot: "/test/cli",
       configResult: createConfig({ env: {}, skipUserConfig: true, workingDirectory: "/test" }),
       options: { providerRegistry: createRegistry() },
       subagentOutputRootDir: "/test/agents",
       workingDirectory: "/test",
     });
-    expect(config.runtimeConfig.modelSelection).toBeUndefined();
+    // 初始选择规则允许 Registry 推荐；下面的 resume 场景仍禁止默认值覆盖历史。
+    expect(config.runtimeConfig.modelSelection).toEqual(complete);
   });
   it.each([
     undefined,
@@ -95,16 +101,16 @@ describe("Runtime 创建与未绑定恢复的边界", () => {
     { ...identity, options: { reasoningLevel: "removed" } },
     { ...complete, providerId: "removed" },
     { ...complete, modelId: "removed" },
-  ])("恢复不完整选择 %j 时不报错、不选择 configured default", (selection) => {
-    expect(resolve(true, selection).modelSelection).toBeUndefined();
+  ])("恢复不完整选择 %j 时不报错、不选择 configured default", async (selection) => {
+    expect((await resolve(true, selection)).modelSelection).toBeUndefined();
   });
-  it("Registry 为空仍允许恢复历史", () => {
-    expect(resolve(true, undefined, new ProviderRegistry([])).modelSelection).toBeUndefined();
+  it("Registry 为空仍允许恢复历史", async () => {
+    expect((await resolve(true, undefined, new ProviderRegistry([]))).modelSelection).toBeUndefined();
   });
-  it("完整选择恢复时原样保留", () => {
-    expect(resolve(true, complete).modelSelection).toEqual(complete);
+  it("完整选择恢复时原样保留", async () => {
+    expect((await resolve(true, complete)).modelSelection).toEqual(complete);
   });
-  it("新建会话仍正常使用 configured default", () => {
-    expect(resolve(false).modelSelection).toEqual(complete);
+  it("新建会话仍正常使用 configured default", async () => {
+    expect((await resolve(false)).modelSelection).toEqual(complete);
   });
 });

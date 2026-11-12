@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
 import { findOfficialMcpReservedHeaders } from "@quin/shared";
 import type {
   McpOAuthConfig,
@@ -386,16 +386,20 @@ function resolveTemplate(
   context: VariableContext,
   options: { allowSensitive: boolean },
 ): string {
-  return value.replace(TEMPLATE_PATTERN, (match, name: string) => {
+  let replacedPathPlaceholder = false;
+  const resolved = value.replace(TEMPLATE_PATTERN, (match, name: string) => {
     switch (name) {
       case "CLAUDE_PLUGIN_ROOT":
       case "QUIN_PLUGIN_ROOT":
+        replacedPathPlaceholder = true;
         return context.loaded.rootPath;
       case "CLAUDE_PLUGIN_DATA":
       case "QUIN_PLUGIN_DATA":
+        replacedPathPlaceholder = true;
         return context.dataPath;
       case "CLAUDE_PROJECT_DIR":
       case "QUIN_PROJECT_DIR":
+        replacedPathPlaceholder = true;
         return context.workingDirectory;
       case "CLAUDE_CODE_SESSION_ID":
       case "CLAUDE_SESSION_ID":
@@ -443,6 +447,9 @@ function resolveTemplate(
 
     return match;
   });
+  // 插件变量本身是路径；manifest 用 POSIX 分隔符书写（`${ROOT}/server.js`）时，逐字替换会
+  // 在 Windows 上得到混合分隔符的路径。命中路径占位符才归一，避免改动非路径模板。
+  return replacedPathPlaceholder ? normalize(resolved) : resolved;
 }
 
 class PluginVariableError extends Error {}

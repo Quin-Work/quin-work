@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
 import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -27,7 +27,10 @@ describe("Memory Dream prompt", () => {
     const fixture = readFileSync(
       new URL("./fixtures/memory/dream-prompt.md", import.meta.url),
       "utf8",
-    ).trimEnd();
+    )
+      // 夹具在 Windows 检出时是 CRLF，源码模板固定 LF，读取时先归一化行尾。
+      .replace(/\r\n/gu, "\n")
+      .trimEnd();
 
     expect(
       buildMemoryDreamPrompt({
@@ -138,7 +141,8 @@ describe("Dream touched paths", () => {
       workspaceRoot: "/workspace",
     });
 
-    expect([...paths]).toEqual([`${root}/fact.md`, `${root}/old.md`]);
+    // 源码走 path-policy 的 normalize()，Windows 下结果是反斜杠形式；期望值同样归一化。
+    expect([...paths]).toEqual([normalize(`${root}/fact.md`), normalize(`${root}/old.md`)]);
   });
 });
 

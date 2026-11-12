@@ -47,7 +47,7 @@ function createHarness(options: { resolveWorkspace?: ReturnType<typeof entrypoin
 
 const BASE_REQUEST = {
   mcpKey: "image-search",
-  pluginId: "quin-tools@quin-plugins-official",
+  pluginId: "quin-tools@zcode-plugins-official",
   targetOrigin: "https://mcp.quin.example",
 };
 
@@ -102,7 +102,7 @@ describe("official mcp auth headers port", () => {
       quinProtocolMethods.interactionRequestOfficialMcpAuthHeaders,
       expect.objectContaining({
         mcpKey: "image-search",
-        pluginId: "quin-tools@quin-plugins-official",
+        pluginId: "quin-tools@zcode-plugins-official",
         targetOrigin: "https://mcp.quin.example",
       }),
       expect.anything(),

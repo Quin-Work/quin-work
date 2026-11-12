@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, rm, mkdir, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, realpath, rm, mkdir, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -121,7 +121,10 @@ describe("NodeSkillAdapter", () => {
   });
 
   it("filters disabled skills when the scanned skill is a symlink to the configured path", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "quin-skills-"));
+    // 夹具取 realpath 后的临时目录：Windows 的 tmpdir 常带 8.3 短名（如 AUT-DE~1），
+    // 而禁用比对两侧一边走 realpathSync（不展开短名）、一边走 fs/promises 的 realpath，
+    // 路径形态不统一会让「同一路径」比不出来。夹具统一成真实长路径，断言本身不放宽。
+    const dir = await realpath(await mkdtemp(join(tmpdir(), "quin-skills-")));
     const sourceSkill = join(dir, "cloud-skills", "linked-disabled-skill");
     const userSkillRoot = join(dir, "home", ".quin", "skills");
     const linkedSkill = join(userSkillRoot, "linked-disabled-skill");

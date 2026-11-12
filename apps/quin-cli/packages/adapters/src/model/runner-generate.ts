@@ -53,7 +53,10 @@ import type {
 } from "./runner-runtime.js";
 import { AccountRequestRetry } from "./account-request-retry.js";
 import { resolveModelForAttempt, RuntimeHeadersRefreshError } from "./runner-runtime-headers.js";
-import { retryAllowedByFailurePolicy } from "./workflow-model-failure-policy.js";
+import {
+  nextUnrecognizedCodeStreak,
+  retryAllowedByFailurePolicy,
+} from "./workflow-model-failure-policy.js";
 import { modelFailureStatusFields, providerRequestIdFromHeaders } from "./runner-failure-attribution.js";
 import { repairReasoningHistoryAfterSignatureRejection } from "./reasoning-history-normalization.js";
 import { admitAttempt, type AttemptAdmission } from "./request-admission.js";
@@ -95,6 +98,8 @@ export async function runGenerateText(input: {
   let signatureRepairAttempted = false;
   const authRetry = new AccountRequestRetry(input.request, input.resolved, input.logger);
   let emptyCompletionRetryCount = 0;
+  // 不认识的业务码在本次请求里连续出现的次数：workflow 策略表据此停下。
+  let unrecognizedCodeStreak = 0;
 
   for (
     let attempt = 1;
@@ -280,6 +285,7 @@ export async function runGenerateText(input: {
 
       recordGenerateTextDebug({
         modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
+        modelIoPersistEnabled: input.modelIoPersistEnabled,
         attempt,
         debugDir: input.debugDir,
         isDev,
@@ -379,16 +385,18 @@ export async function runGenerateText(input: {
           maxAttempts: statusMaxAttempts(1 + authRetry.extraAttempts),
         };
       }
+      const providerCode = inspectProviderFailure(error).providerErrorCode;
+      unrecognizedCodeStreak = nextUnrecognizedCodeStreak(
+        unrecognizedCodeStreak,
+        failure,
+        providerCode,
+      );
       const canRetryWithFailurePolicy =
         offPeak?.kind === "queued"
           ? true
           : retryBudgetAllows(retryBudget, retryBudgetAttempt, input.retry.maxAttempts) &&
             // workflow 流量（无上限预算）读策略表而不是分类器的 retryable；有界预算逐字不变。
-            retryAllowedByFailurePolicy(
-              failure,
-              retryBudget,
-              inspectProviderFailure(error).providerErrorCode,
-            );
+            retryAllowedByFailurePolicy(failure, retryBudget, providerCode, unrecognizedCodeStreak);
       const retryWithAuth = authRetry.claim(error, options === undefined);
       if (retryWithAuth)
         statusContext = {
@@ -402,6 +410,7 @@ export async function runGenerateText(input: {
       if (options) {
         recordGenerateTextDebug({
           modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
+          modelIoPersistEnabled: input.modelIoPersistEnabled,
           attempt,
           debugDir: input.debugDir,
           error,

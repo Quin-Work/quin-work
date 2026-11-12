@@ -317,6 +317,8 @@ vi.mock("@/v4/composer/useDraftConfigControl.js", async (importOriginal) => {
     ...actual,
     useDraftConfigControl: () => ({
       modelSelectionRead: useModelSelectionServiceView(null),
+      // C6：草稿态观察预热会话的授权事实；本文件不覆盖该支路，给个空实现即可。
+      observeDraftPermissionGrant: vi.fn(),
       captureAcceptedModelSelection: () => vi.fn(),
       composerDraft: { text: "", updatedAt: 0 },
       draftConfig: draftConfigMock.draftConfigRef.current,

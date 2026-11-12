@@ -80,6 +80,14 @@ export default defineConfig({
   // require("assert") / require("util") / require("url") 等动态 require，Node 的 ESM wrapper 下会直接报 Dynamic require not supported。
   // HTTP server 场景保留为外部依赖，交给 Node 原生加载；remote 单文件 bundle 仍由 build-remote.ts 负责内联。
   external: SERVER_HTTP_EXTERNAL_DEPENDENCIES,
+  // 原因：tsup 默认 removeNodeProtocol=true，会把 `node:sqlite` 改写成 `sqlite`；
+  // 而 `sqlite` 并不是真实依赖（Node 只提供 `node:sqlite`），产物启动即 ERR_MODULE_NOT_FOUND
+  // ——手机配对服务因此起不来、二维码空白。
+  //
+  // 注意：这里曾被写成 `nodeProtocol: "preserve"`，那是 tsup 早期版本的键名；8.x 已改名为
+  // `removeNodeProtocol`（布尔），旧键被静默忽略、tsup 继续按默认值剥离前缀，
+  // 于是「修好了」的注释与真实行为相反。改动此键前后务必 grep 产物里的 `from "node:`。
+  removeNodeProtocol: false,
   define: createSharedDefines(),
   // esbuild 不认识 tsconfig.json 里的 es2025，用专门的 tsconfig.build.json 消除 warning
   tsconfig: "tsconfig.build.json",

@@ -3,7 +3,7 @@ import { ESTIMATED_TOKEN_CHAR_DIVISOR } from "@quin/shared";
 import { estimateMessageTokens, shouldAutoCompact } from "../src/compact/index.js";
 import { estimateTokens } from "../src/context/utils.js";
 import { buildPostCompactReadStateReminderEntries } from "../src/runtime/helpers/compact-post-reminders.js";
-import { createReadFileStateKey } from "../src/tool/read-file-state.js";
+import { createReadFileStatePathKey } from "../src/tool/read-file-state.js";
 import type { ReadFileStateMap } from "../src/tool/types.js";
 
 describe("token estimation regression", () => {
@@ -117,7 +117,8 @@ describe("token estimation regression", () => {
     const filePath = "/tmp/quin-compact-three-char-divisor.txt";
     const content = "x".repeat(31);
     const readFileState: ReadFileStateMap = new Map();
-    readFileState.set(createReadFileStateKey(filePath, 1, undefined), {
+    // 现行契约按文件路径一条记录（src/tool/read-file-state.ts:11-19），不再带 offset/limit。
+    readFileState.set(createReadFileStatePathKey(filePath), {
       content,
       isPartialView: false,
       path: filePath,

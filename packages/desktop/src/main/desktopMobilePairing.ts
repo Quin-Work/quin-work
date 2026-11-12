@@ -26,6 +26,10 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createUuid, PlatformChannels, type MobilePairingStatus } from "@quin/shared";
 import { app, ipcMain } from "electron";
+import {
+  resolveServerAssets,
+  warnIfWebStaticBuildIsStale,
+} from "./desktopMobilePairingAssets.js";
 
 type Broadcast = (payload: MobilePairingStatus) => void;
 type PairingLogger = { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void };
@@ -227,32 +231,6 @@ function probeHttpReady(url: string, timeoutMs: number): Promise<boolean> {
 }
 
 /**
- * 解析 server 发行产物、web 静态目录与 tsx loader。开发态在仓库内；打包后三者都应随
- * resources 下发（当前桌面发行未包含 server 包，缺失时如实报错，不静默退化）。
- */
-function resolveServerAssets(): {
-  repoRoot: string;
-  serverEntry: string;
-  webStaticRoot: string;
-  tsxLoader: string;
-} | null {
-  const candidates: Array<{ root: string }> = [
-    { root: process.cwd() },
-    { root: join(process.cwd(), "..", "..") },
-    { root: join(import.meta.dirname, "..", "..", "..", "..") },
-  ];
-  for (const { root } of candidates) {
-    const serverEntry = join(root, "packages", "server", "dist", "entry-http.js");
-    const webStaticRoot = join(root, "packages", "web", "dist");
-    const tsxLoader = join(root, "node_modules", "tsx", "dist", "loader.mjs");
-    if (existsSync(serverEntry) && existsSync(webStaticRoot) && existsSync(tsxLoader)) {
-      return { repoRoot: root, serverEntry, webStaticRoot, tsxLoader };
-    }
-  }
-  return null;
-}
-
-/**
  * 生成 server 启动包装脚本。
  *
  * 为什么需要包装：`dist/entry-http.js` 的内嵌 Provider Config 是 tsup define（编译期
@@ -296,6 +274,7 @@ async function startPairing(
     });
   }
   await writePairingWrapper(assets.repoRoot);
+  warnIfWebStaticBuildIsStale(assets, logger);
 
   const port = await findFreePort();
   const token = createUuid().replace(/-/gu, "");

@@ -33,7 +33,7 @@ describe("createWorkspaceHookRuntimeSecurity reloadTrust", () => {
     const homeDir = await mkdtemp(join(tmpdir(), "hook-trust-reload-"));
     cleanup.push(async () => {
       const { rm } = await import("node:fs/promises");
-      await rm(homeDir, { recursive: true, force: true });
+      await rm(homeDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     });
     const { mkdir } = await import("node:fs/promises");
     const securityDir = join(homeDir, ".quin", "security");

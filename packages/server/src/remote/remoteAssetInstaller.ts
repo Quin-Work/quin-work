@@ -101,6 +101,7 @@ export function buildRemoteArtifactDownloadCommand(params: {
   totalBytes?: number | null;
   expectedSha256?: string;
   sha256Tool?: RemoteSha256Tool;
+  supportsProgress?: boolean;
 }): string {
   const shouldVerifyChecksum =
     typeof params.expectedSha256 === "string" &&

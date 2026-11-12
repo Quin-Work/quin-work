@@ -76,6 +76,7 @@ export function decodeSessionRow(row: SessionRow): SessionInfo {
       titleUpdated: row.time_title_updated ?? undefined,
       compacting: row.time_compacting ?? undefined,
       archived: row.time_archived ?? undefined,
+      deleted: row.time_deleted ?? undefined,
     },
   };
 }

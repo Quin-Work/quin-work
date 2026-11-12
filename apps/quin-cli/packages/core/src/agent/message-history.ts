@@ -53,8 +53,16 @@ export interface ModelInputMessage {
 export type RuntimeMessageSource =
   | SystemReminderSource
   | "shared_context"
+  // 用户停止本轮后追加的普通 user 文本标记，按用户输入参与相邻 user 的换行规则。
+  | "interrupt_marker"
   | "real_user"
   | "legacy_synthetic";
+
+/**
+ * 中断标记的 source。持久化后写进 semantics.source（string，类型检查不到），
+ * 冷恢复与 Memory 计数按它识别标记，统一用这个常量比较。
+ */
+export const INTERRUPT_MARKER_SOURCE = "interrupt_marker" satisfies RuntimeMessageSource;
 
 export interface RuntimeMessageMetadata {
   compactBoundary?: { boundaryId: string; preCompactDiscoveredTools?: readonly string[] };

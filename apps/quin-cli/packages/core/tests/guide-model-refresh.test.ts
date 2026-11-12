@@ -40,6 +40,9 @@ describe("Guide refresh versus model switching", () => {
                   expectedTurnId: runtime.getActiveTurnInfo()?.turnId,
                   input: "guide",
                   delivery: "guide",
+                  // 固定执行模型的轮次里，Guide 必须在接纳时就声明执行作用域，
+                  // 运行时才会跳过 Session 切模（见 steering.ts / turn-guide-drain.ts）。
+                  modelSelectionScope: "execution",
                   intent: {
                     sourceCommandId: "guide",
                     kind: "sendText",

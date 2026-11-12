@@ -23,7 +23,7 @@ describe("MCP server source provenance", () => {
     const fixture = await discoverPluginMcp("official-cdn");
     try {
       expect(fixture.outcome.plugins[0]).toMatchObject({
-        marketplace: "quin-plugins-official",
+        marketplace: "zcode-plugins-official",
         source: "cache",
       });
       expect(fixture.outcome.mcpServers[MCP_RUNTIME_NAME]).toMatchObject({
@@ -50,7 +50,7 @@ async function discoverPluginMcp(channel: "builtin" | "official-cdn" | "inline")
   const root = await mkdtemp(join(tmpdir(), `quin-${channel}-plugin-mcp-source-`));
   const pluginRoot = join(root, PLUGIN_NAME);
   const storageRoot = join(root, "storage");
-  const marketplace = channel === "inline" ? "inline" : "quin-plugins-official";
+  const marketplace = channel === "inline" ? "inline" : "zcode-plugins-official";
   const pluginId = `${PLUGIN_NAME}@${marketplace}`;
   await mkdir(join(pluginRoot, ".quin-plugin"), { recursive: true });
   await mkdir(storageRoot, { recursive: true });

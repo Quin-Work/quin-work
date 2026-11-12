@@ -179,35 +179,40 @@ describe("NodeCustomCommandAdapter", () => {
       await rm(dir, { force: true, recursive: true });
     }
   });
-  it("discovers commands imported as file symlinks", async () => {
-    // 回归测试：外部 agent 导入默认 importMode="symlink"，命令文件是指向源文件的软链。
-    // 旧逻辑只检查 entry.isFile() 会漏掉 symlink（readdir 报告为 isSymbolicLink()）。
-    const dir = await mkdtemp(join(tmpdir(), "quin-commands-"));
-    const sourceDir = join(dir, "source");
-    const commandDir = join(dir, ".quin", "commands");
+  // 平台原因：Windows 创建文件级符号链接需要 SeCreateSymbolicLinkPrivilege（管理员或开发者模式），
+  // 普通权限下 fs.symlink 直接 EPERM，而 junction 只能指向目录，无法替代「指向单个 .md 文件的链接」。
+  it.skipIf(process.platform === "win32")(
+    "discovers commands imported as file symlinks",
+    async () => {
+      // 回归测试：外部 agent 导入默认 importMode="symlink"，命令文件是指向源文件的软链。
+      // 旧逻辑只检查 entry.isFile() 会漏掉 symlink（readdir 报告为 isSymbolicLink()）。
+      const dir = await mkdtemp(join(tmpdir(), "quin-commands-"));
+      const sourceDir = join(dir, "source");
+      const commandDir = join(dir, ".quin", "commands");
 
-    try {
-      await mkdir(sourceDir, { recursive: true });
-      await mkdir(commandDir, { recursive: true });
-      const sourceFile = join(sourceDir, "commit.md");
-      await writeFile(
-        sourceFile,
-        ["---", "description: Commit staged changes", "---", "", "Commit $ARGUMENTS."].join("\n"),
-      );
-      await symlink(sourceFile, join(commandDir, "commit.md"));
+      try {
+        await mkdir(sourceDir, { recursive: true });
+        await mkdir(commandDir, { recursive: true });
+        const sourceFile = join(sourceDir, "commit.md");
+        await writeFile(
+          sourceFile,
+          ["---", "description: Commit staged changes", "---", "", "Commit $ARGUMENTS."].join("\n"),
+        );
+        await symlink(sourceFile, join(commandDir, "commit.md"));
 
-      const adapter = createNodeCustomCommandAdapter({ homeDirectory: join(dir, "home") });
-      const outcome = await adapter.discoverCommands({ workingDirectory: dir });
+        const adapter = createNodeCustomCommandAdapter({ homeDirectory: join(dir, "home") });
+        const outcome = await adapter.discoverCommands({ workingDirectory: dir });
 
-      expect(outcome.commands.map((command) => command.name)).toEqual(["commit"]);
-      expect(outcome.commands[0]?.description).toBe("Commit staged changes");
+        expect(outcome.commands.map((command) => command.name)).toEqual(["commit"]);
+        expect(outcome.commands[0]?.description).toBe("Commit staged changes");
 
-      const loaded = await adapter.loadCommand({ name: "commit", workingDirectory: dir });
-      expect(loaded.content).toBe("Commit $ARGUMENTS.");
-    } finally {
-      await rm(dir, { force: true, recursive: true });
-    }
-  });
+        const loaded = await adapter.loadCommand({ name: "commit", workingDirectory: dir });
+        expect(loaded.content).toBe("Commit $ARGUMENTS.");
+      } finally {
+        await rm(dir, { force: true, recursive: true });
+      }
+    },
+  );
 
   it("discovers commands inside a symlinked directory", async () => {
     const dir = await mkdtemp(join(tmpdir(), "quin-commands-"));
@@ -218,8 +223,13 @@ describe("NodeCustomCommandAdapter", () => {
       await mkdir(sourceDir, { recursive: true });
       await mkdir(commandRoot, { recursive: true });
       await writeCommand(sourceDir, "deploy", "Deploy the app");
-      // 目录级 symlink：stat 跟随链接后应识别为目录并递归扫描
-      await symlink(sourceDir, join(commandRoot, "ops"), "dir");
+      // 目录级链接：stat 跟随链接后应识别为目录并递归扫描。
+      // Windows 上 dir 类型的符号链接同样需要特权，改用 junction（语义等价的目录链接）。
+      await symlink(
+        sourceDir,
+        join(commandRoot, "ops"),
+        process.platform === "win32" ? "junction" : "dir",
+      );
 
       const adapter = createNodeCustomCommandAdapter({ homeDirectory: join(dir, "home") });
       const outcome = await adapter.discoverCommands({ workingDirectory: dir });
@@ -230,23 +240,28 @@ describe("NodeCustomCommandAdapter", () => {
     }
   });
 
-  it("skips dangling command symlinks without failing the scan", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "quin-commands-"));
-    const commandDir = join(dir, ".quin", "commands");
+  // 平台原因：悬空符号链接只能用文件级 symlink 表达（junction 只能指向已存在的目录），
+  // Windows 普通权限下 fs.symlink 直接 EPERM，无法构造这个夹具。
+  it.skipIf(process.platform === "win32")(
+    "skips dangling command symlinks without failing the scan",
+    async () => {
+      const dir = await mkdtemp(join(tmpdir(), "quin-commands-"));
+      const commandDir = join(dir, ".quin", "commands");
 
-    try {
-      await mkdir(commandDir, { recursive: true });
-      await writeCommand(commandDir, "kept", "Real command");
-      await symlink(join(dir, "does-not-exist.md"), join(commandDir, "broken.md"));
+      try {
+        await mkdir(commandDir, { recursive: true });
+        await writeCommand(commandDir, "kept", "Real command");
+        await symlink(join(dir, "does-not-exist.md"), join(commandDir, "broken.md"));
 
-      const adapter = createNodeCustomCommandAdapter({ homeDirectory: join(dir, "home") });
-      const outcome = await adapter.discoverCommands({ workingDirectory: dir });
+        const adapter = createNodeCustomCommandAdapter({ homeDirectory: join(dir, "home") });
+        const outcome = await adapter.discoverCommands({ workingDirectory: dir });
 
-      expect(outcome.commands.map((command) => command.name)).toEqual(["kept"]);
-    } finally {
-      await rm(dir, { force: true, recursive: true });
-    }
-  });
+        expect(outcome.commands.map((command) => command.name)).toEqual(["kept"]);
+      } finally {
+        await rm(dir, { force: true, recursive: true });
+      }
+    },
+  );
 });
 
 async function writeCommand(dir: string, name: string, description: string): Promise<void> {

@@ -20,7 +20,7 @@ import { createStructuredPatch } from "../diff.js";
 import { stampMemoryOriginSessionId } from "../../memory/origin-session.js";
 import { resolveWorkspacePath } from "../path-policy.js";
 import {
-  createReadFileStateKey,
+  createReadFileStatePathKey,
   findLatestReadFileState,
   normalizeReadFileStateMtimeMs,
 } from "../read-file-state.js";
@@ -355,7 +355,7 @@ function updateReadFileStateAfterWrite(
     mtimeMs: normalizeReadFileStateMtimeMs(revision?.mtimeMs),
     sizeBytes: revision?.sizeBytes ?? Buffer.byteLength(content, "utf8"),
   };
-  readFileState.set(createReadFileStateKey(filePath, 1, undefined), entry);
+  readFileState.set(createReadFileStatePathKey(filePath), entry);
   return entry;
 }
 

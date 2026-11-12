@@ -1,6 +1,10 @@
 import { ProxyChannel, type IChannelServer } from "@quin/rpc";
 import type { ServiceDescriptor } from "./descriptors.js";
 
+export interface ServiceExposurePolicy {
+  readonly allowedChannels: ReadonlySet<string>;
+}
+
 /**
  * ServiceCollection — 服务注册中心
  *
@@ -30,8 +34,11 @@ export class ServiceCollection {
   exposeOnChannelServer(
     server: IChannelServer,
     overrides: ReadonlyMap<string, unknown> = new Map(),
+    exposurePolicy?: ServiceExposurePolicy,
   ): void {
     for (const [channelName, instance] of this._services) {
+      // 有策略时按白名单 fail-closed：未审阅的 channel 一律不暴露。
+      if (exposurePolicy && !exposurePolicy.allowedChannels.has(channelName)) continue;
       const exposed = overrides.get(channelName) ?? instance;
       server.registerChannel(
         channelName,

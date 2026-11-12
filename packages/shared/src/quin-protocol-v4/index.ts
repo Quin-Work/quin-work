@@ -55,6 +55,7 @@ export * from "./conversationActivity.js";
 export * from "./controller.js";
 export * from "./workspace-hook-review.js";
 export * from "./cuaPermission.js";
+export * from "./session-data/index.js";
 
 export {
   executionOutputPreviewSchema,

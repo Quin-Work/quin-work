@@ -34,10 +34,7 @@ import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useQuinSessionService } from "@/hooks/useQuinSessionService.js";
-import {
-  useBaseWorkspaceServices,
-  useWorkspaceServicesResolution,
-} from "@/hooks/useWorkspaceServices.js";
+import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { buildSkillMentionMarkdown } from "@/mentions/mentionMarkdown.js";
 import { filterSkillsForProvider } from "@/lib/skillSourceFilter.js";
@@ -60,11 +57,12 @@ import {
 } from "@/settings/pluginStoreListing.js";
 import { groupSkillsByPlugin } from "@/settings/pluginManagedResourceGroups.js";
 import { SkillsImportDialog } from "@/settings/ExternalAgentImportDialog.js";
-import { formatRemoteSkillSyncTarget } from "@/settings/RemoteSkillSyncDialog.js";
 import {
-  RemoteSyncDialogs,
+  formatRemoteSyncTargetLabel,
+  useDataSyncEntrySourceServerId,
   shouldShowRemoteSyncActions,
-} from "@/settings/RemoteSyncActions.js";
+  useSettingsDataSyncEntry,
+} from "@/data-sync/index.js";
 import { refreshSharedSkillStoreForWorkspace } from "@/lib/skillStoreRefresh.js";
 import { usePluginManagementStore } from "@/store/pluginManagementStore.js";
 import {
@@ -186,7 +184,6 @@ export function SkillsSection({
 }: SkillsSectionProps) {
   const { intl, locale } = useQuinIntl();
   const platform = usePlatform();
-  const baseServices = useBaseWorkspaceServices();
   const plugins = usePluginManagementStore((state) => state.plugins);
   const installedPlugins = usePluginManagementStore(
     (state) => state.installedPlugins,
@@ -223,7 +220,7 @@ export function SkillsSection({
   );
   // PluginsSection 已把 Scope target 传入，但 Skills 仍从当前 ServiceProvider
   // 取服务，导致跨远程 host 误路由。技能读写和远端同步都改用同一 target 解析结果。
-  const { pluginManagementService, skillSyncService, skillsService } =
+  const { pluginManagementService, skillsService } =
     targetServiceResolution.services;
   const quinSessionService = useQuinSessionService(
     activeWorkspacePath ?? undefined,
@@ -243,7 +240,6 @@ export function SkillsSection({
   const [diagnostics, setDiagnostics] = useState<SkillDiagnostic[]>([]);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [remoteSkillSyncOpen, setRemoteSkillSyncOpen] = useState(false);
   const latestRequestIdRef = useRef(0);
   const activeSkillTargetKey =
     activeWorkspaceIdentity?.trim() || activeWorkspacePath || "";
@@ -270,22 +266,19 @@ export function SkillsSection({
   const workspaceLabel = getWorkspaceBasename(activeWorkspacePath);
   const connectedRemoteSyncTarget =
     targetServiceResolution.rpcReady &&
-    shouldShowRemoteSyncActions({
-      remoteSessionId,
-      remoteTarget,
-      clientMode: isWebRemoteControl
-        ? "web-remote-replayable"
-        : "desktop-continuous",
-      hasLocalSourceService: Boolean(baseServices.skillSyncService),
-    }) && activeWorkspacePath
+    shouldShowRemoteSyncActions({ remoteSessionId, remoteTarget, isWebRemoteControl }) &&
+    activeWorkspacePath
       ? remoteTarget
       : null;
   const remoteSkillSyncTargetLabel = connectedRemoteSyncTarget
-    ? formatRemoteSkillSyncTarget(
-        connectedRemoteSyncTarget,
-        activeWorkspacePath ?? "",
-      )
+    ? formatRemoteSyncTargetLabel(connectedRemoteSyncTarget, activeWorkspacePath ?? "")
     : "";
+  // 同步入口打开数据同步弹窗：设备取自当前 Scope 选中的远端 tab。
+  const dataSyncSourceServerId = useDataSyncEntrySourceServerId({
+    workspacePath: activeWorkspacePath ?? "",
+    workspaceIdentity: activeWorkspaceIdentity,
+    remoteTarget,
+  });
 
   const renderScopeLabel = useCallback(
     (skill: SkillSummary): string => {
@@ -380,7 +373,6 @@ export function SkillsSection({
       setLoading(false);
       setError(null);
       setImportDialogOpen(false);
-      setRemoteSkillSyncOpen(false);
       return;
     }
     // 首屏或切换 Scope target 时必须显示阻塞 loading；手动刷新仍走后台刷新，
@@ -399,6 +391,20 @@ export function SkillsSection({
       skillsService,
     });
   }, [activeWorkspaceIdentity, activeWorkspacePath, skillsService]);
+
+  const dataSync = useSettingsDataSyncEntry({
+    category: "skills",
+    sourceServerId: dataSyncSourceServerId,
+    onPushFinished: async () => {
+      await invalidateDeferredDraftSessionForSkillChange({
+        quinSessionService,
+        workspacePath: activeWorkspacePath,
+        workspaceIdentity: activeWorkspaceIdentity,
+        reason: "settings-remote-skill-sync",
+      });
+      await Promise.all([refresh(), refreshSharedSkillStoreForCurrentWorkspace()]);
+    },
+  });
 
   const setEnabled = useCallback(
     async (skillId: string, enabled: boolean) => {
@@ -741,7 +747,7 @@ export function SkillsSection({
       newActionId="settings.skills.create.open"
     />
   );
-  const remoteSyncAction = connectedRemoteSyncTarget ? (
+  const remoteSyncAction = dataSync.visible ? (
     <ControlHintTooltip
       title={intl.formatMessage({ id: "settings.skills.remoteSync.open" })}
     >
@@ -749,10 +755,11 @@ export function SkillsSection({
         type="button"
         variant="outline"
         size="icon-lg"
+        disabled={dataSync.disabled}
         aria-label={intl.formatMessage({
           id: "settings.skills.remoteSync.open",
         })}
-        onClick={() => setRemoteSkillSyncOpen(true)}
+        onClick={dataSync.open}
       >
         <UploadCloud className="size-3.5" aria-hidden="true" />
       </Button>
@@ -1075,39 +1082,7 @@ export function SkillsSection({
           await refresh();
         }}
       />
-      <RemoteSyncDialogs
-        canSyncSkills={Boolean(
-          targetServiceResolution.rpcReady &&
-            connectedRemoteSyncTarget &&
-            activeWorkspacePath,
-        )}
-        canSyncMcp={false}
-        skillOpen={
-          remoteSkillSyncOpen && targetServiceResolution.rpcReady
-        }
-        mcpOpen={false}
-        onSkillOpenChange={setRemoteSkillSyncOpen}
-        onMcpOpenChange={() => {}}
-        localSkillSyncService={baseServices.skillSyncService}
-        remoteSkillSyncService={skillSyncService}
-        remoteTarget={connectedRemoteSyncTarget}
-        skillWorkspacePath={activeWorkspacePath ?? ""}
-        mcpWorkspacePath=""
-        workspaceIdentity={activeWorkspaceIdentity}
-        onSkillsSynced={async () => {
-          await invalidateDeferredDraftSessionForSkillChange({
-            quinSessionService,
-            workspacePath: activeWorkspacePath,
-            workspaceIdentity: activeWorkspaceIdentity,
-            reason: "settings-remote-skill-sync",
-          });
-          await Promise.all([
-            refresh(),
-            refreshSharedSkillStoreForCurrentWorkspace(),
-          ]);
-        }}
-        onMcpSynced={() => {}}
-      />
+      {dataSync.dialog}
     </div>
   );
 }

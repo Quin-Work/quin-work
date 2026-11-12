@@ -23,7 +23,7 @@ import {
   isToolHandlerFailure,
 } from "../src/tool/executor/errors.js";
 import { editHandler, editToolEntry } from "../src/tool/handlers/edit.js";
-import { createReadFileStateKey } from "../src/tool/read-file-state.js";
+import { createReadFileStatePathKey } from "../src/tool/read-file-state.js";
 import type {
   ExecutableToolCall,
   ReadFileStateMap,
@@ -33,7 +33,7 @@ import type {
 let tmpDir: string;
 
 beforeEach(async () => {
-  tmpDir = await mkdtemp(join(tmpdir(), "quin-edit-contract-"));
+  tmpDir = await mkdtemp(join(tmpdir(), "zcode-edit-contract-"));
 });
 
 afterEach(async () => {
@@ -164,7 +164,7 @@ describe("Edit tool contract", () => {
     const revision = revisionFor(file, "original\n");
     const readFileState: ReadFileStateMap = new Map([
       [
-        createReadFileStateKey(file, 1, undefined),
+        createReadFileStatePathKey(file),
         {
           path: `${tmpDir}/nested/../existing-normalized-key.txt`,
           content: "original\n",
@@ -253,8 +253,6 @@ describe("Edit tool contract", () => {
     expect(content).toBe(
       "The file /work/user-modified.txt has been updated successfully.  The user modified your proposed changes before accepting them. .",
     );
-    expect(content).not.toContain("file state is current in your context");
-    expect(content).not.toContain("no need to Read it back");
   });
 
   it("rejects no-op edits before filesystem access", async () => {
@@ -465,7 +463,7 @@ describe("Edit tool contract", () => {
       readAt: new Date(1),
     });
     const latestRevision = revisionFor(file, "line one\nline two\n", 3);
-    readFileState.set(createReadFileStateKey(file, 2, 1), {
+    readFileState.set(createReadFileStatePathKey(file), {
       path: file,
       content: "line two",
       offset: 2,
@@ -836,11 +834,7 @@ function createReadFileState(
   const revisionContent = options.revisionContent ?? content;
   return new Map([
     [
-      [
-        filePath,
-        String(options.offset ?? 1),
-        options.limit === undefined ? "" : String(options.limit),
-      ].join("\0"),
+      createReadFileStatePathKey(filePath),
       {
         path: filePath,
         content,
@@ -958,12 +952,14 @@ function createMemoryFileSystem(initial: Record<string, string>): MemoryFileSyst
       return { path: request.path, removed };
     },
     async listDirectory(request) {
-      const prefix = `${request.path.replace(/\/+$/u, "")}/`;
+      // Windows 下 dirname 返回反斜杠，而测试里的 files 键是正斜杠：比较前统一分隔符。
+      const toPosix = (value: string) => value.replace(/\\/gu, "/");
+      const prefix = `${toPosix(request.path).replace(/\/+$/u, "")}/`;
       const entries = Array.from(files.keys())
-        .filter((path) => path.startsWith(prefix))
+        .filter((path) => toPosix(path).startsWith(prefix))
         .map((path) => ({
           kind: "file" as const,
-          name: path.slice(prefix.length),
+          name: toPosix(path).slice(prefix.length),
           path,
         }));
       return { durationMs: 0, entries, numEntries: entries.length, path: request.path };

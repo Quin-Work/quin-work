@@ -311,6 +311,38 @@ describe("ChannelServer + ChannelClient", () => {
     dispose();
   });
 
+  it("should report a failed event subscription instead of escaping into the host", async () => {
+    const { server, client, dispose } = createPair();
+
+    const channel: IServerChannel = {
+      call() {
+        return Promise.resolve();
+      },
+      listen() {
+        // 已结束的终端等资源会拒绝迟到订阅。
+        throw new Error("terminal already disposed");
+      },
+    };
+
+    server.registerChannel("boom", channel);
+    const ch = client.getChannel("boom");
+
+    const values: string[] = [];
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    ch.listen<string>("onData")((v) => values.push(v));
+
+    await new Promise((r) => setTimeout(r, 50));
+
+    // 错误不能进正常事件流，订阅失败要被明确报出，且 Host 不因此退出。
+    expect(values).toEqual([]);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("RPC event subscription failed"),
+      expect.any(Error),
+    );
+    errorSpy.mockRestore();
+    dispose();
+  });
+
   it("should queue requests for channels registered later", async () => {
     const { server, client, dispose } = createPair();
 

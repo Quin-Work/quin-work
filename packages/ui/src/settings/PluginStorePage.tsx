@@ -48,9 +48,15 @@ import {
   buildPluginStoreTryMention,
   buildPluginStoreTryPrompt,
 } from "@/settings/pluginStoreTryPrompt.js";
+import type { DraftPluginUiOpenRequest } from "@/plugin-ui/index.js";
+import { useMarketPluginUi } from "@/plugin-ui/index.js";
 
 interface PluginStorePageProps {
   isWebRemoteControl?: boolean;
+  /** 当前聚焦 pane；缺省时（独立设置窗口）不允许打开插件界面。 */
+  paneId?: string;
+  /** 把「打开界面」请求交给 shell 层消费（草稿态与正式会话共用同一入口）。 */
+  onOpenPluginUiRequest?: (request: DraftPluginUiOpenRequest) => void;
   workspacePath?: string | null;
   workspaceIdentity?: string;
   onCreateTask?: (request?: CreateTaskRequest) => void;
@@ -61,6 +67,8 @@ type PluginStoreView = "store" | "detail";
 
 export function PluginStorePage({
   isWebRemoteControl = false,
+  paneId,
+  onOpenPluginUiRequest,
   workspacePath,
   workspaceIdentity,
   onCreateTask,
@@ -69,6 +77,14 @@ export function PluginStorePage({
   const { intl, locale } = useQuinIntl();
   const { order: storeOrder, refresh: refreshStoreOrder } = usePluginStoreOrder();
   const { pluginManagementService, skillsService } = useServices();
+  // 市场页只接现有会话与面板契约：不创建会话、不另存安装状态。
+  const pluginUi = useMarketPluginUi({
+    paneId,
+    onOpenDraftUi: onOpenPluginUiRequest,
+    workspacePath,
+    workspaceIdentity,
+    sessionId: null,
+  });
   const quinSessionService = useQuinSessionService(
     workspacePath ?? undefined,
     undefined,

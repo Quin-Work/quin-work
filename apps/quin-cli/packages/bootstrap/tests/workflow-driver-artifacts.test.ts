@@ -206,7 +206,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await rm(join(workspace, ".."), { recursive: true, force: true });
+  await rm(join(workspace, ".."), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 describe("workflow driver — 产物发布（artifact.file）", () => {
@@ -297,7 +297,10 @@ describe("workflow driver — 产物发布（artifact.file）", () => {
     );
   });
 
-  it("工作区内指向外部的软链按解析后的真实路径判越界", async () => {
+  // Windows 创建符号链接需要管理员权限或开发者模式（EPERM），该语义在默认 CI 环境不可表达。
+  it.skipIf(process.platform === "win32")(
+    "工作区内指向外部的软链按解析后的真实路径判越界",
+    async () => {
     // 这一条是发布与世界读取的分界：files.read 只做词法检查，而发布会把字节拷进一个持久
     // store 摆到用户面前，所以软链必须堵住。
     const link = join(workspace, "leak.txt");
@@ -313,7 +316,9 @@ describe("workflow driver — 产物发布（artifact.file）", () => {
     expect(writes).toHaveLength(0);
   });
 
-  it("工作区内部的软链照常可发布（判据是真实路径的落点，而非是否软链）", async () => {
+  it.skipIf(process.platform === "win32")(
+    "工作区内部的软链照常可发布（判据是真实路径的落点，而非是否软链）",
+    async () => {
     const link = join(workspace, "alias.pdf");
     await rm(link, { force: true });
     await symlink(join(workspace, "out", "report.pdf"), link);

@@ -41,6 +41,83 @@ export function uniqueRootProject(
   return projects.length === 1 ? projects[0]!.project_id : null;
 }
 
+
+/** 同一 workspace 的持久化父事实优先于目录匹配；父引用缺失时不能退回目录猜测。 */
+function discoveredProject(
+  db: DatabaseSync,
+  row: {
+    workspace_key: string;
+    task_id: string;
+    root_path: string;
+    host_id: string;
+    forked_from_task_id?: string | null;
+  },
+): string | null {
+  if (row.forked_from_task_id) {
+    const parent = db
+      .prepare(`SELECT t.project_id FROM tasks t JOIN projects p USING(project_id)
+      WHERE t.workspace_key=? AND t.task_id=? AND t.host_id=? AND t.root_path=?
+      AND p.host_id=t.host_id AND t.deleted=0 AND coalesce(t.cli_deleted,0)=0
+      AND (t.host_id='local' OR ((SELECT count(*) FROM project_roots WHERE project_id=p.project_id)=1
+        AND EXISTS(SELECT 1 FROM project_roots WHERE project_id=p.project_id AND root_path=t.root_path)))`)
+      .get(row.workspace_key, row.forked_from_task_id, row.host_id, row.root_path);
+    return parent?.project_id ? String(parent.project_id) : null;
+  }
+  const project = uniqueRootProject(db, row.host_id, row.root_path);
+  // 历史远端多 root 项目不符合当前打开门禁，不能把 NULL 修成另一个无效归属。
+  if (
+    project &&
+    row.host_id !== "local" &&
+    db.prepare("SELECT count(*) AS count FROM project_roots WHERE project_id=?").get(project)
+      ?.count !== 1
+  )
+    return null;
+  return project;
+}
+
+function tableHasColumn(db: DatabaseSync, table: string, column: string): boolean {
+  const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name?: string }>;
+  return rows.some((row) => row.name === column);
+}
+
+export const REMOTE_TASK_OWNERSHIP_MIGRATION =
+  "remote NULL ownership v1: exact parent first, otherwise unique active root; preserve local and assigned rows";
+
+/** 仅数据迁移：已启用远端项目门禁的 NULL 属于未完成交接，不是本地合法未归类。 */
+export function repairRemoteTaskOwnership(db: DatabaseSync): void {
+  if (!tableExists(db, "tasks")) return;
+  // tasksDatabase 的 schema-v1 一直带这一列，而 project-storage 走的 tasks_index 建表脚本没有——
+  // 两处 schema 分叉导致老库里缺列。这里就地补齐，后续 SELECT 才不依赖建表脚本是否修过。
+  if (!tableHasColumn(db, "tasks", "forked_from_task_id")) {
+    db.exec("ALTER TABLE tasks ADD COLUMN forked_from_task_id TEXT");
+  }
+  // 嵌套 fork 的输入顺序不确定；每次只补 NULL，写入数为零即停止，不依赖时间或重试超时。
+  let changed: number;
+  do {
+    changed = 0;
+    const rows = db
+      .prepare(`SELECT workspace_key,task_id,root_path,host_id,forked_from_task_id
+      FROM tasks WHERE host_id<>'local' AND project_id IS NULL AND deleted=0 AND coalesce(cli_deleted,0)=0`)
+      .all() as Array<{
+      workspace_key: string;
+      task_id: string;
+      root_path: string;
+      host_id: string;
+      forked_from_task_id: string | null;
+    }>;
+    for (const row of rows) {
+      const project = discoveredProject(db, row);
+      if (project)
+        changed += Number(
+          db
+            .prepare(`UPDATE tasks SET project_id=?,handoff_pending=handoff_pending | ?
+        WHERE workspace_key=? AND task_id=? AND project_id IS NULL`)
+            .run(project, OWNERSHIP_DECIDED, row.workspace_key, row.task_id).changes,
+        );
+    }
+  } while (changed > 0);
+}
+
 export function initializeLegacyTaskIdentity(
   db: DatabaseSync,
   assignProject: boolean,

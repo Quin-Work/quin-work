@@ -12,12 +12,16 @@ import {
 import { loadBrowserDocumentation } from "../src/browser-client/documentation.js";
 import { NodeReplSession } from "../src/repl/node-repl-session.js";
 
-const docsRoot = resolve(process.cwd(), "../browser-use-plugin/docs");
-const skillPath = resolve(process.cwd(), "../browser-use-plugin/skills/control-browser/SKILL.md");
+// 注意：`vitest run --root <pkg>` 不会切换 process.cwd()（仍是仓库根），
+// 所以插件与仓库路径必须按本测试文件位置解析，不能依赖 cwd。
+const testsDir = import.meta.dirname;
+const packageRoot = resolve(testsDir, "..");
+const docsRoot = resolve(packageRoot, "../browser-use-plugin/docs");
+const skillPath = resolve(packageRoot, "../browser-use-plugin/skills/control-browser/SKILL.md");
 const overviewPath = resolve(docsRoot, "overview.md");
 const workflowPath = resolve(docsRoot, "workflow.md");
 const playwrightPath = resolve(docsRoot, "playwright.md");
-const repoRoot = resolve(process.cwd(), "../../../..");
+const repoRoot = resolve(packageRoot, "../../../..");
 const runtimeBoundarySpecPath = resolve(
   repoRoot,
   "docs/browser-use/browser-use-plugin-runtime-boundary.md",
@@ -31,7 +35,7 @@ const phaseOneSpecPath = resolve(
   "docs/browser-use/2026-07-09-browser-use-codex-alignment-phase1-spec.md",
 );
 const testerSkillPath = resolve(
-  process.cwd(),
+  packageRoot,
   "../browser-use-plugin/skills/web-gui-tester/SKILL.md",
 );
 const iab: BrowserInfo = {

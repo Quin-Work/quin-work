@@ -13,6 +13,16 @@ function encoded(update: { providers: ProviderConfigMap; models: ModelConfigRule
   };
 }
 
+// 新存储格式按规则种类分桶，Provider 名称与配置分离；不再断言已退场的扁平 DTO。
+const emptyModelRules = {
+  builtinProviderModelRules: [],
+  manualProviderModelRules: [],
+  modelApiRules: [],
+  modelRules: [],
+  providerSiteRules: [],
+  templateModelRules: [],
+};
+
 describe("importLegacyCliPersonalProviderConfig", () => {
   it("Standalone 与 Desktop 一样丢弃内置套餐配置，API 只迁 Key", () => {
     const update = importLegacyCliPersonalProviderConfig({
@@ -48,7 +58,6 @@ describe("importLegacyCliPersonalProviderConfig", () => {
     expect(update.providers.keys()).toEqual(["bigmodel-api"]);
     expect(update.providers.get("bigmodel-api")?.toJSON()).toEqual({
       group: "standard-personal",
-      templateId: "bigmodel-api",
       access: { type: "api-key", apiKey: "kept" },
     });
   });
@@ -110,31 +119,36 @@ describe("importLegacyCliPersonalProviderConfig", () => {
 
     expect(encoded(update)).toEqual({
       schemaVersion: 1,
-      providers: {
-        custom: {
-          group: "standard-personal",
-          label: "Custom API",
-          access: { type: "api-key", apiKey: "secret" },
-          api: {
-            type: "openai-chat-completions",
-            baseUrl: "https://custom.example.com/v1",
-          },
-          personalModelIds: ["model-a"],
-          modelOrder: ["model-a"],
-        },
-      },
-      models: [
+      providers: [
         {
-          type: "provider-model",
           providerId: "custom",
-          modelId: "model-a",
+          providerName: "Custom API",
           config: {
-            properties: {
-              contextWindow: 128_000,
+            group: "standard-personal",
+            access: { type: "api-key", apiKey: "secret" },
+            api: {
+              type: "openai-chat-completions",
+              baseUrl: "https://custom.example.com/v1",
             },
+            personalModelIds: ["model-a"],
+            modelOrder: ["model-a"],
           },
         },
       ],
+      models: {
+        ...emptyModelRules,
+        builtinProviderModelRules: [
+          {
+            providerId: "custom",
+            modelId: "model-a",
+            config: {
+              properties: {
+                contextWindow: 128_000,
+              },
+            },
+          },
+        ],
+      },
     });
   });
 
@@ -145,8 +159,8 @@ describe("importLegacyCliPersonalProviderConfig", () => {
 
     expect(encoded(update)).toEqual({
       schemaVersion: 1,
-      providers: {},
-      models: [],
+      providers: [],
+      models: emptyModelRules,
     });
   });
 
@@ -168,7 +182,7 @@ describe("importLegacyCliPersonalProviderConfig", () => {
       },
     });
 
-    expect(Object.keys(encoded(update).providers)).toEqual(["custom"]);
+    expect(update.providers.keys()).toEqual(["custom"]);
   });
 
   it("忽略旧 model options 中没有正式语义的任意字段", () => {
@@ -200,8 +214,10 @@ describe("importLegacyCliPersonalProviderConfig", () => {
       },
     });
 
-    expect(encoded(update).models[0]?.config).not.toHaveProperty("requestParameters");
-    expect(encoded(update).models).toHaveLength(1);
+    expect(encoded(update).models.builtinProviderModelRules[0]?.config).not.toHaveProperty(
+      "requestParameters",
+    );
+    expect(encoded(update).models.builtinProviderModelRules).toHaveLength(1);
   });
 
   it("不迁移历史 model options 中的输出上限", () => {
@@ -229,7 +245,8 @@ describe("importLegacyCliPersonalProviderConfig", () => {
       },
     });
 
-    expect(encoded(update).models).toEqual([]);
+    // Quin 有意不迁历史 options.max_tokens（见上一条用例），因此这里不产生模型规则。
+    expect(encoded(update).models).toEqual(emptyModelRules);
   });
 
   it("忽略没有生产消费方的 reasoning replay 元数据", () => {
@@ -253,8 +270,8 @@ describe("importLegacyCliPersonalProviderConfig", () => {
       },
     });
 
-    expect(encoded(update).providers).toHaveProperty("custom");
-    expect(encoded(update).models).toHaveLength(0);
+    expect(update.providers.get("custom")).toBeDefined();
+    expect(encoded(update).models).toEqual(emptyModelRules);
   });
 
   it("忽略旧 Provider Schema 接受但运行时没有消费的扩展字段", () => {
@@ -276,7 +293,7 @@ describe("importLegacyCliPersonalProviderConfig", () => {
       },
     });
 
-    expect(encoded(update).providers).toHaveProperty("custom");
+    expect(update.providers.get("custom")).toBeDefined();
   });
 
   it("无 API Key Provider 在正式类型建立前继续留在兼容链路", () => {

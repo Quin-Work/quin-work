@@ -8,8 +8,16 @@
 // 仅有非空白正文才持久化；mode/modelSelection 随正文保存，删空后删除整个 scope。
 // 附件不入草稿（objectUrl/File 不可序列化，localPath 附件重启后归属难校验——
 // 与「v4 composer 不做附件草稿持久化」的裁决一致）。
+//
+// 除文字草稿外，本模块还持久化每个 workspace 的「草稿归属作用域」（导航作用域）：
+// 项目归属是 Host 侧事实，但 renderer 冷启动时 store 为空，只能靠这条记录把
+// `draftProjectId` 还原回来（远端草稿缺归属就不预热、不能发送）。
 import { logger } from "@/logger.js";
-import { modelSelectionSchema, type ModelSelection } from "@quin/shared";
+import {
+  modelSelectionSchema,
+  remoteHostIdFromWorkspaceIdentity,
+  type ModelSelection,
+} from "@quin/shared";
 import { submissionModeSchema, type SubmissionMode } from "@quin/shared/quin-protocol-v4";
 import type { ComposerMentionPrefill } from "@/store/quinSessionStoreTypes.js";
 
@@ -31,6 +39,89 @@ interface V4DraftFile {
 
 const STORAGE_KEY_PREFIX = "quin-v4-composer-drafts:v1:";
 export const V4_DRAFT_SCOPE_ROOT = "__draft__";
+
+/**
+ * Composer 导航作用域：客户端命名空间 + Host + 项目归属。
+ *
+ * 手机同源可连多台桌面，`clientNamespace` 必须是稳定设备身份（不能用临时 bridge ID）。
+ * `hostId` 只表达「哪个 Host 的哪个项目」，不参与路径拼接。
+ */
+export interface ComposerScope {
+  clientNamespace: string;
+  hostId: string;
+  projectId: string | null;
+}
+
+const DEFAULT_CLIENT_NAMESPACE = "desktop";
+
+/** 从项目归属与 workspace 身份推出导航作用域；远端 identity 归一成 Host 身份。 */
+export function resolveComposerScope(
+  projectId: string | null | undefined,
+  workspaceIdentity?: string,
+  clientNamespace = DEFAULT_CLIENT_NAMESPACE,
+): ComposerScope {
+  return {
+    clientNamespace,
+    hostId: workspaceIdentity
+      ? (remoteHostIdFromWorkspaceIdentity(workspaceIdentity) ?? workspaceIdentity)
+      : "local",
+    projectId: projectId ?? null,
+  };
+}
+
+// 键前缀与上游 `zcode-composer-workspace-scope:v1:` 逐字对应，只做品牌归一；
+// e2e 依据该前缀构造「丢失导航作用域」的负向分支。
+function workspaceScopeKey(
+  path: string,
+  identity: string | undefined,
+  clientNamespace: string,
+): string {
+  return `quin-composer-workspace-scope:v1:${JSON.stringify([clientNamespace, identity?.trim() || path])}`;
+}
+
+/**
+ * 记住某个 workspace 的草稿归属。
+ *
+ * 冷恢复（Electron 重启 / 手机重建 Root）后 store 是空的，只能靠这条记录把
+ * `draftProjectId` 还原回来，否则远端草稿会因缺归属而不预热。
+ */
+export function rememberComposerWorkspaceScope(
+  path: string,
+  identity: string | undefined,
+  scope: ComposerScope,
+): void {
+  try {
+    getStorage()?.setItem(
+      workspaceScopeKey(path, identity, scope.clientNamespace),
+      JSON.stringify(scope),
+    );
+  } catch (error) {
+    warnStorageFailure(workspaceScopeKey(path, identity, scope.clientNamespace), error);
+  }
+}
+
+/** 读取 workspace 的草稿归属；旧版没有导航身份，不能从目录猜项目。 */
+export function readComposerWorkspaceScope(
+  path: string,
+  identity: string | undefined,
+  clientNamespace = DEFAULT_CLIENT_NAMESPACE,
+): ComposerScope | undefined {
+  try {
+    const raw = getStorage()?.getItem(workspaceScopeKey(path, identity, clientNamespace));
+    const value: unknown = raw ? JSON.parse(raw) : null;
+    if (
+      isRecord(value) &&
+      value.clientNamespace === clientNamespace &&
+      value.hostId === resolveComposerScope(null, identity, clientNamespace).hostId &&
+      (value.projectId === null || typeof value.projectId === "string")
+    )
+      return value as unknown as ComposerScope;
+  } catch {
+    /* 旧版没有导航身份，不能从目录猜项目。 */
+  }
+  return undefined;
+}
+
 const warnedStorageKeys = new Set<string>();
 
 function warnStorageFailure(key: string, error: unknown) {

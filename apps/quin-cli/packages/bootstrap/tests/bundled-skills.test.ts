@@ -113,7 +113,7 @@ describe("resolveBundledSkillRoots", () => {
   afterEach(async () => {
     installSea(undefined);
     fakeBaseDirs.dirs = undefined;
-    await rm(tempRoot, { force: true, recursive: true });
+    await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("finds the real pack next to the CLI sources and reads it in place", () => {

@@ -8,6 +8,25 @@ import { DataRootLock } from "../src/runtime/lock.js";
 // 超出常见平台 pid 上限的值：process.kill(pid, 0) 必然 ESRCH，模拟已死的持锁进程。
 const DEAD_PID = 2 ** 30;
 
+/**
+ * 起一个**真实存活**的子进程并返回其 pid。
+ *
+ * 不能用 `process.pid` 冒充「别人写着锁」：实现里「自己的 pid + 没登记过的 ownerToken」
+ * 表示上一世残留（同 pid 的旧进程），会被判成 stale 即可接管——这正是它要防的场景。
+ */
+async function spawnLiveProcess(): Promise<{ pid: number; dispose: () => void }> {
+  const child = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60_000)"], {
+    stdio: "ignore",
+  });
+  const pid = child.pid;
+  if (pid === undefined) throw new Error("child process has no pid");
+  await new Promise<void>((resolve, reject) => {
+    child.once("spawn", () => resolve());
+    child.once("error", reject);
+  });
+  return { pid, dispose: () => child.kill() };
+}
+
 describe("DataRootLock", () => {
   it("recovers a stale lock left behind by a dead process", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-r2-lock-stale-"));
@@ -36,10 +55,19 @@ describe("DataRootLock", () => {
     const root = await mkdtemp(join(tmpdir(), "quin-r2-lock-live-"));
     const lockFile = join(root, "run", "server.lock");
     await mkdir(join(root, "run"), { recursive: true });
-    await writeFile(lockFile, `${JSON.stringify({ pid: process.pid, acquiredAt: Date.now() })}\n`, "utf8");
+    const holder = await spawnLiveProcess();
+    try {
+      await writeFile(
+        lockFile,
+        `${JSON.stringify({ pid: holder.pid, acquiredAt: Date.now() })}\n`,
+        "utf8",
+      );
 
-    const lock = new DataRootLock(lockFile);
-    await expect(lock.acquire()).rejects.toThrow(/already running/);
+      const lock = new DataRootLock(lockFile);
+      await expect(lock.acquire()).rejects.toThrow(/already running/);
+    } finally {
+      holder.dispose();
+    }
   });
 
   it("reports missing, stale, active and malformed lock owners without mutating the file", async () => {
@@ -51,8 +79,13 @@ describe("DataRootLock", () => {
     await mkdir(join(root, "run"), { recursive: true });
     await writeFile(lockFile, `${JSON.stringify({ pid: DEAD_PID })}\n`, "utf8");
     await expect(lock.inspect()).resolves.toMatchObject({ state: "stale", pid: DEAD_PID });
-    await writeFile(lockFile, `${JSON.stringify({ pid: process.pid })}\n`, "utf8");
-    await expect(lock.inspect()).resolves.toMatchObject({ state: "active", pid: process.pid });
+    const holder = await spawnLiveProcess();
+    try {
+      await writeFile(lockFile, `${JSON.stringify({ pid: holder.pid })}\n`, "utf8");
+      await expect(lock.inspect()).resolves.toMatchObject({ state: "active", pid: holder.pid });
+    } finally {
+      holder.dispose();
+    }
     await writeFile(lockFile, "not-json", "utf8");
     await expect(lock.inspect()).resolves.toMatchObject({ state: "invalid" });
     await expect(readFile(lockFile, "utf8")).resolves.toBe("not-json");

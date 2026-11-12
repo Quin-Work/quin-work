@@ -39,6 +39,7 @@ import {
   resolveTurnAttachments,
   summarizeTurnAttachmentsForEvent,
   runtimeMetadataForSyntheticUserMessageSource,
+  isExternalTurnFault,
 } from "../helpers/index.js";
 import type { ActiveTurnSteeringState, ExecuteTurnOptions, TurnResult } from "../types.js";
 import type { ActiveTurnStartReservation } from "../types.js";
@@ -46,6 +47,7 @@ import type { AgentRuntimeInternal } from "../internal.js";
 import { createRuntimeCommandId } from "../command-queue.js";
 import type { PromptRuntimeCommand } from "../command-queue.js";
 import { enqueueCancellableRuntimeCommand } from "./runtime-command-submit.js";
+import { appendInterruptMarker } from "./interrupt-marker.js";
 import { buildReferencedSessionContextReminderBody } from "../../session-context/read-session-context.js";
 import { runRegularTurnLoop } from "./turn-loop.js";
 import {
@@ -905,6 +907,15 @@ export async function executeTurnCommand(
         });
         if (finishedTarget?.targetID === startedTarget?.targetID) {
           startedTarget = finishedTarget;
+        }
+        // 停止的轮次给模型留中断标记；send-now 抢占是为了交付下一条输入，不加标记。
+        // 宿主外部故障中止本轮时，被取消的工具结果已写成停止文字，却没有标记；
+        // 它同样是中止，与用户停止一样留标记。
+        const abortedTurn =
+          coreError.type === CoreErrorType.TurnCancelled ||
+          isExternalTurnFault(turnAbortSignal?.reason);
+        if (loopState && abortedTurn && !preserveQueueAutoDrainOnCancel) {
+          await appendInterruptMarker(this, loopState, turnTraceContext);
         }
         if (coreError.type === CoreErrorType.TurnCancelled) {
           await this.pauseActiveTargetForCancellation(turnTraceContext);

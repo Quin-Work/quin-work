@@ -5,6 +5,7 @@ import type {
   HookInput,
   HookJSONOutput,
   HookPermissionDecision,
+  HookOnError,
   HookSourceKind,
   HooksRuntimeConfig,
   WorkspaceHookBundleSnapshot,
@@ -58,6 +59,8 @@ export interface HookRegistration {
   descriptor?: HookExecutionDescriptor | ((input: HookInput) => HookExecutionDescriptor);
   event: HookEventName;
   matcher?: string;
+  /** hook 自身出错时是否拦截工具调用；缺省 allow（与引入该字段前一致）。 */
+  onError?: HookOnError;
   source?: string;
   sourceKind?: HookSourceKind;
   timeoutMs?: number;

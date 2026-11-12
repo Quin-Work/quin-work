@@ -7,7 +7,8 @@ interface DeferredDraftRuntimeChangeParams {
   reason: string;
   workspacePath?: string | null;
   workspaceIdentity?: string | null;
-  quinSessionService: Pick<IQuinSessionService, "closeSession">;
+  /** 可选：没有宿主服务时只发布失效版本，不关闭旧草稿会话（数据同步推送后的刷新即属此类）。 */
+  quinSessionService?: Pick<IQuinSessionService, "closeSession">;
 }
 
 export async function invalidateDeferredDraftSessionForRuntimeChange(
@@ -26,7 +27,7 @@ export async function invalidateDeferredDraftSessionForRuntimeChange(
   // protocol-v4 的草稿 session 由 pane 本地预热，draftSessionId 会保持 null。
   // 无论 legacy session 是否存在，都要先发布 workspace 隔离的运行时失效版本。
   store.invalidateDraftRuntime(params.workspacePath, workspaceIdentity);
-  if (!draftSessionId) {
+  if (!draftSessionId || !params.quinSessionService) {
     return;
   }
 

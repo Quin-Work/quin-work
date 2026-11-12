@@ -218,6 +218,8 @@ export interface LocalWorkspaceSessionEntry {
 
 export interface RemoteWorkspaceSessionEntry extends RemoteWorkspaceSessionSnapshot {
   kind: "remote";
+  /** 项目展示分类；R3 数据同步时区分 project / conversation。 */
+  workspacePurpose?: WorkspacePurpose;
 }
 
 export type PersistedWorkspaceSessionEntry =
@@ -269,6 +271,29 @@ export interface AppSettings {
   /** 当前 App/Host 不再显示提交前体验套餐推荐；不改变任何入口的模型选择。 */
   startPlanRecommendationDismissed?: boolean;
   recentProjects: string[]; // 最近项目列表，最多保留 10 个
+  /** 最近一次活跃的 workspace（R3 数据同步用 canonical 身份）。 */
+  lastActiveWorkspace?: PersistedWorkspaceSessionEntry | null;
+  /** R3：数据同步使用的设备（Source Server）清单与连接配置。 */
+  sourceServers?: import("./source-server/index.js").SourceServerRecord[];
+  connectionProfiles?: import("./source-server/index.js").ConnectionProfile[];
+  /** 每个 Source Server 已解析的 canonical conversation backing workspace。 */
+  remoteConversationWorkspaceBySourceServerId?: Record<
+    string,
+    {
+      workspacePath: string;
+      lastResolvedAt: number;
+    }
+  >;
+  /** R3 workspace 打开历史；连接线路与 workspace 实体分离。 */
+  sourceServerWorkspaceHistory?: import("./source-server/index.js").SourceServerWorkspaceHistoryEntry[];
+  /** 桌面端 Source Server 目录迁移版本标记，缺失表示尚未执行。 */
+  sourceServerDirectoryMigrationVersion?: 1;
+  /** 桌面端启动时是否执行 Source Server 静默重连；缺失按 true 兼容旧设置。 */
+  remoteStartupAutoReconnectEnabled?: boolean;
+  /** 远端边界引导版本；旧客户端只接受 2，保留回滚兼容。 */
+  remoteBoundaryOnboardingVersion?: 2;
+  /** 仅表示用户明确确认持续运行介绍。 */
+  remoteBoundaryIntroAcknowledgedVersion?: 1;
   locale: Locale; // 界面语言
   /**
    * 用户覆盖的快捷键绑定（命令 ID → 绑定串数组，格式见 shortcutCommands.ts）。

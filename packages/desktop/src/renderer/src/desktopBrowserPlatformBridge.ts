@@ -6,6 +6,7 @@ type DesktopBrowserPlatformBridge = Pick<
   | "onBrowserViewOperation"
   | "onBrowserViewViewportChanged"
   | "onBrowserViewVisibility"
+  | "onBrowserViewDownloadStarted"
   | "onBrowserViewCloseTab"
   | "onBrowserViewSuspend"
   | "onBrowserViewRestore"
@@ -40,6 +41,8 @@ export const desktopBrowserPlatformBridge = {
     window.quin.onBrowserViewViewportChanged?.(handler) ?? (() => {}),
   onBrowserViewVisibility: (handler) =>
     window.quin.onBrowserViewVisibility?.(handler) ?? (() => {}),
+  onBrowserViewDownloadStarted: (handler) =>
+    window.quin.onBrowserViewDownloadStarted?.(handler) ?? (() => {}),
   onBrowserViewCloseTab: (handler) => window.quin.onBrowserViewCloseTab?.(handler) ?? (() => {}),
   onBrowserViewSuspend: (handler) => window.quin.onBrowserViewSuspend?.(handler) ?? (() => {}),
   onBrowserViewRestore: (handler) => window.quin.onBrowserViewRestore?.(handler) ?? (() => {}),

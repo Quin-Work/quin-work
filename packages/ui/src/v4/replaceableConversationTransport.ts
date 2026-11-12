@@ -115,10 +115,11 @@ export class ReplaceableConversationTransport implements ConversationTransport {
     return owner.unsubscribe(subscriptionId);
   }
 
-  sendCommand(
-    envelope: Parameters<ConversationTransport["sendCommand"]>[0],
-  ): ReturnType<ConversationTransport["sendCommand"]> {
-    return this.current.sendCommand(envelope);
+  sendCommand(...params: Parameters<ConversationTransport["sendCommand"]>): ReturnType<
+    ConversationTransport["sendCommand"]
+  > {
+    // 代理换代必须保留调用方 context（创建归属 projectId 只由 Host 消费）。
+    return this.current.sendCommand(...params);
   }
 
   queryCommands(

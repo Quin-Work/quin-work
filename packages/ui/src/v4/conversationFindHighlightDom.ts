@@ -205,7 +205,9 @@ export function applySearchResultHighlight({
 export function scrollConversationFindRangeIntoView(range: Range) {
   const container = range.commonAncestorContainer;
   const element = container instanceof Element ? container : container.parentElement;
-  element?.scrollIntoView({ block: "center", behavior: "smooth" });
+  // 虚拟窗口居中会挂载新的缓冲行；后续测高补偿会取消原生 smooth 动画，留下错误落点。
+  // 先立即完成命中定位，再由既有锚点补偿保持相对位置，不与动画争夺滚动权。
+  element?.scrollIntoView({ block: "center", behavior: "auto" });
 }
 
 export function clearConversationFindHighlights() {

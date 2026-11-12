@@ -139,6 +139,8 @@ export type RevokeWorkspaceHookTrustInput =
 export type QuinAppRuntimeConfigInput = AgentRuntimeConfig;
 
 export interface QuinAppOptions {
+  /** Host 在运行实例创建时传入，运行中不刷新。 */
+  additionalDirectories?: readonly string[];
   sessionId?: SessionId;
   resume?: boolean;
   version?: string;

@@ -59,7 +59,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await store.close?.();
-  await rm(tempRoot, { force: true, recursive: true });
+  await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
 });
 
 function createRun(runId: string, status: "running" | "completed" = "running"): void {
@@ -341,7 +341,9 @@ describe("a run that reported 65,536 items", () => {
 
     // 快照 256 + 冷回放 64 + GetWorkflowRun 64；产物清单与修订导入一条不读。
     expect(counted.items()).toBe(256 + 64 + 64);
-  }, 120_000);
+    // 规模用例的耗时几乎全在 65,536 条事件落 SQLite（Windows/NTFS 上逐条提交约 3 分钟）；
+    // 这里断言的是「读回条数有界」，与存储写放大无关，因此单列一个更宽的时限。
+  }, 360_000);
 });
 
 describe("report item size: 1 MiB items stay out of JavaScript except where they are shown", () => {

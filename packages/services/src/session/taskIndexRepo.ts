@@ -1,3 +1,8 @@
+import type { ProjectMigrationContext } from "#src/project-storage/contract.js";
+import {
+  createProjectDataRepository,
+  projectStorage,
+} from "#src/project-storage/index.js";
 import {
   isTasksStorageMigrated,
   isTasksStoragePrepared,
@@ -542,6 +547,8 @@ function compareGroupTasks(
 
 export class TaskIndexRepo {
   constructor(
+    private readonly migrationSettings?: ProjectMigrationContext["settings"],
+    private readonly storageHostId?: string,
     private readonly startupDbPath?: string,
     private readonly startupBusyTimeoutMs = 5000,
   ) {}
@@ -549,6 +556,22 @@ export class TaskIndexRepo {
   private dbPath: string | null = null;
   private initializePromise: Promise<void> | null = null;
   private readonly writeChains = new Map<string, Promise<void>>();
+
+  /** 组织态数据库句柄：项目 / 分组 / 远端入口三张组织表的共同宿主。 */
+  async getOrganizationDatabase() {
+    await this.ensureReady();
+    return this.getDatabase();
+  }
+
+  async getProjectRepository() {
+    await this.ensureReady();
+    return projectStorage.repository(this.getDatabase(), this.storageHostId);
+  }
+
+  async getProjectDataRepository() {
+    await this.ensureReady();
+    return createProjectDataRepository(this.getDatabase(), this.storageHostId);
+  }
 
   async ensureReady(): Promise<void> {
     const path = this.startupDbPath ?? getTasksIndexDatabasePath();
@@ -580,6 +603,9 @@ export class TaskIndexRepo {
     if (options?.throwOnError && closeError) throw closeError;
   }
 
+  /** 迁移前备份因磁盘空间等原因被跳过；调用方据此上报，不阻断启动。 */
+  migrationBackupSkipped = false;
+
   private async initialize(path: string): Promise<void> {
     await mkdir(dirname(path), { recursive: true });
     if (!this.db) {
@@ -593,7 +619,7 @@ export class TaskIndexRepo {
     }
     // Worker 已完成该路径的原始准备，业务连接不再重复全表修复。
     if (isTasksStoragePrepared(path, this.db)) return;
-    if (!isTasksStorageMigrated(path, this.db)) runTasksDatabaseMigrations(this.db);
+    if (!isTasksStorageMigrated(path, this.db)) this.migrationBackupSkipped = (await runTasksDatabaseMigrations(this.db)).backupSkipped;
     this.backfillOffPeakTaskMarkers();
     this.backfillOffPeakGroupMemberships();
     // Bugfix: z-code-2 早期列表 task_id 是 wrapper id，真实 Quin Work session id 在旧列

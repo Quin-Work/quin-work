@@ -80,7 +80,10 @@ import type {
 import { isRequestVerificationRejection } from "./request-security-edition/recovery.js";
 import { AccountRequestRetry } from "./account-request-retry.js";
 import { resolveModelForAttempt, RuntimeHeadersRefreshError } from "./runner-runtime-headers.js";
-import { retryAllowedByFailurePolicy } from "./workflow-model-failure-policy.js";
+import {
+  nextUnrecognizedCodeStreak,
+  retryAllowedByFailurePolicy,
+} from "./workflow-model-failure-policy.js";
 import {
   modelFailureStatusFields,
   providerRequestIdFromHeaders,
@@ -124,6 +127,15 @@ export async function* runStreamText(input: {
   let signatureRepairAttempted = false;
   const authRetry = new AccountRequestRetry(input.request, input.resolved, input.logger);
   let emptyCompletionRetryCount = 0;
+  // 不认识的业务码在本次请求里连续出现的次数：workflow 策略表据此停下，见 workflow-model-failure-policy.ts。
+  // 每次失败（外层 catch 与流内错误块两条路径）都经它更新一次。
+  let unrecognizedCodeStreak = 0;
+  const countUnrecognizedCode = (failure: ClassifiedModelFailure, error: unknown): number =>
+    (unrecognizedCodeStreak = nextUnrecognizedCodeStreak(
+      unrecognizedCodeStreak,
+      failure,
+      inspectProviderFailure(error).providerErrorCode,
+    ));
 
   for (
     let attempt = 1;
@@ -337,6 +349,7 @@ export async function* runStreamText(input: {
             requestHeaders,
             repairThinkingSignatureRejection,
             canRecoverProjectToken: (error) => authRetry.canRecoverProjectToken(error),
+            countUnrecognizedCode,
             retryBudgetAttempt,
             startedAt,
             statusContext,
@@ -472,6 +485,7 @@ export async function* runStreamText(input: {
                 "response_body",
               ),
               errorPhase: "stream",
+              unrecognizedCodeStreak: countUnrecognizedCode(failure, hiddenProviderBusinessError),
             }),
           );
         }
@@ -602,6 +616,7 @@ export async function* runStreamText(input: {
       if (recordModelIO && options) {
         await recordStreamTextDebug({
           modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
+          modelIoPersistEnabled: input.modelIoPersistEnabled,
           attempt,
           debugDir: input.debugDir,
           isDev,
@@ -621,6 +636,7 @@ export async function* runStreamText(input: {
       if (recordModelIO && options) {
         await recordStreamTextDebug({
           modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
+          modelIoPersistEnabled: input.modelIoPersistEnabled,
           attempt,
           debugDir: input.debugDir,
           error,
@@ -701,6 +717,7 @@ export async function* runStreamText(input: {
         streamErrorChunkObserved: Boolean(
           diagnostics.lastErrorChunk || diagnostics.lastFinishChunk,
         ),
+        unrecognizedCodeStreak: countUnrecognizedCode(failure, error),
       });
       const retryWithAuth = authRetry.claim(
         error,
@@ -1016,6 +1033,8 @@ async function handleStreamChunk(input: {
   pendingRetrySafeEvents: ModelStreamEvent[];
   repairThinkingSignatureRejection: (error: unknown) => boolean;
   canRecoverProjectToken: (error: unknown) => boolean;
+  /** 更新并返回「不认识的业务码连续出现次数」；两条失败路径共用同一计数。 */
+  countUnrecognizedCode: (failure: ClassifiedModelFailure, error: unknown) => number;
   retryBudgetAttempt: number;
   requestHeaderCount: number;
   requestHeaders: Record<string, string>;
@@ -1253,6 +1272,7 @@ async function handleStreamErrorEvent(
     responseHeaders,
     retryBudget: input.input.request.modelRetryBudget,
     streamErrorChunkObserved: true,
+    unrecognizedCodeStreak: input.countUnrecognizedCode(failure, error),
   });
   // off-peak 排队 429 豁免预算：不消耗 maxAttempts，SSE 可见输出边界仍适用。
   if (offPeak?.kind === "queued" && !input.emittedRetryBoundaryEvent) {
@@ -1432,6 +1452,8 @@ function resolveStreamFailureDecision(input: {
   retryBudget?: ModelRetryBudget;
   streamErrorChunkObserved?: boolean;
   streamIteratorCreated?: boolean;
+  /** 本次请求里不认识的业务码已连续出现的次数（含这一次）。 */
+  unrecognizedCodeStreak?: number;
 }): { canRetry: boolean; context?: Record<string, unknown> } {
   const httpResponseStatus = input.preserveProviderStreamBoundaries
     ? resolveCompactHttpResponseStatus(input.error)
@@ -1457,6 +1479,7 @@ function resolveStreamFailureDecision(input: {
       preserveProviderStreamBoundaries: input.preserveProviderStreamBoundaries,
       retryBudget: input.retryBudget,
       streamFailurePhase,
+      unrecognizedCodeStreak: input.unrecognizedCodeStreak,
     }),
     context: compactStreamFailureContext(
       input.preserveProviderStreamBoundaries,
@@ -1476,6 +1499,8 @@ function canRetryStreamFailure(input: {
   preserveProviderStreamBoundaries?: boolean;
   retryBudget?: ModelRetryBudget;
   streamFailurePhase?: StreamFailurePhase;
+  /** 本次请求里不认识的业务码已连续出现的次数（含这一次）；策略表据此停下。 */
+  unrecognizedCodeStreak?: number;
 }): boolean {
   // workflow 流量（无上限预算）不读分类器的 retryable，读策略表：只有确定性的模型侧错误
   // 才不重试；3008/3009/3010 这类并发上限在这里是 retry。
@@ -1501,7 +1526,14 @@ function canRetryStreamFailure(input: {
     return true;
   }
 
-  if (!retryAllowedByFailurePolicy(input.failure, input.retryBudget, providerCode)) {
+  if (
+    !retryAllowedByFailurePolicy(
+      input.failure,
+      input.retryBudget,
+      providerCode,
+      input.unrecognizedCodeStreak,
+    )
+  ) {
     return false;
   }
 

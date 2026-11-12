@@ -3149,6 +3149,17 @@ describe("v4/command 收口", () => {
     await expect(sending).resolves.toMatchObject({ status: "accepted" });
     expect(sendSettled).toBe(true);
 
+    // ACK 只确认输入已准入；投影 revision 必须由实际事件推进，不能由 ACK 自行制造。
+    // 「旧 revision 的 retry / file rewind 只 stale」正是靠这次推进才成立。
+    gateway.ingest(
+      "session-1",
+      log.push(
+        SessionEventType.TurnStarted,
+        { turnNumber: 2, input: "你好", messageId: "msg-user-new" },
+        { turnId: "turn-new" },
+      ),
+    );
+
     const staleRetry = gateway.handleCommand(
       commandParams({
         commandId: "cmd-stale-retry",

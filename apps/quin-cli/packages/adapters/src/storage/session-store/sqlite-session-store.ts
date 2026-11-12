@@ -602,6 +602,12 @@ export class SqliteSessionStore
     return sessionRepository.getSession(this.db, sessionID);
   }
 
+  /** 软删除：只写删除时间，历史消息与活动时间全部保留。 */
+  async softDeleteSession(sessionID: SessionId, timeDeleted = Date.now()): Promise<void> {
+    this.throwBeforeWrite();
+    sessionRepository.softDeleteSession(this.db, sessionID, timeDeleted);
+  }
+
   async listSessions(input: ListSessionsInput = {}): Promise<SessionInfo[]> {
     return sessionRepository.listSessions(this.db, input);
   }

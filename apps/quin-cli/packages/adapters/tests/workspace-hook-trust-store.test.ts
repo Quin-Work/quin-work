@@ -58,7 +58,7 @@ describe("FileWorkspaceHookTrustStore", () => {
     );
   });
 
-  it("selected/all grant 单次原子提交，文件和目录权限保持 user-only", async () => {
+  it("selected/all grant 单次原子提交", async () => {
     const base = await root();
     const path = join(base, "security", "workspace-hook-trust-v1.json");
     const store = createFileWorkspaceHookTrustStore({ filePath: path });
@@ -67,11 +67,21 @@ describe("FileWorkspaceHookTrustStore", () => {
     const loaded = await store.load();
     expect(loaded.status).toBe("ok");
     expect(loaded.records).toHaveLength(2);
-    expect((await stat(path)).mode & 0o777).toBe(0o600);
-    expect((await stat(join(base, "security"))).mode & 0o777).toBe(0o700);
     expect((await readdir(join(base, "security"))).filter((name) => name.endsWith(".tmp"))).toEqual(
       [],
     );
+  });
+
+  // Win32 没有 POSIX 权限位：stat().mode 只反映读写位（文件恒 0o666、目录恒 0o777），
+  // 0o600/0o700 在 Windows 上不可表达，只能在 POSIX 平台验证 user-only 收紧；不放宽断言。
+  it.skipIf(process.platform === "win32")("grant 后文件与目录权限保持 user-only", async () => {
+    const base = await root();
+    const path = join(base, "security", "workspace-hook-trust-v1.json");
+    const store = createFileWorkspaceHookTrustStore({ filePath: path });
+    await store.grant([record("workspace:a", DIGEST_A), record("workspace:a", DIGEST_B)]);
+
+    expect((await stat(path)).mode & 0o777).toBe(0o600);
+    expect((await stat(join(base, "security"))).mode & 0o777).toBe(0o700);
   });
 
   it("并发 grant 持锁重读，不丢失任一进程内 mutation", async () => {

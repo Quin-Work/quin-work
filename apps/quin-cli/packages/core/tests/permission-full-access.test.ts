@@ -17,6 +17,9 @@ function fixture() {
     config: { mode: "edit", planEnabled: true },
     rootTraceContext: {},
     pendingInputReservations: new Map(),
+    // 只有已落库的 session 才提交 receipt（见 src/runtime/permission-full-access.ts 的
+    // `if (this.sessionPersisted)` 分支）；草稿没有父行，跳过事务提交。
+    sessionPersisted: true,
     activeTurn: {
       pendingInputs: inputs.map((item) => ({ id: item.pendingInputId, intent: item.intent })),
     },

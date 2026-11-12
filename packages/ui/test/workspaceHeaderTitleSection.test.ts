@@ -71,17 +71,14 @@ vi.mock("@/TaskActionMenuContent.js", () => ({
   TaskActionMenuContent: () => createElement("div", { "data-testid": "task-action-menu" }),
 }));
 
-vi.mock("@/settings/RemoteSkillSyncDialog.js", () => ({
-  RemoteSkillSyncDialog: () => createElement("div", { "data-testid": "remote-skill-sync-dialog" }),
-}));
-
-vi.mock("@/settings/RemoteMcpSyncDialog.js", () => ({
-  RemoteMcpSyncDialog: () => createElement("div", { "data-testid": "remote-mcp-sync-dialog" }),
-}));
-
-vi.mock("@/settings/RemotePluginSyncDialog.js", () => ({
-  RemotePluginSyncDialog: () =>
-    createElement("div", { "data-testid": "remote-plugin-sync-dialog" }),
+vi.mock("@/data-sync/index.js", () => ({
+  // 同步入口已统一到 data-sync：这里只关心「有设备时菜单里出现同步项」，
+  // 弹窗内容由 data-sync 自己的测试覆盖。
+  DataSyncEntryMenuItems: () =>
+    createElement("div", { "data-testid": "data-sync-entry-items" }),
+  useDataSyncEntry: () => ({ available: true, open: vi.fn(), dialog: null }),
+  useDataSyncDeviceOnline: () => true,
+  useDataSyncEntrySourceServerId: () => "source-1",
 }));
 
 vi.mock("@/hooks/useConfirmDialog.js", () => ({
@@ -305,7 +302,7 @@ describe("WorkspaceHeaderTitleSection", () => {
     expect(html).not.toContain(">localhost:2223</span>");
   });
 
-  it("shows Skills and MCP sync actions for connected SSH workspace header menu", async () => {
+  it("shows the data sync entry for a connected SSH workspace header menu", async () => {
     const { WorkspaceHeaderTitleSection } = await import("@/WorkspaceHeaderSections.js");
 
     const html = renderToStaticMarkup(
@@ -342,7 +339,6 @@ describe("WorkspaceHeaderTitleSection", () => {
       }),
     );
 
-    expect(html).toContain("settings.skills.remoteSync.open");
-    expect(html).toContain("settings.mcp.remoteSync.open");
+    expect(html).toContain('data-testid="data-sync-entry-items"');
   });
 });

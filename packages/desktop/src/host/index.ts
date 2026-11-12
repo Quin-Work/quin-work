@@ -23,6 +23,7 @@ import {
   MessagePortProtocol,
   ChannelServer,
   type IChannelServer,
+  type IDisposable,
   LoggingChannelServer,
 } from "@quin/rpc";
 import { createBrowserControlMainBridge } from "./browserControlMainBridge.js";
@@ -36,6 +37,11 @@ import {
   IOffPeakTaskService,
   IModelSelectionService,
   ISettingService,
+  ICredentialService,
+  IRemoteProjectService,
+  ISourceServerManagementService,
+  IDeviceSyncStateService,
+  IProviderProvisioningStatusService,
   IOnboardingRecordService,
   IWindowControllerService,
   IConversationShareService,
@@ -66,6 +72,9 @@ import {
   type HostApiNetworkTransport,
   type OffPeakRequestAuthBuilder,
   resolveHostNetworkPolicyOptions,
+  prepareRemoteServerConnection,
+  createDeviceSyncStateService,
+  createHostProviderProvisioningStatus,
 } from "@quin/services/node";
 import { createHostResourceUsageResponder } from "./hostResourceUsage.js";
 import {
@@ -92,6 +101,7 @@ import {
   type TraceId,
   type QuinTaskMode,
   type WindowHostAttachmentScope,
+  type SourceServerArtifactPolicy,
   type QuinAutomation,
   type QuinAutomationRun,
   type QuinAutomationRunOutcome,
@@ -148,6 +158,16 @@ import {
 import { connectServerRemote, type ServerRemoteConnection } from "./serverRemoteConnection.js";
 import { bindBotGroupTaskScope } from "./botGroupTaskScope.js";
 import { createWindowHostAttachmentRegistry } from "./windowHostAttachmentRegistry.js";
+import {
+  createSourceSettingsServiceCollection,
+  shouldDetachSourceSettingsAttachment,
+} from "./sourceSettingsServiceCollection.js";
+import { exposeWindowHostAttachmentServices } from "./windowHostAttachmentRpcPolicy.js";
+import { SourceServerDirectory } from "./sourceServerDirectory.js";
+import { SourceServerConnectionManager } from "./sourceServerConnectionManager.js";
+import { createSourceServerManagementService, type SourceServerManagementService } from "./sourceServerManagementService.js";
+import { connectSourceServerTarget } from "./connectSourceServerTarget.js";
+import { createSourceServerRecoveryCloseEvent } from "./sourceServerRecoveryPolicy.js";
 import { scopeConversationShareServiceForAttachment } from "./conversationShareAttachmentService.js";
 import {
   createWindowRemoteConnectionRegistry,
@@ -158,6 +178,7 @@ import { pushDynamicWorkflowUserModeToRemoteHosts } from "./remoteDynamicWorkflo
 import { createWindowHostControllerRuntime } from "./windowHostControllerService.js";
 import { resolveAutomationSubmissionModelSelection } from "./automationModelSelection.js";
 import { createRemoteConnectionProgressContext } from "@quin/server/remote/remoteConnectionProgressContext.js";
+import { resolveSourceServerReleaseAsset } from "./sourceServerReleaseResolver.js";
 type RemoteBackendHostConnection = RemoteConnection & {
   backend: IRemoteBackend;
 };
@@ -167,6 +188,32 @@ interface HostRemoteConnectionCapabilities {
   remoteMediaPreviewFactory?: (
     scope: Extract<WindowHostAttachmentScope, { kind: "remote" }>,
   ) => RemoteMediaPreviewProxy;
+  /** Source 连接的附件传输走 Host file transfer，而不是某个具体 backend。 */
+  promptAttachmentTransferFactory?: (
+    scope: Extract<WindowHostAttachmentScope, { kind: "remote" }>,
+  ) => ReturnType<
+    typeof import("./promptAttachmentTransferService.js").createRemotePromptAttachmentTransferService
+  >;
+  /** R3：该连接归属的 Source Server 设备；直连 server 时就是 serverInfo.serverId。 */
+  sourceServerId?: string;
+  /** 物理连接由 SourceServerConnectionManager 持有，logical handle 只做 lease。 */
+  persistentSourceConnection?: boolean;
+  /** 当前底层服务实例标识，用于判断 wrapper 换代而非物理连接换代。 */
+  physicalOwner?: () => object;
+  profileId?: string;
+  recordWorkspaceOpen?: (input: {
+    workspacePath: string;
+    workspaceIdentity: string;
+    workspacePurpose?: import("@quin/shared").WorkspacePurpose;
+    legacyWorkspaceIdentity?: string;
+    signal?: AbortSignal;
+  }) => Promise<void>;
+  bindWorkspaceIdentity?: (input: {
+    workspacePath: string;
+    stableWorkspaceIdentity: string;
+    legacyRouteHint?: string;
+    signal?: AbortSignal;
+  }) => Promise<void>;
 }
 
 let activeRemoteMediaRequests = 0;
@@ -1579,6 +1626,18 @@ console.error = (...args: unknown[]) => {
 let databaseStartup: ReturnType<typeof createHostDatabaseStartup> | undefined;
 const pendingStartupAttachments = new Map<string, () => void>();
 let activeServices: ServiceCollection | null = null;
+// R3：Source Server 设备目录与连接管理；Host 初始化后常驻，跨 attachment 共享。
+let sourceServerDirectory: SourceServerDirectory | null = null;
+let sourceServerConnectionManager: SourceServerConnectionManager | null = null;
+let sourceServerManagementService: SourceServerManagementService | null = null;
+let sourceServerArtifactPolicy: SourceServerArtifactPolicy = "release-versioned";
+const sourceServerDisplayNameById = new Map<string, string>();
+let sourceSettingsStateSubscription: IDisposable | null = null;
+
+/** Source Server 管理器由 initializeServices 延迟建立；经函数读取避免 TS 把模块级 let 收窄成 null。 */
+function getSourceServerConnectionManager(): SourceServerConnectionManager | null {
+  return sourceServerConnectionManager;
+}
 let activeHostApiNetworkTransport: HostApiNetworkTransport | null = null;
 // 资源管理器采样只在 main 请求时执行一次，Host 不维护任何周期定时器。
 const hostResourceUsageResponder = createHostResourceUsageResponder({
@@ -1597,6 +1656,7 @@ function requireActiveHostApiNetworkTransport(): HostApiNetworkTransport {
   return activeHostApiNetworkTransport;
 }
 
+/* eslint-disable no-unused-vars -- 旧的 backend 直连路径保留一轮作回退；Source 托管连接稳定后随 setupRemoteConnection 一起删除。 */
 async function resolveDesktopRemoteRuntimeNetwork(
   target: RemoteTarget,
 ): Promise<RemoteRuntimeNetworkOptions | undefined> {
@@ -1632,6 +1692,10 @@ async function createWindowRemoteConnectionHandle(params: {
   target: RemoteTarget;
   remoteAssets: RemoteAssetDirs;
   signal: AbortSignal;
+  /** 成员意图：add 会新建/更新入口，retain 只允许复用已有入口。 */
+  membershipIntent?: "add" | "retain";
+  /** Source 设备需要安装/升级时，是否已获得用户确认。 */
+  confirmSourceServerInstall?: boolean;
 }): Promise<WindowRemoteConnectionHandle<ServiceCollection, HostRemoteConnectionCapabilities>> {
   if (!activeServices) throw new Error("Local Host services are not initialized.");
   const clientConfigService = activeServices.get(IClientConfigService);
@@ -1641,6 +1705,13 @@ async function createWindowRemoteConnectionHandle(params: {
     throw new Error("远程连接已取消");
   }
   const closeListeners = new Set<(event: WindowRemoteConnectionCloseEvent) => void>();
+  let disposed = false;
+  const reconnectListeners = new Set<() => void>();
+  /** Source 恢复重试的去重水位：同一 attempt 只向 registry 报一次 close。 */
+  let lastNotifiedRecoveryAttempt = 0;
+  let managerStateSubscription: { dispose(): void } | undefined;
+  let managerConnectionInvalidatedSubscription: { dispose(): void } | undefined;
+  let managerReconnectSubscription: { dispose(): void } | undefined;
   let peerServices: ServiceCollection | undefined;
   const topicResourceRelay = createWindowTopicResourceRelay({
     getPeerServices: () => peerServices,
@@ -1654,24 +1725,109 @@ async function createWindowRemoteConnectionHandle(params: {
     }
   };
   let connection: HostRemoteConnection;
+  /** Source 连接命中的 Connection Profile；直连 server 时为空。 */
+  let managedProfile: import("@quin/shared").ConnectionProfile | undefined;
   try {
-    connection =
-      params.target.kind === "server"
-        ? await connectServerRemote(params.target, {
-            topicResourceChannel: topicResourceRelay.channel,
-            onClose: ({ code, reason }) =>
-              notifyClose({ exitCode: code, signal: null, ...(reason ? { error: reason } : {}) }),
-          })
-        : await setupRemoteConnection(
-            params.target,
+    if (params.target.kind === "server") {
+      // server 直连也必须先过成员关系：设备/入口要在连接成功前落库，才能被数据同步与项目归属看到。
+      const admission = await prepareRemoteServerConnection({
+        service: activeServices.get(IRemoteProjectService),
+        credentials: activeServices.get(ICredentialService),
+        target: params.target,
+        intent: params.membershipIntent ?? "add",
+      });
+      params.signal.throwIfAborted();
+      connection = await connectServerRemote(admission.target, {
+        signal: params.signal,
+        fetchImpl: requireActiveHostApiNetworkTransport().fetch,
+        commitMembership: admission.commit,
+        topicResourceChannel: topicResourceRelay.channel,
+        onClose: ({ code, reason }) =>
+          notifyClose({ exitCode: code, signal: null, ...(reason ? { error: reason } : {}) }),
+      });
+    } else {
+      // SSH/WSL/Docker 统一经 Source Server 设备目录与连接管理器：连接一旦建立就成为
+      // 可被数据同步与项目归属引用的 Source，而不是一次性的 backend 会话。
+      const manager = getSourceServerConnectionManager();
+      const directory = sourceServerDirectory;
+      if (!manager || !directory) throw new Error("Source Server manager 尚未初始化");
+      const connected = await connectSourceServerTarget(directory, manager, {
+        membershipIntent: params.membershipIntent,
+        target: params.target,
+        allowInstall: params.confirmSourceServerInstall === true,
+        resolveRelease: async (probe, target, options) =>
+          await resolveSourceServerReleaseAsset(
+            probe,
             params.remoteAssets,
+            target,
             { fetch: requireActiveHostApiNetworkTransport().fetch },
-            await resolveDesktopRemoteRuntimeNetwork(params.target),
-            (exitCode) => notifyClose({ exitCode, signal: null }),
-            params.target.kind === "ssh" ? "caller-serialized" : "remote",
-            params.target.kind === "ssh" ? params.signal : undefined,
-            topicResourceRelay?.channel,
-          );
+            options,
+          ),
+        context: {
+          signal: params.signal,
+          onLog: (event) => {
+            const progress =
+              event.progress == null
+                ? ""
+                : ` ${(Math.max(0, Math.min(1, event.progress)) * 100).toFixed(1)}%`;
+            remoteConnectionProgressContext.report(event.level ?? "info", [
+              `[source-server:${event.phase}] ${event.message}${progress}`,
+            ]);
+          },
+        },
+      });
+      managedProfile = connected.profile;
+      connection = {
+        serverInfo: connected.connection.serverInfo,
+        services: connected.connection.services,
+        // manager 才是物理连接 owner；logical handle 关闭不能拆掉可能被其它 workspace 共享的 Source。
+        dispose() {},
+      } as unknown as HostRemoteConnection;
+
+      // Source 自动恢复：重试只向 registry 报一次 close；重连成功则换代 services 并通知订阅者。
+      // 物理连接归 manager，这里只维护 logical handle 看到的服务面。
+      const sourceServerId = connected.connection.sourceServerId;
+      managerStateSubscription = manager.onDidChangeState((state) => {
+        if (state.profileId !== connected.profile.profileId) return;
+        if (state.state === "online") {
+          lastNotifiedRecoveryAttempt = 0;
+          return;
+        }
+        const closeEvent = createSourceServerRecoveryCloseEvent(state);
+        if (!closeEvent) return;
+        if (state.state === "retrying" && state.recoveryAttempt === lastNotifiedRecoveryAttempt) {
+          return;
+        }
+        if (state.state === "retrying") {
+          lastNotifiedRecoveryAttempt = state.recoveryAttempt ?? lastNotifiedRecoveryAttempt;
+        }
+        notifyClose(closeEvent);
+      });
+      managerConnectionInvalidatedSubscription = manager.onDidInvalidateConnection((event) => {
+        if (event.sourceServerId !== sourceServerId || disposed) return;
+        // 更新/重启远端服务后会由 reconnect 换代；删除当前 Profile 属用户显式断开，不可恢复。
+        notifyClose({
+          exitCode: null,
+          signal: null,
+          recoverable: event.reason === "update" || event.reason === "restart",
+        });
+      });
+      managerReconnectSubscription = manager.onDidReconnect((reconnected) => {
+        if (reconnected.sourceServerId !== sourceServerId || disposed) return;
+        connection = {
+          serverInfo: reconnected.serverInfo,
+          services: reconnected.services,
+          dispose() {},
+        } as unknown as HostRemoteConnection;
+        services = createServerRemoteWorkspaceServiceCollection({
+          clientConfigService,
+          connectionServices: reconnected.services,
+          sourceServices: activeServices ?? undefined,
+        });
+        lastNotifiedRecoveryAttempt = 0;
+        for (const listener of reconnectListeners) listener();
+      });
+    }
   } catch (error) {
     topicResourceRelay?.dispose();
     throw error;
@@ -1683,8 +1839,10 @@ async function createWindowRemoteConnectionHandle(params: {
     throw new Error("远程连接已取消");
   }
 
-  const services =
-    params.target.kind === "server"
+  let services =
+    // Source 托管连接（SSH/WSL/Docker）与 server 直连一样：远端已经是完整 Quin Work server，
+    // 没有可供本机直接使用的 backend 通道，附件转交由 capabilities 的 factory 走 file transfer。
+    params.target.kind === "server" || managedProfile
       ? createServerRemoteWorkspaceServiceCollection({
           clientConfigService,
           connectionServices: connection.services,
@@ -1751,7 +1909,6 @@ async function createWindowRemoteConnectionHandle(params: {
   }
 
   peerServices = services;
-  let disposed = false;
   const remoteMediaPreviewFactory =
     params.target.kind === "server" || !remoteMediaRangePreviewEnabled
       ? undefined
@@ -1767,18 +1924,80 @@ async function createWindowRemoteConnectionHandle(params: {
             scope,
             requestLimiter: hostRemoteMediaRequestLimiter,
           });
+  const resolvedSourceServerId =
+    "serverInfo" in connection ? connection.serverInfo.serverId : undefined;
   return {
-    services,
-    capabilities:
-      "backend" in connection
+    // Source 重连会换代 services，registry 必须每次都读到当前值而不是创建时的快照。
+    get services() {
+      return services;
+    },
+    capabilities: {
+      // backend 通道只属于本机直连的 SSH/WSL/Docker 旧路径；Source 托管连接改由 file transfer 承载。
+      ...("backend" in connection ? { browserRecordingUploader: connection.backend } : {}),
+      ...(remoteMediaPreviewFactory ? { remoteMediaPreviewFactory } : {}),
+      // Source 连接由 manager 持有物理连接，handle 只是 lease；带 sourceServerId 才能被
+      // 数据同步与项目归属引用，persistentSourceConnection 让 registry 不做"关闭即拆链"。
+      ...(resolvedSourceServerId ? { sourceServerId: resolvedSourceServerId } : {}),
+      persistentSourceConnection: true,
+      physicalOwner: () => connection.services,
+      ...(managedProfile
         ? {
-            browserRecordingUploader: connection.backend,
-            ...(remoteMediaPreviewFactory ? { remoteMediaPreviewFactory } : {}),
+            profileId: managedProfile.profileId,
+            promptAttachmentTransferFactory: (
+              _scope: Extract<WindowHostAttachmentScope, { kind: "remote" }>,
+            ) => {
+              const manager = getSourceServerConnectionManager();
+              if (!manager || !resolvedSourceServerId)
+                throw new Error("Source Server is unavailable");
+              return createRemotePromptAttachmentTransferService(
+                manager.getFileTransfer(resolvedSourceServerId),
+                {
+                  onJanitorError: (error) =>
+                    logger.warn("remote attachment janitor failed", error),
+                },
+              );
+            },
           }
-        : {},
+        : {}),
+      ...(managedProfile && sourceServerDirectory
+        ? {
+            // 打开工作区时把 workspace 历史与稳定身份写回设备目录，数据同步/项目归属依赖它。
+            bindWorkspaceIdentity: async (input) => {
+              input.signal?.throwIfAborted();
+              const currentRouteHint = buildRemoteWorkspaceIdentity(
+                input.workspacePath,
+                params.target,
+              );
+              const legacyRouteHint = await sourceServerDirectory!.resolveLegacyWorkspaceIdentity({
+                profileId: managedProfile!.profileId,
+                workspacePath: input.workspacePath,
+                fallback: input.legacyRouteHint ?? currentRouteHint,
+              });
+              input.signal?.throwIfAborted();
+              const workspaceIdentity = connection.services.sourceServerWorkspaceService;
+              if (!workspaceIdentity) throw new Error("source-server-workspace.service-unavailable");
+              await workspaceIdentity.resolveWorkspace({
+                workspacePath: input.workspacePath,
+                legacyRouteHint,
+              });
+            },
+            recordWorkspaceOpen: async (input) => {
+              await sourceServerDirectory!.recordWorkspaceOpen({
+                profileId: managedProfile!.profileId,
+                sourceServerId: resolvedSourceServerId!,
+                ...input,
+              });
+            },
+          }
+        : {}),
+    },
     onDidClose(listener) {
       closeListeners.add(listener);
       return { dispose: () => closeListeners.delete(listener) };
+    },
+    onDidReconnect(listener) {
+      reconnectListeners.add(listener);
+      return { dispose: () => reconnectListeners.delete(listener) };
     },
     async dispose() {
       if (disposed) {
@@ -1787,6 +2006,10 @@ async function createWindowRemoteConnectionHandle(params: {
       disposed = true;
       topicResourceRelay?.dispose();
       closeListeners.clear();
+      reconnectListeners.clear();
+      managerStateSubscription?.dispose();
+      managerConnectionInvalidatedSubscription?.dispose();
+      managerReconnectSubscription?.dispose();
       await disposeServiceResourcesAndWait(services);
       await disposeHostRemoteConnection(connection);
     },
@@ -2071,7 +2294,13 @@ function exposeServicesOnMessagePort(
       ),
     );
   }
-  services.exposeOnChannelServer(server, overrides);
+  // 手机 attachment 走显式 allowlist（fail-closed）；桌面 attachment 保持完整服务面。
+  exposeWindowHostAttachmentServices({
+    server,
+    services,
+    clientMode,
+    overrides,
+  });
   let disposed = false;
   let flowUpdateChain = Promise.resolve();
   const forwardFlowState = (state: "saturated" | "drained" | "closed") => {
@@ -2126,6 +2355,22 @@ const windowHostAttachmentRegistry = createWindowHostAttachmentRegistry<
         throw new Error("local services 尚未初始化");
       }
       return { services: activeServices, generation: 1 };
+    }
+    if (scope.kind === "source-settings") {
+      const manager = getSourceServerConnectionManager();
+      const connection = manager?.getOnlineConnection(scope.sourceServerId);
+      const registered = windowRemoteConnectionRegistry.getOnlineSource(scope.sourceServerId);
+      const configServices = connection?.services ?? registered?.services;
+      if (!configServices) {
+        throw new Error(`Source Server is offline: ${scope.sourceServerId}`);
+      }
+      return {
+        services: createSourceSettingsServiceCollection(configServices),
+        generation:
+          manager
+            ?.listStates()
+            .find((state) => state.sourceServerId === scope.sourceServerId)?.updatedAt ?? 1,
+      };
     }
     const session = windowRemoteConnectionRegistry.getSession(scope.remoteSessionId);
     if (!session) {
@@ -2197,6 +2442,19 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
           name: "remote-registry-dispose",
           run: () => windowRemoteConnectionRegistry.dispose(),
           timeoutMs: 6_000,
+        },
+        {
+          name: "source-server-manager-dispose",
+          run: async () => {
+            sourceServerConnectionManager?.dispose();
+            sourceServerManagementService?.dispose();
+            sourceSettingsStateSubscription?.dispose();
+            sourceServerConnectionManager = null;
+            sourceServerManagementService = null;
+            sourceSettingsStateSubscription = null;
+            sourceServerDirectory = null;
+          },
+          timeoutMs: 2_000,
         },
         ...(servicesToDispose
           ? [
@@ -2948,6 +3206,73 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             return initializedServices;
           },
         });
+        // R3：Source Server 设备目录与连接管理。目录/管理器与设置实例同源，跨 attachment 共享。
+        sourceServerDirectory = new SourceServerDirectory({
+          settingService: services.get(ISettingService),
+          credentialService: services.get(ICredentialService),
+          // host 域无 debug 日志通道；按 debug 语义仅在非生产输出，生产 no-op 防止刷盘。
+          logDebug: (message) => {
+            if (process.env.NODE_ENV !== "production") logger.info(message);
+          },
+          logWarn: (message) => logger.warn(message),
+        });
+        // release resolver 必须同时供启动恢复与 profile 连接使用：只传给 updateSource 会让
+        // development-content-addressed 的同版本校验拿不到本地 archive，必然误报 unavailable。
+        const resolveSourceServerRelease = async (
+          probe: Parameters<typeof resolveSourceServerReleaseAsset>[0],
+          target: Parameters<typeof resolveSourceServerReleaseAsset>[2],
+          options?: { metadataOnly?: boolean },
+        ) =>
+          await resolveSourceServerReleaseAsset(
+            probe,
+            msg.remoteAssets ?? {},
+            target,
+            { fetch: hostApiNetworkTransport.fetch },
+            options,
+          );
+        sourceServerConnectionManager = new SourceServerConnectionManager({
+          directory: sourceServerDirectory,
+          logWarn: (message, error) => logger.warn(message, error),
+          sourceServerArtifactPolicy,
+          resolveRelease: resolveSourceServerRelease,
+        });
+        sourceServerManagementService = createSourceServerManagementService({
+          directory: sourceServerDirectory,
+          manager: sourceServerConnectionManager,
+          resolveRelease: resolveSourceServerRelease,
+          onDirectorySnapshot: (snapshot) => {
+            sourceServerDisplayNameById.clear();
+            for (const server of snapshot.servers) {
+              sourceServerDisplayNameById.set(server.sourceServerId, server.displayName);
+            }
+          },
+        });
+        // 设备一旦离开 online 世代，旧配置 attachment 可能仍持有已被 dispose 的连接，必须回收。
+        sourceSettingsStateSubscription = sourceServerConnectionManager.onDidChangeState(
+          (state) => {
+            if (state.sourceServerId && shouldDetachSourceSettingsAttachment(state.state)) {
+              windowHostAttachmentRegistry.detachSourceSettingsAttachments(state.sourceServerId);
+            }
+          },
+        );
+        services.register(ISourceServerManagementService, sourceServerManagementService);
+        // 数据同步页的「设备同步状态」只属于本机 Host：不进入远程 workspace RPC 合同、
+        // source-settings 服务集合，也不在手机 attachment 白名单中。
+        services.register(
+          IDeviceSyncStateService,
+          createDeviceSyncStateService({
+            filePath: join(getAppConfigDir(), "data-sync-state.json"),
+          }),
+        );
+        // 设备配置下发进度：仅本机 Host 提供；未接 Host 消息分发时分发端不会写入，
+        // 数据同步页据此显示「未知」而不是报错。
+        const hostProviderProvisioningStatus = createHostProviderProvisioningStatus((message) =>
+          logger.warn(message),
+        );
+        services.register(
+          IProviderProvisioningStatusService,
+          hostProviderProvisioningStatus.service,
+        );
         const quinTaskService = services.getOptional(IQuinTaskService);
         if (quinTaskService) {
           const reportingQuinTaskService = createReportingRemoteQuinTaskService(quinTaskService, {

@@ -223,6 +223,8 @@ export class NodeSkillAdapter implements SkillPort {
       description,
       whenToUse: parseScalar(parsed.values.when_to_use),
       ...pluginAlias,
+      // 附加目录的 skill 用 `ns/name` 限定，避免与主目录同名技能互相遮蔽。
+      ...(root.namespace ? { qualifiedName: `${root.namespace}/${name}` } : {}),
       path,
       directory: dirname(path),
       rootPath: root.path,

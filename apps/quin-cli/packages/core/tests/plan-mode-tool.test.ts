@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   SessionEventType,
@@ -144,8 +145,11 @@ describe("plan mode tools", () => {
     });
     expect(result.modelContent).toContain("User has approved your plan");
     expect(result.modelContent).toContain("## Approved Plan");
+    // 落盘路径由 resolveApprovedPlanFilePath 用 path.join 拼出，分隔符随平台，故用 join 构造键。
     expect(
-      fileSystemPort.files["/workspace/project/.quin/plans/plan-sess_exit-plan-mode.md"],
+      fileSystemPort.files[
+        join("/workspace/project", ".quin", "plans", "plan-sess_exit-plan-mode.md")
+      ],
     ).toBe("\n  1. Update the service boundary\n2. Add tests\n\n");
     expect(mode).toBe("build");
     expect(prePlanMode).toBeUndefined();

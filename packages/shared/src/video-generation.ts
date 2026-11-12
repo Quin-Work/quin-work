@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { parseBase64DataEntries } from "./generation-payload.js";
-import { mediaUsageSchema } from "./media-usage.js";
+import { mediaGenerationRoutingSchema, mediaUsageSchema } from "./media-usage.js";
 
 /**
  * `generate_video` 的契约与 provider 载荷映射（PRD-Quin-Work.md FR-15.3 / FR-15.6）。
@@ -209,9 +209,32 @@ export const generateVideoOutputSchema = z
     videos: z.array(generatedVideoArtifactSchema).min(1),
     /** 用量（FR-10.12）：视频按秒。**时长未知时整项缺席**，不写 0。 */
     usage: mediaUsageSchema.optional(),
+    /** 降级标注（FR-10.8）：只在真降级时出现。 */
+    routing: mediaGenerationRoutingSchema.optional(),
   })
   .strict();
 export type GenerateVideoOutput = z.infer<typeof generateVideoOutputSchema>;
+
+/**
+ * 后台形态（FR-15.6）：只交出任务句柄，出片在后台继续。
+ * 工具**两种形态都会返回**，所以运行期输出 schema 必须是两者的联合。
+ */
+export const generateVideoBackgroundedOutputSchema = z
+  .object({
+    backgroundTaskId: z.string().trim().min(1),
+    /** 给模型看的那段"别等、怎么查进度"的话。 */
+    response: z.string().min(1),
+    status: z.literal("backgrounded"),
+  })
+  .strict();
+
+export const generateVideoRuntimeOutputSchema = z.union([
+  generateVideoOutputSchema,
+  generateVideoBackgroundedOutputSchema,
+]);
+export type GenerateVideoBackgroundedOutput = z.infer<
+  typeof generateVideoBackgroundedOutputSchema
+>;
 
 /** 工具声明里用到的边界值；执行器与权限系统读同一份。 */
 export const GENERATE_VIDEO_TOOL_LIMITS = {

@@ -183,6 +183,8 @@ export const TID_TERMINAL = "terminal";
 export const TID_SSH_CONNECT_TRIGGER = "ssh-connect-trigger";
 /** SSH 连接弹窗容器 */
 export const TID_SSH_DIALOG = "ssh-dialog";
+/** SSH config 导入入口 */
+export const TID_SSH_CONFIG_IMPORT = "remote-ssh-config-import";
 /** 远程连接方式切换到 SSH */
 export const TID_REMOTE_KIND_SSH = "remote-kind-ssh";
 /** 远程连接方式切换到 Server */
@@ -903,3 +905,15 @@ export const TID_V4_PROMPT_POLISH_BUTTON = "v4-prompt-polish-button";
 export const TID_V4_PROMPT_POLISH_ICON = "v4-prompt-polish-icon";
 export const TID_V4_PROMPT_POLISH_RESET_ICON = "v4-prompt-polish-reset-icon";
 export const TID_V4_PROMPT_POLISH_CANCEL_BUTTON = "v4-prompt-polish-cancel-button";
+
+// 设置页「个性化」用户指令编辑器的测试标识。
+export const TID_SETTINGS_PERSONALIZATION_EDITOR = "settings-personalization-editor";
+export const TID_SETTINGS_PERSONALIZATION_SAVE = "settings-personalization-save";
+export const TID_SETTINGS_PERSONALIZATION_CANCEL = "settings-personalization-cancel";
+export const TID_SETTINGS_PERSONALIZATION_SIZE_HINT = "settings-personalization-size-hint";
+
+/** SSH config 别名快捷项 */
+export const TID_SSH_CONFIG_ALIAS_CHIP = "remote-ssh-config-alias-chip";
+
+/** 新建连接预览区 */
+export const TID_REMOTE_NEW_CONNECTION_PREVIEW = "remote-new-connection-preview";

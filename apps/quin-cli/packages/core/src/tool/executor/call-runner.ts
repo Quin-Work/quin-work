@@ -144,11 +144,10 @@ async function executeToolCallImpl(
         },
       ),
     );
-    if (emptyToolName) {
-      // 空名在 admission 阶段停止会让模型永远收不到配对结果。复用
-      // registry-miss 生命周期，但 provider 内容严格保留模型返回的原始空白名称。
-      result.modelContent = `<tool_use_error>Error: No such tool available: ${toolCall.name}</tool_use_error>`;
-    }
+    // 空名在 admission 阶段停止会让模型永远收不到配对结果。复用
+    // registry-miss 生命周期，provider 内容严格保留模型返回的原始名称（含空白名称）。
+    // 非空的未知工具名只发 `Tool not found: X` 时没有 tool_use_error 包装。
+    result.modelContent = `<tool_use_error>Error: No such tool available: ${toolCall.name}</tool_use_error>`;
     // registry miss 发生在 handler/ToolCallStarted 之前；旧代码只把失败
     // 返回给 provider，没有发布 ToolCallError，V4 tool row 因而永久停在 inputStreaming。
     await emitToolCallError(deps, toolCall.id, traceContext, turnId, result.error);
@@ -410,6 +409,7 @@ async function executeToolCallImpl(
         toolCallId: canonicalToolCall.id,
         toolSearch: options?.toolSearch,
         automationTurn: options?.automationTurn,
+        automationId: options?.automationId,
         offPeakTurn: options?.offPeakTurn,
         traceContext,
         traceId,

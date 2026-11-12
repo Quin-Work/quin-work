@@ -12,6 +12,7 @@ const workspace = {
 describe("ModelIO runtime preferences", () => {
   it("applies full retention to resident apps and caches it for future apps", async () => {
     const setModelIoFullRetentionEnabled = vi.fn();
+    const setModelIoPersistEnabled = vi.fn();
     const context = {
       appRuntimePreferences: {
         askUserQuestionAutoResolutionEnabled: true,
@@ -22,7 +23,10 @@ describe("ModelIO runtime preferences", () => {
         [
           "sess_model_io",
           {
-            app: createFakeApp(undefined, { setModelIoFullRetentionEnabled }),
+            app: createFakeApp(undefined, {
+              setModelIoFullRetentionEnabled,
+              setModelIoPersistEnabled,
+            }),
           },
         ],
       ]),
@@ -35,12 +39,15 @@ describe("ModelIO runtime preferences", () => {
       }),
     );
 
+    // 总开关 persistEnabled 缺省继承 fullRetentionEnabled；命中计入 updatedSessionCount。
     expect(result).toEqual({
       workspace,
+      persistEnabled: true,
       fullRetentionEnabled: true,
       updatedSessionCount: 1,
     });
     expect(context.appRuntimePreferences.modelIoFullRetentionEnabled).toBe(true);
+    expect(setModelIoPersistEnabled).toHaveBeenCalledWith(true);
     expect(setModelIoFullRetentionEnabled).toHaveBeenCalledWith(true);
   });
 });

@@ -1,4 +1,10 @@
 /* eslint-disable max-lines -- Web 远程控制 manager 承担外部 relay app payload 路由与 workspace bridge 编排。 */
+import {
+  createMobileLogPullCoordinator,
+  type MobileLogPullCoordinator,
+} from "./web-remote-relay/mobileLogPull.js";
+import type { MobileLogSink } from "./web-remote-relay/mobileLogSink.js";
+import type { WebRemoteControlMobileLogPayload } from "@quin/shared";
 import type { MessagePortMain, UtilityProcess as ElectronUtilityProcess } from "electron";
 import { randomUUID } from "node:crypto";
 import { MessagePortProtocol, type MessagePortLike, type MessagePortPayload } from "@quin/rpc";
@@ -164,6 +170,10 @@ interface WebRemoteControlManagerDependencies {
   createDeviceTransport?: (
     options: WebRemoteControlDeviceTransportOptions,
   ) => WebRemoteControlDeviceTransportLike;
+  /** 手机日志持久化出口；缺席时只丢弃日志，不影响远程控制主链路。 */
+  mobileLogSink?: MobileLogSink;
+  /** 手机日志分段拉取的超时；缺席用协调器默认值。 */
+  mobileLogPullShardTimeoutMs?: number;
 }
 
 // Bugfix: 外部 relay 首次鉴权会受边缘层冷启动和网络抖动影响，实测可能略超 15s。
@@ -278,6 +288,9 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
   const runtimes = new Map<number, WindowControlRuntime>();
   const startAuthorizations = new Map<string, WebRemoteControlStartAuthorization>();
   const availableWorkspacesByWindowId = new Map<number, WebRemoteControlWorkspaceTarget[]>();
+  const mobileLogPulls: MobileLogPullCoordinator = createMobileLogPullCoordinator({
+    shardTimeoutMs: dependencies.mobileLogPullShardTimeoutMs,
+  });
 
 
   const availableTasksByWindowId = new Map<number, WebRemoteControlTaskTarget[]>();
@@ -757,13 +770,16 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
           workspace.kind,
           workspace.connectionState ?? "connected",
           workspace.remoteSessionId ?? "",
+          // 草稿项目归属参与快照去重：归属变化必须把新快照推给手机，
+          // 否则手机「新建任务」会带着过期归属进入草稿。
+          workspace.projectId === null ? "__unclassified__" : (workspace.projectId ?? ""),
           // Bugfix：连接状态不只包含枚举值；同一 disconnected 状态下错误原因也会变化，
           // 手机 workspace card 直接展示 lastConnectionError，必须触发新快照。
           workspace.lastConnectionError ?? "",
         ]);
       })
       .sort();
-    const taskSignatureEntries = result.tasks
+    const taskSignatureEntries = (result.tasks ?? [])
       .map((task) => {
         const workspaceKey = resolveWebRemoteControlWorkspaceKey(task);
         return JSON.stringify([
@@ -1082,6 +1098,46 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       hiddenDurationMs: payload.hiddenDurationMs,
       timestamp: payload.timestamp,
     });
+  }
+
+  function resolveMobileLogDeviceLabel(runtime: WindowControlRuntime): string {
+    const info = runtime.mobileDeviceInfo;
+    return info ? [info.name, info.platform].filter(Boolean).join("-") : "";
+  }
+
+  function appendMobileLog(
+    runtime: WindowControlRuntime,
+    payload: WebRemoteControlMobileLogPayload,
+  ): void {
+    if (!dependencies.mobileLogSink) return;
+    const info = runtime.mobileDeviceInfo;
+    dependencies.mobileLogSink.append(
+      {
+        deviceKey: payload.device?.id ?? (resolveMobileLogDeviceLabel(runtime) || "unknown-device"),
+        sessionKey: payload.sessionId ?? runtime.deviceSid,
+        header: {
+          device:
+            payload.device ??
+            (info
+              ? { name: info.name, platform: info.platform, appVersion: info.version }
+              : undefined),
+          mobileSessionId: payload.sessionId,
+          desktopSession: runtime.deviceSid,
+          windowId: runtime.windowId,
+        },
+      },
+      payload.events,
+    );
+  }
+
+  function findMobileLogPullRuntime(
+    windowId: number | undefined,
+  ): WindowControlRuntime | undefined {
+    const isPaired = (runtime: WindowControlRuntime | undefined) =>
+      runtime?.transportState === "paired" && runtime.mobileConnected;
+    const preferred = windowId === undefined ? undefined : runtimes.get(windowId);
+    if (isPaired(preferred)) return preferred;
+    return [...runtimes.values()].find((runtime) => isPaired(runtime));
   }
 
   function routePayload(runtime: WindowControlRuntime, payload: WebRemoteControlAppPayload): void {

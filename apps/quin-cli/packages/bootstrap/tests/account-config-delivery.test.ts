@@ -23,7 +23,7 @@ afterEach(async () => {
 
 async function startRuntime() {
   const directory = await mkdtemp(join(tmpdir(), "account-delivery-"));
-  cleanups.push(() => rm(directory, { recursive: true, force: true }));
+  cleanups.push(() => rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const started = await startProcessProviderRegistryRuntime({
     [QUIN_BUILTIN_PROVIDER_CONFIG_FILE_ENV]: fileURLToPath(
       new URL("../../../../../config/provider/quin-builtin.json", import.meta.url),

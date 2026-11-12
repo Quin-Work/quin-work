@@ -1,9 +1,19 @@
 import { PROVIDER_MODEL_SELECTION_MIGRATION_SQL } from "./migrations/0020-provider-model-selection.js";
+import {
+  applySessionSoftDelete,
+  SESSION_SOFT_DELETE_MIGRATION_SQL,
+} from "./migrations/0025-session-soft-delete.js";
 
 export interface SqliteMigration {
   appVersion: string;
   id: string;
+  /** 冻结 SQL：既用于 checksum，也是缺省执行体。 */
   sql: string;
+  /**
+   * 需要条件执行的迁移（例如「列不存在才 ALTER」）用这个覆盖 SQL 执行；
+   * checksum 仍取 `sql`，保证账本稳定。
+   */
+  apply?: (db: { exec(sql: string): unknown; prepare(sql: string): { all(): unknown[] } }) => void;
 }
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
@@ -934,6 +944,12 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
     appVersion: "0.16.9",
     id: "0024_model_usage_cost",
     sql: MODEL_USAGE_COST_MIGRATION_SQL,
+  },
+  {
+    appVersion: "1.0.0",
+    id: "0025_session_soft_delete",
+    sql: SESSION_SOFT_DELETE_MIGRATION_SQL,
+    apply: applySessionSoftDelete,
   },
 ];
 import { OFFICIAL_GLM_SELECTION_MIGRATION_SQL } from "./migrations/0021-official-glm-selection.js";

@@ -155,6 +155,10 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, "../..", "");
   const repoRoot = resolve(__dirname, "../..");
   const quinEnv = resolveQuinEnv(env.QUIN_ENV);
+  // dev renderer 端口：默认 5174（scripts/dev.mjs 按这个号轮询）。5174 被其它项目占用时，
+  // 用 QUIN_DEV_RENDERER_PORT 换一个，dev.mjs 会读同一个变量，不需要两边各改一处。
+  const devRendererPort =
+    Number.parseInt(process.env.QUIN_DEV_RENDERER_PORT ?? "", 10) || 5174;
   // 安装包身份与后端环境分轴；renderer 用它决定是否展示更新入口。
   const quinProductFlavor = resolveDesktopProductFlavor({
     ...process.env,
@@ -201,7 +205,8 @@ export default defineConfig(({ mode }) => {
     // host 显式绑定 IPv4 回环：hosts 缺失/异常的机器上 `localhost` 可能被解析成 ::1
     // 甚至直接 DNS 失败（ERR_NAME_NOT_RESOLVED），Electron 加载 `http://localhost:5174`
     // 会黑屏。127.0.0.1 恒定可达，与 dev.mjs 的探测顺序（127.0.0.1 优先）配套。
-    server: { host: "127.0.0.1", port: 5174, strictPort: true },
+    // 注意：这里曾与下方 `server` 键重复，JS 对象字面量后者覆盖前者，导致 host 从未生效；
+    // 现在只有下面一处 server 配置。
     define: {
       __QUIN_VERSION__: JSON.stringify(buildMetadata.appVersion),
       __QUIN_COMMIT__: JSON.stringify(buildMetadata.buildCommitId),
@@ -223,9 +228,10 @@ export default defineConfig(({ mode }) => {
     // Electron 用 file:// 协议加载页面，资源路径必须是相对路径，否则会 ERR_FILE_NOT_FOUND
     base: "./",
     server: {
-      // dev.mjs 写死轮询 5174（127.0.0.1 优先）——端口必须钉死；被占时报错
-      // （strictPort）而不是静默漂移到别的端口让 Electron 永远等不到。
-      port: 5174,
+      host: "127.0.0.1",
+      // dev.mjs 轮询同一个端口号（读 QUIN_DEV_RENDERER_PORT，默认 5174）——端口必须钉死；
+      // 被占时报错（strictPort）而不是静默漂移到别的端口让 Electron 永远等不到。
+      port: devRendererPort,
       strictPort: true,
       proxy: {
         // dev 模式下 renderer 运行在本 Vite origin（http://localhost:<port>），

@@ -24,6 +24,8 @@ export interface SessionRow {
   time_title_updated: number | null;
   time_compacting: number | null;
   time_archived: number | null;
+  /** 软删除时间；与归档不同，已删会话在归属校验里必须当成不存在。 */
+  time_deleted: number | null;
 }
 
 export interface MessageRow {

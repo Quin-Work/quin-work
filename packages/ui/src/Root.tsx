@@ -16,6 +16,7 @@ import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { Button } from "@/components/ui/button.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
+import { useComposerClientNamespace } from "@/hooks/composerClientNamespace.js";
 import {
   useDynamicWorkflowAvailabilityLoader,
   useDynamicWorkflowUserModeSync,
@@ -27,6 +28,7 @@ import { useWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { SSHDialog } from "@/SSHDialog.js";
 import { SettingsPage } from "@/SettingsPage.js";
+import { useRemoteConnectionDialogStore } from "@/store/remoteConnectionDialogStore.js";
 import { CodingPlanUpgradeDialogProvider } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { RewardsProvider } from "@/rewards/RewardsProvider.js";
 import { WelcomeScreen, type LoginCompleteReason } from "@/WelcomeScreen.js";
@@ -47,6 +49,10 @@ import { TabStoreProvider, useTabStore, useTabStoreApi } from "@/store/TabStoreP
 import { isSettingsTab, isWorkspaceTab, type WorkspaceTabState } from "@/store/tabStore.js";
 import { logger } from "@/logger.js";
 import { RootShell } from "@/root/RootShell.js";
+import {
+  restoreComposerDraftProjectIntent,
+  restoreComposerDraftProjectIntentFromProjectTree,
+} from "@/root/composerDraftIntent.js";
 import { RootWorkspaceContent } from "@/root/RootWorkspaceContent.js";
 import { resolveRootWorkspaceShellTarget } from "@/root/rootWorkspaceShellTarget.js";
 import { OccupationOnboarding } from "@/onboarding/OccupationOnboarding.js";
@@ -238,7 +244,10 @@ export function Root(props: RootProps) {
          * 大会话消息动作里会出现大量 tooltip。Provider 如果跟随每个 tooltip 实例创建，
          * React 点击切换任务时会同步构造数量级相同的 Radix 上下文树；根层共享一次即可保留零延迟配置。
          */}
-        <ServiceProvider services={props.services}>
+        <ServiceProvider
+          services={props.services}
+          composerClientNamespace={props.composerClientNamespace}
+        >
           {/* 动作前确认弹框（FR-7.7）：必须挂在 ServiceProvider **内**——
               它要读 broadcastService 与 cuaActionConfirmationService，挂在外面会在启动时直接抛错
               （真机踩过：Web 端整屏变成错误边界）。 */}
@@ -285,6 +294,7 @@ function RootInner({
   initialWorkspaceIdentity,
   initialWorkspacePurpose,
   initialTaskId,
+  initialDraftProjectId,
   isDesktop,
   isMacDesktop,
   isWindowsDesktop,
@@ -315,6 +325,7 @@ function RootInner({
   useDynamicWorkflowAvailabilityLoader(services.localFeatureConfigService);
 
   const { intl, locale } = useQuinIntl();
+  const composerClientNamespace = useComposerClientNamespace();
   const theme = useQuinStore((state) => state.theme);
   const user = useQuinStore((state) => state.user);
   const isRestoringOAuthSession = useQuinStore((state) => state.isRestoringOAuthSession);
@@ -369,6 +380,15 @@ function RootInner({
     [services.modelSelectionService],
   );
   const [remoteConnectionDialogOpen, setRemoteConnectionDialogOpen] = useState(false);
+  // 设置页的新建连接入口经 store 触发，不依赖 props 链。
+  const remoteConnectionOpenRequest = useRemoteConnectionDialogStore((state) => state.openRequest);
+  const remoteConnectionCompletion = useRemoteConnectionDialogStore((state) => state.completion);
+  const remoteConnectionPreferredProfileId = useRemoteConnectionDialogStore(
+    (state) => state.preferredProfileId,
+  );
+  useEffect(() => {
+    if (remoteConnectionOpenRequest > 0) setRemoteConnectionDialogOpen(true);
+  }, [remoteConnectionOpenRequest]);
   const [remoteConnectionOpenPreference, setRemoteConnectionOpenPreference] =
     useState<RemoteConnectionOpenPreference | null>(null);
   const [directoryBrowserOpen, setDirectoryBrowserOpen] = useState(false);
@@ -770,13 +790,88 @@ function RootInner({
     setWorkspaceActionError(null);
   }, [activeWorkspacePath, setWorkspaceActionError]);
 
+  /**
+   * 冷恢复补归属：桌面刷新走历史 tab 恢复，不经过 initialWorkspace 入口。
+   * 恢复出来的草稿如果还没拿到项目归属，先从持久化导航作用域补；
+   * 作用域里没有记录（换设备 / 清过存储 / 旧版本从未写过）时，退回按 Host 项目树反解
+   * ——工作区是某个项目的根就算它的成员，且只认唯一命中。
+   * 补在打开首屏门禁之前，Composer 才不会按“未归类”范围去读草稿/预热。
+   */
+  const restoreDraftProjectIntents = useCallback(async () => {
+    const unresolved: { workspacePath: string; workspaceIdentity?: string }[] = [];
+    for (const tab of tabStoreApi.getState().tabs) {
+      if (!isWorkspaceTab(tab)) continue;
+      const restored = restoreComposerDraftProjectIntent({
+        workspacePath: tab.workspacePath,
+        ...(tab.workspaceIdentity ? { workspaceIdentity: tab.workspaceIdentity } : {}),
+        clientNamespace: composerClientNamespace,
+      });
+      if (restored) {
+        logger.info("[Root] 已恢复新建草稿归属", {
+          workspacePath: tab.workspacePath,
+          workspaceIdentity: tab.workspaceIdentity,
+          projectId: restored.projectId,
+        });
+        continue;
+      }
+      unresolved.push({
+        workspacePath: tab.workspacePath,
+        ...(tab.workspaceIdentity ? { workspaceIdentity: tab.workspaceIdentity } : {}),
+      });
+    }
+    if (unresolved.length === 0) return;
+    const projectService = services.projectService;
+    if (!projectService) return;
+    let tree: Awaited<ReturnType<typeof projectService.readTree>>;
+    try {
+      tree = await projectService.readTree({ includeDeleted: false });
+    } catch (error) {
+      // 项目树读不到不该拦住首屏：草稿保持未归类，用户仍可从项目行新建。
+      logger.warn("[Root] 读取项目树失败，草稿归属保持未归类", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    for (const tab of unresolved) {
+      const restored = restoreComposerDraftProjectIntentFromProjectTree({
+        ...tab,
+        clientNamespace: composerClientNamespace,
+        tree,
+      });
+      if (!restored) continue;
+      logger.info("[Root] 已按项目树反解新建草稿归属", {
+        workspacePath: tab.workspacePath,
+        workspaceIdentity: tab.workspaceIdentity,
+        projectId: restored.projectId,
+      });
+    }
+  }, [composerClientNamespace, services.projectService, tabStoreApi]);
+
+  const restorePersistedSessionWithDraftIntents = useCallback(
+    async (...args: Parameters<typeof restorePersistedSession>) => {
+      const restored = await restorePersistedSession(...args);
+      await restoreDraftProjectIntents();
+      if (!restored.deferredRestore) {
+        return restored;
+      }
+      return {
+        ...restored,
+        deferredRestore: () => {
+          restored.deferredRestore?.();
+          void restoreDraftProjectIntents();
+        },
+      };
+    },
+    [restoreDraftProjectIntents, restorePersistedSession],
+  );
+
   const { isRestoring, hasCompletedInitialRestore, hasCompletedFullRestore } = useTabPersistence({
     settingService: supportsSettings ? services.settingService : undefined,
     // 首次安装未连接账号时，provider 登录入口判定会晚于 workspace 恢复。
     // 如果这里先恢复 workspace，ChatView mount 会触发草稿 session 预热并在登录页背后报错。
     restoreSession: restoreSession && canRestoreWorkspaceSession,
     persistSession: restoreSession && canRestoreWorkspaceSession,
-    restorePersistedSession,
+    restorePersistedSession: restorePersistedSessionWithDraftIntents,
     buildPersistPatch: buildPersistedTabPatch,
   });
 
@@ -817,6 +912,7 @@ function RootInner({
     initialWorkspaceIdentity,
     initialWorkspacePurpose,
     initialTaskId,
+    initialDraftProjectId,
     // 系统右键/Service 冷启动传入 initialWorkspacePath 时，必须先恢复历史 tabs，
     // 再把目标 workspace 合并并激活。否则先 addTab 会被 restoreTabs 整体替换掉；
     // 直接禁用 restoreSession 又会让其他 workspace 全部消失。
@@ -1085,7 +1181,9 @@ function RootInner({
 
   const remoteConnectionDialog = allowRemoteWorkspace ? (
     <SSHDialog
-      onConnect={handleConnectRemote}
+      onConnect={
+        handleConnectRemote as unknown as React.ComponentProps<typeof SSHDialog>["onConnect"]
+      }
       onSelectProject={handleSelectRemoteProject}
       onCancelSession={handleCancelRemoteProject}
       localWorkspacePath={localWorkspacePathForRemoteConnection}
@@ -1097,6 +1195,8 @@ function RootInner({
       onFlowRequestIdChange={setRemoteConnectionRequestId}
       preferredKind={remoteConnectionOpenPreference?.preferredKind}
       preferredWslDistro={remoteConnectionOpenPreference?.preferredWslDistro}
+      completion={remoteConnectionCompletion}
+      preferredProfileId={remoteConnectionPreferredProfileId}
       hideTriggerWhenClosed
     />
   ) : null;
@@ -1132,6 +1232,7 @@ function RootInner({
     isWebRemoteControl: Boolean(webRemoteControlWorkspaceSwitcher),
     captionWorkspacePath: activeWorkspacePath,
     onBack: activeWorkspacePath ? handleBackFromSettings : undefined,
+    onOpenRemoteWorkspace: () => setRemoteConnectionDialogOpen(true),
     onCreateTask: handleCreateTask,
     onOpenWorkspace: handleOpenWorkspace,
     allowOpenWorkspace,
@@ -1211,7 +1312,10 @@ function RootInner({
               variant="panel"
               className="h-full"
             >
-              <SettingsPage {...settingsLayerProps} />
+              <SettingsPage
+                {...settingsLayerProps}
+                onOpenRemoteWorkspace={() => setRemoteConnectionDialogOpen(true)}
+              />
             </ScopedErrorBoundary>
           ) : null
         ) : (

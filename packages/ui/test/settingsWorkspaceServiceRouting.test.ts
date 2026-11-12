@@ -87,13 +87,14 @@ describe("Settings target workspace service routing", () => {
       /useWorkspaceServicesResolution\(\s*activeWorkspacePath,\s*remoteSessionId,\s*activeWorkspaceIdentity,\s*remoteTarget,\s*\)/,
     );
     expect(source).toMatch(
-      /const \{ pluginManagementService, skillSyncService, skillsService \}\s*=\s*targetServiceResolution\.services;/,
+      /const \{ pluginManagementService, skillsService \}\s*=\s*targetServiceResolution\.services;/,
     );
     expect(source).toContain("if (!targetServiceResolution.rpcReady) return;");
     expect(source).toContain("open={importDialogOpen && targetServiceResolution.rpcReady}");
-    expect(source).toMatch(
-      /skillOpen=\{\s*remoteSkillSyncOpen && targetServiceResolution\.rpcReady\s*\}/,
-    );
+    // 同步入口已统一到 data-sync：技能页只按 Scope 目标打开数据同步弹窗。
+    expect(source).toContain("useSettingsDataSyncEntry({");
+    expect(source).toContain('category: "skills"');
+    expect(source).toContain("{dataSync.dialog}");
     expect(source).toMatch(
       /!targetServiceResolution\.rpcReady\s*\?\s*\(\s*<PluginLoadingState[\s\S]*?id: "common\.connecting"/,
     );

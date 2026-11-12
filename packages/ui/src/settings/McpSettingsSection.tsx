@@ -70,22 +70,20 @@ import {
 } from "@/settings/SettingsResourceGroup.js";
 import { McpServersImportDialog } from "@/settings/ExternalAgentImportDialog.js";
 import {
-  RemoteSyncDialogs,
+  formatRemoteSyncTargetLabel,
+  useDataSyncEntrySourceServerId,
   shouldShowRemoteSyncActions,
-} from "@/settings/RemoteSyncActions.js";
+  useSettingsDataSyncEntry,
+} from "@/data-sync/index.js";
 import { useMcpStore } from "@/store/mcpStore.js";
 import { usePluginManagementStore } from "@/store/pluginManagementStore.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import {
-  useBaseWorkspaceServices,
-  useWorkspaceServices,
-} from "@/hooks/useWorkspaceServices.js";
+import { useWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 import { getPluginWorkspaceKey } from "@/settings/PluginScopeMenu.js";
 import { ExternalLink, Import, Plus, UploadCloud } from "lucide-react";
 import { SettingsSegmentedTabs } from "@/settings/SettingsSegmentedTabs.js";
-import { formatRemoteSkillSyncTarget } from "@/settings/RemoteSkillSyncDialog.js";
 import { selectPluginsForScope } from "@/settings/pluginCapabilityProjection.js";
 
 const DEFAULT_MCP_SOURCE: ServerScope = "quinagentmcp";
@@ -638,7 +636,6 @@ export function McpSettingsSection({
     remoteTarget,
   );
   const platform = usePlatform();
-  const baseServices = useBaseWorkspaceServices();
 
   const storedServers = useMcpStore((s) => s.servers);
   const storedStatusSnapshots = useMcpStore((s) => s.statusSnapshots);
@@ -713,7 +710,6 @@ export function McpSettingsSection({
     null,
   );
   const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [remoteMcpSyncOpen, setRemoteMcpSyncOpen] = useState(false);
   const query = searchQuery;
   const [editorMode, setEditorMode] = useState<McpEditorMode>("form");
   const [mcpConfigReadyWorkspaceKey, setMcpConfigReadyWorkspaceKey] =
@@ -1289,16 +1285,16 @@ export function McpSettingsSection({
     [query, scopedServers],
   );
   const connectedRemoteSyncTarget =
-    shouldShowRemoteSyncActions({
-      remoteSessionId,
-      remoteTarget,
-      clientMode: isWebRemoteControl
-        ? "web-remote-replayable"
-        : "desktop-continuous",
-      hasLocalSourceService: Boolean(baseServices.mcpSyncService),
-    }) && activeWorkspacePath
+    shouldShowRemoteSyncActions({ remoteSessionId, remoteTarget, isWebRemoteControl }) &&
+    activeWorkspacePath
       ? remoteTarget
       : null;
+  // 同步入口打开数据同步弹窗：设备取自当前 Scope 选中的远端 tab。
+  const dataSyncSourceServerId = useDataSyncEntrySourceServerId({
+    workspacePath: activeWorkspacePath ?? "",
+    workspaceIdentity: activeWorkspaceIdentity,
+    remoteTarget,
+  });
   const isRemoteSyncContext = Boolean(connectedRemoteSyncTarget);
   const pluginMcpServers = useMemo(() => {
     if (!shouldShowPluginMcpServersInMcpSettings(isRemoteSyncContext)) {
@@ -1373,11 +1369,30 @@ export function McpSettingsSection({
     onVisibleCountChange?.(filteredMcpCount);
   }, [filteredMcpCount, onVisibleCountChange]);
   const remoteMcpSyncTargetLabel = connectedRemoteSyncTarget
-    ? formatRemoteSkillSyncTarget(
-        connectedRemoteSyncTarget,
-        activeWorkspacePath ?? "",
-      )
+    ? formatRemoteSyncTargetLabel(connectedRemoteSyncTarget, activeWorkspacePath ?? "")
     : "";
+  // 设置页按当前 Scope 项目传本地↔远端映射：项目级 MCP 才能推送到对应目录。
+  const dataSync = useSettingsDataSyncEntry({
+    category: "mcp",
+    sourceServerId: dataSyncSourceServerId,
+    ...(localWorkspacePath && activeWorkspacePath
+      ? {
+          workspace: {
+            sourceWorkspacePath: localWorkspacePath,
+            targetWorkspacePath: activeWorkspacePath,
+          },
+        }
+      : {}),
+    onPushFinished: async () => {
+      const loaded = await loadMcpFromUserDirectory(
+        services.mcpSyncService,
+        activeWorkspaceIdentity,
+      );
+      if (loaded) {
+        await requestMcpServerStatusList();
+      }
+    },
+  });
 
   async function handleToggle(id: string, enabled: boolean) {
     await toggleServer(id, enabled);
@@ -1600,7 +1615,7 @@ export function McpSettingsSection({
 
   return (
     <div className="space-y-4">
-      {connectedRemoteSyncTarget ? (
+      {dataSync.visible ? (
         <div className="flex justify-end">
           <ControlHintTooltip
             title={intl.formatMessage({ id: "settings.mcp.remoteSync.open" })}
@@ -1609,10 +1624,11 @@ export function McpSettingsSection({
               type="button"
               variant="outline"
               size="icon-lg"
+              disabled={dataSync.disabled}
               aria-label={intl.formatMessage({
                 id: "settings.mcp.remoteSync.open",
               })}
-              onClick={() => setRemoteMcpSyncOpen(true)}
+              onClick={dataSync.open}
             >
               <UploadCloud className="size-3.5" aria-hidden="true" />
             </Button>
@@ -1755,30 +1771,7 @@ export function McpSettingsSection({
           );
         }}
       />
-      <RemoteSyncDialogs
-        canSyncSkills={false}
-        canSyncMcp={Boolean(connectedRemoteSyncTarget && activeWorkspacePath)}
-        skillOpen={false}
-        mcpOpen={remoteMcpSyncOpen}
-        onSkillOpenChange={() => {}}
-        onMcpOpenChange={setRemoteMcpSyncOpen}
-        localMcpSyncService={baseServices.mcpSyncService}
-        remoteMcpSyncService={services.mcpSyncService}
-        remoteTarget={connectedRemoteSyncTarget}
-        skillWorkspacePath=""
-        mcpWorkspacePath={activeWorkspacePath ?? ""}
-        mcpLocalWorkspacePath={localWorkspacePath}
-        onSkillsSynced={() => {}}
-        onMcpSynced={async () => {
-          const loaded = await loadMcpFromUserDirectory(
-            services.mcpSyncService,
-            activeWorkspaceIdentity,
-          );
-          if (loaded) {
-            await requestMcpServerStatusList();
-          }
-        }}
-      />
+      {dataSync.dialog}
     </div>
   );
 }

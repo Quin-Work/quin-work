@@ -49,11 +49,13 @@ describe("model-io media dataUrl redaction", () => {
       request: Promise.resolve({ body: options.providerBody }),
       response: Promise.resolve({ text: "ok" }),
     } as unknown as AiSdkStreamTextResult;
+    // FR-3.7：模型 I/O 落盘总开关默认关闭，这里必须显式打开才会真的写文件。
     await recordStreamTextDebug({
       attempt: 1,
       debugDir,
       isDev: options.isDev ?? false,
       modelIoFullRetentionEnabled: options.modelIoFullRetentionEnabled ?? false,
+      modelIoPersistEnabled: true,
       normalizedToolCalls: [],
       options: { messages: options.sdkMessages ?? [] } as unknown as AiSdkStreamTextOptions,
       recordModelIO: true,

@@ -1037,3 +1037,5 @@ export function createQuinAgentConnectionScope(
     },
   };
 }
+
+export { withTrustedConnection as withTrustedQuinAgentV4Connection };

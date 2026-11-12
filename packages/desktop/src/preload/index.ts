@@ -48,6 +48,7 @@ import type {
   EmbeddedBrowserSitePermissionUpdateRequest,
   EmbeddedBrowserSitePermissionResetRequest,
   EmbeddedBrowserSitePermissionsSnapshot,
+  FileApplicationTarget,
   Locale,
   OAuthStateRegistration,
   OpenInEditorOptions,
@@ -379,6 +380,15 @@ const quinBridge = {
       return () => ipcRenderer.removeListener(PlatformChannels.MobilePairingStatus, handler);
     },
   },
+  /** 为设备挂载 source-settings 服务集合（数据同步推送用） */
+  requestSourceSettingsAttachment: (sourceServerId: string) =>
+    ipcRenderer.invoke(PlatformChannels.RequestSourceSettingsAttachment, { sourceServerId }),
+  /** 订阅本窗口失焦（由 main 的 browser-window-blur 转发），返回 disposer */
+  onWindowBlur: (callback: () => void): (() => void) => {
+    const handler = () => callback();
+    ipcRenderer.on(PlatformChannels.WindowBlur, handler);
+    return () => ipcRenderer.removeListener(PlatformChannels.WindowBlur, handler);
+  },
   /** 系统剪贴板写入：走 main 的 clipboard 模块，避开 renderer 许可限制 */
   writeClipboardText: (text: string) =>
     ipcRenderer.invoke(PlatformChannels.WriteClipboardText, { text }),
@@ -636,6 +646,15 @@ const quinBridge = {
     ipcRenderer.on(PlatformChannels.BrowserViewCloseTab, handler);
     return () => ipcRenderer.removeListener(PlatformChannels.BrowserViewCloseTab, handler);
   },
+  /** 注册 guest 内导航实为下载的回调，返回 disposer */
+  onBrowserViewDownloadStarted: (
+    callback: (payload: { webContentsId: number; urls: string[] }) => void,
+  ): (() => void) => {
+    const handler = (_event: unknown, payload: { webContentsId: number; urls: string[] }) =>
+      callback(payload);
+    ipcRenderer.on(PlatformChannels.BrowserViewDownloadStarted, handler);
+    return () => ipcRenderer.removeListener(PlatformChannels.BrowserViewDownloadStarted, handler);
+  },
   onBrowserViewSuspend: (
     callback: (payload: BrowserViewResidencyTransitionPayload) => void,
   ): (() => void) => {
@@ -830,6 +849,9 @@ const quinBridge = {
   /** 截取当前窗口，用于错误反馈携带现场画面 */
   captureWindowScreenshot: () => ipcRenderer.invoke(PlatformChannels.CaptureWindowScreenshot),
   // CDP-on-guest pivot：`<webview>` guest dom-ready 后上报 webContentsId 给 main attach。
+  // 可信宿主导航自己承载的 guest；本地 HTML 的目录授权与签名校验由 main 完成。
+  browserViewLoadUrl: (payload: { webContentsId: number; url: string }): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.BrowserViewLoadUrl, payload),
   browserViewAttachGuest: (payload: {
     key: string;
     webContentsId: number;
@@ -945,6 +967,10 @@ const quinBridge = {
   /** 获取已安装的编辑器/终端列表（含图标）；传入文件路径时追加匹配扩展名的阅读器 */
   getInstalledEditors: (filePath?: string) =>
     ipcRenderer.invoke(PlatformChannels.GetInstalledEditors, filePath),
+  getFileApplications: (target: FileApplicationTarget) =>
+    ipcRenderer.invoke(PlatformChannels.GetFileApplications, target),
+  openFileWithApplication: (applicationId: string, target: FileApplicationTarget) =>
+    ipcRenderer.invoke(PlatformChannels.OpenFileWithApplication, { applicationId, target }),
   getApplicationIcon: (request: string | ApplicationIconRequest) =>
     ipcRenderer.invoke(PlatformChannels.GetApplicationIcon, request),
   /** 用指定编辑器打开路径 */
@@ -1021,6 +1047,25 @@ ipcRenderer.on(
         [port],
       );
     }
+  },
+);
+
+// 数据同步：main 为某台设备挂上 source-settings 服务集合后，把 MessagePort 原样转进
+// renderer 的 window context，由 sourceSettingsServicePortBridge 建立服务连接。
+ipcRenderer.on(
+  InternalChannels.SourceSettingsServicePort,
+  (event, payload: { attachmentId?: string; sourceServerId?: string }) => {
+    const [port] = event.ports;
+    if (!port) return;
+    window.postMessage(
+      {
+        type: InternalChannels.SourceSettingsServicePort,
+        attachmentId: payload.attachmentId,
+        sourceServerId: payload.sourceServerId,
+      },
+      "*",
+      [port],
+    );
   },
 );
 

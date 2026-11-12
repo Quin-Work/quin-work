@@ -22,7 +22,12 @@ export function resolveDefaultOutputRootDir(processEnv: NodeJS.ProcessEnv = proc
 
 export function isExpectedChildStdinClosureError(error: Error): boolean {
   const code = (error as NodeJS.ErrnoException).code;
-  return code === "EPIPE" || code === "ERR_STREAM_DESTROYED";
+  // 子进程提前关闭 stdin 属于正常收尾，不能因此把成功的子进程判成 failed：
+  // - EPIPE：POSIX/管道对端已关闭；
+  // - EOF：Windows 上 libuv 把写失败的 errno 报成 EOF，语义等同于 EPIPE；
+  // - ERR_STREAM_DESTROYED：本地流已被销毁。
+  // EAGAIN 明确不算：它表示对端缓冲区暂满、连接仍在，写失败应当暴露出去。
+  return code === "EPIPE" || code === "EOF" || code === "ERR_STREAM_DESTROYED";
 }
 
 export function isBashMergedOutputRequest(request: ExecutionRequest): boolean {

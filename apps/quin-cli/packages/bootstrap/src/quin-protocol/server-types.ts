@@ -145,6 +145,11 @@ export interface QuinProtocolAgentServerContext {
   /** 进程退出期间，迟到的异步物化不能重新登记 session。 */
   assertServing?: () => void;
   deps: QuinProtocolAgentResolvedDependencies;
+  /**
+   * 允许按「持久化 directory」识别会话归属（旧 WSL / 规范化路径）。
+   * 只影响预检与列表的归属判定，不改写任何持久事实。
+   */
+  sessionDirectorySourceEnabled?: boolean;
   logger?: Logger;
   appRuntimePreferences: {
     askUserQuestionAutoResolutionEnabled: boolean;
@@ -173,6 +178,10 @@ export interface QuinProtocolAgentServerContext {
   // 单 CLI resident session 池。冷恢复入口经 waitForDeactivation 等待旧 app.close 收尾，
   // 协议请求则持有 operation lease，禁止异步 handler 与容量回收交错。
   sessionResidentPool?: SessionResidentPool;
+  /** 会话运行实例生命周期（懒建，见 session-residency 的 getSessionLifecycle）。 */
+  sessionLifecycle?: import("../session-lifecycle/index.js").SessionLifecycleController;
+  /** 创建中已占用的 sessionId；并发 create 不能物化同一个 runtime。 */
+  sessionCreationIds?: Set<string>;
   sessions: Map<string, QuinProtocolSessionRecord>;
   notify(notification: QuinProtocolNotification): void;
   requestClient<T>(
@@ -338,6 +347,13 @@ export function requireSession(
   sessionId: string,
   options: { deliveryKind?: QuinDeliveryKind; operation?: string } = {},
 ): QuinProtocolSessionRecord {
+  if (context.sessionLifecycle && !context.sessionLifecycle.isReady(sessionId)) {
+    throw new ProtocolRequestError(
+      quinProtocolErrorCodes.sessionUnavailable,
+      "Session runtime is not ready",
+      { code: "runtimeNotReady" },
+    );
+  }
   const record = context.sessions.get(sessionId);
   if (!record) {
     // 诊断：readSession 只读取活跃 runtime；记录缺失时要区分“冷会话尚未恢复”和“ID 已失效”，

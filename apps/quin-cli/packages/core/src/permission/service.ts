@@ -21,6 +21,7 @@ import {
   type SandboxDenialReason,
   type SandboxProfile,
   type ToolPermissionSpec,
+  type PermissionOptionsPolicy,
 } from "@quin/contracts";
 import { OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME } from "@quin/shared";
 import { resolvePlanModeTransitionPermission } from "./plan-mode-policy.js";
@@ -100,6 +101,11 @@ export interface PermissionDecisionResult {
    * allow 覆盖）靠这个结构化标记识别"不可抹掉的确认"，而不是去匹配 ruleId 字符串。
    */
   alwaysAsk?: boolean;
+  /**
+   * 审批选项受限：Plan 模式下这类 ask 不应提供「始终允许 / 完全访问」，
+   * 否则用户一次点击就把 Plan 的收紧永久放开。
+   */
+  optionsPolicy?: PermissionOptionsPolicy;
 }
 
 // -----------------------------------------------
@@ -252,8 +258,30 @@ export class PermissionService {
       );
     }
 
+    // CronPauseSelf 免确认：暂停目标只能来自 Host 准入注入的本轮 automationId，
+    // 模型改不了目标，且只影响当前任务自身的调度，不构成新的写入面。
+    if (
+      context.toolName === "CronPauseSelf" &&
+      capability.permissionName === "automation.pause" &&
+      capability.sideEffectScope === "workspace" &&
+      capability.riskLevel === "low" &&
+      !capability.destructive &&
+      !capability.needsApproval
+    ) {
+      return this.allow(
+        context,
+        capability,
+        "tool.automationPauseSelf.preapproved",
+        "The current automation run may pause only its own automation",
+      );
+    }
+
     if (planEnabled) {
-      return this.checkPlanMode(context, capability);
+      const planDecision = this.checkPlanMode(context, capability);
+      // undefined：Plan 不在这一层裁决，交回原模式继续判定（见 checkPlanMode 注释）。
+      if (planDecision) {
+        return planDecision;
+      }
     }
 
     if (this.matchesProjectRules(projectRules, "allow", context, capability, rulePolicy)) {
@@ -384,18 +412,30 @@ export class PermissionService {
   }
 
   private matchesRuleContent(subject: string, ruleContent: string): boolean {
-    if (ruleContent.endsWith(":*")) {
-      const prefix = ruleContent.slice(0, -2);
+    // Windows 下 join()/dirname() 产出反斜杠，而规则通常按正斜杠书写（<dir>/blocked/*）。
+    // 不归一化会让 deny 规则匹配不到，等于把用户写的拒绝规则静默放行。
+    // 两侧同时归一，保证 wildcard 正则与 subject 处于同一形态。
+    const comparableSubject = this.normalizeRuleComparable(subject);
+    const comparableRule = this.normalizeRuleComparable(ruleContent);
+
+    if (comparableRule.endsWith(":*")) {
+      const prefix = comparableRule.slice(0, -2);
       return (
-        subject === prefix || subject.startsWith(`${prefix} `) || subject.startsWith(`${prefix}\t`)
+        comparableSubject === prefix ||
+        comparableSubject.startsWith(`${prefix} `) ||
+        comparableSubject.startsWith(`${prefix}\t`)
       );
     }
 
-    if (ruleContent.includes("*")) {
-      return wildcardToRegExp(ruleContent).test(subject);
+    if (comparableRule.includes("*")) {
+      return wildcardToRegExp(comparableRule).test(comparableSubject);
     }
 
-    return subject === ruleContent;
+    return comparableSubject === comparableRule;
+  }
+
+  private normalizeRuleComparable(value: string): string {
+    return process.platform === "win32" ? value.replaceAll("\\", "/") : value;
   }
 
   /**
@@ -488,11 +528,17 @@ export class PermissionService {
     return false;
   }
 
+  /**
+   * Plan 模式只在原模式之上收紧：返回 undefined 表示「不在此处裁决，交回原模式判定」。
+   *
+   * 旧实现把所有只读工具一律放行，包括声明了 `needsApproval` 的（WebFetch、readOnlyHint MCP），
+   * 等于在 Plan 下绕过了它们本该有的确认，属漏洞。
+   */
   private checkPlanMode(
     context: PermissionContext,
     capability: ResolvedPermissionCapability,
-  ): PermissionDecisionResult {
-    if (capability.readOnly && !capability.destructive) {
+  ): PermissionDecisionResult | undefined {
+    if (capability.readOnly && !capability.destructive && !capability.needsApproval) {
       return this.allow(
         context,
         capability,
@@ -501,12 +547,23 @@ export class PermissionService {
       );
     }
 
+    // 只读但需要审批：交回原模式，让这些工具保留自己的确认语义。
+    if (capability.readOnly && !capability.destructive) {
+      return undefined;
+    }
+
     if (this.isMcpToolCapability(capability) && !capability.destructive) {
-      return this.allow(
+      // 父模式本来就是 yolo/guarded 时交回原模式，行为与父模式一致；其余模式要求单次确认，
+      // 且不提供「始终允许」，避免一次点击永久放开 Plan 的收紧。
+      if (context.mode === "yolo" || context.mode === "guarded") {
+        return undefined;
+      }
+      return this.ask(
         context,
         capability,
         "mode.plan.mcp",
-        "Plan mode allows non-destructive MCP tool execution",
+        "Plan mode requires confirmation for non-destructive MCP tools",
+        { approvalMode: "user-once", optionsPolicy: "no-always-allow" },
       );
     }
 
@@ -710,8 +767,9 @@ export class PermissionService {
     capability: ResolvedPermissionCapability,
     ruleId: string,
     reason: string,
+    extra?: { approvalMode?: "user-once"; optionsPolicy?: PermissionOptionsPolicy },
   ): PermissionDecisionResult {
-    return this.result("ask", context, capability, ruleId, reason);
+    return { ...this.result("ask", context, capability, ruleId, reason), ...extra };
   }
 
   private deny(

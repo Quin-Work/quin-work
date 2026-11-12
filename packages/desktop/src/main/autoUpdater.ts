@@ -232,7 +232,11 @@ function canPollForUpdatesFromState(state: AutoUpdaterMenuState): boolean {
   );
 }
 
-function hasVisibleUpdateTarget(state: AutoUpdaterMenuState): boolean {
+// 类型谓词：可见更新态（update-available / update-downloaded）都带 channel，
+// 调用方据此读取 channel 时不必再逐个 kind 做收窄。
+function hasVisibleUpdateTarget(
+  state: AutoUpdaterMenuState,
+): state is Extract<AutoUpdaterMenuState, { kind: "update-available" | "update-downloaded" }> {
   return state.kind === "update-available" || state.kind === "update-downloaded";
 }
 
@@ -714,6 +718,9 @@ function readSwitchValue(argv: readonly string[], switchName: string): string | 
     if (!arg) {
       continue;
     }
+    // `--` 之后是位置参数（如 quin:// 深链）。继续扫描会把它们误当成更新开关的值，
+    // 等于允许外部链接改写更新源。
+    if (arg === "--") break;
     if (arg.startsWith(equalsPrefix)) {
       return arg.slice(equalsPrefix.length).trim() || undefined;
     }
@@ -1727,9 +1734,7 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
           kind: "available",
           version:
             menuState.kind === "update-available" ? menuState.version : (readyUpdateVersion ?? ""),
-          ...(menuState.kind !== "checking" && menuState.channel
-            ? { channel: menuState.channel }
-            : {}),
+          ...(menuState.channel ? { channel: menuState.channel } : {}),
         });
         return;
       }

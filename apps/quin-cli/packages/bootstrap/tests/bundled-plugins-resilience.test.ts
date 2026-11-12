@@ -111,7 +111,7 @@ import { resolveOfficialPluginRoots } from "../src/app/bundled-plugins.js";
 import { OFFICIAL_PLUGIN_DEFINITIONS } from "../src/app/official-plugin-definitions.js";
 import { resolveQuinPlugins } from "../src/plugins.js";
 
-const OFFICIAL_CACHE_ROOT = join("cache", "quin-plugins-official");
+const OFFICIAL_CACHE_ROOT = join("cache", "zcode-plugins-official");
 const BROWSER_CACHE_SUFFIX = join(OFFICIAL_CACHE_ROOT, "browser-use", "0.5.1");
 const ANDROID_CACHE_SUFFIX = join(OFFICIAL_CACHE_ROOT, "android-emulator", "0.1.0");
 const SKILL_CREATOR_CACHE_SUFFIX = join(OFFICIAL_CACHE_ROOT, "skill-creator", "0.1.0");
@@ -135,7 +135,7 @@ describe("bundled official plugin cache resilience", () => {
     faults.runtimeManifestTargetSuffix = undefined;
     faults.seedLockHeldTargetSuffixes = [];
     faults.seedLockObservedTimeoutsMs = [];
-    await Promise.all(cleanups.splice(0).map((root) => rm(root, { force: true, recursive: true })));
+    await Promise.all(cleanups.splice(0).map((root) => rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 })));
   });
 
   it("degrades a persistent transient seed failure when the target is absent", async () => {
@@ -154,7 +154,7 @@ describe("bundled official plugin cache resilience", () => {
         degraded: true,
         errorCode: "EPERM",
         operation: "seed_plugin",
-        pluginId: "browser-use@quin-plugins-official",
+        pluginId: "browser-use@zcode-plugins-official",
       }),
     );
   });
@@ -178,7 +178,7 @@ describe("bundled official plugin cache resilience", () => {
       expect.objectContaining({
         degraded: true,
         errorCode: "EPERM",
-        pluginId: "browser-use@quin-plugins-official",
+        pluginId: "browser-use@zcode-plugins-official",
       }),
     );
   });
@@ -202,7 +202,7 @@ describe("bundled official plugin cache resilience", () => {
       expect.objectContaining({
         errorCode: "EPERM",
         operation: "seed_plugin",
-        pluginId: "browser-use@quin-plugins-official",
+        pluginId: "browser-use@zcode-plugins-official",
       }),
     );
   });
@@ -226,7 +226,7 @@ describe("bundled official plugin cache resilience", () => {
     const currentRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const staleRoot = join(dirname(currentRoot), "0.2.1");
     await rename(currentRoot, staleRoot);
-    await rm(join(storageRoot, SKILL_CREATOR_CACHE_SUFFIX), { force: true, recursive: true });
+    await rm(join(storageRoot, SKILL_CREATOR_CACHE_SUFFIX), { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     // 入口目录旁只有一份缺 dist/docs/skills 的 browser-use 拷贝（升级中的桌面包、
     // 未构建 dist 的旧 checkout）；其余插件继续从真实 monorepo 源解析。
     const entrypointRoot = join(storageRoot, "stale-entrypoint");
@@ -250,7 +250,7 @@ describe("bundled official plugin cache resilience", () => {
     expect(existsSync(join(storageRoot, SKILL_CREATOR_CACHE_SUFFIX))).toBe(true);
     const marketplace = JSON.parse(
       await readFile(
-        join(storageRoot, "marketplaces", "quin-plugins-official", "marketplace.json"),
+        join(storageRoot, "marketplaces", "zcode-plugins-official", "marketplace.json"),
         "utf8",
       ),
     ) as { plugins: Array<{ name: string }> };
@@ -264,7 +264,7 @@ describe("bundled official plugin cache resilience", () => {
         // 它自己必需的运行时资产是 browser-client。
         missingSeedPaths: expect.arrayContaining(["scripts/browser-client.mjs"]),
         operation: "seed_plugin",
-        pluginId: "browser-use@quin-plugins-official",
+        pluginId: "browser-use@zcode-plugins-official",
       }),
     );
   });
@@ -296,7 +296,7 @@ describe("bundled official plugin cache resilience", () => {
     // 其余 defaultEnabled 插件与会话引导不受影响。
     expect(existsSync(join(storageRoot, BROWSER_CACHE_SUFFIX))).toBe(false);
     expect(
-      outcome.plugins.find((plugin) => plugin.id === "browser-use@quin-plugins-official"),
+      outcome.plugins.find((plugin) => plugin.id === "browser-use@zcode-plugins-official"),
     ).toBeUndefined();
     const rootNotFound = outcome.diagnostics.filter(
       (diagnostic) => diagnostic.code === "plugin_root_not_found",
@@ -308,7 +308,7 @@ describe("bundled official plugin cache resilience", () => {
       }),
     ]);
     const documentSkills = outcome.plugins.find(
-      (plugin) => plugin.id === "documents@quin-plugins-official",
+      (plugin) => plugin.id === "documents@zcode-plugins-official",
     );
     expect(documentSkills?.enabled).toBe(true);
     expect(logger.warn).toHaveBeenCalledWith(
@@ -316,7 +316,7 @@ describe("bundled official plugin cache resilience", () => {
       expect.objectContaining({
         errorCode: "QUIN_PLUGIN_SEED_INCOMPLETE",
         operation: "seed_plugin",
-        pluginId: "browser-use@quin-plugins-official",
+        pluginId: "browser-use@zcode-plugins-official",
       }),
     );
   });
@@ -350,7 +350,7 @@ describe("bundled official plugin cache resilience", () => {
         degraded: true,
         errorCode: "QUIN_PLUGIN_SEED_LOCK_TIMEOUT",
         operation: "seed_plugin",
-        pluginId: "browser-use@quin-plugins-official",
+        pluginId: "browser-use@zcode-plugins-official",
       }),
     );
   });
@@ -405,14 +405,14 @@ describe("bundled official plugin cache resilience", () => {
       expect.objectContaining({
         errorCode: "QUIN_PLUGIN_SEED_LOCK_TIMEOUT",
         operation: "seed_plugin",
-        pluginId: "browser-use@quin-plugins-official",
+        pluginId: "browser-use@zcode-plugins-official",
       }),
     );
     // 锁只保护 seed 写入，不保护读取：等锁超时不能让一份完整的当前缓存从 discovery 消失。
     // 该不变量依赖 bundled marketplace 分片在 seeding 循环之前写入且不按 seed 成败过滤；
     // 若未来把分片写入挪到循环之后，这条断言会失败。
     const browserPlugin = outcome.plugins.find(
-      (plugin) => plugin.id === "browser-use@quin-plugins-official",
+      (plugin) => plugin.id === "browser-use@zcode-plugins-official",
     );
     expect(browserPlugin?.rootPath).toBe(currentRoot);
     expect(browserPlugin?.enabled).toBe(true);
@@ -508,7 +508,7 @@ describe("bundled official plugin cache resilience", () => {
       expect.objectContaining({
         degraded: true,
         operation: "seed_plugin",
-        pluginId: "android-emulator@quin-plugins-official",
+        pluginId: "android-emulator@zcode-plugins-official",
       }),
     );
   });
@@ -529,7 +529,7 @@ describe("bundled official plugin cache resilience", () => {
         degraded: true,
         errorCode: "ENOENT",
         operation: "seed_plugin",
-        pluginId: "android-emulator@quin-plugins-official",
+        pluginId: "android-emulator@zcode-plugins-official",
       }),
     );
   });
@@ -544,14 +544,14 @@ describe("bundled official plugin cache resilience", () => {
       resolveOfficialPluginRoots({
         logger,
         storageRoot,
-        suppressedBuiltins: new Set(["skill-creator@quin-plugins-official"]),
+        suppressedBuiltins: new Set(["skill-creator@zcode-plugins-official"]),
       }),
     ).not.toThrow();
 
     expect(existsSync(join(storageRoot, SKILL_CREATOR_CACHE_SUFFIX))).toBe(true);
     const marketplace = JSON.parse(
       await readFile(
-        join(storageRoot, "marketplaces", "quin-plugins-official", "marketplace.json"),
+        join(storageRoot, "marketplaces", "zcode-plugins-official", "marketplace.json"),
         "utf8",
       ),
     ) as { plugins: Array<{ name: string }> };

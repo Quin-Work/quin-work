@@ -130,6 +130,8 @@ export const ServiceChannels = {
   ModelSelection: "model-selection",
   /** 远端 Environment 内部 Provider Provisioning target */
   ProviderProvisioningTarget: "provider-provisioning-target",
+  /** 设备侧配置下发进度（数据同步的设备配置页） */
+  ProviderProvisioningStatus: "provider-provisioning-status",
   /** 本地 usage 统计服务 */
   UsageStats: "usage-stats",
   ClientConfig: "client-config",
@@ -141,6 +143,10 @@ export const ServiceChannels = {
   Skills: "skills",
   /** SSH 远程 skills 同步服务 */
   SkillSync: "skill-sync",
+  /** 设备同步状态（数据同步：某设备上次推送结果） */
+  DeviceSyncState: "device-sync-state",
+  /** 用户配置同步（数据同步：远端设备配置面） */
+  UserConfigSync: "user-config-sync",
   /** SSH 远程 MCP 同步服务 */
   McpSync: "mcp-sync",
   /** SSH 远程 plugin 同步服务 */
@@ -205,6 +211,16 @@ export const ServiceChannels = {
    * 与 `ToolArtifacts` 同类——渲染进程读不到本机目录，需要一个面把它送上去。
    */
   HostFacts: "host-facts",
+  /** Source Server 的 workspace 身份解析通道（R3）。 */
+  SourceServerWorkspace: "source-server-workspace",
+  /** Source Server 设备管理（增删改、连接状态机）。 */
+  SourceServerManagement: "source-server-management",
+  /** 远端项目目录：设备下项目的列举、绑定与工作区设置。 */
+  RemoteProjects: "remote-projects",
+  /** 项目服务：本 Host 权威项目树与项目目录管理。 */
+  Project: "project",
+  /** 会话分组：跨项目任务分组成员与顺序。 */
+  TaskGroups: "task-groups",
 } as const;
 
 export type ServiceChannelName = (typeof ServiceChannels)[keyof typeof ServiceChannels];
@@ -256,6 +272,12 @@ export const PlatformChannels = {
   MobilePairingStatus: "quin:mobile-pairing-status",
   /** Renderer → Main：查询手机扫码配对当前状态（对话框打开时先查再决定是否启动，避免重启换令牌） */
   MobilePairingGetStatus: "quin:mobile-pairing-get-status",
+  /**
+   * Main → Renderer：本窗口失去焦点。
+   * renderer 自己的 window blur 在后台窗口可能被调度器推迟到重新可见时才处理，
+   * 由 main 的 browser-window-blur 转发才能保证模态弹窗「点别处立刻关」。
+   */
+  WindowBlur: "quin:window-blur",
   /** Renderer → Main：检测可导入的外部编码工具会话 */
   ExternalImportInspect: "quin:external-import-inspect",
   /** Renderer → Main：扫描某个来源的会话记录归属，供导入前做工作区匹配 */
@@ -270,6 +292,8 @@ export const PlatformChannels = {
   ActivateOrSetWorkspace: "quin:activate-or-set-workspace",
   /** 建立 SSH 远程连接 */
   ConnectRemote: "quin:connect-remote",
+  /** Desktop Renderer → Main：为在线 Source 创建配置专用 attachment */
+  RequestSourceSettingsAttachment: "quin:request-source-settings-attachment",
   /** 取消当前窗口正在进行中的远程连接 */
   CancelPendingRemoteConnection: "quin:cancel-pending-remote-connection",
   /** Renderer → Main：绑定远程 logical session 的 canonical workspace context */
@@ -345,6 +369,10 @@ export const PlatformChannels = {
   BrowserViewScreenshotSurfaceRelease: "quin:browser-view-screenshot-surface-release",
   /** Main → Renderer：agent close 命令 detach 受控 guest 后，通知 renderer 卸载对应 tab */
   BrowserViewCloseTab: "quin:browser-view-close-tab",
+  /** 可信宿主导航自己承载的 guest；main 负责本地 HTML 的目录授权与签名。 */
+  BrowserViewLoadUrl: "quin:browser-view-load-url",
+  /** Main → Renderer：guest 内导航是下载响应（不会提交页面），用于区分网络失败与下载。 */
+  BrowserViewDownloadStarted: "quin:browser-view-download-started",
   /** Main → Renderer：预算淘汰时卸载 guest，但保留 logical tab shell。 */
   BrowserViewSuspend: "quin:browser-view-suspend",
   /** Main → Renderer：为 suspended shell 重新挂载 guest。 */
@@ -523,6 +551,10 @@ export const PlatformChannels = {
   QuitAndInstallUpdate: "quin:quit-and-install-update",
   /** Renderer → Main：获取系统中已安装的编辑器/终端列表（含图标） */
   GetInstalledEditors: "quin:get-installed-editors",
+  /** Renderer → Main：列出可打开某文件的系统应用（含图标） */
+  GetFileApplications: "quin:get-file-applications",
+  /** Renderer → Main：用指定系统应用打开文件/定位文件 */
+  OpenFileWithApplication: "quin:open-file-with-application",
   /** Renderer → Main：按 bundle id 获取系统应用图标 */
   GetApplicationIcon: "quin:get-application-icon",
   /** Renderer → Main：用指定编辑器打开路径 */
@@ -622,6 +654,8 @@ export const InternalChannels = {
   ServicePort: "quin:service-port",
   /** main → renderer 转发窗口 Host 的 scoped MessagePort */
   ScopedServicePort: "quin:scoped-service-port",
+  /** main → Renderer 转发 Source 配置专用 attachment 的 MessagePort */
+  SourceSettingsServicePort: "quin:source-settings-service-port",
   /** renderer → main：scoped MessagePort 已注册，可安全切换 attachment */
   ScopedServicePortReady: "quin:scoped-service-port-ready",
   /** preload → renderer：主进程已确认系统通知展示，renderer 可播放提示音 */
@@ -696,6 +730,8 @@ export const HostMessageTypes = {
   CuaPipFocusChanged: "cua-pip-focus-changed",
   /** main → host：要求 Host 现读本地 Source，并同步指定 Remote Environment。 */
   ProviderProvisioningExecute: "provider-provisioning-execute",
+  /** Host → Renderer：设备配置下发结果 */
+  ProviderProvisioningLaneResult: "provider-provisioning-lane-result",
   /** main → host：资源管理器请求 Host 采样其后代进程（Agent / MCP / 终端）的 CPU 与内存 */
   ResourceUsageSnapshotRequest: "resource-usage-snapshot-request",
   ResourceUsageSnapshotCancel: "resource-usage-snapshot-cancel",
@@ -789,6 +825,8 @@ export const HostResponseTypes = {
   ProviderProvisioningSourceChanged: "provider-provisioning-source-changed",
   /** host → main：一次 Remote Environment 同步执行完毕。 */
   ProviderProvisioningExecutionResult: "provider-provisioning-execution-result",
+  /** Renderer → Host：设备配置下发请求 */
+  ProviderProvisioningLaneRequest: "provider-provisioning-lane-request",
 } as const;
 
 // ============================================================================
@@ -892,6 +930,10 @@ export interface PlatformChannelMap {
   [PlatformChannels.ConnectRemote]: {
     request: ConnectRemoteRequest;
     response: { success: boolean; error?: string; sessionId?: string };
+  };
+  [PlatformChannels.RequestSourceSettingsAttachment]: {
+    request: { sourceServerId: string };
+    response: { attachmentId: string };
   };
   [PlatformChannels.CancelPendingRemoteConnection]: {
     request: CancelPendingRemoteConnectionRequest;

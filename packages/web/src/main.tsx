@@ -1,10 +1,12 @@
 /* eslint-disable max-lines -- Web 远程控制启动、错误页和 web 平台桥接暂时集中在入口编排。 */
+import { saveBrowserFile } from "./platform/saveBrowserFile.js";
 import { createRoot } from "react-dom/client";
 import {
   AppErrorBoundary,
   Root,
   QuinIntlProvider,
   generateMobileDeviceFingerprint,
+  getStreamClientId,
   installDocumentHiddenMotionPause,
   playTaskNotificationSound,
   setStreamClientId,
@@ -869,6 +871,7 @@ function createWebPlatform(options?: {
     quitAndInstallUpdate: () => Promise.resolve(),
     getInstalledEditors: () => Promise.resolve([]),
     openInEditor: () => Promise.resolve({ success: false, error: "Not supported in web mode" }),
+    saveFile: saveBrowserFile,
     executeDesktopCommand: () => Promise.resolve(),
     setApplicationLocale: (_locale) => Promise.resolve(),
     setTitleBarTheme: () => Promise.resolve(),
@@ -1114,6 +1117,9 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
     update: async () => {},
     updateDataBaseDir: async () => {},
     ensureDefaultProject: async (path: string) => ({ path, created: false }),
+    // 用户指令只存在本机桌面端；Web 远控不发起读写，编辑器也不渲染（isDesktop=false）。
+    getUserInstructions: async () => ({ content: "", filePath: "" }),
+    saveUserInstructions: async () => ({ filePath: "" }),
   };
 
   const emptyGitSummary = (workspacePath: string) => ({
@@ -1505,6 +1511,9 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
 
   seedWebRemoteControlThemePreference(relayParams.theme);
   seedStableWebRemoteControlClientId(relayParams.deviceSid);
+  // 草稿归属作用域按设备隔离：同一手机可连多台桌面，命名空间必须用稳定设备身份
+  // （临时 bridge ID 每次切换都会变，会让持久化归属读不回来）。
+  const webRemoteControlComposerClientNamespace = `mobile:${getStreamClientId()}`;
 
   let bootstrapping = false;
   let recovering = false;
@@ -2069,6 +2078,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
     services: Awaited<ReturnType<typeof connectViaProtocol>>,
     bridge: WebRemoteControlExternalWorkspaceBridge,
     initialNavigationIntent?: WebRemoteControlMobileNavigationIntent,
+    initialDraftProjectId?: string | null,
   ) => {
     if (terminated || versionGuard.isBlocked()) return;
     ready = true;
@@ -2096,6 +2106,8 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
               bridge.kind === "remote" ? bridge.workspaceIdentity : undefined
             }
             initialTaskId={bridge.initialTaskId}
+            initialDraftProjectId={initialDraftProjectId}
+            composerClientNamespace={webRemoteControlComposerClientNamespace}
             initialWebRemoteControlMobileNavigationIntent={initialNavigationIntent}
             webRemoteControlTerminalTransportState={terminalTransportState}
             initialWorkspaceLoadingFallback={<WebRemoteControlLoadingScreen state="paired" />}
@@ -2119,7 +2131,12 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
                 const initialNavigationIntent = options?.mobileNavigationIntent;
                 const result = await openWorkspaceBridge(workspaceKey, undefined);
                 await updateMobileViewState(result.bridge.workspaceKey);
-                renderExternalRelayRoot(result.services, result.bridge, initialNavigationIntent);
+                renderExternalRelayRoot(
+                  result.services,
+                  result.bridge,
+                  initialNavigationIntent,
+                  options?.projectId,
+                );
               },
               reconnectWorkspace,
               updateMobileViewState,
@@ -2157,6 +2174,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
             })}
             initialWorkspaceAbsPath={workspaceKey}
             initialTaskId={taskId}
+            composerClientNamespace={webRemoteControlComposerClientNamespace}
             initialWebRemoteControlMobileNavigationIntent={undefined}
             webRemoteControlTerminalTransportState={terminalTransportState}
             initialWorkspaceLoadingFallback={<WebRemoteControlLoadingScreen state="paired" />}
@@ -2178,7 +2196,12 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
                 const initialNavigationIntent = options?.mobileNavigationIntent;
                 const result = await openWorkspaceBridge(nextWorkspaceKey, undefined);
                 await updateMobileViewState(result.bridge.workspaceKey);
-                renderExternalRelayRoot(result.services, result.bridge, initialNavigationIntent);
+                renderExternalRelayRoot(
+                  result.services,
+                  result.bridge,
+                  initialNavigationIntent,
+                  options?.projectId,
+                );
               },
               reconnectWorkspace,
               updateMobileViewState,
@@ -2276,7 +2299,11 @@ async function bootstrapWebRemoteControlByToken(params: URLSearchParams): Promis
   let currentWorkspaceKey: string | undefined;
   let currentTaskId: string | undefined;
   let pendingMobileNavigationIntent: WebRemoteControlMobileNavigationIntent | undefined;
+  /** 手机端「新建任务」显式交付的草稿归属；只在切换到新 Root 的那一帧有效。 */
+  let pendingDraftProjectId: string | null | undefined;
   let webRemoteControlCloseFailure: WebRemoteControlFailure | null = null;
+  // 草稿归属作用域按稳定设备身份隔离；这里没有 deviceSid，沿用 Web 端已初始化的 clientId。
+  const webRemoteControlComposerClientNamespace = `mobile:${getStreamClientId()}`;
 
   const renderFailure = (failure: WebRemoteControlFailure) => {
     webRemoteControlCloseFailure = failure;
@@ -2304,6 +2331,7 @@ async function bootstrapWebRemoteControlByToken(params: URLSearchParams): Promis
     services: Awaited<ReturnType<typeof connectViaWebSocket>>,
     bridge: WebRemoteControlWorkspaceBridge,
     initialNavigationIntent?: WebRemoteControlMobileNavigationIntent,
+    initialDraftProjectId?: string | null,
   ) => {
     const initialWorkspaceIdentity =
       bridge.kind === "remote" ? bridge.workspaceIdentity : undefined;
@@ -2323,6 +2351,8 @@ async function bootstrapWebRemoteControlByToken(params: URLSearchParams): Promis
             initialWorkspaceAbsPath={bridge.workspacePath}
             initialWorkspaceIdentity={initialWorkspaceIdentity}
             initialTaskId={bridge.initialTaskId}
+            initialDraftProjectId={initialDraftProjectId}
+            composerClientNamespace={webRemoteControlComposerClientNamespace}
             initialWebRemoteControlMobileNavigationIntent={initialNavigationIntent}
             initialWorkspaceLoadingFallback={<WebRemoteControlLoadingScreen state="paired" />}
             restoreSession={false}
@@ -2345,6 +2375,7 @@ async function bootstrapWebRemoteControlByToken(params: URLSearchParams): Promis
                 }),
               startDraft: async (workspaceKey, options) => {
                 pendingMobileNavigationIntent = options?.mobileNavigationIntent;
+                pendingDraftProjectId = options?.projectId;
                 await openWorkspaceBridge(workspaceKey, undefined);
               },
               updateMobileViewState: async (workspaceKey, taskId) => {
@@ -2408,10 +2439,13 @@ async function bootstrapWebRemoteControlByToken(params: URLSearchParams): Promis
       currentTaskId = bridge.initialTaskId;
       await updateWebRemoteControlMobileViewState(proxy, bridge.workspaceKey, bridge.initialTaskId);
       const initialNavigationIntent = pendingMobileNavigationIntent;
+      const initialDraftProjectId = pendingDraftProjectId;
       pendingMobileNavigationIntent = undefined;
-      renderBridgeRoot(services, bridge, initialNavigationIntent);
+      pendingDraftProjectId = undefined;
+      renderBridgeRoot(services, bridge, initialNavigationIntent, initialDraftProjectId);
     } finally {
       pendingMobileNavigationIntent = undefined;
+      pendingDraftProjectId = undefined;
       isSwitchingWebRemoteControlWorkspace = false;
     }
   };

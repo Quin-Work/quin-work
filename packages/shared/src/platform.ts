@@ -123,6 +123,31 @@ export interface BrowserViewCloseTabRequest {
 }
 
 export const LOCAL_MEDIA_PREVIEW_SCHEME = "quin-media";
+/**
+ * 内置浏览器里本地 HTML 预览的私有协议。
+ *
+ * 不为本地 HTML 开 file:// 通道：那会让预览页借 file 读任意本机文件。main 侧把
+ * `<文件所在目录>` 签名后编码进 URL，资源请求逐次校验签名与真实路径。
+ */
+export const BROWSER_LOCAL_PREVIEW_SCHEME = "quin-html";
+
+/** 仅还原展示/外部打开地址；目录授权和签名校验始终由 main 执行。 */
+export function browserPreviewSourceUrl(input: string): string {
+  try {
+    const url = new URL(input);
+    if (url.protocol !== `${BROWSER_LOCAL_PREVIEW_SCHEME}:`) return input;
+    const [, directory, ...segments] = url.pathname.split("/");
+    const root = new URL(decodeURIComponent(directory ?? ""));
+    if (root.protocol !== "file:" || root.host || !root.pathname.endsWith("/")) return input;
+    const source = new URL(segments.join("/"), root);
+    if (!source.href.startsWith(root.href)) return input;
+    source.search = url.search;
+    source.hash = url.hash;
+    return source.href;
+  } catch {
+    return input;
+  }
+}
 
 export function buildLocalMediaPreviewUrl(path: string): string {
   const url = new URL(`${LOCAL_MEDIA_PREVIEW_SCHEME}://local/preview`);
@@ -248,6 +273,21 @@ export type OpenInEditorRemoteTarget =
   | Pick<SSHConnectOptions, "kind" | "host" | "port" | "username" | "sshConfigAlias">
   | Pick<WSLConnectOptions, "kind" | "distro" | "user">
   | Pick<DockerConnectOptions, "kind" | "container">;
+
+/** 系统对当前文件类型注册的应用；id 仅由宿主解析，不能当作命令执行。 */
+export interface FileApplicationInfo {
+  id: string;
+  name: string;
+  iconDataUrl?: string;
+  isDefault: boolean;
+}
+
+export interface FileApplicationTarget {
+  path: string;
+  pathKind: "file" | "directory";
+  workspaceIdentity?: string;
+  remoteTarget?: OpenInEditorRemoteTarget;
+}
 
 export interface OpenInEditorOptions {
   remoteTarget?: OpenInEditorRemoteTarget;
@@ -847,6 +887,7 @@ export const DesktopCommandIds = {
   ResetQuinEndpoint: "resetQuinEndpoint",
   ClearAllData: "clearAllData",
   ClearCodingPlanWebviewStorage: "clearCodingPlanWebviewStorage",
+  PullMobileLogs: "pullMobileLogs",
   GetCuaOsSupport: "getCuaOsSupport",
 } as const;
 
@@ -876,6 +917,9 @@ export type CuaOsSupport =
  * 业务服务（文件、终端、凭据等）走 IServiceAccessor 的 RPC 通道。
  */
 export interface IPlatformService {
+  /** 是否支持当前客户端本机文件的默认应用与目录操作；Web 不具备此能力。 */
+  canOpenLocalFiles?: boolean;
+
   /** 当前平台的文件选择框是否能返回 agent 可访问的本地绝对路径 */
   canSelectFilePath?: boolean;
 
@@ -972,6 +1016,19 @@ export interface IPlatformService {
   writeClipboardText?(text: string): Promise<boolean>;
 
   /**
+   * 为某台设备挂载 source-settings 服务集合（数据同步向目标设备推送配置用），
+   * 返回 attachmentId 供后续回收。只有 Desktop 实现。
+   */
+  requestSourceSettingsAttachment?(sourceServerId: string): Promise<{ attachmentId: string }>;
+
+  /**
+   * 订阅本窗口失焦。Desktop 由 main 的 `browser-window-blur` 转发，用于让模态弹窗
+   * 在用户点到别的应用/窗口时立刻关闭（renderer 自己的 `window.blur` 在后台窗口
+   * 可能被推迟到重新可见才处理）。返回退订函数。
+   */
+  onWindowBlur?(handler: () => void): () => void;
+
+  /**
    * 为皮肤壁纸路径登记本机媒体白名单并返回规范化路径（quin-media:// 只服务已登记文件）。
    * 只有 Desktop 实现；壁纸每次应用前都要调用（登记有 30 分钟 TTL）。
    */
@@ -981,6 +1038,9 @@ export interface IPlatformService {
   activateOrSetWorkspace(path: string): Promise<{ activated: boolean }>;
 
   /** 建立远程连接（Desktop: 在当前窗口创建远程 session；Web: HTTP API） */
+  /** Web 远控：把本机登录态变化同步给 pairing 服务。 */
+  notifyWebRemoteControlAuthStateChanged?(change: import("./web-remote-control.js").WebRemoteControlAuthStateChange): void;
+
   connectRemote(
     options: RemoteTarget,
     requestId?: string,
@@ -1243,6 +1303,10 @@ export interface IPlatformService {
   resetEmbeddedBrowserSitePermission?(
     request: EmbeddedBrowserSitePermissionResetRequest,
   ): Promise<EmbeddedBrowserSitePermissionsSnapshot>;
+  /** guest 内的导航其实是下载响应（不会提交页面）；用于区分网络失败与下载。 */
+  onBrowserViewDownloadStarted?(
+    handler: (payload: { webContentsId: number; urls: string[] }) => void,
+  ): () => void;
   /** 注册 agent 首次 browser 命令建好受控 view 的回调（自动开 browser-use tab），返回 disposer */
   onBrowserViewReady?(
     handler: (payload: {
@@ -1345,6 +1409,9 @@ export interface IPlatformService {
   captureWindowScreenshot?(): Promise<WindowScreenshotResult | null>;
 
   /** `<webview>` guest 上报；active=true 表示 agent 无 tabId 命令优先读取当前可见页。 */
+  /** 可信宿主导航自己承载的 guest；main 负责本地 HTML 的目录授权。 */
+  browserViewLoadUrl?(payload: { webContentsId: number; url: string }): Promise<void>;
+
   browserViewAttachGuest?(payload: {
     key: string;
     webContentsId: number;
@@ -1453,6 +1520,13 @@ export interface IPlatformService {
 
   /** 获取系统中已安装的编辑器/终端列表（含图标）；传入文件路径时追加匹配扩展名的阅读器 */
   getInstalledEditors(filePath?: string): Promise<EditorInfo[]>;
+  /** 重新确认系统关联后，列出可以打开该文件的应用（含默认标记与图标）。 */
+  getFileApplications?(target: FileApplicationTarget): Promise<FileApplicationInfo[]>;
+  /** 重新确认系统关联后，使用该应用打开本机文件。 */
+  openFileWithApplication?(
+    applicationId: string,
+    target: FileApplicationTarget,
+  ): Promise<{ success: boolean; error?: string }>;
 
   /** 用指定编辑器打开路径 */
   openInEditor(

@@ -1,16 +1,3 @@
-import { getQuinCopy } from "@quin/i18n";
-
-/**
- * 拒绝开启轮次时的用户可读文案（PRD-Quin-Work.md FR-10.6）。
- *
- * 预算阻断要给**可操作的下一步**（调高上限 / 改成提醒），而不是把内部枚举
- * `budget_exceeded` 直接抛到界面上——用户看到的应该是"怎么办"，不是"哪个分支"。
- * 其它原因保持原来的机器可读文本，避免改动既有排障口径。
- *
- * 单独成文件而不是留在某一个调用点：legacy `session/send` 与 v4 `prompt/send`
- * 是两个入口，文案只能有一份。
- */
-export function describePromptAdmissionRejection(reason: string): string {
-  if (reason === "budget_exceeded") return getQuinCopy().cli.errors.budgetExceeded();
-  return `Prompt admission rejected: ${reason}`;
-}
+// 旧协议目录的兼容薄壳：实现已下沉到 `quin-protocol-v4/commands/prompt-rejection.ts`
+// （v4 原生层不得 import 旧协议目录；方向只允许旧 → 新）。
+export { describePromptAdmissionRejection } from "../quin-protocol-v4/commands/prompt-rejection.js";
