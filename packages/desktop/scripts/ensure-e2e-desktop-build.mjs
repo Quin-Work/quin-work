@@ -90,6 +90,9 @@ export const E2E_DESKTOP_BUILD_ENV_NAMES = [
   "QUIN_BUSINESS_BASE_URL",
   "QUIN_COMMIT",
   "QUIN_CUA_HELPER_BUILD_ID",
+  // dev renderer 端口（vite.config.ts 读取）：只影响 dev server 绑定，不改变产物内容，
+  // 但构建配置读过它就必须进指纹，否则「改了端口仍复用旧缓存」会让 E2E 连到错误端口。
+  "QUIN_DEV_RENDERER_PORT",
   "QUIN_ENDPOINT_ORIGIN",
   "QUIN_ENV",
   "QUIN_E2E_COVERAGE",

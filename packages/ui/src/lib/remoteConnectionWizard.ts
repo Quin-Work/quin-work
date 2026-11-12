@@ -7,6 +7,7 @@ import type {
 import { isValidWslUser, normalizeRemoteResourcePackageSelection } from "@quin/shared";
 import type { SSHAuthMethod } from "@/hooks/useRemoteConnectionForm.js";
 import type { RemoteWizardStep } from "@/RemoteConnectionWizardChrome.js";
+import { profileMatchesRemoteTarget } from "@/lib/remoteProfileMatching.js";
 
 type WizardIntlLike = {
   formatMessage: (descriptor: { id: string }, values?: Record<string, string>) => string;
@@ -335,30 +336,7 @@ export function buildRemoteTargetFromProfile(
   }
 }
 
-export function profileMatchesRemoteTarget(
-  profile: ConnectionProfile,
-  target: Exclude<RemoteTarget, { kind: "server" }>,
-): boolean {
-  if (profile.target.kind !== target.kind) return false;
-  switch (target.kind) {
-    case "ssh":
-      return (
-        profile.target.kind === "ssh" &&
-        profile.target.host === target.host &&
-        (profile.target.port ?? 22) === (target.port ?? 22) &&
-        profile.target.username === target.username &&
-        (profile.target.sshConfigAlias?.trim() ?? "") === (target.sshConfigAlias?.trim() ?? "")
-      );
-    case "wsl":
-      return (
-        profile.target.kind === "wsl" &&
-        (profile.target.distro?.trim() ?? "") === (target.distro?.trim() ?? "") &&
-        (profile.target.user?.trim() ?? "") === (target.user?.trim() ?? "")
-      );
-    case "docker":
-      return profile.target.kind === "docker" && profile.target.container === target.container;
-  }
-}
+export { profileMatchesRemoteTarget } from "@/lib/remoteProfileMatching.js";
 
 export function findSourceServerUpgradeProfileId(
   snapshot: SourceServerManagementSnapshot,

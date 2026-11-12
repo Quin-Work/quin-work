@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 设置服务的读写、迁移、默认值与变更广播共用同一份状态机；拆分需要先厘清「谁负责落盘 / 谁负责广播」，属独立重构项（2026-11-12 登记基线债）。 */
 import { access, readFile, mkdir, rename } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";

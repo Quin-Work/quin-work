@@ -333,11 +333,15 @@ function main() {
     return 0;
   }
 
-  const deletedCodeFile = deletedFiles.find(
-    (file) => isRootVitestScope(file) && isCodeLikeFile(file),
+  // 删除「源码」文件时没法交给 `vitest related` 反查「谁 import 过它」（路径已不存在），
+  // 只能退化成全量，避免漏跑受影响的测试。
+  // 但删除「测试」文件本身不需要这条兜底：没有任何代码 import 测试文件，继续按剩余变更算范围即可。
+  // 否则一次历史删除会让此后每一次 push 都跑全量（实测 ~10 分钟，且更容易撞上 Windows 进程树类 flake）。
+  const deletedSourceFile = deletedFiles.find(
+    (file) => isRootVitestScope(file) && isCodeLikeFile(file) && !isRootUnitTestFile(file),
   );
-  if (deletedCodeFile) {
-    return runFullUnitTests(root, `${deletedCodeFile} 已删除，无法交给 vitest related 分析`);
+  if (deletedSourceFile) {
+    return runFullUnitTests(root, `${deletedSourceFile} 已删除，无法交给 vitest related 分析`);
   }
 
   const existingFiles = changedFiles.filter((file) => existsSync(resolve(root, file)));

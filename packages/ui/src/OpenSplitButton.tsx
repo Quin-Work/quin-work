@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 「用编辑器打开」按钮同时承载菜单、最近项、图标解析与平台分支；拆分前要先稳定菜单数据契约，属独立重构项（2026-11-12 登记基线债）。 */
 import type { EditorInfo } from "@quin/shared";
 import {
   ChevronDownIcon,

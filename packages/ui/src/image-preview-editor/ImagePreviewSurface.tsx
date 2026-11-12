@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 图片预览的缩放/平移/对齐三类手势共享同一份指针状态机；拆分需先抽出手势层，属独立重构项（2026-11-12 登记基线债）。 */
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
