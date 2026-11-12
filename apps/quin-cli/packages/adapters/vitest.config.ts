@@ -11,12 +11,19 @@ import { defineConfig } from "vitest/config";
  *      由 `node --test` 运行，见 scripts/run-node-tests.mjs 的分流说明），vitest
  *      只收 `tests/`。少了这条，每个 node:test 文件都会被报成 `No test suite found`，
  *      把真实失败淹掉。
+ *   ③ 本包大量用例真实 spawn Git Bash/Node 子进程并按「子进程落盘」做断言。它们挂在根
+ *      `vitest run` 上（pre-push 全量）时会和另外几个 project 抢 CPU，固定 sleep 之类的
+ *      等待会被调度打穿（实测 `bash-direct-execution`/`exec` 各挂一条，已改为条件轮询）。
+ *      `retry: 1` 只吸收残余的调度抖动——断言不改，真失败仍会暴露。
+ *      注意：`maxWorkers` 必须与同 `sequence.groupOrder` 的其它 project 一致，
+ *      vitest 会直接拒绝启动（所以不能把这里单独调小）。
  */
 export default defineConfig({
   test: {
     hookTimeout: 30_000,
     testTimeout: 30_000,
     maxWorkers: 4,
+    retry: 1,
     exclude: [
       "**/node_modules/**",
       "**/dist/**",

@@ -4341,8 +4341,14 @@ describe("NodeExecutionAdapter", () => {
         });
 
         expect(result.task.outputPath).toBeTypeOf("string");
-        await sleep(600);
-        await expect(readFile(result.task.outputPath!, "utf8")).resolves.toBe("earlylate");
+        // 用条件轮询代替固定 sleep(600)：并行跑多个 vitest project 时，后代进程的 late 输出
+        // 落盘会晚于 600ms（pre-push 全量下实测必失败）。断言值不变，只给慢机器留等待窗口。
+        await vi.waitFor(
+          async () => {
+            await expect(readFile(result.task.outputPath!, "utf8")).resolves.toBe("earlylate");
+          },
+          { timeout: 15_000, interval: 200 },
+        );
       } finally {
         await adapter.close();
         await rm(outputRootDir, { force: true, recursive: true });

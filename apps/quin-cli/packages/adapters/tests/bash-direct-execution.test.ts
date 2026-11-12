@@ -315,9 +315,11 @@ const timer = setInterval(() => {
         events.push(event);
       },
     });
+    // 这两处等的是真实 Git Bash 子进程落盘/上报进度：pre-push 全量（多个 project 并行）时
+    // 5s 会被调度打穿而报 ENOENT（实测）。断言内容不变，只放宽等待窗口到 20s（仍小于 30s 用例超时）。
     await vi.waitFor(
       async () => expect(await readFile(path, "utf8")).toBe("file:true:true\nstderr-first\n"),
-      { timeout: 5_000 },
+      { timeout: 20_000 },
     );
     await vi.waitFor(
       () =>
@@ -326,7 +328,7 @@ const timer = setInterval(() => {
             (event) => event.type === "progress" && event.stdoutTail?.includes("stderr-first"),
           ),
         ).toBe(true),
-      { timeout: 5_000 },
+      { timeout: 20_000 },
     );
     expect(events.some((event) => event.type === "completed")).toBe(false);
     await writeFile(release, "go");
