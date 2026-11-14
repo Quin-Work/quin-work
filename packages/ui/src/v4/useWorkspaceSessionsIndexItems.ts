@@ -5,7 +5,7 @@
 // remote shard（web/手机远控/SSH workspace）经 @quin/rpc proxy 走同一条 sessions-index 链路。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { QuinTaskMeta } from "@quin/shared";
-import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+import { useOptionalServices } from "@/hooks/useServices.js";
 import { compareQuinTaskListItems } from "@/lib/taskListOrdering.js";
 import { mapSessionSummaryToTaskMeta } from "@/v4/mapSessionSummaryToTaskMeta.js";
 import {
@@ -98,8 +98,10 @@ function isHydratingStore(store: SessionsIndexStore): boolean {
 export function useWorkspaceSessionsIndexItems(
   scopes: WorkspaceSessionsIndexScope[],
 ): WorkspaceSessionsIndexItemsResult {
-  const baseServices = useBaseWorkspaceServices();
-  const baseAgentService = baseServices.quinAgentService;
+  // 服务是可选的：测试或降级环境（无 ServiceProvider）下不订阅、返回空列表，
+  // 而不是抛错——调用方（如 Header 的标题兜底）在没有服务时应当安静降级。
+  const baseServices = useOptionalServices();
+  const baseAgentService = baseServices?.quinAgentService;
 
   // scope 签名稳定化，避免每渲染重算协调；effect/memo 通过 ref 读取内容等价的最新 scopes。
   // endpointKey、workspacePath 或 agentService generation 变化都会换签名。
