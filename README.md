@@ -24,8 +24,28 @@ Quin Work 是 AI 编程工作台，提供桌面应用、浏览器界面和终端
 | Web / Quin Work 命令行版 | 终端与浏览器工作台；将 TUI、Web、后端和 Agent 组装为独立运行包 | `pnpm dev:web`                |
 | Agent CLI                | 在终端中使用 `quin`，也为 Desktop 和 Web 提供 Agent 运行时     | `pnpm --filter @quin/cli dev` |
 
+## 功能概览
+
+| 方向 | 能力 |
+| --- | --- |
+| 工作台 | 会话工作台（草稿 / 队列 / Goal）、任务列表与分组、命令中心、终端、内建浏览器、文件树与 Git 面板 |
+| Agent | Provider 与模型路由、插件（含 UI Plugin）、MCP、技能、斜杠命令、钩子、子智能体、动态工作流、自动化与定时任务 |
+| 远程与协同 | SSH / WSL 远程工作区、远程设备管理、手机远控（局域网扫码配对 + Bot Channel）、会话分享、协作在线状态 |
+| 数据 | 数据同步（技能 / MCP / 插件 / 子智能体 / 命令 / 钩子按设备推送）、使用统计、数据导入、归档管理 |
+| 团队与自托管 | 团队与成员、自托管实例接入、OIDC 单点登录、SCIM 目录同步、MDM 托管策略、审计 |
+| 个性化 | 语音（转写 / 朗读 / 全局热键）、皮肤与光效、桌面宠物、回复风格与人设 |
+| 知识生产 | 资料库、白板 / 看板、PDF 与演示文稿相关插件 |
+
+与上游 ZCode 的功能差异（哪些是 Quin 新增、哪些尚未迁移、哪些口径更严格）见
+[docs/quin-vs-zcode.md](docs/quin-vs-zcode.md)。
+
 ## 更新
 
+- 2026-11-14：v1.0.0。完成上游 ZCode v3.17.2 主体迁移（v4 gateway、session lifecycle、数据同步）；
+  远端同步入口统一到数据同步弹窗；手机远控改为局域网配对并修复其启动崩溃；
+  迁入 workspace-config-catalog / settings-scope / project-workflow / conversation-share-interaction
+  等模块，会话分享交互整体替换为上游实现；修复会话标题在 runtime 未就绪时长期为空；
+  整理功能概览与上游差异对比（[docs/quin-vs-zcode.md](docs/quin-vs-zcode.md)）。
 - 2026-10-10：更新至 Quin Work v3.15.1 版本。
 - 2026-9-23：更新至 Quin Work v3.14.3 版本。
 

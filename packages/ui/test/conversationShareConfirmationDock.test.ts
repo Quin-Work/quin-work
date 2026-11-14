@@ -34,7 +34,7 @@ describe("ConversationShareConfirmationDock error details", () => {
           issues: [{ code: "upload_incomplete", scope: "artifact", phase: "uploading" }],
         },
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
@@ -72,7 +72,7 @@ describe("ConversationShareConfirmationDock error details", () => {
           issues: [{ code: "unknown", scope: "transport", phase: "collecting" }],
         },
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm,
       }),
     );
@@ -93,7 +93,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         progressPhase: "uploading",
         pending: true,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
@@ -105,8 +105,9 @@ describe("ConversationShareConfirmationDock error details", () => {
     expect(screen.queryByTestId("conversation-share-disclosure-checkbox")).toBeNull();
     expect(screen.queryByTestId("conversation-share-back")).toBeNull();
     expect(screen.queryByText("conversationShare.partial.cancel")).toBeNull();
-    expect(screen.getByTestId("conversation-share-confirm")).toHaveProperty("disabled", true);
-    expect(screen.getByTestId("conversation-share-confirm").getAttribute("data-size")).toBe("lg");
+    // 紧凑进度态只保留进度与关闭：主操作不随发布中重渲染，避免二次提交。
+    expect(screen.queryByTestId("conversation-share-confirm")).toBeNull();
+    expect(screen.queryByTestId("conversation-share-adjust")).toBeNull();
   });
 
   it("uses one explicit natural-language footer summary for publish metadata", () => {
@@ -124,6 +125,36 @@ describe("ConversationShareConfirmationDock error details", () => {
   });
 
   it("renders publish phases as aligned cards with artifact progress", () => {
+    // 失败态走完整进度布局（非紧凑），三个阶段按容器宽度分列。
+    render(
+      createElement(ConversationShareConfirmationDock, {
+        selectedCount: 3,
+        totalCount: 3,
+        progressLabel: "Uploading artifacts",
+        progressPhase: "uploading",
+        completedArtifacts: 2,
+        totalArtifacts: 3,
+        error: {
+          issueCount: 1,
+          issues: [{ code: "upload_incomplete", scope: "artifact", phase: "uploading" }],
+        },
+        onCancel: vi.fn(),
+        onEditSelection: vi.fn(),
+        onConfirm: vi.fn(),
+      }),
+    );
+
+    expect(
+      screen.getByTestId("conversation-share-publish-phase-uploading").parentElement?.className,
+    ).toContain("@min-[640px]/share:grid-cols-3");
+    expect(
+      screen
+        .getByTestId("conversation-share-publish-phase-uploading")
+        .getAttribute("data-phase-state"),
+    ).toBe("failed");
+  });
+
+  it("发布中把上传进度写进紧凑进度态", () => {
     render(
       createElement(ConversationShareConfirmationDock, {
         selectedCount: 3,
@@ -134,17 +165,14 @@ describe("ConversationShareConfirmationDock error details", () => {
         totalArtifacts: 3,
         pending: true,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
 
     expect(
-      screen.getByTestId("conversation-share-publish-phase-uploading").parentElement?.className,
-    ).toContain("@min-[640px]/share:grid-cols-3");
-    expect(screen.getByTestId("conversation-share-publish-phase-uploading").textContent).toContain(
-      "conversationShare.phase.uploadingActive",
-    );
+      screen.getByTestId("conversation-share-publish-phase-uploading").textContent,
+    ).toContain("conversationShare.phase.uploadingActive");
   });
 
   it("keeps disclosure confirmation inside the dock before publishing", () => {
@@ -155,7 +183,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 2,
         totalCount: 3,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm,
         disclosureAccepted: false,
         onDisclosureAcceptedChange,
@@ -167,7 +195,7 @@ describe("ConversationShareConfirmationDock error details", () => {
     expect(screen.getByTestId("conversation-share-disclosure").textContent).not.toContain(
       "conversationShare.publicWarning",
     );
-    expect(disclosure).toHaveProperty("checked", false);
+    expect(disclosure.getAttribute("aria-checked")).toBe("false");
     expect(confirm).toHaveProperty("disabled", false);
     expect(screen.queryByTestId("conversation-share-disclosure-confirm")).toBeNull();
 
@@ -179,7 +207,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 2,
         totalCount: 3,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm,
         disclosureAccepted: true,
         onDisclosureAcceptedChange,
@@ -190,12 +218,12 @@ describe("ConversationShareConfirmationDock error details", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it("highlights the review checkbox without publishing and requires a second click after acceptance", () => {
+  it("未确认披露时只聚焦复选框并做位移提示，确认后才发布", () => {
     const props = {
       selectedCount: 1,
       totalCount: 1,
       onCancel: vi.fn(),
-      onBack: vi.fn(),
+      onEditSelection: vi.fn(),
       onConfirm: vi.fn(),
     };
     const onDisclosureAcceptedChange = vi.fn();
@@ -205,23 +233,21 @@ describe("ConversationShareConfirmationDock error details", () => {
         onDisclosureAcceptedChange,
       }),
     );
-    const disclosure = screen.getByTestId("conversation-share-disclosure");
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({ matches: false })),
     );
     const cancel = vi.fn();
     const animate = vi.fn(() => ({ cancel }));
-    disclosure.animate = animate;
-    disclosure.scrollIntoView = vi.fn();
+    const reviewRow = screen
+      .getByTestId("conversation-share-disclosure-content-row")
+      .querySelector("label") as HTMLElement;
+    reviewRow.animate = animate;
     fireEvent.click(screen.getByTestId("conversation-share-confirm"));
     expect(props.onConfirm).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(
       screen.getByTestId("conversation-share-disclosure-checkbox"),
     );
-    expect(disclosure.scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId("conversation-share-review-hint")).toBeNull();
-    expect(disclosure.className).not.toContain("ring-warning");
     expect(animate).toHaveBeenCalledTimes(1);
     // 勾选复选框会取消仍在播放的提示动画，避免高亮残留到已确认状态。
     fireEvent.click(screen.getByTestId("conversation-share-disclosure-checkbox"));
@@ -233,15 +259,13 @@ describe("ConversationShareConfirmationDock error details", () => {
       "matchMedia",
       vi.fn(() => ({ matches: true })),
     );
+    // 减少动态效果时不再播放动画，但仍聚焦复选框阻止发布。
     fireEvent.click(screen.getByTestId("conversation-share-confirm"));
     expect(animate).toHaveBeenCalledTimes(2);
-    // 减少动态效果时仍需定位与聚焦，只是不播放高亮动画。
-    expect(disclosure.scrollIntoView).toHaveBeenCalledTimes(3);
+    expect(props.onConfirm).not.toHaveBeenCalled();
     rerender(
       createElement(ConversationShareConfirmationDock, { ...props, disclosureAccepted: true }),
     );
-    expect(screen.queryByTestId("conversation-share-review-hint")).toBeNull();
-    expect(props.onConfirm).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("conversation-share-confirm"));
     expect(props.onConfirm).toHaveBeenCalledTimes(1);
   });
@@ -252,7 +276,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
@@ -269,9 +293,11 @@ describe("ConversationShareConfirmationDock error details", () => {
     expect(screen.getByTestId("conversation-share-confirmation-actions").className).toContain(
       "shrink-0",
     );
-    expect(body.compareDocumentPosition(screen.getByTestId("conversation-share-back"))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    // 浮窗里不再有「上一步」：正文之后紧跟固定操作区。
+    expect(screen.queryByTestId("conversation-share-back")).toBeNull();
+    expect(
+      body.compareDocumentPosition(screen.getByTestId("conversation-share-confirmation-actions")),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("stacks the primary action above the secondary actions below the 480px container", () => {
@@ -280,7 +306,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
@@ -292,87 +318,65 @@ describe("ConversationShareConfirmationDock error details", () => {
     const confirm = screen.getByTestId("conversation-share-confirm");
     expect(confirm.className).toContain("col-span-2");
     expect(confirm.className).toContain("@min-[480px]/share:order-last");
-    // 主操作在 DOM 中先行：窄屏（主操作第一行）视觉顺序与键盘顺序一致；宽容器用
-    // order-last 把主操作视觉后置到最右，此时 Tab 序（主操作先）与视觉序（主操作最后）
-    // 方向相反，是 spec（docs/conversation-share-v1.md SHARE28）记录的已知取舍，非回归。
-    expect(confirm.compareDocumentPosition(screen.getByTestId("conversation-share-back"))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    // 浮窗只保留主操作；范围调整走「分享内容」行，关闭走头部 X。
+    expect(buttonRow.querySelectorAll("button")).toHaveLength(1);
+    expect(screen.queryByTestId("conversation-share-back")).toBeNull();
     // 窄屏文案允许换行，不再强制单行裁切。
     expect(confirm.className).toContain("whitespace-normal");
     expect(confirm.className).not.toContain("truncate");
   });
 
-  it("switches the compact permission grid by container width with full labels", () => {
+  it("权限用单一选择控件呈现，触发器带完整无障碍标签", () => {
     render(
       createElement(ConversationShareConfirmationDock, {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
 
-    const radiogroup = screen.getByRole("radiogroup", {
-      name: "conversationShare.permissionLabel",
-    });
-    expect(radiogroup.className).toContain("@min-[640px]/share:grid-cols-3");
-    expect(radiogroup.className).not.toContain("md:grid-cols-3");
-    // 权限文案完整换行展示，不允许 truncate 截断。
-    const option = screen.getByRole("radio", { name: "conversationShare.permission.linkEditor" });
-    const textSpans = [...option.querySelectorAll<HTMLElement>("span > span")];
-    expect(textSpans.length).toBeGreaterThan(0);
-    for (const span of textSpans) {
-      expect(span.className).toContain("whitespace-normal");
-      expect(span.className).not.toContain("truncate");
-    }
+    const trigger = screen.getByRole("combobox", { name: "conversationShare.permissionLabel" });
+    expect(trigger.getAttribute("data-size")).toBe("lg");
+    expect(screen.getByTestId("conversation-share-permission-picker").textContent).toContain(
+      "conversationShare.permissionLabel",
+    );
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
-  it("aligns the permission rail with the title rail", () => {
+  it("对齐标题区与权限区的外边距", () => {
     render(
       createElement(ConversationShareConfirmationDock, {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
 
     expect(screen.getByTestId("conversation-share-confirmation-header").className).toContain("p-3");
-    expect(
-      screen.getByTestId("conversation-share-permission-picker").getAttribute("data-variant"),
-    ).toBe("compact");
-    expect(screen.getByTestId("conversation-share-permission-label").className).toContain(
-      "text-ui-sm",
+    expect(screen.getByTestId("conversation-share-permission-picker").className).toContain(
+      "grid",
     );
-    expect(screen.getByTestId("conversation-share-permission-picker").className).not.toContain(
-      "p-2",
-    );
+    expect(screen.queryByTestId("conversation-share-permission-label")).toBeNull();
   });
 
-  it("defaults to the importable link permission when no access mode is provided", () => {
+  it("未指定权限时默认「可导入链接」", () => {
     render(
       createElement(ConversationShareConfirmationDock, {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
 
     expect(
-      screen
-        .getByRole("radio", { name: "conversationShare.permission.linkEditor" })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
-    expect(
-      screen
-        .getByRole("radio", { name: "conversationShare.permission.private" })
-        .getAttribute("aria-checked"),
-    ).toBe("false");
+      screen.getByRole("combobox", { name: "conversationShare.permissionLabel" }).textContent,
+    ).toContain("conversationShare.permission.linkEditor");
   });
 
   it.skip("uses the designed warning surface for the sensitive-content acknowledgement", () => {
@@ -381,7 +385,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
@@ -403,7 +407,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
@@ -432,7 +436,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
       }),
     );
@@ -456,7 +460,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         totalCount: 2,
         title: "Share",
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
         error: {
           issueCount: 1,
@@ -508,7 +512,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
         error: {
           issueCount: 1,
@@ -533,7 +537,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
         error: {
           messageId: "conversationShare.error.invalidConversation",
@@ -566,7 +570,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
         error: {
           messageId: "conversationShare.error.authenticationRequired",
@@ -592,7 +596,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
         error: {
           messageId: "conversationShare.error.invalidConversation",
@@ -618,7 +622,7 @@ describe("ConversationShareConfirmationDock error details", () => {
         selectedCount: 1,
         totalCount: 1,
         onCancel: vi.fn(),
-        onBack: vi.fn(),
+        onEditSelection: vi.fn(),
         onConfirm: vi.fn(),
         onDismissError: vi.fn(),
         error: {

@@ -23,8 +23,30 @@ Quin Work is an AI coding workspace with desktop, browser, and terminal interfac
 | Web / Quin Work CLI distribution | Terminal and browser workspace; packages the TUI, Web client, backend, and Agent together | `pnpm dev:web`                |
 | Agent CLI                        | The `quin` terminal interface, which also provides the Agent runtime for Desktop and Web  | `pnpm --filter @quin/cli dev` |
 
+## Feature overview
+
+| Area | Capabilities |
+| --- | --- |
+| Workspace | Conversation workspace (draft / queue / goal), task list and grouping, command center, terminal, embedded browser, file tree and Git panel |
+| Agent | Providers and model routing, plugins (including UI Plugins), MCP, skills, slash commands, hooks, subagents, dynamic workflows, automations and scheduled tasks |
+| Remote and collaboration | SSH / WSL remote workspaces, remote device management, mobile remote control (LAN QR pairing + Bot Channel), conversation sharing, collaborator presence |
+| Data | Data sync (skills / MCP / plugins / subagents / commands / hooks pushed per device), usage stats, data import, archive management |
+| Teams and self-hosting | Teams and members, self-hosted instance setup, OIDC SSO, SCIM directory sync, MDM managed policy, audit |
+| Personalization | Voice (transcription / speech / global hotkey), skins and glow effects, desktop pet, reply style and persona |
+| Knowledge | Library, whiteboard / board, PDF and presentation plugins |
+
+For a feature-level comparison with upstream ZCode — what Quin added, what is not migrated yet, and
+which defaults are stricter — see [docs/quin-vs-zcode.md](docs/quin-vs-zcode.md).
+
 ## Updates
 
+- 2026-11-14: v1.0.0. Completed the main v3.17.2 migration from upstream ZCode (v4 gateway,
+  session lifecycle, data sync); consolidated all remote-sync entry points onto the data-sync dialog;
+  moved mobile remote control to LAN pairing and fixed its startup crash; migrated
+  workspace-config-catalog / settings-scope / project-workflow / conversation-share-interaction
+  modules and replaced the conversation-share interaction with the upstream implementation;
+  fixed the conversation title staying empty while the session runtime is not ready; added the
+  feature overview and the upstream comparison ([docs/quin-vs-zcode.md](docs/quin-vs-zcode.md)).
 - 2026-10-10: Updated to Quin Work v3.15.1.
 - 2026-9-23: Updated to Quin Work v3.14.3.
 

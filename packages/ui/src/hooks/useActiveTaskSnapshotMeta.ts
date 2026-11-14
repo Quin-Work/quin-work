@@ -3,6 +3,22 @@ import type { QuinTaskMeta } from "@quin/shared";
 import { useQuinSessionService } from "@/hooks/useQuinSessionService.js";
 import { quinSessionSnapshotToTaskMeta } from "@/lib/quinSessionProjection.js";
 
+/** 会话 runtime 冷启动/恢复期间读取会失败；这段窗口内重试，总计约 10s。 */
+const ACTIVE_TASK_META_READ_RETRY_MAX_ATTEMPTS = 40;
+const ACTIVE_TASK_META_READ_RETRY_DELAY_MS = 250;
+
+/** 「还没就绪」是可重试的暂时态；其它错误（权限、会话不存在）仍应立即回落。 */
+function isSessionRuntimeNotReadyError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /session runtime is not ready/iu.test(message);
+}
+
+function waitForRetry(delayMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, delayMs);
+  });
+}
+
 export function resolveImmediateActiveTaskSnapshotMeta(
   previousSnapshotMeta: QuinTaskMeta | null,
   taskId: string | null,
@@ -64,27 +80,38 @@ export function useActiveTaskSnapshotMeta(
       };
     }
 
-    void quinSessionService
-      // active header 只需要 session meta/标题兜底，走 Quin Protocol 的轻量读取，
-      // 避免继续经 legacy snapshot 把大任务消息整包拉回 UI。
-      .readSession({
-        workspacePath,
-        workspaceIdentity,
-        sessionId: taskId,
-        messageLimit: 1,
-      })
-      .then((snapshot) => {
-        if (cancelled) {
+    // 冷启动/恢复会话时，runtime 还没 ready 就发 readSession 会立即失败
+    // （QuinProtocolClientError: Session runtime is not ready）。以前只请求一次、失败即置空，
+    // 于是标题一直停在占位（Header 只显示 "…"）。这里对「还没就绪」这类可重试错误做有界重试，
+    // 会话真正起来后标题自然补上；其它错误仍按原逻辑立即回落。
+    void (async () => {
+      for (let attempt = 0; ; attempt += 1) {
+        if (cancelled) return;
+        try {
+          // active header 只需要 session meta/标题兜底，走 Quin Protocol 的轻量读取，
+          // 避免继续经 legacy snapshot 把大任务消息整包拉回 UI。
+          const snapshot = await quinSessionService.readSession({
+            workspacePath,
+            workspaceIdentity,
+            sessionId: taskId,
+            messageLimit: 1,
+          });
+          if (cancelled) return;
+          setSnapshotMeta(quinSessionSnapshotToTaskMeta(snapshot));
           return;
+        } catch (error) {
+          if (cancelled) return;
+          if (
+            !isSessionRuntimeNotReadyError(error) ||
+            attempt >= ACTIVE_TASK_META_READ_RETRY_MAX_ATTEMPTS - 1
+          ) {
+            setSnapshotMeta(null);
+            return;
+          }
+          await waitForRetry(ACTIVE_TASK_META_READ_RETRY_DELAY_MS);
         }
-        setSnapshotMeta(quinSessionSnapshotToTaskMeta(snapshot));
-      })
-      .catch(() => {
-        if (cancelled) {
-          return;
-        }
-        setSnapshotMeta(null);
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;

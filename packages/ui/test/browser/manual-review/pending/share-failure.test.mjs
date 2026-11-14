@@ -98,7 +98,15 @@ for (const kind of ["invalid_contract", "network"])
           await page.keyboard.press("Escape");
           await page.getByTestId("conversation-share-confirm").click();
           assert.equal(await page.getByTestId("attempts").innerText(), "1");
-          assert.ok((await page.getByText("9 / 9", { exact: false }).count()) > 0);
+          // 失败态底部固定展示「选择已保留，可根据失败原因重试」，不再回显计数。
+          assert.ok(
+            (
+              await page.getByText(
+                locale === "zh-CN" ? "选择已保留" : "selection is preserved",
+                { exact: false },
+              ).count()
+            ) > 0,
+          );
           assert.deepEqual(errors, []);
           await page.close();
         });

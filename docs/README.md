@@ -9,6 +9,7 @@
 | [self-hosting.md](self-hosting.md) | 要把服务端跑在自己机器/内网：装、配、备份、排障 |
 | [architecture.md](architecture.md) | 想知道代码怎么分层、状态归谁、改一处会牵动哪里  |
 | [testing.md](testing.md)           | 想知道改动该配哪种测试、门禁分别守什么          |
+| [quin-vs-zcode.md](quin-vs-zcode.md) | 想知道 Quin 与上游 ZCode 的功能差异、哪些是 Quin 新增 |
 
 其它入口：
 

@@ -658,17 +658,13 @@ const enUS: Record<string, string> = {
   "conversationShare.shareTitle": "Share title",
   "conversationShare.permissionLabel": "Access",
   "conversationShare.permission.private": "Only me",
-  "conversationShare.permission.privateHint": "For personal notes",
   "conversationShare.permission.linkViewer": "Anyone with the link can view",
-  "conversationShare.permission.linkViewerHint": "Cannot import and continue",
   "conversationShare.permission.linkViewerSummary": "Link holders can view",
   "conversationShare.permission.linkEditor": "Anyone with the link can import and continue",
-  "conversationShare.permission.linkEditorHint": "Import into Quin Work",
   "conversationShare.permission.linkEditorSummary": "Link holders can import and continue",
   "conversationShare.permission.privateSummary": "Only me",
   "conversationShare.openLink": "Open share page",
   "conversationShare.result.title": "Share created",
-  "conversationShare.result.description": "Your link is ready to copy or view in a browser.",
   "conversationShare.result.openInBrowser": "View in browser",
   "conversationShare.result.dismiss": "Close share result",
   "conversationShare.generatingLink": "Generating share link",
@@ -801,7 +797,6 @@ const enUS: Record<string, string> = {
     "Share failed during {phase}; the cause could not be determined. Retry, and provide the error details if it persists.",
   "conversationShare.issue.details": "Error details",
   "conversationShare.issue.requestIdLabel": "Server request ID",
-  "conversationShare.issue.requestId": "Server request ID: {requestId}",
   "conversationShare.issue.requestIdMissing": "No server request ID was received.",
   "conversationShare.issue.copyRequestId": "Copy request ID",
   "conversationShare.issue.deselectTurn": "Deselect this turn",
@@ -820,10 +815,7 @@ const enUS: Record<string, string> = {
   "conversationShare.warning.artifactChangedSkipped":
     "Turn {turnOrdinal}: {artifactDisplayName} changed before sharing and was skipped.",
   "conversationShare.partial.panelLabel": "Select conversations to share",
-  "conversationShare.selection.reopen": "Reopen selection panel",
   "conversationShare.partial.empty": "There are no completed conversations to share",
-  "conversationShare.partial.selectionStageHint":
-    "Select completed conversations to share, then continue to the next step.",
   "conversationShare.partial.preflightChecking": "Checking share content…",
   "conversationShare.partial.preflightBlocked":
     "Some content cannot be shared. Fix the issues below first.",
@@ -831,10 +823,6 @@ const enUS: Record<string, string> = {
     "{count} file(s) will not be included in the share. They will be skipped if you continue.",
   "conversationShare.partial.preflightDeferred":
     "Some files cannot be checked yet. They will be verified again when publishing.",
-  "conversationShare.partial.continueWithSkips": "Continue (skip {count} file(s))",
-  "conversationShare.partial.selectionHint":
-    "Review the title, access, and sensitive-content acknowledgement, then create the link.",
-  "conversationShare.partial.confirmationTitle": "Confirm shared content",
   "conversationShare.publish.failedTitle": "Share publication failed",
   "conversationShare.publish.failedDescription":
     "Review the failure reason and error details below.",
@@ -843,12 +831,8 @@ const enUS: Record<string, string> = {
   "conversationShare.publish.failedFooter":
     "Your selection is preserved. Review the error and retry.",
   "conversationShare.partial.selectAll": "Select all",
-  "conversationShare.partial.deselectAll": "Deselect all",
   "conversationShare.partial.selectionCount": "{selected}/{total}",
-  "conversationShare.partial.selectedSummary": "Selected {selected} / {total}",
   "conversationShare.partial.cancel": "Cancel",
-  "conversationShare.partial.next": "Next",
-  "conversationShare.partial.back": "Back",
   "conversationShare.partial.confirm": "Create share link",
   "conversationShare.partial.publishing": "Generating…",
   "conversationShare.progress.collecting": "Collecting conversation and artifacts…",
@@ -878,10 +862,6 @@ const enUS: Record<string, string> = {
   "conversationShare.disclosure.scope.reviewLabel": "Review these areas",
   "conversationShare.disclosure.scope.conversation":
     "Conversation content: user messages, assistant replies, and task titles",
-  "conversationShare.disclosure.scope.tools":
-    "Tool inputs and outputs: commands, parameters, and results",
-  "conversationShare.disclosure.scope.generated":
-    "Generated content: code, files, and preview content",
   "conversationShare.disclosure.scope.sensitiveLabel": "Check carefully",
   "conversationShare.disclosure.scope.sensitive":
     "Credentials, tokens, passwords, private keys, internal addresses, and personal information",
@@ -896,7 +876,6 @@ const enUS: Record<string, string> = {
   "conversationShare.import.downloading": "Downloading shared files: {completed}/{total}",
   "conversationShare.import.installing": "Installing shared files",
   "conversationShare.import.committing": "Creating the shared conversation",
-  "conversationShare.import.complete": "Share import complete",
   "conversationShare.import.loginRequired":
     "This share cannot be imported anonymously. Sign in to Quin Work and try again",
   "conversationShare.import.notFound": "The share is unavailable for this account",
@@ -908,6 +887,17 @@ const enUS: Record<string, string> = {
   "conversationShare.import.failedWithArtifact":
     "Downloading shared file {artifactDisplayName} failed. Check your network and retry.",
   "conversationShare.import.retry": "Retry",
+  "conversationShare.range.adjust": "Adjust",
+  "conversationShare.range.confirm": "Confirm",
+  "conversationShare.range.exceeded": "{count} rows over limit",
+  "conversationShare.range.label": "Shared content",
+  "conversationShare.range.locate": "Locate conversation",
+  "conversationShare.range.selected": "{count} selected",
+  "conversationShare.preflight.reviewIssues": "Review share issues",
+  "conversationShare.preflight.reviewSkipped": "Files will be skipped · Details",
+  "conversationShare.preflight.reviewDeferred": "Some files need checking · Details",
+  "conversationShare.popover.title": "Share conversation",
+  "conversationShare.range.all": "All completed turns · {count}",
   "settings.resourceGroup.item.one": "{count} item",
   "settings.resourceGroup.item.other": "{count} items",
   "pluginCreator.add": "Add",

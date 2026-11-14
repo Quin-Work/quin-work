@@ -142,6 +142,25 @@ modules:
     layerOrder: [domain, app, adapters, ui]
     owner: conversation
 
+  # conversation-share-interaction：分享浮窗、范围事务与预检请求（managed，ui 层）。
+  # 动作工厂与预检请求/响应处理拆成独立入口：store 消费方不必为拿动作而加载 React 视图。
+  - id: conversation-share-interaction
+    roots: [packages/ui/src/conversation-share-interaction]
+    managed: true
+    requires: [services, shared, ui]
+    publicEntrypoints:
+      - packages/ui/src/conversation-share-interaction/index.ts
+      - packages/ui/src/conversation-share-interaction/contract.ts
+      - packages/ui/src/conversation-share-interaction/ConversationSharePopover.tsx
+      - packages/ui/src/conversation-share-interaction/ConversationSharePreflightStatus.tsx
+      - packages/ui/src/conversation-share-interaction/conversationSharePopoverActions.ts
+      - packages/ui/src/conversation-share-interaction/conversationSharePreflightRequest.ts
+      - packages/ui/src/conversation-share-interaction/conversationSharePreflightResponse.ts
+    layers:
+      contract: contract.ts
+      ui: .
+    owner: sharing
+
   # 插件 UI（MCP Apps 沙箱）：模块边界见各模块 CONTRACT.md。
   - id: mcp-apps-protocol
     roots: [packages/shared/src/mcp-apps]
@@ -235,6 +254,69 @@ modules:
       ui: components
     layerOrder: [domain, app, adapters, ui]
     owner: plugin
+  # 配置目录表（自上游 workspace-config-catalog 迁入）：项目服务拥有 roots，Catalog 只读；
+  # 未打开 tab 的 root 也可配置，tab 只用来补连接信息。
+  - id: workspace-config-catalog
+    roots:
+      - packages/ui/src/workspace-config-catalog
+    managed: true
+    requires: [services, shared, ui]
+    publicEntrypoints:
+      [
+        packages/ui/src/workspace-config-catalog/index.ts,
+        packages/ui/src/workspace-config-catalog/contract.ts,
+      ]
+    layers:
+      contract: contract.ts
+      app: catalog.ts
+      ui: .
+    owner: configuration
+  # composer-toolbar-layout：登记既有 DOM 布局入口，不改调用路径（契约测试在模块目录内）。
+  - id: composer-toolbar-layout
+    roots:
+      - packages/ui/src/composer-toolbar-layout
+      - packages/ui/src/prompt-editor/useComposerToolbarFit.ts
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/ui/src/prompt-editor/useComposerToolbarFit.ts
+      - packages/ui/src/composer-toolbar-layout/contract.ts
+    layers: { ui: . }
+    owner: conversation
+  # settings-scope：设置页 Scope 的纯模型（按设备分组 / 默认选中 / 选中解析）。
+  # 本轮只迁入模块能力：设置页仍用现有平铺菜单，不引入上游的按设备分组 UI（不改版）。
+  - id: settings-scope
+    roots:
+      - packages/ui/src/settings-scope
+    managed: true
+    requires: [services, shared, ui, workspace-config-catalog]
+    publicEntrypoints:
+      [
+        packages/ui/src/settings-scope/index.ts,
+        packages/ui/src/settings-scope/contract.ts,
+      ]
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: remote
+  # project-workflow：登记既有的 run 保存 / 再次运行入口。实现留在原处
+  # （控制器在 workflow-timeline，侧板宿主在 app-shell），本条目只约束依赖方向与公开入口。
+  - id: project-workflow
+    roots:
+      - packages/ui/src/project-workflow
+      - packages/ui/src/components/workflow-timeline/WorkflowRunSaveControls.tsx
+      - packages/ui/src/app-shell/WorkflowRunPaneSaveSlots.tsx
+    managed: true
+    requires: [services, shared, ui]
+    publicEntrypoints:
+      - packages/ui/src/project-workflow/contract.ts
+      - packages/ui/src/components/workflow-timeline/WorkflowRunSaveControls.tsx
+      - packages/ui/src/app-shell/WorkflowRunPaneSaveSlots.tsx
+    layers: { ui: . }
+    owner: workflow
 
 global:
   maxFileLines: 400

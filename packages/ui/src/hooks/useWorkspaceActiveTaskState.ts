@@ -12,6 +12,7 @@ import {
   useQuinSessionStore,
 } from "@/store/quinSessionStore.js";
 import { useTaskQueryCacheStore } from "@/store/taskQueryCacheStore.js";
+import { useWorkspaceSessionsIndexItems } from "@/v4/useWorkspaceSessionsIndexItems.js";
 
 interface UseWorkspaceActiveTaskStateParams {
   workspaceAbsPath: string;
@@ -93,14 +94,37 @@ export function useWorkspaceActiveTaskState({
     if (!activeTaskId) {
       return null;
     }
-    return state.taskMetaByEntityKey[
-      buildTaskEntityKey({
-        taskId: activeTaskId,
-        workspacePath: workspaceAbsPath,
-        workspaceIdentity,
-      })
-    ] ?? null;
+    return (
+      state.taskMetaByEntityKey[
+        buildTaskEntityKey({
+          taskId: activeTaskId,
+          workspacePath: workspaceAbsPath,
+          workspaceIdentity,
+        })
+      ] ?? null
+    );
   });
+  // 侧栏列表的数据源是 sessions-index，而不是 task query cache（后者在本地单机场景可能整个为空）。
+  // 标题以前只走「query cache → session/read RPC」两级：缓存落空时就必须等会话 runtime 起来，
+  // Header 于是长时间停在 "…"。这里把侧栏同一份 index 数据接进来做即时兜底。
+  const sessionsIndexScopes = useMemo(
+    () => [
+      {
+        workspacePath: workspaceAbsPath,
+        ...(workspaceIdentity ? { workspaceIdentity } : {}),
+        ...(workspaceRemoteSessionId ? { endpointKey: workspaceRemoteSessionId } : {}),
+      },
+    ],
+    [workspaceAbsPath, workspaceIdentity, workspaceRemoteSessionId],
+  );
+  const { items: sessionsIndexItems } = useWorkspaceSessionsIndexItems(sessionsIndexScopes);
+  const activeTaskIndexMeta = useMemo(
+    () =>
+      activeTaskId
+        ? (sessionsIndexItems.find((item) => item.taskId === activeTaskId) ?? null)
+        : null,
+    [activeTaskId, sessionsIndexItems],
+  );
   const activeTaskMeta = useMemo(() => {
     if (!activeTaskId) {
       return null;
@@ -108,16 +132,19 @@ export function useWorkspaceActiveTaskState({
 
     // App 以前依赖 quinTaskMetaMerge 同时拉普通列表和 pinned 列表，只是为了给当前激活 task
     // 找一份 meta。这样任何列表刷新都会把整棵 App 一起带着重渲。
-    // 这里改成直接从 workspace store 读 taskListCache + optimistic meta 的合并结果；
-    // 普通任务可以同步命中，pinned / archived 再由 snapshot meta 兜底，不再要求 App 常驻订阅旧列表 hook。
-    // 重启恢复后 raw snapshot meta 可能先进入 workspace store，而 sqlite/list
-    // query cache 里保留着 titleOverridden 的手动标题。Header 必须按同一套 title authority
-    // 合并两边，否则当前 task 会看起来被还原成生成标题或首条 query。
-    return mergeTaskMetaCandidates(
-      getTaskMeta(workspaceState, activeTaskId),
-      activeTaskQueryMeta,
-    ) ?? null;
-  }, [activeTaskId, activeTaskQueryMeta, workspaceState]);
+    // 这里按「标题权威」顺序合并三份来源：
+    //   1. workspace store（草稿/乐观层）；
+    //   2. task query cache（手动改过标题的列表查询结果）；
+    //   3. sessions-index（侧栏列表的真实来源，本地单机场景通常只有它有）。
+    // 三份都没有时才交给 snapshot RPC 兜底——那条路径要等会话 runtime 就绪，不能当首选。
+    return (
+      mergeTaskMetaCandidates(
+        getTaskMeta(workspaceState, activeTaskId),
+        activeTaskQueryMeta,
+        activeTaskIndexMeta,
+      ) ?? null
+    );
+  }, [activeTaskId, activeTaskIndexMeta, activeTaskQueryMeta, workspaceState]);
 
   const activeTaskSnapshotMeta = useActiveTaskSnapshotMeta(
     workspaceAbsPath,

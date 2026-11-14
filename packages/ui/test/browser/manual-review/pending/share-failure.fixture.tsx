@@ -31,7 +31,7 @@ function Fixture() {
           operationId: "share-operation-33",
         }}
         onCancel={() => {}}
-        onBack={() => {}}
+        onEditSelection={() => {}}
         onConfirm={() => setAttempts(attempts + 1)}
       />
     </main>

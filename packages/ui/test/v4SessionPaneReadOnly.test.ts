@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { createElement, type ReactNode } from "react";
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
@@ -8,8 +7,6 @@ import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { SessionPane } from "@/v4/SessionPane.js";
 import type { ConversationShareSelectionDraft } from "@/store/conversationShareSelectionStore.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
-
-const sessionPaneSource = readFileSync("packages/ui/src/v4/SessionPane.tsx", "utf8");
 
 const projectionState = vi.hoisted(() => ({
   current: null as {
@@ -36,31 +33,58 @@ const shareStoreState = vi.hoisted(() => ({
   draft: undefined as unknown,
 }));
 
+const sharePopoverState = vi.hoisted(() => ({
+  open: null as boolean | null,
+  publishing: null as boolean | null,
+  selecting: null as boolean | null,
+}));
+
 vi.mock("@/store/conversationShareSelectionStore.js", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/store/conversationShareSelectionStore.js")>();
   const fakeState = () => ({
-    popoverOpen: false,
     drafts: shareStoreState.draft ? { "child-session": shareStoreState.draft } : {},
-    // ac4bc6e79c 起 SessionPane 从 dockStates[sessionId] 读取发布中 dock 状态，
+    // SessionPane 从 dockStates[sessionId] 读取发布中 dock 状态，
     // mock 缺这个字段会让 SSR selector 读 undefined[sessionId] 直接抛错。
     dockStates: {},
-    finishSelection: vi.fn(),
+    openShare: vi.fn(),
+    closeShare: vi.fn(),
     updateDockState: vi.fn(),
-    goToConfiguration: vi.fn(),
-    goToSelection: vi.fn(),
-    setAccessMode: vi.fn(),
-    setAllRowsSelected: vi.fn(),
-    showTimeline: vi.fn(),
-    showSelectionPanel: vi.fn(),
+    beginSelectionEdit: vi.fn(),
+    confirmSelectionEdit: vi.fn(),
+    cancelSelectionEdit: vi.fn(),
     syncAvailableTurns: vi.fn(),
-    toggleRow: vi.fn(),
+    togglePendingRow: vi.fn(),
+    setAllPendingRowsSelected: vi.fn(),
+    deselectProductTurn: vi.fn(),
+    setAccessMode: vi.fn(),
   });
   // 只替换 hook 与 getState；派生 selector 保留真实实现，避免测试自证。
   const hook = (selector: (state: unknown) => unknown) => selector(fakeState());
   return {
     ...actual,
     useConversationShareSelectionStore: Object.assign(hook, { getState: fakeState }),
+  };
+});
+
+// 浮窗内容走 Radix Portal，SSR 下不可渲染；接线测试只关心外部受控状态与选择面板。
+vi.mock("@/conversation-share-interaction/ConversationSharePopover.js", async () => {
+  const React = await import("react");
+  return {
+    ConversationSharePopover: ({
+      open,
+      publishing,
+      selecting,
+    }: {
+      open: boolean;
+      publishing: boolean;
+      selecting: boolean;
+    }) => {
+      sharePopoverState.open = open;
+      sharePopoverState.publishing = publishing;
+      sharePopoverState.selecting = selecting;
+      return React.createElement("div", { "data-testid": "mock-share-popover" });
+    },
   };
 });
 
@@ -392,11 +416,10 @@ describe("SessionPane read-only mode", () => {
 });
 
 /**
- * 这些用例守护 SessionPane 到 timeline 的分享模式接线。
+ * 这些用例守护 SessionPane 到分享浮窗 / 选择面板的接线。
  *
- * Bug 根因：滚动锁定、勾选期禁用 message 工具条和 dock 进出动画曾经只有 policy 模块的
- * 隔离单测，SessionPane 从未引用过它们，所以三条修复实际都没生效而测试仍是绿的。
- * 断言必须落在 SessionPane 真正传给 ConversationTimeline 的 props 上。
+ * 断言落在 SessionPane 真正传给浮窗与 Timeline 的状态上：浮窗始终由 store 的 open 驱动，
+ * 范围编辑用 pendingExcludedRowIds 表示，分享不再替换输入区或锁定背景滚动。
  */
 describe("SessionPane 分享模式接线", () => {
   afterEach(() => {
@@ -405,15 +428,17 @@ describe("SessionPane 分享模式接线", () => {
     timelineState.backgroundScrollLocked = false;
     timelineState.selectionActionsEnabled = null;
     timelineState.scrollToQueryActionRef = null;
+    sharePopoverState.open = null;
+    sharePopoverState.publishing = null;
+    sharePopoverState.selecting = null;
     shareStoreState.draft = undefined;
   });
 
-  const partialDraft = (
+  const shareDraft = (
     overrides: Partial<ConversationShareSelectionDraft> = {},
   ): ConversationShareSelectionDraft => ({
-    scope: "partial",
-    stage: "selection",
-    view: "selection",
+    open: true,
+    pendingExcludedRowIds: null,
     availableRowIds: [1],
     excludedRowIds: [],
     productTurnIdByRowId: { 1: "product-turn-1" },
@@ -445,57 +470,37 @@ describe("SessionPane 分享模式接线", () => {
     );
   };
 
-  it("选择面板展开时锁定背景滚动，收起到 timeline 后恢复", () => {
-    renderSharePane(partialDraft({ view: "selection" }));
-    expect(timelineState.backgroundScrollLocked).toBe(true);
+  it("分享打开时浮窗受控显示，输入区 dock 保持 chat 模式", () => {
+    const html = renderSharePane(shareDraft());
 
-    renderSharePane(partialDraft({ view: "timeline" }));
-    expect(timelineState.backgroundScrollLocked).toBe(false);
+    expect(sharePopoverState.open).toBe(true);
+    expect(sharePopoverState.selecting).toBe(false);
+    expect(sharePopoverState.publishing).toBe(false);
+    expect(html).toContain('data-conversation-bottom-dock-mode="chat"');
   });
 
-  it("选择面板展开时向 Timeline 传递正文定位 action ref", () => {
-    renderSharePane(partialDraft({ view: "selection" }));
+  it("范围编辑由 pendingExcludedRowIds 表示，并打开左侧选择面板", () => {
+    const html = renderSharePane(shareDraft({ pendingExcludedRowIds: [] }));
+
+    expect(sharePopoverState.selecting).toBe(true);
+    expect(html).toContain('data-testid="conversation-share-selection-panel"');
+    expect(html).toContain('data-testid="conversation-share-selection-header"');
+  });
+
+  it("分享浮窗不再锁定背景滚动，定位 action ref 始终可用", () => {
+    renderSharePane(shareDraft({ pendingExcludedRowIds: [] }));
+    expect(timelineState.backgroundScrollLocked).toBe(false);
     expect(timelineState.scrollToQueryActionRef).not.toBeNull();
-  });
 
-  it("进入配置阶段后不再锁定背景滚动", () => {
-    renderSharePane(partialDraft({ stage: "configuration", view: "selection" }));
-
-    expect(timelineState.backgroundScrollLocked).toBe(false);
-  });
-
-  it("预检可跳过项不提前写入发布成功 warning，避免确认页重复展示", () => {
-    const nextHandlerStart = sessionPaneSource.indexOf("const handleShareNext = useCallback");
-    const nextHandlerEnd = sessionPaneSource.indexOf(
-      "const handleShareSelectAll = useCallback",
-      nextHandlerStart,
-    );
-    expect(nextHandlerStart).toBeGreaterThanOrEqual(0);
-    expect(nextHandlerEnd).toBeGreaterThan(nextHandlerStart);
-
-    const nextHandler = sessionPaneSource.slice(nextHandlerStart, nextHandlerEnd);
-    expect(nextHandler).toContain("goToShareConfiguration(sessionId)");
-    expect(nextHandler).not.toContain("setShareWarnings");
-  });
-
-  it("不在分享模式时不锁定背景滚动", () => {
     renderSharePane(undefined);
-
     expect(timelineState.backgroundScrollLocked).toBe(false);
   });
 
-  it("局部勾选期间禁用全局 message 工具条，退出分享后恢复", () => {
-    renderSharePane(partialDraft());
+  it("分享打开期间禁用全局 message 工具条，关闭后恢复", () => {
+    renderSharePane(shareDraft());
     expect(timelineState.selectionActionsEnabled).toBe(false);
 
     renderSharePane(undefined);
     expect(timelineState.selectionActionsEnabled).toBe(true);
-  });
-
-  it("chat 与分享 dock 通过同一个过渡层切换 mode", () => {
-    expect(renderSharePane(undefined)).toContain('data-conversation-bottom-dock-mode="chat"');
-    expect(renderSharePane(partialDraft())).toContain(
-      'data-conversation-bottom-dock-mode="confirmation"',
-    );
   });
 });
