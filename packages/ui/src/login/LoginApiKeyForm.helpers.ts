@@ -1,6 +1,7 @@
 import { isApiKeyAccess, resolveProviderTemplateName } from "@quin/provider";
 import type { ModelSelectionView, ProviderSettingsView } from "@quin/services";
 import type { AppSettings, Locale, ProviderFamilyDomain } from "@quin/shared";
+import { resolveBilingualLocale } from "@quin/shared";
 import { encodeCustomModelValue } from "@/lib/quinCustomModelValue.js";
 
 /** 欢迎页下拉的一行：直接复用内置 Provider Template，不再单独维护一份供应商清单。 */
@@ -65,7 +66,9 @@ export function resolveLoginApiKeyProviderLabel(
   }
   const override = LOGIN_API_KEY_TEMPLATE_LABEL_OVERRIDES.get(option.templateId);
   // 其余名称取自内置模板的 templateNameMap，避免每种语言各硬编码一份品牌名。
-  return override ?? resolveProviderTemplateName(option.templateId, option, locale);
+  return (
+    override ?? resolveProviderTemplateName(option.templateId, option, resolveBilingualLocale(locale))
+  );
 }
 
 /**

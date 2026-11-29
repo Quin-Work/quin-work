@@ -15,6 +15,7 @@ import {
   createTraceId,
   createTurnId,
   type ForkCommitBundle,
+  type MessagePart,
   type SharedContextImportCommitBundle,
   type ModelId,
   type ModelProviderId,
@@ -454,8 +455,8 @@ describe("SQLite session store", () => {
   it("keeps the existing in-memory session store path working", () => {
     const store = createSqliteSessionStore({ dbPath: ":memory:" });
     try {
-      // 迁移账本现行共 25 条。
-      expect(store.debugMigrationIds()).toHaveLength(25);
+      // 迁移账本现行共 26 条。
+      expect(store.debugMigrationIds()).toHaveLength(26);
     } finally {
       store.close();
     }
@@ -581,10 +582,11 @@ describe("SQLite session store", () => {
       "0020_provider_model_selection",
       "0021_official_glm_selection",
       "0022_backfilled_session_reasoning",
-      // 0023~0025 为账本后续递增的三条迁移（媒体成本、模型成本、会话软删除）。
+      // 0023~0026 为账本后续递增的四条迁移（媒体成本、模型成本、会话软删除、会话永久删除）。
       "0023_tool_usage_media_cost",
       "0024_model_usage_cost",
       "0025_session_soft_delete",
+      "0026_session_permanent_deletion",
     ];
 
     try {
@@ -621,10 +623,11 @@ describe("SQLite session store", () => {
         "0.16.5",
         "0.16.5",
         "0.16.5",
-        // 0023 仍属 0.16.5 系列，0024 是 0.16.9，0025 随 1.0.0 引入。
+        // 0023 仍属 0.16.5 系列，0024 是 0.16.9，0025 随 1.0.0 引入，0026 随 1.1.0 引入。
         "0.16.5",
         "0.16.9",
         "1.0.0",
+        "1.1.0",
       ]);
       const modelUsageColumns = db.prepare("pragma table_info(model_usage)").all() as Array<{
         name: string;
@@ -666,8 +669,8 @@ describe("SQLite session store", () => {
         ]),
       );
       expect(attempts.flat().filter((result) => !result.ok)).toEqual([]);
-      // 当前迁移账本共 25 条，两个进程都应看到同一份完整账本。
-      expect(attempts.flat().every((result) => result.migrationIds?.length === 25)).toBe(true);
+      // 当前迁移账本共 26 条，两个进程都应看到同一份完整账本。
+      expect(attempts.flat().every((result) => result.migrationIds?.length === 26)).toBe(true);
     },
     CONCURRENT_STARTUP_TEST_TIMEOUT_MS,
   );
@@ -893,6 +896,7 @@ describe("SQLite session store", () => {
         "0023_tool_usage_media_cost",
         "0024_model_usage_cost",
         "0025_session_soft_delete",
+        "0026_session_permanent_deletion",
       ]);
       store.close();
     } finally {
@@ -3308,6 +3312,212 @@ describe("session input ledger (0016)", () => {
         (record) => record.id === "wake-1",
       );
       expect(wake).toMatchObject({ status: "promoted", promotedSequence: 1 });
+    } finally {
+      store.close();
+      await rm(tempRoot, { force: true, recursive: true });
+    }
+  });
+});
+
+describe("assistant block order at the read boundary", () => {
+  async function seedAssistant(
+    store: ReturnType<typeof createSqliteSessionStore>,
+    input: {
+      sessionID: ReturnType<typeof createSessionId>;
+      messageID: ReturnType<typeof createMessageId>;
+      root: string;
+      created: number;
+    },
+  ) {
+    await store.createSession({
+      id: input.sessionID,
+      projectID: createProjectId(`block-order-${input.messageID}`),
+      slug: "block-order",
+      directory: input.root,
+      title: "block order",
+      version: "0.1.0",
+      time: { created: input.created, updated: input.created },
+    });
+    await store.saveMessage({
+      id: input.messageID,
+      sessionID: input.sessionID,
+      role: "assistant",
+      time: { created: input.created, completed: input.created },
+      modelID: "test-model" as ModelId,
+      providerID: "test-provider" as ModelProviderId,
+      mode: "build",
+      agent: "quin-agent",
+      path: { cwd: input.root, root: input.root },
+      cost: 0,
+      tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+      finish: "stop",
+    });
+  }
+
+  it("returns ordered parts in stream order and keeps legacy parts physical", async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), "quin-block-order-"));
+    const store = createSqliteSessionStore({ dbPath: join(tempRoot, "session.sqlite") });
+    const created = 1_700_000_000_000;
+    try {
+      const orderedSession = createSessionId("block-order-ordered");
+      const orderedMessage = createMessageId("block-order-ordered");
+      await seedAssistant(store, {
+        sessionID: orderedSession,
+        messageID: orderedMessage,
+        root: tempRoot,
+        created,
+      });
+      // 写库顺序是 tool → reasoning → text（只读工具在流中落盘），读回必须是流顺序。
+      const orderedParts: MessagePart[] = [
+        {
+          id: createPartId("tool"),
+          sessionID: orderedSession,
+          messageID: orderedMessage,
+          type: "tool",
+          callID: "read",
+          tool: "Read",
+          blockIndex: 2,
+          state: {
+            status: "completed",
+            input: {},
+            output: "content",
+            title: "Read",
+            metadata: {},
+            time: { start: created, end: created },
+          },
+        },
+        {
+          id: createPartId("reasoning"),
+          sessionID: orderedSession,
+          messageID: orderedMessage,
+          type: "reasoning",
+          text: "think",
+          blockIndex: 0,
+          time: { start: created, end: created },
+        },
+        {
+          id: createPartId("text"),
+          sessionID: orderedSession,
+          messageID: orderedMessage,
+          type: "text",
+          text: "done",
+          blockIndex: 1,
+          time: { start: created, end: created },
+        },
+      ];
+      for (const part of orderedParts) await store.savePart(part);
+      const [orderedMessageWithParts] = (await store.messages({ sessionID: orderedSession })).filter(
+        (message) => message.info.id === orderedMessage,
+      );
+      expect(orderedMessageWithParts?.parts.map((part) => part.id)).toEqual(
+        [createPartId("reasoning"), createPartId("text"), createPartId("tool")],
+      );
+      expect(
+        (await store.messageWithParts({ sessionID: orderedSession, messageID: orderedMessage }))
+          ?.parts.map((part) => part.id),
+      ).toEqual([createPartId("reasoning"), createPartId("text"), createPartId("tool")]);
+
+      // 旧消息（缺 blockIndex）保持物理顺序，不报错也不丢 part。
+      const legacySession = createSessionId("block-order-legacy");
+      const legacyMessage = createMessageId("block-order-legacy");
+      await seedAssistant(store, {
+        sessionID: legacySession,
+        messageID: legacyMessage,
+        root: tempRoot,
+        created,
+      });
+      for (const part of [
+        {
+          id: createPartId("legacy-tool"),
+          sessionID: legacySession,
+          messageID: legacyMessage,
+          type: "tool" as const,
+          callID: "read",
+          tool: "Read",
+          state: {
+            status: "completed" as const,
+            input: {},
+            output: "content",
+            title: "Read",
+            metadata: {},
+            time: { start: created, end: created },
+          },
+        },
+        {
+          id: createPartId("legacy-reasoning"),
+          sessionID: legacySession,
+          messageID: legacyMessage,
+          type: "reasoning" as const,
+          text: "think",
+          time: { start: created, end: created },
+        },
+        {
+          id: createPartId("legacy-text"),
+          sessionID: legacySession,
+          messageID: legacyMessage,
+          type: "text" as const,
+          text: "done",
+          time: { start: created, end: created },
+        },
+      ]) {
+        await store.savePart(part);
+      }
+      const legacy = (await store.messageWithParts({
+        sessionID: legacySession,
+        messageID: legacyMessage,
+      }))!;
+      expect(legacy.parts.map((part) => part.id)).toEqual([
+        createPartId("legacy-tool"),
+        createPartId("legacy-reasoning"),
+        createPartId("legacy-text"),
+      ]);
+
+      // 混合消息（有 part 缺序号）整条按物理顺序，不存在「部分有序」。
+      const mixedSession = createSessionId("block-order-mixed");
+      const mixedMessage = createMessageId("block-order-mixed");
+      await seedAssistant(store, {
+        sessionID: mixedSession,
+        messageID: mixedMessage,
+        root: tempRoot,
+        created,
+      });
+      for (const part of [
+        {
+          id: createPartId("mixed-tool"),
+          sessionID: mixedSession,
+          messageID: mixedMessage,
+          type: "tool" as const,
+          callID: "read",
+          tool: "Read",
+          blockIndex: 2,
+          state: {
+            status: "completed" as const,
+            input: {},
+            output: "content",
+            title: "Read",
+            metadata: {},
+            time: { start: created, end: created },
+          },
+        },
+        {
+          id: createPartId("mixed-text"),
+          sessionID: mixedSession,
+          messageID: mixedMessage,
+          type: "text" as const,
+          text: "done",
+          time: { start: created, end: created },
+        },
+      ]) {
+        await store.savePart(part);
+      }
+      const mixed = (await store.messageWithParts({
+        sessionID: mixedSession,
+        messageID: mixedMessage,
+      }))!;
+      expect(mixed.parts.map((part) => part.id)).toEqual([
+        createPartId("mixed-tool"),
+        createPartId("mixed-text"),
+      ]);
     } finally {
       store.close();
       await rm(tempRoot, { force: true, recursive: true });

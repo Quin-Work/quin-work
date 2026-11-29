@@ -9,6 +9,8 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
+import type { ImageFilePreviewContext } from "@/hooks/useImageFilePreview.js";
+import { ConversationImageFileMention } from "@/v4/ConversationImageFileMention.js";
 import { FileDisplayInline } from "@/lib/fileDisplay.js";
 import { isTrustedPluginIconSource } from "@/lib/pluginIconSource.js";
 import { usePluginReferenceIconProjection } from "@/v4/pluginReferenceIconContext.js";
@@ -75,25 +77,39 @@ function V4UserInputMention({
   part,
   authoritativeGoal,
   pluginIcon,
+  imagePreviewContext,
 }: {
   part: Exclude<V4UserInputMentionPart, { type: "text" }>;
   authoritativeGoal: boolean;
   pluginIcon?: string;
+  imagePreviewContext?: ImageFilePreviewContext;
 }) {
   if (part.type === "file" || part.type === "directory") {
-    return (
-      <span className={mentionClassName("files")}>
-        <FileDisplayInline
-          path={part.label}
-          options={{
-            className: "inline-flex min-w-0 max-w-full items-center gap-1 align-middle",
-            iconSize: 16,
-            kind: part.type === "directory" ? "directory" : "file",
-            fileNameClassName: "truncate text-ui-base leading-6 font-medium text-current",
-          }}
-        />
-      </span>
+    const content = (
+      <FileDisplayInline
+        path={part.label}
+        options={{
+          className: "inline-flex min-w-0 max-w-full items-center gap-1 align-middle",
+          iconSize: 16,
+          kind: part.type === "directory" ? "directory" : "file",
+          fileNameClassName: "truncate text-ui-base leading-6 font-medium text-current",
+        }}
+      />
     );
+    // 图片引用可点开原图预览；非图片或服务不可用时组件内部原样返回文本。
+    if (part.type === "file") {
+      return (
+        <ConversationImageFileMention
+          href={part.href}
+          label={part.label}
+          context={imagePreviewContext}
+          className={mentionClassName("files")}
+        >
+          {content}
+        </ConversationImageFileMention>
+      );
+    }
+    return <span className={mentionClassName("files")}>{content}</span>;
   }
 
   if (part.type === "skill") {
@@ -184,10 +200,12 @@ export const ConversationUserInputContent = memo(function ConversationUserInputC
   text,
   attachments = EMPTY_ATTACHMENTS,
   contextAttachmentCount = 0,
+  imagePreviewContext,
 }: {
   text: string;
   attachments?: readonly unknown[];
   contextAttachmentCount?: number;
+  imagePreviewContext?: ImageFilePreviewContext;
 }) {
   const pluginIconProjection = usePluginReferenceIconProjection();
   const goalQuery = parseV4UserInputGoalQuery(text, attachments, contextAttachmentCount);
@@ -212,6 +230,7 @@ export const ConversationUserInputContent = memo(function ConversationUserInputC
             key={`${part.type}-${index}`}
             part={part}
             authoritativeGoal={index === authoritativeGoalPartIndex}
+            imagePreviewContext={imagePreviewContext}
             pluginIcon={
               part.type === "plugin" && part.pluginId
                 ? pluginIconProjection?.iconByPluginId.get(part.pluginId)

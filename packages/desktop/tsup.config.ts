@@ -361,4 +361,25 @@ export default defineConfig([
     onSuccess: createDevReadyMarkerHook("scheduler"),
     ...desktopTsupBundleSecurityOptions,
   },
+  {
+    // 全 App 唯一的扩展进程（docs/plugins/extension-host.md §12.1）。扩展代码在运行时按插件路径
+    // 动态 import，不进入本 bundle；这里只打包宿主本身（rpc、shared）与扩展视图用的 MCP SDK
+    // （§8：进程内 MCP Client 与低层 Server）。SDK 内联进产物，安装包不依赖 node_modules 布局。
+    name: "extension-host",
+    entry: { "extension-host/index": "src/extension-host/index.ts" },
+    outDir: "out",
+    format: "esm",
+    platform: "node",
+    removeNodeProtocol: false,
+    target: "node22",
+    external: desktopNodeRuntimeExternals,
+    noExternal: ["@quin/shared", "@quin/rpc", /^@modelcontextprotocol\//],
+    define: createSharedDefines(),
+    esbuildOptions(options) {
+      applyDesktopTsupEsbuildSecurityOptions(options);
+      options.chunkNames = "extension-host/chunk-[hash]";
+    },
+    onSuccess: createDevReadyMarkerHook("extension-host"),
+    ...desktopTsupBundleSecurityOptions,
+  },
 ]);

@@ -110,10 +110,11 @@ adapter may retry once only when all of these conditions hold:
 - removing signed or redacted reasoning actually changes the request;
 - the one-shot signature-repair credit has not already been used.
 
-The retry uses a request-local copy, has no backoff, and never updates MessageHistory or persisted
-messages. The rejection repair removes blank text blocks from an assistant it changed. If that
-assistant would otherwise be empty or contain only unsigned reasoning and has no tool calls, it
-appends `[Thinking removed]`. Unsigned reasoning itself is not removed.
+The retry uses a request-local copy, has no backoff, and never rewrites the reasoning already in
+MessageHistory or in persisted parts; later requests keep the removal through the marker described
+in "Keeping removed reasoning out". The rejection repair removes blank text blocks from an assistant
+it changed. If that assistant would otherwise be empty or contain only unsigned reasoning and has no
+tool calls, it appends `[Thinking removed]`. Unsigned reasoning itself is not removed.
 
 The one signature-repair retry does not consume the ordinary provider retry budget. Unrelated HTTP
 400 responses, a second signature failure, or a request containing only unsigned reasoning are
@@ -129,6 +130,55 @@ Model-I/O request fields are attempt-scoped. Every emitted record uses the messa
 physical attempt: a rejected attempt, when the existing recorder emits one, shows the original
 request-local messages, while the successful retry shows the repaired messages it actually sent.
 Recording must not fall back to the canonical input request after request-local history changes.
+
+### Keeping removed reasoning out
+
+A rejected block does not become valid again. The provider binds a signed block to the prompt
+prefix that produced it, and a removed block that is sent again also invalidates the reasoning that
+was produced while it was absent. If only the repaired request omitted the blocks, every later
+request would send them again and fail once before its own repair.
+
+When a repaired retry succeeds, the adapter reports `signedReasoningReset: true` on the generate
+result or on the stream `finish` event. Core stores the marker on the assistant message that this
+model step produces: on the live entry message (`ModelInputMessage.signedReasoningReset`) and in
+`AssistantMessageInfo.metadata.signedReasoningReset`. Cold resume restores it from that metadata.
+The metadata key is optional and loose, so older readers ignore it and no migration is needed.
+
+The projection rule has one owner. The last pass of `normalizeReasoningHistory` finds the last
+assistant message with the marker and applies the rejection repair to every message before it:
+signed and redacted reasoning is removed, blank text in a changed assistant is removed, and a
+changed assistant left with only unsigned reasoning and no tool calls gets `[Thinking removed]`.
+The marked message and the messages after it are not changed. Because this pass runs after the
+structural passes, as the repair did, the projected prefix is byte-for-byte the prefix that the
+repaired retry sent. Later requests do not fail again, and their prompt cache continues from the
+repaired retry.
+
+```text
+request N     [A1(T1) … A5(T5)] ─400→ remove signed reasoning ─retry→ 200, signedReasoningReset
+                                                                          │
+              A6.info.metadata.signedReasoningReset = true ◄──────────────┘
+request N+1   [A1 … A5, A6★(T6), …] → last pass removes signed reasoning before A6★
+```
+
+The marker is part of the history, so it follows the history:
+
+- A rewind or branch cut that removes the marked message removes the marker. The reasoning produced
+  while the blocks were absent is removed by the same cut.
+- Compaction that summarizes the marked message removes the marker with it. A preserved segment
+  that keeps the marked message keeps the marker.
+- A fork copies the message metadata, so the child projects the same prefix as the parent.
+- A retry that fails or is cancelled produces no marked message. The next request is rejected once
+  more, and its successful repair records the marker.
+- A marked reply without visible content (no tool calls, only reasoning or blank text) is removed
+  by the structural passes, and its marker goes with it. This is intended: the removal stays one
+  rule over the stored content and does not read the marker. The next request sends the rejected
+  blocks again, is rejected once more, and its repair marks the new reply. The first marked reply
+  that has visible content keeps the marker, and later requests do not fail again.
+
+The rule removes all signed and redacted reasoning before the marker, not only the block that the
+provider names. Compatible gateways do not reliably report the position of the rejected block, so
+this is the rule that is correct for every Anthropic-protocol provider. Unsigned reasoning is not
+removed.
 
 ## Invariants
 
@@ -148,7 +198,9 @@ Recording must not fall back to the canonical input request after request-local 
   desktop/mobile delivery semantics are unchanged. Signature repair is visible only through the
   existing provider-retry UI state; no UI component or interaction behavior is added.
 - Signature repair reuses the existing model retry status, usage, and live-tail projection paths;
-  it does not add protocol fields, persisted retry state, or another retry authority.
+  it does not add protocol fields, persisted retry state, or another retry authority. Its only
+  persisted state is the optional `signedReasoningReset` key in the metadata of the assistant
+  message that the repaired request produced.
 
 ## Tests
 
@@ -160,10 +212,15 @@ Recording must not fall back to the canonical input request after request-local 
 - Pure projection tests cover same-model, cross-model, unknown-model, unsigned, redacted, orphan,
   trailing, empty/whitespace assistant repair, rejection placeholders, tool-call, and immutability
   cases. Adjacent-user repair also covers cache-control precedence, mixed string/block content, and
-  tool-result carriers on either side of a removed assistant.
+  tool-result carriers on either side of a removed assistant. Marker projection tests prove that
+  the messages before the last marked assistant equal the repaired retry's projection byte for
+  byte, that the marked message and later messages are unchanged, and that unsigned reasoning is
+  kept.
 - Core tests cover live cloning, persisted execution-model provenance, resume hydration, and
   execution-model provenance on terminal-error, partial-stream recovery, streamed-tool recovery,
-  and Start Plan admission-retry paths when the selected model changes in flight.
+  and Start Plan admission-retry paths when the selected model changes in flight. They also cover
+  the `signedReasoningReset` marker on the live assistant entry, in persisted message metadata,
+  after cold resume, and in a forked child.
 - Adapter runner tests cover the exact HTTP 400 classifier, a single repaired retry outside the
   ordinary retry budget, no retry after committed output, no retry when the request does not
   change, canonical-history immutability, the failed/scheduled/started status sequence, and
@@ -171,7 +228,8 @@ Recording must not fall back to the canonical input request after request-local 
   ordinary retry and the one-shot signature-repair credit; generate also covers a second signature
   rejection terminating without another repair. A structural regression case keeps an
   empty-assistant placeholder and its surrounding user-turn boundaries unchanged across the
-  repaired retry.
+  repaired retry. Generate and stream report `signedReasoningReset` only when the repaired retry
+  succeeds.
 - Product projection tests cover the signature-repair retry reason through the existing
   `control.apiRetry` live-tail state.
 - Serializer-input projection tests prove that exact-empty metadata-free stubs are omitted while

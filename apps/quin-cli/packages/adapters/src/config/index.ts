@@ -535,9 +535,11 @@ export {
   type PluginHookTrustPatchResult,
   type PluginOptionsPatchResult,
   type PluginRemovePatchResult,
+  readPluginOptionsFromFileConfig,
   type SuppressedBuiltinPatchResult,
   type UiLocalePatchResult,
 } from "./file-config.adapter.js";
+export * from "./plugin-secrets.adapter.js";
 export { parseEnvConfig, getToolConcurrencyConfig } from "./env-config.adapter.js";
 export { QuinConfigFileSchema, type QuinConfigFile } from "./schema.js";
 export { mergeConfigs, createPrioritizedConfig, getScopePriority } from "./config-merger.js";

@@ -2,6 +2,8 @@ import { querySessionDebug } from "./session-debug.js";
 import { createNodeNetworkCapture } from "@quin/shared/node";
 import { networkCaptureControlSchema, quinProtocolNotifications } from "@quin/shared";
 import {
+  offPeakControlParamsSchema,
+  offPeakControlResultSchema,
   quinPluginsCancelOperationParamsSchema,
   quinProtocolMethods,
   quinRuntimeCapabilitiesParamsSchema,
@@ -38,6 +40,7 @@ import type {
 import {
   cancelBackgroundTask,
   closeSession,
+  releaseSessionsUnderDirectory,
   compactSession,
   createSession,
   forkSession,
@@ -61,6 +64,10 @@ import {
   stopSession,
   subscribeSession,
 } from "./server-operations.js";
+import {
+  executeSessionDeletion,
+  previewSessionDeletion,
+} from "./session-data/permanent-deletion.js";
 import { getSessionLifecycle, shutdownSessionRuntime } from "./session-residency.js";
 import { listChildProcesses } from "./process-child-processes.js";
 import { ProtocolRuntimeResources } from "./runtime-resources.js";
@@ -90,6 +97,9 @@ import {
   getPluginReferenceCatalog,
   resolveSuggestedPluginReference,
 } from "./plugin-reference-catalog.js";
+import { getPluginMentionItems } from "./plugin-mention-items.js";
+import { readPluginUserOptions } from "./plugin-user-options.js";
+import { getConversationContextComposition } from "./context-composition/index.js";
 import { getSkillReferenceCatalog } from "./skill-reference-catalog.js";
 import {
   deleteSavedWorkflowOp,
@@ -100,7 +110,11 @@ import {
   updateSavedWorkflowMetaOp,
 } from "./saved-workflows.js";
 import { findSavedWorkflowForRunOp, saveSavedWorkflowFromRunOp } from "./saved-workflows-run.js";
-import { listMcpServers } from "./mcp.js";
+import {
+  inspectWorkspaceMcpTrust,
+  listMcpServers,
+  setWorkspaceMcpTrust,
+} from "./mcp.js";
 import {
   callMcpUiTool,
   sampleMcpUi,
@@ -130,6 +144,10 @@ import {
   resolveV4InteractionRegistryOptionsFromEnv,
 } from "../quin-protocol-v4/interaction-registry.js";
 import { createConversationV4Gateway } from "./v4-bridge.js";
+import {
+  ConversationInputPredictionHandler,
+  createInputPredictionSessionLoader,
+} from "./input-prediction-handler.js";
 import { createSessionResidentPoolHost } from "./session-residency.js";
 import {
   DEFAULT_SESSION_RESIDENT_HIGH_WATER_COUNT,
@@ -279,6 +297,11 @@ export class QuinProtocolAgentServer {
   private readonly pluginOperationControllers = new Map<string, AbortController>();
   private readonly workspaceGenerateTextControllers = new Map<string, AbortController>();
   /**
+   * 手机远控输入预测。挂在这里而不是 context 上：它持有跨请求的 in-flight 与缓存，
+   * 生命周期必须跟 server 一致（连接断开即 dispose），不是会话/连接的可选项。
+   */
+  private readonly inputPrediction: ConversationInputPredictionHandler;
+  /**
    * subscribe initial frame 按 JSON-RPC request id 隔离。connection 必须先 take，
    * 再写 response line，最后按数组顺序写 notification，不能靠 microtask 猜时序。
    */
@@ -324,6 +347,15 @@ export class QuinProtocolAgentServer {
     };
     // v4 通道：gateway 闭包持有 context 做帧出口与命令副作用，构造完立即挂回。
     this.context.v4Gateway = createConversationV4Gateway(this.context);
+    // 输入预测只在驻留会话上工作：loader 读 context.sessions，不在内存就回 suppress_no_context，
+    // 绝不为了预测冷恢复一个 runtime。
+    this.inputPrediction = new ConversationInputPredictionHandler({
+      loadSession: createInputPredictionSessionLoader({
+        sessions: this.context.sessions,
+        sessionStore: resolvedDeps.sessionStore,
+      }),
+      logger: this.logger,
+    });
     this.browserControlPort = createProtocolBrowserControlBroker(this.context);
     const sessionResidentTargetCount =
       deps.sessionResidentPoolOptions?.targetCount ?? deps.sessionResidentTargetCount;
@@ -412,6 +444,9 @@ export class QuinProtocolAgentServer {
       this.cleanupClientRequest(pending);
       pending.reject(error);
     }
+    // 协议 owner 消失就没人接收 ghost hint：中止进行中的预测并丢弃缓存，
+    // 否则被放弃的模型调用会继续占着 provider 配额。
+    this.inputPrediction.dispose(error);
   }
 
   /** 进程资源关闭，不使用会删除产品会话/发布 session.removed 的 session/close。 */
@@ -600,10 +635,25 @@ export class QuinProtocolAgentServer {
         return await this.requireV4Gateway().rowsRange(request.params);
       case V4_METHODS.conversationPlans:
         return await this.requireV4Gateway().plans(request.params);
+      // 手机输入预测：只读、无状态；同会话新请求替代旧请求。
+      case V4_METHODS.conversationInputPrediction:
+        return await this.inputPrediction.handle(request.params);
       case V4_METHODS.backgroundBashOutput:
         return await this.requireV4Gateway().backgroundBashOutput(request.params);
+      case V4_METHODS.offPeakControl: {
+        const params = offPeakControlParamsSchema.parse(request.params);
+        const record = this.context.sessions.get(params.sessionId);
+        // 生命周期只存在于驻留 runtime；换票不能恢复冷会话或重放原始输入。
+        return offPeakControlResultSchema.parse(
+          record ? await record.app.runtime.controlOffPeakExecution(params) : { accepted: false },
+        );
+      }
       case V4_METHODS.conversationFileChanges:
         return await this.requireV4Gateway().fileChanges(request.params);
+      // 当前模型请求的 context 组成（只读、无状态、超时重发安全）。
+      // existing-only：会话不在内存或 runtime 还没实现测量能力时回 { composition: null }。
+      case V4_METHODS.conversationContextComposition:
+        return await getConversationContextComposition(this.context, request.params);
       case V4_METHODS.conversationFileRewindPreview:
         return await this.requireV4Gateway().fileRewindPreview(request.params);
       // workflow run 事件日志分页（只读、无状态、超时重发安全；新方法天然偏斜安全）。
@@ -658,6 +708,11 @@ export class QuinProtocolAgentServer {
         return await recostUsage(this.context, request.params);
       case V4_METHODS.usageExport:
         return await exportUsage(this.context, request.params);
+      // 归档会话永久删除：不经 v4Gateway 会话投影，直接操作本进程的 store 与会话注册表。
+      case V4_METHODS.sessionDeletionPreview:
+        return await previewSessionDeletion(this.context, request.params);
+      case V4_METHODS.sessionDeletionExecute:
+        return await executeSessionDeletion(this.context, request.params);
       case V4_METHODS.command:
         return this.requireV4Gateway().handleCommand(request.params);
       case V4_METHODS.commandsQuery:
@@ -721,6 +776,8 @@ export class QuinProtocolAgentServer {
         return await setMode(this.context, request.params);
       case quinProtocolMethods.sessionClose:
         return await closeSession(this.context, request.params);
+      case quinProtocolMethods.sessionReleaseUnderDirectory:
+        return await releaseSessionsUnderDirectory(this.context, request.params);
       case quinProtocolMethods.workspaceReadPresentation:
         return await readWorkspacePresentation(this.context, request.params);
       case quinProtocolMethods.workspaceHookTrustGrant: {
@@ -741,6 +798,12 @@ export class QuinProtocolAgentServer {
         }
         return grantResult;
       }
+      // 工作区 MCP 信任闸门的用户授权入口。inspect 只读；set 落盘后不在这里连接，
+      // 连接由随后的 mcp/list 与执行面 guard 复查（授权即时生效，无需重启会话）。
+      case quinProtocolMethods.workspaceMcpTrustInspect:
+        return await inspectWorkspaceMcpTrust(this.context, request.params);
+      case quinProtocolMethods.workspaceMcpTrustSet:
+        return await setWorkspaceMcpTrust(this.context, request.params);
       case quinProtocolMethods.providerUpdateAccountConfig:
         return await updateAccountProviderConfig(this.context, request.params);
       case quinProtocolMethods.workspaceUpdateInteractionPreferences:
@@ -799,6 +862,12 @@ export class QuinProtocolAgentServer {
         return await resolveMcpUiAppToolCall(this.context, request.params);
       case quinProtocolMethods.pluginsList:
         return await listPlugins(this.context, request.params);
+      // 扩展进程 P2 的两个只读查询（plugin-host-queries）：旧 Host 不认识就收 -32601。
+      // readUserOptions 含敏感值、mentionItems 走会话的 MCP App 授权链，两者都不缓存、不记值。
+      case quinProtocolMethods.pluginsReadUserOptions:
+        return await readPluginUserOptions(this.context, request.params);
+      case quinProtocolMethods.pluginsMentionItems:
+        return await getPluginMentionItems(this.context, request.params);
       case quinProtocolMethods.pluginsReferenceCatalogWithCategory:
         return await getPluginReferenceCatalog(this.context, request.params, true);
       case quinProtocolMethods.pluginsReferenceCatalog:
@@ -845,7 +914,16 @@ export class QuinProtocolAgentServer {
         // 未协商时 sessionDirectorySourceEnabled 维持缺席，列表/预检/偏好一律按旧合同走。
         this.context.sessionDirectorySourceEnabled ||=
           params.hostCapabilities?.sessionDirectorySource === true;
-        return { independentPlanState: true, sessionDirectorySource: true };
+        // worktree cwd 同样先协商再发布：旧 Host 的严格 schema 不接受未知字段。
+        this.context.worktreeCwdEnabled ||= params.hostCapabilities?.worktreeCwd === true;
+        return {
+          independentPlanState: true,
+          // CLI 认识信封的 pluginDiscoveryUi，并把插件发现工具接到端口上；Host 见到 true
+          // 才会在该连接的输入上注入这个键（协商方向与 workflowRunDeltas 相同）。
+          pluginDiscoveryUi: true,
+          sessionDirectorySource: true,
+          ...(this.context.worktreeCwdEnabled ? { worktreeCwd: true } : {}),
+        };
       }
       case quinProtocolMethods.pluginsMarketplaceAdd:
         return await this.withPluginOperationSignal(request, (signal) =>

@@ -1,10 +1,13 @@
 /* eslint-disable max-lines -- 远端 workspace 历史集中维护持久化、凭据和 MCP 路径映射元数据，拆分会扩大恢复链路回归面。 */
 import type {
   AppSettings,
+  ConnectionProfile,
   PersistedWorkspaceSessionEntry,
   RemoteTarget,
   RemoteTargetSnapshot,
   RemoteWorkspaceSessionEntry,
+  SourceServerWorkspaceHistoryEntry,
+  WorkspacePurpose,
 } from "@quin/shared";
 import { buildServerRemoteWorkspaceIdentity } from "@quin/shared";
 import type { WindowTabState } from "@/store/tabStore.js";
@@ -392,6 +395,8 @@ export function buildRemoteWorkspaceSessionMutation(params: {
   localWorkspacePath?: string;
   workspaceIdentity?: string;
   target: RemoteTarget;
+  /** 目标目录用途：会话目录必须写进历史，否则重启后会被当成普通项目。 */
+  workspacePurpose?: WorkspacePurpose;
   lastConnectionStatus: RemoteWorkspaceSessionEntry["lastConnectionStatus"];
   lastConnectionError?: string;
   touchOpenedAt: boolean;
@@ -417,6 +422,10 @@ export function buildRemoteWorkspaceSessionMutation(params: {
   const nextEntry: RemoteWorkspaceSessionEntry = {
     kind: "remote",
     workspacePath: params.workspacePath,
+    // 只更新状态时沿用原记录的 purpose；显式带 purpose 时以调用方为准。
+    ...(params.workspacePurpose ?? currentEntry?.workspacePurpose
+      ? { workspacePurpose: params.workspacePurpose ?? currentEntry?.workspacePurpose }
+      : {}),
     // filesystem MCP 同步需要用“本机 workspace -> 远端 workspace”映射。
     // 远端历史之前只保存远端路径，已连接后的 Settings/Header 入口无法再恢复本机基准路径。
     ...(localWorkspacePath ? { localWorkspacePath } : {}),
@@ -540,6 +549,191 @@ export function readPersistedWorkspaceSessionEntries(
   settings: Pick<AppSettings, "lastWorkspaceSession">,
 ): PersistedWorkspaceSessionEntry[] {
   return settings.lastWorkspaceSession ?? [];
+}
+
+/** Source Directory 已经确认过的 legacy identity → stable identity 替换项。 */
+export interface RemoteWorkspaceSessionIdentityRekey {
+  workspacePath: string;
+  previousWorkspaceIdentity: string;
+  workspaceIdentity: string;
+}
+
+type SourceServerIdentityAliasSettings = Pick<
+  AppSettings,
+  | "sourceServerWorkspaceHistory"
+  | "connectionProfiles"
+  | "remoteConversationWorkspaceBySourceServerId"
+>;
+
+function collectUniqueAliases(
+  aliasSources: Iterable<readonly [string, string]>,
+): Map<string, string> {
+  const candidatesByAlias = new Map<string, Set<string>>();
+  for (const [aliasKey, stableIdentity] of aliasSources) {
+    const candidates = candidatesByAlias.get(aliasKey) ?? new Set<string>();
+    candidates.add(stableIdentity);
+    candidatesByAlias.set(aliasKey, candidates);
+  }
+  const aliases = new Map<string, string>();
+  for (const [aliasKey, candidates] of candidatesByAlias) {
+    // 换代历史可能让同一 legacy identity 对应多个设备；有歧义时保持待识别，
+    // 不能凭 hostname/账号猜测，否则会把 workspace 归到错误设备。
+    if (candidates.size !== 1) continue;
+    const stableIdentity = candidates.values().next().value;
+    if (stableIdentity) aliases.set(aliasKey, stableIdentity);
+  }
+  return aliases;
+}
+
+function mergeIdentityAliases(
+  aliasMaps: readonly ReadonlyMap<string, string>[],
+): Map<string, string> {
+  return collectUniqueAliases(
+    aliasMaps.flatMap((aliasMap) => [...aliasMap] as const),
+  );
+}
+
+/** Directory 已持久化的精确 legacy alias（`sourceServerWorkspaceHistory`）。 */
+function buildSourceServerWorkspaceIdentityAliases(
+  historyEntries: readonly SourceServerWorkspaceHistoryEntry[],
+): Map<string, string> {
+  const aliases = new Map<string, string>();
+  for (const history of historyEntries) {
+    const legacyIdentity = history.legacyWorkspaceIdentity?.trim();
+    const stableIdentity = history.workspaceIdentity?.trim();
+    if (legacyIdentity && stableIdentity && legacyIdentity !== stableIdentity) {
+      aliases.set(`${history.workspacePath}\0${legacyIdentity}`, stableIdentity);
+    }
+  }
+  return aliases;
+}
+
+/**
+ * 连接档案反推的 alias：旧版本只按 profile 连接、没有写入 history identity 时，
+ * 唯一归属的设备仍可把 route identity 收敛成 stable identity。
+ */
+function buildSourceProfileWorkspaceIdentityAliases(
+  historyEntries: readonly SourceServerWorkspaceHistoryEntry[],
+  profiles: readonly ConnectionProfile[],
+): Map<string, string> {
+  const candidates: Array<readonly [string, string]> = [];
+  for (const history of historyEntries) {
+    const sourceServerId = history.sourceServerId?.trim();
+    if (!sourceServerId) continue;
+    const stableIdentity = buildServerRemoteWorkspaceIdentity({
+      serverId: sourceServerId,
+      workspacePath: history.workspacePath,
+    });
+    for (const profile of profiles) {
+      if (profile.lifecycleState === "retired") continue;
+      if (profile.sourceServerId?.trim() !== sourceServerId) continue;
+      const legacyIdentity = buildRemoteWorkspaceIdentity(history.workspacePath, profile.target);
+      if (legacyIdentity === stableIdentity) continue;
+      candidates.push([`${history.workspacePath}\0${legacyIdentity}`, stableIdentity] as const);
+    }
+  }
+  return collectUniqueAliases(candidates);
+}
+
+/**
+ * conversation backing workspace 不进 project history，reader 没有逆映射来源。
+ * 这里同时要求设备级 canonical path 与已绑定 Profile 的精确 authority，且只接受唯一设备。
+ */
+function buildSourceConversationWorkspaceIdentityAliases(settings: {
+  connectionProfiles: readonly ConnectionProfile[];
+  remoteConversationWorkspaceBySourceServerId?: AppSettings["remoteConversationWorkspaceBySourceServerId"];
+}): Map<string, string> {
+  const candidates: Array<readonly [string, string]> = [];
+  for (const profile of settings.connectionProfiles) {
+    const sourceServerId = profile.sourceServerId?.trim();
+    if (!sourceServerId || profile.lifecycleState === "retired") continue;
+    const workspacePath =
+      settings.remoteConversationWorkspaceBySourceServerId?.[sourceServerId]?.workspacePath;
+    if (!workspacePath) continue;
+    const legacyIdentity = buildRemoteWorkspaceIdentity(workspacePath, profile.target);
+    const stableIdentity = buildServerRemoteWorkspaceIdentity({
+      serverId: sourceServerId,
+      workspacePath,
+    });
+    candidates.push([`${workspacePath}\0${legacyIdentity}`, stableIdentity] as const);
+  }
+  return collectUniqueAliases(candidates);
+}
+
+/**
+ * 把控制端内存 session 的 legacy route identity 原地投影成 Host 权威 stable identity。
+ * 修复原因：同一 Renderer 生命周期内完成首次识别/版本升级后，Directory 已把 history 改成
+ * stable identity，但内存 session/tab 仍停在 legacy identity，启动重连的 online 归属判定因此
+ * 永远解析不出设备。这里只做只读投影，不改写持久化历史本身。
+ */
+export function projectRemoteWorkspaceSessionIdentityAliases(
+  remoteSessions: readonly RemoteWorkspaceSessionEntry[],
+  settings: SourceServerIdentityAliasSettings,
+): {
+  remoteSessions: RemoteWorkspaceSessionEntry[];
+  identityRekeys: RemoteWorkspaceSessionIdentityRekey[];
+} {
+  const sourceServerWorkspaceHistory = settings.sourceServerWorkspaceHistory ?? [];
+  const profiles = settings.connectionProfiles ?? [];
+  const projectAliases = mergeIdentityAliases([
+    buildSourceServerWorkspaceIdentityAliases(sourceServerWorkspaceHistory),
+    buildSourceProfileWorkspaceIdentityAliases(sourceServerWorkspaceHistory, profiles),
+  ]);
+  const conversationAliases = buildSourceConversationWorkspaceIdentityAliases({
+    connectionProfiles: profiles,
+    remoteConversationWorkspaceBySourceServerId:
+      settings.remoteConversationWorkspaceBySourceServerId,
+  });
+
+  const identityRekeys: RemoteWorkspaceSessionIdentityRekey[] = [];
+  const projected: RemoteWorkspaceSessionEntry[] = [];
+  const indexByWorkspaceKey = new Map<string, number>();
+  for (const entry of remoteSessions) {
+    const previousWorkspaceIdentity = resolveRemoteWorkspaceSessionIdentity(entry);
+    const aliasKey = `${entry.workspacePath}\0${previousWorkspaceIdentity}`;
+    const projectAlias = projectAliases.get(aliasKey);
+    const conversationAlias = conversationAliases.get(aliasKey);
+    // project history 与设备 conversation map 理论上不会声明同一路径；旧数据若冲突，
+    // 保持 legacy identity fail-closed，不能把 workspace 猜到任一 Source。
+    const stableAlias =
+      projectAlias && conversationAlias && projectAlias !== conversationAlias
+        ? undefined
+        : (projectAlias ?? conversationAlias);
+    const normalized: RemoteWorkspaceSessionEntry = stableAlias
+      ? {
+          ...entry,
+          workspaceIdentity: stableAlias,
+          ...(conversationAlias === stableAlias
+            ? { workspacePurpose: "conversation" as const }
+            : {}),
+        }
+      : entry;
+    if (stableAlias && stableAlias !== previousWorkspaceIdentity) {
+      identityRekeys.push({
+        workspacePath: entry.workspacePath,
+        previousWorkspaceIdentity,
+        workspaceIdentity: stableAlias,
+      });
+    }
+
+    const workspaceKey = buildWorkspaceSessionKey(normalized);
+    const existingIndex = indexByWorkspaceKey.get(workspaceKey);
+    if (existingIndex === undefined) {
+      indexByWorkspaceKey.set(workspaceKey, projected.length);
+      projected.push(normalized);
+      continue;
+    }
+    const existing = projected[existingIndex];
+    if (existing && normalized.lastOpenedAt > existing.lastOpenedAt) {
+      projected[existingIndex] = {
+        ...existing,
+        ...normalized,
+        localWorkspacePath: normalized.localWorkspacePath ?? existing.localWorkspacePath,
+      };
+    }
+  }
+
+  return { remoteSessions: projected, identityRekeys };
 }
 
 export function getRemoteWorkspaceSessionEntries(

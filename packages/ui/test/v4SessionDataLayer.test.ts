@@ -33,6 +33,7 @@ import {
   ConversationProjectionStore,
   hasOlderRows,
   mergeOlderRows,
+  requiresAcceptedInputProjection,
   shouldAutoLoadIncompleteLeadingTurn,
 } from "@/v4/conversationProjectionStore.js";
 import type { ConversationTransport } from "@/v4/transport.js";
@@ -1409,6 +1410,115 @@ describe("ConversationProjectionStore", () => {
       await vi.advanceTimersByTimeAsync(ACCEPTED_INPUT_PROJECTION_GRACE_MS);
       expect(transport.resyncCalls).toEqual([]);
     } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("editPresentation：编辑提交冻结旧 rows，权威 replacement 到达后才交接", async () => {
+    transport.subscribeImpl = (params, subscriptionId) => ({
+      ack: { subscriptionId, mode: "snapshot", logEpoch: "epoch-1" },
+      initialFrame: makeFrame(
+        subscriptionId,
+        0,
+        5,
+        {
+          kind: "snapshot",
+          snapshot: makeSnapshot({
+            seq: 5,
+            rows: { window: [realUserRow(1, "t1")], totalCount: 1, firstRowId: 1 },
+          }),
+        },
+        params.topic,
+      ),
+    });
+    await store.connect();
+    const frozen = store.getState().snapshot!.rows;
+    store.markCommandPending({ commandId: "edit-1", type: "editUserQuery", issuedAt: 1 });
+    expect(store.getState().editPresentation).toMatchObject({
+      commandId: "edit-1",
+      logEpoch: "epoch-1",
+      errorAt: null,
+    });
+    expect(store.getState().editPresentation?.rows).toBe(frozen);
+
+    let handedOff = false;
+    const waiting = store.waitForEditPresentation("edit-1").then(() => {
+      handedOff = true;
+    });
+
+    // branch cut 先到：截断帧不释放显示，否则时间线会先缩再撑。
+    transport.emit(
+      makeFrame("sub-1", 5, 6, { kind: "deltas", deltas: [{ op: "row.removed", fromRowId: 1 }] }),
+    );
+    await flushMicrotasks();
+    expect(store.getState().snapshot?.rows.window).toEqual([]);
+    expect(store.getState().editPresentation?.rows).toBe(frozen);
+    expect(handedOff).toBe(false);
+
+    // replacement user row 携带同 commandId：权威输入交接，旧 rows 在同一次通知中释放。
+    transport.emit(
+      makeFrame("sub-1", 6, 7, {
+        kind: "deltas",
+        deltas: [
+          { op: "row.appended", row: { ...realUserRow(2, "t2"), sourceCommandId: "edit-1" } },
+        ],
+      }),
+    );
+    await waiting;
+    expect(handedOff).toBe(true);
+    expect(store.getState().editPresentation).toBeNull();
+    expect(store.getState().optimisticCommands).toEqual([]);
+
+    await store.close();
+  });
+
+  it("editPresentation：本地结算、logEpoch 换代、store 关闭都会唤醒等待（无时间兜底）", async () => {
+    await store.connect();
+    // 本地结算（如 command 层拦下的编辑）不会产生 replacement 投影，必须立刻交接。
+    store.markCommandPending({ commandId: "edit-settle", type: "editUserQuery", issuedAt: 1 });
+    const settledWait = store.waitForEditPresentation("edit-settle");
+    store.settleCommand("edit-settle");
+    await settledWait;
+    expect(store.getState().editPresentation).toBeNull();
+
+    // 新 logEpoch 快照：旧分支已整体换代，冻结的旧 rows 不再有意义。
+    store.markCommandPending({ commandId: "edit-epoch", type: "editUserQuery", issuedAt: 2 });
+    const epochWait = store.waitForEditPresentation("edit-epoch");
+    transport.emit(
+      makeFrame("sub-1", 0, 6, {
+        kind: "snapshot",
+        snapshot: makeSnapshot({ logEpoch: "epoch-2", seq: 6 }),
+      }),
+    );
+    await epochWait;
+    expect(store.getState().editPresentation).toBeNull();
+
+    // store 关闭：行内提交态不能悬着，SessionDataLayer 释放 lease 即唤醒。
+    store.markCommandPending({ commandId: "edit-close", type: "editUserQuery", issuedAt: 3 });
+    const closeWait = store.waitForEditPresentation("edit-close");
+    await store.close();
+    await closeWait;
+    expect(store.getState().editPresentation).toBeNull();
+  });
+
+  it("editUserQuery 与 sendText 同列进入 accepted-input watchdog", async () => {
+    expect(requiresAcceptedInputProjection("sendText")).toBe(true);
+    expect(requiresAcceptedInputProjection("editUserQuery")).toBe(true);
+    expect(requiresAcceptedInputProjection("stop")).toBe(false);
+
+    vi.useFakeTimers();
+    try {
+      await store.connect();
+      store.markCommandPending({ commandId: "edit-silent", type: "editUserQuery", issuedAt: 1 });
+      store.expectAcceptedInputProjection("edit-silent");
+      await vi.advanceTimersByTimeAsync(ACCEPTED_INPUT_PROJECTION_GRACE_MS);
+      // 静默时只重订阅拿权威投影，不伪造 replacement、不重放命令。
+      expect(transport.resyncCalls).toHaveLength(1);
+      expect(store.getState().optimisticCommands.map((item) => item.commandId)).toEqual([
+        "edit-silent",
+      ]);
+    } finally {
+      await store.close();
       vi.useRealTimers();
     }
   });

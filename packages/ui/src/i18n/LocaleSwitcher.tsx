@@ -3,10 +3,13 @@ import type { Locale } from "@quin/shared";
 import { TID_LOCALE_TOGGLE } from "@quin/shared";
 import { useQuinIntl } from "./IntlProvider.js";
 
-const LOCALE_CYCLE: Locale[] = ["zh-CN", "en-US"];
+const LOCALE_CYCLE: Locale[] = ["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR"];
 
 const LOCALE_LABELS: Record<Locale, string> = {
   "zh-CN": "中",
+  "ja-JP": "日",
+  "ru-RU": "Р",
+  "ko-KR": "한",
   "en-US": "En",
 };
 

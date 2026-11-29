@@ -18,6 +18,15 @@ import { logger } from "@/logger.js";
 export interface WindowControllerTaskListRegistry {
   subscribe(listener: () => void): () => void;
   getRevision(): number;
+  /** 任务持久事实（与 live activity 无关）变化的代数：目录级界面据此重读。 */
+  getDirectoryRevision(): number;
+  /** Source 上线/下线/换代代数：观察订阅据此重建。 */
+  getSourceRevision(): number;
+  /** 当前已知的 live 活动行；只含 online Source 的 row。 */
+  readActivities(): Array<{
+    address: WindowHostControllerTaskRow["address"];
+    activity: NonNullable<WindowHostControllerTaskRow["activity"]>;
+  }>;
   list(
     queryKey: string,
     version: WindowControllerTaskListVersion,
@@ -53,8 +62,20 @@ function queryContainsWorkspace(
   );
 }
 
-function cacheVersionKey(version: WindowControllerTaskListVersion): string {
-  // Controller frame 只负责触发 hook 重读；具体 query 是否失效由 delta scope/membership 决定。
+function directoryFacts(row: WindowHostControllerTaskRow): string {
+  // 活动的时间、状态与阻塞摘要也会覆盖 meta，不能把这些变化误判为目录失效。
+  // 没有 live activity 时仍保留完整持久事实；首次接入或撤销 live 的边界也会刷新。
+  const facts = row.activity
+    ? Object.fromEntries(
+        Object.entries(row.meta).filter(
+          ([key]) => key !== "updatedAt" && key !== "status" && key !== "pendingInteraction",
+        ),
+      )
+    : row.meta;
+  return JSON.stringify([row.address, row.membership, row.sourceAvailability, facts]);
+}
+
+function cacheVersionKey(version: WindowControllerTaskListVersion): string {  // Controller frame 只负责触发 hook 重读；具体 query 是否失效由 delta scope/membership 决定。
   // 若把全局 controllerRevision 放进缓存 key，一个 timeline live delta 仍会让 pinned/archived
   // 全部 miss，重新制造每个 frame 多轮 Host RPC。legacy/manual 版本继续保留强制刷新语义。
   return JSON.stringify({
@@ -85,6 +106,8 @@ export function getWindowControllerTaskListRegistry(
   >();
   const taskRows = new Map<string, WindowHostControllerTaskRow>();
   let revision = 0;
+  let directoryRevision = 0;
+  let sourceRevision = 0;
   let started = false;
   let generation = 0;
   let notificationScheduled = false;
@@ -146,11 +169,17 @@ export function getWindowControllerTaskListRegistry(
         seq: frame.toSeq,
       });
       if (frame.topic === CONTROLLER_WORKSPACES_TOPIC) {
-        // workspace facts 不出现在 task list result；source 上下线/移除会另发 tasks-index delta。
+        // Source 换代需要重新建立观察，即使 scope 和可见任务集合没有变化。
+        // Quin 差异：只推进两个细分代数，**不**提升全局 revision——workspace 帧不改变任何
+        // task list 结果，提升 revision 会让所有列表消费方重渲染（见同目录单测的约定）。
+        sourceRevision += 1;
+        directoryRevision += 1;
         return;
       }
       const taskFrame = frame as WindowHostControllerTaskFrame;
       if (taskFrame.payload.kind === "snapshot") {
+        directoryRevision += 1;
+        sourceRevision += 1;
         taskRows.clear();
         for (const row of taskFrame.payload.snapshot.tasks) {
           taskRows.set(taskAddressKey(row.address), row);
@@ -162,6 +191,12 @@ export function getWindowControllerTaskListRegistry(
           const key = taskAddressKey(address);
           const previous = taskRows.get(key);
           const next = delta.op === "task.upserted" ? delta.task : undefined;
+          if (!previous || !next || directoryFacts(previous) !== directoryFacts(next)) {
+            directoryRevision += 1;
+          }
+          if (previous && next && previous.sourceAvailability !== next.sourceAvailability) {
+            sourceRevision += 1;
+          }
           if (next) taskRows.set(key, next);
           else taskRows.delete(key);
 
@@ -214,6 +249,19 @@ export function getWindowControllerTaskListRegistry(
     },
     getRevision() {
       return revision;
+    },
+    getDirectoryRevision() {
+      return directoryRevision;
+    },
+    getSourceRevision() {
+      return sourceRevision;
+    },
+    readActivities() {
+      return Array.from(taskRows.values()).flatMap((row) =>
+        row.sourceAvailability === "online" && row.activity
+          ? [{ address: row.address, activity: row.activity }]
+          : [],
+      );
     },
     list(queryKey, version, query) {
       const versionKey = cacheVersionKey(version);

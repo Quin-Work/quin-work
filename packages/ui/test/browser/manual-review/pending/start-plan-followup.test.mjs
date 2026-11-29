@@ -8,6 +8,7 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { chromium } from "playwright-core";
+import { chromiumLaunchOptions, warmUpFixture } from "../chromiumResolver.mjs";
 
 const root = fileURLToPath(new URL("../../../../../../", import.meta.url));
 const entry = "/packages/ui/test/browser/manual-review/pending/start-plan-followup.fixture.tsx";
@@ -44,11 +45,8 @@ before(async () => {
   });
   await server.listen();
   origin = server.resolvedUrls.local[0];
-  browser = await chromium.launch(
-    process.env.CHROME_EXECUTABLE_PATH
-      ? { executablePath: process.env.CHROME_EXECUTABLE_PATH }
-      : {},
-  );
+  browser = await chromium.launch(chromiumLaunchOptions());
+  await warmUpFixture(browser, origin);
 });
 
 after(async () => {

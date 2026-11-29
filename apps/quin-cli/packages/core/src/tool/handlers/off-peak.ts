@@ -25,9 +25,16 @@ import {
   type ToolPermissionSpec,
 } from "@quin/contracts";
 import type { ToolEntry, ToolExecutionContext, ToolHandler } from "../types.js";
+import { OFF_PEAK_EXECUTION_TOOL_DENYLIST } from "@quin/shared";
 
 const OFF_PEAK_TOOL_TIMEOUT_MS = 30_000;
 const OFF_PEAK_MODEL_BYTES = 32_000;
+/**
+ * 黑名单工具被拒后给模型的可恢复替代路径：闲时轮里这些工具会把执行带出本票据
+ * （工作流/子会话按会话常驻选择建模型），本轮的 Agent/Bash 仍归本票据管理。
+ */
+const OFF_PEAK_EXECUTION_TOOL_HINT =
+  "Do this work with Agent or Bash in this turn instead; those calls stay on the idle-time ticket.";
 
 /**
  * 闲时派发轮的 handler 级拒绝（turn denylist 之外的第二层纵深）。
@@ -55,6 +62,24 @@ export function assertNotOffPeakTurn(
       retryable: false,
     },
   );
+}
+
+/**
+ * 闲时执行链的共享工具黑名单（`OFF_PEAK_EXECUTION_TOOL_DENYLIST` 的消费方）。
+ *
+ * 与 assertNotOffPeakTurn 的分工：那个由调用方点名拒绝（含黑名单之外的 SendMessage），
+ * 这个是按共享名单统一拦「一调用就把执行带出本票据」的工具——工作流运行器族与递归派发
+ * 都会按会话常驻选择另建子会话/子运行时，落在用户自己的套餐上。闲时轮里允许 Agent / Bash。
+ */
+export function assertOffPeakExecutionToolDenied(
+  context: ToolExecutionContext,
+  toolName: string,
+): void {
+  if (!(OFF_PEAK_EXECUTION_TOOL_DENYLIST as readonly string[]).includes(toolName)) return;
+  assertNotOffPeakTurn(context, toolName, {
+    hint: OFF_PEAK_EXECUTION_TOOL_HINT,
+    recoverable: true,
+  });
 }
 
 function assertOffPeakPort(

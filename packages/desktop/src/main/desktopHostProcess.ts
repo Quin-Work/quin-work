@@ -13,6 +13,8 @@ import {
   HostMessageTypes,
   hostResponseMessageSchema,
   HostResponseTypes,
+  type HostQuitBlocker,
+  type ProviderProvisioningLaneStatus,
   InternalChannels,
   RUNTIME_QUIN_DEBUG,
   QUIN_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
@@ -22,6 +24,8 @@ import type {
   PluginSandboxRegisterRequestPayload,
   PluginSandboxRegisterResultPayload,
 } from "@quin/shared/mcp-apps";
+import { executeCredentialCipherRequest } from "@quin/shared/credential-security";
+import { createCredentialCipherProvider } from "@quin/services/node";
 import type { UtilityProcess as ElectronUtilityProcess, MessagePortMain } from "electron";
 import {
   app,
@@ -33,6 +37,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { BroadcastHub } from "./broadcastHub.js";
 import { bindDatabaseStartupRelay } from "./databaseStartupRelay.js";
+import { bindAppControlNavigationHost } from "#src/app-control-navigation/main.js";
 import {
   buildHostProcessEnv,
   hostModulePath,
@@ -152,6 +157,8 @@ export function spawnHostProcess(
     taskRealtimeBus?: TaskRealtimeBus;
     windowHostProcessMap: Map<number, ElectronUtilityProcess>;
     hostRunningTaskCountMap: Map<ElectronUtilityProcess, number>;
+    /** 关闭会中断且不可恢复的 Host 事项（例如正在创建的 worktree）。 */
+    hostQuitBlockersMap: Map<ElectronUtilityProcess, HostQuitBlocker[]>;
     onWorkspaceRunningTaskCountChanged?: (
       child: ElectronUtilityProcess,
       event: {
@@ -170,6 +177,17 @@ export function spawnHostProcess(
       event: HostCuaOperationStateResponse,
     ) => void;
     onCuaOperationStateSourceExited?: (source: ElectronUtilityProcess) => void;
+    /**
+     * 数据同步页「模型提供商」分类：最近结果与重试都以 Main 协调器的 lane 为唯一数据源。
+     * 缺省（未接线的测试宿主）时对每个请求回「无 lane」，Host 侧请求不会悬挂。
+     */
+    providerProvisioningLanes?: {
+      getStatus(
+        sourceServerId: string,
+        options?: { waitForIdle?: boolean },
+      ): Promise<ProviderProvisioningLaneStatus>;
+      retry(sourceServerId: string): Promise<ProviderProvisioningLaneStatus>;
+    };
     handleBotRemoteWorkspaceReconnectRequest?: (params: {
       win: BrowserWindow;
       requestId: string;
@@ -239,6 +257,11 @@ export function spawnHostProcess(
   options?: SpawnHostProcessOptions,
 ): ElectronUtilityProcess {
   const hostId = randomUUID();
+  // 懒建：密钥来自本进程环境里的 safeStorage 密钥，必须在 `publishDesktopCredentialSecret`
+  // 生效**之后**才读取。首次请求通常发生在登录/API Key 写入时，早于此没有凭据要读写。
+  let credentialCipherInstance: ReturnType<typeof createCredentialCipherProvider> | undefined;
+  const credentialCipher = () =>
+    (credentialCipherInstance ??= createCredentialCipherProvider());
   const glmBinaryPath = resolveBundledGlmBinaryPath();
   const execArgv = [
     ...(RUNTIME_QUIN_DEBUG ? [`--inspect-brk=${RUNTIME_QUIN_DEBUG}`] : []),
@@ -295,6 +318,11 @@ export function spawnHostProcess(
   });
 
   const databaseStartupRelay = bindDatabaseStartupRelay(win, child, hostId);
+  // App 显式导航：Host 的导航请求只投递到本窗口或显式 uiTarget 命中的窗口；Host 退出即解绑。
+  const unbindAppNavigation = bindAppControlNavigationHost(win, child, (id) =>
+    BrowserWindow.fromId(id),
+  );
+  child.once("exit", unbindAppNavigation);
   child.on("message", (message: unknown) => {
     const result = hostResponseMessageSchema.safeParse(message);
     if (!result.success) {
@@ -318,6 +346,22 @@ export function spawnHostProcess(
 
     if (result.data.type === HostResponseTypes.ResourceUsageSnapshotResult) {
       resolveHostResourceUsageResult(label, result.data);
+      return;
+    }
+
+    if (result.data.type === HostResponseTypes.CredentialCipherRequest) {
+      const { type: _type, ...request } = result.data;
+      // 修复原因：Host 曾经靠环境变量拿到主密钥，密钥因此散落在每个子进程的 environ 里。
+      // 现在由本进程独占密钥，Host 只请求单次加解密；任何输入/结果都不得进入日志。
+      void executeCredentialCipherRequest(credentialCipher(), request)
+        .then((reply) => {
+          if (!exitedHostProcesses.has(child)) {
+            child.postMessage({ type: HostMessageTypes.CredentialCipherResult, ...reply });
+          }
+        })
+        .catch(() => {
+          // Host 已退出时只能放弃回包（迟到回复会被桥按 requestId 忽略或超时兜底）。
+        });
       return;
     }
 
@@ -367,7 +411,8 @@ export function spawnHostProcess(
         return;
       }
       void Promise.resolve()
-        .then(() => register(request))
+        // schema 已按 contentKind 校验过归属（validation.ts 的 refine），这里只把宽类型收窄。
+        .then(() => register(request as PluginSandboxRegisterRequestPayload))
         .then((handle) => reply({ requestId: request.requestId, ok: true, ...handle }))
         .catch((error: unknown) =>
           reply({
@@ -382,6 +427,35 @@ export function spawnHostProcess(
     if (result.data.type === HostResponseTypes.CuaOperationState) {
       // Main 只投影 Host 已经判定的 turn 状态，不在这里重复解析 session/tool 业务事件。
       dependencies.onCuaOperationStateChanged?.(child, result.data);
+      return;
+    }
+
+    if (result.data.type === HostResponseTypes.ProviderProvisioningLaneRequest) {
+      const request = result.data;
+      const lanes = dependencies.providerProvisioningLanes;
+      const reply = (status: ProviderProvisioningLaneStatus) =>
+        child.postMessage({
+          type: HostMessageTypes.ProviderProvisioningLaneResult,
+          requestId: request.requestId,
+          status,
+        });
+      // 没有协调器（例如未接线的测试宿主）时回「无 lane」：Host 请求总有应答，不靠超时收尾。
+      if (!lanes) {
+        reply({ lane: "none" });
+        return;
+      }
+      void (
+        request.action === "retry"
+          ? lanes.retry(request.sourceServerId)
+          : lanes.getStatus(request.sourceServerId, { waitForIdle: request.action === "wait" })
+      ).then(reply, (error: unknown) => {
+        // 协调器的查询与重试不会抛出；万一抛出也要应答，避免 Renderer 一直停在「同步中」。
+        dependencies.logger.warn("[provider-provisioning] lane request failed", {
+          action: request.action,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        reply({ lane: "none" });
+      });
       return;
     }
 
@@ -532,6 +606,18 @@ export function spawnHostProcess(
       }
       dependencies.logger.info(
         `[app-quit] host running agent sessions updated (${label}) count=${result.data.runningTaskCount}`,
+      );
+      return;
+    }
+
+    if (result.data.type === HostResponseTypes.QuitBlockersChanged) {
+      if (result.data.blockers.length > 0) {
+        dependencies.hostQuitBlockersMap.set(child, result.data.blockers);
+      } else {
+        dependencies.hostQuitBlockersMap.delete(child);
+      }
+      dependencies.logger.info(
+        `[app-quit] host quit blockers updated (${label}) count=${result.data.blockers.length}`,
       );
       return;
     }
@@ -734,6 +820,7 @@ export function spawnHostProcess(
     hostLogRelay.flushRawLogs();
     dependencies.logger.info(`[spawnHostProcess] host process (${label}) exited with code ${code}`);
     dependencies.hostRunningTaskCountMap.delete(child);
+    dependencies.hostQuitBlockersMap.delete(child);
     if (shouldRegisterBroadcast) {
       dependencies.broadcastHub.unregister(windowId);
     }

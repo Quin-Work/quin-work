@@ -23,6 +23,7 @@ import {
   type QuinSessionActiveTurnKind,
   type QuinContextUsageBreakdownItem,
   type InputId,
+  type ManagedWorktreeCreation,
 } from "@quin/shared";
 import type { QuinUiError } from "@/lib/quinUiError.js";
 import type { DraftPluginUiOpenRequest } from "@/plugin-ui/contract.js";
@@ -157,6 +158,18 @@ export interface WorkspaceQuinUIState {
    */
   draftProjectId?: string | null;
   /**
+   * 草稿开启了"在新 worktree 中运行"（docs/git/worktree.md §3.2）；ref 为 null 表示当前 HEAD。
+   * 每次 startDraft 重置为关闭，不记住上次的选择。
+   */
+  draftWorktree?: { ref: string | null } | null;
+  /** 当前 workspace 主区展示的 worktree 创建记录；记录本身只在 Host（§6.2）。 */
+  draftWorktreeCreationId?: string | null;
+  /**
+   * worktree 创建成功后、会话首个快照到达前的交接（§3.3）：Host 已删除创建记录，这里保留最后一份
+   * 用于在会话上方继续显示创建视图。会话时间线出现内容或订阅出错时由 SessionPane 清除。
+   */
+  worktreeHandoff?: { sessionId: string; creation: ManagedWorktreeCreation } | null;
+  /**
    * Quin Agent 的 workspace 初始化状态。
    *
    * 单 Quin Agent 迁移后继续按 provider 分桶会保留多份已经不会再被真实运行时更新的旧状态，
@@ -290,6 +303,30 @@ export interface QuinSessionStoreState {
     },
   ) => void;
   clearGroupedDraftTask: (workspacePath: string, workspaceIdentity?: string) => void;
+  /** 草稿的 worktree 开关与起点；null = 关闭。每次新建草稿重置。 */
+  setDraftWorktree: (
+    workspacePath: string,
+    worktree: { ref: string | null } | null,
+    workspaceIdentity?: string,
+  ) => void;
+  /** 创建成功、会话首个快照到达前的展示交接（§3.3）。 */
+  beginWorktreeHandoff: (
+    workspacePath: string,
+    handoff: { sessionId: string; creation: ManagedWorktreeCreation },
+    workspaceIdentity?: string,
+  ) => void;
+  /** 会话时间线已出现内容（或订阅出错）时结束交接；只清除属于该会话的交接。 */
+  finishWorktreeHandoff: (
+    workspacePath: string,
+    sessionId: string,
+    workspaceIdentity?: string,
+  ) => void;
+  /** 主区切到某条 worktree 创建记录（进入草稿态后再设置，草稿开关同时关闭）。 */
+  viewWorktreeCreation: (
+    workspacePath: string,
+    creationId: string | null,
+    workspaceIdentity?: string,
+  ) => void;
   bindRuntimeProvider: (
     workspacePath: string,
     provider: QuinProvider,

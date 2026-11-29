@@ -108,6 +108,17 @@ function pendingInteractionPayload(params: {
   if (interaction.payload.kind === "workspaceHookReview") {
     return null;
   }
+  // 插件安装审批：它会一直挡住这一轮，用户离开窗口后就只能靠通知回到卡片上。
+  // 正文用模型给出的推荐理由（已由宿主做过长度与语言边界），标题固定为卡片标题。
+  if (interaction.payload.kind === "pluginInstall") {
+    return {
+      taskId,
+      status: "elicitation_request",
+      requestId,
+      title: formatMessage({ id: "plugin.discovery.confirmTitle" }),
+      body: interaction.payload.reason,
+    };
+  }
 
   if (interaction.payload.kind === "permission") {
     return {

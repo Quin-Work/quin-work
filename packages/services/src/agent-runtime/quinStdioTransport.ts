@@ -16,9 +16,15 @@ import {
   terminateProcessTreeAndWait,
 } from "#src/process/processTreeTerminator.js";
 import type { ProcessTreeSnapshot } from "#src/process/processTreeTerminator.js";
+import type { WindowsRuntimeHost } from "#src/windows-runtime-host/contract.js";
 import { AgentStderrCollector, EXIT_STDERR_DRAIN_MS } from "./agentStderrCollector.js";
 
 interface QuinStdioTransportOptions {
+  /**
+   * Windows Job host。存在时：CLI 根退出以 helper 的控制事件为准，
+   * 关闭走 Job 清空（含原生 1800ms 宽限）而不是 `taskkill /T`。
+   */
+  windowsRuntime?: WindowsRuntimeHost;
   onStderrLine?: (line: string) => void;
   ownedProcessGroupId?: number;
   ownedProcessStartedAtMs?: number;
@@ -66,12 +72,19 @@ export class QuinStdioTransport implements QuinProtocolTransport {
     child.stdout.once("close", this.handleStdoutEnd);
     child.stdin.on("error", (error) => this.handleStreamError("stdin", error));
     child.stdout.on("error", (error) => this.handleStreamError("stdout", error));
-    child.once("exit", (code, signal) => {
+    // Job host 下 child 是原生 helper：它的 exit 只说明 helper 退出，
+    // CLI 根生命周期必须读控制通道的 root 事件，否则会把托管进程的退出误当成 CLI 崩溃。
+    const onRootExit = (code: number | null, signal: NodeJS.Signals | null) => {
       this.childExitedAtMs = Date.now();
       this.fireClose({ code, signal });
       this.disposeReaders();
       void this.waitForStderrDrain();
-    });
+    };
+    if (options?.windowsRuntime) {
+      options.windowsRuntime.onRootExit(onRootExit);
+    } else {
+      child.once("exit", onRootExit);
+    }
     child.once("error", (error) => {
       this.fireClose({ reason: error.message });
       this.disposeReaders();
@@ -96,6 +109,16 @@ export class QuinStdioTransport implements QuinProtocolTransport {
   }
 
   dispose(): void {
+    if (this.options?.windowsRuntime) {
+      // Job 回收是异步的（EOF → 原生 1800ms 宽限 → Job 清空）。
+      // 同步 dispose 也必须走同一条关闭编排，否则会退化成按 helper PID 直接 taskkill。
+      void this.disposeAndWait().catch((error) =>
+        processTreeLogger.warn(undefined, "Quin Work agent runtime Job cleanup incomplete", {
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      return;
+    }
     if (this.disposed) {
       return;
     }
@@ -110,9 +133,9 @@ export class QuinStdioTransport implements QuinProtocolTransport {
     }
   }
 
-  disposeAndWait(): Promise<void> {
+  disposeAndWait(options?: { deadlineAtMs?: number }): Promise<void> {
     if (!this.disposeAndWaitPromise) {
-      const inFlight = this.disposeAndWaitOnce().finally(() => {
+      const inFlight = this.disposeAndWaitOnce(options?.deadlineAtMs).finally(() => {
         if (this.disposeAndWaitPromise === inFlight) {
           this.disposeAndWaitPromise = undefined;
         }
@@ -126,10 +149,20 @@ export class QuinStdioTransport implements QuinProtocolTransport {
     return this.stderrCollector.waitForDrain();
   }
 
-  private async disposeAndWaitOnce(): Promise<void> {
+  private async disposeAndWaitOnce(deadlineAtMs?: number): Promise<void> {
     if (!this.disposed) {
       this.disposed = true;
       this.disposeLocalResources();
+    }
+    if (this.options?.windowsRuntime) {
+      // Job 归属优先：EOF 交给 helper 触发 CLI 自身的 stdin 收尾，
+      // 之后由内核 Job 计数确认整棵进程树清空，不做 PID 推断、也不发 taskkill。
+      const deadline = deadlineAtMs ?? Date.now() + DISPOSE_STDERR_DRAIN_MS;
+      await this.options.windowsRuntime.close(deadline);
+      await this.stderrCollector.waitForDrain(
+        Math.max(0, Math.min(EXIT_STDERR_DRAIN_MS, deadline - Date.now())),
+      );
+      return;
     }
     // stdin EOF 可能让 CLI 根进程先退出，而 detached MCP 仍继续运行。
     // 必须在发 EOF 前保存树成员，否则根退出、后代被系统接管后无法再按 PPID 找回。
@@ -139,18 +172,26 @@ export class QuinStdioTransport implements QuinProtocolTransport {
     // 只扣减 forceAfterMs 无法约束慢 CIM；force 触底为 0 后 waiter 还会重新
     // 获得 taskkill + exit 宽限。Windows 必须从 cleanup 起点固定同一个绝对 deadline，
     // 并贯穿快照、EOF 和 waiter，才能稳定落在 Host 3.5s service phase 内。
+    // 调用方（manager 的回收编排）传入的 deadline 是首次回收起算的同一预算，重试只能
+    // 收紧不能放宽：否则首次吃满预算后重试再要一份完整窗口，总耗时会翻倍越界。
+    const internalDeadlineAtMs =
+      cleanupStartedAtMs +
+      forceBudgetMs +
+      PROCESS_TREE_WINDOWS_TASKKILL_TIMEOUT_MS +
+      PROCESS_TREE_WINDOWS_EXIT_OBSERVATION_GRACE_MS;
     const windowsCleanupDeadlineAtMs =
       process.platform === "win32"
-        ? cleanupStartedAtMs +
-          forceBudgetMs +
-          PROCESS_TREE_WINDOWS_TASKKILL_TIMEOUT_MS +
-          PROCESS_TREE_WINDOWS_EXIT_OBSERVATION_GRACE_MS
+        ? deadlineAtMs === undefined
+          ? internalDeadlineAtMs
+          : Math.min(internalDeadlineAtMs, deadlineAtMs)
         : undefined;
     this.cleanupProcessTreeSnapshot ??= await this.captureCleanupSnapshot(
       windowsCleanupDeadlineAtMs,
     );
     const processTreeSnapshot = this.cleanupProcessTreeSnapshot;
-    if (!this.hasChildExited()) {
+    // 第二次及以后是 app quit 的最终兜底重试：前一次已经拿到「进程树残留」结论，
+    // 再等一遍 graceful 窗口只会把确定可强杀的进程拖到 deadline 之外。
+    if (!this.hasChildExited() && this.cleanupAttemptCount === 1) {
       // app-server --stdio 的正常退出边界是 stdin EOF。直接 taskkill
       // 进程树，既跳过 agent 自身 shutdown，也会让 host 固定等强杀兜底窗口。
       // 这里先请求协议入口自然收尾；短时间无响应再进入进程树兜底，仍保证不残留子进程。

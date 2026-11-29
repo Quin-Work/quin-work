@@ -28,6 +28,7 @@ import {
   modelMessageContentToText,
 } from "@quin/contracts";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
+import { TOTAL_TOKENS_SYSTEM_LINE } from "../src/context/total-tokens.js";
 import { toMcpToolName } from "../src/mcp/index.js";
 import { PermissionService } from "../src/permission/index.js";
 import { createExploreSubagentPort } from "../src/subagent/runner.js";
@@ -90,8 +91,8 @@ You are powered by the model named anthropic/claude-haiku-4-5-20251001-cc.`;
 
 const exploreSystemMessages = [
   "You are Quin, an interactive coding agent",
-  // 正文已合并为一段；保留原 prompt、Notes、环境及换行顺序的逐字校验。
-  `\n${exploreAgentPrompt}\n\n${subagentCommonNotes}\n\n${subagentEnvironmentContext}`,
+  // 正文已合并为一段；保留原 prompt、Notes、预算行、环境及换行顺序的逐字校验。
+  `\n${exploreAgentPrompt}\n\n${subagentCommonNotes}\n\n${TOTAL_TOKENS_SYSTEM_LINE}\n\n${subagentEnvironmentContext}`,
 ];
 
 async function waitForCondition(check: () => boolean, timeoutMs = 1_000): Promise<void> {
@@ -3266,10 +3267,16 @@ describe("Explore subagent", () => {
     expect(launchResult.response).toBe("background launched");
     expect(sendResult.response).toBe("message sent");
     expect(capturedAgentId).toMatch(/^agent_/u);
-    expect(childRequests[1].messages.slice(-2).map((message: any) => message.role)).toEqual([
-      "assistant",
-      "user",
-    ]);
+    expect(
+      // 子 agent 的 guide 收集点也会发一条 token 预算倒数提醒，这里只看协调器消息的落点。
+      childRequests[1].messages
+        .filter(
+          (message: any) =>
+            !modelMessageContentToText(message.content).includes("<total_tokens>"),
+        )
+        .slice(-2)
+        .map((message: any) => message.role),
+    ).toEqual(["assistant", "user"]);
     expect(secondChildRequestText).toContain(
       "The coordinator sent a message while you were working:",
     );

@@ -189,6 +189,9 @@ vi.mock("@/lib/settingsNavigation.js", () => ({
   clearPendingSettingsPluginOrigin: () => undefined,
   clearPendingSettingsPluginScopeKey: () => undefined,
   consumePendingSettingsModelProviderTarget: () => undefined,
+  // 更新提示的「详情 / 立即更新」会带设备目标跳远程设备页：mock 必须与真实模块同名导出。
+  consumePendingSettingsSourceServerId: () => undefined,
+  consumePendingSettingsSourceServerDetails: () => false,
   resolveSettingsSection: (section: string) => section,
   writeLastSettingsSectionPreference: vi.fn(),
 }));

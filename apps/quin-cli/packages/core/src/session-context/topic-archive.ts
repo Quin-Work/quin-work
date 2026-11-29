@@ -1,10 +1,11 @@
+import type { MessageWithParts } from "@quin/contracts";
 import { z } from "zod";
-import type {
-  MessageWithParts,
-  ReadSessionContextInput,
-  ReadSessionContextOutput,
-} from "@quin/contracts";
 import { estimateTokens } from "../context/utils.js";
+// 旧契约已随 ReadSessionContext 删除，类型形状由本地 legacy-contract 提供（见该文件头注释）。
+import type {
+  LegacyReadSessionContextInput as ReadSessionContextInput,
+  LegacyReadSessionContextOutput as ReadSessionContextOutput,
+} from "./legacy-contract.js";
 
 const recordSchema = z.object({
   id: z.string(),

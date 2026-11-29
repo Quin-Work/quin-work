@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import {
+  conversationShareContentBlockSchema,
+  SHARE_CONTENT_LIMITS,
+} from "./conversation-share-content.js";
 import type { Locale } from "./protocol.js";
 import {
   conversationArtifactTypeSchema,
@@ -11,9 +15,13 @@ import {
  * 分享站按语言分路径：中文站带 /cn 前缀，英文站是裸 /share。
  * web 路由、发布回链改写、导入回链共用这一份定义，避免三处各写一遍前缀。
  */
+// 分享站只有中英两套：日/俄/韩走英文裸路径，等站点上线再各自加前缀。
 const CONVERSATION_SHARE_LOCALE_PATH_PREFIX: Readonly<Record<Locale, string>> = {
   "zh-CN": "/cn",
   "en-US": "",
+  "ja-JP": "",
+  "ru-RU": "",
+  "ko-KR": "",
 };
 
 const CONVERSATION_SHARE_PATHNAME_RE = /^\/(cn\/)?share\/([^/]+)\/?$/u;
@@ -157,7 +165,15 @@ const conversationShareAllowedArtifactShapeSchema = z.object({
 });
 
 const conversationShareCapabilitiesBaseFields = {
+  /** 内容块类型 → 服务端支持的版本；缺省表示只支持 version 1（旧服务端）。 */
+  content_block_versions: z.record(z.string(), z.number().int().positive()).optional(),
   ttl_ms: z.number().int().positive(),
+  /**
+   * 可选有效期区间（Q7）。旧服务端不带这两个字段时，客户端退回单一 `ttl_ms`；
+   * 新服务端下发后，有效期选择器只在 `[min_ttl_ms, max_ttl_ms]` 内枚举。
+   */
+  min_ttl_ms: z.number().int().positive().optional(),
+  max_ttl_ms: z.number().int().positive().optional(),
   max_rows: z.number().int().positive(),
   max_payload_bytes: z.number().int().positive(),
   max_artifact_count: z.number().int().nonnegative(),
@@ -263,6 +279,70 @@ export const conversationShareRevokeRequestSchema = z
   .strict();
 export type ConversationShareRevokeRequest = z.infer<typeof conversationShareRevokeRequestSchema>;
 
+/**
+ * 分享管理（Q7）：恢复与永久删除与撤销共用同一请求形状。
+ * 与发布流程同一口径——`schema_version` 写死本端常量、多字段即拒。
+ */
+export const conversationShareRestoreRequestSchema = z
+  .object({
+    share_code: z.string().trim().min(1),
+    schema_version: z.literal(CONVERSATION_SHARE_SCHEMA_VERSION),
+  })
+  .strict();
+export type ConversationShareRestoreRequest = z.infer<typeof conversationShareRestoreRequestSchema>;
+
+export const conversationShareDeleteRequestSchema = z
+  .object({
+    share_code: z.string().trim().min(1),
+    schema_version: z.literal(CONVERSATION_SHARE_SCHEMA_VERSION),
+  })
+  .strict();
+export type ConversationShareDeleteRequest = z.infer<typeof conversationShareDeleteRequestSchema>;
+
+/**
+ * 「我的分享」列表项（Q7）。非 strict：后端将来多带一个管理字段不该打死整个管理页。
+ * `status` 用字符串而非枚举，未知状态在客户端按「不可操作」处理。
+ */
+export const conversationShareManagedShareWireSchema = z.object({
+  share_code: z.string().trim().min(1),
+  title: z.string(),
+  access_mode: z.string().trim().min(1),
+  status: z.string().trim().min(1),
+  created_at: z.number().int().nonnegative(),
+  expires_at: z.number().int().nonnegative(),
+  revoked_at: z.number().int().nonnegative().optional(),
+  artifact_count: z.number().int().nonnegative(),
+  source_session_id: z.string().trim().min(1).optional(),
+});
+export type ConversationShareManagedShareWire = z.infer<
+  typeof conversationShareManagedShareWireSchema
+>;
+
+/** 游标分页：`next_cursor` 为 null 表示到底。 */
+export const conversationShareManagedSharesWireSchema = z.object({
+  shares: z.array(conversationShareManagedShareWireSchema),
+  next_cursor: z.string().nullable(),
+});
+export type ConversationShareManagedSharesWire = z.infer<
+  typeof conversationShareManagedSharesWireSchema
+>;
+
+/** 恢复回执（Q7）：只回码与结果，不回整条记录。 */
+export const conversationShareRestoreDataSchema = z.object({
+  restored: z.literal(true),
+  share_code: z.string().trim().min(1),
+});
+export type ConversationShareRestoreResult = z.infer<
+  typeof conversationShareRestoreDataSchema
+>;
+
+/** 永久删除回执（Q7）。 */
+export const conversationShareDeleteDataSchema = z.object({
+  deleted: z.literal(true),
+  share_code: z.string().trim().min(1),
+});
+export type ConversationShareDeleteResult = z.infer<typeof conversationShareDeleteDataSchema>;
+
 // 出站请求保持 strict：schema_version 写死本端常量，多一个字段是我们自己的 bug。
 export const conversationSharePreparationRequestSchema = z
   .object({
@@ -272,6 +352,10 @@ export const conversationSharePreparationRequestSchema = z
     access_mode: conversationShareAccessModeSchema,
     payload_sha256: conversationShareSha256Schema,
     artifact_count: z.number().int().nonnegative(),
+    /** 发布时选择的有效期（Q7）；缺省 = 服务端默认 `ttl_ms`，越界由服务端拒绝。 */
+    ttl_ms: z.number().int().positive().optional(),
+    /** 发布来源会话（≤128 字符）；超长客户端不发送，不阻断发布。 */
+    source_session_id: z.string().trim().min(1).max(128).optional(),
   })
   .strict();
 export type ConversationSharePreparationRequest = z.infer<
@@ -309,6 +393,8 @@ export type ConversationShareArtifactUpload = z.infer<
 >;
 
 const conversationShareIntegrityFields = {
+  /** 内容块摘要；只有带内容块的发布才算，旧服务端不带这个字段。 */
+  content_blocks_sha256: conversationShareSha256Schema.optional(),
   projection_sha256: conversationShareSha256Schema,
   artifact_set_sha256: conversationShareSha256Schema,
 } as const;
@@ -332,6 +418,11 @@ export const conversationShareConfirmRequestSchema = z
     projection: z
       .object({
         rows: z.array(conversationRowSchema).min(1),
+        content_blocks: z
+          .array(conversationShareContentBlockSchema)
+          .min(1)
+          .max(SHARE_CONTENT_LIMITS.blocks)
+          .optional(),
       })
       .strict(),
     integrity: conversationShareOutboundIntegritySchema,
@@ -403,6 +494,7 @@ export const conversationShareContinuationDataSchema = z.object({
     share_id: z.string().trim().min(1),
   }),
   rows: z.array(z.unknown()),
+  content_blocks: z.array(z.unknown()).optional(),
   artifacts: z.array(conversationShareContinuationArtifactSchema),
   integrity: conversationShareIntegritySchema,
 });
@@ -438,6 +530,8 @@ export const conversationShareKnownErrorCodeSchema = z.union([
   z.literal(3215),
   /** 自托管分享服务：撤销被拒（调用者不是发布者、管理员或共享凭据）。 */
   z.literal(3216),
+  /** 分享已被发布者撤销（HTTP 410）：恢复前持码访客一律按不可访问处理。 */
+  z.literal(3218),
 ]);
 export type ConversationShareApiErrorCode = z.infer<typeof conversationShareKnownErrorCodeSchema>;
 

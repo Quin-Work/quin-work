@@ -14,6 +14,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import type { WorkspaceFileEntry, QuinTaskChangeSummary, QuinTaskMeta } from "@quin/shared";
+import { isRemoteConversationWorkspace } from "@/conversation-workspace-target/purpose.js";
 import {
   Command,
   CommandDialog,
@@ -449,7 +450,15 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
   // 性能修复：Command Center 关闭时不需要跟随 chat streaming 重算命令、任务和 recent changes。
   // 保留 hooks 顺序，但把关闭态输入降为空，避免隐藏弹窗在每个 token 批次重建结果区。
   const effectiveCommands = open ? commands : EMPTY_QUICK_PICK_COMMANDS;
-  const effectiveWorkspaceTabs = open ? workspaceTabs : EMPTY_COMMAND_CENTER_WORKSPACE_TABS;
+  // 远端无项目聊天只保留历史数据：它不进入任何 UI 导航或恢复候选，
+  // 也不该混进 Command Center 的会话搜索与「最近任务」列表。
+  const effectiveWorkspaceTabs = useMemo(
+    () =>
+      open
+        ? workspaceTabs.filter((tab) => !isRemoteConversationWorkspace(tab))
+        : EMPTY_COMMAND_CENTER_WORKSPACE_TABS,
+    [open, workspaceTabs],
+  );
   const effectiveActiveTaskChangeSummary = open ? activeTaskChangeSummary : null;
   const resolvedQuery = useMemo(() => resolveQueryScope(rawQuery), [rawQuery]);
   const activeScope = resolvedQuery.explicitScope ? resolvedQuery.scope : manualScope;

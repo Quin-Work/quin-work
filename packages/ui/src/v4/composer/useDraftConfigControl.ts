@@ -37,6 +37,7 @@ import {
   type V4ComposerDraft,
 } from "@/v4/composer/composerDraftStore.js";
 import { resolveAppFollowupMode } from "@/v4/composer/followupModeSettings.js";
+import { isComposerEditScopeId } from "@/composer-edit-mode/contract.js";
 import { logger } from "@/logger.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 
@@ -99,6 +100,8 @@ export interface DraftConfigControl {
   handleDraftSelectModel: (modelProvider: string, model: string) => void;
   handleDraftSelectThought: (thought: string) => void;
   handleDraftSwitchMode: (mode: string) => void;
+  /** composer 编辑提交已结算：退出编辑态回到原草稿时保留编辑态的模型与 mode（Plan 不保留）。 */
+  keepEditConfigOnExit: (editScopeId: string) => void;
   /** 预热身份就绪后观察所属草稿的新授权，不改变 Composer 的 root scope。 */
   observeDraftPermissionGrant: (
     sourceSessionId: string,
@@ -110,7 +113,7 @@ interface ComposerState {
   scopeKey: string;
   workspaceKey: string;
   draft: V4ComposerDraft;
-  initialization: "new-task" | "session" | "promotion";
+  initialization: "new-task" | "session" | "promotion" | "edit";
   observedConfig?: {
     /** 观察来源：草稿态预热会话与正式会话身份不同，不能共用同一份关联。 */
     sourceSessionId?: string;
@@ -131,6 +134,8 @@ export function useDraftConfigControl(params: {
   /** provider registry 已通过 renderer readiness 门禁后才允许拉起 Agent。 */
   agentStartupAllowed?: boolean;
   modelSelectionService: IModelSelectionService | null;
+  /** composer 编辑态：草稿切到该 Session 的 edit scope，原草稿留在原 scope 不动。 */
+  editScopeId?: string | null;
 }): DraftConfigControl {
   const {
     workspacePath,
@@ -140,13 +145,14 @@ export function useDraftConfigControl(params: {
     sessionConfig,
     agentStartupAllowed = true,
     modelSelectionService,
+    editScopeId = null,
   } = params;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   const displayProvider = provider ?? QUIN_AGENT_PROVIDER;
   const quinSessionService = useQuinSessionService(workspacePath, null, workspaceIdentity);
   const { settings: sharedSettings } = useSettings();
   const appFollowupMode = resolveAppFollowupMode(sharedSettings);
-  const scopeId = sessionId ?? V4_DRAFT_SCOPE_ROOT;
+  const scopeId = sessionId === null ? V4_DRAFT_SCOPE_ROOT : (editScopeId ?? sessionId);
   const draftFocusVersion = useQuinSessionStore((state) =>
     sessionId === null ? (state.workspaces[workspaceKey]?.draftFocusVersion ?? 0) : 0,
   );
@@ -166,16 +172,30 @@ export function useDraftConfigControl(params: {
       scopeKey,
       workspaceKey,
       draft: saved ?? { text: "", updatedAt: 0, ...importedConfig },
-      initialization:
-        sessionId === null || (!saved && importedConfig !== undefined) ? "new-task" : "session",
+      initialization: isComposerEditScopeId(scopeId)
+        ? "edit"
+        : sessionId === null || (!saved && importedConfig !== undefined)
+          ? "new-task"
+          : "session",
     };
   }, [scopeKey]);
   const [storedState, setStoredState] = useState(loadedScope);
+  // 提交已结算的 edit scope key（docs/ui/composer-edit-mode.md「退出编辑态的工具栏配置」）。
+  // Bug 根因：退出编辑态只恢复进入前的草稿，编辑态改的模型在提交后被换回旧模型，下一条消息
+  // 悄悄用回旧模型。提交成功时在退出的同一次渲染里换入模型与 mode；取消不标记，全部恢复。
+  // 每次编辑的 scope 带新 nonce，旧标记不会命中下一次编辑。
+  const keptEditScopeKeyRef = useRef<string | null>(null);
   // 首发是同一 pane 的地址迁移，保持其间的新编辑；换页或卸载不保留第二份配置。
   let currentState: ComposerState =
     storedState.scopeKey === scopeKey
       ? storedState
-      : storedState.workspaceKey === workspaceKey && storedState.promotedSessionId === sessionId
+      : storedState.initialization === "edit" &&
+          keptEditScopeKeyRef.current === storedState.scopeKey
+        ? {
+            ...loadedScope,
+            draft: withKeptEditConfig(loadedScope.draft, storedState.draft),
+          }
+        : storedState.workspaceKey === workspaceKey && storedState.promotedSessionId === sessionId
         ? {
             ...storedState,
             scopeKey,
@@ -627,6 +647,15 @@ export function useDraftConfigControl(params: {
     [updateComposerDraft],
   );
 
+  const keepEditConfigOnExit = useCallback(
+    (editScopeId: string) => {
+      // 只认当前仍在的 edit scope；ACK 迟到时已离开该 scope，不能改写回到的原草稿。
+      if (editScopeId === scopeId && isComposerEditScopeId(scopeId))
+        keptEditScopeKeyRef.current = scopeKey;
+    },
+    [scopeId, scopeKey],
+  );
+
   return {
     modelSelectionRead,
     draftConfig,
@@ -640,7 +669,18 @@ export function useDraftConfigControl(params: {
     handleDraftSelectModel,
     handleDraftSelectThought,
     handleDraftSwitchMode,
+    keepEditConfigOnExit,
     observeDraftPermissionGrant,
+  };
+}
+
+/** 原草稿换入编辑态提交的模型与 mode；Plan、正文仍取原草稿。 */
+function withKeptEditConfig(draft: V4ComposerDraft, edit: V4ComposerDraft | null): V4ComposerDraft {
+  if (!edit) return draft;
+  return {
+    ...draft,
+    ...(edit.modelSelection ? { modelSelection: edit.modelSelection } : {}),
+    ...(edit.mode ? { mode: edit.mode } : {}),
   };
 }
 

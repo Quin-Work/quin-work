@@ -11,6 +11,9 @@ import {
   parseCommandEnvelope,
   savedWorkflowStartRejectionReasonSchema,
   modelSelectionSchema,
+  timelineMarkerPayloadSchema,
+  worktreeCreationRecordSchema,
+  forkTargetCwdSchema,
   workflowRunSettingsRejectionReasonSchema,
 } from "../src/quin-protocol-v4/index.js";
 
@@ -356,6 +359,37 @@ describe("quin-protocol-v4 command", () => {
     }
   });
 
+  it("editUserQuery 接受 composer 工具栏的 mode / planEnabled（缺省沿用原 intent）", () => {
+    const base = {
+      commandId: "cmd-edit-mode",
+      clientId: "client-1",
+      sessionId: "s-1",
+      baseRevision: 7,
+      baseLogEpoch: "epoch-7",
+      type: "editUserQuery" as const,
+      issuedAt: 1000,
+    };
+    const target = { rowId: 12, entityId: "message-user-12" };
+
+    for (const submission of [
+      { mode: "plan" as const, planEnabled: true },
+      { mode: "build" as const },
+      { planEnabled: false },
+      {},
+    ]) {
+      expect(
+        parseCommandEnvelope({ ...base, payload: { target, newText: "edited", ...submission } }).ok,
+      ).toBe(true);
+    }
+    // mode 是闭集：未知取值必须拒绝，不能静默当成缺省。
+    expect(
+      parseCommandEnvelope({
+        ...base,
+        payload: { target, newText: "edited", mode: "yolo-forever" },
+      }).ok,
+    ).toBe(false);
+  });
+
   it.each(["editUserQuery", "sendQueuedNow"] as const)(
     "%s accepts a refreshed Highspeed execution model for an explicit rerun",
     (type) => {
@@ -649,7 +683,6 @@ describe("quin-protocol-v4 command", () => {
     expect([...COMMANDS_REQUIRING_BASE_REVISION].sort()).toEqual(
       [
         "deleteQueueItem",
-        "editQueueItem",
         "editUserQuery",
         "applyFileRewind",
         "forkAssistant",
@@ -665,6 +698,12 @@ describe("quin-protocol-v4 command", () => {
         "switchModelConfig",
       ].sort(),
     );
+    // editQueueItem 不走 CAS：运行中 revision 随 control/queue 投影频繁递增，用户编辑排队消息
+    // 会被 staleRevision 误拒；冻结编辑的并发保护改由 CLI 编辑锁（editorId 必须仍持锁）承担。
+    expect(COMMANDS_REQUIRING_BASE_REVISION.has("editQueueItem")).toBe(false);
+    expect(COMMANDS_REQUIRING_BASE_REVISION.has("lockQueueItemEdit")).toBe(false);
+    expect(COMMANDS_REQUIRING_BASE_REVISION.has("releaseQueueItemEdit")).toBe(false);
+    expect(COMMANDS_REQUIRING_BASE_REVISION.has("applyQueueItemsConfig")).toBe(false);
     // stop 永不 stale：不在 CAS 集合
     expect(COMMANDS_REQUIRING_BASE_REVISION.has("compact")).toBe(false);
     expect(COMMANDS_REQUIRING_BASE_REVISION.has("stop")).toBe(false);
@@ -1059,5 +1098,69 @@ describe("quin-protocol-v4 command", () => {
     expect(`${WORKFLOW_RUN_SETTINGS_REJECTED_FAULT_PREFIX}unchanged`).toBe(
       "fault.command.workflowRunSettingsRejected.unchanged",
     );
+  });
+});
+
+describe("quin-protocol-v4 受管 worktree 契约", () => {
+  const creation = {
+    path: "/data/.quin/worktrees/0a1f/quin",
+    sha: "0123456789abcdef0123456789abcdef01234567",
+    ref: "main" as string | null,
+    output: "Preparing worktree\n",
+  };
+
+  it("createSession 接受 cwd 与 worktreeCreation（WORKTREE 门控由 Host 负责）", () => {
+    const parsed = commandPayloadSchemas.createSession.parse({
+      workspaceId: "/src/quin",
+      cwd: creation.path,
+      worktreeCreation: creation,
+    });
+    expect(parsed.cwd).toBe(creation.path);
+    expect(parsed.worktreeCreation).toEqual(creation);
+    // 缺省时保持普通创建语义。
+    expect(
+      commandPayloadSchemas.createSession.parse({ workspaceId: "/src/quin" }).cwd,
+    ).toBeUndefined();
+  });
+
+  it("createSession 拒绝空白 cwd", () => {
+    expect(() =>
+      commandPayloadSchemas.createSession.parse({ workspaceId: "/src/quin", cwd: "  " }),
+    ).toThrow();
+  });
+
+  it("worktreeCreation 是 strict：未知字段与超长输出都拒绝", () => {
+    expect(worktreeCreationRecordSchema.safeParse({ ...creation, extra: 1 }).success).toBe(false);
+    expect(
+      worktreeCreationRecordSchema.safeParse({ ...creation, output: "x".repeat(64 * 1024 + 1) })
+        .success,
+    ).toBe(false);
+    // ref 允许显式 null（= 源目录当前 HEAD）。
+    expect(worktreeCreationRecordSchema.safeParse({ ...creation, ref: null }).success).toBe(true);
+  });
+
+  it("forkAssistant 的 targetCwd 必须带 childSessionId 与 worktreeCreation", () => {
+    const target = { rowId: 3, entityId: "assistant-1" };
+    const parsed = commandPayloadSchemas.forkAssistant.parse({
+      target,
+      targetCwd: { cwd: creation.path, childSessionId: "sess_child", worktreeCreation: creation },
+    });
+    expect(parsed.targetCwd?.childSessionId).toBe("sess_child");
+    expect(commandPayloadSchemas.forkAssistant.safeParse({ target }).success).toBe(true);
+    expect(
+      forkTargetCwdSchema.safeParse({ cwd: creation.path, childSessionId: "sess_child" }).success,
+    ).toBe(false);
+  });
+
+  it("timelineMarker 接受 worktreeCreated 标记（ref 可为 null）", () => {
+    const marker = {
+      type: "worktreeCreated",
+      path: creation.path,
+      sha: creation.sha,
+      ref: null,
+      output: creation.output,
+    };
+    expect(timelineMarkerPayloadSchema.parse(marker)).toEqual(marker);
+    expect(timelineMarkerPayloadSchema.safeParse({ ...marker, path: 1 }).success).toBe(false);
   });
 });

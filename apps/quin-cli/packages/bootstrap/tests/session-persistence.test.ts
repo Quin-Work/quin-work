@@ -2427,8 +2427,12 @@ describe("session persistence", () => {
         "user",
         "assistant",
       ]);
-      // resume 后 prompt 布局：3 段 system（身份 / Harness / Environment 段） + 3 条
-      // system-reminder 注入（技能目录、子代理清单等） + 两轮问答。
+      // resume 后 prompt 布局：3 段 system（身份 / Harness / Environment 段） + 3 条会话首轮的
+      // system-reminder 注入（技能目录、当前日期上下文、子代理清单） + 两轮问答。
+      // 第二轮请求前，core 还会在轮首再注入一条 turn-local 的 token 预算倒数提醒
+      // （`total_tokens_reminder`：主会话里出自用户本人的输入必发，只进本轮请求、不落
+      // session，见 core/src/runtime/helpers/total-tokens-budget.ts 的判定规则），
+      // 因此两条用户输入之间多出一条 user。
       expect(capturedMessages.map((message) => message.role)).toEqual([
         "system",
         "system",
@@ -2439,16 +2443,20 @@ describe("session persistence", () => {
         "user",
         "assistant",
         "user",
+        "user",
       ]);
       expect(
         capturedMessages.filter((message) => message.content.includes("<system-reminder>")),
       ).not.toHaveLength(0);
       expect(capturedMessages[0]?.content).toContain("You are Quin");
-      expect(capturedMessages.slice(-3).map((message) => message.content)).toEqual([
+      // 倒数提醒紧贴第二次输入之前；它只属于本轮请求，持久历史里没有它
+      // （上面的 storedMessages 仍只有两轮问答 + 首轮工具目录注入 5 条）。
+      expect(capturedMessages.slice(-4, -2).map((message) => message.content)).toEqual([
         "first prompt",
         "first answer",
-        "second prompt",
       ]);
+      expect(capturedMessages[capturedMessages.length - 2]?.content).toContain("<total_tokens>");
+      expect(capturedMessages[capturedMessages.length - 1]?.content).toBe("second prompt");
     } finally {
       store.close();
       await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -2529,6 +2537,8 @@ describe("session persistence", () => {
         SessionEventType.SessionResumed,
       ]);
       // resume 后 prompt 布局：3 段 system + 4 条 system-reminder 注入 + 两轮问答。
+      // 第 4 条是第二次请求轮首的 turn-local token 预算倒数提醒（`total_tokens_reminder`，
+      // 只进本轮请求、不落 session），因此两条用户输入之间多出一条 user。
       expect(capturedMessages.map((message) => message.role)).toEqual([
         "system",
         "system",
@@ -2539,16 +2549,19 @@ describe("session persistence", () => {
         "user",
         "assistant",
         "user",
+        "user",
       ]);
       expect(capturedMessages[0]?.content).toContain("You are Quin");
       expect(
         capturedMessages.filter((message) => message.content.includes("<system-reminder>")),
       ).not.toHaveLength(0);
-      expect(capturedMessages.slice(-3).map((message) => message.content)).toEqual([
+      // 倒数提醒紧贴第二次输入之前；持久历史里没有它（上面的 resume 计数仍是 3 条）。
+      expect(capturedMessages.slice(-4, -2).map((message) => message.content)).toEqual([
         "first prompt",
         "first answer",
-        "second prompt",
       ]);
+      expect(capturedMessages[capturedMessages.length - 2]?.content).toContain("<total_tokens>");
+      expect(capturedMessages[capturedMessages.length - 1]?.content).toBe("second prompt");
     } finally {
       store.close();
       await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });

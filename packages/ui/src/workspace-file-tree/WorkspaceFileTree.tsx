@@ -32,6 +32,7 @@ import {
 import { toast } from "@/components/ui/toast.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
+import { useSettings } from "@/hooks/useSettingService.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import {
   TID_WORKSPACE_FILE_TREE_PANEL,
@@ -102,6 +103,9 @@ export function WorkspaceFileTree({
   onOpenPreview,
 }: WorkspaceFileTreeProps) {
   const { intl } = useQuinIntl();
+  // HTML 单击打开方式是本机界面偏好；Quin 的 useSettings 读 ambient 宿主，
+  // 该键不参与远端同步，远端宿主缺省会落回 false（源码预览），行为安全。
+  const { settings: localSettings } = useSettings();
   const platform = usePlatform();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -500,10 +504,13 @@ export function WorkspaceFileTree({
       if (row.type !== "directory") {
         return;
       }
+      const representedPaths = row.compactedPaths ?? [row.path];
       treeData.setExpandedPaths((current) => {
         const next = new Set(current);
-        if (next.has(row.path)) {
-          for (const path of row.compactedPaths ?? [row.path]) {
+        // 懒加载合并后可能只有前段路径已展开；只查末段会让首次折叠变成补加展开标记。
+        // 与行展示使用相同的组成路径，并在更新函数内读取最新集合，避免旧渲染状态干扰切换。
+        if (representedPaths.some((path) => current.has(path))) {
+          for (const path of representedPaths) {
             next.delete(path);
           }
           return next;
@@ -643,6 +650,7 @@ export function WorkspaceFileTree({
     installedEditors: availableEditors,
     isRemoteWorkspaceFileTree,
     remoteTarget,
+    htmlClickOpensBrowser: localSettings?.fileTreeHtmlClickOpensBrowser === true,
   };
 
   return (

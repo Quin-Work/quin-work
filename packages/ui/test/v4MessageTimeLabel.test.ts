@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IntlInstance } from "@/i18n/IntlProvider.js";
-import { formatMessageTimeLabel } from "@/v4/messageTimeLabel.js";
+import { formatMessageTimeLabel, resolveHourDigits } from "@/v4/messageTimeLabel.js";
 
 function createIntl(yesterdayLabel: string): IntlInstance {
   return {
@@ -39,7 +39,11 @@ describe("formatMessageTimeLabel", () => {
     ["en-US", enIntl, "Yesterday"],
   ] as const)("%s 为昨天的消息加本地化前缀", (locale, intl, prefix) => {
     const timestamp = new Date(2026, 6, 12, 7, 15).getTime();
-    const time = formatExpected(locale, timestamp, { hour: "2-digit", minute: "2-digit" });
+    // 12 小时制语言不补零（i18n I3 的时制规则由 i18nLocaleConventions.test.ts 锁定）。
+    const time = formatExpected(locale, timestamp, {
+      hour: resolveHourDigits(locale),
+      minute: "2-digit",
+    });
 
     expect(formatMessageTimeLabel(timestamp, locale, intl, now)).toBe(`${prefix} ${time}`);
   });
@@ -65,7 +69,7 @@ describe("formatMessageTimeLabel", () => {
         year: "numeric",
         month: "numeric",
         day: "numeric",
-        hour: "2-digit",
+        hour: resolveHourDigits("en-US"),
         minute: "2-digit",
       }),
     );

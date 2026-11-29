@@ -389,7 +389,10 @@ describe("ConversationShareService", () => {
     });
 
     expect(result.blockingIssues).toEqual([expect.objectContaining({ code: "running_turn" })]);
-    expect(result.skippableWarnings).toEqual([
+    // 服务端未声明 tool-presentation 能力时，工具卡的展示信息会按轮次给非阻断提示；本用例不关心它。
+    expect(
+      result.skippableWarnings.filter((issue) => issue.code !== "content_unavailable"),
+    ).toEqual([
       expect.objectContaining({
         code: "artifact_type_not_allowed",
         artifactType: "image",
@@ -1208,6 +1211,8 @@ describe("ConversationShareService", () => {
       max_artifact_bytes: 1000,
       max_total_artifact_bytes: 10000,
       allowed_artifacts: [{ type: "image", extensions: ["png"], mime_types: ["image/png"] }],
+      // 本用例测图片上传链路，声明 tool-presentation 能力以免收到无关的内容块降级提示。
+      content_block_versions: { workflow: 2, "tool-presentation": 1 },
     });
     const preflight = await service.preflight(publishInput());
     expect(preflight.blockingIssues).toEqual([]);

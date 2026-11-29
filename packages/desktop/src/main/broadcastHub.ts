@@ -6,6 +6,7 @@ import {
   formatZodError,
   hostResponseMessageSchema,
 } from "@quin/shared";
+import { isExtensionHostControlMessage } from "@quin/shared/extension-host";
 import type { BroadcastMessage } from "@quin/services";
 import { logger } from "./logger.js";
 
@@ -52,6 +53,8 @@ export class BroadcastHub {
     this.processes.set(windowId, child);
 
     child.on("message", (msg: unknown) => {
+      // 分流：同一条 parentPort 上还走扩展宿主控制面，那是监管器的消息，不是业务回执。
+      if (isExtensionHostControlMessage(msg)) return;
       const result = hostResponseMessageSchema.safeParse(msg);
       if (!result.success) {
         logger.warn("[BroadcastHub] invalid host response message:", formatZodError(result.error));

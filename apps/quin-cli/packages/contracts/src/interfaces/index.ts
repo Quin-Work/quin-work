@@ -27,6 +27,8 @@ export * from "./dynamic-workflow-snippet.port.js";
 // `subagent_model` 解析都从这里拿「有哪些模型」。
 export * from "./model-catalog.port.js";
 export * from "./automation.port.js";
+// 官方插件发现：SearchPlugins / SuggestPluginInstall 的宿主能力与安装确认端口。
+export * from "./plugin-discovery.port.js";
 export * from "./mcp.port.js";
 export * from "./browser-control.port.js";
 export * from "./shared.js";

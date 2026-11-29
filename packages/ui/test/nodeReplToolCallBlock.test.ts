@@ -372,7 +372,8 @@ describe("node repl tool display", () => {
     );
 
     expect(html).toContain("选择浏览器并读取操作说明");
-    expect(html).toContain("已完成");
+    // 结果优先：完成态不再挂状态词，失败态才显示状态行。
+    expect(html).not.toContain("已完成");
     expect(html).not.toContain("操作已完成");
     expect(html).toContain("已选择应用内浏览器，并读取操作说明。");
     expect(html).not.toContain(">结果</span>");

@@ -9,6 +9,7 @@ import {
 import type { ISkillsService } from "@quin/services";
 import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
 import { logger } from "@/logger.js";
+import { getServiceAuthorityId } from "@/store/serviceAuthorityKey.js";
 
 interface SkillStoreState {
   workspacePath: string | null;
@@ -39,13 +40,29 @@ interface SkillStoreState {
 }
 
 const inFlightSkillLoads = new Map<string, ReturnType<ISkillsService["list"]>>();
+// Bug 原因：同路径/identity 可以同时存在于 Controller 与多个 Source；只按路径分桶会让
+// in-flight Promise 与已加载列表跨 RPC authority 复用。服务实例是 renderer 内最小、
+// 稳定的 authority 边界。
+let activeSkillProjectionKey: string | null = null;
+let loadedSkillServiceAuthorityId: number | null = null;
 
 function getSkillLoadKey(
   workspacePath: string,
   provider: QuinProvider,
+  skillsService: ISkillsService,
   workspaceIdentity?: string,
 ): string {
-  return `${workspaceIdentity?.trim() || workspacePath}::${provider}`;
+  return `${getServiceAuthorityId(skillsService)}::${workspaceIdentity?.trim() || workspacePath}::${provider}`;
+}
+
+/** 当前生效的加载目标：迟到结果不能覆盖已经切走的 workspace/authority 投影。 */
+function skillProjectionKey(
+  skillsService: ISkillsService,
+  workspacePath: string,
+  provider: QuinProvider,
+  workspaceIdentity?: string | null,
+): string {
+  return `${getServiceAuthorityId(skillsService)}::${workspaceIdentity?.trim() || workspacePath}::${provider}`;
 }
 
 function loadSkillsOnce(
@@ -55,7 +72,7 @@ function loadSkillsOnce(
   workspaceIdentity?: string,
   options: { bypassCache?: boolean } = {},
 ): ReturnType<ISkillsService["list"]> {
-  const key = getSkillLoadKey(workspacePath, provider, workspaceIdentity);
+  const key = getSkillLoadKey(workspacePath, provider, skillsService, workspaceIdentity);
   if (!options.bypassCache) {
     const current = inFlightSkillLoads.get(key);
     if (current) {
@@ -111,11 +128,20 @@ export const useSkillStore = create<SkillStoreState>((set, get) => ({
       });
       return;
     }
+    const serviceAuthorityId = getServiceAuthorityId(skillsService);
+    const projectionKey = skillProjectionKey(
+      skillsService,
+      workspacePath,
+      provider,
+      normalizedWorkspaceIdentity,
+    );
+    activeSkillProjectionKey = projectionKey;
     const hasCachedSkills =
       currentState.skills.length > 0 &&
       currentState.loadedWorkspacePath === workspacePath &&
       currentState.loadedWorkspaceIdentity === normalizedWorkspaceIdentity &&
-      currentState.loadedProvider === provider;
+      currentState.loadedProvider === provider &&
+      loadedSkillServiceAuthorityId === serviceAuthorityId;
     // 切换 agent 筛选时会触发 initialize。
     // 之前总是 loading=true，会先清空成“加载中”再渲染结果，导致列表闪烁。
     // 这里改成“只有同一 workspace+provider 的缓存才允许复用”，避免上一套技能误显示到当前会话里。
@@ -138,6 +164,8 @@ export const useSkillStore = create<SkillStoreState>((set, get) => ({
         skillsService,
         normalizedWorkspaceIdentity ?? undefined,
       );
+      if (activeSkillProjectionKey !== projectionKey) return;
+      loadedSkillServiceAuthorityId = serviceAuthorityId;
       set({
         skills: result.skills,
         capability: result.capability,
@@ -147,6 +175,8 @@ export const useSkillStore = create<SkillStoreState>((set, get) => ({
         loadedProvider: provider,
       });
     } catch (error) {
+      if (activeSkillProjectionKey !== projectionKey) return;
+      loadedSkillServiceAuthorityId = serviceAuthorityId;
       logger.error("[skills] initialize failed", {
         workspacePath,
         provider,
@@ -169,16 +199,33 @@ export const useSkillStore = create<SkillStoreState>((set, get) => ({
     const workspaceIdentityFromState =
       workspaceIdentity?.trim() || get().workspaceIdentity || undefined;
     const provider = normalizeAgentProviderToQuinAgent(get().provider);
-    const hasCachedSkills = get().skills.length > 0;
+    const serviceAuthorityId = getServiceAuthorityId(skillsService);
+    const projectionKey = skillProjectionKey(
+      skillsService,
+      workspacePath,
+      provider,
+      workspaceIdentityFromState,
+    );
+    activeSkillProjectionKey = projectionKey;
+    // 换 authority 后旧列表不属于当前 RPC：清空而不是继续展示上一台设备的结果。
+    const hasCachedSkills =
+      get().skills.length > 0 && loadedSkillServiceAuthorityId === serviceAuthorityId;
     // 开关技能后会触发 refresh，之前每次都把 loading 置 true，
     // Settings 列表会先切到“加载中”再切回数据，用户看到整列表闪烁。
     // 这里改成“仅首次无缓存时显示阻塞 loading”，有缓存时后台刷新并保留当前列表。
-    set({ loading: !hasCachedSkills, error: null });
+    set({
+      skills: hasCachedSkills ? get().skills : [],
+      capability: hasCachedSkills ? get().capability : null,
+      loading: !hasCachedSkills,
+      error: null,
+    });
     // refresh 必须保证拿到「最新一次」的服务端结果。
     // 直接调 loadSkillsOnce 会复用 in-flight 的旧请求，
     // 导致复制 skill 到通用目录后 chat mention 仍看到旧列表。
     // 这里在 refresh 时显式跳过 in-flight 缓存，强制发起一次新请求。
-    inFlightSkillLoads.delete(getSkillLoadKey(workspacePath, provider, workspaceIdentityFromState));
+    inFlightSkillLoads.delete(
+      getSkillLoadKey(workspacePath, provider, skillsService, workspaceIdentityFromState),
+    );
     try {
       const result = await loadSkillsOnce(
         workspacePath,
@@ -186,6 +233,8 @@ export const useSkillStore = create<SkillStoreState>((set, get) => ({
         skillsService,
         workspaceIdentityFromState,
       );
+      if (activeSkillProjectionKey !== projectionKey) return;
+      loadedSkillServiceAuthorityId = serviceAuthorityId;
       set({
         skills: result.skills,
         capability: result.capability,
@@ -195,6 +244,8 @@ export const useSkillStore = create<SkillStoreState>((set, get) => ({
         loadedProvider: provider,
       });
     } catch (error) {
+      if (activeSkillProjectionKey !== projectionKey) return;
+      loadedSkillServiceAuthorityId = serviceAuthorityId;
       logger.error("[skills] refresh failed", {
         workspacePath,
         provider,

@@ -3430,6 +3430,41 @@ export function createQuinTaskServiceAdapter(
       emitWorkspaceTaskListChanged(params, meta, "task_deleted");
     },
 
+    async previewArchivedTaskDeletion(params) {
+      const preview = options.quinAgentService.previewSessionDeletion;
+      if (!preview) throw new Error("session-data.unavailable");
+      const repository = await taskIndexRepo.getProjectRepository();
+      // 未归档的任务也能预览（展示"不可删除"原因），只有确实可删时才需要归档。
+      const archived = repository.isTaskArchived(params);
+      const result = await preview({ ...params, sessionId: params.taskId });
+      if (!archived && !result.completed && !result.incomplete)
+        return { ...result, blockedReason: "not-archived" as const };
+      return result;
+    },
+
+    async permanentlyDeleteArchivedTask(params) {
+      const execute = options.quinAgentService.executeSessionDeletion;
+      if (!execute) throw new Error("session-data.unavailable");
+      const repository = await taskIndexRepo.getProjectRepository();
+      // 准入与归档状态在同一事务内复核：跨窗口的取消归档不能越过已确认的删除。
+      if (!repository.reservePermanentDeletion(params))
+        return {
+          sessionId: params.taskId,
+          status: "blocked" as const,
+          sessionIds: [],
+          retainedArtifacts: 0,
+          reason: "not-archived",
+        };
+      // 响应丢失时保留准入；重试向 CLI 查询同一 operationId 的持久结果。
+      const result = await execute({ ...params, sessionId: params.taskId });
+      if (result.status === "deleted") {
+        repository.completePermanentDeletion(params, result.sessionIds);
+        setOverlay(params, { deleted: true });
+        emitWorkspaceTaskListChanged(params, undefined, "task_deleted");
+      } else if (result.status === "blocked") repository.releasePermanentDeletion(params);
+      return result;
+    },
+
     async deleteArchivedTask(params): Promise<boolean> {
       const meta = await taskIndexRepo.deleteArchivedTask(params);
       if (!meta) return false;

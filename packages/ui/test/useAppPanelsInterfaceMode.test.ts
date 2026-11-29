@@ -8,6 +8,8 @@ const mode = vi.hoisted(() => ({ general: false }));
 vi.mock("@/hooks/useInterfaceMode.js", () => ({ useIsOfficeMode: () => mode.general }));
 vi.mock("@/hooks/useServices.js", () => ({
   useServices: () => ({ quinSessionService: { closeSession: vi.fn(async () => {}) } }),
+  // useAppPanels 经扩展插槽的 file.viewer 路由器读可选服务；这里明确「没有扩展门面」。
+  useOptionalServices: () => null,
 }));
 
 function renderPanels() {

@@ -50,6 +50,7 @@ export type ContextSource =
   | "session_guidance" // 当前可用内置能力指导
   | "output_style" // 输出风格
   | "context_management" // 长上下文管理提示
+  | "total_tokens" // 固定的 token 预算行
   | "user_persona" // 称呼与身份（N7）：称呼、语气、行为策略
   | "desktop_context"; // Quin Desktop 渲染与交互协议
 

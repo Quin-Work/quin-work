@@ -31,6 +31,7 @@ import {
   updateWorkspaceState,
 } from "@/store/quinSessionStoreSelectors.js";
 import type { DraftPluginUiOpenRequest } from "@/plugin-ui/contract.js";
+import type { ManagedWorktreeCreation } from "@quin/shared";
 
 type SetFn = (
   partial:
@@ -642,6 +643,10 @@ export function createWorkspaceSlice(set: SetFn) {
                 current.draftRuntimeInvalidationVersion +
                 Number(current.draftProjectId !== nextDraftProjectId),
               draftRuntime: { status: "idle", error: null },
+              // 每次进入草稿态都重置 worktree 开关与主区展示的创建记录（docs/git/worktree.md §3.2）：
+              // 不记住上一次的选择，避免"新建任务"莫名其妙又进了 worktree。
+              draftWorktree: null,
+              draftWorktreeCreationId: null,
               // 从已有 task 点 New Task 时，草稿输入框必须继承当前 task 的完整配置。
               // 否则后续 workspace prepare 会按 Team Plan / 默认模型重建草稿，把已选的其他模型回弹成 GLM。
               ...(inheritedDraftConfigOptions
@@ -682,6 +687,74 @@ export function createWorkspaceSlice(set: SetFn) {
                 : {}),
             };
           },
+          workspaceIdentity,
+        ),
+      );
+    },
+
+    setDraftWorktree: (
+      workspacePath: string,
+      worktree: { ref: string | null } | null,
+      workspaceIdentity?: string,
+    ) => {
+      set((state) =>
+        updateWorkspaceState(
+          state,
+          workspacePath,
+          (current) => ({ ...current, draftWorktree: worktree }),
+          workspaceIdentity,
+        ),
+      );
+    },
+
+    beginWorktreeHandoff: (
+      workspacePath: string,
+      handoff: { sessionId: string; creation: ManagedWorktreeCreation },
+      workspaceIdentity?: string,
+    ) => {
+      set((state) =>
+        updateWorkspaceState(
+          state,
+          workspacePath,
+          (current) => ({ ...current, worktreeHandoff: handoff }),
+          workspaceIdentity,
+        ),
+      );
+    },
+
+    finishWorktreeHandoff: (
+      workspacePath: string,
+      sessionId: string,
+      workspaceIdentity?: string,
+    ) => {
+      // 没有属于该会话的交接时返回原 state，避免 SessionPane 的 effect 引起无效渲染。
+      set((state) =>
+        state.getWorkspaceState(workspacePath, workspaceIdentity).worktreeHandoff?.sessionId !==
+        sessionId
+          ? state
+          : updateWorkspaceState(
+              state,
+              workspacePath,
+              (current) => ({ ...current, worktreeHandoff: null }),
+              workspaceIdentity,
+            ),
+      );
+    },
+
+    viewWorktreeCreation: (
+      workspacePath: string,
+      creationId: string | null,
+      workspaceIdentity?: string,
+    ) => {
+      set((state) =>
+        updateWorkspaceState(
+          state,
+          workspacePath,
+          (current) => ({
+            ...current,
+            ...(creationId ? { activeTaskId: null, draftWorktree: null } : {}),
+            draftWorktreeCreationId: creationId,
+          }),
           workspaceIdentity,
         ),
       );

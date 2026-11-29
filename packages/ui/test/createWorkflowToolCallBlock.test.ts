@@ -506,7 +506,9 @@ describe("CreateWorkflowToolCallBlock 编译反馈", () => {
     expect(row.querySelector(".tool-summary-kind-label")?.textContent).toBe("Workflow draft");
     expect(row.textContent).toContain("Release notes digest");
     expect(view.getByTestId("workflow-draft-ordinal").textContent).toBe("draft 2");
-    expect(view.getByTestId("workflow-draft-status").textContent).toBe("2 to fix · not run");
+    // 分隔由 flex gap 负责，textContent 里两段直接相邻。
+    expect(view.getByTestId("workflow-draft-status").textContent).toContain("2 to fix");
+    expect(view.getByTestId("workflow-draft-status").textContent).toContain("not run");
     const lamp = view.getByTestId("workflow-draft-lamp");
     expect(lamp.getAttribute("data-draft-lamp")).toBe("open");
     expect(lamp.className).toContain("border-warning");
@@ -528,7 +530,9 @@ describe("CreateWorkflowToolCallBlock 编译反馈", () => {
     expect(lamp.className).toContain("border-foreground-subtlest");
     expect(lamp.className).not.toContain("border-warning");
     expect(view.getByTestId("workflow-draft-ordinal").textContent).toBe("draft 1");
-    expect(view.getByTestId("workflow-draft-status").textContent).toBe("2 to fix · not run");
+    // 分隔由 flex gap 负责，textContent 里两段直接相邻。
+    expect(view.getByTestId("workflow-draft-status").textContent).toContain("2 to fix");
+    expect(view.getByTestId("workflow-draft-status").textContent).toContain("not run");
   });
 
   it("宿主没有稿号联接：不编号，灯保持警示色", () => {
@@ -582,7 +586,8 @@ describe("CreateWorkflowToolCallBlock 编译反馈", () => {
       { forceOpen: true },
     );
     expect(one.getByTestId("workflow-compiler-feedback-count").textContent).toBe("1 note");
-    expect(one.getByTestId("workflow-draft-status").textContent).toBe("1 to fix · not run");
+    expect(one.getByTestId("workflow-draft-status").textContent).toContain("1 to fix");
+    expect(one.getByTestId("workflow-draft-status").textContent).toContain("not run");
     cleanup();
 
     const many = renderBlockDom(
@@ -627,7 +632,8 @@ describe("CreateWorkflowToolCallBlock 编译反馈", () => {
       "工作流草稿",
     );
     expect(view.getByTestId("workflow-draft-ordinal").textContent).toBe("第 1 稿");
-    expect(view.getByTestId("workflow-draft-status").textContent).toBe("2 处待修正 · 未运行");
+    expect(view.getByTestId("workflow-draft-status").textContent).toContain("2 处待修正");
+    expect(view.getByTestId("workflow-draft-status").textContent).toContain("未运行");
     expect(view.getByTestId("workflow-compiler-feedback-title").textContent).toBe("编译反馈");
     expect(view.getByTestId("workflow-compiler-feedback-count").textContent).toBe("2 条");
     expect(view.getByTestId("workflow-compiler-feedback-lede").textContent).toBe(

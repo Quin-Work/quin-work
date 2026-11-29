@@ -84,6 +84,12 @@ export const runtimeSessionDataPath =
 // 导致 Electron 已启动但 WebDriver session 一直创建失败。测试态打开该开关后保留 Chromedriver 的目录。
 export const hostModulePath = join(import.meta.dirname, "../host/index.js");
 export const schedulerModulePath = join(import.meta.dirname, "../scheduler/index.js");
+/**
+ * 全 App 唯一的扩展进程（docs/plugins/extension-host.md §12.1）。
+ * 与 host / scheduler 同构：运行时入口由打包步骤产出到 `out/extension-host/index.js`，
+ * **不是** main 子工程的 tsc 产物（main 只负责类型检查）。打包入口尚未接线，见 E2 交接说明。
+ */
+export const extensionHostModulePath = join(import.meta.dirname, "../extension-host/index.js");
 export function getCredentialsDir() {
   return getAppConfigDir();
 }

@@ -8,10 +8,10 @@ import {
   type McpConnectionPool,
   type McpProcessRegistry,
 } from "@quin/adapters/mcp";
-import type { SqliteSessionStore } from "@quin/adapters/storage";
+import { createNodeSessionDataFiles, type SqliteSessionStore } from "@quin/adapters/storage";
 import { traceContextToLogContext, createRootTraceContext } from "@quin/contracts";
 import type { McpPort, ModelSelection } from "@quin/contracts";
-import type { PresentationSurface } from "@quin/core";
+import { resolveProjectMemoryRoot, type PresentationSurface } from "@quin/core";
 import type { RunQuinProtocolAgentOptions, QuinAppOptions } from "./app/types.js";
 import { createQuinApp } from "./app/create-app.js";
 import { resolveMcpNodeFallbackProvider } from "./app/mcp-node-fallback.js";
@@ -286,6 +286,16 @@ export async function runQuinProtocolAgent(
       mcpPort,
       mcpProcessRegistry,
       sessionStore,
+      // 归档会话永久删除要清磁盘：会话文件在 cli 存储根，记忆目录与 CLI 记忆解析同一函数。
+      sessionDataFiles: createNodeSessionDataFiles({
+        cliStorageRoot: getCliStorageRoot(resolvePath(configResult.config.storage.dir)),
+        memoryRoot: ({ workspacePath, workspaceIdentity }) =>
+          resolveProjectMemoryRoot({
+            cliStorageRoot: getCliStorageRoot(resolvePath(configResult.config.storage.dir)),
+            workspacePath,
+            workspaceIdentity,
+          }),
+      }),
       syncAccountProviderConfig: activeProviderRegistryRuntime.syncAccountProviderConfig,
       refreshProviderRegistry: async (reason) => {
         await activeProviderRegistryRuntime.runtime.registryService.refresh(reason);

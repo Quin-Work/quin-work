@@ -42,7 +42,11 @@ async function loadStylesSources(): Promise<{
   lightBase: TokenSources;
   lightEffective: TokenSources;
 }> {
-  const stylesCss = await readFile(join(repoRoot, "packages/ui/src/styles.css"), "utf8");
+  // 主题令牌已拆到 theme-tokens.css；层级契约要同时解析两份样式才能读到 :root / .dark。
+  const stylesCss = [
+    await readFile(join(repoRoot, "packages/ui/src/theme-tokens.css"), "utf8"),
+    await readFile(join(repoRoot, "packages/ui/src/styles.css"), "utf8"),
+  ].join("\n");
   const tailwindTheme = await readFile(
     join(repoRoot, "node_modules/tailwindcss/theme.css"),
     "utf8",
@@ -50,6 +54,8 @@ async function loadStylesSources(): Promise<{
   const base = readBlockVariables(tailwindTheme, "@theme default");
   const light = new Map([
     ...readBlockVariables(stylesCss, ":root"),
+    // 浅色令牌写在 `@theme static` 块里（分割后仍是同一份 :root 层级）。
+    ...readBlockVariables(stylesCss, "@theme static"),
     ...readBlockVariables(stylesCss, "@theme"),
   ]);
   const dark = new Map([...light, ...readBlockVariables(stylesCss, ".dark")]);

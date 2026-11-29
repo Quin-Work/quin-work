@@ -57,6 +57,7 @@ import {
   workflowScriptFileNote,
   type WorkflowScriptLocation,
 } from "./workflow-script-notes.js";
+import { assertOffPeakExecutionToolDenied } from "./off-peak.js";
 import { analyzeScript } from "./workflow-script-analysis.js";
 import {
   allScriptModelsBound,
@@ -136,6 +137,7 @@ function compileFailureResponse(
 }
 
 const amendWorkflowHandler: ToolHandler = async (input, context) => {
+  assertOffPeakExecutionToolDenied(context, AMEND_WORKFLOW_TOOL_NAME);
   const parsed = AmendWorkflowInputSchema.parse(input) as AmendWorkflowInput;
   // 就地调并发（docs/dynamic-workflow/launch.md「Changing only the parallelism of a live run」）：
   // resolveInput 判过的那条路在这里只剩一个痕迹——没有脚本、只有一个并发值。端口答 `not_live`

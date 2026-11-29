@@ -7,8 +7,6 @@ import tailwindcss from "@tailwindcss/vite";
 import {
   resolveBigModelApiOrigin,
   resolveRuntimeQuinEndpointOrigin,
-  resolveZaiOAuthClientId,
-  resolveZaiOAuthOrigin,
 } from "../shared/src/quinEndpoint.js";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -20,8 +18,8 @@ export default defineConfig(({ mode }) => {
   const quinEnv = env.QUIN_ENV?.trim().toLowerCase() === "production" ? "production" : "test";
   const endpointEnv = { ...env, QUIN_ENV: quinEnv };
   const endpointOrigin = resolveRuntimeQuinEndpointOrigin(endpointEnv);
-  const oauthOrigin = resolveZaiOAuthOrigin(endpointEnv);
-  const oauthClientId = resolveZaiOAuthClientId(endpointEnv);
+  // Zai 官方 OAuth 已按产品决定整体移除（Quin 不做官方账号登录），
+  // 分享页不再注入 VITE_ZAI_OAUTH_* 两个变量。
   // BigModel 授权入口必须跟随 QUIN_ENV，否则测试环境会把测试账号带到生产授权页。
   const bigmodelOAuthOrigin = resolveBigModelApiOrigin(endpointEnv);
 
@@ -56,8 +54,6 @@ export default defineConfig(({ mode }) => {
       __QUIN_ENV__: JSON.stringify(quinEnv),
       "import.meta.env.VITE_QUIN_BASE_URL": JSON.stringify(endpointOrigin),
       "import.meta.env.VITE_QUIN_ENDPOINT_ORIGIN": JSON.stringify(endpointOrigin),
-      "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify(oauthClientId),
-      "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify(oauthOrigin),
       "import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN": JSON.stringify(bigmodelOAuthOrigin),
     },
     build: {

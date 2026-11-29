@@ -13,6 +13,9 @@ export { uuidv7 } from "@quin/shared";
 
 const CLIENT_ID_STORAGE_KEY = "quin-v4-client-id:v1";
 let cachedClientId: string | null = null;
+/** composer 编辑态的窗口身份：同一窗口内稳定，用于队列锁与编辑作用域（sessionStorage 级）。 */
+const EDITOR_ID_STORAGE_KEY = "quin-v4-editor-id:v1";
+let cachedEditorId: string | null = null;
 
 /**
  * 本客户端实例的稳定 clientId。优先 localStorage 持久化（刷新后不变，
@@ -38,6 +41,41 @@ export function getV4ClientId(): string {
   return clientId;
 }
 
+/**
+ * 本窗口的稳定 editorId。与 clientId 不同：它区分**窗口**（编辑作用域、队列锁归属），
+ * 所以用 sessionStorage；刷新保持、新窗口重新生成。
+ */
+export function getV4EditorId(): string {
+  if (cachedEditorId) return cachedEditorId;
+  let stored: string | null = null;
+  try {
+    stored = sessionStorage.getItem(EDITOR_ID_STORAGE_KEY);
+  } catch {
+    // 无 sessionStorage 环境退化为进程内稳定
+  }
+  const editorId = stored ?? `editor-${uuidv7()}`;
+  if (!stored) {
+    try {
+      sessionStorage.setItem(EDITOR_ID_STORAGE_KEY, editorId);
+    } catch {
+      // 同上，忽略
+    }
+  }
+  cachedEditorId = editorId;
+  return editorId;
+}
+
+/** 轮换窗口身份：旧编辑作用域必须失效，队列锁也随旧 id 一起作废。 */
+export function regenerateV4EditorId(): string {
+  const editorId = `editor-${uuidv7()}`;
+  try {
+    sessionStorage.setItem(EDITOR_ID_STORAGE_KEY, editorId);
+  } catch {
+    // 无 sessionStorage 环境只在进程内生效
+  }
+  cachedEditorId = editorId;
+  return editorId;
+}
 export interface CreateCommandEnvelopeInput<T extends CommandType> {
   type: T;
   payload: CommandPayloadMap[T];

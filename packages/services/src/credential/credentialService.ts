@@ -8,10 +8,8 @@ import {
   formatZodError,
 } from "@quin/shared";
 import type { ICredentialService } from "./credential.js";
-import {
-  createCredentialCipherProvider,
-  type CredentialCipherProvider,
-} from "./providers/credentialCipherProvider.js";
+import { createCredentialCipherProvider } from "./providers/credentialCipherProvider.js";
+import type { CredentialCipher } from "@quin/shared/credential-security";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 import { getAppConfigDir } from "../paths.js";
 
@@ -19,8 +17,9 @@ import { getAppConfigDir } from "../paths.js";
  * 凭据存储路径
  *
  * 当前持久化格式仍是 JSON，但 value 会在写入前加密，读取时自动解密。
- * 后续可切换到 Electron safeStorage（钥匙串）托管密钥，
- * 届时 host process 需要向 main 进程请求 encrypt/decrypt。
+ * 密钥归属有两种：本进程自己持有（环境变量 / 可推导回退），
+ * 或经凭据桥委托给 Desktop Main（Host 与内置 CLI 的情形）——
+ * 后者本进程完全看不到主密钥，只拿到 enc:v1 密文。
  */
 const logger = createServiceLogger("credentialService");
 
@@ -79,9 +78,21 @@ async function writeAll(credentialsFile: string, data: Record<string, string>): 
 }
 
 interface CredentialServiceDependencies {
-  cipherProvider?: CredentialCipherProvider;
+  /**
+   * 加解密实现。缺省 = 本进程自持密钥（环境变量 `QUIN_CREDENTIAL_SECRET` 或可推导回退），
+   * 即桌面宿主没有接桥时的旧行为——**绝不能因为桥缺失就让凭据读不出来**。
+   */
+  cipherProvider?: CredentialCipher;
   /** Host 私有的持久化成功通知；不进入 Renderer/RPC 凭据接口。 */
   onDidMutate?: (event: { operation: "save" | "delete"; key: string }) => void;
+}
+
+/** 自持密钥的实现会自报来源；委托实现没有这个字段，由这里补成 delegated。 */
+function resolveKeySource(
+  cipherProvider: CredentialCipher,
+): ICredentialService["keySource"] {
+  const source = (cipherProvider as { keySource?: ICredentialService["keySource"] }).keySource;
+  return source ?? "delegated";
 }
 
 export function createCredentialService(
@@ -90,7 +101,7 @@ export function createCredentialService(
   const cipherProvider = dependencies.cipherProvider ?? createCredentialCipherProvider();
 
   return {
-    keySource: cipherProvider.keySource,
+    keySource: resolveKeySource(cipherProvider),
 
     async load(key: string): Promise<string | null> {
       const validatedKey = credentialKeySchema.parse(key);
@@ -100,13 +111,14 @@ export function createCredentialService(
         return null;
       }
 
-      return cipherProvider.decrypt(rawValue);
+      // await 是必需的：委托给 Main 时每次解密都是一次私有通道往返。
+      return await cipherProvider.decrypt(rawValue);
     },
 
     async save(key: string, value: string): Promise<void> {
       const validatedKey = credentialKeySchema.parse(key);
       const validatedValue = credentialValueSchema.parse(value);
-      const encryptedValue = cipherProvider.encrypt(validatedValue);
+      const encryptedValue = await cipherProvider.encrypt(validatedValue);
       const credentialsFile = getCredentialsFile();
       // desktop host 与 CLI adapter 是独立进程，进程内排队不能阻止 whole-file
       // read-modify-write 丢更新；共享目录锁必须覆盖读取、变更和原子替换全过程。

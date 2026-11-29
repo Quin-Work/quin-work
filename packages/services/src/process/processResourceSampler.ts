@@ -379,7 +379,8 @@ function ownerToRow(
       name: isOwnerRoot
         ? formatQuinAgentProcessName(owner.agent.provider, owner.agent.workspacePath)
         : commandDisplayName(sample.command),
-      category: "base",
+      // Agent 本身是基础开销；其非插件后代随用户任务变化，单独归入任务进程。
+      category: isOwnerRoot ? "base" : "task",
       groupKey: "cli",
       groupLabel: "cli",
       cpuPercent,

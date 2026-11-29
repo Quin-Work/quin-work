@@ -29,6 +29,11 @@ export interface PublishTextConversationInput {
   selection: ConversationShareSelection;
   clientRequestId: string;
   disclosureAcceptedAt: number;
+  /**
+   * 发布有效期（Q7）。缺省 = 服务端默认 `ttl_ms`；界面只在 capabilities 的
+   * `[min_ttl_ms, max_ttl_ms]` 区间内枚举，越界由服务端拒绝而不是悄悄夹取。
+   */
+  ttlMs?: number;
   /** 界面语言；决定返回的 share_url 落在中文站还是英文站。缺省不改写服务端下发的链接。 */
   locale?: Locale;
 }
@@ -66,6 +71,13 @@ export interface ConversationSharePreflightResult {
   skippableWarnings: readonly ConversationShareFailureIssue[];
   deferredIssues: readonly ConversationShareFailureIssue[];
   supportedArtifactTypes: readonly ConversationShareAllowedArtifact[];
+  /**
+   * 可发布的有效期候选（毫秒，Q7）。由服务端 capabilities 的 `[min_ttl_ms, max_ttl_ms]`
+   * 与常用档位（1h/1d/7d/30d）求交得出；缺省或为空时界面不显示选择器，沿用服务端默认。
+   */
+  ttlOptions?: readonly number[];
+  /** 用户没有显式选择时实际会用的有效期（= 服务端 `ttl_ms`）。 */
+  defaultTtlMs?: number;
   turnResults: readonly ConversationShareTurnPreflightResult[];
 }
 
@@ -92,6 +104,7 @@ export type ConversationShareFailureReasonCode =
   | "artifact_extension_missing"
   | "artifact_outside_workspace"
   | "artifact_changed"
+  | "content_unavailable"
   | "artifact_read_failed"
   // 已知容量超限：附件真实大小超过服务端 max_artifact_bytes 或通道可搬运上限。
   // 与 artifact_read_failed（不确定）不同，它在选择阶段就是确定阻断。
@@ -423,6 +436,25 @@ export interface ImportConversationShareResult {
   fallbackReason?: "remote_workspace" | "default_workspace";
 }
 
+/** 一条「我的分享」（Q7 管理视图）。字段按展示需要裁剪，不含会话正文。 */
+export interface ConversationShareManagedShare {
+  shareCode: string;
+  title: string;
+  accessMode: string;
+  /** 服务端状态串；未知状态按不可操作处理。 */
+  status: string;
+  createdAt: number;
+  expiresAt: number;
+  revokedAt?: number;
+  artifactCount: number;
+  sourceSessionId?: string;
+}
+
+export interface ConversationShareManagedSharePage {
+  shares: readonly ConversationShareManagedShare[];
+  nextCursor: string | null;
+}
+
 export interface IConversationShareService {
   getCapabilities(): Promise<ConversationShareCapabilities>;
   preflight(input: ConversationSharePreflightInput): Promise<ConversationSharePreflightResult>;
@@ -446,6 +478,17 @@ export interface IConversationShareService {
     shareCode: string;
     clientRequestId: string;
   }): Promise<ConversationShareContinuation>;
+  /** 我的分享（Q7）：按发布者过滤、游标分页。 */
+  listManagedShares(input?: {
+    cursor?: string;
+    limit?: number;
+  }): Promise<ConversationShareManagedSharePage>;
+  /** 撤销（可恢复）。 */
+  revokeManagedShare(shareCode: string): Promise<{ revoked: true }>;
+  /** 恢复已撤销的分享。 */
+  restoreManagedShare(shareCode: string): Promise<{ restored: true }>;
+  /** 永久删除分享与制品（不可逆）。 */
+  deleteManagedShare(shareCode: string): Promise<{ deleted: true }>;
 }
 
 export const IConversationShareService = createServiceDescriptor<IConversationShareService>(
@@ -480,5 +523,9 @@ export function createUnsupportedConversationShareService(options: {
     getImportedConversation: async () => null,
     getPreview: reject("getPreview"),
     getContinuation: reject("getContinuation"),
+    listManagedShares: reject("listManagedShares"),
+    revokeManagedShare: reject("revokeManagedShare"),
+    restoreManagedShare: reject("restoreManagedShare"),
+    deleteManagedShare: reject("deleteManagedShare"),
   };
 }

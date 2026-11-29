@@ -16,7 +16,11 @@ import {
 type PreflightMeta = Pick<
   ConversationSharePreflightResult,
   "revision" | "logEpoch" | "capabilitiesFingerprint" | "supportedArtifactTypes"
->;
+> & {
+  /** Q7：老 Host 不返回这两项时由调用方保留空候选 / 默认档。 */
+  ttlOptions?: readonly number[];
+  defaultTtlMs?: number;
+};
 
 /** 响应只提交到 SessionPane 持有的缓存；请求代际仍由 scheduler 和 isCurrent 共同约束。 */
 export function createConversationSharePreflightResponseHandlers({
@@ -82,6 +86,9 @@ export function createConversationSharePreflightResponseHandlers({
         logEpoch: result.logEpoch,
         capabilitiesFingerprint: result.capabilitiesFingerprint,
         supportedArtifactTypes: result.supportedArtifactTypes,
+        // 老 Host（未重启的 dev 进程）没有这两个字段：保留空候选，选择器自然不显示。
+        ...(Array.isArray(result.ttlOptions) ? { ttlOptions: result.ttlOptions } : {}),
+        ...(typeof result.defaultTtlMs === "number" ? { defaultTtlMs: result.defaultTtlMs } : {}),
       };
       for (const entry of entries) {
         sharePreflightCacheRef.current.set(sharePreflightCacheKey(entry.productTurnId), entry);

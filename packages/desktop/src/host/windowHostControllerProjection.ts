@@ -50,6 +50,7 @@ export interface WindowHostControllerSessionOverlay {
 }
 
 export type WindowHostControllerMutation =
+  | { kind: "rename"; title: string }
   | { kind: "pin"; pinned: boolean }
   | { kind: "archive"; archived: boolean }
   | { kind: "delete" }

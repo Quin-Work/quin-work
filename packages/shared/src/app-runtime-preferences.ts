@@ -16,6 +16,8 @@ export const appRuntimePreferencesChangedBroadcastPayloadSchema = z
     // FR-3.7：落盘总开关默认关闭；full 只在总开关打开时才有意义。
     modelIoPersistEnabled: z.boolean().default(false),
     modelIoFullRetentionEnabled: z.boolean().default(false),
+    // 插件自动推荐默认关闭：关闭时本轮输入不开放插件发现工具面，已展示的安装卡片仍可完成或跳过。
+    pluginAutoRecommendationEnabled: z.boolean().default(false),
   })
   .strict();
 

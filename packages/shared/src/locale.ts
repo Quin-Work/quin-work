@@ -18,10 +18,24 @@ import { DEFAULT_LOCALE, type Locale } from "./protocol.js";
  */
 
 /** 受支持的语言；新增语言时这里与各端 catalog 一起改。 */
-export const SUPPORTED_LOCALES: readonly Locale[] = ["zh-CN", "en-US"];
+export const SUPPORTED_LOCALES: readonly Locale[] = [
+  "zh-CN",
+  "en-US",
+  "ja-JP",
+  "ru-RU",
+  "ko-KR",
+];
 
 export function isSupportedLocale(value: unknown): value is Locale {
   return typeof value === "string" && (SUPPORTED_LOCALES as readonly string[]).includes(value);
+}
+
+/**
+ * 只支持中英两种的外部集成（第三方 webview、模板选择器等）用这个归一：
+ * 中文保留 zh-CN，其余（含尚未翻译的 ja-JP/ru-RU/ko-KR）一律按 en-US。
+ */
+export function resolveBilingualLocale(locale: Locale): "zh-CN" | "en-US" {
+  return locale === "zh-CN" ? "zh-CN" : "en-US";
 }
 
 export function resolveLocaleFromLanguageTag(tag: string | null | undefined): Locale {
@@ -30,6 +44,9 @@ export function resolveLocaleFromLanguageTag(tag: string | null | undefined): Lo
   // 语言标签可能带地区与书写系统（zh-Hans-CN、zh_TW、en-US-POSIX），统一按主语言判断。
   const primary = normalized.split(/[-_;]/u)[0] ?? "";
   if (primary === "zh") return "zh-CN";
+  if (primary === "ja") return "ja-JP";
+  if (primary === "ru") return "ru-RU";
+  if (primary === "ko") return "ko-KR";
   return DEFAULT_LOCALE;
 }
 

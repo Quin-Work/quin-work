@@ -1,8 +1,8 @@
-import { gitFileNames } from "./git-file-names.mjs";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 
+import { loadWorkspace } from "./resolver.mjs";
 import {
   countPublicMethods,
   discoverFiles,
@@ -80,6 +80,8 @@ async function readBaseline(cwd) {
 
 export async function checkArchitecture({ cwd = process.cwd(), changedFiles = null } = {}) {
   const policy = await loadPolicy(cwd);
+  // workspace 是跨包解析的前提：没有它 `@quin/*`、`@/`、`#src/*` 全部解析失败，规则静默失明。
+  const workspace = await loadWorkspace(cwd);
   const files = await discoverFiles(policy);
   const knownFiles = new Set(files);
   const modulesByFile = new Map(files.map((file) => [file, moduleForFile(file, policy)]));
@@ -207,7 +209,7 @@ export async function checkArchitecture({ cwd = process.cwd(), changedFiles = nu
           }),
         );
       }
-      const target = resolveImport(file, specifier, knownFiles);
+      const target = resolveImport(file, specifier, knownFiles, workspace);
       if (!target) continue;
       edges.get(file).push(target);
       const targetModule = modulesByFile.get(target);
@@ -253,7 +255,7 @@ export async function checkArchitecture({ cwd = process.cwd(), changedFiles = nu
             file,
             detail: target,
             module,
-            message: `模块 ${module.id} 未声明依赖 ${targetModule.id}`,
+            message: `模块 ${module.id} 未声明依赖 ${targetModule.id}（import "${specifier}"）`,
           }),
         );
       }
@@ -267,7 +269,7 @@ export async function checkArchitecture({ cwd = process.cwd(), changedFiles = nu
               file,
               detail: target,
               module,
-              message: `跨模块只能通过公开入口访问 ${targetRelative}`,
+              message: `跨模块只能通过公开入口访问 ${targetRelative}（import "${specifier}"）`,
             }),
           );
         }
@@ -322,14 +324,6 @@ export async function updateBaseline({ cwd = process.cwd(), violations }) {
   return entries;
 }
 
-export async function changedFilesFromGit(cwd = process.cwd()) {
-  const [diff, untracked] = await Promise.all([
-    gitFileNames(cwd, ["diff", "--name-only", "-z", "HEAD"]),
-    gitFileNames(cwd, ["ls-files", "--others", "--exclude-standard", "-z"]),
-  ]);
-  return [...new Set([...diff, ...untracked])];
-}
-
 export async function generateContext({ cwd = process.cwd(), moduleId }) {
   const policy = await loadPolicy(cwd);
   const module = policy.modules.find((item) => item.id === moduleId);
@@ -366,13 +360,15 @@ export async function generateContext({ cwd = process.cwd(), moduleId }) {
   ].join("\n");
 }
 
-export function formatReport(result) {
+export function formatReport(result, { base = null } = {}) {
   const lines = [
     `architecture: ${result.newViolations.length === 0 ? "OK" : "FAILED"}`,
     `violations: ${result.violations.length}`,
     `baseline: ${result.baselineViolations.length}`,
     `new: ${result.newViolations.length}`,
   ];
+  // 打出实际比较基线：CI 与本地"结果不一致"时，第一件事就是确认两边比的是同一段历史。
+  if (base) lines.push(`base: ${base}`);
   for (const item of result.newViolations)
     lines.push(`- ${item.rule} ${item.file}: ${item.message}`);
   return lines.join("\n");
@@ -396,3 +392,4 @@ export function formatMarkdownReport(result) {
 }
 
 export { loadPolicy };
+export { addedFilesFromGit, changedFilesFromGit, resolveDiffBase } from "./git-base.mjs";

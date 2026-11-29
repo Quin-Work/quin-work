@@ -72,6 +72,9 @@ export function DataSyncDialogContainer(props: {
   workspace?: DataSyncWorkspaceMapping;
   onClose(): void;
   onPushFinished(result: DeviceSyncResult): Promise<void>;
+  /** 最小化透传：两个字段成对出现，不传则保持只能关闭的行为。 */
+  minimized?: boolean;
+  onMinimizedChange?(minimized: boolean): void;
 }) {
   const { sourceServerId } = props.device;
   const targetServices = useSourceSettingsServices(sourceServerId);
@@ -105,6 +108,8 @@ export function DataSyncDialogContainer(props: {
         if (!open) props.onClose();
       }}
       onPushFinished={props.onPushFinished}
+      minimized={props.minimized}
+      onMinimizedChange={props.onMinimizedChange}
     />
   );
 }

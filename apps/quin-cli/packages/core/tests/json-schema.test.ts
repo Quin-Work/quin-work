@@ -28,6 +28,35 @@ describe("tool JSON schema validator", () => {
     ).toBe(false);
   });
 
+  it("accepts blockIndex on text and reasoning blocks and still rejects other unknown fields", () => {
+    const message = {
+      role: "assistant",
+      content: [
+        { type: "reasoning", text: "think", blockIndex: 0 },
+        { type: "text", text: "done", blockIndex: 1 },
+      ],
+    };
+    expect(validateJsonSchemaValue(message, modelInputMessageJsonSchema).valid).toBe(true);
+    expect(
+      validateJsonSchemaValue(
+        {
+          ...message,
+          content: [{ type: "text", text: "done", blockIndex: -1 }],
+        },
+        modelInputMessageJsonSchema,
+      ).valid,
+    ).toBe(false);
+    expect(
+      validateJsonSchemaValue(
+        {
+          ...message,
+          content: [{ type: "text", text: "done", blockIndex: 0, unexpected: true }],
+        },
+        modelInputMessageJsonSchema,
+      ).valid,
+    ).toBe(false);
+  });
+
   it("validates object properties, required fields, and additionalProperties", () => {
     const schema = {
       type: "object",

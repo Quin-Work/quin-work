@@ -41,6 +41,7 @@ export type { WorkspacePurpose } from "./workspacePurpose.js";
 export { DEFAULT_LOCALE } from "./protocol.js";
 export {
   SUPPORTED_LOCALES,
+  resolveBilingualLocale,
   isSupportedLocale,
   resolveLocaleFromLanguageTag,
   resolveLocaleFromLanguageTags,
@@ -113,6 +114,8 @@ export * from "./official-mcp-auth.js";
 export * from "./official-mcp-tool-error.js";
 export * from "./conversation-message-projection-policy.js";
 export * from "./conversation-share.js";
+export * from "./conversation-share-content.js";
+export * from "./conversation-share-tool-presentation.js";
 export * from "./conversation-preview-artifacts.js";
 export * from "./quin-session-task-status.js";
 export * from "./quin-session-content-profile.js";
@@ -163,8 +166,12 @@ export {
   DesktopCommandIds,
   buildLocalMediaPreviewUrl,
   createOpenInEditorRemoteTarget,
+  type CaptureBrowserGuestPageClip,
+  type CaptureBrowserGuestPageRequest,
+  type CaptureBrowserGuestPageResult,
   type FileApplicationInfo,
   type FileApplicationTarget,
+  type RemoteWorkspaceBindScope,
 } from "./platform.js";
 export type { LaunchMarks } from "./launchMarks.js";
 export { LAUNCH_MARKS_QUERY_KEY, parseLaunchMarks, serializeLaunchMarks } from "./launchMarks.js";
@@ -252,6 +259,10 @@ export type {
   ExternalImportRunResult,
   ExternalImportPlatformCapability,
   ExternalImportSessionReport,
+  /** 显式 App 导航契约（桌面桥与 ui 导航 owner 共用）。 */
+  AppNavigationTarget,
+  AppNavigationResult,
+  AppNavigationHandler,
 } from "./platform.js";
 export {
   EXTERNAL_IMPORT_SESSION_SOURCE,
@@ -287,6 +298,7 @@ export type { QuinTaskCreateResult } from "./quin-task-types.js";
 export * from "./quin-task-types.js";
 export * from "./automation-types.js";
 export * from "./off-peak-types.js";
+export * from "./off-peak-execution.js";
 export * from "./background-task-control-merge.js";
 export * from "./background-task-controls.js";
 export * from "./background-task-notifications.js";
@@ -319,9 +331,12 @@ export * from "./settings-errors.js";
 export * from "./app-runtime-preferences.js";
 export * from "./command-types.js";
 export * from "./plugin-marketplaces.js";
+// 官方插件「可发现」判定的唯一实现（商店可见性 / 宿主型插件 / 官方 id 格式）。
+export * from "./plugin-store-visibility.js";
 export * from "./lineChangeStat.js";
 export * from "./process-names.js";
 export * from "./mcp.js";
+export * from "./workspace-mcp-trust.js";
 export * from "./runtime-tool-runtime.js";
 export * from "./git.js";
 export * from "./bots.js";

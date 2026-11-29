@@ -20,6 +20,13 @@ import { fileURLToPath } from "node:url";
 
 const VITEST_IMPORT = /from\s+["']vitest["']|require\(\s*["']vitest["']\s*\)/u;
 
+/**
+ * 视觉评审脚本（`test/browser/manual-review/**`）每个文件都会起一个 Vite dev server + 真实
+ * Chromium 截图，必须串行跑：并行时端口抢占 + 首次依赖预构建会让 `page.goto` 10s 超时。
+ * 默认包测试不收集它们，用 `--manual-review` 显式开启（同时强制 test-concurrency=1）。
+ */
+const RUN_MANUAL_REVIEW = process.argv.includes("--manual-review");
+
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
 const collect = (dir, out = []) => {
@@ -31,6 +38,7 @@ const collect = (dir, out = []) => {
   }
   for (const entry of entries) {
     if (entry.name === "node_modules" || entry.name === "dist" || entry.name === "e2e") continue;
+    if (entry.name === "manual-review" && !RUN_MANUAL_REVIEW) continue;
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
       collect(full, out);
@@ -47,7 +55,7 @@ const collect = (dir, out = []) => {
   return out;
 };
 
-const roots = process.argv.slice(2);
+const roots = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
 const targets = roots.length > 0 ? roots : ["test"];
 const files = [];
 for (const target of targets) {
@@ -112,7 +120,12 @@ if (!tsx) {
 
 const result = spawnSync(
   process.execPath,
-  [tsx, "--test", ...nodeTestFiles.map((file) => relative(process.cwd(), file))],
+  [
+    tsx,
+    "--test",
+    ...(RUN_MANUAL_REVIEW ? ["--test-concurrency=1"] : []),
+    ...nodeTestFiles.map((file) => relative(process.cwd(), file)),
+  ],
   { stdio: "inherit" },
 );
 process.exit(result.status ?? 1);

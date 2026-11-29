@@ -14,6 +14,8 @@ const PROJECT_MIGRATION_IDS = [
   "0008_remote_entry_deleted_cache",
   "0009_session_creation_commands",
   "0010_remote_task_ownership",
+  "0011_task_worktree_root",
+  "0012_task_permanent_deletion",
 ];
 
 /** 造一个"上一版本"的库：只有任务库 0001-0004，没有任何项目组织态表。 */

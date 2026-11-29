@@ -1,12 +1,5 @@
 import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -28,7 +21,7 @@ const NSIS_RESOURCES_CHECKSUM =
 
 function normalizeWindowsPath(value) {
   const absolute = resolve(value);
-  // Bugfix: NSIS 从 /D= 拿到的可能是 8.3 短名（如 AUT-DE~1），而 Shell 写回 .lnk 的是长名；
+  // NSIS 从 /D= 拿到的可能是 8.3 短名（TEMP 常见，如 AUT-DE~1），而 Shell 写回 .lnk 的是长名；
   // 两者指向同一路径，比较前先让文件系统规范化，避免把同一目录判成不同。
   const canonical = existsSync(absolute) ? realpathSync.native(absolute) : absolute;
   return canonical.replaceAll("/", "\\").toLowerCase();
@@ -102,11 +95,14 @@ function compileFixture({
 }) {
   const args = [
     "/V2",
+    "/INPUTCHARSET",
+    "UTF8",
     ...(buildUninstaller ? ["/WX", "/DBUILD_UNINSTALLER"] : []),
     `/DNSIS_INCLUDE_DIR=${resolve(nsisDir, "Include")}`,
     `/DELECTRON_BUILDER_NSIS_INCLUDE_DIR=${resolve(appBuilderLibDir, "templates/nsis/include")}`,
     `/DNSIS_PLUGIN_DIR=${resolve(nsisResourcesDir, "plugins/x86-unicode")}`,
     `/DQUIN_INSTALLER_NSH=${installerNshPath}`,
+    `/DQUIN_INSTALLER_PROCESS_HELPER=${resolve(desktopDir, `bundled-tools/win32-${process.arch}/runtime-host/quin-installer-process-helper.exe`)}`,
     `/DFIXTURE_EXE=${process.env.ComSpec ?? "C:\\Windows\\System32\\cmd.exe"}`,
     `/DOUTPUT_FILE=${outputPath}`,
     `/DDEFAULT_LOG_PATH=${defaultLogPath}`,
@@ -144,8 +140,8 @@ async function main() {
     getBinFromUrl("nsis-resources-3.4.1", "nsis-resources-3.4.1.7z", NSIS_RESOURCES_CHECKSUM),
   ]);
   const makensisPath = resolve(nsisDir, "makensis.exe");
-  // Bugfix: 使用长路径作为安装目录——NSIS 若拿到 8.3 短名（TEMP 常见），它写入的 $appExe
-  // 与 Shell 规范化后的 .lnk TargetPath 不一致，安装器会误判并重建快捷方式（丢掉参数）。
+  // 必须用长路径作为安装目录：NSIS 若拿到 8.3 短名（TEMP 常见，如 AUT-DE~1），它写入的 $appExe
+  // 与 Shell 规范化后的 .lnk TargetPath 不一致，安装器会误判并重建快捷方式（丢掉 --preserved 参数）。
   const tempRoot = realpathSync.native(mkdtempSync(join(tmpdir(), "quin-installer-nsh-smoke-")));
 
   try {
@@ -182,7 +178,7 @@ async function main() {
       runFixture(installerPath, installDir, customLogPath);
       assertInstallerLog(customLogPath ?? join(tempRoot, `${scenario}-default.log`), "silent");
 
-      const appExe = join(installDir, "Quin Work.exe");
+      const appExe = join(installDir, "Quin.exe");
       const startMenuLink = join(installDir, "start-menu.lnk");
       const desktopLink = join(installDir, "desktop.lnk");
       const launchLink = readFileSync(join(installDir, "launch-link.txt"), "utf-8");

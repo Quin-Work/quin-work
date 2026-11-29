@@ -17,7 +17,8 @@ export const permissionFullAccessReceiptSchema = z
         sequenceNumber: z.number().int().nonnegative(),
         payload: z
           .object({
-            mode: z.literal("yolo"),
+            // 授权目标模式：guarded（自主模式）或 yolo（完全访问）。
+            mode: z.enum(["guarded", "yolo"]),
             planEnabled: z.boolean(),
             previousMode: z.enum(["build", "edit", "yolo", "guarded", "auto", "plan"]),
             previousPlanEnabled: z.boolean(),

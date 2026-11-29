@@ -1,3 +1,4 @@
+import { resolveBilingualLocale } from "@quin/shared";
 import { resolveLocaleFromLanguageTags } from "@quin/shared";
 
 type WebAuthLocale = "zh-CN" | "en-US";
@@ -56,12 +57,14 @@ export function resolveWebAuthLocale(language?: string): WebAuthLocale {
   // 顺序：显式传入 → 文档语言（应用启动后会写成当前 UI 语言）→ 系统语言。
   // 必须用「取第一个非空」而不是 `??`：`document.documentElement.lang` 未设置时是**空字符串**，
   // `??` 不会跳过它，结果是把 navigator 彻底丢掉——登录页曾因此在中文机器上也显示英文。
-  return resolveLocaleFromLanguageTags([
+  return resolveBilingualLocale(
+    resolveLocaleFromLanguageTags([
     language,
     typeof document === "undefined" ? undefined : document.documentElement.lang,
     typeof navigator === "undefined" ? undefined : navigator.language,
     typeof navigator === "undefined" ? undefined : navigator.languages?.[0],
-  ]);
+    ]),
+  );
 }
 
 export function getWebAuthCopy(locale: WebAuthLocale = resolveWebAuthLocale()): WebAuthPageCopy {

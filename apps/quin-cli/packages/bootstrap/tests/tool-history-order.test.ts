@@ -22,6 +22,9 @@ const scenarios = [
   "stop",
 ] as const;
 
+// 流里块到达顺序：write → native（服务端执行，不占本地调度）→ read。
+const BLOCK_INDEX: Record<string, number> = { write: 0, native: 1, read: 2 };
+
 describe("tool order through runtime and SQLite", () => {
   it.each(scenarios)(
     "preserves history and streaming behavior: %s",
@@ -31,6 +34,8 @@ describe("tool order through runtime and SQLite", () => {
       const sessionId = createSessionId("tool-order");
       let store = createSqliteSessionStore({ dbPath });
       const writes: ToolPart[] = [];
+      const writeStatuses = (callID: string) =>
+        writes.filter((part) => part.callID === callID).map((part) => part.state.status);
       const pendingStarted = Promise.withResolvers<void>();
       const pendingRelease = Promise.withResolvers<void>();
       const readStarted = Promise.withResolvers<void>();
@@ -164,11 +169,12 @@ describe("tool order through runtime and SQLite", () => {
           expect(laterStreamEventConsumed).toBe(true);
           expect(executionOrder).toEqual([]);
           // 原 streaming 路径先写 running 再由 executor 检查取消；本修复保持这一记录集合。
-          expect(writes.map((part) => [part.callID, part.state.status])).toEqual([
-            ["read", "pending"],
-            ["read", "running"],
-          ]);
-          expect(writes.every((part) => part.declarationIndex === 1)).toBe(true);
+          // 取消时没有结果的服务端调用按中断收口，卡片写一次 error 终态（provider-tool-rounds/CONTRACT.md
+          // 「中断收口」）；它和 read 写入的先后取决于时序，所以按 callID 分别断言。
+          expect(writeStatuses("read")).toEqual(["pending", "running"]);
+          expect(writeStatuses("native")).toEqual(["error"]);
+          // 序号来自块的到达顺序，与写库先后无关。
+          expect(writes.every((part) => part.blockIndex === BLOCK_INDEX[part.callID])).toBe(true);
           return;
         }
         await turn;
@@ -176,7 +182,14 @@ describe("tool order through runtime and SQLite", () => {
         expect(pendingAttempts).toBe(scenario === "failed-pending" ? 2 : 1);
         const live = toolHistory(requests[1]!);
         expect(live.calls.map((call) => call.id)).toEqual(["write", "read"]);
-        expect(live.results.map((result) => result.toolCallId)).toEqual(["write", "read"]);
+        // 服务端调用没有结果，live 回放为 tool_use + 中断错误结果，排在本地工具之前。
+        // 断流重试作废的 attempt 不回放服务端轮次（provider-tool-rounds/CONTRACT.md「作废的 assistant 消息」）。
+        expect(live.results.map((result) => result.toolCallId)).toEqual(
+          scenario === "stream-failure" ? ["write", "read"] : ["native", "write", "read"],
+        );
+        if (scenario !== "stream-failure") {
+          expect(live.results[0]).toMatchObject({ toolCallId: "native", isError: true });
+        }
         expect(executionOrder.filter((name) => name === "EarlyRead")).toHaveLength(1);
         expect(executionOrder.filter((name) => name === "DeferredWrite")).toHaveLength(
           scenario === "stream-failure" ? 0 : 1,
@@ -184,10 +197,14 @@ describe("tool order through runtime and SQLite", () => {
         if (scenario === "slow-pending") expect(laterStreamEventConsumed).toBe(true);
         if (["success", "tool-error", "stream-failure"].includes(scenario)) {
           expect(readStartedBeforeFinish).toBe(true);
+          // read 提前执行，写库早于声明在前的 write：物理顺序和块顺序不同，这是本用例的前提。
+          const firstWrite = (callID: string) => writes.findIndex((part) => part.callID === callID);
+          expect(firstWrite("read")).toBeLessThan(firstWrite("write"));
+          // 读取边界按 blockIndex 排序，读回的是流顺序，不是写库顺序。
           const parts = (await store.messages({ sessionID: sessionId }))
             .flatMap((message) => message.parts)
             .filter((part) => part.type === "tool");
-          expect(parts.map((part) => part.callID)).toEqual(["read", "write"]);
+          expect(parts.map((part) => part.callID)).toEqual(["write", "native", "read"]);
         }
         expect(writes.length).toBeGreaterThan(0);
 
@@ -198,7 +215,20 @@ describe("tool order through runtime and SQLite", () => {
         runtime = createRuntime();
         await runtime.resumeFromStore();
         await runtime.executeTurn("later user query");
-        expect(toolHistory(requests.at(-1)!)).toEqual(live);
+        // 已知差异（上游同款问题）：断流重试且已有本地工具提交时，live 不回放作废 attempt 的服务端轮次，
+        // 冷恢复却把它当成中断结果回放。这里断言当前差异；上游把它登记为 issue 而不是就地修，
+        // 修复后删掉这个分支，改回「冷恢复等于 live」。
+        const coldExpected =
+          scenario === "stream-failure"
+            ? {
+                ...live,
+                results: [
+                  expect.objectContaining({ toolCallId: "native", isError: true }),
+                  ...live.results,
+                ],
+              }
+            : live;
+        expect(toolHistory(requests.at(-1)!)).toEqual(coldExpected);
         const laterUser = (await store.messages({ sessionID: sessionId })).findLast(
           (message) => message.info.role === "user",
         );
@@ -209,9 +239,9 @@ describe("tool order through runtime and SQLite", () => {
           traceContext: createRootTraceContext({ sessionId }),
         });
         await runtime.executeTurn("edited later user query");
-        expect(toolHistory(requests.at(-1)!)).toEqual(live);
+        expect(toolHistory(requests.at(-1)!)).toEqual(coldExpected);
         expect(
-          writes.every((part) => part.declarationIndex === (part.callID === "write" ? 0 : 1)),
+          writes.every((part) => part.blockIndex === BLOCK_INDEX[part.callID]),
         ).toBe(true);
       } finally {
         pendingRelease.resolve();

@@ -5,7 +5,16 @@ import { parsePluginStoreOrder, type PluginStoreOrder } from "./pluginStoreOrder
 export interface ClientConfigSnapshot {
   pluginStoreOrder: PluginStoreOrder | null;
   zsrcUrl: string | null;
+  /** 服务端下发的 UI 插件推荐位（插件 id → 展示面 id）；缺省即无推荐。 */
+  uiPluginRecommendations: { pluginId: string; surfaceId: string }[];
 }
+
+const uiPluginRecommendationsSchema = z.array(
+  z.object({
+    pluginId: z.string().trim().min(1),
+    surfaceId: z.string().trim().min(1),
+  }),
+);
 
 const zsrcSchema = z.object({
   url: z
@@ -27,6 +36,7 @@ const envelopeSchema = z.object({
       configs: z
         .object({
           pluginStoreOrder: z.unknown().optional(),
+          uiPluginRecommendations: z.unknown().optional(),
           zsrc: z.unknown().optional(),
         })
         .nullish(),
@@ -40,6 +50,8 @@ export function parseClientConfigSnapshot(payload: unknown): ClientConfigSnapsho
   const configs = parsed.data.data?.configs;
   return {
     pluginStoreOrder: parsePluginStoreOrder(configs?.pluginStoreOrder),
+    uiPluginRecommendations:
+      uiPluginRecommendationsSchema.safeParse(configs?.uiPluginRecommendations).data ?? [],
     zsrcUrl: zsrcSchema.safeParse(configs?.zsrc).data?.url ?? null,
   };
 }

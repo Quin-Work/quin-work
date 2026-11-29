@@ -10,4 +10,4 @@ export {
   resolveSessionContextUsage,
   shouldExposeSessionEventToProtocol,
 } from "./session-mapper.js";
-export { buildWorkspaceRef, resolveWorkspaceRefFromId } from "./workspace.js";
+export { buildWorkspaceRef, resolveResumeWorkspaceRef, resolveWorkspaceRefFromId } from "./workspace.js";

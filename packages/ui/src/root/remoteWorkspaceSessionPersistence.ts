@@ -163,7 +163,7 @@ export function restorePersistedRemoteWorkspaceSessions({
       continue;
     }
 
-    // 启动只恢复“断开态远程 tab”，不做自动重连。
+    // 启动只恢复“断开态远程 tab”；真正的远端连接由 Source online 后的启动恢复 effect 触发。
     // 这样 setting.json 中的 lastConnectionStatus 才能真实反映上次结果，
     // 用户关闭的远端 tab 也不会在下次启动被后台拉回。
     restoredTabs.push({

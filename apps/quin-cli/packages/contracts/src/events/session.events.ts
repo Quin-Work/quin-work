@@ -85,6 +85,8 @@ export const SessionEventType = {
   SessionCreated: "session_created",
   SessionResumed: "session_resumed",
   SessionForked: "session_forked",
+  // 受管 worktree 创建结果；投影为 worktreeCreated 时间线标记。
+  WorktreeCreated: "worktree_created",
   SessionCompacted: "session_compacted",
   SessionTitleUpdated: "session_title_updated",
   SessionModeChanged: "session_mode_changed",
@@ -96,6 +98,8 @@ export const SessionEventType = {
   TurnSteerDeliveryChanged: "turn_steer_delivery_changed",
   // sendQueuedNow 原子提升：reservation/promoting/rollback 均进入事件流，投影不本地猜测。
   TurnSteerDispatchChanged: "turn_steer_dispatch_changed",
+  // composer 编辑态冻结排队项：锁只活在 CLI 进程内，投影据此停住自动续跑并隐藏操作。
+  TurnSteerEditLockChanged: "turn_steer_edit_lock_changed",
   TurnSteerDrained: "turn_steer_drained",
   TurnSteerRejected: "turn_steer_rejected",
   TurnSteerDiscarded: "turn_steer_discarded",
@@ -147,6 +151,11 @@ export const SessionEventType = {
   // workflow_completed，script-workflow-runtime.ts）是另一套日志，同名会真的混淆。
   DynamicWorkflowRunProgress: "dynamic_workflow_run_progress",
   PermissionRequested: "permission_requested",
+  // 插件安装审批：发起时落一张 pendingInteraction 卡片，应答/取消时收口。
+  // 载荷不设独立类型——它由宿主侧 `confirmPluginInstall` 用 shared 的
+  // `pluginInstallRequestPayloadSchema` 校验后才发出，v3 面不消费这两个事件。
+  PluginInstallRequested: "plugin_install_requested",
+  PluginInstallResolved: "plugin_install_resolved",
   PermissionResolved: "permission_resolved",
   PermissionDenied: "permission_denied",
   // 插件 UI 订阅的 MCP 资源变化。只进 live 投影（v4Gateway.ingest，seq 0），不落盘、不进冷恢复。
@@ -216,6 +225,14 @@ export interface SessionForkedPayload {
   targetMessageId?: MessageId;
   /** @deprecated Use targetMessageId for message-level forks. */
   forkPoint: number;
+}
+
+/** 与 WorktreeCreationFact 同形；事件层不依赖 session-store 端口类型。 */
+export interface WorktreeCreatedPayload {
+  path: string;
+  sha: string;
+  ref: string | null;
+  output: string;
 }
 
 export interface SessionCompactedPayload {
@@ -315,14 +332,36 @@ export type WorkflowNotificationMeta =
       cap?: number;
     };
 
+/**
+ * 主代理闲着、run 还欠着决定时的提醒：每个 run 一条，带发出那一刻开着的问题数、等着的留白数与
+ * 其中最久的等待。不是 run 事件——由父会话的空闲钟发出。
+ *
+ * 它是 originMeta 上独立的键，不是 WorkflowNotificationMeta 的成员：那个 union 在线上是闭集，多一个
+ * kind 会让不认识它的客户端拒掉整帧、打不开会话；不认识的键只是被剥掉
+ * （docs/dynamic-workflow/transcript-and-notifications.md「The payload」）。
+ */
+export interface WorkflowBlockedMeta {
+  questions: number;
+  holes: number;
+  sinceMs: number;
+}
+
 /** 独立后台结果轮的展示元信息；批量轮可复用代表任务身份并合成 title，不从通知文本反向解析。 */
 export interface BackgroundResultOriginMeta {
+  /** 子代理停滞提醒：出队前复核「无进展」是否仍成立（与 shared 的 zod schema 保持同步）。 */
+  subagentStall?: {
+    noProgressForMs: number;
+    lastProgressAt: number;
+    executionId?: string;
+  };
   /** `workflow` 是 dynamic-workflow run（workId ≡ runId），复用整条后台通知管线。 */
   backgroundSource: "bash" | "subagent" | "workflow";
   workId: string;
   title: string;
   /** 只在 backgroundSource === "workflow" 的单条通知轮上在场；manifest 渲染的唯一数据源。 */
   workflowNotification?: WorkflowNotificationMeta;
+  /** 空闲提醒的载荷；与 workflowNotification 至多在场一个。 */
+  workflowBlocked?: WorkflowBlockedMeta;
 }
 
 /**
@@ -550,6 +589,20 @@ export interface TurnSteerDispatchChangedPayload {
   reservationId?: string;
   state: "queued" | "reserved" | "promoting";
   targetTurnId: TurnId;
+}
+
+/** editorId = 单个窗口/标签页的编辑器实例；clientId 同设备多窗口共享，不能单独作为归属。 */
+export interface PendingInputEditLock {
+  editorId: string;
+  clientId: string;
+  inputOrigin?: "desktop" | "mobile";
+}
+
+export interface TurnSteerEditLockChangedPayload {
+  pendingInputId: string;
+  targetTurnId: TurnId;
+  /** 缺省 = 已释放。 */
+  editLock?: PendingInputEditLock;
 }
 
 export interface QueueAutoDrainChangedPayload {
@@ -1283,6 +1336,7 @@ export type SessionEventPayload =
   | SessionCreatedPayload
   | SessionResumedPayload
   | SessionForkedPayload
+  | WorktreeCreatedPayload
   | SessionCompactedPayload
   | SessionTitleUpdatedPayload
   | SessionModeChangedPayload
@@ -1291,6 +1345,7 @@ export type SessionEventPayload =
   | TurnSteerQueuedPayload
   | TurnSteerDeliveryChangedPayload
   | TurnSteerDispatchChangedPayload
+  | TurnSteerEditLockChangedPayload
   | TurnSteerDrainedPayload
   | TurnSteerReorderedPayload
   | QueueAutoDrainChangedPayload

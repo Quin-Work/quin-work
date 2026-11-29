@@ -166,6 +166,18 @@ async function runWindowsTaskkill(
     success: !result.error,
   });
   if (result.error && isPidAlive(pid)) {
+    // Windows 对没有可接收关闭消息的控制台进程会以「只能强制终止（/F）」拒绝请求式 taskkill。
+    // 这不是暂时性失败，继续等 force 窗口只会把确定可回收的进程误报成残留，
+    // 所以在同一个命令预算内立刻升级为 /F；强杀只作用在已确认存活的同一 PID 上。
+    if (!force) {
+      debug(options, "Windows runtime 进程树请求式终止被拒，立即升级为强杀", { pid });
+      try {
+        await runner({ force: true, pid, timeoutMs });
+      } catch (forceError) {
+        warn(options, `升级强杀失败 pid=${pid}:`, forceError);
+      }
+      if (!isPidAlive(pid)) return;
+    }
     warn(
       options,
       `${force ? "强制清理" : "请求"} runtime 进程树退出失败 pid=${pid} status=${String(

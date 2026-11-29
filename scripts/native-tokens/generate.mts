@@ -278,21 +278,24 @@ export function resolveLength(
 
 /** 读真相源并解析出完整令牌集（浅色 + 深色）。 */
 export async function loadDesignTokens(repoRoot: string): Promise<DesignTokens> {
+  // 令牌已拆到 theme-tokens.css（styles.css 用 @import 引入），真相源要同时读两份；
+  // `:root` 两处各一段（皮肤段 / 字号段）按文件顺序合并，`@theme`、`.dark` 用拼接串解析。
+  const themeTokensCss = await readFile(join(repoRoot, "packages/ui/src/theme-tokens.css"), "utf8");
   const stylesCss = await readFile(join(repoRoot, "packages/ui/src/styles.css"), "utf8");
-  const tailwindTheme = await readFile(
-    join(repoRoot, "node_modules/tailwindcss/theme.css"),
-    "utf8",
-  );
+  const combinedCss = `${themeTokensCss}\n${stylesCss}`;
+  const tailwindTheme = await readFile(join(repoRoot, "node_modules/tailwindcss/theme.css"), "utf8");
   // 三块都要读：`:root`（字号基准与品牌色）、`@theme`（真正的令牌主块）、`.dark`（深色覆盖）。
   // 只读 `:root` 会漏掉全部颜色——Tailwind v4 把令牌放在 `@theme` 里（真机踩过）。
   const lightVariables = new Map([
+    ...readVariables(themeTokensCss, ":root"),
     ...readVariables(stylesCss, ":root"),
-    ...readVariables(stylesCss, "@theme"),
+    ...readVariables(combinedCss, "@theme static"),
+    ...readVariables(combinedCss, "@theme"),
   ]);
   const sources: TokenSources = {
     // Tailwind v4 的默认调色板在 `@theme default {` 里（不是 `:root`）。
     base: readVariables(tailwindTheme, "@theme default"),
-    dark: new Map([...lightVariables, ...readVariables(stylesCss, ".dark")]),
+    dark: new Map([...lightVariables, ...readVariables(combinedCss, ".dark")]),
     light: lightVariables,
   };
 

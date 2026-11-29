@@ -152,6 +152,24 @@ export class SessionDataLayer {
   }
 
   /** 连接销毁时清场（window/workspace 卸载）。 */
+  /**
+   * 永久删除：立即丢弃该会话的投影与请求态，不等 keep-warm 到期。
+   *
+   * 与上游的差别：上游 close 带 forget 标记，Quin 的 close() 本身就无条件丢弃恢复态
+   * （discardRecovery），所以这里不需要额外参数；少这个函数的话，已删会话会在
+   * keep-warm 窗口内继续被订阅，删除后残留状态不为零。
+   */
+  forget(sessionId: string): void {
+    const topic = conversationTopic(sessionId);
+    const entry = this.entries.get(topic);
+    if (entry?.keepWarmTimer) {
+      clearTimeout(entry.keepWarmTimer);
+      entry.keepWarmTimer = null;
+    }
+    this.entries.delete(topic);
+    if (entry) void entry.store.close();
+  }
+
   dispose(): void {
     if (this.disposed) return;
     logger.lifecycle.info("v4 session data layer dispose started", {

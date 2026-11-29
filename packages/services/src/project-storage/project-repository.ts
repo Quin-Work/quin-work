@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- 项目仓储同时承载项目树读写、任务归属与 purge 行操作；拆文件会打断同一事务边界。 */
 import { z } from "zod";
 import { createHash, randomUUID } from "node:crypto";
-import { basename } from "node:path";
+import { basename, isAbsolute, relative } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import {
   generateTraceId,
@@ -19,7 +19,11 @@ import type {
   SaveProjectInput,
   VirtualProject,
 } from "#src/project-storage/contract.js";
-import { ensureHost, OWNERSHIP_DECIDED } from "#src/project-storage/legacy-tasks.js";
+import {
+  ensureHost,
+  OWNERSHIP_DECIDED,
+  readInheritedWorktreePlacement,
+} from "#src/project-storage/legacy-tasks.js";
 import type { ProjectDataRepositoryContract } from "#src/project-storage/purge/contract.js";
 import {
   assertRemoteProjectRoots,
@@ -89,6 +93,26 @@ function readTask(db: DatabaseSync, task: ProjectTaskRef) {
     .get(resolveWorkspaceKey(task), task.taskId);
 }
 
+/**
+ * 校验并归一 worktree 放置信息（docs/git/worktree.md §6.6.1）：
+ * cwd 与 worktree 根必须同时出现、必须在项目内、必须是本地任务。
+ */
+function resolveWorktreePlacement(input: {
+  task: { workspaceIdentity?: string };
+  projectId: string | null;
+  cwd?: string;
+  worktreeRoot?: string;
+}): { cwd: string; worktreeRoot: string } | null {
+  if (input.cwd === undefined && input.worktreeRoot === undefined) return null;
+  if (!input.cwd || !input.worktreeRoot) throw new Error("project.worktree-placement-incomplete");
+  if (input.task.workspaceIdentity?.trim()) throw new Error("project.worktree-local-only");
+  if (!input.projectId) throw new Error("project.worktree-requires-project");
+  const relativeCwd = relative(input.worktreeRoot, input.cwd);
+  if (relativeCwd.startsWith("..") || isAbsolute(relativeCwd))
+    throw new Error("project.worktree-cwd-outside-root");
+  return { cwd: input.cwd, worktreeRoot: input.worktreeRoot };
+}
+
 function resolveDirectories(
   db: DatabaseSync,
   task: ProjectTaskRef,
@@ -97,25 +121,29 @@ function resolveDirectories(
   const row = readTask(db, task);
   // 旧远端影子行仍可能保留；行与项目一致不代表当前 Host 有权加载其目录。
   if (row && row.host_id !== ownerHostId) throw new Error("project.host-mismatch");
-  const workspacePath = row ? String(row.root_path) : task.workspacePath;
+  // root_path 是 cwd；worktree 任务的 workspace 是 workspace_path（项目主目录），两者分开返回，
+  // 导航等调用方打开的是 workspace，执行目录只给需要 cwd 的调用方（§6.6.1）。
+  const cwd = row ? String(row.root_path) : task.workspacePath;
+  const workspacePath =
+    row && typeof row.worktree_root === "string" ? String(row.workspace_path) : cwd;
   const project = row?.project_id ? requireProject(db, String(row.project_id)) : null;
   if (project && row?.host_id !== project.hostId) throw new Error("project.host-mismatch");
   assertRemoteTaskDirectories(
     ownerHostId,
     project,
-    workspacePath,
+    cwd,
     typeof row?.execution_directories === "string"
       ? executionDirectoriesSchema.parse(JSON.parse(row.execution_directories))
       : [],
   );
   return {
     workspacePath,
+    ...(workspacePath !== cwd ? { cwd } : {}),
     projectId: project?.id ?? null,
     additionalDirectories:
       typeof row?.execution_directories === "string"
         ? executionDirectoriesSchema.parse(JSON.parse(row.execution_directories))
-        : (project?.roots.map((root) => root.rootPath).filter((path) => path !== workspacePath) ??
-          []),
+        : (project?.roots.map((root) => root.rootPath).filter((path) => path !== cwd) ?? []),
   };
 }
 
@@ -132,7 +160,13 @@ function readTasks(db: DatabaseSync): ProjectTask[] {
         ...meta,
         taskId: String(row.task_id),
         traceId: meta.traceId ?? generateTraceId(String(row.task_id)),
-        workspacePath: String(row.root_path),
+        // workspacePath 是任务所属 workspace；worktree 任务的 cwd 另由 cwd 给出
+        // （docs/git/worktree.md §6.6.1）。普通任务两列相同，行为不变。
+        workspacePath: String(row.workspace_path),
+        ...(typeof row.worktree_root === "string" ? { worktreeRoot: row.worktree_root } : {}),
+        ...(row.root_path && row.root_path !== row.workspace_path
+          ? { cwd: String(row.root_path) }
+          : {}),
         workspaceIdentity:
           row.workspace_identity === row.workspace_key
             ? String(row.workspace_identity)
@@ -478,8 +512,110 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
     });
   }
 
+  /** 任务是否存在且在归档中（永久删除的准入条件）。 */
+  isTaskArchived(target: ProjectTaskRef): boolean {
+    const row = readTask(this.db, target);
+    return Boolean(row && row.archived === 1 && row.deleted === 0);
+  }
+
+  /** 已永久删除的 task_id：迟到同步/重放的 ACK 据它拒绝复活。 */
+  listPermanentlyDeletedTaskIds(target: { workspacePath: string; workspaceIdentity?: string }): string[] {
+    return (
+      this.db
+        .prepare("SELECT task_id FROM task_purge WHERE workspace_key=? AND state='deleted'")
+        .all(resolveWorkspaceKey(target as ProjectTaskRef)) as Array<{ task_id: string }>
+    ).map((row) => row.task_id);
+  }
+
+  /**
+   * 预检通过后占住删除：同一事务内复核归档状态，跨窗口的取消归档不能越过已确认的删除。
+   * 已有凭据（重试）直接放行。
+   */
+  reservePermanentDeletion(target: ProjectTaskRef): boolean {
+    return transaction(this.db, () => {
+      const key = resolveWorkspaceKey(target);
+      const receipt = this.db
+        .prepare("SELECT state FROM task_purge WHERE workspace_key=? AND task_id=?")
+        .get(key, target.taskId);
+      const row = readTask(this.db, target);
+      if (!receipt && (!row || row.archived !== 1 || row.deleted === 1)) return false;
+      this.db
+        .prepare("INSERT OR IGNORE INTO task_purge VALUES(?,?,'pending')")
+        .run(key, target.taskId);
+      return true;
+    });
+  }
+
+  /** 预检失败或用户取消：放掉 pending 凭据，不动任何任务事实。 */
+  releasePermanentDeletion(target: ProjectTaskRef): void {
+    this.db
+      .prepare("DELETE FROM task_purge WHERE workspace_key=? AND task_id=? AND state='pending'")
+      .run(resolveWorkspaceKey(target), target.taskId);
+  }
+
+  /**
+   * 会话已物理删除后收尾：把凭据留在树上（身份屏障，防复活），
+   * 同时清掉任务行与组织记录——它们不再是可见事实，留着只会让"已删除"变成幽灵。
+   */
+  completePermanentDeletion(target: ProjectTaskRef, sessionIds: readonly string[]): void {
+    transaction(this.db, () => {
+      const key = resolveWorkspaceKey(target);
+      const admissions = tableExists(this.db, "task_group_admissions");
+      for (const id of sessionIds) {
+        this.db
+          .prepare(
+            "INSERT INTO task_purge VALUES(?,?,'deleted') ON CONFLICT(workspace_key,task_id) DO UPDATE SET state='deleted'",
+          )
+          .run(key, id);
+        this.db.prepare("DELETE FROM tasks WHERE workspace_key=? AND task_id=?").run(key, id);
+        this.db
+          .prepare("DELETE FROM task_group_members WHERE workspace_key=? AND task_id=?")
+          .run(key, id);
+        if (admissions)
+          this.db
+            .prepare("DELETE FROM task_group_admissions WHERE workspace_key=? AND task_id=?")
+            .run(key, id);
+      }
+    });
+  }
+
   resolveSessionDirectories(task: ProjectTaskRef): ProjectDirectories {
     return transaction(this.db, () => resolveDirectories(this.db, task, this.ownerHostId), false);
+  }
+
+  findCreationReceipts(
+    input: Parameters<ProjectRepositoryContract["findCreationReceipts"]>[0],
+  ): Array<{ sessionId: string; directories: ProjectDirectories }> {
+    // 修复原因：原查询带 workspace_key，App 控制重试时按项目当前主目录查，主目录变了就查不到首次回执，
+    // 只好按新目录重新预留并发往错误的 owner。commandId 已在调用者命名空间内唯一，按命令查即可。
+    return transaction(
+      this.db,
+      () =>
+        this.db
+          .prepare(
+            `SELECT c.session_id, t.workspace_path, t.workspace_identity
+            FROM session_creation_commands c
+            LEFT JOIN tasks t ON t.workspace_key=c.workspace_key AND t.task_id=c.session_id
+            WHERE c.client_id=? AND c.command_id=?`,
+          )
+          .all(input.creationCommand.clientId, input.creationCommand.commandId)
+          .map((row) => {
+            if (typeof row.workspace_path !== "string")
+              throw new Error("project.creation-task-missing");
+            const task = {
+              workspacePath: row.workspace_path,
+              ...(typeof row.workspace_identity === "string"
+                ? { workspaceIdentity: row.workspace_identity }
+                : {}),
+              taskId: String(row.session_id),
+            };
+            return {
+              sessionId: task.taskId,
+              directories: resolveDirectories(this.db, task, this.ownerHostId),
+            };
+          }),
+      false,
+    );
   }
 
   private reserveForkedTask(input: {
@@ -499,6 +635,13 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
       const directories = resolveDirectories(this.db, parentRef, this.ownerHostId);
       if (directories.workspacePath !== input.task.workspacePath)
         throw new Error("project.cwd-not-in-roots");
+      // ACK 先到时也必须沿用首次事实摄入的父行继承规则，否则子任务丢失 worktree 标记，
+      // 导航会误用 cwd 作为 workspace，删除占用检查也会漏掉这个子任务。
+      const inherited = readInheritedWorktreePlacement(this.db, {
+        workspaceKey: resolveWorkspaceKey(input.task),
+        hostId: String(parent.host_id),
+        taskId: input.parentTaskId,
+      });
       const existing = readTask(this.db, input.task);
       if (
         existing &&
@@ -511,19 +654,20 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
         // fork 正文先由 CLI 提交；Host 在 ACK 对 UI 可见之前持久化父任务归属，避免立即打开时空归属。
         this.db
           .prepare(`INSERT INTO tasks(workspace_key,workspace_path,workspace_identity,task_id,created_at,updated_at,
-          host_id,root_path,project_id,handoff_pending,execution_directories,forked_from_task_id)
-          VALUES(?,?,?,?,0,0,?,?,?,?,?,?)`)
+          host_id,root_path,project_id,handoff_pending,execution_directories,forked_from_task_id,worktree_root)
+          VALUES(?,?,?,?,0,0,?,?,?,?,?,?,?)`)
           .run(
             resolveWorkspaceKey(input.task),
             input.task.workspacePath,
             input.task.workspaceIdentity ?? null,
             input.task.taskId,
             String(parent.host_id),
-            String(parent.root_path),
+            inherited?.rootPath ?? String(parent.root_path),
             directories.projectId,
             OWNERSHIP_DECIDED,
-            parent.execution_directories ?? null,
+            inherited?.executionDirectories ?? parent.execution_directories ?? null,
             input.parentTaskId,
+            inherited?.worktreeRoot ?? null,
           );
       } else if (parent.host_id !== "local" && existing.project_id == null) {
         // sessions-index 可能先于 ACK 到达；只补同父链的缺失远端归属，重放不能覆盖用户移动。
@@ -574,6 +718,18 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
         if (readTask(this.db, { ...input.task, taskId: legacyId })) taskId = legacyId;
       }
       const task = { ...input.task, taskId: taskId ?? `sess_${randomUUID()}` };
+      const placement = resolveWorktreePlacement(input);
+      // Bug 原因：App Control 分叉曾在这里按 workspace 写子任务行，之后 CLI 事实到达时行已有归属，
+      // 首次上报的继承被跳过，worktree 中分叉出的子任务 cwd 被记成项目主目录，删除闸门也放行它。
+      // 两个首次写入点共用同一个继承函数（§3.6）。
+      const inherited =
+        !placement && input.forkedFromTaskId
+          ? readInheritedWorktreePlacement(this.db, {
+              workspaceKey: key,
+              hostId: host,
+              taskId: input.forkedFromTaskId,
+            })
+          : null;
       if (!readTask(this.db, task)) {
         assertRemoteTaskDirectories(
           this.ownerHostId,
@@ -594,20 +750,21 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
         }
         // 创建归属必须先于 CLI 首发；空事实不是假会话，列表只读取已有 CLI 事实的行。
         this.db
-          .prepare(`INSERT INTO tasks(workspace_key,workspace_path,workspace_identity,task_id,created_at,updated_at,host_id,root_path,project_id,handoff_pending,execution_directories)
-          VALUES(?,?,?,?,0,0,?,?,?,?,?)`)
+          .prepare(`INSERT INTO tasks(workspace_key,workspace_path,workspace_identity,task_id,created_at,updated_at,host_id,root_path,project_id,handoff_pending,execution_directories,worktree_root)
+          VALUES(?,?,?,?,0,0,?,?,?,?,?,?)`)
           .run(
             key,
             task.workspacePath,
             task.workspaceIdentity ?? null,
             task.taskId,
             host,
-            task.workspacePath,
+            placement?.cwd ?? inherited?.rootPath ?? task.workspacePath,
             input.projectId,
             OWNERSHIP_DECIDED,
             input.additionalDirectories === undefined
-              ? null
+              ? (inherited?.executionDirectories ?? null)
               : JSON.stringify(executionDirectoriesSchema.parse(input.additionalDirectories)),
+            placement?.worktreeRoot ?? inherited?.worktreeRoot ?? null,
           );
       }
       const directories = resolveDirectories(this.db, task, this.ownerHostId);
@@ -621,5 +778,54 @@ export class ProjectRepository implements ProjectRepositoryContract, ProjectData
       }
       return { ...directories, taskId: task.taskId };
     });
+  }
+
+  readTaskCwd(task: ProjectTaskRef): string | null {
+    const row = readTask(this.db, task);
+    return row && row.host_id === (this.ownerHostId ?? "local") ? String(row.root_path) : null;
+  }
+
+  releaseReservedTask(
+    input: Parameters<ProjectRepositoryContract["releaseReservedTask"]>[0],
+  ): "released" | "absent" | "kept" {
+    // 修复原因：曾只返回"是否删除了行"，行不存在（从未预留或已撤销过）与"行已有 CLI 事实"都返回
+    // false，调用方把前者误判为会话已存在。三种结果分开返回，只有 kept 表示真实任务。
+    return transaction(this.db, () => {
+      const key = resolveWorkspaceKey(input.task);
+      const row = readTask(this.db, input.task);
+      if (row && (row.host_id !== (this.ownerHostId ?? "local") || row.cli_created_at != null))
+        return "kept";
+      if (row)
+        this.db
+          .prepare("DELETE FROM tasks WHERE workspace_key=? AND task_id=?")
+          .run(key, input.task.taskId);
+      // 创建回执随预留一起撤销，避免回执指向不存在的行，让同一命令以后报 creation-task-missing。
+      this.db
+        .prepare("DELETE FROM session_creation_commands WHERE workspace_key=? AND session_id=?")
+        .run(key, input.task.taskId);
+      return row ? "released" : "absent";
+    });
+  }
+
+  listTasksByWorktree(
+    input: Parameters<ProjectRepositoryContract["listTasksByWorktree"]>[0],
+  ): ReturnType<ProjectRepositoryContract["listTasksByWorktree"]> {
+    // 精确匹配 worktree_root（部分索引 idx_tasks_host_worktree）；包含尚无 CLI 事实的预留行，
+    // 删除检查必须把正在创建的任务也算作"使用中"。
+    return this.db
+      .prepare(
+        "SELECT task_id,workspace_path,workspace_identity,project_id,cli_title,title,archived FROM tasks WHERE host_id=? AND worktree_root=? AND deleted=0 AND coalesce(cli_deleted,0)=0 ORDER BY cli_updated_at DESC,task_id",
+      )
+      .all(this.ownerHostId ?? "local", input.worktreeRoot)
+      .map((row) => ({
+        taskId: String(row.task_id),
+        workspacePath: String(row.workspace_path),
+        ...(typeof row.workspace_identity === "string"
+          ? { workspaceIdentity: row.workspace_identity }
+          : {}),
+        projectId: typeof row.project_id === "string" ? row.project_id : null,
+        title: String(row.cli_title || row.title || ""),
+        archived: Number(row.archived) === 1,
+      }));
   }
 }

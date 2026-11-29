@@ -67,6 +67,11 @@ const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   ServiceChannels.Feedback,
   ServiceChannels.PromptAttachmentTransfer,
   ServiceChannels.OffPeakTask,
+  // 扩展门面（docs/plugins/extension-host.md §3.5）：手机端用它读贡献表与扩展进程状态。
+  // ExtensionViews 依赖 MCP App 沙箱（手机端没有 PluginUi* 通道，放行也渲染不了），
+  // ExtensionGrants 是授权面（手机无审批 UI 且敏感），两者仍 fail-closed。
+  // 这里不引入登录门禁：Quin 不要求登录即可使用，鉴权只按 attachment 的配对凭据判定。
+  ServiceChannels.Extensions,
 ]);
 
 const WEB_REMOTE_REPLAYABLE_EXPOSURE_POLICY: ServiceExposurePolicy = {

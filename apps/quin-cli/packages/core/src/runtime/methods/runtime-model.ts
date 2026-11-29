@@ -14,6 +14,7 @@ import {
   resolveModelRequestSessionTypeFromTaskType,
   resolveModelRetryBudgetFromTaskType,
 } from "./model-request-session-type.js";
+import { getOffPeakModelBinding } from "../off-peak/model-binding.js";
 
 export function createRuntimeModel(
   runtime: AgentRuntimeInternal,
@@ -34,9 +35,14 @@ export function createRuntimeModel(
       recoverable: true,
     });
   }
+  // 闲时执行的票据重试挂在 Model 上：generateText / streamText 捕获 3102/3106 之后向上要一张新票、
+  // 等换票、再用新票重发同一次请求（见 off-peak/model-binding.ts）。租约与 requestDependencies
+  // 一一对应，而这里是所有 runtime 模型创建的唯一收口，按依赖反查即可，不必每个调用点各接一次。
+  const factoryModel = runtime.modelFactory({ ...factoryInput, selection: factoryInput.selection });
+  const offPeakBinding = getOffPeakModelBinding(factoryInput.requestDependencies);
   return withRuntimeInvocationLayer(
     runtime,
-    runtime.modelFactory({ ...factoryInput, selection: factoryInput.selection }),
+    offPeakBinding ? offPeakBinding.wrap(factoryModel) : factoryModel,
     scope === "workspace"
       ? "other"
       : resolveModelRequestSessionTypeFromTaskType(runtime.config.taskType),

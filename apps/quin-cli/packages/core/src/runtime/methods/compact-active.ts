@@ -85,6 +85,8 @@ import { resolveNormalRequestMaxOutputTokens } from "./model-token-limits.js";
 import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { recordModelUsageFact } from "./usage-observability.js";
 import { resetProjectMemoryRecall } from "../helpers/project-memory-recall.js";
+import { supersedeContextComposition } from "../context-composition/state.js";
+import { clearPromptSnapshot } from "../helpers/prompt-snapshot.js";
 import { createRuntimeModel } from "./runtime-model.js";
 import {
   filterOutputTokenContinuationEntries,
@@ -724,6 +726,13 @@ async function compactActiveConversationImpl(
       );
       this.readFileState.clear();
       resetProjectMemoryRecall(this);
+      // 压缩成功后清掉 prompt 快照：压缩前的快照不能再套到压缩后的窗口上。
+      // 与上游的差别：上游在这里重建前缀，因为它的 compaction 会按当前代码重新组装 system；
+      // Quin 的 compaction 用 preserveCanonicalContextPrefix 原样保留前缀，所以不需要重建 ——
+      // 下一次主循环请求会重新记录同一份字节。
+      await clearPromptSnapshot(this, turnTraceContext);
+      // 压缩后历史被摘要替换：最近一次请求的组成不再代表下一个请求。
+      supersedeContextComposition(this, "compact");
 
       return {
         displayText: "Compacted",

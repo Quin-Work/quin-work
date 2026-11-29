@@ -13,9 +13,8 @@
 // OS 钥匙串后端（CLI 侧已实现并真机验证），把桌面密钥透传下去会**覆盖**它，
 // 让 agent 的凭据也跟着桌面走——那不是我们想要的所有权关系。
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { mkdirSync } from "node:fs";
 import { safeStorage } from "electron";
 import {
   resolveDesktopCredentialSecret,
@@ -35,7 +34,19 @@ const nodeFileIo: SecretFileIo = {
   write(path, data) {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     // 0600：同机其他用户读不到（内容本身还有 DPAPI/Keychain 一层，这里是纵深防御）。
-    writeFileSync(path, data, { mode: 0o600 });
+    // 先写临时文件再原子改名：并发的另一个进程不会读到写了一半的密钥文件。
+    const temp = `${path}.tmp-${process.pid}`;
+    try {
+      writeFileSync(temp, data, { mode: 0o600 });
+      renameSync(temp, path);
+    } catch (error) {
+      try {
+        rmSync(temp, { force: true });
+      } catch {
+        // 清理失败不影响结论：临时文件不参与读取。
+      }
+      throw error;
+    }
   },
 };
 

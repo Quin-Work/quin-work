@@ -37,7 +37,6 @@ describe("TGE04 reasoning visibility grouping boundary", () => {
     await seedSettings({
       messageStreamShowReasoning: false,
       messageStreamShowReasoningMigrationInitialized: true,
-      toolGroupingChangesEnabled: true,
     });
     await prepareV4ConversationE2E();
     await switchV4Mode("yolo");

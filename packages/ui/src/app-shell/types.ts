@@ -61,6 +61,25 @@ export interface WorkspaceShellQuinState {
 }
 
 export interface CreateTaskOptions {
+  /**
+   * 发起方租约：异步准备期间取消或换了草稿后不得继续导航。
+   * 单机路径全程同步，保留该契约让远端项目入口（企业版）复用同一调用形状。
+   */
+  isCurrent?: () => boolean;
+  /** 远端项目入口的成员身份；单机不需要。 */
+  remoteProjectMembershipId?: string;
+  /** 只在目标准备和新草稿导航完成后通知发起界面；不自动发送。 */
+  onComplete?: () => void;
+  onError?: (error: unknown) => void;
+  /** 新草稿所在的 Host；单机缺省即 local。 */
+  hostId?: string;
+  /** 仅分组组织意图，不决定执行项目或 cwd。 */
+  taskGroupId?: string | null;
+  /**
+   * 创建项目后的当前草稿交接（文字 + 附件），仅在 renderer 内存中传递。
+   * 单机路径还没消费它——Root 在切项目时会重建草稿，交接留给企业版/手机链路。
+   */
+  initialComposerDraft?: unknown;
   /** 异步预填只能提交到解析 Skill 时的同一新任务目标。 */
   expectedWorkspaceKey?: string;
   provider?: QuinProvider;

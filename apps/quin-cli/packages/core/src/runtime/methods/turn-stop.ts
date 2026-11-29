@@ -9,6 +9,7 @@ import {
   appendTurnRequestEntries,
   commitAssistantToTurnRequest,
   commitTurnRequestEntries,
+  markRepairedStep,
 } from "./turn-output-token-continuation.js";
 import { createRuntimeAssistantEntry } from "../../agent/message-history.js";
 
@@ -46,15 +47,22 @@ export async function persistCompletedAssistantStep(
   }
   let committed = commitAssistantToTurnRequest(runtime, state, options.result, undefined);
   if (!committed && options.includeEmptyAssistant) {
-    commitTurnRequestEntries(runtime, state.turnRequestState, [
-      createRuntimeAssistantEntry(
-        "",
-        undefined,
-        undefined,
-        model,
-        toTokenUsageInfo(options.result.usage),
+    commitTurnRequestEntries(
+      runtime,
+      state.turnRequestState,
+      markRepairedStep(
+        [
+          createRuntimeAssistantEntry(
+            "",
+            undefined,
+            undefined,
+            model,
+            toTokenUsageInfo(options.result.usage),
+          ),
+        ],
+        options.result,
       ),
-    ]);
+    );
     committed = true;
   }
   if (!committed) {
@@ -95,6 +103,7 @@ export async function persistCompletedAssistantStep(
       completed: Date.now(),
       finish: options.result.finishReason,
       tokens: persistedTokens,
+      signedReasoningReset: options.result.signedReasoningReset,
     },
     options.modelTraceContext,
     model,

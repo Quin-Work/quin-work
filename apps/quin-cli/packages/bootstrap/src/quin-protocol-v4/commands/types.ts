@@ -102,6 +102,8 @@ export interface V4CommandCoreHost {
   /** guide eligibility：只阻止已有 ordinary queue；已有 guide 仍允许继续按 FIFO admission。 */
   hasQueuedDelivery?(sessionId: string, delivery: "guide" | "queue"): boolean;
   getQueueLength?(sessionId: string): number;
+  /** 队首是否被 composer 编辑态冻结：自动续跑与提升都必须停在这里。 */
+  isQueueHeadEditLocked?(sessionId: string): boolean;
   /** Highspeed queue 的执行材料含凭据，只允许驻留内存，禁止进入 queue event/snapshot。 */
   retainQueuedTurnExecution?(
     sessionId: string,
@@ -303,6 +305,11 @@ export interface V4CommandCoreHost {
     sessionId?: string;
     additionalDirectories?: string[];
     workspaceId: string;
+    /**
+     * 会话执行路径（受管 worktree，docs/git/worktree.md §1.1）。只允许本地 workspace：
+     * 身份仍是 workspaceId，只有 workingDirectory 换成 cwd。
+     */
+    cwd?: string;
     permissionScope?: "session";
     mcpServers?: CommandPayloadMap["createSession"]["mcpServers"];
     /** host 判定的 Off-Peak 工具面门禁；缺省不注册工具。 */
@@ -334,6 +341,12 @@ export interface V4CommandCoreHost {
       goalBoundary: StableForkGoalBoundaryMetadata;
       sourceCommandId: string;
       revisionAtDecision: number;
+      /** 子会话换到受管 worktree 的 cwd（docs/git/worktree.md §8.2）；缺省 = 父会话 cwd。 */
+      targetCwd?: {
+        cwd: string;
+        childSessionId: string;
+        worktreeCreation: { path: string; sha: string; ref: string | null; output: string };
+      };
     },
   ): Promise<{ forkedSessionId: string }>;
   /** @deprecated 仅旧宿主结构兼容；新 editUserQuery 永不调用，显式 forkAssistant 不受影响。 */

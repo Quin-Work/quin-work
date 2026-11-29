@@ -910,6 +910,29 @@ describe("session fork history", () => {
     ).not.toThrow();
   });
 
+  it("keeps the signature repair marker when an assistant is copied into a fork", () => {
+    const user = userMessage("msg_parent_user" as MessageId, "repair", 1);
+    const assistant = assistantMessage(
+      "msg_parent_assistant" as MessageId,
+      user.info.id,
+      "after repair",
+      2,
+    );
+    assistant.info.metadata = { signedReasoningReset: true };
+
+    const cloned = cloneMessageForFork(assistant.info, {
+      forkedSessionId: "sess_repair_child" as SessionId,
+      messageIdMap: new Map<MessageId, MessageId>([
+        [user.info.id, "msg_child_user" as MessageId],
+        [assistant.info.id, "msg_child_assistant" as MessageId],
+      ]),
+      nextMessageId: "msg_child_assistant" as MessageId,
+    });
+
+    // child 的投影要和父会话一样去掉修复前的签名 thinking，否则 fork 后第一个请求又会被拒。
+    expect(cloned.metadata).toMatchObject({ signedReasoningReset: true });
+  });
+
   it("stable fork golden remap 覆盖 message/part/turn/compact/goal/verifier 全部 child-local identity", async () => {
     const user = userMessage("msg_golden_user" as MessageId, "golden", 1);
     const assistant = assistantMessage(
@@ -1999,5 +2022,79 @@ describe("session fork history", () => {
       compact.info.id,
       assistant.info.id,
     ]);
+  });
+});
+
+describe("V4 stable fork 的 targetCwd（受管 worktree）", () => {
+  it("child 的 directory/path/projectID 换成目标 cwd，workspaceID 仍沿用父会话", async () => {
+    const user = userMessage("msg_wt_user" as MessageId, "fork to worktree", 1);
+    const assistant = assistantMessage(
+      "msg_wt_assistant" as MessageId,
+      user.info.id,
+      "answer",
+      2,
+    );
+    const parentSession = {
+      directory: "/src/quin",
+      id: SESSION_ID,
+      path: "/src/quin",
+      projectID: "project-parent",
+      slug: "parent-wt",
+      taskType: "interactive",
+      time: { created: 1, updated: 1 },
+      title: "parent",
+      version: "test",
+      workspaceID: "workspace-parent",
+    } as SessionInfo;
+    let committedBundle: Parameters<NonNullable<SessionStorePort["commitForkBundle"]>>[0] | null =
+      null;
+    const runtime = {
+      appendEvent: async () => undefined,
+      config: { agentName: "quin-agent", mode: "build" },
+      createEvent: (_type: unknown, payload: Record<string, unknown>) => ({ payload }),
+      getSessionModelSelection: () => ({ modelId: "glm-4-air", providerId: "glm" }),
+      rootTraceContext: { traceId: "trace_wt" },
+      sessionId: SESSION_ID,
+      sessionStore: {
+        async commitForkBundle(bundle) {
+          committedBundle = bundle;
+          return bundle.child as SessionInfo;
+        },
+        async createForkedSessionWithMetadata() {
+          throw new Error("worktree fork touched legacy create path");
+        },
+        async getSession() {
+          return parentSession;
+        },
+        async messages() {
+          return [user, assistant];
+        },
+      } satisfies Partial<SessionStorePort>,
+      workingDirectory: "/src/quin",
+      workspaceRoot: "/src/quin",
+    };
+
+    await forkStableConversationAtMessage.call(runtime as never, {
+      forkedSessionId: "sess_wt_child" as SessionId,
+      goalBoundary: { kind: "none" },
+      sourceCommandId: "cmd-wt",
+      target: {
+        productTurnId: "product-wt",
+        transcriptTurnId: "turn-wt",
+        orderedMessageIds: [String(user.info.id), String(assistant.info.id)],
+        boundaryMessageId: String(assistant.info.id),
+      },
+      targetCwd: {
+        directory: "/data/.quin/worktrees/0a1f/quin",
+        projectID: "project-worktree" as never,
+      },
+    });
+
+    expect(committedBundle!.child).toMatchObject({
+      directory: "/data/.quin/worktrees/0a1f/quin",
+      path: "/data/.quin/worktrees/0a1f/quin",
+      projectID: "project-worktree",
+      workspaceID: "workspace-parent",
+    });
   });
 });

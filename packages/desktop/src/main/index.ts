@@ -10,6 +10,7 @@ import {
   onLocalDatabaseStartupReady,
   configureDatabaseStartupQuit,
 } from "./databaseStartupRelay.js";
+import { readBootstrapApplicationLocale } from "./desktopApplicationLocaleBootstrap.js";
 import { ensureDesktopDeviceMidSync } from "./desktopDeviceMid.js";
 import {
   createDesktopContextPromptRollout,
@@ -78,11 +79,13 @@ import {
   resolveWebRemoteControlRelayWsUrl,
   resolveQuinEndpointOrigin,
   type UpdateStatePayload,
+  type HostQuitBlocker,
   HostMessageTypes,
   InternalChannels,
   DesktopPetChannels,
   DESKTOP_PET_SCALE_DEFAULT,
 } from "@quin/shared";
+import { registerDesktopCaptureBrowserGuestPageIpcHandler } from "./desktopCaptureBrowserGuestPage.js";
 import { logger, webRemoteControlRelayLogger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
 import {
@@ -210,6 +213,7 @@ import {
 import { createWebRemoteControlSharedHostAttachments } from "./webRemoteControlSharedHostAttachments.js";
 import { createDesktopHelpConfigReader } from "./desktopHelpConfig.js";
 import { registerPlatformIpcHandlers } from "./desktopMainIpcPlatform.js";
+import { registerAppControlNavigationIpc } from "#src/app-control-navigation/main.js";
 import {
   loadCliMcpFromUserDirectory,
   migrateLegacyCommonMcp,
@@ -237,6 +241,7 @@ import {
   getPluginSandboxHost,
   installPluginSandboxHost,
 } from "./pluginSandbox/index.js";
+import { createExtensionHostSupervisor } from "./extensionHostSupervisor.js";
 
 registerLocalMediaPreviewScheme(protocol, [
   PLUGIN_SANDBOX_PRIVILEGED_SCHEME,
@@ -296,7 +301,11 @@ const linuxDesktopIntegrationIconPath =
       ? join(process.resourcesPath, "icon_512x512.png")
       : join(import.meta.dirname, "../../build/icons/512x512.png")
     : iconPath;
-let currentApplicationLocale: Locale = DEFAULT_LOCALE;
+// 冷启动竞态修复：初值取 setting.json 里持久化的界面语言（同步读取），而不是 DEFAULT_LOCALE。
+// 以前要等 whenReady 异步读完设置才赋值，这之前 main 侧已可读取的文案（菜单、外链确认弹窗等）
+// 会退回 zh-CN。首次启动没有设置文件时仍是 DEFAULT_LOCALE，随后由 whenReady 按系统语言确定。
+const bootstrapApplicationLocale = readBootstrapApplicationLocale();
+let currentApplicationLocale: Locale = bootstrapApplicationLocale ?? DEFAULT_LOCALE;
 // 快捷键用户覆盖的同步快照：标题栏弹出菜单（IPC handler 同步调用）需要立即拿到，
 // 不能为了一次 popup 去 await setting 服务。rebuildMenu 每次读设置时顺手刷新。
 let currentShortcutBindings: Record<string, string[]> | undefined;
@@ -340,6 +349,11 @@ const embeddedBrowserDialogController = new EmbeddedBrowserJavaScriptDialogContr
   getLocale: () => currentApplicationLocale,
   logger,
 });
+// 内置浏览器导出 PNG/PDF 与选元素截图：只能在 main 取帧，renderer 侧 webview.capturePage() 会原生崩溃。
+registerDesktopCaptureBrowserGuestPageIpcHandler({
+  warn: (...args: unknown[]) => logger.warn(...(args as [unknown])),
+});
+
 ipcMain.on(PlatformChannels.EmbeddedBrowserJavaScriptDialog, (event, payload: unknown) => {
   event.returnValue = embeddedBrowserDialogController.handleDialogRequest(
     event.sender.id,
@@ -637,6 +651,8 @@ const cuaPipFocusRouter = createCuaPipFocusRouter({
   },
 });
 const hostRunningTaskCountMap = new Map<ElectronUtilityProcess, number>();
+// 关闭会中断且不可恢复的 Host 事项（正在创建的 worktree 等）；由 Host 上报、main 汇总。
+const hostQuitBlockersMap = new Map<ElectronUtilityProcess, HostQuitBlocker[]>();
 const windowsCuaOperationIndicator = createWindowsCuaOperationIndicator({
   platform: process.platform,
   getLocale: () => currentApplicationLocale,
@@ -645,6 +661,21 @@ const windowsCuaOperationIndicator = createWindowsCuaOperationIndicator({
 
 // 常驻 cron scheduler 进程句柄；app ready 后拉起，退出前销毁。
 let cronScheduler: CronSchedulerHandle | null = null;
+// 全 App 唯一的扩展进程监管器（docs/plugins/extension-host.md §12.1）。
+// 先于任何窗口创建，以便登记每个 Window Host；扩展进程在首个 Window Host 就绪时才拉起。
+// 每次拉起扩展进程前读一次设置页的网络出口（§18.1 H3），读取发生在拉起时。
+let extensionHostSupervisor: ReturnType<typeof createExtensionHostSupervisor> | null =
+  createExtensionHostSupervisor({
+    logger,
+    readNetworkSettings: async () => {
+      const settings = await mainSettingService.get();
+      return {
+        httpProxy: settings.httpProxy,
+        noProxy: settings.httpProxyNoProxy,
+        caCertPath: settings.httpProxyCaCertPath,
+      };
+    },
+  });
 // host → main 的定时任务派发结果，转交给 scheduler 结算。经模块变量转发以避免 spawn 顺序耦合。
 function forwardCronRunResult(
   result: Parameters<CronSchedulerHandle["handleCronRunResult"]>[0],
@@ -903,6 +934,21 @@ const webRemoteControlManager = createWebRemoteControlManager({
     migrateLegacyCommonMcp: (payload) => migrateLegacyCommonMcp(payload),
   },
   reconnectWorkspace: reconnectWebRemoteControlWorkspaceInRenderer,
+  // 手机项目导航：目录分配与远端 scope 由目标窗口 Host 准备，Main 只按 requestId 关联/回收。
+  prepareProjectWorkspace: async (windowId, project, requestId) => {
+    const win = BrowserWindow.fromId(windowId);
+    if (!win || win.isDestroyed()) throw new Error("项目导航窗口已关闭");
+    return remoteSessionManager.prepareProjectWorkspace(win, project, requestId);
+  },
+  cancelProjectPreparation: (windowId, requestId) => {
+    const win = BrowserWindow.fromId(windowId);
+    if (win && !win.isDestroyed())
+      remoteSessionManager.cancelPendingRemoteWorkspaceSessionsForWindow(
+        win.webContents.id,
+        "mobile-navigation-superseded",
+        requestId,
+      );
+  },
   onStatusChanged: (windowId, status) => {
     sendWebRemoteControlStatusChangedToWindow(BrowserWindow.fromId(windowId), status);
   },
@@ -1152,6 +1198,8 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
 
   const cronSchedulerToDispose = cronScheduler;
   cronScheduler = null;
+  const extensionHostToDispose = extensionHostSupervisor;
+  extensionHostSupervisor = null;
 
   const hostProcesses = [
     ...new Set([...windowHostProcessMap.values(), ...listDisposingHostProcesses()]),
@@ -1168,6 +1216,14 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
         await cronSchedulerToDispose?.dispose();
       } catch (error) {
         logger.warn(`[app-quit] cron scheduler dispose failed (${reason}):`, error);
+      }
+    })(),
+    // 扩展进程与 Host、Cron 无关闭依赖，并行进入同一屏障；自身 1.5 秒内强杀，不放大退出预算。
+    (async () => {
+      try {
+        await extensionHostToDispose?.dispose();
+      } catch (error) {
+        logger.warn(`[app-quit] extension host dispose failed (${reason}):`, error);
       }
     })(),
     // remote session、attachment 和 transport 都由窗口 Host 持有；这里先清理
@@ -1412,9 +1468,23 @@ async function prepareWindowsProcessesForUpdateInstall() {
   logWindowsPackagedResourceWritableProbe("after-taskkill");
 }
 
+/** 正在创建 worktree 的任务数：退出会中断且无法恢复，必须并入退出确认。 */
+function getWorktreeCreatingCount() {
+  let total = 0;
+  for (const blockers of hostQuitBlockersMap.values()) {
+    for (const blocker of blockers) {
+      if (blocker.kind === "worktree-creating") total += blocker.count;
+    }
+  }
+  return total;
+}
+
 function shouldConfirmAppQuit() {
   // 开发环境里的普通会话经常需要重启 Electron，只在 production 下拦截，避免打断调试。
-  return QUIN_ENV === "production" && getRunningAgentSessionCount() > 0;
+  return (
+    QUIN_ENV === "production" &&
+    (getRunningAgentSessionCount() > 0 || getWorktreeCreatingCount() > 0)
+  );
 }
 
 function confirmAppQuit(originWindow?: BrowserWindow | null) {
@@ -1425,11 +1495,17 @@ function confirmAppQuit(originWindow?: BrowserWindow | null) {
 
   const isZh = currentApplicationLocale === "zh-CN";
   const runningAgentSessionCount = getRunningAgentSessionCount();
+  const worktreeCreatingCount = getWorktreeCreatingCount();
   const detailLines = [
     runningAgentSessionCount > 0
       ? isZh
         ? `正在进行的会话：${runningAgentSessionCount} 个，退出后会被中断。`
         : `In-progress sessions: ${runningAgentSessionCount}. They will be interrupted after quitting.`
+      : null,
+    worktreeCreatingCount > 0
+      ? isZh
+        ? `正在创建的 worktree：${worktreeCreatingCount} 个，退出后会中断且无法恢复。`
+        : `Worktrees being created: ${worktreeCreatingCount}. They will be interrupted and cannot be resumed after quitting.`
       : null,
   ].filter((line): line is string => line !== null);
   const targetWindow =
@@ -1830,7 +1906,12 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
         hideWindow: () => win.hide(),
       }),
     windowHostProcessMap,
-    onHostProcessReady: (windowKey) => cuaPipFocusRouter.refreshWindow(windowKey),
+    onHostProcessReady: (windowKey) => {
+      cuaPipFocusRouter.refreshWindow(windowKey);
+      // 登记新 Window Host；它的服务就绪（window-ready）后监管器再牵线扩展进程。
+      const host = windowHostProcessMap.get(windowKey);
+      if (host) extensionHostSupervisor?.trackWindowHost(host);
+    },
     awaitFirstHostSpawnDecision,
     spawnHostProcess: (win, label, initMessage) =>
       spawnHostProcess(
@@ -1848,10 +1929,18 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
           taskRealtimeBus,
           windowHostProcessMap,
           hostRunningTaskCountMap,
+          hostQuitBlockersMap,
           onCuaOperationStateChanged: (source, event) =>
             windowsCuaOperationIndicator.handleState(source, event),
           onCuaOperationStateSourceExited: (source) =>
             windowsCuaOperationIndicator.clearSource(source),
+          // 数据同步页「模型提供商」分类：最近结果与重试都以 Main 协调器的 lane 为唯一数据源。
+          providerProvisioningLanes: {
+            getStatus: (sourceServerId, laneOptions) =>
+              remoteSessionManager.getProviderProvisioningLaneStatus(sourceServerId, laneOptions),
+            retry: (sourceServerId) =>
+              remoteSessionManager.retryProviderProvisioning(sourceServerId),
+          },
           onCronRunResult: forwardCronRunResult,
           onOffPeakRunResult: forwardOffPeakRunResult,
           onCronSchedulerWakeRequested: wakeCronScheduler,
@@ -2317,6 +2406,7 @@ app.whenReady().then(async () => {
     });
   }
 
+  registerAppControlNavigationIpc(ipcMain, (contents) => BrowserWindow.fromWebContents(contents));
   registerPlatformIpcHandlers({
     authorizeSkinMediaPath: localMediaPreviewPathRegistry.authorize.bind(
       localMediaPreviewPathRegistry,

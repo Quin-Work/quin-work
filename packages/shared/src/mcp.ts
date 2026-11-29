@@ -5,6 +5,7 @@
 
 import type { SettingsDirectoryLocation } from "./settings-source.js";
 import type { McpServerFailureKind } from "./quin-protocol/index.js";
+import type { WorkspaceMcpTrustReview } from "./workspace-mcp-trust.js";
 
 // CUA official plugin 身份常量（port 自 feat；UI 设置面板 + bootstrap 复用以避免字面量漂移）。
 // @brand-check-exempt: 官方市场 id 与 ZCode 插件市场对齐（用户要求），见 contracts 同名常量。
@@ -54,7 +55,20 @@ export interface McpServerConfig {
   [key: string]: any;
 }
 
-export type McpServerStatus = "connected" | "disconnected" | "error" | "connecting" | "unknown";
+/**
+ * 设置页行状态。
+ *
+ * `untrusted` 是明确状态而非「未知」：工作区声明的当前摘要还没有持久授权，
+ * 服务端根本不会去连接。它必须与 `unknown`（还等真实探测结果）分开，
+ * 否则授权按钮与「待信任」文案没有可靠的落点。
+ */
+export type McpServerStatus =
+  | "connected"
+  | "disconnected"
+  | "error"
+  | "connecting"
+  | "unknown"
+  | "untrusted";
 
 export interface CliMcpConfig {
   mcpServers: Record<string, McpServerConfig>;
@@ -141,8 +155,29 @@ export interface QuinMcpServer {
   source: McpSource;
   projectPath?: string;
   scope: McpScope;
+  /**
+   * 工作区声明的信任审核视图（仅 `scope === "workspace"` 的行有值）。
+   *
+   * 由 agent 侧 mcp/list 投影；设置页据此渲染「待信任 / 已信任」与授权按钮，
+   * 并把 `declarationDigest` 原样回传给授权方法——摘要变了服务端会拒绝。
+   */
+  workspaceTrust?: WorkspaceMcpTrustReview;
   location?: SettingsDirectoryLocation;
   file?: NativeMcpFileReference;
+}
+
+/**
+ * 工作区 MCP 授权请求：UI/服务层向 agent 提交的一次信任决定。
+ *
+ * `trusted=false` 即撤销（或显式拒绝），`declarationDigest` 必须是审核视图里的
+ * 当前摘要；摘要不符会被服务端以 `workspace_mcp_declaration_changed` 拒绝。
+ */
+export interface WorkspaceMcpTrustDecision {
+  workspacePath: string;
+  workspaceIdentity?: string;
+  serverName: string;
+  declarationDigest: string;
+  trusted: boolean;
 }
 
 export interface McpServerListItem {

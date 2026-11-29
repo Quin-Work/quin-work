@@ -16,7 +16,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { build } from "esbuild";
 import type { renderChildEntry as renderChildEntryType } from "../src/child-source.js";
@@ -41,7 +41,9 @@ async function bundledRenderChildEntry(minify: boolean): Promise<typeof renderCh
   const outfile = join(root, "child-source.mjs");
   await build({
     bundle: true,
-    entryPoints: [new URL(ENTRY).pathname],
+    // fileURLToPath 而不是 URL.pathname：Windows 上后者是 `/D:/…`，esbuild 会把它当成
+    // 当前盘符根下的绝对路径（`\D:\…`）而报 `Could not resolve`。
+    entryPoints: [fileURLToPath(ENTRY)],
     format: "esm",
     // 与 CLI 发布构建同参：desktop-agent 是 minify + keepNames，普通/SEA 构建不压缩。
     keepNames: minify,
@@ -92,6 +94,31 @@ describe.each([
     expect(lines).toEqual([
       { kind: "event", type: "log", message: "from the sandbox" },
       { kind: "complete", ok: true, value: { ok: 42 } },
+    ]);
+  });
+
+  it("lets no outer-realm function reach the script", async () => {
+    // 跨 realm 边界（tests/security.test.ts 的 "realm boundary"）在发布形态下同样成立：
+    // 打包 / 压缩若把 null 原型沙箱或传输闭包弄丢，这里会拿到宿主 process。
+    const render = await bundledRenderChildEntry(minify);
+
+    const lines = await runChild(render, {
+      lowered: [
+        'const foreign = (v) => (typeof v === "function" || (typeof v === "object" && v !== null)) && v.constructor !== undefined && v.constructor.constructor !== Function;',
+        "const hits = [];",
+        "for (const k of Object.getOwnPropertyNames(globalThis)) { let v; try { v = globalThis[k]; } catch (e) { continue; } if (foreign(v)) hits.push(k); }",
+        'let viaGlobal = "blocked";',
+        'try { viaGlobal = typeof globalThis.constructor.constructor("return process")(); } catch (e) {}',
+        "return { hits, viaGlobal, send: typeof globalThis.__send, finish: typeof globalThis.__finish };",
+      ].join("\n"),
+    });
+
+    expect(lines).toEqual([
+      {
+        kind: "complete",
+        ok: true,
+        value: { hits: [], viaGlobal: "blocked", send: "undefined", finish: "undefined" },
+      },
     ]);
   });
 

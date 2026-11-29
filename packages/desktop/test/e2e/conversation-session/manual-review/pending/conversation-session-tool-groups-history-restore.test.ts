@@ -35,7 +35,6 @@ const WRITE_PATH = resolveE2EToolPath(CASE_NAME, "write.ts");
 describe("TGE05 desktop tool groups history restore", () => {
   before(async function () {
     this.timeout(150000);
-    await seedSettings({ toolGroupingChangesEnabled: true });
     await prepareV4ConversationE2E();
     await switchV4Mode("yolo");
   });

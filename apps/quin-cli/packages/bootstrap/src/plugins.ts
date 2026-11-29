@@ -1,4 +1,10 @@
 import { rm } from "node:fs/promises";
+import {
+  removeStoredPluginSecrets,
+  resolvePluginSecretsPath,
+  savePluginOptions,
+  withPluginSecrets,
+} from "./plugin-secrets.js";
 import { basename, dirname, isAbsolute, join, resolve, sep, win32 } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -20,7 +26,7 @@ import {
   describeMarketplacePlugin,
   enrichCachedClaudeMarketplaceIcons,
   ensureDefaultPluginMarketplaces,
-  discoverNodePluginsSync,
+  discoverNodePlugins,
   ensureMarketplaceManifestAvailable,
   getPluginSourceDiagnosticCode,
   getPluginDataDir,
@@ -64,6 +70,7 @@ import {
 } from "./app/official-plugin-definitions.js";
 import { getCliStorageRoot, getPluginStorageRoot } from "./app/paths.js";
 import { withPluginStorageLock } from "./lib/plugin-storage-lock.js";
+import type { PluginStartupPreparation } from "./plugin-startup-budget/index.js";
 
 export interface ResolveQuinPluginsOptions {
   configResult?: ConfigResult;
@@ -75,6 +82,12 @@ export interface ResolveQuinPluginsOptions {
   skipUserConfig?: boolean;
   userConfigPath?: string;
   workingDirectory?: string;
+  /**
+   * 可选的进程级插件准备 owner（等待预算 + 取消信号）。提供时包住「官方插件 seed + 发现」
+   * 整段，超时后本进程返回空插件集并带 `plugin_startup_timeout` 诊断（见
+   * `plugin-startup-budget/`）；缺席即维持原语义，不做任何超时判定。
+   */
+  pluginStartupPreparation?: PluginStartupPreparation;
 }
 
 export interface ListQuinPluginsOptions extends ResolveQuinPluginsOptions {}
@@ -272,31 +285,56 @@ function countVisibleMarketplacePlugins(
   return plugins.filter((entry) => entry.name !== OFFICIAL_NODE_REPL_HOST_PLUGIN_NAME).length;
 }
 
-export function resolveQuinPlugins(options: ResolveQuinPluginsOptions = {}): PluginLoadOutcome {
-  const { configResult, pluginStorageRoot, workingDirectory } = resolvePluginContext(options);
-
-  return discoverNodePluginsSync({
-    config: configResult.config.plugins,
-    env: options.env ?? process.env,
-    officialPluginRoots: resolveOfficialPluginRoots({
-      extraRoots: options.officialPluginRoots,
-      // cache 锁冲突已从 fatal 改为 degraded，普通插件入口也必须保留诊断日志。
-      logger: options.logger,
-      storageRoot: pluginStorageRoot,
-      suppressedBuiltins: new Set(configResult.config.plugins.suppressedBuiltins),
-    }),
-    officialPluginsEnabledByDefault: DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS,
-    storageRoot: pluginStorageRoot,
-    workingDirectory,
-  });
+/**
+ * 解析本进程可见的插件集合。
+ *
+ * 修复原因：发现链已改为异步（adapters 的 `discoverNodePlugins` 会在候选之间让出宏任务），
+ * 这样挂在上面的 `pluginStartupBudget` 定时器才真的能触发；同步实现里阻塞期定时器不执行，
+ * 预算语义不成立。同步版与异步版的发现结果、顺序与去重规则完全一致。
+ */
+export async function resolveQuinPlugins(
+  options: ResolveQuinPluginsOptions = {},
+): Promise<PluginLoadOutcome> {
+  const resolve = async (): Promise<PluginLoadOutcome> => {
+    const context = resolvePluginContext(options);
+    const { pluginStorageRoot, workingDirectory } = context;
+    // 敏感 plugin 选项来自私有文件；读取时叠加到配置视图上，读不出时按空处理并给诊断。
+    const { configResult } = await withPluginSecrets(
+      context.configResult,
+      resolvePluginSecretsPath(pluginStorageRoot),
+      { workspaceRoot: workingDirectory },
+    );
+    return await discoverNodePlugins(
+      {
+        config: configResult.config.plugins,
+        env: options.env ?? process.env,
+        officialPluginRoots: await resolveOfficialPluginRoots({
+          extraRoots: options.officialPluginRoots,
+          // cache 锁冲突已从 fatal 改为 degraded，普通插件入口也必须保留诊断日志。
+          logger: options.logger,
+          // 官方插件 seed 也是预算覆盖的启动阶段：超时后下一个让出点立刻停止 IO。
+          signal: options.pluginStartupPreparation?.signal,
+          storageRoot: pluginStorageRoot,
+          suppressedBuiltins: new Set(configResult.config.plugins.suppressedBuiltins),
+        }),
+        officialPluginsEnabledByDefault: DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS,
+        storageRoot: pluginStorageRoot,
+        workingDirectory,
+      },
+      { signal: options.pluginStartupPreparation?.signal },
+    );
+  };
+  return options.pluginStartupPreparation
+    ? await options.pluginStartupPreparation.resolvePlugins(resolve)
+    : await resolve();
 }
 
-export function getQuinPluginsOverview(
+export async function getQuinPluginsOverview(
   options: ResolveQuinPluginsOptions = {},
-): QuinPluginsOverviewData {
+): Promise<QuinPluginsOverviewData> {
   const { configResult, pluginStorageRoot, workingDirectory } = resolvePluginContext(options);
   ensureDefaultPluginMarketplaces(pluginStorageRoot);
-  const outcome = resolveQuinPlugins({
+  const outcome = await resolveQuinPlugins({
     ...options,
     configResult,
     pluginStorageRoot,
@@ -440,8 +478,10 @@ export function enrichCachedClaudeMarketplaceIconsForOverview(
   );
 }
 
-export function listQuinPlugins(options: ListQuinPluginsOptions = {}): PluginLoadOutcome {
-  const outcome = resolveQuinPlugins(options);
+export async function listQuinPlugins(
+  options: ListQuinPluginsOptions = {},
+): Promise<PluginLoadOutcome> {
+  const outcome = await resolveQuinPlugins(options);
   const { pluginStorageRoot } = resolvePluginContext(options);
   return {
     ...outcome,
@@ -487,7 +527,7 @@ export async function setQuinPluginEnabled(
       skipUserConfig: options.skipUserConfig,
       userConfigPath: options.userConfigPath,
     });
-  const outcome = resolveQuinPlugins({
+  const outcome = await resolveQuinPlugins({
     ...options,
     configResult,
     workingDirectory,
@@ -538,7 +578,7 @@ export async function setQuinPluginHookTrust(
       skipUserConfig: options.skipUserConfig,
       userConfigPath: options.userConfigPath,
     });
-  const outcome = resolveQuinPlugins({
+  const outcome = await resolveQuinPlugins({
     ...options,
     configResult,
     workingDirectory,
@@ -739,7 +779,7 @@ export async function installQuinMarketplacePlugin(
     // 否则同一 storageRoot 的 promise-chain lock 会等待自身而永久阻塞。
     await restoreBuiltinPluginCore({ ...options, configResult, pluginId });
     const fresh = resolvePluginContext({ ...options, configResult: undefined });
-    const outcome = resolveQuinPlugins({
+    const outcome = await resolveQuinPlugins({
       ...options,
       configResult: fresh.configResult,
       pluginStorageRoot: fresh.pluginStorageRoot,
@@ -862,13 +902,15 @@ export async function uninstallQuinMarketplacePlugin(
       if (!removed) return null;
       await removePluginFromFileConfig(configResult.sources.user.path, removed.id);
       await removeSuppressedBuiltinInFileConfig(configResult.sources.user.path, removed.id);
+      // 卸载是彻底清除：私有文件里这个插件的敏感值也要一起删，否则重装后会继承旧密钥。
+      await removeStoredPluginSecrets(resolvePluginSecretsPath(pluginStorageRoot), removed.id, "all");
       return toInstalledPluginData(removed, false);
     }
 
     // 内置（官方）插件不在 installed_plugins.json 里，无法走 marketplace 卸载路径。
     // 卸载只改变 Runtime 抑制态并清理用户数据/config；Catalog 与不可变 cache 必须保留，
     // 这样详情页仍能离线读取组件，且恢复动作不依赖重新下载或重新构造目录。
-    const outcome = resolveQuinPlugins({
+    const outcome = await resolveQuinPlugins({
       ...options,
       configResult,
       pluginStorageRoot,
@@ -883,6 +925,8 @@ export async function uninstallQuinMarketplacePlugin(
       // 唯一真相源（写入用原子 temp+rename），即使后续删除抛错，下次 resolve 也会跳过并补删
       // 缓存；把 config 清理放在删除之前可保证「恢复时从干净状态开始」即便删除中途失败。
       await removePluginFromFileConfig(configResult.sources.user.path, pluginId);
+      // 卸载是彻底清除：私有文件里这个插件的敏感值也要一起删，否则重装后会继承旧密钥。
+      await removeStoredPluginSecrets(resolvePluginSecretsPath(pluginStorageRoot), pluginId, "all");
       // 不删除官方 cache：它与 Marketplace Catalog 同属详情/恢复所需的只读资产。
       if (options.keepData !== true) {
         await rm(getPluginDataDir(pluginStorageRoot, pluginId), { force: true, recursive: true });
@@ -990,7 +1034,7 @@ async function restoreBuiltinPluginCore(options: RestoreBuiltinPluginOptions): P
   // 不能复用 patch 前可能被传入的 configResult。
   const fresh = resolvePluginContext({ ...options, configResult: undefined });
   // 立即重新 seed，让插件即刻可用，无需等待下一次 resolve。
-  resolveOfficialPluginRoots({
+  await resolveOfficialPluginRoots({
     storageRoot: fresh.pluginStorageRoot,
     suppressedBuiltins: new Set(fresh.configResult.config.plugins.suppressedBuiltins),
   });
@@ -1005,7 +1049,7 @@ export async function configureQuinPlugin(options: ConfigureQuinPluginOptions): 
   const normalizedOptions = normalizePluginOptions(options.options);
   const clearOptionKeys = normalizePluginOptionKeys(options.clearOptionKeys);
   const { configResult, pluginStorageRoot, workingDirectory } = resolvePluginContext(options);
-  const outcome = resolveQuinPlugins({
+  const outcome = await resolveQuinPlugins({
     ...options,
     configResult,
     pluginStorageRoot,
@@ -1013,19 +1057,25 @@ export async function configureQuinPlugin(options: ConfigureQuinPluginOptions): 
   });
   const plugin = resolvePluginSelector(options.pluginId, outcome.plugins);
   if (options.dryRun === true) return;
-  await updatePluginOptionsInFileConfig(
-    resolvePluginConfigPath(options, configResult, workingDirectory),
-    plugin.id,
-    normalizedOptions,
+  await savePluginOptions({
     clearOptionKeys,
-  );
+    configPath: resolvePluginConfigPath(options, configResult, workingDirectory),
+    options: normalizedOptions,
+    plugin,
+    // workspace 配置固定写 <workingDirectory>/.quin/config.json，它的 baseDir 就是 workingDirectory。
+    scope:
+      options.scope === "workspace"
+        ? { kind: "workspace", root: workingDirectory }
+        : { kind: "user" },
+    secretsPath: resolvePluginSecretsPath(pluginStorageRoot),
+  });
 }
 
 /** 删除指定 scope 的 Plugin 配置键，使 Workspace scope 回退到 User。 */
 export async function resetQuinPluginConfig(
   options: ResetQuinPluginConfigOptions,
 ): Promise<{ path: string; pluginId: string }> {
-  const { configResult, workingDirectory } = resolvePluginContext(options);
+  const { configResult, pluginStorageRoot, workingDirectory } = resolvePluginContext(options);
   const path = resolvePluginConfigPath(options, configResult, workingDirectory);
   if (options.scope === "workspace") {
     // “恢复继承”只删除 Workspace 的 enable override。options 是独立配置维度，
@@ -1033,6 +1083,10 @@ export async function resetQuinPluginConfig(
     await removePluginEnabledFromFileConfig(path, options.pluginId);
   } else {
     await removePluginFromFileConfig(path, options.pluginId);
+    // 私有文件与 config.json 同属这个 scope 的插件足迹，重置时一并清掉。
+    await removeStoredPluginSecrets(resolvePluginSecretsPath(pluginStorageRoot), options.pluginId, {
+      kind: "user",
+    });
   }
   return { path, pluginId: options.pluginId };
 }

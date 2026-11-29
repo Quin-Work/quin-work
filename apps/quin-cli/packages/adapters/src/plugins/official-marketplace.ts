@@ -1,4 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdir as mkdirAsync,
+  readFile as readFileAsync,
+  writeFile as writeFileAsync,
+} from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { QUIN_OFFICIAL_PLUGIN_MARKETPLACE } from "@quin/contracts";
 
@@ -21,6 +26,24 @@ export function writeBundledOfficialMarketplacePartitionSync(input: {
     version: 1,
   } satisfies BundledMarketplacePartition);
   return rebuildOfficialMarketplaceSync(input.storageRoot);
+}
+
+/**
+ * 异步版：官方插件 seed 链路使用。
+ *
+ * 修复原因：同步版写盘会阻塞事件循环，启动预算的定时器在阻塞期无法执行，超时只能事后判定。
+ * 分片写入、合并重建与读写语义（含「内容相同不写盘」）与同步版完全一致，只是改为异步 IO。
+ */
+export async function writeBundledOfficialMarketplacePartition(input: {
+  manifest: Record<string, unknown>;
+  storageRoot: string;
+}): Promise<Record<string, unknown>> {
+  assertOfficialManifest(input.manifest);
+  await writeJsonFile(partitionPath(input.storageRoot, BUNDLED_PARTITION_FILE), {
+    manifest: input.manifest,
+    version: 1,
+  } satisfies BundledMarketplacePartition);
+  return await rebuildOfficialMarketplace(input.storageRoot);
 }
 
 export function writeCdnOfficialMarketplacePartitionSync(input: {
@@ -63,7 +86,24 @@ export function loadBundledOfficialPluginRootsSync(
 function rebuildOfficialMarketplaceSync(storageRoot: string): Record<string, unknown> {
   const bundledPartition = readBundledPartition(storageRoot);
   const cdnManifest = readJsonRecord(partitionPath(storageRoot, CDN_PARTITION_FILE));
-  const bundledManifest = bundledPartition?.manifest;
+  const merged = composeMergedMarketplace(bundledPartition?.manifest, cdnManifest);
+  writeJsonFileSync(partitionPath(storageRoot, MERGED_MARKETPLACE_FILE), merged);
+  return merged;
+}
+
+async function rebuildOfficialMarketplace(storageRoot: string): Promise<Record<string, unknown>> {
+  const bundledPartition = await readBundledPartitionAsync(storageRoot);
+  const cdnManifest = await readJsonRecordAsync(partitionPath(storageRoot, CDN_PARTITION_FILE));
+  const merged = composeMergedMarketplace(bundledPartition?.manifest, cdnManifest);
+  await writeJsonFile(partitionPath(storageRoot, MERGED_MARKETPLACE_FILE), merged);
+  return merged;
+}
+
+/** 合并规则（同步版与异步版共用，避免两条路径产生不同的目录内容）。 */
+function composeMergedMarketplace(
+  bundledManifest: Record<string, unknown> | undefined,
+  cdnManifest: Record<string, unknown> | undefined,
+): Record<string, unknown> {
   const cdnPlugins = readPluginEntries(cdnManifest);
   const cdnPluginNames = new Set(cdnPlugins.map(readPluginName).filter(isDefined));
   const bundledPlugins = readPluginEntries(bundledManifest).filter((plugin) => {
@@ -75,18 +115,29 @@ function rebuildOfficialMarketplaceSync(storageRoot: string): Record<string, unk
   // 无 source 的独立市场并在刷新时报 not found。两个分片必须独立持久化后再合并，
   // 否则应用启动时的 seed 会覆盖 CDN 目录，或 CDN 刷新会覆盖内置目录。同名时以
   // 可刷新的 CDN 市场条目为准，但只过滤合并目录，不删除应用内置缓存。
-  const merged = {
+  return {
     ...(bundledManifest ?? {}),
     ...(cdnManifest ?? {}),
     name: QUIN_OFFICIAL_PLUGIN_MARKETPLACE,
     plugins: [...cdnPlugins, ...bundledPlugins],
   };
-  writeJsonFileSync(partitionPath(storageRoot, MERGED_MARKETPLACE_FILE), merged);
-  return merged;
 }
 
 function readBundledPartition(storageRoot: string): BundledMarketplacePartition | undefined {
-  const value = readJsonRecord(partitionPath(storageRoot, BUNDLED_PARTITION_FILE));
+  return parseBundledPartition(readJsonRecord(partitionPath(storageRoot, BUNDLED_PARTITION_FILE)));
+}
+
+async function readBundledPartitionAsync(
+  storageRoot: string,
+): Promise<BundledMarketplacePartition | undefined> {
+  return parseBundledPartition(
+    await readJsonRecordAsync(partitionPath(storageRoot, BUNDLED_PARTITION_FILE)),
+  );
+}
+
+function parseBundledPartition(
+  value: Record<string, unknown> | undefined,
+): BundledMarketplacePartition | undefined {
   if (!value || value.version !== 1 || !isRecord(value.manifest)) return undefined;
   return {
     manifest: value.manifest,
@@ -151,6 +202,29 @@ function writeJsonFileSync(path: string, value: unknown): void {
     // 文件不存在或暂时不可读时继续写，让真实更新失败继续向调用方暴露。
   }
   writeFileSync(path, contents, "utf8");
+}
+
+async function readJsonRecordAsync(
+  path: string,
+): Promise<Record<string, unknown> | undefined> {
+  try {
+    const value = JSON.parse(await readFileAsync(path, "utf8")) as unknown;
+    return isRecord(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function writeJsonFile(path: string, value: unknown): Promise<void> {
+  const contents = `${JSON.stringify(value, null, 2)}\n`;
+  await mkdirAsync(dirname(path), { recursive: true });
+  try {
+    // 与同步版同一取舍：只跳过字节完全相同的写入，其余错误语义保持不变。
+    if ((await readFileAsync(path, "utf8")) === contents) return;
+  } catch {
+    // 文件不存在或暂时不可读时继续写，让真实更新失败继续向调用方暴露。
+  }
+  await writeFileAsync(path, contents, "utf8");
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

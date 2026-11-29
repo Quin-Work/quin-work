@@ -71,6 +71,8 @@ export type PluginSource = "official" | "inline" | "cache";
 export type PluginDiagnosticSeverity = "warning" | "error";
 
 export type PluginDiagnosticCode =
+  /** 插件准备超出进程启动预算：按空插件集降级，只有新进程能解除。 */
+  | "plugin_startup_timeout"
   | "plugin_root_not_found"
   | "plugin_manifest_not_found"
   | "plugin_manifest_invalid"

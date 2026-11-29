@@ -4,9 +4,15 @@ import type { Dispatch, SetStateAction } from "react";
 import type {
   AppSettings,
   BotRemoteWorkspaceReconnectedEvent,
+  ConnectionProfile,
   IPlatformService,
   RemoteSessionClosedEvent,
+  RemoteWorkspaceBindScope,
   RemoteWorkspaceSessionEntry,
+  SourceServerConnectionState,
+  SourceServerManagementSnapshot,
+  SourceServerWorkspaceHistoryEntry,
+  WorkspacePurpose,
 } from "@quin/shared";
 import { buildSshRemoteHostKey, createUuid, stripRemoteTargetSecrets } from "@quin/shared";
 import type { IServiceAccessor } from "@quin/services";
@@ -27,11 +33,20 @@ import {
   buildWorkspaceSessionKey,
   createRemoteTargetFromSnapshot,
   getRemoteWorkspaceSessionEntries,
+  projectRemoteWorkspaceSessionIdentityAliases,
   removeRemoteWorkspaceSessionEntries,
 } from "@/lib/remoteWorkspaceHistory.js";
+import { resolveSessionEntrySourceServerId } from "@/conversation-workspace-target/sourceIdentity.js";
+import { buildRemoteTargetFromProfile } from "@/lib/remoteConnectionWizard.js";
+import { loadConnectionProfileCredentials } from "@/root/reconnectRemoteWorkspaceHistoryEntry.js";
+import { createRemoteWorkspaceController, type RemoteWorkspaceController } from "@/remote/remoteWorkspaceController.js";
 import { getErrorMessage } from "@/lib/errorMessage.js";
 import { logger } from "@/logger.js";
-import { isWorkspaceTab, type TabStoreState, type WindowTabState } from "@/store/tabStore.js";
+import {
+  isWorkspaceTab,
+  type TabStoreState,
+  type WindowTabState,
+} from "@/store/tabStore.js";
 import {
   buildRemoteWorkspacePersistPatch,
   restorePersistedRemoteWorkspaceSessions,
@@ -53,11 +68,12 @@ export async function bindRemoteWorkspaceContextAndGetSession(params: {
   sessionId: string;
   workspacePath: string;
   workspaceIdentity?: string;
-}): Promise<RemoteWorkspaceSession> {
+}): Promise<{ session: RemoteWorkspaceSession; scope?: RemoteWorkspaceBindScope }> {
   if (!getRemoteWorkspaceSession(params.sessionId)) {
     throw new Error(`远程 workspace session 不存在: ${params.sessionId}`);
   }
-  await params.platform.bindRemoteWorkspaceSessionContext?.({
+  // Host 会按 Source 身份把作用域归一成 `remote:server:*`；调用方必须用回执值落 tab。
+  const scope = await params.platform.bindRemoteWorkspaceSessionContext?.({
     remoteSessionId: params.sessionId,
     workspacePath: params.workspacePath,
     workspaceIdentity: params.workspaceIdentity,
@@ -68,7 +84,7 @@ export async function bindRemoteWorkspaceContextAndGetSession(params: {
   if (!currentSession) {
     throw new Error(`远程 workspace session 不存在: ${params.sessionId}`);
   }
-  return currentSession;
+  return { session: currentSession, scope };
 }
 
 export function resolveBotRemoteWorkspaceReconnectedIdentity(params: {
@@ -83,6 +99,70 @@ export function resolveBotRemoteWorkspaceReconnectedIdentity(params: {
     return eventWorkspaceIdentity;
   }
   return buildRemoteWorkspaceIdentity(params.resolvedWorkspacePath, params.target);
+}
+
+/** Source 只有真正进入 online 才允许重算启动恢复候选；retrying/offline 不是恢复信号。 */
+export function shouldAttemptStartupReconnectForSourceState(
+  state: SourceServerConnectionState,
+): boolean {
+  return state === "online";
+}
+
+/**
+ * 只有「新进 TabStore 的断连 Source workspace」才算启动恢复信号。
+ * 修复原因：主动断开先清 tab 的 remoteSessionId、再异步发布 Source offline，
+ * 若任意 tab 变化都重算，会在这段窗口内误触发自动重连。已有 tab 的 live → disconnected
+ * 变化保持手动重连语义。
+ */
+export function shouldAttemptStartupReconnectForTabChange(
+  tabs: readonly WindowTabState[],
+  previousTabs: readonly WindowTabState[],
+  options: {
+    workspaceHistory?: readonly SourceServerWorkspaceHistoryEntry[];
+    profiles?: readonly ConnectionProfile[];
+  } = {},
+): boolean {
+  const previousWorkspaceKeys = new Set(
+    previousTabs.filter(isWorkspaceTab).map((tab) => buildWorkspaceSessionKey(tab)),
+  );
+  return tabs.some(
+    (tab) =>
+      isWorkspaceTab(tab) &&
+      !tab.remoteSessionId &&
+      resolveSessionEntrySourceServerId(
+        {
+          workspacePath: tab.workspacePath,
+          workspaceIdentity: tab.workspaceIdentity,
+          target: tab.remoteTarget,
+        },
+        options,
+      ) !== null &&
+      !previousWorkspaceKeys.has(buildWorkspaceSessionKey(tab)),
+  );
+}
+
+/** 无错误的 Source 主动关闭是中性离线，不能制造未知连接失败并阻断原地重连。 */
+export function isRemoteWorkspaceCloseFailure(
+  event: Pick<RemoteSessionClosedEvent, "exitCode" | "signal">,
+): boolean {
+  return Boolean((event.exitCode != null && event.exitCode !== 0) || event.signal);
+}
+
+/**
+ * 关闭事件的本地位失败文案。Quin 的 close 事件契约只有 exitCode/signal，
+ * 没有上游的 recovery 预算字段，因此这里只负责「中性离线不落失败文案」这一层语义。
+ */
+export function resolveRemoteWorkspaceClosedFallback(params: {
+  event: Pick<RemoteSessionClosedEvent, "exitCode" | "signal">;
+  formatMessage: (descriptor: { id: string }) => string;
+}): string {
+  return [
+    params.formatMessage({ id: "remote.error.connectionClosed" }),
+    params.event.exitCode != null ? `exitCode=${params.event.exitCode}` : null,
+    params.event.signal ? `signal=${params.event.signal}` : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function shouldPersistRemoteWorkspaceFailure(params: {
@@ -211,6 +291,135 @@ export function collectSshReconnectGroup(params: {
   ];
 }
 
+interface WorkspaceSourceLookup {
+  workspaceHistory?: readonly SourceServerWorkspaceHistoryEntry[];
+  profiles?: readonly ConnectionProfile[];
+}
+
+/** 只属于当前 Renderer 生命周期的启动恢复状态；不持久化，也不把 failed 历史变成恢复资格。 */
+export interface RemoteWorkspaceReconnectRendererState {
+  attemptedWorkspaceKeys: Set<string>;
+  currentRendererDisconnectedSourceServerIds: Set<string>;
+  pendingTerminallyDisconnectedSourceServerIds: Set<string>;
+  observedOnlineSourceServerIds: Set<string>;
+  /** 最近一次 Directory 快照里用于设备归属反解的权威数据（history 别名 + 连接档案）。 */
+  workspaceSourceLookup: WorkspaceSourceLookup;
+}
+
+/**
+ * 按 Source 设备给启动恢复的断连 workspace 分组。
+ * Bug 原因：设备级 7 天门禁已由 Host 启动重连按 lastOnlineAt 执行；Renderer 再按工作区
+ * lastOpenedAt 过滤，只会让同一设备下部分 tab 上线、部分停留在未连接。这里只看 open
+ * membership、稳定 identity 与设备 online，不再按工作区年龄过滤。
+ * Quin 差异：远端 tab/session 仍是 legacy identity，设备归属走 identity → 历史别名 →
+ * 连接档案三级反解，解析不出或有歧义的条目保持手动入口。
+ */
+export function collectStartupRemoteWorkspaceReconnectGroups(params: {
+  sessions: RemoteWorkspaceSessionEntry[];
+  tabs: WindowTabState[];
+  attemptedWorkspaceKeys: ReadonlySet<string>;
+  onlineSourceServerIds: ReadonlySet<string>;
+  currentRendererDisconnectedSourceServerIds?: ReadonlySet<string>;
+  pendingTerminallyDisconnectedSourceServerIds?: ReadonlySet<string>;
+  manuallyOpeningWorkspaceTabId?: string;
+  workspaceHistory?: readonly SourceServerWorkspaceHistoryEntry[];
+  profiles?: readonly ConnectionProfile[];
+}): Array<{ sourceServerId: string; entries: RemoteWorkspaceSessionEntry[] }> {
+  const sourceLookup: WorkspaceSourceLookup = {
+    workspaceHistory: params.workspaceHistory,
+    profiles: params.profiles,
+  };
+  const disconnectedWorkspaceKeys = new Set(
+    params.tabs.flatMap((tab) => {
+      // 手动向导持有该 tab 的绑定意图，Source online 不能同时重复创建 attachment。
+      if (params.manuallyOpeningWorkspaceTabId && tab.id === params.manuallyOpeningWorkspaceTabId) {
+        return [];
+      }
+      if (!isWorkspaceTab(tab) || tab.remoteSessionId || tab.workspacePurpose === "conversation")
+        return [];
+      return [buildWorkspaceSessionKey(tab)];
+    }),
+  );
+  const resolveEligibleSourceServerId = (session: RemoteWorkspaceSessionEntry): string | null => {
+    if (session.workspacePurpose === "conversation") return null;
+    const workspaceKey = buildWorkspaceSessionKey(session);
+    const sourceServerId = resolveSessionEntrySourceServerId(
+      {
+        workspacePath: session.workspacePath,
+        workspaceIdentity: session.workspaceIdentity,
+        target: session.target,
+      },
+      sourceLookup,
+    );
+    const disconnectedInCurrentRenderer = Boolean(
+      sourceServerId && params.currentRendererDisconnectedSourceServerIds?.has(sourceServerId),
+    );
+    if (
+      (sourceServerId &&
+        params.pendingTerminallyDisconnectedSourceServerIds?.has(sourceServerId)) ||
+      !disconnectedWorkspaceKeys.has(workspaceKey) ||
+      (params.attemptedWorkspaceKeys.has(workspaceKey) && !disconnectedInCurrentRenderer)
+    ) {
+      return null;
+    }
+    // Bug 根因：断开会把保留工作区全部写成 failed，冷启动若再以 connected 历史准入，
+    // 会永久跳过已 online 的设备。Host online 是连接权威，历史结果不再否决挂回。
+    return sourceServerId && params.onlineSourceServerIds.has(sourceServerId)
+      ? sourceServerId
+      : null;
+  };
+  const groups = new Map<string, RemoteWorkspaceSessionEntry[]>();
+  for (const session of params.sessions) {
+    const sourceServerId = resolveEligibleSourceServerId(session);
+    if (!sourceServerId) {
+      continue;
+    }
+    const entries = groups.get(sourceServerId) ?? [];
+    entries.push(session);
+    groups.set(sourceServerId, entries);
+  }
+  return [...groups].map(([sourceServerId, entries]) => ({ sourceServerId, entries }));
+}
+
+/**
+ * 设备真正离开 online 时只清理该 Source 的去重标记，保留同一连接周期内的一次性防重语义。
+ * Bug 原因：启动恢复的去重标记过去覆盖整个 Renderer 生命周期，设备断开后仍未失效，
+ * 下一次 Source 恢复 online 时已有 workspace 会被当成「尝试过」而跳过重挂。
+ */
+export function updateStartupRemoteWorkspaceReconnectAttemptsForSourceState(params: {
+  state: {
+    state: SourceServerConnectionState;
+    sourceServerId?: string;
+  };
+  onlineSourceServerIds: ReadonlySet<string>;
+  sessions: readonly RemoteWorkspaceSessionEntry[];
+  attemptedWorkspaceKeys: Set<string>;
+  workspaceHistory?: readonly SourceServerWorkspaceHistoryEntry[];
+  profiles?: readonly ConnectionProfile[];
+}): void {
+  const sourceServerId = params.state.sourceServerId;
+  if (
+    !sourceServerId ||
+    params.state.state === "online" ||
+    params.onlineSourceServerIds.has(sourceServerId)
+  ) {
+    return;
+  }
+  for (const session of params.sessions) {
+    const sessionSourceServerId = resolveSessionEntrySourceServerId(
+      {
+        workspacePath: session.workspacePath,
+        workspaceIdentity: session.workspaceIdentity,
+        target: session.target,
+      },
+      { workspaceHistory: params.workspaceHistory, profiles: params.profiles },
+    );
+    if (sessionSourceServerId === sourceServerId) {
+      params.attemptedWorkspaceKeys.delete(buildWorkspaceSessionKey(session));
+    }
+  }
+}
+
 export async function reconnectRemoteWorkspaceGroup(params: {
   selected: RemoteWorkspaceSessionEntry;
   reconnectGroup: RemoteWorkspaceSessionEntry[];
@@ -307,6 +516,27 @@ export async function reconnectRemoteWorkspaceGroup(params: {
   ]);
   if (initiatorResult.status === "rejected" && params.options?.throwOnFailure) {
     throw initiatorResult.error;
+  }
+}
+
+/**
+ * Source 已由 Management 确认为 online；此处只恢复 logical attachments，不再用某个
+ * workspace 充当 physical Host gate。成员 live/inflight 返回 false 只结算自己，不能终止 siblings。
+ */
+export async function restoreSourceRemoteWorkspaceGroup(params: {
+  entries: RemoteWorkspaceSessionEntry[];
+  reconnectEntry: (
+    entry: RemoteWorkspaceSessionEntry,
+    options?: ReconnectRemoteWorkspaceOptions,
+  ) => Promise<boolean>;
+  options?: ReconnectRemoteWorkspaceOptions;
+}): Promise<void> {
+  for (const entry of params.entries) {
+    try {
+      await params.reconnectEntry(entry, params.options);
+    } catch (error) {
+      if (params.options?.throwOnFailure) throw error;
+    }
   }
 }
 
@@ -478,6 +708,7 @@ export async function selectRemoteWorkspaceProjectFromDialog({
   onWorkspaceActivated,
   refreshPinnedTasks,
   refreshTimelineTasks,
+  workspacePurpose = "project",
 }: {
   canUseRemoteWorkspace: boolean;
   sessionId: string;
@@ -507,6 +738,7 @@ export async function selectRemoteWorkspaceProjectFromDialog({
       remoteTarget?: Parameters<IPlatformService["connectRemote"]>[0];
       workspaceIdentity?: string;
       localWorkspacePath?: string;
+      workspacePurpose?: WorkspacePurpose;
     },
   ) => void;
   onWorkspaceActivated?: (target: { workspacePath: string; workspaceIdentity: string }) => void;
@@ -520,6 +752,12 @@ export async function selectRemoteWorkspaceProjectFromDialog({
     workspacePath: string;
     workspaceIdentity?: string;
   }) => Promise<void>;
+  /**
+   * 目标 workspace 的用途：普通项目目录是 `project`，Source Server 的会话目录是 `conversation`。
+   * 它同时决定 tab 与远程历史条目上的 purpose —— 后者是「无项目聊天」与「项目」在重启后
+   * 仍能区分的唯一事实，必须在第一次落库时就写对。
+   */
+  workspacePurpose?: WorkspacePurpose;
 }): Promise<void> {
   if (!canUseRemoteWorkspace) {
     throw new Error("Remote workspace is disabled in this mode");
@@ -549,6 +787,16 @@ export async function selectRemoteWorkspaceProjectFromDialog({
     existingWorkspaceTab?.remoteSessionId &&
     activateTabByPath(canonicalPath, { workspaceIdentity })
   ) {
+    // 同一目录可能先以「项目」打开过；会话入口要求的是 conversation tab，
+    // 此时追加一个 conversation tab，而不是把已有项目 tab 改写成会话 tab。
+    if (workspacePurpose === "conversation" && existingWorkspaceTab.workspacePurpose !== "conversation") {
+      addTab(canonicalPath, {
+        remoteSessionId: existingWorkspaceTab.remoteSessionId,
+        remoteTarget: stripRemoteTargetSecrets(remoteTarget),
+        workspaceIdentity,
+        workspacePurpose: "conversation",
+      });
+    }
     onWorkspaceActivated?.({ workspacePath: canonicalPath, workspaceIdentity });
     await handleCancelRemoteProject(sessionId);
     return;
@@ -584,6 +832,9 @@ export async function selectRemoteWorkspaceProjectFromDialog({
       localWorkspacePath,
       workspaceIdentity,
       target: remoteTarget,
+      // 只有会话目录需要显式 purpose；项目目录沿用既有的「缺省即 project」语义，
+      // 不改变已落库条目的形状。
+      ...(workspacePurpose === "conversation" ? { workspacePurpose } : {}),
       lastConnectionStatus: "connected",
       touchOpenedAt: true,
     }),
@@ -596,6 +847,7 @@ export async function selectRemoteWorkspaceProjectFromDialog({
     remoteTarget: stripRemoteTargetSecrets(remoteTarget),
     workspaceIdentity,
     localWorkspacePath,
+    ...(workspacePurpose === "conversation" ? { workspacePurpose } : {}),
   });
   // startDraft 之前在调用方等待 pinned/timeline 刷新结束后才执行，
   // tab 已切到远端但草稿 owner 仍是旧状态，形成可见的空白中间帧。
@@ -615,6 +867,100 @@ export async function selectRemoteWorkspaceProjectFromDialog({
   ]);
 }
 
+/**
+ * 打开 Source Server 的「无项目会话」workspace。
+ *
+ * 上游把它降级成死路（controller 的 `open-conversation` 分支直接拒绝），Quin 按产品要求
+ * 把链路补齐：会话目录由 `fileService.ensureConversationWorkspace()` 生成，连接与绑定复用它已有的
+ * `connectRemoteWorkspaceTarget` / `waitForRemoteWorkspaceSessionReady`，最后交给选目录流程并以
+ * `conversation` purpose 落库——否则重启后这条 workspace 会被当成普通项目。
+ *
+ * 失败回收只在「本次函数自己新建的 session」上发生：已绑定的 project/conversation session
+ * 属于调用方，不能连带销毁。
+ */
+export async function openRemoteConversationWorkspace(params: {
+  sessionId: string;
+  sourceServerId?: string;
+  getRemoteWorkspaceSession: (sessionId: string) => RemoteWorkspaceSession | null;
+  getSettings: () => Promise<
+    Pick<AppSettings, "sourceServerWorkspaceHistory" | "connectionProfiles">
+  >;
+  loadCredential: IServiceAccessor["credentialService"]["load"];
+  connectRemoteWorkspaceTarget: (
+    target: Parameters<IPlatformService["connectRemote"]>[0],
+  ) => Promise<string>;
+  waitForRemoteWorkspaceSessionReady: (sessionId: string) => Promise<void>;
+  ensureConversationWorkspace: () => Promise<{ path: string }>;
+  selectRemoteWorkspace: (sessionId: string, workspacePath: string) => Promise<void>;
+  disposeRemoteWorkspaceSession: (sessionId: string) => Promise<void>;
+}): Promise<void> {
+  const initialSession = params.getRemoteWorkspaceSession(params.sessionId);
+  let conversationSessionId = params.sessionId;
+  let remoteSession = initialSession;
+  let resolvedSourceServerId = params.sourceServerId ?? remoteSession?.sourceServerId;
+  let ownedConversationSessionId: string | undefined;
+
+  try {
+    // 已经绑定过某个 workspace 的 session 不能直接改造成会话目录（cwd 会被换掉，原 workspace
+    // 的 provider 与 tab 都还在用它）。上游按 session 上的 `workspacePurpose` 判断；
+    // Quin 的 RemoteWorkspaceSession 没有这个字段，退而用「已绑定 identity」作为同一个事实，
+    // 并按历史 profile 新建一条只服务本次会话的 connection。
+    if (remoteSession?.workspaceIdentity) {
+      const settings = await params.getSettings();
+      const history = (settings.sourceServerWorkspaceHistory ?? []).find(
+        (entry) => entry.workspaceIdentity === remoteSession?.workspaceIdentity,
+      );
+      const profile = history?.profileId
+        ? settings.connectionProfiles?.find(
+            (candidate) => candidate.profileId === history.profileId,
+          )
+        : undefined;
+      if (!profile) {
+        throw new Error("Remote project connection profile is unavailable");
+      }
+      const target = buildRemoteTargetFromProfile(profile);
+      const credentials = await loadConnectionProfileCredentials({
+        profile,
+        loadCredential: params.loadCredential,
+      });
+      const targetWithCredentials =
+        target.kind === "ssh" && credentials
+          ? {
+              ...target,
+              ...(credentials.password ? { password: credentials.password } : {}),
+              ...(credentials.privateKeyPassphrase
+                ? { privateKeyPassphrase: credentials.privateKeyPassphrase }
+                : {}),
+            }
+          : target;
+      conversationSessionId = await params.connectRemoteWorkspaceTarget(targetWithCredentials);
+      ownedConversationSessionId = conversationSessionId;
+      await params.waitForRemoteWorkspaceSessionReady(conversationSessionId);
+      remoteSession = params.getRemoteWorkspaceSession(conversationSessionId);
+      resolvedSourceServerId = resolvedSourceServerId ?? profile.sourceServerId;
+    }
+    if (!resolvedSourceServerId) {
+      throw new Error("Remote conversation requires an identified Source Server");
+    }
+    const conversation = await params.ensureConversationWorkspace();
+    await params.selectRemoteWorkspace(conversationSessionId, conversation.path);
+    // 已交给 tab，所有权转出，不再回收。
+    ownedConversationSessionId = undefined;
+  } catch (error) {
+    if (ownedConversationSessionId) {
+      await params
+        .disposeRemoteWorkspaceSession(ownedConversationSessionId)
+        .catch((disposeError) => {
+          logger.warn("[Root] 回收失败的远程 conversation session 失败", {
+            sessionId: ownedConversationSessionId,
+            error: disposeError,
+          });
+        });
+    }
+    throw error;
+  }
+}
+
 export function useRemoteWorkspaceHistory({
   intl,
   services,
@@ -628,6 +974,7 @@ export function useRemoteWorkspaceHistory({
   activateTabByPath,
   addTab,
   onWorkspaceActivated,
+  manuallyOpeningWorkspaceTabId,
 }: {
   intl: ReturnType<typeof import("@/i18n/IntlProvider.js").useQuinIntl>["intl"];
   services: IServiceAccessor;
@@ -650,6 +997,8 @@ export function useRemoteWorkspaceHistory({
     },
   ) => void;
   onWorkspaceActivated?: (target: { workspacePath: string; workspaceIdentity: string }) => void;
+  /** 手动向导正在重连的 tab：Source online 时不能对同一 tab 重复创建 attachment。 */
+  manuallyOpeningWorkspaceTabId?: string;
 }) {
   const showRemoteConnectionEntry = useRemoteConnectionEntryVisibility();
   const canUseRemoteWorkspace = allowRemoteWorkspace && showRemoteConnectionEntry;
@@ -666,12 +1015,21 @@ export function useRemoteWorkspaceHistory({
   const pendingConnectionTargetsBySessionIdRef = useRef<
     Map<string, Parameters<IPlatformService["connectRemote"]>[0]>
   >(new Map());
-  // 上一个版本这里有一个启动重连尝试用的 useRef。
-  // 移除自动重连逻辑后，Vite Fast Refresh 会复用旧 fiber 的 hook slot，
-  // 导致下一层 useReconnectingRemoteWorkspaceLogs 里的 useState 落到旧 useRef slot 上并触发 React "Should have a queue"。
-  // 保留一个空 ref 只用于稳定热更新中的 hook 顺序，不恢复任何启动重连行为。
-  const remoteStartupReconnectRefreshCompatibilityRef = useRef<null>(null);
-  void remoteStartupReconnectRefreshCompatibilityRef;
+  const manuallyOpeningWorkspaceTabIdRef = useRef(manuallyOpeningWorkspaceTabId);
+  manuallyOpeningWorkspaceTabIdRef.current = manuallyOpeningWorkspaceTabId;
+  // 复用历史 ref hook slot，避免新增 useRef 破坏 Fast Refresh 的 Hook 顺序；
+  // 这里扩出的启动恢复状态只属于当前 Renderer 生命周期，不把 failed 历史持久化成自动恢复资格。
+  const remoteStartupReconnectRefreshCompatibilityRef = useRef<RemoteWorkspaceReconnectRendererState>(
+    {
+      attemptedWorkspaceKeys: new Set<string>(),
+      currentRendererDisconnectedSourceServerIds: new Set<string>(),
+      pendingTerminallyDisconnectedSourceServerIds: new Set<string>(),
+      observedOnlineSourceServerIds: new Set<string>(),
+      workspaceSourceLookup: {},
+    },
+  );
+  const remoteWorkspaceReconnectRendererState =
+    remoteStartupReconnectRefreshCompatibilityRef.current;
   const {
     logsByWorkspaceKey: reconnectingRemoteWorkspaceLogsByWorkspaceKey,
     resetLogsForWorkspaceKey,
@@ -821,12 +1179,13 @@ export function useRemoteWorkspaceHistory({
     async ({ sessionId, workspacePath, workspaceIdentity }) => {
       // bind 会换代同一 remoteSessionId 的 renderer attachment；
       // 复用 bindRemoteWorkspaceContextAndGetSession 等 ready ACK 后再返回，之后按 sessionId 读取的才是新代 services。
-      await bindRemoteWorkspaceContextAndGetSession({
+      const { scope } = await bindRemoteWorkspaceContextAndGetSession({
         platform,
         sessionId,
         workspacePath,
         workspaceIdentity,
       });
+      return scope;
     },
     [platform],
   );
@@ -866,6 +1225,8 @@ export function useRemoteWorkspaceHistory({
           activateTabByPath,
           setReconnectingRemoteWorkspaceKeys,
           loadCredential: services.credentialService.load,
+          // 重连要按最新连接档案重取地址与凭据；启动自动恢复与手动重连共用这条路径。
+          getSettings: services.settingService.get,
           connectRemoteWorkspaceTarget,
           resolveRemoteWorkspaceCanonicalPath,
           disposeRemoteWorkspaceSession: handleCancelRemoteProject,
@@ -910,6 +1271,7 @@ export function useRemoteWorkspaceHistory({
       resolveRemoteWorkspaceCanonicalPath,
       resetLogsForWorkspaceKey,
       services.credentialService,
+      services.settingService,
       tabStoreApi,
     ],
   );
@@ -935,13 +1297,219 @@ export function useRemoteWorkspaceHistory({
   );
 
   useEffect(() => {
-    // 这里原来是启动自动重连 effect。
-    // 删除 effect 本身会让 Fast Refresh 中已挂载的 RootInner 后续 hook 全部前移，
-    // 旧 effect slot 被 useCallback 复用后容易触发 React hook 队列错位。
-    // 这个空 effect 只保留 hook slot；启动恢复仍只产生断开态 tab，不会发起远程连接。
-    const preserveRemoteStartupReconnectEffectSlot = true;
-    void preserveRemoteStartupReconnectEffectSlot;
-  }, []);
+    const sourceManagement = services.sourceServerManagementService;
+    if (!canUseRemoteWorkspace || remoteWorkspaceSessions.length === 0 || !sourceManagement) {
+      return;
+    }
+    let disposed = false;
+    let observedManagementGeneration = 0;
+    const sourceStateByProfileId = new Map<
+      string,
+      SourceServerManagementSnapshot["states"][number]
+    >();
+    // 设备归属反解要读最后一份 Directory 快照；managed 状态事件本身不带 history/profiles。
+    // 放在 ref 状态里，关闭事件处理也能拿到同一份权威数据。
+    const sourceLookup = (): WorkspaceSourceLookup =>
+      remoteWorkspaceReconnectRendererState.workspaceSourceLookup;
+    const collectOnlineSourceServerIds = () =>
+      new Set(
+        [...sourceStateByProfileId.values()].flatMap((state) =>
+          state.state === "online" && state.sourceServerId ? [state.sourceServerId] : [],
+        ),
+      );
+    const updateObservedSourceAvailability = () => {
+      const onlineSourceServerIds = collectOnlineSourceServerIds();
+      const reconnectState = remoteWorkspaceReconnectRendererState;
+      reconnectState.observedOnlineSourceServerIds = onlineSourceServerIds;
+      for (const sourceServerId of reconnectState.pendingTerminallyDisconnectedSourceServerIds) {
+        if (onlineSourceServerIds.has(sourceServerId)) continue;
+        reconnectState.pendingTerminallyDisconnectedSourceServerIds.delete(sourceServerId);
+        reconnectState.currentRendererDisconnectedSourceServerIds.add(sourceServerId);
+      }
+    };
+    const applyDirectoryWorkspaceIdentityProjection = (settings: {
+      sourceServerWorkspaceHistory: SourceServerWorkspaceHistoryEntry[];
+      connectionProfiles: ConnectionProfile[];
+      remoteConversationWorkspaceBySourceServerId?: AppSettings["remoteConversationWorkspaceBySourceServerId"];
+    }) => {
+      const projection = projectRemoteWorkspaceSessionIdentityAliases(
+        remoteWorkspaceSessionsRef.current,
+        settings,
+      );
+      if (projection.identityRekeys.length === 0) return;
+
+      // 修复原因：同一 Renderer 生命周期内完成首次识别/版本升级后，Directory 已把 history
+      // 改成 stable identity，但内存 session/tab 仍停在 legacy route identity，online 恢复门禁
+      // 因此无法归属 Source。必须在重连判定前先原地重投影控制端状态。
+      remoteWorkspaceSessionsRef.current = projection.remoteSessions;
+      setRemoteWorkspaceSessions(projection.remoteSessions);
+      for (const rekey of projection.identityRekeys) {
+        // 只做 identity 原地替换：保留 remoteSessionId，已 ready 的 project attachment 不会因此断开。
+        tabStoreApi.setState((state) => ({
+          tabs: state.tabs.map((tab) =>
+            isWorkspaceTab(tab) &&
+            tab.workspacePath === rekey.workspacePath &&
+            tab.workspaceIdentity === rekey.previousWorkspaceIdentity
+              ? { ...tab, workspaceIdentity: rekey.workspaceIdentity }
+              : tab,
+          ),
+        }));
+      }
+    };
+    const attemptReconnect = () => {
+      const attemptedWorkspaceKeys = remoteWorkspaceReconnectRendererState.attemptedWorkspaceKeys;
+      const groups = collectStartupRemoteWorkspaceReconnectGroups({
+        manuallyOpeningWorkspaceTabId: manuallyOpeningWorkspaceTabIdRef.current,
+        sessions: remoteWorkspaceSessionsRef.current,
+        tabs: tabStoreApi.getState().tabs,
+        attemptedWorkspaceKeys,
+        onlineSourceServerIds: collectOnlineSourceServerIds(),
+        currentRendererDisconnectedSourceServerIds:
+          remoteWorkspaceReconnectRendererState.currentRendererDisconnectedSourceServerIds,
+        pendingTerminallyDisconnectedSourceServerIds:
+          remoteWorkspaceReconnectRendererState.pendingTerminallyDisconnectedSourceServerIds,
+        ...sourceLookup(),
+      });
+      if (groups.length === 0) return;
+      for (const group of groups) {
+        remoteWorkspaceReconnectRendererState.currentRendererDisconnectedSourceServerIds.delete(
+          group.sourceServerId,
+        );
+        for (const entry of group.entries) {
+          attemptedWorkspaceKeys.add(buildWorkspaceSessionKey(entry));
+        }
+      }
+
+      // 修复原因：Host 冷启动只恢复 physical Source，Renderer 若沿用「全部断连占位」旧语义，
+      // online Source 下的 workspace 永远拿不到新的 remoteSessionId。这里按 Source 并发、组内
+      // 串行恢复 logical attachments；physical Source 已 online，不再让某个 workspace 充当 Host gate。
+      void Promise.all(
+        groups.map(async (group) => {
+          const groupWorkspaceKeys = new Set(
+            group.entries.map((entry) => buildWorkspaceSessionKey(entry)),
+          );
+          await restoreSourceRemoteWorkspaceGroup({
+            entries: remoteWorkspaceSessionsRef.current.filter((entry) =>
+              groupWorkspaceKeys.has(buildWorkspaceSessionKey(entry)),
+            ),
+            reconnectEntry: runReconnectRemoteWorkspaceEntry,
+            options: {
+              activateWorkspaceAfterReconnect: false,
+              showErrorToast: false,
+            },
+          });
+        }),
+      );
+    };
+
+    let refreshInFlight: Promise<void> | null = null;
+    let refreshQueued = false;
+    let refreshQueuedReconnect = false;
+    const refreshSnapshot = (shouldAttemptReconnect: boolean) => {
+      if (refreshInFlight) {
+        refreshQueued = true;
+        refreshQueuedReconnect ||= shouldAttemptReconnect;
+        return;
+      }
+      refreshInFlight = sourceManagement
+        .getSnapshot()
+        .then(async (snapshot) => {
+          if (disposed || snapshot.generation < observedManagementGeneration) return;
+          observedManagementGeneration = snapshot.generation;
+          remoteWorkspaceReconnectRendererState.workspaceSourceLookup = {
+            workspaceHistory: snapshot.workspaceHistory,
+            profiles: snapshot.profiles,
+          };
+          let settings: Pick<AppSettings, "remoteConversationWorkspaceBySourceServerId"> = {};
+          try {
+            settings = await services.settingService.get();
+          } catch (error) {
+            // alias 读取失败不能阻断 Source 状态刷新；没有 map 时继续保持 fail-closed 行为。
+            logger.warn("[Root] 读取 conversation workspace alias 失败", {
+              error: error instanceof Error ? error.message : String(error),
+            });
+          }
+          // 读取设置期间订阅可能已被清理；已 dispose 的订阅不能继续提交旧投影/恢复候选。
+          if (disposed) return;
+          applyDirectoryWorkspaceIdentityProjection({
+            sourceServerWorkspaceHistory: snapshot.workspaceHistory,
+            connectionProfiles: snapshot.profiles,
+            remoteConversationWorkspaceBySourceServerId:
+              settings.remoteConversationWorkspaceBySourceServerId,
+          });
+          sourceStateByProfileId.clear();
+          for (const state of snapshot.states) sourceStateByProfileId.set(state.profileId, state);
+          updateObservedSourceAvailability();
+          if (shouldAttemptReconnect) attemptReconnect();
+        })
+        .catch((error) => {
+          if (!disposed) {
+            logger.warn("[Root] 读取 Source 启动恢复状态失败", {
+              error: error instanceof Error ? error.message : String(error),
+            });
+          }
+        })
+        .finally(() => {
+          refreshInFlight = null;
+          if (!disposed && refreshQueued) {
+            const queuedReconnect = refreshQueuedReconnect;
+            refreshQueued = false;
+            refreshQueuedReconnect = false;
+            refreshSnapshot(queuedReconnect);
+          }
+        });
+    };
+
+    // 修复原因：Renderer 过去在 Host 的启动连接批次仍进行时就主动 connectProfile，
+    // 既把「Host 只试一次」扩成第二条恢复入口，也会 join 同一超时批次后制造迟到连接。
+    // logical workspace 只消费 Host 权威 online 状态；failed/offline 保持手动入口。
+    const managementSubscription = sourceManagement.onDidChangeState((delta) => {
+      if (disposed || delta.generation < observedManagementGeneration) return;
+      observedManagementGeneration = delta.generation;
+      sourceStateByProfileId.set(delta.state.profileId, delta.state);
+      updateObservedSourceAvailability();
+      // 修复原因：主动断开会先发布 retrying/offline；这些状态不是启动恢复信号，
+      // 只有 Source 真正进入 online 才允许重算历史 workspace 候选。
+      if (shouldAttemptStartupReconnectForSourceState(delta.state.state)) {
+        attemptReconnect();
+      }
+      updateStartupRemoteWorkspaceReconnectAttemptsForSourceState({
+        state: delta.state,
+        onlineSourceServerIds: collectOnlineSourceServerIds(),
+        sessions: remoteWorkspaceSessionsRef.current,
+        attemptedWorkspaceKeys: remoteWorkspaceReconnectRendererState.attemptedWorkspaceKeys,
+        ...sourceLookup(),
+      });
+    });
+    const directorySubscription = sourceManagement.onDidChangeDirectory?.(() => {
+      // Directory 变更只刷新权威投影，不触发自动重连；重命名/删线路/打开项目不是连接信号。
+      refreshSnapshot(false);
+    });
+    refreshSnapshot(true);
+    // Desktop active-first 会在首帧后才补齐 inactive tabs；订阅 tabs 才能在 A/B 真正进入
+    // TabStore 后重算一次候选。attempted 集合阻止其它 tab 变化重复连接已处理项，
+    // 同时允许迟到的同 Source sibling 补上 logical session。
+    const tabSubscription = tabStoreApi.subscribe((state, previousState) => {
+      if (
+        shouldAttemptStartupReconnectForTabChange(state.tabs, previousState.tabs, sourceLookup())
+      ) {
+        attemptReconnect();
+      }
+    });
+    return () => {
+      disposed = true;
+      managementSubscription.dispose();
+      directorySubscription?.dispose();
+      tabSubscription();
+    };
+  }, [
+    canUseRemoteWorkspace,
+    remoteWorkspaceSessions,
+    runReconnectRemoteWorkspaceEntry,
+    services.settingService,
+    services.sourceServerManagementService,
+    tabStoreApi,
+  ]);
 
   const restorePersistedSession = useCallback(
     async (settings: AppSettings) => {
@@ -958,10 +1526,10 @@ export function useRemoteWorkspaceHistory({
           logger.warn("[Root] 恢复阶段解析 conversation workspace 失败", { error });
         }
       }
-      // 启动恢复远程 workspace 时只还原任务列表里的断开态 tab。
-      // 之前这里之后还有后台 effect 会自动发起 SSH/WSL/Docker 重连，用户只是打开应用查看任务列表也会触发远端连接和 runtime 上传。
-      // 现在把重连入口收口到用户点击“重连”或从远程历史主动打开，避免启动阶段产生隐藏副作用。
-      // Web 普通模式还会把 allowRemoteWorkspaceRestore 置为 false：保留 setting 里的远程快照，但不恢复 tab/不展示入口。
+      // 启动恢复先把历史还原成断连 tab；上方自动恢复 effect 只消费 Source 已 online 的
+      // remote:server stable history（legacy/歧义历史仍保持手动入口）。
+      // Web 普通模式继续把 allowRemoteWorkspaceRestore 置为 false：保留 setting 里的远程快照，
+      // 但不恢复 tab/不展示入口，因此也不会创建远端 runtime。
       const workspaceRestore = restorePersistedRemoteWorkspaceSessions({
         settings,
         tabStoreApi,
@@ -990,13 +1558,19 @@ export function useRemoteWorkspaceHistory({
   );
 
   const handleSelectRemoteProject = useCallback(
-    async (sessionId: string, path: string, localWorkspacePath?: string) => {
+    async (
+      sessionId: string,
+      path: string,
+      localWorkspacePath?: string,
+      workspacePurpose: WorkspacePurpose = "project",
+    ) => {
       try {
         await selectRemoteWorkspaceProjectFromDialog({
           canUseRemoteWorkspace,
           sessionId,
           path,
           localWorkspacePath,
+          workspacePurpose,
           loadingMessage: intl.formatMessage({ id: "common.loading" }),
           getRemoteWorkspaceSession,
           connectionTarget: pendingConnectionTargetsBySessionIdRef.current.get(sessionId),
@@ -1142,13 +1716,10 @@ export function useRemoteWorkspaceHistory({
       const matchedWorkspaceKeys = [
         ...new Set(matchedTabs.map((tab) => buildWorkspaceSessionKey(tab))),
       ];
-      const reason = [
-        "远程连接已断开",
-        event.exitCode != null ? `exitCode=${event.exitCode}` : null,
-        event.signal ? `signal=${event.signal}` : null,
-      ]
-        .filter(Boolean)
-        .join(" ");
+      const reason = resolveRemoteWorkspaceClosedFallback({
+        event,
+        formatMessage: (descriptor) => intl.formatMessage(descriptor),
+      });
       const quinSessionStore = useQuinSessionStore.getState();
       const failedTaskCount = markRemoteWorkspaceRunningTasksFailed({
         tabs: matchedTabs,
@@ -1172,6 +1743,33 @@ export function useRemoteWorkspaceHistory({
         );
         if (!sessionEntry) {
           continue;
+        }
+
+        // 修复原因：terminal close 可能先于 Source offline 到达，旧 online 快照不能立即撤销断开。
+        // 先等权威 Source 离开 online，下一次 online 才允许重置该 Source 的尝试记录并重新挂回；
+        // 否则启动自动恢复对每个 workspace 只成功一次，用户修好设备后再上线也不会自动恢复。
+        const closedSourceServerId = resolveSessionEntrySourceServerId(
+          {
+            workspacePath: sessionEntry.workspacePath,
+            workspaceIdentity: sessionEntry.workspaceIdentity,
+            target: sessionEntry.target,
+          },
+          remoteWorkspaceReconnectRendererState.workspaceSourceLookup,
+        );
+        if (closedSourceServerId) {
+          if (
+            remoteWorkspaceReconnectRendererState.observedOnlineSourceServerIds.has(
+              closedSourceServerId,
+            )
+          ) {
+            remoteWorkspaceReconnectRendererState.pendingTerminallyDisconnectedSourceServerIds.add(
+              closedSourceServerId,
+            );
+          } else {
+            remoteWorkspaceReconnectRendererState.currentRendererDisconnectedSourceServerIds.add(
+              closedSourceServerId,
+            );
+          }
         }
 
         const pendingReconnectRequestId = pendingReconnectRequestIdsRef.current.get(workspaceKey);
@@ -1202,13 +1800,15 @@ export function useRemoteWorkspaceHistory({
               privateKeyPassphrase: null,
             }),
             lastConnectionStatus: "failed",
-            lastConnectionError: reason,
+            // 修复原因：无错误的主动关闭是中性离线，不能写成未知连接失败。
+            // 否则下次启动会把「连接已断开」挂在本来只是正常收工的项目上，阻断原地重连判定。
+            lastConnectionError: isRemoteWorkspaceCloseFailure(event) ? reason : "",
             touchOpenedAt: false,
           }),
         );
       }
     },
-    [commitRemoteWorkspaceSessionMutation, tabStoreApi],
+    [commitRemoteWorkspaceSessionMutation, intl, tabStoreApi],
   );
 
   const handleBotRemoteWorkspaceReconnected = useCallback(
@@ -1372,6 +1972,95 @@ export function useRemoteWorkspaceHistory({
     [remoteWorkspaceSessions],
   );
 
+  /** 打开 Source Server 的「无项目会话」workspace（见模块级 openRemoteConversationWorkspace）。 */
+  const openRemoteConversation = useCallback(
+    async (sessionId: string, sourceServerId?: string) => {
+      if (!canUseRemoteWorkspace) {
+        throw new Error("Remote workspace is disabled in this mode");
+      }
+      await openRemoteConversationWorkspace({
+        sessionId,
+        ...(sourceServerId ? { sourceServerId } : {}),
+        getRemoteWorkspaceSession,
+        getSettings: () => services.settingService.get(),
+        loadCredential: services.credentialService.load,
+        connectRemoteWorkspaceTarget,
+        waitForRemoteWorkspaceSessionReady,
+        ensureConversationWorkspace: () => services.fileService.ensureConversationWorkspace(),
+        selectRemoteWorkspace: (targetSessionId, workspacePath) =>
+          handleSelectRemoteProject(targetSessionId, workspacePath, undefined, "conversation"),
+        disposeRemoteWorkspaceSession: handleCancelRemoteProject,
+      });
+    },
+    [
+      canUseRemoteWorkspace,
+      connectRemoteWorkspaceTarget,
+      handleCancelRemoteProject,
+      handleSelectRemoteProject,
+      services.credentialService,
+      services.fileService,
+      services.settingService,
+      waitForRemoteWorkspaceSessionReady,
+    ],
+  );
+
+  // 意图分派层：横幅重连、侧栏入口、设备管理都走同一份 dispatch，
+  // `open-conversation` 分支按上游保持显式拒绝（见 remoteWorkspaceController.ts）。
+  const remoteWorkspaceController = useMemo<RemoteWorkspaceController>(
+    () =>
+      createRemoteWorkspaceController({
+        connectDevice: async () => {
+          // Quin 没有「打开连接向导」的回调入参（Root 直接把向导挂在侧栏入口上）。
+          throw new Error("Remote connection dialog is unavailable");
+        },
+        disconnectDevice: async (sourceServerId) => {
+          const management = services.sourceServerManagementService;
+          if (!management) {
+            throw new Error("Source Server management is unavailable");
+          }
+          await management.disconnectSource(sourceServerId);
+        },
+        openConversation: async ({ sourceServerId, remoteSessionId }) => {
+          if (!remoteSessionId) {
+            throw new Error("Remote conversation intent requires an attached session");
+          }
+          await openRemoteConversation(remoteSessionId, sourceServerId);
+        },
+        openProject: async ({ remoteSessionId, path, localWorkspacePath }) => {
+          if (!remoteSessionId) {
+            throw new Error("Remote project requires an attached session");
+          }
+          await handleSelectRemoteProject(remoteSessionId, path, localWorkspacePath, "project");
+        },
+        reconnectWorkspace: async (workspaceKey, options) => {
+          await handleReconnectRemoteWorkspace(workspaceKey, options);
+        },
+        closeWorkspace: async (workspaceKey) => {
+          await handleRemoteWorkspaceTabsClosed([workspaceKey]);
+        },
+      }),
+    [
+      handleReconnectRemoteWorkspace,
+      handleRemoteWorkspaceTabsClosed,
+      handleSelectRemoteProject,
+      openRemoteConversation,
+      services.sourceServerManagementService,
+    ],
+  );
+
+  /** 会话入口：按上游形状经 dispatch 走，当前会命中显式拒绝（会话必须现建项目 workspace）。 */
+  const handleOpenRemoteConversation = useCallback(
+    async (sessionId: string, sourceServerId?: string) => {
+      await remoteWorkspaceController.dispatch({
+        type: "open-conversation",
+        sourceServerId:
+          sourceServerId ?? getRemoteWorkspaceSession(sessionId)?.sourceServerId ?? "",
+        remoteSessionId: sessionId,
+      });
+    },
+    [remoteWorkspaceController],
+  );
+
   return {
     remoteWorkspaceSessions,
     reconnectingRemoteWorkspaceKeys,
@@ -1381,9 +2070,12 @@ export function useRemoteWorkspaceHistory({
     restorePersistedSession,
     handleCancelRemoteProject,
     handleSelectRemoteProject,
+    handleOpenRemoteConversation,
     handleConnectRemote,
     handleReconnectRemoteWorkspace,
     handleOpenRemoteWorkspaceFromHistory,
     handleRemoteWorkspaceTabsClosed,
+    openRemoteConversation,
+    remoteWorkspaceController,
   };
 }

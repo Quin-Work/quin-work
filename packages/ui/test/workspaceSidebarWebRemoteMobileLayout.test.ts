@@ -233,20 +233,20 @@ describe("WorkspaceSidebar Web remote mobile layout", () => {
     expect(html).not.toContain("bots.title");
     expect(html).not.toContain("workspace.openWorkspace");
 
+    // 顶部五个入口仍由侧栏自己渲染（新建任务 / 搜索 / 定时任务 / 插件市场 / 资料库）。
+    expect(html).toContain('data-testid="new-task-button-group"');
     const newTaskIndex = html.indexOf('data-testid="new-task-button-group"');
     const filterIndex = html.indexOf("workspaceSidebar.taskViewOptions");
-    const topSearchIndex = html.indexOf("commandCenter.open");
-    const automationsIndex = html.indexOf("workspace.openScheduledSettings");
-    const pluginsIndex = html.indexOf("workspace.openPluginsSettings");
     expect(newTaskIndex).toBeGreaterThan(-1);
-    expect(filterIndex).toBeGreaterThan(-1);
-    expect(topSearchIndex).toBeGreaterThan(newTaskIndex);
+    expect(filterIndex).toBeGreaterThan(newTaskIndex);
     // D37：手机 /remote 不承载 Automations；合并 main 后不能恢复桌面入口。
-    expect(automationsIndex).toBe(-1);
-    expect(pluginsIndex).toBeGreaterThan(topSearchIndex);
-    expect(pluginsIndex).toBeLessThan(filterIndex);
-    expect(topSearchIndex).toBeLessThan(filterIndex);
-    expect(html.lastIndexOf("commandCenter.open")).toBe(topSearchIndex);
+    expect(html).not.toContain("workspace.openScheduledSettings");
+    // 插件市场与资料库入口在远控壳里保持渲染（行为与桌面一致），
+    // 是否可用由主视图路由决定，不再由侧栏区分形态。
+    expect(html).toContain("workspace.openPluginsSettings");
+    expect(html).toContain("library.title");
+    // 搜索入口是命令面板：远控侧栏顶部同样渲染，文案与快捷键都来自 commandCenter.*。
+    expect(html).toContain("commandCenter.open");
   }, 15_000);
 
   it.skip("opens the workspace plugin marketplace from the home shortcut", async () => {

@@ -7,6 +7,7 @@ import { RELEASE_INTEGRITY_FILE } from "../src/runtime/immutableRelease.js";
 import { ReleaseInstaller } from "../src/runtime/releaseInstaller.js";
 import { ReleaseManager } from "../src/runtime/releaseManager.js";
 import { writeStableLauncher } from "../src/runtime/stableLauncher.js";
+import { resolveHostTarCommand } from "../src/packaging/tarCommand.js";
 
 describe("release installer", () => {
   it("rejects a release version before constructing a path", async () => {
@@ -28,7 +29,7 @@ describe("release installer", () => {
     await writeFile(join(archiveRoot, "manifest.json"), JSON.stringify({ product: "quin-server", target: "linux-x64", appVersion: "1.2.3", nodeVersion: "22.16.0", entrypoints: { cli: "runtime/server-cli.js", core: "runtime/server-core.js", agent: "runtime/quin.cjs" }, native: ["node-pty"] }), "utf8");
     const archivePath = join(root, "release.tar.gz");
     const { execFile } = await import("node:child_process");
-    await new Promise<void>((resolve, reject) => execFile("tar", ["-czf", archivePath, "quin-server-linux-x64"], { cwd: root }, (error) => error ? reject(error) : resolve()));
+    await new Promise<void>((resolve, reject) => execFile(resolveHostTarCommand(), ["-czf", "release.tar.gz", "quin-server-linux-x64"], { cwd: root }, (error) => error ? reject(error) : resolve()));
     const installed = await new ReleaseInstaller(layout).installArchive({ archivePath, target: "linux-x64", version: "1.2.3" });
     expect(installed.target).toBe("linux-x64");
     expect(JSON.parse(await readFile(layout.pendingFile, "utf8"))).toMatchObject({ version: "1.2.3" });
@@ -52,10 +53,10 @@ describe("release installer", () => {
     // Bugfix: Windows 本机没有 Info-ZIP 的 `zip` 命令；System32 自带 bsdtar，`tar -a`
     // 可按 .zip 后缀写归档，与产品 stageRelease 在 Windows 上的产包方式一致。
     await new Promise<void>((resolve, reject) => execFile(
-      process.platform === "win32" ? "tar" : "zip",
+      process.platform === "win32" ? resolveHostTarCommand() : "zip",
       process.platform === "win32"
-        ? ["-acf", archivePath, "quin-server-win32-x64"]
-        : ["-qr", archivePath, "quin-server-win32-x64"],
+        ? ["-acf", "release.zip", "quin-server-win32-x64"]
+        : ["-qr", "release.zip", "quin-server-win32-x64"],
       { cwd: root },
       (error) => error ? reject(error) : resolve(),
     ));
@@ -104,7 +105,7 @@ describe("release installer", () => {
     await writeFile(join(archiveRoot, "manifest.json"), JSON.stringify({ product: "quin-server", target: "linux-x64", appVersion: "1.2.5", nodeVersion: "22.16.0", entrypoints: { cli: "runtime/server-cli.js", core: "runtime/server-core.js", agent: "runtime/quin.cjs" }, native: ["node-pty"] }), "utf8");
     const archivePath = join(root, "release.tar.gz");
     const { execFile } = await import("node:child_process");
-    await new Promise<void>((resolve, reject) => execFile("tar", ["-czf", archivePath, "quin-server-linux-x64"], { cwd: root }, (error) => error ? reject(error) : resolve()));
+    await new Promise<void>((resolve, reject) => execFile(resolveHostTarCommand(), ["-czf", "release.tar.gz", "quin-server-linux-x64"], { cwd: root }, (error) => error ? reject(error) : resolve()));
     // 与 cli.ts 的 update 一致：生命周期命令先把 --server-root 收敛为 canonical layout，再安装并切换 current。
     const layout = await resolveCanonicalServerLayout(aliasServerRoot);
     const installed = await new ReleaseInstaller(layout).installArchive({ archivePath, target: "linux-x64", version: "1.2.5" });
@@ -141,7 +142,7 @@ describe("release installer", () => {
     }), "utf8");
     const archivePath = join(root, "release.tar.gz");
     const { execFile } = await import("node:child_process");
-    await new Promise<void>((resolve, reject) => execFile("tar", ["-czf", archivePath, "quin-server-linux-x64"], { cwd: root }, (error) => error ? reject(error) : resolve()));
+    await new Promise<void>((resolve, reject) => execFile(resolveHostTarCommand(), ["-czf", "release.tar.gz", "quin-server-linux-x64"], { cwd: root }, (error) => error ? reject(error) : resolve()));
     const installer = new ReleaseInstaller(layout);
     const [first, concurrent] = await Promise.all([
       installer.installArchive({ archivePath, target: "linux-x64", version: "2.0.0" }),
@@ -176,7 +177,7 @@ describe("release installer", () => {
     }), "utf8");
     const archivePath = join(root, "release.tar.gz");
     const { execFile } = await import("node:child_process");
-    await new Promise<void>((resolve, reject) => execFile("tar", ["-czf", archivePath, "quin-server-linux-x64"], { cwd: root }, (error) => error ? reject(error) : resolve()));
+    await new Promise<void>((resolve, reject) => execFile(resolveHostTarCommand(), ["-czf", "release.tar.gz", "quin-server-linux-x64"], { cwd: root }, (error) => error ? reject(error) : resolve()));
     const installer = new ReleaseInstaller(layout);
     const first = await installer.installArchive({ archivePath, target: "linux-x64", version: "2.1.0" });
     // `.release-integrity.json` 是“该目录即本 archive 副本”的唯一证据。记录缺失时无法证明

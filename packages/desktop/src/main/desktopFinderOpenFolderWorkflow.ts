@@ -7,7 +7,7 @@ import type { Locale } from "@quin/shared";
 const WORKFLOW_NAME = "Open in Quin Work.workflow";
 const WORKFLOW_BUNDLE_ID = "dev.quin.app.finder-open-workflow";
 const WORKFLOW_VERSION = "5";
-const SERVICES_MENU_LABELS: Record<Locale, string> = {
+const SERVICES_MENU_LABELS: Partial<Record<Locale, string>> = {
   "zh-CN": "在 Quin Work 中打开",
   "en-US": "Open in Quin Work",
 };
@@ -36,7 +36,7 @@ function escapeXml(value: string): string {
 }
 
 function getServicesMenuLabel(locale: Locale): string {
-  return SERVICES_MENU_LABELS[locale] ?? SERVICES_MENU_LABELS["en-US"];
+  return SERVICES_MENU_LABELS[locale] ?? SERVICES_MENU_LABELS["en-US"]!;
 }
 
 function buildInfoPlist(locale: Locale): string {

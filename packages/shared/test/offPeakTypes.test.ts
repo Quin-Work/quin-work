@@ -42,7 +42,7 @@ function resolveUnknownFamily(value: unknown): string | undefined {
   return resolveOffPeakProviderId(value as Parameters<typeof resolveOffPeakProviderId>[0]);
 }
 
-test("运行时导出面只有六个值成员，领域类型与判别联合都只是类型", async () => {
+test("运行时导出面只有七个值成员，领域类型与判别联合都只是类型", async () => {
   const moduleNamespace = (await import("../src/off-peak-types.js")) as unknown as Record<
     string,
     unknown
@@ -53,6 +53,7 @@ test("运行时导出面只有六个值成员，领域类型与判别联合都�
     "OFF_PEAK_TERMINAL_STATUSES",
     "OFF_PEAK_TICKET_EXPIRED_MARKER",
     "isOffPeakTerminalStatus",
+    "isOffPeakTicketExpiredCode",
     "isOffPeakTicketExpiredError",
     "resolveOffPeakProviderId",
   ]);

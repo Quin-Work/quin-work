@@ -1,5 +1,27 @@
+import { PluginUiBackgroundRetention } from "@/plugin-ui/app/pluginUiBackgroundRetention.js";
 import { sandboxPages, onSandboxPageRemoved } from "./sandboxPageOwners.js";
 import type { Page } from "./pluginUiHostTypes.js";
+// 模块级单例：注册表只有一个，去抖计时器与窗口可见性监听随模块同生命期，只需绑定一次。
+const retention = new PluginUiBackgroundRetention<Page>(
+  (run, ms) => {
+    const id = setTimeout(run, ms);
+    return () => clearTimeout(id);
+  },
+  () => Date.now(),
+);
+if (typeof document !== "undefined") {
+  retention.setWindowVisible(!document.hidden);
+  document.addEventListener("visibilitychange", () => retention.setWindowVisible(!document.hidden));
+}
+/**
+ * 显式声明了 `backgroundRetention` 的页面集合（与上游的刻意分歧）。
+ *
+ * 上游 `claim()` 对未登记页面直接返回 true，即「普通页面也可被离屏回收」；
+ * Quin 的 `suspend(true)` 会连同 guest 内存一起销毁，页内未保存的文档没有落盘通道，
+ * 因此这里保持原有的保守策略：只有 opt-in 的页面进入「4 页 / 30 分钟」后台保留策略，
+ * 其余页面一律不可被非强制回收（删除、重载与来源失效仍走 force）。
+ */
+const retained = new Set<Page>();
 export const pluginUiPages = {
   get(key: string): Page | undefined {
     const page = sandboxPages.get(key);
@@ -7,9 +29,37 @@ export const pluginUiPages = {
   },
   add: (page: Page) => sandboxPages.add(page),
   reserve: (page: Page) => sandboxPages.reserve(page),
-  released: (page: Page) => sandboxPages.released(page),
-  visibility: (page: Page, visible: boolean) => sandboxPages.visibility(page, visible),
-  settled: (page: Page) => sandboxPages.settled(page),
+  prepared(page: Page, retain: boolean) {
+    if (retain) {
+      retained.add(page);
+      retention.register(page);
+    } else {
+      retained.delete(page);
+      retention.release(page);
+    }
+    // 冷后台页面没有 visibility 边沿，也必须启动普通页面的五分钟期限。
+    sandboxPages.visibility(page, page.visible);
+  },
+  claimRecycle(page: Page): boolean {
+    // 见 retained 注释：未声明 backgroundRetention 的页面沿用 Quin 的保守策略，永不回收。
+    if (!retained.has(page)) return false;
+    return retention.claim(page);
+  },
+  finishRecycle: (page: Page) => retention.finish(page),
+  activity: (page: Page) => retention.activity(page),
+  released(page: Page) {
+    retained.delete(page);
+    retention.release(page);
+    sandboxPages.released(page);
+  },
+  visibility(page: Page, visible: boolean) {
+    sandboxPages.visibility(page, visible);
+    retention.activity(page);
+  },
+  settled(page: Page) {
+    sandboxPages.settled(page);
+    retention.changed();
+  },
   removeTask: (task: string) => sandboxPages.removeTask(task),
   clear: () => sandboxPages.clear(),
 };

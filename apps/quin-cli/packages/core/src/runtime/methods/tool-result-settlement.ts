@@ -30,7 +30,6 @@ import { recordToolUsageFromResult } from "./turn-tool-usage.js";
 
 export interface ToolResultPart {
   partID: PartId;
-  declarationIndex: number;
   input: Record<string, unknown>;
   startedAt: number;
 }
@@ -60,6 +59,8 @@ export async function settleToolResults(
         result.toolName,
         modelContentForToolResult(result),
         isErrorForToolResult(result),
+        // DeferredToolCall 的包装标记随目标结果一起保存，模型投影与冷恢复才能继续用原链路。
+        toolCallById.get(result.toolCallId)?.modelCallWrapper,
       ),
     ),
   );
@@ -105,6 +106,7 @@ export async function settleToolResults(
     const projectedResultToolName = projectToolNameForNonEmptyBoundary(result.toolName);
     const persisted = toolParts.get(result.toolCallId);
     if (persisted) {
+      const toolCall = toolCallById.get(result.toolCallId);
       const mediaPersistence = result.success
         ? await persistToolResultMediaAttachments({
             artifactStore: this.artifactStore,
@@ -125,9 +127,14 @@ export async function settleToolResults(
           messageID: options.assistantMessageId,
           type: "tool",
           callID: result.toolCallId,
-          declarationIndex: persisted.declarationIndex,
+          // savePart 冲突时整体替换 data，每次写入 tool part 都要带 blockIndex。
+          ...(toolCall?.blockIndex !== undefined ? { blockIndex: toolCall.blockIndex } : {}),
           tool: projectedResultToolName.toolName,
-          metadata: projectedResultToolName.metadata,
+          metadata: {
+            ...projectedResultToolName.metadata,
+            // 冷恢复按 metadata.modelCallWrapper 还原包装身份（session-history-hydrator）。
+            ...(toolCall?.modelCallWrapper ? { modelCallWrapper: toolCall.modelCallWrapper } : {}),
+          },
           state: result.success
             ? {
                 status: "completed",

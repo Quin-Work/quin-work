@@ -1921,9 +1921,14 @@ function buildSearchableTextFromSnapshot(snapshot: QuinSessionStateSnapshot): st
     if (textParts.length === 0) {
       continue;
     }
-    const chosen = message.info.role === "assistant" ? textParts.slice(-1) : textParts;
-    for (const part of chosen) {
-      const content = part.text.trim();
+    // assistant 的一条回复可能被 blockIndex 切成多个文字块：搜索索引要拼接全部，
+    // 只取最后一块会让「一次回复里前面那段文字」永远搜不到。
+    const chosen =
+      message.info.role === "assistant"
+        ? [textParts.map((part) => part.text).join("")]
+        : textParts.map((part) => part.text);
+    for (const text of chosen) {
+      const content = text.trim();
       if (!content) {
         continue;
       }

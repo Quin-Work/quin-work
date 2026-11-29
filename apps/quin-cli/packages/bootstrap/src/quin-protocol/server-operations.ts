@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- Quin Protocol 的 session/workspace 方法共享同一个 server context 与 snapshot helpers，迁移期先集中维护。 */
-import { isAbsolute, resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { observeSessionDebug } from "./session-debug.js";
 import {
   TASK_LIST_SESSION_TYPES,
@@ -50,6 +50,7 @@ import {
   quinSessionCancelBackgroundTaskParamsSchema,
   quinSessionCompactParamsSchema,
   quinSessionCloseParamsSchema,
+  quinSessionReleaseUnderDirectoryParamsSchema,
   quinSessionCreateParamsSchema,
   quinSessionEventsParamsSchema,
   quinSessionForkParamsSchema,
@@ -88,6 +89,7 @@ import {
   type QuinSessionPersistence,
   type QuinWorkspaceRef,
   isAuxiliarySessionKind,
+  isReadonlyAgentSessionKind,
   type QuinStateUpdatedNotification,
 } from "@quin/shared";
 import {
@@ -102,6 +104,7 @@ import {
   formatProtocolModelSelection,
   mapSessionEventForProtocol,
   mapSessionInfo,
+  resolveResumeWorkspaceRef,
   resolveSessionContextUsage,
   shouldExposeSessionEventToProtocol,
 } from "./mapper.js";
@@ -119,13 +122,21 @@ import {
   type QuinProtocolToolInputTransmissionState,
 } from "./server-types.js";
 import { createWorkspaceQuinApp, ensureSessionModelAvailable } from "./workspace-model-runtime.js";
+import {
+  MODEL_UNAVAILABLE_REASON_CODE,
+  RUNTIME_MODEL_UNAVAILABLE_ERROR_CODE,
+  resolveTurnModelAdmissionMessage,
+} from "../quin-protocol-v4/commands/prompt-turn.js";
 import { buildAppUsageSnapshot, resolveTzOffsetMs } from "./usage-stats-builder.js";
 import { recostModelUsage } from "../usage-recost.js";
 import { exportModelUsage } from "../usage-export.js";
 import { createProtocolInteractionBroker } from "./interaction-broker.js";
 import { createProtocolAutomationPort } from "./automation-port.js";
 import { createProtocolOffPeakPort } from "./offpeak-port.js";
+import { subscribeSessionContextComposition } from "./context-composition/index.js";
 import { createProtocolTopicResourcePort } from "./topic-resource-port.js";
+import { createProtocolPluginDiscoveryPort } from "./plugin-discovery-port.js";
+import { confirmPluginInstall } from "./plugin-install-interaction.js";
 import { createProtocolBrowserControlBroker } from "./browser-control-broker.js";
 import { mapComputerUseOperationEvent } from "./computer-use-operation-event.js";
 import { protocolMcpServersToRuntimeMcpConfig } from "./protocol-mcp-config.js";
@@ -140,7 +151,9 @@ import {
   runWithSessionResidencyFinalization,
   getSessionLifecycle,
   closeSessionRuntime,
+  deactivateSessionRecord,
   discardSessionRuntime,
+  readSessionBusyState,
 } from "./session-residency.js";
 import { describePromptAdmissionRejection } from "./prompt-rejection.js";
 import { resolveDynamicWorkflowRuntimeGate } from "./dynamic-workflow-policy.js";
@@ -1546,15 +1559,14 @@ export async function activateSessionRuntime(
     );
   }
   session = await repairLegacyRemoteSessionWorkspaceForResume(context, session);
-  const workspace =
-    params.workspace ??
-    buildWorkspaceRef({
-      // V4 历史会话冷订阅只传 sessionId；远端会话若在这里仅用目录
-      // 重建 workspace，identity 会退化成 path key，无法命中按 workspaceID 隔离的
-      // provider registry，最终把可用模型误判为不可用并永久触发 restoreWarning。
-      workspaceIdentity: session.workspaceID,
-      workspacePath: session.path ?? session.directory,
-    });
+  const workspace = resolveResumeWorkspaceRef(params.workspace, {
+    // V4 历史会话冷订阅只传 sessionId；远端会话若在这里仅用目录
+    // 重建 workspace，identity 会退化成 path key，无法命中按 workspaceID 隔离的
+    // provider registry，最终把可用模型误判为不可用并永久触发 restoreWarning。
+    workspaceID: session.workspaceID,
+    path: session.path,
+    directory: session.directory,
+  });
   let persistedMessages =
     options.persistedMessages ?? (await readPersistedSessionMessages(context, params.sessionId));
   const mode = derivePersistedSessionMode(persistedMessages);
@@ -3008,6 +3020,33 @@ export function shouldCloseSessionForExpectedPersistence(
   return expectedPersistence === undefined || currentPersistence === expectedPersistence;
 }
 
+/**
+ * 卸载 cwd 位于 directory 内的全部驻留会话（Host 删除受管 worktree 前使用，docs/git/worktree.md §8.3）。
+ * 会话选择与忙闲都以本进程驻留表为准（包括 Host 镜像尚未同步的同目录 fork 子会话）；
+ * 任一会话忙时全部不卸载。判断与开始卸载之间没有 await；之后的新命令由 Host 删除租约拦截。
+ * 只做驻留去激活，不删除持久会话，也不发 session.removed。
+ */
+export async function releaseSessionsUnderDirectory(
+  context: QuinProtocolAgentServerContext,
+  rawParams: unknown,
+) {
+  const params = parseParams(quinSessionReleaseUnderDirectoryParamsSchema, rawParams);
+  const sessionIds = [...context.sessions]
+    .filter(([, record]) => isPathWithin(params.directory, record.workspace.workspacePath))
+    .map(([sessionId]) => sessionId);
+  const busy = sessionIds.filter(
+    (sessionId) => readSessionBusyState(context, sessionId) === "busy",
+  );
+  if (busy.length > 0) return { released: [], busy };
+  for (const sessionId of sessionIds) await deactivateSessionRecord(context, sessionId);
+  return { released: sessionIds, busy: [] };
+}
+
+function isPathWithin(parent: string, candidate: string): boolean {
+  const rel = relative(resolve(parent), resolve(candidate));
+  return rel === "" || (!rel.startsWith(`..${sep}`) && rel !== ".." && !isAbsolute(rel));
+}
+
 export async function generateWorkspaceText(
   context: QuinProtocolAgentServerContext,
   rawParams: unknown,
@@ -3108,9 +3147,21 @@ export async function ensureSessionModelAvailableForNextTurn(
   context: QuinProtocolAgentServerContext,
   record: QuinProtocolSessionRecord,
 ): Promise<void> {
-  if (await ensureSessionModelAvailable(context, record)) {
-    record.stateRevision++;
-  }
+  // 旧协议入口（session/send、session/compact、goal 续跑）没有 V4 preflight；
+  // 带附件的手机远控 / Bot 输入仍走这里，必须与 V4 共用同一份模型准入。
+  // 拒绝沿用 restoreWarning 的 -32031 信封并带稳定 code / reasonCode，
+  // Renderer 据此本地化为「模型已不可用，请重新选择」，不展示 Registry 内部文案。
+  void context;
+  const message = resolveTurnModelAdmissionMessage(record, {
+    selection: record.app.runtime.getSessionModelSelection?.() ?? record.restoredModelSelection,
+  });
+  if (!message) return;
+  throw new ProtocolRequestError(-32031, message, {
+    code: RUNTIME_MODEL_UNAVAILABLE_ERROR_CODE,
+    reasonCode: MODEL_UNAVAILABLE_REASON_CODE,
+    sessionId: record.app.sessionId,
+    workspace: record.workspace,
+  });
 }
 
 async function resolveForkTarget(
@@ -3774,6 +3825,35 @@ async function createRecord(
     permissionBroker: createProtocolInteractionBroker(context),
     automationPort: createProtocolAutomationPort(context, () => ownSessionRecord),
     topicResourcePort: createProtocolTopicResourcePort(context),
+    // 能力归属每条输入，不归属创建/恢复 record 的第一个连接。目录初始化延迟到第一次检索，
+    // 旧端及 headless 不读插件存储；子会话（只读 agent 会话）不注册这组工具。
+    ...(!isReadonlyAgentSessionKind(taskType)
+      ? {
+          pluginDiscoveryPort: (() => {
+            let port: ReturnType<typeof createProtocolPluginDiscoveryPort> | undefined;
+            const current = () =>
+              (port ??= createProtocolPluginDiscoveryPort(
+                context,
+                workspace,
+                sessionId,
+                // Quin 尚无 pluginActivationPort：注入缺席时端口保持 refreshRequired，
+                // 绝不把「安装已落盘」当成「本会话可用」。
+                undefined,
+                () => ownSessionRecord,
+                // 安装确认交互：卡片经 v4 pendingInteraction 发到声明过能力的客户端，
+                // 应答回来才写盘（上游 plugin-install-interaction.ts）。
+                {
+                  confirmInstall: (plugin, reason, discoveryContext) =>
+                    confirmPluginInstall(context, plugin, reason, discoveryContext),
+                },
+              ));
+            return {
+              search: (input, request) => current().search(input, request),
+              suggest: (input, request) => current().suggest(input, request),
+            };
+          })(),
+        }
+      : {}),
     // 只接入 Host 已开放的工具面；缺省不注入。复用现行异步工厂，
     // 不恢复旧 deferred ModelAdapter/Registry overlay，也不改变 Session Selection。
     ...(("offPeakToolEnabled" in params && params.offPeakToolEnabled === true) ||
@@ -3846,8 +3926,15 @@ async function createRecord(
   const unsubscribeSessionEvents = app.runtime.subscribeEvents({
     onSessionEvent: (event) => onSessionEvent(context, record, event),
   });
+  // 组成变更 → 修订号 tracker；通知在 microtask 合并，会话关闭时一并释放。
+  const unsubscribeContextComposition = subscribeSessionContextComposition(
+    context,
+    sessionId,
+    app.runtime,
+  );
   record.unsubscribe = () => {
     unsubscribeSessionEvents();
+    unsubscribeContextComposition();
   };
   // 绑定归属会话，供 automation-port 读取本会话实时 model/mode/thought。
   ownSessionRecord = record;

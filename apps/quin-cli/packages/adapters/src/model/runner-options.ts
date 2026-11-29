@@ -10,6 +10,7 @@ import type {
   ResolvedAiSdkModel,
 } from "./runner-runtime.js";
 import { createModelRequestAttributionHeaders, type ModelStatusContext } from "./runner-status.js";
+import { toolSearchHeaders } from "./tool-search.js";
 import { withoutModelQuerySourceHeader } from "./model-request-headers.js";
 
 type ExperimentalIncludeWithResponseBody = {
@@ -64,12 +65,14 @@ export function createGenerateTextOptions(input: {
       providerOptions,
       providerKind: input.resolved.providerKind,
       inputFormat: input.resolved.properties?.inputFormat,
+      toolSearchEnabled: input.request.toolSearchEnabled,
     }),
     tools: toAiSdkTools(input.request.tools, {
       providerKind: input.resolved.providerKind,
       modelId: input.resolved.modelId,
       requiresMfjsToolSchema: input.resolved.properties.requiresMfjsToolSchema,
       supportsNativeWebSearch: input.resolved.properties.supportsNativeWebSearch,
+      toolSearchEnabled: input.request.toolSearchEnabled,
     }),
     toolChoice: toAiSdkToolChoice(input.request.toolChoice),
     temperature: input.request.temperature,
@@ -85,7 +88,8 @@ export function createGenerateTextOptions(input: {
     providerOptions: requestProviderOptions,
     abortSignal: input.request.abortSignal,
     headers: mergeRequestHeaders(
-      input.resolved.headers,
+      // native 工具搜索只在本次请求显式启用时追加 anthropic-beta 标记；未启用时头对象原样透传。
+      toolSearchHeaders(input.resolved.headers, input.request.toolSearchEnabled),
       createModelRequestAttributionHeaders(input.statusContext),
     ),
     // Quin owns system-message construction in core/context. Keep AI SDK from
@@ -125,12 +129,14 @@ export function createStreamTextOptions(input: {
       providerOptions,
       providerKind: input.resolved.providerKind,
       inputFormat: input.resolved.properties?.inputFormat,
+      toolSearchEnabled: input.request.toolSearchEnabled,
     }),
     tools: toAiSdkTools(input.request.tools, {
       providerKind: input.resolved.providerKind,
       modelId: input.resolved.modelId,
       requiresMfjsToolSchema: input.resolved.properties.requiresMfjsToolSchema,
       supportsNativeWebSearch: input.resolved.properties.supportsNativeWebSearch,
+      toolSearchEnabled: input.request.toolSearchEnabled,
     }),
     toolChoice: toAiSdkToolChoice(input.request.toolChoice),
     temperature: input.request.temperature,
@@ -143,7 +149,8 @@ export function createStreamTextOptions(input: {
     providerOptions: requestProviderOptions,
     abortSignal: input.request.abortSignal,
     headers: mergeRequestHeaders(
-      input.resolved.headers,
+      // native 工具搜索只在本次请求显式启用时追加 anthropic-beta 标记；未启用时头对象原样透传。
+      toolSearchHeaders(input.resolved.headers, input.request.toolSearchEnabled),
       createModelRequestAttributionHeaders(input.statusContext),
     ),
     // Quin owns system-message construction in core/context. Keep AI SDK from

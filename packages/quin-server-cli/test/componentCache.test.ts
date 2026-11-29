@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ComponentCache } from "../src/runtime/componentCache.js";
 import { resolveServerLayout } from "../src/runtime/paths.js";
+import { resolveHostTarCommand } from "../src/packaging/tarCommand.js";
 
 async function archiveSha256(path: string): Promise<string> {
   return createHash("sha256").update(await readFile(path)).digest("hex");
@@ -22,7 +23,7 @@ describe("component cache", () => {
     await writeFile(join(componentRoot, "runtime", "server-core.js"), "new", "utf8");
     const archive = join(root, "component.tar.gz");
     const { execFile } = await import("node:child_process");
-    await new Promise<void>((resolve, reject) => execFile("tar", ["-czf", archive, "."], { cwd: componentRoot }, (error) => error ? reject(error) : resolve()));
+    await new Promise<void>((resolve, reject) => execFile(resolveHostTarCommand(), ["-czf", archive, "."], { cwd: componentRoot }, (error) => error ? reject(error) : resolve()));
     const cache = new ComponentCache(layout);
     const cached = await cache.putArchive({ target: "linux-x64", componentId: "server-runtime", sha256: "a".repeat(64), archivePath: archive, archiveSha256: await archiveSha256(archive) });
     await expect(cache.findArchive({ target: "linux-x64", componentId: "server-runtime", sha256: "a".repeat(64) })).resolves.toBe(cached);
@@ -43,7 +44,7 @@ describe("component cache", () => {
     await writeFile(join(componentRoot, "runtime", "server-core.js"), "new", "utf8");
     const archive = join(root, "component.tar.gz");
     const { execFile } = await import("node:child_process");
-    await new Promise<void>((resolve, reject) => execFile("tar", ["-czf", archive, "."], { cwd: componentRoot }, (error) => error ? reject(error) : resolve()));
+    await new Promise<void>((resolve, reject) => execFile(resolveHostTarCommand(), ["-czf", archive, "."], { cwd: componentRoot }, (error) => error ? reject(error) : resolve()));
     const cache = new ComponentCache(layout);
     const cached = await cache.putArchive({ target: "linux-x64", componentId: "server-runtime", sha256: "b".repeat(64), archivePath: archive, archiveSha256: await archiveSha256(archive) });
     const contentSha = createHash("sha256").update("runtime/server-core.js\0").update("new").digest("hex");
@@ -98,7 +99,7 @@ describe("component cache", () => {
     const archive = join(root, "component.tar.gz");
     const { execFile } = await import("node:child_process");
     await new Promise<void>((resolve, reject) =>
-      execFile("tar", ["-czf", archive, "."], { cwd: componentRoot }, (error) => (error ? reject(error) : resolve())),
+      execFile(resolveHostTarCommand(), ["-czf", archive, "."], { cwd: componentRoot }, (error) => (error ? reject(error) : resolve())),
     );
     const cache = new ComponentCache(layout);
     const cached = await cache.putArchive({
@@ -148,7 +149,7 @@ describe("component cache", () => {
     const archive = join(root, "component.tar.gz");
     const { execFile } = await import("node:child_process");
     await new Promise<void>((resolve, reject) =>
-      execFile("tar", ["-czf", archive, "."], { cwd: componentRoot }, (error) => (error ? reject(error) : resolve())),
+      execFile(resolveHostTarCommand(), ["-czf", archive, "."], { cwd: componentRoot }, (error) => (error ? reject(error) : resolve())),
     );
     const cache = new ComponentCache(layout);
     const cached = await cache.putArchive({
@@ -178,7 +179,7 @@ describe("component cache", () => {
     await symlink(outsideTarget, join(componentRoot, "runtime"), process.platform === "win32" ? "junction" : "dir");
     const archive = join(root, "component.tar.gz");
     const { execFile } = await import("node:child_process");
-    await new Promise<void>((resolve, reject) => execFile("tar", ["-czf", archive, "."], { cwd: componentRoot }, (error) => error ? reject(error) : resolve()));
+    await new Promise<void>((resolve, reject) => execFile(resolveHostTarCommand(), ["-czf", archive, "."], { cwd: componentRoot }, (error) => error ? reject(error) : resolve()));
     const cache = new ComponentCache(layout);
     const cached = await cache.putArchive({ target: "linux-x64", componentId: "server-runtime", sha256: "d".repeat(64), archivePath: archive, archiveSha256: await archiveSha256(archive) });
     await expect(cache.assemble({

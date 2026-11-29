@@ -14,5 +14,6 @@ export interface QuinProtocolTransport extends IDisposable {
   readonly onMessage: Event<QuinProtocolMessage>;
   readonly onClose: Event<QuinProtocolTransportClosedEvent>;
   send(message: QuinProtocolMessage): Promise<void>;
-  disposeAndWait?(): Promise<void>;
+  /** `deadlineAtMs` 为绝对时间戳，让首次回收与其重试共用同一关闭预算。 */
+  disposeAndWait?(options?: { deadlineAtMs?: number }): Promise<void>;
 }

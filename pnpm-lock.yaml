@@ -315,6 +315,9 @@ importers:
       '@quin/provider-node':
         specifier: workspace:*
         version: link:../../../../packages/provider-node
+      '@quin/session-control':
+        specifier: workspace:*
+        version: link:../../../../packages/session-control
       '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
@@ -462,6 +465,9 @@ importers:
       '@quin/dynamic-workflow':
         specifier: workspace:*
         version: link:../dynamic-workflow
+      '@quin/session-control':
+        specifier: workspace:*
+        version: link:../../../../packages/session-control
       '@quin/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
@@ -840,6 +846,16 @@ importers:
         specifier: ^8.20.0
         version: 8.20.0
 
+  packages/design-runtime:
+    dependencies:
+      parse5:
+        specifier: 7.3.0
+        version: 7.3.0
+    devDependencies:
+      typescript:
+        specifier: ^6.0.2
+        version: 6.0.2
+
   packages/desktop:
     dependencies:
       '@babel/runtime':
@@ -866,6 +882,9 @@ importers:
       '@modelcontextprotocol/ext-apps':
         specifier: 2.0.0
         version: 2.0.0(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/core@2.0.0)(@modelcontextprotocol/server@2.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(zod@4.6.5)
+      '@modelcontextprotocol/server':
+        specifier: 2.0.0
+        version: 2.0.0
       '@quin/client':
         specifier: workspace:*
         version: link:../client
@@ -1350,6 +1369,9 @@ importers:
       '@quin/rpc':
         specifier: workspace:*
         version: link:../rpc
+      '@quin/session-control':
+        specifier: workspace:*
+        version: link:../session-control
       '@quin/shared':
         specifier: workspace:*
         version: link:../shared
@@ -1408,6 +1430,12 @@ importers:
       typescript:
         specifier: ^6.0.2
         version: 6.0.2
+
+  packages/session-control:
+    dependencies:
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
 
   packages/share-ui:
     dependencies:
@@ -1607,6 +1635,9 @@ importers:
       '@quin/model-option-map':
         specifier: workspace:*
         version: link:../model-option-map
+      '@quin/session-control':
+        specifier: workspace:*
+        version: link:../session-control
       zod:
         specifier: 4.6.5
         version: 4.6.5
@@ -1726,6 +1757,9 @@ importers:
       '@quin/collab':
         specifier: workspace:*
         version: link:../collab
+      '@quin/design-runtime':
+        specifier: workspace:*
+        version: link:../design-runtime
       '@quin/provider':
         specifier: workspace:*
         version: link:../provider
@@ -16481,7 +16515,7 @@ snapshots:
       obug: 2.1.1
       std-env: 4.0.0
       tinyrainbow: 3.1.0
-      vitest: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
+      vitest: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.6.1)(tsx@4.21.0)(yaml@2.9.0))
 
   '@vitest/expect@4.1.7':
     dependencies:

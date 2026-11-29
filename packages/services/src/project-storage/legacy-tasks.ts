@@ -41,6 +41,38 @@ export function uniqueRootProject(
   return projects.length === 1 ? projects[0]!.project_id : null;
 }
 
+/** 受管 worktree 任务的父行放置事实；root_path 是 cwd，worktree_root 是受管根（§3.6）。 */
+export interface InheritedWorktreePlacement {
+  rootPath: string;
+  worktreeRoot: string;
+  executionDirectories: string | null;
+}
+
+/** 读取父任务的 worktree 放置；父任务不是 worktree 任务时返回 null。 */
+export function readInheritedWorktreePlacement(
+  db: DatabaseSync,
+  parent: { workspaceKey: string; hostId: string; taskId: string },
+): InheritedWorktreePlacement | null {
+  if (!tableExists(db, "tasks")) return null;
+  const row = db
+    .prepare(
+      "SELECT root_path,worktree_root,execution_directories FROM tasks WHERE workspace_key=? AND task_id=? AND host_id=?",
+    )
+    .get(parent.workspaceKey, parent.taskId, parent.hostId) as
+    | {
+        root_path: string | null;
+        worktree_root: string | null;
+        execution_directories: string | null;
+      }
+    | undefined;
+  if (!row || row.worktree_root === null || row.root_path === null) return null;
+  return {
+    rootPath: row.root_path,
+    worktreeRoot: row.worktree_root,
+    executionDirectories: row.execution_directories,
+  };
+}
+
 
 /** 同一 workspace 的持久化父事实优先于目录匹配；父引用缺失时不能退回目录猜测。 */
 function discoveredProject(
@@ -207,18 +239,44 @@ export function reconcileLegacy(db: DatabaseSync, ownerHostId?: string): void {
 /** 新版本插入身份和首次归属，不借旧列生成 CLI 事实。调用方与 INSERT 共用写事务。 */
 export function admitTaskIdentity(
   db: DatabaseSync,
-  task: { workspacePath: string; workspaceIdentity?: string; taskId: string },
+  task: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+    taskId: string;
+    /** 同目录 fork 的父任务；父任务在受管 worktree 中时子行继承其 cwd 与 worktree 根（§3.6）。 */
+    forkedFromTaskId?: string;
+  },
   ownerHostId?: string,
 ): void {
   const key = resolveWorkspaceKey(task);
   const hostId = ensureHost(db, key, ownerHostId);
+  // Bug 原因：子行曾一律写 root_path=workspace_path，worktree 任务"在当前 worktree 中分叉"
+  // 的子任务 cwd 被记成项目主目录，Git 面板、终端、文件树都作用到主目录，删除 worktree 时也
+  // 看不到它。CLI 中子会话的 directory 继承父会话，Host 的 cwd 同样从父行继承。
+  const placement = task.forkedFromTaskId
+    ? readInheritedWorktreePlacement(db, {
+        workspaceKey: key,
+        hostId,
+        taskId: task.forkedFromTaskId,
+      })
+    : null;
+  const projectId = uniqueRootProject(db, hostId, task.workspacePath);
+  if (placement) {
+    db.prepare(
+      `UPDATE tasks SET host_id=?,root_path=?,worktree_root=?,execution_directories=COALESCE(?,execution_directories),project_id=?,handoff_pending=handoff_pending | ? WHERE workspace_key=? AND task_id=? AND host_id IS NULL`,
+    ).run(
+      hostId,
+      placement.rootPath,
+      placement.worktreeRoot,
+      placement.executionDirectories,
+      projectId,
+      OWNERSHIP_DECIDED,
+      key,
+      task.taskId,
+    );
+    return;
+  }
   db.prepare(
     "UPDATE tasks SET host_id=?,root_path=workspace_path,project_id=?,handoff_pending=handoff_pending | ? WHERE workspace_key=? AND task_id=? AND host_id IS NULL",
-  ).run(
-    hostId,
-    uniqueRootProject(db, hostId, task.workspacePath),
-    OWNERSHIP_DECIDED,
-    key,
-    task.taskId,
-  );
+  ).run(hostId, projectId, OWNERSHIP_DECIDED, key, task.taskId);
 }

@@ -1,4 +1,4 @@
-import { PERMISSION_FULL_ACCESS_OPTION_ID } from "@quin/shared/quin-protocol-v4";
+import { permissionGrantMode } from "@quin/shared/quin-protocol-v4";
 // 权限/后台命令组：resolveInteraction / cancelBackgroundWork。
 // - resolveInteraction：前向命令收口反向请求（permission/AskUserQuestion），经
 //   host.interactions（V4InteractionRegistry）投递给 broker 侧等待中的 deferred。
@@ -34,11 +34,28 @@ export class V4CapabilityUnsupportedError extends Error {
 }
 
 /**
+ * 交互应答被门禁拒绝（不是幂等未命中）。
+ *
+ * 插件安装卡的应答必须来自「声明过卡片能力」的同会话连接；不满足时 registry 明确拒绝。
+ * 过去这类拒绝与「已经被别的端应答过」混在同一个 false 里按幂等成功回 ACK，
+ * 客户端于是把「没送到」当成功，卡片停在原地且没有任何提示——用户看到的就是「点了没反应」。
+ */
+export class V4InteractionResponseRejectedError extends Error {
+  readonly reasonCode: string;
+  constructor(reason: "plugin-install-not-authorized") {
+    super(`interaction response rejected: ${reason}`);
+    this.name = "V4InteractionResponseRejectedError";
+    this.reasonCode = `fault.command.pluginInstallResponseRejected.${reason}`;
+  }
+}
+
+/**
  * resolveInteraction：投递应答给等待中的反向请求（interaction-broker 的 race deferred）。
  *
  * 语义保真（勘查结论）：
  * - 未命中（delivered === false，交互已被应答/已注销/未知 id）按幂等成功收口，不抛错——
  *   多端先到先得，晚到应答是无害幂等操作，抛 failed 会误导客户端。
+ * - 门禁拒绝（rejectedReason 在场）必须回失败 ACK，让客户端能显示「响应失败」。
  * - 不做 requireRecord：晚到应答可能发生在会话已收口/删除之后，同样必须无害；
  *   登记表按 interactionId 全局寻址，不依赖 record 存在。
  */
@@ -47,11 +64,38 @@ async function resolveInteraction(
   envelope: CommandEnvelope,
 ): Promise<CommandResult | undefined> {
   const payload = envelope.payload as CommandPayloadMap["resolveInteraction"];
-  const delivered =
-    payload.answer.optionId === PERMISSION_FULL_ACCESS_OPTION_ID
-      ? ((await host.interactions?.resolveFullAccess(payload.interactionId, envelope.sessionId!)) ??
-        false)
-      : (host.interactions?.resolve(payload.interactionId, payload.answer) ?? false);
+  // optionId 决定这次的应答是否带权限副作用：fullAccess / allowAndSwitchGuarded
+  // 必须走 resolvePermissionMode（提交模式 + 发布事件），其余仍按普通应答投递。
+  const mode = permissionGrantMode(payload.answer.optionId);
+  let delivered: boolean;
+  if (mode) {
+    delivered =
+      (await host.interactions?.resolvePermissionMode(
+        payload.interactionId,
+        envelope.sessionId!,
+        mode,
+      )) ?? false;
+  } else {
+    // 插件安装卡还要再验两件事：本次命令由 Host 判定过「该连接认得安装卡片」
+    // （envelope.pluginDiscoveryUi），以及应答来自卡片所在的会话。
+    const resolution = host.interactions?.resolve(
+      payload.interactionId,
+      payload.answer,
+      envelope.sessionId,
+      envelope.pluginDiscoveryUi === true,
+    ) ?? { delivered: false };
+    if (resolution.rejectedReason) {
+      throw new V4InteractionResponseRejectedError(resolution.rejectedReason);
+    }
+    delivered = resolution.delivered;
+  }
+  // 未命中也会返回 accepted；只有实际提交的授权才能作为新会话默认权限的依据。
+  if (delivered && mode) {
+    return {
+      type: "resolveInteraction",
+      resolvedBy: { clientId: envelope.clientId, optionId: payload.answer.optionId },
+    };
+  }
   if (!delivered) {
     host.logger?.info?.("v4 resolveInteraction no pending interaction (idempotent)", {
       event: "quin_protocol.v4.interaction_already_resolved",

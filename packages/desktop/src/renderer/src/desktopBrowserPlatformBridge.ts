@@ -23,6 +23,7 @@ type DesktopBrowserPlatformBridge = Pick<
   | "getPathForFile"
   | "saveFile"
   | "printPageToPdf"
+  | "captureBrowserGuestPage"
 >;
 
 // Rebase 集成：browser bridge 若继续内联在 renderer 入口，会让入口越过 max-lines 门禁。
@@ -35,6 +36,10 @@ export const desktopBrowserPlatformBridge = {
     window.quin.saveFile?.(payload) ?? Promise.resolve({ success: false, error: "not_supported" }),
   // 条件定义而非兜底返回失败：UI 靠方法是否存在做能力检测，旧 preload 下必须保持 undefined
   printPageToPdf: window.quin.printPageToPdf ? () => window.quin.printPageToPdf!() : undefined,
+  // 条件定义而非兜底失败：UI 靠方法是否存在判断「能否导出」，旧 preload 下必须保持 undefined。
+  captureBrowserGuestPage: window.quin.captureBrowserGuestPage
+    ? (payload) => window.quin.captureBrowserGuestPage!(payload)
+    : undefined,
   onBrowserViewReady: (handler) => window.quin.onBrowserViewReady?.(handler) ?? (() => {}),
   onBrowserViewOperation: (handler) => window.quin.onBrowserViewOperation?.(handler) ?? (() => {}),
   onBrowserViewViewportChanged: (handler) =>

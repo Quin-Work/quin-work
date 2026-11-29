@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- 数据同步分类实现集中维护，拆分会增加跨文件回归面。 */
 import { useMemo, useState } from "react";
+import { DataSyncMinimizedProgress } from "./DataSyncMinimizedProgress.js";
 import {
   ArrowRight,
   Check,
@@ -169,6 +170,21 @@ export function DataSyncDialog(props: DataSyncDialogProps) {
   const blockClose = (event: Event) => {
     if (state.pushing) event.preventDefault();
   };
+
+  // 最小化：收成窗口根部的非模态进度条，推送继续。只看推送事实，不改变推送流程；
+  // 恢复后回到完整弹窗。
+  if (props.minimized && props.onMinimizedChange) {
+    const failed = Object.values(state.views).some((view) => view.push === "failed");
+    return (
+      <DataSyncMinimizedProgress
+        deviceName={props.device.name}
+        pushing={state.pushing}
+        failed={!state.pushing && failed}
+        finished={!state.pushing && !failed && state.pushAllState === "done"}
+        onRestore={() => props.onMinimizedChange?.(false)}
+      />
+    );
+  }
 
   return (
     <Dialog

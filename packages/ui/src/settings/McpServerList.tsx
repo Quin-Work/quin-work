@@ -16,6 +16,7 @@ import {
   resolveMcpFailureMessageId,
 } from "@/settings/McpFailurePresentation.js";
 import { SettingsResourceList } from "@/settings/SettingsResourceGroup.js";
+import { resolveWorkspaceMcpTrustView } from "@/settings/workspaceMcpTrustView.js";
 import { CircleIcon, Cable, Loader2Icon, ExternalLink, Plus } from "lucide-react";
 
 export function McpStatusDot({
@@ -37,7 +38,7 @@ export function McpStatusDot({
         ? "text-yellow-500"
         : status === "error"
           ? "text-red-500"
-          : attention
+          : status === "untrusted" || attention
             ? "text-yellow-500"
             : "text-foreground-subtlest";
 
@@ -65,12 +66,23 @@ function McpServerItem({
   onEdit,
   onToggle,
   onOpenAuthorization,
+  onTrust,
+  isWebRemoteControl = false,
   hideMetadata,
 }: {
   server: QuinMcpServer;
   onEdit: (server: QuinMcpServer) => void;
   onToggle: (id: string, enabled: boolean) => void;
   onOpenAuthorization?: (server: QuinMcpServer) => void;
+  /**
+   * 工作区 MCP 的信任决定：`trusted=true` 授权，`false` 撤销或显式拒绝。
+   * 缺省不渲染信任按钮（用户 MCP 与插件 MCP 都没有工作区声明）。
+   */
+  onTrust?: (server: QuinMcpServer, trusted: boolean) => void;
+  /**
+   * 手机远控页：工作区信任只展示状态，不渲染授权入口（写入必须在桌面侧发生）。
+   */
+  isWebRemoteControl?: boolean;
   hideMetadata: boolean;
 }) {
   const { intl } = useQuinIntl();
@@ -84,26 +96,40 @@ function McpServerItem({
   });
   const statusReason = intl.formatMessage({
     id:
-      server.status === "error"
-        ? resolveMcpFailureMessageId(server.failureKind)
-        : server.status === "connected"
-          ? "settings.mcp.status.connectedReason"
-          : server.status === "connecting"
-            ? "settings.mcp.status.connectingReason"
-            : server.status === "disconnected"
-              ? "settings.mcp.status.disconnectedReason"
-              : "settings.mcp.status.unknownReason",
+      server.status === "untrusted"
+        ? "settings.mcp.trust.pending"
+        : server.status === "error"
+          ? resolveMcpFailureMessageId(server.failureKind)
+          : server.status === "connected"
+            ? "settings.mcp.status.connectedReason"
+            : server.status === "connecting"
+              ? "settings.mcp.status.connectingReason"
+              : server.status === "disconnected"
+                ? "settings.mcp.status.disconnectedReason"
+                : "settings.mcp.status.unknownReason",
   });
 
+  // 行描述保持原样（type + command/url）：它只含用户自己写的配置，不含 env/headers 取值，
+  // 不在本次授权入口里改动既有展示。
   const description = server.config.url
     ? `${typeLabel} · ${server.config.url}`
     : server.config.command
       ? `${typeLabel} · ${server.config.command} ${(server.config.args ?? []).join(" ")}`
       : typeLabel;
+  const workspaceTrust = server.scope === "workspace" ? server.workspaceTrust : undefined;
+  const trustView = resolveWorkspaceMcpTrustView(server, { isWebRemoteControl });
+  const showTrustActions = Boolean(workspaceTrust && onTrust && trustView.canDecide);
+  const trustLabelAction = intl.formatMessage({ id: "settings.mcp.trust.action" });
+  const trustLabelDeny = intl.formatMessage({ id: "settings.mcp.trust.deny" });
+  const trustLabelRevoke = intl.formatMessage({ id: "settings.mcp.trust.revoke" });
 
   return (
     <div
-      className={`grid cursor-default grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors ${canEdit ? "hover:bg-hover" : ""}`}
+      className={`grid cursor-default ${
+        showTrustActions
+          ? "grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+          : "grid-cols-[auto_minmax(0,1fr)_auto]"
+      } items-center gap-3 px-4 py-3 transition-colors ${canEdit ? "hover:bg-hover" : ""}`}
       {...settingsResourceRowInteraction(canEdit ? () => onEdit(server) : undefined)}
       data-mcp-status={server.status ?? ""}
       data-mcp-tool-count={server.toolCount}
@@ -132,11 +158,65 @@ function McpServerItem({
           )}
         </div>
         <div className="mt-1 truncate text-ui-sm text-foreground-subtle">{description}</div>
+        {workspaceTrust ? (
+          <div
+            className="mt-1 text-ui-sm text-foreground-subtle"
+            data-mcp-trusted={workspaceTrust.trusted}
+            data-mcp-trust-state={trustView.state}
+          >
+            {intl.formatMessage({ id: trustView.copyId ?? "settings.mcp.trust.pending" })}
+          </div>
+        ) : null}
         {server.status === "error" ? (
           <McpFailurePresentation error={server.error} failureKind={server.failureKind} />
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      {/* 手机窄屏把信任按钮放到下一行，避免挤压声明名称和信任状态。 */}
+      <div
+        className={`flex shrink-0 items-center gap-2 ${
+          showTrustActions ? "col-span-2 justify-self-end sm:col-span-1" : ""
+        }`}
+      >
+        {workspaceTrust && onTrust ? (
+          workspaceTrust.trusted ? (
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid={testId("mcp-workspace-trust-revoke", server.name)}
+              onClick={(event) => {
+                event.stopPropagation();
+                onTrust(server, false);
+              }}
+            >
+              {trustLabelRevoke}
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid={testId("mcp-workspace-trust-deny", server.name)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onTrust(server, false);
+                }}
+              >
+                {trustLabelDeny}
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                data-testid={testId("mcp-workspace-trust", server.name)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onTrust(server, true);
+                }}
+              >
+                {trustLabelAction}
+              </Button>
+            </>
+          )
+        ) : null}
         {canOpenAuthorization && (
           <Button
             variant="link"
@@ -163,6 +243,8 @@ export function McpServerList({
   onEdit,
   onToggle,
   onOpenAuthorization,
+  onTrust,
+  isWebRemoteControl = false,
   emptyTitle,
   emptyDescription,
   hideMetadata = false,
@@ -172,6 +254,10 @@ export function McpServerList({
   onEdit: (server: QuinMcpServer) => void;
   onToggle: (id: string, enabled: boolean) => void;
   onOpenAuthorization?: (server: QuinMcpServer) => void;
+  /** 工作区 MCP 的信任决定入口；缺省时不渲染行内信任控件。 */
+  onTrust?: (server: QuinMcpServer, trusted: boolean) => void;
+  /** 手机远控页：工作区信任只展示状态，不渲染授权入口。 */
+  isWebRemoteControl?: boolean;
   emptyTitle: string;
   emptyDescription: string;
   hideMetadata?: boolean;
@@ -205,6 +291,8 @@ export function McpServerList({
           onEdit={onEdit}
           onToggle={onToggle}
           onOpenAuthorization={onOpenAuthorization}
+          onTrust={onTrust}
+          isWebRemoteControl={isWebRemoteControl}
           hideMetadata={hideMetadata}
         />
       )}

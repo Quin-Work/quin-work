@@ -1,4 +1,4 @@
-import type { TurnInputIntentMetadata } from "@quin/contracts";
+import { PLUGIN_DISCOVERY_INPUT, type TurnInputIntentMetadata } from "@quin/contracts";
 import type { ModelSelection } from "@quin/shared";
 import type {
   AttachmentRef,
@@ -54,6 +54,9 @@ export function inputIntentMetadata(
       ? (envelope.payload as CommandPayloadMap["sendText"]).highspeedMeta
       : undefined;
   return {
+    // Host 已按握手确认这个客户端能呈现插件发现卡片；Symbol 键不进入持久历史，
+    // 冷恢复不能继承旧端的授权。
+    ...(envelope.pluginDiscoveryUi === true ? { [PLUGIN_DISCOVERY_INPUT]: true as const } : {}),
     ...(options.inputOrigin ? { inputOrigin: options.inputOrigin } : {}),
     ...(options.conversationQuotes ? { conversationQuotes: options.conversationQuotes } : {}),
     ...(options.botGroupSource ? { botGroupSource: options.botGroupSource } : {}),
@@ -100,6 +103,7 @@ export function inputIntentMetadataFromCanonical(
   const originalSourceCommandId =
     canonical.provenance?.sourceCommandId ?? canonical.sourceCommandId;
   return {
+    ...(envelope.pluginDiscoveryUi === true ? { [PLUGIN_DISCOVERY_INPUT]: true as const } : {}),
     ...(canonical.inputOrigin ? { inputOrigin: canonical.inputOrigin } : {}),
     ...(canonical.conversationQuotes ? { conversationQuotes: canonical.conversationQuotes } : {}),
     ...(canonical.botGroupSource ? { botGroupSource: canonical.botGroupSource } : {}),

@@ -12,8 +12,11 @@
   "scripts": {
     "build": "tsup",
     "stage": "pnpm run build && tsx src/packaging/stageCli.ts",
+    "stage:remote-assets": "tsx src/packaging/stageRemoteAssetsCli.ts",
     "lint": "oxlint src test",
-    "test": "vitest run && node ../../node_modules/tsx/dist/cli.mjs --test test/server-core-*.test.ts"
+    "//test": "默认只跑 Quin 自有栈的用例：官方账号/团队/SCIM/SSO 鉴权栈不迁移（见 CLAUDE.md 红线），那批用例依赖已移除的 adminCredential 装配，单列到 test:legacy-official-auth 备查。",
+    "test": "node ../../node_modules/vitest/vitest.mjs run && node ../../node_modules/tsx/dist/cli.mjs --test test/server-core-audit.test.ts test/server-core-caller-identity.test.ts test/server-core-conversation-share-management.test.ts test/server-core-desktop-auth.test.ts test/server-core-entitlement-usage.test.ts test/server-core-entitlement.test.ts test/server-core-scim-audit.test.ts test/server-core-ws-workspace-scope.test.ts test/server-core-ws-workspace-scope-filter.test.ts",
+    "test:legacy-official-auth": "node ../../node_modules/tsx/dist/cli.mjs --test test/server-core-admin-routes.test.ts test/server-core-audit-export.test.ts test/server-core-auth-routes.test.ts test/server-core-auth.test.ts test/server-core-control-token.test.ts test/server-core-conversation-share-lifecycle.test.ts test/server-core-conversation-share.test.ts test/server-core-credential-hygiene.test.ts test/server-core-deployment.test.ts test/server-core-invites.test.ts test/server-core-scim.test.ts test/server-core-server-info.test.ts test/server-core-share-audit.test.ts test/server-core-sso.test.ts test/server-core-team-audit.test.ts test/server-core-team-lifecycle-routes.test.ts test/server-core-team-routes.test.ts test/server-core-tls.test.ts test/server-core-trusted-proxy.test.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.11",

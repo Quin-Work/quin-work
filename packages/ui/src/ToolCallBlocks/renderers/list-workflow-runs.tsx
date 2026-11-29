@@ -9,7 +9,6 @@ import {
 } from "@/components/workflow-graph/run-status-presentation.js";
 import { cn } from "@/components/lib/utils.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
-import { useLocaleFormatters } from "@/i18n/formatters.js";
 import {
   formatWorkflowTimestamp,
   formatWorkflowTokenCount,
@@ -127,8 +126,7 @@ export function ListWorkflowRunsToolCallBlock(context: ToolCallBlockRenderContex
 }
 
 function ListWorkflowRunsBody({ runs }: { runs: ToolCallListWorkflowRunsDisplay["runs"] }) {
-  const { intl } = useQuinIntl();
-  const formatters = useLocaleFormatters();
+  const { intl, locale } = useQuinIntl();
   const ownSessionLabel = intl.formatMessage({ id: "chat.toolCall.workflow.listRuns.ownSession" });
   const interruptedLabel = intl.formatMessage({
     id: "chat.toolCall.workflow.listRuns.interrupted",
@@ -180,7 +178,7 @@ function ListWorkflowRunsBody({ runs }: { runs: ToolCallListWorkflowRunsDisplay[
               <span className="shrink-0 text-ui-xs text-warning">{interruptedLabel}</span>
             ) : null}
             <span className="shrink-0 font-mono text-ui-xs tabular-nums text-foreground-subtlest">
-              {formatWorkflowTimestamp(run.updatedAt, formatters)}
+              {formatWorkflowTimestamp(run.updatedAt, locale)}
             </span>
             <span className="shrink-0 font-mono text-ui-xs tabular-nums text-foreground-subtlest">
               {formatWorkflowTokenCount(run.spentTokens)}

@@ -1,3 +1,4 @@
+/* oxlint-disable eslint(max-lines) -- 队列行的锁归属、拖拽排序与暂停恢复必须在同一处维护同一份 FIFO 语义。 */
 import { BotChannelMessageContent } from "@/v4/ChannelMentionContent.js";
 import { parsePromptConversationSelections } from "@/lib/conversationSelectionReference.js";
 import { ConversationSelectionReferenceChip } from "@/v4/composer/ConversationSelectionReferenceChip.js";
@@ -19,6 +20,8 @@ import {
   TID_V4_QUEUE_ITEM,
   TID_V4_QUEUE_ITEM_DELETE,
   TID_V4_QUEUE_ITEM_EDIT,
+  TID_V4_QUEUE_ITEM_EDIT_LOCK,
+  TID_V4_QUEUE_ITEM_RELEASE_EDIT,
   TID_V4_QUEUE_ITEM_SEND_NOW,
   TID_V4_QUEUE_PAUSED_BANNER,
   TID_V4_QUEUE_RESUME,
@@ -39,6 +42,16 @@ export interface ConversationQueuePanelProps {
   onEditItem?: (queueItemId: string) => Promise<void> | void;
   /** 正在等待 delete ACK / composer restore 的目标项；仅锁该 row。 */
   pendingEditQueueItemId?: string | null;
+  /** 本窗口编辑器 id：区分冻结锁属于本端（「正在下方编辑」）还是其他窗口/设备。 */
+  editorId?: string;
+  /** 本端编辑态正在编辑的队列项（无编辑态为 null）；「本端锁」只属于这一项。 */
+  activeEditQueueItemId?: string | null;
+  /** 本端编辑态的锁是否已在投影中确认。 */
+  activeEditLockConfirmed?: boolean;
+  /** 其他窗口或设备持有锁时手动「解除」（发起端离线后不靠超时释放）。 */
+  onReleaseEditLock?: (queueItemId: string) => void;
+  /** 点击本端的「正在下方编辑」占位：只聚焦输入框。 */
+  onFocusEditInComposer?: () => void;
   /** 立即发送队列项（sendQueuedNow command，stop 当前 + 消费该项）。 */
   onSendNow?: (queueItemId: string) => void;
   /** 拖拽排序项（reorderQueueItem，移动到锚点前；null=队尾）。 */
@@ -48,6 +61,21 @@ export interface ConversationQueuePanelProps {
 }
 
 type QueueItem = QueueState["items"][number];
+
+/**
+ * 锁归属裁决：本端正在编辑且投影已确认 → self；锁属于其他编辑器 → other。
+ * 本端刚发出 lock、投影还没回来时（editLock 缺席但 activeEdit 命中）也算本端，避免闪一下「他人编辑」。
+ */
+function resolveEditLockOwner(
+  item: QueueItem,
+  editorId: string | undefined,
+  activeEditQueueItemId: string | null,
+  activeEditLockConfirmed: boolean,
+): "self" | "other" | null {
+  const editingHere = activeEditQueueItemId === item.queueItemId;
+  if (!item.editLock) return editingHere && !activeEditLockConfirmed ? "self" : null;
+  return editingHere && item.editLock.editorId === editorId ? "self" : "other";
+}
 
 export interface V4QueueReorderAnchor {
   beforeQueueItemId: string | null;
@@ -120,6 +148,11 @@ interface QueueRowProps {
   onDeleteItem?: (queueItemId: string) => void;
   onEditItem?: (queueItemId: string) => Promise<void> | void;
   editPending: boolean;
+  editorId?: string;
+  activeEditQueueItemId?: string | null;
+  activeEditLockConfirmed?: boolean;
+  onReleaseEditLock?: (queueItemId: string) => void;
+  onFocusEditInComposer?: () => void;
   onSendNow?: (queueItemId: string) => void;
 }
 
@@ -132,9 +165,22 @@ const QueueRow = memo(function QueueRow({
   onEditItem,
   onSendNow,
   editPending,
+  editorId,
+  activeEditQueueItemId = null,
+  activeEditLockConfirmed = false,
+  onReleaseEditLock,
+  onFocusEditInComposer,
 }: QueueRowProps) {
+  const editLockOwner = resolveEditLockOwner(
+    item,
+    editorId,
+    activeEditQueueItemId,
+    activeEditLockConfirmed,
+  );
   const dispatchLocked = item.dispatch.state !== "queued";
-  const rowLocked = dispatchLocked || editPending;
+  // 冻结项（composer 编辑态）在 CLI 拒绝删除、重排与立即发送；UI 同步隐藏这些入口。
+  const editLocked = editLockOwner !== null;
+  const rowLocked = dispatchLocked || editPending || editLocked;
   const isCompact = item.kind === "compact";
   const parsedInput = {
     ...parsePromptConversationSelections(item.text),
@@ -240,7 +286,7 @@ const QueueRow = memo(function QueueRow({
           ) : null}
         </span>
       </span>
-      {onSendNow ? (
+      {onSendNow && !editLocked ? (
         <Button
           type="button"
           variant="secondary"
@@ -255,7 +301,7 @@ const QueueRow = memo(function QueueRow({
           {intl.formatMessage({ id: isCompact ? "chat.queue.runNow" : "chat.queue.sendNow" })}
         </Button>
       ) : null}
-      {onEditItem && !isCompact ? (
+      {onEditItem && !isCompact && !editLocked ? (
         <ControlHintTooltip title={intl.formatMessage({ id: "chat.queue.edit" })}>
           <Button
             type="button"
@@ -271,7 +317,7 @@ const QueueRow = memo(function QueueRow({
           </Button>
         </ControlHintTooltip>
       ) : null}
-      {onDeleteItem ? (
+      {onDeleteItem && !editLocked ? (
         <ControlHintTooltip title={intl.formatMessage({ id: "chat.queue.remove" })}>
           <Button
             type="button"
@@ -287,6 +333,43 @@ const QueueRow = memo(function QueueRow({
           </Button>
         </ControlHintTooltip>
       ) : null}
+      {editLockOwner === "self" ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          data-queue-item-id={item.queueItemId}
+          data-edit-lock-owner="self"
+          onClick={onFocusEditInComposer}
+        >
+          <PencilIcon className="size-3.5" />
+          {intl.formatMessage({ id: "chat.composerEdit.inComposerHint" })}
+        </Button>
+      ) : null}
+      {editLockOwner === "other" ? (
+        <>
+          <span
+            data-testid={testId(TID_V4_QUEUE_ITEM_EDIT_LOCK, item.queueItemId)}
+            data-queue-item-id={item.queueItemId}
+            data-edit-lock-owner="other"
+            className="shrink-0 text-ui-sm text-foreground-subtle"
+          >
+            {intl.formatMessage({ id: "chat.queue.editLockedByOther" })}
+          </span>
+          {onReleaseEditLock ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-testid={testId(TID_V4_QUEUE_ITEM_RELEASE_EDIT, item.queueItemId)}
+              data-queue-item-id={item.queueItemId}
+              onClick={() => onReleaseEditLock(item.queueItemId)}
+            >
+              {intl.formatMessage({ id: "chat.queue.releaseEdit" })}
+            </Button>
+          ) : null}
+        </>
+      ) : null}
     </li>
   );
 });
@@ -300,6 +383,11 @@ function ConversationQueuePanelImpl({
   onDeleteItem,
   onEditItem,
   pendingEditQueueItemId = null,
+  editorId,
+  activeEditQueueItemId = null,
+  activeEditLockConfirmed = false,
+  onReleaseEditLock,
+  onFocusEditInComposer,
   onSendNow,
   onMoveItem,
   onResume,
@@ -398,6 +486,11 @@ function ConversationQueuePanelImpl({
                 onEditItem={onEditItem}
                 onSendNow={onSendNow}
                 editPending={pendingEditQueueItemId === item.queueItemId}
+                editorId={editorId}
+                activeEditQueueItemId={activeEditQueueItemId}
+                activeEditLockConfirmed={activeEditLockConfirmed}
+                onReleaseEditLock={onReleaseEditLock}
+                onFocusEditInComposer={onFocusEditInComposer}
               />
             ))}
           </ul>

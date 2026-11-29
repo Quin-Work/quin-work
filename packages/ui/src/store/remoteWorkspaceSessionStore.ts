@@ -8,6 +8,8 @@ export interface RemoteWorkspaceSession {
   /** 该 logical session 归属的 Source 设备；旧记录可缺省。 */
   sourceServerId?: string;
   sessionId: string;
+  /** 该 session 绑定的远端目录身份（`<hostId>:<path>`）；绑定前的 session 可缺省。 */
+  workspaceIdentity?: string;
   target?: RemoteTarget;
   services: IServiceAccessor;
   dispose?: (reason?: Error) => void;

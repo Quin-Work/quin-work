@@ -12,6 +12,7 @@ import { cloneModelSelection } from "../model-selection.js";
 import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { createRuntimeModel, withModelInvocationContext } from "./runtime-model.js";
 import { applyRuntimeExecutionState } from "../execution-state.js";
+import { acceptOffPeakUserTakeover, selectionForPersistence } from "../off-peak/runtime.js";
 import type { ModelExecutionContext } from "../types.js";
 
 const selectionAdmissions = new WeakMap<
@@ -52,7 +53,10 @@ export function acceptSubmissionModelSelection(
   runtime: AgentRuntimeInternal,
   intent: TurnInputIntentMetadata | undefined,
   _traceContext: TraceContext,
-  modelExecution?: Pick<ModelExecutionContext, "selectionScope" | "selectionFallback"> & {
+  modelExecution?: Pick<
+    ModelExecutionContext,
+    "selectionScope" | "selectionFallback"
+  > & {
     highspeedFallbackSelection?: ModelSelection;
   },
 ): Promise<void> {
@@ -73,6 +77,10 @@ export function acceptSubmissionModelSelection(
   if (!publishedSelections.has(runtime)) publishedSelections.set(runtime, previousSelection);
   const appliedSelection = cloneModelSelection(selection);
   runtime.setSessionModelSelection(appliedSelection);
+  // 用户接管：走到这里的接纳都带具体选择，说明会话归属回到用户。
+  // 闲时派发轮是 execution 作用域且不带退回声明，在上面的 selection 判定处已早退，
+  // 不会被自己的第一轮踢成用户轮。
+  acceptOffPeakUserTakeover(runtime);
   // 保存串行化，防止旧异步写入在新选择之后落库；不引入另一份输入队列。
   const persisted = (previous?.persisted ?? Promise.resolve()).then(async () => {
     // 新 Session 的 entry 由 ensureSessionPersisted 创建时统一写入，避免先写外键失败。
@@ -191,6 +199,10 @@ export async function persistRuntimeModelSelection(
   selection: ModelSelection,
 ): Promise<void> {
   if (!runtime.sessionStore?.saveSessionEntry) return;
+  // 闲时执行期间 Session Selection 只是内存里的临时替换；落库必须是用户自己的常驻选择，
+  // 否则一次低峰跑会把免费池的模型写成会话默认。临时标记优先于控制器判定。
+  const persistedSelection = selectionForPersistence(runtime, selection);
+  if (!persistedSelection) return;
   const timestamp = Date.now();
   try {
     await runtime.sessionStore.saveSessionEntry({
@@ -199,17 +211,17 @@ export async function persistRuntimeModelSelection(
       type: SESSION_ENTRY_MODEL_SELECTION,
       touchSession: false,
       time: { created: timestamp, updated: timestamp },
-      data: selection,
+      data: persistedSelection,
     });
   } catch (error) {
     runtime.logger?.warn("Session model selection persistence failed", {
       error: error instanceof Error ? error.message : String(error),
       event: "session.model_selection.persist_failed",
-      modelId: selection.modelId,
+      modelId: persistedSelection.modelId,
       module: "core.runtime",
-      providerId: selection.providerId,
+      providerId: persistedSelection.providerId,
       status: "failed",
-      thoughtLevel: selection.options?.reasoningLevel,
+      thoughtLevel: persistedSelection.options?.reasoningLevel,
     });
   }
 }

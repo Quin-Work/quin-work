@@ -149,7 +149,8 @@ function buildInstructionContent(instructions: ResolvedUserInstructions): string
   return sections.length > 0 ? sections.join("\n\n") : null;
 }
 
-function normalizedInstructionSources(
+/** 把 userInstructions 归一到逐来源列表；单文件输入也折成一条，供指令内容与 context 组成明细共用。 */
+export function normalizedInstructionSources(
   instructions: ResolvedUserInstructions,
 ): ResolvedUserInstructionSource[] {
   if (instructions.sources && instructions.sources.length > 0) {

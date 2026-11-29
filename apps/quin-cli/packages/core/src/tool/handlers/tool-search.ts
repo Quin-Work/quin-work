@@ -1,6 +1,7 @@
-import { LOCAL_TOOL_SEARCH_DESCRIPTION } from "../search/description.js";
+import { NATIVE_TOOL_SEARCH_DESCRIPTION } from "../search/description.js";
 import {
   TOOL_SEARCH_NAME,
+  LOCAL_TOOL_SEARCH_NAME,
   ToolSearchInputJsonSchema,
   ToolSearchInputSchema,
   ToolSearchOutputJsonSchema,
@@ -14,10 +15,12 @@ const SEARCH_TIMEOUT_MS = 10_000;
 
 export const toolSearchToolEntry: ToolEntry = {
   capability: "Search available tools and load their definitions",
+  // local 模式下请求投影会把工具改名为 LocalToolSearch；别名保证这时 registry 仍能查到本条目。
+  aliases: [LOCAL_TOOL_SEARCH_NAME],
   metadata: {
     name: TOOL_SEARCH_NAME,
-    // Quin 只有 local：说明固定指向 DeferredToolCall，客户端只返回真实引用。
-    description: LOCAL_TOOL_SEARCH_DESCRIPTION,
+    // 注册面登记 native 文案（canonical 名），local 模式由 exposure 换成 LOCAL 版说明。
+    description: NATIVE_TOOL_SEARCH_DESCRIPTION,
     readOnly: true,
     destructive: false,
     concurrentSafe: true,

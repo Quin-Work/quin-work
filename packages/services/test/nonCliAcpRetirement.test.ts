@@ -67,7 +67,9 @@ test("current Project Memory catalog and files remain readable", async () => {
 test("opening the task index migrates retired ACP IDs to the real session id", async () => {
   const dir = await mkdtemp(join(tmpdir(), "quin-acp-index-"));
   const path = join(dir, "tasks.sqlite");
-  const repo = new TaskIndexRepo(path);
+  // 构造签名是 (migrationSettings, storageHostId, startupDbPath)；路径必须走第三参，
+  // 否则仓库会初始化到全局 data dir，测试里的临时 sqlite 根本没有 tasks 表。
+  const repo = new TaskIndexRepo(undefined, undefined, path);
   try {
     await repo.syncTaskMeta({ meta });
     repo.close();

@@ -41,6 +41,8 @@ export interface ConversationShareSelectionDraft {
   excludedRowIds: readonly number[];
   productTurnIdByRowId: Readonly<Record<number, string>>;
   accessMode: ConversationShareAccessMode;
+  /** 本次发布选择的有效期（毫秒，Q7）；缺省 = 服务端默认 `ttl_ms`。 */
+  ttlMs?: number;
 }
 
 export interface ConversationShareDockState {
@@ -67,6 +69,8 @@ export interface ConversationShareSelectionState {
   drafts: Record<string, ConversationShareSelectionDraft>;
   dockStates: Record<string, ConversationShareDockState>;
   setAccessMode: (taskId: string, accessMode: ConversationShareAccessMode) => void;
+  /** 设置本次发布有效期；`undefined` = 回到服务端默认。 */
+  setTtlMs: (taskId: string, ttlMs: number | undefined) => void;
   syncAvailableTurns: (
     taskId: string,
     turns: readonly { rowId: number; productTurnId: string }[],
@@ -165,6 +169,20 @@ export const useConversationShareSelectionStore = create<ConversationShareSelect
           },
         },
       })),
+    setTtlMs: (taskId, ttlMs) =>
+      set((state) => {
+        const draft = state.drafts[taskId] ?? EMPTY_DRAFT;
+        const { ttlMs: _previous, ...rest } = draft;
+        return {
+          drafts: {
+            ...state.drafts,
+            // 传 undefined 时把字段整个删掉，回到「服务端默认」而不是存一个 null。
+            ...(ttlMs === undefined
+              ? { [taskId]: rest }
+              : { [taskId]: { ...draft, ttlMs } }),
+          },
+        };
+      }),
     syncAvailableTurns: (taskId, turns) =>
       set((state) => {
         const current = getConversationShareDraft(state, taskId);

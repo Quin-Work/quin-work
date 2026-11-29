@@ -21,12 +21,15 @@ import {
   extractConversationPreviewFileReferences,
   type ConversationPreviewArtifactCandidate,
   localizeConversationShareUrl,
+  projectShareToolDisplay,
   resolveRuntimeQuinEndpointOrigin,
+  supportsConversationShareContent,
 } from "@quin/shared";
-import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
+import type { ConversationRow, WireConversationRow } from "@quin/shared/quin-protocol-v4";
 import {
   PROTOCOL_V4_LIMITS,
   QUIN_ATTACHMENT_FAULT_CODES,
+  isWireConversationRow,
   readQuinAttachmentFaultCode,
 } from "@quin/shared/quin-protocol-v4";
 import { Emitter } from "@quin/rpc";
@@ -66,6 +69,10 @@ import {
 } from "./conversationShareIntegrity.js";
 import { materializeConversationShareInlineImages } from "./conversationShareInlineImages.js";
 import { buildConversationSharePublicProjection } from "./conversationSharePublicProjection.js";
+import {
+  collectConversationShareWorkflowSnapshot,
+  isWorkflowShareFallbackRow,
+} from "./conversationShareWorkflowSnapshot.js";
 import type { ConversationShareArtifactSource } from "./conversationShareArtifactSource.js";
 import { formatSharedContextV1 } from "./sharedContextFormatter.js";
 
@@ -184,6 +191,11 @@ type ConversationShareAgentService = Pick<
   | "conversationFileChangesV4"
   | "conversationAttachmentReadV4"
   | "conversationAttachmentStatV4"
+  | "conversationWorkflowRunsV4"
+  | "conversationWorkflowRunEventsV4"
+  | "conversationWorkflowRunArtifactsV4"
+  | "conversationWorkflowRunArtifactDataV4"
+  | "conversationWorkflowRunArtifactReadV4"
 >;
 
 /** Symbol method 不可由 string-command ProxyChannel 调用，仅供 Desktop Host attachment 装配。 */
@@ -234,13 +246,14 @@ function previewPreflightKey(
  * 导入会话的标题前缀。services 层没有 intl，这里只维护一份最小映射；
  * 前缀在导入时定型并持久化为 session.title（titleSource: "custom"），之后切界面语言不再改写。
  */
-const IMPORTED_SHARE_TITLE_PREFIX: Readonly<Record<Locale, string>> = {
+// 未翻译的语言用英文前缀（标题在导入时定型，之后不再随界面语言改写）。
+const IMPORTED_SHARE_TITLE_PREFIX: Readonly<Partial<Record<Locale, string>>> = {
   "zh-CN": "来自分享：",
   "en-US": "From Share: ",
 };
 
 function formatImportedShareSessionTitle(shareTitle: string, locale: Locale | undefined): string {
-  return `${IMPORTED_SHARE_TITLE_PREFIX[locale ?? "zh-CN"]}${shareTitle.trim()}`;
+  return `${IMPORTED_SHARE_TITLE_PREFIX[locale ?? "zh-CN"] ?? IMPORTED_SHARE_TITLE_PREFIX["en-US"]!}${shareTitle.trim()}`;
 }
 
 function localizePublishedShare(
@@ -280,12 +293,14 @@ const importedConversationShareFileSchema = z
   .strip();
 
 interface ConversationRowsRead {
-  rows: ConversationRow[];
+  // 读到的行在离开 loadAllRows 时已窄化为 wire 行：unreadable 占位行会让分享整体拒绝，
+  // 不会静默省略（见 loadAllRows 的注释）。
+  rows: WireConversationRow[];
   revision: number;
   logEpoch: string;
 }
 
-function turnOrdinalByProductTurn(rows: readonly ConversationRow[]): Map<string, number> {
+function turnOrdinalByProductTurn(rows: readonly WireConversationRow[]): Map<string, number> {
   const result = new Map<string, number>();
   for (const row of rows) {
     if (row.kind !== "turnHeader" || !row.productTurnId || result.has(row.productTurnId)) continue;
@@ -294,7 +309,7 @@ function turnOrdinalByProductTurn(rows: readonly ConversationRow[]): Map<string,
   return result;
 }
 
-function rowTurnOrdinal(row: ConversationRow, ordinals: Map<string, number>): number | undefined {
+function rowTurnOrdinal(row: WireConversationRow, ordinals: Map<string, number>): number | undefined {
   return row.productTurnId ? ordinals.get(row.productTurnId) : undefined;
 }
 
@@ -323,8 +338,8 @@ function hasUnsupportedArtifactReference(value: unknown): boolean {
  * 只降级「已定稿但无法承载」的内容；运行中的轮次/行/工具/子代理仍由
  * collectShareStructureIssues 阻断 —— 那些内容尚未定稿，跳过等于分享半成品。
  */
-function sanitizeUnsupportedShareStructures(rows: readonly ConversationRow[]): ConversationRow[] {
-  const sanitized: ConversationRow[] = [];
+function sanitizeUnsupportedShareStructures(rows: readonly WireConversationRow[]): WireConversationRow[] {
+  const sanitized: WireConversationRow[] = [];
   for (const row of rows) {
     if (row.kind === "timelineMarker") {
       // 运行中的 marker 留着，让 collectShareStructureIssues 照旧阻断——内容尚未定稿。
@@ -363,11 +378,35 @@ function sanitizeUnsupportedShareStructures(rows: readonly ConversationRow[]): C
   return sanitized;
 }
 
-function sanitizeUnsupportedShareArtifacts(
-  rows: readonly ConversationRow[],
+/**
+ * 服务端不支持 tool-presentation 内容块时，工具卡的展示信息（模型给出的结构化展示、
+ * 内嵌图片、子代理类型、Computer Use 应用名）无处承载，按轮次给出非阻断提示。
+ */
+function warnUnsupportedToolPresentation(
   capabilities: ConversationShareCapabilities,
-  ordinalRows: readonly ConversationRow[],
-): { rows: ConversationRow[]; warnings: ConversationShareFailureIssue[] } {
+  rows: readonly WireConversationRow[],
+  warnings: ConversationShareFailureIssue[],
+): void {
+  if (supportsConversationShareContent(capabilities, "tool-presentation")) return;
+  for (const row of rows) {
+    if (
+      row.kind === "toolCall" &&
+      (projectShareToolDisplay(row.output?.display) || row.display?.kind === "node_repl_images")
+    )
+      warnings.push({
+        code: "content_unavailable",
+        scope: "turn",
+        productTurnId: row.productTurnId,
+        rowId: row.rowId,
+      });
+  }
+}
+
+function sanitizeUnsupportedShareArtifacts(
+  rows: readonly WireConversationRow[],
+  capabilities: ConversationShareCapabilities,
+  ordinalRows: readonly WireConversationRow[],
+): { rows: WireConversationRow[]; warnings: ConversationShareFailureIssue[] } {
   const ordinals = turnOrdinalByProductTurn(ordinalRows);
   const warnings: ConversationShareFailureIssue[] = [];
   const retained = rows.filter((row) => {
@@ -404,12 +443,12 @@ function sanitizeUnsupportedShareArtifacts(
 }
 
 function collectShareStructureIssues(
-  rows: readonly ConversationRow[],
-  ordinalRows: readonly ConversationRow[] = rows,
+  rows: readonly WireConversationRow[],
+  ordinalRows: readonly WireConversationRow[] = rows,
 ): ConversationShareFailureIssue[] {
   const issues: ConversationShareFailureIssue[] = [];
   const ordinals = turnOrdinalByProductTurn(ordinalRows);
-  const add = (row: ConversationRow, code: ConversationShareFailureIssue["code"]) => {
+  const add = (row: WireConversationRow, code: ConversationShareFailureIssue["code"]) => {
     issues.push({
       code,
       scope: code === "missing_product_turn" ? "conversation" : "turn",
@@ -471,6 +510,22 @@ function allowedArtifactSummaries(
 
 function capabilitiesFingerprint(capabilities: ConversationShareCapabilities): string {
   return createHash("sha256").update(JSON.stringify(capabilities)).digest("hex");
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+const COMMON_SHARE_TTL_MS = [1 * HOUR_MS, 24 * HOUR_MS, 7 * 24 * HOUR_MS, 30 * 24 * HOUR_MS];
+
+/**
+ * 可发布的有效期候选（Q7）：常用档位 ∩ 服务端 `[min_ttl_ms, max_ttl_ms]`。
+ * 交集为空时退化为服务端默认 `ttl_ms` 单一档——宁可只给一个选项，也不给会被服务端拒绝的选项。
+ */
+export function conversationShareTtlOptions(
+  capabilities: Pick<ConversationShareCapabilities, "ttl_ms" | "min_ttl_ms" | "max_ttl_ms">,
+): number[] {
+  const min = capabilities.min_ttl_ms ?? capabilities.ttl_ms;
+  const max = capabilities.max_ttl_ms ?? capabilities.ttl_ms;
+  const candidates = COMMON_SHARE_TTL_MS.filter((value) => value >= min && value <= max);
+  return candidates.length > 0 ? candidates : [capabilities.ttl_ms];
 }
 
 function fileExtension(fileName: string): string | undefined {
@@ -569,7 +624,7 @@ function buildTurnPreflightResults(
   });
 }
 
-function removeIndependentArtifactRows(rows: readonly ConversationRow[]): ConversationRow[] {
+function removeIndependentArtifactRows(rows: readonly WireConversationRow[]): WireConversationRow[] {
   // 文件候选来自用户输入附件和最终可见的 Assistant 预览卡片；内嵌图片随后独立转换。历史 artifact row
   // 若没有对应预览卡片，不再作为第三条独立发现来源进入公开 projection。
   return rows.filter((row) => row.kind !== "artifact");
@@ -583,9 +638,9 @@ function throwServiceError(
 }
 
 function selectRows(
-  rows: ConversationRow[],
+  rows: WireConversationRow[],
   selection: PublishTextConversationInput["selection"],
-): { rows: ConversationRow[]; productTurnIds: string[] } {
+): { rows: WireConversationRow[]; productTurnIds: string[] } {
   let selectedProductTurnIds: Set<string>;
   if (selection.kind === "all") {
     selectedProductTurnIds = new Set(
@@ -778,7 +833,7 @@ export class ConversationShareService implements IConversationShareService {
     const skippableWarnings: ConversationShareFailureIssue[] = [];
     const deferredIssues: ConversationShareFailureIssue[] = [];
 
-    let selected: { rows: ConversationRow[]; productTurnIds: string[] };
+    let selected: { rows: WireConversationRow[]; productTurnIds: string[] };
     try {
       selected = selectRows(conversation.rows, input.selection);
     } catch (error) {
@@ -798,6 +853,8 @@ export class ConversationShareService implements IConversationShareService {
         skippableWarnings,
         deferredIssues,
         supportedArtifactTypes,
+        ttlOptions: conversationShareTtlOptions(capabilities),
+        defaultTtlMs: capabilities.ttl_ms,
         turnResults: [],
       };
     }
@@ -812,7 +869,19 @@ export class ConversationShareService implements IConversationShareService {
       capabilities,
       conversation.rows,
     );
-    const selectedRows = artifactSanitized.rows;
+    // 工作流运行快照：预检只算元数据预算，物化与完整性校验留到发布，避免远端重复传输。
+    const workflowSnapshot = await collectConversationShareWorkflowSnapshot({
+      agent: agentService,
+      input,
+      rows: artifactSanitized.rows,
+      allRows: conversation.rows,
+      capabilities,
+      capturedAt: this.now(),
+      preflight: true,
+    });
+    // 服务端不支持 tool-presentation 内容块时，工具卡的展示信息无处承载，按轮次提示。
+    warnUnsupportedToolPresentation(capabilities, selected.rows, inlineImages.warnings);
+    const selectedRows = workflowSnapshot.rows;
     skippableWarnings.push(...inlineImages.warnings, ...artifactSanitized.warnings);
     blockingIssues.push(...collectShareStructureIssues(selectedRows, conversation.rows));
     let hasShareableContent = selectedRows.some((row) => {
@@ -832,12 +901,12 @@ export class ConversationShareService implements IConversationShareService {
     // 先把需要 stat 的附件收集齐，再有界并发跑，最后按原顺序分类。
     // 拆成两轮是为了在拿到远程并发收益的同时，让 issue 的产生顺序与串行实现一致。
     const attachmentChecks: {
-      row: Extract<ConversationRow, { kind: "userInput" }> & {
+      row: Extract<WireConversationRow, { kind: "userInput" }> & {
         entityId: string;
       };
       attachmentIndex: number;
       attachment: NonNullable<
-        Extract<ConversationRow, { kind: "userInput" }>["attachments"]
+        Extract<WireConversationRow, { kind: "userInput" }>["attachments"]
       >[number];
       allowed: ReturnType<typeof allowedArtifactFor>;
       baseIssue: Omit<ConversationShareFailureIssue, "code">;
@@ -988,6 +1057,8 @@ export class ConversationShareService implements IConversationShareService {
         skippableWarnings: sanitizedWarnings.issues,
         deferredIssues: sanitizedDeferred.issues,
         supportedArtifactTypes,
+        ttlOptions: conversationShareTtlOptions(capabilities),
+        defaultTtlMs: capabilities.ttl_ms,
         turnResults: buildTurnPreflightResults(
           selected.productTurnIds,
           turnOrdinalByProductTurnId,
@@ -1001,6 +1072,9 @@ export class ConversationShareService implements IConversationShareService {
     const registeredProjection = buildConversationSharePublicProjection({
       rows: selectedRows,
       selectedProductTurnIds: selected.productTurnIds,
+      toolPresentation: supportsConversationShareContent(capabilities, "tool-presentation"),
+      toolImages: inlineImages.toolImages,
+      sourceRows: conversation.rows,
     });
     if (registeredProjection.rows.length > capabilities.max_rows) {
       blockingIssues.push({
@@ -1037,14 +1111,15 @@ export class ConversationShareService implements IConversationShareService {
 
     const headersByProductTurnId = new Map<
       string,
-      Extract<ConversationRow, { kind: "turnHeader" }>
+      Extract<WireConversationRow, { kind: "turnHeader" }>
     >();
     const assistantTextByProductTurnId = new Map<string, string[]>();
     for (const row of selectedRows) {
       if (row.kind === "turnHeader" && row.productTurnId) {
         headersByProductTurnId.set(row.productTurnId, row);
       }
-      if (row.kind === "assistantText" && row.productTurnId) {
+      // 合成摘要只用于展示，不能把产物标题再解释为工作区文件引用。
+      if (row.kind === "assistantText" && row.productTurnId && !isWorkflowShareFallbackRow(row)) {
         const texts = assistantTextByProductTurnId.get(row.productTurnId) ?? [];
         texts.push(row.text);
         assistantTextByProductTurnId.set(row.productTurnId, texts);
@@ -1207,6 +1282,8 @@ export class ConversationShareService implements IConversationShareService {
       skippableWarnings: sanitizedWarnings.issues,
       deferredIssues: sanitizedDeferred.issues,
       supportedArtifactTypes,
+      ttlOptions: conversationShareTtlOptions(capabilities),
+      defaultTtlMs: capabilities.ttl_ms,
       turnResults: buildTurnPreflightResults(
         selected.productTurnIds,
         turnOrdinalByProductTurnId,
@@ -1240,6 +1317,39 @@ export class ConversationShareService implements IConversationShareService {
     });
   }
 
+  async listManagedShares(input: { cursor?: string; limit?: number } = {}) {
+    const page = await this.client.listManagedShares(input);
+    return {
+      shares: page.shares.map((share) => ({
+        shareCode: share.share_code,
+        title: share.title,
+        accessMode: share.access_mode,
+        status: share.status,
+        createdAt: share.created_at,
+        expiresAt: share.expires_at,
+        ...(share.revoked_at === undefined ? {} : { revokedAt: share.revoked_at }),
+        artifactCount: share.artifact_count,
+        ...(share.source_session_id ? { sourceSessionId: share.source_session_id } : {}),
+      })),
+      nextCursor: page.next_cursor,
+    };
+  }
+
+  async revokeManagedShare(shareCode: string) {
+    await this.client.revokeShare(shareCode);
+    return { revoked: true as const };
+  }
+
+  async restoreManagedShare(shareCode: string) {
+    await this.client.restoreShare(shareCode);
+    return { restored: true as const };
+  }
+
+  async deleteManagedShare(shareCode: string) {
+    await this.client.deleteShare(shareCode);
+    return { deleted: true as const };
+  }
+
   /** Host attachment 内部 facade：复用同一业务 service，只替换 V4 Rows/File 查询的可信 Agent scope。 */
   [conversationShareConnectionScopeFactory](
     agentService: ConversationShareAgentService,
@@ -1260,6 +1370,10 @@ export class ConversationShareService implements IConversationShareService {
       getImportedConversation: (input) => this.getImportedConversation(input),
       getPreview: (shareCode) => this.getPreview(shareCode),
       getContinuation: (input) => this.getContinuation(input),
+      listManagedShares: (input) => this.listManagedShares(input),
+      revokeManagedShare: (shareCode) => this.revokeManagedShare(shareCode),
+      restoreManagedShare: (shareCode) => this.restoreManagedShare(shareCode),
+      deleteManagedShare: (shareCode) => this.deleteManagedShare(shareCode),
     };
   }
 
@@ -1979,7 +2093,17 @@ export class ConversationShareService implements IConversationShareService {
       capabilities,
       conversation.rows,
     );
-    const selectedRows = artifactSanitized.rows;
+    const workflowSnapshot = await collectConversationShareWorkflowSnapshot({
+      agent: agentService,
+      input,
+      rows: artifactSanitized.rows,
+      allRows: conversation.rows,
+      capabilities,
+      capturedAt: this.now(),
+    });
+    // 服务端不支持 tool-presentation 内容块时，工具卡的展示信息无处承载，按轮次提示。
+    warnUnsupportedToolPresentation(capabilities, selected.rows, inlineImages.warnings);
+    const selectedRows = workflowSnapshot.rows;
     const publishWarnings: ConversationShareFailureIssue[] = [
       ...inlineImages.warnings,
       ...artifactSanitized.warnings,
@@ -2006,6 +2130,9 @@ export class ConversationShareService implements IConversationShareService {
     const registeredProjection = buildConversationSharePublicProjection({
       rows: selectedRows,
       selectedProductTurnIds: selected.productTurnIds,
+      toolPresentation: supportsConversationShareContent(capabilities, "tool-presentation"),
+      toolImages: inlineImages.toolImages,
+      sourceRows: conversation.rows,
     });
     this.validateArtifactManifest(capabilities, registeredProjection.artifacts);
     const preflightPreviewSnapshots = new Map<string, ConversationSharePreviewPreflightSnapshot>();
@@ -2048,6 +2175,13 @@ export class ConversationShareService implements IConversationShareService {
       rows: artifactSnapshot.rows,
       selectedProductTurnIds: selected.productTurnIds,
       additionalArtifacts: artifactSnapshot.additionalArtifacts,
+      toolPresentation: supportsConversationShareContent(capabilities, "tool-presentation"),
+      toolImages: inlineImages.toolImages,
+      sourceRows: conversation.rows,
+      // 读端认不出内容块时，fallback 摘要行仍是原位正文，所以只在服务端支持时才带。
+      ...(supportsConversationShareContent(capabilities)
+        ? { contentDrafts: workflowSnapshot.drafts }
+        : {}),
     });
     this.validateArtifactManifest(capabilities, publicProjection.artifacts);
     if (publicProjection.rows.length > capabilities.max_rows) {
@@ -2069,7 +2203,12 @@ export class ConversationShareService implements IConversationShareService {
 
     const confirmRequest = buildConversationShareConfirmRequest({
       selected_product_turn_ids: publicProjection.selectedProductTurnIds,
-      projection: { rows: publicProjection.rows },
+      projection: {
+        rows: publicProjection.rows,
+        ...(publicProjection.contentBlocks
+          ? { content_blocks: publicProjection.contentBlocks }
+          : {}),
+      },
       artifacts: publicProjection.artifacts.map((artifact) => artifact.descriptor),
       disclosure_confirmation: {
         version: 1,
@@ -2105,6 +2244,9 @@ export class ConversationShareService implements IConversationShareService {
       access_mode: input.accessMode,
       payload_sha256: payloadSha256,
       artifact_count: publicProjection.artifacts.length,
+      // Q7：有效期由界面选择、服务端裁决；超长的来源会话标识不发送，不阻断发布。
+      ...(input.ttlMs === undefined ? {} : { ttl_ms: input.ttlMs }),
+      ...(input.sessionId.length <= 128 ? { source_session_id: input.sessionId } : {}),
     });
     if (preparation.status === "confirmed") {
       report("complete", publicProjection.artifacts.length, publicProjection.artifacts.length);
@@ -2459,7 +2601,16 @@ export class ConversationShareService implements IConversationShareService {
       beforeRowId = firstRowId;
     }
 
-    const rows = pages.flat();
+    // rows/range 现在逐行降级，所以这里可能收到 unreadable 占位行。分享必须**拒绝**，不能静默
+    // 省略：少掉几行的分享会让读到链接的人看到一份失真的对话，那比发不出去更坏。
+    // 本端读不懂说明发送端比本端新，提示用户升级后重试。
+    const rows = pages.flat().filter(isWireConversationRow);
+    if (rows.length !== pages.reduce((total, page) => total + page.length, 0)) {
+      throwServiceError(
+        "invalid_conversation",
+        "Conversation contains rows this version cannot read; update Quin Work and try again",
+      );
+    }
     for (let index = 1; index < rows.length; index += 1) {
       const previous = rows[index - 1]!;
       const current = rows[index]!;

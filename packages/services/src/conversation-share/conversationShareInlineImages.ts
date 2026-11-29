@@ -1,21 +1,24 @@
 import { createHash } from "node:crypto";
 import type { ConversationShareCapabilities } from "@quin/shared";
-import type { ConversationRow } from "@quin/shared/quin-protocol-v4";
+import type { WireConversationRow } from "@quin/shared/quin-protocol-v4";
 import type { ConversationShareFailureIssue } from "./conversationShare.js";
 
 /** 内嵌图片转为既有 artifact；预检和发布使用同一份确定性转换，不新增文件读取通道。 */
 export function materializeConversationShareInlineImages(
-  sourceRows: readonly ConversationRow[],
+  sourceRows: readonly WireConversationRow[],
   capabilities: ConversationShareCapabilities,
   turnOrdinals: ReadonlyMap<string, number>,
 ): {
-  rows: ConversationRow[];
+  rows: WireConversationRow[];
   bytesBySourceRef: Map<string, Uint8Array>;
   warnings: ConversationShareFailureIssue[];
+  /** 每行工具卡内嵌图片的引用：tool-presentation 内容块据此重建媒体列表。 */
+  toolImages: Map<number, Array<{ resourceId: string; mimeType: string }>>;
 } {
-  const rows: ConversationRow[] = [];
+  const rows: WireConversationRow[] = [];
   const bytesBySourceRef = new Map<string, Uint8Array>();
   const warnings: ConversationShareFailureIssue[] = [];
+  const toolImages = new Map<number, Array<{ resourceId: string; mimeType: string }>>();
   let nextRowId = sourceRows.reduce((max, row) => Math.max(max, row.rowId), 0);
   for (const row of sourceRows) {
     if (row.kind !== "toolCall" || row.display?.kind !== "node_repl_images") {
@@ -78,6 +81,9 @@ export function materializeConversationShareInlineImages(
       }
       const ref = `inline-tool-image:${row.rowId}:${index}`;
       bytesBySourceRef.set(ref, bytes);
+      const references = toolImages.get(row.rowId) ?? [];
+      references.push({ resourceId: ref, mimeType });
+      toolImages.set(row.rowId, references);
       rows.push({
         kind: "artifact",
         rowId: ++nextRowId,
@@ -97,5 +103,5 @@ export function materializeConversationShareInlineImages(
       });
     }
   }
-  return { rows, bytesBySourceRef, warnings };
+  return { rows, bytesBySourceRef, warnings, toolImages };
 }

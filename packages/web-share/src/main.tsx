@@ -15,10 +15,6 @@ import {
 } from "../../web/src/share/conversationShareRoute.js";
 import { resolveWebRemoteControlInitialTheme } from "../../web/src/webRemoteControlThemeSeed.js";
 import { createWebAuthService } from "../../web/src/auth/webAuthService.js";
-import {
-  WEB_ZAI_OAUTH_CONFIG,
-  resolveWebAuthDevReturnTo,
-} from "../../web/src/auth/webZaiOAuthConfig.js";
 import { parseOAuthState, resolveSafeAppReturnTo } from "../../web/src/auth/oauthStateCodec.js";
 import { ShareCallbackPage } from "./ShareAuthPages.js";
 
@@ -99,8 +95,6 @@ async function renderShare(): Promise<void> {
         webAuthService.startLogin({
           provider,
           appReturnTo: window.location.href,
-          redirectUri: WEB_ZAI_OAUTH_CONFIG.shareRedirectUri,
-          devReturnTo: resolveWebAuthDevReturnTo(WEB_ZAI_OAUTH_CONFIG, "share"),
         });
       }}
       onLogout={() => {

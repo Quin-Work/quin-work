@@ -66,3 +66,12 @@ export { bashOutputDisplaySchema } from "../bash-output-display.js";
 export { modelSelectionSchema, type ModelSelection } from "../model-selection.js";
 
 export * from "../localTtft.js";
+
+// 插件安装审批卡片（pendingInteraction `pluginInstall`）的线格式。
+export * from "./pluginInstall.js";
+
+// 上下文构成（context composition）契约：扩展进程读「当前模型请求各部分占多少」。
+export * from "./context-composition/contract.js";
+
+// 手机远控输入预测（ghost hint）契约：手机按草稿查续写候选，只读查询。
+export * from "./input-prediction/contract.js";

@@ -25,6 +25,7 @@ import type {
   ModelSelection,
   ModelToolSideEffectScope,
 } from "../model/index.js";
+import { isBlockIndex } from "../model/index.js";
 import type { UsageExportRow, UsageMediaExportRow } from "@quin/shared";
 import type { TodoItem } from "../tools/todo.js";
 import type { SessionGoal, GoalStatus } from "../tools/target.js";
@@ -443,6 +444,8 @@ export interface TextPart {
   text: string;
   synthetic?: boolean;
   ignored?: boolean;
+  /** assistant 块到达序号，见 docs/design/v2/model/assistant-block-order.md；旧记录缺失。 */
+  blockIndex?: number;
   time?: {
     start: number;
     end?: number;
@@ -456,6 +459,8 @@ export interface ReasoningPart {
   messageID: MessageId;
   type: "reasoning";
   text: string;
+  /** assistant 块到达序号；不放进 metadata，因为 metadata 会原样变成 providerOptions。 */
+  blockIndex?: number;
   metadata?: Record<string, unknown>;
   time: {
     start: number;
@@ -648,11 +653,29 @@ export interface ModelChangeTimelinePart extends TimelinePartBase {
   toModel?: TimelineModelSelection & { label: string };
 }
 
+/** 受管 worktree 的创建结果；由 Host 创建 worktree 后交给 CLI 落盘。 */
+export interface WorktreeCreationFact {
+  /** worktree 根目录。 */
+  path: string;
+  /** 检出的 commit。 */
+  sha: string;
+  /** 用户选择的起点；null = 源目录当前 HEAD。 */
+  ref: string | null;
+  /** git 与拷贝输出的末尾。 */
+  output: string;
+}
+
+export interface WorktreeCreationTimelinePart extends TimelinePartBase {
+  timelineType: "worktree_creation";
+  worktreeCreation: WorktreeCreationFact;
+}
+
 export type TimelinePart =
   | ContextCompactionTimelinePart
   | GoalVerificationTimelinePart
   | SessionForkTimelinePart
-  | ModelChangeTimelinePart;
+  | ModelChangeTimelinePart
+  | WorktreeCreationTimelinePart;
 
 export type TimelinePartDraft = TimelinePart extends infer Part
   ? Part extends TimelinePart
@@ -775,8 +798,13 @@ export interface ToolPart {
   messageID: MessageId;
   type: "tool";
   callID: string;
-  /** 同一 assistant 内本地工具的声明序号；旧记录可缺失，不能用落盘顺序代替。 */
+  /** 旧记录的本地工具声明序号；新记录改写 blockIndex，读取保留给旧数据。 */
   declarationIndex?: number;
+  /**
+   * assistant 块到达序号，与 text / reasoning part 共用；重试新建的 part 沿用同一序号。
+   * 每次写入都必须带上：savePart 冲突更新整体替换 data，漏写一次这条消息就静默按旧数据排序。
+   */
+  blockIndex?: number;
   tool: string;
   state: ToolState;
   metadata?: Record<string, unknown>;
@@ -796,6 +824,45 @@ export type MessagePart =
   | SnapshotPart
   | PatchPart
   | ToolPart;
+
+/** 浏览器轮尾截图 tool part 的 `state.input.source`。它只用于展示，不是模型块，不带 blockIndex。 */
+export const BROWSER_TURN_SCREENSHOT_SOURCE = "browser_turn_end" as const;
+
+// 返回 boolean 而不是类型谓词：它只认一种 tool part，取反时不能把所有 ToolPart 都收窄掉。
+// 仓库每次读取都会对所有 tool part 调用它；part data 没有 schema 校验，损坏数据可能没有 state 或 input，
+// 按非截图处理，不能让一个坏 part 中断整个会话的读取。
+export function isBrowserTurnScreenshotPart(part: MessagePart): boolean {
+  return part.type === "tool" && part.state?.input?.source === BROWSER_TURN_SCREENSHOT_SOURCE;
+}
+
+type AssistantBlockPart = TextPart | ReasoningPart | ToolPart;
+
+// 类型谓词只按 part 类型判断。截图也是 ToolPart，单独用 isBrowserTurnScreenshotPart 排除：
+// 把截图判断放进类型谓词，false 分支会把所有 ToolPart 都收窄掉。
+function isBlockTypePart(part: MessagePart): part is AssistantBlockPart {
+  return part.type === "reasoning" || part.type === "text" || part.type === "tool";
+}
+
+/** 是否参与 assistant 块顺序：reasoning、text、tool，浏览器轮尾截图除外。 */
+export function isAssistantBlockPart(part: MessagePart): boolean {
+  return isBlockTypePart(part) && !isBrowserTurnScreenshotPart(part);
+}
+
+/** 参与 assistant 块顺序的 part，保持原顺序。 */
+export function assistantBlockParts(parts: readonly MessagePart[]): AssistantBlockPart[] {
+  return parts.filter(isBlockTypePart).filter((part) => !isBrowserTurnScreenshotPart(part));
+}
+
+/**
+ * 有序 assistant 消息：至少有一个块 part，且所有块 part 的 blockIndex 都合法（isBlockIndex）。
+ * 不满足时整条消息按旧数据处理，不存在「部分有序」。要求至少一个块 part：没有块 part 的旧消息
+ * 留在旧路径，空消息的处理不变。
+ * 见 apps/quin-cli/docs/design/v2/model/assistant-block-order.md。
+ */
+export function hasOrderedAssistantBlocks(parts: readonly MessagePart[]): boolean {
+  const blockParts = assistantBlockParts(parts);
+  return blockParts.length > 0 && blockParts.every((part) => isBlockIndex(part.blockIndex));
+}
 
 export interface MessageWithParts {
   info: MessageInfo;
@@ -832,6 +899,8 @@ export const SESSION_ENTRY_WORKSPACE_FILE_REWIND = "runtime/workspace_file_rewin
 /** 动态工作流工具面已在本会话激活（docs/dynamic-workflow/launch.md「On demand: activation」）。 */
 export const SESSION_ENTRY_DYNAMIC_WORKFLOW_ACTIVATION =
   "runtime/dynamic_workflow_activation" as const;
+/** 主会话发出的 system 与它对应的模型；不含工具定义（docs/design/v2/loop/prompt-snapshot.md）。 */
+export const SESSION_ENTRY_PROMPT_SNAPSHOT = "runtime/prompt_snapshot" as const;
 
 export const SESSION_ENTRY_TYPES = [
   SESSION_ENTRY_TARGET_COMPLETION_VERIFICATION,
@@ -842,6 +911,7 @@ export const SESSION_ENTRY_TYPES = [
   SESSION_ENTRY_WORKSPACE_CHECKPOINT,
   SESSION_ENTRY_WORKSPACE_FILE_REWIND,
   SESSION_ENTRY_DYNAMIC_WORKFLOW_ACTIVATION,
+  SESSION_ENTRY_PROMPT_SNAPSHOT,
 ] as const;
 
 export type SessionEntryType = (typeof SESSION_ENTRY_TYPES)[number];
@@ -1377,7 +1447,58 @@ export interface LocalSettingStorePort {
   }): CollaborationMode | Promise<CollaborationMode>;
 }
 
+/** 一次永久删除预检里被引用的产物：属于被删树，但别的会话也在用。 */
+export interface SessionDeletionReference {
+  sessionId: SessionId;
+  artifactId: string;
+  /** 引用它的会话；空数组表示只被删除树自己引用（可以一并删掉）。 */
+  referrers: Array<{ sessionId: SessionId; title: string }>;
+}
+
+/**
+ * 永久删除预检快照。UI 用它展示"将删除 / 将保留 / 不可删除"三段明细，
+ * `revision` 供删除开始时做 CAS：预检之后数据变了就不能按旧计划执行。
+ */
+export interface SessionDeletionSnapshot {
+  workspacePath?: string;
+  workspaceIdentity?: string;
+  revision: string;
+  /** 将被物理删除的会话 id（root + 树内子会话）。 */
+  sessionIds: SessionId[];
+  /** 树外、仍留在父会话下的 fork 子会话：删除后它们保留，但父链断开。 */
+  forks: Array<{ sessionId: SessionId; title: string }>;
+  references: SessionDeletionReference[];
+  /** 有别的进程仍在用这些会话：必须拒绝（不做超时猜测）。 */
+  foreignRuntime: boolean;
+  /** 本进程登记在案的运行时；删除前需要先卸载。 */
+  localRuntimeIds: SessionId[];
+  /** 有待处理输入或活动目标：此时删除会把正在跑的工作丢掉。 */
+  pendingWork: boolean;
+  /** 已进入删除流程（deleting）或已完成（completed）。 */
+  deleting: boolean;
+  completed: boolean;
+}
+
 export interface SessionStorePort {
+  /** 永久删除预检：树内会话、树外 fork、产物引用、运行时在场与待处理工作。 */
+  inspectSessionDeletion?(sessionID: SessionId): Promise<SessionDeletionSnapshot>;
+  /**
+   * 进入删除流程（deleting）：写删除凭据，从此同名会话不能再被创建或写入。
+   * revision 必须与预检一致，否则按 `session-data.changed` 拒绝。
+   */
+  beginSessionDeletion?(
+    sessionID: SessionId,
+    revision: string,
+    operationId: string,
+    retained: Array<{ sessionId: SessionId; artifactId: string }>,
+  ): Promise<void>;
+  /** 文件清理完成后删除正文并把凭据标为 deleted；凭据独立于 session 行。 */
+  completeSessionDeletion?(sessionID: SessionId): Promise<void>;
+  /** 登记本进程正在使用该会话（panic 后别的进程据此判定"仍在使用"）。 */
+  registerSessionRuntime?(sessionID: SessionId): Promise<void>;
+  unregisterSessionRuntime?(sessionID: SessionId): Promise<void>;
+  /** 会话在删除中时拒绝写入；供命令层做前置校验。 */
+  assertSessionNotDeleting?(sessionID: SessionId): Promise<void>;
   createSession(input: CreateSessionInput): Promise<SessionInfo>;
   /** legacy 兼容原语；V4 stable/compact-edit fork 禁止调用，统一走 commitForkBundle。 */
   createForkedSessionWithMetadata?(

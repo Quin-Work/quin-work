@@ -41,6 +41,8 @@ export function createTestRuntimeModel(input: {
   properties?: ModelProperties;
   propertyOverrides?: Partial<ModelProperties>;
   options?: ModelOptions;
+  /** 协议 + 接入方式派生的能力声明；缺省表示不声明（读取方按不支持处理）。 */
+  requestCapabilities?: Model["requestCapabilities"];
 }): Model {
   const maxOutputTokens = input.maxOutputTokens ?? 32_000;
   const options = {
@@ -49,6 +51,9 @@ export function createTestRuntimeModel(input: {
     ...input.options,
   };
   const model: Model = {
+    ...(input.requestCapabilities === undefined
+      ? {}
+      : { requestCapabilities: input.requestCapabilities }),
     providerId: createModelProviderId(input.providerId ?? "test"),
     modelId: createModelId(input.modelId ?? "model"),
     properties:

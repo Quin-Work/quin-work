@@ -3,6 +3,7 @@ import { logger } from "@/logger.js";
 
 export type SettingsSectionId =
   | "general"
+  | "shares"
   | "remoteDevices"
   | "dataSync"
   | "appearance"
@@ -41,6 +42,8 @@ const SETTINGS_SECTION_INTENT_KEY = "quin-settings-section-intent",
   SETTINGS_PLUGIN_ORIGIN_INTENT_KEY = "quin-settings-plugin-origin-intent",
   SETTINGS_PLUGIN_SCOPE_KEY_INTENT_KEY = "quin-settings-plugin-scope-key-intent";
 const SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY = "quin-settings-model-provider-id-intent";
+const SETTINGS_SOURCE_SERVER_ID_INTENT_KEY = "quin-settings-source-server-id-intent";
+const SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY = "quin-settings-source-server-details-intent";
 const SETTINGS_SECTION_INTENT_EVENT = "quin:settings-section-intent",
   SETTINGS_LAST_SECTION_STORAGE_KEY = "quin-settings-last-section";
 const HIDDEN_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
@@ -64,6 +67,10 @@ export interface SettingsSectionIntentEventDetail {
   pluginOrigin?: SettingsPluginNavigationOrigin;
   pluginScopeKey?: string;
   modelProviderId?: string;
+  /** 远程设备分区要定位的设备；其他分区忽略该字段。 */
+  sourceServerId?: string;
+  /** 连同失败连接的详情一起打开（仍要求同时给出 sourceServerId）。 */
+  sourceServerDetails?: boolean;
 }
 
 export interface SettingsModelProviderTarget {
@@ -77,6 +84,9 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
     value === "migration" ||
     value === "dataImport" ||
     value === "browser" ||
+    // 远程设备分区既能在首帧被 consume（Source Server 更新提示跳转），
+    // 也可能通过同窗口事件桥接过来，两处都依赖这个白名单，缺了会被静默回退。
+    value === "remoteDevices" ||
     value === "modelProvider" ||
     value === "memory" ||
     value === "evolution" ||
@@ -232,6 +242,8 @@ export function setPendingSettingsSectionIntent(
     pluginOrigin?: SettingsPluginNavigationOrigin;
     pluginScopeKey?: string;
     modelProviderId?: string;
+    sourceServerId?: string;
+    sourceServerDetails?: boolean;
   } = {},
 ): void {
   if (typeof window === "undefined") {
@@ -261,6 +273,25 @@ export function setPendingSettingsSectionIntent(
     } else {
       window.sessionStorage.removeItem(SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY);
     }
+    // 设备定位只对远程设备分区有意义；其它分区的跳转必须顺手清掉，否则残留的
+    // 设备意图会在下一次进入远程设备页时突然展开一台无关设备。
+    if (section === "remoteDevices" && options.sourceServerId?.trim()) {
+      window.sessionStorage.setItem(
+        SETTINGS_SOURCE_SERVER_ID_INTENT_KEY,
+        options.sourceServerId.trim(),
+      );
+    } else {
+      window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_ID_INTENT_KEY);
+    }
+    if (
+      section === "remoteDevices" &&
+      options.sourceServerId?.trim() &&
+      options.sourceServerDetails
+    ) {
+      window.sessionStorage.setItem(SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY, "true");
+    } else {
+      window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY);
+    }
   } catch {
     // 忽略浏览器存储异常，不影响主流程。
   }
@@ -275,6 +306,12 @@ export function setPendingSettingsSectionIntent(
         pluginOrigin: options.pluginOrigin,
         pluginScopeKey: options.pluginScopeKey?.trim() || undefined,
         modelProviderId: options.modelProviderId,
+        ...(section === "remoteDevices" && options.sourceServerId?.trim()
+          ? {
+              sourceServerId: options.sourceServerId.trim(),
+              ...(options.sourceServerDetails ? { sourceServerDetails: true } : {}),
+            }
+          : {}),
       },
     }),
   );
@@ -288,6 +325,8 @@ function clearPendingSettingsSectionIntent(): void {
   try {
     window.sessionStorage.removeItem(SETTINGS_SECTION_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_ID_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_PLUGIN_TAB_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_PLUGIN_ORIGIN_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_PLUGIN_SCOPE_KEY_INTENT_KEY);
@@ -425,4 +464,27 @@ export function addPendingSettingsSectionListener(
   return () => {
     window.removeEventListener(SETTINGS_SECTION_INTENT_EVENT, handleIntent);
   };
+}
+
+/** 设置页先消费分区，再消费卡片目标；已挂载页面由同一导航事件直接接收。 */
+export function consumePendingSettingsSourceServerId(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const id = window.sessionStorage.getItem(SETTINGS_SOURCE_SERVER_ID_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_ID_INTENT_KEY);
+    return id?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function consumePendingSettingsSourceServerDetails(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const details = window.sessionStorage.getItem(SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY);
+    return details === "true";
+  } catch {
+    return false;
+  }
 }

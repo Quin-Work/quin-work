@@ -1,8 +1,12 @@
 import { localRuntimeNetworkCapture } from "#src/agent-runtime/localRuntimeNetworkCapture.js";
+import { spawnQuinAgentRuntime } from "#src/agent-runtime/quinAgentRuntimeHostSpawn.js";
 import { resolveQuinAgentSpawnCwd } from "#src/agent-runtime/quinAgentSpawnCwd.js";
-import type { QuinAgentStorageStartupSnapshot } from "#src/agent-runtime/quinAgent.js";
+import type { WindowsRuntimeHost } from "#src/windows-runtime-host/contract.js";
+import type {
+  QuinAgentRuntimeExitedEvent,
+  QuinAgentStorageStartupSnapshot,
+} from "#src/agent-runtime/quinAgent.js";
 /* eslint-disable max-lines -- quinAgentProcessManager 集中维护 agent 子进程启动、复用、超时回收和 runtime identity，拆分会扩大进程生命周期状态同步面 */
-import { spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -35,7 +39,6 @@ import { QuinProtocolClient } from "./quinProtocolClient.js";
 import { QuinStdioTransport } from "./quinStdioTransport.js";
 import { readQuinStdioTapDevState } from "./quinStdioTapDevConfig.js";
 import type { QuinAgentPresentationSurface } from "./quinAgentPresentationSurface.js";
-import { shouldSpawnInDetachedProcessGroup } from "../process/processTreeTerminator.js";
 import type { RuntimeProcessLifecycleReporter } from "../process/runtimeProcessLifecycle.js";
 import { buildAgentWorkspaceIdentityEnv } from "../runtime-tools/agentProxyEnv.js";
 
@@ -109,7 +112,12 @@ export interface QuinAgentProcessManagerOptions {
 
 interface ManagedQuinAgentProcess {
   client: QuinProtocolClient;
+  /** stdio 所有者。Windows Job host 路径下这是原生 helper，不是 CLI 本身。 */
   child: ChildProcessWithoutNullStreams;
+  /** CLI 根进程 PID；Job host 路径取自启动握手，回退路径就是 child.pid。 */
+  runtimePid: number | undefined;
+  /** 仅 Windows Job host 路径存在；存在时关闭走 Job 清空而非 `taskkill /T`。 */
+  windowsRuntime?: WindowsRuntimeHost;
   cleanupPromise?: Promise<void>;
   exited: boolean;
   firstCleanupReason?: AgentProcessCleanupReason;
@@ -211,6 +219,23 @@ export function buildE2EAgentCoverageEnv(
 export interface QuinAgentRuntimeRestartedEvent {
   workspaceKey: string;
   runtimeIdentity: QuinAgentRuntimeIdentity;
+}
+
+/** Windows 上「系统可提交内存耗尽」的退出码（DWORD 0xE0000008）。 */
+const WINDOWS_NATIVE_OUT_OF_MEMORY_EXIT_CODE = 0xe0000008;
+
+/**
+ * 退出码 → 可展示原因。
+ *
+ * 只抄上游的分类规则，不引入其 `agent-crash-diagnostic` 模块——那套东西的主要消费方是
+ * 稳定性上报（属禁迁移的遥测范畴），这里只需要一个纯判断。
+ */
+function classifyExitCause(exitCode: number | null): "native_out_of_memory" | undefined {
+  if (typeof exitCode !== "number" || !Number.isFinite(exitCode)) return undefined;
+  // Windows 退出码是 DWORD；Node 报无符号值，个别通道可能给出有符号 int32，统一按 32 位无符号比较。
+  return exitCode >>> 0 === WINDOWS_NATIVE_OUT_OF_MEMORY_EXIT_CODE
+    ? "native_out_of_memory"
+    : undefined;
 }
 
 export interface QuinAgentRuntimeLifecycleEvent {
@@ -540,6 +565,11 @@ export function wrapQuinAgentCommandWithStdioTapDevProxy(
 }
 
 export class QuinAgentProcessManager {
+  /**
+   * 同一 workspace 的在飞回收屏障：dispose/重试编排与普通重连共用同一次回收，
+   * 避免终止引发的同步 close 回调重入后重复回收或并发启动第二棵进程树。
+   */
+  private readonly closing = new Map<string, Promise<void>>();
   private readonly processesByWorkspaceKey = new Map<string, ManagedQuinAgentProcess>();
   private readonly ownedProcesses = new Set<ManagedQuinAgentProcess>();
   private readonly startingByWorkspaceKey = new Map<string, Promise<QuinProtocolClient>>();
@@ -580,6 +610,7 @@ export class QuinAgentProcessManager {
   private readonly idleTimeoutMs: number | undefined;
   private readonly runtimeRestartedEmitter = new Emitter<QuinAgentRuntimeRestartedEvent>();
   private readonly runtimeLifecycleEmitter = new Emitter<QuinAgentRuntimeLifecycleEvent>();
+  private readonly runtimeExitedEmitter = new Emitter<QuinAgentRuntimeExitedEvent>();
   private disposeAllInFlight: Promise<void> | undefined;
   private disposed = false;
 
@@ -587,6 +618,8 @@ export class QuinAgentProcessManager {
   readonly onRuntimeRestarted = this.runtimeRestartedEmitter.event;
   /** 进程真实 spawn 后 available，当前 protocol client 关闭后 unavailable。 */
   readonly onRuntimeLifecycle = this.runtimeLifecycleEmitter.event;
+  /** 主泳道 runtime 意外退出；只在 terminationKind=unexpected 时发布。 */
+  readonly onRuntimeExited = this.runtimeExitedEmitter.event;
 
   constructor(options?: QuinAgentProcessManagerOptions) {
     this.commandResolver = options?.commandResolver ?? resolveDefaultQuinAgentCommand;
@@ -651,7 +684,7 @@ export class QuinAgentProcessManager {
       }
       log("Quin Work agent process idle timeout; reclaiming", {
         workspaceKey,
-        pid: managed.child.pid,
+        pid: managed.runtimePid,
         runtimeIdentity: managed.runtimeIdentity.identity,
         idleTimeoutMs: this.idleTimeoutMs,
       });
@@ -716,14 +749,14 @@ export class QuinAgentProcessManager {
       managed.exited ||
       managed.readyReported ||
       managed.readyAt == null ||
-      typeof managed.child.pid !== "number"
+      typeof managed.runtimePid !== "number"
     ) {
       return;
     }
     managed.readyReported = true;
     this.reportProcessLifecycle((reporter) =>
       reporter.onReady?.({
-        pid: managed.child.pid!,
+        pid: managed.runtimePid!,
         provider: QUIN_AGENT_PROVIDER,
         ...(this.lane ? { lane: this.lane } : {}),
         workspacePath: managed.workspace.workspacePath,
@@ -738,7 +771,7 @@ export class QuinAgentProcessManager {
   private cleanupManagedProcess(
     managed: ManagedQuinAgentProcess,
     reason: AgentProcessCleanupReason,
-    options: { reportError?: boolean } = {},
+    options: { reportError?: boolean; deadlineAtMs?: number } = {},
   ): Promise<void> {
     this.recordTerminationIntent(managed, reason);
     this.clearIdleTimer(managed);
@@ -751,12 +784,12 @@ export class QuinAgentProcessManager {
     // app quit 可以共用同一次幂等回收，Host 也不会丢失已退休进程的所有权。
     let cleanupCompleted = false;
     const cleanupPromise = managed.client
-      .disposeAndWait()
+      .disposeAndWait({ deadlineAtMs: options.deadlineAtMs })
       .then(() => {
         cleanupCompleted = true;
         log("Quin Work agent process cleanup completed", {
           workspaceKey: managed.runtimeIdentity.workspaceKey,
-          pid: managed.child.pid,
+          pid: managed.runtimePid,
           runtimeIdentity: managed.runtimeIdentity.identity,
           reason,
         });
@@ -780,7 +813,7 @@ export class QuinAgentProcessManager {
       }
       errorLog("Quin Work agent process cleanup failed", {
         workspaceKey: managed.runtimeIdentity.workspaceKey,
-        pid: managed.child.pid,
+        pid: managed.runtimePid,
         runtimeIdentity: managed.runtimeIdentity.identity,
         reason,
         error,
@@ -798,24 +831,73 @@ export class QuinAgentProcessManager {
     );
   }
 
-  private async cleanupManagedProcessWithRetry(
+  private cleanupManagedProcessWithRetry(
     managed: ManagedQuinAgentProcess,
     reason: AgentProcessCleanupReason,
     retryReason: AgentProcessCleanupReason,
     retryScope: string,
   ): Promise<void> {
+    const processKey = managed.runtimeIdentity.workspaceKey;
+    const existing = this.closing.get(processKey);
+    if (existing) return existing;
+    // 在终止引发同步 close 回调之前登记屏障，避免重复回收或并发启动第二棵进程树。
+    const flight = Promise.resolve()
+      .then(() =>
+        this.performCleanupManagedProcessWithRetry(managed, reason, retryReason, retryScope),
+      )
+      .finally(() => {
+        // 清理失败的 Promise 不能永久阻塞普通重连。旧树归属由 ownedProcesses
+        // 保留；下一次主动请求重新核验，确认清理完成后才启动新树。
+        if (this.closing.get(processKey) === flight) this.closing.delete(processKey);
+      });
+    this.closing.set(processKey, flight);
+    return flight;
+  }
+
+  /**
+   * 普通重连前的退休进程核验：同 workspace 若还留有已退休（非当前活跃、client 已
+   * dispose 或已退出）的受管进程，必须先完成它的进程树回收，否则新树会和旧树并存。
+   */
+  private recoverRetiredProcess(processKey: string): Promise<void> | undefined {
+    const closing = this.closing.get(processKey);
+    if (closing) return closing;
+    const active = this.processesByWorkspaceKey.get(processKey);
+    const retired = [...this.ownedProcesses].find(
+      (managed) =>
+        managed.runtimeIdentity.workspaceKey === processKey &&
+        (managed !== active || managed.client.isDisposed || managed.exited),
+    );
+    return retired
+      ? this.cleanupManagedProcessWithRetry(
+          retired,
+          "protocol-close",
+          "protocol-close",
+          "connection recovery",
+        )
+      : undefined;
+  }
+
+  private async performCleanupManagedProcessWithRetry(
+    managed: ManagedQuinAgentProcess,
+    reason: AgentProcessCleanupReason,
+    retryReason: AgentProcessCleanupReason,
+    retryScope: string,
+  ): Promise<void> {
+    // 同一次关闭与重试共用预算；普通重连的新请求才获得新预算。否则首次 cleanup 吃满
+    // 预算后重试再要一份完整窗口，app quit 总耗时会翻倍并越过 Host 的 3.5s service phase。
+    const deadlineAtMs = process.platform === "win32" ? Date.now() + 3_250 : undefined;
     try {
       // 首次 cleanup 的进程树/exit 观察可能只是中间态；在 retry 成功时，
       // 首次 rejection 不应提前升级为生产 error 告警。最终失败仍由本方法统一上报一次。
-      await this.cleanupManagedProcess(managed, reason, { reportError: false });
+      await this.cleanupManagedProcess(managed, reason, { reportError: false, deadlineAtMs });
     } catch (firstError) {
       // Windows 进程表查询/exit 事件可能短暂落后，首次 cleanup 会误报 root
-      // 残留。restart/app quit 都不能把这种中间态暴露给调用方，需重试一次并复用
-      // transport 内部快照；真实残留会在第二次 cleanup 继续抛出。
+      // 残留。在同一预算内重试一次，保留旧成员身份并重新核验；真实残留或
+      // 无法核验仍抛出错误，保留 ownership，交给下一次主动请求重新处理。
       const cleanupError = firstError as NodeJS.ErrnoException;
       warnLog(`Quin Work agent process cleanup retrying during ${retryScope}`, {
         workspaceKey: managed.runtimeIdentity.workspaceKey,
-        pid: managed.child.pid,
+        pid: managed.runtimePid,
         runtimeIdentity: managed.runtimeIdentity.identity,
         cleanupStage: reason,
         errorName: firstError instanceof Error ? firstError.name || "Error" : "UnknownError",
@@ -823,11 +905,14 @@ export class QuinAgentProcessManager {
         error: firstError,
       });
       try {
-        await this.cleanupManagedProcess(managed, retryReason, { reportError: false });
+        await this.cleanupManagedProcess(managed, retryReason, {
+          reportError: false,
+          deadlineAtMs,
+        });
       } catch (finalError) {
         errorLog("Quin Work agent process cleanup failed", {
           workspaceKey: managed.runtimeIdentity.workspaceKey,
-          pid: managed.child.pid,
+          pid: managed.runtimePid,
           runtimeIdentity: managed.runtimeIdentity.identity,
           reason: retryReason,
           retryScope,
@@ -846,8 +931,14 @@ export class QuinAgentProcessManager {
       throw new Error("Quin Work agent process manager is disposed.");
     }
     const workspaceKey = resolveWorkspaceKey(params);
+    // 旧树未回收完就拉起新树会让同 workspace 出现两棵进程树；重连前先完成退休进程的回收。
+    const closing = this.recoverRetiredProcess(workspaceKey);
+    if (closing) {
+      await closing;
+      return this.getClient(params);
+    }
     const existing = this.processesByWorkspaceKey.get(workspaceKey);
-    if (existing && !existing.child.killed) {
+    if (existing && !existing.child.killed && !existing.client.isDisposed) {
       return existing.client;
     }
 
@@ -903,7 +994,11 @@ export class QuinAgentProcessManager {
     workspaceIdentity?: string;
   }): QuinProtocolClient | undefined {
     const managed = this.processesByWorkspaceKey.get(resolveWorkspaceKey(params));
-    return managed && !managed.child.killed ? managed.client : undefined;
+    // 已 dispose 的 client 与 getClient 的复用判定保持一致：不可复用即视为不存在，
+    // 避免被动 observer 拿到一个已经关闭的协议入口。
+    return managed && !managed.child.killed && !managed.client.isDisposed
+      ? managed.client
+      : undefined;
   }
 
   /** 资源管理器：当前仍存活的受管 runtime（pid + workspace + client） */
@@ -922,9 +1017,9 @@ export class QuinAgentProcessManager {
       client: QuinProtocolClient;
     }> = [];
     for (const managed of this.processesByWorkspaceKey.values()) {
-      if (managed.exited || managed.child.killed || typeof managed.child.pid !== "number") continue;
+      if (managed.exited || managed.child.killed || typeof managed.runtimePid !== "number") continue;
       result.push({
-        pid: managed.child.pid,
+        pid: managed.runtimePid,
         workspacePath: managed.workspace.workspacePath,
         ...(managed.workspace.workspaceIdentity
           ? { workspaceIdentity: managed.workspace.workspaceIdentity }
@@ -1025,35 +1120,42 @@ export class QuinAgentProcessManager {
       spawnPreflight,
     });
     const spawnRequestedAt = Date.now();
-    const child = spawn(effectiveCommand.command, spawnPreflight.args, {
+    const childEnv = {
+      ...sanitizeQuinRuntimeEnv(process.env),
+      [QUIN_RUNTIME_ENV_KEY]: runtimeEnv,
+      ...spawnEnv,
+      ...effectiveCommand.env,
+      // 生成文件根目录由执行端 Host 唯一决定，保证 Agent 写入与 Host 读取授权一致。
+      [GEN_UI_OUTPUT_ROOT_ENV]: join(getAppConfigDir(), GEN_UI_OUTPUT_DIRECTORY),
+      // 身份/隔离语义使用 workspaceIdentity；cwd 继续使用 workspacePath。
+      ...buildAgentWorkspaceIdentityEnv(params.workspaceIdentity),
+      ...buildE2EAgentCoverageEnv(),
+    };
+    // Windows 优先用 Job host 托管 CLI（suspended 创建、内核 Job 归属）。
+    // helper 缺失/握手失败/被禁用时该函数内部降级为普通 spawn + taskkill /T，
+    // 并自行记录回退日志；两条路径的 `child` 语义差异由 runtimePid 收敛。
+    const runtimeSpawn = await spawnQuinAgentRuntime({
+      command: effectiveCommand.command,
+      args: spawnPreflight.args,
       cwd: spawnPreflight.cwd,
-      // agent 可能再派生实际 runtime/MCP 子进程。POSIX 下让 wrapper 进入独立进程组，
-      // 关闭时才能按进程树整体回收；Windows 保持非 detached，交给 taskkill /T 处理。
-      detached: shouldSpawnInDetachedProcessGroup(),
-      env: {
-        ...sanitizeQuinRuntimeEnv(process.env),
-        [QUIN_RUNTIME_ENV_KEY]: runtimeEnv,
-        ...spawnEnv,
-        ...effectiveCommand.env,
-        // 生成文件根目录由执行端 Host 唯一决定，保证 Agent 写入与 Host 读取授权一致。
-        [GEN_UI_OUTPUT_ROOT_ENV]: join(getAppConfigDir(), GEN_UI_OUTPUT_DIRECTORY),
-        // 身份/隔离语义使用 workspaceIdentity；cwd 继续使用 workspacePath。
-        ...buildAgentWorkspaceIdentityEnv(params.workspaceIdentity),
-        ...buildE2EAgentCoverageEnv(),
-      },
-      stdio: ["pipe", "pipe", "pipe"],
+      env: childEnv,
+      signal: admissionSignal,
+      workspaceKey,
     });
+    const { child, windowsRuntime } = runtimeSpawn;
+    const runtimePid = runtimeSpawn.runtimePid;
     const startedAt = Date.now();
     const stderrTail = createAgentStderrTail();
     const transport = new QuinStdioTransport(child, {
+      ...(windowsRuntime ? { windowsRuntime } : {}),
       onStderrLine: (line) => {
         const diagnostic = parseQuinProcessDiagnostic(line);
-        if (diagnostic && typeof child.pid === "number") {
+        if (diagnostic && typeof runtimePid === "number") {
           // 根因：只保存 exit tail 会漏掉存活 runtime 的异常；此旁路不依赖 debug 开关。
           // 身份绑定创建时的 child，不能查当前 workspace，避免重启后的迟到事件串进程。
           this.reportProcessLifecycle((reporter) =>
             reporter.onException?.({
-              pid: child.pid!,
+              pid: runtimePid,
               provider: QUIN_AGENT_PROVIDER,
               ...(this.lane ? { lane: this.lane } : {}),
               workspacePath: params.workspacePath,
@@ -1089,14 +1191,14 @@ export class QuinAgentProcessManager {
       ownedProcessStartedAtMs: spawnRequestedAt,
       // POSIX 下 child 由本 manager 以 detached=true 启动，pid 同时就是 Host
       // 拥有的独立 PGID；异常 root exit 后 cleanup 仍可按组回收同组后代。
-      ...(process.platform !== "win32" && child.pid ? { ownedProcessGroupId: child.pid } : {}),
+      ...(process.platform !== "win32" && runtimePid ? { ownedProcessGroupId: runtimePid } : {}),
     });
     const client = new QuinProtocolClient(transport, {
       requireStorageStartup: effectiveCommand.supportsStorageStartup,
       requestTimeoutMs: this.requestTimeoutMs,
     });
-    if (child.pid) {
-      const unregisterNetworkCapture = localRuntimeNetworkCapture.register(client, child.pid);
+    if (typeof runtimePid === "number") {
+      const unregisterNetworkCapture = localRuntimeNetworkCapture.register(client, runtimePid);
       child.once("close", unregisterNetworkCapture);
     }
     // Agent 进程重启后，Host 仍需要 runtime identity 区分新旧订阅和运行命令。
@@ -1108,14 +1210,16 @@ export class QuinAgentProcessManager {
     const runtimeIdentity: QuinAgentRuntimeIdentity = {
       generation: runtimeGeneration,
       identity: this.lane
-        ? `${workspaceKey}:${runtimeGeneration}:${child.pid ?? "unknown"}:${this.lane}`
-        : `${workspaceKey}:${runtimeGeneration}:${child.pid ?? "unknown"}`,
-      ...(typeof child.pid === "number" ? { processId: child.pid } : {}),
+        ? `${workspaceKey}:${runtimeGeneration}:${runtimePid ?? "unknown"}:${this.lane}`
+        : `${workspaceKey}:${runtimeGeneration}:${runtimePid ?? "unknown"}`,
+      ...(typeof runtimePid === "number" ? { processId: runtimePid } : {}),
       ...(this.lane ? { lane: this.lane } : {}),
       workspaceKey,
     };
     const managed: ManagedQuinAgentProcess = {
       child,
+      runtimePid,
+      ...(windowsRuntime ? { windowsRuntime } : {}),
       client,
       exited: false,
       readyReported: false,
@@ -1149,7 +1253,8 @@ export class QuinAgentProcessManager {
     if (this.idleTimeoutMs) {
       client.onPendingRequestsDrained(() => this.scheduleIdleReclaim(workspaceKey, managed));
     }
-    child.once("spawn", () => {
+    const onSpawn = () => {
+      if (managed.exited) return;
       managed.spawned = true;
       // Node spawn() 会先返回 ChildProcess，再异步报告 cwd/command ENOENT。
       // 旧代码在确认 spawn 成功前就发布 runtimeRestarted，订阅方随即重连并再次触发
@@ -1168,10 +1273,10 @@ export class QuinAgentProcessManager {
           state: "available",
         });
       }
-      if (typeof child.pid === "number") {
+      if (typeof runtimePid === "number") {
         this.reportProcessLifecycle((reporter) =>
           reporter.onSpawn({
-            pid: child.pid!,
+            pid: runtimePid,
             provider: QUIN_AGENT_PROVIDER,
             ...(this.lane ? { lane: this.lane } : {}),
             workspacePath: params.workspacePath,
@@ -1188,16 +1293,24 @@ export class QuinAgentProcessManager {
         workspaceKey,
         command: effectiveCommand.command,
         cwd: spawnPreflight.cwd,
-        pid: child.pid,
+        pid: runtimePid,
+        ...(windowsRuntime ? { runtimeHostPid: windowsRuntime.child.pid } : {}),
+        ...(runtimeSpawn.fallbackReason ? { fallbackReason: runtimeSpawn.fallbackReason } : {}),
         durationMs: Date.now() - startStartedAt,
       });
-    });
+    };
+    // Job host 路径的 CLI 由 helper 以 suspended 创建，Node 没有它的 spawn 事件；
+    // 只有 resume 成功后才有「新运行时真实存在」这一事实，由 start() 之后手动触发。
+    if (!windowsRuntime) {
+      child.once("spawn", onSpawn);
+    }
     child.once("error", (error) => {
       errorLog(
         `Quin Work agent process error${this.processLifecycleReporter?.onError ? ` ${QUIN_AGENT_LIFECYCLE_LOG_MARKER}` : ""}`,
         {
           workspaceKey,
-          pid: child.pid,
+          pid: runtimePid,
+          ...(windowsRuntime ? { runtimeHostPid: windowsRuntime.child.pid } : {}),
           runtimeIdentity: runtimeIdentity.identity,
           errorName: error.name,
           errorMessage: error.message,
@@ -1208,7 +1321,7 @@ export class QuinAgentProcessManager {
       const errno = error as NodeJS.ErrnoException;
       this.reportProcessLifecycle((reporter) =>
         reporter.onError?.({
-          pid: typeof child.pid === "number" ? child.pid : null,
+          pid: typeof runtimePid === "number" ? runtimePid : null,
           provider: QUIN_AGENT_PROVIDER,
           ...(this.lane ? { lane: this.lane } : {}),
           workspacePath: params.workspacePath,
@@ -1227,7 +1340,7 @@ export class QuinAgentProcessManager {
         this.ownedProcesses.delete(managed);
       }
     });
-    child.once("exit", async (code, signal) => {
+    const onExit = async (code: number | null, signal: NodeJS.Signals | null) => {
       managed.exited = true;
       this.clearIdleTimer(managed);
       const endedAt = Date.now();
@@ -1241,7 +1354,8 @@ export class QuinAgentProcessManager {
       const stderr = stderrTail.snapshot();
       const exitContext = {
         workspaceKey,
-        pid: child.pid,
+        pid: runtimePid,
+        ...(windowsRuntime ? { runtimeHostPid: windowsRuntime.child.pid } : {}),
         runtimeIdentity: runtimeIdentity.identity,
         code,
         signal,
@@ -1263,11 +1377,22 @@ export class QuinAgentProcessManager {
             stderr,
           },
         );
+        // 只说明原因，不改写会话状态：回合/子代理的收口交给重连后的 CLI 投影。
+        this.runtimeExitedEmitter.fire({
+          workspacePath: params.workspacePath,
+          ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
+          workspaceKey,
+          runtimeIdentity,
+          exitCode: code ?? null,
+          signal: signal ?? null,
+          ...(classifyExitCause(code) ? { cause: classifyExitCause(code)! } : {}),
+          exitedAt: endedAt,
+        });
       }
-      if (typeof child.pid === "number") {
+      if (typeof runtimePid === "number") {
         this.reportProcessLifecycle((reporter) =>
           reporter.onExit({
-            pid: child.pid!,
+            pid: runtimePid,
             provider: QUIN_AGENT_PROVIDER,
             ...(this.lane ? { lane: this.lane } : {}),
             workspacePath: params.workspacePath,
@@ -1287,7 +1412,13 @@ export class QuinAgentProcessManager {
           }),
         );
       }
-    });
+    };
+    // Job host 下 child 的 exit 是 helper 退出，根生命周期必须读控制通道的 root 事件。
+    if (windowsRuntime) {
+      windowsRuntime.onRootExit((code, signal) => void onExit(code, signal));
+    } else {
+      child.once("exit", (code, signal) => void onExit(code, signal));
+    }
     client.onRequestTimeout((event) => {
       if (this.processesByWorkspaceKey.get(workspaceKey) !== managed) {
         return;
@@ -1300,7 +1431,7 @@ export class QuinAgentProcessManager {
             method: event.method,
             requestId: event.requestId,
             timeoutMs: event.timeoutMs,
-            pid: child.pid,
+            pid: runtimePid,
           },
         );
         return;
@@ -1310,7 +1441,7 @@ export class QuinAgentProcessManager {
         method: event.method,
         requestId: event.requestId,
         timeoutMs: event.timeoutMs,
-        pid: child.pid,
+        pid: runtimePid,
       });
       this.processesByWorkspaceKey.delete(workspaceKey);
       this.reportRuntimeUnavailable(managed);
@@ -1328,7 +1459,7 @@ export class QuinAgentProcessManager {
       const wasActiveClient = this.processesByWorkspaceKey.get(workspaceKey) === managed;
       log("Quin Work agent protocol client closed", {
         workspaceKey,
-        pid: child.pid,
+        pid: runtimePid,
         runtimeIdentity: runtimeIdentity.identity,
         wasActiveClient,
       });
@@ -1347,6 +1478,32 @@ export class QuinAgentProcessManager {
         ).catch(() => undefined);
       }
     });
+    if (windowsRuntime) {
+      // CLI 仍是 suspended：协议与生命周期监听已装好，这里才允许 resume。
+      // ready 握手已在 spawn 阶段完成，途中仍可能被 dispose/换代超车，resume 前再核对一次。
+      try {
+        admissionSignal.throwIfAborted();
+        if (
+          this.disposed ||
+          (this.restartGenerationByWorkspaceKey.get(workspaceKey) ?? 0) !== startGeneration
+        ) {
+          throw new Error("Quin Work agent process start was cancelled.");
+        }
+        await windowsRuntime.start();
+        onSpawn();
+      } catch (error) {
+        if (this.processesByWorkspaceKey.get(workspaceKey) === managed) {
+          this.processesByWorkspaceKey.delete(workspaceKey);
+        }
+        await this.cleanupManagedProcessWithRetry(
+          managed,
+          "protocol-close",
+          "protocol-close",
+          "start cancellation",
+        ).catch(() => undefined);
+        throw error;
+      }
+    }
     return client;
   }
 
@@ -1396,12 +1553,25 @@ export class QuinAgentProcessManager {
     workspaceIdentity?: string;
   }): Promise<void> {
     const workspaceKey = resolveWorkspaceKey(params);
+    // 同一 workspace 已有在飞回收时不再重复编排：重复递增代际/重复 abort 只会制造
+    // spawn-dispose 风暴，等既有回收收口即可。
+    const closing = this.closing.get(workspaceKey);
+    if (closing) {
+      await closing;
+      return;
+    }
     this.restartGenerationByWorkspaceKey.set(
       workspaceKey,
       (this.restartGenerationByWorkspaceKey.get(workspaceKey) ?? 0) + 1,
     );
     this.abortPendingStarts(workspaceKey);
-    const managed = this.processesByWorkspaceKey.get(workspaceKey);
+    // 清理失败时进程已从进程池摘除但所有权仍在 ownedProcesses；dispose 必须能再次
+    // 命中它，否则重启会把残留旧树留给下一条新树。
+    const managed =
+      this.processesByWorkspaceKey.get(workspaceKey) ??
+      [...this.ownedProcesses].find(
+        (candidate) => candidate.runtimeIdentity.workspaceKey === workspaceKey,
+      );
     this.processesByWorkspaceKey.delete(workspaceKey);
     // dispose 不能把尚未完成的 start promise 从追踪表中删掉。删除会让
     // recovery/UI 的下一次 getClient 再开一条 spawn，旧 promise 随后又可能越过异步

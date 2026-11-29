@@ -451,15 +451,16 @@ test("row 上的未知字段被剥离而不是报错：宽容只覆盖非 strict
     "未知字段被剥离，不会透传到 renderer",
   );
 
-  assert.equal(
-    conversationSnapshotSchema.safeParse(
-      snapshotInput({
-        rows: { window: [userInputRow({ kind: "futureRowKind" })], totalCount: 1, firstRowId: 1 },
-      }),
-    ).success,
-    false,
-    "宽容只针对未知字段，row 的判别式仍然是闭集",
+  // 未知判别式不再整帧拒收：按「异常行降级」契约落成 unreadable 占位行，
+  // 只保留身份字段，正文与 deltas 仍严格校验。
+  const downgraded = conversationSnapshotSchema.safeParse(
+    snapshotInput({
+      rows: { window: [userInputRow({ kind: "futureRowKind" })], totalCount: 1, firstRowId: 1 },
+    }),
   );
+  assert.equal(downgraded.success, true, "未知 kind 降级为占位行而不是让整帧解析失败");
+  assert.ok(downgraded.success);
+  assert.equal(downgraded.data.rows.window[0]?.kind, "unreadable");
 });
 
 test("goal 顶层 iteration 不设下界，iterations 数组里的 iteration 要求正整数", () => {

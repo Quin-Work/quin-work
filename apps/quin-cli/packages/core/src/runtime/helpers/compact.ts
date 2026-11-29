@@ -84,9 +84,21 @@ export function buildPostCompactRuntimeEntries(
     ...activeEntries.slice(0, prefixCount).map(cloneRuntimeEntry),
     ...(options.handoffEntries ?? []).map(cloneRuntimeEntry),
     cloneRuntimeEntry(summaryEntry),
-    ...(options.preservedEntries ?? []).map(cloneCompactPreservedRuntimeEntry),
+    ...(options.preservedEntries ?? [])
+      .filter((entry) => !isTurnLocalBudgetReminder(entry))
+      .map(cloneCompactPreservedRuntimeEntry),
     ...(options.postCompactReminderEntries ?? []).map(cloneRuntimeEntry),
   ];
+}
+
+/**
+ * token 预算倒数是 turn-local 投影：读数由 runtime 内存计数器派生，不落 session。
+ * 它若被压缩保留段带进后续请求，live 就会多出一条冷恢复无法重放的旧读数
+ * （同一条会话在 live 与冷恢复下的请求文本必须逐字一致），所以重建历史时一律丢弃，
+ * 由下一个收集点按当时的计数器重新现算。
+ */
+function isTurnLocalBudgetReminder(entry: RuntimeMessageEntry): boolean {
+  return isRuntimeAttachmentEntry(entry) && entry.metadata.source === "total_tokens_reminder";
 }
 
 export function getTrailingRuntimeUserEntries(

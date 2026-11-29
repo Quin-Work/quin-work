@@ -46,6 +46,16 @@ export type {
   ResolveProcessProviderEndpointRoutingPortOptions,
 } from "./provider-endpoint-routing.js";
 export { startProcessProviderRegistryRuntime } from "./app/process-provider-registry-runtime.js";
+export {
+  createPluginStartupBudget,
+  createPluginStartupPreparation,
+} from "./plugin-startup-budget/index.js";
+export type {
+  PluginStartupBudget,
+  PluginStartupBudgetOptions,
+  PluginStartupPreparation,
+  PluginStartupPreparationOptions,
+} from "./plugin-startup-budget/index.js";
 export type { ProcessProviderRegistryRuntimeOptions } from "./app/process-provider-registry-runtime.js";
 export {
   addQuinPluginMarketplace,
@@ -124,6 +134,15 @@ export type {
   WorkspaceHookTrustCliStatus,
   WorkspaceHookTrustCliTarget,
 } from "./workspace-hook-trust-cli.js";
+// 工作区 MCP 信任审查：`inspect` 出待确认项，`decide` 持久授权，`guard` 包住 MCP lease。
+// CLI/协议入口的授权动作都走同一份 authority，避免各处自造摘要口径。
+export { createWorkspaceMcpTrust } from "./workspace-mcp-trust/index.js";
+export type {
+  WorkspaceMcpAdmissionUpdatedPayload,
+  WorkspaceMcpTrustContract,
+  WorkspaceMcpTrustGuardedPort,
+  WorkspaceMcpTrustReview,
+} from "./workspace-mcp-trust/index.js";
 export {
   clearMemory,
   deleteMemoryFiles,

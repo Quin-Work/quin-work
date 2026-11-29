@@ -30,6 +30,360 @@
       "kind": "byok",
       "category": "provider-family",
       "reason": "文件里只剩 BigModel 的 API origin（DEFAULT_BIGMODEL_API_ORIGIN / resolveBigModelApiOrigin / buildBigModelApiUrl）——这是 D6 明确保留的 BYOK 端点。官方 OAuth 与业务域名侧（ZAI_OAUTH_ORIGIN / ZAI_BUSINESS_BASE_URL / ZAI_OAUTH_CLIENT_ID 及其 resolver 与 URL 构造器）已随 FR-4.14 删除；业务基址改为部署自身 origin（QUIN_BUSINESS_BASE_URL）。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/src/auth/coding-plan-api-key.ts",
+      "kind": "byok",
+      "category": "coding-plan-provider",
+      "reason": "D6 保留的「套餐/BYOK 供应商」实现：负责把官方 Anthropic 兼容端点路由到套餐网关、查询额度/订阅与用量余额。属供应商身份与额度读取，不是官方登录、遥测或上传通道。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/src/model/official-coding-plan-gateway.ts",
+      "kind": "byok",
+      "category": "coding-plan-provider",
+      "reason": "D6 保留的「套餐/BYOK 供应商」实现：负责把官方 Anthropic 兼容端点路由到套餐网关、查询额度/订阅与用量余额。属供应商身份与额度读取，不是官方登录、遥测或上传通道。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/test-model.mjs",
+      "kind": "byok",
+      "category": "dev-script",
+      "reason": "开发期手动验证脚本：以官方端点为示例 provider 跑一次真实请求，属 BYOK 调试路径，不参与打包产物。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/tests/auth.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/tests/config.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/tests/env-model-config.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/tests/model-execution.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/tests/official-coding-plan-gateway.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/tests/project-token-request-auth.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/adapters/tests/provider-endpoint-routing-fetch.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/bootstrap/tests/auth-login.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/bootstrap/tests/session-persistence.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/cli/tests/cli.unit.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/tui/tests/tui-events.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/packages/tui/tests/tui-sidebar.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "apps/quin-cli/test-model.mjs",
+      "kind": "byok",
+      "category": "dev-script",
+      "reason": "开发期手动验证脚本：以官方端点为示例 provider 跑一次真实请求，属 BYOK 调试路径，不参与打包产物。"
+    },
+    {
+      "path": "packages/desktop/src/main/desktopRuntimeEnv.ts",
+      "kind": "pending-removal",
+      "category": "preview-login",
+      "reason": "Preview/测试包内置的官方 OAuth 公开配置（origin / 业务基址 / client_id），仅在 QUIN_ENV=test 时注入；用户侧登录入口不读它。属 FR-4.14 的残留配置，待内部 Preview 回归不再依赖官方服务后整块删除。"
+    },
+    {
+      "path": "packages/desktop/test/browserDataManager.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/desktop/test/desktopRuntimeEnv.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/desktop/test/desktopWindowChrome.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/desktop/test/e2e/conversation-session/manual-review/pending/conversation-session-ssh-remote-local-download-proxy.test.ts",
+      "kind": "byok",
+      "category": "e2e-harness",
+      "reason": "端到端用例的本地 mock server / wdio 配置：为验证「用户自填官方端点当 BYOK」的场景而模拟官方响应，不连接真实官方服务。"
+    },
+    {
+      "path": "packages/desktop/test/e2e/helpers/coding-plan-upgrade-mock-server.ts",
+      "kind": "byok",
+      "category": "e2e-harness",
+      "reason": "端到端用例的本地 mock server / wdio 配置：为验证「用户自填官方端点当 BYOK」的场景而模拟官方响应，不连接真实官方服务。"
+    },
+    {
+      "path": "packages/desktop/test/e2e/helpers/model-provider-catalog-mock-server.ts",
+      "kind": "byok",
+      "category": "e2e-harness",
+      "reason": "端到端用例的本地 mock server / wdio 配置：为验证「用户自填官方端点当 BYOK」的场景而模拟官方响应，不连接真实官方服务。"
+    },
+    {
+      "path": "packages/desktop/wdio.conf.ts",
+      "kind": "byok",
+      "category": "e2e-harness",
+      "reason": "端到端用例的本地 mock server / wdio 配置：为验证「用户自填官方端点当 BYOK」的场景而模拟官方响应，不连接真实官方服务。"
+    },
+    {
+      "path": "packages/provider-node/test/glm-flash-pdf-turbo-defaults.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/provider-node/test/openrouter-reasoning-contract.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/provider-node/test/provider-node-runtime.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/provider-node/test/quin-builtin-integrity.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/provider-node/test/zhipu-api-templates.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/provider/test/manual-coding-plan-access.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/provider/test/model-rule-collections.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/server/test/promptPolishCredential.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/server/test/remoteConnect.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/src/coding-plan-subscription/bigmodelCodingPlanSubscriptionProvider.ts",
+      "kind": "byok",
+      "category": "coding-plan-provider",
+      "reason": "D6 保留的「套餐/BYOK 供应商」实现：负责把官方 Anthropic 兼容端点路由到套餐网关、查询额度/订阅与用量余额。属供应商身份与额度读取，不是官方登录、遥测或上传通道。"
+    },
+    {
+      "path": "packages/services/src/coding-plan-subscription/zaiCodingPlanSubscriptionProvider.ts",
+      "kind": "byok",
+      "category": "coding-plan-provider",
+      "reason": "D6 保留的「套餐/BYOK 供应商」实现：负责把官方 Anthropic 兼容端点路由到套餐网关、查询额度/订阅与用量余额。属供应商身份与额度读取，不是官方登录、遥测或上传通道。"
+    },
+    {
+      "path": "packages/services/src/usage-stats/providers/adapters/bigmodelZai.ts",
+      "kind": "byok",
+      "category": "coding-plan-provider",
+      "reason": "D6 保留的「套餐/BYOK 供应商」实现：负责把官方 Anthropic 兼容端点路由到套餐网关、查询额度/订阅与用量余额。属供应商身份与额度读取，不是官方登录、遥测或上传通道。"
+    },
+    {
+      "path": "packages/services/test/codingPlanEntitlement.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/test/codingPlanSubscriptionService.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/test/legacyPersonalProviderConfigImporter.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/test/nodeApiClient.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/test/nodeApiClientEndpoint.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/test/oauthUnauthorizedLogout.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/test/oauthUnauthorizedRequest.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/test/quinAgentService.providerRegistry.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/test/usageBalanceBigmodelZai.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/services/test/usageStatsBalanceQuery.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/shared/test/projectAccessTokenClient.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/ui/src/i18n/locales/zh-CN.ts",
+      "kind": "byok",
+      "category": "i18n-example",
+      "reason": "Anthropic 接口地址占位符用官方域名作示例（用户自填 baseUrl 的输入提示），属 BYOK 文案。"
+    },
+    {
+      "path": "packages/ui/test/automationAgentConfigOptions.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/ui/test/browser/manual-review/pending/provider-settings-batch.test.mjs",
+      "kind": "byok",
+      "category": "dev-script",
+      "reason": "开发期手动验证脚本：以官方端点为示例 provider 跑一次真实请求，属 BYOK 调试路径，不参与打包产物。"
+    },
+    {
+      "path": "packages/ui/test/endpointSuggestionFocus.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/ui/test/modelProviderCodingPlan.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/ui/test/modelProviderDraftSave.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/ui/test/modelProviderPresetSubscriptionAction.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/ui/test/providerApiKeyPersistence.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/ui/test/providerFamilyConnectionVisibility.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/ui/test/useOAuth.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "packages/ui/test/v4ComposerToolbarRecovery.test.ts",
+      "kind": "byok",
+      "category": "test-fixture",
+      "reason": "用例以官方端点为示例 baseUrl / mock 数据，验证 BYOK 与套餐额度读取路径；不内置真实凭据，也不调用官方服务。"
+    },
+    {
+      "path": "scripts/multimodal-tool-result-p0.mjs",
+      "kind": "byok",
+      "category": "dev-script",
+      "reason": "开发期手动验证脚本：以官方端点为示例 provider 跑一次真实请求，属 BYOK 调试路径，不参与打包产物。"
     }
   ]
 }

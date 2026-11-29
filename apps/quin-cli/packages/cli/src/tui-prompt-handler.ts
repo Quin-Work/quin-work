@@ -146,6 +146,10 @@ export function createTuiSubmitPrompt(
     let createdApp: Awaited<ReturnType<NonNullable<RunDependencies["createQuinApp"]>>>;
     try {
       createdApp = await createAppFactory({
+        // 独立 CLI 根：TUI 与 headless 一致注册会话管理工具（ListSessions/ReadSession/...）。
+        // 首个 app 与 /new /resume /fork 都经这里创建，每个新根各自绑定独立的会话管理器。
+        modelSelectionMode: "cli-default",
+        standaloneSessionControl: true,
         browserControlPort: browserRuntime?.browserControlPort,
         env: appEnv,
         projectConfigPath: deps.projectConfigPath,

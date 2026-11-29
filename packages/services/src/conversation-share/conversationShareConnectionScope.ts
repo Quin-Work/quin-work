@@ -14,6 +14,11 @@ type ConversationShareAgentService = Pick<
   | "conversationFileChangesV4"
   | "conversationAttachmentReadV4"
   | "conversationAttachmentStatV4"
+  | "conversationWorkflowRunsV4"
+  | "conversationWorkflowRunEventsV4"
+  | "conversationWorkflowRunArtifactsV4"
+  | "conversationWorkflowRunArtifactDataV4"
+  | "conversationWorkflowRunArtifactReadV4"
 >;
 
 type ConnectionScopableConversationShareService = IConversationShareService & {
@@ -70,6 +75,26 @@ export function scopeConversationShareServiceForAttachment(
             agentService.conversationAttachmentStatV4(
               withTrustedQuinAgentV4Connection(params, downstream),
             ),
+          conversationWorkflowRunsV4: (params) =>
+            agentService.conversationWorkflowRunsV4(
+              withTrustedQuinAgentV4Connection(params, downstream),
+            ),
+          conversationWorkflowRunEventsV4: (params) =>
+            agentService.conversationWorkflowRunEventsV4(
+              withTrustedQuinAgentV4Connection(params, downstream),
+            ),
+          conversationWorkflowRunArtifactsV4: (params) =>
+            agentService.conversationWorkflowRunArtifactsV4(
+              withTrustedQuinAgentV4Connection(params, downstream),
+            ),
+          conversationWorkflowRunArtifactDataV4: (params) =>
+            agentService.conversationWorkflowRunArtifactDataV4(
+              withTrustedQuinAgentV4Connection(params, downstream),
+            ),
+          conversationWorkflowRunArtifactReadV4: (params) =>
+            agentService.conversationWorkflowRunArtifactReadV4(
+              withTrustedQuinAgentV4Connection(params, downstream),
+            ),
         };
         return service[conversationShareConnectionScopeFactory](scopedAgent);
       };
@@ -83,6 +108,10 @@ export function scopeConversationShareServiceForAttachment(
         getImportedConversation: (input) => service.getImportedConversation(input),
         getPreview: (code) => service.getPreview(code),
         getContinuation: async (input) => forInput(input).getContinuation(input),
+        listManagedShares: (input) => service.listManagedShares(input),
+        revokeManagedShare: (code) => service.revokeManagedShare(code),
+        restoreManagedShare: (code) => service.restoreManagedShare(code),
+        deleteManagedShare: (code) => service.deleteManagedShare(code),
       };
     }
     if (!isConnectionScopableConversationShareService(service)) {
@@ -101,6 +130,10 @@ export function scopeConversationShareServiceForAttachment(
         getPreview: (code) => service.getPreview(code),
         getContinuation: (input) =>
           service.getContinuation(withTrustedQuinAgentV4Connection(input, connection)),
+        listManagedShares: (input) => service.listManagedShares(input),
+        revokeManagedShare: (code) => service.revokeManagedShare(code),
+        restoreManagedShare: (code) => service.restoreManagedShare(code),
+        deleteManagedShare: (code) => service.deleteManagedShare(code),
       };
     }
     if (agentService) return service[conversationShareConnectionScopeFactory](agentService);
@@ -119,6 +152,11 @@ export function scopeConversationShareServiceForAttachment(
       getImportedConversation: (input) => service.getImportedConversation(input),
       getPreview: (shareCode) => service.getPreview(shareCode),
       getContinuation: (input) => service.getContinuation(input),
+      // 管理视图不依赖工作区 Agent scope，直接透传。
+      listManagedShares: (input) => service.listManagedShares(input),
+      revokeManagedShare: (shareCode) => service.revokeManagedShare(shareCode),
+      restoreManagedShare: (shareCode) => service.restoreManagedShare(shareCode),
+      deleteManagedShare: (shareCode) => service.deleteManagedShare(shareCode),
     };
   }
   const rejectMobileShare = async (): Promise<never> => {
@@ -137,5 +175,10 @@ export function scopeConversationShareServiceForAttachment(
     getImportedConversation: async () => null,
     getPreview: (shareCode: string) => service.getPreview(shareCode),
     getContinuation: rejectMobileShare,
+    // 手机远控没有发布者身份，管理接口一律拒绝（避免「空列表看起来像登录成功」）。
+    listManagedShares: rejectMobileShare,
+    revokeManagedShare: rejectMobileShare,
+    restoreManagedShare: rejectMobileShare,
+    deleteManagedShare: rejectMobileShare,
   };
 }

@@ -85,8 +85,7 @@ const DEFAULT_HEADLESS_PROMPT_MODE: CliPermissionMode = "yolo";
 const FORCE_MCS_SCOPE_ERROR = "--force-mcs can only be used with --prompt, --target, or tui.";
 const TOOLSEARCH_SCOPE_ERROR =
   "--toolsearch-mode can only be used with --prompt, --target, or tui.";
-const TOOLSEARCH_INVALID_ERROR =
-  "--toolsearch-mode must be one of auto, local, off. (native is not available in Quin.)";
+const TOOLSEARCH_INVALID_ERROR = "--toolsearch-mode must be one of auto, native, local, off.";
 const TARGET_REPLACE_REQUIRES_TARGET_ERROR = "--target-replace requires --target.";
 const TARGET_CONFLICTS_WITH_PROMPT_ERROR =
   '--target cannot be used with --prompt. Use either --target <objective> or --prompt "/goal <objective>".';
@@ -668,11 +667,16 @@ export const run = async (ctx: RunContext, deps: RunDependencies = {}): Promise<
     outputFormat,
   );
   const forceMcs = parsed.values["force-mcs"] === true;
-  // Quin 只实现 local；auto 在 core 解析为 local，native 明确拒绝而不是静默降级。
+  // 与 core 的模式解析同一口径：native 需 Anthropic Messages 协议，由核心在能力声明不满足时报错。
   const rawToolSearchMode = parsed.values["toolsearch-mode"];
   let toolSearchMode: ToolSearchMode | undefined;
   if (rawToolSearchMode !== undefined) {
-    if (rawToolSearchMode !== "auto" && rawToolSearchMode !== "local" && rawToolSearchMode !== "off") {
+    if (
+      rawToolSearchMode !== "auto" &&
+      rawToolSearchMode !== "native" &&
+      rawToolSearchMode !== "local" &&
+      rawToolSearchMode !== "off"
+    ) {
       ctx.stderr.write(`${TOOLSEARCH_INVALID_ERROR}\n`);
       return 1;
     }

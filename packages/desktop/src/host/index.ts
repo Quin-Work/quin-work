@@ -29,6 +29,11 @@ import {
 import { createBrowserControlMainBridge } from "./browserControlMainBridge.js";
 import { materializeBrowserRecordingArtifact } from "./browserRecordingArtifactMaterializer.js";
 import {
+  createAppControlNavigationBridge,
+  createAppControlDiscoverySourceResolver,
+  appNavigationResultMessageSchema,
+} from "#src/app-control-navigation/host.js";
+import {
   ServiceCollection,
   IBotsService,
   IFileService,
@@ -49,8 +54,14 @@ import {
   IQuinTaskService,
   IQuinSessionService,
   ICuaPipSessionService,
+  IExtensionsService,
+  IExtensionViewsService,
+  IExtensionGrantsService,
+  IPluginManagementService,
+  IProjectService,
   createQuinAgentConnectionScope,
   type QuinAgentV4ClientMode,
+  type RemoteProjectHost,
 } from "@quin/services";
 import {
   createLocalServices,
@@ -73,8 +84,15 @@ import {
   type OffPeakRequestAuthBuilder,
   resolveHostNetworkPolicyOptions,
   prepareRemoteServerConnection,
+  bindRemoteProjectIdentities,
+  createRemoteIdentityRegistrationCache,
+  createProjectWorkspaceNavigation,
   createDeviceSyncStateService,
   createHostProviderProvisioningStatus,
+  createWindowHostExtensions,
+  getPluginUserOptionsReader,
+  type AppControlServiceHandle,
+  type WindowHostExtensions,
 } from "@quin/services/node";
 import { createHostResourceUsageResponder } from "./hostResourceUsage.js";
 import {
@@ -89,11 +107,18 @@ import {
   formatQuinHostProcessName,
   formatZodError,
   buildRemoteWorkspaceIdentity,
+  buildRemoteHostWorkspaceIdentity,
+  buildServerRemoteWorkspaceIdentity,
+  parseRemoteWorkspaceIdentity,
+  remoteHostIdFromWorkspaceIdentity,
+  REMOTE_BIND_CANCELED_ERROR_CODE,
+  REMOTE_WORKSPACE_BIND_SESSION_MISSING_ERROR_CODE,
   buildRemoteEnvironmentKey,
   isOffPeakTicketExpiredError,
   isRemoteWorkspaceIdentity,
   resolveWorkspaceKey,
   formatModelPickerValue,
+  type ConnectionProfile,
   type QuinPromptAttachment,
   type QuinStreamEvent,
   type QuinTaskMeta,
@@ -107,6 +132,7 @@ import {
   type QuinAutomationRunOutcome,
   type ModelSelection,
 } from "@quin/shared";
+import { createCredentialCipherBridge } from "@quin/shared/credential-security";
 import {
   parseHostIncomingMessageEvent,
   rejectUnavailableAttachedServicePort,
@@ -123,6 +149,7 @@ import type {
   RemoteConnection,
 } from "@quin/server/remote";
 import type { RemoteTarget } from "@quin/shared";
+import { mainToExtensionWindowMessageSchema } from "@quin/shared/extension-host";
 import { wrapElectronPort } from "./electronPort.js";
 import { createTaskRealtimeBridgeForHostInit } from "./taskRealtimeBridge.js";
 import { resolveRpcLogLevel } from "./rpcLogLevel.js";
@@ -164,6 +191,7 @@ import {
 } from "./sourceSettingsServiceCollection.js";
 import { exposeWindowHostAttachmentServices } from "./windowHostAttachmentRpcPolicy.js";
 import { SourceServerDirectory } from "./sourceServerDirectory.js";
+import { resolveBotRemoteWorkspace } from "./botRemoteWorkspaceResolver.js";
 import { SourceServerConnectionManager } from "./sourceServerConnectionManager.js";
 import { createSourceServerManagementService, type SourceServerManagementService } from "./sourceServerManagementService.js";
 import { connectSourceServerTarget } from "./connectSourceServerTarget.js";
@@ -179,6 +207,7 @@ import { createWindowHostControllerRuntime } from "./windowHostControllerService
 import { resolveAutomationSubmissionModelSelection } from "./automationModelSelection.js";
 import { createRemoteConnectionProgressContext } from "@quin/server/remote/remoteConnectionProgressContext.js";
 import { resolveSourceServerReleaseAsset } from "./sourceServerReleaseResolver.js";
+import { prepareRemoteWorkspaceIdentity } from "./remoteWorkspacePreparation.js";
 type RemoteBackendHostConnection = RemoteConnection & {
   backend: IRemoteBackend;
 };
@@ -200,6 +229,8 @@ interface HostRemoteConnectionCapabilities {
   persistentSourceConnection?: boolean;
   /** 当前底层服务实例标识，用于判断 wrapper 换代而非物理连接换代。 */
   physicalOwner?: () => object;
+  /** 当前物理连接的项目能力；只读发现不接受旧 Server 的兼容项目代理。 */
+  readonly virtualProjects?: boolean;
   profileId?: string;
   recordWorkspaceOpen?: (input: {
     workspacePath: string;
@@ -237,7 +268,21 @@ type RemoteAssetDirs = Pick<
 >;
 
 const { parentPort } = process;
+// 凭据加解密一律委托给 Main：系统主密钥不进入 Host 进程，也不进入任何消息载荷。
+// 桥在下面四个生命周期出口与 Dispose 时一并 dispose，等待项不会被永久挂起。
+const credentialCipherBridge = createCredentialCipherBridge(
+  (request) => {
+    if (!parentPort) throw new Error("parentPort unavailable");
+    parentPort.postMessage({ type: HostResponseTypes.CredentialCipherRequest, ...request });
+  },
+);
 const hostNetworkCapture = createHostNetworkCapture(parentPort);
+// 数据同步页的「模型提供商」分类：请求经 Host → Main 协调器，应答按 requestId 回到这里。
+// 必须放在模块级：消息循环与 InitLocal 的服务注册都要用同一个实例。
+const hostProviderProvisioningStatus = createHostProviderProvisioningStatus((message) => {
+  if (!parentPort) throw new Error("parentPort unavailable");
+  parentPort.postMessage(message);
+});
 
 // 进程检索体验优化：host 由 utilityProcess 拉起时外壳仍是 Electron Helper，
 // 这里根据 main 传入的窗口 label 补一层稳定的 quin-* title，方便系统进程列表过滤。
@@ -285,6 +330,15 @@ function authorizeLocalMediaPreviewPath(path: string): Promise<string> {
 
 const pluginSandboxRegistrationBridge = createPluginSandboxRegistrationBridge({
   send: (message) => {
+    if (!parentPort) throw new Error("parentPort unavailable");
+    parentPort.postMessage(message);
+  },
+});
+
+// App 显式会话导航桥：只关联在途导航请求与回执，项目授权与会话事实仍由 AppControlService 校验。
+// parentPort 为空（不应发生于 host 进程）时 post 抛错，bridge 自身返回 transport-unavailable。
+const appControlNavigation = createAppControlNavigationBridge({
+  post: (message) => {
     if (!parentPort) throw new Error("parentPort unavailable");
     parentPort.postMessage(message);
   },
@@ -1164,6 +1218,13 @@ const cuaOperationStateReporter = {
   },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["cuaOperationStateReporter"];
 
+// 受管 worktree 创建中属于"关闭会中断且不可恢复"的事项；main 汇总后决定是否拦退出。
+const quitBlockerReporter = {
+  onQuitBlockersChanged(blockers) {
+    parentPort?.postMessage({ type: HostResponseTypes.QuitBlockersChanged, blockers });
+  },
+} satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["quitBlockerReporter"];
+
 let untrackedPromptRpcCount = 0;
 function reportHostRunningTaskCount(): void {
   runtimeTaskReporter.onRunningTaskCountChanged({
@@ -1626,6 +1687,8 @@ console.error = (...args: unknown[]) => {
 let databaseStartup: ReturnType<typeof createHostDatabaseStartup> | undefined;
 const pendingStartupAttachments = new Map<string, () => void>();
 let activeServices: ServiceCollection | null = null;
+// 扩展门面（docs/plugins/extension-host.md）：InitLocal 建立服务后创建，Host 退出时断开扩展进程端口。
+let windowHostExtensions: WindowHostExtensions | null = null;
 // R3：Source Server 设备目录与连接管理；Host 初始化后常驻，跨 attachment 共享。
 let sourceServerDirectory: SourceServerDirectory | null = null;
 let sourceServerConnectionManager: SourceServerConnectionManager | null = null;
@@ -1822,6 +1885,8 @@ async function createWindowRemoteConnectionHandle(params: {
         services = createServerRemoteWorkspaceServiceCollection({
           clientConfigService,
           connectionServices: reconnected.services,
+          virtualProjects: reconnected.serverInfo.capabilities.virtualProjects,
+          serverId: reconnected.serverInfo.serverId,
           sourceServices: activeServices ?? undefined,
         });
         lastNotifiedRecoveryAttempt = 0;
@@ -1839,6 +1904,8 @@ async function createWindowRemoteConnectionHandle(params: {
     throw new Error("远程连接已取消");
   }
 
+  // server / Source 托管两条路径的连接都带握手信息；联合类型（Backend 无 serverInfo）在这里显式收窄。
+  const serverConnection = connection as ServerRemoteConnection;
   let services =
     // Source 托管连接（SSH/WSL/Docker）与 server 直连一样：远端已经是完整 Quin Work server，
     // 没有可供本机直接使用的 backend 通道，附件转交由 capabilities 的 factory 走 file transfer。
@@ -1846,6 +1913,8 @@ async function createWindowRemoteConnectionHandle(params: {
       ? createServerRemoteWorkspaceServiceCollection({
           clientConfigService,
           connectionServices: connection.services,
+          virtualProjects: serverConnection.serverInfo.capabilities.virtualProjects,
+          serverId: serverConnection.serverInfo.serverId,
           sourceServices: activeServices ?? undefined,
         })
       : (() => {
@@ -1940,6 +2009,12 @@ async function createWindowRemoteConnectionHandle(params: {
       ...(resolvedSourceServerId ? { sourceServerId: resolvedSourceServerId } : {}),
       persistentSourceConnection: true,
       physicalOwner: () => connection.services,
+      // 只读发现必须核对握手能力：旧 Server 的兼容项目代理不能替代显式声明。
+      get virtualProjects() {
+        return "serverInfo" in connection
+          ? connection.serverInfo.capabilities.virtualProjects
+          : undefined;
+      },
       ...(managedProfile
         ? {
             profileId: managedProfile.profileId,
@@ -2022,6 +2097,26 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
 >({
   connect: (request) => createWindowRemoteConnectionHandle(request),
   createId: randomUUID,
+  prepareWorkspaceIdentity: async (handle, input) => {
+    // 连接向导据此显示“打开项目目录”这一步；失败（含超时）时同一步标红。只在连接请求的上下文内上报。
+    remoteConnectionProgressContext.report("info", [
+      `[source-server:workspace] Preparing ${input.workspacePath}`,
+    ]);
+    try {
+      await prepareRemoteWorkspaceIdentity(
+        handle.services.get(IFileService),
+        input,
+        handle.capabilities?.bindWorkspaceIdentity,
+      );
+    } catch (error) {
+      if (!input.signal?.aborted) {
+        remoteConnectionProgressContext.report("error", [
+          `[source-server:workspace] ${error instanceof Error ? error.message : String(error)}`,
+        ]);
+      }
+      throw error;
+    }
+  },
   releaseWorkspace: async (services, context) => {
     await services.get(IQuinTaskService).releaseWorkspacePreparation({
       workspacePath: context.workspacePath,
@@ -2062,6 +2157,233 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
     logWindowHostTopology("remote-connection-closed");
   },
 });
+
+// 项目导航与 workspace 绑定的 requestId 账本。用户快速切换项目时同一个 requestId 只允许在途一次，
+// 取消必须在绑定真正结束前生效，且每个 requestId 恰好 settle 一次（成功或失败）。
+const projectNavigationAbortControllers = new Map<string, AbortController>();
+const workspaceBindAbortControllers = new Map<string, AbortController>();
+const activeWorkspaceBindRequestIds = new Set<string>();
+const cancelledWorkspaceBindRequestIds = new Set<string>();
+
+// 项目树/发送前目录解析的远端身份登记，按物理连接去重（见 createRemoteIdentityRegistrationCache）。
+// Registry 路径带 Host 目录的 legacy hint，Manager 路径不带；两者分开缓存，各自的首次登记请求保持不变。
+// 工作区打开（prepareWorkspaceIdentity）不走这里，打开时仍按 R3 §9.2 惰性合并旧变体。
+const registryProjectIdentityRegistrations = createRemoteIdentityRegistrationCache();
+const managerProjectIdentityRegistrations = createRemoteIdentityRegistrationCache();
+
+/**
+ * 枚举线路找成员行时使用。地址不能构成成员身份（如 IPv6 主机含 `:`）时返回 null：
+ * admission 在写入前已拒绝这类线路，它不拥有任何成员行。
+ */
+function findRemoteProjectHostIdForTarget(
+  target: RemoteTarget,
+  sourceServerId?: string,
+): string | null {
+  return remoteHostIdFromWorkspaceIdentity(
+    sourceServerId
+      ? buildServerRemoteWorkspaceIdentity({ serverId: sourceServerId, workspacePath: "/" })
+      : buildRemoteWorkspaceIdentity("/", target),
+  );
+}
+
+function remoteProjectHostIdForTarget(target: RemoteTarget, sourceServerId?: string): string {
+  const hostId = findRemoteProjectHostIdForTarget(target, sourceServerId);
+  if (!hostId) throw new Error("remote-project.invalid-host-identity");
+  return hostId;
+}
+
+function findRemoteProjectHostIdForProfile(profile: ConnectionProfile): string | null {
+  return findRemoteProjectHostIdForTarget(profile.target, profile.sourceServerId);
+}
+
+function remoteProjectHostIdForProfile(profile: ConnectionProfile): string {
+  return remoteProjectHostIdForTarget(profile.target, profile.sourceServerId);
+}
+
+type RemoteProjectConnectionStates = ReadonlyMap<
+  string,
+  Pick<
+    RemoteProjectHost,
+    "connectionStatus" | "lastConnectionError" | "lastConnectionStatus" | "upgradeTarget"
+  >
+>;
+
+/**
+ * 成员行只持久化身份；在线/更新状态一律现读连接事实。
+ * 连接管理器是当前错误的唯一来源：恢复后不能继续显示旧的持久错误。
+ */
+async function readRemoteProjectConnectionStates(): Promise<RemoteProjectConnectionStates> {
+  const result = new Map<
+    string,
+    Pick<
+      RemoteProjectHost,
+      "connectionStatus" | "lastConnectionError" | "lastConnectionStatus" | "upgradeTarget"
+    >
+  >();
+  for (const state of windowRemoteConnectionRegistry.listConnections()) {
+    if (state.target.kind !== "server") continue;
+    result.set(remoteProjectHostIdForTarget(state.target, state.sourceServerId), {
+      connectionStatus:
+        state.state === "online"
+          ? "online"
+          : state.state === "connecting"
+            ? "connecting"
+            : "offline",
+    });
+  }
+  const directory = sourceServerDirectory;
+  const manager = getSourceServerConnectionManager();
+  if (!directory || !manager) return result;
+  const snapshot = await directory.snapshot();
+  for (const state of manager.listStates()) {
+    const profile = snapshot.profiles.find((item) => item.profileId === state.profileId);
+    if (!profile) continue;
+    // Bug 原因：IPv6 等地址的失败线路会留下连接状态，这里曾计算 ID 抛错，整个
+    // readDirectory 随之失败。它不拥有成员行，没有可投影的目标。
+    const id = findRemoteProjectHostIdForProfile(profile);
+    if (!id) continue;
+    const value =
+      state.state === "online"
+        ? "online"
+        : ["bootstrapping", "retrying", "updating"].includes(state.state)
+          ? "connecting"
+          : "offline";
+    if (
+      result.get(id)?.connectionStatus !== "online" &&
+      (result.get(id)?.connectionStatus !== "connecting" || value === "online")
+    )
+      result.set(id, {
+        connectionStatus: value,
+        lastConnectionError: state.error,
+        lastConnectionStatus: state.state,
+        // 桌面端过旧时详情入口据此显示“更新远端”，投影不能丢掉它。
+        upgradeTarget: state.upgradeTarget,
+      });
+  }
+  return result;
+}
+
+/** 只重连仍保留的成员：URL 走 Registry，其余走 Source Server 管理器的既有连接器。 */
+async function connectRemoteProjectHost(host: RemoteProjectHost): Promise<string> {
+  if (host.target?.kind === "server") {
+    const connected = await windowRemoteConnectionRegistry.connectSource({
+      target: host.target,
+      remoteAssets: {},
+      membershipIntent: "retain",
+    });
+    return remoteProjectHostIdForTarget(host.target, connected.sourceServerId);
+  }
+  const management = sourceServerManagementService;
+  if (!management) throw new Error("remote-project.connector-unavailable");
+  const snapshot = await management.getSnapshot();
+  // Bug 原因：IPv6 等地址不能构成成员身份，逐条计算 ID 时会抛错，任意一条这样的线路
+  // 都会让所有设备的侧栏重连失败。它不拥有成员行，按“不匹配”处理。
+  const profiles = snapshot.profiles.filter(
+    (profile) =>
+      profile.lifecycleState !== "retired" &&
+      findRemoteProjectHostIdForProfile(profile) === host.id,
+  );
+  const preferred = new Set(snapshot.servers.map((server) => server.preferredProfileId));
+  const profile = profiles.find((item) => preferred.has(item.profileId)) ?? profiles[0];
+  if (!profile) throw new Error("remote-project.profile-not-found");
+  const connected = await management.connectProfile(profile.profileId, { retainedOnly: true });
+  const resolved = connected.profiles.find((item) => item.profileId === profile.profileId);
+  if (
+    !resolved ||
+    !connected.states.some(
+      (state) => state.profileId === resolved.profileId && state.state === "online",
+    )
+  )
+    throw new Error("project.host-offline");
+  return remoteProjectHostIdForProfile(resolved);
+}
+
+/**
+ * 远端设备当前物理连接的 owner：Registry handle 跨重连换代不换物理连接，Manager 连接以 services 为界。
+ * 导航提交前用它确认复用到的仍是同一条物理连接。
+ */
+function readRemoteConnectionOwner(hostId: string): object | undefined {
+  for (const state of windowRemoteConnectionRegistry.listConnections()) {
+    if (state.state !== "online") continue;
+    if (findRemoteProjectHostIdForTarget(state.target, state.sourceServerId) !== hostId) continue;
+    const registered = state.sourceServerId
+      ? windowRemoteConnectionRegistry.getOnlineSource(state.sourceServerId)
+      : undefined;
+    if (registered) return registered.capabilities?.physicalOwner?.() ?? registered.services;
+  }
+  const manager = getSourceServerConnectionManager();
+  for (const state of manager?.listStates() ?? []) {
+    if (!state.sourceServerId) continue;
+    const hostIdForSource = remoteHostIdFromWorkspaceIdentity(
+      buildServerRemoteWorkspaceIdentity({
+        serverId: state.sourceServerId,
+        workspacePath: "/",
+      }),
+    );
+    if (hostIdForSource !== hostId) continue;
+    const connection = manager?.getOnlineConnection(state.sourceServerId);
+    if (connection) return connection.services;
+  }
+  return undefined;
+}
+
+/**
+ * 远端设备（hostId）当前在线连接的项目服务。
+ *
+ * 只解析现有连接：不建立新连接，也不启动 Agent。未握到 virtualProjects 能力的旧 Source
+ * 需要由 services 侧合成只读单根项目服务，本层暂无该能力，按离线处理。
+ */
+async function resolveProjectHostService(hostId: string): Promise<IProjectService> {
+  const serverId = parseRemoteWorkspaceIdentity(buildRemoteHostWorkspaceIdentity(hostId, "/"))
+    ?.sourceServerId;
+  const registered = serverId ? windowRemoteConnectionRegistry.getOnlineSource(serverId) : undefined;
+  if (registered && serverId) {
+    // 连接集合未注册项目服务时不能凭空合成一份，继续尝试 Source Server 管理器路径。
+    const projects = registered.services.getOptional(IProjectService);
+    if (projects) {
+      // Registry handle 跨 Source 重连不换代；必须按物理连接去重，Core 重启后才会重新登记。
+      const physicalConnection = registered.capabilities?.physicalOwner?.() ?? registered.services;
+      return bindRemoteProjectIdentities(projects, (workspacePath) =>
+        registryProjectIdentityRegistrations(physicalConnection, workspacePath, async () => {
+          const workspaceIdentity = buildServerRemoteWorkspaceIdentity({
+            serverId,
+            workspacePath,
+          });
+          await registered.capabilities?.bindWorkspaceIdentity?.({
+            workspacePath,
+            stableWorkspaceIdentity: workspaceIdentity,
+          });
+          return workspaceIdentity;
+        }),
+      );
+    }
+  }
+  const manager = getSourceServerConnectionManager();
+  const source = manager?.listStates().find(
+    (state) =>
+      state.sourceServerId &&
+      remoteHostIdFromWorkspaceIdentity(
+        buildServerRemoteWorkspaceIdentity({
+          serverId: state.sourceServerId,
+          workspacePath: "/",
+        }),
+      ) === hostId,
+  );
+  const sourceServerId = source?.sourceServerId;
+  const connection = sourceServerId ? manager?.getOnlineConnection(sourceServerId) : undefined;
+  if (!connection || !sourceServerId) throw new Error("project.host-offline");
+  // 新频道必须以握手能力为准；客户端总能生成 proxy，不能用对象存在性判断旧 Server 支持。
+  const projects = connection.serverInfo.capabilities.virtualProjects
+    ? connection.services.projectService
+    : undefined;
+  if (!projects) throw new Error("project.host-offline");
+  return bindRemoteProjectIdentities(projects, (workspacePath) =>
+    managerProjectIdentityRegistrations(connection.services, workspacePath, async () => {
+      await connection.services.sourceServerWorkspaceService?.resolveWorkspace({ workspacePath });
+      return buildServerRemoteWorkspaceIdentity({ serverId: sourceServerId, workspacePath });
+    }),
+  );
+}
 
 const windowHostControllerRuntime = createWindowHostControllerRuntime({
   createId: randomUUID,
@@ -2410,11 +2732,17 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
     );
   }
   hasDisposedHostResources = true;
+  // 在途的项目导航必须立刻取消：Host 换代后它既不能提交 scope，也不能继续持有目录句柄。
+  for (const controller of projectNavigationAbortControllers.values()) controller.abort();
+  projectNavigationAbortControllers.clear();
 
   disposeHostResourcesInFlight = (async () => {
     logger.info(`disposing host resources, reason=${reason}`);
 
+    appControlNavigation.dispose();
     pluginSandboxRegistrationBridge.dispose();
+    windowHostExtensions?.dispose();
+    windowHostExtensions = null;
     hostNetworkCapture.setCaptureId(null);
     disposeAttachedServicePorts();
     windowHostControllerRuntime.dispose();
@@ -2496,7 +2824,12 @@ function disposeHostResourcesBestEffort(reason: string): void {
   hasDisposedHostResources = true;
 
   logger.info(`disposing host resources, reason=${reason}`);
+  for (const controller of projectNavigationAbortControllers.values()) controller.abort();
+  projectNavigationAbortControllers.clear();
+  appControlNavigation.dispose();
   pluginSandboxRegistrationBridge.dispose();
+  windowHostExtensions?.dispose();
+  windowHostExtensions = null;
   hostNetworkCapture.setCaptureId(null);
   disposeAttachedServicePorts();
   windowHostControllerRuntime.dispose();
@@ -2529,6 +2862,7 @@ function disposeHostResourcesBestEffort(reason: string): void {
 }
 
 process.once("SIGTERM", () => {
+  credentialCipherBridge.dispose();
   void disposeHostResources("SIGTERM").then(
     (result) => process.exit(result.exitCode),
     () => process.exit(1),
@@ -2536,6 +2870,7 @@ process.once("SIGTERM", () => {
 });
 
 process.once("SIGINT", () => {
+  credentialCipherBridge.dispose();
   void disposeHostResources("SIGINT").then(
     (result) => process.exit(result.exitCode),
     () => process.exit(1),
@@ -2543,11 +2878,13 @@ process.once("SIGINT", () => {
 });
 
 process.once("disconnect", () => {
+  credentialCipherBridge.dispose();
   // parent IPC 消失后不会再有人发送 Dispose；有界清理结束后必须明确退出，避免 Host 常驻。
   void disposeHostResources("disconnect").finally(() => process.exit(1));
 });
 
 process.once("exit", () => {
+  credentialCipherBridge.dispose();
   disposeHostResourcesBestEffort("exit");
 });
 
@@ -2578,6 +2915,34 @@ process.on(
 );
 
 parentPort.on("message", async (e: Electron.MessageEvent) => {
+  // 凭据应答必须先交给桥：非法回复进入通用校验会被整体丢弃，
+  // 遗留的等待项会把凭据文件锁一起卡住（超时才是兜底，不该是常态）。
+  if (e.data?.type === HostMessageTypes.CredentialCipherResult) {
+    const { type: _type, ...reply } = e.data;
+    credentialCipherBridge.receive(reply);
+    return;
+  }
+  // 导航回执先交给 bridge 校验并结束等待；进不了 Host 消息联合类型，也不触发初始化分支。
+  const navigation = appNavigationResultMessageSchema.safeParse(e.data);
+  if (navigation.success) {
+    appControlNavigation.receive(navigation.data);
+    return;
+  }
+  // 扩展进程的 L0 控制消息（牵线、状态）走独立 schema，不进入 Host 消息联合类型。
+  const extensionControl = mainToExtensionWindowMessageSchema.safeParse(e.data);
+  if (extensionControl.success) {
+    const extensionPort = e.ports[0];
+    windowHostExtensions?.receiveControl(
+      extensionControl.data,
+      extensionPort
+        ? {
+            port: wrapElectronPort(extensionPort),
+            onClose: (listener) => extensionPort.once("close", listener),
+          }
+        : undefined,
+    );
+    return;
+  }
   const result = parseHostIncomingMessageEvent(e);
   if (!result.success) {
     logger.error("invalid parentPort message:", formatZodError(result.error));
@@ -2616,6 +2981,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   }
   if (msg.type === HostMessageTypes.ResourceUsageSnapshotCancel) {
     hostResourceUsageResponder.cancelRequest(msg.requestId);
+    return;
+  }
+
+  if (msg.type === HostMessageTypes.ProviderProvisioningLaneResult) {
+    hostProviderProvisioningStatus.handleResult(msg);
     return;
   }
 
@@ -2733,6 +3103,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   }
 
   if (msg.type === HostMessageTypes.Dispose) {
+    credentialCipherBridge.dispose();
     // main 进程通知清理（窗口关闭 / app 退出时）
     // 这里必须等待统一资源清理完成（含异步收尾写回），再让进程退出；main 侧仍有强杀 timer 兜底。
     const result = await disposeHostResources("parent dispose");
@@ -2853,6 +3224,94 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
     return;
   }
 
+  if (msg.type === HostMessageTypes.PrepareProjectWorkspace) {
+    // 重复 requestId 是用户快速切换项目时最常见的重入形态：直接拒绝，不能并行准备两份目录。
+    if (projectNavigationAbortControllers.has(msg.requestId)) {
+      parentPort.postMessage({
+        type: HostResponseTypes.ProjectWorkspacePrepared,
+        requestId: msg.requestId,
+        result: { ok: false, error: "项目导航 requestId 重复" },
+      });
+      return;
+    }
+    const controller = new AbortController();
+    projectNavigationAbortControllers.set(msg.requestId, controller);
+    try {
+      const services = activeServices;
+      if (!services || hasDisposedHostResources) throw new Error("Window Host is unavailable");
+      // 目录准备可能跨越服务换代；提交前必须确认仍在同一个 Host、且本次请求没有被取消。
+      const assertHost = () => {
+        controller.signal.throwIfAborted();
+        if (activeServices !== services || hasDisposedHostResources)
+          throw new Error("Window Host changed during project navigation");
+      };
+      const navigation = createProjectWorkspaceNavigation({
+        // 远端 hostId 的目录决策由装配器注入的 resolveHost 路由（见 createLocalServices 的
+        // resolveProjectHostService），这里直接用集合里的项目服务，不再包一层同源副本。
+        projectService: services.get(IProjectService),
+        remoteProjectService: services.get(IRemoteProjectService),
+        readConnectionOwner: (hostId) => readRemoteConnectionOwner(hostId),
+        openRemoteWorkspace: async ({ host, directories, owner, assertCurrent }) => {
+          assertHost();
+          const serverId = parseRemoteWorkspaceIdentity(
+            buildRemoteHostWorkspaceIdentity(host.id, directories.workspacePath),
+          )?.sourceServerId;
+          if (!serverId || !host.target) throw new Error("project.host-offline");
+          // 对 Manager-only Source 仅登记现有连接的 wrapper；URL Source 必须已经在 Registry 在线。
+          const registered = await windowRemoteConnectionRegistry.connectSource({
+            target: host.target,
+            remoteAssets: {},
+            membershipIntent: "retain",
+            existingSourceServerId: serverId,
+          });
+          assertHost();
+          // 物理连接已换代时不能把这次导航提交到旧 owner 的 scope 上。
+          if (
+            (registered.handle.capabilities?.physicalOwner?.() ?? registered.handle.services) !==
+            owner
+          )
+            throw new Error("project.navigation-stale");
+          return windowRemoteConnectionRegistry.openWorkspaceOnSource({
+            requestId: msg.requestId,
+            sourceServerId: serverId,
+            workspacePath: directories.workspacePath,
+            workspaceIdentity: directories.workspaceIdentity,
+            workspacePurpose: directories.projectId ? "project" : "conversation",
+            assertCurrent: async () => {
+              assertHost();
+              await assertCurrent();
+              assertHost();
+            },
+          });
+        },
+      });
+      const value = await navigation.prepare({
+        projectId: msg.projectId,
+        hostId: msg.hostId,
+        draftId: msg.draftId,
+        reuseDraft: msg.reuseDraft,
+        ...(msg.task ? { task: msg.task } : {}),
+      });
+      assertHost();
+      parentPort.postMessage({
+        type: HostResponseTypes.ProjectWorkspacePrepared,
+        requestId: msg.requestId,
+        result: { ok: true, value },
+      });
+    } catch (error) {
+      parentPort.postMessage({
+        type: HostResponseTypes.ProjectWorkspacePrepared,
+        requestId: msg.requestId,
+        result: { ok: false, error: error instanceof Error ? error.message : String(error) },
+      });
+    } finally {
+      // 只清理自己那一格：同一 requestId 已被新请求复用时不能误删别人的控制器。
+      if (projectNavigationAbortControllers.get(msg.requestId) === controller)
+        projectNavigationAbortControllers.delete(msg.requestId);
+    }
+    return;
+  }
+
   if (msg.type === HostMessageTypes.ConnectRemoteWorkspace) {
     const workspacePath =
       msg.workspacePath ??
@@ -2937,11 +3396,61 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   }
 
   if (msg.type === HostMessageTypes.CancelRemoteWorkspaceConnect) {
+    projectNavigationAbortControllers.get(msg.requestId)?.abort();
     windowRemoteConnectionRegistry.cancelConnect(msg.requestId);
     return;
   }
 
+  if (msg.type === HostMessageTypes.CancelRemoteWorkspaceBind) {
+    cancelledWorkspaceBindRequestIds.add(msg.requestId);
+    workspaceBindAbortControllers.get(msg.requestId)?.abort();
+    // Bug 原因：bind 可能 join 到已有 Source logical session；取消一个选择目录请求不代表
+    // 该 session 的其他 attachment/owner 都已释放。这里只取消 request，不再连坐 dispose。
+    if (!activeWorkspaceBindRequestIds.has(msg.requestId)) {
+      parentPort.postMessage({
+        type: HostResponseTypes.RemoteWorkspaceContextBindFailed,
+        requestId: msg.requestId,
+        error: "Remote workspace bind was canceled",
+        reasonCode: REMOTE_BIND_CANCELED_ERROR_CODE,
+        retryable: false,
+      });
+      cancelledWorkspaceBindRequestIds.delete(msg.requestId);
+      workspaceBindAbortControllers.delete(msg.requestId);
+    }
+    return;
+  }
+
   if (msg.type === HostMessageTypes.BindRemoteWorkspaceContext) {
+    const failBind = (error: unknown) => {
+      const normalized =
+        error instanceof Error ? error : new Error(String(error ?? "Remote workspace bind failed"));
+      const code = (normalized as { code?: unknown }).code;
+      const retryable = (normalized as { retryable?: unknown }).retryable;
+      parentPort.postMessage({
+        type: HostResponseTypes.RemoteWorkspaceContextBindFailed,
+        requestId: msg.requestId,
+        error: normalized.message,
+        ...(typeof code === "string" ? { reasonCode: code } : {}),
+        ...(typeof retryable === "boolean" ? { retryable } : {}),
+      });
+      activeWorkspaceBindRequestIds.delete(msg.requestId);
+      cancelledWorkspaceBindRequestIds.delete(msg.requestId);
+      workspaceBindAbortControllers.delete(msg.requestId);
+    };
+    activeWorkspaceBindRequestIds.add(msg.requestId);
+    const bindAbortController = new AbortController();
+    workspaceBindAbortControllers.set(msg.requestId, bindAbortController);
+    // 取消可能先于绑定到达（目录选择框关闭得比 RPC 快）：补回一次失败，避免 main 永远等 ACK。
+    if (cancelledWorkspaceBindRequestIds.has(msg.requestId)) {
+      bindAbortController.abort();
+      failBind(
+        Object.assign(new Error("Remote workspace bind was canceled"), {
+          code: REMOTE_BIND_CANCELED_ERROR_CODE,
+          retryable: false,
+        }),
+      );
+      return;
+    }
     const previous = windowRemoteConnectionRegistry.getSession(msg.remoteSessionId);
     let workspaceReady: Promise<void>;
     try {
@@ -2949,12 +3458,16 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         remoteSessionId: msg.remoteSessionId,
         workspacePath: msg.workspacePath,
         workspaceIdentity: msg.workspaceIdentity,
+        ...(msg.workspacePurpose ? { workspacePurpose: msg.workspacePurpose } : {}),
+        ...(msg.legacyRouteHint ? { legacyWorkspaceIdentity: msg.legacyRouteHint } : {}),
+        signal: bindAbortController.signal,
       });
     } catch (error) {
       logger.warn(
         `failed to bind remote workspace context, remoteSessionId=${msg.remoteSessionId}`,
         error,
       );
+      failBind(error);
       return;
     }
     const current = windowRemoteConnectionRegistry.getSession(msg.remoteSessionId);
@@ -2965,23 +3478,96 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         current.generation,
       );
     }
-    void workspaceReady.catch((error) => {
-      logger.warn(
-        `failed to prepare bound remote workspace, remoteSessionId=${msg.remoteSessionId}`,
-        error,
-      );
-    });
-    if (previous?.workspacePath && previous.workspaceIdentity) {
-      windowHostControllerRuntime.removeSource({
-        kind: "remote",
-        remoteSessionId: msg.remoteSessionId,
-        workspacePath: previous.workspacePath,
-        workspaceIdentity: previous.workspaceIdentity,
+    void workspaceReady
+      .then(async () => {
+        if (cancelledWorkspaceBindRequestIds.has(msg.requestId)) {
+          throw Object.assign(new Error("Remote workspace bind was canceled"), {
+            code: REMOTE_BIND_CANCELED_ERROR_CODE,
+            retryable: false,
+          });
+        }
+        const currentSession = windowRemoteConnectionRegistry.getSession(msg.remoteSessionId);
+        if (!currentSession?.workspaceIdentity) {
+          // Bug 原因：bind 完成前 logical session 可能被并发释放；旧实现直接 return，Main
+          // 永远收不到 ACK。抛入统一失败链，确保每个 requestId 恰好 settle 一次。
+          throw Object.assign(
+            new Error(`远程 workspace bind 完成时 session 已失效: ${msg.remoteSessionId}`),
+            {
+              code: REMOTE_WORKSPACE_BIND_SESSION_MISSING_ERROR_CODE,
+              retryable: true,
+            },
+          );
+        }
+        const scope = {
+          kind: "remote" as const,
+          ...(currentSession.sourceServerId
+            ? { sourceServerId: currentSession.sourceServerId }
+            : {}),
+          remoteSessionId: msg.remoteSessionId,
+          workspacePath: msg.workspacePath,
+          workspaceIdentity: currentSession.workspaceIdentity,
+        };
+        // 最近打开记录只属于远端一侧；能力缺席（非 Source 直连）时静默跳过。
+        await windowRemoteConnectionRegistry
+          .resolveScopedCapabilities(scope)
+          ?.recordWorkspaceOpen?.({
+            workspacePath: msg.workspacePath,
+            workspaceIdentity: currentSession.workspaceIdentity,
+            ...(msg.workspacePurpose ? { workspacePurpose: msg.workspacePurpose } : {}),
+            ...(msg.legacyRouteHint ? { legacyWorkspaceIdentity: msg.legacyRouteHint } : {}),
+            signal: bindAbortController.signal,
+          });
+        if (cancelledWorkspaceBindRequestIds.has(msg.requestId)) {
+          throw Object.assign(new Error("Remote workspace bind was canceled"), {
+            code: REMOTE_BIND_CANCELED_ERROR_CODE,
+            retryable: false,
+          });
+        }
+        if (previous?.workspacePath && previous.workspaceIdentity) {
+          windowHostControllerRuntime.removeSource({
+            kind: "remote",
+            ...(previous.sourceServerId ? { sourceServerId: previous.sourceServerId } : {}),
+            remoteSessionId: msg.remoteSessionId,
+            workspacePath: previous.workspacePath,
+            workspaceIdentity: previous.workspaceIdentity,
+          });
+        }
+        parentPort.postMessage({
+          type: HostResponseTypes.RemoteWorkspaceContextBound,
+          requestId: msg.requestId,
+          // 权威作用域：Host 已按 Source 身份归一过 path/identity，Renderer 必须用这份值落 tab，
+          // 否则本地重算的 legacy identity 会与 stable tab 分裂出第二个 tab。
+          workspacePath: currentSession.workspacePath ?? msg.workspacePath,
+          workspaceIdentity: currentSession.workspaceIdentity,
+          // Bug 原因：首次从旧 route tab 打开 Source workspace 时，Renderer 只拿到 stable
+          // identity 会误认为没有旧 tab，随后 addTab 产生第二个 workspace。把本次 bind
+          // 使用的旧 route 作为一次性 tab rekey 提示返回；它不是任务路由身份，手机端忽略。
+          ...(msg.legacyRouteHint && msg.legacyRouteHint !== currentSession.workspaceIdentity
+            ? { previousWorkspaceIdentity: msg.legacyRouteHint }
+            : {}),
+        });
+        logger.info(
+          `bound remote workspace context, remoteSessionId=${msg.remoteSessionId}, workspacePath=${msg.workspacePath}`,
+        );
+        activeWorkspaceBindRequestIds.delete(msg.requestId);
+        cancelledWorkspaceBindRequestIds.delete(msg.requestId);
+        workspaceBindAbortControllers.delete(msg.requestId);
+      })
+      .catch((error: unknown) => {
+        logger.warn(
+          `failed to prepare bound remote workspace, remoteSessionId=${msg.remoteSessionId}`,
+          error,
+        );
+        // 取消后仍可能从 transport 收到别的失败；对外统一成取消，避免 Renderer 报错。
+        failBind(
+          cancelledWorkspaceBindRequestIds.has(msg.requestId)
+            ? Object.assign(new Error("Remote workspace bind was canceled"), {
+                code: REMOTE_BIND_CANCELED_ERROR_CODE,
+                retryable: false,
+              })
+            : error,
+        );
       });
-    }
-    logger.info(
-      `bound remote workspace context, remoteSessionId=${msg.remoteSessionId}, workspacePath=${msg.workspacePath}`,
-    );
     return;
   }
 
@@ -3132,6 +3718,9 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             ...resolveHostNetworkPolicyOptions(settings),
           };
         });
+        // createLocalServices 交出的会话控制 facade：只交给扩展网关（docs/plugins/extension-host.md §17.2），
+        // 不注册进 ServiceCollection，不在任何 RPC 频道上。
+        let appControlForExtensions: AppControlServiceHandle | undefined;
         const services = await initializeHostApiNetworkTransportOwner({
           transport: hostApiNetworkTransport,
           log: (message, details) => logger.warn(message, details),
@@ -3149,6 +3738,16 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             const initializedServices = createLocalServices({
               auditLog,
               parentPort,
+              // 闭包读取：Source Directory 在 Host 初始化更晚的阶段才建立。
+              resolveBotRemoteWorkspace: (target) =>
+                sourceServerDirectory
+                  ? resolveBotRemoteWorkspace(target, "lookup", {
+                      directory: sourceServerDirectory,
+                      listSessions: () => windowRemoteConnectionRegistry.listSessions(),
+                    })
+                  : Promise.resolve(null),
+              // 凭据读写走桥：主密钥由 Main 独占，本进程只拿到 enc:v1 密文。
+              credentialCipherProvider: credentialCipherBridge.cipher,
               settingService,
               prepareLegacyAccountConnections,
               hostApiNetworkTransport,
@@ -3167,12 +3766,27 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                 );
               },
               registerPluginSandbox: pluginSandboxRegistrationBridge.register,
+              onAppControlServiceCreated: (handle) => {
+                appControlForExtensions = handle;
+              },
+              // 插件管理变更在 Window Host 成功返回后重推扩展进程的插件清单（§3.4），
+              // 配置与重置另通知该插件的扩展设置订阅者（§16.7）。
+              onPluginManagementMutated: (change) =>
+                windowHostExtensions?.refreshInventory(change),
               runtimeProcessEnvPatch: msg.runtimeProcessEnvPatch,
               serviceAuthorityMode: "desktop-local",
+              // 远端 hostId 的项目解析与成员行连接投影由窗口 Host 的连接事实提供：
+              // services 装配器原生支持这两个注入点后，Host 不再包一层同源副本。
+              resolveProjectHostService,
+              remoteProjectConnection: {
+                connectHost: connectRemoteProjectHost,
+                readConnectionStates: readRemoteProjectConnectionStates,
+              },
               quinAgentSpawnFallbackCwd: msg.agentSpawnFallbackCwd,
               quinBuiltinProviderConfigFilePath: msg.quinBuiltinProviderConfigFilePath,
               processLifecycleReporter: runtimeProcessLifecycleReporter,
               taskRuntimeReporter: runtimeTaskReporter,
+              quitBlockerReporter,
               feedback: {
                 getDeviceMid: () => msg.deviceMid,
                 apiBaseUrl: msg.feedbackApiBase,
@@ -3197,6 +3811,15 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               // browser-use：agent 的 interaction/browserExecute 经 quinAgentService 转到这个 executor，
               // 再经 parentPort 到 main 的 WebContentsView+CDP 执行。
               browserControlExecutor: browserControlMainBridge,
+              // App 显式导航端口：只有实际窗口导航 owner 能返回 opened；缺席时 AppControlService 报 unavailable。
+              appControlNavigation,
+              // 只读发现解析器：只取已在线来源的原始项目快照，不触发连接、身份迁移或 Agent 启动。
+              resolveAppControlDiscoverySource: createAppControlDiscoverySourceResolver({
+                registry: windowRemoteConnectionRegistry,
+                // 管理器由 initializeServices 延迟建立；此处只按调用时读取，不主动初始化。
+                getSourceServerConnectionManager: () =>
+                  getSourceServerConnectionManager() ?? undefined,
+              }),
               // CUA 顶部提示属于物理 Windows 桌面投影；非 Windows 和远端 authority 都不得上报。
               cuaOperationStateReporter:
                 process.platform === "win32" ? cuaOperationStateReporter : undefined,
@@ -3266,13 +3889,39 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         );
         // 设备配置下发进度：仅本机 Host 提供；未接 Host 消息分发时分发端不会写入，
         // 数据同步页据此显示「未知」而不是报错。
-        const hostProviderProvisioningStatus = createHostProviderProvisioningStatus((message) =>
-          logger.warn(message),
-        );
         services.register(
           IProviderProvisioningStatusService,
           hostProviderProvisioningStatus.service,
         );
+        // 扩展门面只在桌面本机 Host 注册：不进远程 workspace 合同、source-settings 与手机白名单。
+        // 必须在 base attachment 之前注册，否则这条端口上看不到该频道。
+        windowHostExtensions?.dispose();
+        windowHostExtensions = createWindowHostExtensions({
+          pluginManagement: services.get(IPluginManagementService),
+          // context 组成与生成速率的数据泵（§9、§10），也是会话读连接的底座（§17.5）。
+          agent: services.get(IQuinAgentService),
+          // 会话列表泵（§17.5）：与侧栏、手机同一份控制器投影，只在本进程内交给扩展门面。
+          taskRows: {
+            read: () => windowHostControllerRuntime.readTaskRows(),
+            subscribe: (onChange) => windowHostControllerRuntime.subscribeTaskRows(onChange),
+          },
+          // 扩展视图与 MCP App 共用同一条 Host → Main 沙箱登记桥（contentKind "extension"）。
+          registerSandbox: pluginSandboxRegistrationBridge.register,
+          inventoryWorkspacePath: msg.agentSpawnFallbackCwd ?? process.cwd(),
+          // 扩展 settings 能力的读取器（含敏感值，§16.7）：只在本进程内交给网关，不登记为服务。
+          userOptionsReader: getPluginUserOptionsReader(services),
+          appControl: appControlForExtensions,
+          // 插件项目（§17.4）：本机项目服务，与侧栏「新建项目」同一条 saveProject 路径。
+          projects: services.get(IProjectService),
+          // 能力 models.list（§18.1 H9）：与输入框模型选择器同一份视图。
+          modelSelection: services.get(IModelSelectionService),
+          // 授权记录与审计（§17.7、§17.8）：<configDir>/extensions，只由扩展门面读写。
+          dataDir: join(getAppConfigDir(), "extensions"),
+          postToMain: (message) => parentPort.postMessage(message),
+        });
+        services.register(IExtensionsService, windowHostExtensions.service);
+        services.register(IExtensionViewsService, windowHostExtensions.viewsService);
+        services.register(IExtensionGrantsService, windowHostExtensions.grantsService);
         const quinTaskService = services.getOptional(IQuinTaskService);
         if (quinTaskService) {
           const reportingQuinTaskService = createReportingRemoteQuinTaskService(quinTaskService, {
@@ -3313,6 +3962,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           });
         logWindowHostTopology("base-attachment-ready");
         logger.info("local services ready, all channels registered");
+        // 服务就绪后请 Main 牵线扩展进程（首个就绪的 Window Host 会拉起它）。
+        windowHostExtensions?.announceReady();
       },
     });
     await databaseStartup.coordinator.start();

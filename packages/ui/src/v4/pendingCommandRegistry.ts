@@ -25,6 +25,20 @@ interface StorageLike {
 
 export type PendingCommandRecoveryReason = "discarded";
 
+/**
+ * 一条已提交命令的权威结论。
+ * - accepted / duplicate：ACK 明确接收；
+ * - authoritative：权威 projection（queue / userInput row / compact marker）已出现；
+ * - failed / discarded：明确拒绝或运行期丢弃。
+ * 订阅者据此收口「正文已回填草稿、但命令仍待结论」的提交（见 composerSubmissionSettlement）。
+ */
+export type PendingCommandResolution =
+  | "accepted"
+  | "duplicate"
+  | "authoritative"
+  | "failed"
+  | "discarded";
+
 export interface PendingCommandEntry {
   commandId: string;
   clientId: string;
@@ -82,6 +96,11 @@ function isEntry(value: unknown): value is PendingCommandEntry {
   );
 }
 
+/** ACK status 比结算结论更细（rejected/stale/noop 都算失败），这里统一收敛。 */
+function ackResolution(status: CommandAck["status"]): PendingCommandResolution {
+  return status === "accepted" || status === "duplicate" ? status : "failed";
+}
+
 function isRuntimeLocalDiscard(ack: CommandAck): boolean {
   return (
     ack.reasonCode === "fault.command.inputDiscardedOnRestart" &&
@@ -100,6 +119,10 @@ export class PendingCommandRegistry {
   private readonly now: () => number;
   private readonly entries = new Map<string, PendingCommandEntry>();
   private readonly listeners = new Set<() => void>();
+  private readonly resolutionListeners = new Map<
+    string,
+    Set<(resolution: PendingCommandResolution) => void>
+  >();
   private readonly reconcileInFlight = new Map<string, Promise<void>>();
 
   constructor(options: PendingCommandRegistryOptions = {}) {
@@ -111,6 +134,21 @@ export class PendingCommandRegistry {
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** 订阅某条命令的结算结论（只投递一次）；ACK 丢失期间注册也不会错过迟到结论。 */
+  subscribeResolution(
+    commandId: string,
+    listener: (resolution: PendingCommandResolution) => void,
+  ): () => void {
+    const listeners = this.resolutionListeners.get(commandId) ?? new Set();
+    listeners.add(listener);
+    this.resolutionListeners.set(commandId, listeners);
+    return () => {
+      const current = this.resolutionListeners.get(commandId);
+      current?.delete(listener);
+      if (current?.size === 0) this.resolutionListeners.delete(commandId);
+    };
   }
 
   record(
@@ -170,22 +208,27 @@ export class PendingCommandRegistry {
     if (!entry) return;
     if (entry.replay.kind === "sensitiveDigest") {
       // 交互答案不可重放；拿到确定 ACK 后其对账职责已结束。
+      this.notifyResolution(entry.commandId, ackResolution(ack.status));
       this.settle(entry.sessionId, entry.commandId);
       return;
     }
     entry = this.remapCreatedSession(entry, ack);
     if (ack.status === "accepted" || ack.status === "duplicate") {
       this.clearRecovery(entry);
+      this.notifyResolution(entry.commandId, ack.status);
       return;
     }
     if (ack.status === "failed" && ack.reasonCode === "fault.command.inputDiscardedOnRestart") {
       if (isRuntimeLocalDiscard(ack)) {
+        this.notifyResolution(entry.commandId, "discarded");
         this.settle(entry.sessionId, entry.commandId);
         return;
       }
+      this.notifyResolution(entry.commandId, "failed");
       this.markRecovery(entry, "discarded");
       return;
     }
+    this.notifyResolution(entry.commandId, "failed");
     this.settle(entry.sessionId, entry.commandId);
   }
 
@@ -209,20 +252,25 @@ export class PendingCommandRegistry {
         item.result.reasonCode === "fault.command.inputDiscardedOnRestart"
       ) {
         if (isRuntimeLocalDiscard(item.result)) {
+          this.notifyResolution(entry.commandId, "discarded");
           this.settle(entry.sessionId, entry.commandId);
           continue;
         }
+        this.notifyResolution(entry.commandId, "failed");
         this.markRecovery(entry, "discarded");
         continue;
       }
       entry = this.remapCreatedSession(entry, item.result);
       if (entry.replay.kind === "sensitiveDigest") {
+        this.notifyResolution(entry.commandId, ackResolution(item.result.status));
         this.settle(entry.sessionId, entry.commandId);
         continue;
       }
       if (item.result.status === "accepted" || item.result.status === "duplicate") {
         this.clearRecovery(entry);
+        this.notifyResolution(entry.commandId, item.result.status);
       } else {
+        this.notifyResolution(entry.commandId, "failed");
         this.settle(entry.sessionId, entry.commandId);
       }
     }
@@ -237,9 +285,9 @@ export class PendingCommandRegistry {
   }
 
   reconcileSnapshot(snapshot: ConversationSnapshot): void {
-    // Bug 根因：每个流式帧都会逐行扫描全部历史来收集 sourceCommandId。只有本会话还有待对账条目时，
-    // 扫描才可能产生效果；没有时直接返回，结果不变。
-    if (!this.hasEntriesForSession(snapshot.sessionId)) {
+    // Bug 根因：每个流式帧都会逐行扫描全部历史来收集 sourceCommandId。只有本会话还有待对账条目、
+    // 或有人在等某个命令的结算时，扫描才可能产生效果；两者都没有时直接返回，结果不变。
+    if (this.resolutionListeners.size === 0 && !this.hasEntriesForSession(snapshot.sessionId)) {
       return;
     }
     const settled = new Set<string>();
@@ -263,6 +311,8 @@ export class PendingCommandRegistry {
     if (settled.size === 0) return;
     let changed = false;
     for (const commandId of settled) {
+      // 权威投影已出现：先通知等在结算上的提交（清理回填的正文），再清账。
+      this.notifyResolution(commandId, "authoritative");
       changed = this.entries.delete(keyOf(snapshot.sessionId, commandId)) || changed;
     }
     if (changed) this.commit();
@@ -381,6 +431,14 @@ export class PendingCommandRegistry {
       }
     }
     if (changed) this.commit();
+  }
+
+  private notifyResolution(commandId: string, resolution: PendingCommandResolution): void {
+    const listeners = this.resolutionListeners.get(commandId);
+    if (!listeners) return;
+    // 一次结算只投递一次：先摘掉订阅再回调，避免回调里的新订阅被同一结论重复命中。
+    this.resolutionListeners.delete(commandId);
+    for (const listener of listeners) listener(resolution);
   }
 
   private commit(): void {

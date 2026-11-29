@@ -226,6 +226,10 @@ export const runPrompt = async (
     });
     browserRuntime = createCliHeadlessBrowserRuntime(options, deps);
     app = await createApp({
+      modelSelectionMode: "cli-default",
+      // 独立 CLI 根：注册会话管理工具（ListSessions/ReadSession/...），
+      // 让模型在本机会话库内查找、续跑与派活。
+      standaloneSessionControl: true,
       browserControlPort: browserRuntime?.browserControlPort,
       env: appEnv,
       // headless 没有交互审批面，core 因此退到 deny broker，于是 CreateWorkflow 的

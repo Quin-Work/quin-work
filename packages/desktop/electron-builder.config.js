@@ -65,6 +65,44 @@ const desktopPackageRoot = import.meta.dirname;
 // Computer Use Helper（macOS .app、Windows runtime）只随真实 producer 打包；开源占位包下跳过随包资源与校验。
 const shouldPackageComputerUseHelper = isRealComputerUseProducerInstalled({ desktopPackageRoot });
 const HELPER_FILENAME = "quin-browser-import-helper.exe";
+/**
+ * 安装器进程 helper 的 NSIS define 行。
+ *
+ * 普通 NSIS 构建只提供 `APP_64` / `APP_ARM64`（压缩包路径），没有 `APP_DIR_*`，`installer.nsh`
+ * 无法自行推导 helper 来源。afterPack 先于 makensis 执行，在这里把实际 appOutDir 下的 helper
+ * 写成按架构命名的生成 define 文件，NSIS 编译时按架构 include。
+ */
+export function installerProcessHelperDefineLine(appOutDir) {
+  const helperPath = join(
+    appOutDir,
+    "resources",
+    "tools",
+    "runtime-host",
+    "quin-installer-process-helper.exe",
+  );
+  // NSIS 的 File 指令只认反斜杠绝对路径；引号字符串中 $ 与 " 需转义，属防御性处理。
+  const escaped = helperPath.replaceAll("$", "$$").replaceAll('"', '$\\"');
+  return `!define QUIN_INSTALLER_PROCESS_HELPER "${escaped}"\n`;
+}
+
+async function writeInstallerProcessHelperDefine(context, archName) {
+  const helperPath = resolve(
+    context.appOutDir,
+    "resources",
+    "tools",
+    "runtime-host",
+    "quin-installer-process-helper.exe",
+  );
+  if (!existsSync(helperPath)) {
+    throw new Error(`Installer process helper missing after pack: ${helperPath}`);
+  }
+  mkdirSync(join(desktopPackageRoot, "build", "generated"), { recursive: true });
+  await writeFile(
+    join(desktopPackageRoot, "build", "generated", `quin-process-helper-${archName}.nsh`),
+    installerProcessHelperDefineLine(context.appOutDir),
+    "utf8",
+  );
+}
 const runtimeModuleLookupRoots = [
   desktopPackageRoot,
   workspaceRoot,
@@ -681,6 +719,11 @@ export default {
         writeWindowsInstallManifest(context),
       );
     }
+    if (actualWindowsTarget) {
+      await runTimedAsync("afterPack:writeInstallerProcessHelperDefine", () =>
+        writeInstallerProcessHelperDefine(context, actualWindowsTarget.arch),
+      );
+    }
     if (shouldPackageWindowsBrowserImportHelper) {
       runTimedSync("afterPack:signWindowsBrowserImportHelper", () =>
         signWindowsBrowserImportHelper(context),
@@ -698,6 +741,24 @@ export default {
     : {}),
   extraResources: [
     { from: resolve(workspaceRoot, noticesFileName), to: noticesFileName },
+    // 安装器进程 helper：安装前按路径核验并关闭旧版本进程（PowerShell/Add-Type 被禁用时也不能
+    // 阻断更新）。afterPack 会从 appOutDir 读它并生成按架构的 NSIS define 文件。
+    ...(targetPlatform.os === "win32"
+      ? [
+          {
+            from: `bundled-tools/${targetPlatform.key}/runtime-host/quin-installer-process-helper.exe`,
+            to: "tools/runtime-host/quin-installer-process-helper.exe",
+          },
+          {
+            // CLI 进程组 Job 托管 helper：packages/services/windows-runtime-host 按
+            // `<resourcesPath>/tools/runtime-host/quin-runtime-host.exe` 解析。
+            // 未编译该原生工具时 electron-builder 只会跳过这条映射（afterPack 不做存在性断言），
+            // 因此 mac/linux 构建与未装 C++ 工具链的开发机都不会因此失败。
+            from: `bundled-tools/${targetPlatform.key}/runtime-host/quin-runtime-host.exe`,
+            to: "tools/runtime-host/quin-runtime-host.exe",
+          },
+        ]
+      : []),
     ...(targetPlatform.os === "darwin"
       ? [
           ...(shouldPackageComputerUseHelper

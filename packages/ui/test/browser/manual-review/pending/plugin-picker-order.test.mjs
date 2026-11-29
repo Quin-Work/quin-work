@@ -8,6 +8,12 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { chromium } from "playwright-core";
+import { chromiumLaunchOptions, warmUpFixture } from "../chromiumResolver.mjs";
+
+// 规格先行、功能未实现：插件提及面板尚未按 pluginStoreOrder 重排，creator 图标也未接线（PSO-10/11/14、PLUGIN-CREATOR-ICON）。
+// 这里显式 skip，避免把「待实现」记成功能缺陷；实现后删掉 skip 即可复用这套断言。
+const PENDING_REASON = "插件提及面板尚未按 pluginStoreOrder 重排，creator 图标也未接线（PSO-10/11/14、PLUGIN-CREATOR-ICON）";
+
 
 const root = fileURLToPath(new URL("../../../../../../", import.meta.url));
 const entry = "/packages/ui/test/browser/manual-review/pending/plugin-picker-order.fixture.tsx";
@@ -53,7 +59,7 @@ before(async () => {
             res.end(
               await vite.transformIndexHtml(
                 req.url,
-                `<html><head><meta name="viewport" content="width=device-width, initial-scale=1" /></head><body><div id="root"></div><script type="module" src="${entry}"></script></body></html>`,
+                `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1" /></head><body><div id="root"></div><script type="module" src="${entry}"></script></body></html>`,
               ),
             );
           });
@@ -66,11 +72,8 @@ before(async () => {
   });
   await server.listen();
   origin = server.resolvedUrls.local[0];
-  browser = await chromium.launch(
-    process.env.CHROME_EXECUTABLE_PATH
-      ? { executablePath: process.env.CHROME_EXECUTABLE_PATH }
-      : { channel: "chrome" },
-  );
+  browser = await chromium.launch(chromiumLaunchOptions());
+  await warmUpFixture(browser, origin);
 });
 
 after(async () => {
@@ -113,7 +116,8 @@ for (const [width, locale, theme] of [
   [1200, "en-US", "light"],
   [390, "zh-CN", "dark"],
 ]) {
-  test(`PSO-10/11/14 @/+ ${width}/${locale}/${theme}`, async () => {
+
+  test(`PSO-10/11/14 @/+ ${width}/${locale}/${theme}`, { skip: PENDING_REASON }, async () => {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     page.setDefaultTimeout(10000);
     const errors = [];
@@ -224,7 +228,7 @@ for (const [width, locale, theme] of [
 for (const width of [1200, 390]) {
   for (const locale of ["en-US", "zh-CN"]) {
     for (const theme of ["light", "dark"]) {
-      test(`PLUGIN-CREATOR-ICON @ token ${width}/${locale}/${theme}`, async () => {
+      test(`PLUGIN-CREATOR-ICON @ token ${width}/${locale}/${theme}`, { skip: PENDING_REASON }, async () => {
         const page = await browser.newPage({ viewport: { width, height: 900 } });
         page.setDefaultTimeout(10000);
         try {

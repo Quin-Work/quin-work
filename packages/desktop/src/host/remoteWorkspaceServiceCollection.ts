@@ -38,6 +38,8 @@ import {
   IMemoryService,
   IOutputStyleService,
   ISettingsSyncService,
+  IProjectService,
+  IRemoteProjectService,
   IPromptAttachmentTransferService,
   type IServiceAccessor,
 } from "@quin/services";
@@ -66,10 +68,14 @@ import {
   createMemoryService,
   createOutputStyleService,
   createRemoteConversationShareArtifactSource,
+  createLegacySingleRootProjectService,
+  createRemoteProjectService,
   resolveHostNetworkPolicyOptions,
 } from "@quin/services/node";
 import {
   buildRuntimeQuinApiUrl,
+  buildServerRemoteWorkspaceIdentity,
+  remoteHostIdFromWorkspaceIdentity,
   DEFAULT_QUIN_MODEL_CONTEXT_BUDGET_STRATEGY,
   type QuinSessionRuntimePreferencesResult,
 } from "@quin/shared";
@@ -370,9 +376,74 @@ export function createRemoteWorkspaceServiceCollection(params: {
   return services;
 }
 
+/**
+ * Server 直连（URL 或旧 Source）的项目服务。
+ *
+ * 握手声明 `virtualProjects` 时直接用远端权威项目服务；否则说明对端是旧 Server，
+ * 只能合成「单根只读」项目视图 —— 之前这里完全不注册，于是旧对端的项目树与发送前
+ * 目录解析一律落到 `project.host-offline`。
+ */
+export function resolveServerProjectService(params: {
+  connectionServices: IServiceAccessor;
+  serverId: string;
+  virtualProjects?: boolean;
+  sourceServices?: ServiceCollection;
+}): IProjectService {
+  if (params.virtualProjects) {
+    if (!params.connectionServices.projectService)
+      throw new Error("Remote virtual-project RPC registration incomplete");
+    return params.connectionServices.projectService;
+  }
+  const hostId = remoteHostIdFromWorkspaceIdentity(
+    buildServerRemoteWorkspaceIdentity({ serverId: params.serverId, workspacePath: "/" }),
+  );
+  if (!hostId) throw new Error("remote-project.invalid-host-identity");
+  return createLegacySingleRootProjectService({
+    hostId,
+    directories: {
+      info: () => params.connectionServices.systemService.info(),
+      read: (input) => params.connectionServices.fileService.readdir(input),
+    },
+    readSettings: () => params.connectionServices.settingService.get(),
+    readKnownWorkspaces: async () => {
+      // 旧对端没有项目 RPC，成员行只能从本机缓存的远端项目目录里反查同一 host 的根。
+      const directory = await params.sourceServices
+        ?.getOptional(IRemoteProjectService)
+        ?.readDirectory();
+      return (directory?.entries ?? [])
+        .filter((entry) => entry.hostId === hostId)
+        .flatMap((entry) =>
+          entry.roots.length
+            ? entry.roots.map((root) => ({ workspacePath: root.rootPath }))
+            : entry.legacyWorkspace
+              ? [
+                  {
+                    workspacePath: entry.legacyWorkspace.workspacePath,
+                    workspacePurpose: entry.legacyWorkspace.workspacePurpose,
+                  },
+                ]
+              : [],
+        );
+    },
+    readTasks: ({ workspacePath, kind }) => {
+      const tasks = params.connectionServices.quinTaskService;
+      const scope = { workspacePath };
+      return kind === "pinned"
+        ? tasks.listPinnedTasks(scope)
+        : kind === "archived"
+          ? tasks.listArchivedTasks(scope)
+          : tasks.listTasks(scope);
+    },
+    ensureConversation: async () =>
+      (await params.connectionServices.fileService.ensureConversationWorkspace()).path,
+  });
+}
+
 export function createServerRemoteWorkspaceServiceCollection(params: {
   clientConfigService: IClientConfigService;
   connectionServices: IServiceAccessor;
+  virtualProjects?: boolean;
+  serverId?: string;
   sourceServices?: ServiceCollection;
 }): ServiceCollection {
   assertLegacyRemoteWorkspaceRpcContract(params.connectionServices);
@@ -429,6 +500,32 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
   // 保留 accessor 的可选能力约定；当前 RemoteServiceAccess 会提供此代理。
   if (params.connectionServices.onboardingRecordService) {
     services.register(IOnboardingRecordService, params.connectionServices.onboardingRecordService);
+  }
+  // 新频道必须以握手能力为准；客户端总能生成 proxy，不能用对象存在性判断旧 Server 支持。
+  if (params.virtualProjects) {
+    if (
+      !params.connectionServices.projectService ||
+      !params.connectionServices.remoteProjectService
+    )
+      throw new Error("Remote virtual-project RPC registration incomplete");
+    services.register(IProjectService, params.connectionServices.projectService);
+    services.register(IRemoteProjectService, params.connectionServices.remoteProjectService);
+  } else if (params.serverId) {
+    services.register(
+      IProjectService,
+      resolveServerProjectService({ ...params, serverId: params.serverId }),
+    );
+    // 旧对端没有远端项目目录 RPC；注册一份非 controller 的空实现，让消费者拿到
+    // 「空目录」而不是 Unknown channel。
+    services.register(
+      IRemoteProjectService,
+      createRemoteProjectService({
+        controller: false,
+        database: async () => {
+          throw new Error("remote-project.controller-only");
+        },
+      }),
+    );
   }
   registerRemoteProviderProvisioningExecutor(services, remoteProviderProvisioningService);
   return services;

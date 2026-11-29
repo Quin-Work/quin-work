@@ -52,13 +52,16 @@ describe("系统 default 项目纠偏", () => {
           .update(JSON.stringify(db.prepare(`SELECT * FROM ${name}`).all()))
           .digest("hex");
       const before = new Map(tables.map(({ name }) => [String(name), hash(String(name))]));
-      // 0010 会就地补上 tasks.forked_from_task_id 列（schema 分叉的历史遗留），
-      // 它属于结构补齐而不是任务事实变更，比较时剔除。
+      // 0010 会就地补上 tasks.forked_from_task_id 列、0011 补上 tasks.worktree_root 列
+      // （schema 分叉的历史遗留），它们属于结构补齐而不是任务事实变更，比较时剔除。
       const facts = () =>
         db
           .prepare("SELECT * FROM tasks ORDER BY task_id")
           .all()
-          .map(({ project_id: _project, forked_from_task_id: _fork, ...task }) => task);
+          .map(
+            ({ project_id: _project, forked_from_task_id: _fork, worktree_root: _worktree, ...task }) =>
+              task,
+          );
       const taskFacts = facts();
       expect((await port.migrate(db, context)).applied).toEqual([
         "0006_default_workspace_tasks",
@@ -66,6 +69,8 @@ describe("系统 default 项目纠偏", () => {
         "0008_remote_entry_deleted_cache",
         "0009_session_creation_commands",
         "0010_remote_task_ownership",
+        "0011_task_worktree_root",
+        "0012_task_permanent_deletion",
       ]);
       expect(
         db.prepare("SELECT project_id FROM tasks WHERE task_id IN ('normal','archived')").all(),

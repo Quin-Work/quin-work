@@ -8,6 +8,7 @@ import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PermissionDialog } from "../src/PermissionDialog.js";
+import { TooltipProvider } from "../src/components/ui/tooltip.js";
 import { QuinIntlProvider } from "../src/i18n/IntlProvider.js";
 
 const WORKSPACE_PATH = "/Users/dev/QuinProject/demo";
@@ -30,13 +31,18 @@ function renderPermissionDialog(
     createElement(
       QuinIntlProvider,
       { initialLocale: "zh-CN" },
-      createElement(Dialog, {
-        request,
-        onRespond: () => {},
-        workspacePath: WORKSPACE_PATH,
-        provider,
-        ...extraProps,
-      }),
+      // 变更预览走 ControlHintTooltip，SSR 下必须有 Provider。
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(Dialog, {
+          request,
+          onRespond: () => {},
+          workspacePath: WORKSPACE_PATH,
+          provider,
+          ...extraProps,
+        }),
+      ),
     ),
   );
 }

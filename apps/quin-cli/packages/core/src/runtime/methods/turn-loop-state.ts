@@ -85,6 +85,8 @@ export interface RegularTurnLoopState {
   interruptedDuringToolBatch?: boolean;
   /** Host admission 显式传入的本轮闲时任务身份；与 automationId 互斥，不从持久 meta 推断。 */
   offPeakTaskId?: string;
+  /** 本轮所属闲时执行 id；用户接管后清空，后续请求按普通会话选择重建模型。 */
+  offPeakExecutionId?: string;
   /** CronCreate 命中全局上限后，本用户 turn 永久切为纯文本回复，禁止模型自行恢复。 */
   automationCreateLimitReached?: boolean;
   anomalyWarningsInjected: number;
@@ -129,6 +131,11 @@ export interface RegularTurnLoopState {
   toolCallCount: number;
   /** 当前 Turn 的 provider-local history；Turn 结束后直接释放。 */
   turnRequestState: TurnRequestState;
+  /**
+   * 本轮输入是否携带插件发现能力（intent 的 PLUGIN_DISCOVERY_INPUT）。为假时工具面隐藏
+   * SearchPlugins / SuggestPluginInstall，执行层也不把端口交给 handler。
+   */
+  pluginDiscoveryUi?: boolean;
   /** 当前 turn 不向 provider 暴露的工具名；registry 仍保留，供执行边界做纵深校验。 */
   toolDisallowlist?: readonly string[];
   traceId: TraceId;

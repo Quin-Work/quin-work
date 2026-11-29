@@ -50,6 +50,8 @@ const EXPECTED_SOURCES = [
   "diagnostics",
   // Read 部分视图提示：紧跟在该批 tool result 之后按当前轮投影，不进 tool_result。
   "read_truncation_notice",
+  // token 预算倒数：收集时按 runtime 计数器现算，只属于产生它的那轮请求。
+  "total_tokens_reminder",
 ] as const satisfies readonly SystemReminderSource[];
 
 function expectExactlyOneSystemReminderWrapper(reminder: string): void {
@@ -104,6 +106,7 @@ describe("system reminder source descriptors", () => {
       "prompt_attachment",
       "diagnostics",
       "read_truncation_notice",
+      "total_tokens_reminder",
     ]);
 
     const groupedSources = [

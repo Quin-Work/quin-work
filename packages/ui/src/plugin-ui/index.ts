@@ -56,3 +56,6 @@ export {
   openPluginUiSidePane,
   type OpenScopedPluginUiSideTabRequest,
 } from "./sidePane/pluginUiSidePaneTab.js";
+
+// 扩展侧栏（extension-slots）复用同一行布局组件。
+export { SidePaneLauncherRow } from "@/app-shell/SidePaneLauncherRow.js";

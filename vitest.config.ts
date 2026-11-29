@@ -123,9 +123,18 @@ export default defineConfig({
           name: "unit",
           include: [
             "packages/*/test/**/*.test.ts",
+            // 修复原因：此前只收集 .test.ts，packages/ui/test 下的 .tsx 用例从未执行，
+            // 其中三条已因工具卡/媒体预览重构而过期也没人发现。补上后它们进入默认门禁。
+            "packages/*/test/**/*.test.tsx",
             // 架构治理要求 managed 模块自带 contract.test.ts（见 architecture-policy.yaml），放在模块目录内。
             "packages/*/src/**/contract.test.ts",
+            // 修复原因：src 下还有一批「实现旁边放回归用例」的文件（gen-ui、plugin-ui、pluginSandbox、
+            // plugin-ui-bridge 等共 23 个），此前只有上面那条 contract.test.ts 能收进 src，这些文件长期
+            // 游离在门禁之外：单独跑绿，却从未在全量门禁里执行过。下面两条通用 glob 一并收齐。
+            "packages/*/src/**/*.test.ts",
+            "packages/*/src/**/*.test.tsx",
             // Gen UI 目录回归位于源码旁，默认入口也必须执行，避免只在手动定向运行时生效。
+            // （已被上面的 src glob 覆盖，保留条目以留住原纳入理由。）
             "packages/shared/src/node/genUiPaths.test.ts",
             "packages/services/src/gen-ui/**/*.test.ts",
             "scripts/assert-safe-cua-helper-zip.test.mjs",

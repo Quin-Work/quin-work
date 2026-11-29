@@ -2,11 +2,13 @@
 import { createInMemorySessionEventStore } from "@quin/adapters/storage";
 import type { ModelSelection } from "@quin/contracts";
 import {
+  offPeakLifecycleNotificationSchema,
   quinProviderDiscoverModelsParamsSchema,
   quinProviderTestModelConnectivityParamsSchema,
   quinWorkspaceReadPresentationParamsSchema,
   type QuinWorkspaceRef,
 } from "@quin/shared";
+import { V4_NOTIFICATIONS } from "@quin/shared/quin-protocol-v4";
 import type { QuinApp, QuinAppOptions } from "../app/types.js";
 import { listProtocolSlashCommands } from "./slash-commands.js";
 import {
@@ -117,6 +119,13 @@ export async function createWorkspaceQuinApp(
     options.providerRuntimeHeadersPort ?? createProviderRuntimeHeadersPort(context, workspace);
   return context.deps.createQuinApp({
     ...options,
+    // 闲时执行生命周期：app 已补好 sessionId，这里只做协议校验后原样上行。
+    // 端口/宿主缺席时不装配，runtime 照常推进，只是没有上行观测。
+    onOffPeakLifecycleEvent: (event) =>
+      context.notify({
+        method: V4_NOTIFICATIONS.offPeakLifecycle,
+        params: offPeakLifecycleNotificationSchema.parse(event),
+      }),
     includeVisualize: true,
     platform: context.deps.platform,
     providerRuntimeHeadersPort,

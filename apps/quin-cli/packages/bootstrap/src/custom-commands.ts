@@ -34,7 +34,7 @@ export interface QuinCustomCommandInspection {
 export async function listQuinCustomCommands(
   options: ListQuinCustomCommandsOptions = {},
 ): Promise<CustomCommandLoadOutcome> {
-  const discovery = createCustomCommandDiscovery(options);
+  const discovery = await createCustomCommandDiscovery(options);
   return await discovery.adapter.discoverCommands({
     workingDirectory: discovery.workingDirectory,
   });
@@ -43,7 +43,7 @@ export async function listQuinCustomCommands(
 export async function inspectQuinCustomCommand(
   options: InspectQuinCustomCommandOptions,
 ): Promise<QuinCustomCommandInspection> {
-  const discovery = createCustomCommandDiscovery(options);
+  const discovery = await createCustomCommandDiscovery(options);
   const workingDirectory = discovery.workingDirectory;
   const adapter = discovery.adapter;
   const outcome = await adapter.discoverCommands({ workingDirectory });
@@ -64,14 +64,14 @@ export async function inspectQuinCustomCommand(
 export async function loadQuinCustomCommand(
   options: InspectQuinCustomCommandOptions,
 ): Promise<CustomCommandContent> {
-  const discovery = createCustomCommandDiscovery(options);
+  const discovery = await createCustomCommandDiscovery(options);
   return await discovery.adapter.loadCommand({
     name: normalizeCommandName(options.name),
     workingDirectory: discovery.workingDirectory,
   });
 }
 
-function createCustomCommandDiscovery(options: ListQuinCustomCommandsOptions) {
+async function createCustomCommandDiscovery(options: ListQuinCustomCommandsOptions) {
   const workingDirectory = resolve(options.workingDirectory ?? process.cwd());
   const configResult = createConfig({
     env: options.env,
@@ -80,7 +80,7 @@ function createCustomCommandDiscovery(options: ListQuinCustomCommandsOptions) {
     skipUserConfig: options.skipUserConfig,
     userConfigPath: options.userConfigPath,
   });
-  const pluginOutcome = resolveQuinPlugins({
+  const pluginOutcome = await resolveQuinPlugins({
     configResult,
     env: options.env,
     logger: options.logger,

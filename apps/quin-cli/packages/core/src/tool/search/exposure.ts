@@ -1,7 +1,9 @@
-import { LOCAL_TOOL_SEARCH_DESCRIPTION } from "./description.js";
+import { addedToolsNotice, LOCAL_TOOL_SEARCH_DESCRIPTION } from "./description.js";
 import {
+  LOCAL_TOOL_SEARCH_NAME,
   TOOL_SEARCH_NAME,
   DEFERRED_TOOL_CALL_NAME,
+  toolSearchNameForMode,
   type ToolSearchMode,
   type ResolvedToolSearchMode,
   type Model,
@@ -17,28 +19,34 @@ import type {
 } from "../../agent/message-history.js";
 import { collectToolSearchHistory, projectToolReferences } from "./history.js";
 
-const LOCAL_ADDED_TOOLS_NOTICE = `The following deferred tools are available via ${TOOL_SEARCH_NAME}. Use query "select:<name>[,<name>...]" to load their complete schemas, then call them through ${DEFERRED_TOOL_CALL_NAME} with {name, input}. Call resident tools directly:`;
 const MAX_REMOVED_NAME_LINES = 30;
 const AMBIENT_CONTEXT_NOTICE =
   "This is ambient context — do not narrate it to the user unless they ask or it is directly relevant to their request.";
 
 /**
- * Quin 的模式解析：绝不进入 native（依赖官方 coding-plan 账号与专属 beta 头）。
- * `auto` 在能力允许时落到 local，否则保持 off；显式 `native` 直接拒绝。
+ * 模式解析。`native` 请求形态（provider 侧执行 tool_search、`deferLoading` 注入、
+ * native 版说明文案）已全部接线，因此只要协议声明支持就放行；`auto` 以能力声明的
+ * `defaultEnabled` 为准落到 native，否则退回 local，两者都不成立时保持 off。
  */
 export function resolveToolSearchMode(
   model: Model,
   mode: ToolSearchMode = "off",
 ): ResolvedToolSearchMode {
+  const capability = model.requestCapabilities?.toolSearch;
   if (mode === "off") return "off";
-  if (mode === "native")
-    throw new Error("ToolSearch native mode is not available in Quin; use local or off.");
+  if (mode === "native") {
+    if (!capability?.protocolSupported)
+      throw new Error(
+        "--toolsearch-mode native requires an Anthropic Messages provider; use local or off.",
+      );
+    return "native";
+  }
+  if (mode === "auto" && capability?.protocolSupported && capability.defaultEnabled) return "native";
   if (!model.properties.supportsToolCall) {
     if (mode === "local")
       throw new Error("--toolsearch-mode local requires a provider that supports tool calls.");
     return "off";
   }
-  // auto 与 local 在 Quin 中同义：支持工具调用的 provider 一律本地工具搜索。
   return "local";
 }
 
@@ -127,6 +135,8 @@ export function buildToolExposure(input: ToolExposureInput) {
       if (mode === "local" && tool.name === TOOL_SEARCH_NAME)
         return {
           ...contract,
+          // local 换名：与 provider 侧执行的 canonical ToolSearch 区分，历史投影据此改名。
+          name: LOCAL_TOOL_SEARCH_NAME,
           description: LOCAL_TOOL_SEARCH_DESCRIPTION,
         };
       return mode === "native" && deferred.has(tool.name)
@@ -169,8 +179,9 @@ export function buildToolSearchAnnouncement(
     }
     for (const name of delta.removedNames) announced.delete(name);
   }
-  const { enabled, deferred } = resolveToolSearchCatalog(input, preCompactDiscoveredTools);
+  const { enabled, deferred, mode } = resolveToolSearchCatalog(input, preCompactDiscoveredTools);
   if (!enabled) return undefined;
+  const searchName = toolSearchNameForMode(mode);
   const names = [...deferred].sort();
   const addedNames = names.filter((name) => !announced.has(name) || !listed.has(name));
   const readdedNames = names.filter((name) => !announced.has(name) && listed.has(name));
@@ -182,19 +193,19 @@ export function buildToolSearchAnnouncement(
   const listedNames = addedNames.filter((name) => !readded.has(name));
   const paragraphs: string[] = [];
   if (listedNames.length)
-    paragraphs.push(`${LOCAL_ADDED_TOOLS_NOTICE}\n${listedNames.join("\n")}`);
+    paragraphs.push(`${addedToolsNotice(mode)}\n${listedNames.join("\n")}`);
   // 目录变化只证明当前可用性，不能据此推断 MCP 连接状态或其他变化原因。
   if (readdedNames.length) {
     paragraphs.push(
-      `${readdedNames.length} deferred tool${readdedNames.length === 1 ? " is" : "s are"} available again (names announced earlier in this conversation): ${summarizeToolNames(readdedNames)}. Load via ${TOOL_SEARCH_NAME} as before.`,
+      `${readdedNames.length} deferred tool${readdedNames.length === 1 ? " is" : "s are"} available again (names announced earlier in this conversation): ${summarizeToolNames(readdedNames)}. Load via ${searchName} as before.`,
     );
   }
   if (removedNames.length) {
     // 名称事实仍完整保留在 metadata；只有模型可见文案按 server 分组，避免大批删除刷屏。
     paragraphs.push(
       removedNames.length > MAX_REMOVED_NAME_LINES
-        ? `${removedNames.length} deferred tools are no longer available: ${summarizeToolNames(removedNames)}. Do not search for them — ${TOOL_SEARCH_NAME} will return no match.`
-        : `The following deferred tools are no longer available. Do not search for them — ${TOOL_SEARCH_NAME} will return no match:\n${removedNames.join("\n")}`,
+        ? `${removedNames.length} deferred tools are no longer available: ${summarizeToolNames(removedNames)}. Do not search for them — ${searchName} will return no match.`
+        : `The following deferred tools are no longer available. Do not search for them — ${searchName} will return no match:\n${removedNames.join("\n")}`,
       AMBIENT_CONTEXT_NOTICE,
     );
   }

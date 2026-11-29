@@ -40,6 +40,13 @@ async function createSession(
   if (!host.createSessionRecord) {
     throw new Error("v4 createSession requires host.createSessionRecord capability");
   }
+  // "已创建 worktree" 只描述 cwd 指向的 worktree；缺 cwd 时没有可绑定的目录（§6.6.4）。
+  if (payload.worktreeCreation && !payload.cwd) {
+    throw new V4InputAdmissionRejectedError(
+      "proto.invalidPayload",
+      "worktreeCreation requires cwd",
+    );
+  }
   // 完全空的 firstInput 必须在创建 record 前拒绝，避免失败请求遗留无效 deferred session。
   if (
     payload.firstInput &&
@@ -51,6 +58,7 @@ async function createSession(
     // Host 预留身份随创建下发；CLI 只在 record 建立时占用该 ID，不据此推断项目概念。
     ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
     workspaceId: payload.workspaceId,
+    ...(payload.cwd ? { cwd: payload.cwd } : {}),
     ...(payload.additionalDirectories
       ? { additionalDirectories: payload.additionalDirectories }
       : {}),
@@ -60,6 +68,12 @@ async function createSession(
     dynamicWorkflowEnabled: payload.dynamicWorkflowEnabled,
     dynamicWorkflowMode: payload.dynamicWorkflowMode,
   });
+  if (payload.worktreeCreation) {
+    // 先记录；首轮持久化会话后、TurnStarted 之前由 core 落盘并发出 WorktreeCreated。
+    requireRecord(host, sessionId).app.runtime.recordPendingWorktreeCreation(
+      payload.worktreeCreation,
+    );
+  }
   // createSession.config 消费——草稿态 UI 的先行选择（模型/思考深度/
   // 模式）在首发之前应用并补发事件，首条 turn 即用所选配置。必须在 firstInput 之前。
   // 普通配置保留既有 warn 降级；Guarded 是明确的授权选择，失败不得用缺省模式执行。

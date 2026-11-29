@@ -32,7 +32,14 @@ export const SHARED_TOKEN_COOKIE_NAME = "quin_lite_token";
  * （`isTokenProtectedPath`），把写操作挂在读端点同一个前缀下会逼闸门去看方法——那是
  * 最容易漏的一类授权。
  */
-const CONVERSATION_SHARE_WRITE_PREFIXES = ["/shares/preparations", "/shares/revocations"] as const;
+const CONVERSATION_SHARE_WRITE_PREFIXES = [
+  "/shares/preparations",
+  "/shares/revocations",
+  // Q7 分享管理：恢复 / 永久删除 / 我的分享列表都必须在凭据闸门内。
+  "/shares/restorations",
+  "/shares/deletions",
+  "/shares/mine",
+] as const;
 
 /**
  * 解析 `Authorization` 头里的 Bearer 凭据。

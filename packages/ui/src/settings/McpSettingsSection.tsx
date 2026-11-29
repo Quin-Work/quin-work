@@ -1421,6 +1421,87 @@ export function McpSettingsSection({
     void requestMcpServerStatusList();
   }
 
+  // 信任决定的作用域守卫：workspace 或服务被换掉后，迟到的响应不能再改列表或弹提示。
+  const trustTargetRef = useRef({
+    workspaceKey: activeWorkspaceKey,
+    service: services.mcpSyncService,
+  });
+  trustTargetRef.current = {
+    workspaceKey: activeWorkspaceKey,
+    service: services.mcpSyncService,
+  };
+  const trustAbortRef = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      trustAbortRef.current?.abort();
+      trustAbortRef.current = null;
+    },
+    [activeWorkspaceKey, services.mcpSyncService],
+  );
+
+  /**
+   * 工作区 MCP 的信任决定（信任 / 拒绝 / 撤销）。
+   *
+   * 只提交设置页看到的精确摘要：Agent 会在文件锁内重读声明，摘要不符即拒绝，
+   * 保证「用户批准的内容」与「将要执行的内容」是同一份。成功后按 connect 模式
+   * 刷新，让刚授权的声明真正连上，而不是只把「待信任」文案改掉。
+   */
+  async function handleWorkspaceMcpTrust(
+    server: QuinMcpServer,
+    trusted: boolean,
+  ) {
+    const review = server.workspaceTrust;
+    const targetWorkspacePath = activeWorkspacePath;
+    if (!review || !targetWorkspacePath || server.scope !== "workspace") {
+      return;
+    }
+    // 同一时刻只允许一条信任写入：并发写同一份信任文件会互相覆盖。
+    if (trustAbortRef.current) {
+      return;
+    }
+    const controller = new AbortController();
+    trustAbortRef.current = controller;
+    const target = trustTargetRef.current;
+    const isCurrentTarget = () =>
+      !controller.signal.aborted &&
+      target.workspaceKey === trustTargetRef.current.workspaceKey &&
+      target.service === trustTargetRef.current.service;
+    try {
+      const result = await services.mcpSyncService.setWorkspaceMcpTrust({
+        workspacePath: targetWorkspacePath,
+        ...(activeWorkspaceIdentity
+          ? { workspaceIdentity: activeWorkspaceIdentity }
+          : {}),
+        serverName: server.name,
+        declarationDigest: review.declarationDigest,
+        trusted,
+      });
+      if (!result.accepted) {
+        throw new Error(
+          result.reasonCode ?? "workspace_mcp_trust_unavailable",
+        );
+      }
+      if (!isCurrentTarget()) {
+        return;
+      }
+      await requestMcpServerStatusList({ trigger: "manual" });
+    } catch (error) {
+      logger.warn("[mcp] workspace trust decision failed", {
+        reasonCode: error instanceof Error ? error.message : String(error),
+        serverName: server.name,
+      });
+      if (isCurrentTarget()) {
+        toast(intl.formatMessage({ id: "settings.mcp.trust.failed" }), {
+          durationMs: 8_000,
+        });
+      }
+    } finally {
+      if (trustAbortRef.current === controller) {
+        trustAbortRef.current = null;
+      }
+    }
+  }
+
   async function handleSave(form: FormState, prev?: QuinMcpServer) {
     if (!activeWorkspacePath) {
       return;
@@ -1690,6 +1771,9 @@ export function McpSettingsSection({
               onEdit={handleEdit}
               onToggle={handleToggle}
               onOpenAuthorization={handleOpenAuthorization}
+              onTrust={handleWorkspaceMcpTrust}
+              // 手机远控页只展示信任状态：信任写入是桌面侧行为，这里的按钮点了必然失败。
+              isWebRemoteControl={isWebRemoteControl}
               emptyTitle={intl.formatMessage({ id: "settings.mcp.emptyTitle" })}
               emptyDescription={intl.formatMessage({
                 id: "settings.mcp.emptyDescription",

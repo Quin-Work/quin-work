@@ -92,6 +92,27 @@
             "type": {
               "kind": "boolean"
             }
+          },
+          {
+            "name": "historyFirst",
+            "optional": true,
+            "type": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "inputPrediction",
+            "optional": true,
+            "type": {
+              "kind": "boolean"
+            }
+          },
+          {
+            "name": "residentRowsRange",
+            "optional": true,
+            "type": {
+              "kind": "boolean"
+            }
           }
         ],
         "kind": "object",
@@ -128,6 +149,25 @@
             "optional": false,
             "type": {
               "integer": false,
+              "kind": "number"
+            }
+          },
+          {
+            "name": "sourceKind",
+            "optional": true,
+            "type": {
+              "enumValues": [
+                "clipboard-text",
+                "topic-history"
+              ],
+              "kind": "string"
+            }
+          },
+          {
+            "name": "messageCount",
+            "optional": true,
+            "type": {
+              "integer": true,
               "kind": "number"
             }
           },

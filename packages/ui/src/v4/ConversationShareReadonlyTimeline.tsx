@@ -18,9 +18,7 @@ import {
   ChevronRightIcon,
   FilePenLineIcon,
   FileTextIcon,
-  FilesIcon,
   InfoIcon,
-  MonitorIcon,
   SearchIcon,
   SquareTerminalIcon,
   WrenchIcon,
@@ -53,9 +51,7 @@ import { ConversationUserInputContent } from "@/v4/ConversationUserInputContent.
 import { PluginReferenceIconProvider } from "@/v4/pluginReferenceIconContext.js";
 import {
   buildAssistantWorkRenderItems,
-  type ConversationAssistantWorkRenderItem,
 } from "@/v4/conversationAssistantWorkItems.js";
-import type { ConversationCuaGroupRenderItem } from "@/v4/conversationCuaGroups.js";
 import {
   buildConversationTurnRenderUnits,
   type ConversationTurnRenderUnit,
@@ -590,119 +586,9 @@ function renderReadonlyRow(
   }
 }
 
-type GroupedToolItem = Extract<
-  ConversationAssistantWorkRenderItem,
-  { kind: "cuaGroup" | "exploreGroup" | "executeGroup" | "changesGroup" }
->;
-
-function GroupedToolPresentation({
-  item,
-  theme,
-  codePreviewSettings,
-  artifactUrls,
-  artifactNames,
-  labels,
-  onOpenExternalUrl,
-}: {
-  item: GroupedToolItem;
-  theme: Theme;
-  codePreviewSettings: CodePreviewSettings;
-  artifactUrls: ReadonlyMap<string, string>;
-  artifactNames: ReadonlyMap<string, string>;
-  labels: ReadonlyLabels;
-  onOpenExternalUrl: (url: string) => void;
-}) {
-  const { intl } = useQuinIntl();
-  const rows = item.rows;
-  const groupLabel =
-    item.kind === "cuaGroup"
-      ? labels.computerUse
-      : item.kind === "exploreGroup"
-        ? labels.explore
-        : item.kind === "executeGroup"
-          ? labels.execute
-          : labels.changes;
-  const groupIcon =
-    item.kind === "cuaGroup" ? (
-      <MonitorIcon className="size-4 shrink-0" aria-hidden="true" />
-    ) : item.kind === "executeGroup" ? (
-      <SquareTerminalIcon className="size-4 shrink-0" aria-hidden="true" />
-    ) : item.kind === "changesGroup" ? (
-      <FilesIcon className="size-4 shrink-0" aria-hidden="true" />
-    ) : (
-      <SearchIcon className="size-4 shrink-0" aria-hidden="true" />
-    );
-  const hasRunningRow = rows.some(
-    (row) =>
-      row.status === "inputStreaming" ||
-      row.status === "pendingApproval" ||
-      row.status === "running",
-  );
-  const hasFailedRow = rows.some((row) => row.status === "error" || row.status === "cancelled");
-  const groupStatus: ToolCallRow["status"] = hasRunningRow
-    ? "running"
-    : hasFailedRow
-      ? "error"
-      : "success";
-  const content = (
-    <div className="flex flex-col gap-4">
-      {item.kind === "cuaGroup"
-        ? item.events.map((event) =>
-            event.kind === "tool" ? (
-              <ToolCallPresentation
-                key={event.row.rowId}
-                row={event.row}
-                theme={theme}
-                codePreviewSettings={codePreviewSettings}
-                artifactNames={artifactNames}
-                onOpenExternalUrl={onOpenExternalUrl}
-              />
-            ) : event.kind === "assistantMessage" ? (
-              <AssistantTextPresentation
-                key={event.row.rowId}
-                row={event.row}
-                theme={theme}
-                codePreviewSettings={codePreviewSettings}
-                artifactNames={artifactNames}
-                onOpenExternalUrl={onOpenExternalUrl}
-              />
-            ) : (
-              <ReasoningPresentation key={event.row.rowId} row={event.row} />
-            ),
-          )
-        : rows.map((row) =>
-            renderReadonlyRow(
-              row,
-              theme,
-              codePreviewSettings,
-              artifactUrls,
-              artifactNames,
-              labels,
-              onOpenExternalUrl,
-            ),
-          )}
-    </div>
-  );
-  const statusLabel = resolveToolStatusLabel(groupStatus, intl.formatMessage);
-  return (
-    <div data-conversation-share-work-group={item.kind} data-conversation-selectable="true">
-      <ToolLayout
-        toolId={item.key}
-        icon={groupIcon}
-        kindLabel={groupLabel}
-        primaryText={statusLabel}
-        isRunning={hasRunningRow}
-        canToggle={rows.length > 0}
-        content={content}
-        disableSummaryContentAnimation
-      />
-    </div>
-  );
-}
-
 function ReadonlyAssistantWorkItems({
   rows,
-  stageTailIsRunning,
+  stageTailIsRunning: _stageTailIsRunning,
   theme,
   codePreviewSettings,
   artifactUrls,
@@ -721,18 +607,8 @@ function ReadonlyAssistantWorkItems({
 }) {
   const items = useMemo(
     () =>
-      buildAssistantWorkRenderItems(
-        rows,
-        { messageStreamShowReasoning: true },
-        {
-          stageTailIsRunning,
-          enableCuaGrouping: true,
-          enableExploreGrouping: true,
-          enableTerminalGrouping: true,
-          enableChangesGrouping: false,
-        },
-      ),
-    [rows, stageTailIsRunning],
+      buildAssistantWorkRenderItems(rows, { messageStreamShowReasoning: true }),
+    [rows],
   );
   return (
     <div className="flex flex-col gap-4" data-conversation-share-work-items>
@@ -760,18 +636,6 @@ function ReadonlyAssistantWorkItems({
             />
           );
         }
-        return (
-          <GroupedToolPresentation
-            key={item.key}
-            item={item}
-            theme={theme}
-            codePreviewSettings={codePreviewSettings}
-            artifactUrls={artifactUrls}
-            artifactNames={artifactNames}
-            labels={labels}
-            onOpenExternalUrl={onOpenExternalUrl}
-          />
-        );
       })}
     </div>
   );
@@ -820,36 +684,6 @@ function ReadonlyHistoryStatus({
   );
 }
 
-function ReadonlyCuaGroup({
-  item,
-  theme,
-  codePreviewSettings,
-  artifactUrls,
-  artifactNames,
-  labels,
-  onOpenExternalUrl,
-}: {
-  item: ConversationCuaGroupRenderItem;
-  theme: Theme;
-  codePreviewSettings: CodePreviewSettings;
-  artifactUrls: ReadonlyMap<string, string>;
-  artifactNames: ReadonlyMap<string, string>;
-  labels: ReadonlyLabels;
-  onOpenExternalUrl: (url: string) => void;
-}) {
-  return (
-    <GroupedToolPresentation
-      item={item}
-      theme={theme}
-      codePreviewSettings={codePreviewSettings}
-      artifactUrls={artifactUrls}
-      artifactNames={artifactNames}
-      labels={labels}
-      onOpenExternalUrl={onOpenExternalUrl}
-    />
-  );
-}
-
 function ReadonlySegment({
   segment,
   locale,
@@ -873,11 +707,7 @@ function ReadonlySegment({
   useEffect(() => {
     setHistoryOpen(segment.assistantHistoryDefaultOpen);
   }, [segment.assistantHistoryDefaultOpen, segment.key]);
-  const hasHistory = segment.flowItems.some(
-    (item) =>
-      item.kind === "assistantHistory" ||
-      (item.kind === "cuaGroup" && item.flowKind === "assistantHistory"),
-  );
+  const hasHistory = segment.flowItems.some((item) => item.kind === "assistantHistory");
   const open = segment.assistantHistoryDefaultOpen || historyOpen;
   const firstAssistantFlowItemIndex = segment.flowItems.findIndex(
     (flowItem) => flowItem.kind !== "userInput",
@@ -902,26 +732,6 @@ function ReadonlySegment({
               onOpenExternalUrl={onOpenExternalUrl}
             />
           );
-        } else if (item.kind === "cuaGroup") {
-          const group = (
-            <ReadonlyCuaGroup
-              item={item}
-              theme={theme}
-              codePreviewSettings={codePreviewSettings}
-              artifactUrls={artifactUrls}
-              artifactNames={artifactNames}
-              labels={labels}
-              onOpenExternalUrl={onOpenExternalUrl}
-            />
-          );
-          content =
-            item.flowKind === "assistantHistory" ? (
-              <CollapsibleContent data-history-open={String(open)}>
-                <div className="pt-5">{group}</div>
-              </CollapsibleContent>
-            ) : (
-              <div>{group}</div>
-            );
         } else if (item.kind === "assistantHistory") {
           content = (
             <CollapsibleContent data-history-open={String(open)}>

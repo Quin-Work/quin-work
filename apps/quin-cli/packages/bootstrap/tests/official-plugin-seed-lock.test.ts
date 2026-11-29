@@ -31,7 +31,7 @@ describe("official plugin seed lock", () => {
       });
 
       const startedAt = Date.now();
-      const result = withOfficialPluginSeedLock(
+      const result = await withOfficialPluginSeedLock(
         targetRoot,
         () => {
           expect(existsSync(lockRoot)).toBe(true);
@@ -60,7 +60,7 @@ describe("official plugin seed lock", () => {
       await utimes(lockRoot, staleTime, staleTime);
 
       expect(
-        withOfficialPluginSeedLock(targetRoot, () => "recovered", {
+        await withOfficialPluginSeedLock(targetRoot, () => "recovered", {
           retryDelayMs: 0,
           staleLockAgeMs: 1_000,
           timeoutMs: 1_000,
@@ -84,7 +84,7 @@ describe("official plugin seed lock", () => {
       await writeFile(join(lockRoot, "owner.json"), JSON.stringify({ pid: process.pid }));
       await utimes(lockRoot, staleTime, staleTime);
 
-      expect(() =>
+      await expect(
         withOfficialPluginSeedLock(
           targetRoot,
           () => {
@@ -92,7 +92,7 @@ describe("official plugin seed lock", () => {
           },
           { retryDelayMs: 1, staleLockAgeMs: 1, timeoutMs: 20 },
         ),
-      ).toThrow(/timed out waiting/u);
+      ).rejects.toThrow(/timed out waiting/u);
       expect(actionCalled).toBe(false);
       expect(existsSync(lockRoot)).toBe(true);
     } finally {

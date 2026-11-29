@@ -5,6 +5,7 @@
 import { type ModelMessage as AiSdkModelMessage, type ToolResultPart } from "ai";
 import {
   ModelErrorCode,
+  isBlockIndex,
   modelMessageContentToText,
   type ModelCacheControl,
   type ModelInputMessage,
@@ -30,6 +31,8 @@ export interface AiSdkMessageTransformOptions {
   providerKind?: "openai" | "anthropic" | "openai-compatible" | "gateway" | "custom";
   stripMedia?: boolean;
   inputFormat?: ModelInputFormat;
+  /** native 工具搜索已启用：允许把 tool_reference 原样交给 provider 展开。 */
+  toolSearchEnabled?: boolean;
 }
 
 type AiSdkAssistantMessage = Extract<AiSdkModelMessage, { role: "assistant" }>;
@@ -170,15 +173,27 @@ function toAiSdkToolResultOutput(
 
   if (typeof content === "string") return { type: "text", value: content };
 
-  if (textifyStructuredContent) {
+  // 工具引用不是媒体：降级成文本会让服务端无法展开定义，必须原样保留引用块。
+  const hasToolReferences = content.some((block) => block.type === "tool_reference");
+
+  if (textifyStructuredContent && !hasToolReferences) {
     return { type: "text", value: toStructuredToolResultText(content, options) };
   }
 
-  if (options.stripMedia) {
+  if (options.stripMedia && !hasToolReferences) {
     return { type: "text", value: modelMessageContentToText(content) };
   }
 
-  const value = content.flatMap((block) => contentBlockToAiSdkToolResultParts(block, options));
+  const value = content.flatMap((block) => {
+    // 同一份结果里既有引用又有需要降级的块时，只降级非引用块，引用必须留给服务端展开。
+    if (block.type !== "tool_reference" && (textifyStructuredContent || options.stripMedia)) {
+      const text = textifyStructuredContent
+        ? toStructuredToolResultText([block], options)
+        : modelMessageContentToText([block]);
+      return text ? [{ type: "text" as const, text }] : [];
+    }
+    return contentBlockToAiSdkToolResultParts(block, options);
+  });
   return value.length > 0
     ? { type: "content", value }
     : { type: "text", value: modelMessageContentToText(content) };
@@ -193,11 +208,19 @@ function contentBlockToAiSdkToolResultParts(
       return block.text.length > 0 ? [{ type: "text", text: block.text }] : [];
 
     case "tool_reference":
-      // Quin 只实现 local：工具引用应在 core 的请求投影里展开成定义文本，绝不到达 provider。
-      throw new AiSdkModelAdapterError(
-        ModelErrorCode.InvalidModelRequest,
-        "Tool references require native ToolSearch, which Quin does not support",
-      );
+      // native 形态下引用必须原样交给 Anthropic 展开；local/off 的引用应已被 core 投影展开成文本。
+      if (options.providerKind !== "anthropic" || !options.toolSearchEnabled) {
+        throw new AiSdkModelAdapterError(
+          ModelErrorCode.InvalidModelRequest,
+          "Tool references require active Anthropic ToolSearch",
+        );
+      }
+      return [
+        {
+          type: "custom",
+          providerOptions: { anthropic: { type: "tool-reference", toolName: block.toolName } },
+        },
+      ];
 
     case "reasoning":
       return [];
@@ -274,20 +297,29 @@ function toAiSdkAssistantContent(
   toolCalls: ModelInputMessage["toolCalls"],
   options: AiSdkAssistantTransformOptions,
 ): AiSdkAssistantContent {
-  const toolCallParts =
-    toolCalls?.map(
-      (toolCall): AiSdkAssistantContentPart => ({
-        type: "tool-call",
-        toolCallId: toolCall.id,
-        toolName: projectToolNameForProvider(toolCall.name, options),
-        input: toolCall.input,
-      }),
-    ) ?? [];
-
-  if (typeof content === "string" && toolCallParts.length === 0) {
+  if (typeof content === "string" && !toolCalls?.length) {
     return content;
   }
+  const toToolCallPart = (toolCall: ModelInputToolCall): AiSdkAssistantContentPart => ({
+    type: "tool-call",
+    toolCallId: toolCall.id,
+    toolName: projectToolNameForProvider(toolCall.name, options),
+    input: toolCall.input,
+  });
 
+  const ordered =
+    typeof content === "string" ? undefined : orderedAssistantItems(content, toolCalls);
+  if (ordered) {
+    // 有序条目（docs/design/v2/model/assistant-block-order.md）：按 orderedAssistantItems 的顺序
+    // 输出内容块与工具调用。只改变顺序，不合并块；blockIndex 不进入请求。
+    return ordered.flatMap((item) =>
+      item.kind === "content"
+        ? contentBlockToAiSdkAssistantParts(item.block, options)
+        : [toToolCallPart(item.call)],
+    );
+  }
+
+  const toolCallParts = toolCalls?.map(toToolCallPart) ?? [];
   const contentParts =
     typeof content === "string"
       ? content.length > 0
@@ -296,6 +328,35 @@ function toAiSdkAssistantContent(
       : content.flatMap((block) => contentBlockToAiSdkAssistantParts(block, options));
 
   return [...contentParts, ...toolCallParts];
+}
+
+type ModelInputToolCall = NonNullable<ModelInputMessage["toolCalls"]>[number];
+
+/** 有序条目里的一个块：内容块或工具调用，带它的 blockIndex。 */
+export type OrderedAssistantItem =
+  | { kind: "content"; block: ModelMessageContentBlock; blockIndex: number }
+  | { kind: "tool"; call: ModelInputToolCall; blockIndex: number };
+
+/**
+ * 有序条目（docs/design/v2/model/assistant-block-order.md）：内容块与工具调用的 blockIndex 都合法时，
+ * 返回按 blockIndex 稳定排序的块，序号相同时内容块在前；否则返回 undefined。
+ * 请求排列和 Anthropic 规则（reasoning-history-normalization.ts）都用它，两边的判定和顺序因此一致。
+ */
+export function orderedAssistantItems(
+  content: readonly ModelMessageContentBlock[],
+  toolCalls: ModelInputMessage["toolCalls"],
+): OrderedAssistantItem[] | undefined {
+  const items: OrderedAssistantItem[] = [];
+  for (const block of content) {
+    const blockIndex = "blockIndex" in block ? block.blockIndex : undefined;
+    if (!isBlockIndex(blockIndex)) return undefined;
+    items.push({ kind: "content", block, blockIndex });
+  }
+  for (const call of toolCalls ?? []) {
+    if (!isBlockIndex(call.blockIndex)) return undefined;
+    items.push({ kind: "tool", call, blockIndex: call.blockIndex });
+  }
+  return items.sort((left, right) => left.blockIndex - right.blockIndex);
 }
 
 function contentBlockToAiSdkAssistantParts(

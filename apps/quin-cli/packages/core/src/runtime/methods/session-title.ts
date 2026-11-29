@@ -16,6 +16,8 @@ import {
   SESSION_TITLE_QUERY_SOURCE,
   generateTitleCandidate,
   normalizeTitleInput,
+  retainTitleModelContext,
+  type TitleModelContext,
 } from "./title-generation-sidecar.js";
 
 const GENERATED_TITLE_EXPECTED_SOURCES: readonly SessionTitleSource[] = [
@@ -33,11 +35,13 @@ export function maybeStartSessionTitleGeneration(
   options?: {
     deferIfProviderRuntimeHeadersRefresh?: boolean;
     goalSummaryTargetID?: string;
+    offPeakExecutionId?: string;
   },
 ): boolean {
   return maybeStartSessionTitleGenerationFromSeed.call(this, input, {
     deferIfProviderRuntimeHeadersRefresh: options?.deferIfProviderRuntimeHeadersRefresh,
     goalSummaryTargetID: options?.goalSummaryTargetID,
+    offPeakExecutionId: options?.offPeakExecutionId,
     messageID,
     traceContext,
   });
@@ -48,10 +52,12 @@ export function maybeStartDeferredSessionTitleGeneration(
   input: string,
   messageID: MessageId,
   traceContext: TraceContext,
+  offPeakExecutionId?: string,
 ): boolean {
   return maybeStartSessionTitleGenerationFromSeed.call(this, input, {
     messageID,
     traceContext,
+    offPeakExecutionId,
   });
 }
 
@@ -78,6 +84,7 @@ function maybeStartSessionTitleGenerationFromSeed(
     messageID?: MessageId;
     traceContext: TraceContext;
     bypassShortInputGuard?: boolean;
+    offPeakExecutionId?: string;
   },
 ): boolean {
   if (
@@ -96,9 +103,12 @@ function maybeStartSessionTitleGenerationFromSeed(
     return false;
   }
   this.sessionTitleGenerationAttempted = true;
+  // 入队时冻结选择与票据：标题会越过当前 Turn 存活，等异步读库完成后再取选择可能已换归属。
+  const modelContext = retainTitleModelContext(this, options.offPeakExecutionId);
   const generation = generateAndPersistSessionTitle
     .call(this, input, options.messageID, options.traceContext, {
       goalSummaryTargetID: options.goalSummaryTargetID,
+      modelContext,
     })
     .catch(async (error) => {
       this.logger?.warn("Session title generation failed", {
@@ -117,15 +127,18 @@ function maybeStartSessionTitleGenerationFromSeed(
         });
       }
     });
-  void this.trackResidencyBlockingWork(generation).catch((error) => {
-    this.logger?.warn("Session title fallback persistence failed", {
-      ...traceContextToLogContext(options.traceContext),
-      errorMessage: error instanceof Error ? error.message : String(error),
-      event: "session_title_generation.fallback_failed",
-      module: "core.runtime",
-      status: "failed",
-    });
-  });
+  // 租约必须归还：标题不释放票据，闲时执行会永远算「还有模型轮在跑」，宿主拿不到终态。
+  void this.trackResidencyBlockingWork(generation.finally(() => modelContext.release())).catch(
+    (error) => {
+      this.logger?.warn("Session title fallback persistence failed", {
+        ...traceContextToLogContext(options.traceContext),
+        errorMessage: error instanceof Error ? error.message : String(error),
+        event: "session_title_generation.fallback_failed",
+        module: "core.runtime",
+        status: "failed",
+      });
+    },
+  );
   return true;
 }
 
@@ -172,6 +185,7 @@ async function generateAndPersistSessionTitle(
   traceContext: TraceContext,
   options: {
     goalSummaryTargetID?: string;
+    modelContext?: TitleModelContext;
   } = {},
 ): Promise<void> {
   const initialSession = await this.sessionStore?.getSession(this.sessionId);
@@ -213,6 +227,7 @@ async function generateAndPersistSessionTitle(
 
   const generated = await generateTitleCandidate.call(this, input, {
     messageID,
+    modelContext: options.modelContext,
     querySource: SESSION_TITLE_QUERY_SOURCE,
     traceContext,
   });

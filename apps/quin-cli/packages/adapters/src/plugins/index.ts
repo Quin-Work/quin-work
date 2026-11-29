@@ -97,6 +97,7 @@ export {
 } from "./marketplace.js";
 
 export {
+  writeBundledOfficialMarketplacePartition,
   writeBundledOfficialMarketplacePartitionSync,
   writeCdnOfficialMarketplacePartitionSync,
 } from "./official-marketplace.js";
@@ -131,17 +132,36 @@ export interface NodePluginAdapterOptions {
 export class NodePluginAdapter implements PluginPort {
   constructor(private readonly options: NodePluginAdapterOptions) {}
 
+  /**
+   * 异步发现。
+   *
+   * 修复原因：此前这里直接 `return this.discoverPluginsSync(...)`，整条发现链是阻塞的，
+   * 启动预算（plugin-startup-budget）的定时器在阻塞期永远不可能触发，超时语义不成立。
+   * 现在与同步版共用同一条生成器实现，只在候选之间让出宏任务，让定时器有机会执行。
+   * 发现结果、顺序与去重规则与同步版完全一致（同一份代码，只差让出点）。
+   */
   async discoverPlugins(
     request: PluginDiscoverRequest,
     options?: PluginOperationOptions,
   ): Promise<PluginLoadOutcome> {
-    return this.discoverPluginsSync(request, options);
+    return await drainDiscoveryAsync(this.iterateDiscovery(request, options), options);
   }
 
   discoverPluginsSync(
     request: PluginDiscoverRequest,
     options?: PluginAbortOptions,
   ): PluginLoadOutcome {
+    return drainDiscoverySync(this.iterateDiscovery(request, options));
+  }
+
+  /**
+   * 发现流程的唯一实现。每个候选前 `yield` 一次：同步调用方丢弃该值继续跑，
+   * 异步调用方在让出点上等待一个宏任务并复查取消信号。参数与返回值沿用同步版语义。
+   */
+  private *iterateDiscovery(
+    request: PluginDiscoverRequest,
+    options?: PluginAbortOptions,
+  ): Generator<PluginCandidate, PluginLoadOutcome> {
     if (!request.config.enabled) return emptyOutcome();
 
     const diagnostics: PluginDiagnostic[] = [];
@@ -158,6 +178,10 @@ export class NodePluginAdapter implements PluginPort {
     let priority = FIRST_PLUGIN_PRIORITY;
 
     for (const candidate of candidates) {
+      throwIfAborted(options);
+      // 让出点：同步调用方直接丢弃该值；异步调用方在候选之间让出宏任务，
+      // 好让启动预算定时器与取消信号真正有机会被处理。
+      yield candidate;
       throwIfAborted(options);
       const loaded = loadPlugin(candidate, diagnostics);
       if (!loaded) continue;
@@ -330,6 +354,55 @@ export function createNodePluginAdapter(options: NodePluginAdapterOptions): Node
   return new NodePluginAdapter(options);
 }
 
+/** 同步驱动发现生成器：让出点只表示「候选边界」，不做任何等待。 */
+function drainDiscoverySync(
+  iterator: Generator<PluginCandidate, PluginLoadOutcome>,
+): PluginLoadOutcome {
+  let step = iterator.next();
+  while (!step.done) step = iterator.next();
+  return step.value;
+}
+
+/**
+ * 异步驱动发现生成器：每个让出点等一个宏任务再继续，并复查取消信号。
+ *
+ * 必须是宏任务（`setImmediate`）而不是 `await Promise.resolve()`：微任务会让出点在同一次
+ * 事件循环里排空，定时器仍然拿不到执行机会，预算超时也就永远不会发生。
+ *
+ * 修复原因：在模块加载时抓住**真实**的 `setImmediate`。vitest 的假定时器会替换全局
+ * `setImmediate`，`useFakeTimers` 期间让出点永远不会 resolve——表现为整条插件发现链挂死，
+ * 一个用例超时后还会把同文件的后续用例一起拖死（bootstrap/quin-protocol 曾因此一次红 21 条）。
+ */
+const realSetImmediate: typeof setImmediate = setImmediate;
+async function drainDiscoveryAsync(
+  iterator: Generator<PluginCandidate, PluginLoadOutcome>,
+  options?: PluginAbortOptions,
+): Promise<PluginLoadOutcome> {
+  let step = iterator.next();
+  while (!step.done) {
+    await new Promise<void>((resolve) => realSetImmediate(resolve));
+    throwIfAborted(options);
+    step = iterator.next();
+  }
+  return step.value;
+}
+
+export function discoverNodePlugins(
+  request: PluginDiscoverRequest,
+  options?: PluginAbortOptions,
+): Promise<PluginLoadOutcome> {
+  return createNodePluginAdapter({ storageRoot: request.storageRoot }).discoverPlugins(
+    request,
+    options,
+  );
+}
+
+/**
+ * 同步发现：与 `discoverNodePlugins` 同一实现，只是丢弃让出点。
+ *
+ * 生产链路（bootstrap）已全部改用异步版——同步版在阻塞期无法触发定时器，启动预算不成立。
+ * 这里保留它供同步语义的回归测试与等价性对照使用。
+ */
 export function discoverNodePluginsSync(
   request: PluginDiscoverRequest,
   options?: PluginAbortOptions,

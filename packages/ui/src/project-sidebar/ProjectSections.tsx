@@ -7,7 +7,7 @@ import type {
   VirtualProject,
 } from "@/project-sidebar/contract.js";
 import { selectProjectRows } from "@/project-sidebar/view.js";
-import { LocalProjectTaskRows } from "@/project-sidebar/LocalProjectTaskRows.js";
+import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
 import { PurposeSections } from "@/project-sidebar/PurposeSections.js";
 export function ProjectSections({
   tree,
@@ -21,6 +21,8 @@ export function ProjectSections({
   canToggleProjects,
   onToggleProjects,
   onReorder,
+  refresh,
+  loading,
 }: {
   tree: ProjectTree;
   projects: VirtualProject[];
@@ -57,7 +59,13 @@ export function ProjectSections({
       tasks={
         // 原因：任务分区遗漏项目内列表的左侧留白，导致整行背景和文字贴左；统一内缩 8px。
         <div className="pl-2">
-          <LocalProjectTaskRows tasks={localTasks} onSelect={onSelect} />
+          <ProjectTaskRows
+            tasks={localTasks}
+            onSelect={onSelect}
+            refresh={refresh}
+            // 读取中不冒充「暂无任务」（与上游 ProjectTaskRows 的 showEmptyState 同口径）。
+            showEmptyState={!loading}
+          />
         </div>
       }
     />

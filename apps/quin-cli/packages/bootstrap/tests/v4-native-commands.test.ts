@@ -570,6 +570,10 @@ describe("v4 原生 sendText", () => {
           turnId: "turn-highspeed",
         }),
       },
+      // 准入来源换成 Provider Registry：目标 Selection 在目录里，因此放行。
+      listModels: vi.fn(() => [
+        { ref: { providerId: "account:bigmodel-highspeed-card", modelId: "GLM-5.3" } },
+      ]),
     });
     const record = makeRecord({ app });
     const retainQueuedTurnExecution = vi.fn();
@@ -624,9 +628,10 @@ describe("v4 原生 sendText", () => {
         }),
       }),
     );
-    // 入队时不下发 modelExecution（凭据只驻留内存），因此仍按普通轮做 Session 模型 preflight：
+    // 入队时不下发 modelExecution（凭据只驻留内存），因此仍按普通轮做 Session 模型准入：
     // 该输入被提升时若卡已过期会退回会话常驻 Selection，会话模型不可用必须在 admission 就暴露。
-    expect(host.ensureModelReady).toHaveBeenCalledWith(record);
+    // 准入统一读 Provider Registry（旧 ensureModelReady 钩子已退役）。
+    expect(app.listModels).toHaveBeenCalled();
     expect(retainQueuedTurnExecution).toHaveBeenCalledWith(
       "s1",
       "cmd-1",

@@ -25,7 +25,7 @@ const items: ModelProviderNavItem[] = [
     ...common,
     key: "team",
     type: "teamPlan",
-    presetId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelCodingPlan,
+    presetId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan,
     teamPlanName: name,
   },
   {

@@ -1,7 +1,12 @@
-import type { ToolSearchMode } from "@quin/contracts";
+import type { ProjectId, ToolSearchMode } from "@quin/contracts";
 import type { ExecutionState, RequestVerificationReason } from "@quin/shared";
 import type { GetAgentDefinitions, LoadAgentDefinitions } from "../subagent/definitions.js";
-import type { RuntimeInputPresentation, TurnExecutionModelFallbackReason } from "@quin/contracts";
+import type { SessionControlBinding } from "../tool/session-control/contract.js";
+import type {
+  PendingTurnAttachment,
+  RuntimeInputPresentation,
+  TurnExecutionModelFallbackReason,
+} from "@quin/contracts";
 /* eslint-disable max-lines -- Runtime 类型集中承载 core/runtime 对外结构，拆分需要单独迁移。 */
 import { PermissionService, ToolScheduler } from "./deps.js";
 import type {
@@ -26,6 +31,7 @@ import type { EffectiveModelSelectionResult } from "@quin/shared/model-selection
 import type { CapabilityPricing } from "@quin/shared/model-pricing";
 import type { UsageBudgetSettings } from "@quin/shared";
 import type { RuntimeMessageEntry } from "../agent/message-history.js";
+import type { ProviderToolRound } from "./provider-tool-rounds/contract.js";
 import type {
   CompactPhase,
   CompactReason,
@@ -43,6 +49,7 @@ import type {
   ModelMessageContentBlock,
   ModelReasoningContentBlock,
   ModelStreamRecoveryStatus,
+  ModelTextContentBlock,
   ModelToolCall,
   ModelToolContract,
   ModelUsage,
@@ -76,6 +83,7 @@ import type {
   AutomationPort,
   OffPeakPort,
   TopicResourcePort,
+  PluginDiscoveryPort,
   FileSystemPort,
   HttpClientPort,
   ImageProcessorPort,
@@ -93,6 +101,7 @@ import type {
   ToolCallId,
   WorkflowPort,
   WorkflowEscalatePort,
+  WorkflowWebSearchBudgetPort,
   WorkflowSubmitPort,
   TraceContext,
   TraceId,
@@ -159,6 +168,10 @@ export interface AgentRuntimeConfig {
     // foreground subagent 没有任何 child 事件的最大静默时间；默认对齐模型流 idle timeout。
     inactivityTimeoutMs?: number;
     autoBackgroundMs?: number;
+    /** 后台子代理停滞提醒的首报阈值（缺省 15 分钟）；设很大即等于关掉提醒。 */
+    backgroundStallNotifyMs?: number;
+    /** 提醒间隔倍增的上限（缺省 4 小时）。 */
+    backgroundStallMaxIntervalMs?: number;
     backgroundBashMaxMs?: number;
     maxTurns?: number;
     outputRootDir?: string;
@@ -387,6 +400,8 @@ export interface AgentRuntimeDeps {
   workspaceHookAdmission?: WorkspaceHookRuntimeAdmissionPort;
   workspaceHookSnapshot?: WorkspaceHookBundleSnapshot;
   executionPort?: ExecutionPort;
+  /** 会话控制绑定（仅可信启动注入）；决定会话管理工具变体与端口。 */
+  sessionControl?: SessionControlBinding;
   /** browser-use 控制端口；透传到 ToolExecutionContext.browserControlPort 供 node_repl 使用。 */
   browserControlPort?: BrowserControlPort;
   fileSystemPort?: FileSystemPort;
@@ -419,11 +434,23 @@ export interface AgentRuntimeDeps {
    */
   workflowEscalatePort?: WorkflowEscalatePort;
   /**
+   * 工作流 actor 每个 ask 的 WebSearch 预算（计数与重置归 driver）。缺席即无上限，
+   * 所以主会话与 Agent 子代理不受影响。
+   */
+  webSearchBudget?: WorkflowWebSearchBudgetPort;
+  /**
    * 模型请求的进程级准入端口：在场时
    * 每次模型请求尝试先经它拿票据；沿调用上下文到 adapter。dwf actor runtime 拿 driver 的 per-actor
    * 包装（受闸门约束），主 runtime 拿治理器的 observer（只喂信号）；缺席即不设闸门。
    */
   modelRequestAdmission?: ModelRequestAdmission;
+  /**
+   * 闲时执行的生命周期事件出口；由宿主（bootstrap）装配成 v4 通知回传。
+   * 缺席时控制器照常推进，只是没有上行观测。
+   */
+  onOffPeakLifecycleEvent?: (
+    event: import("./off-peak/lifecycle.js").OffPeakLifecycleEvent,
+  ) => void;
   workflowPort?: WorkflowPort;
   /** workflow run 的提交/观察/取消端口；存在即 CreateWorkflow 真启动，缺席则回占位诊断。 */
   dynamicWorkflowRunPort?: DynamicWorkflowRunPort;
@@ -435,6 +462,8 @@ export interface AgentRuntimeDeps {
   automationPort?: AutomationPort;
   offPeakPort?: OffPeakPort;
   topicResourcePort?: TopicResourcePort;
+  /** 官方插件发现端口；缺席即 SearchPlugins / SuggestPluginInstall 不注册。 */
+  pluginDiscoveryPort?: PluginDiscoveryPort;
   contextSourcePort?: ContextSourcePort;
   eventSink?: SessionEventSink;
   logger?: Logger;
@@ -493,6 +522,8 @@ export interface TurnResult {
  * 也不会成为 Session Selection 的第二份来源。
  */
 export interface ModelExecutionContext {
+  /** 闲时任务派发轮的执行身份；票据与 provider 错误码由宿主签发，core 只持有不解释。 */
+  offPeak?: { executionId: string; ticketId: string; providerErrorCode: string };
   /** 仅当前 Turn 跳过自动 Project Memory Extraction；不修改 Session Memory 配置。 */
   memoryExtraction?: "skip";
   selectionScope: "execution";
@@ -501,7 +532,8 @@ export interface ModelExecutionContext {
   requestDependencies?: ModelRequestDependencies;
   subagents?: {
     foregroundModel: "submission";
-    background: "deny";
+    /** deny=普通派发轮；allow=闲时派发轮（Agent/Bash/SendMessage 归本票据管理）。 */
+    background: "deny" | "allow";
   };
   /**
    * 本次执行的 Selection 失败时，同一 Turn 内退回原模型继续跑完（保留已提交历史，只替换后续请求的
@@ -522,6 +554,10 @@ export interface ModelExecutionContext {
 }
 
 export interface ExecuteTurnOptionsBase {
+  /** 内存后台命令归属；不进入 canonical intent 或持久化模型默认。 */
+  offPeakExecutionId?: string;
+  /** 本轮接纳用的 Selection；只在内存中随本条命令传递，不写 Session 默认。 */
+  executionSelection?: ModelSelection;
   abortSignal?: AbortSignal;
   browserAmbientContext?: {
     tabCount: number;
@@ -577,6 +613,31 @@ export type PromptAdmissionOptions = ExecuteTurnOptions & {
   /** queue promotion 等内部调用要求 admission 必须 idle，否则直接拒绝。 */
   requireIdle?: boolean;
 };
+
+/** composer 编辑态写回排队项（docs/ui/composer-edit-mode.md）；可选字段缺省 = 保留原值。 */
+export interface EditPendingInputOptions {
+  pendingInputId: string;
+  /**
+   * 缺省 = 保留原输入，只改配置（applyQueueItemsConfig）。不能由调用方用投影 text 回填：
+   * 投影 text 经过 genUi 归一化，写回会丢掉输入里的上下文。
+   */
+  newText?: string;
+  /** 携带时必须持有该编辑器的锁；成功后同一调用释放锁。 */
+  editorId?: string;
+  attachmentRefs?: NonNullable<TurnInputIntentMetadata["attachmentRefs"]>;
+  attachments?: PendingTurnAttachment[];
+  conversationQuotes?: TurnInputIntentMetadata["conversationQuotes"];
+  modelSelection?: ModelSelection;
+  mode?: TurnInputIntentMetadata["mode"];
+  planEnabled?: boolean;
+  /** 用户改了模型：入队时冻结的 Highspeed 卡不能再覆盖用户的新选择。 */
+  dropHighspeed?: boolean;
+}
+
+/** editLocked = 该项被他人锁定且调用方未持锁；lockLost = 调用方声明的锁已不在。 */
+export type EditPendingInputResult = "edited" | "missing" | "editLocked" | "lockLost";
+
+export type LockPendingInputEditResult = "locked" | "missing" | "reserved" | "lockedByOther";
 
 export type PromptAdmissionReceipt =
   | {
@@ -726,8 +787,28 @@ export type StableConversationForkGoalBoundary = StableForkGoalBoundaryMetadata;
 
 export type StableConversationForkChildMetadata = ForkChildSessionMetadata;
 
+/**
+ * fork 到另一个执行目录（受管 worktree，docs/git/worktree.md §8.2）。
+ * 只改 child 的 cwd；workspaceID 沿用父会话，权限/记忆用的 projectID 由 cwd 派生。
+ */
+export interface StableConversationForkTargetCwd {
+  /** 子会话 cwd，同时写入 session.directory / path。 */
+  directory: string;
+  /** 权限与记忆使用的项目 ID；由 cwd 映射回源仓库派生，映射失败时按 cwd。 */
+  projectID: ProjectId;
+  /** 追加在复制历史之后的「已创建 worktree」时间线事实。 */
+  worktreeCreation?: {
+    path: string;
+    sha: string;
+    ref: string | null;
+    output: string;
+  };
+}
+
 export interface StableConversationForkOptions {
   forkedSessionId?: SessionId;
+  /** 缺省 = 父会话 cwd（原行为）。 */
+  targetCwd?: StableConversationForkTargetCwd;
   modelSelection?: ModelSelection;
   goalBoundary: StableConversationForkGoalBoundary;
   sourceCommandId: string;
@@ -817,6 +898,8 @@ export interface PermissionDecisionResult {
 export interface ExecuteToolsOptions {
   /** 本次请求的 ToolSearch 决策快照；缺省即不启用延迟工具。 */
   toolSearch?: import("@quin/contracts").ToolSearchExecutionContext;
+  /** 本轮输入 intent 是否携带插件发现能力；为假时执行层不把端口交给 handler。 */
+  pluginDiscoveryUi?: boolean;
   automationTurn?: boolean;
   /** Host 准入注入的本轮 automationId；CronPauseSelf 唯一的暂停目标。 */
   automationId?: string;
@@ -880,6 +963,8 @@ export interface ActiveTurnStartReservation {
 }
 
 export interface DrainedPendingInputDiagnostics {
+  /** 这批输入是否都携带插件发现能力（同一 runtime 上可交替收到新端与旧端输入，取交集）。 */
+  pluginDiscoveryUi?: boolean;
   injectedMessageIds: MessageId[];
   /** 行内 Guide 本身携带的原子 Submission 配置；由下一次 model-step 边界消费。 */
   intent?: TurnInputIntentMetadata;
@@ -914,6 +999,8 @@ export interface RunModelTextRequestOptions {
   messages: ModelInputMessage[];
   /** 与 messages 按索引对应的 canonical 来源，仅用于本地用量统计。 */
   sourceEntries?: readonly (RuntimeMessageEntry | undefined)[];
+  /** 与 messages 按索引对应的全部来源条目；context 组成按它归因合并/并入的提醒。 */
+  originEntries?: readonly (readonly RuntimeMessageEntry[])[];
   model: Model;
   onStreamSnapshot?: (snapshot: RuntimeModelStreamSnapshot) => void;
   onStreamReasoningDelta?: (text: string) => void;
@@ -926,8 +1013,12 @@ export interface RunModelTextRequestOptions {
 }
 
 export interface RuntimeModelStreamSnapshot {
+  /** 当前轮（最后一个服务端内置工具之后）的内容；之前的轮在 providerToolRounds。 */
   reasoning: ModelReasoningContentBlock[];
   text: string;
+  /** 当前轮按到达顺序的文字块；`text` 是它们的直接拼接。 */
+  textBlocks?: ModelTextContentBlock[];
+  providerToolRounds?: readonly ProviderToolRound[];
 }
 
 export interface StreamedToolExecutionResult {
@@ -944,8 +1035,14 @@ export interface RuntimeModelTextResult {
   providerMetadata?: Record<string, unknown>;
   reasoning?: ModelReasoningContentBlock[];
   text: string;
+  /** 按到达顺序的文字块，每块带 blockIndex；`text` 仍是所有文字块直接拼接。 */
+  textBlocks?: ModelTextContentBlock[];
   toolCalls?: ModelToolCall[];
   usage: ModelUsage;
+  /** 服务端内置工具切出的前序轮次（每轮自带调用与结果），按流顺序排列。 */
+  providerToolRounds?: ProviderToolRound[];
+  /** 结果来自签名修复后的重试，提交 assistant 时要记 signedReasoningReset。 */
+  signedReasoningReset?: boolean;
 }
 
 export type ParsedRewindCommand =

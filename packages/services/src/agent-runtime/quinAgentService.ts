@@ -120,6 +120,7 @@ import {
   quinSessionEventsResultSchema,
   quinSessionGoalResultSchema,
   quinSessionListResultSchema,
+  quinSessionReleaseUnderDirectoryResultSchema,
   quinSessionSubagentsResultSchema,
   quinSessionMessagesResultSchema,
   quinSessionEventSchema,
@@ -134,6 +135,7 @@ import {
   quinWorkspaceCancelGenerateTextResultSchema,
   quinWorkspaceGenerateTextResultSchema,
   quinWorkspaceHookTrustGrantResultSchema,
+  quinWorkspaceMcpTrustSetResultSchema,
   quinWorkspaceUpdateInteractionPreferencesResultSchema,
   quinWorkspaceUpdateModelIoPreferencesResultSchema,
   quinProviderUpdateAccountConfigResultSchema,
@@ -161,6 +163,25 @@ import {
   mergeOffPeakMutationToolDenylist,
 } from "#src/agent-runtime/automationToolPolicy.js";
 import { QUIN_AGENT_RUNTIME_UNAVAILABLE_CODE } from "./quinAgent.js";
+import {
+  sessionLifecycleSnapshotSchema,
+  type SessionLifecycleSnapshot,
+} from "@quin/shared";
+import { createContextCompositionClient } from "./contextCompositionClient.js";
+import type { QuinAgentContextCompositionParams } from "./contextCompositionClient.js";
+import { createAppControlReverseRpc } from "#src/app-control/reverseRpc.js";
+import type { AppControlBinding, AppControlService } from "#src/app-control/contract.js";
+import { SessionControlError } from "@quin/session-control/contracts";
+import { createPluginHostQueriesClient } from "./pluginHostQueriesClient.js";
+import type {
+  PluginUserOptionsReader,
+  QuinAgentPluginMentionItemsParams,
+  QuinAgentPluginMentionItemsResult,
+} from "./pluginHostQueriesClient.js";
+import {
+  assertNoHostOnlyWorktreeFields,
+  isHostWorktreeCommand,
+} from "./hostWorktreeCommand.js";
 import type {
   QuinProtocolRequestId,
   ModelSelection,
@@ -179,6 +200,7 @@ import type {
   QuinAgentBackgroundBashOutputParams,
   QuinAgentAppRuntimePreferences,
   QuinAgentRuntimeLifecycleEvent,
+  QuinAgentRuntimeExitedEvent,
   QuinAgentAddPluginMarketplaceParams,
   QuinAgentAppUsageParams,
   QuinAgentAppUsageExportParams,
@@ -198,6 +220,7 @@ import type {
   QuinAgentListSessionsParams,
   QuinAgentListSessionSubagentsParams,
   QuinAgentReadWorkspacePresentationParams,
+  QuinAgentSetWorkspaceMcpTrustParams,
   QuinAgentReadSessionEventsParams,
   QuinAgentReadSessionMessagesParams,
   QuinAgentReadSessionParams,
@@ -266,6 +289,7 @@ import type {
   QuinAgentCommandsQueryParams,
   QuinAgentConversationFileChangesParams,
   QuinAgentConversationFileRewindPreviewParams,
+  QuinAgentConversationInputPredictionParams,
   QuinAgentConversationRowsRangeParams,
   QuinAgentConversationPlansParams,
   QuinAgentConversationWorkflowRunEventsParams,
@@ -291,6 +315,9 @@ import {
   commandAckSchema,
   commandPayloadSchemas,
   commandsQueryParamsSchema,
+  v4SessionDeletionExecuteParamsSchema,
+  v4SessionDeletionPreviewSchema,
+  v4SessionDeletionResultSchema,
   commandsQueryResultSchema,
   conversationActivityFactSchema,
   conversationTopic,
@@ -318,6 +345,8 @@ import {
   v4ConversationFileRewindPreviewResultSchema,
   v4ConversationRowsRangeResultSchema,
   v4ConversationPlansResultSchema,
+  v4ConversationInputPredictionResultSchema,
+  emptyInputPredictionResult,
   v4ConversationWorkflowRunEventsResultSchema,
   v4ConversationWorkflowRunArtifactDataResultSchema,
   v4ConversationWorkflowRunArtifactReadResultSchema,
@@ -336,6 +365,9 @@ import {
   v4WorkspaceConfigSubscribeResultSchema,
   workspaceConfigTopic,
   workspaceConfigTopicWireCandidateSchema,
+  parseConversationTopic,
+  parseSessionsIndexTopic,
+  parseWorkspaceConfigTopic,
   utf8JsonByteLength,
   QUIN_ATTACHMENT_FAULT_CODES,
   QuinAttachmentFaultError,
@@ -351,6 +383,7 @@ import {
   readTrustedQuinAgentV4UnsubscribeRoute,
   type QuinAgentV4ConnectionContext,
 } from "./quinAgentConnectionScope.js";
+import { isRemoteInputPredictionEnabled } from "./inputPredictionSwitch.js";
 import { createBackgroundSessionEventCoalescer } from "#src/agent-runtime/quinSessionEventCoalescer.js";
 import { AutomationService } from "#src/session/automationService.js";
 import { AutomationRepo } from "#src/session/automationRepo.js";
@@ -1032,6 +1065,17 @@ interface CreateQuinAgentServiceOptions extends Omit<
    */
   browserControlExecutor?: BrowserAmbientContextExecutor;
   channelReplyExecutor?: (request: ChannelReplyHostRequest) => Promise<ChannelReplyResult>;
+  /**
+   * App 控制反向 RPC 的服务端：装配层在本 Host 内创建 AppControlService 后回填（创建顺序晚于
+   * Agent 服务），CLI 的 appControl/* 反向请求按调用者 session 的 workspace 归属路由到它。
+   * 缺省时该入口一律按 unavailable 应答，不降级为任何隐式授权。
+   */
+  resolveAppControlService?: () => AppControlService | undefined;
+  /**
+   * App 控制绑定对外的来源标记（持库 Host 的 projectStorageHostId）；调用方据此区分
+   * 本机与远端 Host 的会话能力来源。
+   */
+  appControlSourceServerId?: string;
   topicResourceExecutor?: (
     request: QuinTopicResourceReadParams &
       QuinAgentWorkspaceTarget & { trace?: QuinProtocolTrace },
@@ -1297,6 +1341,31 @@ export function createQuinAgentService(
   // v4 conversation 帧 fan-out：workspace 级 emitter，renderer 侧按 topic 自行路由。
   const conversationFrameEmitters = new Map<string, Emitter<ConversationTopicWireCandidate>>();
   const conversationActivityFactEmitters = new Map<string, Emitter<ConversationActivityFact>>();
+  /**
+   * 会话生命周期事实，独立于可被释放的 conversation publisher：
+   * 会话在停/已停时仍要能通知到观察者（扩展宿主据此标记 detached）。
+   */
+  const sessionLifecycleEmitter = new Emitter<{
+    workspaceKey: string;
+    snapshot: SessionLifecycleSnapshot;
+  }>();
+  /**
+   * 上下文构成（供扩展进程读「当前模型请求各部分占多少」）与插件宿主查询
+   * （settings 读 user 层有效值、`@` 面板候选项）。两者都只在本机进程间流转。
+   */
+  const contextComposition = createContextCompositionClient({
+    getExistingClient: (target) => getReadOnlyClient(target, "existing-only"),
+    isRuntimeUnavailableError: (error) =>
+      error instanceof Error &&
+      "code" in error &&
+      error.code === QUIN_AGENT_RUNTIME_UNAVAILABLE_CODE,
+    resolveWorkspaceKey,
+    logger,
+  });
+  const pluginHostQueries = createPluginHostQueriesClient({
+    getPluginManagementClient: () => getPluginManagementClient(),
+    getExistingClient: (target) => getReadOnlyClient(target, "existing-only"),
+  });
   const cuaPermissionObservationEmitter = new Emitter<QuinAgentCuaPermissionObservation>();
   const pluginUiToolResultEmitter = new Emitter<QuinAgentPluginUiToolResult>();
   // sessions-index 帧 fan-out：与 conversation 同一 conversationFrame 通知，按 topic 前缀分流到此 emitter。
@@ -1323,6 +1392,13 @@ export function createQuinAgentService(
   });
   const sessionEventSequenceStates = new Map<string, SessionEventSequenceState>();
   const wiredClients = new WeakSet<QuinProtocolClient>();
+  /**
+   * 每个物理 CLI 连接已登记的逻辑 workspace（key → 精简地址）与 session → workspaceKey 归属。
+   * 一个物理连接可以承载多个 workspace（远端共享连接），首次 wireClient 的目录不再代表全部下行消息，
+   * 所以每条消息都要按它自带的 workspace/session 事实反查归属；反查不到时禁止借用首次目录。
+   */
+  const clientWorkspaces = new WeakMap<QuinProtocolClient, Map<string, QuinAgentWorkspaceTarget>>();
+  const clientSessions = new WeakMap<QuinProtocolClient, Map<string, string>>();
   const clientDisposables = new WeakMap<QuinProtocolClient, IDisposable[]>();
   const pendingPermissions = new Map<string, PendingPermissionRequest>();
   const pendingUserInputs = new Map<string, PendingPermissionRequest>();
@@ -1366,6 +1442,12 @@ export function createQuinAgentService(
   const accountConfigReceivedRevisionByClient = new WeakMap<QuinProtocolClient, string>();
   // 目录来源协商结果按 client 缓存：每个 CLI 进程只问一次，未协商成功即长期按旧合同处理。
   const sessionDirectorySourceSupport = new WeakMap<QuinProtocolClient, boolean>();
+  // worktreeCwd 能力按 client 缓存：新旧 CLI 换代后 getClient 会给新连接，结果随之重算。
+  const worktreeCwdSupport = new WeakMap<QuinProtocolClient, Promise<boolean>>();
+  const extensionInputSourceSupport = new WeakMap<QuinProtocolClient, Promise<boolean>>();
+  // pluginDiscoveryUi 能力按 client 缓存：旧 CLI 的 subscribe/命令信封 schema 严格，
+  // 没见到 true 就不能发这个键，否则整条请求被拒。
+  const pluginDiscoveryUiSupport = new WeakMap<QuinProtocolClient, Promise<boolean>>();
   const sessionTraceIdBySessionKey = new Map<string, TraceId>();
   const accountRequestAuthService = options?.accountRequestAuthService;
   const accountProviderConfigSource = options?.accountProviderConfigSource;
@@ -2052,45 +2134,236 @@ export function createQuinAgentService(
     emitWorkspaceEvent(workspace, { type: "state.updated", notification });
   }
 
-  function wireClient(client: QuinProtocolClient, workspace: QuinAgentWorkspaceTarget): void {
+  /**
+   * 登记某个物理连接承载的 workspace（以及可选的 session 归属）。
+   * 运行归属只保存地址三要素，避免长寿命共享连接保留首发 envelope 与完整消息内容。
+   */
+  function rememberClientTarget(
+    client: QuinProtocolClient,
+    target: QuinAgentWorkspaceTarget,
+    sessionId?: string,
+  ): void {
+    let workspaces = clientWorkspaces.get(client);
+    if (!workspaces) clientWorkspaces.set(client, (workspaces = new Map()));
+    const key = resolveWorkspaceKey(target);
+    workspaces.set(key, {
+      workspacePath: target.workspacePath,
+      ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
+      ...(target.remoteSessionId ? { remoteSessionId: target.remoteSessionId } : {}),
+    });
+    const request = target as QuinAgentWorkspaceTarget & {
+      sessionId?: string;
+      envelope?: { sessionId?: string | null };
+    };
+    const id = sessionId ?? request.sessionId ?? request.envelope?.sessionId;
+    if (!id) return;
+    let sessions = clientSessions.get(client);
+    if (!sessions) clientSessions.set(client, (sessions = new Map()));
+    const previous = sessions.get(id);
+    // 同一 sessionId 不允许跨 workspace 漂移；漂移说明归属登记有问题，直接失败而不是投错目录。
+    if (previous && previous !== key)
+      throw new Error("Session workspace does not match its runtime owner");
+    sessions.set(id, key);
+  }
+
+  /**
+   * 按消息自带的 workspace / session / topic 事实反查这条下行消息属于哪个 workspace。
+   * 反查不到返回 undefined：共享连接禁止借用首次连接目录，调用方据此丢弃或拒绝该消息。
+   */
+  function routeClientMessage(
+    client: QuinProtocolClient,
+    value: unknown,
+  ): QuinAgentWorkspaceTarget | undefined {
+    const workspaces = clientWorkspaces.get(client);
+    if (!workspaces) return undefined;
+    const data = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+    let key: string | undefined;
+    if (data.workspace && typeof data.workspace === "object") {
+      const ref = data.workspace as {
+        workspaceKey?: unknown;
+        workspacePath?: unknown;
+        workspaceIdentity?: unknown;
+      };
+      // worktree 任务的 ref 中 workspacePath 是会话 cwd（worktree），workspaceKey 才是所属
+      // workspace（项目）。按 identity || path 重新计算会得到 worktree 路径，
+      // 把项目 CLI 的反向请求误拒为"不属于本 CLI"，所以 ref 自带的 workspaceKey 是唯一身份。
+      if (typeof ref.workspaceKey === "string" && ref.workspaceKey.trim()) key = ref.workspaceKey;
+      else if (typeof ref.workspacePath === "string")
+        key =
+          (typeof ref.workspaceIdentity === "string" && ref.workspaceIdentity.trim()) ||
+          ref.workspacePath;
+    }
+    if (!key && typeof data.workspacePath === "string") {
+      key =
+        (typeof data.workspaceIdentity === "string" && data.workspaceIdentity.trim()) ||
+        data.workspacePath;
+    }
+    if (typeof data.topic === "string")
+      key ??=
+        parseSessionsIndexTopic(data.topic) ?? parseWorkspaceConfigTopic(data.topic) ?? undefined;
+    const sessionId =
+      typeof data.sessionId === "string"
+        ? data.sessionId
+        : typeof data.taskId === "string"
+          ? data.taskId
+          : typeof data.targetTaskId === "string"
+            ? data.targetTaskId
+            : typeof data.boundSessionId === "string"
+              ? data.boundSessionId
+              : typeof data.topic === "string"
+                ? (parseConversationTopic(data.topic) ?? undefined)
+                : undefined;
+    const sessionWorkspaceKey = sessionId ? clientSessions.get(client)?.get(sessionId) : undefined;
+    // 消息同时给了 workspace 与 session 归属但不一致：按不可信处理，不猜哪一边对。
+    if (key && sessionWorkspaceKey && key !== sessionWorkspaceKey) return undefined;
+    key ??= sessionWorkspaceKey;
+    if (!key && typeof data.directorySessionId === "string")
+      key = clientSessions.get(client)?.get(data.directorySessionId);
+    // 单 workspace 兼容旧 CLI；共享连接有明确归属却无法解析时，禁止借用首次连接目录。
+    if (!key && workspaces.size === 1) key = workspaces.keys().next().value;
+    if (!key) return undefined;
+    const target = workspaces.get(key);
+    if (!target) return undefined;
+    // 登记不等于仍在服役：该 workspace 的活跃 client 已换成别的物理连接时，这条消息是迟到的。
+    const current = activeClientsByWorkspaceKey.get(key);
+    if (current && current.client !== client) return undefined;
+    const workspace = current?.workspace ?? target;
+    if (sessionId) rememberClientTarget(client, workspace, sessionId);
+    return workspace;
+  }
+
+  function wireClient(
+    client: QuinProtocolClient,
+    initialWorkspace: QuinAgentWorkspaceTarget,
+    /** 该连接所属的进程泳道：设置探测进程的私有反向请求需要按泳道放宽归属校验。 */
+    lane?: "mcp-status",
+  ): void {
+    rememberClientTarget(client, initialWorkspace);
     if (wiredClients.has(client)) {
       return;
     }
     wiredClients.add(client);
-    const topicResources = createTopicResourceBridge(() => {
-      // 预热可能没有 remoteSessionId；不能永久捕获 wireClient 首次参数。
-      // 从同一个实际 CLI 的当前可信入口取路由，并在一次资源操作内保持不变。
-      const active = activeClientsByWorkspaceKey.get(resolveWorkspaceKey(workspace));
-      const resourceWorkspace =
-        active?.client === client ? { ...active.workspace } : { ...workspace };
-      return {
-        validate: (request, signal, trace) => {
-          if (!options?.topicResourceValidator)
-            throw new Error("Topic resource authorization is unavailable");
-          return options.topicResourceValidator(
-            { ...request, ...resourceWorkspace, trace },
-            signal,
+    // 每个逻辑 workspace 一条独立取消域；物理连接只安装一组监听。
+    const topicResources = new Map<string, ReturnType<typeof createTopicResourceBridge>>();
+    const getTopicResources = (workspace: QuinAgentWorkspaceTarget) => {
+      const key = resolveWorkspaceKey(workspace);
+      const existing = topicResources.get(key);
+      if (existing) return existing;
+      const bridge = createTopicResourceBridge(() => {
+        // 预热可能没有 remoteSessionId；不能永久捕获 wireClient 首次参数。
+        // 从同一个实际 CLI 的当前可信入口取路由，并在一次资源操作内保持不变。
+        const active = activeClientsByWorkspaceKey.get(key);
+        const resourceWorkspace = active?.client === client ? { ...active.workspace } : { ...workspace };
+        return {
+          validate: (request, signal, trace) => {
+            if (!options?.topicResourceValidator)
+              throw new Error("Topic resource authorization is unavailable");
+            return options.topicResourceValidator(
+              { ...request, ...resourceWorkspace, trace },
+              signal,
+            );
+          },
+          read: (request, signal, trace) => {
+            if (!options?.topicResourceExecutor)
+              throw new Error("Topic attachment retrieval is unavailable on this host");
+            return options.topicResourceExecutor(
+              { ...request, ...resourceWorkspace, trace },
+              signal,
+            );
+          },
+          upload: (request, attachment, signal, trace) =>
+            uploadTopicResourceToClient(
+              client,
+              v4ConnectionId,
+              { ...resourceWorkspace, sessionId: request.taskId },
+              attachment,
+              signal,
+              trace,
+            ),
+        };
+      });
+      topicResources.set(key, bridge);
+      return bridge;
+    };
+    const appControlConnectionId = `app-control:${randomUUID()}`;
+    // App 控制反向 RPC：CLI 的 appControl/* 请求由 Host 内的 AppControlService 执行。
+    // 服务在装配顺序上晚于 Agent 服务创建，因此每次调用按需读取，不在这里捕获。
+    const appControl = createAppControlReverseRpc({
+      client,
+      service: () => options?.resolveAppControlService?.(),
+      onResponseError: (error) =>
+        // 这条是唯一记录包装前原因的地方（响应只回稳定文案），排查冷会话读取失败时靠它。
+        logger.warn(undefined, "App control response failed", { error: String(error) }),
+      bind: async ({ callerSessionId, callId, turnId, trace, signal }) => {
+        // 共享 CLI 会承载多个 workspace，首次连接目录不再代表调用者。
+        // 只按 Host 已登记的 session→workspace 归属路由，随后仍用持久会话事实复核。
+        const callerWorkspace = routeClientMessage(client, { sessionId: callerSessionId });
+        if (!callerWorkspace)
+          throw new SessionControlError(
+            "forbidden",
+            "App caller workspace is not owned by this CLI",
           );
-        },
-        read: (request, signal, trace) => {
-          if (!options?.topicResourceExecutor)
-            throw new Error("Topic attachment retrieval is unavailable on this host");
-          return options.topicResourceExecutor({ ...request, ...resourceWorkspace, trace }, signal);
-        },
-        upload: (request, attachment, signal, trace) =>
-          uploadTopicResourceToClient(
-            client,
-            v4ConnectionId,
-            { ...resourceWorkspace, sessionId: request.taskId },
-            attachment,
-            signal,
-            trace,
-          ),
-      };
+        const callerWorkspaceKey = resolveWorkspaceKey(callerWorkspace);
+        const assertCurrent = () => {
+          const active = activeClientsByWorkspaceKey.get(callerWorkspaceKey);
+          if (active?.client !== client || client.isDisposed || signal.aborted)
+            throw new SessionControlError("forbidden", "App caller connection is no longer active");
+        };
+        assertCurrent();
+        const currentWorkspace = activeClientsByWorkspaceKey.get(callerWorkspaceKey)!.workspace;
+        // callerSessionId 来自 CLI 工具运行上下文，但仍须由同一个实际连接的持久事实核对。
+        // 不能信任模型参数或把未知 root 降级为当前路径中的任意会话。
+        const { sessions } = await client.request(
+          quinProtocolMethods.sessionList,
+          { workspace: buildWorkspaceRef(currentWorkspace), sessionIds: [callerSessionId] },
+          quinSessionListResultSchema,
+        );
+        const session = sessions.find((item) => item.sessionId === callerSessionId);
+        if (
+          !session ||
+          isAuxiliarySessionKind(session.sessionKind) ||
+          session.workspace.workspacePath !== currentWorkspace.workspacePath ||
+          resolveWorkspaceKey(session.workspace) !== resolveWorkspaceKey(currentWorkspace)
+        )
+          throw new SessionControlError(
+            "forbidden",
+            "App caller is not a bound product root session",
+          );
+        assertCurrent();
+        return {
+          workspacePath: currentWorkspace.workspacePath,
+          workspaceIdentity: currentWorkspace.workspaceIdentity,
+          remoteSessionId: currentWorkspace.remoteSessionId,
+          callerSessionId,
+          callId,
+          turnId,
+          trace,
+          signal,
+          assertCurrent,
+          sourceServerId: options?.appControlSourceServerId ?? "local",
+          connectionId: appControlConnectionId,
+        } satisfies AppControlBinding;
+      },
     });
     const disposables = [
-      topicResources,
+      {
+        dispose() {
+          for (const bridge of topicResources.values()) bridge.dispose();
+          topicResources.clear();
+        },
+      },
+      appControl,
       client.onNotification((message) => {
+        const routed = routeClientMessage(client, message.params);
+        const data = message.params as {
+          sessionId?: unknown;
+          taskId?: unknown;
+          topic?: unknown;
+          workspace?: unknown;
+        } | null;
+        // 带归属事实却解析不出 workspace 的下行消息一律丢弃，不能借用首次连接目录。
+        if (!routed && (data?.sessionId || data?.taskId || data?.topic || data?.workspace)) return;
+        const workspace = routed ?? initialWorkspace;
         if (message.method === quinProtocolNotifications.providerRuntimeHeadersCancelled) {
           const parsed = quinProviderRuntimeHeadersCancelledSchema.safeParse(message.params);
           if (
@@ -2143,6 +2416,26 @@ export function createQuinAgentService(
           return;
         }
 
+        if (message.method === quinProtocolMethods.sessionLifecycleChanged) {
+          const parsed = sessionLifecycleSnapshotSchema.safeParse(message.params);
+          if (!parsed.success) {
+            logger.warn(undefined, "丢弃无效 Quin Protocol 会话生命周期快照", {
+              issues: parsed.error.issues.map((issue) => ({
+                code: issue.code,
+                message: issue.message,
+                path: issue.path.join("."),
+              })),
+              workspaceKey: resolveWorkspaceKey(workspace),
+            });
+            return;
+          }
+          sessionLifecycleEmitter.fire({
+            workspaceKey: resolveWorkspaceKey(workspace),
+            snapshot: parsed.data,
+          });
+          return;
+        }
+
         if (message.method === "session/event") {
           const parsed = quinSessionEventSchema.safeParse(message.params);
           if (parsed.success) {
@@ -2177,6 +2470,9 @@ export function createQuinAgentService(
           }
           return;
         }
+
+        // 上下文构成变更与模型请求指标：client 自行按方法名路由，不认识的方法返回 false 继续往下。
+        if (contextComposition.handleNotification(workspace, message)) return;
 
         if (message.method === V4_NOTIFICATIONS.conversationActivityFact) {
           const parsed = conversationActivityFactSchema.safeParse(message.params);
@@ -2323,6 +2619,50 @@ export function createQuinAgentService(
         }
       }),
       client.onRequest((request) => {
+        // App 控制反向请求不带 sessionId/workspace 顶层字段；共享 CLI 的路由守卫会误拒它。
+        // 它在 bind 中按调用者 session 单独路由，因此必须先于守卫处理。
+        if (appControl.handle(request)) return;
+        const mcpStatusAuth =
+          lane === "mcp-status" &&
+          request.method === quinProtocolMethods.interactionRequestOfficialMcpAuthHeaders
+            ? quinOfficialMcpAuthHeadersRequestParamsSchema.safeParse(request.params)
+            : undefined;
+        // 设置探测有独立 CLI，不是项目的聊天 owner。只允许已登记的目标使用它，
+        // 不能因存在聊天 runtime 就拒绝，也不能由请求自建归属。
+        const routed = mcpStatusAuth
+          ? mcpStatusAuth.success
+            ? clientWorkspaces.get(client)?.get(resolveWorkspaceKey(mcpStatusAuth.data.workspace))
+            : undefined
+          : routeClientMessage(client, request.params);
+        const data = request.params as {
+          sessionId?: unknown;
+          taskId?: unknown;
+          workspace?: unknown;
+        } | null;
+        if (
+          !routed &&
+          (mcpStatusAuth ||
+            (clientWorkspaces.get(client)?.size ?? 0) > 1 ||
+            data?.sessionId ||
+            data?.taskId ||
+            data?.workspace)
+        ) {
+          if (request.method === quinProtocolMethods.interactionRequestOfficialMcpAuthHeaders) {
+            logger.warn(request.trace?.traceId, "官方 MCP 身份头请求未通过工作区路由", {
+              lane: lane ?? "chat",
+              stage: "workspace-routing",
+              code: -32602,
+              protocolRequestId: request.id,
+              registeredWorkspaceCount: clientWorkspaces.get(client)?.size ?? 0,
+            });
+          }
+          void client.respondError(request.id, {
+            code: -32602,
+            message: "Request workspace is not owned by this CLI",
+          });
+          return;
+        }
+        const workspace = routed ?? initialWorkspace;
         if (request.method === quinProtocolMethods.subagentsReadRuntimeConfig) {
           void (async () => {
             const parsed = quinSubagentsReadRuntimeConfigParamsSchema.safeParse(request.params);
@@ -2379,7 +2719,7 @@ export function createQuinAgentService(
           return;
         }
         if (request.method === quinProtocolMethods.topicResourceRead) {
-          void topicResources
+          void getTopicResources(workspace)
             .read(request.params, request.trace)
             .then((result) => client.respond(request.id, result))
             .catch((error: unknown) =>
@@ -2393,7 +2733,7 @@ export function createQuinAgentService(
         if (request.method === quinProtocolMethods.topicResourceCancel) {
           const parsed = quinTopicResourceCancelParamsSchema.safeParse(request.params);
           void client.respond(request.id, {
-            cancelled: parsed.success && topicResources.cancel(parsed.data),
+            cancelled: parsed.success && getTopicResources(workspace).cancel(parsed.data),
           });
           return;
         }
@@ -3166,7 +3506,11 @@ export function createQuinAgentService(
         });
       }),
       client.onClose(() => {
-        invalidateWorkspaceClient(resolveWorkspaceKey(workspace), client);
+        // 一个物理连接可能承载多个 workspace，关闭时必须逐个失效，不能只清首次目录。
+        for (const key of clientWorkspaces.get(client)?.keys() ?? [])
+          invalidateWorkspaceClient(key, client);
+        clientWorkspaces.delete(client);
+        clientSessions.delete(client);
       }),
     ];
     clientDisposables.set(client, disposables);
@@ -3566,7 +3910,8 @@ export function createQuinAgentService(
   async function getMcpStatusClient(): Promise<QuinProtocolClient> {
     const workspace = { workspacePath: ensurePluginManagementWorkspacePath() };
     const client = await mcpStatusProcessManager.getClient(workspace);
-    wireClient(client, workspace);
+    // 设置探测不是聊天 owner：泳道信息让它的私有反向请求按已登记目标校验归属，而不是按首连目录。
+    wireClient(client, workspace, "mcp-status");
     return client;
   }
 
@@ -3736,11 +4081,61 @@ export function createQuinAgentService(
   }
 
   /**
+   * 协商「受管 worktree cwd」能力：只有 CLI 明确回报 worktreeCwd 才允许发送 cwd / targetCwd。
+   * 旧 CLI 会静默丢弃这两个字段、把会话建在 workspace 目录，所以未声明一律按不支持处理。
+   */
+  async function supportsWorktreeCwdCapability(client: QuinProtocolClient): Promise<boolean> {
+    const cached = worktreeCwdSupport.get(client);
+    if (cached) return cached;
+    const check = client
+      .request(quinProtocolMethods.runtimeCapabilities, {}, quinRuntimeCapabilitiesSchema)
+      .then((capabilities) => capabilities.worktreeCwd === true)
+      // -32601 是旧 CLI 未实现该方法的正常降级；其它错误也只降级，不阻断会话工作。
+      .catch(() => false);
+    worktreeCwdSupport.set(client, check);
+    return check;
+  }
+
+  /**
+   * 协商「扩展进程输入来源」能力：只有 CLI 明确回报 extensionInputSource 才允许扩展向会话注入输入。
+   * 旧 CLI 不认这个来源，未声明一律按不支持处理（与 worktreeCwd 同一失败方向）。
+   */
+  async function supportsExtensionInputSourceCapability(
+    client: QuinProtocolClient,
+  ): Promise<boolean> {
+    const cached = extensionInputSourceSupport.get(client);
+    if (cached) return cached;
+    const check = client
+      .request(quinProtocolMethods.runtimeCapabilities, {}, quinRuntimeCapabilitiesSchema)
+      .then((capabilities) => capabilities.extensionInputSource === true)
+      // -32601 是旧 CLI 未实现该方法的正常降级；其它错误也只降级，不阻断会话工作。
+      .catch(() => false);
+    extensionInputSourceSupport.set(client, check);
+    return check;
+  }
+
+  /**
+   * 协商「插件安装卡片」能力：只有 CLI 明确回报 pluginDiscoveryUi，才允许在订阅参数和
+   * 交互回执信封上带这个键。旧 CLI 的参数/信封 schema 是严格的，未声明一律按不支持处理
+   * （与 worktreeCwd 同一失败方向）。结果按 client 缓存，每进程只问一次。
+   */
+  async function supportsPluginDiscoveryUiCapability(client: QuinProtocolClient): Promise<boolean> {
+    const cached = pluginDiscoveryUiSupport.get(client);
+    if (cached) return cached;
+    const check = client
+      .request(quinProtocolMethods.runtimeCapabilities, {}, quinRuntimeCapabilitiesSchema)
+      .then((capabilities) => capabilities.pluginDiscoveryUi === true)
+      // -32601 是旧 CLI 未实现该方法的正常降级；其它错误也只降级，不阻断会话工作。
+      .catch(() => false);
+    pluginDiscoveryUiSupport.set(client, check);
+    return check;
+  }
+
+  /**
    * 协商「目录来源」能力：只有 CLI 明确回报 sessionDirectorySource 才允许沿持久化父链回溯，
    * 否则（旧 CLI / 请求失败）一律按 sessionId 直查。结果按 client 缓存，每进程只问一次。
    * 协商本身是尽力而为：失败方向是 fail-closed（退回旧合同），不得阻断会话工作。
-   */
-  async function supportsSessionDirectorySource(client: QuinProtocolClient): Promise<boolean> {
+   */  async function supportsSessionDirectorySource(client: QuinProtocolClient): Promise<boolean> {
     const cached = sessionDirectorySourceSupport.get(client);
     if (cached !== undefined) return cached;
     let supported = false;
@@ -3833,6 +4228,9 @@ export function createQuinAgentService(
     params: QuinAgentConversationCommandParams,
   ): Promise<CommandEnvelope> {
     const envelope = params.envelope;
+    // cwd / worktreeCreation / targetCwd 只允许 Host 的 worktree 服务设置：
+    // 渲染进程与手机经 RPC 传来的 JSON 无法携带 Symbol 键，因此不能伪造。
+    if (!isHostWorktreeCommand(params)) assertNoHostOnlyWorktreeFields(envelope);
     if (envelope.type === "createSession") {
       // 归属只由 Host 落地：带 projectId 创建必须先由 Host 预留身份与归属，
       // 未装配项目仓储时显式拒绝，不能静默创建成无归属任务。
@@ -3904,7 +4302,8 @@ export function createQuinAgentService(
     return envelope;
   }
 
-  return {
+  // 先落到具名变量再交出：敏感设置读取要按「返回给调用方的那个对象」登记侧表（见下方 WeakMap）。
+  const service: IQuinAgentService & { disposeAllAndWait(): Promise<void> } = {
     async prepareStorage(params) {
       const client = await processManager.getClient(params);
       wireClient(client, params);
@@ -3974,6 +4373,7 @@ export function createQuinAgentService(
       const normalizedPreferences: QuinAgentAppRuntimePreferences = {
         ...preferences,
         modelIoFullRetentionEnabled: preferences.modelIoFullRetentionEnabled === true,
+        pluginAutoRecommendationEnabled: preferences.pluginAutoRecommendationEnabled === true,
       };
       latestAppRuntimePreferences = normalizedPreferences;
       const activeClients = [...activeClientsByWorkspaceKey.values()];
@@ -4475,9 +4875,28 @@ export function createQuinAgentService(
       );
     },
 
+    async setWorkspaceMcpTrust(params: QuinAgentSetWorkspaceMcpTrustParams) {
+      // 与 hooks 授权同层：Settings 的信任决定不创建隐藏 session，也不需要
+      // provider/model 就绪；Agent 侧会在文件锁内重读声明并比对摘要。
+      const client = await getReadOnlyClient(params);
+      return client.request(
+        quinProtocolMethods.workspaceMcpTrustSet,
+        {
+          workspace: buildWorkspaceRef(params),
+          serverName: params.serverName,
+          declarationDigest: params.declarationDigest,
+          trusted: params.trusted,
+        },
+        quinWorkspaceMcpTrustSetResultSchema,
+      );
+    },
+
     async listMcpServerStatuses(params: QuinAgentListMcpServerStatusesParams) {
       const requestMcpList = async (options?: { omitMcpServers?: boolean; omitMode?: boolean }) => {
         const client = await getMcpStatusClient();
+        // 管理目录只是进程载体；先登记本次实际探测目标，反向授权才能精确校验归属。
+        // 放在重试闭包内，兼容重试和进程重建都不会遗漏登记。
+        rememberClientTarget(client, params);
         return client.request(
           quinProtocolMethods.mcpList,
           {
@@ -5653,6 +6072,38 @@ export function createQuinAgentService(
       return result.closed ?? true;
     },
 
+    async supportsWorktreeCwd(target) {
+      const client = await getClient(target);
+      return await supportsWorktreeCwdCapability(client);
+    },
+
+    async supportsExtensionInputSource(target) {
+      const client = await getClient(target);
+      return await supportsExtensionInputSourceCapability(client);
+    },
+
+    async releaseSessionsUnderDirectory(params) {
+      // 绝不为卸载拉起 CLI：没有已登记进程时就没有驻留会话。
+      const client = processManager.getExistingClient(params);
+      if (!client) return { released: [], busy: [] };
+      return await client.request(
+        quinProtocolMethods.sessionReleaseUnderDirectory,
+        { directory: params.directory },
+        quinSessionReleaseUnderDirectoryResultSchema,
+      );
+    },
+
+    async queryCommandResult(params) {
+      // 命令结果是 CLI 的事实；进程已退出时以只读方式拉起，读取持久化的命令记录。
+      const client = await getReadOnlyClient(params);
+      const result = await client.request(
+        V4_METHODS.commandsQuery,
+        commandsQueryParamsSchema.parse({ commands: [params.key] }),
+        commandsQueryResultSchema,
+      );
+      return result.results[0]?.result ?? "unknown";
+    },
+
     async setModel(params: QuinAgentSetModelParams) {
       const startedAt = Date.now();
       const client = await getClient(params);
@@ -6107,6 +6558,9 @@ export function createQuinAgentService(
           // 与 connection scope 的 hello 同一份能力集：直连 base service 的宿主内部消费者
           // 也能收到 `workflowRun.*` 增量（是否真收由它自己的 clientHello 决定）。
           workflowRunDeltas: true,
+          // 同理：官方插件发现能力也必须先宣告，客户端才会在 clientHello 里回声明
+          // `pluginDiscoveryUi`（那个 capabilities 是 .strict() 的）。
+          pluginDiscovery: true,
         },
         auth: {},
       };
@@ -6192,6 +6646,12 @@ export function createQuinAgentService(
           // 缺席即 CLI 按旧消费者发整键 patch，并先裁到旧界——重订阅、recovery、手机
           // relay attachment 都走这一条 subscribe，所以这一处写全即可。
           ...(connection.workflowRunDeltas === true ? { workflowRunDeltas: true } : {}),
+          // 安装卡片同一族：只由连接的 clientHello 注入，且执行端必须真的认这个键。
+          // 缺席即 CLI 裁掉 `pluginInstall` 交互——重订阅、recovery、手机 relay attachment
+          // 都走这一条 subscribe，所以这一处写全即可。
+          ...(connection.pluginDiscoveryUi && (await supportsPluginDiscoveryUiCapability(client))
+            ? { pluginDiscoveryUi: true }
+            : {}),
           // Bug 根因：冷订阅过去只传 sessionId，CLI 只能从历史 session.path 反推
           // workspace 身份；该路径已可能被 path.resolve 改写。当前 attachment 才是权威来源。
           workspace: buildWorkspaceRef(params),
@@ -6276,6 +6736,38 @@ export function createQuinAgentService(
         const { ttft: _ttft, ...withoutTtft } = envelope;
         envelope = withoutTtft;
       }
+      // 来自 UI 的同名字段永远不是授权：先剥掉下游带来的不可信值，再按本连接握手与
+      // 执行端能力重设。旧 CLI 的命令信封 schema 严格，缺席比发送 false 安全。
+      const {
+        pluginDiscoveryUi: _untrustedPluginDiscoveryUi,
+        ...envelopeWithoutPluginDiscoveryUi
+      } = envelope;
+      envelope = envelopeWithoutPluginDiscoveryUi;
+      if (
+        envelope.type === "createSession" &&
+        envelope.payload &&
+        typeof envelope.payload === "object"
+      ) {
+        // createSession 的插件发现工具面 flag 只能由 host 在信封处按灰度注入，
+        // 下游 payload 里带的同名字段一律剥离。
+        const { pluginDiscoveryToolEnabled: _untrustedToolFlag, ...payload } =
+          envelope.payload as Record<string, unknown>;
+        envelope = { ...envelope, payload };
+      }
+      if (
+        readTrustedQuinAgentV4Connection(params)?.pluginDiscoveryUi === true &&
+        (await supportsPluginDiscoveryUiCapability(client))
+      ) {
+        // 偏好控制下一次输入的工具面；已展示的确认卡片仍可完成或跳过，避免关开关后卡住旧轮。
+        // resolveInteraction 必须无条件带位：缺席时 CLI 按旧消费者处理，会丢掉安装动作，
+        // 用户点「安装」表现为无响应。
+        if (
+          latestAppRuntimePreferences?.pluginAutoRecommendationEnabled === true ||
+          envelope.type === "resolveInteraction"
+        ) {
+          envelope = { ...envelope, pluginDiscoveryUi: true };
+        }
+      }
       if (envelope.type === "sendText" && envelope.sessionId) {
         const sessionId = envelope.sessionId;
         const payload = {
@@ -6303,6 +6795,11 @@ export function createQuinAgentService(
           };
         }
       }
+      if (envelope.type === "createSession") {
+        const payload = commandPayloadSchemas.createSession.parse(envelope.payload);
+        // 首发即登记 session → workspace 归属，后续同一 CLI 的反向请求才能精确路由。
+        if (payload.sessionId) rememberClientTarget(client, params, payload.sessionId);
+      }
       const ack: CommandAck = await client.request(V4_METHODS.command, envelope, commandAckSchema);
       // Prompt command 在 committed TurnStarted 或 committed WorkspaceHookReviewRequested
       // 任一 authority 到达后即返回；人工审核不能占用 Host RPC，因此继续使用统一默认
@@ -6322,6 +6819,41 @@ export function createQuinAgentService(
       });
       const client = await getReadOnlyClient(params);
       return client.request(V4_METHODS.commandsQuery, query, commandsQueryResultSchema);
+    },
+
+    async previewSessionDeletion(params: QuinAgentSessionTarget) {
+      const client = await getClient(params);
+      return await client.request(
+        V4_METHODS.sessionDeletionPreview,
+        {
+          sessionId: params.sessionId,
+          workspace: {
+            workspacePath: params.workspacePath,
+            ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
+          },
+        },
+        v4SessionDeletionPreviewSchema,
+      );
+    },
+
+    async executeSessionDeletion(
+      params: QuinAgentSessionTarget & { revision: string; operationId: string },
+    ) {
+      const client = await getClient(params);
+      const request = v4SessionDeletionExecuteParamsSchema.parse({
+        sessionId: params.sessionId,
+        workspace: {
+          workspacePath: params.workspacePath,
+          ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
+        },
+        revision: params.revision,
+        operationId: params.operationId,
+      });
+      return await client.request(
+        V4_METHODS.sessionDeletionExecute,
+        request,
+        v4SessionDeletionResultSchema,
+      );
     },
 
     async attachmentBeginV4(params: QuinAgentAttachmentBeginParams) {
@@ -6505,6 +7037,29 @@ export function createQuinAgentService(
       );
     },
 
+    // 输入预测：只读 query；绝不为它拉起运行时（existing-only）。开关关闭、无运行时、
+    // 旧 CLI 不认识方法、模型失败都降级为空结果——ghost hint 是可有可无的建议。
+    async conversationInputPredictionV4(params: QuinAgentConversationInputPredictionParams) {
+      if (!isRemoteInputPredictionEnabled()) {
+        return emptyInputPredictionResult("unavailable", params.requestId);
+      }
+      try {
+        const client = await getReadOnlyClient(params, "existing-only");
+        return await client.request(
+          V4_METHODS.conversationInputPrediction,
+          {
+            sessionId: params.sessionId,
+            revision: params.revision,
+            ...(params.draft !== undefined ? { draft: params.draft } : {}),
+            ...(params.requestId !== undefined ? { requestId: params.requestId } : {}),
+          },
+          v4ConversationInputPredictionResultSchema,
+        );
+      } catch {
+        return emptyInputPredictionResult("unavailable", params.requestId);
+      }
+    },
+
     // workflow run 事件日志：同样是只读 query，沿现有 workspace attachment 透传。
     // 分页发生在存储层（JournalStorePort.listEvents 带 afterSequence/limit），这里不切片；
     // 在 RPC 层切等于每翻一页把整条 journal 读进内存。
@@ -6678,8 +7233,34 @@ export function createQuinAgentService(
       return getConversationFrameEmitter(params).event;
     },
 
+    onDynamicSessionLifecycle(params: QuinAgentWorkspaceTarget) {
+      const workspaceKey = resolveWorkspaceKey(params);
+      return (listener: (snapshot: SessionLifecycleSnapshot) => void) =>
+        sessionLifecycleEmitter.event((event) => {
+          if (event.workspaceKey === workspaceKey) listener(event.snapshot);
+        });
+    },
+
     onDynamicConversationActivityFact(params: QuinAgentWorkspaceTarget) {
       return getConversationActivityFactEmitter(params).event;
+    },
+
+    async getContextComposition(params: QuinAgentContextCompositionParams) {
+      return await contextComposition.getContextComposition(params);
+    },
+
+    onDynamicContextCompositionChanged(params: QuinAgentWorkspaceTarget) {
+      return contextComposition.onDidChange(params);
+    },
+
+    onDynamicModelRequestMetrics(params: QuinAgentWorkspaceTarget) {
+      return contextComposition.onModelRequestMetrics(params);
+    },
+
+    getPluginMentionItems(
+      params: QuinAgentPluginMentionItemsParams,
+    ): Promise<QuinAgentPluginMentionItemsResult> {
+      return pluginHostQueries.getPluginMentionItems(params);
     },
 
     onDynamicCuaPermissionObservation() {
@@ -6807,6 +7388,10 @@ export function createQuinAgentService(
       return processManager.onRuntimeLifecycle(listener);
     },
 
+    onAgentRuntimeExited(listener: (event: QuinAgentRuntimeExitedEvent) => void) {
+      return processManager.onRuntimeExited(listener);
+    },
+
     async disposeWorkspace(params): Promise<void> {
       const workspaceKey = resolveWorkspaceKey(params);
       // 释放不仅要终止当前进程，还要让已排队的 provider-ready continuation 失效；
@@ -6848,4 +7433,27 @@ export function createQuinAgentService(
       disposeLocalState();
     },
   };
+
+  // 敏感设置读取不挂在 service 对象上：service 会整体登记进 ServiceCollection 并经 RPC 暴露，
+  // ProxyChannel 按属性名分派，所以只放进侧表，由 Window Host 进程内取用。
+  inProcessPluginUserOptionsReaders.set(service, {
+    readPluginUserOptions: (params) => pluginHostQueries.readPluginUserOptions(params),
+  });
+  return service;
+}
+
+/**
+ * Window Host 进程内的插件 user 层设置读取（含敏感值），键是 createQuinAgentService 返回的对象。
+ * WeakMap 条目不是任何对象的属性，RPC 的 ProxyChannel 无法按名字触达。
+ */
+const inProcessPluginUserOptionsReaders = new WeakMap<
+  IQuinAgentService,
+  PluginUserOptionsReader
+>();
+
+/** 只由 node.ts 的 Local Host 装配调用；远端或测试替身的 agent 服务没有条目，返回 undefined。 */
+export function getInProcessPluginUserOptionsReader(
+  service: IQuinAgentService,
+): PluginUserOptionsReader | undefined {
+  return inProcessPluginUserOptionsReaders.get(service);
 }

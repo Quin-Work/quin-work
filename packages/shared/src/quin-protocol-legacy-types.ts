@@ -343,6 +343,7 @@ export const quinTimelinePartSchema = partBaseSchema
       "goal_verification",
       "session_fork",
       "model_change",
+      "worktree_creation",
     ]),
     display: z.enum(["separator", "worklog"]),
     status: z.string().optional(),
@@ -381,6 +382,16 @@ export const quinTimelinePartSchema = partBaseSchema
       .extend({
         label: nonEmptyString,
       })
+      .optional(),
+    // timelineType = worktree_creation：受管 worktree 的创建结果。
+    worktreeCreation: z
+      .object({
+        path: nonEmptyString,
+        sha: nonEmptyString,
+        ref: z.string().nullable(),
+        output: z.string(),
+      })
+      .strict()
       .optional(),
   })
   .strict();

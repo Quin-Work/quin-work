@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { homedir, platform, userInfo } from "node:os";
+import type { CredentialCipher } from "@quin/shared/credential-security";
 import { createOsKeychain, type OsKeychain } from "./os-keychain.js";
 
 const ENCRYPTED_VALUE_PREFIX = "enc:v1:";
@@ -10,9 +11,18 @@ const CREDENTIAL_SECRET_ENV_KEY = "QUIN_CREDENTIAL_SECRET";
 /** 钥匙串里保存的条目名（每个账号一份随机密钥）。 */
 const KEYCHAIN_ACCOUNT = "credential-cipher-key";
 
-export interface QuinCredentialCipher {
+/**
+ * CLI 侧的凭据加解密。
+ *
+ * 与共享契约 {@link CredentialCipher} 收口（§7.3「CLI cipher 收口」）：形状对齐后，
+ * 同一份调用方代码既能用本实现（同步），也能用桌面侧经桥的异步实现；`enc:v1` 格式与
+ * 「当前密钥 → 可推导密钥」的双密钥回退保持不变，升级后旧密文照常可读。
+ */
+export interface QuinCredentialCipher extends CredentialCipher {
   decrypt(value: string): string;
   encrypt(value: string): string;
+  /** 非 `enc:v1`（含明文）需要在下次保存时重新加密；与共享桥的判定同一口径。 */
+  needsMigration(value: string): boolean;
   /**
    * 密钥从哪来（FR-6.13）。调用方据此**如实告知用户**：
    * - `os-keychain`：密钥由系统钥匙串保管（推荐）；
@@ -100,6 +110,10 @@ export function createQuinCredentialCipher(
         ".",
         encrypted.toString("base64url"),
       ].join("");
+    },
+
+    needsMigration(value: string): boolean {
+      return !isEncryptedQuinCredentialValue(value);
     },
 
     keySource: resolved.source,

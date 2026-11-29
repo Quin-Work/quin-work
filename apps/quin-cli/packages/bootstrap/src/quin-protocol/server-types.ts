@@ -33,6 +33,7 @@ import {
 import type { QuinApp, QuinAppOptions } from "../app/types.js";
 import type { V4InteractionRegistry } from "../quin-protocol-v4/interaction-registry.js";
 import type { ConversationV4Gateway } from "../quin-protocol-v4/v4-gateway.js";
+import type { WorkspaceMcpTrustContract } from "../workspace-mcp-trust/contract.js";
 import type { SessionResidentPool, SessionResidentPoolOptions } from "./session-resident-pool.js";
 import type { DynamicWorkflowMode } from "@quin/shared";
 import type { AppToolSearchMode } from "@quin/shared";
@@ -60,9 +61,21 @@ export interface QuinProtocolAgentDependencies {
   /** 兼容旧测试/嵌入调用；新代码应通过 sessionResidentPoolOptions 设置 low-water。 */
   sessionResidentTargetCount?: number;
   sessionStore?: SessionStorePort;
+  /** 会话数据文件（artifact / 执行日志 / model-io）：归档会话永久删除时清盘用。 */
+  sessionDataFiles?: import("@quin/adapters/storage").SessionDataFilesPort;
   version?: string;
   /** 受信 Host 管理的 Hook policy；workspace/project 配置不得覆盖。 */
   workspaceHookPolicyProvider?: WorkspaceHookPolicyProvider;
+  /**
+   * 工作区 MCP 信任 authority 工厂：`mcp/list` 用它判定哪些工作区声明仍待确认。
+   *
+   * 缺省按进程环境解析真实用户存储（`~/.quin/security/workspace-mcp-trust-v1.json`）；
+   * 测试注入临时存储，避免授权记录落进真实用户目录。
+   */
+  workspaceMcpTrustFactory?: (input: {
+    workingDirectory: string;
+    workspaceIdentity?: string;
+  }) => WorkspaceMcpTrustContract;
   /** 把 Host 账号状态形成的第三层 Config Overlay 同步给进程 Registry。 */
   syncAccountProviderConfig?: (snapshot: AccountProviderConfigSnapshot) => Promise<boolean>;
   /** 连接测试前主动重读当前进程的 Config Source 并等待 Registry 发布。 */
@@ -150,6 +163,11 @@ export interface QuinProtocolAgentServerContext {
    * 只影响预检与列表的归属判定，不改写任何持久事实。
    */
   sessionDirectorySourceEnabled?: boolean;
+  /**
+   * Host 已协商「会话 cwd 与 workspace 不同」（worktreeCwd）。未协商时 CLI 不回报该能力，
+   * `createSession.cwd` / `forkAssistant.targetCwd` 仍会被 schema 接受，但 Host 不会发送。
+   */
+  worktreeCwdEnabled?: boolean;
   logger?: Logger;
   appRuntimePreferences: {
     askUserQuestionAutoResolutionEnabled: boolean;
@@ -180,6 +198,11 @@ export interface QuinProtocolAgentServerContext {
   sessionResidentPool?: SessionResidentPool;
   /** 会话运行实例生命周期（懒建，见 session-residency 的 getSessionLifecycle）。 */
   sessionLifecycle?: import("../session-lifecycle/index.js").SessionLifecycleController;
+  /**
+   * context 组成修订号的唯一 owner（context-composition/tracker.ts），首次使用时创建。
+   * 挂在 context 上而不是 session record 上：runtime 重建（冷恢复）不能让修订号回退。
+   */
+  contextCompositionTracker?: import("./context-composition/tracker.js").ContextCompositionRevisionTracker;
   /** 创建中已占用的 sessionId；并发 create 不能物化同一个 runtime。 */
   sessionCreationIds?: Set<string>;
   sessions: Map<string, QuinProtocolSessionRecord>;

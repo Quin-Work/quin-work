@@ -16,6 +16,11 @@ import {
   toolContributor,
   type ContextUsageCategoryBreakdown,
 } from "../helpers/context-usage-breakdown.js";
+import {
+  classifyContextComposition,
+  collectContextCompositionItems,
+  type ContextCompositionBreakdown,
+} from "../context-composition/index.js";
 import { compactContextUsageSnapshot } from "./context-usage-log-compact.js";
 import type {
   ActiveTurnSteeringState,
@@ -31,6 +36,17 @@ import type {
 import type { AgentRuntimeInternal } from "../internal.js";
 
 type ContextUsageBreakdownSource = ContextUsageCategory["source"];
+
+/**
+ * buildContextUsageSnapshot 的结果：调试字段保持松散，细类别分解是带类型的。
+ *
+ * Quin 差异：圆环的 7 个粗类别仍沿用本文件原有的算法（categories / categoryBreakdown），
+ * 与上游「由细类别投影」的口径不同；`composition` 是 v4 查询（getContextComposition）用的
+ * 11 个细类别分解，两者并列而不互相改写，避免改变既有圆环数值。
+ */
+export type ContextUsageSnapshot = Record<string, unknown> & {
+  composition: ContextCompositionBreakdown;
+};
 
 const CONTEXT_USAGE_BREAKDOWN_SOURCES = new Set<ContextUsageBreakdownSource>([
   "system_prompt",
@@ -119,7 +135,7 @@ export function buildModelMessageTailDiagnostics(
 export function buildContextUsageSnapshot(
   this: AgentRuntimeInternal,
   options: RunModelTextRequestOptions,
-): Record<string, unknown> {
+): ContextUsageSnapshot {
   const contextSections = this.latestContextBuildResult?.sections ?? [];
   const systemPromptSections = contextSections.map((section) => ({
     name: section.name,
@@ -240,6 +256,15 @@ export function buildContextUsageSnapshot(
     model: `${options.model.providerId}/${options.model.modelId}`,
     categories: categoriesWithPercent,
     categoryBreakdown,
+    // v4 查询（getContextComposition）的唯一数据源：11 个细类别，由分类纯函数产出。
+    composition: classifyContextComposition({
+      sections: contextSections,
+      messages: options.messages,
+      originEntries: options.originEntries,
+      sourceEntries: options.sourceEntries,
+      tools: options.tools,
+      ...collectContextCompositionItems(this),
+    }),
     systemPromptSections,
     systemTools,
     mcpTools,

@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import { isHighspeedProviderId, resolveExecutionState, type ExecutionState } from "@quin/shared";
 import { buildExecutionStateEntry, readRuntimeExecutionState } from "../execution-state.js";
 import {
+  buildForkedPromptSnapshotEntry,
+  copyPromptSnapshotToFork,
+} from "../helpers/prompt-snapshot.js";
+import {
   createModelId,
   createModelProviderId,
   type CreateSessionInput,
@@ -53,6 +57,7 @@ import type {
   ConversationBeforeInputForkOptions,
   SelectionSideChatCreateOptions,
   StableConversationForkTarget,
+  StableConversationForkTargetCwd,
   WorkspaceForkResult,
 } from "../types.js";
 import { cloneModelSelection } from "../model-selection.js";
@@ -160,18 +165,20 @@ function buildForkedSessionInput(
   parentSession: SessionInfo,
   forkedSessionId: SessionId,
   kind: "fork" | "selection_side_chat" = "fork",
+  targetCwd?: StableConversationForkTargetCwd,
 ): CreateSessionInput {
   const now = Date.now();
   return {
     id: forkedSessionId,
-    projectID: parentSession.projectID,
+    // worktree fork：cwd 与 projectID 都换成目标目录派生值；workspaceID 沿用父会话。
+    projectID: targetCwd ? targetCwd.projectID : parentSession.projectID,
     workspaceID: parentSession.workspaceID,
     parentID: runtime.sessionId,
     traceID: runtime.rootTraceContext.traceId,
     taskType: kind,
     slug: `${slugify(parentSession.slug)}-${kind}-${now.toString(36)}`.slice(0, 120),
-    directory: parentSession.directory,
-    path: parentSession.path,
+    directory: targetCwd?.directory ?? parentSession.directory,
+    path: targetCwd?.directory ?? parentSession.path,
     title:
       kind === "selection_side_chat" ? "Selection side chat" : `Fork of ${parentSession.title}`,
     titleSource: "generated",
@@ -393,6 +400,8 @@ export function buildAtomicForkNotice(
     executionState?: ExecutionState;
     sourceCommandId: string;
     targetMessageId: MessageId;
+    /** 显式 forkAssistant 到受管 worktree 时，把创建事实追加在分支提示之后。 */
+    targetCwd?: StableConversationForkTargetCwd;
   },
 ): MessageWithParts[] {
   const created = Date.now();
@@ -417,6 +426,7 @@ export function buildAtomicForkNotice(
   };
   const runtimeSelection = runtime.getSessionModelSelection();
   const modelSelection = options.modelSelection ?? runtimeSelection;
+  const worktreeCreation = options.targetCwd?.worktreeCreation;
   return [
     {
       info: {
@@ -501,6 +511,23 @@ export function buildAtomicForkNotice(
           restoredFileCount: 0,
           time: { start: created, end: created },
         },
+        ...(worktreeCreation
+          ? [
+              {
+                id: createPartId(`${String(noticePartId)}_worktree`),
+                sessionID: options.identities.childSessionId,
+                messageID: noticeId,
+                type: "timeline" as const,
+                timelineType: "worktree_creation" as const,
+                display: "worklog" as const,
+                status: "completed" as const,
+                anchorMessageId,
+                anchorTurnId: noticeTurnId,
+                worktreeCreation: { ...worktreeCreation },
+                time: { start: created, end: created },
+              },
+            ]
+          : []),
       ],
     },
   ];
@@ -595,6 +622,8 @@ async function commitAtomicConversationFork(
     sourceCommandId: string;
     targetMessageId: MessageId;
     target?: StableConversationForkTarget;
+    /** 只服务显式 forkAssistant；缺省时子会话沿用父会话的 cwd。 */
+    targetCwd?: StableConversationForkTargetCwd;
     traceContext: TraceContext;
     kind?: "fork" | "selection_side_chat";
   },
@@ -704,6 +733,7 @@ async function commitAtomicConversationFork(
   });
   const clonedEntries = entries.map((entry) => cloneVerifierEntryForAtomicFork(entry, identities));
   const modelSelectionEntry = buildModelSelectionEntry(childSessionId, modelSelection);
+  const forkedPromptSnapshotEntry = buildForkedPromptSnapshotEntry(runtime, childSessionId);
   if (kind === "selection_side_chat") {
     copiedMessages.push(buildSelectionSideChatBoundary(runtime, childSessionId, modelSelection));
   } else {
@@ -714,6 +744,7 @@ async function commitAtomicConversationFork(
         executionState,
         sourceCommandId: options.sourceCommandId,
         targetMessageId: options.targetMessageId,
+        ...(options.targetCwd?.worktreeCreation ? { targetCwd: options.targetCwd } : {}),
       }),
     );
   }
@@ -745,7 +776,13 @@ async function commitAtomicConversationFork(
         }
       : undefined;
   const committedChild = await store.commitForkBundle({
-    child: buildForkedSessionInput(runtime, options.parentSession, childSessionId, kind),
+    child: buildForkedSessionInput(
+      runtime,
+      options.parentSession,
+      childSessionId,
+      kind,
+      options.targetCwd,
+    ),
     messages: copiedMessages,
     copySources: {
       messages: Object.fromEntries(
@@ -762,6 +799,9 @@ async function commitAtomicConversationFork(
       ...clonedEntries.map((item) => item.entry),
       modelSelectionEntry,
       buildExecutionStateEntry(childSessionId, executionState),
+      // 父会话当前的 prompt 快照随 child bundle 同事务写入；缺席（无快照）时不写，
+      // child 的第一个请求会自己记录。
+      ...(forkedPromptSnapshotEntry ? [forkedPromptSnapshotEntry] : []),
     ],
     ...(goal ? { goal } : {}),
     ...(options.initialInput ? { initialInput: options.initialInput } : {}),
@@ -864,6 +904,8 @@ export async function createForkedSession(
     parentSession: SessionInfo;
     forkedSessionId?: SessionId;
     stableForkMetadata?: StableConversationForkChildMetadata;
+    /** 复制 prompt 快照的写入归因；缺省用 runtime 的根 trace。 */
+    traceContext?: TraceContext;
   },
 ): Promise<SessionId> {
   if (!runtime.sessionStore) {
@@ -897,6 +939,14 @@ export async function createForkedSession(
 
   await runtime.sessionStore.saveSessionEntry?.(
     buildExecutionStateEntry(forkedSessionId, readRuntimeExecutionState(runtime)),
+  );
+  // 修复原因：legacy fork（session/fork、/fork、/rewind fork）原来只建 child、不复制 prompt 快照，
+  // child 第一个请求按当前代码重新渲染并记录 system；父会话的快照来自旧版本时，child 用不上父会话的
+  // 前缀缓存。与原子 fork 一样复制父会话当前的快照（三条 legacy 路径都经过这里建 child）。
+  await copyPromptSnapshotToFork(
+    runtime,
+    forkedSessionId,
+    options.traceContext ?? runtime.rootTraceContext,
   );
   return forkedSessionId;
 }
@@ -964,6 +1014,7 @@ export async function forkConversationFromMessage(
   const forkedSessionId = await createForkedSession(this, {
     forkedSessionId: options.forkedSessionId,
     parentSession,
+    traceContext: options.traceContext,
   });
   const { copiedMessageCount, messageIdMap } = await this.copySessionMessagesForFork({
     forkedSessionId,
@@ -1081,6 +1132,7 @@ export async function forkStableConversationAtMessage(
     revisionAtDecision: options.revisionAtDecision,
     sourceCommandId: options.sourceCommandId,
     target: options.target,
+    ...(options.targetCwd ? { targetCwd: options.targetCwd } : {}),
     targetMessageId: options.target.boundaryMessageId as MessageId,
     traceContext: options.traceContext ?? this.rootTraceContext,
   });

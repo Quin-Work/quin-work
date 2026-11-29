@@ -29,6 +29,12 @@ export {
 
 // Accessor
 export type { IServiceAccessor } from "./accessor.js";
+// 受管 worktree：UI 只经这个类型入口读服务（docs/git/worktree.md §3）。
+export type {
+  IManagedWorktreeService,
+  ManagedWorktreeGroup,
+  StartManagedWorktreeCreationResult,
+} from "./managed-worktree-tasks/contract.js";
 export {
   ConversationShareServiceError,
   createUnsupportedConversationShareService,
@@ -36,6 +42,8 @@ export {
 } from "./conversation-share/conversationShare.js";
 export type {
   ConversationShareSelection,
+  ConversationShareManagedShare,
+  ConversationShareManagedSharePage,
   ConversationSharePublishProgress,
   ConversationShareImportProgress,
   ImportConversationShareInput,
@@ -155,6 +163,8 @@ export type {
   WindowHostControllerMutation,
   WindowHostControllerTaskListItem,
   WindowHostControllerTaskListResult,
+  WindowHostTaskUnreadSignal,
+  WindowHostTasksRemovedSignal,
 } from "./window-controller/windowController.js";
 
 // Quin Work agent service — IQuinAgentService is both a type (interface) and value (descriptor)
@@ -187,6 +197,7 @@ export type {
   QuinAgentInitializeResult,
   QuinAgentStorageStartupSnapshot,
   QuinAgentRuntimeLifecycleEvent,
+  QuinAgentRuntimeExitedEvent,
   QuinAgentRuntimePolicy,
   QuinAgentReadSessionParams,
   QuinAgentRespondProviderRuntimeHeadersParams,
@@ -228,6 +239,8 @@ export type {
   BotBindCodeResult,
   BotCreateBindCodeParams,
   BotListWorkspaceRefsParams,
+  BotRemoteWorkspaceResolution,
+  BotRemoteWorkspaceResolver,
   BotSaveBotParams,
   BotTestResult,
 } from "./bots/bots.js";
@@ -359,6 +372,15 @@ export { isValidCronExpr } from "./session/automationCronValidation.js";
 export { IOffPeakTaskService } from "./session/offPeakTask.js";
 export type { OffPeakUpdateTaskParams } from "./session/offPeakTask.js";
 
+// 手机项目树的实时待处理交互叠加（宿主侧装配用）。
+export {
+  buildPendingInteractionSignature,
+  createWebRemoteProjectTreeActivityBridge,
+  decorateProjectServiceWithTaskActivity,
+  overlayProjectTreeTaskActivity,
+} from "./window-project-directory/webRemoteProjectTreeActivity.js";
+export type { WebRemoteProjectTask } from "./window-project-directory/webRemoteProjectTreeActivity.js";
+
 // Skills service — ISkillsService is both a type (interface) and value (descriptor)
 export { ISkillsService } from "./skills/skills.js";
 export { ISkillSyncService } from "./skill-sync/skillSync.js";
@@ -391,6 +413,13 @@ export type {
 export { IPluginsService } from "./plugins/plugins.js";
 // 设置页插件管理薄服务（UI 平台能力面不再直触 quinAgentService）
 export { IPluginManagementService } from "./plugins/pluginManagement.js";
+// 扩展门面（docs/plugins/extension-host.md §3.5）：贡献表、视图、授权三组服务。
+export {
+  IExtensionGrantsService,
+  IExtensionsService,
+  IExtensionViewsService,
+  type ExtensionsContributionsMessage,
+} from "./extensions/index.js";
 
 // Subagents service — ISubagentsService is both a type (interface) and value (descriptor)
 export { ISubagentsService } from "./subagents/subagents.js";
@@ -607,3 +636,6 @@ export type {
   RemoteProjectCache,
   RemoteProjectDirectory,
 } from "./remote-projects/contract.js";
+
+// 项目数据测量与删除的结果类型（设置 → 项目管理的「同时删除数据」）。
+export type { ProjectDataMeasure, ProjectDataDeleteResult } from "./project/data/contract.js";

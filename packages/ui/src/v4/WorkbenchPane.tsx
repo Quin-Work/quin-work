@@ -42,6 +42,10 @@ import type { PaneWorkspaceBadge } from "@/v4/ConversationHeader.js";
 import type { ConversationDropTargetController } from "@/v4/composer/conversationDropTarget.js";
 import { V4PaneConversationProvider } from "@/v4/V4ConversationContext.js";
 import {
+  RemoteConversationBanner,
+  RemoteConversationDisconnected,
+} from "@/project-sidebar/RemoteConversationDisconnected.js";
+import {
   paneWorkspaceKey,
   V4_PRIMARY_PANE_ID,
   type PaneBinding,
@@ -535,7 +539,27 @@ export function WorkbenchLeafPane({
       onDrop={handleDrop}
       restoredUnvalidated={Boolean((isPrimary ? primaryBinding : binding)?.restoredUnvalidated)}
     >
-      <V4PaneConversationProvider scope={scope}>
+      {/* 显式声明会话身份：远端设备断连时保留这一 pane 的对话内容继续渲染，
+          只把发送/命令入口关闸（见 RemoteConversationAvailability）。 */}
+      <V4PaneConversationProvider
+        scope={scope}
+        sessionId={sessionId}
+        // 冷启动即断连时给占位 + 只读草稿；已挂载后断连走保留渲染 + 顶部横幅。
+        unavailableFallback={
+          <RemoteConversationDisconnected
+            workspacePath={scope.workspacePath}
+            workspaceIdentity={scope.workspaceIdentity}
+            sessionId={sessionId}
+          />
+        }
+        disconnectedBanner={
+          <RemoteConversationBanner
+            workspacePath={scope.workspacePath}
+            workspaceIdentity={scope.workspaceIdentity}
+            sessionId={sessionId}
+          />
+        }
+      >
         {(isPrimary ? primaryBinding : binding)?.restoredUnvalidated && sessionId ? (
           <PaneRestoredGuard
             paneId={paneId}

@@ -40,7 +40,7 @@ function createPluginFacade(options: CreatePluginFacadeOptions): PluginFacade {
   });
 
   return {
-    listPlugins: async (): Promise<PluginLoadOutcome> => listQuinPlugins(commonOptions()),
+    listPlugins: async (): Promise<PluginLoadOutcome> => await listQuinPlugins(commonOptions()),
     setPluginEnabled: async (
       plugin: string,
       enabled: boolean,

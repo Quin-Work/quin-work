@@ -22,6 +22,8 @@ import {
   quinProviderTestModelConnectivityResultSchema,
   quinWorkspaceGenerateTextResultSchema,
   quinWorkspaceCancelGenerateTextResultSchema,
+  quinWorkspaceMcpTrustInspectResultSchema,
+  quinWorkspaceMcpTrustSetResultSchema,
   quinWorkspacePresentationSchema,
   quinWorkspaceUpdateInteractionPreferencesResultSchema,
   type QuinProtocolMessage,
@@ -82,6 +84,7 @@ import {
 } from "../src/quin-protocol/mapper.js";
 import { createWorkspaceQuinApp } from "../src/quin-protocol/workspace-model-runtime.js";
 import { onSessionEvent } from "../src/quin-protocol/server-operations.js";
+import { createWorkspaceMcpTrust } from "../src/workspace-mcp-trust/index.js";
 import type { QuinApp, QuinAppOptions } from "../src/app/types.js";
 import { createFakeApp } from "./helpers/fake-quin-app.js";
 import { createApiKeyProviderConfig } from "./provider-config-fixtures.js";
@@ -1610,23 +1613,33 @@ describe("QuinProtocolAgentServer", () => {
     expect(createRecord?.context.rootTraceId).toBe("trace_from_app");
   });
 
-  it("refreshes MCP list statuses through the protocol process MCP port", async () => {
+  it("keeps project MCP servers pending until trusted through the protocol process MCP port", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-protocol-mcp-list-"));
     const workspacePath = join(root, "workspace");
     const pluginRoot = join(root, "plugin");
+    const userConfigPath = join(root, "home", "config.json");
     const connectedConfigs: Record<string, McpServerConfig>[] = [];
     const mcpPort = createProtocolListMcpPort(connectedConfigs);
+    // 授权记录必须落在临时用户存储：真实用户目录里已有的授权会让同一个用例产生不同结论。
+    const workspaceMcpTrustFactory = ({ workingDirectory }: { workingDirectory: string }) =>
+      createWorkspaceMcpTrust({ env: {}, userConfigPath, workingDirectory });
     const server = new QuinProtocolAgentServer({
       createQuinApp: (options) => createFakeApp(options),
       cwd: workspacePath,
       mcpPort,
       version: "test-version",
+      workspaceMcpTrustFactory,
     });
 
     try {
       await mkdir(join(root, ".git"));
+      await mkdir(join(root, "home"), { recursive: true });
       await mkdir(join(pluginRoot, ".quin-plugin"), { recursive: true });
       await mkdir(workspacePath, { recursive: true });
+      await writeFile(
+        userConfigPath,
+        JSON.stringify({ storage: { dir: join(root, "user-data") } }),
+      );
       await writeFile(
         join(root, "quin.json"),
         JSON.stringify({
@@ -1666,15 +1679,14 @@ describe("QuinProtocolAgentServer", () => {
         },
       });
 
+      // 2026-11-27 用户拍板的产品决策变更：工作区声明默认待确认，
+      // 不再像旧决策那样「project 作用域 MCP 默认 trusted 并自动连接」。
       expect(connectedConfigs).toHaveLength(1);
       expect(connectedConfigs[0]?.["plugin:status-plugin:plugin-live"]).toMatchObject({
         command: "plugin-server",
         type: "stdio",
       });
-      expect(connectedConfigs[0]?.["project-only"]).toMatchObject({
-        command: "project-server",
-        type: "stdio",
-      });
+      expect(connectedConfigs[0]?.["project-only"]).toBeUndefined();
       expect(result).toMatchObject({
         statuses: {
           "plugin:status-plugin:plugin-live": {
@@ -1682,6 +1694,93 @@ describe("QuinProtocolAgentServer", () => {
             toolCount: 3,
             transport: "stdio",
           },
+          "project-only": {
+            status: "untrusted",
+            toolCount: 0,
+            transport: "stdio",
+            // 待信任行必须带审核视图：设置页的「信任 / 拒绝」按钮靠它拿摘要。
+            workspaceTrust: {
+              trusted: false,
+              declarationDigest: expect.any(String) as string,
+              transport: "stdio",
+            },
+          },
+        },
+      });
+
+      // 授权必须走协议入口（设置页按钮调的就是这两个方法）：先 inspect 拿审核视图，
+      // 再用同一摘要 set。设置页没有任何其它途径落盘授权。
+      const inspectResult = quinWorkspaceMcpTrustInspectResultSchema.parse(
+        await requestResult(server, {
+          id: 2,
+          method: quinProtocolMethods.workspaceMcpTrustInspect,
+          params: {
+            workspace: {
+              workspaceKey: workspacePath,
+              workspacePath,
+            },
+          },
+        }),
+      );
+      const review = inspectResult.reviews["project-only"]!;
+      expect(review.trusted).toBe(false);
+
+      // 摘要不符（声明在用户看到之后被改过）必须被拒，不能把批准落到另一份声明上。
+      const staleDecision = quinWorkspaceMcpTrustSetResultSchema.parse(
+        await requestResult(server, {
+          id: 3,
+          method: quinProtocolMethods.workspaceMcpTrustSet,
+          params: {
+            workspace: {
+              workspaceKey: workspacePath,
+              workspacePath,
+            },
+            serverName: "project-only",
+            declarationDigest: "0".repeat(64),
+            trusted: true,
+          },
+        }),
+      );
+      expect(staleDecision).toEqual({
+        accepted: false,
+        reasonCode: "workspace_mcp_declaration_changed",
+      });
+
+      const setResult = quinWorkspaceMcpTrustSetResultSchema.parse(
+        await requestResult(server, {
+          id: 4,
+          method: quinProtocolMethods.workspaceMcpTrustSet,
+          params: {
+            workspace: {
+              workspaceKey: workspacePath,
+              workspacePath,
+            },
+            serverName: "project-only",
+            declarationDigest: review.declarationDigest,
+            trusted: true,
+          },
+        }),
+      );
+      expect(setResult).toEqual({ accepted: true });
+
+      const trustedResult = await requestResult(server, {
+        id: 5,
+        method: quinProtocolMethods.mcpList,
+        params: {
+          workspace: {
+            workspaceKey: workspacePath,
+            workspacePath,
+          },
+        },
+      });
+
+      expect(connectedConfigs).toHaveLength(2);
+      expect(connectedConfigs[1]?.["project-only"]).toMatchObject({
+        command: "project-server",
+        type: "stdio",
+      });
+      expect(trustedResult).toMatchObject({
+        statuses: {
           "project-only": {
             status: "connected",
             toolCount: 3,

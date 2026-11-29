@@ -6203,9 +6203,14 @@ describe("fork / modelChange marker", () => {
       .getSnapshot()
       .rows.window.find((row) => row.rowId === assistantRow.rowId)!;
     expect(lockedRow.actions?.canEdit).toBeUndefined();
-    expect(lockedAssistantRow.actions?.canFork).toBeUndefined();
+    // 行级 canFork 只表达该轮资格；compact 的 session 锁落在 availability.fork。
+    expect(lockedAssistantRow.actions?.canFork).toBe(true);
     expect(lockedAssistantRow.actions?.canRetry).toBeUndefined();
     expect(projection.getSnapshot().availability.sendQueuedNow).toEqual({
+      allowed: false,
+      reasonCode: "compactOperationLock",
+    });
+    expect(projection.getSnapshot().availability.fork).toEqual({
       allowed: false,
       reasonCode: "compactOperationLock",
     });
@@ -6234,7 +6239,7 @@ describe("fork / modelChange marker", () => {
     });
   });
 
-  it("root review：primary/goal continuation/verifier running 时 retry 与 file rewind 同源禁用", () => {
+  it("root review：primary/goal continuation/verifier running 时 retry 行级禁用、file rewind 由 availability 锁定", () => {
     const completedProjection = () => {
       const log = new EventLog();
       log.push(SessionEventType.SessionCreated, { mode: "default", contextWindow: 200_000 });
@@ -6331,7 +6336,12 @@ describe("fork / modelChange marker", () => {
       const lockedHeader = running.rows.window.find((row) => row.rowId === header.rowId)!;
       const lockedAssistant = running.rows.window.find((row) => row.rowId === assistant.rowId)!;
       expect(running.control.activeWorks.some((work) => work.kind === context.kind)).toBe(true);
-      expect(lockedHeader.actions?.canRewindFiles, context.kind).toBeUndefined();
+      // 行级资格只表达“这一轮能否撤销”；active work 的 session 锁落在 availability.rewindFiles。
+      expect(lockedHeader.actions?.canRewindFiles, context.kind).toBe(true);
+      expect(running.availability.rewindFiles, context.kind).toEqual({
+        allowed: false,
+        reasonCode: "fileRewindUnavailable",
+      });
       expect(lockedAssistant.actions?.canRetry, context.kind).toBeUndefined();
       expect(lockedAssistant.actions?.canFork, context.kind).toBe(true);
       expect(projection.resolveRowActionTarget(headerTarget, "applyFileRewind")).toMatchObject({
@@ -7511,7 +7521,12 @@ describe("fork / modelChange marker", () => {
     const lockedHeader = projection
       .getSnapshot()
       .rows.window.find((row) => row.rowId === header!.rowId)!;
-    expect(lockedHeader.actions?.canRewindFiles).toBeUndefined();
+    // compact 的 session 锁只写 availability，行级资格不随锁翻转。
+    expect(lockedHeader.actions?.canRewindFiles).toBe(true);
+    expect(projection.getSnapshot().availability.rewindFiles).toEqual({
+      allowed: false,
+      reasonCode: "compactOperationLock",
+    });
     expect(projection.resolveRowActionTarget(target, "applyFileRewind")).toEqual({
       ok: false,
       status: "rejected",

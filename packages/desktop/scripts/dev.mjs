@@ -14,6 +14,8 @@ const buildReadyMarkers = [
   { name: "main", path: resolve(root, "out/.main-build-ready") },
   { name: "host", path: resolve(root, "out/.host-build-ready") },
   { name: "preload", path: resolve(root, "out/.preload-build-ready") },
+  // 扩展进程（docs/plugins/extension-host.md §12.1）：独立 tsup target，Main 的监管器要等它就绪。
+  { name: "extension-host", path: resolve(root, "out/.extension-host-build-ready") },
 ];
 const waitLogIntervalMs = 3_000;
 const require = createRequire(import.meta.url);

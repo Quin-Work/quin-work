@@ -52,6 +52,7 @@ import {
   workflowScriptFileNote,
   type WorkflowScriptLocation,
 } from "./workflow-script-notes.js";
+import { assertOffPeakExecutionToolDenied } from "./off-peak.js";
 import { analyzeScript } from "./workflow-script-analysis.js";
 import { describeWorkflowScriptPath } from "./workflow-script-path.js";
 import { createWorkflowNeedsSkill, requireDynamicWorkflowSkill } from "./workflow-skill-gate.js";
@@ -84,6 +85,7 @@ export const EXECUTION_UNAVAILABLE_NOTE =
   "NOTE: The workflow was NOT executed — workflow execution is not available in this session, so the script was only typechecked.";
 
 const createWorkflowHandler: ToolHandler = async (input, context) => {
+  assertOffPeakExecutionToolDenied(context, CREATE_WORKFLOW_TOOL_NAME);
   // 走到这里输入已经过 resolveInput 归一化：`script` 一定在场，两条来源在此完全同形。
   // `saved` 只是来龙去脉（run 标签兜底与实参持久化读它），执行一个字节都不读它——因此
   // 一个 hook 若在归一化之后改写 `saved`，是**刻意无效**的，改不了将要跑的东西。

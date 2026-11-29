@@ -3,7 +3,11 @@
 // Core admission 只负责接受输入并建立 session-scoped reservation；本文件不再拥有
 // activeAbortController，也不等待 projection commit。这样 TurnStarted 之后的任意 Core
 // starting/active 状态都会继续挡住同一 session 的第二次 start。
-import { type TurnBackgroundAttribution, type TurnInputIntentMetadata } from "@quin/contracts";
+import {
+  type ModelSelection,
+  type TurnBackgroundAttribution,
+  type TurnInputIntentMetadata,
+} from "@quin/contracts";
 import type { TurnAttachment } from "@quin/core";
 import type { QuinAutomationBotDeliveryTarget } from "@quin/shared";
 import type { SendInputOptions, SendInputResult } from "../../app/types.js";
@@ -48,12 +52,109 @@ export class V4PromptRejectedError extends Error {
   readonly turnStartUncertain = false;
 
   constructor(
-    readonly reasonCode: "restoreWarning" | "activePrompt",
+    readonly reasonCode: "restoreWarning" | "activePrompt" | typeof MODEL_UNAVAILABLE_REASON_CODE,
     message: string,
   ) {
     super(message);
     this.name = "V4PromptRejectedError";
   }
+}
+
+/**
+ * 所有会创建 Turn 的入口共用的模型准入结果码：Selection 不在当前 Worker Provider Registry。
+ * V4 命令以 ACK reasonCode 透出；旧协议以 ProtocolRequestError.data.reasonCode 透出。
+ */
+export const MODEL_UNAVAILABLE_REASON_CODE = "modelUnavailable";
+
+/** 旧协议与 restoreWarning 共用的稳定错误 code；Renderer 按它本地化，不展示 Registry 内部文案。 */
+export const RUNTIME_MODEL_UNAVAILABLE_ERROR_CODE = "QUIN_RUNTIME_MODEL_UNAVAILABLE";
+
+type ModelCatalogRecord = Pick<V4SessionRecordView, "app">;
+
+/**
+ * 读取 Worker 当前 Registry 发布的模型目录；宿主不提供目录时返回 undefined，表示无法判定（放行给 Core）。
+ */
+export function listAvailableModelSelections(
+  record: ModelCatalogRecord,
+): readonly Pick<ModelSelection, "providerId" | "modelId">[] | undefined {
+  if (typeof record.app.listModels !== "function") return undefined;
+  return record.app.listModels().map((model) => model.ref);
+}
+
+export function isModelSelectionAvailable(
+  selection: Pick<ModelSelection, "providerId" | "modelId"> | undefined,
+  availableModels: readonly Pick<ModelSelection, "providerId" | "modelId">[],
+): boolean {
+  return (
+    selection !== undefined &&
+    availableModels.some(
+      (model) => model.providerId === selection.providerId && model.modelId === selection.modelId,
+    )
+  );
+}
+
+/**
+ * 唯一的模型准入判定：Selection 必须存在于当前 Worker Provider Registry。
+ * 返回拒绝文案；可用或无法判定（宿主不提供目录）时返回 undefined。
+ *
+ * 根因：体验套餐到期 / 切换账号后账号 Provider 从 Registry 下架，会话常驻选择仍指向它。
+ * 旧协议各入口依赖一个已退化为空实现的 ensureModelReady 钩子，输入被接纳后才在 Core
+ * 建模阶段抛 Registry 内部文案。所有入口改为共用这一份判定，在接纳前以稳定 reasonCode
+ * 拒绝；这里不自动改写会话模型，重选由用户完成。
+ */
+export function resolveModelUnavailableMessage(
+  record: ModelCatalogRecord,
+  selection: Pick<ModelSelection, "providerId" | "modelId"> | undefined,
+): string | undefined {
+  if (!selection) return undefined;
+  const availableModels = listAvailableModelSelections(record);
+  if (!availableModels || isModelSelectionAvailable(selection, availableModels)) return undefined;
+  return `Provider Registry 中不存在 Model: ${selection.providerId}/${selection.modelId}`;
+}
+
+export interface TurnModelAdmissionInput {
+  selection: Pick<ModelSelection, "providerId" | "modelId"> | undefined;
+  modelExecution?: Pick<
+    NonNullable<SendInputOptions["modelExecution"]>,
+    "selectionScope" | "selectionFallback"
+  >;
+  /** 排队输入的 execution 只在提升边界应用，准入阶段一律按普通 Selection 预检。 */
+  requireQueue?: boolean;
+}
+
+/**
+ * 一次 Turn 的完整模型准入裁决（V4 sendText 与旧协议 session/send 共用）。
+ * 带同 Provider 退回声明的 execution Selection 允许加速模型临时缺失，交给 Core 做创建期退回，
+ * 只有执行模型和退回目标都缺失时才拒绝；其余 Selection 必须在 Registry 中。
+ */
+export function resolveTurnModelAdmissionMessage(
+  record: ModelCatalogRecord,
+  input: TurnModelAdmissionInput,
+): string | undefined {
+  const { selection, modelExecution, requireQueue } = input;
+  const selectionFallback = modelExecution?.selectionFallback;
+  const defersSelectionValidationToCore =
+    modelExecution?.selectionScope === "execution" &&
+    !requireQueue &&
+    selection !== undefined &&
+    selectionFallback !== undefined &&
+    selectionFallback.providerId === selection.providerId;
+  if (!defersSelectionValidationToCore) return resolveModelUnavailableMessage(record, selection);
+  const availableModels = listAvailableModelSelections(record);
+  if (!availableModels) return undefined;
+  const fallbackTarget = selectionFallback?.target;
+  if (
+    isModelSelectionAvailable(selection, availableModels) ||
+    isModelSelectionAvailable(fallbackTarget, availableModels)
+  ) {
+    return undefined;
+  }
+  // 正确门禁是「至少保留一条可创建路径」：只有执行模型和退回目标都缺失时才拒绝。
+  const requestedLabel = selection ? `${selection.providerId}/${selection.modelId}` : "未声明";
+  const fallbackLabel = fallbackTarget
+    ? `${fallbackTarget.providerId}/${fallbackTarget.modelId}`
+    : "未声明";
+  return `Provider Registry 中不存在执行 Model (${requestedLabel}) 或退回目标 Model (${fallbackLabel})`;
 }
 
 /** 旧 queue promotion 兼容谓词：新的 Core admission 不再产生 projection authority 不确定态。 */
@@ -89,9 +190,15 @@ export async function startPromptTurn(
   if (!usesExecutionSelection && record.restoreWarning) {
     throw new V4PromptRejectedError("restoreWarning", record.restoreWarning.message);
   }
-  if (!usesExecutionSelection) {
-    await host.ensureModelReady?.(record);
-  }
+  // 普通 Selection 必须在 ACK 前拒绝，避免后台创建 Model 失败后静默丢输入。
+  // 带声明式退回的 execution Selection 交给 Core 做创建期退回（见准入函数）。
+  // 原先的 ensureModelReady 过渡钩子已由这里的统一准入取代。
+  const unavailable = resolveTurnModelAdmissionMessage(record, {
+    selection: params.intent?.modelSelection,
+    modelExecution: params.modelExecution,
+    requireQueue: params.requireQueue,
+  });
+  if (unavailable) throw new V4PromptRejectedError(MODEL_UNAVAILABLE_REASON_CODE, unavailable);
   if (record.persistence === "deferred") record.persistence = "immediate";
 
   const previousAutomationId = record.activeAutomationId;

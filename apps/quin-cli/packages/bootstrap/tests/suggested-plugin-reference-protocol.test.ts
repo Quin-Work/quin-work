@@ -339,7 +339,10 @@ describe("plugins/resolveSuggestedReference protocol", () => {
         protocolContext(),
         { workspace: WORKSPACE, stableId: STABLE_ID, ...DESKTOP_BOUNDARY },
       );
-      await Promise.resolve();
+      // 发现链异步化后，到达刷新前多了若干微任务跳；等到信号出现为止，别写死跳数。
+      for (let tick = 0; tick < 32 && refreshSignal === undefined; tick += 1) {
+        await Promise.resolve();
+      }
       expect(refreshSignal).toBeInstanceOf(AbortSignal);
 
       vi.advanceTimersByTime(9_999);

@@ -253,4 +253,28 @@ describe("ConversationRowView timeline marker contract", () => {
     );
     view.unmount();
   });
+
+  it("worktree 创建结果渲染成可展开卡片，不是分隔线", () => {
+    const output = "Preparing worktree (detached HEAD)\nHEAD is now at 9e6d2f7\n";
+    const html = renderMarker({
+      rowId: 21,
+      turnId: "turn-worktree",
+      createdAt: 1_700_000_000_000,
+      createdAtSeq: 2,
+      kind: "timelineMarker",
+      marker: {
+        type: "worktreeCreated",
+        path: "/data/.quin/worktrees/3f2a/repo",
+        sha: "9e6d2f72d4",
+        ref: "origin/main",
+        output,
+      },
+    });
+
+    expect(html).toContain('data-testid="worktree-created-marker"');
+    expect(html).toContain("已创建 worktree");
+    // 默认收起：输出只在展开后出现，但按钮已声明可展开。
+    expect(html).not.toContain("HEAD is now at");
+    expect(html).toContain('aria-expanded="false"');
+  });
 });

@@ -3,17 +3,35 @@ version: 1
 # 存量模块先标记为 legacy；新模块或完成迁移的模块设置 managed: true。
 modules:
   # FR-12.12：传输层底座，零外部依赖；被 services/desktop/client 反复引用。
-  # 注意 deep-import 的口径：治理脚本只解析相对路径导入（`@quin/rpc` 这类包名不参与判定），
-  # 所以公开入口约束的是包内与相对导入，不是"所有调用方都会被拦住"。
+  # deep-import 的口径（2026-11 修复后）：治理脚本按 Node/TS 解析顺序把相对路径、`@quin/*`、
+  # `@/`、`#src/*` 一律解析成仓库内真实源文件（scripts/architecture/resolver.mjs），
+  # 所以 `import "@quin/rpc"` 会落到 packages/rpc/src/index.ts，公开入口必须显式登记它。
+  # rpc 有两个同源导出的公开面：index.ts 是包级入口（`@quin/rpc`，带各层架构说明），
+  # contract.ts 是跨模块契约落点（re-export 同一批符号）。两者都不是实现细节，
+  # 全仓 227 处 `@quin/rpc` 包名导入（其中 16 处落在受治理模块）是既定事实：
+  # 登记包级入口比逐处改调用点诚实得多，后者只是散弹式避难。
   - id: rpc
     roots: [packages/rpc/src]
     managed: true
     requires: []
-    publicEntrypoints: [packages/rpc/src/contract.ts]
+    publicEntrypoints:
+      - packages/rpc/src/contract.ts
+      - packages/rpc/src/index.ts
     owner: platform-runtime
   - id: shared
     roots: [packages/shared/src]
     managed: false
+  # 凭据加解密契约与私有通道桥（上游 credential-security）：宿主进程不再自己持有主密钥，
+  # 每次加解密经已建立的私有通道委托给 owner。桥与契约是两个公开面，实现细节不出模块。
+  - id: credential-security
+    roots: [packages/shared/src/credential-security]
+    managed: true
+    requires: [shared]
+    publicEntrypoints:
+      - packages/shared/src/credential-security/module.ts
+      - packages/shared/src/credential-security/contract.ts
+    layers: { adapters: . }
+    owner: authentication
   # 内置浏览器本地 HTML 预览：main 侧对文件目录签名并逐次校验真实路径，
   # 该 partition 的原始 file 协议被无条件封死，避免预览页读任意本机文件。
   - id: browser-local-preview
@@ -161,6 +179,24 @@ modules:
       ui: .
     owner: sharing
 
+  # 受管 worktree 的 renderer 组件与 hook（docs/git/worktree.md §3）。
+  # 服务层类型只经 contract.ts；组件可被 app-shell / project-sidebar 直接引用。
+  - id: managed-worktree-ui
+    roots: [packages/ui/src/managed-worktrees]
+    managed: true
+    requires: [services, shared, ui]
+    publicEntrypoints:
+      - packages/ui/src/managed-worktrees/index.ts
+      - packages/ui/src/managed-worktrees/contract.ts
+      - packages/ui/src/managed-worktrees/ForkDestinationMenu.tsx
+      - packages/ui/src/managed-worktrees/ManagedWorktreeCreationView.tsx
+      - packages/ui/src/managed-worktrees/WorktreeComposerControls.tsx
+      - packages/ui/src/managed-worktrees/WorktreeCreatedMarker.tsx
+    layers:
+      contract: contract.ts
+      ui: .
+    owner: desktop
+
   # 插件 UI（MCP Apps 沙箱）：模块边界见各模块 CONTRACT.md。
   - id: mcp-apps-protocol
     roots: [packages/shared/src/mcp-apps]
@@ -240,7 +276,12 @@ modules:
   - id: plugin-ui
     roots: [packages/ui/src/plugin-ui]
     managed: true
-    requires: [ui, shared, mcp-apps-protocol, plugin-ui-bridge, plugin-sandbox]
+    # services 是**仅类型面**依赖，运行时不引用：`IServiceAccessor`（services 给 UI 的统一服务聚合面）
+    # 与 `IQuinTaskService` / `IQuinAgentService` 的归属都在 services 核心，plugin-ui-bridge 只覆盖
+    # 插件 UI 自己的服务面（bridge / appTools / sampling），拿不到这几个核心类型。
+    # 其余 7 处 `@quin/services` 导入取的是 bridge 类型（也经 services 根 re-export）。
+    # 与 gen-ui / managed-worktree-ui / conversation-share-interaction 等 ui 子模块同一口径。
+    requires: [ui, shared, services, mcp-apps-protocol, plugin-ui-bridge, plugin-sandbox]
     publicEntrypoints:
       [
         packages/ui/src/plugin-ui/index.ts,
@@ -302,6 +343,17 @@ modules:
       ui: .
     layerOrder: [contract, domain, app, ui]
     owner: remote
+  # settings-search：设置项搜索入口与设置行定位（设置页侧栏 → 对话框 → 分区内高亮）。
+  # 只做导航：不持有配置值、不挂载未选中的分区，也不改变设置页原有分区导航。
+  - id: settings-search
+    roots: [packages/ui/src/settings-search]
+    managed: true
+    requires: [ui]
+    publicEntrypoints:
+      - packages/ui/src/settings-search/index.ts
+      - packages/ui/src/settings-search/contract.ts
+    layers: { ui: . }
+    owner: desktop-settings
   # project-workflow：登记既有的 run 保存 / 再次运行入口。实现留在原处
   # （控制器在 workflow-timeline，侧板宿主在 app-shell），本条目只约束依赖方向与公开入口。
   - id: project-workflow
@@ -317,6 +369,70 @@ modules:
       - packages/ui/src/app-shell/WorkflowRunPaneSaveSlots.tsx
     layers: { ui: . }
     owner: workflow
+
+  # 受管 worktree（docs/git/worktree.md）：共享路径规则 → Git 端口 → Host 编排 → UI。
+  # 目录布局与 Hook Trust identity 必须由 Host 与 CLI 共用同一实现，故单独成模块。
+  - id: managed-worktree-shared
+    roots: [packages/shared/src/managed-worktree]
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/shared/src/managed-worktree/index.ts
+      - packages/shared/src/managed-worktree/contract.ts
+    layers: { app: . }
+    owner: desktop
+  - id: managed-worktree-repo
+    roots: [packages/services/src/git/managed-worktree]
+    managed: true
+    requires: [managed-worktree-shared, services, shared]
+    publicEntrypoints:
+      - packages/services/src/git/managed-worktree/index.ts
+      - packages/services/src/git/managed-worktree/contract.ts
+    layers: { adapters: . }
+    owner: desktop
+  - id: managed-worktree-tasks
+    roots: [packages/services/src/managed-worktree-tasks]
+    managed: true
+    requires: [managed-worktree-repo, managed-worktree-shared, rpc, services, shared]
+    publicEntrypoints:
+      - packages/services/src/managed-worktree-tasks/index.ts
+      - packages/services/src/managed-worktree-tasks/contract.ts
+    layers: { app: . }
+    owner: desktop
+
+  # Session 控制（CLI 侧会话管理工具）：端口 / 用例 / 契约三层只依赖 zod，
+  # core 的工具层与 bootstrap 的适配层共用同一份契约，避免协议漂移。
+  - id: session-control
+    roots: [packages/session-control/src]
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/session-control/src/contract.ts
+      - packages/session-control/src/application/cli/index.ts
+      - packages/session-control/src/application/app/index.ts
+      - packages/session-control/src/testing/index.ts
+    layers: { contract: contract, domain: domain, app: application }
+    owner: desktop
+
+  # 插件类型包 @quin-dev/plugin-api（docs/plugins/extension-host.md §17.9）：扩展作者写插件时用的类型包。
+  # 只转出 extension-host-protocol 与 v4 协议（shared）的类型；四个子入口都是公开入口，不含运行时代码。
+  # tsup.config.ts 与 scripts/ 产出仓库外用的 dist 声明。
+  # 注：上游把 module.ts 的 requires 写成 extension-host-protocol；Quin 的 policy 只登记到 shared 粒度，
+  # 故 requires 取 shared（模块内的 module.ts 保留上游的细粒度清单）。
+  - id: plugin-api
+    roots:
+      - packages/plugin-api/src
+      - packages/plugin-api/scripts
+      - packages/plugin-api/tsup.config.ts
+    managed: true
+    requires: [shared]
+    publicEntrypoints:
+      - packages/plugin-api/src/contract.ts
+      - packages/plugin-api/src/manifest.ts
+      - packages/plugin-api/src/sessions.ts
+      - packages/plugin-api/src/protocol-v4.ts
+    layers: { contract: . }
+    owner: plugin
 
 global:
   maxFileLines: 400
@@ -339,3 +455,19 @@ exceptions:
     rule: disable-count
     paths: [packages/desktop/src/renderer/src/plugin-sandbox/genUiTweakRuntime.js]
     reason: Allow the control-character validation regex and the single-file parameter-control runtime.
+  - id: managed-worktree-repo-size
+    rule: max-file-lines
+    paths: [packages/services/src/git/managed-worktree/gitWorktreeRepo.ts]
+    reason: create/remove/prune/list 共用同一 git 命令提供者、错误归一与 bucket 回滚路径；拆文件会把同一调用壳复制三份。
+  - id: managed-worktree-repo-lint
+    rule: disable-count
+    paths: [packages/services/src/git/managed-worktree/gitWorktreeRepo.ts]
+    reason: 同上，行数豁免需要一条 eslint-disable。
+  - id: managed-worktree-service-size
+    rule: max-file-lines
+    paths: [packages/services/src/managed-worktree-tasks/service.ts]
+    reason: worktree 创建/续跑/放弃/删除是同一状态机，创建记录必须只有一个 owner；拆分会让 settle 与回滚出现两套事实。
+  - id: managed-worktree-service-lint
+    rule: disable-count
+    paths: [packages/services/src/managed-worktree-tasks/service.ts]
+    reason: 同上，行数豁免需要一条 eslint-disable。

@@ -8,10 +8,8 @@ import {
 } from "@quin/shared";
 import type { PersonalProviderConfigRepository, ProviderConfigLayerSnapshot } from "@quin/provider";
 import { decodeProviderConfigFile, encodeProviderConfigFile } from "@quin/provider-node";
-import {
-  createCredentialCipherProvider,
-  type CredentialCipherProvider,
-} from "../credential/providers/credentialCipherProvider.js";
+import { createCredentialCipherProvider } from "../credential/providers/credentialCipherProvider.js";
+import type { CredentialCipher } from "@quin/shared/credential-security";
 import type { ISettingService } from "../setting/setting.js";
 
 const CREDENTIAL_FILE_NAME = "credentials.json";
@@ -35,7 +33,8 @@ export interface ProviderProvisioningSourceOptions {
   readonly settingService: ISettingService;
   readonly credentialFilePath: string;
   readonly personalConfigFilePath: string;
-  readonly cipherProvider?: CredentialCipherProvider;
+  /** 与凭据服务同一份实现：桌面 Host 注入委托给 Main 的桥，否则本进程自持密钥。 */
+  readonly cipherProvider?: CredentialCipher;
 }
 
 /** 从 Local Environment 读取可 Provision 的事实；不会读取或导出完整 Registry Snapshot。 */
@@ -106,7 +105,7 @@ export async function readProvisionablePersonalConfig(
 
 async function readProvisioningCredentials(
   credentialFilePath: string,
-  cipherProvider?: CredentialCipherProvider,
+  cipherProvider?: CredentialCipher,
 ): Promise<ProviderProvisioningCredentialEntry[]> {
   let raw: string;
   try {
@@ -131,7 +130,8 @@ async function readProvisioningCredentials(
     if (typeof encrypted !== "string") {
       throw new Error(`Credential allowlist value must be a string: ${key}`);
     }
-    const value = cipher.decrypt(encrypted);
+    // await：委托给 Main 时每次解密都是一次私有通道往返。
+    const value = await cipher.decrypt(encrypted);
     if (!value.trim()) continue;
     entries.push({ scope: "oauth-session", key, value });
   }

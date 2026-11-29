@@ -267,6 +267,26 @@ describe("TaskRealtimeBus", () => {
     expect(logger.warn).toHaveBeenCalled();
   });
 
+  // 回归：Window Host 的 parentPort 同时承载扩展宿主控制面消息，
+  // 那些消息不属于业务回执，不能记成「非法回执」。
+  it("silently skips extension-host control messages", () => {
+    const logger = makeLogger();
+    const hostA = new FakeHostProcess();
+    const bus = new TaskRealtimeBus({ logger });
+
+    bus.registerHost({
+      hostId: "host-a",
+      windowId: 1,
+      child: asUtilityProcess(hostA),
+      workspaceKeys: ["/repo/demo"],
+    });
+
+    hostA.emitMessage({ type: "extension-host/window-ready" });
+    hostA.emitMessage({ type: "extension-host/logs-request", requestId: "req-1" });
+
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
   it("unregisters a host on exit", () => {
     const hostA = new FakeHostProcess();
     const hostB = new FakeHostProcess();

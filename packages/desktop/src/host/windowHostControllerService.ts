@@ -6,7 +6,11 @@ import type {
   WindowHostControllerTaskRow,
   WindowHostTaskAddress,
 } from "@quin/shared/quin-protocol-v4";
-import { matchesTaskListMembershipKind } from "@quin/shared/quin-protocol-v4";
+import {
+  CONTROLLER_TASKS_INDEX_TOPIC,
+  matchesTaskListMembershipKind,
+  windowHostTaskAddressSchema,
+} from "@quin/shared/quin-protocol-v4";
 import type {
   IWindowControllerService,
   IQuinAgentService,
@@ -14,6 +18,8 @@ import type {
   WindowHostControllerFrame,
   WindowHostControllerTaskListItem,
   WindowHostControllerTaskListResult,
+  WindowHostTaskUnreadSignal,
+  WindowHostTasksRemovedSignal,
   QuinTaskListQuery,
   QuinTaskListWorkspaceScope,
 } from "@quin/services";
@@ -144,6 +150,11 @@ export function createWindowHostControllerRuntime(options: {
   ) => void;
 }) {
   const projection = createWindowHostControllerProjection({ createId: options.createId });
+  /**
+   * 后台终端完成/失败产生的未读提醒。只在 Host 已确认「该终态应制造后台未读」时转发：
+   * 普通 status/resume/snapshot 收敛不得制造未读，用户主动停止（completedInterrupted）也不提醒。
+   */
+  const unreadSignals = new Emitter<WindowHostTaskUnreadSignal>();
   const registeredScopes = new Map<string, WindowHostControllerSourceScope>();
   const sourceAvailability = new Map<string, "online" | "offline">();
   const sourceTaskServices = new Map<string, IQuinTaskService>();
@@ -241,6 +252,9 @@ export function createWindowHostControllerRuntime(options: {
     const service = current.taskService;
     const base = mutationParams(address);
     switch (mutation.kind) {
+      case "rename":
+        await service.renameTask({ ...base, title: mutation.title });
+        break;
       case "pin":
         await service.setTaskPinned({ ...base, pinned: mutation.pinned });
         break;
@@ -322,7 +336,34 @@ export function createWindowHostControllerRuntime(options: {
           ...(resolved.scope.workspaceIdentity
             ? { workspaceIdentity: resolved.scope.workspaceIdentity }
             : {}),
-        })(() => {
+        })((event) => {
+          // Controller 接管观察后只刷新列表会丢掉 Host 的明确完成信号：沿现有 source 监听转发实时事实。
+          // 旧连接、离线 source 与普通快照都不能制造未读。
+          if (
+            event.type === "workspace_task_list_changed" &&
+            event.reason === "task_status_changed" &&
+            event.unreadSignal === "background_terminal" &&
+            event.taskMeta &&
+            (event.taskMeta.status === "completed" || event.taskMeta.status === "error")
+          ) {
+            const signal: WindowHostTaskUnreadSignal = {
+              address: {
+                taskId: event.taskId ?? event.taskMeta.taskId,
+                workspacePath: resolved.scope.workspacePath,
+                ...(resolved.scope.workspaceIdentity
+                  ? { workspaceIdentity: resolved.scope.workspaceIdentity }
+                  : {}),
+                // Quin 的 remote scope 用 remoteSessionId 标识（没有 sourceServerId）。
+                ...(resolved.scope.kind === "remote"
+                  ? { remoteSessionId: resolved.scope.remoteSessionId }
+                  : {}),
+              },
+              updatedAt: event.taskMeta.updatedAt,
+              status: event.taskMeta.status,
+            };
+            // 等列表 IO 后再通知会漏记期间的查看：立即交给窗口记录，行就绪由 mutation 验证。
+            unreadSignals.fire(signal);
+          }
           // workspace event 可能在列表首轮 refresh 读取途中到达；直接复用
           // single-flight 会把事件吞掉。先等在途读取结束，再把多个事件合并成下一轮 refresh。
           const inFlight = sourceRefreshFlights.get(key)?.promise;
@@ -585,9 +626,55 @@ export function createWindowHostControllerRuntime(options: {
 
   function createAttachmentService(): IWindowControllerService & { dispose(): void } {
     const frameEmitter = new Emitter<WindowHostControllerFrame>();
+    const tasksRemovedSignals = new Emitter<WindowHostTasksRemovedSignal>();
+    /** 归档/永久删除成功后实时通知：渲染层据此幂等清理离线缓存与 side pane。 */
+    const notifyTasksRemoved = (
+      scope: WindowHostControllerSourceScope,
+      taskIds: string[],
+      permanentlyDeleted = false,
+    ): void => {
+      if (taskIds.length === 0) return;
+      tasksRemovedSignals.fire({
+        permanentlyDeleted,
+        workspacePath: scope.workspacePath,
+        ...(scope.workspaceIdentity ? { workspaceIdentity: scope.workspaceIdentity } : {}),
+        ...(scope.kind === "remote" && scope.remoteSessionId
+          ? { remoteSessionId: scope.remoteSessionId }
+          : {}),
+        taskIds,
+      });
+    };
     const subscriptions = new Map<string, { dispose(): void }>();
     return {
       listTaskList,
+      /**
+       * 直接读所属 owner 的轻量 meta。列表读取失败可以保留旧投影，
+       * 把它当已读 marker 会漏清或误清；未读 CAS 必须走这条唯一持久 owner。
+       */
+      async getTaskMeta(params) {
+        const address = windowHostTaskAddressSchema.parse(params.address);
+        const resolved = options.resolveSource({
+          workspacePath: address.workspacePath,
+          ...(address.workspaceIdentity ? { workspaceIdentity: address.workspaceIdentity } : {}),
+        });
+        const taskService = resolved?.taskService;
+        if (!resolved || !taskService || resolved.sourceAvailability !== "online") {
+          throw new Error(
+            resolved?.scope.kind === "remote"
+              ? "远程 source 当前离线，禁止列表写操作"
+              : "本地 source 当前不可用",
+          );
+        }
+        const result = await taskService.getTaskMeta(mutationParams(address));
+        if (result && result.taskId !== address.taskId) throw new Error("任务读取返回地址不匹配");
+        return result ? normalizeTaskMeta(result, resolved.scope) : null;
+      },
+      onDynamicTaskUnreadSignal() {
+        return unreadSignals.event;
+      },
+      onDynamicTasksRemovedSignal() {
+        return tasksRemovedSignals.event;
+      },
       async deleteArchivedTasks({ address, taskIds }) {
         if (taskIds.length === 0) {
           return { deletedTaskIds: [], skippedTaskIds: [], failedTaskIds: [] };
@@ -601,7 +688,45 @@ export function createWindowHostControllerRuntime(options: {
           workspaceIdentity: address.workspaceIdentity,
         });
         if (resolved) {
+          notifyTasksRemoved(resolved.scope, result.deletedTaskIds);
           // 只在整批结束后收敛投影，与 source 的一次事件共享 single-flight；刷新失败不改写已提交结果。
+          await refreshSource(resolved, true).catch((error) =>
+            options.onSourceError?.(resolved.scope, "refresh", error),
+          );
+        }
+        return result;
+      },
+      async previewArchivedTaskDeletion({ address }) {
+        const resolved = options.resolveSource({
+          workspacePath: address.workspacePath,
+          ...(address.workspaceIdentity ? { workspaceIdentity: address.workspaceIdentity } : {}),
+        });
+        const taskService = resolved?.taskService;
+        if (!taskService?.previewArchivedTaskDeletion) throw new Error("session-data.unavailable");
+        return await taskService.previewArchivedTaskDeletion({
+          taskId: address.taskId,
+          workspacePath: address.workspacePath,
+          ...(address.workspaceIdentity ? { workspaceIdentity: address.workspaceIdentity } : {}),
+        });
+      },
+      async permanentlyDeleteArchivedTask({ address, revision, operationId }) {
+        const resolved = options.resolveSource({
+          workspacePath: address.workspacePath,
+          ...(address.workspaceIdentity ? { workspaceIdentity: address.workspaceIdentity } : {}),
+        });
+        const taskService = resolved?.taskService;
+        if (!taskService?.permanentlyDeleteArchivedTask)
+          throw new Error("session-data.unavailable");
+        const result = await taskService.permanentlyDeleteArchivedTask({
+          taskId: address.taskId,
+          workspacePath: address.workspacePath,
+          ...(address.workspaceIdentity ? { workspaceIdentity: address.workspaceIdentity } : {}),
+          revision,
+          operationId,
+        });
+        // 删除已持久成功；列表重查失败不能改报删除失败，后续事件仍会刷新投影。
+        if (result.status === "deleted" && resolved) {
+          notifyTasksRemoved(resolved.scope, [address.taskId], true);
           await refreshSource(resolved, true).catch((error) =>
             options.onSourceError?.(resolved.scope, "refresh", error),
           );
@@ -615,6 +740,7 @@ export function createWindowHostControllerRuntime(options: {
           workspaceIdentity: address.workspaceIdentity,
         });
         if (resolved) {
+          if (deleted === true) notifyTasksRemoved(resolved.scope, [address.taskId]);
           // 删除已经持久成功，列表重查失败不能改报删除失败；后续事件仍会刷新投影。
           await refreshSource(resolved, true).catch((error) =>
             options.onSourceError?.(resolved.scope, "refresh", error),
@@ -675,6 +801,11 @@ export function createWindowHostControllerRuntime(options: {
   return {
     service,
     createAttachmentService,
+    /** 扩展会话列表泵（docs/plugins/extension-host.md §17.5）：只读当前投影行，不触发 source 刷新。 */
+    readTaskRows: (): WindowHostControllerTaskRow[] => projection.getTasks(),
+    /** 投影行任一变化即回调；订阅时会立即收到一次快照回调。 */
+    subscribeTaskRows: (onChange: () => void): { dispose(): void } =>
+      projection.subscribe({ topic: CONTROLLER_TASKS_INDEX_TOPIC, onFrame: () => onChange() }),
     replaceDisconnectedSource,
     async resolveTaskAddress(params: {
       taskId: string;

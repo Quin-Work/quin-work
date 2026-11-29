@@ -1,5 +1,26 @@
 import { spawn } from "node:child_process";
 
+/**
+ * 从 ref 起点回溯"首次进入历史"的文件名集合（--diff-filter=A）。
+ *
+ * 用途：新增文件准入。相对 merge-base 的 `diff --diff-filter=A` 会把长期分支几百年积攒的
+ * "新增"也算进来；用准入日期切一刀，才只留下规则生效之后写下的文件。
+ */
+export function gitAddedFilesSince(cwd, { since, ref = "HEAD" }) {
+  // Git 会给纯日期补上当前时刻和宿主时区，导致相同 ref 的准入集合随执行时间漂移。
+  // 纯日期统一取 UTC 零点；显式时间戳沿用调用方给定的边界。
+  const boundary = /^\d{4}-\d{2}-\d{2}$/.test(since) ? `${since}T00:00:00Z` : since;
+  return gitFileNames(cwd, [
+    "log",
+    "--diff-filter=A",
+    "--name-only",
+    "-z",
+    "--format=",
+    `--since=${boundary}`,
+    ref,
+  ]);
+}
+
 export function gitFileNames(cwd, args) {
   return new Promise((resolve, reject) => {
     const child = spawn("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });

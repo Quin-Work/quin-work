@@ -36,7 +36,9 @@ function startOfMonth(timestamp: number): number {
 function startOfWeek(timestamp: number, locale: Locale): number {
   const date = new Date(startOfDay(timestamp));
   const day = date.getDay();
-  const weekStartsOn = locale === "en-US" ? 0 : 1;
+  // 习惯周起点：英/日/韩为周日，中/俄及其余为周一。
+  const weekStartsOnSunday = locale === "en-US" || locale === "ja-JP" || locale === "ko-KR";
+  const weekStartsOn = weekStartsOnSunday ? 0 : 1;
   const offset = (day - weekStartsOn + 7) % 7;
   date.setDate(date.getDate() - offset);
   return date.getTime();

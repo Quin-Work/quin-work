@@ -1,4 +1,5 @@
 import * as permissionFullAccessRepository from "./repositories/permission-full-access.js";
+import { randomUUID } from "node:crypto";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
@@ -44,6 +45,7 @@ import type {
   ScriptWorkflowRunStatus,
   ScriptWorkflowStorePort,
   SessionGoal,
+  SessionDeletionSnapshot,
   SessionId,
   SessionInfo,
   SessionInputDelivery,
@@ -245,6 +247,8 @@ export class SqliteSessionStore
   private readonly db: DatabaseSync;
   private readonly dbPath: string;
   private readonly forkCommitFaultAt?: ForkCommitFaultStage;
+  /** 本进程的运行时身份：`deleting` 期间别的进程据此判定"仍在使用"。 */
+  private readonly runtimeOwnerId = `${process.pid}:${randomUUID()}`;
   private dwfJournalStore?: JournalStorePort;
 
   constructor(options: SqliteSessionStoreOptions = {}, startupToken?: symbol) {
@@ -606,6 +610,51 @@ export class SqliteSessionStore
   async softDeleteSession(sessionID: SessionId, timeDeleted = Date.now()): Promise<void> {
     this.throwBeforeWrite();
     sessionRepository.softDeleteSession(this.db, sessionID, timeDeleted);
+  }
+
+  async inspectSessionDeletion(sessionID: SessionId): Promise<SessionDeletionSnapshot> {
+    return sessionRepository.inspectSessionDeletion(this.db, sessionID, this.runtimeOwnerId);
+  }
+
+  async beginSessionDeletion(
+    sessionID: SessionId,
+    revision: string,
+    operationId: string,
+    retained: Array<{ sessionId: SessionId; artifactId: string }>,
+  ): Promise<void> {
+    this.throwBeforeWrite();
+    sessionRepository.beginSessionDeletion(
+      this.db,
+      sessionID,
+      this.runtimeOwnerId,
+      revision,
+      operationId,
+      retained,
+    );
+  }
+
+  async completeSessionDeletion(sessionID: SessionId): Promise<void> {
+    this.throwBeforeWrite();
+    sessionRepository.completeSessionDeletion(this.db, sessionID);
+  }
+
+  async registerSessionRuntime(sessionID: SessionId): Promise<void> {
+    this.db
+      .prepare(
+        "insert or ignore into session_runtime_presence(session_id,owner_id,process_id) values(?,?,?)",
+      )
+      .run(sessionID, this.runtimeOwnerId, process.pid);
+  }
+
+  async unregisterSessionRuntime(sessionID: SessionId): Promise<void> {
+    this.db
+      .prepare("delete from session_runtime_presence where session_id=? and owner_id=?")
+      .run(sessionID, this.runtimeOwnerId);
+  }
+
+  async assertSessionNotDeleting(sessionID: SessionId): Promise<void> {
+    if (this.db.prepare("select 1 from session_purge where session_id=?").get(sessionID))
+      throw new Error("session-data.deleting");
   }
 
   async listSessions(input: ListSessionsInput = {}): Promise<SessionInfo[]> {

@@ -8,20 +8,32 @@ import {
 } from "@quin/shared";
 import type { IRemoteProjectService } from "#src/remote-projects/contract.js";
 
+function hostIdForTarget(target: RemoteTarget, sourceServerId?: string): string | null {
+  const identity = sourceServerId
+    ? buildServerRemoteWorkspaceIdentity({ serverId: sourceServerId, workspacePath: "/" })
+    : buildRemoteWorkspaceIdentity("/", target);
+  return remoteHostIdFromWorkspaceIdentity(identity);
+}
+
 export function remoteProjectHostIdForTarget(
   target: RemoteTarget,
   sourceServerId?: string,
 ): string {
-  const identity = sourceServerId
-    ? buildServerRemoteWorkspaceIdentity({ serverId: sourceServerId, workspacePath: "/" })
-    : buildRemoteWorkspaceIdentity("/", target);
-  const hostId = remoteHostIdFromWorkspaceIdentity(identity);
+  const hostId = hostIdForTarget(target, sourceServerId);
   if (!hostId) throw new Error("remote-project.invalid-host-identity");
   return hostId;
 }
 
 export function remoteProjectHostIdForProfile(profile: ConnectionProfile): string {
   return remoteProjectHostIdForTarget(profile.target, profile.sourceServerId);
+}
+
+/**
+ * 枚举线路找成员行时使用。地址不能构成成员身份（如 IPv6 主机含 `:`）时返回 null：
+ * admission 在写入前已拒绝这类线路，它不拥有任何成员行。
+ */
+export function findRemoteProjectHostIdForProfile(profile: ConnectionProfile): string | null {
+  return hostIdForTarget(profile.target, profile.sourceServerId);
 }
 
 /** URL transport 沿用 CredentialService；成员服务只收到不含 secret 的连接快照。 */

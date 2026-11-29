@@ -12,10 +12,11 @@ import {
   quinSessionContextCacheUsageSchema,
 } from "../quin-protocol-legacy-types.js";
 import { timestampSchema } from "./core.js";
-import { conversationRowSchema } from "./rows.js";
+import { displayConversationRowSchema } from "./rows.js";
 import { toolCallDisplaySchema } from "./toolDisplay.js";
 
 import { workspaceHookReviewRequestPayloadSchema } from "./workspace-hook-review.js";
+import { pluginInstallRequestPayloadSchema } from "./pluginInstall.js";
 import { workflowRunsStateSchema } from "./workflow-runs.js";
 import { sessionConfigStateSchema, sessionModelTransitionSchema } from "./session-config.js";
 export {
@@ -158,6 +159,9 @@ export const sessionActionAvailabilitySchema = z.object({
   sendQueuedNow: actionAvailabilitySchema,
   pauseGoal: actionAvailabilitySchema,
   resumeGoal: actionAvailabilitySchema,
+  // 文件撤销的 session 锁；目标资格看 turnHeader.actions.canRewindFiles。
+  // optional 只用于兼容旧 CLI 的帧（旧 CLI 把锁写在行上）：客户端缺失时按允许处理。
+  rewindFiles: actionAvailabilitySchema.optional(),
 });
 export type SessionActionAvailability = z.infer<typeof sessionActionAvailabilitySchema>;
 
@@ -209,11 +213,27 @@ export const sessionUsageStateSchema = z.object({
 export type SessionUsageState = z.infer<typeof sessionUsageStateSchema>;
 
 // ── queue（不持久化，裁决：CLI 进程死亡即丢，客户端对账后由用户决定重发）──
+// editorId 标识单个编辑器实例（每个窗口/标签页一个，sessionStorage 持久）；clientId 同设备多窗口共享，
+// 不能单独作为锁归属。inputOrigin 由 Host 可信注入，只用于展示「桌面 / 手机」。
+export const queueItemEditLockSchema = z
+  .object({
+    editorId: z.string().min(1),
+    clientId: z.string().min(1),
+    inputOrigin: z.enum(["desktop", "mobile"]).optional(),
+  })
+  .strict();
+export type QueueItemEditLock = z.infer<typeof queueItemEditLockSchema>;
+
 export const queueItemSchema = conversationInputIntentSchema.extend({
   dispatch: conversationInputDispatchSchema.extend({
     state: z.enum(["queued", "reserved", "promoting"]),
   }),
   toolDisallowlist: z.array(z.string().min(1)).optional(),
+  /**
+   * 底部 composer 正在编辑该项（docs/ui/composer-edit-mode.md）：CLI 内存权威，冻结期间
+   * 自动续跑停在该项前，且不能删除、重排或立即发送。缺省 = 未锁。
+   */
+  editLock: queueItemEditLockSchema.optional(),
 });
 export type QueueItem = z.infer<typeof queueItemSchema>;
 
@@ -230,6 +250,12 @@ export type QueueState = z.infer<typeof queueStateSchema>;
 export const MAX_PERMISSION_FEEDBACK_CHARS = 4_096;
 
 export const PERMISSION_FULL_ACCESS_OPTION_ID = "fullAccess";
+export const PERMISSION_GUARDED_OPTION_ID = "allowAndSwitchGuarded";
+export function permissionGrantMode(optionId: string | undefined): "guarded" | "yolo" | undefined {
+  if (optionId === PERMISSION_GUARDED_OPTION_ID) return "guarded";
+  if (optionId === PERMISSION_FULL_ACCESS_OPTION_ID) return "yolo";
+  return undefined;
+}
 const permissionOptionSchema = z.object({
   optionId: z.string(),
   label: z.string(),
@@ -257,6 +283,14 @@ export const permissionRequestPayloadSchema = z.object({
     })
     .optional(),
   options: z.array(permissionOptionSchema),
+  // 权限模式：弹窗据此渲染「允许并切换到 X 模式」的双选。
+  // 三者都可选——旧 snapshot 缺省时弹窗保持原样，不出现半实现的授权入口。
+  /** 当前会话权限模式（guarded / yolo / …）；未知值按不可切换处理。 */
+  permissionMode: z.string().optional(),
+  /** 已提交的模式：在场时不再让用户挑，只显示结果。 */
+  committedMode: z.enum(["guarded", "yolo"]).optional(),
+  /** choose = 允许用户在弹窗里挑模式；fullAccessOnly = 只能确认既有模式。 */
+  modeSwitch: z.enum(["choose", "fullAccessOnly"]).optional(),
 });
 export type PermissionRequestPayload = z.infer<typeof permissionRequestPayloadSchema>;
 
@@ -313,7 +347,7 @@ export type InteractionAutoResolution = z.infer<typeof interactionAutoResolution
 export const pendingInteractionSchema = z
   .object({
     interactionId: z.string(),
-    kind: z.enum(["permission", "userInput", "workspaceHookReview"]),
+    kind: z.enum(["permission", "userInput", "workspaceHookReview", "pluginInstall"]),
     // null = 会话级（如 provider 交互和 workspace Hook review）。
     anchorRowId: z.number().nullable(),
     createdAt: timestampSchema,
@@ -322,6 +356,7 @@ export const pendingInteractionSchema = z
       permissionRequestPayloadSchema,
       userInputRequestPayloadSchema,
       workspaceHookReviewRequestPayloadSchema,
+      pluginInstallRequestPayloadSchema,
     ]),
   })
   .superRefine((interaction, context) => {
@@ -332,7 +367,10 @@ export const pendingInteractionSchema = z
         message: "pending interaction kind must match payload kind",
       });
     }
-    if (interaction.kind === "workspaceHookReview" && interaction.autoResolution) {
+    if (
+      (interaction.kind === "workspaceHookReview" || interaction.kind === "pluginInstall") &&
+      interaction.autoResolution
+    ) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["autoResolution"],
@@ -452,8 +490,9 @@ export type PlanState = z.infer<typeof planStateSchema>;
 
 // ── Snapshot 总览 ──
 export const rowsWindowSchema = z.object({
-  // 尾部窗口，rowId 升序。
-  window: z.array(conversationRowSchema),
+  // 尾部窗口，rowId 升序。逐行降级：读不懂的行退化成 unreadable 占位行，
+  // 不再让整帧被拒。totalCount/firstRowId 不受影响——降级只改变一行能否渲染，不改变它是否存在。
+  window: z.array(displayConversationRowSchema),
   // 当前全序行数（截断后会减小；仅用于滚动条估计）。
   totalCount: z.number(),
   // 全序第一行 rowId；window 首行等于它 ⇔ 已到顶（游标分页判定）。

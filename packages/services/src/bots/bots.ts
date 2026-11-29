@@ -213,3 +213,14 @@ export interface IBotsService {
 }
 
 export const IBotsService = createServiceDescriptor<IBotsService>(ServiceChannels.Bots);
+
+/** Host 负责把旧线路身份解析到当前 Source 设备；不允许 services 猜测连接目录。 */
+export interface BotRemoteWorkspaceResolution {
+  workspacePath: string;
+  workspaceIdentity: string;
+  target: import("@quin/shared").RemoteTarget;
+}
+export type BotRemoteWorkspaceResolver = (
+  workspace: { workspacePath: string; workspaceIdentity: string },
+  purpose: "lookup" | "reconnect",
+) => Promise<BotRemoteWorkspaceResolution | null>;

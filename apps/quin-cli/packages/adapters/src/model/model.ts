@@ -27,6 +27,8 @@ export interface CreateModelOptions {
   providerId: ModelProviderId;
   modelId: ModelId;
   displayName?: string;
+  /** 按协议 + 接入方式派生的能力声明；缺省表示「不声明」，core 按不支持读取。 */
+  requestCapabilities?: Model["requestCapabilities"];
   properties: ModelPropertiesInput;
   optionSpecs: ModelOptionSpecs;
   options?: ModelOptions;
@@ -41,6 +43,7 @@ class ExecutableModel implements Model {
   readonly providerId: ModelProviderId;
   readonly modelId: ModelId;
   readonly displayName?: string;
+  readonly requestCapabilities?: Model["requestCapabilities"];
   readonly properties: ModelProperties;
   readonly optionSpecs: ModelOptionSpecs;
   readonly options: ModelOptions;
@@ -50,6 +53,7 @@ class ExecutableModel implements Model {
     this.providerId = input.providerId;
     this.modelId = input.modelId;
     this.displayName = input.displayName;
+    this.requestCapabilities = input.requestCapabilities;
     this.properties = Object.freeze({ ...input.properties });
     this.optionSpecs = freezeOptionSpecs(input.optionSpecs);
     this.options = Object.freeze(validatePartialOptions(this.optionSpecs, input.options ?? {}));
@@ -62,6 +66,7 @@ class ExecutableModel implements Model {
       providerId: this.providerId,
       modelId: this.modelId,
       displayName: this.displayName,
+      requestCapabilities: this.requestCapabilities,
       properties: this.properties,
       optionSpecs: this.optionSpecs,
       options: { ...this.options, ...options },
@@ -82,6 +87,8 @@ class ExecutableModel implements Model {
     validateRequestProperties(this.properties, request);
     const requestOptions = request.options ?? {};
     return {
+      // 白名单重建请求时必须显式带走 native 工具搜索标记，否则它会在进入执行器前静默丢失。
+      toolSearchEnabled: request.toolSearchEnabled,
       messages: request.messages,
       tools: request.tools,
       responseJsonSchema: request.responseJsonSchema,

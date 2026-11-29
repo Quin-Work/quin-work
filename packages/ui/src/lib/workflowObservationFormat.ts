@@ -1,4 +1,4 @@
-import type { LocaleFormatters } from "@/i18n/formatters.js";
+import { createLocaleFormatters, type LocaleFormatters } from "@/i18n/formatters.js";
 
 /**
  * 观察类工作流工具卡的数值/时间格式化（GetWorkflowRun 与 ListWorkflowRuns 共用）。
@@ -23,9 +23,17 @@ function trimTrailingZero(value: string): string {
 }
 
 /** 列表行的短时间戳：密排行里只保留月日 + 时分（定宽；语言只决定分隔符）。 */
-export function formatWorkflowTimestamp(epochMs: number, formatters: LocaleFormatters): string {
+export function formatWorkflowTimestamp(
+  epochMs: number,
+  formatters: LocaleFormatters | string,
+): string {
   if (!Number.isFinite(epochMs)) return String(epochMs);
-  return formatters.dateTime(new Date(epochMs), {
+  // 上游渲染器传 locale 字符串；Quin 内部按对象用，这里兼容两种入参。
+  const resolved =
+    typeof formatters === "string"
+      ? createLocaleFormatters(formatters as Parameters<typeof createLocaleFormatters>[0])
+      : formatters;
+  return resolved.dateTime(new Date(epochMs), {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",

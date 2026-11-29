@@ -54,16 +54,19 @@ describe("WorkspacePurposeSection", () => {
     expect(html).not.toContain('data-testid="section-content"');
   });
 
-  it("keeps the action outside the collapse trigger and exposes accessible visibility fallbacks", () => {
+  it("keeps the action outside the collapse trigger and drags from the title itself", () => {
     const html = renderSection(true);
     const triggerEndIndex = html.indexOf("</button>");
-    const dragHandleIndex = html.indexOf('data-purpose-section-drag-handle="projects"');
+    const dragTriggerIndex = html.indexOf('data-purpose-section-drag-trigger="projects"');
     const actionIndex = html.indexOf('data-testid="section-action"');
 
     expect(triggerEndIndex).toBeGreaterThan(-1);
-    expect(dragHandleIndex).toBeGreaterThan(triggerEndIndex);
+    // 上游口径：整条标题即拖拽把手，行尾只留 action，不再叠一个独立的 grip 按钮。
+    expect(dragTriggerIndex).toBeGreaterThan(-1);
+    expect(dragTriggerIndex).toBeLessThan(triggerEndIndex);
     expect(actionIndex).toBeGreaterThan(triggerEndIndex);
-    expect(html).toContain('aria-label="Move Projects section"');
+    expect(html).not.toContain("data-purpose-section-drag-handle");
+    expect(html).toContain('aria-description="Move Projects section"');
     expect(html).toContain("touch-none");
     expect(html).toContain("group-hover/purpose-section:opacity-100");
     expect(html).toContain("group-focus-within/purpose-section:opacity-100");

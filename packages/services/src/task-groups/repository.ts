@@ -178,10 +178,12 @@ export class TaskGroupRepository {
     });
   }
   private markOrganized(workspaceKey: string, taskId: string) {
+    // Quin 的 0004 迁移给 task_group_admissions.created_at 加了 NOT NULL（上游该列没有），
+    // 插入必须带时间戳，否则 move/ungroup 会在运行期撞约束。
     this.db
-      .prepare(`INSERT INTO task_group_admissions(workspace_key,task_id,user_organized) VALUES(?,?,1)
+      .prepare(`INSERT INTO task_group_admissions(workspace_key,task_id,user_organized,created_at) VALUES(?,?,1,?)
       ON CONFLICT(workspace_key,task_id) DO UPDATE SET user_organized=1`)
-      .run(workspaceKey, taskId);
+      .run(workspaceKey, taskId, this.now());
   }
   move(input: MoveGroupNode): void {
     this.transaction(() => this.moveInside(input, true));
@@ -263,9 +265,9 @@ export class TaskGroupRepository {
             );
           this.db
             .prepare(
-              "INSERT INTO task_group_admissions(workspace_key,task_id,user_organized) VALUES(?,?,?)",
+              "INSERT INTO task_group_admissions(workspace_key,task_id,user_organized,created_at) VALUES(?,?,?,?)",
             )
-            .run(workspaceKey, task.taskId, legacy ? 1 : 0);
+            .run(workspaceKey, task.taskId, legacy ? 1 : 0, this.now());
           admission = { system_kind: null, creation_id: null, user_organized: legacy ? 1 : 0 };
           if (!legacy) {
             // 首次发现只写一个顶层位置，避免大库启动时逐条重排造成平方级写放大。
@@ -297,7 +299,9 @@ export class TaskGroupRepository {
             if (!this.hasGroup(id)) {
               const now = this.now();
               this.db
-                .prepare("INSERT INTO task_groups VALUES(?,?,?,?,?)")
+                .prepare(
+                  "INSERT INTO task_groups(group_id,title,color,created_at,updated_at) VALUES(?,?,?,?,?)",
+                )
                 .run(id, systemKind, systemKind === "cron" ? "blue" : "purple", now, now);
               this.writeOrder(
                 [

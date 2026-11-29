@@ -5,7 +5,12 @@
 
 ## 公开入口
 
-跨模块只从 `packages/rpc/src/contract.ts` 进入（包级入口 `@quin/rpc` / `index.ts` 服务既有调用方）。
+本模块登记两个同源导出的公开入口，跨模块只能从它们进入：
+
+- `packages/rpc/src/contract.ts`：跨模块契约落点（re-export 下列导出面）；
+- `packages/rpc/src/index.ts`：包级入口，即 `import ... from "@quin/rpc"` 实际落到的文件。
+
+两者导出同一批符号，区别只在用途：既有调用方继续走包名导入，契约是"外部可以依赖什么"的单一答案。
 契约导出面覆盖：
 
 - `buffer.ts`：`VSBuffer`（零拷贝二进制视图）；
@@ -48,4 +53,4 @@ await counter.increment(1); // 2
 ## 边界
 
 - 不做权限、重试、限流与业务路由；这些属于上层（`services` / `client` / `desktop`）。
-- 只解析相对路径导入的边界由架构治理检查；包名导入（`@quin/rpc`）不受 `forbidDeepImports` 判定。
+- 边界由架构治理检查：包名导入（`@quin/rpc`）与相对导入同口径判定，都只能落到上面两个公开入口。

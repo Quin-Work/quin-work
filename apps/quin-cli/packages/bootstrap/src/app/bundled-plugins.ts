@@ -1,21 +1,15 @@
 import { createHash } from "node:crypto";
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { chmod, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { dirname, join, resolve, sep } from "node:path";
-import { writeBundledOfficialMarketplacePartitionSync } from "@quin/adapters";
+import { writeBundledOfficialMarketplacePartition } from "@quin/adapters";
 import { QUIN_OFFICIAL_PLUGIN_MARKETPLACE, type Logger } from "@quin/contracts";
 import { isQuinCuaInternalFeatureEnabled, QUIN_CUA_OFFICIAL_PLUGIN_ID } from "@quin/shared";
 import {
   createOfficialPluginCacheRetryBudget,
   getOfficialPluginCacheRetryAttempts,
   isTransientOfficialPluginCacheFsError,
+  pathExists,
   type OfficialPluginCacheRetryBudget,
   removeOfficialPluginCacheDirectory,
   renameOfficialPluginCachePath,
@@ -35,6 +29,14 @@ const SEA_PLUGIN_ASSET_PREFIX = "quin-official-plugins/";
 const SEA_PLUGIN_MANIFEST_ASSET_KEY = `${SEA_PLUGIN_ASSET_PREFIX}manifest.json`;
 const SEED_MARKER_FILE = ".quin-plugin-seed.json";
 const SEED_LOCK_TOTAL_BUDGET_MS = 15_000;
+/**
+ * 源文件摘要的并发窗口。
+ *
+ * 摘要内容与顺序不变，但逐个 await 的 readFile/stat 比原来的同步读取慢数倍（官方插件包
+ * 有数百个小文件），会把 seed 成本转嫁到整个启动链。小窗口并发把这些往返重叠起来，
+ * 同时保持有界：每个文件开始前都复查取消信号。
+ */
+const SEED_FILE_HASH_CONCURRENCY = 24;
 
 const includedTopLevelPaths = new Set([
   ".mcp.json",
@@ -88,23 +90,27 @@ interface SeaOfficialPluginManifest {
 
 type SeaModule = typeof import("node:sea");
 
-function seedBundledOfficialPlugins(input: {
+async function seedBundledOfficialPlugins(input: {
   logger?: Logger;
+  signal?: AbortSignal;
   storageRoot: string;
-}): OfficialPluginDefinition[] {
-  const source = resolveSeedSource();
+}): Promise<OfficialPluginDefinition[]> {
+  input.signal?.throwIfAborted();
+  const source = await resolveSeedSource(input.signal);
   if (!source) return [];
 
+  input.signal?.throwIfAborted();
   // Catalog/cache 是内置插件的不可变产品资产；Runtime 是否加载由 discovery 的抑制态决定，
   // 不能在 seed 阶段删除或过滤，否则卸载后详情页无法读取组件，也无法恢复。
-  writeOfficialMarketplace(input.storageRoot, source);
-  const retryBudget = createOfficialPluginCacheRetryBudget();
+  await writeOfficialMarketplace(input.storageRoot, source, input.signal);
+  const retryBudget = createOfficialPluginCacheRetryBudget({ signal: input.signal });
   // 等锁超时降级后循环会继续；若每个插件独立重置 15s 等待预算，成组遗留的
   // 锁会让启动同步冻结 N×15s。全部插件共享同一截止时间：无争用的锁仍瞬时获取（mkdir
   // 一次成功不查预算），预算耗尽后有争用的锁立即降级，seeding 总等待封顶 15s。
   const seedLockDeadlineAt = Date.now() + SEED_LOCK_TOTAL_BUDGET_MS;
   const failedSeeds: OfficialPluginDefinition[] = [];
   for (const plugin of source.plugins) {
+    input.signal?.throwIfAborted();
     const pluginId = `${plugin.definition.name}@${OFFICIAL_PLUGIN_MARKETPLACE}`;
     const targetRoot = officialPluginCacheRoot(input.storageRoot, plugin.definition);
     // 入口旁的插件拷贝可能与新定义错配（升级中的桌面包、旧 checkout 未构建 dist）。
@@ -127,17 +133,22 @@ function seedBundledOfficialPlugins(input: {
       continue;
     }
     try {
-      withOfficialPluginSeedLock(
+      await withOfficialPluginSeedLock(
         targetRoot,
-        () => {
+        async () => {
+          input.signal?.throwIfAborted();
           // 缓存里的插件入口可能已被旧客户端覆盖，重写必须以内置源 manifest 为准。
-          const sourceManifestContents = readSeedManifestContents(source, plugin);
+          const sourceManifestContents = await readSeedManifestContents(
+            source,
+            plugin,
+            input.signal,
+          );
           // 桌面会并发预热多个 workspace Agent；复制插件资源时，
           // 多进程会互删 target 并在 Windows rename 时触发 EPERM。拿锁后必须二次检查，
           // 让等待者直接复用首个进程已经提交的完整缓存。
-          if (isSeedCurrent(targetRoot, plugin)) {
-            cleanupLegacySeedBackup(targetRoot, retryBudget);
-            const manifestWritten = tryWriteOfficialPluginRuntimeManifest({
+          if (await isSeedCurrent(targetRoot, plugin)) {
+            await cleanupLegacySeedBackup(targetRoot, retryBudget);
+            const manifestWritten = await tryWriteOfficialPluginRuntimeManifest({
               pluginName: plugin.definition.name,
               retryBudget,
               rootPath: targetRoot,
@@ -147,29 +158,32 @@ function seedBundledOfficialPlugins(input: {
           }
 
           const temporaryRoot = `${targetRoot}.tmp-${process.pid}-${Date.now()}`;
-          removeOfficialPluginCacheDirectory(temporaryRoot, retryBudget);
-          mkdirSync(temporaryRoot, { recursive: true });
+          await removeOfficialPluginCacheDirectory(temporaryRoot, retryBudget);
+          await mkdir(temporaryRoot, { recursive: true });
 
           try {
             for (const file of plugin.files) {
-              const bytes = readSeedFileBytes(source, plugin, file);
+              input.signal?.throwIfAborted();
+              const bytes = await readSeedFileBytes(source, plugin, file, input.signal);
               if (hashBytes(bytes) !== file.sha256) {
                 throw new Error(
                   `Bundled plugin asset hash mismatch: ${plugin.definition.name}/${file.path}`,
                 );
               }
               const outputPath = join(temporaryRoot, ...file.path.split("/"));
-              mkdirSync(dirname(outputPath), { recursive: true });
-              writeFileSync(outputPath, bytes);
-              chmodSync(outputPath, modeForSeedFile(file.path, file.mode));
+              await mkdir(dirname(outputPath), { recursive: true });
+              input.signal?.throwIfAborted();
+              await writeFile(outputPath, bytes, { signal: input.signal });
+              await chmod(outputPath, modeForSeedFile(file.path, file.mode));
             }
 
-            writeFileSync(
+            input.signal?.throwIfAborted();
+            await writeFile(
               join(temporaryRoot, SEED_MARKER_FILE),
               JSON.stringify(seedMarker(source, plugin), null, 2),
             );
-            replaceSeedRoot(temporaryRoot, targetRoot, plugin, retryBudget);
-            writeOfficialPluginRuntimeManifest({
+            await replaceSeedRoot(temporaryRoot, targetRoot, plugin, retryBudget);
+            await writeOfficialPluginRuntimeManifest({
               pluginName: plugin.definition.name,
               retryBudget,
               rootPath: targetRoot,
@@ -177,14 +191,20 @@ function seedBundledOfficialPlugins(input: {
             });
           } catch (error) {
             try {
-              removeOfficialPluginCacheDirectory(temporaryRoot, retryBudget);
+              // 预算超时也必须清理候选目录：业务信号已中止时仍要执行 rm 和有界重试。
+              const cleanupBudget: OfficialPluginCacheRetryBudget = {
+                ...retryBudget,
+                signal: undefined,
+                sleep: delay,
+              };
+              await removeOfficialPluginCacheDirectory(temporaryRoot, cleanupBudget);
             } catch {
               // 临时目录清理失败不能覆盖真正的 seed 错误；目录名唯一，不会污染后续加载。
             }
             throw error;
           }
         },
-        { timeoutMs: Math.max(0, seedLockDeadlineAt - Date.now()) },
+        { signal: input.signal, timeoutMs: Math.max(0, seedLockDeadlineAt - Date.now()) },
       );
     } catch (error) {
       if (
@@ -200,7 +220,7 @@ function seedBundledOfficialPlugins(input: {
         // 写 runtime manifest 时，并发赢家可能已经原子替换整个 targetRoot，连同本进程
         // 的临时文件一起移走，rename 因此返回 ENOENT。只在新 target 已由 marker 证明
         // 完整时降级；目标缺失或仍旧时继续抛错，不能掩盖真实缓存损坏。
-        (isNotFoundFsError(error) && isSeedCurrent(targetRoot, plugin))
+        (isNotFoundFsError(error) && (await isSeedCurrent(targetRoot, plugin)))
       ) {
         warnCacheDegraded(input.logger, {
           error,
@@ -217,14 +237,14 @@ function seedBundledOfficialPlugins(input: {
   return failedSeeds;
 }
 
-function tryWriteOfficialPluginRuntimeManifest(input: {
+async function tryWriteOfficialPluginRuntimeManifest(input: {
   pluginName: string;
   retryBudget: OfficialPluginCacheRetryBudget;
   rootPath: string;
   sourceManifestContents?: string;
-}): boolean {
+}): Promise<boolean> {
   try {
-    writeOfficialPluginRuntimeManifest(input);
+    await writeOfficialPluginRuntimeManifest(input);
     return true;
   } catch (error) {
     if (isTransientOfficialPluginCacheFsError(error)) throw error;
@@ -232,40 +252,47 @@ function tryWriteOfficialPluginRuntimeManifest(input: {
   }
 }
 
-export function resolveOfficialPluginRoots(input: {
+export async function resolveOfficialPluginRoots(input: {
   env?: NodeJS.ProcessEnv;
   extraRoots?: string[];
   logger?: Logger;
+  signal?: AbortSignal;
   storageRoot: string;
   suppressedBuiltins?: ReadonlySet<string>;
-}): string[] {
+}): Promise<string[]> {
+  input.signal?.throwIfAborted();
   const suppressedBuiltins = new Set(input.suppressedBuiltins ?? []);
   // quin-cua 内置 plugin 默认不启用，由 feature flag 控制加载。在 seed/discovery 层门控
   // （而非只隐藏某个 UI 面），这样开关关闭时用户无法经 plugin 列表/marketplace/MCP 设置/CLI 命令看到它。
   if (!isQuinCuaInternalFeatureEnabled(input.env ?? process.env)) {
     suppressedBuiltins.add(QUIN_CUA_OFFICIAL_PLUGIN_ID);
   }
-  const failedSeeds = seedBundledOfficialPlugins({
+  const failedSeeds = await seedBundledOfficialPlugins({
     logger: input.logger,
+    signal: input.signal,
     storageRoot: input.storageRoot,
   });
+  input.signal?.throwIfAborted();
 
-  const fallbackRoots = failedSeeds.flatMap((definition) => {
+  const fallbackRoots: string[] = [];
+  for (const definition of failedSeeds) {
     // CUA 的 frame contract 随 wrapper 与 producer 原子升级。加载旧版本
     // cache 会把旧 block 布局接到新 consumer 上；当前 cache 不可用时宁可不注册 CUA。
     if (`${definition.name}@${OFFICIAL_PLUGIN_MARKETPLACE}` === QUIN_CUA_OFFICIAL_PLUGIN_ID) {
-      return [];
+      continue;
     }
-    const fallbackRoot = findUsableOfficialPluginFallback(input.storageRoot, definition);
-    return fallbackRoot ? [fallbackRoot] : [];
-  });
+    const fallbackRoot = await findUsableOfficialPluginFallback(input.storageRoot, definition);
+    if (fallbackRoot) fallbackRoots.push(fallbackRoot);
+  }
   return uniquePaths([...(input.extraRoots ?? []), ...fallbackRoots]);
 }
 
-function resolveSeedSource(): OfficialPluginSeedSource | undefined {
+async function resolveSeedSource(
+  signal?: AbortSignal,
+): Promise<OfficialPluginSeedSource | undefined> {
   const seaSource = resolveSeaSeedSource();
   if (seaSource) return seaSource;
-  return resolveFilesystemSeedSource();
+  return await resolveFilesystemSeedSource(signal);
 }
 
 function resolveSeaSeedSource(): OfficialPluginSeedSource | undefined {
@@ -299,21 +326,23 @@ function resolveSeaSeedSource(): OfficialPluginSeedSource | undefined {
   };
 }
 
-function resolveFilesystemSeedSource(): OfficialPluginSeedSource | undefined {
-  const plugins = OFFICIAL_PLUGIN_DEFINITIONS.flatMap((definition) => {
-    const rootPath = resolveFilesystemPluginRoot(definition);
-    if (!rootPath) return [];
-    const files = collectFilesystemPluginFiles(rootPath, definition);
-    return [
-      {
-        definition,
-        files,
-        hash: hashSeedFiles(files),
-        missingSeedPaths: findMissingOfficialPluginSeedPaths(definition, files),
-        rootPath,
-      },
-    ];
-  });
+async function resolveFilesystemSeedSource(
+  signal?: AbortSignal,
+): Promise<OfficialPluginSeedSource | undefined> {
+  const plugins: OfficialPluginSeedPluginSource[] = [];
+  for (const definition of OFFICIAL_PLUGIN_DEFINITIONS) {
+    signal?.throwIfAborted();
+    const rootPath = await resolveFilesystemPluginRoot(definition, signal);
+    if (!rootPath) continue;
+    const files = await collectFilesystemPluginFiles(rootPath, definition, signal);
+    plugins.push({
+      definition,
+      files,
+      hash: hashSeedFiles(files),
+      missingSeedPaths: findMissingOfficialPluginSeedPaths(definition, files),
+      rootPath,
+    });
+  }
   if (plugins.length === 0) return undefined;
   return {
     kind: "filesystem",
@@ -350,61 +379,92 @@ function readSeaManifest(sea: SeaModule): SeaOfficialPluginManifest | undefined 
   }
 }
 
-function resolveFilesystemPluginRoot(definition: OfficialPluginDefinition): string | undefined {
+async function resolveFilesystemPluginRoot(
+  definition: OfficialPluginDefinition,
+  signal?: AbortSignal,
+): Promise<string | undefined> {
   for (const baseDir of candidateBaseDirs()) {
     for (const relativePath of definition.rootCandidates) {
+      signal?.throwIfAborted();
       const rootPath = resolve(baseDir, relativePath);
-      if (existsSync(join(rootPath, ".quin-plugin", "plugin.json"))) return rootPath;
+      if (await pathExists(join(rootPath, ".quin-plugin", "plugin.json"))) return rootPath;
     }
   }
   return undefined;
 }
 
-function collectFilesystemPluginFiles(
+async function collectFilesystemPluginFiles(
   rootPath: string,
   definition: OfficialPluginDefinition,
-): OfficialPluginSeedFile[] {
-  const files: OfficialPluginSeedFile[] = [];
+  signal?: AbortSignal,
+): Promise<OfficialPluginSeedFile[]> {
   const allowedTopLevelPaths = new Set([
     ...includedTopLevelPaths,
     ...(definition.runtimeTopLevelPaths ?? []),
   ]);
-  for (const sourcePath of walkFiles(rootPath, allowedTopLevelPaths)) {
+  const candidates: Array<{ relativePath: string; sourcePath: string }> = [];
+  for await (const sourcePath of walkFiles(rootPath, allowedTopLevelPaths, 0, signal)) {
     const relativePath = toPosixPath(sourcePath.slice(rootPath.length + 1));
     if (!shouldIncludePluginFile(relativePath, allowedTopLevelPaths)) continue;
-    const bytes = readFileSync(sourcePath);
-    files.push({
-      mode: modeForSeedFile(relativePath, statSync(sourcePath).mode),
-      path: relativePath,
-      sha256: hashBytes(bytes),
-      sourcePath,
-    });
+    candidates.push({ relativePath, sourcePath });
   }
+
+  // 每个候选文件的摘要互不依赖；有界并发只改变往返重叠度，不改变结果集与排序
+  // （完成顺序不确定，因此统一在末尾按 path 排序）。
+  const files: OfficialPluginSeedFile[] = [];
+  let nextIndex = 0;
+  const workers = Array.from(
+    { length: Math.min(SEED_FILE_HASH_CONCURRENCY, candidates.length) },
+    async () => {
+      while (true) {
+        const index = nextIndex;
+        nextIndex += 1;
+        if (index >= candidates.length) return;
+        signal?.throwIfAborted();
+        const candidate = candidates[index] as { relativePath: string; sourcePath: string };
+        const bytes = await readFile(candidate.sourcePath, { signal });
+        const { mode } = await stat(candidate.sourcePath);
+        files.push({
+          mode: modeForSeedFile(candidate.relativePath, mode),
+          path: candidate.relativePath,
+          sha256: hashBytes(bytes),
+          sourcePath: candidate.sourcePath,
+        });
+      }
+    },
+  );
+  await Promise.all(workers);
   return files.sort((left, right) => left.path.localeCompare(right.path));
 }
 
-function* walkFiles(
+async function* walkFiles(
   directory: string,
   allowedTopLevelPaths: ReadonlySet<string>,
   depth = 0,
-): Generator<string> {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+  signal?: AbortSignal,
+): AsyncGenerator<string> {
+  signal?.throwIfAborted();
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    signal?.throwIfAborted();
     if (shouldSkipDirectory(entry.name, depth, allowedTopLevelPaths)) continue;
     const fullPath = join(directory, entry.name);
     if (entry.isDirectory()) {
-      yield* walkFiles(fullPath, allowedTopLevelPaths, depth + 1);
+      yield* walkFiles(fullPath, allowedTopLevelPaths, depth + 1, signal);
       continue;
     }
     if (entry.isFile()) yield fullPath;
   }
 }
 
-function readSeedFileBytes(
+async function readSeedFileBytes(
   source: OfficialPluginSeedSource,
   plugin: OfficialPluginSeedPluginSource,
   file: OfficialPluginSeedFile,
-): Buffer {
-  if (source.kind === "filesystem" && file.sourcePath) return readFileSync(file.sourcePath);
+  signal?: AbortSignal,
+): Promise<Buffer> {
+  if (source.kind === "filesystem" && file.sourcePath) {
+    return await readFile(file.sourcePath, { signal });
+  }
   const sea = getSeaModule();
   if (!sea?.isSea()) throw new Error("SEA plugin asset is unavailable outside SEA runtime.");
   return Buffer.from(
@@ -414,28 +474,35 @@ function readSeedFileBytes(
   );
 }
 
-function writeOfficialMarketplace(storageRoot: string, source: OfficialPluginSeedSource): void {
-  writeBundledOfficialMarketplacePartitionSync({
+async function writeOfficialMarketplace(
+  storageRoot: string,
+  source: OfficialPluginSeedSource,
+  signal?: AbortSignal,
+): Promise<void> {
+  const plugins: Record<string, unknown>[] = [];
+  for (const plugin of source.plugins) {
+    signal?.throwIfAborted();
+    // 商店信息（listing）与描述随目录条目下发：键名与 CDN 目录 schema 一致，
+    // 由 adapter 的同一套 parseEntryStoreListing 解析，UI 才能给内置插件渲染
+    // 显示名/分类/作者/示例提示词。描述取自插件包内 plugin.json（单一事实源）。
+    const description = await readSeedPluginDescription(source, plugin, signal);
+    plugins.push({
+      cachePath: officialPluginCacheRoot(storageRoot, plugin.definition),
+      // 未安装/已卸载时商店读目录条目的 componentTypes 判断「UI 插件」；缺失会掉进分类分组。
+      ...(plugin.definition.componentTypes
+        ? { componentTypes: [...plugin.definition.componentTypes] }
+        : {}),
+      ...(description ? { description } : {}),
+      name: plugin.definition.name,
+      source: source.kind,
+      version: plugin.definition.version,
+      ...(plugin.definition.listing ?? {}),
+    });
+  }
+  await writeBundledOfficialMarketplacePartition({
     manifest: {
       name: OFFICIAL_PLUGIN_MARKETPLACE,
-      plugins: source.plugins.map((plugin) => {
-        // 商店信息（listing）与描述随目录条目下发：键名与 CDN 目录 schema 一致，
-        // 由 adapter 的同一套 parseEntryStoreListing 解析，UI 才能给内置插件渲染
-        // 显示名/分类/作者/示例提示词。描述取自插件包内 plugin.json（单一事实源）。
-        const description = readSeedPluginDescription(source, plugin);
-        return {
-          cachePath: officialPluginCacheRoot(storageRoot, plugin.definition),
-          // 未安装/已卸载时商店读目录条目的 componentTypes 判断「UI 插件」；缺失会掉进分类分组。
-          ...(plugin.definition.componentTypes
-            ? { componentTypes: [...plugin.definition.componentTypes] }
-            : {}),
-          ...(description ? { description } : {}),
-          name: plugin.definition.name,
-          source: source.kind,
-          version: plugin.definition.version,
-          ...(plugin.definition.listing ?? {}),
-        };
-      }),
+      plugins,
       version: 1,
     },
     storageRoot,
@@ -447,24 +514,28 @@ function writeOfficialMarketplace(storageRoot: string, source: OfficialPluginSee
  * 源清单缺失时返回 undefined，退化为既有「按 dist/mcp/server.js 覆盖」行为，
  * 不因单个插件缺件把 seed 流程整体打断。
  */
-function readSeedManifestContents(
+async function readSeedManifestContents(
   source: OfficialPluginSeedSource,
   plugin: OfficialPluginSeedPluginSource,
-): string | undefined {
+  signal?: AbortSignal,
+): Promise<string | undefined> {
   const manifestFile = plugin.files.find((file) => file.path === ".quin-plugin/plugin.json");
   if (!manifestFile) return undefined;
-  return readSeedFileBytes(source, plugin, manifestFile).toString("utf8");
+  return (await readSeedFileBytes(source, plugin, manifestFile, signal)).toString("utf8");
 }
 
 /** 从 seed 文件集中读插件 plugin.json 的 description；读取/解析失败按 undefined 降级。 */
-function readSeedPluginDescription(
+async function readSeedPluginDescription(
   source: OfficialPluginSeedSource,
   plugin: OfficialPluginSeedPluginSource,
-): string | undefined {
+  signal?: AbortSignal,
+): Promise<string | undefined> {
   const manifestFile = plugin.files.find((file) => file.path === ".quin-plugin/plugin.json");
   if (!manifestFile) return undefined;
   try {
-    const parsed = JSON.parse(readSeedFileBytes(source, plugin, manifestFile).toString("utf8")) as {
+    const parsed = JSON.parse(
+      (await readSeedFileBytes(source, plugin, manifestFile, signal)).toString("utf8"),
+    ) as {
       description?: unknown;
     };
     return typeof parsed.description === "string" && parsed.description.trim().length > 0
@@ -475,11 +546,14 @@ function readSeedPluginDescription(
   }
 }
 
-function isSeedCurrent(targetRoot: string, plugin: OfficialPluginSeedPluginSource): boolean {
+async function isSeedCurrent(
+  targetRoot: string,
+  plugin: OfficialPluginSeedPluginSource,
+): Promise<boolean> {
   const markerPath = join(targetRoot, SEED_MARKER_FILE);
-  if (!existsSync(markerPath)) return false;
+  if (!(await pathExists(markerPath))) return false;
   try {
-    const marker = JSON.parse(readFileSync(markerPath, "utf8")) as ReturnType<typeof seedMarker>;
+    const marker = JSON.parse(await readFile(markerPath, "utf8")) as ReturnType<typeof seedMarker>;
     return marker.hash === plugin.hash && marker.pluginVersion === plugin.definition.version;
   } catch {
     return false;
@@ -490,37 +564,41 @@ function isSeedCurrent(targetRoot: string, plugin: OfficialPluginSeedPluginSourc
  * 旧版本缓存只要插件清单和运行所需文件完整，就可以继续服务当前会话。
  * marker hash 不匹配只表示需要升级，不能把一个可用的旧缓存当成启动失败。
  */
-function isSeedUsable(targetRoot: string, definition: OfficialPluginDefinition): boolean {
+async function isSeedUsable(
+  targetRoot: string,
+  definition: OfficialPluginDefinition,
+): Promise<boolean> {
   try {
     const manifest = JSON.parse(
-      readFileSync(join(targetRoot, ".quin-plugin", "plugin.json"), "utf8"),
+      await readFile(join(targetRoot, ".quin-plugin", "plugin.json"), "utf8"),
     ) as { name?: unknown };
     if (manifest.name !== definition.name) return false;
   } catch {
     return false;
   }
 
-  return (definition.requiredSeedPaths ?? []).every((requiredPath) =>
-    existsSync(join(targetRoot, ...requiredPath.split("/"))),
-  );
+  for (const requiredPath of definition.requiredSeedPaths ?? []) {
+    if (!(await pathExists(join(targetRoot, ...requiredPath.split("/"))))) return false;
+  }
+  return true;
 }
 
-function findUsableOfficialPluginFallback(
+async function findUsableOfficialPluginFallback(
   storageRoot: string,
   definition: OfficialPluginDefinition,
-): string | undefined {
+): Promise<string | undefined> {
   const targetRoot = officialPluginCacheRoot(storageRoot, definition);
-  if (isSeedUsable(targetRoot, definition)) return undefined;
+  if (await isSeedUsable(targetRoot, definition)) return undefined;
 
   let entries;
   try {
-    entries = readdirSync(dirname(targetRoot), { withFileTypes: true });
+    entries = await readdir(dirname(targetRoot), { withFileTypes: true });
   } catch (error) {
     if (isNotFoundFsError(error)) return undefined;
     throw error;
   }
 
-  return entries
+  const candidates = entries
     .filter(
       (entry) =>
         entry.isDirectory() &&
@@ -534,22 +612,28 @@ function findUsableOfficialPluginFallback(
     .sort((left, right) =>
       right.name.localeCompare(left.name, undefined, { numeric: true, sensitivity: "base" }),
     )
-    .map((entry) => join(dirname(targetRoot), entry.name))
-    .find((rootPath) => isSeedUsable(rootPath, definition));
+    .map((entry) => join(dirname(targetRoot), entry.name));
+  for (const rootPath of candidates) {
+    if (await isSeedUsable(rootPath, definition)) return rootPath;
+  }
+  return undefined;
 }
 
-function replaceSeedRoot(
+async function replaceSeedRoot(
   temporaryRoot: string,
   targetRoot: string,
   plugin: OfficialPluginSeedPluginSource,
   retryBudget: OfficialPluginCacheRetryBudget,
-): void {
+): Promise<void> {
+  retryBudget.signal?.throwIfAborted();
+  // 已移走旧目录后必须完成替换或回滚；预算超时调用方已降级，不能中止半个事务。
+  retryBudget = { ...retryBudget, signal: undefined, sleep: delay };
   const backupRoot = createSeedBackupRoot(targetRoot);
   let movedTargetToBackup = false;
-  mkdirSync(dirname(targetRoot), { recursive: true });
-  if (existsSync(targetRoot)) {
+  await mkdir(dirname(targetRoot), { recursive: true });
+  if (await pathExists(targetRoot)) {
     try {
-      renameOfficialPluginCachePath(targetRoot, backupRoot, retryBudget);
+      await renameOfficialPluginCachePath(targetRoot, backupRoot, retryBudget);
       movedTargetToBackup = true;
     } catch (error) {
       if (isCrossDeviceFsError(error)) {
@@ -559,8 +643,8 @@ function replaceSeedRoot(
         // seed lock 内改为「先删 target 再 promote temp」；这条路径没有 backup 可回滚，
         // promote 失败时由降级协议回退到可用旧版本。先删 marker：删除中途退出时，
         // 残缺目录不会带着当前 hash 被下次启动当成完整缓存。
-        removeOfficialPluginCacheDirectory(join(targetRoot, SEED_MARKER_FILE), retryBudget);
-        removeOfficialPluginCacheDirectory(targetRoot, retryBudget);
+        await removeOfficialPluginCacheDirectory(join(targetRoot, SEED_MARKER_FILE), retryBudget);
+        await removeOfficialPluginCacheDirectory(targetRoot, retryBudget);
       } else if (!isNotFoundFsError(error)) {
         // 官方插件缓存由桌面窗口、协议与 CLI 入口共享。existsSync 之后，
         // 另一个进程可能先移走 target；此处只收敛这个 TOCTOU 的 ENOENT，随后继续
@@ -571,38 +655,38 @@ function replaceSeedRoot(
   }
 
   try {
-    renameOfficialPluginCachePath(temporaryRoot, targetRoot, retryBudget);
+    await renameOfficialPluginCachePath(temporaryRoot, targetRoot, retryBudget);
   } catch (error) {
-    if (isSeedCurrent(targetRoot, plugin)) {
-      removeOfficialPluginCacheDirectory(temporaryRoot, retryBudget);
+    if (await isSeedCurrent(targetRoot, plugin)) {
+      await removeOfficialPluginCacheDirectory(temporaryRoot, retryBudget);
       if (movedTargetToBackup) {
-        removeOfficialPluginCacheDirectory(backupRoot, retryBudget);
+        await removeOfficialPluginCacheDirectory(backupRoot, retryBudget);
       }
-      cleanupLegacySeedBackup(targetRoot, retryBudget);
+      await cleanupLegacySeedBackup(targetRoot, retryBudget);
       return;
     }
-    if (movedTargetToBackup && !existsSync(targetRoot) && existsSync(backupRoot)) {
-      renameOfficialPluginCachePath(backupRoot, targetRoot, retryBudget);
+    if (movedTargetToBackup && !(await pathExists(targetRoot)) && (await pathExists(backupRoot))) {
+      await renameOfficialPluginCachePath(backupRoot, targetRoot, retryBudget);
     }
     throw error;
   }
 
   if (movedTargetToBackup) {
-    removeOfficialPluginCacheDirectory(backupRoot, retryBudget);
+    await removeOfficialPluginCacheDirectory(backupRoot, retryBudget);
   }
-  cleanupLegacySeedBackup(targetRoot, retryBudget);
+  await cleanupLegacySeedBackup(targetRoot, retryBudget);
 }
 
-function cleanupLegacySeedBackup(
+async function cleanupLegacySeedBackup(
   targetRoot: string,
   retryBudget: OfficialPluginCacheRetryBudget,
-): void {
+): Promise<void> {
   const backupRoot = `${targetRoot}.backup`;
-  if (!existsSync(backupRoot)) return;
+  if (!(await pathExists(backupRoot))) return;
 
   // 旧版固定 backup 没有事务归属，target 暂时缺失时可能属于另一个仍在
   // promote 的进程，不能把它恢复回去。仅在当前 seed 已确认可用后清理这个遗留目录。
-  removeOfficialPluginCacheDirectory(backupRoot, retryBudget);
+  await removeOfficialPluginCacheDirectory(backupRoot, retryBudget);
 }
 
 function createSeedBackupRoot(targetRoot: string): string {

@@ -61,6 +61,10 @@ function modelRequest(request: ModelTextRequest): ModelRequest {
     abortSignal: request.abortSignal,
     messages: request.messages,
     tools: request.tools,
+    // native 工具搜索标记同样要按真实请求路径转发，否则 wire 测试无法覆盖 anthropic-beta 注入。
+    ...(request.toolSearchEnabled === undefined
+      ? {}
+      : { toolSearchEnabled: request.toolSearchEnabled }),
     ...(request.responseJsonSchema ? { responseJsonSchema: request.responseJsonSchema } : {}),
     ...(request.maxOutputTokens === undefined
       ? {}

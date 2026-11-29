@@ -3,7 +3,10 @@ import {
   CONVERSATION_SHARE_SCHEMA_VERSION,
   conversationShareCapabilitiesWireSchema,
   conversationShareConfirmRequestSchema,
+  conversationShareDeleteRequestSchema,
+  conversationShareManagedSharesWireSchema,
   conversationSharePreparationRequestSchema,
+  conversationShareRestoreRequestSchema,
   conversationShareRevokeRequestSchema,
 } from "@quin/shared";
 import {
@@ -72,6 +75,8 @@ export function registerConversationShareRoutes(
         max_total_artifact_bytes: limits.maxTotalArtifactBytes,
         schema_version: CONVERSATION_SHARE_SCHEMA_VERSION,
         ttl_ms: limits.ttlMs,
+        min_ttl_ms: limits.minTtlMs ?? limits.ttlMs,
+        max_ttl_ms: limits.maxTtlMs ?? limits.ttlMs,
       }),
     ),
   );
@@ -90,6 +95,16 @@ export function registerConversationShareRoutes(
     if (parsed.data.artifact_count > limits.maxArtifactCount) {
       return failure(context, 413, ERROR_CODES.limit_exceeded, "Artifact count exceeds the limit");
     }
+    // 有效期由服务端裁决边界：客户端只表达偏好，越界一律拒绝而不是悄悄夹取——
+    // 「我选了 30 天却存成了 7 天」是不可接受的静默降级。
+    const ttl = parsed.data.ttl_ms;
+    if (ttl !== undefined) {
+      const min = limits.minTtlMs ?? limits.ttlMs;
+      const max = limits.maxTtlMs ?? limits.ttlMs;
+      if (ttl < min || ttl > max) {
+        return failure(context, 400, ERROR_CODES.invalid_request, "TTL is out of range");
+      }
+    }
     const preparation = await store.createPreparation({
       accessMode: parsed.data.access_mode,
       artifactCount: parsed.data.artifact_count,
@@ -97,7 +112,11 @@ export function registerConversationShareRoutes(
       ...(publisherOf(context) ? { createdBy: publisherOf(context) as string } : {}),
       limits,
       payloadSha256: parsed.data.payload_sha256,
+      ...(parsed.data.source_session_id
+        ? { sourceSessionId: parsed.data.source_session_id }
+        : {}),
       title: parsed.data.title,
+      ...(ttl !== undefined ? { ttlMs: ttl } : {}),
     });
     return success(context, {
       access_mode: preparation.accessMode,
@@ -262,7 +281,128 @@ export function registerConversationShareRoutes(
     return success(context, { revoked: true, share_code: revoked.shareCode });
   });
 
+  /**
+   * 恢复已撤销的分享（Q7）。
+   *
+   * 与撤销同构：独立前缀 + POST + 同一请求形状。恢复后持码访客重新可读；
+   * 已过期的分享不恢复（`expired` 状态没有「可恢复」的语义，过期即终局）。
+   */
+  app.post("/shares/restorations", async (context) => {
+    let body: unknown;
+    try {
+      body = await context.req.json();
+    } catch {
+      return failure(context, 400, ERROR_CODES.invalid_request, "Request body is not valid JSON");
+    }
+    const parsed = conversationShareRestoreRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return failure(context, 400, ERROR_CODES.invalid_request, "Invalid restore request");
+    }
+    const found = await store.findShare(parsed.data.share_code);
+    if (!found) return failure(context, 404, ERROR_CODES.not_found, "Unknown share code");
+    if (!mayManageShare(found.share, options.callerFor?.(context))) {
+      audit.rejection(context, found.share.preparationId, "restore_denied");
+      return failure(context, 403, ERROR_CODES.forbidden, "Not the owner of this share");
+    }
+    if (found.expired) {
+      return failure(context, 410, ERROR_CODES.expired, "Share has expired");
+    }
+    const restored = await store.restoreShare(parsed.data.share_code);
+    if (!restored) {
+      return failure(context, 409, ERROR_CODES.conflict, "Share is not revoked");
+    }
+    audit.share(context, {
+      accessMode: restored.accessMode,
+      artifactCount: restored.artifacts.length,
+      preparationId: restored.preparationId,
+      reason: "restored",
+      shareCode: restored.shareCode,
+    });
+    return success(context, { restored: true, share_code: restored.shareCode });
+  });
+
+  /**
+   * 永久删除分享及其制品字节（Q7）。
+   *
+   * 这是**真正不可逆**的一步：撤销只是改状态，删除才抹掉行与字节。
+   * 因此同样只允许发布者本人/管理员/共享凭据操作，并单独审计。
+   */
+  app.post("/shares/deletions", async (context) => {
+    let body: unknown;
+    try {
+      body = await context.req.json();
+    } catch {
+      return failure(context, 400, ERROR_CODES.invalid_request, "Request body is not valid JSON");
+    }
+    const parsed = conversationShareDeleteRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return failure(context, 400, ERROR_CODES.invalid_request, "Invalid delete request");
+    }
+    const found = await store.findShare(parsed.data.share_code);
+    if (!found) return failure(context, 404, ERROR_CODES.not_found, "Unknown share code");
+    if (!mayManageShare(found.share, options.callerFor?.(context))) {
+      audit.rejection(context, found.share.preparationId, "delete_denied");
+      return failure(context, 403, ERROR_CODES.forbidden, "Not the owner of this share");
+    }
+    const deleted = await store.deleteShare(parsed.data.share_code);
+    if (!deleted) return failure(context, 404, ERROR_CODES.not_found, "Unknown share code");
+    audit.share(context, {
+      accessMode: deleted.accessMode,
+      artifactCount: deleted.artifacts.length,
+      preparationId: deleted.preparationId,
+      reason: "deleted",
+      shareCode: deleted.shareCode,
+    });
+    return success(context, { deleted: true, share_code: deleted.shareCode });
+  });
+
+  /**
+   * 「我的分享」列表（Q7）：按发布者过滤、游标分页。
+   *
+   * 未认证调用者一律 403：列表是管理视图，不能因为「当前没有分享」而伪装成空列表，
+   * 那会让客户端以为登录成功。
+   */
+  app.get("/shares/mine", async (context) => {
+    const creator = publisherOf(context);
+    if (!creator) {
+      return failure(context, 403, ERROR_CODES.forbidden, "Authentication required");
+    }
+    const limit = clampShareListLimit(context.req.query("limit"));
+    const page = await store.listSharesByCreator({
+      createdBy: creator,
+      cursor: context.req.query("cursor"),
+      limit,
+    });
+    return success(
+      context,
+      conversationShareManagedSharesWireSchema.parse({
+        shares: page.shares.map((share) => ({
+          share_code: share.shareCode,
+          title: share.title,
+          access_mode: share.accessMode,
+          status: share.status ?? "active",
+          created_at: share.createdAt,
+          expires_at: share.expiresAt,
+          ...(share.revokedAt === undefined ? {} : { revoked_at: share.revokedAt }),
+          artifact_count: share.artifacts.length,
+          ...(share.sourceSessionId ? { source_session_id: share.sourceSessionId } : {}),
+        })),
+        next_cursor: page.nextCursor,
+      }),
+    );
+  });
+
   // 读端点（preview / continuation / artifacts）在 `shareReadRoutes.ts`：
   // 限流与 private 判定都在那边，避免读写两侧各判一次而这套判据漂移。
   registerConversationShareReadRoutes(app, options);
+}
+
+const SHARE_LIST_DEFAULT_LIMIT = 20;
+const SHARE_LIST_MAX_LIMIT = 100;
+
+/** 列表分页大小：坏值一律退回默认，越界夹到上限（只影响分页粒度，不影响数据可见性）。 */
+function clampShareListLimit(raw: string | undefined): number {
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) return SHARE_LIST_DEFAULT_LIMIT;
+  return Math.min(Math.floor(parsed), SHARE_LIST_MAX_LIMIT);
 }

@@ -30,6 +30,7 @@ import type {
   ToolHandler,
   ToolHandlerFailure,
 } from "../types.js";
+import { assertOffPeakExecutionToolDenied } from "./off-peak.js";
 import { workflowRunNotFoundFailure } from "./workflow-run-introspection.js";
 
 const RESUME_WORKFLOW_RUN_TIMEOUT_MS = 15_000;
@@ -137,6 +138,7 @@ function resumeFailureFor(reason: string, runId: string, detail?: string): ToolH
 }
 
 const resumeWorkflowRunHandler: ToolHandler = async (input, context: ToolExecutionContext) => {
+  assertOffPeakExecutionToolDenied(context, RESUME_WORKFLOW_RUN_TOOL_NAME);
   const parsed = ResumeWorkflowRunInputSchema.parse(input) as ResumeWorkflowRunInput;
 
   const port = context.dynamicWorkflowRunPort;

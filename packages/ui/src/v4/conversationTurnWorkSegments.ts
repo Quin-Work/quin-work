@@ -4,11 +4,13 @@ import type {
   TurnHeaderRow,
   UserInputRow,
 } from "@quin/shared/quin-protocol-v4";
+// Bugfix：必须直接引用纯函数模块，不能走 `@/plugin-ui/index.js` 桶文件。本文件在分享只读
+// 时间线闭包里，桶文件会把 plugin-ui 全量组件 → V4ConversationContext → @quin/services →
+// @quin/provider 拖进 web-share 构建，导致 `@quin/shared/mcp-apps` 等子路径无法解析、构建失败。
 import {
-  ENABLE_CUA_TOOL_CALL_GROUPING,
-  prepareCuaGroupFlowItems,
-} from "@/v4/conversationCuaGroups.js";
-import { isPluginUiPinnedToolRow, type PluginUiRowPinResolver } from "@/plugin-ui/index.js";
+  isPluginUiPinnedToolRow,
+  type PluginUiRowPinResolver,
+} from "@/plugin-ui/domain/pluginUiRowPolicy.js";
 import { buildConversationFlowItems } from "@/v4/conversationTurnFlowItems.js";
 import type { AssistantWorkRow, ConversationTurnFlowItem } from "@/v4/conversationTurnFlowItems.js";
 
@@ -212,10 +214,7 @@ export function buildConversationTurnWorkSegments(options: {
     return {
       key: segmentKey,
       ...(segment.triggerRow ? { triggerRow: segment.triggerRow } : {}),
-      flowItems: prepareCuaGroupFlowItems(flowItems, {
-        enabled: ENABLE_CUA_TOOL_CALL_GROUPING,
-        stageTailIsRunning: segmentRunning,
-      }),
+      flowItems,
       assistantWorkRows: segmentAssistantRows,
       assistantHistoryRows: segmentHistoryRows,
       assistantFollowingRows: segmentFollowingRows,

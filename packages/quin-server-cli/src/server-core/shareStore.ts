@@ -16,6 +16,10 @@ import type { ConversationShareArtifactDescriptor } from "@quin/shared";
 
 export interface ConversationShareLimits {
   ttlMs: number;
+  /** 发布时可选有效期的下界（`ttlMs` 仍是缺省值）。 */
+  minTtlMs?: number;
+  /** 发布时可选有效期的上界。 */
+  maxTtlMs?: number;
   maxRows: number;
   maxPayloadBytes: number;
   maxArtifactCount: number;
@@ -23,8 +27,12 @@ export interface ConversationShareLimits {
   maxTotalArtifactBytes: number;
 }
 
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
 export const DEFAULT_CONVERSATION_SHARE_LIMITS: ConversationShareLimits = {
-  ttlMs: 7 * 24 * 60 * 60 * 1000,
+  ttlMs: 7 * ONE_DAY_MS,
+  minTtlMs: ONE_DAY_MS,
+  maxTtlMs: 30 * ONE_DAY_MS,
   maxRows: 2_000,
   maxPayloadBytes: 8 * 1024 * 1024,
   maxArtifactCount: 32,
@@ -59,6 +67,10 @@ export interface StoredPreparation {
   artifactCount: number;
   createdAt: number;
   expiresAt: number;
+  /** 本次发布选择的有效期（Q7）；老记录没有，按 `expiresAt - createdAt` 推断。 */
+  ttlMs?: number;
+  /** 发布来源会话（Q7）；超长时客户端不发送。 */
+  sourceSessionId?: string;
   artifacts: StoredArtifact[];
   consumedShareCode?: string;
   /**
@@ -85,10 +97,20 @@ export interface StoredShare {
   artifacts: StoredArtifact[];
   /** 从 preparation 继承；见 `StoredPreparation.createdBy`。 */
   createdBy?: string;
+  /**
+   * 分享状态（Q7）。撤销只是把状态改成 `revoked` 并保留数据，可恢复；
+   * 永久删除仍走 `deleteShare`。老记录没有该字段，读取时按 `active` 处理。
+   */
+  status?: "active" | "revoked";
+  revokedAt?: number;
+  /** 发布来源会话（Q7），从 preparation 继承。 */
+  sourceSessionId?: string;
 }
 
-/** 匿名读的结果：过期与不存在必须能被调用方区分（3211 / 3212 是不同业务码）。 */
-export type ShareLookup = { share: StoredShare; expired: boolean } | undefined;
+/** 匿名读的结果：过期、已撤销与不存在必须能被调用方区分（3211 / 3212 / 3218 是不同业务码）。 */
+export type ShareLookup =
+  | { share: StoredShare; expired: boolean; revoked: boolean }
+  | undefined;
 
 /**
  * v1 是「只存展示字段」的初稿，形状与本文件当前的 `StoredArtifact` 不兼容。
@@ -189,10 +211,14 @@ export class ConversationShareStore {
     payloadSha256: string;
     artifactCount: number;
     limits: ConversationShareLimits;
+    /** 本次发布选择的有效期；越界应由路由先行拒绝。 */
+    ttlMs?: number;
+    sourceSessionId?: string;
     createdBy?: string;
   }): Promise<StoredPreparation> {
     return await this.#mutate(() => {
       const createdAt = this.#now();
+      const ttlMs = input.ttlMs ?? input.limits.ttlMs;
       const preparation: StoredPreparation = {
         accessMode: input.accessMode,
         artifactCount: input.artifactCount,
@@ -200,10 +226,12 @@ export class ConversationShareStore {
         clientRequestId: input.clientRequestId,
         createdAt,
         ...(input.createdBy ? { createdBy: input.createdBy } : {}),
-        expiresAt: createdAt + input.limits.ttlMs,
+        expiresAt: createdAt + ttlMs,
         payloadSha256: input.payloadSha256,
         preparationId: randomBytes(12).toString("base64url"),
+        ...(input.sourceSessionId ? { sourceSessionId: input.sourceSessionId } : {}),
         title: input.title,
+        ttlMs,
       };
       this.#file.preparations[preparation.preparationId] = preparation;
       return preparation;
@@ -255,6 +283,8 @@ export class ConversationShareStore {
         rows: input.rows,
         shareCode: this.#generateShareCode(),
         shareId: randomBytes(12).toString("base64url"),
+        ...(preparation.sourceSessionId ? { sourceSessionId: preparation.sourceSessionId } : {}),
+        status: "active",
         title: preparation.title,
       };
       this.#file.shares[share.shareCode] = share;
@@ -273,7 +303,11 @@ export class ConversationShareStore {
     await this.#ensureLoaded();
     const share = this.#file.shares[shareCode];
     if (!share) return undefined;
-    return { expired: share.expiresAt <= this.#now(), share };
+    return {
+      expired: share.expiresAt <= this.#now(),
+      revoked: share.status === "revoked",
+      share,
+    };
   }
 
   /**
@@ -317,15 +351,40 @@ export class ConversationShareStore {
   }
 
   /**
-   * 撤销分享（FR-4.8 的撤销端点）。返回被撤销的那条记录，供路由回显与审计。
+   * 撤销分享（FR-4.8 / Q7）：**只改状态，保留数据**，可由发布者恢复。
    *
-   * **删掉的字节只有这一棵**：制品按 preparation 分目录，所以按 `share.preparationId`
-   * 删目录即可，不会误伤别的分享——与 `pruneExpired` 同一口径。
+   * 撤销后持码访客一律按「已撤销」处理（3218 / HTTP 410）；字节与行都不删，
+   * 否则「可恢复」就无从谈起。真正抹掉数据走 `deleteShare`。
    *
    * 已过期的分享同样允许撤销：调用方看到的是「这个码不能再用了」，那正是撤销的语义；
    * 报 404 反而会让人以为码错了。
    */
   async revokeShare(shareCode: string): Promise<StoredShare | undefined> {
+    return await this.#mutate(() => {
+      const share = this.#file.shares[shareCode];
+      if (!share) return undefined;
+      share.status = "revoked";
+      share.revokedAt = this.#now();
+      return share;
+    });
+  }
+
+  /** 恢复已撤销的分享；未撤销过或不存在时返回 undefined（由路由区分 404/409）。 */
+  async restoreShare(shareCode: string): Promise<StoredShare | undefined> {
+    return await this.#mutate(() => {
+      const share = this.#file.shares[shareCode];
+      if (!share || share.status !== "revoked") return undefined;
+      share.status = "active";
+      delete share.revokedAt;
+      return share;
+    });
+  }
+
+  /**
+   * 永久删除分享及其制品字节（Q7 管理页的「删除」）。
+   * 删掉的字节只有这一棵：制品按 preparation 分目录，不会误伤别的分享。
+   */
+  async deleteShare(shareCode: string): Promise<StoredShare | undefined> {
     await this.#ensureLoaded();
     const share = this.#file.shares[shareCode];
     if (!share) return undefined;
@@ -338,5 +397,56 @@ export class ConversationShareStore {
       () => undefined,
     );
     return share;
+  }
+
+  /**
+   * 「我的分享」列表（Q7）：按发布者过滤，创建时间倒序，游标分页。
+   *
+   * 游标是 `createdAt:shareCode` 的 base64url；用「严格小于」比较，避免同一毫秒内
+   * 多条记录在翻页边界重复或漏掉。调用方负责校验 cursor 形状，坏游标当作从头开始。
+   */
+  async listSharesByCreator(input: {
+    createdBy: string;
+    cursor?: string | undefined;
+    limit: number;
+  }): Promise<{ shares: StoredShare[]; nextCursor: string | null }> {
+    await this.#ensureLoaded();
+    const after = decodeShareCursor(input.cursor);
+    const filtered = Object.values(this.#file.shares)
+      .filter((share) => share.createdBy === input.createdBy)
+      .filter(
+        (share) =>
+          !after ||
+          share.createdAt < after.createdAt ||
+          (share.createdAt === after.createdAt && share.shareCode < after.shareCode),
+      )
+      .sort((left, right) =>
+        right.createdAt === left.createdAt
+          ? right.shareCode.localeCompare(left.shareCode)
+          : right.createdAt - left.createdAt,
+      );
+    const page = filtered.slice(0, input.limit);
+    const last = page.at(-1);
+    const hasMore = filtered.length > page.length;
+    return {
+      shares: page,
+      nextCursor: hasMore && last ? encodeShareCursor(last) : null,
+    };
+  }
+}
+
+function encodeShareCursor(share: StoredShare): string {
+  return Buffer.from(`${share.createdAt}:${share.shareCode}`, "utf8").toString("base64url");
+}
+
+function decodeShareCursor(cursor: string | undefined): { createdAt: number; shareCode: string } | null {
+  if (!cursor) return null;
+  try {
+    const [createdAt, shareCode] = Buffer.from(cursor, "base64url").toString("utf8").split(":");
+    const parsed = Number(createdAt);
+    if (!Number.isFinite(parsed) || !shareCode) return null;
+    return { createdAt: parsed, shareCode };
+  } catch {
+    return null;
   }
 }

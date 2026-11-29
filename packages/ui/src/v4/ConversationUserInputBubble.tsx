@@ -1,4 +1,5 @@
 import type { ChannelContentPart } from "@quin/shared";
+import type { ImageFilePreviewContext } from "@/hooks/useImageFilePreview.js";
 import { ChannelMentionContent } from "@/v4/ChannelMentionContent.js";
 import { ConversationUserInputEpilogue } from "@/v4/ConversationUserInputEpilogue.js";
 import { ConversationUserInputBody } from "@/v4/ConversationUserInputBody.js";
@@ -12,6 +13,7 @@ export function ConversationUserInputBubble({
   attachments,
   contextAttachmentCount,
   epilogue,
+  imagePreviewContext,
 }: {
   text: string;
   contentParts?: readonly ChannelContentPart[];
@@ -19,6 +21,8 @@ export function ConversationUserInputBubble({
   attachments?: readonly unknown[];
   contextAttachmentCount?: number;
   epilogue?: string;
+  /** 图片引用的预览目标；缺省时图片引用退化为普通文件 chip。 */
+  imagePreviewContext?: ImageFilePreviewContext;
 }) {
   if (!text.trim() && epilogue === undefined) return null;
   return (
@@ -33,6 +37,7 @@ export function ConversationUserInputBubble({
           ) : (
             <ConversationUserInputContent
               text={text}
+              imagePreviewContext={imagePreviewContext}
               attachments={attachments}
               contextAttachmentCount={contextAttachmentCount}
             />

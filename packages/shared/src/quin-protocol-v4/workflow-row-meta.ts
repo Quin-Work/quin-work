@@ -100,6 +100,14 @@ export const backgroundResultOriginMetaSchema = z.object({
   // 只在 backgroundSource === "workflow" 的单条通知轮上在场；zod 剥离未知键，
   // 这里不加即整条链路静默丢——本字段是 manifest 渲染的唯一数据源。
   workflowNotification: workflowNotificationMetaSchema.optional(),
+  // 子代理停滞提醒：出队前用它复核「无进展」是否仍成立（zod 会剥离未知键，不加即静默丢）。
+  subagentStall: z
+    .object({
+      noProgressForMs: z.number().int().nonnegative(),
+      lastProgressAt: z.number(),
+      executionId: z.string().optional(),
+    })
+    .optional(),
 });
 export type BackgroundResultOriginMeta = z.infer<typeof backgroundResultOriginMetaSchema>;
 

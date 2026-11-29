@@ -9,7 +9,7 @@ describe("ExecuteToolCallBlock typography", () => {
       "utf8",
     );
 
-    expect(source).toContain('<code className="truncate font-sans">');
+    expect(source).toContain('<code className="truncate font-sans text-foreground-subtlest">');
     expect(source).not.toContain('<code className="truncate font-mono">');
     expect(source).toContain(
       '<div className="flex items-start gap-2 font-sans text-ui-base text-foreground">',

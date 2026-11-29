@@ -43,7 +43,40 @@ export interface RuntimeTaskMessageSink {
   send(message: RuntimeTaskPendingMessage): Promise<"queued" | "steered">;
 }
 
+/** 子代理正在执行的一个工具调用（只在活动快照里，不是任务事实）。 */
+export interface SubagentRunningToolActivity {
+  toolCallId: string;
+  toolName: string;
+  startedAt: number;
+  /** Bash 命令、Read 路径等一行摘要；只给模型判断用，有长度上限。 */
+  summary?: string;
+}
+
+/** 后台子代理的进展事实：停滞提醒（subagent/background-stall）写，TaskOutput 读。 */
+export interface SubagentActivitySnapshot {
+  lastProgressAt: number;
+  runningTools: SubagentRunningToolActivity[];
+  /** child 正在等用户审批；此时无进展是在等人，不提醒主代理。 */
+  waitingForPermission: boolean;
+  /** 并行工具组里可能同时挂多个审批，一个结束不代表全部结束。 */
+  pendingPermissionToolCallIds?: string[];
+  /** 已结束的审批与工具调用（各留最近若干）：迟到的 PermissionRequested 不能把它们重新挂起。 */
+  endedPermissionRequestIds?: string[];
+  endedToolCallIds?: string[];
+}
+
 export interface RuntimeTaskSnapshot extends SubagentTaskSnapshot {
+  /** 子代理的进展事实；只在收到 child 事件后出现。 */
+  activity?: SubagentActivitySnapshot;
+  /**
+   * 一次执行的身份；SendMessage 恢复会换新。停滞提醒在生成与出队各校验一次：
+   * 旧执行的迟到事件与旧提醒都不能作用到新执行上。缺省表示不比较。
+   */
+  executionId?: string;
+  /** 内存执行归属；重启不会恢复闲时后台任务。 */
+  offPeakExecutionId?: string;
+  /** 闲时执行被取消时打在名下任务上的终态标记；派发方据此区分「取消」与「失败」。 */
+  offPeakCancelled?: boolean;
   /** task 注册时所属 active conversation branch；用于迟到 completion fencing。 */
   branchGeneration?: number;
   exitCode?: number;
@@ -80,10 +113,17 @@ export interface RuntimeTaskRegistry {
   get(id: string): RuntimeTaskSnapshot | undefined;
   drainMessages(id: string): RuntimeTaskPendingMessage[];
   queueMessage(id: string, message: RuntimeTaskPendingMessage): RuntimeTaskSnapshot | undefined;
+  /** 注册表内容变化（注册/更新/移除）时通知；返回取消订阅。停滞钟据此对齐定时器。 */
+  subscribe?(listener: () => void): () => void;
   register(task: RuntimeTaskSnapshot): void;
   remove(id: string): void;
   requestBackground(id: string): boolean;
   setActiveBranchGeneration?(generation: number): void;
+  /**
+   * 登记当前内存中的闲时执行归属；之后注册的任务自动打上该 executionId。
+   * 传 undefined 表示该执行已收口，新任务不再归属它。
+   */
+  setOffPeakExecutionId?(executionId: string | undefined): void;
   update(
     id: string,
     patcher: (task: RuntimeTaskSnapshot) => RuntimeTaskSnapshot,
@@ -116,22 +156,49 @@ const TERMINAL_STATUSES = new Set<RuntimeTaskSnapshot["status"]>([
 
 export class InMemoryRuntimeTaskRegistry implements RuntimeTaskRegistry {
   private activeBranchGeneration = 0;
+  private offPeakExecutionId: string | undefined;
   private readonly backgroundWaiters = new Map<string, Set<RuntimeTaskWaiter>>();
   private readonly tasks = new Map<string, RuntimeTaskSnapshot>();
+  private readonly changeListeners = new Set<() => void>();
   private readonly terminalWaiters = new Map<string, Set<RuntimeTaskWaiter>>();
+
+  subscribe(listener: () => void): () => void {
+    this.changeListeners.add(listener);
+    return () => this.changeListeners.delete(listener);
+  }
+
+  /** 通知订阅者；单个监听者抛错不能影响注册表本身的状态推进。 */
+  private notifyChange(): void {
+    for (const listener of this.changeListeners) {
+      try {
+        listener();
+      } catch {
+        // 监听者是观察方，失败只影响它自己。
+      }
+    }
+  }
 
   register(task: RuntimeTaskSnapshot): void {
     const stamped = {
       ...task,
+      // 任务自己声明的归属优先；否则继承当前闲时执行，缺省则不带该字段。
+      ...((task.offPeakExecutionId ?? this.offPeakExecutionId)
+        ? { offPeakExecutionId: task.offPeakExecutionId ?? this.offPeakExecutionId }
+        : {}),
       branchGeneration: task.branchGeneration ?? this.activeBranchGeneration,
     };
     this.tasks.set(stamped.taskId, stamped);
+    this.notifyChange();
     this.resolveIfTerminal(stamped.taskId, stamped);
     this.resolveIfBackgrounded(stamped.taskId, stamped);
   }
 
   setActiveBranchGeneration(generation: number): void {
     this.activeBranchGeneration = generation;
+  }
+
+  setOffPeakExecutionId(executionId: string | undefined): void {
+    this.offPeakExecutionId = executionId;
   }
 
   update(
@@ -142,6 +209,7 @@ export class InMemoryRuntimeTaskRegistry implements RuntimeTaskRegistry {
     if (!current) return undefined;
     const next = patcher(current);
     this.tasks.set(id, next);
+    this.notifyChange();
     this.resolveIfTerminal(id, next);
     this.resolveIfBackgrounded(id, next);
     return next;
@@ -152,12 +220,14 @@ export class InMemoryRuntimeTaskRegistry implements RuntimeTaskRegistry {
     if (!task || isTerminalRuntimeTask(task)) return false;
     const next: RuntimeTaskSnapshot = { ...task, isBackgrounded: true };
     this.tasks.set(id, next);
+    this.notifyChange();
     this.resolveBackgroundWaiters(id, next);
     return true;
   }
 
   remove(id: string): void {
     this.tasks.delete(id);
+    this.notifyChange();
     this.resolveTerminalWaiters(id, undefined);
     this.resolveBackgroundWaiters(id, undefined);
   }

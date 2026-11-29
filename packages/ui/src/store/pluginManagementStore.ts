@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { create } from "zustand";
 import type {
   QuinAvailablePluginSummary,
@@ -134,7 +135,8 @@ function throwForErrorDiagnostic(diagnostics: QuinPluginDiagnostic[]): void {
   }
 }
 
-export const usePluginManagementStore = create<PluginManagementState>((set, get) => ({
+function createPluginManagementStore() {
+  return create<PluginManagementState>()((set, get) => ({
   workspacePath: null,
   workspaceIdentity: null,
   configScope: null,
@@ -446,3 +448,19 @@ export const usePluginManagementStore = create<PluginManagementState>((set, get)
     }
   },
 }));
+}
+
+/** 本机全局单例：设置页等「当前宿主」视角继续用它，行为与改造前完全一致。 */
+export const usePluginManagementStore = createPluginManagementStore();
+
+/**
+ * 每视图一份的插件 store 投影（供浏览器设计模式等「按视图独立判断插件启用」的场景）。
+ *
+ * Quin 的 store 不把 service 绑在构造期（由调用方 `initialize({ pluginService })` 传入），
+ * 所以这里只做实例隔离：service 变化即换新实例，避免复用旧宿主的插件目录与在途写入状态。
+ */
+export function useScopedPluginManagementStore<TService>(
+  pluginService: TService,
+): typeof usePluginManagementStore {
+  return useMemo(() => createPluginManagementStore(), [pluginService]);
+}

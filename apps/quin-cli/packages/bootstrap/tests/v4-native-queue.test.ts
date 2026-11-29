@@ -252,7 +252,9 @@ describe("v4 原生 queue 单项命令", () => {
     await new V4CommandExecutor(makeHost(record)).execute(
       envelope("editQueueItem", { queueItemId: "q-1", newText: "改后文本" }),
     );
-    expect(app.editQueueItem).toHaveBeenCalledWith("q-1", "改后文本");
+    // 2.1 编辑态：editQueueItem 的第三参是正文之外的可编辑配置；本用例未携带任何配置，
+    // 因此是空对象，仍验证「保位原地更新」直驱 app。
+    expect(app.editQueueItem).toHaveBeenCalledWith("q-1", "改后文本", {});
   });
 
   it("editQueueItem：typed compact 不可编辑，避免 kind 与可见文本分裂", async () => {
@@ -1053,11 +1055,12 @@ describe("v4 原生 sendQueuedNow", () => {
   });
 
   it("start barrier 失败：释放 reservation，原 queue item 不移除", async () => {
-    const app = makeApp();
-    const record = makeRecord({ app });
-    const host = makeHost(record, {
-      ensureModelReady: vi.fn().mockRejectedValue(new Error("model unavailable")),
+    // 模型准入已前移到 Registry 判定；start barrier 失败改由 Core admission 抛错模拟。
+    const app = makeApp({
+      sendInput: vi.fn().mockRejectedValue(new Error("model unavailable")),
     });
+    const record = makeRecord({ app });
+    const host = makeHost(record);
     await expect(
       new V4CommandExecutor(host).execute(envelope("sendQueuedNow", { queueItemId: "q-1" })),
     ).rejects.toThrow("model unavailable");

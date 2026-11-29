@@ -81,6 +81,10 @@ export const ERROR_CODES = {
   import_not_allowed: 3214,
   /** 撤销被拒：调用者不是发布者、管理员或共享凭据（FR-4.8 的撤销端点）。 */
   forbidden: 3216,
+  /** 状态冲突（例如对未撤销的分享执行恢复）。 */
+  conflict: 3217,
+  /** 分享已被发布者撤销（Q7）：恢复前一律按不可访问处理。 */
+  revoked: 3218,
 } as const;
 
 /** 出错时返回的 HTTP 状态码。业务码才是客户端分支的依据，状态码只求语义正确。 */
@@ -243,6 +247,12 @@ export async function resolveReadableShare(
     return { response: failure(context, 404, ERROR_CODES.not_found, "Unknown share code") };
   if (found.expired) {
     return { response: failure(context, 410, ERROR_CODES.expired, "This share has expired") };
+  }
+  // 已撤销与已过期分开报：撤销可恢复、过期不可恢复，客户端文案与操作入口不同（Q7）。
+  if (found.revoked) {
+    return {
+      response: failure(context, 410, ERROR_CODES.revoked, "This share has been revoked"),
+    };
   }
   if (found.share.accessMode === "private" && !canReadPrivate?.(found.share)) {
     return { response: failure(context, 404, ERROR_CODES.not_found, "Unknown share code") };

@@ -1,3 +1,4 @@
+/* oxlint-disable eslint(max-lines) -- 营销投放的宿主/provider 与两处面板装配共享同一批 locale/主题归一；拆文件会打断 context 与投放生命周期。 */
 import {
   prepareRequestVerificationClaim,
   useRequestVerificationPrewarm,
@@ -20,7 +21,7 @@ import {
   marketingSettingsSections,
   waitForMarketingCapability,
 } from "@/lib/marketingNavigation.js";
-import { BUILTIN_MODEL_PROVIDER_IDS, QUIN_ENV } from "@quin/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS, QUIN_ENV, resolveBilingualLocale } from "@quin/shared";
 import { useServices } from "@/hooks/useServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useQuinStore } from "@/store/StoreProvider.js";
@@ -79,7 +80,9 @@ export function MarketingTouchProvider({
   const openRewards = useOpenRewards();
   const openRewardsRef = useRef(openRewards);
   openRewardsRef.current = openRewards;
-  const { intl, locale } = useQuinIntl();
+  // 营销素材只有中英两套：未翻译的语言按英文呈现。
+  const { intl, locale: activeLocale } = useQuinIntl();
+  const locale = resolveBilingualLocale(activeLocale);
   const startEntitlement = useStartPlanEntitlement(
     BUILTIN_MODEL_PROVIDER_IDS.bigmodelStartPlan,
     services.usageStatsService,
@@ -106,7 +109,12 @@ export function MarketingTouchProvider({
         const success = prepareMarketingHero(visual, assets, locale, desktop);
         const background =
           delivery.resource_position === "banner"
-            ? prepareMarketingHero(delivery.banner.background, assets, locale, desktop)
+            ? prepareMarketingHero(
+                delivery.banner.background,
+                assets,
+                resolveBilingualLocale(locale),
+                desktop,
+              )
             : undefined;
         let released = false;
         const release = async () => {
@@ -368,7 +376,9 @@ export function MarketingBanner() {
 function ConnectedBanner({ controller }: { controller: MarketingTouchController }) {
   const state = useStore(controller.store);
   const { dark } = useCloudHeroEnvironment();
-  const { intl, locale } = useQuinIntl();
+  // 营销素材只有中英两套：未翻译的语言按英文呈现。
+  const { intl, locale: activeLocale } = useQuinIntl();
+  const locale = resolveBilingualLocale(activeLocale);
   const banner = state.banner;
   useRequestVerificationPrewarm(
     Boolean(

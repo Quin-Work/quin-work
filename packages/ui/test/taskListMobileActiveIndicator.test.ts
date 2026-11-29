@@ -133,7 +133,7 @@ describe("TaskList mobile active indicator", () => {
     expect(html).toContain("手机正在操作此任务");
   });
 
-  it("renders unread dot with sky colors", () => {
+  it("renders unread dot with the upstream icon-blue token", () => {
     const html = renderTaskItem({
       task: createTaskMeta({ unreadAt: 100 }),
       isMobileActive: false,
@@ -141,8 +141,9 @@ describe("TaskList mobile active indicator", () => {
     });
 
     expect(html).toContain('data-unread-indicator="true"');
-    expect(html).toContain("bg-sky-500");
-    expect(html).toContain("dark:bg-sky-400");
+    // 与上游同口径：7px、单一 icon-blue token，不再带 dark 变体。
+    expect(html).toContain("size-[7px] rounded-full bg-icon-blue");
+    expect(html).not.toContain("bg-sky-500");
     expect(html).not.toContain("bg-brand");
   });
 

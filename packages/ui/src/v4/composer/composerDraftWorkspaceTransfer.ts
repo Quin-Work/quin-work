@@ -1,3 +1,75 @@
+import type { ChatComposerAttachment } from "@/lib/chatAttachments.js";
+import { readComposerAttachmentScope } from "@/store/composerAttachmentUploadStore.js";
+import {
+  readV4ComposerDraft,
+  V4_DRAFT_SCOPE_ROOT,
+  type V4ComposerDraft,
+} from "@/v4/composer/composerDraftStore.js";
+
+export interface ComposerDraftHandoff {
+  sourceWorkspaceKey: string;
+  draft: Omit<V4ComposerDraft, "updatedAt">;
+  attachments: readonly ChatComposerAttachment[];
+}
+
+type DraftReader = () => Omit<ComposerDraftHandoff, "sourceWorkspaceKey">;
+const draftReaders = new Map<string, DraftReader>();
+const incomingAttachments = new Map<
+  string,
+  { draftFocusVersion: number; attachments: readonly ChatComposerAttachment[] }
+>();
+
+/** 读取编辑器当前值，避免把尚未到持久化时点的文字丢在旧工作区。 */
+export function registerV4ComposerDraftReader(workspaceKey: string, read: DraftReader): () => void {
+  draftReaders.set(workspaceKey, read);
+  return () => {
+    if (draftReaders.get(workspaceKey) === read) draftReaders.delete(workspaceKey);
+  };
+}
+
+export function captureV4ComposerDraftHandoff(
+  workspacePath: string,
+  workspaceIdentity?: string,
+  clientNamespace = "desktop",
+): ComposerDraftHandoff {
+  const sourceWorkspaceKey = getWorkspaceKey(workspacePath, workspaceIdentity);
+  // Quin 差异：草稿按 workspace + scopeId 存储，没有上游那层「客户端命名空间 + 项目归属」的
+  // scope 对象，回退读取直接用 Root scope；附件 key 与同一 scope 对齐。
+  // clientNamespace 保留在签名里，供将来按客户端分桶时使用。
+  void clientNamespace;
+  return {
+    sourceWorkspaceKey,
+    ...(draftReaders.get(sourceWorkspaceKey)?.() ?? {
+      draft: readV4ComposerDraft(workspacePath, workspaceIdentity, V4_DRAFT_SCOPE_ROOT) ?? {
+        text: "",
+      },
+      attachments: readComposerAttachmentScope(`${sourceWorkspaceKey}\0${V4_DRAFT_SCOPE_ROOT}`),
+    }),
+  };
+}
+
+/** 手机切项目会重建 Root；这里只暂存一次性交接命令，File 不落盘。 */
+export function stageV4ComposerDraftAttachments(
+  workspacePath: string,
+  workspaceIdentity: string | undefined,
+  draftFocusVersion: number,
+  handoff: ComposerDraftHandoff,
+): void {
+  const targetKey = getWorkspaceKey(workspacePath, workspaceIdentity);
+  // 同目录的新项目也有独立的附件 scope；显式创建交接不能因 cwd 相同而跳过。
+  incomingAttachments.set(targetKey, { draftFocusVersion, attachments: handoff.attachments });
+}
+
+export function consumeV4ComposerDraftAttachments(
+  workspaceKey: string,
+  draftFocusVersion: number,
+): readonly ChatComposerAttachment[] | null {
+  const pending = incomingAttachments.get(workspaceKey);
+  incomingAttachments.delete(workspaceKey);
+  // 目标草稿若已换代，晚挂载的输入区不能接收旧命令。
+  return pending?.draftFocusVersion === draftFocusVersion ? pending.attachments : null;
+}
+
 interface ComposerDraftWorkspaceTransferRequest {
   sourceWorkspacePath: string;
   sourceWorkspaceIdentity?: string;

@@ -86,6 +86,8 @@ export function ChatPromptEditor({
   onModifiedSubmit,
   onCancel,
   onFocus,
+  onBlur,
+  ghostHint = null,
   onWhiteboardMentionSelected,
   onPaste,
   onDragOver,
@@ -157,6 +159,9 @@ export function ChatPromptEditor({
   onModifiedSubmit?: (value: string) => boolean | void;
   onCancel?: () => void;
   onFocus?: () => void;
+  onBlur?: () => void;
+  /** 手机远控 ghost hint（透传 LexicalChatInput）：只展示，点按/Tab 采纳。 */
+  ghostHint?: { text: string; onAccept: () => void } | null;
   onWhiteboardMentionSelected?: (boardId: string) => void | Promise<void>;
   onPaste?: (event: ChatComposerPasteEvent) => void;
   onDragOver?: DragEventHandler<HTMLDivElement>;
@@ -367,6 +372,8 @@ export function ChatPromptEditor({
         onModifiedSubmit={onModifiedSubmit}
         onChange={handleTextChange}
         onFocus={onFocus}
+        onBlur={onBlur}
+        ghostHint={ghostHint}
         triggerPanelContainer={resolvedTriggerPanelContainer}
         workspacePath={workspacePath}
         workspaceIdentity={workspaceIdentity}

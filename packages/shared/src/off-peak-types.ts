@@ -98,6 +98,16 @@ export function isOffPeakTicketExpiredError(message: string | undefined): boolea
   return Boolean(message?.includes(OFF_PEAK_TICKET_EXPIRED_MARKER));
 }
 
+/**
+ * 票据不可用（服务端 3102 未激活过号 / 3106 运行超时）的稳定业务码判定。
+ *
+ * 执行链的模型重试据此区分「换票后可以继续」与「真的失败了」：只有这两个码才会
+ * 触发 ticket_needed → 换票 → 用新票重发。其余 provider 错误一律按失败向上抛。
+ */
+export function isOffPeakTicketExpiredCode(code: string | number | undefined): boolean {
+  return code === "3102" || code === 3102 || code === "3106" || code === 3106;
+}
+
 /** 一条闲时任务：表单创建即取号排队，派发时 createTask 新建 session。 */
 export interface QuinOffPeakTask {
   /** 本地主键，同时用作服务端 task_id（稳定，跨多个 ticket）。 */

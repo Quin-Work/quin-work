@@ -2,24 +2,14 @@ import { useEffect } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import type { ClientSceneConfig, IClientScenesService } from "@quin/services";
 import { createClientScenesVisibilityRecovery } from "@/hooks/clientScenesVisibilityRecovery.js";
+import { getServiceAuthorityId } from "@/store/serviceAuthorityKey.js";
 
 const CLIENT_SCENES_RESOURCE_KEY = "client-scenes";
 export const CLIENT_SCENES_DEDUPING_INTERVAL_MS = 10 * 60 * 1000;
 
 const EMPTY_SCENES: ClientSceneConfig[] = [];
-const serviceAuthorityIds = new WeakMap<IClientScenesService, number>();
-let nextServiceAuthorityId = 1;
 const visibilityAuthorities = new WeakMap<IClientScenesService, WeakMap<object, object>>();
 let visibilityRecovery: ReturnType<typeof createClientScenesVisibilityRecovery> | null = null;
-
-function getServiceAuthorityId(service: IClientScenesService): number {
-  const existing = serviceAuthorityIds.get(service);
-  if (existing !== undefined) return existing;
-  const next = nextServiceAuthorityId;
-  nextServiceAuthorityId += 1;
-  serviceAuthorityIds.set(service, next);
-  return next;
-}
 
 function getVisibilityAuthority(service: IClientScenesService, cache: object): object {
   let cacheAuthorities = visibilityAuthorities.get(service);

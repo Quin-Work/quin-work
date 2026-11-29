@@ -2,8 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { ExecuteToolCallBlock } from "@/ToolCallBlocks/renderers/execute.js";
-import { ExecuteGroupToolCallBlock } from "@/ToolCallBlocks/renderers/execute-group.js";
 import { EditToolCallBlock } from "@/ToolCallBlocks/renderers/edit.js";
 import type { ToolCallBlockRenderContext } from "@/ToolCallBlocks/fileSummaryTypes.js";
 
@@ -45,7 +45,12 @@ function context(general: boolean, failed = false): ToolCallBlockRenderContext {
 
 function renderTool(component: typeof ExecuteToolCallBlock, props: ToolCallBlockRenderContext) {
   return renderToStaticMarkup(
-    createElement(QuinIntlProvider, { initialLocale: "zh-CN" }, createElement(component, props)),
+    createElement(
+      QuinIntlProvider,
+      { initialLocale: "zh-CN" },
+      // ZCode v3.18 的工具卡摘要行统一带 ControlHintTooltip，SSR 下必须有 Provider。
+      createElement(TooltipProvider, null, createElement(component, props)),
+    ),
   );
 }
 
@@ -87,19 +92,4 @@ describe("通用模式工具展示", () => {
     expect(html).not.toContain('aria-expanded="true"');
     expect(props.rawFileSummaries[0]?.patch).toContain("MODE_NEW_VALUE");
   });
-});
-
-it("运行中的执行组只展示状态，不泄露子命令或强制展开详情", () => {
-  const props = context(true);
-  props.isRunning = true;
-  props.toolCallNode.childToolCalls = [
-    {
-      ...context(true).toolCallNode,
-      toolCall: { ...context(true).toolCallNode.toolCall, status: "in_progress" },
-    },
-  ];
-  const general = renderTool(ExecuteGroupToolCallBlock, props);
-  expect(general).not.toContain("MODE_PRIVATE_COMMAND");
-  expect(general).not.toContain("MODE_PRIVATE_OUTPUT");
-  expect(general).not.toContain('aria-expanded="true"');
 });

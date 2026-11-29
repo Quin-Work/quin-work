@@ -24,6 +24,7 @@ import {
 } from "@quin/contracts";
 
 import { resolveProjectMemoryRoot } from "../src/memory/project-root.js";
+import { TOTAL_TOKENS_SYSTEM_LINE } from "../src/context/total-tokens.js";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
 import {
   runProjectMemoryDream,
@@ -273,12 +274,15 @@ describe("AgentRuntime Dream handler", () => {
     // 夹具里的 <MEMORY_ROOT>/ 表示「记忆根目录 + 分隔符」，源码用 node:path 拼接，
     // Windows 下分隔符是反斜杠，所以这里用 sep 而不是硬编码 "/"。
     const expectedUpdate = MEMORY_UPDATE_FIXTURE.replaceAll("<MEMORY_ROOT>/", `${memoryRoot}${sep}`);
+    // 本轮的一次性 memory 更新与 token 预算倒数落在同一条 mid-conversation system 段里，
+    // 顺序是「倒数在前、更新在后」（与上游同一投影规则）。
+    const expectedSystem = `${TOTAL_TOKENS_SYSTEM_LINE}\n\n${expectedUpdate}`;
     const nextRequest = mainRequests[1] ?? [];
     const updateIndex = nextRequest.findIndex(
-      (message) => message.role === "system" && message.content === expectedUpdate,
+      (message) => message.role === "system" && message.content === expectedSystem,
     );
     expect(updateIndex).toBe(nextRequest.length - 1);
-    expect(nextRequest[updateIndex]).toEqual({ role: "system", content: expectedUpdate });
+    expect(nextRequest[updateIndex]).toEqual({ role: "system", content: expectedSystem });
     expect((runtime as any).pendingMemoryUpdate).toBeUndefined();
 
     await runtime.executeTurn("again");

@@ -11,6 +11,11 @@ import { runtimeInputMetadata } from "./runtime-input-presentation.js";
 // ============================================================
 
 import { modelMessageContentToText, selectActiveConversationBranch } from "@quin/contracts";
+import {
+  STREAM_RECOVERY_DISCARDED_ERROR_NAME,
+  hasOrderedAssistantBlocks,
+  isBrowserTurnScreenshotPart,
+} from "@quin/contracts";
 import type {
   FilePart,
   Logger,
@@ -34,12 +39,21 @@ import {
 } from "../system-reminder/prompt-attachment.js";
 import { persistedTokenUsageBaseline } from "./message-history-usage.js";
 import {
+  isProviderExecutedToolPartMetadata,
+  withCompactGroupKey,
+} from "../runtime/provider-tool-rounds/contract.js";
+import {
+  buildAssistantEntries,
+  createRuntimeAssistantEntry,
+  createRuntimeToolResultEntry,
   isKnownSystemReminderSource,
   legacySyntheticRuntimeMetadata,
   realUserRuntimeMetadata,
   systemReminderAttachmentEntry,
   systemReminderRuntimeMetadata,
   todoReminderRuntimeMetadata,
+  withSignedReasoningReset,
+  type AssistantHistoryBlock,
   type MessageHistory,
   type RuntimeMessageEntry,
   type RuntimeMessageMetadata,
@@ -160,93 +174,134 @@ export async function hydrateMessageHistoryFromSession(input: {
       continue;
     }
 
-    const text = assistantTextFromParts(parts);
-    const reasoning = assistantReasoningFromParts(parts);
-    const toolParts = selectToolPartsForHistory(parts.filter(isToolPart));
+    // 断流重试 / 执行模型回退作废的 attempt：正文、思考和服务端内置工具轮次从不进入 live history
+    // （服务端轮次在流中提前落盘），冷恢复必须同样剔除；退回前已结算的本地工具调用与结果
+    // 已提交到 live history，继续保留。不能靠「作废消息恰好没有这些 part」的隐式前提。
+    // 浏览器轮尾截图 part 只用于展示，live 从不把它放进模型历史。以前冷恢复会把它变成一个
+    // 工具调用加结果，导致冷恢复请求和 live 不同；这里跳过它，UI 仍然从原始 parts 显示。
+    const assistantParts = (
+      message.info.error?.name === STREAM_RECOVERY_DISCARDED_ERROR_NAME
+        ? parts.filter(
+            (part) =>
+              part.type !== "text" &&
+              part.type !== "reasoning" &&
+              !(isToolPart(part) && isProviderExecutedToolPartMetadata(part.metadata)),
+          )
+        : parts
+    ).filter((part) => !isBrowserTurnScreenshotPart(part));
+    const assistantModel =
+      message.info.modelId && message.info.providerId
+        ? { modelId: message.info.modelId, providerId: message.info.providerId }
+        : undefined;
+
+    // 签名修复后成功的那一步：标记回到这条消息拆出的第一条 assistant，与 live 提交时一致。
+    const markRepaired = (entries: RuntimeMessageEntry[]) =>
+      message.info.metadata?.signedReasoningReset === true
+        ? withSignedReasoningReset(entries)
+        : entries;
+
+    if (hasOrderedAssistantBlocks(assistantParts)) {
+      // 有序消息与 live 共用 buildAssistantEntries（docs/design/v2/model/assistant-block-order.md）。
+      const toolParts = selectToolPartsForHistory(
+        assistantParts.filter(
+          (part): part is ToolPart =>
+            isToolPart(part) && !isProviderExecutedToolPartMetadata(part.metadata),
+        ),
+      );
+      const entries = buildAssistantEntries({
+        blocks: [
+          ...orderedContentBlocksFromParts(assistantParts),
+          ...assistantParts.filter(isToolPart).flatMap((part): AssistantHistoryBlock[] =>
+            isProviderExecutedToolPartMetadata(part.metadata)
+              ? [
+                  {
+                    kind: "provider_tool",
+                    call: {
+                      id: part.callID,
+                      input: part.state.input,
+                      name: part.tool,
+                      blockIndex: part.blockIndex,
+                    },
+                    result: providerToolResultFromPart(part),
+                  },
+                ]
+              : [],
+          ),
+          ...toolParts.map(
+            (part): AssistantHistoryBlock => ({
+              kind: "tool",
+              call: { ...toolCallInputFromPart(part), blockIndex: part.blockIndex },
+            }),
+          ),
+        ],
+        model: assistantModel,
+        tokens: message.info.tokens,
+        groupKey: message.info.id,
+        keepEmptyFinal: persistedTokenUsageBaseline(message.info.tokens) !== undefined,
+      });
+      if (entries.length === 0) continue;
+      input.history.addEntries(markRepaired(entries));
+      appliedMessageCount++;
+      interruptedToolCount += await addToolResultsFromParts(input, toolParts);
+      continue;
+    }
+
+    // 服务端内置工具在流中按顺序落盘：工具 part 之前的 reasoning/text 属于同一轮。
+    // 与 live history 一致，每轮回放为 assistant(text, [工具]) + tool(结果)，剩下的走原逻辑。
+    const { rounds: providerRounds, remainingParts } = splitProviderToolRoundParts(assistantParts);
+    // 这条消息拆出的所有 assistant entry 共用分组键：compact 按数据库消息定持久化边界，两边组数才一致。
+    const compactGroupKey = providerRounds.length > 0 ? message.info.id : undefined;
+    input.history.addEntries(
+      markRepaired(
+        withCompactGroupKey(
+          providerRounds.flatMap((round) => {
+            const toolPart = round.toolPart;
+            return [
+              createRuntimeAssistantEntry(
+                assistantTextFromParts(round.parts),
+                [{ id: toolPart.callID, input: toolPart.state.input, name: toolPart.tool }],
+                assistantReasoningFromParts(round.parts),
+                assistantModel,
+              ),
+              createRuntimeToolResultEntry(
+                toolPart.callID,
+                toolPart.tool,
+                providerToolResultFromPart(toolPart).output,
+                providerToolResultFromPart(toolPart).isError,
+              ),
+            ];
+          }),
+          compactGroupKey,
+        ),
+      ),
+    );
+
+    const text = assistantTextFromParts(remainingParts);
+    const reasoning = assistantReasoningFromParts(remainingParts);
+    const toolParts = selectToolPartsForHistory(remainingParts.filter(isToolPart));
+    // 有服务端内置工具轮次时，持久化 usage 是服务端多轮请求的合计，不能当上下文估算锚点；
+    // 与 live 一致不挂 tokens，也不为它保留空 assistant。
+    const contextUsage = compactGroupKey ? undefined : message.info.tokens;
     // live history 会保留带合法 provider usage 的空 assistant 作为估算锚点，
     // 旧 hydration 却无条件丢弃它，导致重启前后的 context estimate 不一致。
     if (
       text.trim().length === 0 &&
       reasoning.length === 0 &&
       toolParts.length === 0 &&
-      !persistedTokenUsageBaseline(message.info.tokens)
+      !persistedTokenUsageBaseline(contextUsage)
     ) {
+      if (providerRounds.length > 0) appliedMessageCount++;
       continue;
     }
 
-    input.history.addAssistant(
-      text,
-      toolParts.map(
-        (part): ToolCallInput => ({
-          id: part.callID,
-          input: part.state.input,
-          modelCallWrapper: modelCallWrapperFromPart(part),
-          name: historyToolNameFromPart(part),
-        }),
-      ),
-      reasoning,
-      message.info.modelId && message.info.providerId
-        ? { modelId: message.info.modelId, providerId: message.info.providerId }
-        : undefined,
-      message.info.tokens,
+    const finalToolCalls = toolParts.map(toolCallInputFromPart);
+    const finalEntries = withCompactGroupKey(
+      [createRuntimeAssistantEntry(text, finalToolCalls, reasoning, assistantModel, contextUsage)],
+      compactGroupKey,
     );
+    input.history.addEntries(providerRounds.length > 0 ? finalEntries : markRepaired(finalEntries));
     appliedMessageCount++;
-
-    for (const part of toolParts) {
-      const toolName = historyToolNameFromPart(part);
-      const modelCallWrapper = modelCallWrapperFromPart(part);
-      if (part.state.status === "completed") {
-        // live tool result 使用结构化媒体，但旧恢复只读取 output 摘要，
-        // 导致模型切换或冷恢复后丢失 Read/MCP 产生的真实媒体。
-        const attachmentBlocks = part.state.attachments
-          ? await Promise.all(
-              part.state.attachments.map((attachment) =>
-                filePartToContentBlock(attachment, input.artifactStore),
-              ),
-            )
-          : [];
-        // 旧 completed part 也可能有 attachments；只有完整有效的 layout 才能证明
-        // 它们属于新的 provider-visible 媒体内容，缺失或损坏时必须保留 legacy output。
-        const projectedMediaContent =
-          attachmentBlocks.length > 0
-            ? projectPersistedToolMediaContent(
-                part.state.metadata?.modelContentLayout,
-                attachmentBlocks,
-              )
-            : undefined;
-        const content =
-          hydrateToolSearchContent(part.state.metadata?.modelContent, input.logger) ??
-          projectedMediaContent ??
-          part.state.output;
-        input.history.addToolResult(part.callID, toolName, content, true, false, modelCallWrapper);
-        continue;
-      }
-
-      if (part.state.status === "error") {
-        const persistedModelContent = part.state.metadata?.modelContent;
-        // 实时链路使用 ToolExecutionResult.modelContent，但旧恢复逻辑只重放
-        // 面向 UI / 日志的 state.error；优先使用持久化字符串并兼容旧 session。
-        input.history.addToolResult(
-          part.callID,
-          toolName,
-          typeof persistedModelContent === "string" ? persistedModelContent : part.state.error,
-          false,
-          true,
-          modelCallWrapper,
-        );
-        continue;
-      }
-
-      interruptedToolCount++;
-      input.history.addToolResult(
-        part.callID,
-        toolName,
-        INTERRUPTED_TOOL_RESULT,
-        false,
-        true,
-        modelCallWrapper,
-      );
-    }
+    interruptedToolCount += await addToolResultsFromParts(input, toolParts);
   }
 
   return {
@@ -255,6 +310,97 @@ export async function hydrateMessageHistoryFromSession(input: {
     messageCount: activeMessages.length,
     partCount,
   };
+}
+
+/**
+ * 有序条目的内容块：text / reasoning part 按 part 自带的 blockIndex 映射成模型块。
+ * 忽略 ignored 的 text part，与旧路径的 assistantTextFromParts 一致。
+ */
+function orderedContentBlocksFromParts(parts: MessagePart[]): AssistantHistoryBlock[] {
+  const blocks: AssistantHistoryBlock[] = [];
+  for (const part of parts) {
+    if (part.type === "reasoning") {
+      blocks.push({
+        kind: "content",
+        block: {
+          type: "reasoning",
+          text: part.text,
+          providerOptions: part.metadata ? { ...part.metadata } : undefined,
+          blockIndex: part.blockIndex,
+        },
+      });
+    } else if (part.type === "text" && !part.ignored) {
+      blocks.push({
+        kind: "content",
+        block: { type: "text", text: part.text, blockIndex: part.blockIndex },
+      });
+    }
+  }
+  return blocks;
+}
+
+/** 把选中的工具 part 按给定顺序回放成结果；返回中断收口的工具数量。 */
+async function addToolResultsFromParts(
+  input: { artifactStore?: ToolArtifactStorePort; history: MessageHistory; logger?: Logger },
+  toolParts: readonly ToolPart[],
+): Promise<number> {
+  let interruptedCount = 0;
+  for (const part of toolParts) {
+    const toolName = historyToolNameFromPart(part);
+    const modelCallWrapper = modelCallWrapperFromPart(part);
+    if (part.state.status === "completed") {
+      // live tool result 使用结构化媒体，但旧恢复只读取 output 摘要，
+      // 导致模型切换或冷恢复后丢失 Read/MCP 产生的真实媒体。
+      const attachmentBlocks = part.state.attachments
+        ? await Promise.all(
+            part.state.attachments.map((attachment) =>
+              filePartToContentBlock(attachment, input.artifactStore),
+            ),
+          )
+        : [];
+      // 旧 completed part 也可能有 attachments；只有完整有效的 layout 才能证明
+      // 它们属于新的 provider-visible 媒体内容，缺失或损坏时必须保留 legacy output。
+      const projectedMediaContent =
+        attachmentBlocks.length > 0
+          ? projectPersistedToolMediaContent(
+              part.state.metadata?.modelContentLayout,
+              attachmentBlocks,
+            )
+          : undefined;
+      const content =
+        hydrateToolSearchContent(part.state.metadata?.modelContent, input.logger) ??
+        projectedMediaContent ??
+        part.state.output;
+      input.history.addToolResult(part.callID, toolName, content, true, false, modelCallWrapper);
+      continue;
+    }
+
+    if (part.state.status === "error") {
+      const persistedModelContent = part.state.metadata?.modelContent;
+      // 实时链路使用 ToolExecutionResult.modelContent，但旧恢复逻辑只重放
+      // 面向 UI / 日志的 state.error；优先使用持久化字符串并兼容旧 session。
+      input.history.addToolResult(
+        part.callID,
+        toolName,
+        typeof persistedModelContent === "string" ? persistedModelContent : part.state.error,
+        false,
+        true,
+        modelCallWrapper,
+      );
+      continue;
+    }
+
+    interruptedCount++;
+    input.history.addToolResult(
+      part.callID,
+      toolName,
+      INTERRUPTED_TOOL_RESULT,
+      false,
+      true,
+      modelCallWrapper,
+    );
+  }
+  return interruptedCount;
 }
 
 export function activeSessionMessages(
@@ -648,6 +794,57 @@ function assistantReasoningFromParts(parts: MessagePart[]): ModelReasoningConten
 
 function isToolPart(part: MessagePart): part is ToolPart {
   return part.type === "tool";
+}
+
+/**
+ * 服务端内置工具的轮次边界：工具 part 之前的 reasoning/text 属于同一轮。
+ * 非内容 part（step-start/step-finish 等）不进轮次，按原顺序留给剩余逻辑。
+ */
+function splitProviderToolRoundParts(parts: MessagePart[]): {
+  rounds: Array<{ parts: MessagePart[]; toolPart: ToolPart }>;
+  remainingParts: MessagePart[];
+} {
+  if (
+    !parts.some((part) => isToolPart(part) && isProviderExecutedToolPartMetadata(part.metadata))
+  ) {
+    return { rounds: [], remainingParts: parts };
+  }
+  const rounds: Array<{ parts: MessagePart[]; toolPart: ToolPart }> = [];
+  const remainingParts: MessagePart[] = [];
+  let pending: MessagePart[] = [];
+  for (const part of parts) {
+    if (isToolPart(part) && isProviderExecutedToolPartMetadata(part.metadata)) {
+      rounds.push({ parts: pending, toolPart: part });
+      pending = [];
+    } else if (part.type === "text" || part.type === "reasoning") {
+      pending.push(part);
+    } else {
+      remainingParts.push(part);
+    }
+  }
+  return { rounds, remainingParts: [...remainingParts, ...pending] };
+}
+
+function toolCallInputFromPart(part: ToolPart): ToolCallInput {
+  return {
+    id: part.callID,
+    input: part.state.input,
+    modelCallWrapper: modelCallWrapperFromPart(part),
+    name: historyToolNameFromPart(part),
+  };
+}
+
+/** 服务端内置工具的持久化结果：completed 取 output，error 取 error，没有结果按中断收口。 */
+function providerToolResultFromPart(part: ToolPart): { output: string; isError: boolean } {
+  return {
+    output:
+      part.state.status === "completed"
+        ? part.state.output
+        : part.state.status === "error"
+          ? part.state.error
+          : INTERRUPTED_TOOL_RESULT,
+    isError: part.state.status === "error",
+  };
 }
 
 function modelCallWrapperFromPart(part: ToolPart) {

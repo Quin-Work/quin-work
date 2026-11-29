@@ -77,6 +77,17 @@ export interface IFileService {
     transform: "sync-gitignore" | "reset-defaults";
   }): Promise<{ content: string }>;
   writeWorkspaceFileSearchIgnore(params: { rootPath: string; content: string }): Promise<void>;
+  /** 读设计工具可写回的源码（仅 .html/.htm、严格 UTF-8、≤4MB）。 */
+  readDesignSourceFile(params: { path: string }): Promise<{ content: string }>;
+  /**
+   * 按文件串行地把源码写回：内容与 expectedContent 不一致时返回 written:false（不覆盖他人改动）。
+   * 串行锁同时按路径与文件身份（设备号 + inode）取，避免硬链接/改名保存导致并发丢写。
+   */
+  writeDesignSourceFile(params: {
+    path: string;
+    expectedContent: string;
+    content: string;
+  }): Promise<{ written: boolean }>;
 }
 
 export const IFileService = createServiceDescriptor<IFileService>(ServiceChannels.File);

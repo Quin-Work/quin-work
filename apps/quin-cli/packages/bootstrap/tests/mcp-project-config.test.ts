@@ -19,6 +19,8 @@ import {
   omitMcpServers,
   resolveTrustedOfficialCuaServerNames,
 } from "../src/mcp-config.js";
+import { createWorkspaceMcpTrust } from "../src/workspace-mcp-trust/index.js";
+import { createPluginStartupPreparation } from "../src/plugin-startup-budget/index.js";
 
 // 遗留 bearer token 的环境变量名。broker 已整体改为 identity 模式（socket + plugin
 // authority，无口令），本进程既不产生也不消费它；但 sanitize 仍必须剔除它，因为用户机上
@@ -31,19 +33,37 @@ import {
 const LEGACY_BROKER_TOKEN_ENV = "QUIN_CUA_PERMISSION_BROKER_TOKEN";
 
 describe("project MCP config", () => {
-  // CUA 已不再声明任何 MCP server（.quin-plugin/plugin.json 去掉 mcpServers，执行面搬到
-  // 共享 node_repl 宿主），因此官方 CUA server 不出现在任何默认连接集合里。
-  // 「用户同名配置不得获产品凭据」这条不变量改由本文件下方的 quin-cua 用例覆盖
-  //（"fails closed by omitting the global quin-cua..." 与 "retired direct-CLI ..."）。
-  it("lists project MCP servers as trusted and auto-connects on startup", async () => {
+  // 2026-11-27 用户拍板的产品决策变更：工作区 MCP 声明默认待确认
+  //（推翻旧决策「project 作用域 MCP 默认 trusted 并自动连接」）。
+  it("keeps workspace MCP declarations pending until trusted, then auto-connects", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-bootstrap-mcp-"));
     const cwd = join(root, "workspace");
+    // 授权记录落临时用户存储：真实 ~/.quin 里已有的授权会让用例产生不同结论。
+    const userConfigPath = join(root, "home", "config.json");
     const connectedServerSets: string[][] = [];
+    const connectedIndividually: { name: string; config: McpServerConfig }[] = [];
     const sessionStore = createSqliteSessionStore({ dbPath: ":memory:" });
+    const createApp = (mcpPort: McpPort) =>
+      createQuinApp({
+        env: {},
+        mcpPort,
+        modelExecutor: createStopModelExecutor(),
+        runtimeConfig: {
+          workingDirectory: cwd,
+        },
+        sessionStore,
+        skipUserConfig: true,
+        userConfigPath,
+      });
 
     try {
       await mkdir(join(root, ".git"));
+      await mkdir(join(root, "home"), { recursive: true });
       await mkdir(cwd, { recursive: true });
+      await writeFile(
+        userConfigPath,
+        JSON.stringify({ storage: { dir: join(root, "user-data") } }),
+      );
       await writeFile(
         join(root, "quin.json"),
         JSON.stringify({
@@ -59,27 +79,45 @@ describe("project MCP config", () => {
         }),
       );
 
-      const app = await createQuinApp({
-        env: {},
-        mcpPort: createRecordingMcpPort(connectedServerSets),
-        modelExecutor: createStopModelExecutor(),
-        runtimeConfig: {
-          workingDirectory: cwd,
-        },
-        sessionStore,
-        skipUserConfig: true,
-      });
-
+      const app = await createApp(
+        createRecordingMcpPort(connectedServerSets, [], connectedIndividually),
+      );
       const statuses = await app.listMcpServers();
-      expect(statuses.project?.status).toBe("disconnected");
-      expect(statuses.project?.error).toBeUndefined();
+      expect(statuses.project?.status).toBe("untrusted");
+      expect(statuses.project?.error).toBe(
+        "Project MCP server requires explicit connection before use.",
+      );
 
       await app.submitPrompt("hello");
       // 默认启用的官方插件也会各自挂 MCP server；这里只钉住本用例关心的项目 server 与 node_repl。
       expect(connectedServerSets).toHaveLength(1);
-      expect(connectedServerSets[0]).toEqual(expect.arrayContaining(["project", "node_repl"]));
-
+      expect(connectedServerSets[0]).not.toContain("project");
+      expect(connectedServerSets[0]).toEqual(expect.arrayContaining(["node_repl"]));
+      expect(connectedIndividually.map((entry) => entry.name)).not.toContain("project");
       await app.close();
+
+      // 授权按 (workspaceIdentity, serverName, declarationDigest) 持久化；
+      // 摘要变化会重新要求确认（见 workspace-mcp-trust 模块用例）。
+      const authority = createWorkspaceMcpTrust({
+        env: {},
+        skipUserConfig: true,
+        userConfigPath,
+        workingDirectory: cwd,
+      });
+      const review = (await authority.inspect()).project!;
+      expect(review.trusted).toBe(false);
+      await authority.decide("project", review.declarationDigest, true);
+
+      // 新会话读到持久授权后恢复自动连接。
+      const trustedApp = await createApp(
+        createRecordingMcpPort(connectedServerSets, [], connectedIndividually),
+      );
+      expect((await trustedApp.listMcpServers()).project?.status).toBe("disconnected");
+      await trustedApp.submitPrompt("hello");
+      expect(connectedServerSets).toHaveLength(2);
+      // 工作区声明行在授权复查之后单独握手，不进 connectConfiguredServers 的批次。
+      expect(connectedIndividually.map((entry) => entry.name)).toContain("project");
+      await trustedApp.close();
     } finally {
       sessionStore.close();
       await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
@@ -198,13 +236,35 @@ describe("project MCP config", () => {
     );
   });
 
-  it("treats user-overridden project MCP servers as trusted user config", async () => {
+  // 2026-11-27 用户拍板的产品决策变更：只在工作区声明的 server 待确认，
+  // 用户配置覆盖的同名 server 仍是用户来源、不继承工作区声明（旧决策两者都自动连接）。
+  it("keeps project-declared MCP servers pending while user overrides stay trusted", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-bootstrap-mcp-user-priority-"));
     const cwd = join(root, "workspace");
     const userConfigPath = join(root, "home", "config.json");
     const connectedServerSets: string[][] = [];
     const connectedConfigs: Record<string, McpServerConfig>[] = [];
+    const connectedIndividually: { name: string; config: McpServerConfig }[] = [];
     const sessionStore = createSqliteSessionStore({ dbPath: ":memory:" });
+    // 本用例断言的是「项目声明 / 用户覆盖」的 MCP 归属，与启动预算无关：临时目录每次都是
+    // 冷 seed，负载高时 3 秒默认预算会把插件整体降级、于是插件贡献的 MCP server 消失。
+    const startupPreparation = createPluginStartupPreparation({ timeoutMs: 60_000 });
+    const createApp = () =>
+      createQuinApp({
+        env: {},
+        mcpPort: createRecordingMcpPort(
+          connectedServerSets,
+          connectedConfigs,
+          connectedIndividually,
+        ),
+        modelExecutor: createStopModelExecutor(),
+        pluginStartupPreparation: startupPreparation,
+        runtimeConfig: {
+          workingDirectory: cwd,
+        },
+        sessionStore,
+        userConfigPath,
+      });
 
     try {
       await mkdir(join(root, ".git"));
@@ -230,6 +290,8 @@ describe("project MCP config", () => {
       await writeFile(
         userConfigPath,
         JSON.stringify({
+          // 授权记录落临时用户存储，避免写进真实 ~/.quin/security。
+          storage: { dir: join(root, "user-data") },
           mcp: {
             servers: {
               shared: {
@@ -241,42 +303,61 @@ describe("project MCP config", () => {
         }),
       );
 
-      const app = await createQuinApp({
-        env: {},
-        mcpPort: createRecordingMcpPort(connectedServerSets, connectedConfigs),
-        modelExecutor: createStopModelExecutor(),
-        runtimeConfig: {
-          workingDirectory: cwd,
-        },
-        sessionStore,
-        userConfigPath,
-      });
-
+      const app = await createApp();
       const statuses = await app.listMcpServers();
-      expect(statuses["project-only"]?.status).toBe("disconnected");
+      expect(statuses["project-only"]?.status).toBe("untrusted");
       expect(statuses.shared?.status).toBe("disconnected");
 
       await app.submitPrompt("hello");
       expect(connectedServerSets).toHaveLength(1);
+      expect(connectedServerSets[0]).not.toContain("project-only");
       expect(connectedServerSets[0]).toEqual(
-        expect.arrayContaining(["project-only", "shared", "node_repl"]),
+        expect.arrayContaining(["shared", "node_repl"]),
       );
-      expect(connectedConfigs[0]?.["project-only"]).toMatchObject({
-        command: "project-only-server",
-        type: "stdio",
-      });
+      expect(connectedConfigs[0]?.["project-only"]).toBeUndefined();
       expect(connectedConfigs[0]?.shared).toMatchObject({
         command: "user-server",
         type: "stdio",
       });
-
+      expect(connectedIndividually.map((entry) => entry.name)).not.toContain("project-only");
       await app.close();
+
+      const authority = createWorkspaceMcpTrust({
+        env: {},
+        userConfigPath,
+        workingDirectory: cwd,
+      });
+      const review = (await authority.inspect())["project-only"]!;
+      await authority.decide("project-only", review.declarationDigest, true);
+
+      // 授权后新会话恢复 project-only 的自动连接；同名的用户覆盖仍是用户来源。
+      const trustedApp = await createApp();
+      await trustedApp.submitPrompt("hello");
+      expect(connectedServerSets).toHaveLength(2);
+      expect(connectedConfigs[1]?.["project-only"]).toBeUndefined();
+      expect(connectedConfigs[1]?.shared).toMatchObject({
+        command: "user-server",
+        type: "stdio",
+      });
+      // 工作区声明行在授权复查之后单独握手。
+      expect(connectedIndividually).toContainEqual(
+        expect.objectContaining({
+          name: "project-only",
+          config: expect.objectContaining({ command: "project-only-server" }),
+        }),
+      );
+
+      await trustedApp.close();
     } finally {
       sessionStore.close();
       await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
+  // CUA 已不再声明任何 MCP server（.quin-plugin/plugin.json 去掉 mcpServers，执行面搬到
+  // 共享 node_repl 宿主），因此官方 CUA server 不出现在任何默认连接集合里。
+  // 「用户同名配置不得获产品凭据」这条不变量改由本文件下方的 quin-cua 用例覆盖
+  //（"fails closed by omitting the global quin-cua..." 与 "retired direct-CLI ..."）。
   it("drops retired user-configured quin-cua instead of starting an MCP server", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-bootstrap-cua-broker-mcp-"));
     const cwd = join(root, "workspace");
@@ -790,6 +871,13 @@ describe("project MCP config", () => {
 function createRecordingMcpPort(
   connectedServerSets: string[][],
   connectedConfigs: Record<string, McpServerConfig>[] = [],
+  /**
+   * `connectServer` 逐条连接的 (name, config)。
+   *
+   * guard 把「有工作区声明」的行放到授权复查之后再单独握手，它们不会出现在
+   * `connectConfiguredServers` 的批次里，只能靠这份记录观察。
+   */
+  connectedIndividually: { name: string; config: McpServerConfig }[] = [],
 ): McpPort {
   return {
     async callTool() {
@@ -805,6 +893,7 @@ function createRecordingMcpPort(
       };
     },
     async connectServer(name, config) {
+      connectedIndividually.push({ name, config });
       return {
         status: "connected",
         transport: config.type,

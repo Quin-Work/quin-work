@@ -16,6 +16,11 @@ import {
   conversationSharePreviewDataSchema,
   conversationShareRevokeDataSchema,
   conversationShareRevokeRequestSchema,
+  conversationShareRestoreDataSchema,
+  conversationShareRestoreRequestSchema,
+  conversationShareDeleteDataSchema,
+  conversationShareDeleteRequestSchema,
+  conversationShareManagedSharesWireSchema,
   createConversationShareSuccessEnvelopeSchema,
   decodeConversationShareRows,
   isConversationShareSchemaVersionSupported,
@@ -54,6 +59,8 @@ export type ConversationShareClientErrorKind =
   | "upload_incomplete"
   | "not_found"
   | "expired"
+  /** 发布者已撤销（Q7）；与 expired 分开：撤销可恢复，过期不可恢复。 */
+  | "revoked"
   | "import_not_allowed"
   | "rate_limited"
   | "network"
@@ -133,6 +140,7 @@ const ERROR_KIND_BY_CODE: Record<ConversationShareApiErrorCode, ConversationShar
     3214: "import_not_allowed",
     3215: "safety_check_pending",
     3216: "forbidden",
+    3218: "revoked",
   };
 
 const IMF_FIXDATE_PATTERN =
@@ -349,10 +357,10 @@ export class ConversationShareHttpClient {
   }
 
   /**
-   * 撤销分享（FR-4.8）：只有发布者本人、管理员或共享凭据能撤，其余得 3216（`forbidden`）。
+   * 撤销分享（FR-4.8 / Q7）：只有发布者本人、管理员或共享凭据能撤，其余得 3216（`forbidden`）。
    *
-   * 撤销是**不可逆**的：客户端不该自行重试（重试会把 404 报成失败，而它其实已经成功了），
-   * 所以这里不像发布那样带重试语义，服务端也已把"重复撤销"定义成 404。
+   * Q7 起撤销**可恢复**（服务端只改状态），因此这里的失败可以安全重试；
+   * 但「重复撤销」仍被服务端定义成 404，客户端不自动重试，交给用户决定。
    */
   async revokeShare(shareCode: string): Promise<ConversationShareRevokeResult> {
     const data = await this.requestData(
@@ -368,6 +376,52 @@ export class ConversationShareHttpClient {
       "required",
     );
     return data;
+  }
+
+  /** 恢复已撤销的分享（Q7）。未撤销或已过期时服务端分别回 409 / 410。 */
+  async restoreShare(shareCode: string): Promise<{ restored: true; share_code: string }> {
+    return await this.requestData(
+      "/shares/restorations",
+      this.jsonRequest(
+        "POST",
+        conversationShareRestoreRequestSchema.parse({
+          schema_version: CONVERSATION_SHARE_SCHEMA_VERSION,
+          share_code: shareCode,
+        }),
+      ),
+      conversationShareRestoreDataSchema,
+      "required",
+    );
+  }
+
+  /** 永久删除分享及其制品（Q7）。不可逆，调用前必须由界面二次确认。 */
+  async deleteShare(shareCode: string): Promise<{ deleted: true; share_code: string }> {
+    return await this.requestData(
+      "/shares/deletions",
+      this.jsonRequest(
+        "POST",
+        conversationShareDeleteRequestSchema.parse({
+          schema_version: CONVERSATION_SHARE_SCHEMA_VERSION,
+          share_code: shareCode,
+        }),
+      ),
+      conversationShareDeleteDataSchema,
+      "required",
+    );
+  }
+
+  /** 「我的分享」分页列表（Q7）；服务端按调用者身份过滤。 */
+  async listManagedShares(input: { cursor?: string; limit?: number } = {}) {
+    const query = new URLSearchParams();
+    if (input.limit !== undefined) query.set("limit", String(input.limit));
+    if (input.cursor) query.set("cursor", input.cursor);
+    const suffix = query.size > 0 ? `?${query.toString()}` : "";
+    return await this.requestData(
+      `/shares/mine${suffix}`,
+      { method: "GET" },
+      conversationShareManagedSharesWireSchema,
+      "required",
+    );
   }
 
   async getContinuation(
@@ -389,6 +443,7 @@ export class ConversationShareHttpClient {
     if (
       !verifyConversationShareIntegrity({
         rawRows: wire.rows,
+        rawContentBlocks: wire.content_blocks,
         rawArtifacts: wire.artifacts,
         integrity: wire.integrity,
       })

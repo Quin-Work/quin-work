@@ -115,6 +115,40 @@ export const TID_BROWSER_RESPONSIVE_WIDTH_INPUT = "browser-responsive-width-inpu
 export const TID_BROWSER_RESPONSIVE_HEIGHT_INPUT = "browser-responsive-height-input";
 /** 浏览器自由尺寸缩放选择器 */
 export const TID_BROWSER_RESPONSIVE_ZOOM_SELECT = "browser-responsive-zoom-select";
+/** 内置浏览器「更多」菜单：导出 PDF */
+export const TID_BROWSER_EXPORT_PDF_ITEM = "browser-export-pdf-item";
+/** 内置浏览器「更多」菜单：导出 PNG */
+export const TID_BROWSER_EXPORT_PNG_ITEM = "browser-export-png-item";
+/** 内置浏览器「更多」菜单：站点设置 */
+export const TID_BROWSER_SITE_SETTINGS_ITEM = "browser-site-settings-item";
+/** 内置浏览器空态：最近访问列表 */
+export const TID_BROWSER_RECENT_VISITS = "browser-recent-visits";
+/** 浏览器设计模式工具栏 */
+export const TID_BROWSER_DESIGN_TOOLBAR = "browser-design-toolbar";
+/** 设计模式侧栏开关 */
+export const TID_BROWSER_DESIGN_PANEL_BUTTON = "browser-design-panel-button";
+/** 设计模式变体选择器 */
+export const TID_BROWSER_DESIGN_VARIANT_SELECT = "browser-design-variant-select";
+/** 设计模式变体选项（动态后缀为变体 id） */
+export const TID_BROWSER_DESIGN_VARIANT_OPTION = "browser-design-variant-option";
+/** 幻灯片上一页 */
+export const TID_BROWSER_DESIGN_SLIDE_PREV = "browser-design-slide-prev";
+/** 幻灯片下一页 */
+export const TID_BROWSER_DESIGN_SLIDE_NEXT = "browser-design-slide-next";
+/** 幻灯片页码 */
+export const TID_BROWSER_DESIGN_SLIDE_COUNTER = "browser-design-slide-counter";
+/** 设计模式属性检查器 */
+export const TID_BROWSER_DESIGN_INSPECTOR = "browser-design-inspector";
+/** 关闭属性检查器 */
+export const TID_BROWSER_DESIGN_INSPECTOR_CLOSE = "browser-design-inspector-close";
+/** 选择父元素 */
+export const TID_BROWSER_DESIGN_SELECT_PARENT = "browser-design-select-parent";
+/** 源码写回状态 */
+export const TID_BROWSER_DESIGN_SOURCE_STATUS = "browser-design-source-status";
+/** 浏览器自由尺寸设备预设选择器 */
+export const TID_BROWSER_RESPONSIVE_PRESET_SELECT = "browser-responsive-preset-select";
+/** 浏览器自由尺寸设备预设选项（动态后缀为 preset id） */
+export const TID_BROWSER_RESPONSIVE_PRESET_OPTION = "browser-responsive-preset-option";
 /** 浏览器自由尺寸缩放选项（动态后缀为 zoom 值） */
 export const TID_BROWSER_RESPONSIVE_ZOOM_OPTION = "browser-responsive-zoom-option";
 /** 浏览器自由尺寸缩放后的画布占位 */
@@ -665,6 +699,26 @@ export const TID_V4_ANNOTATION_OVERVIEW = "v4-annotation-overview";
 export const TID_V4_READ_ALOUD_BUTTON = "v4-read-aloud";
 /** v4 assistant 行 fork 按钮（动态后缀为 rowId） */
 export const TID_V4_FORK = "v4-fork";
+/** v4 fork 目的地菜单：在当前目录分叉（动态后缀为 rowId） */
+export const TID_V4_FORK_HERE = "v4-fork-here";
+/** v4 fork 目的地菜单：在新 worktree 中分叉（动态后缀为 rowId） */
+export const TID_V4_FORK_TO_WORKTREE = "v4-fork-to-worktree";
+/** 新建任务 composer 头部的 worktree 复选框 */
+export const TID_WORKTREE_TOGGLE = "composer-worktree-toggle";
+/** worktree 创建视图的进度卡片（data-phase = creating / starting-session / failed） */
+export const TID_WORKTREE_CREATION_CARD = "worktree-creation-card";
+/** 创建失败：重试 */
+export const TID_WORKTREE_CREATION_RETRY = "worktree-creation-retry";
+/** 创建失败：不使用 worktree */
+export const TID_WORKTREE_CREATION_CONTINUE_LOCAL = "worktree-creation-continue-local";
+/** 创建失败：放弃 */
+export const TID_WORKTREE_CREATION_DISMISS = "worktree-creation-dismiss";
+/** 会话历史中的"已创建 worktree"标记 */
+export const TID_WORKTREE_CREATED_MARKER = "worktree-created-marker";
+/** 侧栏中正在创建 worktree 的任务行 */
+export const TID_WORKTREE_CREATING_ROW = "worktree-creating-row";
+/** 侧栏任务行的 worktree 图标 */
+export const TID_TASK_ROW_WORKTREE_ICON = "task-row-worktree-icon";
 /** v4 assistant 行 retry 按钮（动态后缀为 rowId） */
 export const TID_V4_RETRY = "v4-retry";
 /** v4 assistant 行点赞按钮（动态后缀为 rowId） */
@@ -675,6 +729,14 @@ export const TID_V4_FEEDBACK_DISLIKE = "v4-feedback-dislike";
 export const TID_V4_HOOK_DETAILS_TRIGGER = "v4-hook-details-trigger";
 /** v4 turn Hook 详情 Popover（动态后缀为 product turnId） */
 export const TID_V4_HOOK_DETAILS_CONTENT = "v4-hook-details-content";
+/** v4 composer 编辑态工具条 */
+export const TID_V4_COMPOSER_EDIT_BAR = "v4-composer-edit-bar";
+/** v4 composer 编辑态取消按钮 */
+export const TID_V4_COMPOSER_EDIT_CANCEL = "v4-composer-edit-cancel";
+/** v4 composer 编辑态切换到另一条消息的确认弹窗 */
+export const TID_V4_COMPOSER_EDIT_SWITCH_DIALOG = "v4-composer-edit-switch-dialog";
+/** v4 composer 编辑态把配置应用到排队消息的弹窗 */
+export const TID_V4_COMPOSER_EDIT_APPLY_QUEUE_DIALOG = "v4-composer-edit-apply-queue-dialog";
 /** v4 user 行 edit 按钮（动态后缀为 rowId） */
 export const TID_V4_EDIT = "v4-edit";
 /** v4 user query 编辑输入框（动态后缀为 rowId） */
@@ -686,6 +748,8 @@ export const TID_V4_EDIT_CANCEL = "v4-edit-cancel";
 /** v4 user query 编辑附件删除按钮（动态后缀为 rowId-index） */
 export const TID_V4_EDIT_ATTACHMENT_REMOVE = "v4-edit-attachment-remove";
 export const TID_V4_EDIT_REWIND_WORKSPACE = "v4-edit-rewind-workspace";
+/** 被编辑消息位置上的「正在下方编辑」占位（动态后缀为 rowId） */
+export const TID_V4_EDIT_IN_COMPOSER_HINT = "v4-edit-in-composer-hint";
 /** v4 edit 文件冲突弹窗 */
 export const TID_V4_EDIT_WORKSPACE_CONFLICT_DIALOG = "v4-edit-workspace-conflict-dialog";
 /** v4 edit 文件冲突后降级为仅裁剪对话 */
@@ -706,6 +770,10 @@ export const TID_V4_QUEUE_ITEM_DELETE = "v4-queue-item-delete";
 export const TID_V4_QUEUE_ITEM_EDIT = "v4-queue-item-edit";
 /** v4 queue 项立即发送按钮（动态后缀为 queueItemId） */
 export const TID_V4_QUEUE_ITEM_SEND_NOW = "v4-queue-item-send-now";
+/** v4 queue 项被其他窗口/设备冻结编辑的提示（动态后缀为 queueItemId） */
+export const TID_V4_QUEUE_ITEM_EDIT_LOCK = "v4-queue-item-edit-lock";
+/** v4 queue 项「解除」他人编辑锁按钮（动态后缀为 queueItemId） */
+export const TID_V4_QUEUE_ITEM_RELEASE_EDIT = "v4-queue-item-release-edit";
 /** v4 queue 项上移按钮（动态后缀为 queueItemId） */
 export const TID_V4_QUEUE_ITEM_UP = "v4-queue-item-up";
 /** v4 输入控制：queue autoDrain 开关按钮（setAutoDrain 命令） */
@@ -779,6 +847,10 @@ export const TID_V4_ROW_ATTACHMENTS = "v4-row-attachments";
 // Plugin 商店
 /** Plugin 设置页里进入插件商店的入口按钮（商店是 WorkspaceShell 主视图，不是设置页分区） */
 export const TID_PLUGIN_STORE_BROWSE = "plugin-store-browse";
+
+// 项目侧栏
+/** 侧栏「添加项目」菜单触发器：本地文件夹与远程项目子菜单共用同一个入口。 */
+export const TID_VIRTUAL_PROJECT_ADD = "virtual-project-add";
 
 // Automations / 定时任务
 export const TID_AUTOMATIONS_OPEN = "automations-open";
@@ -917,3 +989,30 @@ export const TID_SSH_CONFIG_ALIAS_CHIP = "remote-ssh-config-alias-chip";
 
 /** 新建连接预览区 */
 export const TID_REMOTE_NEW_CONNECTION_PREVIEW = "remote-new-connection-preview";
+
+// 扩展宿主（docs/plugins/extension-host.md）的槽位与日志面板测试 id。
+export const TID_EXTENSION_COMPOSER_STATUS = "extension-composer-status";
+export const TID_EXTENSION_VIEW = "extension-view";
+export const TID_EXTENSION_LOGS = "extension-logs";
+export const TID_EXTENSION_LOGS_ROW = "extension-logs-row";
+export const TID_EXTENSION_LOGS_SOURCE_FILTER = "extension-logs-source-filter";
+export const TID_EXTENSION_LOGS_LEVEL_FILTER = "extension-logs-level-filter";
+export const TID_EXTENSION_LOGS_AUTO_SCROLL = "extension-logs-auto-scroll";
+export const TID_EXTENSION_LOGS_COPY = "extension-logs-copy";
+export const TID_EXTENSION_LOGS_CLEAR = "extension-logs-clear";
+export const TID_EXTENSION_GRANT_DIALOG = "extension-grant-dialog";
+export const TID_EXTENSION_ENABLE_CONFIRM_DIALOG = "extension-enable-confirm-dialog";
+export const TID_EXTENSION_ACTIVATION_DIALOG = "extension-activation-dialog";
+export const TID_EXTENSION_PERMISSIONS = "extension-permissions";
+export const TID_EXTENSION_PERMISSIONS_GRANT = "extension-permissions-grant";
+export const TID_EXTENSION_PERMISSIONS_REVOKE = "extension-permissions-revoke";
+export const TID_EXTENSION_PERMISSIONS_NOTIFICATIONS = "extension-permissions-notifications";
+export const TID_EXTENSION_PERMISSIONS_ACTION = "extension-permissions-action";
+export const TID_SIDE_PANE_EXTENSIONS = "side-pane-extensions";
+export const TID_SIDE_PANE_EXTENSIONS_STOPPED = "side-pane-extensions-stopped";
+export const TID_SIDE_PANE_EXTENSION_PROBLEM = "side-pane-extension-problem";
+export const TID_SIDE_PANE_EXTENSION_VIEW_ITEM = "side-pane-extension-view-item";
+export const TID_SIDE_PANE_EXTENSION_LOGS_ITEM = "side-pane-extension-logs-item";
+export const TID_SIDE_PANE_EXTENSION_GRANT = "side-pane-extension-grant";
+export const TID_SIDE_PANE_EXTENSION_ACTIVATION = "side-pane-extension-activation";
+export const TID_NAV_PRIMARY_ITEM = "nav-primary-slot-item";

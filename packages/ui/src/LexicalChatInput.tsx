@@ -21,6 +21,7 @@ import {
   resolveCollabSeedText,
 } from "@/collab/lexicalCollabBinding.js";
 import { PromptClipboardPlugin } from "@/mentions/PromptClipboardPlugin.js";
+import { ComposerGhostHint } from "@/prompt-editor/ComposerGhostHint.js";
 import {
   resolveComposerKeyAction,
   shouldBareEnterFallThroughToNewline,
@@ -1290,6 +1291,12 @@ interface LexicalChatInputProps {
   onModifiedSubmit?: (text: string) => LexicalSubmitResult;
   onChange?: (text: string) => void;
   onFocus?: () => void;
+  onBlur?: () => void;
+  /**
+   * 手机远控输入框尾部的灰字预测（ghost hint）：只做展示与采纳，
+   * 渲染在编辑器之上的绝对定位层，不进入草稿、不参与提交。
+   */
+  ghostHint?: { text: string; onAccept: () => void } | null;
   triggerPanelContainer?: HTMLElement | null;
   workspacePath: string;
   workspaceIdentity?: string;
@@ -1333,6 +1340,8 @@ export function LexicalChatInput({
   onModifiedSubmit,
   onChange,
   onFocus,
+  onBlur,
+  ghostHint = null,
   triggerPanelContainer,
   workspacePath,
   workspaceIdentity,
@@ -1445,6 +1454,7 @@ export function LexicalChatInput({
       })} text-foreground outline-none`}
       data-testid={inputTestId}
       onFocus={onFocus}
+      onBlur={onBlur}
       {...contentEditableProps}
     />
   );
@@ -1493,6 +1503,10 @@ export function LexicalChatInput({
       <LexicalComposer initialConfig={initialConfig}>
         <div className="relative">
           <PlainTextPlugin contentEditable={contentEditable} ErrorBoundary={LexicalErrorBoundary} />
+          {/* 手机远控 ghost hint：绝对定位在内容末尾，不进草稿、不参与提交。 */}
+          {ghostHint ? (
+            <ComposerGhostHint text={ghostHint.text} onAccept={ghostHint.onAccept} />
+          ) : null}
           <HistoryPlugin />
           {collabRoom && collabBinding ? (
             // 必须由 LexicalCollaboration 提供上下文：`CollaborationPlugin` 内部会调

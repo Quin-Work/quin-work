@@ -12,7 +12,7 @@ import {
   timestampSchema,
 } from "./core.js";
 import { conversationDeltaSchema } from "./delta.js";
-import { conversationRowSchema, toolCallRowSchema } from "./rows.js";
+import { displayConversationRowSchema, toolCallRowSchema } from "./rows.js";
 import { sessionsIndexDeltaSchema, sessionsIndexSnapshotSchema } from "./sessions-index.js";
 import { WORKFLOW_RUN_STOP_REASONS } from "./workflow-observation-display.js";
 import { conversationSnapshotSchema } from "./snapshot.js";
@@ -35,6 +35,11 @@ export const hostCapabilitiesSchema = z.object({
    * `state.updated`，并且先经 `clampWorkflowRunsForLegacy` 裁到旧界。
    */
   workflowRunDeltas: z.boolean().optional(),
+  /**
+   * 本 Host 会转发官方插件发现能力：客户端只有见到这一位，才敢回声明 clientHello 的
+   * `pluginDiscoveryUi`（该 capabilities 对象是 strict 的，老 Host 见不到就不该协商）。
+   */
+  pluginDiscovery: z.boolean().optional(),
   /** 本端先发历史再发实时增量；缺失等价于 false。 */
   historyFirst: z.boolean().optional(),
   /** 本端开启 `v4/conversation/inputPrediction`；缺失等价于 false。 */
@@ -88,6 +93,11 @@ export const clientHelloSchema = z
          * 是 `.strict()` 的，老 Host 见到不认识的键会整条 clientHello 解析失败、连接握不上手。
          */
         workflowRunDeltas: z.boolean().optional(),
+        /**
+         * 本客户端能呈现插件发现的安装卡片。声明规则与 workflowRunDeltas 相同：只有先在本
+         * CLI 的 `runtimeCapabilities` 里见到 `pluginDiscoveryUi === true` 才能带上。
+         */
+        pluginDiscoveryUi: z.boolean().optional(),
       })
       .strict()
       .optional(),
@@ -345,9 +355,16 @@ export const V4_METHODS = {
   conversationUnsubscribe: "v4/conversation/unsubscribe",
   // 行分页 query（rows/range）：只读、无状态、超时重发安全。
   conversationRowsRange: "v4/conversation/rowsRange",
+  // 手机输入预测（input-prediction/contract.ts）：只读查询；旧 CLI 不认识时手机静默无 hint。
+  conversationInputPrediction: "v4/conversation/inputPrediction",
+  // 闲时任务的执行链控制（换票 / 取消）。只投递到驻留执行的会话；未派发或执行已终态的会话
+  // 回 `{ accepted: false }`，绝不冷恢复会话、也不重放原始输入。
+  offPeakControl: "v4/conversation/offPeakControl",
   // 当前有效分支的终态 ExitPlanMode 目录；只读、无状态、超时重发安全。
   conversationPlans: "v4/conversation/plans",
   conversationFileChanges: "v4/conversation/fileChanges",
+  // 当前模型请求的上下文构成（类别 / 条目名 / 大小，不含正文）；只读、无状态、超时重发安全。
+  conversationContextComposition: "v4/conversation/contextComposition",
   backgroundBashOutput: "v4/conversation/backgroundBashOutput",
   conversationFileRewindPreview: "v4/conversation/fileRewindPreview",
   // workflow run 的事件日志分页（详情页审计面）：只读、无状态、超时重发安全。
@@ -381,6 +398,10 @@ export const V4_METHODS = {
   // 成本明细导出（FR-10.11）：只读，但**有体积上限**——单帧上限 1 MiB，
   // 所以界面走这条时只取有界的一段（超出就提示收窄时间窗），完整导出仍走 CLI。
   usageExport: "v4/usage/export",
+  // 归档会话永久删除：预检（只读，返回三段明细与 revision）与执行（按 operationId 幂等）。
+  // 不走 v4Gateway 会话投影，直接操作本进程的 store 与会话注册表。
+  sessionDeletionPreview: "v4/storage/sessionData/deletionPreview",
+  sessionDeletionExecute: "v4/storage/sessionData/deletionExecute",
   // 附件事务：禁止 full-data RPC。每个 chunk 的 decoded bytes <=512KiB，
   // renderer->host Channel 与 host->CLI NDJSON 都必须逐 request 证明 <=1MiB。
   attachmentBegin: "v4/attachment/begin",
@@ -429,6 +450,14 @@ export const V4_NOTIFICATIONS = {
   cuaPermissionObservation: "v4/cua/permission-observation",
   // 成功 UI 工具结果的窗口副作用；与 conversation 订阅、历史 hydration 无关。
   pluginUiToolResult: "v4/plugin-ui/tool-result",
+  // 上下文构成变更：只带修订号，消费方按需拉取（扩展进程读「当前模型请求各部分占多少」）。
+  conversationContextCompositionChanged: "v4/conversation/contextCompositionChanged",
+  // 模型请求指标：供扩展进程算生成速率。刻意不带 `telemetry` 命名——这是本机进程间数据，
+  // 与上游已移除的上报链路无关。
+  modelRequestMetrics: "v4/activity/model-request-metrics",
+  // 闲时执行生命周期上行（params = offPeakLifecycleNotification：生命周期事件 + 所属 sessionId）。
+  // 宿主按 sessionId 把事件路由回正确的会话；执行链缺席时不上报。
+  offPeakLifecycle: "v4/offPeak/lifecycle",
 } as const;
 
 /** 3.3.6 SSH 历史任务归属证明与 sessions-index 冷种子共享同一有界窗口。 */
@@ -451,6 +480,12 @@ export const v4ConversationSubscribeParamsSchema = subscribeParamsSchema.extend(
    * 不是某一次订阅可以自选的口味。缺席 = 按旧消费者处理（整键 patch + 旧界裁剪）。
    */
   workflowRunDeltas: z.boolean().optional(),
+  /**
+   * 这条订阅收不收 `pluginInstall` 卡片（pendingInteraction / deltas）。与 `workflowRunDeltas`
+   * 同族：可信 host 从连接的 clientHello 注入，UI 选不了。缺席 = 旧消费者，安装交互被裁掉，
+   * 免得严格解析 kind 闭集的老客户端整帧失败。
+   */
+  pluginDiscoveryUi: z.boolean().optional(),
   /** 本端先发历史再发实时增量；缺失等价于 false。 */
   historyFirst: z.boolean().optional(),
   /** 本端开启 `v4/conversation/inputPrediction`；缺失等价于 false。 */
@@ -551,8 +586,9 @@ export const v4ConversationRowsRangeParamsSchema = z.object({
 export type V4ConversationRowsRangeParams = z.infer<typeof v4ConversationRowsRangeParamsSchema>;
 
 export const v4ConversationRowsRangeResultSchema = z.object({
-  // rowId 升序。
-  rows: z.array(conversationRowSchema),
+  // rowId 升序。历史回补与 snapshot 的 window 同档，逐行降级：
+  // 补拉旧页时遇到读不懂的行不能让整次 rows/range 失败，那会让会话永远卷不到顶。
+  rows: z.array(displayConversationRowSchema),
   // 服务端取值时的水位/纪元；与 fileChanges 等只读查询共用，避免跨 revision 拼接发布数据。
   atSeq: z.number(),
   atRevision: z.number().int().nonnegative(),

@@ -90,7 +90,7 @@ describe("startNewTaskFromActiveWorkspace 接线契约", () => {
 
   it("中枢发起 handler 带 target 时跳过活动 workspace 只读检查并透传 targetWorkspace", () => {
     const shell = source("../src/app-shell/WorkspaceShellLayout.tsx");
-    expect(shell).toContain("if (!targetWorkspace && workspaceReadOnlyReason) return;");
+    expect(shell).toContain("if (!targetWorkspace && effectiveReadOnlyReason) return;");
     // 单一 object literal，仅在 target 存在时 spread，不给 request 塞 undefined 键。
     expect(shell).toMatch(
       /handleCreateTaskInChat\(\{\s*initialPrompt: prompt,\s*\.\.\.\(targetWorkspace \? \{ targetWorkspace \} : \{\}\),\s*\}\)/,
@@ -104,17 +104,17 @@ describe("startNewTaskFromActiveWorkspace 接线契约", () => {
   it("handleCreateTaskInChat 仅在无 targetWorkspace 时应用活动 workspace 只读守卫，带 target 时仍到达 onCreateTask", () => {
     // WorkspaceShellLayout 组件体量大且依赖繁多，直接挂载不实际；此处用源码契约（正则）
     // 证明守卫按 targetWorkspace 短路。契约：先算 hasTargetWorkspace，再 `!hasTargetWorkspace &&
-    // workspaceReadOnlyReason` 才 return，随后 showChatMainView() + onCreateTask(request)。
+    // effectiveReadOnlyReason` 才 return，随后 showChatMainView() + onCreateTask(request)。
     const shell = source("../src/app-shell/WorkspaceShellLayout.tsx");
     expect(shell).toMatch(
       /const hasTargetWorkspace\s*=\s*typeof request === "object" && request !== null && Boolean\(request\.targetWorkspace\);/,
     );
     expect(shell).toMatch(
-      /if \(!hasTargetWorkspace && workspaceReadOnlyReason\) \{\s*return;\s*\}\s*showChatMainView\(\);\s*onCreateTask\(request\);/,
+      /if \(!hasTargetWorkspace && effectiveReadOnlyReason\) \{\s*return;\s*\}\s*showChatMainView\(\);\s*onCreateTask\(request\);/,
     );
     // 旧的“无条件只读 return”守卫必须被移除，否则带 target 的跨项目发起会在活动只读时被挡下。
     expect(shell).not.toMatch(
-      /const handleCreateTaskInChat = useCallback\(\s*\(request\?: [^)]*\) => \{\s*if \(workspaceReadOnlyReason\) \{/,
+      /const handleCreateTaskInChat = useCallback\(\s*\(request\?: [^)]*\) => \{\s*if \(effectiveReadOnlyReason\) \{/,
     );
   });
 

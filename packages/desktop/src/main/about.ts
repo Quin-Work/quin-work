@@ -63,7 +63,8 @@ const ABOUT_APPLICATION_NAME = "Quin Work";
 // 这里给 BrowserWindow 额外留出背景呼吸空间，避免正式 About 看起来比 demo 更局促。
 const ABOUT_WINDOW_WIDTH = 256;
 const ABOUT_WINDOW_HEIGHT = 312;
-const ABOUT_MESSAGES: Record<
+const ABOUT_MESSAGES: Partial<
+  Record<
   Locale,
   {
     aboutTitle: string;
@@ -73,6 +74,7 @@ const ABOUT_MESSAGES: Record<
     slogan: string;
     copyright: (year: number) => string;
   }
+  >
 > = {
   "zh-CN": {
     aboutTitle: "关于 Quin Work",
@@ -106,8 +108,8 @@ function normalizePackageVersion(version: string | undefined): string {
   return normalized === "unknown" ? normalized : normalized.replace(/^[^\d]*/, "") || normalized;
 }
 
-function getAboutMessages(locale: Locale): (typeof ABOUT_MESSAGES)[Locale] {
-  return ABOUT_MESSAGES[locale] ?? ABOUT_MESSAGES[DEFAULT_LOCALE];
+function getAboutMessages(locale: Locale): NonNullable<(typeof ABOUT_MESSAGES)[Locale]> {
+  return ABOUT_MESSAGES[locale] ?? ABOUT_MESSAGES[DEFAULT_LOCALE]!;
 }
 
 function readJsonFile<T>(filePath: string): T | null {

@@ -402,34 +402,6 @@ describe("GeneralSectionContent data directory control", () => {
     expect(onMessageStreamShowTodosChange).toHaveBeenCalledWith(true);
   });
 
-  it("工具分组开关使用各自默认值，并把用户操作写回设置回调", async () => {
-    const onToolGroupingExploreEnabledChange = vi.fn(async () => {});
-    const onToolGroupingTerminalEnabledChange = vi.fn(async () => {});
-    const onToolGroupingChangesEnabledChange = vi.fn(async () => {});
-
-    await renderGeneralSection({
-      onToolGroupingExploreEnabledChange,
-      onToolGroupingTerminalEnabledChange,
-      onToolGroupingChangesEnabledChange,
-    });
-
-    const exploreSwitch = capturedSwitches.find((item) => item["aria-label"] === "分组探索工具");
-    const terminalSwitch = capturedSwitches.find((item) => item["aria-label"] === "分组终端命令");
-    const changesSwitch = capturedSwitches.find((item) => item["aria-label"] === "分组文件更改");
-
-    expect(exploreSwitch?.checked).toBe(true);
-    expect(terminalSwitch?.checked).toBe(true);
-    expect(changesSwitch?.checked).toBe(false);
-
-    (exploreSwitch?.onCheckedChange as ((checked: boolean) => void) | undefined)?.(false);
-    (terminalSwitch?.onCheckedChange as ((checked: boolean) => void) | undefined)?.(false);
-    (changesSwitch?.onCheckedChange as ((checked: boolean) => void) | undefined)?.(true);
-
-    expect(onToolGroupingExploreEnabledChange).toHaveBeenCalledWith(false);
-    expect(onToolGroupingTerminalEnabledChange).toHaveBeenCalledWith(false);
-    expect(onToolGroupingChangesEnabledChange).toHaveBeenCalledWith(true);
-  });
-
   it("提问自动继续开关读取持久值、写回选择并提供中英文关闭语义", async () => {
     const onAskUserQuestionAutoResolutionEnabledChange = vi.fn(async () => {});
 

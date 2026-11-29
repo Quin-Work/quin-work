@@ -101,12 +101,20 @@ export function createPluginSandboxRegistry(
   const resourceMetaOf = (
     input: Pick<
       PluginSandboxRegisterInput,
-      "prefersBorder" | "heightHint" | "minFrameHeight" | "showInline" | "permissions"
+      | "prefersBorder"
+      | "heightHint"
+      | "minFrameHeight"
+      | "showInline"
+      | "permissions"
+      | "backgroundRetention"
     >,
   ): PluginSandboxHandle["resourceMeta"] => {
     const meta = {
       ...(input.permissions?.length ? { permissions: [...input.permissions] } : {}),
       ...(input.prefersBorder !== undefined ? { prefersBorder: input.prefersBorder } : {}),
+      ...(input.backgroundRetention !== undefined
+        ? { backgroundRetention: input.backgroundRetention }
+        : {}),
       ...(input.heightHint !== undefined ? { heightHint: input.heightHint } : {}),
       ...(input.minFrameHeight !== undefined ? { minFrameHeight: input.minFrameHeight } : {}),
       ...(input.showInline !== undefined ? { showInline: input.showInline } : {}),

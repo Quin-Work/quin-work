@@ -27,6 +27,7 @@ const EMPTY_PINNED_TASKS: QuinTaskMeta[] = [];
 // 父级 App/Shell 可能因 stream 状态更新重渲，但列表 props 本身未变。
 // TaskList 先整体 memo，避免无关父 render 重新遍历任务并触发 MemoTaskItem props 计算。
 export const TaskList = memo(function TaskList({
+  organizationActions,
   workspacePath,
   remoteSessionId,
   workspaceIdentity,
@@ -39,17 +40,24 @@ export const TaskList = memo(function TaskList({
   showCreateButton = true,
   showFooter = true,
   showEmptyState = true,
+  taskRowVariant = "default",
+  hoverEnabled = true,
   loading: inputLoading,
   hasMore = false,
   onShowMore,
   onRenameTask,
   onSetTaskPinned,
   onArchiveTask,
+  isArchived = false,
   onDeleteTask,
   onSetTaskUnread,
   mobileActiveTaskKey,
   readOnlyReason,
+  onOpenFileTree,
+  renameOnDoubleClick = true,
 }: {
+  /** 组织态动作（「移到分组」等），由列表 owner 注入，随行右键菜单一起渲染。 */
+  organizationActions?: React.ReactNode;
   workspacePath: string;
   remoteSessionId?: string;
   workspaceIdentity?: string;
@@ -62,17 +70,27 @@ export const TaskList = memo(function TaskList({
   showCreateButton?: boolean;
   showFooter?: boolean;
   showEmptyState?: boolean;
+  /** 行布局：默认单行；时间线/未读用 timeline（多一行 workspace 元信息）。 */
+  taskRowVariant?: "default" | "timeline";
+  /** 远控壳没有真实 hover：关掉 hover 态，动作与元信息常驻。 */
+  hoverEnabled?: boolean;
   loading?: boolean;
   hasMore?: boolean;
   onShowMore?: () => void;
   onRenameTask: (taskId: string, title: string) => Promise<QuinTaskMeta | null>;
   onSetTaskPinned: (taskId: string, pinned: boolean) => Promise<QuinTaskMeta | null>;
   onArchiveTask: (taskId: string) => Promise<QuinTaskMeta | null>;
+  /** 归档视图：归档动作语义反转成「取消归档」（上游同口径）。 */
+  isArchived?: boolean;
   /** 从右键菜单发起永久删除；未提供时菜单不显示该入口。 */
   onDeleteTask?: (taskId: string) => void;
   onSetTaskUnread: (taskId: string, unread: boolean) => Promise<QuinTaskMeta | null>;
   mobileActiveTaskKey?: string | null;
   readOnlyReason?: string;
+  /** 行上的「查看文件」入口；无参命令由行 owner 决定用哪个目标。 */
+  onOpenFileTree?: () => void | Promise<void>;
+  /** 双击行进入重命名；未读视图关掉它（首击已清未读并移走该行）。 */
+  renameOnDoubleClick?: boolean;
 }) {
   const { intl } = useQuinIntl();
   const pinnedTaskIdSet = useMemo(
@@ -365,7 +383,10 @@ export const TaskList = memo(function TaskList({
         workspacePath={workspacePath}
         remoteSessionId={remoteSessionId}
         task={task}
+        variant={taskRowVariant}
+        hoverEnabled={hoverEnabled}
         isPinned={isPinned}
+        isArchived={isArchived}
         isActive={isWorkspaceActive && task.taskId === activeTaskId}
         isMobileActive={
           mobileActiveTaskKey ===
@@ -380,8 +401,10 @@ export const TaskList = memo(function TaskList({
         onArchiveTask={handleArchiveTask}
         onMarkTaskAsUnread={handleMarkTaskAsUnread}
         onOpenTaskContextMenu={handleOpenTaskContextMenu}
+        onOpenFileTree={onOpenFileTree ? () => void onOpenFileTree() : undefined}
         actionsDisabled={Boolean(readOnlyReason)}
         actionsDisabledReason={readOnlyReason}
+        renameOnDoubleClick={renameOnDoubleClick}
         intl={intl}
       />
     );
@@ -459,10 +482,12 @@ export const TaskList = memo(function TaskList({
               </ContextMenuTrigger>
               {contextMenuTask ? (
                 <TaskListItemContextMenuContent
+                  organizationActions={organizationActions}
                   workspacePath={workspacePath}
                   remoteSessionId={remoteSessionId}
                   task={contextMenuTask}
                   isPinned={pinnedTaskIdSet.has(contextMenuTask.taskId)}
+                  isArchived={isArchived}
                   intl={intl}
                   onTogglePinTask={handleTogglePinTask}
                   onStartRenameTask={handleStartRenameTask}
@@ -477,13 +502,15 @@ export const TaskList = memo(function TaskList({
           )}
         </div>
         {hasMore && onShowMore ? (
-          <div className="cursor-pointer ps-8.5">
-            <span
-              className="text-ui-base text-foreground-subtlest hover:text-foreground-subtle"
+          <div className="pl-8.5">
+            <button
+              type="button"
+              data-task-list-show-more="true"
+              className="rounded-sm bg-transparent p-0 text-ui-sm text-foreground-subtle outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30"
               onClick={onShowMore}
             >
               {intl.formatMessage({ id: "taskList.showMore" })}
-            </span>
+            </button>
           </div>
         ) : null}
       </div>

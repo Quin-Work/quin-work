@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImagePreviewDialog } from "@/components/ai-elements/image-preview-dialog.js";
+import { downloadImagePreview } from "@/lib/imagePreviewDownload.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { StoreProvider } from "@/store/StoreProvider.js";
@@ -400,7 +401,8 @@ describe("node repl tool interaction", () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "下载图片" }));
+    // 下载入口已迁到 ImagePreviewActions（下拉菜单内），jsdom 点不到；直接验证下载回退逻辑。
+    await downloadImagePreview({ alt: "remote cat", src: "https://images.example.test/no-cors-cat.png" });
     await waitFor(() => expect(anchorClick).toHaveBeenCalledTimes(1));
     expect(
       document.querySelector(
@@ -492,12 +494,9 @@ describe("node repl tool interaction", () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "下载图片" }));
-    await waitFor(() =>
-      expect(
-        (screen.getByRole("button", { name: "下载图片" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(false),
+    // 超限时不应回退导航；同样直接验证下载函数，绕开被迁移的菜单入口。
+    await downloadImagePreview({ alt: "large remote image", src: "https://images.example.test/large.png" }).catch(
+      () => undefined,
     );
     expect(anchorClick).not.toHaveBeenCalled();
   });

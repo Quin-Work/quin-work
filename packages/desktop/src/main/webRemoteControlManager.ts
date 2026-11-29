@@ -16,6 +16,8 @@ import {
 import {
   buildWebRemoteControlExternalQrUrl,
   WEB_REMOTE_CONTROL_OUTBOUND_PAYLOAD_BUFFER_TIMEOUT_MS,
+  type HostPreparedProjectWorkspace,
+  type HostProjectWorkspaceNavigationInput,
   type QuinEndpointUrls,
   resolveWebRemoteControlWorkspaceKey,
   type WebRemoteControlAppPayload,
@@ -122,6 +124,11 @@ interface WindowControlRuntime {
   mobileViewState?: WebRemoteControlMobileViewState;
   mobileDeviceInfo?: WebRemoteControlMobileDeviceInfo;
   currentBridge?: WorkspaceBridgeRuntime;
+  /**
+   * 在途的项目导航准备：手机换目标、远控结束时必须撤回，
+   * 否则窗口 Host 会继续为一次已放弃的意图分配目录、开远端 scope。
+   */
+  pendingProjectPreparation?: { hostRequestId: string };
   pendingOutboundPayloads: WebRemoteControlAppPayload[];
   pendingOutboundPayloadTimer?: ReturnType<typeof setTimeout>;
   mobileDisconnectGraceTimer?: ReturnType<typeof setTimeout>;
@@ -156,6 +163,17 @@ interface WebRemoteControlManagerDependencies {
     ) => Promise<WebRemoteControlPlatformMethodResultMap[K]>;
   };
   reconnectWorkspace: (windowId: number, workspaceKey: string) => Promise<void>;
+  /**
+   * 手机项目/任务导航意图交给目标窗口 Host 准备（目录分配与远端 scope 都由 Host 完成）。
+   * 缺省时手机只能打开桌面既有的 workspace。
+   */
+  prepareProjectWorkspace?: (
+    windowId: number,
+    project: HostProjectWorkspaceNavigationInput,
+    requestId: string,
+  ) => Promise<HostPreparedProjectWorkspace>;
+  /** 撤回一次在途的项目导航准备；手机换目标或远控结束时调用。 */
+  cancelProjectPreparation?: (windowId: number, requestId: string) => void;
   onStatusChanged?: (windowId: number, status: WebRemoteControlStatus) => void;
   attachWorkspaceHost: (
     windowId: number,
@@ -207,6 +225,40 @@ function mapWorkspaceBridgeFailureReason(error: unknown): WebRemoteControlFailur
     default:
       return "unexpected-error";
   }
+}
+
+/**
+ * 手机 workspace-bridge-open 里的项目导航意图字段。
+ *
+ * 上游线协议用 `project` 表达项目/草稿意图，用 `taskHostId + fileTreeTaskId|taskId` 表达任务目录意图。
+ * Quin 的移动端项目树还没迁到会话内导航，shared 的 payload 目前只带 workspaceKey/taskId；
+ * 这里按同一线协议做可选读取 —— 字段缺席时行为与「只打开桌面既有 workspace」完全一致，
+ * 字段随契约补齐后无需再改这里。
+ */
+type WorkspaceBridgeProjectIntentFields = {
+  project?: HostProjectWorkspaceNavigationInput;
+  taskHostId?: string;
+  fileTreeTaskId?: string;
+};
+
+/** 把手机 payload 收敛成 Host 侧唯一接受的导航意图；没有意图时返回 undefined。 */
+function resolveWorkspaceBridgeProjectIntent(
+  request: WebRemoteControlWorkspaceBridgeOpenPayload,
+):
+  | { navigation: HostProjectWorkspaceNavigationInput; conflictingTaskId: boolean }
+  | undefined {
+  const fields: WebRemoteControlWorkspaceBridgeOpenPayload & WorkspaceBridgeProjectIntentFields =
+    request;
+  if (fields.project) {
+    // 项目意图与任务意图互斥：同时带 project 与 taskId 只能是旧版/异常客户端。
+    return { navigation: fields.project, conflictingTaskId: request.taskId !== undefined };
+  }
+  const taskId = fields.fileTreeTaskId ?? request.taskId;
+  if (!taskId || !fields.taskHostId) return undefined;
+  return {
+    navigation: { hostId: fields.taskHostId, task: { taskId, workspaceKey: request.workspaceKey } },
+    conflictingTaskId: false,
+  };
 }
 
 function wrapElectronPort(port: MessagePortMain): MessagePortLike {
@@ -390,6 +442,18 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     bridge: WorkspaceBridgeRuntime,
   ): boolean {
     return runtimes.get(runtime.windowId) === runtime && runtime.currentBridge === bridge;
+  }
+
+  /**
+   * 撤回在途的项目导航准备。
+   *
+   * 手机上换项目、bridge 被顶掉、远控结束时都必须调用：Host 侧的准备是异步且可能开远端 scope 的，
+   * 只丢 Main 的 promise 会让一次已放弃的导航继续跑完。
+   */
+  function cancelPendingProjectPreparation(runtime: WindowControlRuntime): void {
+    const pending = runtime.pendingProjectPreparation;
+    runtime.pendingProjectPreparation = undefined;
+    if (pending) dependencies.cancelProjectPreparation?.(runtime.windowId, pending.hostRequestId);
   }
 
   function degradeBridgeAfterRawFault(
@@ -591,6 +655,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       error: failure.message ?? failure.reason,
     });
     disposeRuntimeBridgeResources(runtime);
+    cancelPendingProjectPreparation(runtime);
     clearPendingOutboundPayloadTimer(runtime);
     clearMobileDisconnectGraceTimer(runtime);
     runtime.pendingOutboundPayloads.length = 0;
@@ -619,6 +684,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     runtimes.delete(windowId);
     pushedWorkspaceListSignaturesByWindowId.delete(windowId);
     disposeRuntimeBridgeResources(runtime);
+    cancelPendingProjectPreparation(runtime);
     clearPendingOutboundPayloadTimer(runtime);
     clearMobileDisconnectGraceTimer(runtime);
     runtime.pendingOutboundPayloads.length = 0;
@@ -862,9 +928,45 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     runtime: WindowControlRuntime,
     request: WebRemoteControlWorkspaceBridgeOpenPayload,
   ): Promise<WebRemoteControlExternalWorkspaceBridge> {
-    const target = getAvailableWorkspaces(runtime).find(
-      (workspace) => resolveWebRemoteControlWorkspaceKey(workspace) === request.workspaceKey,
-    );
+    // 新导航立即使旧的在途准备失效：手机快速切项目时不能让两次目录决策并行跑。
+    cancelPendingProjectPreparation(runtime);
+    let target: WebRemoteControlWorkspaceTarget | undefined;
+    const projectIntent = resolveWorkspaceBridgeProjectIntent(request);
+    if (projectIntent) {
+      if (projectIntent.conflictingTaskId || !dependencies.prepareProjectWorkspace) {
+        throw new Error("Project navigation is unavailable.");
+      }
+      const hostRequestId = randomUUID();
+      runtime.pendingProjectPreparation = { hostRequestId };
+      try {
+        const prepared = await dependencies.prepareProjectWorkspace(
+          runtime.windowId,
+          projectIntent.navigation,
+          hostRequestId,
+        );
+        // Host 备好的路径/身份即权威值：手机只提交意图，Main 不能再用本地列表重算。
+        target = {
+          workspacePath: prepared.workspacePath,
+          workspaceIdentity: prepared.workspaceIdentity,
+          remoteSessionId: prepared.remote?.remoteSessionId,
+          kind: prepared.remote ? "remote" : "local",
+          label: prepared.workspacePath,
+          ...(prepared.remote ? { connectionState: "connected" as const } : {}),
+        };
+      } finally {
+        if (runtime.pendingProjectPreparation?.hostRequestId === hostRequestId) {
+          runtime.pendingProjectPreparation = undefined;
+        }
+      }
+      // 准备期间远控可能已被关闭或换手；迟到的结果不能再建 bridge。
+      if (runtimes.get(runtime.windowId) !== runtime) {
+        throw new Error("Workspace bridge request was superseded.");
+      }
+    } else {
+      target = getAvailableWorkspaces(runtime).find(
+        (workspace) => resolveWebRemoteControlWorkspaceKey(workspace) === request.workspaceKey,
+      );
+    }
     if (!target) {
       throw new Error("目标工作区不在当前桌面窗口中，无法创建 Web 远程控制 bridge。");
     }

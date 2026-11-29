@@ -53,6 +53,8 @@ export const PROJECT_MIGRATION_TABLES = [
   "remote_project_entries",
   // 0009 引入；备份与变更检测必须覆盖它，否则恢复会漏掉预分配的会话身份。
   "session_creation_commands",
+  // 0012 引入；删除凭据必须是迁移表的一部分，否则备份/恢复会丢掉"已删除"这件事。
+  "task_purge",
 ] as const;
 
 export function tableExists(db: DatabaseSync, table: string): boolean {
@@ -100,3 +102,46 @@ CREATE TABLE IF NOT EXISTS session_creation_commands (
   session_id TEXT NOT NULL,
   PRIMARY KEY (workspace_key, client_id, command_id)
 );`;
+
+/**
+ * 受管 worktree 任务的 worktree 根目录（docs/git/worktree.md §6.6.1）。只由 Host 在
+ * reserveCreatedTask 时与 root_path 一起写入一次；NULL 表示不是 worktree 任务。
+ * 部分索引供"哪些任务在用这个 worktree"精确匹配，旧行全部为 NULL，不需要回填。
+ */
+export const TASK_WORKTREE_ROOT_SQL = `
+ALTER TABLE tasks ADD COLUMN worktree_root TEXT;
+CREATE INDEX IF NOT EXISTS idx_tasks_host_worktree ON tasks(host_id, worktree_root) WHERE worktree_root IS NOT NULL;`;
+
+/**
+ * 任务永久删除的删除凭据与两条守护（0012）。
+ * - pending 期间禁止取消归档：删除预检后用户不能把任务改回未归档来干扰流程；
+ * - 已删除的 task_id 不能被重新插入：迟到同步或重放的 ACK 不能把任务复活。
+ */
+export const TASK_PURGE_TABLE_SQL = `
+CREATE TABLE IF NOT EXISTS task_purge (
+  workspace_key TEXT NOT NULL, task_id TEXT NOT NULL,
+  state TEXT NOT NULL CHECK(state IN ('pending','deleted')),
+  PRIMARY KEY(workspace_key,task_id)
+);`;
+
+/** 两条守护要挂在 tasks 上；tasks 由会话模块后置建表时这里可能还不存在。 */
+export const TASK_PURGE_GUARD_TRIGGERS_SQL = `
+CREATE TRIGGER IF NOT EXISTS task_purge_restore_guard BEFORE UPDATE OF archived ON tasks
+WHEN new.archived=0 AND EXISTS(SELECT 1 FROM task_purge WHERE workspace_key=new.workspace_key AND task_id=new.task_id)
+BEGIN SELECT RAISE(ABORT, 'task.permanent-deletion-pending'); END;
+CREATE TRIGGER IF NOT EXISTS task_purge_insert_guard BEFORE INSERT ON tasks
+WHEN EXISTS(SELECT 1 FROM task_purge WHERE workspace_key=new.workspace_key AND task_id=new.task_id AND state='deleted')
+BEGIN SELECT RAISE(ABORT, 'task.permanently-deleted'); END;`;
+
+/** 冻结 SQL（checksum 输入）= 表 + 两条守护；执行走 apply 的拆分版本。 */
+export const TASK_PERMANENT_DELETION_SQL = `${TASK_PURGE_TABLE_SQL}
+${TASK_PURGE_GUARD_TRIGGERS_SQL}`;
+
+/**
+ * 补建守护触发器（幂等）：空库首次安装时 tasks 还不存在，0012 只能建表；
+ * 每次迁移收尾调一次，tasks 已就绪就把两条守卫挂上。
+ */
+export function ensureTaskPurgeGuards(db: DatabaseSync): void {
+  if (!tableExists(db, "tasks")) return;
+  db.exec(TASK_PURGE_GUARD_TRIGGERS_SQL);
+}

@@ -26,7 +26,6 @@ const WRITE_PATH = resolveE2EToolPath(CASE_NAME, "App.tsx");
 describe("TGE07 Changes unresolved path and single-file summary", () => {
   before(async function () {
     this.timeout(150000);
-    await seedSettings({ toolGroupingChangesEnabled: true });
     await prepareV4ConversationE2E();
     await switchV4Mode("yolo");
   });

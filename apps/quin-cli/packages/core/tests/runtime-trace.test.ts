@@ -19,6 +19,7 @@ import { createContextBuilder } from "../src/context/index.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import { createTestImageArtifactStore } from "./test-image-artifact-store.js";
 import { createTestModelFactory } from "./test-runtime-model.js";
+import { TOTAL_TOKENS_SYSTEM_LINE } from "../src/context/total-tokens.js";
 
 function providerContentToText(content: unknown): string {
   if (typeof content === "string") return content;
@@ -41,6 +42,13 @@ function providerContentToText(content: unknown): string {
 function providerMessagesToText(messages: readonly { content?: unknown }[] | undefined): string {
   return (messages ?? []).map((message) => providerContentToText(message.content)).join("\n");
 }
+
+/**
+ * 轮首 token 预算提醒：请求收集点把它投影成一条独立 user 消息，排在真实用户输入之前
+ * （与上游 runtime-trace.test.ts 的 TOTAL_TOKENS_TURN_START_REMINDER 同口径）。
+ */
+const TOTAL_TOKENS_REMINDER =
+  "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>";
 
 describe("AgentRuntime trace propagation", () => {
   it("uses one trace id for turn, model, and session events", async () => {
@@ -348,10 +356,15 @@ describe("AgentRuntime trace propagation", () => {
       traceId: traceContext.traceId,
     });
     const messageTailRoles = steeredRequest?.messageTailRoles as string[] | undefined;
-    expect(messageTailRoles?.slice(-2)).toEqual(["assistant", "user"]);
+    // 纯文本回复后取出的 guide 重新起算 token 预算；提醒按投影规则排在 guide 这条 user 输入之前。
+    expect(messageTailRoles?.slice(-3)).toEqual(["assistant", "user", "user"]);
     const steeredMessageTail = steeredRequest?.messageTail as
       | Array<Record<string, unknown>>
       | undefined;
+    expect(steeredMessageTail?.at(-2)).toMatchObject({
+      contentBytes: TOTAL_TOKENS_REMINDER.length,
+      role: "user",
+    });
     expect(steeredMessageTail?.at(-1)).toMatchObject({
       contentBytes: "keep the original task but switch to option B".length,
       role: "user",
@@ -858,11 +871,13 @@ describe("AgentRuntime trace propagation", () => {
     expect(requests[0]?.[2]?.content).toContain("# currentDate");
     expect(requests[0]?.[2]?.content).not.toContain("# user_instructions");
     expect(requests[0]?.[2]?.content).not.toContain("hello");
-    expect(requests[0]?.[3]?.role).toBe("user");
-    expect(requests[0]?.[3]?.content).toContain("Terse output style is active");
-    expect(requests[0]?.[3]?.content).toContain("<system-reminder>");
+    // 轮首预算提醒是独立 user 消息，排在 output style 附件之前（与上游收集顺序一致）。
+    expect(requests[0]?.[3]).toEqual({ role: "user", content: TOTAL_TOKENS_REMINDER });
     expect(requests[0]?.[4]?.role).toBe("user");
-    expect(requests[0]?.[4]?.content).toContain("hello");
+    expect(requests[0]?.[4]?.content).toContain("Terse output style is active");
+    expect(requests[0]?.[4]?.content).toContain("<system-reminder>");
+    expect(requests[0]?.[5]?.role).toBe("user");
+    expect(requests[0]?.[5]?.content).toContain("hello");
     const providerText = providerMessagesToText(requests[0]);
     expect(providerText).not.toContain("# Session Guidance");
     expect(providerText).not.toContain("# Session-specific guidance");
@@ -1021,6 +1036,7 @@ describe("AgentRuntime trace propagation", () => {
     await runtime.executeTurn("second question");
 
     const second = requests[1];
+    // 形状：三段 system、第一轮 output style 附件与问答、第二轮的预算提醒 + output style 提醒、第二问。
     expect(second?.messages.map((message) => message.role)).toEqual([
       "system",
       "system",
@@ -1030,7 +1046,12 @@ describe("AgentRuntime trace propagation", () => {
       "assistant",
       "user",
       "user",
+      "user",
     ]);
+    // 预算提醒是独立 user 消息，紧跟在轮首公告位（第一轮问答之后、本轮 output style 提醒之前）。
+    expect(second?.messages[6]).toEqual({ content: TOTAL_TOKENS_REMINDER, role: "user" });
+    expect(second?.messages[7]?.content).toContain("Learning output style is active");
+    expect(second?.messages[8]?.content).toContain("second question");
     expect(second?.toolNames).toContain("mcp__local__ping");
 
     const cliPrefix = second?.messages[0]?.content ?? "";
@@ -1080,9 +1101,9 @@ describe("AgentRuntime trace propagation", () => {
     );
     expect(second?.messages[4]?.content).toContain("first question");
     expect(second?.messages[4]?.content).not.toContain("Learning output style is active");
-    expect(second?.messages[7]?.content).toContain("second question");
+    expect(second?.messages[8]?.content).toContain("second question");
     const firstOutputStyleReminder = second?.messages[3]?.content ?? "";
-    const secondOutputStyleReminder = second?.messages[6]?.content ?? "";
+    const secondOutputStyleReminder = second?.messages[7]?.content ?? "";
     expect(firstOutputStyleReminder).toContain("Learning output style is active");
     expect(secondOutputStyleReminder).toContain("Learning output style is active");
     expect(firstOutputStyleReminder).toContain("<system-reminder>");
@@ -1186,12 +1207,15 @@ describe("AgentRuntime trace propagation", () => {
     await runtime.executeTurn("first question");
     await runtime.executeTurn("second question");
 
+    // 轮首预算提醒作为独立 user 消息，排在真实用户输入之前。
     expect(requests[0]?.map((message) => message.role)).toEqual([
       "system",
       "system",
       "system",
       "user",
+      "user",
     ]);
+    expect(requests[0]?.[3]?.content).toBe(TOTAL_TOKENS_REMINDER);
     expect(requests[0]?.[0]?.content).toBe("You are Quin, an interactive coding agent");
     expect(requests[0]?.[0]?.content).not.toContain("# Agent Identity");
     expect(requests[0]?.[1]?.content).not.toContain("# Agent Identity");
@@ -1255,18 +1279,21 @@ describe("AgentRuntime trace propagation", () => {
     expect(requests[0]?.[2]?.content).toContain(
       "Before ending your turn, check your last paragraph.",
     );
+    // 固定预算行是 dynamic system 的最后一段，验证段的结尾紧挨在它之前。
     expect(
       requests[0]?.[2]?.content.endsWith(
-        "A signal that pattern-matches to a known failure may have a different cause.",
+        `A signal that pattern-matches to a known failure may have a different cause.\n\n${TOTAL_TOKENS_SYSTEM_LINE}`,
       ),
     ).toBe(true);
     expect(requests[0]?.[2]?.content).not.toContain("not a git repository");
     expect(requests[0]?.[2]?.content).not.toContain("- **Git**:");
-    expect(requests[0]?.[3]).toEqual({
+    expect(requests[0]?.[3]?.content).toBe(TOTAL_TOKENS_REMINDER);
+    expect(requests[0]?.[4]).toEqual({
       role: "user",
       content: "first question",
       cacheControl: { type: "ephemeral" },
     });
+    // 上一轮的预算提醒不跨轮保留（turn-local），第二轮的提醒重新排在第二问之前。
     expect(requests[1]?.map((message) => message.role)).toEqual([
       "system",
       "system",
@@ -1274,11 +1301,14 @@ describe("AgentRuntime trace propagation", () => {
       "user",
       "assistant",
       "user",
+      "user",
     ]);
     expect(requests[1]?.[3]?.content).toBe("first question");
     expect(requests[1]?.[3]?.cacheControl).toBeUndefined();
     expect(requests[1]?.[4]?.content).toBe("first response");
-    expect(requests[1]?.[5]).toEqual({
+    expect(requests[1]?.[5]?.content).toBe(TOTAL_TOKENS_REMINDER);
+    expect(requests[1]?.[5]?.cacheControl).toBeUndefined();
+    expect(requests[1]?.[6]).toEqual({
       role: "user",
       content: "second question",
       cacheControl: { type: "ephemeral" },
@@ -1342,19 +1372,22 @@ describe("AgentRuntime trace propagation", () => {
     await runtime.executeTurn("first question");
     await runtime.executeTurn("second question");
 
+    // 轮首预算提醒作为独立 user 消息，排在真实用户输入之前。
     expect(requests[0]?.map((message) => message.role)).toEqual([
       "system",
       "system",
       "system",
       "user",
+      "user",
     ]);
+    expect(requests[0]?.[3]?.content).toBe(TOTAL_TOKENS_REMINDER);
     // 现行契约：CLI 前缀 system 段（source=cli_prefix）不是缓存断点，
     // 断点只打在 stable/dynamic system 段与最新真实用户消息上（src/context/builder.ts）。
     expect(requests[0]?.[0]?.cacheControl).toBeUndefined();
     expect(requests[0]?.[1]?.cacheControl).toEqual({ type: "ephemeral" });
     expect(requests[0]?.[2]?.cacheControl).toEqual({ type: "ephemeral" });
-    expect(requests[0]?.[3]?.content).toContain("first question");
-    expect(requests[0]?.[3]?.cacheControl).toEqual({ type: "ephemeral" });
+    expect(requests[0]?.[4]?.content).toContain("first question");
+    expect(requests[0]?.[4]?.cacheControl).toEqual({ type: "ephemeral" });
     expect(requests[1]?.map((message) => message.role)).toEqual([
       "system",
       "system",
@@ -1362,11 +1395,13 @@ describe("AgentRuntime trace propagation", () => {
       "user",
       "assistant",
       "user",
+      "user",
     ]);
     expect(requests[1]?.[3]?.content).toContain("first question");
     expect(requests[1]?.[3]?.cacheControl).toBeUndefined();
-    expect(requests[1]?.[5]?.content).toContain("second question");
-    expect(requests[1]?.[5]?.cacheControl).toEqual({ type: "ephemeral" });
+    expect(requests[1]?.[5]?.content).toBe(TOTAL_TOKENS_REMINDER);
+    expect(requests[1]?.[6]?.content).toContain("second question");
+    expect(requests[1]?.[6]?.cacheControl).toEqual({ type: "ephemeral" });
   });
 
   it("emits date change reminder once without refreshing request prefix date", async () => {

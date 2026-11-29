@@ -5,6 +5,11 @@ import type { IHighspeedCardService } from "./highspeed/highspeedCard.js";
 import type { IPluginUiBridgeService } from "./plugin-ui-bridge/contract.js";
 import type { IPluginUiSamplingService } from "./plugin-ui-bridge/samplingContract.js";
 import type { IPluginUiAppToolsService } from "./plugin-ui-bridge/appToolsContract.js";
+import type {
+  IExtensionGrantsService,
+  IExtensionsService,
+  IExtensionViewsService,
+} from "./extensions/index.js";
 import type { IFileService } from "./file/file.js";
 import type { IMediaPreviewService } from "./media-preview/mediaPreview.js";
 import type { ICloudContentService } from "#src/cloud-content/cloudContent.js";
@@ -107,6 +112,10 @@ export interface IServiceAccessor {
   readonly sourceServerWorkspaceService?: import("#src/source-server-workspace/sourceServerWorkspace.js").ISourceServerWorkspaceService;
   /** R3：本 Host 权威项目服务（项目树、目录分配、会话准备）。 */
   readonly projectService?: import("./project/contract.js").IProjectService;
+  /** 任务分组：侧栏分组视图的读写入口（与项目/远端入口共用组织态库）。 */
+  readonly taskGroupService?: import("./task-groups/contract.js").ITaskGroupService;
+  /** 受管 worktree 管理；仅本地桌面 Host 提供，手机与旧 Host 缺省。 */
+  readonly managedWorktreeService?: import("./managed-worktree-tasks/contract.js").IManagedWorktreeService;
   /** R3：远端项目（Source 设备）目录与缓存。 */
   readonly remoteProjectService?: import("./remote-projects/contract.js").IRemoteProjectService;
   /** 数据同步：设备配置下发进度（可选，非设备宿主不提供）。 */
@@ -143,6 +152,12 @@ export interface IServiceAccessor {
   readonly pluginsService: IPluginsService;
   /** 设置页插件管理（UI 不再直触 quinAgentService 的 plugins/* 面） */
   readonly pluginManagementService: IPluginManagementService;
+  /** 仅桌面本机 Host 注册：扩展门面（docs/plugins/extension-host.md §3.5）。Web / 手机 / 远端不提供。 */
+  readonly extensionsService?: IExtensionsService;
+  /** 仅桌面本机 Host 注册：扩展视图（与 extensionsService 同一开关）。Web / 手机 / 远端不提供。 */
+  readonly extensionViewsService?: IExtensionViewsService;
+  /** 仅桌面本机 Host 注册：扩展授权（与 extensionsService 同一开关，§17.7）。Web / 手机 / 远端不提供。 */
+  readonly extensionGrantsService?: IExtensionGrantsService;
   readonly subagentsService: ISubagentsService;
   readonly commandsService: ICommandsService;
   readonly hooksService: IHooksService;

@@ -83,6 +83,10 @@ interface TaskIndexRow {
   title_overridden: number;
   searchable_text: string;
   meta_json: string;
+  /** 任务 cwd；worktree 任务与 workspace_path 不同（docs/git/worktree.md §6.6.1）。 */
+  root_path?: string | null;
+  /** 受管 worktree 根目录；NULL 表示不是 worktree 任务。 */
+  worktree_root?: string | null;
 }
 
 interface LegacyAcpTaskIndexRow extends TaskIndexRow {
@@ -223,6 +227,14 @@ function resolveTaskIndexRowWorkspaceIdentity(row: TaskIndexRow): string | undef
 
 function rowToMeta(row: TaskIndexRow): QuinTaskMeta {
   const workspaceIdentity = resolveTaskIndexRowWorkspaceIdentity(row);
+  // worktree 任务的 workspace 仍是项目主目录，cwd 另给出（§6.6.1）；普通任务两列相同。
+  const worktreeRoot = typeof row.worktree_root === "string" ? row.worktree_root : undefined;
+  const taskCwd =
+    row.root_path && row.root_path !== row.workspace_path ? row.root_path : undefined;
+  const placement = {
+    ...(worktreeRoot ? { worktreeRoot } : {}),
+    ...(taskCwd ? { cwd: taskCwd } : {}),
+  };
   try {
     const parsed = quinTaskMetaSchema.safeParse(JSON.parse(row.meta_json));
     if (parsed.success) {
@@ -234,6 +246,7 @@ function rowToMeta(row: TaskIndexRow): QuinTaskMeta {
         taskId: row.task_id,
         workspacePath: row.workspace_path,
         workspaceIdentity,
+        ...placement,
         // unread 是 tasks-index 产品壳状态；标量列必须覆盖可能来自其他 Host 的旧 meta_json。
         unreadAt: row.unread_at ?? undefined,
         // cron 身份以 meta_json 为准；cron_automation_id 列是索引投影，仅作兜底：
@@ -260,6 +273,7 @@ function rowToMeta(row: TaskIndexRow): QuinTaskMeta {
     titleOverridden: row.title_overridden === 1,
     workspacePath: row.workspace_path,
     workspaceIdentity,
+    ...placement,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     mode: row.mode as QuinTaskMeta["mode"],

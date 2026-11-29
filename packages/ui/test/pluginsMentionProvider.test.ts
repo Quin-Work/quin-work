@@ -204,7 +204,8 @@ describe("plugin mention markdown carrier", () => {
       { type: "text", text: "before " },
       { type: "plugin", label: "Demo", pluginId: "demo@mkt-a" },
       { type: "text", text: " after " },
-      { type: "file", label: "readme" },
+      // file part 现在保留 destination：上游同款修复（消息层要能打开真实文件）。
+      { type: "file", label: "readme", href: "./README.md" },
     ]);
   });
 

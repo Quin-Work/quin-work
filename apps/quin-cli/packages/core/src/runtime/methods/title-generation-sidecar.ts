@@ -12,11 +12,49 @@ import type {
   TraceContext,
 } from "../deps.js";
 import type { AgentRuntimeInternal } from "../internal.js";
+import type { ModelRequestDependencies } from "@quin/contracts";
 import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { recordModelUsageFact } from "./usage-observability.js";
 import { createRuntimeModel } from "./runtime-model.js";
 import { cloneModelSelection } from "../model-selection.js";
 import { auxiliaryModelOptions } from "../../model/auxiliary-model-options.js";
+import { getOffPeakExecution } from "../off-peak/runtime.js";
+
+export interface TitleModelContext {
+  selection: ModelSelection | undefined;
+  requestDependencies?: ModelRequestDependencies;
+  release(): void;
+}
+
+/**
+ * 入队时冻结标题请求的模型选择与票据租约。
+ *
+ * 标题先异步读库，主轮可能在此期间结束，所以选择与租约必须在这里固定：
+ * - 属于本次闲时执行（offPeakExecutionId 匹配）时按闲时选择并独立持票，
+ *   否则标题会拿到一个没有 requestAuth 的 provider；
+ * - 不属于本次闲时执行时退回「落库意义」的普通选择，不能借用临时 Session 闲时模型。
+ */
+export function retainTitleModelContext(
+  runtime: AgentRuntimeInternal,
+  offPeakExecutionId?: string,
+): TitleModelContext {
+  const explicitSelection = runtime.config.titleGeneration?.modelSelection;
+  const execution = getOffPeakExecution(runtime);
+  const idle = execution && !execution.lifecycle.terminal && !execution.lifecycle.ownedByUser;
+  // 标题先异步读库，主轮可能在此期间结束；必须在入队时冻结选择并独立保留票据。
+  if (!explicitSelection && idle && execution.executionId === offPeakExecutionId) {
+    const binding = execution.authority.createBinding();
+    return {
+      selection: cloneModelSelection(execution.selection),
+      requestDependencies: binding.requestDependencies,
+      release: () => binding.release(),
+    };
+  }
+  // 独立标题遵循自己的配置；未归属闲时执行的调用不能借用临时 Session 闲时模型。
+  const selection =
+    explicitSelection ?? (idle ? execution.ordinarySelection : runtime.getSessionModelSelection());
+  return { selection: selection && cloneModelSelection(selection), release() {} };
+}
 
 export const SESSION_TITLE_QUERY_SOURCE = "session_title";
 export const GOAL_SUMMARY_TITLE_QUERY_SOURCE = "goal_summary_title";
@@ -55,6 +93,7 @@ export async function generateTitleCandidate(
     messageID?: MessageId;
     querySource: string;
     traceContext: TraceContext;
+    modelContext?: TitleModelContext;
   },
 ): Promise<{ modelSelection: ModelSelection; title: string; traceContext: TraceContext } | null> {
   return generateTitleCandidateImpl.call(this, input, options);
@@ -67,13 +106,17 @@ async function generateTitleCandidateImpl(
     messageID?: MessageId;
     querySource: string;
     traceContext: TraceContext;
+    modelContext?: TitleModelContext;
   },
 ): Promise<{ modelSelection: ModelSelection; title: string; traceContext: TraceContext } | null> {
-  const requestedModelSelection =
-    this.config.titleGeneration?.modelSelection ?? this.getSessionModelSelection();
+  // 调用方没显式冻结时按当前 runtime 事实重建一次；闲时执行期间的临时 Session 选择
+  // 不会被当成标题的常驻选择。
+  const context = options.modelContext ?? retainTitleModelContext(this);
+  const requestedModelSelection = context.selection;
   if (!requestedModelSelection) return null;
   const baseModel = createRuntimeModel(this, {
     selection: requestedModelSelection,
+    requestDependencies: context.requestDependencies,
   });
   const model = baseModel.bind(auxiliaryModelOptions(baseModel));
   const modelSelection = cloneModelSelection(requestedModelSelection);

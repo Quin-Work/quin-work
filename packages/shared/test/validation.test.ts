@@ -551,27 +551,19 @@ describe("hostResponseMessageSchema", () => {
     });
   });
 
-  it("defaults tool call grouping preferences by group type", () => {
-    const parsed = appSettingsSchema.parse({});
-    const patch = appSettingsPatchSchema.parse({
+  it("丢弃已退役的工具分组开关，旧 setting.json 仍可解析", () => {
+    // 恒定分组（上游 v3.18）删掉了三个开关；旧配置里残留的键必须被安全忽略，
+    // 否则一次升级就会因为未知键让整份设置回退成默认值。
+    const parsed = appSettingsSchema.parse({
       toolGroupingExploreEnabled: false,
       toolGroupingTerminalEnabled: false,
       toolGroupingChangesEnabled: true,
     });
 
-    expect(parsed.toolGroupingExploreEnabled).toBe(true);
-    expect(parsed.toolGroupingTerminalEnabled).toBe(true);
-    expect(parsed.toolGroupingChangesEnabled).toBe(false);
-    expect(patch).toMatchObject({
-      toolGroupingExploreEnabled: false,
-      toolGroupingTerminalEnabled: false,
-      toolGroupingChangesEnabled: true,
-    });
-    expect(appSettingsPatchSchema.safeParse({ toolGroupingExploreEnabled: "false" }).success).toBe(
-      false,
-    );
+    expect(parsed).not.toHaveProperty("toolGroupingExploreEnabled");
+    expect(parsed).not.toHaveProperty("toolGroupingTerminalEnabled");
+    expect(parsed).not.toHaveProperty("toolGroupingChangesEnabled");
   });
-
   it("首次统一开启 Windows 关闭到托盘，迁移后保留用户选择", () => {
     const defaults = appSettingsSchema.parse({});
     const migratedLegacyDisabled = appSettingsSchema.parse({

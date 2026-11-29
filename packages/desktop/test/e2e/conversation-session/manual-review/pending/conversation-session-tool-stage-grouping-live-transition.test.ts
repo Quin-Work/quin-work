@@ -36,7 +36,6 @@ const SHELL_READ_PATH = resolveE2EShellPath(CASE_NAME, "seed.txt");
 describe("TGE01 tool stage grouping live transition", () => {
   before(async function () {
     this.timeout(150000);
-    await seedSettings({ toolGroupingChangesEnabled: true });
     await prepareV4ConversationE2E();
     await switchV4Mode("yolo");
   });

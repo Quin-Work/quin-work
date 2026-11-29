@@ -21,6 +21,10 @@
     "./create-workflow-graph-bounds": {
       "types": "./dist/tool/handlers/create-workflow-graph-bounds.d.ts",
       "import": "./dist/tool/handlers/create-workflow-graph-bounds.js"
+    },
+    "./session-control": {
+      "types": "./dist/tool/session-control/contract.d.ts",
+      "import": "./dist/tool/session-control/contract.js"
     }
   },
   "scripts": {
@@ -35,6 +39,7 @@
   "dependencies": {
     "@quin/contracts": "workspace:*",
     "@quin/dynamic-workflow": "workspace:*",
+    "@quin/session-control": "workspace:*",
     "@quin/shared": "workspace:*",
     "@quin/shared-types": "workspace:*",
     "@quin/cua": "workspace:*",

@@ -160,12 +160,14 @@ describe("TaskList change summary", () => {
     expect(html).toContain("-3");
   });
 
-  it("timeline variant 在闲置状态显示灰点", () => {
+  it("timeline variant 闲置时只保留对齐槽，不显示空闲灰点", () => {
     const html = renderTaskItem(undefined, { variant: "timeline" });
     const defaultHtml = renderTaskItem();
 
-    expect(html).toContain('data-idle-indicator="true"');
+    // 与上游同口径：无状态时不渲染代表空闲的占位圆点，只留 16px 对齐槽。
+    expect(html).not.toContain('data-idle-indicator="true"');
     expect(defaultHtml).not.toContain('data-idle-indicator="true"');
+    expect(html).toContain("flex size-4 shrink-0 items-center justify-center");
   });
 
   it("workspace 和 timeline 标题交给运行时溢出测量，不默认挂载渐隐", () => {

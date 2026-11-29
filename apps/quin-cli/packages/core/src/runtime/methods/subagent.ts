@@ -61,6 +61,8 @@ import {
 } from "../../subagent/computer-use-policy.js";
 import { computeOfficialCuaServerNames } from "./mcp.js";
 import { persistRuntimeModelSelection, sameModelSelection } from "./turn-model.js";
+import { getOffPeakExecution, markTemporaryRuntimeSelection } from "../off-peak/runtime.js";
+import { getOffPeakModelBinding } from "../off-peak/model-binding.js";
 
 export function createDefaultSubagentPort(
   this: AgentRuntimeInternal,
@@ -115,6 +117,21 @@ export function createDefaultSubagentPort(
       const childSelection = inheritedModel
         ? modelSelectionFromActiveModel(inheritedModel)
         : profileChildSelection;
+      // 闲时执行：子代理的模型请求必须共享父执行的票据，但每个 child 需要自己的票据租约
+      // ——父的租约随主轮结束释放，后台子代理往往还活着。接管/终态后 createChildBinding
+      // 返回 undefined，子代理退回普通选择，不再等一张不会续期的票。
+      const offPeakExecution = getOffPeakExecution(this);
+      const offPeakChildBinding = offPeakExecution?.createChildBinding();
+      const effectiveModelOverride = !offPeakChildBinding
+        ? modelOverride
+        : {
+            ...(modelOverride ?? {
+              selection: childSelection,
+              // 没有父 override 时仍按闲时派发轮语义放行后台子代理（modelExecution.subagents）。
+              background: "allow" as const,
+            }),
+            requestDependencies: offPeakChildBinding.requestDependencies,
+          };
       const embeddedSearchEnabled = resolveSubagentEmbeddedSearchEnabled();
       const baseChildEnvInfo = this.contextSourceSnapshot?.envInfo ??
         this.config.envInfo ?? {
@@ -189,8 +206,8 @@ export function createDefaultSubagentPort(
         request.profile.skills,
         childCuaPolicy,
       );
-      const baseChildModelFactory = modelOverride
-        ? createSubagentOverrideModelFactory(modelOverride, this.modelFactory)
+      const baseChildModelFactory = effectiveModelOverride
+        ? createSubagentOverrideModelFactory(effectiveModelOverride, this.modelFactory)
         : inheritedModel
           ? createInheritedSubagentModelFactory(childSelection, inheritedModel, this.modelFactory)
           : this.modelFactory;
@@ -392,6 +409,14 @@ export function createDefaultSubagentPort(
         },
       );
 
+      // 子运行时在闲时执行下用的是临时（免费池）选择；它自己的持久化必须留在出生时的
+      // 普通选择上，否则冷恢复该子会话时会拿着一个没有票据的 provider 起请求。
+      if (offPeakChildBinding && offPeakExecution)
+        markTemporaryRuntimeSelection(
+          childRuntime as unknown as AgentRuntimeInternal,
+          offPeakExecution.ordinarySelection,
+        );
+
       const resumesExistingChild = request.resumeFromStore === true;
       let previousSelection: ModelSelection | undefined;
       if (resumesExistingChild) {
@@ -472,6 +497,9 @@ export function createDefaultSubagentPort(
             traceContext: request.traceContext,
           });
         }
+        // 子代理的票据租约在本轮结束时归还：租约不释放，闲时执行永远算「还有模型轮在跑」，
+        // 生命周期也就永远到不了 completed，宿主拿不到终态。
+        offPeakChildBinding?.release();
         await childBrowserControlPort
           ?.closeSession?.({ sessionId: request.sessionId, traceContext: request.traceContext })
           .catch((error: unknown) => {
@@ -525,12 +553,16 @@ function createSubagentOverrideModelFactory(
   override: NonNullable<SubagentRunOptions["modelOverride"]>,
   fallbackFactory: AgentRuntimeDeps["modelFactory"],
 ): AgentRuntimeDeps["modelFactory"] {
+  // 闲时执行下 override 的 requestDependencies 带着子代理自己的票据租约；与主轮同样
+  // 在这个唯一建模点套上票据重试，否则子代理遇到 3102 会直接失败而不是换票续跑。
+  const offPeakBinding = getOffPeakModelBinding(override.requestDependencies);
   return (target) => {
-    return fallbackFactory({
+    const model = fallbackFactory({
       ...target,
       selection: override.selection,
       requestDependencies: override.requestDependencies,
     });
+    return offPeakBinding ? offPeakBinding.wrap(model) : model;
   };
 }
 

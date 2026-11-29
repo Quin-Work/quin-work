@@ -65,7 +65,8 @@ describe("usePptxElementReferences", () => {
         workspaceIdentity: "ssh:user@host:/workspace",
         remoteSessionId: "remote-1",
         listenAddToChatEvents: false,
-        scopeId: "draft-a",
+        // 未发送引用按 scope 缓存（composer 编辑态契约），换新 scope 才不继承上一条用例的缓存。
+        scopeId: "draft-listen-disabled",
       }),
     );
 

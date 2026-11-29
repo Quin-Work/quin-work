@@ -21,6 +21,7 @@ interface TaskActionMenuSeparatorProps {
 export function TaskActionMenuContent({
   intl,
   isPinned,
+  isArchived = false,
   fileManagerLabel,
   taskSessionFile,
   activeSessionId,
@@ -57,6 +58,8 @@ export function TaskActionMenuContent({
     ) => string;
   };
   isPinned: boolean;
+  /** 归档视图：归档项语义反转成「取消归档」，且不再走归档二次确认。 */
+  isArchived?: boolean;
   fileManagerLabel: string;
   taskSessionFile: { loading: boolean; path: string | null; exists: boolean };
   activeSessionId?: string | null;
@@ -277,11 +280,16 @@ export function TaskActionMenuContent({
         title={taskTargetActionsDisabled ? disabledReason : undefined}
         onSelect={() => {
           if (!taskTargetActionsDisabled) {
+            // 取消归档是「恢复」语义，不需要二次确认；归档才需要。
+            if (isArchived) {
+              onArchiveTask();
+              return;
+            }
             requestArchiveTask();
           }
         }}
       >
-        {intl.formatMessage({ id: "taskList.archive" })}
+        {intl.formatMessage({ id: isArchived ? "taskList.unarchive" : "taskList.archive" })}
       </Item>
       {onDeleteTask ? (
         <Item

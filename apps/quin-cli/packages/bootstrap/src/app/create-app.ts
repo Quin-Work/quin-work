@@ -1,5 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { subagentProfilesFromSnapshot } from "../subagent-runtime-config.js";
+import {
+  createCliSessionControlRuntime,
+  type CliSessionControlRuntime,
+} from "../cli-session-control/index.js";
+import type { SessionControlBinding } from "@quin/core/session-control";
 import { isAbsolute, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -42,6 +47,7 @@ import {
   createSessionEvent,
   type ExecutionShellSelection,
   type MessageId,
+  type SessionId,
   HttpClientPort,
 } from "@quin/contracts";
 import { isRemoteWorkspaceIdentity, resolveQuinRuntimeEnv } from "@quin/shared";
@@ -77,6 +83,8 @@ import {
   readSessionModelSelection,
 } from "./session-store.js";
 import { createWorkflowFacade } from "./workflow-facade.js";
+import { startWorkflowQuotaAutoResume } from "./dynamic-workflow-quota-resume.js";
+import { CliDefaultSelection } from "./cli-default-selection.js";
 import { createInputFacade } from "./input-facade.js";
 import { createPluginFacadeForApp } from "./plugin-facade.js";
 import { resolvePluginRuntimeFeatures } from "./plugin-runtime-features.js";
@@ -85,6 +93,10 @@ import { resolveAppRuntimeConfig, runtimeConfigLogContext } from "./runtime-conf
 import { resolveBundledSkillRoots } from "./bundled-skills.js";
 import { collectDynamicWorkflowDisabledSkillPaths } from "./dynamic-workflow-gate.js";
 import { createWorkspaceHookRuntimeSecurity } from "./workspace-hook-trust.js";
+import {
+  createWorkspaceMcpTrust,
+  pendingWorkspaceMcpServerNames,
+} from "../workspace-mcp-trust/index.js";
 import { createScriptWorkflowBridge } from "./script-workflow-methods.js";
 import {
   createDynamicWorkflowRunService,
@@ -256,6 +268,9 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
   // 换成沙箱工作副本。配置发现仍按**原工作区**进行——沙箱不该改变"读哪个项目的配置"。
   const requestedWorkingDirectory = resolve(options.runtimeConfig?.workingDirectory ?? process.cwd());
   let workingDirectory = requestedWorkingDirectory;
+  // 独立 CLI 的会话管理器：仅在 standaloneSessionControl 开启时创建，
+  // 生命周期跟随本 app（close 先于共享存储关闭，attachRoot 在 app 组装完成后登记）。
+  let standaloneSessionControl: CliSessionControlRuntime | undefined;
   const rawConfigResult = resolveEffectiveConfigResult(
     createConfig({
       env: options.env,
@@ -404,7 +419,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
           additionalDirectories: options.additionalDirectories,
         });
     const quinSubagentProfiles = quinSubagentProfileOutcome.profiles;
-    const pluginOutcome = resolveStartupPlugins({
+    const pluginOutcome = await resolveStartupPlugins({
       cliStorageRoot,
       configResult,
       env: options.env,
@@ -439,17 +454,114 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
     const ownsSessionStore = options.sessionStore === undefined;
     const sessionStore =
       options.sessionStore ?? (await openStartupSessionStore(configResult, startupTimer));
+    let sessionControl = options.sessionControl;
+    let standaloneRootProvenance: "new-independent-root" | "unverified-history" =
+      "unverified-history";
+    if (options.standaloneSessionControl) {
+      if (
+        sessionControl ||
+        options.runtimeConfig?.parentSessionId ||
+        options.runtimeConfig?.memory?.workspaceIdentity
+      ) {
+        throw new Error("Standalone session control requires an independent local CLI root");
+      }
+      // borrowed 只说明 app.close 的责任；新建根已有唯一启动 owner，应保留 rename/send 能力。
+      // resume 或复用历史 ID 不证明独立来源，不能因当前进程拿到 runtime 就把历史升级为可写目标。
+      if (options.resume !== true && !(await sessionStore.getSession(sessionId))) {
+        standaloneRootProvenance = "new-independent-root";
+      }
+      const workspace = { kind: "cli" as const, workspacePath: workingDirectory };
+      const bindRoot = (rootId: SessionId): SessionControlBinding => ({
+        kind: "cli",
+        control: standaloneSessionControl!.control,
+        context: () => ({
+          callerId: rootId,
+          rootSession: { ...workspace, sessionId: rootId },
+          allowedScopes: [workspace],
+          // 独立 CLI 的读取不要求 owner：list/read 可访问本机 CLI 会话库，写操作仍只看 allowedScopes。
+          readAnyLocalSession: true,
+        }),
+      });
+      standaloneSessionControl = createCliSessionControlRuntime({
+        workspace,
+        sessionStore,
+        createRootApp: async (request) => {
+          // 新根只借用基础设施和独立 CLI 配置，不展开 actor 的 runtimeConfig、yolo 或审批结果。
+          const target = await createQuinApp({
+            sessionId: request.sessionId,
+            resume: request.resume,
+            traceContext: request.traceContext,
+            sessionStore,
+            sessionControl: bindRoot(request.sessionId),
+            // 后台根共用启动方的同一个询问通道（TUI 审批队列 / headless 拒绝）；
+            // 只共用通道，不共用批准结果，权限模式仍固定 build。
+            permissionBroker: options.permissionBroker,
+            providerRegistry: options.providerRegistry,
+            configuredDefaultModelSelection: options.configuredDefaultModelSelection,
+            providerEndpointRoutingPort: options.providerEndpointRoutingPort,
+            providerRuntimeHeadersPort: options.providerRuntimeHeadersPort,
+            modelAdapter: options.modelAdapter,
+            env: options.env,
+            skipUserConfig: options.skipUserConfig,
+            userConfigPath: options.userConfigPath,
+            version: options.version,
+            runtimeConfig: {
+              workingDirectory: request.cwd,
+              taskType: request.resume ? "fork" : "interactive",
+              mode: "build",
+            },
+          });
+          if (request.model) {
+            try {
+              await target.setModel(request.model);
+            } catch (error) {
+              await target.close?.();
+              throw error;
+            }
+          }
+          return target;
+        },
+      });
+      sessionControl = bindRoot(sessionId);
+    }
     const localSettingStore = asLocalSettingStore(sessionStore);
     const projectID = projectIdFromDirectory(workingDirectory);
     const persistedMode = options.runtimeConfig?.mode
       ? undefined
       : readProjectPermissionMode(localSettingStore, projectID);
-    let { configuredMcpServers, runtimeConfig, untrustedProjectMcpServers } =
+    /**
+     * 工作区 MCP 信任闸门（2026-11-27 用户拍板，推翻「project MCP 默认 trusted 自动连接」）：
+     * 工作区声明默认待确认，按 `(workspaceIdentity, serverName, declarationDigest)` 持久授权，
+     * 摘要变化重新确认。同一 authority 既产出待确认集合（下面过滤自动连接），
+     * 又用来 guard 整个 MCP lease（执行面再验一次，含 subagent 与资源读取）。
+     */
+    const workspaceMcpTrust = createWorkspaceMcpTrust({
+      cliOverrides: createConfigCliOverrides(options),
+      env: options.env,
+      projectConfigPath: options.projectConfigPath,
+      skipUserConfig: options.skipUserConfig,
+      userConfigPath: options.userConfigPath,
+      workingDirectory,
+      ...(options.runtimeConfig?.memory?.workspaceIdentity === undefined
+        ? {}
+        : { workspaceIdentity: options.runtimeConfig.memory.workspaceIdentity }),
+    });
+    /**
+     * 待确认集合的读取入口（每次投影重读 gate）。
+     *
+     * 会话内授权后必须立刻能被 `mcp/list` 看到，因此这里只提供「怎么读」，由调用方
+     * 决定读几次：`resolveAppRuntimeConfig` 只读首轮（启动自动连接集合不随后续授权
+     * 重算），`session-facade.listMcpServers` 每次投影都重读。
+     */
+    const readUntrustedProjectMcpServers = async (): Promise<ReadonlySet<string>> =>
+      pendingWorkspaceMcpServerNames(await workspaceMcpTrust.inspect());
+    let { configuredMcpServers, runtimeConfig } =
       await resolveAppRuntimeConfig({
         cliStorageRoot,
         configResult,
         options,
         persistedMode,
+        untrustedProjectMcpServers: readUntrustedProjectMcpServers,
         pluginHooks: pluginOutcome.hooks,
         pluginMcpServers: pluginOutcome.mcpServers,
         ...(pluginOutcome.outputStylesById === undefined
@@ -527,6 +639,10 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
     const pluginReferenceCatalog = buildPluginReferenceCatalog(pluginOutcome.plugins);
     runtimeConfig.pluginReferenceCatalog = pluginReferenceCatalog;
     let runtime: AgentRuntime | undefined;
+    const cliDefaultSelection =
+      options.modelSelectionMode === "cli-default"
+        ? new CliDefaultSelection(runtimeConfig.modelSelection)
+        : undefined;
     const workspaceHookRuntimeSecurity = createWorkspaceHookRuntimeSecurity({
       appVersion,
       logger,
@@ -618,7 +734,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       startupTimer,
       storageRoot,
     });
-    const mcpPort =
+    const rawMcpPort =
       options.mcpPort ??
       (runtimeConfig.mcp?.enabled === false
         ? undefined
@@ -635,7 +751,11 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
             },
             workingDirectory,
           })));
-    const ownsMcpPort = options.mcpPort === undefined && mcpPort !== undefined;
+    // 未授权的工作区声明在这里连不上：连接准入复查摘要与持久授权，
+    // 已拒绝的连接对工具调用返回 `workspace_mcp_pending_trust`。
+    // 插件与内建 MCP 不继承同名工作区声明，原准入语义不变。
+    const mcpPort = rawMcpPort === undefined ? undefined : workspaceMcpTrust.guard(rawMcpPort);
+    const ownsMcpPort = options.mcpPort === undefined && rawMcpPort !== undefined;
     const executionPort =
       options.executionPort ??
       createNodeExecutionAdapter({
@@ -732,6 +852,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       // 只查模型是否存在会把缺档位/已删除的选择重新绑定进 Runtime，
       // 抵消了未绑定初始化。历史恢复不要求可执行模型，只有完整选择可以绑定。
       getRuntime().setSessionModelSelection(validation?.ok ? selection : undefined);
+      cliDefaultSelection?.set(validation?.ok ? selection : undefined);
       // 恢复结果是保存意图，不是执行绑定。过去在这里置空/删档位，Host 的
       // Selection View 就再也拿不到原意图，账号切换和配置恢复后也无法重新解析。
       return selection;
@@ -865,6 +986,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
               submitPort,
               submitProfile,
               escalatePort,
+              webSearchBudgetPort,
               modelRequestAdmission,
             }) =>
               createScriptWorkflowAgentRuntime({
@@ -944,6 +1066,8 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
                 // 就是 core 侧的注册门。恒传（端口在 run service 里恒被构造），不做 opt-in——
                 // 最可能撞上未预见之墙的 actor 恰是作者没标记的那一个。
                 workflowEscalatePort: escalatePort,
+                // 每个 ask 的 WebSearch 预算（execution-engine.md「Search budget」）：同为 actor 会话的控制面，恒传。
+                webSearchBudget: webSearchBudgetPort,
                 // 请求级准入端口：driver 在治理器在场时给出，runner 每次尝试先过闸门。
                 ...(modelRequestAdmission === undefined ? {} : { modelRequestAdmission }),
               }),
@@ -1224,6 +1348,11 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
           : undefined,
       mcpPort,
       eventSink: options.eventSink,
+      // 生命周期事件在 app 边界补齐 sessionId：runtime 只知道 executionId，
+      // 宿主需要 sessionId 才能把事件路由回正确的会话。
+      onOffPeakLifecycleEvent: options.onOffPeakLifecycleEvent
+        ? (event) => options.onOffPeakLifecycleEvent!({ ...event, sessionId })
+        : undefined,
       modelFactory,
       modelIoDir,
       providerRuntimeHeadersPort: options.providerRuntimeHeadersPort,
@@ -1240,9 +1369,11 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       videoGenerationPort,
       speechGenerationPort,
       transcriptionPort,
+      sessionControl,
       automationPort: options.automationPort,
       offPeakPort: options.offPeakPort,
       topicResourcePort: options.topicResourcePort,
+      pluginDiscoveryPort: options.pluginDiscoveryPort,
       appVersion,
       traceContext,
     });
@@ -1259,6 +1390,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
     scheduleStartupLogRetentionCleanup(loggerFactory, logger);
     const inputFacade = createInputFacade({
       artifactStore,
+      ...(cliDefaultSelection ? { cliDefaultSelection } : {}),
       customCommandPromptResolver: async (text, resolverOptions) => {
         const builtin = resolveQuinBuiltinPromptCommandInvocation(text, {
           // 动态工作流灰度关闭时内置 `/workflow` 不得展开（DWG-03）。目录侧已经把它从 `/` 面板
@@ -1322,13 +1454,46 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       traceContext,
       workingDirectory,
     });
+    // 额度停止的 run 到点自动续跑（dynamic-workflow-quota-resume.ts）。续跑与 UI 的「恢复」同一条路
+    // （port.resume → 重臂追踪：终态通知、后台任务条目、常驻护栏），外加统一执行边界：冷启动补做时
+    // 会话可能还没从存储恢复。
+    const quotaAutoResume =
+      dynamicWorkflowRunPort === undefined ||
+      dynamicWorkflowJournal === undefined ||
+      typeof dynamicWorkflowRunPort.resume !== "function"
+        ? undefined
+        : startWorkflowQuotaAutoResume({
+            journal: dynamicWorkflowJournal,
+            logger,
+            parentSessionId: sessionId,
+            resume: async (runId) => {
+              await prepareUserExecutionBoundary({ traceContext });
+              const result = await dynamicWorkflowRunPort.resume!(runId);
+              if (result.ok) {
+                await getRuntime().trackResumedDynamicWorkflowRun({
+                  runId: result.runId,
+                  ...(result.toolCallId === undefined ? {} : { toolCallId: result.toolCallId }),
+                  traceContext,
+                });
+              }
+              return result;
+            },
+            subscribeRunSettled: (listener) => dynamicWorkflowRunPort.subscribeRunSettled(listener),
+          });
     const sessionFacade = createSessionFacade({
       discoverProviderModels,
+      ...(cliDefaultSelection ? { cliDefaultSelection } : {}),
       // App 关闭时停下本会话拥有的 dwf run：
       // 引擎活在本 App 的闭包里，关掉 App 而不停它，journal 行会停在 running 等下一次孤儿收敛。
       ...(dynamicWorkflowRunPort === undefined
         ? {}
-        : { closeDynamicWorkflowRuns: () => dynamicWorkflowRunPort.close() }),
+        : {
+            closeDynamicWorkflowRuns: () => {
+              // 先停自动续跑：关闭中的 service 拒绝 resume，到点的定时器不该再去撞它。
+              quotaAutoResume?.dispose();
+              return dynamicWorkflowRunPort.close();
+            },
+          }),
       configResult,
       configuredMcpServers,
       ...(options.configuredDefaultModelSelection
@@ -1356,7 +1521,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       sessionId,
       sessionStore,
       traceContext,
-      untrustedProjectMcpServers,
+      untrustedProjectMcpServers: readUntrustedProjectMcpServers,
       workingDirectory,
     });
 
@@ -1398,7 +1563,8 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       }
       return { ref, mediaType, ...(artifactUri ? { artifactUri } : {}) };
     };
-    return {
+    // 先组装再对外返回：会话管理器需要拿到 app 才能登记为可信根（attachRoot）。
+    const app: QuinApp = {
       sessionId,
       traceId: traceContext.traceId,
       runtime,
@@ -1588,7 +1754,12 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       ...sessionFacade,
       close: async () => {
         try {
-          await closeSession?.();
+          // 先关闭 manager 准入并等后台根中断落盘，再让发起会话关闭其拥有的共享存储。
+          try {
+            await standaloneSessionControl?.close();
+          } finally {
+            await closeSession?.();
+          }
         } finally {
           try {
             providerModelRuntime?.dispose();
@@ -1810,7 +1981,10 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       resume: resumeFromStore,
       ...inputFacade,
     };
+    standaloneSessionControl?.attachRoot(app, standaloneRootProvenance);
+    return app;
   } catch (error) {
+    await standaloneSessionControl?.close();
     providerModelRuntime?.dispose();
     void ownedNodeReplBrowserBroker?.close();
     // 启动失败也是"退出"：已恢复的账本若有挂起写入，同样要落盘（FR-10.7）。

@@ -124,11 +124,19 @@ import { WorkspaceTimelineTasksSection } from "@/WorkspaceTimelineTasksSection.j
 import { WorkspaceGroupedTasksSection } from "@/WorkspaceGroupedTasksSection.js";
 import { StickyGroupHeaderSlot } from "@/workspace-grouped-tasks/sticky-group-header-slot.js";
 import type { CreateTaskRequest } from "@/app-shell/types.js";
+import { NavPrimarySlot } from "@/extension-slots/index.js";
+import type { NavPrimarySlotHost } from "@/extension-slots/contract.js";
 import { useWebRemoteControlFeatureEnabled } from "@/WebRemoteControlFeatureProvider.js";
 import {
   SortableWorkspaceSidebarItem,
   restrictVerticalDragWithinContainer,
 } from "./SortableWorkspaceSidebar.js";
+import {
+  ProjectSidebarMount,
+  useOptionalProjectSidebarSettings,
+} from "@/project-sidebar/ProjectSidebarMount.js";
+import { isProjectSidebarEnabled } from "@/project-sidebar/flag.js";
+import type { ProjectSidebarHostProps } from "@/project-sidebar/contract.js";
 import {
   resolveSidebarTaskGroupTogglePresentation,
   type SidebarTaskGroupTogglePresentation,
@@ -274,6 +282,8 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   onFileTreeOpenChange,
   onWebRemoteTaskOpen,
   onWebRemoteTaskSwitchingChange,
+  navPrimarySlot,
+  projectSidebarHost,
 }: {
   workspacePath: string;
   workspaceRemoteSessionId?: string;
@@ -337,8 +347,19 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
   onFileTreeOpenChange?: (open: boolean) => void;
   onWebRemoteTaskOpen?: (options: { crossWorkspace: boolean }) => void;
   onWebRemoteTaskSwitchingChange?: (switching: boolean) => void;
+  /** nav.primary 插槽的 Shell 入口（docs/plugins/extension-host.md §16.4）：根草稿与回到对话都归 Shell。 */
+  navPrimarySlot?: NavPrimarySlotHost;
+  /**
+   * 项目侧栏（上游任务列表）的 Host 能力包：远端任务导航、文件树目标解析、连接诊断都从这里取事实。
+   * `onSelectTask` 由本组件统一注入，避免两侧各带一份导航入口。
+   */
+  projectSidebarHost?: Omit<ProjectSidebarHostProps, "onSelectTask">;
 }) {
   const { intl, localePreference, setLocalePreference } = useQuinIntl();
+  // 任务列表本体：默认用上游项目侧栏（标题/搜索/过滤 + 项目/任务分区），
+  // 只有显式关闭（env=0 或设置项 false）或手机远控壳才退回旧的任务区。
+  const projectSidebarSettings = useOptionalProjectSidebarSettings();
+  const projectSidebarEnabled = isProjectSidebarEnabled(projectSidebarSettings);
   const handleTaskRowSelect = useCallback(
     (
       targetWorkspacePath: string,
@@ -1595,6 +1616,15 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
               <Blocks className="size-4" />
               {intl.formatMessage({ id: "workspace.openPluginsSettings" })}
             </Button>
+            {/* 扩展导航条目（nav.primary）：手机远控与「插件市场」一同隐藏；逻辑都在 extension-slots。 */}
+            {!isWebRemoteControlSidebar && navPrimarySlot ? (
+              <NavPrimarySlot
+                workspacePath={workspacePath}
+                {...(workspaceIdentity ? { workspaceIdentity } : {})}
+                {...(workspaceRemoteSessionId ? { workspaceRemoteSessionId } : {})}
+                {...navPrimarySlot}
+              />
+            ) : null}
             <Button
               variant="ghost"
               onClick={onOpenLibrary}
@@ -1612,6 +1642,22 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
             </Button>
           </div>
 
+          {projectSidebarEnabled && !isWebRemoteControlSidebar ? (
+            // 与上游一致：项目侧栏就是左侧栏的任务列表本体（标题/搜索/过滤 + 项目/任务分区 + 显示更多）。
+            // 顶部入口那一排仍由本组件承载，不在这里重复渲染。
+            // 上分隔线与 12px 上内边距同上游 sidebar-task-list-region，让列表区与入口区断开。
+            <div
+              className="flex min-h-0 flex-1 flex-col border-t border-border/50 pt-3"
+              data-testid="sidebar-task-list-region"
+            >
+              <ProjectSidebarMount
+                onSelectTask={onSelectTask}
+                onCreateTask={onCreateTask}
+                onOpenCommandCenter={onOpenCommandCenter}
+                host={projectSidebarHost}
+              />
+            </div>
+          ) : (
           <div className="relative flex min-h-0 flex-1 flex-col">
             <StickyGroupHeaderSlot header={groupedStickyHeader} />
             <div
@@ -1943,6 +1989,7 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
               </div>
             </div>
           </div>
+          )}
 
           <WorkspaceSidebarFooter
             className="pe-3"

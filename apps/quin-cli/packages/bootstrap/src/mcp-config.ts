@@ -4,6 +4,7 @@ import type {
   McpServerStatus,
   McpStdioServerConfig,
 } from "@quin/contracts";
+import type { WorkspaceMcpTrustReview } from "./workspace-mcp-trust/index.js";
 import {
   getCapturedQuinCuaBrokerCredentials,
   isQuinCuaMcpCommand,
@@ -61,35 +62,64 @@ export function resolveTrustedOfficialCuaServerNames(
   );
 }
 
+/**
+ * 状态快照 + 工作区信任审核视图。
+ *
+ * `workspaceTrust` 是本模块在 `contracts` 快照之上追加的投影：`contracts` 的
+ * `McpServerStatus` 不承载授权信息（它是执行面事实），授权审核属于 Quin Protocol
+ * 的 mcp/list 出口，因此在 bootstrap 侧以交叉类型附加，不改上游契约。
+ */
+export type McpServerStatusWithWorkspaceTrust = McpServerStatus & {
+  workspaceTrust?: WorkspaceMcpTrustReview;
+};
+
 export async function listMcpServerStatuses(
   mcpPort: McpPort | undefined,
   servers: Record<string, McpServerConfig>,
   untrustedServerNames: ReadonlySet<string> = new Set(),
-): Promise<Record<string, McpServerStatus>> {
+  workspaceTrustReviews: Record<string, WorkspaceMcpTrustReview> = {},
+): Promise<Record<string, McpServerStatusWithWorkspaceTrust>> {
   const liveStatuses = mcpPort ? await mcpPort.status() : {};
   const updatedAt = new Date().toISOString();
-  const statuses: Record<string, McpServerStatus> = {};
+  const statuses: Record<string, McpServerStatusWithWorkspaceTrust> = {};
 
   for (const [name, config] of Object.entries(servers)) {
     // 迁移后旧的 quin-cua MCP 只是历史配置，不再进入状态投影；CUA
     // 由 shared node_repl 承载，避免设置页继续把已删除的 server 显示为可用。
     if (isRetiredCuaMcpServer(name, config)) continue;
     const configuredStatus = getConfiguredServerStatus(name, config, untrustedServerNames);
-    statuses[name] = liveStatuses[name] ?? {
-      status: configuredStatus,
-      transport: config.type,
-      toolCount: 0,
-      updatedAt,
-      error: getConfiguredServerError(name, config, untrustedServerNames),
-      ...(configuredStatus === "untrusted" ? { failureKind: "status_unavailable" as const } : {}),
-    };
+    statuses[name] = withWorkspaceTrust(
+      liveStatuses[name] ?? {
+        status: configuredStatus,
+        transport: config.type,
+        toolCount: 0,
+        updatedAt,
+        error: getConfiguredServerError(name, config, untrustedServerNames),
+        ...(configuredStatus === "untrusted" ? { failureKind: "status_unavailable" as const } : {}),
+      },
+      workspaceTrustReviews[name],
+    );
   }
 
   for (const [name, status] of Object.entries(liveStatuses)) {
-    if (!(name in statuses) && !isRetiredCuaMcpServer(name, servers[name])) statuses[name] = status;
+    if (!(name in statuses) && !isRetiredCuaMcpServer(name, servers[name]))
+      statuses[name] = withWorkspaceTrust(status, workspaceTrustReviews[name]);
   }
 
   return statuses;
+}
+
+/**
+ * 给一条快照挂上工作区信任审核视图。
+ *
+ * OAuth 授权等待路径直接从 port 取运行态快照（不经本模块的投影），
+ * 那里也要用同一函数补齐，否则设置页在授权窗口内会丢掉「待信任」行。
+ */
+export function withWorkspaceTrust(
+  status: McpServerStatus,
+  review: WorkspaceMcpTrustReview | undefined,
+): McpServerStatusWithWorkspaceTrust {
+  return review === undefined ? status : { ...status, workspaceTrust: review };
 }
 
 export function omitMcpServers(

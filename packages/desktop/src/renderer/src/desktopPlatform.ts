@@ -6,12 +6,26 @@ import {
 } from "@quin/shared";
 
 import { desktopBrowserPlatformBridge } from "./desktopBrowserPlatformBridge.js";
+import { registerAppControlNavigationHandler } from "#src/app-control-navigation/renderer.js";
 import { createDesktopPluginSandboxPlatform } from "./plugin-sandbox/desktopPluginSandboxPlatform.js";
 
 export function createDesktopPlatform(options: {
   isLocalDevelopmentRuntime: boolean;
 }): IPlatformService {
   return {
+    onAppControlNavigation: (handler) =>
+      registerAppControlNavigationHandler(
+        {
+          subscribe: (listener) => window.quin.onAppControlNavigationMessage(listener),
+          register: (generation) =>
+            window.quin.sendAppControlNavigation({ type: "register", generation }),
+          unregister: (generation) =>
+            window.quin.sendAppControlNavigation({ type: "unregister", generation }),
+          reply: (message) => window.quin.sendAppControlNavigation({ type: "result", ...message }),
+        },
+        handler,
+        crypto.randomUUID(),
+      ),
     canSelectFilePath: true,
     pluginSandbox: createDesktopPluginSandboxPlatform(),
     createLocalMediaPreviewUrl: buildLocalMediaPreviewUrl,
@@ -70,7 +84,7 @@ export function createDesktopPlatform(options: {
     cancelPendingRemoteConnection: (requestId) =>
       window.quin.cancelPendingRemoteConnection?.(requestId) ?? Promise.resolve(),
     bindRemoteWorkspaceSessionContext: (context) =>
-      window.quin.bindRemoteWorkspaceSessionContext?.(context) ?? Promise.resolve(),
+      window.quin.bindRemoteWorkspaceSessionContext?.(context) ?? Promise.resolve(undefined),
     startWebRemoteControl: (context) => window.quin.startWebRemoteControl(context),
     refreshWebRemoteControlPairing: (context) =>
       window.quin.refreshWebRemoteControlPairing(context),

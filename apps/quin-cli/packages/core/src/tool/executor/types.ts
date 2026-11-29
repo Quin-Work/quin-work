@@ -1,4 +1,5 @@
 import type { ToolSearchExecutionContext } from "@quin/contracts";
+import type { SessionControlBinding } from "../session-control/contract.js";
 import type {
   AutomationPort,
   BackgroundResultOriginMeta,
@@ -22,6 +23,7 @@ import type {
   ModelCatalogPort,
   OffPeakPort,
   TopicResourcePort,
+  PluginDiscoveryPort,
   PdfDocumentPort,
   PermissionBrokerPort,
   SessionEvent,
@@ -35,6 +37,7 @@ import type {
   TraceContext,
   TurnId,
   WorkflowEscalatePort,
+  WorkflowWebSearchBudgetPort,
   WorkflowPort,
   WorkflowSubmitPort,
 } from "@quin/contracts";
@@ -113,10 +116,16 @@ export interface ToolExecutorOptions {
   workflowSubmitPort?: WorkflowSubmitPort;
   /** actor 的升级端口；存在即为该会话注册 escalate。 */
   workflowEscalatePort?: WorkflowEscalatePort;
+  /** actor 每个 ask 的 WebSearch 预算；缺席即无上限。 */
+  webSearchBudget?: WorkflowWebSearchBudgetPort;
   artifactStore?: ToolArtifactStorePort;
+  /** 会话控制绑定：会话管理工具通过它拿端口与可信上下文。 */
+  sessionControl?: SessionControlBinding;
   automationPort?: AutomationPort;
   offPeakPort?: OffPeakPort;
   topicResourcePort?: TopicResourcePort;
+  /** 官方插件发现端口；执行时还要本轮 pluginDiscoveryUi 为真才交给 handler。 */
+  pluginDiscoveryPort?: PluginDiscoveryPort;
   sessionStore?: SessionStorePort;
   sessionModePort?: SessionModePort;
   workflowPort?: WorkflowPort;
@@ -186,6 +195,11 @@ export interface ToolExecutor {
 export interface ToolExecuteOptions {
   /** 本次请求的 ToolSearch 决策快照；缺省即不启用延迟工具。 */
   toolSearch?: ToolSearchExecutionContext;
+  /**
+   * 本轮输入 intent 是否携带插件发现能力。为假时执行层不把 pluginDiscoveryPort 交给 handler，
+   * 与 turn 级工具面隐藏互为纵深（见 turn-tool-visibility.ts）。
+   */
+  pluginDiscoveryUi?: boolean;
   automationTurn?: boolean;
   /** Host 准入注入的本轮 automationId；CronPauseSelf 唯一的暂停目标。 */
   automationId?: string;
@@ -233,10 +247,16 @@ export interface ToolExecutorDeps {
   workflowSubmitPort?: WorkflowSubmitPort;
   /** actor 的升级端口；存在即为该会话注册 escalate。 */
   workflowEscalatePort?: WorkflowEscalatePort;
+  /** actor 每个 ask 的 WebSearch 预算；缺席即无上限。 */
+  webSearchBudget?: WorkflowWebSearchBudgetPort;
   artifactStore?: ToolArtifactStorePort;
+  /** 会话控制绑定：会话管理工具通过它拿端口与可信上下文。 */
+  sessionControl?: SessionControlBinding;
   automationPort?: AutomationPort;
   offPeakPort?: OffPeakPort;
   topicResourcePort?: TopicResourcePort;
+  /** 官方插件发现端口；执行时还要本轮 pluginDiscoveryUi 为真才交给 handler。 */
+  pluginDiscoveryPort?: PluginDiscoveryPort;
   sessionStore?: SessionStorePort;
   sessionModePort?: SessionModePort;
   workflowPort?: WorkflowPort;
@@ -247,6 +267,11 @@ export interface ToolExecutorDeps {
   modelCatalogPort?: ModelCatalogPort;
   runtimeTaskRegistry?: RuntimeTaskRegistry;
   readFileState: ReadFileStateMap;
+  /**
+   * 读取状态快照的写入序号。工具写 live 状态后同步取号，冷恢复按它重放；
+   * 不依赖 part 的落盘顺序（写库顺序是声明顺序，不是 live 的写入顺序）。
+   */
+  nextReadFileStateSnapshotIndex: () => number;
   hasLoadedSkill?: (skillName: string) => boolean;
   subagentBackgroundBashMaxMs?: number;
   bashShellSelection?: ExecutionShellSelection;

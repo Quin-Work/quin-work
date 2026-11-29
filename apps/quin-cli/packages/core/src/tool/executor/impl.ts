@@ -25,6 +25,8 @@ import { validateInput } from "./validation.js";
 export class ToolExecutorImpl implements ToolExecutor {
   private readonly deps: ToolExecutorDeps;
   private readonly backgroundTasks: BackgroundTaskTracker;
+  // 读取状态快照的写入序号：冷恢复按它重放快照，不再依赖 part 落盘顺序。
+  private readFileStateSnapshotCount = 0;
 
   constructor(options: ToolExecutorOptions) {
     this.deps = {
@@ -59,10 +61,13 @@ export class ToolExecutorImpl implements ToolExecutor {
       coordinatorResponsePort: options.coordinatorResponsePort,
       workflowSubmitPort: options.workflowSubmitPort,
       workflowEscalatePort: options.workflowEscalatePort,
+      webSearchBudget: options.webSearchBudget,
       artifactStore: options.artifactStore,
+      sessionControl: options.sessionControl,
       automationPort: options.automationPort,
       offPeakPort: options.offPeakPort,
       topicResourcePort: options.topicResourcePort,
+      pluginDiscoveryPort: options.pluginDiscoveryPort,
       sessionStore: options.sessionStore,
       sessionModePort: options.sessionModePort,
       workflowPort: options.workflowPort,
@@ -71,6 +76,7 @@ export class ToolExecutorImpl implements ToolExecutor {
       modelCatalogPort: options.modelCatalogPort,
       runtimeTaskRegistry: options.runtimeTaskRegistry,
       readFileState: options.readFileState ?? new Map(),
+      nextReadFileStateSnapshotIndex: () => this.readFileStateSnapshotCount++,
       hasLoadedSkill: options.hasLoadedSkill,
       subagentBackgroundBashMaxMs: options.subagentBackgroundBashMaxMs,
       bashShellSelection: options.bashShellSelection,

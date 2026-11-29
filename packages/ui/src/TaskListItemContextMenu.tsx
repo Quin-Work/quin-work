@@ -6,8 +6,10 @@ import {
 import { TaskActionMenuContent } from "@/TaskActionMenuContent.js";
 
 export function TaskListItemContextMenu({
+  organizationActions,
   intl,
   isPinned,
+  isArchived = false,
   fileManagerLabel,
   taskSessionFile,
   activeSessionId,
@@ -32,6 +34,10 @@ export function TaskListItemContextMenu({
   disableTaskActions = false,
   disabledReason,
 }: {
+  /** 组织态动作（「移到分组」等），由列表 owner 注入，渲染在菜单顶部（上游同口径）。 */
+  organizationActions?: React.ReactNode;
+  /** 归档视图：归档动作语义反转成「取消归档」。 */
+  isArchived?: boolean;
   intl: {
     formatMessage: (
       desc: { id: string },
@@ -71,9 +77,11 @@ export function TaskListItemContextMenu({
 }) {
   return (
     <ContextMenuContent className="w-52">
+      {organizationActions}
       <TaskActionMenuContent
         intl={intl}
         isPinned={isPinned}
+        isArchived={isArchived}
         fileManagerLabel={fileManagerLabel}
         taskSessionFile={taskSessionFile}
         activeSessionId={activeSessionId}

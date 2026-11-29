@@ -45,6 +45,7 @@ import {
 } from "./runner-runtime.js";
 import { createModel, type ModelExecutionRequest } from "./model.js";
 import { refreshOffPeakRequestAuth } from "./off-peak-request-auth.js";
+import { resolveModelRequestCapabilities } from "./tool-search.js";
 
 export type { AiSdkModelRetryOptions } from "./retry-policy.js";
 export type {
@@ -222,6 +223,8 @@ export class AiSdkModelAdapter {
             }))
           : undefined;
       return {
+        // native 工具搜索标记必须逐请求转发到 runner-options，否则 anthropic-beta 头发不出去。
+        toolSearchEnabled: request.toolSearchEnabled,
         messages: request.messages,
         tools: request.tools,
         responseJsonSchema: request.responseJsonSchema,
@@ -277,6 +280,12 @@ export class AiSdkModelAdapter {
           });
     };
     return createModel({
+      // 能力只由协议与接入方式决定：native 工具搜索的协议支持与默认开启都在这里派生，
+      // core 的模式解析与投影只读这份声明，不再各自猜 provider 形状。
+      requestCapabilities: resolveModelRequestCapabilities(
+        options.providerConfig.api.type,
+        options.providerConfig.access,
+      ),
       providerId: resolved.providerId,
       modelId: resolved.modelId,
       displayName: options.displayName,

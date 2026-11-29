@@ -30,7 +30,13 @@ export type CoreShareAuditReason =
   /** 撤销成功（FR-4.8 的撤销端点）。 */
   | "revoked"
   /** 撤销被拒：调用者不是发布者、管理员或共享凭据。 */
-  | "revoke_denied";
+  | "revoke_denied"
+  /** 恢复已撤销的分享（Q7）。 */
+  | "restored"
+  | "restore_denied"
+  /** 永久删除分享（Q7）。 */
+  | "deleted"
+  | "delete_denied";
 
 export interface CoreShareEvent {
   at: number;

@@ -77,6 +77,11 @@ export interface McpSyncServiceDependencies {
    * 构造（纯目录同步用途/单测）调用 listWorkspaceMcpServerStatuses 会显式抛错。
    */
   listMcpServerStatuses?: IMcpSyncService["listWorkspaceMcpServerStatuses"];
+  /**
+   * 工作区 MCP 授权落盘面。真实写盘必须发生在 agent 进程（用户存储路径、文件锁
+   * 与声明摘要重读都在那边），host 侧没有可替代实现。
+   */
+  setWorkspaceMcpTrust?: IMcpSyncService["setWorkspaceMcpTrust"];
 }
 
 export function createMcpSyncService(
@@ -92,6 +97,13 @@ export function createMcpSyncService(
         throw new Error("MCP server status listing is unavailable in this runtime");
       }
       return dependencies.listMcpServerStatuses(params);
+    },
+    async setWorkspaceMcpTrust(params) {
+      // 缺依赖时显式失败（fail closed）：不能让「按钮点了但没落盘」表现成成功。
+      if (!dependencies.setWorkspaceMcpTrust) {
+        throw new Error("workspace_mcp_trust_unavailable");
+      }
+      return dependencies.setWorkspaceMcpTrust(params);
     },
     async saveMcpToUserDirectory(payload) {
       await saveMcpToUserDirectory(payload);

@@ -951,8 +951,18 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
     sql: SESSION_SOFT_DELETE_MIGRATION_SQL,
     apply: applySessionSoftDelete,
   },
+  {
+    appVersion: "1.1.0",
+    id: "0026_session_permanent_deletion",
+    sql: SESSION_PERMANENT_DELETION_MIGRATION_SQL,
+    apply: applySessionPermanentDeletion,
+  },
 ];
 import { OFFICIAL_GLM_SELECTION_MIGRATION_SQL } from "./migrations/0021-official-glm-selection.js";
 import { BACKFILLED_SESSION_REASONING_MIGRATION_SQL } from "./migrations/0022-backfilled-session-reasoning.js";
 import { TOOL_USAGE_MEDIA_COST_MIGRATION_SQL } from "./migrations/0023-tool-usage-media-cost.js";
 import { MODEL_USAGE_COST_MIGRATION_SQL } from "./migrations/0024-model-usage-cost.js";
+import {
+  SESSION_PERMANENT_DELETION_MIGRATION_SQL,
+  applySessionPermanentDeletion,
+} from "./migrations/0026-session-permanent-deletion.js";

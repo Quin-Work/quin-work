@@ -12,6 +12,10 @@ import {
   SelectValue,
 } from "@/components/ui/select.js";
 import { cn } from "@/components/lib/utils.js";
+import {
+  useSettingsSearchTarget,
+  type SettingsSearchId,
+} from "@/settings-search/contract.js";
 
 /**
  * Settings 与同级管理页在窗口框架内共享同一内容列。
@@ -107,20 +111,34 @@ export function ThemePreviewCard({
 }
 
 export function SettingsRow({
+  searchId,
   label,
   description,
   control,
   detail,
   controlLayout = "default",
 }: {
+  /** 设置项搜索的稳定 id；登记在 settingsSearchIndex 里的条目必须与这里一一对应。 */
+  searchId?: SettingsSearchId;
   label: ReactNode;
   description?: ReactNode;
   control: ReactNode;
   detail?: ReactNode;
   controlLayout?: "default" | "wide";
 }) {
+  const { ref, highlighted } = useSettingsSearchTarget(searchId);
   return (
-    <div className="border-t border-border px-4 py-3 first:border-t-0">
+    <div
+      ref={ref}
+      // 只有参与搜索的行才可编程聚焦：其余行保持原来的不可聚焦语义，不进 Tab 序列。
+      tabIndex={searchId ? -1 : undefined}
+      data-settings-search-id={searchId}
+      data-settings-search-highlighted={highlighted || undefined}
+      className={cn(
+        "border-t border-border px-4 py-3 first:border-t-0",
+        highlighted && "bg-accent ring-1 ring-inset ring-input-border-focused",
+      )}
+    >
       <div
         className={cn(
           "grid items-center gap-4",

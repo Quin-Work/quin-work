@@ -52,7 +52,8 @@ export function prepareRuntimeProviderRequest(
     request: {
       messages: projection.messages,
       tools: exposure.tools,
-      // Quin 不实现 native：此标记恒为 false，保留字段保持与上游请求形状一致。
+      // Quin 的模式解析只产出 local/off，此标记恒为 false；保留该通路是为了让
+      // adapter 侧 anthropic-beta 注入（toolSearchHeaders）在 native 接线后直接生效。
       toolSearchEnabled: exposure.context.mode === "native",
     },
     projection,

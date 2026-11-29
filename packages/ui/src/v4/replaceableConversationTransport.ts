@@ -202,6 +202,14 @@ export class ReplaceableConversationTransport implements ConversationTransport {
     return this.current.fileRewindPreview(params);
   }
 
+  // 手机远控输入预测（ghost hint）：只读查询，同样必须转发——pane 持的是本稳定身份，
+  // 漏掉就会在 service proxy 上静默失效。
+  inputPrediction(
+    params: Parameters<ConversationTransport["inputPrediction"]>[0],
+  ): ReturnType<ConversationTransport["inputPrediction"]> {
+    return this.current.inputPrediction(params);
+  }
+
   attachmentPut(
     params: Parameters<ConversationTransport["attachmentPut"]>[0],
     options?: Parameters<ConversationTransport["attachmentPut"]>[1],

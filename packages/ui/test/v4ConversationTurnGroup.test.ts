@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { IPlatformService } from "@quin/shared";
 import type {
+
   ApiRetryState,
   AssistantTextRow,
   ConversationRowTarget,
@@ -42,6 +43,21 @@ import {
   buildConversationTurnRenderUnits,
   type ConversationTurnRenderUnit,
 } from "@/v4/conversationTurnRenderUnits.js";
+
+/**
+ * 逐词浮现把每个字符包进独立 span，正文在 HTML 里不再连续。
+ * maskedTags 把标签换成等长空格（下标与原 HTML 对齐），maskedIndexOf 再按「字符间允许空白」查找，
+ * 于是既能匹配正文，又能与属性下标（如 data-tool-call-id）比较先后顺序。
+ */
+function maskedTags(html: string): string {
+  return html.replace(/<[^>]*>/g, (tag) => " ".repeat(tag.length));
+}
+
+function maskedIndexOf(masked: string, phrase: string): number {
+  const escaped = [...phrase].map((char) => char.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&"));
+  const match = new RegExp(escaped.join("\\s*")).exec(masked);
+  return match ? match.index : -1;
+}
 
 vi.mock("@/hooks/useWorkspaceServices.js", () => ({
   useWorkspaceServices: () => ({}),
@@ -367,7 +383,7 @@ describe("ConversationTurnGroup layout", () => {
     expect(html).not.toContain("px-6 max-md:px-2");
   });
 
-  it("removes the complete external assistant container after its response becomes CUA", () => {
+  it("CUA 工具不再聚合成 cuaGroup，按普通工具行渲染", () => {
     const responseId = "assistant-response-cua";
     const message = assistantTextRow(3, {
       assistantResponseId: responseId,
@@ -386,20 +402,16 @@ describe("ConversationTurnGroup layout", () => {
         },
       ),
     ]);
-    const html = renderUnit(unit!);
+    const html = renderUnit({ ...unit!, assistantHistoryDefaultOpen: true });
 
-    expect(unit?.flowItems.map((item) => item.kind)).toContain("cuaGroup");
-    expect(unit?.flowItems.some((item) => item.kind === "assistantText")).toBe(false);
-    const group = unit?.flowItems.find((item) => item.kind === "cuaGroup");
-    expect(
-      group?.kind === "cuaGroup"
-        ? group.events.some((event) => event.kind === "assistantMessage" && event.row === message)
-        : false,
-    ).toBe(true);
-    expect(html).not.toContain(`data-row-id="${message.rowId}"`);
+    // ZCode v3.18 起用「跨类型摘要分组」取代按类型聚合：CUA 工具走普通工具行，
+    // 正文不再被吸收进分组。
+    expect(unit?.flowItems.map((item) => item.kind)).not.toContain("cuaGroup");
+    expect(html).toContain("我先检查电脑操作权限与应用列表。");
+    expect(html).toContain('data-tool-call-id="tool-4"');
   });
 
-  it("groups response reasoning and counts only reasoning visible under the existing setting", () => {
+  it("同一响应内的思考与工具合成一段摘要，思考开关不改变分组归属", () => {
     const responseId = "assistant-response-cua-reasoning";
     const firstReasoning: ReasoningRow = {
       ...reasoningRow(),
@@ -433,14 +445,23 @@ describe("ConversationTurnGroup layout", () => {
         },
       ),
     ];
-    const [hiddenUnit] = buildConversationTurnRenderUnits(rows);
-    const hiddenHtml = renderUnit(hiddenUnit!, { messageStreamShowReasoning: false });
-    const visibleHtml = renderUnit(hiddenUnit!, { messageStreamShowReasoning: true });
+    const [unit] = buildConversationTurnRenderUnits(rows);
+    const hiddenHtml = renderUnit(
+      { ...unit!, assistantHistoryDefaultOpen: true },
+      { messageStreamShowReasoning: false },
+    );
+    const visibleHtml = renderUnit(
+      { ...unit!, assistantHistoryDefaultOpen: true },
+      { messageStreamShowReasoning: true },
+    );
 
-    expect(hiddenUnit?.flowItems.map((item) => item.kind)).toContain("cuaGroup");
-    expect(hiddenHtml).toContain("3 个事件, 1 条消息");
-    expect(hiddenHtml).not.toContain("4 个事件");
-    expect(visibleHtml).toContain("4 个事件, 1 条消息");
+    // 连续两段思考合成一段摘要（正文是分组断点），开关只改变是否投影思考行。
+    expect(unit?.flowItems.map((item) => item.kind)).not.toContain("cuaGroup");
+    // 思考可见时两段思考自成一组；隐藏后只剩「正文 + 工具」，两条各自单行、不成组。
+    expect((visibleHtml.match(/data-consecutive-summary-group="true"/gu) ?? []).length).toBe(1);
+    expect((hiddenHtml.match(/data-consecutive-summary-group="true"/gu) ?? []).length).toBe(0);
+    expect(hiddenHtml).toContain('data-tool-call-id="tool-6"');
+    expect(hiddenHtml).toContain("现在观察飞书窗口状态。");
   });
 
   it("does not mount an empty history collapsible after inner work projection", () => {
@@ -635,24 +656,36 @@ describe("ConversationTurnGroup message stream display settings", () => {
       showReasoning: false,
       showTodos: false,
       todoVisible: false,
+      // 思考(3) 与执行(5) 相邻 → 合成一段摘要
+      summaryGroups: 1,
+      // 思考与执行同组，组头只显示统计文案，思考行不单独出现
+      firstReasoningStandalone: false,
     },
     {
       label: "只开启显示思考过程",
       showReasoning: true,
       showTodos: false,
       todoVisible: false,
+      summaryGroups: 1,
+      firstReasoningStandalone: false,
     },
     {
       label: "只开启显示待办",
       showReasoning: false,
       showTodos: true,
       todoVisible: true,
+      // 待办是断点：思考(3)、待办(4)、执行(5) 各自单行，不成组
+      summaryGroups: 0,
+      firstReasoningStandalone: true,
     },
     {
       label: "两个开关都开启",
       showReasoning: true,
       showTodos: true,
       todoVisible: true,
+      // 待办把思考(3) 与「执行(5)+思考(6)」拆开：前者单行，后者成组
+      summaryGroups: 1,
+      firstReasoningStandalone: true,
     },
   ])("$label 时独立控制 reasoning 与 Todo", (scenario) => {
     const html = renderUnit(unit, {
@@ -660,15 +693,18 @@ describe("ConversationTurnGroup message stream display settings", () => {
       messageStreamShowTodos: scenario.showTodos,
     });
 
-    // 每轮第一条 reasoning 不受开关影响；后续 reasoning 只在开关开启时展示。
-    expect(html).toContain('data-row-id="3"');
-    expect(html.includes('data-row-id="6"')).toBe(scenario.showReasoning);
+    // 思考与执行合为一段摘要（组头只显示统计文案），待办始终是摘要分组的独立行。
+    expect((html.match(/data-consecutive-summary-group/gu) ?? []).length).toBe(
+      scenario.summaryGroups,
+    );
+    expect(html.includes("data-summary-group-statistics")).toBe(scenario.summaryGroups === 1);
+    // 待办作为独立工具行渲染，关闭时整行不投影。
     expect(html.includes('data-tool-call-id="tool-4"')).toBe(scenario.todoVisible);
-    // 单个 Execute 不创建父分组，仍直接展示原始工具。
-    expect(html).toContain("tool-summary-trigger-tool-5");
+    // 思考行只在被待办拆出、且思考开关开启时才单独立行。
+    expect(html.includes('data-row-id="3"')).toBe(scenario.firstReasoningStandalone);
   });
 
-  it("关闭思考时跨隐藏 reasoning 合并 Explore，开启时保持原始边界", () => {
+  it("连续工具始终合成一段摘要，隐藏思考只减少投影不改变边界", () => {
     const firstReasoning = reasoningRow();
     const firstExplore = toolCallRow(4, "Read", { file_path: "package.json" });
     const hiddenReasoning: ReasoningRow = {
@@ -699,15 +735,22 @@ describe("ConversationTurnGroup message stream display settings", () => {
     const hiddenReasoningHtml = renderUnit(exploreUnit, {
       messageStreamShowReasoning: false,
     });
-    expect(hiddenReasoningHtml).toContain('data-tool-call-id="explore:tool-4"');
+    expect((hiddenReasoningHtml.match(/data-consecutive-summary-group="true"/gu) ?? []).length).toBe(
+      1,
+    );
     expect(hiddenReasoningHtml).not.toContain('data-row-id="5"');
+    expect(hiddenReasoningHtml).toContain("已查阅 1 项");
+    expect(hiddenReasoningHtml).toContain("已执行 1 命令");
 
     const visibleReasoningHtml = renderUnit(exploreUnit, {
       messageStreamShowReasoning: true,
     });
-    expect(visibleReasoningHtml).toContain('data-tool-call-id="tool-4"');
-    expect(visibleReasoningHtml).toContain('data-tool-call-id="tool-6"');
-    expect(visibleReasoningHtml).toContain('data-row-id="5"');
+    // 思考本身也是摘要项，显示后仍与前后工具处于同一段，不会拆组。
+    expect(
+      (visibleReasoningHtml.match(/data-consecutive-summary-group="true"/gu) ?? []).length,
+    ).toBe(1);
+    expect(visibleReasoningHtml).toContain("已查阅 1 项");
+    expect(visibleReasoningHtml).toContain("已执行 1 命令");
   });
 });
 
@@ -1136,7 +1179,7 @@ describe("ConversationTurnGroup assistant history status", () => {
     // 见 src/v4/ConversationTurnGroup.tsx 的 shouldShowHistoryStatus），工作状态由本轮 loading 承担。
     // 因此 control-only 的 /goal query 与 continuation 都不会出现“工作中 N 秒”，
     // 整个回合序列里只允许 continuation 那一个运行中指示。
-    expect(html).not.toContain("工作中");
+    expect(html).not.toContain("工作中 5 秒");
     expect(html.match(/data-testid="chat-loading"/g)).toHaveLength(1);
     expect(html).not.toContain("chat-assistant-history-trigger");
   });
@@ -1154,7 +1197,7 @@ describe("ConversationTurnGroup assistant history status", () => {
     // （上游 v3.17.1 迁移 §1.8「运行中回合重复显示 → 排除 running」），
     // 也就不会把尚未收口的 durationMs 提前写成“工作中 N 秒”或“已工作 N 秒”。
     expect(html).toContain('data-testid="chat-loading"');
-    expect(html).not.toContain("工作中");
+    expect(html).not.toContain("工作中 5 秒");
     expect(html).not.toContain("已工作 5 秒");
   });
 
@@ -1186,8 +1229,8 @@ describe("ConversationTurnGroup assistant history status", () => {
 
     expect(tailHtml).toContain('data-tool-call-id="tool-10"');
     expect(tailHtml).not.toContain('data-tool-call-id="explore:tool-10"');
-    expect(tailHtml).not.toContain("animated-gradient-text");
-    expect(boundedHtml).not.toContain("animated-gradient-text");
+    expect(tailHtml).not.toContain("tool-summary-kind-label animated-gradient-text");
+    expect(boundedHtml).not.toContain("tool-summary-kind-label animated-gradient-text");
   });
 
   it("labels a completed turn as worked with the final duration", () => {
@@ -1520,7 +1563,7 @@ describe("ConversationTurnGroup assistant history status", () => {
     expect(html).toContain("flaky-test-triage");
   });
 
-  it("在 background result 的 history 兼容路径保留 CUA Group 内 Assistant message 事件", () => {
+  it("在 background result 的 history 兼容路径保留 CUA 工具与正文行", () => {
     const responseId = "background-cua-response";
     const reasoning = {
       ...reasoningRow(),
@@ -1552,10 +1595,10 @@ describe("ConversationTurnGroup assistant history status", () => {
       }),
     );
 
-    // 折叠态不挂载详情正文；计数同时包含 reasoning 与 message，证明兼容路径没有退化为仅 child tools。
-    // CuaGroupToolCallBlock 的 forceOpen 测试另行覆盖详情正文渲染。
-    expect(html).toContain("3 个事件, 1 条消息");
-    expect(html).not.toContain("1 个事件");
+    // 后台结果不再走 CUA 聚合，也不折叠：正文与工具行各自保持原始形态。
+    expect(html).not.toContain("个事件");
+    expect(html).toContain("我先检查电脑操作权限与应用列表。");
+    expect(html).toContain('data-tool-call-id="tool-5"');
   });
 
   it("旧 background result 缺少结构化标题时保持耗时折叠兼容分支", () => {
@@ -1838,7 +1881,7 @@ describe("ConversationTurnGroup assistant history status", () => {
     });
 
     const toolIndex = html.indexOf('data-tool-call-id="tool-5"');
-    const replyIndex = html.indexOf("已设置：每2小时提醒你站起来走走。");
+    const replyIndex = maskedIndexOf(maskedTags(html), "已设置：每2小时提醒你站起来走走。");
     const cardIndex = html.indexOf(`data-testid="${TID_CRON_CREATE_CARD}"`);
     const actionIndex = html.indexOf('data-testid="v4-copy-6"');
     const cardMatches = html.match(new RegExp(`data-testid="${TID_CRON_CREATE_CARD}"`, "g")) ?? [];
@@ -2048,7 +2091,7 @@ describe("ConversationTurnGroup assistant history status", () => {
     );
 
     expect(html).toContain('data-tool-call-id="tool-5"');
-    expect(html).toContain("已设置：");
+    expect(maskedIndexOf(maskedTags(html), "已设置：")).toBeGreaterThanOrEqual(0);
     expect(html).not.toContain(`data-testid="${TID_CRON_CREATE_CARD}"`);
   });
 

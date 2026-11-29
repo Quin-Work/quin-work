@@ -8,6 +8,7 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { chromium } from "playwright-core";
+import { chromiumLaunchOptions, warmUpFixture } from "../chromiumResolver.mjs";
 
 const root = fileURLToPath(new URL("../../../../../../", import.meta.url));
 const entry = "/packages/ui/test/browser/manual-review/pending/channel-mention.fixture.tsx";
@@ -31,7 +32,7 @@ before(async () => {
             res.end(
               await vite.transformIndexHtml(
                 req.url,
-                `<html><head><meta name="viewport" content="width=device-width, initial-scale=1" /></head><body><div id="root"></div><script type="module" src="${entry}"></script></body></html>`,
+                `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1" /></head><body><div id="root"></div><script type="module" src="${entry}"></script></body></html>`,
               ),
             );
           });
@@ -44,11 +45,8 @@ before(async () => {
   });
   await server.listen();
   origin = server.resolvedUrls.local[0];
-  browser = await chromium.launch(
-    process.env.CHROME_EXECUTABLE_PATH
-      ? { executablePath: process.env.CHROME_EXECUTABLE_PATH }
-      : { channel: "chrome" },
-  );
+  browser = await chromium.launch(chromiumLaunchOptions());
+  await warmUpFixture(browser, origin);
 });
 
 after(async () => {

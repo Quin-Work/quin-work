@@ -5,7 +5,7 @@ import type { Locale } from "@quin/shared";
 const MENU_KEY_NAME = "Quin Work.OpenInQuin Work";
 const DIRECTORY_MENU_KEY = `HKCU\\Software\\Classes\\Directory\\shell\\${MENU_KEY_NAME}`;
 const DRIVE_MENU_KEY = `HKCU\\Software\\Classes\\Drive\\shell\\${MENU_KEY_NAME}`;
-const MENU_LABELS: Record<Locale, string> = {
+const MENU_LABELS: Partial<Record<Locale, string>> = {
   "zh-CN": "在 Quin Work 中打开",
   "en-US": "Open in Quin Work",
 };
@@ -20,7 +20,7 @@ export interface WindowsOpenFolderRegistryOperation {
 }
 
 export function getWindowsOpenFolderMenuName(locale: Locale): string {
-  return MENU_LABELS[locale] ?? MENU_LABELS["en-US"];
+  return MENU_LABELS[locale] ?? MENU_LABELS["en-US"]!;
 }
 
 function quoteWindowsCommandArg(value: string): string {

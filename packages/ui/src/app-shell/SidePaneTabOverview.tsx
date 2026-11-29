@@ -154,7 +154,8 @@ export function SidePaneTabOverview({
           <ChevronsDownIcon className="size-4" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 gap-0 bg-menu p-0">
+      {/* [app-region:no-drag]：展开后可能覆盖标题栏拖拽区，Electron 原生命中测试不看 DOM 层级。 */}
+      <PopoverContent align="start" className="[app-region:no-drag] w-72 gap-0 bg-menu p-0">
         <Command
           // 旧搜索菜单手写输入框、标题和列表项，和模型选择菜单的 Command 视觉体系不一致。
           // 这里复用 Command 容器统一搜索框、分组标题、hover 和键盘选中态，同时保留现有 ranking 逻辑。

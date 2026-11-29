@@ -1,9 +1,11 @@
 /* eslint-disable max-lines -- workspace 的 task、自动化与插件市场共享浏览器式历史，集中处理才能保证前进/后退目标一致。 */
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import {
   canGoBack as navCanGoBack,
   canGoForward as navCanGoForward,
+  goBack,
+  goForward,
   isAutomationsNavEntry,
   isPluginStoreNavEntry,
   isLibraryNavEntry,
@@ -14,7 +16,7 @@ import {
 import { shouldBlockTaskSelectionDuringModelRestart } from "@/lib/taskSwitchGuard.js";
 import { logger } from "@/logger.js";
 import { toast } from "@/components/ui/toast.js";
-import { getVisibleTaskMetas, useQuinSessionStore } from "@/store/quinSessionStore.js";
+import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { buildTaskEntityKey, buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import {
   markTaskQueryCacheScopesStale,
@@ -23,7 +25,6 @@ import {
   setTaskQueryCacheUnreadOverlay,
   useTaskQueryCacheStore,
 } from "@/store/taskQueryCacheStore.js";
-import { taskNavigationTargetExists } from "@/lib/taskNavigationTarget.js";
 import { getRemoteWorkspaceSession } from "@/store/remoteWorkspaceSessionStore.js";
 import { useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { isSettingsTab, isWorkspaceTab } from "@/store/tabStore.js";
@@ -77,9 +78,6 @@ export function useWorkspaceTaskNavigation({
   const taskNavHistory = useQuinSessionStore((s) => s.taskNavHistory);
   const taskNavPushAutomations = useQuinSessionStore((s) => s.taskNavPushAutomations);
   const taskNavPushPluginStore = useQuinSessionStore((s) => s.taskNavPushPluginStore);
-  const taskNavGoBack = useQuinSessionStore((s) => s.taskNavGoBack);
-  const taskNavGoForward = useQuinSessionStore((s) => s.taskNavGoForward);
-  const removeTaskFromNavHistory = useQuinSessionStore((s) => s.removeTaskFromNavHistory);
 
   /** 当前停在设置页时，导航前先回到工作区，否则后退只会在覆盖层下面切任务。 */
   const closeSettingsIfActive = useCallback(() => {
@@ -286,235 +284,197 @@ export function useWorkspaceTaskNavigation({
     workspaceIdentity,
   ]);
 
+  const navigationVersion = useRef(0);
+
+  /*
+   * 前进/后退的统一实现（原先两个几乎重复的 handler）。
+   *
+   * 旧实现的 bug：先 taskNavGoBack() 移动游标，再用侧栏缓存判存；侧栏迁到项目树后缓存经常为空，
+   * 于是真实存在的目标被当成已删除，走 removeTaskFromNavHistory(taskId)——它会删掉该 taskId
+   * 在整条历史里的**所有**条目，相邻目标被跳过，表现成「按钮点了没反应」。
+   *
+   * 现在：① 在不可变历史副本上试探（goBack/goForward），只在真正打开目标时提交一次；
+   * ② 判存只信 Host 索引的明确空结果，且只删本次那一条；③ 查询期间不移动游标，
+   * 期间发生的新选择 / 草稿聚焦 / tab 换代 / 历史被改写都会让迟到结果失效。
+   */
+  const navigateHistory = useCallback(
+    async (direction: "back" | "forward") => {
+      const sessionStore = useQuinSessionStore.getState();
+      const origin = sessionStore.getWorkspaceState(workspaceAbsPath, workspaceIdentity);
+      if (
+        shouldBlockTaskSelectionDuringModelRestart(
+          origin.modelSwitchPending,
+          origin.modelSwitchStage,
+        )
+      ) {
+        toast(intl.formatMessage({ id: "taskList.switchBlockedByModelRestart" }));
+        return;
+      }
+      const request = ++navigationVersion.current;
+      const originalHistory = sessionStore.taskNavHistory;
+      const originalTabId = tabStoreApi.getState().activeTabId;
+      const isCurrent = () => {
+        const state = useQuinSessionStore.getState();
+        const current = state.getWorkspaceState(workspaceAbsPath, workspaceIdentity);
+        return (
+          request === navigationVersion.current &&
+          state.taskNavHistory === originalHistory &&
+          tabStoreApi.getState().activeTabId === originalTabId &&
+          current.activeTaskId === origin.activeTaskId &&
+          current.draftFocusVersion === origin.draftFocusVersion
+        );
+      };
+      const step = direction === "back" ? goBack : goForward;
+      let history = originalHistory;
+      try {
+        for (let next = step(history); next; next = step(history)) {
+          const { entry } = next;
+          // 非任务条目：库 / 工作区占位 / 设置 / 自动化 / 插件市场。它们的打开是同步的。
+          if (
+            isLibraryNavEntry(entry) ||
+            isWorkspaceHomeNavEntry(entry) ||
+            isSettingsNavEntry(entry) ||
+            isAutomationsNavEntry(entry) ||
+            isPluginStoreNavEntry(entry)
+          ) {
+            if (!isCurrent()) return;
+            useQuinSessionStore.setState({ taskNavHistory: next.history });
+            if (!isWorkspaceHomeNavEntry(entry)) {
+              activateTabByPath(
+                entry.workspacePath,
+                entry.workspaceIdentity
+                  ? { workspaceIdentity: entry.workspaceIdentity }
+                  : undefined,
+              );
+            }
+            if (isLibraryNavEntry(entry)) {
+              onNavigateToLibrary?.();
+              return;
+            }
+            if (isWorkspaceHomeNavEntry(entry)) {
+              closeSettingsIfActive();
+              onNavigateToWorkspaceHome?.();
+              return;
+            }
+            if (isSettingsNavEntry(entry)) {
+              // 工作区 tab 与设置 tab 同时存在，直接激活设置 tab。
+              tabStoreApi.getState().openSettingsTab();
+              return;
+            }
+            if (isAutomationsNavEntry(entry)) {
+              onNavigateToAutomations?.({
+                workspacePath: entry.workspacePath,
+                ...(entry.workspaceIdentity
+                  ? { workspaceIdentity: entry.workspaceIdentity }
+                  : {}),
+                ...(entry.automationId ? { automationId: entry.automationId } : {}),
+                ...(entry.automationTab ? { automationTab: entry.automationTab } : {}),
+              });
+              return;
+            }
+            onNavigateToPluginStore?.(entry);
+            return;
+          }
+
+          // 任务条目：用目标支路对应的服务查 Host 索引（远端断开即失败，不乱删历史）。
+          const targetTab = tabStoreApi
+            .getState()
+            .tabs.find(
+              (tab) =>
+                isWorkspaceTab(tab) &&
+                buildTaskWorkspaceKey(tab.workspacePath, tab.workspaceIdentity) ===
+                  buildTaskWorkspaceKey(entry.workspacePath, entry.workspaceIdentity),
+            );
+          const remoteSessionId =
+            targetTab && isWorkspaceTab(targetTab) ? targetTab.remoteSessionId : undefined;
+          const remote = Boolean(
+            entry.workspaceIdentity ||
+            (targetTab && isWorkspaceTab(targetTab) && targetTab.remoteTarget),
+          );
+          const services = remoteSessionId
+            ? getRemoteWorkspaceSession(remoteSessionId)?.services
+            : remote
+              ? undefined
+              : baseServices;
+          if (!services) throw new Error("Navigation target is disconnected");
+          const meta = await services.quinTaskService.getTaskMeta({
+            workspacePath: entry.workspacePath,
+            workspaceIdentity: entry.workspaceIdentity,
+            taskId: entry.taskId,
+          });
+          if (
+            !isCurrent() ||
+            (remoteSessionId && getRemoteWorkspaceSession(remoteSessionId)?.services !== services)
+          ) {
+            return;
+          }
+          if (!meta) {
+            // 只删除本次查询的精确条目，保持当前位置；批量删同名 task 会跳过相邻目标。
+            history = {
+              entries: history.entries.filter((_, index) => index !== next.history.cursor),
+              cursor: history.cursor - (next.history.cursor < history.cursor ? 1 : 0),
+            };
+            continue;
+          }
+          const targetState = useQuinSessionStore
+            .getState()
+            .getWorkspaceState(entry.workspacePath, entry.workspaceIdentity);
+          if (
+            shouldBlockTaskSelectionDuringModelRestart(
+              targetState.modelSwitchPending,
+              targetState.modelSwitchStage,
+            )
+          ) {
+            toast(intl.formatMessage({ id: "taskList.switchBlockedByModelRestart" }));
+            return;
+          }
+          useQuinSessionStore.setState({ taskNavHistory: next.history });
+          handleSelectTask(
+            entry.workspacePath,
+            entry.taskId,
+            entry.workspaceIdentity,
+            meta.unreadAt,
+          );
+          return;
+        }
+        if (isCurrent()) {
+          useQuinSessionStore.setState({ taskNavHistory: history });
+          toast(
+            intl.formatMessage({
+              id: direction === "back" ? "taskNav.noMoreBack" : "taskNav.noMoreForward",
+            }),
+          );
+        }
+      } catch (error) {
+        if (!isCurrent()) return;
+        logger.warn("[task-navigation] 历史目标查询或打开失败，保留当前选择和历史", {
+          direction,
+          error,
+        });
+        toast(intl.formatMessage({ id: "automations.runs.openSessionFailed" }));
+      }
+    },
+    [
+      activateTabByPath,
+      baseServices,
+      closeSettingsIfActive,
+      handleSelectTask,
+      intl,
+      onNavigateToAutomations,
+      onNavigateToLibrary,
+      onNavigateToPluginStore,
+      onNavigateToWorkspaceHome,
+      tabStoreApi,
+      workspaceAbsPath,
+      workspaceIdentity,
+    ],
+  );
   const handleTaskNavBack = useCallback(() => {
-    const currentWorkspaceState = useQuinSessionStore
-      .getState()
-      .getWorkspaceState(workspaceAbsPath);
-    if (
-      shouldBlockTaskSelectionDuringModelRestart(
-        currentWorkspaceState.modelSwitchPending,
-        currentWorkspaceState.modelSwitchStage,
-      )
-    ) {
-      logger.info(
-        "[App] 模型运行时重建中，忽略任务后退导航 workspace=" +
-          workspaceAbsPath +
-          " stage=" +
-          currentWorkspaceState.modelSwitchStage,
-      );
-      toast(intl.formatMessage({ id: "taskList.switchBlockedByModelRestart" }));
-      return;
-    }
-
-    let entry = taskNavGoBack();
-    // 性能修复：task meta 恢复/流式同步会高频刷新 query cache。
-    // 历史导航只在命令执行时需要存在性快照，避免 hook 订阅整张 meta 表导致 shell 重渲染。
-    const taskMetaByEntityKey = useTaskQueryCacheStore.getState().taskMetaByEntityKey;
-    while (entry) {
-      const currentEntry = entry;
-      if (isLibraryNavEntry(currentEntry)) {
-        activateTabByPath(
-          currentEntry.workspacePath,
-          currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : undefined,
-        );
-        onNavigateToLibrary?.();
-        return;
-      }
-      if (isWorkspaceHomeNavEntry(currentEntry)) {
-        closeSettingsIfActive();
-        onNavigateToWorkspaceHome?.();
-        return;
-      }
-      if (isSettingsNavEntry(currentEntry)) {
-        // 回到设置页条目：工作区 tab 与设置 tab 同时存在，直接激活设置 tab。
-        activateTabByPath(
-          currentEntry.workspacePath,
-          currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : undefined,
-        );
-        tabStoreApi.getState().openSettingsTab();
-        return;
-      }
-      if (isAutomationsNavEntry(currentEntry)) {
-        activateTabByPath(
-          currentEntry.workspacePath,
-          currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : undefined,
-        );
-        onNavigateToAutomations?.({
-          workspacePath: currentEntry.workspacePath,
-          ...(currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : {}),
-          ...(currentEntry.automationId ? { automationId: currentEntry.automationId } : {}),
-          ...(currentEntry.automationTab ? { automationTab: currentEntry.automationTab } : {}),
-        });
-        return;
-      }
-      if (isPluginStoreNavEntry(currentEntry)) {
-        activateTabByPath(
-          currentEntry.workspacePath,
-          currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : undefined,
-        );
-        onNavigateToPluginStore?.(currentEntry);
-        return;
-      }
-      const navWorkspaceState = useQuinSessionStore
-        .getState()
-        .getWorkspaceState(currentEntry.workspacePath, currentEntry.workspaceIdentity);
-      const exists = taskNavigationTargetExists({
-        entry: currentEntry,
-        visibleTasks: getVisibleTaskMetas(navWorkspaceState),
-        taskMetaByEntityKey,
-      });
-      if (exists) {
-        handleSelectTask(
-          currentEntry.workspacePath,
-          currentEntry.taskId,
-          currentEntry.workspaceIdentity,
-        );
-        return;
-      }
-
-      // 目标 task 已被删除，从历史中清理并继续尝试
-      removeTaskFromNavHistory(currentEntry.taskId);
-      entry = taskNavGoBack();
-    }
-
-    toast(intl.formatMessage({ id: "taskNav.noMoreBack" }));
-  }, [
-    activateTabByPath,
-    closeSettingsIfActive,
-    handleSelectTask,
-    intl,
-    onNavigateToAutomations,
-    onNavigateToLibrary,
-    onNavigateToPluginStore,
-    onNavigateToWorkspaceHome,
-    removeTaskFromNavHistory,
-    taskNavGoBack,
-    tabStoreApi,
-    workspaceAbsPath,
-  ]);
-
+    void navigateHistory("back");
+  }, [navigateHistory]);
   const handleTaskNavForward = useCallback(() => {
-    const currentWorkspaceState = useQuinSessionStore
-      .getState()
-      .getWorkspaceState(workspaceAbsPath);
-    if (
-      shouldBlockTaskSelectionDuringModelRestart(
-        currentWorkspaceState.modelSwitchPending,
-        currentWorkspaceState.modelSwitchStage,
-      )
-    ) {
-      logger.info(
-        "[App] 模型运行时重建中，忽略任务前进导航 workspace=" +
-          workspaceAbsPath +
-          " stage=" +
-          currentWorkspaceState.modelSwitchStage,
-      );
-      toast(intl.formatMessage({ id: "taskList.switchBlockedByModelRestart" }));
-      return;
-    }
-
-    let entry = taskNavGoForward();
-    // 性能修复：只在前进命令触发时读取最新 query cache，避免 task meta 小更新订阅整棵导航 hook。
-    const taskMetaByEntityKey = useTaskQueryCacheStore.getState().taskMetaByEntityKey;
-    while (entry) {
-      const currentEntry = entry;
-            if (isLibraryNavEntry(currentEntry)) {
-        activateTabByPath(
-          currentEntry.workspacePath,
-          currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : undefined,
-        );
-        onNavigateToLibrary?.();
-        return;
-      }
-if (isWorkspaceHomeNavEntry(currentEntry)) {
-        closeSettingsIfActive();
-        return;
-      }
-      if (isSettingsNavEntry(currentEntry)) {
-        activateTabByPath(
-          currentEntry.workspacePath,
-          currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : undefined,
-        );
-        tabStoreApi.getState().openSettingsTab();
-        return;
-      }
-      if (isAutomationsNavEntry(currentEntry)) {
-        activateTabByPath(
-          currentEntry.workspacePath,
-          currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : undefined,
-        );
-        onNavigateToAutomations?.({
-          workspacePath: currentEntry.workspacePath,
-          ...(currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : {}),
-          ...(currentEntry.automationId ? { automationId: currentEntry.automationId } : {}),
-          ...(currentEntry.automationTab ? { automationTab: currentEntry.automationTab } : {}),
-        });
-        return;
-      }
-      if (isPluginStoreNavEntry(currentEntry)) {
-        activateTabByPath(
-          currentEntry.workspacePath,
-          currentEntry.workspaceIdentity
-            ? { workspaceIdentity: currentEntry.workspaceIdentity }
-            : undefined,
-        );
-        onNavigateToPluginStore?.(currentEntry);
-        return;
-      }
-      const navWorkspaceState = useQuinSessionStore
-        .getState()
-        .getWorkspaceState(currentEntry.workspacePath, currentEntry.workspaceIdentity);
-      const exists = taskNavigationTargetExists({
-        entry: currentEntry,
-        visibleTasks: getVisibleTaskMetas(navWorkspaceState),
-        taskMetaByEntityKey,
-      });
-      if (exists) {
-        handleSelectTask(
-          currentEntry.workspacePath,
-          currentEntry.taskId,
-          currentEntry.workspaceIdentity,
-        );
-        return;
-      }
-
-      removeTaskFromNavHistory(currentEntry.taskId);
-      entry = taskNavGoForward();
-    }
-
-    toast(intl.formatMessage({ id: "taskNav.noMoreForward" }));
-  }, [
-    activateTabByPath,
-    closeSettingsIfActive,
-    handleSelectTask,
-    intl,
-    onNavigateToAutomations,
-    onNavigateToLibrary,
-    onNavigateToPluginStore,
-    onNavigateToWorkspaceHome,
-    removeTaskFromNavHistory,
-    taskNavGoForward,
-    tabStoreApi,
-    workspaceAbsPath,
-  ]);
+    void navigateHistory("forward");
+  }, [navigateHistory]);
 
   const canGoBack = navCanGoBack(taskNavHistory);
   const canGoForward = navCanGoForward(taskNavHistory);

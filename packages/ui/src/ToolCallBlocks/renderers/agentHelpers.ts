@@ -193,11 +193,11 @@ export function readBackgroundAgentInfo(toolCall: AgentToolCall) {
   const raw = isPlainRecord(toolCall.raw) ? toolCall.raw : null;
   const meta = raw && isPlainRecord(raw._meta) ? raw._meta : null;
   const quin = meta && isPlainRecord(meta.quin) ? meta.quin : null;
-  const quinBackgroundAgent =
+  const zcodeBackgroundAgent =
     quin && isPlainRecord(quin.backgroundAgent) ? quin.backgroundAgent : null;
   const taskNotification =
     quin && isPlainRecord(quin.taskNotification) ? quin.taskNotification : null;
-  const backgroundAgent = quinBackgroundAgent;
+  const backgroundAgent = zcodeBackgroundAgent;
   const input = isPlainRecord(toolCall.input) ? toolCall.input : null;
   const outputText = readTextFromUnknown(toolCall.output);
   const outputFile =

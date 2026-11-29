@@ -34,12 +34,9 @@ function mapRuntimeStatusToUi(snapshot: QuinMcpServerStatusSnapshot): MappedMcpS
     case "disabled":
       return { status: "unknown", error: snapshot.error };
     case "untrusted":
-      return {
-        status: "unknown",
-        error: snapshot.error ?? "Project MCP server requires explicit connection before use.",
-        failureKind: snapshot.failureKind ?? "status_unavailable",
-        serverRequestId: snapshot.serverRequestId,
-      };
+      // 未授权是明确状态，不能降成「未知」：降级后既没有授权入口，用户还会被
+      // 引导去排查连接问题，而真实原因是没有批准这条工作区声明。
+      return { status: "untrusted" };
   }
 }
 
@@ -75,6 +72,9 @@ export function mergeMcpServerStatusSnapshots(
       failureKind: mapped.failureKind,
       serverRequestId: mapped.serverRequestId,
       toolCount: snapshot.toolCount,
+      // 工作区行带上审核视图：设置页据此渲染「待信任 / 已信任」与信任按钮，
+      // 并把 declarationDigest 原样回传（摘要变了服务端会拒绝）。
+      workspaceTrust: server.scope === "workspace" ? snapshot.workspaceTrust : undefined,
       changed: false,
       lastConnected:
         mapped.status === "connected" ? new Date(snapshot.updatedAt) : server.lastConnected,

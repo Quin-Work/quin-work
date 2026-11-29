@@ -8,7 +8,7 @@ import type {
 } from "react";
 import type { GroupImperativeHandle, Layout, PanelImperativeHandle } from "react-resizable-panels";
 import { GripHorizontal, LoaderIcon } from "lucide-react";
-import { TID_APP_HEADER } from "@quin/shared";
+import { TID_APP_HEADER, type ManagedWorktreeCreationSettlement } from "@quin/shared";
 // 保活：workspace tab 真正关闭时，按 workspaceKey 回收 side pane terminal 的常驻 PTY/xterm。
 // 对称下侧 Terminal.tsx 的 openWorkspaceKeys 回收。
 import { sidePaneTerminalSessionRegistry } from "@/terminal/sidePaneTerminalSessionRegistry.js";
@@ -44,6 +44,8 @@ import {
 import { usePaneSessionPersistence } from "@/v4/usePaneSessionPersistence.js";
 import { requestV4ComposerDraftWorkspaceTransfer } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
 import { ChatEmptyWorkspacePreviewMenu } from "@/ChatEmptyState.js";
+import { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
+import { useOptionalProjectSelectionDirectory } from "@/project-sidebar/projectDirectoryContext.js";
 
 import { DesktopWindowFrame } from "@/DesktopWindowFrame.js";
 import { WorkspaceTitleBar } from "@/app-shell/WorkspaceTitleBar.js";
@@ -52,6 +54,17 @@ import { usePlatform } from "@/hooks/usePlatform.js";
 import { WorkspacePluginPreview } from "@/WorkspacePluginPreview.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { GitBranchSwitcher } from "@/GitBranchSwitcher.js";
+import { resolveGitBranchTriggerLabel } from "@/git-branch-switcher/display.js";
+import {
+  ManagedWorktreeCreationView,
+  useManagedWorktreeCreations,
+  useManagedWorktreeSettlements,
+  resolveTaskWorktreeReadOnly,
+  useTaskWorktreePlacement,
+  useWorktreeSupport,
+  WorktreeBranchPicker,
+  WorktreeToggle,
+} from "@/managed-worktrees/index.js";
 import { ScopedErrorBoundary } from "@/ErrorBoundary.js";
 
 import {
@@ -65,7 +78,6 @@ import type {
 } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
 import { AutomationsMainBreadcrumbFrame } from "@/settings/AutomationsMainBreadcrumbFrame.js";
 import { PluginStorePage } from "@/settings/PluginStorePage.js";
-import { ProjectSidebarMount } from "@/project-sidebar/ProjectSidebarMount.js";
 import { TaskFindDialog } from "@/quickpick/TaskFindDialog.js";
 import { WebRemoteControlMobileShell } from "@/WebRemoteControlMobileShell.js";
 import { resolveTopOverlayLeadingPaddingClass, WorkspaceHeader } from "@/WorkspaceHeader.js";
@@ -146,6 +158,7 @@ import {
 import type { WorkspaceShellLayoutProps } from "@/app-shell/types.js";
 import { useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
+import type { QuinSessionStoreState } from "@/store/quinSessionStoreTypes.js";
 import type { DraftPluginUiOpenRequest } from "@/plugin-ui/index.js";
 import { usePaneLayoutStore } from "@/v4/paneLayoutStore.js";
 import type { ComposerMentionPrefill } from "@/store/quinSessionStoreTypes.js";
@@ -194,6 +207,20 @@ type WorkspaceSidebarResizeSession = {
   startWidthPx: number;
   startX: number;
 };
+
+// 头部 JSX 的内联回调共享 Shell render 环境；在独立作用域创建操作，只保留原 store action
+// 与工作区身份，不改变工作树选择语义。
+function createDraftWorktreeCallbacks(
+  setDraftWorktree: QuinSessionStoreState["setDraftWorktree"],
+  workspacePath: string,
+  workspaceIdentity: string | undefined,
+) {
+  return {
+    onSelect: (ref: string | null) => setDraftWorktree(workspacePath, { ref }, workspaceIdentity),
+    onCheckedChange: (checked: boolean) =>
+      setDraftWorktree(workspacePath, checked ? { ref: null } : null, workspaceIdentity),
+  };
+}
 
 function clampWorkspaceSidebarWidth(
   widthPx: number,
@@ -680,8 +707,23 @@ export const WorkspaceShellLayout = memo(
     });
     const mobileSidePanePanelRef = useRef<PanelImperativeHandle | null>(null);
     const mobileSidePanePanelElementRef = useRef<HTMLDivElement | null>(null);
+    // 活动会话的执行目录：worktree 任务不是 workspace 目录（docs/git/worktree.md §3.7）。
+    // 缺 meta 时退回 workspace，与既有一致。
+    const activeTaskPlacement = useTaskWorktreePlacement({
+      workspacePath: workspaceAbsPath,
+      workspaceIdentity,
+      remoteSessionId: workspaceRemoteSessionId,
+      sessionId: activeTaskId,
+    });
+    // worktree 被删后这条任务只剩历史：与 workspace 目录失效同等处理（docs/git/worktree.md §3.12）。
+    // 只在确实属于 worktree 且判定为不可用时生效，普通任务不受影响。
+    const effectiveReadOnlyReason =
+      workspaceReadOnlyReason ??
+      (resolveTaskWorktreeReadOnly(activeTaskPlacement)
+        ? intl.formatMessage({ id: "workspaceSidebar.unavailableWorktree" })
+        : undefined);
     const workspaceSessionActionDisabled =
-      Boolean(workspaceReadOnlyReason) ||
+      Boolean(effectiveReadOnlyReason) ||
       reloadSessionDisabled ||
       reloadSessionPending;
     const simplifyHeaderForNarrowRemote =
@@ -1486,6 +1528,55 @@ export const WorkspaceShellLayout = memo(
     const showChatMainView = useCallback(() => {
       onWorkspaceMainViewChange("chat");
     }, [onWorkspaceMainViewChange]);
+    // nav.primary 插槽的 Shell 入口（docs/plugins/extension-host.md §16.4）：根草稿与回到对话都归 Shell。
+    // 用 useMemo 保持引用稳定，避免穿透侧栏的 memo。
+    const navPrimarySlot = useMemo(
+      () => ({
+        sessionId: activeTaskId,
+        onOpenDraftUi: handlePluginUiOpenRequest,
+        onShowChat: showChatMainView,
+      }),
+      [activeTaskId, handlePluginUiOpenRequest, showChatMainView],
+    );
+    // 项目侧栏的远端能力包：只搬 Root 已有事实（连接三件套、在途重连、诊断错误、远控任务入口），
+    // 侧栏据此做任务导航门禁、文件树目标解析与行内连接详情。
+    // 引用必须稳定——每次渲染换新对象会让所有项目行穿透 memo。
+    // `fileTreeOpenRequest` 暂不注入：那一路请求的 owner 仍是 `WorkspaceSidebar`（它无条件消费），
+    // 两边同时接收会对同一次请求开两次文件树；需要拆分请求通道后才能接。
+    // 项目侧栏（左侧任务列表）的开关在 `WorkspaceSidebar` 内部判定：
+    // 关闭时退回旧任务区，开启时任务区就是上游项目侧栏。这里只准备能力包。
+    const projectSidebarHost = useMemo(
+      () => ({
+        workspacePath: workspaceAbsPath,
+        workspaceIdentity,
+        workspaceRemoteSessionId,
+        onOpenFileManager: handleOpenWorkspaceFileTree,
+        webRemoteControlWorkspaceSwitcher,
+        onConnectRemote,
+        onSelectRemoteProject,
+        onCancelRemoteProject,
+        onReconnectRemoteWorkspace,
+        reconnectingRemoteWorkspaceKeys,
+        remoteWorkspaceErrorByWorkspaceKey,
+        onWebRemoteTaskOpen: handleWebRemoteTaskOpen,
+        onWebRemoteTaskSwitchingChange: handleWebRemoteTaskSwitchingChange,
+      }),
+      [
+        handleOpenWorkspaceFileTree,
+        handleWebRemoteTaskOpen,
+        handleWebRemoteTaskSwitchingChange,
+        onCancelRemoteProject,
+        onConnectRemote,
+        onReconnectRemoteWorkspace,
+        onSelectRemoteProject,
+        reconnectingRemoteWorkspaceKeys,
+        remoteWorkspaceErrorByWorkspaceKey,
+        webRemoteControlWorkspaceSwitcher,
+        workspaceAbsPath,
+        workspaceIdentity,
+        workspaceRemoteSessionId,
+      ],
+    );
     const primaryNavigationBack =
       workspaceMainView === "plugin-store"
         ? handleManageInstalledPlugins
@@ -1510,13 +1601,13 @@ export const WorkspaceShellLayout = memo(
         // 活动 workspace 的只读性不适用，真正的守卫是 root 动作对 target 的 isWorkspaceReadOnly。
         const hasTargetWorkspace =
           typeof request === "object" && request !== null && Boolean(request.targetWorkspace);
-        if (!hasTargetWorkspace && workspaceReadOnlyReason) {
+        if (!hasTargetWorkspace && effectiveReadOnlyReason) {
           return;
         }
         showChatMainView();
         onCreateTask(request);
       },
-      [onCreateTask, showChatMainView, workspaceReadOnlyReason],
+      [onCreateTask, showChatMainView, effectiveReadOnlyReason],
     );
 
     const platform = usePlatform();
@@ -1575,13 +1666,13 @@ export const WorkspaceShellLayout = memo(
       ) => {
         // 带 target 时跳过活动 workspace 只读检查，交由 handleCreateTaskInChat / root 动作在
         // target 上校验（docs/dynamic-workflow/launch.md「The detail page」）；无 target 时形状不变。
-        if (!targetWorkspace && workspaceReadOnlyReason) return;
+        if (!targetWorkspace && effectiveReadOnlyReason) return;
         handleCreateTaskInChat({
           initialPrompt: prompt,
           ...(targetWorkspace ? { targetWorkspace } : {}),
         });
       },
-      [handleCreateTaskInChat, workspaceReadOnlyReason],
+      [handleCreateTaskInChat, effectiveReadOnlyReason],
     );
     // 工作流「运行」现由中枢直接启动（docs/dynamic-workflow/launch.md）：GUI 建空会话 +
     // 发 startSavedWorkflow 命令，不再合成对话文案。本层只在 accepted 后把会话切到前台。
@@ -1923,56 +2014,187 @@ export const WorkspaceShellLayout = memo(
       },
       [handleSelectTask, workspaceAbsPath, workspaceIdentity],
     );
+    // 受管 worktree 的 composer 入口（docs/git/worktree.md §3.1）：只对本地桌面的 Git 项目草稿开放。
+    const draftProjectId = useQuinSessionStore(
+      (state) => state.getWorkspaceState(workspaceAbsPath, workspaceIdentity).draftProjectId ?? null,
+    );
+    const worktreeEligible =
+      activeWorkspacePurpose === "project" &&
+      !isOfficeMode &&
+      !isWebRemoteControlShell &&
+      !workspaceIdentity &&
+      !workspaceRemoteSessionId &&
+      gitState.summary.isRepository &&
+      Boolean(draftProjectId);
+    const worktreeSupport = useWorktreeSupport(workspaceAbsPath, workspaceIdentity, worktreeEligible);
+    const draftWorktree = useQuinSessionStore(
+      (state) => state.getWorkspaceState(workspaceAbsPath, workspaceIdentity).draftWorktree ?? null,
+    );
+    const setDraftWorktree = useQuinSessionStore((state) => state.setDraftWorktree);
+    const draftWorktreeCallbacks = useMemo(
+      () => createDraftWorktreeCallbacks(setDraftWorktree, workspaceAbsPath, workspaceIdentity),
+      [setDraftWorktree, workspaceAbsPath, workspaceIdentity],
+    );
+    const viewWorktreeCreation = useQuinSessionStore((state) => state.viewWorktreeCreation);
+    const viewedCreationId = useQuinSessionStore(
+      (state) =>
+        state.getWorkspaceState(workspaceAbsPath, workspaceIdentity).draftWorktreeCreationId ?? null,
+    );
+    const worktreeCreations = useManagedWorktreeCreations();
+    // 结束事件先于记录列表推送到达（§3.3），此时列表里仍有这条记录；用 ref 在回调中读最新列表。
+    const worktreeCreationsRef = useRef(worktreeCreations);
+    worktreeCreationsRef.current = worktreeCreations;
+    const beginWorktreeHandoff = useQuinSessionStore((state) => state.beginWorktreeHandoff);
+    const worktreeHandoff = useQuinSessionStore(
+      (state) =>
+        state.getWorkspaceState(workspaceAbsPath, workspaceIdentity).worktreeHandoff ?? null,
+    );
+    const viewedCreation =
+      activeTaskId === null && viewedCreationId
+        ? (worktreeCreations.find((creation) => creation.id === viewedCreationId) ?? null)
+        : null;
+    // 会话首个快照到达前，创建视图盖在已挂载的会话上（§3.3）。
+    const handoffCreation =
+      worktreeHandoff && worktreeHandoff.sessionId === activeTaskId
+        ? worktreeHandoff.creation
+        : null;
+    // 创建结束：会话已启动则打开它；放弃则把首条消息放回输入框（§3.5）。只处理当前展示的记录。
+    const handleWorktreeSettlement = useCallback(
+      (settlement: ManagedWorktreeCreationSettlement) => {
+        const state = useQuinSessionStore
+          .getState()
+          .getWorkspaceState(settlement.workspacePath, workspaceIdentity);
+        if (state.draftWorktreeCreationId !== settlement.creationId) return;
+        const creation = worktreeCreationsRef.current.find(
+          (entry) => entry.id === settlement.creationId,
+        );
+        // 不能直接卸载创建视图：会话首个快照要几百毫秒后才到，中间主区会空白。
+        // 保留最后一份记录盖在会话上，直到时间线出现内容（§3.3）。
+        if (settlement.outcome === "session-started" && creation)
+          beginWorktreeHandoff(
+            settlement.workspacePath,
+            { sessionId: settlement.sessionId, creation },
+            workspaceIdentity,
+          );
+        viewWorktreeCreation(settlement.workspacePath, null, workspaceIdentity);
+        if (settlement.outcome === "session-started") {
+          handleSelectTask(settlement.workspacePath, settlement.sessionId, workspaceIdentity);
+          return;
+        }
+        // 放弃 / 不使用 worktree：首条消息放回输入框，用户不必重打。
+        if (settlement.promptText)
+          useQuinSessionStore
+            .getState()
+            .requestComposerTextInsert(
+              settlement.workspacePath,
+              settlement.promptText,
+              workspaceIdentity,
+            );
+      },
+      [beginWorktreeHandoff, handleSelectTask, viewWorktreeCreation, workspaceIdentity],
+    );
+    useManagedWorktreeSettlements(handleWorktreeSettlement);
     // 草稿态 composer contextHeader（m5-composer-parity §5.2）：workspace 切换菜单 +
     // Git 分支切换器，与旧 ChatView 空态 contextHeaderContent 同构。壳级能力
     // （workspaceTabs / 远程连接回调）在此闭合，pane 只收 ReactNode。
     // onSelectWorkspace 语义与旧版一致：切到目标 workspace 的新草稿。
+    // 项目 chip 之后的同级胶囊（插件预览 / worktree 分支 / Git 分支）：
+    // 有项目目录 owner 时作为 ProjectComposerMenu 的 children 夹在 chip 与「编辑项目」之间，
+    // 没有 owner 时按原样与旧菜单并列。
+    const composerHeaderPill =
+      isOfficeMode && !isWebRemoteControlShell ? (
+        <WorkspacePluginPreview
+          onOpen={handleOpenPluginStore}
+          onSelectPlugin={handleSelectComposerPlugin}
+          workspacePath={workspaceAbsPath}
+          workspaceIdentity={workspaceIdentity}
+          remoteSessionId={workspaceRemoteSessionId ?? undefined}
+        />
+      ) : !isOfficeMode && activeWorkspacePurpose === "project" && draftWorktree && draftProjectId ? (
+        // worktree 模式：分支只决定新 worktree 的起点，不切换主目录（§3.2）。
+        <WorktreeBranchPicker
+          projectId={draftProjectId}
+          selectedRef={draftWorktree.ref}
+          // 与 GitBranchSwitcher 使用同一份分支标签解析：游离 HEAD 时两边不能一个显示
+          // "HEAD"、一个显示"游离 HEAD"，否则勾选 worktree 时胶囊文字与宽度会跳变。
+          currentBranchLabel={resolveGitBranchTriggerLabel({
+            headRefType: gitState.summary.headRefType,
+            currentBranchName: gitState.summary.branchName ?? null,
+            detachedLabel: intl.formatMessage({ id: "git.head.detached" }),
+            fallbackLabel: intl.formatMessage({ id: "git.branchSwitcher.label" }),
+          })}
+          onSelect={draftWorktreeCallbacks.onSelect}
+          // 两个分支胶囊使用同一外层间距，勾选 worktree 时 composer 头部高度不变。
+          className="px-0 pt-0"
+        />
+      ) : !isOfficeMode && activeWorkspacePurpose === "project" ? (
+        <GitBranchSwitcher
+          workspacePath={workspaceAbsPath}
+          gitSummary={gitState.summary}
+          dirtyFileCount={gitDirtyFileCount}
+          onRefreshGit={handleRefreshGit}
+          compactForRemoteControl={isWebRemoteControlShell}
+          className="px-0 pt-0"
+          popoverClassName="w-72"
+          branchListClassName="max-h-48"
+          // Bugfix（旧注释保真）：输入框区域在底部，Radix 碰撞避让会把分支菜单翻到下方。
+          // 这里锁定上方弹出，避免菜单遮挡输入区并保持操作方向稳定。
+          avoidPopoverCollisions={false}
+        />
+      ) : null;
+    const composerDirectory = useOptionalProjectSelectionDirectory();
     const draftComposerHeader = useMemo(
       () => (
         <>
-          <ChatEmptyWorkspacePreviewMenu
-            workspacePath={workspaceAbsPath}
-            workspaceIdentity={workspaceIdentity}
-            isWindowsDesktop={isWindowsDesktop}
-            compactForRemoteControl={isWebRemoteControlShell}
-            workspaceTabs={workspaceTabs}
-            onSelectWorkspace={(workspaceTab) =>
-              handleStartDraftInWorkspaceInChat(
-                workspaceTab.workspacePath,
-                workspaceTab.workspaceIdentity,
-                workspaceTab.workspacePurpose,
-              )
-            }
-            onSelectConversationWorkspace={handleSelectConversationWorkspace}
-            onOpenFolder={onOpenFolderFromWorkspaceMenu}
-            allowOpenWorkspace={allowOpenWorkspace}
-            allowRemoteWorkspace={allowRemoteWorkspace}
-            remoteWorkspaceSessions={remoteWorkspaceSessions}
-            onConnectRemote={onConnectRemote}
-            onSelectRemoteProject={onSelectRemoteProject}
-            onCancelRemoteProject={onCancelRemoteProject}
-          />
-          {isOfficeMode && !isWebRemoteControlShell ? (
-            <WorkspacePluginPreview
-              onOpen={handleOpenPluginStore}
-              onSelectPlugin={handleSelectComposerPlugin}
+          {/* 草稿态的工作区胶囊：有窗口级项目目录 owner 时用上游的项目选择菜单
+              （项目列表/新建/在项目外工作/编辑当前项目），没有 owner（裸渲染、单测）时
+              退回原有的工作区菜单，避免 provider 缺失直接抛错。 */}
+          {composerDirectory ? (
+            <ProjectComposerMenu
               workspacePath={workspaceAbsPath}
               workspaceIdentity={workspaceIdentity}
-              remoteSessionId={workspaceRemoteSessionId ?? undefined}
-            />
-          ) : !isOfficeMode && activeWorkspacePurpose === "project" ? (
-            <GitBranchSwitcher
-              workspacePath={workspaceAbsPath}
-              gitSummary={gitState.summary}
-              dirtyFileCount={gitDirtyFileCount}
-              onRefreshGit={handleRefreshGit}
               compactForRemoteControl={isWebRemoteControlShell}
-              className="px-0 pt-0"
-              popoverClassName="w-72"
-              branchListClassName="max-h-48"
-              // Bugfix（旧注释保真）：输入框区域在底部，Radix 碰撞避让会把分支菜单翻到下方。
-              // 这里锁定上方弹出，避免菜单遮挡输入区并保持操作方向稳定。
-              avoidPopoverCollisions={false}
+              allowConversationWorkspaceSelection={allowOpenWorkspace}
+              onCreateTask={handleCreateTaskInChat}
+              onSelectConversationWorkspace={handleSelectConversationWorkspace}
+              allowRemoteWorkspace={allowRemoteWorkspace}
+              onOpenRemoteWorkspace={onOpenRemoteWorkspace}
+              showEditProject
+            >
+              {composerHeaderPill}
+            </ProjectComposerMenu>
+          ) : (
+            <ChatEmptyWorkspacePreviewMenu
+              workspacePath={workspaceAbsPath}
+              workspaceIdentity={workspaceIdentity}
+              isWindowsDesktop={isWindowsDesktop}
+              compactForRemoteControl={isWebRemoteControlShell}
+              workspaceTabs={workspaceTabs}
+              onSelectWorkspace={(workspaceTab) =>
+                handleStartDraftInWorkspaceInChat(
+                  workspaceTab.workspacePath,
+                  workspaceTab.workspaceIdentity,
+                  workspaceTab.workspacePurpose,
+                )
+              }
+              onSelectConversationWorkspace={handleSelectConversationWorkspace}
+              onOpenFolder={onOpenFolderFromWorkspaceMenu}
+              allowOpenWorkspace={allowOpenWorkspace}
+              allowRemoteWorkspace={allowRemoteWorkspace}
+              remoteWorkspaceSessions={remoteWorkspaceSessions}
+              onConnectRemote={onConnectRemote}
+              onSelectRemoteProject={onSelectRemoteProject}
+              onCancelRemoteProject={onCancelRemoteProject}
+            />
+          )}
+          {composerDirectory ? null : composerHeaderPill}
+          {/* worktree 复选框固定贴在头部最右端（§3.2）：渲染在项目菜单之后，ml-auto 吃掉剩余空间。 */}
+          {worktreeEligible && worktreeSupport.visible ? (
+            <WorktreeToggle
+              className="ml-auto"
+              checked={Boolean(draftWorktree)}
+              disabled={!worktreeSupport.available}
+              onCheckedChange={draftWorktreeCallbacks.onCheckedChange}
             />
           ) : null}
         </>
@@ -1985,6 +2207,9 @@ export const WorkspaceShellLayout = memo(
         allowOpenWorkspace,
         allowRemoteWorkspace,
         activeWorkspacePurpose,
+        draftProjectId,
+        draftWorktree,
+        draftWorktreeCallbacks,
         gitDirtyFileCount,
         gitState.summary,
         handleRefreshGit,
@@ -1998,8 +2223,14 @@ export const WorkspaceShellLayout = memo(
         onSelectRemoteProject,
         remoteWorkspaceSessions,
         workspaceAbsPath,
+        composerDirectory,
+        composerHeaderPill,
+        handleCreateTaskInChat,
+        onOpenRemoteWorkspace,
         workspaceIdentity,
         workspaceTabs,
+        worktreeEligible,
+        worktreeSupport,
       ],
     );
     const handleV4SessionDeleted = useCallback(() => {
@@ -2024,7 +2255,7 @@ export const WorkspaceShellLayout = memo(
     ]);
     const handleOpenMarkdownFileLink = useCallback(
       async (target: WorkspacePathOpenRequest) => {
-        if (workspaceReadOnlyReason && target.serviceScope !== "base-local") {
+        if (effectiveReadOnlyReason && target.serviceScope !== "base-local") {
           return;
         }
         try {
@@ -2133,7 +2364,7 @@ export const WorkspaceShellLayout = memo(
         isWebRemoteControlShell,
         openFileTreeRequest,
         services.fileService,
-        workspaceReadOnlyReason,
+        effectiveReadOnlyReason,
       ],
     );
     useEffect(
@@ -2145,7 +2376,7 @@ export const WorkspaceShellLayout = memo(
     );
     const handleRevealGitFileInTree = useCallback(
       (path: string) => {
-        if (workspaceReadOnlyReason) {
+        if (effectiveReadOnlyReason) {
           return;
         }
         openFileTreeRequest({
@@ -2164,7 +2395,7 @@ export const WorkspaceShellLayout = memo(
         workspaceAbsPath,
         workspaceIdentity,
         workspaceRemoteSessionId,
-        workspaceReadOnlyReason,
+        effectiveReadOnlyReason,
       ],
     );
     const activeSelectionSideChatSessionId = activeTaskId
@@ -2232,6 +2463,8 @@ export const WorkspaceShellLayout = memo(
         isBrowserOpen={isBrowserOpen}
         supportsEmbeddedBrowser={supportsEmbeddedBrowser}
         workspaceAbsPath={workspaceAbsPath}
+        // worktree 任务的 Git 面板/文件树按 cwd 工作（docs/git/worktree.md §3.7）。
+        taskCwd={activeTaskPlacement.cwd}
         workspaceIdentity={workspaceIdentity}
         workspaceRemoteSessionId={workspaceRemoteSessionId}
         activeTaskId={activeTaskId}
@@ -2370,7 +2603,7 @@ export const WorkspaceShellLayout = memo(
                         ? draftHeaderDropTargetController
                         : undefined
                     }
-                    readOnlyReason={workspaceReadOnlyReason}
+                    readOnlyReason={effectiveReadOnlyReason}
                     workspaceAbsPath={workspaceAbsPath}
                     remoteSessionId={workspaceRemoteSessionId}
                     workspaceIdentity={workspaceIdentity}
@@ -2526,7 +2759,7 @@ export const WorkspaceShellLayout = memo(
                     {/* Bug 根因：计划详情功能只给桌面 V4WorkspaceChatArea 接了回调，手机卡片因此
                       显示按钮却无法打开抽屉；两端必须复用同一个 renderer Side Pane 入口。 */}
                     <V4ChatPane
-                      readOnly={Boolean(workspaceReadOnlyReason)}
+                      readOnly={Boolean(effectiveReadOnlyReason)}
                       workspacePath={workspaceAbsPath}
                       workspaceIdentity={workspaceIdentity}
                       compactForRemoteControl={isWebRemoteControlShell}
@@ -2700,13 +2933,10 @@ export const WorkspaceShellLayout = memo(
                   onOpenSession={handleOpenSessionInSplitPane}
                 >
                   <WorkflowRunOpenProvider onOpenRun={handleOpenSidebarWorkflowRun}>
-                  {/* 项目侧栏开关默认关闭：未开启时返回 null，现有侧栏的布局与行为零变化。 */}
-                  <ProjectSidebarMount
-                    onSelectTask={handleSelectTaskInChat}
-                    onCreateTask={handleCreateTaskInChat}
-                    onOpenCommandCenter={handleOpenCommandCenter}
-                  />
+                  {/* 左侧栏只有一个 owner：WorkspaceSidebar 承载顶部入口，任务列表本体是上游项目侧栏。
+                      项目侧栏不再单独挂载，避免同一栏出现两份任务列表。 */}
                   <WorkspaceSidebar
+                    projectSidebarHost={projectSidebarHost}
                     workspacePath={workspaceAbsPath}
                     workspaceRemoteSessionId={workspaceRemoteSessionId}
                     activePreviewPath={activePreviewPath}
@@ -2768,6 +2998,7 @@ export const WorkspaceShellLayout = memo(
                     automationsActive={workspaceMainView === "automations"}
                     onOpenPluginStore={handleOpenPluginStore}
                     pluginStoreActive={workspaceMainView === "plugin-store"}
+                    navPrimarySlot={navPrimarySlot}
                     onOpenLibrary={handleOpenLibrary}
                     libraryActive={workspaceMainView === "library"}
                     onFileTreeOpenChange={setIsSidebarFileTreeOpen}
@@ -2915,7 +3146,7 @@ export const WorkspaceShellLayout = memo(
                               ? draftHeaderDropTargetController
                               : undefined
                           }
-                          readOnlyReason={workspaceReadOnlyReason}
+                          readOnlyReason={effectiveReadOnlyReason}
                           workspaceAbsPath={workspaceAbsPath}
                           remoteSessionId={workspaceRemoteSessionId}
                           workspaceIdentity={workspaceIdentity}
@@ -3116,8 +3347,16 @@ export const WorkspaceShellLayout = memo(
                                   永远停在 draft。v4 语义下 sessionId ≡ taskId，meta 只服务 Header 显示。
                                   M5⑤：桌面主区升级为分屏宿主（Layout/Focus 两层）；primary pane
                                   绑定语义与 testid 契约（paneId=workspace-main）不变。 */}
+                               {handoffCreation ? (
+                                 <div className="absolute inset-0 z-10 flex flex-col bg-background">
+                                   <ManagedWorktreeCreationView creation={handoffCreation} />
+                                 </div>
+                               ) : null}
+                               {viewedCreation ? (
+                                 <ManagedWorktreeCreationView creation={viewedCreation} />
+                               ) : (
                                <V4WorkspaceChatArea
-                                  readOnly={Boolean(workspaceReadOnlyReason)}
+                                  readOnly={Boolean(effectiveReadOnlyReason)}
                                   foregroundEnabled={isWorkspaceVisible}
                                   workspacePath={workspaceAbsPath}
                                   workspaceIdentity={workspaceIdentity}
@@ -3201,6 +3440,7 @@ export const WorkspaceShellLayout = memo(
                                     onSearchResultHighlightDone
                                   }
                                 />
+                               )}
                               </ScopedErrorBoundary>
                             </main>
 

@@ -145,12 +145,13 @@ export function useSettings() {
   useEffect(() => {
     // 应用授权表由**宿主**写入（确认框里点"始终允许"）：广播到了就重读设置。
     // 少了这一条，用户刚点完允许，设置页还拿着旧快照说"还没有允许过任何应用"。
-    const subscription = broadcastService.onMessage((message) => {
+    // 广播服务在独立的展示宿主（分享页 / 视觉评审 fixture）里可能缺席，缺了只是不刷新。
+    const subscription = broadcastService?.onMessage?.((message) => {
       if (message.channel !== CUA_APP_GRANTS_CHANGED_CHANNEL) return;
       void refresh();
     });
     return () => {
-      subscription.dispose();
+      subscription?.dispose();
     };
   }, [broadcastService, refresh]);
 
@@ -161,7 +162,8 @@ export function useSettings() {
       await refresh();
       if (
         typeof patch.askUserQuestionAutoResolutionEnabled === "boolean" ||
-        typeof patch.modelIoFullRetentionEnabled === "boolean"
+        typeof patch.modelIoFullRetentionEnabled === "boolean" ||
+        typeof patch.pluginAutoRecommendationEnabled === "boolean"
       ) {
         const preferences = {
           askUserQuestionAutoResolutionEnabled:
@@ -170,6 +172,9 @@ export function useSettings() {
           modelIoFullRetentionEnabled:
             patch.modelIoFullRetentionEnabled ??
             settingsStore.snapshot.settings?.modelIoFullRetentionEnabled === true,
+          pluginAutoRecommendationEnabled:
+            patch.pluginAutoRecommendationEnabled ??
+            settingsStore.snapshot.settings?.pluginAutoRecommendationEnabled === true,
         };
         const syncResults = await Promise.allSettled([
           quinAgentService.syncAppRuntimePreferences(preferences),

@@ -71,8 +71,6 @@ function describeDiscoveryError(error: unknown): Record<string, unknown> {
   };
 }
 
-const CODING_PLAN_ZAI_PAYPAL_RELAY_HOSTS = new Set(["api.z.ai", "api.z.ai"]);
-
 function isPaypalHostname(hostname: string): boolean {
   return hostname === "paypal.com" || hostname.endsWith(".paypal.com");
 }
@@ -176,7 +174,7 @@ export function registerRemoteIpcHandlers(options: {
     sessionId: string,
     context: { workspacePath: string; workspaceIdentity?: string },
     expectedWebContentsId?: number,
-  ) => Promise<void>;
+  ) => Promise<{ workspacePath?: string; workspaceIdentity?: string } | undefined>;
   confirmRendererAttachmentReady: (
     webContentsId: number,
     payload: { sessionId: string; attachmentId: string },
@@ -397,7 +395,8 @@ export function registerRemoteIpcHandlers(options: {
       if (!remoteSessionId || !workspacePath.trim()) {
         throw new Error("远程 workspace context 缺少 sessionId 或 workspacePath");
       }
-      await options.bindRemoteWorkspaceSessionContext(
+      // 把 Host 回执的权威作用域交回 Renderer：重连时 tab 必须用这份 path/identity 落库。
+      return await options.bindRemoteWorkspaceSessionContext(
         remoteSessionId,
         {
           workspacePath,

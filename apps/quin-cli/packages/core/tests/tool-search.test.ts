@@ -28,10 +28,14 @@ const catalog: ToolSearchCandidate[] = [
   { name: "mcp__comms__send", deferred: true, description: "Send to slack" },
 ];
 
-function testModel(propertyOverrides: { supportsToolCall?: boolean } = {}): Model {
+function testModel(
+  propertyOverrides: { supportsToolCall?: boolean } = {},
+  requestCapabilities?: Model["requestCapabilities"],
+): Model {
   return createTestRuntimeModel({
     generateText: async () => ({ finishReason: "stop", text: "" }),
     propertyOverrides,
+    ...(requestCapabilities === undefined ? {} : { requestCapabilities }),
   });
 }
 
@@ -59,8 +63,8 @@ describe("ToolSearch 检索", () => {
   });
 });
 
-describe("ToolSearch 模式解析（Quin 只有 off/local）", () => {
-  it("off 恒为 off，auto/local 在支持工具调用时解析为 local", () => {
+describe("ToolSearch 模式解析（协议声明决定 off/local/native）", () => {
+  it("off 恒为 off，未声明能力时 auto/local 落到 local", () => {
     const model = testModel();
     expect(resolveToolSearchMode(model, "off")).toBe("off");
     expect(resolveToolSearchMode(model, "auto")).toBe("local");
@@ -68,8 +72,50 @@ describe("ToolSearch 模式解析（Quin 只有 off/local）", () => {
     expect(resolveToolSearchMode(model)).toBe("off");
   });
 
-  it("native 明确拒绝，绝不静默走 native", () => {
-    expect(() => resolveToolSearchMode(testModel(), "native")).toThrow(/not available in Quin/);
+  it("native 只校验协议：未声明或不支持时报协议错误，支持即放行", () => {
+    // 未声明能力（旧 Model 实现）与 OpenAI 系协议：按上游口径报协议不符。
+    expect(() => resolveToolSearchMode(testModel(), "native")).toThrow(
+      /requires an Anthropic Messages provider/,
+    );
+    expect(
+      () =>
+        resolveToolSearchMode(
+          testModel({}, { toolSearch: { protocolSupported: false, defaultEnabled: false } }),
+          "native",
+        ),
+    ).toThrow(/requires an Anthropic Messages provider/);
+    // 协议支持即进入 native：deferLoading 注入与 provider 侧执行已接线。
+    expect(
+      resolveToolSearchMode(
+        testModel({}, { toolSearch: { protocolSupported: true, defaultEnabled: false } }),
+        "native",
+      ),
+    ).toBe("native");
+  });
+
+  it("auto 只在「协议支持且默认开启」时落到 native，否则保持 local", () => {
+    const nativeCapable = testModel(
+      {},
+      { toolSearch: { protocolSupported: true, defaultEnabled: true } },
+    );
+    expect(resolveToolSearchMode(nativeCapable, "auto")).toBe("native");
+    // 协议支持但未声明默认开启：不越过产品默认值，仍走 local。
+    const protocolOnly = testModel(
+      {},
+      { toolSearch: { protocolSupported: true, defaultEnabled: false } },
+    );
+    expect(resolveToolSearchMode(protocolOnly, "auto")).toBe("local");
+    expect(resolveToolSearchMode(protocolOnly, "local")).toBe("local");
+  });
+
+  it("未声明或声明不支持时 local 行为与迁移前一致", () => {
+    const undeclared = testModel();
+    const unsupported = testModel({}, { toolSearch: { protocolSupported: false, defaultEnabled: false } });
+    for (const model of [undeclared, unsupported]) {
+      expect(resolveToolSearchMode(model, "auto")).toBe("local");
+      expect(resolveToolSearchMode(model, "local")).toBe("local");
+      expect(resolveToolSearchMode(model, "off")).toBe("off");
+    }
   });
 
   it("不支持工具调用的 provider 下 local 报错、auto 降级 off", () => {
@@ -130,12 +176,13 @@ describe("ToolSearch local 暴露", () => {
 
     expect(exposure.enabled).toBe(true);
     expect(exposure.context.mode).toBe("local");
+    // local 换名：与 provider 侧执行的 canonical ToolSearch 区分。
     expect(exposure.tools.map((tool) => tool.name).sort()).toEqual([
       "DeferredToolCall",
-      "ToolSearch",
+      "LocalToolSearch",
       "WebFetch",
     ]);
-    const search = exposure.tools.find((tool) => tool.name === "ToolSearch");
+    const search = exposure.tools.find((tool) => tool.name === "LocalToolSearch");
     expect(search?.description).toContain("DeferredToolCall");
 
     const announcement = buildToolSearchAnnouncement({
@@ -147,7 +194,26 @@ describe("ToolSearch local 暴露", () => {
     });
     expect(announcement?.kind).toBe("attachment");
     expect(announcement?.content).toContain("TodoWrite");
+    expect(announcement?.content).toContain("LocalToolSearch");
     expect(announcement?.metadata.toolSearchAnnouncement?.addedNames).toEqual(["TodoWrite"]);
+  });
+
+  it("历史里 canonical 名的搜索调用在 local 请求投影中改名为 LocalToolSearch", () => {
+    const { registry, tools, mode } = exposedTools("local");
+    const entries: RuntimeMessageEntry[] = [
+      {
+        message: {
+          role: "tool",
+          toolName: "ToolSearch",
+          toolCallId: "legacy-native",
+          content: [{ type: "tool_reference", toolName: "TodoWrite" }],
+        },
+      },
+    ];
+    const projected = buildToolExposure({ mode, model: testModel(), tools, registry, entries })
+      .entries[0]!;
+    if (projected.kind === "attachment") throw new Error("unreachable");
+    expect(projected.message.toolName).toBe("LocalToolSearch");
   });
 
   it("搜索结果里的引用在 local 下展开为 <functions> 定义，并记录已发现", () => {
@@ -156,7 +222,7 @@ describe("ToolSearch local 暴露", () => {
       {
         message: {
           role: "tool",
-          toolName: "ToolSearch",
+          toolName: "LocalToolSearch",
           toolCallId: "search-1",
           content: [{ type: "tool_reference", toolName: "TodoWrite" }],
         },
@@ -173,5 +239,52 @@ describe("ToolSearch local 暴露", () => {
     expect(blocks[0]?.type === "text" ? blocks[0].text : "").toContain("<function>");
     expect(blocks.some((block) => block.type === "tool_reference")).toBe(false);
     expect([...collectDiscoveredTools(entries)]).toEqual(["TodoWrite"]);
+  });
+});
+
+describe("ToolSearch native 暴露", () => {
+  const nativeModel = () =>
+    testModel({}, { toolSearch: { protocolSupported: true, defaultEnabled: true } });
+
+  it("延迟加载标记落到已发现的 deferred 工具，且不暴露本地包装与 LocalToolSearch", () => {
+    const { registry, tools } = exposedTools("local");
+    // native 下未加载的 deferred 工具不进工具表；只有在历史里被发现过的才保留并标 deferLoading。
+    const entries: RuntimeMessageEntry[] = [
+      {
+        message: {
+          role: "tool",
+          toolName: "ToolSearch",
+          toolCallId: "native-search",
+          content: [{ type: "tool_reference", toolName: "TodoWrite" }],
+        },
+      },
+    ];
+    const exposure = buildToolExposure({
+      mode: "native",
+      model: nativeModel(),
+      tools,
+      registry,
+      entries,
+    });
+
+    expect(exposure.enabled).toBe(true);
+    expect(exposure.context.mode).toBe("native");
+    const byName = new Map(exposure.tools.map((tool) => [tool.name, tool]));
+    // provider 执行 search：canonical 名保留，本地包装工具与换名版本都不出现。
+    expect(byName.has("ToolSearch")).toBe(true);
+    expect(byName.has("LocalToolSearch")).toBe(false);
+    expect(byName.has("DeferredToolCall")).toBe(false);
+    expect(byName.get("TodoWrite")?.deferLoading).toBe(true);
+    expect(byName.get("ToolSearch")?.deferLoading).toBeUndefined();
+
+    const announcement = buildToolSearchAnnouncement({
+      mode: "native",
+      model: nativeModel(),
+      tools,
+      registry,
+      entries: [],
+    });
+    expect(announcement?.content).toContain("via ToolSearch");
+    expect(announcement?.content).not.toContain("LocalToolSearch");
   });
 });

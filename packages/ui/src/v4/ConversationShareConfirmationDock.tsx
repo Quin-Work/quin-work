@@ -19,6 +19,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { ConversationShareAccessMode } from "@quin/shared";
 import { ConversationSharePermissionPicker } from "@/ConversationSharePermissionPicker.js";
+import { ConversationShareExpiryPicker } from "@/ConversationShareExpiryPicker.js";
 import {
   DEFAULT_CONVERSATION_SHARE_ACCESS_MODE,
   type ConversationShareDisplayError,
@@ -63,6 +64,11 @@ export interface ConversationShareConfirmationDockProps {
   onConfirm: () => void;
   onTitleChange?: (title: string) => void;
   onAccessModeChange?: (accessMode: ConversationShareAccessMode) => void;
+  /** 发布有效期（Q7）：缺省 = 服务端默认；候选为空或单档时不显示选择器。 */
+  ttlMs?: number;
+  defaultTtlMs?: number;
+  ttlOptions?: readonly number[];
+  onTtlMsChange?: (ttlMs: number) => void;
   disclosureAccepted?: boolean;
   onDisclosureAcceptedChange?: (accepted: boolean) => void;
   pending?: boolean;
@@ -76,6 +82,8 @@ export interface ConversationShareConfirmationDockProps {
 }
 
 const NOOP = () => {};
+/** memo 组件 props 的默认值必须是稳定引用：每次渲染新建 `[]` 会击穿 memo（见 reactStableReferences）。 */
+const EMPTY_TTL_OPTIONS: readonly number[] = Object.freeze([]);
 
 function ConversationShareConfirmationDockImpl({
   selectionEditing = false,
@@ -95,6 +103,10 @@ function ConversationShareConfirmationDockImpl({
   onConfirm,
   onTitleChange = NOOP,
   onAccessModeChange = NOOP,
+  ttlMs,
+  defaultTtlMs = 7 * 24 * 60 * 60 * 1000,
+  ttlOptions = EMPTY_TTL_OPTIONS,
+  onTtlMsChange = NOOP,
   disclosureAccepted = false,
   onDisclosureAcceptedChange = NOOP,
   pending = false,
@@ -489,6 +501,15 @@ function ConversationShareConfirmationDockImpl({
                   )
                 }
               />
+              {ttlOptions.length > 1 ? (
+                <ConversationShareExpiryPicker
+                  ttlMs={ttlMs}
+                  defaultTtlMs={defaultTtlMs}
+                  options={ttlOptions}
+                  onChange={onTtlMsChange}
+                  disabled={pending}
+                />
+              ) : null}
             </div>
             {/* 设计原因：敏感信息确认需要保留警示语义，但把详细检查范围收进锚定浮层，避免确认 dock 被长文案撑高。 */}
             <section

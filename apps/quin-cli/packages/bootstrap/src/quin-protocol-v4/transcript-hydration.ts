@@ -85,6 +85,7 @@ interface TranscriptFootprint {
   //（footprint 不计数 → 缺这两类 marker 的事件日志被误判为已覆盖）。
   goalVerificationCount: number;
   modelChangeCount: number;
+  worktreeCreatedCount: number;
 }
 
 interface ParsedSubagentOutput {
@@ -631,6 +632,21 @@ function forkContextFromMetadata(metadata: Record<string, unknown> | undefined):
       ? { targetMessageId: context.targetMessageId }
       : {}),
   };
+}
+
+function worktreeCreationOfMessage(
+  message: MessageWithParts,
+): Extract<
+  MessagePart,
+  { type: "timeline"; timelineType: "worktree_creation" }
+>["worktreeCreation"] | undefined {
+  if (getConversationMessageProjectionPolicy(message) !== "timelineOnly") return undefined;
+  for (const part of message.parts) {
+    if (part.type === "timeline" && part.timelineType === "worktree_creation") {
+      return part.worktreeCreation;
+    }
+  }
+  return undefined;
 }
 
 function isForkTimelineMessage(message: MessageWithParts): boolean {
@@ -1453,6 +1469,14 @@ function collectTurnOutput(options: {
           turnId,
         );
       }
+      const worktreeCreation = worktreeCreationOfMessage(message);
+      if (worktreeCreation) push(SessionEventType.WorktreeCreated, { ...worktreeCreation }, turnId);
+      index += 1;
+      continue;
+    }
+    const innerWorktreeCreation = worktreeCreationOfMessage(message);
+    if (innerWorktreeCreation) {
+      push(SessionEventType.WorktreeCreated, { ...innerWorktreeCreation }, turnId);
       index += 1;
       continue;
     }
@@ -1774,6 +1798,15 @@ export function synthesizeEventsFromMessages(
           targetMessageId: forkContext.targetMessageId,
         });
       }
+      const worktreeCreation = worktreeCreationOfMessage(message);
+      if (worktreeCreation) push(SessionEventType.WorktreeCreated, { ...worktreeCreation });
+      index += 1;
+      continue;
+    }
+    const worktreeCreation = worktreeCreationOfMessage(message);
+    if (worktreeCreation) {
+      // 新建 worktree 会话：首轮之前的宿主消息；投影暂存到首个 TurnStarted 落在轮顶。
+      push(SessionEventType.WorktreeCreated, { ...worktreeCreation });
       index += 1;
       continue;
     }
@@ -2031,6 +2064,7 @@ function transcriptFootprint(
     forkTimelineCount: 0,
     goalVerificationCount: 0,
     modelChangeCount: 0,
+    worktreeCreatedCount: 0,
   };
   // 模型切换 footprint = 相邻真实 user 轮持久化选型快照的变化次数（与投影 marker 的
   // 生成条件同源：本轮实际选型 ≠ 上一轮）。
@@ -2082,6 +2116,10 @@ function transcriptFootprint(
       }
       if (part.type === "timeline" && part.timelineType === "model_change") {
         modelChangeKeys.add(modelChangeKeyOfPart(part));
+        continue;
+      }
+      if (part.type === "timeline" && part.timelineType === "worktree_creation") {
+        footprint.worktreeCreatedCount += 1;
         continue;
       }
       const compact =
@@ -2138,6 +2176,9 @@ function projectionFootprint(
     modelChangeCount: rows.filter(
       (row) => row.kind === "timelineMarker" && row.marker.type === "modelChange",
     ).length,
+    worktreeCreatedCount: rows.filter(
+      (row) => row.kind === "timelineMarker" && row.marker.type === "worktreeCreated",
+    ).length,
   };
 }
 
@@ -2159,6 +2200,7 @@ function footprintCovered(expected: TranscriptFootprint, actual: TranscriptFootp
     actual.forkTimelineCount >= expected.forkTimelineCount &&
     actual.goalVerificationCount >= expected.goalVerificationCount &&
     actual.modelChangeCount >= expected.modelChangeCount &&
+    actual.worktreeCreatedCount >= expected.worktreeCreatedCount &&
     valuesCover(expected.assistantTexts, actual.assistantTexts) &&
     valuesCover(expected.reasoningTexts, actual.reasoningTexts) &&
     valuesCover(expected.toolCallIds, actual.toolCallIds)

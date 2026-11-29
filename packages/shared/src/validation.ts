@@ -10,6 +10,7 @@ import { modelSelectionSchema } from "./model-selection.js";
 import { quinProcessDiagnosticSchema } from "./process-diagnostic.js";
 import {
   providerProvisioningErrorCodeSchema,
+  providerProvisioningLaneStatusSchema,
   providerProvisioningTriggerSchema,
 } from "./provider-provisioning.js";
 import { quinProviderSchema } from "./providers.js";
@@ -256,7 +257,31 @@ const webRemoteControlAppPayloadSchemas = [
     recoveryId: webRemoteControlTransportIdSchema.optional(),
     workspaceKey: nonEmptyStringSchema,
     taskId: nonEmptyStringSchema.optional(),
-  }),
+    taskHostId: nonEmptyStringSchema.optional(),
+    fileTreeTaskId: nonEmptyStringSchema.optional(),
+    project: z
+      .object({
+        projectId: nonEmptyStringSchema.nullable(),
+        hostId: nonEmptyStringSchema.optional(),
+        draftId: z.string().uuid().optional(),
+        reuseDraft: z.boolean().optional(),
+      })
+      .strict()
+      .refine(
+        (intent) =>
+          (!intent.draftId || intent.projectId === null) &&
+          (!intent.reuseDraft || Boolean(intent.draftId)),
+        "Only an unclassified draft can reuse its directory",
+      )
+      .optional(),
+  }).refine(
+    (request) =>
+      (!request.project || (!request.taskId && !request.fileTreeTaskId)) &&
+      !(request.taskId && request.fileTreeTaskId) &&
+      (!request.fileTreeTaskId || Boolean(request.taskHostId)) &&
+      (!request.taskHostId || Boolean(request.taskId || request.fileTreeTaskId)),
+    "Project draft cannot target an existing task",
+  ),
   z.object({
     quin_type: z.literal("workspace-bridge-ready"),
     requestId: nonEmptyStringSchema,
@@ -382,6 +407,57 @@ export const credentialRecordSchema = z.record(z.string(), z.string());
 export const credentialKeySchema = nonEmptyStringSchema;
 export const credentialValueSchema = z.string();
 
+// ── 凭据加解密桥（credential-security）────────────────────────────────────
+// Host / 内置 CLI 不再自己持有密钥：一次加解密 = 一条带 requestId 的私有通道消息，
+// 由凭据 owner（Desktop Main）执行。这里的上限同时是**通道载荷上限**与**内存上限**，
+// 两侧必须用同一份，否则一端认为合法、另一端认为超限，等待项就永远不结束。
+export const CREDENTIAL_PLAINTEXT_MAX_BYTES = 1_048_576;
+// 明文经 Base64 后膨胀约 4/3，再留出 IV、认证标签与版本前缀的固定开销。
+export const CREDENTIAL_CIPHERTEXT_MAX_CHARS =
+  Math.ceil(CREDENTIAL_PLAINTEXT_MAX_BYTES / 3) * 4 + 128;
+export const credentialPlaintextSchema = z
+  .string()
+  .max(CREDENTIAL_PLAINTEXT_MAX_BYTES)
+  .refine(
+    (value) => new TextEncoder().encode(value).byteLength <= CREDENTIAL_PLAINTEXT_MAX_BYTES,
+    "Credential plaintext exceeds the UTF-8 byte limit",
+  );
+export const credentialCiphertextSchema = z.string().max(CREDENTIAL_CIPHERTEXT_MAX_CHARS);
+export const credentialCipherRequestSchema = z
+  .object({
+    requestId: z.string().uuid(),
+    operation: z.enum(["encrypt", "decrypt"]),
+    value: credentialCiphertextSchema,
+  })
+  .strict()
+  .superRefine((request, ctx) => {
+    // 加密方向的入参其实是明文，必须按明文上限判，否则 1MiB 上限形同虚设。
+    if (
+      request.operation === "encrypt" &&
+      !credentialPlaintextSchema.safeParse(request.value).success
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["value"],
+        message: "Credential plaintext exceeds the UTF-8 byte limit",
+      });
+  });
+export const credentialCipherResultSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), value: credentialCiphertextSchema }).strict(),
+  z
+    .object({
+      ok: z.literal(false),
+      // 只允许受控错误码/文案过桥；原生异常的系统细节（路径、库名、解锁提示）不得外传。
+      error: z.object({ code: z.string(), message: z.string() }).strict(),
+    })
+    .strict(),
+]);
+export const credentialCipherReplySchema = z
+  .object({ requestId: z.string().uuid(), result: credentialCipherResultSchema })
+  .strict();
+export type CredentialCipherRequest = z.infer<typeof credentialCipherRequestSchema>;
+export type CredentialCipherReply = z.infer<typeof credentialCipherReplySchema>;
+
 export const sshConnectOptionsSchema = z.object({
   kind: z.literal("ssh"),
   host: nonEmptyStringSchema,
@@ -499,6 +575,8 @@ export const hostInitLocalMessageSchema = z.object({
 
 export const windowHostRemoteWorkspaceDescriptorSchema = z
   .object({
+    /** 该 logical session 所属的 Source 设备；数据同步页按它查询 Provider Provisioning lane。 */
+    sourceServerId: nonEmptyStringSchema.optional(),
     remoteSessionId: nonEmptyStringSchema,
     target: remoteTargetSchema,
     workspacePath: nonEmptyStringSchema.optional(),
@@ -555,6 +633,17 @@ export const hostBindRemoteWorkspaceContextMessageSchema = z
     remoteSessionId: nonEmptyStringSchema,
     workspacePath: nonEmptyStringSchema,
     workspaceIdentity: nonEmptyStringSchema,
+    workspacePurpose: z.enum(["project", "conversation"]).optional(),
+    /** 旧 route tab 的一次性 rekey 提示；不是任务路由身份。 */
+    legacyRouteHint: nonEmptyStringSchema.optional(),
+  })
+  .strict();
+
+export const hostCancelRemoteWorkspaceBindMessageSchema = z
+  .object({
+    type: z.literal("cancel-remote-workspace-bind"),
+    requestId: nonEmptyStringSchema,
+    remoteSessionId: nonEmptyStringSchema,
   })
   .strict();
 
@@ -743,6 +832,13 @@ export const hostLocalMediaPreviewPathAuthorizeResultMessageSchema = z
   })
   .strict();
 
+/** main → host：凭据加解密结果（按 requestId 关联到 Host 侧桥上的一次等待）。 */
+export const hostCredentialCipherResultMessageSchema = credentialCipherReplySchema
+  .extend({
+    type: z.literal("credential-cipher-result"),
+  })
+  .strict();
+
 /** main → host：插件 UI 沙箱登记结果（PluginSandboxRegisterResultPayload）。 */
 export const hostPluginSandboxRegisterResultMessageSchema = z
   .object({
@@ -794,7 +890,17 @@ export const hostProviderProvisioningExecuteMessageSchema = z
     requestId: nonEmptyStringSchema,
     environmentKey: nonEmptyStringSchema,
     remoteSessionId: nonEmptyStringSchema,
-    trigger: providerProvisioningTriggerSchema,
+    // 首次上线与用户重试只由 Main 协调器产生，Host 不能自行发起这两类触发。
+    trigger: providerProvisioningTriggerSchema.exclude(["environment-online", "user-retry"]),
+  })
+  .strict();
+
+/** main → host：数据同步页读取 / 重试 Provisioning lane 的结果（按 requestId 关联）。 */
+export const hostProviderProvisioningLaneResultMessageSchema = z
+  .object({
+    type: z.literal("provider-provisioning-lane-result"),
+    requestId: nonEmptyStringSchema,
+    status: providerProvisioningLaneStatusSchema,
   })
   .strict();
 
@@ -808,12 +914,66 @@ export type HostResourceUsageSnapshotRequestMessage = z.infer<
   typeof hostResourceUsageSnapshotRequestMessageSchema
 >;
 
+/** Renderer 与手机只提交项目意图；实际目录与远端 scope 必须由窗口 Host 准备。 */
+export const hostPrepareProjectWorkspaceMessageSchema = z
+  .object({
+    type: z.literal("prepare-project-workspace"),
+    requestId: nonEmptyStringSchema,
+    clientMode: z.literal("web-remote-replayable"),
+    projectId: nonEmptyStringSchema.nullable().optional(),
+    hostId: nonEmptyStringSchema.optional(),
+    draftId: z.string().uuid().optional(),
+    reuseDraft: z.boolean().optional(),
+    task: z
+      .object({ taskId: nonEmptyStringSchema, workspaceKey: nonEmptyStringSchema })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (request) => (request.task ? request.projectId === undefined : request.projectId !== undefined),
+    "Exactly one task or draft intent is required",
+  )
+  .refine(
+    (request) =>
+      (!request.draftId || request.projectId === null) &&
+      (!request.reuseDraft || Boolean(request.draftId)),
+    "Only an unclassified draft can reuse its directory",
+  );
+export type HostProjectWorkspaceNavigationInput = Pick<
+  z.infer<typeof hostPrepareProjectWorkspaceMessageSchema>,
+  "projectId" | "hostId" | "task" | "draftId" | "reuseDraft"
+>;
+export const hostProjectWorkspacePreparedValueSchema = z
+  .object({
+    hostId: nonEmptyStringSchema,
+    projectId: nonEmptyStringSchema.nullable(),
+    workspacePath: nonEmptyStringSchema,
+    workspaceIdentity: nonEmptyStringSchema.optional(),
+    additionalDirectories: z.array(nonEmptyStringSchema),
+    remote: windowHostRemoteWorkspaceDescriptorSchema.optional(),
+  })
+  .strict();
+export type HostPreparedProjectWorkspace = z.infer<typeof hostProjectWorkspacePreparedValueSchema>;
+export const hostProjectWorkspacePreparedResponseSchema = z
+  .object({
+    type: z.literal("project-workspace-prepared"),
+    requestId: nonEmptyStringSchema,
+    result: z.discriminatedUnion("ok", [
+      z.object({ ok: z.literal(true), value: hostProjectWorkspacePreparedValueSchema }).strict(),
+      z.object({ ok: z.literal(false), error: nonEmptyStringSchema }).strict(),
+    ]),
+  })
+  .strict();
+
 export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
+  hostPrepareProjectWorkspaceMessageSchema,
   z.object({ type: z.literal("network-capture"), control: networkCaptureControlSchema }).strict(),
   z
     .object({ type: z.literal("database-startup-control"), control: databaseStartupControlSchema })
     .strict(),
   hostResourceUsageSnapshotRequestMessageSchema,
+  hostProviderProvisioningLaneResultMessageSchema,
   z
     .object({ type: z.literal("resource-usage-snapshot-cancel"), requestId: nonEmptyStringSchema })
     .strict(),
@@ -821,6 +981,7 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostConnectRemoteWorkspaceMessageSchema,
   hostCancelRemoteWorkspaceConnectMessageSchema,
   hostBindRemoteWorkspaceContextMessageSchema,
+  hostCancelRemoteWorkspaceBindMessageSchema,
   hostDisposeRemoteWorkspaceSessionMessageSchema,
   hostAttachServicePortMessageSchema,
   hostDetachServicePortMessageSchema,
@@ -841,6 +1002,7 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostOffPeakRunMessageSchema,
   hostBrowserExecuteResultMessageSchema,
   hostLocalMediaPreviewPathAuthorizeResultMessageSchema,
+  hostCredentialCipherResultMessageSchema,
   hostPluginSandboxRegisterResultMessageSchema,
   hostCuaPipFocusChangedMessageSchema,
   hostProviderProvisioningExecuteMessageSchema,
@@ -881,6 +1043,33 @@ export const hostRemoteWorkspaceClosedResponseSchema = z
     exitCode: z.number().int().nullable().optional(),
     signal: z.string().nullable().optional(),
     error: z.string().optional(),
+  })
+  .strict();
+
+export const hostRemoteWorkspaceContextBoundResponseSchema = z
+  .object({
+    type: z.literal("remote-workspace-context-bound"),
+    requestId: nonEmptyStringSchema,
+    /**
+     * bind 后 Host 侧登记的权威 workspace 作用域。
+     *
+     * 首次连接与重连都必须以它为准：Renderer 用 transport target 本地推导的 identity 与
+     * Host 绑定的 `remote:server:*` 权威 identity 分裂时，同一 workspace 会落到两个 tab。
+     */
+    workspacePath: nonEmptyStringSchema.optional(),
+    workspaceIdentity: nonEmptyStringSchema.optional(),
+    /** Desktop tab rekey 专用提示；手机 replayable attachment 不消费。 */
+    previousWorkspaceIdentity: nonEmptyStringSchema.optional(),
+  })
+  .strict();
+
+export const hostRemoteWorkspaceContextBindFailedResponseSchema = z
+  .object({
+    type: z.literal("remote-workspace-context-bind-failed"),
+    requestId: nonEmptyStringSchema,
+    error: nonEmptyStringSchema,
+    reasonCode: nonEmptyStringSchema.optional(),
+    retryable: z.boolean().optional(),
   })
   .strict();
 
@@ -988,6 +1177,22 @@ export type HostAgentProcessExceptionResponse = z.infer<
 export const hostAgentRunningTaskCountChangedResponseSchema = z.object({
   type: z.literal("agent-running-task-count-changed"),
   runningTaskCount: z.number().int().nonnegative(),
+});
+
+/**
+ * 关闭窗口或退出应用会中断、且无法恢复的 Host 事项。
+ * 第一版只有"正在新 worktree 中启动的任务"；以后可加入其他会被关闭中断的 Host 任务。
+ */
+export const hostQuitBlockerSchema = z.object({
+  kind: z.enum(["worktree-creating"]),
+  count: z.number().int().positive(),
+});
+export type HostQuitBlocker = z.infer<typeof hostQuitBlockerSchema>;
+
+export const hostQuitBlockersChangedResponseSchema = z.object({
+  type: z.literal("quit-blockers-changed"),
+  /** 当前完整集合；空数组表示没有阻止退出的事项。 */
+  blockers: z.array(hostQuitBlockerSchema),
 });
 
 export const hostWorkspaceRunningTaskCountChangedResponseSchema = z.object({
@@ -1164,6 +1369,13 @@ export const hostLocalMediaPreviewPathAuthorizeRequestResponseSchema = z
   })
   .strict();
 
+/** host → main：请求一次凭据加解密；系统主密钥不进载荷，目录由 Main 绑定。 */
+export const hostCredentialCipherRequestResponseSchema = credentialCipherRequestSchema
+  .safeExtend({
+    type: z.literal("credential-cipher-request"),
+  })
+  .strict();
+
 /** host → main：登记已校验的插件 UI HTML。 */
 export const hostPluginSandboxRegisterRequestResponseSchema = z
   .object({
@@ -1173,8 +1385,9 @@ export const hostPluginSandboxRegisterRequestResponseSchema = z
     workspacePath: z.string().optional(),
     workspaceIdentity: z.string().optional(),
     ownerWebContentsId: z.number().int().nonnegative(),
-    sessionId: nonEmptyStringSchema,
-    contentKind: z.literal("gen-ui").optional(),
+    // 只有扩展视图不属于会话（docs/plugins/extension-host.md §8），见下方 refine。
+    sessionId: nonEmptyStringSchema.optional(),
+    contentKind: z.enum(["gen-ui", "extension"]).optional(),
     pluginId: nonEmptyStringSchema.optional(),
     // 资源所属 MCP server 运行时名：沙箱 partition 按它派生。
     serverName: nonEmptyStringSchema.optional(),
@@ -1205,20 +1418,29 @@ export const hostPluginSandboxRegisterRequestResponseSchema = z
     heightHint: z.number().int().positive().optional(),
     minFrameHeight: z.number().int().positive().optional(),
     showInline: z.boolean().optional(),
+    backgroundRetention: z.boolean().optional(),
   })
   .strict()
   .refine(
     (value) =>
-      value.contentKind === "gen-ui"
-        ? !value.pluginId && !value.serverName && !value.permissions?.length
-        : Boolean(value.pluginId && value.serverName),
+      value.contentKind === "extension"
+        ? // 扩展视图：按插件归属，没有会话与 MCP server 名，也不能带原生权限。
+          Boolean(value.pluginId) &&
+          !value.sessionId &&
+          !value.serverName &&
+          !value.permissions?.length
+        : Boolean(value.sessionId) &&
+          (value.contentKind === "gen-ui"
+            ? !value.pluginId && !value.serverName && !value.permissions?.length
+            : Boolean(value.pluginId && value.serverName)),
     "Invalid sandbox provenance",
   );
 
 export const hostProviderProvisioningSourceChangedResponseSchema = z
   .object({
     type: z.literal("provider-provisioning-source-changed"),
-    trigger: providerProvisioningTriggerSchema.exclude(["environment-online"]),
+    // 首次上线与用户重试只由 Main 协调器自己产生，Host 上报的来源变更不包含这两类。
+    trigger: providerProvisioningTriggerSchema.exclude(["environment-online", "user-retry"]),
   })
   .strict();
 
@@ -1233,11 +1455,24 @@ export const hostProviderProvisioningExecutionResultResponseSchema = z
   })
   .strict();
 
+/**
+ * host → main：数据同步页按设备读取（read）、等当前执行结束后读取（wait）或重试（retry）
+ * Provisioning lane。Main 总是回 provider-provisioning-lane-result。
+ */
+export const hostProviderProvisioningLaneRequestResponseSchema = z
+  .object({
+    type: z.literal("provider-provisioning-lane-request"),
+    requestId: nonEmptyStringSchema,
+    sourceServerId: nonEmptyStringSchema,
+    action: z.enum(["read", "wait", "retry"]),
+  })
+  .strict();
+
 export const hostResourceUsageProcessSchema = z
   .object({
     pid: z.number().int().positive(),
     name: nonEmptyStringSchema,
-    category: z.enum(["base", "builtin-plugin", "community-plugin"]),
+    category: z.enum(["base", "task", "builtin-plugin", "community-plugin"]),
     groupKey: nonEmptyStringSchema,
     groupLabel: nonEmptyStringSchema,
     cpuPercent: z.number().finite().nonnegative(),
@@ -1272,6 +1507,7 @@ export const hostResourceSampleResponseSchema = z
   .strict();
 
 export const hostResponseMessageSchema = z.discriminatedUnion("type", [
+  hostProjectWorkspacePreparedResponseSchema,
   z.object({ type: z.literal("network-capture-batch"), batch: networkCaptureBatchSchema }).strict(),
   z
     .object({ type: z.literal("database-startup-state"), state: databaseStartupStateSchema })
@@ -1279,6 +1515,8 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostResourceUsageSnapshotResultResponseSchema,
   hostRemoteWorkspaceConnectionLogResponseSchema,
   hostRemoteWorkspaceConnectedResponseSchema,
+  hostRemoteWorkspaceContextBoundResponseSchema,
+  hostRemoteWorkspaceContextBindFailedResponseSchema,
   hostRemoteWorkspaceConnectFailedResponseSchema,
   hostRemoteWorkspaceClosedResponseSchema,
   hostLogResponseSchema,
@@ -1289,6 +1527,7 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostAgentProcessExceptionResponseSchema,
   hostResourceSampleResponseSchema,
   hostAgentRunningTaskCountChangedResponseSchema,
+  hostQuitBlockersChangedResponseSchema,
   hostWorkspaceRunningTaskCountChangedResponseSchema,
   hostCuaOperationStateResponseSchema,
   hostBroadcastEnvelopeSchema,
@@ -1310,9 +1549,11 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostFeedbackLogArchiveRequestResponseSchema,
   hostBrowserExecuteRequestResponseSchema,
   hostLocalMediaPreviewPathAuthorizeRequestResponseSchema,
+  hostCredentialCipherRequestResponseSchema,
   hostPluginSandboxRegisterRequestResponseSchema,
   hostProviderProvisioningSourceChangedResponseSchema,
   hostProviderProvisioningExecutionResultResponseSchema,
+  hostProviderProvisioningLaneRequestResponseSchema,
   hostCronRunResultResponseSchema,
   hostOffPeakRunResultResponseSchema,
   hostCronSchedulerWakeRequestResponseSchema,

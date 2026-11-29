@@ -386,6 +386,8 @@ test("processing 对账到服务端 used_at：进入 completed 并保留本地�
       processing,
       snapshot({ latestFiveHourResetHistory: { usedAt: NOW + 2_500 } }),
       NOW + 4_000,
+      // 生产侧由 hook 提供「本地手动发起时刻」；processing 只认它，避免旧 used_at 被当成成功。
+      NOW + 1_000,
     ),
   );
   assert.equal(reconciled.status, "completed");
@@ -402,6 +404,7 @@ test("processing 对账到服务端 used_at：进入 completed 并保留本地�
         availableFiveHourResets: [{ expireAt: NOW + 3 * HOUR_MS }],
       }),
       NOW + 4_000,
+      NOW + 1_000,
     ),
   );
   assert.equal(withLeftoverOpportunity.status, "completed");

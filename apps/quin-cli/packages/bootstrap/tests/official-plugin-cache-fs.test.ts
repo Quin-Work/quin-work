@@ -16,7 +16,7 @@ describe("official plugin cache fs helpers", () => {
     expect(isTransientOfficialPluginCacheFsError(new Error("invalid manifest"))).toBe(false);
   });
 
-  it("retries transient failures within the shared deadline", () => {
+  it("retries transient failures within the shared deadline", async () => {
     let nowMs = 0;
     const sleep = vi.fn((delayMs: number) => {
       nowMs += delayMs;
@@ -28,7 +28,7 @@ describe("official plugin cache fs helpers", () => {
     });
     let attempts = 0;
 
-    const result = retryOfficialPluginCacheFs(
+    const result = await retryOfficialPluginCacheFs(
       () => {
         attempts += 1;
         if (attempts < 3) throw errno("EPERM");
@@ -42,7 +42,7 @@ describe("official plugin cache fs helpers", () => {
     expect(sleep.mock.calls).toEqual([[25], [50]]);
   });
 
-  it("stops retrying when the shared deadline cannot fit the next delay", () => {
+  it("stops retrying when the shared deadline cannot fit the next delay", async () => {
     let nowMs = 0;
     const budget = createOfficialPluginCacheRetryBudget({
       durationMs: 60,
@@ -54,7 +54,7 @@ describe("official plugin cache fs helpers", () => {
     const error = errno("EPERM");
     let attempts = 0;
 
-    expect(() =>
+    await expect(
       retryOfficialPluginCacheFs(
         () => {
           attempts += 1;
@@ -62,19 +62,32 @@ describe("official plugin cache fs helpers", () => {
         },
         { budget },
       ),
-    ).toThrow(error);
+    ).rejects.toThrow(error);
 
     expect(attempts).toBe(2);
     expect(getOfficialPluginCacheRetryAttempts(error)).toBe(2);
   });
 
-  it("does not retry non-transient failures", () => {
+  it("does not retry non-transient failures", async () => {
     const operation = vi.fn(() => {
       throw new Error("invalid manifest");
     });
 
-    expect(() => retryOfficialPluginCacheFs(operation)).toThrow("invalid manifest");
+    await expect(retryOfficialPluginCacheFs(operation)).rejects.toThrow("invalid manifest");
     expect(operation).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops before the next attempt once the abort signal fires", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const operation = vi.fn(() => "unreachable");
+
+    await expect(
+      retryOfficialPluginCacheFs(operation, {
+        budget: createOfficialPluginCacheRetryBudget({ signal: controller.signal }),
+      }),
+    ).rejects.toThrow();
+    expect(operation).not.toHaveBeenCalled();
   });
 });
 

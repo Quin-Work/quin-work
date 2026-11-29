@@ -34,9 +34,14 @@ import type {
   ContextBuilder,
   ExecutionShellSelection,
 } from "./deps.js";
-import type { BackgroundResultOriginMeta, ContextUsageBreakdownItem } from "@quin/contracts";
+import type {
+  BackgroundResultOriginMeta,
+  ContextUsageBreakdownItem,
+  PendingInputEditLock,
+} from "@quin/contracts";
 import type { RuntimeCommand, RuntimeCommandId } from "./command-queue.js";
 import type { RuntimeMessageEntry } from "../agent/message-history.js";
+import type { ContextUsageSnapshot } from "./methods/context-usage.js";
 import type {
   ActiveTurnInfo,
   AcquireForegroundPromotionLeaseResult,
@@ -52,8 +57,11 @@ import type {
   ContextUsageToolDetail,
   ContinueActiveTargetLoopOptions,
   DrainedPendingInputDiagnostics,
+  EditPendingInputOptions,
+  EditPendingInputResult,
   ForegroundPromotionLeaseMode,
   EnqueueSubagentMessageInput,
+  LockPendingInputEditResult,
   ResumeSessionOptions,
   ResumeSessionResult,
   RunModelTextRequestOptions,
@@ -74,7 +82,11 @@ export interface AgentRuntimeCoreMethods {
   getSessionShellSelection(): ExecutionShellSelection | undefined;
   getMode(): CollaborationMode;
   getPlanEnabled(): boolean;
-  grantPermissionFullAccess(interactionId: string, signal?: AbortSignal): Promise<string>;
+  grantPermissionMode(
+    interactionId: string,
+    mode: "guarded" | "yolo",
+    signal?: AbortSignal,
+  ): Promise<string>;
   setExecutionState(
     input: { mode?: string; planEnabled?: boolean },
     traceContext?: TraceContext,
@@ -207,11 +219,19 @@ export interface AgentRuntimeCoreMethods {
     reservationId: string;
     traceContext: TraceContext;
   }): Promise<boolean>;
-  editPendingInputById(options: {
+  editPendingInputById(options: EditPendingInputOptions & {
+    traceContext: TraceContext;
+  }): Promise<EditPendingInputResult>;
+  lockPendingInputEdit(options: {
     pendingInputId: string;
-    newText: string;
+    editLock: PendingInputEditLock;
+    traceContext: TraceContext;
+  }): Promise<LockPendingInputEditResult>;
+  releasePendingInputEdit(options: {
+    pendingInputId: string;
     traceContext: TraceContext;
   }): Promise<boolean>;
+  getPendingInputEditLock(pendingInputId: string): PendingInputEditLock | undefined;
   reorderPendingInput(options: {
     pendingInputId: string;
     beforePendingInputId: string | null;
@@ -308,7 +328,7 @@ export interface AgentRuntimeCoreMethods {
     messages: ModelInputMessage[],
     limit?: unknown,
   ): Array<Record<string, unknown>>;
-  buildContextUsageSnapshot(options: RunModelTextRequestOptions): Record<string, unknown>;
+  buildContextUsageSnapshot(options: RunModelTextRequestOptions): ContextUsageSnapshot;
   buildContextUsageBreakdownFromSnapshot(
     snapshot: Record<string, unknown>,
   ): ContextUsageBreakdownItem[];

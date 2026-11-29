@@ -1548,6 +1548,8 @@ export class ConversationV4Gateway {
       // 与 clientMode 同族的可信注入：能力位来自该连接的 clientHello，缺席一律按旧消费者办
       // （整键 patch + 旧界裁剪）。resync / rehydrate 沿用订阅上已记下的这一位，不再重取。
       workflowRunDeltas: params.workflowRunDeltas === true,
+      // 同一族的可信位：只有声明过安装卡能力的连接才收 `pluginInstall` 交互。
+      pluginDiscoveryUi: params.pluginDiscoveryUi === true,
     });
     const routeKey = subscriptionRouteKey(
       params.topic,
@@ -2743,6 +2745,8 @@ export class ConversationV4Gateway {
   getQueueHead(sessionId: string): {
     autoDrain: boolean;
     dispatchState: QueueItem["dispatch"]["state"];
+    /** 队首被 composer 编辑态冻结：续跑停在这里，解锁或编辑提交后重评。 */
+    editLocked: boolean;
     kind: QueueItem["kind"];
     queueItemId: string;
     text: string;
@@ -2753,6 +2757,7 @@ export class ConversationV4Gateway {
     return {
       autoDrain: snapshot.queue.autoDrain,
       dispatchState: item.dispatch.state,
+      editLocked: item.editLock !== undefined,
       kind: item.kind,
       queueItemId: item.queueItemId,
       text: item.text,

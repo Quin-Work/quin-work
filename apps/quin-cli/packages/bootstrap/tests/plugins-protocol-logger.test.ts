@@ -9,7 +9,8 @@ vi.mock("../src/plugins.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/plugins.js")>();
   return {
     ...actual,
-    resolveQuinPlugins(options: Record<string, unknown>): PluginLoadOutcome {
+    // 与真实模块一致：发现链已异步化，桩也返回 Promise，避免有人再按同步结果写调用方。
+    async resolveQuinPlugins(options: Record<string, unknown>): Promise<PluginLoadOutcome> {
       resolverCapture.options = options;
       return {
         commandRoots: [],

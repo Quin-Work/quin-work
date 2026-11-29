@@ -32,11 +32,12 @@ type Props = Pick<
   | "availability"
   | "tasks"
   | "onSelect"
+  | "onOpenTaskFiles"
   | "refresh"
+  | "onReconnectRemoteWorkspace"
+  | "reconnectingRemoteWorkspaceKeys"
 > &
   Pick<ProjectSidebarProps, "isDesktop" | "isWebRemoteControl" | "onCreateTask"> & {
-    /** 单机版没有远端重连；保留可选签名给共用调用点，未注入时不显示连接动作。 */
-    onReconnectRemoteWorkspace?: (workspaceKey: string) => Promise<void>;
     service?: IProjectService;
     remoteService?: IRemoteProjectService;
     onExpandedChange(project: VirtualProject, expanded: boolean): void;
@@ -56,7 +57,6 @@ export const ProjectSidebarNode = memo(
     isDesktop: _isDesktop,
     isWebRemoteControl: _isWebRemoteControl,
     onCreateTask,
-    onReconnectRemoteWorkspace: _onReconnectRemoteWorkspace,
     onExpandedChange,
     onEdit,
     onViewFiles,

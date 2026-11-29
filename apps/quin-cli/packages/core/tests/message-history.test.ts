@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createTestModelSelection } from "./test-model-selection.js";
-import { MessageHistoryImpl, countContextPrefixMessages } from "../src/agent/message-history.js";
+import {
+  MessageHistoryImpl,
+  countContextPrefixMessages,
+  createRuntimeAssistantEntry,
+  withSignedReasoningReset,
+} from "../src/agent/message-history.js";
 import { buildProviderRequestMessages } from "../src/runtime/helpers/provider-request-messages.js";
 import type { ContextBuildResult, ContextSection } from "../src/context/types.js";
 import { estimateTokens } from "../src/context/utils.js";
@@ -20,6 +25,29 @@ describe("message history metadata", () => {
       providerId: "provider-a",
       modelId: "model-a",
     });
+  });
+
+  it("marks only the first assistant of a repaired step and keeps the marker in the request", () => {
+    const history = new MessageHistoryImpl();
+    history.init("system prompt");
+    history.addEntries(
+      withSignedReasoningReset([
+        createRuntimeAssistantEntry("first"),
+        createRuntimeAssistantEntry("second"),
+      ]),
+    );
+    history.addUser("next");
+
+    // 标记只落在第一条 assistant 上：这次请求自己产出的 reasoning 都在标记之后，必须保留。
+    expect(
+      buildProviderRequestMessages({ entries: history.toRuntimeEntries() }).messages,
+    ).toStrictEqual([
+      { role: "system", content: "system prompt" },
+      { role: "assistant", content: "first", signedReasoningReset: true },
+      { role: "assistant", content: "second" },
+      { role: "user", content: "next" },
+    ]);
+    expect(history.toRuntimeEntries()[1]?.message.signedReasoningReset).toBe(true);
   });
 
   it("preserves assistant tokens in runtime entries without exposing them to the provider", () => {

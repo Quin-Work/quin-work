@@ -17,7 +17,7 @@ SilentInstall silent
 !define APP_DESCRIPTION "Quin NSIS smoke fixture"
 !define APP_FILENAME "Quin"
 !define APP_ID "dev.quin.installer-nsh-smoke"
-!define UNINSTALL_FILENAME "uninstaller.exe"
+!define UNINSTALL_REGISTRY_KEY "Software\\QuinInstallerSmoke\\{7C2A992D-72BB-4F8C-8DF0-0EA8A7B1F1C3}"
 ; This fixture invokes the cleanup macro from a normal section; electron-builder's real uninstaller uses un.*.
 !ifdef BUILD_UNINSTALLER
   !define QUIN_UNINSTALLER_FUNCTION_PREFIX ""
@@ -38,12 +38,12 @@ Var newDesktopLink
 Var keepShortcuts
 
 !include "${QUIN_INSTALLER_NSH}"
-; Regression note: when electron-builder generates the header asynchronously, the custom include can
-; land before the plugin directory is registered. Normal scenarios use the real UAC predicate so a
-; always-false stub cannot hide compile errors caused by a plugin that is not available yet.
+; 与正式构建保持顺序：common.nsh 的常量在自定义 include 之后才可用。
+!define UNINSTALL_FILENAME "uninstaller.exe"
+; 回归原因：electron-builder 异步生成 header 时，自定义 include 可能先于插件目录注册。
+; 普通场景使用真实 UAC 判据，避免恒假替身掩盖插件尚未可用的编译错误。
 !addplugindir /x86-unicode "${NSIS_PLUGIN_DIR}"
 !ifndef BUILD_UNINSTALLER
-  ; electron-builder inserts customHeader after assistedInstaller.nsh generated the directory page.
   !insertmacro customHeader
   !ifdef allowToChangeInstallationDirectory
     !error "customHeader must enable shortcut preservation for manual overwrite"
@@ -57,8 +57,8 @@ Var keepShortcuts
 
 Section
   SetOutPath "$INSTDIR"
-  File "/oname=Quin Work.exe" "${FIXTURE_EXE}"
-  StrCpy $appExe "$INSTDIR\Quin Work.exe"
+  File /oname=Quin.exe "${FIXTURE_EXE}"
+  StrCpy $appExe "$INSTDIR\Quin.exe"
   StrCpy $launchLink "$INSTDIR\stale-target.exe"
   StrCpy $newStartMenuLink "$INSTDIR\start-menu.lnk"
   StrCpy $newDesktopLink "$INSTDIR\desktop.lnk"
@@ -105,5 +105,9 @@ Section
   !ifdef BUILD_UNINSTALLER
     !insertmacro customRemoveFiles
   !endif
+
+  ; customInstall 会向夹具专属注册表键写入 InstallLocation，运行后必须清理，
+  ; 不能在测试机上留下残留（spec：夹具不得写入真实注册表）。
+  DeleteRegKey HKCU "Software\QuinInstallerSmoke"
 
 SectionEnd

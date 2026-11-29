@@ -147,13 +147,24 @@ describe("parseMentionMarkdown", () => {
     ]);
   });
   it("parses file links without keeping the legacy @ prefix", () => {
+    // 断言随上游修复更新：file part 现在保留 destination（href），
+    // 否则消息层只有 label，图片引用无法打开真实文件（上游 mentionMarkdown.ts 同款修复）。
     expect(
       parseMentionMarkdown("查看 [@src/demo.ts](<./src/demo.ts>) 和 [src/app.ts](./src/app.ts)"),
     ).toEqual([
       { type: "text", text: "查看 " },
-      { type: "file", label: "src/demo.ts" },
+      { type: "file", label: "src/demo.ts", href: "./src/demo.ts" },
       { type: "text", text: " 和 " },
-      { type: "file", label: "src/app.ts" },
+      { type: "file", label: "src/app.ts", href: "./src/app.ts" },
+    ]);
+  });
+
+  it("keeps Windows backslashes in file href", () => {
+    // 只还原 Markdown 标点转义，Windows 路径里的普通反斜杠必须原样保留，
+    // 否则 `C:\pics\a.png` 会被下游当成转义序列吃掉。
+    expect(parseMentionMarkdown("查看 [@a.png](<C:\\pics\\a.png>)")).toEqual([
+      { type: "text", text: "查看 " },
+      { type: "file", label: "a.png", href: "C:\\pics\\a.png" },
     ]);
   });
 });

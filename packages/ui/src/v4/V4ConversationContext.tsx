@@ -1,3 +1,4 @@
+/* oxlint-disable eslint(max-lines) -- 两个 provider（main / per-pane）共享同一份 workspace 解析、断连保留与 availability 注入契约，拆文件会让「实时 rpcReady 供门禁、保留服务供渲染」这组配对规则分居两处，容易再次漂移成断连黑屏。 */
 import {
   createContext,
   useContext,
@@ -15,6 +16,8 @@ import type {
   V4ConversationFileChangesResult,
   V4ConversationFileRewindPreviewParams,
   V4ConversationFileRewindPreviewResult,
+  V4ConversationInputPredictionParams,
+  V4ConversationInputPredictionResult,
   V4ConversationWorkflowRunArtifactDataParams,
   V4ConversationWorkflowRunArtifactDataResult,
   V4ConversationWorkflowRunArtifactReadParams,
@@ -34,7 +37,9 @@ import type { IServiceAccessor } from "@quin/services";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
+import { useRetainedReadyResolution } from "@/v4/useRetainedReadyResolution.js";
 import { createAgentConversationTransport } from "@/v4/agentConversationTransport.js";
+import { RemoteConversationAvailability } from "@/v4/RemoteConversationAvailability.js";
 import type { ConversationAttachmentReadParams, ConversationTransport } from "@/v4/transport.js";
 import type { PaneWorkspaceScope } from "@/v4/paneLayoutStore.js";
 import { SessionDataLayer } from "@/v4/sessionDataLayer.js";
@@ -52,6 +57,10 @@ export interface V4ConversationContextValue {
   fileRewindPreview(
     params: V4ConversationFileRewindPreviewParams,
   ): Promise<V4ConversationFileRewindPreviewResult>;
+  /** 手机远控输入预测（ghost hint）：只读查询，Host 未宣告能力位时回 unavailable。 */
+  inputPrediction(
+    params: V4ConversationInputPredictionParams,
+  ): Promise<V4ConversationInputPredictionResult>;
   /** workflow run 事件日志分页（详情页审计面）；只读、无状态、超时重发安全。 */
   workflowRunEvents(
     params: V4ConversationWorkflowRunEventsParams,
@@ -108,6 +117,12 @@ export interface V4ConversationProviderProps {
   workspacePath: string;
   workspaceIdentity?: string;
   children: ReactNode;
+  /** 显式传入才保留当前会话；未传的侧面板仍在断线时卸载。null 表示草稿。 */
+  sessionId?: string | null;
+  /** 没有任何可保留数据时的占位（首次挂载就断连）。 */
+  unavailableFallback?: ReactNode;
+  /** 已挂载但当前远端不可用时，内容上方的说明条。 */
+  disconnectedBanner?: ReactNode;
 }
 
 function ReadyV4ConversationProvider({
@@ -140,6 +155,8 @@ function ReadyV4ConversationProvider({
       fileChanges: (params: V4ConversationFileChangesParams) => transport.fileChanges(params),
       fileRewindPreview: (params: V4ConversationFileRewindPreviewParams) =>
         transport.fileRewindPreview(params),
+      inputPrediction: (params: V4ConversationInputPredictionParams) =>
+        transport.inputPrediction(params),
       workflowRunEvents: (params: V4ConversationWorkflowRunEventsParams) =>
         transport.workflowRunEvents(params),
       workflowRunArtifacts: (params: V4ConversationWorkflowRunArtifactsParams) =>
@@ -191,20 +208,32 @@ export function V4ConversationProvider({
   workspacePath,
   workspaceIdentity,
   children,
+  sessionId,
+  unavailableFallback,
+  disconnectedBanner,
 }: V4ConversationProviderProps) {
   const resolution = useWorkspaceServicesResolution(workspacePath, undefined, workspaceIdentity);
-  if (!resolution.rpcReady) {
-    return null;
+  const ready = useRetainedReadyResolution(
+    `${workspaceIdentity?.trim() || workspacePath}\0${sessionId ?? "__draft__"}`,
+    resolution,
+    sessionId !== undefined,
+  );
+  if (!ready) {
+    return unavailableFallback ?? null;
   }
 
+  // available 读的是**实时**解析结果，服务引用读的是保留结果：断连时内容继续渲染，
+  // 但 composer / 命令入口必须全部关闸（见 ConversationComposer、SessionPane）。
   return (
     <ReadyV4ConversationProvider
       workspacePath={workspacePath}
       workspaceIdentity={workspaceIdentity}
-      services={resolution.services}
-      remoteSessionId={resolution.remoteSessionId}
+      services={ready.services}
+      remoteSessionId={ready.remoteSessionId}
     >
-      {children}
+      <RemoteConversationAvailability available={resolution.rpcReady} banner={disconnectedBanner}>
+        {children}
+      </RemoteConversationAvailability>
     </ReadyV4ConversationProvider>
   );
 }
@@ -240,6 +269,12 @@ export interface V4PaneConversationProviderProps {
   /** pane 绑定的 primary workspace（连接路由键，docs/v4-split-pane-workbench.md）。 */
   scope: PaneWorkspaceScope;
   children: ReactNode;
+  /** 显式传入才保留当前 pane 的会话；未传的侧面板仍在断线时卸载。null 表示草稿。 */
+  sessionId?: string | null;
+  /** 没有任何可保留数据时的占位（首次挂载就断连）。 */
+  unavailableFallback?: ReactNode;
+  /** 已挂载但当前远端不可用时，内容上方的说明条。 */
+  disconnectedBanner?: ReactNode;
 }
 
 /**
@@ -252,33 +287,52 @@ export interface V4PaneConversationProviderProps {
  * 因而不会拿断连代理创建连接或发起订阅；同时绝不回落 base services，也不为 pane
  * 另起独立 runtime（远控保护约束）。重连 ready 后 services 换新引用 → 注册表保持
  * 原 layer/transport 身份，并在 commit 阶段单向激活最新 proxy。
+ *
+ * 声明了会话身份的 pane（分屏工作台主区域）在远端断连时保留上一份 ready 服务继续渲染，
+ * 只把 RemoteConversationAvailability 置 false 关掉发送与命令入口。
  */
-export function V4PaneConversationProvider({ scope, children }: V4PaneConversationProviderProps) {
+export function V4PaneConversationProvider({
+  scope,
+  sessionId,
+  unavailableFallback,
+  disconnectedBanner,
+  children,
+}: V4PaneConversationProviderProps) {
   const targetResolution = useWorkspaceServicesResolution(
     scope.workspacePath,
     scope.remoteSessionId ?? null,
     scope.workspaceIdentity ?? null,
   );
+  const ready = useRetainedReadyResolution(
+    `${scope.workspaceIdentity?.trim() || scope.workspacePath}\0${sessionId ?? "__draft__"}`,
+    targetResolution,
+    sessionId !== undefined,
+  );
   const resolvedScope = useMemo<PaneWorkspaceScope>(
     () => ({
       workspacePath: scope.workspacePath,
       ...(scope.workspaceIdentity ? { workspaceIdentity: scope.workspaceIdentity } : {}),
-      ...(targetResolution.remoteSessionId
-        ? { remoteSessionId: targetResolution.remoteSessionId }
-        : {}),
+      // 读保留结果而不是实时结果：断连时实时 remoteSessionId 已清空，若据此重算 scope，
+      // 注册表会以 __base__ 另建一条数据层，把保留中的会话换成断连代理。
+      ...(ready?.remoteSessionId ? { remoteSessionId: ready.remoteSessionId } : {}),
     }),
-    [scope.workspaceIdentity, scope.workspacePath, targetResolution.remoteSessionId],
+    [scope.workspaceIdentity, scope.workspacePath, ready?.remoteSessionId],
   );
-  if (!targetResolution.rpcReady) {
-    return null;
+  if (!ready) {
+    return unavailableFallback ?? null;
   }
 
   // 恢复中的远端 pane 可能只有 workspaceIdentity。resolver 已解析出真实
   // remoteSessionId 后若仍把原 scope 传给 registry，会以 __base__ 和远端 endpoint
   // 各建一份数据层，终态可能落到非可见 store。ready 后统一使用解析后的 scope。
   return (
-    <ReadyV4PaneConversationProvider scope={resolvedScope} services={targetResolution.services}>
-      {children}
+    <ReadyV4PaneConversationProvider scope={resolvedScope} services={ready.services}>
+      <RemoteConversationAvailability
+        available={targetResolution.rpcReady}
+        banner={disconnectedBanner}
+      >
+        {children}
+      </RemoteConversationAvailability>
     </ReadyV4PaneConversationProvider>
   );
 }
@@ -316,6 +370,8 @@ function ReadyV4PaneConversationProvider({
           lease.transport.fileChanges(params),
         fileRewindPreview: (params: V4ConversationFileRewindPreviewParams) =>
           lease.transport.fileRewindPreview(params),
+        inputPrediction: (params: V4ConversationInputPredictionParams) =>
+          lease.transport.inputPrediction(params),
         workflowRunEvents: (params: V4ConversationWorkflowRunEventsParams) =>
           lease.transport.workflowRunEvents(params),
         workflowRunArtifacts: (params: V4ConversationWorkflowRunArtifactsParams) =>

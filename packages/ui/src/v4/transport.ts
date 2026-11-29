@@ -16,6 +16,8 @@ import type {
   V4ConversationFileChangesResult,
   V4ConversationFileRewindPreviewParams,
   V4ConversationFileRewindPreviewResult,
+  V4ConversationInputPredictionParams,
+  V4ConversationInputPredictionResult,
   V4ConversationPlansParams,
   V4ConversationPlansResult,
   V4ConversationRowsRangeParams,
@@ -70,6 +72,16 @@ export interface ConversationTransport {
   rowsRange(params: V4ConversationRowsRangeParams): Promise<V4ConversationRowsRangeResult>;
   /** v4/conversation/plans：当前有效分支里的全部终态计划。 */
   plans(params: V4ConversationPlansParams): Promise<V4ConversationPlansResult>;
+  /**
+   * v4/conversation/inputPrediction：手机远控输入框的后续文本预测（ghost hint）。
+   *
+   * 只读查询，不改会话状态。承载方按 hello 的 `capabilities.inputPrediction` 门禁：
+   * Host 未宣告（老 Host）或开关关闭时直接回 `unavailable`，不发 RPC——渲染层因此
+   * 不需要知道开关来自哪里（环境变量只在 Host 进程生效）。
+   */
+  inputPrediction(
+    params: V4ConversationInputPredictionParams,
+  ): Promise<V4ConversationInputPredictionResult>;
   /** v4/conversation/workflowRunEvents：workflow run 的事件日志分页（cursor = journal sequence）。 */
   workflowRunEvents(
     params: V4ConversationWorkflowRunEventsParams,

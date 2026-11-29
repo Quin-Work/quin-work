@@ -7,6 +7,7 @@ import {
   resolveRewardsOrigin,
   QUIN_ENV,
   type RewardsContext,
+  resolveBilingualLocale,
 } from "@quin/shared";
 import { useServices } from "@/hooks/useServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
@@ -20,7 +21,9 @@ import { EmbeddedWebsiteHeader } from "@/components/EmbeddedWebsiteHeader.js";
 export function RewardsWebview({ onClose }: { onClose: () => void }) {
   const { credentialService, oauthService } = useServices();
   const platform = usePlatform();
-  const { intl, locale } = useQuinIntl();
+  // 奖励页是外部 webview：未翻译的语言按英文呈现。
+  const { intl, locale: activeLocale } = useQuinIntl();
+  const locale = resolveBilingualLocale(activeLocale);
   const themePreference = useQuinStore((s) => s.theme);
   const userId = useQuinStore((s) => s.user?.id ?? null);
   const [systemDark, setSystemDark] = useState(

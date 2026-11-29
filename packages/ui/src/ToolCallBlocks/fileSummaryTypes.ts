@@ -201,7 +201,16 @@ export interface WorkflowDraftPosition {
   superseded: boolean;
 }
 
+import type { ComponentType } from "react";
+
 export interface ToolCallBlockRenderContext {
+  /**
+   * 递归渲染子工具调用；由 ToolCallBlocks 在构造上下文时注入。
+   * 用 import() 类型引用避免 fileSummaryTypes ← ToolCallBlocks 的运行期循环依赖。
+   */
+  nestedToolRenderer: ComponentType<
+    Parameters<typeof import("@/ToolCallBlocks.js").ToolCallBlock>[0]
+  >;
   isOfficeMode?: boolean;
   toolCallNode: TaskChatToolCallTreeNode;
   workspacePath: string;
@@ -320,6 +329,9 @@ export interface EditKindSource {
 
 export type EditOperationKind = "write" | "edit" | "update" | "delete";
 export type EditKindLabelId =
+  | "chat.toolCall.edit.wrote"
+  | "chat.toolCall.edit.deleted"
+  | "chat.toolCall.edit.edited"
   | "chat.toolCall.edit.writing"
   | "chat.toolCall.edit.updating"
   | "chat.toolCall.edit.deleting"

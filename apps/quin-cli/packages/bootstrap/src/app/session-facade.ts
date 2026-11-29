@@ -48,6 +48,7 @@ import {
 import { isClosableSessionStore } from "./session-store.js";
 import { createSubagentObservation } from "./subagent-observation.js";
 import type { PrepareUserExecutionBoundary, QuinApp } from "./types.js";
+import type { CliDefaultSelection } from "./cli-default-selection.js";
 
 type SessionFacade = Pick<
   QuinApp,
@@ -112,6 +113,8 @@ interface SessionResourceCloseInput {
 }
 
 interface CreateSessionFacadeDeps {
+  /** CLI 配置命令的会话默认值：只在这里读写「用户选择」，不影响后台与 Goal 续跑的绑定。 */
+  cliDefaultSelection?: CliDefaultSelection;
   /**
    * 停下本会话拥有的 dwf run：
    * run service 的 `close()`。缺席即本装配没有 dwf 端口（journal 窄化失败、测试装配）。
@@ -140,7 +143,13 @@ interface CreateSessionFacadeDeps {
   sessionId: SessionId;
   sessionStore: SessionStorePort;
   traceContext: TraceContext;
-  untrustedProjectMcpServers: Set<string>;
+  /**
+   * 读取当前待确认的工作区 MCP 声明（每次投影重读 gate）。
+   *
+   * 传函数而不是集合：会话内授权后 `listMcpServers` 必须立刻反映新状态，
+   * App 创建时冻结的集合会让设置页一直显示「待信任」。
+   */
+  untrustedProjectMcpServers: () => Promise<ReadonlySet<string>>;
   workingDirectory: string;
 }
 
@@ -157,7 +166,7 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
         selection?: ResolvedRegistrySelection;
       } => {
     const registry = deps.providerRegistry;
-    const selection = deps.runtime.getSessionModelSelection();
+    const selection = readUserModelSelection(deps);
     if (!selection) return { owned: false };
     const { providerId } = selection;
     if (!registry.getProvider(providerId)) return { owned: false };
@@ -326,17 +335,17 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
       return await closePromise;
     },
     getMode: () => deps.runtime.getMode(),
-    getModel: () => formatLegacyRuntimeModelValue(deps.runtime.getSessionModelSelection()),
+    getModel: () => formatLegacyRuntimeModelValue(readUserModelSelection(deps)),
     getLocale: () => currentLocale,
     getTheme: () => deps.configResult.config.ui.theme as UiThemePreference,
     getDefaultThoughtLevel: () => {
       const registryState = currentRegistrySelection();
       return registryState.owned
         ? resolveRegistryThoughtLevel(registryState.selection)
-        : deps.runtime.getSessionModelSelection()?.options?.reasoningLevel;
+        : readUserModelSelection(deps)?.options?.reasoningLevel;
     },
     // 当前档位只读会话事实；缺失时不能借默认档位伪装成已完成选择。
-    getThoughtLevel: () => deps.runtime.getSessionModelSelection()?.options?.reasoningLevel,
+    getThoughtLevel: () => readUserModelSelection(deps)?.options?.reasoningLevel,
     loadSessionTranscript: async () =>
       await loadSessionTranscriptFromStore({
         sessionId: deps.sessionId,
@@ -361,7 +370,7 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
       return listRegistryBackedModels(deps.providerRegistry);
     },
     getCurrentModelOption: () => {
-      const selection = deps.runtime.getSessionModelSelection();
+      const selection = readUserModelSelection(deps);
       return selection && getRegistryBackedModel(deps.providerRegistry, selection);
     },
     getModelOption: (selection) => getRegistryBackedModel(deps.providerRegistry, selection),
@@ -375,7 +384,8 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
       listMcpServerStatuses(
         deps.mcpPort,
         deps.configuredMcpServers,
-        deps.untrustedProjectMcpServers,
+        // 每次投影重读 gate：授权/撤销即时反映，不依赖 App 创建时的快照。
+        await deps.untrustedProjectMcpServers(),
       ),
     connectMcpServer: async (name) => {
       const config = deps.configuredMcpServers[name];
@@ -656,7 +666,7 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
       if (!registrySelection) {
         throw new Error(`Provider Registry 中不存在 Model: ${modelId}`);
       }
-      const previousSelection = deps.runtime.getSessionModelSelection();
+      const previousSelection = readUserModelSelection(deps);
       const previousModel = formatLegacyRuntimeModelValue(previousSelection);
       const model = formatLegacyRuntimeModelValue(registrySelection.selection);
       const sessionSelection: ModelSelection = {
@@ -666,7 +676,14 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
           ? { options: { ...registrySelection.selection.options } }
           : {}),
       };
-      deps.runtime.setSessionModelSelection(sessionSelection);
+      // CLI 默认模式下选型先落在 CLI 侧，随下一条普通输入生效；后台与 Goal 续跑继续用上一份绑定。
+      if (deps.cliDefaultSelection && !options?.transient) {
+        deps.cliDefaultSelection.set(sessionSelection);
+      } else {
+        deps.runtime.setSessionModelSelection(sessionSelection);
+      }
+      // 换模型后下一个请求的 context 组成随之变化（context-composition.md §3.4）。
+      deps.runtime.markContextCompositionChanged();
       // transient 切换不产出 modelChange 聊天通知：应用/还原成对出现会刷出两条无意义通知。
       if (!options?.transient) {
         deps.runtime.recordPendingModelChange({
@@ -694,7 +711,7 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
     setThoughtLevel: async (level) => {
       const registryState = currentRegistrySelection();
       if (registryState.owned) {
-        const currentSelection = deps.runtime.getSessionModelSelection();
+        const currentSelection = readUserModelSelection(deps);
         if (!currentSelection) throw new Error("Select a model before choosing reasoning effort");
         const registrySelection =
           registryState.selection ??
@@ -707,13 +724,15 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
           currentSelection.options?.reasoningLevel,
         );
         const thoughtLevel = requireRegistryThoughtLevel(registrySelection, level);
-        deps.runtime.setSessionModelSelection({
+        const nextSelection = {
           ...currentSelection,
           options: {
             ...currentSelection.options,
             reasoningLevel: thoughtLevel,
           },
-        });
+        };
+        if (deps.cliDefaultSelection) deps.cliDefaultSelection.set(nextSelection);
+        else deps.runtime.setSessionModelSelection(nextSelection);
         await persistSessionModelSelection(deps);
         deps.logger.info("Session reasoning effort updated", {
           ...traceContextToLogContext(deps.traceContext),
@@ -839,7 +858,7 @@ export async function closeSessionResources(input: SessionResourceCloseInput): P
 
 async function persistSessionModelSelection(deps: CreateSessionFacadeDeps): Promise<void> {
   if (!deps.sessionStore.saveSessionEntry) return;
-  const selection = deps.runtime.getSessionModelSelection();
+  const selection = readUserModelSelection(deps);
   if (!selection) return;
   const timestamp = Date.now();
   try {
@@ -876,6 +895,13 @@ async function persistSessionModelSelection(deps: CreateSessionFacadeDeps): Prom
 /** 仅供仍以 provider/model 字符串工作的内部 App facade；不是 ModelSelection 序列化。 */
 function formatLegacyRuntimeModelValue(selection: ModelSelection | undefined): string {
   return selection ? `${selection.providerId}/${selection.modelId}` : "";
+}
+
+/** 用户看到并编辑的选型：CLI 默认模式下取 CLI 侧默认值，其余装配取 runtime 绑定。 */
+function readUserModelSelection(deps: CreateSessionFacadeDeps): ModelSelection | undefined {
+  return deps.cliDefaultSelection
+    ? deps.cliDefaultSelection.get()
+    : deps.runtime.getSessionModelSelection();
 }
 
 type GoalStateChangeReminderAction = "paused" | "resumed" | "cleared";

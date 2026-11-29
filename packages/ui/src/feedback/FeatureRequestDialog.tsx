@@ -1,3 +1,4 @@
+import { resolveBilingualLocale } from "@quin/shared";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { XIcon } from "lucide-react";
 import type { IFeedbackService } from "@quin/services";
@@ -139,7 +140,7 @@ export const FeatureRequestDialog = memo(function FeatureRequestDialogComponent(
         ticketSeverity: "P3-低",
         ticketModule: "其它",
         modelContext: {},
-        locale,
+        locale: resolveBilingualLocale(locale),
         copy,
         formatMessage: intl.formatMessage,
         onCompleted: (ticketId) => {

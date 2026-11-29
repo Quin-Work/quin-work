@@ -40,6 +40,11 @@ interface PendingRequest<T> {
 }
 
 interface QuinProtocolClientRequestOptions {
+  /**
+   * 单 session 操作（激活 / 重启 / 关闭）超时不能擅自回收整个 workspace：
+   * 后端仍持有该操作，客户端可另行查询。显式传 `false` 时只让本次请求失败。
+   */
+  invalidateConnectionOnTimeout?: boolean;
   /** 观测不得参与 runtime 健康判定或业务空闲续期；默认保持业务请求语义。 */
   lifecycle?: "operation" | "observation";
   signal?: AbortSignal;
@@ -178,7 +183,7 @@ export class QuinProtocolClient implements IDisposable {
         // process manager 仍复用这个 stale client，导致后续 plugins/list 等请求连续卡在超时窗口。
         // 超时事件把“连接已不可信”的事实上抛给 owner，由 owner 负责淘汰进程。
         // 资源查询的短超时只表示本轮无数据，不能被升级成整个 Agent 的故障回收。
-        if (!observation) {
+        if (!observation && options?.invalidateConnectionOnTimeout !== false) {
           this.requestTimeoutEmitter.fire({ method, requestId: id, timeoutMs: requestTimeoutMs });
         }
         reject(error);
@@ -280,14 +285,18 @@ export class QuinProtocolClient implements IDisposable {
     this.transport.dispose();
   }
 
-  async disposeAndWait(): Promise<void> {
+  /**
+   * 关闭并等待底层进程树回收完成。
+   * `deadlineAtMs` 是绝对时间戳，用于让首次回收与其重试共用同一关闭预算。
+   */
+  async disposeAndWait(options?: { deadlineAtMs?: number }): Promise<void> {
     const wasDisposed = this.disposed;
     if (!wasDisposed) {
       this.disposed = true;
       this.disposeLocalResources();
     }
     if (this.transport.disposeAndWait) {
-      await this.transport.disposeAndWait();
+      await this.transport.disposeAndWait(options);
       return;
     }
     if (!wasDisposed) {

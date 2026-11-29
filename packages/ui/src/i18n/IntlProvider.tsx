@@ -11,12 +11,19 @@ import type { BroadcastMessage, IBroadcastService, ISettingService } from "@quin
 import { readNavigatorLanguage, readSafeLocalStorage, writeSafeLocalStorage } from "@/lib/browserEnvironment.js";
 import zhCN from "./locales/zh-CN.js";
 import enUS from "./locales/en-US.js";
+import jaJP from "./locales/ja-JP.js";
+import ruRU from "./locales/ru-RU.js";
+import koKR from "./locales/ko-KR.js";
 import { reportMissingMessage, resolveMessageText } from "./messages.js";
 
 /** 语言 → 翻译消息映射 */
-const MESSAGES: Record<Locale, Record<string, string>> = {
+// 未翻译的键在 createIntl 里按 en-US 合并回退；骨架语言包可以为空。
+const MESSAGES: Partial<Record<Locale, Record<string, string>>> = {
   "zh-CN": zhCN,
   "en-US": enUS,
+  "ja-JP": jaJP,
+  "ru-RU": ruRU,
+  "ko-KR": koKR,
 };
 
 /** 简易 intl 工具：根据 id 查找翻译，支持 {key} 占位符替换 */
@@ -101,8 +108,11 @@ export function shouldApplyLocaleBroadcastMessage(
 }
 
 function createIntl(locale: Locale): IntlInstance {
-  // noUncheckedIndexedAccess：用 ?? 回退到默认语言的翻译
-  const messages = MESSAGES[locale] ?? MESSAGES[DEFAULT_LOCALE]!;
+  // 按 key 合并：目标语言缺的键回落 en-US。骨架语言包（ja/ru/ko）当前为空，
+  // 因此新语言在功能上完全可用、文案为英文；I1/I2 补翻译后自动逐键生效。
+  const fallback = MESSAGES[DEFAULT_LOCALE]!;
+  const localized = MESSAGES[locale];
+  const messages = localized === undefined ? fallback : { ...fallback, ...localized };
   return {
     formatMessage({ id }, values) {
       const resolved = resolveMessageText(messages, id, values);

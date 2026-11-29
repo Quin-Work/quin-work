@@ -20,15 +20,28 @@ function renderChatLoading() {
 }
 
 describe("ChatLoading", () => {
-  it("只展示旋转 loading 图标，不渲染可见文案", () => {
+  it("展示 Orbs 动效 + 「工作中」标签与已用时长（不再是旋转图标）", () => {
     const html = renderChatLoading();
 
-    expect(html).toContain("animate-spin");
     expect(html).toContain('data-quin-chat-loading-animate="true"');
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-label="加载中..."');
-    expect(html).not.toContain('data-testid="chat-loading-text"');
-    expect(html).not.toContain("正在思考");
+    // 图标槽固定 16px，替换动效时不改变文字对齐。
+    expect(html).toContain("data-chat-loading-icon");
+    expect(html).toContain("工作中");
+    // 旧实现是 LoaderIcon 自旋；新实现是 SVG Orbs，不能再有旋转类。
+    expect(html).not.toContain("animate-spin");
+  });
+
+  it("不处于 loading 时不渲染任何内容", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        QuinIntlProvider,
+        { initialLocale: "zh-CN" },
+        createElement(ChatLoading, { loading: false }),
+      ),
+    );
+    expect(html).toBe("");
   });
 
   it.each([

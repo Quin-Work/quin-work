@@ -76,10 +76,24 @@ test("消息 id 逐码可推导：白名单码一律映射到 quin.error.provide
 test("每个消息 id 在 zh-CN 与 en-US 语言包里都有文案：缺 key 时横幅会露出裸 key", () => {
   const zhCn = readFileSync(new URL("../src/i18n/locales/zh-CN.ts", import.meta.url), "utf8");
   const enUs = readFileSync(new URL("../src/i18n/locales/en-US.ts", import.meta.url), "utf8");
+  // 请求安全校验（3007）的文案由 request-security-edition 提供，locales 里以 spread 合入，
+  // 所以字面量检查要把那份来源一起算进来。
+  const securityMessages = readFileSync(
+    new URL("../src/request-security-edition/messages.ts", import.meta.url),
+    "utf8",
+  );
   for (const code of PROVIDER_BUSINESS_CODES) {
     const key = `"quin.error.providerBusiness.${code}"`;
-    assert.equal(zhCn.includes(key), true, `zh-CN 缺少 ${key}`);
-    assert.equal(enUs.includes(key), true, `en-US 缺少 ${key}`);
+    assert.equal(
+      zhCn.includes(key) || securityMessages.includes(key),
+      true,
+      `zh-CN 缺少 ${key}`,
+    );
+    assert.equal(
+      enUs.includes(key) || securityMessages.includes(key),
+      true,
+      `en-US 缺少 ${key}`,
+    );
   }
 });
 

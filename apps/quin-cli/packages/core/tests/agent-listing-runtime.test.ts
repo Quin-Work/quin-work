@@ -45,6 +45,17 @@ const result = {
   text: "Summary of current work.",
   usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
 };
+/**
+ * token 预算倒数是逐请求变化的数值提醒，与 listing 公告并进同一条 mid-conversation system 段。
+ * 比较「listing 有没有被重新宣告」时先把它剔掉，比较对象仍是 listing 本身。
+ */
+const BUDGET_REMINDER_PATTERN = /\n*<total_tokens>\d+ tokens left<\/total_tokens>/gu;
+const withoutBudgetReminder = (messages: ModelRequest["messages"]) =>
+  messages.map((message) =>
+    typeof message.content === "string"
+      ? { ...message, content: message.content.replace(BUDGET_REMINDER_PATTERN, "") }
+      : message,
+  );
 let sessionId: ReturnType<typeof createSessionId>;
 let store: ReturnType<typeof createRecordingMessageStore>;
 let requests: ModelRequest[];
@@ -134,7 +145,9 @@ describe("runtime agent listing", () => {
     expect(requests[1]!.messages.indexOf(notices[1]!)).toBeGreaterThan(
       requests[1]!.messages.findIndex((m) => m.role === "tool"),
     );
-    expect(listingMessages(requests[2]!)).toEqual(notices);
+    expect(withoutBudgetReminder(listingMessages(requests[2]!))).toEqual(
+      withoutBudgetReminder(notices),
+    );
   });
 
   it.each(["disabled", "denied"])("does not read definitions when Agent is %s", async (reason) => {

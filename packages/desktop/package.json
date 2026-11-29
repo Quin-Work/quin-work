@@ -4,6 +4,9 @@
   "description": "Quin Work Desktop App",
   "author": "Quin Work",
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "main": "out/main/index.js",
   "scripts": {
     "pre-dev": "node scripts/ensure-local-runtime-assets.mjs && node -e \"require('node:fs').rmSync('./out',{recursive:true,force:true})\"",
@@ -69,6 +72,7 @@
     "@modelcontextprotocol/client": "2.0.0",
     "@modelcontextprotocol/core": "2.0.0",
     "@modelcontextprotocol/ext-apps": "2.0.0",
+    "@modelcontextprotocol/server": "2.0.0",
     "electron-updater": "6.8.10",
     "module-details-from-path": "^1.0.4",
     "node-forge": "^1.4.0",

@@ -66,6 +66,16 @@ export async function resolveAppRuntimeConfig(input: {
   subagentOutputRootDir: string;
   subagentProfiles?: readonly AgentProfile[];
   storageRoot?: string;
+  /**
+   * 待用户确认的工作区 MCP 声明（由 `../workspace-mcp-trust` 的 authority 产出）。
+   *
+   * 这些 server 不进自动连接集合；执行面还会由 guard 再拦一次。
+   *
+   * 允许传函数：authority 的读取是异步的，会话内授权后集合也会变。但**本函数只在
+   * App 创建时求值一次**——启动自动连接集合是首轮快照，不随会话内授权重算
+   * （重算会让已连接集合在运行中被替换）。
+   */
+  untrustedProjectMcpServers?: ReadonlySet<string> | (() => Promise<ReadonlySet<string>>);
   workingDirectory: string;
   workspaceIdentity?: string;
 }): Promise<ResolvedAppRuntimeConfig> {
@@ -129,8 +139,15 @@ export async function resolveAppRuntimeConfig(input: {
     // 通用 node_repl 结果被误送进 exact-raster gate，Browser 截图和 console 日志都会失败。
     cuaBridgeServerNames.add("node_repl");
   }
-  // 产品决定 workspace MCP 开箱即用：project 作用域 MCP 默认 trusted，并自动连接。
-  const untrustedProjectMcpServers = new Set<string>();
+  // 2026-11-27 用户拍板：工作区声明默认待确认（推翻「project MCP 默认 trusted 自动连接」）。
+  // 待确认集合由 `../workspace-mcp-trust` 的 authority 真实产出（保存在用户存储，
+  // 按 workspaceIdentity + server 名 + 声明摘要精确匹配）；未授权的声明不参与自动连接，
+  // 连接准入还会被 guard 复查一次。
+  const untrustedProjectMcpServers = new Set(
+    typeof input.untrustedProjectMcpServers === "function"
+      ? await input.untrustedProjectMcpServers()
+      : (input.untrustedProjectMcpServers ?? []),
+  );
   const autoConnectMcpServers = omitMcpServers(
     configuredMcpServers,
     untrustedProjectMcpServers,

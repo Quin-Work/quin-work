@@ -98,6 +98,7 @@ export interface McpAppResourceMeta {
   heightHint?: number;
   minFrameHeight?: number;
   showInline?: boolean;
+  /** 显式声明「允许离屏后台保留」（4 页 / 30 分钟阈值）；缺省沿用「不强回收」，避免销毁 guest 内存。 */ backgroundRetention?: boolean;
 }
 /** 随沙箱句柄回到 renderer 的资源级呈现信息；CSP 与放宽只在 main 生效，不回传。 */
 export type PluginSandboxResourceMeta = Omit<McpAppResourceMeta, "csp" | "cspRelaxations">;
@@ -152,6 +153,8 @@ export {
 export const MCP_APPS_WIDGET_STATE_EXPERIMENTAL_KEY = "quin/widgetState";
 export const MCP_APPS_RESOURCE_SUBSCRIBE_EXPERIMENTAL_KEY = "quin/resourceSubscribe";
 export const MCP_APPS_SURFACE_EXPERIMENTAL_KEY = "quin/surface";
+/** 页面内嵌套 frame 的显式声明位（扩展视图复用 MCP App 沙箱时按它放行）。 */
+export const MCP_APPS_NESTED_FRAMES_EXPERIMENTAL_KEY = "quin/nestedFrames";
 /**
  * Quin Work 扩展方法 `ui/set-widget-state { widgetState }`（MCP Apps 无 widgetState）：页面把界面状态交给宿主
  * renderer 内存保存（不持久化，会话内重挂载可恢复）；初值经 hostContext 的 `quin/widgetState` 键随握手下发。
@@ -214,20 +217,17 @@ export function buildPluginSandboxScopeId(scope: PluginUiScopeRef): string {
   return scope.kind === "toolCall" ? `tool:${scope.toolCallId}` : `surface:${scope.surfaceId}`;
 }
 
-/** host → main 登记沙箱内容的消息载荷（模式同 LocalMediaPreviewPathAuthorize*）。 */
-export interface PluginSandboxRegisterRequestPayload {
+/**
+ * `PluginSandboxRegisterRequestPayload` 的公共字段。
+ * 归属（会话 / 插件 / MCP server 名）由下面的判别联合按 contentKind 分别约束。
+ */
+interface PluginSandboxRegisterRequestBase {
   instance: import("./instance.js").McpAppInstance;
   requestId: string;
   /** 工作区隔离；旧调用允许缺省，新宿主登记须贯穿实际 workspace 范围。 */
   workspacePath?: string;
   workspaceIdentity?: string;
   ownerWebContentsId: number;
-  sessionId: string;
-  /** Gen UI has Host provenance and never impersonates an MCP plugin. */
-  contentKind?: "gen-ui";
-  pluginId?: string;
-  /** 资源所属的 MCP server 运行时名；沙箱 partition 按它派生（同一 server 的页面共享一份持久存储）。 */
-  serverName?: string;
   /** `buildPluginSandboxScopeId` 的结果：`tool:<toolCallId>` 或 `surface:<surfaceId>`。 */
   scopeId: string;
   html: string;
@@ -243,9 +243,48 @@ export interface PluginSandboxRegisterRequestPayload {
   minFrameHeight?: number;
   /** 资源级强制常驻标记，随句柄 resourceMeta 回 renderer。 */
   showInline?: boolean;
+  /** 资源级常驻策略：视图失去可见性后仍保留沙箱（扩展视图常驻侧栏时使用）。 */
+  backgroundRetention?: boolean;
 }
+
+/**
+ * host → main 登记沙箱内容的消息载荷（模式同 LocalMediaPreviewPathAuthorize*）。
+ *
+ * 三种内容各有自己的归属约束：MCP App 属于某个会话里的某个 MCP server；Gen UI 只有 Host 出处，
+ * 不冒充 MCP 插件；**扩展视图**（docs/plugins/extension-host.md §8）不属于会话——它不填 sessionId，
+ * 也不伪造会话 id，appIdentity 按插件派生。运行时校验见 validation.ts 的登记 schema 与 Main 注册表。
+ */
+export type PluginSandboxRegisterRequestPayload = PluginSandboxRegisterRequestBase &
+  (
+    | {
+        contentKind?: undefined;
+        sessionId: string;
+        pluginId: string;
+        /** 资源所属的 MCP server 运行时名；沙箱 partition 按它派生（同一 server 的页面共享一份持久存储）。 */
+        serverName: string;
+      }
+    | {
+        /** Gen UI has Host provenance and never impersonates an MCP plugin. */
+        contentKind: "gen-ui";
+        sessionId: string;
+        pluginId?: undefined;
+        serverName?: undefined;
+      }
+    | {
+        /** 扩展视图：Window Host 签发凭证，appIdentity 按插件派生；没有会话与 MCP server 名。 */
+        contentKind: "extension";
+        sessionId?: undefined;
+        pluginId: string;
+        serverName?: undefined;
+      }
+  );
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /** host 内部使用的登记输入：去掉传输层 requestId。 */
-export type PluginSandboxRegisterInput = Omit<PluginSandboxRegisterRequestPayload, "requestId">;
+export type PluginSandboxRegisterInput = DistributiveOmit<
+  PluginSandboxRegisterRequestPayload,
+  "requestId"
+>;
 export interface PluginSandboxHandle {
   instance: import("./instance.js").McpAppInstance;
   sandboxId: string;

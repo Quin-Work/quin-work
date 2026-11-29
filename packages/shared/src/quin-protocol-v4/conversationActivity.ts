@@ -77,12 +77,78 @@ const turnTerminalFactSchema = z
   })
   .strict();
 
+/**
+ * 模型请求状态：扩展进程据此把流式 chunk 归到具体请求（`stream.chunk` 不带 requestId），
+ * 并在重试时把已累计的字符数与首 chunk 时间作废（docs/plugins/extension-host.md §10）。
+ *
+ * 只带生成速率需要的身份与状态；`stream_stalled` 一类诊断状态不读，故不进词表。
+ */
+const modelRequestStatusFactSchema = z
+  .object({
+    ...factBaseFields,
+    kind: z.literal("model.request.status"),
+    requestId: z.string().min(1),
+    status: z.enum([
+      "model_request_started",
+      "model_request_completed",
+      "model_request_failed",
+      "model_retry_scheduled",
+    ]),
+    providerId: z.string(),
+    modelId: z.string(),
+    /** 请求用途：main_turn / session_title / compact / subagent …；只有 main_turn 参与速率聚合。 */
+    querySource: z.string().optional(),
+  })
+  .strict();
+
+/** 流式增量：只带字符数，不带正文。`parentToolCallId` 在场表示来自子代理，不参与主轮速率。 */
+const streamChunkFactSchema = z
+  .object({
+    ...factBaseFields,
+    kind: z.literal("stream.chunk"),
+    chunkLength: z.number().int().nonnegative(),
+    parentToolCallId: z.string().min(1).optional(),
+  })
+  .strict();
+
 /** 会话活动事实。每个分支都 strict，见文件头注释。 */
 export const conversationActivityFactSchema = z.discriminatedUnion("kind", [
   turnStartedFactSchema,
   toolLifecycleFactSchema,
   permissionLifecycleFactSchema,
   turnTerminalFactSchema,
+  modelRequestStatusFactSchema,
+  streamChunkFactSchema,
 ]);
 
 export type ConversationActivityFact = z.infer<typeof conversationActivityFactSchema>;
+
+/**
+ * 模型请求指标（独立通知，不进上面的 union）：一次成功完成的模型请求的耗时与服务商 usage，
+ * 供扩展进程计算生成速率（docs/plugins/extension-host.md §10）。
+ *
+ * 与活动事实同属本机进程间数据，不带正文、header、URL 或 finish reason。走独立通知而不是加进
+ * union，是因为 union 每个分支都 strict：旧 App 解析到未知 kind 会丢掉整条事实；独立通知对
+ * 旧 App 只是"不认识的方法，忽略"。
+ */
+export const modelRequestMetricsFactSchema = z
+  .object({
+    ...factBaseFields,
+    kind: z.literal("model.request.metrics"),
+    requestId: z.string().min(1),
+    providerId: z.string(),
+    modelId: z.string(),
+    /** 请求用途：main_turn / session_title / compact / subagent …，来自请求 trace 属性。 */
+    querySource: z.string().optional(),
+    queryId: z.string().min(1).optional(),
+    durationMs: z.number().nonnegative(),
+    timeToFirstContentMs: z.number().nonnegative().optional(),
+    inputTokens: z.number().nonnegative().optional(),
+    outputTokens: z.number().nonnegative().optional(),
+    reasoningTokens: z.number().nonnegative().optional(),
+    cacheReadTokens: z.number().nonnegative().optional(),
+    cacheWriteTokens: z.number().nonnegative().optional(),
+    totalTokens: z.number().nonnegative().optional(),
+  })
+  .strict();
+export type ModelRequestMetricsFact = z.infer<typeof modelRequestMetricsFactSchema>;

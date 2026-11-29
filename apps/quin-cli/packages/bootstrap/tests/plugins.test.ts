@@ -248,7 +248,7 @@ describe("Quin Work plugins", () => {
           plugins: { enabledPlugins: { "documents@zcode-plugins-official": false } },
         }),
       );
-      const outcome = resolveQuinPlugins({
+      const outcome = await resolveQuinPlugins({
         env: {},
         pluginStorageRoot: join(root, "plugins"),
         userConfigPath,
@@ -290,7 +290,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const outcome = listQuinPlugins({
+      const outcome = await listQuinPlugins({
         env: {},
         pluginStorageRoot,
         skipUserConfig: true,
@@ -315,12 +315,12 @@ describe("Quin Work plugins", () => {
       const pluginStorageRoot = join(root, "plugins");
 
       // First seed normally so the cache dir exists.
-      resolveOfficialPluginRoots({ storageRoot: pluginStorageRoot });
+      await resolveOfficialPluginRoots({ storageRoot: pluginStorageRoot });
       const seededDir = join(pluginStorageRoot, OFFICIAL_SKILL_CREATOR_PLUGIN_CACHE_PATH);
       await stat(seededDir); // exists
 
       // Now suppress it and re-resolve.
-      resolveOfficialPluginRoots({
+      await resolveOfficialPluginRoots({
         storageRoot: pluginStorageRoot,
         suppressedBuiltins: new Set([SKILL_CREATOR_PLUGIN_ID]),
       });
@@ -361,7 +361,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const outcome = resolveQuinPlugins({
+      const outcome = await resolveQuinPlugins({
         pluginStorageRoot,
         userConfigPath,
         workingDirectory: root,
@@ -430,7 +430,7 @@ describe("Quin Work plugins", () => {
       }
       await writeFile(manifestPath, JSON.stringify(manifest));
 
-      const overview = getQuinPluginsOverview({
+      const overview = await getQuinPluginsOverview({
         pluginStorageRoot,
         userConfigPath: configPath,
         workingDirectory: root,
@@ -503,7 +503,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const overview = getQuinPluginsOverview({
+      const overview = await getQuinPluginsOverview({
         pluginStorageRoot,
         userConfigPath: configPath,
         workingDirectory: root,
@@ -571,7 +571,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const overview = getQuinPluginsOverview({
+      const overview = await getQuinPluginsOverview({
         pluginStorageRoot,
         userConfigPath: configPath,
         workingDirectory: root,
@@ -600,7 +600,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const overview = getQuinPluginsOverview({
+      const overview = await getQuinPluginsOverview({
         pluginStorageRoot,
         userConfigPath,
         workingDirectory: root,
@@ -616,7 +616,7 @@ describe("Quin Work plugins", () => {
 
     try {
       const pluginStorageRoot = join(root, "plugins");
-      const overview = getQuinPluginsOverview({
+      const overview = await getQuinPluginsOverview({
         env: {},
         pluginStorageRoot,
         skipUserConfig: true,
@@ -821,7 +821,7 @@ describe("Quin Work plugins", () => {
         existsSync(join(result.installedPlugins[0]?.installPath ?? "", "agents", "judge.md")),
       ).toBe(true);
 
-      const overviewResult = getQuinPluginsOverview({
+      const overviewResult = await getQuinPluginsOverview({
         pluginStorageRoot,
         userConfigPath: configPath,
         workingDirectory: root,
@@ -1132,7 +1132,7 @@ describe("Quin Work plugins", () => {
       );
 
       // Seed first so its cache exists.
-      resolveQuinPlugins({
+      await resolveQuinPlugins({
         pluginStorageRoot,
         userConfigPath,
         workingDirectory: root,
@@ -1154,7 +1154,7 @@ describe("Quin Work plugins", () => {
       expect(config.plugins.options?.[SKILL_CREATOR_PLUGIN_ID]).toBeUndefined();
 
       // Re-resolve: Runtime stays gone, but Catalog/cache remain readable for detail/restore.
-      const outcome = resolveQuinPlugins({
+      const outcome = await resolveQuinPlugins({
         pluginStorageRoot,
         userConfigPath,
         workingDirectory: root,
@@ -1241,7 +1241,7 @@ describe("Quin Work plugins", () => {
       );
 
       // Suppressed: not present.
-      let outcome = resolveQuinPlugins({
+      let outcome = await resolveQuinPlugins({
         pluginStorageRoot,
         userConfigPath,
         workingDirectory: root,
@@ -1258,7 +1258,7 @@ describe("Quin Work plugins", () => {
       const config = JSON.parse(await readFile(userConfigPath, "utf8"));
       expect(config.plugins.suppressedBuiltins ?? []).not.toContain(SKILL_CREATOR_PLUGIN_ID);
 
-      outcome = resolveQuinPlugins({
+      outcome = await resolveQuinPlugins({
         pluginStorageRoot,
         userConfigPath,
         workingDirectory: root,
@@ -1286,7 +1286,7 @@ describe("Quin Work plugins", () => {
       );
 
       // 先写入完整 Catalog/cache，模拟详情页仍可见但 Runtime 被抑制的状态。
-      resolveQuinPlugins({
+      await resolveQuinPlugins({
         pluginStorageRoot,
         userConfigPath,
         workingDirectory: root,
@@ -1344,7 +1344,7 @@ describe("Quin Work plugins", () => {
         "# Document Skills\n",
       );
 
-      resolveQuinPlugins({
+      await resolveQuinPlugins({
         pluginStorageRoot,
         userConfigPath,
         workingDirectory: root,
@@ -1470,7 +1470,7 @@ describe("Quin Work plugins", () => {
         pluginStorageRoot,
         workingDirectory: root,
       });
-      const overview = getQuinPluginsOverview({
+      const overview = await getQuinPluginsOverview({
         pluginStorageRoot,
         skipUserConfig: true,
         workingDirectory: root,
@@ -1613,7 +1613,7 @@ describe("Quin Work plugins", () => {
       expect((await stat(join(targetRoot, "hooks", "run-hook.cmd"))).mode & 0o111).toBe(0);
 
       process.argv[1] = join(entryRoot, "quin.cjs");
-      resolveOfficialPluginRoots({ storageRoot: pluginStorageRoot });
+      await resolveOfficialPluginRoots({ storageRoot: pluginStorageRoot });
 
       expect((await stat(join(targetRoot, "hooks", "run-hook.cmd"))).mode & 0o111).not.toBe(0);
     } finally {
@@ -1640,7 +1640,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const outcome = resolveQuinPlugins({
+      const outcome = await resolveQuinPlugins({
         env: {},
         pluginStorageRoot,
         userConfigPath: configPath,
@@ -1703,7 +1703,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const outcome = resolveQuinPlugins({
+      const outcome = await resolveQuinPlugins({
         env: {},
         pluginStorageRoot,
         userConfigPath: configPath,
@@ -1791,7 +1791,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const outcome = resolveQuinPlugins({
+      const outcome = await resolveQuinPlugins({
         env: {},
         pluginStorageRoot,
         userConfigPath: configPath,
@@ -1924,11 +1924,13 @@ describe("Quin Work plugins", () => {
       });
       expect(reloadedConfig.config.plugins.dirs).toEqual([pluginRoot]);
       expect(
-        resolveQuinPlugins({
-          configResult: reloadedConfig,
-          pluginStorageRoot,
-          workingDirectory: root,
-        }).plugins.map((plugin) => plugin.id),
+        (
+          await resolveQuinPlugins({
+            configResult: reloadedConfig,
+            pluginStorageRoot,
+            workingDirectory: root,
+          })
+        ).plugins.map((plugin) => plugin.id),
       ).toContain(pluginId);
       await configureQuinPlugin({
         options: { region: "eu-west-1" },
@@ -2181,7 +2183,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const beforeRefresh = getQuinPluginsOverview({
+      const beforeRefresh = await getQuinPluginsOverview({
         env: {},
         pluginStorageRoot,
         userConfigPath,
@@ -2232,7 +2234,7 @@ describe("Quin Work plugins", () => {
         existsSync(join(pluginStorageRoot, "marketplaces", marketplaceId, "marketplace.json")),
       ).toBe(true);
 
-      const afterRefresh = getQuinPluginsOverview({
+      const afterRefresh = await getQuinPluginsOverview({
         env: {},
         pluginStorageRoot,
         userConfigPath,
@@ -2316,7 +2318,7 @@ describe("Quin Work plugins", () => {
         workingDirectory: root,
       });
       expect(configResult.config.plugins?.extraKnownMarketplaces?.[marketplaceId]).toBeUndefined();
-      const overview = getQuinPluginsOverview({
+      const overview = await getQuinPluginsOverview({
         env: {},
         pluginStorageRoot: join(root, "plugins"),
         userConfigPath: join(root, "user-config.json"),
@@ -2348,7 +2350,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const overview = getQuinPluginsOverview({
+      const overview = await getQuinPluginsOverview({
         env: {},
         pluginStorageRoot: join(root, "plugins"),
         userConfigPath,
@@ -2389,7 +2391,7 @@ describe("Quin Work plugins", () => {
         }),
       );
 
-      const overview = getQuinPluginsOverview({
+      const overview = await getQuinPluginsOverview({
         env: {},
         pluginStorageRoot,
         userConfigPath,
@@ -2624,7 +2626,7 @@ describe("Quin Work plugins", () => {
         skipUserConfig: true,
         workingDirectory: root,
       });
-      const outcome = resolveStartupPlugins({
+      const outcome = await resolveStartupPlugins({
         cliStorageRoot: join(root, "cli"),
         configResult,
         env: {},

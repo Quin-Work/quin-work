@@ -74,6 +74,22 @@ function createDialogConfig(overrides: Partial<CodingPlanQuotaResetDialogConfig>
   } satisfies CodingPlanQuotaResetDialogConfig;
 }
 
+/**
+ * 核销前现在有确认页（核销不可撤回）：行内「重置」只切到确认页，要在下一次 act 里再点一次确认。
+ *
+ * 用 setSystemTime 跳过 500ms 防连点窗口，而不是推进计时器——推进会改变倒计时文案，
+ * 让同一用例里其它断言失效。
+ */
+async function confirmQuotaReset(ariaName: string): Promise<void> {
+  act(() => {
+    vi.setSystemTime(new Date(Date.now() + 600));
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: ariaName }));
+    await Promise.resolve();
+  });
+}
+
 // 模拟 useCodingPlanQuotaResetUi 的真实时序：onReset resolve 时 store 已写入完成态，弹框 config
 // 随之携带同一 status 快照里余下的机会（张数 − 1、到期取下一张；耗尽为 0 / null，但行仍在 config 中）。
 function renderStatefulOpportunity(
@@ -229,6 +245,7 @@ describe("CodingPlanQuotaResetOpportunity", () => {
       fireEvent.click(screen.getByRole("button", { name: "重置 5 小时额度" }));
       await Promise.resolve();
     });
+    await confirmQuotaReset("确认重置 5 小时额度");
 
     expect(onReset.FIVE_HOUR).toHaveBeenCalledTimes(1);
     expect(onReset.WEEK).not.toHaveBeenCalled();
@@ -261,6 +278,7 @@ describe("CodingPlanQuotaResetOpportunity", () => {
       fireEvent.click(screen.getByRole("button", { name: "重置 5 小时额度" }));
       await Promise.resolve();
     });
+    await confirmQuotaReset("确认重置 5 小时额度");
     expect(onReset.FIVE_HOUR).toHaveBeenCalledTimes(1);
 
     // Bugfix 回归：成功反馈结束时按最新投影决定去留。同类型仍有余下机会时行保留且不进入收起
@@ -281,6 +299,7 @@ describe("CodingPlanQuotaResetOpportunity", () => {
       fireEvent.click(screen.getByRole("button", { name: "重置 5 小时额度" }));
       await Promise.resolve();
     });
+    await confirmQuotaReset("确认重置 5 小时额度");
     expect(onReset.FIVE_HOUR).toHaveBeenCalledTimes(2);
     expect(within(screen.getByRole("dialog")).queryByText(/0 分 0 秒/)).toBeNull();
     act(() => vi.advanceTimersByTime(820));
@@ -375,6 +394,7 @@ describe("CodingPlanQuotaResetOpportunity", () => {
       fireEvent.click(screen.getByRole("button", { name: "重置 5 小时额度" }));
       await Promise.resolve();
     });
+    await confirmQuotaReset("确认重置 5 小时额度");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByRole("button", { name: "获得2次重置额度" }));
 

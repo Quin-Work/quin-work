@@ -164,6 +164,12 @@ export const useOffPeakTaskStore = create<OffPeakTaskState>((set, get) => ({
     // Bug 原因：New Task 与 Automations 在页面切换时可能短暂重叠挂载，两个 initialize
     // 会并发请求同一个 Team Plan availability，后到的全局 429 可能覆盖先到的成功结果。
     // Store 级 single-flight 保证所有入口共用一次完整准入检查。
+    // 独立的展示宿主（分享页 / 视觉评审 fixture）没有这两个服务：保持初始态即可，
+    // 直接解引用会抛出一个没人接的 rejection。
+    if (!offPeakTaskService || !localFeatureConfigService) {
+      set({ loading: false });
+      return;
+    }
     if (initializeInFlight) return initializeInFlight;
     set({ loading: true, error: null });
     // 初始化和后续通知共用资格检查；灰度先就绪，资格与额度不能由两条异步链分别写入。

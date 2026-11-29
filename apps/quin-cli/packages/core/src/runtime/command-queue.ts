@@ -23,6 +23,8 @@ export interface RuntimeCommandBase {
   readonly createdAt: Date;
   readonly id: RuntimeCommandId;
   readonly mode: RuntimeCommandMode;
+  /** 内存执行归属；闲时执行取消时按它精确清掉自己名下的通知命令。 */
+  readonly offPeakExecutionId?: string;
   readonly priority: RuntimeCommandPriority;
   readonly traceContext: TraceContext;
 }
@@ -190,12 +192,20 @@ export function createRuntimeCommandQueue(): RuntimeCommandQueue {
         return Object.freeze(command ? [command] : []);
       }
 
+      // 同批只合并同优先级、且属于同一闲时执行的唤醒：不同执行的票据与归属不能混在一个模型轮里。
       const batch = commands.filter(
-        (command) => command.mode === "task-notification" && command.priority === selected.priority,
+        (command) =>
+          command.mode === "task-notification" &&
+          command.priority === selected.priority &&
+          command.offPeakExecutionId === selected.offPeakExecutionId,
       );
       for (let commandIndex = commands.length - 1; commandIndex >= 0; commandIndex -= 1) {
         const command = commands[commandIndex];
-        if (command?.mode === "task-notification" && command.priority === selected.priority) {
+        if (
+          command?.mode === "task-notification" &&
+          command.priority === selected.priority &&
+          command.offPeakExecutionId === selected.offPeakExecutionId
+        ) {
           commands.splice(commandIndex, 1);
         }
       }

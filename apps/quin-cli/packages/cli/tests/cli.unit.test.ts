@@ -5435,7 +5435,7 @@ test("passes --toolsearch-mode into headless runtime config", async () => {
   assert.equal(ctx.stdout.output(), "hello toolsearch\n");
 });
 
-test("defaults --toolsearch-mode to off and rejects native", async () => {
+test("defaults --toolsearch-mode to off and rejects unknown modes", async () => {
   const defaultCtx = createContext(["--prompt", "hello default"]);
   const defaultExit = await run(defaultCtx, {
     ...createPromptDeps(),
@@ -5457,12 +5457,40 @@ test("defaults --toolsearch-mode to off and rejects native", async () => {
   });
   assert.equal(defaultExit, 0);
 
-  for (const mode of ["native", "typo"]) {
+  for (const mode of ["typo"]) {
     const rejected = createContext(["--toolsearch-mode", mode, "--prompt", "hello"]);
     const exitCode = await run(rejected, createPromptDeps());
     assert.equal(exitCode, 1);
-    assert.match(rejected.stderr.output(), /--toolsearch-mode must be one of auto, local, off/);
+    assert.match(
+      rejected.stderr.output(),
+      /--toolsearch-mode must be one of auto, native, local, off/,
+    );
   }
+});
+
+// native 已接线：CLI 放行该取值，协议能力由 core 在真实模型上校验。
+test("accepts --toolsearch-mode native", async () => {
+  const ctx = createContext(["--toolsearch-mode", "native", "--prompt", "hello native"]);
+  const exitCode = await run(ctx, {
+    ...createPromptDeps(),
+    createQuinApp: (options) => {
+      assert.deepEqual((options?.runtimeConfig as any)?.toolSearch, { mode: "native" });
+      return {
+        sessionId: "session-test",
+        traceId: "trace-test",
+        runtime: {} as never,
+        submitPrompt: async (prompt: string) => ({
+          events: [],
+          projection: fakeProjection as never,
+          response: prompt,
+          traceId: "trace-test" as never,
+          turnId: "turn-test" as never,
+        }),
+      } as never;
+    },
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(ctx.stdout.output(), "hello native\n");
 });
 
 test("rejects --toolsearch-mode outside prompt, target, or TUI commands", async () => {

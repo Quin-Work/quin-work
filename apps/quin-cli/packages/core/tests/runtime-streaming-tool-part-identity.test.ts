@@ -183,7 +183,8 @@ function expectSingleRead(
 ) {
   expect(
     messages.flatMap((message) => (message.role === "assistant" ? (message.toolCalls ?? []) : [])),
-  ).toEqual([{ id: CALL_ID, name: "StreamRead", input: {} }]);
+    // 有序条目的工具调用带块到达序号。
+  ).toEqual([{ blockIndex: 0, id: CALL_ID, name: "StreamRead", input: {} }]);
   const results = messages.filter((message) => message.role === "tool");
   expect(results).toHaveLength(1);
   expect(results[0]).toMatchObject({ toolCallId: CALL_ID, isError });
@@ -230,11 +231,11 @@ describe("streaming tool attempt history", () => {
       expect(fixture.parts()).toHaveLength(outcome === "pending-error" ? 1 : 2);
       expect(fixture.parts()[0]).toMatchObject({
         id: fixture.writes[0]!.id,
-        declarationIndex: 0,
+        blockIndex: 0,
         state: { status: "pending" },
       });
       expect(fixture.parts().at(-1)).toMatchObject({
-        declarationIndex: 0,
+        blockIndex: 0,
         state: { status },
       });
       expectSingleRead(await fixture.hydrate(), isError, content);

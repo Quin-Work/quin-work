@@ -31,6 +31,11 @@ export function createBotRemoteWorkspaceService(params: {
   settingService: ISettingService;
   credentialService: ICredentialService;
   createRuntimeServicesFromPort?: (port: unknown) => RemoteBotWorkspaceRuntimeServices;
+  /** Host 注入的 R3 权威解析：把旧线路身份归一到当前 Source 的稳定 identity。 */
+  resolveWorkspace?: (target: {
+    workspacePath: string;
+    workspaceIdentity: string;
+  }) => Promise<{ workspacePath: string; workspaceIdentity: string } | null>;
 }) {
   const parentPort = params.parentPort;
   if (!parentPort) {
@@ -174,6 +179,8 @@ export function createBotRemoteWorkspaceService(params: {
   }
 
   return {
+    // 不注入时保持"没有归一能力"的缺席语义，避免把 null 当成"已确认无别名"。
+    ...(params.resolveWorkspace ? { resolveWorkspace: params.resolveWorkspace } : {}),
     async isConnected(target: {
       workspacePath: string;
       workspaceIdentity: string;

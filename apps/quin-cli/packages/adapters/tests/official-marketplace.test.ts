@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  writeBundledOfficialMarketplacePartition,
   writeBundledOfficialMarketplacePartitionSync,
   writeCdnOfficialMarketplacePartitionSync,
   updateMarketplace,
@@ -132,6 +133,63 @@ describe("Quin Work official marketplace partitions", () => {
       manifest: cdnManifest,
       storageRoot,
     });
+
+    expect(await Promise.all(paths.map(async (path) => (await stat(path)).mtimeMs))).toEqual(
+      firstMtimes,
+    );
+  });
+
+  it("keeps the async bundled partition write byte-identical to the sync path", async () => {
+    const bundledManifest = {
+      name: "zcode-plugins-official",
+      plugins: [{ name: "bundled", source: "filesystem", version: "1.0.0" }],
+      version: 1,
+    };
+    const cdnManifest = {
+      name: "zcode-plugins-official",
+      plugins: [{ name: "remote", source: { source: "url", type: "zip" } }],
+    };
+    const asyncRoot = await makeStorageRoot();
+    const syncRoot = await makeStorageRoot();
+    writeCdnOfficialMarketplacePartitionSync({ manifest: cdnManifest, storageRoot: asyncRoot });
+    writeCdnOfficialMarketplacePartitionSync({ manifest: cdnManifest, storageRoot: syncRoot });
+
+    await writeBundledOfficialMarketplacePartition({
+      manifest: bundledManifest,
+      storageRoot: asyncRoot,
+    });
+    writeBundledOfficialMarketplacePartitionSync({
+      manifest: bundledManifest,
+      storageRoot: syncRoot,
+    });
+
+    // 两条路径共用同一套合并规则：seed 改用异步版后目录内容必须逐字节一致。
+    for (const file of ["bundled-marketplace.json", "marketplace.json"]) {
+      const relative = join("marketplaces", "zcode-plugins-official", file);
+      expect(await readFile(join(asyncRoot, relative), "utf8")).toBe(
+        await readFile(join(syncRoot, relative), "utf8"),
+      );
+    }
+  });
+
+  it("does not rewrite unchanged catalog files on the async seed path", async () => {
+    const storageRoot = await makeStorageRoot();
+    const manifest = {
+      name: "zcode-plugins-official",
+      plugins: [{ name: "bundled", source: "filesystem", version: "1.0.0" }],
+      version: 1,
+    };
+    const marketplaceRoot = join(storageRoot, "marketplaces", "zcode-plugins-official");
+    const paths = [
+      join(marketplaceRoot, "bundled-marketplace.json"),
+      join(marketplaceRoot, "marketplace.json"),
+    ];
+
+    await writeBundledOfficialMarketplacePartition({ manifest, storageRoot });
+    const firstMtimes = await Promise.all(paths.map(async (path) => (await stat(path)).mtimeMs));
+    await delay(30);
+
+    await writeBundledOfficialMarketplacePartition({ manifest, storageRoot });
 
     expect(await Promise.all(paths.map(async (path) => (await stat(path)).mtimeMs))).toEqual(
       firstMtimes,

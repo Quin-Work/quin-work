@@ -1,3 +1,4 @@
+import { resolveBilingualLocale } from "@quin/shared";
 // 「拉取手机日志」：向已配对手机发 mobile-log-pull-request，分片逐片写入
 // ~/.zcode/export-log/mobile-logs-<设备>-<时间>.jsonl，结束后弹框给出路径。
 // 入口：帮助菜单、远控面板连接卡片。
@@ -223,7 +224,7 @@ export async function pullAndExportMobileLogs(
   windowId: number | undefined,
   dependencies: MobileLogPullExportDependencies,
 ): Promise<MobileLogPullExportResult> {
-  const text = TEXT[dependencies.locale] ?? TEXT["en-US"];
+  const text = TEXT[resolveBilingualLocale(dependencies.locale)] ?? TEXT["en-US"];
   const now = dependencies.now ?? (() => new Date());
   const showResult = async (input: {
     type: "info" | "warning";

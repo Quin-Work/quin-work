@@ -11,7 +11,17 @@ import type {
   QuinTaskTokenUsageResult,
   DynamicWorkflowMode,
 } from "@quin/shared";
-import type { V4UsageSessionDetailResult } from "@quin/shared/quin-protocol-v4";
+import type {
+  ContextComposition,
+  ContextCompositionChangedEvent,
+  ModelRequestMetricsFact,
+  V4UsageSessionDetailResult,
+} from "@quin/shared/quin-protocol-v4";
+import type { QuinAgentContextCompositionParams } from "./contextCompositionClient.js";
+import type {
+  QuinAgentPluginMentionItemsParams,
+  QuinAgentPluginMentionItemsResult,
+} from "./pluginHostQueriesClient.js";
 /* eslint-disable max-lines -- Quin Work agent service 接口集中声明 protocol/session/workspace 方法，拆分会增加 service descriptor 迁移成本。 */
 import type { Event, IDisposable } from "@quin/rpc";
 import { ServiceChannels } from "@quin/shared";
@@ -87,6 +97,7 @@ import type {
   QuinWorkspaceGenerateTextResult,
   QuinWorkspaceGenerateTextParams,
   QuinWorkspaceHookTrustGrantResult,
+  QuinWorkspaceMcpTrustSetResult,
   QuinAutomationBotDeliveryTarget,
 } from "@quin/shared";
 import type {
@@ -111,6 +122,7 @@ import type {
   V4ConnectionFlowState,
   V4ConversationFileChangesResult,
   V4ConversationFileRewindPreviewResult,
+  V4ConversationInputPredictionResult,
   V4ConversationPlansResult,
   V4ConversationWorkflowRunEventsResult,
   V4ConversationWorkflowRunArtifactDataResult,
@@ -225,6 +237,22 @@ export interface QuinAgentRuntimeLifecycleEvent extends QuinAgentWorkspaceTarget
   state: "available" | "unavailable";
 }
 
+/**
+ * 当前 runtime 进程**意外**退出（不是回收、换代或关闭）。
+ *
+ * 在 stderr 收齐、退出码可用之后发布，因此晚于同一进程的 unavailable；界面据此只说明原因，
+ * 会话状态收口仍以重连后的 CLI 投影为准。
+ */
+export interface QuinAgentRuntimeExitedEvent extends QuinAgentWorkspaceTarget {
+  workspaceKey: string;
+  runtimeIdentity: QuinAgentWorkspaceRuntimeIdentity;
+  exitCode: number | null;
+  signal: string | null;
+  /** 退出码能确定的原因；目前只有 Windows 0xE0000008（系统可提交内存耗尽）。 */
+  cause?: "native_out_of_memory";
+  exitedAt: number;
+}
+
 export type QuinAgentCuaPermissionObservation = CuaPermissionObservation & QuinAgentWorkspaceTarget;
 
 export type QuinAgentPluginUiToolResult =
@@ -318,6 +346,8 @@ export interface QuinAgentReadSessionParams extends QuinAgentSessionTarget {
 export interface QuinAgentReadSessionMessagesParams extends QuinAgentSessionTarget {
   afterMessageId?: string;
   limit?: number;
+  /** 分页方向：`backward` 用于向上翻历史（缺失＝`forward`，与旧 Host 一致）。 */
+  direction?: "forward" | "backward";
 }
 
 export interface QuinAgentReadSessionEventsParams extends QuinAgentSessionTarget {
@@ -330,6 +360,18 @@ export type QuinAgentReadWorkspacePresentationParams = QuinAgentWorkspaceTarget;
 export interface QuinAgentGrantWorkspaceHookTrustParams extends QuinAgentWorkspaceTarget {
   bundleDigest: string;
   hookDeclarationDigest: string;
+}
+
+/**
+ * 工作区 MCP 的一次信任决定（授权 / 撤销）。
+ *
+ * `declarationDigest` 必须来自 mcp/list 的 `workspaceTrust` 当前值；摘要已变即被
+ * Agent 拒绝（`workspace_mcp_declaration_changed`），避免批准的内容与实际执行的不一致。
+ */
+export interface QuinAgentSetWorkspaceMcpTrustParams extends QuinAgentWorkspaceTarget {
+  serverName: string;
+  declarationDigest: string;
+  trusted: boolean;
 }
 
 export interface QuinAgentSendPromptParamsBase extends QuinAgentSessionTarget {
@@ -470,6 +512,19 @@ export interface QuinAgentConversationRowsRangeParams extends QuinAgentSessionTa
 /** 当前有效分支里的终态 ExitPlanMode 目录。 */
 export type QuinAgentConversationPlansParams = QuinAgentSessionTarget;
 
+/**
+ * 手机远控输入预测（ghost hint）；线格式见
+ * packages/shared/src/quin-protocol-v4/input-prediction/contract.ts。
+ */
+export interface QuinAgentConversationInputPredictionParams extends QuinAgentSessionTarget {
+  /** 手机当前看到的会话 revision；参与 CLI 侧缓存键，回包据此丢弃过期结果。 */
+  revision: number;
+  /** 当前草稿；缺省/空 = 预测下一条输入，非空 = 续写草稿。 */
+  draft?: string;
+  /** 手机侧请求 id，原样回声，用于丢弃过期回包。 */
+  requestId?: string;
+}
+
 /** workflow run 的事件日志分页（详情页审计面）；cursor = journal sequence。 */
 export interface QuinAgentConversationWorkflowRunEventsParams extends QuinAgentSessionTarget {
   runId: string;
@@ -538,10 +593,18 @@ export interface QuinAgentConversationFileRewindPreviewParams extends QuinAgentS
   baseLogEpoch: string;
 }
 
+/**
+ * Host 进程内的受管 worktree 服务发送命令时设置的标记。只有带此标记的命令可以携带
+ * createSession.cwd / worktreeCreation 与 forkAssistant.targetCwd；Symbol 键无法经 RPC 序列化伪造。
+ */
+export const HOST_WORKTREE_COMMAND: unique symbol = Symbol("quin.hostWorktreeCommand");
+
 export interface QuinAgentConversationCommandParams extends QuinAgentWorkspaceTarget {
   /** 仅 Host 消费；显式 NULL 表示全局任务，不向 CLI 发送项目概念。 */
   projectId?: string | null;
   envelope: CommandEnvelope;
+  /** 只有 Host 进程内的受管 worktree 服务设置（见 HOST_WORKTREE_COMMAND）。 */
+  [HOST_WORKTREE_COMMAND]?: true;
   /** 仅 host 内部用于 Browser Use runtime 边界，不进入 v4 wire envelope。 */
   clientMode?: QuinTaskClientMode;
 }
@@ -647,6 +710,8 @@ export interface QuinAgentAppRuntimePreferences {
   /** FR-3.7：模型 I/O 落盘总开关；省缺时由 `modelIoFullRetentionEnabled` 兜底。 */
   modelIoPersistEnabled?: boolean;
   modelIoFullRetentionEnabled?: boolean;
+  /** 是否允许本轮输入开放插件发现工具面（安装卡片的前提）；省缺按关闭处理。 */
+  pluginAutoRecommendationEnabled?: boolean;
 }
 
 export interface QuinAgentLocalRuntimeChildProcesses {
@@ -719,6 +784,15 @@ export interface IQuinAgentService {
   grantWorkspaceHookTrust(
     params: QuinAgentGrantWorkspaceHookTrustParams,
   ): Promise<QuinWorkspaceHookTrustGrantResult>;
+  /**
+   * 工作区 MCP 信任闸门的授权 / 撤销。
+   *
+   * 与 hooks 授权同层：只启动 read-only Agent 控制面，不伪造 session；
+   * 落盘成功后由随后的 mcp/list 反映新状态（连接不经此方法）。
+   */
+  setWorkspaceMcpTrust(
+    params: QuinAgentSetWorkspaceMcpTrustParams,
+  ): Promise<QuinWorkspaceMcpTrustSetResult>;
   listMcpServerStatuses(params: QuinAgentListMcpServerStatusesParams): Promise<QuinMcpListResult>;
   listPlugins(params: QuinAgentPluginViewParams): Promise<QuinPluginsListResult>;
   /**
@@ -889,6 +963,31 @@ export interface IQuinAgentService {
   closeSession(
     params: QuinAgentSessionTarget & { expectedPersistence?: "deferred" | "immediate" },
   ): Promise<boolean>;
+  /**
+   * 该 workspace 的 CLI 是否在 runtime/capabilities 中声明 worktreeCwd（只供 Host 进程内调用）。
+   * 受管 worktree 任务在发送 cwd / targetCwd 前必须先确认，否则旧 CLI 会静默丢弃字段。
+   */
+  supportsWorktreeCwd?(target: QuinAgentWorkspaceTarget): Promise<boolean>;
+  /**
+   * 该 workspace 的 CLI 是否在 runtime/capabilities 中声明 extensionInputSource。
+   * 未声明时扩展进程不得向会话注入输入（旧 CLI 不认这个来源）。
+   */
+  supportsExtensionInputSource?(target: QuinAgentWorkspaceTarget): Promise<boolean>;
+  /**
+   * 卸载 cwd 位于 directory 内的全部驻留会话（session/releaseUnderDirectory）。
+   * 会话选择与忙闲由 CLI 判断，任一会话忙时全部不卸载。只使用已存在的进程；
+   * 没有进程时没有驻留会话。
+   */
+  releaseSessionsUnderDirectory?(
+    params: QuinAgentWorkspaceTarget & { directory: string },
+  ): Promise<{ released: string[]; busy: string[] }>;
+  /**
+   * 按 commandId 查询 CLI 对一条命令的裁决（v4/commands/query）；Host 内部用于确认失败的
+   * 会话命令是否实际执行。CLI 没有记录时返回 "unknown"。
+   */
+  queryCommandResult?(
+    params: QuinAgentWorkspaceTarget & { key: CommandKey },
+  ): Promise<CommandAck | "unknown">;
   setModel(params: QuinAgentSetModelParams): Promise<QuinSessionStateSnapshot>;
   setThoughtLevel(params: QuinAgentSetThoughtLevelParams): Promise<QuinSessionStateSnapshot>;
   setMode(params: QuinAgentSetModeParams): Promise<QuinSessionStateSnapshot>;
@@ -947,6 +1046,10 @@ export interface IQuinAgentService {
     params: QuinAgentConversationRowsRangeParams,
   ): Promise<V4ConversationRowsRangeResult>;
   conversationPlansV4(params: QuinAgentConversationPlansParams): Promise<V4ConversationPlansResult>;
+  /** 输入预测：只读、无状态；Host 开关关闭 / 无运行时 / 失败一律回空结果，不抛错。 */
+  conversationInputPredictionV4(
+    params: QuinAgentConversationInputPredictionParams,
+  ): Promise<V4ConversationInputPredictionResult>;
   /** workflow run 事件日志分页；与 plans 同族（只读、无状态、超时重发安全）。 */
   conversationWorkflowRunEventsV4(
     params: QuinAgentConversationWorkflowRunEventsParams,
@@ -986,6 +1089,22 @@ export interface IQuinAgentService {
   ): Promise<V4ConversationFileRewindPreviewResult>;
   sendConversationCommandV4(params: QuinAgentConversationCommandParams): Promise<CommandAck>;
   queryConversationCommandsV4(params: QuinAgentCommandsQueryParams): Promise<CommandsQueryResult>;
+
+  /**
+   * 归档会话永久删除预检：返回三段明细（将删除 / 将保留 / 不可删除）与 revision。
+   * 只读，不写任何东西。
+   */
+  previewSessionDeletion?(params: QuinAgentSessionTarget): Promise<
+    import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreview
+  >;
+
+  /**
+   * 执行永久删除：按 operationId 幂等；失败返回 incomplete 并保留 deleting 凭据供重试。
+   * revision 必须来自同一轮预检。
+   */
+  executeSessionDeletion?(
+    params: QuinAgentSessionTarget & { revision: string; operationId: string },
+  ): Promise<import("@quin/shared/quin-protocol-v4").V4SessionDeletionResult>;
   attachmentBeginV4(params: QuinAgentAttachmentBeginParams): Promise<V4AttachmentBeginResult>;
   attachmentChunkV4(params: QuinAgentAttachmentChunkParams): Promise<V4AttachmentChunkResult>;
   attachmentCommitV4(params: QuinAgentAttachmentTerminalParams): Promise<V4AttachmentCommitResult>;
@@ -1009,12 +1128,39 @@ export interface IQuinAgentService {
     params: QuinAgentWorkspaceTarget,
   ): Event<ConversationTopicWireCandidate>;
   /**
+   * 会话生命周期事实，独立于可被释放的 conversation publisher：
+   * 会话在停/已停时仍要能通知到观察者（扩展宿主据此把镜像标记为 detached）。
+   */
+  onDynamicSessionLifecycle(
+    params: QuinAgentWorkspaceTarget,
+  ): Event<import("@quin/shared").SessionLifecycleSnapshot>;
+  /**
    * workspace 级 live 会话活动事实（轮次起止 / 工具与权限生命周期）；
    * connection facade 仅向可信 desktop-continuous 下游暴露。
    */
   onDynamicConversationActivityFact(
     params: QuinAgentWorkspaceTarget,
   ): Event<ConversationActivityFact>;
+  /**
+   * 当前模型请求的上下文构成（docs/plugins/extension-host.md §16.9）。
+   * **可选**：只有实现了该能力的 agent 才提供，旧 CLI 缺席时扩展进程拿不到该能力。
+   */
+  getContextComposition?(params: QuinAgentContextCompositionParams): Promise<ContextComposition | null>;
+  /** 上下文构成变更：只带修订号，live-only；收到后按需调 `getContextComposition`。 */
+  onDynamicContextCompositionChanged?(
+    params: QuinAgentWorkspaceTarget,
+  ): Event<ContextCompositionChangedEvent>;
+  /** 模型请求指标（耗时与 usage），供扩展进程算生成速率；旧 CLI 缺席即无此通知。 */
+  onDynamicModelRequestMetrics?(
+    params: QuinAgentWorkspaceTarget,
+  ): Event<ModelRequestMetricsFact>;
+  /**
+   * 输入框 `@` 面板的插件 MCP 工具候选项（docs/plugins/extension-host.md §16.6）。
+   * 只在内存中的会话上调插件工具；旧 CLI 没有该查询时缺席。
+   */
+  getPluginMentionItems?(
+    params: QuinAgentPluginMentionItemsParams,
+  ): Promise<QuinAgentPluginMentionItemsResult>;
   /** 当前窗口全部本地 live task 的 CUA 权限观察；历史、远程与 replayable 不在此事件面。 */
   onDynamicCuaPermissionObservation(): Event<QuinAgentCuaPermissionObservation>;
   /** 本地桌面窗口创建插件页面；不依赖 conversation 订阅，不用于历史回放。 */
@@ -1055,6 +1201,20 @@ export interface IQuinAgentService {
    */
   onAgentRuntimeLifecycle?: (
     listener: (event: QuinAgentRuntimeLifecycleEvent) => void,
+  ) => IDisposable;
+  /**
+   * 当前 workspace 的后台 runtime 意外退出（不是回收、换代或关闭）。
+   * 只用于说明原因；会话状态收口以重连后的 CLI 投影为准。远端附件没有该事件，调用方需容忍缺失。
+   */
+  /**
+   * 当前 runtime 是否支持「选区批注随引用发送」。未声明即不支持，UI 回退到普通引用。
+   */
+  supportsConversationQuoteComment?: (target: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+  }) => Promise<boolean>;
+  onAgentRuntimeExited?: (
+    listener: (event: QuinAgentRuntimeExitedEvent) => void,
   ) => IDisposable;
   /** 当前 desktop-local CUA turn 是否仍在执行，用于 Helper recovery 避免中途回收 Agent。 */
   hasActiveCuaOperationTurn(): boolean;

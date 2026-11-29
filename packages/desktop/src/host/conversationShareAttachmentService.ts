@@ -48,6 +48,10 @@ export function scopeConversationShareServiceForAttachment(
       getImportedConversation: (input) => service.getImportedConversation(input),
       getPreview: (shareCode) => service.getPreview(shareCode),
       getContinuation: (input) => service.getContinuation(input),
+      listManagedShares: (input) => service.listManagedShares(input),
+      revokeManagedShare: (shareCode) => service.revokeManagedShare(shareCode),
+      restoreManagedShare: (shareCode) => service.restoreManagedShare(shareCode),
+      deleteManagedShare: (shareCode) => service.deleteManagedShare(shareCode),
     };
   }
   const rejectMobileShare = async (): Promise<never> => {
@@ -66,5 +70,9 @@ export function scopeConversationShareServiceForAttachment(
     getImportedConversation: async () => null,
     getPreview: (shareCode: string) => service.getPreview(shareCode),
     getContinuation: rejectMobileShare,
+    listManagedShares: rejectMobileShare,
+    revokeManagedShare: rejectMobileShare,
+    restoreManagedShare: rejectMobileShare,
+    deleteManagedShare: rejectMobileShare,
   };
 }

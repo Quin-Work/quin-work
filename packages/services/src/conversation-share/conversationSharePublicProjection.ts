@@ -1,13 +1,21 @@
 /* oxlint-disable eslint(max-lines) -- 公开 Row 的 allow-list 构建与闭包校验必须同处一个策略边界，拆分会让 builder/validator 规则漂移。 */
 import type { ConversationShareArtifactDescriptor } from "@quin/shared";
-import type { ArtifactRow, ConversationRow } from "@quin/shared/quin-protocol-v4";
+import {
+  conversationShareContentBlockSchema,
+  projectShareToolDisplay,
+  type ConversationShareContentBlock,
+} from "@quin/shared";
+import type { ArtifactRow, WireConversationRow } from "@quin/shared/quin-protocol-v4";
 
 import { ConversationShareServiceError } from "./conversationShare.js";
+import type { ShareContentDraft } from "./conversationShareWorkflowSnapshot.js";
 
 export interface ConversationSharePublicProjection {
-  rows: ConversationRow[];
+  rows: WireConversationRow[];
   selectedProductTurnIds: string[];
   artifacts: ConversationSharePublicArtifact[];
+  /** 内容块（工作流快照等）：锚在 fallback Row 上，读端认不出时仍保留原位摘要。 */
+  contentBlocks?: ConversationShareContentBlock[];
 }
 
 export interface ConversationSharePublicArtifact {
@@ -71,7 +79,7 @@ function isPublicArtifactRef(value: string): boolean {
   return /^quin-artifact:\/\/share\/[A-Za-z0-9._~-]+$/u.test(value);
 }
 
-function assertTerminalAndSafe(rows: ConversationRow[]): void {
+function assertTerminalAndSafe(rows: WireConversationRow[]): void {
   for (const row of rows) {
     if (row.productTurnId === undefined) {
       throwProjectionError(
@@ -174,7 +182,7 @@ function requiredMappedId(ids: Map<string, string>, sourceId: string, label: str
   return mapped;
 }
 
-function buildIdMaps(rows: ConversationRow[], selectedProductTurnIds: string[]): PublicIdMaps {
+function buildIdMaps(rows: WireConversationRow[], selectedProductTurnIds: string[]): PublicIdMaps {
   return {
     productTurnIds: allocateIds(selectedProductTurnIds, "share-product-turn"),
     turnIds: allocateIds(
@@ -200,7 +208,7 @@ function buildIdMaps(rows: ConversationRow[], selectedProductTurnIds: string[]):
   };
 }
 
-function projectBase(row: ConversationRow, index: number, ids: PublicIdMaps) {
+function projectBase(row: WireConversationRow, index: number, ids: PublicIdMaps) {
   if (!row.productTurnId) {
     throwProjectionError(
       "invalid_conversation",
@@ -223,8 +231,8 @@ function projectBase(row: ConversationRow, index: number, ids: PublicIdMaps) {
 }
 
 function projectTimelineMarker(
-  row: Extract<ConversationRow, { kind: "timelineMarker" }>,
-): Extract<ConversationRow, { kind: "timelineMarker" }>["marker"] {
+  row: Extract<WireConversationRow, { kind: "timelineMarker" }>,
+): Extract<WireConversationRow, { kind: "timelineMarker" }>["marker"] {
   switch (row.marker.type) {
     case "compact":
       return {
@@ -245,6 +253,8 @@ function projectTimelineMarker(
     case "forkNotice":
     case "forkCreated":
     case "checkpointRestored":
+    // 已在 retainedRows 中过滤；走到这里说明调用方绕过了过滤。
+    case "worktreeCreated":
       throwProjectionError(
         "invalid_conversation",
         "Timeline references outside the shared projection are not supported",
@@ -259,7 +269,7 @@ function projectTimelineMarker(
  * 一种 kind 时这里会编译失败。那是有意的闸门——公开投影是跨版本数据交换格式，往里加一种
  * 老客户端读不了的 kind 必须是个显式决定，不能靠 default 悄悄放过去。
  */
-function projectRow(row: ConversationRow, index: number, ids: PublicIdMaps): ConversationRow {
+function projectRow(row: WireConversationRow, index: number, ids: PublicIdMaps): WireConversationRow {
   const base = projectBase(row, index, ids);
   switch (row.kind) {
     case "turnHeader":
@@ -413,7 +423,7 @@ function assertUnique(values: string[], label: string): void {
 }
 
 export function assertConversationSharePublicProjection(input: {
-  rows: ConversationRow[];
+  rows: WireConversationRow[];
   selectedProductTurnIds: string[];
 }): void {
   if (input.rows.length === 0 || input.selectedProductTurnIds.length === 0) {
@@ -590,9 +600,13 @@ export function assertConversationSharePublicProjection(input: {
 }
 
 export function buildConversationSharePublicProjection(input: {
-  rows: ConversationRow[];
+  rows: WireConversationRow[];
   selectedProductTurnIds: string[];
   additionalArtifacts?: ConversationSharePublicArtifact[];
+  contentDrafts?: ShareContentDraft[];
+  toolPresentation?: boolean;
+  toolImages?: ReadonlyMap<number, Array<{ resourceId: string; mimeType: string }>>;
+  sourceRows?: readonly WireConversationRow[];
 }): ConversationSharePublicProjection {
   assertTerminalAndSafe(input.rows);
   assertUnique(input.selectedProductTurnIds, "source product turn");
@@ -615,8 +629,12 @@ export function buildConversationSharePublicProjection(input: {
 
   // 本地运行投影包含 subagent 详情和写入态标识，不能直接作为公开载荷；
   // 必须先过滤非 V1 Row，再基于剩余内容生成一套闭合的公开 ID。
+  // "已创建 worktree"标记含本机路径与 git 输出，属于本地执行环境，不进入公开载荷。
   const retainedRows = input.rows.filter(
-    (row) => row.kind !== "subagent" && row.kind !== "hookInvocation",
+    (row) =>
+      row.kind !== "subagent" &&
+      row.kind !== "hookInvocation" &&
+      !(row.kind === "timelineMarker" && row.marker.type === "worktreeCreated"),
   );
   const sourceArtifactRows = retainedRows.filter(
     (row): row is ArtifactRow => row.kind === "artifact",
@@ -682,6 +700,87 @@ export function buildConversationSharePublicProjection(input: {
     ),
     artifacts: [...artifacts, ...additionalArtifacts],
   };
+  if (input.contentDrafts?.length) {
+    projection.contentBlocks = input.contentDrafts.map((draft, index) => {
+      const entityId = requiredMappedId(ids.entityIds, draft.entityId, "content fallback");
+      const fallback = rows.find((row) => row.entityId === entityId);
+      if (!fallback) throwProjectionError("invalid_conversation", "Content fallback is missing");
+      const contentArtifacts = draft.payload.artifacts.map((artifact) =>
+        "resource_id" in artifact && artifact.resource_id
+          ? {
+              ...artifact,
+              resource_id: requiredMappedId(
+                ids.artifactIds,
+                artifact.resource_id,
+                "content resource",
+              ),
+            }
+          : artifact,
+      );
+      return conversationShareContentBlockSchema.parse({
+        id: `share-content-${index + 1}`,
+        type: "workflow",
+        version: draft.version ?? 1,
+        product_turn_id: requiredMappedId(ids.productTurnIds, draft.productTurnId, "content turn"),
+        fallback_row_id: fallback.rowId,
+        captured_at: draft.capturedAt,
+        resource_ids: contentArtifacts.flatMap((artifact) =>
+          "resource_id" in artifact && artifact.resource_id ? [artifact.resource_id] : [],
+        ),
+        payload: { ...draft.payload, artifacts: contentArtifacts },
+      });
+    });
+  }
+  if (input.toolPresentation) {
+    const originalRows = new Map(input.sourceRows?.map((row) => [row.rowId, row] as const) ?? []);
+    const agentTypes = new Map<string, string>();
+    for (const row of input.sourceRows ?? []) {
+      if (row.kind === "subagent" && row.parentToolCallId) {
+        agentTypes.set(row.parentToolCallId, row.subagentType);
+      }
+    }
+    const toolBlocks: ConversationShareContentBlock[] = [];
+    for (const [index, sourceRow] of retainedRows.entries()) {
+      const publicRow = rows[index];
+      if (sourceRow.kind !== "toolCall" || !publicRow?.productTurnId) continue;
+      const display = projectShareToolDisplay(sourceRow.output?.display);
+      const images = (input.toolImages?.get(sourceRow.rowId) ?? []).flatMap((image) => {
+        const id = ids.artifactIds.get(image.resourceId);
+        return id ? [{ resource_id: id, mime_type: image.mimeType }] : [];
+      });
+      const agentType = agentTypes.get(sourceRow.toolCallId);
+      const original = originalRows.get(sourceRow.rowId);
+      const originalTool = original?.kind === "toolCall" ? original : sourceRow;
+      const appName =
+        originalTool.cuaApp?.name ??
+        (originalTool.output?.display?.kind === "cua"
+          ? originalTool.output.display.targetApp?.displayName
+          : undefined) ??
+        (originalTool.display?.kind === "node_repl_images"
+          ? originalTool.display.app?.displayName
+          : undefined);
+      if (!display && !images.length && !agentType && !appName) continue;
+      toolBlocks.push(
+        conversationShareContentBlockSchema.parse({
+          id: `share-content-${(projection.contentBlocks?.length ?? 0) + toolBlocks.length + 1}`,
+          type: "tool-presentation",
+          version: 1,
+          product_turn_id: publicRow.productTurnId,
+          fallback_row_id: publicRow.rowId,
+          captured_at: sourceRow.endedAt ?? sourceRow.createdAt,
+          resource_ids: [...new Set(images.map((image) => image.resource_id))],
+          payload: {
+            ...(display ? { display } : {}),
+            ...(images.length ? { images } : {}),
+            ...(agentType ? { agent_type: agentType } : {}),
+            ...(appName ? { app_name: appName } : {}),
+          },
+        }),
+      );
+    }
+    if (toolBlocks.length)
+      projection.contentBlocks = [...(projection.contentBlocks ?? []), ...toolBlocks];
+  }
   assertConversationSharePublicProjection(projection);
   return projection;
 }

@@ -3,7 +3,14 @@ import {
   databaseStartupControlSchema,
   databaseStartupStateSchema,
   databaseStartupPortPayloadSchema,
+  type RemoteWorkspaceBindScope,
 } from "@quin/shared";
+import {
+  APP_NAVIGATION_IPC,
+  appNavigationRendererMessageSchema,
+  appNavigationRendererIpcSchema,
+  type AppNavigationRendererMessage,
+} from "#src/app-control-navigation/contract.js";
 /* eslint-disable max-lines -- preload bridge 集中暴露桌面平台 IPC，拆散会让 contextBridge 权限边界更难审计。 */
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 /** 从 command-line 参数中解析 --device-id= */
@@ -90,6 +97,8 @@ import {
   InternalChannels,
   PlatformChannels,
   formatQuinRendererProcessName,
+  type CaptureBrowserGuestPageRequest,
+  type CaptureBrowserGuestPageResult,
   type DesktopPetTheme,
 } from "@quin/shared";
 import { createOAuthCallbackHandler } from "./oauthCallbackBridge.js";
@@ -282,7 +291,7 @@ const quinBridge = {
     remoteSessionId: string;
     workspacePath: string;
     workspaceIdentity?: string;
-  }): Promise<void> =>
+  }): Promise<RemoteWorkspaceBindScope | undefined> =>
     ipcRenderer.invoke(PlatformChannels.BindRemoteWorkspaceSessionContext, context),
   startWebRemoteControl: (context: WebRemoteControlContext) =>
     ipcRenderer.invoke(PlatformChannels.StartWebRemoteControl, context),
@@ -329,6 +338,11 @@ const quinBridge = {
   printPageToPdf: (): Promise<PrintPageToPdfResult> =>
     ipcRenderer.invoke(PlatformChannels.PrintToPdf),
   /** 从系统拖拽/文件输入得到的 Web File 解析真实本地路径 */
+  /** 在 main 截取内置浏览器 guest 当前视口为 PNG（renderer 侧 webview.capturePage 会让 renderer 原生崩溃） */
+  captureBrowserGuestPage: (
+    payload: CaptureBrowserGuestPageRequest,
+  ): Promise<CaptureBrowserGuestPageResult> =>
+    ipcRenderer.invoke(PlatformChannels.CaptureBrowserGuestPage, payload),
   getPathForFile: (file: File): string | null => {
     // Electron 32 起移除了非标准 File.path，renderer 不能再直接从拖拽 File 上取路径。
     // webUtils 只能在 preload 安全使用；取不到路径时返回 null，让 Web/内联附件逻辑继续兜底。
@@ -772,6 +786,19 @@ const quinBridge = {
     const handler = (_event: unknown, taskId: string) => callback(taskId);
     ipcRenderer.on(PlatformChannels.TaskNotificationClick, handler);
     return () => ipcRenderer.removeListener(PlatformChannels.TaskNotificationClick, handler);
+  },
+  /** 订阅 App 显式导航请求（只在本窗口登记 generation 后投递），返回 disposer */
+  onAppControlNavigationMessage: (callback: (message: AppNavigationRendererMessage) => void) => {
+    const listener = (_event: unknown, payload: unknown) => {
+      const parsed = appNavigationRendererMessageSchema.safeParse(payload);
+      if (parsed.success) callback(parsed.data);
+    };
+    ipcRenderer.on(APP_NAVIGATION_IPC, listener);
+    return () => ipcRenderer.removeListener(APP_NAVIGATION_IPC, listener);
+  },
+  /** 上报 App 导航的登记、注销与回执；非法载荷在发送前被 schema 拒绝 */
+  sendAppControlNavigation: (payload: unknown) => {
+    ipcRenderer.send(APP_NAVIGATION_IPC, appNavigationRendererIpcSchema.parse(payload));
   },
   /** 打开外部 URL（用于 OAuth 跳转浏览器） */
   openExternal: (url: string) => ipcRenderer.send(PlatformChannels.OpenExternal, url),

@@ -1,25 +1,32 @@
 /**
  * 项目侧栏开关。
  *
- * 默认关闭：关闭时完全走现有 `WorkspaceSidebar`，布局与行为零变化。
- * 开启途径（任一成立即可）：
- *  - 设置项 `projectSidebarEnabled`（AppSettings，持久化，默认 false）
- *  - 构建/运行期环境变量 `VITE_QUIN_PROJECT_SIDEBAR=1`（开发者本地验证用）
+ * **默认开启，与上游一致**：上游没有这个开关，`ProjectSidebar` 就是侧栏本体。
+ * Quin 保留它只为两件事：
+ *  - 应急回退：`VITE_QUIN_PROJECT_SIDEBAR=0` 或设置项 `projectSidebarEnabled: false` 时，
+ *    回到旧的 `WorkspaceSidebar`；
+ *  - 单测/裸渲染里显式关闭，避免拉起整棵项目目录。
  */
 export const PROJECT_SIDEBAR_ENV_FLAG = "VITE_QUIN_PROJECT_SIDEBAR";
 
-export function readProjectSidebarEnvFlag(): boolean {
+/** 显式覆盖（`1/true` 开、`0/false` 关）；未设置时返回 `null`，由设置项决定。 */
+export function readProjectSidebarEnvFlag(): boolean | null {
   try {
-    const value = (import.meta.env as Record<string, unknown> | undefined)?.[PROJECT_SIDEBAR_ENV_FLAG];
-    return value === "1" || value === "true";
+    const raw = (import.meta.env as Record<string, unknown> | undefined)?.[PROJECT_SIDEBAR_ENV_FLAG];
+    if (raw === undefined || raw === null || raw === "") return null;
+    const value = String(raw).trim().toLowerCase();
+    return !(value === "0" || value === "false" || value === "off");
   } catch {
     // 非 Vite 运行时不读环境变量，只认设置项。
-    return false;
+    return null;
   }
 }
 
 export function isProjectSidebarEnabled(
   settings?: { projectSidebarEnabled?: boolean } | null,
 ): boolean {
-  return settings?.projectSidebarEnabled === true || readProjectSidebarEnvFlag();
+  const override = readProjectSidebarEnvFlag();
+  if (override !== null) return override;
+  // 默认开启：只有显式写成 false 才退回旧侧栏。
+  return settings?.projectSidebarEnabled !== false;
 }

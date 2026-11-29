@@ -107,6 +107,31 @@ describe("v4 transcript 锚点（additive JSON）", () => {
     expect(saved[1]?.anchor).toBeUndefined();
   });
 
+  it("persistAssistantMessage：签名修复标记写进 metadata，冷恢复才能还原", async () => {
+    const { saved, fakeRuntime } = createHarness();
+    const parentId = createMessageId();
+    await persistAssistantMessage.call(
+      fakeRuntime as never,
+      createMessageId(),
+      parentId,
+      Date.now(),
+      { completed: Date.now(), finish: "stop", signedReasoningReset: true },
+      trace(createTurnId()),
+    );
+    expect(saved[0]?.metadata).toEqual({ signedReasoningReset: true });
+
+    // 没有标记时不能写出空 metadata，否则整行覆盖会把既有 metadata 清掉。
+    await persistAssistantMessage.call(
+      fakeRuntime as never,
+      createMessageId(),
+      parentId,
+      Date.now(),
+      { completed: Date.now(), finish: "stop" },
+      trace(createTurnId()),
+    );
+    expect(saved[1]).not.toHaveProperty("metadata");
+  });
+
   it("synthetic notice：旧 source 映射到 v4 origin 词表", async () => {
     const cases = [
       { source: "background_task", origin: "backgroundResult" },

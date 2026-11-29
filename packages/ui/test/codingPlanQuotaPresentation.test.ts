@@ -11,7 +11,6 @@ import {
   formatQuotaResetTime,
   formatStartPlanBucketResetTime,
   getQuotaRemainingPercentage,
-  isCodingPlanQuotaLimitFull,
   isSameLimitCategory,
   resolveMcpQuotaLimit,
 } from "../src/lib/codingPlanQuotaPresentation.js";
@@ -183,21 +182,9 @@ test("剩余百分比负例：NaN、Infinity、缺 percentage 与 null 条目都
   assert.equal(getQuotaRemainingPercentage(null), null);
 });
 
-test("满额门控主路径与边界：已用恰好 0 才算满额，任何正消耗（含极小值）都不算", () => {
-  assert.equal(isCodingPlanQuotaLimitFull(quotaLimit({ percentage: 0 })), true);
-  assert.equal(isCodingPlanQuotaLimitFull(quotaLimit({ percentage: 1e-9 })), false);
-  assert.equal(isCodingPlanQuotaLimitFull(quotaLimit({ percentage: 100 })), false);
-  // 服务端下发负的已用占比时按夹取后的满额处理，重置入口同样不显示。
-  assert.equal(isCodingPlanQuotaLimitFull(quotaLimit({ percentage: -20 })), true);
-});
-
-test("满额门控负例：null、undefined、缺 percentage 与非有限值都不算满额", () => {
-  assert.equal(isCodingPlanQuotaLimitFull(quotaLimit({ percentage: 0 })), true);
-  assert.equal(isCodingPlanQuotaLimitFull(null), false);
-  assert.equal(isCodingPlanQuotaLimitFull(undefined), false);
-  assert.equal(isCodingPlanQuotaLimitFull(quotaLimit({ percentage: undefined })), false);
-  assert.equal(isCodingPlanQuotaLimitFull(quotaLimit({ percentage: Number.NaN })), false);
-});
+// 说明：曾有一条「满额门控」（`isCodingPlanQuotaLimitFull`，已用占比夹取后为 0 才算满额）
+// 的用例。额度重置入口改成服务端下发「重置机会」后不再按百分比门控，该助手随之删除，
+// 这里不再断言一个不存在的 API；百分比口径由下面的剩余文案用例覆盖。
 
 test("剩余百分比文案主路径：剩余不低于 10 时只给整数百分数", () => {
   assert.equal(formatQuotaRemainingPercentage("en-US", quotaLimit({ percentage: 30 })), "70%");
@@ -225,10 +212,9 @@ test("剩余百分比文案负例：null 条目与非有限 percentage 都回落
   );
 });
 
-test("文案取整与满额门控口径不同：已用 0.4% 显示成 100%，但重置入口仍按未满额显示", () => {
+test("文案取整：已用 0.4% 仍四舍五入显示成 100% 剩余", () => {
   const nearlyFull = quotaLimit({ percentage: 0.4 });
   assert.equal(formatQuotaRemainingPercentage("en-US", nearlyFull), "100%");
-  assert.equal(isCodingPlanQuotaLimitFull(nearlyFull), false);
 });
 
 test("重置时间自适应主路径：当日只给时刻，非当日只给月日", () => {

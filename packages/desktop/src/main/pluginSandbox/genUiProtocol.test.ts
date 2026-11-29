@@ -7,17 +7,28 @@ const fragment = `<html><head><!--__QUIN_GEN_UI_STYLES__--><script src="__QUIN_G
 function fixture(kind: "gen-ui" | "mcp-app", html = fragment, missing = false) {
   const registry = createPluginSandboxRegistry();
   const instance = { runtimeId: "a", generation: 1, token: "one", appIdentity: "a".repeat(64) };
-  const handle = registry.register({
-    instance,
-    // 合同里 contentKind 只显式标 gen-ui；缺省即 mcp-app，因此不能显式传 "mcp-app"。
-    ...(kind === "gen-ui" ? { contentKind: "gen-ui" as const } : {}),
-    ownerWebContentsId: 1,
-    workspacePath: "/repo",
-    sessionId: "s",
-    scopeId: "view",
-    html,
-    ...(kind === "mcp-app" ? { pluginId: "p", serverName: "m" } : {}),
-  });
+  // 合同是判别联合：归属字段必须随 contentKind 显式成型，条件展开会在类型上退化成宽对象。
+  const handle =
+    kind === "gen-ui"
+      ? registry.register({
+          instance,
+          contentKind: "gen-ui",
+          ownerWebContentsId: 1,
+          workspacePath: "/repo",
+          sessionId: "s",
+          scopeId: "view",
+          html,
+        })
+      : registry.register({
+          instance,
+          ownerWebContentsId: 1,
+          workspacePath: "/repo",
+          sessionId: "s",
+          pluginId: "p",
+          serverName: "m",
+          scopeId: "view",
+          html,
+        });
   const resources: Record<string, string> = {
     "visualize.css": "/* preset styles */",
     "visualize.html": "<!--__INLINE_VISUALIZATION_FRAGMENT__--><script>innerKit()</script>",

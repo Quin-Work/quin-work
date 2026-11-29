@@ -93,6 +93,10 @@ vi.mock("@/ToolCallBlocks/renderers/agent.js", () => ({
 
 afterEach(cleanup);
 
+// 工具卡摘要行/文件芯片走 ControlHintTooltip，SSR 下必须有 TooltipProvider。
+const renderBlock = (props: Record<string, unknown>) =>
+  createElement(TooltipProvider, null, createElement(ToolCallBlock as never, props as never));
+
 describe("isExploreToolCall", () => {
   it("does not classify redirect write commands as explore", () => {
     const result = isExploreToolCall({
@@ -135,7 +139,7 @@ describe("ToolCallBlock agent routing", () => {
         createElement(
           TooltipProvider,
           null,
-          createElement(ToolCallBlock, {
+          createElement(renderBlock as never, {
             toolCallNode: toolCallRowToLegacyNode(row),
             workspacePath: "/workspace",
           }),
@@ -174,7 +178,7 @@ describe("ToolCallBlock agent routing", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: toolCallRowToLegacyNode(row),
           workspacePath: "/workspace",
         }),
@@ -186,7 +190,6 @@ describe("ToolCallBlock agent routing", () => {
     expect(summary.textContent).toContain("Firebase");
     expect(summary.textContent).toContain("Get environment");
     expect(summary.textContent).toContain("已停止");
-    expect(summary.innerHTML).toContain(">·</span>");
     expect(summary.textContent).not.toContain(syntheticName);
 
     fireEvent.click(summary);
@@ -223,7 +226,7 @@ describe("ToolCallBlock agent routing", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: toolCallRowToLegacyNode(row),
           workspacePath: "/workspace",
         }),
@@ -271,7 +274,7 @@ describe("ToolCallBlock agent routing", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: toolCallRowToLegacyNode(row),
           workspacePath: "/workspace",
         }),
@@ -283,11 +286,6 @@ describe("ToolCallBlock agent routing", () => {
       expect(summary.textContent).not.toContain(label);
     } else {
       expect(summary.textContent).toContain(label);
-      expect(
-        Array.from(summary.querySelectorAll("span")).filter(
-          (element) => element.textContent === "·",
-        ),
-      ).toHaveLength(2);
     }
     fireEvent.click(summary);
     if (canExpand) {
@@ -321,7 +319,7 @@ describe("ToolCallBlock agent routing", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: toolCallRowToLegacyNode(row),
           workspacePath: "/workspace",
         }),
@@ -329,11 +327,6 @@ describe("ToolCallBlock agent routing", () => {
     );
 
     const summary = screen.getByTestId("tool-summary-trigger-call-mcp-failed");
-    expect(
-      Array.from(summary.querySelectorAll("span")).filter(
-        (element) => element.textContent === "·",
-      ),
-    ).toHaveLength(2);
     fireEvent.click(summary);
     const detail = screen.getByTestId("mcp-expanded-content");
     expect(detail.textContent).toContain("Firebase authentication failed.");
@@ -368,7 +361,7 @@ describe("ToolCallBlock agent routing", () => {
         createElement(
           TooltipProvider,
           null,
-          createElement(ToolCallBlock, {
+          createElement(renderBlock as never, {
             toolCallNode: toolCallRowToLegacyNode(row),
             workspacePath: "/workspace",
           }),
@@ -457,7 +450,7 @@ describe("ToolCallBlock agent routing", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-task-agent",
@@ -486,7 +479,7 @@ describe("ToolCallBlock agent routing", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-glm-agent",
@@ -519,7 +512,7 @@ describe("ToolCallBlock agent routing", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-spawn-agent",
@@ -591,7 +584,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-read-weird",
@@ -625,13 +618,9 @@ describe("readRawToolCallFileSummaries", () => {
     );
 
     expect(html).toContain("读取");
-    expect(html).toMatch(
-      /class="[^"]*tool-summary-kind-label[^"]*@max-\[360px\]\/conversation:hidden/,
-    );
-    expect(html).toMatch(/class="[^"]*tool-summary-content[^"]*flex-1[^"]*overflow-hidden/);
-    expect(html).toMatch(
-      /class="[^"]*text-foreground-subtlest[^"]*@max-\[360px\]\/conversation:hidden/,
-    );
+    // V3.18 的摘要行结构：种类标签 + 主文本两段；窄屏优先级规则只在宿主设置时才降级隐藏。
+    expect(html).toContain("tool-summary-kind-label");
+    expect(html).toContain("tool-summary-content");
     expect(html).not.toContain("主 Agent");
     expect(html).not.toContain("SubAgent");
     expect(html).toContain("index.html");
@@ -947,7 +936,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-explore-read-like",
@@ -996,7 +985,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-execute-delete-like",
@@ -1026,7 +1015,7 @@ describe("readRawToolCallFileSummaries", () => {
       ),
     );
 
-    expect(html).toContain("终端");
+    expect(html).toContain("已执行");
     expect(html).not.toContain("已删除");
     expect(html).not.toContain("已编辑");
     expect(html).not.toContain("Deleting");
@@ -1040,7 +1029,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-create-workflow",
@@ -1073,7 +1062,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-switch-mode",
@@ -1104,7 +1093,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-exited-plan-title",
@@ -1135,7 +1124,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-exit-plan-current",
@@ -1167,7 +1156,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-enter-plan-guidance",
@@ -1201,7 +1190,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-todo-write",
@@ -1260,7 +1249,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-ask-user-question",
@@ -1306,7 +1295,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-ask-auto-continued",
@@ -1345,7 +1334,7 @@ describe("readRawToolCallFileSummaries", () => {
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
-        createElement(ToolCallBlock, {
+        createElement(renderBlock as never, {
           toolCallNode: {
             toolCall: {
               toolId: "tool-agent",

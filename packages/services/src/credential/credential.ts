@@ -14,9 +14,14 @@ export interface ICredentialService {
   delete(key: string): Promise<void>;
   /**
    * 加密密钥来自哪里（FR-6.13）。诊断与日志据此判断"桌面侧真的把 safeStorage 密钥接上了吗"
-   * ——`derived-fallback` 说明仍在用可推导的密钥。可选：旧实现/测试替身没有它也成立。
+   * ——`derived-fallback` 说明仍在用可推导的密钥。
+   *
+   * `delegated`：本进程不持有密钥，实际加解密已委托给凭据 owner（Desktop Main）。
+   * 这时本进程无法也不应推断 owner 用的来源，如实标注比猜一个更有用。
+   *
+   * 可选：旧实现/测试替身没有它也成立。
    */
-  readonly keySource?: "env-secret" | "derived-fallback";
+  readonly keySource?: "env-secret" | "derived-fallback" | "delegated";
 }
 
 export const ICredentialService = createServiceDescriptor<ICredentialService>(

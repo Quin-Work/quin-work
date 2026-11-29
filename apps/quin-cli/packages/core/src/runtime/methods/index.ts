@@ -1,5 +1,5 @@
 import { sampleModel } from "./sample-model.js";
-import { grantPermissionFullAccess } from "../permission-full-access.js";
+import { grantPermissionMode } from "../permission-full-access.js";
 import {
   getSessionShellSelection,
   initializeSessionShellEnvironmentIfNeeded,
@@ -18,6 +18,11 @@ import { invalidateToolCache } from "./config.js";
 import { getToolRegistry } from "./config.js";
 import { getToolExecutor } from "./config.js";
 import { subscribeEvents } from "./config.js";
+import {
+  markContextCompositionChanged,
+  subscribeContextCompositionChanged,
+} from "../context-composition/state.js";
+import { getContextComposition } from "../context-composition/query.js";
 import { getSessionEventStore } from "./config.js";
 import { notifyExternalChildSessionEvent } from "./config.js";
 import { createChildClientPorts } from "./config.js";
@@ -67,7 +72,10 @@ import {
   editPendingInputById,
   emitModeChanged,
   emitModelSelected,
+  getPendingInputEditLock,
+  lockPendingInputEdit,
   markPendingInputPromoting,
+  releasePendingInputEdit,
   releasePendingInputReservation,
   removePendingInputById,
   reorderPendingInput,
@@ -189,6 +197,8 @@ import { rebuildProjection } from "./message-persistence.js";
 import { recordPendingModelChange } from "./timeline-persistence.js";
 import { persistPendingModelChangeTimeline } from "./timeline-persistence.js";
 import { persistAssistantTimelinePartForSession } from "./timeline-persistence.js";
+import { recordPendingWorktreeCreation } from "./timeline-persistence.js";
+import { persistPendingWorktreeCreationTimeline } from "./timeline-persistence.js";
 import { generateWorkspaceText, testModelConnectivity } from "./workspace-generate-text.js";
 import { maybeStartGoalSummaryTitleGeneration } from "./goal-summary-title.js";
 import { maybeStartSessionTitleGenerationFromExternalInput } from "./session-title.js";
@@ -204,7 +214,7 @@ export function installAgentRuntimeMethods(ctor: AgentRuntimeConstructor): void 
   const proto = ctor.prototype as Record<string, unknown>;
   proto.updateConfig = updateConfig;
   proto.setExecutionState = setExecutionState;
-  proto.grantPermissionFullAccess = grantPermissionFullAccess;
+  proto.grantPermissionMode = grantPermissionMode;
   proto.initializeSessionShellEnvironmentIfNeeded = initializeSessionShellEnvironmentIfNeeded;
   proto.getSessionShellSelection = getSessionShellSelection;
   proto.getMode = getMode;
@@ -227,6 +237,9 @@ export function installAgentRuntimeMethods(ctor: AgentRuntimeConstructor): void 
   proto.getToolRegistry = getToolRegistry;
   proto.getToolExecutor = getToolExecutor;
   proto.subscribeEvents = subscribeEvents;
+  proto.getContextComposition = getContextComposition;
+  proto.subscribeContextCompositionChanged = subscribeContextCompositionChanged;
+  proto.markContextCompositionChanged = markContextCompositionChanged;
   proto.getSessionEventStore = getSessionEventStore;
   proto.notifyExternalChildSessionEvent = notifyExternalChildSessionEvent;
   proto.createChildClientPorts = createChildClientPorts;
@@ -271,6 +284,9 @@ export function installAgentRuntimeMethods(ctor: AgentRuntimeConstructor): void 
   proto.markPendingInputPromoting = markPendingInputPromoting;
   proto.releasePendingInputReservation = releasePendingInputReservation;
   proto.editPendingInputById = editPendingInputById;
+  proto.lockPendingInputEdit = lockPendingInputEdit;
+  proto.releasePendingInputEdit = releasePendingInputEdit;
+  proto.getPendingInputEditLock = getPendingInputEditLock;
   proto.reorderPendingInput = reorderPendingInput;
   proto.setQueueAutoDrain = setQueueAutoDrain;
   proto.completeExternalQueueDrain = completeExternalQueueDrain;
@@ -385,6 +401,8 @@ export function installAgentRuntimeMethods(ctor: AgentRuntimeConstructor): void 
   proto.persistUserPrompt = persistUserPrompt;
   proto.recordPendingModelChange = recordPendingModelChange;
   proto.persistPendingModelChangeTimeline = persistPendingModelChangeTimeline;
+  proto.recordPendingWorktreeCreation = recordPendingWorktreeCreation;
+  proto.persistPendingWorktreeCreationTimeline = persistPendingWorktreeCreationTimeline;
   proto.persistSyntheticUserNotice = persistSyntheticUserNotice;
   proto.persistSyntheticUserNoticeForSession = persistSyntheticUserNoticeForSession;
   proto.persistAssistantTimelinePartForSession = persistAssistantTimelinePartForSession;

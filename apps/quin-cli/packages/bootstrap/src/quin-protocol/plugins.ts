@@ -101,6 +101,8 @@ function toPluginInfo(plugin: PluginMetadata, configResult?: ConfigResult): Quin
     // FR-6.12：授权态随 list/describe 下发，界面据此展示"hook 需要授权"。
     ...(plugin.hookTrusted === undefined ? {} : { hookTrusted: plugin.hookTrusted }),
     rootPath: plugin.rootPath,
+    // 扩展的 ctx.extension.dataPath 只取这个值（App 不自己拼路径）。
+    ...(plugin.dataPath ? { dataPath: plugin.dataPath } : {}),
     ...(plugin.userConfig ? { userConfig: plugin.userConfig } : {}),
     ...(Object.keys(configuredOptions).length > 0 ? { configuredOptions } : {}),
     ...(rootSource ? { rootSource } : {}),
@@ -219,7 +221,7 @@ export async function listPlugins(
     params.workspace.workspacePath,
     params.configScope,
   );
-  const outcome = resolveQuinPlugins({
+  const outcome = await resolveQuinPlugins({
     configResult,
     logger: context.logger,
     workingDirectory: params.workspace.workspacePath,
@@ -302,7 +304,7 @@ export async function getPluginsOverview(
     logger: context.logger,
     workingDirectory: params.workspace.workspacePath,
   });
-  const overview = getQuinPluginsOverview({
+  const overview = await getQuinPluginsOverview({
     configResult: createPluginConfigView(
       context,
       params.workspace.workspacePath,

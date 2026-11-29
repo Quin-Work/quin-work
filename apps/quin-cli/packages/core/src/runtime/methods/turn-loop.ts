@@ -1,29 +1,15 @@
 import { getTurnTools } from "./turn-tool-visibility.js";
-import { ASK_USER_QUESTION_TOOL_NAME } from "@quin/contracts";
-import { buildToolSearchAnnouncement } from "../../tool/search/exposure.js";
-import { appendRuntimeAgentListing } from "../helpers/agent-listing.js";
 import {
-  CompactPhase,
-  CompactReason,
-  createMessageId,
-  traceContextToLogContext,
-  TurnMachineImpl,
-} from "../deps.js";
+  appendRequestAnnouncements,
+  type TotalTokensReminderInput,
+} from "./context-refresh.js";
+import { CompactPhase, CompactReason, traceContextToLogContext, TurnMachineImpl } from "../deps.js";
 import {
-  buildRuntimeModeReminderBody,
-  buildPlanModeExitReminderBody,
-  buildRuntimeOutputStyleReminderBody,
-  buildTodoReminderBody,
   buildRuntimeProviderRequestMessages,
   prepareRuntimeProviderRequest,
   createCompactRapidRefillError,
   throwIfTurnAborted,
-  shouldBuildTodoReminder,
 } from "../helpers/index.js";
-import {
-  systemReminderAttachmentEntry,
-  todoReminderRuntimeMetadata,
-} from "../../agent/message-history.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import { runModelBackedTurnStep } from "./turn-model-step.js";
 import {
@@ -39,9 +25,13 @@ import { consumePendingProjectMemoryUpdate } from "../helpers/project-memory-dre
 import { ACTIVE_PROJECT_MEMORY_RETRIEVAL_BRANCH } from "../../memory/project-memory-retrieval-branch.js";
 import {
   appendTurnRequestEntries,
-  commitTurnRequestEntries,
   filterOutputTokenContinuationEntries,
 } from "./turn-output-token-continuation.js";
+import { refreshOffPeakTurnAfterTakeover } from "../off-peak/turn.js";
+import { recordPromptSnapshot } from "../helpers/prompt-snapshot.js";
+import { isUserSteeredInput } from "../helpers/provider-entry-origins.js";
+import { isRuntimeAttachmentEntry, type RuntimeMessageEntry } from "../../agent/message-history.js";
+import type { DrainedPendingInputDiagnostics } from "../types.js";
 
 export async function runRegularTurnLoop(
   this: AgentRuntimeInternal,
@@ -49,6 +39,9 @@ export async function runRegularTurnLoop(
 ): Promise<void> {
   while (true) {
     throwIfTurnAborted(state.turnAbortSignal);
+    // 用户接管闲时执行后，主轮在**完整请求边界**切回会话常驻选择：此处之后构造的
+    // context prefix、工具面与 model 请求都必须基于新选择，不能沿用免费池的模型。
+    refreshOffPeakTurnAfterTakeover(this, state);
     const outputTokenRecoveryActive = state.turnRequestState.outputTokenContinuationCount > 0;
     // guide 只允许由完整 tool result batch 设置这个一次性诊断；普通 queue 不在
     // model roundtrip 起点消费，避免把未来 turn 错并入当前 product turn。
@@ -67,7 +60,9 @@ export async function runRegularTurnLoop(
       }
     }
 
-    if (state.completedRealToolResultBatch && !outputTokenRecoveryActive) {
+    // 完整工具批次之后的那次请求是输入附件收集点：预算提醒按 tool_batch 记，不重新起算。
+    const collectedToolBatch = state.completedRealToolResultBatch && !outputTokenRecoveryActive;
+    if (collectedToolBatch) {
       state.completedRealToolResultBatch = false;
       const recallEntry = consumeSettledProjectMemoryRecall(
         this,
@@ -120,86 +115,27 @@ export async function runRegularTurnLoop(
     await this.refreshMcpToolsIfChanged(state.turnTraceContext);
     throwIfTurnAborted(state.turnAbortSignal);
     const tools = getTurnTools(this, state);
-    if (!outputTokenRecoveryActive) {
-      await appendRuntimeAgentListing(this, state.turnRequestState, tools, state.turnTraceContext);
-    }
-    if (!outputTokenRecoveryActive && this.needsPlanModeExitReminder) {
-      this.needsPlanModeExitReminder = false;
-      commitTurnRequestEntries(this, state.turnRequestState, [
-        systemReminderAttachmentEntry("plan_mode_exit", buildPlanModeExitReminderBody()),
-      ]);
-    }
-    const runtimeModeReminderBody = outputTokenRecoveryActive
-      ? null
-      : buildRuntimeModeReminderBody(
-          state.turnRequestState.entries,
-          this.getMode(),
-          this.getPlanEnabled(),
-          // 子会话没有 ExitPlanMode，也不参与交互式五阶段流程：只发精简提醒。
-          this.config.taskType === "subagent_child"
-            ? {
-                askUserQuestionAvailable: tools.some(
-                  (tool) => tool.name === ASK_USER_QUESTION_TOOL_NAME,
-                ),
-              }
-            : undefined,
-        );
-    if (runtimeModeReminderBody) {
-      commitTurnRequestEntries(this, state.turnRequestState, [
-        systemReminderAttachmentEntry("runtime_mode", runtimeModeReminderBody),
-      ]);
-    }
-    if (
-      !outputTokenRecoveryActive &&
-      tools.some((tool) => tool.name === "TodoWrite") &&
-      shouldBuildTodoReminder(state.turnRequestState.entries)
-    ) {
-      const currentTodos = await this.readSessionTodosForContext(state.turnTraceContext);
-      const reminderBody = buildTodoReminderBody(currentTodos);
-      commitTurnRequestEntries(this, state.turnRequestState, [
-        systemReminderAttachmentEntry("todo_reminder", reminderBody),
-      ]);
-      await this.persistSyntheticUserNoticeForSession({
-        messageID: createMessageId(),
-        metadata: { runtimeMessage: todoReminderRuntimeMetadata() },
-        sessionId: this.sessionId,
-        source: "todo_reminder",
-        text: reminderBody,
-        traceContext: state.turnTraceContext,
-      });
-    }
-    const outputStyleReminderBody =
-      state.modelStepCount === 0
-        ? buildRuntimeOutputStyleReminderBody(state.turnOutputStyle)
-        : null;
-    if (outputStyleReminderBody) {
-      // output_style 是 provider-visible 的当前 turn runtime attachment，
-      // 需要进入内存历史参与后续 request 的增量轨迹；但不把它落 session。
-      commitTurnRequestEntries(this, state.turnRequestState, [
-        systemReminderAttachmentEntry("output_style", outputStyleReminderBody),
-      ]);
-    }
-    if (!outputTokenRecoveryActive) {
-      const toolSearchAnnouncement = buildToolSearchAnnouncement({
-        model: state.model,
-        mode: this.config.toolSearch?.mode,
-        tools,
-        registry: this.getToolRegistry(),
-        entries: state.turnRequestState.entries,
-      });
-      if (toolSearchAnnouncement) {
-        // 公告正文和增量事实必须先一起落盘；否则 fork/resume 会把已公告工具重新当成首次出现。
-        commitTurnRequestEntries(this, state.turnRequestState, [toolSearchAnnouncement]);
-        await this.persistSyntheticUserNoticeForSession({
-          messageID: createMessageId(),
-          metadata: { runtimeMessage: toolSearchAnnouncement.metadata },
-          sessionId: this.sessionId,
-          source: "tool_search_announcement",
-          text: toolSearchAnnouncement.content,
-          traceContext: state.turnTraceContext,
-        });
-      }
-    }
+    // 请求前公告一律由 context-refresh 的同一份设施产出并提交（草稿预演调同一份），
+    // 计划退出是一次性标记：先在本轮消费，再把当时的判断结果交给设施。
+    const planModeExit = !outputTokenRecoveryActive && this.needsPlanModeExitReminder;
+    if (planModeExit) this.needsPlanModeExitReminder = false;
+    const totalTokens = totalTokensReminderInput(state, {
+      collectedToolBatch,
+      drainedSteerForNextRequest,
+      suppressed: outputTokenRecoveryActive,
+    });
+    await appendRequestAnnouncements(this, state.turnRequestState, {
+      model: state.model,
+      tools,
+      traceContext: state.turnTraceContext,
+      // output_style 只在每轮首个模型请求前发（modelStepCount === 0）。
+      ...(state.modelStepCount === 0 && state.turnOutputStyle
+        ? { outputStyle: state.turnOutputStyle }
+        : {}),
+      ...(planModeExit ? { planModeExit: true } : {}),
+      ...(totalTokens ? { totalTokens } : {}),
+      ...(outputTokenRecoveryActive ? { suppressed: true } : {}),
+    });
     // （2026-09-12）：原"回合开始注入 plugin_ui_state reminder"已删除，插件给模型的信息
     // 一律走 ui/update-model-context。
     const providerEntries = [...state.turnRequestState.entries];
@@ -217,6 +153,13 @@ export async function runRegularTurnLoop(
       registry: this.getToolRegistry(),
       entries: requestEntries,
       applyCacheControl: true,
+    });
+    // 主会话没有可用的 prompt 快照时，按本次请求的前缀记录 system。
+    await recordPromptSnapshot(this, {
+      model: state.model,
+      modelSelectionScope: state.modelSelectionScope,
+      entries: requestEntries,
+      traceContext: state.turnTraceContext,
     });
     const providerProjection = prepared.projection;
     const { messages } = prepared.request;
@@ -253,6 +196,7 @@ export async function runRegularTurnLoop(
       latestRealUserMessageIndex: providerProjection.diagnostics.latestRealUserMessageIndex,
       messages,
       sourceEntries: providerProjection.sourceEntries,
+      originEntries: providerProjection.originEntries,
       requestEntries,
       recordedMessages: recordableProjection.messages,
       tools: prepared.request.tools,
@@ -263,4 +207,43 @@ export async function runRegularTurnLoop(
       break;
     }
   }
+}
+
+/**
+ * 本次请求的预算提醒收集上下文。只有收集点发提醒：轮首（turn_input）、完整工具批次之后
+ * （tool_batch）、文本回复后续上 guide（text_guide）。Stop hook 续跑、流恢复、模型降级、
+ * 上下文超限恢复都重发同一份输入，不是收集点，再发会让同一条倒数在同一轮里重复出现。
+ */
+function totalTokensReminderInput(
+  state: RegularTurnLoopState,
+  input: {
+    collectedToolBatch: boolean;
+    drainedSteerForNextRequest: DrainedPendingInputDiagnostics | undefined;
+    suppressed: boolean;
+  },
+): TotalTokensReminderInput | undefined {
+  if (input.suppressed) return undefined;
+  if (state.modelStepCount === 0) {
+    // 轮首只有用户亲手输入的 prompt 才重新起算；通知、goal 续跑与子 agent 任务都不发。
+    return {
+      reason: "turn_input",
+      fromUser: isUserSteeredInput(latestNonAttachmentEntry(state.turnRequestState.entries)),
+    };
+  }
+  if (input.collectedToolBatch) return { reason: "tool_batch", fromUser: false };
+  const drained = input.drainedSteerForNextRequest;
+  if (!drained) return undefined;
+  // 用户亲手 steer 的 guide 重新起算；信箱与协调器跟进照常提醒，但不拨回满额。
+  return { reason: "text_guide", fromUser: drained.runtimeEntries.some(isUserSteeredInput) };
+}
+
+/** 最新一条非附件 entry：轮首即本轮输入（在此之前注入的附件不影响判定）。 */
+function latestNonAttachmentEntry(
+  entries: readonly RuntimeMessageEntry[],
+): RuntimeMessageEntry | undefined {
+  for (let index = entries.length - 1; index >= 0; index--) {
+    const entry = entries[index];
+    if (entry && !isRuntimeAttachmentEntry(entry)) return entry;
+  }
+  return undefined;
 }

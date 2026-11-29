@@ -631,7 +631,10 @@ describe("restoreBuiltinPlugin handler", () => {
           marketplace: "zcode-plugins-official",
           pluginName: "skill-creator",
         }),
-        new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 1000)),
+        // 这道闸门只用来把「死锁」变成一次可读的失败，不是延迟预算：本用例单独跑时
+        // install 约 0.4s，但全量并行时多个 worker 同时在数百个官方插件源文件上做摘要，
+        // 同一份工作量会膨胀到 1.3s 以上。守卫给足余量，才不至于把资源竞争误报成死锁。
+        new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 10_000)),
       ]);
 
       expect(result).not.toBe("timeout");

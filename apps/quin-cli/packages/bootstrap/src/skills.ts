@@ -36,7 +36,7 @@ export interface QuinSkillInspection {
 export async function listQuinSkills(
   options: ListQuinSkillsOptions = {},
 ): Promise<SkillLoadOutcome> {
-  const discovery = createSkillDiscovery(options);
+  const discovery = await createSkillDiscovery(options);
   if (!discovery.enabled) {
     return {
       diagnostics: [],
@@ -53,7 +53,7 @@ export async function listQuinSkills(
 export async function inspectQuinSkill(
   options: InspectQuinSkillOptions,
 ): Promise<QuinSkillInspection> {
-  const discovery = createSkillDiscovery(options);
+  const discovery = await createSkillDiscovery(options);
   if (!discovery.enabled) {
     throw new Error("Skills are disabled.");
   }
@@ -80,7 +80,8 @@ export async function inspectQuinSkill(
   };
 }
 
-function createSkillDiscovery(options: ListQuinSkillsOptions):
+/** 技能发现所需的插件/内置根解析结果；`enabled: false` 时不需要任何根。 */
+type SkillDiscovery =
   | {
       enabled: false;
       workingDirectory: string;
@@ -89,7 +90,9 @@ function createSkillDiscovery(options: ListQuinSkillsOptions):
       enabled: true;
       skillPort: ReturnType<typeof createNodeSkillAdapter>;
       workingDirectory: string;
-    } {
+    };
+
+async function createSkillDiscovery(options: ListQuinSkillsOptions): Promise<SkillDiscovery> {
   const workingDirectory = resolve(options.workingDirectory ?? process.cwd());
   const configResult = createConfig({
     env: options.env,
@@ -105,7 +108,7 @@ function createSkillDiscovery(options: ListQuinSkillsOptions):
       workingDirectory,
     };
   }
-  const pluginOutcome = resolveQuinPlugins({
+  const pluginOutcome = await resolveQuinPlugins({
     configResult,
     env: options.env,
     logger: options.logger,

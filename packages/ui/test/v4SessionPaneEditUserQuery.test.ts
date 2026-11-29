@@ -11,8 +11,10 @@ import type {
 } from "@quin/shared/quin-protocol-v4";
 import { SessionPane } from "@/v4/SessionPane.js";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+import { useComposerEditStore } from "@/composer-edit-mode/index.js";
 
 const {
+  composerProps,
   fileChangesMock,
   fileRewindPreviewMock,
   headerProps,
@@ -21,6 +23,16 @@ const {
   sendCommandMock,
   timelineProps,
 } = vi.hoisted(() => ({
+  composerProps: [] as Array<{
+    onSendText?: (
+      text: string,
+      options?: {
+        attachments?: readonly AttachmentRef[];
+        conversationQuotes?: readonly unknown[];
+        submission?: unknown;
+      },
+    ) => Promise<unknown>;
+  }>,
   fileChangesMock: vi.fn(),
   fileRewindPreviewMock: vi.fn(),
   headerProps: [] as Array<{
@@ -36,11 +48,16 @@ const {
         onOnlineModelTransition: vi.fn(() => () => {}),
         refreshPlans: vi.fn(async () => {}),
         settleCommand: vi.fn(),
+        // 编辑提交在 ACK 后等待显示交接；替身直接 resolve，聚焦命令分派本身。
+        waitForEditPresentation: vi.fn(async () => {}),
       },
       release: vi.fn(),
     })),
   },
-  queueProps: [] as Array<{ onSendNow?: (queueItemId: string) => void }>,
+  queueProps: [] as Array<{
+    onSendNow?: (queueItemId: string) => void;
+    onEditItem?: (queueItemId: string) => Promise<void> | void;
+  }>,
   sendCommandMock: vi.fn(
     async (envelope: CommandEnvelope): Promise<CommandAck> => ({
       commandId: envelope.commandId,
@@ -112,6 +129,11 @@ vi.mock("@/v4/BotGroupDeliveryAction.js", () => ({
   ConnectedBotGroupDeliveryAction: () => null,
 }));
 
+// composer 编辑态在提交被拒时会提示重试；这里只关心命令分派结果，不渲染 toast 宿主。
+vi.mock("@/components/ui/toast.js", () => ({
+  toast: vi.fn(),
+}));
+
 vi.mock("@/hooks/useSettingService.js", () => ({
   useSettings: () => ({
     error: null,
@@ -160,7 +182,13 @@ vi.mock("@/v4/composer/useDraftConfigControl.js", () => ({
     handleDraftSelectModel: vi.fn(),
     handleDraftSelectThought: vi.fn(),
     handleDraftSwitchMode: vi.fn(),
+    keepEditConfigOnExit: vi.fn(),
     resolveInitialDraftConfig: vi.fn(),
+    observeDraftPermissionGrant: vi.fn(),
+    promoteComposerDraft: vi.fn(),
+    replaceComposerDraft: vi.fn(),
+    updateComposerContent: vi.fn(),
+    composerDraft: { text: "", updatedAt: 0 },
   }),
 }));
 
@@ -173,7 +201,11 @@ vi.mock("@/v4/composer/useDraftSessionPrewarm.js", () => ({
 vi.mock("@/v4/ConversationComposer.js", async () => {
   const React = await import("react");
   return {
-    ConversationComposer: () => React.createElement("div", { "data-testid": "mock-composer" }),
+    // 捕获 props：编辑态下发送按钮/Enter 仍走 onSendText，由 SessionPane 分流到 editUserQuery。
+    ConversationComposer: (props: Record<string, unknown>) => {
+      composerProps.push(props as (typeof composerProps)[number]);
+      return React.createElement("div", { "data-testid": "mock-composer" });
+    },
   };
 });
 
@@ -372,6 +404,56 @@ function makeSnapshot(): ConversationSnapshot {
   };
 }
 
+/**
+ * 编辑态需要投影里有一条可编辑的 userInput 行：进入编辑态时会回读该行正文/附件/引用。
+ * 只在编辑相关用例里注入，避免改变其它用例的行窗口假设。
+ */
+function makeEditableSnapshot(): ConversationSnapshot {
+  const snapshot = makeSnapshot();
+  snapshot.rows = {
+    window: [
+      {
+        rowId: 42,
+        entityId: "message-user-42",
+        turnId: "turn-1",
+        createdAt: 1_700_000_000_000,
+        createdAtSeq: 1,
+        kind: "userInput",
+        origin: "realUser",
+        text: "原来的问题",
+        actions: { canEdit: true },
+      } as unknown as ConversationSnapshot["rows"]["window"][number],
+    ],
+    totalCount: 1,
+    firstRowId: 42,
+  };
+  return snapshot;
+}
+
+/** 进入 composer 编辑态（行上的「编辑」入口只负责进入，提交仍走 composer 的发送通路）。 */
+async function beginComposerEdit(
+  target: ConversationRowTarget = { rowId: 42, entityId: "message-user-42" },
+): Promise<void> {
+  await act(async () => {
+    timelineProps.at(-1)?.onEdit?.(target);
+    await flushMicrotasks();
+  });
+}
+
+/** 编辑态下按发送：SessionPane 会把提交改投 editUserQuery。 */
+async function submitComposerText(
+  text: string,
+  options?: { attachments?: readonly AttachmentRef[]; conversationQuotes?: readonly unknown[] },
+): Promise<void> {
+  await act(async () => {
+    await composerProps.at(-1)?.onSendText?.(text, {
+      attachments: options?.attachments ?? [],
+      conversationQuotes: options?.conversationQuotes ?? [],
+    });
+    await flushMicrotasks();
+  });
+}
+
 function makeEmptyFileChanges(): V4ConversationFileChangesResult {
   return {
     files: 0,
@@ -385,6 +467,8 @@ afterEach(() => {
   fileChangesMock.mockReset();
   fileRewindPreviewMock.mockReset();
   sendCommandMock.mockClear();
+  // composer 编辑态是 renderer 全局 store：用例之间必须清空，否则残留编辑态会吞掉下一次编辑入口。
+  useComposerEditStore.setState({ sessions: {} });
   layerMock.acquire.mockImplementation(() => ({
     store: {
       markCommandPending: vi.fn(),
@@ -393,6 +477,7 @@ afterEach(() => {
       onOnlineModelTransition: vi.fn(() => () => {}),
       refreshPlans: vi.fn(async () => {}),
       settleCommand: vi.fn(),
+      waitForEditPresentation: vi.fn(async () => {}),
     },
     release: vi.fn(),
   }));
@@ -960,7 +1045,7 @@ describe("SessionPane user query editing", () => {
     ];
     projectionState.current = {
       status: "live",
-      snapshot: makeSnapshot(),
+      snapshot: makeEditableSnapshot(),
       subscriptionId: "sub-1",
       lastError: null,
       optimisticCommands: [],
@@ -983,11 +1068,8 @@ describe("SessionPane user query editing", () => {
       await flushMicrotasks();
     });
 
-    await act(async () => {
-      await timelineProps
-        .at(-1)
-        ?.onEdit?.({ rowId: 42, entityId: "message-user-42" }, "改过的问题", attachments);
-    });
+    await beginComposerEdit();
+    await submitComposerText("改过的问题", { attachments });
 
     expect(sendCommandMock).toHaveBeenCalledTimes(1);
     expect(sendCommandMock.mock.calls[0]?.[0]).toMatchObject({
@@ -1008,7 +1090,7 @@ describe("SessionPane user query editing", () => {
   });
 
   it("重新编辑时重新准备 Highspeed，并随 editUserQuery 提交本次卡和 runtime", async () => {
-    const snapshot = makeSnapshot();
+    const snapshot = makeEditableSnapshot();
     snapshot.config = {
       ...snapshot.config,
       provider: "builtin:bigmodel-coding-plan",
@@ -1068,11 +1150,8 @@ describe("SessionPane user query editing", () => {
       await flushMicrotasks();
     });
     expect(timelineProps.at(-1)?.onEdit).toBeTypeOf("function");
-    await act(async () => {
-      await timelineProps
-        .at(-1)
-        ?.onEdit?.({ rowId: 42, entityId: "message-user-42" }, "重新加速的问题", []);
-    });
+    await beginComposerEdit();
+    await submitComposerText("重新加速的问题");
 
     expect(servicesMock.highspeedCardService.prepareTurn).toHaveBeenCalledWith(
       expect.objectContaining({ taskId: "session-1" }),
@@ -1205,7 +1284,7 @@ describe("SessionPane user query editing", () => {
   it("serializes an explicit empty attachment list when edit removes every ref", async () => {
     projectionState.current = {
       status: "live",
-      snapshot: makeSnapshot(),
+      snapshot: makeEditableSnapshot(),
       subscriptionId: "sub-1",
       lastError: null,
       optimisticCommands: [],
@@ -1228,11 +1307,8 @@ describe("SessionPane user query editing", () => {
       await flushMicrotasks();
     });
 
-    await act(async () => {
-      await timelineProps
-        .at(-1)
-        ?.onEdit?.({ rowId: 42, entityId: "message-user-42" }, "保留正文", []);
-    });
+    await beginComposerEdit();
+    await submitComposerText("保留正文");
 
     expect(sendCommandMock.mock.calls[0]?.[0]).toMatchObject({
       payload: {
@@ -1249,7 +1325,7 @@ describe("SessionPane user query editing", () => {
   it("keeps accepted legacy fork-disposition edit ACK on the current session", async () => {
     projectionState.current = {
       status: "live",
-      snapshot: makeSnapshot(),
+      snapshot: makeEditableSnapshot(),
       subscriptionId: "sub-1",
       lastError: null,
       optimisticCommands: [],
@@ -1283,11 +1359,8 @@ describe("SessionPane user query editing", () => {
       await flushMicrotasks();
     });
 
-    await act(async () => {
-      await timelineProps
-        .at(-1)
-        ?.onEdit?.({ rowId: 42, entityId: "message-user-42" }, "edited child text");
-    });
+    await beginComposerEdit();
+    await submitComposerText("edited child text");
 
     expect(onSessionCreated).not.toHaveBeenCalled();
     await act(async () => root.unmount());
@@ -1296,7 +1369,7 @@ describe("SessionPane user query editing", () => {
   it("duplicate fork ACK 导航既有 child，edit 与失败 ACK 即使带 result 也不导航", async () => {
     projectionState.current = {
       status: "live",
-      snapshot: makeSnapshot(),
+      snapshot: makeEditableSnapshot(),
       subscriptionId: "sub-1",
       lastError: null,
       optimisticCommands: [],
@@ -1337,17 +1410,81 @@ describe("SessionPane user query editing", () => {
       await flushMicrotasks();
     });
     const target = { rowId: 42, entityId: "message-target-42" };
+    await beginComposerEdit(target);
+    await submitComposerText("duplicate edit");
     await act(async () => {
-      await timelineProps.at(-1)?.onEdit?.(target, "duplicate edit");
       timelineProps.at(-1)?.onFork?.(target);
       await flushMicrotasks();
-      await timelineProps.at(-1)?.onEdit?.(target, "failed edit");
-      await timelineProps.at(-1)?.onEdit?.(target, "rejected edit");
-      await timelineProps.at(-1)?.onEdit?.(target, "stale edit");
+    });
+    await submitComposerText("failed edit");
+    await submitComposerText("rejected edit");
+    await submitComposerText("stale edit");
+
+    expect(onSessionCreated.mock.calls).toEqual([["session-fork-existing"]]);
+    await act(async () => root.unmount());
+  });
+
+  it("freezes a queued item through lockQueueItemEdit instead of deleting it", async () => {
+    const snapshot = makeSnapshot();
+    snapshot.queue = {
+      autoDrain: true,
+      items: [
+        {
+          queueItemId: "q-1",
+          kind: "sendText",
+          text: "排队中的问题",
+          sourceCommandId: "cmd-q-1",
+          clientId: "client-1",
+          attachments: [],
+          delivery: { requested: "queue", admitted: "queue" },
+          order: { admissionSeq: 1, queuePosition: 0 },
+          steer: { state: "notRequested" },
+          dispatch: { state: "queued" },
+          admittedAt: 1,
+        } as unknown as ConversationSnapshot["queue"]["items"][number],
+      ],
+    };
+    projectionState.current = {
+      status: "live",
+      snapshot,
+      subscriptionId: "sub-1",
+      lastError: null,
+      optimisticCommands: [],
+      loadingOlder: false,
+    };
+    const root: Root = createRoot(installMinimalDom());
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QuinIntlProvider,
+          { initialLocale: "zh-CN" },
+          createElement(SessionPane, {
+            paneId: "workspace-main",
+            sessionId: "session-1",
+            workspacePath: "/workspace",
+          }),
+        ),
+      );
       await flushMicrotasks();
     });
 
-    expect(onSessionCreated.mock.calls).toEqual([["session-fork-existing"]]);
+    const onEditItem = queueProps.at(-1)?.onEditItem;
+    expect(onEditItem).toBeTypeOf("function");
+    await act(async () => {
+      await onEditItem?.("q-1");
+      await flushMicrotasks();
+    });
+
+    // 原地编辑：先冻结该项（CLI 编辑锁），不再走「删除再从 composer 恢复」的旧路径。
+    expect(sendCommandMock).toHaveBeenCalledTimes(1);
+    expect(sendCommandMock.mock.calls[0]?.[0]).toMatchObject({
+      payload: { queueItemId: "q-1" },
+      sessionId: "session-1",
+      type: "lockQueueItemEdit",
+    });
+    expect(sendCommandMock.mock.calls[0]?.[0]?.payload).toHaveProperty("editorId");
+
     await act(async () => root.unmount());
   });
 

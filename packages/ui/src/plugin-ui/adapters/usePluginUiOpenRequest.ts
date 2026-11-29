@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useOpenPluginUi } from "@/plugin-ui/index.js";
+import { useOpenPluginUi } from "./PluginUiProviders.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { V4_PRIMARY_PANE_ID } from "@/v4/paneLayoutStore.js";
 

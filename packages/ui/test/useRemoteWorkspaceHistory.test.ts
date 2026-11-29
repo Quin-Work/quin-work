@@ -1,18 +1,30 @@
 import { describe, expect, it, vi } from "vitest";
-import type { RemoteWorkspaceSessionEntry } from "@quin/shared";
+import type {
+  ConnectionProfile,
+  RemoteTarget,
+  RemoteWorkspaceSessionEntry,
+  SourceServerWorkspaceHistoryEntry,
+} from "@quin/shared";
 import type { WindowTabState } from "@/store/tabStore.js";
 import type { ReconnectRemoteWorkspaceOptions } from "@/root/reconnectRemoteWorkspaceHistoryEntry.js";
 import {
   bindRemoteWorkspaceContextAndGetSession,
   cancelPendingRemoteReconnectsForWorkspaceKeys,
   collectSshReconnectGroup,
+  collectStartupRemoteWorkspaceReconnectGroups,
+  isRemoteWorkspaceCloseFailure,
   openRemoteWorkspaceFromHistoryEntry,
   reconnectRemoteWorkspaceByKey,
   reconnectRemoteWorkspaceHistoryEntry,
   reconnectRemoteWorkspaceGroup,
   resolveBotRemoteWorkspaceReconnectedIdentity,
+  resolveRemoteWorkspaceClosedFallback,
+  restoreSourceRemoteWorkspaceGroup,
+  shouldAttemptStartupReconnectForSourceState,
+  shouldAttemptStartupReconnectForTabChange,
   shouldPersistRemoteWorkspaceFailure,
   selectRemoteWorkspaceProjectFromDialog,
+  updateStartupRemoteWorkspaceReconnectAttemptsForSourceState,
 } from "@/root/useRemoteWorkspaceHistory.js";
 import {
   registerRemoteWorkspaceSession,
@@ -21,6 +33,7 @@ import {
 import {
   buildRemoteWorkspaceIdentity,
   buildWorkspaceSessionKey,
+  projectRemoteWorkspaceSessionIdentityAliases,
 } from "@/lib/remoteWorkspaceHistory.js";
 
 function createRemoteWorkspaceSessionEntry(
@@ -46,6 +59,8 @@ function createWorkspaceTab(
     workspacePath?: string;
     workspaceIdentity?: string;
     remoteSessionId?: string;
+    remoteTarget?: RemoteTarget;
+    workspacePurpose?: "project" | "conversation";
   } = {},
 ): WindowTabState {
   return {
@@ -55,6 +70,8 @@ function createWorkspaceTab(
     workspacePath: overrides.workspacePath ?? "/workspace/demo",
     workspaceIdentity: overrides.workspaceIdentity,
     remoteSessionId: overrides.remoteSessionId,
+    remoteTarget: overrides.remoteTarget,
+    workspacePurpose: overrides.workspacePurpose,
   };
 }
 
@@ -74,7 +91,7 @@ describe("bindRemoteWorkspaceContextAndGetSession", () => {
     });
 
     try {
-      const session = await bindRemoteWorkspaceContextAndGetSession({
+      const { session, scope } = await bindRemoteWorkspaceContextAndGetSession({
         platform: { bindRemoteWorkspaceSessionContext } as never,
         sessionId: "remote-session-1",
         workspacePath: "/workspace/demo",
@@ -84,8 +101,34 @@ describe("bindRemoteWorkspaceContextAndGetSession", () => {
       expect(bindRemoteWorkspaceSessionContext).toHaveBeenCalledOnce();
       expect(session.services).toBe(secondServices);
       expect(session.services).not.toBe(firstServices);
+      // Host 没有回执作用域（旧 Host）时 scope 为 undefined，调用方保留自己的值。
+      expect(scope).toBeUndefined();
     } finally {
       unregisterRemoteWorkspaceSession("remote-session-1");
+    }
+  });
+
+  it("把 Host 回执的权威作用域一并交回调用方", async () => {
+    registerRemoteWorkspaceSession({ sessionId: "remote-session-2", services: {} as never });
+    const bindRemoteWorkspaceSessionContext = vi.fn(async () => ({
+      workspacePath: "/workspace/demo",
+      workspaceIdentity: "remote:server:srv-1:/workspace/demo",
+    }));
+
+    try {
+      const { scope } = await bindRemoteWorkspaceContextAndGetSession({
+        platform: { bindRemoteWorkspaceSessionContext } as never,
+        sessionId: "remote-session-2",
+        workspacePath: "/workspace/demo",
+        workspaceIdentity: "remote:ssh:dev.internal:22:developer:/workspace/demo",
+      });
+
+      expect(scope).toEqual({
+        workspacePath: "/workspace/demo",
+        workspaceIdentity: "remote:server:srv-1:/workspace/demo",
+      });
+    } finally {
+      unregisterRemoteWorkspaceSession("remote-session-2");
     }
   });
 });
@@ -331,9 +374,14 @@ describe("reconnectRemoteWorkspaceHistoryEntry", () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it("canonical path 与历史记录一致时不再重复绑定 main context", async () => {
-    // connect 已携带历史记录的 path/identity，descriptor 与 tab 一致，不应再触发一次 attachment 换代。
-    const bindRemoteWorkspaceSessionContext = vi.fn(async () => undefined);
+  it("canonical path 与历史记录一致时同样绑定一次，并以 Host 回执的作用域落 tab", async () => {
+    // bind 是手机远控桥接按 path/identity 比对 descriptor 的前提，identity 一致也要绑定一次；
+    // Source 直连会把 identity 归一成 `remote:server:*`，tab 必须用回执值，否则会分裂出第二个 tab。
+    const bindRemoteWorkspaceSessionContext = vi.fn(async () => ({
+      workspacePath: "/workspace/demo",
+      workspaceIdentity: "remote:server:srv-1:/workspace/demo",
+    }));
+    const upsertWorkspaceTab = vi.fn();
     const sessionEntry = createRemoteWorkspaceSessionEntry();
 
     await reconnectRemoteWorkspaceHistoryEntry({
@@ -347,14 +395,18 @@ describe("reconnectRemoteWorkspaceHistoryEntry", () => {
       bindRemoteWorkspaceSessionContext,
       bindRemoteWorkspacePath: vi.fn(),
       bindRemoteWorkspaceIdentity: vi.fn(),
-      upsertWorkspaceTab: vi.fn(),
+      upsertWorkspaceTab,
       commitRemoteWorkspaceSessionMutation: vi.fn(async (mutation) => mutation.entry),
       getRemoteSessions: () => [sessionEntry],
       logger: { warn: vi.fn() },
       toast: vi.fn(),
     });
 
-    expect(bindRemoteWorkspaceSessionContext).not.toHaveBeenCalled();
+    expect(bindRemoteWorkspaceSessionContext).toHaveBeenCalledOnce();
+    expect(upsertWorkspaceTab).toHaveBeenCalledWith(
+      "/workspace/demo",
+      expect.objectContaining({ workspaceIdentity: "remote:server:srv-1:/workspace/demo" }),
+    );
   });
 
   it("canonical path 与历史记录不一致时，先重新绑定 main context 再回填 tab", async () => {
@@ -1364,6 +1416,442 @@ describe("collectSshReconnectGroup", () => {
   });
 });
 
+const SOURCE_SERVER_A = "11111111-1111-4111-8111-111111111111";
+const SOURCE_SERVER_B = "22222222-2222-4222-8222-222222222222";
+
+type SshConnectionProfile = Extract<ConnectionProfile, { transport: "ssh" }>;
+
+function createSshProfile(params: {
+  profileId: string;
+  sourceServerId: string;
+  host: string;
+}): SshConnectionProfile {
+  return {
+    profileId: params.profileId,
+    sourceServerId: params.sourceServerId,
+    transport: "ssh",
+    target: { kind: "ssh", host: params.host, username: "root" },
+    createdAt: 1,
+    lifecycleState: "active",
+  };
+}
+
+/** Source 权威 stable identity；Host 把设备级 history 一律写成这个形态。 */
+function buildStableServerIdentity(sourceServerId: string, workspacePath: string): string {
+  return `remote:server:${sourceServerId}:${workspacePath}`;
+}
+
+describe("collectStartupRemoteWorkspaceReconnectGroups", () => {
+  it("groups disconnected workspaces of the same online Source", () => {
+    const first = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/a"),
+    });
+    const second = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/b",
+      workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/b"),
+    });
+
+    const groups = collectStartupRemoteWorkspaceReconnectGroups({
+      sessions: [first, second],
+      tabs: [
+        createWorkspaceTab({
+          id: "tab-a",
+          workspacePath: first.workspacePath,
+          workspaceIdentity: first.workspaceIdentity,
+        }),
+        createWorkspaceTab({
+          id: "tab-b",
+          workspacePath: second.workspacePath,
+          workspaceIdentity: second.workspaceIdentity,
+        }),
+      ],
+      attemptedWorkspaceKeys: new Set(),
+      onlineSourceServerIds: new Set([SOURCE_SERVER_A]),
+    });
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.sourceServerId).toBe(SOURCE_SERVER_A);
+    expect(groups[0]?.entries).toEqual([first, second]);
+  });
+
+  it("keeps offline Sources on the manual entry", () => {
+    const entry = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/a"),
+    });
+
+    expect(
+      collectStartupRemoteWorkspaceReconnectGroups({
+        sessions: [entry],
+        tabs: [
+          createWorkspaceTab({
+            workspacePath: entry.workspacePath,
+            workspaceIdentity: entry.workspaceIdentity,
+          }),
+        ],
+        attemptedWorkspaceKeys: new Set(),
+        onlineSourceServerIds: new Set([SOURCE_SERVER_B]),
+      }),
+    ).toEqual([]);
+  });
+
+  it("skips workspaces that are already connected in a tab", () => {
+    const entry = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/a"),
+    });
+
+    expect(
+      collectStartupRemoteWorkspaceReconnectGroups({
+        sessions: [entry],
+        tabs: [
+          createWorkspaceTab({
+            workspacePath: entry.workspacePath,
+            workspaceIdentity: entry.workspaceIdentity,
+            remoteSessionId: "session-live",
+          }),
+        ],
+        attemptedWorkspaceKeys: new Set(),
+        onlineSourceServerIds: new Set([SOURCE_SERVER_A]),
+      }),
+    ).toEqual([]);
+  });
+
+  it("resolves the Source device from the Directory legacy alias when the tab identity is legacy", () => {
+    // Quin 差异：远端 tab/session 仍是 legacy route identity，设备归属必须走
+    // identity → 历史别名 → 连接档案三级反解，不能像上游那样只解析 stable identity。
+    const target = { kind: "ssh" as const, host: "studio.internal", username: "root" };
+    const legacyIdentity = buildRemoteWorkspaceIdentity("/repo/a", target);
+    const entry = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: legacyIdentity,
+      target: { kind: "ssh", host: "studio.internal", username: "root" },
+    });
+    const workspaceHistory: SourceServerWorkspaceHistoryEntry[] = [
+      {
+        workspacePath: "/repo/a",
+        workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/a"),
+        legacyWorkspaceIdentity: legacyIdentity,
+        profileId: "33333333-3333-4333-8333-333333333333",
+        sourceServerId: SOURCE_SERVER_A,
+        lastOpenedAt: 1,
+      },
+    ];
+
+    const groups = collectStartupRemoteWorkspaceReconnectGroups({
+      sessions: [entry],
+      tabs: [
+        createWorkspaceTab({
+          workspacePath: entry.workspacePath,
+          workspaceIdentity: entry.workspaceIdentity,
+        }),
+      ],
+      attemptedWorkspaceKeys: new Set(),
+      onlineSourceServerIds: new Set([SOURCE_SERVER_A]),
+      workspaceHistory,
+    });
+
+    expect(groups.map((group) => group.sourceServerId)).toEqual([SOURCE_SERVER_A]);
+  });
+
+  it("falls back to a unique connection profile when neither identity nor alias resolves", () => {
+    const target = { kind: "ssh" as const, host: "studio.internal", username: "root" };
+    const entry = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: buildRemoteWorkspaceIdentity("/repo/a", target),
+      target: { kind: "ssh", host: "studio.internal", username: "root" },
+    });
+
+    const groups = collectStartupRemoteWorkspaceReconnectGroups({
+      sessions: [entry],
+      tabs: [
+        createWorkspaceTab({
+          workspacePath: entry.workspacePath,
+          workspaceIdentity: entry.workspaceIdentity,
+        }),
+      ],
+      attemptedWorkspaceKeys: new Set(),
+      onlineSourceServerIds: new Set([SOURCE_SERVER_A]),
+      profiles: [
+        createSshProfile({
+          profileId: "33333333-3333-4333-8333-333333333333",
+          sourceServerId: SOURCE_SERVER_A,
+          host: "studio.internal",
+        }),
+      ],
+    });
+
+    expect(groups.map((group) => group.sourceServerId)).toEqual([SOURCE_SERVER_A]);
+  });
+
+  it("keeps ambiguous device ownership on the manual entry", () => {
+    const target = { kind: "ssh" as const, host: "studio.internal", username: "root" };
+    const entry = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: buildRemoteWorkspaceIdentity("/repo/a", target),
+      target: { kind: "ssh", host: "studio.internal", username: "root" },
+    });
+
+    const groups = collectStartupRemoteWorkspaceReconnectGroups({
+      sessions: [entry],
+      tabs: [
+        createWorkspaceTab({
+          workspacePath: entry.workspacePath,
+          workspaceIdentity: entry.workspaceIdentity,
+        }),
+      ],
+      attemptedWorkspaceKeys: new Set(),
+      onlineSourceServerIds: new Set([SOURCE_SERVER_A, SOURCE_SERVER_B]),
+      profiles: [
+        createSshProfile({
+          profileId: "33333333-3333-4333-8333-333333333333",
+          sourceServerId: SOURCE_SERVER_A,
+          host: "studio.internal",
+        }),
+        createSshProfile({
+          profileId: "44444444-4444-4444-8444-444444444444",
+          sourceServerId: SOURCE_SERVER_B,
+          host: "studio.internal",
+        }),
+      ],
+    });
+
+    expect(groups).toEqual([]);
+  });
+
+  it("retries only after the renderer observed the Source going offline", () => {
+    const entry = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/a"),
+    });
+    const tabs = [
+      createWorkspaceTab({
+        workspacePath: entry.workspacePath,
+        workspaceIdentity: entry.workspaceIdentity,
+      }),
+    ];
+    const attemptedWorkspaceKeys = new Set([buildWorkspaceSessionKey(entry)]);
+
+    expect(
+      collectStartupRemoteWorkspaceReconnectGroups({
+        sessions: [entry],
+        tabs,
+        attemptedWorkspaceKeys,
+        onlineSourceServerIds: new Set([SOURCE_SERVER_A]),
+      }),
+    ).toEqual([]);
+
+    expect(
+      collectStartupRemoteWorkspaceReconnectGroups({
+        sessions: [entry],
+        tabs,
+        attemptedWorkspaceKeys,
+        onlineSourceServerIds: new Set([SOURCE_SERVER_A]),
+        currentRendererDisconnectedSourceServerIds: new Set([SOURCE_SERVER_A]),
+      }),
+    ).toHaveLength(1);
+  });
+
+  it("never restores conversation workspaces or tabs held by the manual wizard", () => {
+    const conversation = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/conversation",
+      workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/conversation"),
+      workspacePurpose: "conversation",
+    });
+    const manual = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/manual",
+      workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/manual"),
+    });
+
+    expect(
+      collectStartupRemoteWorkspaceReconnectGroups({
+        sessions: [conversation, manual],
+        tabs: [
+          createWorkspaceTab({
+            id: "tab-conversation",
+            workspacePath: conversation.workspacePath,
+            workspaceIdentity: conversation.workspaceIdentity,
+            workspacePurpose: "conversation",
+          }),
+          createWorkspaceTab({
+            id: "tab-manual",
+            workspacePath: manual.workspacePath,
+            workspaceIdentity: manual.workspaceIdentity,
+          }),
+        ],
+        attemptedWorkspaceKeys: new Set(),
+        onlineSourceServerIds: new Set([SOURCE_SERVER_A]),
+        manuallyOpeningWorkspaceTabId: "tab-manual",
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("updateStartupRemoteWorkspaceReconnectAttemptsForSourceState", () => {
+  it("clears the attempt marker only when the Source really leaves online", () => {
+    const entry = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/a"),
+    });
+    const attemptedWorkspaceKeys = new Set([buildWorkspaceSessionKey(entry)]);
+
+    updateStartupRemoteWorkspaceReconnectAttemptsForSourceState({
+      state: { state: "online", sourceServerId: SOURCE_SERVER_A },
+      onlineSourceServerIds: new Set([SOURCE_SERVER_A]),
+      sessions: [entry],
+      attemptedWorkspaceKeys,
+    });
+    expect(attemptedWorkspaceKeys.has(buildWorkspaceSessionKey(entry))).toBe(true);
+
+    updateStartupRemoteWorkspaceReconnectAttemptsForSourceState({
+      state: { state: "offline", sourceServerId: SOURCE_SERVER_A },
+      onlineSourceServerIds: new Set([SOURCE_SERVER_A]),
+      sessions: [entry],
+      attemptedWorkspaceKeys,
+    });
+    expect(attemptedWorkspaceKeys.has(buildWorkspaceSessionKey(entry))).toBe(true);
+
+    updateStartupRemoteWorkspaceReconnectAttemptsForSourceState({
+      state: { state: "offline", sourceServerId: SOURCE_SERVER_A },
+      onlineSourceServerIds: new Set(),
+      sessions: [entry],
+      attemptedWorkspaceKeys,
+    });
+    expect(attemptedWorkspaceKeys.has(buildWorkspaceSessionKey(entry))).toBe(false);
+  });
+});
+
+describe("startup reconnect signals", () => {
+  it("treats only online as a startup recovery signal", () => {
+    expect(shouldAttemptStartupReconnectForSourceState("online")).toBe(true);
+    expect(shouldAttemptStartupReconnectForSourceState("offline")).toBe(false);
+    expect(shouldAttemptStartupReconnectForSourceState("retrying")).toBe(false);
+  });
+
+  it("reacts only to newly added disconnected Source tabs", () => {
+    const entry = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: buildStableServerIdentity(SOURCE_SERVER_A, "/repo/a"),
+    });
+    const disconnectedTab = createWorkspaceTab({
+      workspacePath: entry.workspacePath,
+      workspaceIdentity: entry.workspaceIdentity,
+    });
+
+    expect(shouldAttemptStartupReconnectForTabChange([disconnectedTab], [])).toBe(true);
+    expect(
+      shouldAttemptStartupReconnectForTabChange([disconnectedTab], [disconnectedTab]),
+    ).toBe(false);
+    expect(
+      shouldAttemptStartupReconnectForTabChange(
+        [{ ...disconnectedTab, remoteSessionId: "session-live" }],
+        [],
+      ),
+    ).toBe(false);
+    expect(
+      shouldAttemptStartupReconnectForTabChange(
+        [createWorkspaceTab({ workspacePath: "/local/repo" })],
+        [],
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("remote workspace close fallback", () => {
+  it("treats a clean exit as a neutral offline instead of a failure", () => {
+    expect(isRemoteWorkspaceCloseFailure({ exitCode: 0, signal: null })).toBe(false);
+    expect(isRemoteWorkspaceCloseFailure({ exitCode: null, signal: null })).toBe(false);
+    expect(isRemoteWorkspaceCloseFailure({ exitCode: 1, signal: null })).toBe(true);
+    expect(isRemoteWorkspaceCloseFailure({ exitCode: null, signal: "SIGKILL" })).toBe(true);
+  });
+
+  it("keeps the exit details in the fallback text", () => {
+    expect(
+      resolveRemoteWorkspaceClosedFallback({
+        event: { exitCode: 137, signal: null },
+        formatMessage: () => "远程连接已断开",
+      }),
+    ).toBe("远程连接已断开 exitCode=137");
+
+    expect(
+      resolveRemoteWorkspaceClosedFallback({
+        event: { exitCode: null, signal: "SIGKILL" },
+        formatMessage: () => "远程连接已断开",
+      }),
+    ).toBe("远程连接已断开 signal=SIGKILL");
+  });
+});
+
+describe("restoreSourceRemoteWorkspaceGroup", () => {
+  it("keeps sibling recovery independent from one failing workspace", async () => {
+    const failing = createRemoteWorkspaceSessionEntry({ workspacePath: "/repo/a" });
+    const healthy = createRemoteWorkspaceSessionEntry({ workspacePath: "/repo/b" });
+    const reconnectEntry = vi.fn(async (entry: RemoteWorkspaceSessionEntry) => {
+      if (entry === failing) throw new Error("provider failed");
+      return true;
+    });
+
+    await expect(
+      restoreSourceRemoteWorkspaceGroup({
+        entries: [failing, healthy],
+        reconnectEntry,
+        options: { activateWorkspaceAfterReconnect: false, showErrorToast: false },
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(reconnectEntry).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("projectRemoteWorkspaceSessionIdentityAliases", () => {
+  it("reprojects legacy route identities onto the Directory stable identity", () => {
+    const target = { kind: "ssh" as const, host: "studio.internal", username: "root" };
+    const legacyIdentity = buildRemoteWorkspaceIdentity("/repo/a", target);
+    const stableIdentity = buildStableServerIdentity(SOURCE_SERVER_A, "/repo/a");
+    const entry = createRemoteWorkspaceSessionEntry({
+      workspacePath: "/repo/a",
+      workspaceIdentity: legacyIdentity,
+      target: { kind: "ssh", host: "studio.internal", username: "root" },
+    });
+
+    const projection = projectRemoteWorkspaceSessionIdentityAliases([entry], {
+      sourceServerWorkspaceHistory: [
+        {
+          workspacePath: "/repo/a",
+          workspaceIdentity: stableIdentity,
+          legacyWorkspaceIdentity: legacyIdentity,
+          profileId: "33333333-3333-4333-8333-333333333333",
+          sourceServerId: SOURCE_SERVER_A,
+          lastOpenedAt: 1,
+        },
+      ],
+      connectionProfiles: [],
+    });
+
+    expect(projection.identityRekeys).toEqual([
+      {
+        workspacePath: "/repo/a",
+        previousWorkspaceIdentity: legacyIdentity,
+        workspaceIdentity: stableIdentity,
+      },
+    ]);
+    expect(projection.remoteSessions[0]?.workspaceIdentity).toBe(stableIdentity);
+  });
+
+  it("keeps the legacy identity when Directory has no alias for it", () => {
+    const entry = createRemoteWorkspaceSessionEntry();
+
+    const projection = projectRemoteWorkspaceSessionIdentityAliases([entry], {
+      sourceServerWorkspaceHistory: [],
+      connectionProfiles: [],
+    });
+
+    expect(projection.identityRekeys).toEqual([]);
+    expect(projection.remoteSessions).toEqual([entry]);
+  });
+});
+
 describe("reconnectRemoteWorkspaceGroup", () => {
   it("starts sibling workspaces as soon as the initiator Host is ready", async () => {
     const initiator = createRemoteWorkspaceSessionEntry({
@@ -1707,5 +2195,126 @@ describe("openRemoteWorkspaceFromHistoryEntry", () => {
     await openRemoteWorkspaceFromHistoryEntry(context.params);
 
     expect(context.params.reconnectImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("selectRemoteWorkspaceProjectFromDialog · workspacePurpose", () => {
+  function conversationHarness() {
+    const target = { kind: "docker" as const, container: "demo" };
+    const workspacePath = "/workspace/conversation";
+    const workspaceIdentity = buildRemoteWorkspaceIdentity(workspacePath, target);
+    const commitRemoteWorkspaceSessionMutation = vi.fn(async (mutation) => mutation.entry);
+    const addTab = vi.fn();
+    return {
+      target,
+      workspacePath,
+      workspaceIdentity,
+      commitRemoteWorkspaceSessionMutation,
+      addTab,
+      params: {
+        canUseRemoteWorkspace: true,
+        sessionId: "session-conv",
+        path: workspacePath,
+        loadingMessage: "loading",
+        getRemoteWorkspaceSession: () => ({
+          sessionId: "session-conv",
+          target,
+          services: {} as never,
+        }),
+        getWorkspaceTabs: () => [],
+        resolveRemoteWorkspaceCanonicalPath: vi.fn(async () => workspacePath),
+        activateTabByPath: vi.fn(() => false),
+        handleCancelRemoteProject: vi.fn(async () => undefined),
+        bindRemoteWorkspaceSessionContext: vi.fn(async () => undefined),
+        commitRemoteWorkspaceSessionMutation,
+        getRemoteSessions: () => [],
+        bindRemoteWorkspacePath: vi.fn(),
+        bindRemoteWorkspaceIdentity: vi.fn(),
+        addTab,
+        refreshPinnedTasks: vi.fn(async () => undefined),
+        refreshTimelineTasks: vi.fn(async () => undefined),
+      },
+    };
+  }
+
+  it("把 purpose 同时写进远程历史条目与新建 tab", async () => {
+    const harness = conversationHarness();
+
+    await selectRemoteWorkspaceProjectFromDialog({
+      ...harness.params,
+      workspacePurpose: "conversation",
+    });
+
+    const mutation = harness.commitRemoteWorkspaceSessionMutation.mock.calls[0]![0] as {
+      entry: { workspacePurpose?: string };
+    };
+    // 历史条目是重启后区分「会话目录 / 项目目录」的唯一事实，必须第一次落库就写对。
+    expect(mutation.entry.workspacePurpose).toBe("conversation");
+    expect(harness.addTab).toHaveBeenCalledWith(
+      harness.workspacePath,
+      expect.objectContaining({ workspacePurpose: "conversation" }),
+    );
+  });
+
+  it("缺省 purpose 时按普通项目打开，不改变既有条目形状", async () => {
+    const harness = conversationHarness();
+
+    await selectRemoteWorkspaceProjectFromDialog(harness.params);
+
+    const mutation = harness.commitRemoteWorkspaceSessionMutation.mock.calls[0]![0] as {
+      entry: { workspacePurpose?: string };
+    };
+    // 项目目录沿用「缺省即 project」的既有语义，不额外写 purpose 字段。
+    expect(mutation.entry.workspacePurpose).toBeUndefined();
+    const tabOptions = harness.addTab.mock.calls[0]![1] as { workspacePurpose?: string };
+    expect(tabOptions.workspacePurpose).toBeUndefined();
+  });
+
+  it("目录已作为项目打开时，会话入口追加 conversation tab 而不是改写原 tab", async () => {
+    const target = { kind: "docker" as const, container: "demo" };
+    const workspacePath = "/workspace/conversation";
+    const workspaceIdentity = buildRemoteWorkspaceIdentity(workspacePath, target);
+    const existingProjectTab = createWorkspaceTab({
+      workspacePath,
+      workspaceIdentity,
+      remoteSessionId: "session-conv",
+      remoteTarget: target,
+      workspacePurpose: "project",
+    });
+    const addTab = vi.fn();
+
+    await selectRemoteWorkspaceProjectFromDialog({
+      canUseRemoteWorkspace: true,
+      sessionId: "session-conv",
+      path: workspacePath,
+      loadingMessage: "loading",
+      workspacePurpose: "conversation",
+      getRemoteWorkspaceSession: () => ({
+        sessionId: "session-conv",
+        target,
+        services: {} as never,
+      }),
+      getWorkspaceTabs: () => [existingProjectTab],
+      resolveRemoteWorkspaceCanonicalPath: vi.fn(async () => workspacePath),
+      activateTabByPath: vi.fn(() => true),
+      handleCancelRemoteProject: vi.fn(async () => undefined),
+      bindRemoteWorkspaceSessionContext: vi.fn(async () => undefined),
+      commitRemoteWorkspaceSessionMutation: vi.fn(async (mutation) => mutation.entry),
+      getRemoteSessions: () => [],
+      bindRemoteWorkspacePath: vi.fn(),
+      bindRemoteWorkspaceIdentity: vi.fn(),
+      addTab,
+      refreshPinnedTasks: vi.fn(async () => undefined),
+      refreshTimelineTasks: vi.fn(async () => undefined),
+    });
+
+    expect(addTab).toHaveBeenCalledTimes(1);
+    expect(addTab).toHaveBeenCalledWith(
+      workspacePath,
+      expect.objectContaining({
+        remoteSessionId: "session-conv",
+        workspacePurpose: "conversation",
+      }),
+    );
   });
 });

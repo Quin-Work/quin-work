@@ -107,7 +107,14 @@ describe("WorkspaceSidebar task view switcher", () => {
     expect(source).not.toContain("data-workspace-grouped-system-stack");
     // 闲时组头「+」路由到 Automations：Section 通过该 prop 拿到入口。
     expect(source).toContain("onOpenAutomations={handleOpenAutomationsMain}");
-    expect(source).toContain("onClick={handleOpenPluginStoreMain}");
+    // 顶部五个入口（新建任务 / 搜索 / 定时任务 / 插件市场 / 资料库）仍由侧栏自己渲染，
+    // 插件市场与资料库各有一个独立 testid 供点击与断言使用。
+    expect(source).toContain("plugin-store-sidebar-open");
+    expect(source).toContain("library-sidebar-open");
+    expect(source).toContain("TID_AUTOMATIONS_OPEN");
+    expect(source).toContain("commandCenter.open");
+    expect(source).toContain("onOpenPluginStore,");
+    expect(source).toContain("onOpenLibrary,");
     expect(source).not.toContain("handleOpenPluginsSettings");
   });
 

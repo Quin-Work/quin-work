@@ -30,7 +30,11 @@ export interface ModelOptions {
 }
 
 export interface ModelRequest {
-  /** 仅 native 模式置 true；Quin 不启用 native，恒为缺省。 */
+  /**
+   * 仅 native 模式置 true；local/off 恒为缺省。
+   * Adapter 据此在 anthropic-beta 头里带上 advanced-tool-use 标记（见 adapters 的 tool-search.ts），
+   * 而 core 的模式解析当前只产出 local/off，所以该标记默认不会出现在请求上。
+   */
   toolSearchEnabled?: boolean;
   messages: ModelInputMessage[];
   tools?: ModelToolContract[];
@@ -45,8 +49,25 @@ export type ModelResult = ModelTextResult;
 export type ModelEvent = ModelStreamEvent;
 
 export interface Model {
-  /** Provider 能力声明；Quin 只读取 toolSearch 用于模式解析，不派生默认开启。 */
-  readonly requestCapabilities?: { readonly toolSearch?: ToolSearchCapability };
+  /**
+   * Provider 能力声明，由 adapter 按「协议 + 接入方式」派生（adapters 的 resolveModelRequestCapabilities）。
+   * 全部字段可选：旧 Model 实现不声明能力时按「不支持」读取，不改变既有请求形态。
+   */
+  readonly requestCapabilities?: {
+    readonly toolSearch?: ToolSearchCapability;
+    /**
+     * 协议会把 tool result 与其后的 user 文本合成同一条消息时为 true，
+     * 投影据此把紧随的提醒并入 tool result。
+     * Quin 的投影尚未消费该开关（提醒仍走独立 user 消息），字段先按上游形状保留。
+     */
+    readonly foldRemindersIntoToolResults?: boolean;
+    /**
+     * 协议的请求不带没有工具调用、没有可见内容（只有思考和空白文字）的回复时为 true，
+     * 投影第一步应删除这类回复。
+     * Quin 的投影尚未消费该开关，字段先按上游形状保留。
+     */
+    readonly dropReasoningOnlyOrBlankAssistants?: boolean;
+  };
   readonly providerId: ModelProviderId;
   readonly modelId: ModelId;
   readonly displayName?: string;
@@ -57,6 +78,33 @@ export interface Model {
   bind(options?: ModelOptions): Model;
   generateText(request: ModelRequest): Promise<ModelResult>;
   streamText(request: ModelRequest): AsyncIterable<ModelEvent>;
+}
+
+/** Model 的数据字段（不含调用方法）。 */
+export type ModelDescriptor = Omit<Model, "bind" | "generateText" | "streamText">;
+
+// 键表由类型强制写全：Model 新增数据字段而这里没有登记时，类型检查失败。
+const MODEL_DESCRIPTOR_KEYS = {
+  requestCapabilities: true,
+  providerId: true,
+  modelId: true,
+  displayName: true,
+  properties: true,
+  optionSpecs: true,
+  options: true,
+} as const satisfies Record<keyof ModelDescriptor, true>;
+
+/**
+ * 包装 Model 的装饰器用它复制全部数据字段，只自己实现调用方法。
+ * 逐字段手抄时，装饰器会漏掉后加的字段（例如 requestCapabilities），
+ * 导致同一会话出现两种请求形态，所以键表必须是编译期强制的。
+ */
+export function modelDescriptorOf(model: Model): ModelDescriptor {
+  const descriptor: Partial<Record<keyof ModelDescriptor, unknown>> = {};
+  for (const key of Object.keys(MODEL_DESCRIPTOR_KEYS) as Array<keyof ModelDescriptor>) {
+    if (model[key] !== undefined) descriptor[key] = model[key];
+  }
+  return descriptor as ModelDescriptor;
 }
 
 /** 校验当前 ModelSelection 值；旧数据库格式只在版本化 migration 转换，不在普通读取时兜底。 */

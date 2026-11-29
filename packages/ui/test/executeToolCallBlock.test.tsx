@@ -56,7 +56,9 @@ describe("ExecuteToolCallBlock", () => {
       ),
     );
 
-    expect(html).toContain("输出结果");
+    // 修复原因：工具卡重构后输出区不再渲染「输出结果」标题，改为统一的吸底输出视口
+    // （ExecuteOutput）。断言落到视口本身，仍然守住「结构化 stdout 被渲染、原始 JSON 不外泄」。
+    expect(html).toContain('data-testid="bash-output-scroll"');
     expect(html).toContain("packages installed successfully");
     expect(html).not.toContain("&quot;stdout&quot;");
     expect(html).not.toContain("&quot;exitCode&quot;");

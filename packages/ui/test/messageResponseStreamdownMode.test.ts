@@ -41,6 +41,11 @@ vi.mock("@/hooks/usePlatform.js", () => ({
   }),
 }));
 
+/** 逐词浮现会把文本按字符包进 span，HTML 里不再连续，文本断言先去掉标签。 */
+function stripTags(html: string): string {
+  return html.replace(/<[^>]*>/g, "");
+}
+
 describe("resolveMessageStreamdownMode", () => {
   it("invalidates memoized artifact images when their session or reader changes", () => {
     const readAttachment = vi.fn();
@@ -289,7 +294,7 @@ describe("resolveMessageStreamdownMode", () => {
         ),
       ),
     );
-    expect(html).toContain("正文");
+    expect(stripTags(html)).toContain("正文");
     expect(html).not.toContain("::quin-file-citation");
 
     const malformedHtml = renderToStaticMarkup(
@@ -308,7 +313,7 @@ describe("resolveMessageStreamdownMode", () => {
         ),
       ),
     );
-    expect(malformedHtml).toContain("后续说明仍然可见");
+    expect(stripTags(malformedHtml)).toContain("后续说明仍然可见");
   });
 
   it.each([
@@ -517,9 +522,10 @@ describe("resolveMessageStreamdownMode", () => {
       ),
     );
 
-    expect(html).toContain("~单波浪线~");
+    expect(stripTags(html)).toContain("~单波浪线~");
     expect(html).not.toContain("<del>单波浪线</del>");
-    expect(html).toContain("<del>双波浪线。</del>后续文字");
+    expect(stripTags(html)).toContain("双波浪线。后续文字");
+    expect(html).toContain("<del>");
   });
 
   it("keeps completed messages on Streamdown static mode", () => {

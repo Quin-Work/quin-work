@@ -6,6 +6,7 @@ import {
   HostResponseTypes,
   InternalChannels,
   PlatformChannels,
+  REMOTE_BIND_CANCELED_ERROR_CODE,
   type RemoteTarget,
 } from "@quin/shared";
 import { createRemoteWorkspaceSessionManager } from "../src/main/desktopRemoteSessions.js";
@@ -59,6 +60,11 @@ class MockUtilityProcess extends EventEmitter {
     error?: string;
     errorCode?: string;
   } = { status: "applied" };
+  /**
+   * Host 对 BindRemoteWorkspaceContext 的回应。Main 现在必须等到 ACK 才继续：
+   * 用 none 复现「Host 不回包」（超时取消），用 failed 复现 Host 侧绑定失败。
+   */
+  bindAck: "bound" | "failed" | "none" = "bound";
 
   constructor(pid: number) {
     super();
@@ -69,6 +75,26 @@ class MockUtilityProcess extends EventEmitter {
         requestId?: string;
         environmentKey?: string;
       };
+      if (candidate.type === HostMessageTypes.BindRemoteWorkspaceContext) {
+        if (this.bindAck === "none") return;
+        queueMicrotask(() => {
+          this.emit(
+            "message",
+            this.bindAck === "bound"
+              ? {
+                  type: HostResponseTypes.RemoteWorkspaceContextBound,
+                  requestId: candidate.requestId,
+                }
+              : {
+                  type: HostResponseTypes.RemoteWorkspaceContextBindFailed,
+                  requestId: candidate.requestId,
+                  error: "test bind failed",
+                  reasonCode: "test-bind-failed",
+                },
+          );
+        });
+        return;
+      }
       if (candidate.type !== HostMessageTypes.ProviderProvisioningExecute) return;
       queueMicrotask(() => {
         this.emit("message", {
@@ -107,6 +133,7 @@ function createManager(
   windowHostProcessMap: Map<number, MockUtilityProcess>,
   options?: {
     rendererAttachmentReadyTimeoutMs?: number;
+    workspaceBindReadyTimeoutMs?: number;
     monotonicNowMs?: () => number;
     resolveWslTarget?: (
       target: Extract<RemoteTarget, { kind: "wsl" }>,
@@ -124,6 +151,7 @@ function createManager(
     resolveRemoteAssetDirs: () => ({}),
     resolveWslTarget: options?.resolveWslTarget,
     rendererAttachmentReadyTimeoutMs: options?.rendererAttachmentReadyTimeoutMs,
+    workspaceBindReadyTimeoutMs: options?.workspaceBindReadyTimeoutMs,
     monotonicNowMs: options?.monotonicNowMs,
     webRemoteControlManagerRef: { current: null },
   });
@@ -305,7 +333,7 @@ describe("desktopRemoteSessions R1 window Host forwarding", () => {
         status: "failed",
       }),
     );
-    expect(logger.warn.mock.calls.at(-1)?.[1]).not.toHaveProperty("errorSummary");
+    expect(logger.warn.mock.calls.at(-1)?.[1]).not.toHaveProperty("errorSummary");
   });
 
   it.each([undefined, "source-read-failed"])(
@@ -381,7 +409,7 @@ describe("desktopRemoteSessions R1 window Host forwarding", () => {
       confirmLatestScopedAttachment(manager, win);
       await connecting;
     }
-
+
   });
 
   it("WSL target 解析期间进入 app shutdown 后不发送迟到连接", async () => {
@@ -510,15 +538,18 @@ describe("desktopRemoteSessions R1 window Host forwarding", () => {
       workspacePath: "/work/demo",
       workspaceIdentity: "remote:ssh:dev.internal:22:developer:/work/demo",
     });
-    expect(child.postMessage.mock.calls[1]?.[0]).toMatchObject({
-      type: HostMessageTypes.AttachServicePort,
-      scope: {
-        kind: "remote",
-        remoteSessionId: "remote-session-1",
-        workspacePath: "/work/demo",
-        workspaceIdentity: "remote:ssh:dev.internal:22:developer:/work/demo",
-      },
-    });
+    // Host 回 ACK 后 Main 才重挂 port；不是同步顺序，必须等 ACK 微任务落地。
+    await vi.waitFor(() =>
+      expect(child.postMessage.mock.calls[1]?.[0]).toMatchObject({
+        type: HostMessageTypes.AttachServicePort,
+        scope: {
+          kind: "remote",
+          remoteSessionId: "remote-session-1",
+          workspacePath: "/work/demo",
+          workspaceIdentity: "remote:ssh:dev.internal:22:developer:/work/demo",
+        },
+      }),
+    );
     expect(child.postMessage).not.toHaveBeenCalledWith({
       type: HostMessageTypes.DetachServicePort,
       attachmentId: firstAttachmentId,
@@ -551,6 +582,8 @@ describe("desktopRemoteSessions R1 window Host forwarding", () => {
         { workspacePath: "/work/demo" },
         101,
       );
+      // 先让 Host ACK（微任务）与随后的新候选 port 落地，再取候选 attachment。
+      await vi.advanceTimersByTimeAsync(0);
       const candidateAttachment = getLatestScopedAttachment(win);
       manager.confirmRendererAttachmentReady(101, firstAttachment);
       const bindingRejection = expect(binding).rejects.toThrow("renderer attachment ready 超时");
@@ -561,6 +594,68 @@ describe("desktopRemoteSessions R1 window Host forwarding", () => {
         type: HostMessageTypes.DetachServicePort,
         attachmentId: candidateAttachment.attachmentId,
       });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("Host 绑定失败时不重挂 port，并把阶段码带回调用方", async () => {
+    const child = new MockUtilityProcess(1001);
+    child.bindAck = "failed";
+    const win = createWindow(1, 101);
+    const manager = createManager(new Map([[101, child]]));
+    const connecting = manager.createRemoteWorkspaceSession(win as never, sshTarget, "connect-1");
+    await emitConnected({ child, requestId: "connect-1", remoteSessionId: "remote-session-1" });
+    confirmLatestScopedAttachment(manager, win);
+    await connecting;
+    child.postMessage.mockClear();
+
+    const binding = manager.bindRemoteWorkspaceSessionContext(
+      "remote-session-1",
+      { workspacePath: "/work/demo" },
+      101,
+    );
+
+    await expect(binding).rejects.toMatchObject({ code: "test-bind-failed" });
+    // 失败时不能重挂 port：否则 Renderer 会拿着没绑上的 context 继续跑。
+    expect(child.postMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: HostMessageTypes.AttachServicePort }),
+    );
+  });
+
+  it("等待 bind ACK 超时后主动发取消", async () => {
+    vi.useFakeTimers();
+    try {
+      const child = new MockUtilityProcess(1001);
+      child.bindAck = "none";
+      const win = createWindow(1, 101);
+      const manager = createManager(new Map([[101, child]]), {
+        workspaceBindReadyTimeoutMs: 50,
+      });
+      const connecting = manager.createRemoteWorkspaceSession(win as never, sshTarget, "connect-1");
+      await emitConnected({ child, requestId: "connect-1", remoteSessionId: "remote-session-1" });
+      confirmLatestScopedAttachment(manager, win);
+      await connecting;
+      child.postMessage.mockClear();
+
+      const binding = manager.bindRemoteWorkspaceSessionContext(
+        "remote-session-1",
+        { workspacePath: "/work/demo" },
+        101,
+      );
+      const rejection = expect(binding).rejects.toMatchObject({
+        code: REMOTE_BIND_CANCELED_ERROR_CODE,
+        retryable: true,
+      });
+      await vi.advanceTimersByTimeAsync(50);
+      await rejection;
+      // 超时不能只在 Main 侧放弃：Host 若不取消会继续完成一次用户已放弃的导航。
+      expect(child.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: HostMessageTypes.CancelRemoteWorkspaceBind,
+          remoteSessionId: "remote-session-1",
+        }),
+      );
     } finally {
       vi.useRealTimers();
     }
@@ -744,7 +839,8 @@ describe("desktopRemoteSessions R1 window Host forwarding", () => {
       { workspacePath: "/home/dev", workspaceIdentity: tabIdentity },
       101,
     );
-    for (let index = 0; index < 4; index += 1) await Promise.resolve();
+    // ACK 走微任务、随后才重挂 port；排空足够的微任务再确认新 attachment。
+    for (let index = 0; index < 8; index += 1) await Promise.resolve();
     confirmLatestScopedAttachment(manager, win);
     await binding;
     child.postMessage.mockClear();

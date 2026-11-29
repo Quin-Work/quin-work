@@ -7,6 +7,7 @@ import {
   type QuinProvider,
 } from "@quin/shared";
 import { logger } from "@/logger.js";
+import { getServiceAuthorityId } from "@/store/serviceAuthorityKey.js";
 
 export interface SubagentsContextSnapshot {
   workspacePath: string;
@@ -47,12 +48,19 @@ const inFlightLoads = new Map<string, ReturnType<ISubagentsService["list"]>>();
 const latestRequestIds = new Map<string, number>();
 let nextRequestId = 0;
 
+/**
+ * 桶键必须带服务 authority：同路径/identity 可能同时存在于 Controller 与多个 Source，
+ * 只按路径分桶会让 in-flight Promise 与已加载投影跨 RPC authority 复用
+ * （远端设备与同路径本机项目互相覆盖）。
+ */
 export function getSubagentsContextKey(
   workspacePath: string,
   provider: QuinProvider,
-  workspaceIdentity?: string | null,
+  workspaceIdentity: string | null | undefined,
+  subagentsService: ISubagentsService,
 ): string {
-  return `${workspaceIdentity?.trim() || workspacePath}::${normalizeAgentProviderToQuinAgent(provider)}`;
+  const authority = getServiceAuthorityId(subagentsService);
+  return `${authority}::${workspaceIdentity?.trim() || workspacePath}::${normalizeAgentProviderToQuinAgent(provider)}`;
 }
 
 function updateContext(
@@ -99,7 +107,12 @@ async function loadContext(
 ): Promise<void> {
   const provider = normalizeAgentProviderToQuinAgent(params.provider);
   const workspaceIdentity = params.workspaceIdentity?.trim() || undefined;
-  const key = getSubagentsContextKey(params.workspacePath, provider, workspaceIdentity);
+  const key = getSubagentsContextKey(
+    params.workspacePath,
+    provider,
+    workspaceIdentity,
+    params.subagentsService,
+  );
   const existing = get().contexts[key];
   const requestId = ++nextRequestId;
   latestRequestIds.set(key, requestId);
@@ -166,7 +179,12 @@ async function loadContext(
 export const useSubagentsContextStore = create<SubagentsContextStoreState>((set, get) => ({
   contexts: {},
   async initialize(workspacePath, provider, subagentsService, workspaceIdentity) {
-    const key = getSubagentsContextKey(workspacePath, provider, workspaceIdentity);
+    const key = getSubagentsContextKey(
+      workspacePath,
+      provider,
+      workspaceIdentity,
+      subagentsService,
+    );
     // 多个可见 pane 会各自挂载 Subagents 消费者。旧单例把“当前 workspace”
     // 当成全局可变字段，跨 workspace pane 会互相触发 initialize；按 workspaceKey+provider
     // 分桶后，每个 effect 只订阅自己的稳定快照。
@@ -189,7 +207,12 @@ export const useSubagentsContextStore = create<SubagentsContextStoreState>((set,
       await subagentsService.setEnabled({ agentId, enabled });
       await get().refresh(workspacePath, provider, subagentsService, workspaceIdentity);
     } catch (error) {
-      const key = getSubagentsContextKey(workspacePath, provider, workspaceIdentity);
+      const key = getSubagentsContextKey(
+        workspacePath,
+        provider,
+        workspaceIdentity,
+        subagentsService,
+      );
       const message = error instanceof Error ? error.message : String(error);
       set((state) => {
         const existing = state.contexts[key];

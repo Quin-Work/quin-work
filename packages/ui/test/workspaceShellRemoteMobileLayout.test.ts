@@ -169,6 +169,8 @@ vi.mock("@/hooks/usePlatform.js", () => ({
 
 vi.mock("@/hooks/useWorkspaceServices.js", () => ({
   useBaseWorkspaceServices: () => ({}),
+  // Shell 的 worktree 入口用可选服务：本用例没有 managedWorktreeService，入口应静默隐藏。
+  useOptionalBaseWorkspaceServices: () => ({}),
 }));
 
 vi.mock("@/store/TabStoreProvider.js", () => ({

@@ -135,6 +135,9 @@ export {
   createSettingServiceWithMigrations,
 } from "./setting/settingService.js";
 export { createCredentialService } from "./credential/credentialService.js";
+// Main 侧用它建"凭据 owner"的加解密实现（密钥来自本进程环境里的 safeStorage 密钥）；
+// Host / 内置 CLI 不建它，改为经凭据桥委托。
+export { createCredentialCipherProvider } from "./credential/providers/credentialCipherProvider.js";
 export {
   resolveDesktopCredentialSecret,
   type DesktopCredentialSecretOptions,
@@ -159,6 +162,16 @@ export type {
 export { QuinProtocolClient } from "./agent-runtime/quinProtocolClient.js";
 export type { QuinProtocolTransport } from "./agent-runtime/quinProtocolTransport.js";
 export { QuinStdioTransport } from "./agent-runtime/quinStdioTransport.js";
+export {
+  QUIN_RUNTIME_HOST_DISABLE_ENV,
+  resolveQuinAgentRuntimeSpawnStrategy,
+  spawnQuinAgentRuntime,
+} from "./agent-runtime/quinAgentRuntimeHostSpawn.js";
+export type {
+  QuinAgentRuntimeSpawnFallbackReason,
+  QuinAgentRuntimeSpawnRequest,
+  QuinAgentRuntimeSpawnResult,
+} from "./agent-runtime/quinAgentRuntimeHostSpawn.js";
 export {
   getQuinStdioTapDevLogDir,
   readQuinStdioTapDevState,
@@ -433,7 +446,7 @@ import { createNetworkActivityService } from "./network/networkActivityService.j
 import { ICredentialService } from "./credential/credential.js";
 import { IBroadcastService } from "./broadcast/broadcast.js";
 import { IQuinTaskService } from "./session/quinTaskService.js";
-import { IQuinAgentService } from "./agent-runtime/quinAgent.js";
+import { HOST_WORKTREE_COMMAND, IQuinAgentService } from "./agent-runtime/quinAgent.js";
 import type { CuaOperationStateReporter } from "./agent-runtime/cuaOperationTurnTracker.js";
 import { IQuinSessionService } from "./session-runtime/quinSession.js";
 import {
@@ -480,20 +493,34 @@ import { getWorkspaceCheckpointDirectory } from "./git/repo/gitCheckpointStore.j
 import { createProjectService } from "./project/index.js";
 import { IProjectService } from "./project/contract.js";
 import { createProjectDataPort } from "./project/data/project-data-port.js";
+import { createTaskGroupService, groupTaskKey } from "./task-groups/index.js";
+import { ITaskGroupService } from "./task-groups/contract.js";
 import {
   createRemoteProjectService,
   IRemoteProjectService,
 } from "./remote-projects/index.js";
-import { getQuinDataRootDir } from "./paths.js";
+import { getDataBaseDir, getQuinDataRootDir } from "./paths.js";
 import { createSystemService } from "./system/systemService.js";
 import { createTerminalService } from "./terminal/terminalService.js";
+import { createGitCommandProvider } from "./git/providers/gitCommandProvider.js";
+import { createGitWorktreeRepo } from "./git/managed-worktree/index.js";
+import {
+  createManagedWorktreeService,
+  createWorktreeRemovalGate,
+  IManagedWorktreeService,
+} from "./managed-worktree-tasks/index.js";
 import { createSettingServiceWithMigrations } from "./setting/settingService.js";
+import { createHasExistingLocalTask, hasAnyAgentSessionRow, resolveAgentSessionDbPath } from "./onboarding/localUsageEvidence.js";
 import { createOnboardingRecordService } from "./onboarding/onboardingRecordService.js";
 import { createLegacyTeamOrganizationResolver } from "./model-provider/legacyTeamOrganizationResolver.js";
 import { createObservableSettingService } from "./setting/observableSettingService.js";
 import { createCredentialService } from "./credential/credentialService.js";
+import { createCredentialCipherProvider } from "./credential/providers/credentialCipherProvider.js";
+import type { CredentialCipher } from "@quin/shared/credential-security";
 import { createBroadcastService } from "./broadcast/broadcastService.js";
 import { createQuinAgentService } from "./agent-runtime/quinAgentService.js";
+import { getInProcessPluginUserOptionsReader } from "./agent-runtime/quinAgentService.js";
+import type { PluginUserOptionsReader } from "./agent-runtime/pluginHostQueriesClient.js";
 import type { QuinAgentCommandResolver } from "./agent-runtime/quinAgentProcessManager.js";
 import { resolveQuinAgentPresentationSurface } from "./agent-runtime/quinAgentPresentationSurface.js";
 import { createQuinTaskServiceAdapter } from "./agent-runtime/quinTaskServiceAdapter.js";
@@ -576,6 +603,13 @@ import type { PluginSandboxHandle, PluginSandboxRegisterInput } from "@quin/shar
 import { createPluginSyncService } from "./plugin-sync/pluginSyncService.js";
 import { createPluginsService } from "./plugins/pluginsService.js";
 import { createPluginManagementService } from "./plugins/pluginManagementService.js";
+import { createAppControlService } from "./app-control/index.js";
+import { createAppControlDiscoveryDirectory } from "./app-control/discovery-directory.js";
+import type { AppControlService } from "./app-control/contract.js";
+export type {
+  AppControlNavigationPort,
+  AppControlServiceHandle,
+} from "./app-control/contract.js";
 import { createSubagentsService } from "./subagents/subagentsService.js";
 import { createCommandsService } from "./commands/commandsService.js";
 import { createHooksService } from "./hooks/hooksService.js";
@@ -819,6 +853,20 @@ export function getOffPeakRequestAuthBuilder(
   services: ServiceCollection,
 ): OffPeakRequestAuthBuilder | undefined {
   return offPeakRequestAuthBuilders.get(services);
+}
+
+const pluginUserOptionsReaders = new WeakMap<ServiceCollection, PluginUserOptionsReader>();
+
+/**
+ * Local Host 进程内：扩展 settings 能力读本插件 user 层有效值（含敏感值，docs/plugins/extension-host.md
+ * §16.7）。不登记为服务、不挂在任何服务对象上，所以不会随 ServiceCollection 暴露到任何 RPC 频道
+ * （桌面 Renderer、手机远控、远程 workspace）。Window Host 把它作为依赖交给扩展网关，网关只给调用方
+ * 自己的插件。只有 createLocalServices 的集合有值；其他集合返回 undefined（调用方按「不支持」处理）。
+ */
+export function getPluginUserOptionsReader(
+  services: ServiceCollection,
+): PluginUserOptionsReader | undefined {
+  return pluginUserOptionsReaders.get(services);
 }
 const managedHostApiNetworkTransports = new WeakMap<ServiceCollection, HostApiNetworkTransport>();
 
@@ -1316,9 +1364,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  *        用于 BroadcastService 跨窗口中转。传 null 则广播为空操作。
  */
 export function createLocalServices(options: {
+  /**
+   * 注入凭据加解密实现。桌面 Host 传凭据桥（系统主密钥不进本进程）；
+   * 不传 = 本进程自持密钥（环境变量 / 可推导回退），即独立 Server 与 CLI 的旧行为。
+   * **不允许因为桥缺失就让凭据读不出来**：缺省值必须是能工作的实现，而不是"不支持"。
+   */
+  credentialCipherProvider?: CredentialCipher;
   /** 已鉴权 Desktop stdio 连接提供的私有回查频道；不作为公共 service 暴露。 */
   topicResourceRelayChannel?: (request: unknown) => IChannel;
   parentPort?: Parameters<typeof createBroadcastService>[0];
+  /** Desktop Window Host 提供当前 Source 身份和线路，其他宿主不推断 Desktop 状态。 */
+  resolveBotRemoteWorkspace?: (target: {
+    workspacePath: string;
+    workspaceIdentity: string;
+  }) => Promise<{ workspacePath: string; workspaceIdentity: string } | null>;
   /** Host 装配层注入的设置权威；与网络 transport 必须来自同一 Window Host 生命周期。 */
   settingService?: ISettingService;
   /** 与注入的本地 Setting 共用写队列；外部远端 Setting 不传，由其权威 Host 完成迁移。 */
@@ -1353,6 +1412,10 @@ export function createLocalServices(options: {
   >;
   processLifecycleReporter?: RuntimeProcessLifecycleReporter;
   taskRuntimeReporter?: RuntimeTaskReporter;
+  /** 阻止退出的事项变化；桌面 Host 转发给 main 汇总确认。 */
+  quitBlockerReporter?: {
+    onQuitBlockersChanged(blockers: import("@quin/shared").HostQuitBlocker[]): void;
+  };
   /** workspace 文件搜索默认使用内置过滤器；后续规则来源只需在 Host 装配时注入最终实现。 */
   workspaceFileSearchFilter?: WorkspaceFileSearchFilter;
   forwardSessionMessageSendRequested?: (
@@ -1398,7 +1461,40 @@ export function createLocalServices(options: {
   /** 可信持库 Server 身份；独立 Server 装配时传入，Desktop 本地为空。 */
   projectStorageHostId?: string;
   /** 独立 Server 的 workspace 身份服务；缺省时按本地语义创建。 */
-  sourceServerWorkspaceService?: unknown;
+  sourceServerWorkspaceService?: import("#src/source-server-workspace/sourceServerWorkspace.js").ISourceServerWorkspaceService;
+  /**
+   * 远端项目的 host 解析：窗口 Host 只在已登记且在线时注入，把 hostId 反解成该 Host 的项目服务。
+   * 缺省时不解析，createProjectService 对非本机 hostId 一律抛 `project.host-offline`。
+   */
+  resolveProjectHostService?: (hostId: string) => Promise<IProjectService>;
+  /**
+   * 远端项目目录的连接事实（connectHost / readConnectionStates），由持有物理连接的管理器注入；
+   * 缺省时远端 host 的在线状态与显式连接动作不可用。
+   */
+  remoteProjectConnection?: Pick<
+    Parameters<typeof createRemoteProjectService>[0],
+    "connectHost" | "readConnectionStates"
+  >;
+  /**
+   * 插件管理变更成功返回（Window Host 侧信号），桌面 Host 用它重推扩展进程的插件清单，
+   * 配置与重置还通知该插件的扩展设置订阅者（docs/plugins/extension-host.md §16.7）。
+   */
+  onPluginManagementMutated?: (
+    event: import("./plugins/pluginManagementService.js").PluginMutationSucceededEvent,
+  ) => void;
+  /** 跨项目只读发现的来源解析：只由持有窗口连接事实的桌面 Host 注入；缺省时只发现本 Host。 */
+  resolveAppControlDiscoverySource?: (
+    hostId: string,
+  ) => Promise<import("#src/app-control/discovery-directory.js").AppControlDiscoveryConnection>;
+  /** 窄 App 导航端口，由实际窗口/手机导航 owner 注入；缺席返回 unavailable。 */
+  appControlNavigation?: import("#src/app-control/contract.js").AppControlNavigationPort;
+  /**
+   * 把本 Host 的 AppControlService 交给进程内的可信组件（扩展网关的会话能力，
+   * docs/plugins/extension-host.md §17.2）。它不注册进 ServiceCollection，也不在任何 RPC 频道上。
+   */
+  onAppControlServiceCreated?: (
+    handle: import("#src/app-control/contract.js").AppControlServiceHandle,
+  ) => void;
   /** browser-use 执行桥（host→main WebContentsView+CDP）；desktop host 注入，缺省则 browser 不可用。 */
   browserControlExecutor?: {
     list(input: {
@@ -1466,7 +1562,13 @@ export function createLocalServices(options: {
   let invalidateProjectTokens = () => {};
   let invalidatePluginUiAccounts: (() => void) | undefined;
   const provisioningOAuthKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
+  // 修复原因：Host 曾靠环境变量拿到主密钥，等于把密钥扩散到每个子进程的 environ 里。
+  // 现在由 Desktop Main 独占密钥，Host 只经凭据桥请求单次加解密；独立 Server / CLI 不传，
+  // 仍然沿用"本进程自持密钥"的旧行为（含 enc:v1 旧密文与可推导回退）。
+  const credentialCipherProvider =
+    options.credentialCipherProvider ?? createCredentialCipherProvider();
   const credentialService = createCredentialService({
+    cipherProvider: credentialCipherProvider,
     onDidMutate: ({ key }) => {
       if (key === "oauth:active_provider" || /^oauth:[^:]+:user_info$/.test(key))
         invalidatePluginUiAccounts?.();
@@ -1518,7 +1620,17 @@ export function createLocalServices(options: {
   // onboarding 完成记录：userId 由登录态补全（apikey/未登录为 null），见 docs/onboarding-record-spec.md。
   const onboardingRecordService = createOnboardingRecordService({
     loadUserId: async () => (await oauthCredentialRepo.loadActiveUserProfile())?.id ?? null,
-    hasExistingLocalTask: async () => (await taskIndexRepo.listTaskMetas({})).length > 0,
+    // 只查 tasks-index 会把「索引尚未回填」的存量用户误判成新用户（spec §4）。
+    hasExistingLocalTask: createHasExistingLocalTask({
+      // tombstone 也算使用证据：清空过任务列表的存量用户不该失去资格。
+      listIndexTasks: () => taskIndexRepo.listTaskMetas({ includeDeleted: true }),
+      // 会话库与旧快照目录都是「索引回填之前」的存量证据，惰性解析。
+      hasAgentSessionRow: async () => {
+        const dbPath = await resolveAgentSessionDbPath();
+        return dbPath === null ? false : await hasAnyAgentSessionRow(dbPath);
+      },
+      resolveLegacyTaskSessionsDir: () => join(getDataBaseDir(), ".quin", "v2", "sessions"),
+    }),
   });
   let handleOAuthProviderLogout: ReturnType<typeof createOAuthProviderLogoutHandler> | null = null;
   const oauthCredentialRepo = new OAuthCredentialRepo(credentialService, {
@@ -1679,6 +1791,8 @@ export function createLocalServices(options: {
     personalRepository: providerConfigRuntime.personalRepository,
   });
   const providerProvisioningSource = createProviderProvisioningSource({
+    // 与凭据服务同一份实现：否则源端读旧密文、目标端换密钥时会出现"能登录但同步不出来"。
+    cipherProvider: credentialCipherProvider,
     personalRepository: providerConfigRuntime.personalRepository,
     settingService,
     credentialFilePath: resolveCredentialFilePath(resolveAppConfigDir()),
@@ -1818,6 +1932,8 @@ export function createLocalServices(options: {
   const mcpSyncService = createMcpSyncService({
     // mcp/list 的 host 消费点收拢到 mcpSync 服务；真实状态检查仍在 agent 进程。
     listMcpServerStatuses: (params) => quinAgentService.listMcpServerStatuses(params),
+    // 工作区 MCP 的信任决定同样落到 agent 进程：授权记录写用户存储，摘要比对在文件锁内。
+    setWorkspaceMcpTrust: (params) => quinAgentService.setWorkspaceMcpTrust(params),
   });
   const pluginSyncService = createPluginSyncService();
   const pluginUiAccounts = createPluginUiAccountBindings({
@@ -2328,6 +2444,8 @@ export function createLocalServices(options: {
   // record* 一律 no-op，不给"没开审计"的装配留第二条写入路径。
   const appendAudit: ((event: AuditEvent) => Promise<unknown>) | undefined =
     options.auditLog === undefined ? undefined : (event) => options.auditLog!.append(event);
+  // 会话控制 facade 在 Agent 服务之后创建（它依赖 Agent 服务），Agent 侧只持有惰性读取入口。
+  let appControlService: AppControlService | undefined;
   const quinAgentService = createQuinAgentService({
     ...(agentAccountProviderConfigSource
       ? { accountProviderConfigSource: agentAccountProviderConfigSource }
@@ -2335,6 +2453,9 @@ export function createLocalServices(options: {
     accountRequestAuthService,
     ...(modelSelectionReadinessSource ? { modelSelectionReadinessSource } : {}),
     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
+    // App 控制服务在下方创建（它依赖本 Agent 服务），因此只注入惰性读取入口。
+    resolveAppControlService: () => appControlService,
+    appControlSourceServerId: options?.projectStorageHostId ?? "local",
     ...offPeakToolWiring,
     // 动态工作流灰度：与 Off-Peak 不同，
     // 这里不按 serviceAuthorityMode 裁剪——SSH/WSL/Docker 的 desktop-attached-remote Host
@@ -2645,6 +2766,8 @@ export function createLocalServices(options: {
     parentPort: options?.parentPort,
     settingService,
     credentialService,
+    // Bot 配置里旧线路身份（legacy alias）的归一只由 Host 判定的 R3 事实决定，services 不猜连接目录。
+    resolveWorkspace: options?.resolveBotRemoteWorkspace,
   });
   const oauthService = createOAuthService(credentialService, {
     apiClient,
@@ -2709,7 +2832,49 @@ export function createLocalServices(options: {
   const publishProjectChange = async () => {
     await broadcastService.send({ channel: "state:projects", payload: {} });
   };
+  // 受管 worktree：删除租约与终端服务共享同一实例（删除期间该目录下不能新建终端），
+  // 会话卸载与命令查询走 agent 服务的内部端口。
+  const worktreeRemovalGate = createWorktreeRemovalGate();
+  const terminalService = createTerminalService({
+    settingService,
+    isCwdBlocked: (cwd) => worktreeRemovalGate.isRemoving(cwd),
+  });
+  const managedWorktreeService = createManagedWorktreeService({
+    isLocalHost: !options?.projectStorageHostId || options.projectStorageHostId === "local",
+    repository: () => taskIndexRepo.getProjectRepository(),
+    git: createGitWorktreeRepo({
+      commandProvider: createGitCommandProvider(),
+      dataBaseDir: getDataBaseDir,
+    }),
+    removalGate: worktreeRemovalGate,
+    runtime: {
+      hasTerminalsUnder: async (path) =>
+        (await terminalService.listTerminalIdsUnderPath({ path })).length > 0,
+      releaseSessionsUnder: async (target) => {
+        if (!quinAgentService.releaseSessionsUnderDirectory)
+          throw new Error("worktree.release-unsupported");
+        return await quinAgentService.releaseSessionsUnderDirectory(target);
+      },
+    },
+    agent: {
+      supportsWorktreeCwd: async (target) =>
+        (await quinAgentService.supportsWorktreeCwd?.(target)) ?? false,
+      // HOST_WORKTREE_COMMAND 只有本服务能设置，渲染进程经 RPC 无法携带。
+      sendCommand: (command) =>
+        quinAgentService.sendConversationCommandV4({ ...command, [HOST_WORKTREE_COMMAND]: true }),
+      queryCommandResult: async (target) => {
+        if (!quinAgentService.queryCommandResult) throw new Error("worktree.query-unsupported");
+        return await quinAgentService.queryCommandResult(target);
+      },
+    },
+    reportCreatingCount: (count) =>
+      options?.quitBlockerReporter?.onQuitBlockersChanged(
+        count > 0 ? [{ kind: "worktree-creating", count }] : [],
+      ),
+    afterChange: publishProjectChange,
+  });
   const remoteProjectService = createRemoteProjectService({
+    ...options?.remoteProjectConnection,
     controller: !options?.projectStorageHostId || options.projectStorageHostId === "local",
     database: () => taskIndexRepo.getOrganizationDatabase(),
     afterChange: publishProjectChange,
@@ -2720,6 +2885,8 @@ export function createLocalServices(options: {
       read: (params) => fileService.readdir(params),
     },
     ownerHostId: options?.projectStorageHostId,
+    // 远端 hostId 的目录解析由注入方给出；缺省时 createProjectService 直接判 host-offline。
+    resolveHost: options?.resolveProjectHostService,
     repository: () => taskIndexRepo.getProjectRepository(),
     workspaceDirectory: join(getQuinDataRootDir(), "workspace"),
     afterChange: publishProjectChange,
@@ -2739,6 +2906,77 @@ export function createLocalServices(options: {
         checkpointDirectory: (workspacePath) => getWorkspaceCheckpointDirectory(workspacePath),
       }),
     },
+  });
+  // 任务分组：与项目/远端入口共用组织态库。resolveTasks 只读所属 Host 的权威目录，
+  // 不会为分组建立连接或启动 Agent（上游同语义）。
+  const taskGroupService = createTaskGroupService({
+    database: () => taskIndexRepo.getOrganizationDatabase(),
+    resolveTasks: async (refs) => {
+      const hostIds = [...new Set(refs.map((task) => task.hostId))];
+      const results = await Promise.all(
+        hostIds.map(async (hostId) => {
+          const tree = await projectService.readTree({ hostId, includeDeletedTasks: true });
+          const facts = new Map(
+            [
+              ...tree.tasks,
+              ...(tree.deletedTasks ?? []).map((task) => ({ ...task, deleted: true })),
+            ].map((task) => [groupTaskKey(task), task]),
+          );
+          return refs
+            .filter((ref) => ref.hostId === hostId)
+            .flatMap((ref) => {
+              const fact = facts.get(groupTaskKey(ref));
+              return fact && fact.hostId === ref.hostId && fact.workspacePath === ref.workspacePath
+                ? [{ ...fact, ...ref }]
+                : [];
+            });
+        }),
+      );
+      return results.flat();
+    },
+    afterChange: () => broadcastService.send({ channel: "state:task-groups", payload: {} }),
+  });
+  // 会话控制 facade（docs/plugins/extension-host.md §17.2）：只交给扩展网关，不注册进 ServiceCollection、
+  // 不在任何 RPC 频道上，所以能力范围由扩展网关按调用方插件裁剪。
+  appControlService = createAppControlService({
+    sourceServerId: options?.projectStorageHostId ?? "local",
+    // canonical 身份解析只由所属 Source Server 注入；桌面本地 Host 保持 undefined（按本地语义）。
+    resolveWorkspaceIdentity:
+      options?.projectStorageHostId && options.projectStorageHostId !== "local"
+        ? async (workspacePath: string) =>
+            (
+              await options.sourceServerWorkspaceService!.resolveWorkspace({ workspacePath })
+            ).canonicalWorkspaceKey
+        : undefined,
+    projects: projectService,
+    discovery: createAppControlDiscoveryDirectory({
+      sourceServerId: options?.projectStorageHostId ?? "local",
+      projects: projectService,
+      ...(!options?.projectStorageHostId || options.projectStorageHostId === "local"
+        ? { remoteProjects: remoteProjectService }
+        : {}),
+      resolveSource: options?.resolveAppControlDiscoverySource,
+    }),
+    tasks: quinTaskService,
+    agent: quinAgentService,
+    models: providerRuntime.modelSelection,
+    navigation: options?.appControlNavigation,
+    prepareCreation: ({ projectId }) => projectService.prepareSession({ projectId }),
+    reserveFork: async (target) => {
+      // 分叉正文由 CLI 创建；产品归属仍经 Host 的既有原子预留 owner。
+      (await taskIndexRepo.getProjectRepository()).reserveCreatedTask({
+        task: target,
+        projectId: target.projectId,
+        forkedFromTaskId: target.forkedFromTaskId,
+      });
+    },
+    // ACK 丢失后的重试沿用首次回执：按 (clientId, commandId) 查，不按项目当前主目录重新解析。
+    findCreationReceipts: async (creationCommand) =>
+      (await taskIndexRepo.getProjectRepository()).findCreationReceipts({ creationCommand }),
+  });
+  options?.onAppControlServiceCreated?.({
+    service: appControlService,
+    sourceServerId: options?.projectStorageHostId ?? "local",
   });
   const libraryPreviewRoot = resolve(resolveLibraryDir());
   const mediaPreviewService = createMediaPreviewService({
@@ -2826,7 +3064,8 @@ export function createLocalServices(options: {
     .register(IGitService, gitService)
     .register(IGitCheckpointService, gitCheckpointService)
     .register(ISystemService, systemService)
-    .register(ITerminalService, createTerminalService({ settingService }))
+    .register(ITerminalService, terminalService)
+    .register(IManagedWorktreeService, managedWorktreeService)
     .register(ISettingService, settingService)
     .register(IOnboardingRecordService, onboardingRecordService)
     // FR-3.9：出网记录是**进程内**数据，注册在 Host 侧；渲染层经同一通道读。
@@ -2857,6 +3096,7 @@ export function createLocalServices(options: {
     .register(IQuinAgentService, quinAgentService)
     .register(IQuinSessionService, quinSessionService)
     .register(IProjectService, projectService)
+    .register(ITaskGroupService, taskGroupService)
     .register(IRemoteProjectService, remoteProjectService)
     .register(ICuaPermissionService, cuaPermissionService)
     .register(ICuaPipSessionService, cuaPipSessionService)
@@ -3086,7 +3326,14 @@ export function createLocalServices(options: {
     .register(IUserConfigSyncService, createUserConfigSyncService())
     .register(IPluginsService, createPluginsService({ isDesktopRuntime: true }))
     // 设置页插件管理薄服务——plugins/* 旧协议词的 host 侧唯一消费点。
-    .register(IPluginManagementService, createPluginManagementService({ quinAgentService }))
+    .register(
+      IPluginManagementService,
+      createPluginManagementService({
+        quinAgentService,
+        // 变更成功后重推扩展进程的插件清单（§3.4），配置与重置另通知该插件的扩展设置订阅者（§16.7）。
+        onMutationSucceeded: options?.onPluginManagementMutated,
+      }),
+    )
     .register(ISubagentsService, subagentsService)
     .register(ICommandsService, commandsService)
     .register(IHooksService, hooksService)
@@ -3128,6 +3375,8 @@ export function createLocalServices(options: {
 
   accountRequestAuthServices.set(services, accountRequestAuthService);
   offPeakRequestAuthBuilders.set(services, buildOffPeakRequestAuthForTicket);
+  const pluginUserOptionsReader = getInProcessPluginUserOptionsReader(quinAgentService);
+  if (pluginUserOptionsReader) pluginUserOptionsReaders.set(services, pluginUserOptionsReader);
 
   providerRuntimes.set(services, providerRuntime);
   providerProvisioningSources.set(services, providerProvisioningSource);
@@ -3214,6 +3463,8 @@ export async function createServerHostServices(options: {
   sourceServerId: string;
   quinBuiltinProviderConfigFilePath: string;
   providerProvisioningTargetEnabled?: boolean;
+  /** 不传 = 独立 Server 自己持有密钥（环境变量 / 可推导回退）。 */
+  credentialCipherProvider?: CredentialCipher;
 }) {
   const projectStorageHostId = remoteHostIdFromWorkspaceIdentity(
     buildServerRemoteWorkspaceIdentity({ serverId: options.sourceServerId, workspacePath: "/" }),
@@ -3237,6 +3488,7 @@ export async function createServerHostServices(options: {
   });
   const migrationFailedPathCount = await workspaceAliasRepo.getFailedPathCount();
   const services = createLocalServices({
+    credentialCipherProvider: options.credentialCipherProvider,
     quinBuiltinProviderConfigFilePath: options.quinBuiltinProviderConfigFilePath,
     providerProvisioningTargetEnabled: options.providerProvisioningTargetEnabled,
     serviceAuthorityMode: "standalone-server",
@@ -3444,10 +3696,31 @@ export {
 export { SourceServerWorkspaceAliasRepo } from "./session/sourceServerWorkspaceAliasRepo.js";
 export { migrateControllerRemoteWorkspaceIdentity } from "./session/controllerRemoteIdentityMigration.js";
 // 成员关系装配只属于 Node/Host：它读凭据并写 remote_project_entries，不能进浏览器入口。
-export { prepareRemoteServerConnection } from "./remote-projects/index.js";
+export {
+  createRemoteProjectConnectionAdmission,
+  createRemoteProjectService,
+  findRemoteProjectHostIdForProfile,
+  prepareRemoteServerConnection,
+  remoteProjectHostIdForProfile,
+  remoteProjectHostIdForTarget,
+} from "./remote-projects/index.js";
+// 窗口 Host 的目录决策与远端项目身份登记：只依赖公共契约，Node 入口导出给 desktop/Server Core 复用。
+export { createProjectWorkspaceNavigation } from "./project-workspace-navigation/index.js";
+export type {
+  ProjectNavigationPort,
+  ProjectNavigationRequest,
+  ProjectNavigationResult,
+} from "./project-workspace-navigation/index.js";
+export {
+  bindRemoteProjectIdentities,
+  createRemoteIdentityRegistrationCache,
+} from "./project/index.js";
+// 握手缺失 virtualProjects 的旧 Server 只能合成只读单根项目视图；装配器（desktop/Server Core）需要它。
+export { createLegacySingleRootProjectService } from "./project/legacy-single-root.js";
 export type {
   ControllerRemoteIdentityMigrationOptions,
   ControllerRemoteIdentityMigrationReport,
 } from "./session/controllerRemoteIdentityMigration.js";
 export { scopeConversationShareServiceForAttachment } from "./conversation-share/conversationShareConnectionScope.js";
 export { createHostProviderProvisioningStatus } from "./provider-provisioning-status/node.js";
+export { createWindowHostExtensions, type WindowHostExtensions } from "./extensions/node.js";

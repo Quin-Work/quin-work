@@ -330,6 +330,16 @@ export class PermissionService {
       );
     }
 
+    if (capability.confirmationHandledByTool) {
+      // 确认在 handler 内由专用卡片收集（例如插件安装）；这里放行，避免叠出第二个确认窗。
+      return this.allow(
+        context,
+        capability,
+        "tool.explicitConfirmation",
+        "Tool collects explicit confirmation before mutations",
+      );
+    }
+
     if (context.mode === "edit") {
       return this.checkEditMode(context, capability);
     }
@@ -750,6 +760,7 @@ export class PermissionService {
         !this.isReadOnlyTool(context.toolName),
       permissionCapabilityGroup: toolCapability?.permissionCapabilityGroup,
       permissionName: toolCapability?.permission?.permission,
+      confirmationHandledByTool: toolCapability?.permission?.confirmationHandledByTool === true,
     };
   }
 
@@ -813,6 +824,8 @@ interface ResolvedPermissionCapability {
   needsApproval: boolean;
   permissionCapabilityGroup?: PermissionCapabilityGroupType;
   permissionName?: string;
+  /** 工具在 handler 内收集专用确认；命中即不再叠一层权限窗（规则与 plan 限制仍先执行）。 */
+  confirmationHandledByTool: boolean;
 }
 
 // -----------------------------------------------

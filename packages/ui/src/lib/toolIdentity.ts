@@ -201,6 +201,10 @@ function resolveLegacyKindFamily(
   if (/^(?:execute|run|exec|bash|shell|command|terminal)(?:_|$)/i.test(kind)) {
     return "shell";
   }
+  // 必须排在下面的 search 正则之前：那条也匹配 fetch / web_fetch / webfetch。
+  if (/^(?:fetch|web_fetch|webfetch)$/i.test(kind)) {
+    return "web-fetch";
+  }
   if (
     /^(?:search|grep|find|fetch|web_search|web_fetch|webfetch|query|lookup|glob|list|ls|dir|tree)(?:_|$)/i.test(
       kind,

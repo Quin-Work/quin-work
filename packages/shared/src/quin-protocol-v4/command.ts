@@ -7,6 +7,7 @@ import { conversationQuotesSchema } from "../conversationSelection.js";
 // workspace-only 文件撤销走 applyFileRewind，不截断聊天历史。
 import { z } from "zod";
 import { conversationRowTargetSchema, timestampSchema } from "./core.js";
+import { turnHeaderRowSchema } from "./rows.js";
 import { attachmentRefSchema } from "./attachment-ref.js";
 import { v4ConversationFileRewindPreviewResultSchema } from "./transport.js";
 import { modelSelectionSchema } from "../model-selection.js";
@@ -43,6 +44,37 @@ import {
 } from "./image-generation.js";
 export * from "./workflow-command-rejections.js";
 
+/**
+ * 受管 worktree 的创建结果（docs/git/worktree.md §6.6.4）。CLI 把它写成会话历史中的
+ * timeline part（timelineType = "worktree_creation"），V4 投影为 worktreeCreated 标记。
+ */
+export const worktreeCreationRecordSchema = z
+  .object({
+    /** worktree 根目录。 */
+    path: z.string().trim().min(1),
+    /** 检出的 commit。 */
+    sha: z.string().trim().min(1),
+    /** 用户选择的起点；null = 源目录当前 HEAD。 */
+    ref: z.string().min(1).nullable(),
+    /** git 与拷贝输出的末尾。 */
+    output: z.string().max(64 * 1024),
+  })
+  .strict();
+export type WorktreeCreationRecord = z.infer<typeof worktreeCreationRecordSchema>;
+
+/**
+ * forkAssistant 把子会话放到同一 workspace 下的另一个 cwd（受管 worktree，§8.2）。
+ * childSessionId 由 Host 预分配。strict：未声明字段直接拒绝，不静默丢弃。
+ */
+export const forkTargetCwdSchema = z
+  .object({
+    cwd: z.string().trim().min(1),
+    childSessionId: z.string().trim().min(1),
+    worktreeCreation: worktreeCreationRecordSchema,
+  })
+  .strict();
+export type ForkTargetCwd = z.infer<typeof forkTargetCwdSchema>;
+
 // sendText / editUserQuery / sendQueuedNow 共用的执行材料不变量：modelExecution 只能依附
 // 本次 modelSelection，禁止在缺 Selection 时单独补供凭据（历史消息 rewind 后不复用旧凭据）。
 function requireModelSelectionForExecution(
@@ -69,6 +101,12 @@ export const commandPayloadSchemas = {
     // 附加工作目录与 legacy session/create 同语义：不是权限层，只影响环境 prompt
     // 与 skill/agent/命令的发现根。additive，旧 CLI 的 z.object 静默丢弃该键。
     additionalDirectories: z.array(z.string().min(1)).max(256).optional(),
+    // 会话 cwd 与 workspace 不同（受管 worktree，docs/git/worktree.md §1.1）。只允许本地
+    // workspace；只有 Host 的 worktree 服务能设置，renderer 发出的 createSession 带此字段时
+    // Host 拒绝。旧 CLI 的 z.object 会静默丢弃，所以 Host 必须先确认 capabilities.worktreeCwd。
+    cwd: z.string().trim().min(1).optional(),
+    // 与 cwd 同时出现：CLI 把它写成第一轮的 "已创建 worktree" timeline part。
+    worktreeCreation: worktreeCreationRecordSchema.optional(),
     permissionScope: z.literal("session").optional(),
     firstInput: z
       .object({
@@ -179,7 +217,13 @@ export const commandPayloadSchemas = {
   // 因为 admission 与当前 revision 无关，不走 CAS；sourceCommandId 提供幂等边界。
   compact: z.object({}),
   // running 时对稳定 assistant row 可用。
-  forkAssistant: z.object({ target: conversationRowTargetSchema }),
+  forkAssistant: z.object({
+    target: conversationRowTargetSchema,
+    // 子会话留在同一 workspace，cwd 换成新的受管 worktree（docs/git/worktree.md §8.2）。
+    // 缺省 = 父会话 cwd，行为不变。旧 CLI 会静默丢弃该字段并 fork 到父目录，
+    // 所以 Host 必须先确认 runtime/capabilities.worktreeCwd 再发送。
+    targetCwd: forkTargetCwdSchema.optional(),
+  }),
   applyFileRewind: z.object({ target: conversationRowTargetSchema }),
   editUserQuery: z
     .object({
@@ -194,6 +238,9 @@ export const commandPayloadSchemas = {
       highspeedMeta: highspeedMessageMetaSchema.optional(),
       // 缺省 preserve：仅切 conversation branch；rewind 会先安全恢复该轮文件。
       workspaceMode: z.enum(["preserve", "rewind"]).optional(),
+      // composer 编辑态复用普通发送的工具栏：与 sendText 同语义，缺省沿用原 intent。
+      mode: submissionModeSchema.optional(),
+      planEnabled: z.boolean().optional(),
     })
     .superRefine(requireModelSelectionForExecution),
   retryTurn: z.object({ target: conversationRowTargetSchema }),
@@ -223,7 +270,32 @@ export const commandPayloadSchemas = {
       highspeedMeta: highspeedMessageMetaSchema.optional(),
     })
     .superRefine(requireModelSelectionForExecution),
-  editQueueItem: z.object({ queueItemId: z.string(), newText: z.string() }),
+  // 冻结编辑（docs/ui/composer-edit-mode.md）：lock 只对 queued 且无锁的项成功；
+  // editQueueItem 携带 editorId 时必须持有锁，原地替换后同一命令释放锁。
+  // attachments/modelSelection/mode/planEnabled 缺省 = 保留原值；attachments=[] 表示清空。
+  lockQueueItemEdit: z.object({ queueItemId: z.string(), editorId: z.string().min(1) }),
+  releaseQueueItemEdit: z.object({ queueItemId: z.string() }),
+  editQueueItem: z.object({
+    queueItemId: z.string(),
+    newText: z.string(),
+    editorId: z.string().min(1).optional(),
+    attachments: z.array(attachmentRefSchema).optional(),
+    conversationQuotes: conversationQuotesSchema.optional(),
+    modelSelection: modelSelectionSchema.optional(),
+    mode: submissionModeSchema.optional(),
+    planEnabled: z.boolean().optional(),
+  }),
+  // 编辑提交后把新模型/mode 应用到其他排队项（docs/ui/composer-edit-mode.md）：正文与 Plan 不变；
+  // 不存在、非 queued、compact、有编辑锁的项跳过，全部跳过 = noop。不走 CAS，理由同 editQueueItem。
+  applyQueueItemsConfig: z
+    .object({
+      queueItemIds: z.array(z.string()).min(1),
+      modelSelection: modelSelectionSchema.optional(),
+      mode: submissionModeSchema.optional(),
+    })
+    .refine((value) => value.modelSelection !== undefined || value.mode !== undefined, {
+      message: "applyQueueItemsConfig requires modelSelection or mode",
+    }),
   // beforeQueueItemId = null → 移到队尾。
   reorderQueueItem: z.object({
     queueItemId: z.string(),
@@ -341,7 +413,8 @@ export const COMMANDS_REQUIRING_BASE_REVISION: ReadonlySet<CommandType> = new Se
   "retryTurn",
   "setAssistantFeedback",
   "sendQueuedNow",
-  "editQueueItem",
+  // editQueueItem 不走 CAS：运行中 revision 随 control/queue 投影频繁递增，用户编辑排队消息的提交
+  // 会被 proto.staleRevision 误拒。冻结编辑的并发保护是 CLI 编辑锁（editorId 必须仍持锁）。
   "reorderQueueItem",
   "deleteQueueItem",
   "setAutoDrain",
@@ -364,6 +437,12 @@ export const ROW_TARGETING_COMMANDS: ReadonlySet<CommandType> = new Set([
 // ── 信封 ──
 export const commandEnvelopeSchema = z.object({
   ttft: localTtftContextSchema.optional(),
+  /**
+   * 仅 Host 根据当前客户端握手（clientHello.capabilities.pluginDiscoveryUi）注入；
+   * 旧 CLI 不认这个键（z.object 默认剥掉未知键），因此不会让旧进程拒绝整条命令。
+   * 在场即本轮允许模型看到 SearchPlugins / SuggestPluginInstall。
+   */
+  pluginDiscoveryUi: z.literal(true).optional(),
   // uuid v7，客户端生成，重试不变。
   commandId: z.string(),
   clientId: z.string(),
@@ -373,6 +452,8 @@ export const commandEnvelopeSchema = z.object({
   baseLogEpoch: z.string().trim().min(1).optional(),
   type: commandTypeSchema,
   payload: z.unknown(),
+  /** Host 可信注入的输入来源，只用于队列编辑锁的归属展示（桌面 / 手机），不参与裁决。 */
+  inputOrigin: z.enum(["desktop", "mobile"]).optional(),
   // 客户端时钟，仅遥测；服务端不用于任何裁决。
   issuedAt: timestampSchema,
 });
@@ -409,6 +490,17 @@ export function parseCommandEnvelope(
 }
 
 // ── ACK ──
+/** 同一审批已提交后的重试原因码。只有原权限可继续发布，不得据失败回执更新偏好。 */
+export const permissionGrantCommittedReasons = {
+  guarded: "fault.permissionGrant.committed.guarded",
+  yolo: "fault.permissionGrant.committed.yolo",
+} as const;
+export function committedPermissionGrantMode(reasonCode: string | undefined) {
+  if (reasonCode === permissionGrantCommittedReasons.guarded) return "guarded";
+  if (reasonCode === permissionGrantCommittedReasons.yolo) return "yolo";
+  return undefined;
+}
+
 export const commandResultSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.enum(["createSession", "createSelectionSideSession", "forkAssistant"]),
@@ -492,6 +584,11 @@ export const commandAckSchema = z.object({
 export type CommandAck = z.infer<typeof commandAckSchema>;
 
 // ── commands/query ──
+/**
+ * commands/query 读取命令记录失败时的 reasonCode（status 为 failed）。它表示"无法确认命令是否执行"，
+ * 不表示命令执行失败；调用方不能据此做破坏性清理（docs/git/worktree.md §3.5）。
+ */
+export const COMMAND_QUERY_UNAVAILABLE_REASON = "fault.command.queryUnavailable" as const;
 export const commandKeySchema = z
   .object({
     // null 只属于全局/createSession 幂等桶；session 命令必须携带 sessionId。
@@ -513,12 +610,25 @@ export const commandsQueryParamsSchema = z
   );
 export type CommandsQueryParams = z.infer<typeof commandsQueryParamsSchema>;
 
+// 命令对应回合的当前状态：owner 全量投影中 sourceCommandId 匹配的第一个 turnHeader。
+// 修复原因：快照只下发 60 行尾窗，长回合的 header 会滚出窗口，客户端据此判定 wait 结果会得到
+// unknown，审批也匹配不到回合。由 owner 直接给出，不受尾窗限制；只出现在 session bucket。
+export const commandQueryTurnSchema = z
+  .object({
+    turnId: turnHeaderRowSchema.shape.turnId,
+    state: turnHeaderRowSchema.shape.state,
+  })
+  .strict();
+export type CommandQueryTurn = z.infer<typeof commandQueryTurnSchema>;
+
 export const commandQueryItemSchema = z
   .object({
     key: commandKeySchema,
     result: z.union([commandAckSchema, z.literal("unknown")]),
+    turn: commandQueryTurnSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((item) => !item.turn || item.key.sessionId !== null, "global commands carry no turn");
 export type CommandQueryItem = z.infer<typeof commandQueryItemSchema>;
 
 export const commandsQueryResultSchema = z

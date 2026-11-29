@@ -31,6 +31,9 @@ export function ensureAgentV4ConnectionHandshake(
     const capabilities: NonNullable<ClientHello["capabilities"]> = {
       workspaceHookReviewUi: true,
       ...(hostSupportsWorkflowRunDeltas(hello.capabilities) ? { workflowRunDeltas: true } : {}),
+      // 安装卡片能力同理单向协商：本端渲染 PluginInstallCard，Host 宣告转发后才回声明；
+      // 老 Host 的 CLI 会把 pluginInstall 交互裁掉，这里多声明只会让老 CLI 拒绝整条握手。
+      ...(hello.capabilities.pluginDiscovery === true ? { pluginDiscoveryUi: true } : {}),
     };
     await service.initializeConversationV4({
       kind: "clientHello",

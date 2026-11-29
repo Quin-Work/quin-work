@@ -18,6 +18,8 @@ vi.mock("@/hooks/useServices.js", () => ({
   useServices: () => ({
     quinSessionService: { closeSession: closeSessionMock },
   }),
+  // useAppPanels 经扩展插槽的 file.viewer 路由器读可选服务；这里明确「没有扩展门面」。
+  useOptionalServices: () => null,
 }));
 
 vi.mock("@/logger.js", () => ({

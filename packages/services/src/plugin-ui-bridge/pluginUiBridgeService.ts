@@ -30,6 +30,9 @@ import type {
   PluginUiWorkspaceTarget,
 } from "./contract.js";
 
+// 浏览器图里没有 Node 的 Buffer：UTF-8 字节数统一走 TextEncoder（Node ≥11 与目标浏览器都内置）。
+const utf8ByteLength = (text: string): number => new TextEncoder().encode(text).length;
+
 export interface PluginUiBridgeServiceDependencies {
   recycleInstance?: (params: import("./contract.js").PluginUiPluginScope) => Promise<boolean>;
   validateInstance?: (params: import("./contract.js").PluginUiPluginScope) => Promise<void>;
@@ -150,7 +153,7 @@ export function createPluginUiBridgeService(
       const prefersBorder = meta?.prefersBorder ?? params.prefersBorder;
       log.info("prepareSandbox resource ready", {
         scopeId: params.scopeId,
-        htmlBytes: Buffer.byteLength(html, "utf8"),
+        htmlBytes: utf8ByteLength(html),
         hasResourceMeta: meta !== null,
         durationMs: Date.now() - startedAt,
       });
@@ -283,7 +286,7 @@ function unavailable(feature: string): PluginUiBridgeError {
 export function assertUiReadResourceSize(result: QuinMcpUiReadResourceResult, uri: string): void {
   let total = 0;
   for (const content of result.contents) {
-    if (typeof content.text === "string") total += Buffer.byteLength(content.text, "utf8");
+    if (typeof content.text === "string") total += utf8ByteLength(content.text);
     if (typeof content.blob === "string") total += decodedBase64Length(content.blob);
   }
   if (total > MCP_APPS_UI_READ_RESOURCE_MAX_BYTES) {
@@ -376,7 +379,7 @@ export function pickHtmlResource(
       "MCP resource must return HTML as text, blob is not accepted",
     );
   }
-  if (Buffer.byteLength(content.text, "utf8") > MCP_APPS_HTML_MAX_BYTES) {
+  if (utf8ByteLength(content.text) > MCP_APPS_HTML_MAX_BYTES) {
     throw new PluginUiBridgeError(
       "resource_too_large",
       `MCP resource exceeds ${MCP_APPS_HTML_MAX_BYTES} bytes`,

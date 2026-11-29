@@ -49,6 +49,17 @@ export function isPresentedInput(entry: RuntimeMessageEntry): boolean {
   return parseRuntimeInputPresentation(entry.metadata?.inputPresentation) !== undefined;
 }
 
+/**
+ * 用户亲手输入的 prompt：canonical real user，且输入形态是 user_steer。
+ * 信箱、协调器、子代理回复与后台通知的中途输入都带各自的 presentation，一律不算。
+ * 旧历史没有 inputPresentation 时只看 source（real_user 或未标注），与上游 isRealUserPrompt 同口径。
+ */
+export function isUserSteeredInput(entry: RuntimeMessageEntry | undefined): boolean {
+  if (!entry || !isCanonicalRealUser(entry)) return false;
+  const presentation = parseRuntimeInputPresentation(entry.metadata?.inputPresentation);
+  return presentation === undefined || presentation === "user_steer";
+}
+
 export function projectIncomingMessageEntries(
   entries: readonly RuntimeMessageEntry[],
   origins: ProviderEntryOrigins,

@@ -13,7 +13,7 @@ describe("tool command typography", () => {
     const source = readRenderer("execute");
 
     expect(source).toContain(
-      '<code className="truncate font-sans">{secondaryText}</code>',
+      '<code className="truncate font-sans text-foreground-subtlest">{secondaryText}</code>',
     );
     expect(source).toContain(
       'className="flex items-start gap-2 font-sans text-ui-base text-foreground"',

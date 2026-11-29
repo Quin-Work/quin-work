@@ -11,6 +11,12 @@ import type {
 import type { HighspeedCardSnapshot } from "@quin/shared";
 import { SessionPane } from "@/v4/SessionPane.js";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+import { useComposerEditStore } from "@/composer-edit-mode/index.js";
+
+// 编辑态提交在会话已切走时会提示失败；本组只校验 Highspeed 卡的流向，不渲染 toast 宿主。
+vi.mock("@/components/ui/toast.js", () => ({
+  toast: vi.fn(),
+}));
 
 // spec §9.2：激活动效只属于本端发送路径的 draw 新命中；切回、恢复与同卡复用都按 restore 呈现。
 
@@ -30,6 +36,8 @@ const { composerProps, layerMock, sendCommandMock, timelineProps } = vi.hoisted(
         onOnlineModelTransition: vi.fn(() => () => {}),
         refreshPlans: vi.fn(async () => {}),
         settleCommand: vi.fn(),
+        // 编辑提交在 ACK 后等待显示交接；替身直接 resolve，聚焦加速卡状态机本身。
+        waitForEditPresentation: vi.fn(async () => {}),
       },
       release: vi.fn(),
     })),
@@ -387,7 +395,23 @@ function makeSnapshot(sessionId: string): ConversationSnapshot {
     backgroundWorks: [],
     goal: null,
     plan: null,
-    rows: { window: [], totalCount: 0, firstRowId: null },
+    rows: {
+      window: [
+        {
+          rowId: 42,
+          entityId: "message-user-42",
+          turnId: "turn-1",
+          createdAt: 1_700_000_000_000,
+          createdAtSeq: 1,
+          kind: "userInput",
+          origin: "realUser",
+          text: "原来的问题",
+          actions: { canEdit: true },
+        } as unknown as ConversationSnapshot["rows"]["window"][number],
+      ],
+      totalCount: 1,
+      firstRowId: 42,
+    },
   };
 }
 
@@ -441,12 +465,17 @@ async function renderPane(root: Root, sessionId: string): Promise<void> {
   });
 }
 
-/** 走行内编辑重发路径：与 sendText 共用 prepareHighspeedTurnForSend 的发送前抽卡。 */
+/** 走 composer 编辑态重发：编辑提交与 sendText 共用 prepareHighspeedTurnForSend 的发送前抽卡。 */
 async function sendThroughEdit(): Promise<void> {
   await act(async () => {
-    await timelineProps
-      .at(-1)
-      ?.onEdit?.({ rowId: 42, entityId: "message-user-42" }, "再加速一轮", []);
+    timelineProps.at(-1)?.onEdit?.({ rowId: 42, entityId: "message-user-42" });
+    await flushMicrotasks();
+  });
+  await act(async () => {
+    await latestComposer().onSendText?.("再加速一轮", {
+      attachments: [],
+      conversationQuotes: [],
+    });
     await flushMicrotasks();
   });
 }
@@ -516,6 +545,9 @@ afterEach(() => {
   sendCommandMock.mockClear();
   composerProps.length = 0;
   timelineProps.length = 0;
+  // composer 编辑态是 renderer 全局 store：用例之间必须清空，否则下一条用例的发送会被
+  // 误判成「编辑重发」而不走普通 sendText 路径。
+  useComposerEditStore.setState({ sessions: {} });
   servicesMock.highspeedCardService.getSnapshot.mockReset();
   servicesMock.highspeedCardService.getSnapshot.mockResolvedValue({
     card: null,
@@ -706,10 +738,15 @@ describe("SessionPane Highspeed 激活动效请求", () => {
       );
       let sending: Promise<unknown> = Promise.resolve();
       await act(async () => {
+        timelineProps.at(-1)?.onEdit?.({ rowId: 42, entityId: "message-user-42" });
+        await flushMicrotasks();
+      });
+      await act(async () => {
         sending = Promise.resolve(
-          timelineProps
-            .at(-1)
-            ?.onEdit?.({ rowId: 42, entityId: "message-user-42" }, "再加速一轮", []),
+          latestComposer().onSendText?.("再加速一轮", {
+            attachments: [],
+            conversationQuotes: [],
+          }),
         );
         await flushMicrotasks();
       });

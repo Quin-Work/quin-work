@@ -5,18 +5,22 @@ import { resolveOpenTabLauncherItemIds } from "../src/app-shell/animatedSidePane
 /**
  * 侧边面板**空态**的「打开标签页」清单。
  *
- * 这是用户在没有标签页时唯一看得见的入口清单，漏掉一项等于该能力"没入口"——
- * 画布（FR-20）此前只挂在标题栏的「+」菜单上，空态里没有，于是"产物已经铺在画布上"
- * 对第一次打开侧边栏的人完全不可见。这里把清单顺序与门槛钉住。
+ * 这是用户在没有标签页时唯一看得见的入口清单，漏掉一项等于该能力"没入口"。
+ * 对齐 ZCode v3.18 后的口径：**文件 → 浏览器 → 终端 → 审查 → 画布**；
+ * 文件/浏览器按能力开关出现，画布可按环境（office 模式）关掉。
+ *
+ * ⚠ 已知缺口：`audit`（安全事件审计）在设计批次里规划过空态入口，但 `canOpenAudit`
+ * 与对应入口至今没有实现——侧栏标签类型里有 `audit`，空态清单里没有。补实现时
+ * 同时改这里与 `AnimatedSidePanePanel.tsx` 的传入参数。
  */
 
-test("默认清单包含画布与审计，且都排在终端之前（内容/翻阅面在工具面之前）", () => {
+test("默认清单：文件 → 浏览器 → 终端 → 审查 → 画布", () => {
   const ids = resolveOpenTabLauncherItemIds({
     developerToolsEnabled: false,
     hasReviewTab: false,
   });
 
-  assert.deepEqual(ids, ["review", "canvas", "audit", "terminal", "browser"]);
+  assert.deepEqual(ids, ["files", "browser", "terminal", "review", "canvas"]);
 });
 
 test("画布可按环境关掉（office 模式不提供）", () => {
@@ -26,26 +30,26 @@ test("画布可按环境关掉（office 模式不提供）", () => {
     hasReviewTab: false,
   });
 
-  assert.deepEqual(ids, ["review", "audit", "terminal", "browser"]);
+  assert.deepEqual(ids, ["files", "browser", "terminal", "review"]);
 });
 
-test("审计也可按环境关掉，且与画布各自独立", () => {
-  const ids = resolveOpenTabLauncherItemIds({
-    canOpenAudit: false,
-    developerToolsEnabled: false,
-    hasReviewTab: false,
-  });
-
-  assert.deepEqual(ids, ["review", "canvas", "terminal", "browser"]);
-});
-
-test("审计排在画布之后、终端之前：它没有别的入口，漏掉即等于没有", () => {
-  const ids = resolveOpenTabLauncherItemIds({
-    developerToolsEnabled: false,
-    hasReviewTab: false,
-  });
-  assert.equal(ids.indexOf("audit"), ids.indexOf("canvas") + 1);
-  assert.equal(ids.indexOf("audit") < ids.indexOf("terminal"), true);
+test("文件管理器与内置浏览器各自独立开关", () => {
+  assert.deepEqual(
+    resolveOpenTabLauncherItemIds({
+      canOpenFileManager: false,
+      developerToolsEnabled: false,
+      hasReviewTab: false,
+    }),
+    ["browser", "terminal", "review", "canvas"],
+  );
+  assert.deepEqual(
+    resolveOpenTabLauncherItemIds({
+      developerToolsEnabled: false,
+      hasReviewTab: false,
+      supportsEmbeddedBrowser: false,
+    }),
+    ["files", "terminal", "review", "canvas"],
+  );
 });
 
 test("已有审查标签时不再重复提供审查入口，其余顺序不受影响", () => {
@@ -54,10 +58,10 @@ test("已有审查标签时不再重复提供审查入口，其余顺序不受�
     hasReviewTab: true,
   });
 
-  assert.deepEqual(ids, ["canvas", "audit", "terminal", "browser", "developer-tools"]);
+  assert.deepEqual(ids, ["files", "browser", "terminal", "canvas", "developer-tools"]);
 });
 
-test("浏览器与开发者工具仍按各自开关出现，侧栏会话最前", () => {
+test("选中内容侧对话排在最后，不影响其余入口", () => {
   const ids = resolveOpenTabLauncherItemIds({
     canOpenSelectionSideConversation: true,
     developerToolsEnabled: false,
@@ -65,5 +69,11 @@ test("浏览器与开发者工具仍按各自开关出现，侧栏会话最前",
     supportsEmbeddedBrowser: false,
   });
 
-  assert.deepEqual(ids, ["selection-side-conversation", "review", "canvas", "audit", "terminal"]);
+  assert.deepEqual(ids, [
+    "files",
+    "terminal",
+    "review",
+    "canvas",
+    "selection-side-conversation",
+  ]);
 });

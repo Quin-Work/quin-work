@@ -33,6 +33,12 @@ import type { IPlatformService } from "@quin/shared";
 import { buildPluginUiSessionKey } from "../contract.js";
 import type { Page, UsePluginUiHostInput, UsePluginUiHostResult } from "./pluginUiHostTypes.js";
 import { createPluginUiPagePlane, clampPluginUiCardHeight } from "./pluginUiPagePlane.js";
+import { createPluginUiPageFeedSync } from "./pluginUiPageFeedSync.js";
+import {
+  recyclePluginUiPage,
+  readsBackgroundRetention,
+  type PluginUiPageRecycleState,
+} from "./pluginUiPageRecycle.js";
 import { pluginUiPages } from "./pluginUiPageRegistry.js";
 import { pluginUiStateKey } from "./pluginUiStateKey.js";
 import { attachPluginUiResourceDeltaFeed } from "./pluginUiResourceDeltaFeed.js";
@@ -57,13 +63,29 @@ export function createPage(
   let starting = false;
   let incarnation = 0;
   let releasing: Promise<unknown> = Promise.resolve();
-  let contextInputs = "";
-  let lastFeed = "";
-  let lastContext = "";
   let appIdentity: string | undefined;
   let executionKey = "";
+  /** 非强制回收的进行中凭证；同一页面同时只允许一条回收链。 */
+  let recycling: Promise<boolean> | undefined;
   const notify = () => {
     for (const listener of listeners) listener();
+  };
+  // 上下文与工具投喂去重键由 feedSync 自带（见 pluginUiPageFeedSync.ts）。
+  const feedSync = createPluginUiPageFeedSync({
+    latest,
+    page: () => page,
+    controller: () => controller,
+    isDisposed: () => disposed,
+  });
+  const recycleState: PluginUiPageRecycleState = {
+    page: () => page,
+    controller: () => controller,
+    starting: () => starting,
+    disposed: () => disposed,
+    inFlight: () => recycling,
+    setInFlight: (attempt) => {
+      recycling = attempt;
+    },
   };
   let snapshot: UsePluginUiHostResult = {
     pageKey: key,
@@ -86,7 +108,14 @@ export function createPage(
   const setHandle = (handle: PluginSandboxHandle) => {
     if (appIdentity && appIdentity !== handle.instance.appIdentity) clearPluginUiWidgetState(key);
     appIdentity = handle.instance.appIdentity;
+    // 只有换代（sandboxId / initId 变化）才是新的准入；同一实例的重复上报沿用原登记时刻。
+    const fresh =
+      snapshot.handle?.sandboxId !== handle.sandboxId || snapshot.handle?.initId !== handle.initId;
     patch({ handle });
+    // 资源声明的 backgroundRetention 决定该页是否进入「4 页 / 30 分钟」后台保留策略。
+    // 该字段目前只声明在登记载荷上（shared 的 PluginSandboxResourceMeta 未包含），
+    // 句柄是否回传由 main 的 resourceMetaOf 决定；缺省按「未声明」处理，即不回收。
+    if (fresh) pluginUiPages.prepared(page, readsBackgroundRetention(handle.resourceMeta));
     plane.mount(handle);
     syncExecution();
   };
@@ -115,6 +144,14 @@ export function createPage(
     executionKey = nextKey;
     // 不申请全窗口背景节流豁免，只记录目标 guest 的执行状态切换。
     if (handle) logger.lifecycle.info("[plugin-ui] background execution", { nextKey });
+  }
+  /**
+   * 窗口重新可见时页面没有任何 visibility 边沿（锚点一直可见），必须由这里补齐：
+   * 窗口最小化期间的闲置回收只发生在 document.hidden 为真时，恢复后要自行重建。
+   */
+  function onWindowVisibility() {
+    if (!document.hidden && page.visible) void ensure();
+    syncExecution();
   }
   async function ensure() {
     if (disposed || controller || starting || snapshot.phase === "error") return;
@@ -288,6 +325,8 @@ export function createPage(
     });
 
     controller = nextController;
+    // 新 controller 是一次活动边沿：后台保留按最近活动时刻排序闲置页面。
+    pluginUiPages.activity(page);
     controller.start();
   }
   const task = buildPluginUiSessionKey(input.scope);
@@ -326,56 +365,12 @@ export function createPage(
       ensure();
       return off;
     },
-    update(next) {
-      // 背景内联锚点不能覆盖侧栏当前的交互上下文。
-      if (next.enabled === false) return;
-      latest.current = next;
-      const nextContextInputs = JSON.stringify([
-        next.theme,
-        next.locale,
-        next.displayMode,
-        next.width,
-        next.titleBar,
-        next.availableDisplayModes,
-      ]);
-      if (nextContextInputs !== contextInputs) {
-        contextInputs = nextContextInputs;
-        const context = buildPluginUiHostContext({
-          theme: next.theme,
-          locale: next.locale,
-          displayMode: next.displayMode,
-          width: next.width,
-          titleBar: next.titleBar,
-          availableDisplayModes: next.availableDisplayModes,
-          styleVariables: readPluginUiStyleVariables(),
-        });
-        const contextKey = JSON.stringify(context);
-        if (contextKey !== lastContext) {
-          lastContext = contextKey;
-          controller?.updateHostContext(context);
-        }
-      }
-      page.updateToolFeed(next);
-    },
-    updateToolFeed(next) {
-      if (disposed) return;
-      latest.current = { ...latest.current, ...next };
-      const feed = JSON.stringify([
-        next.toolCallId,
-        next.toolInput,
-        next.toolResult,
-        next.toolCancelled,
-      ]);
-      if (feed !== lastFeed) {
-        lastFeed = feed;
-        if (next.toolInput) controller?.notifyToolInput({ arguments: next.toolInput });
-        if (next.toolResult) controller?.notifyToolResult(next.toolResult);
-        if (next.toolCancelled) controller?.notifyToolCancelled();
-      }
-    },
+    update: feedSync.update,
+    updateToolFeed: feedSync.updateToolFeed,
     async suspend(force = false) {
-      // 未保存文档在 guest 内存中，离屏期限与容量都不能回收；删除、重载与来源失效走 force。
-      if (!force) return false;
+      // 未保存文档只存在 guest 内存里，删除、重载与来源失效走 force；非强制回收只对
+      // 显式声明 backgroundRetention 且满足「4 页 / 30 分钟」策略的页面开放。
+      if (!force) return recyclePluginUiPage(recycleState);
       incarnation++;
       starting = false;
       const previous = controller;
@@ -402,7 +397,7 @@ export function createPage(
       return true;
     },
     destroy() {
-      document.removeEventListener("visibilitychange", syncExecution);
+      document.removeEventListener("visibilitychange", onWindowVisibility);
       workspaceEvents.dispose();
       clearPluginUiSurfaceFeed(key);
       disposed = true;
@@ -411,7 +406,7 @@ export function createPage(
       listeners.clear();
     },
   };
-  document.addEventListener("visibilitychange", syncExecution);
+  document.addEventListener("visibilitychange", onWindowVisibility);
   return page;
 }
 

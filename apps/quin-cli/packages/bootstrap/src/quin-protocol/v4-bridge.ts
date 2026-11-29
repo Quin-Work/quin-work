@@ -28,7 +28,7 @@ import {
   type SessionSummary,
 } from "@quin/shared/quin-protocol-v4";
 import { V4CommandExecutor } from "../quin-protocol-v4/commands/executor.js";
-import { V4QueuePromotionLeaseUnavailableError } from "../quin-protocol-v4/commands/handlers/queue.js";
+import { V4QueueItemEditLockedError, V4QueuePromotionLeaseUnavailableError } from "../quin-protocol-v4/commands/handlers/queue.js";
 import { V4CapabilityUnsupportedError } from "../quin-protocol-v4/commands/handlers/interaction-background.js";
 import {
   buildColdFileChangeSummaries,
@@ -94,6 +94,7 @@ import type {
 import { HYDRATION_TRACE_ID } from "../quin-protocol-v4/projection-state.js";
 import { cloneModelSelection, derivedSessionModelSelection } from "./fork-model-selection.js";
 import { resolveWorkspaceRefFromId } from "./mapper.js";
+import { workspaceRefWithCwd } from "./workspace.js";
 import { buildLiveWorkspaceConfigStateV4 } from "./v4-workspace-config.js";
 import {
   hasSessionModelProvider,
@@ -115,6 +116,7 @@ import type {
 } from "./server-types.js";
 import { createProtocolLogger } from "./server-types.js";
 import { resolveSessionAutoCompactThreshold } from "./session-auto-compact-threshold.js";
+import { projectIdFromDirectory } from "../app/paths.js";
 
 function normalizeStoredTitleSource(
   source: string | undefined,
@@ -712,6 +714,8 @@ export function createConversationV4Gateway(
       record.app.completeExternalQueueDrain();
       return;
     }
+    // 队首冻结（composer 编辑态）：停住且不重试；解锁或编辑提交会再次触发本函数。
+    if (head.editLocked) return;
     const coreForegroundBusy = record.app.runtime.getActiveForegroundExecutionId() !== undefined;
     if (
       head.autoDrain &&
@@ -742,6 +746,7 @@ export function createConversationV4Gateway(
       !shouldAutoDrainV4QueueHead({
         autoDrain: head.autoDrain,
         dispatchState: head.dispatchState,
+        editLocked: head.editLocked,
         sessionBusy: Boolean(record.activeAbortController) || coreForegroundBusy,
         targetStatus,
       })
@@ -768,6 +773,10 @@ export function createConversationV4Gateway(
       if (error instanceof V4QueuePromotionLeaseUnavailableError) {
         // precheck 与 handler 之间可能新入队 notification；idle-only 是最终原子判据。
         scheduleAutoDrainRetry(record);
+        return;
+      }
+      if (error instanceof V4QueueItemEditLockedError) {
+        // precheck 后队首被冻结：这是用户正在编辑，不是提升失败，不能把队列改成暂停。
         return;
       }
       // 自动提升失败不能继续越过该 FIFO barrier；重新暂停并保留原项，交用户重试。
@@ -815,6 +824,8 @@ export function createConversationV4Gateway(
     hasQueuedDelivery: (sessionId, delivery) =>
       context.v4Gateway?.hasQueuedDelivery(sessionId, delivery) ?? false,
     getQueueLength: (sessionId) => context.v4Gateway?.getQueueLength(sessionId) ?? 0,
+    isQueueHeadEditLocked: (sessionId) =>
+      context.v4Gateway?.getQueueHead(sessionId)?.editLocked === true,
     retainQueuedTurnExecution: (sessionId, sourceCommandId, execution) => {
       const sessionExecutions = queuedTurnExecutions.get(sessionId) ?? new Map();
       sessionExecutions.set(sourceCommandId, execution);
@@ -1312,6 +1323,7 @@ export function createConversationV4Gateway(
       sessionId,
       additionalDirectories,
       workspaceId,
+      cwd,
       mcpServers,
       offPeakToolEnabled,
       dynamicWorkflowEnabled,
@@ -1333,7 +1345,10 @@ export function createConversationV4Gateway(
         // Host 预留身份：只决定身份与归属，覆盖冲突由 createSessionWithProjection 拒绝。
         ...(sessionId !== undefined ? { sessionId } : {}),
         ...(additionalDirectories !== undefined ? { additionalDirectories } : {}),
-        workspace: resolveWorkspaceRefFromId(workspaceId),
+        // cwd：受管 worktree 任务属于项目 workspace（key 不变），执行路径是 worktree（§1.1）。
+        workspace: cwd
+          ? workspaceRefWithCwd(resolveWorkspaceRefFromId(workspaceId), cwd)
+          : resolveWorkspaceRefFromId(workspaceId),
         // 群任务已经由首条真实需求触发，先落盘隔离授权，再开放任务与配置。
         // 普通 Desktop draft 仍保持 deferred。
         persistence: "deferred",
@@ -1425,6 +1440,17 @@ export function createConversationV4Gateway(
         goalBoundary,
         sourceCommandId,
         revisionAtDecision,
+        // 子会话换到受管 worktree：cwd 同时写 directory/path，身份仍是父会话的 workspace。
+        ...(options.targetCwd
+          ? {
+              forkedSessionId: options.targetCwd.childSessionId as SessionId,
+              targetCwd: {
+                directory: options.targetCwd.cwd,
+                projectID: projectIdFromDirectory(options.targetCwd.cwd),
+                worktreeCreation: options.targetCwd.worktreeCreation,
+              },
+            }
+          : {}),
         traceContext: record.traceContext,
       });
       await registerCommittedForkBestEffort(context, record, fork, {

@@ -37,6 +37,7 @@
     "@quin/identity": "workspace:*",
     "@quin/provider": "workspace:*",
     "@quin/provider-node": "workspace:*",
+    "@quin/session-control": "workspace:*",
     "@quin/shared": "workspace:*",
     "diff": "^9.0.0",
     "zod": "4.6.5"

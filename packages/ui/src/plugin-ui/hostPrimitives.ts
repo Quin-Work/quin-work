@@ -11,3 +11,7 @@ export {
   getPluginUiSessionActions,
   registerPluginUiSessionActions,
 } from "./adapters/pluginUiSessionActions.js";
+// 扩展视图（extension-slots）复用同一套宿主上下文、能力宣告与拆卸顺序。
+export { buildPluginUiHostContext } from "./domain/buildPluginUiHostContext.js";
+export { buildPluginUiHostCapabilities } from "./domain/buildPluginUiHostCapabilities.js";
+export { runPluginUiHostTeardown } from "./app/pluginUiHostTeardown.js";

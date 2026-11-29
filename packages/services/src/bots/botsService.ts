@@ -77,6 +77,7 @@ import {
   type BotReplyGranularity,
   type BotRuntimeInfo,
   type BotWorkspaceRef,
+  parseRemoteWorkspaceIdentity,
   type ModelSelection,
   type BotsConfigFile,
   type Locale,
@@ -331,6 +332,11 @@ interface BotRemoteWorkspaceService {
     target: BotRemoteWorkspaceTarget,
   ): Promise<Pick<IModelSelectionService, "getView"> | null>;
   syncAppRuntimePreferences?(preferences: QuinAgentAppRuntimePreferences): Promise<void>;
+  /** Host 证明的远端 alias 归一：把旧线路身份映射到当前 Source 的稳定 identity。 */
+  resolveWorkspace?(target: BotRemoteWorkspaceTarget): Promise<{
+    workspacePath: string;
+    workspaceIdentity: string;
+  } | null>;
 }
 
 interface PreparedTopicMessage {
@@ -3431,6 +3437,36 @@ export function createBotsService(
     return samePathWorkspaces.length === 1 ? samePathWorkspaces[0]! : null;
   }
 
+  async function normalizeWorkspaceRef(workspace: BotWorkspaceRef): Promise<BotWorkspaceRef> {
+    if (!workspace.workspaceIdentity || !deps.remoteWorkspaceService?.resolveWorkspace) {
+      return workspace;
+    }
+    const resolved = await deps.remoteWorkspaceService.resolveWorkspace({
+      workspacePath: workspace.workspacePath,
+      workspaceIdentity: workspace.workspaceIdentity,
+    });
+    if (
+      !resolved ||
+      (resolved.workspacePath === workspace.workspacePath &&
+        resolved.workspaceIdentity === workspace.workspaceIdentity)
+    ) {
+      return workspace;
+    }
+    return createWorkspaceRef(resolved.workspacePath, resolved.workspaceIdentity);
+  }
+
+  async function normalizeBotWorkspaceIdentities(bot: BotConfig): Promise<BotConfig> {
+    // 只迁移 Host 已证明的远端 alias；未知 key 原样保留，绝不按相同路径扩大授权。
+    const allowedWorkspaces = await Promise.all(
+      bot.allowedWorkspaces.map(async (key) => {
+        const parsed = parseRemoteWorkspaceIdentity(key);
+        if (!parsed) return key;
+        return (await normalizeWorkspaceRef(createWorkspaceRef(parsed.workspacePath, key))).id;
+      }),
+    );
+    return { ...bot, allowedWorkspaces };
+  }
+
   async function normalizeBotWorkspaceConfig(
     config: BotsConfigFile,
     bot: BotConfig,
@@ -3443,7 +3479,7 @@ export function createBotsService(
   }> {
     const workspaces = await listWorkspaceRefs({ currentWorkspace });
     const nextAllowedWorkspaces = normalizeConfiguredAllowedWorkspaces(
-      bot.allowedWorkspaces,
+      (await normalizeBotWorkspaceIdentities(bot)).allowedWorkspaces,
       workspaces,
     );
     const nextBot: BotConfig = {

@@ -1,7 +1,11 @@
 import { isCredentialDecryptError } from "@quin/shared";
-import type { ConnectionProfile } from "@quin/shared";
+import type { AppSettings, ConnectionProfile, RemoteTargetSnapshot } from "@quin/shared";
 import type { Dispatch, SetStateAction } from "react";
-import type { IPlatformService, RemoteWorkspaceSessionEntry } from "@quin/shared";
+import type {
+  IPlatformService,
+  RemoteWorkspaceBindScope,
+  RemoteWorkspaceSessionEntry,
+} from "@quin/shared";
 import { stripRemoteTargetSecrets } from "@quin/shared";
 import type { IServiceAccessor } from "@quin/services";
 import { toast } from "@/components/ui/toast.js";
@@ -24,13 +28,15 @@ export type BindRemoteWorkspaceSessionContextFn = (params: {
   sessionId: string;
   workspacePath: string;
   workspaceIdentity: string;
-}) => Promise<void>;
+}) => Promise<RemoteWorkspaceBindScope | undefined>;
 
 type ManualReconnectRemoteWorkspaceParams = {
   sessionEntry: RemoteWorkspaceSessionEntry;
   activateTabByPath: (workspacePath: string, options?: { workspaceIdentity?: string }) => boolean;
   setReconnectingRemoteWorkspaceKeys: Dispatch<SetStateAction<string[]>>;
   loadCredential: IServiceAccessor["credentialService"]["load"];
+  /** 读取 Source Directory 配置：重连要按最新连接档案重取地址与凭据。 */
+  getSettings?: IServiceAccessor["settingService"]["get"];
   connectRemoteWorkspaceTarget: (
     target: Parameters<IPlatformService["connectRemote"]>[0],
     requestId?: string,
@@ -84,11 +90,51 @@ export interface ReconnectRemoteWorkspaceOptions {
   onSshHostReady?: (credentials: SshReconnectCredentials) => void;
 }
 
+/**
+ * 重连目标一律从最新连接档案重取地址与凭据引用。
+ * 修复原因：重连只取 Profile 的新凭据、却继续用 session 里保存的旧地址，用户编辑线路后
+ * 会连回旧端口并被 Host 注册成第二条 Profile；目标与凭据必须来自同一份配置。
+ * 没有档案或档案不是 SSH 时保持历史快照，保留旧版本的直连语义。
+ */
+export function resolveSshReconnectSnapshot(params: {
+  sessionEntry: RemoteWorkspaceSessionEntry;
+  settings?: Pick<AppSettings, "connectionProfiles" | "sourceServerWorkspaceHistory">;
+}): RemoteTargetSnapshot {
+  const previous = params.sessionEntry.target;
+  if (previous.kind !== "ssh") return previous;
+  const history = params.settings?.sourceServerWorkspaceHistory?.find(
+    (entry) =>
+      entry.workspacePath === params.sessionEntry.workspacePath &&
+      entry.workspaceIdentity === params.sessionEntry.workspaceIdentity,
+  );
+  if (!history) return previous;
+  const profile = params.settings?.connectionProfiles?.find(
+    (candidate) => candidate.profileId === history.profileId && candidate.target.kind === "ssh",
+  );
+  if (!profile || profile.target.kind !== "ssh") return previous;
+  const target = profile.target;
+  // 旧历史可能只有 session 凭据引用；仅相同认证配置且 Profile 没有新引用时兼容。
+  // 更换私钥后不能把旧密码/口令带给新密钥，也不能把旧口令引用误判成仍需凭据。
+  if (
+    !target.passwordCredentialKey &&
+    !target.privateKeyPassphraseCredentialKey &&
+    target.privateKeyPath === previous.privateKeyPath
+  ) {
+    return {
+      ...target,
+      passwordCredentialKey: previous.passwordCredentialKey,
+      privateKeyPassphraseCredentialKey: previous.privateKeyPassphraseCredentialKey,
+    };
+  }
+  return target;
+}
+
 export async function reconnectRemoteWorkspaceHistoryEntry({
   sessionEntry,
   activateTabByPath,
   setReconnectingRemoteWorkspaceKeys,
   loadCredential,
+  getSettings,
   connectRemoteWorkspaceTarget,
   resolveRemoteWorkspaceCanonicalPath,
   disposeRemoteWorkspaceSession,
@@ -123,21 +169,27 @@ export async function reconnectRemoteWorkspaceHistoryEntry({
   let resolvedWorkspacePath = sessionEntry.workspacePath;
   let resolvedWorkspaceIdentity = fallbackWorkspaceIdentity;
   try {
+    const settings = getSettings ? await getSettings() : undefined;
+    // 目标快照与凭据必须来自同一份配置：先按最新连接档案解析地址，再读它的凭据引用。
+    const targetSnapshot = resolveSshReconnectSnapshot({ sessionEntry, settings });
     const sshCredentials = options?.sshCredentialsOverride ?? {
       password:
-        sessionEntry.target.kind === "ssh" && sessionEntry.target.passwordCredentialKey
-          ? await loadCredential(sessionEntry.target.passwordCredentialKey)
+        targetSnapshot.kind === "ssh" && targetSnapshot.passwordCredentialKey
+          ? await loadUsableProfileCredential(loadCredential, targetSnapshot.passwordCredentialKey)
           : null,
       privateKeyPassphrase:
-        sessionEntry.target.kind === "ssh" && sessionEntry.target.privateKeyPassphraseCredentialKey
-          ? await loadCredential(sessionEntry.target.privateKeyPassphraseCredentialKey)
+        targetSnapshot.kind === "ssh" && targetSnapshot.privateKeyPassphraseCredentialKey
+          ? await loadUsableProfileCredential(
+              loadCredential,
+              targetSnapshot.privateKeyPassphraseCredentialKey,
+            )
           : null,
     };
     const token =
       sessionEntry.target.kind === "server" && sessionEntry.target.tokenCredentialKey
         ? await loadCredential(sessionEntry.target.tokenCredentialKey)
         : null;
-    reconnectTarget = createRemoteTargetFromSnapshot(sessionEntry.target, {
+    reconnectTarget = createRemoteTargetFromSnapshot(targetSnapshot, {
       ...sshCredentials,
       token,
     });
@@ -160,26 +212,24 @@ export async function reconnectRemoteWorkspaceHistoryEntry({
       reconnectTarget,
     );
 
-    if (
-      resolvedWorkspacePath !== sessionEntry.workspacePath ||
-      resolvedWorkspaceIdentity !== fallbackWorkspaceIdentity
-    ) {
-      // connect 只携带历史记录里的 path/identity，main 的 logical session descriptor 也停在这组值上；
-      // realpath 归一化后若结果不同，tab 会用新值而 descriptor 仍是旧值，
-      // 手机远控桥接按 tab 的 path/identity 比对 descriptor 时就会被 REMOTE_WORKSPACE_IDENTITY_MISMATCH 拒绝。
-      // 绑定失败说明 session 与 tab 无法对齐：回收 session 并走失败落库，不留下半连接 workspace。
-      // 这次 await 必须放在下方保留校验之前：校验与 upsertWorkspaceTab 之间不能再有异步间隙，
-      // 否则用户在 bind 等待 ready ACK 期间移除 tab，校验结果已过期，workspace 会被重新加回来。
-      try {
-        await bindRemoteWorkspaceSessionContext({
-          sessionId,
-          workspacePath: resolvedWorkspacePath,
-          workspaceIdentity: resolvedWorkspaceIdentity,
-        });
-      } catch (error) {
-        await disposeRemoteWorkspaceSession(sessionId);
-        throw error;
-      }
+    // 必须总是 bind 并消费 Host 回执的权威作用域：
+    // ① 手机远控桥接按 tab 的 path/identity 三元比对 main descriptor，缺 bind 或 bind 落后于
+    //    tab 回填会被 REMOTE_WORKSPACE_IDENTITY_MISMATCH 拒绝；
+    // ② Source 直连会把 identity 归一成 `remote:server:*`。若这里继续用 transport target 本地重算的
+    //    legacy 值落 tab，就与已被 Directory 投影成 stable 的 tab 匹配不上，重连会新建第二个 tab。
+    // 这次 await 必须放在下方保留校验之前：校验与 upsertWorkspaceTab 之间不能再有异步间隙，
+    // 否则用户在 bind 等待 ready ACK 期间移除 tab，校验结果已过期，workspace 会被重新加回来。
+    try {
+      const boundScope = await bindRemoteWorkspaceSessionContext({
+        sessionId,
+        workspacePath: resolvedWorkspacePath,
+        workspaceIdentity: resolvedWorkspaceIdentity,
+      });
+      if (boundScope?.workspacePath) resolvedWorkspacePath = boundScope.workspacePath;
+      if (boundScope?.workspaceIdentity) resolvedWorkspaceIdentity = boundScope.workspaceIdentity;
+    } catch (error) {
+      await disposeRemoteWorkspaceSession(sessionId);
+      throw error;
     }
 
     // 手动重连过程中，用户可能先点重连再立即把该远端 tab 移除。

@@ -10,6 +10,7 @@ import {
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { UpdateStatusButton } from "@/UpdateStatusButton.js";
 import { DesktopTopOverlayActionButton } from "@/DesktopTopOverlayActionButton.js";
+import { QuinStartupLogoBadge } from "@/root/RootStartupLoading.js";
 import {
   createWindowsCaptionControlsStyle,
   WINDOWS_CAPTION_CONTROLS_RIGHT_INSET_VAR,
@@ -35,7 +36,7 @@ interface DesktopTopOverlayProps {
   canGoBack: boolean;
   canGoForward: boolean;
   showNewTaskButton?: boolean;
-  /** 保留以兼容既有调用方；Windows/Linux 左上角已改为直接的侧栏切换图标，不再使用该地址。 */
+  /** 保留以兼容既有调用方；左上角品牌标直接复用应用图标，不再使用该地址。 */
   appLogoUrl: string;
   platform: IPlatformService;
   onToggleSidebar: () => void;
@@ -136,10 +137,19 @@ export function DesktopTopOverlay({
               title={toggleSidebarTitle}
               shortcut={toggleSidebarShortcutLabel}
               ariaLabel={toggleSidebarTitle}
-              buttonClassName="rounded-lg"
+              testId="desktop-top-logo-sidebar-toggle"
+              buttonClassName="group relative overflow-hidden rounded-lg"
               onClick={onToggleSidebar}
             >
-              <SidebarToggleIcon className="size-4" />
+              {/* 与上游一致：Windows/Linux 左上角是品牌标，悬停/聚焦时换成收起展开图标。 */}
+              <span
+                aria-hidden="true"
+                data-desktop-logo-visual
+                className="flex size-5 items-center justify-center transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+              >
+                <QuinStartupLogoBadge animated={false} className="size-5" />
+              </span>
+              <SidebarToggleIcon className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
             </DesktopTopOverlayActionButton>
           )}
 

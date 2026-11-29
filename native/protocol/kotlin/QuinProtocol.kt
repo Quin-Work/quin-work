@@ -47,7 +47,19 @@ data class HostCapabilities(
     val independentPlanState: Boolean? = null,
     @SerialName("workflowRunDeltas")
     val workflowRunDeltas: Boolean? = null,
+    @SerialName("historyFirst")
+    val historyFirst: Boolean? = null,
+    @SerialName("inputPrediction")
+    val inputPrediction: Boolean? = null,
+    @SerialName("residentRowsRange")
+    val residentRowsRange: Boolean? = null,
 )
+
+@Serializable
+enum class AttachmentRefSourceKind {
+    @SerialName("clipboard-text") CLIPBOARD_TEXT,
+    @SerialName("topic-history") TOPIC_HISTORY,
+}
 
 @Serializable
 data class AttachmentRef(
@@ -59,6 +71,10 @@ data class AttachmentRef(
     val mime: String,
     @SerialName("bytes")
     val bytes: Double,
+    @SerialName("sourceKind")
+    val sourceKind: AttachmentRefSourceKind? = null,
+    @SerialName("messageCount")
+    val messageCount: Int? = null,
     @SerialName("previewRef")
     val previewRef: String? = null,
 )

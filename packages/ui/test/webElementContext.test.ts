@@ -51,6 +51,9 @@ function webElementAttachment(
     pageTitle: "",
     tagName: "SPAN",
     capturedAt: 1_700_000_000_000,
+    // 编号由「加入对话」处分配（取当前最大值 + 1），提示词与截图文件名共用；
+    // 单元素用例默认 1，多元素用例在 overrides 里显式递增。
+    ordinal: 1,
     ...overrides,
   };
 }
@@ -325,7 +328,7 @@ test("构建：只有字体家族时输出单段 Font 行，其余样式字段�
 test("构建：多个元素按出现顺序编号，条目之间以空行分隔", () => {
   const prompt = buildPromptWithWebElementContexts("", [
     webElementAttachment({ tagName: "DIV" }),
-    webElementAttachment({ id: "ctx-2", tagName: "A" }),
+    webElementAttachment({ id: "ctx-2", tagName: "A", ordinal: 2 }),
   ]);
 
   assert.equal(

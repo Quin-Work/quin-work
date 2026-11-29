@@ -62,8 +62,15 @@ export const appSettingsOccupationEnum = appSettingsOccupationSchema;
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 
-export const localeSchema = z.enum(["zh-CN", "en-US"]);
-export const localePreferenceSchema = z.enum(["system", "zh-CN", "en-US"]);
+export const localeSchema = z.enum(["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR"]);
+export const localePreferenceSchema = z.enum([
+  "system",
+  "zh-CN",
+  "en-US",
+  "ja-JP",
+  "ru-RU",
+  "ko-KR",
+]);
 const quinInteractionBehaviorSchema = z.enum(["queue", "guide"]);
 // launch.md「The user's choice」：读文件时未知取值（降级后读到新版本写的值）按「跟随」处理，
 // 不能让一个偏好字段把整份设置读坏。
@@ -664,6 +671,7 @@ const appSettingsObjectSchema = z.object({
    */
   sandbox: sandboxSettingsSchema.optional(),
   embeddedBrowserAllowInsecureCertificates: z.boolean().default(false),
+  fileTreeHtmlClickOpensBrowser: z.boolean().default(false),
   embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.default(
     DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   ),
@@ -680,8 +688,9 @@ const appSettingsObjectSchema = z.object({
   desktopPetScale: desktopPetScaleSchema,
   // 允许宠物四处走动；缺省开启，关闭后宠物只停在当前位置。
   desktopPetWalkEnabled: z.boolean().default(true),
-  // 项目侧栏默认关闭：组织态数据面尚未接通，先保证现有侧栏行为不变。
-  projectSidebarEnabled: z.boolean().default(false),
+  // 项目侧栏（左侧任务列表本体）默认开启：与上游一致，任务列表就是项目侧栏；
+  // 显式关闭时回退旧的 WorkspaceSidebar 任务区（应急开关）。
+  projectSidebarEnabled: z.boolean().default(true),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().default(true),
   // default(false)：新装与存量用户首次启动都视为未归位，由 main 进程按平台决定是否迁移。
   closeToTrayLinuxMigrationInitialized: z.boolean().default(false),
@@ -694,13 +703,12 @@ const appSettingsObjectSchema = z.object({
   messageStreamShowReasoning: z.boolean().default(true),
   messageStreamShowReasoningMigrationInitialized: z.boolean().default(true),
   messageStreamShowTodos: z.boolean().default(false),
-  toolGroupingExploreEnabled: z.boolean().default(true),
-  toolGroupingTerminalEnabled: z.boolean().default(true),
-  toolGroupingChangesEnabled: z.boolean().default(false),
   quinInteractionBehavior: quinInteractionBehaviorSchema.default("queue"),
   askUserQuestionAutoResolutionEnabled: z.boolean().default(true),
   modelIoPersistEnabled: z.boolean().default(false),
   modelIoFullRetentionEnabled: z.boolean().default(false),
+  // 插件自动推荐默认关闭：打开后本轮输入才开放插件发现工具面。
+  pluginAutoRecommendationEnabled: z.boolean().default(false),
   dynamicWorkflowMode: dynamicWorkflowModeSettingSchema,
   offPeakTasksEnabled: z.boolean().default(false),
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.default([
@@ -818,6 +826,7 @@ export const appSettingsPatchSchema = z.object({
   /** 沙箱档位（FR-6.5）：只收紧不放松，随下一次 agent 启动生效。 */
   sandbox: sandboxSettingsSchema.optional(),
   embeddedBrowserAllowInsecureCertificates: z.boolean().optional(),
+  fileTreeHtmlClickOpensBrowser: z.boolean().optional(),
   embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.optional(),
   computerUseComposerEntryHidden: z.boolean().optional(),
   taskAutoArchiveEnabled: z.boolean().optional(),
@@ -838,13 +847,11 @@ export const appSettingsPatchSchema = z.object({
   messageStreamShowReasoning: z.boolean().optional(),
   messageStreamShowReasoningMigrationInitialized: z.boolean().optional(),
   messageStreamShowTodos: z.boolean().optional(),
-  toolGroupingExploreEnabled: z.boolean().optional(),
-  toolGroupingTerminalEnabled: z.boolean().optional(),
-  toolGroupingChangesEnabled: z.boolean().optional(),
   quinInteractionBehavior: quinInteractionBehaviorSchema.optional(),
   askUserQuestionAutoResolutionEnabled: z.boolean().optional(),
   modelIoPersistEnabled: z.boolean().optional(),
   modelIoFullRetentionEnabled: z.boolean().optional(),
+  pluginAutoRecommendationEnabled: z.boolean().optional(),
   // 空串是「删除选择、回到跟随」的哨兵：RPC 会吞掉 undefined，normalizeSettingsPatch 把它归一成删除。
   dynamicWorkflowMode: z.union([z.enum(DYNAMIC_WORKFLOW_MODES), z.literal("")]).optional(),
   offPeakTasksEnabled: z.boolean().optional(),

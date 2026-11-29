@@ -51,6 +51,8 @@ const mocks = vi.hoisted(() => ({
         onLiveDeltas: vi.fn(() => () => {}),
         refreshPlans: vi.fn(async () => {}),
         settleCommand: vi.fn(),
+        // 编辑提交在 ACK 后等待显示交接；替身直接 resolve，聚焦清退 timer 逻辑本身。
+        waitForEditPresentation: vi.fn(async () => {}),
       },
       release: vi.fn(),
     })),

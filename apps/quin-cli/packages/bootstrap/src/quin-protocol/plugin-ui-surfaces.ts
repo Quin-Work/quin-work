@@ -37,7 +37,7 @@ export async function listPluginUiSurfaces(
   rawParams: unknown,
 ): Promise<QuinPluginsListUiSurfacesResult> {
   const params = parseParams(quinPluginsListUiSurfacesParamsSchema, rawParams);
-  const outcome = resolveQuinPlugins({
+  const outcome = await resolveQuinPlugins({
     logger: context.logger,
     workingDirectory: params.workspace.workspacePath,
   });

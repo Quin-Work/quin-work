@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- 四类阻塞交互（permission / userInput / workspaceHookReview / pluginInstall）共用一个「选首个可渲染交互」的裁决点：拆成多文件会让「谁该弹」的分支散落，遮蔽对方卡片。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { QuinElicitationRequest, QuinPermissionOption, QuinProvider } from "@quin/shared";
 import type { ConversationSnapshot } from "@quin/shared/quin-protocol-v4";
@@ -25,6 +26,7 @@ import {
   pendingUserInputToViewModel,
 } from "@/v4/pendingInteractionAdapter.js";
 import { V4UserInputDialog } from "@/v4/V4UserInputDialog.js";
+import { PluginInstallCard } from "@/v4/PluginInstallCard.js";
 import { useV4Conversation } from "@/v4/V4ConversationContext.js";
 
 export interface V4InteractionDialogsProps {
@@ -123,7 +125,9 @@ export function V4InteractionDialogs({
   const pending =
     currentSnapshot?.pendingInteractions.find(
       (interaction) =>
-        interaction.payload.kind === "permission" || interaction.payload.kind === "userInput",
+        interaction.payload.kind === "permission" ||
+        interaction.payload.kind === "userInput" ||
+        interaction.payload.kind === "pluginInstall",
     ) ?? null;
   const workspaceHookReview = currentSnapshot?.pendingInteractions.find(
     (interaction) => interaction.payload.kind === "workspaceHookReview",
@@ -324,6 +328,17 @@ export function V4InteractionDialogs({
     return null;
   }
 
+  // 安装审批卡片：只发 install/skip 两种 choice，取消由宿主 abort 收口。
+  if (pending.payload.kind === "pluginInstall") {
+    return (
+      <PluginInstallCard
+        key={pending.interactionId}
+        request={pending.payload}
+        onRespond={(optionId) => resolveInteraction(pending.interactionId, { optionId })}
+      />
+    );
+  }
+
   if (pending.payload.kind === "permission") {
     const request = pendingPermissionToLegacyRequest(sessionId, {
       ...pending,
@@ -334,6 +349,8 @@ export function V4InteractionDialogs({
       <PermissionDialog
         key={pending.interactionId}
         request={request}
+        permissionMode={currentSnapshot?.config?.mode}
+        modeSwitch={pending.payload.modeSwitch}
         workspacePath={workspacePath}
         {...(workspaceIdentity === undefined ? {} : { workspaceIdentity })}
         {...(remoteSessionId === undefined ? {} : { remoteSessionId })}

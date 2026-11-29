@@ -4,6 +4,7 @@ import {
   createCoreError,
   createRootTraceContext,
   getCurrentTraceContext,
+  toolSearchNameForMode,
   traceContextToLogContext,
   type SessionEvent,
 } from "@quin/contracts";
@@ -217,7 +218,7 @@ async function executeToolCallImpl(
         result.modelContent =
           (result.modelContent ?? initialInputValidation.message) +
           UNDISCOVERED_TOOL_SCHEMA_EXPLANATION +
-          `Load the tool first: call ToolSearch with query "select:${canonicalToolCall.name}", then retry this call. ` +
+          `Load the tool first: call ${toolSearchNameForMode(search.mode)} with query "select:${canonicalToolCall.name}", then retry this call. ` +
           `For reference, this tool's input schema is: ${JSON.stringify(entry.inputSchema)}` +
           (search.mode === "local"
             ? `\nCall DeferredToolCall with {name: "${canonicalToolCall.name}", input: {...}}.`
@@ -445,10 +446,14 @@ async function executeToolCallImpl(
         coordinatorResponsePort: deps.coordinatorResponsePort,
         workflowSubmitPort: deps.workflowSubmitPort,
         workflowEscalatePort: deps.workflowEscalatePort,
+        webSearchBudget: deps.webSearchBudget,
         artifactStore: deps.artifactStore,
+        sessionControl: deps.sessionControl,
         automationPort: deps.automationPort,
         offPeakPort: deps.offPeakPort,
         topicResourcePort: deps.topicResourcePort,
+        // 端口存在只表示客户端装得下插件市场；本轮没有该能力位时不下发，handler 因此 fail-closed。
+        pluginDiscoveryPort: options?.pluginDiscoveryUi ? deps.pluginDiscoveryPort : undefined,
         sessionStore: deps.sessionStore,
         sessionModePort: deps.sessionModePort,
         workflowPort: deps.workflowPort,
@@ -458,7 +463,13 @@ async function executeToolCallImpl(
         runtimeTaskRegistry: deps.runtimeTaskRegistry,
         readFileState: deps.readFileState,
         recordReadFileStateMetadata: (metadata) => {
-          readFileStateMetadata = metadata;
+          // 修复原因：part 在工具开始前按声明顺序落盘、完成时原地更新；工具结果返回的先后也不等于
+          // 写入先后（handler 写入之后还有序列化、hook、结果事件等异步步骤）。冷恢复按这两种顺序重放
+          // 快照，并行工具会选错视图。工具写 live 状态后同步调用这里，此刻取号就是 live 的写入顺序。
+          readFileStateMetadata = {
+            ...metadata,
+            snapshotIndex: deps.nextReadFileStateSnapshotIndex(),
+          };
         },
         recordSkillTelemetryMetadata: (metadata) => {
           skillTelemetryMetadata = metadata;

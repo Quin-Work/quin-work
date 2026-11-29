@@ -85,6 +85,8 @@ describe("desktopHostProcess CUA operation state routing", () => {
         broadcastHub: { register: vi.fn(), unregister: vi.fn() } as never,
         windowHostProcessMap: new Map(),
         hostRunningTaskCountMap: new Map(),
+        // spawnHostProcess 在 exit 收尾时无条件清理退出阻塞表，fixture 必须提供。
+        hostQuitBlockersMap: new Map(),
         onAgentProcessException,
       },
     );
@@ -136,6 +138,8 @@ describe("desktopHostProcess CUA operation state routing", () => {
         broadcastHub: { register: vi.fn(), unregister: vi.fn() } as never,
         windowHostProcessMap: new Map(),
         hostRunningTaskCountMap: new Map(),
+        // spawnHostProcess 在 exit 收尾时无条件清理退出阻塞表，fixture 必须提供。
+        hostQuitBlockersMap: new Map(),
         onCuaOperationStateChanged,
         onCuaOperationStateSourceExited,
       },
@@ -162,6 +166,109 @@ describe("desktopHostProcess CUA operation state routing", () => {
     child.emit("exit", 0);
     expect(onCuaOperationStateSourceExited).toHaveBeenCalledOnce();
     expect(onCuaOperationStateSourceExited).toHaveBeenCalledWith(child);
+  });
+});
+
+describe("desktopHostProcess provider provisioning lane", () => {
+  function spawnWithLanes(
+    lanes:
+      | {
+          getStatus: ReturnType<typeof vi.fn>;
+          retry: ReturnType<typeof vi.fn>;
+        }
+      | undefined,
+  ) {
+    const child = new MockUtilityProcess();
+    electronMock.fork.mockReturnValue(child);
+    spawnHostProcess(
+      { id: 7, webContents: { id: 11, postMessage: vi.fn() } } as never,
+      "local-window",
+      { type: HostMessageTypes.InitLocal, workspacePath: "/repo" },
+      {
+        hostProcessLocalEnv: {},
+        logger: { info: vi.fn(), warn: vi.fn() },
+        broadcastHub: { register: vi.fn(), unregister: vi.fn() } as never,
+        windowHostProcessMap: new Map(),
+        hostRunningTaskCountMap: new Map(),
+        hostQuitBlockersMap: new Map(),
+        ...(lanes ? { providerProvisioningLanes: lanes } : {}),
+      },
+    );
+    const laneReplies = () =>
+      child.postMessage.mock.calls
+        .map((call) => call[0] as { type?: string; requestId?: string; status?: unknown })
+        .filter((message) => message.type === HostMessageTypes.ProviderProvisioningLaneResult);
+    return { child, laneReplies };
+  }
+
+  it("read 直接查询，wait 传 waitForIdle，retry 走重试通道", async () => {
+    const status = { lane: "present", running: false } as const;
+    const getStatus = vi.fn(async () => status);
+    const retry = vi.fn(async () => status);
+    const { child, laneReplies } = spawnWithLanes({ getStatus, retry });
+
+    child.emit("message", {
+      type: HostResponseTypes.ProviderProvisioningLaneRequest,
+      requestId: "lane-1",
+      sourceServerId: "server-1",
+      action: "read",
+    });
+    child.emit("message", {
+      type: HostResponseTypes.ProviderProvisioningLaneRequest,
+      requestId: "lane-2",
+      sourceServerId: "server-1",
+      action: "wait",
+    });
+    child.emit("message", {
+      type: HostResponseTypes.ProviderProvisioningLaneRequest,
+      requestId: "lane-3",
+      sourceServerId: "server-1",
+      action: "retry",
+    });
+    await vi.waitFor(() => expect(laneReplies()).toHaveLength(3));
+
+    expect(getStatus).toHaveBeenCalledWith("server-1", { waitForIdle: false });
+    expect(getStatus).toHaveBeenCalledWith("server-1", { waitForIdle: true });
+    expect(retry).toHaveBeenCalledWith("server-1");
+    expect(laneReplies()).toEqual([
+      { type: HostMessageTypes.ProviderProvisioningLaneResult, requestId: "lane-1", status },
+      { type: HostMessageTypes.ProviderProvisioningLaneResult, requestId: "lane-2", status },
+      { type: HostMessageTypes.ProviderProvisioningLaneResult, requestId: "lane-3", status },
+    ]);
+    child.emit("exit", 0);
+  });
+
+  it("没有协调器或查询抛错时也必有应答，Host 侧不会悬挂", async () => {
+    const withoutLanes = spawnWithLanes(undefined);
+    withoutLanes.child.emit("message", {
+      type: HostResponseTypes.ProviderProvisioningLaneRequest,
+      requestId: "lane-a",
+      sourceServerId: "server-1",
+      action: "read",
+    });
+    await vi.waitFor(() => expect(withoutLanes.laneReplies()).toEqual([
+      { type: HostMessageTypes.ProviderProvisioningLaneResult, requestId: "lane-a", status: { lane: "none" } },
+    ]));
+    withoutLanes.child.emit("exit", 0);
+
+    const failing = spawnWithLanes({
+      getStatus: vi.fn(async () => {
+        throw new Error("coordinator exploded");
+      }),
+      retry: vi.fn(async () => {
+        throw new Error("coordinator exploded");
+      }),
+    });
+    failing.child.emit("message", {
+      type: HostResponseTypes.ProviderProvisioningLaneRequest,
+      requestId: "lane-b",
+      sourceServerId: "server-1",
+      action: "retry",
+    });
+    await vi.waitFor(() => expect(failing.laneReplies()).toEqual([
+      { type: HostMessageTypes.ProviderProvisioningLaneResult, requestId: "lane-b", status: { lane: "none" } },
+    ]));
+    failing.child.emit("exit", 0);
   });
 });
 
@@ -207,6 +314,85 @@ describe("desktopHostProcess local media preview authorization", () => {
         path: "/real/video.mp4",
       });
     });
+  });
+});
+
+describe("desktopHostProcess credential cipher bridge", () => {
+  function spawnWithCipher(secret: string) {
+    vi.stubEnv("QUIN_CREDENTIAL_SECRET", secret);
+    const child = new MockUtilityProcess();
+    electronMock.fork.mockReturnValue(child);
+    const win = {
+      id: 7,
+      webContents: {
+        id: 11,
+        postMessage: vi.fn(),
+      },
+    };
+    spawnHostProcess(
+      win as never,
+      "local-window",
+      { type: HostMessageTypes.InitLocal, workspacePath: "/repo" },
+      {
+        hostProcessLocalEnv: {},
+        logger: { info: vi.fn(), warn: vi.fn() },
+        broadcastHub: { register: vi.fn(), unregister: vi.fn() } as never,
+        windowHostProcessMap: new Map(),
+        hostRunningTaskCountMap: new Map(),
+      },
+    );
+    return child;
+  }
+
+  it("Main 用自己的密钥回答 Host 的加解密请求，结果按 requestId 回包", async () => {
+    const child = spawnWithCipher("main-owner-secret");
+
+    child.emit("message", {
+      type: HostResponseTypes.CredentialCipherRequest,
+      requestId: "11111111-1111-4111-8111-111111111111",
+      operation: "encrypt",
+      value: "sk-from-host",
+    });
+
+    const reply = await vi.waitFor(() => {
+      const call = child.postMessage.mock.calls.find(
+        (candidate: unknown[]) =>
+          (candidate[0] as { type?: string } | undefined)?.type ===
+          HostMessageTypes.CredentialCipherResult,
+      );
+      expect(call).toBeDefined();
+      return call?.[0] as {
+        requestId: string;
+        result: { ok: boolean; value?: string };
+      };
+    });
+
+    expect(reply.requestId).toBe("11111111-1111-4111-8111-111111111111");
+    expect(reply.result.ok).toBe(true);
+    // 密文只可能是 Main 的密钥产出的 enc:v1；Host 侧不持有该密钥。
+    expect(reply.result.value).toMatch(/^enc:v1:/);
+    expect(reply.result.value).not.toContain("sk-from-host");
+  });
+
+  it("非法请求不回包（schema 不收的消息不能伪造出一个等待项）", async () => {
+    const child = spawnWithCipher("main-owner-secret");
+
+    child.emit("message", {
+      type: HostResponseTypes.CredentialCipherRequest,
+      requestId: "not-a-uuid",
+      operation: "decrypt",
+      value: "x",
+    });
+    // 让事件循环跑一轮，确认没有异步补发。
+    await Promise.resolve();
+
+    expect(
+      child.postMessage.mock.calls.filter(
+        (candidate: unknown[]) =>
+          (candidate[0] as { type?: string } | undefined)?.type ===
+          HostMessageTypes.CredentialCipherResult,
+      ),
+    ).toHaveLength(0);
   });
 });
 

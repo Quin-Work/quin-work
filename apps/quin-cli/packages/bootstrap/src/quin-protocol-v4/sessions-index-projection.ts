@@ -48,27 +48,41 @@ export function deriveSessionSummary(
     backgroundWorks: snapshot.backgroundWorks,
   });
   // workspaceHookReview 由 Hooks Settings 呈现，不降级成 permission/userInput 侧栏徽标。
+  // 插件安装审批也算「等用户输入」：它会挡住模型这一轮，侧栏必须能跳回去处理。
   const pending = snapshot.pendingInteractions.find(
-    (interaction) => interaction.kind === "permission" || interaction.kind === "userInput",
+    (interaction) =>
+      interaction.kind === "permission" ||
+      interaction.kind === "userInput" ||
+      interaction.kind === "pluginInstall",
   );
   const permissionCount = snapshot.pendingInteractions.filter(
     (interaction) => interaction.kind === "permission",
   ).length;
   const userInputCount = snapshot.pendingInteractions.filter(
-    (interaction) => interaction.kind === "userInput",
+    (interaction) => interaction.kind === "userInput" || interaction.kind === "pluginInstall",
   ).length;
   // 兼容恢复迁移或归约测试构造的裁剪快照：不能因新增轻量 toolName 投影，
   // 在旧 pending interaction 暂缺 payload 时阻断整个任务列表。
   const pendingPayload = pending?.payload;
+  // 安装卡片没有 toolName 字段；侧栏要显示「在等哪一类操作」，按发起它的工具名补上。
   const pendingToolName =
-    pendingPayload && "toolName" in pendingPayload ? pendingPayload.toolName : undefined;
+    pendingPayload?.kind === "pluginInstall"
+      ? "SuggestPluginInstall"
+      : pendingPayload && "toolName" in pendingPayload
+        ? pendingPayload.toolName
+        : undefined;
   const pendingInteraction =
     pending &&
     pendingPayload &&
-    (pendingPayload.kind === "permission" || pendingPayload.kind === "userInput")
+    (pendingPayload.kind === "permission" ||
+      pendingPayload.kind === "userInput" ||
+      pendingPayload.kind === "pluginInstall")
       ? {
           interactionId: pending.interactionId,
-          kind: pendingPayload.kind,
+          // 侧栏徽标的 kind 闭集只有 permission/userInput：安装卡按 userInput 呈现，
+          // 靠 toolName 区分具体是哪种确认。
+          kind:
+            pendingPayload.kind === "pluginInstall" ? ("userInput" as const) : pendingPayload.kind,
           ...(pendingToolName ? { toolName: pendingToolName } : {}),
           ...(pending.autoResolution ? { autoResolution: pending.autoResolution } : {}),
         }

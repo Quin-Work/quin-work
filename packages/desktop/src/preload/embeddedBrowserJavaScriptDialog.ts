@@ -1,11 +1,16 @@
 import { contextBridge, ipcRenderer } from "electron";
 import { PlatformChannels } from "@quin/shared";
+import { installEmbeddedBrowserDesignBridge } from "./embeddedBrowserDesignBridge.js";
 import { installEmbeddedBrowserWheelForwarding } from "./embeddedBrowserWheel.js";
 
 const BRIDGE_KEY = "__quinEmbeddedBrowserJavaScriptDialog__";
 
 if (typeof window !== "undefined") {
   installEmbeddedBrowserWheelForwarding(window, (channel, payload) => {
+    ipcRenderer.sendToHost(channel, payload);
+  });
+  // 设计运行时（浏览器设计模式）的页面事件与撤销快捷键：隔离世界只做来源/体积校验，逐字段校验在宿主侧。
+  installEmbeddedBrowserDesignBridge(window, (channel, payload) => {
     ipcRenderer.sendToHost(channel, payload);
   });
 }

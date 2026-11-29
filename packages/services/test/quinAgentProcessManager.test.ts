@@ -560,6 +560,91 @@ describe("resolveDefaultQuinAgentCommand", () => {
     }
   });
 
+  // 竞态回归：dispose 与重试编排共用同一次回收。第二个并发 dispose 必须挂到在飞
+  // flight 上，否则会重复编排回收并让同一 workspace 出现两棵进程树。
+  it("并发 dispose 同一 workspace 只编排一次进程树回收", async () => {
+    const workspacePath = mkdtempSync(join(tmpdir(), "quin-agent-manager-closing-barrier-"));
+    createdDirs.push(workspacePath);
+    const manager = new QuinAgentProcessManager({
+      commandResolver: () => ({
+        command: process.execPath,
+        args: [
+          "-e",
+          "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);",
+        ],
+        cwd: workspacePath,
+      }),
+    });
+
+    const client = await manager.getClient({ workspacePath });
+    const disposeAndWait = client.disposeAndWait.bind(client);
+    let cleanupCalls = 0;
+    const disposeAndWaitSpy = vi
+      .spyOn(client, "disposeAndWait")
+      .mockImplementation(async (options) => {
+        cleanupCalls += 1;
+        // 首次回收在飞期间让出事件循环，第二个 dispose 只能等待，不能另起一次回收。
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await disposeAndWait(options);
+      });
+
+    try {
+      await Promise.all([
+        manager.disposeWorkspace({ workspacePath }),
+        manager.disposeWorkspace({ workspacePath }),
+      ]);
+      expect(cleanupCalls).toBe(1);
+    } finally {
+      disposeAndWaitSpy.mockRestore();
+      manager.disposeAll();
+    }
+  });
+
+  // 重试回收预算：首次 cleanup 与它的重试必须落在同一个绝对 deadline 内，否则首次
+  // 吃满预算后重试再要一份完整窗口，app quit 总耗时会翻倍并越过 Host service phase。
+  it("首次回收与重试共用同一关闭预算", async () => {
+    const workspacePath = mkdtempSync(join(tmpdir(), "quin-agent-manager-retry-budget-"));
+    createdDirs.push(workspacePath);
+    const manager = new QuinAgentProcessManager({
+      commandResolver: () => ({
+        command: process.execPath,
+        args: [
+          "-e",
+          "process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); setInterval(() => {}, 1000);",
+        ],
+        cwd: workspacePath,
+      }),
+    });
+
+    const client = await manager.getClient({ workspacePath });
+    const disposeAndWait = client.disposeAndWait.bind(client);
+    const deadlines: Array<number | undefined> = [];
+    const disposeAndWaitSpy = vi
+      .spyOn(client, "disposeAndWait")
+      .mockImplementation(async (options) => {
+        deadlines.push(options?.deadlineAtMs);
+        if (deadlines.length === 1) {
+          throw new Error("runtime process tree cleanup incomplete; remaining pid=12345");
+        }
+        await disposeAndWait(options);
+      });
+
+    try {
+      await expect(manager.disposeWorkspace({ workspacePath })).resolves.toBeUndefined();
+      expect(deadlines).toHaveLength(2);
+      if (process.platform === "win32") {
+        expect(typeof deadlines[0]).toBe("number");
+        expect(deadlines[1]).toBe(deadlines[0]);
+      } else {
+        expect(deadlines[0]).toBeUndefined();
+        expect(deadlines[1]).toBeUndefined();
+      }
+    } finally {
+      disposeAndWaitSpy.mockRestore();
+      manager.disposeAll();
+    }
+  });
+
   it("重启单个 workspace 后 runtime identity 会变化", async () => {
     const workspacePath = mkdtempSync(join(tmpdir(), "quin-agent-manager-runtime-"));
     createdDirs.push(workspacePath);

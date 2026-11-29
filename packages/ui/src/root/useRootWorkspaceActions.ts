@@ -297,6 +297,10 @@ export function useRootWorkspaceActions({
             initialPromptMention,
           );
       }
+      // 单机路径到这里草稿与导航都已落定；远端项目入口（企业版）复用同一契约。
+      // 注意：上方「无活动 workspace / 只读 / expectedWorkspaceKey 不匹配」三个提前 return
+      // 分支不回调 onComplete，接入远端入口时需在那三处补 onError。
+      if (typeof request === "object") request.onComplete?.();
     },
     [addTab, composerClientNamespace, intl, tabStoreApi, workbenchGroupClientMode],
   );

@@ -2164,6 +2164,7 @@ describe("AiSdkModelAdapter", () => {
       });
 
       expect(result.text).toBe("done");
+      expect(result.signedReasoningReset).toBe(true);
       expect(captured).toHaveLength(2);
       expectSignatureReplayRequest(captured[0]!.messages, true);
       expectSignatureReplayRequest(captured[1]!.messages, false);
@@ -2286,6 +2287,7 @@ describe("AiSdkModelAdapter", () => {
     });
 
     expect(result.text).toBe("done");
+    expect(result.signedReasoningReset).toBe(true);
     expect(captured).toHaveLength(3);
     testCase.signedAttempts.forEach((includeSigned, index) =>
       expectSignatureReplayRequest(captured[index]!.messages, includeSigned),
@@ -2297,6 +2299,46 @@ describe("AiSdkModelAdapter", () => {
     expect(startedEvents.map((event) => event.attempt)).toEqual([1, 2, 3]);
     expect(new Set(startedEvents.map((event) => event.requestId)).size).toBe(3);
     expect(messages).toEqual(snapshot);
+  });
+
+  it("does not report a repair marker when no signature repair ran", async () => {
+    let calls = 0;
+    const runtime: AiSdkModelRuntime = {
+      async generateText() {
+        calls += 1;
+        if (calls === 1) {
+          throw apiError("provider temporarily unavailable", {
+            isRetryable: true,
+            responseHeaders: { "retry-after": "0" },
+            statusCode: 500,
+          });
+        }
+        return {
+          text: "done",
+          finishReason: "stop",
+          usage: usage(1, 1),
+          totalUsage: usage(1, 1),
+        } as never;
+      },
+      streamText() {
+        throw new Error("not used");
+      },
+    };
+    const adapter = new AiSdkModelAdapter({
+      registry: providerRegistry("anthropic"),
+      retry: { baseDelayMs: 0, jitter: false, maxAttempts: 2, maxDelayMs: 0 },
+      runtime,
+    });
+
+    const result = await executeAdapterGenerateText(adapter, {
+      providerId: "deepseek" as never,
+      modelId: "model-a" as never,
+      messages: signatureReplayMessages(),
+    });
+
+    expect(result.text).toBe("done");
+    expect(calls).toBe(2);
+    expect(result).not.toHaveProperty("signedReasoningReset");
   });
 
   it("stops generate signature repair after one rejected repaired attempt", async () => {
@@ -3709,6 +3751,9 @@ describe("AiSdkModelAdapter", () => {
       expect(statusEvents[3]).toMatchObject({ attempt: 2, maxAttempts: 2 });
       expect(statusEvents[3]!.requestId).not.toBe(statusEvents[0]!.requestId);
       expect(streamEvents.some((event) => event.type === "text_delta")).toBe(true);
+      expect(streamEvents.filter((event) => event.type === "finish")).toEqual([
+        expect.objectContaining({ signedReasoningReset: true }),
+      ]);
 
       const [fileName] = await readdir(debugDir);
       const records = (await readFile(join(debugDir, fileName!), "utf8"))
@@ -3803,6 +3848,9 @@ describe("AiSdkModelAdapter", () => {
     }
 
     expect(streamEvents.some((event) => event.type === "text_delta")).toBe(true);
+    expect(streamEvents.find((event) => event.type === "finish")).toMatchObject({
+      signedReasoningReset: true,
+    });
     expect(captured).toHaveLength(3);
     testCase.signedAttempts.forEach((includeSigned, index) =>
       expectSignatureReplayRequest(captured[index]!.messages, includeSigned),

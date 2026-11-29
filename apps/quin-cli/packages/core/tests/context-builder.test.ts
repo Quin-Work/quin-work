@@ -15,6 +15,7 @@ import {
 import { readToolEntry } from "../src/tool/handlers/read.js";
 import { createToolRegistry } from "../src/tool/registry.js";
 import type { ContextBuildResult, ContextMetaUserAttachmentSource } from "../src/context/types.js";
+import { TOTAL_TOKENS_SYSTEM_LINE } from "../src/context/total-tokens.js";
 
 // 品牌口径说明（品牌迁移轮次 2）：本文件的系统提示词断言统一跟随实现（Agent 自称 "Quin"，
 // 见 src/context/sections/cli-prefix.ts 的 "You are Quin, an interactive coding agent" 与
@@ -176,7 +177,9 @@ describe("ContextBuilder meta user context", () => {
     expect(contextManagement?.content).toBe(
       `${DEFAULT_CONTEXT_MANAGEMENT_PROMPT}\n\n${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}\n\n${AUTONOMY_APPENDIX_PROMPT}`,
     );
-    expect(dynamicSystem.endsWith(AUTONOMY_APPENDIX_PROMPT)).toBe(true);
+    // 预算行是 Context Management 之后的最后一段，因此动态 system 以它收尾。
+    expect(dynamicSystem.endsWith(TOTAL_TOKENS_SYSTEM_LINE)).toBe(true);
+    expect(dynamicSystem).toContain(AUTONOMY_APPENDIX_PROMPT);
     expect(dynamicSystem.split(ADDITIONAL_ACT_DONT_REDERIVE_PROMPT)).toHaveLength(2);
     expect(dynamicSystem.split(AUTONOMY_APPENDIX_PROMPT)).toHaveLength(2);
   });

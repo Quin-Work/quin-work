@@ -54,6 +54,8 @@ import type {
   EmbeddedBrowserSitePermissionResetRequest,
   EmbeddedBrowserSitePermissionsSnapshot,
   EditorInfo,
+  CaptureBrowserGuestPageRequest,
+  CaptureBrowserGuestPageResult,
   CreateTempTextAttachmentRequest,
   CreateTempTextAttachmentResult,
   MaterializeWorkflowArtifactFileRequest,
@@ -219,8 +221,16 @@ export const ServiceChannels = {
   RemoteProjects: "remote-projects",
   /** 项目服务：本 Host 权威项目树与项目目录管理。 */
   Project: "project",
+  /** 受管 worktree 任务管理（列表、删除、起点、fork 到新 worktree），仅本地桌面 Host。 */
+  ManagedWorktrees: "managed-worktrees",
   /** 会话分组：跨项目任务分组成员与顺序。 */
   TaskGroups: "task-groups",
+  /** 桌面 Host 的扩展门面（docs/plugins/extension-host.md）：贡献表、扩展进程状态、命令、重新加载（仅本机注册） */
+  Extensions: "extensions",
+  /** 桌面 Host 的扩展视图门面（docs/plugins/extension-host.md §8）：视图实例、页面请求与通知、views.open（仅本机注册） */
+  ExtensionViews: "extension-views",
+  /** 桌面 Host 的扩展授权门面（docs/plugins/extension-host.md §17.7）：授予、撤销、授权状态、启用确认、最近操作（仅本机注册） */
+  ExtensionGrants: "extension-grants",
 } as const;
 
 export type ServiceChannelName = (typeof ServiceChannels)[keyof typeof ServiceChannels];
@@ -559,6 +569,7 @@ export const PlatformChannels = {
   GetApplicationIcon: "quin:get-application-icon",
   /** Renderer → Main：用指定编辑器打开路径 */
   OpenInEditor: "quin:open-in-editor",
+  CaptureBrowserGuestPage: "quin:capture-browser-guest-page",
   /** Renderer → Main：执行桌面窗口级命令 */
   ExecuteDesktopCommand: "quin:execute-desktop-command",
   /** Renderer → Main：同步应用菜单语言，用于重建原生菜单 */
@@ -592,6 +603,22 @@ export { DesktopPetChannels } from "./desktop-pet.js";
 export const EmbeddedBrowserWebviewChannels = {
   /** Guest 无法继续消费某方向的滚动时，把二维 delta 转交自由尺寸画布。 */
   WheelBoundary: "quin:embedded-browser-wheel-boundary",
+  /**
+   * 设计运行时的页面事件（docs/browser-use/2026-11-03-browser-design-mode-spec.md）：页面主世界
+   * window.postMessage 带命名空间的信封，preload 校验后把 events 数组转给宿主。
+   */
+  DesignEvents: "quin:embedded-browser-design-events",
+  /**
+   * 页面上按下 Cmd/Ctrl + Z（Shift 为重做），且按键当下的目标不是可编辑元素：preload 隔离世界只认 isTrusted 的按键，
+   * 页面脚本发不出这条，设计工具据此撤销 / 重做源码写回。
+   */
+  DesignUndoShortcut: "quin:embedded-browser-design-undo-shortcut",
+} as const;
+
+/** 设计运行时 postMessage 信封：`{ [messageKey]: 1, events: unknown[] }`；events 序列化后超过上限（UTF-8 字节）的消息 preload 直接丢弃。 */
+export const EMBEDDED_BROWSER_DESIGN_BRIDGE = {
+  messageKey: "__quinDesign",
+  maxMessageBytes: 256 * 1024,
 } as const;
 
 export interface EmbeddedBrowserWheelBoundaryPayload {
@@ -684,8 +711,15 @@ export const HostMessageTypes = {
   CancelRemoteWorkspaceConnect: "cancel-remote-workspace-connect",
   /** main → window Host：为 logical session 绑定 canonical workspace 身份 */
   BindRemoteWorkspaceContext: "bind-remote-workspace-context",
+  /** main → window Host：取消一次尚未完成的 workspace 绑定 */
+  CancelRemoteWorkspaceBind: "cancel-remote-workspace-bind",
   /** main → window Host：释放一个远程 logical session */
   DisposeRemoteWorkspaceSession: "dispose-remote-workspace-session",
+  /**
+   * main → window Host：按项目/任务意图准备 workspace 目录与远端 scope。
+   * Renderer 与手机只提交意图，目录分配与 admission 由窗口 Host 完成。
+   */
+  PrepareProjectWorkspace: "prepare-project-workspace",
   /** main → host：复用现有服务，对新的 RPC MessagePort 暴露服务 */
   AttachServicePort: "attach-service-port",
   /** main → host：精确释放一个 RPC MessagePort attachment */
@@ -724,6 +758,8 @@ export const HostMessageTypes = {
   BrowserExecuteResult: "browser-execute-result",
   /** main → host：本地视频 canonical path 授权结果 */
   LocalMediaPreviewPathAuthorizeResult: "local-media-preview-path-authorize-result",
+  /** main → host：凭据加解密结果（按 requestId 关联到 Host 侧桥上的一次等待） */
+  CredentialCipherResult: "credential-cipher-result",
   /** main → host：插件 UI 沙箱登记结果（PluginSandboxRegisterResultPayload） */
   PluginSandboxRegisterResult: "plugin-sandbox-register-result",
   /** Main → Host：全局前台 Quin Work 窗口派生的 producer focus fact。 */
@@ -749,6 +785,12 @@ export const HostResponseTypes = {
   RemoteWorkspaceConnectFailed: "remote-workspace-connect-failed",
   /** window Host → main：已连接的远程 logical session 关闭 */
   RemoteWorkspaceClosed: "remote-workspace-closed",
+  /** window Host → main：logical session 的 workspace 身份绑定完成（每个 requestId 恰好回一次） */
+  RemoteWorkspaceContextBound: "remote-workspace-context-bound",
+  /** window Host → main：workspace 身份绑定失败或被取消（每个 requestId 恰好回一次） */
+  RemoteWorkspaceContextBindFailed: "remote-workspace-context-bind-failed",
+  /** window Host → main：项目导航的目录/远端 scope 准备结果（按 requestId 关联） */
+  ProjectWorkspacePrepared: "project-workspace-prepared",
   /** host 进程日志上报 */
   Log: "log",
   /** host 内拉起新的 agent 子进程 */
@@ -767,6 +809,8 @@ export const HostResponseTypes = {
   NetworkCaptureBatch: "network-capture-batch",
   /** host 内当前正在执行 prompt 的 agent session 数量变化 */
   AgentRunningTaskCountChanged: "agent-running-task-count-changed",
+  /** host 内阻止退出的事项变化（例如正在创建的 worktree） */
+  QuitBlockersChanged: "quit-blockers-changed",
   /** host 内指定 workspace 当前仍未 terminal 的 task 数量变化 */
   WorkspaceRunningTaskCountChanged: "workspace-running-task-count-changed",
   /** host → main：Windows desktop-local CUA turn 的操作提示状态 */
@@ -819,6 +863,8 @@ export const HostResponseTypes = {
   BrowserExecuteRequest: "browser-execute-request",
   /** host → main：请求授权 Agent 已精确校验的本地视频路径 */
   LocalMediaPreviewPathAuthorizeRequest: "local-media-preview-path-authorize-request",
+  /** host → main：请求一次凭据加解密；系统主密钥留在 Main，不进载荷 */
+  CredentialCipherRequest: "credential-cipher-request",
   /** host → main：登记已校验的插件 UI HTML 与 CSP，换取 sandbox 句柄（PluginSandboxRegisterRequestPayload） */
   PluginSandboxRegisterRequest: "plugin-sandbox-register-request",
   /** host → main：本地 Provisioning Source 成功持久化。 */
@@ -1392,6 +1438,10 @@ export interface PlatformChannelMap {
   [PlatformChannels.GetApplicationIcon]: {
     request: string | import("./platform.js").ApplicationIconRequest;
     response: import("./platform.js").ApplicationIconInfo | null;
+  };
+  [PlatformChannels.CaptureBrowserGuestPage]: {
+    request: CaptureBrowserGuestPageRequest;
+    response: CaptureBrowserGuestPageResult;
   };
   [PlatformChannels.OpenInEditor]: {
     request: { editorId: string; path: string; options?: OpenInEditorOptions };

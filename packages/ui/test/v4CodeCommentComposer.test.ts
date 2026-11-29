@@ -179,6 +179,8 @@ describe("V4 code comment composer context", () => {
       listen: false,
       onContextRemoved: vi.fn(),
       requestFocus: vi.fn(),
+      // 未发送评论按 scope 缓存，换新 scope 才不继承上一条用例的草稿。
+      scopeKey: "/target\0session-background",
     });
 
     expect(dispatchCodeCommentAddToChat(comment("remote:ssh:a:/source", "first"))).toBe(false);
@@ -187,10 +189,16 @@ describe("V4 code comment composer context", () => {
     act(() => root.unmount());
   });
 
-  it("clears the claimed comment when the target composer scope changes", () => {
+  it("keeps the claimed comment with its original draft when the composer scope changes", () => {
     const requestFocus = vi.fn();
     const onContextRemoved = vi.fn();
-    const firstProps = { listen: true, onContextRemoved, requestFocus };
+    // 未发送评论按 scope 缓存，换新 scope 才不继承上一条用例的草稿。
+    const firstProps = {
+      listen: true,
+      onContextRemoved,
+      requestFocus,
+      scopeKey: "/target\0session-scope-switch",
+    };
     const root = renderHarness(firstProps);
 
     act(() => {
@@ -207,10 +215,15 @@ describe("V4 code comment composer context", () => {
       );
     });
 
+    // 切走的评论仍属于原草稿：新 scope 看不到，但不得触发「移除」回调清掉代码预览标记。
     expect(latestApi?.contexts).toHaveLength(0);
-    expect(onContextRemoved).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "same-id" }),
-    );
+    expect(onContextRemoved).not.toHaveBeenCalled();
+
+    act(() => {
+      root.render(createElement(Harness, firstProps));
+    });
+    expect(latestApi?.contexts).toHaveLength(1);
+    expect(onContextRemoved).not.toHaveBeenCalled();
 
     act(() => root.unmount());
   });

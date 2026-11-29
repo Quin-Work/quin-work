@@ -13,6 +13,7 @@ import { useRemoteDevicePresentationInput } from "@/hooks/useSourceServerStatuse
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type { DataSyncCategoryId, DataSyncWorkspaceMapping } from "@/data-sync/contract.js";
+import { useOpenDataSyncDialog } from "@/data-sync/ui/DataSyncDialogProvider.js";
 import {
   DataSyncDialogContainer,
   isDataSyncDeviceOnline,
@@ -39,26 +40,39 @@ export function useDataSyncDeviceOnline(sourceServerId: string | null | undefine
 /**
  * 旧同步入口统一打开数据同步弹窗。
  * available：平台能申请设备的 source-settings attachment（只有桌面端）；Web 与手机远控不显示入口。
+ *
+ * 有窗口级 owner 时交给它托管（切页/最小化不丢在途推送），此时返回的 `dialog` 恒为 null；
+ * 没有 owner（裸渲染、单测、独立挂载的入口）时退回本地内联弹窗，行为与之前一致。
  */
 export function useDataSyncEntry(
   options: { onPushFinished?(result: DeviceSyncResult): void | Promise<void> } = {},
 ): { available: boolean; open(request: DataSyncEntryRequest): void; dialog: ReactNode } {
   const request = useOptionalPlatform()?.requestSourceSettingsAttachment;
   const available = Boolean(request);
+  const openWindowLevel = useOpenDataSyncDialog();
   const [current, setCurrent] = useState<DataSyncEntryRequest | null>(null);
   const onPushFinishedRef = useRef(options.onPushFinished);
   onPushFinishedRef.current = options.onPushFinished;
   const open = useCallback(
     (next: DataSyncEntryRequest) => {
-      if (available) setCurrent(next);
+      if (!available) return;
+      if (openWindowLevel) {
+        openWindowLevel(next, {
+          onPushFinished: async (result) => {
+            await onPushFinishedRef.current?.(result);
+          },
+        });
+        return;
+      }
+      setCurrent(next);
     },
-    [available],
+    [available, openWindowLevel],
   );
   return {
     available,
     open,
     dialog:
-      current && request ? (
+      !openWindowLevel && current && request ? (
         <DataSyncEntryDialog
           key={current.sourceServerId}
           request={current}

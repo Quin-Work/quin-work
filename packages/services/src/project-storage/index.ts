@@ -23,6 +23,10 @@ import {
   REMOTE_ENTRY_DELETED_CACHE_SQL,
   SESSION_CREATION_COMMANDS_SQL,
   TASK_PROJECT_COLUMNS,
+  TASK_PERMANENT_DELETION_SQL,
+  TASK_PURGE_TABLE_SQL,
+  TASK_WORKTREE_ROOT_SQL,
+  ensureTaskPurgeGuards,
 } from "#src/project-storage/schema.js";
 import type { ProjectDataRepositoryContract } from "#src/project-storage/purge/contract.js";
 
@@ -101,6 +105,29 @@ export const projectStorage: ProjectStorageContract = {
           sql: REMOTE_TASK_OWNERSHIP_MIGRATION,
           apply: (database) => repairRemoteTaskOwnership(database),
         },
+        {
+          // 受管 worktree 任务：root_path 记 cwd、worktree_root 记受管根，workspace_path 仍是项目主目录。
+          id: "0011_task_worktree_root",
+          appVersion: "1.1.0",
+          touchedTables: ["tasks"],
+          sql: TASK_WORKTREE_ROOT_SQL,
+          // 空库首次安装时 tasks 由 session 模块的建表脚本后置创建，此时没有可加的列。
+          apply: (database) => {
+            if (database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tasks'").get())
+              database.exec(TASK_WORKTREE_ROOT_SQL);
+          },
+        },
+        {
+          // 任务永久删除：删除凭据 + 「pending 不能取消归档」与「已删 ID 不能复活」两条守护。
+          id: "0012_task_permanent_deletion",
+          appVersion: "1.1.0",
+          touchedTables: ["task_purge"],
+          sql: TASK_PERMANENT_DELETION_SQL,
+          apply: (database) => {
+            // 空库首次安装时 tasks 可能尚未建表：先建凭据表，守护触发器由 ensureTaskPurgeGuards 补。
+            database.exec(TASK_PURGE_TABLE_SQL);
+          },
+        },
       ],
       {
         database: "tasks_index",
@@ -109,6 +136,7 @@ export const projectStorage: ProjectStorageContract = {
         onBackupSkipped: () => context.warn?.("项目迁移备份因可写卷空间不足跳过"),
       },
     );
+    ensureTaskPurgeGuards(db);
     reconcileLegacy(db, context.hostId);
     return result;
   },

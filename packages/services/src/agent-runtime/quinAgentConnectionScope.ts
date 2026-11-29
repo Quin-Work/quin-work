@@ -22,6 +22,7 @@ import type {
   QuinAgentRuntimePolicy,
   QuinAgentWorkspaceTarget,
 } from "./quinAgent.js";
+import { isRemoteInputPredictionEnabled } from "./inputPredictionSwitch.js";
 
 export type QuinAgentV4ClientMode = "desktop-continuous" | "web-remote-replayable";
 
@@ -35,6 +36,13 @@ export interface QuinAgentV4ConnectionContext {
    * 是**连接**的事实，不是某一次订阅可以自选的口味。缺席 = 按旧消费者处理。
    */
   workflowRunDeltas?: boolean;
+  /**
+   * 这条连接的 clientHello 声明了能呈现插件安装卡片。与 `workflowRunDeltas` 同族：
+   * 由本 facade 从握手事实写出，订阅/命令入参里的同名字段一律被清掉——一个客户端
+   * 认不认得安装卡片是**连接**的事实，不是某一次调用可以自选的口味。缺席 = 旧客户端，
+   * CLI 会把 `pluginInstall` 交互裁掉，免得严格解析 kind 闭集的旧客户端整帧失败。
+   */
+  pluginDiscoveryUi?: boolean;
 }
 
 const TRUSTED_CONNECTION_FIELD = "__quinTrustedV4Connection";
@@ -85,6 +93,7 @@ export function readTrustedQuinAgentV4Connection(
     clientMode: context.clientMode,
     // 只认 true：缺席与 false 都是「旧消费者」，键在场与否是下游读端的判据。
     ...(context.workflowRunDeltas === true ? { workflowRunDeltas: true } : {}),
+    ...(context.pluginDiscoveryUi === true ? { pluginDiscoveryUi: true } : {}),
   };
 }
 
@@ -102,8 +111,10 @@ function withTrustedConnection<T extends object>(
   delete forwarded["clientMode"];
   delete forwarded["deliveryProfile"];
   delete forwarded["subscriberScope"];
-  // 与 clientMode 同族的可信位：UI 面的 subscribe 不能自己挑增量编码。
+  // 与 clientMode 同族的可信位：UI 面的 subscribe 不能自己挑增量编码，也不能自己
+  // 声明能收安装卡片（那条事实只能来自握手）。
   delete forwarded["workflowRunDeltas"];
+  delete forwarded["pluginDiscoveryUi"];
   forwarded[TRUSTED_CONNECTION_FIELD] = context;
   return forwarded as T;
 }
@@ -221,6 +232,12 @@ function createHello(context: QuinAgentV4ConnectionContext): HelloMessage {
       // 本 Host 会转发 `workflowRun.*` 键级增量；客户端见到它才能在 clientHello 里回声明
       // （那个 capabilities 是 .strict() 的，反过来会让老 Host 握不上手）。
       workflowRunDeltas: true,
+      // 本 Host 会转发官方插件发现能力：客户端只有见到这一位，才敢回声明 clientHello 的
+      // `pluginDiscoveryUi`（那个 capabilities 同样是 .strict() 的）。
+      pluginDiscovery: true,
+      // 手机远控输入预测：受 Host 开关控制；缺席/false 时手机不得发起 inputPrediction。
+      // 与 conversationInputPredictionV4 的转发门用同一个判定，避免「报了能力却永远回空」。
+      inputPrediction: isRemoteInputPredictionEnabled(),
     },
     auth: {},
   };
@@ -253,6 +270,8 @@ export function createQuinAgentConnectionScope(
   let boundClientId: string | null = null;
   /** clientHello 里的增量声明；trusted relay 没有自己的 clientHello，只搬运下游的。 */
   let clientWorkflowRunDeltas = false;
+  /** clientHello 声明的安装卡片能力；同样只由握手事实写出（relay 搬运下游）。 */
+  let pluginDiscoveryUiSupported = false;
   let commandQueryWorkspaceKey: string | null = null;
   let currentTransportFlowState: V4ConnectionFlowState = "drained";
   let flowClosed = false;
@@ -270,12 +289,17 @@ export function createQuinAgentConnectionScope(
         clientMode: downstream.clientMode,
         // 增量位属于**下游那一端**：relay 自己不消费帧，只把下游 clientHello 的声明带上去。
         ...(downstream.workflowRunDeltas === true ? { workflowRunDeltas: true } : {}),
+        ...(downstream.pluginDiscoveryUi === true ? { pluginDiscoveryUi: true } : {}),
       };
     }
     return {
       connectionId: context.connectionId,
       clientMode: context.clientMode,
       ...(clientWorkflowRunDeltas ? { workflowRunDeltas: true } : {}),
+      // 终端 UI 的安装卡片能力同样只认自己的 clientHello；relay 走上面的下游搬运分支。
+      ...(role === "terminal-client" && pluginDiscoveryUiSupported
+        ? { pluginDiscoveryUi: true }
+        : {}),
     };
   };
 
@@ -679,6 +703,7 @@ export function createQuinAgentConnectionScope(
       }
       boundClientId = parsed.clientId;
       clientWorkflowRunDeltas = clientSupportsWorkflowRunDeltas(parsed);
+      pluginDiscoveryUiSupported = parsed.capabilities?.pluginDiscoveryUi === true;
       handshakeComplete = true;
     },
     async setConnectionFlowStateV4(params) {

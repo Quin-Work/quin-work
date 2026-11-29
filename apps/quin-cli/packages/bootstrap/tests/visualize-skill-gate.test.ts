@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWorkflowChildSkillPort } from "../src/app/script-workflow-child-runtime.js";
 import { resolveStartupPlugins } from "../src/app/startup-marks.js";
 import type { QuinApp, QuinAppOptions } from "../src/app/types.js";
+import { createPluginStartupPreparation } from "../src/plugin-startup-budget/index.js";
 import { inspectQuinSkill, listQuinSkills } from "../src/skills.js";
 import { StartupTimer } from "../src/startup-logging.js";
 import { getSkillReferenceCatalog } from "../src/quin-protocol/skill-reference-catalog.js";
@@ -61,8 +62,11 @@ describe("visualize protocol-only skill discovery", () => {
     "startup and workflow child agree with includeVisualize=%s",
     async (includeVisualize) => {
       const configResult = createConfig({ env, skipUserConfig: true, workingDirectory: root });
-      const appOptions = { includeVisualize } as QuinAppOptions;
-      const plugins = resolveStartupPlugins({
+      // 本用例断言的是「插件里有哪些 skill」，与启动预算无关；临时目录每次都是冷 seed，
+      // 负载高时 3 秒默认预算会把插件整个降级掉。注入一份宽松预算，只守 visualize 门禁本身。
+      const preparation = createPluginStartupPreparation({ timeoutMs: 60_000 });
+      const appOptions = { includeVisualize, pluginStartupPreparation: preparation } as QuinAppOptions;
+      const plugins = await resolveStartupPlugins({
         cliStorageRoot: join(root, "storage", "cli"),
         configResult,
         env,

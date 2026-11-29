@@ -76,8 +76,8 @@ test("协议模块的运行时面只有一个常量：默认语言是受支持�
   }
 });
 
-test("Locale 只有两个成员，且与落盘校验器一一对应", () => {
-  const declaredLocales: Locale[] = ["zh-CN", "en-US"];
+test("Locale 成员与落盘校验器一一对应", () => {
+  const declaredLocales: Locale[] = ["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR"];
   assert.deepEqual(
     [...SUPPORTED_LOCALES],
     declaredLocales,
@@ -117,8 +117,11 @@ test("语言标签能判出来时按主语言归一，只有判不出来才回�
   assert.equal(resolveLocaleFromLanguageTag("zh-Hans-CN"), "zh-CN");
   assert.equal(resolveLocaleFromLanguageTag("zh_TW"), "zh-CN");
   assert.equal(resolveLocaleFromLanguageTag("en-US"), "en-US");
+  assert.equal(resolveLocaleFromLanguageTag("ja-JP"), "ja-JP");
+  assert.equal(resolveLocaleFromLanguageTag("ru-RU"), "ru-RU");
+  assert.equal(resolveLocaleFromLanguageTag("ko-KR"), "ko-KR");
 
-  for (const tag of [undefined, null, "", "   ", "C", "POSIX", "ja-JP", "klingon"]) {
+  for (const tag of [undefined, null, "", "   ", "C", "POSIX", "klingon"]) {
     assert.equal(
       resolveLocaleFromLanguageTag(tag),
       DEFAULT_LOCALE,

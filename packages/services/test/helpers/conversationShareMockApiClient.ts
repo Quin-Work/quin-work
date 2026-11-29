@@ -36,6 +36,8 @@ export interface ConversationShareMockRouteError {
 }
 
 export interface ConversationShareMockApiClientOptions {
+  /** 服务端声明的内容块版本；缺省与上游一致，只支持 workflow version 1。 */
+  contentBlockVersions?: Record<string, number>;
   now?: () => number;
   ttlMs?: number;
   authenticatedToken?: string;
@@ -120,7 +122,10 @@ export class ConversationShareMockApiClient implements ApiClient {
   private readonly grants = new Map<string, string>();
   private sequence = 0;
 
+  private readonly contentBlockVersions: Record<string, number>;
+
   constructor(options: ConversationShareMockApiClientOptions = {}) {
+    this.contentBlockVersions = options.contentBlockVersions ?? { workflow: 1 };
     const pendingAttempts = options.confirmSafetyCheckPendingAttempts ?? 0;
     if (!Number.isSafeInteger(pendingAttempts) || pendingAttempts < 0) {
       throw new TypeError("confirmSafetyCheckPendingAttempts must be a non-negative integer");
@@ -188,6 +193,7 @@ export class ConversationShareMockApiClient implements ApiClient {
     if (token instanceof Response) return token;
     return success({
       schema_version: 1,
+      content_block_versions: this.contentBlockVersions,
       ttl_ms: this.ttlMs,
       access_modes: ["private", "public_readonly", "public_importable"],
       max_rows: 10_000,

@@ -2,8 +2,10 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { parse as parseYaml } from "yaml";
+import { SOURCE_EXTENSIONS, resolveSpecifier } from "./resolver.mjs";
 
-const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
+// 源码扩展名与说明符解析都收敛到 resolver.mjs：解析口径（相对 / `#src/` / `@/` / 包名）只有一份实现。
+export { SOURCE_EXTENSIONS };
 
 export function posix(value) {
   return value.split(path.sep).join("/");
@@ -151,16 +153,16 @@ export async function discoverFiles(policy) {
   return [...new Set(files)].sort();
 }
 
-export function resolveImport(from, specifier, knownFiles) {
-  if (!specifier.startsWith(".")) return null;
-  let base = path.resolve(path.dirname(from), specifier);
-  if (SOURCE_EXTENSIONS.some((extension) => base.endsWith(extension))) {
-    base = base.slice(0, base.lastIndexOf("."));
-  }
-  const candidates = [];
-  for (const extension of SOURCE_EXTENSIONS) candidates.push(`${base}${extension}`);
-  for (const extension of SOURCE_EXTENSIONS) candidates.push(path.join(base, `index${extension}`));
-  return candidates.find((candidate) => knownFiles.has(candidate)) ?? null;
+/**
+ * 把 import 说明符解析成仓库内的真实源文件（不在仓库内/第三方依赖返回 null）。
+ *
+ * 签名保持 `(from, specifier, knownFiles, workspace = null)`：`workspace` 省略时只解析相对路径，
+ * 这是历史行为，仅用于不关心跨包依赖的调用点；门禁主流程必须传 `loadWorkspace()` 的结果，
+ * 否则 `@quin/*`、`@/`、`#src/*` 一律解析失败，module-dependency / deep-import / cycle
+ * 等跨模块规则会静默失效（2026-11 修复的正是这个失明 bug）。
+ */
+export function resolveImport(from, specifier, knownFiles, workspace = null) {
+  return resolveSpecifier(from, specifier, knownFiles, workspace);
 }
 
 export function importsOf(file, source) {

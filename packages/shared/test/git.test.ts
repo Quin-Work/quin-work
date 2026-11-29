@@ -49,7 +49,40 @@ const EXPECTED_LITERAL_UNIONS: Readonly<Record<string, readonly string[]>> = {
   GitHeadRefType: ["branch", "detached"],
   GitRepositoryChangeSourceId: ["branch", "staged", "unstaged"],
   GitWorkspaceRepositoryKind: ["linked-worktree", "main-tree", "not-repository"],
+  ManagedWorktreeCreationKind: ["fork", "new-task"],
+  ManagedWorktreeCreationPhase: ["creating", "failed", "starting-session"],
+  ManagedWorktreeErrorCode: [
+    "bucket-exhausted",
+    "carry-failed",
+    "copy-failed",
+    "git-failed",
+    "invalid-start-ref",
+    "local-only",
+    "not-managed",
+    "not-repository",
+    "session-close-failed",
+    "session-failed",
+    "start-ref-missing-subdir",
+    "unsupported-agent",
+    "worktree-dirty",
+    "worktree-in-use",
+  ],
+  ManagedWorktreeState: ["missing", "ok"],
 };
+
+/**
+ * 结构型联合（判别式对象）不参与字面量快照，但仍必须显式登记：
+ * 否则有人把一个字面量联合改写成对象联合，它就悄无声息地退出了检查。
+ */
+const EXPECTED_STRUCTURAL_UNIONS = [
+  "CreateManagedWorktreeResult",
+  "ManagedWorktreeCreationSettlement",
+  "RemoveManagedWorktreeResult",
+] as const;
+
+function isStructuralUnion(name: string): boolean {
+  return (EXPECTED_STRUCTURAL_UNIONS as readonly string[]).includes(name);
+}
 
 const GIT_MODULE_URL = new URL("../src/git.ts", import.meta.url);
 
@@ -136,21 +169,32 @@ function parseExtractProperty(
   };
 }
 
-test("主路径：git.ts 的运行时命名空间为空，全部导出只能用 import type 消费", async () => {
+/** git.ts 的运行时面：只允许这里逐个登记的常量，其余一切导出必须是纯类型。 */
+const EXPECTED_RUNTIME_EXPORTS = ["MANAGED_WORKTREE_OUTPUT_LIMIT"] as const;
+
+test("主路径：git.ts 的运行时面只有显式登记的常量，其余导出只能用 import type 消费", async () => {
   const namespace = await import("../src/git.js");
 
   assert.equal(typeof namespace, "object", "模块本身要能加载，并只产出命名空间对象");
   assert.deepEqual(
-    Object.keys(namespace),
-    [],
-    "git.ts 只有类型导出，运行时不该有任何键；出现键说明新增了值导出（常量表或校验器），消费方的 import 语义随之改变",
+    Object.keys(namespace).sort(),
+    [...EXPECTED_RUNTIME_EXPORTS].sort(),
+    "git.ts 的运行时导出必须逐个登记：目前只有 host 截断 worktree 输出用的上限常量",
   );
-  assert.deepEqual(Object.getOwnPropertyNames(namespace), [], "命名空间的自身属性同样必须为空");
-  assert.deepEqual(Object.entries(namespace), []);
+  assert.equal(
+    namespace.MANAGED_WORKTREE_OUTPUT_LIMIT,
+    32 * 1024,
+    "登记的上限常量必须仍是 32 KiB",
+  );
   assert.deepEqual(
-    Object.keys(await import("../src/git.js")),
-    [],
-    "重复导入拿到的是同一份空命名空间，模块加载没有副作用性的延迟导出",
+    Object.getOwnPropertyNames(namespace).sort(),
+    [...EXPECTED_RUNTIME_EXPORTS].sort(),
+    "命名空间的自身属性同样只允许登记的常量",
+  );
+  assert.deepEqual(
+    Object.keys(await import("../src/git.js")).sort(),
+    [...EXPECTED_RUNTIME_EXPORTS].sort(),
+    "重复导入拿到的是同一份命名空间，模块加载没有副作用性的延迟导出",
   );
 });
 
@@ -193,10 +237,21 @@ test("契约快照：字面量联合的成员集合与快照完全一致", () =>
     "基准：至少要能解析出 GitChangeSourceId 的成员，否则整张快照都在空转",
   );
   assert.deepEqual(
-    [...unions.keys()].sort(),
+    [...unions.keys()].filter((name) => !isStructuralUnion(name)).sort(),
     Object.keys(EXPECTED_LITERAL_UNIONS).sort(),
     "字面量联合的名字集合必须与快照一致：新增或删除联合都要在这里显式登记",
   );
+  for (const name of EXPECTED_STRUCTURAL_UNIONS) {
+    const declaration = readGitModuleSource().match(
+      new RegExp(`^export type ${name} =([\\s\\S]*?);$`, "m"),
+    );
+    assert.ok(declaration !== null, `结构型联合「${name}」必须还在源码里`);
+    assert.match(
+      requiredGroup(declaration, 1),
+      /\{/u,
+      `「${name}」登记为结构型联合，源码里就必须还是对象联合`,
+    );
+  }
 
   for (const [name, expected] of Object.entries(EXPECTED_LITERAL_UNIONS)) {
     const members = membersOf(unions, name);

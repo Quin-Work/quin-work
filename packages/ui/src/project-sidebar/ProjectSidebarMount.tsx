@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   IProjectService,
   IRemoteProjectService,
+  ProjectSidebarHostProps,
   ProjectSidebarProps,
   ProjectTree,
   RemoteProjectDirectory,
 } from "@/project-sidebar/contract.js";
 import { QuinProjectSidebar } from "@/project-sidebar/QuinProjectSidebar.js";
+import { useOptionalProjectDirectory } from "@/project-sidebar/projectDirectoryContext.js";
 import { isProjectSidebarEnabled } from "@/project-sidebar/flag.js";
 import { useSyncExternalStore } from "react";
 import { useOptionalServices } from "@/hooks/useServices.js";
@@ -34,7 +36,7 @@ function useOptionalProjectServices(): OptionalProjectServices {
  * 侧栏开关不需要 ServiceProvider 也能读：没有注入服务时拿到的是「不可用快照」，
  * 于是挂载点在裸渲染（例如布局单测）里也只会安静返回 null。
  */
-function useOptionalProjectSidebarSettings(): { projectSidebarEnabled?: boolean } | null {
+export function useOptionalProjectSidebarSettings(): { projectSidebarEnabled?: boolean } | null {
   const services = useOptionalServices();
   const settingService = services?.settingService;
   const store = getSettingsStore(settingService);
@@ -116,24 +118,46 @@ export function ProjectSidebarMount({
   onSelectTask,
   onCreateTask,
   onOpenCommandCenter,
+  host,
 }: {
   onSelectTask: ProjectSidebarProps["onSelectTask"];
   /** 项目行新建任务会带 projectId 交付草稿归属；缺省 request 表示未指定归属。 */
   onCreateTask: ProjectSidebarProps["onCreateTask"];
   onOpenCommandCenter: () => void;
+  /**
+   * 远端能力包（除 `onSelectTask` 外的全部字段）：侧栏的远端任务导航、文件树目标解析、
+   * 连接诊断与行内详情都从这里取事实。`onSelectTask` 由挂载点统一注入，
+   * 避免挂载点与能力包各带一份导航入口。未注入时侧栏保持纯本地行为。
+   */
+  host?: Omit<ProjectSidebarHostProps, "onSelectTask">;
 }) {
   const settings = useOptionalProjectSidebarSettings();
   const enabled = isProjectSidebarEnabled(settings);
   const { projectService, remoteProjectService } = useOptionalProjectServices();
-  const { tree, directory, loading, error, available, refresh } = useProjectSidebarTree(
-    projectService,
-    enabled,
+  // Root 有窗口级目录 owner 时直接消费它：composer 菜单、项目管理页与侧栏必须看到同一份树，
+  // 两个 owner 各自 readTree 会得到互不同步的两份状态。没有 owner（裸渲染/单测）时退回本地读取。
+  const shared = useOptionalProjectDirectory();
+  const local = useProjectSidebarTree(projectService, enabled && shared === null);
+  const tree = shared?.tree ?? local.tree;
+  const directory = shared?.directory ?? local.directory;
+  const loading = shared?.loading ?? local.loading;
+  const error = shared?.error ?? local.error;
+  const available = shared ? shared.service !== undefined : local.available;
+  const refresh = shared?.refresh ?? local.refresh;
+  // 目录 owner 的按 Host 读取错误只参与连接诊断；没有 owner（裸渲染/单测）时保持空。
+  const readErrors = shared?.hostReadErrors;
+  const hostProps = useMemo<ProjectSidebarHostProps | undefined>(
+    () => (host ? { ...host, onSelectTask } : undefined),
+    [host, onSelectTask],
   );
 
   if (!enabled) return null;
 
   return (
-    <div className="flex max-h-[45%] shrink-0 flex-col border-b border-border" data-testid="project-sidebar-mount">
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      data-testid="project-sidebar-mount"
+    >
       <QuinProjectSidebar
         tree={tree}
         directory={directory}
@@ -142,6 +166,8 @@ export function ProjectSidebarMount({
         available={available}
         service={projectService}
         remoteService={remoteProjectService}
+        host={hostProps}
+        readErrors={readErrors}
         onSelectTask={onSelectTask}
         onCreateTask={onCreateTask}
         onAddProject={onCreateTask}

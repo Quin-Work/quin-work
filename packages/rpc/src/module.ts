@@ -9,13 +9,13 @@ export const rpcModule = {
   requires: [],
   provides: ["rpc-protocol", "rpc-channel", "rpc-remote"],
   /**
-   * 跨模块只允许从 contract.ts 进入。
+   * 两个公开入口同源导出同一批符号（contract.ts 是 re-export，见 contract.ts 文件头注释）。
    *
-   * 注意口径：治理脚本只解析**相对路径**导入，`@quin/rpc` 这类包名导入不参与 deep-import 判定
-   * （见 `scripts/architecture/policy.mjs` 的 `resolveImport`，非相对说明符直接返回 null）。
-   * 所以这里声明公开入口的意义是**约束包内与相对导入**、并让"这个模块对外是什么"有单一落点，
-   * 不是"所有调用方都会被拦住"。
+   * 口径说明：治理脚本按 Node/TS 解析顺序把相对路径、`@quin/rpc`、`@/`、`#src/*` 都解析成
+   * 仓库内真实源文件（见 `scripts/architecture/resolver.mjs` 的 `resolveSpecifier`），
+   * 因此包名导入 `@quin/rpc` 会落到 index.ts——它必须与 contract.ts 一起登记为公开入口，
+   * 否则既有调用方会被判成 deep-import。
    */
-  publicEntrypoints: ["contract.ts"],
+  publicEntrypoints: ["contract.ts", "index.ts"],
   owner: "platform-runtime",
 } as const;

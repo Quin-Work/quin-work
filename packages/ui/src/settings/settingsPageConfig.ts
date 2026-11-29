@@ -26,6 +26,7 @@ import {
   Smartphone,
   PawPrint,
   Archive,
+  Link2,
   FileSearch,
   Import,
   ShieldCheck,
@@ -68,6 +69,13 @@ const BASE_SETTINGS_SECTION_GROUPS: Array<{
 ];
 
 const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
+  {
+    // 分享管理：本账号发布过的分享（撤销可恢复、删除不可逆），属数据面。
+    id: "shares",
+    icon: Link2,
+    titleId: "settings.shareManagement.title",
+    groupId: "dataAndStats",
+  },
   {
     id: "general",
     icon: Settings2,

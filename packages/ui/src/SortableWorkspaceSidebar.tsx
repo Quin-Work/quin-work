@@ -5,6 +5,7 @@ import { WorkspaceSidebarItem, type SortableBindings } from "./WorkspaceSidebarI
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 import type { RemoteConnectionLogEntry } from "@/hooks/useRemoteConnectionLogs.js";
 import type { QuinTaskMeta } from "@quin/shared";
+import { useAppControlNavigation } from "@/project-sidebar/useAppControlNavigation.js";
 
 export type { SortableBindings };
 
@@ -70,6 +71,9 @@ export const SortableWorkspaceSidebarItem = memo(function SortableWorkspaceSideb
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: tab.id,
   });
+  // 桌面（非手机远控壳）时，左侧任务列表是扩展 `sessions.open` 的导航 owner。
+  // 挂在这里而不是项目侧栏：Quin 的项目侧栏默认关闭，挂那里会让导航永远拿不到 owner。
+  useAppControlNavigation({ enabled: isWebRemoteControl !== true }, taskItems, onSelectTask);
   // 流式 task 事件会让父级 sidebar 高频刷新；dnd-kit 即使位移值不变，
   // 也可能给出新的 transform 对象。这里按 primitive 值派生稳定 props，避免打穿行级 memo。
   const transformString = useMemo(() => {

@@ -1,6 +1,12 @@
 import { ModelApiActorKind } from "@quin/contracts";
 import { runWithModelInvocationContext, traceContextToLogContext } from "../deps.js";
-import type { ModelReasoningContentBlock, ModelToolCall, ModelUsage, ToolCallId } from "../deps.js";
+import type {
+  ModelReasoningContentBlock,
+  ModelTextContentBlock,
+  ModelToolCall,
+  ModelUsage,
+  ToolCallId,
+} from "../deps.js";
 import {
   buildSuspiciousEmptyDiagnostics,
   finalizeSuspiciousEmptyModelResult,
@@ -23,10 +29,22 @@ import type {
 } from "../types.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import { modelRequestTokenLimitLogContext } from "./model-token-limits.js";
+import {
+  recordRequestContextComposition,
+  recordRequestContextCompositionUsage,
+} from "../context-composition/index.js";
 import { createModelStreamingEventQueue } from "./model-streaming-event-queue.js";
-import { getOrCreateReasoningBlock } from "./reasoning-stream.js";
+import { createTextBlock, getOrCreateReasoningBlock, getOrCreateTextBlock } from "./reasoning-stream.js";
 import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { isOutputTokenLimitFinishReason } from "./turn-output-token-continuation.js";
+import {
+  finishProviderToolCard,
+  persistProviderToolRoundContent,
+  providerToolOutputText,
+  settleUnfinishedProviderToolCards,
+  startProviderToolCard,
+  type ProviderToolRound,
+} from "../provider-tool-rounds/contract.js";
 
 const TOOL_INPUT_STREAM_DELTA_FALLBACK_FLUSH_CHARS = 4096;
 
@@ -147,6 +165,9 @@ export async function runModelTextRequest(
   const contextUsageSnapshot = this.buildContextUsageSnapshot(projectedOptions);
   const contextUsageBreakdown = this.buildContextUsageBreakdownFromSnapshot(contextUsageSnapshot);
   this.logContextUsageSnapshot(projectedOptions, contextUsageSnapshot);
+  // 这份分解就是本请求的 context 组成；v4/conversation/contextComposition 从这里出数。
+  // 先记分解、后等 usage：请求途中查询方拿到的是没有 provider 计数的测量。
+  recordRequestContextComposition(this, { model, breakdown: contextUsageSnapshot.composition });
 
   if (!this.shouldStreamModelText()) {
     const result = await runWithModelInvocationContext(modelInvocationContext, () =>
@@ -158,6 +179,11 @@ export async function runModelTextRequest(
       source: "generateText",
       traceContext: projectedOptions.traceContext,
     });
+    recordRequestContextCompositionUsage(
+      this,
+      contextUsageSnapshot.composition,
+      result.usage,
+    );
     return {
       ...result,
       ...(contextUsageBreakdown.length > 0 ? { contextUsageBreakdown } : {}),
@@ -165,16 +191,42 @@ export async function runModelTextRequest(
     };
   }
 
+  // blockIndex 是一次响应里所有块（reasoning、text、tool）共用的到达序号，服务端工具分轮时不重置。
+  // 不用 provider 事件里的 id：tool_use 事件的 id 是调用 id，不是块位置。
+  let nextBlockIndex = 0;
+  const allocateBlockIndex = () => nextBlockIndex++;
+  const lastAllocatedBlockIndex = () => (nextBlockIndex > 0 ? nextBlockIndex - 1 : undefined);
+  const toolBlockIndexById = new Map<string, number>();
+  // text/reasoning 只属于当前轮；每遇到服务端内置工具就收进 providerToolRounds 并重新开始。
   let text = "";
+  let textBlocks: ModelTextContentBlock[] = [];
+  const textById = new Map<string, ModelTextContentBlock>();
+  // 本次响应里已有文字块时，新块才可能被 live 界面接到上一行；只有这时才补发 text_start。
+  let hasTextBlockInResponse = false;
   let finishReason = "unknown";
   let usage: ModelUsage = {};
   let providerMetadata: Record<string, unknown> | undefined;
-  const reasoning: ModelReasoningContentBlock[] = [];
+  let signedReasoningReset = false;
+  let reasoning: ModelReasoningContentBlock[] = [];
   const reasoningById = new Map<string, ModelReasoningContentBlock>();
   const toolCalls: ModelToolCall[] = [];
   const toolCallIds = new Set<string>();
   const toolInputDeltaBuffers = new Map<ToolCallId, string>();
-  const publishStreamSnapshot = () => options.onStreamSnapshot?.({ reasoning, text });
+  const providerToolRounds: ProviderToolRound[] = [];
+  const providerToolStartedAt = new Map<string, number>();
+  let roundStartedAt = Date.now();
+  const providerToolCardContext = {
+    assistantMessageId: options.assistantMessageId,
+    events: options.events,
+    traceContext: options.traceContext,
+  };
+  const publishStreamSnapshot = () =>
+    options.onStreamSnapshot?.({
+      reasoning,
+      text,
+      textBlocks,
+      ...(providerToolRounds.length > 0 ? { providerToolRounds } : {}),
+    });
   const streamingEventQueue = createModelStreamingEventQueue({
     events: options.events,
     runtime: this,
@@ -252,6 +304,8 @@ export async function runModelTextRequest(
         }
 
         case "text_start": {
+          createTextBlock({ id: event.id, textBlocks, textById, allocateBlockIndex });
+          hasTextBlockInResponse = true;
           await enqueueStreamingEvent({
             assistantMessageId: options.assistantMessageId,
             delta: "",
@@ -262,6 +316,25 @@ export async function runModelTextRequest(
         }
 
         case "text_delta": {
+          const { block, created } = getOrCreateTextBlock({
+            id: event.id,
+            textBlocks,
+            textById,
+            allocateBlockIndex,
+            lastAllocatedBlockIndex,
+          });
+          block.text += event.text;
+          if (created && hasTextBlockInResponse) {
+            // 这个块没有 text_start（例如工具之后复用了旧 id），上一段文字的行可能还开着。
+            // 补发一次，live 才会和冷恢复一样每个文字块一行。
+            await enqueueStreamingEvent({
+              assistantMessageId: options.assistantMessageId,
+              delta: "",
+              done: false,
+              kind: "text_start",
+            });
+          }
+          hasTextBlockInResponse = true;
           text += event.text;
           options.onStreamTextDelta?.(event.text);
           publishStreamSnapshot();
@@ -290,6 +363,7 @@ export async function runModelTextRequest(
             providerMetadata: event.providerMetadata,
             reasoning,
             reasoningById,
+            allocateBlockIndex,
           });
           if (event.providerMetadata) {
             block.providerOptions = event.providerMetadata;
@@ -309,6 +383,7 @@ export async function runModelTextRequest(
             providerMetadata: event.providerMetadata,
             reasoning,
             reasoningById,
+            allocateBlockIndex,
           });
           block.text += event.text;
           options.onStreamReasoningDelta?.(event.text);
@@ -341,6 +416,9 @@ export async function runModelTextRequest(
         case "tool_input_start": {
           const toolCallId = event.id as ToolCallId;
           toolInputDeltaBuffers.delete(toolCallId);
+          if (!toolBlockIndexById.has(event.id)) {
+            toolBlockIndexById.set(event.id, allocateBlockIndex());
+          }
           this.logger?.debug("Model streaming tool input started", {
             ...traceContextToLogContext(options.traceContext),
             event: "model.streaming.tool_input_start",
@@ -402,6 +480,9 @@ export async function runModelTextRequest(
             break;
           }
           toolCallIds.add(toolCall.id);
+          // 没有 tool_input_start 的调用（例如 mcp_tool_use）在这里分配。
+          // 必须早于 push、onStreamToolCall 和分轮：它们都会把这个对象继续往下传。
+          toolCall.blockIndex = toolBlockIndexById.get(toolCall.id) ?? allocateBlockIndex();
           toolCalls.push(toolCall);
           this.logger?.debug("Model streaming tool call completed", {
             ...traceContextToLogContext(options.traceContext),
@@ -426,6 +507,51 @@ export async function runModelTextRequest(
             toolName: toolCall.name,
           });
           options.onStreamToolCall?.(toolCall);
+          if (toolCall.providerExecuted) {
+            // 服务端已执行：收起当前轮并按流顺序落盘，卡片先显示为运行中，等结果事件补齐。
+            // messageId 是这一轮 part 落盘的消息，也是 compact 分组键（与冷恢复的 message.info.id 相同）。
+            const round: ProviderToolRound = {
+              messageId: options.assistantMessageId,
+              reasoning,
+              text,
+              textBlocks,
+              toolCall,
+            };
+            providerToolRounds.push(round);
+            await persistProviderToolRoundContent(
+              this,
+              providerToolCardContext,
+              round,
+              roundStartedAt,
+            );
+            text = "";
+            textBlocks = [];
+            textById.clear();
+            reasoning = [];
+            reasoningById.clear();
+            roundStartedAt = Date.now();
+            providerToolStartedAt.set(toolCall.id, roundStartedAt);
+            await startProviderToolCard(this, providerToolCardContext, toolCall, roundStartedAt);
+            publishStreamSnapshot();
+          }
+          break;
+        }
+
+        case "provider_tool_result": {
+          const round = providerToolRounds.find(
+            (candidate) => candidate.toolCall.id === event.toolCallId && !candidate.result,
+          );
+          if (!round) break;
+          const result = { output: providerToolOutputText(event.output), isError: event.isError };
+          round.result = result;
+          await streamingEventQueue.drain();
+          await finishProviderToolCard(
+            this,
+            providerToolCardContext,
+            { ...round, result },
+            providerToolStartedAt.get(round.toolCall.id) ?? roundStartedAt,
+          );
+          publishStreamSnapshot();
           break;
         }
 
@@ -433,6 +559,7 @@ export async function runModelTextRequest(
           finishReason = event.finishReason;
           usage = event.usage;
           providerMetadata = event.providerMetadata;
+          signedReasoningReset = event.signedReasoningReset === true;
           await flushAllToolInputDeltas();
           await enqueueStreamingEventAndDrain({
             assistantMessageId: options.assistantMessageId,
@@ -459,14 +586,43 @@ export async function runModelTextRequest(
     }
   } catch (error) {
     await streamingEventQueue.drain();
+    // 失败或取消发生在服务端调用与结果之间时，卡片也要有终态；收口失败不能盖住原始错误。
+    await settleUnfinishedProviderToolCards(
+      this,
+      providerToolCardContext,
+      providerToolRounds,
+      providerToolStartedAt,
+    ).then(
+      (settled) => settled && publishStreamSnapshot(),
+      (settleError) =>
+        this.logger?.warn("Failed to settle provider tool cards after stream failure", {
+          ...traceContextToLogContext(options.traceContext),
+          event: "model.runtime.stream.provider_tool_settle_failed",
+          module: "core.runtime",
+          error: settleError instanceof Error ? settleError.message : String(settleError),
+        }),
+    );
     throw error;
   }
   await streamingEventQueue.drain();
+  if (
+    await settleUnfinishedProviderToolCards(
+      this,
+      providerToolCardContext,
+      providerToolRounds,
+      providerToolStartedAt,
+    )
+  ) {
+    publishStreamSnapshot();
+  }
 
   const rawFinishReason = readRawFinishReason(providerMetadata);
   const outputTokenLimit = isOutputTokenLimitFinishReason(finishReason, rawFinishReason);
+  // 与 turn 层同一口径：已切成前序轮次的服务端内置工具不算本 step 的调用，超窗仍要交给 Reactive Compact。
   const contextExceeded =
-    toolCalls.length === 0 &&
+    toolCalls.every((toolCall) =>
+      providerToolRounds.some((round) => round.toolCall.id === toolCall.id),
+    ) &&
     !outputTokenLimit &&
     isContextExceededFinishReason(finishReason, rawFinishReason);
   if (contextExceeded) {
@@ -515,13 +671,17 @@ export async function runModelTextRequest(
     });
   }
 
+  recordRequestContextCompositionUsage(this, contextUsageSnapshot.composition, usage);
   return {
     ...(contextUsageBreakdown.length > 0 ? { contextUsageBreakdown } : {}),
     finishReason,
     providerMetadata,
     reasoning: reasoning.length > 0 ? reasoning : undefined,
     text,
+    textBlocks,
     toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+    ...(providerToolRounds.length > 0 ? { providerToolRounds } : {}),
     usage,
+    ...(signedReasoningReset ? { signedReasoningReset } : {}),
   };
 }

@@ -39,6 +39,7 @@ import type {
   ToolInputResolutionResult,
   ToolInputValidationResult,
 } from "../types.js";
+import { assertOffPeakExecutionToolDenied } from "./off-peak.js";
 import { EVAL_WORKFLOW_SNIPPET_TOOL_DESCRIPTION } from "./eval-workflow-snippet-description.js";
 import { readWorkflowScriptFile } from "./workflow-path-source.js";
 import { formatWorkflowDiagnosticLines } from "./workflow-script-notes.js";
@@ -105,6 +106,7 @@ async function resolveEvalWorkflowSnippetInput(
 }
 
 const evalWorkflowSnippetHandler: ToolHandler = async (input, context) => {
+  assertOffPeakExecutionToolDenied(context, EVAL_WORKFLOW_SNIPPET_TOOL_NAME);
   const parsed = EvalWorkflowSnippetInputSchema.parse(input) as EvalWorkflowSnippetInput;
   const code = parsed.code;
   if (code === undefined) {

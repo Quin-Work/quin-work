@@ -16,6 +16,7 @@
     { "path": "../shared" },
     { "path": "../ui" },
     { "path": "../client" },
-    { "path": "./tsconfig.preload.json" }
+    { "path": "./tsconfig.preload.json" },
+    { "path": "./tsconfig.app-navigation.json" }
   ]
 }

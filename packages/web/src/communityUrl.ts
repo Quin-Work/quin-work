@@ -1,3 +1,4 @@
+import { resolveBilingualLocale } from "@quin/shared";
 import {
   DEFAULT_QUIN_ENDPOINT_ORIGIN,
   QUIN_VERSION,
@@ -44,5 +45,5 @@ export async function resolveWebCommunityUrl(
   locale: Locale,
   options: ResolveWebCommunityUrlOptions = {},
 ): Promise<string | undefined> {
-  return (await resolveWebHelpConfig(options)).community_urls?.[locale];
+  return (await resolveWebHelpConfig(options)).community_urls?.[resolveBilingualLocale(locale)];
 }

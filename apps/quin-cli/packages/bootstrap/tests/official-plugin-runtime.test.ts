@@ -29,7 +29,7 @@ describe("official plugin runtime manifest", () => {
     });
     process.argv[1] = join(root, "quin.cjs");
 
-    writeOfficialPluginRuntimeManifest({
+    await writeOfficialPluginRuntimeManifest({
       pluginName: "browser-use",
       rootPath: root,
     });
@@ -37,7 +37,7 @@ describe("official plugin runtime manifest", () => {
     const firstStat = await stat(manifestPath);
     await delay(30);
 
-    writeOfficialPluginRuntimeManifest({
+    await writeOfficialPluginRuntimeManifest({
       pluginName: "browser-use",
       rootPath: root,
     });
@@ -56,12 +56,12 @@ describe("official plugin runtime manifest", () => {
     });
     process.argv[1] = join(root, "quin.cjs");
 
-    expect(() =>
+    await expect(
       writeOfficialPluginRuntimeManifest({
         pluginName: "browser-use",
         rootPath: root,
       }),
-    ).toThrow("Official plugin manifest has invalid mcpServers.");
+    ).rejects.toThrow("Official plugin manifest has invalid mcpServers.");
   });
 
   it("rebuilds from the source manifest, keeping original args and HTTP servers untouched", async () => {
@@ -92,7 +92,7 @@ describe("official plugin runtime manifest", () => {
     });
     const input = { pluginName: "documents", rootPath: root, sourceManifestContents };
 
-    writeOfficialPluginRuntimeManifest(input);
+    await writeOfficialPluginRuntimeManifest(input);
     const contents = await readFile(manifestPath, "utf8");
     const manifest = JSON.parse(contents);
     // 只替换占位符本身，占位符后随的 "/" 保留（Node 在 Windows 上可正常解析混合分隔符）。
@@ -106,7 +106,7 @@ describe("official plugin runtime manifest", () => {
     // HTTP server 没有本地入口，必须原样保留，不能被改写成 stdio。
     expect(manifest.mcpServers.search).toEqual(remote);
 
-    writeOfficialPluginRuntimeManifest(input);
+    await writeOfficialPluginRuntimeManifest(input);
     expect(await readFile(manifestPath, "utf8")).toBe(contents);
   });
 
@@ -119,7 +119,7 @@ describe("official plugin runtime manifest", () => {
     });
     process.argv[1] = join(root, "quin.cjs");
 
-    writeOfficialPluginRuntimeManifest({ pluginName: "android-emulator", rootPath: root });
+    await writeOfficialPluginRuntimeManifest({ pluginName: "android-emulator", rootPath: root });
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     expect(manifest.mcpServers["android-emulator"].args.at(-1)).toBe(
       join(root, "dist", "mcp", "server.js"),
@@ -134,13 +134,13 @@ describe("official plugin runtime manifest", () => {
       await writeJson(join(root, ".quin-plugin", "plugin.json"), { mcpServers: { pdf: {} } });
       process.argv[1] = join(root, "quin.cjs");
 
-      expect(() =>
+      await expect(
         writeOfficialPluginRuntimeManifest({
           pluginName: "pdf",
           rootPath: root,
           sourceManifestContents: JSON.stringify({ mcpServers: { pdf: { args } } }),
         }),
-      ).toThrow("Official plugin manifest has invalid MCP server args.");
+      ).rejects.toThrow("Official plugin manifest has invalid MCP server args.");
     }
   });
 });

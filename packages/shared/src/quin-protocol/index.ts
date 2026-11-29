@@ -1,4 +1,6 @@
 import { requestVerificationReasons } from "../request-security-edition/verification-policy.js";
+// App Control 反向 RPC 的协议词表（扩展经 Window Host 控制会话）；与上游同构地从协议索引转出。
+export * from "../app-control/contract.js";
 import { quinProtocolTraceSchema } from "./trace.js";
 // Bot 反向回复的名字解析/待澄清结果与 App、CLI 使用同一严格 schema。
 export { channelReplyRequestSchema, channelReplyResultSchema } from "../channel-mention.js";
@@ -34,6 +36,9 @@ export { conversationQuoteSchema, conversationQuotesSchema } from "../conversati
 // 注：外部零消费 schema 多为存活 schema 联合的内部依赖，随宿主文件一起处理，勿单删。
 import { z } from "zod";
 import { accountProviderUnavailableReasonSchema } from "../account-provider-state.js";
+// 工作区 MCP 声明的审核视图：agent 侧 workspace-mcp-trust 生成，mcp/list 的
+// workspaceTrust 投影与设置页授权入口共用同一形状，摘要口径不会在两处漂移。
+import { workspaceMcpTrustReviewSchema } from "../workspace-mcp-trust.js";
 import { bashOutputDisplaySchema } from "../bash-output-display.js";
 import { quinAutomationBotDeliveryTargetSchema } from "../bots.js";
 import { executionOutputPreviewSchema } from "../execution-output-preview.js";
@@ -122,12 +127,29 @@ export const QUIN_PROTOCOL_VERSION = 1 as const;
 // V4 wire 与 legacy 主协议并存；禁止为了 V4 physical framing 改写 legacy 版本。
 export const QUIN_PROTOCOL_V4_WIRE_VERSION = 3 as const;
 export const quinRuntimeCapabilitiesSchema = z.object({
+  /**
+   * CLI 认识 v4 命令信封的 `pluginDiscoveryUi`，并据此把 SearchPlugins /
+   * SuggestPluginInstall 暴露给模型（docs/plugins/agent-plugin-discovery.md）。
+   * Host 只有见到 true 才在该连接的输入上注入这个键。
+   */
+  pluginDiscoveryUi: z.boolean().optional(),
   independentPlanState: z.boolean().optional(),
   /**
    * CLI 能按持久化父链给出会话的目录归属（`session/list` 的 `directorySessionId`）。
    * 只由协商过本能力的 CLI 回报；旧 CLI 缺席 = Host 不得沿父链回溯目录。
    */
   sessionDirectorySource: z.boolean().optional(),
+  /**
+   * CLI 支持「会话 cwd 与 workspace 不同」：createSession.cwd / worktreeCreation、
+   * forkAssistant.targetCwd、按持久化 cwd 冷恢复（docs/git/worktree.md §9.3）。
+   * 旧 CLI 会静默丢弃这些字段，Host 据此决定是否开放 worktree 入口。
+   */
+  worktreeCwd: z.boolean().optional(),
+  /**
+   * CLI 支持扩展进程作为输入来源（extension-host §16）。旧 CLI 不认这个来源，
+   * Host 据此决定扩展能否向会话注入输入。
+   */
+  extensionInputSource: z.boolean().optional(),
 });
 /**
  * Host 侧能力上报参数。协商必须先于发布：CLI 严格校验本方法参数，
@@ -138,6 +160,8 @@ export const quinRuntimeCapabilitiesParamsSchema = z
     hostCapabilities: z
       .object({
         sessionDirectorySource: z.boolean().optional(),
+        /** Host 声明理解 worktree cwd；CLI 只在协商后才回报该能力。 */
+        worktreeCwd: z.boolean().optional(),
       })
       .strict()
       .optional(),
@@ -635,6 +659,13 @@ export const quinMcpServerStatusSnapshotSchema = z
       })
       .strict()
       .optional(),
+    /**
+     * 工作区声明审核视图（仅工作区来源的行有值）。
+     *
+     * 状态为 `untrusted` 时它就是「信任 / 拒绝」按钮的数据来源：摘要原样回传，
+     * 声明内容只来自这里已脱敏的 `display`，前端不重读原始配置。
+     */
+    workspaceTrust: workspaceMcpTrustReviewSchema.optional(),
   })
   .strict();
 export type QuinMcpServerStatusSnapshot = z.infer<typeof quinMcpServerStatusSnapshotSchema>;
@@ -2197,6 +2228,26 @@ export const quinSessionCloseResultSchema = z
   })
   .strict();
 export type QuinSessionCloseResult = z.infer<typeof quinSessionCloseResultSchema>;
+/**
+ * 卸载 cwd 位于 directory 内的全部驻留会话；任一会话忙时全部不卸载
+ * （docs/git/worktree.md §8.3）。随 worktreeCwd 能力提供。
+ */
+export const quinSessionReleaseUnderDirectoryParamsSchema = z
+  .object({ directory: nonEmptyString })
+  .strict();
+export type QuinSessionReleaseUnderDirectoryParams = z.infer<
+  typeof quinSessionReleaseUnderDirectoryParamsSchema
+>;
+export const quinSessionReleaseUnderDirectoryResultSchema = z
+  .object({
+    released: z.array(nonEmptyString),
+    /** 忙的会话；非空时 released 必为空（全部不卸载）。 */
+    busy: z.array(nonEmptyString),
+  })
+  .strict();
+export type QuinSessionReleaseUnderDirectoryResult = z.infer<
+  typeof quinSessionReleaseUnderDirectoryResultSchema
+>;
 export const quinWorkspaceReadPresentationParamsSchema = z
   .object({ workspace: quinWorkspaceRefSchema })
   .strict();
@@ -2239,6 +2290,58 @@ export const quinWorkspaceHookTrustGrantResultSchema = z
 export type QuinWorkspaceHookTrustGrantResult = z.infer<
   typeof quinWorkspaceHookTrustGrantResultSchema
 >;
+/**
+ * 读工作区 MCP 声明的审核列表。
+ *
+ * 只读、不连接 MCP；返回每个声明的最新摘要与持久授权状态，UI 用它渲染
+ * 「待信任 / 已信任」并拿到可回传的 `declarationDigest`。
+ */
+export const quinWorkspaceMcpTrustInspectParamsSchema = z
+  .object({ workspace: quinWorkspaceRefSchema })
+  .strict();
+export type QuinWorkspaceMcpTrustInspectParams = z.infer<
+  typeof quinWorkspaceMcpTrustInspectParamsSchema
+>;
+export const quinWorkspaceMcpTrustInspectResultSchema = z
+  .object({ reviews: z.record(z.string(), workspaceMcpTrustReviewSchema) })
+  .strict();
+export type QuinWorkspaceMcpTrustInspectResult = z.infer<
+  typeof quinWorkspaceMcpTrustInspectResultSchema
+>;
+/**
+ * 提交一次工作区 MCP 信任决定。
+ *
+ * `workspace.workspaceIdentity` 与 `serverName`、`declarationDigest`、`trusted`
+ * 共同定位一条持久授权；摘要必须是 inspect 里的当前值，不符即拒绝。
+ */
+export const quinWorkspaceMcpTrustSetParamsSchema = z
+  .object({
+    workspace: quinWorkspaceRefSchema,
+    serverName: nonEmptyString,
+    declarationDigest: z.string().regex(/^[a-f0-9]{64}$/u),
+    trusted: z.boolean(),
+  })
+  .strict();
+export type QuinWorkspaceMcpTrustSetParams = z.infer<typeof quinWorkspaceMcpTrustSetParamsSchema>;
+/**
+ * 公开稳定原因码：声明已变化（需要重新确认）或信任服务不可用。
+ *
+ * 不透传底层异常文本——配置绝对路径与用户名不能越过 Agent/Host 边界。
+ */
+export const quinWorkspaceMcpTrustSetReasonCodeSchema = z.enum([
+  "workspace_mcp_declaration_changed",
+  "workspace_mcp_trust_unavailable",
+]);
+export type QuinWorkspaceMcpTrustSetReasonCode = z.infer<
+  typeof quinWorkspaceMcpTrustSetReasonCodeSchema
+>;
+export const quinWorkspaceMcpTrustSetResultSchema = z
+  .object({
+    accepted: z.boolean(),
+    reasonCode: quinWorkspaceMcpTrustSetReasonCodeSchema.optional(),
+  })
+  .strict();
+export type QuinWorkspaceMcpTrustSetResult = z.infer<typeof quinWorkspaceMcpTrustSetResultSchema>;
 const quinWorkspaceModelToolCallSchema = z
   .object({
     id: nonEmptyString,
@@ -2860,6 +2963,11 @@ export const quinPluginInfoSchema = z
      */
     hookTrusted: z.boolean().optional(),
     rootPath: z.string(),
+    /**
+     * 插件的持久数据目录（CLI 的 PluginMetadata.dataPath，与 `${QUIN_PLUGIN_DATA}` 同值）。
+     * 扩展的 `ctx.extension.dataPath` 只取它，App 不自己拼路径；旧 CLI 不报告时缺省。
+     */
+    dataPath: z.string().optional(),
     userConfig: z.record(z.string(), quinPluginUserConfigOptionSchema).optional(),
     configuredOptions: z.record(z.string(), quinPluginOptionValueSchema).optional(),
     // 缺省表示 package 可用；missing 用于保留已声明但目标 Host 尚未物化的配置行。
@@ -4055,6 +4163,8 @@ export const quinProtocolMethods = {
   sessionCompact: "session/compact",
   sessionGoal: "session/goal",
   sessionClose: "session/close",
+  /** 卸载指定目录下的驻留会话（Host 删除受管 worktree 前，docs/git/worktree.md §8.3）。 */
+  sessionReleaseUnderDirectory: "session/releaseUnderDirectory",
   // setModel 仍被 quinSessionService 的 desktop 旧链路消费；replayable
   // switchModelConfig 已直接由目标 Environment Registry 解析 Selection。
   sessionSetModel: "session/setModel",
@@ -4065,6 +4175,11 @@ export const quinProtocolMethods = {
   sessionSetMode: "session/setMode",
   workspaceReadPresentation: "workspace/readPresentation",
   workspaceHookTrustGrant: "workspace/hooks/trustGrant",
+  // 工作区 MCP 信任闸门的用户授权入口（2026-11-27 闸门落地后的配对方法）。
+  // 声明默认 fail-closed，没有这两个方法用户就永远无法批准；inspect 只读审核列表，
+  // set 同时承载授权（trusted=true）与撤销 / 拒绝（trusted=false）。
+  workspaceMcpTrustInspect: "workspace/mcp/trust/inspect",
+  workspaceMcpTrustSet: "workspace/mcp/trust/set",
   // 进程级 Account Provider Config 与 workspace 运行目录分离。
   providerUpdateAccountConfig: "provider/updateAccountConfig",
   workspaceUpdateInteractionPreferences: "workspace/updateInteractionPreferences",
@@ -4101,6 +4216,10 @@ export const quinProtocolMethods = {
   mcpUiClaimAppToolCall: "mcp/uiClaimAppToolCall",
   mcpUiResolveAppToolCall: "mcp/uiResolveAppToolCall",
   pluginsList: "plugins/list",
+  // 扩展 settings 能力读本插件 user 层有效值（含敏感值）；旧 CLI method-not-found → App 当作不支持。
+  pluginsReadUserOptions: "plugins/readUserOptions",
+  // 输入框 `@` 面板的 MCP 工具候选项：只在内存里的会话上调插件工具；旧 CLI method-not-found → 不显示这一组。
+  pluginsMentionItems: "plugins/mentionItems",
   pluginsReferenceCatalog: "plugins/referenceCatalog",
   pluginsListUiSurfaces: "plugins/listUiSurfaces",
   pluginsReferenceCatalogWithCategory: "plugins/referenceCatalogWithCategory",
@@ -4185,6 +4304,15 @@ export const quinProtocolSessionMethodContracts = {
   [quinProtocolMethods.workspaceHookTrustGrant]: {
     params: quinWorkspaceHookTrustGrantParamsSchema,
     result: quinWorkspaceHookTrustGrantResultSchema,
+  },
+  // 工作区 MCP 信任闸门的授权入口：workspace 级、不创建会话（与 hooks 授权同层）。
+  [quinProtocolMethods.workspaceMcpTrustInspect]: {
+    params: quinWorkspaceMcpTrustInspectParamsSchema,
+    result: quinWorkspaceMcpTrustInspectResultSchema,
+  },
+  [quinProtocolMethods.workspaceMcpTrustSet]: {
+    params: quinWorkspaceMcpTrustSetParamsSchema,
+    result: quinWorkspaceMcpTrustSetResultSchema,
   },
   [quinProtocolMethods.mcpList]: {
     params: quinMcpListParamsSchema,
@@ -4330,3 +4458,6 @@ export type SessionLifecycleState = z.infer<typeof sessionLifecycleStateSchema>;
 export type SessionLifecycleOperation = z.infer<typeof sessionLifecycleOperationSchema>;
 export type SessionLifecycleFailure = z.infer<typeof sessionLifecycleFailureSchema>;
 export type SessionLifecycleSnapshot = z.infer<typeof sessionLifecycleSnapshotSchema>;
+
+// 扩展进程的 App → CLI 只读查询契约（plugin-host-queries），与上游同构地从协议索引转出。
+export * from "./plugin-host-queries/contract.js";

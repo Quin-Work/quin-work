@@ -6,7 +6,9 @@
  */
 export const pluginUiModule = {
   id: "plugin-ui",
-  requires: ["ui", "shared", "mcp-apps-protocol", "plugin-ui-bridge", "plugin-sandbox"],
+  // services 是仅类型面依赖（运行时不引用）：IServiceAccessor 与 IQuinTaskService / IQuinAgentService
+  // 住在 services 核心，plugin-ui-bridge 的公开面只有插件 UI 自己的服务（bridge / appTools / sampling）。
+  requires: ["ui", "shared", "services", "mcp-apps-protocol", "plugin-ui-bridge", "plugin-sandbox"],
   provides: ["plugin-ui-components"],
   publicEntrypoints: ["index.ts", "contract.ts", "hostPrimitives.ts"],
 } as const;

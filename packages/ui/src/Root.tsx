@@ -22,6 +22,7 @@ import {
   useDynamicWorkflowUserModeSync,
 } from "@/hooks/useDynamicWorkflowAvailability.js";
 import { DirectoryBrowser } from "@/DirectoryBrowser.js";
+import { RemoteWorkspaceControllerProvider } from "@/remote/useRemoteWorkspaceController.js";
 import { useTabPersistence } from "@/hooks/useTabPersistence.js";
 import { useTokenRefresh } from "@/hooks/useTokenRefresh.js";
 import { useWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
@@ -54,6 +55,8 @@ import {
   restoreComposerDraftProjectIntentFromProjectTree,
 } from "@/root/composerDraftIntent.js";
 import { RootWorkspaceContent } from "@/root/RootWorkspaceContent.js";
+import { ProjectDirectoryProvider } from "@/project-sidebar/ProjectDirectoryProvider.js";
+import { DataSyncDialogProvider } from "@/data-sync/ui/DataSyncDialogProvider.js";
 import { resolveRootWorkspaceShellTarget } from "@/root/rootWorkspaceShellTarget.js";
 import { OccupationOnboarding } from "@/onboarding/OccupationOnboarding.js";
 import { OnboardingDialog } from "@/onboarding/OnboardingDialog.js";
@@ -63,6 +66,7 @@ import { useRootProviderStateRefresh } from "@/root/useRootProviderStateRefresh.
 import { useModelSelectionServiceView } from "@/hooks/useModelSelectionView.js";
 import { useRootProviderSettingsSnapshot } from "@/root/useRootProviderSettingsSnapshot.js";
 import { useRootOAuthEffects } from "@/root/useRootOAuthEffects.js";
+import { useSourceServerUpdateNotifications } from "@/root/sourceServerUpdateNotifications.js";
 import { useSelfHostedAccountLogin } from "@/hooks/useSelfHostedAccountLogin.js";
 import { consumeQuinJwtInvalidRestartMarker } from "@/root/quinJwtInvalidRestartMarker.js";
 import { SkinSettingsApplier } from "@/skin/SkinSettingsApplier.js";
@@ -270,7 +274,22 @@ export function Root(props: RootProps) {
                         <RewardsProvider desktop={props.isDesktop === true}>
                           <RequestSecurityHost />
                           <MarketingTouchProvider desktop={props.isDesktop === true}>
-                            <RootInner {...props} />
+                            {/* 项目目录的窗口级 owner：侧栏、composer 项目菜单与项目管理页
+                                必须共享同一份树（各自 readTree 会得到互不同步的两份状态）。
+                                开关关闭时 owner 不发请求，行为与未挂载一致。
+                                同步弹窗同理：切页/最小化都不该丢掉在途推送。 */}
+                            <ProjectDirectoryProvider
+                              service={
+                                props.services.projectService as unknown as Parameters<
+                                  typeof ProjectDirectoryProvider
+                                >[0]["service"]
+                              }
+                              isDesktop={props.isDesktop === true}
+                            >
+                              <DataSyncDialogProvider>
+                                <RootInner {...props} />
+                              </DataSyncDialogProvider>
+                            </ProjectDirectoryProvider>
                           </MarketingTouchProvider>
                         </RewardsProvider>
                       </CodingPlanUpgradeDialogProvider>
@@ -325,6 +344,12 @@ function RootInner({
   useDynamicWorkflowAvailabilityLoader(services.localFeatureConfigService);
 
   const { intl, locale } = useQuinIntl();
+  // Source Server 有新版本时的窗口级提示：控制器自己订阅 Host 状态并做持久去重，
+  // 返回值是「连接向导当前目标变化」回调，用于在向导接管同一设备时先抑制提示。
+  const handleRemoteConnectionTargetChange = useSourceServerUpdateNotifications({
+    enabled: isDesktop === true,
+    management: services.sourceServerManagementService,
+  });
   const composerClientNamespace = useComposerClientNamespace();
   const theme = useQuinStore((state) => state.theme);
   const user = useQuinStore((state) => state.user);
@@ -478,6 +503,7 @@ function RootInner({
         askUserQuestionAutoResolutionEnabled:
           appSettings.askUserQuestionAutoResolutionEnabled !== false,
         modelIoFullRetentionEnabled: appSettings.modelIoFullRetentionEnabled === true,
+        pluginAutoRecommendationEnabled: appSettings.pluginAutoRecommendationEnabled === true,
       })
       .catch((error) => {
         logger.warn("[settings] 初始化运行时偏好失败", error);
@@ -487,6 +513,7 @@ function RootInner({
         askUserQuestionAutoResolutionEnabled:
           appSettings.askUserQuestionAutoResolutionEnabled !== false,
         modelIoFullRetentionEnabled: appSettings.modelIoFullRetentionEnabled === true,
+        pluginAutoRecommendationEnabled: appSettings.pluginAutoRecommendationEnabled === true,
       })
       .catch((error) => {
         logger.warn("[settings] 初始化 Bot 运行时偏好失败", error);
@@ -494,6 +521,7 @@ function RootInner({
   }, [
     appSettings?.askUserQuestionAutoResolutionEnabled,
     appSettings?.modelIoFullRetentionEnabled,
+    appSettings?.pluginAutoRecommendationEnabled,
     services.botsService,
     services.quinAgentService,
   ]);
@@ -730,6 +758,7 @@ function RootInner({
     handleConnectRemote,
     handleReconnectRemoteWorkspace,
     handleRemoteWorkspaceTabsClosed,
+    remoteWorkspaceController,
   } = useRemoteWorkspaceHistory({
     intl,
     services,
@@ -1193,6 +1222,8 @@ function RootInner({
       onOpenChange={handleRemoteConnectionDialogOpenChange}
       onFlowActiveChange={setRemoteConnectionInProgress}
       onFlowRequestIdChange={setRemoteConnectionRequestId}
+      // 向导在发起连接前就接管目标，更新提示据此提前让位，不让用户看到两套并行操作。
+      onFlowTargetChange={handleRemoteConnectionTargetChange}
       preferredKind={remoteConnectionOpenPreference?.preferredKind}
       preferredWslDistro={remoteConnectionOpenPreference?.preferredWslDistro}
       completion={remoteConnectionCompletion}
@@ -1292,11 +1323,17 @@ function RootInner({
 
   return (
     <RootShell>
-      {rootModelSelectionErrorNode}
-      {webRemoteControlTaskSyncNode}
-      {requestSecurityBridgeNode}
-      {remoteConnectionDialog}
-      {directoryBrowserDialog}
+      {/*
+        远端工作区的意图分派层：横幅重连、侧栏入口、手机远控的「重新连接」都从这里走同一条
+        dispatch（`open-conversation` 仍按上游保持显式拒绝）。不挂载时消费方会退回各自的既有
+        回调，所以这里是「让分派真正生效」的唯一接线点。
+      */}
+      <RemoteWorkspaceControllerProvider controller={remoteWorkspaceController}>
+        {rootModelSelectionErrorNode}
+        {webRemoteControlTaskSyncNode}
+        {requestSecurityBridgeNode}
+        {remoteConnectionDialog}
+        {directoryBrowserDialog}
       <OccupationOnboarding
         showWindowControls={Boolean(isWindowsDesktop || (isDesktop && !isMacDesktop))}
         showChildrenWhileLoading={!workspaceShellPath && isSettingsTabActive}
@@ -1378,6 +1415,7 @@ function RootInner({
           />
         </ScopedErrorBoundary>
       </OccupationOnboarding>
+      </RemoteWorkspaceControllerProvider>
     </RootShell>
   );
 }

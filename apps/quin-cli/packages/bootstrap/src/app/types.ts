@@ -1,4 +1,6 @@
 import type { AiSdkModelAdapter } from "@quin/adapters/model";
+import type { PluginStartupPreparation } from "../plugin-startup-budget/index.js";
+import type { SessionControlBinding } from "@quin/core/session-control";
 import type {
   AutomationPort,
   BackgroundTaskCancelResult,
@@ -37,6 +39,7 @@ import type {
   ModelUsage,
   OffPeakPort,
   TopicResourcePort,
+  PluginDiscoveryPort,
   PdfDocumentPort,
   PermissionBrokerPort,
   PluginLoadOutcome,
@@ -83,6 +86,9 @@ import type {
   StartSavedWorkflowRunResult,
   TurnAttachment,
   TurnResult,
+  EditPendingInputOptions,
+  EditPendingInputResult,
+  LockPendingInputEditResult,
   WorkflowAgentRunner,
   WorkspaceCheckpointSummary,
   WorkspaceForkResult,
@@ -107,6 +113,7 @@ import type {
 import type { VoiceTranscriptionOutcome } from "./voice-transcription.js";
 import type { ReadAloudOutcome } from "./read-aloud.js";
 import type { ImageGenerationOutcome } from "@quin/contracts";
+import type { PendingInputEditLock } from "@quin/contracts";
 import type { ModelProviderSourceTitle } from "../model-config.js";
 import type { QuinInstalledPluginData } from "../plugins.js";
 import type { SessionTranscriptMessage } from "../session-transcript.js";
@@ -139,6 +146,8 @@ export type RevokeWorkspaceHookTrustInput =
 export type QuinAppRuntimeConfigInput = AgentRuntimeConfig;
 
 export interface QuinAppOptions {
+  /** 独立 CLI 的配置菜单编辑输入默认值；其他装配保留显式 Session 配置语义。 */
+  modelSelectionMode?: "cli-default";
   /** Host 在运行实例创建时传入，运行中不刷新。 */
   additionalDirectories?: readonly string[];
   sessionId?: SessionId;
@@ -158,6 +167,13 @@ export interface QuinAppOptions {
   }) => Promise<SubagentRuntimeConfig>;
   eventStore?: SessionEventStorePort;
   sessionStore?: SessionStorePort;
+  /**
+   * 仅独立 CLI/TUI/headless 入口开启：本进程作为独立根，注册会话管理工具并允许
+   * 新建/续跑其他本机会话。不得由模型或项目配置指定。
+   */
+  standaloneSessionControl?: boolean;
+  /** 可信启动装配（Host 传入选定的会话工具变体）；不能从项目配置或模型输入填充。 */
+  sessionControl?: SessionControlBinding;
   sessionMailboxPort?: SessionMailboxPort;
   inputHistoryStore?: InputHistoryStorePort;
   modelAdapter?: AiSdkModelAdapter;
@@ -178,6 +194,14 @@ export interface QuinAppOptions {
   loggerFactory?: LoggerFactory;
   officialPluginRoots?: string[];
   pluginStorageRoot?: string;
+  /**
+   * 可选的插件准备 owner（等待预算 + 取消信号），由宿主创建并持有。
+   *
+   * 缺省时生产启动链路（`resolveStartupPlugins`）自建一份、本次解析结束即释放，
+   * 超时值取 `DEFAULT_PLUGIN_STARTUP_TIMEOUT_MS`（来源见该常量注释）；
+   * 显式注入时改用宿主那份，生命周期也归宿主。
+   */
+  pluginStartupPreparation?: PluginStartupPreparation;
   executionPort?: ExecutionPort;
   /** browser-use 控制端口；注入后 node_repl 的 agent.browsers.* 可用。缺省则不可用。 */
   browserControlPort?: BrowserControlPort;
@@ -197,6 +221,11 @@ export interface QuinAppOptions {
   mcpPortFactory?: (input: { workingDirectory?: string }) => McpPort;
   permissionBroker?: PermissionBrokerPort;
   eventSink?: SessionEventSink;
+  /**
+   * 闲时执行生命周期事件出口；由协议宿主装配成 v4 通知回传。
+   * 普通 CLI / TUI 不装配，事件只是不发，不影响执行。
+   */
+  onOffPeakLifecycleEvent?: (event: import("@quin/shared").OffPeakLifecycleNotification) => void;
   env?: NodeJS.ProcessEnv;
   platform?: NodeJS.Platform | string;
   projectConfigPath?: string;
@@ -208,6 +237,8 @@ export interface QuinAppOptions {
   automationPort?: AutomationPort;
   offPeakPort?: OffPeakPort;
   topicResourcePort?: TopicResourcePort;
+  /** 官方插件发现端口；由协议宿主注入，缺席时 SearchPlugins / SuggestPluginInstall 不注册。 */
+  pluginDiscoveryPort?: PluginDiscoveryPort;
   /** 首次真实用户执行或 cold-resume fallback 时解析一次，之后由 app 生命周期缓存。 */
   resolveInitialBashShellSelection?: () => Promise<ExecutionShellSelection | undefined>;
   /** Trusted embedder policy; workspace/project files cannot populate this field. */
@@ -831,7 +862,20 @@ export interface QuinApp {
   /** v4 queue 单项编辑：按 pendingInputId 替换排队输入文本（保位）。返回是否命中。 */
   editQueueItem(
     pendingInputId: string,
-    newText: string,
+    newText: string | undefined,
+    options?: Omit<EditPendingInputOptions, "pendingInputId" | "newText"> & {
+      traceContext?: TraceContext;
+    },
+  ): Promise<EditPendingInputResult>;
+  /** composer 编辑态冻结排队项；同一编辑器重复加锁幂等。 */
+  lockQueueItemEdit(
+    pendingInputId: string,
+    editLock: PendingInputEditLock,
+    options?: { traceContext?: TraceContext },
+  ): Promise<LockPendingInputEditResult>;
+  /** 解除编辑锁：发起端取消、刷新自愈或其他端手动解除。 */
+  releaseQueueItemEdit(
+    pendingInputId: string,
     options?: { traceContext?: TraceContext },
   ): Promise<boolean>;
   /** v4 queue 重排：移动 pendingInputId 到 beforePendingInputId 之前（null=队尾）。 */

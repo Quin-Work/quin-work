@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join, normalize, resolve } from "node:path";
 import {
   QUIN_OFFICIAL_PLUGIN_MARKETPLACE,
@@ -57,9 +57,11 @@ interface OfficialRuntimeManifestInput {
   sourceManifestContents?: string;
 }
 
-export function writeOfficialPluginRuntimeManifest(input: OfficialRuntimeManifestInput): void {
+export async function writeOfficialPluginRuntimeManifest(
+  input: OfficialRuntimeManifestInput,
+): Promise<void> {
   const manifestPath = join(input.rootPath, ".quin-plugin", "plugin.json");
-  const currentContents = readFileSync(manifestPath, "utf8");
+  const currentContents = await readFile(manifestPath, "utf8");
   const manifest = JSON.parse(input.sourceManifestContents ?? currentContents) as Record<
     string,
     unknown
@@ -115,7 +117,7 @@ export function writeOfficialPluginRuntimeManifest(input: OfficialRuntimeManifes
   // 启动时无条件 rename 同内容的 plugin.json 会放大 Windows 杀毒/索引器
   // 的短暂文件占用。字节完全一致时不触碰文件；真正有更新时仍保持原子的失败语义。
   if (nextContents === currentContents) return;
-  writeTextFileAtomicallyWithRetry(
+  await writeTextFileAtomicallyWithRetry(
     manifestPath,
     nextContents,
     input.retryBudget ?? createOfficialPluginCacheRetryBudget(),

@@ -11,6 +11,21 @@ export * from "./context/index.js";
 // Compact helpers
 export * from "./compact/index.js";
 
+// 手机远控输入预测：bootstrap 的 v4 inputPrediction 处理器直接消费这些纯函数。
+export {
+  decideInputPrediction,
+  generateInputPredictionCandidates,
+  inputPredictionMinTurns,
+  normalizeInputPredictionDraft,
+  INPUT_PREDICTION_QUERY_SOURCE,
+} from "./input-prediction/index.js";
+export type {
+  InputPredictionCandidate,
+  InputPredictionModelCall,
+  InputPredictionOutcome,
+  InputPredictionTurnContext,
+} from "./input-prediction/index.js";
+
 // Memory paths
 export { resolveProjectMemoryRoot } from "./memory/project-root.js";
 
@@ -194,6 +209,13 @@ export type {
   WorkspaceRewindResult,
   RuntimeFactory,
 } from "./runtime.js";
+
+/** composer 编辑态写回排队项的类型面（bootstrap app 层复用）。 */
+export type {
+  EditPendingInputOptions,
+  EditPendingInputResult,
+  LockPendingInputEditResult,
+} from "./runtime/types.js";
 
 // Output helpers
 export { color, formatJson, supportsColor } from "./output.js";

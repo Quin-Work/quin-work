@@ -1,4 +1,9 @@
 import { replyToChannelToolEntry } from "./reply-to-channel.js";
+import {
+  SESSION_CONTROL_TOOL_NAMES,
+  sessionControlTools,
+  sessionControlToolsByKind,
+} from "../session-control/index.js";
 // ============================================================
 // Built-in Tool Handlers
 // ============================================================
@@ -66,7 +71,8 @@ import { resolveWorkflowQuestionToolEntry } from "./resolve-workflow-question.js
 import { fillWorkflowHoleToolEntry } from "./fill-workflow-hole.js";
 import { taskOutputToolEntry } from "./task-output.js";
 import { taskStopToolEntry } from "./task-stop.js";
-import { readSessionContextToolEntry } from "./read-session-context.js";
+import { readTopicResourceToolEntry } from "./read-topic-resource.js";
+import { searchPluginsToolEntry, suggestPluginInstallToolEntry } from "./plugin-discovery.js";
 import { amendWorkflowToolEntry } from "./amend-workflow.js";
 import { createWorkflowToolEntry } from "./create-workflow.js";
 import { saveWorkflowToolEntry } from "./save-workflow.js";
@@ -83,6 +89,9 @@ import { createToolRuleNameSet } from "../tool-visibility.js";
 // 统一隐藏 Glob/Grep，并通过 Bash find/grep 接管搜索。
 
 export const builtInTools: ToolEntry[] = [
+  searchPluginsToolEntry,
+  suggestPluginInstallToolEntry,
+  ...sessionControlTools,
   toolSearchToolEntry,
   deferredToolCallEntry,
   readToolEntry,
@@ -120,7 +129,9 @@ export const builtInTools: ToolEntry[] = [
   escalateToolEntry,
   taskOutputToolEntry,
   taskStopToolEntry,
-  readSessionContextToolEntry,
+  // 会话工具设计 0.8：话题资源工具取代旧的 ReadSessionContext(topic, attachment)，
+  // 注册位置保持不变（provider 可见顺序按注册序投影）。
+  readTopicResourceToolEntry,
   replyToChannelToolEntry,
   agentToolEntry,
   taskToolEntry,
@@ -185,6 +196,8 @@ export function isDynamicWorkflowToolName(toolName: string): boolean {
 }
 
 interface RegisterBuiltInToolsOptions {
+  /** 注入了 pluginDiscoveryPort（官方插件市场可用）且非 subagent 子会话才注册插件发现工具。 */
+  includePluginDiscovery?: boolean;
   bashTimeoutPolicy?: BashTimeoutPolicy;
   includeSkill?: boolean;
   includeAgent?: boolean;
@@ -200,8 +213,12 @@ interface RegisterBuiltInToolsOptions {
   includeEscalate?: boolean;
   includeWorkflow?: boolean;
   includeAutomation?: boolean;
+  /** 只由可信启动绑定指定：选择同名会话工具的变体；未指定时这些工具都不注册。 */
+  sessionControlKind?: "cli" | "app";
   /** Off-Peak 会话内创建工具面；由 host 的 offPeakToolEnabled flag（灰度/远程门）驱动。 */
   includeOffPeak?: boolean;
+  /** 注入了 topicResourcePort（App 托管会话）才注册 ReadTopicResource；机器人授权在调用时校验。 */
+  includeTopicResource?: boolean;
   /**
    * 动态工作流灰度门。**只有显式 false
    * 才下架** DYNAMIC_WORKFLOW_TOOL_NAMES：缺席代表调用方不参与灰度（TUI、headless、
@@ -228,7 +245,22 @@ export function registerBuiltInTools(
   const allowedTools = options.allowedTools ? new Set(options.allowedTools) : undefined;
   const disallowedTools = createToolRuleNameSet(options.disallowedTools);
 
-  for (const entry of builtInTools) {
+  const sessionControlEntries = options.sessionControlKind
+    ? new Map(
+        sessionControlToolsByKind[options.sessionControlKind].map((entry) => [
+          entry.metadata.name,
+          entry,
+        ]),
+      )
+    : undefined;
+  for (const builtIn of builtInTools) {
+    // 会话工具同名两种实现：独立 CLI 只有共有 8 个，App 另有 4 个；缺席即不注册。
+    let entry = builtIn;
+    if (SESSION_CONTROL_TOOL_NAMES.has(builtIn.metadata.name)) {
+      const selected = sessionControlEntries?.get(builtIn.metadata.name);
+      if (!selected) continue;
+      entry = selected;
+    }
     if (
       options.embeddedSearchEnabled === true &&
       (entry.metadata.name === "Glob" || entry.metadata.name === "Grep")
@@ -262,6 +294,11 @@ export function registerBuiltInTools(
     if (entry.metadata.name === "escalate" && options.includeEscalate !== true) {
       continue;
     }
+    if (
+      (entry.metadata.name === "SearchPlugins" || entry.metadata.name === "SuggestPluginInstall") &&
+      options.includePluginDiscovery !== true
+    )
+      continue;
     if (entry.metadata.name === "Workflow" && options.includeWorkflow !== true) {
       continue;
     }
@@ -278,6 +315,12 @@ export function registerBuiltInTools(
     if (
       (entry.metadata.name === "OffPeakCreate" || entry.metadata.name === "OffPeakList") &&
       options.includeOffPeak !== true
+    ) {
+      continue;
+    }
+    if (
+      entry.metadata.name === readTopicResourceToolEntry.metadata.name &&
+      options.includeTopicResource !== true
     ) {
       continue;
     }

@@ -217,7 +217,7 @@ describe("ConversationShareReadonlyTimeline", () => {
     expect(html).not.toContain("| 项目 | 内容 |");
   });
 
-  it("uses Desktop execute grouping for consecutive shell tool rows", () => {
+  it("renders consecutive shell tool rows as individual cards after grouping was removed", () => {
     const executeRows = [
       rows[0],
       rows[1],
@@ -259,9 +259,10 @@ describe("ConversationShareReadonlyTimeline", () => {
       }),
     );
 
-    expect(html).toContain('data-conversation-share-work-group="executeGroup"');
-    expect(html).toContain("执行");
-    expect(html).toContain("lucide-square-terminal");
+    // v3.18 起分享只读页不再有自己的 executeGroup/exploreGroup 聚合：
+    // 两条 shell 各自渲染一张工具卡，不再有 work-group 外壳。
+    expect(html).not.toContain("data-conversation-share-work-group");
+    expect(html.match(/data-conversation-share-row-kind="toolCall"/gu) ?? []).toHaveLength(2);
   });
 
   it("uses the Desktop tool family icon and public summary for search rows", () => {

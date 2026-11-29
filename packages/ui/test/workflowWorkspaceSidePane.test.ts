@@ -14,6 +14,7 @@ import type {
   WorkflowRunState,
 } from "@quin/shared/quin-protocol-v4";
 import type { WorkflowWorkspaceSidePaneTab } from "@/lib/workspaceSidePane.js";
+import { TooltipProvider } from "@/components/ui/tooltip.js";
 
 vi.mock("@/logger.js", () => ({
   logger: { debug: vi.fn(), warn: vi.fn() },
@@ -180,7 +181,12 @@ function renderPane(tab = tabOf(), locale: "en-US" | "zh-CN" = "en-US") {
     createElement(
       QuinIntlProvider,
       { initialLocale: locale },
-      createElement(WorkflowWorkspaceSidePane, { tab, focused: true, onOpenCodeViewer }),
+      // 文件芯片走 ControlHintTooltip（radix Tooltip），渲染必须有 Provider。
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(WorkflowWorkspaceSidePane, { tab, focused: true, onOpenCodeViewer }),
+      ),
     ),
   );
 }
@@ -340,7 +346,7 @@ describe("WorkflowWorkspaceSidePane", () => {
     const view = renderPane();
     await waitFor(() => expect(view.getAllByTestId("workflow-workspace-card")).toHaveLength(4));
     const read = view.getAllByTestId("workflow-workspace-card")[1]!;
-    const chip = read.querySelector("button[title]")!;
+    const chip = read.querySelector("[data-tool-file-name]")!.closest("button")!;
     fireEvent.click(chip);
     expect(onOpenCodeViewer).toHaveBeenCalledWith({
       type: "file",

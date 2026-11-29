@@ -5,6 +5,7 @@ import type {
   ModelToolContract,
   ResolvedToolSearchMode,
 } from "@quin/contracts";
+import { isToolSearchName, toolSearchNameForMode } from "@quin/contracts";
 import {
   createLocalToolDefinitionRenderer,
   localToolsAlreadyLoadedReminder,
@@ -49,18 +50,45 @@ export function projectToolReferences(
   deferred: ReadonlySet<string> = new Set(),
 ): { entries: RuntimeMessageEntry[]; loadedToolCallIds: ReadonlySet<string> } {
   const catalog = mode === "off" ? undefined : new Map(tools.map((tool) => [tool.name, tool]));
+  // 同一会话可在 native/local 间切换：历史里的控制工具名要按当前模式改写，
+  // 两种名称都认作「搜索调用」，否则切模式后旧结果不会被展开。
+  const searchName = toolSearchNameForMode(mode);
   const renderDefinition = mode === "local" ? createLocalToolDefinitionRenderer() : undefined;
   // 同批结果尚未被模型看到：直到下一条 assistant 才合入已交付集合，避免并行搜索互相去重。
   const visible = mode === "local" ? new Set<string>() : undefined;
   const pending = mode === "local" ? new Set<string>() : undefined;
   const projected: RuntimeMessageEntry[] = [];
   const loadedToolCallIds = new Set<string>();
-  for (const entry of entries) {
+  for (const originalEntry of entries) {
+    let entry = originalEntry;
     if (pending && entry.kind !== "attachment" && entry.message.role === "assistant") {
       for (const name of pending) visible!.add(name);
       pending.clear();
     }
     if (mode === "off" && entry.metadata?.toolSearchAnnouncement) continue;
+    // 只在请求副本里改名配对，不污染原始历史或正在发送的请求。
+    if (mode !== "off" && entry.kind !== "attachment") {
+      const message = entry.message;
+      const renameResult = isToolSearchName(message.toolName) && message.toolName !== searchName;
+      const renameCalls = message.toolCalls?.some(
+        (call) => isToolSearchName(call.name) && call.name !== searchName,
+      );
+      if (renameResult || renameCalls)
+        entry = {
+          ...entry,
+          message: {
+            ...message,
+            ...(renameResult ? { toolName: searchName } : {}),
+            ...(renameCalls
+              ? {
+                  toolCalls: message.toolCalls!.map((call) =>
+                    isToolSearchName(call.name) ? { ...call, name: searchName } : call,
+                  ),
+                }
+              : {}),
+          },
+        };
+    }
     if (
       entry.kind === "attachment" ||
       entry.message.role !== "tool" ||
@@ -74,7 +102,7 @@ export function projectToolReferences(
     let definitions: string[] | undefined;
     let alreadyLoaded: Set<string> | undefined;
     let newlyLoaded: Set<string> | undefined;
-    const successfulSearch = entry.message.toolName === "ToolSearch" && !entry.message.isError;
+    const successfulSearch = isToolSearchName(entry.message.toolName) && !entry.message.isError;
     for (let index = 0; index < original.length; index++) {
       const block = original[index]!;
       if (block.type !== "tool_reference") {

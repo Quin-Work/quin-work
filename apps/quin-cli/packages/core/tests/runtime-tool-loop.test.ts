@@ -100,6 +100,16 @@ function providerMessagesToText(messages: readonly { content?: unknown }[]): str
   return messages.map((message) => providerContentToText(message.content)).join("\n");
 }
 
+/**
+ * token 预算倒数提醒在每个收集点（轮首、完整工具批次之后、guide）追加，会占住请求尾部。
+ * 本文件断言的是 tool result / guide 的落点形态，所以先剔掉这类纯数值提醒消息。
+ */
+function withoutBudgetReminder<T extends { content?: unknown }>(messages: readonly T[]): T[] {
+  return messages.filter(
+    (message) => !providerContentToText(message.content).includes("<total_tokens>"),
+  );
+}
+
 async function publishTestModelNetworkStatus(
   observation: TestModelExecutionObservation,
   event: Record<string, unknown>,
@@ -8251,13 +8261,15 @@ describe("AgentRuntime tool loop", () => {
 
     expect(result.response).toBe("done after queued input");
     expect(modelCallCount).toBe(2);
-    expect(secondRequestMessages.slice(-4).map((message) => message.role)).toEqual([
+    expect(withoutBudgetReminder(secondRequestMessages).slice(-4).map((message) => message.role)).toEqual([
       "assistant",
       "tool",
       "tool",
       "user",
     ]);
-    expect(providerContentToText(secondRequestMessages.at(-1)?.content)).toContain("note body");
+    expect(
+      providerContentToText(withoutBudgetReminder(secondRequestMessages).at(-1)?.content),
+    ).toContain("note body");
     const drainIndex = eventTypes.indexOf(SessionEventType.TurnSteerDrained);
     const toolResultIndexes = eventTypes.flatMap((type, index) =>
       type === SessionEventType.ToolCallResult ? [index] : [],
@@ -8361,13 +8373,13 @@ describe("AgentRuntime tool loop", () => {
 
     const events = await eventStore.getEvents(sessionId);
     expect(modelCallCount).toBe(2);
-    expect(secondRequestMessages.slice(-2).map((message) => message.role)).toEqual([
+    expect(withoutBudgetReminder(secondRequestMessages).slice(-2).map((message) => message.role)).toEqual([
       "assistant",
       "user",
     ]);
-    expect(providerContentToText(secondRequestMessages.at(-1)?.content)).toContain(
-      "guide without a tool boundary",
-    );
+    expect(
+      providerContentToText(withoutBudgetReminder(secondRequestMessages).at(-1)?.content),
+    ).toContain("guide without a tool boundary");
     expect(events.map((event) => event.type)).toContain(SessionEventType.TurnSteerDrained);
     expect(events.map((event) => event.type)).not.toContain(
       SessionEventType.TurnSteerDeliveryChanged,
@@ -9067,7 +9079,8 @@ describe("AgentRuntime tool loop", () => {
         newText: "first edited",
         traceContext,
       }),
-    ).resolves.toBe(true);
+      // 2.1 起编辑态改为返回 EditPendingInputResult（"edited"），不再是布尔。
+    ).resolves.toBe("edited");
     await expect(
       runtime.reorderPendingInput({
         pendingInputId: second.pendingInputId,
@@ -9512,7 +9525,7 @@ describe("AgentRuntime tool loop", () => {
       content: [{ type: "reasoning", text: "thinking before tool" }],
       toolCalls: [{ id: "stream-read", name: "StreamRead", input: {} }],
     });
-    expect(secondRequest.messages.at(-1)).toMatchObject({
+    expect(withoutBudgetReminder(secondRequest.messages).at(-1)).toMatchObject({
       content: "stream-read-ok",
       role: "tool",
       toolCallId: "stream-read",
@@ -9798,23 +9811,28 @@ describe("AgentRuntime tool loop", () => {
     expect(handlerRan).toBe(false);
     expect(emptyInputHandlerRan).toBe(true);
     expect(result.response).toBe("recovered after malformed tool input");
+    // 有序条目的工具调用带块到达序号，顺序就是 live 的执行顺序。
     expect(assistantToolUse?.toolCalls).toEqual([
       {
+        blockIndex: 0,
         id: "malformed-ask-call",
         input: {},
         name: "AskUserQuestionFixture",
       },
       {
+        blockIndex: 1,
         id: "empty-input-call",
         input: {},
         name: "EmptyInputFixture",
       },
       {
+        blockIndex: 2,
         id: "unknown-tool-call",
         input: {},
         name: "UnknownFixture",
       },
       {
+        blockIndex: 3,
         id: "empty-name-call",
         input: {},
         name: "",
@@ -10073,7 +10091,7 @@ describe("AgentRuntime tool loop", () => {
       modelId: requestModel.modelId,
       toolCalls: [{ id: "recover-read", name: "RecoverRead", input: {} }],
     });
-    expect(secondRequest.messages.at(-1)).toMatchObject({
+    expect(withoutBudgetReminder(secondRequest.messages).at(-1)).toMatchObject({
       content: "recover-read-ok",
       role: "tool",
       toolCallId: "recover-read",
@@ -10212,7 +10230,7 @@ describe("AgentRuntime tool loop", () => {
       expect(fallbackAssistant).toMatchObject({
         providerId: highspeedProviderId,
         modelId: "GLM-5.3",
-        toolCalls: [{ id: "fallback-read", name: "FallbackRead", input: {} }],
+        toolCalls: [{ blockIndex: 0, id: "fallback-read", name: "FallbackRead", input: {} }],
       });
       const fallbackToolResult = fallbackRequest.messages.find(
         (message: any) => message.role === "tool" && message.toolCallId === "fallback-read",
@@ -10263,7 +10281,7 @@ describe("AgentRuntime tool loop", () => {
         expect.objectContaining({
           message: expect.objectContaining({
             role: "assistant",
-            toolCalls: [{ id: "fallback-read", name: "FallbackRead", input: {} }],
+            toolCalls: [{ blockIndex: 0, id: "fallback-read", name: "FallbackRead", input: {} }],
           }),
         }),
       );
@@ -11089,7 +11107,7 @@ describe("AgentRuntime tool loop", () => {
 
     const result = await runtime.executeTurn("recover streamed write tool");
     const events = await eventStore.getEvents(sessionId);
-    const toolMessage = secondRequest.messages.at(-1);
+    const toolMessage = withoutBudgetReminder(secondRequest.messages).at(-1);
     const ledgerPayloads = events
       .filter((event) => event.type === SessionEventType.StreamingToolLedgerUpdated)
       .map((event) => event.payload as any);

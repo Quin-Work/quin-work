@@ -19,6 +19,9 @@ export interface HostCapabilities {
   workspaceHookReview?: boolean;
   independentPlanState?: boolean;
   workflowRunDeltas?: boolean;
+  historyFirst?: boolean;
+  inputPrediction?: boolean;
+  residentRowsRange?: boolean;
 }
 
 export interface AttachmentRef {
@@ -26,6 +29,8 @@ export interface AttachmentRef {
   fileName: string;
   mime: string;
   bytes: number;
+  sourceKind?: "clipboard-text" | "topic-history";
+  messageCount?: number;
   previewRef?: string;
 }
 
@@ -61,6 +66,15 @@ export function parseHostCapabilities(value: unknown): QuinParseResult<HostCapab
   if (record["workflowRunDeltas"] !== undefined && record["workflowRunDeltas"] !== null) {
     if (typeof record["workflowRunDeltas"] !== "boolean") return fail("workflowRunDeltas");
   }
+  if (record["historyFirst"] !== undefined && record["historyFirst"] !== null) {
+    if (typeof record["historyFirst"] !== "boolean") return fail("historyFirst");
+  }
+  if (record["inputPrediction"] !== undefined && record["inputPrediction"] !== null) {
+    if (typeof record["inputPrediction"] !== "boolean") return fail("inputPrediction");
+  }
+  if (record["residentRowsRange"] !== undefined && record["residentRowsRange"] !== null) {
+    if (typeof record["residentRowsRange"] !== "boolean") return fail("residentRowsRange");
+  }
   return { ok: true, value: value as HostCapabilities };
 }
 
@@ -72,6 +86,13 @@ export function parseAttachmentRef(value: unknown): QuinParseResult<AttachmentRe
   if (typeof record["fileName"] !== "string") return fail("fileName");
   if (typeof record["mime"] !== "string") return fail("mime");
   if (typeof record["bytes"] !== "number") return fail("bytes");
+  if (record["sourceKind"] !== undefined && record["sourceKind"] !== null) {
+    if (typeof record["sourceKind"] !== "string" || !["clipboard-text", "topic-history"].includes(record["sourceKind"])) return fail("sourceKind");
+  }
+  if (record["messageCount"] !== undefined && record["messageCount"] !== null) {
+    if (typeof record["messageCount"] !== "number") return fail("messageCount");
+    if (!Number.isInteger(record["messageCount"])) return fail("messageCount");
+  }
   if (record["previewRef"] !== undefined && record["previewRef"] !== null) {
     if (typeof record["previewRef"] !== "string") return fail("previewRef");
   }

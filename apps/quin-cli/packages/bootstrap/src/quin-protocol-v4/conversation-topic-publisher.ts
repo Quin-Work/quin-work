@@ -50,6 +50,10 @@ import {
   type StableForkCandidateResolution,
 } from "./product-projection.js";
 import type { TopicFrameReservation } from "./topic-frame-reservation.js";
+import {
+  pluginInstallDeltasForConnection,
+  pluginInstallSnapshotForConnection,
+} from "../plugin-discovery/subscription.js";
 
 interface LogEntry {
   seq: number;
@@ -98,6 +102,12 @@ interface Subscription {
    * false = 旧消费者：增量折成整键 patch、快照裁到旧界（conversation-workflow-run-deltas.ts）。
    */
   workflowRunDeltas: boolean;
+  /**
+   * 这条订阅能不能收到插件安装卡片（握手能力位，由可信 host 注入）。
+   * false = 旧消费者：pendingInteraction 里的 `pluginInstall` 在快照/增量/续传里全部裁掉，
+   * 否则严格解析 kind 闭集的老客户端会整帧解析失败（plugin-discovery/subscription.ts）。
+   */
+  pluginDiscoveryUi: boolean;
   /** flush buffer：push 时已过 profile 过滤与该订阅的编码，flush 时 coalesce 打帧。 */
   buffer: ConversationDelta[];
   bufferBytes: number;
@@ -120,6 +130,11 @@ export interface ConversationSubscribeParams {
    * 注入，面向 UI 的 subscribe 选不了。缺省 false——能力位缺席一律按旧消费者办。
    */
   workflowRunDeltas?: boolean;
+  /**
+   * 该连接的 clientHello 声明过能呈现插件安装卡片。同样由可信 host 注入；缺席 = 旧消费者，
+   * 订阅里的 `pluginInstall` 交互会被裁掉（它挡不住会话，但老客户端解析不了这个 kind）。
+   */
+  pluginDiscoveryUi?: boolean;
 }
 
 export interface ConversationSubscribeResult {
@@ -377,7 +392,10 @@ export class ConversationTopicPublisher {
    * 它的 `.max(256)` 会让**整帧**解析失败（已知键上的解析错误不会只剥掉一个键）。
    */
   private getWireSnapshotForSubscription(subscription: Subscription): ConversationSnapshot {
-    const snapshot = this.getWireSnapshotForProfile(subscription.profile);
+    const snapshot = pluginInstallSnapshotForConnection(
+      this.getWireSnapshotForProfile(subscription.profile),
+      subscription.pluginDiscoveryUi,
+    );
     if (subscription.workflowRunDeltas || snapshot.workflowRuns === undefined) return snapshot;
     const workflowRuns = clampWorkflowRunsForLegacy(snapshot.workflowRuns);
     return workflowRuns === snapshot.workflowRuns ? snapshot : { ...snapshot, workflowRuns };
@@ -393,7 +411,10 @@ export class ConversationTopicPublisher {
     deltas: readonly ConversationDelta[],
     subscription: Subscription,
   ): readonly ConversationDelta[] {
-    const filtered = filterConversationDeltasForProfile(deltas, subscription.profile);
+    const filtered = pluginInstallDeltasForConnection(
+      filterConversationDeltasForProfile(deltas, subscription.profile),
+      subscription.pluginDiscoveryUi,
+    );
     if (subscription.workflowRunDeltas) return filtered;
     return encodeConversationDeltasForLegacy(filtered, this.projection.getSnapshot().workflowRuns);
   }
@@ -816,6 +837,7 @@ export class ConversationTopicPublisher {
       connectionId: params.connectionId,
       profile,
       workflowRunDeltas: params.workflowRunDeltas === true,
+      pluginDiscoveryUi: params.pluginDiscoveryUi === true,
       buffer: [],
       bufferBytes: 0,
       resyncRequired: false,
@@ -844,7 +866,13 @@ export class ConversationTopicPublisher {
       return true;
     };
 
-    const base = params.base;
+    // 同一 seq 可能对应不同卡片投影：能力位变化时续流会把「新投影」和「旧水位」拼在一起，
+    // 首次订阅时若已有挂起的安装卡，客户端报的水位也无法证明它见过（或没见过）这张卡。
+    // 两种情况都用快照校正，宁可多一帧全量，也不让旧端拿到解析不了的 payload。
+    const sameProjection = previousSubscription
+      ? previousSubscription.pluginDiscoveryUi === subscription.pluginDiscoveryUi
+      : !this.getSnapshot().pendingInteractions.some((item) => item.kind === "pluginInstall");
+    const base = sameProjection ? params.base : undefined;
     const resumable =
       base !== undefined &&
       base.logEpoch === this.logEpoch &&

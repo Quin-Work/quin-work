@@ -3,6 +3,7 @@ import { PROJECT_MIGRATION_TABLES } from "#src/project-storage/schema.js";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { fixture, port } from "#src/project-storage/test-fixture.js";
+import { ProjectRepository } from "#src/project-storage/project-repository.js";
 
 function tableHashes(db: DatabaseSync) {
   return new Map(
@@ -62,6 +63,8 @@ describe("project-storage migration contract", () => {
       { id: "0008_remote_entry_deleted_cache" },
       { id: "0009_session_creation_commands" },
       { id: "0010_remote_task_ownership" },
+      { id: "0011_task_worktree_root" },
+      { id: "0012_task_permanent_deletion" },
     ]);
   });
 
@@ -87,6 +90,8 @@ describe("project-storage migration contract", () => {
       "0008_remote_entry_deleted_cache",
       "0009_session_creation_commands",
       "0010_remote_task_ownership",
+      "0011_task_worktree_root",
+      "0012_task_permanent_deletion",
     ]);
     expect(
       db.prepare("SELECT id,checksum FROM schema_migration WHERE id='0005_projects'").all(),
@@ -252,4 +257,32 @@ it("returns explicit deleted references separately from the visible rows", async
   expect(
     repo.readTree({ includeDeletedTasks: true }).deletedTasks?.map((row) => row.taskId),
   ).toEqual(["deleted"]);
+});
+
+describe("worktree 任务的执行目录（W5 不变量）", () => {
+  it("resolveSessionDirectories 返回项目根作为 workspace、worktree 目录作为 cwd", async () => {
+    const { db, add, context } = await fixture(["/work/a"]);
+    add("plain", "/work/a");
+    add("wt", "/work/a");
+    await port.migrate(db, context);
+    db.exec(
+      `UPDATE tasks SET root_path='/data/.quin/worktrees/3f2a/a',
+        worktree_root='/data/.quin/worktrees/3f2a/a' WHERE task_id='wt'`,
+    );
+    const repo = new ProjectRepository(db);
+
+    expect(repo.resolveSessionDirectories({ workspacePath: "/work/a", taskId: "wt" })).toMatchObject(
+      { workspacePath: "/work/a", cwd: "/data/.quin/worktrees/3f2a/a" },
+    );
+    // 普通任务的 cwd 与 workspace 相同，不额外返回 cwd（导航与删除闸门按 workspace 走）。
+    expect(
+      repo.resolveSessionDirectories({ workspacePath: "/work/a", taskId: "plain" }).cwd,
+    ).toBeUndefined();
+    expect(repo.readTaskDirectories()).toEqual(
+      expect.arrayContaining([
+        { projectId: expect.anything(), cwd: "/data/.quin/worktrees/3f2a/a" },
+        { projectId: expect.anything(), cwd: "/work/a" },
+      ]),
+    );
+  });
 });

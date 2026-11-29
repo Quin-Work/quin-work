@@ -1,3 +1,4 @@
+export * from "./session-deletion.js";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
   SESSION_TASK_TYPES,

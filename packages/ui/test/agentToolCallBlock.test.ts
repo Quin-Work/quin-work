@@ -7,7 +7,11 @@ import { ServiceProvider } from "@/hooks/useServices.js";
 import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
 import { StoreProvider } from "@/store/StoreProvider.js";
 import { useSubagentsStore } from "@/store/subagentsStore.js";
+import { TooltipProvider } from "../src/components/ui/tooltip.js";
 import { AgentToolCallBlock } from "../src/ToolCallBlocks/renderers/agent.js";
+
+const renderWithTooltip = (node: ReturnType<typeof createElement>) =>
+  renderToStaticMarkup(createElement(TooltipProvider, null, node));
 
 const localStorageState = new Map<string, string>();
 
@@ -61,7 +65,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("keeps an Agent without a persisted child as a static one-line summary", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -129,7 +133,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("uses a side-pane summary action instead of expandable details", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -200,7 +204,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("never falls back to inline prompt or child output", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -286,7 +290,7 @@ describe("AgentToolCallBlock", () => {
       ],
     });
 
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -340,14 +344,14 @@ describe("AgentToolCallBlock", () => {
     );
 
     expect(html).toContain("Explore");
-    expect(html).toContain("text-rose-700");
+    expect(html).toContain("data-subagent-avatar");
     expect(html).toContain("inline-flex max-w-36 items-center");
     expect(html).toContain("leading-[1.5]");
     expect(html).not.toContain("leading-none");
   });
 
   it("keeps the agent type blank while subagent_type may still be streaming", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -408,7 +412,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("falls back to the default general-purpose agent type only after complete input omits subagent_type", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -473,7 +477,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("uses the latest child tool summary for a collapsed running subagent", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -549,9 +553,9 @@ describe("AgentToolCallBlock", () => {
 
     // Bugfix: Agent 收起态参考普通 active Explore 聚合，使用最新子工具摘要，
     // 同时外层仍展示子智能体，而不是把子智能体类型 Explore 当 kind label。
-    expect(html).toContain("lucide-bot");
-    expect(html).toMatch(/>(SubAgent|子智能体)</);
-    expect(html).toContain("·");
+    expect(html).toContain("wf-face");
+    expect(html).not.toMatch(/>(SubAgent|子智能体)</);
+    expect(html).not.toContain("·");
     expect(html).toContain("正在读取");
     expect(html).toContain("App.tsx");
     expect(html).toContain("/workspace/src");
@@ -559,7 +563,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("does not keep a completed subagent visually running while a child tool is running", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -635,7 +639,7 @@ describe("AgentToolCallBlock", () => {
 
     // Bugfix: 父 Agent 的完成态只看父 tool 生命周期；
     // 子工具属于展开区明细，不能让 completed 父块继续显示 running 渐变。
-    expect(html).toMatch(/>(SubAgent|子智能体)</);
+    expect(html).not.toMatch(/>(SubAgent|子智能体)</);
     expect(html).toContain("Explore");
     expect(html).not.toContain("正在读取");
     expect(html).not.toContain("App.tsx");
@@ -644,7 +648,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("allows disabling subagent summary roll animation", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -725,7 +729,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("keeps the child action label for completed subagent child summaries", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -799,13 +803,13 @@ describe("AgentToolCallBlock", () => {
       ),
     );
 
-    expect(html).toContain("·");
+    expect(html).not.toContain("·");
     expect(html).toContain("App.tsx");
     expect(html).toContain("正在读取");
   });
 
   it("summarizes TodoWrite child tools with todo progress and active content", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -893,7 +897,6 @@ describe("AgentToolCallBlock", () => {
       ),
     );
 
-    expect(html).toContain("·");
     expect(html).toContain("更新待办");
     expect(html).toContain("1/3");
     expect(html).toContain("补齐待办子工具摘要");
@@ -901,7 +904,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("uses SubAgent as the outer kind instead of the resolved agent type", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -967,8 +970,8 @@ describe("AgentToolCallBlock", () => {
     );
 
     // 外层 kind 固定显示 SubAgent；真实子智能体类型作为彩色名称展示。
-    expect(html).toMatch(/>(SubAgent|子智能体)</);
-    expect(html).toContain("·");
+    expect(html).not.toMatch(/>(SubAgent|子智能体)</);
+    expect(html).not.toContain("·");
     expect(html).toContain("Explore project structure");
     expect(html).not.toContain("子智能体 2");
     expect(html).not.toMatch(/>Agent</);
@@ -976,7 +979,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("uses spawn_agent subagent nickname as the summary primary text", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -1040,7 +1043,7 @@ describe("AgentToolCallBlock", () => {
     // Bugfix: provider 原生子 agent 工具名 spawn_agent 直接展示会暴露实现细节；
     // 外层 kind 固定为 SubAgent，nickname 作为彩色名称和摘要正文展示。
     expect(html).not.toMatch(/>explorer</);
-    expect(html).toMatch(/>(SubAgent|子智能体)</);
+    expect(html).not.toMatch(/>(SubAgent|子智能体)</);
     expect(html).toContain("Locke");
     expect(html).not.toContain("子智能体 1");
     expect(html).not.toContain("spawn_agent");
@@ -1048,7 +1051,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("falls back to spawn_agent agent_type when nickname is not available", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -1104,13 +1107,13 @@ describe("AgentToolCallBlock", () => {
     );
 
     expect(html).toContain("explorer");
-    expect(html).toMatch(/>(SubAgent|子智能体)</);
+    expect(html).not.toMatch(/>(SubAgent|子智能体)</);
     expect(html).not.toContain("子智能体 1");
     expect(html).not.toContain("spawn_agent");
   });
 
   it("renders prompt and child tool calls without result content", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -1190,7 +1193,7 @@ describe("AgentToolCallBlock", () => {
     );
 
     // Agent/Task 在消息流中固定为单行；详情只通过持久化 child session 打开。
-    expect(html).toMatch(/>(SubAgent|子智能体)</);
+    expect(html).not.toMatch(/>(SubAgent|子智能体)</);
     expect(html).toMatch(/>Explore</);
     expect(html).toContain("Explore project structure");
     expect(html).not.toMatch(/提示词|Prompt/);
@@ -1201,7 +1204,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("keeps background agent internals out of the static summary", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -1276,7 +1279,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("does not inline background child activity", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },
@@ -1346,7 +1349,7 @@ describe("AgentToolCallBlock", () => {
   });
 
   it("does not inline either task notification or raw background transcript", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithTooltip(
       createElement(
         QuinIntlProvider,
         { initialLocale: "zh-CN" },

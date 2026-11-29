@@ -1,6 +1,7 @@
 import type { ToolSearchExecutionContext, ModelCallWrapper } from "@quin/contracts";
 import type { McpToolUiDescriptor } from "@quin/shared/mcp-apps";
 import type { SystemReminderSource } from "../system-reminder/source.js";
+import type { SessionControlBinding } from "./session-control/contract.js";
 // ============================================================
 // Tool Types - Core tool types for registry and executor
 // ============================================================
@@ -26,6 +27,7 @@ import type {
   ModelToolSideEffectScope,
   OffPeakPort,
   TopicResourcePort,
+  PluginDiscoveryPort,
   PdfDocumentPort,
   PermissionBrokerReasonSource,
   PermissionCapabilityGroup,
@@ -54,6 +56,7 @@ import type {
   TraceId,
   TurnId,
   WorkflowEscalatePort,
+  WorkflowWebSearchBudgetPort,
   WorkflowPort,
   WorkflowSubmitPort,
 } from "@quin/contracts";
@@ -143,6 +146,8 @@ export interface BackgroundTaskControlPort {
 export interface ToolExecutionContext {
   /** 当前请求的 ToolSearch 决策快照；off 或缺省时 ToolSearch 不可执行。 */
   toolSearch?: ToolSearchExecutionContext;
+  /** 会话控制绑定（仅可信启动注入）；会话类工具的端口与权限都由它决定。 */
+  sessionControl?: SessionControlBinding;
   toolCallId: string;
   /** 当前工具调用是否属于 automation 派发轮；写工具 handler 用它做最终权限校验。 */
   automationTurn?: boolean;
@@ -176,10 +181,14 @@ export interface ToolExecutionContext {
   workflowSubmitPort?: WorkflowSubmitPort;
   /** 工作流 actor 升级阻塞问题并等待主代理作答的端口；仅在 workflow actor 会话注入。 */
   workflowEscalatePort?: WorkflowEscalatePort;
+  /** 工作流 actor 每个 ask 的 WebSearch 预算；仅在 workflow actor 会话注入，缺席即无上限。 */
+  webSearchBudget?: WorkflowWebSearchBudgetPort;
   artifactStore?: ToolArtifactStorePort;
   automationPort?: AutomationPort;
   offPeakPort?: OffPeakPort;
   topicResourcePort?: TopicResourcePort;
+  /** 官方插件发现端口；只在注入且本轮 pluginDiscoveryUi 为真时交给 handler。 */
+  pluginDiscoveryPort?: PluginDiscoveryPort;
   sessionStore?: SessionStorePort;
   sessionModePort?: SessionModePort;
   workflowPort?: WorkflowPort;

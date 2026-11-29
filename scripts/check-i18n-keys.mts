@@ -76,6 +76,9 @@ const DECLARED_EMPTY: Readonly<
         "句子前缀：中英文都无需前缀，状态由 suffix 承载",
       "manualClaimPlan.claim.success.pending.description.prefix":
         "句子前缀：中英文都无需前缀，时间由 beforeTime 承载",
+      // 「没有主操作」不是一个提示句，渲染为空即语义本身；键必须存在，因为
+      // remoteConnectionPresentation 用 `remote.action.${action}` 动态构造。
+      "remote.action.none": "无主操作时展示为空，键由 remote.action.${action} 动态构造",
     },
     "zh-CN": {
       "feedback.submit.bug.supplementalDescription":
@@ -84,6 +87,7 @@ const DECLARED_EMPTY: Readonly<
         "句子前缀：中英文都无需前缀，状态由 suffix 承载",
       "manualClaimPlan.claim.success.pending.description.prefix":
         "句子前缀：中英文都无需前缀，时间由 beforeTime 承载",
+      "remote.action.none": "无主操作时展示为空，键由 remote.action.${action} 动态构造",
     },
   },
 };

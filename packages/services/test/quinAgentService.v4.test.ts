@@ -57,6 +57,11 @@ process.stdin.on("data", (chunk) => {
     if (msg.method === "v4/conversation/subscribe" && msg.params.topic.endsWith("/topic-resource-source")) {
       send({ id: "reverse-resource", method: "topic/resource/read", params: { requestId: "resource-a", taskId: "topic-resource-source", inputId: "input-a", authorizationId: "auth-a", messageId: "message-a", resourceIndex: 0 } });
     }
+    if (msg.method === "runtime/capabilities" && msg.id !== undefined) {
+      // 执行端声明认得命令信封与订阅参数上的 pluginDiscoveryUi。
+      send({ id: msg.id, result: { pluginDiscoveryUi: true, independentPlanState: true } });
+      continue;
+    }
     if (msg.method === "v4/conversation/subscribe" && msg.id !== undefined) {
       const response = {
         id: msg.id,
@@ -892,6 +897,133 @@ describe("quinAgentService v4 conversation channel", () => {
       expect(
         readRequests(logPath).find((entry) => entry.method === "v4/command")?.params,
       ).toMatchObject({ payload: { text: "hello", inputOrigin: "mobile" } });
+    } finally {
+      await scope.dispose();
+      await service.disposeAllAndWait();
+    }
+  });
+
+  it("relays plugin discovery only for connections that declared the install card capability", async () => {
+    const { service, workspacePath, logPath } = setupService();
+    const declared = createQuinAgentConnectionScope(service, {
+      connectionId: "plugin-discovery-declared",
+      clientMode: "desktop-continuous",
+    });
+    const legacy = createQuinAgentConnectionScope(service, {
+      connectionId: "plugin-discovery-legacy",
+      clientMode: "desktop-continuous",
+    });
+    try {
+      // 协商是单向的：Host 先在 hello 里宣告，客户端才敢在 clientHello 里回声明。
+      const hello = await declared.service.helloConversationV4();
+      expect(hello.capabilities.pluginDiscovery).toBe(true);
+      await declared.service.initializeConversationV4({
+        kind: "clientHello",
+        protocolVersion: 3,
+        clientId: "plugin-discovery-desktop",
+        appVersion: "1.0.0",
+        capabilities: { pluginDiscoveryUi: true },
+      });
+      await declared.service.subscribeConversationV4({ workspacePath, sessionId: "s-plugin" });
+      await declared.service.sendConversationCommandV4({
+        workspacePath,
+        envelope: {
+          commandId: "cmd-plugin-install",
+          clientId: "plugin-discovery-desktop",
+          sessionId: "s-plugin",
+          type: "resolveInteraction",
+          issuedAt: 1,
+          payload: { interactionId: "interaction-install", answer: { optionId: "install" } },
+        },
+      });
+
+      // 没有声明安装卡片能力的连接：订阅不带位，下游伪造的信封位也必须被剥掉。
+      await legacy.service.helloConversationV4();
+      await legacy.service.initializeConversationV4({
+        kind: "clientHello",
+        protocolVersion: 3,
+        clientId: "plugin-discovery-legacy-client",
+        appVersion: "1.0.0",
+      });
+      await legacy.service.subscribeConversationV4({ workspacePath, sessionId: "s-legacy" });
+      await legacy.service.sendConversationCommandV4({
+        workspacePath,
+        envelope: {
+          commandId: "cmd-plugin-install-forged",
+          clientId: "plugin-discovery-legacy-client",
+          sessionId: "s-legacy",
+          type: "resolveInteraction",
+          issuedAt: 2,
+          // 下游自带的同名字段永远不是授权：旧 CLI 的严格信封会因此拒绝整条命令。
+          pluginDiscoveryUi: true,
+          payload: { interactionId: "interaction-install", answer: { optionId: "install" } },
+        },
+      });
+
+      const requests = readRequests(logPath);
+      const subscribes = requests.filter((entry) => entry.method === "v4/conversation/subscribe");
+      expect(subscribes[0]?.params.pluginDiscoveryUi).toBe(true);
+      expect(subscribes[1]?.params).not.toHaveProperty("pluginDiscoveryUi");
+      const commands = requests.filter((entry) => entry.method === "v4/command");
+      expect(commands[0]?.params.pluginDiscoveryUi).toBe(true);
+      expect(commands[1]?.params).not.toHaveProperty("pluginDiscoveryUi");
+    } finally {
+      await declared.dispose();
+      await legacy.dispose();
+      await service.disposeAllAndWait();
+    }
+  });
+
+  it("gates the plugin discovery tool surface on the auto-recommendation preference", async () => {
+    const { service, workspacePath, logPath } = setupService();
+    const scope = createQuinAgentConnectionScope(service, {
+      connectionId: "plugin-discovery-preference",
+      clientMode: "desktop-continuous",
+    });
+    const sendCommand = (commandId: string, issuedAt: number, type: "sendText" | "resolveInteraction") =>
+      scope.service.sendConversationCommandV4({
+        workspacePath,
+        envelope: {
+          commandId,
+          clientId: "preference-client",
+          sessionId: "s-preference",
+          type,
+          issuedAt,
+          payload:
+            type === "sendText"
+              ? { text: "帮我配置邮件能力" }
+              : { interactionId: "interaction-install", answer: { optionId: "install" } },
+        },
+      });
+    try {
+      await scope.service.helloConversationV4();
+      await scope.service.initializeConversationV4({
+        kind: "clientHello",
+        protocolVersion: 3,
+        clientId: "preference-client",
+        appVersion: "1.0.0",
+        capabilities: { pluginDiscoveryUi: true },
+      });
+      await scope.service.subscribeConversationV4({ workspacePath, sessionId: "s-preference" });
+
+      // 偏好默认关闭：普通输入不开放插件发现工具面，否则模型会把推荐工具暴露给所有用户。
+      await sendCommand("cmd-preference-off", 1, "sendText");
+      // 已展示的安装卡片必须仍能回执，否则关开关会把旧轮卡死。
+      await sendCommand("cmd-preference-resolve", 2, "resolveInteraction");
+
+      // 偏好快照在第一个 await 之前就已写入，这里不必等下游偏好同步应答（fake agent 不实现它）。
+      void service
+        .syncAppRuntimePreferences({
+          askUserQuestionAutoResolutionEnabled: true,
+          pluginAutoRecommendationEnabled: true,
+        })
+        .catch(() => undefined);
+      await sendCommand("cmd-preference-on", 3, "sendText");
+
+      const commands = readRequests(logPath).filter((entry) => entry.method === "v4/command");
+      expect(commands[0]?.params).not.toHaveProperty("pluginDiscoveryUi");
+      expect(commands[1]?.params.pluginDiscoveryUi).toBe(true);
+      expect(commands[2]?.params.pluginDiscoveryUi).toBe(true);
     } finally {
       await scope.dispose();
       await service.disposeAllAndWait();

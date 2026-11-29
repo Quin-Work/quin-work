@@ -22,6 +22,10 @@ import type {
   SyncSubagentSessionTabsRequest,
 } from "@/lib/workspaceSidePane.js";
 import { V4ConversationProvider } from "@/v4/V4ConversationContext.js";
+import {
+  RemoteConversationBanner,
+  RemoteConversationDisconnected,
+} from "@/project-sidebar/RemoteConversationDisconnected.js";
 import { SessionPane } from "@/v4/SessionPane.js";
 import type {
   ChatSearchResultHighlightRequest,
@@ -122,7 +126,29 @@ export function V4ChatPane({
   onSearchResultHighlightDone,
 }: V4ChatPaneProps) {
   return (
-    <V4ConversationProvider workspacePath={workspacePath} workspaceIdentity={workspaceIdentity}>
+    <V4ConversationProvider
+      // 显式带上会话身份：远端断连时 provider 保留上一份 ready 服务继续渲染，
+      // 只把 composer/命令入口关闸，避免整块对话区变空白。
+      sessionId={sessionId}
+      workspacePath={workspacePath}
+      workspaceIdentity={workspaceIdentity}
+      // 冷启动即断连（没有可保留的 ready 服务）时给占位 + 只读草稿，而不是渲染成纯白。
+      unavailableFallback={
+        <RemoteConversationDisconnected
+          workspacePath={workspacePath}
+          workspaceIdentity={workspaceIdentity}
+          sessionId={sessionId}
+        />
+      }
+      // 已挂载后断连：保留渲染的前提下在对话区顶部挂连接详情与重连入口。
+      disconnectedBanner={
+        <RemoteConversationBanner
+          workspacePath={workspacePath}
+          workspaceIdentity={workspaceIdentity}
+          sessionId={sessionId}
+        />
+      }
+    >
       <SessionPane
         paneId="workspace-main"
         readOnly={readOnly}

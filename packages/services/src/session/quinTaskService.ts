@@ -794,6 +794,22 @@ export interface IQuinTaskService {
   }): Promise<void>;
 
   /** 仅删除写入时仍归档的任务；已恢复、已删除或不存在时返回 false，不清理 CLI 会话。 */
+  /** 归档任务永久删除预检：三段明细 + revision（只读）。 */
+  previewArchivedTaskDeletion(params: {
+    taskId: string;
+    workspacePath: string;
+    workspaceIdentity?: string;
+  }): Promise<import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreview>;
+
+  /** 执行永久删除：按 operationId 幂等；失败保留凭据供重试。 */
+  permanentlyDeleteArchivedTask(params: {
+    taskId: string;
+    workspacePath: string;
+    workspaceIdentity?: string;
+    revision: string;
+    operationId: string;
+  }): Promise<import("@quin/shared/quin-protocol-v4").V4SessionDeletionResult>;
+
   deleteArchivedTask(params: {
     taskId: string;
     workspacePath: string;

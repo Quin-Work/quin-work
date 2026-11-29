@@ -7,6 +7,10 @@ export default defineConfig({
     // Bug 修复：root `tsc -b` 会把 composite 产物写进 dist，vitest 默认收集规则曾把
     // dist/test 下的编译副本重复执行（陈旧产物还可能造成误报）。只收集源码测试。
     include: ["test/**/*.test.ts"],
+    // node:test 风格的用例（test/server-core-*.test.ts）由 package 脚本的 tsx --test 段运行；
+    // vitest 收集它们只会得到「文件级导入失败」，与根配置的判据保持一致。
+    // ssoNext 属未迁移的官方 SSO 栈（依赖已移除的账号服务），不参与默认收集。
+    exclude: ["test/server-core-*.test.ts", "test/ssoNext.test.ts"],
     // 集成用例自身允许等待真实 Supervisor/Core 启动；独立 package 脚本也要与根配置
     // 使用同一上限，避免机器负载高时先被 Vitest 默认 5 秒超时截断。
     hookTimeout: 30_000,

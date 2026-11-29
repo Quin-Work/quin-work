@@ -9,6 +9,8 @@ import { AiSdkModelAdapterError } from "./errors.js";
 import { isAnthropicFirstPartyModelId, toStrictToolSchema } from "./strict-tool-schema.js";
 
 export interface AiSdkToolTransformOptions {
+  /** native 工具搜索已启用：只有此时才把 contract 的 deferLoading 交给 provider 编码。 */
+  toolSearchEnabled?: boolean;
   requiresMfjsToolSchema?: boolean;
   supportsNativeWebSearch?: boolean;
   providerKind?: "openai" | "anthropic" | "openai-compatible" | "gateway" | "custom";
@@ -43,7 +45,7 @@ export function toAiSdkTools(
       ),
       ...(strictSchema === undefined ? {} : { strict: true }),
       needsApproval: contract.needsApproval,
-      ...providerOptionsForClientTool(options),
+      ...providerOptionsForClientTool(options, contract),
     };
 
     if (!contract.execute) {
@@ -222,7 +224,10 @@ function asPlainRecord(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
-function providerOptionsForClientTool(options: AiSdkToolTransformOptions): {
+function providerOptionsForClientTool(
+  options: AiSdkToolTransformOptions,
+  contract: ModelToolContract,
+): {
   providerOptions?: Record<string, Record<string, boolean>>;
 } {
   if (options.providerKind !== "anthropic") {
@@ -237,6 +242,9 @@ function providerOptionsForClientTool(options: AiSdkToolTransformOptions): {
     providerOptions: {
       anthropic: {
         eagerInputStreaming: false,
+        // 只有 native 工具搜索显式启用、且本次请求把该工具标为延迟加载时才下发；
+        // local/off 路径不带这个字段，请求形态与迁移前逐字一致。
+        ...(options.toolSearchEnabled && contract.deferLoading ? { deferLoading: true } : {}),
       },
     },
   };

@@ -1,9 +1,15 @@
-import type { Locale, RemoteTarget, UserInfo } from "@quin/shared";
+import type { Locale, RemoteTarget, RemoteTargetSnapshot, UserInfo } from "@quin/shared";
 import type { LucideIcon } from "lucide-react";
-import type { AppProps, CreateTaskRequest } from "@/app-shell/types.js";
+import type {
+  AppProps,
+  CreateTaskRequest,
+  RemoteWorkspaceRecoveryStatus,
+} from "@/app-shell/types.js";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type { Theme } from "@/useTheme.js";
 import type {
+  ProjectDataDeleteResult,
+  ProjectDataMeasure,
   ProjectDirectories,
   ProjectRoot,
   ProjectTask,
@@ -44,6 +50,8 @@ export interface ProjectRowAction {
   run(): void;
   disabled?: boolean;
   destructive?: boolean;
+  /** 与上一组操作之间画分隔线；首项忽略。 */
+  separatorBefore?: boolean;
 }
 
 export {
@@ -129,13 +137,20 @@ export interface IProjectService {
     reuseDraft?: boolean;
   }): Promise<ProjectDirectories>;
   resolveSessionDirectories(task: ProjectTaskRef, hostId?: string): Promise<ProjectDirectories>;
+  /** 恢复软删除的项目（本机项目批量管理）。 */
+  restoreProject(id: string, hostId?: string): Promise<VirtualProject>;
+  /** 只读测量：项目数据量（会话/检查点/记忆），用于「同时删除数据」的确认对话框。 */
+  measureProjectData(ids: string[], hostId?: string): Promise<{ projects: ProjectDataMeasure[] }>;
+  /** 彻底删除项目数据；返回释放字节数与各类失败计数，调用方据此决定保留还是重试。 */
+  deleteProjectData(id: string, hostId?: string): Promise<ProjectDataDeleteResult>;
 }
 
 export interface RemoteProjectHost {
   id: string;
   membershipId: string;
-  kind: string;
-  target: unknown;
+  kind: RemoteTargetSnapshot["kind"];
+  /** 已登记的远端目标投影；未登记（例如只保存了 label 的旧档案）时为 null。 */
+  target: RemoteTargetSnapshot | null;
   position: number;
   connectionStatus?: "online" | "connecting" | "offline";
   lastConnectionStatus?: string;
@@ -149,7 +164,7 @@ export interface RemoteProjectEntry {
   name: string;
   roots: ProjectRoot[];
   /** 旧单 root 入口的只读投影；单机版恒为空。 */
-  legacyWorkspace?: { workspacePath: string } | null;
+  legacyWorkspace?: { workspacePath: string; workspaceIdentity?: string } | null;
   lastSyncedAt: number | null;
   initialPosition?: number;
 }
@@ -160,6 +175,21 @@ export interface RemoteProjectDirectory {
 /** 单机版恒为空目录；保留端口让组件与上游共用同一读取路径。 */
 export interface IRemoteProjectService {
   readDirectory(): Promise<RemoteProjectDirectory>;
+  /**
+   * 移除本机入口与缓存（不删除 host、不动远端数据）。项目批量管理用它移除远程项目入口。
+   * 单机版恒为空目录，正常不会调用；接口保留以便组件与上游共用同一路径。
+   */
+  removeEntry(id: string): Promise<void>;
+  /** 重新登记入口；撤销「移除远程入口」时按原 projectId / roots / membership 恢复。 */
+  addEntry(input: {
+    hostId: string;
+    expectedMembershipId?: string;
+    project: { projectId: string; name: string; roots: ProjectRoot[] };
+  }): Promise<RemoteProjectEntry>;
+  /** 显式保存连接入口（聊天切远程目录时按连接档案登记）；单机不需要。 */
+  saveHost(input: { id: string; target: import("@quin/shared").RemoteTargetSnapshot }): Promise<RemoteProjectHost>;
+  /** 只重连仍保留的成员，复用既有连接器；不恢复项目入口。 */
+  connectHost(id: string): Promise<RemoteProjectHost>;
 }
 
 /** 任务写入端口：本地实现直连 tasks-index，不需要 window controller 帧。 */
@@ -194,6 +224,20 @@ export interface IQuinTaskService {
     workspaceIdentity?: string;
     taskId: string;
   }): Promise<void>;
+  /** 归档任务永久删除预检：三段明细 + revision（只读）。 */
+  previewArchivedTaskDeletion(input: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+    taskId: string;
+  }): Promise<import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreview>;
+  /** 执行永久删除：按 operationId 幂等；失败保留凭据供重试。 */
+  permanentlyDeleteArchivedTask(input: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+    taskId: string;
+    revision: string;
+    operationId: string;
+  }): Promise<import("@quin/shared/quin-protocol-v4").V4SessionDeletionResult>;
   getTaskMeta(input: {
     workspacePath: string;
     workspaceIdentity?: string;
@@ -220,7 +264,7 @@ export interface ProjectAvailability {
   unresolved?: boolean;
 }
 export type { Locale, Theme };
-export type ProjectSidebarView = "projects" | "grouped" | "timeline";
+export type ProjectSidebarView = "projects" | "grouped" | "timeline" | "unread";
 export interface SidebarFileTreeTarget {
   workspacePath: string;
   workspaceName: string;
@@ -233,6 +277,20 @@ export interface SidebarFileTreeOpenRequest {
   id: number;
   target: SidebarFileTreeTarget;
 }
+
+/** 任务导航的可判定结果：投递事件不等于真的打开，调用方据此决定是否重试/提示。 */
+export type ProjectTaskNavigationResult =
+  | { status: "opened" }
+  | { status: "unavailable"; reason: string };
+export type ProjectTaskNavigation = (
+  targetWorkspacePath: string,
+  taskId: string,
+  targetWorkspaceIdentity?: string,
+  targetRemoteSessionId?: string,
+  expectedUnreadAt?: number,
+  options?: { signal?: AbortSignal },
+) => Promise<ProjectTaskNavigationResult>;
+
 /** 项目、时间线共用同一 Host 行集合；回调只负责现有导航，不维护组织状态。 */
 export interface ProjectSidebarProps {
   workspacePath: string;
@@ -246,7 +304,7 @@ export interface ProjectSidebarProps {
     targetWorkspaceIdentity?: string,
     targetRemoteSessionId?: string,
     expectedUnreadAt?: number,
-  ) => void;
+  ) => void | Promise<void>;
   onStartDraftInWorkspace: (targetWorkspacePath: string, targetWorkspaceIdentity?: string) => void;
   onOpenCodeViewer?: (source: CodeViewerSource) => void;
   onOpenBrowserUrl?: (url: string) => void;
@@ -259,6 +317,23 @@ export interface ProjectSidebarProps {
   theme: Theme;
   /** 单机版没有远端连接入口；保留可选签名只为让上游组件不必逐个改调用点。 */
   onConnectRemote?: (options: RemoteTarget, requestId?: string) => Promise<string>;
+  /**
+   * 远端项目导航三件套：侧栏直接连/绑/取消一台设备上的项目目录。
+   * 与 `onConnectRemote` 一样按需注入——未注入时侧栏只做本地导航，远端项目行不提供连接入口。
+   */
+  onSelectRemoteProject?: (
+    sessionId: string,
+    path: string,
+    localWorkspacePath?: string,
+    preparedWorkspaceIdentity?: string,
+    isCurrent?: () => boolean | Promise<boolean>,
+  ) => Promise<void>;
+  onCancelRemoteProject?: (sessionId: string) => Promise<void>;
+  onReconnectRemoteWorkspace?: (workspaceKey: string) => Promise<void>;
+  /** Root 侧在途重连集合：导航要先等它结束，避免与重连争写 tab。 */
+  reconnectingRemoteWorkspaceKeys?: readonly string[];
+  remoteWorkspaceRecoveryByWorkspaceKey?: Record<string, RemoteWorkspaceRecoveryStatus>;
+  remoteWorkspaceErrorByWorkspaceKey?: Record<string, string>;
   onLogout?: () => void;
   onLogin?: () => void;
   user?: UserInfo | null;
@@ -282,5 +357,38 @@ export interface ProjectSidebarProps {
   onOpenPluginStore?: () => void;
   automationsActive?: boolean;
   pluginStoreActive?: boolean;
+  /** 「插件市场」之后的扩展导航条目；未提供时不渲染这一行。 */
+  navPrimarySlot?: import("@/extension-slots/contract.js").NavPrimarySlotHost;
+  onWebRemoteTaskOpen?: (options: { crossWorkspace: boolean }) => void;
+  onWebRemoteTaskSwitchingChange?: (switching: boolean) => void;
   onFileTreeOpenChange?: (open: boolean) => void;
 }
+
+/**
+ * 项目侧栏的 Host 能力包（`ProjectSidebarProps` 的子集）。
+ *
+ * 远端任务导航（`useProjectTaskNavigation`）、文件树目标解析（`useProjectFileTree`）与
+ * 连接诊断（`useProjectConnectionDiagnostics`）只读这些字段：能力包是唯一入口，
+ * 未注入的字段一律退化成「本地行为」，不伪造远端上下文（不自造 session，也不改写 tab）。
+ * 拆出子集而不是直接传整个 `ProjectSidebarProps`：侧栏不需要命令中心、主题等外壳属性，
+ * 否则这些无关变化会穿透到项目行的 memo。
+ */
+export type ProjectSidebarHostProps = Pick<
+  ProjectSidebarProps,
+  | "workspacePath"
+  | "workspaceIdentity"
+  | "workspaceRemoteSessionId"
+  | "onSelectTask"
+  | "onOpenFileManager"
+  | "fileTreeOpenRequest"
+  | "webRemoteControlWorkspaceSwitcher"
+  | "onConnectRemote"
+  | "onSelectRemoteProject"
+  | "onCancelRemoteProject"
+  | "onReconnectRemoteWorkspace"
+  | "reconnectingRemoteWorkspaceKeys"
+  | "remoteWorkspaceRecoveryByWorkspaceKey"
+  | "remoteWorkspaceErrorByWorkspaceKey"
+  | "onWebRemoteTaskOpen"
+  | "onWebRemoteTaskSwitchingChange"
+>;

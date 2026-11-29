@@ -75,6 +75,19 @@ export function buildTurnHeaderRow(base: RowBaseInput, payload: TurnStartedPaylo
   };
 }
 
+/**
+ * 该输入提交时的执行配置（canonical intent 原样投影）：编辑最后一条消息时载入 composer 工具栏。
+ * 旧转录缺省这些字段，客户端沿用当前配置。
+ */
+export function userInputSubmittedConfig(
+  intent: Pick<UserInputRow, "modelSelection" | "mode" | "planEnabled"> | undefined,
+): Pick<UserInputRow, "modelSelection" | "mode" | "planEnabled"> {
+  return {
+    ...(intent?.modelSelection ? { modelSelection: structuredClone(intent.modelSelection) } : {}),
+    ...(intent?.mode ? { mode: intent.mode } : {}),
+    ...(intent?.planEnabled !== undefined ? { planEnabled: intent.planEnabled } : {}),
+  };
+}
 export function buildUserInputRow(base: RowBaseInput, payload: TurnStartedPayload): UserInputRow {
   // 附件渲染：TurnStarted 携带的展示元信息 → row.attachments。
   // ref 是内容引用占位（本地路径/artifact URI）；无稳定引用时以行内序号占位，
@@ -97,6 +110,7 @@ export function buildUserInputRow(base: RowBaseInput, payload: TurnStartedPayloa
       ? { conversationQuotes: payload.intent.conversationQuotes }
       : {}),
     ...(payload.intent?.botGroupSource ? { botGroupSource: payload.intent.botGroupSource } : {}),
+    ...userInputSubmittedConfig(payload.intent),
     text:
       payload.intent?.conversationQuotes || payload.intent?.botGroupSource
         ? (payload.intent.text ?? payload.input)

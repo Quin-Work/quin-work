@@ -1,4 +1,5 @@
-import { renameSync, rmSync, writeFileSync } from "node:fs";
+import { access, rename, rm, writeFile } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { dirname, join } from "node:path";
 
 const DEFAULT_RETRY_DURATION_MS = 1_500;
@@ -7,21 +8,26 @@ const RETRY_ATTEMPTS_FIELD = "quinOfficialPluginCacheAttempts";
 const TRANSIENT_ERROR_CODES = new Set(["EACCES", "EBUSY", "EEXIST", "ENOTEMPTY", "EPERM"]);
 
 export interface OfficialPluginCacheRetryBudget {
+  signal?: AbortSignal;
   deadlineAt: number;
   now: () => number;
-  sleep: (delayMs: number) => void;
+  sleep: (delayMs: number) => void | Promise<void>;
 }
 
 export function createOfficialPluginCacheRetryBudget(input?: {
+  signal?: AbortSignal;
   durationMs?: number;
   now?: () => number;
-  sleep?: (delayMs: number) => void;
+  sleep?: (delayMs: number) => void | Promise<void>;
 }): OfficialPluginCacheRetryBudget {
   const now = input?.now ?? Date.now;
   return {
+    signal: input?.signal,
     deadlineAt: now() + (input?.durationMs ?? DEFAULT_RETRY_DURATION_MS),
     now,
-    sleep: input?.sleep ?? sleepSync,
+    // 重试等待必须可被启动预算打断：同步 Atomics.wait 期间定时器不会执行，
+    // 超时信号只能事后判定。带 signal 的 delay 让 abort 立刻结束等待。
+    sleep: input?.sleep ?? ((delayMs) => delay(delayMs, undefined, { signal: input?.signal })),
   };
 }
 
@@ -41,18 +47,19 @@ export function getOfficialPluginCacheRetryAttempts(error: unknown): number {
   return typeof attempts === "number" && Number.isFinite(attempts) ? attempts : 1;
 }
 
-export function retryOfficialPluginCacheFs<T>(
-  operation: () => T,
+export async function retryOfficialPluginCacheFs<T>(
+  operation: () => T | Promise<T>,
   options?: {
     budget?: OfficialPluginCacheRetryBudget;
   },
-): T {
+): Promise<T> {
   const budget = options?.budget ?? createOfficialPluginCacheRetryBudget();
   let attempts = 0;
   while (true) {
+    budget.signal?.throwIfAborted();
     attempts += 1;
     try {
-      return operation();
+      return await operation();
     } catch (error) {
       setRetryAttempts(error, attempts);
       const delayMs = RETRY_DELAYS_MS[attempts - 1];
@@ -63,18 +70,18 @@ export function retryOfficialPluginCacheFs<T>(
       ) {
         throw error;
       }
-      budget.sleep(delayMs);
+      await budget.sleep(delayMs);
     }
   }
 }
 
-export function removeOfficialPluginCacheDirectory(
+export async function removeOfficialPluginCacheDirectory(
   path: string,
   budget = createOfficialPluginCacheRetryBudget(),
-): void {
-  retryOfficialPluginCacheFs(
-    () => {
-      rmSync(path, {
+): Promise<void> {
+  await retryOfficialPluginCacheFs(
+    async () => {
+      await rm(path, {
         force: true,
         maxRetries: 3,
         recursive: true,
@@ -85,33 +92,45 @@ export function removeOfficialPluginCacheDirectory(
   );
 }
 
-export function renameOfficialPluginCachePath(
+export async function renameOfficialPluginCachePath(
   fromPath: string,
   toPath: string,
   budget: OfficialPluginCacheRetryBudget,
-): void {
-  retryOfficialPluginCacheFs(() => renameSync(fromPath, toPath), { budget });
+): Promise<void> {
+  await retryOfficialPluginCacheFs(async () => await rename(fromPath, toPath), { budget });
 }
 
-export function writeTextFileAtomicallyWithRetry(
+export async function writeTextFileAtomicallyWithRetry(
   filePath: string,
   contents: string,
   budget: OfficialPluginCacheRetryBudget,
-): void {
+): Promise<void> {
   const temporaryPath = join(
     dirname(filePath),
     `.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
   );
   try {
-    retryOfficialPluginCacheFs(() => writeFileSync(temporaryPath, contents), { budget });
-    renameOfficialPluginCachePath(temporaryPath, filePath, budget);
+    await retryOfficialPluginCacheFs(async () => await writeFile(temporaryPath, contents), {
+      budget,
+    });
+    await renameOfficialPluginCachePath(temporaryPath, filePath, budget);
   } catch (error) {
     try {
-      rmSync(temporaryPath, { force: true });
+      await rm(temporaryPath, { force: true });
     } catch {
       // 清理临时文件失败不能覆盖真正的写入错误；下次启动会使用新的唯一临时文件。
     }
     throw error;
+  }
+}
+
+/** 访问性探测：seed 源解析用它替代 existsSync，让每个探测点之间都能让出并复查取消信号。 */
+export async function pathExists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -126,10 +145,4 @@ function setRetryAttempts(error: unknown, attempts: number): void {
   } catch {
     // 某些第三方错误对象可能被冻结；此时日志退回 attempts=1，不改变原始异常。
   }
-}
-
-function sleepSync(delayMs: number): void {
-  // 官方插件发现链路当前是同步 API。Windows 杀毒/索引器可能短暂占用缓存，
-  // 用总预算受限的短等待吸收瞬时 EPERM，避免为热修扩大成整条启动链路异步化。
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delayMs);
 }

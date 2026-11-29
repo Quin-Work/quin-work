@@ -1,3 +1,4 @@
+import { permissionGrantCommittedReasons } from "@quin/shared/quin-protocol-v4";
 import {
   PERMISSION_FULL_ACCESS_ENTRY,
   permissionFullAccessReceiptSchema,
@@ -8,6 +9,7 @@ import {
 import { parsePermissionReceiptEventOrThrow } from "./helpers/permission-receipt-event.js";
 import type { AgentRuntimeInternal } from "./internal.js";
 import { buildExecutionStateEntry, readRuntimeExecutionState } from "./execution-state.js";
+import { getPendingSessionPersistence } from "./methods/events.js";
 import {
   unpublishedPermissionGrants,
   recoverPendingPermissionGrant,
@@ -16,10 +18,15 @@ import {
 /** interactionId → 首次应用时的事件；重试复用同一事件，不重复提权也不覆盖用户后来的选择。 */
 const appliedGrants = new WeakMap<AgentRuntimeInternal, Map<string, SessionEvent>>();
 
-/** 完全访问只改当前任务；receipt 固定目标集合，发布失败后不能重新抓取后来队列。 */
-export async function grantPermissionFullAccess(
+/**
+ * 提交权限模式（guarded / yolo）到当前任务。
+ * 只改当前任务；receipt 固定目标集合，发布失败后不能重新抓取后来队列。
+ * 重试必须复用首次应用的事件——否则会重复提权或覆盖用户后来的选择。
+ */
+export async function grantPermissionMode(
   this: AgentRuntimeInternal,
   interactionId: string,
+  mode: "guarded" | "yolo",
   signal?: AbortSignal,
 ): Promise<string> {
   if (!this.sessionStore?.commitPermissionFullAccess) throw new Error("Full access is unsupported");
@@ -42,6 +49,7 @@ export async function grantPermissionFullAccess(
       type: PERMISSION_FULL_ACCESS_ENTRY,
     });
     const saved = entries?.find((entry) => entry.id === receiptId);
+    const appliedEvent = appliedGrants.get(this)?.get(interactionId);
     let event: SessionEvent;
     if (saved) {
       const data = permissionFullAccessReceiptSchema.parse(saved.data);
@@ -51,11 +59,18 @@ export async function grantPermissionFullAccess(
       // 帧校验：receipt schema 只约束外层，`event` 此前是盲断言（`as SessionEvent`）。
       // 校验不过即抛——理由与契约依据见 parsePermissionReceiptEventOrThrow 的说明。
       event = parsePermissionReceiptEventOrThrow(data.event);
+    } else if (appliedEvent) {
+      // 草稿没有 receipt；发布失败后必须复用原事件，不能重复提权或覆盖后续用户选择。
+      event = appliedEvent;
     } else {
       const projection = await this.rebuildProjection();
+      // sampling 可并发创建父记录；最后一次异步准备后等待它，避免写子行或被旧权限覆盖。
+      const pendingPersistence = getPendingSessionPersistence(this);
+      if (pendingPersistence) await pendingPersistence;
+      signal?.throwIfAborted();
       const queueItemIds = projection.pendingSteerInputs.map((item) => item.pendingInputId);
       const previous = readRuntimeExecutionState(this);
-      const next = { ...previous, mode: "yolo" as const };
+      const next = { ...previous, mode };
       event = this.createEvent(
         SessionEventType.SessionModeChanged,
         {
@@ -87,9 +102,17 @@ export async function grantPermissionFullAccess(
       }
     }
     const payload = event.payload as SessionModeChangedPayload;
+    // 重试只允许完成原授权，不能把另一模式的既有回执当作本次选择成功。
+    if (payload.mode !== mode) {
+      if (payload.mode !== "guarded" && payload.mode !== "yolo")
+        throw new Error("Invalid committed permission mode");
+      throw Object.assign(new Error("Permission grant mode mismatch"), {
+        reasonCode: permissionGrantCommittedReasons[payload.mode],
+      });
+    }
     unpublishedPermissionGrants.set(this, {
       interactionId,
-      recover: () => grantPermissionFullAccess.call(this, interactionId),
+      recover: () => grantPermissionMode.call(this, interactionId, mode),
     });
     const ids = new Set(payload.permissionGrant!.queueItemIds);
     // 事务已提交：之后即使传输取消也必须完成内存和投影发布，不能制造半个授权。
@@ -99,7 +122,7 @@ export async function grantPermissionFullAccess(
       this.config.mode = payload.mode;
       this.config.planEnabled = payload.planEnabled;
       for (const item of this.activeTurn?.pendingInputs ?? []) {
-        if (ids.has(item.id) && item.intent) item.intent = { ...item.intent, mode: "yolo" };
+        if (ids.has(item.id) && item.intent) item.intent = { ...item.intent, mode };
       }
       applied.set(interactionId, event);
       appliedGrants.set(this, applied);

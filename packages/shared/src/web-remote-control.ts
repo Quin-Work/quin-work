@@ -565,6 +565,15 @@ export interface WebRemoteControlWorkspaceBridgeOpenPayload {
   recoveryId?: string;
   workspaceKey: string;
   taskId?: string;
+  /**
+   * 项目草稿意图：手机从项目行新建任务时带上，Main 据此先让 Host 准备项目工作区
+   * （`PrepareProjectWorkspace`），而不是要求该工作区已经在列表里。
+   */
+  project?: { projectId: string | null; hostId?: string; draftId?: string; reuseDraft?: boolean };
+  /** 任务所属 Host；与 `fileTreeTaskId` 配对，二者都不出现时沿用 workspaceKey 解析。 */
+  taskHostId?: string;
+  /** 仅解析任务目录供文件树使用，不选择任务或标记已读。 */
+  fileTreeTaskId?: string;
 }
 
 export interface WebRemoteControlWorkspaceBridgeReadyPayload {
@@ -784,7 +793,13 @@ export interface WebRemoteControlWorkspaceListResult {
 export type WebRemoteControlMobileNavigationIntent = "chat";
 
 export interface WebRemoteControlWorkspaceSwitchOptions {
+  /** 仅 Web 页面导航使用，不发送给 Host；目标 Root 打开文件面板。 */
+  openFileManager?: boolean;
   taskId?: string;
+  /** 文件树只解析该任务所属设备；不选择任务、不标记已读。 */
+  taskHostId?: string;
+  /** 仅解析任务目录供文件树使用，不选择任务、不标记已读。 */
+  fileTreeTaskId?: string;
   mobileNavigationIntent?: WebRemoteControlMobileNavigationIntent;
   /** 仅由手机任务首页使用；目标 bridge 建立后只清除这次快照对应的未读。 */
   markTaskReadExpectedUnreadAt?: number;

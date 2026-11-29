@@ -1,6 +1,9 @@
+/* oxlint-disable eslint(max-lines) -- 项目行把"行本身 + 展开的任务列表 + 三类菜单动作"收在同一次渲染里；拆文件会让菜单与行的 memo 边界断开。worktree 入口已抽到 ProjectWorktreesEntry。 */
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { SidebarNativeTooltip } from "@/project-sidebar/SidebarTooltip.js";
-import { memo } from "react";
+import { memo, useMemo, useRef } from "react";
+import { RemoteProjectRowDetails, remoteProjectDetailsScope } from "@/project-sidebar/RemoteProjectRowDetails.js";
+import { ProjectIdentityHoverCard } from "@/project-sidebar/ProjectIdentityHoverCard.js";
 import type { useSortable } from "@dnd-kit/sortable";
 import {
   Ellipsis,
@@ -13,8 +16,13 @@ import {
   Trash2,
   MessageCirclePlus,
 } from "lucide-react";
+import { sourceServerConnectionStateSchema } from "@quin/shared";
 import { ProjectFolderIcon } from "@/project-sidebar/ProjectFolderIcon.js";
-import { LocalProjectTaskRows } from "@/project-sidebar/LocalProjectTaskRows.js";
+import { resolveRemoteConnectionPresentation } from "@/lib/remoteConnectionPresentation.js";
+import { RemoteConnectionStateIcon } from "@/remote-connection/RemoteConnectionStateIcon.js";
+import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
+import { ManagedWorktreeCreatingRows } from "@/managed-worktrees/index.js";
+import { useProjectWorktreesEntry } from "@/project-sidebar/ProjectWorktreesEntry.js";
 import type {
   ProjectTask,
   VirtualProject,
@@ -31,22 +39,17 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
-
-/** 远端连接投影：单机版恒为空，保留字段供同一渲染分支复用。 */
-interface RemoteControlPresentation {
-  status: string;
-  foreground?: string;
-  shortMessageId: string;
-}
 
 // 修复原因：memo 内容的内联默认对象/数组会在每次渲染时新建引用，触发引用稳定性门禁。
 const DEFAULT_AVAILABILITY: ProjectAvailability = { online: true };
@@ -64,6 +67,8 @@ export type ProjectNodeProps = {
   additionalActions?: ProjectRowAction[];
   onCreate(): void;
   onViewFiles?(rootPath: string): void;
+  /** 任务行「查看文件」：由侧栏的文件树能力解析目标，远端任务先过连接门。 */
+  onOpenTaskFiles?(task: ProjectTask): void;
   onEdit(): void;
   onDelete(): void;
   onPin(): void;
@@ -74,6 +79,9 @@ export type ProjectNodeProps = {
   onRemoveEntry?(): void;
   /** 仅桌面端远程项目提供：从菜单或待处理详情跳到“设置 › 远程设备”。 */
   onOpenDeviceSettings?(): void;
+  /** Root 侧在途重连集合：详情浮层据此显示「连接中」，重连入口也共用这一个 owner。 */
+  reconnectingRemoteWorkspaceKeys?: readonly string[];
+  onReconnectRemoteWorkspace?(workspaceKey: string): Promise<void>;
 };
 
 // 原因：useSortable 的激活/测量/落点更新曾让 41 个项目的菜单和 Tooltip 连续重渲染。
@@ -82,19 +90,22 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
   project,
   remoteHost,
   deviceLabel,
-  diagnostics: _diagnostics,
+  diagnostics,
   tasks,
   hasUnread = false,
   onCreate,
   onViewFiles,
+  onOpenTaskFiles: _onOpenTaskFiles,
   onEdit,
   onDelete,
   onPin,
   onSelect,
-  refresh: _refresh,
+  refresh,
   availability = DEFAULT_AVAILABILITY,
   onRemoveEntry,
   onOpenDeviceSettings,
+  reconnectingRemoteWorkspaceKeys,
+  onReconnectRemoteWorkspace,
   additionalActions = EMPTY_ADDITIONAL_ACTIONS,
   editable,
   isOpen,
@@ -111,8 +122,33 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
   }) {
   const { intl } = useQuinIntl();
   const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
-  // Quin 单机版没有远端连接投影：remoteHost 只在预留调用点存在，状态一律按本地处理。
-  const remotePresentation = undefined as RemoteControlPresentation | undefined;
+  // 管理弹窗只在打开时向 Host 读取列表，关闭不保留任何投影。
+  const worktrees = useProjectWorktreesEntry({
+    projectId: project.id,
+    projectName: project.name,
+    label: msg("worktrees"),
+    onSelectTask: (task) => onSelect(task.workspacePath, task.taskId),
+  });
+  // 修复原因：新项目行曾无条件显示本地文件夹；远程图标只读 Host 现有投影，复用统一五态。
+  const remotePresentation = remoteHost
+    ? resolveRemoteConnectionPresentation({
+        state:
+          sourceServerConnectionStateSchema.safeParse(remoteHost.lastConnectionStatus).data ??
+          remoteHost.connectionStatus,
+        attached: availability.online,
+        projectError: diagnostics?.error ?? remoteHost.lastConnectionError,
+      })
+    : undefined;
+  // 详情浮层锚定整行：用真实行元素才能订阅侧栏滚动与布局变化。
+  const rowRef = useRef<HTMLDivElement>(null);
+  // 重连判定与导航门共用同一 key 口径；不在途时保持 false，不额外建状态。
+  const remoteWorkspaceKey = useMemo(
+    () => (remoteHost ? remoteProjectDetailsScope(project, remoteHost).workspaceIdentity : undefined),
+    [project, remoteHost],
+  );
+  const reconnectingRemote = Boolean(
+    remoteWorkspaceKey && reconnectingRemoteWorkspaceKeys?.includes(remoteWorkspaceKey),
+  );
   const primaryRootDisabledReason =
     project.primaryRootStatus === "missing"
       ? msg("primaryRootMissing")
@@ -150,10 +186,12 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
     ...(!editable && availability.entryId && onRemoveEntry
       ? [{ id: "remove-entry", label: msg("removeEntry"), icon: FolderMinus, run: onRemoveEntry }]
       : []),
+    ...(worktrees.menuAction ? [worktrees.menuAction] : []),
   ];
   const files: ProjectRowAction[] = project.roots.map((root, index) => ({
     id: `files-${index}`,
-    label: project.roots.length > 1 ? `${showFiles} · ${root.rootPath}` : showFiles,
+    // 单目录分支曾省略路径；统一展示完整 rootPath，让右键菜单始终明确文件目标。
+    label: `${showFiles} · ${root.rootPath}`,
     icon: ListTree,
     run: () => onViewFiles?.(root.rootPath),
     disabled: Boolean(primaryRootDisabledReason) || !onViewFiles,
@@ -177,9 +215,17 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
     <>
       <ContextMenu modal={false}>
         {/* 标题区域不含行尾按钮，作为锚点时浮层会遮住操作；以整行边界定位，保留更多/新建入口可点击。 */}
-        <>
+        <ProjectIdentityHoverCard
+          host={remoteHost}
+          title={project.name}
+          deviceName={deviceLabel}
+          paths={project.roots.map((root) => root.rootPath)}
+          connectionError={diagnostics?.error}
+          onOpenDeviceSettings={onOpenDeviceSettings}
+        >
           <ContextMenuTrigger asChild>
             <div
+              ref={rowRef}
               data-testid="virtual-project-row"
               tabIndex={0}
               onKeyDown={(event) => {
@@ -225,11 +271,15 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
                           project.pinned && "group-hover/project-row:hidden",
                         )}
                       >
-                        <ProjectFolderIcon
-                          rootCount={project.roots.length}
-                          open={isOpen}
-                          className="size-4 shrink-0 text-foreground-subtle"
-                        />
+                        {remotePresentation ? (
+                          <RemoteConnectionStateIcon presentation={remotePresentation} project />
+                        ) : (
+                          <ProjectFolderIcon
+                            rootCount={project.roots.length}
+                            open={isOpen}
+                            className="size-4 shrink-0 text-foreground-subtle"
+                          />
+                        )}
                       </span>
                       {project.pinned ? (
                         <Pin className="hidden size-4 text-foreground-subtle group-hover/project-row:block" />
@@ -294,6 +344,18 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
                 data-testid="virtual-project-actions"
                 className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover/project-row:opacity-100 group-focus-within/project-row:opacity-100 [&:has([data-state=open])]:opacity-100 [@media(hover:none)]:opacity-100"
               >
+                {/* 远端项目行：连接详情浮层挂在操作簇里，锚定整行；本地项目不渲染这个入口。 */}
+                {remoteHost && remoteWorkspaceKey ? (
+                  <RemoteProjectRowDetails
+                    project={project}
+                    remoteHost={remoteHost}
+                    deviceLabel={deviceLabel}
+                    diagnostics={diagnostics}
+                    reconnecting={reconnectingRemote}
+                    anchorRef={rowRef}
+                    onReconnect={onReconnectRemoteWorkspace}
+                  />
+                ) : null}
                 <DropdownMenu modal={false}>
                   <ControlHintTooltip title={more}>
                     <DropdownMenuTrigger asChild>
@@ -309,7 +371,10 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
                       </Button>
                     </DropdownMenuTrigger>
                   </ControlHintTooltip>
-                  <DropdownMenuContent align="end">
+                  <DropdownMenuContent
+                    align="end"
+                    className="max-w-(--radix-dropdown-menu-content-available-width)"
+                  >
                     <ProjectMenuItems actions={management} />
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -365,9 +430,10 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
               </div>
             </div>
           </ContextMenuTrigger>
-        </>
+        </ProjectIdentityHoverCard>
         {/* 非模态菜单只负责导航，避免退出动画与编辑弹窗交错后残留指针锁。 */}
-        <ContextMenuContent>
+        {/* 完整路径可能比窄屏更宽；按浮层可用宽度收口，再由文件项换行，避免裁掉目标目录。 */}
+        <ContextMenuContent className="max-w-(--radix-context-menu-content-available-width)">
           <ProjectMenuItems actions={contextActions} context />
         </ContextMenuContent>
       </ContextMenu>
@@ -375,9 +441,12 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
       <CollapsibleContent data-testid="virtual-project-tasks">
         {/* 原因：旧任务文字的 34px 缩进外只需 8px 留白，空态与项目名称保持对齐。 */}
         <div className="pl-2 pt-1">
-          <LocalProjectTaskRows tasks={tasks} onSelect={onSelect} />
+          {/* 正在新 worktree 中启动的任务排在真实任务前面（docs/git/worktree.md §3.3）。 */}
+          <ManagedWorktreeCreatingRows projectId={project.id} />
+          <ProjectTaskRows tasks={tasks} onSelect={onSelect} refresh={refresh} />
         </div>
       </CollapsibleContent>
+      {worktrees.dialog}
     </>
   );
 });
@@ -390,16 +459,21 @@ function ProjectMenuItems({
   context?: boolean;
 }) {
   const Item = context ? ContextMenuItem : DropdownMenuItem;
-  return actions.map((action) => (
+  const Separator = context ? ContextMenuSeparator : DropdownMenuSeparator;
+  return actions.map((action, index) => [
+    action.separatorBefore && index > 0 ? <Separator key={`${action.id}-separator`} /> : null,
     <Item
       key={action.id}
       disabled={action.disabled}
       data-testid={`virtual-project-${context && (action.id.startsWith("files-") || action.id === "create-task") ? "context-" : ""}${action.id}`}
-      className={action.destructive ? "text-destructive" : undefined}
+      className={cn(
+        action.destructive && "text-destructive",
+        action.id.startsWith("files-") && "break-all",
+      )}
       onSelect={action.run}
     >
       {action.icon ? <action.icon className="size-4 shrink-0" aria-hidden="true" /> : null}
       {action.label}
-    </Item>
-  ));
+    </Item>,
+  ]);
 }

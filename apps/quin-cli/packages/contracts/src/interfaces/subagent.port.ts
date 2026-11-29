@@ -29,7 +29,8 @@ export interface SubagentRunOptions {
   modelOverride?: {
     selection: ModelSelection;
     requestDependencies?: ModelRequestDependencies;
-    background: "deny";
+    /** deny=派发轮禁止再派生后台子代理；allow=闲时派发轮显式放行。 */
+    background: "deny" | "allow";
   };
 }
 

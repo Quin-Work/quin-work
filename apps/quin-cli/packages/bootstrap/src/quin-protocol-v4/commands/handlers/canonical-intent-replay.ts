@@ -36,6 +36,12 @@ export async function startCanonicalIntent(
   },
   options?: { requireQueue?: boolean },
 ): Promise<void> {
+  // composer 编辑态复用普通发送工具栏：mode / planEnabled 与正文一样以本次编辑载荷为准，
+  // 缺省才沿用被编辑那轮的 canonical intent。
+  const editPayload =
+    envelope.type === "editUserQuery"
+      ? (envelope.payload as CommandPayloadMap["editUserQuery"])
+      : undefined;
   const intent = inputIntentMetadataFromCanonical(
     envelope,
     {
@@ -52,9 +58,9 @@ export async function startCanonicalIntent(
       requestedDelivery: editTarget.intent.requestedDelivery,
       admittedDelivery: editTarget.intent.admittedDelivery,
       fallbackReasonCode: editTarget.intent.fallbackReasonCode,
-      modelSelection: editTarget.intent.modelSelection,
-      mode: editTarget.intent.mode,
-      planEnabled: editTarget.intent.planEnabled,
+      modelSelection: editPayload?.modelSelection ?? editTarget.intent.modelSelection,
+      mode: editPayload?.mode ?? editTarget.intent.mode,
+      planEnabled: editPayload?.planEnabled ?? editTarget.intent.planEnabled,
       attachmentRefs,
       provenance: editTarget.intent.provenance,
     },

@@ -17,7 +17,10 @@
 // v2（2026-11-12）：品牌图标从旧橙色吉祥物换成墨黑/群青 Q 标。图标文件名不变
 // （/icon-192.png 等），只改 VERSION 才能让已安装 PWA 的客户端在 activate 时丢掉旧缓存，
 // 否则手机主屏与页面里的 logo 会一直是安装时那份。
-const VERSION = "quin-web-v2";
+// v3（2026-11-25）：手机远控输入框新增 ghost hint（输入预测）。UI 代码在 @quin/ui 里，
+// 但手机页吃的是本包 dist 静态产物；不 bump 就会继续跑旧壳，看不到预测。
+// v4（2026-11-27）：工作区 MCP 的 `untrusted` 在手机上改为明确展示（只读文案，无授权入口）。
+const VERSION = "quin-web-v4";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 /** 离线回落：SPA 的壳。路径与 vite 的产物一致。 */

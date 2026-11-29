@@ -13,6 +13,7 @@ import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
 import { logger } from "@/logger.js";
 import { getSubagentsContextKey, useSubagentsContextStore } from "@/store/subagentsContextStore.js";
 import { getRemoteWorkspaceServicesForIdentity } from "@/store/remoteWorkspaceSessionStore.js";
+import { getServiceAuthorityId } from "@/store/serviceAuthorityKey.js";
 
 interface SubagentsStoreState {
   workspacePath: string | null;
@@ -64,13 +65,18 @@ interface SubagentsStoreState {
 
 const inFlightAgentLoads = new Map<string, ReturnType<ISubagentsService["list"]>>();
 let latestAgentLoadRequestId = 0;
+// Bug 原因：同路径/identity 可以同时存在于 Controller 与多个 Source；只按路径分桶会让
+// in-flight Promise 与已加载列表跨 RPC authority 复用（远端设备与同路径本机项目互相看到
+// 对方的子智能体）。服务实例是 renderer 内最小、稳定的 authority 边界。
+let loadedSubagentsServiceAuthorityId: number | null = null;
 
 function getAgentLoadKey(
   workspacePath: string,
   provider: QuinProvider,
+  subagentsService: ISubagentsService,
   workspaceIdentity?: string,
 ): string {
-  return `${workspaceIdentity?.trim() || workspacePath}::${provider}`;
+  return `${getServiceAuthorityId(subagentsService)}::${workspaceIdentity?.trim() || workspacePath}::${provider}`;
 }
 
 function loadAgentsOnce(
@@ -80,7 +86,7 @@ function loadAgentsOnce(
   workspaceIdentity?: string,
   options: { bypassCache?: boolean } = {},
 ): ReturnType<ISubagentsService["list"]> {
-  const key = getAgentLoadKey(workspacePath, provider, workspaceIdentity);
+  const key = getAgentLoadKey(workspacePath, provider, subagentsService, workspaceIdentity);
   if (!options.bypassCache) {
     const current = inFlightAgentLoads.get(key);
     if (current) {
@@ -147,11 +153,13 @@ export const useSubagentsStore = create<SubagentsStoreState>((set, get) => ({
       });
       return;
     }
+    const serviceAuthorityId = getServiceAuthorityId(subagentsService);
     const hasCachedAgents =
       currentState.agents.length > 0 &&
       currentState.loadedWorkspacePath === workspacePath &&
       currentState.loadedWorkspaceIdentity === normalizedWorkspaceIdentity &&
-      currentState.loadedProvider === provider;
+      currentState.loadedProvider === provider &&
+      loadedSubagentsServiceAuthorityId === serviceAuthorityId;
     set({
       workspacePath,
       workspaceIdentity: normalizedWorkspaceIdentity,
@@ -172,6 +180,7 @@ export const useSubagentsStore = create<SubagentsStoreState>((set, get) => ({
       if (!isLatestAgentLoadRequest(requestId)) {
         return;
       }
+      loadedSubagentsServiceAuthorityId = serviceAuthorityId;
       set({
         agents: result.agents,
         capability: result.capability,
@@ -184,6 +193,7 @@ export const useSubagentsStore = create<SubagentsStoreState>((set, get) => ({
       if (!isLatestAgentLoadRequest(requestId)) {
         return;
       }
+      loadedSubagentsServiceAuthorityId = serviceAuthorityId;
       logger.error("[subagents] initialize failed", {
         workspacePath,
         provider,
@@ -206,8 +216,16 @@ export const useSubagentsStore = create<SubagentsStoreState>((set, get) => ({
     const workspaceIdentityFromState =
       workspaceIdentity?.trim() || get().workspaceIdentity || undefined;
     const provider = normalizeAgentProviderToQuinAgent(get().provider);
-    const hasCachedAgents = get().agents.length > 0;
-    set({ loading: !hasCachedAgents, error: null });
+    const serviceAuthorityId = getServiceAuthorityId(subagentsService);
+    // 换 authority 后旧列表不属于当前 RPC：清空而不是继续展示上一台设备的结果。
+    const hasCachedAgents =
+      get().agents.length > 0 && loadedSubagentsServiceAuthorityId === serviceAuthorityId;
+    set({
+      agents: hasCachedAgents ? get().agents : [],
+      capability: hasCachedAgents ? get().capability : null,
+      loading: !hasCachedAgents,
+      error: null,
+    });
     const requestId = nextAgentLoadRequestId();
     try {
       const result = await loadAgentsOnce(
@@ -220,6 +238,7 @@ export const useSubagentsStore = create<SubagentsStoreState>((set, get) => ({
       if (!isLatestAgentLoadRequest(requestId)) {
         return;
       }
+      loadedSubagentsServiceAuthorityId = serviceAuthorityId;
       set({
         agents: result.agents,
         capability: result.capability,
@@ -232,6 +251,7 @@ export const useSubagentsStore = create<SubagentsStoreState>((set, get) => ({
       if (!isLatestAgentLoadRequest(requestId)) {
         return;
       }
+      loadedSubagentsServiceAuthorityId = serviceAuthorityId;
       logger.error("[subagents] refresh failed", {
         workspacePath,
         provider,
@@ -396,7 +416,12 @@ export async function refreshLoadedSubagentsStoreForWorkspace(params: {
   }
 
   const contextStore = useSubagentsContextStore.getState();
-  const contextKey = getSubagentsContextKey(workspacePath, QUIN_AGENT_PROVIDER, workspaceIdentity);
+  const contextKey = getSubagentsContextKey(
+    workspacePath,
+    QUIN_AGENT_PROVIDER,
+    workspaceIdentity,
+    params.subagentsService,
+  );
   if (contextStore.contexts[contextKey]) {
     // 分屏输入框按 workspaceKey 持有子智能体目录；设置页变更后只刷新对应桶，
     // 避免同路径的本地/远端 workspace 相互污染。

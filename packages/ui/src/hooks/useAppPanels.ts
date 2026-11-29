@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createUuid } from "@quin/shared";
+import { createUuid, isRemoteWorkspaceIdentity } from "@quin/shared";
 import type { EmbeddedBrowserOpenUrlRequest, IPlatformService } from "@quin/shared";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 // 保活：side pane terminal 跨 workspace 会话上移到模块级 registry。
@@ -37,6 +37,9 @@ import {
   openWorkflowWorkspaceSidePane,
   openWorkflowArtifactSidePane,
   activateDeveloperToolsSidePane,
+  activateExtensionLogsSidePane,
+  activateExtensionViewSidePane,
+  moveAppScopedExtensionViewTabs,
   openBrowserSidePane,
   openBrowserPermissionsSidePane,
   openOrActivateBrowserSidePaneByUrl,
@@ -79,6 +82,8 @@ import {
   type WorkspaceSidePaneTab,
 } from "@/lib/workspaceSidePane.js";
 import { isSidePaneTabVisibleForParent } from "@/lib/workspaceSidePane.js";
+import type { ExtensionViewSidePaneTab } from "@/extension-slots/contract.js";
+import { buildFileViewerTab, useFileViewerRouter } from "@/extension-slots/index.js";
 import { openPluginUiSidePane } from "@/plugin-ui/index.js";
 import type { OpenPluginUiSideTabRequest } from "@/plugin-ui/contract.js";
 import { logger } from "@/logger.js";
@@ -87,7 +92,13 @@ import { shouldOpenWorkflowArtifactInBrowser } from "@/lib/workflowArtifactOpen.
 import { useWhiteboardStore } from "@/store/whiteboardStore.js";
 import { useModelTrajectoryOpenBridge } from "@/hooks/useModelTrajectoryOpenBridge.js";
 import { useServices } from "@/hooks/useServices.js";
+import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
+import {
+  areWorkspaceFilePathsEqual,
+  getWorkspaceFileRelativePath,
+  isWorkspaceFilePathInside,
+} from "@/workspace-file-tree/model.js";
 import { clearSelectionSideChat } from "@/lib/selectionSideChatRuntime.js";
 import { clearConversationSelectionReferenceScope } from "@/lib/conversationSelectionReference.js";
 import { subscribeTaskLifecycle } from "@/lib/taskLifecycleEvents.js";
@@ -97,6 +108,19 @@ export interface BrowserNavigationRequest {
   id: string;
   targetTabId: string;
   url: string;
+}
+
+/**
+ * 侧面板 tab 是否属于某个任务。
+ *
+ * 各 tab 类型的归属字段不统一：多数用 `ownerTaskId`，框选副屏用 `parentSessionId`。
+ * 浏览器类 tab 由调用方另行排除——它们的 guest 必须在 main 侧回收。
+ */
+function isSidePaneTabOwnedByTask(tab: WorkspaceSidePaneTab, taskId: string): boolean {
+  const owner = (tab as { ownerTaskId?: string | null }).ownerTaskId;
+  if (owner && owner === taskId) return true;
+  const parent = (tab as { parentSessionId?: string | null }).parentSessionId;
+  return Boolean(parent && parent === taskId);
 }
 
 function isAgentOpenedBrowserPopup(payload: EmbeddedBrowserOpenUrlRequest): boolean {
@@ -327,8 +351,21 @@ export function useAppPanels(options: {
     // tabs/折叠态已在提交时保存，切换只恢复目标 workspace，不再用旧组件快照覆盖 memory。
     // 同一 workspace 内切换 task 不应该影响 side pane，所以 key 已经不再按 task 维度切分。
     const restored = readTaskSidePaneMemoryState(sidePaneMemoryKey);
+    // app 作用域的扩展视图标签（docs/plugins/extension-host.md §18.1 H5）跟着当前工作区走：
+    // 从旧工作区的记录移走、接到新工作区，标签 id 不变，内容不卸载，实例不重建。
+    const moved = moveAppScopedExtensionViewTabs(
+      latestSidePaneMemoryRef.current.sidePaneState,
+      restored.sidePaneState,
+      activeWorkspaceKeyRef.current,
+    );
+    if (moved) {
+      saveTaskSidePaneMemoryState(previousKey, { sidePaneState: moved.previous });
+      logger.info(
+        `[App] 右侧面板 app 视图标签随工作区移动 count=${(moved.next?.tabs.length ?? 0) - (restored.sidePaneState?.tabs.length ?? 0)}`,
+      );
+    }
     activeSidePaneMemoryKeyRef.current = sidePaneMemoryKey;
-    commitSidePaneState(() => restored.sidePaneState);
+    commitSidePaneState(() => (moved ? moved.next : restored.sidePaneState));
     setIsSidePaneCollapsed(
       getSidePaneCollapsedPreference(restored, sidePaneOwnerIdRef.current) ??
         restored.isSidePaneCollapsed,
@@ -391,8 +428,93 @@ export function useAppPanels(options: {
     });
   }, [activeTaskId, activeWorkspaceKey, commitSidePaneState, sidePaneOwnerId]);
 
+  // 插件声明的文件查看器（file.viewer）：只在调用时读静态表，不随贡献表增量重渲染。
+  const routeFileViewer = useFileViewerRouter({
+    workspacePath: workspaceAbsPath,
+    ...(workspaceIdentity ? { workspaceIdentity } : {}),
+  });
+  const optionalPlatform = useOptionalPlatform();
+
+  // 扩展视图标签（docs/plugins/extension-host.md §8、§16.5）：启动页条目、能力 views.open 与
+  // file.viewer 的 view 查看器共用这一个入口。
+  const handleOpenExtensionView = useCallback(
+    (tab: ExtensionViewSidePaneTab) => {
+      revealSidePaneForCurrentOwner();
+      commitOpenedSidePaneState((current) => activateExtensionViewSidePane(current, tab));
+      logger.info(`[App] 打开右侧面板 mode=extension-view view=${tab.viewId}`);
+    },
+    [commitOpenedSidePaneState, revealSidePaneForCurrentOwner],
+  );
+
+  // 扩展日志标签（docs/plugins/extension-host.md §16.8）：启动页「扩展日志」一行与命令中心共用。
+  const handleOpenExtensionLogs = useCallback(() => {
+    revealSidePaneForCurrentOwner();
+    commitOpenedSidePaneState(activateExtensionLogsSidePane);
+    logger.info("[App] 打开右侧面板 mode=extension-logs");
+  }, [commitOpenedSidePaneState, revealSidePaneForCurrentOwner]);
+
+  /**
+   * 插件声明的文件查看器（file.viewer，docs/plugins/extension-host.md §16.5）排在内置预览之前：
+   * view 查看器为每个文件开一个扩展视图标签，返回 true 表示本次打开已被接管。
+   * surface 查看器要走 MCP App 面板的 open_document 投递，Quin 还没有这条链路，落到内置预览。
+   */
+  const routePluginFileViewer = useCallback(
+    (source: CodeViewerSource): boolean => {
+      if (source.type !== "file" || !source.path) return false;
+      // 插件查看器只对本机工作区的文件生效（§16.5）：远程工作区与没有插件沙箱的平台直接回退。
+      if (!optionalPlatform?.pluginSandbox || workspaceRemoteSessionId) return false;
+      // source 自带归属优先：文件链接可指向其他 workspace，内置预览按 source 归属读取文件；
+      // 扩展视图实例绑定当前工作区，source 属于其他工作区时只能回退，不能把外部路径映射进来。
+      const sourceHasOwnWorkspace = source.workspacePath !== undefined;
+      const sourceWorkspaceIdentity = sourceHasOwnWorkspace
+        ? source.workspaceIdentity
+        : (source.workspaceIdentity ?? workspaceIdentity);
+      const sourceWorkspacePath = source.workspacePath ?? workspaceAbsPath;
+      const sourceWorkspaceKey = sourceWorkspaceIdentity?.trim() || sourceWorkspacePath;
+      const shellWorkspaceKey = workspaceIdentity?.trim() || workspaceAbsPath;
+      const sourceInLocalShellWorkspace =
+        (!source.workspacePath ||
+          areWorkspaceFilePathsEqual(source.workspacePath, workspaceAbsPath)) &&
+        sourceWorkspaceKey === shellWorkspaceKey &&
+        !(source.workspaceRemoteSessionId ?? workspaceRemoteSessionId) &&
+        !isRemoteWorkspaceIdentity(sourceWorkspaceIdentity ?? "");
+      if (!sourceInLocalShellWorkspace) return false;
+      const route = routeFileViewer(source.path);
+      if (!route || route.target.kind !== "view" || !route.view) return false;
+      // 严格相对化：工作区外 / 越界路径回退内置预览，绝不退化成文件名
+      //（视图实例以当前工作区为根解析，文件名会静默打开同名的另一份文件）。
+      if (!isWorkspaceFilePathInside(workspaceAbsPath, source.path)) return false;
+      const relativePath = getWorkspaceFileRelativePath(workspaceAbsPath, source.path);
+      if (!relativePath || relativePath === "." || relativePath.startsWith("../")) return false;
+      logger.lifecycle.info("[extension-slots] file viewer routed", {
+        itemId: route.itemId,
+        target: "view",
+        path: relativePath,
+      });
+      handleOpenExtensionView(
+        buildFileViewerTab(route.view, {
+          path: relativePath,
+          workspace: {
+            workspacePath: workspaceAbsPath,
+            ...(workspaceIdentity ? { workspaceIdentity } : {}),
+          },
+        }),
+      );
+      return true;
+    },
+    [
+      handleOpenExtensionView,
+      optionalPlatform,
+      routeFileViewer,
+      workspaceAbsPath,
+      workspaceIdentity,
+      workspaceRemoteSessionId,
+    ],
+  );
+
   const handleOpenCodeViewer = useCallback(
     (source: CodeViewerSource) => {
+      if (routePluginFileViewer(source)) return;
       revealSidePaneForCurrentOwner();
       commitOpenedSidePaneState((current) => {
         const next = openCodeViewerSidePane(current, source, sidePaneOwnerIdRef.current);
@@ -405,7 +527,12 @@ export function useAppPanels(options: {
         return next;
       });
     },
-    [commitOpenedSidePaneState, revealSidePaneForCurrentOwner, workspaceAbsPath],
+    [
+      commitOpenedSidePaneState,
+      revealSidePaneForCurrentOwner,
+      routePluginFileViewer,
+      workspaceAbsPath,
+    ],
   );
 
   const handleOpenCodeViewers = useCallback(
@@ -1320,14 +1447,27 @@ export function useAppPanels(options: {
     return subscribeTaskLifecycle((event) => {
       if (event.workspaceKey !== workspaceKey) return;
       clearConversationSelectionReferenceScope(event.taskId, event.workspaceKey);
+      // 归档/删除之后任务已经不在侧栏，属于它的侧面板必须一起关掉——否则会留下
+      // 「任务没了、面板还在」的孤儿 UI（浏览器 guest 甚至可能继续出声）。
+      // 浏览器类 tab 不在这里关：它们的 guest 走 main 侧 authoritative 关闭路径，
+      // renderer 直接删 tab 只会留下孤儿 guest。
       const closingTabs =
         latestSidePaneMemoryRef.current.sidePaneState?.tabs.filter(
-          (tab): tab is Extract<WorkspaceSidePaneTab, { type: "selection-side-chat" }> =>
-            tab.type === "selection-side-chat" && tab.parentSessionId === event.taskId,
+          (tab) =>
+            tab.type !== "browser" &&
+            tab.type !== "browser-use" &&
+            isSidePaneTabOwnedByTask(tab, event.taskId),
         ) ?? [];
       if (closingTabs.length === 0) return;
 
-      for (const tab of closingTabs) closeSelectionSideChatRuntime(tab);
+      for (const tab of closingTabs) {
+        // 保活：terminal 的 PTY/xterm 在模块级 registry 里，不显式 release 会成为孤儿进程。
+        if (tab.type === "terminal") {
+          sidePaneTerminalSessionRegistry.release(tab.id);
+        } else if (tab.type === "selection-side-chat") {
+          closeSelectionSideChatRuntime(tab);
+        }
+      }
       const closingIds = new Set(closingTabs.map((tab) => tab.id));
       commitSidePaneState((current) => {
         if (!current) return current;
@@ -1338,10 +1478,11 @@ export function useAppPanels(options: {
         syncSidePaneCollapsedWithTabs(next);
         return next;
       });
-      logger.info("[App] 父任务结束，清理框选副屏会话", {
+      logger.info("[App] 任务结束，清理该任务的侧面板", {
         event: event.type,
-        parentSessionId: event.taskId,
+        taskId: event.taskId,
         workspaceKey,
+        closedTabIds: [...closingIds],
       });
     });
   }, [
@@ -1734,6 +1875,9 @@ export function useAppPanels(options: {
     handleOpenSelectionSideChat,
     handleOpenPlanDetail,
     handleOpenPluginUi,
+    // 扩展视图 / 扩展日志标签（docs/plugins/extension-host.md §8、§16.8）。
+    handleOpenExtensionView,
+    handleOpenExtensionLogs,
     handleOpenWorkflowRun,
     handleOpenWorkflowRunDirectory,
     handleOpenWorkflowActorSession,

@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -70,8 +70,12 @@ function createMockPty() {
 }
 
 
-function createTestTerminalService(settings = {}) {
+function createTestTerminalService(
+  settings = {},
+  options: { isCwdBlocked?: (cwd: string) => boolean } = {},
+) {
   return createTerminalService({
+    ...options,
     settingService: {
       get: vi.fn().mockResolvedValue({
         recentProjects: [],
@@ -387,5 +391,50 @@ describe("terminalService", () => {
 
     expect(firstPty.kill).toHaveBeenCalledOnce();
     expect(secondPty.kill).toHaveBeenCalledOnce();
+  });
+});
+
+describe("terminal worktree 占用检查", () => {
+  it("只按启动 cwd 归属终端：子目录命中、外部目录不命中", async () => {
+    const home = makeTempDir("quin-terminal-home-");
+    process.env.HOME = home;
+    process.env.SHELL = "/bin/sh";
+    const root = makeTempDir("quin-terminal-root-");
+    const inner = join(root, "pkg");
+    mkdirSync(inner);
+    spawnMock.mockReset();
+    spawnMock.mockImplementation(() => createMockPty());
+
+    const service = createTestTerminalService();
+    const atRoot = await service.create({ cols: 80, rows: 24, cwd: root });
+    const atInner = await service.create({ cols: 80, rows: 24, cwd: inner });
+    await service.create({ cols: 80, rows: 24, cwd: home });
+
+    expect((await service.listTerminalIdsUnderPath({ path: root })).sort()).toEqual(
+      [atRoot.id, atInner.id].sort(),
+    );
+    expect(await service.listTerminalIdsUnderPath({ path: inner })).toEqual([atInner.id]);
+    // 没有任何终端启动在该目录下时返回空数组。
+    expect(await service.listTerminalIdsUnderPath({ path: join(home, "missing") })).toEqual([]);
+  });
+
+  it("删除租约生效期间拒绝在该目录新建终端（已开终端不受影响）", async () => {
+    const home = makeTempDir("quin-terminal-home-");
+    process.env.HOME = home;
+    process.env.SHELL = "/bin/sh";
+    const root = makeTempDir("quin-terminal-blocked-");
+    spawnMock.mockReset();
+    spawnMock.mockImplementation(() => createMockPty());
+
+    let removing = false;
+    const service = createTestTerminalService({}, { isCwdBlocked: () => removing });
+    const existing = await service.create({ cols: 80, rows: 24, cwd: root });
+
+    removing = true;
+    await expect(service.create({ cols: 80, rows: 24, cwd: root })).rejects.toThrow(
+      "worktree.removing",
+    );
+    // 已在运行的同目录终端不被阻止逻辑回收。
+    expect(await service.listTerminalIdsUnderPath({ path: root })).toEqual([existing.id]);
   });
 });

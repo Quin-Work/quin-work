@@ -1,4 +1,7 @@
-import { memo, type ReactNode, useEffect, useMemo, useState } from "react";
+import { memo, useContext, useEffect, useMemo, useState } from "react";
+import { SummaryIconOnlyContext } from "@/v4/conversationRowContext.js";
+import { useToolPresentationHostCapabilities } from "@/hooks/useToolPresentationHostCapabilities.js";
+import { ToolPresentationCapabilitiesProvider } from "@/ToolCallBlocks/presentationCapabilities.js";
 import { TID_CHAT_TOOL_CALL_BLOCK, testId } from "@quin/shared";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
@@ -11,7 +14,6 @@ import {
   isCompactToolCallRunningState,
 } from "@/lib/toolCallSummary.js";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
-import { CuaGroupToolCallBlock } from "@/ToolCallBlocks/renderers/cua-group.js";
 import { resolveToolCallRenderer } from "@/ToolCallBlocks/resolveRenderer.js";
 import * as PluginUi from "@/plugin-ui/index.js";
 import { resolveToolCallIdentity } from "@/lib/toolIdentity.js";
@@ -20,7 +22,6 @@ import {
   type ToolCallBlockRenderContext,
 } from "@/ToolCallBlocks/shared.js";
 import type { MessageFileLinkTarget } from "@/components/ai-elements/message.js";
-import type { ConversationCuaGroupEvent } from "@/v4/conversationCuaGroups.js";
 
 const NESTED_TOOLCALL_CONTAINER_CLASS =
   "ms-2 space-y-2 border-border border-s ps-3.5 border-border";
@@ -101,9 +102,6 @@ function ToolCallBlockComponent({
   authoritativeAgentType,
   streamingEntranceActive = false,
   streamingEntranceKeyPrefix = "tool",
-  cuaGroupEvents,
-  renderCuaAssistantMessage,
-  renderCuaReasoning,
 }: {
   toolCallNode: TaskChatToolCallTreeNode;
   depth?: number;
@@ -144,21 +142,17 @@ function ToolCallBlockComponent({
   animateDiffCountOnMount?: boolean;
   agentSummaryAction?: ToolCallBlockRenderContext["agentSummaryAction"];
   authoritativeAgentType?: ToolCallBlockRenderContext["authoritativeAgentType"];
+  /** 流式新增的工具卡是否播放淡入（Quin 自有）。 */
   streamingEntranceActive?: boolean;
+  /** 动画 key 前缀，用于区分不同宿主（Quin 自有）。 */
   streamingEntranceKeyPrefix?: string;
-  cuaGroupEvents?: readonly ConversationCuaGroupEvent[];
-  renderCuaAssistantMessage?: (
-    event: Extract<ConversationCuaGroupEvent, { kind: "assistantMessage" }>,
-  ) => ReactNode;
-  renderCuaReasoning?: (
-    event: Extract<ConversationCuaGroupEvent, { kind: "reasoning" }>,
-  ) => ReactNode;
 }) {
   const inheritedPluginUi = PluginUi.usePluginUiToolBinding(toolCallNode.toolCall.toolId);
   const pluginUi = providedPluginUi ?? inheritedPluginUi;
   const { toolCall, childToolCalls } = toolCallNode;
   const { intl } = useQuinIntl();
   const isOfficeMode = useIsOfficeMode();
+  const presentationCapabilities = useToolPresentationHostCapabilities(workspacePath);
   const toolEntranceAnimationKey = `${streamingEntranceKeyPrefix}:${toolCall.toolId}`;
   // tool 在流式对话中新出现时如果没有淡入，会和同一段文字的渐入节奏割裂。
   // 这里按 toolId 记录已经展示过的 tool，切换任务或虚拟列表重挂时不重复播放。
@@ -292,6 +286,8 @@ function ToolCallBlockComponent({
 
   const renderContext: ToolCallBlockRenderContext = useMemo(
     () => ({
+      // 子代理卡要把子工具调用交回同一个渲染器，深度 +1。
+      nestedToolRenderer: ToolCallBlock,
       isOfficeMode,
       toolCallNode,
       workspacePath,
@@ -368,31 +364,37 @@ function ToolCallBlockComponent({
     ],
   );
 
-  const ToolCallRenderer = useMemo(() => resolveToolCallRenderer(renderContext), [renderContext]);
+  const iconOnly = useContext(SummaryIconOnlyContext);
+  const ToolCallRenderer = useMemo(() => {
+    const Renderer = resolveToolCallRenderer(renderContext);
+    // 插件声明与 session 绑定已由宿主校验，不能再用通用 renderer 身份截断入口。
+    // 没有合法插件声明时仍保持共同注册表的专用工具优先级。
+    return PluginUi.shouldRenderPluginUi(renderContext) ? PluginUi.PluginUiToolCallBlock : Renderer;
+  }, [renderContext]);
   // early return 必须在所有 hook 之后（见上方注释说明的崩溃原因）
   if (!showTodoToolCalls && identity.family === "todo") {
     return null;
   }
-  return (
-    <div
-      className="w-full"
-      data-testid={testId(TID_CHAT_TOOL_CALL_BLOCK, toolCall.toolId)}
-      data-tool-call-id={toolCall.toolId}
-      data-tool-name={toolCall.toolName ?? toolCall.kind ?? ""}
-      data-status={toolCall.status}
-      data-quin-tool-stream-animate={shouldPlayEntranceAnimation ? "true" : undefined}
-    >
-      {toolCall.kind === "cuaGroup" ? (
-        <CuaGroupToolCallBlock
-          {...renderContext}
-          events={cuaGroupEvents}
-          renderAssistantMessage={renderCuaAssistantMessage}
-          renderReasoning={renderCuaReasoning}
-        />
-      ) : (
+  // 图标投影不是另一条工具记录，不创建重复的工具身份与入场动画节点。
+  if (iconOnly)
+    return (
+      <ToolPresentationCapabilitiesProvider value={presentationCapabilities}>
         <ToolCallRenderer {...renderContext} />
-      )}
-    </div>
+      </ToolPresentationCapabilitiesProvider>
+    );
+  return (
+    <ToolPresentationCapabilitiesProvider value={presentationCapabilities}>
+      <div
+        className="w-full"
+        data-testid={testId(TID_CHAT_TOOL_CALL_BLOCK, toolCall.toolId)}
+        data-tool-call-id={toolCall.toolId}
+        data-tool-name={toolCall.toolName ?? toolCall.kind ?? ""}
+        data-status={toolCall.status}
+        data-quin-tool-stream-animate={shouldPlayEntranceAnimation ? "true" : undefined}
+      >
+        <ToolCallRenderer {...renderContext} />
+      </div>
+    </ToolPresentationCapabilitiesProvider>
   );
 }
 

@@ -16,6 +16,14 @@ import type { WorkspaceTabState } from "@/store/tabStore.js";
 export type DataSyncCategoryId = "skills" | "plugins" | "subagents" | "mcp" | "commands" | "hooks";
 
 /** 弹窗顶部与设备行共用的设备展示信息（来自 Source Server 管理快照）。 */
+/** 窗口级同步入口的打开请求：设备身份 + 可选的项目上下文。 */
+export interface DataSyncDialogRequest {
+  sourceServerId: string;
+  category?: DataSyncCategoryId;
+  workspace?: DataSyncWorkspaceMapping;
+  workspaceHistory?: readonly SourceServerWorkspaceHistoryEntry[];
+}
+
 export interface DataSyncDeviceSummary {
   sourceServerId: string;
   name: string;
@@ -47,6 +55,12 @@ export interface DataSyncDialogProps {
   onOpenChange(open: boolean): void;
   /** 每次推送（单个分类或推送全部）结束后调用，由调用方写入设备同步状态。 */
   onPushFinished(result: DeviceSyncResult): void | Promise<void>;
+  /**
+   * 最小化：弹窗收成窗口根部的非模态进度条，推送继续。
+   * 两个字段必须成对提供；不传则保持原有「只能关闭、不能最小化」的行为。
+   */
+  minimized?: boolean;
+  onMinimizedChange?(minimized: boolean): void;
 }
 
 export type {

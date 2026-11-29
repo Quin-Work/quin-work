@@ -3,10 +3,12 @@ import { getTurnTools } from "../src/runtime/methods/turn-tool-visibility.js";
 import type { AgentRuntimeInternal } from "../src/runtime/internal.js";
 import { createToolRegistry, registerBuiltInTools } from "../src/tool/index.js";
 import {
+  assertOffPeakExecutionToolDenied,
   offPeakCreateHandler,
   offPeakCreateToolEntry,
   offPeakListHandler,
 } from "../src/tool/handlers/off-peak.js";
+import { OFF_PEAK_EXECUTION_TOOL_DENYLIST } from "@quin/shared";
 import {
   OFF_PEAK_MUTATION_TOOL_NAMES,
   isOffPeakCreateRestrictedTurn,
@@ -14,7 +16,7 @@ import {
 } from "../src/runtime/methods/turn-loop-state.js";
 import { sendMessageToolEntry } from "../src/tool/handlers/send-message.js";
 import { workflowToolEntry } from "../src/tool/handlers/workflow.js";
-import { CoreErrorType, type OffPeakPort, type TraceId } from "@quin/contracts";
+import { CoreErrorType, isCoreError, type OffPeakPort, type TraceId } from "@quin/contracts";
 import type { ToolExecutionContext } from "../src/tool/types.js";
 
 function createContext(port?: OffPeakPort): ToolExecutionContext {
@@ -265,5 +267,50 @@ describe("isOffPeakCreateRestrictedTurn", () => {
 
   it("普通用户轮不受限", () => {
     expect(isOffPeakCreateRestrictedTurn(stateOf({ queryId: "user-input-1" }))).toBe(false);
+  });
+});
+
+describe("闲时执行链工具黑名单门", () => {
+  const deniedContext = { ...createContext(), offPeakTurn: true } as ToolExecutionContext;
+
+  it("共享黑名单里的每个工具在闲时轮内都被拒绝", () => {
+    for (const toolName of OFF_PEAK_EXECUTION_TOOL_DENYLIST) {
+      expect(() => assertOffPeakExecutionToolDenied(deniedContext, toolName)).toThrowError(
+        /idle-time task/,
+      );
+    }
+  });
+
+  it("闲时轮允许 Agent / Bash（黑名单之外的工具不受影响）", () => {
+    for (const toolName of ["Agent", "Bash", "SendMessage"]) {
+      expect(() => assertOffPeakExecutionToolDenied(deniedContext, toolName)).not.toThrow();
+    }
+  });
+
+  it("普通轮不受黑名单影响", () => {
+    for (const toolName of OFF_PEAK_EXECUTION_TOOL_DENYLIST) {
+      expect(() => assertOffPeakExecutionToolDenied(createContext(), toolName)).not.toThrow();
+    }
+  });
+
+  it("拒绝是 PermissionDenied 且可恢复，模型能换用 Agent/Bash 继续", () => {
+    try {
+      assertOffPeakExecutionToolDenied(deniedContext, "CreateWorkflow");
+      throw new Error("expected permission denial");
+    } catch (error) {
+      expect(isCoreError(error)).toBe(true);
+      if (!isCoreError(error)) return;
+      expect(error.type).toBe(CoreErrorType.PermissionDenied);
+      expect(error.recoverable).toBe(true);
+    }
+  });
+
+  it("executor 把 offPeakTurn 之外的批次事实透传给 handler（无额外要求）", () => {
+    // 黑名单门只认 context.offPeakTurn；automation 轮放行工作流族（D49-3 的另一面）。
+    const automationContext = {
+      ...createContext(),
+      automationTurn: true,
+    } as ToolExecutionContext;
+    expect(() => assertOffPeakExecutionToolDenied(automationContext, "CreateWorkflow")).not.toThrow();
   });
 });

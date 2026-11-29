@@ -1,3 +1,4 @@
+import { resolveBilingualLocale } from "@quin/shared";
 import { useEffect } from "react";
 import { useStore } from "zustand";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
@@ -32,7 +33,7 @@ export function MarketingDialogs({ controller }: { controller: MarketingTouchCon
     dialog && content
       ? adaptMarketingPopup(
           dialog.delivery.campaign_id,
-          locale,
+          resolveBilingualLocale(locale),
           content,
           dialog.hero,
           intl.formatMessage({ id: "manualClaimPlan.claim.dialog.modelSettings" }),

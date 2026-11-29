@@ -6,6 +6,7 @@ import type { Logger } from "@quin/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const faults = vi.hoisted(() => ({
+  abortOnRemove: undefined as AbortController | undefined,
   moveTargetSuffix: undefined as string | undefined,
   promoteCurrentTargetSuffix: undefined as string | undefined,
   promoteTargetSuffix: undefined as string | undefined,
@@ -21,17 +22,24 @@ vi.mock("../src/app/official-plugin-cache-fs.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/app/official-plugin-cache-fs.js")>();
   return {
     ...actual,
-    removeOfficialPluginCacheDirectory(path: string): void {
+    async removeOfficialPluginCacheDirectory(path: string): Promise<void> {
+      if (faults.abortOnRemove) {
+        // 模拟启动预算在 seed 中途超时：信号在第一个写入点被 abort。
+        faults.abortOnRemove.abort(Object.assign(new Error("Plugin startup timed out"), {
+          code: "QUIN_PLUGIN_STARTUP_TIMEOUT",
+        }));
+        faults.abortOnRemove = undefined;
+      }
       if (faults.removeTargetSuffix && path.endsWith(faults.removeTargetSuffix)) {
         throw exhaustedErrno("EPERM");
       }
-      actual.removeOfficialPluginCacheDirectory(path);
+      await actual.removeOfficialPluginCacheDirectory(path);
     },
-    renameOfficialPluginCachePath(
+    async renameOfficialPluginCachePath(
       fromPath: string,
       toPath: string,
       budget: ReturnType<typeof actual.createOfficialPluginCacheRetryBudget>,
-    ): void {
+    ): Promise<void> {
       if (
         faults.recoverBackupTargetSuffix &&
         fromPath === `${toPath}.backup` &&
@@ -44,7 +52,7 @@ vi.mock("../src/app/official-plugin-cache-fs.js", async (importOriginal) => {
         fromPath.endsWith(faults.moveTargetSuffix) &&
         toPath.startsWith(`${fromPath}.backup-`)
       ) {
-        actual.removeOfficialPluginCacheDirectory(fromPath, budget);
+        await actual.removeOfficialPluginCacheDirectory(fromPath, budget);
         throw errno("ENOENT");
       }
       if (
@@ -52,7 +60,7 @@ vi.mock("../src/app/official-plugin-cache-fs.js", async (importOriginal) => {
         fromPath.includes(".tmp-") &&
         toPath.endsWith(faults.promoteCurrentTargetSuffix)
       ) {
-        actual.renameOfficialPluginCachePath(fromPath, toPath, budget);
+        await actual.renameOfficialPluginCachePath(fromPath, toPath, budget);
         throw errno("EEXIST");
       }
       if (
@@ -62,13 +70,13 @@ vi.mock("../src/app/official-plugin-cache-fs.js", async (importOriginal) => {
       ) {
         throw exhaustedErrno("EPERM");
       }
-      actual.renameOfficialPluginCachePath(fromPath, toPath, budget);
+      await actual.renameOfficialPluginCachePath(fromPath, toPath, budget);
     },
-    writeTextFileAtomicallyWithRetry(
+    async writeTextFileAtomicallyWithRetry(
       path: string,
       contents: string,
       budget: ReturnType<typeof actual.createOfficialPluginCacheRetryBudget>,
-    ): void {
+    ): Promise<void> {
       if (
         faults.runtimeManifestNotFoundTargetSuffix &&
         path.endsWith(faults.runtimeManifestNotFoundTargetSuffix)
@@ -78,7 +86,7 @@ vi.mock("../src/app/official-plugin-cache-fs.js", async (importOriginal) => {
       if (faults.runtimeManifestTargetSuffix && path.endsWith(faults.runtimeManifestTargetSuffix)) {
         throw exhaustedErrno("EPERM");
       }
-      actual.writeTextFileAtomicallyWithRetry(path, contents, budget);
+      await actual.writeTextFileAtomicallyWithRetry(path, contents, budget);
     },
   };
 });
@@ -87,18 +95,18 @@ vi.mock("../src/app/official-plugin-seed-lock.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/app/official-plugin-seed-lock.js")>();
   return {
     ...actual,
-    withOfficialPluginSeedLock<T>(
+    async withOfficialPluginSeedLock<T>(
       targetRoot: string,
-      action: () => T,
+      action: () => T | Promise<T>,
       options?: Parameters<typeof actual.withOfficialPluginSeedLock>[2],
-    ): T {
+    ): Promise<T> {
       if (!faults.seedLockHeldTargetSuffixes.some((suffix) => targetRoot.endsWith(suffix))) {
-        return actual.withOfficialPluginSeedLock(targetRoot, action, options);
+        return await actual.withOfficialPluginSeedLock(targetRoot, action, options);
       }
       faults.seedLockObservedTimeoutsMs.push(options?.timeoutMs ?? -1);
       // 只压缩等待参数并保留调用方预算上限（默认 15s 会拖垮测试），
       // 仍走真实锁竞争与真实超时错误。
-      return actual.withOfficialPluginSeedLock(targetRoot, action, {
+      return await actual.withOfficialPluginSeedLock(targetRoot, action, {
         ...options,
         retryDelayMs: 1,
         timeoutMs: Math.min(10, options?.timeoutMs ?? 10),
@@ -126,6 +134,7 @@ describe("bundled official plugin cache resilience", () => {
 
   afterEach(async () => {
     process.argv[1] = originalEntrypoint;
+    faults.abortOnRemove = undefined;
     faults.moveTargetSuffix = undefined;
     faults.promoteCurrentTargetSuffix = undefined;
     faults.promoteTargetSuffix = undefined;
@@ -143,7 +152,7 @@ describe("bundled official plugin cache resilience", () => {
     const logger = createLogger();
     faults.promoteTargetSuffix = BROWSER_CACHE_SUFFIX;
 
-    expect(() => resolveOfficialPluginRoots({ logger, storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ logger, storageRoot })).resolves.toBeDefined();
 
     expect(existsSync(join(storageRoot, BROWSER_CACHE_SUFFIX))).toBe(false);
     expect(existsSync(join(storageRoot, SKILL_CREATOR_CACHE_SUFFIX))).toBe(true);
@@ -164,14 +173,15 @@ describe("bundled official plugin cache resilience", () => {
     const logger = createLogger();
     faults.promoteTargetSuffix = BROWSER_CACHE_SUFFIX;
 
-    expect(() =>
+    // 降级诊断不能升级成抛错；异步解析改用 resolves 断言，语义不变。
+    await expect(
       resolveQuinPlugins({
         logger,
         pluginStorageRoot: storageRoot,
         skipUserConfig: true,
         workingDirectory: dirname(storageRoot),
       }),
-    ).not.toThrow();
+    ).resolves.toBeDefined();
 
     expect(logger.warn).toHaveBeenCalledWith(
       "Official plugin cache operation degraded",
@@ -185,7 +195,7 @@ describe("bundled official plugin cache resilience", () => {
 
   it("keeps a stale but usable target when promotion fails", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    resolveOfficialPluginRoots({ storageRoot });
+    await resolveOfficialPluginRoots({ storageRoot });
     const browserRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const markerPath = join(browserRoot, ".quin-plugin-seed.json");
     const staleMarker = `${await readFile(markerPath, "utf8")}\n`;
@@ -193,7 +203,7 @@ describe("bundled official plugin cache resilience", () => {
     const logger = createLogger();
     faults.promoteTargetSuffix = BROWSER_CACHE_SUFFIX;
 
-    expect(() => resolveOfficialPluginRoots({ logger, storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ logger, storageRoot })).resolves.toBeDefined();
 
     expect(existsSync(browserRoot)).toBe(true);
     expect(await readFile(markerPath, "utf8")).toContain('"hash": "stale-');
@@ -209,20 +219,20 @@ describe("bundled official plugin cache resilience", () => {
 
   it("falls back to a previous usable version when the new target cannot be promoted", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    expect(resolveOfficialPluginRoots({ storageRoot })).toEqual([]);
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toEqual([]);
     const currentRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const staleRoot = join(dirname(currentRoot), "0.2.1");
     await rename(currentRoot, staleRoot);
     faults.promoteTargetSuffix = BROWSER_CACHE_SUFFIX;
 
-    const roots = resolveOfficialPluginRoots({ storageRoot });
+    const roots = await resolveOfficialPluginRoots({ storageRoot });
 
     expect(roots).toContain(staleRoot);
   });
 
   it("degrades an incomplete seed source to a usable previous version instead of failing startup", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    expect(resolveOfficialPluginRoots({ storageRoot })).toEqual([]);
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toEqual([]);
     const currentRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const staleRoot = join(dirname(currentRoot), "0.2.1");
     await rename(currentRoot, staleRoot);
@@ -239,10 +249,7 @@ describe("bundled official plugin cache resilience", () => {
     process.argv[1] = join(entrypointRoot, "quin.cjs");
     const logger = createLogger();
 
-    let roots: string[] = [];
-    expect(() => {
-      roots = resolveOfficialPluginRoots({ logger, storageRoot });
-    }).not.toThrow();
+    const roots = await resolveOfficialPluginRoots({ logger, storageRoot });
 
     expect(roots).toContain(staleRoot);
     // 残缺源绝不能落成当前版本缓存（会永久命中 hash），也不能拖垮其他插件的 seeding。
@@ -282,15 +289,13 @@ describe("bundled official plugin cache resilience", () => {
     process.argv[1] = join(entrypointRoot, "quin.cjs");
     const logger = createLogger();
 
-    let outcome!: ReturnType<typeof resolveQuinPlugins>;
-    expect(() => {
-      outcome = resolveQuinPlugins({
-        logger,
-        pluginStorageRoot: storageRoot,
-        skipUserConfig: true,
-        workingDirectory: dirname(storageRoot),
-      });
-    }).not.toThrow();
+    // 不抛错这一步由 await 本身证明：解析失败会直接让用例失败。
+    const outcome: Awaited<ReturnType<typeof resolveQuinPlugins>> = await resolveQuinPlugins({
+      logger,
+      pluginStorageRoot: storageRoot,
+      skipUserConfig: true,
+      workingDirectory: dirname(storageRoot),
+    });
 
     // 降级终态之二：无可用旧缓存时该插件本次缺席（不写残缺缓存），只留 warning 级诊断，
     // 其余 defaultEnabled 插件与会话引导不受影响。
@@ -323,7 +328,7 @@ describe("bundled official plugin cache resilience", () => {
 
   it("degrades a held seed lock to a usable previous version instead of failing startup", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    expect(resolveOfficialPluginRoots({ storageRoot })).toEqual([]);
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toEqual([]);
     const currentRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const staleRoot = join(dirname(currentRoot), "0.2.1");
     await rename(currentRoot, staleRoot);
@@ -336,10 +341,7 @@ describe("bundled official plugin cache resilience", () => {
     const logger = createLogger();
     faults.seedLockHeldTargetSuffixes = [BROWSER_CACHE_SUFFIX];
 
-    let roots: string[] = [];
-    expect(() => {
-      roots = resolveOfficialPluginRoots({ logger, storageRoot });
-    }).not.toThrow();
+    const roots = await resolveOfficialPluginRoots({ logger, storageRoot });
 
     expect(roots).toContain(staleRoot);
     // 锁属于「另一个进程」（owner 存活），降级方绝不能顺手删掉它。
@@ -357,7 +359,7 @@ describe("bundled official plugin cache resilience", () => {
 
   it("shares one seed lock wait budget across all plugins", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    expect(resolveOfficialPluginRoots({ storageRoot })).toEqual([]);
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toEqual([]);
     for (const cacheSuffix of [BROWSER_CACHE_SUFFIX, SKILL_CREATOR_CACHE_SUFFIX]) {
       const lockRoot = `${join(storageRoot, cacheSuffix)}.seed-lock`;
       await mkdir(lockRoot, { recursive: true });
@@ -368,7 +370,7 @@ describe("bundled official plugin cache resilience", () => {
     }
     faults.seedLockHeldTargetSuffixes = [BROWSER_CACHE_SUFFIX, SKILL_CREATOR_CACHE_SUFFIX];
 
-    expect(() => resolveOfficialPluginRoots({ storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toBeDefined();
 
     // 两把被持有的锁必须共享同一截止时间：后一次调用拿到的剩余预算严格更小，
     // 而不是每个插件都重置成完整的 15s（否则成组遗留锁会让启动冻结 N×15s）。
@@ -381,7 +383,7 @@ describe("bundled official plugin cache resilience", () => {
 
   it("keeps an intact current cache discoverable when the seed lock times out", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    expect(resolveOfficialPluginRoots({ storageRoot })).toEqual([]);
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toEqual([]);
     // 当前版本目录保持完整（不 rename 成旧版本），只把锁交给「另一个存活进程」。
     const currentRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const lockRoot = `${currentRoot}.seed-lock`;
@@ -393,7 +395,7 @@ describe("bundled official plugin cache resilience", () => {
     const logger = createLogger();
     faults.seedLockHeldTargetSuffixes = [BROWSER_CACHE_SUFFIX];
 
-    const outcome = resolveQuinPlugins({
+    const outcome = await resolveQuinPlugins({
       logger,
       pluginStorageRoot: storageRoot,
       skipUserConfig: true,
@@ -423,44 +425,44 @@ describe("bundled official plugin cache resilience", () => {
 
   it("does not mix an old quin-cua cache with the current consumer contract", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    resolveOfficialPluginRoots({ storageRoot });
+    await resolveOfficialPluginRoots({ storageRoot });
     const currentRoot = join(storageRoot, CUA_CACHE_SUFFIX);
     const staleRoot = join(dirname(currentRoot), "0.5.9");
     await rename(currentRoot, staleRoot);
     faults.promoteTargetSuffix = CUA_CACHE_SUFFIX;
 
-    const roots = resolveOfficialPluginRoots({ storageRoot });
+    const roots = await resolveOfficialPluginRoots({ storageRoot });
 
     expect(roots).not.toContain(staleRoot);
   });
 
   it("continues when another process moves the target after the existence check", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    resolveOfficialPluginRoots({ storageRoot });
+    await resolveOfficialPluginRoots({ storageRoot });
     const browserRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const markerPath = join(browserRoot, ".quin-plugin-seed.json");
     const staleMarker = `${await readFile(markerPath, "utf8")}\n`;
     await writeFile(markerPath, staleMarker.replace('"hash": "', '"hash": "stale-'));
     faults.moveTargetSuffix = BROWSER_CACHE_SUFFIX;
 
-    expect(() => resolveOfficialPluginRoots({ storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toBeDefined();
     expect(await readFile(markerPath, "utf8")).not.toContain('"hash": "stale-');
 
     faults.moveTargetSuffix = undefined;
-    expect(() => resolveOfficialPluginRoots({ storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toBeDefined();
     await expectNoSeedBackups(browserRoot);
   });
 
   it("converges when another process completes the current seed during promotion", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    resolveOfficialPluginRoots({ storageRoot });
+    await resolveOfficialPluginRoots({ storageRoot });
     const browserRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const markerPath = join(browserRoot, ".quin-plugin-seed.json");
     const staleMarker = `${await readFile(markerPath, "utf8")}\n`;
     await writeFile(markerPath, staleMarker.replace('"hash": "', '"hash": "stale-'));
     faults.promoteCurrentTargetSuffix = BROWSER_CACHE_SUFFIX;
 
-    expect(() => resolveOfficialPluginRoots({ storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toBeDefined();
 
     expect(await readFile(markerPath, "utf8")).not.toContain('"hash": "stale-');
     await expectNoSeedBackups(browserRoot);
@@ -468,12 +470,12 @@ describe("bundled official plugin cache resilience", () => {
 
   it("rebuilds after a legacy backup is left by an interrupted replacement", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    resolveOfficialPluginRoots({ storageRoot });
+    await resolveOfficialPluginRoots({ storageRoot });
     const browserRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const backupRoot = `${browserRoot}.backup`;
     await rename(browserRoot, backupRoot);
 
-    expect(() => resolveOfficialPluginRoots({ storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toBeDefined();
 
     expect(existsSync(browserRoot)).toBe(true);
     await expectNoSeedBackups(browserRoot);
@@ -481,13 +483,13 @@ describe("bundled official plugin cache resilience", () => {
 
   it("does not restore a fixed backup that may belong to an active replacement", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    resolveOfficialPluginRoots({ storageRoot });
+    await resolveOfficialPluginRoots({ storageRoot });
     const browserRoot = join(storageRoot, BROWSER_CACHE_SUFFIX);
     const backupRoot = `${browserRoot}.backup`;
     await rename(browserRoot, backupRoot);
     faults.recoverBackupTargetSuffix = BROWSER_CACHE_SUFFIX;
 
-    expect(() => resolveOfficialPluginRoots({ storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ storageRoot })).resolves.toBeDefined();
 
     expect(existsSync(browserRoot)).toBe(true);
     await expectNoSeedBackups(browserRoot);
@@ -495,12 +497,12 @@ describe("bundled official plugin cache resilience", () => {
 
   it("keeps a current target usable when only runtime manifest refresh is locked", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    resolveOfficialPluginRoots({ storageRoot });
+    await resolveOfficialPluginRoots({ storageRoot });
     const logger = createLogger();
     process.argv[1] = join(storageRoot, "different-quin.cjs");
     faults.runtimeManifestTargetSuffix = ANDROID_MANIFEST_SUFFIX;
 
-    expect(() => resolveOfficialPluginRoots({ logger, storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ logger, storageRoot })).resolves.toBeDefined();
 
     expect(existsSync(join(storageRoot, ANDROID_CACHE_SUFFIX))).toBe(true);
     expect(logger.warn).toHaveBeenCalledWith(
@@ -515,12 +517,12 @@ describe("bundled official plugin cache resilience", () => {
 
   it("keeps a concurrent winner when runtime manifest temporary file disappears", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    resolveOfficialPluginRoots({ storageRoot });
+    await resolveOfficialPluginRoots({ storageRoot });
     const logger = createLogger();
     process.argv[1] = join(storageRoot, "different-quin.cjs");
     faults.runtimeManifestNotFoundTargetSuffix = ANDROID_MANIFEST_SUFFIX;
 
-    expect(() => resolveOfficialPluginRoots({ logger, storageRoot })).not.toThrow();
+    await expect(resolveOfficialPluginRoots({ logger, storageRoot })).resolves.toBeDefined();
 
     expect(existsSync(join(storageRoot, ANDROID_CACHE_SUFFIX))).toBe(true);
     expect(logger.warn).toHaveBeenCalledWith(
@@ -536,17 +538,17 @@ describe("bundled official plugin cache resilience", () => {
 
   it("preserves suppressed plugin catalog/cache without attempting a Windows-locked deletion", async () => {
     const storageRoot = await createStorageRoot(cleanups);
-    resolveOfficialPluginRoots({ storageRoot });
+    await resolveOfficialPluginRoots({ storageRoot });
     const logger = createLogger();
     faults.removeTargetSuffix = SKILL_CREATOR_CACHE_SUFFIX;
 
-    expect(() =>
+    await expect(
       resolveOfficialPluginRoots({
         logger,
         storageRoot,
         suppressedBuiltins: new Set(["skill-creator@zcode-plugins-official"]),
       }),
-    ).not.toThrow();
+    ).resolves.toBeDefined();
 
     expect(existsSync(join(storageRoot, SKILL_CREATOR_CACHE_SUFFIX))).toBe(true);
     const marketplace = JSON.parse(
@@ -562,6 +564,39 @@ describe("bundled official plugin cache resilience", () => {
       "Official plugin cache operation degraded",
       expect.objectContaining({ operation: "remove_suppressed_plugin" }),
     );
+  });
+
+  it("does not start seeding when the startup budget is already aborted", async () => {
+    const storageRoot = await createStorageRoot(cleanups);
+    const controller = new AbortController();
+    controller.abort(
+      Object.assign(new Error("Plugin startup timed out"), {
+        code: "QUIN_PLUGIN_STARTUP_TIMEOUT",
+      }),
+    );
+
+    await expect(
+      resolveOfficialPluginRoots({ signal: controller.signal, storageRoot }),
+    ).rejects.toThrow(/timed out/u);
+
+    // 一个文件都不该落盘：预算超时后 seed 不能“事后判定”，必须当场停下。
+    expect(existsSync(join(storageRoot, BROWSER_CACHE_SUFFIX))).toBe(false);
+    expect(existsSync(join(storageRoot, "marketplaces"))).toBe(false);
+  });
+
+  it("stops an in-flight seed as soon as the startup budget aborts", async () => {
+    const storageRoot = await createStorageRoot(cleanups);
+    const controller = new AbortController();
+    faults.abortOnRemove = controller;
+
+    await expect(
+      resolveOfficialPluginRoots({ signal: controller.signal, storageRoot }),
+    ).rejects.toThrow(/timed out/u);
+
+    expect(controller.signal.aborted).toBe(true);
+    // 中断发生在 promote 之前：残缺的半成品绝不能落成当前版本缓存。
+    expect(existsSync(join(storageRoot, BROWSER_CACHE_SUFFIX))).toBe(false);
+    expect(existsSync(`${join(storageRoot, BROWSER_CACHE_SUFFIX)}.seed-lock`)).toBe(false);
   });
 });
 

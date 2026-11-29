@@ -1,6 +1,6 @@
 import type { StepRunStatus } from "@/components/workflow-graph/types.js";
 
-export type FaceState = "waiting" | "scanning" | "content" | "sad";
+export type FaceState = "idle" | "waiting" | "scanning" | "content" | "sad";
 export type EyeExpression = "dots" | "pill" | "happy" | "sleepy" | "focused" | "sad" | "confused";
 export function faceState(status: StepRunStatus | undefined): FaceState {
   return status === "running"
@@ -12,12 +12,14 @@ export function faceState(status: StepRunStatus | undefined): FaceState {
         : "waiting";
 }
 export const BASE_EXPRESSION: Record<FaceState, EyeExpression> = {
+  idle: "sleepy",
   waiting: "dots",
   scanning: "pill",
   content: "happy",
   sad: "sad",
 };
 const SPECIAL: Record<FaceState, readonly EyeExpression[]> = {
+  idle: [],
   scanning: ["focused", "confused"],
   waiting: [],
   content: [],

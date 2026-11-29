@@ -1,5 +1,7 @@
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { buildEditCodeViewerSource } from "../src/ToolCallBlocks/renderers/edit.js";
 import {
   getEditKindLabelMessageId,
@@ -36,31 +38,38 @@ describe("buildEditCodeViewerSource", () => {
 describe("getEditKindLabelMessageId", () => {
   it("uses edit labels for update operations", () => {
     expect(getEditKindLabelMessageId(["update"], [], true)).toBe("chat.toolCall.edit.editing");
-    expect(getEditKindLabelMessageId(["update"], [], false)).toBe("chat.toolCall.kind.edit");
+    expect(getEditKindLabelMessageId(["update"], [], false)).toBe("chat.toolCall.edit.edited");
   });
 
   it("uses stable terminal kinds for writes and deletes", () => {
-    expect(getEditKindLabelMessageId(["write"], [], false)).toBe("chat.toolCall.kind.write");
-    expect(getEditKindLabelMessageId(["delete"], [], false)).toBe("chat.toolCall.kind.delete");
+    // 完成态复用过去式文案，不再回退到工具类型名（否则子项仍显示 Write / Edit）。
+    expect(getEditKindLabelMessageId(["write"], [], false)).toBe("chat.toolCall.edit.wrote");
+    expect(getEditKindLabelMessageId(["delete"], [], false)).toBe("chat.toolCall.edit.deleted");
   });
 });
 
 describe("renderFileChip", () => {
   it.each([false, true])("uses the subtle filename color (clickable=%s)", (clickable) => {
+    // 文件名走 ControlHintTooltip（悬停看完整路径），SSR 下必须有 Provider。
     const html = renderToStaticMarkup(
-      renderFileChip({
-        summary: {
-          path: "/workspace/src/App.tsx",
-          actionLabel: "Edited",
-          operationKind: "update",
-          fileName: "App.tsx",
-          filePath: "/workspace/src/",
-          fileIconSrc: "/material-icons/typescript.svg",
-        },
-        clickable,
-      }),
+      createElement(
+        TooltipProvider,
+        null,
+        renderFileChip({
+          summary: {
+            path: "/workspace/src/App.tsx",
+            actionLabel: "Edited",
+            operationKind: "update",
+            fileName: "App.tsx",
+            filePath: "/workspace/src/",
+            fileIconSrc: "/material-icons/typescript.svg",
+          },
+          clickable,
+        }),
+      ),
     );
-    expect(html).toContain("text-foreground-subtle");
-    expect(html).not.toMatch(/(?:class="[^"]* )text-foreground(?: |")/u);
+    expect(html).toContain("data-tool-file-name");
+    expect(html).toContain("App.tsx");
+    expect(html).toContain("text-foreground");
   });
 });

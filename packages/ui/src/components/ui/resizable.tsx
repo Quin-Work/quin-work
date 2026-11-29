@@ -11,6 +11,7 @@ import {
   type PanelProps,
   type SeparatorProps,
 } from "react-resizable-panels";
+import { isUsableLayout } from "@/components/ui/resizableLayout.js";
 
 /* ------------------------------------------------------------------ */
 /*  ResizablePanelGroup                                                */
@@ -56,7 +57,9 @@ function ResizablePanelGroup({
   onLayoutSettledRef.current = onLayoutSettled;
 
   const handleLayoutChange = useCallback((layout: Layout) => {
-    if (!persistLayoutRef.current) {
+    // 退化布局（全 0 或总和不等于 100）不写盘：写进去之后库每次挂载都会原样还原，
+    // 界面会永久停在"面板全折叠"且没有自愈路径（见 isUsableLayout 注释）。
+    if (!persistLayoutRef.current || !isUsableLayout(layout)) {
       return;
     }
     persistRef.current(layout);
@@ -71,7 +74,8 @@ function ResizablePanelGroup({
   return (
     <Group
       className={cn("flex h-full w-full", className)}
-      defaultLayout={defaultLayout}
+      // 读盘时同样丢弃退化布局：历史版本可能已经把全 0 写过一次，不能让它再被恢复。
+      defaultLayout={isUsableLayout(defaultLayout) ? defaultLayout : undefined}
       // onLayoutChanged 只在指针释放等"布局稳定"之后回调；除了原有的持久化路径
       // （连续变化仍走 onLayoutChange 的 debounce），它还承担"外层按目标态修正布局"的触发点：
       // 全屏布局会被库重校验成 35/65，必须在稳定后拉回 0/100。

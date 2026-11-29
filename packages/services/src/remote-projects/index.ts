@@ -17,6 +17,7 @@ export { IRemoteProjectService } from "#src/remote-projects/contract.js";
 export { projectWorkspaceSettings } from "#src/remote-projects/workspace-settings.js";
 export {
   createRemoteProjectConnectionAdmission,
+  findRemoteProjectHostIdForProfile,
   remoteProjectHostIdForProfile,
   remoteProjectHostIdForTarget,
   prepareRemoteServerConnection,

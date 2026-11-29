@@ -27,6 +27,14 @@ public struct HostCapabilities: Codable {
     public let workspaceHookReview: Bool?
     public let independentPlanState: Bool?
     public let workflowRunDeltas: Bool?
+    public let historyFirst: Bool?
+    public let inputPrediction: Bool?
+    public let residentRowsRange: Bool?
+}
+
+public enum AttachmentRefSourceKind: String, Codable {
+    case `clipboard_text` = "clipboard-text"
+    case `topic_history` = "topic-history"
 }
 
 public struct AttachmentRef: Codable {
@@ -34,5 +42,7 @@ public struct AttachmentRef: Codable {
     public let fileName: String
     public let mime: String
     public let bytes: Double
+    public let sourceKind: AttachmentRefSourceKind?
+    public let messageCount: Int?
     public let previewRef: String?
 }

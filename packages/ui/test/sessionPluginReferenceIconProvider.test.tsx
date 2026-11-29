@@ -4,11 +4,15 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionPluginReferenceIconBoundary } from "@/v4/SessionPluginReferenceIconProvider.js";
 
-const usePluginReferenceCatalog = vi.fn(() => ({
-  authority: "session" as const,
-  entries: [],
-  error: null,
-  loading: false,
+// 修复原因：vi.mock 会被提升到文件顶部，工厂里直接引用顶层 const 会在模块初始化前取值。
+// 用 vi.hoisted 把 mock 函数提到 import 之前创建，避免 "Cannot access before initialization"。
+const { usePluginReferenceCatalog } = vi.hoisted(() => ({
+  usePluginReferenceCatalog: vi.fn(() => ({
+    authority: "session" as const,
+    entries: [],
+    error: null,
+    loading: false,
+  })),
 }));
 
 vi.mock("@/hooks/usePluginReferenceCatalog.js", () => ({

@@ -41,9 +41,15 @@ export function workDurationParts(
   return parts.slice(0, 2);
 }
 
-/** 中文时长单位与数字之间留空格以保持可读；英文缩写单位紧贴数字。 */
+/**
+ * 中文、俄语时长单位与数字之间留空格；英文缩写单位与日/韩单位紧贴数字。
+ * 俄语按规范写「10 с」：其它时长文案（倒计时、思考用时等）都是「{seconds} с」，
+ * 只给中文留空格会让同一屏出现「10с」与「9 с」两种写法。
+ */
+const SPACED_DURATION_UNIT_LOCALES: ReadonlySet<string> = new Set(["zh-CN", "ru-RU"]);
+
 export function workDurationUnitSeparator(locale: string): string {
-  return locale === "zh-CN" ? " " : "";
+  return SPACED_DURATION_UNIT_LOCALES.has(locale) ? " " : "";
 }
 
 export function formatWorkDuration(
@@ -56,4 +62,27 @@ export function formatWorkDuration(
   return workDurationParts(durationMs, formatMessage)
     .map((part) => `${part.value}${separator}${part.unit}`)
     .join(" ");
+}
+
+/**
+ * 运行中（未完成）的时长：按**已完整经过的秒**显示，不带小数。
+ *
+ * 与 `formatWorkDuration` 的区别是这里每秒都在变：用十分之一秒会让同一秒内文字跳动，
+ * 也会出现「1 分 60.0 秒」这种取整越界。完成耗时仍走 `formatWorkDuration`。
+ */
+export function formatRunningWorkDuration(
+  durationMs: number,
+  formatMessage: FormatMessage,
+  locale: string,
+): string {
+  const totalSeconds = Math.max(0, Math.floor(durationMs / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const separator = workDurationUnitSeparator(locale);
+  const parts: string[] = [];
+  if (hours) parts.push(`${hours}${separator}${formatMessage({ id: UNIT_IDS.hour })}`);
+  if (hours || minutes) parts.push(`${minutes}${separator}${formatMessage({ id: UNIT_IDS.minute })}`);
+  parts.push(`${seconds}${separator}${formatMessage({ id: UNIT_IDS.second })}`);
+  return parts.join(" ");
 }

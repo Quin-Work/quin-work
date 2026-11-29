@@ -1,5 +1,7 @@
+// [app-region:no-drag]：命令面板可能落在标题栏拖拽区上方。Electron 的原生命中测试不受
+// DOM 层级与 pointer-events 影响，不显式声明 no-drag 时点击会被当成拖窗吞掉。
 export const quickPickDialogClassName =
-  "top-1/2 max-w-lg -translate-y-1/2 overflow-hidden rounded-2xl! border-popover-border bg-popover p-0 shadow-md";
+  "[app-region:no-drag] top-1/2 max-w-lg -translate-y-1/2 overflow-hidden rounded-2xl! border-popover-border bg-popover p-0 shadow-md";
 
 export const quickPickCommandClassName = "rounded-2xl bg-popover p-0.5 text-foreground";
 

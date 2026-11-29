@@ -3,10 +3,20 @@ import { zodToJsonSchema } from "zod-to-json-schema";
 import type { JsonSchema } from "../model/index.js";
 
 export const TOOL_SEARCH_NAME = "ToolSearch";
-// native 保留在枚举里只为兼容上游配置形状；Quin 不实现 native（依赖官方 coding-plan 账号）。
+// native 由 provider 执行、沿用 canonical 名；local 由本地 handler 执行，必须换名，
+// 否则同一会话在 native/local 之间切换时，历史与请求里的同名工具会撞车。
+export const LOCAL_TOOL_SEARCH_NAME = "LocalToolSearch";
 export const ToolSearchModeSchema = z.enum(["auto", "native", "local", "off"]);
 export type ToolSearchMode = z.infer<typeof ToolSearchModeSchema>;
 export type ResolvedToolSearchMode = Exclude<ToolSearchMode, "auto">;
+/** 本次请求中控制入口对模型可见的名称；off 不是合法入参，调用方需先排除。 */
+export function toolSearchNameForMode(mode: ResolvedToolSearchMode): string {
+  return mode === "local" ? LOCAL_TOOL_SEARCH_NAME : TOOL_SEARCH_NAME;
+}
+/** 历史里的调用名可能来自另一种模式，判定时必须两个名称都认。 */
+export function isToolSearchName(name: string | undefined): boolean {
+  return name === TOOL_SEARCH_NAME || name === LOCAL_TOOL_SEARCH_NAME;
+}
 export const TOOL_SEARCH_DEFAULT_RESULTS = 5;
 export const TOOL_SEARCH_BETA = "advanced-tool-use-2025-11-20";
 export const ToolSearchAnnouncementSchema = z

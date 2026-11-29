@@ -19,6 +19,7 @@ import {
   HostResponseTypes,
   hostResponseMessageSchema,
 } from "@quin/shared";
+import { isExtensionHostControlMessage } from "@quin/shared/extension-host";
 import { logger as defaultLogger } from "./logger.js";
 
 const STREAM_MIRROR_FLUSH_INTERVAL_MS = 1000;
@@ -241,6 +242,8 @@ export class TaskRealtimeBus {
   }
 
   private handleHostMessage(hostId: string, message: unknown): void {
+    // 分流：同一条 parentPort 上还走扩展宿主控制面，那是监管器的消息，不是业务回执。
+    if (isExtensionHostControlMessage(message)) return;
     const parsed = hostResponseMessageSchema.safeParse(message);
     if (!parsed.success) {
       this.logger.warn(

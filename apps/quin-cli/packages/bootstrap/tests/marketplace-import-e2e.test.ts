@@ -31,8 +31,8 @@ function addViaFacade(source: string, storageRoot: string, workingDirectory: str
   });
 }
 
-function overview(storageRoot: string, workingDirectory: string) {
-  return getQuinPluginsOverview({
+async function overview(storageRoot: string, workingDirectory: string) {
+  return await getQuinPluginsOverview({
     pluginStorageRoot: storageRoot,
     workingDirectory,
     skipUserConfig: true,
@@ -95,7 +95,7 @@ describe("marketplace 自定义导入 E2E (真实 agent facade)", () => {
       expect(existsSync(manifestCopy)).toBe(true);
 
       // 复核：overview 列出新市场（popover 关闭后 UI refresh 能看到它）。
-      const ov = overview(storageRoot, base);
+      const ov = await overview(storageRoot, base);
       expect(ov.marketplaces.some((m) => m.id === "e2e-local-dir-market")).toBe(true);
     } finally {
       await rm(base, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });

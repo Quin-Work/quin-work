@@ -30,7 +30,8 @@ describe("PreviewPaneMediaContent", () => {
 
     expect(html).toContain("<video");
     expect(html).toContain("controls");
-    expect(html).toContain("playsinline");
+    // 修复原因：React 输出的属性名是驼峰 `playsInline`，断言写成全小写会永远失败。
+    expect(html).toContain("playsInline");
     expect(html).toContain('preload="metadata"');
     expect(html).not.toContain("autoplay");
   });

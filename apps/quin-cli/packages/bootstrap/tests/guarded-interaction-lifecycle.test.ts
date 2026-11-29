@@ -201,7 +201,7 @@ describe("Guarded real executor → protocol broker → V4 command → result", 
             registry.resolve(id, {
               action: "accept",
               content: { answers: answer ? { [QUESTION]: answer } : {} },
-            }),
+            }).delivered,
           ).toBe(true);
         },
       });

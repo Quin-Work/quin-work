@@ -4009,7 +4009,9 @@ describe("AgentRuntime manual compact", () => {
       phase: CompactPhase.MidTurn,
       compactReason: CompactReason.ContextLimit,
       summarySource: "model",
-      summarizedMessageCount: 4,
+      // 本轮已发的那条 token 预算倒数提醒与其它输入附件一样属于被摘要的历史（上一条属于上一轮，
+      // 只活在上一轮的请求历史里，不进 canonical 历史）。
+      summarizedMessageCount: 5,
     });
     expect(timelinePayloads).toEqual([
       expect.objectContaining({
@@ -4159,10 +4161,15 @@ describe("AgentRuntime manual compact", () => {
       await runtime.executeTurn("apply preflight cap");
       await runtime.executeTurn("recompute from the next provider usage");
 
-      const firstMessageCount = requests[0]?.messages.length ?? 0;
+      // 估算口径与实现一致：provider usage 锚点 + 最近一条 assistant 之后追加的全部消息。
+      // 修复原因：按「上一请求长度 + 1」定位追加段会在每轮多出请求前提醒后失效，
+      // 提醒也是要计入窗口的真实消息。
       const secondMessages = requests[1]?.messages ?? [];
+      const lastAssistantIndex = secondMessages.findLastIndex(
+        (message) => message.role === "assistant",
+      );
       const secondEstimatedUsage =
-        64_001 + estimateMessageTokens(secondMessages.slice(firstMessageCount + 1));
+        64_001 + estimateMessageTokens(secondMessages.slice(lastAssistantIndex + 1));
       expect(requests.map((request) => request.options?.maxOutputTokens)).toEqual([
         64_000,
         128_000 - secondEstimatedUsage - 1_000,

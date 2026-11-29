@@ -6,6 +6,7 @@ import { sendWithConversationDelayE2E } from "@/v4/conversationTransportDelayE2E
 import type { IQuinAgentService } from "@quin/services";
 import {
   conversationTopicFrameSchema,
+  emptyInputPredictionResult,
   PROTOCOL_V4_LIMITS,
   parseConversationTopic,
   TopicWireFrameAssembler,
@@ -24,6 +25,8 @@ import {
   type V4ConversationFileChangesResult,
   type V4ConversationFileRewindPreviewParams,
   type V4ConversationFileRewindPreviewResult,
+  type V4ConversationInputPredictionParams,
+  type V4ConversationInputPredictionResult,
   type V4ConversationPlansParams,
   type V4ConversationPlansResult,
   type V4ConversationRowsRangeParams,
@@ -59,6 +62,7 @@ type ConversationV4AgentService = Pick<
   | "sendConversationCommandV4"
   | "queryConversationCommandsV4"
   | "conversationRowsRangeV4"
+  | "conversationInputPredictionV4"
   | "conversationPlansV4"
   | "conversationWorkflowRunEventsV4"
   | "conversationWorkflowRunsV4"
@@ -348,6 +352,17 @@ export function createAgentConversationTransport(
         ...workspace,
         sessionId: params.sessionId,
       });
+    },
+    async inputPrediction(
+      params: V4ConversationInputPredictionParams,
+    ): Promise<V4ConversationInputPredictionResult> {
+      // 能力位是 Host 单向声明（老 Host 缺字段、开关关闭时为 false）：未宣告就不得发起预测。
+      // 门禁放在 transport 而不是渲染层，避免 UI 再读一遍开关来源（环境变量只在 Host 进程生效）。
+      const hello = await ensureHandshake();
+      if (hello.capabilities.inputPrediction !== true) {
+        return emptyInputPredictionResult("unavailable", params.requestId);
+      }
+      return agentService.conversationInputPredictionV4({ ...workspace, ...params });
     },
     // dwf journal 的两个只读查询拆在 agentConversationTransportWorkflowRuns.ts（max-lines 边界）。
     ...createWorkflowRunTransportMethods({ agentService, ensureHandshake, workspace }),

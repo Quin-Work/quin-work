@@ -211,6 +211,30 @@ describe("QuinAgent connection-scoped service facade", () => {
       capabilities: { workspaceHookReview: true },
     });
   });
+  // 输入预测的能力位与转发门是同一个判定：手机看到 true 才发起预测，
+  // 而 Host 关闭开关时必须两边一起消失，否则手机的 ghost hint 会一直空等。
+  it("hello 的 inputPrediction 跟着开关走（缺省开启、QUIN_REMOTE_INPUT_PREDICTION=0 关闭）", async () => {
+    const { base } = setupBase();
+    const mobile = createQuinAgentConnectionScope(base, {
+      connectionId: "mobile-input-prediction",
+      clientMode: "web-remote-replayable",
+    });
+    await expect(mobile.service.helloConversationV4()).resolves.toMatchObject({
+      capabilities: { inputPrediction: true },
+    });
+    vi.stubEnv("QUIN_REMOTE_INPUT_PREDICTION", "0");
+    try {
+      const disabled = createQuinAgentConnectionScope(base, {
+        connectionId: "mobile-input-prediction-off",
+        clientMode: "web-remote-replayable",
+      });
+      await expect(disabled.service.helloConversationV4()).resolves.toMatchObject({
+        capabilities: { inputPrediction: false },
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   // 增量能力是一条**单向**握手（shared transport.ts）：Host 先在 hello 里宣告，客户端才敢在
   // `.strict()` 的 clientHello capabilities 里回声明；host 再把这条连接的声明当可信位注入订阅。
   it("hello 宣告 workflowRunDeltas，clientHello 声明后才成为订阅上的可信位", async () => {

@@ -26,6 +26,7 @@ import { TID_PLUGIN_STORE_BROWSE } from "@quin/shared";
 import type { QuinPluginInfo, QuinPluginScope, QuinPluginUserConfigOption } from "@quin/shared";
 import type { CreateTaskRequest } from "@/app-shell/types.js";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
+import { usePluginStartupTimeoutNotice } from "@/hooks/usePluginStartupTimeoutNotice.js";
 import { getPathLeaf } from "@/lib/path.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { McpSettingsSection } from "@/settings/McpSettingsSection.js";
@@ -181,6 +182,8 @@ function PluginList({
   const restorableBuiltins = usePluginManagementStore((state) => state.restorableBuiltins);
   const loading = usePluginManagementStore((state) => state.loading);
   const pluginDiagnostics = usePluginManagementStore((state) => state.diagnostics);
+  // 启动预算超时只提示一次：插件列表会被反复刷新，重复弹窗只是噪音。
+  usePluginStartupTimeoutNotice(pluginDiagnostics);
   const currentWorkspacePath = usePluginManagementStore((state) => state.workspacePath);
   const currentWorkspaceIdentity = usePluginManagementStore((state) => state.workspaceIdentity);
   const initialize = usePluginManagementStore((state) => state.initialize);

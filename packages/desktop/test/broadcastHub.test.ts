@@ -4,6 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { HostMessageTypes, HostResponseTypes } from "@quin/shared";
 import { BroadcastHub } from "../src/main/broadcastHub.js";
 
+// 日志断言需要可观测的 logger；真实 logger 还会建日志目录、写盘。
+vi.mock("../src/main/logger.js", () => ({
+  logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
 class FakeHostProcess extends EventEmitter {
   readonly postedMessages: unknown[] = [];
 
@@ -172,5 +177,37 @@ describe("BroadcastHub.collectMemoryDiagnostics", () => {
   it("返回 claims / processes 的只读大小", () => {
     const hub = new BroadcastHub();
     expect(hub.collectMemoryDiagnostics()).toEqual({ claims: 0, processes: 0 });
+  });
+});
+
+describe("BroadcastHub 消息分流", () => {
+  it("扩展宿主控制面消息不记成非法业务回执", async () => {
+    const { logger } = await import("../src/main/logger.js");
+    const warn = vi.mocked(logger.warn);
+    const host = new FakeHostProcess();
+    const hub = new BroadcastHub();
+    hub.register(1, asUtilityProcess(host));
+
+    host.emitMessage({ type: "extension-host/window-ready" });
+
+    expect(warn).not.toHaveBeenCalledWith(
+      "[BroadcastHub] invalid host response message:",
+      expect.anything(),
+    );
+  });
+
+  it("真正畸形的业务回执仍然记警告", async () => {
+    const { logger } = await import("../src/main/logger.js");
+    const warn = vi.mocked(logger.warn);
+    const host = new FakeHostProcess();
+    const hub = new BroadcastHub();
+    hub.register(1, asUtilityProcess(host));
+
+    host.emitMessage({ type: HostResponseTypes.Broadcast });
+
+    expect(warn).toHaveBeenCalledWith(
+      "[BroadcastHub] invalid host response message:",
+      expect.any(String),
+    );
   });
 });

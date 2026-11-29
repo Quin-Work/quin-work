@@ -6,10 +6,18 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { compile } from "@tailwindcss/node";
 import { chromium } from "playwright-core";
+import { chromiumLaunchOptions } from "../chromiumResolver.mjs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Plus, Cloud, Settings, Square } from "lucide-react";
-import sharp from "sharp";
+// 像素比对依赖 sharp（原生模块，未随仓库安装）；缺了就跳过而不是整份文件加载失败。
+let sharp;
+let sharpSkipReason;
+try {
+  ({ default: sharp } = await import("sharp"));
+} catch {
+  sharpSkipReason = "需要 sharp 做像素比对：pnpm add -D -w sharp";
+}
 
 const root = fileURLToPath(new URL("../../../../../../", import.meta.url));
 const artifacts = join(tmpdir(), "quin-lucide-opacity");
@@ -40,11 +48,7 @@ before(async () => {
     "text-current",
     "focus:text-foreground",
   ]);
-  browser = await chromium.launch(
-    process.env.CHROME_EXECUTABLE_PATH
-      ? { executablePath: process.env.CHROME_EXECUTABLE_PATH }
-      : { channel: "chrome" },
-  );
+  browser = await chromium.launch(chromiumLaunchOptions());
   await mkdir(artifacts, { recursive: true });
 });
 after(async () => {
@@ -53,7 +57,11 @@ after(async () => {
 
 for (const width of [390, 1200]) {
   for (const theme of ["light", "dark"]) {
-    test(`Lucide transparency ${width}/${theme}`, async () => {
+    test(`Lucide transparency ${width}/${theme}`, async (t) => {
+      if (!sharp) {
+        t.skip(sharpSkipReason);
+        return;
+      }
       const page = await browser.newPage({ viewport: { width, height: 1000 } });
       try {
         const rows = ["var(--color-background)", "var(--color-panel)", "#477e99"]
@@ -66,7 +74,7 @@ for (const width of [390, 1200]) {
           </section>`,
           )
           .join("");
-        await page.setContent(`<html class="theme-zai-${theme}"><head><style>${css}</style>
+        await page.setContent(`<!doctype html><html class="theme-zai-${theme}"><head><style>${css}</style>
           <style>body{overflow:auto;background:var(--color-background)!important;color:var(--color-foreground)}section{display:flex;margin:8px}section>div{width:110px}button{display:inline-block}svg{flex-shrink:0}</style></head><body>
           ${rows}
           <button id="hover" class="text-foreground-subtle hover:text-foreground">${icon()}</button>

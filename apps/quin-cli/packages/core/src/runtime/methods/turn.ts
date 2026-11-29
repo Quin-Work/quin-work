@@ -1,4 +1,5 @@
 import { runtimeInputMetadata } from "../../agent/runtime-input-presentation.js";
+import { PLUGIN_DISCOVERY_INPUT } from "@quin/contracts";
 import { withConversationQuotes } from "../helpers/conversation-quotes.js";
 import { ensureGroupTaskPermissionScope } from "./input-intent-persistence.js";
 import {
@@ -48,7 +49,9 @@ import { createRuntimeCommandId } from "../command-queue.js";
 import type { PromptRuntimeCommand } from "../command-queue.js";
 import { enqueueCancellableRuntimeCommand } from "./runtime-command-submit.js";
 import { appendInterruptMarker } from "./interrupt-marker.js";
-import { buildReferencedSessionContextReminderBody } from "../../session-context/read-session-context.js";
+import { buildReferencedSessionContextReminderBody } from "../../session-context/references.js";
+import { prepareOffPeakTurn } from "../off-peak/runtime.js";
+import type { OffPeakOutcome } from "../off-peak/lifecycle.js";
 import { runRegularTurnLoop } from "./turn-loop.js";
 import {
   maybeStartDeferredSessionTitleGeneration,
@@ -132,6 +135,13 @@ export async function executeTurnCommand(
   options?: ExecuteTurnOptions,
   startReservation?: ActiveTurnStartReservation,
 ): Promise<TurnResult> {
+  // 闲时执行衔接（第一行、任何 await 之前）：宿主派发带 execution 身份时在此建立控制器；
+  // 同会话后续轮（后台通知 / 子代理消息）沿用既有控制器。接管后的用户轮拿回原 options。
+  // 控制器只管归属与票据寿命，模型循环、工具与通知仍由原执行器调度。
+  const offPeakTurn = prepareOffPeakTurn(this, options);
+  options = offPeakTurn.options;
+  // 本轮主链的终态；只在真正收尾时交给生命周期，异常/中途取消都不提前判定成功。
+  let offPeakOutcome: OffPeakOutcome = "failed";
   // 普通 Turn 过去在异步初始化完成后才读取 Session Selection/输出样式，
   // 初始化期间发生的切模会越过 admission 边界，错误影响已经开始的 Turn。
   // 这里在任何 await 之前冻结本轮事实；后续配置变化只作用于下一轮。
@@ -406,6 +416,9 @@ export async function executeTurnCommand(
       turnMachine = new TurnMachineImpl(turnMachine.start());
       phaseStartedAt = startTurnPhase("session_persistence");
       await this.ensureSessionPersisted(displayInput, turnTraceContext);
+      // 受管 worktree 新建会话：首轮持久化会话之后、TurnStarted 之前落 "已创建 worktree"
+      // 时间线并发出 WorktreeCreated，冷恢复与 live 投影都以此为准。
+      await this.persistPendingWorktreeCreationTimeline(turnTraceContext);
       await ensureGroupTaskPermissionScope(this.sessionStore, this.sessionId, options?.intent);
       // execution-scoped 临时 Provider（例如闲时任务）拥有本轮自己的模型，不改写
       // Session Selection；普通 Submission 才在真正开跑时应用其原子选择。
@@ -697,6 +710,8 @@ export async function executeTurnCommand(
             turnTraceContext,
             {
               deferIfProviderRuntimeHeadersRefresh: true,
+              // 闲时轮的首条标题属于本次执行：带上身份才能借到带票据的闲时选择。
+              offPeakExecutionId: options?.offPeakExecutionId,
             },
           );
           shouldRetryTitleGenerationAfterTurn = !titleGenerationStarted;
@@ -733,6 +748,10 @@ export async function executeTurnCommand(
           ...(options?.automationId ? { automationId: options.automationId } : {}),
           // 闲时派发轮的身份进入 loop state，供工具执行边界 deny OffPeakCreate。
           ...(options?.offPeakTaskId ? { offPeakTaskId: options.offPeakTaskId } : {}),
+          // 本轮所属闲时执行 id：接管后主轮据此在请求边界切回会话常驻选择。
+          ...(options?.offPeakExecutionId
+            ? { offPeakExecutionId: options.offPeakExecutionId }
+            : {}),
           anomalyWarningsInjected: 0,
           backgroundSubagentResultConsumed: options?.backgroundSubagentResultConsumed === true,
           workflowResultConsumed: options?.workflowResultConsumed === true,
@@ -778,6 +797,7 @@ export async function executeTurnCommand(
             entries: [...this.messageHistory.borrowReadOnlyRuntimeEntries()],
             outputTokenContinuationCount: 0,
           },
+          pluginDiscoveryUi: options?.intent?.[PLUGIN_DISCOVERY_INPUT] === true,
           toolDisallowlist: options?.toolDisallowlist,
           traceId,
           turnAbortSignal,
@@ -862,6 +882,7 @@ export async function executeTurnCommand(
             displayInput,
             userMessageId,
             turnTraceContext,
+            options?.offPeakExecutionId,
           );
         }
         this.turnNumber++;
@@ -891,10 +912,12 @@ export async function executeTurnCommand(
           events,
           projection,
         };
+        offPeakOutcome = "succeeded";
         return result;
       } catch (error) {
         turnFailureHandled = true;
         const coreError = createTurnFailureError(error, turnAbortSignal, "Turn execution failed");
+        offPeakOutcome = coreError.type === CoreErrorType.TurnCancelled ? "stopped" : "failed";
         const preserveQueueAutoDrainOnCancel =
           coreError.type === CoreErrorType.TurnCancelled &&
           this.activeForegroundExecution?.preserveQueueAutoDrainOnCancel === true;
@@ -1007,6 +1030,9 @@ export async function executeTurnCommand(
     this.releaseTurnStart(turnId);
     clearBrowserTurnState(this.sessionId, turnId);
     this.finishActiveTurn(activeTurn);
+    // 主轮事实清空之后再交终态：生命周期据此重新读取「还有没有别的工作」，
+    // 若在此之前判定，本轮的 activeTurn 会把执行拖成永不完成。
+    offPeakTurn.release(offPeakOutcome);
     turnAbortScope.dispose();
     try {
       await this.browserControlPort?.turnEnded?.({
@@ -1046,6 +1072,8 @@ function injectReferencedSessionContextReminderIntoMessageHistory(
   options?: ExecuteTurnOptions,
 ): void {
   if (options?.inputVisibility === "model-only") return;
+  // ReadSession 只在可信绑定了会话工具的根会话注册；子代理等运行时没有它，不提示不存在的工具。
+  if (!this.sessionControlKind) return;
   const reminderBody = buildReferencedSessionContextReminderBody(input);
   if (!reminderBody) return;
   this.messageHistory.addAttachment("referenced_session_context", reminderBody);

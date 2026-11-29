@@ -26,7 +26,8 @@ export * from "./send-message.js";
 export * from "./respond-to-coordinator.js";
 export * from "./task-output.js";
 export * from "./task-stop.js";
-export * from "./read-session-context.js";
+// ReadSessionContext 已于 2026-11-24 删除：话题资源改由 core 内部的 ReadTopicResource
+// 承担（core/src/tool/topic-resource/contract.ts），其契约不再进公共 contracts 面。
 export * from "./submit-result.js";
 export * from "./websearch.js";
 export * from "./workflow.js";
@@ -67,3 +68,6 @@ export * from "./sandbox-backend.js";
 export type { DiffHunk, GitDiff } from "./write.js";
 export * from "./tool-search.js";
 export * from "./deferred-tool-call.js";
+// 官方插件发现（docs/plugins/agent-plugin-discovery.md）：SearchPlugins / SuggestPluginInstall 的
+// 工具名与线格式。检索实现在 bootstrap/plugin-discovery/search.ts，安装确认在 bootstrap 的协议端口。
+export * from "./plugin-discovery.js";

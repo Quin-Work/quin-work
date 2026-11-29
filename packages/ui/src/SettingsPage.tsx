@@ -29,7 +29,6 @@ import type {
 import {
   TID_SETTINGS_BACK_BUTTON,
   TID_SETTINGS_PAGE,
-  TID_SETTINGS_SEARCH_INPUT,
   TID_SETTINGS_SECTION_NAV,
   testId,
 } from "@quin/shared";
@@ -49,6 +48,8 @@ import {
   consumePendingSettingsPluginScopeKey,
   consumePendingSettingsPluginTab,
   consumePendingSettingsModelProviderTarget,
+  consumePendingSettingsSourceServerDetails,
+  consumePendingSettingsSourceServerId,
   resolveSettingsSection,
   writeLastSettingsSectionPreference,
   type SettingsModelProviderTarget,
@@ -68,6 +69,7 @@ import { HostFactsSection } from "@/settings/HostFactsSection.js";
 import { ImageSafetySettingsSection } from "@/settings/ImageSafetySettingsSection.js";
 import { VoiceSettingsSection } from "@/settings/VoiceSettingsSection.js";
 import { BrowserSettingsSection } from "@/settings/BrowserSettingsSection.js";
+import { SettingsShareManagement } from "@/settings/SettingsShareManagement.js";
 import { ComputerUseSection } from "@/settings/ComputerUseSection.js";
 import { SelfHostedEntitlementSettingsSection } from "@/settings/SelfHostedEntitlementSettingsSection.js";
 import { TeamSettingsSection } from "@/settings/TeamSettingsSection.js";
@@ -79,7 +81,12 @@ import { ArchivedTasksSettingsSection } from "@/settings/ArchivedTasksSettingsSe
 import { DesktopPetSettingsSection } from "@/settings/DesktopPetSettingsSection.js";
 import { ExternalImportSection } from "@/settings/ExternalImportSection.js";
 import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
-import { SettingsSearchInput } from "@/settings/SettingsSearchInput.js";
+import {
+  SettingsSearch,
+  SettingsSearchTargetContext,
+  type SettingsSearchId,
+} from "@/settings-search/index.js";
+import { resolveComputerUseAvailability } from "@/settings/computerUseAvailability.js";
 import {
   SettingsBreadcrumbProvider,
   SettingsHeaderBreadcrumb,
@@ -212,6 +219,17 @@ export function SettingsPage({
     return visibleInitialSection;
   });
   const [pluginTab, setPluginTab] = useState(() => consumePendingSettingsPluginTab());
+  // 远程设备页的定位目标（来自 Source Server 更新提示的「立即更新 / 查看详情」）：
+  // 惰性消费一次性 sessionStorage 意图，首帧即带上，避免面板先渲染一帧无定位的列表。
+  const [targetSourceServerId, setTargetSourceServerId] = useState(
+    consumePendingSettingsSourceServerId,
+  );
+  const [targetSourceServerDetails, setTargetSourceServerDetails] = useState(
+    consumePendingSettingsSourceServerDetails,
+  );
+  // 设置项搜索的唯一定位目标：由本页持有，设置行挂载后按稳定 id 消费（滚动/聚焦/高亮）。
+  // 只在搜索结果选中时写入；普通分区切换会清空它，避免旧目标在别的分区里复活。
+  const [searchTarget, setSearchTarget] = useState<{ id: SettingsSearchId } | null>(null);
   // Linux 关闭驻留托盘能力查询（spec：docs/desktop/linux-close-to-tray.md）：打开设置页时
   // 经 platform IPC 触发 main 侧探测（带 stale 缓存），用户装完 AppIndicator 扩展重开
   // 设置页即可解除置灰；Web/远控无桥不查询。
@@ -279,6 +297,9 @@ export function SettingsPage({
   const setCodePreviewSettings = useQuinStore((state) => state.setCodePreviewSettings);
   const uiFontSizePx = useQuinStore((state) => state.uiFontSizePx);
   const setUiFontSizePx = useQuinStore((state) => state.setUiFontSizePx);
+  // 灰度字体平滑是本机 macOS 的渲染偏好，只在 macOS 桌面渲染该开关。
+  const fontSmoothingEnabled = useQuinStore((state) => state.fontSmoothingEnabled);
+  const setFontSmoothingEnabled = useQuinStore((state) => state.setFontSmoothingEnabled);
   const notificationEnabled = useQuinStore((state) => state.notificationEnabled);
   const setNotificationEnabled = useQuinStore((state) => state.setNotificationEnabled);
   const notificationSoundEnabled = useQuinStore((state) => state.notificationSoundEnabled);
@@ -321,10 +342,23 @@ export function SettingsPage({
   const setActiveSettingsSection = useCallback(
     (section: SettingsSectionId, fallbackSection: SettingsSectionId = activeSection) => {
       const resolvedSection = resolveSettingsSection(section, fallbackSection);
+      // 任何分区切换都先清掉搜索目标：否则从「外观」跨到「浏览器」后，
+      // 旧 id 会一直挂在上下文里，等用户再回到外观页时莫名高亮上一轮的设置行。
+      setSearchTarget(null);
       setActiveSection(resolvedSection);
       writeLastSettingsSectionPreference(resolvedSection);
     },
     [activeSection],
+  );
+  const navigateToSettingsSection = useCallback(
+    (section: SettingsSectionId, setting?: SettingsSearchId) => {
+      setPluginNavigationOrigin(undefined);
+      // 设置入口是一级路由边界：即使仍落在同一分区，也要销毁旧的 New/Edit/Detail 子状态。
+      setSettingsSectionNavigationVersion((version) => version + 1);
+      setActiveSettingsSection(section);
+      if (setting) setSearchTarget({ id: setting });
+    },
+    [setActiveSettingsSection],
   );
   const handleOpenModelProviderSettings = useCallback(() => {
     setActiveSettingsSection("modelProvider");
@@ -436,9 +470,6 @@ export function SettingsPage({
   const [autoDownloadAndInstallUpdates, setAutoDownloadAndInstallUpdates] = useState(false);
   const [messageStreamShowReasoning, setMessageStreamShowReasoning] = useState(true);
   const [messageStreamShowTodos, setMessageStreamShowTodos] = useState(false);
-  const [toolGroupingExploreEnabled, setToolGroupingExploreEnabled] = useState(true);
-  const [toolGroupingTerminalEnabled, setToolGroupingTerminalEnabled] = useState(true);
-  const [toolGroupingChangesEnabled, setToolGroupingChangesEnabled] = useState(false);
   const [quinInteractionBehavior, setQuinInteractionBehavior] =
     useState<QuinInteractionBehavior>("queue");
   const [defaultHomeDir, setDefaultHomeDir] = useState("");
@@ -453,6 +484,12 @@ export function SettingsPage({
         setActiveSettingsSection(section, activeSection);
         // 设置入口是一级路由边界。即使仍落在同一 section，也必须销毁旧的 New/Edit/Detail 子状态。
         setSettingsSectionNavigationVersion((version) => version + 1);
+        // 更新提示的「立即更新 / 详情」会带着设备 id 跳到远程设备页；其它分区一律清空，
+        // 否则陈旧目标会在下次进入该页时把无关设备展开。
+        setTargetSourceServerId(section === "remoteDevices" ? detail?.sourceServerId : undefined);
+        setTargetSourceServerDetails(
+          section === "remoteDevices" && detail?.sourceServerDetails === true,
+        );
         if (resolveSettingsSection(section) === "plugin" && detail?.pluginTab) {
           setPluginTab(detail.pluginTab);
           setPluginNavigationOrigin(detail.pluginOrigin);
@@ -495,9 +532,6 @@ export function SettingsPage({
         setAutoDownloadAndInstallUpdates(settings.autoDownloadAndInstallUpdates ?? false);
         setMessageStreamShowReasoning(settings.messageStreamShowReasoning ?? true);
         setMessageStreamShowTodos(settings.messageStreamShowTodos ?? false);
-        setToolGroupingExploreEnabled(settings.toolGroupingExploreEnabled ?? true);
-        setToolGroupingTerminalEnabled(settings.toolGroupingTerminalEnabled ?? true);
-        setToolGroupingChangesEnabled(settings.toolGroupingChangesEnabled ?? false);
         setQuinInteractionBehavior(settings.quinInteractionBehavior ?? "queue");
       })
       .catch(() => {});
@@ -528,9 +562,6 @@ export function SettingsPage({
     }
     setMessageStreamShowReasoning(sharedSettings.messageStreamShowReasoning ?? true);
     setMessageStreamShowTodos(sharedSettings.messageStreamShowTodos ?? false);
-    setToolGroupingExploreEnabled(sharedSettings.toolGroupingExploreEnabled ?? true);
-    setToolGroupingTerminalEnabled(sharedSettings.toolGroupingTerminalEnabled ?? true);
-    setToolGroupingChangesEnabled(sharedSettings.toolGroupingChangesEnabled ?? false);
     setQuinInteractionBehavior(sharedSettings.quinInteractionBehavior ?? "queue");
     setReceivePreviewUpdates(sharedSettings.receivePreviewUpdates ?? false);
     setAutoDownloadAndInstallUpdates(sharedSettings.autoDownloadAndInstallUpdates ?? false);
@@ -771,27 +802,6 @@ export function SettingsPage({
     },
     [updateSharedSettings],
   );
-  const handleToolGroupingExploreEnabledChange = useCallback(
-    async (enabled: boolean) => {
-      await updateSharedSettings({ toolGroupingExploreEnabled: enabled });
-      setToolGroupingExploreEnabled(enabled);
-    },
-    [updateSharedSettings],
-  );
-  const handleToolGroupingTerminalEnabledChange = useCallback(
-    async (enabled: boolean) => {
-      await updateSharedSettings({ toolGroupingTerminalEnabled: enabled });
-      setToolGroupingTerminalEnabled(enabled);
-    },
-    [updateSharedSettings],
-  );
-  const handleToolGroupingChangesEnabledChange = useCallback(
-    async (enabled: boolean) => {
-      await updateSharedSettings({ toolGroupingChangesEnabled: enabled });
-      setToolGroupingChangesEnabled(enabled);
-    },
-    [updateSharedSettings],
-  );
   const handleQuinInteractionBehaviorChange = useCallback(
     async (behavior: QuinInteractionBehavior) => {
       await updateSharedSettings({ quinInteractionBehavior: behavior });
@@ -831,26 +841,8 @@ export function SettingsPage({
     },
     [setCodePreviewSettings],
   );
-  // 侧栏搜索：只按当前语言下的入口标题匹配，不引入第二套关键词表——
-  // 用户看到的文字就是他搜索的文字，避免"搜得到但界面叫别的名字"。
-  const [settingsSearchQuery, setSettingsSearchQuery] = useState("");
-  const normalizedSettingsSearchQuery = settingsSearchQuery.trim().toLowerCase();
-  const visibleSettingsSectionGroups = useMemo(() => {
-    if (!normalizedSettingsSearchQuery) {
-      return settingsSectionGroups;
-    }
-    return settingsSectionGroups
-      .map((group) => ({
-        ...group,
-        sections: group.sections.filter((section) =>
-          intl
-            .formatMessage({ id: section.titleId })
-            .toLowerCase()
-            .includes(normalizedSettingsSearchQuery),
-        ),
-      }))
-      .filter((group) => group.sections.length > 0);
-  }, [intl, normalizedSettingsSearchQuery, settingsSectionGroups]);
+  // 分区搜索已收进 settings-search 对话框（分区本身也是一条结果）：
+  // 原来「就地过滤侧栏导航」的输入框不再需要第二套关键词表与过滤状态。
   const activeSectionMeta = settingsSections.find((section) => section.id === activeSection);
   // 灰度裁决异步到达：sections 列表可能在挂载后变化（如 computerUse 区被灰度移除）。
   // 若用户正停留在被移除的 section，回落到第一个可见区，避免整页 return null。
@@ -876,9 +868,27 @@ export function SettingsPage({
   const showActiveSectionTitle =
     !hasVisibleSettingsBreadcrumb ||
     (activeSection === "plugin" && pluginNavigationOrigin === "plugin-store");
+  // 搜索索引的平台可见性：只按本页已知的平台事实与能力位投影，
+  // 与各分区真实渲染条件保持一致（例如开机自启动在 Linux 桌面不渲染）。
+  const searchAvailability = {
+    desktop: Boolean(isDesktop),
+    macDesktop: Boolean(isDesktop && isMacDesktop),
+    windowsHost: hostPlatform === "win32",
+    tray: Boolean(isWindowsDesktop || isLinuxDesktop),
+    notWindows: !isWindowsDesktop,
+    desktopNotLinux: Boolean(isDesktop && !isLinuxDesktop),
+    computerUse: resolveComputerUseAvailability({
+      isDesktop: Boolean(isDesktop),
+      isMacDesktop: Boolean(isMacDesktop),
+      isWindowsDesktop: Boolean(isWindowsDesktop),
+      remoteSessionId: activeWorkspaceTab?.remoteSessionId,
+      remoteTarget: activeWorkspaceTab?.remoteTarget,
+      workspaceIdentity: activeWorkspaceIdentity,
+    }).supported,
+  };
 
   return (
-    <>
+    <SettingsSearchTargetContext.Provider value={searchTarget}>
       <DesktopWindowFrame
         title={intl.formatMessage({ id: "settings.title" })}
         fillContainer
@@ -907,7 +917,7 @@ export function SettingsPage({
               会把 footer 顶到窗口外；绝对定位让导航滚动区和底部 footer 都严格落在行高内。 */}
           <aside className="relative min-h-0 min-w-0 overflow-hidden border-e border-border">
             <div className="absolute inset-0 flex min-h-0 flex-col">
-              <div className="flex h-12 shrink-0 items-center px-3 [app-region:drag]">
+              <div className="flex h-12 shrink-0 items-center px-3 [app-region:no-drag]">
                 {/* 标题取代了旧的「返回工作区」图标 + 文字：视觉上只剩「设置」，
                     点击仍回到工作区（tooltip 与 aria-label 保留原语义），
                     避免去掉返回入口后设置页失去唯一的显式出口。 */}
@@ -934,18 +944,13 @@ export function SettingsPage({
                 ) : null}
               </div>
 
-              {/* 窄窗口收敛成 68px 图标栏后搜索框无处安放：整块隐藏，
+              {/* 窄窗口收敛成 68px 图标栏后搜索入口无处安放：整块隐藏，
                   与分组标题一起保持 icon rail 的既有形态。 */}
               <div className="shrink-0 px-2 pb-3 max-lg:hidden">
-                <SettingsSearchInput
-                  data-testid={TID_SETTINGS_SEARCH_INPUT}
-                  containerClassName="w-full"
-                  clearLabel={intl.formatMessage({ id: "settings.search.clear" })}
-                  value={settingsSearchQuery}
-                  placeholder={intl.formatMessage({ id: "settings.searchPlaceholder" })}
-                  aria-label={intl.formatMessage({ id: "settings.searchPlaceholder" })}
-                  onClear={() => setSettingsSearchQuery("")}
-                  onChange={(event) => setSettingsSearchQuery(event.currentTarget.value)}
+                <SettingsSearch
+                  sections={settingsSections}
+                  availability={searchAvailability}
+                  onSelect={({ section, setting }) => navigateToSettingsSection(section, setting)}
                 />
               </div>
 
@@ -956,7 +961,7 @@ export function SettingsPage({
                 className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
               >
                 <div className="space-y-4">
-                  {visibleSettingsSectionGroups.map((group, groupIndex) => {
+                  {settingsSectionGroups.map((group, groupIndex) => {
                     const groupLabel = intl.formatMessage({
                       id: group.titleId,
                     });
@@ -1005,28 +1010,19 @@ export function SettingsPage({
                   })}
                 </div>
 
-                {/* 搜索无命中时给一句明确空态，而不是留一块空白导航。 */}
-                {visibleSettingsSectionGroups.length === 0 ? (
-                  <p className="px-2.5 py-6 text-center text-ui-sm text-foreground-subtle max-lg:sr-only">
-                    {intl.formatMessage({ id: "settings.searchNoResults" })}
-                  </p>
-                ) : null}
-
-                {/* 引导入口不是设置分区：搜索时隐藏，避免命中列表里混入不可搜索的项。 */}
-                {normalizedSettingsSearchQuery ? null : (
-                  <SettingsSidebarButton
-                    icon={Rocket}
-                    label={intl.formatMessage({ id: "settings.onboarding" })}
-                    className="mt-4 border border-dashed border-border hover:border-border-hover"
-                    onClick={() => {
-                      requestOnboardingDialog();
-                    }}
-                  >
-                    <span className="text-ui-base text-foreground">
-                      {intl.formatMessage({ id: "settings.onboarding" })}
-                    </span>
-                  </SettingsSidebarButton>
-                )}
+                {/* 引导入口不是设置分区，也不参与设置项搜索：永远作为侧栏底部的虚线卡片。 */}
+                <SettingsSidebarButton
+                  icon={Rocket}
+                  label={intl.formatMessage({ id: "settings.onboarding" })}
+                  className="mt-4 border border-dashed border-border hover:border-border-hover"
+                  onClick={() => {
+                    requestOnboardingDialog();
+                  }}
+                >
+                  <span className="text-ui-base text-foreground">
+                    {intl.formatMessage({ id: "settings.onboarding" })}
+                  </span>
+                </SettingsSidebarButton>
               </nav>
             </div>
           </aside>
@@ -1141,6 +1137,13 @@ export function SettingsPage({
                         {activeSection === "remoteDevices" && localHostServices.sourceServerManagementService ? (
                           <SourceServerManagementPanel
                             management={localHostServices.sourceServerManagementService}
+                            targetSourceServerId={targetSourceServerId}
+                            targetSourceServerDetails={targetSourceServerDetails}
+                            // 面板定位后回传：清空一次性目标，用户后续手动展开不再被高亮复位。
+                            onTargetSourceServerFocused={() => {
+                              setTargetSourceServerId(undefined);
+                              setTargetSourceServerDetails(false);
+                            }}
                             onCreateConnection={() =>
                               useRemoteConnectionDialogStore.getState().requestOpen("device-management")
                             }
@@ -1211,9 +1214,6 @@ export function SettingsPage({
                             taskAutoArchiveOlderThanDays={taskAutoArchiveOlderThanDays}
                             messageStreamShowReasoning={messageStreamShowReasoning}
                             messageStreamShowTodos={messageStreamShowTodos}
-                            toolGroupingExploreEnabled={toolGroupingExploreEnabled}
-                            toolGroupingTerminalEnabled={toolGroupingTerminalEnabled}
-                            toolGroupingChangesEnabled={toolGroupingChangesEnabled}
                             quinInteractionBehavior={quinInteractionBehavior}
                             askUserQuestionAutoResolutionEnabled={
                               askUserQuestionAutoResolutionEnabled
@@ -1261,15 +1261,6 @@ export function SettingsPage({
                               handleMessageStreamShowReasoningChange
                             }
                             onMessageStreamShowTodosChange={handleMessageStreamShowTodosChange}
-                            onToolGroupingExploreEnabledChange={
-                              handleToolGroupingExploreEnabledChange
-                            }
-                            onToolGroupingTerminalEnabledChange={
-                              handleToolGroupingTerminalEnabledChange
-                            }
-                            onToolGroupingChangesEnabledChange={
-                              handleToolGroupingChangesEnabledChange
-                            }
                             onQuinInteractionBehaviorChange={handleQuinInteractionBehaviorChange}
                             onAskUserQuestionAutoResolutionEnabledChange={
                               handleAskUserQuestionAutoResolutionEnabledChange
@@ -1279,7 +1270,7 @@ export function SettingsPage({
                             }
                           />
                         ) : activeSection === "appearance" ? (
-                                                    <AppearanceSectionContent
+                          <AppearanceSectionContent
                             codePreviewSettings={codePreviewSettings}
                             setCodePreviewSettings={handleCodePreviewSettingsChange}
                             theme={theme}
@@ -1288,6 +1279,9 @@ export function SettingsPage({
                             setUiFontSizePx={(fontSizePx) =>
                               setUiFontSizePx(fontSizePx)
                             }
+                            isMacDesktop={Boolean(isMacDesktop)}
+                            fontSmoothingEnabled={fontSmoothingEnabled}
+                            setFontSmoothingEnabled={setFontSmoothingEnabled}
                           />
                         ) : activeSection === "shortcuts" ? (
                           <ShortcutSettingsSection isDesktop={Boolean(isDesktop)} />
@@ -1474,6 +1468,8 @@ export function SettingsPage({
                             workspacePath={activeWorkspacePath}
                             workspaceIdentity={activeWorkspaceIdentity}
                           />
+                        ) : activeSection === "shares" ? (
+                          <SettingsShareManagement />
                         ) : activeSection === "browser" ? (
                           <BrowserSettingsSection
                             isDesktop={Boolean(isDesktop)}
@@ -1513,6 +1509,6 @@ export function SettingsPage({
           </section>
         </div>
       </DesktopWindowFrame>
-    </>
+    </SettingsSearchTargetContext.Provider>
   );
 }

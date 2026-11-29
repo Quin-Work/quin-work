@@ -9,6 +9,17 @@ import {
   parseV4UserInputGoalQuery,
 } from "@/v4/ConversationUserInputContent.js";
 import { PluginReferenceIconProvider } from "@/v4/pluginReferenceIconContext.js";
+import { QuinIntlProvider } from "@/i18n/IntlProvider.js";
+
+/**
+ * 文件引用会渲染 ConversationImageFileMention（图片可点开预览），它读 i18n 文案，
+ * 所以这类渲染必须带上生产里必然存在的 QuinIntlProvider。
+ */
+function renderStaticWithIntl(node: Parameters<typeof renderToStaticMarkup>[0]) {
+  return renderToStaticMarkup(
+    createElement(QuinIntlProvider, { initialLocale: "en-US" }, node),
+  );
+}
 
 function pluginContent(
   text: string,
@@ -167,7 +178,7 @@ describe("V4 user input mention rendering", () => {
   });
 
   it("renders files, directories, and subagents with their previous UI variants", () => {
-    const html = renderToStaticMarkup(
+    const html = renderStaticWithIntl(
       createElement(ConversationUserInputContent, {
         text: "查看 [demo.ts](./src/demo.ts)、[components](./src/components/)，再交给 @reviewer",
       }),

@@ -48,6 +48,10 @@ vi.mock("@/hooks/usePlatform.js", () => ({
     clearEmbeddedBrowserData: h.clearEmbeddedBrowserData,
   }),
 }));
+// 新增的「HTML 单击打开」开关自己读设置；本文件其余设置都走 props，单独 mock 掉即可。
+vi.mock("@/hooks/useSettingService.js", () => ({
+  useSettings: () => ({ settings: {}, update: async () => undefined }),
+}));
 vi.mock("@/hooks/useServices.js", () => ({
   useServices: () => ({
     pluginManagementService: {},

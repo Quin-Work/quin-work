@@ -59,6 +59,8 @@ export const SYSTEM_REMINDER_PER_REQUEST_SOURCES = [
   "diagnostics",
   // Read 部分视图提示：紧跟在该批 tool result 之后投影，不进 tool_result。
   "read_truncation_notice",
+  // token 预算倒数：收集时按 runtime 计数器现算，只属于产生它的那轮请求（见 context-refresh）。
+  "total_tokens_reminder",
 ] as const;
 
 export type SystemReminderPrefixSource = (typeof SYSTEM_REMINDER_PREFIX_SOURCES)[number];
@@ -136,6 +138,14 @@ const SYSTEM_REMINDER_DESCRIPTORS: Record<SystemReminderSource, DescriptorShape>
   // model-only synthetic notice 固化，后续只追加、不改写；冷恢复按原文重建以保持缓存前缀。
   plugin_reference: descriptor("current_turn", "per_current_turn", true, "sr.plugin_reference"),
   todo_reminder: descriptor("current_turn", "per_current_turn", true, "sr.todo_reminder"),
+  // 预算倒数只活在本轮请求历史里（不落 session、不进 canonical 历史）：读数由内存计数器派生，
+  // resume 后计数器重新起算，回放旧读数没有意义。
+  total_tokens_reminder: descriptor(
+    "current_turn",
+    "per_current_turn",
+    true,
+    "sr.total_tokens_reminder",
+  ),
   task_status: descriptor("mid_turn_event", "mid_turn_event", true, "sr.task_status"),
   // 只用于 Read 等 tool result 内容内联 warning，不作为 synthetic user notice 持久化。
   tool_result_warning: descriptor("tool_result", "tool_result", true, "sr.tool_result_warning"),

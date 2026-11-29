@@ -256,6 +256,7 @@ describe("session facade model selection", () => {
         setSessionModelSelection: (selection: typeof modelSelection) => {
           modelSelection = selection;
         },
+        markContextCompositionChanged: vi.fn(),
         updateConfig: vi.fn(),
         recordPendingModelChange: vi.fn(),
       } as unknown as AgentRuntime,

@@ -111,6 +111,12 @@ body {
   overflow: hidden;
 }
 
+/* 本机 macOS 专属偏好（设置 → 外观 → 字体平滑）：关闭时不覆盖系统默认字形渲染。
+ * 规则挂在 .platform-mac-desktop 上，Web 与远控没有该根类，不会继承桌面的渲染策略。 */
+:root.platform-mac-desktop.font-smoothing-enabled {
+  -webkit-font-smoothing: antialiased;
+}
+
 /* Bug 根因：窗口 hidden 时 CSS 动画无法结算，DocumentTimeline 会持有期间被移除的元素及整棵子树，
  * 后台流式输出时内存无上限累积、恢复可见才释放。hidden 期间禁用动画，不再创建新的动画对象。
  * 标记由 installDocumentHiddenMotionPause 维护，见 docs/performance/hidden-document-motion-pause.md。 */
@@ -467,8 +473,47 @@ html[data-document-hidden] *::after {
   }
 }
 
+/* —— 逐词浮现（上游 v3.18）——
+   逐词单独用 300ms + ease-out：低于 90% 不透明的只有约 7 帧，尾部几帧处在不同透明度才看得出
+   「渐显的尾巴」；整块入场是一次性的，保留原来的急起曲线。 */
+:root {
+  --quin-reveal-duration: 300ms;
+  --quin-reveal-ease: ease-out;
+  --quin-enter-duration: 260ms;
+  --quin-enter-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 只动 opacity：文本从第一帧起就占满最终位置，高度恒定，不触发 ResizeObserver，
+   也就不会撞进虚拟滚动测高和底部跟随。刻意不加 will-change：每个单元一个 span，
+   提升合成层反而拖垮长消息。排期写在 --quin-reveal-delay 上（见 message.tsx）。
+   settled 也要保留同一条 transition：词在下一帧就从 new 变成 settled，若选择器失配，
+   动画会被立即移除、只淡入一帧；@starting-style 只决定挂载时是否从透明开始。 */
+[data-quin-reveal] {
+  transition: opacity var(--quin-reveal-duration) var(--quin-reveal-ease)
+    var(--quin-reveal-delay, 0ms);
+}
+
+@starting-style {
+  [data-quin-reveal="new"] {
+    opacity: 0;
+  }
+}
+
+/* 列表圆点 / 序号是 li::marker 伪元素，包不到 span；::marker 不支持 opacity，所以过渡 color。
+   延迟用单独的变量名：li 上的值不能被里面 settled 的字继承。 */
+[data-quin-reveal-marker]::marker {
+  transition: color var(--quin-reveal-duration) var(--quin-reveal-ease)
+    var(--quin-reveal-marker-delay, 0ms);
+}
+
+@starting-style {
+  [data-quin-reveal-marker="new"]::marker {
+    color: transparent;
+  }
+}
+
 [data-quin-stream-animate="true"] {
-  animation: quin-stream-text-in 900ms cubic-bezier(0.16, 1, 0.3, 1)
+  animation: quin-stream-text-in var(--quin-enter-duration) var(--quin-enter-ease)
     var(--quin-stream-animation-delay, 0ms) both;
   will-change: opacity;
 }
@@ -480,7 +525,7 @@ html[data-document-hidden] *::after {
 
 [data-quin-tool-stream-animate="true"],
 [data-quin-chat-loading-animate="true"] {
-  animation: quin-stream-text-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: quin-stream-text-in var(--quin-enter-duration) var(--quin-enter-ease) both;
   will-change: opacity;
 }
 
@@ -3307,4 +3352,29 @@ input[type="color"]::-moz-color-swatch {
   .library-print-host h4 {
     break-after: avoid;
   }
+}
+
+/* ============================================================
+   跨类型摘要分组（ZCode v3.18 A 批迁移）
+   连续「思考 + Explore/Run/Change」≥2 项合成为一段摘要行：
+   文字填充与图标分别控制，避免箭头和身份头像随摘要文字变色。
+   ============================================================ */
+@media (hover: hover) {
+  .summary-hover-text:hover {
+    -webkit-text-fill-color: var(--color-foreground);
+  }
+  .summary-hover-text:hover [data-summary-preserve-color] {
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* 外层分组、工具和思考统一补足到 16px；只有明确标记的组内列表保持 4px。 */
+[data-conversation-work-items] > * + * {
+  padding-top: 12px;
+}
+
+[data-conversation-work-items="group"]
+  > :is(.summary-hover-text, :has(.summary-hover-text)):not([data-consecutive-summary-group])
+  + :is(.summary-hover-text, :has(.summary-hover-text)):not([data-consecutive-summary-group]) {
+  padding-top: 0;
 }

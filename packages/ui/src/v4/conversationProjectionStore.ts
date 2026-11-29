@@ -44,7 +44,18 @@ const RUNTIME_RECYCLE_RETRY_DELAYS_MS = [250, 1_000, 3_000] as const;
  * 延迟，又能尽快从“CLI 继续工作、订阅完全静默”的半开通道自愈。超时只恢复订阅，不重放命令。
  */
 export const ACCEPTED_INPUT_PROJECTION_GRACE_MS = 2_000;
-const ACCEPTED_INPUT_COMMAND_TYPES = new Set(["sendText"]);
+const ACCEPTED_INPUT_COMMAND_TYPES = new Set(["sendText", "editUserQuery"]);
+
+/**
+ * 该命令 ACK 后是否必须等到权威输入投影（queue item 或 realUser user row）。
+ *
+ * `editUserQuery` 与 `sendText` 同列：它会先发布 branch cut，若 replacement user row 的
+ * topic 投影静默，UI 只剩截断结果。ACK 后必须同样等待权威输入投影；watchdog 只重订阅，
+ * 不伪造消息、不恢复旧分支，也不重放命令。
+ */
+export function requiresAcceptedInputProjection(type: string): boolean {
+  return ACCEPTED_INPUT_COMMAND_TYPES.has(type);
+}
 
 /** 退避耗尽时展示给用户的 lastError（无底层 error 对象可引用的换代路径）。 */
 const RUNTIME_RECYCLED_ERROR = "Quin Work agent runtime 已被回收，重连未成功";
@@ -111,6 +122,18 @@ export interface ConversationStoreState {
   subscriptionId: string | null;
   lastError: string | null;
   optimisticCommands: readonly OptimisticCommand[];
+  /**
+   * 编辑重发期间仅供显示的旧 rows；不参与权威 snapshot、命令或恢复裁决。
+   *
+   * branch cut 与 replacement 分帧到达时立即显示截断结果会先缩再撑，所以编辑提交后
+   * 继续用这份旧 rows 渲染，直到权威输入交接 / 明确失败 / store 关闭才释放。
+   */
+  editPresentation: {
+    commandId: string;
+    logEpoch: string;
+    rows: ConversationSnapshot["rows"];
+    errorAt: number | null;
+  } | null;
   /** loadOlder 在途标记（自动预取防重入）。 */
   loadingOlder: boolean;
   /** CLI 完整有效 projection 返回的终态计划目录。 */
@@ -134,6 +157,7 @@ const INITIAL_STATE: ConversationStoreState = {
   subscriptionId: null,
   lastError: null,
   optimisticCommands: [],
+  editPresentation: null,
   loadingOlder: false,
   sessionPlans: [],
   planDirectoryRevision: 0,
@@ -382,7 +406,24 @@ export class ConversationProjectionStore {
   }
 
   private setState(patch: Partial<ConversationStoreState>): void {
-    this.state = { ...this.state, ...patch };
+    const next = { ...this.state, ...patch };
+    const edit = next.editPresentation;
+    if (
+      edit &&
+      (next.status === "error" ||
+        next.status === "closed" ||
+        next.snapshot?.logEpoch !== edit.logEpoch ||
+        !next.optimisticCommands.some((command) => command.commandId === edit.commandId) ||
+        hasAcceptedInputProjection(next.snapshot, edit.commandId) ||
+        (next.snapshot.control.lastError !== null &&
+          next.snapshot.control.lastError.at !== edit.errorAt))
+    ) {
+      // Bug 根因：branch cut 和 replacement 分帧到达时，立即显示截断会先缩再撑。
+      // 权威 snapshot 仍即时推进；只在同 commandId 输入或明确失败/换代时交接显示，
+      // 并在同一次通知中释放旧 rows，不能靠 ACK 或定时器猜测 replacement 已到达。
+      next.editPresentation = null;
+    }
+    this.state = next;
     for (const listener of this.listeners) listener();
   }
 
@@ -551,7 +592,7 @@ export class ConversationProjectionStore {
     this.subscriptionHasAppliedBase = false;
     this.generation += 1;
     // 旧 subscriptionId 属于已死 runtime，不得再 unsubscribe（host 侧 owner 已失效）。
-    this.setState({ status: "connecting", subscriptionId: null });
+    this.setState({ status: "connecting", subscriptionId: null, editPresentation: null });
     // 不能只 dormant 等 available：agent 懒启动，dispose 后无人拉起时该信号永不到达，
     // 面板会永久转圈。退避重连自身会拉起 runtime；available 先到则复位计数并即时重连。
     if (this.scheduleRuntimeRecycleReconnect(this.generation)) return;
@@ -1247,8 +1288,37 @@ export class ConversationProjectionStore {
   /** 命令上行前登记 overlay（pending/stopping 展示用）。 */
   markCommandPending(command: OptimisticCommand): void {
     if (this.closed) return;
+    const snapshot = this.state.snapshot;
     this.setState({
       optimisticCommands: [...this.state.optimisticCommands, command],
+      // 编辑重发：先把旧 rows 冻结成仅供显示的投影，避免 branch cut 帧到达时先缩再撑。
+      ...(command.type === "editUserQuery" && snapshot
+        ? {
+            editPresentation: {
+              commandId: command.commandId,
+              logEpoch: snapshot.logEpoch,
+              rows: snapshot.rows,
+              errorAt: snapshot.control.lastError?.at ?? null,
+            },
+          }
+        : {}),
+    });
+  }
+
+  /**
+   * ACK 不结束行内提交态；由权威输入交接、失败或 store 关闭唤醒，无时间兜底。
+   *
+   * 返回的 Promise 只在该 commandId 的 editPresentation 被释放时 resolve；释放条件见
+   * setState。不设超时是刻意的：超时猜测 replacement 已到达正是「先缩再撑」的根因。
+   */
+  waitForEditPresentation(commandId: string): Promise<void> {
+    if (this.state.editPresentation?.commandId !== commandId) return Promise.resolve();
+    return new Promise((resolve) => {
+      const unsubscribe = this.subscribe(() => {
+        if (this.state.editPresentation?.commandId === commandId) return;
+        unsubscribe();
+        resolve();
+      });
     });
   }
 
@@ -1263,7 +1333,7 @@ export class ConversationProjectionStore {
   expectAcceptedInputProjection(commandId: string): void {
     if (this.closed || this.acceptedInputProjectionTimers.has(commandId)) return;
     const command = this.state.optimisticCommands.find((item) => item.commandId === commandId);
-    if (!command || !ACCEPTED_INPUT_COMMAND_TYPES.has(command.type)) return;
+    if (!command || !requiresAcceptedInputProjection(command.type)) return;
     if (hasAcceptedInputProjection(this.state.snapshot, commandId)) {
       this.settleCommand(commandId);
       return;
@@ -1323,7 +1393,7 @@ export class ConversationProjectionStore {
       }
     }
     const remaining = this.state.optimisticCommands.filter((command) =>
-      ACCEPTED_INPUT_COMMAND_TYPES.has(command.type)
+      requiresAcceptedInputProjection(command.type)
         ? !inputProjectionIds.has(command.commandId)
         : !acknowledged.has(command.commandId),
     );

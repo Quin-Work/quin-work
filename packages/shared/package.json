@@ -2,6 +2,9 @@
   "name": "@quin/shared",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./runtime-env": "./src/runtimeEnv.ts",
@@ -16,6 +19,7 @@
     "./model-config": "./src/model-config.ts",
     "./config-schema": "./src/config-schema.ts",
     "./node": "./src/node.ts",
+    "./credential-security": "./src/credential-security/module.ts",
     "./quinEndpoint": "./src/quinEndpoint.ts",
     "./workspaceFileSearch": "./src/workspaceFileSearch.ts",
     "./workspaceFileEntriesCodec": "./src/workspaceFileEntriesCodec.ts",
@@ -25,6 +29,7 @@
     "./workspace-hook-mutation": "./src/workspace-hook-mutation.ts",
     "./workspace-hook-review-monotonicity": "./src/workspace-hook-review-monotonicity.ts",
     "./workspace-hook-trust-store-file": "./src/workspace-hook-trust-store-file.ts",
+    "./managed-worktree": "./src/managed-worktree/index.ts",
     "./gen-ui": "./src/gen-ui/index.ts",
     "./request-security": "./src/request-security-edition/index.ts",
     "./csp": "./src/csp.ts",
@@ -45,7 +50,8 @@
     "./usage-routing": "./src/usage-routing.ts",
     "./usage-budget": "./src/usage-budget.ts",
     "./usage-export": "./src/usage-export.ts",
-    "./provider-model-discovery": "./src/provider-model-discovery.ts"
+    "./provider-model-discovery": "./src/provider-model-discovery.ts",
+    "./extension-host": "./src/extension-host/index.ts"
   },
   "scripts": {
     "lint": "oxlint",
@@ -54,6 +60,7 @@
   },
   "dependencies": {
     "@quin/model-option-map": "workspace:*",
+    "@quin/session-control": "workspace:*",
     "zod": "4.6.5"
   },
   "devDependencies": {

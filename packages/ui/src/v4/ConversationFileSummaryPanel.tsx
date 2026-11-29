@@ -128,10 +128,15 @@ export function ConversationFileSummaryPanel({
     { count: String(summary?.files ?? 0) },
   );
   const isReverted = summary?.state === "reverted";
+  // session 锁（active work、pending interaction、compact）不再写进行级 canRewindFiles，
+  // 由 pane 从 availability.rewindFiles 下发；锁住时本轮撤销入口一并关闭。
+  const rewindLocked =
+    context.fileRewindLocked === true && header.actions?.canRewindFiles === true && !isReverted;
   const canUndo =
     Boolean(context.applyFileRewind && context.previewFileRewind) &&
     header.actions?.canRewindFiles === true &&
-    !isReverted;
+    !isReverted &&
+    !rewindLocked;
   const target = useMemo<ConversationRowTarget | null>(
     () => (header.entityId ? { rowId: header.rowId, entityId: header.entityId } : null),
     [header.entityId, header.rowId],

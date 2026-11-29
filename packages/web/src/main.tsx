@@ -1,3 +1,4 @@
+import { resolveBilingualLocale } from "@quin/shared";
 /* eslint-disable max-lines -- Web 远程控制启动、错误页和 web 平台桥接暂时集中在入口编排。 */
 import { saveBrowserFile } from "./platform/saveBrowserFile.js";
 import { createRoot } from "react-dom/client";
@@ -353,7 +354,7 @@ async function renderConversationSharePage(): Promise<void> {
     root.render(
       <ConversationShareLandingStatus
         state={{ kind: "error", error: "invalid_contract" }}
-        locale={routeLocale}
+        locale={resolveBilingualLocale(routeLocale)}
       />,
     );
     return;
@@ -406,7 +407,7 @@ async function renderConversationSharePage(): Promise<void> {
         });
       }}
       onLogout={onLogout}
-      locale={routeLocale}
+      locale={resolveBilingualLocale(routeLocale)}
       theme={resolveWebThemePreference("zai-light")}
     />,
   );
@@ -1187,6 +1188,8 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
       applyWorkspaceFileSearchIgnoreTransform: unsupported(
         "fileService.applyWorkspaceFileSearchIgnoreTransform",
       ),
+      readDesignSourceFile: unsupported("fileService.readDesignSourceFile"),
+      writeDesignSourceFile: unsupported("fileService.writeDesignSourceFile"),
       writeWorkspaceFileSearchIgnore: unsupported("fileService.writeWorkspaceFileSearchIgnore"),
     },
     mediaPreviewService:

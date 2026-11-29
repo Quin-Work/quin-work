@@ -111,6 +111,28 @@ describe("v4 原生 resolveInteraction", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("插件安装卡的门禁拒绝必须回失败 ACK，而不是被当成幂等成功", async () => {
+    const registry = new V4InteractionRegistry();
+    const resolve = vi.fn();
+    registry.register("install_1", resolve, { kind: "pluginInstall", sessionId: "s1" });
+    const host = makeHost({ interactions: registry });
+
+    // 连接没有声明过卡片能力（信封无 pluginDiscoveryUi）：卡片仍应留在原地，但客户端必须能显示失败。
+    await expect(
+      new V4CommandExecutor(host).execute(
+        envelope("resolveInteraction", {
+          interactionId: "install_1",
+          answer: { optionId: "install" },
+        }),
+      ),
+    ).rejects.toMatchObject({
+      name: "V4InteractionResponseRejectedError",
+      reasonCode: "fault.command.pluginInstallResponseRejected.plugin-install-not-authorized",
+    });
+    expect(resolve).not.toHaveBeenCalled();
+    expect(registry.has("install_1")).toBe(true);
+  });
+
   it("snoozeInteractionAutoResolution 通过同一 registry 幂等暂停", async () => {
     const registry = new V4InteractionRegistry();
     const updates = vi.fn();
@@ -147,13 +169,13 @@ describe("V4InteractionRegistry", () => {
     const unregisterFirst = registry.register("i1", first);
     registry.register("i1", second);
 
-    expect(registry.resolve("i1", { optionId: "deny" })).toBe(true);
+    expect(registry.resolve("i1", { optionId: "deny" }).delivered).toBe(true);
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledWith({ optionId: "deny" });
 
     // 旧注销函数晚到不影响（条目已被 resolve 摘除）。
     unregisterFirst();
-    expect(registry.resolve("i1", { optionId: "deny" })).toBe(false);
+    expect(registry.resolve("i1", { optionId: "deny" }).delivered).toBe(false);
   });
 
   afterEach(() => {
@@ -355,7 +377,7 @@ describe("V4InteractionRegistry", () => {
     expect(askResolve).not.toHaveBeenCalled();
     expect(askUpdates).not.toHaveBeenCalled();
     expect(registry.has("ask-disabled")).toBe(true);
-    expect(registry.resolve("permission", { optionId: "allowOnce" })).toBe(true);
+    expect(registry.resolve("permission", { optionId: "allowOnce" }).delivered).toBe(true);
     expect(permissionResolve).toHaveBeenCalledWith({ optionId: "allowOnce" });
   });
 
@@ -994,7 +1016,7 @@ describe("broker × v4 竞速", () => {
     const result = await broker.requestPermission(permissionRequest());
     expect(result.decision).toBe("allow");
     expect(registry.has("perm_race")).toBe(false);
-    expect(registry.resolve("perm_race", { optionId: "deny" })).toBe(false);
+    expect(registry.resolve("perm_race", { optionId: "deny" }).delivered).toBe(false);
   });
 
   it("legacy RPC Deny 缺少 reason 时使用稳定拒绝文案", async () => {

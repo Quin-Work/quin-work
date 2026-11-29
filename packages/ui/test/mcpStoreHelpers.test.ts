@@ -80,9 +80,14 @@ function serverWithScope(scope: McpScope): QuinMcpServer {
 
 test("默认配置与常量：默认命名空间齐全，删除记录 key 稳定", () => {
   assert.equal(MCP_DELETED_PRELOAD_KEY, "quin-mcp-deleted-preload");
+  // 数据导入适配器带来的 CLI 侧命名空间也要齐全，否则导入的服务器没有落点。
   assert.deepEqual(DEFAULT_MCP_CONFIG, {
     mcp: { mcpServers: {} },
     quinagentmcp: { mcpServers: {}, projects: {} },
+    claudeclimcp: { mcpServers: {}, projects: {} },
+    geminiclimcp: { mcpServers: {}, projects: {} },
+    codexclimcp: { mcpServers: {}, projects: {} },
+    opencodemcp: { mcpServers: {}, projects: {} },
   });
 });
 
@@ -158,12 +163,13 @@ test("makeServerId 负例：非 ASCII 名字被整段抹掉，不同中文名撞
   // 基准：ASCII 名字之间不会撞，撞 id 不是普遍现象
   assert.notEqual(makeServerId("mcp", "tool-a"), makeServerId("mcp", "tool-b"));
 
-  assert.equal(makeServerId("mcp", "Quin工具"), "mcp-global-default");
+  // ASCII 片段会保留：Quin 前缀仍在，因此与纯中文名撞到同 id 的只是纯中文之间。
+  assert.equal(makeServerId("mcp", "Quin工具"), "mcp-global-quin");
   assert.equal(makeServerId("mcp", "另一个服务"), "mcp-global-default");
   assert.equal(
-    makeServerId("mcp", "Quin工具"),
     makeServerId("mcp", "另一个服务"),
-    "纯中文名一律塌缩成 default，两个服务器会共享 enabled/删除状态键",
+    makeServerId("mcp", ""),
+    "纯中文名与空名塌缩成同一个 default，两个服务器会共享 enabled/删除状态键",
   );
   assert.equal(makeServerId("mcp", "服务器 A"), "mcp-global-a", "中英混排只剩 ASCII 片段");
 });

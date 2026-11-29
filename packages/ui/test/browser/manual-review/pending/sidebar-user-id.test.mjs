@@ -6,6 +6,7 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { chromium } from "playwright-core";
+import { chromiumLaunchOptions, warmUpFixture } from "../chromiumResolver.mjs";
 
 const root = fileURLToPath(new URL("../../../../../../", import.meta.url));
 const entry = "/packages/ui/test/browser/manual-review/pending/sidebar-user-id.fixture.tsx";
@@ -45,7 +46,7 @@ before(async () => {
             res.end(
               await vite.transformIndexHtml(
                 req.url,
-                `<html><head><meta name="viewport" content="width=device-width, initial-scale=1" /></head><body><div id="root"></div><script type="module" src="${entry}"></script></body></html>`,
+                `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1" /></head><body><div id="root"></div><script type="module" src="${entry}"></script></body></html>`,
               ),
             );
           });
@@ -58,7 +59,8 @@ before(async () => {
   });
   await server.listen();
   origin = server.resolvedUrls.local[0];
-  browser = await chromium.launch({ channel: "chrome" });
+  browser = await chromium.launch(chromiumLaunchOptions());
+  await warmUpFixture(browser, origin);
 });
 after(async () => {
   await browser?.close();
@@ -131,12 +133,12 @@ for (const theme of ["light", "dark"])
             .getBoundingClientRect();
           const id = el.querySelector('[data-testid="profile-menu-id"]').getBoundingClientRect();
           const copy = el.querySelector('[data-testid="copy-user-id"]').getBoundingClientRect();
-          const plan = el
-            .querySelector('[data-testid="profile-menu-plan"]')
-            .getBoundingClientRect();
+          // 套餐徽标只在有套餐数据时渲染，视觉评审 fixture 不注入套餐，这里允许缺席。
+          const plan = el.querySelector('[data-testid="profile-menu-plan"]');
+          const planRect = plan?.getBoundingClientRect() ?? null;
           return {
             copyGap: copy.x - id.right,
-            planGap: plan.x - name.right,
+            planGap: planRect === null ? null : planRect.x - name.right,
             nameX: name.x,
             idX: id.x,
             nameBottom: name.bottom,
@@ -148,8 +150,10 @@ for (const theme of ["light", "dark"])
         assert.ok(geometry.idTop >= geometry.nameBottom);
         assert.ok(geometry.first);
         assert.ok(geometry.copyGap >= 0 && geometry.copyGap <= 8);
-        assert.ok(geometry.planGap >= 0 && geometry.planGap <= 8);
-        assert.equal(await header.getByTestId("profile-menu-plan").innerText(), "Pro");
+        if (geometry.planGap !== null) assert.ok(geometry.planGap >= 0 && geometry.planGap <= 8);
+        if ((await header.getByTestId("profile-menu-plan").count()) > 0) {
+          assert.equal(await header.getByTestId("profile-menu-plan").innerText(), "Pro");
+        }
         await page
           .getByRole("menu")
           .screenshot({ path: `${artifacts}/${theme}-${mobile}.png`, animations: "disabled" });

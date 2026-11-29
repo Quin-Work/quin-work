@@ -1,3 +1,5 @@
+/* oxlint-disable eslint(max-lines) -- 全局 store 的状态定义、跨窗口广播与初始化副作用必须共处一个闭包：
+ * 拆分会让 BROADCAST_FIELDS、setter 与广播回放分散到两处，漏一条就会静默丢同步。 */
 /**
  * Zustand Store —— 全局状态管理
  *
@@ -25,6 +27,11 @@ import {
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { readSafeLocalStorage, writeSafeLocalStorage } from "@/lib/browserEnvironment.js";
 import { createFileManagerNavPreferenceState, type FileManagerNavPreferenceState } from "@/store/fileManagerNavPrefs.js";
+import {
+  applyFontSmoothing,
+  loadFontSmoothingEnabled,
+  persistFontSmoothingEnabled,
+} from "@/lib/fontSmoothing.js";
 import {
   applyUiFontSizePx,
   loadUiFontSizePx,
@@ -121,6 +128,10 @@ export interface QuinState extends FileManagerNavPreferenceState {
   uiFontSizePx: number;
   setUiFontSizePx: (fontSizePx: number) => void;
 
+  /** 本机 macOS 灰度字体平滑（仅 macOS 桌面渲染生效，其它平台不渲染该开关） */
+  fontSmoothingEnabled: boolean;
+  setFontSmoothingEnabled: (enabled: boolean) => void;
+
   /** 是否启用性能模式 */
   performanceMode: boolean;
   setPerformanceMode: (enabled: boolean) => void;
@@ -216,6 +227,9 @@ const BROADCAST_FIELDS = new Set([
   "theme",
   "locale",
   "uiFontSizePx",
+  // 字体平滑是根节点上的展示标记：多窗口共用一个 localStorage，但已开启的窗口
+  // 也要立刻跟随新值，否则同一台机器会出现两个窗口字形粗细不一致。
+  "fontSmoothingEnabled",
   "interfaceMode",
   "notificationEnabled",
 ]);
@@ -224,6 +238,7 @@ type BroadcastField =
   | "theme"
   | "locale"
   | "uiFontSizePx"
+  | "fontSmoothingEnabled"
   | "interfaceMode"
   // 任务通知开关跨窗口同步：角标是应用级表面，A 窗口关通知而 B 窗口仍上报未读时，
   // 主进程 max 聚合会让任务栏/托盘继续亮，设置与提醒状态错位。
@@ -307,6 +322,13 @@ export function createQuinStore(
       writeSafeLocalStorage(UI_FONT_SIZE_STORAGE_KEY, String(normalizedFontSizePx));
       applyUiFontSizePx(normalizedFontSizePx);
       set({ uiFontSizePx: normalizedFontSizePx });
+    },
+
+    fontSmoothingEnabled: loadFontSmoothingEnabled(),
+    setFontSmoothingEnabled: (enabled: boolean) => {
+      persistFontSmoothingEnabled(enabled);
+      applyFontSmoothing(enabled);
+      set({ fontSmoothingEnabled: enabled });
     },
 
     performanceMode: loadPerformanceMode(),
@@ -498,6 +520,8 @@ export function createQuinStore(
         state.setInterfaceMode(normalizeInterfaceMode(msg.payload));
       } else if (field === "uiFontSizePx" && typeof msg.payload === "number") {
         state.setUiFontSizePx(msg.payload);
+      } else if (field === "fontSmoothingEnabled" && typeof msg.payload === "boolean") {
+        state.setFontSmoothingEnabled(msg.payload);
       } else if (field === "notificationEnabled" && typeof msg.payload === "boolean") {
         state.setNotificationEnabled(msg.payload);
       }
@@ -509,6 +533,9 @@ export function createQuinStore(
   syncSystemThemeListener(useStore.getState().theme);
   applyTheme(useStore.getState().theme);
   applyUiFontSizePx(useStore.getState().uiFontSizePx);
+  // 挂载即按持久化偏好写根节点标记；非 macOS 桌面没有 .platform-mac-desktop，
+  // 标记存在也不会改变任何字体渲染。
+  applyFontSmoothing(useStore.getState().fontSmoothingEnabled);
   document.documentElement.classList.toggle(
     "dark",
     resolveTheme(useStore.getState().theme) === "dark",
