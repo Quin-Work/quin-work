@@ -1,4 +1,4 @@
-Unicode true
+﻿Unicode true
 Name "Quin installer.nsh smoke"
 OutFile "${OUTPUT_FILE}"
 InstallDir "$TEMP\quin-installer-nsh-smoke"

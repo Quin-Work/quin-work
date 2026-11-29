@@ -18,10 +18,16 @@
   ; CR-01 修复原因：普通 NSIS 只有 APP_64/APP_ARM64（压缩包路径），没有 APP_DIR_*；
   ; 正式构建由 afterPack 落盘按架构的 helper define 文件（见 electron-builder.config.js），
   ; 编译时按目标架构 include；缺失不在此报错，宏内在真正使用处明确失败。
+  ; 用 !if /FileExists 而不是 !include /NONFATAL：后者在文件缺失时会报 warning 7000，
+  ; 被 `makensis -WX` 的编译门禁（Test/fixtures 冒烟用例）当成 error 挡下。
   !ifdef APP_ARM64
-    !include /NONFATAL "${__FILEDIR__}\generated\quin-process-helper-arm64.nsh"
+    !if /FileExists "${__FILEDIR__}\generated\quin-process-helper-arm64.nsh"
+      !include "${__FILEDIR__}\generated\quin-process-helper-arm64.nsh"
+    !endif
   !else
-    !include /NONFATAL "${__FILEDIR__}\generated\quin-process-helper-x64.nsh"
+    !if /FileExists "${__FILEDIR__}\generated\quin-process-helper-x64.nsh"
+      !include "${__FILEDIR__}\generated\quin-process-helper-x64.nsh"
+    !endif
   !endif
 !endif
 

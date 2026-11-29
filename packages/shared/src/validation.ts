@@ -890,8 +890,10 @@ export const hostProviderProvisioningExecuteMessageSchema = z
     requestId: nonEmptyStringSchema,
     environmentKey: nonEmptyStringSchema,
     remoteSessionId: nonEmptyStringSchema,
-    // 首次上线与用户重试只由 Main 协调器产生，Host 不能自行发起这两类触发。
-    trigger: providerProvisioningTriggerSchema.exclude(["environment-online", "user-retry"]),
+    // 这是 main → host 的执行指令，触发源就是 Main 协调器自己：lane 首次注册发
+    // `environment-online`、数据同步页重试发 `user-retry`，因此必须放行完整枚举
+    // （反向的 host → main 来源变更消息才排除这两类，见 source-changed schema）。
+    trigger: providerProvisioningTriggerSchema,
   })
   .strict();
 
