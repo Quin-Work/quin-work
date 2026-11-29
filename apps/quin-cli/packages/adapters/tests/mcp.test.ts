@@ -1,5 +1,7 @@
-import { dirname } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UnauthorizedError } from "@modelcontextprotocol/client";
 import { QUIN_TOOL_ENV_PASSTHROUGH_ENV_KEY } from "@quin/shared";
 import type { SharedQuinCredentialStore } from "../src/auth/shared-credentials.js";
@@ -166,7 +168,20 @@ async function observePromiseWithin<T>(
 }
 
 describe("createMcpAdapter", () => {
-  beforeEach(() => {
+  let dataBaseDir: string | undefined;
+  let previousDataBaseDir: string | undefined;
+
+  beforeEach(async () => {
+    // 本组用例会真实走凭据文件锁（withFileLock / authz lease）。此前它们读写用户真实的
+    // `~/.quin/v2/credentials.json`：只要有一次运行被中断留下 mkdir 死锁目录，后续每次发布
+    // pending 授权 URL 都先撞上锁回收并最终超时报错（status 直接变 failed），与「20ms 预算」
+    // 的断言毫无关系。把数据目录重定向到本用例独占的临时目录后，判定只取决于被测实现。
+    dataBaseDir = await mkdtemp(join(tmpdir(), "quin-mcp-adapter-"));
+    // 凭据路径固定为 <base>/.quin/v2/credentials.json，父目录必须先存在，
+    // 否则文件锁的 mkdir 会以 ENOENT 失败而不是走正常竞争路径。
+    await mkdir(join(dataBaseDir, ".quin", "v2"), { recursive: true });
+    previousDataBaseDir = process.env.QUIN_DATA_BASE_DIR;
+    process.env.QUIN_DATA_BASE_DIR = dataBaseDir;
     capturedClientInfo.length = 0;
     capturedHttpOptions.length = 0;
     capturedSseOptions.length = 0;
@@ -189,6 +204,19 @@ describe("createMcpAdapter", () => {
     clientCallToolMock.mockResolvedValue({
       content: [{ type: "text", text: "ok" }],
     });
+  });
+
+  afterEach(async () => {
+    if (previousDataBaseDir === undefined) {
+      delete process.env.QUIN_DATA_BASE_DIR;
+    } else {
+      process.env.QUIN_DATA_BASE_DIR = previousDataBaseDir;
+    }
+    previousDataBaseDir = undefined;
+    if (dataBaseDir) {
+      await rm(dataBaseDir, { force: true, recursive: true });
+      dataBaseDir = undefined;
+    }
   });
 
   it("forwards runtime scope, session, turn, and trace context through MCP request metadata", async () => {
@@ -1260,6 +1288,15 @@ describe("createMcpAdapter", () => {
         },
         status: "rejected",
       });
+      // caller 的 20ms 预算只决定「原调用方何时放弃等待」。后台恢复事务还要依次经过
+      // 退休旧 transport → 读凭据 → 抢 authz lease → 起回调 listener → 发布 pending URL
+      // 这条真实 IO 链，才会把 authorizationUrl 写进 record。断言前必须先等这份后台状态
+      // 落地，否则判定退化成「后台事务是否跑得比 20ms 计时器快」的机械赛跑。
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        const pending = await adapter.status();
+        if (pending.runtime?.authorization?.authorizationUrl) break;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
       await expect(adapter.status()).resolves.toMatchObject({
         runtime: {
           authorization: {
