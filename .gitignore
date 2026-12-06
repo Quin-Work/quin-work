@@ -90,6 +90,10 @@ packages/desktop/.e2e-network-capture/
 packages/desktop/src/**/*.js
 packages/desktop/src/**/*.js.map
 packages/desktop/src/**/*.d.ts.map
+# 例外：这两个是**手写运行时源码**（不是编译产物），被 tsup 的入口按字面路径 import。
+# 缺了它们干净检出直接 `Could not resolve "./genUiTweakRuntime.js"`（mac/win 打包均失败）。
+# electronPort.js 与 schedulerProtocol.js 在规则生效前已入库，无需例外；新加的必须在这里登记。
+!packages/desktop/src/renderer/src/plugin-sandbox/genUiTweakRuntime.js
 
 # 翻译工作流的中间产物（pnpm i18n:export 生成，由 i18n:import 消费）
 i18n-todo.*.json

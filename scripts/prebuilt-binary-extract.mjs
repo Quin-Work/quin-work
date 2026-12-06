@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -12,6 +13,23 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import process from "node:process";
 import { runCommand } from "./spawn-command.mjs";
+
+/**
+ * Windows：Git Bash 会把 GNU tar 前置到 PATH —— 它把归档参数里的盘符（`D:`）当远程主机，
+ * 报 `tar: Cannot connect to D: resolve failed`。这里显式解析系统自带的 bsdtar，
+ * 与 packages/quin-server-cli/src/packaging/tarCommand.ts 同一策略（本目录是 mjs，
+ * 不能直接 import 那个 TS 模块，故内联等价实现）。非 Windows 返回 PATH 上的 "tar"。
+ */
+function resolveHostTarCommand() {
+  if (process.platform !== "win32") return "tar";
+  const system32Tar = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+  if (!existsSync(system32Tar)) {
+    throw new Error(
+      `System32 tar.exe missing (${system32Tar}); Windows extraction requires the OS-bundled bsdtar`,
+    );
+  }
+  return system32Tar;
+}
 
 // Bugfix: Windows GNU tar（Git Bash）会把绝对路径里的盘符冒号（C:）当成远程主机名，
 // 反斜杠路径也会被 MSYS 参数转换破坏。tar 参数统一转正斜杠，归档路径优先改用
@@ -56,7 +74,7 @@ export function extractPrebuiltArchive({ archivePath, archiveExt, extractDir, cw
 
   const tarCwd = cwd ?? process.cwd();
   runCommand(
-    "tar",
+    resolveHostTarCommand(),
     ["-xzf", resolveTarArchiveArg(archivePath, tarCwd), "-C", toTarPosixPath(extractDir)],
     { cwd: tarCwd },
   );
