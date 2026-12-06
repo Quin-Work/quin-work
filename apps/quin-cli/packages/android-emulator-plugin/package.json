@@ -4,6 +4,10 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
+  "scripts": {
+    "build": "tsc && node scripts/build-mcp.mjs",
+    "typecheck": "tsc --noEmit"
+  },
   "bin": {
     "android-emulator-mcp": "./dist/mcp/server.js"
   },

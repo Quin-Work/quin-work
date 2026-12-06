@@ -63,8 +63,13 @@ export const officialPluginBundlePackages = [
   {
     packageName: "@quin/android-emulator-plugin",
     relativePath: "apps/quin-cli/packages/android-emulator-plugin",
-    requiresRuntime: false,
+    // 与 sea-official-plugin-assets.mjs / prepare-prebuilds.mjs 对齐：该插件带 MCP runtime，
+    // .mcp.json 直接指向 dist/mcp/server.js。此前这里是 false，桌面构建从不构建它，CI 干净环境
+    // 必然缺 dist；本地只是靠历史遗留产物侥幸通过（那份 dist 比源码还旧）。
+    requiresRuntime: true,
+    requiredRuntimePaths: ["dist/mcp/server.js"],
     requiredSeedPaths: ["dist/mcp/server.js", ".quin-plugin/plugin.json"],
+    runtimeBuildScript: "scripts/build-mcp.mjs",
     stagedPath: "packages/android-emulator-plugin",
   },
   {
