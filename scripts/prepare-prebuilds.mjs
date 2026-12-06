@@ -303,14 +303,13 @@ const remoteOfficialPluginRequiredPaths = [
   "packages/plugin-creator-plugin/.quin-plugin/plugin.json",
   "packages/plugin-creator-plugin/skills/plugin-creator/SKILL.md",
   "packages/quin-guide-plugin/.quin-plugin/plugin.json",
-  // 修复原因：文档技能正文与 visual-judge 都是必需 seed 资产，不能只校验 manifest。
-  "packages/documents-plugin/agents/visual-judge.md",
+  // 修复原因：文档技能正文是必需 seed 资产，不能只校验 manifest。
+  // 注意：`agents/visual-judge.md` 已在 1.1.0 从四个文档插件删除（与上游同步移除），
+  // 清单必须同步，否则本地 `prepare:remote-assets` 会因缺该资产直接失败
+  // （CI 的 release 用 QUIN_SKIP_REMOTE_ASSETS=1 跳过这一步，长期掩盖了它）。
   "packages/documents-plugin/skills/docx/SKILL.md",
-  "packages/pdf-plugin/agents/visual-judge.md",
   "packages/pdf-plugin/skills/pdf/SKILL.md",
-  "packages/presentations-plugin/agents/visual-judge.md",
   "packages/presentations-plugin/skills/pptx/SKILL.md",
-  "packages/spreadsheets-plugin/agents/visual-judge.md",
   "packages/spreadsheets-plugin/skills/xlsx/SKILL.md",
   "packages/visualize-plugin/.quin-plugin/plugin.json",
   "packages/visualize-plugin/skills/visualize/SKILL.md",

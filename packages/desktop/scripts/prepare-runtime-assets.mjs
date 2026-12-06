@@ -40,6 +40,10 @@ const localRuntimeScripts = [
   ...(nativeSearchReleasePlan.enabled ? ["prepare:native-search"] : []),
   ...(shouldPrepareWindowsBrowserImportHelper ? ["prepare:browser-import-helper"] : []),
   ...(shouldPrepareWindowsEntryShim ? ["prepare:preinstalled-entry-shim"] : []),
+  // 安装器进程 helper（C++ / CMake，产出 bundled-tools/win32-<arch>/runtime-host/）：
+  // electron-builder 的 afterPack 会校验它存在，缺失即整包失败。bundled-tools/ 被
+  // .gitignore 排除，干净检出必须现编，否则只有本机留过产物才能打包成功。
+  ...(target.os === "win32" ? ["prepare:windows-runtime-host"] : []),
   ...(shouldPrepareMacosWindowBounds ? ["prepare:macos-window-bounds"] : []),
 ];
 
