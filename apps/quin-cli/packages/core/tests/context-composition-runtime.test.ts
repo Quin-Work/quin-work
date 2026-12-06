@@ -242,7 +242,8 @@ describe("context composition runtime", () => {
     expect(f.reasons).toEqual(["tools"]);
 
     f.reasons.length = 0;
-    f.runtime.updateConfig({ language: "zh-CN" });
+    // 回复语言已改为运行时公告（不进 context prefix），这里用同样会重建前缀的 output style 验证。
+    f.runtime.updateConfig({ outputStyle: { name: "Explanatory", prompt: "Be explanatory." } });
     expect(f.reasons).toEqual(["context_prefix"]);
 
     f.reasons.length = 0;

@@ -1642,7 +1642,10 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebarComponent({
             </Button>
           </div>
 
-          {projectSidebarEnabled && !isWebRemoteControlSidebar ? (
+          {/* 上游的 WorkspaceSidebar 就是 ProjectSidebar，手机远控壳同样走项目侧栏；
+              旧任务区只保留为 projectSidebarEnabled=false 的应急回退。
+              此前这里多一个 `!isWebRemoteControlSidebar`，导致手机端永远渲染旧任务区、看不到项目树。 */}
+          {projectSidebarEnabled ? (
             // 与上游一致：项目侧栏就是左侧栏的任务列表本体（标题/搜索/过滤 + 项目/任务分区 + 显示更多）。
             // 顶部入口那一排仍由本组件承载，不在这里重复渲染。
             // 上分隔线与 12px 上内边距同上游 sidebar-task-list-region，让列表区与入口区断开。

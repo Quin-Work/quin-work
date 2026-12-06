@@ -28,7 +28,7 @@ export const ProjectTaskRow = memo(function Row({
   renameOnDoubleClick?: boolean;
 }) {
   const presentation = useContext(ProjectTaskListContext);
-  const { remoteSessionId, rename, pin, archive, unread } = useProjectTaskActions(task, refresh);
+  const { remoteSessionId, rename, pin, archive, unread, remove } = useProjectTaskActions(task, refresh);
   const workspaceKey = task.workspaceIdentity?.trim() || task.workspacePath;
   // 原因：每行订阅完整 activeTaskId 会让同工作区所有行随选择更新；只订阅自身选中态。
   const isActive = useQuinSessionStore(
@@ -43,6 +43,11 @@ export const ProjectTaskRow = memo(function Row({
     () => presentation.onOpenTaskFiles?.(task, remoteSessionId ?? undefined),
     [presentation.onOpenTaskFiles, task, remoteSessionId],
   );
+  // 原因：TaskList 是 memo 组件，内联回调会让每行每次渲染都失效；
+  // 删除本身在 hook 内已 useCallback，这里只补一层 `void` 包装。
+  const deleteTask = useCallback(() => {
+    void remove();
+  }, [remove]);
   // 数据入口差异：上游的 `TaskGroupTaskMenu` 自己从目录 context 读分组；
   // Quin 的分组 owner 只有可选的目录 context，缺席（裸渲染/单测）时不渲染组织态菜单。
   const groups = useOptionalProjectDirectory()?.groups;
@@ -84,6 +89,9 @@ export const ProjectTaskRow = memo(function Row({
         onRenameTask={rename}
         onSetTaskPinned={pin}
         onArchiveTask={archive}
+        // 永久删除与工作区侧栏同源（TaskActionMenuContent 内部负责二次确认）；
+        // 之前项目侧栏没接线，右键菜单里只剩归档。每行独立持有 task，忽略回传的 id。
+        onDeleteTask={deleteTask}
         isArchived={task.archived}
         onSetTaskUnread={unread}
         renameOnDoubleClick={renameOnDoubleClick}

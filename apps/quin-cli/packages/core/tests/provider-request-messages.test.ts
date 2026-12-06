@@ -85,14 +85,11 @@ describe("buildProviderRequestMessages", () => {
     expect(JSON.stringify(result.messages)).not.toContain("tokens");
   });
 
-  it("keeps a query-only Continue provider-visible without moving the latest real user", () => {
+  it("keeps a persisted Continue provider-visible without moving the latest real user", () => {
     const entries = [
       entry(user("real prompt"), "real_user"),
       entry(assistant("partial")),
-      {
-        message: user("continue locally"),
-        queryScope: "output_token_continuation",
-      },
+      entry(user("continue locally"), "output_token_continuation"),
     ] satisfies RuntimeMessageEntry[];
 
     const result = buildProviderRequestMessages({ entries });

@@ -1,4 +1,6 @@
 import { querySessionDebug } from "./session-debug.js";
+import { resolve } from "node:path";
+import { resolveWorkspaceHookTrustIdentityForWorkspace } from "@quin/adapters/config";
 import { createNodeNetworkCapture } from "@quin/shared/node";
 import { networkCaptureControlSchema, quinProtocolNotifications } from "@quin/shared";
 import {
@@ -13,6 +15,7 @@ import {
   sessionLifecycleParamsSchema,
   sessionLifecycleSnapshotSchema,
 } from "@quin/shared";
+import type { QuinWorkspaceRef } from "@quin/shared";
 import type { BrowserControlPort } from "@quin/contracts";
 import type {
   McpElicitationRequest,
@@ -67,6 +70,7 @@ import {
 import {
   executeSessionDeletion,
   previewSessionDeletion,
+  previewSessionDeletions,
 } from "./session-data/permanent-deletion.js";
 import { getSessionLifecycle, shutdownSessionRuntime } from "./session-residency.js";
 import { listChildProcesses } from "./process-child-processes.js";
@@ -88,6 +92,7 @@ import {
   restoreBuiltinPlugin,
   setPluginEnabled,
   setPluginHookTrust,
+  setPluginWorkspaceTrust,
   uninstallPlugin,
   updatePlugin,
   updatePluginMarketplace,
@@ -186,13 +191,25 @@ type QuinProtocolOutboundMessage = QuinProtocolNotification | QuinProtocolReques
  * 独立导出为纯调度函数（不触网、不发事件），便于回归测试直接构造 sessions Map。
  */
 export async function notifyWorkspaceHookTrustGrantSessions(input: {
-  grantedWorkspaceKey?: string;
+  grantedWorkspace?: QuinWorkspaceRef;
   sessions: Map<string, QuinProtocolSessionRecord>;
 }): Promise<void> {
-  if (!input.grantedWorkspaceKey) return;
+  if (!input.grantedWorkspace) return;
+  // Trust record 按 Trust identity 共享（D23）：源仓库授予后，同进程内它的受管 worktree
+  // session 也必须重载；按 workspaceKey 过滤会漏掉 worktree。跨进程的通知由 Host 负责。
+  const trustIdentityOf = (workspace: QuinWorkspaceRef) =>
+    resolveWorkspaceHookTrustIdentityForWorkspace({
+      workspacePath: resolve(workspace.workspacePath),
+      ...(workspace.workspaceIdentity?.trim()
+        ? { workspaceIdentity: workspace.workspaceIdentity.trim() }
+        : {}),
+    });
+  const granted = await trustIdentityOf(input.grantedWorkspace);
+  const records = [...input.sessions.values()];
+  const identities = await Promise.all(records.map((record) => trustIdentityOf(record.workspace)));
   await Promise.all(
-    [...input.sessions.values()]
-      .filter((record) => record.workspace.workspaceKey === input.grantedWorkspaceKey)
+    records
+      .filter((_record, index) => identities[index] === granted)
       .map((record) => record.app.reloadWorkspaceHookTrust()),
   );
 }
@@ -711,6 +728,9 @@ export class QuinProtocolAgentServer {
       // 归档会话永久删除：不经 v4Gateway 会话投影，直接操作本进程的 store 与会话注册表。
       case V4_METHODS.sessionDeletionPreview:
         return await previewSessionDeletion(this.context, request.params);
+      // 批量预检：整批共用一次引用扫描；旧 CLI 无此方法，Host 收到 method-not-found 时回退逐项预检。
+      case V4_METHODS.sessionDeletionPreviewBatch:
+        return await previewSessionDeletions(this.context, request.params);
       case V4_METHODS.sessionDeletionExecute:
         return await executeSessionDeletion(this.context, request.params);
       case V4_METHODS.command:
@@ -788,10 +808,10 @@ export class QuinProtocolAgentServer {
         if (grantResult.accepted) {
           await notifyWorkspaceHookTrustGrantSessions({
             // dispatch 层的 params 是弱类型；grant 内部已用同一 schema parse 过，这里
-            // safeParse 只为取出 workspaceKey 做匹配，失败即跳过通知（防御，正常必成功）。
-            grantedWorkspaceKey: quinWorkspaceHookTrustGrantParamsSchema.safeParse(request.params)
+            // safeParse 只为取出 workspace 做匹配，失败即跳过通知（防御，正常必成功）。
+            grantedWorkspace: quinWorkspaceHookTrustGrantParamsSchema.safeParse(request.params)
               .success
-              ? quinWorkspaceHookTrustGrantParamsSchema.parse(request.params).workspace.workspaceKey
+              ? quinWorkspaceHookTrustGrantParamsSchema.parse(request.params).workspace
               : undefined,
             sessions: this.context.sessions,
           });
@@ -904,6 +924,9 @@ export class QuinProtocolAgentServer {
         return await this.withPluginOperationSignal(request, (signal) =>
           setPluginHookTrust(this.context, request.params, signal),
         );
+      case quinProtocolMethods.pluginsWorkspaceTrust:
+        // 信任写入是用户域的独立文件，与会话插件组装无关，不走插件操作信号。
+        return await setPluginWorkspaceTrust(this.context, request.params);
       case quinProtocolMethods.pluginsOverview:
         return await getPluginsOverview(this.context, request.params);
       case quinProtocolMethods.processChildProcesses:

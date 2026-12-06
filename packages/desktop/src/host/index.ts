@@ -36,6 +36,7 @@ import {
 import {
   ServiceCollection,
   IBotsService,
+  IBroadcastService,
   IFileService,
   IClientConfigService,
   IMediaPreviewService,
@@ -60,6 +61,7 @@ import {
   IPluginManagementService,
   IProjectService,
   createQuinAgentConnectionScope,
+  createWebRemoteProjectTreeActivityBridge,
   type QuinAgentV4ClientMode,
   type RemoteProjectHost,
 } from "@quin/services";
@@ -154,6 +156,7 @@ import { wrapElectronPort } from "./electronPort.js";
 import { createTaskRealtimeBridgeForHostInit } from "./taskRealtimeBridge.js";
 import { resolveRpcLogLevel } from "./rpcLogLevel.js";
 import { createHostWorkspaceTaskTracker } from "./hostWorkspaceTaskTracker.js";
+import { createFileWatchWorkerStarter } from "./fileWatchWorkerStarter.js";
 import {
   createRemoteMediaPreviewProxy,
   type RemoteMediaPreviewProxy,
@@ -190,6 +193,7 @@ import {
   shouldDetachSourceSettingsAttachment,
 } from "./sourceSettingsServiceCollection.js";
 import { exposeWindowHostAttachmentServices } from "./windowHostAttachmentRpcPolicy.js";
+import { startMobileRelayServer, type MobileRelayHandle } from "./mobileRelayServer.js";
 import { SourceServerDirectory } from "./sourceServerDirectory.js";
 import { resolveBotRemoteWorkspace } from "./botRemoteWorkspaceResolver.js";
 import { SourceServerConnectionManager } from "./sourceServerConnectionManager.js";
@@ -283,6 +287,9 @@ const hostProviderProvisioningStatus = createHostProviderProvisioningStatus((mes
   if (!parentPort) throw new Error("parentPort unavailable");
   parentPort.postMessage(message);
 });
+// 手机远控的 Host 侧 relay：`@quin/server` 通过 loopback WS 代理到这里，
+// 手机因此与桌面共用同一份会话与 agent，而不是 server 另起一套。
+let mobileRelayHandle: MobileRelayHandle | null = null;
 
 // 进程检索体验优化：host 由 utilityProcess 拉起时外壳仍是 Electron Helper，
 // 这里根据 main 传入的窗口 label 补一层稳定的 quin-* title，方便系统进程列表过滤。
@@ -1193,16 +1200,16 @@ const runtimeProcessLifecycleReporter = {
   },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["processLifecycleReporter"];
 
+let activeV4SessionCount = 0;
+let legacyRuntimeTaskCount = 0;
 const runtimeTaskReporter = {
+  onActiveSessionCountChanged(event: { runningTaskCount: number }) {
+    activeV4SessionCount = event.runningTaskCount;
+    reportHostRunningTaskCount();
+  },
   onRunningTaskCountChanged(event) {
-    if (!parentPort) {
-      return;
-    }
-
-    parentPort.postMessage({
-      type: HostResponseTypes.AgentRunningTaskCountChanged,
-      runningTaskCount: event.runningTaskCount,
-    });
+    legacyRuntimeTaskCount = event.runningTaskCount;
+    reportHostRunningTaskCount();
   },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["taskRuntimeReporter"];
 
@@ -1227,8 +1234,14 @@ const quitBlockerReporter = {
 
 let untrackedPromptRpcCount = 0;
 function reportHostRunningTaskCount(): void {
-  runtimeTaskReporter.onRunningTaskCountChanged({
-    runningTaskCount: workspaceTaskTracker.getTotalRunningTaskCount() + untrackedPromptRpcCount,
+  // v4 会话与旧代理分别报告，统一出口避免旧 ready 归零覆盖仍在执行的后台工作。
+  parentPort?.postMessage({
+    type: HostResponseTypes.AgentRunningTaskCountChanged,
+    runningTaskCount:
+      activeV4SessionCount +
+      legacyRuntimeTaskCount +
+      workspaceTaskTracker.getTotalRunningTaskCount() +
+      untrackedPromptRpcCount,
   });
 }
 
@@ -1689,6 +1702,11 @@ const pendingStartupAttachments = new Map<string, () => void>();
 let activeServices: ServiceCollection | null = null;
 // 扩展门面（docs/plugins/extension-host.md）：InitLocal 建立服务后创建，Host 退出时断开扩展进程端口。
 let windowHostExtensions: WindowHostExtensions | null = null;
+/**
+ * Agent 回复语言（null 为未设置），应答 CLI 的 session/readReplyLanguage。
+ * 值由 Main 持有；这里只认 InitLocal 初值与 reply-language-changed，不读 setting.json。
+ */
+let replyLanguage: string | null = null;
 // R3：Source Server 设备目录与连接管理；Host 初始化后常驻，跨 attachment 共享。
 let sourceServerDirectory: SourceServerDirectory | null = null;
 let sourceServerConnectionManager: SourceServerConnectionManager | null = null;
@@ -1888,6 +1906,7 @@ async function createWindowRemoteConnectionHandle(params: {
           virtualProjects: reconnected.serverInfo.capabilities.virtualProjects,
           serverId: reconnected.serverInfo.serverId,
           sourceServices: activeServices ?? undefined,
+          decorateProjectService: decorateProjectServiceForWebRemote,
         });
         lastNotifiedRecoveryAttempt = 0;
         for (const listener of reconnectListeners) listener();
@@ -1916,6 +1935,7 @@ async function createWindowRemoteConnectionHandle(params: {
           virtualProjects: serverConnection.serverInfo.capabilities.virtualProjects,
           serverId: serverConnection.serverInfo.serverId,
           sourceServices: activeServices ?? undefined,
+          decorateProjectService: decorateProjectServiceForWebRemote,
         })
       : (() => {
           const backendConnection = connection as RemoteBackendHostConnection;
@@ -2385,8 +2405,25 @@ async function resolveProjectHostService(hostId: string): Promise<IProjectServic
   );
 }
 
+/**
+ * 手机项目树活动桥（`webRemoteProjectTreeActivity`）的宿主实例。
+ *
+ * 创建顺序有硬约束：桥的 `readRows` / `subscribeRows` 直接读 WindowHostController 的投影行，
+ * 所以桥必须晚于 `windowHostControllerRuntime` 创建——投影还没装配时既拿不到行，也订阅不到变化。
+ * 反过来 `createWindowHostControllerRuntime` 的 `onProjectDisplayOrder` 回调要转调桥的
+ * `setProjectOrder`，因此这里先用可变引用占位、运行时再填上：该回调只由 renderer 真正上报
+ * 侧栏顺序时触发，那一刻桥必然已就绪。
+ */
+let webRemoteProjectTreeActivityBridge:
+  | ReturnType<typeof createWebRemoteProjectTreeActivityBridge>
+  | undefined;
+
 const windowHostControllerRuntime = createWindowHostControllerRuntime({
   createId: randomUUID,
+  onProjectDisplayOrder: (order) => {
+    // 桌面侧栏拖动后的实际显示顺序：交给桥投影进手机 readTree，并按需广播 state:projects。
+    webRemoteProjectTreeActivityBridge?.setProjectOrder(order);
+  },
   onSourceError: (scope, operation, error) => {
     logger.warn(
       `window Controller source ${operation} failed, scope=${scope.kind}, workspaceKey=${scope.workspaceIdentity?.trim() || scope.workspacePath}`,
@@ -2433,6 +2470,33 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
     };
   },
 });
+
+webRemoteProjectTreeActivityBridge = createWebRemoteProjectTreeActivityBridge({
+  // 与桌面侧栏 activity 同源：只读投影行，不触发 source 刷新。
+  readRows: () => windowHostControllerRuntime.readTaskRows(),
+  subscribeRows: (onChange) => windowHostControllerRuntime.subscribeTaskRows(onChange),
+  notifyProjectChange: () => {
+    // 复用既有 state:projects 广播：手机收到即重读项目树，与桌面项目变更走同一条链路。
+    // 没有手机连接时桥内部不会调用这里，因此不会产生多余广播。
+    const broadcastService = activeServices?.getOptional(IBroadcastService);
+    if (!broadcastService) return;
+    void broadcastService
+      .send({ channel: "state:projects", payload: {} })
+      .catch((error: unknown) => {
+        logger.warn("web remote project tree broadcast failed", error);
+      });
+  },
+});
+
+/**
+ * 把手机项目树活动桥挂到远端 workspace 集合的 project 服务上。
+ *
+ * 只在桥已就绪时装饰；模块初始化期（桥还没创建）或桥缺失时原样返回，
+ * 保证连接装配本身不会因为接线顺序而失败。
+ */
+function decorateProjectServiceForWebRemote(service: IProjectService): IProjectService {
+  return webRemoteProjectTreeActivityBridge?.decorate(service) ?? service;
+}
 
 type ExposedServicePortHandle = {
   server: IChannelServer & { ready(): void };
@@ -2616,6 +2680,18 @@ function exposeServicesOnMessagePort(
       ),
     );
   }
+  // 本地 scope 与桌面 renderer 共用 activeServices，不能把叠加装到集合上（会改变桌面读取面），
+  // 只在手机 attachment 这一层用 override 装饰；远端 scope 已在 createServerRemoteWorkspaceServiceCollection
+  // 装配时装饰过，这里不重复包。
+  if (clientMode !== "desktop-continuous" && attachmentScope.kind === "local") {
+    const projectService = services.getOptional(IProjectService);
+    const decoratedProjectService = projectService
+      ? webRemoteProjectTreeActivityBridge?.decorate(projectService)
+      : undefined;
+    if (decoratedProjectService) {
+      overrides.set(IProjectService.channelName, decoratedProjectService);
+    }
+  }
   // 手机 attachment 走显式 allowlist（fail-closed）；桌面 attachment 保持完整服务面。
   exposeWindowHostAttachmentServices({
     server,
@@ -2623,6 +2699,10 @@ function exposeServicesOnMessagePort(
     clientMode,
     overrides,
   });
+  // 有手机 attachment 期间才订阅投影行：没有手机连接时不订阅、不额外广播，
+  // 桌面侧栏行为与接线前完全一致（引用计数与订阅生命周期由桥内部维护）。
+  const projectTreeActivityRetention =
+    clientMode === "desktop-continuous" ? undefined : webRemoteProjectTreeActivityBridge?.retain();
   let disposed = false;
   let flowUpdateChain = Promise.resolve();
   const forwardFlowState = (state: "saturated" | "drained" | "closed") => {
@@ -2647,6 +2727,8 @@ function exposeServicesOnMessagePort(
     dispose() {
       if (disposed) return;
       disposed = true;
+      // 先释放手机项目树桥的引用计数，最后一条手机 attachment 断开后订阅随之停止。
+      projectTreeActivityRetention?.dispose();
       flowStateDisposable.dispose();
       controllerAttachment.dispose();
       void remoteMediaPreviewProxy?.dispose().catch((error: unknown) => {
@@ -3658,6 +3740,15 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
     return;
   }
 
+  // 回复语言是 Host 级内存值：InitLocal 给初值，后续由 Main 推送变化（不读 setting.json）。
+  if (msg.type === HostMessageTypes.InitLocal) {
+    replyLanguage = msg.replyLanguage ?? null;
+  }
+  if (msg.type === HostMessageTypes.ReplyLanguageChanged) {
+    replyLanguage = msg.replyLanguage;
+    return;
+  }
+
   if (!port) {
     return;
   }
@@ -3752,6 +3843,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               prepareLegacyAccountConnections,
               hostApiNetworkTransport,
               authorizeLocalMediaPreviewPath,
+              resolveReplyLanguage: () => replyLanguage,
               // launch.md「The user's choice」：本机用户选择变化后，推给本窗口所有在线的远程 Host。
               forwardDynamicWorkflowUserMode: (mode) => {
                 void pushDynamicWorkflowUserModeToRemoteHosts(
@@ -3786,6 +3878,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               quinBuiltinProviderConfigFilePath: msg.quinBuiltinProviderConfigFilePath,
               processLifecycleReporter: runtimeProcessLifecycleReporter,
               taskRuntimeReporter: runtimeTaskReporter,
+              // fs.watch 的建立放到独立线程：一次慢 open() 不能停住 Host 的全部 RPC。
+              fileWatchStarter: createFileWatchWorkerStarter({ logger }),
               quitBlockerReporter,
               feedback: {
                 getDeviceMid: () => msg.deviceMid,
@@ -3826,6 +3920,26 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             });
             activeServices = initializedServices;
             activeHostApiNetworkTransport = hostApiNetworkTransport;
+            // 手机远控：把 Host 服务以 loopback WS 暴露给 `@quin/server` 代理。失败不阻断启动，
+            // 由 main 把「relay 不可用」体现在配对状态里。
+            if (!mobileRelayHandle) {
+              void startMobileRelayServer({
+                services: initializedServices,
+                logger: (message) => logger.info(`[mobile-relay] ${message}`),
+              })
+                .then((handle) => {
+                  mobileRelayHandle = handle;
+                  logger.info(`[mobile-relay] ready port=${handle.port}`);
+                  parentPort?.postMessage({
+                    type: HostResponseTypes.MobileRelayReady,
+                    port: handle.port,
+                    token: handle.token,
+                  });
+                })
+                .catch((error: unknown) => {
+                  logger.warn("mobile relay server failed", error);
+                });
+            }
             return initializedServices;
           },
         });

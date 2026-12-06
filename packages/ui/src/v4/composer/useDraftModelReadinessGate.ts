@@ -15,6 +15,8 @@ type DraftModelReadinessStatus = "checking" | "ready" | "missing" | "check-faile
 
 interface DraftModelReadinessState {
   gateKey: string;
+  /** 该状态是在「草稿就绪门禁生效」时写入的还是未生效时写入的，见 effectiveState 的沿用条件。 */
+  enabled: boolean;
   status: DraftModelReadinessStatus;
   dismissed: boolean;
 }
@@ -65,6 +67,7 @@ export function useDraftModelReadinessGate(params: {
   const gateKey = `${workspaceKey}\u0000${displayProvider}`;
   const [state, setState] = useState<DraftModelReadinessState>(() => ({
     gateKey,
+    enabled,
     status: enabled ? "checking" : "ready",
     dismissed: false,
   }));
@@ -73,6 +76,7 @@ export function useDraftModelReadinessGate(params: {
     (status: DraftModelReadinessStatus, options: { revealMissing?: boolean } = {}) => {
       setState((current) => ({
         gateKey,
+        enabled,
         status,
         dismissed:
           status === "missing"
@@ -84,7 +88,7 @@ export function useDraftModelReadinessGate(params: {
             : false,
       }));
     },
-    [gateKey],
+    [enabled, gateKey],
   );
 
   useEffect(() => {
@@ -138,10 +142,14 @@ export function useDraftModelReadinessGate(params: {
     workspaceKey,
   ]);
 
+  // 沿用旧状态的必要条件：gateKey **与** enabled 都没变。
+  // 同一 workspace 从「已建会话」切回「草稿」时 gateKey 不变、enabled 由 false 变 true；
+  // 只看 gateKey 会把上一阶段 write 进去的 ready 当成草稿已就绪，于是 prewarm 首帧就建出
+  // 会话 #1，紧接着 status 转 checking 又只能把 #1 退役（同 workspace 草稿发送失败/会话冗余的根因）。
   const effectiveState: DraftModelReadinessState =
-    state.gateKey === gateKey
+    state.gateKey === gateKey && state.enabled === enabled
       ? state
-      : { gateKey, status: enabled ? "checking" : "ready", dismissed: false };
+      : { gateKey, enabled, status: enabled ? "checking" : "ready", dismissed: false };
 
   const markProviderNotReady = useCallback(() => {
     commitStatus("missing", { revealMissing: true });

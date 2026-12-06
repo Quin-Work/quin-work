@@ -240,6 +240,29 @@ function assertPackagedCuaHelper(context) {
     throw new Error(`Packaged Quin Work is missing bundled Computer Use Helper: ${appPath}`);
   }
 }
+
+/**
+ * 预装工具的 Windows 入口 shim 必须随包发布。
+ *
+ * 它不是可选能力：安装预装工具时要按入口名写出 `<entry>.exe` + `<entry>.shim`，
+ * 而没有等价替代（调用方直接 exec 入口，不能回退 .cmd）。缺失就说明这次构建少了
+ * prepare:preinstalled-entry-shim，必须在这里失败，而不是等用户装完工具才发现入口不可用。
+ */
+function assertPackagedPreinstalledEntryShim(context) {
+  if (context.electronPlatformName !== "win32") return;
+  const shimPath = resolve(
+    context.appOutDir,
+    "resources",
+    "preinstalled-entry-shim",
+    "quin-preinstalled-entry-shim.exe",
+  );
+  if (!existsSync(shimPath)) {
+    throw new Error(
+      `Packaged Quin Work is missing the preinstalled entry shim: ${shimPath} ` +
+        "(run `pnpm --filter @quin/desktop prepare:preinstalled-entry-shim`)",
+    );
+  }
+}
 const shouldEnableWindowsVsign =
   process.platform === "win32" && process.env.QUIN_ENABLE_WINDOWS_SIGN === "1";
 const commandStdoutMaxBuffer = 64 * 1024 * 1024;
@@ -707,6 +730,9 @@ export default {
     runTimedSync("afterPack:assertPackagedCuaSharp", () => assertPackagedCuaSharp(context));
     runTimedSync("afterPack:assertPackagedCuaKoffi", () => assertPackagedCuaKoffi(context));
     runTimedSync("afterPack:assertPackagedCuaHelper", () => assertPackagedCuaHelper(context));
+    runTimedSync("afterPack:assertPackagedPreinstalledEntryShim", () =>
+      assertPackagedPreinstalledEntryShim(context),
+    );
     if (actualWindowsTarget && shouldPackageComputerUseHelper) {
       await runTimedAsync("afterPack:finalizePackagedWindowsCuaHelper", () =>
         finalizePackagedWindowsCuaHelper({
@@ -756,6 +782,13 @@ export default {
             // 因此 mac/linux 构建与未装 C++ 工具链的开发机都不会因此失败。
             from: `bundled-tools/${targetPlatform.key}/runtime-host/quin-runtime-host.exe`,
             to: "tools/runtime-host/quin-runtime-host.exe",
+          },
+          {
+            // 预装工具的 Windows 入口 shim：每个入口（quin-python / quin-soffice 等）在安装时
+            // 由它复制成 `<entry>.exe` + `<entry>.shim`。缺它时 afterPack 直接失败，
+            // 因为 Windows 上没有等价的替代（不能回退 .cmd，调用方直接 exec 入口）。
+            from: `bundled-tools/${targetPlatform.key}/preinstalled-entry-shim/quin-preinstalled-entry-shim.exe`,
+            to: "preinstalled-entry-shim/quin-preinstalled-entry-shim.exe",
           },
         ]
       : []),

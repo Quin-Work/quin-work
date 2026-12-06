@@ -23,6 +23,20 @@ describe("server runtime layout", () => {
       .toBe(createDaemonServiceDescriptor({ platform: "linux", layout: physicalLayout }).name);
   });
 
+  it("derives shared and Server-owned credential files from the data root", async () => {
+    // 标准布局：<home>/.quin/server → 共享库在 <home>/.quin/v2，自有库在 server/credentials。
+    const home = await mkdtemp(join(tmpdir(), "quin-r2-credential-layout-"));
+    const layout = resolveServerLayout(join(home, ".quin", "server"));
+
+    expect(layout.sharedCredentialsFile).toBe(join(home, ".quin", "v2", "credentials.json"));
+    expect(layout.serverCredentialsFile).toBe(
+      join(home, ".quin", "server", "credentials", "credentials.json"),
+    );
+    // 非标准 root 不向父目录扩散：共享库跟随该 root。
+    const isolated = resolveServerLayout(join(home, "custom"));
+    expect(isolated.sharedCredentialsFile).toBe(join(home, "custom", ".quin", "v2", "credentials.json"));
+  });
+
   it("keeps release switching under server data root and writes atomically", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-r2-layout-"));
     const layout = resolveServerLayout(root);

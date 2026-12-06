@@ -14,10 +14,17 @@ import {
 import {
   INTERRUPT_MARKER_SOURCE,
   isRuntimeAttachmentEntry,
+  OUTPUT_TOKEN_CONTINUATION_SOURCE,
   type RuntimeMessageEntry,
   type RuntimeMessageMetadata,
 } from "../../agent/message-history.js";
 import type { AgentRuntimeInternal } from "../internal.js";
+
+/** 普通 user 文本的隐藏记录：正文是消息原文，不是 system-reminder 附件。 */
+const PLAIN_TEXT_REMINDER_SOURCES: ReadonlySet<string> = new Set([
+  INTERRUPT_MARKER_SOURCE,
+  OUTPUT_TOKEN_CONTINUATION_SOURCE,
+]);
 
 /** 普通收集和 compact 共用隐藏提醒落盘，正文与 runtime metadata 写入同一 text part。 */
 export async function persistRuntimeReminderMessage(
@@ -52,10 +59,11 @@ export function buildRuntimeReminderMessage(
   options: RuntimeReminderMessageOptions = {},
 ): MessageWithParts | undefined {
   if (!entry.metadata) return;
-  // 中断标记是普通 user 文本，不是 system-reminder 附件，正文取消息文本。
+  // 中断标记与 Continue 都是普通 user 文本，不是 system-reminder 附件，正文取消息文本。
   const content = isRuntimeAttachmentEntry(entry)
     ? entry.content
-    : entry.metadata.toolSearchAnnouncement || entry.metadata.source === INTERRUPT_MARKER_SOURCE
+    : entry.metadata.toolSearchAnnouncement ||
+        PLAIN_TEXT_REMINDER_SOURCES.has(entry.metadata.source)
       ? modelMessageContentToText(entry.message.content)
       : undefined;
   if (content === undefined) return;

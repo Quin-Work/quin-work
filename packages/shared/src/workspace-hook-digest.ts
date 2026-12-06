@@ -3,12 +3,16 @@ import { basename, relative, resolve } from "node:path";
 import {
   WORKSPACE_HOOK_DIGEST_SCHEMA_VERSION,
   WORKSPACE_HOOK_EVENT_NAMES,
+  identifyWorkspaceHookScriptPath,
   resolveWorkspaceHookConfiguredGates,
   resolveWorkspaceHookTimeoutMs,
+  workspaceHookReviewItemId,
   type WorkspaceHookConfigFileKind,
   type WorkspaceHookDefinition,
   type WorkspaceHookEventName,
   type WorkspaceHookRuntimeRoot,
+  type WorkspaceHookScriptEntry,
+  type WorkspaceHookScriptState,
   type WorkspaceHookSourceInput,
 } from "./workspace-hook-config.js";
 
@@ -28,6 +32,8 @@ export interface CanonicalWorkspaceHookEntryData {
   resolvedTimeoutMs: number;
   resolvedMaxOutputBytes: number;
   statusMessage?: string;
+  /** 能识别的直接入口脚本（D24）；识别不到时缺省。 */
+  scriptEntry?: WorkspaceHookScriptEntry;
   sourceRootEnabled: boolean;
   declarationEnabled: boolean;
   runtimeHooksEnabled: boolean;
@@ -63,6 +69,8 @@ export function resolveWorkspaceHookEntries(input: {
   workspacePath: string;
   sources: readonly WorkspaceHookSourceInput[];
   runtimeRoot: WorkspaceHookRuntimeRoot;
+  /** readWorkspaceHookScriptStates 的结果；缺省时可识别入口一律记为 unverifiable（fail closed）。 */
+  scriptStates?: ReadonlyMap<string, WorkspaceHookScriptState>;
 }): CanonicalWorkspaceHookEntryData[] {
   const entries: CanonicalWorkspaceHookEntryData[] = [];
 
@@ -83,8 +91,23 @@ export function resolveWorkspaceHookEntries(input: {
             hook,
             input.runtimeRoot.timeoutMs,
           );
+          const reviewItemId = workspaceHookReviewItemId(
+            sourceFileIndex,
+            event,
+            matcherIndex,
+            hookIndex,
+          );
+          const scriptPath = identifyWorkspaceHookScriptPath(hook);
+          // 同步构建（如 createConfig）不读文件：记为 unverifiable，宁可阻断也不退回不含脚本的旧 digest。
+          const scriptEntry =
+            scriptPath === undefined
+              ? undefined
+              : {
+                  path: scriptPath,
+                  state: input.scriptStates?.get(reviewItemId) ?? { kind: "unverifiable" as const },
+                };
           const common = {
-            reviewItemId: `workspace-hook-${sourceFileIndex}-${event}-${matcherIndex}-${hookIndex}`,
+            reviewItemId,
             event,
             matcherIndex,
             hookIndex,
@@ -95,6 +118,7 @@ export function resolveWorkspaceHookEntries(input: {
             resolvedTimeoutMs,
             resolvedMaxOutputBytes: input.runtimeRoot.maxOutputBytes,
             ...(hook.statusMessage ? { statusMessage: hook.statusMessage } : {}),
+            ...(scriptEntry ? { scriptEntry } : {}),
             ...gates,
             editable: source.editable,
             declarationDigestAlgorithm: "sha256" as const,
@@ -108,6 +132,7 @@ export function resolveWorkspaceHookEntries(input: {
               hook,
               defaultTimeoutMs: input.runtimeRoot.timeoutMs,
               resolvedMaxOutputBytes: input.runtimeRoot.maxOutputBytes,
+              ...(scriptEntry ? { scriptEntry } : {}),
             }),
           };
 
@@ -137,6 +162,7 @@ export function buildWorkspaceHookBundleSnapshot(input: {
   workspacePath: string;
   sources: readonly WorkspaceHookSourceInput[];
   runtimeRoot: WorkspaceHookRuntimeRoot;
+  scriptStates?: ReadonlyMap<string, WorkspaceHookScriptState>;
   discoveredAt?: string;
 }): WorkspaceHookBundleSnapshotData | undefined {
   const hooks = resolveWorkspaceHookEntries(input);
@@ -199,6 +225,7 @@ export function createWorkspaceHookDeclarationDigest(input: {
   hook: WorkspaceHookDefinition;
   defaultTimeoutMs: number;
   resolvedMaxOutputBytes: number;
+  scriptEntry?: WorkspaceHookScriptEntry;
 }): string {
   return sha256(
     canonicalDeclarationPayload({
@@ -208,7 +235,37 @@ export function createWorkspaceHookDeclarationDigest(input: {
   );
 }
 
-function canonicalDeclarationPayload(input: {
+/**
+ * 旧版（Quin v3.18.2）声明摘要口径：**不含**入口脚本（scriptEntry）。
+ *
+ * 只服务于信任记录迁移（见 workspace-hook-digest-migration.ts）：v4.0.0 把入口脚本内容
+ * 纳入摘要后，升级前写下的记录全部因算法变化而失配，用户要逐个重新授权。用本函数复算
+ * 旧口径，命中既有记录即证明「用户当初授权过同一份声明」，只是摘要算法不同。
+ *
+ * 与 createWorkspaceHookDeclarationDigest 的唯一差异是 payload 末尾不追加 scriptEntry；
+ * 其余规范化（路径/顺序/execution 三元组/解析后配额）逐字保持旧实现，不得再演进——
+ * 一旦改动，升级用户的既有记录就再也无法被识别。
+ */
+export function createLegacyWorkspaceHookDeclarationDigest(input: {
+  sourceRelativePath: string;
+  sourceDiscoveryOrder: number;
+  event: WorkspaceHookEventName;
+  matcher: string | null;
+  matcherIndex: number;
+  hookIndex: number;
+  hook: WorkspaceHookDefinition;
+  defaultTimeoutMs: number;
+  resolvedMaxOutputBytes: number;
+}): string {
+  return sha256(
+    canonicalLegacyDeclarationPayload({
+      ...input,
+      resolvedTimeoutMs: resolveWorkspaceHookTimeoutMs(input.hook, input.defaultTimeoutMs),
+    }),
+  );
+}
+
+function canonicalLegacyDeclarationPayload(input: {
   sourceRelativePath: string;
   sourceDiscoveryOrder: number;
   event: WorkspaceHookEventName;
@@ -247,9 +304,59 @@ function canonicalDeclarationPayload(input: {
   ];
 }
 
+function canonicalDeclarationPayload(input: {
+  sourceRelativePath: string;
+  sourceDiscoveryOrder: number;
+  event: WorkspaceHookEventName;
+  matcher: string | null;
+  matcherIndex: number;
+  hookIndex: number;
+  hook: WorkspaceHookDefinition;
+  resolvedTimeoutMs: number;
+  resolvedMaxOutputBytes: number;
+  scriptEntry?: WorkspaceHookScriptEntry;
+}): unknown[] {
+  const execution =
+    input.hook.type === "process"
+      ? ["process", input.hook.command, [...(input.hook.args ?? [])]]
+      : [
+          "command",
+          input.hook.command,
+          input.hook.async === true,
+          input.hook.shell === undefined
+            ? ["unset"]
+            : input.hook.shell === true
+              ? ["true"]
+              : ["string", input.hook.shell],
+        ];
+  return [
+    "workspace-hook-declaration",
+    WORKSPACE_HOOK_DIGEST_SCHEMA_VERSION,
+    input.sourceRelativePath,
+    input.sourceDiscoveryOrder,
+    input.event,
+    input.matcher,
+    input.matcherIndex,
+    input.hookIndex,
+    execution,
+    input.resolvedTimeoutMs,
+    input.resolvedMaxOutputBytes,
+    // 直接入口脚本内容进摘要（D24）：脚本变化即要求重新信任。识别不到入口时不追加，
+    // 摘要与引入该字段之前逐字节相同。missing / unverifiable 也进摘要，
+    // 保证它们不会与任何可授权的 file 状态得到同一 digest。
+    ...(input.scriptEntry
+      ? [["scriptEntry", input.scriptEntry.path, canonicalScriptState(input.scriptEntry.state)]]
+      : []),
+  ];
+}
+
 function normalizeRelativeSourcePath(workspacePath: string, sourcePath: string): string {
   const value = relative(resolve(workspacePath), resolve(sourcePath)).replaceAll("\\", "/");
   return value || basename(sourcePath);
+}
+
+function canonicalScriptState(state: WorkspaceHookScriptState): unknown[] {
+  return state.kind === "file" ? ["file", state.sha256] : [state.kind];
 }
 
 function canonicalOptional(value: boolean | number | undefined): unknown[] {

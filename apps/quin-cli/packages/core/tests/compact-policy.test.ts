@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS,
-  MAX_OUTPUT_TOKENS_FOR_SUMMARY,
   estimateMessageTokens,
   getAutoCompactOutputReserveTokens,
   getAutoCompactThreshold,
@@ -92,7 +91,23 @@ describe("auto compact policy", () => {
     expect(getEffectiveContextWindowSize(config)).toBe(107_000);
     // 阈值口径切换（Kimi 双条件）：floor(107_000 * 0.85) = 90_950，取代旧 effectiveWindow - buffer(94_000)。
     expect(getAutoCompactThreshold(config)).toBe(90_950);
-    expect(MAX_OUTPUT_TOKENS_FOR_SUMMARY).toBe(20_000);
+  });
+
+  it("按窗口比例抬高 reserve：大窗口拿到 8%，不超过 262.5K 仍是 21K", () => {
+    // 迁移自上游 v4.0.0：摘要上限曾固定 20K，1M 窗口会话的摘要常被 length 截断；
+    // 现在 reserve 按窗口 8% 抬高（上限仍是模型输出预算），摘要上限等于 reserve。
+    expect(
+      getAutoCompactOutputReserveTokens({ contextWindow: 262_500, maxOutputTokens: 64_000 }),
+    ).toBe(21_000); // floor(262_500 * 0.08) = 21_000，正好持平下限
+    expect(
+      getAutoCompactOutputReserveTokens({ contextWindow: 1_000_000, maxOutputTokens: 128_000 }),
+    ).toBe(80_000); // floor(1_000_000 * 0.08) = 80_000
+    // 模型输出预算更小时仍以预算为上限。
+    expect(
+      getAutoCompactOutputReserveTokens({ contextWindow: 1_000_000, maxOutputTokens: 32_000 }),
+    ).toBe(32_000);
+    // 未声明窗口时退回默认 200K → 8% = 16_000 < 21_000。
+    expect(getAutoCompactOutputReserveTokens({ maxOutputTokens: 64_000 })).toBe(21_000);
   });
 
   it("uses explicit output token reserve when it is below the compact cap", () => {

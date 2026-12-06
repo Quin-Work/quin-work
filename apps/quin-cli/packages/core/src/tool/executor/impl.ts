@@ -78,6 +78,8 @@ export class ToolExecutorImpl implements ToolExecutor {
       readFileState: options.readFileState ?? new Map(),
       nextReadFileStateSnapshotIndex: () => this.readFileStateSnapshotCount++,
       hasLoadedSkill: options.hasLoadedSkill,
+      describeUnavailableTool: options.describeUnavailableTool,
+      resolveUnregisteredTool: options.resolveUnregisteredTool,
       subagentBackgroundBashMaxMs: options.subagentBackgroundBashMaxMs,
       bashShellSelection: options.bashShellSelection,
       getBashShellSelection: options.getBashShellSelection,

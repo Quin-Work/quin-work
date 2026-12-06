@@ -77,6 +77,40 @@ describe("draft model readiness gate", () => {
     expect(result.current.error).toBeNull();
   });
 
+  // 同 workspace 从「已建会话」切回「草稿」时 gateKey 不变、只有 enabled 变化。
+  // 旧实现只看 gateKey，会把已建会话阶段写进去的 ready 当成草稿已就绪，prewarm 首帧就建出
+  // 会话 #1，紧接着又转 checking 把它退役（会话冗余 + 附件预传挂在待删会话上的根因）。
+  it("rechecks readiness when the same workspace reopens as a draft after a session", async () => {
+    let resolveView: ((value: ModelSelectionView) => void) | undefined;
+    const service = selectionService({
+      getView: () =>
+        new Promise<ModelSelectionView>((resolve) => {
+          resolveView = resolve;
+        }),
+    });
+    const { result, rerender } = renderHook(
+      ({ sessionId }: { sessionId: string | null }) =>
+        useDraftModelReadinessGate({
+          modelSelectionService: service,
+          sessionId,
+          workspacePath: "/workspace/app",
+        }),
+      { initialProps: { sessionId: "session-1" as string | null } },
+    );
+
+    // 已建会话阶段：门禁不生效，允许启动。
+    expect(result.current.agentStartupAllowed).toBe(true);
+
+    rerender({ sessionId: null });
+    // 切回草稿后必须重新确认，不能沿用上一阶段的 ready。
+    expect(result.current.agentStartupAllowed).toBe(false);
+
+    await act(async () => {
+      resolveView?.(selectionView(1, true));
+    });
+    await waitFor(() => expect(result.current.agentStartupAllowed).toBe(true));
+  });
+
   it("leaves the Host admission gate in charge when Selection View reading fails", async () => {
     const service = selectionService({
       getView: vi.fn(async () => {

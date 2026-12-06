@@ -268,6 +268,28 @@ export const resolveBuildAliases = ({
     rootDirectory,
     "../../packages/shared/src/request-security-edition/index.ts",
   ),
+  // 凭据安全子系统（D10）：services/bootstrap 的 dist 经本 subpath 引用；漏声明会被通用前缀
+  // 改写成 `src/index.ts/credential-security`，Desktop agent/SEA 打包直接失败。
+  "@quin/shared/credential-security": resolve(
+    rootDirectory,
+    "../../packages/shared/src/credential-security/module.ts",
+  ),
+  // workspace hook 摘要迁移：bootstrap dist 引用；同样是漏声明即打包失败的 subpath。
+  "@quin/shared/workspace-hook-digest-migration": resolve(
+    rootDirectory,
+    "../../packages/shared/src/workspace-hook-digest-migration.ts",
+  ),
+  // Worktree 信任身份（D23）：adapters dist 引用 managed-worktree 子路径；
+  // 漏声明会被通用前缀改写成 `src/index.ts/managed-worktree`，Desktop agent 打包直接失败。
+  "@quin/shared/managed-worktree": resolve(
+    rootDirectory,
+    "../../packages/shared/src/managed-worktree/index.ts",
+  ),
+  // 远程工作区 trust identity 归一（CR-01/CR-02）：adapters 与 bootstrap 的 dist 均引用。
+  "@quin/shared/remote-workspace-identity": resolve(
+    rootDirectory,
+    "../../packages/shared/src/remote-workspace-identity.ts",
+  ),
   "@quin/shared": resolve(rootDirectory, "../../packages/shared/src/index.ts"),
   "@quin/core": resolve(cliDirectory, "../core/dist/index.js"),
 });

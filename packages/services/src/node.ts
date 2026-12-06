@@ -107,6 +107,7 @@ export {
   getQuinDataRootDir,
   getConversationWorkspaceDir,
   getAppConfigDir,
+  getCredentialsFilePath,
   ensurePrivateQuinDataDirectories,
   getExportLogStageDir,
   getExportLogDir,
@@ -195,6 +196,10 @@ export type {
 } from "./cua-permission-broker/index.js";
 export { createBotsService } from "./bots/botsService.js";
 export { createFileWatcherService } from "./fileWatcher/fileWatcherService.js";
+export type {
+  FileWatchHandle,
+  FileWatchStarter,
+} from "./fileWatcher/fileWatcherService.js";
 export { createOAuthService } from "./oauth/oauthService.js";
 export { createOAuthProviderLogoutHandler } from "./oauth/oauthProviderLogout.js";
 export { OAuthCredentialRepo } from "./oauth/repo/oauthCredentialRepo.js";
@@ -532,7 +537,7 @@ import type { AppSettings } from "@quin/shared";
 import { createBotsService } from "./bots/botsService.js";
 import { createBotRemoteWorkspaceService } from "./bots/botRemoteWorkspaceBridge.js";
 import type { SessionMessageSendRequested } from "#src/session/sessionMailbox.js";
-import { createFileWatcherService } from "./fileWatcher/fileWatcherService.js";
+import { createFileWatcherService, type FileWatchStarter } from "./fileWatcher/fileWatcherService.js";
 import { createOAuthService } from "./oauth/oauthService.js";
 import {
   isOAuthBusinessRequest,
@@ -1389,6 +1394,11 @@ export function createLocalServices(options: {
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
   authorizeLocalMediaPreviewPath?: (path: string) => Promise<string>;
   /**
+   * Agent 回复语言（同步、只读内存，null 为未设置），应答 CLI 的 session/readReplyLanguage。
+   * 只有 Desktop Host 注入（值由 Main 持有并推送）；未注入的 Host（远端、Web）回答 null。
+   */
+  resolveReplyLanguage?: () => string | null;
+  /**
    * 动态工作流用户选择的读写点（launch.md「The user's choice」）：拥有设置权威的本地 Host 注入
    * `resolveDynamicWorkflowUserMode`；`forwardDynamicWorkflowUserMode` 用于把用户选择转发给远程 Host。
    */
@@ -1412,6 +1422,11 @@ export function createLocalServices(options: {
   >;
   processLifecycleReporter?: RuntimeProcessLifecycleReporter;
   taskRuntimeReporter?: RuntimeTaskReporter;
+  /**
+   * 桌面 Host 注入：把文件监听的建立（fs.watch 的同步 open）移出 Host 主线程。
+   * 不注入时仍在当前线程同步建立，独立 CLI / Server 行为不变。
+   */
+  fileWatchStarter?: FileWatchStarter;
   /** 阻止退出的事项变化；桌面 Host 转发给 main 汇总确认。 */
   quitBlockerReporter?: {
     onQuitBlockersChanged(blockers: import("@quin/shared").HostQuitBlocker[]): void;
@@ -1564,11 +1579,11 @@ export function createLocalServices(options: {
   const provisioningOAuthKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
   // 修复原因：Host 曾靠环境变量拿到主密钥，等于把密钥扩散到每个子进程的 environ 里。
   // 现在由 Desktop Main 独占密钥，Host 只经凭据桥请求单次加解密；独立 Server / CLI 不传，
-  // 仍然沿用"本进程自持密钥"的旧行为（含 enc:v1 旧密文与可推导回退）。
-  const credentialCipherProvider =
-    options.credentialCipherProvider ?? createCredentialCipherProvider();
+  // 走 credentialService 的默认实现（系统凭据加密器：钥匙串优先，兼容 enc:v1 旧密文）。
   const credentialService = createCredentialService({
-    cipherProvider: credentialCipherProvider,
+    ...(options.credentialCipherProvider
+      ? { cipherProvider: options.credentialCipherProvider }
+      : {}),
     onDidMutate: ({ key }) => {
       if (key === "oauth:active_provider" || /^oauth:[^:]+:user_info$/.test(key))
         invalidatePluginUiAccounts?.();
@@ -1792,7 +1807,9 @@ export function createLocalServices(options: {
   });
   const providerProvisioningSource = createProviderProvisioningSource({
     // 与凭据服务同一份实现：否则源端读旧密文、目标端换密钥时会出现"能登录但同步不出来"。
-    cipherProvider: credentialCipherProvider,
+    ...(options.credentialCipherProvider
+      ? { cipherProvider: options.credentialCipherProvider }
+      : {}),
     personalRepository: providerConfigRuntime.personalRepository,
     settingService,
     credentialFilePath: resolveCredentialFilePath(resolveAppConfigDir()),
@@ -2453,6 +2470,9 @@ export function createLocalServices(options: {
     accountRequestAuthService,
     ...(modelSelectionReadinessSource ? { modelSelectionReadinessSource } : {}),
     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
+    ...(options?.resolveReplyLanguage
+      ? { resolveReplyLanguage: options.resolveReplyLanguage }
+      : {}),
     // App 控制服务在下方创建（它依赖本 Agent 服务），因此只注入惰性读取入口。
     resolveAppControlService: () => appControlService,
     appControlSourceServerId: options?.projectStorageHostId ?? "local",
@@ -2683,6 +2703,8 @@ export function createLocalServices(options: {
               nativeSearchEnhancementsEnabled: settings.nativeSearchEnhancementsEnabled !== false,
               // auto 由 core 解析为 local；默认 off 保持完整工具目录。
               toolSearchMode: settings.toolSearchMode ?? "off",
+              totalTokensReminderEnabled: settings.totalTokensReminderEnabled === true,
+              agentAlwaysBackgroundEnabled: settings.agentAlwaysBackgroundEnabled !== false,
               memoryEnabled: settings.memoryEnabled === true,
               modelContextBudgetStrategy,
               // user-execution 只消费 Shell；共享默认策略是统一 result schema 的兼容占位，
@@ -2706,6 +2728,16 @@ export function createLocalServices(options: {
   const quinTaskIndexSyncer = createQuinTaskIndexSyncer({
     agentService: quinAgentService,
     taskIndexRepo,
+    // v4 命令只返回准入回执，退出保护必须消费权威会话状态而不是 RPC 在途数。
+    reportActiveSessionCount: options?.taskRuntimeReporter?.onActiveSessionCountChanged
+      ? (runningTaskCount) =>
+          options.taskRuntimeReporter?.onActiveSessionCountChanged?.({ runningTaskCount })
+      : undefined,
+    // 新任务写入 tasks-index 后广播 `state:projects`：项目侧栏（桌面与手机）挂在
+    // broadcast 上重读，缺这一跳时会出现「任务已入库、左侧列表不显示」。
+    afterChange: () => {
+      void publishProjectChange();
+    },
   });
   // The plugin can be toggled at runtime. Do not let a previously created resolver continue
   // health-checking/restarting Helper after disable, and create it lazily after enable.
@@ -3115,7 +3147,10 @@ export function createLocalServices(options: {
         runStartupBackgroundTasks: !isDesktopAttachedRemote,
       }),
     )
-    .register(IFileWatcherService, createFileWatcherService())
+    .register(
+      IFileWatcherService,
+      createFileWatcherService({ watchStarter: options.fileWatchStarter }),
+    )
     .register(IOAuthService, oauthService)
     .register(
       IUsageStatsService,

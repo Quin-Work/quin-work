@@ -63,6 +63,9 @@ export const appSettingsOccupationEnum = appSettingsOccupationSchema;
 const nonEmptyStringSchema = z.string().trim().min(1);
 
 export const localeSchema = z.enum(["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR"]);
+/** Agent 回复语言：用户自由输入的语言名，见 docs/i18n/agent-reply-language.md。 */
+export const REPLY_LANGUAGE_MAX_LENGTH = 256;
+export const replyLanguageSchema = z.string().trim().min(1).max(REPLY_LANGUAGE_MAX_LENGTH);
 export const localePreferenceSchema = z.enum([
   "system",
   "zh-CN",
@@ -631,6 +634,8 @@ const appSettingsObjectSchema = z.object({
   httpProxy: nonEmptyStringSchema.optional(),
   httpProxyNoProxy: nonEmptyStringSchema.optional(),
   httpProxyCaCertPath: nonEmptyStringSchema.optional(),
+  preinstalledToolsAutoInstall: z.boolean().optional(),
+  preinstalledToolsAgentDisabled: z.array(z.string().min(1)).optional(),
   // FR-3.5：离线模式默认关闭；打开后只允许本机与白名单出网。
   offlineMode: z.boolean().default(false),
   networkAllowlist: nonEmptyStringSchema.optional(),
@@ -721,11 +726,15 @@ const appSettingsObjectSchema = z.object({
   providerFamilyDomainMigrated: z.boolean().default(false),
   nativeSearchEnhancementsEnabled: z.boolean().default(true),
   toolSearchMode: appToolSearchModeSchema.default("off"),
+  totalTokensReminderEnabled: z.boolean().default(false),
+  agentAlwaysBackgroundEnabled: z.boolean().default(true),
   onboardingOccupation: appSettingsOccupationSchema.nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   // FR-18.M7：与 CLI 统一为默认开启（CLI 侧 `features.memory ?? true`）。
   // 用户仍可在设置里关掉；引导页会先问一次并解释成本。
   memoryEnabled: z.boolean().default(true),
+  // 手改出的非法值（空串、超长）按未设置处理，不能让这一项把整份设置读坏。
+  replyLanguage: replyLanguageSchema.optional().catch(undefined),
   /**
    * 记忆生命周期巡检的间隔（小时）。`0` = 关闭。
    *
@@ -798,6 +807,8 @@ export const appSettingsPatchSchema = z.object({
   httpProxy: nonEmptyStringSchema.optional(),
   httpProxyNoProxy: nonEmptyStringSchema.optional(),
   httpProxyCaCertPath: nonEmptyStringSchema.optional(),
+  preinstalledToolsAutoInstall: z.boolean().optional(),
+  preinstalledToolsAgentDisabled: z.array(z.string().min(1)).optional(),
   offlineMode: z.boolean().optional(),
   networkAllowlist: nonEmptyStringSchema.optional(),
   /** 称呼与身份（N7）：用户本人级别，同步进 agent 配置的 `persona`。 */
@@ -863,6 +874,9 @@ export const appSettingsPatchSchema = z.object({
   providerFamilyDomainMigrated: z.boolean().optional(),
   nativeSearchEnhancementsEnabled: z.boolean().optional(),
   toolSearchMode: appToolSearchModeSchema.optional(),
+  totalTokensReminderEnabled: z.boolean().optional(),
+  agentAlwaysBackgroundEnabled: z.boolean().optional(),
+  replyLanguage: replyLanguageSchema.optional(),
   onboardingOccupation: z
     .enum([
       "office",

@@ -24,8 +24,11 @@ import type {
   PluginSandboxRegisterRequestPayload,
   PluginSandboxRegisterResultPayload,
 } from "@quin/shared/mcp-apps";
-import { executeCredentialCipherRequest } from "@quin/shared/credential-security";
-import { createCredentialCipherProvider } from "@quin/services/node";
+import {
+  createSystemCredentialCipher,
+  executeCredentialCipherRequest,
+} from "@quin/shared/credential-security";
+import { getCredentialsFilePath } from "@quin/services/node";
 import type { UtilityProcess as ElectronUtilityProcess, MessagePortMain } from "electron";
 import {
   app,
@@ -48,6 +51,7 @@ import { buildHostE2ECoverageEnv } from "./e2eCoverage.js";
 import { createFeedbackLogArchiveFromExportLogs } from "./exportLogs.js";
 import { createHostLogRelay } from "./hostLogRelay.js";
 import { resolveHostResourceUsageResult } from "./resourceManagerHostSampling.js";
+import { forwardMobileRelayToServer } from "./desktopMobilePairing.js";
 import {
   registerHostAgentProcess,
   registerHostProcess,
@@ -80,6 +84,8 @@ export interface HostInitMessage {
     workspaceIdentity?: string;
   }>;
   agentSpawnFallbackCwd?: string;
+  /** Main 持有的 Agent 回复语言（null 为未设置）；后续变化由 reply-language-changed 推送。 */
+  replyLanguage?: string | null;
   /** Main 解析后的 Quin Built-in Provider Config 路径；Host/Services 不感知 Electron 安装布局。 */
   quinBuiltinProviderConfigFilePath: string;
   /** Main 提前异步采集并过滤的本机 runtime 环境；只允许传给 InitLocal。 */
@@ -257,11 +263,11 @@ export function spawnHostProcess(
   options?: SpawnHostProcessOptions,
 ): ElectronUtilityProcess {
   const hostId = randomUUID();
-  // 懒建：密钥来自本进程环境里的 safeStorage 密钥，必须在 `publishDesktopCredentialSecret`
-  // 生效**之后**才读取。首次请求通常发生在登录/API Key 写入时，早于此没有凭据要读写。
-  let credentialCipherInstance: ReturnType<typeof createCredentialCipherProvider> | undefined;
-  const credentialCipher = () =>
-    (credentialCipherInstance ??= createCredentialCipherProvider());
+  // 系统库只由 Main 访问；路径在 fork 时绑定，Host 不能指定其他凭据目录。
+  // 与 Host 凭据服务共用同一路径解析入口，保证 Main 绑定的 cipher 与 Host 读写的文件一致。
+  const credentialCipher = createSystemCredentialCipher({
+    filePath: getCredentialsFilePath(),
+  });
   const glmBinaryPath = resolveBundledGlmBinaryPath();
   const execArgv = [
     ...(RUNTIME_QUIN_DEBUG ? [`--inspect-brk=${RUNTIME_QUIN_DEBUG}`] : []),
@@ -349,11 +355,20 @@ export function spawnHostProcess(
       return;
     }
 
+    if (result.data.type === HostResponseTypes.MobileRelayReady) {
+      // 手机远控：Host 的 RPC relay 就绪后交给配对服务代理，手机才与桌面共用同一份会话。
+      dependencies.logger.info(
+        `[mobile-pairing] 收到 Host relay 就绪消息 port=${result.data.port}`,
+      );
+      void forwardMobileRelayToServer({ port: result.data.port, token: result.data.token });
+      return;
+    }
+
     if (result.data.type === HostResponseTypes.CredentialCipherRequest) {
       const { type: _type, ...request } = result.data;
       // 修复原因：Host 曾经靠环境变量拿到主密钥，密钥因此散落在每个子进程的 environ 里。
       // 现在由本进程独占密钥，Host 只请求单次加解密；任何输入/结果都不得进入日志。
-      void executeCredentialCipherRequest(credentialCipher(), request)
+      void executeCredentialCipherRequest(credentialCipher, request)
         .then((reply) => {
           if (!exitedHostProcesses.has(child)) {
             child.postMessage({ type: HostMessageTypes.CredentialCipherResult, ...reply });

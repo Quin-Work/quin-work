@@ -499,6 +499,44 @@ function resolveBundledLarkCliBinaryPath(): string | undefined {
   return resolveBundledRuntimeToolBinaryPath("lark-cli", "lark-cli");
 }
 
+/**
+ * 预装工具的 Windows 入口 shim；其他平台没有入口 shim（用 sh 脚本）。
+ *
+ * 入口必须是独立 exe：Python、pdf2image、Node `execFile` 都直接 exec 它，不经 shell。
+ * 打包态从 `resources/preinstalled-entry-shim/` 取；开发与 E2E 态按 `bundled-tools` 的
+ * 多根目录候选查找，与其它随包二进制同一套口径。
+ */
+export function resolvePreinstalledEntryShimPath(): string | undefined {
+  if (process.platform !== "win32") return undefined;
+  const shimName = "quin-preinstalled-entry-shim.exe";
+  const platformKey = resolvePlatformKeyForPackagedApp();
+  const candidates = [
+    isElectronAppPackaged()
+      ? join(process.resourcesPath, "preinstalled-entry-shim", shimName)
+      : null,
+    // E2E 的运行目录携带独立副本，必须先于 cwd 共享缓存，避免后续构建改写读取源。
+    join(
+      import.meta.dirname,
+      "../../bundled-tools",
+      platformKey,
+      "preinstalled-entry-shim",
+      shimName,
+    ),
+    join(process.cwd(), "bundled-tools", platformKey, "preinstalled-entry-shim", shimName),
+    join(
+      process.cwd(),
+      "packages",
+      "desktop",
+      "bundled-tools",
+      platformKey,
+      "preinstalled-entry-shim",
+      shimName,
+    ),
+  ].filter((candidate): candidate is string => Boolean(candidate));
+
+  return candidates.find((candidate) => existsSync(candidate));
+}
+
 export function resolveBundledGlmBinaryPath(): string | undefined {
   return resolveBundledQuinAgentBinaryPath();
 }

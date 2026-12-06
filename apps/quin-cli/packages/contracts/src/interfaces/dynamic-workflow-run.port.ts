@@ -736,6 +736,12 @@ export interface DynamicWorkflowRunPort {
    */
   listRunsForSession?(limit?: number): Promise<DynamicWorkflowRunSessionSummary[]>;
   /**
+   * 完整 Activity 索引（run 状态 + 事件水位 + 已归属本会话的 child 会话 id）。
+   * 冷恢复种子用它把有界回放外的历史 run 计入完成数；读取失败由调用方按 `null` 处理。
+   * 可选成员的理由同 {@link listRunsForSession}。
+   */
+  getActivityHistory?(): Promise<DynamicWorkflowActivityHistory>;
+  /**
    * 冷回放：把**本服务父会话**名下、本进程
    * 没跑过的 run 从 journal 回放成进度事件载荷——与 live 时 `onRunEvent` 交出的是**同一种**
    * 载荷、同一条铸造链，冷物化把它们当内存事件喂给同一个 reducer，`workflowRuns` 投影因此
@@ -1144,4 +1150,10 @@ export interface DynamicWorkflowRunSessionSummary {
    * 重新推导，两处谓词总有一天不一致——按钮亮着但命令被拒。
    */
   resumable: boolean;
+}
+
+/** 冷恢复完整 Activity 索引；只含身份、状态与事件水位，不携带脚本或结果。 */
+export interface DynamicWorkflowActivityHistory {
+  runs: Array<{ runId: string; status: string; sequence: number }>;
+  childSessionIds: string[];
 }

@@ -403,6 +403,13 @@ export const TID_SETTINGS_SEARCH_INPUT = "settings-search-input";
 export const TID_SETTINGS_SECTION_NAV = "settings-section-nav";
 /** 常规设置中的增强 Find/Grep 开关 */
 export const TID_SETTINGS_NATIVE_SEARCH_SWITCH = "settings-native-search-switch";
+/** 常规设置中的「子智能体总在后台运行」开关 */
+export const TID_SETTINGS_AGENT_ALWAYS_BACKGROUND_SWITCH =
+  "settings-agent-always-background-switch";
+/** 常规设置中的 token 预算提醒开关 */
+export const TID_SETTINGS_TOTAL_TOKENS_REMINDER_SWITCH = "settings-total-tokens-reminder-switch";
+/** 常规设置中的 Agent 回复语言输入框 */
+export const TID_SETTINGS_REPLY_LANGUAGE_INPUT = "settings-reply-language-input";
 /** 常规设置中的工具搜索模式下拉 */
 export const TID_SETTINGS_TOOL_SEARCH_SELECT = "settings-tool-search-select";
 /** 常规设置中的数据存储路径只读输入框 */

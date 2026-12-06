@@ -23,8 +23,8 @@
 export type UserPersonaTone = "concise" | "formal" | "neutral" | "playful" | "warm";
 export type UserPersonaAutonomy = "act-first" | "ask-first" | "balanced";
 
-/** FR-19.1：助手名可配置，**默认「Quin」**。 */
-export const DEFAULT_ASSISTANT_NAME = "Quin";
+/** FR-19.1：助手名可配置，**默认「Quin Work」**（与产品名一致，避免模型自称「Quin」）。 */
+export const DEFAULT_ASSISTANT_NAME = "Quin Work";
 
 export const USER_PERSONA_TONES: readonly UserPersonaTone[] = [
   "neutral",

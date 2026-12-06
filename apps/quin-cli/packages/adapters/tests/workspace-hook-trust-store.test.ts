@@ -205,4 +205,37 @@ describe("FileWorkspaceHookTrustStore", () => {
       records: [{ hookDeclarationDigest: DIGEST_A }],
     });
   });
+
+  // 摘要算法升级迁移（D24）：旧摘要 → 新摘要必须在同一次加锁写入内替换，
+  // 不能残留旧记录，也不能把「已删除、未写入」的中间态暴露给并发读者。
+  it("remapDeclarationDigests 原子替换旧摘要记录，且对已迁移状态幂等", async () => {
+    const base = await root();
+    const path = join(base, "security", "workspace-hook-trust-v1.json");
+    const store = createFileWorkspaceHookTrustStore({ filePath: path });
+    await store.grant([record("workspace:a", DIGEST_A), record("workspace:b", DIGEST_B)]);
+
+    const migrated = await store.remapDeclarationDigests({
+      workspaceIdentity: "workspace:a",
+      remaps: [{ from: DIGEST_A, to: record("workspace:a", DIGEST_B) }],
+    });
+    expect(migrated.records).toHaveLength(2);
+    expect(migrated.records.find((item) => item.workspaceIdentity === "workspace:a")).toMatchObject({
+      hookDeclarationDigest: DIGEST_B,
+      // 授权时间随记录一起搬走，不被迁移重置。
+      grantedAt: "2026-08-06T00:00:00.000Z",
+    });
+
+    // 旧摘要已不存在 → 跳过；已存在的新摘要记录不被更晚构造的记录覆盖。
+    const noop = await store.remapDeclarationDigests({
+      workspaceIdentity: "workspace:a",
+      remaps: [
+        { from: DIGEST_A, to: record("workspace:a", DIGEST_B, "2030-01-01T00:00:00.000Z") },
+      ],
+    });
+    expect(noop.records).toHaveLength(2);
+    expect(noop.records.find((item) => item.workspaceIdentity === "workspace:a")).toMatchObject({
+      hookDeclarationDigest: DIGEST_B,
+      grantedAt: "2026-08-06T00:00:00.000Z",
+    });
+  });
 });

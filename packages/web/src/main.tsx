@@ -84,10 +84,24 @@ import type {
 import {
   matchesWebRemoteControlRoutePath,
   parseWebRemoteControlExternalQrParams,
+  parseWebRemoteControlV2QrParams,
   resolveWebRemoteControlFailureReasonFromCloseCode,
   resolveWebRemoteControlInitialWorkspaceSelection,
   resolveWebRemoteControlWorkspaceKey,
 } from "@quin/shared";
+import {
+  WebRemoteControlEntry,
+  WebRemoteControlTerminalTransport as WebRemoteControlV2TerminalTransport,
+  createWebRemoteControlDeviceClient,
+  createWebRemoteControlV2TokenClient,
+  type WebRemoteControlAuthPort,
+  type WebRemoteControlDeviceListView,
+  type WebRemoteControlEntryConnection,
+} from "./web-remote-control/index.js";
+import {
+  WebRemoteControlDeviceListPage as WebRemoteControlV2DeviceListPage,
+  WebRemoteControlFailureScreen as WebRemoteControlV2FailureScreen,
+} from "./web-remote-control/views.js";
 import { createBrowserWebRemoteControlRelayAuthProvider } from "./webRemoteControlRelayAuthProvider.js";
 import {
   WebRemoteControlTerminalTransport,
@@ -286,6 +300,237 @@ function renderWebRemoteControlFailure(failure: WebRemoteControlFailure): void {
       }}
     />,
   );
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * 手机远控入口的双路径分流（第 3 批）
+ *
+ * 判据见 `shouldUseWebRemoteControlV2Entry`：只有浏览器持有可交给 relay 的 bearer 凭据时，
+ * `/remote` 才交给上游 v4 的 `WebRemoteControlEntry`（设备准入：列设备 / 切账号 / 按 SID 建连）；
+ * 其余情况（含 Quin 当前的所有情况）逐字节走既有的 v3.15.1 启动器与 `?remoteControlToken=` 直连。
+ *
+ * 回退语义是**单向**的：
+ *   - 旧链接不受影响 —— 只要带 `hash`+`t`（v3.15.1 口令对）或 `token`/`remoteControlToken`
+ *     就永远不进 V2 入口，旧路径一行逻辑不变；
+ *   - V2 入口自身失败只渲染 failure 视图（可再「选择其他设备」），不会偷偷回落到旧启动器 ——
+ *     两条路径的 relay 鉴权形态不同（token vs passHash），静默回落只会把失败原因藏起来。
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * V2 准入判据（Quin 口径，已与上游分叉）。
+ *
+ * 上游在这里无条件交给 `WebRemoteControlEntry`：先要求登录，再列设备。Quin 的 Web 会话是
+ * 自托管实例签发的 HttpOnly cookie，没有可交给 relay 的 bearer 凭据；照搬只会在手机端
+ * 渲染一堵「请在电脑端登录」的墙，而**手机端按产品口径不需要登录、扫码即可对话**。
+ * 因此：没有 bearer 凭据时一律回到口令启动器；将来 self-hosted relay 能签发凭据时，
+ * 这里会自动恢复 V2 设备准入，不用再改分流。
+ */
+function shouldUseWebRemoteControlV2Entry(params: URLSearchParams): boolean {
+  if (params.has("token") || params.has("remoteControlToken")) return false;
+  if (!webAuthService.getQuinJwtToken()) return false;
+  return parseWebRemoteControlV2QrParams(params) !== null;
+}
+
+/** 远控链接可能携带的连接参数；一个都没有时说明用户是直接打开了 `/remote`。 */
+const WEB_REMOTE_CONTROL_CONNECTION_PARAMS = [
+  "sid",
+  "hash",
+  "t",
+  "token",
+  "remoteControlToken",
+  "mid",
+  "name",
+  "app_version",
+] as const;
+
+function hasWebRemoteControlConnectionParams(params: URLSearchParams): boolean {
+  return WEB_REMOTE_CONTROL_CONNECTION_PARAMS.some((key) => params.has(key));
+}
+
+/**
+ * 入口需要的只读会话端口。
+ *
+ * Quin 的 Web 会话是自托管实例签发的 HttpOnly cookie，`getQuinJwtToken()` 恒为 null。
+ * 由于分流层在无凭据时不会把 `/remote` 交给 V2 入口，这个端口当前只用于「将来 relay 能签发
+ * 凭据后自动恢复 V2」；手机端按产品口径不需要登录，扫码即对话，不渲染登录墙。
+ * 不调 `webAuthService.login/logout`：登录事实归自托管实例，本入口只读。
+ */
+const webRemoteControlEntryAuthPort: WebRemoteControlAuthPort = {
+  getJwtToken: () => webAuthService.getQuinJwtToken(),
+  getSessionRevision: () => null,
+  getActiveAccount: () => null,
+  subscribeSessionChange: () => () => {},
+};
+
+// 访问 localStorage 本身在隐私模式下会抛错，统一包在方法里交给入口内部的 try 兜底。
+const webRemoteControlEntryStorage: Pick<Storage, "getItem" | "setItem"> = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+};
+
+/** V2 设备准入入口（上游 `remoteEntry` 的单例位置）。只在 `start()` 里真正发请求。 */
+const webRemoteControlEntry = new WebRemoteControlEntry({
+  auth: webRemoteControlEntryAuthPort,
+  getHref: () => window.location.href,
+  replaceHref: (href) => window.history.replaceState(window.history.state, "", href),
+  storage: webRemoteControlEntryStorage,
+  locale: resolveWebRemoteControlScreenLocale(navigator.language),
+  devices: createWebRemoteControlDeviceClient(window.location.origin),
+  subscribeVisible: (listener) => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") listener();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  },
+  onRequireLogin: () => {
+    renderWebRemoteControlV2LoginRequired();
+  },
+  token: createWebRemoteControlV2TokenClient(window.location.origin),
+  // 准入通过后仍交给既有外置 relay 启动器：会话内部 UI（Root / 手机 shell / 首页）完全复用，
+  // 只有传输层换成 V2（token 建连），配对/失败事实回传给入口做旧 SID → 新 SID 接续。
+  connect: (connection) => {
+    void bootstrapExternalRelayWebRemoteControl(undefined, connection).catch(() => {
+      // 入口主动换目标时 signal 已 abort：这轮启动器的异常不是用户可见的失败，不能再渲染一页。
+      if (connection.signal.aborted) return;
+      renderWebRemoteControlV2Failure(
+        toWebRemoteControlFailure("unexpected-error", "Web remote control entry failed."),
+      );
+    });
+  },
+  onView: (view) => {
+    if (view.kind === "devices") renderWebRemoteControlV2DeviceList(view);
+    else if (view.kind === "failure") renderWebRemoteControlV2Failure(view.failure);
+    else if (view.kind === "login") renderWebRemoteControlV2LoginRequired();
+    // `callback` 是上游 OAuth 回调落点；Quin 不迁登录，入口不会发出它，无需处理。
+  },
+});
+
+/** 上游 v4 的设备列表页（第 2 批迁入）：刷新 / 选设备 / 切换账号都回给入口。 */
+function renderWebRemoteControlV2DeviceList(view: WebRemoteControlDeviceListView): void {
+  document.title = "Quin - Web Remote Control";
+  root.render(
+    <AppErrorBoundary>
+      <WebRemoteControlV2DeviceListPage
+        view={view}
+        locale={resolveWebRemoteControlScreenLocale(navigator.language)}
+        onSelect={(sid) => webRemoteControlEntry.selectDevice(sid)}
+        onRefresh={() => {
+          void webRemoteControlEntry.refreshDevices();
+        }}
+        onSwitchAccount={() => {
+          webRemoteControlEntry.switchAccount();
+        }}
+      />
+    </AppErrorBoundary>,
+  );
+}
+
+/** 上游 v4 的失败页（第 2 批迁入）。「切换账号」在 Quin 只上报需要登录，不登出。 */
+function renderWebRemoteControlV2Failure(failure: WebRemoteControlFailure): void {
+  const zh = isZhLocale();
+  document.title = "Quin - Web Remote Control";
+  root.render(
+    <AppErrorBoundary>
+      <WebRemoteControlV2FailureScreen
+        failure={failure}
+        locale={resolveWebRemoteControlScreenLocale(navigator.language)}
+        primaryActionLabel={
+          failure.reason === "device-not-owned" ? (zh ? "切换账号" : "Switch account") : undefined
+        }
+        secondaryAction={
+          isWebRemoteControlRoute()
+            ? {
+                label: zh ? "选择其他设备" : "Choose another device",
+                onClick: () => {
+                  void webRemoteControlEntry.chooseOtherDevice();
+                },
+              }
+            : undefined
+        }
+        onReload={() => {
+          if (failure.reason === "device-not-owned") webRemoteControlEntry.switchAccount();
+          else window.location.reload();
+        }}
+      />
+    </AppErrorBoundary>,
+  );
+}
+
+/**
+ * V2 入口要求登录时的最小提示页。
+ *
+ * 不复用 `SessionLoginPage`：那是自托管实例的 Web 会话登录，与 relay 设备准入不是一套账号，
+ * 在扫码远控页里弹实例登录只会让用户以为能用错凭据继续。这里只说明下一步。
+ */
+function WebRemoteControlV2LoginRequiredScreen() {
+  const zh = isZhLocale();
+  return (
+    <div className="flex h-dvh min-h-dvh w-screen flex-col items-center justify-center gap-2 bg-background px-6 text-foreground">
+      <p className="text-ui-lg font-medium">
+        {zh ? "需要在电脑端登录" : "Sign in on the desktop"}
+      </p>
+      <p className="max-w-sm text-center text-ui-sm/relaxed text-foreground-subtle">
+        {zh
+          ? "当前浏览器还没有可用的远控凭据。请在电脑端 Quin Work 登录后，重新扫码连接。"
+          : "This browser has no remote-control credential yet. Sign in to Quin Work on the desktop, then scan the code again."}
+      </p>
+      <button
+        type="button"
+        className="mt-3 rounded-lg bg-brand px-4 py-2.5 text-ui-sm font-medium text-foreground-inverse hover:bg-brand/80"
+        onClick={() => {
+          window.location.reload();
+        }}
+      >
+        {zh ? "重新加载" : "Reload"}
+      </button>
+    </div>
+  );
+}
+
+function renderWebRemoteControlV2LoginRequired(): void {
+  document.title = "Quin - Web Remote Control";
+  root.render(
+    <AppErrorBoundary>
+      <WebRemoteControlV2LoginRequiredScreen />
+    </AppErrorBoundary>,
+  );
+}
+
+/**
+ * 手机端直接打开 `/remote`（链接里没有任何连接参数）时的引导页。
+ *
+ * 不要求登录，也不说「连接失效」：这里缺的只是目标设备的口令，正确下一步是在电脑端
+ * 生成二维码再用手机扫。样式与 V2 入口的提示页保持一致。
+ */
+function WebRemoteControlScanGuideScreen() {
+  const zh = isZhLocale();
+  return (
+    <div className="flex h-dvh min-h-dvh w-screen flex-col items-center justify-center gap-2 bg-background px-6 text-foreground">
+      <p className="text-ui-lg font-medium">{zh ? "用电脑端扫码连接" : "Scan from your desktop"}</p>
+      <p className="max-w-sm text-center text-ui-sm/relaxed text-foreground-subtle">
+        {zh
+          ? "在电脑端 Quin Work 打开「手机远控」，用手机扫描二维码即可开始对话。"
+          : "Open Mobile Remote Control in Quin Work on your desktop, then scan the QR code with this phone to start chatting."}
+      </p>
+    </div>
+  );
+}
+
+function renderWebRemoteControlScanGuide(): void {
+  document.title = "Quin - Web Remote Control";
+  root.render(
+    <AppErrorBoundary>
+      <WebRemoteControlScanGuideScreen />
+    </AppErrorBoundary>,
+  );
+}
+
+/** V2 准入路径的启动：上游在 `bootstrapWebApp()` 里直接 `await remoteEntry.start()`。 */
+async function bootstrapWebRemoteControlV2Entry(): Promise<void> {
+  // 与上游一致：进入 `/remote` 路由先同步文档语言，避免中文设备页被浏览器判定为英文。
+  document.documentElement.lang = resolveWebRemoteControlScreenLocale(navigator.language);
+  await webRemoteControlEntry.start();
 }
 
 function isWebOAuthCallback(params: URLSearchParams): boolean {
@@ -1500,9 +1745,83 @@ function renderWebRemoteControlLoading(state: WebRemoteControlTerminalTransportS
   root.render(<WebRemoteControlLoadingScreen state={state} />);
 }
 
-async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): Promise<void> {
-  const relayParams = parseWebRemoteControlExternalQrParams(params);
-  if (!relayParams) {
+/** 两种准入共有的设备身份。 */
+interface WebRemoteControlRelayTarget {
+  deviceSid: string;
+  deviceMid?: string;
+  appVersion?: string;
+}
+
+/** 启动器需要的准入事实。legacy 与 V2 只在「口令从哪来」上不同，其余完全不区分。 */
+type WebRemoteControlRelayAdmission =
+  | {
+      kind: "legacy";
+      target: WebRemoteControlRelayTarget;
+      /** `?hash`：由 transport 自己做 HMAC proof。 */
+      passHash: string;
+      /** 二维码里的主题种子（V2 二维码没有这个参数）。 */
+      theme?: string;
+    }
+  | {
+      kind: "v2";
+      target: WebRemoteControlRelayTarget;
+      /** V2 准入连接：配对/失败事实回传给入口，生命周期由入口的 AbortSignal 控制。 */
+      connection: WebRemoteControlEntryConnection;
+    };
+
+/**
+ * 两种准入形态收敛成同一份启动参数。
+ *
+ * legacy：`?sid&hash&t`，口令对由 transport 自己做 HMAC proof；
+ * V2：入口已经校验过 `sid`/`mid` 并负责换 token，启动器不接触任何口令。
+ * 解析失败返回 null —— 调用方决定渲染哪一版失败页，这里不做兜底。
+ */
+function resolveWebRemoteControlRelayAdmission(
+  params: URLSearchParams | undefined,
+  v2Connection?: WebRemoteControlEntryConnection,
+): WebRemoteControlRelayAdmission | null {
+  if (v2Connection) {
+    return {
+      kind: "v2",
+      connection: v2Connection,
+      target: {
+        deviceSid: v2Connection.params.deviceSid,
+        ...(v2Connection.params.deviceMid ? { deviceMid: v2Connection.params.deviceMid } : {}),
+        ...(v2Connection.params.appVersion
+          ? { appVersion: v2Connection.params.appVersion }
+          : {}),
+      },
+    };
+  }
+  const relayParams = parseWebRemoteControlExternalQrParams(params ?? new URLSearchParams());
+  if (!relayParams) return null;
+  return {
+    kind: "legacy",
+    passHash: relayParams.passHash,
+    ...(relayParams.theme ? { theme: relayParams.theme } : {}),
+    target: {
+      deviceSid: relayParams.deviceSid,
+      ...(relayParams.deviceMid ? { deviceMid: relayParams.deviceMid } : {}),
+      ...(relayParams.appVersion ? { appVersion: relayParams.appVersion } : {}),
+    },
+  };
+}
+
+/**
+ * 外置 relay 远控启动器（配对后的会话编排）。
+ *
+ * 第三批起有两种调用形态，**只影响传输层的准入**：
+ *   - `bootstrapExternalRelayWebRemoteControl(params)`：v3.15.1 的 `?sid&hash&t` 口令对（旧路径）；
+ *   - `bootstrapExternalRelayWebRemoteControl(undefined, connection)`：V2 入口带着 token 取数器进来。
+ * 配对之后的 bridge / Root / 恢复链路两种形态共用同一份代码。
+ */
+async function bootstrapExternalRelayWebRemoteControl(
+  params: URLSearchParams | undefined,
+  v2Connection?: WebRemoteControlEntryConnection,
+): Promise<void> {
+  if (v2Connection?.signal.aborted) return;
+  const admission = resolveWebRemoteControlRelayAdmission(params, v2Connection);
+  if (!admission) {
     renderWebRemoteControlFailure(
       toWebRemoteControlFailure(
         "invalid-mobile-connection",
@@ -1512,8 +1831,10 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
     return;
   }
 
-  seedWebRemoteControlThemePreference(relayParams.theme);
-  seedStableWebRemoteControlClientId(relayParams.deviceSid);
+  const { deviceSid, deviceMid, appVersion } = admission.target;
+  // 主题种子只存在于 legacy 二维码；V2 二维码没有 theme，沿用本机已存偏好。
+  if (admission.kind === "legacy") seedWebRemoteControlThemePreference(admission.theme);
+  seedStableWebRemoteControlClientId(deviceSid);
   // 草稿归属作用域按设备隔离：同一手机可连多台桌面，命名空间必须用稳定设备身份
   // （临时 bridge ID 每次切换都会变，会让持久化归属读不回来）。
   const webRemoteControlComposerClientNamespace = `mobile:${getStreamClientId()}`;
@@ -1651,7 +1972,9 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
     activeRelayProtocol = undefined;
     requester.dispose();
     transport.dispose();
-    renderWebRemoteControlFailure(failure);
+    // V2 准入的失败页与设备页同属第 2 批迁入的上游视图，legacy 继续用既有扁平页。
+    if (admission.kind === "v2") renderWebRemoteControlV2Failure(failure);
+    else renderWebRemoteControlFailure(failure);
   };
 
   const renderBootstrapError = (error: unknown) => {
@@ -1732,18 +2055,18 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
 
   renderWebRemoteControlLoading("connecting");
 
-  const transport = new WebRemoteControlTerminalTransport({
+  // 两种准入共用的中断/收帧/诊断回调：v3.15.1 与 V2 的 transport 选项形状一致，
+  // 只有「口令从哪来」不同，因此回调只写一份，准入字段在下面的分支里补。
+  const sharedTransportOptions = {
     relayWsUrl: resolveExternalRelayWsUrl(),
-    deviceSid: relayParams.deviceSid,
-    passHash: relayParams.passHash,
-    deviceMid: relayParams.deviceMid,
-    appVersion: relayParams.appVersion,
-    authProvider: createBrowserWebRemoteControlRelayAuthProvider(),
-    onRawTransportPayload: (payload) => activeRelayProtocol?.acceptPayload(payload) ?? false,
-    onRawTransportFault: (reasonCode) => {
+    deviceSid,
+    deviceMid,
+    appVersion,
+    onRawTransportPayload: (payload: unknown) => activeRelayProtocol?.acceptPayload(payload) ?? false,
+    onRawTransportFault: (reasonCode: string) => {
       activeRelayProtocol?.markDegraded(reasonCode);
     },
-    onPayload: (payload) => {
+    onPayload: (payload: WebRemoteControlAppPayload) => {
       if (terminated) {
         return;
       }
@@ -1778,7 +2101,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
         renderBootstrapFailure(toWebRemoteControlFailure(payload.reason, payload.error));
       }
     },
-    onStateChange: (state) => {
+    onStateChange: (state: WebRemoteControlTerminalTransportState) => {
       if (terminated || versionGuard.isBlocked()) {
         return;
       }
@@ -1790,6 +2113,11 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
       }
       if (state !== "paired") {
         return;
+      }
+      // V2 准入：matched 事实先回给入口（记住最近设备 + 恢复"旧 SID 接续"），再做版本校验与
+      // bridge 引导。配对之后的流程与 legacy 完全一致。
+      if (admission.kind === "v2" && !admission.connection.signal.aborted) {
+        admission.connection.onPaired();
       }
       // 已有校验操作自行跨重连消费一次重试；配对事件不能启动另一个恢复 owner。
       if (bootstrapping && pendingVersionCheck) return;
@@ -1818,15 +2146,21 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
           bootstrapping = false;
         });
     },
-    onFailure: (failure) => {
+    onFailure: (failure: WebRemoteControlFailure) => {
+      // V2 准入：连接失败事实归入口所有 —— 它会判断"旧 SID 已换新 SID"并接续，
+      // 只有接续不到时才渲染失败页；legacy 保持原样直接渲染。
+      if (admission.kind === "v2") {
+        if (!admission.connection.signal.aborted) admission.connection.onFailure(failure);
+        return;
+      }
       renderBootstrapFailure(failure);
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       if (!import.meta.env.PROD) {
         console.warn("[web-remote-control] terminal transport error", error.message);
       }
     },
-    onDiagnostic: (diagnostic) => {
+    onDiagnostic: (diagnostic: WebRemoteControlTerminalTransportDiagnostic) => {
       if (!import.meta.env.PROD) {
         console.info("[web-remote-control] terminal diagnostic", diagnostic);
       }
@@ -1843,7 +2177,38 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
     reloadPage: () => {
       window.location.reload();
     },
-  });
+  };
+
+  // 只有准入字段不同：legacy 用 `?hash` 口令对做 HMAC proof，V2 用入口给的 token 取数器。
+  const transport =
+    admission.kind === "v2"
+      ? new WebRemoteControlV2TerminalTransport({
+          ...sharedTransportOptions,
+          getToken: admission.connection.getToken,
+        })
+      : new WebRemoteControlTerminalTransport({
+          ...sharedTransportOptions,
+          passHash: admission.passHash,
+          authProvider: createBrowserWebRemoteControlRelayAuthProvider(),
+        });
+
+  // V2 入口换目标/切设备时会 abort 上一轮连接：本轮启动器必须跟着退出，否则旧 socket、
+  // 心跳和 Root 会在新连接背后继续存活（上游在 connection.signal 上挂同一份 dispose）。
+  if (admission.kind === "v2") {
+    admission.connection.signal.addEventListener(
+      "abort",
+      () => {
+        if (terminated) return;
+        terminated = true;
+        versionGuard.dispose();
+        activeBridgeServiceRegistration?.dispose();
+        activeBridgeServiceRegistration = undefined;
+        transport.dispose();
+      },
+      { once: true },
+    );
+  }
+
   sendMobileDiagnosticPayload = (payload) => transport.sendPayload(payload);
   const requester = createWebRemoteControlAppPayloadRequester({
     sendPayload: (payload) => !versionGuard.isBlocked() && transport.sendPayload(payload),
@@ -1954,7 +2319,7 @@ async function bootstrapExternalRelayWebRemoteControl(params: URLSearchParams): 
         updatedAt: Date.now(),
       },
       deviceInfo: collectWebRemoteControlMobileDeviceInfo({
-        appVersion: relayParams.appVersion,
+        appVersion,
       }),
     });
   };
@@ -2633,6 +2998,19 @@ async function bootstrapWebApp() {
 
   // 外置 relay 远控路由（/remote/v4）：v3.15.1 的重连/版本守卫启动器。
   if (isWebRemoteControlRoute()) {
+    // 双路径分流（第 3 批）：仅当浏览器持有可交给 relay 的 bearer 凭据时，才交给上游 v4 的
+    // `WebRemoteControlEntry` 做设备准入（devices / failure 视图）。Quin 当前没有这类凭据，
+    // 手机端也不需要登录，所以一律走下面的口令启动器 —— 扫码即连，不渲染登录墙。
+    if (shouldUseWebRemoteControlV2Entry(params)) {
+      await bootstrapWebRemoteControlV2Entry();
+      return;
+    }
+    // 没有任何连接参数 = 用户在手机上直接打开了 `/remote`：引导去电脑端扫码，
+    // 而不是渲染「连接参数无效」。
+    if (!hasWebRemoteControlConnectionParams(params)) {
+      renderWebRemoteControlScanGuide();
+      return;
+    }
     await bootstrapExternalRelayWebRemoteControl(params);
     return;
   }

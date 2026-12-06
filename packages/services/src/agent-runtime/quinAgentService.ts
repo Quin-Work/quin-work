@@ -91,6 +91,7 @@ import {
   quinPluginsRestoreBuiltinResultSchema,
   quinPluginsSetEnabledResultSchema,
   quinPluginsSetHookTrustResultSchema,
+  quinPluginsWorkspaceTrustResultSchema,
   quinPluginsCancelOperationResultSchema,
   quinPluginsUninstallResultSchema,
   quinPluginsValidateResultSchema,
@@ -126,6 +127,7 @@ import {
   quinSessionEventSchema,
   quinSessionSendResultSchema,
   quinSessionRequestRuntimePreferencesParamsSchema,
+  quinSessionReadReplyLanguageParamsSchema,
   quinSessionRuntimePreferencesResultSchema,
   quinSessionStateSnapshotSchema,
   quinSessionSubscribeResultSchema,
@@ -239,6 +241,7 @@ import type {
   QuinAgentSetModelParams,
   QuinAgentSetPluginEnabledParams,
   QuinAgentSetPluginHookTrustParams,
+  QuinAgentSetWorkspacePluginTrustParams,
   QuinAgentSetThoughtLevelParams,
   QuinAgentPluginReferenceCatalogParams,
   QuinAgentSkillReferenceCatalogParams,
@@ -316,7 +319,9 @@ import {
   commandPayloadSchemas,
   commandsQueryParamsSchema,
   v4SessionDeletionExecuteParamsSchema,
+  v4SessionDeletionPreviewBatchResultSchema,
   v4SessionDeletionPreviewSchema,
+  V4_SESSION_DELETION_PREVIEW_BATCH_MAX,
   v4SessionDeletionResultSchema,
   commandsQueryResultSchema,
   conversationActivityFactSchema,
@@ -539,6 +544,11 @@ function isProtocolMethodNotFoundError(error: unknown): boolean {
     "code" in error &&
     (error as { code?: unknown }).code === -32601
   );
+}
+
+/** 批量预检的单项错误码：取错误消息（如 session-data.identity-mismatch），读不到时记为不可用。 */
+function sessionDeletionErrorCode(error: unknown): string {
+  return (error instanceof Error && error.message) || "session-data.unavailable";
 }
 
 function buildWorkspaceRef(params: QuinAgentWorkspaceTarget): QuinWorkspaceRef {
@@ -1024,6 +1034,11 @@ interface CreateQuinAgentServiceOptions extends Omit<
   resolveSessionRuntimePreferences?: (
     scope: QuinSessionRuntimePreferencesScope,
   ) => Promise<QuinSessionRuntimePreferencesResult>;
+  /**
+   * Agent 回复语言（同步、只读内存，null 为未设置），应答 CLI 的 session/readReplyLanguage。
+   * 只有 Desktop Host 注入（值由 Main 持有并推送）；未注入的 Host（远端、Web）回答 null。
+   */
+  resolveReplyLanguage?: () => string | null;
   /**
    * 附加工作目录的权威来源：由持有项目归属的 Host 按 sessionId 解析（项目 roots 去掉主目录）。
    * 缺省不传（纯 CLI / 未装配项目服务的 Host）= 永不追加目录，与迁移前行为完全一致。
@@ -2619,6 +2634,24 @@ export function createQuinAgentService(
         }
       }),
       client.onRequest((request) => {
+        // 回复语言是 Host 级的值，不按 workspace 路由；放在守卫之前，服务多个 workspace 的
+        // CLI 会被误拒。从内存同步应答，不做 IO（docs/i18n/agent-reply-language.md）。
+        if (request.method === quinProtocolMethods.sessionReadReplyLanguage) {
+          if (!quinSessionReadReplyLanguageParamsSchema.safeParse(request.params).success) {
+            void client
+              .respondError(request.id, {
+                code: -32602,
+                message: "Invalid reply language request",
+              })
+              .catch(() => {});
+            return;
+          }
+          // 注入的值已在 Host 收消息时按 replyLanguageSchema 校验，这里不再重复。
+          void client
+            .respond(request.id, { language: options?.resolveReplyLanguage?.() ?? null })
+            .catch(() => {});
+          return;
+        }
         // App 控制反向请求不带 sessionId/workspace 顶层字段；共享 CLI 的路由守卫会误拒它。
         // 它在 bind 中按调用者 session 单独路由，因此必须先于守卫处理。
         if (appControl.handle(request)) return;
@@ -5688,6 +5721,22 @@ export function createQuinAgentService(
       );
     },
 
+    async setWorkspacePluginTrust(params: QuinAgentSetWorkspacePluginTrustParams) {
+      const client = await getPluginManagementClient();
+      // 协议 params 是 strict：只带声明摘要与开关，不夹带 operationId 之类的 UI 侧字段。
+      return client.request(
+        quinProtocolMethods.pluginsWorkspaceTrust,
+        {
+          workspace: buildWorkspaceRef(params),
+          pluginRoot: params.pluginRoot,
+          declarationDigest: params.declarationDigest,
+          trusted: params.trusted,
+        },
+        quinPluginsWorkspaceTrustResultSchema,
+        { timeoutMs: PLUGIN_MANAGEMENT_REQUEST_TIMEOUT_MS },
+      );
+    },
+
     async listAutomations(params: QuinAgentWorkspaceTarget) {
       return automationService.list(params);
     },
@@ -6834,6 +6883,78 @@ export function createQuinAgentService(
         },
         v4SessionDeletionPreviewSchema,
       );
+    },
+
+    async previewSessionDeletions(
+      params: import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreviewBatchParams,
+    ) {
+      // 修复原因：逐项预检让 CLI 每项各扫一遍全表。按实际 CLI client 分组，同一 client 整批
+      // 一次扫描；某组失败只把该组各项记为错误，不影响其他组。
+      type BatchItem = import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreviewBatchItem;
+      const results: BatchItem[] = [];
+      const clients = new Map<string, Promise<QuinProtocolClient>>();
+      const groups = new Map<QuinProtocolClient, number[]>();
+      for (const [index, item] of params.items.entries()) {
+        const key = JSON.stringify([
+          item.workspace.workspacePath,
+          item.workspace.workspaceIdentity ?? "",
+        ]);
+        let client = clients.get(key);
+        if (!client) {
+          client = getClient(item.workspace);
+          clients.set(key, client);
+        }
+        try {
+          const resolved = await client;
+          groups.set(resolved, [...(groups.get(resolved) ?? []), index]);
+        } catch (error) {
+          results[index] = { error: { code: sessionDeletionErrorCode(error) } };
+        }
+      }
+      for (const [client, group] of groups)
+        for (let start = 0; start < group.length; start += V4_SESSION_DELETION_PREVIEW_BATCH_MAX) {
+          const indexes = group.slice(start, start + V4_SESSION_DELETION_PREVIEW_BATCH_MAX);
+          const items = indexes.map((index) => params.items[index]!);
+          let batch: BatchItem[];
+          try {
+            batch = await client
+              .request(
+                V4_METHODS.sessionDeletionPreviewBatch,
+                { items },
+                v4SessionDeletionPreviewBatchResultSchema,
+              )
+              .then((result) => result.results)
+              .catch(async (error: unknown) => {
+                // 旧 CLI 不认识批量方法时逐项回退，结果语义不变。
+                if (!isProtocolMethodNotFoundError(error)) throw error;
+                const fallback: BatchItem[] = [];
+                for (const item of items)
+                  fallback.push(
+                    await client
+                      .request(
+                        V4_METHODS.sessionDeletionPreview,
+                        item,
+                        v4SessionDeletionPreviewSchema,
+                      )
+                      .then(
+                        (preview) => ({ preview }),
+                        (itemError: unknown) => ({
+                          error: { code: sessionDeletionErrorCode(itemError) },
+                        }),
+                      ),
+                  );
+                return fallback;
+              });
+            if (batch.length !== items.length) throw new Error("session-data.unavailable");
+          } catch (error) {
+            const code = sessionDeletionErrorCode(error);
+            batch = items.map(() => ({ error: { code } }));
+          }
+          indexes.forEach((index, position) => {
+            results[index] = batch[position]!;
+          });
+        }
+      return { results };
     },
 
     async executeSessionDeletion(

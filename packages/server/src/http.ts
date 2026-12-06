@@ -20,7 +20,7 @@ import {
 } from "@quin/services";
 import { serve } from "@hono/node-server";
 import { createNodeWebSocket } from "@hono/node-ws";
-import type { WebSocket } from "ws";
+import { WebSocket as WsWebSocket, type WebSocket } from "ws";
 import {
   Emitter,
   VSBuffer,
@@ -28,6 +28,8 @@ import {
   ChannelServer,
   ChannelClient,
   LoggingChannelServer,
+  ProxyChannel,
+  type IChannelServer,
   type ISocket,
 } from "@quin/rpc";
 import type { TopicResourcePeers } from "@quin/services/node";
@@ -101,12 +103,31 @@ function wrapWebSocket(ws: WebSocket): ISocket {
 const log = (...args: unknown[]) =>
   console.log(formatLogPrefix("quin-server:http", process.pid), ...args);
 
+/**
+ * 手机 `/ws` 的服务面代理：每个通道都转发给已连接的桌面 Host relay。
+ *
+ * 通道清单仍由本地 `ServiceCollection` 驱动（与 Host 同源），但实现体换成 host 代理；
+ * 手机实际能看见哪些通道由 Host 侧的 `WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS` fail-closed 决定。
+ */
+class HostProxyChannelServer implements IChannelServer {
+  constructor(
+    private readonly inner: IChannelServer,
+    private readonly host: ChannelClient,
+  ) {}
+
+  registerChannel(channelName: string): void {
+    const service = ProxyChannel.toService(this.host.getChannel(channelName));
+    this.inner.registerChannel(channelName, ProxyChannel.fromService(service));
+  }
+}
+
 function setupChannelServer(
   ws: WebSocket,
   services: ServiceCollection,
   clientMode: "desktop-continuous" | "web-remote-replayable",
   onDisconnect?: () => void,
   resourcePeers?: TopicResourcePeers,
+  hostClient?: ChannelClient,
 ) {
   const socket = wrapWebSocket(ws);
   const protocol = new SocketProtocol(socket);
@@ -142,7 +163,11 @@ function setupChannelServer(
       },
     });
   }
-  services.exposeOnChannelServer(server, overrides);
+  // 桌面 Host relay 已连接时，手机拿到的是 Host 的实时服务；否则保留本地降级行为。
+  const exposureTarget: IChannelServer = hostClient
+    ? new HostProxyChannelServer(server, hostClient)
+    : server;
+  services.exposeOnChannelServer(exposureTarget, overrides);
   socket.onClose(() => {
     onDisconnect?.();
     peer?.dispose();
@@ -345,6 +370,14 @@ export function createHttpServer(
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
   const hostCapabilities = createHostCapabilityStore();
+  // 手机远控的桌面 Host relay：main 把 Host 侧 loopback relay 的端口与 token 交过来，
+  // 这里作为客户端连上去，之后手机 `/ws` 的 RPC 全部经由它转发到桌面 Host。
+  let mobileHostRelay: { ws: WebSocket; client: ChannelClient } | null = null;
+  const closeMobileHostRelay = () => {
+    const current = mobileHostRelay;
+    mobileHostRelay = null;
+    current?.ws.close();
+  };
   // 手机远控会话状态：/ws 客户端计数 + offline 模式（桌面「停止」后服务不退出，
   // 手机端据此渲染「桌面端已离线」页——对齐官方 relay 的离线语义）。
   const remoteControlStatus = new RemoteControlStatusStore();
@@ -390,6 +423,48 @@ export function createHttpServer(
     return c.json(remoteControlStatus.snapshot());
   });
 
+  // 手机远控的 Host relay 接入：桌面 main 在 Host 侧 relay 就绪后调用。
+  // 共享令牌闸门负责 /api/* 鉴权；这里的 token 是 Host 端一次性握手凭据，
+  // 防止同机其它进程误连 loopback 端口。
+  app.post("/api/host-relay", async (c) => {
+    const body = (await c.req.json().catch(() => null)) as {
+      port?: unknown;
+      token?: unknown;
+    } | null;
+    const port = body?.port;
+    const relayToken = body?.token;
+    if (
+      typeof port !== "number" ||
+      !Number.isInteger(port) ||
+      port <= 0 ||
+      typeof relayToken !== "string" ||
+      relayToken.length === 0
+    ) {
+      return c.json({ error: "Invalid host relay payload" }, 400);
+    }
+    closeMobileHostRelay();
+    try {
+      const ws = new WsWebSocket(`ws://127.0.0.1:${port}/?token=${encodeURIComponent(relayToken)}`);
+      // 必须在 open 之前挂上协议：Host relay 的 Initialize 帧紧跟握手到达，
+      // 等 open 再包装会丢掉它，客户端会一直停在 Uninitialized 并让 RPC 永久挂起。
+      const client = new ChannelClient(new SocketProtocol(wrapWebSocket(ws)));
+      await new Promise<void>((resolve, reject) => {
+        ws.once("open", () => resolve());
+        ws.once("error", (error) => reject(error));
+      });
+      mobileHostRelay = { ws, client };
+      ws.on("close", () => {
+        if (mobileHostRelay?.ws === ws) mobileHostRelay = null;
+      });
+      log(`[host-relay] connected port=${port}`);
+      return c.json({ ok: true });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      log(`[host-relay] connect failed: ${message}`);
+      return c.json({ error: "Host relay unavailable" }, 502);
+    }
+  });
+
   // 推送（FR-8）：公钥、登记、注销。鉴权由上面的 `/api/*` 中间件统一负责——
   // 这里不另造闸门，免得两套校验里有一处忘记上锁。
   registerPushRoutes(app);
@@ -418,6 +493,8 @@ export function createHttpServer(
           services,
           "web-remote-replayable",
           () => remoteControlStatus.unregisterClient(),
+          undefined,
+          mobileHostRelay?.client,
         );
       },
     })),

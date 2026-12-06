@@ -11,41 +11,47 @@ export interface ChatLoadingProps extends ComponentPropsWithoutRef<"div"> {
   size?: "default" | "sm";
 }
 
-// 球面密度独立于 Z 点阵，避免调整字形间距时意外改变球体；动画几何只生成一次。
-const ORB_Z_POINTS = [
-  [3, 4],
-  [5, 4],
-  [7, 4],
-  [9, 4],
+// 球面密度独立于 Q 点阵，避免调整字形间距时意外改变球体；动画几何只生成一次。
+// 点阵是 Quin Work 的品牌 Q：环 + 右下群青斜笔，与 quin-mark 的 Logo 同向同长
+// （Logo 的尾巴从环的缺口一直伸到画布右下角，所以这里用两行点画出同样的粗斜线）。
+const ORB_Q_TAIL_START = 13;
+const ORB_Q_POINTS = [
+  // 环：逆时针一圈，右下留出 Q 的缺口
+  [17, 10],
+  [16, 7],
+  [15, 5],
   [13, 4],
-  [15, 4],
-  [17, 4],
-  [11, 6],
-  [13, 6],
-  [15, 6],
-  [9, 8],
-  [11, 8],
-  [13, 8],
-  [9, 10],
-  [11, 10],
-  [7, 12],
-  [9, 12],
-  [11, 12],
-  [5, 14],
-  [7, 14],
-  [9, 14],
-  [3, 16],
-  [5, 16],
+  [10, 3],
+  [7, 4],
+  [5, 5],
+  [4, 7],
+  [3, 10],
+  [4, 13],
+  [5, 15],
   [7, 16],
-  [11, 16],
+  [10, 17],
+  // 尾巴：紧接缺口向右下延伸，两行点保证笔画厚度
+  [11, 14],
+  [12, 15],
   [13, 16],
-  [15, 16],
-  [17, 16],
+  [14, 17],
+  [15, 18],
+  [16, 19],
+  [12, 14],
+  [13, 15],
+  [14, 16],
+  [15, 17],
+  [16, 18],
+  [17, 19],
 ] as const;
+/** 尾巴点的坐标集合：渲染时单独上品牌群青，环仍是 currentColor。 */
+const ORB_Q_TAIL_COORDS = new Set(
+  ORB_Q_POINTS.slice(ORB_Q_TAIL_START).map((point) => `${point[0]},${point[1]}`),
+);
 const ORB_POINT_COUNT = 105;
-const ORB_Z_TARGETS = new Map(
-  ORB_Z_POINTS.map((point, index) => [
-    Math.floor((index * ORB_POINT_COUNT) / ORB_Z_POINTS.length),
+const ORB_Q_TARGETS = new Map(
+  ORB_Q_POINTS.map((point, index) => [
+    Math.floor((index * ORB_POINT_COUNT) / ORB_Q_POINTS.length),
     point,
   ]),
 );
@@ -72,7 +78,7 @@ export function ChatLoadingOrbs() {
     };
     const frame = (now: number) => {
       const elapsed = (now - startedAt) % 8240;
-      // 只延长纯球体阶段，保留原有变形速度与 Z 停留时间。
+      // 只延长纯球体阶段，保留原有变形速度与 Q 停留时间。
       const morph =
         elapsed < 5000
           ? 0
@@ -88,7 +94,7 @@ export function ChatLoadingOrbs() {
       const sin = Math.sin(angle);
       dots.forEach((dot, index) => {
         const sphere = ORB_SPHERE[index];
-        const target = ORB_Z_TARGETS.get(index);
+        const target = ORB_Q_TARGETS.get(index);
         if (!sphere) return;
         const [sx, sy, sz] = sphere;
         const orbX = 10 + 8.5 * (sx * cos + sz * sin);
@@ -118,7 +124,7 @@ export function ChatLoadingOrbs() {
       window.cancelAnimationFrame(frameId);
       if (reducedMotion.matches) {
         dots.forEach((dot, index) => {
-          const target = ORB_Z_TARGETS.get(index);
+          const target = ORB_Q_TARGETS.get(index);
           const [x, y] = target ?? [10, 10];
           setDot(dot, x, y, 0.5, target ? 1 : 0);
         });
@@ -148,7 +154,9 @@ export function ChatLoadingOrbs() {
         }}
       >
         {ORB_SPHERE.map((_, index) => {
-          const target = ORB_Z_TARGETS.get(index);
+          const target = ORB_Q_TARGETS.get(index);
+          // 尾巴单独上品牌群青（与 Logo 的尾段同色），环继续跟随 currentColor。
+          const isTail = target ? ORB_Q_TAIL_COORDS.has(`${target[0]},${target[1]}`) : false;
           return (
             <circle
               key={index}
@@ -156,6 +164,7 @@ export function ChatLoadingOrbs() {
               cy={target?.[1] ?? 10}
               r={0.5}
               opacity={target ? 1 : 0}
+              fill={isTail ? "var(--color-quin-brand)" : undefined}
             />
           );
         })}

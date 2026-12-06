@@ -9,6 +9,10 @@ import {
 } from "@quin/services/node";
 import { IQuinAgentService } from "@quin/services";
 import { QUIN_APP_VERSION_ENV, QUIN_VERSION } from "@quin/shared";
+import {
+  QUIN_CREDENTIALS_FILE_ENV,
+  resolveServerCredentialFile,
+} from "@quin/shared/credential-security";
 import { createCoreHttpServer } from "./http.js";
 import { createIngressToken } from "./ingressToken.js";
 import { installParentDisconnectHandler } from "./parentDisconnect.js";
@@ -33,6 +37,18 @@ export async function runServerCore(generation: number): Promise<void> {
     else parentDisconnected = true;
   });
   const layout = resolveServerLayout(process.env.QUIN_SERVER_ROOT?.trim());
+  // 共享库被同机 Desktop 固定为系统库后，Core 读不到其密钥。准备命令此时已创建 Server 自有库；
+  // Core 只读该事实，并在任何凭据读写方创建前写入或清除进程环境，Core 内的凭据服务、兼容 cipher
+  // 和拉起的 Agent 由此指向同一文件。
+  const credentialsFile = await resolveServerCredentialFile({
+    sharedFilePath: layout.sharedCredentialsFile,
+    serverFilePath: layout.serverCredentialsFile,
+  });
+  if (credentialsFile === layout.serverCredentialsFile) {
+    process.env[QUIN_CREDENTIALS_FILE_ENV] = credentialsFile;
+  } else {
+    delete process.env[QUIN_CREDENTIALS_FILE_ENV];
+  }
   const topicResourcePeers = createTopicResourcePeers();
   const explicitQuinBuiltinProviderConfigFilePath =
     process.env[QUIN_BUILTIN_PROVIDER_CONFIG_FILE_ENV]?.trim();

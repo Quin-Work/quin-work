@@ -122,6 +122,12 @@ export interface WorkspaceHookTrustStoreRevokeOptions {
   hookDeclarationDigests?: readonly string[];
 }
 
+export interface WorkspaceHookTrustStoreRemapOptions {
+  workspaceIdentity: string;
+  /** 旧摘要 → 重写后的记录（摘要换成新的，其余字段由调用方原样保留）。 */
+  remaps: ReadonlyArray<{ from: string; to: WorkspaceHookTrustRecord }>;
+}
+
 export interface WorkspaceHookTrustStorePathOptions {
   homeDir?: string;
   userConfigPath?: string;
@@ -225,6 +231,37 @@ export class FileWorkspaceHookTrustStore {
           (selected !== undefined && !selected.has(record.hookDeclarationDigest)),
       ),
     }));
+  }
+
+  /**
+   * 摘要算法升级迁移专用（D24）：在同一次加锁 read-modify-write 内把旧摘要记录
+   * **替换**为新摘要记录。
+   *
+   * 为什么不复用 revoke + grant 两步：两步之间存在「旧记录已删、新记录未写」的窗口，
+   * 崩溃或并发写入会让已信任的声明退化成待授权，正好是这条迁移要消除的症状。
+   *
+   * 幂等与边界：旧摘要已不存在（已迁移过或被用户撤销）→ 跳过；新摘要已有记录
+   * （并发已迁移或用户重新授权）→ 保留既有记录，不被旧记录的旧时间戳覆盖。
+   */
+  remapDeclarationDigests(
+    options: WorkspaceHookTrustStoreRemapOptions,
+  ): Promise<WorkspaceHookTrustStoreFile> {
+    const remaps = options.remaps.map((remap) => ({
+      fromKey: trustKey({ workspaceIdentity: options.workspaceIdentity, hookDeclarationDigest: remap.from }),
+      to: workspaceHookTrustRecordSchema.parse(remap.to),
+    }));
+    return this.mutate((current) => {
+      const next = new Map(current.records.map((record) => [trustKey(record), record] as const));
+      for (const remap of remaps) {
+        if (!next.delete(remap.fromKey)) continue;
+        const toKey = trustKey(remap.to);
+        if (!next.has(toKey)) next.set(toKey, remap.to);
+      }
+      return {
+        schemaVersion: WORKSPACE_HOOK_TRUST_STORE_SCHEMA_VERSION,
+        records: [...next.values()],
+      };
+    });
   }
 
   touch(input: {

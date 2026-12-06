@@ -1,4 +1,4 @@
-/* oxlint-disable eslint(max-lines) -- settings helper 聚合多个设置分组；终端、网络与自动归档多侧能力暂时超过行数限制。 */
+/* oxlint-disable eslint(max-lines) -- settings helper 聚合常规、Agent 行为与自动归档设置。 */
 import type {
   AppToolSearchMode,
   IntegratedTerminalShellOption,
@@ -8,10 +8,14 @@ import type {
 } from "@quin/shared";
 import { appToolSearchModeSchema } from "@quin/shared";
 import {
+  TID_SETTINGS_AGENT_ALWAYS_BACKGROUND_SWITCH,
   TID_SETTINGS_ASK_USER_QUESTION_AUTO_RESOLUTION_SWITCH,
   TID_SETTINGS_MODEL_IO_PERSIST_SWITCH,
   TID_SETTINGS_NATIVE_SEARCH_SWITCH,
+  TID_SETTINGS_REPLY_LANGUAGE_INPUT,
   TID_SETTINGS_TOOL_SEARCH_SELECT,
+  TID_SETTINGS_TOTAL_TOKENS_REMINDER_SWITCH,
+  REPLY_LANGUAGE_MAX_LENGTH,
 } from "@quin/shared";
 import { useState, useCallback, useEffect } from "react";
 import type { IPlatformService } from "@quin/shared";
@@ -35,6 +39,10 @@ import { DataBaseDirControl } from "@/settings/DataBaseDirControl.js";
 import { UsageDataRetentionSetting } from "@/settings/UsageDataRetentionSetting.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
+import { useOptionalPlatform } from "@/hooks/usePlatform.js";
+import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
+import { logger } from "@/logger.js";
+import { toast } from "@/components/ui/toast.js";
 import { ProactiveSuggestionsSetting } from "@/settings/ProactiveSuggestionsSetting.js";
 import { WebPushSettingRow } from "@/settings/WebPushSettingRow.js";
 import { DynamicWorkflowModeSetting } from "@/settings/DynamicWorkflowModeSetting.js";
@@ -53,6 +61,145 @@ export { createSettingsPageConfig, resolveSettingsSectionForPlatform };
 const TASK_AUTO_ARCHIVE_DAY_OPTIONS = [3, 7, 14, 30] as const;
 const QUIN_INTERACTION_BEHAVIOR_OPTIONS: readonly QuinInteractionBehavior[] = ["queue", "guide"];
 
+/**
+ * 归档偏好与归档列表集中展示（对齐上游 v4 的「归档管理」分区），设置值和保存动作由 SettingsPage 持有。
+ * 时长下拉不随开关置灰：关闭时禁用会迫使用户先开启归档，旧阈值可能立即生效；
+ * 允许先保存时长再开启。
+ */
+export function TaskAutoArchiveSettings({
+  taskAutoArchiveEnabled,
+  taskAutoArchiveOlderThanDays,
+  onTaskAutoArchiveEnabledChange,
+  onTaskAutoArchiveOlderThanDaysChange,
+}: {
+  taskAutoArchiveEnabled: boolean;
+  taskAutoArchiveOlderThanDays: number;
+  onTaskAutoArchiveEnabledChange: (enabled: boolean) => Promise<void>;
+  onTaskAutoArchiveOlderThanDaysChange: (days: number) => Promise<void>;
+}) {
+  const { intl } = useQuinIntl();
+  return (
+    <SettingsGroupCard>
+      <SettingsRow
+        searchId="settings.taskAutoArchive"
+        controlLayout="wide"
+        label={intl.formatMessage({ id: "settings.taskAutoArchive" })}
+        description={intl.formatMessage({ id: "settings.taskAutoArchiveDescription" })}
+        control={
+          <Switch
+            data-testid="archive-auto-archive-switch"
+            aria-label={intl.formatMessage({ id: "settings.taskAutoArchive" })}
+            checked={taskAutoArchiveEnabled}
+            onCheckedChange={(checked) => {
+              void onTaskAutoArchiveEnabledChange(checked);
+            }}
+          />
+        }
+      />
+      <SettingsRow
+        searchId="settings.taskAutoArchiveDays"
+        controlLayout="wide"
+        label={intl.formatMessage({ id: "settings.taskAutoArchiveDays" })}
+        description={intl.formatMessage({ id: "settings.taskAutoArchiveDaysDescription" })}
+        control={
+          <Select
+            value={String(taskAutoArchiveOlderThanDays)}
+            onValueChange={(value) => {
+              void onTaskAutoArchiveOlderThanDaysChange(Number(value));
+            }}
+          >
+            <SelectTrigger
+              data-testid="archive-auto-archive-days"
+              aria-label={intl.formatMessage({ id: "settings.taskAutoArchiveDays" })}
+              size="lg"
+              className="w-full min-w-0 justify-between"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TASK_AUTO_ARCHIVE_DAY_OPTIONS.map((days) => (
+                <SelectItem key={days} value={String(days)}>
+                  {intl.formatMessage({
+                    id: `settings.taskAutoArchiveDays.option.${days}`,
+                  })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
+    </SettingsGroupCard>
+  );
+}
+
+/**
+ * Agent 回复语言（docs/i18n/agent-reply-language.md）。值由 Main 持有：经 platform.setReplyLanguage
+ * 写入，Main 写盘后广播 settings-changed，`value` 随本机设置快照刷新。失焦或回车保存，Esc 恢复。
+ * Web 远控没有这个平台方法，不写本机设置，只显示本机提示。
+ */
+function ReplyLanguageSetting({ value = "" }: { value?: string }) {
+  const { intl } = useQuinIntl();
+  const platform = useOptionalPlatform();
+  const [draft, setDraft] = useState(value);
+  // 已保存的值变化（保存成功后的快照刷新、其他窗口修改）时，草稿跟上。
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  const label = intl.formatMessage({ id: "settings.replyLanguage" });
+
+  const commit = async () => {
+    const next = draft.trim();
+    setDraft(next);
+    if (next === value) return;
+    try {
+      await platform?.setReplyLanguage?.(next);
+    } catch (error) {
+      setDraft(value);
+      logger.warn("[settings] 保存回复语言失败", { error: String(error) });
+      toast(intl.formatMessage({ id: "settings.replyLanguageSaveError" }));
+    }
+  };
+
+  // 不包外层元素：SettingsRow 靠 first:border-t-0 画行间分隔线，包一层会让它变成首行而丢掉上边框。
+  return (
+    <SettingsRow
+      searchId="settings.replyLanguage"
+      label={label}
+      description={intl.formatMessage({ id: "settings.replyLanguageDescription" })}
+      controlLayout="wide"
+      control={
+        platform?.setReplyLanguage ? (
+          <Input
+            value={draft}
+            maxLength={REPLY_LANGUAGE_MAX_LENGTH}
+            spellCheck={false}
+            placeholder={intl.formatMessage({ id: "settings.replyLanguagePlaceholder" })}
+            aria-label={label}
+            data-testid={TID_SETTINGS_REPLY_LANGUAGE_INPUT}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onBlur={() => void commit()}
+            onKeyDown={(event) => {
+              if (isImeComposingKeyEvent(event)) return;
+              if (event.key === "Enter") {
+                event.currentTarget.blur();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                setDraft(value);
+              }
+            }}
+            className="w-full"
+          />
+        ) : (
+          <p className="text-ui-sm leading-5 text-foreground-subtle">
+            {intl.formatMessage({ id: "settings.replyLanguageLocalOnly" })}
+          </p>
+        )
+      }
+    />
+  );
+}
+
 export function GeneralSectionContent({
   localePreference,
   interfaceMode = "coding",
@@ -70,8 +217,6 @@ export function GeneralSectionContent({
   terminalFontFamily = "",
   integratedTerminalShell = { mode: "auto" },
   integratedTerminalShellOptions = [],
-  toolSearchMode = "off",
-  nativeSearchEnhancementsEnabled,
   httpProxy = "",
   httpProxyNoProxy = "",
   httpProxyCaCertPath = "",
@@ -87,40 +232,22 @@ export function GeneralSectionContent({
   setLocalePreference,
   setNotificationEnabled,
   setNotificationSoundEnabled,
-  taskAutoArchiveEnabled,
-  taskAutoArchiveOlderThanDays,
-  messageStreamShowReasoning,
-  messageStreamShowTodos,
-  quinInteractionBehavior,
-  askUserQuestionAutoResolutionEnabled = true,
-  modelIoFullRetentionEnabled = false,
-  modelIoPersistEnabled = false,
   onDataBaseDirChange,
   onSelectDataBaseDir,
   onTerminalInheritSystemProfileChange = async () => {},
   onTerminalFontFamilyChange = async () => {},
   onIntegratedTerminalShellChange = async () => {},
-  onToolSearchModeChange = async () => {},
-  onNativeSearchEnhancementsEnabledChange,
   onHttpProxyChange = async () => {},
   onHttpProxyNoProxyChange = async () => {},
   onHttpProxyCaCertPathChange = async () => {},
   onOfflineModeChange = async () => {},
   onNetworkAllowlistChange = async () => {},
-  onTaskAutoArchiveEnabledChange,
-  onTaskAutoArchiveOlderThanDaysChange,
   onCloseToTrayOnWindowsChange,
   onKeepAwakeWhileRunningChange = async () => {},
   onAutoLaunchOnStartupChange = async () => {},
   onDesktopChromiumHardwareAccelerationChange = async () => {},
   onReceivePreviewUpdatesChange,
   onAutoDownloadAndInstallUpdatesChange,
-  onMessageStreamShowReasoningChange,
-  onMessageStreamShowTodosChange,
-  onQuinInteractionBehaviorChange,
-  onAskUserQuestionAutoResolutionEnabledChange = async () => {},
-  onModelIoFullRetentionEnabledChange = async () => {},
-  onModelIoPersistEnabledChange = async () => {},
   usageDataRetentionDays = null,
   onUsageDataRetentionDaysChange = async () => {},
   onOpenOnboardingDialog,
@@ -141,8 +268,6 @@ export function GeneralSectionContent({
   terminalFontFamily: string;
   integratedTerminalShell?: IntegratedTerminalShellSelection;
   integratedTerminalShellOptions?: IntegratedTerminalShellOption[];
-  toolSearchMode?: AppToolSearchMode;
-  nativeSearchEnhancementsEnabled: boolean;
   httpProxy?: string;
   httpProxyNoProxy?: string;
   httpProxyCaCertPath?: string;
@@ -173,14 +298,6 @@ export function GeneralSectionContent({
   setLocalePreference: (locale: LocalePreference) => void;
   setNotificationEnabled: (enabled: boolean) => void;
   setNotificationSoundEnabled: (enabled: boolean) => void;
-  taskAutoArchiveEnabled: boolean;
-  taskAutoArchiveOlderThanDays: number;
-  messageStreamShowReasoning: boolean;
-  messageStreamShowTodos: boolean;
-  quinInteractionBehavior: QuinInteractionBehavior;
-  askUserQuestionAutoResolutionEnabled?: boolean;
-  modelIoFullRetentionEnabled?: boolean;
-  modelIoPersistEnabled?: boolean;
   /** 用量明细保留天数；`null` = 永久保留（默认）。 */
   usageDataRetentionDays?: number | null;
   onDataBaseDirChange: (dir: string) => Promise<void>;
@@ -188,27 +305,17 @@ export function GeneralSectionContent({
   onTerminalInheritSystemProfileChange: (enabled: boolean) => Promise<void>;
   onTerminalFontFamilyChange: (fontFamily: string) => Promise<void>;
   onIntegratedTerminalShellChange?: (selection: IntegratedTerminalShellSelection) => Promise<void>;
-  onToolSearchModeChange?: (mode: AppToolSearchMode) => Promise<void>;
-  onNativeSearchEnhancementsEnabledChange: (enabled: boolean) => Promise<void>;
   onHttpProxyChange?: (httpProxy: string) => Promise<void>;
   onHttpProxyNoProxyChange?: (noProxy: string) => Promise<void>;
   onHttpProxyCaCertPathChange?: (caCertPath: string) => Promise<void>;
   onOfflineModeChange?: (enabled: boolean) => Promise<void>;
   onNetworkAllowlistChange?: (allowlist: string) => Promise<void>;
-  onTaskAutoArchiveEnabledChange: (enabled: boolean) => Promise<void>;
-  onTaskAutoArchiveOlderThanDaysChange: (days: number) => Promise<void>;
   onCloseToTrayOnWindowsChange: (enabled: boolean) => Promise<void>;
   onKeepAwakeWhileRunningChange?: (enabled: boolean) => Promise<void>;
   onAutoLaunchOnStartupChange?: (enabled: boolean) => Promise<void>;
   onDesktopChromiumHardwareAccelerationChange?: (enabled: boolean) => Promise<void>;
   onReceivePreviewUpdatesChange: (enabled: boolean) => Promise<void>;
   onAutoDownloadAndInstallUpdatesChange: (enabled: boolean) => Promise<void>;
-  onMessageStreamShowReasoningChange: (enabled: boolean) => Promise<void>;
-  onMessageStreamShowTodosChange: (enabled: boolean) => Promise<void>;
-  onQuinInteractionBehaviorChange: (behavior: QuinInteractionBehavior) => Promise<void>;
-  onAskUserQuestionAutoResolutionEnabledChange?: (enabled: boolean) => Promise<void>;
-  onModelIoFullRetentionEnabledChange?: (enabled: boolean) => Promise<void>;
-  onModelIoPersistEnabledChange?: (enabled: boolean) => Promise<void>;
   onUsageDataRetentionDaysChange?: (days: number | null) => Promise<void>;
   onOpenOnboardingDialog: () => void;
 }) {
@@ -489,58 +596,6 @@ export function GeneralSectionContent({
             }
           />
         ) : null}
-        <SettingsRow
-          searchId="settings.toolSearch"
-          label={intl.formatMessage({ id: "settings.toolSearch" })}
-          description={intl.formatMessage({ id: "settings.toolSearchDescription" })}
-          control={
-            <Select
-              value={toolSearchMode}
-              onValueChange={(value) => {
-                void onToolSearchModeChange(appToolSearchModeSchema.parse(value));
-              }}
-            >
-              <SelectTrigger
-                size="lg"
-                className="w-[260px] min-w-0 justify-between"
-                aria-label={intl.formatMessage({ id: "settings.toolSearch" })}
-                data-testid={TID_SETTINGS_TOOL_SEARCH_SELECT}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {appToolSearchModeSchema.options.map((mode) => (
-                  <SelectItem key={mode} value={mode}>
-                    {intl.formatMessage({ id: `settings.toolSearch.${mode}` })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        />
-        <SettingsRow
-          searchId="settings.nativeSearchEnhancements"
-          label={intl.formatMessage({
-            id: "settings.nativeSearchEnhancements",
-          })}
-          description={intl.formatMessage({
-            id: "settings.nativeSearchEnhancementsDescription",
-          })}
-          control={
-            <Switch
-              aria-label={intl.formatMessage({
-                id: "settings.nativeSearchEnhancements",
-              })}
-              checked={nativeSearchEnhancementsEnabled}
-              data-testid={TID_SETTINGS_NATIVE_SEARCH_SWITCH}
-              onCheckedChange={(checked) => {
-                void onNativeSearchEnhancementsEnabledChange(checked);
-              }}
-            />
-          }
-        />
-        {/* 插件自动推荐：自含服务读取，服务缺席时不渲染（与动态工作流同一套做法）。 */}
-        {hasServices ? <PluginAutoRecommendationSetting /> : null}
       </SettingsGroupCard>
 
       <SettingsGroupCard>
@@ -860,6 +915,188 @@ export function GeneralSectionContent({
 
       <SettingsGroupCard>
         <SettingsRow
+          searchId="settings.dataBaseDir"
+          label={intl.formatMessage({ id: "settings.dataBaseDir" })}
+          description={intl.formatMessage({
+            id: "settings.dataBaseDirDescription",
+          })}
+          control={
+            <DataBaseDirControl
+              dataBaseDir={dataBaseDir}
+              defaultHomeDir={defaultHomeDir}
+              onDataBaseDirChange={onDataBaseDirChange}
+              onSelectDataBaseDir={onSelectDataBaseDir}
+            />
+          }
+        />
+        <UsageDataRetentionSetting
+          value={usageDataRetentionDays}
+          onChange={onUsageDataRetentionDaysChange}
+        />
+      </SettingsGroupCard>
+
+      <SettingsGroupCard>
+        <SettingsRow
+          searchId="settings.onboarding"
+          label={intl.formatMessage({ id: "settings.onboarding" })}
+          description={intl.formatMessage({
+            id: "settings.onboardingDescription",
+          })}
+          control={
+            <Button type="button" size="lg" variant="outline" onClick={onOpenOnboardingDialog}>
+              {intl.formatMessage({ id: "settings.onboardingOpen" })}
+            </Button>
+          }
+        />
+      </SettingsGroupCard>
+    </div>
+  );
+}
+
+/**
+ * Agent 行为与工具（对齐上游 v4 的 agentBehavior 分区）：工具搜索 / 搜索增强 / token 提醒 /
+ * 子智能体后台运行 / 回复语言 / 交互行为 / 待办与思考展示 / 模型 I/O。设置值与保存动作仍由
+ * SettingsPage 持有，这里只做展示与透传。
+ */
+export function AgentBehaviorSectionContent({
+  toolSearchMode = "off",
+  onToolSearchModeChange = async () => {},
+  nativeSearchEnhancementsEnabled,
+  totalTokensReminderEnabled = false,
+  agentAlwaysBackgroundEnabled = true,
+  replyLanguage,
+  quinInteractionBehavior,
+  askUserQuestionAutoResolutionEnabled = true,
+  modelIoFullRetentionEnabled = false,
+  modelIoPersistEnabled = false,
+  messageStreamShowReasoning,
+  messageStreamShowTodos,
+  onNativeSearchEnhancementsEnabledChange,
+  onTotalTokensReminderEnabledChange = async () => {},
+  onAgentAlwaysBackgroundEnabledChange = async () => {},
+  onQuinInteractionBehaviorChange,
+  onAskUserQuestionAutoResolutionEnabledChange = async () => {},
+  onModelIoFullRetentionEnabledChange = async () => {},
+  onModelIoPersistEnabledChange = async () => {},
+  onMessageStreamShowReasoningChange,
+  onMessageStreamShowTodosChange,
+}: {
+  toolSearchMode?: AppToolSearchMode;
+  onToolSearchModeChange?: (mode: AppToolSearchMode) => Promise<void>;
+  nativeSearchEnhancementsEnabled: boolean;
+  /** token 预算提醒：system 末尾带固定的 token 预算行；新建或冷恢复会话时读取。 */
+  totalTokensReminderEnabled?: boolean;
+  /** 子智能体总在后台运行；新建或冷恢复会话时读取，已有会话保持原值。 */
+  agentAlwaysBackgroundEnabled?: boolean;
+  /** 本机设置快照里的 Agent 回复语言；写入走 Main（见 ReplyLanguageSetting）。 */
+  replyLanguage?: string;
+  quinInteractionBehavior: QuinInteractionBehavior;
+  askUserQuestionAutoResolutionEnabled?: boolean;
+  modelIoFullRetentionEnabled?: boolean;
+  modelIoPersistEnabled?: boolean;
+  messageStreamShowReasoning: boolean;
+  messageStreamShowTodos: boolean;
+  onNativeSearchEnhancementsEnabledChange: (enabled: boolean) => Promise<void>;
+  onTotalTokensReminderEnabledChange?: (enabled: boolean) => Promise<void>;
+  onAgentAlwaysBackgroundEnabledChange?: (enabled: boolean) => Promise<void>;
+  onQuinInteractionBehaviorChange: (behavior: QuinInteractionBehavior) => Promise<void>;
+  onAskUserQuestionAutoResolutionEnabledChange?: (enabled: boolean) => Promise<void>;
+  onModelIoFullRetentionEnabledChange?: (enabled: boolean) => Promise<void>;
+  onModelIoPersistEnabledChange?: (enabled: boolean) => Promise<void>;
+  onMessageStreamShowReasoningChange: (enabled: boolean) => Promise<void>;
+  onMessageStreamShowTodosChange: (enabled: boolean) => Promise<void>;
+}) {
+  const { intl } = useQuinIntl();
+  const hasServices = Boolean(useOptionalServices());
+
+  return (
+    <div className="space-y-4">
+      <SettingsGroupCard>
+        <SettingsRow
+          searchId="settings.toolSearch"
+          label={intl.formatMessage({ id: "settings.toolSearch" })}
+          description={intl.formatMessage({ id: "settings.toolSearchDescription" })}
+          control={
+            <Select
+              value={toolSearchMode}
+              onValueChange={(value) => {
+                void onToolSearchModeChange(appToolSearchModeSchema.parse(value));
+              }}
+            >
+              <SelectTrigger
+                size="lg"
+                className="w-[260px] min-w-0 justify-between"
+                aria-label={intl.formatMessage({ id: "settings.toolSearch" })}
+                data-testid={TID_SETTINGS_TOOL_SEARCH_SELECT}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {appToolSearchModeSchema.options.map((mode) => (
+                  <SelectItem key={mode} value={mode}>
+                    {intl.formatMessage({ id: `settings.toolSearch.${mode}` })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
+        />
+        <SettingsRow
+          searchId="settings.nativeSearchEnhancements"
+          label={intl.formatMessage({
+            id: "settings.nativeSearchEnhancements",
+          })}
+          description={intl.formatMessage({
+            id: "settings.nativeSearchEnhancementsDescription",
+          })}
+          control={
+            <Switch
+              aria-label={intl.formatMessage({
+                id: "settings.nativeSearchEnhancements",
+              })}
+              checked={nativeSearchEnhancementsEnabled}
+              data-testid={TID_SETTINGS_NATIVE_SEARCH_SWITCH}
+              onCheckedChange={(checked) => {
+                void onNativeSearchEnhancementsEnabledChange(checked);
+              }}
+            />
+          }
+        />
+        <SettingsRow
+          searchId="settings.totalTokensReminder"
+          label={intl.formatMessage({ id: "settings.totalTokensReminder" })}
+          description={intl.formatMessage({ id: "settings.totalTokensReminderDescription" })}
+          control={
+            <Switch
+              aria-label={intl.formatMessage({ id: "settings.totalTokensReminder" })}
+              checked={totalTokensReminderEnabled}
+              data-testid={TID_SETTINGS_TOTAL_TOKENS_REMINDER_SWITCH}
+              onCheckedChange={(checked) => {
+                void onTotalTokensReminderEnabledChange(checked);
+              }}
+            />
+          }
+        />
+        <SettingsRow
+          searchId="settings.agentAlwaysBackground"
+          label={intl.formatMessage({ id: "settings.agentAlwaysBackground" })}
+          description={intl.formatMessage({ id: "settings.agentAlwaysBackgroundDescription" })}
+          control={
+            <Switch
+              aria-label={intl.formatMessage({ id: "settings.agentAlwaysBackground" })}
+              checked={agentAlwaysBackgroundEnabled}
+              data-testid={TID_SETTINGS_AGENT_ALWAYS_BACKGROUND_SWITCH}
+              onCheckedChange={(checked) => {
+                void onAgentAlwaysBackgroundEnabledChange(checked);
+              }}
+            />
+          }
+        />
+      </SettingsGroupCard>
+
+      <SettingsGroupCard>
+        <ReplyLanguageSetting value={replyLanguage} />
+        <SettingsRow
           searchId="settings.quinInteractionBehavior"
           label={intl.formatMessage({ id: "settings.quinInteractionBehavior" })}
           description={intl.formatMessage({
@@ -908,6 +1145,8 @@ export function GeneralSectionContent({
             />
           }
         />
+        {/* 插件自动推荐与动态工作流：自含服务读取，服务缺席时不渲染（同一套做法）。 */}
+        {hasServices ? <PluginAutoRecommendationSetting /> : null}
         {/* docs/dynamic-workflow/launch.md「The user's choice」：服务端未提供时整行不渲染。 */}
         {hasServices ? <DynamicWorkflowModeSetting /> : null}
         <SettingsRow
@@ -974,90 +1213,6 @@ export function GeneralSectionContent({
                 void onMessageStreamShowTodosChange(checked);
               }}
             />
-          }
-        />
-      </SettingsGroupCard>
-
-      <SettingsGroupCard>
-        <SettingsRow
-          searchId="settings.taskAutoArchive"
-          label={intl.formatMessage({ id: "settings.taskAutoArchive" })}
-          description={intl.formatMessage({
-            id: "settings.taskAutoArchiveDescription",
-          })}
-          control={
-            <Switch
-              checked={taskAutoArchiveEnabled}
-              onCheckedChange={(checked) => {
-                void onTaskAutoArchiveEnabledChange(checked);
-              }}
-            />
-          }
-        />
-        <SettingsRow
-          searchId="settings.taskAutoArchiveDays"
-          label={intl.formatMessage({ id: "settings.taskAutoArchiveDays" })}
-          description={intl.formatMessage({
-            id: "settings.taskAutoArchiveDaysDescription",
-          })}
-          control={
-            <Select
-              value={String(taskAutoArchiveOlderThanDays)}
-              onValueChange={(value) => {
-                void onTaskAutoArchiveOlderThanDaysChange(Number(value));
-              }}
-              disabled={!taskAutoArchiveEnabled}
-            >
-              <SelectTrigger size="lg" className="w-[260px] min-w-0 justify-between">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {TASK_AUTO_ARCHIVE_DAY_OPTIONS.map((days) => (
-                  <SelectItem key={days} value={String(days)}>
-                    {intl.formatMessage({
-                      id: `settings.taskAutoArchiveDays.option.${days}`,
-                    })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        />
-      </SettingsGroupCard>
-
-      <SettingsGroupCard>
-        <SettingsRow
-          searchId="settings.dataBaseDir"
-          label={intl.formatMessage({ id: "settings.dataBaseDir" })}
-          description={intl.formatMessage({
-            id: "settings.dataBaseDirDescription",
-          })}
-          control={
-            <DataBaseDirControl
-              dataBaseDir={dataBaseDir}
-              defaultHomeDir={defaultHomeDir}
-              onDataBaseDirChange={onDataBaseDirChange}
-              onSelectDataBaseDir={onSelectDataBaseDir}
-            />
-          }
-        />
-        <UsageDataRetentionSetting
-          value={usageDataRetentionDays}
-          onChange={onUsageDataRetentionDaysChange}
-        />
-      </SettingsGroupCard>
-
-      <SettingsGroupCard>
-        <SettingsRow
-          searchId="settings.onboarding"
-          label={intl.formatMessage({ id: "settings.onboarding" })}
-          description={intl.formatMessage({
-            id: "settings.onboardingDescription",
-          })}
-          control={
-            <Button type="button" size="lg" variant="outline" onClick={onOpenOnboardingDialog}>
-              {intl.formatMessage({ id: "settings.onboardingOpen" })}
-            </Button>
           }
         />
       </SettingsGroupCard>

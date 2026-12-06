@@ -3,7 +3,10 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { FolderGit2 } from "lucide-react";
 import type { ProjectRowAction } from "@/project-sidebar/contract.js";
-import { ManagedWorktreesDialog } from "@/project-sidebar/ManagedWorktreesDialog.js";
+import {
+  ManagedWorktreesDialog,
+  type ManagedWorktreesDialogTask,
+} from "@/project-sidebar/ManagedWorktreesDialog.js";
 import { useManagedWorktreeService } from "@/project-sidebar/useManagedWorktrees.js";
 
 export function useProjectWorktreesEntry({
@@ -15,7 +18,7 @@ export function useProjectWorktreesEntry({
   projectId: string;
   projectName: string;
   label: string;
-  onSelectTask?: (task: { workspacePath: string; taskId: string }) => void;
+  onSelectTask?: (task: ManagedWorktreesDialogTask) => void;
 }): { menuAction: ProjectRowAction | null; dialog: ReactNode } {
   // worktree 只在本机 Host 存在：没有服务的壳（手机、旧 Host）不显示入口。
   const service = useManagedWorktreeService();

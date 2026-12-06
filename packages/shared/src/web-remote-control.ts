@@ -229,6 +229,21 @@ export interface WebRemoteControlExternalQrParams {
   theme?: WebRemoteControlThemeSeed;
 }
 
+/**
+ * V2 二维码参数（上游 a4b44451）。
+ *
+ * 与 legacy 的 `WebRemoteControlExternalQrParams` 是两套凭据模型：V2 不再携带
+ * `hash` / `t` 口令对，也就没有 `passHash` / `timestamp`；`deviceSid` 可以为空，
+ * 表示"进设备列表"。两者必须并存——Quin 现网仍跑 legacy 入口，
+ * 直接改 `WebRemoteControlExternalQrParams` 的语义会让旧链接静默失效。
+ */
+export interface WebRemoteControlV2QrParams {
+  deviceSid?: string;
+  deviceMid?: string;
+  deviceName?: string;
+  appVersion?: string;
+}
+
 export interface BuildWebRemoteControlExternalQrUrlOptions extends WebRemoteControlExternalQrParams {
   baseUrl: string;
 }
@@ -236,6 +251,30 @@ export interface BuildWebRemoteControlExternalQrUrlOptions extends WebRemoteCont
 function readNonEmptySearchParam(params: URLSearchParams, name: string): string | undefined {
   const value = params.get(name)?.trim();
   return value ? value : undefined;
+}
+
+/**
+ * 解析 V2 二维码参数（上游 a4b44451 的 `parseWebRemoteControlExternalQrParams`）。
+ *
+ * 这里另起名字而不是覆盖同名函数：Quin 的同名 legacy 解析器要求 `hash` + `t`，
+ * 而 V2 恰好**拒绝**这两个参数（它们是旧凭据，不能被新链接重新带入）。
+ * 覆盖会让 legacy 入口全部解析失败，所以两条链路各自保留自己的口径。
+ */
+export function parseWebRemoteControlV2QrParams(
+  params: URLSearchParams,
+): WebRemoteControlV2QrParams | null {
+  if (params.has("hash") || params.has("t")) return null;
+  const result: WebRemoteControlV2QrParams = {};
+  for (const [key, param] of [
+    ["deviceSid", "sid"],
+    ["deviceMid", "mid"],
+    ["deviceName", "name"],
+    ["appVersion", "app_version"],
+  ] as const) {
+    const value = readNonEmptySearchParam(params, param);
+    if (value) result[key] = value;
+  }
+  return result;
 }
 
 export function isWebRemoteControlThemeSeed(value: unknown): value is WebRemoteControlThemeSeed {
@@ -862,7 +901,12 @@ export function resolveWebRemoteControlWorkspaceKey(
   return target.workspaceIdentity?.trim() || target.workspacePath;
 }
 
-function isWebRemoteControlBridgeableWorkspaceTarget(
+/**
+ * 远程 workspace 只有在身份与 remoteSessionId 都齐备时才能作为 bridge 目标。
+ * 上游 a4b44451 把它作为模块级公开判定导出（手机端恢复目标要单独复用），
+ * Quin 原来只在初始选择里自用，这里补上导出。
+ */
+export function isWebRemoteControlBridgeableWorkspaceTarget(
   workspace: WebRemoteControlWorkspaceTarget,
 ): boolean {
   return (

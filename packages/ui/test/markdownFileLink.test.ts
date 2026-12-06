@@ -23,6 +23,7 @@ describe("parseMarkdownFileLinkTarget", () => {
       path: "/Users/dev/project/src/components/FeedbackSurvey/useFeedbackSurvey.tsx",
       lineNumber: 30,
       columnNumber: 4,
+      lineRanges: [{ startLine: 30, endLine: 30 }],
     });
   });
 
@@ -31,6 +32,7 @@ describe("parseMarkdownFileLinkTarget", () => {
       path: "./src/app.ts",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -39,6 +41,26 @@ describe("parseMarkdownFileLinkTarget", () => {
       path: "src/main.ts",
       lineNumber: 12,
       columnNumber: null,
+      lineRanges: [{ startLine: 12, endLine: 80 }],
+    });
+  });
+
+  it("extracts multi-line and multi-range suffixes instead of treating them as file names", () => {
+    // Bugfix：`a.ts:30-35` 以前不命中单行正则，整个 `a.ts:30-35` 被当成文件名，文件打不开。
+    expect(parseMarkdownFileLinkTarget("src/app.ts:30-35")).toEqual({
+      path: "src/app.ts",
+      lineNumber: 30,
+      columnNumber: null,
+      lineRanges: [{ startLine: 30, endLine: 35 }],
+    });
+    expect(parseMarkdownFileLinkTarget("src/app.ts:30,40-42")).toEqual({
+      path: "src/app.ts",
+      lineNumber: 30,
+      columnNumber: null,
+      lineRanges: [
+        { startLine: 30, endLine: 30 },
+        { startLine: 40, endLine: 42 },
+      ],
     });
   });
 
@@ -61,6 +83,7 @@ describe("parseMarkdownFileLinkTarget", () => {
       path: "/Users/dev/QuinProject/323/Auto Snake/src/game/engine.ts",
       lineNumber: 42,
       columnNumber: null,
+      lineRanges: [{ startLine: 42, endLine: 42 }],
     });
   });
 
@@ -69,16 +92,19 @@ describe("parseMarkdownFileLinkTarget", () => {
       path: "./report%20final.md",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
     expect(parseMarkdownFileLinkTarget("./report%2520final.md:12")).toEqual({
       path: "./report%20final.md",
       lineNumber: 12,
       columnNumber: null,
+      lineRanges: [{ startLine: 12, endLine: 12 }],
     });
     expect(parseMarkdownFileLinkTarget("%E2%80%9C./report%2520final.md%E2%80%9D")).toEqual({
       path: "./report%20final.md",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -91,6 +117,7 @@ describe("parseMarkdownFileLinkTarget", () => {
       path: "/Users/dev/QuinProject/todolist/src/app/gomoku/components/GameControls.tsx",
       lineNumber: 18,
       columnNumber: null,
+      lineRanges: [{ startLine: 18, endLine: 18 }],
     });
   });
 
@@ -99,6 +126,7 @@ describe("parseMarkdownFileLinkTarget", () => {
       path: "/workspace/report%20final.md",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -107,6 +135,7 @@ describe("parseMarkdownFileLinkTarget", () => {
       path: "C:/Users/dev/project/src/app.ts",
       lineNumber: 12,
       columnNumber: 3,
+      lineRanges: [{ startLine: 12, endLine: 12 }],
     });
   });
 });
@@ -117,6 +146,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "/workspace/src/app.ts",
       lineNumber: 12,
       columnNumber: null,
+      lineRanges: [{ startLine: 12, endLine: 12 }],
     });
   });
 
@@ -125,11 +155,13 @@ describe("resolveMarkdownFileLink", () => {
       path: "/workspace/docs/report.pdf",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
     expect(resolveMarkdownFileLink("/workspace", "./‘docs/report.pdf’")).toEqual({
       path: "/workspace/docs/report.pdf",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -142,6 +174,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "/Users/demo/Desktop/report.pdf",
       lineNumber: 12,
       columnNumber: null,
+      lineRanges: [{ startLine: 12, endLine: 12 }],
     });
     expect(
       resolveMarkdownFileLink("C:\\workspace", String.raw`~\Desktop\deck.pptx`, {
@@ -151,6 +184,7 @@ describe("resolveMarkdownFileLink", () => {
       path: String.raw`C:\Users\demo\Desktop\deck.pptx`,
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -168,6 +202,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "/workspace/src/app/page.tsx",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -183,11 +218,13 @@ describe("resolveMarkdownFileLink", () => {
       path: "/workspace/report.pdf",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
     expect(resolveMarkdownFileLink("C:\\workspace", "dir\\draft\\..\\report.pdf")).toEqual({
       path: "C:\\workspace\\dir\\report.pdf",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -196,6 +233,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "/workspace/src/main.ts",
       lineNumber: 12,
       columnNumber: null,
+      lineRanges: [{ startLine: 12, endLine: 80 }],
     });
   });
 
@@ -209,6 +247,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "/Users/dev/project/src/components/FeedbackSurvey/useFeedbackSurvey.tsx",
       lineNumber: 30,
       columnNumber: null,
+      lineRanges: [{ startLine: 30, endLine: 30 }],
     });
   });
 
@@ -217,6 +256,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "/workspace/report.pdf",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -230,6 +270,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "C:/Users/dev/project/src/components/FeedbackSurvey/useFeedbackSurvey.tsx",
       lineNumber: 30,
       columnNumber: null,
+      lineRanges: [{ startLine: 30, endLine: 30 }],
     });
   });
 
@@ -240,6 +281,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "C:/Users/demo/project/report.md",
       lineNumber: 12,
       columnNumber: 3,
+      lineRanges: [{ startLine: 12, endLine: 12 }],
     });
   });
 
@@ -250,6 +292,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "C:/Users/demo/project/report.md",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -262,6 +305,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "/workspace/src/Auto Snake/engine.ts",
       lineNumber: 12,
       columnNumber: null,
+      lineRanges: [{ startLine: 12, endLine: 12 }],
     });
   });
 
@@ -275,6 +319,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "/Users/dev/QuinProject/todolist/src/app/gomoku/components/GameControls.tsx",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 
@@ -283,6 +328,7 @@ describe("resolveMarkdownFileLink", () => {
       path: "/workspace/flappy.html",
       lineNumber: null,
       columnNumber: null,
+      lineRanges: [],
     });
   });
 

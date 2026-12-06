@@ -1068,6 +1068,11 @@ export interface DynamicWorkflowRunProgressPayload {
    * 只挂在 `actor-created` / `run-settled` 两种事件上，供下游把子代理归到发起 run 的那一轮。升级前的 run 没有 `run-launched`，字段缺席。
    */
   launchInputId?: string;
+  /**
+   * 冷回放补的**内存态**合成 settle（进程死亡后被孤儿收敛改写的终态行）：不写 journal，
+   * 不推进事件水位。只用于把被淘汰的 live 事实还原成同一条铸造链，绝不参与去重判定。
+   */
+  syntheticSettlement?: boolean;
 }
 
 export interface PermissionRequestedPayload {

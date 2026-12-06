@@ -255,6 +255,8 @@ export function createRemoteWorkspaceServiceCollection(params: {
               nativeSearchEnhancementsEnabled: settings.nativeSearchEnhancementsEnabled !== false,
               // 与本地 Host 同源；默认 off 保持完整工具目录。
               toolSearchMode: settings.toolSearchMode ?? "off",
+              totalTokensReminderEnabled: settings.totalTokensReminderEnabled === true,
+              agentAlwaysBackgroundEnabled: settings.agentAlwaysBackgroundEnabled !== false,
               memoryEnabled: settings.memoryEnabled === true,
               modelContextBudgetStrategy,
               // remote workspace 与本地 Host 保持同一 scope 边界，首次执行不得再次等待 client config。
@@ -445,6 +447,14 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
   virtualProjects?: boolean;
   serverId?: string;
   sourceServices?: ServiceCollection;
+  /**
+   * 手机 attachment 的 project 服务装饰扩展点（对应上游的 `decorateWindowProjectService`）。
+   *
+   * 手机经 `project.readTree` 读任务列表时，需要叠加 WindowHostController 投影行的
+   * 实时待处理交互，以及桌面侧栏上报的显示顺序（`webRemoteProjectTreeActivity` bridge）。
+   * 桌面 renderer 与 Host 内部读取走本地集合，不经过这里，行为完全不变。
+   */
+  decorateProjectService?: (service: IProjectService) => IProjectService;
 }): ServiceCollection {
   assertLegacyRemoteWorkspaceRpcContract(params.connectionServices);
   // Server remote 连接的是一个已经运行的完整 Quin Work server。
@@ -501,6 +511,10 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
   if (params.connectionServices.onboardingRecordService) {
     services.register(IOnboardingRecordService, params.connectionServices.onboardingRecordService);
   }
+  // 手机 readTree 的活动/顺序叠加只作用于本集合注册的实例；未接线时原样返回，
+  // 旧对端与桌面 attachment 都不受影响。
+  const decorateProjectService = (service: IProjectService): IProjectService =>
+    params.decorateProjectService?.(service) ?? service;
   // 新频道必须以握手能力为准；客户端总能生成 proxy，不能用对象存在性判断旧 Server 支持。
   if (params.virtualProjects) {
     if (
@@ -508,12 +522,15 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
       !params.connectionServices.remoteProjectService
     )
       throw new Error("Remote virtual-project RPC registration incomplete");
-    services.register(IProjectService, params.connectionServices.projectService);
+    services.register(
+      IProjectService,
+      decorateProjectService(params.connectionServices.projectService),
+    );
     services.register(IRemoteProjectService, params.connectionServices.remoteProjectService);
   } else if (params.serverId) {
     services.register(
       IProjectService,
-      resolveServerProjectService({ ...params, serverId: params.serverId }),
+      decorateProjectService(resolveServerProjectService({ ...params, serverId: params.serverId })),
     );
     // 旧对端没有远端项目目录 RPC；注册一份非 controller 的空实现，让消费者拿到
     // 「空目录」而不是 Unknown channel。

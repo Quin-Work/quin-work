@@ -245,7 +245,7 @@ describe("subagent provider-visible prompt assembly", () => {
     const systems = systemContents(childRequests[0]);
     expect(systems).toHaveLength(2);
     expect(systems.map((content) => content.endsWith("\n"))).toEqual([false, false]);
-    expect(systems[0]).toBe("You are Quin, an interactive coding agent");
+    expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
     // 品牌口径：Explore 子代理身份行跟随实现（src/subagent/explore.ts："You are Quin Explore,
     // … for Quin CLI"），Agent 自称层统一 "Quin"，不含产品全名 "Quin Work"。
     expect(systems[1]).toMatch(/^\nYou are Quin Explore/u);
@@ -348,7 +348,7 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached(childRequests[0]);
     const systems = systemContents(childRequests[0]);
     expect(systems).toHaveLength(2);
-    expect(systems[0]).toBe("You are Quin, an interactive coding agent");
+    expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
     // 品牌口径：通用子代理身份跟随实现（src/subagent/general-purpose.ts："an agent for Quin CLI"）。
     expect(systems[1]).toContain("You are an agent for Quin CLI");
     expect(systems[1]).toContain("Complete the task fully—don't gold-plate");
@@ -451,7 +451,7 @@ describe("subagent provider-visible prompt assembly", () => {
       expectSystemMessagesCached(childRequests[0]);
       const systems = systemContents(childRequests[0]);
       expect(systems).toHaveLength(2);
-      expect(systems[0]).toBe("You are Quin, an interactive coding agent");
+      expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
       expect(systems[1]).toMatch(
         /^\nYou are a focused code researcher\. Return concise findings\.\n\nNotes:/u,
       );
@@ -480,7 +480,7 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached({ messages: result.systemMessages });
     const systems = systemContents({ messages: result.systemMessages });
     expect(systems).toHaveLength(2);
-    expect(systems[0]).toBe("You are Quin, an interactive coding agent");
+    expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
     expect(systems[1]).toMatch(/^\n\nNotes:/u);
     expect(systems[1]).toContain(
       "\n\nHere is useful information about the environment you are running in:",
@@ -686,7 +686,7 @@ describe("subagent provider-visible prompt assembly", () => {
       expectSystemMessagesCached(request);
       const systems = systemContents(request);
       expect(systems).toHaveLength(2);
-      expect(systems[0]).toBe("You are Quin, an interactive coding agent");
+      expect(systems[0]).toBe("You are Quin Work, an interactive coding agent");
       expect(systems[1]).toMatch(
         /^\nYou are a focused child agent\. Keep the result concise\.\n\nNotes:/u,
       );

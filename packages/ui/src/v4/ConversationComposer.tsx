@@ -194,7 +194,6 @@ import type { PromptPolishControlHandle } from "@/v4/composer/PromptPolishContro
 import { V4UsageStatusBar } from "@/v4/composer/usageStatusBar/V4UsageStatusBar.js";
 import { ComposerStatusSlot } from "@/extension-slots/index.js";
 import { createStreamRateTracker } from "@/v4/composer/usageStatusBar/streamRateTracker.js";
-import { GenerateImageControl } from "@/v4/composer/GenerateImageControl.js";
 import type { VoiceTranscriptionInput } from "@/v4/composer/useVoiceTranscription.js";
 import type { V4GenerateImagePayload } from "@quin/shared/quin-protocol-v4";
 import {

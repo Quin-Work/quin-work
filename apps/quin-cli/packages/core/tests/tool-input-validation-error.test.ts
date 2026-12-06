@@ -50,7 +50,7 @@ describe("tool input validation provider content", () => {
         "ValidationTool failed due to the following issues:",
         "The required parameter `missingValue` is missing",
         "The required parameter `otherMissing` is missing",
-        "An unexpected parameter `nestedExtra` was provided",
+        "An unexpected parameter `items[0].nestedExtra` was provided",
         "An unexpected parameter `extraOne` was provided",
         "An unexpected parameter `extraTwo` was provided",
         "The parameter `items[0].count` type is expected as `number` but provided as `string`",
@@ -76,7 +76,7 @@ describe("tool input validation provider content", () => {
     );
   });
 
-  it("omits unrecognized issue kinds when a recognized issue exists", () => {
+  it("lists the other issue kinds after the recognized ones", () => {
     expect(
       formatToolInputValidationError("MixedTool", [
         {
@@ -94,8 +94,9 @@ describe("tool input validation provider content", () => {
       ]),
     ).toBe(
       [
-        "MixedTool failed due to the following issue:",
+        "MixedTool failed due to the following issues:",
         "The required parameter `name` is missing",
+        'The parameter `mode` is invalid: Invalid option: expected one of "fast"|"safe"',
       ].join("\n"),
     );
   });

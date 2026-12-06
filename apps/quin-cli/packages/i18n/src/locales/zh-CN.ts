@@ -42,6 +42,8 @@ export const zhCN: QuinCopy = {
   --browser-use <mode> 启用 Browser Use backend（当前支持：headless）
   --surface <surface>  设置无头 prompt/app-server 的呈现面：terminal 或 desktop
   --browser-executable <path> headless Browser Use 使用的 Chrome/Chromium 路径
+  --agent-always-background <on|off> --prompt、--target 与 TUI 的子代理总在后台运行（默认 on，仅本次启动）
+  --total-tokens-reminder <on|off> --prompt、--target 与 TUI 的 token 预算提醒（默认 off，仅本次启动）
   --attach <path>  给 --prompt 附加本地文件；可重复传入
   --cwd <path>     从指定目录运行命令
   --disallowed-tools, --disallowedTools <tools...>

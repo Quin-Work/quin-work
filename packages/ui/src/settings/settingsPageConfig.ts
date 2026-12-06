@@ -1,6 +1,7 @@
 import {
   Monitor,
   Moon,
+  SlidersHorizontal,
   Settings,
   Settings2,
   Package,
@@ -25,11 +26,11 @@ import {
   Keyboard,
   Smartphone,
   PawPrint,
-  Archive,
-  Link2,
+  ArchiveRestore,
+  Folders,
+  Share2,
   FileSearch,
   Import,
-  ShieldCheck,
   UsersIcon,
   UserRoundPen,
 } from "lucide-react";
@@ -70,13 +71,6 @@ const BASE_SETTINGS_SECTION_GROUPS: Array<{
 
 const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   {
-    // 分享管理：本账号发布过的分享（撤销可恢复、删除不可逆），属数据面。
-    id: "shares",
-    icon: Link2,
-    titleId: "settings.shareManagement.title",
-    groupId: "dataAndStats",
-  },
-  {
     id: "general",
     icon: Settings2,
     titleId: "settings.systemTitle",
@@ -97,13 +91,6 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     groupId: "basics",
   },
   {
-    // 个性化（对齐 WorkBuddy）：回复风格 / 欢迎语 / 自定义指令 / 称呼与身份 / 人设 / 长期记忆。
-    id: "personalization",
-    icon: UserRoundPen,
-    titleId: "settings.personalization.title",
-    groupId: "basics",
-  },
-  {
     id: "modelProvider",
     icon: Package,
     titleId: "settings.modelProviderTitle",
@@ -117,6 +104,22 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     icon: AudioLines,
     titleId: "settings.voice.title",
     groupId: "basics",
+  },
+  {
+    // 个性化（对齐 WorkBuddy）：回复风格 / 欢迎语 / 自定义指令 / 称呼与身份 / 人设 / 长期记忆。
+    // 与 Agent 行为同属「Agent 能力」，排在行为与工具之前。
+    id: "personalization",
+    icon: UserRoundPen,
+    titleId: "settings.personalization.title",
+    groupId: "agentCapabilities",
+  },
+  {
+    // Agent 行为与工具：工具搜索、回复语言、交互行为、待办/思考展示等。「通用」只留应用级
+    // 配置（语言、窗口、网络、归档），行为类设置独立成节才好找（对齐上游 v4）。
+    id: "agentBehavior",
+    icon: SlidersHorizontal,
+    titleId: "settings.agentBehavior.title",
+    groupId: "agentCapabilities",
   },
   {
     id: "memory",
@@ -173,13 +176,6 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "settings.browser.title",
     groupId: "basics",
   },
-  // 原型导航顺序：浏览器之后才是远程设备；电脑控制继续紧随其后。
-  {
-    id: "remoteDevices",
-    icon: HardDrive,
-    titleId: "settings.remoteDevicesTitle",
-    groupId: "basics",
-  },
   // 电脑控制紧跟「浏览器」：两者都是给 Agent 用的本机操控入口，
   // 放在基础设置里让用户在同一处理解「控制浏览器 / 控制整台电脑」的关系。
   {
@@ -188,7 +184,14 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "settings.computerUse.title",
     groupId: "basics",
   },
-  // 键盘快捷键紧跟「电脑控制」：同属本机操控/效率配置，收纳在基础设置尾部。
+  // 远程设备放在电脑控制下方，保持浏览器与电脑控制两个本机操控入口相邻。
+  {
+    id: "remoteDevices",
+    icon: HardDrive,
+    titleId: "settings.remoteDevicesTitle",
+    groupId: "basics",
+  },
+  // 键盘快捷键收纳在基础设置尾部，位于远程设备之后。
   {
     id: "shortcuts",
     icon: Keyboard,
@@ -201,13 +204,6 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     id: "desktopPet",
     icon: PawPrint,
     titleId: "settings.desktopPet.title",
-    groupId: "basics",
-  },
-  // 归档管理：归档任务的管理面（搜索/恢复/永久删除），收在基础设置尾部。
-  {
-    id: "archived",
-    icon: Archive,
-    titleId: "settings.archived.title",
     groupId: "basics",
   },
   // 工作区搜索范围（.quinignore）：面向所有用户的基础工作区行为配置，收在基础设置末尾。
@@ -231,6 +227,28 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "settings.usageTitle",
     groupId: "dataAndStats",
   },
+  // 项目管理排在归档管理之前（对齐上游 v4）：跨项目的任务/会话归集与清理。
+  {
+    id: "projects",
+    icon: Folders,
+    titleId: "projectManagement.nav",
+    groupId: "dataAndStats",
+  },
+  // 归档管理（跨项目）：自动归档偏好 + 已归档会话的批量取消归档/永久删除。
+  // 与基础设置里的 `archived`（当前工作区，Quin 自有）作用域不同，两者都保留。
+  {
+    id: "archives",
+    icon: ArchiveRestore,
+    titleId: "archives.nav",
+    groupId: "dataAndStats",
+  },
+  // 分享管理排在归档管理之后（对齐上游 v4）：本账号发布过的分享，撤销可恢复、删除不可逆。
+  {
+    id: "shares",
+    icon: Share2,
+    titleId: "conversationShare.manage.nav",
+    groupId: "dataAndStats",
+  },
   {
     // 自托管实例的接入设置（服务地址 / 令牌 / 浏览器登录）。团队分节与它共用同一份凭据，
     // 因此这里保留入口；套餐与额度看板已随计费面移除，本分节不再显示权益。
@@ -245,13 +263,6 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     id: "dataImport",
     icon: Import,
     titleId: "settings.dataImport.title",
-    groupId: "dataAndStats",
-  },
-  {
-    // FR-3.9：这台机器往外发过什么、有没有被拦（只记主机名，进程内、不落盘）。
-    id: "privacy",
-    icon: ShieldCheck,
-    titleId: "settings.privacy.title",
     groupId: "dataAndStats",
   },
 ];

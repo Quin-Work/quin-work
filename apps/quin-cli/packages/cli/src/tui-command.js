@@ -11,7 +11,7 @@ import { createWorkspacePathSuggestionProvider } from "./tui-workspace-paths.js"
 import { resolveWorkspaceGitBranch } from "./tui-workspace-git.js";
 import { createCliModeState, currentCliMode } from "./tui-command-state.js";
 import { DEFAULT_CLI_WORKFLOW_MODE } from "./workflow-mode.js";
-export const runTuiCommand = async (ctx, options, deps, version, mode, resumeRequest, toolDisallowlist, forceMcs = false, workflowMode = DEFAULT_CLI_WORKFLOW_MODE, toolSearchMode) => {
+export const runTuiCommand = async (ctx, options, deps, version, mode, resumeRequest, toolDisallowlist, forceMcs = false, workflowMode = DEFAULT_CLI_WORKFLOW_MODE, toolSearchMode, agentAlwaysBackground = true, totalTokensReminder = false) => {
     try {
         const modeState = createCliModeState(mode);
         const runTui = deps.runTui ?? (await loadTuiRuntime()).runTui;
@@ -23,7 +23,7 @@ export const runTuiCommand = async (ctx, options, deps, version, mode, resumeReq
             options,
             workingDirectory: workspaceDirectory,
         });
-        const promptHandler = createTuiSubmitPrompt(deps, modeState, version, resumeRequest, options.locale, options.detectedLocale, startupLocale, toolDisallowlist, forceMcs, options.browserUse, options.browserExecutable, workflowMode, toolSearchMode);
+        const promptHandler = createTuiSubmitPrompt(deps, modeState, version, resumeRequest, options.locale, options.detectedLocale, startupLocale, toolDisallowlist, forceMcs, options.browserUse, options.browserExecutable, workflowMode, toolSearchMode, agentAlwaysBackground, totalTokensReminder);
         const unregisterShutdownHandlers = registerCliShutdownHandlers({
             cleanup: async () => {
                 await promptHandler.close?.();

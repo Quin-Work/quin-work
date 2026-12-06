@@ -177,6 +177,7 @@ describe("AgentRuntime Dream handler", () => {
     const runtime = createTestAgentRuntime(
       createSessionId("current-dream"),
       {
+        totalTokensReminder: { enabled: true },
         memory: {
           cliStorageRoot,
           enabled: true,

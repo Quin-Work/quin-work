@@ -15,10 +15,11 @@ import {
   type HookEventName,
   type HookMatcherConfig,
   type HooksRuntimeConfig,
+  type McpConfigurationSnapshot,
   type McpServerConfig,
   type PluginOutputStyleRuntime,
 } from "@quin/contracts";
-import { omitMcpServers, resolveTrustedOfficialCuaServerNames } from "../mcp-config.js";
+import { resolveEffectiveMcpConfiguration } from "../mcp-config.js";
 import { resolveDefaultEmbeddedSearchBackend } from "./embedded-search-backend.js";
 import { getProjectMemoryRoot } from "./paths.js";
 import { loadIdentityFromFiles } from "./identity-files.js";
@@ -76,6 +77,11 @@ export async function resolveAppRuntimeConfig(input: {
    * （重算会让已连接集合在运行中被替换）。
    */
   untrustedProjectMcpServers?: ReadonlySet<string> | (() => Promise<ReadonlySet<string>>);
+  /**
+   * 配置源算出的首轮 MCP 快照。给定时直接用它：热更新路径与启动路径必须是同一份结果，
+   * 否则首个文件事件到来前会话看到的配置会与之后的不一致。
+   */
+  mcpConfiguration?: McpConfigurationSnapshot;
   workingDirectory: string;
   workspaceIdentity?: string;
 }): Promise<ResolvedAppRuntimeConfig> {
@@ -120,25 +126,6 @@ export async function resolveAppRuntimeConfig(input: {
               }
             : {}),
         };
-  // Protocol session/create 传入的 mcp.servers 只包含 UI MCP 设置里的用户配置，
-  // 不包含插件注册的 MCP。宿主内建 server 最后合并并保留其 identity，避免用户或第三方
-  // 用同名配置劫持 mcp__node_repl__*；普通 plugin MCP 仍允许显式用户配置覆盖。
-  const configuredMcpServers = {
-    ...pluginMcpServers,
-    ...(options.runtimeConfig?.mcp?.servers ?? configResult.config.mcp.servers),
-    ...builtInMcpServers,
-  };
-  const trustedOfficialCuaServerNames = resolveTrustedOfficialCuaServerNames(
-    configuredMcpServers,
-    pluginMcpServers ?? {},
-  );
-  const cuaBridgeServerNames = new Set(trustedOfficialCuaServerNames);
-  if (pluginRuntimeFeatures?.computerUse === true && configuredMcpServers.node_repl) {
-    // node_repl 需要 broker 注入，但不是 CUA MCP server。注入资格与官方 CUA 图片
-    // authority 必须分开；把它塞进 trustedOfficialCuaServerNames 会让整个
-    // 通用 node_repl 结果被误送进 exact-raster gate，Browser 截图和 console 日志都会失败。
-    cuaBridgeServerNames.add("node_repl");
-  }
   // 2026-11-27 用户拍板：工作区声明默认待确认（推翻「project MCP 默认 trusted 自动连接」）。
   // 待确认集合由 `../workspace-mcp-trust` 的 authority 真实产出（保存在用户存储，
   // 按 workspaceIdentity + server 名 + 声明摘要精确匹配）；未授权的声明不参与自动连接，
@@ -148,11 +135,18 @@ export async function resolveAppRuntimeConfig(input: {
       ? await input.untrustedProjectMcpServers()
       : (input.untrustedProjectMcpServers ?? []),
   );
-  const autoConnectMcpServers = omitMcpServers(
-    configuredMcpServers,
+  // 来源合并顺序、内建 server identity、退役 CUA 清理、broker 注入与未信任剔除只有一份实现：
+  // 配置热更新路径（`./dynamic-mcp-config.ts` 的 prepare）调用的是同一个函数。
+  const effectiveMcp = resolveEffectiveMcpConfiguration({
+    enabled: configResult.config.features.mcp,
+    servers: configResult.config.mcp.servers,
+    pluginServers: pluginMcpServers ?? {},
+    explicit: options.runtimeConfig?.mcp,
+    builtInServers: builtInMcpServers,
     untrustedProjectMcpServers,
-    cuaBridgeServerNames,
-  );
+    computerUse: pluginRuntimeFeatures?.computerUse === true,
+  });
+  const configuredMcpServers = effectiveMcp.configuredServers;
   const runtimeBuiltInModelSelectionOverrides =
     options.runtimeConfig?.subagents?.builtInModelSelectionOverrides ?? {};
   // 称呼与身份（N7）：调用方显式传的优先，其次配置文件；两者都没有就不注入 persona 段。
@@ -221,7 +215,6 @@ export async function resolveAppRuntimeConfig(input: {
         env: options.env,
       }),
     runtimeFeatures: pluginRuntimeFeatures,
-    language: options.runtimeConfig?.language,
     // 称呼与身份（N7）：调用方显式传的优先，其次配置文件，再次身份文件。
     ...(resolvedPersona === undefined ? {} : { persona: resolvedPersona }),
     identity: identityConfig,
@@ -254,11 +247,7 @@ export async function resolveAppRuntimeConfig(input: {
       ...configResult.config.modelAnomalyGuard,
       ...options.runtimeConfig?.modelAnomalyGuard,
     },
-    mcp: {
-      enabled: options.runtimeConfig?.mcp?.enabled ?? configResult.config.features.mcp,
-      servers: autoConnectMcpServers,
-      trustedOfficialCuaServerNames: [...trustedOfficialCuaServerNames],
-    },
+    mcp: input.mcpConfiguration ?? effectiveMcp.mcp,
     hooks: mergeRuntimeHooks(
       options.runtimeConfig?.hooks
         ? withHookConfigSource(options.runtimeConfig.hooks, { kind: "internal" })
@@ -394,6 +383,10 @@ export function runtimeConfigLogContext(
       : undefined,
     runtimeFeatureBrowserUse: runtimeConfig.runtimeFeatures?.browserUse === true,
     runtimeFeatureNodeRepl: runtimeConfig.runtimeFeatures?.nodeRepl === true,
+    // 评测时据此确认 Agent 是否总在后台运行（缺省开启）。
+    agentAlwaysBackground: runtimeConfig.subagents?.alwaysBackground !== false,
+    // 评测时据此确认 runtime 实际用的 token 预算提醒开关。
+    totalTokensReminder: runtimeConfig.totalTokensReminder?.enabled === true,
     workingDirectory,
   };
 }

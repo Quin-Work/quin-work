@@ -393,29 +393,6 @@ const enUS: Record<string, string> = {
   "chat.selections.file": "{name} · Selection",
   "chat.selections.mixedCount": "{count} selections",
   "chat.previewCards.openExternalFailed": "Could not open this file in the browser",
-  "settings.shareManagement.title": "Share management",
-  "settings.shareManagement.loading": "Loading shares…",
-  "settings.shareManagement.empty": "No shares published yet",
-  "settings.shareManagement.loadFailed": "Couldn't load shares",
-  "settings.shareManagement.retry": "Retry",
-  "settings.shareManagement.actionFailed": "The operation failed. Try again later.",
-  "settings.shareManagement.statusActive": "Active",
-  "settings.shareManagement.statusRevoked": "Revoked",
-  "settings.shareManagement.artifactCount": "{count} attachments",
-  "settings.shareManagement.revoke": "Revoke",
-  "settings.shareManagement.restore": "Restore",
-  "settings.shareManagement.delete": "Delete permanently",
-  "settings.shareManagement.loadMore": "Load more",
-  "settings.shareManagement.cancel": "Cancel",
-  "settings.shareManagement.confirmAction": "Confirm",
-  "settings.shareManagement.confirm.revoke.title": "Revoke share \"{title}\"?",
-  "settings.shareManagement.confirm.revoke.body":
-    "The link stops working immediately, but you can restore it anytime.",
-  "settings.shareManagement.confirm.restore.title": "Restore share \"{title}\"?",
-  "settings.shareManagement.confirm.restore.body": "The original link works again.",
-  "settings.shareManagement.confirm.delete.title": "Delete share \"{title}\" permanently?",
-  "settings.shareManagement.confirm.delete.body":
-    "This cannot be undone. Visitors will see that the link doesn't exist.",
   "settings.modelProvider.connectionMode.switchToStartPlan": "Switch to Start Plan",
   "chat.composer.contextSearchHint": "Type to search plugins, files, and chats",
   "chat.annotation.overview.title": "Collaboration notes",
@@ -853,6 +830,46 @@ const enUS: Record<string, string> = {
   "common.save": "Save",
   "common.saving": "Saving...",
   "common.delete": "Delete",
+  "conversationShare.manage.nav": "Shares",
+  "conversationShare.manage.loginTitle": "Sign in to manage your shares",
+  "conversationShare.manage.loginDescription": "Sign in with the account you used to create the shares.",
+  "conversationShare.manage.login": "Sign in",
+  "conversationShare.manage.loading": "Loading…",
+  "conversationShare.manage.loadFailed": "Unable to load your shares.",
+  "conversationShare.manage.retry": "Retry",
+  "conversationShare.manage.emptyTitle": "No active shares",
+  "conversationShare.manage.emptyDescription": "Conversations you share appear here. Expired shares are not shown.",
+  "conversationShare.manage.statusActive": "Active",
+  "conversationShare.manage.statusRevoked": "Stopped",
+  "conversationShare.manage.visibilityPrivate": "Only me",
+  "conversationShare.manage.visibilityLink": "Anyone with the link",
+  "conversationShare.manage.importReadonly": "View only",
+  "conversationShare.manage.importImportable": "Import & continue",
+  "conversationShare.manage.remainingDay": "1 day left",
+  "conversationShare.manage.remainingDays": "{count} days left",
+  "conversationShare.manage.remainingHour": "1 hour left",
+  "conversationShare.manage.remainingHours": "{count} hours left",
+  "conversationShare.manage.remainingLessThanHour": "Less than 1 hour left",
+  "conversationShare.manage.createdAt": "Created {time}",
+  "conversationShare.manage.expiresAt": "Expires {time}",
+  "conversationShare.manage.copyLink": "Copy link",
+  "conversationShare.manage.copied": "Copied",
+  "conversationShare.manage.open": "Open share page",
+  "conversationShare.manage.more": "More actions",
+  "conversationShare.manage.revoke": "Stop sharing",
+  "conversationShare.manage.restore": "Resume sharing",
+  "conversationShare.manage.remove": "Delete",
+  "conversationShare.manage.loadMore": "Load more",
+  "conversationShare.manage.loadingMore": "Loading…",
+  "conversationShare.manage.loadMoreFailed": "Unable to load more. Try again.",
+  "conversationShare.manage.cancel": "Cancel",
+  "conversationShare.manage.revokeTitle": "Stop this share?",
+  "conversationShare.manage.revokeDescription": "The link stops working now. You can resume it later. Download links in pages that are already open expire shortly; imported copies are not affected.",
+  "conversationShare.manage.removeTitle": "Delete this share?",
+  "conversationShare.manage.removeDescription": "The link stops working permanently and the shared content is removed. You cannot undo this.",
+  "conversationShare.manage.rowFailed": "The action failed. Try again.",
+  "conversationShare.manage.rowRateLimited": "Too many requests. Try again later.",
+  "conversationShare.manage.rowRemovedNotice": "A share is no longer available and was removed from the list.",
   "conversationShare.trigger": "Share",
   "conversationShare.shareTitle": "Share title",
   "conversationShare.permissionLabel": "Access",
@@ -2177,30 +2194,35 @@ const enUS: Record<string, string> = {
   "git.managedWorktree.dialog.title": "Worktrees",
   "git.managedWorktree.dialog.description": "Worktrees that Quin Work manages for {project}",
   "git.managedWorktree.dialog.loadFailed": "Couldn't load worktrees",
-  "git.managedWorktree.dialog.loading": "Loading…",
   "git.managedWorktree.dialog.empty": "No worktrees yet",
+  "git.managedWorktree.dialog.detached": "detached · {sha}",
   "git.managedWorktree.dialog.dirty": "Modified",
   "git.managedWorktree.dialog.missing": "Folder missing",
-  "git.managedWorktree.dialog.creating": "Creating",
-  "git.managedWorktree.dialog.taskCount": "{count} tasks",
+  "git.managedWorktree.dialog.noTasks": "No tasks",
+  "git.managedWorktree.dialog.openTask": "Open task",
+  "git.managedWorktree.dialog.untitledTask": "Untitled task",
+  "git.managedWorktree.dialog.archived": "Archived",
   "git.managedWorktree.dialog.delete": "Delete worktree",
-  "git.managedWorktree.dialog.remove": "Delete",
-  "git.managedWorktree.dialog.cancel": "Cancel",
-  "git.managedWorktree.dialog.close": "Close",
   "git.managedWorktree.dialog.prune": "Remove record",
+  "git.managedWorktree.dialog.pruneFailed": "Couldn't remove the record",
+  "git.managedWorktree.dialog.openInEditorFailed": "Couldn't open in {editor}",
   "git.managedWorktree.dialog.confirm.title": "Delete worktree {name}?",
-  "git.managedWorktree.dialog.confirm.directory":
-    "This deletes the worktree folder. Ignored files (dependencies, build output) are deleted too. Tasks using it are kept but become read-only.",
+  "git.managedWorktree.dialog.confirm.directory": "This deletes the worktree folder.",
+  "git.managedWorktree.dialog.confirm.ignored":
+    "Ignored files (dependencies, build output) are deleted too.",
+  "git.managedWorktree.dialog.confirm.tasks":
+    "Tasks using it are kept but become read-only.",
   "git.managedWorktree.dialog.error.dirty": "The worktree has uncommitted changes",
   "git.managedWorktree.dialog.error.running": "A task is running",
-  "git.managedWorktree.dialog.error.terminal":
-    "Close the terminals running in that folder first",
+  "git.managedWorktree.dialog.error.terminal": "Close the terminals running in that folder first",
+  "git.managedWorktree.dialog.confirm.discardChanges":
+    "This worktree has uncommitted changes. They will be discarded.",
   "git.managedWorktree.dialog.error.creating": "This worktree is still being created",
+  "git.managedWorktree.dialog.error.generic": "Couldn't delete the worktree",
   "git.managedWorktree.dialog.error.tasks": "A task is using this worktree",
   "git.managedWorktree.dialog.error.removing": "This worktree is being deleted",
   "git.managedWorktree.dialog.error.sessionClose":
     "Couldn't unload the tasks using this worktree. The worktree was kept.",
-  "git.managedWorktree.dialog.error.generic": "Couldn't delete the worktree",
   "gitGraph.title": "Git Graph",
   "gitGraph.subtitle": "{count} commits across {lanes} lanes",
   "gitGraph.subtitle.hasMore": "Latest {count} commits across {lanes} lanes",
@@ -2376,6 +2398,10 @@ const enUS: Record<string, string> = {
   "appHeader.openProviderConfigWithEditorSuffix": "config file",
   "appHeader.openProviderConfigInEditorFailed": "Could not open provider config in {editor}",
   "workspaceHeader.help.menu": "Help",
+  "workspaceHeader.help.copyDeviceMid": "Copy device MID",
+  "workspaceHeader.help.deviceMidCopied": "Device MID copied",
+  "workspaceHeader.help.deviceMidCopyFailed":
+    "Could not copy device MID. Check clipboard access and try again.",
   "workspaceHeader.help.issueReport": "Report an issue",
   "workspaceHeader.help.reportVulnerability": "Report a vulnerability",
   "workspaceHeader.help.productRequest": "Request a feature",
@@ -2475,6 +2501,8 @@ const enUS: Record<string, string> = {
     "The page error was caught, so the app does not need to fall back to a blank screen. Try again first, and refresh the app if the issue keeps happening.",
   "appError.retry": "Try again",
   "appError.reload": "Reload app",
+  "appError.restart": "Restart app",
+  "appError.restartHint": "Restarting closes all app windows. Unsaved changes may be lost.",
   "appError.hint": "Diagnostic details have been recorded to help investigation.",
   "appError.details": "View component stack",
   "appError.unknown": "Unknown error",
@@ -3199,6 +3227,7 @@ const enUS: Record<string, string> = {
   "settings.themeMode.zai-dark": "Dark",
   "settings.themeMode.system": "System",
   "settings.appearanceTitle": "Appearance",
+"settings.agentBehavior.title": "Behavior and tools",
   "settings.shortcuts.title": "Shortcuts",
   "settings.shortcuts.searchPlaceholder": "Search shortcuts",
   "settings.shortcuts.keySearchAria": "Search by key combination",
@@ -3242,6 +3271,7 @@ const enUS: Record<string, string> = {
   "settings.shortcuts.command.toggleSidebar": "Toggle Sidebar",
   "settings.shortcuts.command.switchTheme": "Toggle Light/Dark Theme",
   "settings.shortcuts.command.toggleSidePane": "Toggle Side Pane",
+  "settings.shortcuts.command.toggleSidePaneFullView": "Toggle side pane full view",
   "settings.shortcuts.command.toggleTerminal": "Toggle Terminal",
   "settings.shortcuts.command.previousConversation": "Previous Task",
   "settings.shortcuts.command.nextConversation": "Next Task",
@@ -3308,6 +3338,19 @@ const enUS: Record<string, string> = {
   "settings.nativeSearchEnhancements": "Enhanced Find and Grep",
   "settings.nativeSearchEnhancementsDescription":
     "Use enhanced Find and Grep in new sessions and sessions restored after an app restart. Active sessions keep their current setting; Find remains unchanged on Windows.",
+  "settings.agentAlwaysBackground": "Always run subagents in the background",
+  "settings.agentAlwaysBackgroundDescription":
+    "Subagents always start in the background and their results arrive in a later turn, so you can keep working while they run. Turn this off to let the model choose: subagents then run in the foreground unless it asks for the background. Applies to new sessions and sessions restored after an app restart; active sessions keep their current setting.",
+  "settings.replyLanguage": "Reply language",
+  "settings.replyLanguageDescription":
+    "The agent replies in this language. Leave empty to follow the conversation language.",
+  "settings.replyLanguagePlaceholder": "For example: English, 简体中文, 日本語",
+  "settings.replyLanguageSaveError": "Could not save the reply language",
+  "settings.replyLanguageLocalOnly":
+    "The reply language can only be set on the local desktop. Open Settings → General in the desktop app.",
+  "settings.totalTokensReminder": "Token budget reminder",
+  "settings.totalTokensReminderDescription":
+    "Give the model a fixed token budget and the amount left each turn, in new sessions and sessions restored after an app restart. It is only a reminder and does not limit usage. Active sessions keep their current setting.",
   "settings.pluginAutoRecommendation": "Automatic plugin recommendations",
   "settings.pluginAutoRecommendationDescription":
     "Let the agent find and recommend plugins in conversations. When off, you can still install plugins in Settings. Applies from your next message. Installation requires confirmation.",
@@ -3903,7 +3946,7 @@ const enUS: Record<string, string> = {
     "How it names itself and addresses you, plus tone and working style. Saved to the agent config and applied from the next session.",
   "settings.persona.assistantName": "Assistant name",
   "settings.persona.assistantNameHint":
-    "The name it uses to introduce itself. Leave empty to use the default, Quin.",
+    "The name it uses to introduce itself. Leave empty to use the default, Quin Work.",
   "settings.persona.assistantNamePlaceholder": "e.g. Quin Work",
   "settings.persona.userName": "How it addresses you",
   "settings.persona.userNameHint": "What it calls you in conversation. Leave empty to skip.",
@@ -4303,25 +4346,6 @@ const enUS: Record<string, string> = {
   "settings.migration.limitLabel": "Max results",
   "settings.migration.limitHint": "This scan will return up to {max} sessions.",
   "settings.dataImport.title": "Data import",
-  "settings.archived.title": "Archive",
-  "settings.archived.description": "Search, restore, or permanently delete archived tasks.",
-  "settings.archived.tab.tasks": "Tasks",
-  "settings.archived.deleteAll": "Delete all",
-  "settings.archived.search.placeholder": "Search archived tasks",
-  "settings.archived.search.empty": "No archived tasks match your search.",
-  "settings.archived.count": "{count} tasks",
-  "settings.archived.restore": "Unarchive",
-  "settings.archived.delete": "Delete",
-  "settings.archived.empty": "No archived tasks yet.",
-  "settings.archived.unavailable":
-    "The task service is unavailable on this connection (open a project first).",
-  "settings.archived.failed": "Failed to load the archive list. Please retry.",
-  "settings.archived.confirmDelete.title": "Permanently delete archived task",
-  "settings.archived.confirmDelete.description":
-    '"{title}" will be permanently deleted. This cannot be undone.',
-  "settings.archived.confirmDeleteAll.title": "Delete all archived tasks",
-  "settings.archived.confirmDeleteAll.description":
-    "All {count} archived tasks will be permanently deleted. This cannot be undone.",
   "settings.privacy.title": "Privacy",
   "externalImport.title": "Import from apps",
   "externalImport.description":
@@ -6202,7 +6226,9 @@ const enUS: Record<string, string> = {
   "settings.plugins.store.installedStrip": "Installed",
   "settings.plugins.store.manageInstalled": "Manage installed",
   "settings.plugins.store.segment.public": "Public",
+  "settings.plugins.store.segment.community": "Community",
   "settings.plugins.store.segment.personal": "Personal",
+  "settings.plugins.store.communityEmpty": "No community plugins yet",
   "settings.plugins.store.featured": "Featured",
   "settings.plugins.store.category.developerTools": "Developer Tools",
   "settings.plugins.store.category.productivity": "Productivity",
@@ -6301,6 +6327,31 @@ const enUS: Record<string, string> = {
   "settings.plugins.checkForUpdates.found": "Found {count} plugin update(s) available",
   "settings.plugins.checkForUpdates.none": "All installed plugins are up to date",
   "settings.plugins.list.updateAvailable": "Update",
+  "settings.plugins.workspaceTrust.pending": "Pending trust",
+  "settings.plugins.workspaceTrust.pendingHint":
+    "This plugin comes from the project configuration and stays disabled until you trust it. After trusting, new sessions run its hooks, MCP servers, skills, commands, and agents.",
+  "settings.plugins.workspaceTrust.pendingReason": "Project plugin, not trusted yet",
+  "settings.plugins.workspaceTrust.pendingRemote": "Trust on desktop",
+  "settings.plugins.workspaceTrust.remoteReadOnly":
+    "Project plugin trust can only be decided on the desktop",
+  "settings.plugins.workspaceTrust.trust": "Trust",
+  "settings.plugins.workspaceTrust.revoke": "Revoke trust",
+  "settings.plugins.workspaceTrust.trusted": "Trusted {plugin}. It loads in new sessions.",
+  "settings.plugins.workspaceTrust.revoked":
+    "Revoked trust for {plugin}. It stops loading in new sessions.",
+  "settings.plugins.workspaceTrust.changed":
+    "The declarations of {plugin} changed. Review them and trust it again.",
+  "settings.plugins.workspaceTrust.changedCount": "{count} changed",
+  "settings.plugins.workspaceTrust.failed": "Could not trust {plugin}",
+  "settings.plugins.workspaceTrust.partialFailed": "{failed} could not be trusted",
+  "settings.plugins.workspaceTrust.trustAll": "Trust all",
+  "settings.plugins.workspaceTrust.trustAllDone":
+    "Trusted {count} plugins. They load in new sessions.",
+  "settings.plugins.workspaceTrust.inventory":
+    "{count} plugins from the project configuration are waiting for trust",
+  "settings.plugins.workspaceTrust.revokeConfirmTitle": "Revoke trust for {plugin}?",
+  "settings.plugins.workspaceTrust.revokeConfirmDescription":
+    "This plugin will not load in new sessions, and its hooks, MCP servers, skills, commands, and agents stop running. You can trust it again later.",
   "settings.plugins.list.versionChanged": "Changed",
   "settings.plugins.restore": "Restore",
   "settings.plugins.restorableBuiltins.title": "Restore built-in plugins",
@@ -6494,10 +6545,13 @@ const enUS: Record<string, string> = {
   "settings.hooks.review.trust": "Trust",
   "settings.hooks.review.notice":
     "Hooks can run outside of the sandbox so we ask you to review any recently installed or modified hooks",
+  "settings.hooks.review.worktreeNotice":
+    "Trust applies to the source repository {path} and its worktrees",
   "settings.hooks.review.unavailable": "This connection cannot trust this Hook.",
   "settings.hooks.review.reason.review_superseded": "Review was updated — please confirm again",
   "settings.hooks.review.reason.snapshot_mismatch": "Hook configuration changed — review required",
   "settings.hooks.review.reason.bundle_changed": "Hook configuration changed — review required",
+  "settings.hooks.review.scriptUnavailable": "Script missing or unreadable",
   "settings.hooks.review.reason.config_unreadable": "Hook configuration could not be read",
   "settings.hooks.review.reason.config_write_failed": "Failed to write Hook configuration",
   "settings.hooks.review.reason.config_rebuild_failed": "Failed to rebuild Hook configuration",
@@ -6540,6 +6594,11 @@ const enUS: Record<string, string> = {
     "Revoked this plugin's hook authorization (this also stops official plugins)",
   "settings.hooks.plugin.trustFailed":
     "Could not write the authorization; check write access to the user config file",
+  "settings.hooks.plugin.trustedRemote": "Authorized",
+  "settings.hooks.plugin.trustRequiredRemote": "Awaiting desktop authorization",
+  "settings.hooks.plugin.remoteReadOnly": "Plugin hook authorization can only be decided on desktop",
+  "settings.hooks.plugin.trustFailedRemote":
+    "Plugin hook authorization can only be decided on desktop. Please authorize it there.",
   "settings.hooks.add": "New hook",
   "settings.hooks.edit": "Edit hook",
   "settings.hooks.delete": "Delete hook",
@@ -8928,6 +8987,7 @@ const enUS: Record<string, string> = {
   "automations.runNowQueued": "Triggered — starting soon",
   "automations.runNowAlreadyRunning": "A run is already in progress",
   "automations.runNowFailed": "Could not trigger run",
+  "automations.runNowHostMismatch": "This task belongs to a different device and can't run here",
   "automations.error.create": "Could not create the task. Try again.",
   "automations.error.createLimit":
     "You can keep up to {limit} scheduled tasks, including paused, completed, and failed tasks. Delete one before creating another.",
@@ -10240,55 +10300,56 @@ const enUS: Record<string, string> = {
   "remoteSync.providers.error.hostExecutionFailed": "The sync could not run on this device",
   "remoteSync.providers.error.unknown": "Unknown error",
 
-"settings.mcp.failureAdvice.config_invalid":
+  "settings.mcp.failureAdvice.config_invalid":
     "Check the MCP command, arguments, server address, and environment variables. Correct the configuration, then refresh the status.",
-"settings.mcp.failureAdvice.runtime_unavailable":
+  "settings.mcp.failureAdvice.runtime_unavailable":
     "On the device running this MCP, install or configure its required runtime and make sure Quin Work can find the startup command.",
-"settings.mcp.failureAdvice.process_start_failed":
+  "settings.mcp.failureAdvice.process_start_failed":
     "On the device running this MCP, check the startup command, working directory, script paths, and execute permissions. Install Python dependencies from the plugin’s requirements file (such as requirements.txt), using the interpreter or virtual environment of that command. For Node MCPs, check Node.js and package dependencies. Refresh after fixing the environment.",
-"settings.mcp.failureAdvice.network_unreachable":
+  "settings.mcp.failureAdvice.network_unreachable":
     "Check that the device running MCP can reach the server address. Review proxy, VPN, firewall, and port settings.",
-"settings.mcp.failureAdvice.connection_timeout":
+  "settings.mcp.failureAdvice.connection_timeout":
     "Confirm the server is running, check the network and proxy, and review server logs. If startup is slow, check the configured connection timeout.",
-"settings.mcp.failureAdvice.protocol_negotiation_failed":
+  "settings.mcp.failureAdvice.protocol_negotiation_failed":
     "Check the MCP versions supported by the server. For an older server, try Legacy mode in its configuration. Make sure ordinary logs are not written to protocol output.",
-"settings.mcp.failureAdvice.tool_list_failed":
+  "settings.mcp.failureAdvice.tool_list_failed":
     "Review server logs and confirm tools/list returns a valid MCP tool list, then refresh the status.",
-"settings.mcp.failureAdvice.unexpected_disconnect":
+  "settings.mcp.failureAdvice.unexpected_disconnect":
     "Review the error below and server logs. Check whether the process exited, a dependency is missing, or the connection was interrupted, then refresh the status.",
-"settings.mcp.failureAdvice.oauth_authorization_failed":
+  "settings.mcp.failureAdvice.oauth_authorization_failed":
     "Open this MCP server’s authorization link again. Complete browser authorization, then return to Quin Work and refresh the status.",
-"settings.mcp.failureAdvice.server_not_found":
+  "settings.mcp.failureAdvice.server_not_found":
     "Check the server address, path, and plugin version. If the address comes from a plugin, check for updates or contact the plugin provider.",
-"settings.mcp.failureAdvice.server_unavailable":
+  "settings.mcp.failureAdvice.server_unavailable":
     "Refresh the status later. If the problem continues, share the error below and its request ID, if present, with the service provider.",
-"settings.mcp.failureAdvice.rate_limited":
+  "settings.mcp.failureAdvice.rate_limited":
     "Pause repeated retries. Refresh after the rate limit clears and check the account’s request limits.",
-"settings.mcp.failureAdvice.server_internal_error":
+  "settings.mcp.failureAdvice.server_internal_error":
     "Try again later. If the problem continues, share the error below and its request ID, if present, with the service provider.",
-"settings.mcp.failureAdvice.protocol_error":
+  "settings.mcp.failureAdvice.protocol_error":
     "Check the client and server MCP versions and review protocol errors in server logs. Update the plugin or server if needed.",
-"settings.mcp.failureAdvice.status_unavailable":
+  "settings.mcp.failureAdvice.status_unavailable":
     "Refresh the status. If it remains unavailable, restart the Agent and check logs on the corresponding device.",
-"settings.mcp.failureAdvice.connection_failed":
+  "settings.mcp.failureAdvice.connection_failed":
     "Use the error below to check that the server is running and the configuration and network are correct. Correct the issue, then refresh the status.",
-"settings.mcp.failure.adviceTitle": "Suggested steps",
-"settings.mcp.failure.errorDetails": "Error details",
+  "settings.mcp.failure.adviceTitle": "Suggested steps",
+  "settings.mcp.failure.errorDetails": "Error details",
 
-"settings.plugins.store.ui.open": "Open",
-"settings.plugins.store.ui.unsupported": "Plugin UI is available in local desktop projects only.",
-"settings.plugins.store.ui.needsSession":
+  "settings.plugins.store.ui.open": "Open",
+  "settings.plugins.store.ui.unsupported": "Plugin UI is available in local desktop projects only.",
+  "settings.plugins.store.ui.needsSession":
     "Open this plugin in an available session of the current project.",
-"settings.plugins.store.ui.unavailable":
+  "settings.plugins.store.ui.unavailable":
     "No plugin UI is available in this project. Check whether the plugin is enabled.",
-"settings.plugins.store.ui.chooseSurface": "Choose a plugin interface",
-"settings.plugins.store.ui.preview": "Enlarge preview",
-"settings.plugins.store.ui.capability":
+  "settings.plugins.store.ui.chooseSurface": "Choose a plugin interface",
+  "settings.plugins.store.ui.preview": "Enlarge preview",
+  "settings.plugins.store.ui.capability":
     "Provides interactive interfaces that open in the side pane.",
-"settings.plugins.store.ui.title": "App plugins",
+  "settings.plugins.store.ui.title": "App plugins",
 
   // 逐行降级：本端读不懂的那一行只占位，不再让整帧被拒（会话因此打不开）。
-  "chat.row.unreadable": "This message comes from a newer version of Quin Work and can't be shown here.",
+  "chat.row.unreadable":
+    "This message comes from a newer version of Quin Work and can't be shown here.",
 
   "chat.composerEdit.editingUserQuery": "Editing your last message",
   "chat.composerEdit.editingQueueItem": "Editing a queued message",
@@ -10324,9 +10385,6 @@ const enUS: Record<string, string> = {
   "chat.queue.editLockedByOther": "Being edited in another window or device",
   "chat.queue.releaseEdit": "Release",
 
-  "archives.searchPlaceholder": "Search archived sessions",
-  "archives.selectedCount": "{count} selected",
-  "archives.resultSummary": "Done: {succeeded} succeeded, {failed} not processed",
   "archives.nav": "Archive management",
   "archives.checking": "Checking…",
   "archives.checkingProgress": "Checking sessions: {completed}/{total}…",
@@ -10358,6 +10416,11 @@ const enUS: Record<string, string> = {
   "archives.localDevice": "This device",
   "archives.title": "Archived sessions",
   "archives.deleteAll": "Permanently delete all",
+  "archives.allProjects": "All projects",
+  "archives.deleteFiltered": "Permanently delete filtered results",
+  "archives.empty": "No archived sessions",
+  "archives.unarchive": "Unarchive",
+  "archives.working": "Processing…",
   "archives.search": "Search archived sessions",
   "archives.clearSearch": "Clear search",
   "archives.sortLabel": "Sort by",
@@ -10494,14 +10557,67 @@ const enUS: Record<string, string> = {
   "plugin.discovery.skip": "Skip",
   "plugin.discovery.installAndEnable": "Install and enable in this workspace",
   "plugin.discovery.enableInWorkspace": "Enable in this workspace",
-  "plugin.discovery.workspaceInstall": "Install the plugin and enable it in this workspace. Other workspace settings stay unchanged; configuration or authorization may still be required.",
+  "plugin.discovery.workspaceInstall":
+    "Install the plugin and enable it in this workspace. Other workspace settings stay unchanged; configuration or authorization may still be required.",
   "plugin.discovery.workspaceEnable": "Enable this plugin in the current workspace.",
-  "plugin.discovery.userInstall": "Installed plugins are saved for this user. Configuration or authorization may still be required.",
+  "plugin.discovery.userInstall":
+    "Installed plugins are saved for this user. Configuration or authorization may still be required.",
   "plugin.discovery.responseFailed": "Could not submit your choice. Please try again.",
   "settings.search.results": "Search results",
   "settings.search.section": "Settings section",
   "settings.fontSmoothing": "Font smoothing",
-  "settings.fontSmoothingDescription": "Use grayscale smoothing. Text may look thinner; results vary by display.",
+  "settings.fontSmoothingDescription":
+    "Use grayscale smoothing. Text may look thinner; results vary by display.",
+  // 预装工具（Help → Preinstalled tools）：49 条，与上游同键名。
+  "preinstalledTools.purpose.python": "Runs document plugin scripts and provides spreadsheet, Word, and PDF libraries",
+  "preinstalledTools.purpose.qpdf": "Splits, merges, encrypts, and repairs PDF files",
+  "preinstalledTools.purpose.pandoc": "Reads the contents of Word documents",
+  "preinstalledTools.purpose.poppler": "Converts PDF pages to images and extracts text",
+  "preinstalledTools.phase.queued": "Waiting for other tools to finish preparing…",
+  "preinstalledTools.update": "Update",
+  "preinstalledTools.status.update-available": "Update available",
+  "preinstalledTools.currentInfo": "Currently using version {current}.",
+  "preinstalledTools.updateInfo": "Currently using version {current}. Version {version} requires about {download} MB to download and {installed} GB to install.",
+  "preinstalledTools.delete": "Delete",
+  "preinstalledTools.deleteTitle": "Delete {name}?",
+  "preinstalledTools.deleteDescription": "This will free about {size} GB of disk space.",
+  "preinstalledTools.deleteNotice.python": "Python packages added by the Agent will also be deleted.",
+  "preinstalledTools.deleteAutoNotice": "With automatic preinstall enabled, Quin Work will download it again the next time it starts.",
+  "preinstalledTools.deleteCancel": "Cancel",
+  "preinstalledTools.deletionBlocked": "{name} is being used by the Agent. Please try again later.",
+  "preinstalledTools.autoInstall": "Automatic preinstall",
+  "preinstalledTools.entryOutOfSync": "Your setting is saved but has not taken effect. Please retry.",
+  "preinstalledTools.agentEnabled": "Agent uses preinstalled version",
+  "preinstalledTools.agentEnabledDescription": "Turn this off to let the Agent use {name} already installed on this computer.",
+  "preinstalledTools.autoInstallDescription": "Prepare tools in the background when Quin Work starts. Turning this off stops future automatic downloads. Installed tools remain available.",
+  "preinstalledTools.remoteNotice": "A remote workspace is open. This dialog manages this computer and does not install tools on the remote device.",
+  "preinstalledTools.download": "Download",
+  "preinstalledTools.cancel": "Cancel download",
+  "preinstalledTools.retry": "Retry",
+  "preinstalledTools.commandFailed": "The operation could not be completed. Please retry.",
+  "preinstalledTools.title": "Preinstalled tools",
+  "preinstalledTools.description": "These tools are installed on this computer for document tasks.",
+  "preinstalledTools.purpose.libreoffice": "For document to PDF conversion, presentation conversion, and spreadsheet formula recalculation",
+  "preinstalledTools.loading": "Loading…",
+  "preinstalledTools.loadFailed": "Preinstalled tools could not start. Restart Quin Work and try again. If the problem continues, report it via Help → Export logs.",
+  "preinstalledTools.unavailable": "This version does not provide this tool yet.",
+  "preinstalledTools.readyInfo": "Version {version} · {size} GB used",
+  "preinstalledTools.downloadInfo": "Downloading {loaded} / {total} MB",
+  "preinstalledTools.sizeInfo": "About {download} MB to download; {installed} GB after installation",
+  "preinstalledTools.status.not-installed": "Not installed",
+  "preinstalledTools.status.preparing": "Preparing",
+  "preinstalledTools.status.ready": "Ready",
+  "preinstalledTools.status.failed": "Preparation failed",
+  "preinstalledTools.phase.verifying": "Verifying files…",
+  "preinstalledTools.phase.extracting": "Extracting…",
+  "preinstalledTools.phase.checking": "Checking whether the tool can run…",
+  "preinstalledTools.error.network": "Cannot connect to the download server. Check your network or proxy settings.",
+  "preinstalledTools.error.interrupted": "Download interrupted. Please retry.",
+  "preinstalledTools.error.disk-space": "Not enough disk space. About {size} GB of free space is required.",
+  "preinstalledTools.error.checksum": "The downloaded file is corrupted. Please retry.",
+  "preinstalledTools.error.extract": "Extraction failed. Please retry.",
+  "preinstalledTools.error.runtime": "The tool cannot run on this computer. Report the issue via Help → Export logs.",
+  "preinstalledTools.error.unsupported": "This system is not supported yet.",
 };
 
 export default enUS;

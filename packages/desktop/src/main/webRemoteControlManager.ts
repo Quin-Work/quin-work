@@ -51,6 +51,7 @@ import {
 import type { WebRemoteControlRelayAuthProvider } from "./webRemoteControlRelayAuthProvider.js";
 import type { WebRemoteControlRelayAuthStorageProvider } from "./webRemoteControlRelayAuthStorageProvider.js";
 import type { WebRemoteControlFeatureGate } from "./webRemoteControlFeatureGate.js";
+import { isMobileRemoteConnected } from "./desktopMobilePairing.js";
 
 interface WebRemoteControlHostAttachmentHandle {
   entryId: string;
@@ -1635,11 +1636,17 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       }
 
       const runtime = runtimes.get(windowId);
+      // 手机 RPC 走 `@quin/server` 代理到 Host 后，连接事实由配对服务轮询得到；
+      // trigger 图标必须与弹窗读同一份状态，否则会一边显示已连接、一边提示未开启。
+      const pairingConnected = isMobileRemoteConnected();
       if (!runtime) {
-        return { status: "idle" };
+        return pairingConnected ? { status: "active", mobileConnected: true } : { status: "idle" };
       }
 
-      return buildRuntimeStatus(runtime);
+      const status = buildRuntimeStatus(runtime);
+      return pairingConnected
+        ? { ...status, status: "active", mobileConnected: true }
+        : status;
     },
 
     syncAvailableWorkspaces(windowId: number, workspaces: WebRemoteControlWorkspaceTarget[]): void {

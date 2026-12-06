@@ -75,8 +75,6 @@ describe("v4 workspace status panel wiring", () => {
       gitWorktreeReviewSourceId: "unstaged",
       gitWorktreeChangeSummary: { added: 12, removed: 3 },
       activeTaskChangeSummary,
-      summaryPanelVariantOverride: null,
-      onSummaryPanelVariantOverrideChange,
       onRefreshGit,
       onOpenGitReview,
     } as unknown as WorkbenchShellBinding;
@@ -105,8 +103,6 @@ describe("v4 workspace status panel wiring", () => {
       gitWorktreeReviewSourceId: "unstaged",
       gitWorktreeChangeSummary: { added: 12, removed: 3 },
       activeTaskChangeSummary,
-      summaryPanelVariantOverride: null,
-      onSummaryPanelVariantOverrideChange,
       onRefreshGit,
       onOpenGitReview,
     });

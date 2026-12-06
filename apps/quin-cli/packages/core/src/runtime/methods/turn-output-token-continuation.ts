@@ -5,8 +5,8 @@ import {
   buildAssistantEntries,
   countContextPrefixMessages,
   createRuntimeAssistantEntry,
-  createRuntimeUserEntry,
   hasAssistantReasoningContent,
+  OUTPUT_TOKEN_CONTINUATION_SOURCE,
   withSignedReasoningReset,
   type RuntimeMessageEntry,
 } from "../../agent/message-history.js";
@@ -17,6 +17,8 @@ import {
   providerToolRoundsCompactGroupKey,
   withCompactGroupKey,
 } from "../provider-tool-rounds/contract.js";
+import { buildProjectionAnchor } from "./projection-anchor.js";
+import { persistRuntimeReminderMessage } from "./runtime-reminder-persistence.js";
 import type { RegularTurnLoopState, TurnRequestState } from "./turn-loop-state.js";
 
 export const OUTPUT_TOKEN_CONTINUE_PROMPT =
@@ -67,22 +69,12 @@ export function isOutputTokenLimitFinishReason(
 }
 
 function createOutputTokenContinuationEntry(): RuntimeMessageEntry {
+  // 不再用 queryScope：续写条目按隐藏提醒记录持久化，靠 metadata.source 识别，
+  // 这样冷恢复读回的条目与 live 完全相同。
   return {
-    ...createRuntimeUserEntry(OUTPUT_TOKEN_CONTINUE_PROMPT),
-    queryScope: "output_token_continuation",
+    message: { role: "user", content: OUTPUT_TOKEN_CONTINUE_PROMPT },
+    metadata: { source: OUTPUT_TOKEN_CONTINUATION_SOURCE },
   };
-}
-
-function isOutputTokenContinuationEntry(entry: RuntimeMessageEntry): boolean {
-  return entry.kind !== "attachment" && entry.queryScope === "output_token_continuation";
-}
-
-export function filterOutputTokenContinuationEntries(
-  entries: readonly RuntimeMessageEntry[],
-): readonly RuntimeMessageEntry[] {
-  const firstContinuation = entries.findIndex(isOutputTokenContinuationEntry);
-  if (firstContinuation < 0) return entries;
-  return entries.filter((entry) => !isOutputTokenContinuationEntry(entry));
 }
 
 export function preserveCanonicalContextPrefix(
@@ -184,9 +176,22 @@ export function markRepairedStep(
 
 export { hasAssistantReasoningContent };
 
-export function appendOutputTokenContinuation(state: TurnRequestState): void {
-  appendTurnRequestEntries(state, [createOutputTokenContinuationEntry()]);
-  state.outputTokenContinuationCount += 1;
+/**
+ * 被截断的 assistant 之后追加一条 Continue：先按隐藏提醒记录写库，再进入 canonical 历史和本轮请求。
+ * 修复原因：Continue 原来只存在于本轮请求里（queryScope 标记），冷恢复读不到它——
+ * 恢复后前缀与 live 不同，续写语义也丢了。写库失败时向上抛错，不回退到只在内存里的 Continue。
+ */
+export async function appendOutputTokenContinuation(
+  runtime: AgentRuntimeInternal,
+  state: RegularTurnLoopState,
+): Promise<void> {
+  const entry = createOutputTokenContinuationEntry();
+  // 与其他隐藏提醒一样不移动对话指针。
+  await persistRuntimeReminderMessage.call(runtime, entry, state.turnTraceContext, {
+    anchor: buildProjectionAnchor(state.turnTraceContext, "synthetic"),
+  });
+  commitTurnRequestEntries(runtime, state.turnRequestState, [entry]);
+  state.turnRequestState.outputTokenContinuationCount += 1;
 }
 
 export function completeOutputTokenRecovery(state: TurnRequestState): void {

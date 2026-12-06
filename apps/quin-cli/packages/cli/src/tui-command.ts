@@ -26,6 +26,8 @@ export const runTuiCommand = async (
   forceMcs = false,
   workflowMode: DynamicWorkflowMode = DEFAULT_CLI_WORKFLOW_MODE,
   toolSearchMode?: ToolSearchMode,
+  agentAlwaysBackground = true,
+  totalTokensReminder = false,
 ): Promise<number> => {
   try {
     const modeState = createCliModeState(mode);
@@ -52,6 +54,8 @@ export const runTuiCommand = async (
       options.browserExecutable,
       workflowMode,
       toolSearchMode,
+      agentAlwaysBackground,
+      totalTokensReminder,
     );
     const unregisterShutdownHandlers = registerCliShutdownHandlers({
       cleanup: async () => {

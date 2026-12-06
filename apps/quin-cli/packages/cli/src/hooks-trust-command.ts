@@ -85,10 +85,28 @@ export async function runHooksCommand(
     return 0;
   } catch (error) {
     const reasonCode = error instanceof Error ? error.message : String(error);
+    // 因入口脚本不存在或无法读取被整体拒绝时，两种输出都列出是哪些条目（D24）。
+    const unavailableItems = (error as { unavailableItems?: unknown } | undefined)
+      ?.unavailableItems;
     if (parsed.values.json) {
-      ctx.stdout.write(`${JSON.stringify({ accepted: false, reasonCode }, null, 2)}\n`);
+      ctx.stdout.write(
+        `${JSON.stringify(
+          {
+            accepted: false,
+            reasonCode,
+            ...(Array.isArray(unavailableItems) ? { unavailableItems } : {}),
+          },
+          null,
+          2,
+        )}\n`,
+      );
     } else {
       ctx.stderr.write(`Error: ${reasonCode}\n`);
+      if (Array.isArray(unavailableItems)) {
+        ctx.stderr.write(
+          `Entry script missing or unreadable:\n${unavailableItems.map((item) => `  ${String(item)}`).join("\n")}\n`,
+        );
+      }
     }
     return 1;
   }
@@ -149,9 +167,18 @@ function formatHuman(status: WorkspaceHookTrustCliStatus, action: string): strin
     lines.push(
       "Pretrust exact declarations with:",
       `  quin hooks trust grant --workspace ${quote(status.workspaceIdentity)} --hook-digest <sha256>`,
-      "Or trust every currently enabled declaration in this exact bundle with:",
-      `  quin hooks trust grant --workspace ${quote(status.workspaceIdentity)} --all-current --bundle-digest ${status.bundleDigest}`,
     );
+    // 含入口脚本不可用的启用条目时 --all-current 必然被整体拒绝（D24），不再推荐。
+    if (
+      !status.items.some(
+        (item) => item.configuredEnabled && item.trustState === "blocked_untrusted",
+      )
+    ) {
+      lines.push(
+        "Or trust every currently enabled declaration in this exact bundle with:",
+        `  quin hooks trust grant --workspace ${quote(status.workspaceIdentity)} --all-current --bundle-digest ${status.bundleDigest}`,
+      );
+    }
   }
   if (status.reasonCode === "workspace_hooks_trust_store_corrupt") {
     // 损坏 store 下 grant/revoke 都会被拒绝；恢复指引必须是修复文件本身。

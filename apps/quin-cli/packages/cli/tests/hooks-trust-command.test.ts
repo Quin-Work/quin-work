@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import test from "node:test";
 import type { WorkspaceHookTrustCliStatus } from "@quin/bootstrap";
 import type { RunContext } from "@quin/shared-types";
@@ -51,14 +52,22 @@ function status(overrides: Partial<WorkspaceHookTrustCliStatus> = {}): Workspace
   };
 }
 
+/**
+ * 路径期望值必须由 `path.resolve` 现算，不能写死 POSIX 字面量：
+ * 实现用的是 `resolve(cwd, ...)`，在 Windows 上 `resolve("/work", "./repo")`
+ * 是 `D:\work\repo` 而不是 `/work/repo`。
+ */
+const WORK_CWD = resolve("/work");
+const WORK_REPO = resolve(WORK_CWD, "./repo");
+
 test("hooks trust status emits stable JSON and resolves a local workspace path", async () => {
   const ctx = context(["hooks", "trust", "status", "--workspace", "./repo", "--json"]);
   const code = await run(ctx, {
-    cwd: () => "/work",
+    cwd: () => WORK_CWD,
     inspectWorkspaceHookTrust: async (target) => {
-      assert.equal(target.workspacePath, "/work/repo");
+      assert.equal(target.workspacePath, WORK_REPO);
       assert.equal(target.workspaceIdentity, undefined);
-      return status({ workspacePath: "/work/repo", workspaceIdentity: "/work/repo" });
+      return status({ workspacePath: WORK_REPO, workspaceIdentity: WORK_REPO });
     },
   });
 
@@ -81,7 +90,9 @@ test("hooks trust grant binds all-current to the exact bundle digest", async () 
   ]);
   const code = await run(ctx, {
     grantWorkspaceHookTrust: async (input) => {
-      assert.equal(input.workspacePath, "/repo");
+      // `--workspace` 传的是绝对路径 `/repo`，`path.resolve` 会按当前盘符解析（Windows 为
+      // `D:\repo`），所以期望值同样要现算，不能写死 `/repo`。
+      assert.equal(input.workspacePath, resolve("/repo"));
       assert.equal(input.allCurrent, true);
       assert.equal(input.bundleDigest, bundleDigest);
       return status({ reasonCode: "workspace_hooks_trusted_persistent" });
@@ -104,10 +115,11 @@ test("hooks trust status treats remote identity as identity and inspects the cur
   const code = await run(ctx, {
     cwd: () => "/mounted/repo",
     inspectWorkspaceHookTrust: async (target) => {
-      assert.equal(target.workspacePath, "/mounted/repo");
+      // identity 分支下 workspacePath 是 `resolve(cwd)` 的结果，同样按平台现算。
+      assert.equal(target.workspacePath, resolve("/mounted/repo"));
       assert.equal(target.workspaceIdentity, "remote:ssh:host:/repo");
       return status({
-        workspacePath: "/mounted/repo",
+        workspacePath: resolve("/mounted/repo"),
         workspaceIdentity: "remote:ssh:host:/repo",
       });
     },

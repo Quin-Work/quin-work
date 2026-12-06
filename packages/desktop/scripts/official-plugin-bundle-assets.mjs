@@ -22,6 +22,16 @@ const browserUseRequiredRuntimePaths = [
 
 // 文档插件查看面板的构建产物：@quin/office-runtime 构建进各插件 dist/，插件包自身没有 TS 源码。
 const officeViewerRuntimePaths = ["dist/server.mjs", "dist/ui/assets.json", "dist/ui/panel.html"];
+// 文档插件共用的 LibreOffice 统一启动器与隔离 profile（四包字节相同）。
+const officeInvocationPaths = [
+  "scripts/quin_libreoffice.py",
+  "scripts/libreoffice-profile/user/registrymodifications.xcu",
+  "scripts/libreoffice-profile/user/basic/script.xlc",
+  "scripts/libreoffice-profile/user/basic/dialog.xlc",
+  "scripts/libreoffice-profile/user/basic/Standard/script.xlb",
+  "scripts/libreoffice-profile/user/basic/Standard/dialog.xlb",
+  "scripts/libreoffice-profile/user/basic/Standard/Quin.xba",
+];
 
 /**
  * 全部 14 个官方插件包（含不进市场展示的 node-repl-host 宿主）。
@@ -76,9 +86,9 @@ export const officialPluginBundlePackages = [
     requiresRuntime: true,
     requiredRuntimePaths: officeViewerRuntimePaths,
     requiredSeedPaths: [
-      "agents/visual-judge.md",
       "skills/docx/SKILL.md",
       "skills/docx-viewer/SKILL.md",
+      ...officeInvocationPaths,
     ],
     runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/documents-plugin",
@@ -89,6 +99,56 @@ export const officialPluginBundlePackages = [
     requiresRuntime: false,
     requiredSeedPaths: [".mcp.json"],
     stagedPath: "packages/image-search-plugin",
+  },
+  {
+    packageName: "@quin/quin-site-plugin",
+    relativePath: "apps/quin-cli/packages/quin-site-plugin",
+    // 0.2.0 起带部署面板：先跑插件自己的 scripts/build.mjs 打出 MCP server 与页面再暂存，
+    // 缺 dist 时 bootstrap 的 requiredSeedPaths 会拒装，这里提前失败。
+    requiresRuntime: true,
+    requiredRuntimePaths: ["dist/server.mjs", "dist/ui/panel.html"],
+    runtimeBuildScript: "scripts/build.mjs",
+    // 站点部署的脚本、模板与命令必须整套随包：缺任一项，桌面形态下命令会找不到实现。
+    requiredSeedPaths: [
+      "skills/site-deploy/SKILL.md",
+      "skills/site-deploy/scripts/quin-site.mjs",
+      "skills/site-deploy/scripts/stage.mjs",
+      "skills/site-deploy/scripts/errors.mjs",
+      "skills/site-deploy/templates/node.sh",
+      "skills/site-deploy/templates/python.sh",
+      "skills/site-deploy/templates/static.sh",
+      "skills/site-deploy/templates/static-server.mjs",
+      "commands/site-deploy.md",
+      "commands/site-status.md",
+      "commands/site-logs.md",
+      "commands/site-offline.md",
+      "commands/site-online.md",
+      "commands/site-analytics.md",
+      "commands/site-badge.md",
+      "commands/site-usage.md",
+      "dist/server.mjs",
+      "dist/ui/panel.html",
+    ],
+    stagedPath: "packages/quin-site-plugin",
+  },
+  {
+    packageName: "@quin/design-plugin",
+    relativePath: "apps/quin-cli/packages/design-plugin",
+    requiresRuntime: false,
+    // 设计插件的技能入口与脚本必须随包：缺 SKILL.md 技能列表为空，缺脚本则设计流程跑不起来。
+    requiredSeedPaths: [
+      "skills/design/SKILL.md",
+      "skills/design/scripts/audit.mjs",
+      "skills/design/scripts/audit-page.js",
+      "skills/design/scripts/design-lint.mjs",
+      "skills/design/scripts/build-catalog.mjs",
+      "skills/design/scripts/design-tokens.mjs",
+      "skills/design/scripts/frontmatter.mjs",
+      "skills/design/scripts/import-design-system.mjs",
+      "skills/design/scripts/adapt-canvas.mjs",
+      "skills/design/references/catalog.md",
+    ],
+    stagedPath: "packages/design-plugin",
   },
   {
     packageName: "@quin/ios-simulator-plugin",
@@ -115,9 +175,9 @@ export const officialPluginBundlePackages = [
     requiresRuntime: true,
     requiredRuntimePaths: officeViewerRuntimePaths,
     requiredSeedPaths: [
-      "agents/visual-judge.md",
       "skills/pdf/SKILL.md",
       "skills/pdf-viewer/SKILL.md",
+      ...officeInvocationPaths,
     ],
     runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/pdf-plugin",
@@ -144,9 +204,9 @@ export const officialPluginBundlePackages = [
     requiresRuntime: true,
     requiredRuntimePaths: officeViewerRuntimePaths,
     requiredSeedPaths: [
-      "agents/visual-judge.md",
       "skills/pptx/SKILL.md",
       "skills/pptx-viewer/SKILL.md",
+      ...officeInvocationPaths,
     ],
     runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/presentations-plugin",
@@ -171,9 +231,9 @@ export const officialPluginBundlePackages = [
     requiresRuntime: true,
     requiredRuntimePaths: officeViewerRuntimePaths,
     requiredSeedPaths: [
-      "agents/visual-judge.md",
       "skills/xlsx/SKILL.md",
       "skills/xlsx-viewer/SKILL.md",
+      ...officeInvocationPaths,
     ],
     runtimeBuildScript: "../office-runtime/scripts/build.mjs",
     stagedPath: "packages/spreadsheets-plugin",

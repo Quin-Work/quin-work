@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { AgentBackgroundedOutput, AgentOutput } from "../tools/agent.js";
+import type { InputPreemptionControl } from "../tools/contract.js";
 import type { Model, ModelSelection } from "../model/index.js";
 import type { ModelRequestDependencies } from "../model/invocation-context.js";
 import type { SessionId, ToolCallId, TurnId } from "./shared.js";
@@ -32,10 +33,21 @@ export interface SubagentRunOptions {
     /** deny=派发轮禁止再派生后台子代理；allow=闲时派发轮显式放行。 */
     background: "deny" | "allow";
   };
+  /**
+   * 调用方工具的输入抢占接管点。只有传了它，立即发送时前台等待中的 run 才会转后台；
+   * 缺省时父级 abort 一律取消 child。
+   */
+  inputPreemption?: InputPreemptionControl;
 }
 
 export interface SubagentLaunchRequest extends SubagentRunRequest {
+  /** 开关关闭时模型显式请求后台（run_in_background）。 */
   runInBackground?: boolean;
+  /**
+   * Agent 总在后台运行（开关打开，07-subagent.md「ZCode 当前实现」）：不看 runInBackground 与 profile；
+   * 本次执行禁止后台时改为前台运行，不报错。
+   */
+  alwaysBackground?: boolean;
 }
 
 export type SubagentLaunchOptions = SubagentRunOptions;

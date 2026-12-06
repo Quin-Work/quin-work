@@ -3,6 +3,7 @@ import { Emitter } from "@quin/rpc";
 import type { QuinTaskMeta } from "@quin/shared";
 import type {
   ControllerSubscribeParams,
+  V4SessionDeletionPreviewBatchItem,
   WindowHostControllerTaskRow,
   WindowHostTaskAddress,
 } from "@quin/shared/quin-protocol-v4";
@@ -15,6 +16,7 @@ import type {
   IWindowControllerService,
   IQuinAgentService,
   IQuinTaskService,
+  ProjectDisplayOrderKey,
   WindowHostControllerFrame,
   WindowHostControllerTaskListItem,
   WindowHostControllerTaskListResult,
@@ -23,6 +25,7 @@ import type {
   QuinTaskListQuery,
   QuinTaskListWorkspaceScope,
 } from "@quin/services";
+import { isArchivedTaskDeletionBatchUnsupported } from "@quin/services";
 import {
   createWindowHostControllerProjection,
   type WindowHostControllerMutation,
@@ -148,6 +151,8 @@ export function createWindowHostControllerRuntime(options: {
     operation: "refresh" | "search",
     error: unknown,
   ) => void;
+  /** 桌面侧栏的显示顺序；接线 webRemoteProjectTreeActivity bridge 后由宿主转调 setProjectOrder。 */
+  onProjectDisplayOrder?: (order: ProjectDisplayOrderKey[]) => void | Promise<void>;
 }) {
   const projection = createWindowHostControllerProjection({ createId: options.createId });
   /**
@@ -439,9 +444,13 @@ export function createWindowHostControllerRuntime(options: {
     }
     const key = sourceKey(resolved.scope);
     await ensureSourceSessionObserver(resolved)?.start();
-    if (!force && sourceSnapshotTaskServices.get(key) === resolved.taskService) return;
+    if (!force && sourceSnapshotTaskServices.get(key) === resolved.taskService) {
+      return;
+    }
     const existing = sourceRefreshFlights.get(key);
-    if (existing?.taskService === resolved.taskService) return existing.promise;
+    if (existing?.taskService === resolved.taskService) {
+      return existing.promise;
+    }
     const generation = (sourceRefreshGenerations.get(key) ?? 0) + 1;
     sourceRefreshGenerations.set(key, generation);
     const promise = (async () => {
@@ -645,6 +654,16 @@ export function createWindowHostControllerRuntime(options: {
       });
     };
     const subscriptions = new Map<string, { dispose(): void }>();
+    /** 删除类操作解析唯一 owner：离线或缺少 taskService 一律不可用，与单项预检同规则。 */
+    function resolveDeletionSource(address: WindowHostTaskAddress): IQuinTaskService {
+      const resolved = options.resolveSource({
+        workspacePath: address.workspacePath,
+        ...(address.workspaceIdentity ? { workspaceIdentity: address.workspaceIdentity } : {}),
+      });
+      const taskService = resolved?.taskService;
+      if (!taskService) throw new Error("session-data.unavailable");
+      return taskService;
+    }
     return {
       listTaskList,
       /**
@@ -674,6 +693,17 @@ export function createWindowHostControllerRuntime(options: {
       },
       onDynamicTasksRemovedSignal() {
         return tasksRemovedSignals.event;
+      },
+      /**
+       * 桌面侧栏上报的显示顺序。
+       *
+       * 真正把它注入手机 readTree 的是 `webRemoteProjectTreeActivity` 的 bridge
+       * （`setProjectOrder`）+ `decorateProjectServiceWithTaskActivity`，而那座桥在本仓库
+       * 还没有调用方；这里先把顺序收下并交给宿主提供的回调，接线后只需在回调里转调
+       * `bridge.setProjectOrder(order)`，无需再改 renderer 侧。
+       */
+      async setProjectDisplayOrder(params) {
+        await options.onProjectDisplayOrder?.(params.order);
       },
       async deleteArchivedTasks({ address, taskIds }) {
         if (taskIds.length === 0) {
@@ -708,6 +738,59 @@ export function createWindowHostControllerRuntime(options: {
           workspacePath: address.workspacePath,
           ...(address.workspaceIdentity ? { workspaceIdentity: address.workspaceIdentity } : {}),
         });
+      },
+      async previewArchivedTaskDeletions({ addresses }) {
+        // 按原 source 分组，每组一次批量预检；单项失败只记在该项，结果按入参顺序拼回。
+        const errorOf = (error: unknown) => ({
+          error: { code: (error instanceof Error && error.message) || "session-data.unavailable" },
+        });
+        const results: V4SessionDeletionPreviewBatchItem[] = [];
+        const groups = new Map<IQuinTaskService, number[]>();
+        for (const [index, address] of addresses.entries()) {
+          try {
+            const taskService = resolveDeletionSource(address);
+            groups.set(taskService, [...(groups.get(taskService) ?? []), index]);
+          } catch (error) {
+            results[index] = errorOf(error);
+          }
+        }
+        for (const [taskService, indexes] of groups) {
+          try {
+            const batch = await taskService.previewArchivedTaskDeletions({
+              tasks: indexes.map((index) => mutationParams(addresses[index]!)),
+            });
+            if (batch.results.length !== indexes.length) throw new Error("session-data.unavailable");
+            indexes.forEach((index, position) => {
+              try {
+                // 批量返回后重新确认 owner：期间切了 source 的项不能把结果写给新 owner。
+                if (resolveDeletionSource(addresses[index]!) !== taskService)
+                  throw new Error("session-data.changed");
+                results[index] = batch.results[position]!;
+              } catch (error) {
+                results[index] = errorOf(error);
+              }
+            });
+          } catch (error) {
+            if (!isArchivedTaskDeletionBatchUnsupported(error)) {
+              for (const index of indexes) results[index] = errorOf(error);
+              continue;
+            }
+            // 兼容旧 Source：它不认识批量方法，该组逐项调用单项预检。
+            for (const index of indexes) {
+              try {
+                const preview = await taskService.previewArchivedTaskDeletion(
+                  mutationParams(addresses[index]!),
+                );
+                if (resolveDeletionSource(addresses[index]!) !== taskService)
+                  throw new Error("session-data.changed");
+                results[index] = { preview };
+              } catch (itemError) {
+                results[index] = errorOf(itemError);
+              }
+            }
+          }
+        }
+        return { results };
       },
       async permanentlyDeleteArchivedTask({ address, revision, operationId }) {
         const resolved = options.resolveSource({

@@ -1,8 +1,8 @@
 /**
  * project-sidebar 公开入口（自上游同名模块移植，裁剪远端架构）。
  *
- * 默认关闭：只有 `projectSidebarEnabled`（或 VITE_QUIN_PROJECT_SIDEBAR=1）为真时，
- * 现有侧栏面板里才会多挂一份项目侧栏；`WorkspaceSidebar` 始终保留。
+ * 与上游一致：左侧栏的任务列表就是本模块的 `ProjectSidebar`（标题/搜索/筛选 + 项目/任务分区）。
+ * 仅 `VITE_QUIN_PROJECT_SIDEBAR=0` 保留为应急回退；设置项 `projectSidebarEnabled` 不再生效。
  */
 export { QuinProjectSidebar } from "@/project-sidebar/QuinProjectSidebar.js";
 export { ProjectSidebarMount, useProjectSidebarTree } from "@/project-sidebar/ProjectSidebarMount.js";

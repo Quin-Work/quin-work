@@ -401,6 +401,9 @@ export const V4_METHODS = {
   // 归档会话永久删除：预检（只读，返回三段明细与 revision）与执行（按 operationId 幂等）。
   // 不走 v4Gateway 会话投影，直接操作本进程的 store 与会话注册表。
   sessionDeletionPreview: "v4/storage/sessionData/deletionPreview",
+  // 归档永久删除批量预检：整批共用一次引用扫描，结果按顺序逐项返回。旧 CLI 返回 method-not-found，
+  // Host 据此回退逐项调用 deletionPreview。
+  sessionDeletionPreviewBatch: "v4/storage/sessionData/deletionPreviewBatch",
   sessionDeletionExecute: "v4/storage/sessionData/deletionExecute",
   // 附件事务：禁止 full-data RPC。每个 chunk 的 decoded bytes <=512KiB，
   // renderer->host Channel 与 host->CLI NDJSON 都必须逐 request 证明 <=1MiB。

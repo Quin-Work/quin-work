@@ -633,7 +633,8 @@ describe("Guarded executor authorization boundary", () => {
       });
       const result = await h.execute(source === "broker" ? "rm -rf build" : "echo original-input");
       expect(result.success).toBe(false);
-      expect(result.error?.message).toContain("inputSchema validation");
+      // PreToolUse 改写用 “failed schema validation”，权限改写（broker / permission-hook）仍走通用校验文案。
+      expect(result.error?.message).toMatch(/schema validation/iu);
       expect(h.handler).not.toHaveBeenCalled();
       expect(h.broker.listPendingRequests()).toEqual([]);
       expect(h.saveProjectPermission).not.toHaveBeenCalled();

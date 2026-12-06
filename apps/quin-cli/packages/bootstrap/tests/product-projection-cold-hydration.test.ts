@@ -52,7 +52,7 @@ function spyOnSubagentMaterialization(projection: ProductProjection) {
 }
 
 describe("ProductProjection cold hydration subagent materialization", () => {
-  it("cold batch 对 checkpoint 只推进 seq，live 路径仍保持原有 materialization", () => {
+  it("checkpoint 在 cold 与 live 路径都只推进 seq，不物化 subagent 摘要", () => {
     const checkpoint = sessionEvent(1, SessionEventType.CheckpointCreated, {
       checkpointId: "checkpoint-1",
       messageId: "message-1",
@@ -70,8 +70,10 @@ describe("ProductProjection cold hydration subagent materialization", () => {
 
     const liveProjection = new ProductProjection("cold-hydration-session", "epoch-live");
     const liveMaterialize = spyOnSubagentMaterialization(liveProjection);
+    // Bug 原因：仅 batch 按真实输入筛选，live 文本/工具流也反复物化全部 child 历史。
+    // 三条路径共用同一依赖判定；checkpoint 不改变 child 行、执行或权限状态，live 也不再物化。
     expect(liveProjection.applyEvent(checkpoint)).toEqual([]);
-    expect(liveMaterialize).toHaveBeenCalledOnce();
+    expect(liveMaterialize).not.toHaveBeenCalled();
     expect(liveProjection.getSnapshot().seq).toBe(1);
   });
 

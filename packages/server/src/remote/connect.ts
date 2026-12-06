@@ -404,5 +404,5 @@ function buildRemoteServerCommand(
       );
     }
   }
-  return `${envParts.join(" ")} ~/.quin/server/node ~/.quin/server/quin-server.cjs`;
+  return `${envParts.join(" ")} ~/.quin/server/node ~/.quin/server/quin-server.cjs --prepare-credentials`;
 }

@@ -15,5 +15,7 @@ export default defineConfig({
   test: {
     hookTimeout: 30_000,
     testTimeout: 30_000,
+    // 用 --root 启动时根配置失效，setup 要单独指一遍（Windows 真实 watcher 会打崩 worker）。
+    setupFiles: ["../../vitest-setup-chokidar-mock.ts"],
   },
 });

@@ -1,4 +1,8 @@
 @import "tailwindcss" source(".");
+/* 手机远控页（packages/web/src）复用本样式表，但 Tailwind 默认只扫 source(".")。
+   不补这条，web 包独有的工具类（含安全区留白 pt-[calc(env(safe-area-inset-top)+12px)]）
+   不会被生成，手机页上线后会出现无样式/贴边。 */
+@source "../../web/src/**/*.{tsx,ts}";
 @import "tw-animate-css";
 @import "tailwind-scrollbar-hide/v4";
 @import "shadcn/tailwind.css";

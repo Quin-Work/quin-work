@@ -138,7 +138,9 @@ describe("credentialService with a delegated (bridged) cipher", () => {
       string,
       string
     >;
-    expect(stored["oauth:zai:access_token"]).toMatch(/^enc:v1:/);
+    // 默认实现已换成系统凭据加密器：显式 QUIN_CREDENTIAL_SECRET 下写 v2 env 前缀
+    // （钥匙串不可用或未配置时才走 os 前缀），旧 enc:v1 仍可读。
+    expect(stored["oauth:zai:access_token"]).toMatch(/^enc:v2:env:/);
     expect(service.keySource).toBe("env-secret");
     await expect(service.load("oauth:zai:access_token")).resolves.toBe("fallback-token");
   });

@@ -698,7 +698,7 @@ def check_pdf(pdf_path: str) -> dict[str, Any]:
     except ImportError:
         return make_result(source, "pdf-toc",
                            [make_item("DEPENDENCY_MISSING",
-                                      "pdfplumber is not installed. Run: pip install pdfplumber",
+                                      "pdfplumber is not installed. Run: python3 -m pip install pdfplumber",
                                       "error")],
                            [], [])
 

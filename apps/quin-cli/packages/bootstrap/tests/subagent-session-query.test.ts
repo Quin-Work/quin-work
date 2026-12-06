@@ -10,6 +10,7 @@ import {
   type ToolPart,
 } from "@quin/contracts";
 import {
+  collectSubagentParentMessageIds,
   paginateEndedSubagents,
   projectSessionSubagents,
 } from "../src/quin-protocol/subagent-session-query.js";
@@ -147,6 +148,17 @@ describe("subagent session query", () => {
       subagentType: "Explore",
       summary: "Summary m2",
     });
+  });
+
+  it("collects every parent message that references the same child", () => {
+    const ids = collectSubagentParentMessageIds(session("parent", "interactive"), [
+      toolMessage({ childSessionId: "child-agent", id: "m1" }),
+      toolMessage({ childSessionId: "child-agent", id: "m2" }),
+      toolMessage({ childSessionId: "child-other", id: "m3" }),
+    ]);
+
+    expect(ids["child-agent"]).toEqual(["m1", "m2"]);
+    expect(ids["child-other"]).toEqual(["m3"]);
   });
 
   it("uses live child and background state without duplicating the persisted ref", () => {

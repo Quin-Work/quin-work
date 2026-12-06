@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo } from "react";
 import { LightbulbIcon, XIcon, ChevronDownIcon } from "lucide-react";
+import { useYoloModeConfirmation } from "@/hooks/useConfirmDialog.js";
 import {
   TID_CHAT_MODE_SELECT_TRIGGER,
   TID_CHAT_MODE_SELECT_ITEM,
@@ -59,6 +60,14 @@ function V4ComposerModeSwitchImpl({
   | "onSwitchMode"
 >) {
   const { intl } = useQuinIntl();
+  // 切到完全访问前先过风险确认：原草稿回调随 scope 换代，旧确认不能把权限写入后来选中的任务。
+  const confirmMode = useYoloModeConfirmation(disabled ? null : onSwitchMode, draftConfig?.mode);
+  const requestSwitchMode = useCallback(
+    (mode: string) => {
+      confirmMode(mode, () => onSwitchMode(mode));
+    },
+    [confirmMode, onSwitchMode],
+  );
   const displayProvider = provider ?? QUIN_AGENT_PROVIDER;
   const modeShortcutLabel = useShortcutCommandLabel("cycleSessionMode");
   const modes = getQuinAgentAvailableModes();
@@ -88,8 +97,8 @@ function V4ComposerModeSwitchImpl({
   );
   const cycle = useCallback(() => {
     const next = getNextConfigSelectValue(modeOption);
-    if (next) onSwitchMode(next);
-  }, [modeOption, onSwitchMode]);
+    if (next) requestSwitchMode(next);
+  }, [modeOption, requestSwitchMode]);
   useToolbarShortcutBindings({
     hasAnyOption: Boolean(selected),
     toolbarDisabled: disabled,
@@ -149,7 +158,7 @@ function V4ComposerModeSwitchImpl({
         >
           <DropdownMenuCheckboxItem
             checked={draftConfig?.planEnabled ?? false}
-            onCheckedChange={(checked) => onSwitchMode(checked ? "plan" : "plan-off")}
+            onCheckedChange={(checked) => requestSwitchMode(checked ? "plan" : "plan-off")}
             data-testid={testId(TID_CHAT_MODE_SELECT_ITEM, "plan")}
             className={cn("min-h-13 items-start gap-3 py-2", resolveModeItemColorClassName(plan.id))}
             // 勾号跟随条目自身的语义色：高权限档位整体（含勾号）才变红，其余保持常规前景色。
@@ -176,7 +185,7 @@ function V4ComposerModeSwitchImpl({
             </span>
           </DropdownMenuCheckboxItem>
           <DropdownMenuSeparator />
-          <DropdownMenuRadioGroup value={selected.id} onValueChange={onSwitchMode}>
+          <DropdownMenuRadioGroup value={selected.id} onValueChange={requestSwitchMode}>
             {permissions.map((mode) => {
               const ModeIcon = resolveModeOptionIcon(mode.id);
               const descriptionId = getModeOptionDescriptionMessageId(displayProvider, {
@@ -233,7 +242,7 @@ function V4ComposerModeSwitchImpl({
               size="sm"
               disabled={disabled}
               data-composer-collapse-priority="2"
-              onClick={() => onSwitchMode("plan-off")}
+              onClick={() => requestSwitchMode("plan-off")}
               aria-label={intl.formatMessage({ id: "chat.plan.removeMarker" })}
             >
               <LightbulbIcon className="size-4 group-hover/plan:hidden group-focus-visible/plan:hidden" />

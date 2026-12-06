@@ -14,6 +14,7 @@ import {
   IOnboardingRecordService,
   ICredentialService,
   IBroadcastService,
+  IProjectService,
   IQuinAgentService,
   IQuinSessionService,
   IQuinTaskService,
@@ -680,6 +681,9 @@ describe("remote workspace host service wiring", () => {
         resolution: {
           status: "resolved",
           preferences: {
+            // 源码恒定输出这两项：缺了会让断言与实际调用形状漂移。
+            agentAlwaysBackgroundEnabled: true,
+            totalTokensReminderEnabled: false,
             askUserQuestionAutoResolutionEnabled: false,
             nativeSearchEnhancementsEnabled: false,
             memoryEnabled: false,
@@ -779,6 +783,57 @@ describe("remote workspace host service wiring", () => {
     expect(services.get(IUsageStatsService)).toBe(remoteServices.usageStatsService);
     expect(services.get(ISubagentsService)).toBe(remoteServices.subagentsService);
     expect(services.get(ISettingsSyncService)).toBe(remoteServices.settingsSyncService);
+  });
+
+  it("手机 project 服务装饰扩展点覆盖 virtual 与 legacy 两条注册分支", () => {
+    // 装饰结果只替换注册进集合的实例：手机 readTree 的待处理交互/显示顺序叠加靠它挂上去。
+    const decorated = { readTree: vi.fn(async () => ({ projects: [], tasks: [] })) };
+    const decorateProjectService = vi.fn(() => decorated as never);
+    const remoteServices = {
+      ...makeRemoteServices(),
+      projectService: { readTree: vi.fn(async () => ({ projects: [], tasks: [] })) },
+      remoteProjectService: { readDirectory: vi.fn(async () => ({ hosts: [], entries: [] })) },
+    } as never;
+
+    const virtual = createServerRemoteWorkspaceServiceCollection({
+      clientConfigService,
+      connectionServices: remoteServices,
+      virtualProjects: true,
+      decorateProjectService,
+    });
+    expect(decorateProjectService).toHaveBeenCalledTimes(1);
+    expect(decorateProjectService).toHaveBeenCalledWith(
+      (remoteServices as { projectService: unknown }).projectService,
+    );
+    expect(virtual.get(IProjectService)).toBe(decorated);
+
+    // 旧对端没有 virtualProjects：合成的单根只读视图同样要经过装饰。
+    decorateProjectService.mockClear();
+    const legacy = createServerRemoteWorkspaceServiceCollection({
+      clientConfigService,
+      connectionServices: remoteServices,
+      serverId: "server-1",
+      decorateProjectService,
+    });
+    expect(decorateProjectService).toHaveBeenCalledTimes(1);
+    expect(legacy.get(IProjectService)).toBe(decorated);
+  });
+
+  it("未提供装饰扩展点时 project 服务保持原实例", () => {
+    const remoteServices = {
+      ...makeRemoteServices(),
+      projectService: { readTree: vi.fn(async () => ({ projects: [], tasks: [] })) },
+      remoteProjectService: { readDirectory: vi.fn(async () => ({ hosts: [], entries: [] })) },
+    } as never;
+
+    const services = createServerRemoteWorkspaceServiceCollection({
+      clientConfigService,
+      connectionServices: remoteServices,
+      virtualProjects: true,
+    });
+    expect(services.get(IProjectService)).toBe(
+      (remoteServices as { projectService: unknown }).projectService,
+    );
   });
 
   it("materializes web remote task prompts before the reporting wrapper observes them", async () => {

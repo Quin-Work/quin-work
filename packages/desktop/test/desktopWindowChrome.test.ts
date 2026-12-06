@@ -239,7 +239,11 @@ describe("desktopWindowChrome", () => {
     expect(handler({ url: "https://example.com/" })).toEqual({ action: "deny" });
   });
 
-  it("blocks cross-origin and arbitrary file: navigation but allows same document/origin", async () => {
+  // v4.0.0 起顶层导航边界改为「只允许应用自身渲染入口」：开发态按 ELECTRON_RENDERER_URL 的
+  // origin 放行（HMR 同源刷新），生产态只认 renderer 目录前缀。旧实现「同文档 file: 一律放行」
+  // 会把整棵树暴露给任意 file: 目标，已收紧。生产态的目录前缀无法在单测里构造，此处覆盖
+  // 开发态同源放行 + 跨源/非应用 file: 拦截三条。
+  it("blocks cross-origin and non-app file: navigation in the window navigation guard", async () => {
     const { createBrowserWindow } = await import("../src/main/desktopWindowChrome.js");
 
     createBrowserWindow({
@@ -248,25 +252,22 @@ describe("desktopWindowChrome", () => {
       logger: { warn: vi.fn() },
     });
     const navigate = getWebContentsHandler("will-navigate");
+    const previousRendererUrl = process.env["ELECTRON_RENDERER_URL"];
+    process.env["ELECTRON_RENDERER_URL"] = "http://localhost:5173";
+    try {
+      const sameOriginAllowed = { preventDefault: vi.fn() };
+      navigate(sameOriginAllowed, "http://localhost:5173/other");
+      expect(sameOriginAllowed.preventDefault).not.toHaveBeenCalled();
 
-    electronMocks.browserWindowInstance.webContents.getURL.mockReturnValue(
-      "http://localhost:5173/",
-    );
-    const sameOriginAllowed = { preventDefault: vi.fn() };
-    navigate(sameOriginAllowed, "http://localhost:5173/other");
-    expect(sameOriginAllowed.preventDefault).not.toHaveBeenCalled();
+      const crossOriginBlocked = { preventDefault: vi.fn() };
+      navigate(crossOriginBlocked, "https://evil.example/");
+      expect(crossOriginBlocked.preventDefault).toHaveBeenCalledOnce();
+    } finally {
+      if (previousRendererUrl === undefined) delete process.env["ELECTRON_RENDERER_URL"];
+      else process.env["ELECTRON_RENDERER_URL"] = previousRendererUrl;
+    }
 
-    const crossOriginBlocked = { preventDefault: vi.fn() };
-    navigate(crossOriginBlocked, "https://evil.example/");
-    expect(crossOriginBlocked.preventDefault).toHaveBeenCalledOnce();
-
-    electronMocks.browserWindowInstance.webContents.getURL.mockReturnValue(
-      "file:///app/renderer/index.html",
-    );
-    const hashAllowed = { preventDefault: vi.fn() };
-    navigate(hashAllowed, "file:///app/renderer/index.html#/settings");
-    expect(hashAllowed.preventDefault).not.toHaveBeenCalled();
-
+    // 生产态：file: 目标必须落在应用 renderer 目录内，任意其它路径一律拦截。
     const otherFileBlocked = { preventDefault: vi.fn() };
     navigate(otherFileBlocked, "file:///tmp/evil.html");
     expect(otherFileBlocked.preventDefault).toHaveBeenCalledOnce();

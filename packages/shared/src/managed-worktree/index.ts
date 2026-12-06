@@ -14,4 +14,5 @@ export {
 export {
   resolveManagedWorktreeSourcePath,
   resolveWorkspaceHookTrustIdentity,
+  type WorkspaceHookTrustIdentityFs,
 } from "./trust-identity.js";

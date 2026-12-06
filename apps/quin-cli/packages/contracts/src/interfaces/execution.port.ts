@@ -275,7 +275,21 @@ export interface BackgroundExecutionSnapshot {
   error?: ExecutionFailure;
 }
 
+export interface AdbExecutableRequest {
+  /** 命令里写的 adb（裸名 `adb`、`adb.exe` 或带目录的路径）。 */
+  file: string;
+  cwd: string;
+  workspaceRoot: string;
+}
+
+/** 只解析结果：`workspace` 表示命中了工作区内的文件，`missing` 表示工作区外找不到。 */
+export type AdbExecutableResolution =
+  | { status: "resolved"; path: string }
+  | { status: "workspace" | "missing" };
+
 export interface ExecutionPort {
+  /** 只解析和校验，不启动子进程；返回可直接执行的工作区外 canonical 绝对路径。 */
+  resolveAdbExecutable?(request: AdbExecutableRequest): Promise<AdbExecutableResolution>;
   run(request: ExecutionRequest, options?: ExecutionRunOptions): Promise<ExecutionResult>;
   start?(
     request: ExecutionRequest,

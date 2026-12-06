@@ -5,6 +5,7 @@ import { createNodeLoggerFactory } from "@quin/adapters/logging";
 import {
   createMcpAdapterConnectionPool,
   createMcpProcessRegistry,
+  createMcpTransportFetch,
   type McpConnectionPool,
   type McpProcessRegistry,
 } from "@quin/adapters/mcp";
@@ -14,6 +15,10 @@ import type { McpPort, ModelSelection } from "@quin/contracts";
 import { resolveProjectMemoryRoot, type PresentationSurface } from "@quin/core";
 import type { RunQuinProtocolAgentOptions, QuinAppOptions } from "./app/types.js";
 import { createQuinApp } from "./app/create-app.js";
+import {
+  createSiteCommandEndpoint,
+  type SiteCommandEndpoint,
+} from "./site-command-endpoint/index.js";
 import { resolveMcpNodeFallbackProvider } from "./app/mcp-node-fallback.js";
 import { getCliStorageRoot } from "./app/paths.js";
 import {
@@ -119,6 +124,7 @@ export async function runQuinProtocolAgent(
 
   let sessionStore: SqliteSessionStore | undefined;
   let serverForCleanup: QuinProtocolAgentServer | undefined;
+  let siteCommandEndpoint: SiteCommandEndpoint | undefined;
   let nodeReplBrowserBroker: NodeReplBrowserBroker | undefined;
   let mcpConnectionPool: McpConnectionPool | undefined;
   let mcpPort: McpPort | undefined;
@@ -250,6 +256,18 @@ export async function runQuinProtocolAgent(
       activeProviderRegistryRuntime.runtime.registryService,
     );
     options.lifecycle?.signal.throwIfAborted();
+    // site 部署脚本不持有部署服务凭证：由 agent 内的本地端点按 session 认出调用方，
+    // 补上凭证转发到自建部署服务。服务端未配置时端点自身以 unconfigured 降级，不影响启动。
+    const siteCommandEndpointForApp = (siteCommandEndpoint = createSiteCommandEndpoint({
+      fetch: createMcpTransportFetch({
+        env: options.env,
+        network: configResult.config.network,
+      }),
+      resolveSiteBaseOrigin: () => (options.env ?? process.env).QUIN_SITE_BASE_URL?.trim() || undefined,
+      resolveSiteToken: () => (options.env ?? process.env).QUIN_SITE_TOKEN?.trim() || undefined,
+      appVersion: options.version,
+      logger,
+    }));
     const server = (serverForCleanup = new QuinProtocolAgentServer({
       createQuinApp: (appOptions = {}) =>
         createQuinApp({
@@ -278,6 +296,8 @@ export async function runQuinProtocolAgent(
               }
             : {}),
           providerEndpointRoutingPort,
+          siteCommandEnv: (sessionId, workspace) =>
+            siteCommandEndpointForApp.envForSession(sessionId, workspace),
           sourceTitle: "electron",
         }),
       cwd: options.cwd,
@@ -351,6 +371,12 @@ export async function runQuinProtocolAgent(
     throw error;
   } finally {
     options.lifecycle?.requestShutdown();
+    await siteCommandEndpoint?.close().catch((error: unknown) => {
+      logger.warn("Site command endpoint close failed", {
+        error: error instanceof Error ? error.message : String(error),
+        event: "quin_bootstrap.site_command_endpoint.close_failed",
+      });
+    });
     await cleanupProtocolRuntime({
       logger,
       deadlineAt: options.lifecycle?.deadlineAt,

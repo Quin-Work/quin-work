@@ -21,6 +21,7 @@ import type {
   QuinPluginsRestoreBuiltinResult,
   QuinPluginsSetEnabledResult,
   QuinPluginsSetHookTrustResult,
+  QuinPluginsWorkspaceTrustResult,
   QuinPluginsUninstallResult,
   QuinPluginsValidateResult,
 } from "@quin/shared";
@@ -40,6 +41,7 @@ import type {
   QuinAgentRestoreBuiltinPluginParams,
   QuinAgentSetPluginEnabledParams,
   QuinAgentSetPluginHookTrustParams,
+  QuinAgentSetWorkspacePluginTrustParams,
   QuinAgentUninstallPluginParams,
   QuinAgentUpdatePluginMarketplaceParams,
   QuinAgentUpdatePluginParams,
@@ -94,6 +96,16 @@ export interface IPluginManagementService {
   setPluginHookTrust(
     params: QuinAgentSetPluginHookTrustParams,
   ): Promise<QuinPluginsSetHookTrustResult>;
+  /**
+   * 信任 / 撤销项目 `.quin` 的 `plugins.dirs` 目录插件（规格：项目目录插件信任）。
+   *
+   * 只写目标 Host 的用户域记录，不写仓库也不写用户 config.json，对之后新建的会话生效。
+   * `declarationDigest` 必须原样回传列表里展示的那份：CLI 在文件锁内按磁盘当前内容重算，
+   * 不一致就拒绝（`workspace_plugin_declaration_changed`）。
+   */
+  setWorkspacePluginTrust(
+    params: QuinAgentSetWorkspacePluginTrustParams,
+  ): Promise<QuinPluginsWorkspaceTrustResult>;
 }
 
 export const IPluginManagementService = createServiceDescriptor<IPluginManagementService>(

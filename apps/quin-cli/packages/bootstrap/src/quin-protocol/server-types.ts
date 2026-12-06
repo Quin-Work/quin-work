@@ -114,6 +114,10 @@ export interface QuinProtocolSessionRecord {
   nativeSearchEnhancementsEnabled: boolean;
   /** Session 创建/冷恢复时冻结的工具搜索模式；子 Session 继承父值。 */
   toolSearchMode: AppToolSearchMode;
+  /** token 预算提醒；创建或冷恢复时从 Host 读一次，fork 与旁路会话沿用父记录。 */
+  totalTokensReminderEnabled: boolean;
+  /** Agent 是否总在后台运行；创建或冷恢复时从 Host 读一次，fork 与旁路会话沿用父记录。 */
+  agentAlwaysBackgroundEnabled: boolean;
   modelContextBudgetStrategy: QuinModelContextBudgetStrategy;
   createdAt: number;
   deliveryKind?: QuinDeliveryKind;

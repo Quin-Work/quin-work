@@ -465,6 +465,90 @@ test("passes --disallowedTools into TUI runtime config", async () => {
   assert.equal(exitCode, 0);
 });
 
+for (const value of [undefined, "off", "on"] as const) {
+  test(`passes the Agent always-background switch ${value ?? "default on"} into prompt runtime`, async () => {
+    let observed = false;
+    const ctx = createContext([
+      ...(value ? ["--agent-always-background", value] : []),
+      "--prompt",
+      "hello",
+    ]);
+    const deps = createPromptDeps();
+    const original = deps.createQuinApp;
+    const exitCode = await run(ctx, {
+      ...deps,
+      createQuinApp: (options) => {
+        observed = true;
+        assert.deepEqual(options?.runtimeConfig?.subagents, {
+          alwaysBackground: value !== "off",
+        });
+        return original!(options);
+      },
+    });
+
+    assert.equal(exitCode, 0);
+    assert.equal(observed, true);
+  });
+}
+
+for (const value of [undefined, "off", "on"] as const) {
+  test(`passes the token budget reminder switch ${value ?? "default off"} into prompt runtime`, async () => {
+    let observed = false;
+    const ctx = createContext([
+      ...(value ? ["--total-tokens-reminder", value] : []),
+      "--prompt",
+      "hello",
+    ]);
+    const deps = createPromptDeps();
+    const original = deps.createQuinApp;
+    const exitCode = await run(ctx, {
+      ...deps,
+      createQuinApp: (options) => {
+        observed = true;
+        assert.deepEqual(options?.runtimeConfig?.totalTokensReminder, {
+          enabled: value === "on",
+        });
+        return original!(options);
+      },
+    });
+
+    assert.equal(exitCode, 0);
+    assert.equal(observed, true);
+  });
+}
+
+test("rejects an invalid --total-tokens-reminder value before creating an app", async () => {
+  for (const value of ["true", "ON", "1"] as const) {
+    let created = false;
+    const ctx = createContext(["--total-tokens-reminder", value, "-p", "hello"]);
+    const code = await run(ctx, {
+      createQuinApp: () => {
+        created = true;
+        throw new Error("unreachable");
+      },
+    });
+    assert.equal(code, 1);
+    assert.equal(created, false);
+    assert.match(ctx.stderr.output(), /--total-tokens-reminder must be one of on, off/);
+  }
+});
+
+test("rejects an invalid --agent-always-background value before creating an app", async () => {
+  for (const value of ["false", "ON", "true"] as const) {
+    let created = false;
+    const ctx = createContext(["--agent-always-background", value, "-p", "hello"]);
+    const code = await run(ctx, {
+      createQuinApp: () => {
+        created = true;
+        throw new Error("unreachable");
+      },
+    });
+    assert.equal(code, 1);
+    assert.equal(created, false);
+    assert.match(ctx.stderr.output(), /--agent-always-background must be one of on, off/);
+  }
+});
+
 test("passes force MCS into TUI runtime config", async () => {
   const ctx = createContext(["tui", "--force-mcs"]);
   const exitCode = await run(ctx, {

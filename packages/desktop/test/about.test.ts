@@ -5,6 +5,7 @@ import {
   formatAboutCopyright,
   formatAboutDetail,
   formatAboutOptimizationLine,
+  resolveAboutAppVersion,
 } from "../src/main/about.js";
 import { createCustomAboutDialogHtml } from "../src/main/aboutWindow.js";
 
@@ -125,5 +126,37 @@ describe("about", () => {
   it("版权年份可按调用方传入覆盖", () => {
     expect(formatAboutCopyright(2027, "en-US")).toBe("Copyright © 2027 Quin Work.");
     expect(formatAboutCopyright(2027, "zh-CN")).toBe("版权所有 © 2027 Quin Work。");
+  });
+
+  it("开发态不使用 Electron 自身版本作为产品版本", () => {
+    // app.getVersion() 在未打包时返回 Electron bundle 版本（44.7.0），必须以 build-meta.json 为准。
+    expect(
+      resolveAboutAppVersion({
+        isPackaged: false,
+        runtimeAppVersion: "44.7.0",
+        buildMetadata: { appVersion: "1.0.0" },
+      }),
+    ).toBe("1.0.0");
+  });
+
+  it("没有构建元数据时，打包态回退 app.getVersion()", () => {
+    expect(
+      resolveAboutAppVersion({
+        isPackaged: true,
+        runtimeAppVersion: "1.2.3",
+        buildMetadata: null,
+      }),
+    ).toBe("1.2.3");
+  });
+
+  it("开发态且没有构建元数据时回退编译期注入的产品版本", () => {
+    const resolved = resolveAboutAppVersion({
+      isPackaged: false,
+      runtimeAppVersion: "44.7.0",
+      buildMetadata: null,
+    });
+
+    expect(resolved).not.toBe("44.7.0");
+    expect(resolved.length).toBeGreaterThan(0);
   });
 });

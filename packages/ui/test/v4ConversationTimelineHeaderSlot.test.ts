@@ -20,7 +20,6 @@ describe("ConversationTimeline header slot", () => {
     const headerSlotIndex = source.indexOf('data-v4-timeline-header-slot="true"');
     const headerSlotBlock = source.slice(headerSlotIndex, headerSlotIndex + 400);
     expect(headerSlotBlock).toContain("contentWidthClassName");
-    expect(headerSlotBlock).toContain("summaryPanelInlineOffsetClassName");
   });
 
   it("虚拟窗口按 headerSlot 高度做 scrollMargin 换算", () => {

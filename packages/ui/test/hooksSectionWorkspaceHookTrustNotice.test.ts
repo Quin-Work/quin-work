@@ -40,6 +40,11 @@ const serviceResolutionMock = vi.hoisted(() => ({
 
 vi.mock("@/store/hooksStore.js", () => ({
   useHooksStore: () => hooksStateMock,
+  // 与真实实现同一 key 规则（identity 优先，路径不同时并入路径），避免用简化桩掩盖 key 分叉。
+  getHooksCacheKey: (workspacePath: string, workspaceIdentity?: string | null) => {
+    const workspaceKey = workspaceIdentity?.trim() || workspacePath;
+    return workspaceKey === workspacePath ? workspaceKey : `${workspaceKey}\0${workspacePath}`;
+  },
 }));
 
 vi.mock("@/store/pluginManagementStore.js", () => ({

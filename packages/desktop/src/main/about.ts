@@ -148,6 +148,31 @@ function resolveElectronBuilderVersion(buildMetadata: DesktopBuildMetadata | nul
   return normalizePackageVersion(packageJson?.devDependencies?.["electron-builder"]);
 }
 
+/**
+ * 解析关于窗口展示的产品版本。
+ *
+ * 开发态 `app.getVersion()` 读的是 Electron 自身 bundle 的版本（例如 44.7.0），
+ * 不是 Quin Work 的版本；只有打包后 electron-builder 把 `extraMetadata.version`
+ * 写进 app 的 package.json，两者才一致。因此统一以 build-meta.json
+ *（来源是根 package.json）为准，未打包且没有元数据时回退编译期注入的 QUIN_VERSION。
+ */
+export function resolveAboutAppVersion(options: {
+  isPackaged: boolean;
+  runtimeAppVersion?: string;
+  buildMetadata?: DesktopBuildMetadata | null;
+}): string {
+  const fromMetadata = options.buildMetadata?.appVersion;
+  if (fromMetadata) {
+    return normalizeValue(fromMetadata);
+  }
+
+  if (options.isPackaged && options.runtimeAppVersion) {
+    return normalizeValue(options.runtimeAppVersion);
+  }
+
+  return normalizeValue(QUIN_VERSION);
+}
+
 export function createAboutSnapshot(options: AboutSnapshotOptions = {}): AboutSnapshot {
   const buildMetadata = options.buildMetadata ?? null;
   const runtimeVersions = options.runtimeVersions ?? process.versions;
@@ -247,9 +272,14 @@ export async function showAboutDialog(
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<MessageBoxReturnValue> {
   const { app, BrowserWindow } = await import("electron");
+  const buildMetadata = readBuildMetadata();
   const snapshot = createAboutSnapshot({
-    appVersion: app.getVersion(),
-    buildMetadata: readBuildMetadata(),
+    appVersion: resolveAboutAppVersion({
+      isPackaged: app.isPackaged,
+      runtimeAppVersion: app.getVersion(),
+      buildMetadata,
+    }),
+    buildMetadata,
   });
   const aboutMessages = getAboutMessages(locale);
   // 之前只有 macOS 使用自绘 About，Windows/Linux 仍走原生 message box。

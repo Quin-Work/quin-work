@@ -15,6 +15,7 @@ import {
   type ModelReasoningContentBlock,
   type ModelTextContentBlock,
   type TokenUsageInfo,
+  type ToolSearchMcpDelta,
 } from "@quin/contracts";
 import { parseAgentListingDelta, type AgentListingDelta } from "./agent-listing-metadata.js";
 import { SYSTEM_REMINDER_SOURCES, type SystemReminderSource } from "../system-reminder/source.js";
@@ -62,6 +63,8 @@ export type RuntimeMessageSource =
   | "shared_context"
   // 用户停止本轮后追加的普通 user 文本标记，按用户输入参与相邻 user 的换行规则。
   | "interrupt_marker"
+  // 输出达到上限后追加的 Continue 提示：普通 user 文本，按隐藏提醒记录持久化，不算用户输入。
+  | "output_token_continuation"
   | "real_user"
   | "legacy_synthetic";
 
@@ -71,12 +74,44 @@ export type RuntimeMessageSource =
  */
 export const INTERRUPT_MARKER_SOURCE = "interrupt_marker" satisfies RuntimeMessageSource;
 
+/**
+ * Continue 提示的 source，用法同 {@link INTERRUPT_MARKER_SOURCE}。
+ * 续写条目必须按持久化 source 识别：它曾是只在本轮请求内有效的 queryScope 标记，
+ * 冷恢复读回时就丢了语义（既可能被当成用户输入，也会被 compact 记录剔除），
+ * 于是恢复后的请求与 live 不一致、从这里起缓存失效。
+ */
+export const OUTPUT_TOKEN_CONTINUATION_SOURCE =
+  "output_token_continuation" satisfies RuntimeMessageSource;
+
 export interface RuntimeMessageMetadata {
   compactBoundary?: { boundaryId: string; preCompactDiscoveredTools?: readonly string[] };
   toolSearchAnnouncement?: {
     addedNames: readonly string[];
     removedNames: readonly string[];
     readdedNames: readonly string[];
+  };
+  /**
+   * 公告 removedNames 中仍在 registry、只因本轮限制隐藏的名称；请求投影据此渲染中性的删除文案。
+   * 放在 toolSearchAnnouncement 之外：那个对象按严格 schema 校验，旧版本读到新键会丢掉整条公告事实；
+   * 这里是宽松字段，旧版本忽略它。
+   */
+  toolSearchHiddenNames?: readonly string[];
+  /**
+   * 公告附带的 MCP 连接状态（pending / needsAuth / failed）。
+   *
+   * 与 `toolSearchHiddenNames` 同理放在三数组公告之外：公告对象按严格 schema 校验，
+   * 旧版本读到新键会丢掉整条公告事实；这里是宽松字段，未知键被忽略。
+   */
+  toolSearchMcpDelta?: ToolSearchMcpDelta;
+  /**
+   * 本条公告列出的 skill 显示名与整行指纹（等长）。
+   *
+   * 宽松字段：skill 列表只追加增量，已公告集合只从这里回放；没有它的旧记录不计入，
+   * 升级后补一次完整列表。
+   */
+  skillsListingDelta?: {
+    names: readonly string[];
+    fingerprints: readonly string[];
   };
   source: RuntimeMessageSource;
   agentListingDelta?: AgentListingDelta;
@@ -89,13 +124,13 @@ export interface RuntimeMessageMessageEntry {
   metadata?: RuntimeMessageMetadata;
   /** 已提交 assistant 自己的 provider tokens；不会发送到 provider。 */
   tokens?: TokenUsageInfo;
-  /** 仅在当前 query 内生效；不得进入 canonical history 或 Session persistence。 */
-  queryScope?: "output_token_continuation";
   /**
    * 同一条持久化 assistant 拆出的多条 runtime entry 共用的分组键（服务端内置工具轮次）。
    * compact 按它把这些 entry 视为一组，与按数据库消息分组的持久化边界保持一致；不会发送到 provider。
    */
   compactGroupKey?: string;
+  /** 见 {@link RuntimeAttachmentEntry.time}。 */
+  time?: number;
 }
 
 export interface RuntimeAttachmentEntry {
@@ -103,6 +138,11 @@ export interface RuntimeAttachmentEntry {
   content: string;
   cacheControl?: ModelCacheControl;
   metadata: RuntimeMessageMetadata;
+  /**
+   * 条目进入历史的时间（毫秒），静默轮次提醒按它计时，不发送到 provider。
+   * live 由带时钟的 MessageHistory 记录，冷恢复取持久化行的时间。
+   */
+  time?: number;
 }
 
 export type RuntimeMessageEntry = RuntimeMessageMessageEntry | RuntimeAttachmentEntry;
@@ -183,18 +223,23 @@ export class MessageHistoryImpl implements MessageHistory {
     lastCacheHit: false,
   };
 
+  /** now 由 runtime 传入，给还没有时间的条目记录加入时间；不传时（单元测试直接构造）不记录。 */
+  constructor(private readonly now?: () => number) {}
+
   init(systemPromptOrMessages?: string | Array<ModelInputMessage | RuntimeMessageEntry>): void {
     this.entries = [];
 
     if (typeof systemPromptOrMessages === "string" && systemPromptOrMessages.length > 0) {
-      this.entries.push({
-        message: {
-          role: "system",
-          content: systemPromptOrMessages,
+      this.push([
+        {
+          message: {
+            role: "system",
+            content: systemPromptOrMessages,
+          },
         },
-      });
+      ]);
     } else if (Array.isArray(systemPromptOrMessages)) {
-      this.entries.push(...systemPromptOrMessages.map(cloneEntryInput));
+      this.push(systemPromptOrMessages.map(cloneEntryInput));
     }
 
     this.cacheStats = {
@@ -205,18 +250,15 @@ export class MessageHistoryImpl implements MessageHistory {
   }
 
   addUser(content: ModelMessageContent, metadata?: RuntimeMessageMetadata): void {
-    this.entries.push(createRuntimeUserEntry(content, metadata));
-    this.cacheStats.totalMessages = this.entries.length;
+    this.push([createRuntimeUserEntry(content, metadata)]);
   }
 
   addAttachment(source: SystemReminderSource, content: string): void {
-    this.entries.push(systemReminderAttachmentEntry(source, content));
-    this.cacheStats.totalMessages = this.entries.length;
+    this.push([systemReminderAttachmentEntry(source, content)]);
   }
 
   addEntries(entries: readonly RuntimeMessageEntry[]): void {
-    this.entries.push(...entries.map(cloneRuntimeMessageEntry));
-    this.cacheStats.totalMessages = this.entries.length;
+    this.push(entries.map(cloneRuntimeMessageEntry));
   }
 
   addAssistant(
@@ -227,27 +269,28 @@ export class MessageHistoryImpl implements MessageHistory {
     tokens?: TokenUsageInfo,
   ): void {
     const reasoningBlocks = reasoning?.map((block) => cloneReasoningBlock(block)) ?? [];
-    this.entries.push({
-      message: {
-        role: "assistant",
-        content:
-          reasoningBlocks.length > 0
-            ? [
-                ...reasoningBlocks,
-                ...(content.length > 0 ? [{ type: "text" as const, text: content }] : []),
-              ]
-            : content,
-        toolCalls: toolCalls?.map((tc) => ({
-          id: tc.id,
-          name: tc.name,
-          input: tc.input,
-          ...(tc.modelCallWrapper ? { modelCallWrapper: tc.modelCallWrapper } : {}),
-        })),
-        ...(model ? { providerId: model.providerId, modelId: model.modelId } : {}),
+    this.push([
+      {
+        message: {
+          role: "assistant",
+          content:
+            reasoningBlocks.length > 0
+              ? [
+                  ...reasoningBlocks,
+                  ...(content.length > 0 ? [{ type: "text" as const, text: content }] : []),
+                ]
+              : content,
+          toolCalls: toolCalls?.map((tc) => ({
+            id: tc.id,
+            name: tc.name,
+            input: tc.input,
+            ...(tc.modelCallWrapper ? { modelCallWrapper: tc.modelCallWrapper } : {}),
+          })),
+          ...(model ? { providerId: model.providerId, modelId: model.modelId } : {}),
+        },
+        ...(tokens ? { tokens: cloneTokenUsageInfo(tokens) } : {}),
       },
-      ...(tokens ? { tokens: cloneTokenUsageInfo(tokens) } : {}),
-    });
-    this.cacheStats.totalMessages = this.entries.length;
+    ]);
   }
 
   addToolResult(
@@ -258,10 +301,9 @@ export class MessageHistoryImpl implements MessageHistory {
     isError = !success,
     modelCallWrapper?: ModelCallWrapper,
   ): void {
-    this.entries.push(
+    this.push([
       createRuntimeToolResultEntry(toolCallId, toolName, content, isError, modelCallWrapper),
-    );
-    this.cacheStats.totalMessages = this.entries.length;
+    ]);
   }
 
   borrowReadOnlyRuntimeEntries(): readonly RuntimeMessageEntry[] {
@@ -273,7 +315,9 @@ export class MessageHistoryImpl implements MessageHistory {
   }
 
   replaceMessages(messages: readonly (ModelInputMessage | RuntimeMessageEntry)[]): void {
-    this.entries = messages.map(cloneEntryInput);
+    // 保留下来的条目带着原时间；新条目（例如 compact summary）记录替换时间。
+    this.entries = [];
+    this.push(messages.map(cloneEntryInput));
     this.cacheStats = {
       totalMessages: this.entries.length,
       cachedMessages: countContextPrefixMessages(this.entries),
@@ -311,6 +355,27 @@ export class MessageHistoryImpl implements MessageHistory {
       lastCacheHit: false,
     };
   }
+
+  /** 加入条目并更新计数；需要计时的条目在还没有时间时记录加入时间。按数组传入，长历史不经过参数展开。 */
+  private push(entries: readonly RuntimeMessageEntry[]): void {
+    const time = this.now?.();
+    for (const entry of entries)
+      this.entries.push(
+        time === undefined || !needsRuntimeEntryTime(entry) || entry.time !== undefined
+          ? entry
+          : { ...entry, time },
+      );
+    this.cacheStats.totalMessages = this.entries.length;
+  }
+}
+
+/**
+ * 条目时间只服务静默轮次提醒：只有可能当锚点的用户输入、assistant 响应与提醒自身需要时间。
+ * 工具结果、system 前缀与其他公告都不读时间，历史里不留这些字段。
+ */
+export function needsRuntimeEntryTime(entry: RuntimeMessageEntry): boolean {
+  if (isRuntimeAttachmentEntry(entry)) return entry.metadata.source === "silent_turn_reminder";
+  return entry.message.role === "user" || entry.message.role === "assistant";
 }
 
 export function countContextPrefixMessages(
@@ -639,14 +704,15 @@ export function cloneRuntimeMessageEntry(entry: RuntimeMessageEntry): RuntimeMes
       content: entry.content,
       cacheControl: entry.cacheControl ? { ...entry.cacheControl } : undefined,
       metadata: cloneRuntimeMessageMetadata(entry.metadata)!,
+      ...(entry.time !== undefined ? { time: entry.time } : {}),
     };
   }
   return {
     message: cloneModelInputMessage(entry.message),
     metadata: cloneRuntimeMessageMetadata(entry.metadata),
     ...(entry.tokens ? { tokens: cloneTokenUsageInfo(entry.tokens) } : {}),
-    ...(entry.queryScope ? { queryScope: entry.queryScope } : {}),
     ...(entry.compactGroupKey ? { compactGroupKey: entry.compactGroupKey } : {}),
+    ...(entry.time !== undefined ? { time: entry.time } : {}),
   };
 }
 
@@ -704,6 +770,33 @@ export function cloneRuntimeMessageMetadata(
           },
         }
       : {}),
+    // 隐藏名称随公告一起深拷贝：持久化、compact 保留与请求投影都靠它还原同一段文案。
+    ...(metadata.toolSearchHiddenNames
+      ? { toolSearchHiddenNames: [...metadata.toolSearchHiddenNames] }
+      : {}),
+    ...(metadata.toolSearchMcpDelta
+      ? { toolSearchMcpDelta: cloneToolSearchMcpDelta(metadata.toolSearchMcpDelta) }
+      : {}),
+    ...(metadata.skillsListingDelta
+      ? {
+          skillsListingDelta: {
+            names: [...metadata.skillsListingDelta.names],
+            fingerprints: [...metadata.skillsListingDelta.fingerprints],
+          },
+        }
+      : {}),
+  };
+}
+
+/** 公告附带的 MCP 状态按值深拷贝：持久化与 compact 保留都不能引用同一份数组。 */
+function cloneToolSearchMcpDelta(delta: ToolSearchMcpDelta): ToolSearchMcpDelta {
+  if (!delta.mcp) return {};
+  return {
+    mcp: {
+      pending: [...delta.mcp.pending],
+      ...(delta.mcp.needsAuth ? { needsAuth: [...delta.mcp.needsAuth] } : {}),
+      failed: delta.mcp.failed.map((server) => ({ ...server })),
+    },
   };
 }
 

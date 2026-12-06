@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
@@ -41,6 +41,27 @@ function collectNodeTestStyleFiles(dir: string, out: string[] = []): string[] {
 }
 
 const nodeTestStyleTests = collectNodeTestStyleFiles(resolve(__dirname, "packages"));
+
+/**
+ * 修复原因：Windows 上 `TEMP`/`TMP` 可能是 8.3 短名（如 `C:\Users\AUT-DE~1\…`）。
+ * libuv 以短名注册 `fs.watch`、事件回调却给长名，`src\win\fs-event.c:72` 的
+ * `!_wcsnicmp(filename, dir, dirlen)` 直接 assert abort，整个 vitest worker 随之
+ * 「exited unexpectedly」——用例本身全绿，退出码却是 1。把临时目录规范成长名，
+ * watch 注册与事件路径才是同一形态。
+ */
+function resolveLongTempDir(): string | undefined {
+  if (process.platform !== "win32") return undefined;
+  const raw = process.env.TEMP ?? process.env.TMP;
+  if (!raw) return undefined;
+  try {
+    // 必须用 native：Windows 上 JS 版 realpath 不展开短名。
+    return realpathSync.native(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+const longTempDir = resolveLongTempDir();
 
 const processLifecycleTests = [
   "packages/services/test/processTreeTerminator.test.ts",
@@ -99,6 +120,9 @@ export default defineConfig({
   },
   test: {
     setupFiles: ["./vitest.setup.ts"],
+    // 见 resolveLongTempDir：worker 的临时目录必须与 fs.watch 的事件路径同为长名，
+    // 否则 8.3 短名会打穿 libuv 断言、把 worker 进程直接 abort 掉。
+    ...(longTempDir ? { env: { TEMP: longTempDir, TMP: longTempDir } } : {}),
     // 修复原因：全量 run 的 stdout 会把**通过**测试里的 console 输出一并转发——services 层
     // 用 createServiceLogger 的用例在绿态下也要刷几千行多行日志，全量输出因此膨胀到
     // ~3.3MB，超过 CI/工作流门禁对单条命令 256KB 的 stdout 上限，导致门禁整条命令被判

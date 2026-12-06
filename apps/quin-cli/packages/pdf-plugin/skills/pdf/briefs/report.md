@@ -1121,8 +1121,8 @@ python3 "$PDF_SKILL_DIR/scripts/pdf_qa.py" output.pdf
 
 **FORBIDDEN patterns:**
 ```bash
-# ❌ PROHIBITED: python -c with inline code
-python -c "from reportlab... doc.build(story)"
+# ❌ PROHIBITED: python3 -c with inline code
+python3 -c "from reportlab... doc.build(story)"
 
 # ❌ PROHIBITED: heredoc without saving to file first
 python3 << 'EOF'
@@ -1130,7 +1130,7 @@ from reportlab...
 EOF
 
 # ❌ PROHIBITED: executing .py without sanitizing
-python generate_pdf.py  # Missing sanitization!
+python3 generate_pdf.py  # Missing sanitization!
 ```
 
 ---

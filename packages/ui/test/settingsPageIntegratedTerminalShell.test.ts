@@ -6,6 +6,11 @@ const pendingEffects = vi.hoisted(() => [] as Array<() => void | (() => void)>);
 const generalSectionCapture = vi.hoisted(
   () => ({ props: undefined }) as { props: Record<string, unknown> | undefined },
 );
+// 拆节后 Agent 行为自成一节：默认落点是「常规」，需要切分区才能捕获行为节的 props。
+const agentBehaviorSectionCapture = vi.hoisted(
+  () => ({ props: undefined }) as { props: Record<string, unknown> | undefined },
+);
+const initialStateSection = vi.hoisted(() => ({ value: 'general' }));
 const settingsPageConfigCalls = vi.hoisted(
   () =>
     [] as Array<{
@@ -182,7 +187,7 @@ vi.mock("@/store/TabStoreProvider.js", () => ({
 
 vi.mock("@/lib/settingsNavigation.js", () => ({
   addPendingSettingsSectionListener: () => () => {},
-  consumeInitialSettingsSection: () => "general",
+  consumeInitialSettingsSection: () => initialStateSection.value,
   consumePendingSettingsPluginTab: () => undefined,
   consumePendingSettingsPluginOrigin: () => undefined,
   consumePendingSettingsPluginScopeKey: () => undefined,
@@ -192,6 +197,9 @@ vi.mock("@/lib/settingsNavigation.js", () => ({
   // 更新提示的「详情 / 立即更新」会带设备目标跳远程设备页：mock 必须与真实模块同名导出。
   consumePendingSettingsSourceServerId: () => undefined,
   consumePendingSettingsSourceServerDetails: () => false,
+  // 受管 worktree 审核意图（D23）：hooks 分区导航时携带会话 cwd。
+  consumePendingSettingsHookWorkspacePath: () => undefined,
+  clearPendingSettingsHookWorkspacePath: () => undefined,
   resolveSettingsSection: (section: string) => section,
   writeLastSettingsSectionPreference: vi.fn(),
 }));
@@ -253,6 +261,13 @@ vi.mock("../src/settingsPageHelpers.js", () => ({
         navLabelId: "settings.general",
         icon: () => null,
       },
+      // 拆节后的「行为与工具」分区：activeSectionMeta 必须能在列表里找到它。
+      {
+        id: "agentBehavior",
+        titleId: "settings.agentBehavior.title",
+        navLabelId: "settings.agentBehavior.title",
+        icon: () => null,
+      },
     ];
     return {
       settingsSectionGroups: [
@@ -271,6 +286,10 @@ vi.mock("../src/settingsPageHelpers.js", () => ({
     return createElement("div", null, "general");
   },
   GeneralSectionHeader: () => null,
+  AgentBehaviorSectionContent: (props: Record<string, unknown>) => {
+    agentBehaviorSectionCapture.props = props;
+    return createElement("div", null, "agent-behavior");
+  },
 }));
 
 async function flushPromises() {
@@ -289,6 +308,8 @@ describe("SettingsPage integrated terminal shell", () => {
   beforeEach(() => {
     pendingEffects.length = 0;
     generalSectionCapture.props = undefined;
+    agentBehaviorSectionCapture.props = undefined;
+    initialStateSection.value = "general";
     settingsPageConfigCalls.length = 0;
     vi.clearAllMocks();
     remoteSystemInfo.mockResolvedValue({
@@ -334,10 +355,12 @@ describe("SettingsPage integrated terminal shell", () => {
 
   it("defaults message stream reasoning to visible before settings hydrate", async () => {
     const { SettingsPage } = await import("../src/SettingsPage.js");
+    // 该设置行已随上游 v4 迁到「行为与工具」分区。
+    initialStateSection.value = "agentBehavior";
 
     renderToStaticMarkup(createElement(SettingsPage, {}));
 
-    expect(generalSectionCapture.props?.messageStreamShowReasoning).toBe(true);
+    expect(agentBehaviorSectionCapture.props?.messageStreamShowReasoning).toBe(true);
   });
 
   it("uses the local host system service for the global shell setting", async () => {

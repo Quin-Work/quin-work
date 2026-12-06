@@ -108,6 +108,8 @@ interface SessionResourceCloseInput {
   closeExecution?: () => Promise<void> | void;
   closeMcp?: () => Promise<void> | void;
   closeNodeReplBrowserBroker?: () => Promise<void> | void;
+  /** skill 实时目录的会话 view（App 自己建的那份才需要关）。 */
+  closeSkillCatalog?: () => Promise<void> | void;
   closeSessionStore?: () => void;
   logger: Logger;
 }
@@ -121,6 +123,7 @@ interface CreateSessionFacadeDeps {
    */
   closeDynamicWorkflowRuns?: () => Promise<void>;
   closeNodeReplBrowserBroker?: () => Promise<void> | undefined;
+  closeSkillCatalog?: () => Promise<void> | void;
   configResult: ConfigResult;
   configuredMcpServers: Record<string, McpServerConfig>;
   configuredDefaultModelSelection?: ModelSelection;
@@ -318,6 +321,7 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
                 : undefined,
             closeMcp: deps.ownsMcpPort && deps.mcpPort ? () => deps.mcpPort?.close() : undefined,
             closeNodeReplBrowserBroker: deps.closeNodeReplBrowserBroker,
+            closeSkillCatalog: deps.closeSkillCatalog,
             closeSessionStore: closableSessionStore
               ? () => closableSessionStore.close()
               : undefined,
@@ -836,6 +840,7 @@ export async function closeSessionResources(input: SessionResourceCloseInput): P
     ["execution", input.closeExecution],
     ["mcp", input.closeMcp],
     ["node_repl_browser_broker", input.closeNodeReplBrowserBroker],
+    ["skill_catalog", input.closeSkillCatalog],
   ];
 
   // 独立资源并行释放；外部超时不能让仍在收尾的借用者碰到已关闭的 store。

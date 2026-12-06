@@ -34,6 +34,8 @@ export const quinSyntheticUserMessageSourceSchema = z.enum([
   "shared_context",
   // 与 contracts 的 SYNTHETIC_USER_MESSAGE_SOURCES 同词表：ToolSearch 延迟工具公告。
   "tool_search_announcement",
+  // 与 contracts 同词表：Agent 回复语言公告。
+  "language",
 ]);
 export const quinWorkspaceRefSchema = z
   .object({

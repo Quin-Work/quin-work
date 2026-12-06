@@ -1,22 +1,22 @@
 name: Release
 
-# Quin Work 统一发版流水线：一个 workflow 同时产出桌面安装包与 CLI SEA 单文件，
-# 六平台矩阵：mac-arm64 / mac-x64 / win-arm64 / win-x64 / linux-arm64 / linux-x64。
+# Quin Work 发版流水线：与上游 ZCode 的 GitHub Release 产物集合保持一致。
 #
-# 触发：push v* tag 自动全量；或手动 dispatch（platforms 可只选部分平台）。
-# 产物挂到 GitHub Release 后，级联 upload-release-cos.yml 上传 COS
-#（quin/release/<version>/，仓库 Secrets 未配置则 COS 上传失败，GitHub Release 不受影响）。
+# 三平台矩阵（每个平台只出一份宿主架构的安装包）：
+#   mac-arm64 → Quin Work-<version>-mac-arm64.dmg / .zip
+#   mac-x64   → Quin Work-<version>-mac-x64.dmg / .zip
+#   win-x64   → Quin Work-<version>-win-x64.exe
 #
-# 客户端自动更新：构建期把 github.repository 烘焙进 build-meta.json（QUIN_UPDATE_GITHUB_REPO），
-# 安装后的客户端直连本仓库 GitHub Releases 检查更新（electron-updater 内置 github provider）。
+# win-arm64（windows-11-arm runner）**暂时停用**：该 runner 只在公共仓库免费，
+# 私有仓库需要付费 larger runner，否则 job 会无限 queued 并卡住 release 阶段。
+# 恢复方法：在下方 all_plats 里取消注释，并同步 release 阶段 expected 的默认平台串。
+# 外加一份 SHA256SUMS，供下载后校验。
 #
-# 更新清单策略：electron-builder 在每个平台目录各自生成 latest*.yml，同一 Release 上
-# 双架构会撞名互相覆盖；因此 package job 不上传 yml，release job 统一手写三份——
-# electron-updater 的 findFile 按 process.arch 从 files 数组里选 URL 含该 arch 的条目
-#（"arm64" 与 "x64" 子串互不误命中），单份清单即可正确分发多架构。
+# 与上游一致，本流水线**不产出**：Linux 安装包、CLI SEA 单文件、electron-updater 更新清单
+#（latest*.yml）与 COS 镜像上传。COS 镜像仍可手工触发 upload-release-cos.yml 补传。
 #
-# 不签名：QUIN_ENABLE_MAC_SIGN / QUIN_ENABLE_WINDOWS_SIGN 均不注入
-#（仓库内签名编排脚本已移除，开启 Windows 签名开关必然失败）。
+# 触发：push v* tag 自动全量；或手动 dispatch（可只选部分平台、可指定 Release tag）。
+# 版本号唯一来源是根 package.json 的 version；tag 与它不一致时直接失败，避免发错版本。
 
 on:
   push:
@@ -25,7 +25,7 @@ on:
     inputs:
       platforms:
         description: >-
-          Comma-separated plats (mac-arm64,mac-x64,win-arm64,win-x64,linux-arm64,linux-x64) or 'all'
+          Comma-separated platforms (mac-arm64,mac-x64,win-x64) or 'all'; win-arm64 is temporarily disabled (needs a paid windows-11-arm runner)
         required: true
         default: "all"
         type: string
@@ -40,16 +40,11 @@ on:
         required: false
         default: true
         type: boolean
-      upload_cos:
-        description: "Upload release assets to COS (requires RELEASE_COS_* repository secrets)"
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: write
 
-# 发布流不可被打断：连推两个 tag 时后一个排队，避免留下"半个 Release"。
+# 发布流不可被打断：连推两个 tag 时后一个排队，避免留下「半个 Release」。
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -57,8 +52,6 @@ concurrency:
 env:
   # 不设 production 会产出 Preview 测试包（productName 带 Preview、文件名带 _TEST、连测试后端）。
   QUIN_ENV: production
-  # 烘焙进 build-meta.json：安装后的客户端自动更新直连本仓库的 GitHub Releases。
-  QUIN_UPDATE_GITHUB_REPO: ${{ github.repository }}
   PNPM_CONFIG_CONFIRM_MODULES_PURGE: "false"
   # macOS 托管 runner 仅约 7GB RAM，串行构建 workspace 包防 OOM。
   PNPM_CONFIG_WORKSPACE_CONCURRENCY: "1"
@@ -69,12 +62,12 @@ env:
   ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.electron-builder-cache
 
 jobs:
-  select-platforms:
-    name: Select platforms
+  prepare:
+    name: Resolve version and platform matrix
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set.outputs.matrix }}
-      root_version: ${{ steps.version.outputs.version }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -95,55 +88,15 @@ jobs:
           import json
           import os
 
+          # 每个平台都跑在宿主架构一致的 runner 上：node-pty 等原生模块按宿主
+          # platform/arch 选择预编译产物，交叉架构打包会静默打进错误架构的二进制。
           all_plats = [
-              {
-                  "plat": "mac-arm64",
-                  "os": "macos-14",
-                  "quinOs": "mac",
-                  "quinArch": "arm64",
-                  "seaTarget": "darwin-arm64",
-                  "seaBinary": "quin-darwin-arm64",
-              },
-              {
-                  "plat": "mac-x64",
-                  "os": "macos-15-intel",
-                  "quinOs": "mac",
-                  "quinArch": "x64",
-                  "seaTarget": "darwin-x64",
-                  "seaBinary": "quin-darwin-x64",
-              },
-              {
-                  "plat": "win-arm64",
-                  "os": "windows-11-arm",
-                  "quinOs": "win",
-                  "quinArch": "arm64",
-                  "seaTarget": "win-arm64",
-                  "seaBinary": "quin-windows-arm64.exe",
-              },
-              {
-                  "plat": "win-x64",
-                  "os": "windows-latest",
-                  "quinOs": "win",
-                  "quinArch": "x64",
-                  "seaTarget": "win-x64",
-                  "seaBinary": "quin-windows-x64.exe",
-              },
-              {
-                  "plat": "linux-arm64",
-                  "os": "ubuntu-24.04-arm",
-                  "quinOs": "linux",
-                  "quinArch": "arm64",
-                  "seaTarget": "linux-arm64",
-                  "seaBinary": "quin-linux-arm64",
-              },
-              {
-                  "plat": "linux-x64",
-                  "os": "ubuntu-latest",
-                  "quinOs": "linux",
-                  "quinArch": "x64",
-                  "seaTarget": "linux-x64",
-                  "seaBinary": "quin-linux-x64",
-              },
+              {"plat": "mac-arm64", "os": "macos-14", "quinOs": "mac", "quinArch": "arm64"},
+              {"plat": "mac-x64", "os": "macos-15-intel", "quinOs": "mac", "quinArch": "x64"},
+              # win-arm64 暂不启用：windows-11-arm 在私有仓库需要付费 larger runner，
+              # 否则 job 长期 queued、release 阶段的 needs 永远不满足。
+              # {"plat": "win-arm64", "os": "windows-11-arm", "quinOs": "win", "quinArch": "arm64"},
+              {"plat": "win-x64", "os": "windows-latest", "quinOs": "win", "quinArch": "x64"},
           ]
           wanted = {
               part
@@ -156,7 +109,7 @@ jobs:
               known = {row["plat"] for row in all_plats}
               unknown = wanted - known
               if unknown:
-                  # 拼错平台名时直接失败，避免静默过滤后矩阵为空
+                  # 拼错平台名时直接失败，避免静默过滤后矩阵为空。
                   raise SystemExit(f"unknown platform(s): {', '.join(sorted(unknown))}")
               include = [row for row in all_plats if row["plat"] in wanted]
           if not include:
@@ -169,11 +122,11 @@ jobs:
 
   package:
     name: "${{ matrix.plat }}"
-    needs: select-platforms
+    needs: prepare
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.select-platforms.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     defaults:
       run:
         shell: bash
@@ -194,16 +147,9 @@ jobs:
           path: |
             ${{ github.workspace }}/.electron-cache
             ${{ github.workspace }}/.electron-builder-cache
-          key: ${{ runner.os }}-${{ matrix.quinArch }}-electron41.0.3-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ matrix.quinArch }}-electron44.7.0-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
-            ${{ runner.os }}-${{ matrix.quinArch }}-electron41.0.3-
-
-      - name: Install Linux packaging system dependencies
-        if: matrix.quinOs == 'linux'
-        run: |
-          sudo apt-get update
-          # rpm target 由 fpm 调系统 rpmbuild（需 rpm + xz-utils）；pacman target 需 bsdtar（libarchive-tools）。
-          sudo apt-get install -y --no-install-recommends rpm xz-utils fakeroot libarchive-tools
+            ${{ runner.os }}-${{ matrix.quinArch }}-electron44.7.0-
 
       - name: Verify tag matches package.json version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -223,8 +169,6 @@ jobs:
         run: pnpm ci:assert-node
 
       # 根侧构建第一段：packages/shared 等包没有 build 脚本，其 dist 只由 tsc -b（typecheck）产出。
-      # CLI SEA 的运行时包闭包以仓库根为解析根并对每个 workspace 包断言 dist/index.js，
-      # 只用 CLI 子 workspace 的 turbo 图会漏掉根 model-option-map 等 TUI 依赖（docs/cli-ci-packaging.md）。
       - name: Build root workspace (tsc project references)
         run: pnpm typecheck
 
@@ -241,63 +185,30 @@ jobs:
       - name: Build workspace
         run: pnpm run build:bootstrap
 
-      # 只执行 electron-builder + 运行时依赖校验 + 产物体积审计；目标平台取自 matrix（与宿主一致）。
+      # 只执行 electron-builder + 运行时依赖校验 + 产物体积审计。
+      # 目标平台显式传参：bundle.mjs 的缺省值是 mac/arm64，Windows runner 上不传会打错平台。
       - name: Package desktop app
-        run: pnpm bundle:desktop
+        run: pnpm bundle:desktop -- --os ${{ matrix.quinOs }} --arch ${{ matrix.quinArch }}
         env:
           QUIN_SKIP_PREPARE: "1"
           QUIN_SKIP_BUILD: "1"
 
+      # 只收集上游同款安装包：mac 的 dmg/zip、win 的 exe。
+      # 更新清单（latest*.yml）与 blockmap 不上传，和上游产物集保持一致。
       - name: Collect desktop installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: QuinWork-desktop-${{ matrix.plat }}
-          # 更新清单（latest*.yml）不上传：双架构撞名，由 release job 统一手写合并版。
+          name: desktop-${{ matrix.plat }}
           path: |
             packages/desktop/dist/*.dmg
             packages/desktop/dist/*.zip
             packages/desktop/dist/*.exe
-            packages/desktop/dist/*.AppImage
-            packages/desktop/dist/*.deb
-            packages/desktop/dist/*.rpm
-            packages/desktop/dist/*.pkg.tar.zst
-            packages/desktop/dist/*.blockmap
-          if-no-files-found: error
-          retention-days: 14
-
-      # —— CLI SEA：复用同一份安装与根构建产物 ——
-      - name: Assert root dist for SEA runtime closure
-        run: |
-          set -euo pipefail
-          test -f packages/shared/dist/index.js
-          test -f packages/model-option-map/dist/index.js
-
-      # CLI 嵌套 workspace：按依赖图构建 @quin/tui / core / adapters 等全部非 @quin/cli 包。
-      - name: Build CLI nested workspace
-        working-directory: apps/quin-cli
-        run: ../../node_modules/.bin/turbo run build --filter=!@quin/cli
-
-      - name: Build CLI bundle
-        working-directory: apps/quin-cli/packages/cli
-        run: pnpm build
-
-      - name: Build CLI SEA binary
-        working-directory: apps/quin-cli/packages/cli
-        run: node scripts/build-sea.mjs --target ${{ matrix.seaTarget }}
-
-      # 产物 glob 必须精确到单个文件：dist/ 里还有 quin.cjs、*.sea.blob、sea-assets/、
-      # sea-node-cache/（含下载的 Node 二进制，上百 MB），用 dist/** 会把它们一并塞进 artifact。
-      - name: Collect CLI SEA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuinCLI-${{ matrix.seaTarget }}
-          path: apps/quin-cli/packages/cli/dist/${{ matrix.seaBinary }}
           if-no-files-found: error
           retention-days: 14
 
   release:
     name: Attach packages to GitHub Release
-    needs: [select-platforms, package]
+    needs: [prepare, package]
     outputs:
       tag: ${{ steps.rel.outputs.tag }}
     if: >-
@@ -307,11 +218,13 @@ jobs:
        (github.event_name == 'workflow_dispatch' && inputs.attach_release == true))
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Resolve release tag
         id: rel
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
-          ROOT_VERSION: ${{ needs.select-platforms.outputs.root_version }}
+          ROOT_VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
           # dispatch 手动触发未填 tag 时，回退到根 package.json 版本，保证一键可发。
@@ -330,104 +243,77 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: Quin*
+          pattern: desktop-*
           path: release-assets
           merge-multiple: true
 
-      - name: Write merged electron-updater manifests
+      # 产物集必须与上游一致：六个安装包，一个不多一个不少。
+      # 只选了部分平台手动发版时，这里按实际平台校验，避免误把半个版本挂上 Release。
+      - name: Verify expected artifacts
         env:
           VERSION: ${{ steps.rel.outputs.tag }}
+          PLATFORMS: ${{ github.event.inputs.platforms || 'all' }}
         run: |
           set -euo pipefail
-          node <<'JS'
-          const fs = require("node:fs");
-          const path = require("node:path");
-          const crypto = require("node:crypto");
-          const dir = "release-assets";
-          const version = process.env.VERSION.replace(/^v/, "");
-          // 每平台一份清单，files 数组聚合双架构；sha512/size 现场重算，与实际文件严格一致。
-          // win 组必须排除 CLI 的 quin-windows-*.exe（"quin-windows" 不含 "-win-"，双重防御再排除 quin- 前缀）。
-          const groups = [
-            {
-              file: "latest-mac.yml",
-              match: (f) => f.endsWith(".zip") && f.includes("-mac-"),
-              // electron-updater 比较 os.release()：macOS 13 对应 Darwin 22。
-              // Electron 44 起最低 macOS 13，必须靠清单拦住 macOS 12 用户。
-              minimumSystemVersion: "22.0.0",
-            },
-            {
-              file: "latest.yml",
-              match: (f) => f.endsWith(".exe") && !f.startsWith("quin-") && f.includes("-win-"),
-            },
-            {
-              file: "latest-linux.yml",
-              match: (f) => f.endsWith(".AppImage") && f.includes("-linux-"),
-            },
-          ];
-          for (const group of groups) {
-            const bins = fs.readdirSync(dir).filter(group.match).sort();
-            if (bins.length === 0) {
-              console.log(`no candidates for ${group.file}, skip`);
-              continue;
-            }
-            const files = bins.map((file) => {
-              const buf = fs.readFileSync(path.join(dir, file));
-              return {
-                url: file,
-                sha512: crypto.createHash("sha512").update(buf).digest("base64"),
-                size: buf.length,
-              };
-            });
-            const lines = [
-              `version: ${version}`,
-              `releaseDate: '${new Date().toISOString()}'`,
-              ...(group.minimumSystemVersion
-                ? [`minimumSystemVersion: '${group.minimumSystemVersion}'`]
-                : []),
-              `path: ${files[0].url}`,
-              `sha512: ${files[0].sha512}`,
-              "files:",
-              ...files.flatMap((f) => [
-                `  - url: ${f.url}`,
-                `    sha512: ${f.sha512}`,
-                `    size: ${f.size}`,
-              ]),
-            ];
-            fs.writeFileSync(path.join(dir, group.file), `${lines.join("\n")}\n`);
-            console.log(`wrote ${group.file} (${files.length} entries):`);
-            console.log(files.map((f) => `  ${f.url}`).join("\n"));
-          }
-          JS
+          version="${VERSION#v}"
+          if [ "$version" != "${{ needs.prepare.outputs.version }}" ]; then
+            echo "::error::release tag version ${version} does not match package.json version ${{ needs.prepare.outputs.version }}" >&2
+            exit 1
+          fi
+          expected=()
+          wanted="${PLATFORMS// /}"
+          if [ "$wanted" = "all" ]; then
+            wanted="mac-arm64,mac-x64,win-x64"
+          fi
+          IFS=',' read -ra parts <<< "$wanted"
+          for plat in "${parts[@]}"; do
+            case "$plat" in
+              mac-arm64|mac-x64)
+                expected+=("Quin Work-${version}-${plat}.dmg" "Quin Work-${version}-${plat}.zip")
+                ;;
+              win-arm64|win-x64)
+                expected+=("Quin Work-${version}-${plat}.exe")
+                ;;
+            esac
+          done
+          status=0
+          for file in "${expected[@]}"; do
+            if [ ! -f "release-assets/${file}" ]; then
+              echo "::error::missing expected artifact: ${file}" >&2
+              status=1
+            fi
+          done
+          actual=$(find release-assets -maxdepth 1 -type f | wc -l)
+          if [ "$actual" -ne "${#expected[@]}" ]; then
+            echo "::error::expected ${#expected[@]} artifacts, found ${actual}" >&2
+            ls -lh release-assets
+            status=1
+          fi
+          exit "$status"
 
-      - name: List release assets
-        run: ls -lh release-assets/
+      # 与上游同款校验清单：sha256sum 兼容格式（两空格分隔，文件名含空格也能验）。
+      - name: Write SHA256SUMS
+        run: |
+          set -euo pipefail
+          (
+            cd release-assets
+            sha256sum -- * > ../SHA256SUMS
+          )
+          mv SHA256SUMS release-assets/SHA256SUMS
+          cat release-assets/SHA256SUMS
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.rel.outputs.tag }}
+          name: ${{ steps.rel.outputs.tag }}
+          body: |
+            Quin Work ${{ needs.prepare.outputs.version }}
+
+            macOS arm64 · macOS x64 · Windows arm64 · Windows x64
+
+            Build source: `${{ github.sha }}`
+
+            使用随附的 `SHA256SUMS` 校验下载文件。
           files: release-assets/*
           fail_on_unmatched_files: true
-          generate_release_notes: true
-
-  # Release 挂载完成后级联上传 COS（quin/release/<version>/）。
-  # 仓库 Secrets（RELEASE_COS_*）未配置时上传脚本显式失败——本 workflow 变红，
-  # 但 GitHub Release 本身已挂载完成，不受影响。
-  upload-cos:
-    name: Upload packages to COS
-    needs: [select-platforms, release]
-    if: >-
-      always() && !cancelled() &&
-      needs.release.result == 'success' &&
-      (startsWith(github.ref, 'refs/tags/v') ||
-       (github.event_name == 'workflow_dispatch' && inputs.upload_cos == true))
-    uses: ./.github/workflows/upload-release-cos.yml
-    with:
-      tag: ${{ needs.release.outputs.tag }}
-      patterns: ""
-    secrets:
-      RELEASE_COS_SECRET_ID: ${{ secrets.RELEASE_COS_SECRET_ID }}
-      RELEASE_COS_SECRET_KEY: ${{ secrets.RELEASE_COS_SECRET_KEY }}
-      RELEASE_COS_BUCKET: ${{ secrets.RELEASE_COS_BUCKET }}
-      RELEASE_COS_REGION: ${{ secrets.RELEASE_COS_REGION }}
-      RELEASE_COS_ENDPOINT: ${{ secrets.RELEASE_COS_ENDPOINT }}

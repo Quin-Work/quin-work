@@ -299,6 +299,8 @@ export default defineConfig([
     entry: {
       "host/index": "src/host/index.ts",
       "host/tasksStorageWorker": "src/host/tasksStorageWorker.ts",
+      // 文件监听线程：fs.watch 的建立跑在这里，避免同步 open() 卡住 Host 主线程。
+      "host/fileWatchWorker": "src/host/fileWatchWorker.ts",
     },
     outDir: "out",
     format: "esm",
@@ -359,6 +361,25 @@ export default defineConfig([
       options.chunkNames = "scheduler/chunk-[hash]";
     },
     onSuccess: createDevReadyMarkerHook("scheduler"),
+    ...desktopTsupBundleSecurityOptions,
+  },
+  {
+    name: "preinstalled-tools",
+    removeNodeProtocol: false,
+    entry: { "preinstalled-tools/process": "src/preinstalled-tools/process.ts" },
+    outDir: "out",
+    format: "esm",
+    platform: "node",
+    target: "node22",
+    // 与 scheduler 同构：预装工具进程复用 @quin/services 的设置与网络传输。
+    external: desktopNodeRuntimeExternals,
+    noExternal: ["@quin/server", "@quin/shared", "@quin/rpc", "@quin/services", "@quin/client", "@quin/provider", "@quin/provider-node"],
+    define: createSharedDefines(),
+    esbuildOptions(options) {
+      applyDesktopTsupEsbuildSecurityOptions(options);
+      options.chunkNames = "preinstalled-tools/chunk-[hash]";
+    },
+    onSuccess: createDevReadyMarkerHook("preinstalled-tools"),
     ...desktopTsupBundleSecurityOptions,
   },
   {

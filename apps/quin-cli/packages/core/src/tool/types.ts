@@ -1,4 +1,5 @@
 import type { ToolSearchExecutionContext, ModelCallWrapper } from "@quin/contracts";
+import type { WaitForMcpServersOutput } from "@quin/contracts";
 import type { McpToolUiDescriptor } from "@quin/shared/mcp-apps";
 import type { SystemReminderSource } from "../system-reminder/source.js";
 import type { SessionControlBinding } from "./session-control/contract.js";
@@ -19,6 +20,8 @@ import type {
   FileSystemPort,
   HttpClientPort,
   ImageProcessorPort,
+  InputPreemptionControl,
+  InputPreemptionHandling,
   JsonSchema,
   Model,
   ModelCatalogPort,
@@ -143,6 +146,12 @@ export interface BackgroundTaskControlPort {
   ): Promise<BackgroundTaskControlStopResult>;
 }
 
+/** executor 侧的输入抢占接管点：工具经 `register` 注册判断函数，executor 用 `decide` 取结果。 */
+export interface InputPreemptionSlot extends InputPreemptionControl {
+  /** 没有注册判断函数时返回 `cancel`。 */
+  decide(): InputPreemptionHandling;
+}
+
 export interface ToolExecutionContext {
   /** 当前请求的 ToolSearch 决策快照；off 或缺省时 ToolSearch 不可执行。 */
   toolSearch?: ToolSearchExecutionContext;
@@ -160,6 +169,11 @@ export interface ToolExecutionContext {
   spanId?: string;
   parentSpanId?: string;
   abortSignal: AbortSignal;
+  /**
+   * 输入抢占接管点。工具只能拿到 `register`：判断函数有副作用（能把前台 Agent 转入后台），
+   * `decide` 留在 executor（见 executor/timeout.ts）。
+   */
+  inputPreemption?: InputPreemptionControl;
   backgroundTaskControlPort?: BackgroundTaskControlPort;
   emitEvent?: (event: SessionEvent) => Promise<void>;
   executionPort?: ExecutionPort;
@@ -198,6 +212,8 @@ export interface ToolExecutionContext {
   dynamicWorkflowSnippetPort?: DynamicWorkflowSnippetPort;
   /** 模型目录端口；缺席则 ListModels 报能力缺席，CreateWorkflow 的 subagent_model 被拒。 */
   modelCatalogPort?: ModelCatalogPort;
+  /** WaitForMcpServers 的端口；缺席则该工具报能力缺席（会话没有 MCP 时也不注册它）。 */
+  mcpServerWaitPort?: McpServerWaitPort;
   runtimeTaskRegistry?: RuntimeTaskRegistry;
   /**
    * 图像生成端口（FR-15.5）。缺席时 GenerateImage 报业务失败（"未配置"），而不是崩。
@@ -252,7 +268,14 @@ export interface ToolEmbeddedSearchContext {
 
 export interface ReadFileStateEntry {
   path: string;
-  content: string;
+  /**
+   * 模型看到的正文。工具执行时写入的记录都有；冷恢复或 rewind 从新快照重建的记录只带
+   * contentSha256，没有正文。
+   * 比较内容一律用 read-file-state.ts 的 readFileStateContentMatches。
+   */
+  content?: string;
+  /** 正文的 sha256（read-file-state.ts 的 hashReadFileStateContent）；只有冷恢复或 rewind 从新快照重建的记录带它。 */
+  contentSha256?: string;
   offset?: number;
   limit?: number;
   isPartialView: boolean;
@@ -273,6 +296,19 @@ export interface ReadFileStateEntry {
 
 export type ReadFileStateMap = Map<string, ReadFileStateEntry>;
 
+/**
+ * WaitForMcpServers 的唯一能力面。
+ *
+ * 只读会话视图：等的是「已有的启动任务」，不发起连接、不发起授权；分组口径与
+ * `classifyServer` 完全一致，工具侧不做第二次判断。
+ */
+export interface McpServerWaitPort {
+  waitForServers(
+    servers: readonly string[] | undefined,
+    signal?: AbortSignal,
+  ): Promise<WaitForMcpServersOutput>;
+}
+
 // -----------------------------------------------
 // Tool Handler
 // -----------------------------------------------
@@ -286,6 +322,10 @@ export interface ToolHandlerFailure {
 
 export interface ToolInputValidationContext {
   runtimeTaskRegistry?: RuntimeTaskRegistry;
+  /** 与 handler 相同的执行端口；Bash 用它判断后台是否可用。 */
+  executionPort?: ExecutionPort;
+  /** 与 handler 相同的 shell 选择；CMD 下不按 Bash 语法判断。 */
+  bashShellSelection?: ExecutionShellSelection;
 }
 
 export type ToolInputValidationResult = { result: true } | ToolHandlerFailure;

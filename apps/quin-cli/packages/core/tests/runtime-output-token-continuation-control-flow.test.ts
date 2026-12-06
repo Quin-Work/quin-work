@@ -165,9 +165,12 @@ describe("output-token continuation control-flow boundaries", () => {
     expect(capturedRequests[1]).toContain(OUTPUT_TOKEN_CONTINUE_PROMPT);
     expect(capturedRequests[1]).not.toContain("revise after recovered stop");
     expect(capturedRequests[2]).toContain("revise after recovered stop");
+    // ModelRequest 事件与实际请求是同一份消息，Continue 写库后之后的请求都带着它。
     expect(
-      JSON.stringify(events.filter((event) => event.type === SessionEventType.ModelRequest)),
-    ).not.toContain(OUTPUT_TOKEN_CONTINUE_PROMPT);
+      events
+        .filter((event) => event.type === SessionEventType.ModelRequest)
+        .map((event: any) => countContinuePrompts(event.payload.messages)),
+    ).toEqual([0, 1, 1]);
   });
 
   it("cancels immediately when Abort fires during a continuation request", async () => {

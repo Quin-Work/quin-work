@@ -5,6 +5,7 @@ import {
   savePluginOptions,
   withPluginSecrets,
 } from "./plugin-secrets.js";
+import { resolveWorkspacePluginDiscovery } from "./workspace-plugin-trust/index.js";
 import { basename, dirname, isAbsolute, join, resolve, sep, win32 } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -82,6 +83,11 @@ export interface ResolveQuinPluginsOptions {
   skipUserConfig?: boolean;
   userConfigPath?: string;
   workingDirectory?: string;
+  /**
+   * 远程 / 受管场景的 workspace 身份。项目目录插件的信任记录按它归属；
+   * 缺省时与 Hook / MCP 信任同口径退回工作目录。
+   */
+  workspaceIdentity?: string;
   /**
    * 可选的进程级插件准备 owner（等待预算 + 取消信号）。提供时包住「官方插件 seed + 发现」
    * 整段，超时后本进程返回空插件集并带 `plugin_startup_timeout` 诊断（见
@@ -320,6 +326,14 @@ export async function resolveQuinPlugins(
         officialPluginsEnabledByDefault: DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS,
         storageRoot: pluginStorageRoot,
         workingDirectory,
+        // 项目 `.quin` 里 `plugins.dirs` 声明的目录插件：只有命中用户域信任记录才启用。
+        workspacePlugins: await resolveWorkspacePluginDiscovery({
+          configResult,
+          env: options.env,
+          logger: options.logger,
+          workingDirectory,
+          ...(options.workspaceIdentity ? { workspaceIdentity: options.workspaceIdentity } : {}),
+        }),
       },
       { signal: options.pluginStartupPreparation?.signal },
     );

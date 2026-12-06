@@ -109,7 +109,8 @@ describe("settingsPageConfig", () => {
     expect(desktopPetSection?.icon).toBe(PawPrint);
     expect(desktopPetSection?.titleId).toBe("settings.desktopPet.title");
     expect(desktopPetSection?.groupId).toBe("basics");
-    expect(basicsIds.indexOf("desktopPet")).toBe(basicsIds.indexOf("archived") - 1);
+    // 当前工作区归档分区已移除（归档统一走「数据与统计 → 归档管理」）。
+    expect(basicsIds).not.toContain("archived");
   });
 
   it("Usage 分区文案和头像菜单使用统计入口保持一致", async () => {

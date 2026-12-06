@@ -60,7 +60,7 @@ export async function runPluginsCommand(ctx, options, deps, args, flags = {}) {
 }
 async function runPluginsListCommand(ctx, options, deps, flags) {
     const base = baseOptions(deps);
-    const outcome = (await resolveDep(deps, "listPlugins"))(base);
+    const outcome = await (await resolveDep(deps, "listPlugins"))(base);
     const installed = outcome.plugins.map((plugin) => formatPluginJson(plugin, outcome.diagnostics));
     if (!flags.available) {
         ctx.stdout.write(options.json ? formatJson(installed) : formatHumanPluginList(outcome, options));
@@ -73,7 +73,7 @@ async function runPluginsListCommand(ctx, options, deps, flags) {
         ctx.stderr.write(formatDiagnosticLines(orphaned));
         return 1;
     }
-    const overview = (await resolveDep(deps, "getPluginsOverview"))(base);
+    const overview = await (await resolveDep(deps, "getPluginsOverview"))(base);
     if (options.json) {
         ctx.stdout.write(formatJson({
             installed,
@@ -91,7 +91,7 @@ async function runPluginsInstallCommand(ctx, options, deps, flags, identifier) {
     const { name } = splitPluginIdentifier(identifier);
     let { marketplace } = splitPluginIdentifier(identifier);
     if (!marketplace) {
-        const overview = (await resolveDep(deps, "getPluginsOverview"))(base);
+        const overview = await (await resolveDep(deps, "getPluginsOverview"))(base);
         const matches = overview.availablePlugins.filter((plugin) => plugin.name === name);
         if (matches.length > 1)
             throw ambiguousPluginError(matches.map((plugin) => plugin.id));
@@ -218,7 +218,8 @@ async function runPluginsDisableCommand(ctx, options, deps, flags, rest) {
     const listPlugins = await resolveDep(deps, "listPlugins");
     const setPluginEnabled = await resolveDep(deps, "setPluginEnabled");
     const entries = [];
-    for (const plugin of listPlugins(base).plugins) {
+    const listed = await listPlugins(base);
+    for (const plugin of listed.plugins) {
         if (!plugin.enabled)
             continue;
         try {
@@ -232,9 +233,7 @@ async function runPluginsDisableCommand(ctx, options, deps, flags, rest) {
         }
     }
     // 写的是 user 层；workspace/project 层的 enabledPlugins=true 优先级更高、盖不掉，所以按 effective 态复查。
-    const stillEnabled = new Set(listPlugins(base)
-        .plugins.filter((p) => p.enabled)
-        .map((p) => p.id));
+    const stillEnabled = new Set((await listPlugins(base)).plugins.filter((p) => p.enabled).map((p) => p.id));
     const failed = entries.filter((entry) => entry.error || stillEnabled.has(entry.plugin.id));
     if (options.json) {
         ctx.stdout.write(formatJson(entries.map((entry) => ({

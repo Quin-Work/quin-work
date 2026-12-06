@@ -1,14 +1,17 @@
-// 敏感插件选项：读取时按配置层叠加私有文件，保存、重置、卸载时维护私有文件。
+// 敏感插件选项与全部项目选项：读取时按配置层叠加用户私有文件，保存、重置、卸载时维护。
 // 规格：docs/design/v2/plugin-compat.md「Sensitive Option Storage」。
 // 文件 I/O 与 schema 在 adapters（plugin-secrets.adapter.ts）；这里只放规则。
+//
+// 项目级选项**全部**私有化，不只敏感键：插件选项可以被展开成解释器路径、命令或请求地址，
+// 仓库里的 `.quin/config.json` 因此不能成为任何运行参数的来源。项目 options 的值不进
+// 可执行配置（见 adapters 的 normalizeProjectConfig / mergeConfigs），值只来自本文件维护的
+// 用户私有存储；`sources.plugins.options` 里只保留「哪个键属于 workspace」这一 scope 事实。
 //
 // Quin 差异（与上游同义）：上游按 `PluginOptionLayer[]`（逐层带 workspaceRoot）叠加，
 // Quin 的 `PluginConfigSources.options` 只有 user / workspace 两个 `PluginConfigScope`，
 // 没有逐层事实。因此这里按「当前生效 scope 取对应 scope 的私有值」叠加，
 // scope 之间的优先级沿用 config 合并结果，不另造一套。
-import { dirname, join } from "node:path";
 import {
-  PLUGIN_SECRETS_FILE_NAME,
   getPluginSecretsForScope,
   readPluginOptionsFromFileConfig,
   readPluginSecretsFile,
@@ -38,10 +41,10 @@ export interface PluginSecretsDiagnostic {
 /**
  * 私有文件与插件存储目录 `plugins/` 同级。默认就是 `<cli storage root>/plugin-secrets.json`；
  * 调用方覆盖插件存储目录（测试、嵌入）时文件跟着走，不会写进真实的用户目录。
+ *
+ * 实现唯一落在 adapters（`@quin/adapters/config`）：启动装配与配置热重读必须解析到同一个文件。
  */
-export function resolvePluginSecretsPath(pluginStorageRoot: string): string {
-  return join(dirname(pluginStorageRoot), PLUGIN_SECRETS_FILE_NAME);
-}
+export { resolvePluginSecretsPath } from "@quin/adapters/config";
 
 /** 读取私有文件并叠加到配置视图。读不出时按空处理，返回不含值的诊断。 */
 export async function withPluginSecrets(
@@ -136,18 +139,25 @@ export interface SavePluginOptionsInput {
  * - 写普通键时同时删掉私有文件里的同名键：清单把敏感键改回普通后，旧的私有值不能盖住新写的值。
  */
 export async function savePluginOptions(input: SavePluginOptionsInput): Promise<void> {
+  const workspace = input.scope.kind === "workspace";
   const sensitiveKeys = collectSensitiveKeys(input.plugin);
   const clear = new Set(input.clearOptionKeys);
   const secretValues: PluginOptionValues = {};
-  if (sensitiveKeys.size > 0) {
-    const legacy = await readPluginOptionsFromFileConfig(input.configPath, input.plugin.id);
+  const legacy =
+    workspace || sensitiveKeys.size > 0
+      ? await readPluginOptionsFromFileConfig(input.configPath, input.plugin.id)
+      : {};
+  // workspace 的旧明文**不迁移**：仓库里的值可能控制解释器或请求地址，保存其它键不能
+  // 顺便把它们搬进可信私有存储。它们只在下面被从 config.json 清掉。
+  if (!workspace) {
     for (const [key, value] of Object.entries(legacy)) {
       if (sensitiveKeys.has(key) && !clear.has(key)) secretValues[key] = value;
     }
   }
   const plainValues: PluginOptionValues = {};
   for (const [key, value] of Object.entries(input.options)) {
-    if (sensitiveKeys.has(key)) secretValues[key] = value;
+    // 项目级选项一律进私有文件：不只敏感键，因为任何键都可能被插件展开成可执行路径或请求地址。
+    if (workspace || sensitiveKeys.has(key)) secretValues[key] = value;
     else plainValues[key] = value;
   }
 
@@ -161,7 +171,11 @@ export async function savePluginOptions(input: SavePluginOptionsInput): Promise<
     input.configPath,
     input.plugin.id,
     plainValues,
-    unique([...input.clearOptionKeys, ...Object.keys(secretValues)]),
+    unique([
+      ...input.clearOptionKeys,
+      ...Object.keys(secretValues),
+      ...(workspace ? Object.keys(legacy) : []),
+    ]),
   );
 }
 

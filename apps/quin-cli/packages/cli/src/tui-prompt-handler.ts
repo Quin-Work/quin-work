@@ -59,6 +59,8 @@ export function createTuiSubmitPrompt(
   browserExecutable?: GlobalOptions["browserExecutable"],
   workflowMode: DynamicWorkflowMode = DEFAULT_CLI_WORKFLOW_MODE,
   toolSearchMode?: ToolSearchMode,
+  agentAlwaysBackground = true,
+  totalTokensReminder = false,
 ): TuiPromptHandler {
   let app: Awaited<ReturnType<NonNullable<RunDependencies["createQuinApp"]>>> | undefined;
   let activeUiLocale = uiLocale;
@@ -167,6 +169,8 @@ export function createTuiSubmitPrompt(
           ...(toolDisallowlist ? { toolDisallowlist } : {}),
           ...(forceMcs ? { midConversationSystem: { mode: "force" as const } } : {}),
           ...(toolSearchMode ? { toolSearch: { mode: toolSearchMode } } : {}),
+          subagents: { alwaysBackground: agentAlwaysBackground },
+          totalTokensReminder: { enabled: totalTokensReminder },
           // 首个 app 与 /new、/resume、fork 都经这里创建，mode 因此在进程内一致。
           ...resolveWorkflowModeRuntimeConfig(workflowMode),
           modelStreaming: "on",

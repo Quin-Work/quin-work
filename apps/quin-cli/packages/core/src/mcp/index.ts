@@ -9,6 +9,7 @@ import {
   type JsonSchema,
   type McpPort,
   type McpToolCallResult,
+  type McpToolDefinition,
   type McpToolDescriptor,
   type ModelMessageContent,
   type ModelMessageContentBlock,
@@ -38,6 +39,20 @@ export {
   type McpAppProvidedToolExecutor,
 } from "./app-tools.js";
 export { toMcpToolName } from "./name.js";
+/**
+ * 会话公开面：配置 / 连接 / 工具目录的唯一所有者。
+ *
+ * `mcp/index.ts` 是 `@quin/core` 的公开入口，宿主与端到端用例经这里拿会话；
+ * 实现与契约在治理模块 `mcp-runtime`（`runtime/`）里。
+ */
+export {
+  classifyServer,
+  createMcpSession,
+  mcpUnavailableReason,
+  type McpServerClass,
+  type McpSession,
+  type McpSessionView,
+} from "./runtime/contract.js";
 
 export {
   HOST_NODE_REPL_IMAGE_MAX_DIMENSION,
@@ -54,8 +69,27 @@ const CUA_USER_TITLE_SCHEMA = {
   description:
     "Required short user-facing title in the user's language that describes why the app interface is being read without implementation terms such as CUA, MCP, or get_app_state",
 } satisfies JsonSchema;
-const QUIN_CUA_CANONICAL_MODEL_PREFIX = "mcp__computer-use__";
+export const QUIN_CUA_CANONICAL_MODEL_PREFIX = "mcp__computer-use__";
 const QUIN_CUA_PROVIDER_SPELLING_ALIAS_PREFIX = "mcp__computer_use__";
+
+export interface ResolvedMcpTool {
+  descriptor: McpToolDescriptor;
+  /** 权限或 hook 等待之后复查目标；返回不可用原因，仍可调用时返回 undefined。 */
+  checkTarget(): string | undefined;
+  /** 调用失败后复查：server 正等待或需要用户授权时返回固定原因，否则返回 undefined。 */
+  authorizationReason(): string | undefined;
+}
+
+export type McpToolResolution = ResolvedMcpTool | { unavailableReason: string };
+
+/** 执行准入与 handler 共用的不可用文本；不带原因时只报工具名。 */
+function unavailableToolMessage(name: string, reason?: string): string {
+  return `MCP tool is unavailable in the current session: ${name}${reason ? `. ${reason}` : ""}`;
+}
+
+function unavailableToolError(name: string, reason?: string): Error {
+  return new Error(unavailableToolMessage(name, reason));
+}
 
 export interface RegisterMcpToolsOptions {
   allowedTools?: readonly string[];
@@ -67,6 +101,16 @@ export interface RegisterMcpToolsOptions {
    */
   officialCuaServerNames?: ReadonlySet<string>;
   /**
+   * 执行前按当前会话重新解析 live descriptor。
+   *
+   * 注册时看到的定义可能来自缓存、也可能在权限或 hook 等待期间失效：只有它成立才允许执行，
+   * 并且执行要用 live 定义的 server/tool 路由与官方标记。省略时沿用注册定义（旧接线与测试）。
+   */
+  resolveLiveDescriptor?: (
+    descriptor: McpToolDefinition,
+    signal?: AbortSignal,
+  ) => Promise<McpToolResolution | undefined>;
+  /**
    * namespaced server 名 → 插件稳定 id，来自 session 冻结的 PluginReferenceCatalog。
    * 只用于 display.ui 的归属投影；缺失时该 server 的工具不投影 UI。
    */
@@ -76,12 +120,33 @@ export interface RegisterMcpToolsOptions {
 export function registerMcpTools(
   registry: ToolRegistry,
   mcpPort: McpPort,
-  descriptors: readonly McpToolDescriptor[],
+  descriptors: readonly McpToolDefinition[],
   options: RegisterMcpToolsOptions = {},
 ): string[] {
+  const registered: string[] = [];
+
+  for (const { name, descriptor, officialCuaAuthorityVerified } of selectMcpTools(
+    descriptors,
+    options,
+  )) {
+    registry.register(
+      createMcpToolEntry(name, descriptor, mcpPort, officialCuaAuthorityVerified, {
+        pluginId: options.pluginIdByServerName?.get(descriptor.serverName),
+      }, options.resolveLiveDescriptor),
+    );
+    registered.push(name);
+  }
+
+  return registered;
+}
+
+/** 执行注册与其它调用方共用名称、别名与权限准入；准入只在注册侧判断一次。 */
+export function* selectMcpTools(
+  descriptors: readonly McpToolDefinition[],
+  options: RegisterMcpToolsOptions = {},
+) {
   const allowed = options.allowedTools ? new Set(options.allowedTools) : undefined;
   const disallowed = createToolRuleNameSet(options.disallowedTools);
-  const registered: string[] = [];
 
   for (const descriptor of descriptors) {
     const officialCuaAuthorityVerified =
@@ -92,19 +157,12 @@ export function registerMcpTools(
     // denylist 会静默失效并放行。新旧名称任一命中 deny 即拒绝，任一命中 allow 即接受。
     if (allowed && !allowed.has(name) && !allowed.has(descriptorName)) continue;
     if (disallowed?.has(name) || disallowed?.has(descriptorName)) continue;
-    registry.register(
-      createMcpToolEntry(name, descriptor, mcpPort, officialCuaAuthorityVerified, {
-        pluginId: options.pluginIdByServerName?.get(descriptor.serverName),
-      }),
-    );
-    registered.push(name);
+    yield { name, descriptor, officialCuaAuthorityVerified };
   }
-
-  return registered;
 }
 
 function toRegisteredMcpToolName(
-  descriptor: McpToolDescriptor,
+  descriptor: McpToolDefinition,
   officialCuaAuthorityVerified: boolean,
 ): string {
   if (
@@ -121,13 +179,16 @@ function toRegisteredMcpToolName(
 
 export function createMcpToolEntry(
   name: string,
-  descriptor: McpToolDescriptor,
+  descriptor: McpToolDefinition,
   mcpPort: McpPort,
   officialCuaAuthorityVerified: boolean,
   presentation: { pluginId?: string } = {},
+  resolveLiveDescriptor?: RegisterMcpToolsOptions["resolveLiveDescriptor"],
 ): ToolEntry {
   const readOnly = descriptor.annotations?.readOnlyHint === true;
-  const destructive = descriptor.annotations?.destructiveHint === true;
+  // 展示缓存不携带执行注解，必须按可能破坏性调度，不能把「未知」当成 false。
+  const destructive =
+    descriptor.catalogOnly === true || descriptor.annotations?.destructiveHint === true;
   // 插件 UI：visibility 不含 "model" 的工具只供 UI 回调（mcp/uiCallTool），
   // 仍进 registry 以复用元数据，但不进 provider contracts（registry.toContracts 已过滤 providerVisible=false）。
   // 修复：之前只看 ui.visibility，没有 resourceUri 的 app-only 数据工具会被当成模型可见。
@@ -239,53 +300,73 @@ export function createMcpToolEntry(
       recordOutput: "summary",
     },
     handler: async (input, context) => {
-      const startedAt = Date.now();
-      const result = await mcpPort.callTool(
-        {
-          serverName: descriptor.serverName,
-          toolName: descriptor.toolName,
-          arguments: toMcpRuntimeArguments(input, isCuaAppObservation),
-          trace: {
-            traceId: context.traceId,
-            spanId: context.spanId,
-            parentSpanId: context.parentSpanId,
-            sessionId: context.sessionId,
-            turnId: context.turnId,
-          },
-          runtimeScope: context.runtimeScope ?? "main",
-          workspacePath: context.workingDirectory,
-          ...(context.remoteSessionId ? { remoteSessionId: context.remoteSessionId } : {}),
-          ...(context.workspaceIdentity?.trim()
-            ? {
-                workspaceIdentity: context.workspaceIdentity.trim(),
-                workspaceKey: context.workspaceIdentity.trim(),
-              }
-            : { workspaceKey: context.workingDirectory }),
-          ...(context.turnId ? { turnId: context.turnId } : {}),
-          clientMode: context.clientMode ?? "desktop-continuous",
-          deliveryKind: context.deliveryKind ?? "desktop-continuous",
-        },
-        {
-          signal: context.abortSignal,
-          timeoutMs,
-          // MCP 进度通知（A8）→ ToolCallProgress：与 Bash 输出进度同一事件，UI 走已有工具行进度路径。
-          ...(context.emitEvent
-            ? {
-                onProgress: (progress: { progress: number; total?: number; message?: string }) => {
-                  void context.emitEvent?.(
-                    createMcpProgressEvent(context, name, startedAt, progress),
-                  );
-                },
-              }
-            : {}),
-        },
+      // 权限与 hook 可以在准入之后异步等待；这期间配置可能被替换、连接可能断开、工具可能下线，
+      // 注册时的定义与这次授权不能直接沿用。执行前一律按当前会话重新解析一次 live 定义。
+      const live = await resolveLiveExecution(
+        name,
+        descriptor,
+        officialCuaAuthorityVerified,
+        resolveLiveDescriptor,
+        context.abortSignal,
       );
+      const startedAt = Date.now();
+      const result = await mcpPort
+        .callTool(
+          {
+            serverName: live.descriptor.serverName,
+            toolName: live.descriptor.toolName,
+            arguments: toMcpRuntimeArguments(input, isCuaAppObservation),
+            trace: {
+              traceId: context.traceId,
+              spanId: context.spanId,
+              parentSpanId: context.parentSpanId,
+              sessionId: context.sessionId,
+              turnId: context.turnId,
+            },
+            runtimeScope: context.runtimeScope ?? "main",
+            workspacePath: context.workingDirectory,
+            ...(context.remoteSessionId ? { remoteSessionId: context.remoteSessionId } : {}),
+            ...(context.workspaceIdentity?.trim()
+              ? {
+                  workspaceIdentity: context.workspaceIdentity.trim(),
+                  workspaceKey: context.workspaceIdentity.trim(),
+                }
+              : { workspaceKey: context.workingDirectory }),
+            ...(context.turnId ? { turnId: context.turnId } : {}),
+            clientMode: context.clientMode ?? "desktop-continuous",
+            deliveryKind: context.deliveryKind ?? "desktop-continuous",
+          },
+          {
+            signal: context.abortSignal,
+            timeoutMs,
+            // MCP 进度通知（A8）→ ToolCallProgress：与 Bash 输出进度同一事件，UI 走已有工具行进度路径。
+            ...(context.emitEvent
+              ? {
+                  onProgress: (progress: { progress: number; total?: number; message?: string }) => {
+                    void context.emitEvent?.(
+                      createMcpProgressEvent(context, name, startedAt, progress),
+                    );
+                  },
+                }
+              : {}),
+          },
+        )
+        .catch((error: unknown) => {
+          // 调用期 401 由 adapter 发起授权，链接发布后以原始错误结束这次调用；原始错误
+          // 不告诉模型需要用户授权。此时 server 已是 needs-auth，改用与执行准入相同的固定文本。
+          // 用户取消不改写；其它失败（含恢复耗尽）仍返回原始错误。
+          const authorization = context.abortSignal?.aborted
+            ? undefined
+            : live.authorizationReason?.();
+          if (authorization) throw unavailableToolError(name, authorization);
+          throw error;
+        });
       // MCP server 会返回大 base64 图片；resultBudget 只看到图片占位文本，
       // 必须在 handler 阶段保存副本并替换模型可见内容，避免 provider 请求体被打爆。
       return normalizeMcpToolResultForModel({
         compressOversizedImages: isHostNodeReplExecution,
         context,
-        descriptor,
+        descriptor: live.descriptor,
         preserveOfficialCuaFrames: officialCuaAuthorityVerified,
         result,
         toolName: name,
@@ -293,6 +374,37 @@ export function createMcpToolEntry(
     },
     formatModelContent: (output) => formatMcpToolResult(output),
   };
+}
+
+/**
+ * 执行期晚绑定：注册时的定义可能来自展示缓存，也可能在等待权限/hook 期间失效。
+ *
+ * 没有注入解析器的接线（旧测试、非会话端口）沿用注册定义，行为与 1.2.0 一致；
+ * 展示缓存投影永远不能执行——它没有执行注解、也没有 live 连接。
+ */
+async function resolveLiveExecution(
+  name: string,
+  descriptor: McpToolDefinition,
+  officialCuaAuthorityVerified: boolean,
+  resolveLiveDescriptor: RegisterMcpToolsOptions["resolveLiveDescriptor"],
+  signal: AbortSignal | undefined,
+): Promise<{ descriptor: McpToolDescriptor; authorizationReason?(): string | undefined }> {
+  if (!resolveLiveDescriptor) {
+    if (descriptor.catalogOnly === true) throw unavailableToolError(name);
+    return { descriptor };
+  }
+  const resolved = await resolveLiveDescriptor(descriptor, signal);
+  if (!resolved) {
+    if (descriptor.catalogOnly === true) throw unavailableToolError(name);
+    return { descriptor };
+  }
+  if ("unavailableReason" in resolved) throw unavailableToolError(name, resolved.unavailableReason);
+  // live 名称必须走同一套官方 CUA 投影规则，否则缓存命中的 CUA 工具会被误判为不可用。
+  if (toRegisteredMcpToolName(resolved.descriptor, officialCuaAuthorityVerified) !== name)
+    throw unavailableToolError(name);
+  const unavailable = resolved.checkTarget();
+  if (unavailable) throw unavailableToolError(name, unavailable);
+  return { descriptor: resolved.descriptor, authorizationReason: resolved.authorizationReason };
 }
 
 function createMcpProgressEvent(
@@ -323,7 +435,7 @@ function createMcpProgressEvent(
 
 function officialCuaProviderSpellingAliases(
   name: string,
-  descriptor: McpToolDescriptor,
+  descriptor: McpToolDefinition,
   officialCuaAuthorityVerified: boolean,
 ): readonly string[] | undefined {
   if (
@@ -384,7 +496,7 @@ function normalizeInputSchema(schema: JsonSchema | undefined): JsonSchema {
 }
 
 function createModelFacingMcpInputSchema(
-  descriptor: McpToolDescriptor,
+  descriptor: McpToolDefinition,
   isCuaAppObservation: boolean,
 ): JsonSchema {
   const schema = normalizeInputSchema(descriptor.inputSchema);
@@ -423,23 +535,15 @@ function isQuinCuaGetAppState(
   );
 }
 
-function hasInformativeStructuredContent(value: unknown): boolean {
-  if (value === null || value === undefined) return false;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
 export function formatMcpToolResult(output: unknown): ModelMessageContent {
   if (!isMcpToolCallResult(output)) {
     return stringify(output);
   }
 
   const blocks = output.content.flatMap(formatContentBlock);
-  // 生产 adapter 会保留 structuredContent 的空键；undefined、null、空对象和
-  // 空数组都没有模型信息，不能追加伪造的 "Structured content" 块。有内容的错误详情
-  // 仍需保留，权限引导依赖这条结构化通道。
-  if (hasInformativeStructuredContent(output.structuredContent)) {
+  // content 是服务端给模型的表示；仅在没有可见块时回退结构化结果，避免兼容层双写。
+  // 空文本块不算可见块（formatContentBlock 已丢弃），所以 `[{type:"text",text:""}]` 仍会回退。
+  if (blocks.length === 0 && output.structuredContent !== undefined) {
     blocks.push({
       type: "text",
       text: `Structured content:\n${stringify(output.structuredContent)}`,

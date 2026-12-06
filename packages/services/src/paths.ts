@@ -9,6 +9,7 @@ import {
   QUIN_AGENT_RUNTIME,
 } from "@quin/shared";
 import { ensureOwnerOnlyDirectory } from "@quin/shared/node";
+import { readAssignedCredentialsFile } from "@quin/shared/credential-security";
 
 let _dataBaseDir: string | null = null;
 export const QUIN_WINDOWS_APP_INSTALL_DIR_ENV = "QUIN_WINDOWS_APP_INSTALL_DIR";
@@ -69,6 +70,15 @@ export async function ensurePrivateQuinDataDirectories(): Promise<void> {
 /** {dataBaseDir}/.quin/v2 */
 export function getAppConfigDir(): string {
   return join(getQuinDataRootDir(), "v2");
+}
+
+/**
+ * 凭据文件的**唯一**解析入口：进程装配指定了 `QUIN_CREDENTIALS_FILE` 时用它（Server 自有库），
+ * 否则用 `<dataBaseDir>/.quin/v2/credentials.json`。Desktop Main 与 Host 必须共用这一处——
+ * Main 绑定的系统密钥和 Host 读写的文件一旦不是同一份，就会出现「能登录但读不出凭据」。
+ */
+export function getCredentialsFilePath(): string {
+  return readAssignedCredentialsFile(process.env) ?? join(getAppConfigDir(), "credentials.json");
 }
 
 function readEnvValue(env: Record<string, string | undefined>, key: string): string | undefined {

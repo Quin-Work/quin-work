@@ -142,7 +142,11 @@ export function SubmitFooter({
           size="lg"
           onClick={onViewTickets}
           disabled={submitting}
-          className="min-w-0 justify-start rounded-lg text-foreground-subtle hover:text-foreground"
+          // Bugfix: Button 基础样式自带 shrink-0，只写 min-w-0 时这个按钮并不会收缩。日文等长文案下
+          // 底部三个按钮的最小宽度超过窄窗口里的弹窗宽度，整行溢出，提交按钮被裁；聚焦后弹窗还会
+          // 被横向滚动导致左侧被截。这里显式允许这个次要入口收缩并截断文字，完整文案放到 title。
+          title={formatMessage("feedback.center.ticketsTitle")}
+          className="min-w-0 shrink justify-start rounded-lg text-foreground-subtle hover:text-foreground"
         >
           <InboxIcon className="size-4 shrink-0" />
           <span className="truncate">{formatMessage("feedback.center.ticketsTitle")}</span>

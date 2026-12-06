@@ -1,5 +1,6 @@
 import { ASK_USER_QUESTION_TOOL_NAME } from "@quin/contracts";
 import { countContextPrefixMessages, createMessageId } from "../deps.js";
+
 import type {
   Model,
   ModelToolContract,
@@ -12,13 +13,20 @@ import {
   type RuntimeAttachmentEntry,
   type RuntimeMessageEntry,
 } from "../../agent/message-history.js";
+import {
+  lastAnnouncedContent,
+  readCurrentReplyLanguage,
+} from "./reply-language-announcements.js";
 import { buildToolSearchAnnouncement } from "../../tool/search/exposure.js";
+import { collectSkillsListing } from "../helpers/skills-listing.js";
 import { collectRuntimeAgentListing } from "../helpers/agent-listing.js";
 import {
+  buildLanguageReminderBody,
   buildPlanModeExitReminderBody,
   buildRuntimeModeReminderBody,
   buildRuntimeOutputStyleReminderBody,
   buildTodoReminderBody,
+  LANGUAGE_CLEARED_REMINDER,
   shouldBuildTodoReminder,
 } from "../helpers/runtime-reminders.js";
 import type { AgentRuntimeInternal } from "../internal.js";
@@ -100,14 +108,13 @@ export function rebuildContextPrefix(
 // 请求前公告
 // ============================================================
 //
-// 与上游的结构对应：上游把环境、模型、指令、Git、日期、技能名单都做成逐请求公告，
+// 与上游的结构对应：上游把环境、模型、指令、Git、日期都做成逐请求公告，
 // 由 context-refresh.ts 的 build*Announcements 产出、append*Announcements 提交，turn-loop 与
-// context 组成预演（context-composition/preview.ts）调同一份。Quin 的差异只有一处：
-// 环境、模型、日期、Git 会话上下文、指令文件、Memory 索引与技能名单由 ContextBuilder 一次性
-// 烘进 context 前缀（system 段 + meta user 段），真实请求里没有对应的逐请求公告，
-// 因此这里只收 Quin 真实请求确实会追加的那批提醒：
+// context 组成预演（context-composition/preview.ts）调同一份。Quin 的差异：环境、模型、日期、
+// Git 会话上下文、指令文件与 Memory 索引仍由 ContextBuilder 一次性烘进 context 前缀
+// （system 段 + meta user 段），真实请求里没有对应的逐请求公告。
 //
-//   agent listing → 计划退出 → runtime mode → todo → output style → ToolSearch
+//   agent listing → 计划退出 → runtime mode → todo → output style → ToolSearch → skill 名单
 //
 // 两条调用路径必须共用这一份，否则预演出的提醒会与真实首个请求漂移——预演存在的唯一理由
 // 就是与真实请求一致。
@@ -135,6 +142,11 @@ export interface RequestAnnouncementInput {
    * 预演与真实首个请求传同一份，因此产物逐字一致。
    */
   totalTokens?: TotalTokensReminderInput;
+  /**
+   * Host 的回复语言设置（docs/i18n/agent-reply-language.md）。`null` 是没有设置（最近一次是语言公告时
+   * 追加清除公告）；`undefined` 是不读、读取失败或预演——不改变已公告的语言。
+   */
+  replyLanguage?: string | null;
   /** output_token_continuation 的恢复请求不发请求前公告（turn-loop 的既有判断）。 */
   suppressed?: boolean;
 }
@@ -262,6 +274,20 @@ export async function buildRequestAnnouncementsWithBudget(
   if (outputStyleReminder) {
     announce(systemReminderAttachmentEntry("output_style", outputStyleReminder));
   }
+  // 回复语言：与最近一次公告不同时才追加；没有设置（null）时，若最近一次是语言公告，追加一次清除。
+  // 读取失败（undefined）是暂时的，不当作清除，否则下次读到同一语言会再公告一次。
+  const previousLanguage = lastAnnouncedContent(visible, "language");
+  const languageBody =
+    input.replyLanguage === undefined
+      ? undefined
+      : input.replyLanguage === null
+        ? previousLanguage !== undefined
+          ? LANGUAGE_CLEARED_REMINDER
+          : undefined
+        : buildLanguageReminderBody(input.replyLanguage);
+  if (languageBody !== undefined && languageBody !== previousLanguage) {
+    announce(systemReminderAttachmentEntry("language", languageBody));
+  }
   announce(
     buildToolSearchAnnouncement({
       model,
@@ -269,8 +295,13 @@ export async function buildRequestAnnouncementsWithBudget(
       tools,
       registry: runtime.getToolRegistry(),
       entries: visible,
+      // 连接状态只在变化时进公告；本步没有 MCP 事实时不参与（例如没有 MCP 端口的会话）。
+      ...(runtime.mcpServerStatusFacts ? { mcp: runtime.mcpServerStatusFacts } : {}),
     }),
   );
+  // skill 列表按实时目录只追加增量：首条公告就是整段列表，之后只补新增或内容变化的行。
+  // 已恢复的列表不改写（冷恢复、rewind 后变化的行由下一次收集追加），prompt 前缀保持字节稳定。
+  announce(collectSkillsListing(runtime, visible, tools));
   return {
     announcements,
     ...(totalTokens.state ? { totalTokensBudget: totalTokens.state } : {}),
@@ -308,7 +339,7 @@ async function persistRequestAnnouncement(
     commitTurnRequestEntries(runtime, state, [entry]);
     return;
   }
-  if (source === "todo_reminder" || source === "tool_search_announcement") {
+  if (source === "todo_reminder" || source === "tool_search_announcement" || source === "language") {
     // 公告正文和增量事实必须先一起进请求历史再落盘；否则 fork/resume 会把已公告内容重新当成首次出现。
     commitTurnRequestEntries(runtime, state, [entry]);
     await persistRequestNotice(runtime, entry, traceContext, source);

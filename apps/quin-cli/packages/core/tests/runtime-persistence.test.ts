@@ -58,6 +58,7 @@ import { resolveProjectMemoryRoot } from "../src/memory/project-root.js";
 import { buildUserContentFromTurn } from "../src/runtime/helpers/conversation.js";
 import { createExternalTurnFaultError } from "../src/runtime/helpers/turn-errors.js";
 import { createToolRegistry } from "../src/tool/registry.js";
+import { hashReadFileStateContent } from "../src/tool/read-file-state.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import { MemoryFileSystem } from "./memory-test-utils.js";
 import type {
@@ -1246,7 +1247,8 @@ describe("AgentRuntime session persistence", () => {
 
     const resumedRequests: ModelInputMessage[][] = [];
     const resumedDates = [new Date(2026, 5, 3, 9, 0, 0), new Date(2026, 5, 4, 0, 5, 0)];
-    let resumedNowIndex = 0;
+    // 时钟按轮次推进，不按调用次数：条目时间戳也会读时钟，次数依赖会随实现漂移。
+    let resumedNow = resumedDates[0]!;
     const resumedRuntime = createTestAgentRuntime(
       sessionId,
       {
@@ -1265,13 +1267,14 @@ describe("AgentRuntime session persistence", () => {
             };
           },
         } as never),
-        now: () => resumedDates[Math.min(resumedNowIndex++, resumedDates.length - 1)]!,
+        now: () => resumedNow,
         sessionStore: store,
       },
     );
 
     await resumedRuntime.resumeFromStore();
     await resumedRuntime.executeTurn("first resumed prompt");
+    resumedNow = resumedDates[1]!;
     await resumedRuntime.executeTurn("second resumed prompt");
 
     const requestTexts = resumedRequests.map((messages) =>
@@ -1554,7 +1557,7 @@ describe("AgentRuntime session persistence", () => {
       completedRead?.state.status === "completed" ? completedRead.state.metadata : undefined,
     ).toMatchObject({
       readFileState: {
-        content: "before\n",
+        contentSha256: hashReadFileStateContent("before\n"),
         isPartialView: false,
         mtimeMs: 1,
         path: file,
@@ -1633,7 +1636,7 @@ describe("AgentRuntime session persistence", () => {
       completedRead?.state.status === "completed" ? completedRead.state.metadata : undefined,
     ).toMatchObject({
       readFileState: {
-        content: "before\n",
+        contentSha256: hashReadFileStateContent("before\n"),
         path: file,
         revisionId: `rev:${file}:${"before\n".length}`,
         sizeBytes: Buffer.byteLength("before\n", "utf8"),
@@ -1733,7 +1736,7 @@ describe("AgentRuntime session persistence", () => {
       completedWrite?.state.status === "completed" ? completedWrite.state.metadata : undefined,
     ).toMatchObject({
       readFileState: {
-        content: "after write\n",
+        contentSha256: hashReadFileStateContent("after write\n"),
         path: file,
         schemaVersion: 1,
         tool: "Write",
@@ -1745,7 +1748,7 @@ describe("AgentRuntime session persistence", () => {
       completedEdit?.state.status === "completed" ? completedEdit.state.metadata : undefined,
     ).toMatchObject({
       readFileState: {
-        content: "after edit\n",
+        contentSha256: hashReadFileStateContent("after edit\n"),
         path: file,
         schemaVersion: 1,
         tool: "Edit",

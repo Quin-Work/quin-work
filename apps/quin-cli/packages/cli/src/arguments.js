@@ -25,6 +25,12 @@ export const parseGlobalArgs = (argv) => parseArgs({
         "browser-executable": {
             type: "string",
         },
+        "browser-state": {
+            type: "string",
+        },
+        "no-browser-state": {
+            type: "boolean",
+        },
         prompt: {
             short: "p",
             type: "string",
@@ -70,6 +76,12 @@ export const parseGlobalArgs = (argv) => parseArgs({
             type: "boolean",
         },
         "toolsearch-mode": {
+            type: "string",
+        },
+        "agent-always-background": {
+            type: "string",
+        },
+        "total-tokens-reminder": {
             type: "string",
         },
         mode: {

@@ -120,7 +120,6 @@ export function formatRemoteWorkspaceTargetSubtitle(
     case "docker":
       return `Docker · ${target.container}`;
     case "server":
-    case "server":
       return `Server · ${getServerRemoteTargetDisplayName(target)}`;
   }
 }
@@ -129,8 +128,6 @@ export function formatRemoteWorkspaceHeaderHostLabel(
   target: RemoteTarget | RemoteTargetSnapshot,
 ): string {
   switch (target.kind) {
-    case "server":
-      return target.url;
     case "ssh":
       return target.port && target.port !== 22 ? `${target.host}:${target.port}` : target.host;
     case "wsl":
@@ -180,13 +177,6 @@ function getRemoteWorkspaceAuthorityKey(target: RemoteTarget | RemoteTargetSnaps
       return ["server", target.url].join(":");
     case "docker":
       return ["docker", target.container].join(":");
-    case "server": {
-      const identity = buildServerRemoteWorkspaceIdentity({
-        serverId: getServerRemoteTargetIdentityId(target),
-        workspacePath: "/",
-      });
-      return identity.slice("remote:".length, -":/".length);
-    }
   }
 }
 
@@ -248,8 +238,6 @@ export function createRemoteTargetSnapshot(
   previousSnapshot?: RemoteTargetSnapshot,
 ): RemoteTargetSnapshot {
   switch (target.kind) {
-    case "server":
-      return { kind: "server", url: target.url };
     case "ssh":
       return {
         kind: "ssh",

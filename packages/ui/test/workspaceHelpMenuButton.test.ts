@@ -97,6 +97,7 @@ vi.mock("@/hooks/usePlatform.js", () => ({
     exportLogs: captured.exportLogs,
     openCommunity: vi.fn(async () => undefined),
     openExternal: captured.openExternal,
+    getDeviceId: () => "device-mid-test",
   }),
 }));
 
@@ -206,13 +207,14 @@ describe("WorkspaceHelpMenuButton", () => {
     }
   });
 
-  it("资源管理器之后显示检查更新，点击执行已有命令", async () => {
+  it("资源管理器之后依次是预装工具与检查更新，点击执行已有命令", async () => {
     await render(true);
     const index = captured.menuItems.findIndex(
       (entry) => entry.label === "titleBar.menu.help.checkForUpdates",
     );
-    expect(index).toBeGreaterThan(0);
-    expect(captured.menuItems[index - 1]?.testId).toBe(TID_WORKSPACE_HELP_MENU_RESOURCE_MANAGER);
+    expect(index).toBeGreaterThan(1);
+    expect(captured.menuItems[index - 1]?.testId).toBe("workspace-help-menu-preinstalled-tools");
+    expect(captured.menuItems[index - 2]?.testId).toBe(TID_WORKSPACE_HELP_MENU_RESOURCE_MANAGER);
     await captured.menuItems[index]?.onSelect?.();
     expect(captured.executeDesktopCommand).toHaveBeenCalledExactlyOnceWith(
       DesktopCommandIds.CheckForUpdates,
@@ -250,7 +252,7 @@ describe("WorkspaceHelpMenuButton", () => {
     }
   });
 
-  it("桌面两组一条分隔线，导出日志位于桌面组首项，Web 仅帮助组", async () => {
+  it("桌面两组一条分隔线，导出日志位于桌面组首项（其后是复制设备 MID），Web 仅帮助组", async () => {
     for (const desktop of [true, false]) {
       const html = await render(desktop);
       expect(captured.menuItems.map((item) => item.label)).toEqual([
@@ -261,7 +263,9 @@ describe("WorkspaceHelpMenuButton", () => {
         ...(desktop
           ? [
               "titleBar.menu.help.exportLogs",
+              "workspaceHeader.help.copyDeviceMid",
               "titleBar.menu.help.resourceManager",
+              "preinstalledTools.title",
               "titleBar.menu.help.checkForUpdates",
               "titleBar.menu.help.about",
             ]
@@ -269,6 +273,18 @@ describe("WorkspaceHelpMenuButton", () => {
       ]);
       expect((html.match(/<hr/g) ?? []).length).toBe(desktop ? 1 : 0);
     }
+  });
+
+  it("复制设备 MID 只在桌面端出现，剪贴板不可用时给出失败提示", async () => {
+    expect(await render(false)).not.toContain("workspaceHeader.help.copyDeviceMid");
+    await render(true);
+    const item = captured.menuItems.find(
+      (entry) => entry.label === "workspaceHeader.help.copyDeviceMid",
+    );
+    expect(item).toBeDefined();
+    // 单测环境没有 navigator.clipboard：走失败分支，且不得把异常抛出菜单。
+    await expect(item!.onSelect?.()).resolves.toBeUndefined();
+    expect(captured.toast).toHaveBeenCalledWith("workspaceHeader.help.deviceMidCopyFailed");
   });
 
   it("桌面端与 Web 端都保留原有帮助项", async () => {

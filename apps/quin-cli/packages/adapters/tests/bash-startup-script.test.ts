@@ -145,9 +145,11 @@ describe("bash source script materializer", () => {
         shellDialect: "git-bash",
       });
 
-      // 含空格的 source 路径现在会被单引号包裹（shellQuote），两行 source 都带引号。
+      // 含空格的 source 路径必须单引号包裹；embedded prelude 路径是否带引号取决于
+      // 其字面量是否落在 shellQuote 安全字符集内（Windows 8.3 短名带 `~` 会触发引号，
+      // 长名临时目录则不需要），这里断言的实质是两行 source 的顺序。
       expect(rewritten.command.command).toMatch(
-        /^\. '\/c\/Users\/me\/AppData\/Local\/Quin Work\/shell-snapshots\/snapshot-bash-1\.sh' 2>\/dev\/null \|\| true\n\. '.+embedded-search-startup-.+\.sh'\ngrep needle file\.txt$/u,
+        /^\. '\/c\/Users\/me\/AppData\/Local\/Quin Work\/shell-snapshots\/snapshot-bash-1\.sh' 2>\/dev\/null \|\| true\n\. '?[^'\n]*embedded-search-startup-[^'\n]*\.sh'?\ngrep needle file\.txt$/u,
       );
 
       const startupDir = join(rootDir, "bash-startup", "session");

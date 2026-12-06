@@ -148,7 +148,7 @@ describe("GitActionMenu commit message flow", () => {
       "activeTaskChangeSummary={activeTaskChangeSummary}",
     );
     expect(statusPanelSource).toContain(
-      "activeTaskChangeSummary={activeTaskChangeSummary ?? null}",
+      "activeTaskChangeSummary={props.activeTaskChangeSummary ?? null}",
     );
     expect(shellLayoutSource).toContain(
       "activeTaskChangeSummary={activeTaskChangeSummary}",

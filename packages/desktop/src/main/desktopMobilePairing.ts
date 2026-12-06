@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- 配对服务的状态机、持久化与 Host relay 交接共享同一组模块级状态（activeRuntime / lastReadyStatus / pendingMobileRelay），拆文件会把同一个状态机撕成两半。 */
 /**
  * 手机扫码配对（FR-8 移动端远控入口）。
  *
@@ -18,6 +19,7 @@
  * 写进 userData 状态文件：应用启动时自动恢复服务；服务意外退出时自动重启一次。
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import { logger } from "./logger.js";
 import { createServer } from "node:net";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -42,6 +44,49 @@ let autoRestartTimer: NodeJS.Timeout | null = null;
 let unexpectedExitStreak = 0;
 /** 当前运行中的配对服务端口与令牌（轮询连接状态、切换离线模式用）。 */
 let activeRuntime: { port: number; token: string } | null = null;
+
+let pendingMobileRelay: { port: number; token: string } | null = null;
+
+/**
+ * Host 侧 relay 就绪后转交给配对服务：server 连上它，之后手机的 RPC 全部落到桌面 Host，
+ * 与桌面共享同一份会话与 agent。
+ *
+ * Host 通常早于配对服务就绪，所以这里先记住再尝试交接；配对服务启动或重启时
+ * 会再 flush 一次（见 `startPairing` 的 activeRuntime 赋值处）。
+ */
+export async function forwardMobileRelayToServer(payload: {
+  port: number;
+  token: string;
+}): Promise<void> {
+  pendingMobileRelay = payload;
+  await flushMobileRelayToServer();
+}
+
+/** 把缓存的 relay 交给当前配对服务；服务未运行时不做事。 */
+async function flushMobileRelayToServer(): Promise<void> {
+  const runtime = activeRuntime;
+  const relay = pendingMobileRelay;
+  if (!runtime || !relay) return;
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${runtime.port}/api/host-relay?token=${encodeURIComponent(runtime.token)}`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(relay),
+      },
+    );
+    if (!response.ok) {
+      logger.warn(`[mobile-pairing] host relay 接入失败: HTTP ${response.status}`);
+    }
+  } catch (error) {
+    logger.warn(
+      `[mobile-pairing] host relay 接入异常: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+}
 let statusPollTimer: NodeJS.Timeout | null = null;
 let lastReadyStatus: Extract<MobilePairingStatus, { state: "ready" }> | null = null;
 let lastBroadcastRemoteKey = "";
@@ -89,17 +134,32 @@ function startStatusPolling(broadcast: Broadcast): void {
       const key = `${remoteConnected}:${snapshot.device}`;
       if (key === lastBroadcastRemoteKey || !lastReadyStatus) return;
       lastBroadcastRemoteKey = key;
-      setStatus(broadcast, {
+      // 关键：新事实必须写回 `lastReadyStatus` —— 桌面 trigger 图标的 `getStatus`
+      // 直接读它；只广播不落值会让图标永远停在「远程控制未开启」。
+      const next: Extract<MobilePairingStatus, { state: "ready" }> = {
         ...lastReadyStatus,
         remoteConnected,
         remoteDevice: snapshot.device || lastReadyStatus.remoteDevice,
-      });
+      };
+      lastReadyStatus = next;
+      setStatus(broadcast, next);
     } catch {
       // 服务短暂未就绪或正在退出；进程退出由 exit 事件统一清理。
     }
   };
   statusPollTimer = setInterval(() => void poll(), 3000);
   void poll();
+}
+
+/**
+ * 配对服务视角的「手机已连接」。
+ *
+ * 手机 RPC 现在经 `@quin/server` 代理到桌面 Host，主进程的远控弹窗靠配对服务轮询
+ * `/api/remote-control/status` 得知连接；桌面 trigger 图标用的 `getStatus` 必须读同一份事实，
+ * 否则会出现「弹窗显示已连接、图标仍提示未开启」。
+ */
+export function isMobileRemoteConnected(): boolean {
+  return lastReadyStatus?.remoteConnected === true;
 }
 
 interface PersistedPairingState {
@@ -279,13 +339,9 @@ async function startPairing(
   const port = await findFreePort();
   const token = createUuid().replace(/-/gu, "");
 
-  // 【关键】解析 bundled agent 路径并传给服务器子进程。
-  // 没有这个，服务器子进程不知道怎么启动 agent → 手机发消息无响应。
-  const agentCjsPath = join(
-    assets.repoRoot,
-    "packages", "desktop", "bundled-agents",
-    `${process.platform}-${process.arch}`, "glm", "quin.cjs",
-  );
+  // 手机远控的 agent 由桌面 Host 提供（见 `mobileRelayServer` / `/api/host-relay`）：
+  // 配对服务只托管静态页与 relay，不再自己 spawn agent —— 双 runtime 会让手机与桌面
+  // 各写一套会话状态，表现为「手机在聊、桌面看不到」。
 
   // Bugfix: main 进程里 process.execPath 是 Electron.exe，直接拿它跑 server 子进程
   // 会以 GUI 应用模式启动而不是 node。server 需要 node 运行时，走 PATH 上的 node
@@ -312,13 +368,6 @@ async function startPairing(
         QUIN_SERVER_AUTH_TOKEN: token,
         QUIN_SERVER_WORKSPACE: workspacePath,
         QUIN_REPO_ROOT: assets.repoRoot,
-        // 【关键】agent 启动命令：服务器子进程用它来 spawn agent 回复消息。
-        QUIN_AGENT_SERVER_COMMAND: "node",
-        QUIN_AGENT_SERVER_ARGS_JSON: JSON.stringify([
-          agentCjsPath,
-          "app-server",
-          "--stdio",
-        ]),
       },
       stdio: ["ignore", "ignore", "pipe"],
       windowsHide: true,
@@ -375,6 +424,8 @@ async function startPairing(
   await writePersistedState({ version: 1, enabled: true, workspacePath });
   // 开始轮询手机连接状态，驱动「等待手机连接 → 手机已连接」切换。
   activeRuntime = { port, token };
+  // 配对服务每次启动/重启都重新交接 Host relay（Host 通常先就绪，信息缓存在模块级）。
+  void flushMobileRelayToServer();
   lastReadyStatus = {
     state: "ready",
     url: urls.url,

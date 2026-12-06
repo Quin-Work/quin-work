@@ -6,4 +6,6 @@ export {
   executeSessionDeletionWith,
   previewSessionDeletion,
   previewSessionDeletionWith,
+  previewSessionDeletions,
+  previewSessionDeletionsWith,
 } from "./permanent-deletion.js";

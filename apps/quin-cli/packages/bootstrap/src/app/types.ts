@@ -1,4 +1,5 @@
 import type { AiSdkModelAdapter } from "@quin/adapters/model";
+import type { McpConfigSourceRegistry } from "@quin/adapters/mcp";
 import type { PluginStartupPreparation } from "../plugin-startup-budget/index.js";
 import type { SessionControlBinding } from "@quin/core/session-control";
 import type {
@@ -13,6 +14,7 @@ import type {
   DynamicWorkflowRunEventsResult,
   DynamicWorkflowRunProgressPayload,
   DynamicWorkflowRunResumeResult,
+  DynamicWorkflowActivityHistory,
   DynamicWorkflowRunSessionSummary,
   DynamicWorkflowRunWorkspaceNode,
   DynamicWorkflowRunWorkspaceNodeResult,
@@ -30,6 +32,7 @@ import type {
   McpListResourceTemplatesResult,
   McpListResourcesResult,
   McpPort,
+  McpToolCatalogPort,
   McpReadResourceResult,
   McpServerStatus,
   McpToolCallResult,
@@ -73,6 +76,7 @@ import type {
 import type {
   AgentRuntime,
   AgentRuntimeConfig,
+  AgentRuntimeDeps,
   AmendWorkflowRunSettingsInput,
   AmendWorkflowRunSettingsResult,
   ExecuteTurnOptions,
@@ -165,6 +169,8 @@ export interface QuinAppOptions {
     signal: AbortSignal;
     traceContext: TraceContext;
   }) => Promise<SubagentRuntimeConfig>;
+  /** 回复语言来源（docs/i18n/agent-reply-language.md）；只有 Desktop Host 注入，远端与 Web 不注入。 */
+  readReplyLanguage?: AgentRuntimeDeps["readReplyLanguage"];
   eventStore?: SessionEventStorePort;
   sessionStore?: SessionStorePort;
   /**
@@ -195,6 +201,20 @@ export interface QuinAppOptions {
   officialPluginRoots?: string[];
   pluginStorageRoot?: string;
   /**
+   * MCP 配置源的进程级 registry（由宿主创建并持有）。
+   *
+   * 注入后，同一进程内输入相同的会话共用一组文件 watcher 与读盘结果（`prepare` 仍按会话执行）；
+   * 缺省时每个 App 自建一份。宿主没有传时不要在这里造单例——watcher 的寿命要跟着宿主进程走。
+   */
+  mcpConfigSourceRegistry?: McpConfigSourceRegistry;
+  /**
+   * 进程级 MCP tool catalog（由宿主创建并持有）。
+   *
+   * 缺省时每个建立连接的 App 自建一份：它只补「仍在连接、还没有列表」的 provider 广告，
+   * 不持有连接，也不参与执行或权限判断。
+   */
+  mcpToolCatalogPort?: McpToolCatalogPort;
+  /**
    * 可选的插件准备 owner（等待预算 + 取消信号），由宿主创建并持有。
    *
    * 缺省时生产启动链路（`resolveStartupPlugins`）自建一份、本次解析结束即释放，
@@ -203,6 +223,14 @@ export interface QuinAppOptions {
    */
   pluginStartupPreparation?: PluginStartupPreparation;
   executionPort?: ExecutionPort;
+  /**
+   * site 命令端点：宿主注入后，该会话每次 Bash/tool 执行都会带上本地端点地址与 token。
+   * 部署脚本据此访问自建部署服务；未配置服务时端点自身以 `unconfigured` 降级。
+   */
+  siteCommandEnv?: (
+    sessionId: string,
+    workspace: { workspacePath: string; workspaceIdentity?: string },
+  ) => Promise<Record<string, string>>;
   /** browser-use 控制端口；注入后 node_repl 的 agent.browsers.* 可用。缺省则不可用。 */
   browserControlPort?: BrowserControlPort;
   /** 可由协议宿主注入的进程级 node_repl Browser broker；缺省时 app 自建并拥有。 */
@@ -601,6 +629,11 @@ export interface QuinApp {
    * 内存 journal 的 run 本就不会活过进程）。`resumable` 按 resume 门的同一个谓词算好。
    */
   listDynamicWorkflowRuns?(input: { limit?: number }): Promise<DynamicWorkflowRunSessionSummary[]>;
+  /**
+   * 完整 Activity 索引（run 状态 + 事件水位 + 归属本会话的 child 会话 id）。冷恢复计数用；
+   * 可选能力，缺席时读侧按「未读取」处理，不把有界回放当成完整历史。
+   */
+  getWorkflowActivityHistory?(): Promise<DynamicWorkflowActivityHistory>;
   /**
    * workflow run 的冷回放：本会话名下、`excludeRunIds`
    * 之外的 run 从 journal 回放成进度事件载荷，冷物化把它们当内存事件喂给同一个 reducer——

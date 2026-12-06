@@ -138,6 +138,13 @@ export interface ToolExecutorOptions {
   readFileState?: ReadFileStateMap;
   /** 技能门的探针（ToolInputResolutionContext.hasLoadedSkill）；runtime 按 provider 可见历史回答。 */
   hasLoadedSkill?: (skillName: string) => boolean;
+  /**
+   * 未注册工具的报错后缀：工具被禁、子代理不可用、大小写写错时给模型换工具的指引。
+   * 返回空串表示没有可说的后缀。
+   */
+  describeUnavailableTool?: (toolName: string, model?: Model) => string;
+  /** 本 step registry 没有的 MCP 工具：按最新会话视图构造 entry，必要时等首次连接。 */
+  resolveUnregisteredTool?: ResolveUnregisteredTool;
   subagentBackgroundBashMaxMs?: number;
   bashShellSelection?: ExecutionShellSelection;
   getBashShellSelection?: () => ExecutionShellSelection | undefined;
@@ -191,6 +198,12 @@ export interface ToolExecutor {
     turnId?: TurnId,
   ): Promise<void>;
 }
+
+/** 晚到解析一个本 step 没有注册的工具（只用于 MCP）；返回 undefined 表示确实没有。 */
+export type ResolveUnregisteredTool = (
+  toolName: string,
+  options: { signal?: AbortSignal; responseId?: string },
+) => Promise<import("../types.js").ToolEntry | undefined>;
 
 export interface ToolExecuteOptions {
   /** 本次请求的 ToolSearch 决策快照；缺省即不启用延迟工具。 */
@@ -273,6 +286,10 @@ export interface ToolExecutorDeps {
    */
   nextReadFileStateSnapshotIndex: () => number;
   hasLoadedSkill?: (skillName: string) => boolean;
+  /** 未注册工具的报错后缀；见 ToolExecutorOptions 同名项。 */
+  describeUnavailableTool?: (toolName: string, model?: Model) => string;
+  /** 晚到解析未注册的 MCP 工具；见 ToolExecutorOptions 同名项。 */
+  resolveUnregisteredTool?: ResolveUnregisteredTool;
   subagentBackgroundBashMaxMs?: number;
   bashShellSelection?: ExecutionShellSelection;
   getBashShellSelection?: () => ExecutionShellSelection | undefined;

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ShellInitSnapshotManager,
   buildShellInitSnapshotCreationScript,
+  gitBashPreinstalledPathExport,
   detectShellInitConfigPath,
   supportsShellInitSnapshot,
 } from "../src/exec/shell-init-snapshot.js";
@@ -15,6 +16,24 @@ function toPosixPath(path: string): string {
 }
 
 describe("shell init snapshot", () => {
+  it("Host 注入预装入口时在登录 shell 前恢复 PATH 首位", () => {
+    const env = {
+      Path: "C:\\Users\\u\\.quin\\preinstalled-tools\\production\\bin;C:\\Windows\\system32",
+      QUIN_PREINSTALLED_TOOLS_AVAILABLE: "1",
+    };
+    const line = gitBashPreinstalledPathExport(env);
+    expect(line).toContain("/c/Users/u/.quin/preinstalled-tools/production/bin");
+    expect(line).toMatch(/^export PATH=.*:"\$PATH"$/u);
+  });
+
+  it("没有预装入口变量时不改写 PATH", () => {
+    expect(
+      gitBashPreinstalledPathExport({
+        Path: "C:\\Windows\\system32",
+      }),
+    ).toBeUndefined();
+  });
+
   it("supports only POSIX and Git Bash dialects", () => {
     expect(supportsShellInitSnapshot("posix")).toBe(true);
     expect(supportsShellInitSnapshot("git-bash")).toBe(true);

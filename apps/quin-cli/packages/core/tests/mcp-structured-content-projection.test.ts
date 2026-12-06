@@ -1,14 +1,13 @@
 // @vitest-environment node
 /**
- * MCP 结果投影：空 structuredContent 不再追加 "Structured content:" 文本块。
+ * MCP 结果投影：优先模型可见 content，空内容才回退 structuredContent。
  *
  * 背景（2026-08-19 产品反馈）：CUA 等成功结果携带 structuredContent: undefined
  * 的空键时，通用 bridge 仍追加 "Structured content:\n"（stringify(undefined)
  * 为空串），模型每次都看到一段无信息量的尾巴。
  *
- * 同时锁住「有值必须投影」：上游 CUA toolError 的结构化 details（action_sent /
- * 恢复提示）只有 structuredContent 一个通道。Renderer 不解析这段文本触发副作用，
- * 但模型仍需要 delivery evidence 避免盲试或重放动作。
+ * 双写修复：content 已经是服务端给模型的表示，只要它有可见块就不再叠加
+ * structuredContent；producer 把错误恢复详情写进 content，应用侧读 structuredContent。
  */
 import { describe, expect, it } from "vitest";
 
@@ -69,16 +68,24 @@ describe("formatMcpToolResult structuredContent projection", () => {
     }
   });
 
-  it("有值的 structuredContent 仍完整投影（错误 delivery details 通道）", () => {
-    const entry = structuredToolEntry();
+  // 双写修复：content 是服务端给模型的表示，有可见块时不再叠加 structuredContent。
+  it("错误结果同样优先 content", () => {
     expect(
-      entry?.formatModelContent?.({
+      structuredToolEntry()?.formatModelContent?.({
         content: [{ type: "text", text: "blocked" }],
         isError: true,
         structuredContent: { action_sent: true, request_delivery_state: "possibly_sent" },
       }),
-    ).toContain(
-      'Structured content:\n{\n  "action_sent": true,\n  "request_delivery_state": "possibly_sent"\n}',
-    );
+    ).toBe("MCP tool returned an error:\nblocked");
+  });
+
+  // 没有可见块（含空文本块被丢弃）时回退结构化结果；false/0 这类有值标量同样要投影。
+  it.each([null, {}, [], false, 0, "result", [1, 2]])("空 content 回退 JSON 值 %j", (structuredContent) => {
+    expect(
+      structuredToolEntry()?.formatModelContent?.({
+        content: [{ type: "text", text: "" }],
+        structuredContent,
+      }),
+    ).toBe(`Structured content:\n${JSON.stringify(structuredContent, null, 2)}`);
   });
 });

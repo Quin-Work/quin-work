@@ -181,7 +181,7 @@ function parseHookStdout(stdout: string, event: HookEventName): HookJSONOutput |
       "Hook stdout failed HookJSONOutput schema validation",
       {
         context: {
-          errors: validation.error.errors.slice(0, 20),
+          errors: validation.error.issues.slice(0, 20),
           hookEventName: event,
         },
         recoverable: true,

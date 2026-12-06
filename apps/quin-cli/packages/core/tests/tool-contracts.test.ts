@@ -442,7 +442,8 @@ describe("tool contract declarations", () => {
     expect(byName.get("Agent")?.outputSchema).toBeDefined();
     expect(byName.get("Agent")?.inputSchema).not.toHaveProperty("properties.subagent_type.enum");
     expect(byName.get("Agent")?.inputSchema).not.toHaveProperty("properties.model");
-    expect(byName.get("Agent")?.inputSchema).toHaveProperty("properties.run_in_background.type");
+    // 缺省「总在后台」：模型可见输入没有 run_in_background（07-subagent.md「ZCode 当前实现」）。
+    expect(byName.get("Agent")?.inputSchema).not.toHaveProperty("properties.run_in_background");
     expect(byName.get("Agent")?.permission?.sideEffectScope).toBe("session");
 
     const agentDescription = byName.get("Agent")?.description ?? "";
@@ -1093,8 +1094,9 @@ describe("tool contract declarations", () => {
     expect(agentRegistry.get("Agent")?.timeout).toEqual({ kind: "none" });
     expect(agentRegistry.get("Task")?.timeout).toEqual({ kind: "none" });
     expect(agentRegistry.get("Agent")?.metadata.description).toContain(
-      "`run_in_background: true` runs the agent asynchronously",
+      "- Subagents run in the background; you'll be notified when one completes.",
     );
+    expect(agentRegistry.get("Agent")?.metadata.description).not.toContain("run_in_background");
     expect(agentRegistry.get("Agent")?.metadata.description).not.toContain("currently runs inline");
   });
 
@@ -1262,9 +1264,8 @@ describe("tool contract declarations", () => {
     expect(agentInput.properties.subagent_type.description).toBe(
       "The type of specialized agent to use for this task",
     );
-    expect(agentInput.properties.run_in_background.description).toBe(
-      "Set to true to run this agent in the background. You will be notified when it completes.",
-    );
+    // 缺省「总在后台」时 provider 可见 schema 里没有 run_in_background。
+    expect(agentInput.properties).not.toHaveProperty("run_in_background");
     expect(agentInput.properties.subagent_type.enum).toBeUndefined();
     expect(agentInput.properties).not.toHaveProperty("model");
 
@@ -1293,6 +1294,39 @@ describe("tool contract declarations", () => {
     expect(bashInput.properties.dangerouslyDisableSandbox.description).toBe(
       "Set this to true to dangerously override sandbox mode and run commands without sandboxing.",
     );
+  });
+
+  it("keeps the optional run_in_background Agent input when the always-background switch is off", () => {
+    const registry = createToolRegistry();
+    registerBuiltInTools(registry, { includeAgent: true, agentAlwaysBackground: false });
+
+    const byName = new Map(registry.toContracts().map((contract) => [contract.name, contract]));
+    const agentInput = byName.get("Agent")?.inputSchema as any;
+
+    // 字段排在最后，与开关出现前的 schema 相同，关闭开关时 tools 段字节不变。
+    expect(Object.keys(agentInput.properties)).toEqual([
+      "description",
+      "prompt",
+      "subagent_type",
+      "run_in_background",
+    ]);
+    expect(agentInput.properties.run_in_background.description).toBe(
+      "Set to true to run this agent in the background. You will be notified when it completes.",
+    );
+    expect(byName.get("Agent")?.description).toContain(
+      "- `run_in_background: true` runs the agent asynchronously; you'll be notified when it completes.",
+    );
+    expect(byName.get("Agent")?.description).not.toContain("- Subagents run in the background;");
+  });
+
+  it("drops a leftover run_in_background at the runtime input boundary when Agent always runs in the background", () => {
+    expect(
+      AgentInputSchema.parse({
+        description: "Inspect runtime",
+        prompt: "Find the model selection path.",
+        run_in_background: false,
+      }),
+    ).toEqual({ description: "Inspect runtime", prompt: "Find the model selection path." });
   });
 
   it("drops the legacy Agent model field at the runtime input boundary", () => {
@@ -1640,7 +1674,9 @@ function scanProviderSchema(value: unknown, path: string, issues: string[]): voi
 
   if (!isRecord(value)) return;
 
-  for (const key of ["$id", "$ref", "$defs", "definitions", "anyOf"]) {
+  // anyOf 自 zod 4 起是 union 的正常输出形态（provider 普遍支持），不再是内部键；
+  // $ref 类键仍禁止：它们会把定义搬到模型看不见的地方，且三家 provider 支持不一致。
+  for (const key of ["$id", "$ref", "$defs", "definitions"]) {
     if (key in value) {
       issues.push(`${path} contains provider-internal key ${key}`);
     }

@@ -5,12 +5,14 @@ import type {
   QuinPluginInfo,
   QuinPluginMarketplaceSummary,
 } from "@quin/shared";
+import { QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@quin/shared";
 import {
   buildStoreItems,
   canUpdatePluginItem,
   formatCanonicalPluginName,
   formatCanonicalMarketplaceName,
   groupItemsByCategory,
+  isHiddenStoreItem,
   isItemBusy,
   resolveItemDisplayName,
   resolvePluginDisplayName,
@@ -21,6 +23,7 @@ import {
   sortMarketplaceSources,
   sortInstalledStripItems,
   sortPersonalMarketplaceGroups,
+  type StorePluginItem,
 } from "../src/settings/pluginStoreListing.js";
 
 function makeSummary(
@@ -675,5 +678,39 @@ describe("document plugin default order", () => {
       marketplace: "personal",
     }));
     expect(sortInstalledStripItems(personal, "en-US")[0]?.name).toBe("aaa");
+  });
+});
+
+describe("isHiddenStoreItem", () => {
+  const official = (
+    name: string,
+    listing?: StorePluginItem["listing"],
+  ): StorePluginItem => ({
+    id: `${name}@${QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID}`,
+    name,
+    marketplace: QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID,
+    installed: false,
+    restorable: false,
+    orphaned: false,
+    ...(listing ? { listing } : {}),
+  });
+
+  it("keeps hiding entries that need the official paid plan", () => {
+    expect(isHiddenStoreItem(official("pdf", { requiresPaidPlan: true }))).toBe(true);
+  });
+
+  it("hides the quin-site panel entry so its surface stays out of the store", () => {
+    expect(isHiddenStoreItem(official("site"))).toBe(true);
+  });
+
+  it("keeps other official plugins and same-named third-party entries visible", () => {
+    expect(isHiddenStoreItem(official("documents"))).toBe(false);
+    expect(
+      isHiddenStoreItem({
+        ...official("site"),
+        id: "site@personal",
+        marketplace: "personal",
+      }),
+    ).toBe(false);
   });
 });

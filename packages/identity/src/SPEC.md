@@ -37,7 +37,7 @@ PRD 的结论是「零件齐全、没有装配」：身份段（`identity.ts`）
 
 ## 默认值与"不编造"（FR-19.1 / FR-19.2）
 
-- 助手名默认 `DEFAULT_ASSISTANT_NAME`（当前为 "Quin"）：这是产品自己的名字，给默认值不叫编造。
+- 助手名默认 `DEFAULT_ASSISTANT_NAME`（当前为 "Quin Work"）：这是产品自己的名字，给默认值不叫编造。
 - **对你的称呼默认空**，且解析结果用 `undefined` 表示"没配"，**绝不填占位符**。
   消费方拿到 `undefined` 时不得自己补一个称呼。
 - `allowAssistantToAddressUser` 默认 `true`，但它只管"能不能用**已配置的**称呼开头"，

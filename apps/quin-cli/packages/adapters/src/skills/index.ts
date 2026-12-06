@@ -2,7 +2,6 @@
 // Node Skill Adapter
 // ============================================================
 
-import { realpathSync } from "node:fs";
 import { open, readFile, realpath, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import type {
@@ -16,6 +15,7 @@ import type {
 } from "@quin/contracts";
 import { resolveDefaultSkillRoots, type SkillRootResolutionOptions } from "./roots.js";
 import { scanSkillFilesUnderRoot } from "./scan.js";
+import { SkillNotFoundError } from "@quin/contracts";
 
 const MAX_DESCRIPTION_LENGTH = 1024;
 const SAFE_FRONTMATTER_KEYS = new Set([
@@ -41,19 +41,12 @@ export interface NodeSkillAdapterOptions extends SkillRootResolutionOptions {
 }
 
 export class NodeSkillAdapter implements SkillPort {
-  private readonly disabledPaths: ReadonlySet<string>;
+  private readonly disabledPathList: string[];
+  private disabledPaths?: Promise<ReadonlySet<string>>;
   private readonly pluginNameBySkillRoot = new Map<string, Promise<string | undefined>>();
 
   constructor(private readonly options: NodeSkillAdapterOptions = {}) {
-    this.disabledPaths = new Set(
-      Array.from(options.disabledPaths ?? []).flatMap((path) => {
-        const resolvedPath = resolve(path);
-        const canonicalPath = safeRealpathSync(resolvedPath);
-        return canonicalPath && canonicalPath !== resolvedPath
-          ? [resolvedPath, canonicalPath]
-          : [resolvedPath];
-      }),
-    );
+    this.disabledPathList = Array.from(options.disabledPaths ?? []);
   }
 
   async discoverSkills(
@@ -107,26 +100,9 @@ export class NodeSkillAdapter implements SkillPort {
     );
     const metadata = outcome.skills.find((skill) => matchesSkillRequest(skill, request.name));
     if (!metadata) {
-      throw new Error(`Skill not found: ${request.name}`);
+      throw new SkillNotFoundError(request.name);
     }
-
-    const maxBytes = request.maxBytes ?? DEFAULT_MAX_SKILL_BYTES;
-    const info = await stat(metadata.path);
-    const truncated = info.size > maxBytes;
-    const buffer = truncated
-      ? await readFirstBytes(metadata.path, maxBytes)
-      : await readFile(metadata.path);
-    const rawContent = buffer.toString("utf8");
-    const content = stripFrontmatter(rawContent).trim();
-
-    return {
-      metadata,
-      content,
-      baseDirectory: metadata.directory,
-      bytesRead: buffer.byteLength,
-      sizeBytes: info.size,
-      truncated,
-    };
+    return await readSkillContent(metadata, request.maxBytes);
   }
 
   private async skillFilesUnderRoot(
@@ -239,14 +215,31 @@ export class NodeSkillAdapter implements SkillPort {
   }
 
   private async isDisabledSkillPath(path: string): Promise<boolean> {
+    const disabledPaths = await this.resolveDisabledPaths();
     const resolvedPath = resolve(path);
-    if (this.disabledPaths.has(resolvedPath)) {
+    if (disabledPaths.has(resolvedPath)) {
       return true;
     }
     const canonicalPath = await realpath(resolvedPath).catch(() => resolvedPath);
     // UI 可能把 symlink 目标真实路径写入 config，而 agent 从 ~/.quin/skills 的链接路径扫描。
     // 同时比对扫描路径和真实路径，避免同一个 SKILL.md 因路径形态不同绕过禁用开关。
-    return this.disabledPaths.has(canonicalPath);
+    return disabledPaths.has(canonicalPath);
+  }
+
+  /** 禁用路径连同真实路径登记一次；第一次判定时异步解析，结果与构造时解析一致。 */
+  private resolveDisabledPaths(): Promise<ReadonlySet<string>> {
+    // 修复原因：构造函数曾用 realpathSync 解析禁用路径，CLI 主线程在创建 adapter 时被同步 IO 阻塞。
+    // 改为第一次判定时异步解析：调用方本来就在 async 路径上，结果不变。
+    this.disabledPaths ??= Promise.all(
+      this.disabledPathList.map(async (path) => {
+        const resolvedPath = resolve(path);
+        const canonicalPath = await realpath(resolvedPath).catch(() => undefined);
+        return canonicalPath && canonicalPath !== resolvedPath
+          ? [resolvedPath, canonicalPath]
+          : [resolvedPath];
+      }),
+    ).then((paths) => new Set(paths.flat()));
+    return this.disabledPaths;
   }
 
   private async resolvePluginSkillAlias(
@@ -418,7 +411,7 @@ function parseScalar(value: string | undefined): string | undefined {
   return trimmed;
 }
 
-function matchesSkillRequest(skill: SkillMetadata, requestName: string): boolean {
+export function matchesSkillRequest(skill: SkillMetadata, requestName: string): boolean {
   return skill.name === requestName || skill.qualifiedName === requestName;
 }
 
@@ -449,13 +442,6 @@ async function readPluginNameFromManifest(manifestPath: string): Promise<string 
   }
 }
 
-function safeRealpathSync(path: string): string | undefined {
-  try {
-    return realpathSync(path);
-  } catch {
-    return undefined;
-  }
-}
 
 async function readFirstBytes(path: string, maxBytes: number): Promise<Buffer> {
   const handle = await open(path, "r");
@@ -468,7 +454,7 @@ async function readFirstBytes(path: string, maxBytes: number): Promise<Buffer> {
   }
 }
 
-function isNotFoundError(error: unknown): boolean {
+export function isNotFoundError(error: unknown): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
@@ -477,8 +463,43 @@ function isNotFoundError(error: unknown): boolean {
   );
 }
 
-function throwIfAborted(options: SkillOperationOptions | undefined): void {
+export function throwIfAborted(options: SkillOperationOptions | undefined): void {
   if (options?.signal?.aborted) {
     throw new Error("Skill operation cancelled");
   }
 }
+
+/**
+ * 读一个**已列出**的 skill 的正文（含截断与 frontmatter 剥离）。
+ *
+ * 实时目录复用它：快照命中之后只读这一份文件，不重扫整个目录。文件在去抖窗口内被删掉时
+ * 抛 `SkillNotFoundError`，由调用方 flush 一次再判定，而不是把 ENOENT 漏给模型。
+ */
+export async function readSkillContent(
+  metadata: SkillMetadata,
+  maxBytes?: number,
+): Promise<SkillContent> {
+  const limit = maxBytes ?? DEFAULT_MAX_SKILL_BYTES;
+  const info = await stat(metadata.path).catch((error: unknown) => {
+    if ((error as { code?: unknown } | null)?.code === "ENOENT")
+      throw new SkillNotFoundError(metadata.name);
+    throw error;
+  });
+  const truncated = info.size > limit;
+  const buffer = truncated
+    ? await readFirstBytes(metadata.path, limit)
+    : await readFile(metadata.path);
+  const rawContent = buffer.toString("utf8");
+  const content = stripFrontmatter(rawContent).trim();
+  return {
+    metadata,
+    content,
+    baseDirectory: metadata.directory,
+    bytesRead: buffer.byteLength,
+    sizeBytes: info.size,
+    truncated,
+  };
+}
+
+// 实时目录（进程级共享条目 + 会话 view）。放在文件末尾：本文件先完成自身定义，再导出依赖它的模块。
+export * from "./catalog.js";

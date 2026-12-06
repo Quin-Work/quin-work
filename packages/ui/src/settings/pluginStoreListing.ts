@@ -173,6 +173,32 @@ export interface StoreCategoryGroup {
   items: StorePluginItem[];
 }
 
+/** 商店来源分段：官方公开 / 社区公开 / 用户自己添加的市场源。 */
+export type PluginStoreSegment = "public" | "community" | "personal";
+
+/**
+ * 条目所属来源分段：非公开市场（用户自己添加的源）一律算「个人」；
+ * 公开市场里再按目录的 `publisherType` 区分官方与社区插件，缺字段按官方处理。
+ */
+export function resolvePluginStoreSegment(item: StorePluginItem): PluginStoreSegment {
+  if (!isPublicStoreMarketplaceId(item.marketplace)) return "personal";
+  return item.listing?.publisherType === "community" ? "community" : "public";
+}
+
+/**
+ * 有可打开界面（插件自带 MCP App surface）的条目。
+ *
+ * Quin 的目录条目没有上游 `componentTypes === "ui"` 这种同步标记，界面能力只能由
+ * 工作区实测的面板入口（`plugins/listUiSurfaces`）与推荐配置给出的 pluginId 判定；
+ * 集合缺失时按「没有界面」处理，避免凭空出现「打开」按钮。
+ */
+export function isUiPluginItem(
+  item: Pick<StorePluginItem, "id">,
+  uiPluginIds: ReadonlySet<string> | undefined,
+): boolean {
+  return uiPluginIds?.has(item.id) ?? false;
+}
+
 /** 个人分段的市场分组：marketplace 是排序键，title 是展示名。 */
 export interface PersonalMarketplaceGroup {
   marketplace: string;
@@ -417,4 +443,25 @@ export function sortInstalledStripItems(
     if (leftAt !== rightAt) return rightAt.localeCompare(leftAt);
     return compareByName();
   });
+}
+
+/**
+ * 内置但不在商店列表露出的条目（按插件名，只在官方市场内生效）：
+ * quin-site 的部署面板只在配置了自建部署服务（`QUIN_SITE_BASE_URL`）后才有内容，
+ * 面板与 `ui.surfaces` 声明都保留（能力可用），但默认关闭且不占商店入口。
+ * 判据用名称而不是 listing 缺失：listing 仍要保留，否则已安装详情页的显示名与图标会断掉。
+ */
+const HIDDEN_BUILTIN_STORE_PLUGIN_NAMES: ReadonlySet<string> = new Set(["site"]);
+
+/**
+ * 需要官方付费套餐的条目（市场里带「编程套餐」徽章的插件）不是可用的插件能力：
+ * 它们依赖官方 Coding Plan 订阅与官方服务，而 Quin 不接官方计费，装上也无法使用。
+ * 判定用 listing 的 `requiresPaidPlan`，与卡片徽章同一字段，避免两处各写一套规则。
+ */
+export function isHiddenStoreItem(item: StorePluginItem): boolean {
+  if (item.listing?.requiresPaidPlan === true) return true;
+  return (
+    item.marketplace === QUIN_OFFICIAL_PLUGIN_MARKETPLACE_ID &&
+    HIDDEN_BUILTIN_STORE_PLUGIN_NAMES.has(item.name)
+  );
 }

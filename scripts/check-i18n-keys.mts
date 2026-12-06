@@ -32,6 +32,11 @@ const CATALOGS: readonly CatalogPair[] = [
     locales: [
       { locale: "en-US", modulePath: "packages/ui/src/i18n/locales/en-US.ts" },
       { locale: "zh-CN", modulePath: "packages/ui/src/i18n/locales/zh-CN.ts" },
+      // 1.9.0/3.13：三语此前游离在门禁外，漂移（缺键、占位符丢失、官方品牌残留）无人发现；
+      // 复用上游译文后一并纳入同样的四类校验。
+      { locale: "ja-JP", modulePath: "packages/ui/src/i18n/locales/ja-JP.ts" },
+      { locale: "ko-KR", modulePath: "packages/ui/src/i18n/locales/ko-KR.ts" },
+      { locale: "ru-RU", modulePath: "packages/ui/src/i18n/locales/ru-RU.ts" },
     ],
   },
   {
@@ -87,6 +92,40 @@ const DECLARED_EMPTY: Readonly<
         "句子前缀：中英文都无需前缀，状态由 suffix 承载",
       "manualClaimPlan.claim.success.pending.description.prefix":
         "句子前缀：中英文都无需前缀，时间由 beforeTime 承载",
+      "remote.action.none": "无主操作时展示为空，键由 remote.action.${action} 动态构造",
+    },
+    // 1.9.0/3.13：三语在以下几处按语言差异留空（与 en-US 同一理由），不是漏译。
+    "ja-JP": {
+      "chat.empty.description.afterWorkspace": "句子尾段：整句由 beforeWorkspace 承载，尾段为空",
+      "settings.modelProvider.codingPlan.purchase.fromPriceSuffix":
+        "价格后缀：语序由前缀表达，后缀为空",
+      "manualClaimPlan.claim.success.description.prefix":
+        "句子前缀：无需前缀，状态由 suffix 承载",
+      "manualClaimPlan.claim.success.pending.description.prefix":
+        "句子前缀：无需前缀，时间由 beforeTime 承载",
+      "feedback.submit.bug.supplementalDescription": "与 en-US 同口径：两语皆空且无静态引用",
+      "remote.action.none": "无主操作时展示为空，键由 remote.action.${action} 动态构造",
+    },
+    "ko-KR": {
+      "chat.empty.description.afterWorkspace": "句子尾段：整句由 beforeWorkspace 承载，尾段为空",
+      "settings.modelProvider.codingPlan.purchase.fromPriceSuffix":
+        "价格后缀：语序由前缀表达，后缀为空",
+      "manualClaimPlan.claim.success.description.prefix":
+        "句子前缀：无需前缀，状态由 suffix 承载",
+      "manualClaimPlan.claim.success.pending.description.prefix":
+        "句子前缀：无需前缀，时间由 beforeTime 承载",
+      "feedback.submit.bug.supplementalDescription": "与 en-US 同口径：两语皆空且无静态引用",
+      "remote.action.none": "无主操作时展示为空，键由 remote.action.${action} 动态构造",
+    },
+    "ru-RU": {
+      "chat.empty.description.afterWorkspace": "句子尾段：整句由 beforeWorkspace 承载，尾段为空",
+      "settings.modelProvider.codingPlan.purchase.fromPriceSuffix":
+        "价格后缀：语序由前缀表达，后缀为空",
+      "manualClaimPlan.claim.success.description.prefix":
+        "句子前缀：无需前缀，状态由 suffix 承载",
+      "manualClaimPlan.claim.success.pending.description.prefix":
+        "句子前缀：无需前缀，时间由 beforeTime 承载",
+      "feedback.submit.bug.supplementalDescription": "与 en-US 同口径：两语皆空且无静态引用",
       "remote.action.none": "无主操作时展示为空，键由 remote.action.${action} 动态构造",
     },
   },

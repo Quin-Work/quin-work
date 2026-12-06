@@ -12,6 +12,7 @@ import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "./official-plugin-definitio
 import { getPluginStorageRoot } from "./paths.js";
 import type { QuinAppOptions } from "./types.js";
 import { filterVisualizeSkillRoots } from "./visualize-skill-gate.js";
+import { resolveWorkspacePluginDiscovery } from "../workspace-plugin-trust/index.js";
 
 /**
  * 应用启动路径的插件解析。
@@ -35,6 +36,7 @@ export async function resolveStartupPlugins(input: {
     | "pluginStorageRoot"
     | "includeVisualize"
     | "pluginStartupPreparation"
+    | "runtimeConfig"
   >;
   startupTimer: StartupTimer;
   workingDirectory: string;
@@ -63,6 +65,16 @@ export async function resolveStartupPlugins(input: {
           officialPluginsEnabledByDefault: DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS,
           storageRoot: pluginStorageRoot,
           workingDirectory: input.workingDirectory,
+          // 项目目录插件按会话启动时的信任记录准入；会话运行中新增的信任不热加载。
+          workspacePlugins: await resolveWorkspacePluginDiscovery({
+            configResult: input.configResult,
+            env: input.env,
+            logger: input.logger,
+            workingDirectory: input.workingDirectory,
+            ...(input.options.runtimeConfig?.memory?.workspaceIdentity === undefined
+              ? {}
+              : { workspaceIdentity: input.options.runtimeConfig.memory.workspaceIdentity }),
+          }),
         },
         // 超时降级由 preparation owner 在 onTimeout 里 abort 进行中的发现。
         { signal: preparation.signal },

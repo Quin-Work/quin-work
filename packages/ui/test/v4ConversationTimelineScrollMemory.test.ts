@@ -970,7 +970,7 @@ describe("ConversationTimeline renderer-local scroll memory", () => {
     expect(findByTestId(container, "v4-composer-overlay")).toBeNull();
     const buttonClass = button.getAttribute("class") ?? "";
     expect(buttonClass).toContain("absolute bottom-full left-1/2");
-    expect(buttonClass).toContain("mb-2");
+    expect(buttonClass).toContain("mb-4");
     expect(buttonClass).toContain("-translate-x-1/2");
     expect(buttonClass).toContain("pointer-events-auto");
     // dock 仍在（圆钮锚在它上面），只有浮层带走了。

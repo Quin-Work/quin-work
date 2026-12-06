@@ -13,7 +13,10 @@ import { filePartToContentBlock } from "../src/agent/file-part-hydration.js";
 import {
   MessageHistoryImpl,
   countContextPrefixMessages,
+  createRuntimeUserEntry,
+  needsRuntimeEntryTime,
   realUserRuntimeMetadata,
+  systemReminderAttachmentEntry,
 } from "../src/agent/message-history.js";
 import { hydrateMessageHistoryFromSession } from "../src/agent/session-history-hydrator.js";
 import { buildRuntimeUserEntriesFromTurn } from "../src/runtime/helpers/conversation.js";
@@ -645,6 +648,78 @@ describe("session history hydrator", () => {
       isError: false,
       toolCallId: "tool_legacy_invalid_layout",
       toolName: "Read",
+    });
+  });
+
+  // 工具正常返回、但模型收到的 tool_result 带 is_error 时，结算时把判定写进 part metadata；
+  // 冷恢复按它还原 is_error，不从输出文字反推，也不用旧的固定 false。
+  it("restores is_error from a completed part marked as a provider error", async () => {
+    const sessionID = createSessionId("hydrate-provider-is-error");
+    const userID = createMessageId("user-provider-is-error");
+    const assistantID = createMessageId("assistant-provider-is-error");
+    const history = new MessageHistoryImpl();
+    history.init("system prompt");
+    const toolPart = (suffix: string, output: string, metadata: Record<string, unknown>) => ({
+      id: createPartId(`tool-provider-is-error-${suffix}`),
+      callID: `tool_provider_is_error_${suffix}`,
+      messageID: assistantID,
+      sessionID,
+      state: {
+        input: {},
+        output,
+        status: "completed" as const,
+        title: "Bash",
+        metadata,
+        time: { start: 3, end: 4 },
+      },
+      tool: "Bash",
+      type: "tool" as const,
+    });
+
+    await hydrateMessageHistoryFromSession({
+      history,
+      messages: [
+        userMessage(sessionID, userID, "run failing tools", 1),
+        {
+          info: {
+            id: assistantID,
+            sessionID,
+            role: "assistant",
+            time: { created: 2 },
+            parentID: userID,
+            modelID,
+            providerID,
+            mode: "build",
+            agent: "quin-agent",
+            path: { cwd: "/tmp/project", root: "/tmp/project" },
+            cost: 0,
+            tokens: emptyTokens(),
+          },
+          parts: [
+            toolPart("failed", "exit status 3", {
+              schemaVersion: 1,
+              providerIsError: true,
+            }),
+            // 旧 part 没有这个标记：按成功结果回放，不按输出文字推断。
+            toolPart("legacy", "exit status 3", { schemaVersion: 1 }),
+          ],
+        },
+      ],
+    });
+
+    expect(providerMessages(history)).toContainEqual({
+      role: "tool",
+      content: "exit status 3",
+      isError: true,
+      toolCallId: "tool_provider_is_error_failed",
+      toolName: "Bash",
+    });
+    expect(providerMessages(history)).toContainEqual({
+      role: "tool",
+      content: "exit status 3",
+      isError: false,
+      toolCallId: "tool_provider_is_error_legacy",
+      toolName: "Bash",
     });
   });
 
@@ -1311,8 +1386,14 @@ describe("session history hydrator", () => {
       '<plugin_reference>\nPlugins:\n- id: "demo@mkt-a"\n  skills: ["demo:search"]\n  mcp_servers: []\n</plugin_reference>';
     const liveHistory = new MessageHistoryImpl();
     liveHistory.init("system prompt");
-    liveHistory.addUser("use the referenced plugin", realUserRuntimeMetadata());
-    liveHistory.addAttachment("plugin_reference", reminder);
+    // live 条目加入历史的时间与持久化行的时间相同；attachment 不参与静默提醒计时，两侧都不带。
+    liveHistory.addEntries([
+      {
+        ...createRuntimeUserEntry("use the referenced plugin", realUserRuntimeMetadata()),
+        time: 1,
+      },
+      systemReminderAttachmentEntry("plugin_reference", reminder),
+    ]);
 
     await hydrateMessageHistoryFromSession({
       history,
@@ -1704,7 +1785,12 @@ describe("session history hydrator", () => {
     } satisfies ResolvedTurnAttachment;
     const liveHistory = new MessageHistoryImpl();
     liveHistory.init("system prompt");
-    liveHistory.addEntries(buildRuntimeUserEntriesFromTurn("", [resolvedAttachment]));
+    // live 条目加入历史的时间与持久化行的时间相同（只有参与静默提醒计时的条目带时间）。
+    liveHistory.addEntries(
+      buildRuntimeUserEntriesFromTurn("", [resolvedAttachment]).map((entry) =>
+        needsRuntimeEntryTime(entry) ? { ...entry, time: 1 } : entry,
+      ),
+    );
 
     const hydratedHistory = new MessageHistoryImpl();
     hydratedHistory.init("system prompt");
@@ -1934,7 +2020,12 @@ describe("session history hydrator", () => {
     } satisfies ResolvedTurnAttachment;
     const liveHistory = new MessageHistoryImpl();
     liveHistory.init("system prompt");
-    liveHistory.addEntries(buildRuntimeUserEntriesFromTurn("", [resolvedAttachment]));
+    // live 条目加入历史的时间与持久化行的时间相同（只有参与静默提醒计时的条目带时间）。
+    liveHistory.addEntries(
+      buildRuntimeUserEntriesFromTurn("", [resolvedAttachment]).map((entry) =>
+        needsRuntimeEntryTime(entry) ? { ...entry, time: 1 } : entry,
+      ),
+    );
 
     const hydratedHistory = new MessageHistoryImpl();
     hydratedHistory.init("system prompt");

@@ -52,6 +52,8 @@ export {
   usePluginUiSurfaces,
   resolvePluginUiSurfaceTitle,
 } from "./adapters/usePluginUiSurfaces.js";
+// 插件市场「应用插件」专区按推荐配置排序，与新建任务页的面板推荐共用同一份快照。
+export { useUiPluginRecommendations } from "./adapters/useUiPluginRecommendations.js";
 export {
   openPluginUiSidePane,
   type OpenScopedPluginUiSideTabRequest,

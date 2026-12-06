@@ -26,6 +26,8 @@ import { buildDesktopContextSection } from "./sections/desktop.js";
 import {
   buildContextManagementSection,
   buildDynamicBehaviorSection,
+  buildFinishingWorkSection,
+  buildMemoryNotesSection,
   buildOutputStyleSection,
   buildSessionGuidanceSection,
   buildTotalTokensSection,
@@ -199,7 +201,16 @@ export class ContextBuilder {
 
       // Context Management
       sections.push(buildContextManagementSection());
-      sections.push(buildTotalTokensSection());
+      // 工作流子代理有自己的收尾契约，不收主会话的这两段（docs/design/v2/loop/system-prompt-contract.md）。
+      if (!isWorkflowActor) {
+        sections.push(buildFinishingWorkSection(), buildMemoryNotesSection());
+      }
+      const totalTokensSection = buildTotalTokensSection(
+        this.config.totalTokensReminder === true,
+      );
+      if (totalTokensSection) {
+        sections.push(totalTokensSection);
+      }
 
       const gitSystemContextSection = buildGitSystemContextSection(this.config.envInfo);
       if (gitSystemContextSection) {
@@ -207,19 +218,10 @@ export class ContextBuilder {
       }
     }
 
-    // 4. Skills appear as a meta user system-reminder, matching provider block layout.
-    // guidanceToolNames 是 runtime 当下的
-    // 工具表；一个 Skill 工具未注册的工作流子代理被告知「以下技能可经 Skill 工具使用」，
-    // 只会让它相信自己有一个没有的工具。表缺席（测试 / 旧调用方）时保持既有行为。
-    if (this.config.skills && this.skillToolAvailable()) {
-      const skillsSection = buildSkillsSection({
-        outcome: this.config.skills,
-        metadataBudget: this.config.skillMetadataBudget,
-      });
-      if (skillsSection) {
-        sections.push(skillsSection);
-      }
-    }
+    // 4. Skill 列表不在这里渲染：由 runtime 的 skills_listing 收集器按实时目录追加增量
+    //（core/src/skills/CONTRACT.md）。这里曾按会话开始时的目录渲染一份完整列表，
+    // 改为增量后没有读取方，删除；system prompt 仍保留「用 Skill 工具调用」的指导语。
+    // 修复前列表只发一次、冷恢复按当前目录原位改写，打开的会话看不到新 skill。
 
     // 5. Meta user context: workspace instructions/project memory first, date second.
     const requestUserContextSection = buildRequestUserContextSection({

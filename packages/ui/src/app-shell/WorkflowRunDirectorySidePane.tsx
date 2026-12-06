@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useState } from "react";
-import { ChevronRightIcon } from "lucide-react";
+import type { WorkflowRunState } from "@quin/shared/quin-protocol-v4";
 import { cn } from "@/components/lib/utils.js";
 import {
-  RUN_STATUS_DOT,
   RUN_STATUS_TEXT,
   readWorkflowRunStopReason,
   workflowRunStopReasonMessageId,
 } from "@/components/workflow-graph/run-status-presentation.js";
+import { WorkflowAgentFace } from "@/components/workflow-timeline/WorkflowAgentFace.js";
+import { stationLampClass } from "@/components/workflow-timeline/WorkflowTimelineLedge.js";
 import { useWorkflowRunJournalSummaries } from "@/hooks/useWorkflowRunJournalSummaries.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import type {
@@ -58,9 +59,11 @@ function buildWorkflowRunDirectoryOpenRequest(
 const DirectoryRow = memo(function DirectoryRow({
   onOpen,
   row,
+  actors,
 }: {
   onOpen: (row: WorkflowRunDirectoryRow) => void;
   row: WorkflowRunDirectoryRow;
+  actors?: WorkflowRunState["actors"];
 }) {
   const { intl } = useQuinIntl();
   // 未命名的 run 用与工具卡/任务列表同一个兜底名，绝不把 runId 端到台面上。
@@ -79,39 +82,77 @@ const DirectoryRow = memo(function DirectoryRow({
       onClick={() => onOpen(row)}
       className="flex w-full min-w-0 items-start gap-3 rounded-lg px-3 py-2.5 text-start text-ui-base transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
     >
-      {/* 状态永远有词（下一行），圆点只是冗余通道。 */}
-      <span
-        aria-hidden="true"
-        className={cn("mt-2 size-1.5 shrink-0 rounded-full", RUN_STATUS_DOT[row.status])}
-      />
+      {/* 台灯与时间线同一枚灯：目录行上的状态与详情页的轨道不会各说一套。 */}
+      <span className="flex h-[1lh] w-5 shrink-0 items-center justify-center">
+        <span
+          aria-hidden
+          className={stationLampClass(
+            row.status === "completed"
+              ? "done"
+              : row.status === "errored"
+                ? "failed"
+                : row.status === "stopped"
+                  ? "pending"
+                  : row.status,
+          )}
+        />
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-foreground">{name}</span>
-        <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-ui-sm">
-          <span className={cn("shrink-0", RUN_STATUS_TEXT[row.status])}>{statusLabel}</span>
-          {/*
-            「为什么值得回去看」的那半句：stopped 行显示停止原因，errored 行显示 failureCode。
-            老服务端若未提供 stopped 的原因，则回退到 failureCode。
-          */}
-          {stopReason ? (
-            <span className="min-w-0 truncate text-foreground-subtle">
-              · {intl.formatMessage({ id: workflowRunStopReasonMessageId(stopReason) })}
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-medium text-foreground">{name}</span>
+          {/* 完成态由台灯与头像的完成标记表达，状态词只在未完成时补充文字通道。 */}
+          {row.status !== "completed" ? (
+            <span className={cn("shrink-0 text-ui-sm", RUN_STATUS_TEXT[row.status])}>
+              {statusLabel}
             </span>
-          ) : (row.status === "errored" || row.status === "stopped") && row.failureCode ? (
-            <span className="min-w-0 truncate text-foreground-subtle">· {row.failureCode}</span>
           ) : null}
         </span>
+        {(row.status === "running" || row.status === "completed") && actors?.length ? (
+          <span className="mt-1 flex flex-wrap items-center gap-2">
+            {actors.map((actor) => (
+              <span key={`${actor.siteId}:${actor.ordinal}`} title={actor.name || actor.siteId}>
+                <WorkflowAgentFace
+                  avatarIndex={undefined}
+                  name={actor.name || actor.siteId}
+                  status={
+                    actor.status === "completed"
+                      ? "done"
+                      : actor.status === "running"
+                        ? "running"
+                        : undefined
+                  }
+                  showCompletionMark={actor.status === "completed"}
+                  className="size-4 min-h-4! min-w-4!"
+                />
+              </span>
+            ))}
+          </span>
+        ) : null}
+        {/*
+          「为什么值得回去看」的那半句：stopped 行显示停止原因，errored 行显示 failureCode。
+          老服务端若未提供 stopped 的原因，则回退到 failureCode。
+        */}
+        {stopReason ? (
+          <span className="mt-0.5 block truncate text-ui-sm text-foreground-subtle">
+            {intl.formatMessage({ id: workflowRunStopReasonMessageId(stopReason) })}
+          </span>
+        ) : (row.status === "errored" || row.status === "stopped") && row.failureCode ? (
+          <span className="mt-0.5 block truncate text-ui-sm text-foreground-subtle">
+            {row.failureCode}
+          </span>
+        ) : null}
       </span>
       {row.updatedAt === undefined ? null : (
         <span className="shrink-0 text-ui-sm text-foreground-subtlest">
           {formatTaskRelativeTime(row.updatedAt, intl)}
         </span>
       )}
-      <ChevronRightIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-foreground-subtlest" />
     </button>
   );
 });
 
 function DirectorySection({
+  runs,
   countTestId,
   emptyLabel,
   emptyTestId,
@@ -120,6 +161,7 @@ function DirectorySection({
   section,
   title,
 }: {
+  runs?: readonly WorkflowRunState[];
   countTestId: string;
   emptyLabel: string;
   emptyTestId: string;
@@ -137,7 +179,14 @@ function DirectorySection({
         {title} · <span data-testid={countTestId}>{rows.length}</span>
       </h3>
       {rows.length > 0 ? (
-        rows.map((row) => <DirectoryRow key={row.runId} row={row} onOpen={onOpen} />)
+        rows.map((row) => (
+          <DirectoryRow
+            key={row.runId}
+            row={row}
+            actors={runs?.find((run) => run.runId === row.runId)?.actors}
+            onOpen={onOpen}
+          />
+        ))
       ) : (
         <p data-testid={emptyTestId} className="px-3 py-3 text-ui-base text-foreground-subtlest">
           {emptyLabel}
@@ -210,6 +259,7 @@ const WorkflowRunDirectoryContents = memo(function WorkflowRunDirectoryContents(
         ) : (
           <>
             <DirectorySection
+              runs={projection.snapshot?.workflowRuns?.runs}
               section="running"
               title={intl.formatMessage({ id: "workflowDirectory.running" })}
               rows={directory.running}
@@ -219,6 +269,7 @@ const WorkflowRunDirectoryContents = memo(function WorkflowRunDirectoryContents(
               onOpen={handleOpen}
             />
             <DirectorySection
+              runs={projection.snapshot?.workflowRuns?.runs}
               section="ended"
               title={intl.formatMessage({ id: "workflowDirectory.ended" })}
               rows={directory.ended}

@@ -1,22 +1,17 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import type { QuinSessionEndedSubagent } from "@quin/shared";
 import type { RunningSubagentSummary } from "@quin/shared/quin-protocol-v4";
-import {
-  BanIcon,
-  CheckCircle2Icon,
-  CircleAlertIcon,
-  CircleDashedIcon,
-  LoaderCircleIcon,
-  PauseCircleIcon,
-} from "lucide-react";
 import { Button } from "@/components/ui/button.js";
+import { WorkflowAgentFace } from "@/components/workflow-timeline/WorkflowAgentFace.js";
 import { useSessionSubagents } from "@/hooks/useSessionSubagents.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { SUBAGENT_WORKFLOW_COLOR } from "@/lib/subagentColors.js";
 import type {
   OpenScopedSubagentSideTabRequest,
   SubagentDirectorySidePaneTab,
 } from "@/lib/workspaceSidePane.js";
 import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
+import { useToolPresentationCapabilities } from "@/ToolCallBlocks/presentationCapabilities.js";
 import type { PaneWorkspaceScope } from "@/v4/paneLayoutStore.js";
 import type { SessionLease } from "@/v4/sessionDataLayer.js";
 import {
@@ -45,25 +40,6 @@ export function buildSubagentDirectoryOpenRequest(
   };
 }
 
-function StatusIcon({ status }: { status: DirectoryItem["status"] }) {
-  const className = "size-4 shrink-0";
-  switch (status) {
-    case "running":
-      return <LoaderCircleIcon aria-hidden className={`${className} animate-spin`} />;
-    case "waiting":
-    case "blocked":
-      return <PauseCircleIcon aria-hidden className={className} />;
-    case "success":
-      return <CheckCircle2Icon aria-hidden className={className} />;
-    case "failed":
-      return <CircleAlertIcon aria-hidden className={className} />;
-    case "cancelled":
-      return <BanIcon aria-hidden className={className} />;
-    case "lost":
-      return <CircleDashedIcon aria-hidden className={className} />;
-  }
-}
-
 const DirectoryRow = memo(function DirectoryRow({
   item,
   onOpen,
@@ -73,21 +49,43 @@ const DirectoryRow = memo(function DirectoryRow({
 }) {
   const { intl } = useQuinIntl();
   const timestamp = "endedAt" in item ? item.endedAt : item.startedAt;
+  const presentation = useToolPresentationCapabilities();
+  const configuredColor = presentation.agentColor?.(item.subagentType);
+  const faceStatus =
+    item.status === "success"
+      ? "done"
+      : item.status === "running"
+        ? "running"
+        : item.status === "failed"
+          ? "failed"
+          : undefined;
   return (
     <button
       type="button"
       className="flex w-full min-w-0 items-start gap-3 rounded-lg px-3 py-2.5 text-start text-ui-base transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
       onClick={() => onOpen(item)}
     >
-      <span className="mt-0.5 text-foreground-subtle">
-        <StatusIcon status={item.status} />
+      {/* 按首行行高居中，避免固定顶部偏移导致头像随字号变化错位。 */}
+      <span className="flex h-[1lh] w-5 shrink-0 items-center justify-center">
+        <WorkflowAgentFace
+          avatarIndex={undefined}
+          name={item.subagentType}
+          status={faceStatus}
+          idle={item.status === "cancelled" || item.status === "lost"}
+          showCompletionMark={item.status === "success"}
+          color={configuredColor ? SUBAGENT_WORKFLOW_COLOR[configuredColor] : undefined}
+          className="size-5"
+        />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium text-foreground">{item.title}</span>
-          <span className="shrink-0 text-ui-sm text-foreground-subtlest">
-            {intl.formatMessage({ id: `subagentDirectory.status.${item.status}` })}
-          </span>
+          {/* 成功态由头像的完成标记表达，状态词只在未完成时补充文字通道。 */}
+          {item.status !== "success" ? (
+            <span className="shrink-0 text-ui-sm text-foreground-subtlest">
+              {intl.formatMessage({ id: `subagentDirectory.status.${item.status}` })}
+            </span>
+          ) : null}
         </span>
         {item.summary ? (
           <span className="mt-0.5 block truncate text-ui-sm text-foreground-subtle">

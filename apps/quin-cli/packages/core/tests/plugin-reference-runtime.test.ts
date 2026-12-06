@@ -13,6 +13,7 @@ import {
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import { createTestModelFactory } from "./test-runtime-model.js";
+import { toolSnapshotFromConnection } from "./mcp-port-test-double.js";
 
 const DEMO_CATALOG: PluginReferenceCatalog = {
   plugins: [
@@ -60,18 +61,21 @@ function createSkillPort(): SkillPort {
 }
 
 function createMcpPort(statuses: Record<string, McpServerStatus>): McpPort {
+  const startup = {
+    statuses,
+    tools: [
+      {
+        serverName: "plugin:demo:main",
+        toolName: "lookup",
+        inputSchema: { type: "object", properties: {} },
+        annotations: { readOnlyHint: true },
+      },
+    ],
+  };
   return {
-    connectConfiguredServers: async () => ({
-      statuses,
-      tools: [
-        {
-          serverName: "plugin:demo:main",
-          toolName: "lookup",
-          inputSchema: { type: "object", properties: {} },
-          annotations: { readOnlyHint: true },
-        },
-      ],
-    }),
+    connectConfiguredServers: async () => startup,
+    // 会话读的是同步快照；与启动快照同源，断了之后由 status() 反映。
+    getToolSnapshot: () => toolSnapshotFromConnection(startup),
     connectServer: async () => ({
       status: "connected",
       transport: "stdio",

@@ -2303,6 +2303,8 @@ describe("createQuinAgentService", () => {
         nativeSearchEnhancementsEnabled: boolean;
         subagentRuntimeConfigEnabled: boolean;
         memoryEnabled: boolean;
+        totalTokensReminderEnabled: boolean;
+        agentAlwaysBackgroundEnabled: boolean;
         modelContextBudgetStrategy: "legacy" | "preflight-v1";
       };
       expectedErrorCode?: number;
@@ -2322,6 +2324,8 @@ describe("createQuinAgentService", () => {
           subagentRuntimeConfigEnabled: false,
           memoryEnabled: false,
           toolSearchMode: "local",
+          totalTokensReminderEnabled: false,
+          agentAlwaysBackgroundEnabled: true,
           modelContextBudgetStrategy: "preflight-v1" as const,
         },
         expectedResolverCalls: 1,
@@ -2334,6 +2338,8 @@ describe("createQuinAgentService", () => {
           subagentRuntimeConfigEnabled: false,
           memoryEnabled: false,
           toolSearchMode: "off",
+          totalTokensReminderEnabled: false,
+          agentAlwaysBackgroundEnabled: true,
           modelContextBudgetStrategy: "preflight-v1" as const,
         },
         expectedResolverCalls: 0,
@@ -2391,6 +2397,8 @@ describe("createQuinAgentService", () => {
                   subagentRuntimeConfigEnabled: boolean;
                   memoryEnabled: boolean;
                   toolSearchMode: "auto" | "local" | "off";
+                  totalTokensReminderEnabled: boolean;
+                  agentAlwaysBackgroundEnabled: boolean;
                   modelContextBudgetStrategy: "legacy" | "preflight-v1";
                 };
               },

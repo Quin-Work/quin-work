@@ -42,6 +42,7 @@ import {
   type TodoItem,
 } from "@quin/contracts";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
+import { toolSnapshotFromConnection } from "./mcp-port-test-double.js";
 import { countContinuePrompts } from "./runtime-output-token-continuation-test-helpers.js";
 import {
   buildCompactPrompt,
@@ -49,6 +50,8 @@ import {
   COMPACT_PROMPT_TOO_LONG_RETRY_MARKER,
   estimateMessageTokens,
   formatCompactSummary,
+  hasCompactSummaryBlock,
+  selectCompactSummaryText,
 } from "../src/compact/index.js";
 import {
   realUserRuntimeMetadata,
@@ -383,15 +386,17 @@ describe("runtime compact helpers", () => {
   });
 
   it("formats compact summaries and continuation messages with the fixed continuation shape", () => {
-    // Kimi 复刻（Task 3）：formatCompactSummary 仅剥 <summary> 标签保留内容并归一化空行，
-    // 不再剥 <analysis>、不再加 "Summary:\n" 前缀（9 段式输出结构退役）。
+    // Kimi 复刻（Task 3）：formatCompactSummary 剥 <summary> 标签保留内容并归一化空行，
+    // 不加 "Summary:\n" 前缀（9 段式输出结构退役）。
+    // v4.0.0 迁移：没有 <summary> 结构时丢掉 <analysis> 草稿段，避免推理过程混进交接摘要。
     expect(formatCompactSummary("<analysis>scratch</analysis><summary>abc</summary>")).toBe("abc");
     expect(
       formatCompactSummary(
         "<ANALYSIS>upper scratch</ANALYSIS><analysis>second scratch</analysis><SUMMARY>abc</SUMMARY>",
       ),
     ).toBe(
-      "<ANALYSIS>upper scratch</ANALYSIS><analysis>second scratch</analysis><SUMMARY>abc</SUMMARY>",
+      // 标签匹配区分大小写：大写标签不参与剥离，与旧行为一致。
+      "<ANALYSIS>upper scratch</ANALYSIS><SUMMARY>abc</SUMMARY>",
     );
     expect(
       formatCompactSummary(
@@ -411,6 +416,27 @@ describe("runtime compact helpers", () => {
     expect(continuation).toContain("verify that yourself");
     expect(continuation).toContain("abc");
     expect(continuation).toContain("## Context Recovery\nwindow 1: lines 1-40");
+  });
+
+  it("selects one summary text block and detects a missing summary block", () => {
+    // v4.0.0 迁移：多块时择一——最后一个含 <summary> 的块，都不含时用最后一块；
+    // 不拼接，避免 `Summary:\nAB` 这类把块尾内容粘进摘要的问题。
+    expect(
+      selectCompactSummaryText({
+        textBlocks: [{ text: "A" }, { text: "<summary>B</summary>" }, { text: "C" }],
+        text: "A<summary>B</summary>C",
+      }),
+    ).toBe("<summary>B</summary>");
+    expect(selectCompactSummaryText({ textBlocks: [{ text: "A" }, { text: "B" }], text: "AB" }))
+      .toBe("B");
+    // 没有分块信息时用整段文字（Kimi 纯文本摘要就是全文）。
+    expect(selectCompactSummaryText({ text: "plain handoff" })).toBe("plain handoff");
+
+    // 有 <summary> 结构即视为有摘要；Kimi 纯文本模板退化为多段/足量正文判定。
+    expect(hasCompactSummaryBlock("<analysis>x</analysis><summary>abc</summary>")).toBe(true);
+    expect(hasCompactSummaryBlock("<analysis>x</analysis>\n<summary>open")).toBe(true);
+    expect(hasCompactSummaryBlock("Let me read the file first.")).toBe(false);
+    expect(hasCompactSummaryBlock("第一段摘要\n\n第二段摘要")).toBe(true);
   });
 
   it("selects auto compact recent context on assistant-message boundaries", () => {
@@ -535,6 +561,34 @@ describe("runtime compact helpers", () => {
       `Note: ${largeFile} was read before the last conversation was summarized`,
     );
     expect(reminderText).not.toContain(`{"file_path":"${largeFile}"`);
+    // v4.0.0 迁移：过大文件的引用提示是单独来源，和补回的读文件正文分开。
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0]?.metadata).toMatchObject({ source: "compact_file_reference" });
+  });
+
+  it("补回读文件时拆成两条附件：调用说明与结果", () => {
+    const filePath = "/tmp/quin-compact-split/src/split.ts";
+    const readFileState: ReadFileStateMap = new Map();
+    readFileState.set(createReadFileStatePathKey(filePath), {
+      content: "export const split = 3;\n",
+      path: filePath,
+      readAt: new Date(5_000),
+    });
+
+    const reminders = buildPostCompactReadStateReminderEntries({ readFileState });
+
+    // v4.0.0 迁移：正文拆成「调用说明」「结果」两条，模型看到的补回与真正的 Read 结果形态一致。
+    expect(reminders).toHaveLength(2);
+    expect(reminders.map((entry) => entry.metadata)).toMatchObject([
+      { source: "resume_referenced_session_context" },
+      { source: "resume_referenced_session_context" },
+    ]);
+    expect(reminders[0]?.kind === "attachment" ? reminders[0].content : "").toBe(
+      `Called the Read tool with the following input: {"file_path":"${filePath}"}`,
+    );
+    expect(reminders[1]?.kind === "attachment" ? reminders[1].content : "").toBe(
+      "Result of calling the Read tool:\n1\texport const split = 3;\n2\t",
+    );
   });
 
   it("orders post-compact entries as summary, preserved recent context, then file reminders", () => {
@@ -639,7 +693,8 @@ describe("AgentRuntime manual compact", () => {
     await runtime.executeTurn("/compact");
 
     const compactProviderOptions = requests.find((request) => request.isCompact)?.providerOptions;
-    expect(requests.find((request) => request.isCompact)?.maxOutputTokens).toBe(20_000);
+    // v4.0.0 迁移：摘要上限不再固定 20K，而是等于 Auto Compact reserve（默认 200K 窗口 → 21K）。
+    expect(requests.find((request) => request.isCompact)?.maxOutputTokens).toBe(21_000);
     expect(compactProviderOptions).toBeUndefined();
     expect(requests.find((request) => !request.isCompact)?.providerOptions).toBeUndefined();
   });
@@ -2645,7 +2700,7 @@ describe("AgentRuntime manual compact", () => {
     expect(boundary?.lastSummarizedMessageId).toBe(lastAssistantBeforeResume);
   });
 
-  it("rejects compact summaries that try to call tools", async () => {
+  it("never executes tools a compact summary calls, and fails when no summary text follows", async () => {
     const sessionId = createSessionId("runtime-compact-tool-call");
     const eventStore = createTestSessionEventStore();
     const toolRegistry = createToolRegistry();
@@ -2702,16 +2757,10 @@ describe("AgentRuntime manual compact", () => {
 
     await runtime.executeTurn("first compact tool-call setup");
     await runtime.executeTurn("second compact tool-call setup");
+    // v4.0.0 迁移：工具调用不再直接判定失败，只记日志并忽略；回复里没有可用摘要时才失败。
     await expect(runtime.executeTurn("/compact")).rejects.toMatchObject({
       cause: expect.objectContaining({
-        context: expect.objectContaining({
-          decisionReason: {
-            reason: "compaction agent should only produce text summary",
-            type: "other",
-          },
-          toolNames: ["BadCompactTool"],
-        }),
-        message: "Tool use is not allowed during compaction",
+        message: "Failed to generate compact summary",
         type: CoreErrorType.ModelError,
       }),
       message: "Compact failed",
@@ -2730,7 +2779,8 @@ describe("AgentRuntime manual compact", () => {
     },
     {
       caseId: "OTB03",
-      expectedSummaryMaxOutputTokens: 20_000,
+      // v4.0.0 迁移：摘要上限 = Auto Compact reserve（默认 200K 窗口 → 21K，不再是固定 20K）。
+      expectedSummaryMaxOutputTokens: 21_000,
       modelMaxOutputTokens: 64_000,
     },
   ])(
@@ -3915,6 +3965,7 @@ describe("AgentRuntime manual compact", () => {
     const runtime = createTestAgentRuntime(
       sessionId,
       {
+        totalTokensReminder: { enabled: true },
         compact: {
           bufferTokens: 20,
           contextWindow: 160,
@@ -5976,20 +6027,28 @@ function createStartPlanBusyError(providerId: string): Error {
 }
 
 function createMockMcpPort(overrides: Partial<McpPort> = {}): McpPort {
+  // 会话只读同步的 getToolSnapshot()：把这次 connect 的结果投影进去，mock 才和 adapter 同语义。
+  let connected: McpConnectionSnapshot = emptyMcpSnapshot();
+  const connect = overrides.connectConfiguredServers;
   return {
-    callTool: async () => ({ content: [{ text: "pong", type: "text" }] }),
-    close: async () => {},
-    connectConfiguredServers: async () => emptyMcpSnapshot(),
-    connectServer: async () => ({
+    ...overrides,
+    connectConfiguredServers: async (servers, options) => {
+      connected = connect ? await connect(servers, options) : emptyMcpSnapshot();
+      return connected;
+    },
+    getToolSnapshot: () =>
+      overrides.getToolSnapshot?.() ?? toolSnapshotFromConnection(connected),
+    callTool: overrides.callTool ?? (async () => ({ content: [{ text: "pong", type: "text" }] })),
+    close: overrides.close ?? (async () => {}),
+    connectServer: overrides.connectServer ?? (async () => ({
       status: "connected",
       toolCount: 1,
       transport: "stdio",
       updatedAt: "now",
-    }),
-    disconnectServer: async () => undefined,
-    listTools: async () => [],
-    status: async () => ({}),
-    ...overrides,
+    })),
+    disconnectServer: overrides.disconnectServer ?? (async () => undefined),
+    listTools: overrides.listTools ?? (async () => []),
+    status: overrides.status ?? (async () => ({})),
   };
 }
 

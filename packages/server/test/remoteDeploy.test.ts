@@ -2325,7 +2325,7 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
     ]);
   });
 
-  it("开发态官方插件资产必须包含 Browser client、effective docs 与 document judge agent", () => {
+  it("开发态官方插件资产必须包含 Browser client、effective docs 与文档插件启动器", () => {
     // 回归原因：开发态远程上传曾漏掉 scripts，node_repl 能启动但首次 Browser bootstrap 必然导入失败。
     expect(REMOTE_AGENT_OFFICIAL_PLUGIN_INCLUDED_TOP_LEVEL_PATHS).toEqual(
       expect.arrayContaining(["agents", "dist", "docs", "scripts", "skills"]),
@@ -2334,13 +2334,13 @@ describe("deployServer legacy agent node-script bundle deployment", () => {
       expect.arrayContaining([
         ...BROWSER_USE_REQUIRED_RELATIVE_PATHS,
         "image-search-plugin/.mcp.json",
-        "documents-plugin/agents/visual-judge.md",
+        "documents-plugin/scripts/quin_libreoffice.py",
         "documents-plugin/skills/docx/SKILL.md",
-        "pdf-plugin/agents/visual-judge.md",
+        "pdf-plugin/scripts/quin_libreoffice.py",
         "pdf-plugin/skills/pdf/SKILL.md",
-        "presentations-plugin/agents/visual-judge.md",
+        "presentations-plugin/scripts/quin_libreoffice.py",
         "presentations-plugin/skills/pptx/SKILL.md",
-        "spreadsheets-plugin/agents/visual-judge.md",
+        "spreadsheets-plugin/scripts/quin_libreoffice.py",
         "spreadsheets-plugin/skills/xlsx/SKILL.md",
       ]),
     );

@@ -1,5 +1,4 @@
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { atomicWritePrivateTextFile, backupCorruptFile, withFileLock } from "@quin/shared/node";
 import {
   credentialKeySchema,
@@ -8,10 +7,13 @@ import {
   formatZodError,
 } from "@quin/shared";
 import type { ICredentialService } from "./credential.js";
-import { createCredentialCipherProvider } from "./providers/credentialCipherProvider.js";
-import type { CredentialCipher } from "@quin/shared/credential-security";
+import {
+  createSystemCredentialCipher,
+  migrateCredentialRecord,
+  type CredentialCipher,
+} from "@quin/shared/credential-security";
 import { createServiceLogger } from "../logger/serviceLogger.js";
-import { getAppConfigDir } from "../paths.js";
+import { getCredentialsFilePath } from "../paths.js";
 
 /**
  * 凭据存储路径
@@ -23,12 +25,8 @@ import { getAppConfigDir } from "../paths.js";
  */
 const logger = createServiceLogger("credentialService");
 
-function getCredentialsDir() {
-  return getAppConfigDir();
-}
-
 function getCredentialsFile() {
-  return join(getCredentialsDir(), "credentials.json");
+  return getCredentialsFilePath();
 }
 
 function getErrorCode(error: unknown): string | undefined {
@@ -71,6 +69,22 @@ async function readAll(credentialsFile = getCredentialsFile()): Promise<Record<s
   }
 }
 
+/** 仍含旧格式（enc:v1 / 明文）时，在写锁内整体迁移到当前密钥来源；否则直读。 */
+async function readCurrent(cipher: CredentialCipher): Promise<Record<string, string>> {
+  const creds = await readAll();
+  const needsMigration = Object.values(creds).some(
+    (value) => typeof value === "string" && value.startsWith("enc:") && !value.startsWith("enc:v2:"),
+  );
+  if (!needsMigration) return creds;
+  const credentialsFile = getCredentialsFile();
+  return await withFileLock(credentialsFile, async () => {
+    const current = await readAll(credentialsFile);
+    const migrated = await migrateCredentialRecord(current, cipher);
+    if (migrated) await writeAll(credentialsFile, migrated);
+    return migrated ?? current;
+  });
+}
+
 async function writeAll(credentialsFile: string, data: Record<string, string>): Promise<void> {
   // 凭据路径之前在模块加载时就绑定到 homedir()，
   // Windows 测试里即使切换 HOME 也会继续写真实用户目录，导致隔离失效。
@@ -98,14 +112,20 @@ function resolveKeySource(
 export function createCredentialService(
   dependencies: CredentialServiceDependencies = {},
 ): ICredentialService {
-  const cipherProvider = dependencies.cipherProvider ?? createCredentialCipherProvider();
+  // 默认走系统凭据加密器：系统钥匙串（enc:v2:os）优先，显式 QUIN_CREDENTIAL_SECRET 次之，
+  // 仍能读旧的 enc:v1 密文。显式注入的 cipher（Host 委托桥、测试替身）优先于它。
+  const cipherProvider =
+    dependencies.cipherProvider ??
+    createSystemCredentialCipher({ filePath: getCredentialsFile() });
 
   return {
-    keySource: resolveKeySource(cipherProvider),
+    keySource: dependencies.cipherProvider
+      ? resolveKeySource(dependencies.cipherProvider)
+      : (process.env.QUIN_CREDENTIAL_SECRET ? "env-secret" : "os-keychain"),
 
     async load(key: string): Promise<string | null> {
       const validatedKey = credentialKeySchema.parse(key);
-      const creds = await readAll();
+      const creds = await readCurrent(cipherProvider);
       const rawValue = creds[validatedKey];
       if (rawValue === undefined) {
         return null;

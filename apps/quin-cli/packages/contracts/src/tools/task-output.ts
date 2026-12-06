@@ -69,7 +69,7 @@ export const TaskOutputResultJsonSchema = toToolJsonSchema(TaskOutputResultSchem
 
 function semanticBoolean(
   schema: z.ZodDefault<z.ZodBoolean>,
-): z.ZodEffects<z.ZodDefault<z.ZodBoolean>, boolean, unknown> {
+): z.ZodType<boolean> {
   return z.preprocess((value) => {
     if (value === "true") return true;
     if (value === "false") return false;

@@ -2,6 +2,8 @@ export {
   buildCompactPrompt,
   buildCompactSummaryMessage,
   formatCompactSummary,
+  hasCompactSummaryBlock,
+  selectCompactSummaryText,
 } from "./prompt.js";
 export {
   COMPACT_PROMPT_TOO_LONG_RETRY_MARKER,
@@ -15,11 +17,11 @@ export {
   hasEnoughMessagesToCompact,
 } from "./manual.js";
 export {
+  AUTOCOMPACT_OUTPUT_RESERVE_CONTEXT_WINDOW_RATIO,
   DEFAULT_AUTOCOMPACT_THRESHOLD_PERCENT,
   DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS,
   DEFAULT_COMPACT_CONTEXT_WINDOW,
   MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES,
-  MAX_OUTPUT_TOKENS_FOR_SUMMARY,
   getAutoCompactOutputReserveTokens,
   getAutoCompactThreshold,
   getEffectiveContextWindowSize,

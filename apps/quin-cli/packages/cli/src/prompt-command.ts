@@ -80,6 +80,8 @@ export const runPrompt = async (
   presentationSurface: PresentationSurface = "terminal",
   workflowMode: DynamicWorkflowMode = DEFAULT_CLI_WORKFLOW_MODE,
   toolSearchMode?: ToolSearchMode,
+  agentAlwaysBackground = true,
+  totalTokensReminder = false,
 ): Promise<number> => {
   if (prompt.trim().length === 0) {
     ctx.stderr.write(`${EMPTY_PROMPT_ERROR}\n`);
@@ -251,6 +253,8 @@ export const runPrompt = async (
         ...(toolDisallowlist ? { toolDisallowlist } : {}),
         ...(forceMcs ? { midConversationSystem: { mode: "force" as const } } : {}),
         ...(toolSearchMode ? { toolSearch: { mode: toolSearchMode } } : {}),
+        subagents: { alwaysBackground: agentAlwaysBackground },
+        totalTokensReminder: { enabled: totalTokensReminder },
         ...resolveWorkflowModeRuntimeConfig(workflowMode),
         memory: { extractionEnabled: options.memoryBench === true },
         modelStreaming: "on",

@@ -26,6 +26,9 @@ const shouldPrepareWindowsCuaHelper =
 // CUA 权限浮窗的吸附数据源。仅 macOS；缺 swiftc 时脚本内部自行降级为跳过（浮窗 fail-open
 // 到屏幕底部，仍可用），所以无条件挂在 darwin 上不会让构建变脆。
 const shouldPrepareMacosWindowBounds = target.os === "darwin";
+// 预装工具的 Windows 入口必须是独立 exe（Python / pdf2image / Node execFile 直接 exec，
+// 不经 shell），因此 win32 构建无条件产出；脚本自身在非 Windows 上跳过。
+const shouldPrepareWindowsEntryShim = target.os === "win32";
 
 // 本机桌面包内置 agent 的 JS bundle（prepare:agent-bundle），运行时由 app 的 Electron Node runtime 执行。
 // 远端跨平台原生二进制仍由上面的 prepare:remote-assets 提供。
@@ -36,6 +39,7 @@ const localRuntimeScripts = [
   ...(shouldPrepareWindowsCuaHelper ? ["prepare:windows-cua-helper"] : []),
   ...(nativeSearchReleasePlan.enabled ? ["prepare:native-search"] : []),
   ...(shouldPrepareWindowsBrowserImportHelper ? ["prepare:browser-import-helper"] : []),
+  ...(shouldPrepareWindowsEntryShim ? ["prepare:preinstalled-entry-shim"] : []),
   ...(shouldPrepareMacosWindowBounds ? ["prepare:macos-window-bounds"] : []),
 ];
 

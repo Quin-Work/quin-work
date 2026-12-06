@@ -102,6 +102,21 @@ export interface McpSseServerConfig extends McpServerConfigBase {
 
 export type McpServerConfig = McpStdioServerConfig | McpHttpServerConfig | McpSseServerConfig;
 
+/**
+ * MCP 配置的唯一身份：键排序、丢弃 undefined 字段后序列化。pool 连接 key、adapter 复用判断、
+ * 配置源的「内容变没变」判断共用它；各自比较时 `{ timeoutMs: undefined }` 与 `{}` 会被判成不同配置。
+ */
+export function mcpConfigKey(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map(mcpConfigKey).join(",")}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record)
+    .toSorted()
+    .filter((key) => record[key] !== undefined)
+    .map((key) => `${JSON.stringify(key)}:${mcpConfigKey(record[key])}`)
+    .join(",")}}`;
+}
+
 export type McpServerStatusKind =
   | "connecting"
   | "connected"
@@ -190,10 +205,21 @@ export interface McpToolDescriptor {
    */
   visibility?: McpAppsToolVisibility[];
   /**
+   * 工具本体的 `_meta` 里声明的「总是加载」标记与检索提示（ToolSearch 用，3.4 批接线）。
+   * 这里先随 descriptor 与 tool catalog 一起携带：缓存里保留它们，3.4 的检索侧才有输入。
+   */
+  alwaysLoad?: boolean;
+  searchHint?: string;
+  /**
    * 工具 `_meta` 归一化后的插件 UI 呈现描述。
    * 只有声明了合法 `ui://` resourceUri 的工具才有；其中的 visibility 与上面的字段同源。
    */
   ui?: McpToolUiDescriptor;
+  /**
+   * live 发现（连接上真实拿到）的定义不置位；只有展示缓存投影显式写 `true`。
+   * 缓存投影没有执行注解、也没有 live 连接，执行前必须换成 live 定义。
+   */
+  catalogOnly?: false;
 }
 
 /** 可见性判定的唯一实现：descriptor.visibility → ui.visibility → 两者都可见。 */
@@ -289,9 +315,109 @@ export interface McpNotificationPort {
   onNotification(notification: McpServerNotification): void;
 }
 
+/**
+ * 会话当前看到的一份 MCP 配置。`servers` 只含本次要连接的 server（会话私有整形已完成），
+ * `enabled` 是 MCP 总开关。`trustedOfficialCuaServerNames` 由调用方的 prepare 投影写入，
+ * 供执行期准入判断「这条 node_repl 配置是不是官方插件声明的那一条」。
+ */
+export interface McpConfigurationSnapshot {
+  enabled: boolean;
+  servers: Record<string, McpServerConfig>;
+  trustedOfficialCuaServerNames?: readonly string[];
+}
+
+/** 可订阅的配置源：配置热更新后由它通知会话重新对账（会话只比较内容是否变化）。 */
+export interface McpConfigurationSource {
+  getSnapshot(): McpConfigurationSnapshot;
+  subscribe(listener: () => void): () => void;
+  close(): void;
+}
+
 export interface McpConnectionSnapshot {
   statuses: Record<string, McpServerStatus>;
   tools: McpToolDescriptor[];
+}
+
+/**
+ * 单个 server 的工具快照：`tools` / `toolsVersion` 只在该 server 曾经成功拿到 tools/list 时出现；
+ * 空数组表示「已确认没有工具」，与「还没拿到列表」（undefined）严格区分。
+ * 断线后保留最后一次成功列表与版本（展示保留），执行前仍要重新取 live 连接。
+ */
+export interface McpServerToolSnapshot {
+  status: McpServerStatus;
+  tools?: McpToolDescriptor[];
+  /** 不透明版本号；同一 server 列表每次成功替换都会变化。 */
+  toolsVersion?: string;
+}
+
+export interface McpToolCatalogScope {
+  servers: Record<string, McpServerConfig>;
+  workingDirectory?: string;
+  /** 身份隔离使用 workspaceIdentity；本地缺省时才 fallback 到 workingDirectory。 */
+  workspaceIdentity?: string;
+}
+
+/** 缓存里只保留展示所需的定义字段，执行注解必须解析 live 定义。 */
+export type McpCatalogToolDescriptor = Pick<
+  McpToolDescriptor,
+  | "serverName"
+  | "toolName"
+  | "name"
+  | "description"
+  | "inputSchema"
+  | "outputSchema"
+  | "alwaysLoad"
+  | "searchHint"
+  | "visibility"
+>;
+
+/** 展示定义不能携带执行注解；消费方必须解析 live 定义。 */
+export type McpToolDefinition =
+  | McpToolDescriptor
+  | (McpCatalogToolDescriptor & {
+      catalogOnly: true;
+      annotations?: never;
+      timeoutMs?: never;
+      official?: never;
+      ui?: never;
+    });
+
+export interface McpToolCatalogLookupResult {
+  /** 按 server 命中的缓存；[] 是缓存过的合法空列表，缺 key 才是未命中。 */
+  byServer: Record<string, McpCatalogToolDescriptor[]>;
+  /** complete：所有启用的 server 都命中。 */
+  status: "complete" | "incomplete";
+}
+
+export interface McpToolCatalogPublication {
+  lookup: McpToolCatalogLookupResult;
+  /** 有效生产者发布；prepare/lookup 不撤销其他生产者，invalidate 后拒绝该来源迟到写入。 */
+  publish(snapshot: Readonly<Record<string, McpServerToolSnapshot>>): void;
+  invalidate?(serverNames?: readonly string[]): void;
+}
+
+/**
+ * 进程级 MCP tool catalog 只负责 provider advertisement 快路径。
+ * 它不持有 live client，也不能作为工具执行或权限判断的事实来源。
+ */
+export interface McpToolCatalogPort {
+  prepare(scope: McpToolCatalogScope): McpToolCatalogPublication;
+}
+
+/** `McpPort.waitForServer` 的选项：只等已有启动任务，超时不取消启动。 */
+export interface McpWaitForServerOptions {
+  signal?: AbortSignal;
+  timeoutMs: number;
+  /**
+   * 工具执行前检查与 MCP App 打开前：server 已断线时走与 callTool 相同的重连路径再等待。
+   * ToolSearch 不传，不触发自动重连。
+   */
+  reconnect?: boolean;
+  /**
+   * 仅供工具执行准入，与 reconnect 一起传：授权未完成就结束、保留了目录的 server 也重连，
+   * 仍需授权时发起交互授权。MCP App 打开不传，不发起授权。
+   */
+  reauthorize?: boolean;
 }
 
 export interface McpConnectOptions {
@@ -338,6 +464,11 @@ export interface McpToolCallProgress {
 }
 
 export interface McpCallToolOptions {
+  /**
+   * 重试前的租约复核：pool 传入自己的租约判定，adapter 每次重试前调用一次。
+   * 返回 false 表示调用方已释放租约（连接可能已被别的会话接管），不得重放这次调用。
+   */
+  retryAllowed?: () => boolean;
   /** 页面写操作固定此连接；禁止恢复或重新授权后自动重放。 */
   appConnection?: { identity: string; generation: number };
   signal?: AbortSignal;
@@ -426,6 +557,11 @@ export interface McpElicitationPort {
 export interface McpPort {
   /** 可信配置派生的稳定来源与现有连接代际。断线时不签发新页面凭证。 */
   onAppConnectionInvalidated?(serverName: string, listener: () => void): () => void;
+  /**
+   * 连接/状态/工具目录变化时通知（pool 用它把共享连接的变化转发到每个租约）。
+   * 只表示「快照可能变了」，不传内容：消费方自己读 `appConnectionSnapshot` / `status()`。
+   */
+  onSnapshotChanged?(listener: () => void): () => void;
   appConnectionSnapshot?(serverName: string): { identity: string; generation: number } | null;
   /** 等待目标 server 已有连接任务；不重连、不等待其它 server，owner 失效后返回 null。 */
   waitForAppConnection?(
@@ -448,6 +584,28 @@ export interface McpPort {
    * 只有显式 ping 才能把这种"无声死亡"暴露出来。实现可选：未实现时调用方按存活处理。
    */
   pingServer?(name: string, options?: { timeoutMs?: number }): Promise<boolean>;
+  /**
+   * 同步投影每个 server 的连接状态与已拿到的工具目录。
+   *
+   * 与 `status()` / `listTools()` 的区别是**同步**且**按 server 分组**：执行准入与工具目录
+   * 投影在同一个同步读里取到「状态 + 该 server 的工具」，不会出现两次 await 之间连接被替换
+   * 导致的错配。`McpSession.read()` 与执行期晚绑定都只读它。
+   *
+   * `tools` 省略表示该 server 还没成功拿到过 `tools/list`；空数组是「确认没有工具」，两者严格区分。
+   */
+  getToolSnapshot(): Record<string, McpServerToolSnapshot>;
+  /**
+   * 等待该 server 已有的启动任务结束（复用同一个启动 Promise，不新建连接、不重连）。
+   * 启动转为 OAuth 授权 pending 时也结束本次等待（不取消授权或共享连接）。
+   * 超时返回 `{ timedOut: true }` 且不取消启动；signal 中止时以 signal.reason 拒绝。
+   * 没有启动任务时立即返回 `{ timedOut: false }`，调用方再读 getToolSnapshot 得到结果。
+   *
+   * 3.3 只声明契约：`McpSession.resolve` 按可选处理，实现随 3.4（WaitForMcpServers + ToolSearch）接入。
+   */
+  waitForServer?(
+    serverName: string,
+    options: McpWaitForServerOptions,
+  ): Promise<{ timedOut: boolean }>;
   status(): Promise<Record<string, McpServerStatus>>;
   listTools(): Promise<McpToolDescriptor[]>;
   /**

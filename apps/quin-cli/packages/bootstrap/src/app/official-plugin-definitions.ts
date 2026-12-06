@@ -79,6 +79,21 @@ export const OFFICIAL_OFFICE_VIEWER_RUNTIME_PATHS = [
   "dist/ui/panel.html",
 ] as const;
 
+/**
+ * 文档插件共用的 LibreOffice 统一启动器与隔离 profile。
+ * 四个插件各自随包分发同一份字节，缺任一项时 seed 会成功但运行时「宏找不到 / profile 不完整」，
+ * 因此必须与 skill、面板产物一起钉在 requiredSeedPaths 里。
+ */
+export const OFFICIAL_OFFICE_INVOCATION_PATHS = [
+  "scripts/quin_libreoffice.py",
+  "scripts/libreoffice-profile/user/registrymodifications.xcu",
+  "scripts/libreoffice-profile/user/basic/script.xlc",
+  "scripts/libreoffice-profile/user/basic/dialog.xlc",
+  "scripts/libreoffice-profile/user/basic/Standard/script.xlb",
+  "scripts/libreoffice-profile/user/basic/Standard/dialog.xlb",
+  "scripts/libreoffice-profile/user/basic/Standard/Quin.xba",
+] as const;
+
 export const OFFICIAL_BROWSER_USE_REQUIRED_SEED_PATHS = [
   "docs/api.json",
   "docs/documents.json",
@@ -166,7 +181,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
       "../../node-repl-host",
       "../../../node-repl-host",
     ],
-    version: "0.6.1",
+    version: "0.6.2",
   },
   {
     listing: {
@@ -218,10 +233,14 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
   ...(
     [
       // 版本按插件各自升：pdf 0.2.1 起面板带中日韩字体回退，换新缓存目录，不复用 0.2.0 的旧缓存。
-      ["documents", "docx", "Documents", "Word文档", "0.2.0"],
-      ["pdf", "pdf", "PDF", "PDF", "0.2.1"],
-      ["presentations", "pptx", "Presentations", "演示文档", "0.2.0"],
-      ["spreadsheets", "xlsx", "Spreadsheets", "电子表格", "0.2.0"],
+      // 四个文档插件本次统一升一版：随包新增 LibreOffice 统一启动器与隔离 profile，
+      // 换新缓存目录让老用户不再继续用缺启动器的旧缓存。
+      // 0.3.0：恢复预装工具受管入口（quin-python / quin-soffice 优先、系统版本兜底），
+      // 再换一次缓存目录，避免老用户继续用「只探测系统 LibreOffice」的旧脚本。
+      ["documents", "docx", "Documents", "Word文档", "0.3.0"],
+      ["pdf", "pdf", "PDF", "PDF", "0.3.0"],
+      ["presentations", "pptx", "Presentations", "演示文档", "0.3.0"],
+      ["spreadsheets", "xlsx", "Spreadsheets", "电子表格", "0.3.0"],
     ] as const
   ).map(
     ([name, skill, displayName, chineseName, version]): OfficialPluginDefinition => ({
@@ -240,10 +259,10 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
       name,
       // MCP server 与面板资源由 office-runtime 构建进 dist/，缺任一项都会 seed 出残缺插件。
       requiredSeedPaths: [
-        "agents/visual-judge.md",
         `skills/${skill}/SKILL.md`,
         `skills/${skill}-viewer/SKILL.md`,
         ...OFFICIAL_OFFICE_VIEWER_RUNTIME_PATHS,
+        ...OFFICIAL_OFFICE_INVOCATION_PATHS,
       ],
       rootCandidates: [
         `packages/${name}-plugin`,
@@ -275,6 +294,90 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     version: "0.1.1",
   },
   {
+    // 站点部署：技能、命令与面板随包分发；部署的最后一跳由 agent 内的 site 命令端点转发到自建部署服务。
+    // 服务端未就绪时 `quin-site` 的远端命令以 UNAUTHENTICATED 退出，`check` 仍可离线运行。
+    //
+    // 0.2.0 起同时提供部署面板（manifest 声明 ui.surfaces，商店口径归入「UI 插件」），但入口对用户隐藏：
+    // - 默认不启用（`defaultEnabled: false` 与缺省同义，显式写出来是为了让「刻意关闭」可读），
+    //   侧栏与面板入口只投影已启用插件的 surfaces，因此默认不出现；
+    // - 商店列表由 `packages/ui/src/settings/pluginStoreListing.ts` 的隐藏名单过滤掉本条目。
+    // 面板本身要有自建部署服务（`QUIN_SITE_BASE_URL`）才有内容，未配置时面板显示「未配置部署服务」。
+    componentTypes: ["ui"],
+    defaultEnabled: false,
+    listing: {
+      author: QUIN_AUTHOR,
+      category: "utilities",
+      displayName: "Sites",
+      displayName_i18n: { "zh-CN": "站点部署" },
+      description_i18n: {
+        "zh-CN": "把项目发布成站点，快速得到预览或分享链接。",
+      },
+    },
+    name: "site",
+    requiredSeedPaths: [
+      "skills/site-deploy/SKILL.md",
+      "skills/site-deploy/scripts/quin-site.mjs",
+      "skills/site-deploy/scripts/stage.mjs",
+      "skills/site-deploy/scripts/errors.mjs",
+      "skills/site-deploy/templates/node.sh",
+      "skills/site-deploy/templates/python.sh",
+      "skills/site-deploy/templates/static.sh",
+      "skills/site-deploy/templates/static-server.mjs",
+      "commands/site-deploy.md",
+      "commands/site-status.md",
+      "commands/site-logs.md",
+      "commands/site-offline.md",
+      "commands/site-online.md",
+      "commands/site-analytics.md",
+      "commands/site-badge.md",
+      "commands/site-usage.md",
+      // 面板的 MCP server 与页面由 packages/quin-site-plugin/scripts/build.mjs 构建进 dist/，
+      // 缺任一项都会 seed 出「有入口点不开」的残缺插件。
+      "dist/server.mjs",
+      "dist/ui/panel.html",
+    ],
+    rootCandidates: [
+      "packages/quin-site-plugin",
+      "../quin-site-plugin",
+      "../../quin-site-plugin",
+      "../../../quin-site-plugin",
+    ],
+    version: "0.2.0",
+  },
+  {
+    // 设计工作流：414+ 个资源文件（craft / design-skeletons / design-systems）随包分发；
+    // audit.mjs 不打包 Playwright，缺浏览器工具时按 AUDIT_MANUAL_REQUIRED 退出 2。
+    listing: {
+      author: QUIN_AUTHOR,
+      category: "utilities",
+      displayName: "Design",
+      displayName_i18n: { "zh-CN": "设计" },
+      description_i18n: {
+        "zh-CN": "设计工作流：UI、网页、App 原型与 HTML 演示稿，交付为工作区文件。",
+      },
+    },
+    name: "design",
+    requiredSeedPaths: [
+      "skills/design/SKILL.md",
+      "skills/design/scripts/audit.mjs",
+      "skills/design/scripts/audit-page.js",
+      "skills/design/scripts/design-lint.mjs",
+      "skills/design/scripts/build-catalog.mjs",
+      "skills/design/scripts/design-tokens.mjs",
+      "skills/design/scripts/frontmatter.mjs",
+      "skills/design/scripts/import-design-system.mjs",
+      "skills/design/scripts/adapt-canvas.mjs",
+      "skills/design/references/catalog.md",
+    ],
+    rootCandidates: [
+      "packages/design-plugin",
+      "../design-plugin",
+      "../../design-plugin",
+      "../../../design-plugin",
+    ],
+    version: "0.1.0",
+  },
+  {
     listing: {
       author: QUIN_AUTHOR,
       category: "developer-tools",
@@ -292,7 +395,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
       "../../ios-simulator-plugin",
       "../../../ios-simulator-plugin",
     ],
-    version: "0.1.0",
+    version: "0.1.1",
   },
   {
     listing: {
@@ -437,7 +540,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     runtimeTopLevelPaths: ["node_modules"],
     // 这里的 version 追踪上游 quin-cua runtime 版本，使插件 UI 展示、缓存路径、
     // marketplace 条目都对齐；具体版本由原子 producer bump 工作流维护。
-    version: "0.6.4",
+    version: "0.6.5",
   },
 ];
 

@@ -800,6 +800,10 @@ export interface IQuinTaskService {
     workspacePath: string;
     workspaceIdentity?: string;
   }): Promise<import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreview>;
+  /** 批量预检，结果按 tasks 顺序；未归档判定与单项 previewArchivedTaskDeletion 一致。 */
+  previewArchivedTaskDeletions(params: {
+    tasks: Array<{ taskId: string; workspacePath: string; workspaceIdentity?: string }>;
+  }): Promise<import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreviewBatchResult>;
 
   /** 执行永久删除：按 operationId 幂等；失败保留凭据供重试。 */
   permanentlyDeleteArchivedTask(params: {

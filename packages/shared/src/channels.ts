@@ -574,6 +574,8 @@ export const PlatformChannels = {
   ExecuteDesktopCommand: "quin:execute-desktop-command",
   /** Renderer → Main：同步应用菜单语言，用于重建原生菜单 */
   SetApplicationLocale: "quin:set-application-locale",
+  /** Renderer → Main：保存 Agent 回复语言（空串清除）；Main 写盘后推送给各窗口 Host */
+  SetReplyLanguage: "quin:set-reply-language",
   /** Renderer → Main：同步标题栏亮暗色，用于原生窗口控制按钮配色 */
   SetTitleBarTheme: "quin:set-title-bar-theme",
   /** Renderer → Main：迁移旧版 Common MCP 配置 */
@@ -589,6 +591,12 @@ export const PlatformChannels = {
   GetVoiceGlobalHotkey: "quin:get-voice-global-hotkey",
   /** Main → Renderer：全局热键被按下（应用未聚焦时同样到达持有注册的那一个窗口）。 */
   VoiceHotkeyTriggered: "quin:voice-hotkey-triggered",
+  /** Renderer → Main：执行一条预装工具管理命令（准备/取消/删除/同步入口/开关）。 */
+  ExecutePreinstalledToolsCommand: "quin:preinstalled-tools:command",
+  /** Renderer → Main：读取预装工具完整状态快照。 */
+  GetPreinstalledToolsState: "quin:preinstalled-tools:get-state",
+  /** Main → Renderer：预装工具状态快照推送。 */
+  PreinstalledToolsState: "quin:preinstalled-tools:state",
 } as const;
 
 export type PlatformChannelName = (typeof PlatformChannels)[keyof typeof PlatformChannels];
@@ -772,6 +780,8 @@ export const HostMessageTypes = {
   ResourceUsageSnapshotRequest: "resource-usage-snapshot-request",
   ResourceUsageSnapshotCancel: "resource-usage-snapshot-cancel",
   NetworkCapture: "network-capture",
+  /** main → host：Agent 回复语言变化（Host 内存持有，应答 CLI 的 session/readReplyLanguage） */
+  ReplyLanguageChanged: "reply-language-changed",
 } as const;
 
 /** host process → main process 的反馈消息类型 */
@@ -804,6 +814,8 @@ export const HostResponseTypes = {
   AgentProcessException: "agent-process-exception",
   /** host → main：host 进程自采的 CPU / RSS / heap 资源样本（本地诊断） */
   HostResourceSample: "host-resource-sample",
+  /** host → main：手机远控的 Host 侧 RPC relay 已就绪（main 转交给 @quin/server 代理） */
+  MobileRelayReady: "mobile-relay-ready",
   /** host → main：资源管理器采样结果（按 requestId 关联） */
   ResourceUsageSnapshotResult: "resource-usage-snapshot-result",
   NetworkCaptureBatch: "network-capture-batch",
@@ -1459,6 +1471,10 @@ export interface PlatformChannelMap {
   };
   [PlatformChannels.SetApplicationLocale]: {
     request: Locale;
+    response: void;
+  };
+  [PlatformChannels.SetReplyLanguage]: {
+    request: string;
     response: void;
   };
   [PlatformChannels.SetTitleBarTheme]: {

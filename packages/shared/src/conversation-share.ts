@@ -313,6 +313,11 @@ export const conversationShareManagedShareWireSchema = z.object({
   revoked_at: z.number().int().nonnegative().optional(),
   artifact_count: z.number().int().nonnegative(),
   source_session_id: z.string().trim().min(1).optional(),
+  /**
+   * 可分享链接（可选）：后端带回来时设置页才能「复制链接 / 打开分享页」。
+   * 缺省不影响列表本身——老后端不带这个字段，按钮只是不渲染。
+   */
+  share_url: z.string().url().optional(),
 });
 export type ConversationShareManagedShareWire = z.infer<
   typeof conversationShareManagedShareWireSchema

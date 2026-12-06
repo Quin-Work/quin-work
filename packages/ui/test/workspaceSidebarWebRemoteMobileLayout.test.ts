@@ -147,6 +147,11 @@ vi.mock("@/store/StoreProvider.js", () => ({
 
 vi.mock("@/store/TabStoreProvider.js", () => ({
   useTabStore: (selector: (state: typeof tabStoreState) => unknown) => selector(tabStoreState),
+  // 手机远控侧栏现在与桌面共用 ProjectSidebar，会走到 useProjectRemoteSync 的可选 tab store，
+  // 以及任务导航的 store API；两者都只需要读状态。
+  useOptionalTabStore: (selector: (state: typeof tabStoreState) => unknown) =>
+    selector(tabStoreState),
+  useTabStoreApi: () => ({ getState: () => tabStoreState }),
 }));
 
 vi.mock("@/settings/CodingPlanUpgradeDialogProvider.js", () => ({
@@ -224,7 +229,11 @@ describe("WorkspaceSidebar Web remote mobile layout", () => {
 
     expect(html).toContain('data-web-remote-navigation-scroll="true"');
     expect(html).toContain("max-md:overflow-y-auto");
-    expect(html).toContain('data-testid="remote-task-index"');
+    // 2026-12-05：远控壳与桌面共用项目侧栏（WorkspaceSidebar 去掉了旧的
+    // `!isWebRemoteControlSidebar` 分支），任务区改由项目侧栏挂载点承载。
+    // 本用例是纯 SSR 布局断言，不装配目录数据源，所以停在占位态即可。
+    expect(html).toContain('data-testid="project-sidebar-mount"');
+    expect(html).not.toContain('data-testid="remote-task-index"');
     // Bugfix: 远控模式已把全局任务索引合并进主任务区，不再渲染重复的 workspace 列表项。
     // 这里显式断言缺失，防止回归到“同屏两段列表”。
     expect(html).not.toContain('data-testid="workspace-sidebar-item"');
@@ -236,9 +245,12 @@ describe("WorkspaceSidebar Web remote mobile layout", () => {
     // 顶部五个入口仍由侧栏自己渲染（新建任务 / 搜索 / 定时任务 / 插件市场 / 资料库）。
     expect(html).toContain('data-testid="new-task-button-group"');
     const newTaskIndex = html.indexOf('data-testid="new-task-button-group"');
-    const filterIndex = html.indexOf("workspaceSidebar.taskViewOptions");
+    // 2026-12-05：筛选/视图入口已随任务区一起移动到项目侧栏列表头；项目侧栏在没有
+    // 目录数据源时整体停在占位态，内部入口（project.view）不参与本 SSR 用例。
+    // 这里只保留「顶部入口在上、任务区在下」的布局顺序断言。
+    const listRegionIndex = html.indexOf('data-testid="sidebar-task-list-region"');
     expect(newTaskIndex).toBeGreaterThan(-1);
-    expect(filterIndex).toBeGreaterThan(newTaskIndex);
+    expect(listRegionIndex).toBeGreaterThan(newTaskIndex);
     // D37：手机 /remote 不承载 Automations；合并 main 后不能恢复桌面入口。
     expect(html).not.toContain("workspace.openScheduledSettings");
     // 插件市场与资料库入口在远控壳里保持渲染（行为与桌面一致），

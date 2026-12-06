@@ -1,5 +1,21 @@
 import { PermissionService, ToolScheduler } from "./deps.js";
 import type { PendingInputEditLock } from "@quin/contracts";
+import type { McpSession, McpServerClass } from "../mcp/runtime/session.js";
+
+/**
+ * 本 step 的 MCP 状态事实：谁在连、谁要授权、谁失败了，以及每个 server 的当前分类。
+ *
+ * 只在每步准备时刷新一次；重试、续写看到同一份事实，模型侧的工具列表与报错文案因此一致。
+ */
+export interface McpServerStatusFacts {
+  pending: string[];
+  needsAuth: string[];
+  failed: Array<{ name: string; errorCode?: string; error?: string }>;
+  /** server 名 → 当前分类；未注册工具的原因文本只读它。 */
+  sources: Record<string, McpServerClass>;
+  /** 被 allow/deny 或官方 CUA 门挡掉的工具名（公告与诊断共用）。 */
+  deniedTools?: string[];
+}
 import type {
   Logger,
   ModelSelection,
@@ -88,6 +104,7 @@ export interface AgentRuntimeInternal
   modelFactory: AgentRuntimeDeps["modelFactory"];
   modelIoDir?: string;
   providerRuntimeHeadersPort?: ProviderRuntimeHeadersPort;
+  readReplyLanguage?: AgentRuntimeDeps["readReplyLanguage"];
   browserControlPort?: AgentRuntimeDeps["browserControlPort"];
   modelRequestAdmission?: AgentRuntimeDeps["modelRequestAdmission"];
   sessionModelSelection: ModelSelection | undefined;
@@ -117,14 +134,24 @@ export interface AgentRuntimeInternal
   contextSourcePort?: ContextSourcePort;
   skillPort?: SkillPort;
   mcpPort?: McpPort;
+  /** 会话持有的 MCP 配置 / 连接 / 工具目录所有者；没有端口时不存在。 */
+  mcpSession?: McpSession;
   mcpStartupPromise?: Promise<McpConnectionSnapshot>;
   residencyBlockingWorkCount: number;
-  mcpInitialized: boolean;
-  mcpToolsRegistered: boolean;
   /** 初始化 / 上次刷新时注册的 MCP 工具名与集合签名。 */
   registeredMcpToolNames?: string[];
   mcpToolsSignature?: string;
   mcpToolListRevision?: number;
+  /** 本 step 的 MCP 状态事实（每步准备时刷新一次）。 */
+  mcpServerStatusFacts?: McpServerStatusFacts;
+  /** 工具名 → 所属 server 名：本会话**提供过**的 MCP 工具，未注册工具的原因文本只认它。 */
+  offeredMcpTools: Map<string, string>;
+  /** 主 agent 本轮的 provider 工具列表里已经出现过 WaitForMcpServers（锁存，避免工具面抖动）。 */
+  mcpServerWaitDeclared?: boolean;
+  /** 未注册 MCP 工具「首次连接等待」的预算账本：回复/轮次 → 已用毫秒（有界，见 `METHODS` 注释）。 */
+  mcpPendingToolWaitByResponse: Map<string, number>;
+  /** 某次连接已经用尽等待预算的 server → 这次连接的标识；之后不再为它等待。 */
+  mcpPendingToolWaitExhausted: Map<string, string>;
   subagentPort?: SubagentPort;
   getAgentDefinitions: NonNullable<AgentRuntimeDeps["getAgentDefinitions"]>;
   prepareAgentDefinitions: (input: {

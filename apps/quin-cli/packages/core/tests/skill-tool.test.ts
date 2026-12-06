@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createSessionId, createTraceId, DYNAMIC_WORKFLOW_SKILL_NAME } from "@quin/contracts";
 import type { SkillContent, SkillLoadOutcome, SkillLoadRequest, SkillPort } from "@quin/contracts";
 import { createContextBuilder } from "../src/context/index.js";
+import { collectSkillsListing } from "../src/runtime/helpers/skills-listing.js";
 import { registerBuiltInTools } from "../src/tool/handlers/index.js";
 import {
   MAX_SKILL_BYTES,
@@ -33,7 +34,7 @@ const skillOutcome: SkillLoadOutcome = {
 };
 
 describe("Skill integration", () => {
-  it("renders available skills in context without loading body", () => {
+  it("把可用 skill 作为运行时名单公告提供给模型，且不读取正文", () => {
     const builder = createContextBuilder({
       workingDirectory: "/workspace",
       envInfo: {
@@ -48,14 +49,17 @@ describe("Skill integration", () => {
 
     const result = builder.build();
     const system = result.systemMessages.find((message) => message.role === "system")?.content ?? "";
-    const skillReminder =
-      result.metaUserAttachments.find((attachment) => attachment.source === "skills_listing")
-        ?.content ?? "";
+    // 前缀里不再渲染名单；名单由 runtime 的 skills_listing 收集器按实时目录追加。
+    const skillReminder = collectSkillsListing(
+      { config: {}, skillLoadOutcome: skillOutcome } as never,
+      [],
+      [{ name: "Skill" }],
+    );
 
     expect(system).not.toContain("demo-skill");
-    expect(skillReminder).toContain("The following skills are available");
-    expect(skillReminder).toContain("demo-skill");
-    expect(skillReminder).not.toContain("Follow this workflow");
+    expect(skillReminder?.content).toContain("The following skills are available");
+    expect(skillReminder?.content).toContain("demo-skill");
+    expect(skillReminder?.content).not.toContain("Follow this workflow");
   });
 
   it("loads skill content through SkillPort using the legacy name field", async () => {

@@ -6,12 +6,17 @@ import type { SkillLoadOutcome, SkillMetadata } from "@quin/contracts";
 import type { ContextSection } from "../types.js";
 import { estimateTokens } from "../utils.js";
 
-const DEFAULT_SKILL_METADATA_BUDGET = 20_000;
-const MAX_DESCRIPTION_CHARS = 250;
+export const DEFAULT_SKILL_METADATA_BUDGET = 20_000;
+export const MAX_DESCRIPTION_CHARS = 250;
 
 interface SkillsSectionOptions {
   outcome: SkillLoadOutcome;
   metadataBudget?: number;
+}
+
+/** 按显示名排序；排序不变时增量公告的指纹稳定。 */
+export function sortSkillsForListing(skills: readonly SkillMetadata[]): SkillMetadata[] {
+  return [...skills].sort((a, b) => skillDisplayName(a).localeCompare(skillDisplayName(b)));
 }
 
 export function buildSkillsSection(options: SkillsSectionOptions): ContextSection | null {
@@ -36,7 +41,12 @@ export function buildSkillsSection(options: SkillsSectionOptions): ContextSectio
   };
 }
 
-function buildSkillsContent(skills: SkillMetadata[], budget: number): string {
+/**
+ * 列表正文的唯一渲染入口：首段标题 + 按显示名排序之后的行。
+ *
+ * skill 实时目录（core/src/skills）复用同一份渲染，保证「首屏整段」与「后续增量」字节一致。
+ */
+export function buildSkillsContent(skills: readonly SkillMetadata[], budget: number): string {
   const lines = [
     "The following skills are available for use with the Skill tool:",
     "",
@@ -57,7 +67,7 @@ function buildSkillsContent(skills: SkillMetadata[], budget: number): string {
   return [...lines, ...namesOnly].join("\n");
 }
 
-function formatSkillLine(skill: SkillMetadata, maxDescriptionChars: number): string {
+export function formatSkillLine(skill: SkillMetadata, maxDescriptionChars: number): string {
   const description = skill.whenToUse
     ? `${skill.description} - ${skill.whenToUse}`
     : skill.description;
@@ -68,11 +78,11 @@ function formatSkillLine(skill: SkillMetadata, maxDescriptionChars: number): str
   return `- ${skillDisplayName(skill)}: ${trimmed}${bareAliasSuffix(skill)} (file: ${skill.path})`;
 }
 
-function skillDisplayName(skill: SkillMetadata): string {
+export function skillDisplayName(skill: SkillMetadata): string {
   return skill.qualifiedName ?? skill.name;
 }
 
-function bareAliasSuffix(skill: SkillMetadata): string {
+export function bareAliasSuffix(skill: SkillMetadata): string {
   return skill.qualifiedName && skill.qualifiedName !== skill.name
     ? ` (also loadable as ${skill.name})`
     : "";

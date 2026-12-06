@@ -369,8 +369,9 @@ describe("desktopHostProcess credential cipher bridge", () => {
 
     expect(reply.requestId).toBe("11111111-1111-4111-8111-111111111111");
     expect(reply.result.ok).toBe(true);
-    // 密文只可能是 Main 的密钥产出的 enc:v1；Host 侧不持有该密钥。
-    expect(reply.result.value).toMatch(/^enc:v1:/);
+    // 密文只可能是 Main 的系统加密器产出的 enc:v2:（env 或 os 来源）；
+    // Host 侧不持有该密钥，拿到的是 v1 legacy 之外的当前格式。
+    expect(reply.result.value).toMatch(/^enc:v2:(env|os):/);
     expect(reply.result.value).not.toContain("sk-from-host");
   });
 

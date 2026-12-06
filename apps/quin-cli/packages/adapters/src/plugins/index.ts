@@ -59,6 +59,11 @@ import type {
   PluginCandidate,
   PluginComponents,
 } from "./types.js";
+import * as workspacePlugins from "./workspace-plugin-declaration/index.js";
+import { parsePluginManifest } from "./manifest.js";
+
+// 项目目录插件的声明摘要与准入（规格：文档「项目目录插件信任」）。
+export { inspectWorkspacePluginRoot, workspacePluginRootKey } from "./workspace-plugin-declaration/index.js";
 
 export {
   addMarketplace,
@@ -113,10 +118,8 @@ export {
 const QUIN_MANIFEST_PATH = join(".quin-plugin", "plugin.json");
 const CLAUDE_MANIFEST_PATH = join(".claude-plugin", "plugin.json");
 const CODEX_MANIFEST_PATH = join(".codex-plugin", "plugin.json");
-const DEFAULT_VERSION = "0.0.0";
 const FIRST_PLUGIN_PRIORITY = 1_000;
 const PRIORITY_STEP = 10;
-const PLUGIN_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 const UNSUPPORTED_COMPONENT_KEYS = ["channels", "lspServers", "settings"] as const;
 const SUPPORTED_HOOK_EVENTS = new Set<string>(Object.values(HookEventNameValue));
 
@@ -203,86 +206,79 @@ export class NodePluginAdapter implements PluginPort {
         continue;
       }
       seen.add(loaded.id);
-      warnUnsupportedComponents(loaded, diagnostics);
+      // 单个插件的组件准备失败只移除该插件。修复前异常会中断整个启动加载，一个坏插件让会话创建失败。
+      try {
+        warnUnsupportedComponents(loaded, diagnostics);
 
-      // candidate.defaultEnabled 在 candidate 构造时无法访问 plugin id,
-      // 这里再叠加 bootstrap 提供的 "默认开" 名单 (按 `<name>@<marketplace>` 匹配)。
-      const candidateDefaultEnabled =
-        candidate.defaultEnabled ||
-        (request.officialPluginsEnabledByDefault?.has(loaded.id) ?? false);
-      const enabled = resolveEnabled(request.config, loaded.id, candidateDefaultEnabled);
-      const dataPath = join(dataRoot, sanitizePluginId(loaded.id));
-      // 只从启用后解析出的 component.mcpServers 生成 mcpServerNames，
-      // 未启用插件的内置 MCP 就会在管理页完全不可见。这里先读取声明名给 UI 只读展示，
-      // 实际 runtime 注入仍只使用 enabled 分支解析出的 component.mcpServers。
-      const mcpServerDefinitions = loadPluginMcpServerDefinitions({ diagnostics, loaded });
-      const hookTrust = canRunPluginHooks(loaded, request.config.trustedHookPlugins);
-      const hooksRunnable = hookTrust.allowed;
-      const hookInspection = inspectPluginHooks({
-        dataPath,
-        diagnostics,
-        loaded,
-        runnable: hooksRunnable,
-      });
-      if (
-        !hookTrust.allowed &&
-        hookTrust.reason === "third-party-not-trusted" &&
-        hookInspection.details.length > 0
-      ) {
-        // 解析出 hook 但不执行，且**明确告诉用户为什么**——FR-6.12 的"显式授权"入口就是它：
-        // 界面按这条诊断展示"需要授权"，并把 `hookDetails` 里将要执行的命令原样呈现。
-        // 只在真的声明了 hook 时上报：没有 hook 的第三方插件不该刷一条警告。
-        diagnostics.push({
-          code: "plugin_hook_untrusted",
-          message:
-            `Plugin hooks from "${loaded.id}" are not authorized to run. ` +
-            `Authorize this plugin (plugins.trustedHookPlugins) to execute its hooks.`,
-          path: loaded.manifestPath,
-          pluginId: loaded.id,
-          severity: "warning",
-        });
-      }
-      const component = enabled
-        ? resolveEnabledComponents({
-            dataPath,
-            diagnostics,
-            env: request.env ?? {},
-            hookEvents: hooksRunnable ? hookInspection.events : {},
-            hookDetails: hookInspection.details,
-            loaded,
-            mcpServerDefinitions,
-            options: request.config.options[loaded.id] ?? {},
-            priority,
-            workingDirectory: request.workingDirectory,
-          })
-        : emptyComponents(hookInspection.details);
-      priority += PRIORITY_STEP;
-
-      Object.assign(mcpServers, component.mcpServers);
-      mergeHookEvents(hooks, component.hooks);
-      skillRoots.push(...component.skillRoots);
-      commandRoots.push(...component.commandRoots);
-      if (enabled) {
-        const styles = loadPluginOutputStyles({
-          rootPath: loaded.rootPath,
-          pluginId: loaded.id,
-          manifest: loaded.manifest,
+        // candidate.defaultEnabled 在 candidate 构造时无法访问 plugin id,
+        // 这里再叠加 bootstrap 提供的 "默认开" 名单 (按 `<name>@<marketplace>` 匹配)。
+        const candidateDefaultEnabled =
+          candidate.defaultEnabled ||
+          (request.officialPluginsEnabledByDefault?.has(loaded.id) ?? false);
+        // 待信任的项目插件强制停用：不解析 Hook、MCP、技能、命令，停用插件也不会加载 Agent。
+        const workspaceTrust = workspacePlugins.workspaceTrustOf(
+          request.workspacePlugins,
+          candidate,
+        );
+        const enabled =
+          workspaceTrust?.state !== "pending" &&
+          resolveEnabled(request.config, loaded.id, candidateDefaultEnabled);
+        const dataPath = join(dataRoot, sanitizePluginId(loaded.id));
+        // 只从启用后解析出的 component.mcpServers 生成 mcpServerNames，
+        // 未启用插件的内置 MCP 就会在管理页完全不可见。这里先读取声明名给 UI 只读展示，
+        // 实际 runtime 注入仍只使用 enabled 分支解析出的 component.mcpServers。
+        const mcpServerDefinitions = loadPluginMcpServerDefinitions({ diagnostics, loaded });
+        const hookTrust = canRunPluginHooks(loaded, request.config.trustedHookPlugins);
+        const hooksRunnable = hookTrust.allowed;
+        const hookInspection = inspectPluginHooks({
+          dataPath,
           diagnostics,
+          loaded,
+          runnable: hooksRunnable,
         });
-        if (styles.length > 0) {
-          outputStylesById[loaded.id] = styles.map((style) => ({
-            id: style.id,
-            name: style.name,
-            prompt: style.prompt,
-            ...(style.keepCodingInstructions === undefined
-              ? {}
-              : { keepCodingInstructions: style.keepCodingInstructions }),
-          }));
+        if (
+          !hookTrust.allowed &&
+          hookTrust.reason === "third-party-not-trusted" &&
+          hookInspection.details.length > 0
+        ) {
+          // 解析出 hook 但不执行，且**明确告诉用户为什么**——FR-6.12 的"显式授权"入口就是它：
+          // 界面按这条诊断展示"需要授权"，并把 `hookDetails` 里将要执行的命令原样呈现。
+          // 只在真的声明了 hook 时上报：没有 hook 的第三方插件不该刷一条警告。
+          diagnostics.push({
+            code: "plugin_hook_untrusted",
+            message:
+              `Plugin hooks from "${loaded.id}" are not authorized to run. ` +
+              `Authorize this plugin (plugins.trustedHookPlugins) to execute its hooks.`,
+            path: loaded.manifestPath,
+            pluginId: loaded.id,
+            severity: "warning",
+          });
         }
-      }
-      const declaredMcpServerNames = Object.keys(mcpServerDefinitions);
-      plugins.push(
-        createPluginMetadata(
+        const component = enabled
+          ? resolveEnabledComponents({
+              dataPath,
+              diagnostics,
+              env: request.env ?? {},
+              hookEvents: hooksRunnable ? hookInspection.events : {},
+              hookDetails: hookInspection.details,
+              loaded,
+              mcpServerDefinitions,
+              options: request.config.options[loaded.id] ?? {},
+              priority,
+              workingDirectory: request.workingDirectory,
+            })
+          : emptyComponents(hookInspection.details);
+        const outputStyles =
+          enabled
+            ? loadPluginOutputStyles({
+                rootPath: loaded.rootPath,
+                pluginId: loaded.id,
+                manifest: loaded.manifest,
+                diagnostics,
+              })
+            : [];
+        const declaredMcpServerNames = Object.keys(mcpServerDefinitions);
+        const metadata = createPluginMetadata(
           loaded,
           component,
           dataPath,
@@ -293,8 +289,36 @@ export class NodePluginAdapter implements PluginPort {
           hooksRunnable,
           // 插件 UI 面板入口（A5）：与启用态无关地解析，禁用插件的入口由 listUiSurfaces 过滤。
           parsePluginUiSurfaces({ loaded, declaredMcpServerNames, diagnostics }),
-        ),
-      );
+        );
+
+        // 全部解析成功后才合入共享结果，失败的插件不留下部分组件（含占用的优先级区间）。
+        priority += PRIORITY_STEP;
+        Object.assign(mcpServers, component.mcpServers);
+        mergeHookEvents(hooks, component.hooks);
+        skillRoots.push(...component.skillRoots);
+        commandRoots.push(...component.commandRoots);
+        if (outputStyles.length > 0) {
+          outputStylesById[loaded.id] = outputStyles.map((style) => ({
+            id: style.id,
+            name: style.name,
+            prompt: style.prompt,
+            ...(style.keepCodingInstructions === undefined
+              ? {}
+              : { keepCodingInstructions: style.keepCodingInstructions }),
+          }));
+        }
+        plugins.push(workspaceTrust ? { ...metadata, workspaceTrust } : metadata);
+      } catch (error) {
+        // 取消要交给外层结束本次发现，不能记成单个插件失败。
+        if (options?.signal?.aborted) throw error;
+        diagnostics.push({
+          code: "plugin_load_failed",
+          message: error instanceof Error ? error.message : String(error),
+          path: loaded.rootPath,
+          pluginId: loaded.id,
+          severity: "error",
+        });
+      }
     }
 
     return {
@@ -309,7 +333,7 @@ export class NodePluginAdapter implements PluginPort {
   }
 
   private resolveCandidates(
-    request: Pick<PluginDiscoverRequest, "config" | "officialPluginRoots" | "storageRoot">,
+    request: PluginDiscoverRequest,
     diagnostics: PluginDiagnostic[],
     options?: PluginAbortOptions,
   ): PluginCandidate[] {
@@ -322,6 +346,8 @@ export class NodePluginAdapter implements PluginPort {
         source: "inline",
       });
     }
+    // 项目 `plugins.dirs` 只产生候选；用户已登记的同一目录不重复，免得出现两个实例。
+    candidates.push(...workspacePlugins.candidatesOf(request.workspacePlugins, candidates));
     for (const rootPath of request.officialPluginRoots ?? []) {
       candidates.push({
         defaultEnabled: false,
@@ -544,6 +570,26 @@ function resolveSkillRoots(
 ): SkillRoot[] {
   warnEmptyDeclaredSkillRoots(input);
   return resolveComponentRoots("skills", input, priority);
+}
+
+/**
+ * 插件 skill 根的优先级口径：第 i 个插件的 skills 占 `first + i * step`，commands 用 `+1`。
+ * 与启动期分配同源——实时目录必须用它，否则同一份插件在两处算出的优先级不同，排序会抖动。
+ */
+export const PLUGIN_SKILL_ROOT_PRIORITY = { first: FIRST_PLUGIN_PRIORITY, step: PRIORITY_STEP };
+
+/**
+ * 按当前插件清单现算它的 skill 根。
+ *
+ * 实时目录（`skills/catalog.ts`）每次重读都要调用它：启动期的 `PluginLoadOutcome.skillRoots`
+ * 是快照，复用它会让「新启用插件 → 它的 skill 出现」这条路径永远不生效。
+ * 签名保持 async，与上游同名入口一致，调用方不必区分同步/异步。
+ */
+export async function resolvePluginSkillRoots(
+  input: { diagnostics: PluginDiagnostic[]; loaded: LoadedPlugin },
+  priority: number,
+): Promise<SkillRoot[]> {
+  return resolveSkillRoots(input, priority);
 }
 
 /**
@@ -1098,15 +1144,8 @@ function findManifest(rootPath: string): string | null {
 
 function readManifest(path: string, diagnostics: PluginDiagnostic[]): PluginManifest | null {
   try {
-    const parsed = JSON.parse(readFileSync(path, "utf8")) as unknown;
-    if (!isRecord(parsed)) throw new Error("Manifest must be a JSON object");
-    const name = typeof parsed.name === "string" ? parsed.name.trim() : "";
-    if (!PLUGIN_NAME_PATTERN.test(name)) throw new Error(`Invalid plugin name: ${name}`);
-    return {
-      ...parsed,
-      name,
-      version: typeof parsed.version === "string" ? parsed.version : DEFAULT_VERSION,
-    } as PluginManifest;
+    // 声明摘要（workspace-plugin-declaration）用同一解析函数，两处对同一 manifest 取舍一致。
+    return parsePluginManifest(JSON.parse(readFileSync(path, "utf8")) as unknown);
   } catch (error) {
     diagnostics.push({
       code: "plugin_manifest_invalid",

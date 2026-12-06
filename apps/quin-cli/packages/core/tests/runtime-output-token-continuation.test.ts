@@ -11,6 +11,7 @@ import {
   outputLimitResult,
   requestText,
   stopResult,
+  withoutCacheControl,
 } from "./runtime-output-token-continuation-test-helpers.js";
 
 describe("AgentRuntime output-token continuation", () => {
@@ -86,7 +87,9 @@ describe("AgentRuntime output-token continuation", () => {
     expect(store.savedParts.filter((part) => part.type === "reasoning")).toEqual([]);
   });
 
-  it("keeps partial assistants but excludes Continue from canonical and durable requests", async () => {
+  // Output-limit Continue 恢复：Continue 按隐藏提醒记录持久化，本轮最后一个请求是下一轮
+  // 第一个请求的前缀，冷恢复与 live 逐字节相同。
+  it("persists Continue as hidden rows so the next turn keeps the prefix", async () => {
     const runtimeId = "output-token-partial-history";
     const sessionId = createSessionId(runtimeId);
     const eventStore = createTestSessionEventStore();
@@ -153,20 +156,53 @@ describe("AgentRuntime output-token continuation", () => {
     expect(
       store.savedParts.filter((part) => part.type === "step-finish").map((part) => part.reason),
     ).toEqual(["length", "length", "length", "stop"]);
-    expect(
-      JSON.stringify(
-        firstTurnEvents.filter((event) => event.type === SessionEventType.ModelRequest),
-      ),
-    ).not.toContain(OUTPUT_TOKEN_CONTINUE_PROMPT);
-    expect(JSON.stringify(canonicalAfterFirst)).not.toContain(OUTPUT_TOKEN_CONTINUE_PROMPT);
-    expect(JSON.stringify([store.savedMessages, store.savedParts])).not.toContain(
-      OUTPUT_TOKEN_CONTINUE_PROMPT,
+    // 每个 partial 之后写一条隐藏 Continue：纯文本，不包 <system-reminder>，不显示给用户。
+    const continueRows = store.savedMessages.filter(
+      (message) => message.semantics?.source === "output_token_continuation",
     );
+    expect(continueRows).toHaveLength(3);
+    for (const row of continueRows) {
+      expect(row).toMatchObject({
+        role: "user",
+        synthetic: true,
+        semantics: {
+          kind: "system_reminder",
+          providerVisibility: "visible",
+          uiVisibility: "hidden",
+        },
+      });
+      expect(
+        store.savedParts.filter((part) => part.messageID === row.id).map((part) => part.text),
+      ).toEqual([OUTPUT_TOKEN_CONTINUE_PROMPT]);
+    }
+    // ModelRequest 事件与实际请求是同一份消息。
+    expect(
+      firstTurnEvents
+        .filter((event) => event.type === SessionEventType.ModelRequest)
+        .map((event: any) => countContinuePrompts(event.payload.messages)),
+    ).toEqual([0, 1, 2, 3]);
+    expect(
+      canonicalAfterFirst.filter(
+        (entry: any) => entry.metadata?.source === "output_token_continuation",
+      ),
+    ).toHaveLength(3);
 
     const second = await runtime.executeTurn("next real user");
 
     expect(second.response).toBe("next done");
-    expect(requestText(requests[4]!.messages)).not.toContain(OUTPUT_TOKEN_CONTINUE_PROMPT);
+    // 下一轮的第一个请求里，Continue 按落盘顺序夹在几段 partial 之间（与 live 请求一致）；
+    // 每轮临时注入的提醒不参与这条断言。
+    expect(
+      requests[4]!.messages
+        .filter(
+          (message: any) =>
+            message.role === "assistant" || message.content === OUTPUT_TOKEN_CONTINUE_PROMPT,
+        )
+        .map((message: any) =>
+          message.content === OUTPUT_TOKEN_CONTINUE_PROMPT ? "continue" : requestText([message]),
+        ),
+    ).toEqual(["A", "continue", "B", "continue", "C", "continue", "D"]);
+    expect(countContinuePrompts(requests[4]!.messages)).toBe(3);
     expect(requestText(requests[4]!.messages)).toContain("next real user");
     expect(
       canonicalAfterFirst
@@ -397,7 +433,8 @@ describe("AgentRuntime output-token continuation", () => {
     await resumedRuntime.executeTurn("continue after cold resume");
 
     expect(coldRequest.messages.filter((message: any) => message.role === "assistant")).toEqual([]);
-    expect(requestText(coldRequest.messages)).not.toContain(OUTPUT_TOKEN_CONTINUE_PROMPT);
+    // 耗尽时三条 Continue 已经写库，冷恢复照样回放；error carrier 不进入 provider history。
+    expect(countContinuePrompts(coldRequest.messages)).toBe(3);
     expect(requestText(coldRequest.messages)).toContain("continue after cold resume");
   });
 });

@@ -62,6 +62,9 @@ export function ConfirmDialogHost() {
   const open = Boolean(pendingRequest);
   const isAutomationConfirmation = displayedRequest?.presentation === "automation-confirmation";
   const isYoloConfirmation = displayedRequest?.presentation === "yolo-confirmation";
+  // 更新窗口只有 512px 宽，viewport 的 sm 断点在这里不成立，共享弹框的响应式
+  // max-width / 纵排按钮会误判成全宽纵排。更新确认改用独立版式（docs/ui/update-confirmation.md）。
+  const isUpdateConfirmation = displayedRequest?.presentation === "update-confirmation";
   const confirmLabel =
     displayedRequest?.confirmLabel ?? intl.formatMessage({ id: "common.confirm" });
   const cancelLabel = displayedRequest?.cancelLabel ?? intl.formatMessage({ id: "common.cancel" });
@@ -218,10 +221,16 @@ export function ConfirmDialogHost() {
           // 同一删除确认框看起来尺寸不一致。定时任务删除按设计固定同一 presentation。
           isAutomationConfirmation ? AUTOMATION_CONFIRM_DIALOG_CONTENT_CLASS : "sm:max-w-md",
           displayedRequest?.compact && "top-[44%] min-h-[161px] gap-4 sm:max-w-[400px]",
+          isUpdateConfirmation && "w-[calc(100%-2rem)] max-w-md gap-4 bg-popover",
         )}
       >
         <DialogHeader className="gap-2">
-          <DialogTitle className="text-ui-lg font-semibold text-foreground">
+          <DialogTitle
+            className={cn(
+              "text-ui-lg font-semibold text-foreground",
+              isUpdateConfirmation && "text-ui-base font-medium",
+            )}
+          >
             {displayedRequest?.title}
           </DialogTitle>
           {displayedRequest?.description ? (
@@ -229,6 +238,7 @@ export function ConfirmDialogHost() {
               className={cn(
                 "whitespace-pre-line pt-0.5 text-ui-base leading-6 text-foreground-subtle",
                 isAutomationConfirmation && AUTOMATION_CONFIRM_DIALOG_DESCRIPTION_CLASS,
+                isUpdateConfirmation && "pt-0 text-ui-sm leading-relaxed",
               )}
             >
               {displayedRequest.description}
@@ -238,6 +248,8 @@ export function ConfirmDialogHost() {
         <DialogFooter
           className={cn(
             "gap-2 sm:justify-end",
+            // 更新窗口只有 512px，viewport 的 sm 断点会误用全宽纵排；只覆盖更新确认的布局。
+            isUpdateConfirmation && "flex-row flex-wrap justify-end",
             displayedRequest?.checkbox && "flex-row flex-wrap items-center",
             // Automation 弹窗的最小高度会拉伸 Grid footer 行，按钮停在行顶导致视觉底距超过 20px。
             isAutomationConfirmation && "mt-auto",
@@ -266,7 +278,11 @@ export function ConfirmDialogHost() {
               size={compact ? "sm" : "lg"}
               onClick={() => settleConfirmation(false)}
               className={cn(
-                compact ? "h-7 gap-2 px-3 text-ui-sm" : "h-9 gap-3 px-4",
+                compact
+                  ? "h-7 gap-2 px-3 text-ui-sm"
+                  : isUpdateConfirmation
+                    ? "gap-1 px-2.5"
+                    : "h-9 gap-3 px-4",
                 !compact &&
                   displayedRequest?.showKeyboardHints !== false &&
                   "justify-between sm:min-w-28",
@@ -287,7 +303,11 @@ export function ConfirmDialogHost() {
               disabled={displayedRequest?.confirmDisabled}
               onClick={handleConfirm}
               className={cn(
-                compact ? "h-7 gap-2 px-3 text-ui-sm" : "h-9 gap-3 px-4",
+                compact
+                  ? "h-7 gap-2 px-3 text-ui-sm"
+                  : isUpdateConfirmation
+                    ? "gap-1 px-2.5"
+                    : "h-9 gap-3 px-4",
                 !compact &&
                   displayedRequest?.showKeyboardHints !== false &&
                   "justify-between sm:min-w-32",

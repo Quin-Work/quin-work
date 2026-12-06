@@ -174,6 +174,13 @@ export interface QuinTaskIndexSyncer {
 interface CreateQuinTaskIndexSyncerOptions {
   agentService: IQuinAgentService;
   taskIndexRepo: TaskIndexRepo;
+  /** 由 CLI v4 sessions-index 派生的活动 session 数回报（退出保护用）。 */
+  reportActiveSessionCount?: (count: number) => void;
+  /**
+   * 任务列表变化后通知宿主。Host 用它广播 `state:projects`，驱动项目侧栏重读——
+   * Controller 帧之外再给广播一条路，避免「任务已入库、侧栏不刷新」。
+   */
+  afterChange?: () => void;
 }
 
 /** phase 终态集合（sessions-index 的 conflated 最新态里判定迁移用）。 */
@@ -271,6 +278,8 @@ interface WorkspaceIngestState {
   configLastWarnAt: number | null;
   /** 会话摘要基线（terminal 迁移/标题变化的 diff 依据）。 */
   summaries: Map<string, SessionSummary>;
+  /** 当前 runtime 已应用过活动快照；同代重订阅保留，换代撤销。 */
+  hasActivityBaseline: boolean;
   /** 首帧（snapshot）静默补缺失行，但不回放历史终态事件或列表广播。 */
   seeded: boolean;
   /** workspace 级 frame emitter 跨 runtime generation 保持稳定，只允许安装一组 listener。 */
@@ -311,6 +320,41 @@ export function createQuinTaskIndexSyncer(
   // workspace-config topic 提供配置目录热更新；正文搜索索引在 phase 终态迁移时
   // 回源完整 snapshot 收敛（v4 命令路径不再有 op 驱动的 snapshot 同步兜底）。
   const workspaceIngests = new Map<string, WorkspaceIngestState>();
+  let reportedActiveSessionCount = 0;
+  // 任务事件可能连着来（标题 → 状态 → 未读），合并成一次广播，避免侧栏反复重读。
+  let afterChangeTimer: ReturnType<typeof setTimeout> | null = null;
+  function scheduleAfterChange(): void {
+    if (!options.afterChange || afterChangeTimer) return;
+    afterChangeTimer = setTimeout(() => {
+      afterChangeTimer = null;
+      options.afterChange?.();
+    }, 200);
+  }
+  /**
+   * 把当前各 workspace 的活动 session 数汇总后回报（docs/desktop/session-activity-close-confirmation.md）。
+   * 每个 session 最多计一次：phase 是 prewarming/running、hasBackgroundWork，或 hasCompactWork。
+   * 旧 runtime 的摘要仍留给 task-index 对账；只有当前代已应用的基线能证明活动。
+   * 只在计数变化时上报，避免频繁帧刷爆 Main。
+   */
+  function reportActiveSessions(): void {
+    if (!options.reportActiveSessionCount) return;
+    let count = 0;
+    for (const state of workspaceIngests.values()) {
+      if (!state.hasActivityBaseline) continue;
+      for (const summary of state.summaries.values()) {
+        if (
+          summary.phase === "prewarming" ||
+          summary.phase === "running" ||
+          summary.hasBackgroundWork ||
+          summary.hasCompactWork === true
+        )
+          count += 1;
+      }
+    }
+    if (count === reportedActiveSessionCount) return;
+    reportedActiveSessionCount = count;
+    options.reportActiveSessionCount(count);
+  }
   // 之前 workspaceEmitters 私有在 adapter 里，syncer 写完 sqlite 没有广播渠道，
   // UI 永远收不到 workspace_task_list_changed。把 emitter 上提到 syncer，adapter 改为转发，
   // 让 adapter 路径和 desktop-continuous 路径共用同一份订阅，事件不再分裂。
@@ -488,6 +532,7 @@ export function createQuinTaskIndexSyncer(
       undefined,
       `[list-refresh-trace] emitWorkspaceTaskListChanged reason=${reason} taskId=${target.taskId ?? "-"} workspace=${target.workspacePath} hasMeta=${Boolean(taskMeta)}`,
     );
+    scheduleAfterChange();
     getWorkspaceEmitter({
       workspacePath: target.workspacePath,
       workspaceIdentity: target.workspaceIdentity,
@@ -1026,6 +1071,8 @@ export function createQuinTaskIndexSyncer(
         // 防止远端/新安装的空 sqlite 因纯 V4 路径永远没有存量。
         state.summaries = nextSummaries;
         state.seeded = true;
+        state.hasActivityBaseline = true;
+        reportActiveSessions();
         void seedMissingRowsFromInitialSnapshot(state, nextSummaries.values());
         const generation = state.indexSubscriptionGeneration;
         void repairSubagentTaskIndex({
@@ -1052,6 +1099,8 @@ export function createQuinTaskIndexSyncer(
       for (const summary of nextSummaries.values()) {
         processSummary(state, previousSummaries.get(summary.sessionId), summary, deliveryKind);
       }
+      state.hasActivityBaseline = true;
+      reportActiveSessions();
       completeIndexRecoveryFrame(state, deliveryKind);
       return;
     }
@@ -1089,6 +1138,8 @@ export function createQuinTaskIndexSyncer(
     }
     state.indexSeq = frame.toSeq;
     state.indexHasAppliedBase = true;
+    state.hasActivityBaseline = true;
+    reportActiveSessions();
     completeIndexRecoveryFrame(state, deliveryKind);
   }
 
@@ -1558,6 +1609,9 @@ export function createQuinTaskIndexSyncer(
     const state = workspaceIngests.get(workspaceKey);
     if (!state || state.runtimeGeneration !== generation) return;
     state.runtimeGeneration = null;
+    // 旧代的活动证据不能继续算数，否则已退出的 CLI 会一直挡着退出确认。
+    state.hasActivityBaseline = false;
+    reportActiveSessions();
     state.indexSubscriptionGeneration += 1;
     state.configSubscriptionGeneration += 1;
     state.indexRecoveryGeneration += 1;
@@ -1602,15 +1656,21 @@ export function createQuinTaskIndexSyncer(
     }
     if (existing.runtimeGeneration === event.runtimeIdentity.generation) return;
     existing.runtimeGeneration = event.runtimeIdentity.generation;
+    // 新 runtime 代际在收到新 snapshot 前不沿用旧摘要的活动贡献。
+    existing.hasActivityBaseline = false;
+    reportActiveSessions();
     resubscribeWorkspaceAfterRuntimeRestart(event.workspaceKey);
   });
 
   // 旧测试夹具/host 没有 lifecycle 时保留 restart 兼容；生产只走 available/unavailable。
   const runtimeRestartedDisposable = hasRuntimeLifecycle
     ? undefined
-    : agentService.onAgentRuntimeRestarted?.((event) =>
-        resubscribeWorkspaceAfterRuntimeRestart(event.workspaceKey),
-      );
+    : agentService.onAgentRuntimeRestarted?.((event) => {
+        const state = workspaceIngests.get(event.workspaceKey);
+        if (state) state.hasActivityBaseline = false;
+        reportActiveSessions();
+        resubscribeWorkspaceAfterRuntimeRestart(event.workspaceKey);
+      });
 
   function ensureWorkspaceSubscription(target: QuinAgentWorkspaceTarget): void {
     if (disposed) {
@@ -1652,6 +1712,7 @@ export function createQuinTaskIndexSyncer(
       indexLastWarnAt: null,
       configLastWarnAt: null,
       summaries: new Map(),
+      hasActivityBaseline: false,
       seeded: false,
       frameListenersInstalled: false,
       disposables: [],
@@ -1692,6 +1753,16 @@ export function createQuinTaskIndexSyncer(
           meta: await taskIndexRepo.syncTaskMeta({ meta, searchableText }),
           initializedGroupedOrder: false,
         };
+    // CLI 事实与组织态分离：项目树的 readTasks 要求 cli_created_at 非空，
+    // 只写 writeRecord 的新任务会入库但永远进不了侧栏（桌面与手机同源）。
+    await taskIndexRepo.applyCliFacts({
+      meta: persisted,
+      ...(persisted.status === "completed"
+        ? { lastOutcome: "completed" as const }
+        : persisted.status === "error"
+          ? { lastOutcome: "error" as const }
+          : {}),
+    });
     // createSession 刚回来时 snapshot 既没有 title 也没有 user message，
     // 默认 title 会落成 "New session" 占位符。这种"还没有任何用户内容"的快照不应该广播给 UI，
     // 否则侧边栏会先闪一下 "New session"，等 sendPrompt 完成后才换成真正的 prompt 文本。

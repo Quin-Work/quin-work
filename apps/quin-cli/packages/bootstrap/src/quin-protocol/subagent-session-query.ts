@@ -17,6 +17,7 @@ const SUBAGENT_TOOL_NAMES = new Set(["Agent", "Task", "subagent"]);
 const CANCELLATION_PATTERN = /abort|cancel|interrupt|stop/i;
 
 interface SubagentCandidate {
+  parentMessageIds?: string[];
   agentId?: string;
   childSessionId: string;
   runInBackground: boolean;
@@ -223,10 +224,32 @@ function collectCandidates(
     for (const part of message.parts) {
       if (part.type !== "tool") continue;
       const candidate = candidateFromToolPart(part, relations.get(part.callID));
-      if (candidate) candidates.set(candidate.childSessionId, candidate);
+      if (candidate) {
+        const previous = candidates.get(candidate.childSessionId);
+        candidates.set(candidate.childSessionId, {
+          ...candidate,
+          parentMessageIds: [
+            ...new Set([...(previous?.parentMessageIds ?? []), String(message.info.id)]),
+          ],
+        });
+      }
     }
   }
   return [...candidates.values()];
+}
+
+/** 与身份候选共用解析和活动分支筛选，不能用投影行是否存在代替持久来源。 */
+export function collectSubagentParentMessageIds(
+  session: SessionInfo,
+  messages: readonly MessageWithParts[],
+  parentEvents?: readonly SessionEvent[],
+): Record<string, string[]> {
+  return Object.fromEntries(
+    collectCandidates(session, messages, parentEvents).map((candidate) => [
+      candidate.childSessionId,
+      candidate.parentMessageIds ?? [],
+    ]),
+  );
 }
 
 export function collectSubagentChildSessionIds(

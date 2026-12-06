@@ -43,7 +43,6 @@ import {
   installNodeReplShutdownTriggers,
 } from "./process-lifecycle.js";
 import { toMcpRunResult } from "./result.js";
-import { createNoProgressGuard } from "./no-progress-guard.js";
 import {
   JS_TOOL_DESCRIPTION,
   NODE_REPL_DEFAULT_TIMEOUT_MS,
@@ -189,9 +188,6 @@ export function createNodeReplMcpRuntime(
   } = {},
 ): NodeReplMcpRuntime {
   const executeJs = input.executeJs ?? executeJsInWorker;
-  // js 不会因「没有进展」失败：弱模型会在一个 turn 内反复调用直到额度耗尽。
-  // 这里按「同一调用 / 结果没变 / 调用总量」补提示，授权它结束本轮。
-  const noProgressGuard = createNoProgressGuard();
   const cuaRuntime =
     input.cuaRuntime ?? captureComputerUseRuntimeFromEnvironment();
   // 本次调用的可信事实只由主线程的两个 broker 记进账本（调用账本「可信边界」）。
@@ -276,16 +272,7 @@ export function createNodeReplMcpRuntime(
                 }
               : {}),
           });
-          const result = toMcpRunResult(run, call.facts);
-          const hint = noProgressGuard.observe({
-            requestMeta: callMeta,
-            code: args.code,
-            result,
-          });
-          if (hint) {
-            result.content.push({ type: "text", text: hint.text });
-          }
-          return result;
+          return toMcpRunResult(run, call.facts);
         } finally {
           call.close();
           activeCalls.delete(callController);

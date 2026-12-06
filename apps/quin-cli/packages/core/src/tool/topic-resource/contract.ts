@@ -1,4 +1,4 @@
-import { normalizeToolJsonSchema } from "@quin/contracts";
+import { toToolJsonSchema } from "@quin/contracts";
 import { z } from "zod";
 
 // 会话工具设计 0.8：原 ReadSessionContext(topic, attachment) 的唯一后继，只读取当前会话
@@ -33,9 +33,7 @@ export type ReadTopicResourceInput = z.infer<typeof ReadTopicResourceInputSchema
 
 // core 解析到仓库根的 zod v4，直接走 z.toJSONSchema；再用 contracts 的归一化
 // 去掉 provider 内部键（$schema/$ref/anyOf）并补齐隐式 type，与其它内建工具口径一致。
-export const ReadTopicResourceInputJsonSchema = normalizeToolJsonSchema(
-  z.toJSONSchema(ReadTopicResourceInputSchema),
-);
+export const ReadTopicResourceInputJsonSchema = toToolJsonSchema(ReadTopicResourceInputSchema);
 
 export const ReadTopicResourceOutputSchema = z
   .object({
@@ -51,6 +49,4 @@ export const ReadTopicResourceOutputSchema = z
 
 export type ReadTopicResourceOutput = z.infer<typeof ReadTopicResourceOutputSchema>;
 
-export const ReadTopicResourceOutputJsonSchema = normalizeToolJsonSchema(
-  z.toJSONSchema(ReadTopicResourceOutputSchema),
-);
+export const ReadTopicResourceOutputJsonSchema = toToolJsonSchema(ReadTopicResourceOutputSchema);

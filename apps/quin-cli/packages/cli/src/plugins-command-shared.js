@@ -67,7 +67,7 @@ export function hasErrors(diagnostics) {
 export async function resolveLoadedPluginId(deps, identifier) {
     if (splitPluginIdentifier(identifier).marketplace)
         return identifier;
-    const outcome = (await resolveDep(deps, "listPlugins"))(baseOptions(deps));
+    const outcome = await (await resolveDep(deps, "listPlugins"))(baseOptions(deps));
     const matches = outcome.plugins.filter((plugin) => plugin.name === identifier);
     if (matches.length === 1 && matches[0])
         return matches[0].id;

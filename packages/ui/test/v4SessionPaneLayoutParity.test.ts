@@ -15,9 +15,7 @@ import type {
   OpenScopedSubagentSideTabRequest,
   OpenScopedWorkflowRunSideTabRequest,
 } from "@/lib/workspaceSidePane.js";
-import {
-  CONVERSATION_CONTENT_WITHOUT_STATUS_PANEL_WIDTH_CLASS_NAME,
-  CONVERSATION_CONTENT_WITH_STATUS_PANEL_WIDTH_CLASS_NAME,
+import {
 } from "@/v4/conversationLayout.js";
 
 const projectionState = vi.hoisted(() => ({
@@ -139,6 +137,8 @@ vi.mock("@/v4/ConversationHeader.js", async () => {
 vi.mock("@/v4/ConversationStatusPanel.js", async () => {
   const React = await import("react");
   return {
+    ComposerStatusRow: ({ children }: { children?: import("react").ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
     ConversationStatusPanel: (props: Record<string, unknown>) => {
       statusPanelCapture.props.push(props);
       return React.createElement("div", { "data-testid": "mock-status" });
@@ -457,7 +457,7 @@ describe("SessionPane v4 chat layout parity", () => {
       html.indexOf('data-testid="mock-composer"'),
     );
     expect(html).toContain("@container/conversation");
-    expect(html).toContain(CONVERSATION_CONTENT_WITHOUT_STATUS_PANEL_WIDTH_CLASS_NAME);
+    expect(html).toContain("w-full max-w-6xl");
     expect(html).toContain(
       "transition-[width,max-width,transform] duration-150 ease-out @min-[1280px]/conversation:transition-[transform]",
     );
@@ -580,39 +580,6 @@ describe("SessionPane v4 chat layout parity", () => {
     expect(html).toContain('data-blocking-request-id="ask-1"');
   });
 
-  it("offsets the conversation column and composer when the status panel can sit inline", () => {
-    vi.stubGlobal("window", {
-      innerWidth: 1280,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    });
-    try {
-      const html = renderPane({
-        snapshot: makeSnapshot({
-          goal: {
-            targetId: "goal-inline",
-            objective: "Keep status panel inline with the conversation column",
-            summaryTitle: null,
-            timeUsedSeconds: 0,
-            activeRunStartedAtMs: null,
-            status: "active",
-            iteration: 1,
-            verifications: [],
-            iterations: [],
-          },
-        }),
-      });
-
-      expect(html).toContain("@min-[1280px]/conversation:-translate-x-42");
-      expect(html).toContain(CONVERSATION_CONTENT_WITH_STATUS_PANEL_WIDTH_CLASS_NAME);
-      expect(html).toContain('data-v4-timeline-content-column="true"');
-      expect(html).toContain('data-v4-composer-dock="true"');
-      expect(statusPanelCapture.props.at(-1)?.layoutMode).toBe("auto");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
   it("wires pause/resume callbacks only from authoritative goal availability", () => {
     const active = makeSnapshot();
     active.goal = {
@@ -702,151 +669,7 @@ describe("SessionPane v4 chat layout parity", () => {
       snapshot,
       onOpenSubagentSession,
     });
-    expect(statusPanelCapture.props.at(-1)?.isWebRemoteControl).toBe(true);
-    expect(statusPanelCapture.props.at(-1)?.isMobileViewport).toBe(false);
     expect(statusPanelCapture.props.at(-1)?.onOpenSubagentSession).toEqual(expect.any(Function));
     expect(statusPanelCapture.props.at(-1)?.onOpenSubagentDirectory).toBeUndefined();
-  });
-
-  it("wires the Composer background entry to panel expansion and controlled Running state", () => {
-    const onSummaryPanelVariantOverrideChange = vi.fn();
-    const snapshot = makeSnapshot({
-      backgroundWorks: [
-        {
-          workId: "work-bash",
-          kind: "bash",
-          title: "Run checks",
-          status: "running",
-          startedAt: 1_777_777_778,
-          anchorRowId: null,
-        },
-      ],
-    });
-
-    renderPane({ snapshot, onSummaryPanelVariantOverrideChange });
-    const composerProps = statusPanelCapture.composerProps.at(-1);
-    const panelProps = statusPanelCapture.props.at(-1);
-    expect(composerProps?.onOpenRunningBackgroundWorks).toEqual(expect.any(Function));
-    expect(panelProps?.terminalSectionOpen).toBe(false);
-    expect(panelProps?.onTerminalSectionOpenChange).toEqual(expect.any(Function));
-    expect(panelProps?.agentSectionOpen).toBe(false);
-    expect(panelProps?.onAgentSectionOpenChange).toEqual(expect.any(Function));
-
-    (composerProps?.onOpenRunningBackgroundWorks as (() => void) | undefined)?.();
-    expect(onSummaryPanelVariantOverrideChange).toHaveBeenCalledWith("panel");
-  });
-
-  it("keeps the Composer Agent count while the directory projection catches up", () => {
-    const snapshot = makeSnapshot({
-      backgroundWorks: [
-        {
-          workId: "work-agent",
-          kind: "subagent",
-          title: "后台分析",
-          status: "running",
-          startedAt: 1_777_777_778,
-          anchorRowId: null,
-          childSessionId: "child-session",
-        },
-      ],
-      subagents: {
-        revision: 2,
-        childSessionIds: ["child-session"],
-        running: [],
-        endedTotal: 0,
-      },
-    });
-
-    renderPane({ snapshot });
-    const composerProps = statusPanelCapture.composerProps.at(-1);
-    expect(composerProps?.runningSubagentCount).toBe(1);
-    expect(composerProps?.onOpenRunningBackgroundWorks).toEqual(expect.any(Function));
-  });
-
-  // composer 徽标直达（docs/dynamic-workflow/presentation.md）：唯一在跑的工作流
-  // 点徽标直接开详情 side tab，胶囊不动；其他形态照旧展开胶囊。
-  describe("Composer background entry with dwf workflow runs", () => {
-    const workflowWork = {
-      workId: "dwfrun-1",
-      kind: "workflow" as const,
-      title: "发布前检查",
-      status: "running" as const,
-      startedAt: 1_777_777_778,
-      anchorRowId: null,
-    };
-    const workflowRun = {
-      runId: "dwfrun-1",
-      toolCallId: "tool-wf-1",
-      status: "running" as const,
-      usage: { spentTokens: 0, nodesUsed: 0 },
-      actors: [],
-      nodes: [],
-      lastEventSequence: 0,
-    };
-
-    it("opens the run details directly when one workflow is the only running activity", () => {
-      const onSummaryPanelVariantOverrideChange = vi.fn();
-      const onOpenWorkflowRun = vi.fn();
-      const snapshot = makeSnapshot({
-        backgroundWorks: [workflowWork],
-        workflowRuns: { revision: 1, runs: [workflowRun] },
-      });
-
-      renderPane({ snapshot, onOpenWorkflowRun, onSummaryPanelVariantOverrideChange });
-      const composerProps = statusPanelCapture.composerProps.at(-1);
-      expect(composerProps?.backgroundWorkOpenTarget).toBe("workflow-run");
-
-      (composerProps?.onOpenRunningBackgroundWorks as (() => void) | undefined)?.();
-      expect(onOpenWorkflowRun).toHaveBeenCalledWith({
-        parentSessionId: "session-1",
-        runId: "dwfrun-1",
-        toolCallId: "tool-wf-1",
-        workflowName: "发布前检查",
-        workspacePath: "/workspace",
-      });
-      expect(onSummaryPanelVariantOverrideChange).not.toHaveBeenCalled();
-    });
-
-    it("falls back to panel expansion when another kind runs alongside the workflow", () => {
-      const onSummaryPanelVariantOverrideChange = vi.fn();
-      const onOpenWorkflowRun = vi.fn();
-      const snapshot = makeSnapshot({
-        backgroundWorks: [
-          workflowWork,
-          {
-            workId: "work-bash",
-            kind: "bash",
-            title: "Run checks",
-            status: "running",
-            startedAt: 1_777_777_778,
-            anchorRowId: null,
-          },
-        ],
-        workflowRuns: { revision: 1, runs: [workflowRun] },
-      });
-
-      renderPane({ snapshot, onOpenWorkflowRun, onSummaryPanelVariantOverrideChange });
-      const composerProps = statusPanelCapture.composerProps.at(-1);
-      expect(composerProps?.backgroundWorkOpenTarget).toBe("panel");
-
-      (composerProps?.onOpenRunningBackgroundWorks as (() => void) | undefined)?.();
-      expect(onOpenWorkflowRun).not.toHaveBeenCalled();
-      expect(onSummaryPanelVariantOverrideChange).toHaveBeenCalledWith("panel");
-    });
-
-    it("falls back to panel expansion when the host cannot open run details", () => {
-      const onSummaryPanelVariantOverrideChange = vi.fn();
-      const snapshot = makeSnapshot({
-        backgroundWorks: [workflowWork],
-        workflowRuns: { revision: 1, runs: [workflowRun] },
-      });
-
-      renderPane({ snapshot, onSummaryPanelVariantOverrideChange });
-      const composerProps = statusPanelCapture.composerProps.at(-1);
-      expect(composerProps?.backgroundWorkOpenTarget).toBe("panel");
-
-      (composerProps?.onOpenRunningBackgroundWorks as (() => void) | undefined)?.();
-      expect(onSummaryPanelVariantOverrideChange).toHaveBeenCalledWith("panel");
-    });
   });
 });

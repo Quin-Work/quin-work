@@ -95,7 +95,9 @@ import type {
   HooksRuntimeConfig,
   SkillPort,
   McpPort,
+  McpConfigurationSource,
   McpServerConfig,
+  McpToolCatalogPort,
   SubagentPort,
   ToolArtifactStorePort,
   ToolCallId,
@@ -153,6 +155,8 @@ export interface AgentRuntimeConfig {
   permissionTimeoutMs?: number;
   compact?: AutoCompactPolicyConfig;
   targetCompletionVerification?: { enabled?: boolean };
+  /** token 预算提醒；创建 runtime 时固定，缺省关闭（meta-user-context.md）。 */
+  totalTokensReminder?: { enabled?: boolean };
   midConversationSystem?: {
     mode?: "auto" | "force";
   };
@@ -165,6 +169,11 @@ export interface AgentRuntimeConfig {
   };
   subagents?: {
     enabled?: boolean;
+    /**
+     * Agent 工具总在后台运行（模型可见输入没有 run_in_background）。缺省 true；只有 false 回到旧形态：
+     * 可选 run_in_background，省略时前台。创建 runtime 时固定（07-subagent.md「ZCode 当前实现」）。
+     */
+    alwaysBackground?: boolean;
     // foreground subagent 没有任何 child 事件的最大静默时间；默认对齐模型流 idle timeout。
     inactivityTimeoutMs?: number;
     autoBackgroundMs?: number;
@@ -270,7 +279,6 @@ export interface AgentRuntimeConfig {
     agentPrompt: string;
     userInstructions?: ResolvedUserInstructions;
   };
-  language?: string;
   outputStyle?: OutputStylePromptConfig;
   agentName?: string; // Default: "quin-agent"
   /** 称呼与身份（N7）：称呼、语气、行为策略；缺席即不注入 persona 段。 */
@@ -391,6 +399,12 @@ export interface AgentRuntimeDeps {
   resolveEffectiveModelSelection?: (selection: ModelSelection) => EffectiveModelSelectionResult;
   modelIoDir?: string;
   providerRuntimeHeadersPort?: ProviderRuntimeHeadersPort;
+  /** 回复语言来源：Host 的回复语言设置，只给主线程注入；没有设置时为 null（runtime 发清除公告），读取失败时 reject（runtime 跳过本次公告）。见 docs/i18n/agent-reply-language.md。 */
+  readReplyLanguage?: (input: {
+    sessionId: SessionId;
+    signal?: AbortSignal;
+    traceContext: TraceContext;
+  }) => Promise<string | null>;
   permissionService?: PermissionService;
   permissionBroker?: PermissionBrokerPort;
   toolScheduler?: ToolScheduler;
@@ -418,6 +432,16 @@ export interface AgentRuntimeDeps {
   pdfDocumentPort?: PdfDocumentPort;
   skillPort?: SkillPort;
   mcpPort?: McpPort;
+  /**
+   * MCP 配置源（配置热更新）。缺席时会话只读静态 `config.mcp`：
+   * 进程内没有 watcher，也就没有「文件改了、工具目录跟着变」这条路径。
+   */
+  mcpConfigurationSource?: McpConfigurationSource;
+  /**
+   * 进程级 MCP tool catalog（provider advertisement 快路径）。
+   * 只补「仍在连接、还没有列表」的投影，不能作为执行或权限判断的事实来源。
+   */
+  mcpToolCatalogPort?: McpToolCatalogPort;
   subagentPort?: SubagentPort;
   coordinatorResponsePort?: CoordinatorResponsePort;
   /** 工作流 actor 提交终态结果的端口；存在即作为 submit_result 工具的注册门。 */

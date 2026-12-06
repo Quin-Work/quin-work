@@ -8,6 +8,7 @@ import {
   AgentErrorCode,
   CoreErrorType,
   DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS,
+  INPUT_PREEMPTION_ABORT_REASON_KIND,
   SessionEventType,
   createChildTraceContext,
   createCoreError,
@@ -17,11 +18,13 @@ import {
   getModelUsageTotalTokens,
   hasModelUsage,
   isCoreError,
+  isInputPreemptionAbortReason,
   traceContextToLogContext,
   type AgentBackgroundedOutput,
   type BackgroundResultOriginMeta,
   type AgentCompletedOutput,
   type AgentOutput,
+  type InputPreemptionHandling,
   type Logger,
   type ModelUsage,
   type SessionEvent,
@@ -147,6 +150,18 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
     ): Promise<AgentOutput> {
       const { profile, request } = resolveAgentProfileForRequest(getProfiles(), rawRequest);
       const executionRequest = toSubagentExecutionRequest(request);
+      const startBackground = () =>
+        port.start(executionRequest, {
+          signal: launchOptions?.signal,
+          ...(launchOptions?.model ? { model: launchOptions.model } : {}),
+        });
+      // Agent 总在后台运行（开关打开）：本次执行禁止后台时改为前台运行，不报错（07-subagent.md「ZCode 当前实现」）。
+      // 不能沿用下面的报错分支：总在后台时每个 Agent 调用都“请求后台”，禁止后台的执行里会全部失败。
+      if (rawRequest.alwaysBackground === true) {
+        return launchOptions?.modelOverride?.background === "deny"
+          ? port.run(executionRequest, launchOptions)
+          : startBackground();
+      }
       const backgroundRequested =
         rawRequest.runInBackground === true || profile.background === true;
       if (backgroundRequested) {
@@ -165,10 +180,7 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
             },
           );
         }
-        return port.start(executionRequest, {
-          signal: launchOptions?.signal,
-          ...(launchOptions?.model ? { model: launchOptions.model } : {}),
-        });
+        return startBackground();
       }
       return port.run(executionRequest, launchOptions);
     },
@@ -199,12 +211,35 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
         throw error;
       }
 
+      const hasForegroundModelOverride = runOptions?.modelOverride !== undefined;
+      // 「本次执行禁止后台」是输入抢占能否把前台 run 转入后台的判据；与上面的 borrowed 语义不同。
+      const backgroundDenied = runOptions?.modelOverride?.background === "deny";
+      // 立即发送抢占时的唯一判断：executor 调用它；前台等待中本 run 也在同一次 abort 里调用，两次结果一致。
+      // 只有前台等待中（race 期间）才认领：转后台后本 run 在几个微任务内返回启动结果，executor 仍能及时取消。
+      // 启动阶段、收尾阶段（child 已完成、失败或闲置超时）、本次执行禁止后台或任务已结束时照旧取消。
+      let claimable = false;
+      const decideInputPreemption = (): InputPreemptionHandling => {
+        if (!claimable) return "cancel";
+        if (registry.get(lifecycle.agentId)?.isBackgrounded === true) return "wait";
+        if (!registry.requestBackground(lifecycle.agentId)) return "cancel";
+        options.logger?.info("Foreground subagent moved to background", {
+          ...traceContextToLogContext(lifecycle.runTraceContext),
+          agentId: lifecycle.agentId,
+          event: "subagent.foreground.backgrounded",
+          module: "core.subagent",
+          parentToolCallId: request.parentToolCallId,
+          trigger: INPUT_PREEMPTION_ABORT_REASON_KIND,
+        });
+        return "wait";
+      };
+      runOptions?.inputPreemption?.register(decideInputPreemption);
       const taskAbort = createSubagentTaskAbortController(
         abortControllers,
         lifecycle.agentId,
         runOptions?.signal,
+        // 调用方没传接管点时不接管：父级 abort 一律取消 child。
+        runOptions?.inputPreemption ? decideInputPreemption : undefined,
       );
-      const hasForegroundModelOverride = runOptions?.modelOverride !== undefined;
       if (hasForegroundModelOverride) {
         borrowedForegroundAgentIds.add(lifecycle.agentId);
       }
@@ -309,7 +344,8 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
                 kind: task ? ("backgrounded" as const) : ("ignored" as const),
               }))
           : undefined;
-        const winner = await Promise.race([
+        claimable = !backgroundDenied;
+        const foregroundWait = Promise.race([
           guardedCompletionPromise.then((completed) => ({
             completed,
             kind: "completed" as const,
@@ -317,11 +353,30 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
           ...(backgroundRequestPromise ? [backgroundRequestPromise] : []),
           ...(autoBackgroundTimer ? [autoBackgroundTimer.promise] : []),
         ]);
+        let winner: Awaited<typeof foregroundWait> | { error: unknown; kind: "failed" };
+        // 修复原因：child 失败或闲置超时让等待以异常结束，原来直接进入下面的失败收尾，认领一直开着、
+        // 也不读 registry：收尾期间立即发送会被认领，executor 要等失败收尾写完，registry 却标为后台。
+        // 异常也作为等待结果，所有出口都在同一段同步代码里关闭认领、读 registry。
+        try {
+          winner = await foregroundWait;
+        } catch (error) {
+          winner = { error, kind: "failed" };
+        }
+        claimable = false;
+        // 修复原因：转后台与 child 完成或失败几乎同时发生时，race 可能先选中 child 的结果，而 registry
+        // 已标为后台、executor 也已按 wait 等着；前台再返回结果就和 registry 矛盾。以 registry 为准
+        // 走后台分支，结果经 task-notification 送回。
+        const movedToBackground =
+          winner.kind === "backgrounded" ||
+          (!backgroundDenied && registry.get(lifecycle.agentId)?.isBackgrounded === true);
 
-        if (winner.kind === "backgrounded") {
+        if (movedToBackground) {
           taskAbort.detachParent();
           activityWatchdog.stop();
-          void completionPromise
+          // 失败已知时直接按这个错误收尾：等待因闲置超时等 abort 结束时，child 可能永远不返回。
+          const childOutcome: typeof completionPromise =
+            winner.kind === "failed" ? Promise.reject(winner.error) : completionPromise;
+          void childOutcome
             .then((completed) =>
               finalizeBackgroundCompletion(options, request, lifecycle, registry, completed),
             )
@@ -331,6 +386,7 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
             .finally(taskAbort.dispose);
           return createAgentBackgroundedOutput(request, lifecycle);
         }
+        if (winner.kind === "failed") throw winner.error;
 
         const completed =
           winner.kind === "completed" ? winner.completed : await guardedCompletionPromise;
@@ -648,11 +704,15 @@ function createSubagentTaskAbortController(
   abortControllers: Map<string, AbortController>,
   agentId: string,
   parentSignal?: AbortSignal,
+  decideInputPreemption?: () => InputPreemptionHandling,
 ): SubagentTaskAbortHandle {
   const controller = new AbortController();
   abortControllers.set(agentId, controller);
   const onParentAbort = (): void => {
-    controller.abort(parentSignal?.reason ?? new Error(`Subagent task aborted: ${agentId}`));
+    const reason = parentSignal?.reason;
+    // 立即发送抢占且判断为 wait：child 已转后台，不随父级取消。
+    if (isInputPreemptionAbortReason(reason) && decideInputPreemption?.() === "wait") return;
+    controller.abort(reason ?? new Error(`Subagent task aborted: ${agentId}`));
   };
   if (parentSignal?.aborted) {
     onParentAbort();
@@ -821,7 +881,11 @@ function normalizeAgentTypeForMatch(agentType: string): string | undefined {
 }
 
 function toSubagentExecutionRequest(request: SubagentLaunchRequest): SubagentRunRequest {
-  const { runInBackground: _runInBackground, ...executionRequest } = request;
+  const {
+    alwaysBackground: _alwaysBackground,
+    runInBackground: _runInBackground,
+    ...executionRequest
+  } = request;
   return executionRequest;
 }
 

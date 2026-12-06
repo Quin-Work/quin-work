@@ -7,7 +7,7 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import type { GroupImperativeHandle, Layout, PanelImperativeHandle } from "react-resizable-panels";
-import { GripHorizontal, LoaderIcon } from "lucide-react";
+import { GripHorizontal, LoaderIcon, X } from "lucide-react";
 import { TID_APP_HEADER, type ManagedWorktreeCreationSettlement } from "@quin/shared";
 // 保活：workspace tab 真正关闭时，按 workspaceKey 回收 side pane terminal 的常驻 PTY/xterm。
 // 对称下侧 Terminal.tsx 的 openWorkspaceKeys 回收。
@@ -130,6 +130,7 @@ import { getGitDirtyFileCount } from "@/git-branch-switcher/display.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { getPathLeaf, toFileUrl } from "@/lib/path.js";
+import { buildFileLinkLineFocus } from "@/lib/codeViewer.js";
 import { shouldOpenAssistantHtmlInBrowser } from "@/lib/assistantPreviewCards.js";
 import { setWorkspaceSidebarResizeActive } from "@/lib/workspaceSidebarResizeState.js";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport.js";
@@ -156,7 +157,8 @@ import {
   isWorkspaceFilePathInside,
 } from "@/workspace-file-tree/model.js";
 import type { WorkspaceShellLayoutProps } from "@/app-shell/types.js";
-import { useTabStoreApi } from "@/store/TabStoreProvider.js";
+import { useTabStore, useTabStoreApi } from "@/store/TabStoreProvider.js";
+import { isSettingsTab } from "@/store/tabStore.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import type { QuinSessionStoreState } from "@/store/quinSessionStoreTypes.js";
 import type { DraftPluginUiOpenRequest } from "@/plugin-ui/index.js";
@@ -414,6 +416,7 @@ export const WorkspaceShellLayout = memo(
     canGoBack,
     canGoForward,
     canTaskNavBack,
+    settingsTabActive,
     canTaskNavForward,
     isTerminalOpen,
     isSidebarVisible,
@@ -421,8 +424,6 @@ export const WorkspaceShellLayout = memo(
     sidePaneFullView,
     isBrowserOpen,
     supportsEmbeddedBrowser,
-    summaryPanelVariantOverride,
-    onSummaryPanelVariantOverrideChange,
     sidePaneState,
     recentClosedSidePaneTabs,
     projectName,
@@ -486,6 +487,7 @@ export const WorkspaceShellLayout = memo(
     handleToggleSidePane,
     handleOpenBrowserUrl,
     handleOpenCodeViewer,
+    handleCodeViewerFocusRequestApplied,
     handleAutoOpenAssistantPptx,
     handleOpenSubagentSession,
     handleOpenBackgroundBash,
@@ -1577,12 +1579,14 @@ export const WorkspaceShellLayout = memo(
         workspaceRemoteSessionId,
       ],
     );
-    const primaryNavigationBack =
-      workspaceMainView === "plugin-store"
-        ? handleManageInstalledPlugins
-        : handleTaskNavBack;
-    const canPrimaryNavigationBack =
-      workspaceMainView === "plugin-store" || canTaskNavBack;
+    // 设置页激活时后退必须走历史（App 里已入栈「工作区首页 + 设置」）。否则从插件市场进入
+    // 设置 › 插件后，workspaceMainView 仍是 plugin-store，后退会再次打开插件分区而卡在原地。
+    const pluginStoreBackWithoutSettings =
+      workspaceMainView === "plugin-store" && !settingsTabActive;
+    const primaryNavigationBack = pluginStoreBackWithoutSettings
+      ? handleManageInstalledPlugins
+      : handleTaskNavBack;
+    const canPrimaryNavigationBack = pluginStoreBackWithoutSettings || canTaskNavBack;
     useEffect(() => {
       if (
         isWebRemoteControlShell &&
@@ -2283,6 +2287,9 @@ export const WorkspaceShellLayout = memo(
               type: "file",
               title: getPathLeaf(target.path),
               path: target.path,
+              // Bugfix：这里曾只传 path，链接里的行号被丢弃，预览总停在第 1 行。
+              // 每次点击带上新的 focusRequestId，复用已打开的同文件 tab 时也能重新定位。
+              ...buildFileLinkLineFocus(target.lineRanges),
               workspacePath: target.workspacePath,
               workspaceIdentity: target.workspaceIdentity,
               workspaceRemoteSessionId: target.workspaceRemoteSessionId,
@@ -2347,6 +2354,7 @@ export const WorkspaceShellLayout = memo(
               type: "file",
               title: getPathLeaf(target.path),
               path: target.path,
+              ...buildFileLinkLineFocus(target.lineRanges),
               workspacePath: target.workspacePath,
               workspaceIdentity: target.workspaceIdentity,
               workspaceRemoteSessionId: target.workspaceRemoteSessionId,
@@ -2519,6 +2527,7 @@ export const WorkspaceShellLayout = memo(
         onRevealGitFileInTree={handleRevealGitFileInTree}
         onOpenBrowserUrl={handleOpenBrowserUrl}
         onOpenCodeViewer={handleOpenCodeViewer}
+        onCodeViewerFocusRequestApplied={handleCodeViewerFocusRequestApplied}
         onOpenFileLink={handleOpenMarkdownFileLink}
         onOpenBackgroundBash={handleOpenBackgroundBash}
         onOpenSubagentSession={handleOpenSubagentSession}
@@ -2773,10 +2782,6 @@ export const WorkspaceShellLayout = memo(
                       gitWorktreeReviewSourceId={gitWorktreeReviewSourceId}
                       gitWorktreeChangeSummary={gitWorktreeChangeSummary}
                       activeTaskChangeSummary={activeTaskChangeSummary}
-                      summaryPanelVariantOverride={summaryPanelVariantOverride}
-                      onSummaryPanelVariantOverrideChange={
-                        onSummaryPanelVariantOverrideChange
-                      }
                       onRefreshGit={handleRefreshGit}
                       onOpenGitReview={handleOpenGitReview}
                       onOpenBrowserUrl={handleOpenBrowserUrl}
@@ -2900,6 +2905,23 @@ export const WorkspaceShellLayout = memo(
                 ),
             )}
           >
+            {/*
+              窄窗口抽屉的可见收起入口：抽屉是 fixed 浮层，头部那颗切换按钮在抽屉内不可见，
+              只靠点主区遮罩会让用户找不到怎么关。桌面分栏不渲染，保持原有布局。
+            */}
+            {isMobileViewport && isSidebarPanelVisible ? (
+              <Button
+                aria-label={intl.formatMessage({ id: "workspaceSidebar.toggleSidebar" })}
+                className="absolute end-2 top-2 z-10 size-8 text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
+                data-testid="workspace-sidebar-drawer-close"
+                onClick={handleToggleSidebar}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <X className="size-4" />
+              </Button>
+            ) : null}
             {/* Bugfix: 折叠远控顶部导航时保持组件挂载，避免展开后整块 sidebar 重新加载。 */}
             <aside
               id={
@@ -3381,12 +3403,6 @@ export const WorkspaceShellLayout = memo(
                                   }
                                   gitWorktreeChangeSummary={
                                     gitWorktreeChangeSummary
-                                  }
-                                  summaryPanelVariantOverride={
-                                    summaryPanelVariantOverride
-                                  }
-                                  onSummaryPanelVariantOverrideChange={
-                                    onSummaryPanelVariantOverrideChange
                                   }
                                   onRefreshGit={handleRefreshGit}
                                   onOpenGitReview={handleOpenGitReview}

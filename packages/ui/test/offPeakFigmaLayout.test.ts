@@ -101,7 +101,7 @@ describe("idle-time task Figma layout contracts", () => {
 
   it("keeps the idle-time entry component available without mounting it on the draft homepage", () => {
     const dockStart = sessionPaneSource.indexOf(
-      "const conversationBottomDockContent = readOnly ? null :",
+      "const conversationBottomDockContent = readOnly ? (",
     );
     const dockEnd = sessionPaneSource.indexOf("\n  );\n", dockStart);
     const dockSource = sessionPaneSource.slice(dockStart, dockEnd);
@@ -520,9 +520,7 @@ describe("idle-time task Figma layout contracts", () => {
     expect(automationConfirmDialogPresentationSource).not.toContain(
       "text-ui-base leading-6 text-foreground-subtle",
     );
-    expect(confirmDialogSource).toContain(
-      '<DialogTitle className="text-ui-lg font-semibold text-foreground">',
-    );
+    expect(confirmDialogSource).toContain('"text-ui-lg font-semibold text-foreground"');
     expect(confirmDialogSource).toContain(
       "whitespace-pre-line pt-0.5 text-ui-base leading-6 text-foreground-subtle",
     );

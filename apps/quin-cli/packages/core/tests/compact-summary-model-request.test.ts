@@ -89,6 +89,8 @@ describe("runCompactSummaryModelRequest", () => {
       finishReason: "tool-calls",
       providerMetadata: { provider: { requestId: "request-1" } },
       text: "stream summary",
+      // 摘要选块需要逐块信息：text 是各块拼接，textBlocks 保留块边界。
+      textBlocks: [{ text: "stream summary", type: "text" }],
       toolCalls: [{ id: "tool-1", input: { path: "/tmp/a" }, name: "Read" }],
       usage: { inputTokens: 7, outputTokens: 4, totalTokens: 11 },
     });

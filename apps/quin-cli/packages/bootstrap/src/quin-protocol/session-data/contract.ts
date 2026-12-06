@@ -7,7 +7,7 @@ export interface SessionDeletionHost {
   store: Required<
     Pick<
       SessionStorePort,
-      "inspectSessionDeletion" | "beginSessionDeletion" | "completeSessionDeletion"
+      "inspectSessionDeletions" | "beginSessionDeletion" | "completeSessionDeletion"
     >
   >;
   files: SessionDataFilesPort;

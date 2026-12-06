@@ -4,6 +4,7 @@ import type { AgentRuntimeInternal } from "../internal.js";
 import { resolveEmbeddedSearchBranchCapability } from "../../embedded-search/capability.js";
 import {
   resolveBuiltInToolAllowlist,
+  resolveRuntimeAgentAlwaysBackground,
   resolveRuntimeDynamicWorkflowToolsIncluded,
 } from "../helpers/tool-allowlist.js";
 import { isToolNameDisallowed } from "../../tool/tool-visibility.js";
@@ -37,6 +38,8 @@ export function refreshBranchAwareBuiltInTools(runtime: AgentRuntimeInternal): v
     // silentDuplicateWarnings 还把告警吞掉，所以全程无声）。推导因此必须与 runtime-tools.ts
     // 共用同一个 helper，不能在这里重写一遍判断。
     includeDynamicWorkflow: resolveRuntimeDynamicWorkflowToolsIncluded(runtime),
+    // Agent 后台开关同样「缺席即开启」，省略会在刷新时把关闭开关的 Agent 换回总在后台的形态。
+    agentAlwaysBackground: resolveRuntimeAgentAlwaysBackground(runtime.config),
     allowedTools: resolveBuiltInToolAllowlist(runtime.config),
     disallowedTools: runtime.config.toolDisallowlist,
     silentDuplicateWarnings: true,

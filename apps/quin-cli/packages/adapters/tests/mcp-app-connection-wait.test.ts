@@ -50,6 +50,12 @@ function createHandshakeAdapter(handshake: Promise<McpServerStatus>): {
     connectServer: vi.fn(async () => handshake),
     disconnectServer: vi.fn(async () => ({ ...status, status: "disconnected" as const })),
     appConnectionSnapshot: () => (connected ? { identity: "trusted", generation: 1 } : null),
+    // 连接任务归 adapter（v4 3.2 起 pool 不再自己记 connecting）；握手未完成时等待它，
+    // 恰好覆盖「不能把 connecting 误判成没有快照」这条不变量。
+    waitForAppConnection: async () => {
+      await handshake;
+      return connected ? { identity: "trusted", generation: 1 } : null;
+    },
     listTools: vi.fn(async () => []),
     status: vi.fn(async () => ({ [SERVER_NAME]: status })),
   } as unknown as McpPort;
@@ -84,7 +90,11 @@ describe("MCP waitForAppConnection（连接池层）", () => {
 
       markConnected();
       handshake.resolve(createStatus());
-      await expect(waiting).resolves.toEqual({ identity: "trusted", generation: 1 });
+      // pool 会给 identity 加本连接前缀，两种读取路径（直连 adapter / 经 pool）才会同源。
+      await expect(waiting).resolves.toEqual({
+        identity: expect.stringMatching(/:trusted$/),
+        generation: 1,
+      });
       await connecting;
     } finally {
       await lease.close();

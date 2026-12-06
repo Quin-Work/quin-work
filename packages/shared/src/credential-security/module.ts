@@ -7,7 +7,32 @@
 export {
   CREDENTIAL_SECURE_STORAGE_UNAVAILABLE_ERROR_CODE,
   type CredentialCipher,
+  type SystemCredentialCipher,
+  type CredentialKeyStore,
+  type SystemCredentialCipherOptions,
+  type PrivateFileKeyFallbackOptions,
+  type CredentialStoreResetEvent,
+  type CredentialKeyFailureStage,
+  type CredentialKeyFailureDiagnostic,
+  type CredentialKeyFailureObserver,
 } from "./contract.js";
+export {
+  createSystemCredentialCipher,
+  createServerCredentialCipher,
+  createLegacyServerCredentialCipher,
+  createLegacyCredentialCipher,
+  enablePrivateFileKeyFallback,
+  migrateCredentialRecord,
+  observeCredentialKeyFailures,
+  prepareServerCredentialStorage,
+  writeCredentialRecordLocked,
+} from "./systemCredentialCipher.js";
+export {
+  QUIN_CREDENTIALS_FILE_ENV,
+  prepareServerCredentialFile,
+  readAssignedCredentialsFile,
+  resolveServerCredentialFile,
+} from "./credentialFile.js";
 export {
   CREDENTIAL_CIPHER_BRIDGE_DEFAULT_TIMEOUT_MS,
   createCredentialCipherBridge,

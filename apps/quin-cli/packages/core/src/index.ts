@@ -35,6 +35,13 @@ export type { ToolSchedule, ToolScheduleItem, ToolDependency } from "./tool/sche
 export { createToolRegistry, ToolRegistry, ToolRegistryImpl } from "./tool/registry.js";
 export { createToolExecutor, ToolExecutor, ToolExecutorImpl } from "./tool/executor.js";
 export { builtInTools, registerBuiltInTools } from "./tool/handlers/index.js";
+// 执行端口的可选后台能力由 core 按方法存在性探测；包装执行端口的层（如 bootstrap 的
+// site 命令端点）必须用同一判据，否则漏传会让显式后台 Bash 直接抛 ConfigurationError。
+export {
+  supportsBashBackgroundLifecycle,
+  type BashBackgroundLifecycleExecutionPort,
+  type BashBackgroundLifecycleResult,
+} from "./tool/handlers/bash-background-lifecycle.js";
 // dwf driver 的 submit profile 运行时守卫要把 typed 声明换回通用声明。
 export {
   createSubmitResultToolEntry,

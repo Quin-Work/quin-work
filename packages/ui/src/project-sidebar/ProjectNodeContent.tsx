@@ -127,7 +127,8 @@ export const ProjectNodeContent = memo(function ProjectNodeContent({
     projectId: project.id,
     projectName: project.name,
     label: msg("worktrees"),
-    onSelectTask: (task) => onSelect(task.workspacePath, task.taskId),
+    onSelectTask: (task) =>
+      onSelect(task.workspacePath, task.taskId, task.workspaceIdentity),
   });
   // 修复原因：新项目行曾无条件显示本地文件夹；远程图标只读 Host 现有投影，复用统一五态。
   const remotePresentation = remoteHost

@@ -242,8 +242,6 @@ export function App({
     (state) => state.getWorkspaceState(workspaceAbsPath, workspaceIdentity).draftSessionId,
   );
   const sidePaneOwnerId = activeTaskId ?? draftSessionId ?? null;
-  const [summaryPanelVariantOverride, setSummaryPanelVariantOverride] =
-    useState<ChatViewSummaryPanelVariant | null>(null);
   const draftFocusVersion = workspaceShellQuinState.draftFocusVersion;
   const {
     isTerminalOpen,
@@ -257,6 +255,7 @@ export function App({
     setBrowserNavigationRequest,
     handleOpenCodeViewer,
     handleOpenCodeViewers,
+    handleCodeViewerFocusRequestApplied,
     handleOpenBrowserUrl,
     handleToggleBrowser,
     handleOpenBrowserTab,
@@ -1283,9 +1282,15 @@ export function App({
     });
     openSettingsTab();
   }, [openSettingsTab, pluginStoreReturnScopeKey]);
-  const handlePrimaryNavigationBack =
-    workspaceMainView === "plugin-store" ? handleManageInstalledPlugins : handleTaskNavBack;
-  const canPrimaryNavigationBack = workspaceMainView === "plugin-store" || canTaskNavBack;
+  // 设置页激活时后退必须走历史（上面已入栈「工作区首页 + 设置」）。否则从插件市场进入
+  // 设置 › 插件后，workspaceMainView 仍是 plugin-store，后退会再次执行 handleManageInstalledPlugins，
+  // 停在原地退不出去——用户看到的现象就是「后退回不到首页」。
+  const pluginStoreBackWithoutSettings =
+    workspaceMainView === "plugin-store" && !settingsTabActive;
+  const handlePrimaryNavigationBack = pluginStoreBackWithoutSettings
+    ? handleManageInstalledPlugins
+    : handleTaskNavBack;
+  const canPrimaryNavigationBack = pluginStoreBackWithoutSettings || canTaskNavBack;
   const shellPanelIds = useMemo(() => ["sidebar", "content"], []);
 
   useAppKeyboard({
@@ -1541,6 +1546,7 @@ export function App({
             canGoBack={canGoBack}
             canGoForward={canGoForward}
             canTaskNavBack={canTaskNavBack}
+            settingsTabActive={settingsTabActive}
             canTaskNavForward={canTaskNavForward}
             isTerminalOpen={isTerminalOpen}
             isSidebarVisible={isSidebarVisible}
@@ -1549,8 +1555,6 @@ export function App({
             isGitOpen={isGitOpen}
             isSidePaneOpen={isSidePaneOpen}
             sidePaneFullView={supportsSidePaneFullView ? sidePaneFullView : undefined}
-            summaryPanelVariantOverride={summaryPanelVariantOverride}
-            onSummaryPanelVariantOverrideChange={setSummaryPanelVariantOverride}
             sidePaneState={sidePaneState}
             recentClosedSidePaneTabs={recentClosedSidePaneTabs}
             shellPanelIds={shellPanelIds}
@@ -1615,6 +1619,7 @@ export function App({
             handleToggleSidePane={handleToggleSidePane}
             handleOpenBrowserUrl={handleOpenBrowserUrl}
             handleOpenCodeViewer={handleOpenCodeViewerIfWritable}
+            handleCodeViewerFocusRequestApplied={handleCodeViewerFocusRequestApplied}
             handleAutoOpenAssistantPptx={handleAutoOpenAssistantPptx}
             handleOpenSubagentSession={handleOpenSubagentSession}
             handleOpenBackgroundBash={handleOpenBackgroundBash}

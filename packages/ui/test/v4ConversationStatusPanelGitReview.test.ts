@@ -5,6 +5,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GitRepositorySummary } from "@quin/shared";
 
+// jsdom 没有 ResizeObserver；胶囊标题的溢出测量需要它。
+class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
+vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+
 vi.mock("@/ControlHintTooltip.js", () => ({
   ControlHintTooltip: ({ children }: { children: ReactNode }) => children,
 }));
@@ -15,6 +19,9 @@ vi.mock("@/GitActionMenu.js", () => ({
 
 vi.mock("@/GitBranchSwitcher.js", () => ({
   GitBranchSwitcher: () => createElement("div", { "data-testid": "mock-git-branch-switcher" }),
+  HostedGitBranchSwitcher: () =>
+    createElement("div", { "data-testid": "mock-hosted-git-branch-switcher" }),
+  GitBranchActionsHost: ({ children }: { children: ReactNode }) => createElement("div", null, children),
 }));
 
 vi.mock("@/components/ui/dropdown-menu.js", () => ({
@@ -69,24 +76,21 @@ describe("ConversationStatusPanel Git review entry", () => {
     const onOpenGitReview = vi.fn();
     const { ConversationStatusPanel } = await import("@/v4/ConversationStatusPanel.js");
 
-    render(
+    const { container } = render(
       createElement(ConversationStatusPanel, {
         workspacePath: "/repo",
         gitSummary: repositorySummary,
         gitDirtyFileCount: 1,
         gitWorktreeReviewSourceId: "staged",
         gitWorktreeChangeSummary: { added: 12, removed: 3 },
-        summaryPanelVariantOverride: "panel",
         onRefreshGit: vi.fn(),
         onOpenGitReview,
       }),
     );
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /chat\.statusPanel\.changes/u,
-      }),
-    );
+    // 3.15 起 Git 入口在胶囊展开后的详情里。
+    fireEvent.click(container.querySelector<HTMLElement>('[data-status-capsule="git"]')!);
+    fireEvent.click(screen.getByTestId("status-git-view-all"));
 
     expect(onOpenGitReview).toHaveBeenCalledOnce();
     expect(onOpenGitReview).toHaveBeenCalledWith("staged");

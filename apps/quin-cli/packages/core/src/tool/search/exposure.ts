@@ -1,9 +1,11 @@
-import { addedToolsNotice, LOCAL_TOOL_SEARCH_DESCRIPTION } from "./description.js";
+import { isDeepStrictEqual } from "node:util";
+import { LOCAL_TOOL_SEARCH_DESCRIPTION, renderToolSearchAnnouncement } from "./description.js";
 import {
   LOCAL_TOOL_SEARCH_NAME,
   TOOL_SEARCH_NAME,
   DEFERRED_TOOL_CALL_NAME,
-  toolSearchNameForMode,
+  type ToolSearchMcpDelta,
+  type ToolSearchMcpState,
   type ToolSearchMode,
   type ResolvedToolSearchMode,
   type Model,
@@ -18,10 +20,6 @@ import type {
   RuntimeMessageEntry,
 } from "../../agent/message-history.js";
 import { collectToolSearchHistory, projectToolReferences } from "./history.js";
-
-const MAX_REMOVED_NAME_LINES = 30;
-const AMBIENT_CONTEXT_NOTICE =
-  "This is ambient context — do not narrate it to the user unless they ask or it is directly relevant to their request.";
 
 /**
  * 模式解析。`native` 请求形态（provider 侧执行 tool_search、`deferLoading` 注入、
@@ -66,6 +64,12 @@ interface ToolExposureInput {
   tools: readonly ModelToolContract[];
   registry?: Pick<ToolRegistry, "get">;
   entries: readonly RuntimeMessageEntry[];
+  /**
+   * 本步的 MCP 连接状态（pending / needsAuth / failed）。
+   *
+   * 只在**状态变化**时进公告：连接事实不该每步重播，否则同一段文本反复进入历史。
+   */
+  mcp?: ToolSearchMcpState;
 }
 
 function resolveToolSearchCatalog(
@@ -179,54 +183,56 @@ export function buildToolSearchAnnouncement(
     }
     for (const name of delta.removedNames) announced.delete(name);
   }
+  // 只有状态的公告没有名称增量，上一份 MCP 状态也要从历史里读出来，否则同一状态每步重播。
+  let previousMcp: ToolSearchMcpState | undefined;
+  for (const entry of input.entries) {
+    const mcpDelta = entry.metadata?.toolSearchMcpDelta;
+    if (mcpDelta?.mcp) previousMcp = mcpDelta.mcp;
+  }
   const { enabled, deferred, mode } = resolveToolSearchCatalog(input, preCompactDiscoveredTools);
   if (!enabled) return undefined;
-  const searchName = toolSearchNameForMode(mode);
   const names = [...deferred].sort();
   const addedNames = names.filter((name) => !announced.has(name) || !listed.has(name));
   const readdedNames = names.filter((name) => !announced.has(name) && listed.has(name));
   // deferred 转 alwaysLoad 后工具仍然可用，删除必须对照完整的当前作用域目录。
   const available = new Set(input.tools.map((tool) => tool.name));
   const removedNames = [...announced].filter((name) => !available.has(name)).sort();
-  if (addedNames.length === 0 && removedNames.length === 0) return undefined;
-  const readded = new Set(readdedNames);
-  const listedNames = addedNames.filter((name) => !readded.has(name));
-  const paragraphs: string[] = [];
-  if (listedNames.length)
-    paragraphs.push(`${addedToolsNotice(mode)}\n${listedNames.join("\n")}`);
-  // 目录变化只证明当前可用性，不能据此推断 MCP 连接状态或其他变化原因。
-  if (readdedNames.length) {
-    paragraphs.push(
-      `${readdedNames.length} deferred tool${readdedNames.length === 1 ? " is" : "s are"} available again (names announced earlier in this conversation): ${summarizeToolNames(readdedNames)}. Load via ${searchName} as before.`,
-    );
-  }
-  if (removedNames.length) {
-    // 名称事实仍完整保留在 metadata；只有模型可见文案按 server 分组，避免大批删除刷屏。
-    paragraphs.push(
-      removedNames.length > MAX_REMOVED_NAME_LINES
-        ? `${removedNames.length} deferred tools are no longer available: ${summarizeToolNames(removedNames)}. Do not search for them — ${searchName} will return no match.`
-        : `The following deferred tools are no longer available. Do not search for them — ${searchName} will return no match:\n${removedNames.join("\n")}`,
-      AMBIENT_CONTEXT_NOTICE,
-    );
-  }
+  // compact 只重建工具名称上下文：不写 MCP 状态，否则下一次普通采集会把仍在的状态当成新事件重播。
+  const compacting = compactDiscoveredTools !== undefined;
+  const mcp: ToolSearchMcpState | undefined =
+    input.mcp && !compacting
+      ? {
+          pending: [...input.mcp.pending].sort(),
+          ...(input.mcp.needsAuth?.length ? { needsAuth: [...input.mcp.needsAuth].sort() } : {}),
+          failed: [...input.mcp.failed].sort((left, right) =>
+            left.name.localeCompare(right.name),
+          ),
+        }
+      : undefined;
+  const statusChanged =
+    mcp !== undefined &&
+    (!isDeepStrictEqual(previousMcp?.pending ?? [], mcp.pending) ||
+      !isDeepStrictEqual(previousMcp?.needsAuth ?? [], mcp.needsAuth ?? []) ||
+      !isDeepStrictEqual(previousMcp?.failed ?? [], mcp.failed));
+  if (!addedNames.length && !removedNames.length && !statusChanged) return undefined;
+  // 只能在生成时判断哪些删除只是本轮隐藏：之后 registry 会变，请求投影按记下的名称渲染。
+  const hiddenNames = removedNames.filter((name) => input.registry?.get(name) !== undefined);
+  const delta = { addedNames, removedNames, readdedNames };
+  const mcpDelta = mcp ? { mcp } : undefined;
+  const hasNameChanges = addedNames.length > 0 || removedNames.length > 0;
+  const content = renderToolSearchAnnouncement(delta, mode, hiddenNames, mcpDelta);
+  // 状态清空（连接恢复）时正文可能为空：空正文的 system reminder 会直接报错，宁可不发。
+  if (!content) return undefined;
   return {
     kind: "attachment",
-    content: paragraphs.join("\n\n"),
+    content,
     metadata: {
       source: "tool_search_announcement",
-      toolSearchAnnouncement: { addedNames, removedNames, readdedNames },
+      // 只有状态的公告过去也写三个空数组，旧版本据此重渲染出空正文并报错；只在名称变化时写。
+      ...(hasNameChanges ? { toolSearchAnnouncement: delta } : {}),
+      ...(hiddenNames.length ? { toolSearchHiddenNames: hiddenNames } : {}),
+      ...(mcpDelta ? { toolSearchMcpDelta: mcpDelta } : {}),
     },
   };
 }
 
-function summarizeToolNames(names: readonly string[]): string {
-  const counts = new Map<string, number>();
-  for (const name of names) {
-    const group = name.startsWith("mcp__") ? `${name.split("__", 2).join("__")}__*` : name;
-    counts.set(group, (counts.get(group) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, count]) => (count > 1 ? `${name} (${count})` : name))
-    .join(", ");
-}

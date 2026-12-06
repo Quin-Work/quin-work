@@ -22,6 +22,7 @@ import { toMcpRunResult } from "../src/result.js";
 import {
   NODE_REPL_DEFAULT_TIMEOUT_MS,
   NODE_REPL_SERVER_INSTRUCTIONS,
+  NODE_REPL_SERVER_VERSION,
   JS_TOOL_DESCRIPTION,
 } from "../src/tool-contract.js";
 import type { NodeReplCallFacts } from "../src/call-ledger/contract.js";
@@ -66,7 +67,8 @@ describe("node_repl MCP server", () => {
   });
 
   it("exports the main entrypoint required by the packaged plugin host", () => {
-    expect(packageVersion).toBe("0.6.1");
+    // serverInfo 版本来自 tool-contract，package.json 必须与之同步（缓存目录按 package 版本判定）。
+    expect(packageVersion).toBe(NODE_REPL_SERVER_VERSION);
     expect(main).toBeTypeOf("function");
     expect(client.getServerVersion()).toEqual({
       name: "node_repl",

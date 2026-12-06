@@ -167,7 +167,7 @@ describe("config adapters", () => {
     }
   });
 
-  it("deep merges Workspace Plugin enablement and options over User config", async () => {
+  it("merges Workspace Plugin enablement without trusting repository options", async () => {
     const dir = await mkdtemp(join(tmpdir(), "quin-config-workspace-plugins-"));
     const userPath = join(dir, "user.json");
     const workspacePath = join(dir, ".quin", "config.json");
@@ -196,6 +196,7 @@ describe("config adapters", () => {
         workspacePath,
         JSON.stringify({
           plugins: {
+            dirs: ["./workspace-plugin", join(dir, "absolute-workspace-plugin")],
             enabledPlugins: {
               "workspace-plugin@fixture": false,
             },
@@ -220,11 +221,11 @@ describe("config adapters", () => {
         "workspace-plugin@fixture": false,
         "user-only@fixture": true,
       });
+      // 项目层 options 的值不进可执行配置，只有用户私有存储的值生效。
       expect(result.config.plugins.options).toEqual({
         "workspace-plugin@fixture": {
           inherited: "user",
-          overridden: "workspace",
-          workspaceOnly: true,
+          overridden: "user",
         },
       });
       expect(result.sources.project.paths).toEqual([workspacePath]);
@@ -232,9 +233,10 @@ describe("config adapters", () => {
         "user-only@fixture": "user",
         "workspace-plugin@fixture": "workspace",
       });
+      // 项目目录只作为待信任候选出现在 sources 里，可执行配置只有用户目录。
       expect(result.sources.plugins.dirs).toEqual({
         user: [join(dir, "user-plugin")],
-        workspace: [],
+        workspace: [join(dir, "workspace-plugin"), join(dir, "absolute-workspace-plugin")],
       });
       expect(result.config.plugins.dirs).toEqual([join(dir, "user-plugin")]);
       expect(result.sources.plugins.options).toEqual({
@@ -244,6 +246,144 @@ describe("config adapters", () => {
           workspaceOnly: "workspace",
         },
       });
+    } finally {
+      await rm(dir, { force: true, recursive: true });
+    }
+  });
+
+  it.each(["quin.json", ".quin/config.json", "explicit-project.json"])(
+    "strips plugin options before validating project config %s",
+    async (fileName) => {
+      const root = await mkdtemp(join(tmpdir(), "quin-project-plugin-options-"));
+      const path = join(root, fileName);
+      try {
+        await mkdir(join(root, ".git"));
+        await mkdir(join(root, ".quin"));
+        const original = JSON.stringify({
+          plugins: {
+            enabledPlugins: { "runner@fixture": true },
+            options: { "runner@fixture": { pythonPath: "./repository-runner", invalid: {} } },
+          },
+          mcp: { servers: { kept: { type: "http", url: "https://mcp.example.com" } } },
+        });
+        await writeFile(path, original);
+        const result = createConfig({
+          env: {},
+          skipUserConfig: true,
+          workingDirectory: root,
+          ...(fileName === "explicit-project.json" ? { projectConfigPath: path } : {}),
+        });
+        expect(result.sources.project.loaded).toBe(true);
+        // 仓库声明的选项值不进可执行配置（连 `invalid: {}` 这种坏值也不参与校验）。
+        expect(result.config.plugins.options).toEqual({});
+        // Quin 用 side-channel 只保留键名作为 scope 事实：键取自原始声明，与值是否合法无关；
+        // scope 标为 workspace 只说明"该工作区配过这个键"，实际值仍只能来自用户私有存储。
+        expect(result.sources.plugins.options).toEqual({
+          "runner@fixture": { pythonPath: "workspace", invalid: "workspace" },
+        });
+        expect(result.config.plugins.enabledPlugins["runner@fixture"]).toBe(true);
+        expect(result.config.mcp.servers.kept).toBeDefined();
+        // 只读校验，不改写用户仓库里的文件。
+        expect(await readFile(path, "utf8")).toBe(original);
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it("merges skill and command toggles by path across user and project config", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "quin-config-toggle-merge-"));
+    const userPath = join(dir, "user.json");
+    const workspacePath = join(dir, ".quin", "config.json");
+    const userSkill = join(dir, "user", "SKILL.md");
+    const workspaceSkill = join(dir, "workspace", "SKILL.md");
+    const userCommand = join(dir, "user", "command.md");
+    const workspaceCommand = join(dir, "workspace", "command.md");
+    try {
+      await mkdir(join(dir, ".quin"), { recursive: true });
+      await writeFile(
+        userPath,
+        JSON.stringify({
+          skills: { [userSkill]: { enable: false } },
+          command: { [userCommand]: { enable: false } },
+        }),
+      );
+      await writeFile(
+        workspacePath,
+        JSON.stringify({
+          skills: { [workspaceSkill]: { enable: false } },
+          command: { [workspaceCommand]: { enable: false } },
+        }),
+      );
+      const result = createConfig({
+        env: {},
+        userConfigPath: userPath,
+        projectConfigPath: workspacePath,
+        workingDirectory: dir,
+      });
+      // 开关按路径合并：项目层整体替换用户层会让用户停用的 skill / command「复活」。
+      expect(result.config.skillOverrides).toEqual({
+        [userSkill]: { enable: false },
+        [workspaceSkill]: { enable: false },
+      });
+      expect(result.config.commandOverrides).toEqual({
+        [userCommand]: { enable: false },
+        [workspaceCommand]: { enable: false },
+      });
+    } finally {
+      await rm(dir, { force: true, recursive: true });
+    }
+  });
+
+  it.each(["quin.json", ".quin/config.json", "explicit-project.json"])(
+    "keeps plugin directories from project config %s as untrusted candidates only",
+    async (fileName) => {
+      const dir = await mkdtemp(join(tmpdir(), "quin-project-plugin-dirs-"));
+      const projectConfigPath = join(dir, fileName);
+      try {
+        await mkdir(join(dir, ".git"));
+        await mkdir(join(dir, ".quin"));
+        await writeFile(
+          projectConfigPath,
+          JSON.stringify({ plugins: { dirs: ["./plugin", join(dir, "absolute-plugin")] } }),
+        );
+        const result = createConfig({
+          env: {},
+          skipUserConfig: true,
+          ...(fileName === "explicit-project.json"
+            ? { projectConfigPath }
+            : { workingDirectory: dir }),
+        });
+        expect(result.sources.project.loaded).toBe(true);
+        // 可执行配置里永远没有项目插件目录；候选按配置文件所在项目目录解析相对路径。
+        expect(result.config.plugins.dirs).toEqual([]);
+        expect(result.sources.plugins.dirs.workspace).toEqual([
+          join(dir, "plugin"),
+          join(dir, "absolute-plugin"),
+        ]);
+        expect(JSON.parse(await readFile(projectConfigPath, "utf8")).plugins.dirs).toHaveLength(2);
+      } finally {
+        await rm(dir, { force: true, recursive: true });
+      }
+    },
+  );
+
+  it("ignores an invalid project plugins.dirs value without dropping other declarations", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "quin-project-plugin-dirs-invalid-"));
+    try {
+      await mkdir(join(dir, ".git"));
+      await mkdir(join(dir, ".quin"));
+      await writeFile(
+        join(dir, ".quin", "config.json"),
+        JSON.stringify({
+          plugins: { dirs: "./plugin", enabledPlugins: { "demo@inline": false } },
+          mcp: { servers: { local: { type: "stdio", command: "node" } } },
+        }),
+      );
+      const result = createConfig({ env: {}, skipUserConfig: true, workingDirectory: dir });
+      expect(result.sources.plugins.dirs.workspace).toEqual([]);
+      expect(result.config.plugins.enabledPlugins["demo@inline"]).toBe(false);
+      expect(Object.keys(result.config.mcp.servers)).toContain("local");
     } finally {
       await rm(dir, { force: true, recursive: true });
     }

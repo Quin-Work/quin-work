@@ -7,6 +7,16 @@ export const seaOfficialPluginAssetPrefix = "quin-official-plugins/";
 export const seaOfficialPluginManifestAssetKey = `${seaOfficialPluginAssetPrefix}manifest.json`;
 // 文档插件查看面板的构建产物（office-runtime 输出到各插件 dist/）。
 const officeViewerRuntimePaths = ["dist/server.mjs", "dist/ui/assets.json", "dist/ui/panel.html"];
+// 文档插件共用的 LibreOffice 统一启动器与隔离 profile（四包字节相同）。
+const officeInvocationPaths = [
+  "scripts/quin_libreoffice.py",
+  "scripts/libreoffice-profile/user/registrymodifications.xcu",
+  "scripts/libreoffice-profile/user/basic/script.xlc",
+  "scripts/libreoffice-profile/user/basic/dialog.xlc",
+  "scripts/libreoffice-profile/user/basic/Standard/script.xlb",
+  "scripts/libreoffice-profile/user/basic/Standard/dialog.xlb",
+  "scripts/libreoffice-profile/user/basic/Standard/Quin.xba",
+];
 const browserUseRequiredRuntimePaths = [
   "scripts/browser-client.mjs",
   "docs/api.json",
@@ -63,7 +73,7 @@ export const officialSeaPlugins = [
     requiresRuntime: true,
     requiredRuntimePaths: ["dist/mcp/server.js"],
     rootPath: join("packages", "node-repl-host"),
-    version: "0.6.1",
+    version: "0.6.2",
   },
   {
     marketplace: "zcode-plugins-official",
@@ -82,13 +92,13 @@ export const officialSeaPlugins = [
     requiresRuntime: true,
     requiredRuntimePaths: officeViewerRuntimePaths,
     requiredSeedPaths: [
-      "agents/visual-judge.md",
       "skills/docx/SKILL.md",
       "skills/docx-viewer/SKILL.md",
+      ...officeInvocationPaths,
     ],
     rootPath: join("packages", "documents-plugin"),
     // 修复原因：SEA manifest 必须与 package、plugin manifest 和官方 definition 同步，避免发布产物嵌入旧版本。
-    version: "0.2.0",
+    version: "0.3.0",
   },
   {
     marketplace: "zcode-plugins-official",
@@ -102,20 +112,68 @@ export const officialSeaPlugins = [
   },
   {
     marketplace: "zcode-plugins-official",
+    name: "site",
+    packageName: "@quin/quin-site-plugin",
+    requiresRuntime: false,
+    // 站点部署的脚本、模板与命令必须整套嵌入：缺任何一项，SEA 形态下插件会被 seed 但命令跑不起来。
+    requiredSeedPaths: [
+      "skills/site-deploy/SKILL.md",
+      "skills/site-deploy/scripts/quin-site.mjs",
+      "skills/site-deploy/scripts/stage.mjs",
+      "skills/site-deploy/scripts/errors.mjs",
+      "skills/site-deploy/templates/node.sh",
+      "skills/site-deploy/templates/python.sh",
+      "skills/site-deploy/templates/static.sh",
+      "skills/site-deploy/templates/static-server.mjs",
+      "commands/site-deploy.md",
+      "commands/site-status.md",
+      "commands/site-logs.md",
+      "commands/site-offline.md",
+      "commands/site-online.md",
+      "commands/site-analytics.md",
+      "commands/site-badge.md",
+      "commands/site-usage.md",
+    ],
+    rootPath: join("packages", "quin-site-plugin"),
+    version: "0.1.0",
+  },
+  {
+    marketplace: "zcode-plugins-official",
+    name: "design",
+    packageName: "@quin/design-plugin",
+    requiresRuntime: false,
+    // 设计插件的技能入口与脚本必须随 SEA 资产：缺 SKILL.md 技能列表为空，缺脚本则设计流程跑不起来。
+    requiredSeedPaths: [
+      "skills/design/SKILL.md",
+      "skills/design/scripts/audit.mjs",
+      "skills/design/scripts/audit-page.js",
+      "skills/design/scripts/design-lint.mjs",
+      "skills/design/scripts/build-catalog.mjs",
+      "skills/design/scripts/design-tokens.mjs",
+      "skills/design/scripts/frontmatter.mjs",
+      "skills/design/scripts/import-design-system.mjs",
+      "skills/design/scripts/adapt-canvas.mjs",
+      "skills/design/references/catalog.md",
+    ],
+    rootPath: join("packages", "design-plugin"),
+    version: "0.1.0",
+  },
+  {
+    marketplace: "zcode-plugins-official",
     name: "pdf",
     packageName: "@quin/pdf-plugin",
     // 0.2.0 起带查看面板：SEA 必须在嵌入前校验 office-runtime 构建出的 server 与面板资源。
     requiresRuntime: true,
     requiredRuntimePaths: officeViewerRuntimePaths,
     requiredSeedPaths: [
-      "agents/visual-judge.md",
       "skills/pdf/SKILL.md",
       "skills/pdf-viewer/SKILL.md",
+      ...officeInvocationPaths,
     ],
     rootPath: join("packages", "pdf-plugin"),
     // 修复原因：SEA manifest 必须与 package、plugin manifest 和官方 definition 同步，避免发布产物嵌入旧版本。
     // 0.2.1：面板带中日韩字体回退，换新缓存目录，不复用 0.2.0 的旧产物。
-    version: "0.2.1",
+    version: "0.3.0",
   },
   {
     marketplace: "zcode-plugins-official",
@@ -125,13 +183,13 @@ export const officialSeaPlugins = [
     requiresRuntime: true,
     requiredRuntimePaths: officeViewerRuntimePaths,
     requiredSeedPaths: [
-      "agents/visual-judge.md",
       "skills/pptx/SKILL.md",
       "skills/pptx-viewer/SKILL.md",
+      ...officeInvocationPaths,
     ],
     rootPath: join("packages", "presentations-plugin"),
     // 修复原因：SEA manifest 必须与 package、plugin manifest 和官方 definition 同步，避免发布产物嵌入旧版本。
-    version: "0.2.0",
+    version: "0.3.0",
   },
   {
     marketplace: "zcode-plugins-official",
@@ -141,13 +199,13 @@ export const officialSeaPlugins = [
     requiresRuntime: true,
     requiredRuntimePaths: officeViewerRuntimePaths,
     requiredSeedPaths: [
-      "agents/visual-judge.md",
       "skills/xlsx/SKILL.md",
       "skills/xlsx-viewer/SKILL.md",
+      ...officeInvocationPaths,
     ],
     rootPath: join("packages", "spreadsheets-plugin"),
     // 修复原因：SEA manifest 必须与 package、plugin manifest 和官方 definition 同步，避免发布产物嵌入旧版本。
-    version: "0.2.0",
+    version: "0.3.0",
   },
   {
     // browser-use 使用真实 node_repl MCP runtime，SEA 必须校验并嵌入 server.js。
@@ -174,7 +232,7 @@ export const officialSeaPlugins = [
       "skills/computer-use/SKILL.md",
     ],
     rootPath: join("packages", "quin-cua-plugin"),
-    version: "0.6.3",
+    version: "0.6.5",
   },
   {
     marketplace: "zcode-plugins-official",
@@ -183,7 +241,7 @@ export const officialSeaPlugins = [
     requiresRuntime: true,
     requiredRuntimePaths: ["dist/mcp/server.js"],
     rootPath: join("packages", "ios-simulator-plugin"),
-    version: "0.1.0",
+    version: "0.1.1",
   },
   {
     marketplace: "zcode-plugins-official",

@@ -448,6 +448,8 @@ export interface ConversationShareManagedShare {
   revokedAt?: number;
   artifactCount: number;
   sourceSessionId?: string;
+  /** 可分享链接；后端不带时省略，设置页据此隐藏「复制链接 / 打开分享页」。 */
+  shareUrl?: string;
 }
 
 export interface ConversationShareManagedSharePage {

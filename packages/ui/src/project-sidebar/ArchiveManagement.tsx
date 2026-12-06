@@ -1,234 +1,216 @@
-// 归档管理（批量取消归档 / 永久删除）。
+// 归档管理（跨项目）：自动归档偏好之外的主体列表（对齐上游 v4）。
 //
-// 数据源是纯函数 `buildArchiveGroups`：本组件只负责渲染与选择，所有写入走
+// 数据源是 `ProjectDirectoryProvider` 的目录树 + 纯函数 `buildArchiveGroups`；写入走
 // `useArchiveManagement`（冻结身份集合、逐项预检、AbortController、operationId 幂等）。
-import { useMemo, useState } from "react";
-import { Archive, ChevronDown, Search } from "lucide-react";
-import type { ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
+// 与基础设置里 Quin 自有的 `archived`（当前工作区、quinTaskService）作用域不同：
+// 这里按「设备 × 项目」聚合所有已归档任务，可批量取消归档或永久删除。
+import { useCallback, useId, useMemo, useState } from "react";
+import { Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button.js";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.js";
+import { SettingsSearchInput } from "@/settings/SettingsSearchInput.js";
+import { useQuinIntl } from "@/i18n/IntlProvider.js";
+import { logger } from "@/logger.js";
 import {
   buildArchiveGroups,
   buildArchiveProjectOptions,
+  type ArchiveGroup,
   type ArchiveSort,
 } from "@/project-sidebar/archive-view.js";
-import { useArchiveManagement } from "@/project-sidebar/useArchiveManagement.js";
-import { Badge } from "@/components/ui/badge.js";
-import { Button } from "@/components/ui/button.js";
-import { Checkbox } from "@/components/ui/checkbox.js";
+import { ArchiveGroupCard } from "@/project-sidebar/ArchiveGroupCard.js";
+import { ProjectDirectoryProvider } from "@/project-sidebar/ProjectDirectoryProvider.js";
+import { useProjectDirectory } from "@/project-sidebar/projectDirectoryContext.js";
+import { remoteHostLabel } from "@/project-sidebar/remoteHostLabel.js";
+import type { ProjectTask } from "@/project-sidebar/contract.js";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu.js";
-import { Input } from "@/components/ui/input.js";
-import { useQuinIntl } from "@/i18n/IntlProvider.js";
-import { cn } from "@/components/lib/utils.js";
+  useArchiveManagement,
+  type ArchiveOperation,
+} from "@/project-sidebar/useArchiveManagement.js";
 
-export function ArchiveManagement({
-  tree,
-  onSelectTask,
-}: {
-  tree: ProjectTree;
-  onSelectTask?: (task: ProjectTask) => void;
-}) {
+export function ArchiveManagement() {
+  return (
+    <ProjectDirectoryProvider>
+      <ArchiveManagementContent />
+    </ProjectDirectoryProvider>
+  );
+}
+
+function ArchiveManagementContent() {
   const { intl } = useQuinIntl();
+  const msg = (id: string) => intl.formatMessage({ id: `archives.${id}` });
+  const directory = useProjectDirectory();
+  const state = useArchiveManagement(directory.tree);
+  const sortId = useId();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<ArchiveSort>("updated");
   const [project, setProject] = useState("all");
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const { busy, result, run, resetResult } = useArchiveManagement(tree);
-
-  const msg = (id: string, values?: Record<string, string | number>) =>
-    intl.formatMessage({ id: `archives.${id}` }, values);
-
+  const allGroups = useMemo(() => buildArchiveGroups(directory.tree), [directory.tree]);
+  const projectOptions = useMemo(
+    () => buildArchiveProjectOptions(directory.tree),
+    [directory.tree],
+  );
   const groups = useMemo(
-    () => buildArchiveGroups(tree, { query, sort, project }),
-    [tree, query, sort, project],
+    () => buildArchiveGroups(directory.tree, { query, sort, project }),
+    [directory.tree, query, sort, project],
   );
-  const projectOptions = useMemo(() => buildArchiveProjectOptions(tree), [tree]);
-  const tasks = useMemo(() => groups.flatMap((group) => group.tasks), [groups]);
-  const selectedTasks = useMemo(
-    () => tasks.filter((task) => selected.has(`${task.hostId}:${task.taskId}`)),
-    [tasks, selected],
+  const rows = useMemo(() => groups.flatMap((group) => group.tasks), [groups]);
+
+  // 服务缺席（当前连接不提供任务服务）时 hook 会抛错；这里兜住，避免点击变成未处理的 rejection。
+  const run = useCallback(
+    async (tasks: ProjectTask[], operation: ArchiveOperation) => {
+      try {
+        await state.run(tasks, operation);
+      } catch (error) {
+        logger.warn("[archive] 归档操作不可用", { error });
+      }
+    },
+    [state],
   );
 
-  const toggle = (task: ProjectTask, checked: boolean) => {
-    const key = `${task.hostId}:${task.taskId}`;
-    setSelected((current) => {
-      const next = new Set(current);
-      if (checked) next.add(key);
-      else next.delete(key);
-      return next;
-    });
+  const name = (group: ArchiveGroup) => {
+    const title = group.project?.name ?? msg(group.projectId ? "removedProject" : "unclassified");
+    const source = directory.directory.hosts.find((host) => host.id === group.hostId);
+    const host = source ? remoteHostLabel(source) : undefined;
+    return `${title}${group.project?.deleted ? ` · ${msg("removed")}` : ""}${host ? ` · ${host}` : ""}`;
   };
-
-  const runOperation = async (operation: "unarchive" | "delete") => {
-    resetResult();
-    await run(selectedTasks, operation);
-    // 删除成功后这些任务已不在树上；取消归档同理。清空选择避免对已消失的任务再操作。
-    setSelected(new Set());
-  };
-
-  if (tree.tasks.every((task) => !task.archived))
-    return (
-      <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-        <Archive className="size-6 text-foreground-subtle" />
-        <p className="text-ui-base text-foreground-subtle">{msg("empty")}</p>
-      </div>
-    );
-
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 items-center gap-2 px-2 py-2">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-foreground-subtle" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={msg("searchPlaceholder")}
-            className="h-7 pl-7 text-ui-sm"
-          />
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="sm" className="shrink-0">
-              {sort === "updated" ? msg("sort.updated") : msg("sort.created")}
-              <ChevronDown className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setSort("updated")}>
-              {msg("sort.updated")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setSort("created")}>
-              {msg("sort.created")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </header>
-
-      {selectedTasks.length > 0 ? (
-        <div className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-1.5">
-          <span className="text-ui-sm text-foreground-subtle">
-            {msg("selectedCount", { count: selectedTasks.length })}
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => void runOperation("unarchive")}
-          >
-            {msg("unarchive")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="text-destructive"
-            disabled={busy}
-            onClick={() => void runOperation("delete")}
-          >
-            {msg("delete")}
-          </Button>
-        </div>
-      ) : null}
-
-      {result ? (
-        <div className="shrink-0 border-b border-border px-2 py-1.5 text-ui-sm">
-          <span className="text-foreground">
-            {msg("resultSummary", { succeeded: result.succeeded, failed: result.failed + result.skipped })}
-          </span>
-          {result.details.length > 0 ? (
-            <ul className="mt-1 max-h-24 overflow-y-auto text-foreground-subtle">
-              {result.details.map((detail) => (
-                <li key={detail} className="truncate" title={detail}>
-                  {detail}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-        {groups.length === 0 ? (
-          <p className="px-2 py-6 text-center text-ui-base text-foreground-subtle">
-            {msg("noResults")}
-          </p>
-        ) : (
-          groups.map((group) => (
-            <section key={group.key} className="mb-3">
-              <header className="flex items-center gap-2 px-1 py-1">
-                <span className="min-w-0 truncate text-ui-sm font-medium text-foreground">
-                  {group.project?.name ?? msg("unclassified")}
-                </span>
-                <Badge variant="secondary" className="shrink-0">
-                  {String(group.tasks.length)}
-                </Badge>
-              </header>
-              <ul>
-                {group.tasks.map((task) => {
-                  const key = `${task.hostId}:${task.taskId}`;
-                  const checked = selected.has(key);
-                  return (
-                    <li
-                      key={key}
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg px-2 py-1.5 text-ui-base",
-                        checked ? "bg-selected" : "hover:bg-surface-hover",
-                      )}
-                    >
-                      <Checkbox
-                        checked={checked}
-                        onCheckedChange={(value) => toggle(task, value === true)}
-                      />
-                      <button
-                        type="button"
-                        className="min-w-0 flex-1 truncate text-left"
-                        title={task.workspacePath}
-                        onClick={() => onSelectTask?.(task)}
-                      >
-                        {task.title}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))
-        )}
+    <section data-testid="archive-management" className="min-w-0 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-ui-xl font-medium">{msg("title")}</h2>
+        <Button
+          data-testid="archive-delete-all"
+          variant="ghost"
+          disabled={state.busy || directory.loading || Boolean(directory.error) || !rows.length}
+          className="bg-destructive-surface text-destructive-surface-foreground hover:bg-destructive-surface"
+          onClick={() => void run(rows, "delete")}
+        >
+          <Trash2 className="size-4" />
+          {msg(query.trim() || project !== "all" ? "deleteFiltered" : "deleteAll")}
+        </Button>
       </div>
-
-      {projectOptions.length > 1 ? (
-        <footer className="shrink-0 border-t border-border px-2 py-1.5">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="sm" className="w-full justify-between">
-                <span className="truncate">
-                  {project === "all"
-                    ? msg("allProjects")
-                    : (projectOptions.find((option) => option.key === project)?.project?.name ??
-                      msg("unclassified"))}
-                </span>
-                <ChevronDown className="size-3.5 shrink-0" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-72 w-64 overflow-y-auto">
-              <DropdownMenuItem onSelect={() => setProject("all")}>
-                {msg("allProjects")}
-              </DropdownMenuItem>
-              {projectOptions.map((option) => (
-                <DropdownMenuItem key={option.key} onSelect={() => setProject(option.key)}>
-                  <span className="min-w-0 truncate">
-                    {option.project?.name ?? msg("unclassified")}
-                  </span>
-                </DropdownMenuItem>
+      <div
+        data-testid="archive-filters"
+        className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,13rem)]"
+      >
+        <SettingsSearchInput
+          data-testid="archive-search"
+          placeholder={msg("search")}
+          aria-label={msg("search")}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onClear={() => setQuery("")}
+          clearLabel={msg("clearSearch")}
+          containerClassName="min-w-0 sm:col-span-2 lg:col-span-1"
+          className="text-mobile-input-safe sm:text-ui-base"
+        />
+        {/* 静态标签放在触发框外，省去装饰图标；框内只保留选中值和公共下拉箭头。 */}
+        <div className="flex min-w-0 items-center gap-2">
+          <label htmlFor={sortId} className="shrink-0 text-ui-base text-foreground-subtle">
+            {msg("sortLabel")}
+          </label>
+          <Select value={sort} onValueChange={(value) => setSort(value as ArchiveSort)}>
+            <SelectTrigger
+              id={sortId}
+              data-testid="archive-sort"
+              size="lg"
+              className="h-9 min-w-0 flex-1"
+              aria-label={msg("sortLabel")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(["updated", "created"] as const).map((value) => (
+                <SelectItem key={value} value={value} data-testid={`archive-sort-${value}`}>
+                  {msg(`sort.${value}`)}
+                </SelectItem>
               ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </footer>
+            </SelectContent>
+          </Select>
+        </div>
+        <Select value={project} onValueChange={setProject}>
+          <SelectTrigger
+            data-testid="archive-project-filter"
+            size="lg"
+            className="h-9 w-full min-w-0"
+            aria-label={msg("projectLabel")}
+          >
+            <SelectValue placeholder={msg("allProjects")} />
+          </SelectTrigger>
+          <SelectContent className="max-w-[var(--radix-select-trigger-width)]">
+            <SelectItem value="all" data-testid="archive-project-all">
+              {msg("allProjects")}
+            </SelectItem>
+            {projectOptions.map((group) => (
+              <SelectItem
+                key={group.key}
+                value={group.key}
+                data-testid={`archive-project-option-${group.projectId ?? "unclassified"}`}
+              >
+                <span className="truncate">{name(group)}</span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {directory.error ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-ui-base text-destructive">
+          <span>{msg("loadFailed")}</span>
+          <Button variant="outline" onClick={() => void directory.refresh()}>
+            {msg("retry")}
+          </Button>
+        </div>
       ) : null}
-    </div>
+      {state.busy ? (
+        <p role="status" className="text-ui-sm text-foreground-subtle">
+          {msg("working")}
+        </p>
+      ) : null}
+      {state.result ? (
+        <p
+          role={state.result.failed ? "alert" : "status"}
+          className="text-ui-sm text-foreground-subtle"
+        >
+          {intl.formatMessage(
+            { id: "archives.result" },
+            {
+              succeeded: state.result.succeeded,
+              failed: state.result.failed,
+              skipped: state.result.skipped,
+            },
+          )}
+          {state.result.details.map((detail, index) => (
+            <span key={index} className="block break-words">
+              {detail}
+            </span>
+          ))}
+        </p>
+      ) : null}
+      {directory.loading ? (
+        <p role="status" className="py-8 text-ui-base text-foreground-subtle">
+          {msg("loading")}
+        </p>
+      ) : !groups.length && !directory.error ? (
+        <p className="py-12 text-center text-ui-base text-foreground-subtle">
+          {msg(allGroups.length ? "noResults" : "empty")}
+        </p>
+      ) : (
+        groups.map((group) => (
+          <ArchiveGroupCard
+            key={group.key}
+            group={group}
+            name={name(group)}
+            sort={sort}
+            disabled={state.busy || Boolean(directory.error)}
+            onAction={run}
+          />
+        ))
+      )}
+    </section>
   );
 }

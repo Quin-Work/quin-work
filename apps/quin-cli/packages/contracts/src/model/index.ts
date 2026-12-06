@@ -84,6 +84,14 @@ export interface ModelRequestAdmission {
     model: ModelRequestTarget;
     signal?: AbortSignal;
   }): Promise<ModelRequestAdmissionTicket>;
+  /**
+   * 同一 provider/model 桶的剩余重试冷却（ms，runtime-only）。runner 只在**重试**的退避里读它，
+   * 首次请求不读（主代理是 observer，用户自己的对话不排在 workflow 后面）。冷却来自桶里别的请求
+   * （其他会话、subagent、workflow、工具侧请求）收到的 Retry-After，或它们在缺 Retry-After 时
+   * 自己算出的退避；冷却期内照常按本地退避重试几乎一定再撞限流，白耗重试次数。
+   * 不实现（排队准入、无准入）或报出非正数、非有限值时按 0 处理，runner 行为逐字不变。
+   */
+  retryCooldownMs?(input: { model: ModelRequestTarget }): number | undefined;
 }
 
 /**

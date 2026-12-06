@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  isPluginHookTrustErrorMessageId,
   nextHookTrustValue,
   pluginHookTrustNeedsAttention,
+  resolvePluginHookTrustFailureMessageId,
   resolvePluginHookTrustView,
 } from "../src/settings/pluginHookTrustView.js";
 
@@ -21,7 +23,7 @@ const hook = { command: "node", event: "PreToolUse" };
 
 test("没有 hook：不出现任何授权入口，状态按未知处理", () => {
   const view = resolvePluginHookTrustView({ hookDetails: [], hookTrusted: true });
-  assert.deepEqual(view, { action: "none", hasHooks: false, state: "unknown" });
+  assert.deepEqual(view, { action: "none", canDecide: false, hasHooks: false, state: "unknown" });
   assert.equal(pluginHookTrustNeedsAttention({ hookDetails: [] }), false);
 });
 
@@ -51,4 +53,47 @@ test("切换目标值只允许两个方向：授权 true、撤销 false", () => 
   assert.equal(nextHookTrustValue("authorize"), true);
   assert.equal(nextHookTrustValue("revoke"), false);
   assert.equal(nextHookTrustValue("none"), undefined);
+});
+
+/**
+ * 手机远控页：RPC 已按 workspace_hook_trust_remote_read_only 拒绝写入，界面不能留按钮
+ * （点了必然失败），但状态仍要可见——否则用户分不清「已授权」和「写不了」。
+ */
+test("手机远控页：未授权不给按钮，文案指向桌面端", () => {
+  const plugin = { hookDetails: [hook], hookTrusted: false };
+  const view = resolvePluginHookTrustView(plugin, { isWebRemoteControl: true });
+  assert.equal(view.state, "untrusted");
+  assert.equal(view.action, "none");
+  assert.equal(view.canDecide, false);
+  assert.equal(view.copyId, "settings.hooks.plugin.trustRequiredRemote");
+});
+
+test("手机远控页：已授权不给撤销按钮，但必须显示已授权状态", () => {
+  const plugin = { hookDetails: [hook], hookTrusted: true };
+  const view = resolvePluginHookTrustView(plugin, { isWebRemoteControl: true });
+  assert.equal(view.state, "trusted");
+  assert.equal(view.action, "none");
+  assert.equal(view.copyId, "settings.hooks.plugin.trustedRemote");
+});
+
+test("桌面本地窗口仍保留决定权与按钮", () => {
+  const view = resolvePluginHookTrustView(
+    { hookDetails: [hook], hookTrusted: false },
+    { isWebRemoteControl: false },
+  );
+  assert.equal(view.canDecide, true);
+  assert.equal(view.action, "authorize");
+  assert.equal(view.copyId, "settings.hooks.plugin.trustRequired");
+});
+
+test("拒绝原因码映射成文案键，未知码回退通用失败文案", () => {
+  assert.equal(
+    resolvePluginHookTrustFailureMessageId("workspace_hook_trust_remote_read_only"),
+    "settings.hooks.plugin.trustFailedRemote",
+  );
+  assert.equal(resolvePluginHookTrustFailureMessageId("something_else"), "settings.hooks.plugin.trustFailed");
+  assert.equal(resolvePluginHookTrustFailureMessageId(undefined), "settings.hooks.plugin.trustFailed");
+  // 共享 error 里可能混入底层异常的自然语言，前缀判据必须能把两者分开。
+  assert.equal(isPluginHookTrustErrorMessageId("settings.hooks.plugin.trustFailedRemote"), true);
+  assert.equal(isPluginHookTrustErrorMessageId("connect ECONNREFUSED 127.0.0.1:7777"), false);
 });

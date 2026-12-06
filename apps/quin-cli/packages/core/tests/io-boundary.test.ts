@@ -20,6 +20,9 @@ const allowedNetworkBoundaryFiles = new Set([
   "packages/cli/src/provider-runtime-env.ts",
   // WebFetch 工具只读取 node:http 状态码，真实请求由注入的执行端口完成。
   "packages/core/src/tool/handlers/webfetch.ts",
+  // site 命令端点的本地监听：node:http 只用来接受 UDS / 命名管道上的会话请求，
+  // 对外转发一律走调用方注入的 fetch（bootstrap 侧传入 createMcpTransportFetch）。
+  "packages/bootstrap/src/site-command-endpoint/endpoint.ts",
 ]);
 
 async function collectTypeScriptFiles(directory: string): Promise<string[]> {

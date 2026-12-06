@@ -25,6 +25,11 @@ export {
   type OwnerOnlyDirectoryDeps,
   type SharedFileLockOptions,
 } from "./node/privateFilePersistence.js";
+export {
+  discoverWindowsGitBash,
+  type WindowsGitBashDiscoveryOptions,
+  type WindowsGitBashInstallation,
+} from "./node/windowsGitBashDiscovery/contract.js";
 
 /** Server 展示系统用户；容器的数字 UID 无需在 passwd 中有名称条目。 */
 export function resolveServerOsUser(): string {

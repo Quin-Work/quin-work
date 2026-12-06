@@ -258,8 +258,8 @@ function mapToolStateMetadata(
     return metadata;
   }
   const protocolMetadata = { ...metadata };
-  // readFileState 携带完整文件快照，只用于 agent resume 内部恢复；
-  // app/remote protocol 只需要展示 metadata，不能把文件内容藏在 tool state metadata 里透出。
+  // readFileState 是读取状态快照（正文哈希 + 时间戳 / revision），只用于 agent resume 内部恢复；
+  // app/remote protocol 只需要展示 metadata，不能把内部恢复状态藏在 tool state metadata 里透出。
   delete protocolMetadata.readFileState;
   return protocolMetadata;
 }

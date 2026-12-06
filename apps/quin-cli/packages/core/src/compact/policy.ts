@@ -8,7 +8,14 @@ export const DEFAULT_COMPACT_CONTEXT_WINDOW = 200_000;
 // 否则请求预算和压缩窗口会继续按两套常量计算。
 export const DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS = 32_000;
 export const PREFLIGHT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS = 21_000;
-export const MAX_OUTPUT_TOKENS_FOR_SUMMARY = 20_000;
+/**
+ * output 预留相对 contextWindow 的加大比例：大窗口按窗口比例抬高预留。
+ *
+ * 修因（上游 v4.0.0）：reserve 曾固定 21K、摘要上限另封 20K，1M 窗口模型在约 96 万输入时才压缩，
+ * 推理和摘要挤在 20K 里常被 length 截断。现在摘要上限等于 reserve，大窗口按 8% 加大 reserve；
+ * 不超过 262.5K 的窗口（8% ≤ 21K）仍是 21K。
+ */
+export const AUTOCOMPACT_OUTPUT_RESERVE_CONTEXT_WINDOW_RATIO = 0.08;
 export const DEFAULT_AUTOCOMPACT_THRESHOLD_PERCENT = 100;
 export const MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES = 3;
 // Kimi Code Full Compaction 触发参数（复刻）：
@@ -100,11 +107,14 @@ export function getEffectiveContextWindowSize(config: AutoCompactPolicyConfig = 
 
 export function getAutoCompactOutputReserveTokens(config: AutoCompactPolicyConfig = {}): number {
   const maxOutputTokens = positiveInt(config.maxOutputTokens);
-  // 旧 legacy 分支为完整模型输出预留窗口，既过早压缩又要求远端选择；现在统一保留至多 21K。
-  return Math.min(
-    maxOutputTokens ?? DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS,
+  const contextWindow = positiveInt(config.contextWindow) ?? DEFAULT_COMPACT_CONTEXT_WINDOW;
+  // 旧 legacy 分支为完整模型输出预留窗口，既过早压缩又要求远端选择；现在至少保留 21K，
+  // 大窗口再按 AUTOCOMPACT_OUTPUT_RESERVE_CONTEXT_WINDOW_RATIO 抬高（上限仍是模型输出预算）。
+  const windowReserve = Math.max(
     PREFLIGHT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS,
+    Math.floor(contextWindow * AUTOCOMPACT_OUTPUT_RESERVE_CONTEXT_WINDOW_RATIO),
   );
+  return Math.min(maxOutputTokens ?? DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS, windowReserve);
 }
 
 /**

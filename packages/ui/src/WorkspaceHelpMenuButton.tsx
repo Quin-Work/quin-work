@@ -8,6 +8,7 @@ import {
   ActivityIcon,
   BookOpenIcon,
   CircleHelpIcon,
+  CopyIcon,
   DownloadIcon,
   LightbulbIcon,
   InfoIcon,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
+import { toast } from "@/components/ui/toast.js";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +35,7 @@ import { usePlatform } from "@/hooks/usePlatform.js";
 import { useVulnerabilityReportUrl } from "@/hooks/useVulnerabilityReportUrl.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
+import { PreinstalledToolsDialog } from "@/preinstalled-tools/index.js";
 
 export function WorkspaceHelpMenuButton({
   className,
@@ -48,6 +51,7 @@ export function WorkspaceHelpMenuButton({
   const { intl } = useQuinIntl();
   const platform = usePlatform();
   const [open, setOpen] = useState(false);
+  const [preinstalledToolsOpen, setPreinstalledToolsOpen] = useState(false);
   const { url: vulnerabilityReportUrl, loading: vulnerabilityReportLoading } =
     useVulnerabilityReportUrl(open);
   const updateMenu = useDesktopUpdateMenu(isDesktop);
@@ -70,8 +74,23 @@ export function WorkspaceHelpMenuButton({
     void platform.executeDesktopCommand(DesktopCommandIds.ShowAbout);
   };
 
+  // 设备 MID 是排障与跨端配对时要报给支持的唯一标识，只读、只进剪贴板。
+  const handleCopyDeviceMid = async () => {
+    try {
+      const deviceMid = platform.getDeviceId();
+      if (!deviceMid || typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+        throw new Error("clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(deviceMid);
+      toast(intl.formatMessage({ id: "workspaceHeader.help.deviceMidCopied" }));
+    } catch {
+      toast(intl.formatMessage({ id: "workspaceHeader.help.deviceMidCopyFailed" }));
+    }
+  };
+
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
       <ControlHintTooltip title={helpMenuLabel} side="bottom">
         <DropdownMenuTrigger asChild>
           <Button
@@ -135,12 +154,23 @@ export function WorkspaceHelpMenuButton({
               <DownloadIcon className="size-4" />
               {intl.formatMessage({ id: "titleBar.menu.help.exportLogs" })}
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={handleCopyDeviceMid}>
+              <CopyIcon className="size-4" />
+              {intl.formatMessage({ id: "workspaceHeader.help.copyDeviceMid" })}
+            </DropdownMenuItem>
             <DropdownMenuItem
               data-testid={TID_WORKSPACE_HELP_MENU_RESOURCE_MANAGER}
               onSelect={handleOpenResourceManager}
             >
               <ActivityIcon className="size-4" />
               {intl.formatMessage({ id: "titleBar.menu.help.resourceManager" })}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              data-testid="workspace-help-menu-preinstalled-tools"
+              onSelect={() => setPreinstalledToolsOpen(true)}
+            >
+              <DownloadIcon className="size-4" />
+              {intl.formatMessage({ id: "preinstalledTools.title" })}
             </DropdownMenuItem>
             {updateMenu.visible ? (
               <DropdownMenuItem
@@ -172,6 +202,13 @@ export function WorkspaceHelpMenuButton({
           </>
         ) : null}
       </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenu>
+      {isDesktop ? (
+        <PreinstalledToolsDialog
+          open={preinstalledToolsOpen}
+          onOpenChange={setPreinstalledToolsOpen}
+        />
+      ) : null}
+    </>
   );
 }

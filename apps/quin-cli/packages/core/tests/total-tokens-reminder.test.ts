@@ -87,6 +87,8 @@ function fixture() {
     {
       mode: "yolo",
       maxTurns: 10,
+      // token 预算提醒默认关闭（meta-user-context.md）：本文件测的就是开启后的行为。
+      totalTokensReminder: { enabled: true },
       // MCS 关掉：提醒保持带 wrapper 的 user 消息形态，断言不掺并合差异。
       compact: { enabled: false },
       titleGeneration: { enabled: false },

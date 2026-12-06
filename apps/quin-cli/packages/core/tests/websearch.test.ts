@@ -59,13 +59,26 @@ describe("provider-visible WebSearch wrapper", () => {
         query: "latest quin",
       }).success,
     ).toBe(false);
+    // 两种域名不能同时给出改由 validateInput 判定：runtime schema 失败会先返回 InputValidationError，
+    // 固定文字会变成 JSON。
     expect(
       WebSearchInputSchema.safeParse({
         allowed_domains: ["example.com"],
         blocked_domains: ["blocked.example"],
         query: "latest quin",
       }).success,
-    ).toBe(false);
+    ).toBe(true);
+    expect(
+      webSearchToolEntry.validateInput?.({
+        allowed_domains: ["example.com"],
+        blocked_domains: ["blocked.example"],
+        query: "latest quin",
+      }),
+    ).toEqual({
+      result: false,
+      errorCode: 2,
+      message: "Error: Cannot specify both allowed_domains and blocked_domains in the same request",
+    });
     expect(
       WebSearchInputSchema.safeParse({
         allowed_domains: ["https://example.com"],

@@ -11,11 +11,14 @@ import type { HookRunner, SessionId, ToolExecutor, TraceContext } from "../deps.
 import type { AgentRuntimeInternal } from "../internal.js";
 import type { AgentRuntimeDeps } from "../types.js";
 import { resolveRuntimeEmbeddedSearchEnabled } from "../methods/embedded-search-branch.js";
+import { createMcpServerWaitPort, describeUnavailableMcpTool } from "../methods/mcp.js";
+import { resolveUnregisteredMcpTool } from "../methods/mcp-live-tools.js";
 import { getSessionShellSelectionFromConfig } from "../methods/session-shell-environment.js";
 import { createRuntimeSessionModePort } from "../session-mode-port.js";
 import { shouldSuppressSealedSubagentBashNotification } from "../../runtime-task/notification-policy.js";
 import {
   resolveBuiltInToolAllowlist,
+  resolveRuntimeAgentAlwaysBackground,
   resolveRuntimeDisallowedTools,
   resolveRuntimeDynamicWorkflowToolsIncluded,
 } from "./tool-allowlist.js";
@@ -23,6 +26,7 @@ import { isStaleBranchRuntimeTaskEvent } from "../methods/runtime-command-genera
 import { resolveEnabledProjectMemoryRoot } from "./project-memory.js";
 import { sessionHasLoadedSkill } from "../../agent/loaded-skills.js";
 import { sessionControlForRuntime } from "../../tool/session-control/contract.js";
+import { builtInTools } from "../../tool/index.js";
 
 const DEFAULT_SUBAGENT_BACKGROUND_BASH_MAX_MS = 3_600_000;
 const EMPTY_RUNTIME_HOOK_CONFIG = {
@@ -82,6 +86,7 @@ function registerRuntimeBuiltInTools(runtime: AgentRuntimeInternal, deps: AgentR
     // 这里不能用端口在场做判据——十个工具的端口在任何 CLI 里都装配齐全，灰度是 Host 的决定。
     // 取值收在 tool-allowlist.ts，与分支刷新那个入口共用同一个推导。
     includeDynamicWorkflow: resolveRuntimeDynamicWorkflowToolsIncluded(runtime),
+    agentAlwaysBackground: resolveRuntimeAgentAlwaysBackground(runtime.config),
     // 插件发现与 off-peak 同款门：端口在场即代表宿主编译进了官方插件市场；
     // 子会话不继承父会话的安装授权，因此与 automation 同规则不注册。
     includePluginDiscovery:
@@ -90,6 +95,9 @@ function registerRuntimeBuiltInTools(runtime: AgentRuntimeInternal, deps: AgentR
     // node_repl/browser-use 由 Quin 官方 browser-use 插件启停推导出的 runtimeFeatures 控制。
     includeNodeRepl: nodeReplEnabled,
     includeBrowserUse: browserUseEnabled,
+    // 有 MCP 端口的会话才可能连 server；具体是否进本步工具列表由 runtime 的
+    // `isMcpServerWaitOffered` 决定（那份状态每步都变，注册面必须稳定）。
+    includeMcpServerWait: deps.mcpPort !== undefined,
     embeddedSearchEnabled: resolveRuntimeEmbeddedSearchEnabled(runtime),
     allowedTools: resolveBuiltInToolAllowlist(runtime.config),
     // workflow_child 的结构性禁用（CreateWorkflow/SaveWorkflow 因 alwaysAsk 隐形挂起；
@@ -225,6 +233,9 @@ function createRuntimeToolExecutor(
           hasLoadedSkill: (skillName: string) =>
             sessionHasLoadedSkill(runtime.messageHistory.borrowReadOnlyRuntimeEntries(), skillName),
         }),
+    describeUnavailableTool: (toolName, model) =>
+      describeUnavailableMcpTool(runtime, toolName, model) ||
+      describeUnavailableBuiltInTool(runtime, toolName),
     subagentBackgroundBashMaxMs:
       runtime.config.taskType === "subagent_child"
         ? normalizeSubagentBackgroundBashMaxMs(runtime.config.subagents?.backgroundBashMaxMs)
@@ -241,12 +252,44 @@ function createRuntimeToolExecutor(
     getMemoryRoot: () =>
       deps.memoryRoot ?? resolveEnabledProjectMemoryRoot(runtime.config, runtime.workspaceRoot),
     runtimeScope: runtime.config.taskType === "subagent_child" ? "subagent" : "main",
+    // 没有 MCP 端口时不给等待端口：工具也随之不注册，这里只保证「注入即一致」。
+    ...(deps.mcpPort === undefined
+      ? {}
+      : {
+          mcpServerWaitPort: createMcpServerWaitPort(runtime),
+          // 本 step 没有的 MCP 工具：按最新视图晚到解析，必要时等首次连接。
+          resolveUnregisteredTool: (toolName: string, resolveOptions: { signal?: AbortSignal }) =>
+            resolveUnregisteredMcpTool(runtime, toolName, resolveOptions),
+        }),
     permissionTimeoutMs: runtime.config.permissionTimeoutMs,
     sessionId: runtime.sessionId,
     traceContext: runtime.rootTraceContext,
     getMode: () => runtime.config.mode ?? "build",
     maxConcurrency: runtime.config.toolConcurrency?.maxConcurrency,
   });
+}
+
+/**
+ * 未注册工具的报错后缀，判定顺序：Grep/Glob → 其他内置工具 → 大小写写错。
+ * 修复原因：原来未注册工具只回 "No such tool available"。大小写写错、调用已移除的 Grep/Glob、
+ * 子代理里调用没有提供的内置工具时，模型不知道该换哪个工具，容易重复同一个调用。
+ */
+function describeUnavailableBuiltInTool(runtime: AgentRuntimeInternal, toolName: string): string {
+  // embedded search 不注册 Grep/Glob，但它们仍在 builtInTools 里，所以排在内置工具判定之前。
+  if (toolName === "Grep" || toolName === "Glob") {
+    if (!runtime.registry.has("Bash")) return `. ${toolName} is disabled for this session.`;
+    return toolName === "Grep"
+      ? ". Grep is not available in this session — search file contents with `grep` via the Bash tool instead."
+      : ". Glob is not available in this session — find files with `find` via the Bash tool instead.";
+  }
+  if (builtInTools.some((entry) => entry.metadata.name === toolName)) {
+    return runtime.config.taskType === "subagent_child"
+      ? `. ${toolName} is not available inside subagents. Complete the task with the tools provided and return your findings in your final response.`
+      : `. ${toolName} is not among the tools available here. Continue with the tools you have.`;
+  }
+  const lowerName = toolName.toLowerCase();
+  const matches = runtime.registry.list().filter((name) => name.toLowerCase() === lowerName);
+  return matches.length === 1 ? `. Tool names are case-sensitive: call ${matches[0]} instead.` : "";
 }
 
 function resolveRuntimeBrowserUseEnabled(

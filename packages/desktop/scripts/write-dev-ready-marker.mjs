@@ -13,6 +13,9 @@ const readyMarkerNames = {
   // 扩展进程是独立 tsup target（§12.1）；白名单漏登记会让 bundle 成功但 marker 不落盘，
   // dev 侧于是永远等不到它就绪——与 scheduler 当年同一个坑。
   "extension-host": ".extension-host-build-ready",
+  // 预装工具进程是独立 tsup target；白名单漏登记会让 dev 构建在 bundle 成功后
+  // 仍以 unknown target 失败（与 scheduler / extension-host 同一个坑）。
+  "preinstalled-tools": ".preinstalled-tools-build-ready",
 };
 
 if (!Object.hasOwn(readyMarkerNames, target)) {

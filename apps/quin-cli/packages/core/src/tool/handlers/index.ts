@@ -21,11 +21,13 @@ import {
   RESUME_WORKFLOW_RUN_TOOL_NAME,
   SAVE_WORKFLOW_TOOL_NAME,
   SUBMIT_RESULT_TOOL_NAME,
+  WAIT_FOR_MCP_SERVERS_TOOL_NAME,
   type JsonSchema,
 } from "@quin/contracts";
 import type { ToolEntry } from "../types.js";
 import { deferredToolCallEntry } from "./deferred-tool-call.js";
 import { toolSearchToolEntry } from "./tool-search.js";
+import { waitForMcpServersToolEntry } from "./wait-for-mcp-servers.js";
 import { readToolEntry } from "./read.js";
 import { writeToolEntry } from "./write.js";
 import { editToolEntry } from "./edit.js";
@@ -93,6 +95,7 @@ export const builtInTools: ToolEntry[] = [
   suggestPluginInstallToolEntry,
   ...sessionControlTools,
   toolSearchToolEntry,
+  waitForMcpServersToolEntry,
   deferredToolCallEntry,
   readToolEntry,
   writeToolEntry,
@@ -226,8 +229,20 @@ interface RegisterBuiltInToolsOptions {
    * appRuntimePreferences，不在这一层。
    */
   includeDynamicWorkflow?: boolean;
+  /**
+   * Agent / Task 是否总在后台运行（见 createAgentToolEntry）。与动态工作流灰度门同极性：
+   * **缺席即开启**，只有显式 false 回到可选 run_in_background 的旧形态。
+   */
+  agentAlwaysBackground?: boolean;
   /** node_repl（js）默认关闭，由官方 browser-use 插件启用。 */
   includeNodeRepl?: boolean;
+  /**
+   * 只有注入了 MCP 端口（会话真可能连 MCP server）才注册 WaitForMcpServers。
+   *
+   * 它不在这里按「当前有没有 pending」判断：那份状态每步都变，注册面必须稳定，
+   * 具体是否进本步的 provider 工具列表由 runtime 的 `isMcpServerWaitOffered` 决定。
+   */
+  includeMcpServerWait?: boolean;
   /** browser-use 说明和 agent.browsers 注入由官方 browser-use 插件 + 宿主 browser bridge 共同启用。 */
   includeBrowserUse?: boolean;
   embeddedSearchEnabled?: boolean;
@@ -280,6 +295,12 @@ export function registerBuiltInTools(
       continue;
     }
     if (entry.metadata.name === "SendMessage" && options.includeSendMessage !== true) {
+      continue;
+    }
+    if (
+      entry.metadata.name === WAIT_FOR_MCP_SERVERS_TOOL_NAME &&
+      options.includeMcpServerWait !== true
+    ) {
       continue;
     }
     if (
@@ -357,11 +378,13 @@ function resolveBuiltInToolEntryForBranch(
   // options.includeDynamicWorkflow，所以首次装配与分支刷新产出的描述必然一致。
   if (entry.metadata.name === "Agent") {
     return createAgentToolEntry({
+      alwaysBackground: options.agentAlwaysBackground !== false,
       dynamicWorkflowEnabled: options.includeDynamicWorkflow !== false,
     });
   }
   if (entry.metadata.name === "Task") {
     return createTaskToolEntry({
+      alwaysBackground: options.agentAlwaysBackground !== false,
       dynamicWorkflowEnabled: options.includeDynamicWorkflow !== false,
     });
   }

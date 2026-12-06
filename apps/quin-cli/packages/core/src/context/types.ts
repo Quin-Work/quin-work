@@ -50,7 +50,9 @@ export type ContextSource =
   | "session_guidance" // 当前可用内置能力指导
   | "output_style" // 输出风格
   | "context_management" // 长上下文管理提示
-  | "total_tokens" // 固定的 token 预算行
+  | "finishing_work" // 收尾行为：任务未完成前不无故停下
+  | "memory_notes" // 记忆与笔记的保存规则（没有 Memory 目录时也发，段内自述适用条件）
+  | "total_tokens" // 固定的 token 预算行（开关打开时才发）
   | "user_persona" // 称呼与身份（N7）：称呼、语气、行为策略
   | "desktop_context"; // Quin Desktop 渲染与交互协议
 
@@ -133,8 +135,9 @@ export interface ContextBuilderConfig {
    * 而不是像 `customSystemPrompt` 那样整段替换。与 `customSystemPrompt` 互斥。
    */
   workflowActor?: WorkflowActorContext;
-  language?: string;
   outputStyle?: OutputStylePromptConfig;
+  /** token 预算提醒：true 时 system 末尾带固定的 `<total_tokens>` 行（缺省不发）。 */
+  totalTokensReminder?: boolean;
   compact?: AutoCompactPolicyConfig;
   guidanceToolNames?: readonly string[];
   /** 称呼与身份（N7）：称呼、语气、行为策略。缺席即不注入这一段。 */

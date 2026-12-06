@@ -4,12 +4,17 @@
 // 远程/手机通路的 controller 契约仍在收敛：地址里的 `remoteSessionId` 由调用方给出，
 // Quin 本地任务恒缺省。
 import { parseRemoteWorkspaceIdentity } from "@quin/shared";
+import { isArchivedTaskDeletionBatchUnsupported } from "@quin/services";
 import type {
   IQuinTaskService,
   IWindowControllerService,
   WindowHostControllerMutation,
 } from "@quin/services";
-import type { V4SessionDeletionPreview, V4SessionDeletionResult } from "@quin/shared/quin-protocol-v4";
+import type {
+  V4SessionDeletionPreview,
+  V4SessionDeletionPreviewBatchItem,
+  V4SessionDeletionResult,
+} from "@quin/shared/quin-protocol-v4";
 import type { ProjectTaskRef } from "@/project-sidebar/contract.js";
 
 export type ProjectTaskMutation = Exclude<
@@ -31,11 +36,16 @@ export interface ProjectTaskPorts {
     | "setTaskUnread"
     | "getTaskMeta"
     | "previewArchivedTaskDeletion"
+    | "previewArchivedTaskDeletions"
     | "permanentlyDeleteArchivedTask"
   >;
   controller?: Pick<
     IWindowControllerService,
-    "getTaskMeta" | "mutateTask" | "previewArchivedTaskDeletion" | "permanentlyDeleteArchivedTask"
+    | "getTaskMeta"
+    | "mutateTask"
+    | "previewArchivedTaskDeletion"
+    | "previewArchivedTaskDeletions"
+    | "permanentlyDeleteArchivedTask"
   >;
 }
 
@@ -50,9 +60,18 @@ function taskAddress(task: ProjectTaskRef, remoteSessionId?: string | null): Tas
   };
 }
 
-/** 取消归档：恢复成普通任务，不清理任何会话内容。 */
-export function unarchiveProjectTask(ports: ProjectTaskPorts, task: ProjectTaskRef) {
-  return ports.service.unarchiveTask(task);
+/** 取消归档：恢复成普通任务，不清理任何会话内容；有 controller 时走唯一 owner 的命令路由。 */
+export function unarchiveProjectTask(
+  ports: ProjectTaskPorts,
+  task: ProjectTaskRef,
+  remoteSessionId?: string | null,
+) {
+  return ports.controller
+    ? ports.controller.mutateTask({
+        address: taskAddress(task, remoteSessionId),
+        mutation: { kind: "archive", archived: false },
+      })
+    : ports.service.unarchiveTask(task);
 }
 
 /** 已查看事件读取唯一 owner 的 marker；不借用 UI 行缓存，也不跨 Source 使用本机服务。 */
@@ -118,6 +137,42 @@ export function previewProjectTaskDeletion(
   return ports.controller
     ? ports.controller.previewArchivedTaskDeletion({ address: taskAddress(task, remoteSessionId) })
     : ports.service.previewArchivedTaskDeletion(task);
+}
+
+/** 批量预检：结果按入参顺序；旧 Host 不认识批量方法时逐项回退，语义不变。 */
+export async function previewProjectTaskDeletions(
+  ports: ProjectTaskPorts,
+  targets: Array<{ task: ProjectTaskRef; remoteSessionId?: string | null }>,
+): Promise<{ results: V4SessionDeletionPreviewBatchItem[] }> {
+  try {
+    return ports.controller
+      ? await ports.controller.previewArchivedTaskDeletions({
+          addresses: targets.map(({ task, remoteSessionId }) => taskAddress(task, remoteSessionId)),
+        })
+      : await ports.service.previewArchivedTaskDeletions({
+          tasks: targets.map(({ task }) => ({
+            taskId: task.taskId,
+            workspacePath: task.workspacePath,
+            ...(task.workspaceIdentity ? { workspaceIdentity: task.workspaceIdentity } : {}),
+          })),
+        });
+  } catch (error) {
+    if (!isArchivedTaskDeletionBatchUnsupported(error)) throw error;
+    // 兼容旧 Host：它不认识批量方法，逐项调用单项预检，拼成同样的按序结果。
+    const results: V4SessionDeletionPreviewBatchItem[] = [];
+    for (const { task, remoteSessionId } of targets)
+      results.push(
+        await previewProjectTaskDeletion(ports, task, remoteSessionId).then(
+          (preview) => ({ preview }),
+          (itemError: unknown) => ({
+            error: {
+              code: (itemError instanceof Error && itemError.message) || "session-data.unavailable",
+            },
+          }),
+        ),
+      );
+    return { results };
+  }
 }
 
 /** 执行永久删除：revision 必须来自同一轮预检；operationId 幂等。 */

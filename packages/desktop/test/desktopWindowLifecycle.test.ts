@@ -78,6 +78,7 @@ describe("desktopWindowLifecycle createWindow", () => {
       ],
       agentSpawnFallbackCwd: fallbackCwd,
       deviceMid: "device-mid",
+      currentReplyLanguage: () => "zh-CN",
       runtimeProcessEnvFallbackPatch: {},
     });
 
@@ -96,6 +97,8 @@ describe("desktopWindowLifecycle createWindow", () => {
         ],
         agentSpawnFallbackCwd: fallbackCwd,
         runtimeProcessEnvPatch: {},
+        // 回复语言必须随 InitLocal 下发，CLI 才不会读到「尚未加载」的旧值。
+        replyLanguage: "zh-CN",
       }),
     );
   });
@@ -139,6 +142,7 @@ describe("desktopWindowLifecycle createWindow", () => {
       reattachRemoteWorkspaceSessionsForWindow: vi.fn(),
       agentSpawnFallbackCwd: "/Users/demo/.quin/workspace/default",
       deviceMid: "device-mid",
+      currentReplyLanguage: () => null,
       runtimeProcessEnvPatchPromise,
       runtimeProcessEnvFallbackPatch: {},
     });
@@ -201,6 +205,7 @@ describe("desktopWindowLifecycle createWindow", () => {
       reattachRemoteWorkspaceSessionsForWindow,
       agentSpawnFallbackCwd: "/Users/demo/.quin/workspace/default",
       deviceMid: "device-mid",
+      currentReplyLanguage: () => null,
       runtimeProcessEnvPatchPromise: new Promise(() => {}),
       runtimeProcessEnvFallbackPatch: {},
     });
@@ -265,6 +270,7 @@ describe("desktopWindowLifecycle createWindow", () => {
       reattachRemoteWorkspaceSessionsForWindow: vi.fn(),
       agentSpawnFallbackCwd: "/Users/demo/.quin/workspace/default",
       deviceMid: "device-mid",
+      currentReplyLanguage: () => null,
       runtimeProcessEnvPatchPromise,
       runtimeProcessEnvFallbackPatch: fallbackPatch,
       runtimeProcessEnvWaitTimeoutMs: 50,
@@ -323,6 +329,7 @@ describe("desktopWindowLifecycle createWindow", () => {
       reattachRemoteWorkspaceSessionsForWindow: vi.fn(),
       agentSpawnFallbackCwd: "/Users/demo/.quin/workspace/default",
       deviceMid: "device-mid",
+      currentReplyLanguage: () => null,
       runtimeProcessEnvPatchPromise: Promise.reject(new Error("profile failed")),
       runtimeProcessEnvFallbackPatch: fallbackPatch,
       runtimeProcessEnvWaitTimeoutMs: 50,
@@ -382,6 +389,7 @@ describe("desktopWindowLifecycle createWindow", () => {
       reattachRemoteWorkspaceSessionsForWindow: vi.fn(),
       agentSpawnFallbackCwd: "/Users/demo/.quin/workspace/default",
       deviceMid: "device-mid",
+      currentReplyLanguage: () => null,
       runtimeProcessEnvFallbackPatch: {},
       awaitFirstHostSpawnDecision,
     });

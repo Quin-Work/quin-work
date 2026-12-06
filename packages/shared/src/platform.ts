@@ -26,6 +26,10 @@ import type {
 } from "./web-remote-control.js";
 import type { AppSettings, Locale } from "./protocol.js";
 import type {
+  PreinstalledToolsCommand,
+  PreinstalledToolsState,
+} from "./preinstalled-tools/contract.js";
+import type {
   ExtensionNotificationClick,
   ExtensionNotificationPayload,
   NotificationsShowResult,
@@ -922,6 +926,8 @@ export const DesktopCommandIds = {
   OpenChangelog: "openChangelog",
   CheckForUpdates: "checkForUpdates",
   RelaunchApp: "relaunchApp",
+  /** 崩溃后的紧急重启：不等待退出屏障，直接 relaunch + exit（docs/desktop/crash-restart.md）。 */
+  RestartAfterCrash: "restartAfterCrash",
   OpenFeedback: "openFeedback",
   OpenCommunity: "openCommunity",
   ExportLogs: "exportLogs",
@@ -974,6 +980,10 @@ export interface RemoteWorkspaceBindScope {
 
 export interface IPlatformService {
   /** 是否支持当前客户端本机文件的默认应用与目录操作；Web 不具备此能力。 */
+  /** 预装工具管理（仅桌面端实现；Web 为 undefined，UI 据此隐藏入口）。 */
+  getPreinstalledToolsState?(): Promise<PreinstalledToolsState>;
+  executePreinstalledToolsCommand?(command: PreinstalledToolsCommand): Promise<void>;
+  onPreinstalledToolsState?(callback: (state: PreinstalledToolsState) => void): () => void;
   canOpenLocalFiles?: boolean;
 
   /** 当前平台的文件选择框是否能返回 agent 可访问的本地绝对路径 */
@@ -1628,6 +1638,12 @@ export interface IPlatformService {
 
   /** 同步应用菜单语言，驱动 main 进程重建原生菜单 */
   setApplicationLocale(locale: Locale): Promise<void>;
+
+  /**
+   * 保存 Agent 回复语言（空串清除）；Main 写盘后广播 settings-changed，各窗口的本地 Host 应答 CLI。
+   * Web 远控没有这个方法，设置页据此显示「请在本机设置」。
+   */
+  setReplyLanguage?(language: string): Promise<void>;
 
   /** 同步桌面标题栏亮/暗色，驱动原生窗口控制按钮配色 */
   setTitleBarTheme(theme: DesktopTitleBarTheme): Promise<void>;

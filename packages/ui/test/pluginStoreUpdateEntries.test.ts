@@ -86,9 +86,9 @@ async function renderListView(item: StorePluginItem, actions: PluginStoreActions
       loading: false,
       query: "",
       onQueryChange: () => {},
-      segment: "public",
+      // 夹具插件的 marketplace 是自定义源 "personal"，只出现在「个人」分段。
+      segment: "personal",
       onSegmentChange: () => {},
-      onOpenManage: () => {},
     }),
   );
 }
@@ -132,14 +132,17 @@ describe("plugin update badge and inline update entries", () => {
     expect(onUpdate).toHaveBeenCalledWith("demo@personal");
   });
 
-  it("overlays an update entry on the installed strip avatar only when updatable", async () => {
+  // 上游 v4 起，已安装图标条移到「插件管理」视图，商店列表只有分段/搜索与卡片；
+  // 更新入口留在卡片标题行的徽标与行内按钮上。
+  it("keeps the update badge on the card and no installed strip in the list", async () => {
     const pendingHtml = await renderListView(storeItem(), makeActions());
-    expect(pendingHtml).toContain('data-testid="plugin-store-installed-item-update"');
+    expect(pendingHtml).not.toContain('data-testid="plugin-store-installed-strip"');
+    expect(pendingHtml).toContain('data-testid="plugin-store-update-badge"');
 
     const noneHtml = await renderListView(
       storeItem({ installedMeta: installedMeta({ updateStatus: "none" }) }),
       makeActions(),
     );
-    expect(noneHtml).not.toContain('data-testid="plugin-store-installed-item-update"');
+    expect(noneHtml).not.toContain('data-testid="plugin-store-update-badge"');
   });
 });

@@ -17,6 +17,7 @@ import {
   terminateGenericPosixProcessGroup,
 } from "./process-tree.js";
 import {
+  gitBashPreinstalledPathExport,
   revalidateShellInitSnapshotForExecution,
   supportsShellInitSnapshot,
 } from "./shell-init-snapshot.js";
@@ -66,7 +67,25 @@ export class NodeExecutionAdapterProcess extends NodeExecutionAdapterResults {
         : undefined;
     const useLoginShell = shellInitSnapshot ? false : true;
     const resolvedShell = setResolvedShellLoginMode(resolvedCommand, useLoginShell);
-    const requestWithSources = applyBashSourcesToExecutionRequest(request, {
+    const preinstalledPathExport =
+      !shellInitSnapshot &&
+      resolvedCommand.cwdDialect === "git-bash" &&
+      request.command.mode === "shell" &&
+      request.command.shellProfile === "posix-bash"
+        ? gitBashPreinstalledPathExport(snapshotEnv)
+        : undefined;
+    const requestWithSources = applyBashSourcesToExecutionRequest(
+      preinstalledPathExport && request.command.mode === "shell"
+        ? {
+            ...request,
+            command: {
+              ...request.command,
+              command: `${preinstalledPathExport}
+${request.command.command}`,
+            },
+          }
+        : request,
+      {
       leadingSources: shellInitSnapshot
         ? [
             {
@@ -76,10 +95,11 @@ export class NodeExecutionAdapterProcess extends NodeExecutionAdapterResults {
             },
           ]
         : [],
-      rootDir,
-      sessionId,
-      shellDialect: resolvedCommand.cwdDialect,
-    });
+        rootDir,
+        sessionId,
+        shellDialect: resolvedCommand.cwdDialect,
+      },
+    );
     const capturePlan = createCwdCapturePlan(requestWithSources, {
       dialect: resolvedCommand.cwdDialect,
       platform: this.platform,

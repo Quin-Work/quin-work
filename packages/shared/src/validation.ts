@@ -50,7 +50,9 @@ export {
   DESKTOP_PET_SCALE_MIN,
   localeSchema,
   postUpdateReleaseNotesPayloadSchema,
+  REPLY_LANGUAGE_MAX_LENGTH,
 } from "./validationAppSettings.js";
+import { replyLanguageSchema } from "./validationAppSettings.js";
 export type { AppSettingsPatch } from "./validationAppSettings.js";
 export { isValidWslUser, WSL_USER_MAX_LENGTH, wslUserSchema } from "./wslUserValidation.js";
 export { quinTaskModeSchema } from "./quin-task-mode-schema.js";
@@ -568,10 +570,19 @@ export const hostInitLocalMessageSchema = z.object({
   // R3：源设备 release 资产目录（Source Server 安装/升级与启动恢复都要用）。
   remoteAssets: remoteAssetDirsSchema.optional(),
   quinBuiltinProviderConfigFilePath: nonEmptyStringSchema,
+  /** spawn 时刻 Main 持有的 Agent 回复语言（null 为未设置）；后续变化由 reply-language-changed 推送。 */
+  replyLanguage: replyLanguageSchema.nullable().optional(),
   runtimeProcessEnvPatch: z
     .record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), z.string())
     .optional(),
 });
+
+export const hostReplyLanguageChangedMessageSchema = z
+  .object({
+    type: z.literal("reply-language-changed"),
+    replyLanguage: replyLanguageSchema.nullable(),
+  })
+  .strict();
 
 export const windowHostRemoteWorkspaceDescriptorSchema = z
   .object({
@@ -980,6 +991,7 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
     .object({ type: z.literal("resource-usage-snapshot-cancel"), requestId: nonEmptyStringSchema })
     .strict(),
   hostInitLocalMessageSchema,
+  hostReplyLanguageChangedMessageSchema,
   hostConnectRemoteWorkspaceMessageSchema,
   hostCancelRemoteWorkspaceConnectMessageSchema,
   hostBindRemoteWorkspaceContextMessageSchema,
@@ -1508,6 +1520,15 @@ export const hostResourceSampleResponseSchema = z
   })
   .strict();
 
+/** Host → main：手机远控的 Host 侧 RPC relay 已就绪（loopback 端口 + 一次性握手 token）。 */
+export const hostMobileRelayReadyResponseSchema = z
+  .object({
+    type: z.literal("mobile-relay-ready"),
+    port: z.number().int().positive().max(65535),
+    token: z.string().min(1).max(256),
+  })
+  .strict();
+
 export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostProjectWorkspacePreparedResponseSchema,
   z.object({ type: z.literal("network-capture-batch"), batch: networkCaptureBatchSchema }).strict(),
@@ -1528,6 +1549,7 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostAgentProcessErrorResponseSchema,
   hostAgentProcessExceptionResponseSchema,
   hostResourceSampleResponseSchema,
+  hostMobileRelayReadyResponseSchema,
   hostAgentRunningTaskCountChangedResponseSchema,
   hostQuitBlockersChangedResponseSchema,
   hostWorkspaceRunningTaskCountChangedResponseSchema,

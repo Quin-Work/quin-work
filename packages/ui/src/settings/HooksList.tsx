@@ -11,6 +11,7 @@ import type { StorePluginItem } from "@/settings/pluginStoreListing.js";
 import { settingsResourceRowInteraction } from "@/settings/settingsResourceRowInteraction.js";
 import { requiresWorkspaceHookTrust } from "@/settings/WorkspaceHookTrustNotice.js";
 import { resolvePluginHookTrustView } from "@/settings/pluginHookTrustView.js";
+import { PluginHookTrustAction } from "@/settings/PluginHookTrustAction.js";
 
 export type HookScope = "user" | "project";
 
@@ -79,6 +80,7 @@ export function HooksList({
   pluginHooks,
   trustActionAvailable = false,
   trustingHookId,
+  isWebRemoteControl = false,
   onEdit,
   onImport,
   onTrust,
@@ -98,6 +100,8 @@ export function HooksList({
   pluginHooks: PluginHookRow[];
   trustActionAvailable?: boolean;
   trustingHookId?: string | null;
+  /** 手机远控页：插件 Hook 信任只展示状态，不渲染授权/撤销入口（RPC 层同样拒绝写入）。 */
+  isWebRemoteControl?: boolean;
   onEdit: (hook: Hook) => void;
   onImport: (hook: Hook) => Promise<void>;
   onTrust?: (hook: Hook) => Promise<void>;
@@ -142,10 +146,13 @@ export function HooksList({
             {section.kind === "plugin" ? (
               <PluginHookTrustAction
                 pending={hookTrustPendingPluginId === section.pluginId}
-                trust={resolvePluginHookTrustView({
-                  hookDetails: section.hooks.map((hook) => hook.detail),
-                  hookTrusted: section.hooks[0]?.hookTrusted,
-                })}
+                trust={resolvePluginHookTrustView(
+                  {
+                    hookDetails: section.hooks.map((hook) => hook.detail),
+                    hookTrusted: section.hooks[0]?.hookTrusted,
+                  },
+                  { isWebRemoteControl },
+                )}
                 onToggle={
                   onTogglePluginHookTrust
                     ? (trusted) => onTogglePluginHookTrust(section.pluginId, trusted)
@@ -288,7 +295,13 @@ function ConfiguredHookRow({
       onEdit={busy || readOnly ? undefined : () => onEdit(hook)}
       actions={
         <>
-          {requiresTrust && onTrust ? (
+          {/* workspace-hook-trust（D24）：入口脚本不存在或无法读取时没有可审核的内容，
+              不提供信任按钮，只说明原因；Switch 仍按未信任锁定关闭。 */}
+          {hook.workspaceHook?.scriptUnavailable ? (
+            <Badge variant="secondary" className="text-foreground-subtle">
+              {intl.formatMessage({ id: "settings.hooks.review.scriptUnavailable" })}
+            </Badge>
+          ) : requiresTrust && onTrust ? (
             <Button
               type="button"
               variant="outline"
@@ -365,55 +378,3 @@ function PluginHookItem({ hook }: { hook: PluginHookRow }) {
   );
 }
 
-/**
- * 插件 hook 的授权入口（PRD-Quin-Work.md FR-6.12）。
- *
- * 放在**分组标题右侧**而不是每个 hook 一行：授权是**按插件**给的（配置里就是一张
- * pluginId → boolean 的表），逐个 hook 给按钮会让人以为可以只授权其中一条。
- * 命令本身已经在这一组的每一行里显示，所以用户在这里按下去之前就看得见要授权什么。
- *
- * 三态由 `resolvePluginHookTrustView` 判定（有单测）：没 hook 或状态未知时不渲染任何
- * 东西——把"不知道"渲染成"未授权"会引导用户去处理一个可能不存在的问题。
- */
-function PluginHookTrustAction({
-  onToggle,
-  pending,
-  trust,
-}: {
-  onToggle?: ((trusted: boolean) => Promise<void> | void) | undefined;
-  pending: boolean;
-  trust: ReturnType<typeof resolvePluginHookTrustView>;
-}) {
-  const { intl } = useQuinIntl();
-  if (trust.action === "none") return null;
-  // 已授权时只在**有交互入口**时显示撤销按钮：没有回调（只读装配）就不该出现按钮。
-  if (trust.action === "revoke" && !onToggle) return null;
-
-  const authorize = trust.action === "authorize";
-  return (
-    <div className="flex items-center gap-2">
-      {authorize ? (
-        <Badge variant="secondary" className="bg-surface text-foreground-subtle">
-          {intl.formatMessage({ id: "settings.hooks.plugin.trustRequired" })}
-        </Badge>
-      ) : null}
-      {onToggle ? (
-        <Button
-          disabled={pending}
-          size="sm"
-          type="button"
-          variant={authorize ? "default" : "ghost"}
-          onClick={() => {
-            void onToggle(authorize);
-          }}
-        >
-          {intl.formatMessage({
-            id: authorize
-              ? "settings.hooks.plugin.authorize"
-              : "settings.hooks.plugin.revoke",
-          })}
-        </Button>
-      ) : null}
-    </div>
-  );
-}

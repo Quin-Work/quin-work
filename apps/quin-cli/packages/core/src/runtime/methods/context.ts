@@ -89,6 +89,15 @@ export async function ensureContextInitialized(
   this.contextInitialized = true;
 }
 
+/**
+ * 本会话可用 skill 的唯一事实：端口有实时目录时读它的当前快照（只读内存、不做 IO），
+ * 否则用 context 初始化时的发现结果（workflow child、测试注入的端口、没接目录源的端口）。
+ * context 初始化时的结果另外只决定 system prompt 的措辞，会话开始后不变。
+ */
+export function currentSkillCatalog(runtime: AgentRuntimeInternal): SkillLoadOutcome | undefined {
+  return runtime.skillPort?.currentCatalog?.() ?? runtime.skillLoadOutcome;
+}
+
 export async function getSkillCatalog(
   this: AgentRuntimeInternal,
   traceContext: TraceContext,
@@ -97,7 +106,7 @@ export async function getSkillCatalog(
   // 尚未加载的新 Skill。先经过 runtime 唯一的 context 初始化门，再返回防御性副本，
   // 让 UI 与本 Session 实际可用的 Skill 保持同一快照；新 runtime 会自然重新发现。
   await this.ensureContextInitialized(traceContext);
-  const outcome = this.skillLoadOutcome ?? {
+  const outcome = currentSkillCatalog(this) ?? {
     skills: [],
     diagnostics: [],
     totalDiscovered: 0,
@@ -164,8 +173,8 @@ export function createContextBuilderFromSnapshot(
     skillMetadataBudget: this.config.skillMetadataBudget,
     customSystemPrompt: this.config.systemPrompt,
     workflowActor: this.config.workflowActor,
-    language: this.config.language,
     outputStyle: this.config.outputStyle,
+    totalTokensReminder: this.config.totalTokensReminder?.enabled === true,
     persona: this.config.persona,
     identity: this.config.identity,
     compact: this.config.compact,

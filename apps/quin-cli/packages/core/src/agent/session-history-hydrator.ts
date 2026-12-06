@@ -3,7 +3,9 @@ import {
   hydrateToolSearchContent,
   hydrateCompactDiscovery,
   hydrateToolSearchAnnouncement,
+  hydrateToolSearchMcpDelta,
 } from "./tool-search-hydration.js";
+import { parseToolSearchHiddenNames } from "../tool/search/history.js";
 import { parseAgentListingDelta } from "./agent-listing-metadata.js";
 import { runtimeInputMetadata } from "./runtime-input-presentation.js";
 // ============================================================
@@ -48,6 +50,8 @@ import {
   createRuntimeToolResultEntry,
   isKnownSystemReminderSource,
   legacySyntheticRuntimeMetadata,
+  needsRuntimeEntryTime,
+  OUTPUT_TOKEN_CONTINUATION_SOURCE,
   realUserRuntimeMetadata,
   systemReminderAttachmentEntry,
   systemReminderRuntimeMetadata,
@@ -110,6 +114,17 @@ export async function hydrateMessageHistoryFromSession(input: {
         ),
     );
     partCount += parts.length;
+    // 条目时间取这条持久化记录的时间（assistant 取完成时间），与 live 加入历史的时间对应；
+    // 静默轮次提醒按它计时。持久化记录里没有“响应结束”时刻时，工具调用类的 assistant 只能退到
+    // completed 缺失时的 created。
+    const time =
+      message.info.role === "assistant"
+        ? (message.info.time.completed ?? message.info.time.created)
+        : message.info.time.created;
+    // 只给需要当静默提醒锚点的条目补时间（用户输入、assistant 响应与提醒自身），
+    // 与 live 历史写入同一条规则，冷恢复读回的条目与 live 相同。
+    const timed = (entries: RuntimeMessageEntry[]): RuntimeMessageEntry[] =>
+      entries.map((entry) => (needsRuntimeEntryTime(entry) ? { ...entry, time } : entry));
 
     if (message.info.role === "user") {
       const sharedContextStatus =
@@ -131,13 +146,15 @@ export async function hydrateMessageHistoryFromSession(input: {
       // user <system-reminder>，后续 mid-conversation system projection 会失去 attachment source。
       const syntheticAttachment = syntheticSystemReminderAttachmentFromParts(parts);
       if (syntheticAttachment) {
-        input.history.addEntries([
-          {
-            kind: "attachment",
-            content: syntheticAttachment.content,
-            metadata: syntheticAttachment.metadata,
-          },
-        ]);
+        input.history.addEntries(
+          timed([
+            {
+              kind: "attachment",
+              content: syntheticAttachment.content,
+              metadata: syntheticAttachment.metadata,
+            },
+          ]),
+        );
         appliedMessageCount++;
         continue;
       }
@@ -164,11 +181,13 @@ export async function hydrateMessageHistoryFromSession(input: {
         };
       }
       input.history.addEntries(
-        presentation
-          ? entries.map((entry) =>
-              entry.kind === "attachment" ? entry : { ...entry, metadata: presentation },
-            )
-          : entries,
+        timed(
+          presentation
+            ? entries.map((entry) =>
+                entry.kind === "attachment" ? entry : { ...entry, metadata: presentation },
+              )
+            : entries,
+        ),
       );
       appliedMessageCount++;
       continue;
@@ -240,7 +259,7 @@ export async function hydrateMessageHistoryFromSession(input: {
         keepEmptyFinal: persistedTokenUsageBaseline(message.info.tokens) !== undefined,
       });
       if (entries.length === 0) continue;
-      input.history.addEntries(markRepaired(entries));
+      input.history.addEntries(timed(markRepaired(entries)));
       appliedMessageCount++;
       interruptedToolCount += await addToolResultsFromParts(input, toolParts);
       continue;
@@ -252,26 +271,28 @@ export async function hydrateMessageHistoryFromSession(input: {
     // 这条消息拆出的所有 assistant entry 共用分组键：compact 按数据库消息定持久化边界，两边组数才一致。
     const compactGroupKey = providerRounds.length > 0 ? message.info.id : undefined;
     input.history.addEntries(
-      markRepaired(
-        withCompactGroupKey(
-          providerRounds.flatMap((round) => {
-            const toolPart = round.toolPart;
-            return [
-              createRuntimeAssistantEntry(
-                assistantTextFromParts(round.parts),
-                [{ id: toolPart.callID, input: toolPart.state.input, name: toolPart.tool }],
-                assistantReasoningFromParts(round.parts),
-                assistantModel,
-              ),
-              createRuntimeToolResultEntry(
-                toolPart.callID,
-                toolPart.tool,
-                providerToolResultFromPart(toolPart).output,
-                providerToolResultFromPart(toolPart).isError,
-              ),
-            ];
-          }),
-          compactGroupKey,
+      timed(
+        markRepaired(
+          withCompactGroupKey(
+            providerRounds.flatMap((round) => {
+              const toolPart = round.toolPart;
+              return [
+                createRuntimeAssistantEntry(
+                  assistantTextFromParts(round.parts),
+                  [{ id: toolPart.callID, input: toolPart.state.input, name: toolPart.tool }],
+                  assistantReasoningFromParts(round.parts),
+                  assistantModel,
+                ),
+                createRuntimeToolResultEntry(
+                  toolPart.callID,
+                  toolPart.tool,
+                  providerToolResultFromPart(toolPart).output,
+                  providerToolResultFromPart(toolPart).isError,
+                ),
+              ];
+            }),
+            compactGroupKey,
+          ),
         ),
       ),
     );
@@ -299,7 +320,9 @@ export async function hydrateMessageHistoryFromSession(input: {
       [createRuntimeAssistantEntry(text, finalToolCalls, reasoning, assistantModel, contextUsage)],
       compactGroupKey,
     );
-    input.history.addEntries(providerRounds.length > 0 ? finalEntries : markRepaired(finalEntries));
+    input.history.addEntries(
+      timed(providerRounds.length > 0 ? finalEntries : markRepaired(finalEntries)),
+    );
     appliedMessageCount++;
     interruptedToolCount += await addToolResultsFromParts(input, toolParts);
   }
@@ -371,7 +394,17 @@ async function addToolResultsFromParts(
         hydrateToolSearchContent(part.state.metadata?.modelContent, input.logger) ??
         projectedMediaContent ??
         part.state.output;
-      input.history.addToolResult(part.callID, toolName, content, true, false, modelCallWrapper);
+      // 修复原因：原来固定传 isError=false，错误结果（Bash 非零退出、超时、取消，MCP isError）
+      // 冷恢复后丢掉 live 请求里的 is_error。按结算时存下的 providerIsError 还原；旧 part 没有这个
+      // 标记时按成功结果回放，不按输出文字推断。
+      input.history.addToolResult(
+        part.callID,
+        toolName,
+        content,
+        true,
+        part.state.metadata?.providerIsError === true,
+        modelCallWrapper,
+      );
       continue;
     }
 
@@ -741,13 +774,26 @@ function runtimeMessageMetadataFromPartMetadata(
   if (source === "real_user") {
     return realUserRuntimeMetadata();
   }
+  // Continue 提示按持久化 source 还原：live 与冷恢复必须用同一判据识别续写条目，
+  // 否则恢复后它会被当成用户输入、并被 compact 记录剔除，请求前缀从这里改变。
+  if (source === OUTPUT_TOKEN_CONTINUATION_SOURCE) {
+    return { source };
+  }
   if (source === "legacy_synthetic" || source === "tool_search_announcement") {
     const announcement = hydrateToolSearchAnnouncement(runtimeMessage.toolSearchAnnouncement);
+    // 宽松字段：只有公告 removedNames 里的名称才算隐藏，其余一律丢弃。
+    const hiddenNames =
+      announcement &&
+      parseToolSearchHiddenNames(runtimeMessage.toolSearchHiddenNames, announcement);
+    // MCP 状态同样宽松：损坏时只丢这一段，不能让整条公告失效。
+    const mcpDelta = hydrateToolSearchMcpDelta(runtimeMessage.toolSearchMcpDelta);
     return {
       ...legacySyntheticRuntimeMetadata(),
       ...(announcement
         ? { source: "tool_search_announcement" as const, toolSearchAnnouncement: announcement }
         : {}),
+      ...(hiddenNames ? { toolSearchHiddenNames: hiddenNames } : {}),
+      ...(mcpDelta ? { toolSearchMcpDelta: mcpDelta } : {}),
     };
   }
   if (source === "todo_reminder") {

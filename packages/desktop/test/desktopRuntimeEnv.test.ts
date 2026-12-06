@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const appMock = {
   isPackaged: false,
@@ -1037,5 +1038,31 @@ describe("desktopRuntimeEnv runtime identity", () => {
     expect(runtimeUserDataPath).toBeUndefined();
     expect(runtimeSessionDataPath).toBeUndefined();
     expect(appMock.getPath).not.toHaveBeenCalledWith("appData");
+  });
+});
+
+describe("desktopRuntimeEnv resolvePreinstalledEntryShimPath", () => {
+  it("Windows 开发态解析到已构建的入口 shim，非 Windows 恒为 undefined", async () => {
+    const { resolvePreinstalledEntryShimPath } = await import("../src/main/desktopRuntimeEnv.js");
+    const shim = resolvePreinstalledEntryShimPath();
+
+    if (process.platform !== "win32") {
+      expect(shim).toBeUndefined();
+      return;
+    }
+
+    // 仓库里没构建过产物时允许解析失败（dev 链的 ensure 脚本会先补），
+    // 但只要解析出路径，就必须指向真实存在的 shim，不能返回悬空路径。
+    const expected = fileURLToPath(
+      new URL(
+        `../bundled-tools/win32-${process.arch}/preinstalled-entry-shim/quin-preinstalled-entry-shim.exe`,
+        import.meta.url,
+      ),
+    );
+    if (existsSync(expected)) expect(shim).toBe(expected);
+    if (shim !== undefined) {
+      expect(shim.endsWith("quin-preinstalled-entry-shim.exe")).toBe(true);
+      expect(existsSync(shim)).toBe(true);
+    }
   });
 });

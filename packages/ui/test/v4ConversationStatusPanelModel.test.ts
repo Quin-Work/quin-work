@@ -4,23 +4,12 @@ import type {
   BackgroundWorkSummary,
   GoalState,
   PlanState,
-  ToolCallRow,
   WorkflowRunNode,
   WorkflowRunState,
 } from "@quin/shared/quin-protocol-v4";
 import {
   buildConversationStatusPanelModel,
-  resolveSoleRunningWorkflowRunTarget,
-  workflowRunOpenTarget,
 } from "@/v4/conversationStatusPanelModel.js";
-import {
-  CONVERSATION_STATUS_PANEL_INLINE_OFFSET_CLASS_NAME,
-  CONVERSATION_STATUS_PANEL_INLINE_OFFSET_PX,
-  CONVERSATION_STATUS_PANEL_WIDE_OFFSET_CLASS_NAME,
-  getConversationStatusPanelOffsetClassName,
-  resolveConversationStatusPanelVariant,
-  shouldUseConversationStatusPanelInlineLayout,
-} from "@/v4/conversationLayout.js";
 
 function gitSummary(overrides: Partial<GitRepositorySummary> = {}): GitRepositorySummary {
   return {
@@ -93,21 +82,6 @@ function workflowRun(overrides: Partial<WorkflowRunState> = {}): WorkflowRunStat
   };
 }
 
-function sessionPlan(rowId: number, overrides: Partial<ToolCallRow> = {}): ToolCallRow {
-  return {
-    rowId,
-    turnId: `turn-${rowId}`,
-    createdAt: 1_700_000_000_000 + rowId,
-    createdAtSeq: rowId,
-    kind: "toolCall",
-    toolCallId: `plan-${rowId}`,
-    toolName: "ExitPlanMode",
-    status: "success",
-    input: { plan: `# 计划 ${rowId}` },
-    inputText: JSON.stringify({ plan: `# 计划 ${rowId}` }),
-    ...overrides,
-  };
-}
 
 describe("buildConversationStatusPanelModel", () => {
   it("aggregates git, goal, todo, and running background work", () => {
@@ -574,172 +548,6 @@ describe("buildConversationStatusPanelModel", () => {
 
     expect(model.hasContent).toBe(false);
     expect(model.git).toBeNull();
-  });
-
-  it("lists only terminal ExitPlanMode rows with markdown, newest first", () => {
-    const model = buildConversationStatusPanelModel({
-      workspacePath: "/repo",
-      sessionPlans: [
-        sessionPlan(4, { status: "cancelled" }),
-        sessionPlan(8, { status: "error", input: { plan: "# 最新计划" } }),
-        sessionPlan(9, { status: "running" }),
-        sessionPlan(10, { toolName: "Write" }),
-        sessionPlan(11, { input: {}, inputText: "{}" }),
-      ],
-    });
-
-    expect(model.hasContent).toBe(true);
-    expect(model.sessionPlans?.items.map((item) => item.toolCallId)).toEqual(["plan-8", "plan-4"]);
-    expect(model.sessionPlans?.items[0]?.title).toBe("最新计划");
-  });
-});
-
-describe("conversation status panel layout", () => {
-  it("uses the z-code-2 inline offset for the conversation column", () => {
-    expect(CONVERSATION_STATUS_PANEL_INLINE_OFFSET_PX).toBe(168);
-    expect(CONVERSATION_STATUS_PANEL_INLINE_OFFSET_CLASS_NAME).toBe("-translate-x-42");
-    expect(CONVERSATION_STATUS_PANEL_WIDE_OFFSET_CLASS_NAME).toBe(
-      "@min-[1280px]/conversation:-translate-x-42",
-    );
-    expect(getConversationStatusPanelOffsetClassName("auto")).toBe(
-      CONVERSATION_STATUS_PANEL_WIDE_OFFSET_CLASS_NAME,
-    );
-    expect(getConversationStatusPanelOffsetClassName("inline")).toBe(
-      CONVERSATION_STATUS_PANEL_WIDE_OFFSET_CLASS_NAME,
-    );
-    expect(getConversationStatusPanelOffsetClassName("none")).toBeUndefined();
-  });
-
-  it("preserves manual variants while leaving auto mode to CSS", () => {
-    expect(
-      resolveConversationStatusPanelVariant({
-        variantOverride: "mini",
-      }),
-    ).toBe("mini");
-    expect(
-      resolveConversationStatusPanelVariant({
-        variantOverride: null,
-      }),
-    ).toBe("auto");
-  });
-
-  it("only applies inline offset when content can render in expanded inline mode", () => {
-    expect(
-      shouldUseConversationStatusPanelInlineLayout({
-        hasContent: true,
-        variant: "auto",
-      }),
-    ).toBe(true);
-    expect(
-      shouldUseConversationStatusPanelInlineLayout({
-        hasContent: false,
-        variant: "panel",
-      }),
-    ).toBe(false);
-    expect(
-      shouldUseConversationStatusPanelInlineLayout({
-        hasContent: true,
-        variant: "mini",
-      }),
-    ).toBe(false);
-  });
-});
-
-// composer 徽标直达（docs/dynamic-workflow/presentation.md「Other places a run appears」）：
-// 判定吃的是 buildConversationStatusPanelModel 的产出，徽标与胶囊共用同一份运行态真值。
-describe("resolveSoleRunningWorkflowRunTarget", () => {
-  const workflowWork = backgroundWork({
-    workId: "dwfrun-1",
-    kind: "workflow",
-    title: "发布前检查",
-    startedAt: 1_700_000_000_000,
-  });
-
-  it("returns the open target when the only running activity is one workflow run", () => {
-    const model = buildConversationStatusPanelModel({
-      backgroundWorks: [workflowWork],
-      workflowRuns: [workflowRun()],
-    });
-
-    expect(resolveSoleRunningWorkflowRunTarget(model)).toEqual({
-      runId: "dwfrun-1",
-      toolCallId: "tool-wf-1",
-      workflowName: "发布前检查",
-    });
-  });
-
-  it("treats a pending run as running and omits the name when the title is the id", () => {
-    const model = buildConversationStatusPanelModel({
-      backgroundWorks: [
-        backgroundWork({ workId: "dwfrun-1", kind: "workflow", title: "dwfrun-1" }),
-      ],
-      workflowRuns: [workflowRun({ status: "pending" })],
-    });
-
-    expect(resolveSoleRunningWorkflowRunTarget(model)).toEqual({
-      runId: "dwfrun-1",
-      toolCallId: "tool-wf-1",
-    });
-  });
-
-  it("returns null once a terminal or a subagent runs alongside the workflow", () => {
-    const withBash = buildConversationStatusPanelModel({
-      backgroundWorks: [workflowWork, backgroundWork({ workId: "bash-1", kind: "bash" })],
-      workflowRuns: [workflowRun()],
-    });
-    expect(resolveSoleRunningWorkflowRunTarget(withBash)).toBeNull();
-
-    const withSubagent = buildConversationStatusPanelModel({
-      backgroundWorks: [workflowWork],
-      workflowRuns: [workflowRun()],
-      runningSubagents: [
-        {
-          childSessionId: "child-1",
-          agentId: "agent-1",
-          subagentType: "Explore",
-          title: "分析",
-          status: "running",
-        },
-      ],
-    });
-    expect(resolveSoleRunningWorkflowRunTarget(withSubagent)).toBeNull();
-  });
-
-  it("returns null for two workflow runs and for a sole run without a tool call id", () => {
-    const two = buildConversationStatusPanelModel({
-      backgroundWorks: [workflowWork, backgroundWork({ workId: "dwfrun-2", kind: "workflow" })],
-      workflowRuns: [workflowRun(), workflowRun({ runId: "dwfrun-2", toolCallId: "tool-wf-2" })],
-    });
-    expect(resolveSoleRunningWorkflowRunTarget(two)).toBeNull();
-
-    const withoutToolCallId = buildConversationStatusPanelModel({
-      backgroundWorks: [workflowWork],
-      workflowRuns: [workflowRun({ toolCallId: undefined })],
-    });
-    expect(resolveSoleRunningWorkflowRunTarget(withoutToolCallId)).toBeNull();
-
-    // 偏斜降级行（work 有、run 无）同样没有可开的详情页。
-    const degraded = buildConversationStatusPanelModel({
-      backgroundWorks: [workflowWork],
-      workflowRuns: [],
-    });
-    expect(degraded.runningWorkflowRuns).toHaveLength(1);
-    expect(resolveSoleRunningWorkflowRunTarget(degraded)).toBeNull();
-
-    expect(resolveSoleRunningWorkflowRunTarget(buildConversationStatusPanelModel({}))).toBeNull();
-  });
-
-  it("shares the row-to-target conversion with the panel row", () => {
-    expect(workflowRunOpenTarget({ runId: "r", toolCallId: "t", title: "名字" })).toEqual({
-      runId: "r",
-      toolCallId: "t",
-      workflowName: "名字",
-    });
-    expect(workflowRunOpenTarget({ runId: "r", toolCallId: "t", title: "r" })).toEqual({
-      runId: "r",
-      toolCallId: "t",
-    });
-    expect(workflowRunOpenTarget({ runId: "r", title: "名字" })).toBeNull();
   });
 });
 

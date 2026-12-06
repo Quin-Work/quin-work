@@ -37,7 +37,8 @@ describe("Settings breadcrumb coverage", () => {
     const source = readSettingsSection("PluginStorePage");
     expect(source).toContain('data-testid="plugin-store-title"');
     expect(source).toContain('id: "workspace.openPluginsSettings"');
-    expect(source).toContain("text-2xl font-semibold tracking-tight text-foreground lg:text-3xl");
+    // 上游 v4 起标题与顶栏动作同一行，字号收成 text-ui-xl（不再有响应式放大）。
+    expect(source).toContain("text-ui-xl font-semibold tracking-tight text-foreground");
   });
 
   it("uses the plugin settings title after navigating from the marketplace", () => {

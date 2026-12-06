@@ -1,28 +1,93 @@
-/**
- * 凭据加密器契约。
- *
- * 只描述"怎么加解密一段凭据值"，不描述密钥放在哪、也不描述持久化容器 ——
- * 那两件事分别由各宿主的 provider 实现与调用方既有的凭据 Store 负责。
- *
- * 方法允许同步返回，是为了让 Quin 现有的同步 provider（`@quin/services` 的
- * `createCredentialCipherProvider`）不必包一层 Promise 就能直接当实现用；
- * 经凭据桥委托给 Main 的实现在这里就是真正的异步。
- */
 export interface CredentialCipher {
   encrypt(value: string): string | Promise<string>;
   decrypt(value: string): string | Promise<string>;
-  /**
-   * 该值是否仍是旧格式、需要在下一次整组写入时被重新加密。
-   * 可选：不知道格式边界的实现可以不提供，调用方就跳过迁移判定。
-   */
   needsMigration?(value: string): boolean;
 }
+export interface SystemCredentialCipher extends CredentialCipher {
+  /** 独立 Server 在开放服务前验证安全后端；不返回密钥。 */
+  initialize(): Promise<void>;
+  /**
+   * 数据根复制后，保证目标凭据路径的系统条目能满足复制过去的依赖；不读出密钥。
+   * 目标 os 密文只有一个指纹且也出现在本目录文件时，条目必须是这把密钥；目标没有 os 密文、
+   * 但目标与本目录的 credential-source 都是 os 时，条目只需存在且合法；其他情况不访问系统库。
+   * 目标条目已满足时直接成功，不加载本目录密钥；目标条目缺失时登记本目录密钥，
+   * 本目录密钥不可用或目标已登记另一把密钥时以 CREDENTIAL_SECURE_STORAGE_UNAVAILABLE 拒绝，不覆盖。
+   * `targetKeyStore` 只供测试替换目标条目。
+   */
+  shareKeyWithCopiedCredentials(
+    targetFilePath: string,
+    targetKeyStore?: CredentialKeyStore,
+  ): Promise<void>;
+}
+/** 仅后端可持有；不得通过 RPC 暴露系统密钥。 */
+export interface CredentialKeyStore {
+  get(): Promise<string | null>;
+  set(value: string): Promise<void>;
+}
+export interface SystemCredentialCipherOptions {
+  filePath: string;
+  env?: Readonly<Record<string, string | undefined>>;
+  keyStore?: CredentialKeyStore;
+}
+/** Desktop Main 开启私有文件密钥回退与自动重置时的观察入口；回调不接收密钥或凭据值。 */
+export interface PrivateFileKeyFallbackOptions {
+  /** `diagnostic` 是触发回退的系统库失败原因。 */
+  onFallback?(diagnostic: CredentialKeyFailureDiagnostic): void;
+  /** 已绑定目录的自动重置在后台结束时调用一次（含放弃与失败）。 */
+  onReset?(event: CredentialStoreResetEvent): void;
+}
+/**
+ * 自动重置结果。`reset`：已解除来源绑定；`clearedEntries` 为清空的条目数（0 表示只移走了
+ * 无数据依赖的坏私有文件）。`skipped`：锁内复核不再满足条件。`failed`：重置中途 IO 失败，
+ * 失败缓存保持。路径只指向备份文件，不含密钥或凭据值。
+ */
+export type CredentialStoreResetEvent =
+  | {
+      status: "reset";
+      diagnostic: CredentialKeyFailureDiagnostic;
+      clearedEntries: number;
+      backupPath?: string;
+      movedSecretPath?: string;
+    }
+  | { status: "skipped"; diagnostic: CredentialKeyFailureDiagnostic }
+  | { status: "failed"; diagnostic: CredentialKeyFailureDiagnostic; errorCode?: string };
+/**
+ * 默认密钥加载失败的阶段：显式配置、来源标记、凭据文件、私有密钥文件、加载原生模块、
+ * 读条目、写条目、写后读回、已绑定来源但条目缺失、条目格式、写来源标记、发布回退文件、
+ * 取得 keyring 锁。
+ */
+export type CredentialKeyFailureStage =
+  | "config"
+  | "source"
+  | "file"
+  | "managed"
+  | "load"
+  | "read"
+  | "create"
+  | "verify"
+  | "missing"
+  | "invalid"
+  | "pin"
+  | "fallback"
+  | "lock";
+/** 受控诊断：只含阶段与固定格式的错误码，不含密钥、凭据值、路径或原生错误正文。 */
+export interface CredentialKeyFailureDiagnostic {
+  stage: CredentialKeyFailureStage;
+  /** Node.js 错误码，如 `ENOENT`、`EPERM`、`QUIN_FILE_LOCK_TIMEOUT`。 */
+  errorCode?: string;
+  /** 系统错误号，如 Windows `8` = `ERROR_NOT_ENOUGH_MEMORY`。 */
+  osCode?: number;
+}
+/** 进程级观察者；每次默认密钥加载失败调用一次。异常被隔离，不影响凭据结果。 */
+export type CredentialKeyFailureObserver = (diagnostic: CredentialKeyFailureDiagnostic) => void;
 
 /**
  * 系统安全存储不可用（不是密文损坏）。
  *
  * 修复原因：把"系统库锁定/缺失"和"密文坏掉"混成同一个错误，会让既有的 OAuth 恢复逻辑
  * 误判为登录失效并删掉凭据。两者的处置完全不同 —— 前者要用户解锁后重试，后者才需要重登。
+ * （保留自 Quin 既有契约，与上游的 `CredentialKeyFailureDiagnostic` 并存：诊断给观察者，
+ * 这个码给调用方做「不要删凭据」的分支。）
  */
 export const CREDENTIAL_SECURE_STORAGE_UNAVAILABLE_ERROR_CODE =
   "CREDENTIAL_SECURE_STORAGE_UNAVAILABLE" as const;

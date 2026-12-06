@@ -455,6 +455,17 @@ export function createDynamicWorkflowRunService(
       return resumeDynamicWorkflowRun(entryContext, runId);
     },
 
+    async getActivityHistory() {
+      const journal = deps.journal as typeof deps.journal & {
+        getActivityHistory?: (
+          sessionId: string,
+        ) => import("@quin/contracts").DynamicWorkflowActivityHistory;
+      };
+      return (
+        journal.getActivityHistory?.(deps.parentSessionId) ?? { runs: [], childSessionIds: [] }
+      );
+    },
+
     async listRunsForSession(limit?: number): Promise<DynamicWorkflowRunSessionSummary[]> {
       if (!supportsRunEnumeration(deps.journal)) {
         // 无枚举查询（如内存 journal）：空列表是诚实答案——内存 journal 里的 run 本就

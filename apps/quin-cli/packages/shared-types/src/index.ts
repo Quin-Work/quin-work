@@ -27,8 +27,16 @@ export type GlobalDetectedLocale = Exclude<GlobalLocale, "auto">;
  */
 export type GlobalOutputFormat = "text" | "json" | "stream-json";
 
+/** 浏览器登录态文件的来源：显式路径，或 `~/.quin/cli/browser-state.json` 默认位置。 */
+export type GlobalBrowserStateSelection = {
+  source: "explicit" | "default";
+  path: string;
+};
+
 export type GlobalOptions = {
   browserExecutable?: string;
+  /** 复用的浏览器登录态；缺省表示不复用（显式 `--no-browser-state` 或没有默认文件）。 */
+  browserState?: GlobalBrowserStateSelection;
   browserUse?: "headless";
   detectedLocale?: GlobalDetectedLocale;
   force: boolean;

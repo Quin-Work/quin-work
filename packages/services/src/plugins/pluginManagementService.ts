@@ -49,6 +49,7 @@ export interface PluginManagementServiceDependencies {
     | "describePlugin"
     | "setPluginEnabled"
     | "setPluginHookTrust"
+    | "setWorkspacePluginTrust"
   >;
   /**
    * 变更成功返回后的 Window Host 侧信号：安装、卸载、启停、配置等成功才调用。
@@ -116,5 +117,8 @@ export function createPluginManagementService(
     setPluginEnabled: (params) =>
       mutate(params.enabled ? "enable" : "disable", params, () => agent.setPluginEnabled(params)),
     setPluginHookTrust: (params) => agent.setPluginHookTrust(params),
+    // 信任不是插件清单变更：它只影响之后新建的会话，当前扩展进程无需重读清单，
+    // 所以不走 mutate（不触发 onMutationSucceeded）。
+    setWorkspacePluginTrust: (params) => agent.setWorkspacePluginTrust(params),
   };
 }

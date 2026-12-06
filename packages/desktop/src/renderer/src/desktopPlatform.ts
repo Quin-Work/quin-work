@@ -169,6 +169,16 @@ export function createDesktopPlatform(options: {
     onVoiceHotkeyTriggered: window.quin.onVoiceHotkeyTriggered
       ? (handler) => window.quin.onVoiceHotkeyTriggered!(handler)
       : undefined,
+    // 预装工具管理：旧 preload（升级窗口）没有这三个成员，缺席即视为 Web/旧版，入口隐藏。
+    getPreinstalledToolsState: window.quin.getPreinstalledToolsState
+      ? () => window.quin.getPreinstalledToolsState!()
+      : undefined,
+    executePreinstalledToolsCommand: window.quin.executePreinstalledToolsCommand
+      ? (command) => window.quin.executePreinstalledToolsCommand!(command)
+      : undefined,
+    onPreinstalledToolsState: window.quin.onPreinstalledToolsState
+      ? (handler) => window.quin.onPreinstalledToolsState!(handler)
+      : undefined,
     onFocusTab: (handler) => window.quin.onFocusTab(handler),
     onNewTab: (handler) => window.quin.onNewTab(handler),
     onCloseActiveContextRequest: (handler) =>
@@ -264,6 +274,8 @@ export function createDesktopPlatform(options: {
       ? (handler) => window.quin.onDesktopMenuCommand!(handler)
       : undefined,
     setApplicationLocale: (locale) => window.quin.setApplicationLocale(locale),
+    // Agent 回复语言（3.7）：Main 写入 setting.json 后广播，设置页据此刷新。
+    setReplyLanguage: (language) => window.quin.setReplyLanguage(language),
     getSystemLocale: () =>
       window.quin.getSystemLocale?.() ??
       Promise.resolve(resolveLocaleFromLanguageTag(navigator.language)),

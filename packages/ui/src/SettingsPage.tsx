@@ -41,9 +41,11 @@ import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
 import { providerSupportsCapability } from "@quin/provider";
 import {
   addPendingSettingsSectionListener,
+  clearPendingSettingsHookWorkspacePath,
   clearPendingSettingsPluginOrigin,
   clearPendingSettingsPluginScopeKey,
   consumeInitialSettingsSection,
+  consumePendingSettingsHookWorkspacePath,
   consumePendingSettingsPluginOrigin,
   consumePendingSettingsPluginScopeKey,
   consumePendingSettingsPluginTab,
@@ -75,9 +77,9 @@ import { SelfHostedEntitlementSettingsSection } from "@/settings/SelfHostedEntit
 import { TeamSettingsSection } from "@/settings/TeamSettingsSection.js";
 import { ShortcutSettingsSection } from "@/settings/ShortcutSettingsSection.js";
 import { MigrationSection } from "@/settings/MigrationSection.js";
-import { PrivacySection } from "@/settings/PrivacySection.js";
+// 隐私页（网络活动记录）已移除入口；图片安全设置已并入「行为」分区。
 import { MobileRemoteControlSection } from "@/settings/MobileRemoteControlSection.js";
-import { ArchivedTasksSettingsSection } from "@/settings/ArchivedTasksSettingsSection.js";
+// 当前工作区归档分区已移除（与上游对齐，归档统一走「数据与统计 → 归档管理」）。
 import { DesktopPetSettingsSection } from "@/settings/DesktopPetSettingsSection.js";
 import { ExternalImportSection } from "@/settings/ExternalImportSection.js";
 import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
@@ -110,11 +112,15 @@ import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { usePluginOutputStyles } from "@/hooks/usePluginOutputStyles.js";
 import { resolveModelProviderConnectivityWorkspacePath } from "@/lib/modelProviderConnectivityTarget.js";
 import {
+  AgentBehaviorSectionContent,
   createSettingsPageConfig,
   GeneralSectionContent,
   GeneralSectionHeader,
   resolveSettingsSectionForPlatform,
+  TaskAutoArchiveSettings,
 } from "./settingsPageHelpers.js";
+import { ArchiveManagement } from "@/project-sidebar/ArchiveManagement.js";
+import { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
 import { AppearanceSectionContent } from "./settingsCodePreview.js";
 import type { SettingsSectionId } from "@/lib/settingsNavigation.js";
 import { requestPluginStoreOpen } from "@/lib/pluginStoreNavigation.js";
@@ -172,6 +178,8 @@ export function SettingsPage({
   onOpenWorkspace,
   allowOpenWorkspace = true,
   onOpenRemoteWorkspace,
+  onLogin,
+  user,
 }: {
   isDesktop?: boolean;
   isWindowsDesktop?: boolean;
@@ -279,12 +287,16 @@ export function SettingsPage({
   const [pluginScopeKey, setPluginScopeKey] = useState(() =>
     consumePendingSettingsPluginScopeKey(),
   );
+  const [hookWorkspacePath, setHookWorkspacePath] = useState(() =>
+    consumePendingSettingsHookWorkspacePath(),
+  );
   const [settingsSectionNavigationVersion, setSettingsSectionNavigationVersion] = useState(0);
   useEffect(() => {
     // React Strict Mode 会双执行 state initializer；来源和 scopeKey 都在挂载完成后再清理，
     // Marketplace 只返回 User 已安装视图；Workspace 仍通过设置页自身的配置层切换进入。
     clearPendingSettingsPluginOrigin();
     clearPendingSettingsPluginScopeKey();
+    clearPendingSettingsHookWorkspacePath();
   }, []);
   const [settingsBreadcrumbItems, setSettingsBreadcrumbItems] = useState<
     readonly SettingsBreadcrumbItem[]
@@ -353,6 +365,8 @@ export function SettingsPage({
   const navigateToSettingsSection = useCallback(
     (section: SettingsSectionId, setting?: SettingsSearchId) => {
       setPluginNavigationOrigin(undefined);
+      // SG-01：worktree 审核上下文只属于「去审核」那次导航；侧栏或搜索进入钩子时按普通入口。
+      setHookWorkspacePath(undefined);
       // 设置入口是一级路由边界：即使仍落在同一分区，也要销毁旧的 New/Edit/Detail 子状态。
       setSettingsSectionNavigationVersion((version) => version + 1);
       setActiveSettingsSection(section);
@@ -435,6 +449,12 @@ export function SettingsPage({
   // 记忆巡检间隔（FR-18.M3）：schema 默认 24 小时，0 = 关闭定时巡检。此前界面只能读、不能改。
   const memorySweepIntervalHours = sharedSettings?.memorySweepIntervalHours ?? 24;
   const nativeSearchEnhancementsEnabled = sharedSettings?.nativeSearchEnhancementsEnabled !== false;
+  // 子智能体总在后台运行：默认开启（07-subagent.md），仅对新会话/冷恢复会话生效。
+  const agentAlwaysBackgroundEnabled = sharedSettings?.agentAlwaysBackgroundEnabled !== false;
+  // Agent 回复语言：自由文本，由 Main 写盘并广播；未设置时跟随对话语言。
+  const replyLanguage = sharedSettings?.replyLanguage ?? "";
+  // token 预算提醒：默认关闭；新建会话或冷恢复会话时读取。
+  const totalTokensReminderEnabled = sharedSettings?.totalTokensReminderEnabled === true;
   // 工具搜索模式：默认 off（完整工具目录），仅对新会话/重启后恢复的会话生效。
   const toolSearchMode = sharedSettings?.toolSearchMode ?? "off";
   const askUserQuestionAutoResolutionEnabled =
@@ -490,6 +510,8 @@ export function SettingsPage({
         setTargetSourceServerDetails(
           section === "remoteDevices" && detail?.sourceServerDetails === true,
         );
+        // worktree 审核意图只随 hooks 分区的跳转携带；其他分区的跳转把它清空（D23）。
+        setHookWorkspacePath(detail?.hookWorkspacePath);
         if (resolveSettingsSection(section) === "plugin" && detail?.pluginTab) {
           setPluginTab(detail.pluginTab);
           setPluginNavigationOrigin(detail.pluginOrigin);
@@ -597,6 +619,18 @@ export function SettingsPage({
   const handleToolSearchModeChange = useCallback(
     async (mode: AppToolSearchMode) => {
       await updateSharedSettings({ toolSearchMode: mode });
+    },
+    [updateSharedSettings],
+  );
+  const handleAgentAlwaysBackgroundEnabledChange = useCallback(
+    async (enabled: boolean) => {
+      await updateSharedSettings({ agentAlwaysBackgroundEnabled: enabled });
+    },
+    [updateSharedSettings],
+  );
+  const handleTotalTokensReminderEnabledChange = useCallback(
+    async (enabled: boolean) => {
+      await updateSharedSettings({ totalTokensReminderEnabled: enabled });
     },
     [updateSharedSettings],
   );
@@ -1106,6 +1140,11 @@ export function SettingsPage({
                             ) : null}
                           </div>
                         </div>
+                        {activeSection === "projects" ? (
+                          <p className="mt-2 max-w-2xl text-ui-base text-foreground-subtle">
+                            {intl.formatMessage({ id: "projectManagement.intro" })}
+                          </p>
+                        ) : null}
                         {activeSection === "voice" ? (
                           <VoiceSettingsSection
                             showTitle={false}
@@ -1195,9 +1234,6 @@ export function SettingsPage({
                             terminalFontFamily={terminalFontFamily}
                             integratedTerminalShell={integratedTerminalShell}
                             integratedTerminalShellOptions={integratedTerminalShellOptions}
-                            toolSearchMode={toolSearchMode}
-                            onToolSearchModeChange={handleToolSearchModeChange}
-                            nativeSearchEnhancementsEnabled={nativeSearchEnhancementsEnabled}
                             httpProxy={httpProxy}
                             httpProxyNoProxy={httpProxyNoProxy}
                             httpProxyCaCertPath={httpProxyCaCertPath}
@@ -1210,16 +1246,6 @@ export function SettingsPage({
                             setNotificationSoundEnabled={(enabled) =>
                               setNotificationSoundEnabled(enabled)
                             }
-                            taskAutoArchiveEnabled={taskAutoArchiveEnabled}
-                            taskAutoArchiveOlderThanDays={taskAutoArchiveOlderThanDays}
-                            messageStreamShowReasoning={messageStreamShowReasoning}
-                            messageStreamShowTodos={messageStreamShowTodos}
-                            quinInteractionBehavior={quinInteractionBehavior}
-                            askUserQuestionAutoResolutionEnabled={
-                              askUserQuestionAutoResolutionEnabled
-                            }
-                            modelIoFullRetentionEnabled={modelIoFullRetentionEnabled}
-                            modelIoPersistEnabled={modelIoPersistEnabled}
                             usageDataRetentionDays={usageDataRetentionDays}
                             onUsageDataRetentionDaysChange={handleUsageDataRetentionDaysChange}
                             onDataBaseDirChange={handleDataBaseDirChange}
@@ -1229,13 +1255,6 @@ export function SettingsPage({
                             }
                             onTerminalFontFamilyChange={handleTerminalFontFamilyChange}
                             onIntegratedTerminalShellChange={handleIntegratedTerminalShellChange}
-                            onNativeSearchEnhancementsEnabledChange={
-                              handleNativeSearchEnhancementsEnabledChange
-                            }
-                            onModelIoFullRetentionEnabledChange={
-                              handleModelIoFullRetentionEnabledChange
-                            }
-                            onModelIoPersistEnabledChange={handleModelIoPersistEnabledChange}
                             onHttpProxyChange={handleHttpProxyChange}
                             onHttpProxyNoProxyChange={handleHttpProxyNoProxyChange}
                             onHttpProxyCaCertPathChange={handleHttpProxyCaCertPathChange}
@@ -1243,10 +1262,6 @@ export function SettingsPage({
                             networkAllowlist={networkAllowlist}
                             onOfflineModeChange={handleOfflineModeChange}
                             onNetworkAllowlistChange={handleNetworkAllowlistChange}
-                            onTaskAutoArchiveEnabledChange={handleTaskAutoArchiveEnabledChange}
-                            onTaskAutoArchiveOlderThanDaysChange={
-                              handleTaskAutoArchiveOlderThanDaysChange
-                            }
                             onCloseToTrayOnWindowsChange={handleCloseToTrayOnWindowsChange}
                             onKeepAwakeWhileRunningChange={handleKeepAwakeWhileRunningChange}
                             onAutoLaunchOnStartupChange={handleAutoLaunchOnStartupChange}
@@ -1257,18 +1272,55 @@ export function SettingsPage({
                             onAutoDownloadAndInstallUpdatesChange={
                               handleAutoDownloadAndInstallUpdatesChange
                             }
-                            onMessageStreamShowReasoningChange={
-                              handleMessageStreamShowReasoningChange
-                            }
-                            onMessageStreamShowTodosChange={handleMessageStreamShowTodosChange}
-                            onQuinInteractionBehaviorChange={handleQuinInteractionBehaviorChange}
-                            onAskUserQuestionAutoResolutionEnabledChange={
-                              handleAskUserQuestionAutoResolutionEnabledChange
-                            }
                             onOpenOnboardingDialog={() =>
                               requestOnboardingDialog()
                             }
                           />
+                        ) : activeSection === "agentBehavior" ? (
+                          <>
+                          <AgentBehaviorSectionContent
+                            toolSearchMode={toolSearchMode}
+                            onToolSearchModeChange={handleToolSearchModeChange}
+                            nativeSearchEnhancementsEnabled={nativeSearchEnhancementsEnabled}
+                            onNativeSearchEnhancementsEnabledChange={
+                              handleNativeSearchEnhancementsEnabledChange
+                            }
+                            totalTokensReminderEnabled={totalTokensReminderEnabled}
+                            onTotalTokensReminderEnabledChange={
+                              handleTotalTokensReminderEnabledChange
+                            }
+                            agentAlwaysBackgroundEnabled={agentAlwaysBackgroundEnabled}
+                            onAgentAlwaysBackgroundEnabledChange={
+                              handleAgentAlwaysBackgroundEnabledChange
+                            }
+                            replyLanguage={replyLanguage}
+                            quinInteractionBehavior={quinInteractionBehavior}
+                            onQuinInteractionBehaviorChange={handleQuinInteractionBehaviorChange}
+                            askUserQuestionAutoResolutionEnabled={
+                              askUserQuestionAutoResolutionEnabled
+                            }
+                            onAskUserQuestionAutoResolutionEnabledChange={
+                              handleAskUserQuestionAutoResolutionEnabledChange
+                            }
+                            modelIoPersistEnabled={modelIoPersistEnabled}
+                            onModelIoPersistEnabledChange={handleModelIoPersistEnabledChange}
+                            modelIoFullRetentionEnabled={modelIoFullRetentionEnabled}
+                            onModelIoFullRetentionEnabledChange={
+                              handleModelIoFullRetentionEnabledChange
+                            }
+                            messageStreamShowReasoning={messageStreamShowReasoning}
+                            onMessageStreamShowReasoningChange={
+                              handleMessageStreamShowReasoningChange
+                            }
+                            messageStreamShowTodos={messageStreamShowTodos}
+                            onMessageStreamShowTodosChange={handleMessageStreamShowTodosChange}
+                          />
+                          {/* 图片安全设置原挂在隐私页；隐私页移除后归入行为设置。 */}
+                          <ImageSafetySettingsSection
+                            initialSettings={sharedSettings?.imageSafety}
+                            onSave={(imageSafety) => updateSharedSettings({ imageSafety })}
+                          />
+                          </>
                         ) : activeSection === "appearance" ? (
                           <AppearanceSectionContent
                             codePreviewSettings={codePreviewSettings}
@@ -1408,14 +1460,6 @@ export function SettingsPage({
                             workspacePath={activeWorkspacePath}
                             workspaceIdentity={activeWorkspaceIdentity}
                           />
-                        ) : activeSection === "privacy" ? (
-                        <>
-                          <ImageSafetySettingsSection
-                            initialSettings={sharedSettings?.imageSafety}
-                            onSave={(imageSafety) => updateSharedSettings({ imageSafety })}
-                          />
-                          <PrivacySection />
-                        </>
                         ) : activeSection === "usage" ? (
                           <UsageStatsSection />
                         ) : activeSection === "selfHostedEntitlement" ? (
@@ -1448,16 +1492,30 @@ export function SettingsPage({
                           />
                         ) : activeSection === "hooks" ? (
                           <HooksSection
+                            key={`hooks:${settingsSectionNavigationVersion}`}
+                            // 只有 worktree 审核意图才固定范围；其他入口保持原有默认范围。
+                            initialScopeKey={hookWorkspacePath ? pluginScopeKey : undefined}
+                            reviewWorkspacePath={hookWorkspacePath}
                             workspacePath={activeWorkspacePath}
                             workspaceIdentity={activeWorkspaceIdentity}
+                            isWebRemoteControl={isWebRemoteControl}
                           />
                         ) : activeSection === "desktopPet" ? (
                           <DesktopPetSettingsSection />
-                        ) : activeSection === "archived" ? (
-                          <ArchivedTasksSettingsSection
-                            workspacePath={activeWorkspacePath ?? undefined}
-                            workspaceIdentity={activeWorkspaceIdentity}
-                          />
+                        ) : activeSection === "projects" ? (
+                          <ProjectManagement />
+                        ) : activeSection === "archives" ? (
+                          <div className="min-w-0 space-y-6">
+                            <TaskAutoArchiveSettings
+                              taskAutoArchiveEnabled={taskAutoArchiveEnabled}
+                              taskAutoArchiveOlderThanDays={taskAutoArchiveOlderThanDays}
+                              onTaskAutoArchiveEnabledChange={handleTaskAutoArchiveEnabledChange}
+                              onTaskAutoArchiveOlderThanDaysChange={
+                                handleTaskAutoArchiveOlderThanDaysChange
+                              }
+                            />
+                            <ArchiveManagement />
+                          </div>
                         ) : activeSection === "mobile" ? (
                           <MobileRemoteControlSection
                             workspacePath={activeWorkspacePath ?? undefined}
@@ -1469,7 +1527,10 @@ export function SettingsPage({
                             workspaceIdentity={activeWorkspaceIdentity}
                           />
                         ) : activeSection === "shares" ? (
-                          <SettingsShareManagement />
+                          <SettingsShareManagement
+                            signedIn={Boolean(user)}
+                            onLogin={onLogin}
+                          />
                         ) : activeSection === "browser" ? (
                           <BrowserSettingsSection
                             isDesktop={Boolean(isDesktop)}

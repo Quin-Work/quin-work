@@ -1330,6 +1330,7 @@ export class ConversationShareService implements IConversationShareService {
         ...(share.revoked_at === undefined ? {} : { revokedAt: share.revoked_at }),
         artifactCount: share.artifact_count,
         ...(share.source_session_id ? { sourceSessionId: share.source_session_id } : {}),
+        ...(share.share_url ? { shareUrl: share.share_url } : {}),
       })),
       nextCursor: page.next_cursor,
     };

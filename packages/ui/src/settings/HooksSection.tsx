@@ -9,7 +9,7 @@ import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js"
 import { useQuinSessionService } from "@/hooks/useQuinSessionService.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { invalidateDeferredDraftSessionForRuntimeChange } from "@/lib/quinDraftSkillInvalidation.js";
-import { useHooksStore } from "@/store/hooksStore.js";
+import { useHooksStore, getHooksCacheKey } from "@/store/hooksStore.js";
 import { usePluginManagementStore } from "@/store/pluginManagementStore.js";
 import { HookForm } from "./HookForm.js";
 import { SettingsBreadcrumbReporter } from "@/settings/SettingsHeaderBreadcrumb.js";
@@ -31,6 +31,7 @@ import {
 } from "@/settings/pluginStoreListing.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
+import { isPluginHookTrustErrorMessageId } from "@/settings/pluginHookTrustView.js";
 import {
   shouldShowWorkspaceHookTrustNotice,
   WorkspaceHookTrustNotice,
@@ -39,6 +40,12 @@ import {
 interface HooksSectionProps {
   workspacePath?: string | null;
   workspaceIdentity?: string;
+  /** 手机远控页：插件 Hook 信任只展示状态（决定权只在本机桌面侧）。 */
+  isWebRemoteControl?: boolean;
+  /** 导航意图指定的范围（项目 page scope key）。 */
+  initialScopeKey?: string;
+  /** 从受管 worktree 任务「去审核」时的会话 cwd；只作用于 initialScopeKey 对应的项目。 */
+  reviewWorkspacePath?: string;
 }
 
 function isEditableHook(hook: Hook): boolean {
@@ -142,7 +149,13 @@ export function filterPluginHooksByScope(
   );
 }
 
-export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionProps) {
+export function HooksSection({
+  workspacePath,
+  workspaceIdentity,
+  isWebRemoteControl = false,
+  initialScopeKey,
+  reviewWorkspacePath,
+}: HooksSectionProps) {
   const { intl, locale } = useQuinIntl();
   const confirmDialog = useConfirmDialog();
   const hooksState = useHooksStore();
@@ -175,7 +188,25 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
         return true;
       });
   }, [tabs]);
-  const [selectedScopeKey, setSelectedScopeKey] = useState("user");
+  const [selectedScopeKey, setSelectedScopeKey] = useState(
+    () => initialScopeKey?.trim() || "user",
+  );
+  // ZP-20261110-06：worktree 任务的 Hook 声明来自会话 cwd，Settings 曾只按项目目录发现，
+  // 「去审核」后看到的是源仓库的声明（已信任），worktree 中待审核的那条无法信任。
+  // 这里只保存本次导航带来的 cwd；用户手动切换范围即丢弃，回到按项目目录发现。
+  const [worktreeReview, setWorktreeReview] = useState<{
+    scopeKey: string;
+    workspacePath: string;
+  } | null>(() =>
+    initialScopeKey?.trim() && reviewWorkspacePath
+      ? { scopeKey: initialScopeKey.trim(), workspacePath: reviewWorkspacePath }
+      : null,
+  );
+  const handleScopeKeyChange = useCallback((scopeKey: string) => {
+    // 手动切换范围即放弃 worktree 审核上下文：此后按所选项目的目录发现与读写。
+    setWorktreeReview(null);
+    setSelectedScopeKey(scopeKey);
+  }, []);
   const deferredQuery = useDeferredValue(query);
   const selectedWorkspace = workspaceTabs.find(
     (tab) => getPluginWorkspaceKey(tab) === selectedScopeKey,
@@ -186,6 +217,20 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
   const targetWorkspaceKey = targetWorkspacePath
     ? getWorkspaceKey(targetWorkspacePath, targetWorkspaceIdentity)
     : null;
+  // 按 worktree 发现时 identity 固定为项目 key：Runtime 的 admission、review request 与 Settings 行
+  // 都用项目 key（D23），Trust identity 由服务层按发现路径经 resolver 归一到源仓库。
+  const worktreeDiscoveryPath =
+    selectedWorkspace && targetWorkspaceKey && worktreeReview?.scopeKey === selectedScopeKey
+      ? worktreeReview.workspacePath
+      : undefined;
+  // CR-01：store 读写共用发现路径，审核模式下的配置写入会落到 worktree 的 config.json。
+  // 审核模式只允许信任；改配置须手动切换范围，回到按项目目录读写。
+  const reviewOnly = Boolean(worktreeDiscoveryPath);
+  const hooksTarget = worktreeDiscoveryPath
+    ? { workspacePath: worktreeDiscoveryPath, workspaceIdentity: targetWorkspaceKey ?? undefined }
+    : { workspacePath: targetWorkspacePath, workspaceIdentity: targetWorkspaceIdentity };
+  const loadWorkspacePath = hooksTarget.workspacePath;
+  const loadWorkspaceIdentity = hooksTarget.workspaceIdentity;
   const targetServiceResolution = useWorkspaceServicesResolution(
     targetWorkspacePath,
     selectedWorkspace?.remoteSessionId,
@@ -209,25 +254,39 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
     workspaceIdentity: targetWorkspaceIdentity,
     hooksService: targetServiceResolution.rpcReady ? hooksService : undefined,
     rpcReady: targetServiceResolution.rpcReady,
+    ...(worktreeDiscoveryPath
+      ? {
+          hooksTarget: {
+            workspacePath: worktreeDiscoveryPath,
+            workspaceIdentity: hooksTarget.workspaceIdentity,
+          },
+        }
+      : {}),
   });
   const reviewBindings = useWorkspaceHookReviewStore((state) => state.bindings);
 
   const editableHooks = useMemo(
     () =>
-      hooksState.hooks.filter(
-        (hook) =>
-          (isEditableHook(hook) || isReadOnlyQuinHook(hook)) &&
-          (hook.location?.scope ?? "user") === activeScope,
-      ),
-    [activeScope, hooksState.hooks],
+      hooksState.hooks
+        .filter(
+          (hook) =>
+            (isEditableHook(hook) || isReadOnlyQuinHook(hook)) &&
+            (hook.location?.scope ?? "user") === activeScope,
+        )
+        // 审核模式下配置写入会落到 worktree 的 config.json（CR-01），所以只允许信任。
+        .map((hook) => (reviewOnly ? { ...hook, editable: false } : hook)),
+    [activeScope, hooksState.hooks, reviewOnly],
   );
   const compatibilityHooks = useMemo(
     () =>
-      hooksState.hooks.filter(
-        (hook) =>
-          isInCompatibilitySection(hook) && (hook.location?.scope ?? "user") === activeScope,
-      ),
-    [activeScope, hooksState.hooks],
+      // 兼容行不参与 Trust 审核，其「导入」也是配置写入，审核模式下不展示。
+      reviewOnly
+        ? []
+        : hooksState.hooks.filter(
+            (hook) =>
+              isInCompatibilitySection(hook) && (hook.location?.scope ?? "user") === activeScope,
+          ),
+    [activeScope, hooksState.hooks, reviewOnly],
   );
   const pluginHooks = useMemo(
     () => buildPluginHookRows(plugins, installedPlugins, marketplaceAvailabilityKnown),
@@ -275,16 +334,16 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
   useEffect(() => {
     if (!targetServiceResolution.rpcReady) return;
     void hooksState.initialize(
-      targetWorkspacePath ?? undefined,
-      targetWorkspaceIdentity,
+      loadWorkspacePath ?? undefined,
+      loadWorkspaceIdentity,
       hooksService,
     );
   }, [
     hooksService,
     hooksState.initialize,
+    loadWorkspaceIdentity,
+    loadWorkspacePath,
     targetServiceResolution.rpcReady,
-    targetWorkspaceIdentity,
-    targetWorkspacePath,
   ]);
 
   useEffect(() => {
@@ -306,8 +365,8 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
     if (!targetServiceResolution.rpcReady) return;
     await Promise.all([
       hooksState.initialize(
-        targetWorkspacePath ?? undefined,
-        targetWorkspaceIdentity,
+        loadWorkspacePath ?? undefined,
+        loadWorkspaceIdentity,
         hooksService,
       ),
       targetWorkspacePath
@@ -321,6 +380,8 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
   }, [
     hooksService,
     hooksState.initialize,
+    loadWorkspaceIdentity,
+    loadWorkspacePath,
     initializePlugins,
     pluginManagementService,
     targetServiceResolution.rpcReady,
@@ -350,13 +411,18 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
   );
   const handledReviewInteractionRef = useRef<string | null>(null);
   useEffect(() => {
+    // CR-02：设置页按导航重挂载后 ref 归零，其他项目的旧绑定会被当作新审核抢走范围，
+    // worktree 审核的 cwd 随之失效。显式 worktree 审核期间不自动切换。
+    // 跳过时也要登记 interaction：手动切换会清空 worktreeReview 并重跑本 effect，
+    // 未登记的审核会被当作新审核，把用户刚选的范围拉回去（CR 二轮）。
     if (!latestReviewScopeTarget) return;
     if (handledReviewInteractionRef.current === latestReviewScopeTarget.interactionId) return;
     handledReviewInteractionRef.current = latestReviewScopeTarget.interactionId;
+    if (worktreeReview) return;
     if (latestReviewScopeTarget.scopeKey !== selectedScopeKey) {
       setSelectedScopeKey(latestReviewScopeTarget.scopeKey);
     }
-  }, [latestReviewScopeTarget, selectedScopeKey]);
+  }, [latestReviewScopeTarget, selectedScopeKey, worktreeReview]);
 
   const invalidateDraft = useCallback(
     async (reason: string) => {
@@ -450,13 +516,23 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
   const handleTogglePluginHookTrust = useCallback(
     async (pluginId: string, trusted: boolean) => {
       const ok = await setHookTrust(pluginId, trusted, pluginManagementService);
+      if (ok) {
+        toast(
+          intl.formatMessage({
+            id: trusted ? "settings.hooks.plugin.authorized" : "settings.hooks.plugin.revoked",
+          }),
+        );
+        return;
+      }
+      // 失败原因优先取共享 error：store 会把 RPC 拒绝码映射成文案键（如手机远控「只能在
+      // 桌面端决定」），通用「写入权限」文案会把远端只读误报成文件权限问题。
+      const failure = usePluginManagementStore.getState().error;
       toast(
         intl.formatMessage({
-          id: ok
-            ? trusted
-              ? "settings.hooks.plugin.authorized"
-              : "settings.hooks.plugin.revoked"
-            : "settings.hooks.plugin.trustFailed",
+          id:
+            failure && isPluginHookTrustErrorMessageId(failure)
+              ? failure
+              : "settings.hooks.plugin.trustFailed",
         }),
       );
     },
@@ -483,7 +559,7 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
           defaultStorageLevel={activeScope}
           selectedScopeKey={selectedScopeKey}
           workspaceTabs={workspaceTabs}
-          onScopeKeyChange={setSelectedScopeKey}
+          onScopeKeyChange={handleScopeKeyChange}
           onSave={handleSaveHook}
           onDelete={editingHook ? handleDelete : undefined}
           onCancel={() => {
@@ -506,7 +582,10 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
     hooks: editableHooks,
     loadedWorkspaceKey: hooksState.loadedWorkspaceKey,
     rpcReady: targetServiceResolution.rpcReady,
-    targetWorkspaceKey,
+    // 与 hooksStore 同一 key 规则：按 worktree 发现时 key 含发现路径。
+    targetWorkspaceKey: hooksTarget.workspacePath
+      ? getHooksCacheKey(hooksTarget.workspacePath, hooksTarget.workspaceIdentity)
+      : null,
   });
   return (
     <div className="space-y-6" data-testid="hooks-settings-section">
@@ -516,7 +595,7 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
             align="start"
             selectedScopeKey={selectedScopeKey}
             workspaceTabs={workspaceTabs}
-            onScopeKeyChange={setSelectedScopeKey}
+            onScopeKeyChange={handleScopeKeyChange}
           />
           <div className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
           <div
@@ -539,11 +618,16 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
         />
       </div>
 
-      {showWorkspaceHookTrustNotice ? <WorkspaceHookTrustNotice hooks={editableHooks} /> : null}
+      {showWorkspaceHookTrustNotice ? (
+        <WorkspaceHookTrustNotice
+          hooks={editableHooks}
+          worktreeSourcePath={worktreeDiscoveryPath ? (targetWorkspacePath ?? undefined) : undefined}
+        />
+      ) : null}
 
       {targetServiceResolution.rpcReady && error ? (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-ui-base text-destructive">
-          {error}
+          {formatHooksError(intl, error)}
         </div>
       ) : null}
 
@@ -567,15 +651,17 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
             id: "settings.plugin.hooks.emptyInstalledDescription",
           })}
           installedEmptyActions={
-            <Button type="button" variant="default" size="lg" onClick={handleCreateHook}>
-              <Plus data-icon="inline-start" aria-hidden="true" />
-              {intl.formatMessage({ id: "settings.hooks.add" })}
-            </Button>
+            reviewOnly ? null : (
+              <Button type="button" variant="default" size="lg" onClick={handleCreateHook}>
+                <Plus data-icon="inline-start" aria-hidden="true" />
+                {intl.formatMessage({ id: "settings.hooks.add" })}
+              </Button>
+            )
           }
           installedAction={
             <SettingsResourceHeaderActions
               onRefresh={() => void handleRefresh()}
-              onNew={handleCreateHook}
+              onNew={reviewOnly ? undefined : handleCreateHook}
               newActionId="settings.hooks.add"
             />
           }
@@ -601,10 +687,20 @@ export function HooksSection({ workspacePath, workspaceIdentity }: HooksSectionP
           onToggle={handleToggle}
           onTogglePluginHookTrust={handleTogglePluginHookTrust}
           hookTrustPendingPluginId={hookTrustPendingPluginId}
+          isWebRemoteControl={isWebRemoteControl}
         />
       )}
     </div>
   );
+}
+
+/**
+ * 共享 error 有两种形态：底层异常的自然语言，或 store 写入的 i18n message id
+ * （插件 Hook 信任被 RPC 拒绝时，见 `pluginHookTrustView`）。只有后者以 `settings.`
+ * 前缀出现，因此不需要额外状态字段区分。
+ */
+function formatHooksError(intl: ReturnType<typeof useQuinIntl>["intl"], error: string): string {
+  return isPluginHookTrustErrorMessageId(error) ? intl.formatMessage({ id: error }) : error;
 }
 
 function hookMatchesQuery(hook: Hook, normalizedQuery: string): boolean {

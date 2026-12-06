@@ -1,4 +1,11 @@
-import { LOCAL_TOOL_SEARCH_NAME, TOOL_SEARCH_NAME, type ResolvedToolSearchMode } from "@quin/contracts";
+import {
+  LOCAL_TOOL_SEARCH_NAME,
+  TOOL_SEARCH_NAME,
+  toolSearchNameForMode,
+  type ResolvedToolSearchMode,
+  type ToolSearchMcpDelta,
+} from "@quin/contracts";
+import { renderMcpStatus } from "./mcp-diagnostics.js";
 
 function description(
   opening: string,
@@ -47,4 +54,71 @@ const LOCAL_ADDED_TOOLS_NOTICE = `The following deferred tools are available via
 /** 新工具公告按模式选文案：local 必须写本地工具名，否则模型会去找 provider 侧不存在的 ToolSearch。 */
 export function addedToolsNotice(mode: ResolvedToolSearchMode): string {
   return mode === "local" ? LOCAL_ADDED_TOOLS_NOTICE : ADDED_TOOLS_NOTICE;
+}
+
+const MAX_REMOVED_NAME_LINES = 30;
+const AMBIENT_CONTEXT_NOTICE =
+  "This is ambient context — do not narrate it to the user unless they ask or it is directly relevant to their request.";
+
+/**
+ * 公告正文的唯一渲染入口：metadata 是唯一事实源，生成、模式切换与冷恢复回放都按同一份事实
+ * 渲染出同一段文案。`hiddenNames` 是 removedNames 中仍在 registry、只因本轮限制隐藏的名称，
+ * 它们随公告一起持久化，所以回放不需要重新查询 registry 就能区分「本轮隐藏」与「会话内消失」。
+ */
+export function renderToolSearchAnnouncement(
+  {
+    addedNames,
+    removedNames,
+    readdedNames,
+  }: {
+    addedNames: readonly string[];
+    removedNames: readonly string[];
+    readdedNames: readonly string[];
+  },
+  mode: ResolvedToolSearchMode,
+  hiddenNames: readonly string[] = [],
+  mcpDelta?: ToolSearchMcpDelta,
+): string {
+  const searchName = toolSearchNameForMode(mode);
+  const noSearchNotice = `Do not search for them — ${searchName} will return no match`;
+  const readded = new Set(readdedNames);
+  const listedNames = addedNames.filter((name) => !readded.has(name));
+  const paragraphs: string[] = [];
+  if (listedNames.length)
+    paragraphs.push(`${addedToolsNotice(mode)}\n${listedNames.join("\n")}`);
+  // MCP 连接状态按本步事实追加：谁在连、谁要授权、谁连不上，措辞与 ToolSearch 未命中一致。
+  if (mcpDelta?.mcp) paragraphs.push(...renderMcpStatus(mcpDelta.mcp, searchName));
+  // 目录变化只证明当前可用性，不能据此推断 MCP 连接状态或其他变化原因。
+  if (readdedNames.length) {
+    paragraphs.push(
+      `${readdedNames.length} deferred tool${readdedNames.length === 1 ? " is" : "s are"} available again (names announced earlier in this conversation): ${summarizeToolNames(readdedNames)}. Load via ${searchName} as before.`,
+    );
+  }
+  if (removedNames.length) {
+    // 仍在目录中、只因本轮限制隐藏的工具不能说成会话内不可用；名称事实仍完整保留在 metadata。
+    const hiddenSet = new Set(hiddenNames);
+    const departed = removedNames.filter((name) => !hiddenSet.has(name));
+    const hidden = removedNames.filter((name) => hiddenSet.has(name));
+    // 名称较多时按 server 分组，避免大批删除刷屏。
+    const describe = (names: readonly string[], scope: string) =>
+      names.length > MAX_REMOVED_NAME_LINES
+        ? `${names.length} deferred tools are no longer available${scope}: ${summarizeToolNames(names)}. ${noSearchNotice}.`
+        : `The following deferred tools are no longer available${scope}. ${noSearchNotice}:\n${names.join("\n")}`;
+    if (departed.length) paragraphs.push(describe(departed, " in this session"));
+    if (hidden.length) paragraphs.push(describe(hidden, ""));
+    paragraphs.push(AMBIENT_CONTEXT_NOTICE);
+  }
+  return paragraphs.join("\n\n");
+}
+
+function summarizeToolNames(names: readonly string[]): string {
+  const counts = new Map<string, number>();
+  for (const name of names) {
+    const group = name.startsWith("mcp__") ? `${name.split("__", 2).join("__")}__*` : name;
+    counts.set(group, (counts.get(group) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, count]) => (count > 1 ? `${name} (${count})` : name))
+    .join(", ");
 }

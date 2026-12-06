@@ -2,6 +2,7 @@ import {
   HookEventName,
   type CanonicalWorkspaceHookEntry,
   type HookConfig,
+  type HookInput,
   type HookSourceKind,
   type HookMatcherConfig,
 } from "@quin/contracts";
@@ -85,6 +86,18 @@ function createWorkspaceHookRegistrations(
             hookDeclarationDigest: entry.hookDeclarationDigest,
             reviewItemId: entry.reviewItemId,
           }),
+        // 已识别入口脚本的 Hook 才做派发前复核（D24）；其余 Hook 保持原有派发路径。
+        ...(entry.scriptEntry
+          ? {
+              verifyBeforeDispatch: (input: HookInput, signal: AbortSignal) =>
+                admission.verifyScriptEntry({
+                  reviewItemId: entry.reviewItemId,
+                  // 与 callback 实际执行的 cwd 一致。
+                  cwd: input.cwd || options.getWorkingDirectory(),
+                  signal,
+                }),
+            }
+          : {}),
         event: entry.event,
         hook,
         hookIndex: entry.hookIndex,
@@ -127,6 +140,7 @@ function workspaceEntryToHookConfig(
 
 function createHookRegistration(input: {
   admission?: HookRegistration["admission"];
+  verifyBeforeDispatch?: HookRegistration["verifyBeforeDispatch"];
   event: HookEventName;
   hook: HookConfig;
   hookIndex: number;
@@ -140,6 +154,7 @@ function createHookRegistration(input: {
 }): HookRegistration {
   return {
     ...(input.admission ? { admission: input.admission } : {}),
+    ...(input.verifyBeforeDispatch ? { verifyBeforeDispatch: input.verifyBeforeDispatch } : {}),
     async: input.hook.type === "command" && input.hook.async === true,
     callback: createConfiguredHookCallback(
       input.options,

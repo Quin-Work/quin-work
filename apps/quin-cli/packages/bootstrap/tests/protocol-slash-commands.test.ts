@@ -2,10 +2,12 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { inspectWorkspacePluginRoot } from "@quin/adapters/plugins";
 import type { ExecutionPort, ExecutionResult, SessionId } from "@quin/contracts";
 import { resolveQuinBuiltinPromptCommand } from "../src/builtin-prompt-command.js";
 import { resolveQuinCustomCommandPrompt } from "../src/custom-command-prompt.js";
 import { listProtocolSlashCommands } from "../src/quin-protocol/slash-commands.js";
+import { setWorkspacePluginTrust } from "../src/workspace-plugin-trust/index.js";
 
 describe("protocol slash command surface", () => {
   it("returns app-supported builtins plus agent-discovered custom commands", async () => {
@@ -180,14 +182,22 @@ describe("protocol slash command surface", () => {
     }
   });
 
+  // 项目目录插件信任（v4.0.0）：插件登记在被当作项目配置读入的文件里（`projectConfigPath`），
+  // 未授权前插件发现把它停在待信任态、命令因此不存在。用例按设置页的口径先落一条信任记录：
+  // 先 `inspectWorkspacePluginRoot` 取声明摘要，再用同一摘要 `setWorkspacePluginTrust` 写用户域存储。
   it("hands plugin command shell steps to the model with plugin variables resolved", async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "quin-plugin-command-shell-"));
     const workspace = join(tempRoot, "workspace");
     const pluginRoot = join(tempRoot, "ralph-loop");
     const commandsRoot = join(pluginRoot, "commands");
     const pluginDataRoot = join(tempRoot, "plugins");
+    const home = join(tempRoot, "home");
     const configPath = join(tempRoot, "config.json");
     const sessionId = "sess_shell_expansion" as SessionId;
+    // 信任记录按 homedir 定位用户存储：被测链路与写入侧都走默认用户配置路径，把 homedir
+    // 指向临时目录后两边才指向同一个文件，也不会碰真实用户目录里的既有授权。
+    const previousHome = process.env.HOME;
+    const previousUserProfile = process.env.USERPROFILE;
     let capturedRequest: Parameters<ExecutionPort["run"]>[0] | undefined;
     const executionPort: ExecutionPort = {
       async run(request) {
@@ -199,6 +209,7 @@ describe("protocol slash command surface", () => {
     try {
       await mkdir(commandsRoot, { recursive: true });
       await mkdir(join(pluginRoot, ".claude-plugin"), { recursive: true });
+      await mkdir(join(workspace, ".quin"), { recursive: true });
       await writeFile(
         join(pluginRoot, ".claude-plugin", "plugin.json"),
         JSON.stringify({ name: "ralph-loop", version: "1.0.0" }),
@@ -227,6 +238,29 @@ describe("protocol slash command surface", () => {
           },
         }),
       );
+      // 写入侧（`setWorkspacePluginTrust`）只按工作目录做项目配置自动发现，不认识
+      // `projectConfigPath`：同一份 `plugins.dirs` 必须再放到项目配置的标准位置，
+      // 它才能核对该插件声明并接受信任；被测链路会同时读到两份并去重。
+      await writeFile(
+        join(workspace, ".quin", "config.json"),
+        JSON.stringify({ plugins: { dirs: [pluginRoot] } }),
+      );
+      process.env.HOME = home;
+      process.env.USERPROFILE = home;
+      const inspected = await inspectWorkspacePluginRoot({
+        rootPath: pluginRoot,
+        workspaceRoot: workspace,
+      });
+      if (inspected === undefined) throw new Error("workspace plugin declaration is missing");
+      await expect(
+        setWorkspacePluginTrust({
+          declarationDigest: inspected.declarationDigest,
+          pluginRoot: inspected.pluginRoot,
+          trusted: true,
+          userConfigPath: join(home, ".quin", "cli", "config.json"),
+          workingDirectory: workspace,
+        }),
+      ).resolves.toEqual({ accepted: true });
 
       const prompt = await resolveQuinCustomCommandPrompt("/ralph-loop build demo", {
         env: { QUIN_ENV: "test" },
@@ -250,6 +284,11 @@ describe("protocol slash command surface", () => {
       expect(capturedRequest).toBeUndefined();
     } finally {
       await rm(tempRoot, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
+      // homedir 必须恢复：同文件后续用例按默认用户存储判定授权。
+      if (previousHome === undefined) delete process.env.HOME;
+      else process.env.HOME = previousHome;
+      if (previousUserProfile === undefined) delete process.env.USERPROFILE;
+      else process.env.USERPROFILE = previousUserProfile;
     }
   });
 

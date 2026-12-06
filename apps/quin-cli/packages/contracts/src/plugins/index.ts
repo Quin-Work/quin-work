@@ -76,6 +76,11 @@ export type PluginDiagnosticCode =
   | "plugin_root_not_found"
   | "plugin_manifest_not_found"
   | "plugin_manifest_invalid"
+  /**
+   * 单个插件的组件准备（manifest/技能/命令/Hook/MCP）抛错。它是 error 但不致命：
+   * 发现流程只移除这一个插件，其余插件与整轮发现继续（修复前异常会中断整轮发现）。
+   */
+  | "plugin_load_failed"
   | "plugin_component_path_invalid"
   | "plugin_unsupported_component"
   | "plugin_output_style_invalid"
@@ -296,6 +301,45 @@ export interface PluginMetadata {
   uiSurfaces?: PluginUiSurfaceDefinition[];
   userConfig?: Record<string, PluginUserConfigOption>;
   version?: string;
+  /** 只有项目配置 `plugins.dirs` 声明的目录插件才有；见「项目目录插件信任」规格。 */
+  workspaceTrust?: PluginWorkspaceTrust;
+}
+
+/**
+ * 项目目录插件的信任状态。pending 时插件强制停用、不解析任何组件；
+ * trusted 表示本机用户域记录命中当前声明摘要，启停回到配置。
+ */
+export interface PluginWorkspaceTrust {
+  state: "pending" | "trusted";
+  /** 插件根相对工作区目录的路径（`/` 分隔），是信任记录的定位键。 */
+  pluginRoot: string;
+  declarationDigest: string;
+}
+
+/**
+ * 项目目录插件的发现输入：候选目录来自项目配置 `plugins.dirs`，
+ * 信任记录来自用户域存储。准入判定由发现侧按本结构的命中结果完成。
+ *
+ * 与上游的差异：Quin 的插件发现是同步链路（`discoverPluginsSync` 与异步版共用
+ * 同一个 generator），无法在发现内部读文件算摘要。因此摘要由 bootstrap 在
+ * `resolveWorkspacePluginDiscovery` 里按磁盘当前内容预读一次，发现侧只做纯比对；
+ * 代价是「预读 → 同步加载」之间存在一个极小的 TOCTOU 窗口，见该函数的注释。
+ */
+export interface WorkspacePluginDiscovery {
+  workspaceRoot: string;
+  /** 候选：插件根绝对路径 + 相对工作区目录的键 + 预读的声明摘要。 */
+  candidates: WorkspacePluginCandidate[];
+  /** 本工作区已命中的用户域信任记录（插件根键 + 声明摘要）。 */
+  trusted: ReadonlyArray<{ pluginRoot: string; declarationDigest: string }>;
+}
+
+/** 一个项目目录候选。没有可用 manifest 时 `declarationDigest` 缺省（该插件本来也加载不了）。 */
+export interface WorkspacePluginCandidate {
+  /** 候选根的绝对路径。 */
+  rootPath: string;
+  /** 相对工作区目录的插件根键（`/` 分隔），信任记录的定位键。 */
+  pluginRoot: string;
+  declarationDigest?: string;
 }
 
 export interface PluginDiagnostic {
@@ -383,6 +427,8 @@ export interface PluginDiscoverRequest {
   storageRoot: string;
   trace?: TraceContext;
   workingDirectory: string;
+  /** 项目 `plugins.dirs` 候选；只有命中信任记录的目录才会启用。 */
+  workspacePlugins?: WorkspacePluginDiscovery;
 }
 
 export interface PluginOperationOptions {

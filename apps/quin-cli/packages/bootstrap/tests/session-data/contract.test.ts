@@ -13,17 +13,18 @@ describe("cli-session-data contract", () => {
     const writes: string[] = [];
     const host = {
       store: {
-        inspectSessionDeletion: async () => ({
-          revision: "r1",
-          sessionIds: ["s1"],
-          forks: [],
-          references: [],
-          foreignRuntime: false,
-          localRuntimeIds: [],
-          pendingWork: false,
-          deleting: false,
-          completed: false,
-        }),
+        inspectSessionDeletions: async (targets) =>
+          targets.map(() => ({
+            revision: "r1",
+            sessionIds: ["s1"],
+            forks: [],
+            references: [],
+            foreignRuntime: false,
+            localRuntimeIds: [],
+            pendingWork: false,
+            deleting: false,
+            completed: false,
+          })),
         beginSessionDeletion: async () => {
           writes.push("begin");
         },

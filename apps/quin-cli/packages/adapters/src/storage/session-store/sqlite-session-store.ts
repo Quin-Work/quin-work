@@ -45,6 +45,7 @@ import type {
   ScriptWorkflowRunStatus,
   ScriptWorkflowStorePort,
   SessionGoal,
+  SessionDeletionInspectOptions,
   SessionDeletionSnapshot,
   SessionId,
   SessionInfo,
@@ -612,8 +613,29 @@ export class SqliteSessionStore
     sessionRepository.softDeleteSession(this.db, sessionID, timeDeleted);
   }
 
-  async inspectSessionDeletion(sessionID: SessionId): Promise<SessionDeletionSnapshot> {
-    return sessionRepository.inspectSessionDeletion(this.db, sessionID, this.runtimeOwnerId);
+  async inspectSessionDeletion(
+    sessionID: SessionId,
+    options?: SessionDeletionInspectOptions,
+  ): Promise<SessionDeletionSnapshot> {
+    return sessionRepository.inspectSessionDeletion(
+      this.db,
+      sessionID,
+      this.runtimeOwnerId,
+      options,
+    );
+  }
+
+  async inspectSessionDeletions(
+    targets: ReadonlyArray<{ sessionId: SessionId } & SessionDeletionInspectOptions>,
+  ): Promise<SessionDeletionSnapshot[]> {
+    return sessionRepository.inspectSessionDeletions(
+      this.db,
+      targets.map(({ sessionId, scanArtifactReferences }) => ({
+        root: sessionId,
+        scanArtifactReferences,
+      })),
+      this.runtimeOwnerId,
+    );
   }
 
   async beginSessionDeletion(
@@ -621,6 +643,7 @@ export class SqliteSessionStore
     revision: string,
     operationId: string,
     retained: Array<{ sessionId: SessionId; artifactId: string }>,
+    options?: SessionDeletionInspectOptions,
   ): Promise<void> {
     this.throwBeforeWrite();
     sessionRepository.beginSessionDeletion(
@@ -630,6 +653,7 @@ export class SqliteSessionStore
       revision,
       operationId,
       retained,
+      options,
     );
   }
 

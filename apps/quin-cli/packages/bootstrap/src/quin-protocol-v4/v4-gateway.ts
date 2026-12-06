@@ -184,6 +184,11 @@ interface PersistedEventsLoadResult {
   synthesized: boolean;
   /** durable transcript 重放后、live buffer 补回前注入的 store-verified child manifest。 */
   subagentsSeed?: SessionSubagentsSeed;
+  /**
+   * 完整 Activity 索引：`null` = 已读但失败（未知），缺省 = 不适用（尚未启动 runtime）。
+   * 不能把「未读取」当成 0——那会把历史完成数伪装成空。
+   */
+  workflowActivityHistory?: import("@quin/contracts").DynamicWorkflowActivityHistory | null;
   /** shared_context 不生成可见 row；只把脱敏 handover metadata 下发。 */
   sharedContextImport?: ConversationSnapshot["sharedContextImport"];
   /** memory eventStore 取快照时已包含的 raw sequence 水位。 */
@@ -3392,7 +3397,8 @@ export class ConversationV4Gateway {
     if (loaded.sharedContextImport) {
       publisher.seedSharedContextImport(loaded.sharedContextImport);
     }
-    if (loaded.subagentsSeed) publisher.seedSubagents(loaded.subagentsSeed);
+    if (loaded.subagentsSeed || loaded.workflowActivityHistory !== undefined)
+      publisher.seedSubagents(loaded.subagentsSeed, loaded.workflowActivityHistory);
     // 同次恢复的种子先应用，再补 live buffer；较新的使用量和选模事件始终获胜。
     if (loaded.usageSeed) publisher.seedUsage(loaded.usageSeed);
     const sourceEventSeq = Math.max(

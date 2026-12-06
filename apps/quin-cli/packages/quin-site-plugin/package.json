@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@quin/quin-site-plugin",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Quin Sites 部署技能与部署面板：把项目打包成 stage 上传到自建部署服务，并管理站点。",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "clean": "node ../../scripts/clean-dist.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint src test scripts --no-ignore"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "2.0.0",
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "^0.25.0",
+    "lucide-react": "^1.17.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.5",
+    "zod": "4.6.5"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

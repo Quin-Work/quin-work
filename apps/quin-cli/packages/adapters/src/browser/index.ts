@@ -8,7 +8,7 @@ import type {
   BrowserControlPort,
   BrowserErrorCode,
 } from "@quin/contracts";
-import type { Browser } from "playwright-core";
+import type { Browser, BrowserContextOptions } from "playwright-core";
 import { createManagedCdpDescriptor } from "./descriptor.js";
 import {
   loadPlaywrightChromium,
@@ -20,10 +20,18 @@ import {
 import { executeManagedPageCommand } from "./page-command.js";
 import { abortError, classifyError, hasSideEffects, raceWithAbort } from "./request.js";
 import { ManagedCdpSession } from "./session.js";
+import { loadBrowserStorageState, type BrowserStorageState } from "./storage-state.js";
 
 export interface ManagedCdpBrowserRuntimeOptions extends BrowserExecutableResolutionOptions {
   closeTimeoutMs?: number;
   loadPlaywright?: () => Promise<PlaywrightChromiumModule>;
+  /**
+   * Playwright storage state 文件（cookies + localStorage），用于复用已登录状态。
+   *
+   * 只在首次创建上下文时读一次；文件缺失或格式错误直接抛 `BrowserStateFileError`，
+   * 由调用方决定是否降级（CLI 会给出可执行提示，并允许 `--no-browser-state` 跳过）。
+   */
+  storageStatePath?: string;
 }
 
 export interface ManagedCdpBrowserRuntime {
@@ -52,6 +60,8 @@ class ManagedCdpBrowserControlPort implements BrowserControlPort {
   #disposed = false;
   #generation = 1;
   #launchPromise: Promise<Browser> | undefined;
+  /** storage state 只读一次：多个会话共用同一份登录态，文件坏了也不在每次建上下文时重试。 */
+  #storageState: Promise<BrowserStorageState | undefined> | undefined;
 
   constructor(options: ManagedCdpBrowserRuntimeOptions) {
     this.#options = options;
@@ -182,8 +192,18 @@ class ManagedCdpBrowserControlPort implements BrowserControlPort {
     return createManagedCdpDescriptor(this.#browserId, this.#generation);
   }
 
-  private async ensureBrowser(signal?: AbortSignal): Promise<Browser> {
-    if (this.#disposed) throw new Error("Managed CDP browser runtime is closed");
+  /**
+   * 读 storage state（首次需要时才读，结果共享）。文件问题原样抛出 `BrowserStateFileError`：
+   * 是否降级是调用方的决定，适配器不偷偷忽略一个用户明确指定的文件。
+   */
+  private async resolveStorageState(): Promise<BrowserStorageState | undefined> {
+    const path = this.#options.storageStatePath;
+    if (!path) return undefined;
+    this.#storageState ??= loadBrowserStorageState(path).then((result) => result.state);
+    return await this.#storageState;
+  }
+
+  private async ensureBrowser(signal?: AbortSignal): Promise<Browser> {    if (this.#disposed) throw new Error("Managed CDP browser runtime is closed");
     if (signal?.aborted) throw abortError();
     if (this.#browser?.isConnected()) return this.#browser;
     this.#launchPromise ??= (async () => {
@@ -249,9 +269,13 @@ class ManagedCdpBrowserControlPort implements BrowserControlPort {
     const promise = (async () => {
       const browser = await this.ensureBrowser();
       const generation = this.#generation;
+      const storageState = await this.resolveStorageState();
       const context = await browser.newContext({
         acceptDownloads: false,
         viewport: { width: 1280, height: 720 },
+        ...(storageState
+          ? { storageState: storageState as BrowserContextOptions["storageState"] }
+          : {}),
       });
       if (
         this.#disposed ||
@@ -424,6 +448,19 @@ export {
 } from "./executable.js";
 export type { BrowserExecutableResolutionOptions, PlaywrightChromiumModule } from "./executable.js";
 export { isAllowedManagedBrowserUrl } from "./page-command.js";
+export {
+  BrowserStateFileError,
+  loadBrowserStorageState,
+  resolveDefaultBrowserStatePath,
+} from "./storage-state.js";
+export type {
+  BrowserStateCookie,
+  BrowserStateFileErrorCode,
+  BrowserStateLoadResult,
+  BrowserStateOrigin,
+  BrowserStorageState,
+  LoadBrowserStorageStateOptions,
+} from "./storage-state.js";
 
 function waitForPromise(promise: Promise<unknown>, timeoutMs: number): Promise<boolean> {
   return new Promise<boolean>((resolve) => {

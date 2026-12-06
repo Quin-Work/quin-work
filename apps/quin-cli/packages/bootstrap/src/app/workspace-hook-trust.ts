@@ -1,6 +1,8 @@
 import {
   createDefaultFileWorkspaceHookTrustStore,
 } from "@quin/adapters/storage";
+import { resolveWorkspaceHookTrustIdentityForWorkspace } from "@quin/adapters/config";
+import { isRemoteWorkspaceIdentity } from "@quin/shared";
 import {
   InMemoryWorkspaceHookPolicyProvider,
   WorkspaceHookTrustCoordinator,
@@ -24,7 +26,10 @@ import type {
   WorkspaceHookReviewRequestPayload,
   WorkspaceHookTrustRevokeTarget,
 } from "@quin/shared/quin-protocol-v4";
-import type { WorkspaceHookRuntimeRoot } from "@quin/shared/workspace-hook-discovery";
+import {
+  readWorkspaceHookScriptState,
+  type WorkspaceHookRuntimeRoot,
+} from "@quin/shared/workspace-hook-discovery";
 import {
   WorkspaceHookReviewController,
   type WorkspaceHookReviewCommandResult,
@@ -32,6 +37,7 @@ import {
   type WorkspaceHookReviewLifecycleEvent,
 } from "./workspace-hook-review-controller.js";
 import { createWorkspaceHookReviewMutationPort } from "./workspace-hook-review-mutation.js";
+import { migrateWorkspaceHookTrustDigests } from "./workspace-hook-trust-migration.js";
 import type { WorkspaceHookReviewHostContext } from "./types.js";
 
 export interface WorkspaceHookRuntimeSecurity {
@@ -71,6 +77,35 @@ export interface WorkspaceHookRuntimeSecurity {
   revokeCurrent(target: WorkspaceHookTrustRevokeTarget): Promise<WorkspaceHookReviewCommandResult>;
 }
 
+/**
+ * 把命令 target 的 workspaceKey 解析为本会话的 Hook Trust identity（D23）。
+ *
+ * 修复原因（第三轮 CR-02）：远程 Trust identity 由 host 与执行目录构造，曾把整个 workspaceKey
+ * 当作路径传入，得到 `host:/remote:…` 而与 snapshot 永远不等，远程会话的审核与撤销全部失败。
+ * 远程 key 必须是本会话的 workspaceKey，再按本会话的执行目录解析；其他 key 原样返回，随后被判 mismatch。
+ */
+export function createTargetTrustIdentityResolver(input: {
+  env?: Record<string, string | undefined>;
+  /** 本会话的 workspaceKey（AdmissionUpdated 与审核 request 对外发的那个）。 */
+  sessionWorkspaceKey: string;
+  /** 本会话的执行目录；远程会话里它就是远端 workspacePath。 */
+  workingDirectory: string;
+}): (workspaceKey: string) => Promise<string> {
+  return (workspaceKey) => {
+    const remote = isRemoteWorkspaceIdentity(workspaceKey);
+    // 其他会话的远程 key 原样返回：它不可能等于本会话 snapshot 的 Trust identity，
+    // 绝不能按本地路径解析（否则会落到本地命名空间）。
+    if (remote && workspaceKey !== input.sessionWorkspaceKey) return Promise.resolve(workspaceKey);
+    return resolveWorkspaceHookTrustIdentityForWorkspace({
+      // 远程 key 的路径一律取执行目录，Trust identity 的 host 命名空间由 identity 自身保留。
+      ...(remote
+        ? { workspacePath: input.workingDirectory, workspaceIdentity: workspaceKey }
+        : { workspacePath: workspaceKey }),
+      ...(input.env ? { env: input.env } : {}),
+    });
+  };
+}
+
 export function createWorkspaceHookRuntimeSecurity(input: {
   appVersion?: string;
   emitAdmissionEvent?: (event: {
@@ -78,6 +113,14 @@ export function createWorkspaceHookRuntimeSecurity(input: {
     payload: WorkspaceHookAdmissionUpdatedPayload;
   }) => Promise<void>;
   emitReviewEvent?: (event: WorkspaceHookReviewLifecycleEvent) => Promise<void>;
+  /** 解析受管 worktree 数据根目录用（QUIN_DATA_BASE_DIR）；缺省 process.env。 */
+  env?: Record<string, string | undefined>;
+  /**
+   * 会话 workspaceKey（本地 = workspacePath，远程 = identity）。AdmissionUpdated 与审核 request
+   * 对外只发它；snapshot.workspaceIdentity 是 Trust identity，只用于 record/policy/revision（D23）。
+   * 缺省回落 snapshot.workspaceIdentity。
+   */
+  workspaceKey?: string;
   logger: Logger;
   projectConfigPath?: string;
   policy?: WorkspaceHookPolicy;
@@ -93,6 +136,7 @@ export function createWorkspaceHookRuntimeSecurity(input: {
   homeDir?: string;
 }): WorkspaceHookRuntimeSecurity | undefined {
   if (!input.snapshot) return undefined;
+  const externalWorkspaceIdentity = input.workspaceKey ?? input.snapshot.workspaceIdentity;
   const policyProvider =
     input.policyProvider ?? new InMemoryWorkspaceHookPolicyProvider(input.policy);
   const coordinator = new WorkspaceHookTrustCoordinator({
@@ -112,6 +156,7 @@ export function createWorkspaceHookRuntimeSecurity(input: {
     ? loadWorkspaceHookTrustStore({
         coordinator,
         logger: input.logger,
+        snapshot: input.snapshot,
         store: store as NonNullable<typeof store>,
       })
     : Promise.resolve();
@@ -127,9 +172,9 @@ export function createWorkspaceHookRuntimeSecurity(input: {
           payload: {
             pendingCount: state.pendingCount,
             bundleDigest: state.bundleDigest,
-            ...(state.workspaceIdentity
-              ? { workspaceIdentity: state.workspaceIdentity }
-              : {}),
+            // 修复原因（D23）：state.workspaceIdentity 来自 snapshot，是 Trust identity；受管 worktree 中
+            // 它是源仓库路径。UI Banner 用 workspaceKey 比较，发 Trust identity 会让提示条被隐藏。
+            workspaceIdentity: externalWorkspaceIdentity,
           },
         }).catch((error: unknown) => {
           input.logger.warn("Failed to emit WorkspaceHookAdmissionUpdated", {
@@ -146,6 +191,8 @@ export function createWorkspaceHookRuntimeSecurity(input: {
     logger: input.logger,
     ready,
     ...(onAdmissionStateChanged ? { onAdmissionStateChanged } : {}),
+    // 派发前入口脚本复核的 I/O 端口（D24）：Runtime 只做判定，读文件实现来自 shared。
+    readScriptState: readWorkspaceHookScriptState,
     snapshot: input.snapshot,
   });
 
@@ -168,6 +215,12 @@ export function createWorkspaceHookRuntimeSecurity(input: {
       }),
       sessionId: input.sessionId,
       store: store as NonNullable<typeof store>,
+      workspaceKey: externalWorkspaceIdentity,
+      resolveTargetTrustIdentity: createTargetTrustIdentityResolver({
+        ...(input.env ? { env: input.env } : {}),
+        sessionWorkspaceKey: externalWorkspaceIdentity,
+        workingDirectory: input.workingDirectory,
+      }),
     });
   }
 
@@ -182,7 +235,12 @@ export function createWorkspaceHookRuntimeSecurity(input: {
     snapshot: input.snapshot,
     reloadTrust: async () => {
       if (!trustEnabled || !store) return;
-      await loadWorkspaceHookTrustStore({ coordinator, logger: input.logger, store });
+      await loadWorkspaceHookTrustStore({
+        coordinator,
+        logger: input.logger,
+        snapshot: input.snapshot,
+        store,
+      });
       // replacePersistentTrustRecords 已 bump revision 并清空 evaluation 缓存；
       // activate 幂等（跳过 ready 等待），重新 evaluate 并重发 admission 状态
       // （pendingCount === 0 也会发，用于清空 banner）。
@@ -208,11 +266,27 @@ export function createWorkspaceHookRuntimeSecurity(input: {
 async function loadWorkspaceHookTrustStore(input: {
   coordinator: WorkspaceHookTrustCoordinator;
   logger: Logger;
+  snapshot?: WorkspaceHookBundleSnapshot;
   store: ReturnType<typeof createDefaultFileWorkspaceHookTrustStore>;
 }): Promise<void> {
   try {
-    const loaded = await (await input.store).load();
-    input.coordinator.replacePersistentTrustRecords(loaded.records, {
+    const store = await input.store;
+    const loaded = await store.load();
+    // 摘要算法升级迁移（D24）：评估之前把「旧摘要下写下」的既有记录改写成新摘要，
+    // 否则升级后每个既有工作区都要重新授权一次。写入走 store.grant（同一把文件锁）；
+    // 迁移失败只降级为原记录（待授权），不能把可用的旧记录判成 corrupt。
+    const records =
+      loaded.status === "ok"
+        ? (
+            await migrateWorkspaceHookTrustDigests({
+              logger: input.logger,
+              records: loaded.records,
+              snapshot: input.snapshot,
+              store,
+            })
+          ).records
+        : loaded.records;
+    input.coordinator.replacePersistentTrustRecords(records, {
       status: loaded.status,
       ...(loaded.status === "corrupt" ? { recoveredCorruptPath: loaded.recoveredCorruptPath } : {}),
     });

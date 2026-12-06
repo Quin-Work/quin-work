@@ -137,6 +137,8 @@ describe("subagent initialization source", () => {
             workingDirectory: workspace,
             mode: "yolo",
             mcp: { enabled: false, servers: {} },
+            // 本用例验证 subagent 来源解析，不关心前后台：固定在开关关闭的旧形态。
+            subagents: { alwaysBackground: false },
             modelSelection: {
               providerId: "zai",
               modelId: "glm-4.6",

@@ -266,7 +266,7 @@ describe("WorkflowRunDirectorySidePane", () => {
     expect(pane.getByText("Workflow script")).toBeTruthy();
   });
 
-  it("状态词复用既有词汇表；stopped 行跟原因词，errored 行跟 failureCode（决策 15）", () => {
+  it("状态词复用既有词汇表（完成态只留台灯）；stopped 行跟原因词，errored 行跟 failureCode（决策 15）", () => {
     summaries = [
       summary({
         runId: "r-stop",
@@ -288,7 +288,9 @@ describe("WorkflowRunDirectorySidePane", () => {
     expect(failed.textContent).toContain("Errored");
     expect(failed.textContent).toContain("DriverError");
     const completed = pane.container.querySelector("[data-run-id='r-done']") as HTMLElement;
-    expect(completed.textContent).toContain("Completed");
+    // 完成态由台灯与 actor 头像的完成标记表达，文字通道不再重复「已完成」。
+    expect(completed.textContent).not.toContain("Completed");
+    expect(completed.textContent).not.toContain("Stopped");
     expect(completed.textContent).not.toContain("DriverError");
   });
 

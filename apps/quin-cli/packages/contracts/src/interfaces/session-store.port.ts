@@ -70,6 +70,8 @@ export const SYNTHETIC_USER_MESSAGE_SOURCES = [
   "shared_context",
   // ToolSearch 的延迟工具公告：运行时按目录变化注入的 synthetic 提醒。
   "tool_search_announcement",
+  // Agent 回复语言公告：设置变化时注入一次，compaction 后按最近一次重述。
+  "language",
 ] as const;
 export type SyntheticUserMessageSource = (typeof SYNTHETIC_USER_MESSAGE_SOURCES)[number];
 
@@ -1478,10 +1480,24 @@ export interface SessionDeletionSnapshot {
   deleting: boolean;
   completed: boolean;
 }
+/**
+ * scanArtifactReferences=false：调用方已确认 owned tree 没有 artifact 文件，跳过引用扫描
+ * （删除凭据仍有保留附件时照样扫描）。缺省为 true。预检、执行与写锁内复检必须传同一判定。
+ */
+export interface SessionDeletionInspectOptions {
+  scanArtifactReferences?: boolean;
+}
 
 export interface SessionStorePort {
   /** 永久删除预检：树内会话、树外 fork、产物引用、运行时在场与待处理工作。 */
-  inspectSessionDeletion?(sessionID: SessionId): Promise<SessionDeletionSnapshot>;
+  inspectSessionDeletion?(
+    sessionID: SessionId,
+    options?: SessionDeletionInspectOptions,
+  ): Promise<SessionDeletionSnapshot>;
+  /** 一批根共用一次扫描；结果按入参顺序，与逐个 inspectSessionDeletion 一致。 */
+  inspectSessionDeletions?(
+    targets: ReadonlyArray<{ sessionId: SessionId } & SessionDeletionInspectOptions>,
+  ): Promise<SessionDeletionSnapshot[]>;
   /**
    * 进入删除流程（deleting）：写删除凭据，从此同名会话不能再被创建或写入。
    * revision 必须与预检一致，否则按 `session-data.changed` 拒绝。
@@ -1491,6 +1507,7 @@ export interface SessionStorePort {
     revision: string,
     operationId: string,
     retained: Array<{ sessionId: SessionId; artifactId: string }>,
+    options?: SessionDeletionInspectOptions,
   ): Promise<void>;
   /** 文件清理完成后删除正文并把凭据标为 deleted；凭据独立于 session 行。 */
   completeSessionDeletion?(sessionID: SessionId): Promise<void>;

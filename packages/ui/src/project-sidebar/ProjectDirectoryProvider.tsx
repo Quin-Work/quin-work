@@ -6,6 +6,7 @@ import { useProjectTreeFromServices } from "@/project-sidebar/useProjectTree.js"
 import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useProjectSidebarPreferences } from "@/project-sidebar/useProjectSidebarPreferences.js";
 import { useTaskGroups } from "@/project-sidebar/useTaskGroups.js";
+import { useProjectDisplayOrderSync } from "@/project-sidebar/useProjectDisplayOrderSync.js";
 import { useSourceServerDisplayNames } from "@/hooks/useSourceServerDisplayNames.js";
 import {
   ProjectDirectoryActionsContext,
@@ -75,6 +76,8 @@ function DirectoryOwner({
     const sorted = preferences.sort(result.tree.projects);
     return [...sorted.filter((p) => p.pinned), ...sorted.filter((p) => !p.pinned)];
   }, [preferences, result.tree.projects]);
+  // 首次读取完成前 projects 只是空目录，上报会让手机短暂退回 position 顺序。
+  useProjectDisplayOrderSync(projects, isDesktop && !result.loading);
   // 首件任务创建后的提交：`useProjectTree` 在真实行到达时才提交，这里直接沿用它的确认通道，
   // 不再用「刷新一次就提交」近似（快照可能还没包含新行）。
   const commitCreatedTask = result.commitCreatedTask;

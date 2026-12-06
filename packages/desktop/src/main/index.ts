@@ -52,13 +52,14 @@ import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import { homedir, hostname } from "node:os";
-import { publishDesktopCredentialSecret } from "./desktopCredentialSecretPublish.js";
+import { enablePrivateFileKeyFallback } from "@quin/shared/credential-security";
 import {
   createCredentialService,
   createSettingService,
   buildRuntimeProcessEnvPatch,
   captureLoginShellEnvSnapshot,
   getConversationWorkspaceDir,
+  getQuinDataRootDir,
   normalizeRuntimeProcessEnv,
   setDataBaseDir,
 } from "@quin/services/node";
@@ -131,7 +132,7 @@ import { createWebRemoteControlRelayAuthStorageProvider } from "./webRemoteContr
 import { createWebRemoteControlFeatureGate } from "./webRemoteControlFeatureGate.js";
 import { reconnectWebRemoteControlWorkspaceInRenderer } from "./webRemoteControlRendererReconnect.js";
 import { sendWebRemoteControlStatusChangedToWindow } from "./webRemoteControlStatusEvents.js";
-import { executeDesktopCommand } from "./desktopCommandHandlers.js";
+import { executeDesktopCommand, showRendererCrashDialog } from "./desktopCommandHandlers.js";
 import { clampDesktopZoomLevel, resolveDesktopZoomLevelFromFactor } from "./desktopZoom.js";
 import {
   getDesktopMenuLabel as getDesktopMenuLabelByLocale,
@@ -139,7 +140,7 @@ import {
   resolveSystemApplicationLocale,
   updateQuinStdioTapDevMenuState,
 } from "./desktopApplicationMenu.js";
-import { applyAppIcon } from "./desktopWindowChrome.js";
+import { applyAppIcon, guardWindowNavigation } from "./desktopWindowChrome.js";
 import { ensureWindowsDevTaskbarShortcut } from "./desktopDevTaskbarShortcut.js";
 import { resolveWindowsAppUserModelIdForFlavor } from "../../scripts/desktop-product-identity.mjs";
 import type { DesktopWindowSize } from "./desktopWindowSize.js";
@@ -172,6 +173,7 @@ import {
   resolveBundledGlmBinaryPath,
   resolveRemoteAssetDirs,
   resolveQuinEndpointEnvBaseOrigin,
+  resolvePreinstalledEntryShimPath,
   desktopRuntimeEnv,
   runtimeApplicationName,
   runtimeHomePath,
@@ -187,6 +189,12 @@ import {
   spawnHostProcess,
 } from "./desktopHostProcess.js";
 import { spawnCronScheduler, type CronSchedulerHandle } from "./desktopCronScheduler.js";
+import {
+  loadPreinstalledToolsCatalog,
+  spawnPreinstalledToolsProcess,
+  type PreinstalledToolsProcessHandle,
+} from "#src/preinstalled-tools/index.js";
+import { resolvePreinstalledToolsRelease } from "@quin/shared/preinstalled-tools";
 import {
   clearOAuthRoutesForWindow,
   handleDeepLink,
@@ -306,6 +314,12 @@ const linuxDesktopIntegrationIconPath =
 // 会退回 zh-CN。首次启动没有设置文件时仍是 DEFAULT_LOCALE，随后由 whenReady 按系统语言确定。
 const bootstrapApplicationLocale = readBootstrapApplicationLocale();
 let currentApplicationLocale: Locale = bootstrapApplicationLocale ?? DEFAULT_LOCALE;
+/**
+ * Agent 回复语言的实时值（docs/i18n/agent-reply-language.md）。每个窗口有自己的 Local Host，
+ * 所以由 Main 持有、写盘后推送给所有 Host；Host 只认 InitLocal 初值与 reply-language-changed。
+ * 启动时在 spawn 任何 Host 之前从 setting.json 读初值。
+ */
+let currentReplyLanguage: string | null = null;
 // 快捷键用户覆盖的同步快照：标题栏弹出菜单（IPC handler 同步调用）需要立即拿到，
 // 不能为了一次 popup 去 await setting 服务。rebuildMenu 每次读设置时顺手刷新。
 let currentShortcutBindings: Record<string, string[]> | undefined;
@@ -661,6 +675,7 @@ const windowsCuaOperationIndicator = createWindowsCuaOperationIndicator({
 
 // 常驻 cron scheduler 进程句柄；app ready 后拉起，退出前销毁。
 let cronScheduler: CronSchedulerHandle | null = null;
+let preinstalledToolsProcess: PreinstalledToolsProcessHandle | undefined;
 // 全 App 唯一的扩展进程监管器（docs/plugins/extension-host.md §12.1）。
 // 先于任何窗口创建，以便登记每个 Window Host；扩展进程在首个 Window Host 就绪时才拉起。
 // 每次拉起扩展进程前读一次设置页的网络出口（§18.1 H3），读取发生在拉起时。
@@ -1152,6 +1167,25 @@ function syncImmediateAppSettings(patch: AppSettingsPatch) {
   }
 }
 
+/**
+ * 保存 Agent 回复语言（空串清除）。先写盘：值不合法（设置 schema 校验，≤256）或写盘失败时抛给设置页，
+ * 内存与各 Host 保持旧值；成功后再更新内存并推送。连续保存时写队列按序完成，内存最后等于后一次的值。
+ */
+async function applyReplyLanguage(raw: string) {
+  const language = raw.trim() || null;
+  // 进程内调用不经 RPC，undefined 不会被吞掉：合并后该字段为空，setting.json 里删除。
+  await mainSettingService.update({ replyLanguage: language ?? undefined });
+  currentReplyLanguage = language;
+  for (const child of windowHostProcessMap.values()) {
+    child.postMessage({ type: HostMessageTypes.ReplyLanguageChanged, replyLanguage: language });
+  }
+  for (const win of getApplicationWindowsExcludingCuaIndicator()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send(PlatformChannels.SettingsChanged);
+    }
+  }
+}
+
 async function getAutoUpdatePreferences() {
   const settings = await mainSettingService.get();
   return {
@@ -1200,6 +1234,8 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
   cronScheduler = null;
   const extensionHostToDispose = extensionHostSupervisor;
   extensionHostSupervisor = null;
+  const preinstalledToolsToDispose = preinstalledToolsProcess;
+  preinstalledToolsProcess = undefined;
 
   const hostProcesses = [
     ...new Set([...windowHostProcessMap.values(), ...listDisposingHostProcesses()]),
@@ -1216,6 +1252,13 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
         await cronSchedulerToDispose?.dispose();
       } catch (error) {
         logger.warn(`[app-quit] cron scheduler dispose failed (${reason}):`, error);
+      }
+    })(),
+    (async () => {
+      try {
+        await preinstalledToolsToDispose?.dispose();
+      } catch (error) {
+        logger.warn(`[app-quit] preinstalled tools dispose failed (${reason}):`, error);
       }
     })(),
     // 扩展进程与 Host、Cron 无关闭依赖，并行进入同一屏障；自身 1.5 秒内强杀，不放大退出预算。
@@ -1793,6 +1836,8 @@ function openUpdateStatusWindow() {
       additionalArguments: [`--device-id=${deviceMid}`],
     },
   });
+  // 更新状态窗口同样挂载了 window.quin preload，导航守卫与主窗口共用同一判定。
+  guardWindowNavigation(win.webContents, logger);
   // 更新窗口要保留系统窗口控件，但不能允许缩放或全屏。
   // 构造参数之外再显式锁定一次，避免不同平台对标题栏控件能力的默认处理不一致。
   win.setResizable(false);
@@ -2072,6 +2117,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
     initialDesktopZoomLevel: currentDesktopZoomLevel,
     initialWindowSize: currentDesktopWindowSize,
     currentApplicationLocale: () => currentApplicationLocale,
+    currentReplyLanguage: () => currentReplyLanguage,
     resolveBrowserViewOwner: (webContentsId) =>
       // 契约用 undefined 表示「无归属」，而 guest manager 用 null，这里统一。
       browserGuestManager.getTabOwnerByWebContentsId(webContentsId) ?? undefined,
@@ -2079,6 +2125,20 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
       currentDesktopWindowSize = state;
       await mainSettingService.update({ desktopWindowSize: state });
     },
+  });
+  // 只为主业务窗口提供应用级恢复；网页 guest 和辅助窗口仍由各自 owner 处理。
+  win.webContents.on("render-process-gone", (_event, details) => {
+    // Electron 的 forcefullyCrashRenderer 在部分平台报告 killed + 非零退出码；
+    // 不能把所有 killed 当作正常退出，否则真实 renderer 崩溃仍没有重启入口。
+    if (details.reason === "clean-exit" || (details.reason === "killed" && details.exitCode === 0))
+      return;
+    void showRendererCrashDialog({
+      window: win,
+      locale: currentApplicationLocale,
+      isQuitting: () =>
+        forceQuitRef.current || hasPreparedAppQuit || appQuitPreparationInFlight !== null,
+      logger,
+    });
   });
   return win;
 }
@@ -2147,13 +2207,29 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
 });
 
 app.whenReady().then(async () => {
-  // 先发布凭据密钥（safeStorage 加密后落盘），再让任何凭据服务被构造。
-  const credentialSecret = publishDesktopCredentialSecret(
-    join(app.getPath("userData"), "secrets", "credential-key.bin"),
-  );
-  logger.info(
-    `[credential-secret] source=${credentialSecret.source}（unavailable 表示 safeStorage 不可用，凭据退回可推导密钥）`,
-  );
+  // Bug 原因：系统凭据库可能不可用——Linux 没有 Secret Service 或 keyring 未解锁、Windows
+  // Credential Manager 已满、macOS 授权框被拒绝或登录钥匙串被锁。Main 取不到系统密钥时失败缓存到
+  // 进程退出，登录永远保存失败；已绑定系统库的目录丢失密钥后，用户手动删除凭据前一直无法登录。
+  // 修复：Main 在首次访问凭据前开启（全平台）：未绑定来源的目录回退到私有文件密钥；已绑定来源且
+  // 密钥确定拿不到时，后台备份并清空凭据库、解除绑定，用户重新登录即可。界面不提示，只记日志。
+  // Host/内置 CLI 经凭据桥跟随 Main；独立 CLI、Server 不开启。
+  const fallbackEnabled = enablePrivateFileKeyFallback({
+    onFallback: (diagnostic) =>
+      logger.warn("[credential] 系统凭据库不可用，已改用私有文件密钥", {
+        ...diagnostic,
+        platform: process.platform,
+      }),
+    onReset: ({ status, ...event }) => {
+      const detail = { ...event, platform: process.platform };
+      if (status === "reset")
+        logger.info("[credential] 凭据密钥不可用，已备份并重置凭据存储", detail);
+      else if (status === "failed") logger.warn("[credential] 凭据存储自动重置失败", detail);
+      else logger.info("[credential] 凭据存储自动重置已放弃（锁内复核不再满足）", detail);
+    },
+  });
+  if (!fallbackEnabled) {
+    logger.warn("[credential] 凭据已在回退开启前被访问，本次进程保持系统凭据库规则");
+  }
   installRequestSecurityDiagnostics(session.defaultSession.webRequest, logger);
   installLocalMediaPreviewProtocol(session.defaultSession.protocol, {
     isPathAuthorized: localMediaPreviewPathRegistry.isAuthorized,
@@ -2194,6 +2270,7 @@ app.whenReady().then(async () => {
       loadedBootstrapLocale = true;
       currentApplicationLocale = bootstrapSettings.locale;
     }
+    currentReplyLanguage = bootstrapSettings.replyLanguage ?? null;
     // Linux 默认值归位迁移（spec：docs/desktop/linux-close-to-tray.md）：shared 迁移无平台
     // 概念、曾把存量 Linux 用户归为 true，但 Linux 此前无设置入口，存量 true 非用户显式
     // 选择；首次启动强制归位为默认关并落标记，之后尊重用户选择。
@@ -2234,6 +2311,24 @@ app.whenReady().then(async () => {
   } catch {
     // 读取失败不影响启动，使用默认 homedir
   }
+
+  // 清单只属于预装进程；异步读取不能成为 Host 或聊天的启动屏障。
+  const preinstalledToolsConfiguration = loadPreinstalledToolsCatalog(logger).then((tools) => ({
+    dataRoot: getQuinDataRootDir(),
+    release: resolvePreinstalledToolsRelease({
+      runtimeEnv: desktopRuntimeEnv,
+      productFlavor: QUIN_PRODUCT_FLAVOR,
+    }),
+    tools,
+    // Windows 入口是独立 exe；缺它时该平台写不了入口，状态里会如实标记为未同步。
+    windowsEntryShim: resolvePreinstalledEntryShimPath(),
+  }));
+  preinstalledToolsProcess = spawnPreinstalledToolsProcess({
+    configuration: preinstalledToolsConfiguration,
+    hostProcessLocalEnv,
+    logger,
+    windows: getMainApplicationWindows,
+  });
 
   // scheduler 也会打开 tasks-index；等 Host 完成统一准备，避免在启动页出现前抢先迁移。
   configureDatabaseStartupQuit(() => {
@@ -2318,7 +2413,9 @@ app.whenReady().then(async () => {
   setActiveEmbeddedBrowserPermissionUiBridge(embeddedBrowserPermissionUiBridge);
   try {
     // 本地 HTML 预览：只作用于内置浏览器 partition，并先封死原始 file 协议。
-    installBrowserLocalPreview(session.fromPartition(EMBEDDED_BROWSER_PARTITION));
+    installBrowserLocalPreview(session.fromPartition(EMBEDDED_BROWSER_PARTITION), (message) =>
+    logger.warn(message),
+  );
     await applyEmbeddedBrowserPermissionPolicy(session.fromPartition(EMBEDDED_BROWSER_PARTITION), {
       logger,
       prompt: embeddedBrowserPermissionUiBridge.promptPermission,
@@ -2499,6 +2596,7 @@ app.whenReady().then(async () => {
     windowUnreadCountMap,
     resolveSystemLocale: resolveSystemApplicationLocale,
     currentApplicationLocale: () => currentApplicationLocale,
+    applyReplyLanguage,
     getShortcutBindings: () => currentShortcutBindings,
     isShortcutRecordingActive: () => shortcutRecordingActive,
     executeDesktopCommand: executeDesktopCommandForApp,

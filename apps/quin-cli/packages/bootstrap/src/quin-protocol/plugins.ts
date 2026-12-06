@@ -9,6 +9,7 @@ import {
   quinPluginsListParamsSchema,
   quinPluginsSetEnabledParamsSchema,
   quinPluginsSetHookTrustParamsSchema,
+  quinPluginsWorkspaceTrustParamsSchema,
   quinPluginsUninstallParamsSchema,
   quinPluginsUpdateParamsSchema,
   quinPluginsValidateParamsSchema,
@@ -31,6 +32,7 @@ import {
   type QuinPluginsSetHookTrustResult,
   type QuinPluginsUninstallResult,
   type QuinPluginsValidateResult,
+  type QuinPluginsWorkspaceTrustResult,
 } from "@quin/shared";
 import type { PluginDiagnostic, PluginMetadata } from "@quin/contracts";
 import {
@@ -51,6 +53,7 @@ import {
   validateQuinPlugin,
 } from "../plugins.js";
 import { listInstalledPluginRecords } from "@quin/adapters/plugins";
+import { setWorkspacePluginTrust } from "../workspace-plugin-trust/index.js";
 import { withPluginStorageLock } from "../lib/plugin-storage-lock.js";
 import { getCliStorageRoot, getPluginStorageRoot } from "../app/paths.js";
 import { resolveOfficialPluginHostMcpServerNames } from "../app/official-plugin-definitions.js";
@@ -109,6 +112,8 @@ function toPluginInfo(plugin: PluginMetadata, configResult?: ConfigResult): Quin
     ...(enabledSource ? { enabledSource } : {}),
     ...(optionSources && Object.keys(optionSources).length > 0 ? { optionSources } : {}),
     ...(plugin.ui ? { ui: plugin.ui } : {}),
+    // 项目目录插件才有；pending 时界面必须展示「需要信任」，且它已被强制停用。
+    ...(plugin.workspaceTrust ? { workspaceTrust: plugin.workspaceTrust } : {}),
   };
 }
 
@@ -293,6 +298,40 @@ export async function setPluginHookTrust(
     plugin: toPluginInfo(result.plugin),
     trusted: result.trusted,
   };
+}
+
+/**
+ * 信任 / 撤销一个项目目录插件（规格：文档「项目目录插件信任」）。
+ *
+ * 只写用户域记录，不改仓库、不改用户 config.json；准入在下次会话启动时生效。
+ * 摘要不一致（审核后声明又被改）返回 `accepted: false` + reasonCode，调用方应重新拉列表让用户再看一次。
+ */
+export async function setPluginWorkspaceTrust(
+  context: QuinProtocolAgentServerContext,
+  rawParams: unknown,
+  abortSignal?: AbortSignal,
+): Promise<QuinPluginsWorkspaceTrustResult> {
+  const params = parseParams(quinPluginsWorkspaceTrustParamsSchema, rawParams);
+  abortSignal?.throwIfAborted();
+  const result = await setWorkspacePluginTrust({
+    declarationDigest: params.declarationDigest,
+    env: context.deps?.env,
+    pluginRoot: params.pluginRoot,
+    trusted: params.trusted,
+    workingDirectory: params.workspace.workspacePath,
+    ...(params.workspace.workspaceIdentity === undefined
+      ? {}
+      : { workspaceIdentity: params.workspace.workspaceIdentity }),
+  });
+  // 写入不可回滚（与 setEnabled 同）；取消只阻断后续响应与界面写入。
+  abortSignal?.throwIfAborted();
+  context.logger?.info("Workspace plugin trust decided", {
+    accepted: result.accepted,
+    pluginRoot: params.pluginRoot,
+    ...(result.reasonCode ? { reasonCode: result.reasonCode } : {}),
+    trusted: params.trusted,
+  });
+  return result;
 }
 
 export async function getPluginsOverview(

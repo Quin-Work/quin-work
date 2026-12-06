@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ICredentialService } from "../src/credential/credential.js";
 
 const originalHome = process.env.HOME;
@@ -26,6 +26,7 @@ async function createCredentialServiceInHome(
 
 afterEach(() => {
   process.env.HOME = originalHome;
+  delete process.env.QUIN_CREDENTIAL_SECRET;
 
   while (tempHomes.length > 0) {
     const home = tempHomes.pop();
@@ -36,6 +37,11 @@ afterEach(() => {
 });
 
 describe("credentialService encryption", () => {
+  // 默认实现已换成系统凭据加密器；统一给显式密钥，避免往开发机的真实钥匙串写测试条目。
+  beforeEach(() => {
+    process.env.QUIN_CREDENTIAL_SECRET = "credential-service-test-secret";
+  });
+
   it("notifies Host listeners only after a credential mutation is persisted", async () => {
     const home = makeTempHome();
     const onDidMutate = vi.fn();
@@ -62,7 +68,8 @@ describe("credentialService encryption", () => {
     const storedValue = rawStore[credentialKey];
 
     expect(storedValue).toBeDefined();
-    expect(storedValue).toMatch(/^enc:v1:/);
+    // 默认实现已换成系统凭据加密器：显式密钥下写 v2 env 前缀；旧 enc:v1 仍可读。
+    expect(storedValue).toMatch(/^enc:v2:env:/);
     expect(storedValue).not.toContain("plain-access-token");
     await expect(service.load(credentialKey)).resolves.toBe("plain-access-token");
   });

@@ -73,6 +73,12 @@ const requiredDevPluginRuntimeBuilds = [
     packageName: `@quin/${name}-plugin`,
     artifactPath: `${name}-plugin/dist/server.mjs`,
   })),
+  // quin-site 的部署面板由插件自己的 scripts/build.mjs 构建（dist 不入库）：
+  // dev 不构建时 bootstrap 会因缺 dist 拒绝 seed 这个插件，面板入口就永远打不开。
+  {
+    packageName: "@quin/quin-site-plugin",
+    artifactPath: "quin-site-plugin/dist/server.mjs",
+  },
 ];
 const defaultBuildFilters = [
   ...cliWorkspaceBuilds.map(({ packageName }) => packageName),

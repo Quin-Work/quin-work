@@ -106,6 +106,19 @@ export interface QuinAgentSetPluginHookTrustParams extends QuinAgentWorkspaceTar
   trusted: boolean;
 }
 
+/**
+ * 信任 / 撤销项目 `.quin` 里 `plugins.dirs` 声明的目录插件（规格：项目目录插件信任）。
+ *
+ * `declarationDigest` 必须原样回传 `plugins/list` 给出的那份：CLI 在文件锁内按磁盘当前内容
+ * 重算摘要，不一致就拒绝（`workspace_plugin_declaration_changed`），避免「批准 A、执行 B」。
+ * 只写目标 Host 的用户域记录，对之后新建的会话生效。
+ */
+export interface QuinAgentSetWorkspacePluginTrustParams extends QuinAgentWorkspaceTarget {
+  pluginRoot: string;
+  declarationDigest: string;
+  trusted: boolean;
+}
+
 // Plugin 对话引用 catalog：
 // 带 sessionId → session-owned 冻结 catalog（必须路由到持有该 session 的 workspace client）；
 // 不带 → workspace 当前 catalog（新建草稿 Picker）。

@@ -2049,7 +2049,13 @@ export function createConversationV4Gateway(
           phase: "loadPersistedEvents",
           sessionId,
         });
-        return { events: [], synthesized: false, sourceEventSeq: 0 };
+        // 有持久历史但无运行时，也没读完整 journal：不能把「未读取」伪装成 0。
+        return {
+          events: [],
+          synthesized: false,
+          sourceEventSeq: 0,
+          workflowActivityHistory: null,
+        };
       }
       // message/part 与 session_entry 的异步读取期间 live sink 仍可收到新事件。
       // gateway 必须知道 memory eventStore 取快照时的 raw cursor，才能只补 await 窗口内
@@ -2148,6 +2154,20 @@ export function createConversationV4Gateway(
           log?.debug("v4 hydrate merged duplicate cold facts", fields);
         }
       }
+      // workflow activity 完整摘要：在回放与 live buffer 补回前读取；每 run 水位防止覆盖更新的内存事实。
+      const workflowActivityHistory =
+        context.sessions.get(sessionId) === record
+          ? await record.app.getWorkflowActivityHistory?.().catch((error) => {
+              // 摘要不是会话正文依赖；读取失败保留 transcript 和 live buffer。
+              context.logger?.warn("Quin Protocol v4 hydrate activity history read failed", {
+                event: "quin_protocol.v4.hydrate_activity_history_failed",
+                module: "bootstrap.quin_protocol",
+                sessionId,
+                error: error instanceof Error ? error.message : String(error),
+              });
+              return null;
+            })
+          : undefined;
       // transcript 可恢复 Agent row，却不能证明 child session 已经落库。
       // 这里在 gateway 的 raw-event buffer 补回前生成校验种子，既排除旧幽灵引用，
       // 又避免异步查询覆盖 seed 之后新到达的 live spawn/stop。
@@ -2155,6 +2175,8 @@ export function createConversationV4Gateway(
         context,
         { sessionId, endedLimit: 1 },
         persistedMessages,
+        // 冷恢复需要完整结束摘要与持久来源：分页只服务 UI 目录，投影种子要全量。
+        true,
       );
       return {
         events: merged.events,
@@ -2163,10 +2185,16 @@ export function createConversationV4Gateway(
         // gateway 旧字段名仍叫 synthesized；这里表示投影已由 durable
         // transcript 重物化，需替换 ingest 抢先建的 cold publisher。
         synthesized: merged.usedDurableTranscript,
+        ...(workflowActivityHistory !== undefined ? { workflowActivityHistory } : {}),
         subagentsSeed: {
           revision: subagents.revision,
           childSessionIds: subagents.childSessionIds,
+          parentMessageIdsByChildId: subagents.parentMessageIdsByChildId,
           running: subagents.running,
+          // lost 没有已确认的执行终态，不将它当作完成摘要。
+          ended: subagents.ended.items.flatMap((item) =>
+            item.status === "lost" ? [] : [{ ...item, status: item.status }],
+          ),
         },
         ...(source.sharedContextImport ? { sharedContextImport: source.sharedContextImport } : {}),
         sourceEventSeq,

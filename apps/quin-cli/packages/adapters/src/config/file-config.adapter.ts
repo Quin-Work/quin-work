@@ -24,6 +24,8 @@ import {
 interface FileConfigOptions {
   baseDir?: string;
   configFileName?: string;
+  /** 配置来源作用域：项目文件走更宽松的项目 schema（见 schema.ts 的 projectConfigFileSchema）。 */
+  scope?: "user" | "project";
 }
 
 export interface LoadedConfig {
@@ -31,6 +33,14 @@ export interface LoadedConfig {
   diagnostics: ConfigDiagnostic[];
   path: string;
   loaded: boolean;
+  /**
+   * 项目 `plugins.options` 出现过的键（只留键名，不留值）。
+   *
+   * 值必须私有化（插件选项可展开成解释器、命令或请求地址），项目 schema 因此不声明 `options`；
+   * 但「这个工作区为哪个插件配了哪个键」决定叠加私有文件时**哪个 scope 生效**，
+   * 所以要在校验前从原始声明里单独取出来。
+   */
+  projectPluginOptionKeys?: Record<string, string[]>;
 }
 
 export interface UiLocalePatchResult {
@@ -106,13 +116,16 @@ export function loadFileConfig(filePath?: string, options: FileConfigOptions = {
       // 仅装载态归一化会让旧 key 永久留在磁盘，后续版本无法安全删除迁移逻辑。
       persistPluginConfigMigration(resolvedPath, migrated);
     }
-    const result = parseConfigFileToRuntimePatchWithDiagnostics(parsed);
+    const result = parseConfigFileToRuntimePatchWithDiagnostics(parsed, options.scope);
+    const projectPluginOptionKeys =
+      options.scope === "project" ? collectProjectPluginOptionKeys(parsed) : undefined;
 
     return {
       config: result.config,
       diagnostics: attachDiagnosticFilePath(result.diagnostics, resolvedPath),
       path: resolvedPath,
       loaded: true,
+      ...(projectPluginOptionKeys ? { projectPluginOptionKeys } : {}),
     };
   } catch (error) {
     return {
@@ -122,6 +135,24 @@ export function loadFileConfig(filePath?: string, options: FileConfigOptions = {
       loaded: false,
     };
   }
+}
+
+/**
+ * 取项目 `plugins.options` 声明过的键名。取自**原始文件内容**：项目 schema 不声明 `options`，
+ * 校验输出里已经没有它了。键名本身不是运行参数（值才是），非法值不影响键名的事实性。
+ */
+function collectProjectPluginOptionKeys(value: unknown): Record<string, string[]> | undefined {
+  if (!isRecord(value) || !isRecord(value.plugins)) return undefined;
+  const options = value.plugins.options;
+  if (!isRecord(options)) return undefined;
+  const keysByPlugin: Record<string, string[]> = {};
+  for (const [pluginId, pluginOptions] of Object.entries(options)) {
+    // 非对象的选项组没有可靠的键名来源，按没写处理。
+    if (!isRecord(pluginOptions)) continue;
+    const keys = Object.keys(pluginOptions);
+    if (keys.length > 0) keysByPlugin[pluginId] = keys;
+  }
+  return Object.keys(keysByPlugin).length > 0 ? keysByPlugin : undefined;
 }
 
 function migratePluginConfigInFile(value: unknown): Record<string, unknown> | undefined {

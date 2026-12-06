@@ -22,7 +22,7 @@ export interface AutomationRunsEntry {
   error?: string;
 }
 
-export type AutomationRunNowResult = "queued" | "duplicate" | "failed";
+export type AutomationRunNowResult = "queued" | "duplicate" | "hostMismatch" | "failed";
 
 export interface CreateAutomationInput {
   title: string;
@@ -447,7 +447,8 @@ export const useAutomationManagementStore = create<AutomationManagementState>((s
         error: toMessage(error),
       });
       set({ error: toMessage(error) });
-      return "failed";
+      // 任务属于另一台 Source 设备时 services 抛 project.host-mismatch；提示文案要与一般失败区分。
+      return toMessage(error).includes("project.host-mismatch") ? "hostMismatch" : "failed";
     } finally {
       inFlightRunNowAutomationIds.delete(automationId);
       set({ operationId: null });

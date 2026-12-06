@@ -1,11 +1,14 @@
 import { getTurnTools } from "./turn-tool-visibility.js";
+import { latchMcpServerWait } from "./mcp.js";
+import { createLiveToolSearchContext } from "./mcp-live-tools.js";
 import {
   appendRequestAnnouncements,
   type TotalTokensReminderInput,
 } from "./context-refresh.js";
+import { readCurrentReplyLanguage } from "./reply-language-announcements.js";
 import { CompactPhase, CompactReason, traceContextToLogContext, TurnMachineImpl } from "../deps.js";
 import {
-  buildRuntimeProviderRequestMessages,
+  buildSilentTurnReminderBody,
   prepareRuntimeProviderRequest,
   createCompactRapidRefillError,
   throwIfTurnAborted,
@@ -25,12 +28,19 @@ import { consumePendingProjectMemoryUpdate } from "../helpers/project-memory-dre
 import { ACTIVE_PROJECT_MEMORY_RETRIEVAL_BRANCH } from "../../memory/project-memory-retrieval-branch.js";
 import {
   appendTurnRequestEntries,
-  filterOutputTokenContinuationEntries,
+  commitTurnRequestEntries,
 } from "./turn-output-token-continuation.js";
 import { refreshOffPeakTurnAfterTakeover } from "../off-peak/turn.js";
 import { recordPromptSnapshot } from "../helpers/prompt-snapshot.js";
 import { isUserSteeredInput } from "../helpers/provider-entry-origins.js";
-import { isRuntimeAttachmentEntry, type RuntimeMessageEntry } from "../../agent/message-history.js";
+import { querySourceForTask } from "./turn-model-step-usage.js";
+import { buildProjectionAnchor } from "./projection-anchor.js";
+import { persistRuntimeReminderMessage } from "./runtime-reminder-persistence.js";
+import {
+  isRuntimeAttachmentEntry,
+  systemReminderAttachmentEntry,
+  type RuntimeMessageEntry,
+} from "../../agent/message-history.js";
 import type { DrainedPendingInputDiagnostics } from "../types.js";
 
 export async function runRegularTurnLoop(
@@ -119,15 +129,28 @@ export async function runRegularTurnLoop(
     // 计划退出是一次性标记：先在本轮消费，再把当时的判断结果交给设施。
     const planModeExit = !outputTokenRecoveryActive && this.needsPlanModeExitReminder;
     if (planModeExit) this.needsPlanModeExitReminder = false;
-    const totalTokens = totalTokensReminderInput(state, {
+    const collectionInput = {
       collectedToolBatch,
       drainedSteerForNextRequest,
       suppressed: outputTokenRecoveryActive,
-    });
+    };
+    // 「输入收集点」与 token 预算提醒的开关是两件事：回复语言公告与静默轮次提醒都只在收集点发，
+    // 即使 token 预算提醒关闭也要照常收集。
+    const collectionPoint = isInputAttachmentCollectionPoint(state, collectionInput);
+    const totalTokens =
+      collectionPoint && this.config.totalTokensReminder?.enabled === true
+        ? totalTokensReminderInput(state, collectionInput)
+        : undefined;
+    // 回复语言只在输入收集点向 Host 读一次；读取失败返回 undefined，
+    // 只跳过本次公告，不影响本轮（docs/i18n/agent-reply-language.md）。
+    const replyLanguage = collectionPoint
+      ? await readCurrentReplyLanguage(this, state.turnTraceContext, state.turnAbortSignal)
+      : undefined;
     await appendRequestAnnouncements(this, state.turnRequestState, {
       model: state.model,
       tools,
       traceContext: state.turnTraceContext,
+      ...(replyLanguage !== undefined ? { replyLanguage } : {}),
       // output_style 只在每轮首个模型请求前发（modelStepCount === 0）。
       ...(state.modelStepCount === 0 && state.turnOutputStyle
         ? { outputStyle: state.turnOutputStyle }
@@ -136,6 +159,29 @@ export async function runRegularTurnLoop(
       ...(totalTokens ? { totalTokens } : {}),
       ...(outputTokenRecoveryActive ? { suppressed: true } : {}),
     });
+    // 静默轮次提醒：用户很久没收到消息时补一条。只在主会话、且只在输入收集点判定
+    // （收集点与 token 预算提醒开关无关），与上游同一时机；草稿预演不预演它（依赖时钟）。
+    if (
+      collectionPoint &&
+      state.modelStepCount > 0 &&
+      querySourceForTask(this.config.taskType) === "main_turn"
+    ) {
+      const nowMs = this.now().getTime();
+      const silentTurnBody = buildSilentTurnReminderBody(state.turnRequestState.entries, nowMs);
+      if (silentTurnBody) {
+        const silentEntry: RuntimeMessageEntry = {
+          ...systemReminderAttachmentEntry("silent_turn_reminder", silentTurnBody),
+          time: nowMs,
+        };
+        // 历史是判定的唯一来源：先落库再提交，失败时不会留下「已提醒」的虚假标记。
+        // 条目与持久化行是同一个时间，冷恢复后下一次计时从同一点开始。
+        await persistRuntimeReminderMessage.call(this, silentEntry, state.turnTraceContext, {
+          created: nowMs,
+          anchor: buildProjectionAnchor(state.turnTraceContext, "synthetic"),
+        });
+        commitTurnRequestEntries(this, state.turnRequestState, [silentEntry]);
+      }
+    }
     // （2026-09-12）：原"回合开始注入 plugin_ui_state reminder"已删除，插件给模型的信息
     // 一律走 ui/update-model-context。
     const providerEntries = [...state.turnRequestState.entries];
@@ -154,6 +200,13 @@ export async function runRegularTurnLoop(
       entries: requestEntries,
       applyCacheControl: true,
     });
+    // 搜索执行期改读实时视图：目录与 MCP 状态跟着 step 之后的新连接走。
+    Object.assign(
+      prepared.toolSearch,
+      createLiveToolSearchContext(this, state, prepared.toolSearch),
+    );
+    // 主 agent 的这次请求带了 WaitForMcpServers 就锁存：server 连上后工具列表不变，缓存前缀不变。
+    latchMcpServerWait(this, prepared.request.tools);
     // 主会话没有可用的 prompt 快照时，按本次请求的前缀记录 system。
     await recordPromptSnapshot(this, {
       model: state.model,
@@ -163,20 +216,11 @@ export async function runRegularTurnLoop(
     });
     const providerProjection = prepared.projection;
     const { messages } = prepared.request;
-    const recordableEntries = filterOutputTokenContinuationEntries(prepared.entries);
-    const recordableProjection =
-      recordableEntries === prepared.entries
-        ? providerProjection
-        : buildRuntimeProviderRequestMessages(this, {
-            entries: recordableEntries,
-            loadedToolCallIds: prepared.loadedToolCallIds,
-            applyCacheControl: true,
-            model: state.model,
-          });
+    // Continue 现在有对应的持久化记录，不再需要从可记录条目里剔除。
     state.turnMachine = new TurnMachineImpl(
       state.turnMachine.startModelRequest(
         `${state.model.providerId}/${state.model.modelId}`,
-        recordableProjection.messages,
+        messages,
       ),
     );
 
@@ -198,7 +242,7 @@ export async function runRegularTurnLoop(
       sourceEntries: providerProjection.sourceEntries,
       originEntries: providerProjection.originEntries,
       requestEntries,
-      recordedMessages: recordableProjection.messages,
+      recordedMessages: messages,
       tools: prepared.request.tools,
       toolSearch: prepared.toolSearch,
     });
@@ -214,6 +258,21 @@ export async function runRegularTurnLoop(
  * （tool_batch）、文本回复后续上 guide（text_guide）。Stop hook 续跑、流恢复、模型降级、
  * 上下文超限恢复都重发同一份输入，不是收集点，再发会让同一条倒数在同一轮里重复出现。
  */
+/** 本次请求前是否是输入附件收集点（轮首 / 完整工具批次后 / 纯文本回复后取出 guide）。 */
+function isInputAttachmentCollectionPoint(
+  state: RegularTurnLoopState,
+  input: {
+    collectedToolBatch: boolean;
+    drainedSteerForNextRequest: DrainedPendingInputDiagnostics | undefined;
+    suppressed: boolean;
+  },
+): boolean {
+  if (input.suppressed) return false;
+  if (state.modelStepCount === 0) return true;
+  if (input.collectedToolBatch) return true;
+  return input.drainedSteerForNextRequest !== undefined;
+}
+
 function totalTokensReminderInput(
   state: RegularTurnLoopState,
   input: {

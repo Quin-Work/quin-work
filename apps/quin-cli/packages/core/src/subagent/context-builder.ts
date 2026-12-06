@@ -206,15 +206,8 @@ function buildSubagentContextSections(config: SubagentContextBuilderConfig): Con
   if (currentDateSection) {
     sections.push(currentDateSection);
   }
-  if (config.skills) {
-    const skillsSection = buildSkillsSection({
-      outcome: config.skills,
-      metadataBudget: config.skillMetadataBudget,
-    });
-    if (skillsSection) {
-      sections.push(skillsSection);
-    }
-  }
+  // skill 列表由 runtime 的 skills_listing 收集器按实时目录追加增量，这里不再渲染
+  //（与主 builder 同一口径；子代理没有 Skill 工具时收集器自己会返回 undefined）。
 
   return sections;
 }

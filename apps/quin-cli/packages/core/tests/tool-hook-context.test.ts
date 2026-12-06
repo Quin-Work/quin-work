@@ -136,7 +136,9 @@ describe("ToolExecutor hook additional context", () => {
     );
 
     expect(result.success).toBe(false);
-    expect(result.error?.message).toContain("Tool input failed inputSchema validation");
+    expect(result.error?.message).toContain(
+      "PreToolUse hook for InvalidHookUpdateTool returned updatedInput that failed schema validation",
+    );
     expect(result.modelContent).toContain("invalid update context");
     expect(result.modelContent).not.toContain("InputValidationError:");
     expect(handlerRan).toBe(false);

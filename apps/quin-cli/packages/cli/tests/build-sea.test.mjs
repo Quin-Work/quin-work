@@ -740,7 +740,7 @@ test("includes bundled official plugin assets", async () => {
     assert.equal(documentPaths.has("skills/pdf/SKILL.md"), true);
     assert.equal(documentPaths.has("skills/pdf/scripts/pdf.py"), true);
     assert.equal(documentPaths.has("skills/pptx/SKILL.md"), true);
-    assert.equal(documentPaths.has("agents/visual-judge.md"), true);
+    assert.equal(documentPaths.has("scripts/quin_libreoffice.py"), true);
     assert.equal(documentPaths.has("skills/pptx/scripts/general_judge.py"), false);
     assert.equal(documentPaths.has("skills/xlsx/SKILL.md"), true);
     assert.equal(documentPaths.has("skills/xlsx/xlsx.py"), true);
@@ -835,6 +835,7 @@ test("allows skill-only official plugins when SEA runtime assets are required", 
   const stagingDirectory = join(directory, "staging");
 
   try {
+    await writeVisualizePluginFixture(root);
     await writeTestFile(root, "packages/android-emulator-plugin/.quin-plugin/plugin.json", "{}");
     await writeTestFile(root, "packages/android-emulator-plugin/dist/mcp/server.js", "");
     await writeTestFile(root, "packages/node-repl-host/.quin-plugin/plugin.json", "{}");
@@ -954,6 +955,7 @@ test("requires SEA runtime assets for runtime-backed official plugins", async ()
   const stagingDirectory = join(directory, "staging");
 
   try {
+    await writeVisualizePluginFixture(root);
     await writeTestFile(root, "packages/android-emulator-plugin/.quin-plugin/plugin.json", "{}");
     // 宿主要先齐备，这条测试隔离的是 android-emulator 缺 runtime 这一种情况。
     await writeTestFile(root, "packages/node-repl-host/.quin-plugin/plugin.json", "{}");
@@ -992,6 +994,7 @@ test("requires the Browser Use client alongside the SEA MCP runtime", async () =
   const stagingDirectory = join(directory, "staging");
 
   try {
+    await writeVisualizePluginFixture(root);
     for (const pluginName of [
       "android-emulator-plugin",
       "browser-use-plugin",
@@ -1299,7 +1302,12 @@ async function writeDocumentPluginFixtures(root) {
     ["spreadsheets", "xlsx"],
   ]) {
     await writeTestFile(root, `packages/${name}-plugin/.quin-plugin/plugin.json`, "{}");
-    await writeTestFile(root, `packages/${name}-plugin/agents/visual-judge.md`, "");
+    // 0.2.2/0.2.3 起随包分发 LibreOffice 统一启动器与隔离 profile。
+    for (const launcherPath of [
+      "scripts/quin_libreoffice.py",
+      "scripts/libreoffice-profile/user/basic/Standard/Quin.xba",
+    ])
+      await writeTestFile(root, `packages/${name}-plugin/${launcherPath}`, "");
     await writeTestFile(root, `packages/${name}-plugin/skills/${skill}/SKILL.md`, "");
     // 0.2.0 起文档插件带查看面板：viewer skill 与 office-runtime 构建产物都是必需资产。
     await writeTestFile(root, `packages/${name}-plugin/skills/${skill}-viewer/SKILL.md`, "");
@@ -1309,4 +1317,15 @@ async function writeDocumentPluginFixtures(root) {
   }
   await writeTestFile(root, "packages/image-search-plugin/.quin-plugin/plugin.json", "{}");
   await writeTestFile(root, "packages/image-search-plugin/.mcp.json", "{}");
+}
+
+async function writeVisualizePluginFixture(root) {
+  // 官方清单新增静态插件后，运行时缺失用例也必须先准备其内容，避免提前失败。
+  // 根因：visualize 是清单首位，合成 fixture 少了它，用例会停在「缺 visualize manifest」而不是目标插件。
+  const plugin = officialSeaPlugins.find((item) => item.name === "visualize");
+  assert.ok(plugin);
+  await writeTestFile(root, "packages/visualize-plugin/.quin-plugin/plugin.json", "{}");
+  for (const path of plugin.requiredSeedPaths ?? []) {
+    await writeTestFile(root, `packages/visualize-plugin/${path}`, "");
+  }
 }

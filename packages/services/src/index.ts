@@ -157,8 +157,12 @@ export type {
 } from "./session/quinTaskService.js";
 export type { QuinTaskListItem } from "./session/quinTaskListTypes.js";
 
-export { IWindowControllerService } from "./window-controller/windowController.js";
+export {
+  IWindowControllerService,
+  isArchivedTaskDeletionBatchUnsupported,
+} from "./window-controller/windowController.js";
 export type {
+  ProjectDisplayOrderKey,
   WindowHostControllerFrame,
   WindowHostControllerMutation,
   WindowHostControllerTaskListItem,

@@ -21,6 +21,10 @@ export interface ServerLayout {
   readonly uninstalledFile: string;
   readonly updateTransactionFile: string;
   readonly updateLockFile: string;
+  /** 与同机 Desktop 共用的凭据文件 `<dataBaseDir>/.quin/v2/credentials.json`。 */
+  readonly sharedCredentialsFile: string;
+  /** Server 自有凭据文件；所在目录存在即表示已改用自有库。 */
+  readonly serverCredentialsFile: string;
 }
 
 export function getDefaultServerDataRoot(): string {
@@ -31,8 +35,9 @@ export function getDefaultServerDataRoot(): string {
 export function resolveServerLayout(serverRoot = getDefaultServerDataRoot()): ServerLayout {
   const root = resolve(serverRoot);
   const runDir = join(root, "run");
+  const dataBaseDir = inferDataBaseDir(root);
   return {
-    dataBaseDir: inferDataBaseDir(root),
+    dataBaseDir,
     serverRoot: root,
     releasesDir: join(root, "releases"),
     runDir,
@@ -53,6 +58,8 @@ export function resolveServerLayout(serverRoot = getDefaultServerDataRoot()): Se
     uninstalledFile: join(root, "uninstalled.json"),
     updateTransactionFile: join(root, "update-transaction.json"),
     updateLockFile: join(runDir, "update.lock"),
+    sharedCredentialsFile: join(dataBaseDir, ".quin", "v2", "credentials.json"),
+    serverCredentialsFile: join(root, "credentials", "credentials.json"),
   };
 }
 

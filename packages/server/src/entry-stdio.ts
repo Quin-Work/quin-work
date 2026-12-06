@@ -1,4 +1,9 @@
-import { disposeServiceResourcesAndWait, getAppConfigDir } from "@quin/services/node";
+import {
+  disposeServiceResourcesAndWait,
+  getAppConfigDir,
+  getCredentialsFilePath,
+} from "@quin/services/node";
+import { prepareServerCredentialStorage } from "@quin/shared/credential-security";
 import type { IChannel } from "@quin/rpc";
 import {
   QUIN_VERSION,
@@ -57,6 +62,11 @@ async function main() {
   // 的请求缺 X-Device-Mid，Start Plan 的 billing/balance 被拒。远端 server 是本机设备身份的
   // 生命周期所有者，必须在 services 创建前确保 deviceMid 存在（详见 stdioDeviceMid.ts）。
   await ensureRemoteServerDeviceMid({ log });
+  // Desktop 的在线更新与冷启动都可能先于凭据首次写入；远端没有 Desktop main 来准备密钥，
+  // 这里按进程装配的凭据文件位置先准备持久密钥，保证随后的 services 能读写凭据。
+  if (process.argv.includes("--prepare-credentials")) {
+    await prepareServerCredentialStorage({ filePath: getCredentialsFilePath() });
+  }
 
   // Phase 3: Initialize services and start stdio RPC server
   let topicResourceChannel: IChannel | undefined;
@@ -64,7 +74,7 @@ async function main() {
     environmentConfigRoot: getAppConfigDir(),
     content: readBundledQuinBuiltinProviderConfig(),
   });
-  const { authorityModeParseResult, services } = createStdioServices({
+  const { authorityModeParseResult, services } = await createStdioServices({
     env: process.env,
     quinBuiltinProviderConfigFilePath,
     topicResourceRelayChannel: () => {

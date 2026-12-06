@@ -38,7 +38,8 @@ describe("AgentRuntime project Memory context", () => {
     async (taskType) => {
       const result = await executeMemoryTurn({ taskType });
 
-      expect(result.providerText).not.toContain("# Memory");
+      // 收尾段「# Memory, notes and feedback」不是索引段，这里只断言索引段没有注入。
+      expect(result.providerText).not.toContain("# Memory\n");
       expect(result.fileSystemPort.readRequests).toEqual([]);
       expect(Object.keys(result.fileSystemPort.files)).toEqual([]);
       expect(result.fileSystemPort.createdDirectories.size).toBe(0);
@@ -51,7 +52,8 @@ describe("AgentRuntime project Memory context", () => {
       { enabled: true, use: false },
     ]) {
       const result = await executeMemoryTurn({ memory });
-      expect(result.providerText).not.toContain("# Memory");
+      // 收尾段「# Memory, notes and feedback」不是索引段，这里只断言索引段没有注入。
+      expect(result.providerText).not.toContain("# Memory\n");
       expect(result.fileSystemPort.readRequests).toEqual([]);
       expect(Object.keys(result.fileSystemPort.files)).toEqual([]);
       expect(result.fileSystemPort.createdDirectories.size).toBe(0);

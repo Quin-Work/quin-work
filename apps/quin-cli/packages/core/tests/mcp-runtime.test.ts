@@ -12,6 +12,7 @@ import {
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import { createTestModelFactory } from "./test-runtime-model.js";
+import { toolSnapshotFromConnection } from "./mcp-port-test-double.js";
 
 describe("AgentRuntime MCP integration", () => {
   it("keeps the session resident while detached MCP startup is pending", async () => {
@@ -506,20 +507,29 @@ describe("AgentRuntime MCP integration", () => {
 });
 
 function createMockMcpPort(overrides: Partial<McpPort> = {}): McpPort {
+  // 会话只读同步的 getToolSnapshot()：把这次 connect 的结果投影进去，mock 才和 adapter 同语义。
+  let connected: McpConnectionSnapshot = emptyMcpSnapshot();
+  const connect = overrides.connectConfiguredServers;
   return {
-    connectConfiguredServers: async () => emptyMcpSnapshot(),
-    connectServer: async () => ({
+    ...overrides,
+    connectConfiguredServers: async (servers, options) => {
+      connected = connect ? await connect(servers, options) : emptyMcpSnapshot();
+      return connected;
+    },
+    getToolSnapshot: () =>
+      overrides.getToolSnapshot?.() ?? toolSnapshotFromConnection(connected),
+    connectServer: overrides.connectServer ?? (async () => ({
       status: "connected",
       transport: "stdio",
       toolCount: 1,
       updatedAt: "now",
-    }),
-    disconnectServer: async () => undefined,
-    status: async () => ({}),
-    listTools: async () => [],
-    callTool: async () => ({ content: [{ type: "text", text: "pong" }] }),
-    close: async () => {},
-    ...overrides,
+    })),
+    disconnectServer: overrides.disconnectServer ?? (async () => undefined),
+    status: overrides.status ?? (async () => ({})),
+    listTools: overrides.listTools ?? (async () => []),
+    callTool:
+      overrides.callTool ?? (async () => ({ content: [{ type: "text", text: "pong" }] })),
+    close: overrides.close ?? (async () => {}),
   };
 }
 

@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { subagentProfilesFromSnapshot } from "../subagent-runtime-config.js";
+import { withSiteCommandEnv } from "../site-command-endpoint/index.js";
 import {
   createCliSessionControlRuntime,
   type CliSessionControlRuntime,
@@ -12,11 +13,16 @@ import {
   createNodeToolArtifactStore,
 } from "@quin/adapters/storage";
 import { createNodeLoggerFactory } from "@quin/adapters/logging";
-import { createConfig, resolvePath } from "@quin/adapters/config";
+import {
+  createConfig,
+  resolvePath,
+  resolveWorkspaceHookTrustIdentityForWorkspace,
+  withWorkspaceHookScriptStates,
+} from "@quin/adapters/config";
 
 import {
   createNodeExecutionAdapter,
-  resolveEffectiveBashShellSelection,
+  resolveEffectiveBashShellSelectionAsync,
 } from "@quin/adapters/exec";
 import { createNodeFileSystemAdapter } from "@quin/adapters/fs";
 import { createWindowsLowIntegritySandbox } from "@quin/adapters/sandbox";
@@ -26,9 +32,16 @@ import { createImageSafetyClassifierClient, createJimpImageProcessorAdapter } fr
 import { createPopplerPdfDocumentAdapter } from "@quin/adapters/pdf";
 import { createNodeSessionMailboxAdapter } from "@quin/adapters/mailbox";
 import { createNodeContextSourceAdapter } from "@quin/adapters/context";
-import { createNodeSkillAdapter } from "@quin/adapters/skills";
-import { createMcpAdapter } from "@quin/adapters/mcp";
+import {
+  createCatalogSkillPort,
+  createSkillCatalogSource,
+} from "@quin/adapters/skills";
+import { discoverWorkspaceHookConfigPaths } from "@quin/shared/workspace-hook-discovery";
+import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "./official-plugin-definitions.js";
+import { getPluginStorageRoot } from "./paths.js";
+import { createInMemoryMcpToolCatalog, createMcpAdapter } from "@quin/adapters/mcp";
 import { resolveMcpNodeFallbackProvider } from "./mcp-node-fallback.js";
+import { createAppMcpConfigurationSource } from "./dynamic-mcp-config.js";
 import {
   AgentRuntime,
   normalizeAgentProfiles,
@@ -268,6 +281,19 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
   // 换成沙箱工作副本。配置发现仍按**原工作区**进行——沙箱不该改变"读哪个项目的配置"。
   const requestedWorkingDirectory = resolve(options.runtimeConfig?.workingDirectory ?? process.cwd());
   let workingDirectory = requestedWorkingDirectory;
+  // Hook Trust identity（D23）：受管 worktree 归一为源仓库路径，snapshot 与 Trust record 共用该键。
+  // createConfig 是同步函数，resolver 要异步读取 .git 链接，所以在这里先算好再传入。
+  const workspaceHookTrustIdentity = await resolveWorkspaceHookTrustIdentityForWorkspace({
+    workspacePath: requestedWorkingDirectory,
+    ...(options.runtimeConfig?.memory?.workspaceIdentity?.trim()
+      ? { workspaceIdentity: options.runtimeConfig.memory.workspaceIdentity.trim() }
+      : {}),
+    ...(options.env ? { env: options.env } : {}),
+  });
+  // 会话自身的 workspaceKey：协议入口给出会话所属 workspace 的 key（受管 worktree 会话 = 项目）；
+  // 独立 CLI 缺省沿用同一规则（远程 identity 优先，否则工作目录）。
+  const sessionWorkspaceKey =
+    options.runtimeConfig?.memory?.workspaceIdentity?.trim() || requestedWorkingDirectory;
   // 独立 CLI 的会话管理器：仅在 standaloneSessionControl 开启时创建，
   // 生命周期跟随本 app（close 先于共享存储关闭，attachRoot 在 app 组装完成后登记）。
   let standaloneSessionControl: CliSessionControlRuntime | undefined;
@@ -277,6 +303,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       projectConfigPath: options.projectConfigPath,
       workingDirectory,
       workspaceIdentity: options.runtimeConfig?.memory?.workspaceIdentity,
+      workspaceHookTrustIdentity,
       skipUserConfig: options.skipUserConfig,
       userConfigPath: options.userConfigPath,
       cliOverrides: createConfigCliOverrides(options),
@@ -285,7 +312,9 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
   );
   // 托管策略（FR-9.11）已由 `createConfig` 合并（所有入口共用一处，理由见 config-factory），
   // 这里只把"强制了哪些值"取出来留痕——用户问"为什么这个开关改不动"时，答案得能在日志里找到。
-  const configResult = rawConfigResult;
+  // 最后补齐 Workspace Hook 入口脚本内容绑定（D24）：同步 createConfig 不能读文件，
+  // 不补读会让 Runtime 的 hook digest 与 Settings / CLI trust 分叉，项目 Hook 永远无法获得信任。
+  const configResult = await withWorkspaceHookScriptStates(rawConfigResult, { workingDirectory });
 
   const loggerFactory = options.loggerFactory ?? createNodeLoggerFactory({ env: options.env });
   const logger = loggerFactory.createLogger("quin").child({
@@ -555,13 +584,45 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
      */
     const readUntrustedProjectMcpServers = async (): Promise<ReadonlySet<string>> =>
       pendingWorkspaceMcpServerNames(await workspaceMcpTrust.inspect());
+    const browserControlPort = options.browserControlPort;
+    // 首轮待确认集合：建源与启动配置共用同一份（会话内授权不会让自动连接集合在运行中重算）。
+    const untrustedProjectMcpServers = await readUntrustedProjectMcpServers();
+    /**
+     * 打开中的会话跟随磁盘上的 MCP 声明变化。
+     *
+     * 建源在解析运行时配置之前：`runtimeConfig.mcp` 直接用源的首轮快照，保证「首个文件事件
+     * 到来前」与「之后」看到的是同一套口径。broker 也在这里懒建——`prepare` 首次见到
+     * node_repl（stdio）时才需要它。
+     */
+    const mcpConfigurationSource = await createAppMcpConfigurationSource({
+      options,
+      configResult,
+      runtimeFeatures: pluginRuntimeFeatures,
+      pluginOutcome,
+      builtInMcpServers,
+      untrustedProjectMcpServers,
+      cliStorageRoot,
+      workingDirectory,
+      logger,
+      getNodeReplBrowserBroker: () => {
+        if (!browserControlPort || pluginRuntimeFeatures.browserUse !== true) return undefined;
+        return (nodeReplBrowserBroker ??=
+          options.nodeReplBrowserBroker ??
+          (ownedNodeReplBrowserBroker = createNodeReplBrowserBroker({
+            browserControlPort,
+            logger,
+            platform: options.platform,
+          })));
+      },
+    });
     let { configuredMcpServers, runtimeConfig } =
       await resolveAppRuntimeConfig({
         cliStorageRoot,
         configResult,
         options,
         persistedMode,
-        untrustedProjectMcpServers: readUntrustedProjectMcpServers,
+        mcpConfiguration: mcpConfigurationSource.getSnapshot(),
+        untrustedProjectMcpServers,
         pluginHooks: pluginOutcome.hooks,
         pluginMcpServers: pluginOutcome.mcpServers,
         ...(pluginOutcome.outputStylesById === undefined
@@ -604,30 +665,14 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
         workingDirectory,
         workspaceIdentity: options.runtimeConfig?.memory?.workspaceIdentity,
       });
-    const browserControlPort = options.browserControlPort;
-    if (
-      browserControlPort &&
-      pluginRuntimeFeatures.browserUse === true &&
-      runtimeConfig.mcp?.servers?.node_repl?.type === "stdio"
-    ) {
-      nodeReplBrowserBroker =
-        options.nodeReplBrowserBroker ??
-        (ownedNodeReplBrowserBroker = createNodeReplBrowserBroker({
-          browserControlPort,
-          logger,
-          platform: options.platform,
-        }));
+    // broker 由配置源的 prepare 懒建并注入 `runtimeConfig.mcp`（source 快照已含那份 env）；
+    // 这里只把同一份凭据带给 facade 展示用的 configuredMcpServers，不再重建 broker——
+    // 重建会让首次 prepare 造出的实例泄漏，且两份 env 可能不同。
+    if (nodeReplBrowserBroker) {
       configuredMcpServers = injectNodeReplBrowserBroker(
         configuredMcpServers,
         nodeReplBrowserBroker,
       );
-      runtimeConfig.mcp = {
-        ...runtimeConfig.mcp,
-        servers: injectNodeReplBrowserBroker(
-          runtimeConfig.mcp.servers ?? {},
-          nodeReplBrowserBroker,
-        ),
-      };
     }
     startupTimer.mark("Quin runtime configuration resolved", {
       context: runtimeConfigLogContext(runtimeConfig, workingDirectory),
@@ -650,6 +695,10 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       policy: options.workspaceHookPolicy,
       policyProvider: options.workspaceHookPolicyProvider,
       reviewHost: options.workspaceHookReviewHost,
+      ...(options.env ? { env: options.env } : {}),
+      // 对外 workspaceKey：受管 worktree 会话对外是项目 key，snapshot 内的 Trust identity 才是
+      // 归一后的源仓库路径（D23）。缺省规则与独立 CLI 一致：远程 identity 优先，否则工作目录。
+      workspaceKey: sessionWorkspaceKey,
       workspaceHookTrustEnabled: options.workspaceHookTrustEnabled,
       runtimeRoot: configResult.sources.project.workspaceHookRuntimeRoot ?? {
         // Fallback 只在 config-factory 未导出时生效（理论上不会发生）。
@@ -756,7 +805,18 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
     // 插件与内建 MCP 不继承同名工作区声明，原准入语义不变。
     const mcpPort = rawMcpPort === undefined ? undefined : workspaceMcpTrust.guard(rawMcpPort);
     const ownsMcpPort = options.mcpPort === undefined && rawMcpPort !== undefined;
-    const executionPort =
+    // 没有端口就没有会话：配置源这里立刻释放，别让 watcher 白挂一整个 App 生命周期。
+    if (!mcpPort) mcpConfigurationSource.close();
+    /**
+     * 进程内 MCP tool catalog（provider 广告快路径）。
+     *
+     * 宿主可注入共享实例；缺省时每个 App 一份——它只补「仍在连接、还没有列表」的投影，
+     * 不持有连接，也不参与执行或权限判断。
+     */
+    const mcpToolCatalogPort =
+      options.mcpToolCatalogPort ??
+      (mcpPort === undefined ? undefined : createInMemoryMcpToolCatalog({ env: options.env }));
+    const baseExecutionPort =
       options.executionPort ??
       createNodeExecutionAdapter({
         ...(sandboxSession.sandboxRoot === undefined
@@ -773,6 +833,15 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
         processEnv: options.env ?? process.env,
       });
     const ownsExecutionPort = options.executionPort === undefined;
+    // site 命令端点：宿主注入时把该会话的本地端点地址与 token 补进每次 Bash/tool 执行的 env overlay。
+    // 部署脚本拿不到部署服务凭证，只能经过端点转发；服务端未就绪时由端点自身以 unconfigured 降级。
+    const executionPort = options.siteCommandEnv
+      ? withSiteCommandEnv(
+          baseExecutionPort,
+          () => options.siteCommandEnv!(sessionId, { workspacePath: workingDirectory }),
+          logger,
+        )
+      : baseExecutionPort;
     const pdfDocumentPort =
       options.pdfDocumentPort ?? createPopplerPdfDocumentAdapter({ executionPort });
     // browser-use 控制端口：仅当宿主（desktop）注入时可用，无本地 fallback（纯 CLI 无浏览器底座）。
@@ -804,15 +873,20 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       return runtime;
     };
     let resumePrepared = false;
-    const resolveDefaultShellSelection = (): ExecutionShellSelection =>
-      resolveEffectiveBashShellSelection({
-        env: options.env ?? process.env,
-        platform: options.platform ?? process.platform,
-      }).selection;
+    // Windows 上用完整线索（注册表 / Scoop / Chocolatey）探测 Git Bash：异步只在这里发生一次，
+    // 之后的 spawn 热路径按选择重建 provider，不再探测。
+    const resolveDefaultShellSelection = async (): Promise<ExecutionShellSelection> =>
+      (
+        await resolveEffectiveBashShellSelectionAsync({
+          env: options.env ?? process.env,
+          platform: options.platform ?? process.platform,
+        })
+      ).selection;
     let initialShellSelectionPromise: Promise<ExecutionShellSelection> | undefined;
     const resolveInitialShellSelection = (): Promise<ExecutionShellSelection> => {
       initialShellSelectionPromise ??= (async () =>
-        (await options.resolveInitialBashShellSelection?.()) ?? resolveDefaultShellSelection())();
+        (await options.resolveInitialBashShellSelection?.()) ??
+        (await resolveDefaultShellSelection()))();
       return initialShellSelectionPromise;
     };
     const initializeSessionShellEnvironment = async (): Promise<void> => {
@@ -1276,7 +1350,47 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       // 路由策略（FR-10.7）：每次现读配置，改设置后不必重建 port 才生效。
       routingStrategy: () => configResult.config.usageRouting.strategy,
     });
+    /**
+     * skill 实时目录：打开的会话跟随磁盘上的 skill 变化，列表按增量公告追加。
+     *
+     * 宿主注入  时用它（desktop 自带端口），否则自建一份并负责关闭。
+     *  兜住 env / CLI 层给的 skill 根——配置源只覆盖项目层与用户层。
+     */
+    const skillCatalog =
+      configResult.config.features.skill && configResult.config.skills.enabled && !options.skillPort
+        ? await createSkillCatalogSource({
+            workingDirectory,
+            additionalDirectories: options.additionalDirectories,
+            configPaths: [
+              ...discoverWorkspaceHookConfigPaths({
+                workingDirectory,
+                ...(options.projectConfigPath
+                  ? { explicitProjectConfigPath: options.projectConfigPath }
+                  : {}),
+                includeMissing: true,
+              }).map((ref) => ref.path),
+              ...(options.skipUserConfig ? [] : [configResult.sources.user.path]),
+            ],
+            ...(options.skipUserConfig ? {} : { userConfigPath: configResult.sources.user.path }),
+            pluginStorageRoot: options.pluginStorageRoot ?? getPluginStorageRoot(cliStorageRoot),
+            pluginRoots: pluginOutcome.plugins,
+            defaultEnabledPlugins: DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS,
+            bundledRoots: bundledSkillRoots,
+            extraRoots: configResult.config.skills.roots,
+            fixedDisabledPaths: [
+              ...collectDisabledPaths(configResult.config.skillOverrides),
+              // 动态工作流关闭时不提供 dynamic-workflows 技能：十个工具都不在场，
+              // 再让模型读到「怎么写工作流脚本」只会诱导它去调不存在的工具。
+              ...(runtimeConfig.dynamicWorkflowEnabled === false
+                ? collectDynamicWorkflowDisabledSkillPaths(bundledSkillRoots)
+                : []),
+            ],
+            logger,
+          })
+        : undefined;
+    const skillPort = skillCatalog ? createCatalogSkillPort(skillCatalog) : options.skillPort;
     runtime = new AgentRuntime(sessionId, runtimeConfig, {
+      readReplyLanguage: options.readReplyLanguage,
       ...(options.readSubagentRuntimeConfig
         ? {
             loadAgentDefinitions: async (input) => {
@@ -1329,24 +1443,11 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       artifactStore,
       contextSourcePort:
         options.contextSourcePort ?? createNodeContextSourceAdapter({ env: options.env }),
-      skillPort:
-        configResult.config.features.skill && configResult.config.skills.enabled
-          ? (options.skillPort ??
-            createNodeSkillAdapter({
-              additionalDirectories: options.additionalDirectories,
-              extraRoots: configResult.config.skills.roots,
-              extraResolvedRoots: [...pluginOutcome.skillRoots, ...bundledSkillRoots],
-              disabledPaths: [
-                ...collectDisabledPaths(configResult.config.skillOverrides),
-                // 动态工作流关闭时不提供 dynamic-workflows 技能：
-                // 十个工具都不在场，再让模型读到「怎么写工作流脚本」只会诱导它去调不存在的工具。
-                ...(runtimeConfig.dynamicWorkflowEnabled === false
-                  ? collectDynamicWorkflowDisabledSkillPaths(bundledSkillRoots)
-                  : []),
-              ],
-            }))
-          : undefined,
+      skillPort,
       mcpPort,
+      // 打开中的会话跟随磁盘声明变化；快照整形在源里，runtime 只消费。
+      mcpConfigurationSource,
+      mcpToolCatalogPort,
       eventSink: options.eventSink,
       // 生命周期事件在 app 边界补齐 sessionId：runtime 只知道 executionId，
       // 宿主需要 sessionId 才能把事件路由回正确的会话。
@@ -1511,6 +1612,7 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
       closeNodeReplBrowserBroker: async () => {
         await ownedNodeReplBrowserBroker?.close();
       },
+      closeSkillCatalog: skillCatalog ? () => skillCatalog.close() : undefined,
       ownsSessionStore,
       prepareUserExecutionBoundary,
       prepareResume,
@@ -1861,6 +1963,13 @@ export async function createQuinApp(options: QuinAppOptions): Promise<QuinApp> {
         : {
             listDynamicWorkflowRuns: async (input: { limit?: number }) =>
               dynamicWorkflowRunPort.listRunsForSession!(input.limit),
+          }),
+      // 完整 Activity 索引（冷恢复计数）。端口方法缺席时不注册，读侧按「未读取」降级。
+      ...(dynamicWorkflowRunPort === undefined ||
+      typeof dynamicWorkflowRunPort.getActivityHistory !== "function"
+        ? {}
+        : {
+            getWorkflowActivityHistory: async () => dynamicWorkflowRunPort.getActivityHistory!(),
           }),
       // workflow run 的冷回放。能力缺席条件同上。
       ...(dynamicWorkflowRunPort === undefined ||

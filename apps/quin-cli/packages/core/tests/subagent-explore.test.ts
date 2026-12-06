@@ -8,6 +8,7 @@ import { join } from "node:path";
 import {
   CoreErrorType,
   type HttpClientPort,
+  type McpConnectionSnapshot,
   type McpPort,
   type SkillContent,
   type SkillLoadOutcome,
@@ -28,6 +29,7 @@ import {
   modelMessageContentToText,
 } from "@quin/contracts";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
+import { toolSnapshotFromConnection } from "./mcp-port-test-double.js";
 import { TOTAL_TOKENS_SYSTEM_LINE } from "../src/context/total-tokens.js";
 import { toMcpToolName } from "../src/mcp/index.js";
 import { PermissionService } from "../src/permission/index.js";
@@ -90,7 +92,7 @@ OS Version: Darwin 24.3.0
 You are powered by the model named anthropic/claude-haiku-4-5-20251001-cc.`;
 
 const exploreSystemMessages = [
-  "You are Quin, an interactive coding agent",
+  "You are Quin Work, an interactive coding agent",
   // 正文已合并为一段；保留原 prompt、Notes、预算行、环境及换行顺序的逐字校验。
   `\n${exploreAgentPrompt}\n\n${subagentCommonNotes}\n\n${TOTAL_TOKENS_SYSTEM_LINE}\n\n${subagentEnvironmentContext}`,
 ];
@@ -4330,31 +4332,30 @@ function skillMetadata(name: string, path: string): SkillLoadOutcome["skills"][n
 }
 
 function createMockMcpPort(overrides: Partial<McpPort> = {}): McpPort {
+  // 会话只读同步的 getToolSnapshot()：把这次 connect 的结果投影进去，mock 才和 adapter 同语义。
+  let connected: McpConnectionSnapshot = { statuses: {}, tools: [] };
+  const connect = overrides.connectConfiguredServers;
   return {
-    async callTool() {
-      return { content: [{ text: "ok", type: "text" }] };
+    ...overrides,
+    async connectConfiguredServers(servers, options) {
+      connected = connect ? await connect(servers, options) : { statuses: {}, tools: [] };
+      return connected;
     },
-    async close() {},
-    async connectConfiguredServers() {
-      return { statuses: {}, tools: [] };
-    },
-    async connectServer() {
-      return {
+    getToolSnapshot: () =>
+      overrides.getToolSnapshot?.() ?? toolSnapshotFromConnection(connected),
+    callTool:
+      overrides.callTool ?? (async () => ({ content: [{ text: "ok", type: "text" }] })),
+    close: overrides.close ?? (async () => {}),
+    connectServer:
+      overrides.connectServer ??
+      (async () => ({
         status: "connected",
         toolCount: 0,
         transport: "stdio",
         updatedAt: new Date(0).toISOString(),
-      };
-    },
-    async disconnectServer() {
-      return undefined;
-    },
-    async listTools() {
-      return [];
-    },
-    async status() {
-      return {};
-    },
-    ...overrides,
+      })),
+    disconnectServer: overrides.disconnectServer ?? (async () => undefined),
+    listTools: overrides.listTools ?? (async () => []),
+    status: overrides.status ?? (async () => ({})),
   };
 }

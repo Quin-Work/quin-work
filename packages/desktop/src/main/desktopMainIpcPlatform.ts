@@ -33,7 +33,10 @@ import {
   type FileApplicationTarget,
 } from "@quin/shared";
 import { getAppIconDataUrl, getInstalledEditors } from "./editors.js";
-import { createFileApplicationService } from "./file-open-apps/index.js";
+import {
+  createExecutableFileOpenConfirmer,
+  createFileApplicationService,
+} from "./file-open-apps/index.js";
 import { getApplicationIcon } from "./applicationIcons.js";
 import { exportLogs } from "./exportLogs.js";
 import { resolveCommunityUrl } from "./desktopCommandHandlers.js";
@@ -83,6 +86,8 @@ export function registerPlatformIpcHandlers(options: {
     warn: (...args: unknown[]) => void;
   };
   applyApplicationLocale: (locale: Locale) => Promise<void>;
+  /** 保存 Agent 回复语言（空串清除）：写盘成功后更新 Main 内存并推送各窗口 Host。 */
+  applyReplyLanguage: (language: string) => Promise<void>;
   resolveSystemLocale: () => Locale;
   focusWorkspaceInExistingWindow: (
     path: string,
@@ -338,6 +343,14 @@ export function registerPlatformIpcHandlers(options: {
 
   ipcMain.handle(PlatformChannels.GetSystemLocale, () => options.resolveSystemLocale());
 
+  ipcMain.handle(PlatformChannels.SetReplyLanguage, (_event, language: unknown) => {
+    if (typeof language !== "string") {
+      options.logger.warn("[reply-language] invalid value:", typeof language);
+      return;
+    }
+    return options.applyReplyLanguage(language);
+  });
+
   ipcMain.on(PlatformChannels.SyncWindowTabs, (event, paths: string[]) => {
     const result = stringArraySchema.safeParse(paths);
     if (!result.success) {
@@ -525,6 +538,7 @@ export function registerPlatformIpcHandlers(options: {
     getInstalledEditors(typeof filePath === "string" ? filePath : undefined),
   );
   const fileApplications = createFileApplicationService({
+    confirmExecutableOpen: createExecutableFileOpenConfirmer(options.currentApplicationLocale),
     getIcon: (id, path) => getAppIconDataUrl(id, path),
     logger: options.logger,
   });

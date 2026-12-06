@@ -6,6 +6,12 @@ import {
   type RemoteWorkspaceBindScope,
 } from "@quin/shared";
 import {
+  preinstalledToolsCommandSchema,
+  preinstalledToolsStateSchema,
+  type PreinstalledToolsCommand,
+  type PreinstalledToolsState,
+} from "@quin/shared/preinstalled-tools";
+import {
   APP_NAVIGATION_IPC,
   appNavigationRendererMessageSchema,
   appNavigationRendererIpcSchema,
@@ -269,6 +275,25 @@ window.addEventListener("DOMContentLoaded", updateRendererProcessTitle, {
 // 提成具名常量并把类型导出：renderer 侧据此声明 window.quin，
 // 这样 bridge 改了而声明没跟上会在 preload 编译期就报错，不用等运行时。
 const quinBridge = {
+  /** 预装工具：命令参数与状态快照都在桥边界校验，renderer 拿到的一定是合法形状。 */
+  executePreinstalledToolsCommand: async (command: PreinstalledToolsCommand): Promise<void> => {
+    await ipcRenderer.invoke(
+      PlatformChannels.ExecutePreinstalledToolsCommand,
+      preinstalledToolsCommandSchema.parse(command),
+    );
+  },
+  getPreinstalledToolsState: async (): Promise<PreinstalledToolsState> =>
+    preinstalledToolsStateSchema.parse(
+      await ipcRenderer.invoke(PlatformChannels.GetPreinstalledToolsState),
+    ),
+  onPreinstalledToolsState: (callback: (state: PreinstalledToolsState) => void): (() => void) => {
+    const handler = (_event: unknown, value: unknown) => {
+      const parsed = preinstalledToolsStateSchema.safeParse(value);
+      if (parsed.success) callback(parsed.data);
+    };
+    ipcRenderer.on(PlatformChannels.PreinstalledToolsState, handler);
+    return () => ipcRenderer.removeListener(PlatformChannels.PreinstalledToolsState, handler);
+  },
   connectRemote: (
     options: RemoteTarget,
     requestId?: string,
@@ -1013,6 +1038,9 @@ const quinBridge = {
   /** 同步应用菜单语言 */
   setApplicationLocale: (locale: Locale) =>
     ipcRenderer.invoke(PlatformChannels.SetApplicationLocale, locale),
+  /** 保存 Agent 回复语言（空串清除） */
+  setReplyLanguage: (language: string): Promise<void> =>
+    ipcRenderer.invoke(PlatformChannels.SetReplyLanguage, language),
   /** 读取宿主系统语言 */
   getSystemLocale: (): Promise<Locale> => ipcRenderer.invoke(PlatformChannels.GetSystemLocale),
   /** 同步标题栏亮暗色 */

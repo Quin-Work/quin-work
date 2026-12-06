@@ -43,6 +43,8 @@ describe("canRestartAutomation", () => {
     expect(getAutomationRunNowToastId("duplicate")).toBe(
       "automations.runNowAlreadyRunning",
     );
+    // 任务属于另一台 Source 设备（services 抛 project.host-mismatch）时，提示要区别于一般失败。
+    expect(getAutomationRunNowToastId("hostMismatch")).toBe("automations.runNowHostMismatch");
     expect(getAutomationRunNowToastId("failed")).toBe("automations.runNowFailed");
   });
 

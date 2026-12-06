@@ -15,18 +15,23 @@ export function PluginAddMenu({
   onAddMarketplace,
   testId,
   isWebRemoteControl = false,
+  variant = "default",
+  size = "default",
 }: {
   onCreateTask?: (request?: CreateTaskRequest) => void;
   onAddMarketplace: () => void;
   testId: string;
   isWebRemoteControl?: boolean;
+  /** 市场顶栏里「添加」是与「插件管理」并排的次要动作，需要降级成 secondary。 */
+  variant?: "default" | "secondary";
+  size?: "default" | "lg";
 }) {
   const { intl } = useQuinIntl();
   const creator = usePluginCreator(onCreateTask, isWebRemoteControl);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="default" data-testid={testId}>
+        <Button type="button" variant={variant} size={size} data-testid={testId}>
           {creator.busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
           {intl.formatMessage({ id: "pluginCreator.add" })}
           <ChevronDown className="size-3.5" aria-hidden="true" />

@@ -904,6 +904,10 @@ function createRecordingMcpPort(
     async disconnectServer() {
       return undefined;
     },
+    // 会话从同步快照读目录；本夹具不建立工具，给空表即可。
+    getToolSnapshot() {
+      return {};
+    },
     async listTools() {
       return [];
     },

@@ -17,6 +17,8 @@ import type {
   ContextBuilder,
 } from "../deps.js";
 import { resolveToolSearchMode } from "../../tool/search/exposure.js";
+import { WAIT_FOR_MCP_SERVERS_TOOL_NAME } from "@quin/contracts";
+import { isMcpServerWaitOffered } from "./mcp.js";
 import { isInspectablePermissionBroker, projectIdFromDirectory } from "../helpers/index.js";
 import {
   deriveChildClientPorts,
@@ -50,7 +52,7 @@ export async function setExecutionState(
 
 export function updateConfig(
   this: AgentRuntimeInternal,
-  patch: Pick<AgentRuntimeConfig, "mode" | "planEnabled" | "language" | "outputStyle">,
+  patch: Pick<AgentRuntimeConfig, "mode" | "planEnabled" | "outputStyle">,
 ): void {
   if (patch.mode !== undefined || patch.planEnabled !== undefined) {
     const previous = resolveExecutionState(this.config);
@@ -58,12 +60,6 @@ export function updateConfig(
     Object.assign(this.config, next);
     if (previous.planEnabled !== next.planEnabled)
       this.needsPlanModeExitReminder = !next.planEnabled;
-  }
-  if (patch.language !== undefined) {
-    this.config.language = patch.language;
-    if (!this.activeTurn) {
-      rebuildContextPrefix(this);
-    }
   }
   if ("outputStyle" in patch) {
     this.config.outputStyle = patch.outputStyle;
@@ -155,6 +151,11 @@ export function getTools(this: AgentRuntimeInternal, model?: Model): ModelToolCo
         resolveToolSearchMode(model, this.config.toolSearch?.mode) !== "off",
     )
     .filter((tool) => tool.name !== "WebSearch" || shouldExposeWebSearch.call(this, model))
+    // WaitForMcpServers 是注册面固定的常驻工具，进不进本步的 provider 列表由 MCP 状态事实决定：
+    // 有 server 在连，或本请求已经发过它（锁存）时提供。
+    .filter(
+      (tool) => tool.name !== WAIT_FOR_MCP_SERVERS_TOOL_NAME || isMcpServerWaitOffered(this, model),
+    )
     .map((tool) =>
       projectToolModelContract(tool, this.registry.get(tool.name), {
         model,

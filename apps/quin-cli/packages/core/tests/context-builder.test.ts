@@ -18,7 +18,7 @@ import type { ContextBuildResult, ContextMetaUserAttachmentSource } from "../src
 import { TOTAL_TOKENS_SYSTEM_LINE } from "../src/context/total-tokens.js";
 
 // 品牌口径说明（品牌迁移轮次 2）：本文件的系统提示词断言统一跟随实现（Agent 自称 "Quin"，
-// 见 src/context/sections/cli-prefix.ts 的 "You are Quin, an interactive coding agent" 与
+// 见 src/context/sections/cli-prefix.ts 的 "You are Quin Work, an interactive coding agent" 与
 // identity.ts 的 "You are an interactive Quin agent"）。产品对外名 "Quin Work" 属桌面/web
 // 层（desktop productName、README），不进 Agent 身份行——依据 identity.ts 注释引用的
 // PRD-Quin-Work.md FR-19.1（assistantName 自我指代机制）与 test/identity-section.test.ts
@@ -109,14 +109,14 @@ describe("ContextBuilder meta user context", () => {
       false,
       false,
     ]);
-    expect(result.systemMessages[0]?.content).toBe("You are Quin, an interactive coding agent");
+    expect(result.systemMessages[0]?.content).toBe("You are Quin Work, an interactive coding agent");
     expect(result.systemMessages[0]?.content).not.toContain("# Agent Identity");
     expect(result.systemMessages[0]?.content).not.toContain("# Task Behavior");
 
     const stableBody = String(result.systemMessages[1]?.content ?? "");
     expect(stableBody).toMatch(/^\n?You are an interactive Quin agent/);
     expect(stableBody).not.toContain("# Agent Identity");
-    expect(stableBody).not.toContain("You are Quin, an interactive coding agent");
+    expect(stableBody).not.toContain("You are Quin Work, an interactive coding agent");
     expect(stableBody).toContain("# Harness");
     expect(stableBody).not.toContain("# Session-specific guidance");
     expect(stableBody).not.toContain("# Environment");
@@ -177,8 +177,15 @@ describe("ContextBuilder meta user context", () => {
     expect(contextManagement?.content).toBe(
       `${DEFAULT_CONTEXT_MANAGEMENT_PROMPT}\n\n${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}\n\n${AUTONOMY_APPENDIX_PROMPT}`,
     );
-    // 预算行是 Context Management 之后的最后一段，因此动态 system 以它收尾。
-    expect(dynamicSystem.endsWith(TOTAL_TOKENS_SYSTEM_LINE)).toBe(true);
+    // 收尾两段在 Context management 之后；默认（token 预算提醒关闭）dynamic system 以 Memory notes 段收尾。
+    expect(dynamicSystem).toContain("# Finishing work");
+    expect(dynamicSystem).toContain("# Memory, notes and feedback");
+    expect(dynamicSystem).not.toContain(TOTAL_TOKENS_SYSTEM_LINE);
+    expect(
+      dynamicSystem.endsWith(
+        "Don't create planning, decision, or analysis documents unless the user asks for them — work from the context, not intermediate files.",
+      ),
+    ).toBe(true);
     expect(dynamicSystem).toContain(AUTONOMY_APPENDIX_PROMPT);
     expect(dynamicSystem.split(ADDITIONAL_ACT_DONT_REDERIVE_PROMPT)).toHaveLength(2);
     expect(dynamicSystem.split(AUTONOMY_APPENDIX_PROMPT)).toHaveLength(2);
@@ -280,7 +287,7 @@ describe("ContextBuilder meta user context", () => {
       cliPrefixPrompt: "legacy override",
     } as any).build();
 
-    expect(result.systemMessages[0]?.content).toBe("You are Quin, an interactive coding agent");
+    expect(result.systemMessages[0]?.content).toBe("You are Quin Work, an interactive coding agent");
   });
 
   it("covers default body safety, runtime, and tool-guidance semantic anchors", () => {
@@ -370,7 +377,6 @@ describe("ContextBuilder meta user context", () => {
         },
       },
       currentDate: "2026-06-04",
-      language: "Chinese",
       outputStyle: {
         name: "Terse",
         prompt: "Keep responses short.",
@@ -400,7 +406,7 @@ describe("ContextBuilder meta user context", () => {
     expect(result.metaUserAttachments.map((attachment) => attachment.source)).toEqual([
       "context_prefix",
     ]);
-    expect(result.systemMessages[0]?.content).toBe("You are Quin, an interactive coding agent");
+    expect(result.systemMessages[0]?.content).toBe("You are Quin Work, an interactive coding agent");
     expect(result.systemMessages[0]?.content).not.toContain("# Agent Identity");
     expect(result.systemMessages[1]?.content).toBe("\nYou are concise for this task.");
     expect(result.systemMessages[1]?.content).not.toContain("# Task Behavior");
@@ -446,7 +452,6 @@ describe("ContextBuilder meta user context", () => {
         osVersion: "Linux 6.6.0",
         nodeVersion: "v24.14.0",
       },
-      language: "Chinese",
       outputStyle: {
         name: "Learning",
         prompt: "Explain tradeoffs while solving the task.",
@@ -518,7 +523,9 @@ describe("ContextBuilder meta user context", () => {
     );
     const memorySection = result.sections.find((section) => section.source === "memory");
     expect(memorySection?.content).toBe(expected);
-    expect(String(result.systemMessages[2]?.content ?? "").match(/# Memory/g)).toHaveLength(1);
+    // 收尾段「# Memory, notes and feedback」不是 Memory 索引段（它不换行紧跟标题）；
+    // 这里只断言索引段恰好出现一次，没有重复注入。
+    expect(String(result.systemMessages[2]?.content ?? "").match(/# Memory\n/g)).toHaveLength(1);
   });
 
   it("renders the two project Memory retrieval prompts from the same branch contract", () => {
@@ -627,7 +634,6 @@ describe("ContextBuilder meta user context", () => {
         gitStatusLines: [" M package.json"],
         recentCommits: ["abc123 test commit"],
       },
-      language: "Chinese",
     }).build();
 
     expect(result.systemMessages.map((message) => message.role)).toEqual([
@@ -748,7 +754,6 @@ describe("ContextBuilder meta user context", () => {
         osVersion: "Linux 6.6.0",
         nodeVersion: "v24.14.0",
       },
-      language: "日本語",
     }).build();
 
     const dynamic = String(result.systemMessages[2]?.content ?? "");
@@ -838,12 +843,12 @@ describe("ContextBuilder meta user context", () => {
     const stableBody = result.systemMessages[1]?.content ?? "";
     const dynamicSystem = result.systemMessages[2]?.content ?? "";
     const meta = metaAttachment(result, "context_prefix");
-    expect(cliPrefix).toBe("You are Quin, an interactive coding agent");
+    expect(cliPrefix).toBe("You are Quin Work, an interactive coding agent");
     expect(cliPrefix).not.toContain("# Agent Identity");
     expect(cliPrefix).not.toContain("# Task Behavior");
     expect(stableBody).not.toContain("# Agent Identity");
     expect(stableBody).toMatch(/^\n?You are an interactive Quin agent/);
-    expect(stableBody).not.toContain("You are Quin, an interactive coding agent");
+    expect(stableBody).not.toContain("You are Quin Work, an interactive coding agent");
     expect(stableBody).toContain("# Harness");
     expect(stableBody).not.toContain("# Session-specific guidance");
     expect(stableBody).not.toContain("# Environment");
@@ -1078,7 +1083,7 @@ describe("ContextBuilder meta user context", () => {
       "system",
     ]);
     expect(result.metaUserAttachments).toEqual([]);
-    expect(result.systemMessages[0]?.content).toBe("You are Quin, an interactive coding agent");
+    expect(result.systemMessages[0]?.content).toBe("You are Quin Work, an interactive coding agent");
     expect(result.systemMessages[0]?.content).not.toContain("# Agent Identity");
     expect(result.systemMessages[1]?.content).not.toContain("# Agent Identity");
     expect(result.systemMessages[1]?.content).toMatch(/^\n?You are an interactive Quin agent/);
@@ -1132,7 +1137,7 @@ describe("ContextBuilder meta user context", () => {
     expect(promptContext).not.toContain("Read-only:");
   });
 
-  it("renders skills as a separate meta user system reminder", () => {
+  it("skill 列表不再进 context 前缀（改由运行时的 skills_listing 公告提供）", () => {
     const result = createContextBuilder({
       workingDirectory: "/workspace",
       currentDate: "2026-05-04",
@@ -1169,8 +1174,8 @@ describe("ContextBuilder meta user context", () => {
       "system",
       "system",
     ]);
+    // 列表改由 runtime 的增量公告提供；前缀里只留 context_prefix，guidance 仍在 system 段。
     expect(result.metaUserAttachments.map((attachment) => attachment.source)).toEqual([
-      "skills_listing",
       "context_prefix",
     ]);
     expect(result.systemMessages[0]?.content).not.toContain("demo-skill");
@@ -1183,11 +1188,8 @@ describe("ContextBuilder meta user context", () => {
     expect(result.systemMessages[2]?.content).not.toContain(
       "Use the Agent tool with specialized agents",
     );
-    expect(metaAttachment(result, "skills_listing")).not.toContain("<system-reminder>");
-    expect(metaAttachment(result, "skills_listing")).toContain(
-      "The following skills are available",
-    );
-    expect(metaAttachment(result, "skills_listing")).toContain("demo-skill");
+    // 前缀里不再出现技能名单：重复渲染会让 prompt 前缀随目录变化而被改写。
+    expect(JSON.stringify(result.metaUserAttachments)).not.toContain("demo-skill");
     expect(metaAttachment(result, "context_prefix")).toContain("# currentDate");
   });
 
@@ -1355,10 +1357,10 @@ describe("ContextBuilder meta user context", () => {
     const prefixSection = buildCliPrefixSection();
     const identitySection = buildIdentitySection();
 
-    expect(prefixSection.content).toBe("You are Quin, an interactive coding agent");
+    expect(prefixSection.content).toBe("You are Quin Work, an interactive coding agent");
     expect(identitySection.content).toMatch(/^\n?You are an interactive Quin agent/);
     expect(identitySection.content).not.toContain("# Agent Identity");
-    expect(identitySection.content).not.toContain("You are Quin, an interactive coding agent");
+    expect(identitySection.content).not.toContain("You are Quin Work, an interactive coding agent");
     expect(`${prefixSection.content}\n${identitySection.content}`).not.toContain("${");
     expect(`${prefixSection.content}\n${identitySection.content}`).not.toContain("an AI assistant");
   });
@@ -1552,7 +1554,7 @@ describe("context builder — workflow actor identity", () => {
     ).toBe(true);
     expect(result.sections.map((section) => section.source)).not.toContain("cli_prefix");
     expect(result.systemMessages.map((m) => String(m.content)).join("\n")).not.toContain(
-      "You are Quin, an interactive coding agent",
+      "You are Quin Work, an interactive coding agent",
     );
   });
 
@@ -1571,7 +1573,7 @@ describe("context builder — workflow actor identity", () => {
     expect(text).not.toContain("a capability your tools do not give you");
   });
 
-  it("lists skills only when the Skill tool is actually registered", () => {
+  it("不再在前缀里列 skill（列表由运行时公告按工具表判定）", () => {
     const skills = {
       skills: [
         {
@@ -1601,12 +1603,10 @@ describe("context builder — workflow actor identity", () => {
         .build()
         .metaUserAttachments.map((attachment) => attachment.source);
 
-    // 工具表里没有 Skill → 不列技能（列了只会让它相信自己有一个没有的工具）。
+    // 三种情形都不再产出前缀附件：是否列、列给谁由运行时的收集器按工具表判定。
     expect(sources(["submit_result", "escalate"])).not.toContain("skills_listing");
-    // Skill 在表里 → 照列。
-    expect(sources(["Skill", "submit_result", "escalate"])).toContain("skills_listing");
-    // 工具表缺席（旧调用方 / 测试）→ 维持旧行为。
-    expect(sources(undefined)).toContain("skills_listing");
+    expect(sources(["Skill", "submit_result", "escalate"])).not.toContain("skills_listing");
+    expect(sources(undefined)).not.toContain("skills_listing");
   });
 
   it("refuses workflowActor together with customSystemPrompt", () => {

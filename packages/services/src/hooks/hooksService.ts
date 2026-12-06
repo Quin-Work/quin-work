@@ -12,6 +12,7 @@ import {
   buildWorkspaceHookBundleSnapshot,
   createWorkspaceHookSourceInput,
   readWorkspaceHookProjectSources,
+  readWorkspaceHookScriptStates,
   resolveWorkspaceHookRuntimeRoot,
   workspaceHooksConfigSchema,
   type WorkspaceHookBundleSnapshotData,
@@ -19,6 +20,7 @@ import {
   type WorkspaceHooksConfig,
 } from "@quin/shared/workspace-hook-discovery";
 import { parseWorkspaceHookTrustStoreContent } from "@quin/shared/workspace-hook-trust-store-file";
+import { planWorkspaceHookTrustDigestMigration } from "@quin/shared/workspace-hook-digest-migration";
 import { createServiceLogger, type ServiceLogger } from "#src/logger/serviceLogger.js";
 import type { IHooksService } from "./hooks.js";
 import { updateJsonObjectFile } from "#src/fs/atomicFileUtils.js";
@@ -154,6 +156,7 @@ async function loadLegacyHooksFromLocation(
 async function readPersistentWorkspaceHookTrustDigests(
   workspaceIdentity: string,
   logger: ServiceLogger,
+  snapshot?: WorkspaceHookBundleSnapshotData,
 ): Promise<{ digests: Set<string>; corrupt: boolean }> {
   const userConfig = (await readJsonFile<Record<string, unknown>>(getConfigPath("quin"))) ?? {};
   const storage = isRecord(userConfig.storage) ? userConfig.storage : {};
@@ -208,6 +211,17 @@ async function readPersistentWorkspaceHookTrustDigests(
       .filter((record) => record.workspaceIdentity === workspaceIdentity)
       .map((record) => record.hookDeclarationDigest),
   );
+  // 摘要算法升级迁移（D24）：v4.0.0 把入口脚本纳入声明摘要，升级前的记录在新算法下
+  // 全部失配。Settings 只读展示，不写 Trust store（写锁在 Runtime/CLI 侧），但展示口径
+  // 必须与它们一致——否则运行时已按迁移放行，面板却先给用户看一排"待授权"。
+  if (snapshot) {
+    for (const migration of planWorkspaceHookTrustDigestMigration({
+      snapshot,
+      records: parsedStore.file.records,
+    }).migrations) {
+      digests.add(migration.currentDigest);
+    }
+  }
   return { digests, corrupt: false };
 }
 
@@ -237,8 +251,17 @@ async function loadHooksImpl(
     workspacePath,
     sources: projectSources,
     runtimeRoot,
+    // 与 Runtime 同一入口脚本绑定（D24），Settings 展示的 digest 才能与 Agent 的 Trust 判定一致。
+    scriptStates: await readWorkspaceHookScriptStates({
+      workspacePath,
+      sources: projectSources,
+    }),
   });
-  const persistentTrust = await readPersistentWorkspaceHookTrustDigests(workspaceIdentity, logger);
+  const persistentTrust = await readPersistentWorkspaceHookTrustDigests(
+    workspaceIdentity,
+    logger,
+    workspaceHookSnapshot,
+  );
   const persistentTrustedDigests = persistentTrust.digests;
   const hooks = [
     ...fromProjectSnapshot({

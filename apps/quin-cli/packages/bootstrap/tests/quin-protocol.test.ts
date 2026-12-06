@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
+import { inspectWorkspacePluginRoot } from "@quin/adapters/plugins";
 import { createSqliteSessionStore } from "@quin/adapters/storage";
 import {
   BUILTIN_MODEL_PROVIDER_IDS,
@@ -85,6 +86,7 @@ import {
 import { createWorkspaceQuinApp } from "../src/quin-protocol/workspace-model-runtime.js";
 import { onSessionEvent } from "../src/quin-protocol/server-operations.js";
 import { createWorkspaceMcpTrust } from "../src/workspace-mcp-trust/index.js";
+import { setWorkspacePluginTrust } from "../src/workspace-plugin-trust/index.js";
 import type { QuinApp, QuinAppOptions } from "../src/app/types.js";
 import { createFakeApp } from "./helpers/fake-quin-app.js";
 import { createApiKeyProviderConfig } from "./provider-config-fixtures.js";
@@ -1613,11 +1615,19 @@ describe("QuinProtocolAgentServer", () => {
     expect(createRecord?.context.rootTraceId).toBe("trace_from_app");
   });
 
+  // 项目目录插件信任（v4.0.0）：项目 `plugins.dirs` 里的插件在用户授权前不加载，本用例依赖的
+  // plugin MCP 因此不出现。恢复方式与设置页接线同口径：先 `inspectWorkspacePluginRoot` 取声明摘要，
+  // 再用同一摘要 `setWorkspacePluginTrust` 落一条用户域信任记录，随后的 mcp/list 才会启用该插件。
   it("keeps project MCP servers pending until trusted through the protocol process MCP port", async () => {
     const root = await mkdtemp(join(tmpdir(), "quin-protocol-mcp-list-"));
     const workspacePath = join(root, "workspace");
     const pluginRoot = join(root, "plugin");
-    const userConfigPath = join(root, "home", "config.json");
+    const temporaryHome = join(root, "home");
+    const userConfigPath = join(temporaryHome, "config.json");
+    // 插件信任存储按 homedir 定位用户目录：被测链路与写入侧都走默认用户配置路径，
+    // 把 homedir 指向临时目录后两边才指向同一个信任文件，也不会读进真实用户目录的既有授权。
+    const previousHome = process.env.HOME;
+    const previousUserProfile = process.env.USERPROFILE;
     const connectedConfigs: Record<string, McpServerConfig>[] = [];
     const mcpPort = createProtocolListMcpPort(connectedConfigs);
     // 授权记录必须落在临时用户存储：真实用户目录里已有的授权会让同一个用例产生不同结论。
@@ -1633,7 +1643,7 @@ describe("QuinProtocolAgentServer", () => {
 
     try {
       await mkdir(join(root, ".git"));
-      await mkdir(join(root, "home"), { recursive: true });
+      await mkdir(join(temporaryHome, ".quin", "cli"), { recursive: true });
       await mkdir(join(pluginRoot, ".quin-plugin"), { recursive: true });
       await mkdir(workspacePath, { recursive: true });
       await writeFile(
@@ -1667,6 +1677,26 @@ describe("QuinProtocolAgentServer", () => {
           },
         }),
       );
+
+      // 项目插件信任：homedir 指向临时目录后，信任记录才落在被测发现读取的同一个文件里。
+      process.env.HOME = temporaryHome;
+      process.env.USERPROFILE = temporaryHome;
+      const inspected = await inspectWorkspacePluginRoot({
+        rootPath: pluginRoot,
+        workspaceRoot: workspacePath,
+      });
+      if (inspected === undefined) throw new Error("workspace plugin declaration is missing");
+      // `userConfigPath` 必须与被测链路的默认用户配置路径同口径（homedir 下的 `~/.quin/cli/config.json`），
+      // 否则信任记录与发现读取的存储分叉，插件仍停在待信任态。
+      await expect(
+        setWorkspacePluginTrust({
+          declarationDigest: inspected.declarationDigest,
+          pluginRoot: inspected.pluginRoot,
+          trusted: true,
+          userConfigPath: join(temporaryHome, ".quin", "cli", "config.json"),
+          workingDirectory: workspacePath,
+        }),
+      ).resolves.toEqual({ accepted: true });
 
       const result = await requestResult(server, {
         id: 1,
@@ -1790,6 +1820,11 @@ describe("QuinProtocolAgentServer", () => {
       });
     } finally {
       await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
+      // homedir 必须恢复：同文件后续用例按默认用户存储判定授权。
+      if (previousHome === undefined) delete process.env.HOME;
+      else process.env.HOME = previousHome;
+      if (previousUserProfile === undefined) delete process.env.USERPROFILE;
+      else process.env.USERPROFILE = previousUserProfile;
     }
   });
 

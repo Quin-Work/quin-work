@@ -55,12 +55,34 @@ export function writeCdnOfficialMarketplacePartitionSync(input: {
   return rebuildOfficialMarketplaceSync(input.storageRoot);
 }
 
+export function bundledOfficialMarketplacePath(storageRoot: string): string {
+  return partitionPath(storageRoot, BUNDLED_PARTITION_FILE);
+}
+
+/**
+ * 插件发现与 MCP 配置加载共用：从**已读到的** bundled 分片内容解析当前官方插件的缓存目录。
+ * 配置加载器要把这份分片登记进监听集合，所以读盘与解析必须拆开。
+ */
+export function parseBundledOfficialPluginRoots(
+  value: unknown,
+  storageRoot: string,
+): string[] | undefined {
+  if (!isRecord(value) || value.version !== 1 || !isRecord(value.manifest)) return undefined;
+  return readOfficialPluginCacheRoots({ manifest: value.manifest, version: 1 }, storageRoot);
+}
+
 export function loadBundledOfficialPluginRootsSync(
   storageRoot: string,
 ): string[] | undefined {
   const bundledPartition = readBundledPartition(storageRoot);
   if (!bundledPartition) return undefined;
+  return readOfficialPluginCacheRoots(bundledPartition, storageRoot);
+}
 
+function readOfficialPluginCacheRoots(
+  bundledPartition: BundledMarketplacePartition,
+  storageRoot: string,
+): string[] {
   const officialCacheRoot = resolve(
     storageRoot,
     "cache",

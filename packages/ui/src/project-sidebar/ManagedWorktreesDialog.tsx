@@ -1,10 +1,7 @@
-// 项目菜单 → Worktrees 管理弹窗（docs/git/worktree.md §3.6、§3.10）。
-// 列表每次打开都向 Host 重新读取；删除后同样重新读取，不在 UI 侧推算结果。
-// 与上游相比这里只保留"看得见 + 删得掉"的核心：外部编辑器、文件管理器、复制路径等便利项未迁移。
-import { useMemo, useState } from "react";
-import { FolderGit2, LoaderCircle, Trash2, TriangleAlert } from "lucide-react";
-import type { ManagedWorktreeEntry, ManagedWorktreeError } from "@quin/shared";
-import type { ManagedWorktreeGroup } from "@quin/services";
+// 项目菜单 → Worktrees 管理弹窗（docs/git/worktree.md §3.6、§3.7、§3.8）。
+// 列表每次打开都向 Host 重新读取；删除、移除记录后同样重新读取，不在 UI 侧推算结果。
+import { useState } from "react";
+import type { IManagedWorktreeService, ManagedWorktreeEntry, ManagedWorktreeTask } from "@/project-sidebar/contract.js";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +12,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
-import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import {
   Dialog,
@@ -24,33 +20,233 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.js";
-import { toast } from "@/components/ui/toast.js";
-import { cn } from "@/components/lib/utils.js";
+import { Spinner } from "@/components/ui/spinner.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
+import {
+  describeRemoveError,
+  usePreferredEditor,
+  worktreeName,
+  WorktreeRow,
+  type RowError,
+} from "@/project-sidebar/managed-worktrees/WorktreeRow.js";
 import { useManagedWorktreeList, useManagedWorktreeService } from "./useManagedWorktrees.js";
 
-const SHORT_SHA_LENGTH = 7;
-
-/** 只显示目录名：bucket 与仓库名才是用户认得出的部分。 */
-function pathLeaf(path: string): string {
-  const segments = path.split(/[\\/]+/).filter(Boolean);
-  return segments.at(-1) ?? path;
+/** 弹窗打开任务时回传的参数；`workspaceIdentity` 供远端场景透传，本机恒为空。 */
+export interface ManagedWorktreesDialogTask {
+  workspacePath: string;
+  taskId: string;
+  workspaceIdentity?: string;
 }
 
-function describeRemoveError(intl: ReturnType<typeof useQuinIntl>["intl"], error: ManagedWorktreeError) {
-  const msg = (id: string) => intl.formatMessage({ id: `git.managedWorktree.dialog.${id}` });
-  if (error.code === "worktree-dirty") return msg("error.dirty");
-  if (error.code === "worktree-in-use" && error.detail === "running") return msg("error.running");
-  if (error.code === "worktree-in-use" && error.detail === "terminal")
-    return msg("error.terminal");
-  if (error.code === "worktree-in-use" && error.detail === "creating")
-    return msg("error.creating");
-  if (error.code === "worktree-in-use" && error.detail === "tasks") return msg("error.tasks");
-  if (error.code === "worktree-in-use" && error.detail === "removing")
-    return msg("error.removing");
-  if (error.code === "session-close-failed") return msg("error.sessionClose");
-  return msg("error.generic");
+function ManagedWorktreeList({
+  projectId,
+  service,
+  onOpenTask,
+  onRequestClose,
+}: {
+  projectId: string;
+  service: IManagedWorktreeService;
+  onOpenTask(task: ManagedWorktreeTask): void;
+  onRequestClose(): void;
+}) {
+  const { intl } = useQuinIntl();
+  const msg = (id: string, values?: Record<string, string>) =>
+    intl.formatMessage({ id: `git.managedWorktree.dialog.${id}` }, values);
+  const { groups, loading, error, reload } = useManagedWorktreeList(service, projectId);
+  const editor = usePreferredEditor();
+  const [confirming, setConfirming] = useState<ManagedWorktreeEntry | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [pruningRoot, setPruningRoot] = useState<string | null>(null);
+  const [rowErrors, setRowErrors] = useState<Record<string, RowError>>({});
+  const busy = removing || pruningRoot !== null;
+  const visibleGroups = (groups ?? []).filter((group) => group.worktrees.length > 0);
+
+  const setRowError = (path: string, value: RowError | null) =>
+    setRowErrors((previous) => {
+      const next = { ...previous };
+      if (value) next[path] = value;
+      else delete next[path];
+      return next;
+    });
+
+  const openTask = (task: ManagedWorktreeTask) => {
+    onOpenTask(task);
+    onRequestClose();
+  };
+
+  const confirmRemove = async () => {
+    const target = confirming;
+    if (!target || removing) return;
+    setRemoving(true);
+    setRowError(target.path, null);
+    try {
+      // 只有没有任务使用的残留 worktree 才允许丢弃改动（§3.11）；Host 会再次校验。
+      const force = target.dirty === true && target.tasks.length === 0;
+      const result = await service.removeWorktree({
+        projectId,
+        path: target.path,
+        ...(force ? { force: true } : {}),
+      });
+      if (result.ok) {
+        logger.info("[managed-worktree] 已删除 worktree", { path: target.path });
+        await reload();
+      } else {
+        logger.warn("[managed-worktree] 删除 worktree 被拒绝", {
+          path: target.path,
+          code: result.error.code,
+          detail: result.error.detail,
+        });
+        setRowError(target.path, describeRemoveError(intl, result.error));
+      }
+    } catch (cause) {
+      const detail = cause instanceof Error ? cause.message : String(cause);
+      logger.warn("[managed-worktree] 删除 worktree 失败", { path: target.path, error: detail });
+      setRowError(target.path, { message: msg("error.generic"), detail });
+    } finally {
+      setRemoving(false);
+      setConfirming(null);
+    }
+  };
+
+  const prune = async (worktree: ManagedWorktreeEntry) => {
+    if (busy) return;
+    setPruningRoot(worktree.sourceRoot);
+    setRowError(worktree.path, null);
+    try {
+      await service.pruneWorktrees({ projectId, sourceRoot: worktree.sourceRoot });
+      logger.info("[managed-worktree] 已清理缺失 worktree 记录", {
+        sourceRoot: worktree.sourceRoot,
+      });
+      await reload();
+    } catch (cause) {
+      const detail = cause instanceof Error ? cause.message : String(cause);
+      logger.warn("[managed-worktree] 清理 worktree 记录失败", {
+        sourceRoot: worktree.sourceRoot,
+        error: detail,
+      });
+      setRowError(worktree.path, { message: msg("pruneFailed"), detail });
+    } finally {
+      setPruningRoot(null);
+    }
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+      {error ? (
+        <div
+          role="alert"
+          data-testid="managed-worktrees-error"
+          className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 sm:flex-row sm:items-start"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-ui-base text-destructive">{msg("loadFailed")}</span>
+            <span className="break-all font-mono text-ui-sm text-foreground-subtle">{error}</span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0 self-start rounded-lg"
+            disabled={loading}
+            onClick={() => void reload()}
+          >
+            {intl.formatMessage({ id: "common.retry" })}
+          </Button>
+        </div>
+      ) : null}
+      {groups === null && loading ? (
+        <div className="flex items-center gap-2 py-6 text-ui-base text-foreground-subtle">
+          <Spinner />
+          {intl.formatMessage({ id: "common.loading" })}
+        </div>
+      ) : null}
+      {groups !== null && visibleGroups.length === 0 ? (
+        <p
+          data-testid="managed-worktrees-empty"
+          className="py-6 text-center text-ui-base text-foreground-subtle"
+        >
+          {msg("empty")}
+        </p>
+      ) : null}
+      {visibleGroups.map((group) => (
+        <section
+          key={group.sourceRoot}
+          data-testid="managed-worktree-group"
+          className="flex min-w-0 flex-col gap-1.5"
+        >
+          <h3 className="break-all font-mono text-ui-sm font-normal text-foreground-subtle">
+            {group.sourceRoot}
+          </h3>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {group.worktrees.map((worktree) => (
+              <WorktreeRow
+                key={worktree.path}
+                worktree={worktree}
+                error={rowErrors[worktree.path]}
+                editor={editor}
+                pruning={pruningRoot === worktree.sourceRoot}
+                busy={busy}
+                onOpenTask={openTask}
+                onDelete={() => setConfirming(worktree)}
+                onPrune={() => void prune(worktree)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+      <AlertDialog
+        open={Boolean(confirming)}
+        onOpenChange={(open) => {
+          // 删除进行中不允许关闭确认框，避免结果回写到已离开的上下文。
+          if (!open && !removing) setConfirming(null);
+        }}
+      >
+        <AlertDialogContent data-testid="managed-worktree-delete-confirm">
+          {confirming ? (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="break-words">
+                  {msg("confirm.title", { name: worktreeName(confirming) })}
+                </AlertDialogTitle>
+                <AlertDialogDescription asChild>
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li>{msg("confirm.directory")}</li>
+                    <li>{msg("confirm.ignored")}</li>
+                    {confirming.dirty && confirming.tasks.length === 0 ? (
+                      <li className="text-destructive">{msg("confirm.discardChanges")}</li>
+                    ) : null}
+                    <li>{msg("confirm.tasks")}</li>
+                  </ul>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <p className="break-all font-mono text-ui-sm text-foreground-subtle">
+                {confirming.path}
+              </p>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={removing}>
+                  {intl.formatMessage({ id: "common.cancel" })}
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  data-testid="managed-worktree-delete-confirm-action"
+                  disabled={removing}
+                  onClick={(event) => {
+                    // Action 默认点击即关闭；需要等删除结果，由 confirmRemove 结束后关闭。
+                    event.preventDefault();
+                    void confirmRemove();
+                  }}
+                >
+                  {removing ? <Spinner className="size-3.5" /> : null}
+                  {intl.formatMessage({ id: "common.delete" })}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </>
+          ) : null}
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
 }
 
 export function ManagedWorktreesDialog({
@@ -64,17 +260,21 @@ export function ManagedWorktreesDialog({
   projectName: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelectTask?: (task: { workspacePath: string; taskId: string }) => void;
+  onSelectTask?: (task: ManagedWorktreesDialogTask) => void;
 }) {
   const service = useManagedWorktreeService();
   const { intl } = useQuinIntl();
+  // worktree 只存在于本机 Host：没有服务的壳（手机、旧 Host）不渲染弹窗。
   if (!service) return null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+      <DialogContent
+        data-testid="managed-worktrees-dialog"
+        className="flex max-h-[85vh] flex-col gap-4 sm:max-w-2xl"
+      >
+        <DialogHeader className="pr-8">
           <DialogTitle>{intl.formatMessage({ id: "git.managedWorktree.dialog.title" })}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="break-words">
             {intl.formatMessage(
               { id: "git.managedWorktree.dialog.description" },
               { project: projectName },
@@ -82,246 +282,20 @@ export function ManagedWorktreesDialog({
           </DialogDescription>
         </DialogHeader>
         {open ? (
-          <ManagedWorktreesList
+          <ManagedWorktreeList
             projectId={projectId}
             service={service}
-            onSelectTask={onSelectTask}
             onRequestClose={() => onOpenChange(false)}
+            onOpenTask={(task) =>
+              onSelectTask?.({
+                workspacePath: task.workspacePath,
+                taskId: task.taskId,
+                workspaceIdentity: task.workspaceIdentity,
+              })
+            }
           />
         ) : null}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function ManagedWorktreesList({
-  projectId,
-  service,
-  onSelectTask,
-  onRequestClose,
-}: {
-  projectId: string;
-  service: NonNullable<ReturnType<typeof useManagedWorktreeService>>;
-  onSelectTask?: (task: { workspacePath: string; taskId: string }) => void;
-  onRequestClose: () => void;
-}) {
-  const { intl } = useQuinIntl();
-  const { groups, loading, error, reload } = useManagedWorktreeList(service, projectId);
-  const [pendingRemove, setPendingRemove] = useState<{ entry: ManagedWorktreeEntry } | null>(
-    null,
-  );
-  const [busy, setBusy] = useState(false);
-
-  const total = useMemo(
-    () => (groups ?? []).reduce((count, group) => count + group.worktrees.length, 0),
-    [groups],
-  );
-
-  const remove = async (entry: ManagedWorktreeEntry) => {
-    setBusy(true);
-    try {
-      const result = await service.removeWorktree({ projectId, path: entry.path });
-      if (result.ok) {
-        setPendingRemove(null);
-        await reload();
-        return;
-      }
-      toast(describeRemoveError(intl, result.error));
-    } catch (cause) {
-      logger.warn("[managed-worktree] 删除 worktree 失败", { path: entry.path, error: cause });
-      toast(
-        intl.formatMessage({
-          id: "git.managedWorktree.dialog.error.generic",
-        }),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const prune = async (group: ManagedWorktreeGroup) => {
-    setBusy(true);
-    try {
-      await service.pruneWorktrees({ projectId, sourceRoot: group.sourceRoot });
-      await reload();
-    } catch (cause) {
-      logger.warn("[managed-worktree] 清理失效登记失败", { error: cause });
-      toast(intl.formatMessage({ id: "git.managedWorktree.dialog.error.generic" }));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (error && groups === null) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="text-ui-base text-destructive">
-          {intl.formatMessage({ id: "git.managedWorktree.dialog.loadFailed" })}
-        </p>
-        <Button size="sm" variant="outline" onClick={() => void reload()}>
-          {intl.formatMessage({ id: "git.managedWorktree.creation.retry" })}
-        </Button>
-      </div>
-    );
-  }
-  if (groups === null) {
-    return (
-      <div className="flex items-center gap-2 text-ui-base text-foreground-subtle">
-        <LoaderCircle className="size-4 animate-spin" />
-        {intl.formatMessage({ id: "git.managedWorktree.dialog.loading" })}
-      </div>
-    );
-  }
-  if (total === 0) {
-    return (
-      <p className="text-ui-base text-foreground-subtle">
-        {intl.formatMessage({ id: "git.managedWorktree.dialog.empty" })}
-      </p>
-    );
-  }
-
-  return (
-    <div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto pr-1">
-      {groups.map((group) => {
-        const hasMissing = group.worktrees.some((entry) => entry.state === "missing");
-        return (
-          <section key={group.sourceRoot} className="flex flex-col gap-2">
-            <header className="flex items-center gap-2">
-              <FolderGit2 className="size-4 shrink-0 text-foreground-subtle" />
-              <span className="min-w-0 truncate text-ui-sm font-medium text-foreground">
-                {pathLeaf(group.sourceRoot)}
-              </span>
-              <span className="min-w-0 truncate text-ui-sm text-foreground-subtle">
-                {group.sourceRoot}
-              </span>
-              {hasMissing ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="ml-auto shrink-0"
-                  disabled={busy}
-                  onClick={() => void prune(group)}
-                >
-                  {intl.formatMessage({ id: "git.managedWorktree.dialog.prune" })}
-                </Button>
-              ) : null}
-            </header>
-            <ul className="flex flex-col gap-1">
-              {group.worktrees.map((entry) => (
-                <li
-                  key={entry.path}
-                  data-worktree-state={entry.state}
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg px-2 py-2 text-ui-base",
-                    "hover:bg-surface-hover",
-                  )}
-                >
-                  <span className="shrink-0 rounded-md bg-surface px-1.5 py-0.5 font-mono text-ui-sm text-foreground-subtle">
-                    {entry.bucket}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-foreground" title={entry.path}>
-                    {entry.branchName ??
-                      `${intl.formatMessage({ id: "git.head.detached" })}${
-                        entry.head ? ` · ${entry.head.slice(0, SHORT_SHA_LENGTH)}` : ""
-                      }`}
-                  </span>
-                  {entry.state === "missing" ? (
-                    <Badge variant="destructive" className="shrink-0">
-                      {intl.formatMessage({ id: "git.managedWorktree.dialog.missing" })}
-                    </Badge>
-                  ) : null}
-                  {entry.dirty === true ? (
-                    <Badge variant="secondary" className="shrink-0">
-                      {intl.formatMessage({ id: "git.managedWorktree.dialog.dirty" })}
-                    </Badge>
-                  ) : null}
-                  {entry.tasks.length > 0 ? (
-                    <button
-                      type="button"
-                      className="shrink-0 text-ui-sm text-foreground-subtle hover:text-foreground"
-                      onClick={() =>
-                        onSelectTask?.({
-                          workspacePath: entry.tasks[0]!.workspacePath,
-                          taskId: entry.tasks[0]!.taskId,
-                        })
-                      }
-                    >
-                      {intl.formatMessage(
-                        { id: "git.managedWorktree.dialog.taskCount" },
-                        { count: String(entry.tasks.length) },
-                      )}
-                    </button>
-                  ) : null}
-                  {entry.creating ? (
-                    <span className="flex shrink-0 items-center gap-1 text-ui-sm text-foreground-subtle">
-                      <LoaderCircle className="size-3.5 animate-spin" />
-                      {intl.formatMessage({ id: "git.managedWorktree.dialog.creating" })}
-                    </span>
-                  ) : (
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      className="shrink-0"
-                      aria-label={intl.formatMessage({ id: "git.managedWorktree.dialog.remove" })}
-                      title={intl.formatMessage({ id: "git.managedWorktree.dialog.remove" })}
-                      disabled={busy}
-                      onClick={() => setPendingRemove({ entry })}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-      <AlertDialog
-        open={pendingRemove !== null}
-        onOpenChange={(next) => {
-          if (!next) setPendingRemove(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {intl.formatMessage({ id: "git.managedWorktree.dialog.confirm.title" })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(
-                { id: "git.managedWorktree.dialog.confirm.directory" },
-                { name: pendingRemove ? pathLeaf(pendingRemove.entry.path) : "" },
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>
-              {intl.formatMessage({ id: "git.managedWorktree.dialog.cancel" })}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={busy}
-              onClick={(event) => {
-                // 确认后保持弹窗打开直到命令返回：失败要就地显示原因，不能先关再报错。
-                event.preventDefault();
-                if (pendingRemove) void remove(pendingRemove.entry);
-              }}
-            >
-              {intl.formatMessage({ id: "git.managedWorktree.dialog.remove" })}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      {loading ? (
-        <span className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
-          <TriangleAlert className="size-3.5 animate-pulse" />
-          {intl.formatMessage({ id: "git.managedWorktree.dialog.loading" })}
-        </span>
-      ) : null}
-      <div className="flex justify-end">
-        <Button size="sm" variant="ghost" onClick={onRequestClose}>
-          {intl.formatMessage({ id: "git.managedWorktree.dialog.close" })}
-        </Button>
-      </div>
-    </div>
   );
 }

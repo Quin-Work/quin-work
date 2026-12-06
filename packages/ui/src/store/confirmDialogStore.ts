@@ -6,7 +6,12 @@ export interface ConfirmDialogRequest {
   testId?: string;
   description?: string;
   /** 特定业务弹框的稳定视觉规范；默认确认框不受影响。 */
-  presentation?: "automation-confirmation" | "source-server-boundary" | "yolo-confirmation";
+  presentation?:
+    | "automation-confirmation"
+    | "source-server-boundary"
+    | "yolo-confirmation"
+    /** 窄窗口（更新状态窗口 512px）专用的紧凑版式，见 ConfirmDialogHost。 */
+    | "update-confirmation";
   /** 远程设备相关确认的业务意图，仅用于区分同名确认框。 */
   intent?: string;
   /** 必须勾选确认才能继续（如源设备边界介绍）。 */

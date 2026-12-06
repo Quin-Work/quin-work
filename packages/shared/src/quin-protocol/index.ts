@@ -73,7 +73,10 @@ export const quinTopicResourceReadResultSchema = z
   })
   .strict();
 export const quinTopicResourceCancelParamsSchema = z
-  .object({ requestId: z.string().min(1).max(256), taskId: z.string().min(1).max(256) })
+  .object({
+    requestId: z.string().min(1).max(256),
+    taskId: z.string().min(1).max(256),
+  })
   .strict();
 export const quinTopicResourceCancelResultSchema = z.object({ cancelled: z.boolean() }).strict();
 export type QuinTopicResourceReadParams = z.infer<typeof quinTopicResourceReadParamsSchema>;
@@ -87,7 +90,10 @@ import {
 import { browserClientModeSchema, browserCommandSchema } from "../browser-use/commands.js";
 import { browserCommandResultSchema } from "../browser-use/result.js";
 import { OFFICIAL_MCP_AUTH_PORT_FAILURE_REASONS } from "../official-mcp-auth.js";
-import { integratedTerminalShellSelectionSchema } from "../validationAppSettings.js";
+import {
+  integratedTerminalShellSelectionSchema,
+  replyLanguageSchema,
+} from "../validationAppSettings.js";
 import { appToolSearchModeSchema } from "../app-runtime-preferences.js";
 import {
   quinDeliveryKindSchema,
@@ -278,7 +284,10 @@ const quinCreateWorkflowCausalityGraphDisplaySchema = z
             lane: z.string().min(1).max(64),
             steps: z.array(z.string().min(1).max(64)).min(1).max(64),
             member: z
-              .object({ index: z.number().int().nonnegative(), of: z.number().int().positive() })
+              .object({
+                index: z.number().int().nonnegative(),
+                of: z.number().int().positive(),
+              })
               .strict()
               .optional(),
             many: z.literal(true).optional(),
@@ -289,7 +298,9 @@ const quinCreateWorkflowCausalityGraphDisplaySchema = z
     handoffs: z
       .array(
         quinWorkflowEdgeSchema
-          .extend({ types: z.array(z.string().min(1).max(128)).min(1).max(8).optional() })
+          .extend({
+            types: z.array(z.string().min(1).max(128)).min(1).max(8).optional(),
+          })
           .strict(),
       )
       .max(256),
@@ -319,7 +330,14 @@ const quinCreateWorkflowCausalityGraphDisplaySchema = z
     // 阶段流（docs/dynamic-workflow/presentation.md「Streams」）：两端互为 alongside 的 data 边，
     // 只有 {from, to}——不是 runs after，不进 phaseEdges、不带 back。与词汇表同进同退。
     phaseStreams: z
-      .array(z.object({ from: z.string().min(1).max(64), to: z.string().min(1).max(64) }).strict())
+      .array(
+        z
+          .object({
+            from: z.string().min(1).max(64),
+            to: z.string().min(1).max(64),
+          })
+          .strict(),
+      )
       .max(128)
       .optional(),
     // 还开着的留白，源码序（docs/dynamic-workflow/authoring.md「Holes」）；镜像 v4。
@@ -514,7 +532,10 @@ export const quinStorageStartupStateSchema = z
   .strict()
   .superRefine((state, context) => {
     if (state.phase === "failed" && !state.errorCode)
-      context.addIssue({ code: "custom", message: "failed requires errorCode" });
+      context.addIssue({
+        code: "custom",
+        message: "failed requires errorCode",
+      });
   });
 export type QuinStorageStartupState = z.infer<typeof quinStorageStartupStateSchema>;
 
@@ -760,7 +781,10 @@ export const quinMcpUiSamplingParamsSchema = z
   })
   .strict();
 export const quinMcpUiCancelSamplingParamsSchema = z
-  .object({ ...quinMcpUiPluginScopeShape, operationId: nonEmptyString.max(128) })
+  .object({
+    ...quinMcpUiPluginScopeShape,
+    operationId: nonEmptyString.max(128),
+  })
   .strict();
 export const quinMcpUiSamplingResultSchema = mcpAppsSamplingResultSchema;
 export type QuinMcpUiSamplingParams = z.infer<typeof quinMcpUiSamplingParamsSchema>;
@@ -785,7 +809,10 @@ export const quinMcpUiCancelCallResultSchema = z.object({ cancelled: z.boolean()
 export type QuinMcpUiCancelCallResult = z.infer<typeof quinMcpUiCancelCallResultSchema>;
 /** 页面发起的 resources/list、resources/templates/list、subscribe、unsubscribe 代理。 */
 export const quinMcpUiListResourcesParamsSchema = z
-  .object({ ...quinMcpUiPluginScopeShape, cursor: nonEmptyString.max(2048).optional() })
+  .object({
+    ...quinMcpUiPluginScopeShape,
+    cursor: nonEmptyString.max(2048).optional(),
+  })
   .strict();
 export type QuinMcpUiListResourcesParams = z.infer<typeof quinMcpUiListResourcesParamsSchema>;
 const quinMcpUiResourceDescriptorSchema = z
@@ -853,15 +880,13 @@ export const quinMcpUiRegisterAppToolsParamsSchema = z
     tools: z.array(mcpAppsAppToolDescriptorSchema).max(MCP_APPS_APP_TOOLS_MAX_PER_INSTANCE),
   })
   .strict();
-export type QuinMcpUiRegisterAppToolsParams = z.infer<
-  typeof quinMcpUiRegisterAppToolsParamsSchema
->;
+export type QuinMcpUiRegisterAppToolsParams = z.infer<typeof quinMcpUiRegisterAppToolsParamsSchema>;
 export const quinMcpUiRegisterAppToolsResultSchema = z
-  .object({ tools: z.array(z.object({ name: z.string(), modelName: z.string() }).strict()) })
+  .object({
+    tools: z.array(z.object({ name: z.string(), modelName: z.string() }).strict()),
+  })
   .strict();
-export type QuinMcpUiRegisterAppToolsResult = z.infer<
-  typeof quinMcpUiRegisterAppToolsResultSchema
->;
+export type QuinMcpUiRegisterAppToolsResult = z.infer<typeof quinMcpUiRegisterAppToolsResultSchema>;
 export const quinMcpUiUnregisterAppToolsParamsSchema = z
   .object(quinMcpUiAppToolInstanceShape)
   .strict();
@@ -880,9 +905,7 @@ export const quinMcpUiClaimAppToolCallParamsSchema = z
     callId: nonEmptyString.max(MCP_APPS_APP_TOOL_CALL_ID_MAX_CHARS),
   })
   .strict();
-export type QuinMcpUiClaimAppToolCallParams = z.infer<
-  typeof quinMcpUiClaimAppToolCallParamsSchema
->;
+export type QuinMcpUiClaimAppToolCallParams = z.infer<typeof quinMcpUiClaimAppToolCallParamsSchema>;
 export const quinMcpUiAppToolAcceptedResultSchema = z.object({ accepted: z.boolean() }).strict();
 export type QuinMcpUiAppToolAcceptedResult = z.infer<typeof quinMcpUiAppToolAcceptedResultSchema>;
 export const quinMcpUiResolveAppToolCallParamsSchema = z
@@ -891,7 +914,9 @@ export const quinMcpUiResolveAppToolCallParamsSchema = z
     callId: nonEmptyString.max(MCP_APPS_APP_TOOL_CALL_ID_MAX_CHARS),
     result: mcpAppsAppToolCallResultSchema.optional(),
     error: z
-      .object({ message: z.string().max(MCP_APPS_APP_TOOL_ERROR_MESSAGE_MAX_CHARS) })
+      .object({
+        message: z.string().max(MCP_APPS_APP_TOOL_ERROR_MESSAGE_MAX_CHARS),
+      })
       .strict()
       .optional(),
   })
@@ -1907,6 +1932,16 @@ export const quinSubagentsReadRuntimeConfigParamsSchema = z
   .object({ sessionId: nonEmptyString })
   .strict();
 
+// session/readReplyLanguage：CLI 收集输入附件时读取 Agent 回复语言设置（docs/i18n/agent-reply-language.md）。
+// Host 从内存同步应答；没有设置或不支持该设置的 Host（远端、Web）回答 null。值是 Host 级的，不带 workspace。
+export const QUIN_REPLY_LANGUAGE_REQUEST_TIMEOUT_MS = 2_000;
+export const quinSessionReadReplyLanguageParamsSchema = z
+  .object({ sessionId: nonEmptyString })
+  .strict();
+export const quinSessionReadReplyLanguageResultSchema = z
+  .object({ language: replyLanguageSchema.nullable() })
+  .strict();
+
 export const QUIN_SESSION_RUNTIME_PREFERENCES_REQUEST_TIMEOUT_MS = 15_000;
 
 export const quinSessionRequestRuntimePreferencesParamsSchema = z
@@ -1935,6 +1970,10 @@ export const quinSessionRuntimePreferencesResultSchema = z
     nativeSearchEnhancementsEnabled: z.boolean(),
     // 兼容旧 Host：缺席时视作 off，保持完整工具目录的既有行为。
     toolSearchMode: appToolSearchModeSchema.default("off"),
+    // token 预算提醒；旧 Host 缺席即关闭。CLI 只在创建或冷恢复 runtime 时读取。
+    totalTokensReminderEnabled: z.boolean().default(false),
+    // Agent 是否总在后台运行；旧 Host 缺席即按产品缺省开启。CLI 只在创建或冷恢复 runtime 时读取。
+    agentAlwaysBackgroundEnabled: z.boolean().default(true),
     subagentRuntimeConfigEnabled: z.boolean().optional(),
     memoryEnabled: z.boolean().default(false),
     askUserQuestionAutoResolutionEnabled: z.boolean().default(true),
@@ -2277,6 +2316,12 @@ export const quinWorkspaceHookTrustGrantReasonCodeSchema = z.enum([
   "workspace_hooks_policy_requires_pretrust",
   "workspace_hooks_trust_store_corrupt",
   "workspace_hooks_config_unreadable",
+  // 入口脚本不存在或无法读取，没有可审核的内容（D24）。
+  "workspace_hook_script_unavailable",
+  // 远端（手机远控 / 非本地窗口）只读：预信任等于授权本项目 Hook 脚本在本机执行，
+  // 只能由本机桌面用户做出；读信任状态不受限。
+  // 与 `quinPluginsSetHookTrustReasonCodeSchema` 的同名原因码同一口径。
+  "workspace_hook_trust_remote_read_only",
 ]);
 export type QuinWorkspaceHookTrustGrantReasonCode = z.infer<
   typeof quinWorkspaceHookTrustGrantReasonCodeSchema
@@ -2331,6 +2376,10 @@ export type QuinWorkspaceMcpTrustSetParams = z.infer<typeof quinWorkspaceMcpTrus
 export const quinWorkspaceMcpTrustSetReasonCodeSchema = z.enum([
   "workspace_mcp_declaration_changed",
   "workspace_mcp_trust_unavailable",
+  // 远端（手机远控 / 非本地窗口）只读：授权后项目 MCP server 会真正连接并运行，
+  // 等于允许本机执行第三方声明的进程，只能由本机桌面用户做出；读审核状态不受限。
+  // 与 `quinWorkspaceHookTrustGrantReasonCodeSchema` 的同名原因码同一口径。
+  "workspace_mcp_trust_remote_read_only",
 ]);
 export type QuinWorkspaceMcpTrustSetReasonCode = z.infer<
   typeof quinWorkspaceMcpTrustSetReasonCodeSchema
@@ -2934,6 +2983,20 @@ export const quinPluginUiContributionsSchema = z
   .object({ settingsSections: z.array(quinPluginUiSectionSchema) })
   .strict();
 
+/**
+ * 项目 `.quin` 的 `plugins.dirs` 声明的目录插件的信任状态（规格：文档「项目目录插件信任」）。
+ * pending 时插件强制停用；trusted 表示本机用户域记录命中当前声明摘要。
+ */
+export const quinPluginWorkspaceTrustSchema = z
+  .object({
+    state: z.enum(["pending", "trusted"]),
+    // 插件根相对工作区目录的路径（`/` 分隔），也是信任命令的定位键。
+    pluginRoot: nonEmptyString,
+    declarationDigest: z.string().regex(/^[a-f0-9]{64}$/u),
+  })
+  .strict();
+export type QuinPluginWorkspaceTrust = z.infer<typeof quinPluginWorkspaceTrustSchema>;
+
 export const quinPluginInfoSchema = z
   .object({
     id: nonEmptyString,
@@ -2977,6 +3040,8 @@ export const quinPluginInfoSchema = z
     optionSources: z.record(z.string(), quinPluginScopeSchema).optional(),
     // FR-11 声明式 UI 贡献（纯数据；老客户端忽略它即可）。
     ui: quinPluginUiContributionsSchema.optional(),
+    // 项目 `plugins.dirs` 目录插件的信任状态；用户安装的插件不带这个字段。
+    workspaceTrust: quinPluginWorkspaceTrustSchema.optional(),
   })
   .strict();
 export type QuinPluginInfo = z.infer<typeof quinPluginInfoSchema>;
@@ -3024,15 +3089,11 @@ export type QuinPluginUiSurface = z.infer<typeof quinPluginUiSurfaceSchema>;
 export const quinPluginsListUiSurfacesParamsSchema = z
   .object({ workspace: quinWorkspaceRefSchema })
   .strict();
-export type QuinPluginsListUiSurfacesParams = z.infer<
-  typeof quinPluginsListUiSurfacesParamsSchema
->;
+export type QuinPluginsListUiSurfacesParams = z.infer<typeof quinPluginsListUiSurfacesParamsSchema>;
 export const quinPluginsListUiSurfacesResultSchema = z
   .object({ surfaces: z.array(quinPluginUiSurfaceSchema) })
   .strict();
-export type QuinPluginsListUiSurfacesResult = z.infer<
-  typeof quinPluginsListUiSurfacesResultSchema
->;
+export type QuinPluginsListUiSurfacesResult = z.infer<typeof quinPluginsListUiSurfacesResultSchema>;
 
 // ── Plugin 对话引用 catalog（docs/plugin-reference-mention.md）──
 // Session-scoped 只读投影：带 sessionId → 该 Session 创建时冻结的身份 catalog；
@@ -3442,7 +3503,10 @@ export type QuinWorkflowsSaveResult = z.infer<typeof quinWorkflowsSaveResultSche
 // 因此会自动不再算数。
 /** 转写自对话的候选：模型用 `SaveWorkflow` 存过、并在入参里认领了这次 run。 */
 export const quinWorkflowsForRunCandidateSchema = z
-  .object({ name: nonEmptyString, scope: quinSavedWorkflowScopeSchema.optional() })
+  .object({
+    name: nonEmptyString,
+    scope: quinSavedWorkflowScopeSchema.optional(),
+  })
   .strict();
 export type QuinWorkflowsForRunCandidate = z.infer<typeof quinWorkflowsForRunCandidateSchema>;
 /** 候选上界：一次 run 在一段对话里被存过的次数远小于它。 */
@@ -3548,14 +3612,83 @@ export const quinPluginsSetHookTrustParamsSchema = z
     operationId: nonEmptyString.optional(),
   })
   .strict();
-export const quinPluginsSetHookTrustResultSchema = z
+/**
+ * 插件 hook 信任写入被拒绝时的公开原因码。
+ *
+ * 与 `quinPluginsWorkspaceTrustResultSchema.reasonCode` 同一口径：拒绝必须可判别，
+ * 不能靠抛底层异常让调用方去猜（异常文本还会把路径/用户名带过 Agent/Host 边界）。
+ */
+export const quinPluginsSetHookTrustReasonCodeSchema = z.enum([
+  // 远端（手机远控 / 非本地窗口）只读：hook 授权等于授权本机执行任意命令，
+  // 只能由本机桌面用户做出；读状态不受限。
+  "workspace_hook_trust_remote_read_only",
+]);
+export type QuinPluginsSetHookTrustReasonCode = z.infer<
+  typeof quinPluginsSetHookTrustReasonCodeSchema
+>;
+/**
+ * 授权成功的回包：`hooks` 是授权后将要执行的命令清单。
+ */
+const quinPluginsSetHookTrustGrantedResultSchema = z
   .object({
     plugin: quinPluginInfoSchema,
     trusted: z.boolean(),
     hooks: z.array(quinPluginHookDetailSchema),
   })
   .strict();
+/**
+ * 被拒绝的回包：只带原因码，不回显插件详情（拒绝时没有"授权后的清单"可给）。
+ */
+const quinPluginsSetHookTrustRejectedResultSchema = z
+  .object({
+    accepted: z.literal(false),
+    reasonCode: quinPluginsSetHookTrustReasonCodeSchema,
+  })
+  .strict();
+export const quinPluginsSetHookTrustResultSchema = z.union([
+  quinPluginsSetHookTrustGrantedResultSchema,
+  quinPluginsSetHookTrustRejectedResultSchema,
+]);
 export type QuinPluginsSetHookTrustResult = z.infer<typeof quinPluginsSetHookTrustResultSchema>;
+export type QuinPluginsSetHookTrustGrantedResult = z.infer<
+  typeof quinPluginsSetHookTrustGrantedResultSchema
+>;
+export type QuinPluginsSetHookTrustRejectedResult = z.infer<
+  typeof quinPluginsSetHookTrustRejectedResultSchema
+>;
+
+/**
+ * 信任 / 撤销一个项目目录插件（规格：文档「项目目录插件信任」）。
+ *
+ * 只写目标 Host 的用户域记录，不写仓库、不写用户 config.json，对之后新建的会话生效。
+ * `declarationDigest` 必须原样回传列表里展示的那份——Host 在文件锁内按磁盘当前内容重算，
+ * 不一致就拒绝（`workspace_plugin_declaration_changed`），避免「批准 A、执行 B」。
+ */
+export const quinPluginsWorkspaceTrustParamsSchema = z
+  .object({
+    workspace: quinWorkspaceRefSchema,
+    pluginRoot: nonEmptyString,
+    declarationDigest: z.string().regex(/^[a-f0-9]{64}$/u),
+    trusted: z.boolean(),
+  })
+  .strict();
+export const quinPluginsWorkspaceTrustResultSchema = z
+  .object({
+    accepted: z.boolean(),
+    reasonCode: z
+      .enum([
+        // 磁盘上的声明已变化（批准的内容与将要执行的内容不是同一份）。
+        "workspace_plugin_declaration_changed",
+        // 目标 Host 无法写用户域记录。
+        "workspace_plugin_trust_unavailable",
+        // 远端（手机远控 / 非本地窗口）只读：信任写入是对将执行代码的授权，
+        // 只能由本机桌面用户做出，远端一律拒绝（与 MCP 信任同一口径）。
+        "workspace_plugin_trust_remote_read_only",
+      ])
+      .optional(),
+  })
+  .strict();
+export type QuinPluginsWorkspaceTrustResult = z.infer<typeof quinPluginsWorkspaceTrustResultSchema>;
 
 // 商店信息（Store Listing）：目录条目携带的展示性元数据（显示名/icon/分类/作者/链接/hero/
 // 示例提示词），全部可选，UI 缺失时按降级矩阵处理（字母头像/隐藏区块/省略信息行）。
@@ -4060,13 +4193,7 @@ export type QuinAutomationPauseProtocolResult = z.infer<typeof quinAutomationPau
 // 与 automation 兄弟并列（独立域，禁止互相复用标记/表）。workspace 由 host 端从
 // 当前 session 注入，不进协议参数（对称 automation/create）。permissionMode 只开放产品
 // 四档词表（D29-4）；缺省解析在 host 端（D49-4：yolo / allowed_models 末位 / 最高推理档）。
-export const quinOffPeakPermissionModeSchema = z.enum([
-  "build",
-  "edit",
-  "plan",
-  "yolo",
-  "guarded",
-]);
+export const quinOffPeakPermissionModeSchema = z.enum(["build", "edit", "plan", "yolo", "guarded"]);
 export type QuinOffPeakProtocolPermissionMode = z.infer<typeof quinOffPeakPermissionModeSchema>;
 
 export const quinOffPeakCreateParamsSchema = z
@@ -4142,6 +4269,7 @@ export const quinProtocolMethods = {
   sessionLifecycleChanged: "session/lifecycle/changed",
   sessionRequestRuntimePreferences: "session/requestRuntimePreferences",
   subagentsReadRuntimeConfig: "subagents/readRuntimeConfig",
+  sessionReadReplyLanguage: "session/readReplyLanguage",
   sessionRead: "session/read",
   sessionMessages: "session/messages",
   sessionEvents: "session/events",
@@ -4239,6 +4367,7 @@ export const quinProtocolMethods = {
   pluginsResolveSuggestedReference: "plugins/resolveSuggestedReference",
   pluginsSetEnabled: "plugins/setEnabled",
   pluginsSetHookTrust: "plugins/setHookTrust",
+  pluginsWorkspaceTrust: "plugins/workspaceTrust",
   pluginsOverview: "plugins/overview",
   pluginsMarketplaceAdd: "plugins/marketplace/add",
   pluginsMarketplaceRemove: "plugins/marketplace/remove",
@@ -4398,14 +4527,23 @@ export const quinStoragePreparationFrameSchema = z.discriminatedUnion("method", 
     })
     .strict(),
   z
-    .object({ method: z.literal("startup/storagePrepared"), params: z.object({}).strict() })
+    .object({
+      method: z.literal("startup/storagePrepared"),
+      params: z.object({}).strict(),
+    })
     .strict(),
   z
-    .object({ method: z.literal("startup/storageState"), params: quinStorageStartupStateSchema })
+    .object({
+      method: z.literal("startup/storageState"),
+      params: quinStorageStartupStateSchema,
+    })
     .strict(),
 ]);
 export const quinStoragePathReadySchema = z
-  .object({ method: z.literal("startup/storagePathReady"), reuse: z.boolean().optional() })
+  .object({
+    method: z.literal("startup/storagePathReady"),
+    reuse: z.boolean().optional(),
+  })
   .strict();
 
 // 桌面本地 TTFT 的严格事实合同；检查点不能替代实际内容帧。

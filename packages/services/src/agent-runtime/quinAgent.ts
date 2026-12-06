@@ -72,6 +72,7 @@ import type {
   QuinPluginsValidateResult,
   QuinPluginsSetEnabledResult,
   QuinPluginsSetHookTrustResult,
+  QuinPluginsWorkspaceTrustResult,
   QuinPluginsCancelOperationResult,
   QuinPluginOperationProgressNotification,
   QuinProviderRuntimeHeadersRequestParams,
@@ -171,6 +172,7 @@ import type {
   QuinAgentRestoreBuiltinPluginParams,
   QuinAgentSetPluginEnabledParams,
   QuinAgentSetPluginHookTrustParams,
+  QuinAgentSetWorkspacePluginTrustParams,
   QuinAgentSetAutomationEnabledParams,
   QuinAgentUninstallPluginParams,
   QuinAgentUpdatePluginMarketplaceParams,
@@ -931,6 +933,13 @@ export interface IQuinAgentService {
   setPluginHookTrust(
     params: QuinAgentSetPluginHookTrustParams,
   ): Promise<QuinPluginsSetHookTrustResult>;
+  /**
+   * 信任 / 撤销项目 `plugins.dirs` 声明的目录插件。只写目标 Host 的用户域记录，
+   * 不写仓库，对之后新建的会话生效；摘要已变时 Agent 拒绝并回 `reasonCode`。
+   */
+  setWorkspacePluginTrust(
+    params: QuinAgentSetWorkspacePluginTrustParams,
+  ): Promise<QuinPluginsWorkspaceTrustResult>;
   // ---- 定时任务(automation)管理 ----
   listAutomations(params: QuinAgentWorkspaceTarget): Promise<QuinAutomation[]>;
   listAllAutomations(): Promise<QuinAutomation[]>;
@@ -1097,6 +1106,10 @@ export interface IQuinAgentService {
   previewSessionDeletion?(params: QuinAgentSessionTarget): Promise<
     import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreview
   >;
+  /** 批量预检：按 workspace 分组，每组整批一次 CLI 扫描；结果按 items 顺序逐项返回。 */
+  previewSessionDeletions?(
+    params: import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreviewBatchParams,
+  ): Promise<import("@quin/shared/quin-protocol-v4").V4SessionDeletionPreviewBatchResult>;
 
   /**
    * 执行永久删除：按 operationId 幂等；失败返回 incomplete 并保留 deleting 凭据供重试。

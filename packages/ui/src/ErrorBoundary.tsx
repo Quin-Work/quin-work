@@ -15,6 +15,12 @@ interface AppErrorBoundaryProps {
   isDesktop?: boolean;
   isMacDesktop?: boolean;
   isWindowsDesktop?: boolean;
+  /**
+   * 宿主注入的紧急重启能力（docs/desktop/crash-restart.md）。
+   * 根边界渲染在 Provider 之外，崩溃时不能依赖故障子树里的状态，只能由入口注入；
+   * 未注入（Web / 手机）时不显示重启按钮，只保留原有的重试 / 刷新。
+   */
+  onRestart?: () => Promise<unknown>;
 }
 
 interface AppErrorBoundaryState {
@@ -99,6 +105,7 @@ function ErrorFallback({
   componentStack,
   onReset,
   onReload,
+  onRestart,
   isDesktop,
   isMacDesktop,
   isWindowsDesktop,
@@ -107,6 +114,7 @@ function ErrorFallback({
   componentStack: string;
   onReset: () => void;
   onReload: () => void;
+  onRestart?: () => void;
   isDesktop?: boolean;
   isMacDesktop?: boolean;
   isWindowsDesktop?: boolean;
@@ -151,7 +159,25 @@ function ErrorFallback({
               <RefreshCw />
               {formatBoundaryMessage("appError.reload")}
             </Button>
+            {/* 刷新只能重载 renderer；界面已崩溃时只有宿主重启能恢复到可用状态。 */}
+            {onRestart ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onRestart}
+                data-testid="app-error-restart"
+              >
+                <RefreshCw />
+                {formatBoundaryMessage("appError.restart")}
+              </Button>
+            ) : null}
           </div>
+
+          {onRestart ? (
+            <p className="mt-2 text-ui-base text-foreground-subtle">
+              {formatBoundaryMessage("appError.restartHint")}
+            </p>
+          ) : null}
 
           <p className="mt-4 text-ui-base leading-5 text-on-surface-muted">
             {formatBoundaryMessage("appError.hint")}
@@ -332,6 +358,13 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     }
   };
 
+  /** 紧急重启失败只记日志：按钮已经在错误页上，再抛错只会让 fallback 二次崩溃。 */
+  private handleRestart = () => {
+    void this.props.onRestart?.().catch((error: unknown) => {
+      logger.error("[AppErrorBoundary] restart failed:", error);
+    });
+  };
+
   override render() {
     if (!this.state.error) {
       return this.props.children;
@@ -343,6 +376,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
         componentStack={this.state.componentStack}
         onReset={this.handleReset}
         onReload={this.handleReload}
+        onRestart={this.props.onRestart ? this.handleRestart : undefined}
         isDesktop={this.props.isDesktop}
         isMacDesktop={this.props.isMacDesktop}
         isWindowsDesktop={this.props.isWindowsDesktop}

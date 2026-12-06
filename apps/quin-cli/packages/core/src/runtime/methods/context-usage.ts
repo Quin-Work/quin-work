@@ -22,6 +22,7 @@ import {
   type ContextCompositionBreakdown,
 } from "../context-composition/index.js";
 import { compactContextUsageSnapshot } from "./context-usage-log-compact.js";
+import { currentSkillCatalog } from "./context.js";
 import type {
   ActiveTurnSteeringState,
   DrainedPendingInputDiagnostics,
@@ -360,7 +361,7 @@ export function buildToolUsageDetail(
 }
 
 export function buildSkillUsageDetails(this: AgentRuntimeInternal): ContextUsageSkillDetail[] {
-  return (this.skillLoadOutcome?.skills ?? []).map((skill) => {
+  return (currentSkillCatalog(this)?.skills ?? []).map((skill) => {
     const content = [
       skill.name,
       skill.description,

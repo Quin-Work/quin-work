@@ -309,7 +309,11 @@ export const hookCommandSchema = z
 
 export const hookMatcherSchema = z
   .object({
-    matcher: z.string().min(1).optional(),
+    // 旧配置用空串表示“无筛选”；拒绝空串会让整份用户配置失效。
+    matcher: z
+      .string()
+      .transform((matcher) => matcher || undefined)
+      .optional(),
     hooks: z.array(z.discriminatedUnion("type", [hookProcessSchema, hookCommandSchema])).min(1),
   })
   .strict();
@@ -374,6 +378,38 @@ export const QuinConfigFileSchema = z
   .passthrough();
 
 export type QuinConfigFile = z.infer<typeof QuinConfigFileSchema>;
+
+/**
+ * 项目配置 schema（上游 v4.0.0 口径）：项目文件来自身份不可信的工作区，只能在用户配置口径上
+ * **放宽 + 剥离**，不能比用户配置更严——仓库自己写坏的一条值不该让整份文件失效，把同文件的
+ * MCP、enabledPlugins 一起拖没。
+ *
+ * 与用户口径的差别只有两处：
+ * - `plugins.dirs` 只是待信任候选（ProjectConfigFile.pluginDirCandidates），不进可执行配置；
+ *   连元素类型都不合法的值按"没写"处理，不让它拖垮其它声明。
+ * - `plugins.options` 已全量私有化：插件选项可展开成解释器、命令或请求地址，仓库声明连校验
+ *   都不参与。键名作为「本工作区为哪个插件配了哪个键」的 scope 事实单独保留
+ *   （LoadedConfig.projectPluginOptionKeys），私有值只能来自用户存储。
+ *
+ * 其余字段沿用用户配置的校验口径：项目层不得声明运行参数的整体收窄尚未迁移，此处不额外裁剪，
+ * 避免静默改变既有生效规则。
+ */
+const projectConfigFileSchema = QuinConfigFileSchema.extend({
+  plugins: pluginsSchema
+    .extend({
+      dirs: z
+        .preprocess(
+          (value) =>
+            Array.isArray(value)
+              ? value.filter((item) => typeof item === "string" && item.trim().length > 0)
+              : undefined,
+          z.array(z.string().min(1)).optional(),
+        )
+        .optional(),
+    })
+    .omit({ options: true })
+    .optional(),
+});
 
 type SkillCommandOverrideMap = Record<string, { enable?: boolean }>;
 
@@ -451,12 +487,20 @@ function normalizeMcpServerConfigInput(value: unknown): unknown {
   return server;
 }
 
+/**
+ * 按配置来源作用域解析配置文件。`project` 走更宽松的项目 schema：仓库写坏的一条值只影响它自己，
+ * 不让整份项目配置失效（否则同文件的 MCP / 插件开关会一起丢失）。
+ */
 export function parseConfigFileToRuntimePatchWithDiagnostics(
   value: unknown,
+  scope: "user" | "project" = "user",
 ): ParseConfigFileResult {
   const diagnostics: ConfigDiagnostic[] = [];
   const normalized = normalizeConfigFileInput(value, diagnostics);
-  const parsed = QuinConfigFileSchema.parse(normalized);
+  const parsed =
+    scope === "project"
+      ? projectConfigFileSchema.parse(normalized)
+      : QuinConfigFileSchema.parse(normalized);
   return {
     config: parsedConfigFileToRuntimePatch(parsed),
     diagnostics,

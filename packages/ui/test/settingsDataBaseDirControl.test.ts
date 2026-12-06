@@ -236,6 +236,44 @@ async function renderGeneralSection(
   );
 }
 
+/**
+ * 上游 v4 把「工具搜索 / 搜索增强 / 交互行为 / 待办与思考」拆到独立的「行为与工具」分区，
+ * 这些行的断言改从 AgentBehaviorSectionContent 渲染。
+ */
+async function renderAgentBehaviorSection(
+  overrides: Partial<
+    Parameters<typeof import("../src/settingsPageHelpers.js").AgentBehaviorSectionContent>[0]
+  > = {},
+) {
+  const { AgentBehaviorSectionContent } = await import("../src/settingsPageHelpers.js");
+
+  return renderToStaticMarkup(
+    createElement(AgentBehaviorSectionContent, {
+      toolSearchMode: "off",
+      nativeSearchEnhancementsEnabled: true,
+      totalTokensReminderEnabled: false,
+      agentAlwaysBackgroundEnabled: true,
+      messageStreamShowReasoning: true,
+      messageStreamShowTodos: false,
+      quinInteractionBehavior: "queue",
+      askUserQuestionAutoResolutionEnabled: true,
+      modelIoFullRetentionEnabled: false,
+      modelIoPersistEnabled: false,
+      onToolSearchModeChange: vi.fn(async () => {}),
+      onNativeSearchEnhancementsEnabledChange: vi.fn(async () => {}),
+      onTotalTokensReminderEnabledChange: vi.fn(async () => {}),
+      onAgentAlwaysBackgroundEnabledChange: vi.fn(async () => {}),
+      onQuinInteractionBehaviorChange: vi.fn(async () => {}),
+      onAskUserQuestionAutoResolutionEnabledChange: vi.fn(async () => {}),
+      onModelIoFullRetentionEnabledChange: vi.fn(async () => {}),
+      onModelIoPersistEnabledChange: vi.fn(async () => {}),
+      onMessageStreamShowReasoningChange: vi.fn(async () => {}),
+      onMessageStreamShowTodosChange: vi.fn(async () => {}),
+      ...overrides,
+    }),
+  );
+}
+
 describe("GeneralSectionContent data directory control", () => {
   beforeEach(() => {
     capturedButtons.length = 0;
@@ -257,7 +295,11 @@ describe("GeneralSectionContent data directory control", () => {
   it("ModelIO 全量保留默认关闭，并通过标准设置开关提交", async () => {
     const onModelIoFullRetentionEnabledChange = vi.fn(async () => {});
 
-    await renderGeneralSection({ onModelIoFullRetentionEnabledChange });
+    await renderAgentBehaviorSection({
+      // 「完整保留」在总开关（模型 I/O 落盘）关着时置灰，这里打开总开关才能校验它自身的写回。
+      modelIoPersistEnabled: true,
+      onModelIoFullRetentionEnabledChange,
+    });
 
     const modelIoSwitch = capturedSwitches.find(
       (entry) => entry["aria-label"] === "完整保留模型 I/O",
@@ -308,7 +350,7 @@ describe("GeneralSectionContent data directory control", () => {
   it("增强搜索读取持久值并写回用户切换", async () => {
     const onNativeSearchEnhancementsEnabledChange = vi.fn(async () => {});
 
-    await renderGeneralSection({
+    await renderAgentBehaviorSection({
       nativeSearchEnhancementsEnabled: false,
       onNativeSearchEnhancementsEnabledChange,
     });
@@ -323,15 +365,16 @@ describe("GeneralSectionContent data directory control", () => {
     expect(onNativeSearchEnhancementsEnabledChange).toHaveBeenCalledWith(true);
   });
 
-  it("增强 Find 和 Grep 与 Windows Shell 选择位于常规页同一设置组", async () => {
-    const markup = await renderGeneralSection({
+  it("增强 Find 和 Grep 已随拆节移出「通用」，终端 Shell 仍留在通用页", async () => {
+    const generalMarkup = await renderGeneralSection({
       showIntegratedTerminalShell: true,
     });
-    const terminalSettingsGroup = markup
-      .match(/<section data-settings-group="true">[\s\S]*?<\/section>/g)
-      ?.find((group) => group.includes(EXPECTED_SHELL_DESCRIPTION_ZH));
+    expect(generalMarkup).toContain(EXPECTED_SHELL_DESCRIPTION_ZH);
+    expect(generalMarkup).not.toContain(EXPECTED_NATIVE_SEARCH_DESCRIPTION_ZH);
 
-    expect(terminalSettingsGroup).toContain(EXPECTED_NATIVE_SEARCH_DESCRIPTION_ZH);
+    const behaviorMarkup = await renderAgentBehaviorSection();
+    expect(behaviorMarkup).toContain(EXPECTED_NATIVE_SEARCH_DESCRIPTION_ZH);
+    expect(behaviorMarkup).not.toContain(EXPECTED_SHELL_DESCRIPTION_ZH);
   });
 
   it("增强搜索提供中英文 Session 生命周期说明", () => {
@@ -380,7 +423,7 @@ describe("GeneralSectionContent data directory control", () => {
     const onMessageStreamShowReasoningChange = vi.fn(async () => {});
     const onMessageStreamShowTodosChange = vi.fn(async () => {});
 
-    await renderGeneralSection({
+    await renderAgentBehaviorSection({
       onMessageStreamShowReasoningChange,
       onMessageStreamShowTodosChange,
     });
@@ -405,7 +448,7 @@ describe("GeneralSectionContent data directory control", () => {
   it("提问自动继续开关读取持久值、写回选择并提供中英文关闭语义", async () => {
     const onAskUserQuestionAutoResolutionEnabledChange = vi.fn(async () => {});
 
-    const markup = await renderGeneralSection({
+    const markup = await renderAgentBehaviorSection({
       askUserQuestionAutoResolutionEnabled: false,
       onAskUserQuestionAutoResolutionEnabledChange,
     });

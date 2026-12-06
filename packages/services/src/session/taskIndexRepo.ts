@@ -87,6 +87,14 @@ interface TaskIndexRow {
   root_path?: string | null;
   /** 受管 worktree 根目录；NULL 表示不是 worktree 任务。 */
   worktree_root?: string | null;
+  /** CLI 事实列：项目树 readTasks 以 cli_created_at 非空为准，缺失时任务不进侧栏。 */
+  cli_title: string | null;
+  cli_title_source: string | null;
+  cli_created_at: number | null;
+  cli_updated_at: number | null;
+  cli_last_outcome: string | null;
+  cli_deleted: number | null;
+  handoff_pending: number | null;
 }
 
 interface LegacyAcpTaskIndexRow extends TaskIndexRow {
@@ -1543,6 +1551,108 @@ export class TaskIndexRepo {
       database.exec("ROLLBACK");
       throw error;
     }
+  }
+
+  /**
+   * 仅 syncer 调用：CLI 事实是唯一来源，组织态写者不得合成这些值。
+   *
+   * 与 `writeRecord` 的分工是上游既有设计——writeRecord 只落组织侧记录，CLI 的标题/时间/
+   * 终态写进 `cli_*` 列。项目树的 `readTasks` 要求 `cli_created_at IS NOT NULL`，
+   * 少了这一步，新任务会入库但永远不会出现在侧栏（桌面与手机同源）。
+   */
+  async applyCliFacts(params: {
+    meta: QuinTaskMeta;
+    titleSource?: string;
+    lastOutcome?: "completed" | "interrupted" | "error";
+    deleted?: boolean;
+  }): Promise<QuinTaskMeta> {
+    await this.ensureReady();
+    return this.enqueueWrite(params.meta, () => {
+      const db = this.getDatabase();
+      // 旧库/全新库可能还没有 CLI 事实列：读端 `readTasks` 依赖它们，写端缺列时
+      // 退化为组织态写入，不能因为补列差异让同步整条失败。
+      if (!this.supportsCliFacts(db)) return params.meta;
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        const existing = this.getTaskRow(params.meta);
+        // 预留行尚无 CLI 事实。首条事实补齐 provider/展示基线，保留预留后发生的组织操作。
+        if (!existing || (existing.cli_created_at == null && existing.created_at === 0))
+          this.writeRecord({
+            meta: {
+              ...params.meta,
+              ...(existing?.title_overridden === 1 ? { title: existing.title } : {}),
+            },
+            pinned: existing?.pinned === 1,
+            archived: existing?.archived === 1,
+            deleted: existing?.deleted === 1,
+            titleOverridden: existing?.title_overridden === 1,
+          });
+        const source = params.titleSource ?? "default";
+        db.prepare(`UPDATE tasks SET
+          cli_title=CASE WHEN cli_title_source='custom' AND ?<>'custom' THEN cli_title ELSE ? END,
+          cli_title_source=CASE WHEN cli_title_source='custom' AND ?<>'custom' THEN cli_title_source ELSE ? END,
+          cli_created_at=?,cli_updated_at=max(coalesce(cli_updated_at,0),?),
+          cli_last_outcome=coalesce(?,cli_last_outcome),cli_deleted=max(coalesce(cli_deleted,0),?),
+          title=CASE WHEN (handoff_pending & 2)<>0 THEN title WHEN cli_title_source='custom' AND ?<>'custom' THEN cli_title ELSE ? END,
+          title_overridden=CASE WHEN (handoff_pending & 2)<>0 THEN title_overridden WHEN ?='custom' OR cli_title_source='custom' THEN 1 ELSE 0 END,
+          updated_at=?,created_at=?,task_status=coalesce(?,task_status),deleted=max(deleted,?),
+          handoff_pending=(handoff_pending & ~4) & CASE WHEN ?=1 THEN ~1 ELSE -1 END & CASE WHEN ?=title AND ?='custom' THEN ~2 ELSE -1 END
+          WHERE workspace_key=? AND task_id=?`).run(
+          source,
+          params.meta.title,
+          source,
+          source,
+          params.meta.createdAt,
+          params.meta.updatedAt,
+          params.lastOutcome ?? null,
+          params.deleted ? 1 : 0,
+          source,
+          params.meta.title,
+          source,
+          params.meta.updatedAt,
+          params.meta.createdAt,
+          params.lastOutcome ?? null,
+          params.deleted ? 1 : 0,
+          params.deleted ? 1 : 0,
+          params.meta.title,
+          source,
+          workspaceKey(params.meta),
+          params.meta.taskId,
+        );
+        db.prepare(
+          "UPDATE tasks SET forked_from_task_id=coalesce(forked_from_task_id,?) WHERE workspace_key=? AND task_id=?",
+        ).run(params.meta.forkedFromTaskId ?? null, workspaceKey(params.meta), params.meta.taskId);
+        projectStorage.admitTaskIdentity(db, params.meta, this.storageHostId);
+        const persisted = this.getTaskRow(params.meta)!;
+        this.admitGroupTask({
+          workspaceKey: workspaceKey(params.meta),
+          taskId: params.meta.taskId,
+        });
+        db.exec("COMMIT");
+        return rowToMeta(persisted);
+      } catch (error) {
+        if (db.isTransaction) db.exec("ROLLBACK");
+        throw error;
+      }
+    });
+  }
+
+  /** CLI 事实列是否齐备（旧库可能没有；项目树 readTasks 以 cli_created_at 为准）。 */
+  private supportsCliFacts(db: ReturnType<TaskIndexRepo["getDatabase"]>): boolean {
+    const columns = new Set(
+      (db.prepare("PRAGMA table_info(tasks)").all() as Array<{ name?: unknown }>).map((row) =>
+        String(row.name),
+      ),
+    );
+    return (
+      columns.has("cli_title") &&
+      columns.has("cli_title_source") &&
+      columns.has("cli_created_at") &&
+      columns.has("cli_updated_at") &&
+      columns.has("cli_last_outcome") &&
+      columns.has("cli_deleted") &&
+      columns.has("handoff_pending")
+    );
   }
 
   private writeRecord(record: TaskIndexWriteRecord): QuinTaskMeta {

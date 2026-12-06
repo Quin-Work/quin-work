@@ -23,7 +23,11 @@ interface CodeContentProps {
   topCommentShowRange?: boolean;
   topCommentNotice?: string;
   focusedRange?: CodeCommentRange | null;
+  /** 文件链接定位的行号段（已按文件行数截断）；与 focusedRange 互斥使用。 */
+  focusedLineRanges?: readonly CodeCommentRange[] | null;
   focusRequestId?: string;
+  /** 定位成功后回报请求 id，让持有 tab 状态的一方记下「已定位」。 */
+  onFocusRequestApplied?: (requestId: string) => void;
   enableLineSelection?: boolean;
   enableGutterUtility?: boolean;
   labels?: Partial<CodeCommentLabels>;
@@ -51,7 +55,9 @@ export function CodeContent({
   topCommentShowRange,
   topCommentNotice,
   focusedRange,
+  focusedLineRanges,
   focusRequestId,
+  onFocusRequestApplied,
   enableLineSelection = false,
   enableGutterUtility = false,
   labels,
@@ -91,7 +97,9 @@ export function CodeContent({
       topCommentShowRange={topCommentShowRange}
       topCommentNotice={topCommentNotice}
       focusedRange={focusedRange}
+      focusedLineRanges={focusedLineRanges}
       focusRequestId={focusRequestId}
+      onFocusRequestApplied={onFocusRequestApplied}
       enableLineSelection={enableLineSelection}
       enableGutterUtility={enableGutterUtility}
       labels={labels}

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { selectPosixSandboxBackend } from "@quin/adapters/sandbox";
 import { extractDisallowedToolsArgs, parseGlobalArgs } from "./arguments.js";
+import { resolveBrowserStateSelection, validateBrowserStateFlags } from "./browser-state-option.js";
 import { createNodeLoggerFactory } from "@quin/adapters";
 import { summarizeSandboxWorkspaces } from "@quin/adapters";
 import { loadManagedPolicy, mergeManagedPolicy, readPreferencesValuesForPolicy, readRegistryValuesForPolicy, } from "@quin/adapters/config";
@@ -42,7 +43,11 @@ const EMPTY_TARGET_ERROR = "--target requires non-empty text.";
 const DEFAULT_HEADLESS_PROMPT_MODE = "yolo";
 const FORCE_MCS_SCOPE_ERROR = "--force-mcs can only be used with --prompt, --target, or tui.";
 const TOOLSEARCH_SCOPE_ERROR = "--toolsearch-mode can only be used with --prompt, --target, or tui.";
-const TOOLSEARCH_INVALID_ERROR = "--toolsearch-mode must be one of auto, local, off. (native is not available in Quin.)";
+const TOOLSEARCH_INVALID_ERROR = "--toolsearch-mode must be one of auto, native, local, off.";
+const AGENT_ALWAYS_BACKGROUND_SCOPE_ERROR = "--agent-always-background can only be used with --prompt, --target, or tui.";
+const AGENT_ALWAYS_BACKGROUND_VALUE_ERROR = "--agent-always-background must be one of on, off.";
+const TOTAL_TOKENS_REMINDER_SCOPE_ERROR = "--total-tokens-reminder can only be used with --prompt, --target, or tui.";
+const TOTAL_TOKENS_REMINDER_VALUE_ERROR = "--total-tokens-reminder must be one of on, off.";
 const TARGET_REPLACE_REQUIRES_TARGET_ERROR = "--target-replace requires --target.";
 const TARGET_CONFLICTS_WITH_PROMPT_ERROR = '--target cannot be used with --prompt. Use either --target <objective> or --prompt "/goal <objective>".';
 const BROWSER_EXECUTABLE_REQUIRES_HEADLESS_ERROR = "--browser-executable requires --browser-use=headless.";
@@ -519,6 +524,17 @@ export const run = async (ctx, deps = {}) => {
         ctx.stderr.write(`${BROWSER_EXECUTABLE_REQUIRES_HEADLESS_ERROR}\n`);
         return 1;
     }
+    const browserStateExplicitPath = parsed.values["browser-state"];
+    const browserStateDisabled = parsed.values["no-browser-state"] === true;
+    const browserStateError = validateBrowserStateFlags({
+        browserUse,
+        explicitPath: browserStateExplicitPath,
+        disabled: browserStateDisabled,
+    });
+    if (browserStateError !== undefined) {
+        ctx.stderr.write(`${browserStateError}\n`);
+        return 1;
+    }
     const resumeRequest = {
         continueSession: parsed.values.continue === true,
         resumeSessionId: parsed.values.resume,
@@ -538,18 +554,55 @@ export const run = async (ctx, deps = {}) => {
         ctx.stderr.write(`${message}\n`);
         return 1;
     }
-    const options = globalOptions(parsed.values, locale, detectedLocale, browserUse, browserExecutable, outputFormat);
+    // 登录态文件在启动时就校验：用户显式指定的文件坏了必须立刻报错，不能等到第一次开浏览器。
+    const browserStateResult = await resolveBrowserStateSelection({
+        explicitPath: browserStateExplicitPath,
+        disabled: browserStateDisabled,
+        launchCwd: (deps.cwd ?? process.cwd)(),
+        env,
+    });
+    if (!browserStateResult.ok) {
+        ctx.stderr.write(`${browserStateResult.error}\n`);
+        return 1;
+    }
+    for (const notice of browserStateResult.notices)
+        ctx.stderr.write(`${notice}\n`);
+    const options = {
+        ...globalOptions(parsed.values, locale, detectedLocale, browserUse, browserExecutable, outputFormat),
+        ...(browserStateResult.selection ? { browserState: browserStateResult.selection } : {}),
+    };
     const forceMcs = parsed.values["force-mcs"] === true;
-    // Quin 只实现 local；auto 在 core 解析为 local，native 明确拒绝而不是静默降级。
+    // 与 core 的模式解析同一口径：native 需 Anthropic Messages 协议，由核心在能力声明不满足时报错。
     const rawToolSearchMode = parsed.values["toolsearch-mode"];
     let toolSearchMode;
     if (rawToolSearchMode !== undefined) {
-        if (rawToolSearchMode !== "auto" && rawToolSearchMode !== "local" && rawToolSearchMode !== "off") {
+        if (rawToolSearchMode !== "auto" &&
+            rawToolSearchMode !== "native" &&
+            rawToolSearchMode !== "local" &&
+            rawToolSearchMode !== "off") {
             ctx.stderr.write(`${TOOLSEARCH_INVALID_ERROR}\n`);
             return 1;
         }
         toolSearchMode = rawToolSearchMode;
     }
+    const agentAlwaysBackgroundOption = parsed.values["agent-always-background"];
+    if (agentAlwaysBackgroundOption !== undefined &&
+        agentAlwaysBackgroundOption !== "on" &&
+        agentAlwaysBackgroundOption !== "off") {
+        ctx.stderr.write(`${AGENT_ALWAYS_BACKGROUND_VALUE_ERROR}\n`);
+        return 1;
+    }
+    // 缺省开启：Agent 总在后台运行（07-subagent.md「ZCode 当前实现」）。
+    const agentAlwaysBackground = agentAlwaysBackgroundOption !== "off";
+    const totalTokensReminderOption = parsed.values["total-tokens-reminder"];
+    if (totalTokensReminderOption !== undefined &&
+        totalTokensReminderOption !== "on" &&
+        totalTokensReminderOption !== "off") {
+        ctx.stderr.write(`${TOTAL_TOKENS_REMINDER_VALUE_ERROR}\n`);
+        return 1;
+    }
+    // 缺省关闭：system 不带预算行，输入收集也不追加倒数提醒（meta-user-context.md）。
+    const totalTokensReminder = totalTokensReminderOption === "on";
     let targetRequest;
     try {
         targetRequest = normalizeTargetRequest(parsed.values);
@@ -606,13 +659,22 @@ export const run = async (ctx, deps = {}) => {
         return 1;
     }
     const workflowMode = workflowModeOption ?? DEFAULT_CLI_WORKFLOW_MODE;
-    if ((forceMcs || toolSearchMode !== undefined) &&
+    if ((forceMcs ||
+        toolSearchMode !== undefined ||
+        agentAlwaysBackgroundOption !== undefined ||
+        totalTokensReminderOption !== undefined) &&
         !isForceMcsSupportedInvocation({
             positionals: parsed.positionals,
             prompt: parsed.values.prompt,
             targetRequest,
         })) {
-        ctx.stderr.write(`${forceMcs ? FORCE_MCS_SCOPE_ERROR : TOOLSEARCH_SCOPE_ERROR}\n`);
+        ctx.stderr.write(`${forceMcs
+            ? FORCE_MCS_SCOPE_ERROR
+            : toolSearchMode !== undefined
+                ? TOOLSEARCH_SCOPE_ERROR
+                : agentAlwaysBackgroundOption !== undefined
+                    ? AGENT_ALWAYS_BACKGROUND_SCOPE_ERROR
+                    : TOTAL_TOKENS_REMINDER_SCOPE_ERROR}\n`);
         return 1;
     }
     let workingDirectory;
@@ -639,10 +701,10 @@ export const run = async (ctx, deps = {}) => {
         },
     };
     if (typeof parsed.values.prompt === "string") {
-        return await runPrompt(ctx, parsed.values.prompt, parsed.values.attach ?? [], options, commandDeps, version, mode ?? DEFAULT_HEADLESS_PROMPT_MODE, resumeRequest, toolDisallowlist, forceMcs, presentationSurface, workflowMode, toolSearchMode);
+        return await runPrompt(ctx, parsed.values.prompt, parsed.values.attach ?? [], options, commandDeps, version, mode ?? DEFAULT_HEADLESS_PROMPT_MODE, resumeRequest, toolDisallowlist, forceMcs, presentationSurface, workflowMode, toolSearchMode, agentAlwaysBackground, totalTokensReminder);
     }
     if (targetRequest) {
-        return await runPrompt(ctx, buildHeadlessTargetCommand(targetRequest), [], options, commandDeps, version, mode, resumeRequest, toolDisallowlist, forceMcs, presentationSurface, workflowMode, toolSearchMode);
+        return await runPrompt(ctx, buildHeadlessTargetCommand(targetRequest), [], options, commandDeps, version, mode, resumeRequest, toolDisallowlist, forceMcs, presentationSurface, workflowMode, toolSearchMode, agentAlwaysBackground, totalTokensReminder);
     }
     switch (commandName(parsed.positionals)) {
         case "help":
@@ -737,7 +799,7 @@ export const run = async (ctx, deps = {}) => {
                 json: parsed.values.json === true,
             });
         case "tui":
-            return await runTuiCommand(ctx, options, commandDeps, version, mode, resumeRequest, toolDisallowlist, forceMcs, workflowMode, toolSearchMode);
+            return await runTuiCommand(ctx, options, commandDeps, version, mode, resumeRequest, toolDisallowlist, forceMcs, workflowMode, toolSearchMode, agentAlwaysBackground, totalTokensReminder);
         default:
             ctx.stderr.write(`Unknown command: ${commandName(parsed.positionals)}\n\n`);
             writeHelp(ctx.stderr, options.locale, options.detectedLocale);

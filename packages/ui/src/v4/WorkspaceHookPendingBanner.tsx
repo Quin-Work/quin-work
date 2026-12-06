@@ -6,6 +6,7 @@ import {
 } from "@quin/shared";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
+import { getWorkspaceKey } from "@/lib/workspaceKey.js";
 import { logger } from "@/logger.js";
 import { useOptionalTabStore } from "@/store/TabStoreProvider.js";
 import {
@@ -55,6 +56,8 @@ export interface WorkspaceHookPendingBannerProps {
   sessionId: string;
   workspacePath: string;
   workspaceIdentity?: string;
+  /** 受管 worktree 任务的会话 cwd；普通任务为 undefined。 */
+  worktreeCwd?: string;
   admission: WorkspaceHookAdmissionInfo | null;
 }
 
@@ -70,6 +73,7 @@ export const WorkspaceHookPendingBanner = memo(function WorkspaceHookPendingBann
   sessionId,
   workspacePath,
   workspaceIdentity,
+  worktreeCwd,
   admission,
 }: WorkspaceHookPendingBannerProps) {
   const { intl } = useQuinIntl();
@@ -79,7 +83,17 @@ export const WorkspaceHookPendingBanner = memo(function WorkspaceHookPendingBann
 
   const handleReview = useCallback(() => {
     // 两行式打开设置页：设置 intent 再 open tab（仿 V4ComposerToolbar 的 handleOpenModelProviderSettings）
-    setPendingSettingsSectionIntent("hooks");
+    // ZP-20261110-06：worktree 任务的 Hook 从会话 cwd 发现，只传 section 时设置页按项目目录
+    // 发现，看不到 worktree 中待审核的声明。带上项目范围与 cwd，设置页按 cwd 发现（D23）。
+    setPendingSettingsSectionIntent(
+      "hooks",
+      worktreeCwd
+        ? {
+            pluginScopeKey: getWorkspaceKey(workspacePath, workspaceIdentity),
+            hookWorkspacePath: worktreeCwd,
+          }
+        : {},
+    );
     openSettingsTab?.();
 
     // 通过 command binding 发送 requestWorkspaceHookReview 命令。
@@ -116,6 +130,7 @@ export const WorkspaceHookPendingBanner = memo(function WorkspaceHookPendingBann
     sessionId,
     workspaceIdentity,
     workspacePath,
+    worktreeCwd,
   ]);
 
   const handleDismiss = useCallback(() => {

@@ -24,7 +24,6 @@ export interface SettingsSearchAvailability {
  *
  * 与上游（ZCode）索引的差异均为 Quin 分区结构不同所致，逐条标注：
  *   - 上游把自动归档放在独立的 archives 分区，Quin 的归档开关在「通用」；
- *   - 上游把工具搜索 / 原生搜索增强 / 交互行为等收在 agentBehavior 分区，Quin 全部在「通用」；
  *   - 上游 settings.zcodeInteractionBehavior 在 Quin 对应 settings.quinInteractionBehavior（品牌归一）；
  *   - 上游 settings.mobilePush 在 Quin 没有对应设置行，剔除；settings.pluginAutoRecommendation 已随
  *     插件安装卡片链路补齐（插件发现工具面的开关）。
@@ -60,24 +59,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     section: "general",
     description: "settings.integratedTerminalShellDescription",
     visibility: "windowsHost",
-  },
-  {
-    id: "settings.toolSearch",
-    section: "general",
-    description: "settings.toolSearchDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.nativeSearchEnhancements",
-    section: "general",
-    description: "settings.nativeSearchEnhancementsDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.pluginAutoRecommendation",
-    section: "general",
-    description: "settings.pluginAutoRecommendationDescription",
-    visibility: "all",
   },
   {
     id: "settings.httpProxy",
@@ -158,42 +139,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "desktop",
   },
   {
-    id: "settings.quinInteractionBehavior",
-    section: "general",
-    description: "settings.quinInteractionBehaviorDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.askUserQuestionAutoResolution",
-    section: "general",
-    description: "settings.askUserQuestionAutoResolutionDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.modelIoPersist",
-    section: "general",
-    description: "settings.modelIoPersistDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.modelIoFullRetention",
-    section: "general",
-    description: "settings.modelIoFullRetentionDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.messageStreamShowReasoning",
-    section: "general",
-    description: "settings.messageStreamShowReasoningDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.messageStreamShowTodos",
-    section: "general",
-    description: "settings.messageStreamShowTodosDescription",
-    visibility: "all",
-  },
-  {
     id: "settings.taskAutoArchive",
     section: "general",
     description: "settings.taskAutoArchiveDescription",
@@ -223,12 +168,86 @@ export const SETTINGS_SEARCH_ITEMS = [
     description: "chat.officeSuggestions.settingDescription",
     visibility: "all",
   },
+  // ---- Agent 行为与工具 ----
+  {
+    id: "settings.toolSearch",
+    section: "agentBehavior",
+    description: "settings.toolSearchDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.nativeSearchEnhancements",
+    section: "agentBehavior",
+    description: "settings.nativeSearchEnhancementsDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.totalTokensReminder",
+    section: "agentBehavior",
+    description: "settings.totalTokensReminderDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.agentAlwaysBackground",
+    section: "agentBehavior",
+    description: "settings.agentAlwaysBackgroundDescription",
+    visibility: "all",
+  },
+  {
+    // Web 远控也能搜到：该行在 Web 上显示本机提示。
+    id: "settings.replyLanguage",
+    section: "agentBehavior",
+    description: "settings.replyLanguageDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.quinInteractionBehavior",
+    section: "agentBehavior",
+    description: "settings.quinInteractionBehaviorDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.askUserQuestionAutoResolution",
+    section: "agentBehavior",
+    description: "settings.askUserQuestionAutoResolutionDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.pluginAutoRecommendation",
+    section: "agentBehavior",
+    description: "settings.pluginAutoRecommendationDescription",
+    visibility: "all",
+  },
   {
     // 动态工作流行只在灰度快照就绪、且 Host 声明了可选模式时出现，故按能力位可见。
     id: "settings.dynamicWorkflow",
-    section: "general",
+    section: "agentBehavior",
     description: "settings.dynamicWorkflowDescription",
     visibility: "workflow",
+  },
+  {
+    id: "settings.modelIoPersist",
+    section: "agentBehavior",
+    description: "settings.modelIoPersistDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.modelIoFullRetention",
+    section: "agentBehavior",
+    description: "settings.modelIoFullRetentionDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.messageStreamShowReasoning",
+    section: "agentBehavior",
+    description: "settings.messageStreamShowReasoningDescription",
+    visibility: "all",
+  },
+  {
+    id: "settings.messageStreamShowTodos",
+    section: "agentBehavior",
+    description: "settings.messageStreamShowTodosDescription",
+    visibility: "all",
   },
   // ---- 外观 ----
   {

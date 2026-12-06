@@ -404,7 +404,7 @@ describe("Edit tool contract", () => {
     });
   });
 
-  it("rejects notebooks in favor of NotebookEdit", async () => {
+  it("rejects notebooks and points to a shell command or script", async () => {
     const file = join(tmpDir, "notebook.ipynb");
     const fs = createMemoryFileSystem({ [file]: '{"cells":[]}' });
     const context = contextWith(fs, { readFileState: createReadFileState(file, '{"cells":[]}') });
@@ -414,7 +414,8 @@ describe("Edit tool contract", () => {
     ).resolves.toMatchObject({
       result: false,
       errorCode: 5,
-      message: "File is a Jupyter Notebook. Use the NotebookEdit to edit this file.",
+      message:
+        "File is a Jupyter Notebook. Edit does not change .ipynb files; change the notebook JSON with a shell command or script instead.",
     });
   });
 
@@ -723,7 +724,16 @@ describe("Edit tool contract", () => {
     ).resolves.toMatchObject({
       result: false,
       errorCode: 10,
-      message: "File is too large to edit (1GB). Maximum editable file size is 1GB.",
+      // 只比上限大一点时，格式化后同为 1GB，括号里写字节数。
+      message: "File is too large to edit (1073741825 bytes). Maximum editable file size is 1GB.",
+    });
+
+    fs.sizes.set(file, 1536 * 1024 * 1024);
+    await expect(
+      editHandler({ file_path: file, old_string: "old", new_string: "new" }, contextWith(fs)),
+    ).resolves.toMatchObject({
+      errorCode: 10,
+      message: "File is too large to edit (1.5GB). Maximum editable file size is 1GB.",
     });
   });
 

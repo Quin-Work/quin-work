@@ -102,6 +102,35 @@ export {
 export { GlobalDatabaseStartupLoading } from "./root/GlobalDatabaseStartupLoading.js";
 export { QuinAboutLogo, QuinWordmarkLogo } from "./components/ui/QuinAboutLogo.js";
 
+// 移动端外壳标准件：Web 远控页（packages/web）与手机 UI 共用同一批组件，
+// 之前只有 mobile-ui 内部 barrel 导出，包外只能深导入；这里补到包级入口。
+export { QuinAppLogo } from "./components/mobile-ui/QuinAppLogo.js";
+export {
+  DevicePlatformIcon,
+  getDevicePlatformLabel,
+} from "./components/mobile-ui/DevicePlatformIcon.js";
+export {
+  BottomSheet,
+  BottomSheetClose,
+  BottomSheetContent,
+  BottomSheetDescription,
+  BottomSheetHeader,
+  BottomSheetTitle,
+  BottomSheetTrigger,
+} from "./components/mobile-ui/bottom-sheet.js";
+export {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from "./components/ui/dialog.js";
+
 // 数据同步：设备 source-settings 附件服务登记（renderer 收 MessagePort 后写入）。
 export {
   ensureSourceSettingsServices,

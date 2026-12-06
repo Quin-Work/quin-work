@@ -121,7 +121,9 @@ describe("Plugin settings section", () => {
   it("routes marketplace plugin management to Settings Plugins", () => {
     const marketplaceSource = readSource("src/settings/PluginStorePage.tsx");
     expect(marketplaceSource).toContain("onManageInstalled");
-    expect(marketplaceSource).toContain("onOpenManage={onManageInstalled}");
+    // 上游 v4 起「插件管理」是顶栏按钮，不再挂在已安装图标条的分组头上。
+    expect(marketplaceSource).toContain('data-testid="plugin-store-manage-open"');
+    expect(marketplaceSource).toContain("onClick={onManageInstalled}");
     expect(marketplaceSource).not.toContain('"manage"');
     expect(marketplaceSource).not.toContain("PluginStoreManageView");
   });
@@ -173,7 +175,10 @@ describe("Plugin settings section", () => {
     );
     expect(marketplaceSource).not.toContain("PluginScopeMenu");
     expect(marketplaceSource).not.toContain("PluginConfigControls");
-    expect(marketplaceSource).not.toContain("setEnabled");
+    // 市场页现在自带卡片行内开关，但只写 User 层：页内每处 setEnabled 都必须带 scope "user"，
+    // 项目覆盖仍旧只在插件管理视图维护。
+    expect(marketplaceSource).toMatch(/setEnabled\([\s\S]{0,80}?"user"\)/);
+    expect(marketplaceSource).not.toMatch(/setEnabled\([\s\S]{0,80}?"workspace"\)/);
     expect(marketplaceSource).toContain('configScope: "user"');
     expect(marketplaceSource).toMatch(
       /installPlugin\([\s\S]*?item\.name,[\s\S]*?item\.marketplace,[\s\S]*?pluginManagementService,[\s\S]*?"user"/,

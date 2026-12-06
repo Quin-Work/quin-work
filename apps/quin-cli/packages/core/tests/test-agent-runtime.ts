@@ -55,7 +55,13 @@ export function createTestAgentRuntime(
         };
   return new AgentRuntime(
     sessionId,
-    { ...runtimeConfig, modelSelection },
+    {
+      ...runtimeConfig,
+      // 测试基线固定在开关关闭的旧形态：Agent 省略 run_in_background 时前台运行。
+      // 「总在后台」是生产缺省（07-subagent.md），由 dedicated 用例显式传 true 覆盖。
+      subagents: { alwaysBackground: false, ...runtimeConfig.subagents },
+      modelSelection,
+    },
     {
       ...deps,
       modelFactory,

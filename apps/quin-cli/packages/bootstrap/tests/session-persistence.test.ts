@@ -2383,6 +2383,7 @@ describe("session persistence", () => {
           },
         } as never,
         runtimeConfig: {
+          totalTokensReminder: { enabled: true },
           workingDirectory: tempRoot,
         },
         sessionId,
@@ -2409,6 +2410,7 @@ describe("session persistence", () => {
         } as never,
         resume: true,
         runtimeConfig: {
+          totalTokensReminder: { enabled: true },
           workingDirectory: join(tempRoot, "different-cwd"),
         },
         sessionId,
@@ -2427,12 +2429,9 @@ describe("session persistence", () => {
         "user",
         "assistant",
       ]);
-      // resume 后 prompt 布局：3 段 system（身份 / Harness / Environment 段） + 3 条会话首轮的
-      // system-reminder 注入（技能目录、当前日期上下文、子代理清单） + 两轮问答。
-      // 第二轮请求前，core 还会在轮首再注入一条 turn-local 的 token 预算倒数提醒
-      // （`total_tokens_reminder`：主会话里出自用户本人的输入必发，只进本轮请求、不落
-      // session，见 core/src/runtime/helpers/total-tokens-budget.ts 的判定规则），
-      // 因此两条用户输入之间多出一条 user。
+      // resume 后 prompt 布局：3 段 system（身份 / Harness / Environment 段） + 会话首轮的前缀注入。
+      // skill 名单自 3.5-b-2 起由运行时公告按增量追加（不再进 context 前缀），因此它在上一轮
+      // assistant 之后；token 预算倒数提醒（`total_tokens_reminder`）同样只进本轮请求、不落 session。
       expect(capturedMessages.map((message) => message.role)).toEqual([
         "system",
         "system",
@@ -2440,23 +2439,26 @@ describe("session persistence", () => {
         "user",
         "user",
         "user",
-        "user",
         "assistant",
+        "user",
         "user",
         "user",
       ]);
       expect(
         capturedMessages.filter((message) => message.content.includes("<system-reminder>")),
       ).not.toHaveLength(0);
-      expect(capturedMessages[0]?.content).toContain("You are Quin");
-      // 倒数提醒紧贴第二次输入之前；它只属于本轮请求，持久历史里没有它
-      // （上面的 storedMessages 仍只有两轮问答 + 首轮工具目录注入 5 条）。
-      expect(capturedMessages.slice(-4, -2).map((message) => message.content)).toEqual([
-        "first prompt",
-        "first answer",
-      ]);
-      expect(capturedMessages[capturedMessages.length - 2]?.content).toContain("<total_tokens>");
-      expect(capturedMessages[capturedMessages.length - 1]?.content).toBe("second prompt");
+      expect(capturedMessages[0]?.content).toContain("You are Quin Work");
+      // 倒数提醒属于本轮请求、持久历史里没有它；它之后还有同批公告（日期等），
+      // 因此只要求它出现在第二次输入之前、且上一轮问答在它之前。
+      const contents = capturedMessages.map((message) => message.content);
+      const firstAnswerIndex = contents.indexOf("first answer");
+      const secondPromptIndex = contents.indexOf("second prompt");
+      const reminderIndex = contents.findIndex(
+        (content, index) => index > firstAnswerIndex && content.includes("<total_tokens>"),
+      );
+      expect(firstAnswerIndex).toBeGreaterThan(-1);
+      expect(reminderIndex).toBeGreaterThan(firstAnswerIndex);
+      expect(reminderIndex).toBeLessThan(secondPromptIndex);
     } finally {
       store.close();
       await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -2488,6 +2490,7 @@ describe("session persistence", () => {
           },
         } as never,
         runtimeConfig: {
+          totalTokensReminder: { enabled: true },
           workingDirectory: tempRoot,
         },
         sessionId,
@@ -2514,6 +2517,7 @@ describe("session persistence", () => {
         } as never,
         resume: true,
         runtimeConfig: {
+          totalTokensReminder: { enabled: true },
           workingDirectory: join(tempRoot, "different-cwd"),
         },
         sessionId,
@@ -2536,9 +2540,9 @@ describe("session persistence", () => {
         SessionEventType.SessionTitleUpdated,
         SessionEventType.SessionResumed,
       ]);
-      // resume 后 prompt 布局：3 段 system + 4 条 system-reminder 注入 + 两轮问答。
-      // 第 4 条是第二次请求轮首的 turn-local token 预算倒数提醒（`total_tokens_reminder`，
-      // 只进本轮请求、不落 session），因此两条用户输入之间多出一条 user。
+      // resume 后 prompt 布局：3 段 system + 前缀注入 + 两轮问答。
+      // skill 名单自 3.5-b-2 起由运行时公告按增量追加（不再进 context 前缀），
+      // 因此它出现在上一轮 assistant 之后，而不是两条用户输入之间。
       expect(capturedMessages.map((message) => message.role)).toEqual([
         "system",
         "system",
@@ -2546,22 +2550,26 @@ describe("session persistence", () => {
         "user",
         "user",
         "user",
-        "user",
         "assistant",
         "user",
         "user",
+        "user",
       ]);
-      expect(capturedMessages[0]?.content).toContain("You are Quin");
+      expect(capturedMessages[0]?.content).toContain("You are Quin Work");
       expect(
         capturedMessages.filter((message) => message.content.includes("<system-reminder>")),
       ).not.toHaveLength(0);
       // 倒数提醒紧贴第二次输入之前；持久历史里没有它（上面的 resume 计数仍是 3 条）。
-      expect(capturedMessages.slice(-4, -2).map((message) => message.content)).toEqual([
-        "first prompt",
-        "first answer",
-      ]);
-      expect(capturedMessages[capturedMessages.length - 2]?.content).toContain("<total_tokens>");
-      expect(capturedMessages[capturedMessages.length - 1]?.content).toBe("second prompt");
+      // skill 名单自 3.5-b-2 起是增量公告，可能插在上一轮问答与提醒之间，因此不再断言「相邻」。
+      const contents = capturedMessages.map((message) => message.content);
+      const firstAnswerIndex = contents.indexOf("first answer");
+      const secondPromptIndex = contents.indexOf("second prompt");
+      const reminderIndex = contents.findIndex(
+        (content, index) => index > firstAnswerIndex && content.includes("<total_tokens>"),
+      );
+      expect(firstAnswerIndex).toBeGreaterThan(-1);
+      expect(reminderIndex).toBeGreaterThan(firstAnswerIndex);
+      expect(reminderIndex).toBeLessThan(secondPromptIndex);
     } finally {
       store.close();
       await rm(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -2604,6 +2612,7 @@ describe("session persistence", () => {
           },
         } as never,
         runtimeConfig: {
+          totalTokensReminder: { enabled: true },
           workingDirectory: tempRoot,
         },
         sessionId: createSessionId("direct-shell-snapshot"),
@@ -2662,6 +2671,7 @@ describe("session persistence", () => {
           },
         } as never,
         runtimeConfig: {
+          totalTokensReminder: { enabled: true },
           workingDirectory: tempRoot,
         },
         sessionId,
@@ -2692,6 +2702,7 @@ describe("session persistence", () => {
         } as never,
         resume: true,
         runtimeConfig: {
+          totalTokensReminder: { enabled: true },
           workingDirectory: tempRoot,
         },
         sessionId,

@@ -153,6 +153,14 @@ import { createWorkflowBlockedReminder } from "./methods/dynamic-workflow-blocke
 import type { WorkflowBlockedReminderClock } from "../runtime-task/workflow-blocked-reminder.js";
 import type { BackgroundSubagentStallClock } from "../subagent/background-stall.js";
 import { configureOffPeakRuntime, controlOffPeakRuntime } from "./off-peak/runtime.js";
+import { createMcpSession, type McpSession } from "../mcp/runtime/session.js";
+import { isBorrowedMcpPort } from "../subagent/borrowed-mcp-port.js";
+
+/**
+ * 会话启动等待授权式 MCP 授权的上限。adapter 侧真正的授权事务另有 300 秒寿命，
+ * 这里只限制"这次会话启动愿意等多久"，否则模型请求会被一次没人点的浏览器授权卡满 5 分钟。
+ */
+const MCP_SESSION_OAUTH_AUTHORIZATION_TIMEOUT_MS = 15_000;
 
 // oxlint-disable typescript-eslint/no-unsafe-declaration-merging
 export class AgentRuntime {
@@ -190,6 +198,7 @@ export class AgentRuntime {
   private modelFactory: AgentRuntimeDeps["modelFactory"];
   private modelIoDir?: string;
   private providerRuntimeHeadersPort?: AgentRuntimeDeps["providerRuntimeHeadersPort"];
+  private readReplyLanguage?: AgentRuntimeDeps["readReplyLanguage"];
   private browserControlPort?: AgentRuntimeDeps["browserControlPort"];
   /** 模型请求准入端口；随每次模型请求进调用上下文。 */
   private modelRequestAdmission?: AgentRuntimeDeps["modelRequestAdmission"];
@@ -217,17 +226,22 @@ export class AgentRuntime {
   private contextSourcePort?: ContextSourcePort;
   private skillPort?: SkillPort;
   private mcpPort?: McpPort;
+  /** 本会话的 MCP 配置 / 连接 / 工具目录所有者；借用端口（子代理）只读父连接。 */
+  private mcpSession?: McpSession;
   private mcpStartupPromise?: Promise<McpConnectionSnapshot>;
   private residencyBlockingWorkCount = 0;
   /** 所属工作关闭的 flight：并发 close 共享同一次收口，失败只清缓存让下次重试。 */
   private ownedWorkClose?: Promise<void>;
   /** 浏览器等运行时资源的关闭 flight：与自然释放共用，避免重复关闭同一份资源。 */
   private resourceClose?: Promise<void>;
-  private mcpInitialized = false;
-  private mcpToolsRegistered = false;
   private registeredMcpToolNames?: string[];
   private mcpToolsSignature?: string;
   private mcpToolListRevision?: number;
+  /** 工具名 → 所属 server：未注册工具的原因文本只对「本会话提供过」的工具说话。 */
+  private offeredMcpTools: Map<string, string> = new Map();
+  /** 未注册 MCP 工具的首次连接等待预算，以及已经用尽预算的连接标识。 */
+  private mcpPendingToolWaitByResponse: Map<string, number> = new Map();
+  private mcpPendingToolWaitExhausted: Map<string, string> = new Map();
   private subagentPort?: SubagentPort;
   private readonly getAgentDefinitions: GetAgentDefinitions;
   private readonly prepareAgentDefinitions: ReturnType<
@@ -340,6 +354,7 @@ export class AgentRuntime {
     this.modelFactory = deps.modelFactory;
     this.modelIoDir = deps.modelIoDir;
     this.providerRuntimeHeadersPort = deps.providerRuntimeHeadersPort;
+    this.readReplyLanguage = deps.readReplyLanguage;
     this.browserControlPort = deps.browserControlPort;
     this.modelRequestAdmission = deps.modelRequestAdmission;
     configureOffPeakRuntime(
@@ -349,7 +364,8 @@ export class AgentRuntime {
     // 旧会话的选择缺失不能阻断历史恢复；不在这里制造默认模型。
     this.sessionModelSelection =
       config.modelSelection && cloneModelSelection(config.modelSelection);
-    this.messageHistory = new MessageHistoryImpl();
+    // 带时钟：静默轮次提醒按条目进入历史的时间计时，条目时间不落到 provider。
+    this.messageHistory = new MessageHistoryImpl(() => this.now().getTime());
     this.readFileState = new Map();
     this.memoryRecallState = createMemoryRecallState();
     this.runtimeCommandQueue = createRuntimeCommandQueue();
@@ -389,6 +405,27 @@ export class AgentRuntime {
       runtime.initializeMessageHistoryFromContext(this.contextBuilder, this.rootTraceContext);
       this.contextInitialized = true;
     }
+    if (deps.mcpPort) {
+      this.mcpSession = createMcpSession({
+        port: deps.mcpPort,
+        // 所有权由端口本身决定：借用端口只读父连接，不订阅配置、不收敛也不关闭连接。
+        borrowed: isBorrowedMcpPort(deps.mcpPort),
+        configuration: config.mcp,
+        source: deps.mcpConfigurationSource,
+        // 远程工作区的工具目录缓存由宿主侧维护，本进程不复用。
+        catalog: this.isRemoteWorkspace() ? undefined : deps.mcpToolCatalogPort,
+        connectOptions: {
+          // authorization_code MCP 无人完成浏览器授权时，session 启动过去会等默认 5 分钟，
+          // 导致模型请求迟迟不发出；session 只等 15s，授权入口由设置页 mcp/list 展示。
+          oauthAuthorizationTimeoutMs: MCP_SESSION_OAUTH_AUTHORIZATION_TIMEOUT_MS,
+          trace: this.rootTraceContext,
+          workingDirectory: this.workingDirectory,
+          workspaceIdentity: config.workspaceIdentity?.toString(),
+        },
+        logger: this.logger,
+        trackStartup: (promise) => runtime.trackResidencyBlockingWork(promise),
+      });
+    }
     runtime.startMcpStartup(this.rootTraceContext);
   }
 
@@ -413,6 +450,8 @@ export class AgentRuntime {
     // ExecutionPort.close() 会把后台 Bash 收口为 cancelled；若允许
     // teardown terminal event 再唤醒模型，并与随后关闭的 session store 竞态。
     this.shuttingDown = true;
+    // 会话关闭即退订配置源：之后的配置变化不再触发本会话对账（借用端口本来就没有订阅）。
+    this.mcpSession?.close();
     // 同一条理由：会话在关，提醒钟不能再到点唤起一轮。
     this.workflowBlockedReminder.stop();
     // 关闭单个 session 后进程仍存活，
@@ -475,7 +514,7 @@ export interface AgentRuntime {
   closeOwnedWork(): Promise<void>;
   closeBrowserSession(): Promise<void>;
   updateConfig(
-    patch: Pick<AgentRuntimeConfig, "mode" | "planEnabled" | "language" | "outputStyle">,
+    patch: Pick<AgentRuntimeConfig, "mode" | "planEnabled" | "outputStyle">,
   ): void;
   initializeSessionShellEnvironmentIfNeeded(
     selection: ExecutionShellSelection | (() => ExecutionShellSelection),

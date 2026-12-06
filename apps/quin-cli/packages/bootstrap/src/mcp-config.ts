@@ -1,4 +1,5 @@
 import type {
+  McpConfigurationSnapshot,
   McpPort,
   McpServerConfig,
   McpServerStatus,
@@ -129,9 +130,7 @@ export function omitMcpServers(
 ): Record<string, McpServerConfig> {
   const kept = Object.fromEntries(
     Object.entries(servers).filter(
-      ([name, config]) =>
-        !omittedNames.has(name) &&
-        !isRetiredCuaMcpServer(name, config),
+      ([name, config]) => !omittedNames.has(name) && !isRetiredCuaMcpServer(name, config),
     ),
   );
 
@@ -141,6 +140,66 @@ export function omitMcpServers(
     resolveQuinCuaBrokerToken(),
     trustedOfficialCuaServerNames,
   );
+}
+
+export interface EffectiveMcpConfigurationInput {
+  /** 磁盘（用户 + 项目层合并后）的 MCP 总开关。 */
+  enabled: boolean;
+  /** 磁盘上的 server（用户与项目层已合并）。 */
+  servers: Record<string, McpServerConfig>;
+  /** 启用中的插件贡献的 server。 */
+  pluginServers: Record<string, McpServerConfig>;
+  /** 会话显式传入的 MCP 配置（Quin Protocol session/create 或 CLI）。 */
+  explicit?: { enabled?: boolean; servers?: Record<string, McpServerConfig> };
+  /** 宿主内建 server（node_repl 等）：最后合并并保留 identity。 */
+  builtInServers?: Record<string, McpServerConfig>;
+  /** 待用户确认的工作区声明：不参与自动连接（执行面还会由 guard 再拦一次）。 */
+  untrustedProjectMcpServers: ReadonlySet<string>;
+  /** Computer Use 打开时 node_repl 需要 broker 凭据注入。 */
+  computerUse: boolean;
+}
+
+/**
+ * 一次会话真正生效的 MCP 配置：来源合并、退役 CUA 清理、未信任声明剔除、broker 注入、
+ * 官方 CUA 来源判定全在这里。
+ *
+ * 只有这一份实现：启动路径（`resolveAppRuntimeConfig`）与配置热更新路径
+ * （`app/dynamic-mcp-config.ts` 的 `prepare`）都调用它，否则两条路径会在优先级、
+ * 内建 server identity 与信任口径上漂移。
+ */
+export function resolveEffectiveMcpConfiguration(input: EffectiveMcpConfigurationInput): {
+  /** 未剔除未信任声明的合并结果，供设置页 / mcp-list 展示「未连接但已声明」的行。 */
+  configuredServers: Record<string, McpServerConfig>;
+  /** 会话实际用来连接的快照。 */
+  mcp: McpConfigurationSnapshot;
+} {
+  // 协议 session/create 传入的 mcp.servers 只包含 UI MCP 设置里的用户配置，不包含插件注册的
+  // MCP。宿主内建 server 最后合并并保留其 identity，避免用户或第三方用同名配置劫持
+  // mcp__node_repl__*；普通 plugin MCP 仍允许显式用户配置覆盖。
+  const configuredServers: Record<string, McpServerConfig> = {
+    ...input.pluginServers,
+    ...(input.explicit?.servers ?? input.servers),
+    ...input.builtInServers,
+  };
+  const trustedOfficialCuaServerNames = resolveTrustedOfficialCuaServerNames(
+    configuredServers,
+    input.pluginServers,
+  );
+  const cuaBridgeServerNames = new Set(trustedOfficialCuaServerNames);
+  if (input.computerUse && configuredServers.node_repl) {
+    // node_repl 需要 broker 注入，但不是 CUA MCP server。注入资格与官方 CUA 图片
+    // authority 必须分开；把它塞进 trustedOfficialCuaServerNames 会让整个
+    // 通用 node_repl 结果被误送进 exact-raster gate，Browser 截图和 console 日志都会失败。
+    cuaBridgeServerNames.add("node_repl");
+  }
+  return {
+    configuredServers,
+    mcp: {
+      enabled: input.explicit?.enabled ?? input.enabled,
+      servers: omitMcpServers(configuredServers, input.untrustedProjectMcpServers, cuaBridgeServerNames),
+      trustedOfficialCuaServerNames: [...trustedOfficialCuaServerNames],
+    },
+  };
 }
 
 export function injectQuinCuaBrokerMcpServers(

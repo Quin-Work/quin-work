@@ -20,17 +20,21 @@
     "./config-schema": "./src/config-schema.ts",
     "./node": "./src/node.ts",
     "./credential-security": "./src/credential-security/module.ts",
+    "./preinstalled-tools": "./src/preinstalled-tools/contract.ts",
+    "./preinstalled-tools/node": "./src/preinstalled-tools/node.ts",
     "./quinEndpoint": "./src/quinEndpoint.ts",
     "./workspaceFileSearch": "./src/workspaceFileSearch.ts",
     "./workspaceFileEntriesCodec": "./src/workspaceFileEntriesCodec.ts",
     "./quin-protocol-v4": "./src/quin-protocol-v4/index.ts",
     "./mcp-apps": "./src/mcp-apps/index.ts",
     "./workspace-hook-discovery": "./src/workspace-hook-discovery.ts",
+    "./workspace-hook-digest-migration": "./src/workspace-hook-digest-migration.ts",
     "./workspace-hook-mutation": "./src/workspace-hook-mutation.ts",
     "./workspace-hook-review-monotonicity": "./src/workspace-hook-review-monotonicity.ts",
     "./workspace-hook-trust-store-file": "./src/workspace-hook-trust-store-file.ts",
     "./managed-worktree": "./src/managed-worktree/index.ts",
     "./gen-ui": "./src/gen-ui/index.ts",
+    "./web-remote-relay": "./src/web-remote-relay/index.ts",
     "./request-security": "./src/request-security-edition/index.ts",
     "./csp": "./src/csp.ts",
     "./evolution": {
@@ -59,6 +63,7 @@
     "test": "node ../../scripts/run-node-tests.mjs test"
   },
   "dependencies": {
+    "@napi-rs/keyring": "2.1.2",
     "@quin/model-option-map": "workspace:*",
     "@quin/session-control": "workspace:*",
     "zod": "4.6.5"

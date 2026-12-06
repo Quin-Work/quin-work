@@ -6,6 +6,7 @@ import type {
   ResolvedToolSearchMode,
 } from "@quin/contracts";
 import { isToolSearchName, toolSearchNameForMode } from "@quin/contracts";
+import { renderToolSearchAnnouncement } from "./description.js";
 import {
   createLocalToolDefinitionRenderer,
   localToolsAlreadyLoadedReminder,
@@ -66,28 +67,40 @@ export function projectToolReferences(
       pending.clear();
     }
     if (mode === "off" && entry.metadata?.toolSearchAnnouncement) continue;
-    // 只在请求副本里改名配对，不污染原始历史或正在发送的请求。
-    if (mode !== "off" && entry.kind !== "attachment") {
-      const message = entry.message;
-      const renameResult = isToolSearchName(message.toolName) && message.toolName !== searchName;
-      const renameCalls = message.toolCalls?.some(
-        (call) => isToolSearchName(call.name) && call.name !== searchName,
-      );
-      if (renameResult || renameCalls)
-        entry = {
-          ...entry,
-          message: {
-            ...message,
-            ...(renameResult ? { toolName: searchName } : {}),
-            ...(renameCalls
-              ? {
-                  toolCalls: message.toolCalls!.map((call) =>
-                    isToolSearchName(call.name) ? { ...call, name: searchName } : call,
-                  ),
-                }
-              : {}),
-          },
-        };
+    // 同一会话可在 native/local 间切换：公告正文按 metadata 事实与当前模式重渲染，
+    // 隐藏名称随公告持久化，回放不必重新查询 registry 就能渲染出同一段文案。
+    if (mode !== "off") {
+      if (entry.kind === "attachment") {
+        if (entry.metadata?.toolSearchAnnouncement) {
+          const content = renderToolSearchAnnouncement(
+            entry.metadata.toolSearchAnnouncement,
+            mode,
+            entry.metadata.toolSearchHiddenNames,
+          );
+          if (content !== entry.content) entry = { ...entry, content };
+        }
+      } else {
+        const message = entry.message;
+        const renameResult = isToolSearchName(message.toolName) && message.toolName !== searchName;
+        const renameCalls = message.toolCalls?.some(
+          (call) => isToolSearchName(call.name) && call.name !== searchName,
+        );
+        if (renameResult || renameCalls)
+          entry = {
+            ...entry,
+            message: {
+              ...message,
+              ...(renameResult ? { toolName: searchName } : {}),
+              ...(renameCalls
+                ? {
+                    toolCalls: message.toolCalls!.map((call) =>
+                      isToolSearchName(call.name) ? { ...call, name: searchName } : call,
+                    ),
+                  }
+                : {}),
+            },
+          };
+      }
     }
     if (
       entry.kind === "attachment" ||
@@ -168,4 +181,17 @@ export function projectToolReferences(
 
 function localDefinitionsBlock(definitions: readonly string[]): ModelMessageContentBlock {
   return { type: "text", text: `<functions>\n${definitions.join("\n")}\n</functions>` };
+}
+
+/** 公告隐藏名称是宽松字段：冷恢复只保留公告 removedNames 里的字符串，其余忽略。 */
+export function parseToolSearchHiddenNames(
+  value: unknown,
+  announcement: { removedNames: readonly string[] },
+): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const removed = new Set(announcement.removedNames);
+  const names = value.filter(
+    (name): name is string => typeof name === "string" && removed.has(name),
+  );
+  return names.length ? names : undefined;
 }

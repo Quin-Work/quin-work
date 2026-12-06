@@ -42,6 +42,8 @@ Options:
   --browser-use <mode> Enable Browser Use backend (supported: headless)
   --surface <surface>  Presentation surface for headless prompts/app-server: terminal or desktop
   --browser-executable <path> Chrome/Chromium executable for headless Browser Use
+  --agent-always-background <on|off> Always run subagents in the background for --prompt, --target, or TUI (default: on; this launch only)
+  --total-tokens-reminder <on|off> Token budget reminder for --prompt, --target, or TUI (default: off; this launch only)
   --attach <path>  Attach a local file to --prompt; repeat for multiple files
   --cwd <path>     Run this command from the given directory
   --disallowed-tools, --disallowedTools <tools...>

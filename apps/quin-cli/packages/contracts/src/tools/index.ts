@@ -67,6 +67,7 @@ export * from "./sandbox-backend.js";
 // Shared types (only once to avoid duplicates)
 export type { DiffHunk, GitDiff } from "./write.js";
 export * from "./tool-search.js";
+export * from "./wait-for-mcp-servers.js";
 export * from "./deferred-tool-call.js";
 // 官方插件发现（docs/plugins/agent-plugin-discovery.md）：SearchPlugins / SuggestPluginInstall 的
 // 工具名与线格式。检索实现在 bootstrap/plugin-discovery/search.ts，安装确认在 bootstrap 的协议端口。

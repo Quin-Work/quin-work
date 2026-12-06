@@ -143,6 +143,7 @@ import { protocolMcpServersToRuntimeMcpConfig } from "./protocol-mcp-config.js";
 import { projectIdFromDirectory } from "../app/paths.js";
 import {
   collectSubagentChildSessionIds,
+  collectSubagentParentMessageIds,
   paginateEndedSubagents,
   projectSessionSubagents,
 } from "./subagent-session-query.js";
@@ -192,6 +193,8 @@ interface SessionStartupPreferences {
   modelContextBudgetStrategy: QuinModelContextBudgetStrategy;
   nativeSearchEnhancementsEnabled: boolean;
   toolSearchMode: AppToolSearchMode;
+  totalTokensReminderEnabled: boolean;
+  agentAlwaysBackgroundEnabled: boolean;
   resolveInitialBashShellSelection: () => Promise<ExecutionShellSelection | undefined>;
 }
 
@@ -1876,12 +1879,14 @@ export async function listSessionSubagents(
   context: QuinProtocolAgentServerContext,
   rawParams: unknown,
   persistedMessages?: MessageWithParts[],
+  includeAllEnded = false,
 ) {
   const params = parseParams(quinSessionSubagentsParamsSchema, rawParams ?? {});
   const store = context.deps.sessionStore;
   const liveParent = context.sessions.get(params.sessionId);
   if (!store) {
     return {
+      parentMessageIdsByChildId: undefined as Record<string, string[]> | undefined,
       revision: liveParent?.stateRevision ?? 0,
       childSessionIds: [],
       running: [],
@@ -1954,13 +1959,22 @@ export async function listSessionSubagents(
     limit: params.endedLimit,
   });
   return {
+    ...(includeAllEnded
+      ? {
+          parentMessageIdsByChildId: collectSubagentParentMessageIds(
+            parentSession,
+            messages,
+            parentEvents,
+          ),
+        }
+      : {}),
     revision: projection.revision,
     childSessionIds: persistedChildren.map((entry) => entry.childSessionId),
     running: projection.running,
     ended: {
       total: projection.ended.length,
-      items: ended.items,
-      ...(ended.nextCursor ? { nextCursor: ended.nextCursor } : {}),
+      items: includeAllEnded ? projection.ended : ended.items,
+      ...(!includeAllEnded && ended.nextCursor ? { nextCursor: ended.nextCursor } : {}),
     },
   };
 }
@@ -3639,6 +3653,10 @@ async function requestSessionRuntimePreferences(
         modelContextBudgetStrategy: DEFAULT_QUIN_MODEL_CONTEXT_BUDGET_STRATEGY,
         nativeSearchEnhancementsEnabled: true,
         toolSearchMode: "off",
+        // token 预算提醒服从产品默认关闭。
+        totalTokensReminderEnabled: false,
+        // 旧 Host 不知道这个开关，按产品缺省开启。
+        agentAlwaysBackgroundEnabled: true,
       };
     }
     throw error;
@@ -3660,6 +3678,8 @@ async function resolveSessionStartupPreferences(
       modelContextBudgetStrategy: DEFAULT_QUIN_MODEL_CONTEXT_BUDGET_STRATEGY,
       nativeSearchEnhancementsEnabled: source.parent.nativeSearchEnhancementsEnabled,
       toolSearchMode: source.parent.toolSearchMode,
+      totalTokensReminderEnabled: source.parent.totalTokensReminderEnabled,
+      agentAlwaysBackgroundEnabled: source.parent.agentAlwaysBackgroundEnabled,
       resolveInitialBashShellSelection: async () => inheritedShellSelection,
     };
   }
@@ -3682,6 +3702,8 @@ async function resolveSessionStartupPreferences(
     modelContextBudgetStrategy: DEFAULT_QUIN_MODEL_CONTEXT_BUDGET_STRATEGY,
     nativeSearchEnhancementsEnabled: runtimePreferences.nativeSearchEnhancementsEnabled,
     toolSearchMode: runtimePreferences.toolSearchMode,
+    totalTokensReminderEnabled: runtimePreferences.totalTokensReminderEnabled,
+    agentAlwaysBackgroundEnabled: runtimePreferences.agentAlwaysBackgroundEnabled,
     resolveInitialBashShellSelection: async () => {
       const executionPreferences = await requestSessionRuntimePreferences(
         context,
@@ -3798,6 +3820,9 @@ async function createRecord(
       nativeSearchEnhancementsEnabled: startupPreferences.nativeSearchEnhancementsEnabled,
       // off 时 runtime 的默认极性（不注册 ToolSearch/DeferredToolCall）保持不变。
       toolSearch: { mode: startupPreferences.toolSearchMode },
+      totalTokensReminder: { enabled: startupPreferences.totalTokensReminderEnabled },
+      // Agent 是否总在后台运行（07-subagent.md「ZCode 当前实现」）；bootstrap 合并 subagents 时保留其余字段。
+      subagents: { alwaysBackground: startupPreferences.agentAlwaysBackgroundEnabled },
       modelContextBudgetStrategy: startupPreferences.modelContextBudgetStrategy,
       // Memory Settings 是现有 CLI features.memory/use 之外的总开关。只在关闭时
       // 写入 override，避免开启值反向覆盖用户已有的 CLI 禁用配置。
@@ -3913,6 +3938,8 @@ async function createRecord(
     modelContextBudgetStrategy: startupPreferences.modelContextBudgetStrategy,
     nativeSearchEnhancementsEnabled: startupPreferences.nativeSearchEnhancementsEnabled,
     toolSearchMode: startupPreferences.toolSearchMode,
+    totalTokensReminderEnabled: startupPreferences.totalTokensReminderEnabled,
+    agentAlwaysBackgroundEnabled: startupPreferences.agentAlwaysBackgroundEnabled,
     ...(parentSessionId ? { parentSessionId } : {}),
     persistence: "persistence" in params ? (params.persistence ?? "immediate") : "immediate",
     protocolEventSequences: new Map(),

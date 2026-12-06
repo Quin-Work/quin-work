@@ -31,7 +31,7 @@ import type { Model } from "../deps.js";
 import type { ProviderContextUsageSnapshot } from "../types.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import { autoCompactDecisionLogContext } from "./compact-log-context.js";
-import { resolveNormalRequestMaxOutputTokens } from "./model-token-limits.js";
+import { resolveAutoCompactPolicyConfig } from "./model-token-limits.js";
 import type {
   AutoCompactLoopContext,
   AutoCompactOutcome,
@@ -191,12 +191,7 @@ export async function autoCompactIfNeeded(
   throwIfTurnAborted(abortSignal);
 
   const config: AutoCompactPolicyConfig = {
-    contextWindow: context.model.properties.contextWindow,
-    ...this.config.compact,
-    maxOutputTokens: resolveNormalRequestMaxOutputTokens({
-      modelMaxOutputTokens: context.model.optionSpecs.maxOutputTokens.max,
-    }),
-    modelContextBudgetStrategy: this.config.modelContextBudgetStrategy,
+    ...resolveAutoCompactPolicyConfig(this, context.model),
     // Kimi 防抖基线：压缩后上下文未增长则不再触发。
     lastCompactedTokenCount: this.lastAutoCompactedTokenCount,
   };

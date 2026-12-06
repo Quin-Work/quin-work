@@ -305,155 +305,72 @@ describe("MCP connection pool isolation", () => {
 // Bugfix 回归：设置页刷新走进程级 `protocol-settings` lease，配置不变时命中同一个 pool entry。
 // 过去 acquire 直接返回首次连接那个 resolve 过的 promise，停掉的 HTTP MCP 永远显示已连接。
 describe("MCP connection pool revalidation", () => {
-  const config: McpServerConfig = { type: "http", url: "https://mcp.example/sse" };
+  const config: McpServerConfig = { type: "http", url: "https://mcp.example/mcp" };
 
-  it("keeps a live connection when the ping succeeds", async () => {
-    const adapter = createControllableAdapter("official_tools");
+  it("delegates explicit revalidation to the connection owner without probing in the pool", async () => {
+    const adapter = createFakeAdapter("docs");
+    adapter.pingServer = vi.fn(async () => false);
     const createAdapter = vi.fn(() => adapter);
     const pool = createMcpConnectionPool({ createAdapter, idleGraceMs: 0 });
-    const settings = pool.acquireLease({ leaseId: "protocol-settings" });
-
-    await settings.connectConfiguredServers({ official_tools: config }, { revalidate: true });
-    await settings.connectConfiguredServers({ official_tools: config }, { revalidate: true });
-
+    const lease = pool.acquireLease();
+    await lease.connectConfiguredServers({ docs: config });
+    await lease.connectConfiguredServers({ docs: config }, { revalidate: true });
     expect(createAdapter).toHaveBeenCalledOnce();
-    expect(adapter.connectServer).toHaveBeenCalledOnce();
-    expect(adapter.pingServer).toHaveBeenCalledOnce();
-    await pool.close();
-  });
-
-  it("reconnects the same pooled entry when the ping reports a dead transport", async () => {
-    const adapter = createControllableAdapter("official_tools");
-    const createAdapter = vi.fn(() => adapter);
-    const pool = createMcpConnectionPool({ createAdapter, idleGraceMs: 0 });
-    const settings = pool.acquireLease({ leaseId: "protocol-settings" });
-
-    await settings.connectConfiguredServers({ official_tools: config }, { revalidate: true });
-    adapter.alive = false;
-    const snapshot = await settings.connectConfiguredServers(
-      { official_tools: config },
-      { revalidate: true },
+    // pool 只附加本租约的取消信号，校验语义原样交给 adapter。
+    expect(adapter.connectServer).toHaveBeenLastCalledWith(
+      "docs",
+      config,
+      expect.objectContaining({ revalidate: true, signal: expect.any(AbortSignal) }),
     );
-
-    // 原地重连：adapter/entry 身份不变，共享同一连接的其他 lease 不会掉成 "not leased"。
-    expect(createAdapter).toHaveBeenCalledOnce();
-    expect(adapter.connectServer).toHaveBeenCalledTimes(2);
-    expect(snapshot.statuses.official_tools?.status).toBe("connected");
-    await pool.close();
-  });
-
-  it("reconnects a pooled entry that already knows it is disconnected", async () => {
-    const adapter = createControllableAdapter("node_repl");
-    const pool = createMcpConnectionPool({ createAdapter: () => adapter, idleGraceMs: 0 });
-    const settings = pool.acquireLease({ leaseId: "protocol-settings" });
-
-    await settings.connectConfiguredServers({ node_repl: config }, { revalidate: true });
-    // stdio 的 onclose 已经把 record 标成 disconnected；刷新必须重试，而不是回放这条旧失败。
-    adapter.setStatus("disconnected");
-    await settings.connectConfiguredServers({ node_repl: config }, { revalidate: true });
-
-    expect(adapter.connectServer).toHaveBeenCalledTimes(2);
     expect(adapter.pingServer).not.toHaveBeenCalled();
     await pool.close();
   });
 
-  it("does not disturb an in-flight OAuth handshake", async () => {
-    const adapter = createControllableAdapter("oauth_server");
-    const pool = createMcpConnectionPool({ createAdapter: () => adapter, idleGraceMs: 0 });
-    const settings = pool.acquireLease({ leaseId: "protocol-settings" });
-
-    await settings.connectConfiguredServers({ oauth_server: config }, { revalidate: true });
-    adapter.setStatus("connecting");
-    await settings.connectConfiguredServers({ oauth_server: config }, { revalidate: true });
-
-    expect(adapter.connectServer).toHaveBeenCalledOnce();
-    expect(adapter.pingServer).not.toHaveBeenCalled();
+  it("does not restore an old lease after a delayed revalidation and configuration replacement", async () => {
+    const probe = Promise.withResolvers<void>();
+    const probing = Promise.withResolvers<void>();
+    const oldAdapter = createFakeAdapter("docs");
+    const status = (await oldAdapter.status()).docs!;
+    vi.mocked(oldAdapter.connectServer)
+      .mockResolvedValueOnce(status)
+      .mockImplementationOnce(async () => {
+        probing.resolve();
+        await probe.promise;
+        return status;
+      });
+    const nextAdapter = createFakeAdapter("docs");
+    const pool = createMcpConnectionPool({
+      createAdapter: ({ config }) =>
+        config.type === "http" && config.url.endsWith("new") ? nextAdapter : oldAdapter,
+      idleGraceMs: 0,
+    });
+    const lease = pool.acquireLease();
+    await lease.connectConfiguredServers({ docs: config });
+    const pending = lease.connectConfiguredServers({ docs: config }, { revalidate: true });
+    await probing.promise;
+    await lease.connectConfiguredServers({ docs: { ...config, url: "https://mcp.example/new" } });
+    probe.resolve();
+    await pending;
+    await lease.callTool({ serverName: "docs", toolName: "ping", arguments: {} });
+    expect(nextAdapter.callTool).toHaveBeenCalledOnce();
+    expect(oldAdapter.connectServer).toHaveBeenCalledTimes(2);
     await pool.close();
   });
 
-  it("treats a port without ping support as alive", async () => {
-    const adapter = createFakeAdapter("legacy_port");
+  it("reuses the connection without revalidation for ordinary session startup", async () => {
+    const adapter = createFakeAdapter("docs");
     const pool = createMcpConnectionPool({ createAdapter: () => adapter, idleGraceMs: 0 });
-    const settings = pool.acquireLease({ leaseId: "protocol-settings" });
-
-    await settings.connectConfiguredServers({ legacy_port: config }, { revalidate: true });
-    await settings.connectConfiguredServers({ legacy_port: config }, { revalidate: true });
-
-    expect(adapter.connectServer).toHaveBeenCalledOnce();
-    await pool.close();
-  });
-
-  it("skips revalidation when the caller does not ask for it", async () => {
-    const adapter = createControllableAdapter("official_tools");
-    const pool = createMcpConnectionPool({ createAdapter: () => adapter, idleGraceMs: 0 });
-    const session = pool.acquireLease({ leaseId: "session-a", sessionId: "session-a" });
-
-    await session.connectConfiguredServers({ official_tools: config });
-    adapter.alive = false;
-    await session.connectConfiguredServers({ official_tools: config });
-
-    // session 启动复用刚建立的连接，不该为每次收敛付一次 ping。
-    expect(adapter.pingServer).not.toHaveBeenCalled();
-    expect(adapter.connectServer).toHaveBeenCalledOnce();
-    await pool.close();
-  });
-
-  it("shares one revalidation between concurrent refreshes", async () => {
-    const adapter = createControllableAdapter("official_tools");
-    const pool = createMcpConnectionPool({ createAdapter: () => adapter, idleGraceMs: 0 });
-    const settings = pool.acquireLease({ leaseId: "protocol-settings" });
-
-    await settings.connectConfiguredServers({ official_tools: config }, { revalidate: true });
-    adapter.alive = false;
-    await Promise.all([
-      settings.connectConfiguredServers({ official_tools: config }, { revalidate: true }),
-      settings.connectConfiguredServers({ official_tools: config }, { revalidate: true }),
-    ]);
-
+    const lease = pool.acquireLease();
+    await lease.connectConfiguredServers({ docs: config });
+    await lease.connectConfiguredServers({ docs: config });
     expect(adapter.connectServer).toHaveBeenCalledTimes(2);
+    // 相同配置的普通请求由 adapter 复用当前记录，pool 只附加本租约的取消信号。
+    expect(adapter.connectServer).toHaveBeenLastCalledWith("docs", config, {
+      signal: expect.any(AbortSignal),
+    });
     await pool.close();
   });
 });
-
-interface ControllableAdapter extends McpPort {
-  alive: boolean;
-  setStatus: (status: McpServerStatus["status"]) => void;
-  connectServer: McpPort["connectServer"] & { mock: { calls: unknown[] } };
-  pingServer: NonNullable<McpPort["pingServer"]> & { mock: { calls: unknown[] } };
-}
-
-function createControllableAdapter(serverName: string): ControllableAdapter {
-  let status: McpServerStatus = {
-    status: "connected",
-    toolCount: 1,
-    transport: "http",
-    updatedAt: new Date(0).toISOString(),
-  };
-  const adapter = {
-    alive: true,
-    setStatus: (next: McpServerStatus["status"]) => {
-      status = { ...status, status: next };
-    },
-    callTool: vi.fn(async () => ({ content: [{ text: "ok", type: "text" }] })),
-    close: vi.fn(async () => undefined),
-    connectConfiguredServers: vi.fn(
-      async (): Promise<McpConnectionSnapshot> => ({
-        statuses: { [serverName]: status },
-        tools: [],
-      }),
-    ),
-    connectServer: vi.fn(async () => {
-      adapter.alive = true;
-      status = { ...status, status: "connected" };
-      return status;
-    }),
-    disconnectServer: vi.fn(async () => ({ ...status, status: "disconnected" as const })),
-    listTools: vi.fn(async () => []),
-    pingServer: vi.fn(async () => adapter.alive),
-    status: vi.fn(async () => ({ [serverName]: status })),
-  } as unknown as ControllableAdapter;
-  return adapter;
-}
 
 function createFakeAdapter(serverName: string): McpPort {
   const status: McpServerStatus = {
@@ -478,6 +395,7 @@ function createFakeAdapter(serverName: string): McpPort {
     })),
     listTools: vi.fn(async () => []),
     status: vi.fn(async () => ({ [serverName]: status })),
+    getToolSnapshot: () => ({ [serverName]: { status, tools: [], toolsVersion: "1" } }),
   };
 }
 
@@ -503,5 +421,86 @@ function createFakeAdapterWithStatus(
     disconnectServer: vi.fn(async () => ({ ...status, status: "disconnected" })),
     listTools: vi.fn(async () => []),
     status: vi.fn(async () => ({ [serverName]: status })),
+    getToolSnapshot: () => ({ [serverName]: { status, tools: [], toolsVersion: "1" } }),
+  };
+}
+
+it("cancels one session waiter without cancelling the pooled connection or another waiter", async () => {
+  const connected = Promise.withResolvers<McpServerStatus>();
+  let signal: AbortSignal | undefined;
+  const adapter = {
+    connectServer: vi.fn((_name, _config, options) => {
+      signal = options?.signal;
+      return connected.promise;
+    }),
+    close: vi.fn(async () => {}),
+  } as unknown as McpPort;
+  const pool = createMcpConnectionPool({ createAdapter: () => adapter, idleGraceMs: 0 });
+  const a = pool.acquireLease({ sessionId: "a" }),
+    b = pool.acquireLease({ sessionId: "b" });
+  const abort = new AbortController();
+  const config: McpServerConfig = { type: "stdio", command: "fixture", isolation: "workspace" };
+  const openingA = a.connectServer("fixture", config, { signal: abort.signal });
+  const checked = expect(openingA).rejects.toThrow();
+  const openingB = b.connectServer("fixture", config);
+  abort.abort(new Error("session closed"));
+  expect(signal?.aborted).not.toBe(true);
+  await checked;
+  await a.close();
+  connected.resolve({ status: "connected", transport: "stdio", toolCount: 0, updatedAt: "now" });
+  expect((await openingB).status).toBe("connected");
+  expect(adapter.close).not.toHaveBeenCalled();
+  await expect(a.connectServer("fixture", config)).rejects.toThrow();
+  await b.close();
+  await pool.close();
+});
+
+it("lease close interrupts an in-flight connection wait and forbids late reacquisition", async () => {
+  const connecting = Promise.withResolvers<McpServerStatus>();
+  const adapter = {
+    connectServer: () => connecting.promise,
+    close: async () => {},
+  } as unknown as McpPort;
+  const pool = createMcpConnectionPool({ createAdapter: () => adapter, idleGraceMs: 0 });
+  const lease = pool.acquireLease();
+  const pending = lease.connectServer("fixture", { type: "stdio", command: "fixture" });
+  const checked = expect(pending).rejects.toThrow();
+  await lease.close();
+  await checked;
+  connecting.resolve({ status: "connected", transport: "stdio", toolCount: 0, updatedAt: "now" });
+  await expect(
+    lease.connectServer("fixture", { type: "stdio", command: "fixture" }),
+  ).rejects.toThrow();
+  await pool.close();
+});
+
+function createSnapshotAdapter(serverName: string, gate?: Promise<void>): McpPort {
+  let status: McpServerStatus | undefined;
+  const connected = (): McpServerStatus => ({
+    status: "connected",
+    toolCount: 1,
+    transport: "stdio",
+    updatedAt: new Date(0).toISOString(),
+  });
+  const adapter = createFakeAdapter(serverName);
+  return {
+    ...adapter,
+    connectServer: vi.fn(async () => {
+      status = { ...connected(), status: "connecting", toolCount: 0 };
+      await gate;
+      status = connected();
+      return status;
+    }),
+    getToolSnapshot: () =>
+      status
+        ? {
+            [serverName]: {
+              status,
+              ...(status.status === "connected"
+                ? { tools: [{ name: "echo", serverName } as never], toolsVersion: "1" }
+                : {}),
+            },
+          }
+        : {},
   };
 }

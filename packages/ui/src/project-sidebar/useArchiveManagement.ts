@@ -11,11 +11,13 @@ import type { ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
 import { archiveTaskKey } from "@/project-sidebar/archive-view.js";
 import {
   permanentlyDeleteProjectTask,
-  previewProjectTaskDeletion,
+  previewProjectTaskDeletions,
   unarchiveProjectTask,
 } from "@/project-sidebar/task-mutation.js";
 import { useConfirmChoice } from "@/hooks/useConfirmDialog.js";
 import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+import { resolveRemoteWorkspaceSessionIdForTarget } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
+import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { clearBrowserRecentVisitsForTask } from "@/store/browserRecentVisitsStore.js";
 import { useQuinSessionStore } from "@/store/quinSessionStore.js";
@@ -32,6 +34,9 @@ export interface ArchiveOperationResult {
 }
 
 const BLOCKED_REASONS = ["running", "in-use", "not-found", "not-archived", "changed"] as const;
+
+/** 每次批量预检的会话数；CLI 一批只做一次引用扫描，进度按批前进。 */
+const PREVIEW_BATCH_SIZE = 20;
 
 export function useArchiveManagement(tree: ProjectTree) {
   const services = useOptionalBaseWorkspaceServices();
@@ -70,6 +75,15 @@ export function useArchiveManagement(tree: ProjectTree) {
     ): Promise<ArchiveOperationResult | null> => {
       const service = services?.quinTaskService;
       if (!service) throw new Error("session-data.unavailable");
+      // 唯一 owner 的 controller 存在时，取消归档、预检和删除都走它；远程/手机通路的
+      // 任务地址还要带上该任务所属的远程会话 id，否则会被路由到本机 host 直连。
+      const controller = services?.windowControllerService;
+      const ports = { service, controller };
+      const resolveRemoteSessionId = (task: ProjectTask) =>
+        resolveRemoteWorkspaceSessionIdForTarget({
+          ...task,
+          state: useRemoteWorkspaceSessionStore.getState(),
+        });
       if (activeOperation.current) return null;
       const candidates = freeze(tasks);
       if (!candidates.length) return null;
@@ -104,7 +118,7 @@ export function useArchiveManagement(tree: ProjectTree) {
           for (const task of candidates) {
             if (lifetime.signal.aborted) break;
             try {
-              await unarchiveProjectTask({ service }, task);
+              await unarchiveProjectTask(ports, task, resolveRemoteSessionId(task));
               counts.succeeded += 1;
             } catch (error) {
               counts.failed += 1;
@@ -116,11 +130,15 @@ export function useArchiveManagement(tree: ProjectTree) {
         }
 
         // 永久删除：先弹确认框，预检在弹窗挂载后才跑，边跑边刷新明细。
-        const previews = new Map<string, V4SessionDeletionPreview>();
+        const previews = new Map<
+          string,
+          { preview: V4SessionDeletionPreview; remoteSessionId: string | null }
+        >();
         const willDelete: string[] = [];
         const cannotDelete: string[] = [];
-        const describe = () =>
+        const describe = (completed = 0) =>
           [
+            msg("checkingProgress", { completed, total: candidates.length }),
             section("willDelete", willDelete),
             section("cannotDelete", cannotDelete),
           ].join("\n\n");
@@ -134,37 +152,65 @@ export function useArchiveManagement(tree: ProjectTree) {
             confirmVariant: "destructive",
             scrollableDescription: true,
             prepare: async ({ signal, update }) => {
-              for (const task of candidates) {
-                if (signal.aborted) return;
-                try {
-                  const preview = await previewProjectTaskDeletion({ service }, task);
-                  if (signal.aborted) return;
-                  if (preview.blockedReason) {
-                    cannotDelete.push(`${label(task)} — ${reason(preview.blockedReason)}`);
-                  } else {
-                    previews.set(archiveTaskKey(task), preview);
-                    willDelete.push(
-                      msg("deleteItem", {
-                        title: label(task),
-                        children: Math.max(0, preview.sessionIds.length - 1),
-                        files: preview.deletedFiles,
-                      }),
-                    );
-                  }
-                } catch (error) {
-                  cannotDelete.push(`${label(task)} — ${msg("reason.unavailable")}`);
-                  logger.warn("[archive] 删除预检失败", { error });
+              const accept = (
+                task: ProjectTask,
+                remoteSessionId: string | null,
+                preview: V4SessionDeletionPreview,
+              ) => {
+                if (preview.blockedReason) {
+                  cannotDelete.push(`${label(task)} — ${reason(preview.blockedReason)}`);
+                  return;
                 }
-                update({
-                  description: describe(),
-                  confirmLabel: msg("deleteCount", { count: previews.size }),
-                  confirmDisabled: previews.size === 0,
-                });
+                previews.set(archiveTaskKey(task), { preview, remoteSessionId });
+                willDelete.push(
+                  msg("deleteItem", {
+                    title: label(task),
+                    children: Math.max(0, preview.sessionIds.length - 1),
+                    files: preview.deletedFiles,
+                  }),
+                );
+              };
+              const fail = (task: ProjectTask, error: unknown) => {
+                cannotDelete.push(`${label(task)} — ${msg("reason.unavailable")}`);
+                logger.warn("[archive] 删除预检失败", { error });
+              };
+              let completed = 0;
+              // 修复原因：逐项串行预检时 CLI 每项各扫一遍全库，长列表会长时间停在「正在检查 0/N」，
+              // 同步扫描还会拖慢其他会话。改为每批一次批量预检，进度按批推进；
+              // 取消后不发下一批、在途结果丢弃，单项失败仍计入无法删除。
+              for (let start = 0; start < candidates.length; start += PREVIEW_BATCH_SIZE) {
+                if (signal.aborted) return;
+                const batch = candidates.slice(start, start + PREVIEW_BATCH_SIZE);
+                const targets = batch.map((task) => ({
+                  task,
+                  remoteSessionId: resolveRemoteSessionId(task),
+                }));
+                try {
+                  const { results } = await previewProjectTaskDeletions(ports, targets);
+                  if (signal.aborted) return;
+                  targets.forEach(({ task, remoteSessionId }, index) => {
+                    const outcome = results[index];
+                    if (outcome && "preview" in outcome)
+                      accept(task, remoteSessionId, outcome.preview);
+                    else fail(task, outcome?.error.code ?? "missing-result");
+                  });
+                } catch (error) {
+                  if (signal.aborted) return;
+                  for (const task of batch) fail(task, error);
+                } finally {
+                  completed += batch.length;
+                  if (!signal.aborted)
+                    update({
+                      description: describe(completed),
+                      confirmLabel: msg("deleteCount", { count: previews.size }),
+                      confirmDisabled: previews.size === 0,
+                    });
+                }
               }
               if (previews.size === 0)
                 update({
                   title: msg("cannotDelete"),
-                  description: describe(),
+                  description: describe(completed),
                   confirmLabel: msg("none"),
                   confirmDisabled: true,
                 });
@@ -176,17 +222,18 @@ export function useArchiveManagement(tree: ProjectTree) {
 
         const operationId = `archive-delete-${Date.now()}`;
         for (const task of candidates) {
-          const preview = previews.get(archiveTaskKey(task));
-          if (!preview || lifetime.signal.aborted) {
+          const approved = previews.get(archiveTaskKey(task));
+          if (!approved || lifetime.signal.aborted) {
             counts.skipped += 1;
             continue;
           }
           try {
             const outcome = await permanentlyDeleteProjectTask(
-              { service },
+              ports,
               task,
-              preview.revision,
+              approved.preview.revision,
               operationId,
+              approved.remoteSessionId,
             );
             if (outcome.status === "deleted") {
               counts.succeeded += 1;

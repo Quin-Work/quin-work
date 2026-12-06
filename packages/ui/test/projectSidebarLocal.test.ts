@@ -74,10 +74,13 @@ describe("project-sidebar 开关", () => {
     expect(isProjectSidebarEnabled({})).toBe(true);
   });
 
-  it("只有显式关闭设置项才返回 false（测试环境没有环境变量覆盖）", () => {
+  it("设置项不再能关闭侧栏，只有环境变量能退回旧视图", () => {
     expect(readProjectSidebarEnvFlag()).toBeNull();
-    expect(isProjectSidebarEnabled({ projectSidebarEnabled: false })).toBe(false);
+    // 上游没有这个开关：左栏的任务列表就是 ProjectSidebar。
+    // 历史设置里残留的 false 曾把用户钉在旧视图（分组/项目 tabs），因此设置项不再参与判定。
+    expect(isProjectSidebarEnabled({ projectSidebarEnabled: false })).toBe(true);
     expect(isProjectSidebarEnabled({ projectSidebarEnabled: true })).toBe(true);
+    expect(isProjectSidebarEnabled(null)).toBe(true);
   });
 
   it("AppSettings 缺省值为 true，且能被 schema 解析出来", () => {

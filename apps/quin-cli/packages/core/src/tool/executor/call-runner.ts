@@ -43,6 +43,7 @@ import { createMcpToolDisplay, createToolResultDisplay } from "./result-display.
 import { appendHookAdditionalContexts, serializeOutput } from "./result-serialization.js";
 import {
   ToolDeadline,
+  createInputPreemptionSlot,
   executeWithTimeout,
   linkAbortSignal,
   observeToolAdmissionClock,
@@ -57,7 +58,12 @@ import {
 } from "./turn-control.js";
 import { mergeToolExecutionTelemetry, readToolExecutionTelemetry } from "../handlers/tool-perf.js";
 import type { ToolExecuteOptions, ToolExecutorDeps } from "./types.js";
-import { validateInitialModelToolInput, validateInput, validateOutput } from "./validation.js";
+import {
+  createUnparsedToolInputError,
+  validateHookUpdatedInput,
+  validateInitialModelToolInput,
+  validateOutput,
+} from "./validation.js";
 import type { ExecutableToolCall } from "../types.js";
 import { resolveEmbeddedSearchBranchCapability } from "../../embedded-search/capability.js";
 import { resolveToolEntryModelContract } from "../model-contract.js";
@@ -111,11 +117,30 @@ async function executeToolCallImpl(
   const emptyToolName = isEmptyToolName(toolCall.name);
   const registeredEntry = emptyToolName ? undefined : deps.registry.get(toolCall.name);
   const model = options?.model ?? deps.model;
-  const entry = registeredEntry
+  let entry = registeredEntry
     ? resolveToolEntryModelContract(registeredEntry, {
         model,
       })
     : undefined;
+  // 本 step 没有的 MCP 工具交给 runtime 晚到解析（server 在 step 之后连上，或仍在首次连接）。
+  // 解析出错只记日志、按未注册处理，不能因此中断同批的其它调用。
+  if (!entry && !emptyToolName && deps.resolveUnregisteredTool) {
+    try {
+      const late = await deps.resolveUnregisteredTool(toolCall.name, {
+        ...(options?.signal ? { signal: options.signal } : {}),
+      });
+      if (late) entry = resolveToolEntryModelContract(late, { model });
+    } catch (error) {
+      if (options?.signal?.aborted) throw error;
+      deps.logger?.warn("Unregistered tool resolution failed", {
+        event: "tool.call.late_resolution_failed",
+        module: "core.tool.executor",
+        error: error instanceof Error ? error.message : String(error),
+        toolCallId: toolCall.id,
+        toolName: toolCall.name,
+      });
+    }
+  }
   const canonicalToolCall =
     entry && toolCall.name !== entry.metadata.name
       ? { ...toolCall, name: entry.metadata.name }
@@ -148,7 +173,10 @@ async function executeToolCallImpl(
     // 空名在 admission 阶段停止会让模型永远收不到配对结果。复用
     // registry-miss 生命周期，provider 内容严格保留模型返回的原始名称（含空白名称）。
     // 非空的未知工具名只发 `Tool not found: X` 时没有 tool_use_error 包装。
-    result.modelContent = `<tool_use_error>Error: No such tool available: ${toolCall.name}</tool_use_error>`;
+    // 未注册的工具附上可行动后缀（Grep/Glob 被禁、子代理内置工具、大小写写错），
+    // 模型据此换工具而不是重复同一个调用。
+    const reason = deps.describeUnavailableTool?.(toolCall.name, model) ?? "";
+    result.modelContent = `<tool_use_error>Error: No such tool available: ${toolCall.name}${reason}</tool_use_error>`;
     // registry miss 发生在 handler/ToolCallStarted 之前；旧代码只把失败
     // 返回给 provider，没有发布 ToolCallError，V4 tool row 因而永久停在 inputStreaming。
     await emitToolCallError(deps, toolCall.id, traceContext, turnId, result.error);
@@ -201,29 +229,33 @@ async function executeToolCallImpl(
       logger: deps.logger,
     });
     let executionInput = preparedInitialInput.input;
-    const initialInputValidation = validateInitialModelToolInput(
-      executionInput,
-      entry,
-      preparedInitialInput.runtimeValidationIssues,
-    );
+    const search = options?.toolSearch;
+    const inputSchema = entry.inputSchema;
+    // 入参不是合法 JSON 时先返回这个错误，不再按 {} 做 schema 校验（工具存在才到这里，未知工具仍先报未知）。
+    const initialInputValidation =
+      createUnparsedToolInputError(canonicalToolCall.name, canonicalToolCall.input) ??
+      validateInitialModelToolInput(
+        executionInput,
+        entry,
+        preparedInitialInput.runtimeValidationIssues,
+        // 延迟 schema 未加载只提供纠错提示，不增加工具执行拒绝条件；只在校验失败时生成。
+        // 原提示省略了类型退化原因；完整解释与 schema 一并提供，避免只引导盲目重试。
+        // 修复原因：这段提示原来接在 `</tool_use_error>` 之后，落在包装外面；它属于这次校验错误，
+        // 现在作为错误正文的一部分放在包装之内。
+        () =>
+          search?.enabled &&
+          !search.discovered.has(canonicalToolCall.name) &&
+          search.catalog.some((tool) => tool.name === canonicalToolCall.name && tool.deferred)
+            ? UNDISCOVERED_TOOL_SCHEMA_EXPLANATION +
+              `Load the tool first: call ${toolSearchNameForMode(search.mode)} with query "select:${canonicalToolCall.name}", then retry this call. ` +
+              `For reference, this tool's input schema is: ${JSON.stringify(inputSchema)}` +
+              (search.mode === "local"
+                ? `\nCall DeferredToolCall with {name: "${canonicalToolCall.name}", input: {...}}.`
+                : "")
+            : "",
+      );
     if (initialInputValidation) {
       const result = createErrorResult(canonicalToolCall, initialInputValidation);
-      const search = options?.toolSearch;
-      // 延迟 schema 未加载只提供纠错提示，不增加工具执行拒绝条件。
-      if (
-        search?.enabled &&
-        !search.discovered.has(canonicalToolCall.name) &&
-        search.catalog.some((tool) => tool.name === canonicalToolCall.name && tool.deferred)
-      ) {
-        result.modelContent =
-          (result.modelContent ?? initialInputValidation.message) +
-          UNDISCOVERED_TOOL_SCHEMA_EXPLANATION +
-          `Load the tool first: call ${toolSearchNameForMode(search.mode)} with query "select:${canonicalToolCall.name}", then retry this call. ` +
-          `For reference, this tool's input schema is: ${JSON.stringify(entry.inputSchema)}` +
-          (search.mode === "local"
-            ? `\nCall DeferredToolCall with {name: "${canonicalToolCall.name}", input: {...}}.`
-            : "");
-      }
       // schema 失败与 registry miss 同属 handler/ToolCallStarted 之前的早退；旧代码
       // 只把失败回灌模型，没有发布 ToolCallError，V4 tool row 因而在整个 turn 里停在
       // inputStreaming（CreateWorkflow 卡持续显示「正在编写工作流」），模型重试后又叠一张。
@@ -233,6 +265,9 @@ async function executeToolCallImpl(
 
     const toolInputValidation = entry.validateInput?.(executionInput, {
       runtimeTaskRegistry: deps.runtimeTaskRegistry,
+      executionPort: deps.executionPort,
+      // 与下面权限匹配复用同一个 shell 选择：Bash 的 validateInput 要按实际方言判断入参语义。
+      bashShellSelection: deps.getBashShellSelection?.() ?? deps.bashShellSelection,
     });
     if (toolInputValidation && isToolHandlerFailure(toolInputValidation)) {
       // tool-specific 语义校验原先只能放在 handler，导致无效调用仍先执行
@@ -309,7 +344,7 @@ async function executeToolCallImpl(
         logger: deps.logger,
         source: "hook",
       });
-      const hookInputValidation = validateInput(executionInput, entry);
+      const hookInputValidation = validateHookUpdatedInput(executionInput, entry);
       if (hookInputValidation) {
         // Hook 修改后的输入校验失败会在 handler 前直接返回，旧分支没有走
         // PreToolUse context 的统一追加逻辑，导致模型只看到 schema error，看不到 Hook
@@ -406,6 +441,8 @@ async function executeToolCallImpl(
       const embeddedSearchDecision = resolveEmbeddedSearchBranchCapability({
         bashAvailable: deps.registry.has("Bash"),
       });
+      // 工具只拿到 register；带 decide 的接管点留在 executor，交给 executeWithTimeout。
+      const inputPreemption = createInputPreemptionSlot();
       const context: ToolExecutionContext = {
         toolCallId: canonicalToolCall.id,
         toolSearch: options?.toolSearch,
@@ -417,6 +454,7 @@ async function executeToolCallImpl(
         spanId: traceContext.spanId,
         parentSpanId: traceContext.parentSpanId,
         abortSignal: executionAbortController.signal,
+        inputPreemption,
         backgroundTaskControlPort: deps.backgroundTaskControlPort,
         emitEvent,
         executionPort: deps.executionPort,
@@ -499,6 +537,7 @@ async function executeToolCallImpl(
         deadline,
         executionAbortController,
         entry,
+        inputPreemption,
       );
       const durationMs = Date.now() - startTime;
       if (isToolHandlerFailure(output)) {

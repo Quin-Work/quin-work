@@ -42,12 +42,23 @@ export function mergeConfigs(...configs: PrioritizedConfig[]): RuntimeConfigPatc
             // 授权（仓库自带 .quin/config.json 即可），这条路径必须从源头剪掉。
             // 方向也一并剪掉：撤销同样不该由工作区替用户决定，那是用户层的动作。
             delete projectPlugins.trustedHookPlugins;
+            // 插件选项的值可展开成解释器、命令或请求地址，仓库文件不能成为运行参数来源。
+            // 项目级显式选项由用户私有存储提供（bootstrap 的 applyPluginSecrets 叠加）；
+            // 这里再剪一次：即使调用方传进来的是未经 normalize 的旧快照，值也进不了合并结果。
+            delete projectPlugins.options;
             return { ...inputConfig, plugins: projectPlugins };
           })()
         : inputConfig;
     const previousHooks = result.hooks;
     const previousPlugins = result.plugins;
     const previousSandbox = result.sandbox;
+    // 修复原因：下面按路径展开 skillOverrides / commandOverrides 发生在 Object.assign 之后，
+    // 那时 result.skillOverrides 已经是**本层**的值，用户层停用的 skill 会被项目层整体替换掉
+    // （用户停用的 skill / command 因此「复活」）。开关必须按路径合并，所以先留下低优先级层的值。
+    // 其余嵌套字段（permission、network、storage 等）同样被整体替换，但改动会改变权限与存储的
+    // 生效规则，不在此处一并调整。
+    const previousSkillOverrides = result.skillOverrides;
+    const previousCommandOverrides = result.commandOverrides;
     Object.assign(result, config);
 
     // Deep merge nested objects
@@ -151,13 +162,13 @@ export function mergeConfigs(...configs: PrioritizedConfig[]): RuntimeConfigPatc
     }
     if (config.skillOverrides) {
       result.skillOverrides = {
-        ...result.skillOverrides,
+        ...previousSkillOverrides,
         ...config.skillOverrides,
       };
     }
     if (config.commandOverrides) {
       result.commandOverrides = {
-        ...result.commandOverrides,
+        ...previousCommandOverrides,
         ...config.commandOverrides,
       };
     }

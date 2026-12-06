@@ -123,6 +123,7 @@
     "@modelcontextprotocol/client": "2.0.0",
     "ai": "6.0.193",
     "cheerio": "^1.0.0",
+    "chokidar": "4.0.3",
     "iconv-lite": "0.7.2",
     "jimp": "^1.6.1",
     "koffi": "2.15.6",

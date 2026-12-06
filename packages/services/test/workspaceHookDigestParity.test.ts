@@ -7,6 +7,7 @@ import { createHooksService } from "../src/hooks/hooksService.js";
 import {
   buildWorkspaceHookBundleSnapshot,
   readWorkspaceHookProjectSources,
+  readWorkspaceHookScriptStates,
   resolveWorkspaceHookRuntimeRoot,
   workspaceHooksConfigSchema,
   type WorkspaceHooksConfig,
@@ -105,6 +106,12 @@ describe("workspace hook dual builder digest parity (D17)", () => {
       workspacePath: workspace,
       sources: projectSources,
       runtimeRoot,
+      // D24：入口脚本内容进声明摘要后，Settings 侧装配（loadHooks）会显式读取脚本状态；
+      // 镜像侧必须同样带上，否则两边 digest 天然分叉，这里测的就不再是装配一致性。
+      scriptStates: await readWorkspaceHookScriptStates({
+        workspacePath: workspace,
+        sources: projectSources,
+      }),
     });
 
     // ── 实测侧：Settings / hooksService ──

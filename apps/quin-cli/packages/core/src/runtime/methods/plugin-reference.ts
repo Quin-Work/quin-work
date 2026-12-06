@@ -13,6 +13,7 @@ import {
 import { createMessageId, traceContextToLogContext } from "../deps.js";
 import type { TraceContext } from "../deps.js";
 import type { AgentRuntimeInternal } from "../internal.js";
+import { currentSkillCatalog } from "./context.js";
 
 async function collectLiveMcpServers(
   runtime: AgentRuntimeInternal,
@@ -51,7 +52,7 @@ async function collectLiveMcpServers(
 
 function collectLivePluginSkills(runtime: AgentRuntimeInternal): LivePluginSkill[] {
   const skills: LivePluginSkill[] = [];
-  for (const skill of runtime.skillLoadOutcome?.skills ?? []) {
+  for (const skill of currentSkillCatalog(runtime)?.skills ?? []) {
     if (skill.source !== "plugin") continue;
     if (!skill.pluginName || !skill.qualifiedName) continue;
     skills.push({

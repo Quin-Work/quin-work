@@ -5,7 +5,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createConfig } from "@quin/adapters/config";
+import { createConfig, normalizePluginConfigPathForComparison } from "@quin/adapters/config";
 import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@quin/shared";
 import { QUIN_PLUGIN_HOST_COMMAND } from "@quin/contracts";
 import type { Logger } from "@quin/contracts";
@@ -94,7 +94,9 @@ const OFFICIAL_PLUGIN_CACHE_PATH = join(
   "cache",
   "zcode-plugins-official",
   "ios-simulator",
-  "0.1.0",
+  // 目录最后一段是官方定义的 version；从定义读取，升版时不必再改测试。
+  OFFICIAL_PLUGIN_DEFINITIONS.find((definition) => definition.name === "ios-simulator")
+    ?.version ?? "",
 );
 const OFFICIAL_ANDROID_PLUGIN_CACHE_PATH = join(
   "cache",
@@ -629,7 +631,7 @@ describe("Quin Work plugins", () => {
             id: "zcode-plugins-official",
             isOfficial: true,
             name: "zcode-plugins-official",
-            pluginCount: 14,
+            pluginCount: 16,
             source: {
               source: "url",
               url: "https://cdn-zcode.z.ai/zcode/official-plugin/marketplace.json",
@@ -1736,10 +1738,7 @@ describe("Quin Work plugins", () => {
       expect(server?.args?.at(-2)).toBe(QUIN_PLUGIN_HOST_COMMAND);
       expect(server?.args?.at(-1)).toContain(
         join(
-          "cache",
-          "zcode-plugins-official",
-          "ios-simulator",
-          "0.1.0",
+          OFFICIAL_PLUGIN_CACHE_PATH,
           "dist",
           "mcp",
           "server.js",
@@ -1974,7 +1973,18 @@ describe("Quin Work plugins", () => {
       expect(userConfig.plugins?.options?.[pluginId]?.token).toBeUndefined();
       expect(workspaceConfig.plugins?.enabledPlugins?.[pluginId]).toBe(true);
       expect(workspaceConfig.plugins?.options?.[pluginId]?.token).toBeUndefined();
-      expect(workspaceConfig.plugins?.options?.[pluginId]?.region).toBe("eu-west-1");
+      // 项目层选项已全部私有化：值不再写进项目 config.json，而是落到私有文件的 workspace 段。
+      expect(workspaceConfig.plugins?.options?.[pluginId]?.region).toBeUndefined();
+      const secretsFile = JSON.parse(await readFile(join(root, "plugin-secrets.json"), "utf8")) as {
+        workspaces: Record<string, Record<string, unknown>>;
+      };
+      // workspace 键按规范化路径比较，兼容平台间的路径形态差异。
+      const workspaceSecrets = Object.entries(secretsFile.workspaces).find(
+        ([key]) =>
+          normalizePluginConfigPathForComparison(key) ===
+          normalizePluginConfigPathForComparison(root),
+      )?.[1];
+      expect(workspaceSecrets?.[pluginId]).toEqual({ region: "eu-west-1" });
     } finally {
       await rm(root, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
     }
@@ -2401,7 +2411,7 @@ describe("Quin Work plugins", () => {
       expect(
         overview.marketplaces.find((marketplace) => marketplace.id === "zcode-plugins-official"),
       ).toMatchObject({
-        pluginCount: 14,
+        pluginCount: 16,
         source: {
           source: "url",
           url: "https://cdn-zcode.z.ai/zcode/official-plugin/marketplace.json",

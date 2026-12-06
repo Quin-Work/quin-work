@@ -23,9 +23,12 @@ export const SYSTEM_REMINDER_PERSISTED_SOURCES = [
   "tool_search_announcement",
   "agent_listing_delta",
   "todo_reminder",
+  "silent_turn_reminder",
+  "language",
   "task_status",
   "tool_result_warning",
   "resume_referenced_session_context",
+  "compact_file_reference",
   "plan_file_reference",
   "resume_goal_state",
   "goal_state_change",
@@ -89,6 +92,8 @@ const SYSTEM_REMINDER_TRAILING_NEWLINE_SOURCES = new Set<SystemReminderSource>([
 const NON_MID_CONVERSATION_SYSTEM_SOURCES = new Set<SystemReminderSource>([
   "context_prefix",
   "resume_referenced_session_context",
+  // 文件恢复的引用提示与文件恢复正文同侧：两者按生成顺序相邻，冒泡会打乱顺序。
+  "compact_file_reference",
   // Fork 和辅助对话边界必须位于新问题之前；走 MCS 会被移到问题之后，改变上下文顺序。
   "conversation_fork",
   "selection_side_chat",
@@ -106,6 +111,8 @@ const SYSTEM_REMINDER_DESCRIPTORS: Record<SystemReminderSource, DescriptorShape>
     "sr.tool_search_announcement",
   ),
   agent_listing_delta: descriptor("current_turn", "resume_history", true, "sr.agent_listing_delta"),
+  // 回复语言：Host 的回复语言设置变化时宣告一次；compaction 后按最近一次重述（docs/i18n/agent-reply-language.md）。
+  language: descriptor("current_turn", "resume_history", true, "sr.language"),
   incoming_message: descriptor("mid_turn_event", "mid_turn_event", true, "sr.incoming_message"),
   read_truncation_notice: descriptor(
     "current_turn",
@@ -138,6 +145,13 @@ const SYSTEM_REMINDER_DESCRIPTORS: Record<SystemReminderSource, DescriptorShape>
   // model-only synthetic notice 固化，后续只追加、不改写；冷恢复按原文重建以保持缓存前缀。
   plugin_reference: descriptor("current_turn", "per_current_turn", true, "sr.plugin_reference"),
   todo_reminder: descriptor("current_turn", "per_current_turn", true, "sr.todo_reminder"),
+  // 静默轮次提醒：收集时写库再提交，冷恢复按原文回放；它自己也是下一次计时的锚点。
+  silent_turn_reminder: descriptor(
+    "current_turn",
+    "resume_history",
+    true,
+    "sr.silent_turn_reminder",
+  ),
   // 预算倒数只活在本轮请求历史里（不落 session、不进 canonical 历史）：读数由内存计数器派生，
   // resume 后计数器重新起算，回放旧读数没有意义。
   total_tokens_reminder: descriptor(
@@ -154,6 +168,13 @@ const SYSTEM_REMINDER_DESCRIPTORS: Record<SystemReminderSource, DescriptorShape>
     "resume_history",
     true,
     "sr.resume_referenced_session_context",
+  ),
+  // 压缩后补回文件时的"内容太大只给引用"注记：与文件恢复正文分开成一条，来源独立。
+  compact_file_reference: descriptor(
+    "history_continuity",
+    "resume_history",
+    true,
+    "sr.compact_file_reference",
   ),
   plan_file_reference: descriptor(
     "history_continuity",

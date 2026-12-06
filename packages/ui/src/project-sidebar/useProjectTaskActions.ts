@@ -8,6 +8,7 @@ import { useQuinSessionStore } from "@/store/quinSessionStore.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
+import { removeDeletedTaskFromCaches } from "@/lib/taskListMetaSync.js";
 
 /**
  * 任务行动作的服务适配（上游 `useProjectTaskActions` 同源）。
@@ -101,5 +102,22 @@ export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<
     },
     [mutate, refresh, task.unreadAt, report],
   );
-  return { remoteSessionId, rename, pin, archive, unread };
+  // 永久删除不可恢复：先等服务端成功，再清本窗口任务态与列表缓存，避免请求失败时任务从侧栏凭空消失。
+  const remove = useCallback(async () => {
+    try {
+      const result = await mutate({ kind: "delete" });
+      removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);
+      removeDeletedTaskFromCaches({
+        workspacePath: task.workspacePath,
+        workspaceIdentity: task.workspaceIdentity,
+        taskId: task.taskId,
+      });
+      await refresh();
+      return result ?? null;
+    } catch (error) {
+      report("delete", error);
+      return null;
+    }
+  }, [mutate, refresh, task, removeTaskState, report]);
+  return { remoteSessionId, rename, pin, archive, unread, remove };
 }

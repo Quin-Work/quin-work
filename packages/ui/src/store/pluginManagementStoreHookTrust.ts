@@ -1,5 +1,6 @@
 import type { IPluginManagementService } from "@quin/services";
 import { logger } from "@/logger.js";
+import { resolvePluginHookTrustFailureMessageId } from "@/settings/pluginHookTrustView.js";
 import { loadInto } from "@/store/pluginManagementStoreLoading.js";
 import type { PluginManagementState } from "@/store/pluginManagementStore.js";
 
@@ -28,12 +29,26 @@ export async function setPluginHookTrustRequest(input: {
   const { get, set, pluginId, trusted } = input;
   set({ error: null, hookTrustPendingPluginId: pluginId, lastFailedPluginId: null });
   try {
-    await input.pluginService.setPluginHookTrust({
+    const result = await input.pluginService.setPluginHookTrust({
       workspacePath,
       ...(workspaceIdentity ? { workspaceIdentity } : {}),
       pluginId,
       trusted,
     });
+    // 拒绝回包不抛错（协议契约：拒绝要带可判别原因码），只等 await 结束会走成功路径，
+    // 用户看到的是「点了没反应」。手机远控页的 UI 已不渲染入口，这里是第二道兜底：
+    // 绕过 UI 的调用（键盘/脚本/旧缓存页面）同样要把原因落到共享 error 上。
+    // error 里存的是 i18n message id，由设置页用 intl 解析成文案（store 没有 locale）。
+    if ("accepted" in result && result.accepted === false) {
+      const messageId = resolvePluginHookTrustFailureMessageId(result.reasonCode);
+      logger.warn("[plugins] set hook trust rejected", {
+        pluginId,
+        trusted,
+        reasonCode: result.reasonCode,
+      });
+      set({ error: messageId, lastFailedPluginId: pluginId });
+      return false;
+    }
     // 写入已落盘，以列表为准刷新（协议回包里的 plugin 只是同一次写入的回显，
     // 真正的事实是下一次 list —— 与"授权到底有没有生效"直接相关，不用回显替代）。
     await loadInto(set, get, {

@@ -1,5 +1,6 @@
 import { accessSync, constants as fsConstants } from "node:fs";
 import { basename, delimiter, join, win32 } from "node:path";
+import { discoverWindowsGitBash } from "@quin/shared/node";
 import { windowsExecutableCandidates } from "./windows-executable.js";
 import {
   type ExecutionShellDialect,
@@ -102,6 +103,48 @@ export function resolveWindowsGitBashShell(
 
   const inferred = inferWindowsGitBashPathsFromGitExe(gitExe);
   return inferred.find((candidate) => isExecutableCandidate(candidate, exists));
+}
+
+/**
+ * 异步版解析：Windows 上用共享模块的**完整线索**找 Git Bash（固定路径 → PATH →
+ * `ProgramFiles`/`GIT_INSTALL_ROOT` → 注册表安装记录 → Scoop → Chocolatey）。
+ *
+ * 与同步版的差别只是「线索多少」：同步版为了不把异步探测塞进 spawn 热路径，只覆盖前两类。
+ * 宿主在创建 App 时 await 一次拿到 `ExecutionShellSelection`，热路径按选择重建 provider，
+ * 不需要重复探测。
+ */
+export async function resolveEffectiveBashShellSelectionAsync(
+  options: EffectiveBashShellResolveOptions & {
+    discoverGitBash?: typeof discoverWindowsGitBash;
+  },
+): Promise<EffectiveBashShellResolution> {
+  const snapshotResolution = resolveShellSnapshotSelection(options.override);
+  if (snapshotResolution) return snapshotResolution;
+  // 用户显式配置的选择先按同步口径判定（它不涉及磁盘线索）。
+  if (options.platform === "win32" && options.override?.source === "user-config") {
+    return resolveEffectiveWindowsBashShellSelection(options);
+  }
+  if (options.platform === "win32") {
+    const discover = options.discoverGitBash ?? discoverWindowsGitBash;
+    const found = await discover({ env: options.env, platform: options.platform }).catch(
+      // 探测失败只意味着这条线索不可用，不能挡住后续回落。
+      () => undefined,
+    );
+    if (found) {
+      return {
+        provider: createGitBashProvider(found.path),
+        selection: shellSelection({
+          dialect: "git-bash",
+          displayName: "Git Bash",
+          id: "auto:git-bash",
+          label: "Git Bash",
+          path: found.path,
+          source: "auto-detected",
+        }),
+      };
+    }
+  }
+  return resolveEffectiveBashShellSelection(options);
 }
 
 function createGitBashProvider(shellPath: string): BashShellProvider {

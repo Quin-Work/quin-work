@@ -68,14 +68,28 @@ describe("managed-worktree layout", () => {
 });
 
 describe("managed-worktree hook trust identity", () => {
-  it("远程 identity 原样返回，不做本地路径解析", async () => {
+  it("远程 identity 保留 host 命名空间，路径取执行目录（CR-01）", async () => {
+    const fs = failingFs();
+    await expect(
+      resolveWorkspaceHookTrustIdentity(
+        {
+          workspacePath: "/anything",
+          workspaceIdentity: "remote:server:host:/repo",
+          dataBaseDir: DATA_ROOT,
+        },
+        fs,
+      ),
+    ).resolves.toBe("remote:server:host:/anything");
+  });
+
+  it("非远程自报 identity 不进入本地与受管 worktree 分支，按 workspacePath 解析（CR-01）", async () => {
     const fs = failingFs();
     await expect(
       resolveWorkspaceHookTrustIdentity(
         { workspacePath: "/anything", workspaceIdentity: "server:host:/repo", dataBaseDir: DATA_ROOT },
         fs,
       ),
-    ).resolves.toBe("server:host:/repo");
+    ).resolves.toBe("/anything");
   });
 
   it("不是受管目录时退回自身路径", async () => {

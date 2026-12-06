@@ -195,13 +195,15 @@ describe("PluginStoreCard restorable built-ins", () => {
     expect(html).toContain("Install");
   });
 
-  it("keeps installed card and detail enablement inside the actions menu", async () => {
+  // 上游 v4 起，商店卡片把启停做成行内开关（菜单里不再重复一项）；
+  // 详情页保持菜单式启停，顶部动作留给「打开 / 立即试用」。
+  it("shows the inline switch on the card and keeps detail enablement in the actions menu", async () => {
     const item = installedItemWithRuntimeInfo();
     const cardHtml = await renderCard(item, makeActions());
     const detailHtml = await renderDetail(item, makeActions());
 
     expect(cardHtml).toContain('data-testid="plugin-store-item-menu"');
-    expect(cardHtml).not.toContain('data-testid="plugin-store-enabled-switch"');
+    expect(cardHtml).toContain('data-testid="plugin-store-enabled-switch"');
     expect(detailHtml).not.toContain('data-testid="plugin-store-enabled-switch"');
     expect(detailHtml).toContain('data-testid="plugin-store-item-menu"');
   });

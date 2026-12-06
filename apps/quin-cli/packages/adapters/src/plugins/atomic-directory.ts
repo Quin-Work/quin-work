@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, renameSync, rmSync } from "node:fs";
-import { access, cp, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { appendPluginSourceCleanupError, cleanupPluginSourceBestEffort } from "./helpers.js";
 
@@ -82,70 +82,104 @@ function getAtomicRecoveryPaths(targetPath: string): {
   };
 }
 
+type AtomicGeneration = Pick<
+  AtomicTransactionRecordV2,
+  "authorityPath" | "hadTarget" | "mode" | "transactionId"
+>;
+
+/** 读取入口收集的磁盘事实。 */
+interface AtomicTargetFacts {
+  /** 本进程登记的活跃事务，否则为磁盘上的 v2 事务记录。 */
+  generation?: AtomicGeneration;
+  /** 事务仍由本进程或另一个存活进程持有。 */
+  live: boolean;
+  /** coordinated 事务的 transactionId 已写入权威状态。 */
+  committed: boolean;
+  targetExists: boolean;
+  backupExists: boolean;
+}
+
+interface AtomicTargetDecision {
+  /** 已提交的一代当前所在位置。 */
+  read: "target" | "backup";
+  /** 读的是 target，且没有仍在进行的未提交事务；只有 stable 的 target 可作为执行根。 */
+  stable: boolean;
+  /** 事务无人持有时的修复动作。 */
+  repair: "none" | "restore_backup" | "drop_backup" | "drop_target";
+}
+
+/**
+ * 原子事务的判定：所有读取入口只收集事实再调用这里，状态转换只有这一份。
+ * 修复前各入口各写一套分支，同一磁盘状态下读到的一代或稳定性可能不同
+ * （例如 writer 仍存活、权威状态已提交但 target 缺失时，一处返回不存在的 target，另一处返回 backup）。
+ */
+function decideAtomicState(facts: AtomicTargetFacts): AtomicTargetDecision {
+  const { generation, live, committed, targetExists, backupExists } = facts;
+  const repair = (action: AtomicTargetDecision["repair"]) => (live ? "none" : action);
+  if (committed) {
+    // 权威状态已带本事务：target 是新一代；target 异常缺失时退回完整的 backup。
+    if (targetExists || !backupExists)
+      return {
+        read: "target",
+        stable: true,
+        repair: repair(backupExists ? "drop_backup" : "none"),
+      };
+    return { read: "backup", stable: false, repair: repair("restore_backup") };
+  }
+  if (live || generation?.mode === "coordinated") {
+    // 未提交：backup 是上一代；没有 backup 时，事务开始前已存在的 target 仍是上一代。
+    if (backupExists) return { read: "backup", stable: false, repair: repair("restore_backup") };
+    if (generation?.hadTarget || !targetExists)
+      return { read: "target", stable: !live, repair: "none" };
+    // 首次安装尚未提交：target 不是已提交的一代。
+    return { read: "backup", stable: false, repair: repair("drop_target") };
+  }
+  // 没有事务、v1 记录或无人持有的 standalone 事务：rename 本身就是提交点。
+  if (targetExists || !backupExists)
+    return { read: "target", stable: true, repair: backupExists ? "drop_backup" : "none" };
+  return { read: "backup", stable: false, repair: "restore_backup" };
+}
+
 export function recoverAtomicTargetSync(targetPath: string): string {
   const parent = dirname(targetPath);
   const name = basename(targetPath);
   const { backupPath, transactionPath } = getAtomicRecoveryPaths(targetPath);
-  const targetKey = resolve(targetPath);
-  const activeTransaction = activeAtomicTargets.get(targetKey);
+  const active = activeAtomicTargets.get(resolve(targetPath));
 
-  let transaction: AtomicTransactionRecord | undefined;
-  try {
-    const parsed = JSON.parse(
-      readFileSync(transactionPath, "utf8"),
-    ) as Partial<AtomicTransactionRecord>;
-    if (parsed.version === 1 && typeof parsed.stageName === "string") {
-      transaction = { stageName: parsed.stageName, version: 1 };
-    } else if (
-      parsed.version === 2 &&
-      typeof parsed.stageName === "string" &&
-      typeof parsed.transactionId === "string" &&
-      typeof parsed.ownerId === "string" &&
-      Number.isSafeInteger(parsed.ownerPid) &&
-      (parsed.ownerPid ?? 0) > 0 &&
-      typeof parsed.hadTarget === "boolean" &&
-      (parsed.mode === "coordinated" || parsed.mode === "standalone") &&
-      (parsed.authorityPath === undefined || typeof parsed.authorityPath === "string")
-    ) {
-      transaction = parsed as AtomicTransactionRecordV2;
-    }
-  } catch {
-    transaction = undefined;
-  }
+  const transaction = parseAtomicTransactionValue(
+    (() => {
+      try {
+        return JSON.parse(readFileSync(transactionPath, "utf8")) as Partial<AtomicTransactionRecord>;
+      } catch {
+        return undefined;
+      }
+    })(),
+  );
 
+  const generation = active ?? (transaction?.version === 2 ? transaction : undefined);
   // marker 只表示事务已经开始，不能证明 writer 已退出。普通 overview/discovery
   // 读取若恢复仍活跃的事务，会抢走 rollback backup，甚至删除 writer 的 staging。
   // 读取活跃事务时返回“已提交的一代”：权威状态未带 transactionId 时读 backup，带 id 后读 target。
-  if (activeTransaction) {
-    return resolveLiveAtomicReadPath(targetPath, backupPath, activeTransaction);
-  }
-  if (transaction?.version === 2 && isAtomicTransactionOwnerAlive(transaction)) {
-    return resolveLiveAtomicReadPath(targetPath, backupPath, transaction);
-  }
+  const live =
+    Boolean(active) || (transaction?.version === 2 && isAtomicTransactionOwnerAlive(transaction));
+  const decision = decideAtomicState({
+    generation,
+    live,
+    committed:
+      generation?.mode === "coordinated" &&
+      typeof generation.authorityPath === "string" &&
+      authorityContainsTransactionSync(generation.authorityPath, generation.transactionId),
+    targetExists: existsSync(targetPath),
+    backupExists: existsSync(backupPath),
+  });
 
-  if (transaction?.version === 2 && transaction.mode === "coordinated") {
-    const authorityCommitted =
-      typeof transaction.authorityPath === "string" &&
-      authorityContainsTransactionSync(transaction.authorityPath, transaction.transactionId);
-    if (authorityCommitted) {
-      if (existsSync(targetPath) && existsSync(backupPath)) {
-        rmSync(backupPath, { force: true, recursive: true });
-      } else if (!existsSync(targetPath) && existsSync(backupPath)) {
-        // 理论上权威状态只会在 target 激活后写入；异常磁盘状态下优先恢复一个完整版本。
-        renameSync(backupPath, targetPath);
-      }
-    } else if (existsSync(backupPath)) {
-      rmSync(targetPath, { force: true, recursive: true });
-      renameSync(backupPath, targetPath);
-    } else if (!transaction.hadTarget) {
-      rmSync(targetPath, { force: true, recursive: true });
-    }
-  } else if (!existsSync(targetPath) && existsSync(backupPath)) {
-    renameSync(backupPath, targetPath);
-  } else if (existsSync(targetPath) && existsSync(backupPath)) {
-    rmSync(backupPath, { force: true, recursive: true });
-  }
+  // 仍活跃的事务归 writer 所有：只回报已提交的一代，不清理 marker、staging 或 backup。
+  if (live) return decision.read === "backup" ? backupPath : targetPath;
 
+  if (decision.repair === "drop_backup") rmSync(backupPath, { force: true, recursive: true });
+  if (decision.repair === "drop_target" || decision.repair === "restore_backup")
+    rmSync(targetPath, { force: true, recursive: true });
+  if (decision.repair === "restore_backup") renameSync(backupPath, targetPath);
   if (transaction?.stageName.startsWith(`.${name}.stage-`)) {
     rmSync(join(parent, transaction.stageName), { force: true, recursive: true });
   }
@@ -153,24 +187,94 @@ export function recoverAtomicTargetSync(targetPath: string): string {
   return targetPath;
 }
 
-function resolveLiveAtomicReadPath(
-  targetPath: string,
-  backupPath: string,
-  transaction: Pick<
-    AtomicTransactionRecordV2,
-    "authorityPath" | "hadTarget" | "mode" | "transactionId"
-  >,
-): string {
-  if (
-    transaction.mode === "coordinated" &&
-    transaction.authorityPath &&
-    authorityContainsTransactionSync(transaction.authorityPath, transaction.transactionId)
-  ) {
-    return targetPath;
+/**
+ * 只读版本的原子目标解析：**不做修复**（不清理 marker/staging/backup）。
+ * 配置加载器每次热重读都要读已安装插件根，读配置的路径上不能出现写盘动作；
+ * 修复仍只发生在同步的 `recoverAtomicTargetSync`（发现/安装路径）。
+ *
+ * `files` 是这个目标依赖的事务记录（含协调事务的权威状态），加载器把它并进 watcher 的监听集合：
+ * 原子安装提交时先写权威状态、再 rename，两处事件都要能把配置源叫醒。
+ */
+export async function readAtomicTarget(targetPath: string): Promise<{
+  path: string;
+  stable: boolean;
+  files: string[];
+}> {
+  const { backupPath, transactionPath } = getAtomicRecoveryPaths(targetPath);
+  const files = [transactionPath];
+  const transaction = await readFile(transactionPath, "utf8")
+    .then((text) => parseAtomicTransactionValue(JSON.parse(text) as Partial<AtomicTransactionRecord>))
+    .catch(() => undefined);
+  const active = activeAtomicTargets.get(resolve(targetPath));
+  const generation = active ?? (transaction?.version === 2 ? transaction : undefined);
+  let committed = false;
+  if (generation?.mode === "coordinated" && generation.authorityPath) {
+    const authority = await readAtomicTarget(generation.authorityPath);
+    files.push(generation.authorityPath, ...authority.files);
+    committed = await containsCacheTransactionId(authority.path, generation.transactionId);
   }
-  if (existsSync(backupPath)) return backupPath;
-  if (transaction.hadTarget && existsSync(targetPath)) return targetPath;
-  return backupPath;
+  const decision = decideAtomicState({
+    generation,
+    live:
+      Boolean(active) || (transaction?.version === 2 && isAtomicTransactionOwnerAlive(transaction)),
+    committed,
+    targetExists: await pathExists(targetPath),
+    backupExists: await pathExists(backupPath),
+  });
+  // backup 只是提交前的读取视图，不能成为 cwd、环境变量或命令里的执行根。
+  return {
+    path: decision.read === "backup" ? backupPath : targetPath,
+    stable: decision.stable,
+    files,
+  };
+}
+
+/** 事务记录的唯一解析口径：同步/异步两个读取入口共用，避免一处放宽一处收紧。 */
+function parseAtomicTransactionValue(
+  parsed: Partial<AtomicTransactionRecord> | undefined,
+): AtomicTransactionRecord | undefined {
+  if (!parsed) return undefined;
+  if (parsed.version === 1 && typeof parsed.stageName === "string") {
+    return { stageName: parsed.stageName, version: 1 };
+  }
+  if (
+    parsed.version === 2 &&
+    typeof parsed.stageName === "string" &&
+    typeof parsed.transactionId === "string" &&
+    typeof parsed.ownerId === "string" &&
+    Number.isSafeInteger(parsed.ownerPid) &&
+    (parsed.ownerPid ?? 0) > 0 &&
+    typeof parsed.hadTarget === "boolean" &&
+    (parsed.mode === "coordinated" || parsed.mode === "standalone") &&
+    (parsed.authorityPath === undefined || typeof parsed.authorityPath === "string")
+  ) {
+    return parsed as AtomicTransactionRecordV2;
+  }
+  return undefined;
+}
+
+/** 与同步版 `authorityContainsTransactionSync` 同一遍历口径，但不触发修复。 */
+async function containsCacheTransactionId(
+  targetPath: string,
+  transactionId: string,
+): Promise<boolean> {
+  let value: unknown;
+  try {
+    value = JSON.parse(await readFile(targetPath, "utf8")) as unknown;
+  } catch {
+    return false;
+  }
+  const pending: unknown[] = [value];
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (!current || typeof current !== "object") continue;
+    if (!Array.isArray(current) && "cacheTransactionId" in current) {
+      const record = current as { cacheTransactionId?: unknown };
+      if (record.cacheTransactionId === transactionId) return true;
+    }
+    pending.push(...(Array.isArray(current) ? current : Object.values(current)));
+  }
+  return false;
 }
 
 function isAtomicTransactionOwnerAlive(transaction: AtomicTransactionRecordV2): boolean {

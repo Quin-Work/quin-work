@@ -8,11 +8,23 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
   Trash2,
   UploadCloud,
 } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog.js";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,6 +40,7 @@ import type { CreateTaskRequest } from "@/app-shell/types.js";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { usePluginStartupTimeoutNotice } from "@/hooks/usePluginStartupTimeoutNotice.js";
 import { getPathLeaf } from "@/lib/path.js";
+import { invalidateDeferredDraftSessionForRuntimeChange } from "@/lib/quinDraftSkillInvalidation.js";
 import { useQuinIntl } from "@/i18n/IntlProvider.js";
 import { McpSettingsSection } from "@/settings/McpSettingsSection.js";
 import { SkillsSection } from "@/settings/SkillsSection.js";
@@ -48,6 +61,11 @@ import {
   PluginStoreAdvancedSection,
   PluginStoreDetailView,
 } from "@/settings/PluginStoreDetailView.js";
+import {
+  PluginStoreTrustPendingBadge,
+  PluginStoreTrustButton,
+} from "@/settings/PluginStoreTrustControls.js";
+import { resolveWorkspacePluginTrustCanDecide } from "@/settings/workspacePluginTrustView.js";
 import {
   PluginStoreUpdateBadge,
   PluginStoreUpdateButton,
@@ -163,6 +181,11 @@ function PluginList({
   onVisibleCountChange?: (count: number) => void;
 }) {
   const { intl, locale } = useQuinIntl();
+  // 项目插件信任的决定权只在桌面本地窗口：手机远控页只展示状态，不渲染信任/撤销入口
+  // （与 MCP 信任同一口径，见 workspacePluginTrustView）。
+  const workspacePluginTrustCanDecide = resolveWorkspacePluginTrustCanDecide({
+    isWebRemoteControl,
+  });
   const targetServiceResolution = useWorkspaceServicesResolution(
     target?.workspacePath,
     target?.remoteSessionId,
@@ -193,14 +216,19 @@ function PluginList({
   const currentConfigScope = usePluginManagementStore((state) => state.configScope);
   const resetPluginConfig = usePluginManagementStore((state) => state.resetPluginConfig);
   const togglingPluginId = usePluginManagementStore((state) => state.togglingPluginId);
+  const setWorkspacePluginTrust = usePluginManagementStore(
+    (state) => state.setWorkspacePluginTrust,
+  );
+  const workspaceTrustPendingPluginIds = usePluginManagementStore(
+    (state) => state.workspaceTrustPendingPluginIds,
+  );
   const operationId = usePluginManagementStore((state) => state.operationId);
   // 已安装插件只需按 id 判定忙碌；name/marketplace 仅用于市场安装操作，这里不会命中。
   const isInstalledPluginBusy = (pluginId: string): boolean =>
-    isItemBusy(
-      { id: pluginId, name: "", marketplace: "" },
-      { operationId, togglingPluginId },
-    );
+    isItemBusy({ id: pluginId, name: "", marketplace: "" }, { operationId, togglingPluginId });
   const [selectedPluginId, setSelectedPluginId] = useState<string | null>(null);
+  /** 待撤销信任的插件 id；非空即弹确认框。 */
+  const [revokeTrustPluginId, setRevokeTrustPluginId] = useState<string | null>(null);
   const [pluginOptionsDrafts, setPluginOptionsDrafts] = useState<
     Record<string, Record<string, PluginOptionDraftValue>>
   >({});
@@ -287,6 +315,17 @@ function PluginList({
   const visibleBuiltInPlugins = visiblePluginGroups.builtIn;
   const visibleInstalledPlugins = visiblePluginGroups.installed;
   const installedPluginCount = scopedPluginGroups.installed.length;
+  /**
+   * 当前分区里待信任的项目目录插件 id。批量信任只作用于「看得见的这一批」，
+   * 搜索过滤后按当前结果信任，与界面上列出的条目一致。
+   */
+  const workspaceTrustPendingIds = useMemo(
+    () =>
+      visibleInstalledPlugins
+        .filter((plugin) => plugin.workspaceTrust?.state === "pending")
+        .map((plugin) => plugin.id),
+    [visibleInstalledPlugins],
+  );
   const computerUseAvailability = resolveComputerUseAvailability({
     isDesktop,
     isMacDesktop,
@@ -398,6 +437,115 @@ function PluginList({
     },
     [pluginManagementService, refreshAfterPluginChange, updatePlugin],
   );
+  /**
+   * 信任 / 撤销项目目录插件（规格：项目目录插件信任）。
+   *
+   * 一次入口同时服务单项与「全部信任」：两者只有提示文案不同，写入路径完全一致——
+   * 每项都带着自己那份声明摘要走一次 RPC，摘要变了的项只失败自己，不会连累同批其他项。
+   */
+  const handleWorkspacePluginTrust = useCallback(
+    async (pluginIds: readonly string[], trusted: boolean) => {
+      if (pluginIds.length === 0) return;
+      // 兜底：远端（手机远控）没有决定权，任何遗留入口都不许写。
+      if (!workspacePluginTrustCanDecide) return;
+      const batch = pluginIds.length > 1;
+      const outcome = await setWorkspacePluginTrust(pluginIds, trusted, pluginManagementService);
+      if (outcome.accepted > 0) {
+        // 预热草稿在信任发生前就已加载过插件集；作废它，下一个新会话才会按新信任重新发现插件。
+        await invalidateDeferredDraftSessionForRuntimeChange({
+          logScope: "plugins",
+          reason: trusted ? "workspace-plugin-trusted" : "workspace-plugin-trust-revoked",
+          workspacePath: target?.workspacePath,
+          workspaceIdentity: target?.workspaceIdentity,
+        });
+      }
+      const firstPluginId = pluginIds[0] ?? "";
+      const firstPlugin = plugins.find((candidate) => candidate.id === firstPluginId);
+      const firstLabel = firstPlugin
+        ? resolveManagedPluginDisplay(firstPlugin, storeItemById.get(firstPlugin.id), locale).name
+        : firstPluginId;
+      if (outcome.failed > 0) {
+        // 具体失败原因已由 store 写进共享 error（归属该次失败的插件）；这里只负责
+        // 说清「哪一项没成」，避免把 RPC 原文当成用户文案抛出去。
+        toast(
+          batch
+            ? intl.formatMessage(
+                { id: "settings.plugins.workspaceTrust.partialFailed" },
+                { failed: outcome.failed },
+              )
+            : intl.formatMessage(
+                { id: "settings.plugins.workspaceTrust.failed" },
+                { plugin: firstLabel },
+              ),
+          { variant: "warning" },
+        );
+        return;
+      }
+      if (outcome.changed > 0) {
+        toast(
+          intl.formatMessage(
+            { id: "settings.plugins.workspaceTrust.changed" },
+            {
+              plugin: batch
+                ? intl.formatMessage(
+                    { id: "settings.plugins.workspaceTrust.changedCount" },
+                    { count: outcome.changed },
+                  )
+                : firstLabel,
+            },
+          ),
+          { variant: "warning" },
+        );
+        return;
+      }
+      if (batch) {
+        toast(
+          intl.formatMessage(
+            { id: "settings.plugins.workspaceTrust.trustAllDone" },
+            { count: outcome.accepted },
+          ),
+        );
+        return;
+      }
+      toast(
+        intl.formatMessage(
+          {
+            id: trusted
+              ? "settings.plugins.workspaceTrust.trusted"
+              : "settings.plugins.workspaceTrust.revoked",
+          },
+          { plugin: firstLabel },
+        ),
+      );
+    },
+    [
+      intl,
+      locale,
+      pluginManagementService,
+      plugins,
+      setWorkspacePluginTrust,
+      storeItemById,
+      target?.workspaceIdentity,
+      target?.workspacePath,
+      workspacePluginTrustCanDecide,
+    ],
+  );
+  const handleTrustWorkspacePlugin = useCallback(
+    (pluginId: string) => void handleWorkspacePluginTrust([pluginId], true),
+    [handleWorkspacePluginTrust],
+  );
+  // 撤销要二次确认：撤销后这些 hook / MCP / 命令在下一个新会话里不再运行，
+  // 而这个变化只看列表是「待信任」徽标，用户容易以为只是显示问题。
+  const handleRevokeWorkspacePlugin = useCallback(
+    (pluginId: string) => setRevokeTrustPluginId(pluginId),
+    [],
+  );
+  const confirmRevokeWorkspaceTrust = useCallback(async () => {
+    const pluginId = revokeTrustPluginId;
+    setRevokeTrustPluginId(null);
+    if (!pluginId) return;
+    await handleWorkspacePluginTrust([pluginId], false);
+  }, [handleWorkspacePluginTrust, revokeTrustPluginId]);
   const selectedPlugin = plugins.find((plugin) => plugin.id === selectedPluginId) ?? null;
   // 插件自身 warning 诊断（如声明的技能路径扫描为空）：详情高级区展示，避免静默失败。
   const pluginWarningsForSelected = selectedPlugin
@@ -477,19 +625,35 @@ function PluginList({
           ? (pluginId) => void handleResetPluginConfig(pluginId)
           : undefined,
       onUpdate: (pluginId) => void handleUpdatePlugin(pluginId),
+      // 项目目录插件只在「项目」视图里出现，信任入口也只在这里给：
+      // 用户视图看到的是全局清单，在没有当前项目上下文的地方「信任某个项目目录」没有意义。
+      // 手机远控页（canDecide=false）连入口都不给：远端无权替桌面用户批准将执行的代码。
+      onTrustWorkspacePlugin:
+        configScope === "workspace" && workspacePluginTrustCanDecide
+          ? handleTrustWorkspacePlugin
+          : undefined,
+      onRevokeWorkspacePlugin:
+        configScope === "workspace" && workspacePluginTrustCanDecide
+          ? handleRevokeWorkspacePlugin
+          : undefined,
+      workspaceTrustPendingPluginIds,
       operationId,
       togglingPluginId,
     }),
     [
       configScope,
       handleResetPluginConfig,
+      handleRevokeWorkspacePlugin,
       handleSetEnabled,
+      handleTrustWorkspacePlugin,
       handleUpdatePlugin,
       onDetailOpenChange,
       onOpenPluginStore,
       operationId,
       togglingPluginId,
       uninstall.requestUninstall,
+      workspacePluginTrustCanDecide,
+      workspaceTrustPendingPluginIds,
     ],
   );
   useEffect(() => {
@@ -501,6 +665,54 @@ function PluginList({
       pluginService: pluginManagementService,
     });
   }, [initialize, pluginManagementService, configScope, target, targetServiceResolution.rpcReady]);
+
+  // 撤销信任的确认框：列表与详情两个分支共用同一个实例，避免任一侧漏挂而点了没反应。
+  const revokingPlugin = revokeTrustPluginId
+    ? (plugins.find((plugin) => plugin.id === revokeTrustPluginId) ?? null)
+    : null;
+  const revokeTrustDialog = (
+    <AlertDialog
+      open={revokeTrustPluginId !== null}
+      onOpenChange={(open) => {
+        if (!open) setRevokeTrustPluginId(null);
+      }}
+    >
+      <AlertDialogContent data-testid="plugin-settings-trust-revoke-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {intl.formatMessage(
+              { id: "settings.plugins.workspaceTrust.revokeConfirmTitle" },
+              {
+                plugin: revokingPlugin
+                  ? resolveManagedPluginDisplay(
+                      revokingPlugin,
+                      storeItemById.get(revokingPlugin.id),
+                      locale,
+                    ).name
+                  : (revokeTrustPluginId ?? ""),
+              },
+            )}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {intl.formatMessage({
+              id: "settings.plugins.workspaceTrust.revokeConfirmDescription",
+            })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{intl.formatMessage({ id: "common.cancel" })}</AlertDialogCancel>
+          <AlertDialogAction
+            data-testid="plugin-settings-trust-revoke-confirm"
+            onClick={() => void confirmRevokeWorkspaceTrust()}
+          >
+            {intl.formatMessage({
+              id: "settings.plugins.workspaceTrust.revoke",
+            })}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 
   const renderPluginRows = (items: QuinPluginInfo[]) => (
     <div className="overflow-hidden rounded-xl bg-surface">
@@ -527,6 +739,7 @@ function PluginList({
                     {resolveManagedPluginDisplay(plugin, storeItemById.get(plugin.id), locale).name}
                   </span>
                   <PluginStoreUpdateBadge item={storeItemById.get(plugin.id)} />
+                  <PluginStoreTrustPendingBadge item={storeItemById.get(plugin.id)} />
                 </div>
                 {resolveManagedPluginDisplay(plugin, storeItemById.get(plugin.id), locale)
                   .description ? (
@@ -557,11 +770,24 @@ function PluginList({
                               : undefined
                       }
                     />
+                    {/* 待信任的插件是「不可用」而不是「关着」：开关锁死，必须把原因写在行内，
+                        否则用户只会看到一个拨不动的开关。 */}
+                    {plugin.workspaceTrust?.state === "pending" ? (
+                      <span className="text-ui-sm text-warning">
+                        {intl.formatMessage({
+                          // 手机远控页只读：文案必须说清「去桌面端批准」，否则会被当成加载故障。
+                          id: workspacePluginTrustCanDecide
+                            ? "settings.plugins.workspaceTrust.pendingReason"
+                            : "settings.plugins.workspaceTrust.pendingRemote",
+                        })}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               </div>
             </button>
             <PluginStoreUpdateButton item={storeItemById.get(plugin.id)} actions={actions} />
+            <PluginStoreTrustButton item={storeItemById.get(plugin.id)} actions={actions} />
             {plugin.packageStatus === "missing" ? null : (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -632,13 +858,20 @@ function PluginList({
                 data-testid="plugin-settings-enabled-switch"
                 data-plugin-id={plugin.id}
                 checked={plugin.enabled}
-                disabled={togglingPluginId === plugin.id}
+                // 待信任时 Agent 已强制停用：这个开关只能表达「不会运行」，拨了也会被下一次
+                // 列表回读弹回关闭，所以锁死；原因写在行内 scope 徽标旁。
+                disabled={
+                  togglingPluginId === plugin.id || plugin.workspaceTrust?.state === "pending"
+                }
                 aria-busy={togglingPluginId === plugin.id}
                 aria-label={intl.formatMessage(
                   {
-                    id: plugin.enabled
-                      ? "settings.plugins.toggle.disable"
-                      : "settings.plugins.toggle.enable",
+                    id:
+                      plugin.workspaceTrust?.state === "pending"
+                        ? "settings.plugins.workspaceTrust.pending"
+                        : plugin.enabled
+                          ? "settings.plugins.toggle.disable"
+                          : "settings.plugins.toggle.enable",
                   },
                   {
                     plugin: resolveManagedPluginDisplay(
@@ -687,7 +920,9 @@ function PluginList({
 
   if (selectedPlugin && selectedStoreItem && targetServiceResolution.rpcReady) {
     const pluginBreadcrumbLabel = resolvePluginDisplayName(selectedStoreItem, locale);
-    const pluginsBreadcrumbLabel = intl.formatMessage({ id: "settings.plugins.title" });
+    const pluginsBreadcrumbLabel = intl.formatMessage({
+      id: "settings.plugins.title",
+    });
     // Plugin 不打开仅含管理字段的简化弹窗：那会与插件商店详情形成两套内容模型，
     // 导致介绍、Hero、示例提示词与能力清单缺失。这里直接复用权威商店详情页，只注入已安装态高级配置。
     return (
@@ -727,7 +962,9 @@ function PluginList({
                 {pluginWarningsForSelected.length > 0 ? (
                   <div>
                     <div className="mb-2 text-ui-xs font-medium text-foreground">
-                      {intl.formatMessage({ id: "settings.plugins.detail.warnings" })}
+                      {intl.formatMessage({
+                        id: "settings.plugins.detail.warnings",
+                      })}
                     </div>
                     <PluginWarningList warnings={pluginWarningsForSelected} />
                   </div>
@@ -786,6 +1023,7 @@ function PluginList({
           onCancel={uninstall.cancelUninstall}
           onConfirm={() => void uninstall.confirmUninstall()}
         />
+        {revokeTrustDialog}
       </section>
     );
   }
@@ -860,6 +1098,51 @@ function PluginList({
             {intl.formatMessage({ id: "settings.plugins.scope.workspaceHint" })}
           </div>
         ) : null}
+        {/* 待信任分区的汇总入口：单个目录可以在行内信任，多个时提供一个一次点完的入口。 */}
+        {configScope === "workspace" && workspaceTrustPendingIds.length > 0 ? (
+          <div
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2"
+            data-testid="plugin-settings-trust-inventory"
+          >
+            <ShieldAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
+            <div className="min-w-0 flex-1 text-ui-sm text-foreground-subtle">
+              {intl.formatMessage(
+                { id: "settings.plugins.workspaceTrust.inventory" },
+                { count: workspaceTrustPendingIds.length },
+              )}
+            </div>
+            {workspacePluginTrustCanDecide ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="rounded-full"
+                data-testid="plugin-settings-trust-all"
+                disabled={workspaceTrustPendingPluginIds.length > 0}
+                onClick={() => void handleWorkspacePluginTrust(workspaceTrustPendingIds, true)}
+              >
+                {workspaceTrustPendingPluginIds.length > 0 ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <ShieldCheck className="size-3.5" aria-hidden="true" />
+                )}
+                {intl.formatMessage({
+                  id: "settings.plugins.workspaceTrust.trustAll",
+                })}
+              </Button>
+            ) : (
+              // 手机远控页：只保留状态提示，不渲染任何写入口。
+              <span
+                className="text-ui-sm text-foreground-subtle"
+                data-testid="plugin-settings-trust-read-only"
+              >
+                {intl.formatMessage({
+                  id: "settings.plugins.workspaceTrust.remoteReadOnly",
+                })}
+              </span>
+            )}
+          </div>
+        ) : null}
         {connectedRemoteSyncTarget ? (
           <div className="rounded-lg border border-border bg-card px-3 py-2 text-ui-base text-foreground-subtle">
             {intl.formatMessage(
@@ -915,7 +1198,9 @@ function PluginList({
       {showUnavailableComputerUse ? (
         <div className="space-y-4">
           <h3 className="flex h-7 items-center text-ui-base font-medium text-foreground">
-            {intl.formatMessage({ id: "settings.computerUse.unsupported.group" })}
+            {intl.formatMessage({
+              id: "settings.computerUse.unsupported.group",
+            })}
           </h3>
           {renderUnavailableComputerUse()}
         </div>
@@ -936,6 +1221,7 @@ function PluginList({
         onCancel={uninstall.cancelUninstall}
         onConfirm={() => void uninstall.confirmUninstall()}
       />
+      {revokeTrustDialog}
       {dataSync.dialog}
     </section>
   );

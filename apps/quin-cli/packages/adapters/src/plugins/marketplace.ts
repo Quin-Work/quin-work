@@ -806,10 +806,7 @@ export function resolveInstalledPluginRoot(
   storageRoot: string,
   record: InstalledPluginRecord,
 ): string {
-  const root =
-    record.installPath ||
-    getPluginCacheDir(storageRoot, record.marketplace, record.name, record.version);
-  return recoverAtomicTargetSync(root);
+  return recoverAtomicTargetSync(installedPluginPath(storageRoot, record));
 }
 
 export async function installMarketplacePlugin(input: {
@@ -2147,7 +2144,7 @@ function defaultMarketplaceSourceFromString(source: string): MarketplaceSource {
   return { source: "url", url: trimmed };
 }
 
-function normalizeInstalledPluginsState(value: unknown): InstalledPluginsState {
+export function normalizeInstalledPluginsState(value: unknown): InstalledPluginsState {
   if (!isRecord(value)) return { version: 1, plugins: [] };
   const rawPlugins = value.plugins;
   if (isRecord(rawPlugins)) {
@@ -2888,6 +2885,21 @@ function getPluginCacheDir(
     sanitizePluginId(marketplace),
     sanitizePluginId(name),
     sanitizePluginId(version),
+  );
+}
+
+/**
+ * 安装记录的原始目录（未做原子事务解析）。
+ * 配置加载器要读的是「本次读到哪个根」，由 `readAtomicTarget` 在这个根上解析；
+ * 这里保持纯路径计算，避免提前做修复动作。
+ */
+export function installedPluginPath(
+  storageRoot: string,
+  record: InstalledPluginRecord,
+): string {
+  return (
+    record.installPath ||
+    getPluginCacheDir(storageRoot, record.marketplace, record.name, record.version)
   );
 }
 

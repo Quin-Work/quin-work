@@ -1,145 +1,96 @@
-import type { RuntimeInputValidationIssue } from "./input-normalization.js";
-import {
-  createCustomIssue,
-  createInvalidFormatIssue,
-  createTooBigIssue,
-  createTooSmallIssue,
-  type ToolInputValidationIssue,
-  type ToolInputValidationPath,
+import type { UnparsedToolInput } from "@quin/contracts";
+import { createInvalidValueIssue } from "./tool-input-validation-issues.js";
+import type {
+  ToolInputValidationIssue,
+  ToolInputValidationPath,
 } from "./tool-input-validation-issues.js";
 import type { ToolEntry } from "./types.js";
 
+/** other 类 issue 最多列出的行数，超出的写成一行数量。 */
+const MAX_OTHER_ISSUE_LINES = 20;
+/** other 类 issue 的 message 最多保留的码元数。 */
+const MAX_OTHER_ISSUE_MESSAGE_LENGTH = 500;
+
+/** 工具入参不是合法 JSON 时给模型的文字。 */
+export function createUnparsedToolInputModelContent(
+  toolName: string,
+  unparsed: UnparsedToolInput,
+): string {
+  return [
+    `<tool_use_error>InputValidationError: ${toolName} was called with input that could not be parsed as JSON.`,
+    `You sent (first ${unparsed.preview.length} of ${unparsed.length} bytes): ${unparsed.preview}`,
+    "Common causes: unescaped backslashes in file paths (use / or \\\\), unescaped control characters, or truncated output. Retry with valid JSON.</tool_use_error>",
+  ].join("\n");
+}
+
 export function createInitialInputValidationModelContent(
   entry: ToolEntry,
-  jsonIssues: readonly ToolInputValidationIssue[],
-  runtimeIssues: readonly RuntimeInputValidationIssue[] | undefined,
+  issues: readonly ToolInputValidationIssue[],
+  note = "",
 ): string {
-  const issues = projectInitialModelValidationIssues(entry.inputSchema, jsonIssues, runtimeIssues);
   return `<tool_use_error>InputValidationError: ${formatToolInputValidationError(
     entry.metadata.name,
     issues,
-  )}</tool_use_error>`;
+  )}${note}</tool_use_error>`;
 }
 
-export function formatToolInputValidationError(
-  toolName: string,
-  issues: readonly ToolInputValidationIssue[],
-): string {
-  const missingParameters = issues
-    .filter(
-      (issue) => issue.code === "invalid_type" && issue.message.includes("received undefined"),
-    )
-    .map((issue) => formatValidationPath(issue.path));
-  const unexpectedParameters = issues.flatMap((issue) =>
-    issue.code === "unrecognized_keys" ? issue.keys : [],
-  );
-  const wrongTypes = issues.flatMap((issue) => {
-    if (issue.code !== "invalid_type" || issue.message.includes("received undefined")) {
-      return [];
-    }
-    return [
-      {
-        expected: issue.expected,
-        param: formatValidationPath(issue.path),
-        received: issue.message.match(/received (\w+)/)?.[1] ?? "unknown",
-      },
-    ];
-  });
-
-  const lines: string[] = [
-    ...missingParameters.map((parameter) => `The required parameter \`${parameter}\` is missing`),
-    ...unexpectedParameters.map(
-      (parameter) => `An unexpected parameter \`${parameter}\` was provided`,
-    ),
-    ...wrongTypes.map(
-      ({ expected, param, received }) =>
-        `The parameter \`${param}\` type is expected as \`${expected}\` but provided as \`${received}\``,
-    ),
-  ];
-  if (lines.length > 0) {
-    return `${toolName} failed due to the following ${
-      lines.length > 1 ? "issues" : "issue"
-    }:\n${lines.join("\n")}`;
-  }
-
-  return (
-    JSON.stringify(
-      issues,
-      (_key, value) => (typeof value === "bigint" ? value.toString() : value),
-      2,
-    ) ?? "[]"
-  );
-}
-
-function projectInitialModelValidationIssues(
+/**
+ * runtime parse 失败时给模型的 issues。runtime issues（来自 contracts 的运行时 schema）先规范化成与
+ * JSON Schema 侧同一套 issue（见 normalizeRuntimeIssue），然后按两条规则合并：
+ * - runtime 在某个位置报 union 失败、JSON Schema 在同一位置没有报 union 失败时，换成 JSON Schema 在这个位置之下的 issues；
+ * - 多余参数，以及 provider 要求、没有默认值、runtime 没报的缺参，追加在后面。
+ */
+export function selectRuntimeFailureIssues(
   inputSchema: ToolEntry["inputSchema"],
+  runtimeIssues: readonly ToolInputValidationIssue[],
   jsonIssues: readonly ToolInputValidationIssue[],
-  runtimeIssues: readonly RuntimeInputValidationIssue[] | undefined,
 ): ToolInputValidationIssue[] {
-  if (!runtimeIssues || runtimeIssues.length === 0) return [...jsonIssues];
-
-  const expandedRuntimeIssues = expandRuntimeIssues(runtimeIssues, jsonIssues);
-  const matchedRuntimeIssues = new Set<number>();
-  const matchedJsonIssues = new Map<number, ToolInputValidationIssue>();
-  const jsonProjection: ToolInputValidationIssue[] = [];
-  const jsonProjectionIdentities = new Set<string>();
-
-  // runtime issues 判断错误是否真实存在，JSON issues 提供目标字段结构。
-  // 先建立一对一映射，避免再把两套有序列表直接前后拼接而破坏字段校验顺序。
-  for (const jsonIssue of jsonIssues) {
-    const matchingRuntimeIndex = expandedRuntimeIssues.findIndex(
-      (runtimeIssue, index) =>
-        !matchedRuntimeIssues.has(index) && runtimeIssueMatchesJsonIssue(runtimeIssue, jsonIssue),
-    );
-    if (matchingRuntimeIndex < 0 && !isProviderOnlyStructuralIssue(jsonIssue, inputSchema)) {
+  const issues = normalizeRuntimeIssues(runtimeIssues, inputSchema).flatMap((issue) => {
+    if (issue.code !== "invalid_union") return [issue];
+    if (
+      jsonIssues.some((json) => json.code === "invalid_union" && samePath(json.path, issue.path))
+    ) {
+      return [issue];
+    }
+    const providerIssues = jsonIssues.filter((json) => isWithinPath(json.path, issue.path));
+    return providerIssues.length > 0 ? providerIssues : [issue];
+  });
+  for (const json of jsonIssues) {
+    if (!isProviderOnlyStructuralIssue(json, inputSchema)) continue;
+    if (issues.some((issue) => issue.code === json.code && samePath(issue.path, json.path)))
       continue;
-    }
-    if (matchingRuntimeIndex >= 0) {
-      matchedRuntimeIssues.add(matchingRuntimeIndex);
-      matchedJsonIssues.set(matchingRuntimeIndex, jsonIssue);
-    }
-    const identity = toolInputIssueIdentity(jsonIssue);
-    if (jsonProjectionIdentities.has(identity)) continue;
-    jsonProjectionIdentities.add(identity);
-    jsonProjection.push(jsonIssue);
+    issues.push(json);
   }
-
-  // 参数类错误进入 formatter 后会省略所有其他 issue，因此直接使用 JSON projection
-  // 保持 missing / unexpected / wrong type 的目标遍历顺序。
-  if (jsonProjection.some(isParameterFormatterIssue)) {
-    return jsonProjection;
-  }
-
-  const runtimeProjection: ToolInputValidationIssue[] = [];
-  const runtimeProjectionIdentities = new Set<string>();
-  for (const [index, runtimeIssue] of expandedRuntimeIssues.entries()) {
-    const issue =
-      matchedJsonIssues.get(index) ?? canonicalizeRuntimeOnlyIssue(runtimeIssue, inputSchema);
-    if (!issue) continue;
-    const identity = toolInputIssueIdentity(issue);
-    if (runtimeProjectionIdentities.has(identity)) continue;
-    runtimeProjectionIdentities.add(identity);
-    runtimeProjection.push(issue);
-  }
-
-  // 非标准 runtime schema 可能只返回 success=false 而没有可读 issue；此时沿用
-  // JSON Schema 的完整结果，不能把 provider-visible error 退化成空数组。
-  return runtimeProjection.length > 0
-    ? orderRuntimeFallbackIssues(runtimeProjection)
-    : [...jsonIssues];
+  return issues;
 }
 
-function isParameterFormatterIssue(issue: ToolInputValidationIssue): boolean {
-  return issue.code === "invalid_type" || issue.code === "unrecognized_keys";
+// ---------------------------------------------------------------
+// runtime issue 规范化
+// ---------------------------------------------------------------
+
+// contracts 的运行时 schema 用 zod 3，它的 issue 形状与 JSON Schema 侧自用的 issue 不同
+// （invalid_string / invalid_enum_value / unionErrors）。这里统一成同一套，后面的合并规则才能按
+// code 与 path 对齐。认不出的 issue 转成 custom 保留原文，不再静默丢掉。
+function normalizeRuntimeIssues(
+  runtimeIssues: readonly ToolInputValidationIssue[],
+  inputSchema: ToolEntry["inputSchema"],
+): ToolInputValidationIssue[] {
+  const normalized: ToolInputValidationIssue[] = [];
+  for (const issue of runtimeIssues) {
+    const converted = normalizeRuntimeIssue(issue as unknown as Record<string, unknown>, inputSchema);
+    if (converted) normalized.push(converted);
+  }
+  return orderArrayBoundIssuesAfterItems(normalized);
 }
 
-function orderRuntimeFallbackIssues(
+/**
+ * zod 3 在数组子项解析之前记录数组 bounds；目标顺序是子项在前（外层数组约束在后）。
+ * 除这一个版本差异外，保留 runtime parser 的原始 issue 顺序。
+ */
+function orderArrayBoundIssuesAfterItems(
   issues: readonly ToolInputValidationIssue[],
 ): ToolInputValidationIssue[] {
   const ordered = [...issues];
-
-  // 本地 parser 在数组子项解析前记录数组 bounds；目标版本在子项之后记录。
-  // 除这一个已确认的版本差异外，保留 runtime parser 的原始 issue 顺序。
   for (let issueIndex = ordered.length - 1; issueIndex >= 0; issueIndex -= 1) {
     const issue = ordered[issueIndex];
     if (!issue || !isArrayBoundIssue(issue)) continue;
@@ -161,7 +112,6 @@ function orderRuntimeFallbackIssues(
     ordered.splice(issueIndex, 1);
     ordered.splice(lastDescendantIndex, 0, issue);
   }
-
   return ordered;
 }
 
@@ -181,111 +131,158 @@ function isStrictDescendantPath(
   );
 }
 
-function expandRuntimeIssues(
-  runtimeIssues: readonly RuntimeInputValidationIssue[],
-  jsonIssues: readonly ToolInputValidationIssue[],
-): RuntimeInputValidationIssue[] {
-  const expanded: RuntimeInputValidationIssue[] = [];
-  for (const issue of runtimeIssues) {
-    const hasJsonUnion = jsonIssues.some((jsonIssue) =>
-      runtimeIssueMatchesJsonIssue(issue, jsonIssue),
-    );
-    const unionIssues = hasJsonUnion ? [] : readRuntimeUnionIssues(issue);
-    if (unionIssues.length > 0) {
-      expanded.push(...expandRuntimeIssues(unionIssues, jsonIssues));
-    } else {
-      expanded.push(issue);
-    }
+function normalizeRuntimeIssue(
+  issue: Record<string, unknown>,
+  inputSchema: ToolEntry["inputSchema"],
+): ToolInputValidationIssue | undefined {
+  const path = readIssuePath(issue.path);
+  if (!path) return undefined;
+  const message = typeof issue.message === "string" ? issue.message : "Invalid input";
+
+  switch (issue.code) {
+    case "invalid_type":
+      return {
+        expected: typeof issue.expected === "string" ? issue.expected : "unknown",
+        ...(typeof issue.format === "string" ? { format: issue.format } : {}),
+        code: "invalid_type" as const,
+        ...(typeof issue.received === "string" ? { received: issue.received } : {}),
+        path,
+        message,
+      };
+    // zod 3 的 enum / literal 失败用 `Invalid enum value. Expected 'Bash', received 'bad'`；
+    // 统一用 provider 侧同款文字（`Invalid input: expected "Bash"`），两套 schema 的字节才对得上。
+    case "invalid_enum_value":
+      return createInvalidValueIssue(
+        Array.isArray(issue.options) ? issue.options : [],
+        path,
+      );
+    case "invalid_literal":
+      return createInvalidValueIssue(["expected" in issue ? issue.expected : issue.value], path);
+    case "invalid_value":
+      return createInvalidValueIssue(Array.isArray(issue.values) ? issue.values : [], path);
+    case "unrecognized_keys":
+      return {
+        code: "unrecognized_keys" as const,
+        keys: Array.isArray(issue.keys)
+          ? issue.keys.filter((key): key is string => typeof key === "string")
+          : [],
+        path,
+        message,
+      };
+    case "invalid_union":
+      return {
+        code: "invalid_union" as const,
+        errors: readUnionIssueGroups(issue, inputSchema),
+        path,
+        message: "Invalid input",
+      };
+    case "invalid_string":
+    case "invalid_format":
+      return normalizeRuntimeFormatIssue(issue, path, message);
+    case "too_big":
+    case "too_small":
+      return normalizeRuntimeSizeIssue(issue, path, message);
+    case "custom":
+      return { code: "custom" as const, path, message };
+    default:
+      // 认不出的 code（invalid_date、not_finite、MCP 自定义 schema 等）也要回传给模型，
+      // 否则模型只看到 `InputValidationError: []`。
+      return { code: "custom" as const, path, message };
   }
-  return expanded;
 }
 
-function readRuntimeUnionIssues(issue: RuntimeInputValidationIssue): RuntimeInputValidationIssue[] {
-  if (issue.code !== "invalid_union" || !Array.isArray(issue.unionErrors)) return [];
-
-  return issue.unionErrors.flatMap((unionError) => {
-    if (!isRecord(unionError) || !Array.isArray(unionError.issues)) return [];
-    return unionError.issues.filter((nestedIssue): nestedIssue is RuntimeInputValidationIssue =>
-      isRecord(nestedIssue),
-    );
-  });
+function normalizeRuntimeFormatIssue(
+  issue: Record<string, unknown>,
+  path: ToolInputValidationPath,
+  message: string,
+): ToolInputValidationIssue {
+  const format =
+    typeof issue.format === "string"
+      ? issue.format
+      : typeof issue.validation === "string"
+        ? issue.validation
+        : "unknown";
+  // zod 3 的 url 校验文字是 "Invalid url"；统一成与 JSON Schema 侧同款大写。
+  const normalizedMessage = message === "Invalid url" ? "Invalid URL" : message;
+  return {
+    origin: "string",
+    code: "invalid_format" as const,
+    format,
+    ...(typeof issue.pattern === "string" ? { pattern: issue.pattern } : {}),
+    path,
+    message: normalizedMessage,
+  };
 }
 
-function runtimeIssueMatchesJsonIssue(
-  runtimeIssue: RuntimeInputValidationIssue,
-  jsonIssue: ToolInputValidationIssue,
-): boolean {
-  const runtimePath = readRuntimeIssuePath(runtimeIssue);
-  if (!runtimePath || !sameValidationPath(runtimePath, jsonIssue.path)) return false;
+function normalizeRuntimeSizeIssue(
+  issue: Record<string, unknown>,
+  path: ToolInputValidationPath,
+  message: string,
+): ToolInputValidationIssue | undefined {
+  // zod 3 用 type，issue 侧统一用 origin。
+  const origin = issue.origin ?? issue.type;
+  if (origin !== "array" && origin !== "number" && origin !== "string") {
+    return { code: "custom", path, message };
+  }
+  const limit = issue.code === "too_big" ? issue.maximum : issue.minimum;
+  if (typeof limit !== "number") return { code: "custom", path, message };
+  const inclusive = issue.inclusive !== false;
+  return issue.code === "too_big"
+    ? {
+        origin,
+        code: "too_big" as const,
+        maximum: limit,
+        inclusive,
+        ...(issue.exact === true ? { exact: true as const } : {}),
+        path,
+        message,
+      }
+    : {
+        origin,
+        code: "too_small" as const,
+        minimum: limit,
+        inclusive,
+        ...(issue.exact === true ? { exact: true as const } : {}),
+        path,
+        message,
+      };
+}
 
-  const runtimeCode = normalizeRuntimeIssueCode(runtimeIssue.code);
-  if (runtimeCode === jsonIssue.code) return true;
-
-  // 旧 parser 对缺失 enum/literal 使用 invalid_type；目标 issue 使用 invalid_value。
-  return (
-    runtimeIssue.code === "invalid_type" &&
-    runtimeIssue.received === "undefined" &&
-    jsonIssue.code === "invalid_value"
+function readUnionIssueGroups(
+  issue: Record<string, unknown>,
+  inputSchema: ToolEntry["inputSchema"],
+): ToolInputValidationIssue[][] {
+  // zod 4 用 errors，zod 3 用 unionErrors（每组带 issues）。
+  const groups = Array.isArray(issue.errors)
+    ? issue.errors
+    : Array.isArray(issue.unionErrors)
+      ? issue.unionErrors.map((group) =>
+          typeof group === "object" && group !== null && Array.isArray((group as { issues?: unknown }).issues)
+            ? (group as { issues: unknown[] }).issues
+            : group,
+        )
+      : [];
+  if (!Array.isArray(groups)) return [];
+  return groups.map((group) =>
+    Array.isArray(group)
+      ? group.flatMap((nested) => {
+          if (typeof nested !== "object" || nested === null) return [];
+          const converted = normalizeRuntimeIssue(
+            nested as Record<string, unknown>,
+            inputSchema,
+          );
+          return converted ? [converted] : [];
+        })
+      : [],
   );
 }
 
-function canonicalizeRuntimeOnlyIssue(
-  issue: RuntimeInputValidationIssue,
-  inputSchema: ToolEntry["inputSchema"],
-): ToolInputValidationIssue | undefined {
-  const path = readRuntimeIssuePath(issue);
-  if (!path || typeof issue.code !== "string") return undefined;
-
-  switch (issue.code) {
-    case "custom":
-      return createCustomIssue(readRuntimeIssueMessage(issue), path);
-    case "invalid_string":
-      return canonicalizeRuntimeStringIssue(issue, path, inputSchema);
-    case "too_big": {
-      const origin = readRuntimeIssueOrigin(issue);
-      return origin && typeof issue.maximum === "number"
-        ? createTooBigIssue(origin, issue.maximum, path, {
-            exact: issue.exact === true,
-            inclusive: issue.inclusive !== false,
-          })
-        : undefined;
-    }
-    case "too_small": {
-      const origin = readRuntimeIssueOrigin(issue);
-      return origin && typeof issue.minimum === "number"
-        ? createTooSmallIssue(origin, issue.minimum, path, {
-            exact: issue.exact === true,
-            inclusive: issue.inclusive !== false,
-          })
-        : undefined;
-    }
-    default:
-      return undefined;
+function readIssuePath(value: unknown): ToolInputValidationPath | undefined {
+  if (!Array.isArray(value)) return undefined;
+  if (!value.every((segment) => typeof segment === "string" || typeof segment === "number")) {
+    return undefined;
   }
-}
-
-function canonicalizeRuntimeStringIssue(
-  issue: RuntimeInputValidationIssue,
-  path: ToolInputValidationPath,
-  inputSchema: ToolEntry["inputSchema"],
-): ToolInputValidationIssue | undefined {
-  if (issue.validation === "url") {
-    const message =
-      issue.message === "Invalid url" ? "Invalid URL" : readRuntimeIssueMessage(issue);
-    return createInvalidFormatIssue("url", message, path);
-  }
-  if (issue.validation !== "regex") return undefined;
-
-  const schemaNode = readSchemaAtPath(inputSchema, path);
-  const pattern = typeof schemaNode?.pattern === "string" ? `/${schemaNode.pattern}/` : undefined;
-  const message =
-    issue.message === "Invalid" && pattern
-      ? `Invalid string: must match pattern ${pattern}`
-      : readRuntimeIssueMessage(issue);
-  return createInvalidFormatIssue("regex", message, path, {
-    origin: "string",
-    pattern,
-  });
+  return [...value];
 }
 
 function isProviderOnlyStructuralIssue(
@@ -293,56 +290,9 @@ function isProviderOnlyStructuralIssue(
   inputSchema: ToolEntry["inputSchema"],
 ): boolean {
   if (issue.code === "unrecognized_keys") return true;
-  if (!isMissingTypeIssue(issue)) return false;
+  if (!isMissingParameterIssue(issue)) return false;
   const schemaNode = readSchemaAtPath(inputSchema, issue.path);
-  return !schemaNode || !Object.prototype.hasOwnProperty.call(schemaNode, "default");
-}
-
-function isMissingTypeIssue(
-  issue: ToolInputValidationIssue,
-): issue is Extract<ToolInputValidationIssue, { code: "invalid_type" }> {
-  return issue.code === "invalid_type" && issue.message.includes("received undefined");
-}
-
-function readRuntimeIssueOrigin(
-  issue: RuntimeInputValidationIssue,
-): "array" | "number" | "string" | undefined {
-  return issue.type === "array" || issue.type === "number" || issue.type === "string"
-    ? issue.type
-    : undefined;
-}
-
-function readRuntimeIssueMessage(issue: RuntimeInputValidationIssue): string {
-  return typeof issue.message === "string" ? issue.message : "Invalid input";
-}
-
-function readRuntimeIssuePath(
-  issue: RuntimeInputValidationIssue,
-): ToolInputValidationPath | undefined {
-  if (
-    !Array.isArray(issue.path) ||
-    !issue.path.every((segment) => typeof segment === "string" || typeof segment === "number")
-  ) {
-    return undefined;
-  }
-  return [...issue.path];
-}
-
-function normalizeRuntimeIssueCode(code: unknown): string | undefined {
-  if (code === "invalid_enum_value" || code === "invalid_literal") return "invalid_value";
-  if (code === "invalid_string") return "invalid_format";
-  return typeof code === "string" ? code : undefined;
-}
-
-function sameValidationPath(
-  left: ToolInputValidationPath,
-  right: ToolInputValidationPath,
-): boolean {
-  return left.length === right.length && left.every((segment, index) => segment === right[index]);
-}
-
-function toolInputIssueIdentity(issue: ToolInputValidationIssue): string {
-  return `${issue.code}:${JSON.stringify(issue.path)}:${issue.message}`;
+  return !schemaNode || !Object.hasOwn(schemaNode, "default");
 }
 
 function readSchemaAtPath(
@@ -356,15 +306,122 @@ function readSchemaAtPath(
       current = current.items;
       continue;
     }
-    const properties = current.properties;
-    if (!isRecord(properties)) return undefined;
-    current = properties[segment];
+    current = isRecord(current.properties) ? current.properties[segment] : undefined;
   }
   return isRecord(current) ? current : undefined;
 }
 
+function samePath(left: ToolInputValidationPath, right: ToolInputValidationPath): boolean {
+  return left.length === right.length && isWithinPath(left, right);
+}
+
+function isWithinPath(path: ToolInputValidationPath, parent: ToolInputValidationPath): boolean {
+  return path.length >= parent.length && parent.every((segment, index) => path[index] === segment);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// ---------------------------------------------------------------
+// 给模型的文字
+// ---------------------------------------------------------------
+
+export function formatToolInputValidationError(
+  toolName: string,
+  issues: readonly ToolInputValidationIssue[],
+): string {
+  const missingParameters = issues
+    .filter(isMissingParameterIssue)
+    .map((issue) => formatValidationPath(issue.path));
+  // 嵌套对象里的多余参数要拼上 issue 自身的路径，否则看不出在哪一层。
+  const unexpectedParameters = issues.flatMap((issue) =>
+    issue.code === "unrecognized_keys"
+      ? issue.keys.map((key) => formatValidationPath([...issue.path, key]))
+      : [],
+  );
+  const wrongTypes = issues.flatMap((issue) => {
+    if (issue.code !== "invalid_type" || isMissingParameterIssue(issue)) return [];
+    return [
+      {
+        expected: issue.expected,
+        param: formatValidationPath(issue.path),
+        received: readReceivedType(issue),
+      },
+    ];
+  });
+
+  const lines: string[] = [
+    ...missingParameters.map((parameter) => `The required parameter \`${parameter}\` is missing`),
+    ...unexpectedParameters.map(
+      (parameter) => `An unexpected parameter \`${parameter}\` was provided`,
+    ),
+    ...wrongTypes.map(
+      ({ expected, param, received }) =>
+        `The parameter \`${param}\` type is expected as \`${expected}\` but provided as \`${received}\``,
+    ),
+  ];
+  if (lines.length > 0) {
+    // 有参数类问题时，同一批的其他问题（范围、格式、枚举）也要列出，
+    // 否则模型修好缺参后还要再错一次。
+    const otherLines = issues
+      .filter((issue) => !isParameterIssue(issue))
+      .map(formatOtherIssue);
+    lines.push(...otherLines.slice(0, MAX_OTHER_ISSUE_LINES));
+    const unlisted = otherLines.length - MAX_OTHER_ISSUE_LINES;
+    if (unlisted > 0) {
+      lines.push(`(${unlisted} more ${unlisted === 1 ? "issue" : "issues"} not listed)`);
+    }
+    return `${toolName} failed due to the following ${
+      lines.length > 1 ? "issues" : "issue"
+    }:\n${lines.join("\n")}`;
+  }
+
+  return (
+    JSON.stringify(
+      issues,
+      (_key, value) => (typeof value === "bigint" ? value.toString() : value),
+      2,
+    ) ?? "[]"
+  );
+}
+
+// zod 4 的缺参是 `received undefined`，zod 3 是 `received: "undefined"` / `Required`；两种都要认。
+// 不用类型谓词：调用处还要在“不是缺参”的分支里读 invalid_type 自己的字段。
+function isMissingParameterIssue(issue: ToolInputValidationIssue): boolean {
+  return (
+    issue.code === "invalid_type" &&
+    (issue.received === "undefined" || issue.message.includes("received undefined"))
+  );
+}
+
+function readReceivedType(
+  issue: Extract<ToolInputValidationIssue, { code: "invalid_type" }>,
+): string {
+  if (issue.received !== undefined) return issue.received;
+  return issue.message.match(/received (\w+)/u)?.[1] ?? "unknown";
+}
+
+function isParameterIssue(issue: ToolInputValidationIssue): boolean {
+  return issue.code === "invalid_type" || issue.code === "unrecognized_keys";
+}
+
+function formatOtherIssue(issue: ToolInputValidationIssue): string {
+  const path = formatValidationPath(issue.path);
+  const subject = path === "" ? "The input" : `The parameter \`${path}\``;
+  const message = truncateIssueMessage(issue.message.replace(/^Invalid input(?:: |$)/u, ""));
+  if (message !== "") return `${subject} is invalid: ${message}`;
+  return issue.code === "invalid_union"
+    ? `${subject} matches none of the accepted forms`
+    : `${subject} is invalid`;
+}
+
+function truncateIssueMessage(message: string): string {
+  if (message.length <= MAX_OTHER_ISSUE_MESSAGE_LENGTH) return message;
+  let head = message.slice(0, MAX_OTHER_ISSUE_MESSAGE_LENGTH);
+  const last = head.charCodeAt(head.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) head = head.slice(0, -1);
+  return `${head}… [+${message.length - head.length} chars]`;
 }
 
 function formatValidationPath(path: ToolInputValidationPath): string {

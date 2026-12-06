@@ -15,6 +15,8 @@ import { logger } from "@/logger.js";
 import { loadInto, runWorkspaceOperation } from "@/store/pluginManagementStoreLoading.js";
 import { setPluginEnabledOptimistically } from "@/store/pluginManagementStoreEnabled.js";
 import { setPluginHookTrustRequest } from "@/store/pluginManagementStoreHookTrust.js";
+import { setWorkspacePluginTrustRequest } from "@/store/pluginManagementStoreWorkspaceTrust.js";
+import { describePluginRequest } from "@/store/pluginManagementStoreDescribe.js";
 
 // 市场详情按需拉取的组件清单缓存：按 pluginId 记 loading/data/error，避免重复请求与切换闪烁。
 export interface PluginDescribeEntry {
@@ -54,6 +56,12 @@ export interface PluginManagementState {
    * 因为一次授权请求而显示成正在切换——用户看不出到底是哪一步在等。
    */
   hookTrustPendingPluginId: string | null;
+  /**
+   * 正在写入「项目目录插件信任」的插件 id 集合（规格：项目目录插件信任）。
+   * 用集合而不是单值是因为「全部信任」会并发写多项；独立字段的理由同
+   * `hookTrustPendingPluginId`——不能借共享的 `operationId` 把无关按钮一起置灰。
+   */
+  workspaceTrustPendingPluginIds: string[];
   operationId: string | null;
   operationVersion: number;
   describeCache: Record<string, PluginDescribeEntry>;
@@ -114,6 +122,17 @@ export interface PluginManagementState {
     trusted: boolean,
     pluginService: IPluginManagementService,
   ) => Promise<boolean>;
+  /**
+   * 信任 / 撤销项目 `.quin` 里 `plugins.dirs` 声明的目录插件（规格：项目目录插件信任）。
+   *
+   * 传多个 id 即批量：逐项写目标 Host 的用户域记录，任一项摘要已变只影响该项。
+   * 返回计数而不是布尔——批量结果可能部分成功，调用方要能据此说清「几项成了、几项要重看」。
+   */
+  setWorkspacePluginTrust: (
+    pluginIds: readonly string[],
+    trusted: boolean,
+    pluginService: IPluginManagementService,
+  ) => ReturnType<typeof setWorkspacePluginTrustRequest>;
   // 按需拉取插件组件清单（名称+描述）；force 跳过缓存重试。
   describePlugin: (
     pluginId: string,
@@ -152,6 +171,7 @@ function createPluginManagementStore() {
   lastFailedPluginId: null,
   togglingPluginId: null,
   hookTrustPendingPluginId: null,
+  workspaceTrustPendingPluginIds: [],
   operationId: null,
   operationVersion: 0,
   describeCache: {},
@@ -180,8 +200,9 @@ function createPluginManagementStore() {
       lastFailedPluginId: null,
       // 配置保存后的 overview 刷新可能还没结束，用户已切到另一层配置视图；
       // 旧层的 operationId 不能继续把新层的输入控件置灰。旧操作结束时由版本号防止
-      // 它误清理新层后来启动的同名操作。
-      ...(contextChanged ? { operationId: null } : {}),
+      // 它误清理新层后来启动的同名操作。信任 pending 同理：换了 target 之后，
+      // 旧 workspace 的插件 id 在新列表里根本不存在，留着只会让新页永远显示「写入中」。
+      ...(contextChanged ? { operationId: null, workspaceTrustPendingPluginIds: [] } : {}),
     });
     await loadInto(set, get, {
       workspacePath,
@@ -396,56 +417,20 @@ function createPluginManagementStore() {
     return setPluginHookTrustRequest({ get, pluginId, pluginService, set, trusted });
   },
 
+  async setWorkspacePluginTrust(pluginIds, trusted, pluginService) {
+    return setWorkspacePluginTrustRequest({ get, pluginIds, pluginService, set, trusted });
+  },
+
   async describePlugin(pluginId, pluginName, marketplace, pluginService, force = false) {
-    const { workspacePath, workspaceIdentity, describeCache } = get();
-    if (!workspacePath) return;
-    const cached = describeCache[pluginId];
-    // 已加载或正在加载时命中缓存，不重复请求；force 时强制重试。
-    if (!force && cached && cached.status !== "error") return;
-    set({
-      describeCache: { ...get().describeCache, [pluginId]: { status: "loading" } },
+    await describePluginRequest({
+      get,
+      set,
+      pluginId,
+      pluginName,
+      marketplace,
+      pluginService,
+      force,
     });
-    try {
-      const data = await pluginService.describePlugin({
-        workspacePath,
-        ...(workspaceIdentity ? { workspaceIdentity } : {}),
-        marketplace,
-        pluginName,
-      });
-      const blockingDiagnostic = data.diagnostics?.find(
-        (diagnostic) => diagnostic.severity === "error",
-      );
-      if (data.components.length === 0 && blockingDiagnostic) {
-        // CLI 的 describe 对不可解析来源采用 diagnostics 回包而非 RPC reject。
-        // 旧 UI 把该回包缓存为 loaded，详情只显示空白且永远没有重试入口；这里将无组件的
-        // error diagnostic 映射成可恢复错误态，同时保留正常的部分成功回包。
-        set({
-          describeCache: {
-            ...get().describeCache,
-            [pluginId]: { status: "error", error: blockingDiagnostic.message },
-          },
-        });
-        return;
-      }
-      set({
-        describeCache: {
-          ...get().describeCache,
-          [pluginId]: { status: "loaded", data },
-        },
-      });
-    } catch (error) {
-      logger.error("[plugins] describe failed", {
-        pluginId,
-        marketplace,
-        error: toMessage(error),
-      });
-      set({
-        describeCache: {
-          ...get().describeCache,
-          [pluginId]: { status: "error", error: toMessage(error) },
-        },
-      });
-    }
   },
 }));
 }

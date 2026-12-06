@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { collectSeaOfficialPluginAssets, officialSeaPlugins } from "../scripts/sea-official-plugin-assets.mjs";
 
-test("includes the document judge agent in official SEA assets", async () => {
+test("includes the document LibreOffice launcher in official SEA assets", async () => {
   const stagingDirectory = await mkdtemp(join(tmpdir(), "quin-sea-document-agent-"));
   const root = join(import.meta.dirname, "../../..");
 
@@ -19,20 +19,24 @@ test("includes the document judge agent in official SEA assets", async () => {
       false,
     );
     for (const [name, skill, version] of [
-      ["documents", "docx", "0.2.0"],
-      ["pdf", "pdf", "0.2.1"],
-      ["presentations", "pptx", "0.2.0"],
-      ["spreadsheets", "xlsx", "0.2.0"],
+      ["documents", "docx", "0.3.0"],
+      ["pdf", "pdf", "0.3.0"],
+      ["presentations", "pptx", "0.3.0"],
+      ["spreadsheets", "xlsx", "0.3.0"],
     ]) {
       const plugin = manifest.plugins.find((plugin) => plugin.name === name);
       assert.ok(plugin, `missing ${name} SEA manifest entry`);
       assert.equal(plugin.version, version);
       // 0.2.x 起插件带查看面板：viewer 技能必须随 SEA 资产进入；
       // dist 产物只在 requireRuntime 分支校验（干净检出未构建 dist 时本用例仍应通过）。
+      // 四包随包分发同一份 LibreOffice 启动器与隔离 profile：缺任一项运行时都会静默失效，
+      // 因此与 viewer 技能一起固化在 SEA 资产里。
       for (const path of [
-        "agents/visual-judge.md",
         `skills/${skill}/SKILL.md`,
         `skills/${skill}-viewer/SKILL.md`,
+        "scripts/quin_libreoffice.py",
+        "scripts/libreoffice-profile/user/basic/Standard/Quin.xba",
+        "scripts/libreoffice-profile/user/registrymodifications.xcu",
       ])
         assert.ok(
           plugin.files.some((file) => file.path === path),
@@ -81,7 +85,7 @@ test("rejects an incomplete documents SEA seed", async () => {
 
     await assert.rejects(
       collectSeaOfficialPluginAssets({ root, stagingDirectory }),
-      /Missing documents required seed asset.*agents[/\\]visual-judge\.md/u,
+      /Missing documents required seed asset.*skills[/\\]docx[/\\]SKILL\.md/u,
     );
   } finally {
     await rm(directory, { force: true, recursive: true });

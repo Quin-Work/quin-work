@@ -7,6 +7,7 @@ import {
   QUIN_MCP_ERROR_PRESENTATION_MESSAGE_ONLY,
   QUIN_MCP_ERROR_PRESENTATION_META_KEY,
   type ImageProcessorPort,
+  type McpConnectionSnapshot,
   type McpPort,
   type ToolArtifactStorePort,
 } from "@quin/contracts";
@@ -27,6 +28,7 @@ import {
 import { createToolRegistry } from "../src/tool/registry.js";
 import type { ToolEntry, ToolExecutionContext } from "../src/tool/types.js";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
+import { toolSnapshotFromConnection } from "./mcp-port-test-double.js";
 import { OFFICIAL_CUA_FRAME_INTEGRITY_META_KEY } from "@quin/cua/frame-contract";
 import { createTestSessionEventStore } from "./test-event-store.js";
 
@@ -1022,7 +1024,7 @@ describe("MCP tool bridge", () => {
     ]);
   });
 
-  it("keeps structured content as ordinary MCP result text for official CUA receipts", async () => {
+  it("keeps structured data for consumers while projecting official CUA receipt content", async () => {
     const registry = createToolRegistry();
     registerMcpTools(
       registry,
@@ -1049,8 +1051,9 @@ describe("MCP tool bridge", () => {
     const modelContent = entry?.formatModelContent?.(output);
 
     expect(output?.isError).not.toBe(true);
-    expect(modelContent).toContain("Structured content:");
-    expect(modelContent).toContain("receipt-only");
+    // 双写修复：有可见 content 时只投影 content，结构化结果仍留给应用侧消费者。
+    expect(modelContent).toBe(cuaActionReceipt());
+    expect(output?.structuredContent).toEqual({ diagnostic: "receipt-only" });
     expect(modelContent).not.toContain("refresh_required");
   });
 
@@ -1546,20 +1549,28 @@ describe("MCP tool bridge", () => {
 });
 
 function createMockMcpPort(overrides: Partial<McpPort> = {}): McpPort {
+  // 会话只读同步的 getToolSnapshot()：把这次 connect 的结果投影进去，mock 才和 adapter 同语义。
+  let connected: McpConnectionSnapshot = { statuses: {}, tools: [] };
+  const connect = overrides.connectConfiguredServers;
   return {
-    connectConfiguredServers: async () => ({ statuses: {}, tools: [] }),
-    connectServer: async () => ({
+    ...overrides,
+    connectConfiguredServers: async (servers, options) => {
+      connected = connect ? await connect(servers, options) : { statuses: {}, tools: [] };
+      return connected;
+    },
+    getToolSnapshot: () =>
+      overrides.getToolSnapshot?.() ?? toolSnapshotFromConnection(connected),
+    connectServer: overrides.connectServer ?? (async () => ({
       status: "connected",
       transport: "stdio",
       toolCount: 1,
       updatedAt: "now",
-    }),
-    disconnectServer: async () => undefined,
-    status: async () => ({}),
-    listTools: async () => [],
-    callTool: async () => ({ content: [] }),
-    close: async () => {},
-    ...overrides,
+    })),
+    disconnectServer: overrides.disconnectServer ?? (async () => undefined),
+    status: overrides.status ?? (async () => ({})),
+    listTools: overrides.listTools ?? (async () => []),
+    callTool: overrides.callTool ?? (async () => ({ content: [] })),
+    close: overrides.close ?? (async () => {}),
   };
 }
 function createToolContext(

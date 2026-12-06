@@ -16,7 +16,7 @@ import { currentCliMode, readTuiMode, TUI_TITLE_GENERATION_CONFIG, } from "./tui
 import { createTuiModelAvailabilityChecker } from "./tui-login-state.js";
 import { withTuiMetadata } from "./tui-submit-metadata.js";
 import { DEFAULT_CLI_WORKFLOW_MODE, resolveWorkflowModeRuntimeConfig } from "./workflow-mode.js";
-export function createTuiSubmitPrompt(deps, modeState, version, resumeRequest = { continueSession: false }, uiLocale, uiDetectedLocale, startupLocale = DEFAULT_LOCALE, toolDisallowlist, forceMcs = false, browserUse, browserExecutable, workflowMode = DEFAULT_CLI_WORKFLOW_MODE, toolSearchMode) {
+export function createTuiSubmitPrompt(deps, modeState, version, resumeRequest = { continueSession: false }, uiLocale, uiDetectedLocale, startupLocale = DEFAULT_LOCALE, toolDisallowlist, forceMcs = false, browserUse, browserExecutable, workflowMode = DEFAULT_CLI_WORKFLOW_MODE, toolSearchMode, agentAlwaysBackground = true, totalTokensReminder = false) {
     let app;
     let activeUiLocale = uiLocale;
     // 进程级句柄（Provider Registry / endpoint 路由）跨 App 替换复用，见 runtime 文件。
@@ -84,6 +84,7 @@ export function createTuiSubmitPrompt(deps, modeState, version, resumeRequest = 
             createdApp = await createAppFactory({
                 // 独立 CLI 根：TUI 与 headless 一致注册会话管理工具（ListSessions/ReadSession/...）。
                 // 首个 app 与 /new /resume /fork 都经这里创建，每个新根各自绑定独立的会话管理器。
+                modelSelectionMode: "cli-default",
                 standaloneSessionControl: true,
                 browserControlPort: browserRuntime?.browserControlPort,
                 env: appEnv,
@@ -102,6 +103,8 @@ export function createTuiSubmitPrompt(deps, modeState, version, resumeRequest = 
                     ...(toolDisallowlist ? { toolDisallowlist } : {}),
                     ...(forceMcs ? { midConversationSystem: { mode: "force" } } : {}),
                     ...(toolSearchMode ? { toolSearch: { mode: toolSearchMode } } : {}),
+                    subagents: { alwaysBackground: agentAlwaysBackground },
+                    totalTokensReminder: { enabled: totalTokensReminder },
                     // 首个 app 与 /new、/resume、fork 都经这里创建，mode 因此在进程内一致。
                     ...resolveWorkflowModeRuntimeConfig(workflowMode),
                     modelStreaming: "on",

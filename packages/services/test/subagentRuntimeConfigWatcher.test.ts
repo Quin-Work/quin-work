@@ -25,7 +25,11 @@ afterEach(async () => {
   for (const dispose of cleanup.splice(0).reverse()) await dispose();
   vi.mocked(stat).mockClear();
 });
-const until = (assertion: () => unknown) => vi.waitFor(assertion, { timeout: 8000, interval: 20 });
+// 等待预算必须覆盖真实事件链：初始化等待上限 5s 到点后 prepare 会提前返回，
+// watcher 仍在后台就绪；随后的事件还要经过 300ms 去抖、chokidar awaitWriteFinish 与
+// 自建稳定检查各 1s。原 8s 在并发负载下会被打穿（全量偶发 profiles: []）。
+// 上限取 15s：既给足并发余量，又留在这份文件 30s 的用例超时之内。
+const until = (assertion: () => unknown) => vi.waitFor(assertion, { timeout: 15_000, interval: 20 });
 async function pair(prepareHome?: (homeDir: string) => Promise<void>) {
   const homeDir = await mkdtemp(join(tmpdir(), "subagent-host-watch-"));
   cleanup.push(() => rm(homeDir, { recursive: true, force: true }));

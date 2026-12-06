@@ -132,7 +132,7 @@ export async function resumeFromStore(
       : undefined;
   }
   resetProjectMemoryRecall(this);
-  this.messageHistory = new MessageHistoryImpl();
+  this.messageHistory = new MessageHistoryImpl(() => this.now().getTime());
   this.contextBuilder = null;
   this.contextInitialized = false;
   this.lastEmittedLocalDate = undefined;

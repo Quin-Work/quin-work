@@ -32,6 +32,18 @@ modules:
       - packages/shared/src/credential-security/contract.ts
     layers: { adapters: . }
     owner: authentication
+  # Windows Git Bash 探测（上游 v4 的 shared/node/windowsGitBashDiscovery）：
+  # Quin 主平台是 Windows，旧实现只有「两条固定路径 + PATH 上 git.exe 推兄弟目录」三条线索，
+  # Scoop / Chocolatey / 注册表 / ProgramFiles 环境变量都找不到。不变量见模块内 CONTRACT.md。
+  - id: windows-git-bash-discovery
+    roots: [packages/shared/src/node/windowsGitBashDiscovery]
+    managed: true
+    requires: [shared]
+    publicEntrypoints:
+      - packages/shared/src/node/windowsGitBashDiscovery/contract.ts
+      - packages/shared/src/node/windowsGitBashDiscovery/discovery.ts
+    layers: { adapters: . }
+    owner: platform-runtime
   # 内置浏览器本地 HTML 预览：main 侧对文件目录签名并逐次校验真实路径，
   # 该 partition 的原始 file 协议被无条件封死，避免预览页读任意本机文件。
   - id: browser-local-preview
@@ -132,6 +144,22 @@ modules:
     publicEntrypoints: [packages/shared/src/gen-ui/index.ts, packages/shared/src/gen-ui/contract.ts]
     layers: { domain: "." }
     owner: conversation
+  # relay V2（上游 a4b44451 packages/shared/src/web-remote-relay）：手机/电脑共用的 wire schema、
+  # 退避曲线与心跳口径。刻意**不**由 shared 根 barrel 重新导出 —— legacy 的
+  # web-remote-control-heartbeat.ts 已导出同名函数（间隔 10s/30s，V2 是 5s/15s），
+  # 合并导出会让「哪个间隔生效」取决于导入顺序。消费方必须走 @quin/shared/web-remote-relay。
+  - id: web-remote-relay
+    roots: [packages/shared/src/web-remote-relay]
+    managed: true
+    requires: []
+    publicEntrypoints:
+      [packages/shared/src/web-remote-relay/index.ts, packages/shared/src/web-remote-relay/contract.ts]
+    layers: { contract: ., domain: domain, adapters: adapters, public: index.ts }
+    # 层序：contract（wire schema）→ domain（纯计算）→ adapters（定时器）→ public（barrel）。
+    # barrel 必须单独成层：它 re-export domain/adapters，若与 contract 同层会被判成
+    # 「contract 反向依赖更高层」。index.ts 用文件路径当"目录"以命中单个文件（layerForFile 支持精确匹配）。
+    layerOrder: [contract, domain, adapters, public]
+    owner: remote
   - id: gen-ui-service
     roots: [packages/services/src/gen-ui]
     managed: true
@@ -223,6 +251,53 @@ modules:
     layers:
       app: "."
     owner: plugin
+  # live-config-watch：会话跟随磁盘配置变化时共用的监听/读取原语（MCP 配置源与 Skill 实时目录共用，
+  # 各自只写加载器）。不变量见模块内 CONTRACT.md。上游还声明 plugin-discovery /
+  # workspace-plugin-declaration 两个概念依赖，Quin 这两块仍在 quin-cli 未治理范围内，
+  # 因此这里只声明实际的代码依赖。
+  - id: live-config-watch
+    roots: [apps/quin-cli/packages/adapters/src/watch]
+    managed: true
+    requires: [quin-cli]
+    publicEntrypoints:
+      [
+        apps/quin-cli/packages/adapters/src/watch/watched-source.ts,
+        apps/quin-cli/packages/adapters/src/watch/contract.ts,
+      ]
+    layers:
+      app: "."
+    owner: platform-runtime
+  # mcp-runtime：一个会话对 MCP 配置、连接与工具目录的唯一所有者（上游 core/src/mcp/runtime）。
+  # 只声明真实的代码依赖 quin-cli：@quin/contracts 的端口、mcp/name.js 的投影、
+  # mcp/index.js 的 McpToolResolution 都在那个未治理模块里。反向边（runtime 读会话）指向
+  # 未治理模块，检查器的环检测会跳过它，两者不构成环。不变量见模块内 CONTRACT.md。
+  - id: mcp-runtime
+    roots: [apps/quin-cli/packages/core/src/mcp/runtime]
+    managed: true
+    requires: [quin-cli]
+    publicEntrypoints:
+      [
+        apps/quin-cli/packages/core/src/mcp/runtime/session.ts,
+        apps/quin-cli/packages/core/src/mcp/runtime/contract.ts,
+      ]
+    layers:
+      app: "."
+    owner: platform-runtime
+  # skill-live-catalog：打开的会话跟随 skill 目录变化，模型可见列表只追加（上游 core/src/skills）。
+  # 目录来源（adapters 的实时目录）是使用方注入的数据，不是本模块的导入依赖；不变量见 CONTRACT.md。
+  - id: skill-live-catalog
+    roots: [apps/quin-cli/packages/core/src/skills]
+    managed: true
+    requires: [quin-cli]
+    publicEntrypoints:
+      [
+        apps/quin-cli/packages/core/src/skills/contract.ts,
+        apps/quin-cli/packages/core/src/skills/listing.ts,
+        apps/quin-cli/packages/core/src/skills/listing-metadata.ts,
+      ]
+    layers:
+      app: "."
+    owner: platform-runtime
   - id: plugin-ui-bridge
     roots: [packages/services/src/plugin-ui-bridge]
     managed: true
@@ -248,6 +323,21 @@ modules:
       [
         apps/quin-cli/packages/office-runtime/index.ts,
         apps/quin-cli/packages/office-runtime/contract.ts,
+      ]
+    layers:
+      app: "."
+    owner: plugin
+  # quin-site 部署插件自带的面板（MCP server + React 页面）：server 把自建部署服务的
+  # `/api/v1/sites/*` 包装成面板可读的资源与三个写工具。
+  # 与 office-runtime 同因先按 unmanaged 登记（面板单文件 370-800 行，超过 400 行上限）。
+  - id: quin-site-panel
+    roots: [apps/quin-cli/packages/quin-site-plugin]
+    managed: false
+    requires: []
+    publicEntrypoints:
+      [
+        apps/quin-cli/packages/quin-site-plugin/src/index.ts,
+        apps/quin-cli/packages/quin-site-plugin/src/contract.ts,
       ]
     layers:
       app: "."
@@ -375,7 +465,7 @@ modules:
   - id: managed-worktree-shared
     roots: [packages/shared/src/managed-worktree]
     managed: true
-    requires: []
+    requires: [shared]
     publicEntrypoints:
       - packages/shared/src/managed-worktree/index.ts
       - packages/shared/src/managed-worktree/contract.ts
@@ -443,6 +533,10 @@ global:
   managedOnly: true
 
 exceptions:
+  - id: live-config-watch-size
+    rule: max-file-lines
+    paths: [apps/quin-cli/packages/adapters/src/watch/watched-source.ts]
+    reason: 监听建立的锚点解析、身份判定、断路计数、去抖 drain 与 registry 引用计数共用同一批不可分割的不变量（CONTRACT.md 逐条对应），拆文件会把「谁在什么时候 commit/断路」拆成两份事实；上游同样单文件维护。
   - id: plugin-ui-managed-page-size
     rule: max-file-lines
     paths: [packages/ui/src/plugin-ui/adapters/pluginUiManagedPage.ts]
@@ -471,3 +565,14 @@ exceptions:
     rule: disable-count
     paths: [packages/services/src/managed-worktree-tasks/service.ts]
     reason: 同上，行数豁免需要一条 eslint-disable。
+  - id: credential-security-cipher-lint
+    rule: disable-count
+    paths: [packages/shared/src/credential-security/systemCredentialCipher.ts]
+    reason: 同上，行数豁免需要一条 eslint-disable。
+  - id: credential-security-cipher-size
+    rule: max-file-lines
+    paths: [packages/shared/src/credential-security/systemCredentialCipher.ts]
+    reason: >-
+      密钥来源判定（enc:v2:os / enc:v2:env / legacy enc:v1）、平台分支、系统库不可用时的
+      私有文件回退与自动重置、诊断脱敏、以及「哪把密钥在哪个代次下可用」共用同一批不变量；
+      上游同样单文件维护，拆文件会让密钥缓存与代次校验出现两套 owner，后续同步上游时难以逐条比对。

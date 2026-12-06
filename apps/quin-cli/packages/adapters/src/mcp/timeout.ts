@@ -28,6 +28,7 @@ export function remainingMcpDeadlineMs(deadline: McpDeadline, timeoutMessage: st
 
 /**
  * 只限制当前 waiter，不取消传入的共享 promise。底层任务是否取消由自己的 owner signal 决定。
+ * 预算已耗尽时按零剩余时间等待，交给 withTimeout 统一给出超时错误，不在这里抢先抛出。
  */
 export function waitWithinMcpDeadline<T>(
   promise: Promise<T>,
@@ -35,35 +36,22 @@ export function waitWithinMcpDeadline<T>(
   timeoutMessage: string,
   signal?: AbortSignal,
 ): Promise<T> {
-  return withTimeout(
-    promise,
-    remainingMcpDeadlineMs(deadline, timeoutMessage),
-    timeoutMessage,
-    signal,
-  );
+  return withTimeout(promise, Math.max(0, deadline.expiresAt - Date.now()), timeoutMessage, signal);
 }
 
+/**
+ * 给共享 promise 加一层「当前 waiter 视角」的超时/取消。
+ * `timeoutMs` 为 undefined 表示不设上限：只透传结果与取消，不加计时器。
+ */
 export function withTimeout<T>(
   promise: Promise<T>,
-  timeoutMs: number,
+  timeoutMs: number | undefined,
   timeoutMessage: string,
   signal?: AbortSignal,
 ): Promise<T> {
   return new Promise((resolvePromise, rejectPromise) => {
-    if (signal?.aborted) {
-      rejectPromise(
-        signal.reason instanceof Error ? signal.reason : new Error("Operation aborted"),
-      );
-      return;
-    }
-
     let settled = false;
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      rejectPromise(new McpTimeoutError(timeoutMessage));
-    }, timeoutMs);
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
     const cleanup = () => {
       clearTimeout(timer);
@@ -79,8 +67,7 @@ export function withTimeout<T>(
       );
     };
 
-    signal?.addEventListener("abort", abortHandler);
-
+    // 共享任务先接上结果处理；caller 已取消或预算耗尽也不能留下无人接管的 rejection。
     promise.then(
       (value) => {
         if (settled) return;
@@ -95,5 +82,23 @@ export function withTimeout<T>(
         rejectPromise(error);
       },
     );
+    if (signal?.aborted) {
+      abortHandler();
+      return;
+    }
+    const timeoutHandler = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      rejectPromise(new McpTimeoutError(timeoutMessage));
+    };
+    if (timeoutMs !== undefined) {
+      if (timeoutMs <= 0) {
+        timeoutHandler();
+        return;
+      }
+      timer = setTimeout(timeoutHandler, timeoutMs);
+    }
+    signal?.addEventListener("abort", abortHandler, { once: true });
   });
 }

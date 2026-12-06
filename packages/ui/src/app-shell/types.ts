@@ -251,14 +251,14 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   canGoForward: boolean;
   canTaskNavBack: boolean;
   canTaskNavForward: boolean;
+  /** 当前激活的是设置 tab；标题栏后退据此优先走导航历史（而不是再打开设置）。 */
+  settingsTabActive: boolean;
   isTerminalOpen: boolean;
   isSidebarVisible: boolean;
   isBrowserOpen: boolean;
   supportsEmbeddedBrowser: boolean;
   isGitOpen: boolean;
   isSidePaneOpen: boolean;
-  summaryPanelVariantOverride: ChatViewSummaryPanelVariant | null;
-  onSummaryPanelVariantOverrideChange: (variant: ChatViewSummaryPanelVariant | null) => void;
   sidePaneState: WorkspaceSidePaneState | null;
   recentClosedSidePaneTabs: RecentClosedSidePaneTab[];
   shellPanelIds: string[];
@@ -358,6 +358,8 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   handleToggleSidePane: () => void;
   handleOpenBrowserUrl: (url: string) => void;
   handleOpenCodeViewer: (source: CodeViewerSource) => void;
+  /** 文件链接定位执行后回报（tabId + 请求 id），由侧边面板状态记到 tab 上。 */
+  handleCodeViewerFocusRequestApplied: (tabId: string, requestId: string) => void;
   handleAutoOpenAssistantPptx: (request: AssistantPreviewCardsAutoOpenRequest) => void;
   handleOpenBackgroundBash: (request: OpenBackgroundBashSideTabRequest) => void;
   handleOpenSubagentSession: (request: OpenScopedSubagentSideTabRequest) => void;

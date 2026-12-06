@@ -45,6 +45,117 @@ const QUIN_ENDPOINT_PROMPT_WIDTH = 460;
 const QUIN_ENDPOINT_PROMPT_HEIGHT = 210;
 const CODING_PLAN_WEBVIEW_PARTITION = "persist:quin-coding-plan";
 
+/** 本次进程是否已经发出过紧急重启；只允许执行一次，重复点击不再排队。 */
+let crashRestartRequested = false;
+/** 原生恢复弹窗是否正在等待用户选择；全应用最多一个。 */
+let crashRecoveryDialogOpen = false;
+
+/** 主窗口 renderer 崩溃后的原生提示文案；跟随当前界面语言（docs/desktop/crash-restart.md）。 */
+const CRASH_RECOVERY_MESSAGES: Record<
+  Locale,
+  { message: string; detail: string; restart: string; later: string }
+> = {
+  "zh-CN": {
+    message: "应用界面已崩溃",
+    detail: "可以重启 Quin 继续使用。所有应用窗口将关闭，未保存的内容可能丢失。",
+    restart: "重启应用",
+    later: "稍后",
+  },
+  "en-US": {
+    message: "The app window has crashed",
+    detail: "Restart Quin to continue. All app windows will close. Unsaved changes may be lost.",
+    restart: "Restart app",
+    later: "Later",
+  },
+  "ja-JP": {
+    message: "アプリ画面がクラッシュしました",
+    detail:
+      "Quin を再起動して続行できます。すべてのアプリウィンドウが閉じ、未保存の内容が失われる場合があります。",
+    restart: "アプリを再起動",
+    later: "後で",
+  },
+  "ru-RU": {
+    message: "Окно приложения аварийно завершило работу",
+    detail:
+      "Перезапустите Quin, чтобы продолжить. Все окна приложения будут закрыты. Несохранённые изменения могут быть потеряны.",
+    restart: "Перезапустить приложение",
+    later: "Позже",
+  },
+  "ko-KR": {
+    message: "앱 화면이 비정상 종료되었습니다",
+    detail:
+      "Quin를 다시 시작하여 계속할 수 있습니다. 모든 앱 창이 닫히며 저장하지 않은 내용이 손실될 수 있습니다.",
+    restart: "앱 다시 시작",
+    later: "나중에",
+  },
+};
+
+/**
+ * 崩溃后的紧急重启（docs/desktop/crash-restart.md）。
+ *
+ * 只执行一次 app.relaunch() 后 app.exit(0)；不等待 renderer、Host 清理屏障或退出确认。
+ * renderer 已经崩溃时，普通 quit 的退出屏障可能永远等不到响应，走常规路径会让重启按钮同样卡住。
+ */
+export function restartAppAfterCrash(logger: { info: (...args: unknown[]) => void }) {
+  if (crashRestartRequested) return;
+  crashRestartRequested = true;
+  try {
+    logger.info("[crash-recovery] restarting application");
+    app.relaunch();
+    app.exit(0);
+  } catch (error) {
+    // 重启本身失败时回到未请求状态，用户还能再点一次。
+    crashRestartRequested = false;
+    throw error;
+  }
+}
+
+/**
+ * 主窗口 renderer 异常终止后的原生恢复弹窗。
+ *
+ * 只监听业务窗口（不监听网页 guest、资源管理器和录屏窗口）；正常退出、零退出码 killed
+ * 与应用退出中一律不弹。弹窗等待期间窗口被关闭、刷新或应用开始退出时，旧响应不触发重启。
+ */
+export async function showRendererCrashDialog(options: {
+  window: BrowserWindow;
+  locale: Locale;
+  isQuitting: () => boolean;
+  logger: { info: (...args: unknown[]) => void; error: (...args: unknown[]) => void };
+}): Promise<void> {
+  const { window: win, logger } = options;
+  if (crashRecoveryDialogOpen || crashRestartRequested || win.isDestroyed() || options.isQuitting())
+    return;
+  crashRecoveryDialogOpen = true;
+  try {
+    const messages = CRASH_RECOVERY_MESSAGES[options.locale];
+    if (win.isMinimized()) win.restore();
+    win.show();
+    const result = await dialog.showMessageBox(win, {
+      type: "error",
+      title: "Quin",
+      message: messages.message,
+      detail: messages.detail,
+      buttons: [messages.restart, messages.later],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    // 弹窗等待期间用户可能已关窗、刷新或退出；旧响应不能再重启一个已恢复的实例。
+    if (
+      result.response === 0 &&
+      !win.isDestroyed() &&
+      win.webContents.isCrashed() &&
+      !options.isQuitting()
+    ) {
+      restartAppAfterCrash(logger);
+    }
+  } catch (error) {
+    logger.error("[crash-recovery] recovery dialog failed:", error);
+  } finally {
+    crashRecoveryDialogOpen = false;
+  }
+}
+
 function resolveTargetWindow(senderWindow?: BrowserWindow | null) {
   if (senderWindow && !senderWindow.isDestroyed()) {
     return senderWindow;
@@ -599,6 +710,9 @@ export async function executeDesktopCommand(options: {
       return;
     case DesktopCommandIds.RelaunchApp:
       await options.onRelaunchApp();
+      return;
+    case DesktopCommandIds.RestartAfterCrash:
+      restartAppAfterCrash(options.logger);
       return;
     case DesktopCommandIds.OpenFeedback:
       await openFeedback(options.logger, targetWindow, options.fetchHelpConfig);

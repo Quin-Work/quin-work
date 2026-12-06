@@ -1,4 +1,4 @@
-import { watch, type FSWatcher } from "node:fs";
+import { watch } from "node:fs";
 import { realpath, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Emitter, Event, type Event as RpcEvent } from "@quin/rpc";
@@ -11,6 +11,36 @@ import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";
 const DEBOUNCE_MS = 150;
 const MAX_WAIT_MS = 1_000;
 
+/** 一个已建立的底层监听；只暴露关闭能力。 */
+export interface FileWatchHandle {
+  close(): void;
+}
+
+/**
+ * 建立一次底层监听。默认实现在 Host 主线程同步调用 fs.watch；
+ * 桌面 Host 注入跨线程实现，把可能卡住 `open()` 的同步调用移出 Host 主线程
+ * （docs/issues/host-file-watcher-legacy/01-sync-fs-watch-blocks-host-rpc.md）。
+ *
+ * 为什么必须可注入：目录、网络盘、超大目录或系统卡顿时 `fs.watch` 的同步 `open()` 会长时间
+ * 不返回，而它卡住的正是 Host 的事件循环——Host 上所有 RPC（发消息、设置页、任务列表）一起停住。
+ * 这是同步阻塞，超时和降级都救不了，只能换个线程执行。
+ */
+export type FileWatchStarter = (options: {
+  path: string;
+  recursive: boolean;
+  onEvent: (eventType: string, fileName: string | Buffer | null) => void;
+  onError: (error: Error) => void;
+}) => Promise<FileWatchHandle>;
+
+/** 默认启动器：行为与引入注入点之前完全一致（同步建立、错误监听挂在同一实例上）。 */
+function createInProcessWatchStarter(watchFactory: typeof watch): FileWatchStarter {
+  return async ({ path, recursive, onEvent, onError }) => {
+    const watcher = watchFactory(path, { recursive }, onEvent);
+    watcher.on("error", onError);
+    return { close: () => watcher.close() };
+  };
+}
+
 interface PendingChange {
   changedPaths: Set<string>;
   hasUnknownChangedPath: boolean;
@@ -19,7 +49,7 @@ interface PendingChange {
 
 interface WatcherInstance {
   path: string;
-  watcher: FSWatcher;
+  watcher: FileWatchHandle;
   changeEmitter: Emitter<FileWatchEvent>;
   /** 防抖定时器 */
   debounceTimer: ReturnType<typeof setTimeout> | null;
@@ -53,9 +83,15 @@ export function createFileWatcherService(options?: {
   statPath?: typeof stat;
   debounceMs?: number;
   maxWaitMs?: number;
+  /**
+   * 底层监听的建立方式。不传时在主线程同步建立（测试与独立 CLI/Server 的旧行为）；
+   * 桌面 Host 传入跨线程实现，避免同步 `open()` 卡死整个 Host RPC。
+   */
+  watchStarter?: FileWatchStarter;
 }): IFileWatcherService {
   const log = options?.logger ?? createServiceLogger("file-watcher");
   const watchFactory = options?.watchFactory ?? watch;
+  const watchStarter = options?.watchStarter ?? createInProcessWatchStarter(watchFactory);
   const statPath = options?.statPath ?? stat;
   const debounceMs = options?.debounceMs ?? DEBOUNCE_MS;
   const maxWaitMs = options?.maxWaitMs ?? MAX_WAIT_MS;
@@ -177,7 +213,7 @@ export function createFileWatcherService(options?: {
       const changeEmitter = new Emitter<FileWatchEvent>();
       const recursive = params.recursive ?? false;
 
-      let fsWatcher: FSWatcher;
+      let watcherHandle: FileWatchHandle;
       try {
         // Bugfix: Windows 上路径可能带 8.3 短名（%TEMP% 常见）或大小写差异，而事件里的
         // 文件名是规范长名——libuv 的 fs-event.c 会因前缀不匹配直接断言崩溃（整个进程 abort）。
@@ -186,28 +222,47 @@ export function createFileWatcherService(options?: {
         // 身份校验与 fs.watch 绑定同一解析目标（realpath 后），避免短名/符号链接导致误判。
         const targetStat = await statPath(watchRoot);
         // 默认非递归监视单个目录；Git 状态这类工作区级信号会显式打开 recursive。
-        fsWatcher = watchFactory(watchRoot, { recursive }, (eventType, fileName) => {
-          const instance = watchers.get(id);
-          if (!instance) return;
+        // 建立动作交给 watchStarter：桌面 Host 在同线程之外的实现里执行，
+        // 一次慢 open() 只影响这一个订阅，不再停住 Host 的全部 RPC。
+        watcherHandle = await watchStarter({
+          path: watchRoot,
+          recursive,
+          onEvent: (eventType, fileName) => {
+            const instance = watchers.get(id);
+            if (!instance) return;
 
-          const changedPath = resolveFileWatchChangedPath(instance.path, fileName);
-          if (changedPath) {
-            instance.pendingChangedPaths.add(changedPath);
-          } else {
-            instance.hasUnknownChangedPath = true;
-          }
+            const changedPath = resolveFileWatchChangedPath(instance.path, fileName);
+            if (changedPath) {
+              instance.pendingChangedPaths.add(changedPath);
+            } else {
+              instance.hasUnknownChangedPath = true;
+            }
 
-          if (eventType === "rename") {
-            // rename 只置标记，身份校验推迟到收口时做一次；立即进入防抖调度，
-            // 避免校验延迟期间先发出一个丢失 changedPath 的空事件。
-            instance.sawRename = true;
-          }
-          scheduleChange(id, instance);
+            if (eventType === "rename") {
+              // rename 只置标记，身份校验推迟到收口时做一次；立即进入防抖调度，
+              // 避免校验延迟期间先发出一个丢失 changedPath 的空事件。
+              instance.sawRename = true;
+            }
+            scheduleChange(id, instance);
+          },
+          // 监视目录被删除/重命名时，发送最终事件并清理。
+          onError: (error) => {
+            const instance = watchers.get(id);
+            if (instance) {
+              log.warn(undefined, "文件监听器异常，清理 watcher", {
+                id,
+                path: instance.path,
+                error: error instanceof Error ? error.message : String(error),
+              });
+              instance.changeEmitter.fire({ dirPath: instance.path });
+              cleanup(id);
+            }
+          },
         });
 
         watchers.set(id, {
           path: params.path,
-          watcher: fsWatcher,
+          watcher: watcherHandle,
           changeEmitter,
           debounceTimer: null,
           pendingChangedPaths: new Set(),
@@ -227,20 +282,6 @@ export function createFileWatcherService(options?: {
         const message = error instanceof Error ? error.message : String(error);
         throw new Error(`无法监视目录 '${params.path}': ${message}`);
       }
-
-      // 监视目录被删除/重命名时，发送最终事件并清理
-      fsWatcher.on("error", (error) => {
-        const instance = watchers.get(id);
-        if (instance) {
-          log.warn(undefined, "文件监听器异常，清理 watcher", {
-            id,
-            path: instance.path,
-            error: error instanceof Error ? error.message : String(error),
-          });
-          instance.changeEmitter.fire({ dirPath: instance.path });
-          cleanup(id);
-        }
-      });
 
       return { id };
     },

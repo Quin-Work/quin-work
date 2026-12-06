@@ -191,9 +191,10 @@ describe("workspace Hook Trust protocol operation", () => {
   });
 });
 
-// P2 回归：Settings pretrust 授权成功后，server 必须按 workspaceKey 通知同 workspace
-// 的全部活跃 session 重载 Trust store（否则运行中 session 的 coordinator 内存镜像
-// 停留旧值：已信任 Hook 继续被拒、banner pendingCount 不刷新）。
+// P2 回归：Settings pretrust 授权成功后，server 必须通知同一 Trust identity 的全部活跃
+// session 重载 Trust store（否则运行中 session 的 coordinator 内存镜像停留旧值：已信任
+// Hook 继续被拒、banner pendingCount 不刷新）。按 Trust identity 过滤而非 workspaceKey：
+// 源仓库授予后，同进程内它的受管 worktree session 也必须重载（D23）。
 describe("notifyWorkspaceHookTrustGrantSessions fan-out", () => {
   function fakeSessionRecord(workspaceKey: string, workspacePath: string, workspaceIdentity?: string) {
     const reload = vi.fn(async () => undefined);
@@ -221,7 +222,11 @@ describe("notifyWorkspaceHookTrustGrantSessions fan-out", () => {
     ]);
 
     await notifyWorkspaceHookTrustGrantSessions({
-      grantedWorkspaceKey: "workspace:repo-a",
+      grantedWorkspace: {
+        workspaceKey: "workspace:repo-a",
+        workspacePath: "/repo-a",
+        workspaceIdentity: "workspace:repo-a",
+      },
       sessions,
     });
 
@@ -230,10 +235,10 @@ describe("notifyWorkspaceHookTrustGrantSessions fan-out", () => {
     expect(otherB.reload).not.toHaveBeenCalled();
   });
 
-  it("is a safe no-op without a granted workspace key", async () => {
+  it("is a safe no-op without a granted workspace", async () => {
     const session = fakeSessionRecord("workspace:repo-a", "/repo-a");
     await notifyWorkspaceHookTrustGrantSessions({
-      grantedWorkspaceKey: undefined,
+      grantedWorkspace: undefined,
       sessions: new Map([["s1", session.record]]),
     });
     expect(session.reload).not.toHaveBeenCalled();
@@ -255,16 +260,18 @@ describe("notifyWorkspaceHookTrustGrantSessions fan-out", () => {
       workspace: { workspaceKey: "workspace:repo-a", workspacePath: "/repo-a" },
     } as never;
     const promise = notifyWorkspaceHookTrustGrantSessions({
-      grantedWorkspaceKey: "workspace:repo-a",
+      grantedWorkspace: { workspaceKey: "workspace:repo-a", workspacePath: "/repo-a" },
       sessions: new Map([["s1", record]]),
     });
-    // fan-out 经 Promise.all 调度：先让微任务跑起来确认 reload 已开始且未完成。
-    await Promise.resolve();
-    expect(reloadStarted).toHaveBeenCalledTimes(1);
+    // fan-out 前要先解析 Trust identity（读文件系统，异步），轮询到 reload 已开始且未完成。
     let settled = false;
     void promise.then(() => {
       settled = true;
     });
+    for (let tick = 0; tick < 200 && reloadStarted.mock.calls.length === 0; tick += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(reloadStarted).toHaveBeenCalledTimes(1);
     release?.();
     await promise;
     expect(settled).toBe(true);

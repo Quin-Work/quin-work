@@ -13,6 +13,7 @@ import {
   beginSessionDeletion,
   completeSessionDeletion,
   inspectSessionDeletion,
+  inspectSessionDeletions,
 } from "../src/storage/session-store/repositories/session-deletion.js";
 
 const OWNER = "test-owner";
@@ -143,5 +144,51 @@ describe("会话永久删除编排", () => {
     const snapshot = inspectSessionDeletion(db, "root" as never, OWNER);
     expect(snapshot.localRuntimeIds).toEqual(["root"]);
     expect(snapshot.foreignRuntime).toBe(false);
+  });
+
+  it("批量预检与逐个预检对同一数据一致，同批其他根也算外部引用", () => {
+    const db = migratedDatabase();
+    insertSession(db, "root");
+    insertSession(db, "other");
+    // other 的正文引用了 root 的产物：对 root 是外部引用，对 other 自己不算。
+    insertMessage(db, "m1", "other");
+    db.prepare("UPDATE message SET data=? WHERE id='m1'").run(
+      JSON.stringify({ url: "quin-artifact://root/art-1" }),
+    );
+
+    const [batchRoot, batchOther] = inspectSessionDeletions(
+      db,
+      [{ root: "root" as never }, { root: "other" as never }],
+      OWNER,
+    );
+
+    // 批量结果必须与逐个预检逐字段相同（revision 由同一份事实算出）。
+    expect(batchRoot).toEqual(inspectSessionDeletion(db, "root" as never, OWNER));
+    expect(batchOther).toEqual(inspectSessionDeletion(db, "other" as never, OWNER));
+    expect(batchRoot!.references).toEqual([
+      {
+        sessionId: "root",
+        artifactId: "art-1",
+        referrers: [{ sessionId: "other", title: "title other" }],
+      },
+    ]);
+    expect(batchOther!.references).toEqual([]);
+  });
+
+  it("scanArtifactReferences=false 跳过引用扫描；缺省仍保守扫描", () => {
+    const db = migratedDatabase();
+    insertSession(db, "root");
+    insertSession(db, "other");
+    insertMessage(db, "m1", "other");
+    db.prepare("UPDATE message SET data=? WHERE id='m1'").run(
+      JSON.stringify({ url: "quin-artifact://root/art-1" }),
+    );
+
+    // 调用方已确认 owned tree 无产物文件：不再白跑 13 条全表扫描。
+    expect(
+      inspectSessionDeletion(db, "root" as never, OWNER, { scanArtifactReferences: false })
+        .references,
+    ).toEqual([]);
+    expect(inspectSessionDeletion(db, "root" as never, OWNER).references).toHaveLength(1);
   });
 });

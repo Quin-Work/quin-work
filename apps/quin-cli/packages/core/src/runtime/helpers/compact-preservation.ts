@@ -52,8 +52,8 @@ export function countCompactPreservedRuntimeMessages(
     if (isRuntimeAttachmentEntry(entry)) {
       return SYSTEM_REMINDER_PERSISTED_SOURCES.some((source) => source === entry.metadata.source);
     }
-    return (
-      !entry.queryScope && (entry.message.role === "assistant" || entry.message.role === "user")
-    );
+    // Continue 提示现在本身就有对应的持久化 user 记录，与其它 user/assistant 一样计数；
+    // 旧逻辑把它排除，是因为它当时只存在于本轮请求里。
+    return entry.message.role === "assistant" || entry.message.role === "user";
   }).length;
 }

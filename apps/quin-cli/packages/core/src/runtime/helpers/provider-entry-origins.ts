@@ -35,9 +35,10 @@ export class ProviderEntryOrigins {
 }
 
 function isCanonicalRealUser(entry: RuntimeMessageEntry): boolean {
+  // Continue 提示不再是 queryScope 标记：它带持久化 source，被下面的 source 判定排除，
+  // live 与冷恢复走同一条规则。
   return (
     !isRuntimeAttachmentEntry(entry) &&
-    entry.queryScope !== "output_token_continuation" &&
     entry.message.role === "user" &&
     !entry.message.toolCallId &&
     !entry.message.toolName &&

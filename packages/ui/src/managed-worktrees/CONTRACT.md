@@ -7,13 +7,21 @@
 - `ManagedWorktreeCreationView`：发送后、会话创建前的用户消息与进度卡片，以及失败时的重试 / 不使用 worktree / 放弃。创建成功后由 session store 的 `worktreeHandoff` 盖在会话上，直到会话时间线出现内容或订阅出错。
 - `WorktreeCreatedMarker`：会话历史中的"已创建 worktree"项（CLI 写入的 timeline 标记）。
 - `ForkDestinationMenu` + `ForkDestinationContext`：assistant 行分叉的两项菜单；父任务在 worktree 中时第一项为"在当前 worktree 中分叉"。`SessionPane` 提供 memo 后的 context 值。
-- `useTaskWorktreePlacement`：会话的 cwd、worktree 根与可用性，只读 Host tasks-index 任务元数据（`useIndexedTaskMeta`，与会话头部同一数据源），不读 renderer 任务列表缓存。
+- `useTaskWorktreePlacement`：会话的 cwd、worktree 根与可用性，只读 Host tasks-index 任务元数据（`@/hooks/useIndexedTaskMeta.js`，与会话头部同一数据源），不读 renderer 任务列表缓存。
+- `resolveTaskWorktreeReadOnly`（`taskReadOnlyReason.ts`）：把上面这份 placement 折算成"任务只读"，Shell 与测试共用同一条判定。
+- `ManagedWorktreeCreatingRows`：侧栏项目下"正在创建"的任务行，行集合同样只来自 Host 创建记录。
 - 对服务层的类型依赖只经 `contract.ts`。
 
-## 待接线（2026-11-20 批次已移植组件，入口未挂）
+## 接线落点
 
-- 侧栏"正在创建"行（`ManagedWorktreeCreatingRows`）依赖 session store 的 `draftWorktreeCreationId` / `viewWorktreeCreation`；
-- composer 的 `draftWorktree` 草稿态与 `worktreeHandoff` 覆盖层；
-- `WorkspaceShellLayout` / `SessionPane` / `ConversationRowView` / `project-sidebar` 的入口。
+- composer（`app-shell/WorkspaceShellLayout.tsx`）：头部 `WorktreeToggle` / `WorktreeBranchPicker`；`useManagedWorktreeCreations` + `useManagedWorktreeSettlements` 驱动创建记录与结束事件，`ManagedWorktreeCreationView` 盖在主区；`draftWorktree` 草稿态与 `worktreeHandoff` 覆盖层同在 session store。
+- 会话（`v4/SessionPane.tsx`）：`useTaskWorktreePlacement` 定 cwd 与只读，`useWorktreeSupport` 定"在新 worktree 中分叉"的可见与可用，memo 后的 `ForkDestinationContext` 值由它提供。
+- 消息行（`v4/ConversationRowView.tsx`）：`ForkDestinationMenu` 与 `WorktreeCreatedMarker`。
+- 侧栏（`project-sidebar/ProjectNodeContent.tsx`）：`ManagedWorktreeCreatingRows`；`TaskListItem` 用 `formatWorktreeLabel` 显示 `<仓库名> · <bucket>`。
+- `architecture-policy.yaml` 的 `managed-worktree-ui` 条目已启用。
 
-以上属 W4-2，落地时同步启用 `architecture-policy.yaml` 的 `managed-worktree-ui` 条目。
+## 与上游 v4.0.0 的本地差异（同步上游时保留）
+
+- `useWorktreeSupport` / `useTaskWorktreePlacement` 取可选服务：没有 ServiceProvider 的壳（手机、预览、旧宿主）里入口不可见，而不是让整棵树抛错。
+- `useIndexedTaskMeta` 在 Quin 已抽到 `@/hooks/useIndexedTaskMeta.js`，不再从 `useWorkspaceActiveTaskState.js` 取。
+- 额外导出 `WorktreeOutputBlock` 与 `resolveTaskWorktreeReadOnly`；`index.ts`、`module.ts` 的 `provides` / `requires` 因此比上游多一项 `worktree-creation-view`、少一项 `conversation-user-input-presentation`（Quin 无该模块，`ConversationUserInputBubble` 由 `ui` 模块提供）。

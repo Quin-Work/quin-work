@@ -30,20 +30,28 @@ describe("MCP App pooled connection lifetime", () => {
     await a.connectServer("fixture", config, { workingDirectory: "/fixture" });
     await b.connectServer("fixture", config, { workingDirectory: "/fixture" });
     expect(createAdapter).toHaveBeenCalledOnce();
-    expect(a.appConnectionSnapshot?.("fixture")).toEqual(snapshot);
+    // pool 会在 adapter 原始 identity 前加连接身份（mcpConnectionId），
+    // 保证 waitForAppConnection 与 appConnectionSnapshot 只暴露一种格式。
+    const leaseSnapshot = a.appConnectionSnapshot?.("fixture");
+    expect(leaseSnapshot).toEqual({
+      identity: expect.stringMatching(/:trusted$/),
+      generation: 7,
+    });
+    expect(leaseSnapshot?.identity).not.toBe(snapshot.identity);
+    expect(leaseSnapshot).toEqual(b.appConnectionSnapshot?.("fixture"));
     const revokeA = vi.fn(),
       revokeB = vi.fn();
     a.onAppConnectionInvalidated?.("fixture", revokeA);
     b.onAppConnectionInvalidated?.("fixture", revokeB);
     await expect(
-      b.callTool({ serverName: "fixture", toolName: "increment" }, { appConnection: snapshot }),
+      b.callTool({ serverName: "fixture", toolName: "increment" }, { appConnection: leaseSnapshot! }),
     ).rejects.toThrow("Not connected");
     expect(adapter.callTool).toHaveBeenCalledTimes(1);
     await a.close();
     expect(revokeA).toHaveBeenCalledOnce();
     expect(revokeB).not.toHaveBeenCalled();
     expect(a.appConnectionSnapshot?.("fixture")).toBeNull();
-    expect(b.appConnectionSnapshot?.("fixture")).toEqual(snapshot);
+    expect(b.appConnectionSnapshot?.("fixture")).toEqual(leaseSnapshot);
     expect(listeners.size).toBe(1);
     expect(adapter.close).not.toHaveBeenCalled();
     await b.close();

@@ -288,3 +288,96 @@ describe("ToolSearch native 暴露", () => {
     expect(announcement?.content).not.toContain("LocalToolSearch");
   });
 });
+
+describe("ToolSearch 公告的 MCP 状态", () => {
+  type Announcement = NonNullable<ReturnType<typeof buildToolSearchAnnouncement>>;
+
+  function entryFrom(announcement: Announcement): RuntimeMessageEntry {
+    return {
+      message: { role: "user", content: announcement.content },
+      metadata: { source: "tool_search_announcement", ...announcement.metadata },
+    } as unknown as RuntimeMessageEntry;
+  }
+
+  it("首次出现连接状态时进公告，并把状态写进独立的 metadata 键", () => {
+    const { registry, tools, mode } = exposedTools("local");
+    const announcement = buildToolSearchAnnouncement({
+      mode,
+      model: testModel(),
+      tools,
+      registry,
+      entries: [],
+      mcp: { pending: ["slow"], needsAuth: [], failed: [] },
+    });
+    expect(announcement?.content).toContain("still connecting");
+    expect(announcement?.content).toContain("LocalToolSearch");
+    expect(announcement?.metadata.toolSearchMcpDelta).toEqual({
+      mcp: { pending: ["slow"], failed: [] },
+    });
+  });
+
+  it("状态没变就不再生成公告（名称也没有变化时）", () => {
+    const { registry, tools, mode } = exposedTools("local");
+    const first = buildToolSearchAnnouncement({
+      mode,
+      model: testModel(),
+      tools,
+      registry,
+      entries: [],
+      mcp: { pending: ["slow"], failed: [] },
+    })!;
+    const second = buildToolSearchAnnouncement({
+      mode,
+      model: testModel(),
+      tools,
+      registry,
+      entries: [entryFrom(first)],
+      mcp: { pending: ["slow"], failed: [] },
+    });
+    expect(second).toBeUndefined();
+  });
+
+  it("状态变化时再次生成公告", () => {
+    const { registry, tools, mode } = exposedTools("local");
+    const first = buildToolSearchAnnouncement({
+      mode,
+      model: testModel(),
+      tools,
+      registry,
+      entries: [],
+      mcp: { pending: ["slow"], failed: [] },
+    })!;
+    const second = buildToolSearchAnnouncement({
+      mode,
+      model: testModel(),
+      tools,
+      registry,
+      entries: [entryFrom(first)],
+      mcp: { pending: ["other"], failed: [] },
+    });
+    expect(second?.content).toContain("other");
+    expect(second?.metadata.toolSearchMcpDelta).toEqual({
+      mcp: { pending: ["other"], failed: [] },
+    });
+    // 名称没有变化时不再写三数组公告，避免旧版本重渲染出空正文。
+    expect(second?.metadata.toolSearchAnnouncement).toBeUndefined();
+  });
+
+  it("compact 重建不携带 MCP 状态（否则下一次采集会把同一状态当新事件重播）", () => {
+    const { registry, tools, mode } = exposedTools("local");
+    const announcement = buildToolSearchAnnouncement(
+      {
+        mode,
+        model: testModel(),
+        tools,
+        registry,
+        entries: [],
+        mcp: { pending: ["slow"], failed: [] },
+      },
+      new Set(),
+    );
+    expect(announcement?.content).toContain("TodoWrite");
+    expect(announcement?.content).not.toContain("still connecting");
+    expect(announcement?.metadata.toolSearchMcpDelta).toBeUndefined();
+  });
+});

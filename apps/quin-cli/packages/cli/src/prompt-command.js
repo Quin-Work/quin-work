@@ -29,7 +29,7 @@ const VIDEO_EXTENSIONS = new Set([".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi
 const EMPTY_PROMPT_ERROR = "--prompt requires non-empty text.";
 const MEMORY_BENCH_DISABLED_ERROR = "--memory-bench requires Project Memory to be enabled (features.memory=true and memory.use=true).";
 const TARGET_SELECTION_UNAVAILABLE_ERROR = "Headless goal commands cannot open an interactive replacement picker. Re-run with --target-replace or use /goal replace <objective>.";
-export const runPrompt = async (ctx, prompt, attachmentPaths, options, deps, version, mode, resumeRequest = { continueSession: false }, toolDisallowlist, forceMcs = false, presentationSurface = "terminal", workflowMode = DEFAULT_CLI_WORKFLOW_MODE, toolSearchMode) => {
+export const runPrompt = async (ctx, prompt, attachmentPaths, options, deps, version, mode, resumeRequest = { continueSession: false }, toolDisallowlist, forceMcs = false, presentationSurface = "terminal", workflowMode = DEFAULT_CLI_WORKFLOW_MODE, toolSearchMode, agentAlwaysBackground = true, totalTokensReminder = false) => {
     if (prompt.trim().length === 0) {
         ctx.stderr.write(`${EMPTY_PROMPT_ERROR}\n`);
         return 1;
@@ -154,6 +154,7 @@ export const runPrompt = async (ctx, prompt, attachmentPaths, options, deps, ver
         });
         browserRuntime = createCliHeadlessBrowserRuntime(options, deps);
         app = await createApp({
+            modelSelectionMode: "cli-default",
             // 独立 CLI 根：注册会话管理工具（ListSessions/ReadSession/...），
             // 让模型在本机会话库内查找、续跑与派活。
             standaloneSessionControl: true,
@@ -178,6 +179,8 @@ export const runPrompt = async (ctx, prompt, attachmentPaths, options, deps, ver
                 ...(toolDisallowlist ? { toolDisallowlist } : {}),
                 ...(forceMcs ? { midConversationSystem: { mode: "force" } } : {}),
                 ...(toolSearchMode ? { toolSearch: { mode: toolSearchMode } } : {}),
+                subagents: { alwaysBackground: agentAlwaysBackground },
+                totalTokensReminder: { enabled: totalTokensReminder },
                 ...resolveWorkflowModeRuntimeConfig(workflowMode),
                 memory: { extractionEnabled: options.memoryBench === true },
                 modelStreaming: "on",

@@ -14,6 +14,7 @@ import {
   type TraceContext,
 } from "@quin/contracts";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
+import { toolSnapshotFromConnection } from "./mcp-port-test-double.js";
 import { createTestModelSelection } from "./test-model-selection.js";
 import { createContextBuilder } from "../src/context/index.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
@@ -268,7 +269,7 @@ describe("AgentRuntime trace propagation", () => {
 
     runtime = createTestAgentRuntime(
       sessionId,
-      { mode: "build" },
+      { mode: "build", totalTokensReminder: { enabled: true } },
       {
         eventStore,
         logger,
@@ -799,8 +800,8 @@ describe("AgentRuntime trace propagation", () => {
     const runtime = createTestAgentRuntime(
       sessionId,
       {
+        totalTokensReminder: { enabled: true },
         systemPrompt: "You are terse for this session.",
-        language: "Chinese",
         outputStyle: {
           name: "Terse",
           prompt: "Keep responses short.",
@@ -857,7 +858,7 @@ describe("AgentRuntime trace propagation", () => {
     await runtime.executeTurn("hello");
 
     expect(requests[0]?.[0]).toEqual(expect.objectContaining({ role: "system" }));
-    expect(requests[0]?.[0]?.content).toBe("You are Quin, an interactive coding agent");
+    expect(requests[0]?.[0]?.content).toBe("You are Quin Work, an interactive coding agent");
     expect(requests[0]?.[0]?.content).not.toContain("# Agent Identity");
     expect(requests[0]?.[1]?.content).toBe("\nYou are terse for this session.");
     expect(requests[0]?.[1]?.content).not.toContain("# Task Behavior");
@@ -977,6 +978,7 @@ describe("AgentRuntime trace propagation", () => {
     const runtime = createTestAgentRuntime(
       sessionId,
       {
+        totalTokensReminder: { enabled: true },
         compact: {
           enabled: true,
           microcompact: {
@@ -991,7 +993,6 @@ describe("AgentRuntime trace propagation", () => {
           osVersion: "Linux 6.6.0",
           nodeVersion: "v24.14.0",
         },
-        language: "Spanish",
         mcp: {
           enabled: true,
           servers: {
@@ -1058,7 +1059,7 @@ describe("AgentRuntime trace propagation", () => {
     const stableBody = second?.messages[1]?.content ?? "";
     const dynamicSystem = second?.messages[2]?.content ?? "";
 
-    expect(cliPrefix).toBe("You are Quin, an interactive coding agent");
+    expect(cliPrefix).toBe("You are Quin Work, an interactive coding agent");
     expect(stableBody).not.toContain("# Agent Identity");
     expect(stableBody).toContain("according to the active Output Style below");
     expect(stableBody).not.toContain("# Task Behavior");
@@ -1176,7 +1177,7 @@ describe("AgentRuntime trace propagation", () => {
     const requests: Array<Array<{ role: string; content: string; cacheControl?: unknown }>> = [];
     const runtime = createTestAgentRuntime(
       sessionId,
-      {},
+      { totalTokensReminder: { enabled: true } },
       {
         eventStore,
         modelFactory: createTestModelFactory({
@@ -1216,7 +1217,7 @@ describe("AgentRuntime trace propagation", () => {
       "user",
     ]);
     expect(requests[0]?.[3]?.content).toBe(TOTAL_TOKENS_REMINDER);
-    expect(requests[0]?.[0]?.content).toBe("You are Quin, an interactive coding agent");
+    expect(requests[0]?.[0]?.content).toBe("You are Quin Work, an interactive coding agent");
     expect(requests[0]?.[0]?.content).not.toContain("# Agent Identity");
     expect(requests[0]?.[1]?.content).not.toContain("# Agent Identity");
     // 品牌口径（品牌迁移轮次 2）：identity body 跟随实现（identity.ts "You are an interactive
@@ -1279,12 +1280,15 @@ describe("AgentRuntime trace propagation", () => {
     expect(requests[0]?.[2]?.content).toContain(
       "Before ending your turn, check your last paragraph.",
     );
-    // 固定预算行是 dynamic system 的最后一段，验证段的结尾紧挨在它之前。
+    // 收尾两段（Finishing work / Memory notes）在 Context management 之后；
+    // 开启 token 预算提醒时，固定预算行是 dynamic system 的最后一段。
     expect(
       requests[0]?.[2]?.content.endsWith(
-        `A signal that pattern-matches to a known failure may have a different cause.\n\n${TOTAL_TOKENS_SYSTEM_LINE}`,
+        `Don't create planning, decision, or analysis documents unless the user asks for them — work from the context, not intermediate files.\n\n${TOTAL_TOKENS_SYSTEM_LINE}`,
       ),
     ).toBe(true);
+    expect(requests[0]?.[2]?.content).toContain("# Finishing work");
+    expect(requests[0]?.[2]?.content).toContain("# Memory, notes and feedback");
     expect(requests[0]?.[2]?.content).not.toContain("not a git repository");
     expect(requests[0]?.[2]?.content).not.toContain("- **Git**:");
     expect(requests[0]?.[3]?.content).toBe(TOTAL_TOKENS_REMINDER);
@@ -1340,7 +1344,7 @@ describe("AgentRuntime trace propagation", () => {
     });
     const runtime = createTestAgentRuntime(
       sessionId,
-      {},
+      { totalTokensReminder: { enabled: true } },
       {
         contextBuilder,
         eventStore,
@@ -1414,7 +1418,8 @@ describe("AgentRuntime trace propagation", () => {
       new Date(2026, 5, 3, 0, 5, 0),
       new Date(2026, 5, 3, 9, 0, 0),
     ];
-    let nowIndex = 0;
+    // 时钟按轮次推进，不按调用次数：条目时间戳也会读时钟，次数依赖会随实现漂移。
+    let currentDate = dates[0]!;
     const runtime = createTestAgentRuntime(
       sessionId,
       {
@@ -1438,13 +1443,16 @@ describe("AgentRuntime trace propagation", () => {
             };
           },
         } as never),
-        now: () => dates[Math.min(nowIndex++, dates.length - 1)]!,
+        now: () => currentDate,
       },
     );
 
     await runtime.executeTurn("first question");
+    currentDate = dates[1]!;
     await runtime.executeTurn("second question");
+    currentDate = dates[2]!;
     await runtime.executeTurn("third question");
+    currentDate = dates[3]!;
     await runtime.executeTurn("fourth question");
 
     const requestTexts = requests.map((messages) =>
@@ -1766,20 +1774,29 @@ class CapturingLogger implements Logger {
 }
 
 function createMockMcpPort(overrides: Partial<McpPort> = {}): McpPort {
+  // 会话只读同步的 getToolSnapshot()：把这次 connect 的结果投影进去，mock 才和 adapter 同语义。
+  let connected: McpConnectionSnapshot = emptyMcpSnapshot();
+  const connect = overrides.connectConfiguredServers;
   return {
-    connectConfiguredServers: async () => emptyMcpSnapshot(),
-    connectServer: async () => ({
+    ...overrides,
+    connectConfiguredServers: async (servers, options) => {
+      connected = connect ? await connect(servers, options) : emptyMcpSnapshot();
+      return connected;
+    },
+    getToolSnapshot: () =>
+      overrides.getToolSnapshot?.() ?? toolSnapshotFromConnection(connected),
+    connectServer: overrides.connectServer ?? (async () => ({
       status: "connected",
       transport: "stdio",
       toolCount: 1,
       updatedAt: "now",
-    }),
-    disconnectServer: async () => undefined,
-    status: async () => ({}),
-    listTools: async () => [],
-    callTool: async () => ({ content: [{ type: "text", text: "pong" }] }),
-    close: async () => {},
-    ...overrides,
+    })),
+    disconnectServer: overrides.disconnectServer ?? (async () => undefined),
+    status: overrides.status ?? (async () => ({})),
+    listTools: overrides.listTools ?? (async () => []),
+    callTool:
+      overrides.callTool ?? (async () => ({ content: [{ type: "text", text: "pong" }] })),
+    close: overrides.close ?? (async () => {}),
   };
 }
 

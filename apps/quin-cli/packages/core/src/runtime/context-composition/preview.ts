@@ -127,7 +127,10 @@ async function simulateRequestEntries(
       traceContext,
       outputStyle: runtime.config.outputStyle,
       planModeExit: hasPendingPlanModeExitReminder(runtime),
-      totalTokens: { reason: "turn_input", fromUser: true },
+      // token 预算提醒默认关闭：预演与真实请求用同一个开关，两者产物才逐条一致。
+      ...(runtime.config.totalTokensReminder?.enabled === true
+        ? { totalTokens: { reason: "turn_input" as const, fromUser: true } }
+        : {}),
     })),
   );
   return entries;

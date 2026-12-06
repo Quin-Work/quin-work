@@ -545,9 +545,12 @@ export { QuinConfigFileSchema, type QuinConfigFile } from "./schema.js";
 export { mergeConfigs, createPrioritizedConfig, getScopePriority } from "./config-merger.js";
 export {
   createConfig,
+  resolveQuinDataBaseDir,
+  resolveWorkspaceHookTrustIdentityForWorkspace,
   resolveWorkspaceStorageDir,
   type ConfigFactoryOptions,
   type ConfigResult,
+  withWorkspaceHookScriptStates,
 } from "./config-factory.js";
 export {
   BOOLEAN_POLICY_KEYS,

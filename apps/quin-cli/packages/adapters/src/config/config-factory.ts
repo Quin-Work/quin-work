@@ -1,5 +1,7 @@
 // Config Factory - Load and merge all config sources
 
+import { readFile, realpath, stat } from "node:fs/promises";
+import { homedir } from "node:os";
 import { resolve } from "node:path";
 import type {
   ConfigPort,
@@ -15,11 +17,18 @@ import {
   DefaultRuntimeConfig,
   createWorkspaceHookBundleSnapshot,
 } from "@quin/contracts";
+import { remoteWorkspaceTrustIdentity } from "@quin/shared";
 import {
   buildWorkspaceHookBundleSnapshot,
+  readWorkspaceHookScriptStates,
   resolveWorkspaceHookRuntimeRoot,
   type WorkspaceHookRuntimeRoot,
+  type WorkspaceHookSourceInput,
 } from "@quin/shared/workspace-hook-discovery";
+import {
+  resolveWorkspaceHookTrustIdentity,
+  type WorkspaceHookTrustIdentityFs,
+} from "@quin/shared/managed-worktree";
 import { createConfigPort } from "./index.js";
 import { loadFileConfig, getDefaultConfigPath, type LoadedConfig } from "./file-config.adapter.js";
 import { parseEnvConfig } from "./env-config.adapter.js";
@@ -49,6 +58,12 @@ export interface ConfigFactoryOptions {
   workingDirectory?: string;
   /** Opaque workspace identity supplied by the existing Host resolver; local callers fall back to workspacePath. */
   workspaceIdentity?: string;
+  /**
+   * Hook Trust identity（D23），由调用方经 resolveWorkspaceHookTrustIdentityForWorkspace 预先算好。
+   * createConfig 是同步函数，而 resolver 需要异步读取 .git 链接，所以不在这里解析。
+   * 缺省时沿用旧规则（远程 identity 优先，否则工作目录）。
+   */
+  workspaceHookTrustIdentity?: string;
   /** Environment variables (default: process.env) */
   env?: Record<string, string | undefined>;
   /** CLI overrides (highest priority) */
@@ -100,6 +115,11 @@ export interface ConfigResult {
       uiLocalePath: string | undefined;
       uiThemePath: string | undefined;
       workspaceHookSnapshot?: WorkspaceHookBundleSnapshot;
+      /**
+       * 本次构建快照实际使用的 Hook 候选配置源（D24）。异步入口据此补读入口脚本状态并重建
+       * snapshot：必须复用同一批 sources，否则 reviewItemId 的下标映射会错位。
+       */
+      hookCandidates: readonly WorkspaceHookSourceInput[];
       /**
        * 审核请求与「审核中 toggle」曾各自推导 runtimeRoot（前者遍历
        * default/user/project/env/cli 全部层，后者只读单层 runtimeConfig.hooks），
@@ -240,8 +260,14 @@ export function createConfig(options: ConfigFactoryOptions = {}): ConfigResult {
     options.cliOverrides?.hooks,
   ]);
   const workspacePath = resolve(options.workingDirectory ?? process.cwd());
+  const fallbackIdentity = options.workspaceIdentity?.trim();
   const workspaceHookSnapshotData = buildWorkspaceHookBundleSnapshot({
-    workspaceIdentity: options.workspaceIdentity?.trim() || workspacePath,
+    // 未经解析的 identity 与共享 resolver 同一规则：远程保留 host 命名空间、路径取执行目录，
+    // 其他自报 identity 忽略。
+    workspaceIdentity:
+      options.workspaceHookTrustIdentity?.trim() ||
+      (fallbackIdentity && remoteWorkspaceTrustIdentity(fallbackIdentity, workspacePath)) ||
+      workspacePath,
     workspacePath,
     sources: projectSummary.hookCandidates,
     runtimeRoot: workspaceHookRuntimeRoot,
@@ -255,6 +281,7 @@ export function createConfig(options: ConfigFactoryOptions = {}): ConfigResult {
   const merged = mergeConfigs(...configs);
   const pluginConfigSources = resolvePluginConfigSources({
     projectConfig: projectConfigResult.config,
+    projectFiles: projectConfigFiles,
     projectPath: projectConfigResult.path,
     userConfig: userConfigResult.config,
     userPath: userConfigResult.path,
@@ -329,6 +356,7 @@ export function createConfig(options: ConfigFactoryOptions = {}): ConfigResult {
         mcpServerNames: projectSummary.mcpServerNames,
         uiLocalePath: projectUiLocalePath,
         uiThemePath: projectUiThemePath,
+        hookCandidates: projectSummary.hookCandidates,
         ...(workspaceHookSnapshot ? { workspaceHookSnapshot } : {}),
         workspaceHookRuntimeRoot,
       },
@@ -342,8 +370,53 @@ export function createConfig(options: ConfigFactoryOptions = {}): ConfigResult {
   };
 }
 
+/**
+ * 补齐 Workspace Hook 入口脚本内容绑定（D24）。
+ *
+ * Hook Trust 的声明摘要包含入口脚本的 sha256。`createConfig` 是纯同步入口，不能读文件，
+ * 可识别的入口脚本一律记为 `unverifiable`（fail closed）。任何真正要执行项目 Hook 的
+ * 异步入口都必须经过本函数重建 snapshot——否则 Runtime 算出的 digest 与 Settings、
+ * CLI trust 命令的 digest 分叉，用户刚授权的 Hook 会被判为 `workspace_hook_declaration_changed`
+ * 或 `workspace_hook_script_unavailable` 而永久无法执行。
+ *
+ * 只重建 `workspaceHookSnapshot`，其余 config 与 sources 原样透传（不改写既有结果对象）。
+ */
+export async function withWorkspaceHookScriptStates(
+  result: ConfigResult,
+  options: { workingDirectory?: string } = {},
+): Promise<ConfigResult> {
+  const snapshot = result.sources.project.workspaceHookSnapshot;
+  const runtimeRoot = result.sources.project.workspaceHookRuntimeRoot;
+  if (!snapshot || !runtimeRoot) return result;
+  const workspacePath = resolve(options.workingDirectory ?? process.cwd());
+  const sources = result.sources.project.hookCandidates;
+  const scriptStates = await readWorkspaceHookScriptStates({ workspacePath, sources });
+  const data = buildWorkspaceHookBundleSnapshot({
+    workspaceIdentity: snapshot.workspaceIdentity,
+    workspacePath,
+    sources,
+    runtimeRoot,
+    scriptStates,
+    // 保留原发现时间：discoveredAt 不参与 digest，但保持结果稳定，避免下游看到无谓抖动。
+    discoveredAt: snapshot.discoveredAt,
+  });
+  if (!data) return result;
+  return {
+    ...result,
+    sources: {
+      ...result.sources,
+      project: {
+        ...result.sources.project,
+        workspaceHookSnapshot: createWorkspaceHookBundleSnapshot(data),
+      },
+    },
+  };
+}
+
 function resolvePluginConfigSources(input: {
   projectConfig: RuntimeConfigPatch;
+  /** 逐文件的项目配置（已过 normalize），提供目录候选与选项键名两个 side-channel。 */
+  projectFiles: readonly ProjectConfigFile[];
   projectPath: string | undefined;
   userConfig: RuntimeConfigPatch;
   userPath: string;
@@ -366,17 +439,22 @@ function resolvePluginConfigSources(input: {
     options[pluginId] = {};
     for (const key of Object.keys(pluginOptions)) options[pluginId][key] = "user";
   }
-  for (const [pluginId, pluginOptions] of Object.entries(
-    input.projectConfig.plugins?.options ?? {},
-  )) {
-    const sourceByKey = (options[pluginId] ??= {});
-    for (const key of Object.keys(pluginOptions)) sourceByKey[key] = "workspace";
+  // 项目 options 的值不进可执行配置，但「哪个插件在本工作区配了哪个键」仍是 scope 事实：
+  // 没有它，用户为项目保存的私有值永远不会被叠加（见 bootstrap 的 applyPluginSecrets）。
+  for (const file of input.projectFiles) {
+    for (const [pluginId, keys] of Object.entries(file.pluginOptionKeys ?? {})) {
+      const sourceByKey = (options[pluginId] ??= {});
+      for (const key of keys) sourceByKey[key] = "workspace";
+    }
   }
 
   return {
     dirs: {
       user: input.userConfig.plugins?.dirs ?? [],
-      workspace: input.projectConfig.plugins?.dirs ?? [],
+      // 项目目录只是待信任候选：`config.plugins.dirs` 不含它们，发现时按用户域信任记录准入。
+      workspace: [
+        ...new Set(input.projectFiles.flatMap((file) => file.pluginDirCandidates ?? [])),
+      ],
     },
     enabled,
     marketplaces,
@@ -422,6 +500,51 @@ export function resolveWorkspaceStorageDir(input: {
   }
   const envStorageDir = parseEnvConfig(input.env ?? process.env).storage?.dir;
   return envStorageDir ?? projectStorageDir ?? baseStorageDir;
+}
+
+// ── Hook Trust identity（docs/specs/workspace-hook-trust.md D23）──
+// 唯一 resolver 在 @quin/shared/managed-worktree；这里只提供 Node 只读文件端口与数据根目录。
+
+const QUIN_DATA_BASE_DIR_ENV_KEY = "QUIN_DATA_BASE_DIR";
+
+/** 与 Host getDataBaseDir 同规则：QUIN_DATA_BASE_DIR 优先，空值回落 homedir。 */
+export function resolveQuinDataBaseDir(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  return env[QUIN_DATA_BASE_DIR_ENV_KEY]?.trim() || homedir();
+}
+
+const nodeTrustIdentityFs: WorkspaceHookTrustIdentityFs = {
+  readFile: (path) => readFile(path, "utf8"),
+  realpath: (path) => realpath(path),
+  stat: async (path) => {
+    try {
+      const info = await stat(path);
+      return { isFile: info.isFile(), isDirectory: info.isDirectory() };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
+    }
+  },
+};
+
+/**
+ * 计算 workspace 的 Hook Trust identity。远程 identity 保留 host 命名空间、路径取执行目录；本地受管 worktree 严格校验通过后
+ * 归一为源仓库对应路径；其余情况返回 workspacePath（调用方负责传入已规范化的路径）。
+ */
+export function resolveWorkspaceHookTrustIdentityForWorkspace(input: {
+  workspacePath: string;
+  workspaceIdentity?: string;
+  env?: Record<string, string | undefined>;
+}): Promise<string> {
+  return resolveWorkspaceHookTrustIdentity(
+    {
+      workspacePath: input.workspacePath,
+      ...(input.workspaceIdentity ? { workspaceIdentity: input.workspaceIdentity } : {}),
+      dataBaseDir: resolveQuinDataBaseDir(input.env),
+    },
+    nodeTrustIdentityFs,
+  );
 }
 
 function resolveEffectiveMcpServers(input: {

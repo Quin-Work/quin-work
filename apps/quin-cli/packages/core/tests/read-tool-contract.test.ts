@@ -462,11 +462,25 @@ describe("Read model-result harness", () => {
     });
   });
 
-  it("rejects unsupported binary extensions and blocking device paths before I/O", () => {
-    expect(readInputSafeParse({ file_path: "/tmp/archive.zip" }).success).toBe(false);
-    expect(readInputSafeParse({ file_path: "/dev/zero" }).success).toBe(false);
+  // 路径与 pages 语义从 runtime schema 移到 validateInput：JSON Schema 与 runtime schema 都只做字段校验，
+  // 这样失败文字能带错误码，而不是变成 ZodError JSON。
+  it("keeps path semantics in validateInput, not the runtime schema", () => {
+    expect(readInputSafeParse({ file_path: "/tmp/archive.zip" }).success).toBe(true);
+    expect(readInputSafeParse({ file_path: "/dev/zero" }).success).toBe(true);
     expect(readInputSafeParse({ file_path: "/tmp/image.png" }).success).toBe(true);
     expect(readInputSafeParse({ file_path: "/tmp/doc.pdf" }).success).toBe(true);
+
+    expect(readToolEntry.validateInput?.({ file_path: "/tmp/archive.zip" }, {})).toMatchObject({
+      result: false,
+      errorCode: 4,
+    });
+    expect(readToolEntry.validateInput?.({ file_path: "/dev/zero" }, {})).toMatchObject({
+      result: false,
+      errorCode: 9,
+    });
+    expect(readToolEntry.validateInput?.({ file_path: "/tmp/image.png" }, {})).toEqual({
+      result: true,
+    });
   });
 
   it("returns tool_use_error text for Read preflight failures", async () => {
@@ -475,14 +489,27 @@ describe("Read model-result harness", () => {
     const binary = await executeRead({ file_path: "/tmp/archive.zip" }, fs);
     const device = await executeRead({ file_path: "/dev/zero" }, fs);
 
+    const binaryText =
+      "This tool cannot read binary files. The file appears to be a binary .zip file. Use a skill for this file type if one is available, or a shell command or script that can read the format.";
+    const deviceText =
+      "Cannot read '/dev/zero': this path names a device or process file that this tool does not read.";
     expect(binary.success).toBe(false);
-    expect(binary.error?.message).toBe(
-      "<tool_use_error>This tool cannot read binary files. The file appears to be a binary .zip file. Please use appropriate tools for binary file analysis.</tool_use_error>",
-    );
+    expect(binary.error?.message).toBe(binaryText);
+    expect(binary.modelContent).toBe(`<tool_use_error>${binaryText}</tool_use_error>`);
     expect(device.success).toBe(false);
-    expect(device.error?.message).toBe(
-      "<tool_use_error>Cannot read '/dev/zero': this device file would block or produce infinite output.</tool_use_error>",
-    );
+    expect(device.error?.message).toBe(deviceText);
+    expect(device.modelContent).toBe(`<tool_use_error>${deviceText}</tool_use_error>`);
+  });
+
+  it("keeps the binary and device checks in the handler for rewritten input", async () => {
+    const fs = createMemoryFileSystem({});
+
+    expect(await readHandler({ file_path: "/dev/zero" }, contextWith(fs))).toEqual({
+      result: false,
+      errorCode: 9,
+      message:
+        "Cannot read '/dev/zero': this path names a device or process file that this tool does not read.",
+    });
   });
 
   it("documents current non-text model-content formatting", () => {

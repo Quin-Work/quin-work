@@ -4,7 +4,7 @@
 // 任何错误信息与返回的诊断原因都不带值。
 
 import { readFile } from "node:fs/promises";
-import { resolve, win32 } from "node:path";
+import { dirname, join, resolve, win32 } from "node:path";
 import { atomicWritePrivateTextFile, backupCorruptFile, withFileLock } from "@quin/shared/node";
 import { z } from "zod";
 
@@ -223,4 +223,86 @@ function getErrorCode(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("code" in error)) return undefined;
   const code = (error as { code?: unknown }).code;
   return typeof code === "string" ? code : undefined;
+}
+
+/** 私有选项文件与插件存储同属一个插件根：`<pluginsRoot>/plugin-secrets.json`。 */
+export function resolvePluginSecretsPath(pluginStorageRoot: string): string {
+  return join(dirname(pluginStorageRoot), PLUGIN_SECRETS_FILE_NAME);
+}
+
+/** 一份配置层：scope 决定私有值从文件哪个分区取；options 是该层明文声明的插件选项。 */
+export interface PluginOptionLayer {
+  scope: "user" | "workspace";
+  path?: string;
+  /** workspace 层配置文件的 baseDir；私有文件按它找 workspace 条目。 */
+  workspaceRoot?: string;
+  options: Record<string, Record<string, PluginSecretValue>>;
+}
+
+/**
+ * 解析私有选项的逐层叠加，供热重读路径复用启动路径的同一语义：
+ * 私有值优先于同 scope 明文，项目层明文永远不参与（仓库文件不能成为运行参数来源）。
+ *
+ * 与 `applyPluginSecrets` 的差别只在输入——那里拿的是带 `sources` 的 ConfigResult，
+ * 这里拿的是「哪一层声明了哪个键」的层列表；两条路径必须对同一个键得出同一个值。
+ */
+export function resolvePluginSecretOverrides(
+  layers: readonly PluginOptionLayer[],
+  file: PluginSecretsFile,
+): Array<{
+  pluginId: string;
+  key: string;
+  scope: PluginOptionLayer["scope"];
+  value: PluginSecretValue;
+}> {
+  const layerSecrets = layers.map((layer) => getPluginSecretsForScope(file, toSecretsScope(layer)));
+  const overrides: Array<{
+    pluginId: string;
+    key: string;
+    scope: PluginOptionLayer["scope"];
+    value: PluginSecretValue;
+  }> = [];
+  for (const [pluginId, keys] of collectSecretKeys(layerSecrets)) {
+    for (const key of keys) {
+      const winner = resolveLayeredValue(layers, layerSecrets, pluginId, key);
+      if (winner) overrides.push({ pluginId, key, ...winner });
+    }
+  }
+  return overrides;
+}
+
+function toSecretsScope(layer: PluginOptionLayer): PluginSecretsScope {
+  return layer.scope === "workspace" && layer.workspaceRoot
+    ? { kind: "workspace", root: layer.workspaceRoot }
+    : { kind: "user" };
+}
+
+function collectSecretKeys(layerSecrets: readonly PluginSecretValues[]): Map<string, Set<string>> {
+  const touched = new Map<string, Set<string>>();
+  for (const secrets of layerSecrets) {
+    for (const [pluginId, values] of Object.entries(secrets)) {
+      const keys = touched.get(pluginId) ?? new Set<string>();
+      for (const key of Object.keys(values)) keys.add(key);
+      touched.set(pluginId, keys);
+    }
+  }
+  return touched;
+}
+
+function resolveLayeredValue(
+  layers: readonly PluginOptionLayer[],
+  layerSecrets: readonly PluginSecretValues[],
+  pluginId: string,
+  key: string,
+): { scope: PluginOptionLayer["scope"]; value: PluginSecretValue } | undefined {
+  for (let index = layers.length - 1; index >= 0; index -= 1) {
+    const layer = layers[index];
+    if (!layer) continue;
+    const secret = layerSecrets[index]?.[pluginId]?.[key];
+    if (secret !== undefined) return { scope: layer.scope, value: secret };
+    // 项目文件不提供任何运行时选项，即使调用方传入的是旧的配置快照，也不能覆盖用户私有值。
+    const plain = layer.scope === "user" ? layer.options[pluginId]?.[key] : undefined;
+    if (plain !== undefined) return { scope: layer.scope, value: plain };
+  }
+  return undefined;
 }

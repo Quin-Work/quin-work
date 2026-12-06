@@ -3,8 +3,11 @@ import { createInMemorySessionEventStore } from "@quin/adapters/storage";
 import type { ModelSelection } from "@quin/contracts";
 import {
   offPeakLifecycleNotificationSchema,
+  QUIN_REPLY_LANGUAGE_REQUEST_TIMEOUT_MS,
   quinProviderDiscoverModelsParamsSchema,
   quinProviderTestModelConnectivityParamsSchema,
+  quinSessionReadReplyLanguageResultSchema,
+  quinProtocolMethods,
   quinWorkspaceReadPresentationParamsSchema,
   type QuinWorkspaceRef,
 } from "@quin/shared";
@@ -13,6 +16,7 @@ import type { QuinApp, QuinAppOptions } from "../app/types.js";
 import { listProtocolSlashCommands } from "./slash-commands.js";
 import {
   parseParams,
+  protocolTraceFromTraceContext,
   type QuinProtocolAgentServerContext,
   type QuinProtocolSessionRecord,
 } from "./server-types.js";
@@ -117,8 +121,10 @@ export async function createWorkspaceQuinApp(
 ): Promise<QuinApp> {
   const providerRuntimeHeadersPort =
     options.providerRuntimeHeadersPort ?? createProviderRuntimeHeadersPort(context, workspace);
+  const readReplyLanguage = options.readReplyLanguage ?? createReplyLanguageReader(context);
   return context.deps.createQuinApp({
     ...options,
+    readReplyLanguage,
     // 闲时执行生命周期：app 已补好 sessionId，这里只做协议校验后原样上行。
     // 端口/宿主缺席时不装配，runtime 照常推进，只是没有上行观测。
     onOffPeakLifecycleEvent: (event) =>
@@ -151,6 +157,29 @@ export async function createWorkspaceQuinApp(
       modelStreaming: options.runtimeConfig?.modelStreaming ?? "on",
     },
   });
+}
+
+/**
+ * 回复语言的独立反向请求（docs/i18n/agent-reply-language.md）：Host 从内存同步应答，
+ * 单独的方法与短超时让这次读取的耗时可控，不受其他反向请求排队影响。
+ * 只做传输：失败原样抛出，由 core 统一跳过本次公告。
+ */
+export function createReplyLanguageReader(
+  context: QuinProtocolAgentServerContext,
+): NonNullable<QuinAppOptions["readReplyLanguage"]> {
+  return async ({ sessionId, signal, traceContext }) => {
+    const result = await context.requestClient(
+      quinProtocolMethods.sessionReadReplyLanguage,
+      { sessionId },
+      quinSessionReadReplyLanguageResultSchema,
+      {
+        signal,
+        trace: protocolTraceFromTraceContext(traceContext),
+        timeoutMs: QUIN_REPLY_LANGUAGE_REQUEST_TIMEOUT_MS,
+      },
+    );
+    return result.language;
+  };
 }
 
 export function hasSessionModelProvider(

@@ -253,14 +253,16 @@ describe("Write model-result harness", () => {
     fs.setMtime(file, 1000.8);
 
     await expect(
-      writeForModel(
+      writeHandler(
         {
           file_path: file,
           content: "replacement",
         },
         context,
       ),
-    ).rejects.toMatchObject({
+    ).resolves.toEqual({
+      result: false,
+      errorCode: 3,
       message:
         "File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.",
     });
@@ -273,7 +275,7 @@ describe("Write model-result harness", () => {
     });
 
     await expect(
-      writeForModel(
+      writeHandler(
         {
           file_path: file,
           content: "replacement\n",
@@ -285,9 +287,39 @@ describe("Write model-result harness", () => {
           }),
         }),
       ),
-    ).rejects.toMatchObject({
+    ).resolves.toEqual({
+      result: false,
+      errorCode: 2,
       message: "File has not been read yet. Read it first before writing to it.",
     });
+  });
+
+  // 目标是目录或非普通文件时，报出 file_path 写错了，而不是文件系统层的“不能按文本读取”。
+  it.each([
+    [
+      "is_directory",
+      17,
+      (path: string) =>
+        `${path} is a directory, not a file. To create a file inside it, include the file name in file_path.`,
+    ],
+    [
+      "not_file",
+      18,
+      (path: string) =>
+        `${path} exists but is not a regular file (a device, FIFO or socket). Write only creates or overwrites regular files.`,
+    ],
+  ] as const)("names a %s target in the model's file_path", async (code, errorCode, message) => {
+    const fs = createMemoryFileSystem({});
+    fs.readTextFile = async (request) => {
+      throw createFileSystemError({ code, path: request.path, message: `fs: ${request.path}` });
+    };
+
+    await expect(
+      writeHandler(
+        { file_path: "target", content: "x" },
+        contextWith(fs, { workingDirectory: tmpDir, workspaceRoot: tmpDir }),
+      ),
+    ).resolves.toEqual({ result: false, errorCode, message: message("target") });
   });
 
   it("documents existing-empty-file behavior as create", async () => {

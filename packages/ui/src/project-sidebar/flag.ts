@@ -23,10 +23,13 @@ export function readProjectSidebarEnvFlag(): boolean | null {
 }
 
 export function isProjectSidebarEnabled(
-  settings?: { projectSidebarEnabled?: boolean } | null,
+  _settings?: { projectSidebarEnabled?: boolean } | null,
 ): boolean {
   const override = readProjectSidebarEnvFlag();
   if (override !== null) return override;
-  // 默认开启：只有显式写成 false 才退回旧侧栏。
-  return settings?.projectSidebarEnabled !== false;
+  // 上游没有这个开关：左侧栏的任务列表就是 `ProjectSidebar`。
+  // Quin 曾把设置项 `projectSidebarEnabled` 作为开关，老用户数据里残留的 false 会让左栏
+  // 一直停在旧视图（分组/项目 tabs + 无「任务列表」标题），与上游不一致。
+  // 因此设置项不再参与判定，只保留 VITE_QUIN_PROJECT_SIDEBAR 作为应急回退。
+  return true;
 }

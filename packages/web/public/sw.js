@@ -20,7 +20,9 @@
 // v3（2026-11-25）：手机远控输入框新增 ghost hint（输入预测）。UI 代码在 @quin/ui 里，
 // 但手机页吃的是本包 dist 静态产物；不 bump 就会继续跑旧壳，看不到预测。
 // v4（2026-11-27）：工作区 MCP 的 `untrusted` 在手机上改为明确展示（只读文案，无授权入口）。
-const VERSION = "quin-web-v4";
+// v5（2026-12-05）：手机远控不再要求登录——`/remote` 无凭据时走口令启动器，无参数时改为
+// 「用电脑端扫码连接」引导页。手机页吃的是本包 dist 静态产物，不 bump 会继续跑旧壳。
+const VERSION = "quin-web-v5";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 /** 离线回落：SPA 的壳。路径与 vite 的产物一致。 */

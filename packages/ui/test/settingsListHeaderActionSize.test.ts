@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 
 // Commands/Hooks/Subagents/Memory 的头部纯图标按钮已收进共享组件
 // SettingsResourceHeaderActions（icon-md）；仍自带图标的页面沿用 icon-lg。
+// 插件市场的已安装图标条已随上游 v4 移入插件管理视图，ListView 不再自带纯图标按钮。
 const selfRenderedIconFiles = {
   "McpSettingsSection.tsx": 1,
   "PluginStorePage.tsx": 2,
-  "PluginStoreListView.tsx": 1,
   "SkillsSection.tsx": 1,
 } as const;
 
@@ -56,6 +56,7 @@ describe("settings list header actions", () => {
       new URL("../src/settings/PluginStorePage.tsx", import.meta.url),
       "utf8",
     );
-    expect(source).toContain('className="flex shrink-0 items-center gap-2"');
+    // 上游 v4：标题与动作同一行，动作组不再 shrink-0，窄屏允许整体折行。
+    expect(source).toContain('className="flex flex-wrap items-center gap-2"');
   });
 });
