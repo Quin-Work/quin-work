@@ -79,6 +79,13 @@ const requiredDevPluginRuntimeBuilds = [
     packageName: "@quin/quin-site-plugin",
     artifactPath: "quin-site-plugin/dist/server.mjs",
   },
+  // Android 模拟器：.mcp.json 直接指向 dist/mcp/server.js，而 stage 阶段会校验这个
+  // seed 资产。漏登记时干净检出（无历史 dist）会在 stageOfficialPluginPackages 直接抛错，
+  // 只有本机留着旧 dist 才侥幸通过。
+  {
+    packageName: "@quin/android-emulator-plugin",
+    artifactPath: "android-emulator-plugin/dist/mcp/server.js",
+  },
 ];
 const defaultBuildFilters = [
   ...cliWorkspaceBuilds.map(({ packageName }) => packageName),
