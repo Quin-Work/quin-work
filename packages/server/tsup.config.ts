@@ -50,6 +50,10 @@ export const SERVER_HTTP_EXTERNAL_DEPENDENCIES = [
   // 修复：云内容 ZIP 解包链路（services/cloud-content）引入 CJS 包 yauzl，内联进 ESM bundle 后
   // entry-http.js 加载即报 Dynamic require of "fs" is not supported；与 desktop 相同，外置交给 Node 原生加载。
   "yauzl",
+  // 原生模块：@napi-rs/keyring 的 index.js 逐个 require('./keyring.<platform>.node')，
+  // 内联会让 esbuild 解析全部平台分支，干净环境只有当前平台的 .node，构建直接失败。
+  // 外置后由运行时动态 import；不可用时 shared 回退到 env/私有文件密钥。
+  "@napi-rs/keyring",
 ];
 
 export default defineConfig({

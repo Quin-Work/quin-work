@@ -63,5 +63,9 @@ export default defineConfig({
     "@lydell/node-pty-darwin-x64",
     "@lydell/node-pty-linux-arm64",
     "@lydell/node-pty-linux-x64",
+    // 原生模块：index.js 里逐个 require('./keyring.<platform>.node')，内联时 esbuild 会把
+    // 所有平台分支都当真实模块解析，干净环境只有当前平台的 .node，构建直接失败。
+    // 保持外部后由运行时动态 import；容器里没有它时 shared 会回退到 env/私有文件密钥。
+    "@napi-rs/keyring",
   ],
 });

@@ -1024,6 +1024,13 @@ export default {
     installerIcon: "build/icon_installer.ico",
     uninstallerIcon: "build/icon_installer.ico",
     installerHeaderIcon: "build/icon_installer.ico",
+    // 原因：electron-builder 默认给 makensis 传 -WX（warning 即失败）。我们自己的
+    // build/installer.nsh 把 $QuinCleanup* 变量的声明留在顶层、赋值与引用都写在
+    // !macro 里，makensis 3.0.4 的 6001 只统计宏展开体之外的赋值，于是判成
+    // “never set”；补一个顶层函数又会触发 6010（install function not referenced）。
+    // 这两个提示都只是“内存浪费 / 函数未引用”级别的编译噪音，不影响产物，
+    // 因此关闭 warningsAsErrors。要恢复 -WX：把这些变量改成宏内局部引用可消除的形态。
+    warningsAsErrors: false,
   },
   detectUpdateChannel: false,
   publish: {

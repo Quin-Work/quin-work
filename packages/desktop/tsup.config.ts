@@ -177,6 +177,10 @@ const desktopNodeRuntimeExternals = [
   "node-forge",
   // ZIP 解包器内部依赖 CommonJS require("fs")，不能内联到 ESM main/host 产物。
   "yauzl",
+  // 原生模块：index.js 逐个 require('./keyring.<platform>.node')，内联会让 esbuild 解析
+  // 全部平台分支，干净环境只有当前平台的 .node，构建直接失败。外部依赖由 electron-builder
+  // 随生产依赖一起打进安装包。
+  "@napi-rs/keyring",
 ];
 
 function createDevReadyMarkerHook(target: "main" | "host" | "preload"): string {

@@ -35,6 +35,10 @@ const buildResult = await build({
   format: "cjs",
   target: "node22",
   plugins: [nativeAddonPlugin],
+  // 原生模块必须外置：@napi-rs/keyring 的 index.js 按平台逐个 require 各平台绑定，
+  // 内联会让 esbuild 解析所有平台的 .node（干净环境只有一个平台，构建直接失败）。
+  // 远端运行时不带它时，shared 回退到 env / 私有文件密钥，与桌面端同一策略。
+  external: ["@napi-rs/keyring", "@napi-rs/keyring-*"],
   // CJS 环境没有 import.meta.url，通过 banner 注入等价变量，
   // 再用 define 全局替换，这样源码无需关心最终打包格式。
   banner: {

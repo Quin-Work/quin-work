@@ -158,8 +158,13 @@ export const officialPluginBundlePackages = [
   {
     packageName: "@quin/ios-simulator-plugin",
     relativePath: "apps/quin-cli/packages/ios-simulator-plugin",
-    requiresRuntime: false,
+    // 与 android-emulator-plugin 同型：清单声明 requiresRuntime=false 却把 dist 写进
+    // requiredSeedPaths，构建链因此从不产出它，干净检出必然在 stage 阶段抛错。
+    // sea-official-plugin-assets.mjs / prepare-prebuilds.mjs 两处都判定它有 runtime，以此为准。
+    requiresRuntime: true,
+    requiredRuntimePaths: ["dist/mcp/server.js"],
     requiredSeedPaths: ["dist/mcp/server.js", ".quin-plugin/plugin.json"],
+    runtimeBuildScript: "scripts/build-mcp.mjs",
     stagedPath: "packages/ios-simulator-plugin",
   },
   {

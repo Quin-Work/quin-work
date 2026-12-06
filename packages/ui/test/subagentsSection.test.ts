@@ -1185,7 +1185,9 @@ describe("SubagentsSection", () => {
         option: expect.objectContaining({ currentValue: "max" }),
       });
       // 预推送会并发跑大量 fork；乐观状态在本机 1s 足够，但满载 CI 下 waitFor 默认超时会误报。
-    }, { timeout: 5_000 });
+      // 实测全量并发时本用例整体 5.02s，正好踩在 5s 预算边缘（偶发 disabled 断言失败），
+      // 提到 10s：成功路径不额外等待，最坏情况仍留在这份文件 30s 的用例超时之内。
+    }, { timeout: 10_000 });
 
     expect(resolveWrite).toBeTypeOf("function");
     // 显式控制持久化提交点，避免慢速 CI 中乐观渲染与后续刷新微任务乱序。
@@ -1200,7 +1202,7 @@ describe("SubagentsSection", () => {
         disabled: false,
         option: expect.objectContaining({ currentValue: "max" }),
       });
-    }, { timeout: 5_000 });
+    }, { timeout: 10_000 });
   });
 
   it("clears built-in model overrides through the default model item", async () => {

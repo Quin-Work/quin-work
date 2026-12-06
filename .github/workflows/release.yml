@@ -130,6 +130,11 @@ jobs:
     name: "${{ matrix.plat }}"
     needs: prepare
     runs-on: ${{ matrix.os }}
+    # 整条打包链（tsc -b 的 17 个 project reference、vite/tsup 构建、electron-builder）
+    # 在 CI 默认约 2GB 的 old-space 下会 OOM abort（exit 134，实测于 typecheck）。
+    # macOS 托管 runner 只有约 7GB RAM，给小一档避免被系统 OOM killer 杀掉。
+    env:
+      NODE_OPTIONS: ${{ matrix.quinOs == 'mac' && '--max-old-space-size=5120' || '--max-old-space-size=8192' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
@@ -175,12 +180,9 @@ jobs:
         run: pnpm ci:assert-node
 
       # 根侧构建第一段：packages/shared 等包没有 build 脚本，其 dist 只由 tsc -b（typecheck）产出。
-      # 17 个 project reference 的峰值超过 CI 默认约 2GB 的 old-space（实测 FATAL ERROR / exit 134），
-      # 必须显式抬堆；macOS 托管 runner 只有约 7GB RAM，给小一档避免被系统 OOM killer 杀掉。
+      # 堆上限已在 job 级 NODE_OPTIONS 统一抬高（见上）。
       - name: Build root workspace (tsc project references)
         run: pnpm typecheck
-        env:
-          NODE_OPTIONS: ${{ matrix.quinOs == 'mac' && '--max-old-space-size=5120' || '--max-old-space-size=8192' }}
 
       # 桌面运行时资产（agent bundle、native-search 仓库归档解包）。
       # QUIN_SKIP_REMOTE_ASSETS=1 跳过跨平台 remote 预编译打包——正式包不需要，
