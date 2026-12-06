@@ -3,12 +3,12 @@ name: Release
 # Quin Work 发版流水线：与上游 ZCode 的 GitHub Release 产物集合保持一致。
 #
 # 三平台矩阵（每个平台只出一份宿主架构的安装包）：
-#   mac-arm64 → Quin Work-<version>-mac-arm64.dmg / .zip
 #   mac-x64   → Quin Work-<version>-mac-x64.dmg / .zip
 #   win-x64   → Quin Work-<version>-win-x64.exe
 #
-# win-arm64（windows-11-arm runner）**暂时停用**：该 runner 只在公共仓库免费，
-# 私有仓库需要付费 larger runner，否则 job 会无限 queued 并卡住 release 阶段。
+# mac-arm64（macos-14）与 win-arm64（windows-11-arm）**暂时停用**：两者都需要
+# 付费的 arm64 runner，私有仓库的免费额度只覆盖 x64 macOS 与 windows-latest；
+# 任一平台调度失败会让矩阵整体 failure，release 阶段的 needs 永远不满足。
 # 恢复方法：在下方 all_plats 里取消注释，并同步 release 阶段 expected 的默认平台串。
 # 外加一份 SHA256SUMS，供下载后校验。
 #
@@ -25,7 +25,7 @@ on:
     inputs:
       platforms:
         description: >-
-          Comma-separated platforms (mac-arm64,mac-x64,win-x64) or 'all'; win-arm64 is temporarily disabled (needs a paid windows-11-arm runner)
+          Comma-separated platforms (mac-x64,win-x64) or 'all'. mac-arm64 (needs a paid arm64 macOS runner) and win-arm64 (needs a paid windows-11-arm runner) are temporarily disabled on this private repo.
         required: true
         default: "all"
         type: string
@@ -91,7 +91,13 @@ jobs:
           # 每个平台都跑在宿主架构一致的 runner 上：node-pty 等原生模块按宿主
           # platform/arch 选择预编译产物，交叉架构打包会静默打进错误架构的二进制。
           all_plats = [
-              {"plat": "mac-arm64", "os": "macos-14", "quinOs": "mac", "quinArch": "arm64"},
+              # mac-arm64（macos-14）**暂时停用**：GitHub 只在 public 仓库免费提供 arm64
+              # macOS runner，私有仓库会直接拒绝调度（The configuration
+              # 'macos-14-arm64-us-x1' is not supported），而该 job 失败会让矩阵整体
+              # failure，release 阶段的 needs.package.result == 'success' 永远不成立。
+              # 恢复方法：升级到 Team/Enterprise 或使用付费 larger runner（macos-14-xlarge），
+              # 然后取消下面这行注释，并同步 release 阶段默认的 wanted 平台串。
+              # {"plat": "mac-arm64", "os": "macos-14", "quinOs": "mac", "quinArch": "arm64"},
               {"plat": "mac-x64", "os": "macos-15-intel", "quinOs": "mac", "quinArch": "x64"},
               # win-arm64 暂不启用：windows-11-arm 在私有仓库需要付费 larger runner，
               # 否则 job 长期 queued、release 阶段的 needs 永远不满足。
@@ -169,8 +175,12 @@ jobs:
         run: pnpm ci:assert-node
 
       # 根侧构建第一段：packages/shared 等包没有 build 脚本，其 dist 只由 tsc -b（typecheck）产出。
+      # 17 个 project reference 的峰值超过 CI 默认约 2GB 的 old-space（实测 FATAL ERROR / exit 134），
+      # 必须显式抬堆；macOS 托管 runner 只有约 7GB RAM，给小一档避免被系统 OOM killer 杀掉。
       - name: Build root workspace (tsc project references)
         run: pnpm typecheck
+        env:
+          NODE_OPTIONS: ${{ matrix.quinOs == 'mac' && '--max-old-space-size=5120' || '--max-old-space-size=8192' }}
 
       # 桌面运行时资产（agent bundle、native-search 仓库归档解包）。
       # QUIN_SKIP_REMOTE_ASSETS=1 跳过跨平台 remote 预编译打包——正式包不需要，
@@ -263,7 +273,7 @@ jobs:
           expected=()
           wanted="${PLATFORMS// /}"
           if [ "$wanted" = "all" ]; then
-            wanted="mac-arm64,mac-x64,win-x64"
+            wanted="mac-x64,win-x64"
           fi
           IFS=',' read -ra parts <<< "$wanted"
           for plat in "${parts[@]}"; do
