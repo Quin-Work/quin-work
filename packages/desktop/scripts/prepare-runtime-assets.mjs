@@ -29,6 +29,13 @@ const shouldPrepareMacosWindowBounds = target.os === "darwin";
 // 预装工具的 Windows 入口必须是独立 exe（Python / pdf2image / Node execFile 直接 exec，
 // 不经 shell），因此 win32 构建无条件产出；脚本自身在非 Windows 上跳过。
 const shouldPrepareWindowsEntryShim = target.os === "win32";
+// runtime-host 是 C++ / CMake 工具：CI 的 windows runner **没有 MSVC**（同一份日志里
+// node-gyp 也报 "Could not find any Visual Studio installation to use"），现编必然失败。
+// 因此产物按预编译入库（packages/desktop/bundled-tools/win32-x64/runtime-host/，
+// 见 .gitignore 例外，与 native-search 的预编译归档同一处理方式），CI 直接用；
+// 仅本地开发时现编，保证源码改动能在有工具链的机器上重新产出并提交。
+const shouldBuildWindowsRuntimeHost =
+  target.os === "win32" && process.env.GITHUB_ACTIONS !== "true";
 
 // 本机桌面包内置 agent 的 JS bundle（prepare:agent-bundle），运行时由 app 的 Electron Node runtime 执行。
 // 远端跨平台原生二进制仍由上面的 prepare:remote-assets 提供。
@@ -41,9 +48,8 @@ const localRuntimeScripts = [
   ...(shouldPrepareWindowsBrowserImportHelper ? ["prepare:browser-import-helper"] : []),
   ...(shouldPrepareWindowsEntryShim ? ["prepare:preinstalled-entry-shim"] : []),
   // 安装器进程 helper（C++ / CMake，产出 bundled-tools/win32-<arch>/runtime-host/）：
-  // electron-builder 的 afterPack 会校验它存在，缺失即整包失败。bundled-tools/ 被
-  // .gitignore 排除，干净检出必须现编，否则只有本机留过产物才能打包成功。
-  ...(target.os === "win32" ? ["prepare:windows-runtime-host"] : []),
+  // electron-builder 的 afterPack 会校验它存在，缺失即整包失败。
+  ...(shouldBuildWindowsRuntimeHost ? ["prepare:windows-runtime-host"] : []),
   ...(shouldPrepareMacosWindowBounds ? ["prepare:macos-window-bounds"] : []),
 ];
 

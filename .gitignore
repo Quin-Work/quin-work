@@ -14,6 +14,15 @@ mock-cdn/
 packages/desktop/bundled-resources/
 packages/desktop/bundled-agents/
 packages/desktop/bundled-tools/
+# 例外：runtime-host 是**预编译入库**的 Windows 原生工具（安装器进程 helper + CLI Job 宿主）。
+# CI 的 windows runner 没有 MSVC/CMake（node-gyp 同样报 "Could not find any Visual Studio"），
+# 现编必然失败；与 apps/quin-cli/dependencies/native-search 的预编译归档同一处理方式。
+# 逐级放行目录：忽略父目录后单个文件级的 ! 不生效，必须先重新包含目录再放行子目录。
+!packages/desktop/bundled-tools/
+packages/desktop/bundled-tools/*
+!packages/desktop/bundled-tools/win32-x64/
+packages/desktop/bundled-tools/win32-x64/*
+!packages/desktop/bundled-tools/win32-x64/runtime-host/
 packages/desktop/mock-cdn/
 packages/desktop/.e2e-home/
 # 修复原因：Windows shard runner 会生成带 run id 的 HOME；中断后不应把测试产物误判为源码改动。
