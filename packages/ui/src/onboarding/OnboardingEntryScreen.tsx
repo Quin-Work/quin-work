@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Building2,
@@ -69,7 +69,7 @@ export function OnboardingEntryScreen({
     setView("enterprise");
   };
 
-  const submitEnterprise = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submitEnterprise = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitting) return;
     if (!baseUrl.trim() || !usernameOrEmail.trim() || !password) {
@@ -294,3 +294,4 @@ export function OnboardingEntryScreen({
     </main>
   );
 }
+
