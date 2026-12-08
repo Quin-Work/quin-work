@@ -55,3 +55,12 @@ describe("onboarding 窗口控制按钮", () => {
     expect(titleBar).toContain('variant="titleBar"');
   });
 });
+  it("首次引导先渲染个人/企业入口，再进入既有偏好向导", async () => {
+    const source = await readFile(
+      resolve(__dirname, "../src/onboarding/OccupationOnboarding.tsx"),
+      "utf-8",
+    );
+    expect(source).toContain('import { OnboardingEntryScreen } from "@/onboarding/OnboardingEntryScreen.js";');
+    expect(source).toContain("const showEntryScreen = onboardingVisible && !requested && !entryCompleted;");
+    expect(source).toMatch(/if \(showEntryScreen\) \{[\s\S]*<OnboardingEntryScreen/);
+  });

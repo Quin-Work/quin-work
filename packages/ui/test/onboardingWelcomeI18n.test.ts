@@ -21,3 +21,15 @@ describe("onboarding welcome i18n", () => {
     expect(zhCN["onboarding.welcome.title"]).toBe("欢迎使用 Quin Work");
   });
 });
+describe("onboarding entry i18n", () => {
+  it.each([
+    ["onboarding.entry.title", "选择工作方式", "Choose how to work"],
+    ["onboarding.entry.personal", "个人使用", "Personal"],
+    ["onboarding.entry.enterprise", "企业使用", "Enterprise"],
+    ["onboarding.entry.enterpriseTitle", "连接企业", "Connect to enterprise"],
+    ["onboarding.entry.login", "登录企业工作台", "Sign in to workspace"],
+  ])("provides translated onboarding entry text for %s", (id, chinese, english) => {
+    expect(zhCN[id]).toBe(chinese);
+    expect(enUS[id]).toBe(english);
+  });
+});
